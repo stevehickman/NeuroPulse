@@ -98,11 +98,17 @@ val cloudAuthConfigSource: String = run {
     val ckCallback = cloudAuthInput("cloudAuth.cloudKit.signInCallbackUri", "CLOUDAUTH_CLOUDKIT_SIGN_IN_CALLBACK_URI")
     val ckEnvironment = cloudAuthInput("cloudAuth.cloudKit.environment", "CLOUDAUTH_CLOUDKIT_ENVIRONMENT")
     val ckBase = cloudAuthInput("cloudAuth.cloudKit.baseUrl", "CLOUDAUTH_CLOUDKIT_BASE_URL")
-    if (gSecret != null && gRedirect != null && !Regex("^http://(127\\.0\\.0\\.1|localhost):[0-9]{1,5}(/.*)?$", RegexOption.IGNORE_CASE).matches(gRedirect)) {
+    // The literal loopback address only, as RedirectRules.isLoopback reads it: never localhost (SWR-MG-25 (a), RFC 8252 section 8.3).
+    if (gSecret != null && gRedirect != null && !Regex("^http://127\\.0\\.0\\.1:[0-9]{1,5}(/.*)?$").matches(gRedirect)) {
         throw GradleException(
             "cloudAuth.google.clientSecret is set beside a redirect that is not http://127.0.0.1:<port>. Google issues that value with a " +
                 "Desktop app client only; an Android or iOS client has none. Remove it from this build (SWR-MG-19 (m)).",
         )
+    }
+    // Every CloudKit request carries the container's API token and the person's web token in its query, so the address is https or the build
+    // stops (SWR-MG-30 (h)). CloudKitConfig.baseUrlIsHttps refuses the same at run time.
+    if (ckBase != null && !(ckBase.startsWith("https://") && ckBase.length > "https://".length)) {
+        throw GradleException("cloudAuth.cloudKit.baseUrl is not an https address. Every CloudKit request carries the API token and the person's web token in its query (SWR-MG-30 (h)).")
     }
     fun arg(name: String, value: String?) = if (value != null) "$name = ${kotlinLiteral(value)}" else null
     val google = if (gId != null && gRedirect != null) {

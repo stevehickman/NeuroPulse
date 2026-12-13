@@ -1,6 +1,6 @@
 # Principal decision for review: OI-PRIV-09, what the backup location can still learn from a backup (sizes, names, the clear header)
 
-**Status:** DRAFT, ready to send; not yet sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** PARTLY ANSWERED 2026-12-11: Q8, added 2026-12-10 (`OI-BACKUP-01` (3)), is answered by the principal's ruling on `OI-PRIV-80` (2) (B). Q1 to Q7: DRAFT, ready to send; not yet sent. Not a controlled document; see `docs/human-input/README.md`.
 
 **GitHub issue:** [#725](https://github.com/stevehickman/NeuroPulse/issues/725) (the privacy-review issue that holds `OI-BACKUP-01`, which this item extends)
 
@@ -8,7 +8,7 @@
 
 **To:** The principal, with the Privacy Lead (`OI-BACKUP-01` item 1 is the same decision for the recordings and is asked here once)
 
-**Response needed:** an option for each of Q1 to Q5, a short rationale, conditions that would reopen it, name, role and date.
+**Response needed:** an option for each of Q1 to Q8, a short rationale, conditions that would reopen it, name, role and date.
 
 **Why now:** nothing is blocked. The two integrity faults of `OI-PRIV-09` are fixed (`SWR-MG-29`). What is left changes the file formats and costs space, so it is not made as a detail. Every option that changes a format is cheapest now, before any backup made by a released app exists.
 
@@ -70,9 +70,30 @@ The salt and the format version stay in the clear under every option.
 - **Q6. Should a restore on a new phone show which backup it was given** (its number, and a date sealed inside it) **and ask the person to confirm it is their latest?** It is the only check a new phone can make. Cost: the person has to know roughly when they last backed up; a date inside the seal is new content in the bundle.
 - **Q7. May a person choose to restore an older bundle on purpose?** Today a phone that has seen a later one refuses, and the only way round is an erase. Cost of allowing it: the refusal becomes a warning the person can dismiss, which is the path an attacker wants them to take.
 
+## 3a. A deletion and the backup (`OI-BACKUP-01` (3), added 2026-12-10)
+
+**Q8. When the person deletes recordings on the phone, should the backup lose them too?** Today it does not, and a
+restore brings them back:
+- the sealed index gains an entry for each recording and never loses one, and `removeOrphans` deletes only the files the
+  index does not name (`WaveformBackup.kt`);
+- the set is replaced only by a backup made under a different code or passphrase, which the automatic backup, keeping one
+  key, never makes (`OI-PRIV-65` (2));
+- a restore puts back every recording the index names that the phone does not hold.
+
+This is the same decision as `OI-PRIV-80` (2), and is set out in full, with its options, in
+`docs/human-input/oi-priv-80-deletion-and-backups.md`: A, the deletion reaches the phone only (as built), and the screens
+say a restore returns the recordings; B, it also removes them from every folder backup the app can open; C, the person
+chooses each time; D, the backup mirrors the phone, which is not recommended, since an empty phone would empty its backup.
+**Answer it once, there.** It is listed here because it is the one question about the backup folder this file did not
+ask, and Q2's padding and fixed count change how a removal would be written.
+
+**Answered 2026-12-11:** the principal accepted B in `oi-priv-80-deletion-and-backups.md` (§0). Deleting a person's
+recordings removes them from every folder backup the app can open, so Q2's padding and fixed count, when ruled, change
+how that removal is written.
+
 ## 4. What the sender needs back
 
-1. An option for each of Q1 to Q7. "Leave as is and record it" is a complete answer to any of them.
+1. An option for each of Q1 to Q7, and for Q8 the answer given in `oi-priv-80-deletion-and-backups.md`. "Leave as is and record it" is a complete answer to any of them.
 2. For any padding option, who checks the rule against its source, and whether a constant may be chosen provisionally.
 3. A rationale that names what fails if the option is wrong (`CLAUDE.md` §18), and conditions that would reopen it (for example, a measured bundle size).
 4. Name, role and date.

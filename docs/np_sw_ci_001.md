@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 61
+**Revision:** 65
 
-**Date:** 2026-12-08
+**Date:** 2026-12-12
 
 **Status:** DRAFT
 
@@ -829,6 +829,25 @@ driver `firmware/bootloader/src/np_trng.c`, which `np_platform` compiles from it
 **Measured after:** `SW-02 platform census: 124 seams trapped`, falsified at 125 (`trap count is 124`);
 `np_application.elf` links with 0 warnings, text 113,217 → 118,117 B, of which 4,096 B is the block of zeros the
 writes are made from.
+
+#### 4.8.11 The anonymisation seams removed (2026-12-12, census 124 → 120, `NP-FW-ANON-001` `OI-ANON-07`)
+
+> **Rev 65 (2026-12-12) — the census falls by four because the seams' module is gone, not because they were
+> driven.**
+
+Research anonymisation runs in the app, written once in Rust in `common/npps-core` (the user, 2026-12-11,
+`NP-FW-ANON-001` §1), so `firmware/anon/` was called by nothing and is removed with its tests. Its four traps in
+`np_platform_stub.c` (`np_anon_hal_aes_ctr_crypt()` and the three Scratch calls `np_anon_hal_emmc_read_scratch()`,
+`_write_scratch()` and `_sanitize_scratch()`) left the contract with it, and so did its TRNG driver
+`np_anon_hal_trng_generate()` in `np_platform_trng.c` (§4.8.9), which was never counted. `NP_SW02_PLATFORM_SYMBOL_COUNT`
+is 120, `np_application` no longer links `np_anon_scratch`, and the cross-build's relevance list no longer names
+`firmware/anon/**`. Nothing in the application image called the module, and `--gc-sections` had already dropped it
+(§4.8.9), so that image should not change. The bootloader does: its recovery branch for an interrupted run
+(`NP_SNVS_ANON_IN_PROGRESS`, `SNVS_LPGPR2`) is removed, and B-1 still erases Scratch on every boot (`EMMC-SCR-01`),
+which OTA staging relies on.
+
+**Measured after:** the cross build needs the ARM toolchain, so the figures are the CI run's
+(`firmware-cross-build.yml` on this change).
 
 ### 4.9 The contract is single-sourced against the caller too (2026-09-02, closes OI-SWCI-40)
 
@@ -2051,7 +2070,7 @@ Both errors point the same way: **no valid signature verifies**, so a device bui
 
 **Fix.** `ed25519_verify()` is now `crypto_ed25519_check()` from the vendored Monocypher 4.0.2 (`firmware/crypto/vendor/monocypher/VERSION`), the same SOUP SW01-M07 verifies with. It is compiled into the bootloader directly, with `-w` on the two SOUP sources only. The alternative, linking `np_crypto`, would collide on `np_sha256`/`np_crc32`. `np_sha512()` and the ~600 lines of field and point arithmetic are deleted. `np_sha256()` and `np_crc32()` stay, and the tests check them against Monocypher's signer end to end. Host `-fstack-usage` puts the deepest verify path at ~1.6 KiB against the bootloader's 8 KiB stack; the cross `.su` files in CI are the authoritative figure.
 
-**A guard Monocypher does not provide.** `crypto_ed25519_check()` is cofactorless. Under a public key of order dividing 8, `R = S·B` verifies for any message whose `H·A` is the identity, and under the identity itself that is every message. `np_signature_key_is_small_order()` refuses the 7 torsion y-encodings, canonical or not, with the sign bit masked. The set was derived by decoding every candidate y in exact integer arithmetic and checking `[8]P = identity` (14 encodings over both sign bits), and it matches libsodium's `has_small_order()` blocklist. **The placeholder key does not need the guard.** Its comment said "last byte = 1: y=1", but the encoding is little-endian, so it is y = 2^248. That value is not the y of any curve point, so the placeholder fails closed by failing to decode. The comment is corrected, and a test asserts that the placeholder verifies nothing.
+**A guard Monocypher does not provide.** `crypto_ed25519_check()` is cofactored: it accepts when `[8](S·B − H·A − R)` is the identity (Monocypher 4.0.2, `crypto_eddsa_check_equation`). Under a public key A of order dividing 8, `[8]·H·A` is the identity whatever H is, so `R = S·B` verifies for every message, and one such forgery verifies under each of the 14 encodings of those keys, not only under the identity. *Rev 64: this said "cofactorless", under which `R = S·B` would verify only a message whose `H·A` is the identity (every message only under the identity itself). The vendored source and a host run show the check is cofactored: `R` the identity and `S` = 0 verified 256 random messages under each of the 14 encodings, and a real key refused it; `np_crypto_tests` checks a forgery of the same kind under each encoding. The guard is unchanged, since it already refused all 14.* `np_signature_key_is_small_order()` refuses the 7 torsion y-encodings, canonical or not, with the sign bit masked. The set was derived by decoding every candidate y in exact integer arithmetic and checking `[8]P = identity` (14 encodings over both sign bits), and it matches libsodium's `has_small_order()` blocklist. **The placeholder key does not need the guard.** Its comment said "last byte = 1: y=1", but the encoding is little-endian, so it is y = 2^248. That value is not the y of any curve point, so the placeholder fails closed by failing to decode. The comment is corrected, and a test asserts that the placeholder verifies nothing.
 
 #### 4.15.3 Evidence
 
@@ -2153,21 +2172,91 @@ The guard checks the two correspondences §5.0 is built out of:
 | **A** | the `add_subdirectory()` closure of every CMakeLists a PR-triggered job configures, computed for that job's actual `-D` flags | the relevance list that decides whether the job runs |
 | **B** | each gate's declared `CI-Scan-Paths` | the relevance list of every PR-triggered job that runs it |
 
-**B needs a new declaration, and that is the point.** `CI-Scans:` is prose — it can say anything, and being unfalsifiable is precisely how it stayed wrong in three files at once. Each gate now also carries **`CI-Scan-Paths:`**, the same population written in the two pattern shapes `ci-changed-scope.sh` supports, so the claim and the list are finally in the same language. The eleven declarations are, in full:
+**B needs a new declaration, and that is the point.** `CI-Scans:` is prose — it can say anything, and being unfalsifiable is precisely how it stayed wrong in three files at once. Each gate now also carries **`CI-Scan-Paths:`**, the same population written in the two pattern shapes `ci-changed-scope.sh` supports, so the claim and the list are finally in the same language. There were eleven declarations when the guard was added. On 2026-12-12 (Rev 63) sixty-two files in `scripts/` and `ci/` declare `CI-Kind: gate`, and this is each one in full: the jobs that run it (its `--self-test` step aside), what it checks in its own header's words, and its `CI-Scan-Paths` exactly as the header writes it.
 
-| Gate | `CI-Scan-Paths` |
-|---|---|
-| `check-doc-filenames.ts` | `docs/**` |
-| `check-gate-coverage.ts` | `scripts/** ci/** .github/workflows/**` |
-| `check-section-refs.ts` | `<tree>` |
-| `check-ci-scope.ts` | `.github/workflows/** firmware/** scripts/** ci/**` |
-| `check-consent-reachability.ts` | `app/ios/** app/android/**` |
-| `check-redaction-shape.ts` | `firmware/** docs/status/pending-decisions.md` |
-| `check-js-syntax.sh` | `simulator/**` |
-| `ci-changed-scope.sh` | `.github/workflows/**` |
-| `ci/test_shdr_schema.py` | `ci/shdr/shdr_fleet_schema.sql firmware/shdr/include/np_accel_shdr.h` |
-| `ci/test_warranty_nojoin.py` | `ci/shdr/shdr_fleet_schema.sql ci/warranty/warranty_registration_schema.sql` |
-| `ci/run_shdr_constraint_tests.sh` | `ci/shdr/shdr_fleet_schema.sql ci/shdr/shdr_schema_constraint_tests.sql` |
+| Gate | Run by | What it checks (its header) | `CI-Scan-Paths` |
+|---|---|---|---|
+| `scripts/ci-changed-scope.sh` | the `changes` job of every workflow that has one (fourteen) | Decide whether a change is in scope for a workflow. | `.github/workflows/**` |
+| `scripts/check-toolchain-pins.ts` | `tooling-ci.yml` `toolchain-pins` | CI names a toolchain version or a runner image in one file, and nowhere else. | `.github/workflows/** .github/actions/** .github/toolchain.json scripts/check-toolchain-pins.ts` |
+| `scripts/check-gate-coverage.ts` | `tooling-ci.yml` `gate-coverage` | Every gate declares what it is and is proven to fail. | `scripts/** ci/** .github/workflows/**` |
+| `scripts/check-ci-scope.ts` | `tooling-ci.yml` `ci-scope` | A relevance list must cover what the job it gates actually reads. | `.github/workflows/** firmware/** scripts/** ci/**` |
+| `scripts/check-relevance-reads.ts` | `tooling-ci.yml` `ci-scope` (the wiring); `relevance-reads` in eleven workflows, on the traced runs `build-all.yml` `relevance-traces` dispatches | Each relevance list names exactly the tracked files its jobs read. | `.github/workflows/** .github/actions/trace-reads/**` |
+| `scripts/check-main-ruleset.ts` | `tooling-ci.yml` `ci-scope`; `build-all.yml` `main-ruleset-live` (`--live`) | The protection on `main` is written down, and GitHub is compared with it. | `ci/** .github/workflows/** scripts/check-main-ruleset.ts` |
+| `scripts/check-main-pushes.ts` | `tooling-ci.yml` `ci-scope`; `build-all.yml` `main-pushes-audit` (`--live`) | What reached `main` without a pull request is only what the revision App is for. | `ci/** .github/workflows/** scripts/check-main-pushes.ts` |
+| `scripts/check-doc-filenames.ts` | `tooling-ci.yml` `doc-naming` | Verify NP-CONV-001 §4.0 on the whole document set. | `docs/**` |
+| `scripts/check-dhf-index.ts` | `tooling-ci.yml` `doc-naming` | Verify that NP-DHF-001 indexes every controlled Markdown document at the revision the document itself carries. | `docs/**` |
+| `scripts/check-md-tables.ts` | `tooling-ci.yml` `doc-naming` | Verify that every Markdown table row in `docs/` has as many cells as its header. | `docs/**` |
+| `scripts/check-rev-callouts.ts` | `tooling-ci.yml` `doc-naming` | Verify that a document's revision callouts name revisions it has, and name each one once. | `docs/**` |
+| `scripts/check-revision-fragments.ts` | `tooling-ci.yml` `doc-naming` | Verify that a pull request follows the revision scheme in force (`docs/revisions/policy.json`). | `docs/**` |
+| `scripts/check-open-item-ids.ts` | `tooling-ci.yml` `doc-naming` | Verify that no two open items on `docs/status/pending-decisions.md` carry the same ID. | `docs/**` |
+| `scripts/check-wavelength-register.ts` | `tooling-ci.yml` `doc-naming` | A released set of wavelength rules is never changed. | `common/npps/wavelength-rules-register.json` |
+| `scripts/check-section-refs.ts` | `tooling-ci.yml` `section-refs` | Section references stay resolvable and machine-parseable. | `<tree>` |
+| `scripts/check-front-matter-lines.ts` | `tooling-ci.yml` `section-refs` | Every front-matter field starts on its own line, after a blank line. | `<tree>` |
+| `scripts/check-open-item-refs.ts` | `tooling-ci.yml` `section-refs` | Verify that every open-item ID cited in the repository is defined somewhere. | `<tree>` |
+| `scripts/check-js-syntax.sh` | `tooling-ci.yml` `simulator-syntax` | Parse every tracked JavaScript file under `simulator/`. | `simulator/**` |
+| `scripts/check-consent-reachability.ts` | `tooling-ci.yml` `consent-reachability` | A consent method with no caller is not a feature: every public `ConsentStore` method in the shared Kotlin core, and its callers. | `app/android/** app/NeurOneUI/** common/core/**` |
+| `scripts/check-redaction-shape.ts` | `tooling-ci.yml` `redaction-shape` | SHDR is written only by declared paths, and no declared path can disclose a sensitive predicate by name or by a whole-word copy. | `firmware/** docs/status/pending-decisions.md` |
+| `scripts/check-bench-boundary.ts` | `tooling-ci.yml` `bench-boundary` | Bench mode never reaches the Class C tier. | `firmware/** scripts/check-bench-boundary.ts` |
+| `scripts/check-map2-shdr-boundary.ts` | `tooling-ci.yml` `map2-shdr-boundary` | Map 2 never feeds SHDR, and no sync boundary or per-window delta is ever uploaded. | `app/** common/** firmware/** ci/shdr/shdr_fleet_schema.sql scripts/check-map2-shdr-boundary.ts` |
+| `scripts/check-pbm-model.ts` | `tooling-ci.yml` `pbm-model` | The PBM power/thermal constants have one source, and the C runtime and the TypeScript audits both read it. | `hardware/np_pbm_model.json firmware/hub_control/include/np_pbm_model.generated.h scripts/**` |
+| `scripts/check-unjustified-register.ts` | `tooling-ci.yml` `unjustified-register` | `docs/status/unjustified-choices.md` stays an index of what the tree actually marks as unjustified (CLAUDE.md §19). | `docs/** firmware/** hardware/** app/** common/** protocols/** simulator/** ci/**` |
+| `scripts/req-trace.ts` | `tooling-ci.yml` `req-trace` (`--check`) | Requirements ↔ tests traceability report; `--check` exits 1 on a bad tag or on a file gaining untraced tests. | `docs/** firmware/** app/** common/** ci/** simulator/**` |
+| `scripts/check-tcap-map.ts` | `tooling-ci.yml` `tcap-map` | The T2 cap electrode map is diffed, not read: NP-HW-TCAP-001 §3's map against the sLORETA and hub firmware tables. | `docs/np_hw_tcap_001.md firmware/** scripts/check-tcap-map.ts` |
+| `scripts/check-hub-wire-format.ts` | `tooling-ci.yml` `hub-wire-format` | The hub session descriptor is diffed, not read: NP-FW-HUB-001 §4's wire format against `np_hub_config.h`, `np_hub_types.h` and the Rust NPPS core's compiled output. | `docs/np_fw_hub_001.md firmware/hub_control/include/** firmware/hrv_biofeedback/include/np_hrv_types.h firmware/cervical_vns/include/np_cvns_config.h common/npps-core/** common/npps/constants.json common/lib/** scripts/check-hub-wire-format.ts` |
+| `scripts/check-hub-bringup-order.ts` | `tooling-ci.yml` `hub-bringup-order` | The hub's bring-up sequence stays in the order its correctness depends on, and its banner stays honest about the task set. | `firmware/hub_control/** scripts/check-hub-bringup-order.ts` |
+| `scripts/check-locale-strings.ts` | `tooling-ci.yml` `locale-strings` | User-facing text lives in `locales/`, never in code. | `app/** locales/** firmware/** common/core/** tutorial/**` |
+| `scripts/check-platform-seam-decls.ts` | `tooling-ci.yml` `seam-decls` | Every platform seam is declared in exactly one place: its header. | `firmware/hub_control/** firmware/application/** firmware/safety_mcu/** firmware/platform/**` |
+| `scripts/check-consumable-triggers.ts` | `tooling-ci.yml` `consumable-triggers` | Every consumable replacement prompt is measurement-triggered, and says which measurement (CLAUDE.md §2.3). | `docs/reference/commercial-model.md app/android/** common/core/** firmware/**` |
+| `scripts/check-lfs-caller-rules.ts` | `tooling-ci.yml` `lfs-caller-rules` | The littlefs caller rules stay true of the code. | `firmware/** scripts/check-lfs-caller-rules.ts` |
+| `scripts/check-migration-keys.ts` | `tooling-ci.yml` `migration-keys` | Every key an app stores is sorted for migration, on every platform. | `app/** common/lib/** common/core/** common/cloudauth/** common/npps/migration-keys.json common/npps-core/src/migration_flow.rs scripts/check-migration-keys.ts` |
+| `scripts/check-analytics-track-callers.ts` | `tooling-ci.yml` `analytics-track-callers` | No analytics event is sent before the sealed relay path is built, and no call site names a term of the telemetry policy. | `app/** common/** scripts/check-analytics-track-callers.ts` |
+| `scripts/check-release-pins.ts` | `tooling-ci.yml` `release-pins` | A release build cannot ship with the placeholder fleet certificate pins. | `common/core/src/commonMain/kotlin/life/neurone/core/analytics/FleetConfig.kt scripts/check-release-pins.ts` |
+| `scripts/check-shared-placement.ts` | `tooling-ci.yml` `shared-placement` | A file two apps use lives in `app/NeurOneShared/`. | `app/** common/** simulator/** firmware/** scripts/check-shared-placement.ts` |
+| `scripts/check-firmware-constants.ts` | `tooling-ci.yml` `shared-placement` | A firmware constant has one name and one definition. | `firmware/** scripts/check-firmware-constants.ts` |
+| `scripts/check-host-test-floors.ts` | `firmware-cross-build.yml` `host-tests` (`--class B`); `safety-mcu-ci.yml` `host-tests` (`--class C`); `build-all.yml` `host-tests-all` | Per-target executed-line floor for the CMake host tests (`OI-SWCI-14`). | `firmware/safety_mcu/** firmware/crypto/** firmware/common/** firmware/CMakeLists.txt firmware/bootloader/** firmware/hub_control/** firmware/vendor/** firmware/ota/** firmware/zone_announce/** firmware/hrv_biofeedback/** firmware/pbm/** firmware/cervical_vns/** firmware/sloreta_hdtdcs/** firmware/anon/** firmware/edf/** firmware/factory_reset/** firmware/uhdr_key/** firmware/shdr/** firmware/platform/** firmware/application/** ci/host-test-floors.txt scripts/check-host-test-floors.ts` |
+| `scripts/check-web-page-policy.ts` | `android-ci.yml` `android-unit-tests` (`--dist`, on the built web app) | The browser app's pages limit what can run in them. | `app/NeurOneUI/web/src/wasmJsMain/resources/** scripts/check-web-page-policy.ts` |
+| `scripts/check-sim-host-only.ts` | `simulator-ci.yml` `simulator-tests` (`--cross-probe`) | The simulator's sim platform layer never reaches a device image. | `firmware/** scripts/check-sim-host-only.ts` |
+| `scripts/check-sim-seam-routes.ts` | `simulator-ci.yml` `simulator-tests` | Every seam of the SW-02 platform contract is accounted for in the twin. | `firmware/** scripts/check-sim-seam-routes.ts` |
+| `scripts/sync-use-cases.ts` | `web-ci.yml` `web-ci` (`--check`) | `app/NeurOneShared/Resources/clinician-use-cases.json` → the use-case library both apps hold. | `app/NeurOneShared/Resources/clinician-use-cases.json common/core/src/commonMain/kotlin/life/neurone/core/consent/ClinicalUseCaseLibrary.generated.kt app/NeurOneShared/Resources/uhdr-elements.json locales/en.json scripts/sync-use-cases.ts` |
+| `scripts/sync-uhdr-elements.ts` | `web-ci.yml` `web-ci` (`--check`) | `app/NeurOneShared/Resources/uhdr-elements.json` → the `UHDRElement` enum both apps hold. | `app/NeurOneShared/Resources/uhdr-elements.json common/core/src/commonMain/kotlin/life/neurone/core/models/UHDRElement.generated.kt locales/en.json scripts/sync-uhdr-elements.ts` |
+| `scripts/sync-clinician-tiers.ts` | `web-ci.yml` `web-ci` (`--check`) | `app/NeurOneShared/Resources/clinician-tiers.json` → the `ClinicianUseCaseTier` enum both apps hold. | `app/NeurOneShared/Resources/clinician-tiers.json app/NeurOneShared/Resources/uhdr-elements.json common/core/src/commonMain/kotlin/life/neurone/core/models/ClinicianUseCaseTier.generated.kt locales/en.json scripts/sync-clinician-tiers.ts` |
+| `ci/test_shdr_schema.py` | `shdr-schema-ci.yml` `shdr-schema-gate` | Validates `ci/shdr/shdr_fleet_schema.sql` against all privacy constraints from NP-FW-EMMC-002 §G.3 and §A.4. | `ci/shdr/shdr_fleet_schema.sql firmware/shdr/include/np_accel_shdr.h` |
+| `ci/run_shdr_constraint_tests.sh` | `shdr-schema-ci.yml` `shdr-schema-gate` | Executes the SHDR fleet schema against a real PostgreSQL and proves each integrity constraint rejects the data it exists to reject. | `ci/shdr/shdr_fleet_schema.sql ci/shdr/shdr_schema_constraint_tests.sql` |
+| `ci/test_shdr_batch_writer.py` | `shdr-schema-ci.yml` `shdr-schema-gate` | The SHDR batch writer leaves no docking order in `xmin` or `ctid`. | `infra/fleet/ingest/shdr_batch_writer.sql ci/shdr/shdr_fleet_schema.sql` |
+| `ci/test_warranty_nojoin.py` | `warranty-nojoin-ci.yml` `warranty-nojoin-gate` | Validates that the warranty registration DB and the SHDR fleet DB are kept completely separate. | `ci/shdr/shdr_fleet_schema.sql ci/warranty/warranty_registration_schema.sql` |
+| `ci/test_warranty_schema.py` | `warranty-nojoin-ci.yml` `warranty-nojoin-gate` | Checks the warranty registry's own columns: it is the one database in the design that holds a name, an email and a postal address. | `ci/warranty/warranty_registration_schema.sql ci/test_warranty_nojoin.py` |
+| `ci/test_warranty_lifecycle.py` | `warranty-nojoin-ci.yml` `warranty-nojoin-gate` | Warranty registry lifecycle tests, on a live PostgreSQL: each rule its triggers and functions carry, checked by what the tables hold afterwards. | `ci/warranty/warranty_registration_schema.sql` |
+| `ci/test_warranty_registry_config.py` | `warranty-nojoin-ci.yml` `warranty-registry-edge` | The warranty registry's edge keeps no client address and no request header in any log. | `infra/warranty/Caddyfile` |
+| `ci/test_fleet_ingest_config.py` | `fleet-infra-ci.yml` `fleet-ingest` | The SHDR fleet ingest edge keeps no source address and no device token in any log. | `infra/fleet/Caddyfile` |
+| `ci/test_fleet_relay_config.py` | `fleet-infra-ci.yml` `fleet-relay` | The Oblivious HTTP relay's reference configuration keeps no log and passes no address on. | `infra/fleet/relay/Caddyfile` |
+| `ci/test_posthog_infra.py` | `posthog-infra-ci.yml` `posthog-infra` | The PostHog stack keeps its privacy configuration. | `infra/posthog/host infra/posthog/docker-compose.hobby.yml infra/posthog/docker-compose.pin.yml infra/posthog/docker-compose.neurone.yml infra/posthog/posthog-pin.json infra/posthog/reference infra/posthog/redpanda/.bootstrap.yaml infra/posthog/clickhouse/np-posthog-users.xml infra/posthog/clickhouse/np-retention-user.xml infra/posthog/caddy/Caddyfile infra/posthog/.env.example infra/posthog/clickhouse/np-erase-user.xml infra/posthog/clickhouse/np-privacy.xml` |
+| `ci/test_posthog_pin.py` | `posthog-infra-ci.yml` `posthog-infra` | The analytics stack stays pinned to one PostHog commit, and refuses a ClickHouse older than its controls need. | `infra/posthog/pin_posthog.py infra/posthog/posthog-pin.json infra/posthog/docker-compose.pin.yml infra/posthog/clickhouse_version_guard.py` |
+| `ci/test_posthog_project_settings.py` | `posthog-infra-ci.yml` `posthog-infra` | Tests for `infra/posthog/apply_project_settings.py` against a fake PostHog. | `infra/posthog/apply_project_settings.py` |
+| `ci/test_posthog_event_retention.py` | `posthog-infra-ci.yml` `posthog-infra` | Tests for `infra/posthog/apply_event_retention.py` against a fake ClickHouse. | `infra/posthog/apply_event_retention.py infra/posthog/clickhouse/np-privacy.xml` |
+| `ci/test_posthog_erase_view.py` | `posthog-infra-ci.yml` `posthog-infra` | Tests for `infra/posthog/apply_erase_view.py` against a fake ClickHouse. | `infra/posthog/apply_erase_view.py` |
+| `ci/test_posthog_query_archive.py` | `posthog-infra-ci.yml` `posthog-infra` | Tests for `infra/posthog/stop_query_archive.py` against a fake ClickHouse. | `infra/posthog/stop_query_archive.py` |
+| `ci/test_posthog_erase_relay.py` | `posthog-infra-ci.yml` `posthog-infra` | Tests for `infra/posthog/erase_relay.py` against a fake ClickHouse. | `infra/posthog/erase_relay.py` |
+| `ci/test_posthog_read_access.py` | `posthog-infra-ci.yml` `posthog-infra` | Who may read the analytics store, and what the read log records. | `infra/posthog/clickhouse infra/posthog/docker-compose.neurone.yml infra/posthog/read_log.py` |
+| `ci/test_posthog_read_log_pipeline.py` | `posthog-infra-ci.yml` `posthog-infra` | The analytics read log's pipeline: page recorder, forwarder, drift-check runner, relay counters and the AWS configuration. | `infra/posthog/docker-compose.neurone.yml infra/posthog/caddy/Caddyfile infra/posthog/page_recorder.py infra/posthog/read_log_forwarder.py infra/posthog/drift_check.py infra/posthog/erase_relay.py infra/posthog/clickhouse/np-readlog-user.xml infra/read-log-aws/main.tf infra/read-log-aws/variables.tf` |
+
+Eight more scripts can fail a run but declare no `CI-Kind: gate`. Six are generators that a job runs in a checking mode, one is the behavioural test of a generator's audit, and one declares `CI-Kind: tool`. `check-gate-coverage.ts` leaves generators out of its population on purpose, and its header says why.
+
+| Script | Run by | What it does (its header) |
+|---|---|---|
+| `scripts/sync-locales.ts` | `tooling-ci.yml` `locale-strings` (`--verify-untracked`, then two runs, the second of which must rewrite nothing); `web-ci.yml` `web-ci` | Canonical JSON → platform-native locale file generator. |
+| `scripts/sync-socket-map.ts` | `web-ci.yml` `web-ci` (`--check`) | Canonical helmet socket geometry → shared JSON + typed tables. |
+| `scripts/sync-constants.ts` | `web-ci.yml` `web-ci` (`--check`) | `common/npps/constants.json` → the constants every runtime reads. |
+| `scripts/build-simulator-runtime.ts` | `web-ci.yml` `web-ci` (`--check`) | Bundle the simulator's NPPS runtime to plain JS. |
+| `scripts/gen-npps-parse-golden.ts` | `web-ci.yml` `web-ci` (`--check`) | The web parser's own output, as the golden vectors the shared NPPS core is diffed against. |
+| `scripts/gen-hub-descriptor-golden.ts` | `web-ci.yml` `web-ci` (`--check`) | The web compiler's own descriptors, as the Android compiler's golden vectors. |
+| `scripts/test-lateralization-audit.sh` | `web-ci.yml` `web-ci` | Behavioural tests for the single-hemisphere-zone audit in `sync-socket-map.ts`. |
+| `scripts/stage-user-docs.ts` | `tooling-ci.yml` `user-docs` (`--check`, then a staging run) | Collect every user document into one folder, so each platform's installation package carries them. |
+
+Not in either table:
+- **the thirteen `CI-Kind: report` files:** ten `check-*` models that no workflow runs; `assign-revisions.ts` and `watch-crate-release.ts`, which their own workflows run on a push to `main` and weekly; and `renumber-revisions.ts`;
+- **the two `CI-Kind: self-test` files,** which falsify `ci/test_shdr_schema.py` in `shdr-schema-gate`;
+- **the build and report scripts the workflows also call:** `build-npps-wasm.sh`, `gen-sbom.ts`, `junit-results.ts`, and `main-health.ts` (§6.20);
+- **the test suites:** CMake `ctest`, Gradle, Vitest and `cargo test`. §5.1, §5.2 and §8 cover the firmware ones.
 
 `<tree>` is the limiting case, and it is checked rather than waived: it is satisfiable **only** by a job with no relevance gate at all. §5.0's argument for `section-refs` — that every enumerable list is narrower than what it scans — is now a machine-checked property of that job rather than a paragraph, and putting `section-refs` behind any list fails the guard.
 
@@ -2220,7 +2309,6 @@ on:
       - 'firmware/pbm/**'
       - 'firmware/cervical_vns/**'
       - 'firmware/sloreta_hdtdcs/**'
-      - 'firmware/anon/**'
       - 'firmware/edf/**'
       - 'firmware/factory_reset/**'
       - 'firmware/uhdr_key/**'
@@ -2240,7 +2328,6 @@ on:
       - 'firmware/pbm/**'
       - 'firmware/cervical_vns/**'
       - 'firmware/sloreta_hdtdcs/**'
-      - 'firmware/anon/**'
       - 'firmware/edf/**'
       - 'firmware/factory_reset/**'
       - 'firmware/uhdr_key/**'
@@ -3910,10 +3997,10 @@ JDK 17, Gradle 8.11.1 and Python 3.11 were each repeated six times, so a bump me
 
 | Piece | What it does |
 |---|---|
-| `.github/toolchain.json` | The one place. Holds `macos`, `java` and its distribution, `gradle`, `bun`, `rust`, `python` and `armGcc` (the `dotnet` pin went with the Windows project, `OI-UI-KMP-05`), each with a note where the reason is not obvious (AGP 8.9.3 needs JDK 17 and Gradle 8.11.1 or later) |
-| `.github/actions/setup-toolchain` | A composite action. A job asks for a toolchain by flag (`bun: 'true'`, `rust: 'true'`, `rust-targets: '…'`), and the action installs the version in the file. It reads the file from the checked-out workspace, so a checkout step comes first |
+| `.github/toolchain.json` | The one place. Holds `macos`, `java` and its distribution, `gradle`, `bun`, `rust`, `python`, `armGcc` and `terraform` (the `dotnet` pin went with the Windows project, `OI-UI-KMP-05`; `terraform` was added 2026-12-11 for the read-log Terraform check in `posthog-infra-ci.yml`, `OI-PRIV-47`), each with a note where the reason is not obvious (AGP 8.9.3 needs JDK 17 and Gradle 8.11.1 or later) |
+| `.github/actions/setup-toolchain` | A composite action. A job asks for a toolchain by flag (`bun: 'true'`, `rust: 'true'`, `rust-targets: '…'`, `terraform: 'true'`), and the action installs the version in the file. Terraform comes through `hashicorp/setup-terraform` with its wrapper off, so `terraform` is the binary itself. It reads the file from the checked-out workspace, so a checkout step comes first |
 | The Relevance job's `macos` output | `runs-on` cannot read a file, so `desktop-package`, `ios-ci`, `kotlin-ios-ci` and `codeql` read `macos` in their existing Relevance job and pass it on as `needs.changes.outputs.macos`. No extra job |
-| `scripts/check-toolchain-pins.ts` | A gate in `tooling-ci.yml` (`toolchain-pins`). Seven rules: no macOS image in `runs-on` or `os`, no direct setup action, no version key or `rustup` in a workflow, exact pins in the file, no literal version in the action, the `macos` output exists where it is read, and checkout before the action. Its self-test proves each rule can fail |
+| `scripts/check-toolchain-pins.ts` | A gate in `tooling-ci.yml` (`toolchain-pins`). Seven rules: no macOS image in `runs-on` or `os`, no direct setup action (`hashicorp/setup-terraform` among them since 2026-12-11), no version key (`terraform_version:` among them) or `rustup` in a workflow, exact pins in the file, no literal version in the action, the `macos` output exists where it is read, and checkout before the action. Its self-test proves each rule can fail |
 | Relevance lists | Every workflow that uses the action lists `.github/toolchain.json` and `.github/actions/setup-toolchain/**`, so a pin change re-runs what it affects |
 
 **Decided** (the repository owner, 2026-10-30). Bun and Rust are pinned to exact versions, not left on `latest` and
@@ -4985,3 +5072,7 @@ Revisions before the first row below were not recorded in a table in this docume
 | 59 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 60 | 2026-12-06 | NeurOne Software Engineering | **§6.7: `web-ci.yml`'s job is renamed `TypeScript type-check + Vitest` and runs from the repository root over the shared TypeScript; its Vite build and `app/web` working directory are deleted with the React app.** |
 | 61 | 2026-12-08 | NeurOne Software Engineering | **New §6.22.10 (§6.22.9 noted): a file a job reads only to copy it unchanged into what it builds is not in that job's relevance list. PR #1264 changed one user document and started the Android Gradle job, the desktop installers and the iOS build. The user documents leave the android-ci, kotlin-ios-ci and desktop-package lists as `# copied:` lines naming tooling-ci's new `user-docs` job, which stages them and checks the copy in seconds. `scripts/check-relevance-reads.ts` exempts a copied file from read-not-listed and checks each entry offline (its files exist, start no other job there, and start the named job); self-test 26 → 34. `stageUserDocs` now declares only the linked controlled documents as inputs. Not yet observed on GitHub.** |
+| 62 | 2026-12-11 | NeurOne Software Engineering | **§6.16: .github/toolchain.json holds a terraform pin, the setup-toolchain action installs it through hashicorp/setup-terraform (wrapper off), and check-toolchain-pins.ts forbids that action and a terraform_version key in a workflow, with self-test cases; used by the read-log Terraform job of posthog-infra-ci.yml (OI-PRIV-47).** |
+| 63 | 2026-12-12 | NeurOne Software Engineering | **§5.0.2: the declaration table lists every gate CI runs (sixty-two, eleven when the guard was added), each with the jobs that run it, what it checks in its own header's words and its `CI-Scan-Paths` as written; eight scripts that check without declaring a gate, and what neither table holds, follow it.** No gate or workflow changes. |
+| 64 | 2026-12-12 | NeurOne Software Engineering | **§4.15.2: crypto_ed25519_check() checks the cofactored equation [8](S·B − H·A − R) = identity (Monocypher 4.0.2, crypto_eddsa_check_equation), so under a key A of order dividing 8 R = S·B verifies every message, under each of the fourteen encodings and not only the identity; it said cofactorless. Checked against the vendored source and by a host run (R the identity, S = 0: 256 random messages verified under each encoding, and a real key refused it). np_signature_key_is_small_order() and its seven entries are unchanged; the same wording is corrected in np_signature.h, np_signature.c and the T11 comment of np_bootloader_app_image_tests.c.** |
+| 65 | 2026-12-12 | NeurOne Software Engineering | **New §4.8.11: the SW-02 platform census falls from 124 to 120 because firmware/anon/ is removed with its seams (NP-FW-ANON-001 OI-ANON-07), not because they were driven; §5.1's listing drops the firmware/anon/ path.** |

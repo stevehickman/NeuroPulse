@@ -69,6 +69,14 @@ describe('serializer wrapper', () => {
 const ADDED = new Set([
   // Invisible Retinal Light Therapy is a hardware error until RISK-03 Q-13 clears it (REQ-NPPS-35 (c); common/npps-core/tests/photic_zone.rs).
   'VALIDATE_MSG_VISUAL_STIMULATION_IRLT',
+  // A tdcs pair is checked against the helmet's tES sites since OI-NPPS-CLAMP-01 (d) (REQ-NPPS-65, -66, -68); the web
+  // validator never read the labels. common/npps-core/tests/tdcs_sites.rs holds them.
+  'VALIDATE_MSG_TDCS_ELECTRODEPAIRS_SITE',
+  'VALIDATE_MSG_TDCS_ELECTRODEPAIRS_SAME_SITE',
+  'VALIDATE_MSG_TDCS_ELECTRODEPAIRS_DRIVEN',
+  'VALIDATE_MSG_TDCS_ELECTRODEPAIRS_NONE',
+  'VALIDATE_MSG_TDCS_ELECTRODEPAIRS_SHAPE',
+  'VALIDATE_MSG_TDCS_ELECTRODEPAIRS_LIST',
   // The auricular VNS frequency check is a floor only now (OI-VNSCLIP-08); the old range issue is set aside below.
   'VALIDATE_MSG_VNS_HRV_FREQUENCYHZ',
   'VALIDATE_MSG_GENERAL_DURATION_3', 'VALIDATE_MSG_PBM_CW_DUTY', 'VALIDATE_MSG_PBM_SESSION_DOSE',
@@ -102,6 +110,12 @@ const withoutArea = (v: any): any =>
 /** A tDCS finding that depends on the pad area. The golden divided by the area each case authored; the core divides by the
  *  hardware profile's, so these are set aside on both sides, as in common/npps-core/tests/validate.rs. */
 const AREA_DEPENDENT = new Set(['electrodeAreaCm2', 'chargeDensityMCcm2', 'sessionChargeDensity']);
+/** Messages the frozen golden holds in a wording since corrected, as in common/npps-core/tests/validate.rs: the issue is
+ *  still compared field by field, its message read in the current wording. The tDCS ramp error called the 30 s minimum
+ *  "hardware-enforced", but the safety MCU does not enforce it (OI-SIMFW-27 Q6 B, not built; NP-DT-001 DI-SAFE-07). */
+const REWORDED = new Map<string, string>([
+  ['tDCS ramp 5s is below the hardware-enforced minimum of 30s.', 'tDCS ramp 5s is below the 30s minimum.'],
+]);
 
 describe('validator wrapper', () => {
   // @verifies REQ-NPPS-12
@@ -142,7 +156,8 @@ describe('validator wrapper', () => {
         // ...and the photoparoxysmal zone: a hardware error for photic modes at 1–65 Hz now (REQ-NPPS-14 (g),
         // OI-NPPS-PHOTIC-01), a warning for every mode at 3–30 Hz in the frozen golden. Set aside on both sides, as in
         // validate.rs; common/npps-core/tests/photic_zone.rs holds the zone.
-        && !i.message.includes('is in the photoparoxysmal high-risk zone'));
+        && !i.message.includes('is in the photoparoxysmal high-risk zone'))
+        .map((i: { message: string }) => (REWORDED.has(i.message) ? { ...i, message: REWORDED.get(i.message) } : i));
       expect(JSON.parse(JSON.stringify(got)), c.name).toEqual(want);
     }
   });
