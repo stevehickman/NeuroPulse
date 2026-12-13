@@ -4,9 +4,9 @@
 
 **Document:** NP-NPPS-REF-001
 
-**Revision:** 81
+**Revision:** 82
 
-**Date:** 2026-12-12
+**Date:** 2026-12-13
 
 **Status:** ACTIVE
 
@@ -1120,7 +1120,7 @@ runs from its start to the session's end, or, with an interval cycle, for the su
 session's end. The example above, 3,000 pulses at 10 Hz, needs 300 s. Theta burst (`TBS`, `iTBS`) is not checked: how
 many pulses a burst holds and how bursts and trains are spaced is in no field (`OI-HLIM-18`).
 
-> **Rev {NP-NPPS-REF-001 to} ({date}) — §4.10 and `REQ-NPPS-70` (new): an `rTMS` block whose pulses do not fit the time it runs is refused.** Nothing compared `pulse_count` with the session: `clinical-15-tms-stroke-motor` states 1,200 pulses at 1 Hz, which is 1,200 s of pulses, in a 15-minute (900 s) session. The validator now gives an error, attributed to the hardware, when an enabled `rTMS` block's `pulse_count` is more than its frequency (as the descriptor carries it, whole mHz) times the time the block runs (from its start to the session's end, or its on-periods cut at the session's end, as the compiler places them, `block_run_ms`). The bound is arithmetic, not a chosen figure: N pulses at f Hz take N/f s, and grouping them into trains only adds pauses. Of the nine shipped TMS protocols only clinical-15 is refused. Its source (`docs/neuromod_neuro_protocols.md`, the TMS master table) gives 300–1200 pulses a session at 1 Hz and no session length, so it does not settle whether the session or the pulse count is wrong: the protocol is left as authored, refused and waived by name in the shipped-library test, until Clinical decides (`OI-NPPS-TMS-01`). Theta burst is not checked (`OI-HLIM-18`). The compiler does not refuse such a block yet: the check is the validator's, made before signing.
+> **Rev 82 (2026-12-13) — §4.10 and `REQ-NPPS-70` (new): an `rTMS` block whose pulses do not fit the time it runs is refused.** Nothing compared `pulse_count` with the session: `clinical-15-tms-stroke-motor` states 1,200 pulses at 1 Hz, which is 1,200 s of pulses, in a 15-minute (900 s) session. The validator now gives an error, attributed to the hardware, when an enabled `rTMS` block's `pulse_count` is more than its frequency (as the descriptor carries it, whole mHz) times the time the block runs (from its start to the session's end, or its on-periods cut at the session's end, as the compiler places them, `block_run_ms`). The bound is arithmetic, not a chosen figure: N pulses at f Hz take N/f s, and grouping them into trains only adds pauses. Of the nine shipped TMS protocols only clinical-15 is refused. Its source (`docs/neuromod_neuro_protocols.md`, the TMS master table) gives 300–1200 pulses a session at 1 Hz and no session length, so it does not settle whether the session or the pulse count is wrong: the protocol is left as authored, refused and waived by name in the shipped-library test, until Clinical decides (`OI-NPPS-TMS-01`). Theta burst is not checked (`OI-HLIM-18`). The compiler does not refuse such a block yet: the check is the validator's, made before signing.
 
 ---
 
@@ -2364,3 +2364,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 79 | 2026-12-11 | NeurOne Software Engineering | **§4.4, §4.5, §12, REQ-NPPS-65 to REQ-NPPS-69 (new): a tdcs pair is two labels of the helmet's tES sites (the 19 10-20 scalp positions, T3 to T6 accepted as older names; the principal, 2026-12-11), the first the anode, written as authored. A label no site has, one site twice, no pair, or more pairs than the helmet drives (one; the principal, 2026-12-11) is refused by name; a bes_tacs block is written at F3 and F4.** |
 | 80 | 2026-12-12 | NeurOne Software Engineering | **§7, §14: only the clinician and researcher app may let a session go past a limit, and only on a T2 helmet; REQ-NPPS-63 amended, REQ-NPPS-64 new (the principal, 2026-12-11; OI-HLIM-16).** |
 | 81 | 2026-12-12 | NeurOne Software Engineering | **§4, §4.10, §12: `intensity` is refused on a tms block, at the line written and with the block's fields (REQ-NPPS-24), where it was mapped to intensity_milliamps, a field tms does not have, so the value was dropped and the block ran at the default 110 % MT. §4.10 gives intensity_percent_mt as the compiler reads it and the descriptor carries it, and its pulse_count row no longer says the frequency travels in 16 bits (it travels in 32, OI-UINT16-01).** |
+| 82 | 2026-12-13 | NeurOne Software Engineering | **§4.10, §14: REQ-NPPS-70 (new): the validator refuses an rTMS block whose pulse_count is more than its frequency times the time it runs (N pulses at f Hz take N/f s); theta burst is not checked (OI-HLIM-18). clinical-15 is refused; OI-NPPS-TMS-01 raised for Clinical.** |
