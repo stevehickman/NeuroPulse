@@ -4,7 +4,7 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 678
+**Revision:** 680
 
 **Date:** 2026-12-13
 
@@ -92,7 +92,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 2 | 2026-12-06 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 678 | 2026-12-13 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 680 | 2026-12-13 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 4 | 2026-12-06 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | ISO 14971 Risk Management Plan | 16 | 2026-12-12 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
 | NP-SW-001 | IEC 62304 Software Development Plan | 288 | 2026-12-13 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
@@ -178,7 +178,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-APP-TELEMETRY-001 | App Analytics and Crash Reporting Policy | 12 | 2026-12-12 | [np_app_telemetry_001.md](./np_app_telemetry_001.md) | ACTIVE | APP |
 | NP-APP-PRESENCE-001 | UHDR Presence Gate — Decision and Plan | 32 | 2026-12-11 | [np_app_presence_001.md](./np_app_presence_001.md) | DRAFT | APP |
 | NP-FW-ANON-001 | Research Anonymisation Engine Specification | 8 | 2026-12-12 | [np_fw_anon_001.md](./np_fw_anon_001.md) | ACTIVE | APP |
-| NP-NPPS-REF-001 | NPPS Language Reference | 81 | 2026-12-12 | [np_npps_ref_001.md](./np_npps_ref_001.md) | ACTIVE | SES |
+| NP-NPPS-REF-001 | NPPS Language Reference | 82 | 2026-12-13 | [np_npps_ref_001.md](./np_npps_ref_001.md) | ACTIVE | SES |
 | NP-API-001 | T2 Clinical Scripting API Specification | 8 | 2026-12-08 | [np_api_001.md](./np_api_001.md) | DRAFT | APP |
 | NP-SIM-001 | Helmet Simulator — interactive 3D browser visualisation | v0.3.0 | 2026-05-17 | [../simulator/](../simulator/) | ACTIVE | SIM |
 | NP-SIM-FW-001 | Firmware-in-the-Loop Helmet Simulator — Design | 84 | 2026-12-12 | [np_sim_fw_001.md](./np_sim_fw_001.md) | DRAFT | SIM |
@@ -326,7 +326,7 @@ These controlled documents had **no master-index row** in §5.1–§5.14 when `O
 | NP-CONV-001 | NeurOne Naming and Notation Conventions | 16 | 2026-12-12 | [np_conv_001.md](./np_conv_001.md) | ACTIVE | QMS |
 | NP-HW-EEGNET-001 | EEG Electrode Net — Architecture, Sizing, and Interference Control | 12 | 2026-12-11 | [np_hw_eegnet_001.md](./np_hw_eegnet_001.md) | DRAFT | SPEC-HW |
 | NP-HW-FITOVER-001 | Fit-Over Goggle Assembly — Concept Specification (Deferred) | 4 | 2026-12-06 | [np_hw_fitover_001.md](./np_hw_fitover_001.md) | DRAFT | SPEC-HW |
-| NP-INFRA-001 | NeurOne Infrastructure Setup Guide | 17 | 2026-12-12 | [np_infra_001.md](./np_infra_001.md) | ACTIVE | APP |
+| NP-INFRA-001 | NeurOne Infrastructure Setup Guide | 18 | 2026-12-13 | [np_infra_001.md](./np_infra_001.md) | ACTIVE | APP |
 | NP-MAN-OPS-001 | NeurOne Operations Manual | 11 | 2026-12-06 | [np_man_ops_001.md](./np_man_ops_001.md) | DRAFT | APP |
 | NP-MOD-ID-001 | Module Identity, History Portability, and Fleet Characterisation Data Programme | 9 | 2026-12-12 | [np_mod_id_001.md](./np_mod_id_001.md) | DRAFT | SPEC-FW |
 | NP-OPT-PSF-001 | NP-OPT-PSF-001 — Transcranial PBM Optical Point-Spread Function and Spatial Resolution Floor | 3 | 2026-12-06 | [np_opt_psf_001.md](./np_opt_psf_001.md) | ACTIVE | SPEC-HW |
