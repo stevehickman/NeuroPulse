@@ -76,7 +76,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-PRIV-83`** (1), per-person safety controls in guest sessions: [oi-priv-83-per-person-safety-controls.md](../oi-priv-83-per-person-safety-controls.md). *PARTLY ANSWERED 2026-12-03.* **Embedded safety team.**
   - **Left for you:** with the Quality Lead, the risk owner's view on Q1 and Q2, which change the analysis of `NP-RISK-002` hazard 25-c. Q1's ruling (the hub tells the safety MCU "no user" at power-on and when the app link drops) is a Class C change.
   - **Others:** Clinical (the screening list) and counsel (Q5).
-- [ ] **`OI-SIMFW-27`**, the interruption policy: [oi-simfw-27-interruption-policy.md](../oi-simfw-27-interruption-policy.md). *PARTLY ANSWERED 2026-11-10 (Q1 to Q8, by the principal).* **Safety MCU owner.**
+- [ ] **`OI-SIMFW-27`**, the interruption policy: [oi-simfw-27-interruption-policy.md](../oi-simfw-27-interruption-policy.md). *PARTLY ANSWERED 2026-11-10 (Q1 to Q8, by the principal); its premise corrected 2026-12-12: a stop cuts tDCS at once, and only a pause ramps it (PR-4).* **Safety MCU owner.**
   - **Left for you:** review the principal's answers to Q1 to Q8 (not yet sent to you; you may still object), the parameter values, and Q9: how `DI-SAFE-02` and `DI-SAFE-09` read once the policy is accepted (recommends A, amend them).
   - **With:** Risk.
 
