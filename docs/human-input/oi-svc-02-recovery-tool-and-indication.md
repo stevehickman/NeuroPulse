@@ -1,8 +1,12 @@
 # OI-SVC-02: what the recovery tool, its steps, the helmet's indication and the time are, as built
 
 **Status:** DRAFT, 2026-12-09, not sent. Findings from reading the tree, plus the decisions they leave open. Not a controlled document; see `docs/human-input/README.md`. Nothing here is a decision.
+
 **GitHub issue:** #1326 (the three draft service procedures).
-**From:** the agent working `OI-SVC-02`. **To:** Firmware + Software (owners of the item); the principal for anything that touches `CLAUDE.md` §23.
+
+**From:** the agent working `OI-SVC-02`.
+
+**To:** Firmware + Software (owners of the item); the principal for anything that touches `CLAUDE.md` §23.
 
 Read: `docs/external-facing/service-procedure-repair.md` R2, `docs/np_fw_hub_001.md` §2.5, `firmware/bootloader/src/np_dfu.c`, `np_main.c`, `np_boot_selector.c`, `include/np_dfu.h`, `np_config.h`, `OI-SW02-01` and `OI-PRIV-32`. Nothing below is from a build or a bench run.
 
