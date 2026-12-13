@@ -11,6 +11,9 @@
  *   - common/npps-ffi/include/neurone_npps_status.h                              (the C ABI's return codes)
  *   - firmware/common/include/np_app_wire_constants.h                            (the hub firmware: GATT ids and sizes, and the
  *                                                                                constants marked `firmware`, such as the photic zone)
+ *   - firmware/common/include/np_safety_mcu_constants.h                          (the firmware constants marked `safetyMcu` too,
+ *                                                                                and only those: the one generated header the
+ *                                                                                safety MCU, IEC 62304 Class C, compiles)
  *
  * and, from hardware/profiles/hw-v<N>.json (the hardware design constants of each helmet hardware version, which no
  * protocol states and the compiler looks up by the target helmet's version):
@@ -114,12 +117,14 @@ if (import.meta.main && process.argv.includes('--self-test')) {
     ['a site list two versions disagree on is refused', v2(p => { profileOf(p, 'TES_SITES').value.reverse(); }), 'TES_SITES differs between hardware versions'],
     ['a site list naming one label twice, in any case, is refused', r => json(r, 'hardware/profiles/hw-v1.json', j => { profileOf(j, 'TES_SITES').value.push(['FZ']); }), 'TES_SITES names FZ twice'],
     ['a site list entry with no name is refused', r => json(r, 'hardware/profiles/hw-v1.json', j => { profileOf(j, 'TES_SITES').value.push([]); }), "TES_SITES has an entry that is not a list of a site's names"],
+    // The safety MCU's header holds firmware constants only: one marked safetyMcu and not firmware would have no C name.
+    ['a safetyMcu constant not marked firmware is refused', r => json(r, SOURCE, j => { delete entryOf(j, 'TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2').firmware; }), 'mark it firmware too'],
   ];
   const failures: string[] = [];
   for (const [label, edit, needle] of cases) {
     const run = Bun.spawnSync(['bun', import.meta.path, '--root', fixture(edit), '--check']);
     const out = run.stderr.toString() + run.stdout.toString();
-    const ruleFired = /differs between|states no value|no profile in|both a profile constant|not those with a socket map|names .* twice|not a list of a site/.test(out);
+    const ruleFired = /differs between|states no value|no profile in|both a profile constant|not those with a socket map|names .* twice|not a list of a site|mark it firmware too/.test(out);
     const ok = out.includes(needle) && (needle !== 'stale' || !ruleFired);
     if (!ok) failures.push(`${label}: expected "${needle}", got: ${out.trim().split('\n')[0]}`);
   }
@@ -130,7 +135,7 @@ if (import.meta.main && process.argv.includes('--self-test')) {
 }
 
 type Target = 'ts' | 'kotlin' | 'c' | 'rust';
-interface Constant { name: string; value: number | string | SiteList; fromProfile?: boolean; int?: boolean; hex?: number; types?: Partial<Record<Target, string>>; cName?: string; firmware?: boolean; hub?: boolean; required?: boolean; note?: string }
+interface Constant { name: string; value: number | string | SiteList; fromProfile?: boolean; int?: boolean; hex?: number; types?: Partial<Record<Target, string>>; cName?: string; firmware?: boolean; safetyMcu?: boolean; hub?: boolean; required?: boolean; note?: string }
 interface Group { name: string; rust?: string; cPrefix?: string; uuidBase?: string; hexWidth?: number; firmwareHeader?: boolean; targets: Target[]; intTypes?: Partial<Record<Target, string>>; note?: string; constants: Constant[] }
 const groups = (JSON.parse(readFileSync(join(ROOT, SOURCE), 'utf8')) as { groups: Group[] }).groups;
 
@@ -236,6 +241,10 @@ if (!profiles.length) fail(`${PROFILE_DIR} holds no profile`);
       if (!c.cName || !UPPER_SNAKE.test(c.cName)) fail(`${g.name}.${c.name}: a firmware constant names its C macro in an UPPER_SNAKE_CASE cName`);
       if (typeof c.value !== 'number' || !Number.isInteger(c.value) || c.value < 0) fail(`${g.name}.${c.name}: a firmware constant is a non-negative whole number, and is ${c.value}`);
     }
+    // `safetyMcu` puts a firmware constant in np_safety_mcu_constants.h instead: the one generated header the safety MCU
+    // (IEC 62304 Class C) compiles, which holds what that build reads and nothing else, so a change to any other constant
+    // changes nothing it compiles (the principal, 2026-12-12).
+    if (c.safetyMcu && !c.firmware) fail(`${g.name}.${c.name}: safetyMcu names the header of a firmware constant; mark it firmware too`);
   }
 }
 
@@ -355,10 +364,21 @@ function cGatt(): string {
   const bytes = g.uuidBase!.replace(/-/g, '').match(/../g)!.reverse().map(b => `0x${b}u`);
   const ids = g.constants.filter(k => k.hub).map(k => `${cComment(k.note)}#define ${g.cPrefix}${k.name} ${literal(k, g)}u\n`).join('');
   const sizes = forTarget('c').filter(x => x.firmwareHeader).map(x => x.constants.map(k => `${cComment(k.note)}#define ${k.cName ?? `${x.cPrefix}${k.name}`} ${literal(k, x)}U\n`).join('')).join('');
-  const single = groups.filter(x => !x.targets.includes('c')).flatMap(x => x.constants.filter(k => k.firmware))
+  const single = groups.filter(x => !x.targets.includes('c')).flatMap(x => x.constants.filter(k => k.firmware && !k.safetyMcu))
     .map(k => `${cComment(`${k.name} in ${SOURCE}: ${k.note ?? ''}`)}#define ${k.cName} ${k.value}U\n`).join('');
   const base = `${cComment(`${g.uuidBase}, least-significant byte first. The id of a characteristic replaces the two bytes at NP_GATT_UUID_ID_OFFSET.`)}#define NP_GATT_UUID_BASE_INIT { ${bytes.join(', ')} }\n#define NP_GATT_UUID_ID_OFFSET 10\n`;
   return `/* ${BANNER} */\n#ifndef NP_APP_WIRE_CONSTANTS_H\n#define NP_APP_WIRE_CONSTANTS_H\n\n${base}\n${ids}\n${sizes}${single ? `\n${single}` : ''}\n#endif /* NP_APP_WIRE_CONSTANTS_H */\n`;
+}
+
+/** The firmware constants marked `safetyMcu`, and nothing else. The safety MCU (IEC 62304 Class C) compiles this header,
+ *  so a change to any other constant changes nothing its build reads; the main processor includes it where it holds a
+ *  figure the safety MCU also holds, so the two processors compile one number. A macro's comment names its constant and
+ *  copies no note, so rewording a note is not a change to the Class C build either. */
+function cSafety(): string {
+  const defs = groups.filter(x => !x.targets.includes('c')).flatMap(x => x.constants.filter(k => k.firmware && k.safetyMcu))
+    .map(k => `/* ${k.name} in ${SOURCE}. */\n#define ${k.cName} ${k.value}U\n`).join('');
+  const intro = cComment(`The constants ${SOURCE} marks safetyMcu, and only those. The safety MCU (IEC 62304 Class C) compiles this header, so a change to any other constant changes nothing its build reads, and the main processor includes it where it holds a figure the safety MCU also holds. The notes are in the JSON and are not copied here.`);
+  return `/* ${BANNER} */\n#ifndef NP_SAFETY_MCU_CONSTANTS_H\n#define NP_SAFETY_MCU_CONSTANTS_H\n\n${intro}\n${defs}\n#endif /* NP_SAFETY_MCU_CONSTANTS_H */\n`;
 }
 
 // ─── Control bounds (common/npps/bounds.json) ────────────────────────────────
@@ -627,6 +647,7 @@ const OUTPUTS: Array<[string, string]> = [
   ['common/core/src/commonMain/kotlin/life/neurone/core/protocol/NppsConstants.generated.kt', kotlin()],
   ['common/npps-ffi/include/neurone_npps_status.h', c()],
   ['firmware/common/include/np_app_wire_constants.h', cGatt()],
+  ['firmware/common/include/np_safety_mcu_constants.h', cSafety()],
   ['common/lib/bounds.generated.ts', boundsTs()],
   ['common/core/src/commonMain/kotlin/life/neurone/core/protocol/NppsBounds.generated.kt', boundsKotlin()],
 ];

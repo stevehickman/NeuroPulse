@@ -28,23 +28,24 @@ export const NPHardwareLimits = {
   // tDCS (consumer: Cortical Priming Stimulation)
   TDCS_MIN_MILLIAMPS: 0.1,
   TDCS_MAX_MILLIAMPS: 2.0,
-  // The DC ceiling: tDCS and HD-tDCS (CLAUDE.md §3). The Class B HD-tDCS session check (np_hd_stim.c, NP-FW-HD-001
-  // §7.4) reads it as NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2. The safety MCU keeps its own copy,
-  // NP_CHARGE_DC_LIMIT_MC_CM2 in np_safety_config.h; a firmware name has one definition
-  // (check-firmware-constants.ts), so the two names differ. Per electrode, divided by the pad area of the target
-  // helmet's hardware profile (TES_PAD_AREA_CM2, hardware/profiles/hw-v<N>.json). The compiler writes that area
-  // into the signed session descriptor and the safety MCU derives its charge limit from it, so the app and the
-  // enforcer divide by one transmitted number (OI-CHARGE-04). The area was authored per protocol from 2026-09-09
-  // until the hardware profiles: a pad is a part of the product, not a protocol choice (OI-CHARGE-07).
-  // OI-CHARGE-05 (a)(d) 2026-09-15: RENAMED AND RE-SOURCED. This used to be `tdcsMaxChargeDensityUCcm2: 40.0`, a
-  // misnomer that concealed a 1000× divergence — `I(mA) × t(s) / A(cm²)` is mC/cm², so the clients enforced 40
-  // mC/cm² while the safety MCU enforced 40 µC/cm². The name now states the unit AND the period, because both were
-  // ambiguous and each hid a different defect: the unit hid the 1000×, and the missing period hid that a per-phase
-  // pulsed figure was being applied to a DC session dose. 150 mC/cm² per session per electrode, derived rather
-  // than asserted (the old 40 had no source anywhere in the tree — the citation chain was circular). Bounds the
-  // conventional large-pad human tDCS envelope: the most-exposed large RCT protocol in docs/tdcs_database_full.csv
-  // is Brunoni ELECT-TDCS 2013/2017 at 2 mA × 30 min on 25 cm² = 144 mC/cm². Margin check: 35× below Liebetanz
-  // 2009's measured rat epicranial DC lesion threshold of 5,240 mC/cm². Full derivation: NP-DT-001 DI-SAFE-01.
+  // The DC ceiling: tDCS and HD-tDCS (CLAUDE.md §3). Generated into np_safety_mcu_constants.h as
+  // NP_CHARGE_DC_LIMIT_MC_CM2, the one figure the safety MCU's charge monitor (np_charge_monitor.c, IEC 62304
+  // Class C) and the Class B HD-tDCS session check (np_hd_stim.c, NP-FW-HD-001 §7.4) both compile; the safety MCU
+  // wrote its own 150 by hand until 2026-12-12 (the principal). np_safety_config.h holds the Class C build to 150,
+  // so a change here is a Class C change too. Per electrode, divided by the pad area of the target helmet's
+  // hardware profile (TES_PAD_AREA_CM2, hardware/profiles/hw-v<N>.json). The compiler writes that area into the
+  // signed session descriptor and the safety MCU derives its charge limit from it, so the app and the enforcer
+  // divide by one transmitted number (OI-CHARGE-04). The area was authored per protocol from 2026-09-09 until the
+  // hardware profiles: a pad is a part of the product, not a protocol choice (OI-CHARGE-07). OI-CHARGE-05 (a)(d)
+  // 2026-09-15: RENAMED AND RE-SOURCED. This used to be `tdcsMaxChargeDensityUCcm2: 40.0`, a misnomer that
+  // concealed a 1000× divergence — `I(mA) × t(s) / A(cm²)` is mC/cm², so the clients enforced 40 mC/cm² while the
+  // safety MCU enforced 40 µC/cm². The name now states the unit AND the period, because both were ambiguous and
+  // each hid a different defect: the unit hid the 1000×, and the missing period hid that a per-phase pulsed figure
+  // was being applied to a DC session dose. 150 mC/cm² per session per electrode, derived rather than asserted
+  // (the old 40 had no source anywhere in the tree — the citation chain was circular). Bounds the conventional
+  // large-pad human tDCS envelope: the most-exposed large RCT protocol in docs/tdcs_database_full.csv is Brunoni
+  // ELECT-TDCS 2013/2017 at 2 mA × 30 min on 25 cm² = 144 mC/cm². Margin check: 35× below Liebetanz 2009's
+  // measured rat epicranial DC lesion threshold of 5,240 mC/cm². Full derivation: NP-DT-001 DI-SAFE-01.
   TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2: 150.0,
   // Per-PHASE ceiling for the charge-balanced biphasic modalities — BES/tACS, VNS, cervical VNS, clinical tACS
   // (OI-CHARGE-05 (b)). 40 µC/cm² is a real and correct figure in this form (Shannon 1992 / McCreery 1990 pulsed
