@@ -331,7 +331,12 @@ static void test_xcheck_envelope_across_commands_and_sessions(void)
     run("stim_session_start");
     check(result_code_is(0), "envelope: the runner's session-start reset is accepted with a hold still running");
     run("sample tdcs");
-    check(count("\"divergence_flagged\":true") == 0, "envelope: and the running ramp-down is not flagged across the reset");
+    run("sample tdcs");
+    run("sample tdcs");
+    check(count("\"divergence_flagged\":true") == 1,
+          "envelope: a session start carries no hold (the runner's shutdown cuts every line before one), so delivery still "
+          "ramping down from the highest level is counted against the new command and flagged");
+    g_cap_n = 0;
     run("stim_stop tdcs");
     run("advance 40000");
     run("stim_session_start");

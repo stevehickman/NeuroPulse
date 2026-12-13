@@ -21,6 +21,10 @@ the app; its questions stand, and its entries are unchanged.
 (a stop cuts tDCS at once; only a pause ramps it, #1433), and its entries on the Safety and Risk lists say so. No request
 changed state.
 
+**Updated 2026-12-13** after a full cross-check of all 158 requests against every list, on `main` at `00be3bdde`: every
+open request is on a list, and every tick matches its request. One gap closed: `OI-PRIV-99`, addressed to counsel "with the
+principal", was on the Regulatory list only, and is now on the principal's too (46 waiting).
+
 ## How the lists were built
 
 - **A request is answered** when every question it asks has a recorded ruling, from the principal or from the
@@ -58,7 +62,7 @@ changed state.
 
 | Recipient type | Requests waiting | Of them, partly answered | Checklist |
 |---|---|---|---|
-| The principal | 45 | 12 | [principal.md](principal.md) |
+| The principal | 46 | 12 | [principal.md](principal.md) |
 | Safety (safety lead, embedded safety team, safety MCU owner) | 28 | 4, plus 1 answered with a review owed | [safety.md](safety.md) |
 | Clinical (clinical reviewer or adviser, Clinical/HFE) | 25 | 5 | [clinical.md](clinical.md) |
 | Regulatory (the regulatory lead or reviewer, and counsel) | 23 | 7, plus 1 answered with a legal view still asked | [regulatory.md](regulatory.md) |
