@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-CVNS-001
 
-**Revision:** 28
+**Revision:** 29
 
-**Date:** 2026-12-09
+**Date:** 2026-12-13
 
 **Status:** BASELINED
 
@@ -580,7 +580,7 @@ IDLE → RAMP_UP → ACTIVE → RAMP_DOWN → DONE
 
 - **RAMP_UP**: current increases linearly from 0 to `target_current_ua` over `NP_CVNS_RAMP_UP_S` (10 s). Step size: `target_ua / (ramp_s × tick_rate_hz)`.
 - **ACTIVE**: steady-state stimulation at `target_current_ua` until session duration elapsed or external stop.
-- **RAMP_DOWN**: current decreases linearly over `NP_CVNS_RAMP_DOWN_S` (5 s). Initiated only by the block's own timer (`active_end_ms`). *(Rev {NP-FW-CVNS-001 to})* **An external stop does not ramp:** `np_cvns_session_stop()` calls `np_cvns_stim_stop()`, which turns every output off and sets the current to zero at once, from any phase, and the module withdraws its enable request (`cvns_drop_enable()`), so the safety MCU takes the line away at its next heartbeat. Until this revision this line said an external stop started the ramp-down, and the module's stop comment called it a graceful ramp-down.
+- **RAMP_DOWN**: current decreases linearly over `NP_CVNS_RAMP_DOWN_S` (5 s). Initiated only by the block's own timer (`active_end_ms`). *(Rev 29)* **An external stop does not ramp:** `np_cvns_session_stop()` calls `np_cvns_stim_stop()`, which turns every output off and sets the current to zero at once, from any phase, and the module withdraws its enable request (`cvns_drop_enable()`), so the safety MCU takes the line away at its next heartbeat. Until this revision this line said an external stop started the ramp-down, and the module's stop comment called it a graceful ramp-down.
 - **FAULT**: entered immediately on cardiac interlock cutoff or safety MCU rejection; current set to zero atomically.
 
 ### 7.3 Tick rate
@@ -1267,3 +1267,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 26 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 27 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 28 | 2026-12-09 | NeurOne Firmware Engineering | **§4.5 and §8.3: electrode_config is named (NP_CVNS_ELECTRODES_*), where it was numbered. §14: OI-CVNS-16 raised, no protocol chooses the cervical side, so every block runs on the right side of the neck alone (the descriptor's unwritten side byte, 0, is NP_CVNS_SIDE_RIGHT); the compiler now writes it explicitly, so the behaviour is stated and unchanged. UC-269.** |
+| 29 | 2026-12-13 | NeurOne Firmware Engineering | **§7.2: RAMP_DOWN is started only by the block's own timer. An external stop does not ramp: np_cvns_stim_stop() turns every output off and zeroes the current at once, and the module withdraws its enable request. The line had said an external stop started the ramp-down.** |
