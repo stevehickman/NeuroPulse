@@ -1324,10 +1324,10 @@ test('a save is asked for by command; the id goes as checked hex, a delete by in
     assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd }), [cmd]);
   }
   assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'saved_delete', index: 3 }), ['saved_delete 3']);
-  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'save_id', id: 'x'.repeat(224) }), [`save_id ${'78'.repeat(224)}`]);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'save_id', id: 'x'.repeat(228) }), [`save_id ${'78'.repeat(228)}`]);
   const hostile = [
     { type: 'FW_COMMAND', cmd: 'save_id', id: '' },
-    { type: 'FW_COMMAND', cmd: 'save_id', id: 'x'.repeat(225) },                  // no room for it, the time and a counter in a file name
+    { type: 'FW_COMMAND', cmd: 'save_id', id: 'x'.repeat(229) },                  // no room for it and the time in a file name
     { type: 'FW_COMMAND', cmd: 'save_id', id: '../up' },
     { type: 'FW_COMMAND', cmd: 'save_id', id: 'a/b' },
     { type: 'FW_COMMAND', cmd: 'save_id', id: 'bench\nquit' },

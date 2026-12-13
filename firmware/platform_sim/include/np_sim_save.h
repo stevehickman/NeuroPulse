@@ -50,8 +50,9 @@
  * in the file and judged by the host's wall clock; the list being a scan of the save directory; the twin exiting when a container's directory
  * is not mapped (with NP_SIM_SAVE_EXIT_LAUNCH).
  *
- * PROVISIONAL, and not among the questions ruled: the timestamp's form (UTC, ISO 8601 basic, to the millisecond); the characters an id may
- * hold; and the readings marked under (p) and (q) (UC-347).
+ * Accepted by the principal on 2026-12-13 (question 2 of GitHub pull request #1398, UC-347): the timestamp's form (UTC, ISO 8601 basic, to
+ * the millisecond) and an id of 1 to 228 of the characters A-Z a-z 0-9 _ -.  Still PROVISIONAL: the readings marked under (p) and (q)
+ * (UC-347).
  */
 #ifndef NP_SIM_SAVE_H
 #define NP_SIM_SAVE_H
@@ -72,9 +73,10 @@ extern "C" {
 #define NP_SIM_SAVE_COUNTER_LEN      (1U + NP_SIM_SAVE_COUNTER_DIGITS)   /* "-001" */
 /* The longest name a person may give, without the extension (part (q)). */
 #define NP_SIM_SAVE_STEM_MAX         (NP_SIM_SAVE_NAME_MAX - (sizeof NP_SIM_SAVE_EXT - 1U))
-/* The longest pseudonymous id: what a file name has room for beside the "-", the timestamp, a first counter suffix and the extension, so the
- * first 'save as' after a first save still has a default name.  Derived from the name limit, so it moves when they do (CLAUDE.md §18). */
-#define NP_SIM_SAVE_ID_MAX           (NP_SIM_SAVE_STEM_MAX - 1U - NP_SIM_SAVE_STAMP_LEN - NP_SIM_SAVE_COUNTER_LEN)
+/* The longest pseudonymous id: what a file name has room for beside the "-", the timestamp and the extension, 228 (accepted by the principal,
+ * 2026-12-13).  Derived from the name limit, so it moves when they do (CLAUDE.md §18).  An id longer than NP_SIM_SAVE_ID_MAX -
+ * NP_SIM_SAVE_COUNTER_LEN leaves no room for a counter, so after its first file a 'save as' or a 'save incremental' needs a name given. */
+#define NP_SIM_SAVE_ID_MAX           (NP_SIM_SAVE_STEM_MAX - 1U - NP_SIM_SAVE_STAMP_LEN)
 /* One week, the principal's default (REQ-SIMFW-21 (f)); no derivation, UC-155.  A period the person configures is theirs. */
 #define NP_SIM_SAVE_DEFAULT_RETENTION_S  (7ULL * 24ULL * 60ULL * 60ULL)
 #define NP_SIM_SAVE_EXIT_LAUNCH      78                  /* the exit status when a launch setting cannot be applied, an unmapped container

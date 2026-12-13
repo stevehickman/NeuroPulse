@@ -630,9 +630,9 @@ function clockCommandLines(msg) {
  * hold; the save directory and the retention period are launch settings, and no command names a path (part (m)).  A delete names a copy by
  * its index in the twin's last listing.
  */
-// np_sim_save.h NP_SIM_SAVE_ID_MAX: 255 (a file name) - 6 (".npsim") - 1 ("-") - 20 (the time) - 4 (a first counter, "-001"); the characters
-// valid_id takes
-const SAVE_ID = /^[A-Za-z0-9_-]{1,224}$/;
+// np_sim_save.h NP_SIM_SAVE_ID_MAX: 255 (a file name) - 6 (".npsim") - 1 ("-") - 20 (the time), accepted by the principal 2026-12-13; the
+// characters valid_id takes
+const SAVE_ID = /^[A-Za-z0-9_-]{1,228}$/;
 // np_sim_save.h NP_SIM_SAVE_STEM_MAX: 255 - 6 (".npsim"); the characters given_stem takes, and neither "." nor "-" first
 const SAVE_STEM = /^(?![.-])[A-Za-z0-9._-]{1,249}$/;
 const SAVE_EXT = '.npsim';
@@ -649,7 +649,7 @@ function saveName(name) {
 function saveCommandLines(msg) {
   switch (msg.cmd) {
     case 'save_id':
-      if (typeof msg.id !== 'string' || !SAVE_ID.test(msg.id)) throw new BridgeError('id must be 1..224 of A-Z a-z 0-9 _ -');
+      if (typeof msg.id !== 'string' || !SAVE_ID.test(msg.id)) throw new BridgeError('id must be 1..228 of A-Z a-z 0-9 _ -');
       return [`save_id ${Buffer.from(msg.id, 'ascii').toString('hex')}`];
     case 'save': return [`save${saveName(msg.name)}`];          // a member of the whitelist, never the client's string
     case 'save_as': return [`save_as${saveName(msg.name)}`];

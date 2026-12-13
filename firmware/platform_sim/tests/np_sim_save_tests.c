@@ -875,21 +875,39 @@ static void test_a_name_that_is_not_a_file_name_or_is_taken_is_refused_and_chang
 }
 
 /* @verifies REQ-SIMFW-21#q,e */
-static void test_the_longest_id_leaves_room_for_the_counted_name_of_the_next_file(void)
+static void test_an_id_a_counter_shorter_than_the_longest_leaves_room_for_the_counted_name(void)
 {
     make_dir();
     np_sim_save_test_wall_ms(fake_now);
     (void)launch_local(NULL, NULL);
-    char longest[NP_SIM_SAVE_ID_MAX + 1U];
-    memset(longest, 'x', sizeof longest);
-    longest[NP_SIM_SAVE_ID_MAX] = '\0';
-    check(np_sim_save_set_id(longest) == NP_SIM_SAVE_OK && save(false) == NP_SIM_SAVE_OK &&
-          strlen(g_name) == NP_SIM_SAVE_NAME_MAX - NP_SIM_SAVE_COUNTER_LEN, "the longest id names a first file, short of 255 bytes by a counter");
+    char id[NP_SIM_SAVE_ID_MAX + 1U];
+    memset(id, 'x', sizeof id);
+    id[NP_SIM_SAVE_ID_MAX - NP_SIM_SAVE_COUNTER_LEN] = '\0';
+    check(np_sim_save_set_id(id) == NP_SIM_SAVE_OK && save(false) == NP_SIM_SAVE_OK &&
+          strlen(g_name) == NP_SIM_SAVE_NAME_MAX - NP_SIM_SAVE_COUNTER_LEN, "an id a counter shorter than the longest names a first file");
     g_now += 1000U;
     const bool made = save(true) == NP_SIM_SAVE_OK;
     const size_t n = strlen(g_name);
     check(made && n == NP_SIM_SAVE_NAME_MAX && strcmp(&g_name[n - 10U], "-001.npsim") == 0,
           "and the save as after it takes the counted name, exactly 255 bytes");
+}
+
+/* @verifies REQ-SIMFW-21#e,q */
+static void test_the_longest_id_names_a_first_file_of_255_bytes_and_then_a_name_is_given(void)
+{
+    make_dir();
+    np_sim_save_test_wall_ms(fake_now);
+    (void)launch_local(NULL, NULL);
+    char id[NP_SIM_SAVE_ID_MAX + 1U];
+    memset(id, 'x', sizeof id);
+    id[NP_SIM_SAVE_ID_MAX] = '\0';
+    check(NP_SIM_SAVE_ID_MAX == 228U && np_sim_save_set_id(id) == NP_SIM_SAVE_OK && save(false) == NP_SIM_SAVE_OK &&
+          strlen(g_name) == NP_SIM_SAVE_NAME_MAX, "the longest id, 228 characters, names a first file of exactly 255 bytes");
+    g_now += 1000U;
+    check(next_is("") && save(true) == NP_SIM_SAVE_ERR_BAD_NAME && save_incremental() == NP_SIM_SAVE_ERR_BAD_NAME && files_in_dir() == 1U,
+          "no counted name fits after it, so a save as or a save incremental with no name given is refused, asking for one");
+    check(save_named(NP_SIM_SAVE_KIND_SAVE_AS, "short") == NP_SIM_SAVE_OK && next_is("short-001.npsim"),
+          "a name given is taken, and counting goes on from it");
 }
 
 /* ── (j): a save asked for at launch, and by command ──────────────────────────────────────────────────────────────────────────── */
@@ -1075,7 +1093,8 @@ int main(void)
     in_child(test_save_as_and_save_incremental_default_to_the_prior_name_with_a_counter_that_counts_up);
     in_child(test_a_default_the_person_edits_is_used_and_a_counter_left_in_it_goes_on_counting);
     in_child(test_a_name_that_is_not_a_file_name_or_is_taken_is_refused_and_changes_nothing);
-    in_child(test_the_longest_id_leaves_room_for_the_counted_name_of_the_next_file);
+    in_child(test_an_id_a_counter_shorter_than_the_longest_leaves_room_for_the_counted_name);
+    in_child(test_the_longest_id_names_a_first_file_of_255_bytes_and_then_a_name_is_given);
     in_child(test_a_save_asked_for_at_launch_makes_its_file_then_and_keeps_the_run_at_a_normal_exit);
     in_child(test_a_save_by_command_takes_the_id_only_as_hex_and_no_command_names_a_directory);
     in_child(test_a_save_by_command_takes_a_name_only_as_hex_and_says_the_next_default);

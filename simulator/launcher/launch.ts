@@ -32,9 +32,9 @@ export function defaultHostSaveDir(home: string = homedir()): string {
 /** The server's port (simulator/server/index.js, NP_SIM_PORT's default). */
 export const SERVER_PORT = 9000;
 
-/** The characters and length the twin takes for an id (np_sim_save.h NP_SIM_SAVE_ID_MAX: 255 - 6 ".npsim" - 1 "-" - 20 the time - 4 a first
- * counter "-001"; valid_id); refused here first so a bad one never starts a container. */
-const SAVE_ID = /^[A-Za-z0-9_-]{1,224}$/;
+/** The characters and length the twin takes for an id (np_sim_save.h NP_SIM_SAVE_ID_MAX: 255 - 6 ".npsim" - 1 "-" - 20 the time, accepted by
+ * the principal 2026-12-13; valid_id); refused here first so a bad one never starts a container. */
+const SAVE_ID = /^[A-Za-z0-9_-]{1,228}$/;
 /** The form the twin takes for a period (np_sim_save.c, parse_retention). */
 const RETENTION = /^[1-9][0-9]*[smhdw]$/;
 
@@ -89,7 +89,7 @@ export function parseArgs(argv: string[], home: string = homedir(), cwd: string 
     }
   }
   if (image === undefined || image === "") throw new LaunchError("--image is required: the container image is not built yet (D-2)");
-  if (saveId !== undefined && !SAVE_ID.test(saveId)) throw new LaunchError("--save-id must be 1 to 224 of A-Z a-z 0-9 _ -");
+  if (saveId !== undefined && !SAVE_ID.test(saveId)) throw new LaunchError("--save-id must be 1 to 228 of A-Z a-z 0-9 _ -");
   if (retention !== undefined && !RETENTION.test(retention)) throw new LaunchError("--retention must be a whole number, at least one, then s, m, h, d or w");
   const named = dir !== undefined;
   const hostSaveDir = named ? (isAbsolute(dir!) ? dir! : resolve(cwd, dir!)) : defaultHostSaveDir(home);
