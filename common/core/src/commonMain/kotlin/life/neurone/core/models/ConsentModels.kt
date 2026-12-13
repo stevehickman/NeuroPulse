@@ -677,28 +677,42 @@ sealed interface StudyDescriptorAdmission {
 /**
  * A study as the user sees it — derived from a verified [StudyDescriptor], never received
  * ready-made.
+ *
+ * **A closed invitation is cut down ([reduced])** once its descriptor has expired and no active participation needs its
+ * categories: only [studyId], [posture] and [decision], which carries its day, are kept (`REQ-CONSENT-43` (a), the
+ * principal's ruling on `OI-PRIV-64` Q2, 2026-12-11). Every other field then holds its default, which the store does not
+ * write. The defaults exist for that record alone: [life.neurone.core.consent.ConsentEngine.invitation] sets every field
+ * of an invitation it derives.
  */
 @Serializable
 data class StudyInvitation(
     val studyId: String,
-    val studyTitle: String,
-    val researchCategories: List<ResearchCategory>,
-    val approvedElements: Set<UHDRElement>,
+    val studyTitle: String = "",
+    val researchCategories: List<ResearchCategory> = emptyList(),
+    val approvedElements: Set<UHDRElement> = emptySet(),
     /**
      * SHA-256 of the signed descriptor this was derived from (§5.3 audit trail). Carried onto the
      * participation record on acceptance, which used to record the literal string `"pending"`
      * because there was no descriptor to hash.
      */
-    val descriptorHash: String,
-    val kAnonymity: Int,
-    val dateRoundingDays: Int,
+    val descriptorHash: String = "",
+    val kAnonymity: Int = 0,
+    val dateRoundingDays: Int = 0,
     val posture: Posture,
-    val receivedOnDay: String,
-    /** The descriptor's expiry day. Null only on an invitation stored before descriptors carried one. */
+    val receivedOnDay: String = "",
+    /** The descriptor's expiry day. Null on an invitation stored before descriptors carried one, and on a [reduced] one. */
     val expiresOnDay: String? = null,
     val decision: StudyDecision? = null,
 ) {
     override fun toString(): String = "StudyInvitation(<redacted>)"
+
+    /**
+     * This invitation as a closed one is kept once its descriptor has expired and no active participation needs its
+     * categories: the study id, the posture, and the decision with its day (`REQ-CONSENT-43` (a)). That is all
+     * `ConsentStore.hasDecided` reads, so the study is still never presented again. The title, the categories, the
+     * elements, the descriptor hash, the anonymisation floors, and the days it was received and expires on all go.
+     */
+    fun reduced(): StudyInvitation = StudyInvitation(studyId = studyId, posture = posture, decision = decision)
 
     /**
      * **Which question the device is putting to the user, and what silence means.**
