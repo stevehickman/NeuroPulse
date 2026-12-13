@@ -345,9 +345,26 @@ class AppServices(
      */
     val deletedRecordings = life.neurone.shared.migration.DeletedRecordings(keyValueStore)
 
+    /**
+     * The UHDR folder as the app reads it, every recording sealed at rest (`REQ-SW03-87`; `OI-EDF-01`, the principal, 2026-12-11): under a
+     * key kept sealed under the data key of the person's UHDR on a sealed run, in the clear only on a run whose UHDR is in the clear, and
+     * not written at all on a run that cannot reach its key. The download, the backup and its restore, the deletion and the export all go
+     * through it; null where the host keeps no recordings (the browser).
+     */
+    val recordingsFolder: life.neurone.shared.session.SealedUhdrFolder? = platform.uhdrFolder?.let { host ->
+        life.neurone.shared.session.SealedUhdrFolder(
+            host,
+            key = encrypted?.takeIf { storageProtection == StorageProtection.SEALED }?.let { life.neurone.shared.session.RecordingKey(keyValueStore, it) },
+            plainAllowed = storageProtection == StorageProtection.UNSEALED,
+        )
+    }
+
+    // A recording an earlier build kept in the clear, or one that landed while its key was out of reach, is sealed at every launch.
+    init { recordingsFolder?.let { folder -> scope.launch { folder.sealWaiting() } } }
+
     /** The recordings in the UHDR folder, sealed beside each health-data backup and put back by its restore; null where the host keeps none. */
     val waveformBackup: life.neurone.shared.migration.WaveformBackup? =
-        platform.uhdrFolder?.let { life.neurone.shared.migration.WaveformBackup(it, deleted = deletedRecordings) }
+        recordingsFolder?.let { life.neurone.shared.migration.WaveformBackup(it, deleted = deletedRecordings) }
 
     /**
      * Removing the recordings the person deletes from every folder backup the app can open (`REQ-SW03-37` (b); `OI-PRIV-80` (2), the
@@ -498,7 +515,7 @@ class AppServices(
      * Download: fetching a finished session's EDF+ recording from the hub into the UHDR folder; null where the host has no such folder
      * (the browser). One at a time for the whole app.
      */
-    val edfDownload: life.neurone.shared.session.EdfDownloadModel? = platform.uhdrFolder?.let { folder ->
+    val edfDownload: life.neurone.shared.session.EdfDownloadModel? = recordingsFolder?.let { folder ->
         life.neurone.shared.session.EdfDownloadModel(
             folder,
             connected = { gattManager.connectionState.value == life.neurone.shared.ble.ConnectionState.CONNECTED },
