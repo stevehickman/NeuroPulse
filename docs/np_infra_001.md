@@ -28,18 +28,18 @@
 
 ## 1. Purpose and scope
 
-This document is the operational reference for every external service the NeurOne iOS app contacts at runtime. It covers what to purchase, how to configure each service, what the API contract is, and what must be done before first public exposure (TestFlight beta, launch).
+This document is the operational reference for every external service the NeurOne app contacts at runtime: the one shared Kotlin Multiplatform app (`app/NeurOneUI` over `common/core`) on Android, iOS, the desktop and the browser, which replaced the Swift iOS app this document was first written for (retired 2026-11-21, `OI-UI-KMP-05`). It covers what to purchase, how to configure each service, what the API contract is, and what must be done before first public exposure (TestFlight beta, launch).
 
 **Four services are in scope:**
 
 | Service | Domain / Host | First required |
 |---------|--------------|----------------|
-| SHDR fleet database | `fleet.neurone.internal` | T1 launch |
+| SHDR fleet database | `fleet.neurone.internal`, reached only through the relay and the gateway; the app connects to the relay (§3.3b) | T1 launch |
 | OTA firmware distribution | `firmware.neurone.life` | T1 launch |
 | Consumable shop | `neurone.life` | TestFlight beta |
 | Analytics | `eu.i.posthog.com` (PostHog EU cloud) | TestFlight beta |
 
-Everything here is cross-referenced to the Swift source file that embeds each URL so the infrastructure team can trace a service back to exactly where the app uses it.
+Everything here is cross-referenced to the source that names each host, so the infrastructure team can trace a service back to exactly where the app uses it: a file in `common/core`, which every platform's app shares, or for analytics the build setting each app reads (§6). Where no current code names a host, the section says so.
 
 ---
 
@@ -57,7 +57,7 @@ Purchase these domains from your registrar (Namecheap, Cloudflare Registrar, etc
 
 ## 3. SHDR fleet database — `fleet.neurone.internal`
 
-**Source file:** [`app/ios/NeurOne/Data/SHDRUploader.swift`](../app/ios/NeurOne/Data/SHDRUploader.swift)
+**Source file:** [`common/core/src/commonMain/kotlin/life/neurone/core/analytics/FleetUploader.kt`](../common/core/src/commonMain/kotlin/life/neurone/core/analytics/FleetUploader.kt), with the hosts, the gateway key and the relay's pins in [`FleetConfig.kt`](../common/core/src/commonMain/kotlin/life/neurone/core/analytics/FleetConfig.kt) and the sealing in [`FleetOhttp.kt`](../common/core/src/commonMain/kotlin/life/neurone/core/analytics/FleetOhttp.kt). One implementation for Android, iOS and the desktop; the browser cannot pin a certificate and has no fleet upload (`REQ-SHDR-07` (i)).
 
 ### 3.1 Purpose
 
@@ -66,13 +66,15 @@ The app uploads SHDR (System Health Data Record) binary blobs after each USB-C s
 ### 3.2 Architecture
 
 ```
-iOS App (SHDRUploader)
-  │  POST /v1/shdr
+App (FleetUploader, common/core)
+  │  POST /v1/shdr, sealed to the gateway's key (Oblivious HTTP, §3.3b)
   │  X-NP-Device-Token: <64-char hex opaque warranty token>
-  │  Body: raw SHDR binary (from shdr_staging.bin, written by hub CDC interface)
-  │  TLS: SPKI-pinned (SHDRFleetPinningDelegate)
+  │  Body: the SHDR record staged for that helmet (ShdrStaging, one per helmet)
+  │  TLS to the relay: SPKI-pinned (FleetConfig.PINNED_SPKI_HASHES, §3.5)
   ▼
-fleet.neurone.internal:443
+relay (FleetConfig.RELAY_HOST) → gateway (infra/fleet/gateway) → mutual TLS 1.3
+  ▼
+fleet.neurone.internal:443 (the ingest edge)
   ├── Receives SHDR blob
   ├── Associates with opaque device token (NP-FW-EMMC-002 Rev 1 §A)
   └── Writes to fleet analytics database
@@ -82,7 +84,9 @@ The device token is a 256-bit TRNG opaque warranty token. The ingest joins it to
 
 ### 3.3 API contract
 
-**Endpoint:** `POST https://fleet.neurone.internal/v1/shdr`
+**Endpoint:** `POST https://fleet.neurone.internal/v1/shdr`, the ingest edge. Only the gateway connects to it, under the name in `INGEST_TLS_NAME`, over mutual TLS (§3.3b); the phone connects only to the relay.
+
+**`fleet.neurone.life` is not a second host.** It is the authority the phone writes inside the sealed request (`FleetConfig.FLEET_AUTHORITY`), and it names this same service. The two names come from the two apps that preceded the shared one: until the rename of 2026-07-08 the Android app posted to `fleet.neuropulse.com` and the Swift app to `fleet.neuropulse.internal`, and the rename made them `fleet.neurone.life` and `fleet.neurone.internal`. The common uploader kept the Android app's name. The gateway checks the sealed request's method and path, never its authority, so nothing reads that name and nothing connects to a host of that name: it needs no DNS record and no certificate.
 
 | Field | Value |
 |-------|-------|
@@ -251,7 +255,7 @@ per key id (`REQ-CONSENT-40` to `REQ-CONSENT-42`). The app's side is `StudyReque
 
 3. **Database:** PostgreSQL, loaded from `ci/shdr/shdr_fleet_schema.sql` as it stands (checked by `shdr-schema-ci.yml`). **Not keyed by a timestamp:** SHDR holds no time finer than a month (`REQ-SHDR-11`). Rows are keyed by a random UUID (`gen_random_uuid()`), never a sequence, and ordered only by per-device counters (`session_index`, `gap_index`); every date is the first of a month, the manufacture dates included. **Run it with `track_commit_timestamp = off`** (the PostgreSQL default), so the server records no commit time per row (`OI-PRIV-53`). A different engine (ClickHouse, say) does not carry the schema's CHECKs and is not a drop-in: it would need the same constraints shown to hold. *Corrected 2026-11-22: this item said "keyed by `(device_token, session_timestamp)`", which put a per-session clock beside the token.* What the database still records on its own, the insert order in each row's `xmin` and `ctid`, is removed by item 5, the batching (`OI-PRIV-76`).
 
-4. **Upload gate:** the app uploads only when `warrantyConsentGranted == true` (user accepted warranty consent at first run) and the hub reports USB-C power source. The fleet server should enforce that a token was seen before (i.e. registered during warranty onboarding) and reject unknown tokens to prevent blind data injection. **The mechanism is §3.3e (2): the registry's live-token list (ruled 2026-12-09; built, not deployed, `OI-PRIV-109`, `REQ-SHDR-16`).**
+4. **Upload gate:** the app uploads a helmet's staged record only when that helmet's warranty owner has consented on this install (`FleetUploadGate`; consent is per helmet, `REQ-SHDR-08`, and the owner is not assumed to be the wearer, `CLAUDE.md` §6.0), and only when the hub notifies that an upload is pending (`SHDR_UPLOAD_STATUS` `0x01`). When it notifies is the hub's to decide; the app does not check the power source. The fleet server should enforce that a token was seen before (i.e. registered during warranty onboarding) and reject unknown tokens to prevent blind data injection. **The mechanism is §3.3e (2): the registry's live-token list (ruled 2026-12-09; built, not deployed, `OI-PRIV-109`, `REQ-SHDR-16`).**
 
 5. **The ingest stages sealed and writes monthly batches, never upload by upload (deployment rule; `REQ-SHDR-14`, `REQ-SHDR-15`, `OI-PRIV-76`).** PostgreSQL gives every row a transaction ID (`xmin`, in commit order across the database) and a physical position (`ctid`), and anyone who can run SQL reads both, frozen or not; `VACUUM FULL` and `CLUSTER` keep `xmin`. An ingest that writes each upload in its own transaction therefore orders every device's dockings within a month and groups one docking's rows in every table, and any outside time anchor turns that into a date. The ingest is `infra/fleet/ingest` (Rust; the SQL half is `shdr_batch_writer.sql`, loaded after the schema). It works like this:
    - **Arrival.** The record is parsed into rows, every row is given the header's token, and the rows are checked against the SHDR tables' constraints in the session's temporary tables, which PostgreSQL never writes to the WAL. The record is then sealed (AES-256-GCM, the shared core's `sealValue`) under that month's key and stored as one row of `np_stage.sealed`: the month and the ciphertext, padded to 1 KiB, nothing else. `200` is sent only after that commits, so a crash afterwards loses nothing. A record the tables refuse is `400` and is not stored; the phone keeps it and sends it again at its next connection, as after any answer that is not `2xx`.
@@ -267,22 +271,25 @@ per key id (`REQ-CONSENT-40` to `REQ-CONSENT-42`). The app's side is `StudyReque
 
 ### 3.5 TLS and SPKI pinning — pre-launch actions
 
-The fleet endpoint is SPKI-pinned in `SHDRFleetPinningDelegate`. Placeholder hashes ship in the app; they match nothing real, so all fleet uploads fail until replaced.
+The phone connects to the relay and to no other fleet host, so it pins the relay's certificate (§3.3b): `FleetConfig.PINNED_SPKI_HASHES` in `common/core`, one definition for every app, read by the pinned transport of each platform that uploads (`PlatformServices.fleetTransport`: OkHttp on Android, `NSURLSession` on iOS, the JDK's client on the desktop; `REQ-SHDR-04`). The browser cannot pin and has no fleet upload. The study request calls are to use the same relay host and the same pins (`PortalConfig`, §3.3f). Placeholder hashes ship in the app; they match nothing real, so all fleet uploads fail until replaced.
 
 **Before launch:**
 
 ```bash
-# Generate a TLS certificate for fleet.neurone.internal (e.g. via internal CA).
-# Then derive the SPKI SHA-256 hash:
-openssl x509 -in fleet-cert.pem -pubkey -noout \
+# The ingest edge (§3.3b): a certificate for fleet.neurone.internal from the fleet's internal CA.
+# Only the gateway connects to it and trusts that CA (INGEST_TLS_CA_FILE); the phone never sees it.
+#
+# The relay: its certificate, from the relay's operator. Derive its SPKI SHA-256 hash;
+# a pin is "sha256/" followed by the output:
+openssl x509 -in relay-cert.pem -pubkey -noout \
   | openssl pkey -pubin -outform der \
   | openssl dgst -sha256 -binary \
   | base64
 ```
 
-**A Release build refuses the placeholders (Rev 3, privacy review Finding 9).** The placeholders fail closed, so a release built with them looks fine and uploads no SHDR record, ever. The iOS Release pre-build phase (`app/ios/project.yml`) and the Android `assembleRelease` / `bundleRelease` tasks (`app/android/app/build.gradle.kts`) run `bun scripts/check-release-pins.ts --release`, which fails naming the file while any pin is one repeated character. Debug builds and CI are unaffected. Pins are in two places, `SHDRFleetPinningDelegate.PINNED_HASHES` (Swift) and `PINNED_SPKI_HASHES` (Kotlin), and both change together. The gate does not check that a real-looking pin matches the real certificate.
+**An Android release build refuses the placeholders (Rev 3, privacy review Finding 9); an iOS or desktop release build does not.** The placeholders fail closed, so a release built with them looks fine and uploads no SHDR record, ever. The Android `assembleRelease` / `bundleRelease` tasks depend on `checkReleaseFleetPins` (`app/android/app/build.gradle.kts`), which runs `bun scripts/check-release-pins.ts --release`; it fails naming the file while any pin is one repeated character or the gateway key is empty. The iOS Release pre-build phase that also ran it was in the Swift app's project (`app/ios/project.yml`) and was retired with it: the shared app's iOS host (`app/NeurOneUI/iosApp/project.yml`) and the desktop packaging (`app/NeurOneUI/desktop`) do not run it, so on those two the release gate of `REQ-SHDR-04` is not met today. Debug builds and CI are unaffected. The pins are in one place, `FleetConfig.PINNED_SPKI_HASHES`, which every app reads. The gate does not check that a real-looking pin matches the real certificate.
 
-Replace `pinnedHashes` in `SHDRFleetPinningDelegate` with at least two hashes: the current active key and one backup (for zero-downtime key rotation). The backup hash should correspond to a pre-generated key pair held offline.
+Replace the placeholders in `FleetConfig.PINNED_SPKI_HASHES` with at least two pins: the relay's current key and one backup (for zero-downtime key rotation). The backup should correspond to a pre-generated key pair held offline.
 
 ---
 
@@ -297,8 +304,8 @@ Replace `pinnedHashes` in `SHDRFleetPinningDelegate` with at least two hashes: t
 > the Swift app (`app/ios` is deleted), and the shared app has no network source and no pins
 > (`UC-102`, retired). §4.2's client and §4.6 therefore describe no current code.
 
-**Source file:** [`app/ios/NeurOne/OTA/FirmwareUpdateService.swift`](../app/ios/NeurOne/OTA/FirmwareUpdateService.swift)  
-**Related:** [`app/ios/NeurOne/Models/OTAModels.swift`](../app/ios/NeurOne/Models/OTAModels.swift)
+**Source file:** none. No current code names this host (the note above).  
+**Related:** the shared app's firmware update, which reads the §4.4 manifest and the image from its own release: `FirmwareManifest`, `BundledFirmwareSource` and `FirmwareConfig` in [`common/core/src/commonMain/kotlin/life/neurone/core/ota/FirmwareUpdate.kt`](../common/core/src/commonMain/kotlin/life/neurone/core/ota/FirmwareUpdate.kt), driven by `OtaManager` in [`app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ota/OtaManager.kt`](../app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ota/OtaManager.kt).
 
 ### 4.1 Purpose
 
@@ -339,7 +346,7 @@ iOS App (FirmwareUpdateService)
 
 ### 4.4 Manifest format
 
-The manifest is a JSON object at `https://firmware.neurone.life/manifest.json`. It is decoded by `FirmwareManifest: Decodable` in `OTAModels.swift`.
+The manifest is a JSON object at `https://firmware.neurone.life/manifest.json`. The shared app decodes the same format as `FirmwareManifest` (`common/core`, `FirmwareUpdate.kt`), from the `firmware/manifest.json` its release carries; no current code fetches it from this host.
 
 ```json
 {
@@ -356,7 +363,7 @@ The manifest is a JSON object at `https://firmware.neurone.life/manifest.json`. 
 | Field | Type | Description |
 |-------|------|-------------|
 | `version` | String | Semantic version `major.minor.patch`. Must parse as three non-negative integers. The hub's GATT `firmware_version` characteristic encodes this as a uint32 LE: bits [23:16]=major, [15:8]=minor, [7:0]=patch. |
-| `releaseDate` | String | ISO 8601 date, `YYYY-MM-DD`. Parsed by `ISO8601DateFormatter` with `.withFullDate`. |
+| `releaseDate` | String | ISO 8601 date, `YYYY-MM-DD`. The shared app checks the form only (`FirmwareManifest.toFirmwareImage`), and offers no update from a manifest whose date or version is malformed. |
 | `imageSizeBytes` | Int | Exact byte count of the `.npfw` binary. The app validates download size matches before transferring to hub. |
 | `sha256Hex` | String | Lowercase hex SHA-256 of the `.npfw` binary. Used by the hub for post-transfer integrity check. |
 | `ed25519KeyFingerprint` | String | Hex fingerprint of the Ed25519 public key used to sign this image. Shown to the user in the OTA confirmation screen before they approve the update. |
@@ -393,7 +400,7 @@ aws s3 cp main-1.2.3.npfw s3://neurone-firmware/firmware/main-1.2.3.npfw \
 
 ### 4.6 TLS and SPKI pinning — pre-launch actions
 
-The firmware endpoint is SPKI-pinned in `FirmwarePinningDelegate`. Placeholder zero-byte hashes ship in the app and match no real certificate.
+No current code pins this host. The Swift `FirmwarePinningDelegate` and its placeholder hashes were retired with the Swift app, and the shared app's `FirmwareConfig` holds no host and no pins (`UC-102`, retired). The steps below are for the client that will fetch from the host, once `OI-OTA-01` settles which apps do (the note at the top of §4).
 
 **Before launch:**
 
@@ -405,69 +412,66 @@ openssl s_client -connect firmware.neurone.life:443 2>/dev/null \
   | xxd -p -c 256
 ```
 
-Replace `pinnedSPKIHashes` in `FirmwareUpdateService` with the resulting hex strings (wrapped in `Data(hexString:)`, 64 hex chars each). Pin at least two hashes (active + backup key).
+Pin the resulting hashes in that client, at least two (active + backup key). `FirmwareUpdateService.pinnedSPKIHashes`, where they went before, was retired with the Swift app.
 
 ---
 
 ## 5. Consumable shop — `neurone.life`
 
-**Source file:** [`app/ios/NeurOne/Consumable/ConsumableTracker.swift`](../app/ios/NeurOne/Consumable/ConsumableTracker.swift)
+**Source file:** [`common/core/src/commonMain/kotlin/life/neurone/core/consumable/ConsumableModels.kt`](../common/core/src/commonMain/kotlin/life/neurone/core/consumable/ConsumableModels.kt) (`ConsumableKind.shopSlug`, `ConsumableKind.orderUrl`); the Order button is in [`app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/ConsumablesScreen.kt`](../app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/ConsumablesScreen.kt)
 
 ### 5.1 Purpose
 
-When the SHDR consumable count crosses a threshold, the app fires a notification with a one-tap "Order" deep link. The link opens `neurone.life` in Safari. This is the primary consumable MRR driver (CLAUDE.md §2.3: intranasal sleeves drive $19/month subscription revenue).
+When the SHDR consumable count crosses a threshold, the app shows a reminder, as a notification where the platform's app has one (`ReminderNotifier`: Android, iOS, the desktop). The notification carries no link: each consumable on the Consumables screen has an **Order** button, which opens its product page on `neurone.life` in the system's browser. This is the primary consumable MRR driver (CLAUDE.md §2.3: intranasal sleeves drive $19/month subscription revenue).
 
 ### 5.2 URL routing
 
-The app constructs URLs using `ConsumableKind.rawValue`, which is the integer case index of the `ConsumableKind: Int` enum. The mapping is fixed by enum declaration order — **do not reorder or insert cases before existing ones** without updating the web shop routing simultaneously.
+The app builds each URL from `ConsumableKind.shopSlug`, a fixed string per kind: `https://neurone.life/consumables/<slug>` (`ConsumableKind.orderUrl`). A slug does not depend on the enum's order, so reordering or inserting kinds changes no link; a new kind needs its slug and its product page, added together. (This document's first issue gave integer paths, `/consumables/0` to `/consumables/3`, from `ConsumableKind.rawValue`; the Swift app replaced them with these slugs on 2026-06-15, and the shared app kept them.)
 
-| URL path | `rawValue` | Product | Price |
-|----------|-----------|---------|-------|
-| `/consumables/0` | 0 | Intranasal Sleeves | $19 / 30-pack or $19/mo subscription |
-| `/consumables/1` | 1 | Electrode Hydrogel Tips | $12–16 / 8-pack or $9.99/mo subscription |
-| `/consumables/2` | 2 | VNS Clip Pads | $8 / 2-pack |
-| `/consumables/3` | 3 | Audio Cup Foam | $24 / set |
+| URL path | `ConsumableKind` | Product | Price |
+|----------|------------------|---------|-------|
+| `/consumables/intranasal-sleeves` | `INTRANASAL_SLEEVES` | Intranasal Sleeves | $19 / 30-pack or $19/mo subscription |
+| `/consumables/electrode-hydrogel-tips` | `ELECTRODE_HYDROGEL` | Electrode Hydrogel Tips | $12–16 / 8-pack or $9.99/mo subscription |
+| `/consumables/vns-clip-pads` | `VNS_PADS` | VNS Clip Pads | $8 / 2-pack |
+| `/consumables/audio-cup-foam` | `AUDIO_CUP_FOAM` | Audio Cup Foam | $24 / set |
 
-Each path must return `200 OK` with the correct product page before TestFlight beta. A `404` silently breaks the in-app reminder's call to action. The `orderURL` computed property returns `nil` if `URL(string:)` fails, so the "Order" button is simply hidden — a silent failure that would be missed without pre-launch testing.
+Each path must return `200 OK` with the correct product page before TestFlight beta. A `404` silently breaks the Order button: the app opens the link and checks nothing about the page, so a broken path is missed without pre-launch testing.
 
 ### 5.3 Domain setup
 
 1. **Register `neurone.life`** (and defensive registrations: `.co`, `.io`, `.health`, `.care`).
 2. **Configure DNS:** point `neurone.life` to your e-commerce platform or web server.
-3. **HTTPS:** required — App Transport Security enforces HTTPS for all outgoing links.
-4. **E-commerce platform:** Shopify, WooCommerce, or custom. The URL path structure `/consumables/<int>` must be configured as a route in whatever platform is used.
+3. **HTTPS:** required — every link the app opens is `https://` (`ConsumableKind.orderUrl`).
+4. **E-commerce platform:** Shopify, WooCommerce, or custom. The URL path structure `/consumables/<slug>` (§5.2) must be configured as a route in whatever platform is used.
 5. **Subscription setup:** intranasal sleeves and electrode tips have monthly subscription options (CLAUDE.md §2.3). Configure recurring billing before T1 launch (Shopify Subscriptions, ReCharge, or equivalent).
 
 ### 5.4 Pre-launch checklist
 
-- [ ] `https://neurone.life/consumables/0` returns 200, shows Intranasal Sleeves product page with $19 price and subscription option
-- [ ] `https://neurone.life/consumables/1` returns 200, shows Electrode Hydrogel Tips product page
-- [ ] `https://neurone.life/consumables/2` returns 200, shows VNS Clip Pads product page
-- [ ] `https://neurone.life/consumables/3` returns 200, shows Audio Cup Foam product page
-- [ ] Each page renders correctly when opened via Safari on iPhone (not just desktop browser)
-- [ ] Subscription billing configured for `/consumables/0` ($19/mo) and `/consumables/1` ($9.99/mo)
+- [ ] `https://neurone.life/consumables/intranasal-sleeves` returns 200, shows Intranasal Sleeves product page with $19 price and subscription option
+- [ ] `https://neurone.life/consumables/electrode-hydrogel-tips` returns 200, shows Electrode Hydrogel Tips product page
+- [ ] `https://neurone.life/consumables/vns-clip-pads` returns 200, shows VNS Clip Pads product page
+- [ ] `https://neurone.life/consumables/audio-cup-foam` returns 200, shows Audio Cup Foam product page
+- [ ] Each page renders correctly when opened from the app's Order button on an Android phone and on an iPhone (not just in a desktop browser)
+- [ ] Subscription billing configured for `/consumables/intranasal-sleeves` ($19/mo) and `/consumables/electrode-hydrogel-tips` ($9.99/mo)
 
 ### 5.5 Future-proofing the URL scheme
 
-The current integer-path scheme (`/consumables/0`) is implementation-coupled to the Swift enum order. Before adding new consumable types, consider migrating to a slug-based scheme (e.g. `/consumables/intranasal-sleeves`). This would require:
-- A URL rewrite layer on the web server mapping old integer paths to slugs
-- A `ConsumableKind` computed property `shopSlug: String` replacing the raw integer interpolation
-- A code + infrastructure migration deployed atomically (old integer links must continue to work for any installed version of the app)
+Done. The slug scheme this section proposed is in place (§5.2): the `ConsumableKind.shopSlug` property it named replaced the integer paths in the Swift app on 2026-06-15, a day after this document's first issue, and the shared app kept it. A new consumable type needs its slug and its product page, added together.
 
 ---
 
 ## 6. Analytics — PostHog EU cloud
 
-**Source file:** [`app/ios/NeurOne/Analytics/PostHogAnalyticsBackend.swift`](../app/ios/NeurOne/Analytics/PostHogAnalyticsBackend.swift)  
+**Source file:** [`common/core/src/commonMain/kotlin/life/neurone/core/analytics/PostHogAnalyticsBackend.kt`](../common/core/src/commonMain/kotlin/life/neurone/core/analytics/PostHogAnalyticsBackend.kt), with the host and the token each app's build supplies in [`AnalyticsHost.kt`](../common/core/src/commonMain/kotlin/life/neurone/core/analytics/AnalyticsHost.kt) (`AnalyticsConfig`)  
 **Related:** [`docs/np_app_telemetry_001.md`](np_app_telemetry_001.md), [`docs/np_analytics_001.md`](np_analytics_001.md)
 
 ### 6.1 Two deployment options
 
-The codebase currently uses **PostHog EU cloud** (`eu.i.posthog.com`) as the analytics ingestion endpoint. A separate self-hosted PostHog deployment specification exists in `docs/np_analytics_001.md` (NP-ANALYTICS-001 Rev 1).
+The code names no analytics host: each app's build supplies the host (`ANALYTICS_HOST`, a bare host name) and the project token (`POSTHOG_PROJECT_TOKEN`), and a build without both sends nothing (§6.2 item 3; `REQ-SW03-20`, `REQ-SW03-25`). **PostHog EU cloud** (`eu.i.posthog.com`) is one value the host can take. A separate self-hosted PostHog deployment specification exists in `docs/np_analytics_001.md` (NP-ANALYTICS-001 Rev 1). **The app sends its erasure requests to the same host:** when a person withdraws research analytics, it posts their old ID to `/np/erase` there (`AnalyticsErasureQueue`, `REQ-SW03-19`), a route that only the self-hosted stack's erasure relay serves (`NP-ANALYTICS-001` §7.6). PostHog EU cloud has no such route, so on that option the app's erasure requests reach nothing that erases.
 
 | Option | Host | DPA required | Data residency | When to use |
 |--------|------|-------------|----------------|-------------|
-| **PostHog EU cloud** (current code) | `eu.i.posthog.com` | Yes — PostHog's DPA | EU (by default) | Fastest path to TestFlight beta |
+| **PostHog EU cloud** | `eu.i.posthog.com` | Yes — PostHog's DPA | EU (by default) | Fastest path to TestFlight beta; the app's erasure requests are not served there (above) |
 | **Self-hosted PostHog** | Your server | No third-party DPA | Your EU server | Preferred for T2 clinical cloud; eliminates third-party DPA (STEP-05 in NP-PRIV-REM-001) |
 
 **For TestFlight beta:** use PostHog EU cloud (fastest setup). **For T1 launch:** decision pending — if self-hosted is not deployed before launch, execute PostHog's DPA before any EU/EEA user activates the app.
@@ -478,19 +482,16 @@ The codebase currently uses **PostHog EU cloud** (`eu.i.posthog.com`) as the ana
 
 2. **Create a project:** name it "NeurOne App". Note the Project API Key (format: `phc_<chars>`).
 
-3. **Configure the build variable:** the token is read at runtime from `Info.plist` key `PostHogProjectToken`, which is sourced from the `POSTHOG_PROJECT_TOKEN` build variable. **Never hardcode the token in source** — the `no_hardcoded_secret` SwiftLint rule (ISC-9) will reject it.
+3. **Configure the build settings:** every app reads the host and the token from its build, never from source (`AnalyticsConfig`); either one missing, or left unexpanded, turns analytics off on that build. **Never commit the token.** The SwiftLint rule that refused one in source (`no_hardcoded_secret`, ISC-9 of the retired `NP-APP-ISA-001`) went with the Swift app, and no check in this repository replaces it.
 
-   - **Developer builds:** create a local `.xcconfig` file (added to `.gitignore`):
-     ```
-     POSTHOG_PROJECT_TOKEN = phc_your_actual_token_here
-     ```
-     Reference it in your Xcode scheme's pre-action or in the Build Settings xcconfig path.
+   | App | Reads | Set by |
+   |-----|-------|--------|
+   | Android | `BuildConfig.ANALYTICS_HOST`, `BuildConfig.POSTHOG_PROJECT_TOKEN` | `ANALYTICS_HOST` and `POSTHOG_PROJECT_TOKEN` in the environment or as Gradle properties (`app/android/app/build.gradle.kts`) |
+   | iOS | the Info.plist keys `AnalyticsHost`, `PostHogProjectToken` | the `ANALYTICS_HOST` and `POSTHOG_PROJECT_TOKEN` build settings (`app/NeurOneUI/iosApp/project.yml`), set locally in `Signing.local.xcconfig`, which git ignores |
+   | Desktop | the system properties `neurone.analytics.host`, `neurone.analytics.token`, else the environment variables `ANALYTICS_HOST`, `POSTHOG_PROJECT_TOKEN` | the environment; the desktop packaging does not set the properties yet |
+   | Browser | nothing | none: the browser sends no analytics (`REQ-SW03-25` (e)) |
 
-   - **CI (GitHub Actions):** add `POSTHOG_PROJECT_TOKEN` as a repository secret, then pass it to `xcodebuild`:
-     ```yaml
-     - name: Build
-       run: xcodebuild ... POSTHOG_PROJECT_TOKEN=${{ secrets.POSTHOG_PROJECT_TOKEN }}
-     ```
+   - **CI (GitHub Actions):** add `ANALYTICS_HOST` and `POSTHOG_PROJECT_TOKEN` as repository secrets and pass them to each release build's environment. No workflow does yet.
 
 4. **PostHog project settings (UI):** after account creation, navigate to Project Settings and confirm:
 
@@ -510,16 +511,18 @@ The codebase currently uses **PostHog EU cloud** (`eu.i.posthog.com`) as the ana
 ### 6.3 Token flow (no source changes needed)
 
 ```
-PostHog EU dashboard
-  → Project API Token: phc_xxxxx
+PostHog dashboard
+  → Project API Token: phc_xxxxx, and the ingestion host
        ↓
-Local .xcconfig / CI secret: POSTHOG_PROJECT_TOKEN=phc_xxxxx
+Build settings: ANALYTICS_HOST=<host>, POSTHOG_PROJECT_TOKEN=phc_xxxxx (§6.2 item 3)
        ↓
-Xcode build substitutes $(POSTHOG_PROJECT_TOKEN) → Info.plist PostHogProjectToken
+Each app's build turns them into AnalyticsConfig(host, projectToken)
+  (Android: BuildConfig; iOS: Info.plist AnalyticsHost, PostHogProjectToken; desktop: system properties or environment)
        ↓
-PostHogAnalyticsBackend.configure() reads: Bundle.main.object(forInfoDictionaryKey: "PostHogProjectToken")
+AnalyticsHost.baseUrl(host) → https://<host>   (a bare host name only; anything else gives no URL, and nothing is sent)
        ↓
-PostHogConfig(projectToken: token, host: "https://eu.i.posthog.com")
+PostHogAnalyticsBackend → POST https://<host>/capture/
+AnalyticsErasureQueue   → POST https://<host>/np/erase
 ```
 
 ### 6.4 Migrating to self-hosted
@@ -528,8 +531,8 @@ When the self-hosted stack (NP-ANALYTICS-001 Rev 1, `docs/np_analytics_001.md`) 
 
 1. Obtain the self-hosted PostHog project API token (from the self-hosted UI)
 2. Update the `POSTHOG_PROJECT_TOKEN` build variable to point to the new token
-3. Update `PostHogAnalyticsBackend` to replace `"https://eu.i.posthog.com"` with the self-hosted URL (e.g. `"https://analytics.neurone.internal"`)
-4. No other source changes required — the SDK initialisation and event routing are already correct
+3. Set `ANALYTICS_HOST` to the self-hosted host, a bare host name (e.g. `analytics.neurone.internal`); the code names no host (`REQ-SW03-20`)
+4. No source changes required: the app calls PostHog's capture API itself, with no vendor SDK (`PostHogAnalyticsBackend`), and the self-hosted stack serves the erasure route the app already uses (`NP-ANALYTICS-001` §7.6)
 
 ---
 
@@ -537,13 +540,13 @@ When the self-hosted stack (NP-ANALYTICS-001 Rev 1, `docs/np_analytics_001.md`) 
 
 ### TestFlight beta (required before any external tester)
 
-- [ ] **Analytics:** PostHog EU account created; `POSTHOG_PROJECT_TOKEN` set in CI secrets; property filter installed; DPA executed
-- [ ] **Consumables shop:** all four `/consumables/<0–3>` paths return 200 with correct product pages on `neurone.life`; tested on physical iPhone in Safari
+- [ ] **Analytics:** PostHog EU account created; `ANALYTICS_HOST` and `POSTHOG_PROJECT_TOKEN` set in CI secrets; property filter installed; DPA executed
+- [ ] **Consumables shop:** all four `/consumables/<slug>` paths (§5.2) return 200 with correct product pages on `neurone.life`; tested from the app's Order button on a physical Android phone and iPhone
 
-### T1 launch (required before App Store submission)
+### T1 launch (required before App Store and Google Play submission)
 
-- [ ] **Fleet:** `fleet.neurone.internal` server provisioned; `POST /v1/shdr` endpoint operational; SPKI hashes derived and replaced in `SHDRFleetPinningDelegate.pinnedHashes`; no-join CI test passing (OI-EMMC2-07)
-- [ ] **OTA:** `firmware.neurone.life` CDN live; first signed `manifest.json` uploaded; first `.npfw` binary uploaded; SPKI hashes derived and replaced in `FirmwareUpdateService.pinnedSPKIHashes` (retired with the Swift app; which client fetches from the host is open, §4); OTA tested end-to-end on physical device
+- [ ] **Fleet:** `fleet.neurone.internal` server provisioned; `POST /v1/shdr` endpoint operational; the relay's SPKI hashes derived and replaced in `FleetConfig.PINNED_SPKI_HASHES` (§3.5); no-join CI test passing (OI-EMMC2-07)
+- [ ] **OTA:** `firmware.neurone.life` CDN live; first signed `manifest.json` uploaded; first `.npfw` binary uploaded; SPKI hashes derived and pinned in the client that fetches from the host, once `OI-OTA-01` settles which apps do (§4.6; no current code pins it); OTA tested end-to-end on physical device
 - [ ] **Consumables shop:** subscription billing configured for intranasal sleeves ($19/mo) and electrode tips ($9.99/mo)
 - [ ] **PostHog:** PostHog DPA executed (if still on EU cloud) or self-hosted stack deployed in EU region
 - [ ] **Trademark clearance:** `neurone` cleared before domains are publicly associated with marketing material (docs/status/pending-decisions.md §13.1)
@@ -560,7 +563,7 @@ When the self-hosted stack (NP-ANALYTICS-001 Rev 1, `docs/np_analytics_001.md`) 
 | `docs/np_analytics_001.md` (NP-ANALYTICS-001 Rev 1) | Full self-hosted PostHog deployment specification |
 | `docs/np_priv_rem_001.md` (NP-PRIV-REM-001) | STEP-05 (analytics DPA), STEP-19 (EU data residency for T2 cloud) |
 | `docs/np_app_roadmap_001.md` (NP-APP-ROADMAP-001 Rev 2) | iOS app development phases; OTA Watch app phases |
-| `app/ios/ISA.md` | ISC-3/8/9: SwiftLint enforcement; ISC-157: single PostHog integration point |
+| `docs/np_sw_001.md` (NP-SW-001) | The shared app's requirements, among them the analytics host as a build setting (`REQ-SW03-20`) and one analytics implementation in common code (`REQ-SW03-25`). The retired iOS app's ISA that this row named before (`app/ios/ISA.md`: ISC-3/8/9, SwiftLint enforcement; ISC-157, a single PostHog integration point) is `docs/superseded/np_app_isa_001.md` |
 
 ## Revision history
 
