@@ -108,6 +108,16 @@ class ScheduledBackup(
         return Kept(method, kdf, sealed)
     }
 
+    /**
+     * The key the automatic backup keeps, as a backup key, while it is on; null when it is off or this run cannot keep one. It opens only
+     * a set made under its own salt. Deleting recordings uses it to remove them from that set at once (`REQ-SW03-37` (b)).
+     */
+    fun keptKey(): BackupKey? {
+        if (!isAvailable) return null
+        val kept = keys.getString(SECRET_KEY)?.let(::readKept) ?: return null
+        return backupKey(kept)
+    }
+
     /** [kept] as the key a backup is made under: unsealed into a new handle for each use. */
     fun backupKey(kept: Kept): BackupKey? {
         val s = sealer ?: return null

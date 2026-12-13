@@ -272,8 +272,19 @@ interface PlatformServices {
  * [label] names the place for the person, such as the folder; it is shown as given and is never a user's data.
  * [carriesRecordings] is whether the recordings in the UHDR folder may go beside the bundle: a cloud service keeps the bundle only,
  * because every object crosses the store's calls whole, in memory, and a recording is not small (SWR-MG-21).
+ * [id] names the place for the app from one run to the next: a chosen folder as the folder choice keeps it (`np.backup.folder`), else
+ * the label. The recordings a person deleted that a folder backup still holds are kept against it (`REQ-SW03-37` (b)).
+ * [showsWriteTimes] is whether the folder shows when each file was written, because the host cannot set a file's times there
+ * (Android's document-tree folders); the backup screen then says so (`REQ-SW03-29` (f), `OI-BACKUP-02`).
  */
-class MigrationPlace(val label: String, val store: ObjectStore, val route: RouteDescriptor, val carriesRecordings: Boolean = true)
+class MigrationPlace(
+    val label: String,
+    val store: ObjectStore,
+    val route: RouteDescriptor,
+    val carriesRecordings: Boolean = true,
+    val id: String = label,
+    val showsWriteTimes: Boolean = false,
+)
 
 /** The analytics backend until the production vendor is selected and its DPA executed (NP-PRIV-AUDIT-001 HIGH-1). */
 class NoOpAnalyticsBackend : AnalyticsBackend {
