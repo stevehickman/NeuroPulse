@@ -580,7 +580,7 @@ IDLE → RAMP_UP → ACTIVE → RAMP_DOWN → DONE
 
 - **RAMP_UP**: current increases linearly from 0 to `target_current_ua` over `NP_CVNS_RAMP_UP_S` (10 s). Step size: `target_ua / (ramp_s × tick_rate_hz)`.
 - **ACTIVE**: steady-state stimulation at `target_current_ua` until session duration elapsed or external stop.
-- **RAMP_DOWN**: current decreases linearly over `NP_CVNS_RAMP_DOWN_S` (5 s). Initiated by session timer or by external stop request.
+- **RAMP_DOWN**: current decreases linearly over `NP_CVNS_RAMP_DOWN_S` (5 s). Initiated only by the block's own timer (`active_end_ms`). *(Rev {NP-FW-CVNS-001 to})* **An external stop does not ramp:** `np_cvns_session_stop()` calls `np_cvns_stim_stop()`, which turns every output off and sets the current to zero at once, from any phase, and the module withdraws its enable request (`cvns_drop_enable()`), so the safety MCU takes the line away at its next heartbeat. Until this revision this line said an external stop started the ramp-down, and the module's stop comment called it a graceful ramp-down.
 - **FAULT**: entered immediately on cardiac interlock cutoff or safety MCU rejection; current set to zero atomically.
 
 ### 7.3 Tick rate
