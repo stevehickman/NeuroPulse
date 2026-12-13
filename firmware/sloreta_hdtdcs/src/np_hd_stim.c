@@ -293,6 +293,7 @@ void np_hd_stim_tick(np_hd_stim_ctx_t *ctx, uint32_t now_ms)
     if (hd_charge_reached_trip(ctx)) {
         hd_halt(ctx);
         ctx->phase = NP_HD_STIM_FAULT;
+        ctx->fault = NP_HD_ERR_CHARGE_LIMIT;
         return;
     }
 
@@ -388,6 +389,7 @@ void np_hd_stim_safety_mcu_response(np_hd_stim_ctx_t *ctx,
         ctx->safety_mcu_granted = granted;
         if (!granted) {
             ctx->phase = NP_HD_STIM_FAULT;
+            ctx->fault = NP_HD_ERR_SAFETY_REJECTED;
         }
     }
 
