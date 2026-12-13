@@ -1,0 +1,4 @@
+## INPUT OI-SVC-03
+after: e9e37ba44f2dc86b 1
+before: e4b40b90a3868a74 1
+text: | `OI-SVC-03` | `oi-svc-03-storage-chip-replacement.md` | Principal (service owner), with Hardware and Firmware (GitHub #1326): the eMMC is the control hub's and a new chip must be provisioned at a NeurOne fixture (RPMB key and first floor record), so a tier B shop cannot finish a swap alone. Q1 who provisions a replacement chip (Depot only, recommended; tier B swap plus Depot fixture; tier B with a signed service authorisation; follows `OI-PRIV-32` Q2); Q2 whether a swap is a transfer of the helmet (the warranty token survives, recommended); Q3 the old chip (destroy at the shop or the Depot takes it); Q4 whether the chip is soldered or socketed and what is opened to reach it | DRAFT, not sent; recommends Q1 A, Q2 B |
