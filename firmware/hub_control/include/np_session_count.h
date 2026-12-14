@@ -30,13 +30,16 @@
  *   NP_HUB_OK               *out is the last committed count
  *   NP_HUB_ERR_NOT_PRESENT  never committed (a new device): *out = 0
  *   anything else           the store is unavailable: *out = 0
- * In every non-OK case the logger still never reuses a UHDR session file —
- * it steps past existing files (np_session_log.h) — so 0 is a safe seed.
+ * 0 is a safe seed only because it is not the count in force on its own:
+ * np_log_init() starts from the larger of it and the copy np_session_log keeps
+ * beside the SHDR log (REQ-FWHUB-123).  The count no longer names a UHDR file
+ * (REQ-FWHUB-121), so no file name steps a reused count on.
  */
 np_hub_status_t np_session_count_load(uint32_t *out);
 
-/* Persist `count`.  Called by np_session_log BEFORE the session's UHDR file is
- * created, so no file can exist whose count was not committed first. */
+/* Persist `count`.  Called by np_session_log at session start, before anything
+ * of the session is written, with the copy beside the SHDR log saved next; a
+ * failure is recorded in SHDR (REQ-FWHUB-123 (a), (c)). */
 np_hub_status_t np_session_count_commit(uint32_t count);
 
 #endif /* NP_SESSION_COUNT_H */

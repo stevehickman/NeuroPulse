@@ -49,15 +49,16 @@ np_hub_status_t np_sim_storage_config_device(struct lfs_config *cfg, uint64_t by
 /* What a partition is backed by; false for a partition not brought up yet. */
 bool np_sim_storage_info(np_sim_store_t which, np_sim_store_info_t *out);
 
-/* UHDR session files, by name (the session counter as 20 digits) and size, in littlefs's directory order; the number found.  Only closed files'
- * sizes are exact (littlefs reports a file open for write at its last sync). */
-unsigned np_sim_storage_uhdr_sessions(uint64_t *counters, uint32_t *sizes, unsigned max);
+/* UHDR session files, by name (the session's random ID as 32 hex digits, REQ-FWHUB-121) and size, in littlefs's directory order; the number
+ * found.  A name that is not 32 hex digits is counted and its ID left all zero.  Only closed files' sizes are exact (littlefs reports a file
+ * open for write at its last sync). */
+unsigned np_sim_storage_uhdr_sessions(uint8_t (*ids)[NP_LOG_UHDR_SESSION_ID_LEN], uint32_t *sizes, unsigned max);
 
 /* The size of the SHDR log file, and `len` bytes of it from `off`; false if the partition is not up or the file is absent. */
 bool np_sim_storage_shdr_size(uint32_t *size);
 
 /* Read bytes of a closed UHDR session file (never one the logger has open: two handles on one file is what the Config store's rule forbids). */
-bool np_sim_storage_uhdr_read(uint64_t counter, uint32_t off, void *buf, uint32_t len, uint32_t *got);
+bool np_sim_storage_uhdr_read(const uint8_t *id, uint32_t off, void *buf, uint32_t len, uint32_t *got);
 
 /* Unmount and mount a log partition again: littlefs's RAM state is lost and what comes back is what is in the file.  False if it cannot. */
 bool np_sim_storage_remount_log(np_sim_store_t which);
