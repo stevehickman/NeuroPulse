@@ -8,6 +8,7 @@
 #include "np_cvns_fault_summary.h"
 #include "np_cvns_config.h"
 #include "np_transport.h"   /* np_transport_hal_enter/exit_critical */
+#include "../../common/include/np_float_class.h"   /* np_float_is_finite (OI-SIMFW-31) */
 #include <string.h>
 
 typedef struct {
@@ -178,11 +179,16 @@ np_hub_status_t np_cvfs_record_fault(uint32_t               session_counter,
 uint8_t np_cvfs_pad_side_mask(float left_kohm, float right_kohm)
 {
     uint8_t m = 0u;
-    /* `!(x > 0 && x <= max)` is true for NaN as well as out-of-window values. */
-    if (!((left_kohm > 0.0f) && (left_kohm <= NP_CVNS_IMPEDANCE_MAX_KOHM))) {
+    /* A non-finite reading (NaN, +/-inf) is failing, as is one outside the
+     * window.  Finite is np_float_is_finite: `!(x > 0 && x <= max)` is true for
+     * NaN only under IEEE comparison rules, which the hub's -ffast-math
+     * suspends (OI-SIMFW-31). */
+    if (!(np_float_is_finite(left_kohm) && (left_kohm > 0.0f) &&
+          (left_kohm <= NP_CVNS_IMPEDANCE_MAX_KOHM))) {
         m |= NP_CVFS_SIDE_LEFT;
     }
-    if (!((right_kohm > 0.0f) && (right_kohm <= NP_CVNS_IMPEDANCE_MAX_KOHM))) {
+    if (!(np_float_is_finite(right_kohm) && (right_kohm > 0.0f) &&
+          (right_kohm <= NP_CVNS_IMPEDANCE_MAX_KOHM))) {
         m |= NP_CVFS_SIDE_RIGHT;
     }
     return (m == 0u) ? (uint8_t)(NP_CVFS_SIDE_LEFT | NP_CVFS_SIDE_RIGHT) : m;

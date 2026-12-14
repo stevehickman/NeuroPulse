@@ -45,6 +45,13 @@ fun HistoryScreen(
     /** Download: the recording download, or null where the host keeps none. */
     edfDownload: life.neurone.shared.session.EdfDownloadModel? = null,
     fileTransfer: life.neurone.shared.migration.FileTransfer? = null,
+    /**
+     * The person's session files, for their dose per wavelength (`REQ-SW03-82`), or null where the app holds none: no transport brings them
+     * yet (`OI-SIMFW-71`), so the shipped app passes none and no dose card is drawn.
+     */
+    map2Dose: life.neurone.shared.session.Map2DoseSource? = null,
+    /** The active profile, whose dose the card shows; null when none is chosen. */
+    profileId: String? = null,
 ) {
     // Kept out of screenshots, screen recording and the app switcher while on show (REQ-SW03-36 (b)).
     KeepOffScreenCapture()
@@ -57,15 +64,22 @@ fun HistoryScreen(
     }
 
     if (store.records.isEmpty()) {
-        Column(modifier.fillMaxSize().padding(24.dp)) {
+        Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
             Text(stringResource(Res.string.history_session_history), style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(8.dp))
             Text(stringResource(Res.string.history_your_completed_sessions_will_appear_here), style = MaterialTheme.typography.bodyMedium)
+            if (map2Dose != null) {
+                Spacer(Modifier.height(16.dp))
+                Map2DoseCard(map2Dose, profileId)
+            }
         }
         return
     }
 
     LazyColumn(modifier = modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (map2Dose != null) {
+            item(key = MAP2_DOSE_CARD_TAG) { Map2DoseCard(map2Dose, profileId) }
+        }
         items(store.records, key = { it.id }) { record ->
             Card(Modifier.fillMaxWidth().clickable { selected = record }) {
                 Column(Modifier.padding(12.dp)) {
