@@ -29,6 +29,8 @@ import life.neurone.shared.ui.NeurOneApp
 import life.neurone.shared.ui.OnboardingKeys
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.junit.jupiter.api.Timeout
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -39,8 +41,12 @@ import kotlin.test.assertTrue
 /**
  * An install that holds several people, wired as the app runs it (`NP-SW-001` `REQ-SW03-47`; the user, 2026-12-09, `OI-PRIV-59`): whose
  * profile is open decides whose state every screen shows and every store keeps, and with none open the app asks for one.
+ *
+ * Each test ends after two minutes: Compose Multiplatform 1.7's `waitForIdle` has no timeout, so a screen that never settled would hold
+ * CI to its six-hour job limit.
  */
 @OptIn(ExperimentalTestApi::class)
+@Timeout(value = 2, unit = TimeUnit.MINUTES)
 class PerProfileWiringTest {
     private val ann = "6f1d3c2a-0b7e-4d52-9a18-2c4e5f607a81"
     private val bo = "0c9e8d7f-1a2b-4c3d-8e5f-6a7b8c9d0e1f"

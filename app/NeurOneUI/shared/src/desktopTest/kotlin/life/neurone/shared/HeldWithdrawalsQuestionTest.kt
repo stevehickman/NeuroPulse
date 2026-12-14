@@ -1,6 +1,9 @@
 package life.neurone.shared
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -27,19 +30,30 @@ import life.neurone.shared.resources.*
 import life.neurone.shared.ui.HELD_WITHDRAWALS_QUESTION_TAG
 import life.neurone.shared.ui.HeldWithdrawalsQuestion
 import life.neurone.shared.ui.heldWithdrawalsPersonTag
+import org.jetbrains.compose.resources.ExperimentalResourceApi
+import org.jetbrains.compose.resources.ResourceEnvironment
 import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.rememberResourceEnvironment
+import org.junit.jupiter.api.Timeout
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 /**
  * The app's side of `REQ-SW03-47` (g): a withdrawal made while locked posts the host's reminder in generic words for a week before its
  * erasure window ends; at the unlock the question shows every profile; an answer naming another person keeps the withdrawal for them
  * and the reminder posted; and opening their profile makes it and withdraws the reminder.
+ *
+ * The words are read in the composition's resource environment: on a runner with no display the system's cannot be read. Each test
+ * ends after two minutes, and [awaitTrue] after ten seconds, because Compose Multiplatform 1.7's own waits never give up: `waitUntil`
+ * builds its timeout message and waits on, and `waitForIdle` has no timeout, so a regression would hold CI to its six-hour job limit.
  */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalResourceApi::class)
+@Timeout(value = 2, unit = TimeUnit.MINUTES)
 class HeldWithdrawalsQuestionTest {
     private val ann = "6f1d3c2a-0b7e-4d52-9a18-2c4e5f607a81"
     private val bo = "0c9e8d7f-1a2b-4c3d-8e5f-6a7b8c9d0e1f"
@@ -71,7 +85,7 @@ class HeldWithdrawalsQuestionTest {
         override fun destroy() = real.destroy()
     }
 
-    private fun services(notifier: Notifier) = AppServices(
+    private fun services(notifier: Notifier, environment: ResourceEnvironment) = AppServices(
         platform = object : PlatformServices {
             override val keyValueStore = InMemoryKeyValueStore().apply {
                 putBoolean(PersistedKeys.FIRST_SETUP_KEY, true)
@@ -88,7 +102,17 @@ class HeldWithdrawalsQuestionTest {
             override fun rememberBleConnectAction(): () -> Unit = {}
         },
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+        textReader = { getString(environment, it) },
     )
+
+    /** Waits for [condition], failing once [seconds] have passed (see the class note on why not `waitUntil`). */
+    private fun awaitTrue(what: String, seconds: Long = 10, condition: () -> Boolean) {
+        val deadline = System.nanoTime() + seconds * 1_000_000_000L
+        while (!condition()) {
+            if (System.nanoTime() > deadline) fail("$what: still not so after $seconds s")
+            Thread.sleep(10)
+        }
+    }
 
     private fun AppServices.heldFor(id: String) =
         ProfileScopedKeyValueStore(installStore, EncryptedKeyValueStore.perPersonKeys()) { Whose.Profile(id) }
@@ -97,20 +121,28 @@ class HeldWithdrawalsQuestionTest {
     // @verifies REQ-SW03-47#g
     @Test
     fun aWithdrawalMadeWhileLockedIsPutToWhoeverUnlocksAndOneNamedAsAnothersWaitsForThemWithItsReminder() = runComposeUiTest {
+        var environment: ResourceEnvironment? = null
+        var asking by mutableStateOf(false)
+        lateinit var app: AppServices
+        setContent {
+            environment = rememberResourceEnvironment()
+            if (asking) HeldWithdrawalsQuestion(app)
+        }
+        val words = checkNotNull(environment) { "the composition gives the environment the words are read in" }
         val notifier = Notifier()
-        val app = services(notifier)
+        app = services(notifier, words)
         app.consentStore.revokeResearchAnalytics()
-        waitUntil(timeoutMillis = 10_000) { synchronized(notifier) { notifier.posted.isNotEmpty() } }
+        awaitTrue("the reminder is posted") { synchronized(notifier) { notifier.posted.isNotEmpty() } }
         val posted = synchronized(notifier) { notifier.posted.single() }
         assertEquals(HeldWithdrawalAlerts.AFTER_DAYS * 86_400L, posted.afterSeconds, "a week before the erasure window ends")
         // Generic words only: the app's name, that action is needed, and that a request made while locked waits for an unlock.
-        val words = runBlocking {
-            listOf(getString(Res.string.ui_app_title), getString(Res.string.notify_action_required), getString(Res.string.held_request_notify))
+        val expected = runBlocking {
+            listOf(Res.string.ui_app_title, Res.string.notify_action_required, Res.string.held_request_notify).map { getString(words, it) }
         }
-        assertEquals(words, listOf(posted.title, posted.subtitle, posted.body))
+        assertEquals(expected, listOf(posted.title, posted.subtitle, posted.body))
 
         runBlocking { check(app.presenceLock!!.unlock("Unlock your health data")) }
-        setContent { HeldWithdrawalsQuestion(app) }
+        runOnIdle { asking = true }
         onNodeWithTag(HELD_WITHDRAWALS_QUESTION_TAG).assertExists()
         onNodeWithText("Ann").assertExists()
         onNodeWithTag(heldWithdrawalsPersonTag(bo)).performClick()
@@ -121,7 +153,7 @@ class HeldWithdrawalsQuestionTest {
         assertTrue(synchronized(notifier) { notifier.withdrawn.isEmpty() }, "the reminder stays until the withdrawal is made")
 
         app.limitsStore.setActiveProfile(bo)
-        waitUntil(timeoutMillis = 10_000) { synchronized(notifier) { notifier.withdrawn.isNotEmpty() } }
+        awaitTrue("the reminder is withdrawn") { synchronized(notifier) { notifier.withdrawn.isNotEmpty() } }
         assertEquals(listOf(posted.id), synchronized(notifier) { notifier.withdrawn.toList() }, "opening Bo's profile makes it")
         assertNull(app.heldFor(bo), "made once, then gone")
         assertTrue(!app.consentStore.askWhoseWithdrawals.value)

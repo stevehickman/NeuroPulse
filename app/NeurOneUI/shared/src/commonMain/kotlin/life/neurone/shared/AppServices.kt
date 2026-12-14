@@ -78,6 +78,12 @@ class AppServices(
     private val wallMs: () -> Long = { epochSeconds() * 1000 },
     /** The cloud providers this build was registered with (SWR-MG-19); generated from the build's properties, empty until the owner registers clients. */
     cloudAuthConfig: life.neurone.core.cloudauth.CloudAuthConfig = CloudAuthBuildConfig.config,
+    /**
+     * How a word the app posts outside any screen is read (the held-withdrawal reminder, `REQ-SW03-47` (g)): in the system's resource
+     * environment, unless the caller has its own and no display to read the system's from, as a test on a runner with no screen, where
+     * reading the system's throws.
+     */
+    textReader: suspend (org.jetbrains.compose.resources.StringResource) -> String = { org.jetbrains.compose.resources.getString(it) },
 ) {
     /**
      * The UHDR-class state is sealed at rest when the host has a keystore to keep the key in (SWR-MG-06); every store and
@@ -351,7 +357,7 @@ class AppServices(
      * has no notifications (the desktop app, the web).
      */
     private val heldWithdrawalAlerts: life.neurone.core.consent.HeldWithdrawalAlerts? =
-        platform.reminderNotifier?.let { HeldWithdrawalReminders(it, scope) }
+        platform.reminderNotifier?.let { HeldWithdrawalReminders(it, scope, textReader) }
 
     val consentStore: ConsentStore = ConsentStore(
         keyValueStore,

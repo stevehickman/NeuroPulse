@@ -9,6 +9,7 @@ import life.neurone.shared.resources.Res
 import life.neurone.shared.resources.held_request_notify
 import life.neurone.shared.resources.notify_action_required
 import life.neurone.shared.resources.ui_app_title
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 
 /**
@@ -18,16 +19,23 @@ import org.jetbrains.compose.resources.getString
  *
  * The words are read before the notification is posted, so a withdrawal made at once after the one that posted it could be withdrawn
  * first; each posting and withdrawal therefore takes [order], and a reminder already withdrawn is never posted after.
+ *
+ * [text] reads each word. The hosts read in the system's resource environment; a test on a runner with no display reads in its
+ * composition's, since reading the system's throws there and no reminder would be posted (as for a consumable reminder, `showReminderIn`).
  */
-internal class HeldWithdrawalReminders(private val notifier: ReminderNotifier, private val scope: CoroutineScope) : HeldWithdrawalAlerts {
+internal class HeldWithdrawalReminders(
+    private val notifier: ReminderNotifier,
+    private val scope: CoroutineScope,
+    private val text: suspend (StringResource) -> String = { getString(it) },
+) : HeldWithdrawalAlerts {
     private val order = Mutex()
     private val withdrawn = mutableSetOf<String>()
 
     override fun schedule(id: String, afterDays: Int) {
         scope.launch {
-            val title = getString(Res.string.ui_app_title)
-            val subtitle = getString(Res.string.notify_action_required)
-            val body = getString(Res.string.held_request_notify)
+            val title = text(Res.string.ui_app_title)
+            val subtitle = text(Res.string.notify_action_required)
+            val body = text(Res.string.held_request_notify)
             order.withLock { if (id !in withdrawn) notifier.schedule(id, title, subtitle, body, afterDays * SECONDS_PER_DAY) }
         }
     }
