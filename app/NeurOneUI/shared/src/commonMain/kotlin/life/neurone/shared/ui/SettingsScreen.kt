@@ -192,7 +192,7 @@ fun SettingsScreen(
         )
         else -> {
             if (eegRevoked) EegRevokedDialog(onDismiss = { eegRevoked = false })
-            val folder = app.platform.uhdrFolder
+            val folder = app.recordingsFolder
             val removal = app.recordingsRemoval
             if (deletingRecordings && folder != null) {
                 EegRecordingsDeleteDialog(folder, onDismiss = {
@@ -211,8 +211,8 @@ fun SettingsScreen(
                 eegGranted = eegGranted,
                 onManageEeg = { showBipa = true },
                 onManageTreatmentConsent = { showTreatmentConsent = true },
-                onDeleteRecordings = if (app.platform.uhdrFolder != null) ({ deletingRecordings = true }) else null,
-                onFinishBackups = if (app.platform.uhdrFolder != null && backupsPending) ({ finishingBackups = true }) else null,
+                onDeleteRecordings = if (app.recordingsFolder != null) ({ deletingRecordings = true }) else null,
+                onFinishBackups = if (app.recordingsFolder != null && backupsPending) ({ finishingBackups = true }) else null,
                 onRevokeEeg = {
                     app.keyValueStore.putBoolean(OnboardingKeys.BIPA_ACCEPTED, false)
                     app.protocolLibrary.updateEEGConsent(false)
