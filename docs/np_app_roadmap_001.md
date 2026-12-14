@@ -4,9 +4,9 @@
 
 **Document:** NP-APP-ROADMAP-001
 
-**Revision:** 13
+**Revision:** 14
 
-**Date:** 2026-12-06
+**Date:** 2026-12-14
 
 **Status:** BASELINED
 
@@ -163,7 +163,7 @@ Characteristic layout:
 | IMPEDANCE_RESULT | NOTIFY | 2 bytes | Pass/fail flags per electrode (uint16 bitmask) |
 | CONSUMABLE_STATUS | READ/NOTIFY + WRITE | 16 bytes (write: 1 byte) | Per-consumable session counts since replacement (4× uint32 LE, widened from 4× uint16 by `OI-UINT16-01`, so no count is held at 65535: intranasal sleeves, hydrogel tips, VNS clip pads, audio cup foam). The hub owns them: each advances by one at the end of a session that drove its modality (intranasal, EEG, auricular VNS, audio). **WRITE** one byte, the kind index 0–3, when the wearer marks that part replaced: the hub zeroes it and notifies the zero. SHDR (`OI-ACC-08`, `firmware/hub_control/include/np_consumables.h`) |
 | CVNS_PAD_STATUS | NOTIFY | 4 bytes | T2 only, optional. Failed-electrode bitmask (uint8) + check (uint8: 0 = pre-enable, 1 = mid-session) + side of the neck of electrode 1's and electrode 2's pad (2× uint8: 1 = left, 2 = right). Hub supplies the side; UHDR, display only (`OI-ACC-07`) |
-| CVNS_FAULT_STATUS | READ/NOTIFY | 4 + 8n bytes | T2 only, optional (`0x0014`). Version + hub re-enable state + n (≤ 4) + flags (bit 0 = the active user's cervical VNS is withheld; bit 1 = someone on this device has an outstanding cardiac cutoff), then per record: session counter (uint32) + fault kind (uint8) + failing-pad side mask (uint8) + 2 reserved. The active user's own records; UHDR (`NP-SW-FAULTMSG-001` §9.3) |
+| CVNS_FAULT_STATUS | READ/NOTIFY | 4 + 20n bytes | T2 only, optional (`0x0014`). Version (3) + hub re-enable state + n (≤ 4) + flags (bit 0 = the active user's cervical VNS is withheld; bit 1 = someone on this device has an outstanding cardiac cutoff), then per record: the session's random UHDR ID (16 bytes; the device session counter until Rev 14, `NP-FW-HUB-001` `REQ-FWHUB-122`) + fault kind (uint8) + failing-pad side mask (uint8) + 2 reserved. The app numbers the person's sessions itself (`NP-SW-001` `REQ-SW03-83`). The active user's own records; UHDR (`NP-SW-FAULTMSG-001` §9.3) |
 | CVNS_REENABLE_CONFIRM | WRITE | 1 byte | T2 only, optional (`0x0015`). `0x01` = the wearer confirms resuming after a cardiac cutoff (`REQ-CVNS-09`); accepted only while the hub awaits it |
 | WARRANTY_TOKEN | READ | 32 bytes | `0x0010`. The 256-bit TRNG warranty token (`NP-FW-EMMC-002` §A): generated at the first read, persisted in the Config partition, never user-linked. SHDR-class device identity (`OI-WA-03`) |
 | ACTIVE_USER | WRITE | 4 bytes | Optional (`0x0016`). Opaque little-endian tag from the active individual profile; scopes a cardiac cutoff to that person. Forwarded to the safety MCU only while no session runs |
@@ -339,3 +339,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 11 | 2026-11-21 | NeurOne Software Engineering | **§ GATT characteristics: CONSUMABLE_STATUS is 16 bytes, 4 x uint32 LE, widened from 4 x uint16 so no count is held at 65535 (`OI-UINT16-01`).** |
 | 12 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 13 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 14 | 2026-12-14 | NeurOne Software Engineering | **The `CVNS_FAULT_STATUS` row: version 3, 4 + 20n bytes, each record carrying the session's random UHDR ID where it carried the session counter; the app numbers the person's sessions itself (`OI-PRIV-41` Q1).** |

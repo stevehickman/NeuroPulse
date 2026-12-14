@@ -57,6 +57,7 @@
 #include "np_app_image.h"
 #include "np_signature.h"
 #include "monocypher-ed25519.h"   /* the test's signer (OI-SWCI-15 cases) */
+#include "np_ed25519_small_order_vectors.h"   /* firmware/crypto/tests: the fourteen small-order encodings (T11) */
 
 #include <stdio.h>
 #include <stdint.h>
@@ -518,24 +519,35 @@ static void test_staged_bounds_and_null(void)
            "a NULL header was accepted");
 }
 
-/* T11 — every small-order key is refused, including the shipped placeholder,
- * and a forgery that Monocypher's cofactored check accepts on every message,
- * under any of them (the control below uses the identity), never reaches it.  The list in np_signature.c is re-derived here from first
- * principles only by its members' defining property: each is a public key
- * under which R = S*B verifies for S = 0 on any message. */
+/* T11 — every small-order key is refused, including the shipped placeholder.
+ * All fourteen encodings of the points of order dividing 8 that Monocypher
+ * 4.0.2 decodes are flagged.  They come from the shared vectors header, written
+ * apart from np_signature.c's list, so a wrong byte in one is not copied into
+ * the other.  For each, the control shows why the guard is needed: Monocypher's
+ * cofactored check alone accepts the header's one forged signature (R = [1]B,
+ * S = 1) under that key, on any message.  The real test key is not flagged,
+ * and the forgery fails under it. */
 /* @verifies REQ-SW02-06 */
 static void test_small_order_keys_refused(void)
 {
     static const uint8_t PLACEHOLDER_BYTES[32] = { [31] = 0x01U };   /* np_signature.c's */
-    uint8_t identity[32] = { 0x01U };
     uint8_t k[32];
+    uint8_t msg[40] = { 0 };
+    unsigned n;
 
-    ASSERT(np_signature_key_is_small_order(identity), "identity key (y=1) not flagged");
-    memcpy(k, identity, 32U); k[31] |= 0x80U;
-    ASSERT(np_signature_key_is_small_order(k), "identity key with sign bit set not flagged");
-    memset(k, 0, 32U);
-    ASSERT(np_signature_key_is_small_order(k), "all-zero key (y=0, order 4) not flagged");
+    for (n = 0U; n < NP_SMALL_ORDER_KEY_COUNT; n++) {
+        np_small_order_key(n, k);
+        msg[0] = (uint8_t)n;   /* a different message for each key */
+        if (!np_signature_key_is_small_order(k)) {
+            printf("  not flagged: %s\n", np_small_order_name(n));
+        }
+        ASSERT(np_signature_key_is_small_order(k), "a small-order key was not flagged");
+        ASSERT(crypto_ed25519_check(np_small_order_forged_sig(), k, msg, sizeof(msg)) == 0,
+               "control: Monocypher alone accepts the forgery under every small-order key");
+    }
     ASSERT(!np_signature_key_is_small_order(NP_FW_PUBLIC_KEY), "the real test key was flagged");
+    ASSERT(crypto_ed25519_check(np_small_order_forged_sig(), NP_FW_PUBLIC_KEY, msg, sizeof(msg)) != 0,
+           "the forgery verified under the real test key");
 
     /* The placeholder the cross build links, byte for byte: y = 2^248, which
      * is not the identity and not a curve point, so it must fail CLOSED by
@@ -548,13 +560,6 @@ static void test_small_order_keys_refused(void)
         ASSERT(crypto_ed25519_check(fsig, PLACEHOLDER_BYTES, fmsg, sizeof(fmsg)) != 0,
                "the placeholder key verified a signature — it must fail closed");
     }
-
-    /* Forgery under the identity: S = 0, R = encode(0*B) = identity.  For
-     * A = identity, S*B - H*A = identity = R for every H. */
-    uint8_t sig[64] = { 0x01U };
-    uint8_t msg[40] = { 0 };
-    ASSERT(crypto_ed25519_check(sig, identity, msg, sizeof(msg)) == 0,
-           "control: Monocypher alone does accept the identity-key forgery");
 }
 
 int main(void)

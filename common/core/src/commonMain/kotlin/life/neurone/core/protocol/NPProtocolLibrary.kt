@@ -360,6 +360,17 @@ class NPProtocolLibrary(
         publishZoneNamespace()
     }
 
+    /**
+     * Another profile was opened, or none (`REQ-SW03-47` (a)): the biometric release is each person's own (BIPA 740 ILCS 14/15(b): a
+     * release is the subject's), so the newly open person's is read, and with no profile open there is none. The protocols are the
+     * install's and stay. Does nothing while locked.
+     */
+    fun personChanged() {
+        if (!loaded) return
+        eegConsentGranted = kv.getBoolean(BIPA_ACCEPTED_KEY)
+        validationCache.clear()
+    }
+
     /** Run what was held while locked, from the held-change record first, then from memory, and empty the record's slots for it. */
     private fun applyHeld() {
         heldChanges?.takeFor(HELD_STORE)?.forEach { change ->
