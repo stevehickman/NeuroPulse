@@ -96,6 +96,19 @@ export function fenceTracker(): (line: string) => boolean {
   };
 }
 
+/** Heading text without HTML: everything from a `<` to the next `>` (or to the end) is dropped, by a scan, so no partial
+ *  tag can survive the way it can after one regex pass. The result is only slugged and compared with anchors, never rendered. */
+export function stripTags(s: string): string {
+  let out = "";
+  let inTag = false;
+  for (const ch of s) {
+    if (inTag) { if (ch === ">") inTag = false; continue; }
+    if (ch === "<") { inTag = true; continue; }
+    if (ch !== ">") out += ch;
+  }
+  return out;
+}
+
 /** Every heading slug in a Markdown text, with GitHub's -1, -2 suffixes for repeats. */
 export function anchorsOf(text: string): Set<string> {
   const out = new Set<string>();
@@ -105,7 +118,7 @@ export function anchorsOf(text: string): Set<string> {
     if (inFence(line)) continue;
     const m = /^#{1,6}\s+(.*?)\s*#*\s*$/.exec(line);
     if (!m) continue;
-    const plain = m[1].replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/`/g, "").replace(/<[^>]*>/g, "").replace(/[<>]/g, ""); // a stray < or > is dropped too: the slug never keeps one
+    const plain = stripTags(m[1].replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/`/g, ""));
     const s = slug(plain);
     const n = count.get(s) ?? 0;
     out.add(n === 0 ? s : `${s}-${n}`);
