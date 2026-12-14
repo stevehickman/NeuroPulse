@@ -1,15 +1,16 @@
 //! A composite as one timed plan (`OI-NPPS-COMP-01`, option A; `SWR-PL-01`).
 //!
 //! A composite layers named protocols on one timeline. [`plan`] turns it into the definition of a single protocol: the
-//! same shape the protocol compiler and the identity hash read, with every block placed on the composite's clock, cut
-//! at the end of its layer, and its dose scaled. The compiler builds the descriptor from that definition and the
+//! same shape the protocol compiler and the identity hash read, with every block placed on the composite's clock, held
+//! to the end of its layer, and its dose scaled. The compiler builds the descriptor from that definition and the
 //! identity hashes it, so a composite's identity is the identity of what it delivers and not of how it was written.
 //!
 //! **The rules, each of which refuses and none of which reshapes (`CLAUDE.md` §3):**
 //! * `merge`: layers run at their authored starts, at once where they overlap.
 //! * `sequential`: layer N starts when layer N-1 ends. The authored start is not read.
 //! * `override`: where a later layer (by start, then by authored order) overlaps an earlier one, the earlier layer's
-//!   blocks of every modality type the later layer has stop at the later layer's start.
+//!   blocks of every modality type the later layer has stop at the later layer's start. A block that has not ended by
+//!   then is refused (below).
 //! * A layer runs for its `durationSeconds`, or for its protocol's own length when it states none. It may not run longer
 //!   than its protocol, and a protocol timed by `interval_count` has no length, so its layer must state one.
 //! * `intensityScale` is above 0 and at most 1 (the validator's range, `VALIDATE_PARAM_LAYER_INTENSITY_SCALE`). It scales
@@ -19,10 +20,11 @@
 //! * Two blocks of one modality type that overlap in time and come from different layers are refused, except
 //!   transcranial PBM on sockets that share none. That check needs the zone namespace, so it is the compiler's
 //!   (`compiler::compile_composite`), not the plan's: an identity is not a validity check.
-//! * A TMS block may not be ended before its own end, by its layer's `durationSeconds` or by a later layer under
-//!   `override` (`REQ-NPPS-71`; the principal, 2026-12-13, `OI-NPPS-TMS-02`). Which of the two values is meant cannot be
-//!   known, so the composite is refused with both named. That is a validity check too, so the compiler and the validator
-//!   make it ([`tms_blocks`]), not the plan. A block of any other type is cut as above.
+//! * No block may be ended before its own end, by its layer's `durationSeconds` or by a later layer under `override`, or
+//!   removed, on any modality (`REQ-NPPS-71`; the principal ruled it for TMS on 2026-12-13, `OI-NPPS-TMS-02`, and for
+//!   every modality on 2026-12-14, `OI-NPPS-COMP-02`). Which of the two values is meant cannot be known, so the composite
+//!   is refused with both named. That is a validity check too, so the compiler and the validator make it
+//!   ([`layer_blocks`]), not the plan, which still ends a block's span where its layer ends or is taken over.
 
 use serde_json::{json, Map, Value};
 
@@ -82,8 +84,8 @@ struct Block {
     end_s: f64,
     /// The block's index in its layer's protocol.
     index: usize,
-    /// Where the block stops in its own protocol, in s from its layer's start (`compiler::block_end_ms`). Measured for a TMS
-    /// block only (`REQ-NPPS-71`): `None` for any other, and for a block with no end of its own.
+    /// Where the block stops in its own protocol, in s from its layer's start (`compiler::block_end_ms`), which the composite
+    /// may not cut (`REQ-NPPS-71`). `None` for a block with no end of its own.
     own_end_s: Option<f64>,
     /// The later layer whose start stops the block under `override`, when one stops it before its own layer ends.
     ended_by: Option<usize>,
@@ -97,25 +99,28 @@ struct Layer {
     types: Vec<String>,
 }
 
-/// A TMS block of one of a composite's layers, where [`plan`] places it (`REQ-NPPS-71`).
-pub struct TmsBlock {
+/// An enabled block of one of a composite's layers, where [`plan`] places it (`REQ-NPPS-71`).
+pub struct LayerBlock {
     /// The layer's number, from 1, and the protocol it names (a key of the composite's members).
     pub layer: usize,
     pub layer_name: String,
     /// The block's index in that protocol; the compiler numbers it one more.
     pub index: usize,
+    /// The block's modality type.
+    pub ty: String,
     /// What would end the block before its own end, if anything would.
-    pub cut: Option<TmsCut>,
+    pub cut: Option<Cut>,
 }
 
-/// What would end a TMS block before its own end (`REQ-NPPS-71`). A refusal names both values, because which of them is
-/// meant cannot be known (the principal, 2026-12-13, `OI-NPPS-TMS-02`).
-pub enum TmsCut {
+/// What would end a block before its own end, or remove it (`REQ-NPPS-71`). A refusal names both values, because which of
+/// them is meant cannot be known (the principal: for TMS on 2026-12-13, `OI-NPPS-TMS-02`; for every modality on
+/// 2026-12-14, `OI-NPPS-COMP-02`).
+pub enum Cut {
     /// The layer's length ends the block: the layer runs for `layer_s`, and the block runs to `block_s` in its protocol, both
     /// in s from the layer's start.
     Layer { layer_s: f64, block_s: f64 },
-    /// A later layer takes TMS over under `override`: layer `by` (its number, from 1, and the protocol it names) starts at
-    /// `at_s`, and the block runs to `block_s`, both in s on the composite's clock.
+    /// A later layer takes the block's type over under `override`: layer `by` (its number, from 1, and the protocol it
+    /// names) starts at `at_s`, and the block runs to `block_s`, both in s on the composite's clock.
     Override { by: usize, by_name: String, at_s: f64, block_s: f64 },
 }
 
@@ -142,22 +147,22 @@ pub fn plan(composite: &Value, members: &Map<String, Value>) -> R<Value> {
     Ok(json!({ "timingMode": { "type": "duration", "seconds": total }, "modalities": modalities }))
 }
 
-/// Each enabled TMS block of each of `composite`'s layers, placed as [`plan`] places it, with what would end it before its
-/// own end (`REQ-NPPS-71`). The compiler refuses a composite with any such cut and the validator reports each one, both
-/// from this function, so the two cannot disagree. A composite the plan cannot place is refused as [`plan`] refuses it.
-pub fn tms_blocks(composite: &Value, members: &Map<String, Value>) -> R<Vec<TmsBlock>> {
+/// Each enabled block of each of `composite`'s layers, placed as [`plan`] places it, with what would end it before its own
+/// end or remove it (`REQ-NPPS-71`). The compiler refuses a composite with any such cut and the validator reports each
+/// one, both from this function, so the two cannot disagree. A composite the plan cannot place is refused as [`plan`]
+/// refuses it.
+pub fn layer_blocks(composite: &Value, members: &Map<String, Value>) -> R<Vec<LayerBlock>> {
     let (blocks, layers) = place(composite, members)?;
     Ok(blocks
         .iter()
-        .filter(|b| b.ty == "tms")
         .map(|b| {
             let layer = &layers[b.layer];
             // Exactly at the cut is not early; the 1 ns is floating-point noise, not a margin.
             let cut = b.own_end_s.filter(|own| layer.start_s + own > b.end_s + 1e-9).map(|own| match b.ended_by {
-                Some(by) => TmsCut::Override { by: by + 1, by_name: layers[by].name.clone(), at_s: layers[by].start_s, block_s: layer.start_s + own },
-                None => TmsCut::Layer { layer_s: layer.length_s, block_s: own },
+                Some(by) => Cut::Override { by: by + 1, by_name: layers[by].name.clone(), at_s: layers[by].start_s, block_s: layer.start_s + own },
+                None => Cut::Layer { layer_s: layer.length_s, block_s: own },
             });
-            TmsBlock { layer: b.layer + 1, layer_name: layer.name.clone(), index: b.index, cut }
+            LayerBlock { layer: b.layer + 1, layer_name: layer.name.clone(), index: b.index, ty: b.ty.clone(), cut }
         })
         .collect())
 }
@@ -212,8 +217,8 @@ fn place(composite: &Value, members: &Map<String, Value>) -> R<(Vec<Block>, Vec<
             if let (Some(c), false) = (&count, interval.contains_key("repeatCount")) {
                 interval.insert("repeatCount".into(), c.clone());
             }
-            // A TMS block's own end, which the composite may not cut (`REQ-NPPS-71`), from its protocol as authored.
-            let own_end_s = (ty == "tms").then(|| crate::compiler::block_end_ms(member, &m["interval"])).flatten().map(|ms| ms / 1000.0);
+            // The block's own end, which the composite may not cut (`REQ-NPPS-71`), from its protocol as authored.
+            let own_end_s = crate::compiler::block_end_ms(member, &m["interval"]).map(|ms| ms / 1000.0);
             types.push(ty.clone());
             blocks.push(Block {
                 layer: li,

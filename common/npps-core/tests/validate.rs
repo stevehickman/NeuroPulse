@@ -102,6 +102,10 @@ const ADDED: &[&str] = &[
     // REQ-NPPS-70: an rTMS block's pulses against the time it runs; the web validator never compared them, so the golden's
     // clinical-15 (1,200 pulses at 1 Hz in 15 minutes) has none. tests/tms_pulses_fit.rs holds it.
     "VALIDATE_MSG_TMS_PULSES_TIME",
+    // REQ-NPPS-71: a composite may not end a block early, on any modality (OI-NPPS-COMP-02); the web validator never compared a
+    // layer with its blocks, so the golden's composites, which cut their layers, have none. tests/composite_early_end.rs holds them.
+    "VALIDATE_MSG_LAYER_ENDS_BLOCK",
+    "VALIDATE_MSG_LAYER_TAKES_OVER",
 ];
 
 /// An issue the frozen web golden holds and the core no longer gives: the 2 mA auricular VNS hardware ceiling, replaced

@@ -766,29 +766,33 @@ fn cvns_block_lengths(cmds: &[Cmd], times: &[(u32, u32)], session_ms: u32) -> R<
 /// maximum or reduced to fit (`CLAUDE.md` §3).
 pub fn compile_composite(composite: &Value, members: &serde_json::Map<String, Value>, opts: &CompileOptions) -> R<Compiled> {
     profile(opts)?;
-    let def = crate::composite::plan(composite, members)?;
-    // REQ-NPPS-71: a composite may not end a TMS block before its own end, by its layer's length or by a later layer under
-    // override (the principal, 2026-12-13, OI-NPPS-TMS-02). Which of the two values is meant cannot be known, so the
-    // composite is refused with both named, never cut. A TMS block that is not cut runs its own protocol's windows, so its
-    // pulses are measured there, as the validator measures them (REQ-NPPS-70), and refused here too, because this is the
-    // last place before the descriptor is signed.
-    for t in crate::composite::tms_blocks(composite, members)? {
+    // REQ-NPPS-71: a composite may not end a block of any modality before its own end, or remove it, by its layer's length
+    // or by a later layer under override (the principal: for TMS on 2026-12-13, OI-NPPS-TMS-02; for every modality on
+    // 2026-12-14, OI-NPPS-COMP-02). Which of the two values is meant cannot be known, so the composite is refused with both
+    // named, never cut. It is measured before the plan is built, so a composite whose every block would be removed is
+    // refused naming them too. A TMS block that is not cut runs its own protocol's windows, so its pulses are measured
+    // there, as the validator measures them (REQ-NPPS-70), and refused here too, because this is the last place before the
+    // descriptor is signed.
+    for t in crate::composite::layer_blocks(composite, members)? {
         let layer = format!("Layer {} (\"{}\")", t.layer, t.layer_name);
-        let refused = "A composite may not end a TMS block early, and which of the two is meant cannot be known, so the composite is refused rather than either one chosen; make the two agree.";
+        let refused = "A composite may not end a block early, and which of the two is meant cannot be known, so the composite is refused rather than either one chosen; make the two agree.";
         match &t.cut {
-            Some(crate::composite::TmsCut::Layer { layer_s, block_s }) => {
+            Some(crate::composite::Cut::Layer { layer_s, block_s }) => {
                 return Err(format!(
-                    "{layer} runs for {} s, but block {} (tms) of its protocol runs to {} s. {refused}",
+                    "{layer} runs for {} s, but block {} ({}) of its protocol runs to {} s. {refused}",
                     num_string(*layer_s),
                     t.index + 1,
+                    t.ty,
                     num_string(*block_s)
                 ))
             }
-            Some(crate::composite::TmsCut::Override { by, by_name, at_s, block_s }) => {
+            Some(crate::composite::Cut::Override { by, by_name, at_s, block_s }) => {
                 return Err(format!(
-                    "Layer {by} (\"{by_name}\") takes over tms at {} s, but block {} (tms) of layer {} (\"{}\") runs to {} s. {refused}",
+                    "Layer {by} (\"{by_name}\") takes over {} at {} s, but block {} ({}) of layer {} (\"{}\") runs to {} s. {refused}",
+                    t.ty,
                     num_string(*at_s),
                     t.index + 1,
+                    t.ty,
                     t.layer,
                     t.layer_name,
                     num_string(*block_s)
@@ -796,11 +800,15 @@ pub fn compile_composite(composite: &Value, members: &serde_json::Map<String, Va
             }
             None => {}
         }
+        if t.ty != "tms" {
+            continue;
+        }
         let member = members.get(&t.layer_name).ok_or_else(|| format!("{layer} names a protocol that is not in the library."))?;
         if let Some(o) = rtms_overfull(member, &member["modalities"][t.index]) {
             return Err(format!("{layer}: {}", o.refusal(t.index + 1)));
         }
     }
+    let def = crate::composite::plan(composite, members)?;
     let session_ms = js_round(f(&def["timingMode"], "seconds") * 1000.0);
     let mods = def["modalities"].as_array().cloned().unwrap_or_default();
     let mut cmds: Vec<Cmd> = Vec::new();
@@ -1105,7 +1113,7 @@ pub fn block_run_ms(proto: &Value, interval: &Value) -> Option<f64> {
 /// that end. An interval-count protocol has no end of its own to cut at, so the block's windows give it, and the block is
 /// measured alone: another block that never stops does not hide this one's end. `None` when the block has no end of its
 /// own (a window with no interval in an interval-count protocol), the session has no finite length, or the compiler
-/// refuses the block's start. A composite may not end a TMS block before this (`REQ-NPPS-71`, `composite::tms_blocks`).
+/// refuses the block's start. A composite may not end a block before this (`REQ-NPPS-71`, `composite::layer_blocks`).
 pub fn block_end_ms(proto: &Value, interval: &Value) -> Option<f64> {
     let timing = &proto["timingMode"];
     if timing["type"] == "duration" {

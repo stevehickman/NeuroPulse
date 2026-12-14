@@ -1,7 +1,9 @@
 //! A composite may not end a TMS block before its own end (NP-NPPS-REF-001 `REQ-NPPS-71`; the principal, 2026-12-13, ruling
 //! `OI-NPPS-TMS-02`): not by a layer's `duration`, and not by a later layer that takes `tms` over under `override`. Which of
 //! the two values is meant cannot be known, so the composite is refused with both named, by the compiler and by the
-//! validator alike. A block of any other modality is still cut.
+//! validator alike. The principal ruled the same for every modality on 2026-12-14 (`OI-NPPS-COMP-02`), and
+//! `tests/composite_early_end.rs` holds that; this file keeps TMS's own cases, and the pulses a composite's TMS block must
+//! hold (`REQ-NPPS-70`).
 //!
 //! Until this, `composite::plan` cut a TMS block like any other, and the layer's value won without a word: a 20-minute
 //! block in a 15-minute layer was signed as 15 minutes of it.
@@ -9,9 +11,9 @@
 use neurone_npps_core::api::{compile_json, validate_json};
 use serde_json::{json, Map, Value};
 
-const ENDS: &str = "VALIDATE_MSG_TMS_LAYER_ENDS_BLOCK";
-const TAKES: &str = "VALIDATE_MSG_TMS_LAYER_TAKES_OVER";
-const REFUSED: &str = "A composite may not end a TMS block early, and which of the two is meant cannot be known, so the composite is refused rather than either one chosen; make the two agree.";
+const ENDS: &str = "VALIDATE_MSG_LAYER_ENDS_BLOCK";
+const TAKES: &str = "VALIDATE_MSG_LAYER_TAKES_OVER";
+const REFUSED: &str = "A composite may not end a block early, and which of the two is meant cannot be known, so the composite is refused rather than either one chosen; make the two agree.";
 
 fn tms(protocol: &str, hz: f64, pulses: f64) -> Value {
     json!({ "tmsProtocol": protocol, "frequencyHz": hz, "intensityPercentMT": 100, "target": "M1_R", "pulseCount": pulses })
@@ -50,8 +52,8 @@ fn library() -> Vec<Value> {
         protocol("TMS first 5 min", 1200.0, vec![block("tms", tms("rTMS", 1.0, 300.0), window(0.0, 300.0))]),
         // Theta burst: the rule is every TMS block's, not only rTMS's.
         protocol("iTBS 20 min", 1200.0, vec![block("tms", tms("iTBS", 50.0, 600.0), to_the_end(0.0))]),
-        // Audio throughout, and a TMS block that starts 10 minutes in.
-        protocol("Audio then TMS", 1200.0, vec![block("audio_entrainment", audio(), to_the_end(0.0)), block("tms", tms("rTMS", 1.0, 300.0), to_the_end(600.0))]),
+        // Audio for the first 5 minutes, and a TMS block that starts 10 minutes in.
+        protocol("Audio then TMS", 1200.0, vec![block("audio_entrainment", audio(), window(0.0, 300.0)), block("tms", tms("rTMS", 1.0, 300.0), to_the_end(600.0))]),
         // Two 300 s windows, 300 s apart, by interval_count: the block's own end is 900 s.
         json!({ "name": "TMS twice", "timingMode": { "type": "interval_count", "count": 2 },
                 "modalities": [block("tms", tms("rTMS", 1.0, 600.0), json!({ "intervalOnSeconds": 300, "intervalOffSeconds": 300 }))] }),
@@ -82,7 +84,7 @@ fn compiled(c: &Value) -> Result<(), String> {
     compile_json(&req.to_string()).map(|_| ())
 }
 
-/// The validator's TMS-cut issues for a composite, with the library offered.
+/// The validator's cut issues for a composite, with the library offered.
 fn cuts(c: &Value) -> Vec<Value> {
     let all: Vec<Value> = library().into_iter().map(|p| json!({ "kind": "single", "protocol": p })).collect();
     let req = json!({ "entry": { "kind": "composite", "composite": c }, "limits": {}, "allProtocols": all });
@@ -108,7 +110,7 @@ fn a_layer_whose_duration_ends_a_tms_block_early_is_refused_naming_both_lengths(
     assert_eq!(i["actualValueDescription"], "15m", "the layer's length");
     assert_eq!(i["limitValueDescription"], "20m", "the block's own end");
     assert_eq!(i["message"]["key"], ENDS);
-    assert_eq!(i["message"]["args"], json!(["1", "TMS 20 min", "15m", "1", "20m"]));
+    assert_eq!(i["message"]["args"], json!(["1", "TMS 20 min", "15m", "1", { "key": "MODALITY_TMS_NAME" }, "20m"]));
 }
 
 // @verifies REQ-NPPS-71
@@ -125,7 +127,7 @@ fn a_later_layer_that_takes_tms_over_before_the_block_ends_is_refused_naming_bot
     assert_eq!(r[0]["actualValueDescription"], "10m", "the later layer's start");
     assert_eq!(r[0]["limitValueDescription"], "20m", "the block's own end, on the composite's clock");
     assert_eq!(r[0]["message"]["key"], TAKES);
-    assert_eq!(r[0]["message"]["args"], json!(["2", "TMS 10 min", "10m", "1", "1", "TMS 20 min", "20m"]));
+    assert_eq!(r[0]["message"]["args"], json!(["2", "TMS 10 min", { "key": "MODALITY_TMS_NAME" }, "10m", "1", "1", "TMS 20 min", "20m"]));
     // A tie at one start goes to the layer written later, which would remove the earlier block outright.
     let tie = composite("override", vec![layer("TMS 10 min", 0.0, None), layer("TMS 20 min", 0.0, None)]);
     assert!(compiled(&tie).unwrap_err().starts_with("Layer 2 (\"TMS 20 min\") takes over tms at 0 s, but block 1 (tms) of layer 1 (\"TMS 10 min\") runs to 600 s."));
@@ -166,7 +168,7 @@ fn every_tms_protocol_is_held_and_a_block_the_cut_would_remove_is_refused_too() 
     assert!(compiled(&composite("merge", vec![layer("TMS first 5 min", 0.0, Some(299.0))])).unwrap_err().starts_with(
         "Layer 1 (\"TMS first 5 min\") runs for 299 s, but block 1 (tms) of its protocol runs to 300 s."
     ));
-    // The TMS block starts 10 minutes in, and a 500 s layer would leave it out entirely while the audio runs.
+    // The TMS block starts 10 minutes in, and a 500 s layer would leave it out entirely after the audio has run.
     assert!(compiled(&composite("merge", vec![layer("Audio then TMS", 0.0, Some(500.0))])).unwrap_err().starts_with(
         "Layer 1 (\"Audio then TMS\") runs for 500 s, but block 2 (tms) of its protocol runs to 1200 s."
     ));
@@ -179,14 +181,6 @@ fn every_tms_protocol_is_held_and_a_block_the_cut_would_remove_is_refused_too() 
         "Layer 1 (\"TMS twice\") runs for 600 s, but block 1 (tms) of its protocol runs to 900 s."
     ));
     assert_eq!(compiled(&composite("merge", vec![layer("TMS twice", 0.0, Some(900.0))])), Ok(()));
-}
-
-// @verifies REQ-NPPS-71
-#[test]
-fn a_block_of_another_modality_is_still_cut() {
-    assert_eq!(compiled(&composite("merge", vec![layer("Audio 20 min", 0.0, Some(300.0))])), Ok(()));
-    assert_eq!(compiled(&composite("override", vec![layer("Audio 20 min", 0.0, None), layer("Audio then TMS", 600.0, None)])), Ok(()));
-    assert!(cuts(&composite("merge", vec![layer("Audio 20 min", 0.0, Some(300.0))])).is_empty());
 }
 
 // @verifies REQ-NPPS-71
@@ -206,6 +200,7 @@ fn the_validator_reports_exactly_the_composites_the_compiler_refuses_for_a_cut()
         composite("override", vec![layer("TMS 20 min", 0.0, None), layer("TMS 10 min", 1200.0, None)]),
         composite("override", vec![layer("TMS first 5 min", 0.0, None), layer("TMS 10 min", 600.0, None)]),
         composite("sequential", vec![layer("TMS 10 min", 0.0, Some(300.0)), layer("Audio 20 min", 0.0, None)]),
+        // An audio block cut by its layer: refused too since OI-NPPS-COMP-02.
         composite("merge", vec![layer("Audio 20 min", 0.0, Some(300.0))]),
     ];
     let mut refused = 0;
@@ -214,7 +209,7 @@ fn the_validator_reports_exactly_the_composites_the_compiler_refuses_for_a_cut()
         assert_eq!(!cuts(c).is_empty(), by_compiler, "{c}");
         refused += usize::from(by_compiler);
     }
-    assert_eq!(refused, 7, "the cases hold both answers");
+    assert_eq!(refused, 8, "the cases hold both answers");
 }
 
 // @verifies REQ-NPPS-70
