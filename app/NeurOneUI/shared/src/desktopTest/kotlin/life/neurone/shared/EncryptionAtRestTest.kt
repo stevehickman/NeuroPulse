@@ -64,13 +64,14 @@ class EncryptionAtRestTest {
         val raw = InMemoryKeyValueStore()
         val app = services(raw, null)
         app.keyValueStore.putString("np.session.history", "history of the person")
-        assertEquals("history of the person", raw.getString("np.session.history"))
+        // In the clear, as before; kept for the person whose profile is open (REQ-SW03-47 (a)).
+        assertEquals("history of the person", raw.person().getString("np.session.history"))
         assertNull(app.clearActions)
     }
 
     // @verifies SWR-MG-06
     @Test fun data_already_on_the_phone_is_sealed_when_the_app_starts() {
-        val raw = InMemoryKeyValueStore().also { it.putString("np.session.history", "written before") }
+        val raw = InMemoryKeyValueStore().forThePerson { putString("np.session.history", "written before") }
         val app = services(raw, InMemorySecretKeyStore())
         assertTrue(raw.getString("np.session.history")!!.startsWith(EncryptedKeyValueStore.PREFIX))
         assertEquals("written before", app.keyValueStore.getString("np.session.history"))
@@ -88,7 +89,8 @@ class EncryptionAtRestTest {
 
         old.keyValueStore.putString("np.session.history", "history of the person")
         old.keyValueStore.putString("ble.last-hub-id", "hub-1")
-        val backup = MigrationBackupModel(place, old.keyValueStore)
+        // The migration reads and clears the install's store whole, every person's entries with it, as the screens do (REQ-SW03-47 (a)).
+        val backup = MigrationBackupModel(place, old.installStore)
         backup.chooseKind(BackupKind.MIGRATE)
         backup.continueToMethod()
         backup.usePassphrase()
@@ -102,7 +104,7 @@ class EncryptionAtRestTest {
         assertTrue((restore.step.value as RestoreStep.Done).report.confirmed)
 
         assertNotNull(secrets.load())
-        val clear = MigrationClearModel(place, old.keyValueStore, old.clearActions)
+        val clear = MigrationClearModel(place, old.installStore, old.clearActions)
         clear.look()
         clear.clear()
         assertTrue(clear.step.value is ClearStep.Done, clear.step.value.toString())
