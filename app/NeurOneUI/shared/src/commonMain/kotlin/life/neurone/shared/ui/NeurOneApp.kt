@@ -111,7 +111,10 @@ fun NeurOneApp(services: AppServices) {
                 SimulatedHubNotice(services)
                 StorageNotice(services)
                 UnreadableHealthDataNotice(services)
-                PresenceGate(services) { Root(services) }
+                PresenceGate(services) {
+                    Root(services)
+                    HeldWithdrawalsQuestion(services)
+                }
             }
         }
     }

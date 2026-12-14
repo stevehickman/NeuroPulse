@@ -230,7 +230,7 @@ class AppServices(
     init { platform.bleCentral.useIdentityStore(keyValueStore) }
 
     /** Withdrawn people's old analytics IDs, kept until the erasure relay has answered for each (`REQ-SW03-19`). */
-    val analyticsErasureQueue = AnalyticsErasureQueue(keyValueStore, platform.httpTransport) { platform.analyticsConfig?.baseUrl }
+    val analyticsErasureQueue = AnalyticsErasureQueue(keyValueStore, platform.httpTransport, sealedOpen = { presenceLock?.isUnlocked != false }) { platform.analyticsConfig?.baseUrl }
 
     /**
      * The upgrade that introduces profiles (`REQ-SW03-47` (f)): every value from before profiles is kept apart, the shared withdrawals
@@ -346,6 +346,13 @@ class AppServices(
                 keyList = life.neurone.core.analytics.FleetKeyList(it, keyValueStore),
             )
         }
+    /**
+     * The reminder posted, while locked, a week before a held withdrawal's erasure window ends (`REQ-SW03-47` (g)); none where the host
+     * has no notifications (the desktop app, the web).
+     */
+    private val heldWithdrawalAlerts: life.neurone.core.consent.HeldWithdrawalAlerts? =
+        platform.reminderNotifier?.let { HeldWithdrawalReminders(it, scope) }
+
     val consentStore: ConsentStore = ConsentStore(
         keyValueStore,
         researchAnalyticsGate,
@@ -353,6 +360,12 @@ class AppServices(
         onPortalIdentityWithdrawn = { researchSuggestionStore.forgetAuthorToken() },
         lock = presenceLock,
         heldChanges = heldChanges,
+        // A withdrawal made while locked on an install of several people is made for the person who says it was theirs, and
+        // another person's waits in their own state until their profile is opened (`REQ-SW03-47` (g)).
+        openProfileId = { openProfile.id },
+        profileIds = { life.neurone.core.profile.OpenProfile.profileIds(installStore) },
+        stateOf = { personView.pinnedTo(it) },
+        alerts = heldWithdrawalAlerts,
     )
 
     /**
@@ -739,7 +752,12 @@ class AppServices(
      */
     fun removeProfile(id: String): Boolean {
         if (!openProfile.isKnown) return false
-        personView.pinnedTo(id).getString(PostHogAnalyticsBackend.ID_KEY)?.let { analyticsErasureQueue.enqueue(it) }
+        val person = personView.pinnedTo(id)
+        // A withdrawal said to be this person's and still waiting for their profile to open goes with the profile: the ID is queued
+        // here, with the day the withdrawal asked for it, and its reminder is withdrawn (`REQ-SW03-47` (g)).
+        val (reminders, requestedOn) = ConsentStore.heldInState(person)
+        person.getString(PostHogAnalyticsBackend.ID_KEY)?.let { analyticsErasureQueue.enqueue(it, requestedOn) }
+        reminders.forEach { heldWithdrawalAlerts?.cancel(it) }
         limitsStore.deleteProfile(id)
         personView.forgetProfile(id)
         // The last profile gone, the install is given a new one, unnamed, as a new install is: its person starts at the age declaration.

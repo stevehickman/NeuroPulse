@@ -31,6 +31,9 @@ import life.neurone.core.protocol.PersistedKeys
 import life.neurone.core.common.UUID
 import life.neurone.core.data.RandomSource
 import life.neurone.core.data.SystemRandomSource
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -39,6 +42,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -93,10 +98,57 @@ class ConsentStore(
      * memory only, as before; so does a record that is full or not made yet.
      */
     private val heldChanges: HeldChanges? = null,
+    /**
+     * The profile open now and every profile the install holds (`REQ-SW03-47`); null and empty where the host keeps one person. On an
+     * install of several people a withdrawal held while locked waits at the unlock for the person to say whose it was (the user,
+     * 2026-12-13, `OI-PRIV-59`).
+     */
+    private val openProfileId: () -> String? = { null },
+    private val profileIds: () -> List<String> = { emptyList() },
+    /** Another person's own state, where a withdrawal said to be theirs waits until their profile is opened; null where there is none. */
+    private val stateOf: ((String) -> KeyValueStore)? = null,
+    /** The reminder posted, while locked, for a week before a held withdrawal's erasure window ends; null where the host has none. */
+    private val alerts: HeldWithdrawalAlerts? = null,
 ) {
     companion object {
         /** This store's name in the held-change record. */
         const val HELD_STORE = "consent"
+
+        /**
+         * Withdrawals held while locked and said, at the unlock, to be this person's while another person's profile was open: they are
+         * made when this person's profile is next opened (the user, 2026-12-13, `OI-PRIV-59`). Per person (`REQ-SW03-47` (a)).
+         */
+        const val HELD_WITHDRAWALS_KEY = "np.consent.held-withdrawals"
+
+        /**
+         * The changes held while locked that are a person saying stop: whose they were is asked at the unlock on an install of several
+         * people. The rest (a clinician's request that arrived, a view the lock closed, a question) are made at the unlock as before.
+         */
+        val WITHDRAWAL_OPS = setOf(
+            "withdrawBlanketResearchConsent", "withdrawCategory", "withdrawFromStudy", "revokeResearchAnalytics", "forgetPortalIdentity",
+            "revokeClinicianAccess", "declineInvitation", "denyExpansion",
+        )
+
+        /** The day a withdrawal held while locked was asked for: its erasure clock starts then (the user, 2026-12-13). */
+        private const val REQUESTED_ON = "requestedOn"
+
+        /** The reminder a withdrawal held while locked is under. */
+        private const val ALERT = "alert"
+
+        /**
+         * The reminders of the withdrawals waiting in [person]'s own state, and the earliest day one of them asked for research analytics
+         * to stop: the profile is being removed, which queues the person's ID itself, so its clock keeps that day and the reminders go.
+         */
+        fun heldInState(person: KeyValueStore): Pair<List<String>, String?> {
+            val held = runCatching {
+                Json.parseToJsonElement(person.getString(HELD_WITHDRAWALS_KEY) ?: return emptyList<String>() to null).jsonArray
+                    .map { it.jsonObject }
+            }.getOrDefault(emptyList())
+            val alerts = held.mapNotNull { it["args"]?.jsonObject?.get(ALERT)?.jsonPrimitive?.content }.distinct()
+            val requestedOn = held.filter { it["op"]?.jsonPrimitive?.content == "revokeResearchAnalytics" }
+                .mapNotNull { it["args"]?.jsonObject?.get(REQUESTED_ON)?.jsonPrimitive?.content }.minOrNull()
+            return alerts to requestedOn
+        }
 
         const val GRANTS_KEY = "np.consent.clinician-grants"
         const val RESEARCH_KEY = "np.consent.research"
@@ -194,7 +246,25 @@ class ConsentStore(
      * shared (a grant, an approval, an acceptance, a study descriptor), or that commits a whole state built on what a locked screen
      * could not show, is refused while locked instead of being held.
      */
-    private val held = mutableListOf<() -> Unit>()
+    private val held = mutableListOf<Held>()
+
+    /** A change held while locked, as [replay] runs it; [durable] when it is in the held-change record, not in memory only. */
+    private class Held(val op: String, val args: JsonObject, val durable: Boolean = false)
+
+    /** Withdrawals held while locked that wait for the person to say whose they were. Their slots are emptied once they are placed. */
+    private var awaiting: List<Held> = emptyList()
+
+    private val _askWhoseWithdrawals = MutableStateFlow(false)
+
+    /**
+     * True while the app should ask whose the withdrawals made while locked were (the user, 2026-12-13, `OI-PRIV-59`): from the unlock
+     * until the person answers, or says they do not know. Research analytics collects nothing for anyone while any waits.
+     */
+    val askWhoseWithdrawals: StateFlow<Boolean> = _askWhoseWithdrawals.asStateFlow()
+
+    /** This locked spell's reminder: made at the first withdrawal held, so every withdrawal of one spell shares it. */
+    private var lockAlert: String? = null
+    private var lockAlertPosted = false
 
     init {
         if (lock == null || lock.isUnlocked) {
@@ -206,22 +276,39 @@ class ConsentStore(
 
     /**
      * Hold [op] for the next unlock if the store cannot be read now. True if it was held, and the caller then does nothing more. It is
-     * written to the held-change record as [name] with [args] when it can be (`REQ-PRES-12` (a)), and kept in memory only otherwise;
-     * [replay] maps [name] back to the operation, which must give the same result if it runs twice.
+     * written to the held-change record as [name] with [args] when it can be (`REQ-PRES-12` (a)), and kept in memory only otherwise.
+     * Either way [replay] maps [name] back to the operation, which must give the same result if it runs twice.
      */
-    private fun deferred(name: String, args: JsonObject = JsonObject(emptyMap()), op: () -> Unit): Boolean {
+    private fun deferred(name: String, args: JsonObject = JsonObject(emptyMap())): Boolean {
         if (loaded) return false
-        if (heldChanges?.hold(HELD_STORE, name, args) != true) held += op
+        val stamped = if (name in WITHDRAWAL_OPS) stamped(name, args) else args
+        if (heldChanges?.hold(HELD_STORE, name, stamped) != true) held += Held(name, stamped)
         return true
+    }
+
+    /**
+     * A withdrawal held while locked carries the day it was asked for, from which its erasure window counts, and this spell's reminder
+     * (the user, 2026-12-13). The reminder is posted with the first held analytics withdrawal, the one whose erasure waits for an
+     * unlock, dated a week before that window ends ([HeldWithdrawalAlerts.AFTER_DAYS]); it may show from now on that a request waits
+     * (the user's ruling, 2026-12-13, `REQ-PRES-12`).
+     */
+    private fun stamped(name: String, args: JsonObject): JsonObject {
+        val alert = lockAlert ?: "held-withdrawal-${UUID.randomUUID()}".also { lockAlert = it }
+        if (name == "revokeResearchAnalytics" && !lockAlertPosted) {
+            lockAlertPosted = true
+            alerts?.schedule(alert, HeldWithdrawalAlerts.AFTER_DAYS)
+        }
+        return JsonObject(args + mapOf(REQUESTED_ON to JsonPrimitive(today()), ALERT to JsonPrimitive(alert)))
     }
 
     private fun args(vararg pairs: Pair<String, String>): JsonObject = buildJsonObject { pairs.forEach { (k, v) -> put(k, v) } }
 
     /** Apply a change read back from the held-change record, by the name [deferred] wrote it under. An unknown name is dropped. */
-    private fun replay(change: HeldChange) {
-        val a = change.args
+    private fun replay(change: HeldChange) = replay(change.op, change.args)
+
+    private fun replay(op: String, a: JsonObject) {
         fun str(key: String) = a[key]!!.jsonPrimitive.content
-        when (change.op) {
+        when (op) {
             "revokeClinicianAccess" -> revokeClinicianAccess(str("grantId"))
             "endClinicianView" -> endClinicianView(str("recordId"), str("endedAt"))
             "markClinicianMailboxClosed" -> markClinicianMailboxClosed(str("grantId"))
@@ -235,12 +322,13 @@ class ConsentStore(
             "askQuestionAboutInvitation" -> askQuestionAboutInvitation(str("studyId"))
             "withdrawFromStudy" -> withdrawFromStudy(str("studyId"))
             "forgetPortalIdentity" -> forgetPortalIdentity()
-            "revokeResearchAnalytics" -> revokeResearchAnalytics()
+            "revokeResearchAnalytics" -> revokeResearchAnalytics(a[REQUESTED_ON]?.jsonPrimitive?.content)
         }
     }
 
     /** The lock closed: nothing of the person's consent stays decrypted in this store. */
     private fun forget() {
+        _askWhoseWithdrawals.value = false
         clinicianGrants = emptyList()
         researchConsent = ResearchConsentState()
         studyParticipations = emptyList()
@@ -256,14 +344,85 @@ class ConsentStore(
     private fun reload() {
         load()
         loaded = true
+        lockAlert = null
+        lockAlertPosted = false
         // What was written to the held-change record first: anything in memory was held after the record filled, so it came later.
-        heldChanges?.takeFor(HELD_STORE)?.forEach(::replay)
-        val operations = held.toList()
+        // Withdrawals that waited at an earlier unlock are in the record still, or in memory if the record was full.
+        val changes = heldChanges?.takeFor(HELD_STORE).orEmpty().map { Held(it.op, it.args, durable = true) } +
+            awaiting.filterNot { it.durable } + held
         held.clear()
-        operations.forEach { it() }
-        // Each operation wrote what it changed; only now are its slots emptied.
-        heldChanges?.done(HELD_STORE)
+        val (withdrawals, others) = changes.partition { it.op in WITHDRAWAL_OPS }
+        others.forEach(::run)
+        if (withdrawals.isNotEmpty() && profileIds().size > 1) {
+            // Whose they were is asked first (the user, 2026-12-13): their slots are emptied only once they are placed, so an app that
+            // ends before the answer asks again at the next unlock. Nothing is collected for research analytics meanwhile.
+            awaiting = withdrawals
+            _askWhoseWithdrawals.value = true
+            researchAnalyticsGate.awaitingPerson = true
+        } else {
+            awaiting = emptyList()
+            researchAnalyticsGate.awaitingPerson = false
+            withdrawals.forEach(::run)
+            // Each operation wrote what it changed; only now are its slots emptied.
+            heldChanges?.done(HELD_STORE)
+            made(withdrawals)
+        }
+        makeOwnHeld()
     }
+
+    /**
+     * Say whose the withdrawals held while locked were (the user, 2026-12-13, `OI-PRIV-59`). The open person's are made now. Another
+     * person's are kept in that person's own state ([HELD_WITHDRAWALS_KEY]) and made when their profile is next opened; their reminder
+     * stays until then. Research analytics may collect again for the open person once nothing waits.
+     */
+    fun attributeHeldWithdrawals(profileId: String) {
+        if (!writable() || awaiting.isEmpty()) return
+        val batch = awaiting
+        val theirsNow = profileId == openProfileId()
+        if (!theirsNow) {
+            val theirs = stateOf?.invoke(profileId) ?: return
+            theirs.putString(HELD_WITHDRAWALS_KEY, encodeHeld(decodeHeld(theirs.getString(HELD_WITHDRAWALS_KEY)) + batch))
+        } else {
+            batch.forEach(::run)
+        }
+        awaiting = emptyList()
+        heldChanges?.done(HELD_STORE)
+        if (theirsNow) made(batch)
+        _askWhoseWithdrawals.value = false
+        researchAnalyticsGate.awaitingPerson = false
+        researchAnalyticsGate.configure()
+    }
+
+    /**
+     * The person who unlocked does not know whose the withdrawals were: they keep waiting, and the app asks again at the next unlock.
+     * Research analytics stays stopped for everyone until someone answers, and the reminder stays posted.
+     */
+    fun askLaterAboutHeldWithdrawals() {
+        _askWhoseWithdrawals.value = false
+    }
+
+    /** Make the withdrawals that were said, while another profile was open, to be the open person's. */
+    private fun makeOwnHeld() {
+        val mine = decodeHeld(store.getString(HELD_WITHDRAWALS_KEY))
+        if (mine.isEmpty()) return
+        mine.forEach(::run)
+        store.remove(HELD_WITHDRAWALS_KEY)
+        made(mine)
+    }
+
+    /** Withdraw the reminders of withdrawals that are now made. */
+    private fun made(batch: List<Held>) {
+        batch.mapNotNull { it.args[ALERT]?.jsonPrimitive?.content }.distinct().forEach { alerts?.cancel(it) }
+    }
+
+    private fun run(change: Held) = replay(change.op, change.args)
+
+    private fun encodeHeld(items: List<Held>): String =
+        buildJsonArray { items.forEach { h -> add(buildJsonObject { put("op", h.op); put("args", h.args) }) } }.toString()
+
+    private fun decodeHeld(text: String?): List<Held> = if (text == null) emptyList() else runCatching {
+        json.parseToJsonElement(text).jsonArray.map { e -> e.jsonObject.let { Held(it["op"]!!.jsonPrimitive.content, it["args"]!!.jsonObject) } }
+    }.getOrDefault(emptyList())
 
     /**
      * Another profile was opened, or none (`REQ-SW03-47` (a), (b)): the store reads the newly open person's consent in place of the
@@ -275,6 +434,7 @@ class ConsentStore(
         forget()
         load()
         loaded = true
+        makeOwnHeld()
     }
 
     /** Whether a write can reach the store now. */
@@ -310,7 +470,7 @@ class ConsentStore(
      * it reaches nothing and cannot be widened. Revoking one already revoked changes nothing, so the first day stands.
      */
     fun revokeClinicianAccess(grantId: String) {
-        if (deferred("revokeClinicianAccess", args("grantId" to grantId)) { revokeClinicianAccess(grantId) }) return
+        if (deferred("revokeClinicianAccess", args("grantId" to grantId))) return
         val day = todayIso()
         clinicianGrants = clinicianGrants.map {
             if (it.id == grantId && it.revokedOnDay == null) it.copy(isActive = false, revokedOnDay = day) else it
@@ -352,7 +512,7 @@ class ConsentStore(
      * as ending when it did.
      */
     fun endClinicianView(recordId: String, endedAt: String = nowIso()) {
-        if (deferred("endClinicianView", args("recordId" to recordId, "endedAt" to endedAt)) { endClinicianView(recordId, endedAt) }) return
+        if (deferred("endClinicianView", args("recordId" to recordId, "endedAt" to endedAt))) return
         if (clinicianViews.none { it.id == recordId && it.endedAt == null }) return
         clinicianViews = clinicianViews.map { if (it.id == recordId && it.endedAt == null) it.copy(endedAt = endedAt) else it }
         save()
@@ -441,7 +601,7 @@ class ConsentStore(
      * still in force. While the person is not present it is held and written at the next unlock; closing twice changes nothing.
      */
     fun markClinicianMailboxClosed(grantId: String) {
-        if (deferred("markClinicianMailboxClosed", args("grantId" to grantId)) { markClinicianMailboxClosed(grantId) }) return
+        if (deferred("markClinicianMailboxClosed", args("grantId" to grantId))) return
         val day = today()
         val grant = clinicianGrants.firstOrNull { it.id == grantId } ?: return
         val m = grant.mailbox ?: return
@@ -473,7 +633,7 @@ class ConsentStore(
      * are left alone, because they are history rather than an inbox.
      */
     fun addExpansionRequest(request: ClinicianAccessExpansionRequest) {
-        if (deferred("addExpansionRequest", buildJsonObject { put("request", json.encodeToJsonElement(ClinicianAccessExpansionRequest.serializer(), request)) }) { addExpansionRequest(request) }) return
+        if (deferred("addExpansionRequest", buildJsonObject { put("request", json.encodeToJsonElement(ClinicianAccessExpansionRequest.serializer(), request)) })) return
         expansionRequests =
             expansionRequests.filterNot { it.grantId == request.grantId && it.isPending } + request
         save()
@@ -526,7 +686,7 @@ class ConsentStore(
      * the clinician may raise a fresh request.
      */
     fun denyExpansion(requestId: String) {
-        if (deferred("denyExpansion", args("requestId" to requestId)) { denyExpansion(requestId) }) return
+        if (deferred("denyExpansion", args("requestId" to requestId))) return
         expansionRequests = expansionRequests.map {
             if (it.id == requestId && it.isPending) {
                 it.copy(
@@ -550,7 +710,7 @@ class ConsentStore(
      * plainly rather than implying a message was sent.
      */
     fun askQuestionAboutExpansion(requestId: String) {
-        if (deferred("askQuestionAboutExpansion", args("requestId" to requestId)) { askQuestionAboutExpansion(requestId) }) return
+        if (deferred("askQuestionAboutExpansion", args("requestId" to requestId))) return
         expansionRequests = expansionRequests.map {
             if (it.id == requestId && it.isPending) {
                 it.copy(
@@ -683,7 +843,7 @@ class ConsentStore(
             // is written on the sealed state at the unlock, where "was it granted" can be read (`REQ-PRES-01` (b)).
             revokeResearchAnalytics()
             forgetPortalIdentity()
-            deferred("withdrawBlanketResearchConsent") { withdrawBlanketResearchConsent() }
+            deferred("withdrawBlanketResearchConsent")
             return
         }
         // Guarded on the transition, like updateResearchConsent: calling this when blanket consent
@@ -734,8 +894,10 @@ class ConsentStore(
             store.remove(ResearchSuggestionStore.TOKEN_KEY)
         } catch (e: SecretKeyUnavailableException) {
             // The token is the open person's (`REQ-SW03-47` (a)), and whose profile is open is not known while the presence gate is
-            // locked, so it is removed at the unlock. Nothing can read or use it before then.
-            if (!deferred("forgetPortalIdentity") { forgetPortalIdentity() }) throw e
+            // locked, so it is removed at the unlock. Nothing can read or use it before then. The portal store is told then too, by the
+            // replay, so it takes the token off the suggestions of the person whose withdrawal it was.
+            if (!deferred("forgetPortalIdentity")) throw e
+            return
         }
         onPortalIdentityWithdrawn()
     }
@@ -767,7 +929,7 @@ class ConsentStore(
      * Turning off analytics that was on records the day (`REQ-CONSENT-28` (b)); a revoke of analytics that was never on records
      * nothing, so a blanket withdrawal by someone who never turned analytics on does not read as "said stop" to analytics.
      */
-    fun revokeResearchAnalytics() {
+    fun revokeResearchAnalytics(requestedOn: String? = null) {
         val unheld = try {
             if (store.getBoolean(PersistedKeys.RESEARCH_ANALYTICS_KEY)) {
                 store.putString(RESEARCH_ANALYTICS_WITHDRAWN_KEY, WithdrawalMark.next(store.getString(RESEARCH_ANALYTICS_WITHDRAWN_KEY), today()))
@@ -778,15 +940,16 @@ class ConsentStore(
             // The choice is the open person's (`REQ-SW03-47` (a)), and whose profile is open is not known while the presence gate is
             // locked. The gate reads closed until the unlock, and the teardown below acts now; the removal, with its withdrawal mark
             // and the queueing of the person's analytics ID, is made at the unlock, before the gate can open again.
-            e.takeUnless { deferred("revokeResearchAnalytics") { revokeResearchAnalytics() } }
+            e.takeUnless { deferred("revokeResearchAnalytics") }
         }
-        researchAnalyticsGate.reset()
+        // A withdrawal held while locked brings the day it was asked for, from which the erasure window counts (the user, 2026-12-13).
+        researchAnalyticsGate.reset(requestedOn)
         unheld?.let { throw it }
     }
 
     fun setCategoryConsent(category: ResearchCategory, granted: Boolean) {
         if (!loaded) {
-            if (!granted) deferred("withdrawCategory", args("category" to category.name)) { setCategoryConsent(category, false) } // a withdrawal is held; a grant is not made locked
+            if (!granted) deferred("withdrawCategory", args("category" to category.name)) // a withdrawal is held; a grant is not made locked
             return
         }
         researchConsent = withTimes(
@@ -982,7 +1145,7 @@ class ConsentStore(
      * grant on.
      */
     fun applyWithdrawals(value: JsonElement) {
-        if (deferred("applyWithdrawals", buildJsonObject { put("value", value) }) { applyWithdrawals(value) }) return
+        if (deferred("applyWithdrawals", buildJsonObject { put("value", value) })) return
         // Only well-formed marks are taken from a bundle. Anything else would be stored as received and would
         // order against real marks by accident of its text (`REQ-CONSENT-24` a).
         val incoming = buildJsonObject {
@@ -1156,7 +1319,7 @@ class ConsentStore(
      * to withdraw.
      */
     fun declineInvitation(studyId: String) {
-        if (deferred("declineInvitation", args("studyId" to studyId)) { declineInvitation(studyId) }) return
+        if (deferred("declineInvitation", args("studyId" to studyId))) return
         val invitation = pendingInvitations.firstOrNull { it.studyId == studyId } ?: return
         if (!invitation.isOpen) return
 
@@ -1187,7 +1350,7 @@ class ConsentStore(
      * sent.
      */
     fun askQuestionAboutInvitation(studyId: String) {
-        if (deferred("askQuestionAboutInvitation", args("studyId" to studyId)) { askQuestionAboutInvitation(studyId) }) return
+        if (deferred("askQuestionAboutInvitation", args("studyId" to studyId))) return
         val invitation = pendingInvitations.firstOrNull { it.studyId == studyId } ?: return
         if (invitation.posture != StudyInvitation.Posture.CONSENT_REQUEST || !invitation.isOpen) return
 
@@ -1230,7 +1393,7 @@ class ConsentStore(
 
     /** Per-study withdrawal — stops that study only; research analytics unaffected. */
     fun withdrawFromStudy(studyId: String) {
-        if (deferred("withdrawFromStudy", args("studyId" to studyId)) { withdrawFromStudy(studyId) }) return
+        if (deferred("withdrawFromStudy", args("studyId" to studyId))) return
         if (studyParticipations.any { it.studyId == studyId && it.isActive }) {
             studyWithdrawals = studyWithdrawals + (studyId to WithdrawalMark.next(studyWithdrawals[studyId], today()))
         }

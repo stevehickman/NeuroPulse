@@ -34,6 +34,12 @@ class ResearchAnalyticsGate(
     /** Idempotency flag so configure() only ever starts the SDK once. */
     private var isConfigured = false
 
+    /**
+     * True while withdrawals made while locked wait at the unlock for the person to say whose they were (`REQ-SW03-47` (g)): one may be
+     * the open person's own, so nothing starts for anyone until it is placed. Set and cleared by the consent store.
+     */
+    var awaitingPerson = false
+
     /** True only when the user actively completed the research consent flow. */
     val isOpen: Boolean
         get() = store.getBoolean(PersistedKeys.RESEARCH_ANALYTICS_KEY)
@@ -44,7 +50,7 @@ class ResearchAnalyticsGate(
      */
     fun configure() {
         if (isConfigured) return
-        if (!isOpen) return
+        if (!isOpen || awaitingPerson) return
         isConfigured = true
         backend.configure()
     }
@@ -63,9 +69,12 @@ class ResearchAnalyticsGate(
      * The relay is asked only once every capture the backend still had in flight has ended (`REQ-SW03-19` (i)): [forgetAndQueue]
      * cancels them, and the drain waits for them first, so no event under the ID reaches the vendor after the relay's delete. The
      * ID is queued before that wait, never after it, so a capture that hangs cannot keep a withdrawn ID out of the durable queue.
+     *
+     * [requestedOn] is the day the withdrawal was asked for, when that was earlier than now: one made while locked is made at the
+     * unlock, and its erasure window counts from the request all the same (the user, 2026-12-13, `REQ-SW03-19` (g)).
      */
-    fun reset() {
-        if (forgetAndQueue()) scope?.launch {
+    fun reset(requestedOn: String? = null) {
+        if (forgetAndQueue(requestedOn)) scope?.launch {
             backend.awaitCaptures()
             erasureQueue?.drain()
         }
@@ -107,7 +116,7 @@ class ResearchAnalyticsGate(
     }
 
     /** True when an ID was queued. */
-    private fun forgetAndQueue(): Boolean {
+    private fun forgetAndQueue(requestedOn: String? = null): Boolean {
         // Read the pseudonymous ID BEFORE the backend resets it: `reset()` forgets it, and it is what the vendor holds this
         // person's events under. It is queued, durably, and erased from the vendor within 30 days
         // (NP-APP-TELEMETRY-001 §5, REQ-SW03-19). The reset also cancels the captures still in flight (REQ-SW03-19 (i)).
@@ -124,7 +133,7 @@ class ResearchAnalyticsGate(
             // locked. The withdrawal that called this is held, and its replay at the unlock removes the count with the person's ID.
         }
         if (withdrawnId == null || erasureQueue == null) return false
-        erasureQueue.enqueue(withdrawnId)
+        erasureQueue.enqueue(withdrawnId, requestedOn)
         return true
     }
 

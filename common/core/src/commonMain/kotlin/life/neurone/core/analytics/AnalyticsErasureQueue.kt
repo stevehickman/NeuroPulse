@@ -2,11 +2,15 @@ package life.neurone.core.analytics
 
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.net.HttpRequest
 import life.neurone.core.net.HttpTransport
+import life.neurone.core.platform.todayIso
 
 /**
  * Erasing a withdrawn person's pseudonymous analytics ID from the vendor (`NP-APP-TELEMETRY-001` §5, `REQ-SW03-19`, `OI-ANALYTICS-01`).
@@ -33,6 +37,13 @@ import life.neurone.core.net.HttpTransport
 class AnalyticsErasureQueue(
     private val store: KeyValueStore,
     private val transport: HttpTransport?,
+    /** Today, as an ISO day: the request day of an ID queued with none given. */
+    private val today: () -> String = ::todayIso,
+    /**
+     * Whether the sealed tier is open now. While the presence gate is locked it reads as absent, and a write made then would replace
+     * the sealed value at the unlock (`REQ-PRES-01` (d)), so the request days are neither read nor written then.
+     */
+    private val sealedOpen: () -> Boolean = { true },
     private val baseUrl: () -> String?,
 ) {
     /** One drain at a time; a second caller waits and then asks about whatever is still queued, so an erase can wait for the answer. */
@@ -42,13 +53,25 @@ class AnalyticsErasureQueue(
     val pending: List<String>
         get() = store.getString(KEY).orEmpty().split('\n').filter { it.isNotEmpty() }
 
-    /** Keep [id] until the relay has answered for it. Persisted before it returns. An ID already queued is not queued twice. */
-    fun enqueue(id: String) {
+    /**
+     * Keep [id] until the relay has answered for it. Persisted before it returns. An ID already queued is not queued twice.
+     *
+     * [requestedOn] is the day the erasure was asked for, today when not given: the window of `NP-APP-TELEMETRY-001` §5 counts from
+     * the request, and a withdrawal held while locked is made later (the user, 2026-12-13). The day is kept sealed, apart from the
+     * ID, because the list itself is readable while locked (`REQ-SW03-19` (g)) and a day a person withdrew is theirs; while locked it
+     * is not written, and the erase that queued the ID asks the relay at once. An earlier day already kept for [id] stands.
+     */
+    fun enqueue(id: String, requestedOn: String? = null) {
         if (id.isEmpty() || !VALID.matches(id)) return
         val ids = pending
-        if (id in ids) return
-        save(ids + id)
+        if (id !in ids) save(ids + id)
+        val day = requestedOn ?: today()
+        sealedDays { days -> if (days[id]?.let { it <= day } == true) null else days + (id to day) }
     }
+
+    /** The day [id]'s erasure was asked for, or null when it is not queued, the day is not known or the store is locked. */
+    fun requestedOn(id: String): String? =
+        if (!sealedOpen()) null else runCatching { readDays()[id] }.getOrNull()?.takeIf { id in pending }
 
     /**
      * Ask the relay about every queued ID, once each. Does nothing, and makes no network call, when the queue is empty, the build
@@ -106,7 +129,24 @@ class AnalyticsErasureQueue(
         else -> Outcome.RETRY_LATER
     }
 
-    private fun remove(id: String) = save(pending.filter { it != id })
+    private fun remove(id: String) {
+        save(pending.filter { it != id })
+        sealedDays { days -> if (id in days) days - id else null }
+    }
+
+    /** Change the sealed request days, dropping any whose ID left the list; [change] returns null to change nothing. Never throws. */
+    private fun sealedDays(change: (Map<String, String>) -> Map<String, String>?) {
+        if (!sealedOpen()) return
+        runCatching {
+            val days = readDays()
+            val next = (change(days) ?: days).filterKeys { it in pending }
+            if (next == days) return
+            if (next.isEmpty()) store.remove(DAYS_KEY) else store.putString(DAYS_KEY, Json.encodeToString(daysSerializer, next))
+        }
+    }
+
+    private fun readDays(): Map<String, String> =
+        store.getString(DAYS_KEY)?.let { text -> runCatching { Json.decodeFromString(daysSerializer, text) }.getOrNull() }.orEmpty()
 
     private fun save(ids: List<String>) {
         if (ids.isEmpty()) store.remove(KEY) else store.putString(KEY, ids.joinToString("\n"))
@@ -116,6 +156,17 @@ class AnalyticsErasureQueue(
         /** The relay's path on the analytics host. */
         const val PATH = "np/erase"
         const val KEY = "np.analytics.pending-erasures"
+
+        /** The day each queued ID's erasure was asked for: sealed, per install, never readable while locked (see [enqueue]). */
+        const val DAYS_KEY = "np.analytics.erasure-requested"
+
+        /**
+         * The window `NP-APP-TELEMETRY-001` §5 gives the vendor deletion, counted from the request (the user, 2026-12-13). Fixed by that
+         * policy; NOT DERIVED: the policy names no source for 30 days (UC-398).
+         */
+        const val WINDOW_DAYS = 30
+
+        private val daysSerializer = MapSerializer(String.serializer(), String.serializer())
 
         /** What the vendor's client makes: a UUID or a token of letters, digits and hyphens. Anything else is not queued (it could not be an ID, and a newline would corrupt the list). */
         private val VALID = Regex("^[0-9A-Za-z-]{16,64}$")

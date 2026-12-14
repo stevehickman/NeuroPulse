@@ -14,6 +14,7 @@
     "np.consent.study-invitations",
     "np.consent.study-participations",
     "np.consent.study-withdrawals",
+    "np.consent.held-withdrawals",
     "np.consent.quarantine",
     "np.consent.treatment",
     "np.research.consent-granted",
@@ -30,6 +31,7 @@
     "np.backup.last-epoch",
     "ble.last-hub-id",
     "np.analytics.pending-erasures",
+    "np.analytics.erasure-requested",
     "np.analytics.distinct-id",
     "np.limits.helmets",
     "np.backup.auto-secret",
@@ -62,5 +64,5 @@
   ],
   "hostPlain": ["np.presence.enabled", "np.presence.passphrase-wrap", "np.presence.held-changes"],
   "deviceTier": ["ble.last-hub-id", "np.analytics.distinct-id", "np.analytics.pending-erasures", "np.presence.held-cursor"],
-  "perPerson": ["np.analytics.distinct-id", "np.analytics.launch-count", "np.consent.clinician-expansions", "np.consent.clinician-grants", "np.consent.clinician-views", "np.consent.quarantine", "np.consent.research", "np.consent.research-analytics-withdrawn", "np.consent.study-invitations", "np.consent.study-participations", "np.consent.study-withdrawals", "np.consent.treatment", "np.onboarding.age-confirmed", "np.onboarding.bipa-accepted", "np.onboarding.bipa-shown", "np.onboarding.consent-shown", "np.research.consent-granted", "np.research.device-token", "np.research.suggestions", "np.session.history", "np.session.history-quarantine", "np.session.history-retention"]
+  "perPerson": ["np.analytics.distinct-id", "np.analytics.launch-count", "np.consent.clinician-expansions", "np.consent.clinician-grants", "np.consent.clinician-views", "np.consent.held-withdrawals", "np.consent.quarantine", "np.consent.research", "np.consent.research-analytics-withdrawn", "np.consent.study-invitations", "np.consent.study-participations", "np.consent.study-withdrawals", "np.consent.treatment", "np.onboarding.age-confirmed", "np.onboarding.bipa-accepted", "np.onboarding.bipa-shown", "np.onboarding.consent-shown", "np.research.consent-granted", "np.research.device-token", "np.research.suggestions", "np.session.history", "np.session.history-quarantine", "np.session.history-retention"]
 }
