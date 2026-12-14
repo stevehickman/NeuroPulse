@@ -89,9 +89,11 @@ static bool launch_local(const char *retention, const char *launch_id)
 static void log_bytes(unsigned n, uint8_t fill)
 {
     static uint8_t buf[4096];
+    uint8_t uhdr_session_id[NP_LOG_UHDR_SESSION_ID_LEN];
     memset(buf, fill, sizeof buf);
-    (void)np_log_hal_part_open(NP_LOG_PART_SHDR, 0U);
-    (void)np_log_hal_part_open(NP_LOG_PART_UHDR, (uint64_t)fill);
+    memset(uhdr_session_id, fill, sizeof uhdr_session_id);
+    (void)np_log_hal_part_open(NP_LOG_PART_SHDR, NULL);
+    (void)np_log_hal_part_open(NP_LOG_PART_UHDR, uhdr_session_id);
     for (unsigned k = 0U; k < n; k++) {
         (void)np_log_hal_part_append(NP_LOG_PART_SHDR, buf, sizeof buf);
         (void)np_log_hal_part_append(NP_LOG_PART_UHDR, buf, sizeof buf);
