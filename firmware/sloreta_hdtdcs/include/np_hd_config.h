@@ -14,7 +14,8 @@
 
 #include "../../common/include/np_shared_constants.h"
 #include "../../common/include/np_hw_profiles.h"   /* OI-HWPROF-01 (1): NP_HW_V1_HD_TDCS_ELECTRODE_AREA_CM2 */
-#include "../../common/include/np_app_wire_constants.h"   /* OI-HWPROF-01 (3): NP_CLINICAL_TACS_MAX_CHANNELS; the DC charge ceiling */
+#include "../../common/include/np_app_wire_constants.h"   /* OI-HWPROF-01 (3): NP_CLINICAL_TACS_MAX_CHANNELS */
+#include "../../common/include/np_safety_mcu_constants.h"   /* NP_CHARGE_DC_LIMIT_MC_CM2, the DC charge ceiling */
 
 /* ── EEG acquisition ────────────────────────────────────────────────────────── */
 #define NP_HD_EEG_CHANNELS          21U     /* T2 21-ch qEEG wet gel cap         */
@@ -120,11 +121,11 @@
  * current.  A declared limit that nothing enforces reads as a control in a
  * design review and is not one.  Give it a consumer or retire it. */
 #define NP_HD_MAX_ELECTRODE_DENSITY_A_M2   6.0f /* tissue current density limit  */
-/* The HD-tDCS ramp is a fixed 30 s, up and down.  It is fixed because it is the tDCS ramp the hardware specifies
- * (CLAUDE.md §3), not a value tuned for HD; it may not be shorter than the hardware minimum, which the assertion holds, so
+/* The HD-tDCS ramp is a fixed 30 s, up and down.  It is fixed because it is the tDCS ramp the specification sets
+ * (CLAUDE.md §3), not a value tuned for HD; it may not be shorter than the tDCS minimum, which the assertion holds, so
  * a change to that minimum cannot leave this one under it. */
 #define NP_HD_RAMP_DURATION_S       30U
-_Static_assert(NP_HD_RAMP_DURATION_S >= NP_TDCS_MIN_RAMP_S, "the HD-tDCS ramp is under the hardware minimum tDCS ramp");
+_Static_assert(NP_HD_RAMP_DURATION_S >= NP_TDCS_MIN_RAMP_S, "the HD-tDCS ramp is under the minimum tDCS ramp (NP_TDCS_MIN_RAMP_S)");
 #define NP_HD_RAMP_MS               ((uint32_t)NP_HD_RAMP_DURATION_S * 1000U)   /* the one place the ramp is read in ms */
 
 /* Charge per phase on one electrode, µC: the per-phase density times the area (3.85 µC today).  Computed from the two,
@@ -136,10 +137,9 @@ _Static_assert(NP_HD_RAMP_DURATION_S >= NP_TDCS_MIN_RAMP_S, "the HD-tDCS ramp is
 /*
  * HD-tDCS is DC, so its charge ceiling is the per-session one (CLAUDE.md §3: 150 mC/cm² per session per electrode,
  * derived in NP-DT-001 §3.2.1 and DI-SAFE-01, still awaiting regulatory sign-off under OI-CHARGE-06).
- * NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2 is that ceiling as common/npps/constants.json gives it to the apps, written
- * into np_app_wire_constants.h by scripts/sync-constants.ts.  The safety MCU keeps its own copy, NP_CHARGE_DC_LIMIT_MC_CM2
- * in np_safety_config.h (np_charge_monitor.c); a firmware name has one definition (scripts/check-firmware-constants.ts),
- * so this one is spelled as the apps spell it.
+ * NP_CHARGE_DC_LIMIT_MC_CM2 is that ceiling: TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2 in common/npps/constants.json,
+ * written into np_safety_mcu_constants.h by scripts/sync-constants.ts.  The safety MCU's charge monitor
+ * (np_charge_monitor.c) compiles the same header, so this check and the Class C interlock compare against one figure.
  *
  * The budget on one electrode, in nC, is computed from it and the area exactly as np_charge_monitor.c's
  * session_limit_nc() computes the safety MCU's:
@@ -151,7 +151,7 @@ _Static_assert(NP_HD_RAMP_DURATION_S >= NP_TDCS_MIN_RAMP_S, "the HD-tDCS ramp is
  * That is the open conflict of OI-CHARGE-06 (and the OI-FMEA-08 brief §2.5), not a property of this check.
  */
 #define NP_HD_SESSION_CHARGE_LIMIT_NC \
-    ((uint64_t)NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2 * 1000ULL * (uint64_t)NP_HD_ELECTRODE_AREA_MCM2)
+    ((uint64_t)NP_CHARGE_DC_LIMIT_MC_CM2 * 1000ULL * (uint64_t)NP_HD_ELECTRODE_AREA_MCM2)
 
 /*
  * The software check stops the session at 95 % of that budget.  NOT DERIVED (UC-381): no source or derivation for the

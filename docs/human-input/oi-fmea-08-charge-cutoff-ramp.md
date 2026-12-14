@@ -85,6 +85,10 @@ None of them ramps.
   hard cut followed by a full ramp. It lists "an abort or panic (cuts at once)" without objection. **It does not decide
   this item:** a charge trip latches for the session, so no resume follows it. **It does constrain A:** since the MCU
   cannot shape a ramp, the hub would have to do the ramping.
+- **Entered in the FMEA after this brief was drafted, unscored.** `NP-FMEA-001` FMEA-M01-06 analyses a tDCS current
+  that reaches the electrodes as a step, in either direction: every cutoff, this one included, every stop and a loss of
+  power cut by design. Its rating is `OI-FMEA-15`, whose question (2) asks of every cutoff what this item asks of the
+  charge cutoff, so a ruling here answers that question for the charge cutoff.
 
 ### 2.4 What the 95 % rests on
 

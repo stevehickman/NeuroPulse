@@ -4,7 +4,7 @@
 
 **Document:** NP-DT-001
 
-**Revision:** 15
+**Revision:** 17
 
 **Date:** 2026-12-12
 
@@ -353,7 +353,7 @@ and its SHDR divergence flag (`OI-FMEA-07`) are the control that covers the diff
 | DO-SW-05 | Source | firmware/cervical_vns/ — Cervical VNS stimulation + cardiac interlock (np_cvns_interlock Pan-Tompkins, np_cvns_stim biphasic, np_cvns_session UHDR/SHDR) | — | Active | T2 |
 | DO-SW-06 | Source | firmware/pbm/ — 1064 nm PBM session orchestrator (smart module detect, LPI2C3 driver, duty-cycle ceiling, dose accumulator, T2 combined np_pbm_t2_combined) | — | Active | T1+T2 |
 | DO-SW-07 | Source | firmware/hub_control/ — FreeRTOS hub application (SW02-M09..M12: np_hub_module_registry, np_hub_session_runner, np_hub_session_log, np_hub_safety_spi) | — | Active | T1+T2 |
-| DO-SW-08 | Source | firmware/anon/ — Research anonymisation module (on-device k-anonymity, DP Laplace, Scratch staging, study descriptor validation, eMMC SANITIZE) | — | Active | T1+T2 |
+| DO-SW-08 | Source | RETIRED (2026-12-12, NP-DT-001 Rev 16: removed with its tests under NP-FW-ANON-001 OI-ANON-07; the engine runs in the app, in `common/npps-core`, the user, 2026-12-11, NP-FW-ANON-001 §1) — ~~firmware/anon/ — Research anonymisation module (on-device k-anonymity, DP Laplace, Scratch staging, study descriptor validation, eMMC SANITIZE)~~ | — | Retired | T1+T2 |
 | DO-SW-09 | Source | app/ios/ — iOS application (BLE GATT, session display in Connected, Programming and Download, UHDR data, SHDR upload, clinical consent, privacy compliance, consumable tracker, OTA, Watch bridge, AdaptiveAdjustmentsCard) | — | Active | T1+T2 |
 
 ### §4.4 Integration, risk, and regulatory outputs
@@ -397,7 +397,7 @@ and its SHDR divergence flag (`OI-FMEA-07`) are the control that covers the diff
 | DI-PERF-16 | Visual 108 LEDs 0.5–100 Hz EMDR | DO-HW-07, DO-FW-08, DO-SW-07 | Lens tooling; hub control | VE-08 | Partial |
 | DI-PERF-17 | Autonomous closed-loop | DO-FW-08, DO-SW-07 | Hub control session runner NPPS Ed25519 | VE-05 | Partial |
 | DI-PERF-18 | 4 operating modes <1 ms / <5 s | DO-FW-01, DO-FW-08, DO-SW-01, DO-SW-07 | eMMC spec; hub control; bootloader | VE-02, VE-05 | Partial |
-| DI-PERF-19 | UHDR/SHDR AES-256 biometric key | DO-FW-01, DO-FW-02, DO-SW-01, DO-SW-08, DO-SW-09 | eMMC spec; priv delta UKMD/WKMD; bootloader; anon; iOS | VE-09 | Partial |
+| DI-PERF-19 | UHDR/SHDR AES-256 biometric key | DO-FW-01, DO-FW-02, DO-SW-01, ~~DO-SW-08~~ (retired), DO-SW-09 | eMMC spec; priv delta UKMD/WKMD; bootloader; ~~anon~~; iOS | VE-09 | Partial |
 | DI-PERF-20 | 8 GB eMMC 9-partition LittleFS | DO-FW-01, DO-SW-01 | eMMC spec Rev 1 §4; bootloader source | VE-02 | Traced |
 | DI-PERF-21 | Dual-bank OTA Ed25519 + DFU | DO-FW-01, DO-SW-01 | eMMC spec §8 9-step; bootloader source | VE-02 | Traced |
 | DI-PERF-22 | 4-layer EMF + active Helmholtz (L4 deleted 2026-09-23) | DO-HW-06, DO-RISK-01 | Shell tooling palladium fabric; risk register RISK-10 | VE-08 | Partial |
@@ -411,7 +411,7 @@ and its SHDR divergence flag (`OI-FMEA-07`) are the control that covers the diff
 | DI-SAFE-04 | Photoparoxysmal Oz ≤200 ms | DO-FW-08, DO-HW-07, DO-SW-07 | Hub control; lens tooling Hall sensor, IR proximity | VE-05, VE-08 | Partial |
 | DI-SAFE-05 | IEC 62471 visual MPE 3 HW layers | DO-HW-07, DO-FW-08, DO-RISK-01 | Lens tooling IR+Hall+current; hub control; risk register | VE-08 | Partial |
 | DI-SAFE-06 | Ed25519 session signature gate | DO-FW-01, DO-FW-10, DO-SW-01, DO-SW-07 | eMMC spec §8; FMEA SW01-M07; bootloader; hub runner | VE-02, VE-10 | Partial |
-| DI-SAFE-07 | tDCS 30 s ramp, enforced by the hub; the safety MCU check is not built (`OI-SIMFW-27` Q6 B) | DO-FW-08, DO-FW-10, DO-SW-07 | Hub control (`np_mod_stim.c`, `np_cmd_limits.h`, `REQ-FWHUB-78` (b)); validator; FMEA SW01-M01 (the enable lines; no FMEA row analyses a ramp); source | VE-05, VE-10 | Partial |
+| DI-SAFE-07 | tDCS 30 s ramp, enforced by the hub; the safety MCU check is not built (`OI-SIMFW-27` Q6 B) | DO-FW-08, DO-FW-10, DO-SW-07 | Hub control (`np_mod_stim.c`, `np_cmd_limits.h`, `REQ-FWHUB-78` (b)); validator; FMEA SW01-M01 (the enable lines); FMEA-M01-06 (a step in tDCS current, the ramp skipped, shortened or stepped; entered unscored, rating `OI-FMEA-15`); source | VE-05, VE-10 | Partial |
 | DI-SAFE-08 | Thermal 62 °C throttle / 65 °C cutoff | DO-FW-08, DO-FW-10, DO-SW-07, DO-RISK-01 | Hub control NTC; FMEA SW01-M04; risk register RISK-07 | VE-05, VE-10 | Partial |
 | DI-SAFE-09 | Fault latch + explicit clear required | DO-FW-10, DO-SW-07, DO-SW-09 | FMEA SW01-M08; hub control; iOS confirmation flow | VE-10 | Partial |
 | DI-SAFE-10 | TMS EMF gating 5 ms / 50 ms + CFRP | DO-HW-07, DO-FW-08, DO-RISK-01 | Lens tooling CFRP window; hub control; risk register RISK-12 | VE-06 | Open |
@@ -435,7 +435,7 @@ and its SHDR divergence flag (`OI-FMEA-07`) are the control that covers the diff
 | DI-REG-08 | ISO 14971 risk management | DO-RISK-01, DO-RISK-02, DO-RISK-03 | Risk register + risk plan + FMEA SW-01 | VE-10 | Traced |
 | DI-REG-09 | 21 CFR Part 820 QSR | DO-RISK-02, DO-TEST-02 | Risk plan; coord checklist gate structure | VE-11 | Open |
 | DI-REG-10 | FDA cybersecurity OTA Ed25519 | DO-FW-01, DO-SW-01 | eMMC spec §8 signing; bootloader np_signature.c | VE-02 | Partial |
-| DI-REG-11 | HIPAA UHDR biometric key | DO-FW-01, DO-FW-02, DO-SW-08, DO-SW-09 | eMMC spec; priv delta UKMD/WKMD; anon fw; iOS key mgr | VE-09 | Partial |
+| DI-REG-11 | HIPAA UHDR biometric key | DO-FW-01, DO-FW-02, ~~DO-SW-08~~ (retired), DO-SW-09 | eMMC spec; priv delta UKMD/WKMD; ~~anon fw~~; iOS key mgr | VE-09 | Partial |
 | DI-REG-12 | GDPR Art. 13(2)(f) adaptive transparency | DO-FW-08, DO-SW-07, DO-SW-09 | Hub np_adaptation_log.h; hub control; iOS AdaptiveAdjustmentsCard | VE-09 | Traced |
 | DI-INT-01 | USB-C PD any-charger compliance | DO-HW-02, DO-FW-08 | Hub PCB Rev B PD negotiation; hub control power mgr | VE-05 | Partial |
 | DI-INT-02 | BT 5.3 LE Audio GATT custom service | DO-SW-09 | iOS app BLE GATT session service | VE-05 | Partial |
@@ -589,3 +589,5 @@ All changes must update the §10 revision history entry.
 | 13 | 2026-12-08 | NeurOne Systems Engineering | **DO-SW-09: the iOS session display is described by operating mode name (Connected, Programming and Download), where it said Modes 1/2/4 (NP-CONV-001 §6.1).** |
 | 14 | 2026-12-12 | NeurOne Software Engineering | **DO-FW-09: the description says the engine runs in the app, in memory, since `NP-FW-ANON-001` Rev 6, and on the hub's Scratch workspace until then (the user, 2026-12-11).** |
 | 15 | 2026-12-12 | NeurOne Software Engineering | **§3.2 DI-SAFE-07: the requirement stands and is recorded as not built as stated. The safety MCU has no ramp or slope code; the validator refuses an authored tDCS ramp under 30 s before signing, and the hub refuses one at load and dispatch (NP-FW-HUB-001 REQ-FWHUB-78 (b)) and commands the ramp, on the main processor the row says must not be able to override it. The MCU slope check the principal chose on 2026-11-10 (OI-SIMFW-27 Q6 B) is not built, and whether the ramp-down binds a safety cutoff is OI-FMEA-08. §5: its trace row names the hub and the validator and says no FMEA row analyses a ramp. §4.4 DO-RISK-03: SW01-M01 is the enable lines, not a tDCS ramp.** |
+| 16 | 2026-12-12 | NeurOne Software Engineering | **§4.3: DO-SW-08 (firmware/anon/) retired, removed with its tests under NP-FW-ANON-001 OI-ANON-07; DI-PERF-19 and DI-REG-11 no longer trace to it.** |
+| 17 | 2026-12-12 | NeurOne Software Engineering | **§5 DI-SAFE-07: the trace's FMEA entry points at FMEA-M01-06 (`NP-FMEA-001` §3.1, unscored, `OI-FMEA-15`), which analyses a step in tDCS current; it said no FMEA row analysed a ramp. No requirement changed.** |
