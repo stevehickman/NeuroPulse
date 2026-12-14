@@ -5,7 +5,7 @@
 // protocols: those are fetched from protocols/predefined/ when the simulator
 // loads, per NP-NPPS-REF-001 §1.6 (No build-time cache of protocol content).
 // Regenerate with: bun scripts/build-simulator-runtime.ts
-// sources-sha256: 73f55dc9f6d7153b95fdc0b6dfebf83ef2d5cfcc095988d61521d0aab64d4743
+// sources-sha256: f9ecf228664d31c4a4a8d01407410667756fc17604d46bd5922497dc40c9014d
 // common/lib/constants.generated.ts
 var NppsStatus = {
   OK: 0,

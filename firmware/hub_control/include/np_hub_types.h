@@ -180,6 +180,13 @@ typedef enum {
      * accepted and its verdict lost, or the app read the token from another helmet), so nothing is replaced.  The app
      * reads the token again.  Reason 52 in the upload-check frame. */
     NP_HUB_ERR_TOKEN_MISMATCH       = -52,
+    /* REQ-FWHUB-124 (NP-FW-HUB-001; OI-PRIV-41 point 10 (NP-PRIV-ANALYSIS-004), the principal, 2026-12-12: refuse until a
+     * restart).  The hub could not draw the random ID that names a session's UHDR record (REQ-FWHUB-121): its TRNG seam
+     * failed (a health test or a timeout) or gave sixteen equal bytes, or such a draw already failed since boot.  A session
+     * is never run without the ID that names its record, so np_runner_load() refuses the protocol and nothing is started,
+     * and every later protocol is refused the same way until the hub restarts.  Nothing the person sends changes it.
+     * Reason 53 in the upload-check frame. */
+    NP_HUB_ERR_NO_SESSION_ID        = -53,
 } np_hub_status_t;
 
 /* ═══════════════════════════════════════════════════════════════════════════════

@@ -3,13 +3,13 @@
 //! (`REQ-CONSENT-40` to `REQ-CONSENT-42`; `NP-SW-PORTAL-API-001` §6a).
 
 use neurone_portal_delivery::push::{Channel, Platform, Push, Sent, Wake};
-use neurone_portal_delivery::store::Store;
-use neurone_portal_delivery::{ask_with_secrets, padded, serve, Answer, GatewayKey, Portal, Settings, MAX_CALL_BODY};
+use neurone_portal_delivery::store::{day_number, Store};
+use neurone_portal_delivery::{ask_with_secrets, padded, serve, Answer, Clock, GatewayKey, Portal, Route, Settings, MAX_CALL_BODY};
 use serde_json::{json, Map, Value};
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
-use std::path::PathBuf;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 const PAD_TO: usize = neurone_npps_core::ohttp::PAD_TO;
@@ -100,8 +100,49 @@ impl Push for Recorder {
 
 const SETTINGS: Settings = Settings { max_notices: 100, page_size: 100 };
 
+/// 2026-12-11 as a day number: the day the principal ruled on expiry and on the age a device starts from. Every portal
+/// here runs on a clock the test sets, never the system's.
+const DAY: i64 = 20_798;
+
+/// A clock the test moves.
+struct Days(Arc<AtomicI64>);
+
+impl Days {
+    fn at(day: i64) -> Days {
+        Days(Arc::new(AtomicI64::new(day)))
+    }
+
+    fn clock(&self) -> Clock {
+        let d = self.0.clone();
+        Arc::new(move || d.load(Ordering::SeqCst))
+    }
+
+    fn set(&self, day: i64) {
+        self.0.store(day, Ordering::SeqCst);
+    }
+}
+
+fn recorder(push: Option<Arc<FakePush>>) -> Option<Box<dyn Push>> {
+    push.map(|p| Box::new(Recorder(p)) as Box<dyn Push>)
+}
+
 fn portal(push: Option<Arc<FakePush>>, settings: Settings) -> Portal {
-    Portal::new(Store::memory(), push.map(|p| Box::new(Recorder(p)) as Box<dyn Push>), settings).unwrap()
+    Portal::with_clock(Store::memory(), recorder(push), settings, Days::at(DAY).clock()).unwrap()
+}
+
+/// A portal on the store in `dir`, with a push sender, on day [`DAY`].
+fn durable(dir: &Path) -> Portal {
+    Portal::with_clock(Store::open(dir).unwrap(), recorder(Some(Arc::new(FakePush::default()))), SETTINGS, Days::at(DAY).clock()).unwrap()
+}
+
+/// A study descriptor as NeurOne publishes it: a JSON object, of which the service reads only `expiresOnDay`.
+fn descriptor(study: &str, expires: &str) -> Vec<u8> {
+    json!({ "studyId": study, "studyTitle": "A study", "expiresOnDay": expires, "signature": "c2lnbmF0dXJl" }).to_string().into_bytes()
+}
+
+/// One that is open for a year after [`DAY`].
+fn open_descriptor(study: &str) -> Vec<u8> {
+    descriptor(study, "2027-12-11")
 }
 
 fn with_push() -> (Portal, Arc<FakePush>) {
@@ -134,7 +175,7 @@ fn temp_dir() -> PathBuf {
 #[test]
 fn a_subscription_keeps_the_channel_once_and_answers_the_latest_sequence_numbers() {
     let (p, _) = with_push();
-    p.publish(b"request one");
+    p.publish(&open_descriptor("one"));
     p.supersede(&person(1).notice(1));
     let Answer(status, v) = p.subscribe(&channel("apns", "aa11"));
     assert_eq!(status, 200);
@@ -165,12 +206,12 @@ fn an_unsubscription_answers_the_same_whether_or_not_the_channel_was_held() {
 #[test]
 fn the_store_keeps_channels_in_sorted_order_with_no_time_and_nothing_a_call_carried_besides() {
     let dir = temp_dir();
-    let p = Portal::new(Store::open(&dir).unwrap(), Some(Box::new(Recorder(Arc::new(FakePush::default())))), SETTINGS).unwrap();
+    let p = durable(&dir);
     let key = test_key();
     // Arrival order z, a, m; the sealed calls carry a header the service must not keep.
     for token in ["zz99", "aa11", "mm55"] {
         let sealed = seal(&key, "/v1/subscribe", &[("x-device-id", "dev-77"), ("content-type", "application/json")], &json!({ "platform": "fcm", "token": token }).to_string());
-        assert_eq!(p.sealed_call(&key.gateway, &unhex(sealed["request"].as_str().unwrap())).map(|r| opened(&sealed, &r).0), Ok(200));
+        assert_eq!(p.sealed_call(&key.gateway, Route::Subscribe, &unhex(sealed["request"].as_str().unwrap())).map(|r| opened(&sealed, &r).0), Ok(200));
     }
     let text = std::fs::read_to_string(dir.join("channels.json")).unwrap();
     assert_eq!(text, r#"{"channels":[["fcm","aa11"],["fcm","mm55"],["fcm","zz99"]],"v":1}"#, "sorted, not the order they arrived, and nothing else");
@@ -189,7 +230,9 @@ fn a_published_request_is_kept_as_given_and_every_channel_gets_the_same_wake_of_
         p.subscribe(&channel("apns", t));
     }
     p.subscribe(&channel("fcm", "d4"));
-    let descriptor = b"\x00NP-STUDY-DESCRIPTOR-V2 bytes the service never reads\xff";
+    // A descriptor whose fields the service never reads, the expiry day aside: it is kept byte for byte, spacing and order
+    // included, not as the service would write it.
+    let descriptor = br#"{ "studyTitle": "\u00e9tude", "expiresOnDay": "2027-01-31",  "requestedElements": ["eeg_alpha_power"] }"#;
     assert_eq!(p.publish(descriptor), Answer(200, json!({ "result": "published", "sequence": 1 })));
     assert!(p.wake_pending());
     assert_eq!(p.broadcast_once().woken, 4);
@@ -205,7 +248,7 @@ fn a_published_request_is_kept_as_given_and_every_channel_gets_the_same_wake_of_
 #[test]
 fn with_no_push_sender_a_request_is_refused_before_it_is_kept() {
     let p = portal(None, SETTINGS);
-    assert_eq!(p.publish(b"request"), Answer(503, json!({ "refusal": "no_push" })));
+    assert_eq!(p.publish(&open_descriptor("r")), Answer(503, json!({ "refusal": "no_push" })));
     assert_eq!(p.store().latest(), (0, 0));
     assert_eq!(p.broadcast_once(), Default::default(), "nothing is sent without a sender");
 }
@@ -217,7 +260,7 @@ fn a_channel_the_push_service_reports_invalid_is_dropped() {
     let p = portal(Some(push.clone()), SETTINGS);
     p.subscribe(&channel("fcm", "gone"));
     p.subscribe(&channel("fcm", "here"));
-    p.publish(b"r");
+    p.publish(&open_descriptor("r"));
     let done = p.broadcast_once();
     assert_eq!((done.woken, done.dropped), (1, 1));
     assert_eq!(p.store().channels(), vec![Channel::new(Platform::Fcm, "here").unwrap()]);
@@ -227,25 +270,24 @@ fn a_channel_the_push_service_reports_invalid_is_dropped() {
 #[test]
 fn what_is_kept_survives_a_restart() {
     let dir = temp_dir();
-    let push = || Some(Box::new(Recorder(Arc::new(FakePush::default()))) as Box<dyn Push>);
     let (a, b) = (person(1), person(2));
     {
-        let p = Portal::new(Store::open(&dir).unwrap(), push(), SETTINGS).unwrap();
+        let p = durable(&dir);
         p.subscribe(&channel("apns", "aa11"));
-        p.publish(b"first");
-        p.publish(b"second");
+        p.publish(&open_descriptor("first"));
+        p.publish(&open_descriptor("second"));
         p.supersede(&a.notice(1));
         p.supersede(&b.notice(4));
         p.supersede(&a.notice(2));
     }
-    let p = Portal::new(Store::open(&dir).unwrap(), push(), SETTINGS).unwrap();
+    let p = durable(&dir);
     assert_eq!(p.store().latest(), (2, 3));
     assert_eq!(p.store().channels().len(), 1);
     let page = fetch(&p, 0, 0);
     assert_eq!(page["requests"].as_array().unwrap().len(), 2);
     let notices: Vec<(u64, u64)> = page["notices"].as_array().unwrap().iter().map(|n| (n["sequence"].as_u64().unwrap(), n["count"].as_u64().unwrap())).collect();
     assert_eq!(notices, vec![(2, 4), (3, 2)], "a's first notice was replaced by its second, which kept its sequence number");
-    assert_eq!(p.publish(b"third").1["sequence"], 3, "the sequence numbers go on from where they were");
+    assert_eq!(p.publish(&open_descriptor("third")).1["sequence"], 3, "the sequence numbers go on from where they were");
 }
 
 // @verifies REQ-CONSENT-40#e
@@ -253,9 +295,9 @@ fn what_is_kept_survives_a_restart() {
 fn a_store_that_does_not_read_back_whole_or_holds_a_notice_that_does_not_verify_is_not_served() {
     let dir = temp_dir();
     {
-        let p = Portal::new(Store::open(&dir).unwrap(), Some(Box::new(Recorder(Arc::new(FakePush::default())))), SETTINGS).unwrap();
+        let p = durable(&dir);
         p.supersede(&person(3).notice(1));
-        p.publish(b"kept");
+        p.publish(&open_descriptor("kept"));
     }
     // A notice changed on the disk: its count raised, so its signature no longer verifies.
     let text = std::fs::read_to_string(dir.join("notices.json")).unwrap();
@@ -350,7 +392,7 @@ fn a_fetch_answers_what_follows_each_cursor_in_order_in_pages_with_the_latest_nu
     let push = Arc::new(FakePush::default());
     let p = portal(Some(push), Settings { max_notices: 100, page_size: 2 });
     for i in 1..=5u8 {
-        p.publish(&[i]);
+        p.publish(&open_descriptor(&i.to_string()));
         p.supersede(&person(i).notice(1));
     }
     let page = fetch(&p, 0, 0);
@@ -442,13 +484,15 @@ fn every_device_call_is_answered_inside_the_seal_and_never_in_the_clear() {
 
     // Through the gateway: subscribe, then a request published on the other listener, then a fetch.
     let sealed = seal(&key, "/v1/subscribe", &[JSON], &json!({ "platform": "apns", "token": "aa11" }).to_string());
-    let (status, response) = http(public, "POST", "/gateway", Some("message/ohttp-req"), &unhex(sealed["request"].as_str().unwrap()));
+    let (status, response) = http(public, "POST", "/gateway/subscribe", Some("message/ohttp-req"), &unhex(sealed["request"].as_str().unwrap()));
     assert_eq!(status, 200);
     let (inner, v, len) = opened(&sealed, &response);
     assert_eq!((inner, v["result"].as_str()), (200, Some("subscribed")));
     assert_eq!(len % PAD_TO, 0, "the sealed answer's body is padded");
 
-    let (status, body) = http(publish, "POST", "/v1/requests", Some("application/octet-stream"), b"signed descriptor");
+    let signed = descriptor("study-7", "2027-01-31");
+    assert_eq!(http(publish, "POST", "/v1/requests", Some("application/octet-stream"), &signed).0, 415, "a descriptor is a JSON object");
+    let (status, body) = http(publish, "POST", "/v1/requests", Some("application/json"), &signed);
     assert_eq!((status, serde_json::from_slice::<Value>(&body).unwrap()["sequence"].as_u64()), (200, Some(1)));
     // The broadcaster wakes the channel on its own thread.
     let woke = (0..200).any(|_| {
@@ -460,10 +504,10 @@ fn every_device_call_is_answered_inside_the_seal_and_never_in_the_clear() {
     let sealed = seal(&key, "/v1/fetch", &[JSON], &json!({ "requestCursor": 0, "noticeCursor": 0 }).to_string());
     let (_, response) = http(public, "POST", "/gateway", Some("message/ohttp-req"), &unhex(sealed["request"].as_str().unwrap()));
     let (inner, v, _) = opened(&sealed, &response);
-    assert_eq!((inner, v["requests"][0]["descriptor"].as_str()), (200, Some(hex(b"signed descriptor").as_str())));
+    assert_eq!((inner, v["requests"][0]["descriptor"].as_str()), (200, Some(hex(&signed).as_str())));
 
     // No device call is served in the clear, on either listener.
-    for path in ["/v1/subscribe", "/v1/unsubscribe", "/v1/fetch", "/v1/supersede"] {
+    for path in ["/v1/subscribe", "/v1/unsubscribe", "/v1/cursors", "/v1/fetch", "/v1/supersede"] {
         let clear = json!({ "platform": "apns", "token": "zz" }).to_string();
         assert_eq!(http(public, "POST", path, Some("application/json"), clear.as_bytes()).0, 404, "{path} in the clear, public");
         assert_eq!(http(publish, "POST", path, Some("application/json"), clear.as_bytes()).0, 404, "{path} in the clear, publish");
@@ -479,18 +523,19 @@ fn every_device_call_is_answered_inside_the_seal_and_never_in_the_clear() {
         "op": "ohttpSeal", "keyConfig": other["keyConfig"], "method": "POST", "scheme": "https", "authority": "portal.example",
         "path": "/v1/subscribe", "headers": [["content-type", "application/json"]], "body": hex(br#"{"platform":"fcm","token":"x"}"#), "entropy": hex(&[3u8; 32]),
     }));
-    assert_eq!(http(public, "POST", "/gateway", Some("message/ohttp-req"), &unhex(foreign["request"].as_str().unwrap())).0, 400);
+    assert_eq!(http(public, "POST", "/gateway/subscribe", Some("message/ohttp-req"), &unhex(foreign["request"].as_str().unwrap())).0, 400);
     assert_eq!(p.store().channels().len(), 1);
 }
 
 // @verifies REQ-CONSENT-42#a
 #[test]
-fn inside_the_seal_only_the_four_calls_as_json_within_one_bucket_are_answered() {
+fn inside_the_seal_only_the_five_calls_as_json_within_one_bucket_are_answered() {
     let (p, _) = with_push();
     let key = test_key();
     let call = |path: &str, headers: &[(&str, &str)], body: &str| {
         let sealed = seal(&key, path, headers, body);
-        opened(&sealed, &p.sealed_call(&key.gateway, &unhex(sealed["request"].as_str().unwrap())).unwrap())
+        let route = Route::of(path).unwrap_or(Route::General);
+        opened(&sealed, &p.sealed_call(&key.gateway, route, &unhex(sealed["request"].as_str().unwrap())).unwrap())
     };
     assert_eq!(call("/v1/fleet", &[JSON], "{}").1, json!({ "refusal": "not_found" }));
     assert_eq!(call("/v1/fetch", &[("content-type", "text/plain")], "{}").1, json!({ "refusal": "content_type" }));
@@ -499,4 +544,249 @@ fn inside_the_seal_only_the_four_calls_as_json_within_one_bucket_are_answered() 
     assert_eq!(call("/v1/fetch", &[JSON], "[1,2]").1, json!({ "refusal": "malformed", "field": "body" }));
     assert!(p.store().channels().is_empty());
     assert_eq!(call("/v1/subscribe", &[JSON], r#"{"platform":"fcm","token":"ok"}"#).0, 200);
+}
+
+// ── Ruled 2026-12-11: the expiry day, the day kept, where a device starts, and supersede's own route ──────────────
+
+// @verifies REQ-CONSENT-40#f
+#[test]
+fn a_descriptor_whose_expiry_day_cannot_be_read_or_has_passed_is_refused_before_it_is_kept() {
+    let (p, _) = with_push();
+    let malformed = Answer(400, json!({ "refusal": "malformed", "field": "expiresOnDay" }));
+    assert_eq!(p.publish(b"not json"), malformed);
+    assert_eq!(p.publish(br#"["2027-01-01"]"#), malformed, "a descriptor is an object");
+    assert_eq!(p.publish(br#"{"studyId":"s"}"#), malformed, "no expiry day");
+    for day in ["2027-1-01", "2027-13-01", "2026-02-29", "27-01-01", "2027-01-01T00:00:00Z", ""] {
+        assert_eq!(p.publish(&descriptor("s", day)), malformed, "{day:?} is not a YYYY-MM-DD day");
+    }
+    assert_eq!(p.publish(&descriptor("s", "2026-12-10")), Answer(422, json!({ "refusal": "expired" })), "the day before today");
+    assert_eq!(p.store().latest(), (0, 0), "nothing was kept");
+    assert!(!p.wake_pending(), "and nothing announced");
+    assert_eq!(p.publish(&descriptor("s", "2026-12-11")).1["result"], "published", "a descriptor may be acted on through its expiry day");
+}
+
+// @verifies REQ-CONSENT-40#f
+#[test]
+fn a_request_is_dropped_from_every_answer_once_its_expiry_day_has_passed() {
+    let days = Days::at(DAY);
+    let push = Arc::new(FakePush::default());
+    let p = Portal::with_clock(Store::memory(), recorder(Some(push)), SETTINGS, days.clock()).unwrap();
+    p.publish(&descriptor("short", "2026-12-12"));
+    p.publish(&descriptor("long", "2027-01-31"));
+    let studies = |v: &Value| v["requests"].as_array().unwrap().iter().map(|r| r["sequence"].as_u64().unwrap()).collect::<Vec<_>>();
+    days.set(DAY + 1);
+    assert_eq!(studies(&fetch(&p, 0, 0)), vec![1, 2], "the expiry day itself is still inside");
+    days.set(DAY + 2);
+    assert_eq!(studies(&fetch(&p, 0, 0)), vec![2], "the day after it, gone");
+    assert_eq!(p.counters.expired.load(Ordering::Relaxed), 1);
+    assert_eq!(p.store().latest().0, 2, "the latest sequence number is not taken back");
+    assert_eq!(p.publish(&descriptor("next", "2027-01-31")).1["sequence"], 3, "and is never reused");
+    days.set(day_number("2027-02-01").unwrap());
+    assert_eq!(studies(&fetch(&p, 0, 0)), Vec::<u64>::new());
+    assert_eq!(p.cursors(&obj(json!({ "requestMaxAgeDays": 100_000 }))).1["requestCursor"], 3, "nothing kept, so the start is the latest");
+}
+
+// @verifies REQ-CONSENT-40#f
+#[test]
+fn dropping_expired_requests_rewrites_the_log_and_the_sequence_numbers_survive_a_restart() {
+    let dir = temp_dir();
+    let days = Days::at(DAY);
+    let open = |dir: &Path| Portal::with_clock(Store::open(dir).unwrap(), recorder(Some(Arc::new(FakePush::default()))), SETTINGS, days.clock()).unwrap();
+    {
+        let p = open(&dir);
+        p.publish(&descriptor("a", "2026-12-11"));
+        p.publish(&descriptor("b", "2026-12-20"));
+        p.publish(&descriptor("c", "2026-12-11"));
+        days.set(DAY + 1);
+        fetch(&p, 0, 0);
+    }
+    let log = std::fs::read_to_string(dir.join("requests.jsonl")).unwrap();
+    assert_eq!(log.lines().count(), 2, "the latest sequence and day, then the one request left: {log}");
+    assert!(!log.contains(&hex(&descriptor("a", "2026-12-11"))), "an expired request is gone from the disk too");
+    let p = open(&dir);
+    assert_eq!(p.store().latest().0, 3);
+    assert_eq!(fetch(&p, 0, 0)["requests"].as_array().unwrap().len(), 1);
+    // Every request expired: the log keeps only the latest sequence, and the next request still goes on from it.
+    days.set(DAY + 10);
+    fetch(&p, 0, 0);
+    drop(p);
+    let p = open(&dir);
+    assert_eq!(p.store().latest().0, 3);
+    assert_eq!(p.publish(&descriptor("d", "2027-01-31")).1["sequence"], 4);
+    drop(p);
+    assert_eq!(open(&dir).store().latest().0, 4, "a request appended after the rewrite reads back after it");
+}
+
+// @verifies REQ-CONSENT-40#g
+#[test]
+fn each_request_and_notice_is_kept_with_its_day_never_earlier_than_the_one_before_it_and_no_finer_time() {
+    let dir = temp_dir();
+    let days = Days::at(DAY);
+    {
+        let p = Portal::with_clock(Store::open(&dir).unwrap(), recorder(Some(Arc::new(FakePush::default()))), SETTINGS, days.clock()).unwrap();
+        p.publish(&descriptor("a", "2027-01-31"));
+        p.supersede(&person(1).notice(1));
+        days.set(DAY + 3);
+        p.publish(&descriptor("b", "2027-01-31"));
+        p.supersede(&person(2).notice(1));
+        days.set(DAY + 1);
+        p.publish(&descriptor("c", "2027-01-31"));
+        p.supersede(&person(3).notice(1));
+    }
+    let day_of = |v: &Value| v["day"].as_i64().unwrap();
+    let requests: Vec<i64> = std::fs::read_to_string(dir.join("requests.jsonl")).unwrap().lines().map(|l| day_of(&serde_json::from_str(l).unwrap())).collect();
+    assert_eq!(requests, vec![DAY, DAY + 3, DAY + 3], "the clock went back a day: the third keeps the day before it");
+    let notices: Value = serde_json::from_str(&std::fs::read_to_string(dir.join("notices.json")).unwrap()).unwrap();
+    let mut kept: Vec<(u64, i64)> = notices["notices"].as_array().unwrap().iter().map(|n| (n["sequence"].as_u64().unwrap(), day_of(n))).collect();
+    kept.sort();
+    assert_eq!(kept, vec![(1, DAY), (2, DAY + 3), (3, DAY + 3)]);
+    // A day number and nothing finer: no hour, no second, no instant.
+    for name in ["requests.jsonl", "notices.json", "channels.json"] {
+        let t = std::fs::read_to_string(dir.join(name)).unwrap_or_default();
+        assert!(!t.contains("T0") && !t.contains("time") && !t.contains("2026"), "{name} keeps a day number, nothing finer");
+    }
+    // A fetch never sends a day.
+    let p = durable(&dir);
+    let page = fetch(&p, 0, 0);
+    assert!(!page.to_string().contains("\"day\""), "{page}");
+}
+
+// @verifies REQ-CONSENT-42#d
+#[test]
+fn a_device_chooses_by_age_where_it_starts_and_without_an_age_starts_from_now() {
+    let days = Days::at(DAY);
+    let p = Portal::with_clock(Store::memory(), recorder(Some(Arc::new(FakePush::default()))), SETTINGS, days.clock()).unwrap();
+    let (a, b) = (person(1), person(2));
+    p.publish(&open_descriptor("r1"));
+    p.supersede(&a.notice(1));
+    days.set(DAY + 5);
+    p.publish(&open_descriptor("r2"));
+    p.supersede(&b.notice(1));
+    days.set(DAY + 10);
+    p.publish(&open_descriptor("r3"));
+    p.supersede(&a.notice(2));
+    let cursors = |body: Value| {
+        let Answer(status, v) = p.cursors(&obj(body));
+        assert_eq!(status, 200);
+        assert_eq!((v["requestSequence"].as_u64(), v["noticeSequence"].as_u64()), (Some(3), Some(3)), "with the latest numbers");
+        (v["requestCursor"].as_u64().unwrap(), v["noticeCursor"].as_u64().unwrap())
+    };
+    let sequences = |v: &Value, k: &str| v[k].as_array().unwrap().iter().map(|x| x["sequence"].as_u64().unwrap()).collect::<Vec<_>>();
+    assert_eq!(cursors(json!({})), (3, 3), "no age: from now, nothing old");
+    assert_eq!(cursors(json!({ "requestMaxAgeDays": 0, "noticeMaxAgeDays": 0 })), (2, 2), "today's only");
+    let (rc, nc) = cursors(json!({ "requestMaxAgeDays": 5, "noticeMaxAgeDays": 7 }));
+    let page = fetch(&p, rc, nc);
+    assert_eq!((sequences(&page, "requests"), sequences(&page, "notices")), (vec![2, 3], vec![2, 3]), "five and seven days back");
+    let (rc, nc) = cursors(json!({ "requestMaxAgeDays": 100_000, "noticeMaxAgeDays": u64::MAX }));
+    let page = fetch(&p, rc, nc);
+    assert_eq!((sequences(&page, "requests"), sequences(&page, "notices")), (vec![1, 2, 3], vec![2, 3]), "everything kept: a's first notice was replaced");
+    assert_eq!(cursors(json!({ "noticeMaxAgeDays": 3 })), (3, 2), "each kind on its own");
+    // Only the two ages: nothing that names the device or its channel, and no age below zero.
+    assert_eq!(p.cursors(&obj(json!({ "token": "aa11", "requestMaxAgeDays": 1 }))).1, json!({ "refusal": "malformed", "field": "token" }));
+    assert_eq!(p.cursors(&obj(json!({ "requestMaxAgeDays": -1 }))).1["field"], "requestMaxAgeDays");
+    assert_eq!(p.cursors(&obj(json!({ "noticeMaxAgeDays": "7" }))).1["field"], "noticeMaxAgeDays");
+}
+
+// @verifies REQ-CONSENT-42#e
+#[test]
+fn supersede_is_answered_only_on_its_own_route_and_that_route_answers_nothing_else() {
+    let (p, _) = with_push();
+    let key = test_key();
+    let call = |route: Route, path: &str, body: &Map<String, Value>| {
+        let sealed = seal(&key, path, &[JSON], &Value::Object(body.clone()).to_string());
+        opened(&sealed, &p.sealed_call(&key.gateway, route, &unhex(sealed["request"].as_str().unwrap())).unwrap())
+    };
+    let misrouted = json!({ "refusal": "route" });
+    let a = person(1);
+    let (status, v, _) = call(Route::General, "/v1/supersede", &a.notice(1));
+    assert_eq!((status, &v), (421, &misrouted), "a supersede sealed into the general route would pass the relay's limit");
+    assert_eq!(p.store().notice_count(), 0);
+    for (path, body) in [
+        ("/v1/subscribe", channel("fcm", "f1")),
+        ("/v1/unsubscribe", channel("fcm", "f1")),
+        ("/v1/cursors", obj(json!({}))),
+        ("/v1/fetch", obj(json!({ "requestCursor": 0, "noticeCursor": 0 }))),
+    ] {
+        assert_eq!(call(Route::Supersede, path, &body).1, misrouted, "{path} on the supersede route");
+    }
+    assert!(p.store().channels().is_empty());
+    assert_eq!(call(Route::Supersede, "/v1/supersede", &a.notice(1)).1, json!({ "result": "stored", "sequence": 1 }));
+    assert_eq!(call(Route::General, "/v1/fetch", &obj(json!({ "requestCursor": 0, "noticeCursor": 0 }))).0, 200);
+}
+
+// @verifies REQ-CONSENT-42#e
+#[test]
+fn the_relay_reaches_supersede_at_its_own_path() {
+    let key = test_key();
+    let p = Arc::new(portal(Some(Arc::new(FakePush::default())), SETTINGS));
+    let (public, _) = serve("127.0.0.1:0", "127.0.0.1:0", p.clone(), test_key().gateway).unwrap();
+    let notice = Value::Object(person(4).notice(1)).to_string();
+    for (path, expected) in [("/gateway", 421), ("/gateway/supersede", 200)] {
+        let sealed = seal(&key, "/v1/supersede", &[JSON], &notice);
+        let (status, response) = http(public, "POST", path, Some("message/ohttp-req"), &unhex(sealed["request"].as_str().unwrap()));
+        assert_eq!(status, 200, "the outer answer is the gateway's, whatever is inside");
+        assert_eq!(opened(&sealed, &response).0, expected, "{path}");
+    }
+    assert_eq!(http(public, "GET", "/gateway/supersede", None, b"").0, 405);
+    assert_eq!(p.store().notice_count(), 1);
+}
+
+// @verifies REQ-CONSENT-42#f
+#[test]
+fn subscribe_and_unsubscribe_are_answered_only_on_their_own_route_and_that_route_answers_nothing_else() {
+    let (p, _) = with_push();
+    let key = test_key();
+    let call = |route: Route, path: &str, body: &Map<String, Value>| {
+        let sealed = seal(&key, path, &[JSON], &Value::Object(body.clone()).to_string());
+        opened(&sealed, &p.sealed_call(&key.gateway, route, &unhex(sealed["request"].as_str().unwrap())).unwrap())
+    };
+    let misrouted = json!({ "refusal": "route" });
+    for route in [Route::General, Route::Supersede] {
+        for path in ["/v1/subscribe", "/v1/unsubscribe"] {
+            let (status, v, _) = call(route, path, &channel("fcm", "f1"));
+            assert_eq!((status, &v), (421, &misrouted), "{path} on {route:?} would pass the relay's limit on subscriptions");
+        }
+    }
+    assert!(p.store().channels().is_empty());
+    for (path, body) in [
+        ("/v1/cursors", obj(json!({}))),
+        ("/v1/fetch", obj(json!({ "requestCursor": 0, "noticeCursor": 0 }))),
+        ("/v1/supersede", person(2).notice(1)),
+    ] {
+        assert_eq!(call(Route::Subscribe, path, &body).1, misrouted, "{path} on the subscribe route");
+    }
+    assert_eq!(p.store().notice_count(), 0);
+    assert_eq!(call(Route::Subscribe, "/v1/subscribe", &channel("fcm", "f1")).1["result"], "subscribed");
+    assert_eq!(p.store().channels().len(), 1);
+    assert_eq!(call(Route::Subscribe, "/v1/unsubscribe", &channel("fcm", "f1")).1, json!({ "result": "unsubscribed" }));
+    assert!(p.store().channels().is_empty());
+}
+
+// @verifies REQ-CONSENT-42#f
+#[test]
+fn the_relay_reaches_subscribe_at_its_own_path() {
+    let key = test_key();
+    let p = Arc::new(portal(Some(Arc::new(FakePush::default())), SETTINGS));
+    let (public, _) = serve("127.0.0.1:0", "127.0.0.1:0", p.clone(), test_key().gateway).unwrap();
+    let channel = json!({ "platform": "apns", "token": "ab12" }).to_string();
+    for (path, expected) in [("/gateway", 421), ("/gateway/supersede", 421), ("/gateway/subscribe", 200)] {
+        let sealed = seal(&key, "/v1/subscribe", &[JSON], &channel);
+        let (status, response) = http(public, "POST", path, Some("message/ohttp-req"), &unhex(sealed["request"].as_str().unwrap()));
+        assert_eq!(status, 200, "the outer answer is the gateway's, whatever is inside");
+        assert_eq!(opened(&sealed, &response).0, expected, "{path}");
+    }
+    assert_eq!(http(public, "GET", "/gateway/subscribe", None, b"").0, 405);
+    assert_eq!(http(public, "POST", "/gateway/other", Some("message/ohttp-req"), b"x").0, 404, "no other gateway route");
+    assert_eq!(p.store().channels().len(), 1);
+}
+
+// @verifies REQ-CONSENT-40#f
+#[test]
+fn a_day_is_read_on_the_gregorian_calendar_in_utc() {
+    assert_eq!(day_number("1970-01-01"), Some(0));
+    assert_eq!(day_number("2026-12-11"), Some(DAY));
+    assert_eq!(day_number("2000-02-29"), Some(11_016), "2000 is a leap year");
+    assert_eq!(day_number("1900-02-29"), None, "1900 is not");
+    assert_eq!(day_number("2024-02-29").zip(day_number("2024-03-01")).map(|(a, b)| b - a), Some(1));
+    assert_eq!(day_number("1969-12-31"), Some(-1));
 }

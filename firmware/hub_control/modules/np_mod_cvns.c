@@ -92,6 +92,11 @@ extern void np_runner_note_early_stop(void);
 #include "np_sw02_platform_hal.h"
 #include "np_cvns_fault_summary.h"   /* NP-SW-FAULTMSG-001 §9.6 */
 
+/* REQ-FWHUB-122: a fault record carries the session's UHDR ID whole.  The frame's length comes from
+ * common/npps/constants.json and the logger's from np_log_backend.h; they must be one length. */
+_Static_assert(NP_CVFS_SESSION_ID_LEN == NP_LOG_UHDR_SESSION_ID_LEN,
+               "the fault summary's session ID must be the UHDR session ID");
+
 /* The Pan-Tompkins detector timing constants (refractory, integration window,
  * running-max history) are all derived for a fixed sample rate.  If the PPG ADC
  * rate ever changes, the interlock config below must be revisited — trap it. */
@@ -638,12 +643,20 @@ static void cvns_session_end_cb(const np_cvns_session_record_t *record,
             sides = np_cvfs_pad_side_mask(record->impedance_left_kohm,
                                           record->impedance_right_kohm);
         }
-        /* The CURRENT session's count (OI-LFS-12): the platform seam this
-         * used returned one boot-time value, stamping every fault of a boot
-         * with the same session. */
-        (void)np_cvfs_record_fault(np_log_session_count(),
-                                   (np_cvns_fault_reason_t)record->fault_reason,
-                                   sides);
+        /* REQ-FWHUB-122 (OI-PRIV-41 Q1): the fault names the session by its
+         * random ID, never the device count, which is SHDR's.  The ID names the
+         * session even when its UHDR file could not be created (REQ-FWHUB-121
+         * (f)).  A session whose ID could not be drawn does not run
+         * (REQ-FWHUB-124), so a cervical session always has one; were none held,
+         * the fault would add no record: the summary loses an explanation, never
+         * a control (the safety MCU holds the cutoff and its report still sets
+         * the frame's flags). */
+        uint8_t id[NP_LOG_UHDR_SESSION_ID_LEN];
+        if (np_log_session_uhdr_id(id)) {
+            (void)np_cvfs_record_fault(id,
+                                       (np_cvns_fault_reason_t)record->fault_reason,
+                                       sides);
+        }
     }
 }
 
@@ -718,8 +731,10 @@ np_hub_status_t np_mod_cvns_control(uint8_t slot, const void *params, uint16_t l
         return NP_HUB_ERR_MOD_INIT;
     }
 
-    /* Stop — graceful ramp-down and unified disable.  A session paused between legs is closed here too, so it leaves its
-     * one record (np_cvns_session_stop on a suspended session). */
+    /* Stop — a cut, not a ramp: np_cvns_session_stop() turns every output off and zeroes the current at once
+     * (np_cvns_stim_stop), from any phase, and the enable request is withdrawn below, so the safety MCU takes the line
+     * away at its next heartbeat.  Only a block's own end ramps down, over NP_CVNS_RAMP_DOWN_S.  A session paused between
+     * legs is closed here too, so it leaves its one record (np_cvns_session_stop on a suspended session). */
     if (params == NULL || len == 0U) {
         if (s_state.active || np_cvns_session_suspended(&s_session) ||
             np_cvns_session_stage(&s_session) == NP_CVNS_STAGE_FAULT) {

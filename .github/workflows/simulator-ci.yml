@@ -10,7 +10,7 @@ name: Simulator CI (firmware in the loop, host only)
 #   1. scripts/check-sim-host-only.ts (REQ-SIMFW-01): nothing outside firmware/platform_sim/ names the sim
 #      layer, the one entry in firmware/CMakeLists.txt is guarded, and a cross-toolchain configure with
 #      NP_BUILD_SIM=ON defines no np_sim_ target (with a host configure as the positive control).
-#   2. The thirteen np_sim_* scenario suites, through the np_sim_run_tests target.
+#   2. The fourteen np_sim_* scenario suites, through the np_sim_run_tests target.
 #   3. scripts/check-sim-seam-routes.ts (REQ-SIMFW-02, OI-SIMFW-14): every seam of the SW-02 platform contract has
 #      exactly one row in firmware/platform_sim/np_sim_seam_routes.txt, each row matches the sim layer's sources
 #      and the twin's link line, and (--lib, after the build) the built library agrees. A seam added to or
@@ -19,6 +19,7 @@ name: Simulator CI (firmware in the loop, host only)
 #      NP_SIM_FW_BIN set so the end-to-end tests run against the real firmware process and are not skipped.
 #      The device API's session gate (session-auth.test.js, REQ-SIMFW-29, OI-PRIV-43) checks signatures with the
 #      shared NPPS core as WebAssembly, so the core is built first (scripts/build-npps-wasm.sh).
+#   5. `bun test simulator/launcher`: the container's host-side launcher (REQ-SIMFW-21 (m), (o)), with no container started.
 #
 # NOT in the host-test partition. The np_sim_* suites are opt-in custom-target executables, not add_test()
 # registrations, so ci/host-test-partition.txt, the NP_*_TEST_COUNT copies and ci/host-test-floors.txt
@@ -68,7 +69,7 @@ permissions:
 env:
   # The suites np_sim_run_tests runs (firmware/platform_sim/CMakeLists.txt). A silently shrinking selection
   # is the failure this guards: a custom target exits 0 over fewer suites just as happily as over all of them.
-  NP_SIM_SUITE_COUNT: '13'
+  NP_SIM_SUITE_COUNT: '14'
 
 concurrency:
   # A traced dispatch (§6.22.9) has its own group, so it never cancels a pending push run on main.
@@ -284,7 +285,7 @@ jobs:
                 -DCMAKE_CROSSCOMPILING=OFF \
                 firmware
 
-      # Builds and runs the thirteen scenario suites (the custom target's COMMANDs, in order; a failing suite
+      # Builds and runs the fourteen scenario suites (the custom target's COMMANDs, in order; a failing suite
       # stops it with a non-zero exit) and builds the firmware process the bridge tests drive. Only these
       # targets are built, not the 70 device host tests, which their own workflows build.
       - name: Build and run the scenario suites (np_sim_run_tests)
@@ -339,6 +340,10 @@ jobs:
             echo "::error::a simulator test was skipped: the end-to-end tests need NP_SIM_FW_BIN and must all run"
             exit 1
           fi
+
+      # The container's host-side launcher (NP-SIM-FW-001 §37, REQ-SIMFW-21 (m), (o)): its runner is injected, so no container starts.
+      - name: Launcher tests (bun test)
+        run: bun test simulator/launcher
 
       - name: Upload logs on failure
         if: failure()

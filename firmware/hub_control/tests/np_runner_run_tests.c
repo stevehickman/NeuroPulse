@@ -435,7 +435,11 @@ static void module_present(uint8_t slot)
 
 /* ── The loggers ─────────────────────────────────────────────────────────────── */
 
-void np_log_session_start(const np_session_uhdr_record_t *rec) { (void)rec; note(RUN_EV_LOG_START, 0U, 0U); }
+/* REQ-FWHUB-124: the logger refuses a session it could not name (g_log_start_rc), and np_runner_load() draws the ID. */
+static np_hub_status_t g_log_start_rc;
+np_hub_status_t np_log_session_start(const np_session_uhdr_record_t *rec) { (void)rec; note(RUN_EV_LOG_START, 0U, 0U); return g_log_start_rc; }
+np_hub_status_t np_log_session_draw_id(void) { return NP_HUB_OK; }
+bool np_log_session_id_refused(void) { return false; }
 void np_log_session_fitting(const uint8_t *frame, size_t len)  { (void)frame; (void)len; note(RUN_EV_LOG_FITTING, 0U, 0U); }
 static uint8_t g_fitting_stamp[NP_HUB_PROTO_RULES_STAMP_LEN];   /* what the runner passed to np_fitting_build */
 static unsigned g_fitting_stamp_calls;
@@ -750,6 +754,7 @@ static void fresh(void)
     memset(&g_end_uhdr, 0, sizeof g_end_uhdr);
     memset(&g_end_shdr, 0, sizeof g_end_shdr);
     g_grant_withdrawn = false;
+    g_log_start_rc = NP_HUB_OK;
     g_mcu_mode = MCU_PROMPT;
     g_replies = 0U;
     g_sig_sent = false;
@@ -1555,6 +1560,40 @@ static void test_a_signature_the_safety_mcu_refuses_ends_the_session_with_nothin
     check(g_end_uhdr.abort_reason == NP_ABORT_SAFETY_MCU, "refused signature: the session ends as a safety-MCU fault");
 }
 
+/* @verifies REQ-FWHUB-124#b */
+static void test_a_session_that_reaches_its_start_without_an_id_ends_before_anything_is_asked(void)
+{
+    fresh();
+    g_log_start_rc = NP_HUB_ERR_NO_SESSION_ID;     /* the ID drawn at load named a file in use, and a fresh draw failed */
+    blob_t b;
+    bes_session(&b);
+    const np_runner_ctx_t *ctx = np_runner_test_ctx();
+    check(load_and_run(&b) == NP_HUB_ERR_NO_SESSION_ID, "no id: the run returns NO_SESSION_ID, so the fault indicator lights");
+    check(count_of(RUN_EV_LOG_START) == 1U, "no id: the logger was asked to start the session once");
+    check(first_of(RUN_EV_SEND_SIG) < 0 && first_of(RUN_EV_ENABLE) < 0 && first_of(RUN_EV_SEND_WAVE) < 0 &&
+          first_of(RUN_EV_SEND_LIMITS) < 0 && first_of(RUN_EV_GEOM_BES) < 0 && first_of(RUN_EV_GEOM_TDCS) < 0 &&
+          first_of(RUN_EV_GEOM_CLIN) < 0,
+          "no id: no signature, declaration or enable goes to the safety MCU");
+    check(first_of(RUN_EV_CONTROL) < 0 && first_of(RUN_EV_SOCK_CMD) < 0 && first_of(RUN_EV_LOG_CMD) < 0,
+          "no id: no command is dispatched or logged");
+    check(first_of(RUN_EV_LOG_FITTING) < 0 && first_of(RUN_EV_LOG_END) < 0 && first_of(RUN_EV_PST_TELEM) < 0 &&
+          first_of(RUN_EV_MU_BEGIN) < 0 && first_of(RUN_EV_CONS_END) < 0 && first_of(RUN_EV_WENV_COMMIT) < 0,
+          "no id: no record is written, and no consumable or module total is counted");
+    check(first_of(RUN_EV_DISABLE_ALL) >= 0, "no id: every enable is dropped, as at any session end");
+    check(np_runner_get_state() == NP_SESSION_FAULT && !np_lease_held(),
+          "no id: the session ends in the fault state and the lease is released");
+    check(last_of(RUN_EV_PROGRESS) >= 0, "no id: the app is shown the end state (SWR-SS-07)");
+    uint8_t frame[NP_PROGRESS_LEN];
+    np_runner_progress(frame);
+    check(g_progress.state == NP_SESSION_FAULT && g_progress.elapsed_ms == 0U, "no id: the progress frame says fault, and no time ran");
+    np_session_desc_t d = ctx->desc;
+    d.duration_ms = 0U;
+    const uint8_t *db = (const uint8_t *)&d;
+    bool zero = true;
+    for (size_t i = 0; i < sizeof d; i++) { if (db[i] != 0U) { zero = false; break; } }
+    check(zero, "no id: the protocol is wiped, as at every session end (REQ-FWHUB-84)");
+}
+
 /* @verifies REQ-FWHUB-18 */
 static void test_a_safety_mcu_that_never_marks_the_session_start_takes_no_signature(void)
 {
@@ -1971,6 +2010,7 @@ int main(void)
     test_a_delivery_divergence_is_flagged_once_to_shdr_with_its_own_code();
     test_the_session_signature_goes_to_the_safety_mcu_before_any_declaration_or_enable();
     test_a_signature_the_safety_mcu_refuses_ends_the_session_with_nothing_requested();
+    test_a_session_that_reaches_its_start_without_an_id_ends_before_anything_is_asked();
     test_a_safety_mcu_that_never_marks_the_session_start_takes_no_signature();
     test_a_silent_safety_mcu_ends_the_session_at_its_own_watchdog_time();
     test_with_real_heartbeats_the_signature_waits_for_the_session_start_and_the_enables_for_the_verdict();
