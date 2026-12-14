@@ -1,8 +1,8 @@
 # Service tier A: optical centers
 
-**Status:** DRAFT, written from the service network design on 2026-12-01 and awaiting review by the service owner, who is the principal (CEO). The scope, training and equipment are the design's; anything marked *interim* is routing guidance, not an approved procedure. Partners should not rely on it until that review is done.
+**Status:** DRAFT, written from the service network design on 2026-12-01 and awaiting review by the service owner, who is [the principal](../GLOSSARY.md#the-principal) (CEO). The scope, training and equipment are the design's; anything marked *interim* is routing guidance, not an approved procedure. Partners should not rely on it until that review is done.
 
-**For:** opticians and optical centers who fit NeurOne's prescription clips and lenses. Read `service-network-overview.md` first for the
+**For:** opticians and optical centers who fit [NeurOne](../GLOSSARY.md#neurone)'s prescription clips and lenses. Read `service-network-overview.md` first for the
 rules every tier follows.
 
 ## What you do
@@ -10,16 +10,16 @@ rules every tier follows.
 | Task | Role | Notes |
 |------|------|-------|
 | Prescription (Rx) clip: make and fit | **Primary** | This is the work you already do in your practice |
-| Lens replacement, standard and electrochromic (EC) | Yes | The lens mounts on a sliding rail |
+| Lens replacement, standard and [electrochromic](../GLOSSARY.md#electrochromic) (EC) | Yes | The [lens mounts](../GLOSSARY.md#lens-mount) on a sliding rail |
 | Calibration (the reference measurement) | Secondary | Done with a reference unit that NeurOne lends you |
 
 ## What you do **not** do
 
-- You do not open the helmet, touch zone modules, or touch the hub. Send those to tier B.
+- You do not open the helmet, touch [zone modules](../GLOSSARY.md#zone-module), or touch the hub. Send those to tier B.
 - You do not install a lens that the owner can mount themselves unless they ask: the sliding rail lets owners self-install without an
   alignment jig. A jig is optional with the sliding rail.
 - You do not read, copy or ask for a person's data, backup or codes.
-- You do not change the helmet's tier or write its tier identity.
+- You do not change the helmet's tier or write its [tier identity](../GLOSSARY.md#tier-identity).
 
 ## Before you start
 
@@ -39,8 +39,8 @@ The calibration procedure is drafted in `service-procedure-calibration.md` (it d
 ## When to hand on
 
 - A helmet with a module, hub, storage or impact problem: **tier B**.
-- Anything you cannot complete, any safety concern, or a Pro (T2) unit: **the Depot**.
-- A safety-relevant finding, or a report that someone was hurt or felt unwell, on a Home (T1) or a Pro (T2) unit: **to NeurOne support on the same business day**, separately from the helmet; do not give the helmet back to the person (`service-network-overview.md` rule 5).
+- Anything you cannot complete, any safety concern, or a Pro ([T2](../GLOSSARY.md#t2)) unit: **the Depot**.
+- A safety-relevant finding, or a report that someone was hurt or felt unwell, on a Home ([T1](../GLOSSARY.md#t1)) or a Pro (T2) unit: **to NeurOne support on the same business day**, separately from the helmet; do not give the helmet back to the person (`service-network-overview.md` rule 5).
 
 ## Records
 

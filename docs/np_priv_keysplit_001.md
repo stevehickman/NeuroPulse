@@ -16,7 +16,7 @@
 
 **Approved By:** Steve Hickman, CEO
 
-**References:** NP-PRIV-ANALYSIS-002 findings (PR #112)
+**References:** [NP-PRIV-ANALYSIS-002](np_priv_analysis_002.md) findings (PR [#112](https://github.com/stevehickman/NeuroPulse/issues/112))
 
 **Related Issues:** —
 
@@ -32,14 +32,14 @@
 
 ## Overview
 
-NeurOne uses two distinct analytics gates, each controlling a different data flow and each
+[NeurOne](GLOSSARY.md#neurone) uses two distinct analytics gates, each controlling a different data flow and each
 tied to a different consent subject. The ambiguous term "analytics consent" has been eliminated
 and replaced with precise terms throughout all code and docs.
 
 | Gate | Swift type | Consent subject | Data controlled | UserDefaults key |
 |------|-----------|----------------|----------------|-----------------|
-| Research analytics | `ResearchAnalyticsGate` | Device user (the person wearing the device) | PostHog SDK / app-level event tracking | `np.research.consent-granted` |
-| Warranty analytics | `WarrantyAnalyticsGate` | Warranty owner (entity that registered the device — may be a clinic, NOT the user) | SHDR fleet telemetry (`SHDRUploader`) | `np.warranty.consent-granted` |
+| Research analytics | `ResearchAnalyticsGate` | Device user (the person wearing the device) | PostHog [SDK](GLOSSARY.md#sdk) / app-level event tracking | `np.research.consent-granted` |
+| Warranty analytics | `WarrantyAnalyticsGate` | [Warranty owner](GLOSSARY.md#warranty-owner) (entity that registered the device — may be a clinic, NOT the user) | [SHDR](GLOSSARY.md#shdr) fleet telemetry (`SHDRUploader`) | `np.warranty.consent-granted` |
 
 The two gates are **code-structurally independent**. `ResearchAnalyticsGate` and `WarrantyAnalyticsGate`
 have no shared state. `SHDRUploader` has no reference to `ConsentStore` or `ResearchAnalyticsGate`.

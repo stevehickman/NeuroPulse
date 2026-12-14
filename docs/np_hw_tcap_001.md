@@ -16,7 +16,7 @@
 
 **Approved By:** — (new document)
 
-**References:** CLAUDE.md §3 T2 additions, §4; `NP-FW-HD-001` Rev 4 §4.1, §6.2, §6.3, §6.4, §7.1; `NP-HW-EEGNET-001` Rev 7 §5.5, §6.2, §6.4, §6.6; `NP-NPPS-REF-001` Rev 15 §4.12, §4.13; `NP-COST-001` Rev 2 §2, §4, §5; `NP-DT-001` DI-PERF-08, DI-SAFE-01; `NP-ART-001` Rev 1 §2, §6; `NP-CONV-001` Rev 6 §4, §5, §6, §8; Jurcak et al. (2007) *NeuroImage* 10-20 scalp-to-MNI atlas
+**References:** [CLAUDE.md](../CLAUDE.md) §3 T2 additions, §4; [`NP-FW-HD-001`](np_fw_hd_001.md) Rev 4 §4.1, §6.2, §6.3, §6.4, §7.1; [`NP-HW-EEGNET-001`](np_hw_eegnet_001.md) Rev 7 §5.5, §6.2, §6.4, §6.6; [`NP-NPPS-REF-001`](np_npps_ref_001.md) Rev 15 §4.12, §4.13; [`NP-COST-001`](np_cost_001.md) Rev 2 §2, §4, §5; [`NP-DT-001`](np_dt_001.md) DI-PERF-08, DI-SAFE-01; [`NP-ART-001`](np_art_001.md) Rev 1 §2, §6; [`NP-CONV-001`](np_conv_001.md) Rev 6 §4, §5, §6, §8; Jurcak et al. (2007) *NeuroImage* 10-20 scalp-to-MNI atlas
 
 **Related Issues:** OI-TACS-02 (this document closes half (i); the driver half is `NP-HW-TACSDRV-001`, GitHub Issue #332); OI-TACS-01 (closed 2026-09-07); OI-EEGNET-07; OI-ART-06
 
@@ -30,8 +30,8 @@
 
 ---
 
-> **Why this document exists.** The 2026-08-05 decision put one tACS driver channel on each of the
-> 21 T2 cap electrodes. The document that would have pinned which electrode reaches which channel —
+> **Why this document exists.** The 2026-08-05 decision put one [tACS](GLOSSARY.md#tacs) driver channel on each of the
+> 21 [T2](GLOSSARY.md#t2) cap electrodes. The document that would have pinned which electrode reaches which channel —
 > this one — was named in that decision and never written, so a C array in Class B firmware became
 > the authority for a hardware contract. `OI-TACS-01` then widened the hub wire format to carry all
 > 21 channels (2026-09-07), which made the absence load-bearing rather than aspirational: **the wire
@@ -60,7 +60,7 @@
 | §5 | Conductor topology and count, to the extent the record determines it |
 | §6 | How §3 is verified against firmware — mechanically, per `NP-CONV-001` §8 |
 
-**In scope, and reported rather than decided:** §7 (BOM), which answers `OI-TACS-02` half (ii) with
+**In scope, and reported rather than decided:** §7 ([BOM](GLOSSARY.md#bom)), which answers `OI-TACS-02` half (ii) with
 a bound rather than a price, and finds the half under-scoped.
 
 **Out of scope:** cap mechanics, electrode-to-scalp interface, sizing, materials, cable and
@@ -71,8 +71,8 @@ each is out, so the boundary is a statement and not an omission.
 
 ## 2. The electrode set
 
-**21 sites, 10-20 system, one Ag/AgCl sintered pellet each, dual-rated for qEEG recording and
-stimulation current** (CLAUDE.md §3 T2). Scalp MNI coordinates are Jurcak et al. (2007) against the
+**21 sites, [10-20 system](GLOSSARY.md#10-20-system), one Ag/AgCl sintered pellet each, dual-rated for [qEEG](GLOSSARY.md#qeeg) recording and
+stimulation current** (CLAUDE.md §3 T2). Scalp [MNI](GLOSSARY.md#mni) coordinates are Jurcak et al. (2007) against the
 MNI152 standard head; they are reproduced here because §3's non-aliasing constraint is a statement
 about distances between them, and a constraint whose inputs live in another document is not
 checkable.
@@ -161,8 +161,8 @@ modality that named it. Two make claims on it:
 
 | Modality | Per-electrode ceiling | Simultaneously live | Source |
 |---|---|---|---|
-| sLORETA HD-tDCS | **2 mA** DC, 30 s ramp | ≤5 (ring), 10 (bilateral) | `NP_HD_MAX_CURRENT_UA`; `NP-FW-HD-001` §7.1 |
-| Clinical tACS | **4 mA** peak, 0.5–100 Hz, charge-balanced biphasic | up to 21, independent | `NP-NPPS-REF-001` §4.12; CLAUDE.md §3 |
+| [sLORETA](GLOSSARY.md#sloreta) [HD-tDCS](GLOSSARY.md#hd-tdcs) | **2 mA** DC, 30 s ramp | ≤5 (ring), 10 (bilateral) | `NP_HD_MAX_CURRENT_UA`; `NP-FW-HD-001` §7.1 |
+| Clinical tACS | **4 mA** peak, 0.5–100 Hz, [charge-balanced biphasic](GLOSSARY.md#charge-balanced-biphasic) | up to 21, independent | `NP-NPPS-REF-001` §4.12; CLAUDE.md §3 |
 
 > **`REQ-TCAP-04`** — Each of the 21 stimulation conductors, its termination, and every switch or
 > contact in series with it is rated for **4 mA continuous**, not 2 mA. The 2 mA figure is
@@ -211,7 +211,7 @@ charge, not per-phase charge at the authored frequency.
 
 **What is enforced today, and what is only declared.** L1 is checked
 (`np_hd_stim.c` rejects an anode current above `NP_HD_MAX_CURRENT_UA`). **L2 has no production
-consumer at all** — the only reference to `NP_HD_MAX_ELECTRODE_DENSITY_A_M2` in the tree is a FAI
+consumer at all** — the only reference to `NP_HD_MAX_ELECTRODE_DENSITY_A_M2` in the tree is a [FAI](GLOSSARY.md#fai)
 assertion that the constant's own value is ≤ 6.0, which is a tautology over a `#define` and not a
 statement about any delivered current; `NP_HD_ELECTRODE_AREA_M2`, commented *"for A/m² computation"*,
 is referenced by nothing. L3 is checked, but against accumulated session charge rather than per
@@ -223,7 +223,7 @@ capability reduction, and raising L2 is a safety-basis change requiring the Biks
 `np_hd_config.h` cites to be revisited against 3.5 mm HD electrodes. That is an EE-plus-clinical
 decision with regulatory surface, and it is `OI-TCAP-01`. **It is not a live hazard today** — the
 T2 module drivers are stubs (`np_mod_t2_stubs.c`), no cap exists, and the Class C interlock in the
-safety MCU is an independent enforcement path that this analysis does not touch. It is a
+[safety MCU](GLOSSARY.md#safety-mcu) is an independent enforcement path that this analysis does not touch. It is a
 specification defect that must not reach a cap drawing.
 
 ### 4.3 Impedance and verification, per site
@@ -237,21 +237,21 @@ bilateral montage energises.
 
 ## 5. Conductor topology and count
 
-`NP-HW-EEGNET-001` §6.2's topology rules bind the T2 cap as they do the T1 net — a **tree**
+`NP-HW-EEGNET-001` §6.2's topology rules bind the T2 cap as they do the [T1](GLOSSARY.md#t1) net — a **tree**
 terminating at one posterior connector, **no closed conductive ring at any scale**, all leads
 co-routed in one flat bundle so the lead-to-reference loop is a ribbon rather than a bowl-scale
-circuit, and a **carbon-loaded polymer guard driven from the DRL** rather than a metallic braid
+circuit, and a **carbon-loaded polymer guard driven from the [DRL](GLOSSARY.md#drl)** rather than a metallic braid
 (§6.5). The reference is net-borne at FCz with a net-borne DRL (§6.6).
 
 **The conductor count is not determined by the record, and the undetermined part is large.**
 `NP-HW-EEGNET-001` §6.4 resolves the recording-versus-stimulation conflict differently for the two
-tiers: a recording lead wants series resistance (≥5 kΩ during a TMS pulse) and a stimulation lead
+tiers: a recording lead wants series resistance (≥5 kΩ during a [TMS](GLOSSARY.md#tms) pulse) and a stimulation lead
 cannot have it (10 kΩ at 2 mA is 20 V of drop and 40 mW in the puck), so where TMS is present the
 site needs **two** conductors rather than one.
 
 | If | Conductors |
 |---|---|
-| Concurrent TMS **and** full 21-channel tES is required | 21 × 2 + reference + DRL = **44**, plus guard |
+| Concurrent TMS **and** full 21-channel [tES](GLOSSARY.md#tes) is required | 21 × 2 + reference + DRL = **44**, plus guard |
 | It is not | 21 + reference + DRL = **23**, plus guard |
 
 That question is **`OI-EEGNET-07`**, open, and `NP-HW-EEGNET-001` §6.4 already names it as *"the
@@ -317,12 +317,12 @@ below, because it would look like a costing.
 ### 7.2 It can be bounded, and the bound settles the question
 
 The item was raised because the Pro rows are where a cost surprise lands (`NP-COST-001` §4: Pro
-Entry and Pro Full are the only two configurations carrying positive margin). That question is
+Entry and [Pro Full](GLOSSARY.md#pro-full) are the only two configurations carrying positive margin). That question is
 answerable without a unit price, by inverting it.
 
 **Materiality threshold.** Let *X* be the unpriced per-channel cost including its sense path. The
-5-channel BOM delta is 5*X*, and it reaches COGS through that configuration's own A-3 multiplier
-(`NP-COST-001` §2 A-3: Pro Entry 1.639, Pro Full 1.745):
+5-channel BOM delta is 5*X*, and it reaches [COGS](GLOSSARY.md#cogs) through that configuration's own A-3 multiplier
+(`NP-COST-001` §2 A-3: [Pro Entry](GLOSSARY.md#pro-entry) 1.639, Pro Full 1.745):
 
 | Config | COGS delta | Per-unit margin at price in force | *X* that would erase it |
 |---|---|---|---|
@@ -331,9 +331,9 @@ answerable without a unit price, by inverting it.
 
 **Pro Entry binds, at $305 per channel.**
 
-**Upper bound from the record.** The published pre-hex BOMs decompose: Home Standard $405, Pro Entry
+**Upper bound from the record.** The published pre-hex BOMs decompose: [Home Standard](GLOSSARY.md#home-standard) $405, Pro Entry
 $833. Pro Entry is Home Standard's hardware plus the T2 additions, so **every T2 hardware addition
-together — the 21-channel qEEG cap, 1170 nm deep PBM, the clinical tACS driver and the rest — is at
+together — the 21-channel qEEG cap, 1170 nm deep [PBM](GLOSSARY.md#pbm), the clinical tACS driver and the rest — is at
 most $428.** The tACS driver is one item inside that, so at 16 channels it is at most **$26.75 per
 channel**, and the 5-channel delta is at most **$134 of BOM / $219 of COGS**.
 
@@ -375,8 +375,8 @@ large rather than the term that was noticed.
 
 ### 7.5 What this does not settle
 
-The figures in `NP-COST-001` §4 are **floors** that already exclude term **U**, and §7.2's bound is
-an addition to a floor, not a correction of one. Nothing here revises a published BOM, COGS or GM%
+The figures in `NP-COST-001` §4 are **floors** that already exclude [term **U**](GLOSSARY.md#term-u), and §7.2's bound is
+an addition to a floor, not a correction of one. Nothing here revises a published BOM, COGS or [GM%](GLOSSARY.md#gm)
 figure, and no price is set — `OI-COST-10`'s sequencing constraint is untouched. Board area,
 connector pin count and the tES current rating of the analog crosspoint switch (`NP-HW-HUB-001`
 §7.4's residual, sitting with `NP-DRV-SHELL-002`) are not BOM-line costs and are not bounded by any
@@ -395,7 +395,7 @@ had no owning document and that the gap was invisible because nothing enumerated
 | Sizing across head circumference | `NP-HW-EEGNET-001` §3.3 makes size count an *output of a measurement* (gate NET-1), and §5's interference table puts the T2 qEEG net explicitly **out of scope** of that document as a *"separate net part, same architecture"* | `OI-TCAP-05` |
 | Cable, connector and hub-side termination | `NP-HW-EEGNET-001` §6.2 fixes the *topology* (tree, one posterior termination) but no connector is selected for the T2 cap | `OI-TCAP-05` |
 | Conductor count | Undetermined — `OI-EEGNET-07` (§5) | `OI-EEGNET-07` |
-| The 21-channel driver's silicon, compliance voltage and sense-path architecture | Never selected (§7.1). **Rev 2: the driver now has an owning document** — `NP-HW-TACSDRV-001` Rev 1 (artifact **A16**) states the envelope a selection must meet and registers the stage; it names no silicon either, and adds that **no compliance voltage and no cap electrode impedance exist anywhere**, which it treats as one decision and a **precondition** for the selection | `OI-TCAP-03`; `OI-TACSDRV-02` |
+| The 21-channel driver's silicon, compliance voltage and sense-path architecture | Never selected (§7.1). **Rev 2: the driver now has an owning document** — `NP-HW-TACSDRV-001` Rev 1 (artifact **A16**) states the envelope a selection must meet and registers the stage; it names no silicon either, and adds that **no compliance voltage and no cap [electrode impedance](GLOSSARY.md#electrode-impedance) exist anywhere**, which it treats as one decision and a **precondition** for the selection | `OI-TCAP-03`; `OI-TACSDRV-02` |
 | Which of L1/L2/L3 governs (§4.2) | Clinical and safety-basis decision with regulatory surface | `OI-TCAP-01` |
 | Electrode diameter | Follows from `OI-TCAP-01` — 3.5 mm is an EEG-electrode dimension carried into a stimulation duty | `OI-TCAP-01` |
 
@@ -417,7 +417,7 @@ positioned to assess.
 | **`OI-TCAP-04`** | **`OI-TACS-02` half (ii) is scoped to the 5-channel delta, but the 16-channel baseline had no BOM line either** (§7.3), so the uncosted quantity is the whole 21-channel stage. Same shape as `OI-COST-07` against `OI-HUB-C08`. The §7.2 bound holds either way; the item's scope is what is wrong | BOM sign-off | Scope of `OI-TACS-02` half (ii) |
 | **`OI-TCAP-05`** | **The cap has no mechanical, sizing or connector specification** (§8). `NP-HW-EEGNET-001` §5 puts the T2 net explicitly out of its scope as a *"separate net part"*, so the exclusion is deliberate on both sides and the document simply does not exist. T2-blocking, not T1-blocking | Systems + ME | T2 cap tooling; `NP-ART-001` §3.2-class FAI |
 | **`OI-TCAP-06`** | **The T2 cap is absent from `NP-ART-001` §2's artifact register.** `OI-ART-06` asks whether that register is complete; this is one miss, found by needing an artifact to attach `OI-TCAP-05` to. Adding the row carries tooling / risk-register / FAI consequences that belong to that register's owner | Systems | `NP-ART-001` completeness; `NP-COORD-001` G2 |
-| **`OI-TCAP-07`** | **The tACS frequency band disagrees between two controlled sources** — CLAUDE.md §3 locks BES/tACS at **0.5–40 Hz**, `NP-NPPS-REF-001` §4.12 accepts **0.5–100 Hz** for clinical tACS, and validators enforce the latter. It changes §4.2's arithmetic (L3 permits 0.48 mA at 40 Hz, 1.21 mA at 100 Hz) but not its conclusion. Surfaced by needing one band to state the envelope in | Systems | Documentation consistency; input to `OI-TCAP-01` |
+| **`OI-TCAP-07`** | **The tACS frequency band disagrees between two controlled sources** — CLAUDE.md §3 locks [BES](GLOSSARY.md#bes)/tACS at **0.5–40 Hz**, `NP-NPPS-REF-001` §4.12 accepts **0.5–100 Hz** for clinical tACS, and validators enforce the latter. It changes §4.2's arithmetic (L3 permits 0.48 mA at 40 Hz, 1.21 mA at 100 Hz) but not its conclusion. Surfaced by needing one band to state the envelope in | Systems | Documentation consistency; input to `OI-TCAP-01` |
 
 ---
 

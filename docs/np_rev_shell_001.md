@@ -16,7 +16,7 @@
 
 **Approved By:** —
 
-**References:** **NP-DRV-SHELL-002 Rev 2 (the criteria of record — §5.1 REQ-SKT-01, §8.3 REQ-BR2-01…05, §9 REQ-EMI-03…11, §11 SH2-DRC-01…28)**; NP-DRV-SHELL-001 Rev 2 (superseded predecessor — the review instrument this replaces); NP-HW-HEXTILE-001 Rev 3 §7.1–7.2; NP-HW-HUB-001 Rev 3 §7; NP-RISK-004 Rev 1 §3; NP-ART-001 Rev 1; NP-QMS-DC-001 Rev 1 (record types); NP-COORD-001 G2; IPC-2223D; IEC 60068-2-21
+**References:** **[NP-DRV-SHELL-002](np_drv_shell_002.md) Rev 2 (the criteria of record — §5.1 REQ-SKT-01, §8.3 REQ-BR2-01…05, §9 REQ-EMI-03…11, §11 SH2-DRC-01…28)**; [NP-DRV-SHELL-001](superseded/np_drv_shell_001.docx) Rev 2 (superseded predecessor — the review instrument this replaces); [NP-HW-HEXTILE-001](np_hw_hextile_001.md) Rev 3 §7.1–7.2; [NP-HW-HUB-001](np_hw_hub_001.md) Rev 3 §7; [NP-RISK-004](np_risk_004.md) Rev 1 §3; [NP-ART-001](np_art_001.md) Rev 1; [NP-QMS-DC-001](np_qms_dc_001.md) Rev 1 (record types); [NP-COORD-001](np_coord_001.md) G2; [IPC-2223D](https://webstore.ansi.org/standards/ipc/ipc2223d2016); [IEC 60068-2-21](https://webstore.iec.ch/en/publication/59705)
 
 **Related Issues:** —
 
@@ -37,7 +37,7 @@
 
 **Requirements: yes, they exist.** They are not missing and were not lost when
 `NP-DRV-SHELL-001` was retired. They live in `NP-DRV-SHELL-002` Rev 2, restated rather than
-inherited — §8.3 says so explicitly: *"The IPC-2223D basis in the retired §3 is
+inherited — §8.3 says so explicitly: *"The [IPC-2223D](GLOSSARY.md#ipc-2223) basis in the retired §3 is
 architecture-independent and carries over. Its consumers change, so the requirements are restated
 rather than inherited."*
 
@@ -45,7 +45,7 @@ rather than inherited."*
 |---|---|---|
 | Bend radius and flex | `NP-DRV-SHELL-002` §8.3 — **REQ-BR2-01 … REQ-BR2-05** | 5 |
 | Socket contact array | §5.1.6 — **REQ-SKT-01** (two staggered rows, binding) | 1 |
-| EMI, EEG integrity, shielding | §9 — **REQ-EMI-03, -04, -05, -06, -07, -08, -09, -10, -11** | 9 |
+| [EMI](GLOSSARY.md#emi), [EEG](GLOSSARY.md#eeg) integrity, shielding | §9 — **REQ-EMI-03, -04, -05, -06, -07, -08, -09, -10, -11** | 9 |
 | Physical routing and aperture | §4.1–§4.3, incl. the segregated-return requirement at the posterior boss | 3 |
 | Socket contact budget | §5.1.4 — 19 contacts, closed | 1 |
 
@@ -65,7 +65,7 @@ evidence per item, and the sign-off block.
 ## 1. Status of the review
 
 **This review cannot be closed yet.** `NP-DRV-SHELL-002` is `DRAFT` and its own §11 states the
-condition: DRAFT → BASELINED additionally requires **REG-1** and **ACT-1** to close. Both are open.
+condition: DRAFT → BASELINED additionally requires **[REG-1](GLOSSARY.md#reg-1)** and **[ACT-1](GLOSSARY.md#act-1)** to close. Both are open.
 
 Beyond that, three items in the checklist depended on decisions that had not been made (*Rev 2: two
 still do; SH2-DRC-13 was unblocked 2026-09-25*), and are
@@ -111,7 +111,7 @@ Criteria and methods are **not restated here**. Read each item in `NP-DRV-SHELL-
 | SH2-DRC-14 | EE/Safety | | | — | |
 | SH2-DRC-15 | EE | | | — | |
 | SH2-DRC-16 | EE | | | — | |
-| **SH2-DRC-17** | EE | | | **BLOCKED** | `OI-SHELL2-07` — fluxgate self-field budget unset |
+| **SH2-DRC-17** | EE | | | **BLOCKED** | `OI-SHELL2-07` — [fluxgate](GLOSSARY.md#fluxgate-magnetometer) self-field budget unset |
 | SH2-DRC-18 | EE | | | — | |
 | SH2-DRC-19 | EE | | | — | |
 | **SH2-DRC-20** | EE/ME | | | **BLOCKED** | `OI-HUB-C07` — enable topology undecided |
@@ -182,7 +182,7 @@ or a dispositioned non-conformance.
 
 | ID | Description | Owner | Blocking |
 |---|---|---|---|
-| **OI-REVSH-01** | This review cannot open until `NP-DRV-SHELL-002` reaches BASELINED, which requires **REG-1** (socket lattice registers to 10-20 against shell CAD) and **ACT-1** (active-surface boundary set). Reviewing a DRAFT would produce signed evidence against numbers the document itself calls provisional. | ME + Systems | **Shell tooling first cut** |
+| **OI-REVSH-01** | This review cannot open until `NP-DRV-SHELL-002` reaches BASELINED, which requires **REG-1** (socket lattice registers to [10-20](GLOSSARY.md#10-20-system) against shell [CAD](GLOSSARY.md#cad)) and **ACT-1** (active-surface boundary set). Reviewing a DRAFT would produce signed evidence against numbers the document itself calls provisional. | ME + Systems | **Shell tooling first cut** |
 | **OI-REVSH-02** | Write the comparison script for the §3 mechanical-diff items and **falsify it** before first use — perturb one pin name and confirm the check fails. The repository already applies this pattern in `scripts/check-section-refs.ts`, gated in CI; that is the model. | EE + FW | SH2-DRC-05b |
 | **OI-REVSH-03** | Confirm the §5 signatory list against final item ownership. It is derived from `NP-DRV-SHELL-002` §11's owner column, not from a programme-wide list — the retired document's fixed eight-signatory block referenced roles that no longer map to the work. | Quality | Sign-off validity |
 | **OI-REVSH-04** | Decide whether the three BLOCKED items gate the whole review or only the affected subsystems. SH2-DRC-13 plausibly gates everything — an inverted cranial stimulation enable is not a subsystem question. | Safety + Quality | Review closure rule |

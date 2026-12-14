@@ -16,7 +16,7 @@
 
 **Approved By:** Steve Hickman, CEO
 
-**References:** CLAUDE.md §3 T2 additions (sLORETA-guided HD-tDCS)
+**References:** [CLAUDE.md](../CLAUDE.md) §3 T2 additions (sLORETA-guided HD-tDCS)
 
 **Related Issues:** GitHub Issue #23; GitHub Issue #343 (§12 FAI serial disposition)
 
@@ -34,16 +34,16 @@
 
 ## 1. Scope
 
-This document specifies the firmware implementation of sLORETA-guided HD-tDCS for the NeurOne Pro (T2) platform. The feature encompasses:
+This document specifies the firmware implementation of sLORETA-guided [HD-tDCS](GLOSSARY.md#hd-tdcs) for the [NeurOne Pro](GLOSSARY.md#t2) (T2) platform. The feature encompasses:
 
-- Real-time sLORETA cortical source localization from 21-ch qEEG resting-state data
-- Automatic MNI target → T2 cap electrode mapping
+- Real-time [sLORETA](GLOSSARY.md#sloreta) cortical source localization from 21-ch [qEEG](GLOSSARY.md#qeeg) resting-state data
+- Automatic [MNI](GLOSSARY.md#mni) target → T2 cap electrode mapping
 - 4×1 ring montage configuration with independent per-channel current control
-- HD-tDCS stimulation delivery via the 21-ch tACS driver
-- Concurrent EEG recording during stimulation with artifact suppression
-- Safety limit enforcement by the STM32G071 safety MCU
+- HD-tDCS stimulation delivery via the 21-ch [tACS](GLOSSARY.md#tacs) driver
+- Concurrent [EEG](GLOSSARY.md#eeg) recording during stimulation with artifact suppression
+- Safety limit enforcement by the [STM32G071](GLOSSARY.md#stm32g071) [safety MCU](GLOSSARY.md#safety-mcu)
 
-**Not in scope:** sLORETA weight matrix computation (precomputed offline by app/PC using standard sLORETA toolbox); tACS driver IC firmware (platform HAL layer).
+**Not in scope:** sLORETA weight matrix computation (precomputed offline by app/PC using standard sLORETA toolbox); tACS driver IC firmware (platform [HAL](GLOSSARY.md#hal) layer).
 
 ---
 
@@ -55,7 +55,7 @@ This document specifies the firmware implementation of sLORETA-guided HD-tDCS fo
 |------|----------|-------------|
 | 1 | Device | 21-ch qEEG resting-state acquisition (2 min, eyes closed) |
 | 2 | Device | sLORETA computes cortical source power map (real-time or post-session) |
-| 3 | App | Identifies target region (e.g., DLPFC hypoactivity, ACC hyperactivation) |
+| 3 | App | Identifies target region (e.g., [DLPFC](GLOSSARY.md#dlpfc) hypoactivity, ACC hyperactivation) |
 | 4 | Firmware | Maps MNI target to nearest T2 cap electrode; configures 4×1 ring |
 | 5 | Device | Delivers personalised HD-tDCS session with concurrent EEG |
 
@@ -64,12 +64,12 @@ This document specifies the firmware implementation of sLORETA-guided HD-tDCS fo
 | Study | Relevance |
 |-------|-----------|
 | Jog/UCLA 2025 (n=71, JAMA Network Open) | MRI-guided HD-tDCS: significant depression improvement + gray matter changes |
-| BRIGhTMIND 2024 (n=255, RCT) | Connectivity-guided iTBS: personalised targeting outperforms fixed F3 montage |
+| BRIGhTMIND 2024 (n=255, [RCT](GLOSSARY.md#rct)) | Connectivity-guided [iTBS](GLOSSARY.md#itbs): personalised targeting outperforms fixed F3 montage |
 | Bikson lab 2016 (J Neural Eng) | 4×1 ring safety analysis: Ag/AgCl 3.5 mm electrodes, 2 mA, no adverse events |
 
 ### 2.3 Spatial focality claim
 
-4×1 ring montage provides ~3–5× spatial focality improvement vs standard 2-electrode tDCS, quantified as FWHM of cortical electric field. Typical 4×1 FWHM: ~1.5 cm at 10 mm depth in MRI-derived head models (Datta et al. 2009, Edwards et al. 2013). Hardware FAI-HD03 measures this in saline phantom (see §12).
+4×1 ring montage provides ~3–5× spatial focality improvement vs standard 2-electrode [tDCS](GLOSSARY.md#tdcs), quantified as [FWHM](GLOSSARY.md#fwhm) of cortical electric field. Typical 4×1 FWHM: ~1.5 cm at 10 mm depth in MRI-derived head models (Datta et al. 2009, Edwards et al. 2013). Hardware FAI-HD03 measures this in saline phantom (see §12).
 
 **Depth limit of this claim.** The figure above is quoted at 10 mm depth and is a claim about *cortical surface* targets, which sit 11–29 mm from their nearest cap electrode (§4.3). It does not extend to structures on the medial wall. ACC at (0, 28, 28) is **47.1 mm** from Fz, its nearest electrode on the 21-ch cap, and ~37.9 mm from Fpz — the closest any 10-10 scalp position reaches. No electrode placement makes ACC focally reachable, so this is a property of head geometry, not of the cap or the selection algorithm.
 
@@ -101,7 +101,7 @@ Targets are therefore classified `NP_HD_TARGET_DEPTH_SURFACE` or `NP_HD_TARGET_D
 | Constant | Value | Description |
 |----------|-------|-------------|
 | `NP_HD_MAX_CURRENT_UA` | 2000 µA | Per-electrode limit; safety MCU HW |
-| `NP_HD_MAX_CHARGE_DENSITY_UC_CM2` | 40 µC/cm² | Per-phase charge density, for the charge-balanced waveforms the cap also carries (clinical tACS). **Not the HD-tDCS ceiling**: HD-tDCS is DC |
+| `NP_HD_MAX_CHARGE_DENSITY_UC_CM2` | 40 µC/cm² | Per-phase [charge density](GLOSSARY.md#charge-density), for the [charge-balanced](GLOSSARY.md#charge-balanced-biphasic) waveforms the cap also carries (clinical tACS). **Not the HD-tDCS ceiling**: HD-tDCS is DC |
 | `NP_HD_MAX_ELECTRODE_DENSITY_A_M2` | 6 A/m² | Tissue current density limit |
 | `NP_HD_RAMP_DURATION_S` | 30 s | Current ramp up and down |
 | `NP_HD_MAX_IMPEDANCE_KOHM` | 10 kΩ | Pre-stimulation check threshold |
@@ -151,7 +151,7 @@ C3(10) Cz(11) C4(12) T8(13) P7(14) P3(15) Pz(16) P4(17) P8(18) O1(19) O2(20)
 | `VLPFC_L` | (-51, 15, 0) | Language, mood |
 | `ACC` | (0, 28, 28) | Anxiety, anterior cingulate — **DEEP** (47.1 mm from Fz; indirect modulation only, see §2.3) |
 | `MPFC` | (0, 52, 6) | Default mode network |
-| `M1_L` | (-37, -21, 58) | Motor rehabilitation (TMS targeting, FC3) |
+| `M1_L` | (-37, -21, 58) | Motor rehabilitation ([TMS](GLOSSARY.md#tms) targeting, FC3) |
 | `M1_R` | (37, -21, 58) | Motor rehabilitation (TMS targeting, FC4) |
 | `CUSTOM` | App-supplied | Arbitrary MNI from sLORETA peak |
 
@@ -185,9 +185,9 @@ Where:
 
 Dominant dipole orientation per voxel pre-selected; result is a scalar W row per voxel.  
 Stored in Config partition as a 205,548 B binary blob; loaded into on-chip RAM at session start.
-This said "LPSDR4" until Rev 4: there is no external SDRAM on this device and the matrix does not
+This said "LPSDR4" until Rev 4: there is no external [SDRAM](GLOSSARY.md#sdram) on this device and the matrix does not
 need one (NP-SW-CI-001 §4.13, closes OI-SWCI-46). Nothing allocates it yet — the loader does not
-exist — and when it does it is an ordinary static in `.bss` unless a bench measurement earns it DTCM
+exist — and when it does it is an ordinary static in `.bss` unless a bench measurement earns it [DTCM](GLOSSARY.md#tcm)
 under NP-SW-CI-001 §4.12.3.
 
 **On-device runtime:**
@@ -230,7 +230,7 @@ The blend is applied **once per epoch**, not once per sample. Applying it inside
 **Per epoch** (`sloreta_accumulate_spectra()`), for each of the 21 channels:
 
 1. Subtract the epoch mean, apply a **periodic Hann window** (denominator N, not N−1 — the periodic form places a bin-centred tone in exactly three bins with no sidelobe leakage).
-2. Run a 1024-point radix-2 DIT FFT (precomputed twiddle table; the per-butterfly complex recurrence used elsewhere in the codebase compounds float32 rotation error across 512 steps in the final stage).
+2. Run a 1024-point radix-2 DIT [FFT](GLOSSARY.md#fft) (precomputed twiddle table; the per-butterfly complex recurrence used elsewhere in the codebase compounds float32 rotation error across 512 steps in the final stage).
 3. Retain only bins `NP_HD_BAND_BIN_LO … NP_HD_BAND_BIN_HI` (1…61, i.e. 0.49–29.8 Hz) — 10 KB of scratch rather than the 168 KB a full 21 × 1024 complex spectrum would need.
 
 Then, for each band *b* and each channel pair (i, j):
@@ -292,7 +292,7 @@ Stated explicitly because §2.1 step 3 uses band output to characterise hypo-/hy
 
 ### 6.1 MNI scalp coordinate table
 
-Standard 10-20 electrode MNI scalp positions from Jurcak et al. (2007) NeuroImage:
+Standard [10-20](GLOSSARY.md#10-20-system) electrode MNI scalp positions from Jurcak et al. (2007) NeuroImage:
 
 | Electrode | MNI (x, y, z) | Electrode | MNI (x, y, z) |
 |-----------|---------------|-----------|---------------|
@@ -340,7 +340,7 @@ Both rings are selected against a single shared claim set (`ring_select_cathodes
 
 **Contention.** Where the two rings want the same electrode — in practice a midline one such as Cz, which both M1_L and M1_R rings select as a cathode — the **primary** ring keeps it and the **mirror** ring falls through to its next-nearest candidate. Primary is the ring built at the caller's target; mirror is the one built from the reflected coordinate. Priority follows provenance, not laterality. The rings are consequently not required to be geometrically symmetric; only distinct. With 21 driver channels for 10 simultaneously active electrodes, the only remaining contention is for the electrodes themselves, so the mirror ring yields only where the two rings genuinely overlap — on this cap, the midline. A target whose mirror ring still cannot be completed returns `NP_HD_ERR_MONTAGE_INVALID` rather than a ring that `np_hd_montage_validate()` would reject.
 
-**Midline targets.** A target on x = 0 mirrors onto itself, so it has no contralateral homologue and bilateral is undefined for it — not merely contended. `np_hd_montage_select_bilateral()` returns `NP_HD_ERR_MONTAGE_INVALID`. This covers the predefined targets ACC (0, 28, 28) and MPFC (0, 52, 6), and also near-midline targets whose mirrored coordinate resolves to the same nearest electrode. Use `NP_HD_MONTAGE_RING_4X1` for these.
+**Midline targets.** A target on x = 0 mirrors onto itself, so it has no contralateral homologue and bilateral is undefined for it — not merely contended. `np_hd_montage_select_bilateral()` returns `NP_HD_ERR_MONTAGE_INVALID`. This covers the predefined targets ACC (0, 28, 28) and [MPFC](GLOSSARY.md#mpfc) (0, 52, 6), and also near-midline targets whose mirrored coordinate resolves to the same nearest electrode. Use `NP_HD_MONTAGE_RING_4X1` for these.
 
 ### 6.4 tACS driver channel assignment
 
@@ -398,7 +398,7 @@ RAMP_UP, STEADY or RAMP_DOWN
 FAULT (every channel off; held until the session aborts)
 ```
 
-Tick interval: 100 ms (FreeRTOS task). Current resolution: 100 ms × (I_target / 30,000 ms) per step.
+Tick interval: 100 ms ([FreeRTOS](GLOSSARY.md#freertos) task). Current resolution: 100 ms × (I_target / 30,000 ms) per step.
 
 `DONE` is a completed session and `FAULT` an aborted one: `np_hd_session` records the first as complete and aborts on
 the second (`NP_HD_ERR_SAFETY_REJECTED`). Until Rev 11, the fault path called `np_hd_stim_stop()`, which
@@ -406,10 +406,10 @@ set `DONE` over the `FAULT`, so both a charge trip and a refused enable reached 
 
 ### 7.3 Safety MCU interaction
 
-All stimulation GPIO are owned by the STM32G071 safety MCU (CLAUDE.md §4.2). Main processor requests enable via SPI; safety MCU independently:
-1. Checks electrode impedance via AC injection at 1 kHz
-2. Counts the commanded charge on each electrode against the DC ceiling, 150 mC/cm² per session (`np_charge_monitor.c`; HD-tDCS is DC, `CLAUDE.md` §3). The 40 µC/cm² per-phase ceiling applies when the same channel carries clinical tACS, a charge-balanced waveform
-3. Monitors 200 ms heartbeat — watchdog cutoff at 1.5 s
+All stimulation [GPIO](GLOSSARY.md#gpio) are owned by the STM32G071 safety MCU (CLAUDE.md §4.2). [Main processor](GLOSSARY.md#main-processor) requests enable via [SPI](GLOSSARY.md#spi); safety MCU independently:
+1. Checks [electrode impedance](GLOSSARY.md#electrode-impedance) via AC injection at 1 kHz
+2. Counts the [commanded charge](GLOSSARY.md#commanded-dose) on each electrode against the DC ceiling, 150 mC/cm² per session (`np_charge_monitor.c`; HD-tDCS is DC, `CLAUDE.md` §3). The 40 µC/cm² per-phase ceiling applies when the same channel carries clinical tACS, a charge-balanced waveform
+3. Monitors 200 ms heartbeat — [watchdog](GLOSSARY.md#watchdog) cutoff at 1.5 s
 
 Safety MCU response is asynchronous; delivered to firmware via `np_hd_stim_safety_mcu_response()`. A session's replies
 reach it through `np_hd_session_safety_mcu_response()`, which hands each one to `np_hd_stim_safety_mcu_response()` once;
@@ -428,7 +428,7 @@ overflowed the stack (`OI-HD-08`, closed, §10).
 
 | ID | Requirement | Fails if not met | Traces to |
 |---|---|---|---|
-| `REQ-FWHD-01` | `np_hd_stim_tick()` holds each HD-tDCS session's charge under the DC ceiling of `CLAUDE.md` §3, 150 mC/cm² per session per electrode, on the area the hub declares to the safety MCU: (a) it counts the charge each electrode carries in every phase that carries current, ramps included, as current × time in nC; (b) it compares that total with the per-session DC ceiling, `NP_CHARGE_DC_LIMIT_MC_CM2` × `NP_HD_ELECTRODE_AREA_MCM2`, never with the 40 µC/cm² per-phase ceiling; (c) on reaching the trip point it turns every driver channel off at once and leaves the phase `NP_HD_STIM_FAULT`; (d) `np_hd_session` reads that phase as an abort, so the session is not recorded as complete | The Class B layer of the DC charge control is missing or measures the wrong quantity, and a session rests on the Class C interlock alone | `CLAUDE.md` §3 and §4.2 (the ceiling and its waveform class); `NP-DT-001` §3.2.1 and DI-SAFE-01 (its derivation); this section (the software layer). The trip point, 95 % of the ceiling, has no derivation (`UC-381`), and whether any margin is kept is `OI-FMEA-08` |
+| `REQ-FWHD-01` | `np_hd_stim_tick()` holds each HD-tDCS session's charge under the DC ceiling of `CLAUDE.md` §3, 150 mC/cm² per session per electrode, on the area the hub declares to the safety MCU: (a) it counts the charge each electrode carries in every phase that carries current, ramps included, as current × time in nC; (b) it compares that total with the per-session DC ceiling, `NP_CHARGE_DC_LIMIT_MC_CM2` × `NP_HD_ELECTRODE_AREA_MCM2`, never with the 40 µC/cm² per-phase ceiling; (c) on reaching the trip point it turns every driver channel off at once and leaves the phase `NP_HD_STIM_FAULT`; (d) `np_hd_session` reads that phase as an abort, so the session is not recorded as complete | The Class B layer of the DC charge control is missing or measures the wrong quantity, and a session rests on the Class C interlock alone | `CLAUDE.md` §3 and §4.2 (the ceiling and its [waveform class](GLOSSARY.md#waveform-class)); `NP-DT-001` §3.2.1 and DI-SAFE-01 (its derivation); this section (the software layer). The trip point, 95 % of the ceiling, has no derivation (`UC-381`), and whether any margin is kept is `OI-FMEA-08` |
 
 In addition to the safety MCU's enforcement (`np_charge_monitor.c`, Class C), `np_hd_stim_tick()` counts the charge
 each electrode has carried this session and stops the session before it reaches the DC ceiling. HD-tDCS is DC, so its
@@ -450,7 +450,7 @@ driver channel is turned off at once and the phase is left `NP_HD_STIM_FAULT` (�
 hand-written copy until then), so the two layers compare against one figure. The area is the one the hub declares to
 the safety MCU, floored to whole milli-cm², so the two layers
 divide by one number. This is a software belt-and-suspenders;
-the safety MCU provides the primary hardware enforcement. The anode's count is the UHDR record's `total_charge_ua_s`
+the safety MCU provides the primary hardware enforcement. The anode's count is the [UHDR](GLOSSARY.md#uhdr) record's `total_charge_ua_s`
 (§8.2), in µC.
 
 Parts (a) to (c) are tested on the stim module, and part (d) on a whole session whose impedance reply and enable grant
@@ -484,7 +484,7 @@ COMPLETE           —                 end_cb() called
 
 #### UHDR (user biology — NeurOne never holds key)
 
-Written to UHDR partition at session end via `end_cb`. Caller commits to eMMC via AES-256-XTS write (biometric key — NP-FW-EMMC-001 Rev 1 §6).
+Written to UHDR partition at session end via `end_cb`. Caller commits to [eMMC](GLOSSARY.md#emmc) via AES-256-XTS write (biometric key — NP-FW-EMMC-001 Rev 1 §6).
 
 | Field | Content | Classification rationale |
 |-------|---------|--------------------------|
@@ -514,7 +514,7 @@ most one tick period (100 ms) of the current the last tick set. A session that e
 
 #### SHDR: none (Rev 7, `OI-PRIV-75` (NP-PRIV-ANALYSIS-004))
 
-The session writes no SHDR record. It used to keep `np_hd_shdr_summary_t` "for the caller to write to SHDR", with `montage_type`, `center_electrode`, `stim_duration_s`, `anode_current_ua`, `mean_impedance_kohm`, `impedance_check_pass` and `abort_reason`. Every one of those is UHDR. The UHDR table above lists all but the pass flag, and the pass flag is the in-session impedance check's result, which the principal ruled UHDR on 2026-11-23 (`data-architecture-detail.md` §5.1, "In-session electrode impedance check"). None of them describes the device's condition, so the struct was removed rather than reshaped. Nothing read it and no SHDR write used it, so no byte had reached SHDR.
+The session writes no [SHDR](GLOSSARY.md#shdr) record. It used to keep `np_hd_shdr_summary_t` "for the caller to write to SHDR", with `montage_type`, `center_electrode`, `stim_duration_s`, `anode_current_ua`, `mean_impedance_kohm`, `impedance_check_pass` and `abort_reason`. Every one of those is UHDR. The UHDR table above lists all but the pass flag, and the pass flag is the in-session impedance check's result, which [the principal](GLOSSARY.md#the-principal) ruled UHDR on 2026-11-23 (`data-architecture-detail.md` §5.1, "In-session electrode impedance check"). None of them describes the device's condition, so the struct was removed rather than reshaped. Nothing read it and no SHDR write used it, so no byte had reached SHDR.
 
 *Retired with it:* the boundary resolution that ruled the anode electrode index SHDR ("device cap wiring position, not user brain anatomy"). The UHDR table above already classed the same field as the clinical target, and when in doubt the field is UHDR (`CLAUDE.md` §5.1).
 
@@ -528,13 +528,13 @@ Device faults from an HD-tDCS session reach SHDR through the hub's fault log (`N
 
 ### 9.1 Artifact suppression
 
-ADS1299 input MUX shorted for `NP_HD_EEG_BLANK_WINDOW_US` (200 µs) around each current ramp step to suppress the fast DC transient. Ramp steps are infrequent (one per 100 ms tick), so duty-cycle loss is < 0.1%.
+ADS1299 input MUX shorted for `NP_HD_EEG_BLANK_WINDOW_US` (200 µs) around each current ramp step to suppress the fast DC transient. Ramp steps are infrequent (one per 100 ms tick), so [duty-cycle](GLOSSARY.md#duty-cycle) loss is < 0.1%.
 
-For tDCS DC offset: ADS1299 offset cancellation via internal DAC (`CONFIG3[PDREF_BUFP]` mode). Remaining DC offset < 50 µV after settling.
+For tDCS DC offset: ADS1299 offset cancellation via internal [DAC](GLOSSARY.md#dac) (`CONFIG3[PDREF_BUFP]` mode). Remaining DC offset < 50 µV after settling.
 
 ### 9.2 EEG SNR specification
 
-Target: ≥ 20 dB SNR in alpha band (8–13 Hz) during 1 mA anode stimulation. Verified in hardware FAI-HD04 (§12.4).
+Target: ≥ 20 [dB](GLOSSARY.md#db) [SNR](GLOSSARY.md#snr) in alpha band (8–13 Hz) during 1 mA anode stimulation. Verified in hardware FAI-HD04 (§12.4).
 
 ---
 
@@ -542,7 +542,7 @@ Target: ≥ 20 dB SNR in alpha band (8–13 Hz) during 1 mA anode stimulation. V
 
 | OI | Function | Peripheral | Blocking |
 |----|----------|------------|---------|
-| OI-HD-01 | `platform_ads1299_start/stop()` | ADS1299 + LPSPI + DMA | Integration test |
+| OI-HD-01 | `platform_ads1299_start/stop()` | ADS1299 + LPSPI + [DMA](GLOSSARY.md#dma) | Integration test |
 | OI-HD-02 | `platform_now_ms()` | FreeRTOS tick | Integration test |
 | OI-HD-03 | `platform_driver_set_current(ch, ua)` | 21-ch tACS driver SPI | Stimulation |
 | OI-HD-04 | `platform_driver_all_off()` | 21-ch tACS driver | Safety |
@@ -559,7 +559,7 @@ Target: ≥ 20 dB SNR in alpha band (8–13 Hz) during 1 mA anode stimulation. V
 |------|------|----------|
 | Weight matrix W | 205,548 B | `.bss` when allocated — loader not written yet |
 | Source power array | 9,788 B | `.bss` (`np_hd_session.c`, `s_source_power`) |
-| `np_sloreta_ctx_t` — broadband covariance 21×21 | 1.8 KB | SRAM (inside session pool) |
+| `np_sloreta_ctx_t` — broadband covariance 21×21 | 1.8 KB | [SRAM](GLOSSARY.md#sram) (inside session pool) |
 | `np_sloreta_ctx_t` — per-band covariances 4×21×21 | 7.1 KB | SRAM (inside session pool) |
 | `np_sloreta_ctx_t` — pointers, counters, channel means | ≈110 B | SRAM (inside session pool) |
 | `np_hd_stim_ctx_t` | ≤256 B | SRAM |
@@ -575,7 +575,7 @@ The spectral statics are shared across contexts and hold no per-session state �
 
 **Rev 4: the two large buffers are on-chip, and the budget they were measured against is real.** Rev 3's last two rows said LPSDR4, "of 32 MB". There is no external SDRAM on this device — nothing configures the SEMC controller, no linker script declares a region, and no SDRAM part appears in any BOM — and `s_source_power` carried a `.lpsdr4` section attribute that ld would have orphan-placed inside DTCM, unzeroed, the moment this module became reachable (NP-SW-CI-001 §4.12.2). OI-SWCI-46 closed by measuring that the memory was never needed: 215,336 B against **312,716 B free in the OCRAM2 staging region** on the phase-10 image, plus ~439 KB of unallocated established DTCM. A 32 MB part would have carried 0.64 % of itself.
 
-So the binding resource is the 440 KiB staging region rather than "1 MB on-chip", and the two buffers are 47.8 % of it. That is comfortable but no longer negligible: with every object in the tree kept, the region measures 79.06 % used, so the weight matrix is the largest single object SW-02 will contain and its allocation is the point at which the region's headroom stops being an afterthought. A region overflow fails the link (`ld` errors rather than truncating), so the budget is enforced rather than tracked here.
+So the binding resource is the 440 KiB staging region rather than "1 MB on-chip", and the two buffers are 47.8 % of it. That is comfortable but no longer negligible: with every object in the tree kept, the region measures 79.06 % used, so the weight matrix is the largest single object [SW-02](GLOSSARY.md#sw-01-sw-02-sw-03-sw-04) will contain and its allocation is the point at which the region's headroom stops being an afterthought. A region overflow fails the link (`ld` errors rather than truncating), so the budget is enforced rather than tracked here.
 
 ---
 
@@ -585,10 +585,10 @@ So the binding resource is the 440 KiB staging region rather than "1 MB on-chip"
 `firmware/sloreta_hdtdcs/tests/np_hd_fai_tests.c` for the software-verifiable limbs; the bench
 limbs are procedures, not results.
 
-> **There is no separate FAI checklist document for this modality, and Rev 5 and earlier said
+> **There is no separate [FAI](GLOSSARY.md#fai) checklist document for this modality, and Rev 5 and earlier said
 > there was.** This section was cited as an `NP-FAI-*` serial that had never been written, and the
 > test binary printed that serial as its own document header — which, per GitHub #343, reads to a
-> reviewer and to `NP-DHF-001` exactly like a controlled document that has been executed. The
+> reviewer and to `NP-DHF-001` exactly like a [controlled document](GLOSSARY.md#controlled-document) that has been executed. The
 > serial is retired (`NP-FAI-001` §2.1) and this section is the record of file. **An artifact FAI
 > checklist cannot be named for the bench limbs yet**: FAI-HD01's phantom limb, FAI-HD03 and
 > FAI-HD04 inspect the T2 clinical electrode cap, whose only specification (`NP-HW-TCAP-001`
@@ -600,7 +600,7 @@ limbs are procedures, not results.
 **Category:** Hardware bench (phantom required)
 
 **Setup:**
-- 21-electrode saline skull phantom (IEC 60601-1 electrical reference model)
+- 21-electrode saline skull phantom ([IEC 60601-1](GLOSSARY.md#iec-60601-1) electrical reference model)
 - Inject known current dipole at 6 standard clinical MNI targets (±5 µA, bilateral current sources)
 - Record 2 min EEG at 500 Hz; run firmware sLORETA pipeline
 
@@ -685,7 +685,7 @@ All sub-criteria (HD02-A through HD02-K) pass in `fai_hd02_electrode_mapping()` 
 
 **Setup:**
 - Spherical 0.25 S/m saline phantom, 21-ch wet gel cap
-- NeurOne T2 HD-tDCS: 4×1 ring on C3 at 1 mA anode
+- [NeurOne](GLOSSARY.md#neurone) T2 HD-tDCS: 4×1 ring on C3 at 1 mA anode
 - Reference micro-electrodes on 5 mm grid inside phantom
 - Repeat with standard 2-electrode (C3–P4) at same current
 
@@ -732,7 +732,7 @@ All sub-criteria (HD02-A through HD02-K) pass in `fai_hd02_electrode_mapping()` 
 | FAI-HD03 focality algorithm check | ✅ PASS (bench pending) |
 | FAI-HD04 SNR constants | ✅ PASS (bench pending) |
 | UHDR/SHDR data routing (§8.2) | ✅ Consistent with NP-FW-EMMC-001 Rev 1 §12 |
-| BOM delta confirmed | ✅ $0 (Ag/AgCl dual-rated in T2 cap; tACS driver existing hardware) |
+| [BOM](GLOSSARY.md#bom) delta confirmed | ✅ $0 (Ag/AgCl dual-rated in T2 cap; tACS driver existing hardware) |
 
 **Hardware bench tests (FAI-HD01, HD03, HD04):** BLOCKING for G3 gate sign-off. Must be completed with T2 prototype hardware before G3-07 can be fully closed.
 
@@ -747,7 +747,7 @@ All sub-criteria (HD02-A through HD02-K) pass in `fai_hd02_electrode_mapping()` 
 |------|---------|
 | `include/np_hd_config.h` | All configuration constants and safety limits |
 | `include/np_hd_types.h` | All shared type definitions |
-| `include/np_sloreta.h` | sLORETA source imaging API |
+| `include/np_sloreta.h` | sLORETA source imaging [API](GLOSSARY.md#api) |
 | `include/np_hd_montage.h` | Electrode montage selection API |
 | `include/np_hd_stim.h` | Stimulation delivery API |
 | `include/np_hd_session.h` | Session orchestration API |

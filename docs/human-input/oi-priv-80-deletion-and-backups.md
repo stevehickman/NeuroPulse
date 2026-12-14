@@ -1,15 +1,15 @@
 # Question for the principal: OI-PRIV-80 (2), whether deleting a person's EEG recordings also deletes them from the backup the app keeps
 
-**Status:** ANSWERED 2026-12-11 by the principal: B (§0). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-11 by [the principal](../GLOSSARY.md#the-principal): B (§0). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** none yet. Rule 7 of `docs/human-input/README.md` asks for one; the session that wrote this did not open
 one unasked.
 
-**From:** NeurOne Software Engineering (`OI-PRIV-80` point (2) in `docs/status/pending-decisions.md`). Drafted
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-PRIV-80` point (2) in `docs/status/pending-decisions.md`). Drafted
 2026-12-10, on your ruling of 2026-12-01 (option (a), built as `REQ-SW03-37`).
 
 **To:** the principal, with:
-- a BIPA legal view, which the open item names;
+- a [BIPA](../GLOSSARY.md#bipa) legal view, which the [open item](../GLOSSARY.md#open-item) names;
 - the Privacy Lead, on what the published retention policy says;
 - Software (the App Lead), on what is built.
 
@@ -27,7 +27,7 @@ trail.
 
 | Q | Ruling |
 |---|--------|
-| (2) Does deleting a person's recordings reach the backups? | **B, every folder backup the app can open.** The automatic backup at once: its sealed index drops the recordings, and their files go. A folder that cannot be reached now (an unplugged drive, a revoked folder grant): at its next run, from a sealed list of the recordings deleted, which is UHDR. A set made by hand, where the app holds no key: with its code or passphrase, or by removing all of that backup's recordings. The screens say what was deleted and what was not. |
+| (2) Does deleting a person's recordings reach the backups? | **B, every folder backup the app can open.** The automatic backup at once: its sealed index drops the recordings, and their files go. A folder that cannot be reached now (an unplugged drive, a revoked folder grant): at its next run, from a sealed list of the recordings deleted, which is [UHDR](../GLOSSARY.md#uhdr). A set made by hand, where the app holds no key: with its code or passphrase, or by removing all of that backup's recordings. The screens say what was deleted and what was not. |
 | The BIPA legal view | **The ruling does not wait on it** (§4). It is still asked of counsel, since the law may require more than B; nothing in B would have to be taken back. |
 
 **It also answers** Q8 of `oi-priv-09-backup-metadata.md` and `OI-BACKUP-01` (3).
@@ -39,7 +39,7 @@ delete over the `OI-SIMFW-71` channel.
 
 ## 1. The question
 
-On 2026-12-01 you ruled option (a): withdrawing the EEG release acts from then on only, and deleting the recordings
+On 2026-12-01 you ruled option (a): withdrawing the [EEG](../GLOSSARY.md#eeg) release acts from then on only, and deleting the recordings
 already made is a separate act the person is told about. `REQ-SW03-37` builds it. Deleting is now its own action under
 EEG recordings in Settings, and it reaches only the app's UHDR folder.
 
@@ -96,7 +96,7 @@ The code is `WaveformBackup.kt`.
 
 ### 2.4 What is assumed, not known
 
-- **Whether BIPA's retention and destruction duty (740 ILCS 14/15(a)) reaches copies the person keeps in a place of
+- **Whether BIPA's retention and destruction duty (740 [ILCS](../GLOSSARY.md#ilcs) 14/15(a)) reaches copies the person keeps in a place of
   their own choosing**, which NeurOne never holds. That is the legal view the open item asks for. Nothing here assumes
   its answer.
 - **Whether a folder's provider keeps what the app deletes** (a recycle bin, a cloud drive's version history). The app

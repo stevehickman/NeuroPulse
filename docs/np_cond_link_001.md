@@ -31,7 +31,7 @@ Condition links leave the app for a third-party site. In a neuromodulation app
 the *identity of the condition* is health-adjacent: the destination host, and
 any network observer, learns that this user looked up (say) Major Depressive
 Disorder. That is exactly the class of signal §5 of the program CLAUDE.md keeps
-out of SHDR.
+out of [SHDR](GLOSSARY.md#shdr).
 
 Two consequences, both binding:
 
@@ -42,7 +42,7 @@ Two consequences, both binding:
 2. **No telemetry.** Condition selection and link opening emit **no** analytics
    event on any platform, and nothing is written to SHDR. A per-device tally of
    which conditions were viewed would be user-biology-adjacent and therefore
-   UHDR-class under the §5.1 boundary rule ("when in doubt → UHDR"). The
+   UHDR-class under the §5.1 boundary rule ("when in doubt → [UHDR](GLOSSARY.md#uhdr)"). The
    cleanest resolution is to not record it at all.
 
 ## 3. Link policy
@@ -56,22 +56,22 @@ Evaluation order, after trimming leading/trailing whitespace:
 | # | Rule | Reject reason |
 |---|------|---------------|
 | 1 | No ASCII control character or space anywhere in the string | `malformed` |
-| 2 | An RFC 3986 scheme is present | `not_absolute` |
+| 2 | An [RFC 3986](GLOSSARY.md#rfc-3986) scheme is present | `not_absolute` |
 | 3 | Scheme is exactly `https` (case-insensitive) | `scheme_not_https` |
 | 4 | Scheme is followed by `//` (an authority is present) | `not_absolute` |
 | 5 | Authority is non-empty | `missing_host` |
 | 6 | Authority has no userinfo component (`user:pass@host`) | `embedded_credentials` |
 | 7 | Host survives port/bracket stripping as non-empty | `missing_host` |
-| 8 | Host is not loopback, link-local, `.local`, RFC1918, CGNAT (100.64/10), multicast or reserved, or single-label; a numeric host is a canonical dotted quad; an IPv6 literal parses, carries no zone identifier, and any IPv4 address it embeds passes this rule | `local_or_private_host` |
+| 8 | Host is not loopback, link-local, `.local`, [RFC1918](GLOSSARY.md#rfc-1918), [CGNAT](GLOSSARY.md#cgnat) (100.64/10), multicast or reserved, or single-label; a numeric host is a canonical dotted quad; an [IPv6](GLOSSARY.md#ip-address) literal parses, carries no zone identifier, and any IPv4 address it embeds passes this rule | `local_or_private_host` |
 
 Rules 3–8 matter because the link string arrives from a parsed `.npps` file,
 and `.npps` files are user-authorable. Handing an arbitrary string to a platform
-URL opener is an injection surface: `javascript:` and `data:` are script
+[URL](GLOSSARY.md#url) opener is an injection surface: `javascript:` and `data:` are script
 execution, `file:` reads local disk, and a custom scheme can deep-link into
 another installed app. Restricting to `https` with a public host closes all of
 those. Rule 8 additionally prevents a crafted registry from poking at
 `127.0.0.1`-bound local services, and rejects single-label hosts such as
-`https://intranet/...`, which resolve through the machine's DNS search suffix
+`https://intranet/...`, which resolve through the machine's [DNS](GLOSSARY.md#dns) search suffix
 onto the LAN rather than the public internet.
 
 Rule 8 classifies the address a browser would reach, not the string. Browsers
@@ -79,7 +79,7 @@ read `127.1`, `0x7f.0.0.1`, `0177.0.0.1` and `2130706433` as 127.0.0.1 (the
 WHATWG IPv4 parser accepts shorthand, hex and octal), so a host whose last label
 is a number and which is not a canonical dotted quad is refused rather than
 re-parsed. An IPv6 literal is parsed to its eight groups, so the IPv4 address
-inside an IPv4-mapped (`::ffff:127.0.0.1`), IPv4-compatible, NAT64 or 6to4
+inside an IPv4-mapped (`::ffff:127.0.0.1`), IPv4-compatible, [NAT64](GLOSSARY.md#nat64) or 6to4
 literal is held to the IPv4 rule; a literal that does not parse, or has a zone
 identifier, is refused. One trailing dot (the DNS root) names the same host and
 is ignored for classification; an empty label anywhere else is refused
@@ -100,7 +100,7 @@ not agree with one another. `https:///wiki/Stroke` is the worked example:
 A policy layered on that divergence would be three different policies. So rules
 2–7 are a plain string scan — identical steps in all four languages — and the
 platform parser is used only after the verdict is settled. The host displayed in
-the confirmation UI is the one the scan validated, not one the parser derived,
+the confirmation [UI](GLOSSARY.md#ui) is the one the scan validated, not one the parser derived,
 which is what makes the rule 6 anti-spoofing check meaningful.
 
 A blocked link is shown in the UI as disabled with its reason. It is never
@@ -138,7 +138,7 @@ Four languages, so "common" means one behavioral contract, not one binary:
 | Parse result | **No shared fixture.** `npps/fixtures/conditions.npps` + `.expected.json` do not exist and never have — the `.npps`/`.expected.json` pairs in `npps/fixtures/` cover protocol parsing only, and none of them contains a `condition` block. Condition parsing is exercised per platform (e.g. `common/lib/npps-zones-conditions.test.ts`), not against a shared vector. |
 | Link policy | Shared vectors `npps/fixtures/condition_links.json`, consumed by all four test suites |
 | Interaction spec | This document |
-| View code | Shared within the Apple family only — one SwiftUI view serves iOS and macOS |
+| View code | Shared within the Apple family only — one [SwiftUI](GLOSSARY.md#swiftui) view serves iOS and macOS |
 
 Per-platform code is limited to the view and the one-line OS open call:
 

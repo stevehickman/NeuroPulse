@@ -1,10 +1,10 @@
 # Question for the principal: OI-PRIV-38 (NP-PRIV-ANALYSIS-004), what the Map 3 journal keeps, and whether accessory insertions stay events
 
-**Status:** ANSWERED 2026-11-23 by the principal (§6). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-23 by [the principal](../GLOSSARY.md#the-principal) (§6). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#966](https://github.com/stevehickman/NeuroPulse/issues/966)
 
-**From:** NeurOne Firmware Engineering (`OI-PRIV-38` (NP-PRIV-ANALYSIS-004) in `docs/status/pending-decisions.md`; firmware privacy review `NP-PRIV-ANALYSIS-004`, Finding M13)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Firmware Engineering (`OI-PRIV-38` (NP-PRIV-ANALYSIS-004) in `docs/status/pending-decisions.md`; firmware privacy review `NP-PRIV-ANALYSIS-004`, Finding M13)
 
 **To:** the principal
 
@@ -12,13 +12,13 @@
 
 ## 1. The questions
 
-**Q1.** Three fields of the Map 3 journal row are UHDR class, and the row was designed to live in the Config
+**Q1.** Three fields of the Map 3 journal row are [UHDR](../GLOSSARY.md#uhdr) class, and the row was designed to live in the Config
 partition, whose key NeurOne can re-derive. **What does Map 3 keep in their place, and where?**
 
 **Q2.** The accessory-authentication record (`0x83`) no longer carries a session count, but it is still one record
-per insertion in an ordered SHDR stream. **Does it stay a per-insertion event, or become a lifetime total?**
+per insertion in an ordered [SHDR](../GLOSSARY.md#shdr) stream. **Does it stay a per-insertion event, or become a lifetime total?**
 
-Finding M13 had a third part (the EDF+ research gate wrote one SHDR fault per excluded file). That needed no ruling
+Finding M13 had a third part (the [EDF+](../GLOSSARY.md#edf) research gate wrote one SHDR fault per excluded file). That needed no ruling
 and is done: the gate writes nothing to SHDR (`REQ-SW02-14`). It is not asked here.
 
 ## 2. What is known
@@ -33,7 +33,7 @@ and is done: the gate writes nothing to SHDR (`REQ-SW02-14`). It is not asked he
   re-derive. Therefore nothing of UHDR class may be written to it."* Writing UHDR-class data there discloses it to
   NeurOne at the moment of the write, with no upload and no consent event.
 - **What §8.1 classified and what it missed.** `seq`, the watermarks, `session_count` (as a bare count),
-  `fault_flags` and the UID were classified through Rev 14. `ordinal`, `dose_accum` and `throttle_count` never were.
+  `fault_flags` and the [UID](../GLOSSARY.md#uid) were classified through Rev 14. `ordinal`, `dose_accum` and `throttle_count` never were.
   This change classifies them by `CLAUDE.md` §5.1's tests and the rulings they repeat, which needs no ruling:
   | Field | Class | Why |
   |---|---|---|
@@ -65,7 +65,7 @@ and is done: the gate writes nothing to SHDR (`REQ-SW02-14`). It is not asked he
   insertion record written between two of them still places that insertion between those two sessions. The timeline
   is coarser (an insertion falls between two sessions rather than carrying one session's number) but not gone.
   Removing it means the record stops being an event.
-- The cervical VNS driver writes a pass from `init()` and has no authentication challenge (`detect()` reads
+- The [cervical VNS](../GLOSSARY.md#tcvns) driver writes a pass from `init()` and has no authentication challenge (`detect()` reads
   "present"). The same question applies to it.
 
 ## 3. Options
@@ -90,7 +90,7 @@ lifetime session count, fault flags, `detail_lost`. No ordinal, no dose, no thro
   records. A redesign of §3.3.1.5, §4.2(b), §6 and §7.2 (the row's version rule), about a week.
 
 **C. Retire Map 3's per-session content; the app builds Map 2 from the UHDR session files it already downloads.**
-The fitting record and the PBM socket records already carry per-module, per-session use, in UHDR.
+The fitting record and the [PBM](../GLOSSARY.md#pbm) socket records already carry per-module, per-session use, in UHDR.
 - *Keeps:* nothing new stored anywhere; the least data.
 - *Costs:* Map 3 exists because *"nothing else remembers the sessions it holds"* (§7.2): a session file deleted or
   rotated before download is lost to Map 2, where the journal's watermark guaranteed it was not. That guarantee would
@@ -129,7 +129,7 @@ not a session.
   and the "not to be written to Config" notes are removed.
 - Q1 B or C: §3.3.1.5 onward is redesigned and the codec changes (no unit has shipped and no row exists, so there is
   no migration).
-- Q2 B or C: a new open item for the record and its schema, after `OI-PRIV-21` (NP-PRIV-ANALYSIS-004).
+- Q2 B or C: a new [open item](../GLOSSARY.md#open-item) for the record and its schema, after `OI-PRIV-21` (NP-PRIV-ANALYSIS-004).
 - `OI-PRIV-38` (NP-PRIV-ANALYSIS-004) closes when both are ruled and recorded in `data-architecture-detail.md` §5.1.
 
 ## 6. Answer (the principal, 2026-11-23)

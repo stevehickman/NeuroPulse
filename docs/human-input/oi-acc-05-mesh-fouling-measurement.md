@@ -1,12 +1,12 @@
 # Question for Hardware (EE and acoustics): OI-ACC-05, can anything in the audio cup measure mesh fouling?
 
 **Status:** DRAFT, not sent. Drafted 2026-12-10. It asks for bench facts and makes no recommendation between the two
-routes until they exist. Not a controlled document; see `docs/human-input/README.md`.
+routes until they exist. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1411](https://github.com/stevehickman/NeuroPulse/issues/1411).
 
-**From:** NeurOne Firmware Engineering (`OI-ACC-05` in `docs/status/pending-decisions.md`; decision owner Product +
-Firmware). Drafted from the 2026-12-10 triage of open items.
+**From:** [NeurOne](../GLOSSARY.md#neurone) Firmware Engineering (`OI-ACC-05` in `docs/status/pending-decisions.md`; decision owner Product +
+Firmware). Drafted from the 2026-12-10 triage of [open items](../GLOSSARY.md#open-item).
 
 **To:**
 - Hardware: EE and the audio cup's acoustic owner (`NP-HW-AUDIO-001`), on Q1 to Q3;
@@ -28,9 +28,9 @@ Plain form: **is there a quantity the cup can measure that changes when the mesh
 ## 2. What is known (read on `main`, 2026-12-10)
 
 - **`REQ-AUDIO-07` says driver impedance detects fouling.** Nothing satisfies it (`NP-HW-AUDIO-001` §6.2):
-  `np_mod_audio_hal_mesh_impedance()` is a HAL stub (`OI-AUDIO-08`), its only call site discards the value
+  `np_mod_audio_hal_mesh_impedance()` is a [HAL](../GLOSSARY.md#hal) stub (`OI-AUDIO-08`), its only call site discards the value
   (`(void)mesh_ohm;`), and no `ConsumableKind` case exists for the mesh frame.
-- **The route is weak for this driver.** A planar magnetic driver's electrical impedance barely responds to acoustic load
+- **The route is weak for this driver.** A [planar magnetic driver](../GLOSSARY.md#planar-magnetic-driver)'s electrical impedance barely responds to acoustic load
   (`OI-ACC-05`; `NP-HW-AUDIO-001` §6.4).
 - **A second route exists on paper.** The in-cup microphone (`OI-AUDIOHW-08` option B, decided 2026-09-24) may see fouling
   as a mainly high-frequency loss in the driver-to-microphone path; a leaking seal shows as a low-frequency loss. This holds
@@ -38,7 +38,7 @@ Plain form: **is there a quantity the cup can measure that changes when the mesh
   selection), not a requirement. The candidate is not adopted.
 - **An exposure count is not a substitute.** `REQ-AUDIO-13`: a session count cannot see what fouls a mesh (sweat and sebum
   ingress, handling damage), so substituting one must be argued as a different claim.
-- **The mesh also carries a "40 dB RF" figure.** Whether that is a shielding claim at all is `OI-AUDIOHW-03`.
+- **The mesh also carries a "40 [dB](../GLOSSARY.md#db) RF" figure.** Whether that is a shielding claim at all is `OI-AUDIOHW-03`.
 
 ## 3. Questions
 
@@ -59,7 +59,7 @@ state, not a defect, and the item can close on it as a recorded limit if Product
 
 **Q4. (Privacy Lead) What a microphone-based reading is.** With the cup on the head, the driver-to-microphone response
 includes the wearer's ear canal, which is individual, and ear-canal acoustics are used elsewhere to recognise people.
-Under `CLAUDE.md` §5.1 ("when in doubt → UHDR"), is the raw response UHDR, with only a derived pass/fail eligible for SHDR
+Under `CLAUDE.md` §5.1 ("when in doubt → [UHDR](../GLOSSARY.md#uhdr)"), is the raw response UHDR, with only a derived pass/fail eligible for [SHDR](../GLOSSARY.md#shdr)
 once it is shown to carry no biology? Does a reading taken off the head (Q2 (c)) avoid the question?
 
 ## 4. Who is affected

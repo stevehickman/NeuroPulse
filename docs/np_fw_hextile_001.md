@@ -16,7 +16,7 @@
 
 **Approved By:** — (pending design review)
 
-**References:** NP-HW-HEXTILE-001 Rev 24 (§6.2 driver topology, §6.5 firmware boundary, §7.2 pinout, §7.3 mating order, §8.3 3.3 V budget, §8.4 safety gating, D-3, D-4 not adopted, D-7, D-8, D-9); NP-FW-PBM1064-001 Rev 5 §5 (register map 0x00–0x0D, frequency codes, duty ceiling, hub startup and poll); NP-HEX-ZM-001 Rev 9 §4.1 (tile identity block); NP-MOD-ID-001 §5 (on-module odometer, MODID-4a mate count); NP-SOUP-LFS-001 §13.14 (`REQ-TDRV-01`/`-02`); NP-FEAS-PBMCH-001 (`OI-PBMCH-01`); NP-DRV-SHELL-002 §3.3a (front end on the cluster controller), REQ-EMI-03/-04; NP-SES-PWR-001 (`OI-SESPWR-03`); NP-SW-001 Rev 11; CLAUDE.md Rev 59 §3, §4.2, §18
+**References:** [NP-HW-HEXTILE-001](np_hw_hextile_001.md) Rev 24 (§6.2 driver topology, §6.5 firmware boundary, §7.2 pinout, §7.3 mating order, §8.3 3.3 V budget, §8.4 safety gating, D-3, D-4 not adopted, D-7, D-8, D-9); [NP-FW-PBM1064-001](np_fw_pbm1064_001.md) Rev 5 §5 (register map 0x00–0x0D, frequency codes, duty ceiling, hub startup and poll); [NP-HEX-ZM-001](np_hex_zm_001.md) Rev 9 §4.1 (tile identity block); [NP-MOD-ID-001](np_mod_id_001.md) §5 (on-module odometer, MODID-4a mate count); [NP-SOUP-LFS-001](np_soup_lfs_001.md) §13.14 (`REQ-TDRV-01`/`-02`); [NP-FEAS-PBMCH-001](np_feas_pbmch_001.md) (`OI-PBMCH-01`); [NP-DRV-SHELL-002](np_drv_shell_002.md) §3.3a (front end on the cluster controller), REQ-EMI-03/-04; [NP-SES-PWR-001](np_ses_pwr_001.md) (`OI-SESPWR-03`); [NP-SW-001](np_sw_001.md) Rev 11; [CLAUDE.md](../CLAUDE.md) Rev 59 §3, §4.2, §18
 
 **Related Issues:** — (closes `NP-HW-HEXTILE-001` `OI-HEXTILE-07`; successor to the never-written NP-FW-ZM-TINY402-001, which had no open item: the `OI-PBM-08` this field named before Rev 8 is `NP-FW-PBM1064-001`'s T2 laser readback seam)
 
@@ -82,10 +82,10 @@
 
 ## 1. Scope
 
-This document specifies the firmware of **U1**, the tinyAVR 2-series MCU that `NP-HW-HEXTILE-001`
-**D-3** fits to every hex tile (T1-A, T1-B, T1-C). It covers:
+This document specifies the firmware of **U1**, the tinyAVR 2-series [MCU](GLOSSARY.md#mcu) that `NP-HW-HEXTILE-001`
+**D-3** fits to every [hex tile](GLOSSARY.md#zone-module) ([T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d), T1-B, T1-C). It covers:
 
-- the I2C register map the hub drives (§5), extending `NP-FW-PBM1064-001` §5.1;
+- the [I2C](GLOSSARY.md#i2c) register map the hub drives (§5), extending `NP-FW-PBM1064-001` §5.1;
 - when a channel's gate may be driven (§5.3), and what each register means under D-9 (§5.4–§5.6);
 - faults, the latch and `ALERT#` (§5.7), and the local over-temperature response (§6);
 - the identity block (§7) and the odometer (§8), both specified elsewhere and implemented here;
@@ -108,21 +108,21 @@ lists the tests this specification needs.
 |---|---|
 | `NP-FW-PBM1064-001` §5.1–§5.5 | Register addresses `0x00`–`0x0D`, their encodings (the frequency codes are retired: `FREQ_A/B/C` at `0x12`–`0x1D`, §5.2), ~~and `NP_PBM_DUTY_MAX_REG` = `0x32`~~ (Rev 2: not binding on the tile, §5.5). **The hub code is written against this map** (`firmware/pbm/src/np_pbm_drive.c`), so this document keeps every address and encoding and defines only what was left undefined |
 | `NP-HEX-ZM-001` §4.1 | The identity block at `0x40`, byte for byte (§7) |
-| `NP-MOD-ID-001` §5.2, §5.3, §5.3.1 | The odometer record, its two-slot rotation, its CRC over UID ‖ payload, and MODID-4a (§8) |
+| `NP-MOD-ID-001` §5.2, §5.3, §5.3.1 | The odometer record, its two-slot rotation, its [CRC](GLOSSARY.md#crc) over [UID](GLOSSARY.md#uid) ‖ payload, and MODID-4a (§8) |
 | `NP-HW-HEXTILE-001` §8.3 | ≤ 2 mA standby, ≤ 25 mA active per module on `VCC_3V3` (§10) |
 | `NP-HW-HEXTILE-001` R-9, CLAUDE.md §4.2 | A per-tile response at 62 °C that does not depend on the bus (§6) |
 | `NP-HW-HEXTILE-001` D-9 | U3 caps the on-current and U4 caps the conducting fraction, in hardware. The firmware is inside those bounds and is not one of them (§4, §5.4) |
 | `NP-HW-HEXTILE-001` §7.2 | The pins U1 sees: `SDA`, `SCL`, `SYNC`, `ALERT#`, `VCC_3V3`, `DGND`. `PD1_K`, `PD2_K` and `NTC` go to the controller and not to U1 |
 | `NP-DRV-SHELL-002` REQ-EMI-03/-04 | Pulse phase is deterministic and locked to `SYNC`, and never dithered (§5.6) |
-| CLAUDE.md §3 (Rev 60) | 400 mW/cm² peak; the time average held by the weighted sum Σ Ēᵢ / (200 × C_A(λᵢ)) ≤ 1 across the tile's wavelengths, with no separate per-channel figure; duty and mode are the protocol's. A ceiling refuses a protocol and never reshapes it (§5.5) |
+| CLAUDE.md §3 (Rev 60) | 400 mW/cm² peak; the time average held by the weighted sum Σ Ēᵢ / (200 × [C_A](GLOSSARY.md#c_a)(λᵢ)) ≤ 1 across the tile's wavelengths, with no separate per-channel figure; duty and mode are the protocol's. A ceiling refuses a protocol and never reshapes it (§5.5) |
 | CLAUDE.md §18 | Every requirement below states what fails without it and where it traces (§14) |
 
 ---
 
 ## 3. What the item asked for and what exists to build
 
-`OI-HEXTILE-07` asked for a register map *"extending NP-FW-PBM1064-001 §5.1 with PD ADC readback
-and local NTC throttle"*. That wording assumed **D-4**, under which U1 digitised both photodiodes
+`OI-HEXTILE-07` asked for a register map *"extending NP-FW-PBM1064-001 §5.1 with PD [ADC](GLOSSARY.md#adc) readback
+and local [NTC](GLOSSARY.md#ntc) throttle"*. That wording assumed **D-4**, under which U1 digitised both [photodiodes](GLOSSARY.md#photodiode)
 and the thermistor. D-4 was not adopted.
 
 | Asked for | Status | Where |
@@ -131,7 +131,7 @@ and the thermistor. D-4 was not adopted.
 | Local NTC throttle | **Specified (§6), not buildable yet.** The thermistor's node goes to pin 15 and is biased and read on the controller, so U1 has no temperature input on the current circuit. §6.2's RT1 row says *"read by U1 ADC"* and §7.2 routes it off the tile. Both cannot hold without a circuit decision | **`OI-FWTILE-01`** |
 | ≤ 2 mA / ≤ 25 mA budget | Specified | §10 |
 | Identity block at `0x40` | Specified | §7 |
-| IEC 62304 Class B item registration | Done: **SW-04**, NP-SW-001 Rev 11 | §4 |
+| [IEC 62304](GLOSSARY.md#iec-62304) Class B item registration | Done: **[SW-04](GLOSSARY.md#sw-01-sw-02-sw-03-sw-04)**, NP-SW-001 Rev 11 | §4 |
 
 ---
 
@@ -143,7 +143,7 @@ failure of U1 can take a tile outside what these independent bounds allow:
 | Tier | Mechanism | Holds when U1 is wedged or wrong? | Class |
 |---|---|---|---|
 | Fine | U1 gate control, this document | — | B (SW-04) |
-| Per-channel hardware | U3 caps on-current at `I_cap` (`REQ-TDRV-01`); U4 caps the conducting fraction at 50 % over any `T_w` ≥ 250 ms (`REQ-TDRV-02`). **Rev 2: that form forbids CW and is to be redesigned to bound the 200 mW/cm² average instead (`OI-HEXTILE-30`)** | **Yes.** U4 acts on the gate path, not in U1 | hardware risk control |
+| Per-channel hardware | U3 caps on-current at `I_cap` (`REQ-TDRV-01`); U4 caps the conducting fraction at 50 % over any `T_w` ≥ 250 ms (`REQ-TDRV-02`). **Rev 2: that form forbids [CW](GLOSSARY.md#cw) and is to be redesigned to bound the 200 mW/cm² average instead (`OI-HEXTILE-30`)** | **Yes.** U4 acts on the gate path, not in U1 | hardware risk control |
 | Coarse | 18 per-cluster `VLED` gates, hub-commanded (`NP-HW-HEXTILE-001` D-8) | Yes | hardware, commanded by SW-02 (B) |
 | Hard | `NP_SAFETY_EN_PBM_CRANIAL`, in series with all of the above; cut on heartbeat loss in < 50 ms | Yes | SW-01 (C) |
 
@@ -183,7 +183,7 @@ column is what this document adds.
 | `0x00` | STATUS | R | per §5.7 | bit 0 `FAULT` = any of bits 1–4 set. Bits 1–4 are the **latched** `THERMAL`, `OCP_A`, `OCP_B`, `OCP_C` (§5.7), so a fault that has passed is still reported. Bit 5 `RESET_SEEN` (§5.7). Bits 6–7 read 0 |
 | `0x01` | CH_ENABLE | R/W | `0x00` | bit 0 CH_A (660 nm), bit 1 CH_B (808 nm), bit 2 CH_C (1064 nm). **A bit for a channel the tile does not populate is held 0** (§5.3). Cleared per channel on fault entry (§5.7) |
 | `0x02`–`0x04` | CUR_A/B/C | R/W | `0x00` | Commanded current, 0–255 → 0–180 mA (0.706 mA per code). **0 means the gate is never driven** (§5.3). Codes above `I_cap` saturate in hardware (§5.4) |
-| `0x05`–`0x07` | — | — | `0x00` | **Retired and reserved** (was `PWM_FREQ_A/B/C`, a one-byte code for six frequencies, `OI-PBMTILE-01`, the principal, 2026-11-21). Reads 0; a write is acknowledged and ignored |
+| `0x05`–`0x07` | — | — | `0x00` | **Retired and reserved** (was `PWM_FREQ_A/B/C`, a one-byte code for six frequencies, `OI-PBMTILE-01`, [the principal](GLOSSARY.md#the-principal), 2026-11-21). Reads 0; a write is acknowledged and ignored |
 | `0x08`–`0x0A` | DUTY_A/B/C | R/W | `0x00` | 0.5 % per code, `0x00`–`0xC8` (0–100 %). **Stored as written, never clamped.** A write above `0xC8` is refused, and the register keeps its previous value (§5.5) |
 | `0x0B` | THERMAL | R/W | `62` | Local over-temperature threshold, °C. **A write above 62 is stored as 62** (§6) |
 | `0x0C` | FAULT_LATCH | R/W | per §5.7 | Same bit layout as STATUS bits 1–5. Writing `0xFF` clears every latched bit whose condition no longer holds (§5.7) |
@@ -197,14 +197,14 @@ column is what this document adds.
 | `0x1E`–`0x3F` | — | — | `0x00` | reserved |
 | `0x40`–`0xCD` | IDENTITY | R | factory | `NP-HEX-ZM-001` §4.1, at most 142 bytes (§7). Bytes past the block's own end read `0xFF` |
 | `0xCE`–`0xDB` | — | — | `0x00` | reserved |
-| `0xDC`–`0xFF` | ODOMETER | R/W | EEPROM | The newest valid 36-byte record, `NP-MOD-ID-001` §5.2 layout (§8). *Rev 7: `0xE0`–`0xFF`, 32 bytes, until `mate_cycles_observed` and `throttle_events` went to 32 bits* |
+| `0xDC`–`0xFF` | ODOMETER | R/W | [EEPROM](GLOSSARY.md#eeprom) | The newest valid 36-byte record, `NP-MOD-ID-001` §5.2 layout (§8). *Rev 7: `0xE0`–`0xFF`, 32 bytes, until `mate_cycles_observed` and `throttle_events` went to 32 bits* |
 
 The identity block's worst case ends at `0x40` + 142 − 1 = `0xCD`, which is the bound
 `np_hexmap_inventory.h` asserts at compile time. The odometer window is exactly one 36-byte record,
 so one transaction reads or writes it. It can grow down as far as `0xCE`: 50 bytes is the largest record one
 transaction can read or write without moving the identity block (Rev 7).
 
-**5.2a The pulse frequency (`OI-PBMTILE-01`, the principal, 2026-11-21).** The tile takes the frequency itself, in millihertz, and not one of six codes (the codes of `NP-FW-PBM1064-001` §5.2 are retired). Which millihertz values the tile can realise follows from its timer's clock and width, and **that range and resolution are not yet stated** (`OI-PBMTILE-03`: the tile firmware is not in this repository). Until they are, the tile's rule is: a value it can realise to within its timer's resolution is kept; any other is refused, and the register keeps its previous value (`REQ-FWTILE-15`). It never rounds to a frequency nobody authored. The hub reads each `FREQ_x` back after writing it and fails the command on a mismatch (`np_pbm_drive.c`, `NP_PBM_ERR_FREQ_REFUSED`), so a refusal is never mistaken for a start. Base (T1-A) tiles have no MCU: their PWM comes from the cluster controller, whose design range is 2–40 Hz (`NP-HW-HUB-001` §3.2), and a frequency outside what that seam can generate is refused by `np_mod_pbm_hal_socket_pwm_set()` with an error and drives nothing.
+**5.2a The pulse frequency (`OI-PBMTILE-01`, the principal, 2026-11-21).** The tile takes the frequency itself, in millihertz, and not one of six codes (the codes of `NP-FW-PBM1064-001` §5.2 are retired). Which millihertz values the tile can realise follows from its timer's clock and width, and **that range and resolution are not yet stated** (`OI-PBMTILE-03`: the tile firmware is not in this repository). Until they are, the tile's rule is: a value it can realise to within its timer's resolution is kept; any other is refused, and the register keeps its previous value (`REQ-FWTILE-15`). It never rounds to a frequency nobody authored. The hub reads each `FREQ_x` back after writing it and fails the command on a mismatch (`np_pbm_drive.c`, `NP_PBM_ERR_FREQ_REFUSED`), so a refusal is never mistaken for a start. Base (T1-A) tiles have no MCU: their [PWM](GLOSSARY.md#pwm) comes from the cluster controller, whose design range is 2–40 Hz (`NP-HW-HUB-001` §3.2), and a frequency outside what that seam can generate is refused by `np_mod_pbm_hal_socket_pwm_set()` with an error and drives nothing.
 
 ### 5.3 When a gate is driven, and what setpoint 0 means
 
@@ -228,7 +228,7 @@ to regulate a string to 0 mA, which on a real regulator is an offset-limited cur
 zero. So on a base tile, *"660 nm off"* and *"660 nm at 0 %"* are the same firmware state, which is
 what NP-FEAS-PBMCH-001 §6.2 option (b) needs this document to say.
 
-**What is still open, and is not firmware.** With the gate held off, the string still sees the FET's
+**What is still open, and is not firmware.** With the gate held off, the string still sees the [FET](GLOSSARY.md#fet)'s
 off-state leakage from `VLED`. Whether that emits measurably is a property of the FET and the
 emitter, and no emitter is selected (`OI-HEXTILE-02`). So `OI-PBMCH-01` keeps its hardware half.
 That half decides whether "off" is *provably* zero emission, and so whether the base struct needs
@@ -243,7 +243,7 @@ read back what can actually conduct.
 
 ### 5.4 `CUR` under D-9
 
-`CUR` is the **commanded** current, and the only way the protocol library sets irradiance. The
+`CUR` is the **commanded** current, and the only way the protocol library sets [irradiance](GLOSSARY.md#irradiance). The
 compiler writes `intensity` linearly into it, and duty is already spent on the pulse pattern
 (`NP-HW-HEXTILE-001` Rev 21 banner). Two statements the register map owes (`OI-HEXTILE-25`(d)):
 
@@ -257,7 +257,7 @@ compiler writes `intensity` linearly into it, and duty is already spent on the p
 
 **How `CUR` reaches the current is not yet a circuit.** §6.2's U3 has a **fixed** reference that
 sets `I_cap`. Nothing in §6.2 lets U1 command a current below it, but the library needs 5–90 mA on
-CH_A (`OI-HEXTILE-29`). U1 needs a setpoint output that U3 clamps. On a part with no DAC that is a
+CH_A (`OI-HEXTILE-29`). U1 needs a setpoint output that U3 clamps. On a part with no [DAC](GLOSSARY.md#dac) that is a
 filtered PWM, one pin per channel. That is **`OI-FWTILE-02`**, which must close with `OI-HEXTILE-24`.
 Until it does, this document fixes what `CUR` *means*, not how U1 produces it.
 
@@ -272,7 +272,7 @@ is on continuously. There is no carrier, and `DUTY` does not apply. Irradiance i
 A channel pulsed at any rate, however fast, is a different stimulus from CW, and so a different
 protocol (principal, 2026-09-28).
 
-**Why U1 enforces no duty ceiling.** CLAUDE.md §3 (Rev 60) bounds PBM at 400 mW/cm² peak, and bounds
+**Why U1 enforces no duty ceiling.** CLAUDE.md §3 (Rev 60) bounds [PBM](GLOSSARY.md#pbm) at 400 mW/cm² peak, and bounds
 the time average by a weighted sum across the tile's wavelengths (200 mW/cm² for 660 nm alone). It leaves
 duty to the protocol. Whether a duty is legal therefore depends on the irradiance at the commanded
 current, `DUTY` × *E*(`CUR`), and on the other channels. *E* is emitter data U1 does
@@ -317,7 +317,7 @@ before any clamp is removed** (`OI-HEXTILE-31`).
 |---|---|---|---|---|
 | 1 | `THERMAL` | the local temperature reaches `THERMAL` (§6) | every gate held off; `CH_ENABLE` ← 0 | asserted |
 | 2–4 | `OCP_A/B/C` | channel *x*'s sense current is outside its window (`OI-FWTILE-05`) | channel *x*'s gate held off; `CH_ENABLE` bit *x* ← 0 | asserted |
-| 5 | `RESET_SEEN` | every power-up, brown-out, watchdog or soft reset | none (the reset already set every register to off) | **not** asserted |
+| 5 | `RESET_SEEN` | every power-up, brown-out, [watchdog](GLOSSARY.md#watchdog) or soft reset | none (the reset already set every register to off) | **not** asserted |
 
 - **Entry clears only what the fault reaches.** A `THERMAL` latch clears all of `CH_ENABLE`, and an
   `OCP_x` latch clears only bit *x*. That matches the hub's poll, which disables the affected
@@ -343,7 +343,7 @@ latches `THERMAL`, clears `CH_ENABLE` and asserts `ALERT#`. It does this **witho
 transaction and without waiting for the hub**, and it does not resume on its own.
 
 - **Threshold.** `THERMAL` resets to 62 °C, and a write can only lower it. 62 °C is the junction
-  limit of CLAUDE.md §4.2 and R-9. A hub that could raise a tile above it would turn an IEC
+  limit of CLAUDE.md §4.2 and R-9. A hub that could raise a tile above it would turn an [IEC](GLOSSARY.md#iec)
   60601-derived limit into a register value.
 - **No hysteresis figure.** Resuming needs the temperature below the threshold, a latch clear and a
   fresh `CH_ENABLE` from the hub (§5.7). The hub decides when to resume, and a firmware hysteresis
@@ -353,7 +353,7 @@ transaction and without waiting for the hub**, and it does not resume on its own
   thermal time constants the scalp side already takes (`NP-THERM-CFD-R1-001`).
 
 **What this does not replace.** The hub still reads every tile's NTC through the controller, and
-the safety MCU's cut is still the Class C response (§4). This is the per-tile, bus-independent
+the [safety MCU](GLOSSARY.md#safety-mcu)'s cut is still the Class C response (§4). This is the per-tile, bus-independent
 response that RISK-26 lists as *"on-module NTC throttle, duty → 0"* (`NP-HW-HUB-001` §7.2.1).
 
 **⚠ It cannot be built on the current circuit (`OI-FWTILE-01`).** U1 has no temperature input. The
@@ -376,7 +376,7 @@ The hub's staging is only meaningful if it starts below 62 °C, and that is the 
 ## 7. Identity block (`NP-HEX-ZM-001` §4.1)
 
 The block is implemented **byte for byte** as `NP-HEX-ZM-001` §4.1 defines it: format `0x01`, 8-byte
-UID, `elem_count`, `elem_type[n]` in `element_id` order, then a CRC-32 (IEEE 802.3 reflected,
+UID, `elem_count`, `elem_type[n]` in `element_id` order, then a CRC-32 ([IEEE 802.3](GLOSSARY.md#ieee-8023) reflected,
 little-endian) over bytes 0…9+n. Its layout is owned there and not restated here.
 
 | Rule | Why |
@@ -489,7 +489,7 @@ not on this table.
 | **Brown-out detection is enabled by fuse, at a level inside U1's rated range at its clock** | `VLED` mates before `VCC_3V3` (§7.3 groups 2 and 3), and extraction reverses that. So every insertion and removal takes U1 through a slow supply edge with the emitter rail live. Execution below the rated voltage can drive a gate or write a torn odometer slot |
 | **The watchdog is enabled by fuse, not by firmware**, and is serviced only from the main loop, never from an interrupt | A wedged U1 would otherwise hold its last gate state indefinitely. U4 bounds it at 50 % duty, but only once it is built (§4) |
 | **`SOFT_RESET` is equivalent to a watchdog reset** for registers and `RESET_SEEN`. It does not re-arm the mate latch (§8.2) | See §8.2 |
-| **No field update path.** U1 is programmed over UPDI at manufacture, then locked | The tile firmware is fixed for the life of the tile unless one is specified (`OI-FWTILE-09`). `FW_VERSION` lets the hub record which image each tile carries |
+| **No field update path.** U1 is programmed over [UPDI](GLOSSARY.md#updi) at manufacture, then locked | The tile firmware is fixed for the life of the tile unless one is specified (`OI-FWTILE-09`). `FW_VERSION` lets the hub record which image each tile carries |
 
 **The gate state while U1 is unpowered or in reset is a circuit property, not a firmware one
 (`OI-FWTILE-04`).** During a reset U1's pins are high-impedance, and during insertion U1 has no
@@ -589,7 +589,7 @@ Nothing below has been run, because no tile firmware exists.
 | REQ-FWTILE-05/-06/-07 | Host test with a simulated temperature input, then the GATE-2 bench with a heated tile and the bus disconnected: the gates go off, `ALERT#` is asserted, and clearing the latch leaves `CH_ENABLE` = 0 |
 | REQ-FWTILE-08 | Bench: module current in each state, 3.3 V, over 25–62 °C (HT-DRC-12) |
 | REQ-FWTILE-09 | Logic-analyser capture of a frequency change: no on-phase exceeds the duty of either setting |
-| REQ-FWTILE-10 | Capture against `SYNC`: period starts are edge-locked; FFT of the gate shows no spreading |
+| REQ-FWTILE-10 | Capture against `SYNC`: period starts are edge-locked; [FFT](GLOSSARY.md#fft) of the gate shows no spreading |
 | REQ-FWTILE-11 | `NP-MOD-ID-001` §10's two module tests, plus: power-fail at each byte of a commit (newest-valid recovery); a lower counter is refused; `SOFT_RESET` does not re-arm the mate latch |
 | REQ-FWTILE-12 | Slow-ramp `VCC_3V3` with `VLED` live: no gate edge and no torn slot. Watchdog starvation → registers off, `RESET_SEEN` set |
 | Falsification | Each guard above is removed in turn, and at least one check must fail. `NP-HEX-ZM-001` §4.1 set this bar for the hub side (10 mutants, each caught) |
@@ -602,7 +602,7 @@ Nothing below has been run, because no tile firmware exists.
 |---|---|---|---|
 | **OI-FWTILE-01** | **U1 has no temperature input.** §6.2 RT1 says *"read by U1 ADC"*, and §7.2 routes the thermistor to pin 15, where the controller biases it and reads it through a mux. U1 cannot read a node that floats whenever the mux is elsewhere. Choose between a second on-tile thermistor on its own bias and one shared thermistor with a fixed on-tile bias (§6). The on-die sensor is not equivalent | EE + FW | **REQ-FWTILE-05**; RISK-26's on-module control; `NP-RISK-003` RISK-05 |
 | **OI-FWTILE-02** | **`CUR` has no circuit.** U3 (§6.2, D-9) has a fixed reference that sets `I_cap` and nothing below it, but the library needs ~5–90 mA on CH_A (`OI-HEXTILE-29`). Specify a U1 setpoint path that U3 clamps. On a part with no DAC that is a filtered PWM per channel. The setpoint is held steady while the gate pulses, so two figures must be derived: its ripple, which becomes current ripple within a pulse, and its settling after a `CUR` change, which must finish before the next period boundary (§5.6; 25 ms at 40 Hz). Close with `OI-HEXTILE-24` | EE + FW | analog intensity on every protocol; `OI-HEXTILE-24` |
-| **OI-FWTILE-03** | **U1's package and part facts.** §6.2's SOIC-8/SOT-23-8 carries 6 I/O, and this firmware needs 8 to 15 (§12). Move §6.2 to a 20-pin-class part, and confirm the §12 part facts against DS40002311A. Size flash (4 KB or 8 KB) once the image exists | EE + FW | §6.2; rigidizer layout; §6.4 BOM |
+| **OI-FWTILE-03** | **U1's package and part facts.** §6.2's SOIC-8/SOT-23-8 carries 6 I/O, and this firmware needs 8 to 15 (§12). Move §6.2 to a 20-pin-class part, and confirm the §12 part facts against DS40002311A. Size flash (4 KB or 8 KB) once the image exists | EE + FW | §6.2; rigidizer layout; §6.4 [BOM](GLOSSARY.md#bom) |
 | **OI-FWTILE-04** | **Gate state without U1.** During every insertion `VLED` is live before `VCC_3V3` (§7.3), and during a reset U1's pins are high-impedance. Each gate and U4's input need a non-conducting default that holds with U1 unpowered | EE | rigidizer schematic; `OI-HEXTILE-24` |
 | **OI-FWTILE-05** | **What `OCP_x` detects under D-9.** U3 makes over-current a regulator fault, so the useful detections are *current while the gate is off* (a shorted FET, i.e. a stuck-on channel) and *current above `I_cap`'s tolerance* (U3 failed). Both need the sense nodes on U1's ADC and thresholds from `OI-HEXTILE-24`. If they are not routed, `OCP_x` reads 0 permanently, and a stuck-on channel is detected only by the hub from the PD reading of an undriven tile. Say which | EE + FW | STATUS bits 2–4; `np_pbm_drive_poll_status()` |
 | ~~**OI-FWTILE-06**~~ | **RETIRED Rev 2, wrong premise.** It assumed CW needed a carrier because of the 25 % clamp. CW is the gate held on (§5.5), so there is no carrier to choose. The CW + `duty_cycle` ambiguity in the language stays with `OI-SESPWR-03` and `OI-HEXTILE-31`. *Original:* **CW carrier.** Code `0x00` holds the channel off until this sets a carrier frequency. The carrier places a spectral line that REQ-EMI-03/-04 must account for, and it waits on `OI-SESPWR-03` (what `frequency: 0` with a duty means) | — | — (retired) |

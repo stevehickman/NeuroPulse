@@ -16,7 +16,7 @@
 
 **Approved By:** Steve Hickman, CEO
 
-**References:** NP-RISK-002 Rev 1 §3 (disposition source); NP-RM-001 Rev 1 §4 (scales); NP-HEX-ZM-001 Rev 2 §3, §4a, §6, §7; NP-HW-HEXTILE-001 Rev 16 §3–§7, D-3, OI-HEXTILE-01…17 (Rev 26 R-4, D-9, D-10, OI-HEXTILE-30/-31 for RISK-03); NP-BIB-PBMIRR-001 Rev 1 §3.1; NP-REG-PBM1064-001 Rev 2 §6A; NP-TOOL-HEXTILE-001 Rev 2; NP-FAI-001 Rev 1 §4–§5; NP-ART-001 Rev 1 §2.1; NP-OPT-PSF-001 Rev 1; NP-THERM-BEZEL-001 Rev 1 §4.5; ISO 14971:2019
+**References:** [NP-RISK-002](np_risk_002.md) Rev 1 §3 (disposition source); [NP-RM-001](np_rm_001.md) Rev 1 §4 (scales); [NP-HEX-ZM-001](np_hex_zm_001.md) Rev 2 §3, §4a, §6, §7; [NP-HW-HEXTILE-001](np_hw_hextile_001.md) Rev 16 §3–§7, D-3, OI-HEXTILE-01…17 (Rev 26 R-4, D-9, D-10, OI-HEXTILE-30/-31 for RISK-03); [NP-BIB-PBMIRR-001](np_bib_pbmirr_001.md) Rev 1 §3.1; [NP-REG-PBM1064-001](np_reg_pbm1064_001.md) Rev 2 §6A; [NP-TOOL-HEXTILE-001](np_tool_hextile_001.md) Rev 2; [NP-FAI-001](np_fai_001.md) Rev 1 §4–§5; [NP-ART-001](np_art_001.md) Rev 1 §2.1; [NP-OPT-PSF-001](np_opt_psf_001.md) Rev 1; [NP-THERM-BEZEL-001](np_therm_bezel_001.md) Rev 1 §4.5; [ISO 14971:2019](https://www.iso.org/standard/72704.html)
 
 **Related Issues:** GitHub #330
 
@@ -31,7 +31,7 @@
 ---
 
 **Artifacts covered:** **A1** hex-tile module shell (one universal 40 mm mould, all types) ·
-**A2** hex-tile FPC and element population (T1-A base PBM, T1-B EEG/electrode, T1-C 1064 nm smart,
+**A2** hex-tile [FPC](GLOSSARY.md#fpc) and element population ([T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) base [PBM](GLOSSARY.md#pbm), T1-B [EEG](GLOSSARY.md#eeg)/electrode, T1-C 1064 nm smart,
 T2-D 1170 nm laser).
 
 **Not covered:** the socket the tile plugs into (A3) and everything behind it — `NP-RISK-004`. The
@@ -43,7 +43,7 @@ boundary is the tile's back-face pad array: the tile owns its pads, the L1 lamin
 
 ### 1.1 The governing change: one part, thirty times
 
-The retired zone module was **five large parts, each unique**. The hex tile is **one small part,
+The retired [zone module](GLOSSARY.md#zone-module) was **five large parts, each unique**. The hex tile is **one small part,
 repeated ~30 times on a ~80-socket lattice**. Every risk below is a consequence of that trade, and
 the trade is not symmetric — it buys enormously on inventory, tooling and mis-insertion, and it
 pays on everything that scales with *count of interfaces*.
@@ -55,10 +55,10 @@ pays on everything that scales with *count of interfaces*.
 | Perimeter seals per headset | 5 | **~30** | **worse** |
 | Emitting-face area per part | 66 × 78 mm | 40 mm hex | worse for baffle/PD packing |
 | Dynamic-flex paths | 5 × 3 bend segments | **0** | eliminated |
-| Parts to inspect at FAI | 5 unique | 1 design × 30 | better |
+| Parts to inspect at [FAI](GLOSSARY.md#fai) | 5 unique | 1 design × 30 | better |
 
 Two of those rows are the whole risk story for this artifact. **Seal count went up 6×** and
-**emitting-face area went down ~3×** while the same PD1, PD2, baffle, NTC and gasket groove must all
+**emitting-face area went down ~3×** while the same PD1, PD2, baffle, [NTC](GLOSSARY.md#ntc) and gasket groove must all
 still fit on it.
 
 ### 1.2 The compounding problem: a small face with a fixed furniture list
@@ -76,14 +76,14 @@ unpropagated answer" rather than a hard question. It is the reverse. The height 
 the width was never asked. See `NP-HW-HEXTILE-001` Rev 16.)*
 
 Between a 2.5 mm and a 1.0 mm band the active field differs by **17.9 %** (10.61 vs 12.51 cm²).
-The width therefore moves every irradiance figure, the emitter count, the baffle's share of the face,
+The width therefore moves every [irradiance](GLOSSARY.md#irradiance) figure, the emitter count, the baffle's share of the face,
 and so the accept criteria of an FAI checklist that cannot yet be written. It is the highest-leverage
-open item on this artifact, and it now needs a derivation: the band has to hold the gasket, the
+[open item](GLOSSARY.md#open-item) on this artifact, and it now needs a derivation: the band has to hold the gasket, the
 retention groove and the window edge bead (`NP-TOOL-HEXTILE-001` F-TH-09b, THEX-MDR-08).
 
 ### 1.3 Why the seal-count increase is not a linear scaling
 
-IPX4 for the assembled headset is a **series** property: one leaking seal fails the claim. Going
+[IPX4](GLOSSARY.md#ip-code) for the assembled headset is a **series** property: one leaking seal fails the claim. Going
 from 5 seals to ~30 does not multiply the risk by 6 — it multiplies the number of independent
 opportunities for a single non-conforming gasket, insertion, or rim finish to fail the whole device.
 Meanwhile the *service* exposure multiplies too: `NP-FAI-001` §5's qualification grows from 50 swaps
@@ -106,18 +106,18 @@ is gone — not mitigated, gone.
 ## 2. Risk register
 
 Scales per `NP-RM-001` §4. Status: **MITIGATED** (controls in place, residual acceptable) ·
-**OPEN** (no adequate control yet) · **ALARP** (control selected, verification outstanding).
+**OPEN** (no adequate control yet) · **[ALARP](GLOSSARY.md#alarp)** (control selected, verification outstanding).
 
 | ID | Sev | Hazard | Cause | Consequence | Control | Owner | Status |
 |---|---|---|---|---|---|---|---|
-| **RISK-03** | HIGH | **The PBM irradiance ceilings have no regulatory opinion.** The 400 mW/cm² peak, and since CLAUDE.md Rev 60 the average term Σ Ēᵢ / (200 × C_A(λᵢ)) ≤ 1, adopted at zero margin to the laser skin reference (`NP-HW-HEXTILE-001` D-10). *(Scope widened Rev 3. Was: "400 mW/cm² peak irradiance has no regulatory opinion".)* | Counsel never commissioned; open since 2026-05-06. Counsel's questions are `NP-REG-PBM1064-001` §6A Q14–Q18. The average term rests on C_A figures that are unverified until `OI-BIBPBM-01` | **Either direction is possible.** **If counsel approves a lower ceiling:** that is a pre-signing constant and an easier hardware spec, because D-10 reverses with no hardware change. **If the adopted reference is too high:** scalp over-exposure. Once the 25 % duty cap is gone (CLAUDE.md Rev 59, `OI-HEXTILE-31`), the average is no longer held to 100 mW/cm². One channel may then average 200 at 660 nm, ≈ 329 at 808 nm and 400 at 1064 nm. *(Rev 1 read "a lower approved ceiling is a business risk, not a hardware one". That held only while the duty cap held the average to 100.)* | **In code today:** the hub's 25 % clamp (`NP_PBM_DUTY_MAX_REG`). It stays until `OI-HEXTILE-31` replaces it with a pre-signing refusal, and that check's C_A constants may not be released before `OI-BIBPBM-01` closes. **Specified, not built:** U3 caps the peak at ≤ 400 (`REQ-TDRV-01`). U4 caps conduction at ≤ 50 % (`REQ-TDRV-02`) and is being redesigned to bound each channel's average (`OI-HEXTILE-30`). The per-tile NTC gives a 62 °C junction throttle, and the scalp limit is 42 °C. **Held by design:** the 400 peak is the only bound keeping 1064 nm below the reference's 1000. It may not be retired while `OI-BIBPBM-03` is open. **Open:** the thermal analyses behind the 42 °C control took the retired duty cap as their input (`OI-RISK3-05`). *(Rev 1: "Hardware sized for the worst case (180 mA / 25 % duty); any lower ceiling makes every spec easier. No hardware action available".)* | CEO / Regulatory Counsel | **OPEN — external** |
-| **RISK-04** | HIGH | PDMS–PI bond delaminates under thermal cycling | 15:1 CTE mismatch (300 vs 18 ppm/°C); plain O₂ plasma gives only 7–12 N/m | Dose metering measures an air gap, not tissue; fouling protection lost; tile replacement | 75 nm SiO₂ interlayer → 174–860 N/m; per-batch screen FAI-M02/M03; **200-cycle qualification FAI-TC02 [BLOCKING]** | HW EE / Mfg Eng | **ALARP — FAI-TC02 never run** |
-| **RISK-06** | HIGH | PD1 sees direct LED light → dose metering invalid | No baffle, or baffle too short; edge coupling | Reported J/cm² wrong; window fouling undetected. **This is the primary product differentiator — a wrong measurement makes the claim fraudulent** | Baffle wall (`NP-TOOL-HEXTILE-001` F-TH-04) + RTV perimeter seal + synchronous lock-in detection; first-article opaque-tape test < 1 % of LED-on signal | HW EE / Optical | **MITIGATED — harder on a 40 mm face** |
+| **RISK-03** | HIGH | **The PBM irradiance ceilings have no regulatory opinion.** The 400 mW/cm² peak, and since CLAUDE.md Rev 60 the average term Σ Ēᵢ / (200 × [C_A](GLOSSARY.md#c_a)(λᵢ)) ≤ 1, adopted at zero margin to the laser skin reference (`NP-HW-HEXTILE-001` D-10). *(Scope widened Rev 3. Was: "400 mW/cm² peak irradiance has no regulatory opinion".)* | Counsel never commissioned; open since 2026-05-06. Counsel's questions are `NP-REG-PBM1064-001` §6A Q14–Q18. The average term rests on C_A figures that are unverified until `OI-BIBPBM-01` | **Either direction is possible.** **If counsel approves a lower ceiling:** that is a pre-signing constant and an easier hardware spec, because D-10 reverses with no hardware change. **If the adopted reference is too high:** scalp over-exposure. Once the 25 % duty cap is gone (CLAUDE.md Rev 59, `OI-HEXTILE-31`), the average is no longer held to 100 mW/cm². One channel may then average 200 at 660 nm, ≈ 329 at 808 nm and 400 at 1064 nm. *(Rev 1 read "a lower approved ceiling is a business risk, not a hardware one". That held only while the duty cap held the average to 100.)* | **In code today:** the hub's 25 % clamp (`NP_PBM_DUTY_MAX_REG`). It stays until `OI-HEXTILE-31` replaces it with a pre-signing refusal, and that check's C_A constants may not be released before `OI-BIBPBM-01` closes. **Specified, not built:** U3 caps the peak at ≤ 400 (`REQ-TDRV-01`). U4 caps conduction at ≤ 50 % (`REQ-TDRV-02`) and is being redesigned to bound each channel's average (`OI-HEXTILE-30`). The per-tile NTC gives a 62 °C junction throttle, and the scalp limit is 42 °C. **Held by design:** the 400 peak is the only bound keeping 1064 nm below the reference's 1000. It may not be retired while `OI-BIBPBM-03` is open. **Open:** the thermal analyses behind the 42 °C control took the retired duty cap as their input (`OI-RISK3-05`). *(Rev 1: "Hardware sized for the worst case (180 mA / 25 % duty); any lower ceiling makes every spec easier. No hardware action available".)* | CEO / Regulatory Counsel | **OPEN — external** |
+| **RISK-04** | HIGH | [PDMS](GLOSSARY.md#pdms)–PI bond delaminates under thermal cycling | 15:1 [CTE](GLOSSARY.md#cte) mismatch (300 vs 18 ppm/°C); plain O₂ plasma gives only 7–12 N/m | Dose metering measures an air gap, not tissue; fouling protection lost; tile replacement | 75 nm [SiO₂](GLOSSARY.md#sio₂) interlayer → 174–860 N/m; per-batch screen FAI-M02/M03; **200-cycle qualification FAI-TC02 [BLOCKING]** | HW EE / Mfg Eng | **ALARP — FAI-TC02 never run** |
+| **RISK-06** | HIGH | PD1 sees direct [LED](GLOSSARY.md#led) light → dose metering invalid | No baffle, or baffle too short; edge coupling | Reported J/cm² wrong; window fouling undetected. **This is the primary product differentiator — a wrong measurement makes the claim fraudulent** | Baffle wall (`NP-TOOL-HEXTILE-001` F-TH-04) + RTV perimeter seal + synchronous lock-in detection; first-article opaque-tape test < 1 % of LED-on signal | HW EE / Optical | **MITIGATED — harder on a 40 mm face** |
 | **RISK-08** | HIGH | Emitter V_f spread degrades current matching | V_f varies ±50–100 mV within a bin | Overdriven strings run hot; underdriven deliver sub-therapeutic dose; metering unreliable | V_f binning per lot with certificate. **Regressed: `OI-HEXTILE-02` has un-selected the emitters, so there is no part to bin** | HW EE / Procurement | **OPEN — control lost to OI-HEXTILE-02** |
 | **RISK-02** | HIGH | Tile power conductors undersized | Stack-up, trace width and copper weight unspecified for a 24 V / 1.04 A tile | Localised heating, copper fatigue, open circuit | 24 V rail (D-6) quarters I²R vs the retired 12 V assumption. **`OI-HEXTILE-12` leaves the stack-up unspecified** | HW EE | **OPEN at the new numbers** |
-| **RISK-05** | HIGH | LED string current hogging without per-string regulation | V_f mismatch across parallel strings | Thermal runaway on the low-V_f string; sub-dose on the others | Moved on-module by **D-3**; register map and local NTC throttle are `OI-HEXTILE-07` | HW EE | **CARRIED — control not yet specified** |
+| **RISK-05** | HIGH | LED string current hogging without per-string regulation | V_f mismatch across parallel strings | [Thermal runaway](GLOSSARY.md#thermal-runaway) on the low-V_f string; sub-dose on the others | Moved on-module by **D-3**; register map and local NTC throttle are `OI-HEXTILE-07` | HW EE | **CARRIED — control not yet specified** |
 | **RISK-14** | HIGH | One PD cannot separate LED ageing from window fouling | Both present as reduced measured output | Wrong dose reported, in the direction of over-delivery | Dual PD (PD1 forward, PD2 backscatter); ratio separates the two in firmware. **PD2 aperture position must be re-derived for the 40 mm face** — the retired X=33.0/Y=39.0 mm was a 66 × 78 mm array centre | HW EE | **MITIGATED — geometry re-derivation open** |
-| **RISK-16** | **HIGH** *(was LOW)* | IPX4 fails after user field replacement | ~30 co-moulded gaskets in series; no seam-length budget | Water ingress to a tile PCB or the socket array | Per-tile gasket + groove/primer retention; `NP-FAI-001` FAI-IPX-01…05, **FAI-IPX-02 [BLOCKING]**. **Severity raised here: exposure grew 6× and the budget is unset** | ME | **OPEN — see RISK-HEX-01** |
+| **RISK-16** | **HIGH** *(was LOW)* | IPX4 fails after user field replacement | ~30 co-moulded gaskets in series; no seam-length budget | Water ingress to a tile [PCB](GLOSSARY.md#pcb) or the socket array | Per-tile gasket + groove/primer retention; `NP-FAI-001` FAI-IPX-01…05, **FAI-IPX-02 [BLOCKING]**. **Severity raised here: exposure grew 6× and the budget is unset** | ME | **OPEN — see RISK-HEX-01** |
 | **RISK-19** | HIGH | Gasket delaminates from the tile body | Adhesion failure under repeated insertion | Loss of seal → RISK-16 | 0.5 mm undercut retention groove + silicone primer; 50-cycle extraction test | ME | **MITIGATED** |
 | **RISK-23** | HIGH | A mandatory moulded feature is omitted before first cut | Cumulative feature complexity on one small part | Tooling modification: $15–40 k and 6–8 weeks per feature | Consolidated mandatory-feature checklist — `NP-TOOL-HEXTILE-001` §2 and its mould design review | ME | **MITIGATED** |
 | **RISK-HEX-01** | **HIGH** | No per-tile seam-length budget exists for the ~30-seal IPX4 claim | Requirement stated in `NP-HEX-ZM-001` §6, never set | The IPX4 claim rests on an unbudgeted series of seals | **None yet.** `NP-TOOL-HEXTILE-001` OI-THEX-03 owns it | ME + Quality | **OPEN — new** |
@@ -147,8 +147,8 @@ Scales per `NP-RM-001` §4. Status: **MITIGATED** (controls in place, residual a
 | **OI-RISK3-01** | **Derive the bezel lateral width (OI-HEXTILE-01).** *Re-scoped Rev 2. Was: "propagate the 1.0 mm bezel decision into `NP-HW-HEXTILE-001` §3 … this is not an engineering question".* The directed 1.0 mm is the bezel height (`NP-THERM-BEZEL-001` §1, §4.2), and §3 subtracts a width, so there was nothing to propagate. The width has no derivation in the set, which makes this an engineering question. Until it is answered, the active field area, every irradiance figure, the emitter count and RISK-HEX-02 all sit on a 17.9 % ambiguity (2.5 mm vs 1.0 mm band). | HW EE + ME | **RISK-HEX-02; every tile FAI criterion** |
 | **OI-RISK3-02** | Re-derive the PD2 aperture position for the 40 mm hex face. The retired coordinates are the geometric centre of a 66 × 78 mm array and are meaningless here; `NP-TOOL-ZM-001` F-04 marked them POSITION LOCKED, which is exactly the kind of inherited number that survives an architecture change unnoticed. | Optical + ME | RISK-14; mould geometry |
 | **OI-RISK3-03** | Set the per-tile seam-length budget (RISK-HEX-01). | ME + Quality | IPX4 claim |
-| **OI-RISK3-04** | Re-score RISK-16 formally against the `NP-RM-001` §4 scales. It is carried at HIGH here on the reasoning in §1.3; `NP-RISK-002` OI-RISK2-01 holds the systematic re-scoring, and this one should not wait for it. | Quality | ISO 14971 currency |
-| **OI-RISK3-05** | **Re-run the thermal analyses at the RISK-03 averages now allowed** (raised Rev 3). `NP-THERM-CFD-001` §4 takes "the firmware duty cap (≤ 25 % pulsed / CW limits)" as its time-averaged input. `NP-THERM-BEZEL-001` cites 100 mW/cm² average at 25 % duty. Since CLAUDE.md Rev 59–60, one channel may average up to 200 at 660 nm, ≈ 329 at 808 nm and 400 at 1064 nm (`NP-HW-HEXTILE-001` D-10). The 42 °C scalp limit and the 62 °C throttle are the controls that hold if the reference proves too high. Their margins have not been re-derived at those inputs. Until they are, the thermal half of RISK-03's control is unverified at the new ceiling. It is not known to fail | Thermal + Safety | RISK-03 verification; `OI-HEXTILE-31` releasing any average above 100 mW/cm² |
+| **OI-RISK3-04** | Re-score RISK-16 formally against the `NP-RM-001` §4 scales. It is carried at HIGH here on the reasoning in §1.3; `NP-RISK-002` OI-RISK2-01 holds the systematic re-scoring, and this one should not wait for it. | Quality | [ISO 14971](GLOSSARY.md#iso-14971) currency |
+| **OI-RISK3-05** | **Re-run the thermal analyses at the RISK-03 averages now allowed** (raised Rev 3). `NP-THERM-CFD-001` §4 takes "the firmware duty cap (≤ 25 % pulsed / [CW](GLOSSARY.md#cw) limits)" as its time-averaged input. `NP-THERM-BEZEL-001` cites 100 mW/cm² average at 25 % duty. Since CLAUDE.md Rev 59–60, one channel may average up to 200 at 660 nm, ≈ 329 at 808 nm and 400 at 1064 nm (`NP-HW-HEXTILE-001` D-10). The 42 °C scalp limit and the 62 °C throttle are the controls that hold if the reference proves too high. Their margins have not been re-derived at those inputs. Until they are, the thermal half of RISK-03's control is unverified at the new ceiling. It is not known to fail | Thermal + Safety | RISK-03 verification; `OI-HEXTILE-31` releasing any average above 100 mW/cm² |
 | **OI-RISK3-06** | Re-score RISK-03 against the `NP-RM-001` §4 scales. Rev 3 widened its scope and found that its consequence includes scalp over-exposure, not only a business outcome. It is carried at HIGH / OPEN unchanged, and this document does not re-score it (same posture as `OI-RISK3-04`) | Quality | ISO 14971 currency |
 
 ---

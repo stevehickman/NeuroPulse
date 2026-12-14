@@ -16,7 +16,7 @@
 
 **Approved By:** — (DRAFT, not approved)
 
-**References:** `common/Cargo.lock` (the pin), `common/btle-jni/Cargo.toml` (the direct dependencies), `NP-SOUP-LFS-001` and `NP-SOUP-CMSIS-001` (method precedent), `NP-SW-001` §9.4 (the firmware SOUP register, which this record does not extend)
+**References:** [`common/Cargo.lock`](../common/Cargo.lock) (the pin), [`common/btle-jni/Cargo.toml`](../common/btle-jni/Cargo.toml) (the direct dependencies), [`NP-SOUP-LFS-001`](np_soup_lfs_001.md) and [`NP-SOUP-CMSIS-001`](np_soup_cmsis_001.md) (method precedent), [`NP-SW-001`](np_sw_001.md) §9.4 (the firmware SOUP register, which this record does not extend)
 
 **Related Issues:** `OI-UI-KMP-03` item (4) (`docs/status/pending-decisions.md`)
 
@@ -34,8 +34,8 @@
 
 ## 1. What this record is, and is not
 
-`neurone-btle-jni` (`common/btle-jni`) is the desktop Bluetooth LE central of the shared app (macOS, Windows, Linux). It
-is btleplug behind JNI. Everything it links that NeurOne did not write is SOUP. This record **lists** that SOUP. It is the
+`neurone-btle-jni` (`common/btle-jni`) is the desktop [Bluetooth LE](GLOSSARY.md#ble) central of the shared app (macOS, Windows, Linux). It
+is btleplug behind [JNI](GLOSSARY.md#jni). Everything it links that [NeurOne](GLOSSARY.md#neurone) did not write is [SOUP](GLOSSARY.md#soup). This record **lists** that SOUP. It is the
 inventory half of the work and no more.
 
 **Done and not done:** §5 records what the anomaly evaluation covered and what it did not. The coverage is partial and the record says so, so it does not read as "no known hazardous anomaly".
@@ -44,19 +44,19 @@ inventory half of the work and no more.
 
 | Crate | Version | Role | Licence |
 |-------|---------|------|---------|
-| btleplug | 0.13.5 (0.13.4 in Rev 2, 0.12.0 in Rev 1) | The BLE central. Reaches CoreBluetooth (macOS), WinRT (Windows) and BlueZ over D-Bus (Linux). | MIT / Apache-2.0 / BSD-3-Clause |
+| btleplug | 0.13.5 (0.13.4 in Rev 2, 0.12.0 in Rev 1) | The BLE central. Reaches CoreBluetooth (macOS), [WinRT](GLOSSARY.md#winrt) (Windows) and [BlueZ](GLOSSARY.md#bluez) over D-Bus (Linux). | MIT / Apache-2.0 / BSD-3-Clause |
 | jni | 0.21.1 | The JNI surface. | MIT OR Apache-2.0 |
 | tokio | 1.54.1 | The runtime that carries the command queue. | MIT |
 | futures | 0.3.34 | Stream handling over btleplug's event stream. | MIT OR Apache-2.0 |
 | uuid | 1.27.0 | Characteristic identifiers. | MIT OR Apache-2.0 |
-| objc2-core-bluetooth | 0.3.2 (macOS only) | Reads CoreBluetooth's authorisation, so a refused Bluetooth permission is told apart from an unknown adapter state (`REQ-SW03-46` (a)). The same version btleplug already links; its `CBManager` feature only. | Zlib OR Apache-2.0 OR MIT |
+| objc2-core-bluetooth | 0.3.2 (macOS only) | Reads CoreBluetooth's authorisation, so a refused [Bluetooth](GLOSSARY.md#bluetooth) permission is told apart from an unknown adapter state (`REQ-SW03-46` (a)). The same version btleplug already links; its `CBManager` feature only. | Zlib OR Apache-2.0 OR MIT |
 
 The first-party crate links no other dependency. The platform libraries each backend reaches (CoreBluetooth, WinRT,
 `libdbus-1`) belong to the operating system and are not SOUP of this record.
 
 ## 3. Class
 
-No IEC 62304 class is assigned. The crate is on the companion-app link, not on the hub, and the hub's safety MCU owns
+No [IEC 62304](GLOSSARY.md#iec-62304) class is assigned. The crate is on the companion-app link, not on the hub, and the hub's [safety MCU](GLOSSARY.md#safety-mcu) owns
 every stimulation enable line (CLAUDE.md §4.2), so a fault here cannot enable stimulation. What a fault *can* do is deliver
 a protocol upload out of order or truncated, which the hub rejects by signature, or show wrong session state. Assigning a
 class is a software-safety-classification decision for the companion app and is left to that decision.
@@ -225,7 +225,7 @@ still owed.
 
 Its other fixes are Android only (#495, #497). It takes `bluez-async` 0.9 (Linux only). `bluez-async` 0.9.1 exists but was
 published 2026-11-30, under two weeks before this reading, so the lock takes **0.9.0** (2026-09-21); `itertools` moves to
-0.15.0 with it. **Disposition:** the pin moves to **0.13.5**. The Rust tests build and pass on Linux, and the crate
+0.15.0 with it. **Disposition:** the pin moves to **0.13.5**. The [Rust](GLOSSARY.md#rust) tests build and pass on Linux, and the crate
 type-checks for macOS (`aarch64-apple-darwin`) and Windows (`x86_64-pc-windows-msvc`). No radio has run it.
 
 ### 5.2.2 The open issue tracker (2026-12-08)
@@ -237,7 +237,7 @@ in full. No GitHub release is published; the changelog is the release record. Op
 | Issue | Backend | Open defect | Effect on this app | Disposition |
 |-------|---------|-------------|--------------------|-------------|
 | #413 (2024-12-10) | macOS | After a disconnect and a reconnect, the peripheral's `notifications()` stream never yields again | **After the hub drops and the manager reconnects, live session values stop updating while the app shows connected.** Reads and writes still go, so a stop still reaches the hub | Device-run box (macOS M3); no maintainer fix |
-| #325 (2023-07-26) | Windows | GATT operations and `discover_services` hang in uncached mode; a 5 s fallback was added upstream, and a report against 0.13.4 (2026-11-22) says calls still wedge after pairing | A paired hub whose reads and uploads stall | Device-run box (Windows runbook, after the pairing box); acknowledged, partly fixed |
+| #325 (2023-07-26) | Windows | [GATT](GLOSSARY.md#gatt) operations and `discover_services` hang in uncached mode; a 5 s fallback was added upstream, and a report against 0.13.4 (2026-11-22) says calls still wedge after pairing | A paired hub whose reads and uploads stall | Device-run box (Windows runbook, after the pairing box); acknowledged, partly fixed |
 | #500 (2026-10-16) | macOS | Every `Adapter` created spawns a CoreBluetooth thread that never ends | None today: this app opens one adapter and keeps it; a refused permission fails before the thread starts | A fix (#508) is proposed upstream; keep opening one adapter |
 | #412 (2024-12-10) | Linux | Connects fail with "software caused connection abort" on some machines | Linux is not a shipped target; a developer host may not link | Triaged upstream |
 | #426, #393 | macOS, Linux | No bonding call; numeric-comparison pairing unsupported on Linux | Pairing stays the operating system's, as `OI-UI-KMP-03` (1) records | None needed |
@@ -254,7 +254,7 @@ a device-run question.
 OSV-Scanner 1.9.2 over `common/Cargo.lock` on every change to it and weekly. Its run on `main` at the commit that moved the pin
 (run 48209259590, 2026-12-09, commit `8543a83b`) read 170 packages, `btleplug` 0.13.5, `bluez-async` 0.9.0 and `itertools`
 0.15.0 among them, and reported **no issue**. The one advisory it filtered, RUSTSEC-2026-0620, is against `curve25519-dalek`
-and accepted in `common/osv-scanner.toml` (`NP-SOUP-RUST-001` §6.1b); that crate is not in §4's tree. The OSV database carries
+and accepted in `common/osv-scanner.toml` (`NP-SOUP-RUST-001` §6.1b); that crate is not in §4's tree. The [OSV](GLOSSARY.md#osv) database carries
 RustSec's advisories (that filtered ID is one), so for these three crates it stands in for the RustSec scan of §5.1; the
 run's log was read on 2026-12-10 (`OI-UI-KMP-03` (4)). Unlike `cargo audit` it does not read the crates.io index, so
 whether a version is yanked was checked separately against crates.io the same day: none of the three is. It is an absence
@@ -269,7 +269,7 @@ dead link therefore cannot start or sustain stimulation. What it can do:
 - stop a protocol upload (refused by signature or never completed), leaving no session started;
 - stop the app learning session state, impedance or cervical fault records, which are display and acknowledgement paths;
 - **leave a stop request unsent.** `requestSessionStop` is a link write. Whether the hub offers a stop that does not
-  depend on the link was raised as `OI-UI-KMP-09`. **Decided 2026-10-28 (principal):** pulling the USB-C cable is the
+  depend on the link was raised as `OI-UI-KMP-09`. **Decided 2026-10-28 (principal):** pulling the [USB-C](GLOSSARY.md#usb-c) cable is the
   accepted link-independent stop for now, and no hub or headset stop control or timeout is required (`NP-SW-001`
   `SWR-SS-08`). That acceptance holds only as far as the loss of power is itself a controlled end of stimulation, which
   `RISK-PWRSRC-01` and `OI-PWRSRC-11` say is not established yet. Until it is, a link hang during a session is an
@@ -281,7 +281,7 @@ dead link therefore cannot start or sustain stimulation. What it can do:
    RustSec scan of the three crates 0.13.5 brought is done too, by CI's OSV-Scanner run on `main` (§5.2.2).
 2. **Per-crate review** of the 99 other crates beyond RustSec. Most are `tokio`, `futures`, `windows` and `objc2`
    family crates whose defect history is wide; RustSec reports none.
-3. **The software safety class** (§3).
+3. **The [software safety class](GLOSSARY.md#software-safety-class)** (§3).
 4. ~~**Whether the hub has a link-independent stop**~~ Decided 2026-10-28 (§5.3, `SWR-SS-08`); what it rests on is
    `OI-PWRSRC-11`.
 5. Build-script and procedural-macro crates are outside the normal-dependency tree of §4.

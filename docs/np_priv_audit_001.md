@@ -16,7 +16,7 @@
 
 **Approved By:** Steve Hickman, CEO
 
-**References:** NP-PRIV-REM-001 Rev 1 STEP-21; NP-PRIV-001 Rev 1; NP-APP-TELEMETRY-001 Rev 2; NP-APP-ROADMAP-001 Rev 2; NP-FW-EMMC-001 Rev 1; NP-FW-EMMC-002 Rev 1; NP-FW-ANON-001 Rev 1; CLAUDE.md §5 (UHDR/SHDR), §6 (Consent Engine)
+**References:** [NP-PRIV-REM-001](np_priv_rem_001.md) Rev 1 STEP-21; [NP-PRIV-001](np_priv_001.pdf) Rev 1; [NP-APP-TELEMETRY-001](np_app_telemetry_001.md) Rev 2; [NP-APP-ROADMAP-001](np_app_roadmap_001.md) Rev 2; [NP-FW-EMMC-001](np_fw_emmc_001.docx) Rev 1; [NP-FW-EMMC-002](np_fw_emmc_002.md) Rev 1; [NP-FW-ANON-001](np_fw_anon_001.md) Rev 1; [CLAUDE.md](../CLAUDE.md) §5 (UHDR/SHDR), §6 (Consent Engine)
 
 **Related Issues:** —
 
@@ -36,13 +36,13 @@
 
 ### Summary
 
-The NeurOne iOS/Android app handles some of the most sensitive personal data a consumer device can produce — raw EEG waveforms, HRV time series, cardiac rhythm, stimulation response — for users managing conditions including depression, PTSD, TBI, Parkinson's disease, and Alzheimer's disease. The underlying architecture is strong: UHDR is encrypted on-device with a biometric-derived key NeurOne never holds, SHDR is strictly separated, and an on-device research anonymisation pipeline avoids transmitting raw UHDR to any server.
+The [NeurOne](GLOSSARY.md#neurone) iOS/Android app handles some of the most sensitive personal data a consumer device can produce — raw [EEG](GLOSSARY.md#eeg) waveforms, [HRV](GLOSSARY.md#hrv) time series, cardiac rhythm, stimulation response — for users managing conditions including depression, [PTSD](GLOSSARY.md#ptsd), [TBI](GLOSSARY.md#tbi), Parkinson's disease, and Alzheimer's disease. The underlying architecture is strong: [UHDR](GLOSSARY.md#uhdr) is encrypted on-device with a biometric-derived key NeurOne never holds, [SHDR](GLOSSARY.md#shdr) is strictly separated, and an on-device research anonymisation pipeline avoids transmitting raw UHDR to any server.
 
-**Jurisdiction scope:** Global — US (federal: FTC Act §5, FTC HBNR 16 CFR Part 318, HIPAA/HITECH for T2 clinical; state: BIPA IL, My Health My Data WA, CCPA/CPRA CA, and emerging state omnibus consumer privacy laws), EU/EEA GDPR, UK GDPR + DPA 2018, Canada PIPEDA + Quebec Law 25.
+**Jurisdiction scope:** Global — US (federal: [FTC](GLOSSARY.md#ftc) Act §5, FTC [HBNR](GLOSSARY.md#hbnr) [16 CFR Part 318](GLOSSARY.md#16-cfr-part-318), [HIPAA](GLOSSARY.md#hipaa)/HITECH for [T2](GLOSSARY.md#t2) clinical; state: [BIPA](GLOSSARY.md#bipa) IL, [My Health My Data](GLOSSARY.md#mhmd) WA, [CCPA](GLOSSARY.md#ccpa)/CPRA CA, and emerging state omnibus consumer privacy laws), EU/EEA [GDPR](GLOSSARY.md#gdpr), [UK GDPR](GLOSSARY.md#uk-gdpr) + [DPA 2018](GLOSSARY.md#data-protection-act-2018), Canada [PIPEDA](GLOSSARY.md#pipeda) + Quebec Law 25.
 
 **Total findings: 16** — 0 Critical, 5 High, 7 Medium, 4 Low.
 
-**Single highest-leverage change:** Lock and verify the SDK initialisation gate before any TestFlight or Play beta build ships. No analytics or crash reporting SDK touching a health app may initialise before consent. The FTC has taken enforcement action (GoodRx 2023, BetterHelp 2023, Premom 2023) based on pre-consent SDK initialisation patterns almost identical to what an unverified gate would produce.
+**Single highest-leverage change:** Lock and verify the [SDK](GLOSSARY.md#sdk) initialisation gate before any TestFlight or Play beta build ships. No analytics or crash reporting SDK touching a health app may initialise before consent. The FTC has taken enforcement action (GoodRx 2023, BetterHelp 2023, Premom 2023) based on pre-consent SDK initialisation patterns almost identical to what an unverified gate would produce.
 
 ---
 
@@ -54,7 +54,7 @@ The NeurOne iOS/Android app handles some of the most sensitive personal data a c
 
 **Where:** NP-APP-TELEMETRY-001 §2.1, §2.2; iOS app build  
 **Category:** Pure privacy failure (governance gap → downstream unauthorised use)  
-**Issue:** No analytics vendor and no crash reporter have been selected. Until a vendor is chosen and a DPA/BAA executed, the PrivacyInfo.xcprivacy manifest cannot be correctly completed, no SDK can be initialised in any test build, and the App Store privacy nutrition label cannot be accurately filed. Apple now rejects apps whose PrivacyInfo.xcprivacy declarations don't match the APIs accessed by included SDKs (Spring 2024 enforcement). A vendor selected at the last minute before TestFlight will compress DPA review, BAA negotiation, and PrivacyInfo.xcprivacy authoring into the same week as the TestFlight submission — a known recipe for privacy missteps.  
+**Issue:** No analytics vendor and no crash reporter have been selected. Until a vendor is chosen and a DPA/BAA executed, the PrivacyInfo.xcprivacy manifest cannot be correctly completed, no SDK can be initialised in any test build, and the App Store privacy nutrition label cannot be accurately filed. Apple now rejects apps whose PrivacyInfo.xcprivacy declarations don't match the [APIs](GLOSSARY.md#api) accessed by included SDKs (Spring 2024 enforcement). A vendor selected at the last minute before TestFlight will compress DPA review, [BAA](GLOSSARY.md#baa) negotiation, and PrivacyInfo.xcprivacy authoring into the same week as the TestFlight submission — a known recipe for privacy missteps.  
 **Reference:** Apple PrivacyInfo.xcprivacy requirements (Spring 2024); GDPR Art. 28 (processor contracts); FTC Act §5; NP-APP-TELEMETRY-001 §2 vendor requirements table  
 **Remediation:**  
 1. Complete vendor evaluation using the criteria table in NP-APP-TELEMETRY-001 §2.1 at Month 6 (before G1 gate) — not at Month 12 (app launch).  
@@ -73,7 +73,7 @@ The NeurOne iOS/Android app handles some of the most sensitive personal data a c
 **Reference:** "Third-party Free-for-all" anti-pattern; FTC Act §5; FTC HBNR 16 CFR Part 318; GDPR Art. 6, 7; NP-APP-TELEMETRY-001 §5  
 **Remediation:**  
 1. Implement `NeurOneConsentStore.hasCompletedConsent()` guard as the first line of any SDK initialisation call, using the code pattern specified in NP-APP-TELEMETRY-001 §5.  
-2. Add a CI test (XCTest / instrumented Android test) that: (a) launches the app in a reset state; (b) confirms no network calls are made before `consentCompleted()` fires; (c) confirms the analytics SDK and crash reporter are not initialised at cold start.  
+2. Add a CI test ([XCTest](GLOSSARY.md#xctest) / instrumented Android test) that: (a) launches the app in a reset state; (b) confirms no network calls are made before `consentCompleted()` fires; (c) confirms the analytics SDK and crash reporter are not initialised at cold start.  
 3. Add the SwiftLint / Android Lint rule from NP-APP-TELEMETRY-001 §7 to the linting configuration immediately — it should be in the repo before any analytics events are authored.  
 4. Run the crash reporter verification procedure (NP-APP-TELEMETRY-001 §6) and document results as OI-TEL-01 before TestFlight.
 
@@ -98,13 +98,13 @@ The NeurOne iOS/Android app handles some of the most sensitive personal data a c
 
 **Where:** NP-APP-ROADMAP-001 §9.3; NP-PRIV-001 Rev 2 HIGH-01; OI-PA-03  
 **Category:** Pure privacy failure + legal exposure (Illinois BIPA statutory damages)  
-**Issue:** The BIPA written release screen is specified in NP-APP-ROADMAP-001 §9.3 and is a binding engineering constraint, but it has not been implemented and OI-PA-03 (legal counsel review of the copy) remains open. BIPA provides a private right of action with statutory damages of $1,000–$5,000 per violation — the Facebook ($650M) and TikTok ($92M) settlements quantify the exposure scale. EEG waveforms are biometric information under BIPA 740 ILCS 14/10. Any Illinois resident who activates the device and runs a neurofeedback session without a BIPA-compliant written release creates individual liability. The app cannot ship to the US App Store without this screen being complete and legally reviewed, because geographic blocking at device activation is not an adequate substitute.  
+**Issue:** The BIPA written release screen is specified in NP-APP-ROADMAP-001 §9.3 and is a binding engineering constraint, but it has not been implemented and OI-PA-03 (legal counsel review of the copy) remains open. BIPA provides a private right of action with statutory damages of $1,000–$5,000 per violation — the Facebook ($650M) and TikTok ($92M) settlements quantify the exposure scale. EEG waveforms are biometric information under BIPA 740 [ILCS](GLOSSARY.md#ilcs) 14/10. Any Illinois resident who activates the device and runs a [neurofeedback](GLOSSARY.md#neurofeedback) session without a BIPA-compliant written release creates individual liability. The app cannot ship to the US App Store without this screen being complete and legally reviewed, because geographic blocking at device activation is not an adequate substitute.  
 **Reference:** BIPA 740 ILCS 14/15(b)(1)–(3); NP-APP-ROADMAP-001 §9.3; NP-PRIV-001 Rev 2 HIGH-01  
 **Remediation:**  
 1. Implement the BIPA written release screen using the approved copy in NP-APP-ROADMAP-001 §9.3 before any US App Store submission.  
 2. Resolve OI-PA-03: engage Illinois-qualified privacy counsel to review the BIPA release copy. Budget 2–4 weeks for legal review.  
 3. ~~Implement Illinois detection via device locale / IP geolocation.~~ **Superseded (see Update below): the screen is shown to ALL users with no location detection — the maximally conservative approach.**  
-4. Implement the graceful degradation path from NP-APP-ROADMAP-001 §9.3: if the user declines BIPA consent, EEG and closed-loop adaptive stimulation are disabled; the device still functions for PBM, VNS, audio, and visual. This must be tested before any US beta.  
+4. Implement the graceful degradation path from NP-APP-ROADMAP-001 §9.3: if the user declines BIPA consent, EEG and closed-loop adaptive stimulation are disabled; the device still functions for [PBM](GLOSSARY.md#pbm), [VNS](GLOSSARY.md#vns), audio, and visual. This must be tested before any US beta.  
 5. Add OI-PA-03 closure as a blocking gate for US App Store submission.
 
 **Update (2026-07-10) — RESOLVED (universal):** The biometric written-release screen is implemented on both platforms and shown to ALL users unconditionally — iOS `BIPADisclosureView` (gated only by `!bipaShown` in `NeurOneApp.swift`) and Android `BipaConsentScreen`. `RegionHelper.isLikelyIllinois` was deleted; no locale/IP/state detection remains (OI-PA-03 resolved). The retention/destruction policy is stated for all users in NP-PRIV-NOTICE-001 §10. Per NeurOne's most-privacy-protecting-globally principle, BIPA is the WHY but the control is global. The BIPA legal opinion (possession defense, scope) confirms scope and does **not** gate shipping the universal protection.
@@ -115,27 +115,27 @@ The NeurOne iOS/Android app handles some of the most sensitive personal data a c
 
 **Where:** SHDR data schema; NP-FW-EMMC-002 §G; NP-PRIV-001 Rev 2 HIGH-02  
 **Category:** Pure privacy failure (potential unauthorised use of consumer health data)  
-**Issue:** Washington's My Health My Data Act (MHMD, RCW 70.372) covers "consumer health data" — which explicitly includes data that is used to infer health-related characteristics. SHDR fields such as consumable session counts, device session count (even as an unsigned integer), and the `maintenance_alert` flag are counts of stimulation device usage that could reveal health management behaviour. docs/status/completed-decisions.md confirms `engagement_tier` replaces `session_sequence` in analytics, but the SHDR device session count (`device_session_count`, unsigned integer in NP-FW-EMMC-001) is still a raw integer in SHDR. MHMD requires standalone authorisation (separate from HIPAA consent), prohibits sale, and provides a private right of action with AG enforcement. NP-PRIV-001 Rev 2 HIGH-02 flags this but the regulatory analysis has not yet been obtained (docs/status/pending-decisions.md §13.4 open item: "Washington MHMD regulatory analysis — obtain before any Washington state device activation").  
+**Issue:** Washington's My Health My Data Act (MHMD, RCW 70.372) covers "consumer health data" — which explicitly includes data that is used to infer health-related characteristics. SHDR fields such as consumable session counts, device session count (even as an unsigned integer), and the `maintenance_alert` flag are counts of stimulation device usage that could reveal health management behaviour. docs/status/completed-decisions.md confirms `engagement_tier` replaces `session_sequence` in analytics, but the SHDR device session count (`device_session_count`, unsigned integer in NP-FW-EMMC-001) is still a raw integer in SHDR. MHMD requires standalone authorisation (separate from HIPAA consent), prohibits sale, and provides a private right of action with AG enforcement. NP-PRIV-001 Rev 2 HIGH-02 flags this but the regulatory analysis has not yet been obtained (docs/status/pending-decisions.md §13.4 [open item](GLOSSARY.md#open-item): "Washington MHMD regulatory analysis — obtain before any Washington state device activation").  
 **Reference:** Washington MHMD RCW 70.372; GDPR Art. 9 (inferrable health data); NP-PRIV-001 Rev 2 HIGH-02; docs/status/pending-decisions.md §13.4  
 **Remediation:**  
 1. Engage Washington-qualified privacy counsel for MHMD regulatory analysis before any US device activation (not just Washington state). Estimated cost: $5,000–8,000; timeline: 3–4 weeks.  
 2. Pending the legal analysis, apply the same coarsening principle that resolved the `session_sequence` issue in analytics: replace raw `device_session_count` (integer) in SHDR with a coarsened tier enum if the analysis determines the raw count is consumer health data.  
-3. Confirm with counsel whether the SHDR fleet upload on USB-C connect constitutes a "collection" or "sharing" of consumer health data under MHMD and, if so, whether the warranty consent flow (described in NP-FW-EMMC-002 §A) provides the required standalone authorisation.  
+3. Confirm with counsel whether the SHDR fleet upload on [USB-C](GLOSSARY.md#usb-c) connect constitutes a "collection" or "sharing" of consumer health data under MHMD and, if so, whether the warranty consent flow (described in NP-FW-EMMC-002 §A) provides the required standalone authorisation.  
 4. ~~Add the MHMD analysis completion as a blocking gate for device activation.~~ **Superseded (see Update): the MHMD user protections apply to all users now; the counsel analysis confirms scope and does not gate activation.**
 
-**Update (2026-07-10) — protections UNIVERSAL:** Per NeurOne's most-privacy-protecting-globally principle, the MHMD *user protections* are applied to every user, not gated to Washington: (1) **no-sale** of SHDR behavioral data (and all user data), stated unconditionally in NP-PRIV-NOTICE-001 §11; (2) the **standalone warranty-owner authorization** for SHDR uploads is separate/distinct from any HIPAA consent and is obtained from all warranty owners. Optional additional hardening (coarsening/suppressing `device_session_count` and consumable counts in SHDR per remediation #2) would likewise be applied uniformly to all users, never per-state. The WA counsel analysis confirms the "consumer health data" classification scope and does **not** gate the universal protections. See NP-PRIV-REM-001 STEP-35.
+**Update (2026-07-10) — protections UNIVERSAL:** Per NeurOne's most-privacy-protecting-globally principle, the MHMD *user protections* are applied to every user, not gated to Washington: (1) **no-sale** of SHDR behavioral data (and all user data), stated unconditionally in NP-PRIV-NOTICE-001 §11; (2) the **standalone warranty-owner authorization** for SHDR uploads is separate/distinct from any HIPAA consent and is obtained from all [warranty owners](GLOSSARY.md#warranty-owner). Optional additional hardening (coarsening/suppressing `device_session_count` and consumable counts in SHDR per remediation #2) would likewise be applied uniformly to all users, never per-state. The WA counsel analysis confirms the "consumer health data" classification scope and does **not** gate the universal protections. See NP-PRIV-REM-001 STEP-35.
 
 ---
 
 #### MEDIUM — Research consent UX four-layer onboarding not yet designed or tested
 
 **Where:** CLAUDE.md §6.2 (four-layer a priori consent); NP-APP-ROADMAP-001 §3  
-**Category:** Pure privacy failure (unawareness — consent not freely given if UX is coercive or confusing)  
-**Issue:** The four-layer research consent system (L1 contact, L2 category, L3 blanket, L4 results) is fully specified in CLAUDE.md §6.2 and is one of NeurOne's architectural differentiators. However, no UX design exists, no formative usability testing has been conducted, and there is no review of whether the layered consent UX meets GDPR Art. 7 requirements (freely given, specific, informed, unambiguous) in implementation — not just in specification. Common failure modes in layered consent UX: the "all on" option is visually prominent while "all off" requires additional steps ("Dark Patterns" anti-pattern); the L3 blanket consent irreversibility notice is displayed in small print or after the user has already tapped through; per-category selection (L2) feels like a dark pattern when categories are pre-selected. The POA (power of attorney) upload path (NP-PROC-POA-001) has no in-app UX at all.  
+**Category:** Pure privacy failure (unawareness — consent not freely given if [UX](GLOSSARY.md#ux) is coercive or confusing)  
+**Issue:** The four-layer research consent system (L1 contact, L2 category, L3 blanket, L4 results) is fully specified in CLAUDE.md §6.2 and is one of NeurOne's architectural differentiators. However, no UX design exists, no formative usability testing has been conducted, and there is no review of whether the layered consent UX meets GDPR Art. 7 requirements (freely given, specific, informed, unambiguous) in implementation — not just in specification. Common failure modes in layered consent UX: the "all on" option is visually prominent while "all off" requires additional steps ("Dark Patterns" anti-pattern); the L3 [blanket consent](GLOSSARY.md#blanket-consent) irreversibility notice is displayed in small print or after the user has already tapped through; per-category selection (L2) feels like a dark pattern when categories are pre-selected. The POA (power of attorney) upload path (NP-PROC-POA-001) has no in-app UX at all.  
 **Reference:** "Dark Patterns" anti-pattern; "Bundled Consent" anti-pattern; GDPR Art. 7 (consent); GDPR Rec. 32 (clear and plain language); NP-PRIV-REM-001 STEP-20; NP-PROC-POA-001  
 **Remediation:**  
 1. Engage a UX designer with consent UX experience to produce wireframes for the four-layer consent onboarding before any implementation begins.  
-2. Conduct formative usability testing with 5–8 participants (IEC 62366-1 §5.7 threshold for formative cycles). Test tasks: (a) "opt out of all research contact"; (b) "opt in to research for depression only"; (c) "find where to withdraw research consent after setup"; (d) read and understand the L3 irreversibility notice. Document pass/fail rates.  
+2. Conduct formative usability testing with 5–8 participants ([IEC 62366-1](GLOSSARY.md#iec-62366-1) §5.7 threshold for formative cycles). Test tasks: (a) "opt out of all research contact"; (b) "opt in to research for depression only"; (c) "find where to withdraw research consent after setup"; (d) read and understand the L3 irreversibility notice. Document pass/fail rates.  
 3. Verify that: no category is pre-selected at L2; "decline all" is as prominent as "accept all" at L3; the irreversibility notice text meets a Flesch–Kincaid grade level ≤ 8; the POA upload path is accessible from the L1 screen via a clearly labelled link.  
 4. Add OI-RES-01: "Research consent UX formative study — 5+ participants, L1–L4 task completion documented" as a gate for research consent system implementation.
 
@@ -143,9 +143,9 @@ The NeurOne iOS/Android app handles some of the most sensitive personal data a c
 
 #### MEDIUM — BLE GATT characteristics may transmit health data without audit trail
 
-**Where:** NP-APP-ROADMAP-001 §5 (GATT service definition); NP-APP-ROADMAP-001 §2 (WatchConnectivity relay)  
+**Where:** NP-APP-ROADMAP-001 §5 ([GATT](GLOSSARY.md#gatt) service definition); NP-APP-ROADMAP-001 §2 (WatchConnectivity relay)  
 **Category:** Pure privacy failure (data in transit scope exceeds documented minimum)  
-**Issue:** The GATT service definition in NP-APP-ROADMAP-001 §5 transmits `HRV_COHERENCE` (coherence score × 100 + RMSSD ms) and `PACER_PHASE` (inhale/exhale state) at 100ms and 5-second intervals. HRV RMSSD is a direct physiological measurement — it falls within UHDR under the 27-element classification table in NP-FW-EMMC-001 §12. The current spec says this NOTIFY characteristic is broadcast over BLE to any connected app client, including the Apple Watch app via WatchConnectivity. There is no documented scope limitation on who can connect to the GATT service, no encryption requirement beyond BLE pairing, and no audit trail that this characteristic was read.  
+**Issue:** The GATT service definition in NP-APP-ROADMAP-001 §5 transmits `HRV_COHERENCE` (coherence score × 100 + [RMSSD](GLOSSARY.md#rmssd) ms) and `PACER_PHASE` (inhale/exhale state) at 100ms and 5-second intervals. HRV RMSSD is a direct physiological measurement — it falls within UHDR under the 27-element classification table in NP-FW-EMMC-001 §12. The current spec says this NOTIFY characteristic is broadcast over [BLE](GLOSSARY.md#ble) to any connected app client, including the Apple Watch app via WatchConnectivity. There is no documented scope limitation on who can connect to the GATT service, no encryption requirement beyond BLE pairing, and no audit trail that this characteristic was read.  
 **Reference:** GDPR Art. 5(1)(f) (integrity and confidentiality); GDPR Art. 32 (security of processing); NP-FW-EMMC-001 §12 (UHDR classification); "Least Privilege" pattern  
 **Remediation:**  
 1. Document the intended consumers of each GATT characteristic. `HRV_COHERENCE` should only be readable by the paired user's iPhone app. The service specification should explicitly state that BLE bonding is required and that only the device bonded during setup may access NOTIFY characteristics.  
@@ -159,7 +159,7 @@ The NeurOne iOS/Android app handles some of the most sensitive personal data a c
 
 **Where:** NP-APP-ROADMAP-001 §4 (Watch phases 1–4)  
 **Category:** Pure privacy failure (data minimisation; third-party data scope)  
-**Issue:** The WatchConnectivity relay sends a subset of GATT data to the Apple Watch. Apple Watch platforms (watchOS, HealthKit, Workout context) have their own data retention and sharing behaviours that are outside NeurOne's control: (a) HealthKit may automatically record HRV and heart rate data from sessions if any app component calls `HKWorkoutSession` or `HKWorkoutBuilder` — even inadvertently; (b) watchOS may surface session data in Siri Suggestions or Handoff state; (c) the Apple Watch coherence score display (Phase 1) is visible on the wrist in any context — a side-channel disclosure in clinical or workplace settings. None of these downstream behaviours are currently addressed in any privacy document.  
+**Issue:** The WatchConnectivity relay sends a subset of GATT data to the Apple Watch. Apple Watch platforms (watchOS, HealthKit, Workout context) have their own data retention and sharing behaviours that are outside NeurOne's control: (a) HealthKit may automatically record HRV and [heart rate](GLOSSARY.md#heart-rate) data from sessions if any app component calls `HKWorkoutSession` or `HKWorkoutBuilder` — even inadvertently; (b) watchOS may surface session data in Siri Suggestions or Handoff state; (c) the Apple Watch coherence score display (Phase 1) is visible on the wrist in any context — a side-channel disclosure in clinical or workplace settings. None of these downstream behaviours are currently addressed in any privacy document.  
 **Reference:** "Purpose Creep" anti-pattern; GDPR Art. 28 (processors — Apple is a data processor for HealthKit); Apple HealthKit API agreement; NP-APP-ROADMAP-001 §9.1  
 **Remediation:**  
 1. Audit the Watch app implementation plan for any inadvertent use of HealthKit APIs (even indirect, via watchOS workout context). Confirm that `HKWorkoutSession` and `HKWorkoutBuilder` are never instantiated by the Watch app.  
@@ -188,7 +188,7 @@ The NeurOne iOS/Android app handles some of the most sensitive personal data a c
 
 **Where:** NP-APP-TELEMETRY-001 §6  
 **Category:** Pure privacy failure + security failure  
-**Issue:** NP-APP-TELEMETRY-001 §6 defines a manual verification procedure (intentionally trigger a crash, inspect the vendor UI) but there is no automated enforcement. Crash reporter configurations can be changed by a vendor SDK update, a library version bump, or a copy-paste from a Stack Overflow answer that re-enables payload capture. The manual procedure is documented as OI-TEL-01 but has no CI gate. A session runner crash — which is the most common crash path in a hardware-interfacing app — can have stack-local variables containing EEG band values, session parameters, or BLE payload buffers. If the crash reporter is misconfigured, these end up in the vendor's infrastructure.  
+**Issue:** NP-APP-TELEMETRY-001 §6 defines a manual verification procedure (intentionally trigger a crash, inspect the vendor [UI](GLOSSARY.md#ui)) but there is no automated enforcement. Crash reporter configurations can be changed by a vendor SDK update, a library version bump, or a copy-paste from a Stack Overflow answer that re-enables payload capture. The manual procedure is documented as OI-TEL-01 but has no CI gate. A [session runner](GLOSSARY.md#session-runner) crash — which is the most common crash path in a hardware-interfacing app — can have stack-local variables containing EEG band values, session parameters, or BLE payload buffers. If the crash reporter is misconfigured, these end up in the vendor's infrastructure.  
 **Reference:** "Full Payload Logging" anti-pattern; GDPR Art. 32; NP-APP-TELEMETRY-001 §6  
 **Remediation:**  
 1. Implement a CI test that builds the app in release mode with the crash reporter SDK included and verifies, via a mock network layer, that no request body, no local variable map, and no screenshot is transmitted in a simulated crash event.  
@@ -239,7 +239,7 @@ The NeurOne iOS/Android app handles some of the most sensitive personal data a c
 #### LOW — Minimum age gate threshold pending legal confirmation; no guardian pathway for T2
 
 **Where:** NP-APP-ROADMAP-001 §9.2; OI-PA-01; OI-PA-02  
-**Category:** Pure privacy failure (COPPA / GDPR Art. 8 compliance gap)  
+**Category:** Pure privacy failure ([COPPA](GLOSSARY.md#coppa) / GDPR Art. 8 compliance gap)  
 **Issue:** The minimum age gate is specified (16 years, with a checkbox declaration) but OI-PA-01 (legal counsel confirmation that 16 is the correct threshold) remains open. The threshold matters: COPPA applies to under-13; GDPR Art. 8 allows member states to set the threshold as low as 13 (Germany) or as high as 16 (many EU states); BIPA implicitly requires adult consent (18) for biometric data. A threshold of 16 may be wrong for some US states and correct for most EU states. Additionally, OI-PA-02 (guardian consent pathway for T2 minor patients) is open — the T2 clinical use case for paediatric neurological patients (Parkinson's, TBI rehabilitation) requires a different consent architecture.  
 **Reference:** COPPA 15 U.S.C. §6502; GDPR Art. 8; BIPA 740 ILCS 14/15(b); NP-APP-ROADMAP-001 §9.2  
 **Remediation:**  
@@ -258,7 +258,7 @@ The NeurOne iOS/Android app handles some of the most sensitive personal data a c
 **Remediation:**  
 1. Implement the SwiftLint / Android Lint rule from NP-APP-TELEMETRY-001 §7 immediately — this is a zero-cost prevention measure.  
 2. Add the following to the CI test suite before any TestFlight submission: (a) SDK gate test (no network calls before consent); (b) event property lint test (no prohibited string in analytics event name or value); (c) GATT output test (no UHDR-class raw value transmitted in any mock session event); (d) crash reporter payload test (no variable values in crash report body).  
-3. Run the privacy regression suite on every pull request, not just before release builds.
+3. Run the privacy regression suite on every [pull request](GLOSSARY.md#pull-request), not just before release builds.
 
 ---
 
@@ -266,9 +266,9 @@ The NeurOne iOS/Android app handles some of the most sensitive personal data a c
 
 **UHDR encryption architecture.** The biometric-derived AES-256-XTS key scheme (NP-FW-EMMC-001, updated by NP-FW-EMMC-002) is the right architecture for a health data device. NeurOne never holds the decryption key. If the company's servers are breached, user health data is not exposed. This is a genuine privacy-by-design choice that goes well beyond regulatory minimum and directly addresses the category of harm (operator access to health data) that the FTC has been enforcing against health apps.
 
-**SHDR/UHDR strict separation.** The two-partition eMMC architecture with separate encryption keys ensures that NeurOne's fleet telemetry (SHDR) is structurally isolated from user health data (UHDR). The 27-element classification table (NP-FW-EMMC-001 §12) is thorough and the boundary-case resolution rule ("when in doubt → UHDR") is the right default.
+**SHDR/UHDR strict separation.** The two-partition [eMMC](GLOSSARY.md#emmc) architecture with separate encryption keys ensures that NeurOne's fleet telemetry (SHDR) is structurally isolated from user health data (UHDR). The 27-element classification table (NP-FW-EMMC-001 §12) is thorough and the boundary-case resolution rule ("when in doubt → UHDR") is the right default.
 
-**On-device research anonymisation.** The architecture where anonymisation runs on-device, on demand, per study, using a signed study descriptor, is the correct approach. It means NeurOne cannot be compelled to produce raw UHDR even in response to a data request, because it genuinely does not have it.
+**On-device research anonymisation.** The architecture where anonymisation runs on-device, on demand, per study, using a signed [study descriptor](GLOSSARY.md#study-descriptor), is the correct approach. It means NeurOne cannot be compelled to produce raw UHDR even in response to a data request, because it genuinely does not have it.
 
 **Analytics telemetry policy is appropriately cautious.** NP-APP-TELEMETRY-001 correctly identifies the FTC precedents, specifies a one-vendor maximum, requires BAA, prohibits IDFA/GAID, and produces an explicit whitelist of permitted event properties. The `engagement_tier` coarsening is a good response to the `session_sequence` privacy finding.
 
@@ -282,13 +282,13 @@ The NeurOne iOS/Android app handles some of the most sensitive personal data a c
 
 ### What couldn't be reviewed
 
-**No app code exists yet.** This audit is necessarily specification-level, not code-level. When the first implementation sprint produces a working prototype — even a stub — a code-level privacy review should be conducted. OWASP MASVS (Mobile Application Security Verification Standard) provides the right framework for the implementation-level pass.
+**No app code exists yet.** This audit is necessarily specification-level, not code-level. When the first implementation sprint produces a working prototype — even a stub — a code-level privacy review should be conducted. [OWASP](GLOSSARY.md#owasp) [MASVS](GLOSSARY.md#masvs) (Mobile Application Security Verification Standard) provides the right framework for the implementation-level pass.
 
 **No vendor SDKs are present.** The privacy implications of the chosen analytics and crash reporter SDKs (their sub-processors, their own privacy manifests, their data retention terms) cannot be assessed until vendors are selected. OI-TEL-02 above addresses this.
 
 **Clinical consent engine UX.** No wireframes or implementation exist. The specification in CLAUDE.md §6.1 is thorough; the implementation risk is in the translation of that specification into screens that users actually understand and that courts and regulators would accept as meeting GDPR Art. 7 standards.
 
-**T2 clinical backend.** The FHIR R4 profile (NP-INT-FHIR-001), BAA template (NP-LEGAL-BAA-001), and T2 scripting API (NP-API-001, not yet authored) are separate from this audit's scope. NP-PRIV-AUDIT-001 covers the iOS/Android app client only.
+**T2 clinical backend.** The [FHIR](GLOSSARY.md#fhir) R4 profile (NP-INT-FHIR-001), BAA template (NP-LEGAL-BAA-001), and T2 scripting API (NP-API-001, not yet authored) are separate from this audit's scope. NP-PRIV-AUDIT-001 covers the iOS/Android app client only.
 
 ---
 

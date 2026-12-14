@@ -16,7 +16,7 @@
 
 **Approved By:** — (new document)
 
-**References:** CLAUDE.md §3 T2 additions (clinical tACS ≤4 mA 21-ch; sLORETA-guided HD-tDCS), §3 hard-limits table (150 mC/cm² per session DC; 40 µC/cm² per phase charge-balanced), §4.2 (safety architecture), §2.1 (every cost figure is a floor; `OI-COST-10`); **NP-HW-TCAP-001 Rev 2 §2, §3 (`REQ-TCAP-02`), §4 (`REQ-TCAP-04`, `REQ-TCAP-05`), §7, §8** (the cap-side half of this interface, and the item this document completes); NP-FW-HD-001 Rev 6 §6.3, §6.4, §7.1, §12; NP-NPPS-REF-001 Rev 15 §4.12, §4.13; NP-DT-001 §3.2.1 DI-SAFE-01, DI-SAFE-01a; NP-SW-001 Rev 8 §5.1 SW01-M03; NP-COST-001 Rev 3 §5, **§5.1**; NP-HW-HUB-001 Rev 6 §7.4 (Hub PCB; `OI-HUB-C16`'s crosspoint residual; **`OI-HUB-C19`'s boost-placement rule**); NP-DRV-SHELL-002 Rev 2 §3.5, §4.2, §4.3 (network N4; the PAN; the one parting-plane aperture); **NP-HW-EEGNET-001 §6.2 `REQ-NET-16`**; NP-HW-TCAP-001 §4.3, §5; NP-ART-001 Rev 3 §1, §2, §6 (OI-ART-06, OI-ART-08); NP-FAI-001 Rev 3 §2; NP-CONV-001 Rev 6 §4, §5, §6; **NP-REG-UPG-001 Rev 1 §4, §5, §7.3** (the T1 → T2 upgrade model, `OI-TACSDRV-06`); `firmware/hub_control/include/np_hub_config.h`, `np_hub_types.h`; `firmware/sloreta_hdtdcs/include/np_hd_config.h`
+**References:** [CLAUDE.md](../CLAUDE.md) §3 T2 additions (clinical tACS ≤4 mA 21-ch; sLORETA-guided HD-tDCS), §3 hard-limits table (150 mC/cm² per session DC; 40 µC/cm² per phase charge-balanced), §4.2 (safety architecture), §2.1 (every cost figure is a floor; `OI-COST-10`); **[NP-HW-TCAP-001](np_hw_tcap_001.md) Rev 2 §2, §3 (`REQ-TCAP-02`), §4 (`REQ-TCAP-04`, `REQ-TCAP-05`), §7, §8** (the cap-side half of this interface, and the item this document completes); [NP-FW-HD-001](np_fw_hd_001.md) Rev 6 §6.3, §6.4, §7.1, §12; [NP-NPPS-REF-001](np_npps_ref_001.md) Rev 15 §4.12, §4.13; [NP-DT-001](np_dt_001.md) §3.2.1 DI-SAFE-01, DI-SAFE-01a; [NP-SW-001](np_sw_001.md) Rev 8 §5.1 SW01-M03; [NP-COST-001](np_cost_001.md) Rev 3 §5, **§5.1**; [NP-HW-HUB-001](np_hw_hub_001.md) Rev 6 §7.4 (Hub PCB; `OI-HUB-C16`'s crosspoint residual; **`OI-HUB-C19`'s boost-placement rule**); [NP-DRV-SHELL-002](np_drv_shell_002.md) Rev 2 §3.5, §4.2, §4.3 (network N4; the PAN; the one parting-plane aperture); **[NP-HW-EEGNET-001](np_hw_eegnet_001.md) §6.2 `REQ-NET-16`**; [NP-HW-TCAP-001](np_hw_tcap_001.md) §4.3, §5; [NP-ART-001](np_art_001.md) Rev 3 §1, §2, §6 (OI-ART-06, OI-ART-08); [NP-FAI-001](np_fai_001.md) Rev 3 §2; [NP-CONV-001](np_conv_001.md) Rev 6 §4, §5, §6; **[NP-REG-UPG-001](np_reg_upg_001.md) Rev 1 §4, §5, §7.3** (the T1 → T2 upgrade model, `OI-TACSDRV-06`); [`firmware/hub_control/include/np_hub_config.h`](../firmware/hub_control/include/np_hub_config.h), `np_hub_types.h`; [`firmware/sloreta_hdtdcs/include/np_hd_config.h`](../firmware/sloreta_hdtdcs/include/np_hd_config.h)
 
 **Related Issues:** GitHub Issue #332 (`OI-TACS-02` — *"the 21-channel clinical tACS driver has no hardware source of truth and no costed BOM"*); `OI-TCAP-01`…`OI-TCAP-04`; `OI-TACS-01` (closed 2026-09-07, PR #318); PR #325
 
@@ -33,7 +33,7 @@
 > **Why this document exists.** `OI-TACS-02` has two halves. Half (i) — the electrode-to-channel
 > map — closed on 2026-09-09 with `NP-HW-TCAP-001` (Rev 1, now Rev 2), which specified the **cap** side of the
 > interface and said in its own §8 that *"the 21-channel driver's silicon, compliance voltage and
-> sense-path architecture"* were out of its scope. Half (ii) — the BOM — was **answered by a bound
+> sense-path architecture"* were out of its scope. Half (ii) — the [BOM](GLOSSARY.md#bom) — was **answered by a bound
 > and found under-scoped** (`NP-COST-001` §5.1, `NP-HW-TCAP-001` §7.3). What has never existed is
 > the thing the item's own title names first: **a hardware source of truth for the driver.**
 >
@@ -65,7 +65,7 @@
 | §6 | Verification the record already defines |
 | §7 | Cost: the item's remaining half, reported and not re-derived |
 
-**Out of scope:** the cap and its wiring (`NP-HW-TCAP-001`); HD-tDCS montage logic and sLORETA
+**Out of scope:** the cap and its wiring (`NP-HW-TCAP-001`); [HD-tDCS](GLOSSARY.md#hd-tdcs) montage logic and [sLORETA](GLOSSARY.md#sloreta)
 targeting (`NP-FW-HD-001`); protocol authoring (`NP-NPPS-REF-001` §4.12, §4.13); and **silicon
 selection** (`OI-TCAP-03`).
 
@@ -79,11 +79,11 @@ will have, its own fabrication package, its own incoming inspection and its own 
 which is `NP-ART-001` §1's test for an artifact. It appears in **no row** of `NP-ART-001` §2.
 
 That is the second instance of exactly the miss `OI-ART-06` asks about and `OI-ART-08` records for
-the T2 clinical electrode cap: *an artifact absent from the source lists does not appear in the
+the [T2](GLOSSARY.md#t2) clinical electrode cap: *an artifact absent from the source lists does not appear in the
 register.* Both were found by following a citation rather than by auditing §2.
 
 > **`REQ-TACSD-01`** — The driver stage is registered as **A16** in `NP-ART-001` §2.2, with its
-> siting marked undecided (§4.1). **If `OI-TACSDRV-01` sites it on the Hub PCB, A16 folds into A9
+> siting marked undecided (§4.1). **If `OI-TACSDRV-01` sites it on the Hub [PCB](GLOSSARY.md#pcb), A16 folds into A9
 > and the row is struck** — which is a legitimate outcome and is stated here so that the fold is a
 > recorded decision rather than a quiet disappearance.
 
@@ -101,14 +101,14 @@ register.* Both were found by following a citation rather than by auditing §2.
 
 ### 3.1 Two modalities, one stage
 
-`CLAUDE.md` §3's T2 additions put both tES modalities on this stage: *"Current sourcing: 21-ch tACS
+`CLAUDE.md` §3's T2 additions put both [tES](GLOSSARY.md#tes) modalities on this stage: *"Current sourcing: 21-ch [tACS](GLOSSARY.md#tacs)
 driver (already in T2) provides independently controlled channels — one per cap electrode, no
 sharing — **no additional stimulation hardware**."* So the envelope is the union of the two, per
 `NP-HW-TCAP-001` §4.1:
 
 | Modality | Per-channel ceiling | Concurrency | Source |
 |---|---|---|---|
-| Clinical tACS | **≤ 4 mA** peak, **0.5–100 Hz**, charge-balanced biphasic, arbitrary waveform (`sinusoidal`/`square`/`triangular`) | **up to 21, independent** | `NP-NPPS-REF-001` §4.12; `CLAUDE.md` §3 |
+| Clinical tACS | **≤ 4 mA** peak, **0.5–100 Hz**, [charge-balanced biphasic](GLOSSARY.md#charge-balanced-biphasic), arbitrary waveform (`sinusoidal`/`square`/`triangular`) | **up to 21, independent** | `NP-NPPS-REF-001` §4.12; `CLAUDE.md` §3 |
 | sLORETA HD-tDCS | **≤ 2 mA** DC, 30 s ramp | ≤ 5 (4×1 ring), 10 (bilateral) | `NP_HD_MAX_CURRENT_UA`; `NP-FW-HD-001` §7.1 |
 
 > **`REQ-TACSD-02`** — Every channel and its sense path is rated for **4 mA continuous**, and the
@@ -130,13 +130,13 @@ from is itself undetermined:
 
 - the **cap** electrode is an Ag/AgCl sintered 3.5 mm pellet (`NP-HW-TCAP-001` §2), and no
   impedance figure is stated for it in any document;
-- the auricular clip's contact window is `[500 Ω, 5000 Ω]` and cervical VNS's limit is 5 kΩ, but
+- the auricular clip's contact window is `[500 Ω, 5000 Ω]` and [cervical VNS](GLOSSARY.md#tcvns)'s limit is 5 kΩ, but
   those are **different electrodes on different tissue** and neither transfers;
 - 4 mA through a 5 kΩ contact is 20 V of electrode drop alone, so the answer is not obviously
-  small, and the T2 hub is a USB-C PD device whose rails are specified for other purposes
+  small, and the T2 hub is a [USB-C PD](GLOSSARY.md#usb-pd) device whose rails are specified for other purposes
   (`CLAUDE.md` §4.5).
 
-> **`OI-TACSDRV-02`** — Specify the T2 cap electrode impedance range and the driver's compliance
+> **`OI-TACSDRV-02`** — Specify the T2 cap [electrode impedance](GLOSSARY.md#electrode-impedance) range and the driver's compliance
 > voltage together. They are one decision: compliance follows from impedance × 4 mA plus headroom,
 > and **neither number exists today.** This also bounds A16.3's supply and is an input to the
 > siting decision (§4.1), because a boosted rail on a head-worn node is a different proposition
@@ -147,7 +147,7 @@ from is itself undetermined:
 `NP-HW-TCAP-001` §4.2 established that three stated limits **cannot all hold** on a 0.0962 cm²
 electrode: 2 mA per electrode (L1), 6.0 A/m² tissue current density (L2) and 40 µC/cm² per phase
 (L3). 2 mA is 34.6× L2; the 4 mA tACS ceiling exceeds L3 by 660× at 0.5 Hz and 3.3× at 100 Hz,
-because charge density is frequency-dependent and **no constant in the system expresses that
+because [charge density](GLOSSARY.md#charge-density) is frequency-dependent and **no constant in the system expresses that
 dependence.**
 
 > **`REQ-TACSD-04`** — The driver is specified to **4 mA** because that is the declared modality
@@ -168,9 +168,9 @@ Three candidate sitings exist in the record, none chosen:
 
 | Candidate | What favours it | What it costs |
 |---|---|---|
-| **Own T2 board** | Keeps a 21-channel analog stage off a board (`NP-HW-HUB-001` Rev 4) that `OI-HUB-C01…C19` already leaves undesigned; makes A16 a clean artifact with its own FAI | A board, an enclosure position and an interconnect |
-| **Hub PCB Rev C** | One board; the safety enable and the charge monitor already live hub-side | Folds 21 analog channels into a board with nineteen open items; A16 is struck and A9 absorbs the risk |
-| **Posterior aggregation node** | Where `NP-DRV-SHELL-002` network N4 already terminates the **EEG** side, *"sized by channel count (8 T1 / 21 T2)"* | Puts a 4 mA × 21 source on a head-worn node; and `OI-HUB-C16`'s residual — **tES current rating through the same analog crosspoint** — is unresolved and sits with `NP-DRV-SHELL-002`. ***Rev 2: the residual does not attach to this stage — §4.1.1 (b).*** |
+| **Own T2 board** | Keeps a 21-channel analog stage off a board (`NP-HW-HUB-001` Rev 4) that `OI-HUB-C01…C19` already leaves undesigned; makes A16 a clean artifact with its own [FAI](GLOSSARY.md#fai) | A board, an enclosure position and an interconnect |
+| **Hub PCB Rev C** | One board; the safety enable and the charge monitor already live hub-side | Folds 21 analog channels into a board with nineteen [open items](GLOSSARY.md#open-item); A16 is struck and A9 absorbs the risk |
+| **Posterior aggregation node** | Where `NP-DRV-SHELL-002` network N4 already terminates the **[EEG](GLOSSARY.md#eeg)** side, *"sized by channel count (8 [T1](GLOSSARY.md#t1) / 21 T2)"* | Puts a 4 mA × 21 source on a head-worn node; and `OI-HUB-C16`'s residual — **tES current rating through the same analog crosspoint** — is unresolved and sits with `NP-DRV-SHELL-002`. ***Rev 2: the residual does not attach to this stage — §4.1.1 (b).*** |
 
 > **`OI-TACSDRV-01`** — Site the stage. It is a **G1 (PCB layout)** decision and it changes which
 > artifact row owns the hardware, which risk register holds its hazards, and whose FAI inspects it.
@@ -201,7 +201,7 @@ That crosspoint is the **per-cluster mux on the shell sockets' `ELEC` contacts**
 `NP-HW-EEGNET-001` §6.2, and **`REQ-NET-16`** in that section terminates the tail at the PAN and
 routes it through ***"no pogo contact and no analog mux."*** `REQ-TCAP-02`'s identity map drives
 cap electrodes, not socket contacts. So the residual is still a live question, but it belongs to
-**T1-B/socket tES**, and it would attach here only if T2 stimulation were ever routed through socket
+**[T1-B](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d)/socket tES**, and it would attach here only if T2 stimulation were ever routed through socket
 `ELEC` contacts. Nothing in the record does that.
 
 > **A record conflict found on the way, recorded here and not resolved.** `NP-DRV-SHELL-002` §3.5
@@ -219,7 +219,7 @@ tail's termination at the PAN in either case, so:
 |---|---|---|
 | What crosses the boss for this stage | **21 analog drive lanes** at up to the compliance voltage, carrying 0.5–100 Hz stimulation current. That band is the EEG band (`NP-DRV-SHELL-002` §9.2), and it would share the aperture with the ADS1299's digital group | A compliance-supply pair, the `NP_SAFETY_EN_CLIN_STIM` line and a digital control/sense link |
 | Boss contact groups (`NP-DRV-SHELL-002` §4.3 lists four, segregated) | A **fifth**, analog group, in the one aperture §4.3 is trying to keep small | No new analog group |
-| Drive-lane length exposed to T2 TMS dB/dt | Tail **plus** the PAN-to-hub run outside the shield | Tail only |
+| Drive-lane length exposed to T2 [TMS](GLOSSARY.md#tms) [dB](GLOSSARY.md#db)/dt | Tail **plus** the PAN-to-hub run outside the shield | Tail only |
 | Where the cap connector (`OI-TCAP-05`) and A16.4 meet | On different boards, with the boss between them | **On the same board.** A16.4 and the cap-side connector become one interface |
 
 The magnetic-field argument is **neutral**. The current sources are linear stages with no magnetics,
@@ -228,7 +228,7 @@ the sources changes is the path the current takes, not how much of it there is.
 
 **(d) Q3 — switching magnetics stay outside the shield.** `OI-HUB-C19` put the 24 V vault boost on
 the Hub PCB for three reasons. Two of them transfer directly: **magnetics stay away from the
-inner-bowl fluxgates**, whose fluxgate/coil harness boss is co-sited with the PAN
+inner-bowl [fluxgates](GLOSSARY.md#fluxgate-magnetometer)**, whose fluxgate/coil harness boss is co-sited with the PAN
 (`NP-DRV-SHELL-002` §4.2), and **conversion loss lands on the fan-served side**. The recommendation
 follows the precedent and does not add to it. **Whether any new switching stage is needed at all
 depends on `OI-TACSDRV-02`.** The PAN is already the vault's 24 V PDN feed point, but a compliance
@@ -277,7 +277,7 @@ says how the upgrade is done**, and the answer changes Q1 and Q3:
 | Upgrade model | Effect on this recommendation |
 |---|---|
 | **New T2 unit** (trade-in or second purchase) | None. (e)1's "T1 carries a connector footprint" holds as written |
-| **Service conversion of the customer's T1 headset** | Every T1 unit must be **provisioned** to accept A16: a mounting position and connector at the PAN, the cap connector's shell opening, and the digital link and `NP_SAFETY_EN_CLIN_STIM` positions in the boss. The PAN is inside the shielded envelope under the boss, so fitting the board means opening the shell, which is heavier than the Tier B visit that `docs/reference/service-network.md`'s lever ZIF connectors were meant to avoid. The stack is aperture-limited (`NP-BIB-EMF-001`), so each conversion also needs its seams re-verified. **Q1 still holds, but (e)1's saving shrinks.** **Q3 weakens:** hub-side magnetics mean a conversion touches two assemblies, or every T1 hub carries the supply populated |
+| **Service conversion of the customer's T1 headset** | Every T1 unit must be **provisioned** to accept A16: a mounting position and connector at the PAN, the cap connector's shell opening, and the digital link and `NP_SAFETY_EN_CLIN_STIM` positions in the boss. The PAN is inside the shielded envelope under the boss, so fitting the board means opening the shell, which is heavier than the Tier B visit that `docs/reference/service-network.md`'s lever [ZIF](GLOSSARY.md#zif) connectors were meant to avoid. The stack is aperture-limited (`NP-BIB-EMF-001`), so each conversion also needs its seams re-verified. **Q1 still holds, but (e)1's saving shrinks.** **Q3 weakens:** hub-side magnetics mean a conversion touches two assemblies, or every T1 hub carries the supply populated |
 | **User-installed** | Not realistic at the PAN. Only snap-in tiles and the lens are user-serviceable |
 
 Separately from the hardware: fitting 510(k)-target hardware into a unit sold as an FDA-exempt
@@ -311,7 +311,7 @@ configuration was cleared. `docs/reference/regulatory-strategy.md` does not addr
 
 > **`OI-TACSDRV-01` stays OPEN.** Its question is now three narrower ones with a recommendation on
 > each (Q1 own board; Q2 PAN; Q3 hub-side magnetics or none). Its closure path is: **`OI-TACSDRV-06`
-> fixes the upgrade model**, the principal takes or rejects the recommendation in its light, and
+> fixes the upgrade model**, [the principal](GLOSSARY.md#the-principal) takes or rejects the recommendation in its light, and
 > Q2's condition is discharged by `OI-TACSDRV-04`. **Rev 3:** `OI-TACSDRV-06` now carries a
 > recommendation (`NP-REG-UPG-001` §7). If the principal takes it, the dependency is discharged
 > and `OI-TACSDRV-01` waits only on the principal's call on this subsection and on `OI-TACSDRV-04`.
@@ -341,12 +341,12 @@ configuration was cleared. `docs/reference/regulatory-strategy.md` does not addr
 ### 5.1 One enable bit for 21 channels
 
 `NP_SAFETY_EN_CLIN_STIM` gates the whole stage — both modalities, all 21 channels — and the safety
-MCU's `NP_SAFETY_MAX_CHANNELS` (14) counts enable lines, not electrodes, so the driver is **one**
+[MCU](GLOSSARY.md#mcu)'s `NP_SAFETY_MAX_CHANNELS` (14) counts enable lines, not electrodes, so the driver is **one**
 of them (`NP_SAFETY_CH_CLIN_STIM`).
 
 This is a coarse gate by design, and the design has a precedent that should be named rather than
-rediscovered: `OI-HUB-C07` decided that the cranial PBM safety enable is **one Class C policy bit**,
-with per-cluster gates retained as IEC 62304 **Class B availability gates in series with it**
+rediscovered: `OI-HUB-C07` decided that the cranial [PBM](GLOSSARY.md#pbm) safety enable is **one Class C policy bit**,
+with per-cluster gates retained as [IEC 62304](GLOSSARY.md#iec-62304) **Class B availability gates in series with it**
 (`NP-HW-HUB-001` Rev 4 §7.2.1).
 
 > **`REQ-TACSD-06`** — Any per-channel disable the driver provides is a **Class B availability
@@ -359,11 +359,11 @@ with per-cluster gates retained as IEC 62304 **Class B availability gates in ser
 Because both modalities share the enable, the Class C charge monitor runs **both** checks on this
 channel (`NP-SW-001` §5.1 SW01-M03, `OI-CHARGE-05`):
 
-- **DC (HD-tDCS):** accumulate commanded charge per electrode, cut at **150 mC/cm² × declared
+- **DC (HD-tDCS):** accumulate [commanded charge](GLOSSARY.md#commanded-dose) per electrode, cut at **150 mC/cm² × declared
   area** (DI-SAFE-01);
 - **charge-balanced (clinical tACS):** per-heartbeat predicate on **charge per phase**, cut at
   **40 µC/cm² × declared area** (DI-SAFE-01a) — no session integral, because net charge is ~zero;
-- **fail-closed:** an electrical channel whose waveform class was never declared is held out of
+- **fail-closed:** an electrical channel whose [waveform class](GLOSSARY.md#waveform-class) was never declared is held out of
   `granted_mask`.
 
 > **`REQ-TACSD-07`** — The driver must make its waveform class **declarable per session**, because
@@ -373,13 +373,13 @@ channel (`NP-SW-001` §5.1 SW01-M03, `OI-CHARGE-05`):
 
 ### 5.3 Commanded, never measured
 
-Both ceilings are **commanded-dose** limits — what the protocol asked for, never an ADC reading —
+Both ceilings are **commanded-dose** limits — what the protocol asked for, never an [ADC](GLOSSARY.md#adc) reading —
 and `NP-SW-001` Rev 8 records the reason as **signature independence, not privacy**: a measured
 value cannot be signed in advance, so a Class C cutoff keyed to one would inherit Class B
 integrity.
 
 > **`REQ-TACSD-08`** — A16.2's sense path therefore exists for **`OI-FMEA-09`'s
-> commanded-versus-delivered cross-check and its SHDR divergence flag**, not to feed the interlock.
+> commanded-versus-delivered cross-check and its [SHDR](GLOSSARY.md#shdr) divergence flag**, not to feed the interlock.
 > Specifying it as the interlock's input would undo the decision above. Its accuracy requirement
 > follows from the divergence threshold `OI-FMEA-09` sets, which is **not yet set**.
 
@@ -412,7 +412,7 @@ DRAFT), F2 (no silicon, no compliance voltage, no dimension) and F4 (no risk reg
 
 - it **cannot be priced** — the 2026-08-05 decision records *"no sourcing document, no BOM line,
   and no named silicon,"* the analog counterpart of `OI-HEXTILE-02`;
-- it **is bounded** — a **$305/channel** materiality threshold (Pro Entry binds) against a
+- it **is bounded** — a **$305/channel** materiality threshold ([Pro Entry](GLOSSARY.md#pro-entry) binds) against a
   record-derived **≤$26.75/channel** ceiling, a factor of 11, so the delta cannot flip either Pro
   row; **stated falsifiably**, and selection above $305/channel reopens it;
 - it is **under-scoped** — if the 16-channel baseline never had a BOM line, the uncosted quantity
@@ -458,7 +458,7 @@ first — *no hardware source of truth* — is what this document supplies.
 | **OI-TACSDRV-03** | Register **A16** in `NP-ART-001` §2 and give it a per-artifact risk register once `OI-TACSDRV-01` decides whether it is its own artifact or part of A9. Second instance of the `OI-ART-06` miss, after `OI-ART-08`'s cap. **Rev 2:** if §4.1.1's recommendation is taken, A16 stays its own artifact. Its host, the **PAN**, is also missing from `NP-ART-001` §2, which makes a **third** instance, and it is recorded here rather than raised separately | Systems | `NP-FAI-TACSDRV-001` F4 |
 | **OI-TACSDRV-04** | **The PAN has no thermal budget, and §4.1.1's Q2 recommendation depends on one.** Worst-case source dissipation is about **V_c × 84 mA** (~3.4 W at the 40 V that 4 mA into `NP-HW-TCAP-001` §4.3's 10 kΩ abort threshold implies), at the occiput, inside the shield. It needs (i) a PAN rejection figure against the 42 °C scalp limit and (ii) V_c from `OI-TACSDRV-02`, or a tracking-supply architecture from `OI-TCAP-03`. **If the PAN cannot reject the dissipation, Q2 falls to the Hub PCB** and the parting-plane boss must carry 21 analog drive lanes. **Time-boxed:** it must be answered, or the boss contact layout provisioned for the hub fallback, before **MECH-1** tools the boss | Thermal + EE Lead | `OI-TACSDRV-01`; **MECH-1** |
 | **OI-TACSDRV-05** | **`NP-DRV-SHELL-002` §3.5 sizes N4 at "~21 scalp for T2" through the socket mux, but `NP-HW-TCAP-001` §5 / `NP-HW-EEGNET-001` `REQ-NET-16` route the T2 electrodes on a cap tail that bypasses N4.** Either N4's T2 sizing refers to a socket-borne T2 electrode set that no document specifies, or it is stale. Found while doing the §4.1.1 analysis. SHELL-002's to reconcile | ME + EE Lead | `NP-DRV-SHELL-002` N4 sizing; `OI-HUB-C16` residual scope |
-| ~~**OI-TACSDRV-06**~~ | **CLOSED 2026-09-23 (Rev 4): DECIDED by the principal, (a) new unit, with module carry-over** (`NP-REG-UPG-001` Rev 2 §7.0). No T1 unit is converted by the depot, a partner or the user, and none is upgraded piecemeal. The modules a purchaser bought carry over to the T2 they buy. Consequences are applied in `NP-REG-UPG-001` §7.4. The follow-on work is `REQ-UPG-01…03` and `OI-UPG-01`, `-02` and `-04…07` there. *Original text follows.* **Define the T1 → T2 upgrade path. The record assumes one exists and never specifies it** (§4.1.1 (g)). `NP-THERM-COOL-001` Rev 6 aligned the T1 thermal block *"so a customer upgrading T1 → T2 meets the same usage limit,"* and `CLAUDE.md` §2.2 includes a charger at every upgrade, but no document says whether T2 is a **new unit**, a **service conversion** of the customer's T1 headset, or **user-installed parts**. The answer decides (i) what every T1 unit must be provisioned with for A16, including the PAN mounting and connector, the cap connector's shell opening and the boss positions; (ii) whether §4.1.1 Q3's hub-side magnetics survive, since a conversion would touch two assemblies; (iii) whether a conversion that opens the shielded envelope needs its seams re-verified, and by which service tier; and (iv) the **regulatory status of a wellness unit converted to a 510(k) configuration**, which `docs/reference/regulatory-strategy.md` does not address. It reaches beyond A16: every T2 addition that lives in the shell or hub faces the same question. **Rev 3 — ANALYSED, RECOMMENDED, NOT DECIDED (`NP-REG-UPG-001`).** **Recommendation: (a) new unit.** T2 is built, tested, labelled and released as T2, trade-in is a commercial option, and no T1 unit is converted by the depot, a partner or the user. Answers to (i)–(iv): **(i)** T1 carries no populated T2 content, only what the shared tooling makes anyway. Conversion would need more than this row listed, because the PAN's ADS1299 bank is itself tier-sized (8 vs 21) on the laminated L1. **(ii)** Q3 survives. **(iii)** Users already open the parting plane for tile swaps, so the seam is not the issue. A conversion touches the boss and, for TMS, the never-opened outer bowl. It is manufacturing, so it could only be done at the **depot**, never at Tier B. **(iv)** §6 of that document sets out the regulatory consequences of each path, and seven questions go to the existing RISK-03 counsel engagement (`OI-UPG-02`). Correction: the phrase *"the cap connector's shell opening"* above assumed an opening nothing in the record specifies (§4.1.1 (g), Rev 3 note). ~~Stays OPEN until the principal takes or rejects the recommendation~~ **Taken, Rev 4** | Product + Regulatory + ME | — (was: `OI-TACSDRV-01`; T1 shell and hub provisioning) |
+| ~~**OI-TACSDRV-06**~~ | **CLOSED 2026-09-23 (Rev 4): DECIDED by the principal, (a) new unit, with module carry-over** (`NP-REG-UPG-001` Rev 2 §7.0). No T1 unit is converted by the depot, a partner or the user, and none is upgraded piecemeal. The modules a purchaser bought carry over to the T2 they buy. Consequences are applied in `NP-REG-UPG-001` §7.4. The follow-on work is `REQ-UPG-01…03` and `OI-UPG-01`, `-02` and `-04…07` there. *Original text follows.* **Define the T1 → T2 upgrade path. The record assumes one exists and never specifies it** (§4.1.1 (g)). `NP-THERM-COOL-001` Rev 6 aligned the T1 thermal block *"so a customer upgrading T1 → T2 meets the same usage limit,"* and `CLAUDE.md` §2.2 includes a charger at every upgrade, but no document says whether T2 is a **new unit**, a **service conversion** of the customer's T1 headset, or **user-installed parts**. The answer decides (i) what every T1 unit must be provisioned with for A16, including the PAN mounting and connector, the cap connector's shell opening and the boss positions; (ii) whether §4.1.1 Q3's hub-side magnetics survive, since a conversion would touch two assemblies; (iii) whether a conversion that opens the shielded envelope needs its seams re-verified, and by which service tier; and (iv) the **regulatory status of a wellness unit converted to a [510(k)](GLOSSARY.md#510k) configuration**, which `docs/reference/regulatory-strategy.md` does not address. It reaches beyond A16: every T2 addition that lives in the shell or hub faces the same question. **Rev 3 — ANALYSED, RECOMMENDED, NOT DECIDED (`NP-REG-UPG-001`).** **Recommendation: (a) new unit.** T2 is built, tested, labelled and released as T2, trade-in is a commercial option, and no T1 unit is converted by the depot, a partner or the user. Answers to (i)–(iv): **(i)** T1 carries no populated T2 content, only what the shared tooling makes anyway. Conversion would need more than this row listed, because the PAN's ADS1299 bank is itself tier-sized (8 vs 21) on the laminated L1. **(ii)** Q3 survives. **(iii)** Users already open the parting plane for tile swaps, so the seam is not the issue. A conversion touches the boss and, for TMS, the never-opened outer bowl. It is manufacturing, so it could only be done at the **depot**, never at Tier B. **(iv)** §6 of that document sets out the regulatory consequences of each path, and seven questions go to the existing RISK-03 counsel engagement (`OI-UPG-02`). Correction: the phrase *"the cap connector's shell opening"* above assumed an opening nothing in the record specifies (§4.1.1 (g), Rev 3 note). ~~Stays OPEN until the principal takes or rejects the recommendation~~ **Taken, Rev 4** | Product + Regulatory + ME | — (was: `OI-TACSDRV-01`; T1 shell and hub provisioning) |
 
 > Items owned elsewhere and deliberately not duplicated: **`OI-TCAP-01`** (the three unsatisfiable
 > limits), **`OI-TCAP-03`** (silicon), **`OI-TCAP-04`** (cost re-scope), **`OI-TCAP-05`**
@@ -471,7 +471,7 @@ first — *no hardware source of truth* — is what this document supplies.
 
 - **The cap side of this interface:** `docs/np_hw_tcap_001.md`
 - **Cost position:** `docs/np_cost_001.md` §5, §5.1 — read before quoting any figure
-- **Charge ceilings:** `docs/np_dt_001.md` §3.2.1; `docs/np_sw_001.md` §5.1
+- **[Charge ceilings](GLOSSARY.md#charge-ceiling):** `docs/np_dt_001.md` §3.2.1; `docs/np_sw_001.md` §5.1
 - **Montage and targeting firmware:** `docs/np_fw_hd_001.md`
 - **Protocol grammar:** `docs/np_npps_ref_001.md` §4.12, §4.13
 - **Artifact register:** `docs/np_art_001.md` §2.2 (A16), §6

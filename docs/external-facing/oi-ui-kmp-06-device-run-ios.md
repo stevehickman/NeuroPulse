@@ -23,7 +23,7 @@ it for the simulator and launches it once (launch only, nothing driven). **Nothi
 
 **Blocked, with owner (not guessed).** The App ID `life.neurone.app` and its provisioning profile are in an Apple Developer account
 that the repository does not name; whether they exist is **open** (question 5 of
-`docs/human-input/oi-ui-kmp-05-swift-app-retirement-plan.md`). Owner: the principal / the Apple Developer account holder. A signed
+`docs/human-input/oi-ui-kmp-05-swift-app-retirement-plan.md`). Owner: [the principal](../GLOSSARY.md#the-principal) / the Apple Developer account holder. A signed
 device build under the shipping id, and TestFlight, wait on that answer. A device run under a tester's own id is possible and is
 reported as such in C0.
 
@@ -37,25 +37,25 @@ reported as such in C0.
 - [ ] Run C1 and C2 (language: Settings → General → Language in the simulator, es-419 and zh-Hans). **Rotate** to both landscapes
       (iPhone) and to every orientation (iPad simulator): layout holds, nothing clipped. iPad: side rail from 600 dp, content width about 840 dp.
 - [ ] C7 backup: the file appears under the simulator's Files app, in the app's Documents folder (file sharing is on). Record **what the
-      Files app shows of the UHDR folder** (a known open question, `OI-EDF-01`).
+      Files app shows of the [UHDR](../GLOSSARY.md#uhdr) folder** (a known open question, `OI-EDF-01`).
 - [ ] C8 erase: record that the phone erase control is absent (`OI-PRIV-78`), and what removing the app leaves.
 - [ ] Mark C3 (gate), C4 to C6 (hub) **not run on the simulator**: it has no Secure Enclave, background scheduler or radio.
 
 ## I2. Real iPhone
 
-Needs a Mac with Xcode 16.4 or newer, JDK 17+, Rust, bun and XcodeGen; an iPhone on **iOS 17 or later** with a passcode.
+Needs a Mac with Xcode 16.4 or newer, [JDK](../GLOSSARY.md#jdk) 17+, [Rust](../GLOSSARY.md#rust), bun and XcodeGen; an iPhone on **iOS 17 or later** with a passcode.
 
 - [ ] Copy `app/NeurOneUI/iosApp/Signing.local.xcconfig.example` to `Signing.local.xcconfig` (git-ignored) and set **your Team ID**
       **(human supplies; never commit it)**. A Team set only in Xcode is lost at the next `xcodegen generate`.
 - [ ] `xcodegen generate --spec project.yml`; open `NeurOneUI.xcodeproj`. **Shipping id:** keep `life.neurone.app` only if your team owns that App ID.
       **Own id:** edit `PRODUCT_BUNDLE_IDENTIFIER` in `project.yml` for your test build only, and record it in C0 (do not commit it).
-- [ ] Do not add HealthKit (retired). Confirm the generated `Info.plist` has the Bluetooth usage string, the Face ID string,
+- [ ] Do not add HealthKit (retired). Confirm the generated `Info.plist` has the [Bluetooth](../GLOSSARY.md#bluetooth) usage string, the Face ID string,
       `UIBackgroundModes: processing` and `BGTaskSchedulerPermittedIdentifiers: life.neurone.ui.backup` (they come from `project.yml`).
-- [ ] Build to the **iPhone** (not a simulator). First launch: trust the developer certificate (Settings → General → VPN & Device Management).
+- [ ] Build to the **iPhone** (not a simulator). First launch: trust the developer certificate (Settings → General → [VPN](../GLOSSARY.md#vpn) & Device Management).
 - [ ] Run C1, C2, C7, C8, C9.
-- [ ] **Presence gate:** with `OFFER_PRESENCE_GATE` set to `true` in a test build only (`IosPlatformServices.kt`), run **every box in
+- [ ] **[Presence gate](../GLOSSARY.md#presence-gate):** with `OFFER_PRESENCE_GATE` set to `true` in a test build only (`IosPlatformServices.kt`), run **every box in
       `../human-input/oi-pres-07-ios-device-run.md`** and record them there. That file is brought up to date by #1276: `OI-PRIV-19` is closed, #935 is fixed and #936 is decided.
-- [ ] **Bluetooth (CoreBluetooth).** With a hub: the first launch that scans asks "NeurOne would like to use Bluetooth" with the
+- [ ] **Bluetooth (CoreBluetooth).** With a hub: the first launch that scans asks "[NeurOne](../GLOSSARY.md#neurone) would like to use Bluetooth" with the
       string above, once. Deny it: the app says Bluetooth is off for NeurOne and points to Settings; allow it from Settings and it works. Then C4 to C6.
 - [ ] **Notifications:** allow; the reminder text must not carry health data on the lock screen. Record *Show Previews* (C-rules).
 - [ ] **Background:** background the app for 10 minutes mid-link; return: it reconnects or says it lost the hub. The automatic backup
@@ -70,6 +70,6 @@ has them, a TestFlight run repeats I2 on the shipping id.
 ## I4. Record
 
 C0 with the Xcode version, iOS version, device model, whether the bundle id was the shipping one, and Console.app lines filtered on
-`NeurOne` for any Keychain or CoreBluetooth error (`errSec…`, `CBError`), read for health data first (there should be none).
+`NeurOne` for any [Keychain](../GLOSSARY.md#keychain) or CoreBluetooth error (`errSec…`, `CBError`), read for health data first (there should be none).
 
 **Where the user documents are (box C1):** In the app bundle: `NeurOneUI.app/user-docs/` (on the simulator: `xcrun simctl get_app_container booted life.neurone.app`).

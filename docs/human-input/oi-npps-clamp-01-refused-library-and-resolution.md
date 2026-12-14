@@ -6,22 +6,22 @@
 
 **From:** App + Firmware engineering
 
-**To:** the principal (questions 1 to 3). No clinical or regulatory addressee is named; question 1 may need one.
+**To:** [the principal](../GLOSSARY.md#the-principal) (questions 1 to 3). No clinical or regulatory addressee is named; question 1 may need one.
 
-**Open item:** `OI-NPPS-CLAMP-01` in `docs/status/pending-decisions.md`; `NP-NPPS-REF-001` `REQ-NPPS-33`.
+**[Open item](../GLOSSARY.md#open-item):** `OI-NPPS-CLAMP-01` in `docs/status/pending-decisions.md`; `NP-NPPS-REF-001` `REQ-NPPS-33`.
 
 Nothing in the repository acts on an answer to any question here. No protocol file, limit value, range or wire
 field was changed to make a protocol compile.
 
 ## What is already decided and done
 
-The principal's rule (2026-11-11): no silent clamping anywhere, and PBM duty is refused above 25 % for now
+The principal's rule (2026-11-11): no silent clamping anywhere, and [PBM](../GLOSSARY.md#pbm) duty is refused above 25 % for now
 (interim, `OI-HEXTILE-31`). The hub was changed first (`NP-FW-HUB-001` `REQ-FWHUB-78`). The shared compiler
 (`common/npps-core`) now refuses every value it used to clamp, wrap or cut (`REQ-NPPS-33`).
 
 ## Question 1: nine shipped protocols state continuous wave and are refused
 
-Continuous wave is 100 % duty. Until this change the compiler wrote a CW block with the duty register at `0x32`
+[Continuous wave](../GLOSSARY.md#cw) is 100 % duty. Until this change the compiler wrote a CW block with the duty register at `0x32`
 (25 %) and frequency code 0, and signed it. It now refuses a duty above 25 %, as the validator already did, so
 these do not compile. Each was compiled before and after the change with the same inputs.
 
@@ -32,9 +32,9 @@ these do not compile. Each was compiled before and after the change with the sam
 | `clinical-04-pbm-depression-schiffer.npps` | PBM — Depression (Schiffer 2009, high-irradiance) | `pbm_transcranial`, CW, duty 100 % | compiled, duty written as 25 % |
 | `clinical-05-pbm-anxiety-maiello.npps` | PBM — Anxiety (Maiello 2019, low-irradiance CW) | `pbm_transcranial`, CW, duty 100 % | compiled, duty written as 25 % |
 | `clinical-05-pbm-anxiety-wang.npps` | PBM — Anxiety (Wang 2023, high-irradiance) | `pbm_transcranial`, CW, duty 100 % | compiled, duty written as 25 % |
-| `clinical-06-pbm-tbi.npps` | PBM — TBI (chronic) + Intranasal (Naeser 2011/2014) | `pbm_transcranial` (and `pbm_intranasal`), CW, duty 100 % | compiled, duty written as 25 % |
+| `clinical-06-pbm-tbi.npps` | PBM — [TBI](../GLOSSARY.md#tbi) (chronic) + Intranasal (Naeser 2011/2014) | `pbm_transcranial` (and `pbm_intranasal`), CW, duty 100 % | compiled, duty written as 25 % |
 | `clinical-09-pbm-stroke-rehab.npps` | PBM — Stroke (chronic rehab) | `pbm_transcranial` (and `pbm_intranasal`), CW, duty 100 % | compiled, duty written as 25 % |
-| `04-memory-boost.npps` | Memory Boost | CW, duty 100 % (and 250 mW/cm² on the 1064 nm channel, which delivers 28) | already refused, for the irradiance |
+| `04-memory-boost.npps` | Memory Boost | CW, duty 100 % (and 250 mW/cm² on the 1064 nm channel, which delivers 28) | already refused, for the [irradiance](../GLOSSARY.md#irradiance) |
 | `clinical-03-pbm-alzheimers-1064.npps` | PBM — Alzheimer's 1064nm (deep-cortical channel) | CW, duty 100 % (and 100 mW/cm² on the 1064 nm channel) | already refused, for the irradiance |
 
 The composite `Full Multi-Modal RCT` layers one of these and is refused with it; it was already refused for two
@@ -61,14 +61,14 @@ compiles already did not run them. Assumed: no build shipped that compiles witho
 
 The descriptor carries PBM and visual frequency as whole Hz in one byte. A frequency of 0.5 Hz, the smallest the
 validator accepts, is written as 1 Hz; 7.83 Hz as 8 Hz. Irradiance, duty, current and level are likewise rounded
-to their register step (1.58 mW/cm² at 403 mW/cm² full scale, 0.5 %, 1 µA, 0.5 dB). The compiler now refuses a
+to their register step (1.58 mW/cm² at 403 mW/cm² full scale, 0.5 %, 1 µA, 0.5 [dB](../GLOSSARY.md#db)). The compiler now refuses a
 value that would be written as 0, and nothing else: a rounded value is still signed with no word.
 
 - **A. Accept rounding to the nearest step and document the step per field** (done in `NP-NPPS-REF-001` §4 for
   the fields changed here). Cost: a 0.5 Hz PBM block runs at 1 Hz.
 - **B. Refuse a PBM or visual frequency that is not a whole number of Hz.** Cost: the validator's 0.5 Hz minimum
   becomes 1 Hz in effect. No shipped protocol states a fractional PBM or visual frequency.
-- **C. Widen the field** (as VNS frequency was widened to 32-bit mHz). Cost: a wire-format change on both ends
+- **C. Widen the field** (as [VNS](../GLOSSARY.md#vns) frequency was widened to 32-bit mHz). Cost: a wire-format change on both ends
   and in the tile firmware's frequency code.
 
 ## Question 3: an audio beat the validator accepts and the wire cannot carry
@@ -85,7 +85,7 @@ above it and now refuses. So 66 to 100 Hz validates and then does not compile.
 
 Recorded 2026-11-12 at the principal's request; it needs no ruling now.
 
-The hub refuses at upload a cervical VNS block that is no longer than the library's ramp-up plus ramp-down (10 s + 5 s) and a block over 65,535 whole seconds (hub reasons 41 and 42; `NP-FW-HUB-001` `REQ-FWHUB-78` (k)). They are structural checks, not limits. The core only names those refusals after the hub makes them, so a descriptor the core signs can still be refused at upload for either length. Closing the gap means the compiler refuses both by name before signing, which needs the cervical library's ramp lengths (carried as shared constants or read from one source). Not built; the full text is `docs/status/pending-decisions.md` `OI-NPPS-CLAMP-01` (h).
+The hub refuses at upload a [cervical VNS](../GLOSSARY.md#tcvns) block that is no longer than the library's ramp-up plus ramp-down (10 s + 5 s) and a block over 65,535 whole seconds (hub reasons 41 and 42; `NP-FW-HUB-001` `REQ-FWHUB-78` (k)). They are structural checks, not limits. The core only names those refusals after the hub makes them, so a descriptor the core signs can still be refused at upload for either length. Closing the gap means the compiler refuses both by name before signing, which needs the cervical library's ramp lengths (carried as shared constants or read from one source). Not built; the full text is `docs/status/pending-decisions.md` `OI-NPPS-CLAMP-01` (h).
 
 ## What I need back
 

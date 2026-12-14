@@ -1,8 +1,8 @@
 # Electrical & Magnetic Neuromodulation Protocols for Human Neurological Conditions
 ## TMS · taVNS/VNS · tDCS · tACS
 
-**Sources:** NeurOne curated research databases (PRs #165–167) — `docs/NeurOne_TMS_database.tsv` (236 studies), `docs/NeurOne_VNS_database.tsv` (217), `docs/NeurOne_tACS_database.tsv` (108), `docs/tdcs_database_full.csv` (237). Result legend across all four: green ☺ = positive, yellow ☺ (modest)/mixed = unclear, red ☹ = negative/null; ⚔ ref = methodology/guideline.
-**Method:** Human studies extracted with full stimulation parameters and outcome. Protocols reflect what converges across the *higher-quality* studies (pivotal RCTs, FDA-cleared paradigms, meta-analyses) and explicitly down-weight or flag the well-documented negative trials. Companion to `docs/pbm_neuro_protocols.md` (photobiomodulation).
+**Sources:** [NeurOne](GLOSSARY.md#neurone) curated research databases (PRs #165–167) — `docs/NeurOne_TMS_database.tsv` (236 studies), `docs/NeurOne_VNS_database.tsv` (217), `docs/NeurOne_tACS_database.tsv` (108), `docs/tdcs_database_full.csv` (237). Result legend across all four: green ☺ = positive, yellow ☺ (modest)/mixed = unclear, red ☹ = negative/null; ⚔ ref = methodology/guideline.
+**Method:** Human studies extracted with full stimulation parameters and outcome. Protocols reflect what converges across the *higher-quality* studies (pivotal [RCTs](GLOSSARY.md#rct), FDA-cleared paradigms, meta-analyses) and explicitly down-weight or flag the well-documented negative trials. Companion to `docs/pbm_neuro_protocols.md` ([photobiomodulation](GLOSSARY.md#pbm)).
 **Author:** compiled 2026-07-03.
 
 ---
@@ -17,12 +17,12 @@
 
 Each modality has a distinct failure mode that its database makes visible. These drive every protocol below.
 
-- **TMS — target and directionality beat raw dose.** The workhorse (figure-8, left DLPFC, 10 Hz, 120% resting motor threshold, 3000 pulses) is FDA-cleared for depression, but the *non-depression* wins came only when the target moved: OCD failed repeatedly over DLPFC and succeeded over dmPFC/ACC (deep) or SMA/OFC. Excitatory (HF / iTBS) is used over *hypo*active cortex; inhibitory (1 Hz / cTBS) over *hyper*active (contralesional M1 in stroke, left temporoparietal in hallucinations, right IFG in aphasia). iTBS (600 pulses, 3 min) is non-inferior to 37-min 10 Hz (Blumberger 2018); fMRI-guided accelerated dosing (SAINT/SNT: 10 sessions/day × 5 days) reaches ~79–90% remission.
-- **VNS — it is a slow, cumulative therapy, and the ear target is specific.** The pivotal *acute* depression RCT was **negative** (Rush 2005) yet long-term registries are positive (Aaronson 2017) — efficacy accrues over months to years (epilepsy: 24% → 44% seizure reduction by 3 yr). For non-invasive taVNS, **cymba conchae beats tragus** (strongest brainstem/NTS activation, Yakunina 2017). "Paired" VNS — timing stimulation to movement (stroke), tones (tinnitus), or extinction trials (PTSD) — is where the mechanism lives.
-- **tDCS — it is a primer/modulator, not a driver, and polarity + dose are non-linear.** Anodal = excitatory, cathodal = inhibitory (Nitsche & Paulus 2000), but 2 mA cathodal can flip to excitatory (Batsikadze 2013) — more is not always more. tDCS works best *paired with a task or therapy* (aphasia + speech therapy, stroke + rehab, cognition + training); alone its clinical signal is weak and its depression evidence is genuinely split (Brunoni positive, Loo 2018 null). Epilepsy uniquely uses **cathodal** stimulation over the focus.
-- **tACS — frequency-specific, state-dependent, and translation is early.** It entrains endogenous rhythms, so the *frequency* is the dose: 40 Hz gamma for Alzheimer's/cognition (converges with PBM/GENUS), tremor-frequency phase-locked for Parkinson's/essential tremor, alpha for depression, slow-oscillation during sleep for memory. Landmark durable results exist (Reinhart 2019, Grover 2022 — effects lasting ~1 month). But ~75% of scalp current is shunted (Vöröslakos 2018), occipital montages carry retinal-phosphene/peripheral-nerve confounds, and replication failures are real (Klink/Veniero WM null, Clayton attention null). Clinical use is mostly still mechanistic.
+- **[TMS](GLOSSARY.md#tms) — target and directionality beat raw dose.** The workhorse (figure-8, left [DLPFC](GLOSSARY.md#dlpfc), 10 Hz, 120% resting motor threshold, 3000 pulses) is FDA-cleared for depression, but the *non-depression* wins came only when the target moved: [OCD](GLOSSARY.md#ocd) failed repeatedly over DLPFC and succeeded over dmPFC/ACC (deep) or SMA/OFC. Excitatory (HF / [iTBS](GLOSSARY.md#itbs)) is used over *hypo*active cortex; inhibitory (1 Hz / cTBS) over *hyper*active (contralesional M1 in stroke, left temporoparietal in hallucinations, right IFG in aphasia). iTBS (600 pulses, 3 min) is non-inferior to 37-min 10 Hz (Blumberger 2018); fMRI-guided accelerated dosing (SAINT/SNT: 10 sessions/day × 5 days) reaches ~79–90% remission.
+- **[VNS](GLOSSARY.md#vns) — it is a slow, cumulative therapy, and the ear target is specific.** The pivotal *acute* depression RCT was **negative** (Rush 2005) yet long-term registries are positive (Aaronson 2017) — efficacy accrues over months to years (epilepsy: 24% → 44% seizure reduction by 3 yr). For non-invasive [taVNS](GLOSSARY.md#tavns), **cymba conchae beats tragus** (strongest brainstem/NTS activation, Yakunina 2017). "Paired" VNS — timing stimulation to movement (stroke), tones (tinnitus), or extinction trials ([PTSD](GLOSSARY.md#ptsd)) — is where the mechanism lives.
+- **[tDCS](GLOSSARY.md#tdcs) — it is a primer/modulator, not a driver, and polarity + dose are non-linear.** Anodal = excitatory, cathodal = inhibitory (Nitsche & Paulus 2000), but 2 mA cathodal can flip to excitatory (Batsikadze 2013) — more is not always more. tDCS works best *paired with a task or therapy* (aphasia + speech therapy, stroke + rehab, cognition + training); alone its clinical signal is weak and its depression evidence is genuinely split (Brunoni positive, Loo 2018 null). Epilepsy uniquely uses **cathodal** stimulation over the focus.
+- **[tACS](GLOSSARY.md#tacs) — frequency-specific, state-dependent, and translation is early.** It entrains endogenous rhythms, so the *frequency* is the dose: 40 Hz gamma for Alzheimer's/cognition (converges with PBM/GENUS), tremor-frequency phase-locked for Parkinson's/essential tremor, alpha for depression, slow-oscillation during sleep for memory. Landmark durable results exist (Reinhart 2019, Grover 2022 — effects lasting ~1 month). But ~75% of scalp current is shunted (Vöröslakos 2018), occipital montages carry retinal-phosphene/peripheral-nerve confounds, and replication failures are real (Klink/Veniero WM null, Clayton attention null). Clinical use is mostly still mechanistic.
 
-**NeurOne mapping:** all four modalities exist in the platform — BES/tACS (0.5–40 Hz, ≤1 mA), tDCS/HD-tDCS (0.1–2 mA, safety-MCU charge limit), taVNS (auricular clip) + tcVNS (T2 cervical accessory), and T2 focal TMS. The parameters below are directly loadable as protocol presets, subject to the RISK-03 / 510(k) claims gates.
+**NeurOne mapping:** all four modalities exist in the platform — [BES](GLOSSARY.md#bes)/tACS (0.5–40 Hz, ≤1 mA), tDCS/HD-tDCS (0.1–2 mA, safety-MCU charge limit), taVNS (auricular clip) + [tcVNS](GLOSSARY.md#tcvns) ([T2](GLOSSARY.md#t2) cervical accessory), and T2 focal TMS. The parameters below are directly loadable as protocol presets, subject to the RISK-03 / [510(k)](GLOSSARY.md#510k) claims gates.
 
 ---
 
@@ -30,11 +30,11 @@ Each modality has a distinct failure mode that its database makes visible. These
 
 | Condition | Strongest modality | Also supported | Grade of strongest |
 |---|---|---|---|
-| Depression (MDD) | **TMS** (FDA-cleared) | tDCS (adjunct), taVNS, tACS (alpha) | A |
+| Depression ([MDD](GLOSSARY.md#mdd)) | **TMS** (FDA-cleared) | tDCS (adjunct), taVNS, tACS (alpha) | A |
 | OCD | **TMS** (dTMS, FDA-cleared) | tDCS (cathodal SMA/OFC) | A |
 | Epilepsy | **VNS** (implanted, FDA-cleared) | tDCS (cathodal focus), taVNS | A |
 | Smoking cessation | **TMS** (dTMS, FDA-cleared) | tDCS (DLPFC) | A |
-| Migraine / cluster headache | **VNS** (tcVNS gammaCore, FDA-cleared) | TMS (sTMS), tDCS, taVNS | A |
+| Migraine / cluster headache | **VNS** (tcVNS gammaCore, FDA-cleared) | TMS ([sTMS](GLOSSARY.md#stms)), tDCS, taVNS | A |
 | Stroke motor rehab | **VNS-paired** (Vivistim, FDA-cleared) | TMS (M1), tDCS (M1)+rehab, tACS | A |
 | Neuropathic / chronic pain | **TMS** (HF-M1, Level A) | tDCS (M1), tACS (alpha) | A |
 | Cognitive enhancement / WM | **tACS** (theta/gamma) / **tDCS** (anodal F3) | TMS (DLPFC) | A/B |
@@ -43,11 +43,11 @@ Each modality has a distinct failure mode that its database makes visible. These
 | PTSD | **TMS** (right DLPFC) | taVNS (extinction), tDCS | B |
 | Parkinson's (motor) | **TMS** (HF-M1) | tACS (tremor/gamma), tDCS+gait, taVNS | B |
 | Alzheimer's / dementia | **TMS** (multisite+training) / **tACS** (40 Hz) | tDCS (temporal), VNS | C |
-| ADHD | **tDCS** (DLPFC) | TMS, tACS (gamma) | B |
+| [ADHD](GLOSSARY.md#adhd) | **tDCS** (DLPFC) | TMS, tACS (gamma) | B |
 | Fibromyalgia | **TMS** (HF-M1) / **tDCS** (M1) | tACS, taVNS | B |
 | Multiple sclerosis (fatigue) | **tDCS** (S1/DLPFC) | TMS (spasticity) | B/C |
 | Tinnitus | **VNS-paired**+tones / **TMS** (1 Hz) / **tDCS** | tACS | B/C |
-| Anxiety / GAD | **TMS** (right DLPFC) | taVNS, tDCS | B |
+| Anxiety / [GAD](GLOSSARY.md#gad) | **TMS** (right DLPFC) | taVNS, tDCS | B |
 | Disorders of consciousness | **tDCS** (anodal L-DLPFC) | taVNS, TMS | B |
 | Dysphagia (stroke) | **TMS** / **tDCS** (pharyngeal M1) | — | B |
 | Essential tremor / ataxia | **tACS** (phase-locked) / **tDCS** (cerebellar) | TMS (cerebellar) | B/C |
@@ -63,7 +63,7 @@ Each modality has a distinct failure mode that its database makes visible. These
 
 | Condition | Grade | Coil | Target | Type / freq | Intensity | Pulses/session | Sessions |
 |---|---|---|---|---|---|---|---|
-| Depression (MDD) | **A** | Figure-8 / H1 | Left DLPFC | 10 Hz rTMS **or** iTBS 50 Hz | 120% RMT | 3000 (rTMS) / 600 (iTBS) | 20–30 |
+| Depression (MDD) | **A** | Figure-8 / H1 | Left DLPFC | 10 Hz [rTMS](GLOSSARY.md#rtms) **or** iTBS 50 Hz | 120% RMT | 3000 (rTMS) / 600 (iTBS) | 20–30 |
 | Depression — accelerated (SAINT/SNT) | **A** | Figure-8 | Left DLPFC (fMRI-guided) | iTBS 50 Hz | 90% rMT | 1800 ×10/day | 50 over 5 days |
 | Depression — deep | **A** | H1 | Bilateral PFC (L>R) | dTMS 18 Hz | 120% RMT | 1980 | 20–30 |
 | OCD | **A** | H7 deep | dmPFC + ACC | dTMS 20 Hz | 100% MT | 2000 | ~29 (6 wk) |
@@ -80,7 +80,7 @@ Each modality has a distinct failure mode that its database makes visible. These
 | Fibromyalgia | **B** | Figure-8 | Left M1 | 10 Hz | 80% RMT | 1500–2000 | 10 + maint. |
 | Alzheimer's | **C** | Figure-8 | Multisite (DLPFC+language+parietal) | 10 Hz + cog. training | 90–110% RMT | ~1 hr | 30 |
 | Tinnitus | **C** | Figure-8 | Left auditory cortex | 1 Hz | 110% RMT | 2000 | 10 |
-| Addiction (cocaine/alcohol/meth) | **B/C** | Figure-8 / H | DLPFC / mPFC | HF 10–15 Hz | 100–110% RMT | 1000–2400 | 10+ |
+| Addiction (cocaine/alcohol/meth) | **B/C** | Figure-8 / H | DLPFC / [mPFC](GLOSSARY.md#mpfc) | HF 10–15 Hz | 100–110% RMT | 1000–2400 | 10+ |
 
 ## Detailed protocols
 
@@ -153,7 +153,7 @@ Two paradigm distinctions matter throughout: (1) **cervical/implanted stimulatio
 
 | Condition | Grade | Best modality | Target | Freq | Current | Duty / duration | Course |
 |---|---|---|---|---|---|---|---|
-| Autonomic / HRV modulation | **B** (mech.) | taVNS | tragus / cymba | 20–30 Hz | to tolerance | 15–30 min | acute–2 wk |
+| Autonomic / [HRV](GLOSSARY.md#hrv) modulation | **B** (mech.) | taVNS | tragus / cymba | 20–30 Hz | to tolerance | 15–30 min | acute–2 wk |
 | Atrial fibrillation | **B** | taVNS | tragus | 20 Hz | 1 mA below discomfort | 1 h/day | acute–6 mo |
 | Heart failure | **C / failed (impl.)** | Implanted / taVNS | cervical | 1–10 Hz | titrated | closed-loop / 1 h/day | chronic |
 | POTS / dysautonomia | **C** | taVNS | tragus | 20 Hz | to tolerance | 1 h/day | 2 mo |
@@ -188,7 +188,7 @@ Two paradigm distinctions matter throughout: (1) **cervical/implanted stimulatio
 
 **Migraine / cluster headache — Grade A.** FDA-cleared **tcVNS (gammaCore)**: cervical vagus, 25 Hz in 5 kHz bursts, 1 ms bursts, 120 s doses — acute cluster (ACT1/ACT2), acute migraine (PRESTO), and prevention (PREVA, Gaul 2016 chronic cluster). **taVNS prophylaxis paradox:** here **1 Hz beats 25 Hz** (Straube 2015, Zhang 2019, Song 2023) — opposite of the depression/epilepsy frequency. Frequency is condition-specific.
 
-**Anxiety / GAD — Grade B.** taVNS cymba conchae, 20 Hz, 4–6 mA, 30 min ×2/day, 8 wk → reduced HAMA vs sham (Tan 2022, Zhu 2022); emotion-regulation enhancement (Bramson 2023); implanted VNS pilot in refractory anxiety (George 2008). **Insomnia — Grade B:** same parameter set improves PSQI (Jiao 2020, Luo 2017, Zhao 2020).
+**Anxiety / GAD — Grade B.** taVNS cymba conchae, 20 Hz, 4–6 mA, 30 min ×2/day, 8 wk → reduced HAMA vs sham (Tan 2022, Zhu 2022); emotion-regulation enhancement (Bramson 2023); implanted VNS pilot in refractory anxiety (George 2008). **Insomnia — Grade B:** same parameter set improves [PSQI](GLOSSARY.md#psqi) (Jiao 2020, Luo 2017, Zhao 2020).
 
 **PTSD / fear extinction — Grade B (paired).** taVNS (concha, 25 Hz, 0.5 mA) **paired to extinction trials** enhances extinction memory and dampens defensive responses (Burger 2016, Szeska 2020); tcVNS blunts sympathetic/inflammatory stress reactivity (Gurel 2020, Lamb 2017). Translational rationale from rat paired-VNS (Noble 2017).
 
@@ -261,7 +261,7 @@ Mechanistic basis: the vagus efferent arm suppresses TNF and systemic inflammati
 
 **Depression — Grade B (genuinely mixed).** **Anodal F3 / cathode F4 (or F8), 2 mA, 20–30 min, 10–22 sessions.** Positive: Boggio 2008 (n=40), Brunoni 2013 factorial (tDCS + sertraline best), home-based Woodham/Fu 2024 (n=174). But **tDCS < escitalopram** (Brunoni 2017 ELECT-TDCS) and several outright nulls (Loo 2018 n=120, Palm 2012, Blumberger 2012). Position as an accessible **adjunct**, not monotherapy. Higher density (25 cm² pads, 0.08 mA/cm²) in the positive trials.
 
-**Chronic pain / fibromyalgia — Grade B.** **Anodal M1 (C3/C4), cathode contralateral supraorbital, 2 mA, 20 min, 5–10 sessions** (Fregni 2006 fibromyalgia — M1 > DLPFC; Valle 2009 effect to ~60 days). HD-tDCS 4×1 ring also effective (Villamar 2013). Extends to SCI central pain, migraine, phantom limb, trigeminal neuralgia. Some nulls (Luedtke 2015 back pain, Wrigley 2013 SCI).
+**Chronic pain / fibromyalgia — Grade B.** **Anodal M1 (C3/C4), cathode contralateral supraorbital, 2 mA, 20 min, 5–10 sessions** (Fregni 2006 fibromyalgia — M1 > DLPFC; Valle 2009 effect to ~60 days). [HD-tDCS](GLOSSARY.md#hd-tdcs) 4×1 ring also effective (Villamar 2013). Extends to SCI central pain, migraine, phantom limb, trigeminal neuralgia. Some nulls (Luedtke 2015 back pain, Wrigley 2013 SCI).
 
 **Stroke motor rehab — Grade B (with therapy).** **Anodal ipsilesional M1**, or **dual (anode ipsilesional / cathode contralesional)**, or **cathodal contralesional**, 1–2 mA, 20–40 min, 5–10 sessions **paired with rehab/CIMT/robot** (Hummel 2005, Lindenberg 2010 dual, Bolognini 2011 + CIMT). Weak alone (Hesse 2011 robot-only null, Rossi 2013 acute null). **Aphasia:** anodal left IFG + speech therapy, 1 mA, 20 min, up to 15 sessions (Fridriksson 2018 n=74). **Dysphagia:** anodal pharyngeal M1 (Kumar 2011). **Neglect:** anodal right PPC.
 
@@ -275,9 +275,9 @@ Mechanistic basis: the vagus efferent arm suppresses TNF and systemic inflammati
 
 **MS — Grade B (fatigue/pain).** Anodal S1 or whole-somatosensory (Ferrucci 2014, Tecchio 2014) or L-DLPFC (Chalah 2017), 1.5–2 mA, 15–20 min for fatigue; anodal M1 for MS neuropathic pain (Mori 2010). Home/remote feasible (Charvet 2018).
 
-**Others (Grade C):** Alzheimer's (anodal bilateral temporal or L-DLPFC → ↑MMSE/recognition memory, Khedr 2014/2019, but Bystad 2016 home null); Parkinson's (anodal M1-leg for gait/FOG, DLPFC for executive/depression; multitarget > single, Dagan 2018); disorders of consciousness (anodal L-DLPFC → CRS-R gains in MCS not VS, Thibaut 2014 n=55); autism (anodal F3 → ↓CARS, Amatachaya 2014); cerebellar ataxia (anodal cerebellar + spinal, Benussi 2018 persisted 3 mo); PTSD, tinnitus (bifrontal), sleep/insomnia (slow-oscillating anodal frontal → ↑N3/memory, Marshall 2006), cerebral palsy, Tourette (cathodal M1/SMA), stuttering (anodal left IFC), dyslexia (children).
+**Others (Grade C):** Alzheimer's (anodal bilateral temporal or L-DLPFC → ↑[MMSE](GLOSSARY.md#mmse)/recognition memory, Khedr 2014/2019, but Bystad 2016 home null); Parkinson's (anodal M1-leg for gait/FOG, DLPFC for executive/depression; multitarget > single, Dagan 2018); disorders of consciousness (anodal L-DLPFC → CRS-R gains in MCS not VS, Thibaut 2014 n=55); autism (anodal F3 → ↓CARS, Amatachaya 2014); cerebellar ataxia (anodal cerebellar + spinal, Benussi 2018 persisted 3 mo); PTSD, tinnitus (bifrontal), sleep/insomnia (slow-oscillating anodal frontal → ↑N3/memory, Marshall 2006), cerebral palsy, Tourette (cathodal M1/SMA), stuttering (anodal left IFC), dyslexia (children).
 
-**Dose/safety notes:** dose is **non-linear** (2 mA cathodal can flip excitatory — Batsikadze 2013); HD-tDCS (4×1) gives more focal, longer after-effects; NeurOne's safety-MCU ceilings bound all of the above — for tDCS and HD-tDCS that is **150 mC/cm² per session** per electrode (NP-DT-001 DI-SAFE-01), which admits the 2 mA × 20–30 min protocols this section cites; the 40 µC/cm² figure is a **per-phase** limit belonging to the charge-balanced modalities (DI-SAFE-01a). T2 HD-tDCS uses the sLORETA-guided 4×1 ring.
+**Dose/safety notes:** dose is **non-linear** (2 mA cathodal can flip excitatory — Batsikadze 2013); HD-tDCS (4×1) gives more focal, longer after-effects; NeurOne's safety-MCU ceilings bound all of the above — for tDCS and HD-tDCS that is **150 mC/cm² per session** per electrode (NP-DT-001 DI-SAFE-01), which admits the 2 mA × 20–30 min protocols this section cites; the 40 µC/cm² figure is a **per-phase** limit belonging to the [charge-balanced](GLOSSARY.md#charge-balanced-biphasic) modalities (DI-SAFE-01a). T2 HD-tDCS uses the sLORETA-guided 4×1 ring.
 
 ---
 
@@ -309,13 +309,13 @@ Mechanistic basis: the vagus efferent arm suppresses TNF and systemic inflammati
 
 **Alzheimer's — Grade C (converges with 40 Hz GENUS/PBM).** **40 Hz gamma tACS over temporal/temporoparietal cortex, 2–3 mA, 60 min** improved episodic memory + cholinergic markers (Benussi 2021 crossover), increased hippocampal CBF (Sprugnoli 2021), and suggested reduced tau PET (Dhaynaut 2022). This is the same 40 Hz gamma target as PBM Mode-40Hz and the mastoid vibrotactile GENUS accessory — a **multi-modal 40 Hz convergence** worth exploiting.
 
-**Parkinson's — Grade B (tremor) / C (bradykinesia).** **Phase-locked tACS at the tremor frequency over M1** suppresses resting tremor ~50% by phase cancellation (Brittain 2013) — a closed-loop, EEG/accelerometer-driven paradigm ideal for NeurOne's adaptive architecture. For bradykinesia, **gamma (60–70 Hz) helps and beta (20 Hz) worsens** (Krause 2014, Guerra 2020) — frequency choice is directional.
+**Parkinson's — Grade B (tremor) / C (bradykinesia).** **Phase-locked tACS at the tremor frequency over M1** suppresses resting tremor ~50% by phase cancellation (Brittain 2013) — a closed-loop, [EEG](GLOSSARY.md#eeg)/accelerometer-driven paradigm ideal for NeurOne's adaptive architecture. For bradykinesia, **gamma (60–70 Hz) helps and beta (20 Hz) worsens** (Krause 2014, Guerra 2020) — frequency choice is directional.
 
 **Depression — Grade C.** **Alpha (10 Hz) bifrontal tACS, 2 mA, 40 min, 5+ daily sessions** reduced left-frontal alpha and raised remission at follow-up (Alexander 2019, Riddle 2020). A larger 77.5 Hz montage RCT (Wang 2022) also reduced scores.
 
 **Sleep / memory & essential tremor & others (Grade C):** slow-oscillation (0.75 Hz) tACS time-locked during NREM sleep boosts spindles and declarative memory (Marshall 2006 precursor, Ketz 2018); phase-locked cerebellar tACS transiently suppresses essential tremor (Schreglmann 2021); alpha S1 tACS reduces pain (Ahn 2019 fibromyalgia); 10 Hz left-frontotemporal for schizophrenia hallucinations (Mellin 2018); 40 Hz frontal for ADHD attention (Dallmer-Zerbe 2020). **Temporal interference (TI)** — kHz carriers with a low-frequency beat — is an emerging way to reach deep targets (hippocampus) non-invasively (Grossman 2017, Violante 2023).
 
-**Caveats (all tACS):** ~75% scalp-current shunting means 1–2 mA may be subthreshold for deep targets (Vöröslakos 2018); occipital montages produce **retinal phosphenes** and peripheral-nerve co-stimulation confounds (Kar & Krekelberg 2012, Asamoah 2019); tACS-EEG artifacts mimic entrainment (Noury 2016). Keep intensity ≤4 mA (safety consensus, Antal 2017).
+**Caveats (all tACS):** ~75% scalp-current shunting means 1–2 mA may be subthreshold for deep targets (Vöröslakos 2018); occipital montages produce **retinal phosphenes** and peripheral-nerve co-stimulation confounds (Kar & Krekelberg 2012, Asamoah 2019); tACS-EEG artifacts mimic [entrainment](GLOSSARY.md#entrainment) (Noury 2016). Keep intensity ≤4 mA (safety consensus, Antal 2017).
 
 ---
 
@@ -330,4 +330,4 @@ Mechanistic basis: the vagus efferent arm suppresses TNF and systemic inflammati
 7. **Respect documented nulls:** TMS — no DLPFC for OCD, acute-stroke TMS adds little over rehab (NICHE), large tinnitus RCT null; VNS — acute depression RCT null, many null taVNS cognition/HRV studies; tDCS — depression < SSRIs, several outright nulls; tACS — occipital phosphene/peripheral confounds, WM/attention replication failures.
 8. **Closed-loop is the frontier.** fMRI-guided accelerated TMS (SAINT), phase-locked tACS (tremor cancellation), respiration-gated taVNS, and EEG-adaptive dosing all outperform fixed open-loop delivery — exactly NeurOne's autonomous EEG-adaptive design point.
 
-*These are research-derived design/scientific protocols, not clinical prescriptions or regulatory-cleared claims. Device deployment remains gated by RISK-03 (T1 wellness) and the T2 510(k) pathway.*
+*These are research-derived design/scientific protocols, not clinical prescriptions or regulatory-cleared claims. Device deployment remains gated by RISK-03 ([T1](GLOSSARY.md#t1) wellness) and the T2 510(k) pathway.*
