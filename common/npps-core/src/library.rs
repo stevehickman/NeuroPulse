@@ -337,6 +337,11 @@ const REASON_IRLT_NOT_CLEARED: u64 = 50;
 /// in the protocol fixes it (the area is not a protocol field); updating the app and the helmet does, so it has a cause of its own,
 /// `hw_profile_mismatch` (`PROTOCOL_MENU_REFUSED_HW_PROFILE_MISMATCH`).
 const REASON_HW_PROFILE_MISMATCH: u64 = 51;
+/// `NP_HUB_ERR_NO_SESSION_ID` (REQ-FWHUB-124; `OI-PRIV-41` point 10 (NP-PRIV-ANALYSIS-004), the principal, 2026-12-12): the helmet
+/// could not draw the random ID that names a session's record, so it refuses the protocol and every later one until it restarts.
+/// Nothing in the protocol fixes it and sending it again does not help; restarting the helmet does, so it has a cause of its own,
+/// `no_session_id` (`PROTOCOL_MENU_REFUSED_NO_SESSION_ID`).
+const REASON_NO_SESSION_ID: u64 = 53;
 /// `NP_HUB_ERR_CMD_TOO_MANY`: more commands than the helmet can hold. The author can shorten the protocol or split it, so it has a
 /// cause of its own, `too_many_commands`, and no longer shares `malformed` with a descriptor the app built wrongly.
 const REASON_CMD_TOO_MANY: u64 = 8;
@@ -387,6 +392,7 @@ fn helmet_cause(req: &Value) -> R<Value> {
         25 => "boot_refused",   // NP_HUB_ERR_BOOT_REFUSED
         REASON_NO_LAYOUT => "no_layout", // NP_HUB_ERR_NO_LAYOUT: the helmet does not know its own hardware version's sockets
         REASON_HW_PROFILE_MISMATCH => "hw_profile_mismatch", // NP_HUB_ERR_HW_PROFILE_MISMATCH: app and helmet hold different profiles
+        REASON_NO_SESSION_ID => "no_session_id", // NP_HUB_ERR_NO_SESSION_ID: no session until the helmet restarts
         _ => "other",
     });
     let final_report = matches!(req["status"].as_str(), Some("accepted" | "refused"));
