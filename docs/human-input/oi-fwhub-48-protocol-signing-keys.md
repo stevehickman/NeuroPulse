@@ -2,7 +2,7 @@
 
 **Status:** ANSWERED 2026-12-09 by the principal, in the design session (§7). Not a controlled document; see `docs/human-input/README.md`.
 
-**GitHub issue:** none yet (to be opened for `OI-FWHUB-48`).
+**GitHub issue:** [#1465](https://github.com/stevehickman/NeuroPulse/issues/1465)
 
 **From:** NeurOne Software and Firmware (`OI-FWHUB-48` in `docs/status/pending-decisions.md`; `NP-FW-HUB-001` §4.1, §7.3)
 
