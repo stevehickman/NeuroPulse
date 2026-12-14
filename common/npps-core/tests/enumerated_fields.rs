@@ -167,3 +167,23 @@ fn a_listed_value_is_written_as_itself_or_refused_never_written_as_another() {
     .expect("Fp1 and P4 are headset electrodes");
     assert_eq!(first_params(&ok)[0], 0b1000_0001, "Fp1 is bit 0 and P4 bit 7");
 }
+
+// @verifies REQ-NPPS-49#c
+#[test]
+fn a_tms_block_that_states_no_protocol_is_written_as_rtms_in_every_byte() {
+    // The protocol byte took the field's default, rTMS, but the timing read the field itself, so a block that stated none
+    // was written with the rTMS byte and theta-burst timing: a 200 ms interval and a 50 Hz burst.
+    let tms = |protocol: Option<&str>| {
+        let mut p = json!({ "frequencyHz": 1, "intensityPercentMT": 100, "target": "M1_R", "pulseCount": 600 });
+        if let Some(x) = protocol {
+            p["tmsProtocol"] = json!(x);
+        }
+        first_params(&compile("tms", p).unwrap_or_else(|e| panic!("{protocol:?}: {e}")))
+    };
+    let interval = |b: &[u8]| u16::from_le_bytes([b[11], b[12]]);
+    let absent = tms(None);
+    assert_eq!(absent, tms(Some("rTMS")), "absent is the table's default, rTMS, in every byte");
+    assert_eq!((absent[0], interval(&absent), absent[13]), (hub("NP_TMS_PROTO_RTMS"), 1000, 0), "one period at 1 Hz, no burst");
+    let tbs = tms(Some("TBS"));
+    assert_eq!((tbs[0], interval(&tbs), tbs[13]), (hub("NP_TMS_PROTO_TBS"), 200, 50));
+}
