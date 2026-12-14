@@ -81,6 +81,17 @@ pub(crate) fn warranty_owner() -> Vec<String> {
     v
 }
 
+/// `REQ-SW03-47` (a) (the user, 2026-12-09, `OI-PRIV-59`): the keys kept per individual profile on an install that holds several
+/// people. Each stays in its own user list (carried, consent, per-install or unsorted), so whether it moves and how it is sealed are
+/// unchanged; what differs is its value, a map by profile id under the same fixed key, which the shared core's per-profile view reads
+/// and writes for the open profile only. Never a warranty owner's key (`REQ-SHDR-10` (e)) and never a host-plain one.
+pub(crate) fn per_person() -> Vec<String> {
+    let mut v: Vec<String> = key_map()["perPerson"].as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect();
+    v.sort();
+    v.dedup();
+    v
+}
+
 /// `SWR-MG-17`: what an erase forgets, which is everything the app keeps: every key of [`all_keys`] and the warranty owner's.
 pub(crate) fn erase_keys() -> Vec<String> {
     let mut v = all_keys();
@@ -267,8 +278,20 @@ const WITHDRAWAL_BY_ID: [&str; 2] = ["categoryWithdrawals", "studyWithdrawals"];
 /// a time is null only when that decision was never withdrawn, so "never asked" and "said stop" stay apart. A time is a
 /// withdrawal mark, a day and that decision's count in one fixed form (`2026-03-01#000001`), which orders as text. The app switches off whatever the merged state
 /// withdraws that the phone had not: a restore can only reduce what a phone is consented to.
+///
+/// **One state per person** (`REQ-SW03-47` (a); the user, 2026-12-09, `OI-PRIV-59`): an install holds several people, and each
+/// person's withdrawals are their own, so the item is `{"profiles": {id: state}}` and two are merged profile by profile
+/// ([`merge_by_profile`]). A state with no `profiles` is one from before profiles existed.
 fn merge_withdrawal(req: &Value) -> R<Value> {
     let (local, incoming) = (&req["local"], &req["incoming"]);
+    if local.get("profiles").is_some() || incoming.get("profiles").is_some() {
+        return Ok(merge_by_profile(local, incoming));
+    }
+    Ok(merge_one(local, incoming))
+}
+
+/// [`merge_withdrawal`] for one person's state (or a state from before profiles).
+fn merge_one(local: &Value, incoming: &Value) -> Value {
     let mut out = Map::new();
     for key in WITHDRAWAL_TIMES {
         out.insert(key.into(), json!(later(local[key].as_str(), incoming[key].as_str())));
@@ -287,7 +310,35 @@ fn merge_withdrawal(req: &Value) -> R<Value> {
         }
         out.insert(key.into(), json!(merged));
     }
-    Ok(Value::Object(out))
+    Value::Object(out)
+}
+
+/// Whether a merged state withdraws nothing: every time null and no id withdrawn.
+fn withdraws_nothing(state: &Value) -> bool {
+    WITHDRAWAL_TIMES.iter().all(|k| state[*k].is_null())
+        && WITHDRAWAL_BY_ID.iter().all(|k| state[*k].as_object().is_none_or(|o| o.is_empty()))
+}
+
+/// `REQ-SW03-47` (a), (f): two per-person withdrawal items merged person by person, by profile id. Every person `local` names is
+/// kept, since the app's read of the item names every profile the install holds; a person only `incoming` names is kept when their
+/// merged state withdraws something, which is when the install comes to hold their record. So the merged value reads back as
+/// written (`SWR-MG-08`). A side with no `profiles` is a state from before profiles existed: it belongs to no one profile, so, as
+/// on the upgrade that introduced profiles, it is applied to every profile the two sides name; it reaches no one when they name none.
+fn merge_by_profile(local: &Value, incoming: &Value) -> Value {
+    let ids: std::collections::BTreeSet<&String> =
+        [local, incoming].iter().filter_map(|side| side["profiles"].as_object()).flat_map(|o| o.keys()).collect();
+    let shared: Vec<&Value> = [local, incoming].into_iter().filter(|side| side.get("profiles").is_none() && side.is_object()).collect();
+    let mut out = Map::new();
+    for id in ids {
+        let mut state = merge_one(&local["profiles"][id], &incoming["profiles"][id]);
+        for before_profiles in &shared {
+            state = merge_one(&state, before_profiles);
+        }
+        if local["profiles"].get(id.as_str()).is_some() || !withdraws_nothing(&state) {
+            out.insert(id.clone(), state);
+        }
+    }
+    json!({ "profiles": out })
 }
 
 /// `SWR-MG-04`: what a restore changes on a phone that already holds withdrawals. Every platform asks the core instead of
@@ -733,6 +784,7 @@ fn migration_op(op: &str, req: &Value) -> R<Value> {
             m["deviceTier"] = json!(device_tier());
             m["hostPlain"] = json!(host_plain());
             m["warrantyOwner"] = json!(warranty_owner());
+            m["perPerson"] = json!(per_person());
             m["ownerFilePrefix"] = json!(OWNER_FILE_PREFIX);
             // The key an interrupted clear keeps its progress under (`SWR-MG-08`), so a host can tell values sealed under a key the
             // clear destroyed from values sealed under a key that still guards them (`OI-PRIV-62`, `REQ-PRES-11` (b)).
@@ -1556,5 +1608,89 @@ mod tests {
             assert!(!list("perInstall").contains(k) && !list("consent").contains(k) && !list("unsorted").contains(k));
         }
         assert_eq!(m["ownerFilePrefix"], json!("shdr_staging-"));
+    }
+
+    // @verifies REQ-SW03-47#a
+    #[test]
+    fn the_per_person_keys_are_the_users_state_the_ruling_lists_and_no_owners_or_host_plain_key() {
+        let m = ask(json!({"op":"itemKeys"}));
+        let list = |name: &str| -> Vec<String> { m[name].as_array().unwrap().iter().map(|k| k.as_str().unwrap().to_string()).collect() };
+        let per_person = list("perPerson");
+        // Q6 as drawn (brief §2.2): research consent and its records, treatment consent, the release, the age declaration and the
+        // onboarding answers given with them, the history, the analytics identity and its gate, and the portal token and suggestions;
+        // and the withdrawals made while locked that wait for the person they were said to be (REQ-SW03-47 (g), the user, 2026-12-13).
+        assert_eq!(
+            per_person,
+            [
+                "np.analytics.distinct-id", "np.analytics.launch-count", "np.consent.clinician-expansions", "np.consent.clinician-grants",
+                "np.consent.clinician-views", "np.consent.held-withdrawals", "np.consent.quarantine", "np.consent.research",
+                "np.consent.research-analytics-withdrawn",
+                "np.consent.study-invitations", "np.consent.study-participations", "np.consent.study-withdrawals", "np.consent.treatment",
+                "np.onboarding.age-confirmed", "np.onboarding.bipa-accepted", "np.onboarding.bipa-shown", "np.onboarding.consent-shown",
+                "np.research.consent-granted", "np.research.device-token", "np.research.suggestions", "np.session.history",
+                "np.session.history-quarantine", "np.session.history-retention",
+            ]
+        );
+        for k in &per_person {
+            assert!(all_keys().contains(k), "{k}: a per-person key stays in a user list, so whether it moves is unchanged");
+            assert!(list("sealedAtRest").contains(k), "{k}: a per-person value is sealed like the list it is in");
+            assert!(!list("warrantyOwner").contains(k), "{k}: the owner's records stay under the owner's own key (REQ-SHDR-10 (e))");
+            assert!(!list("hostPlain").contains(k), "{k}: a person's state is never kept in the clear");
+        }
+        for per_install in ["np.presence.enabled", "np.backup.folder", "np.backup.cloud-account", "ble.last-hub-id", "np.install.checked"] {
+            assert!(!per_person.contains(&per_install.to_string()), "{per_install} stays per install");
+        }
+    }
+
+    // @verifies REQ-SW03-47#a
+    #[test]
+    fn withdrawals_merge_person_by_person_and_one_persons_never_reach_another() {
+        let local = json!({"profiles": {
+            "ann": {"blanketConsentWithdrawnAt": "2026-03-01#000001", "studyWithdrawals": {"s1": "2026-02-01#000001"}, "categoryWithdrawals": {}},
+        }});
+        let incoming = json!({"profiles": {
+            "ann": {"blanketConsentWithdrawnAt": "2026-01-01#000001", "studyWithdrawals": {"s2": "2026-02-02#000001"}, "categoryWithdrawals": {}},
+            "bo": {"contactConsentWithdrawnAt": "2026-04-01#000001", "studyWithdrawals": {}, "categoryWithdrawals": {"PTSD": "2026-04-02#000001"}},
+        }});
+        let m = ask(json!({"op":"mergeWithdrawal","local":local,"incoming":incoming}));
+        let ann = &m["profiles"]["ann"];
+        assert_eq!(ann["blanketConsentWithdrawnAt"], "2026-03-01#000001", "the later of a person's own two stands");
+        assert_eq!(ann["studyWithdrawals"], json!({"s1":"2026-02-01#000001","s2":"2026-02-02#000001"}));
+        assert!(ann["contactConsentWithdrawnAt"].is_null(), "another person's withdrawal is not this person's");
+        assert!(ann["categoryWithdrawals"].as_object().unwrap().is_empty());
+        let bo = &m["profiles"]["bo"];
+        assert_eq!(bo["contactConsentWithdrawnAt"], "2026-04-01#000001");
+        assert!(bo["blanketConsentWithdrawnAt"].is_null(), "never asked stays null for the person who never said stop");
+        assert!(bo["studyWithdrawals"].as_object().unwrap().is_empty());
+        assert_eq!(m.as_object().unwrap().len(), 1, "nothing is kept outside the people: {m}");
+    }
+
+    // @verifies REQ-SW03-47#f
+    #[test]
+    fn a_withdrawal_state_from_before_profiles_reaches_every_profile_named_and_no_one_when_none_is() {
+        let before_profiles = json!({"blanketConsentWithdrawnAt": "2026-02-01#000001", "studyWithdrawals": {"s9": "2026-02-03#000001"}});
+        let people = json!({"profiles": {"ann": {}, "bo": {"resultsOptInWithdrawnAt": "2026-05-01#000001"}}});
+        let m = ask(json!({"op":"mergeWithdrawal","local":people,"incoming":before_profiles}));
+        for id in ["ann", "bo"] {
+            assert_eq!(m["profiles"][id]["blanketConsentWithdrawnAt"], "2026-02-01#000001", "{id}: {m}");
+            assert_eq!(m["profiles"][id]["studyWithdrawals"]["s9"], "2026-02-03#000001", "{id}: {m}");
+        }
+        assert_eq!(m["profiles"]["bo"]["resultsOptInWithdrawnAt"], "2026-05-01#000001");
+        let nobody = ask(json!({"op":"mergeWithdrawal","local":{"profiles":{}},"incoming":before_profiles}));
+        assert_eq!(nobody, json!({"profiles": {}}), "with no profile named it reaches no one");
+    }
+
+    // @verifies SWR-MG-08
+    #[test]
+    fn every_person_the_install_names_is_kept_and_one_only_the_bundle_names_only_when_they_withdraw_something() {
+        let m = ask(json!({"op":"mergeWithdrawal","local":{"profiles":{"ann":{}}},"incoming":{"profiles":{"bo":{"studyWithdrawals":{}},"cy":{"studyWithdrawals":{"s1":"2026-02-01#000001"}}}}}));
+        let people: Vec<&String> = m["profiles"].as_object().unwrap().keys().collect();
+        assert_eq!(people, ["ann", "cy"], "the install reads back every profile it holds, and a record for whoever it now holds one for: {m}");
+        assert!(withdraws_nothing(&m["profiles"]["ann"]), "a person the install names is kept in the merged form, withdrawing nothing: {m}");
+        assert_eq!(m["profiles"]["ann"], ask(json!({"op":"mergeWithdrawal","local":{},"incoming":{}})), "as the app reads it back");
+        // A state with no profiles on either side merges as before.
+        let legacy = ask(json!({"op":"mergeWithdrawal","local":{},"incoming":{"blanketConsentWithdrawnAt":"2026-03-01#000001"}}));
+        assert_eq!(legacy["blanketConsentWithdrawnAt"], "2026-03-01#000001");
+        assert!(legacy.get("profiles").is_none());
     }
 }

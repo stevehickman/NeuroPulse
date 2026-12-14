@@ -37,7 +37,8 @@ reported as such in C0.
 - [ ] Run C1 and C2 (language: Settings → General → Language in the simulator, es-419 and zh-Hans). **Rotate** to both landscapes
       (iPhone) and to every orientation (iPad simulator): layout holds, nothing clipped. iPad: side rail from 600 dp, content width about 840 dp.
 - [ ] C7 backup: the file appears under the simulator's Files app, in the app's Documents folder (file sharing is on). Record **what the
-      Files app shows of the UHDR folder** (a known open question, `OI-EDF-01`).
+      Files app shows of the app's folder**: only `NeurOne Backups` is expected. A `UHDR` folder or an `shdr_staging` file there is a
+      failure, because the app keeps both in Application Support (`OI-EDF-01`, `REQ-UHDRFP-01` (d)).
 - [ ] C8 erase: record that the phone erase control is absent (`OI-PRIV-78`), and what removing the app leaves.
 - [ ] Mark C3 (gate), C4 to C6 (hub) **not run on the simulator**: it has no Secure Enclave, background scheduler or radio.
 

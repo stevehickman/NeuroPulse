@@ -4,6 +4,9 @@
 //! not have. The parser put the value there, the field table dropped it, and the block ran at the default
 //! `intensity_percent_mt` of 110 % MT: `intensity: 120` and `intensity: 0.3` both became 110. A TMS block's intensity is
 //! `intensity_percent_mt` (§4.10), so `intensity` there is refused by name, as any key the block does not have is.
+//!
+//! It listed `vibrotactile_40hz` under `intensity_g`, where the reference has `intensity_g` written directly and `intensity`
+//! refused (§4, §4.15, §12), so `intensity:` parsed there. It is refused by name too.
 
 use neurone_npps_core::api::parse_json;
 use serde_json::Value;
@@ -46,6 +49,19 @@ fn intensity_on_a_modality_with_no_intensity_field_is_refused_at_its_line_with_t
     assert!(e.contains("intensity_mw_cm2"), "{e}");
 }
 
+// @verifies REQ-NPPS-24
+#[test]
+fn vibrotactile_intensity_is_refused_at_its_line_and_names_intensity_g() {
+    // The reference has the pad's drive written as intensity_g and refuses `intensity` there (§4, §4.15, §12); the alias
+    // table read `intensity: 0.8` into intensity_g all the same.
+    let e = parse_json(&block("vibrotactile_40hz", "intensity: 0.8")).expect_err("a vibrotactile_40hz block has no `intensity` field");
+    assert!(e.starts_with("Line 4: vibrotactile_40hz: 'intensity' is not a field of this modality."), "{e}");
+    assert!(e.contains("intensity_g"), "the message lists the fields, the one meant among them: {e}");
+    // The field the block does have still parses as written.
+    let p = params_of(&parse_json(&block("vibrotactile_40hz", "intensity_g: 0.8")).unwrap());
+    assert_eq!(p["intensityG"], 0.8);
+}
+
 // @verifies REQ-NPPS-16
 #[test]
 fn every_modality_the_alias_names_has_the_field_and_intensity_parses_into_it() {
@@ -67,7 +83,8 @@ fn every_modality_the_alias_names_has_the_field_and_intensity_parses_into_it() {
             checked += 1;
         }
     }
-    assert!(checked >= 7, "the alias table names {checked} modalities; it names six electrical ones and vibrotactile_40hz");
+    assert!(checked >= 6, "the alias table names {checked} modalities; it names the six electrical ones");
     let listed = |m: &str| aliases.values().filter_map(Value::as_array).flatten().any(|x| x == m);
     assert!(!listed("tms"), "tms has no intensity field of its own kind: its intensity is intensity_percent_mt");
+    assert!(!listed("vibrotactile_40hz"), "the reference has vibrotactile_40hz's intensity_g written directly (§4.15)");
 }
