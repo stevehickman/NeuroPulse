@@ -592,16 +592,7 @@ pub fn compile_protocol(proto: &Value, opts: &CompileOptions) -> R<Compiled> {
         // REQ-NPPS-70: an rTMS block whose pulses do not fit the time it runs is refused here as well as in the validator,
         // because this is the last place before the descriptor is signed.
         if let Some(o) = rtms_overfull(proto, m) {
-            let (need, run) = o.shown_seconds();
-            return Err(format!(
-                "Block {} (tms): {} pulses at {} Hz take {} s, but the block runs for {} s: at most {} fit. The protocol is refused, not cut short; lengthen the session or lower the pulse count.",
-                block + 1,
-                num_string(o.pulses),
-                num_string(o.mhz / 1000.0),
-                num_string(need),
-                num_string(run),
-                num_string(o.fit)
-            ));
+            return Err(o.refusal(block + 1));
         }
         for mut c in generated {
             c.block = block;
@@ -776,6 +767,40 @@ fn cvns_block_lengths(cmds: &[Cmd], times: &[(u32, u32)], session_ms: u32) -> R<
 pub fn compile_composite(composite: &Value, members: &serde_json::Map<String, Value>, opts: &CompileOptions) -> R<Compiled> {
     profile(opts)?;
     let def = crate::composite::plan(composite, members)?;
+    // REQ-NPPS-71: a composite may not end a TMS block before its own end, by its layer's length or by a later layer under
+    // override (the principal, 2026-12-13, OI-NPPS-TMS-02). Which of the two values is meant cannot be known, so the
+    // composite is refused with both named, never cut. A TMS block that is not cut runs its own protocol's windows, so its
+    // pulses are measured there, as the validator measures them (REQ-NPPS-70), and refused here too, because this is the
+    // last place before the descriptor is signed.
+    for t in crate::composite::tms_blocks(composite, members)? {
+        let layer = format!("Layer {} (\"{}\")", t.layer, t.layer_name);
+        let refused = "A composite may not end a TMS block early, and which of the two is meant cannot be known, so the composite is refused rather than either one chosen; make the two agree.";
+        match &t.cut {
+            Some(crate::composite::TmsCut::Layer { layer_s, block_s }) => {
+                return Err(format!(
+                    "{layer} runs for {} s, but block {} (tms) of its protocol runs to {} s. {refused}",
+                    num_string(*layer_s),
+                    t.index + 1,
+                    num_string(*block_s)
+                ))
+            }
+            Some(crate::composite::TmsCut::Override { by, by_name, at_s, block_s }) => {
+                return Err(format!(
+                    "Layer {by} (\"{by_name}\") takes over tms at {} s, but block {} (tms) of layer {} (\"{}\") runs to {} s. {refused}",
+                    num_string(*at_s),
+                    t.index + 1,
+                    t.layer,
+                    t.layer_name,
+                    num_string(*block_s)
+                ))
+            }
+            None => {}
+        }
+        let member = members.get(&t.layer_name).ok_or_else(|| format!("{layer} names a protocol that is not in the library."))?;
+        if let Some(o) = rtms_overfull(member, &member["modalities"][t.index]) {
+            return Err(format!("{layer}: {}", o.refusal(t.index + 1)));
+        }
+    }
     let session_ms = js_round(f(&def["timingMode"], "seconds") * 1000.0);
     let mods = def["modalities"].as_array().cloned().unwrap_or_default();
     let mut cmds: Vec<Cmd> = Vec::new();
@@ -786,9 +811,6 @@ pub fn compile_composite(composite: &Value, members: &serde_json::Map<String, Va
         if matches!(ty, "qeeg_21ch" | "tms" | "pbm_deep_1170nm" | "clinical_tacs" | "hd_tdcs" | "cervical_vns") {
             is_t2 = true;
         }
-        // A layer can end a block early (its `durationSeconds`, or a later layer under override), and an rTMS block cut so is
-        // not measured against its pulses, here or in the validator, which checks each layer's protocol on its own: whether
-        // the cut refuses it is open (OI-NPPS-TMS-02).
         let generated = build_commands(ty, &m["params"], &m["interval"], session_ms, None, opts)?;
         let sockets = generated.iter().find(|c| !c.params.is_empty()).and_then(|c| match &c.target {
             Target::Sockets(v) => Some(v.clone()),
@@ -1078,6 +1100,30 @@ pub fn block_run_ms(proto: &Value, interval: &Value) -> Option<f64> {
     )
 }
 
+/// Where one block of a protocol stops, in ms from the protocol's start: the end of its last drive window
+/// (`block_windows`), cut at the session's end in a duration protocol, where a window with no interval of its own runs to
+/// that end. An interval-count protocol has no end of its own to cut at, so the block's windows give it, and the block is
+/// measured alone: another block that never stops does not hide this one's end. `None` when the block has no end of its
+/// own (a window with no interval in an interval-count protocol), the session has no finite length, or the compiler
+/// refuses the block's start. A composite may not end a TMS block before this (`REQ-NPPS-71`, `composite::tms_blocks`).
+pub fn block_end_ms(proto: &Value, interval: &Value) -> Option<f64> {
+    let timing = &proto["timingMode"];
+    if timing["type"] == "duration" {
+        let session_ms = session_run_ms(proto)?;
+        let windows = block_windows(interval, session_ms, None).ok()?;
+        return windows.iter().map(|&(start, dur)| if dur == 0.0 { session_ms } else { (start + dur).min(session_ms) }).reduce(f64::max);
+    }
+    let n = f(timing, "count");
+    if !(n >= 1.0) || n.fract() != 0.0 {
+        return None;
+    }
+    let windows = block_windows(interval, 0.0, Some(n)).ok()?;
+    if windows.iter().any(|&(_, dur)| dur == 0.0) {
+        return None;
+    }
+    windows.iter().map(|&(start, dur)| start + dur).reduce(f64::max)
+}
+
 /// An `rTMS` block whose pulses do not fit the time it runs (`REQ-NPPS-70`), with what a refusal names.
 pub struct RtmsOverfull {
     /// The block's `pulseCount`.
@@ -1097,6 +1143,19 @@ impl RtmsOverfull {
     /// same in a refusal.
     pub fn shown_seconds(&self) -> (f64, f64) {
         ((self.need_ms / 1000.0 - 1e-9).ceil(), (self.run_ms / 1000.0 + 1e-9).floor())
+    }
+
+    /// The compiler's refusal of the block, block `number` (from 1) of its protocol.
+    pub fn refusal(&self, number: usize) -> String {
+        let (need, run) = self.shown_seconds();
+        format!(
+            "Block {number} (tms): {} pulses at {} Hz take {} s, but the block runs for {} s: at most {} fit. The protocol is refused, not cut short; lengthen the session or lower the pulse count.",
+            num_string(self.pulses),
+            num_string(self.mhz / 1000.0),
+            num_string(need),
+            num_string(run),
+            num_string(self.fit)
+        )
     }
 }
 

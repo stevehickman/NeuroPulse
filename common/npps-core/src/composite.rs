@@ -19,6 +19,10 @@
 //! * Two blocks of one modality type that overlap in time and come from different layers are refused, except
 //!   transcranial PBM on sockets that share none. That check needs the zone namespace, so it is the compiler's
 //!   (`compiler::compile_composite`), not the plan's: an identity is not a validity check.
+//! * A TMS block may not be ended before its own end, by its layer's `durationSeconds` or by a later layer under
+//!   `override` (`REQ-NPPS-71`; the principal, 2026-12-13, `OI-NPPS-TMS-02`). Which of the two values is meant cannot be
+//!   known, so the composite is refused with both named. That is a validity check too, so the compiler and the validator
+//!   make it ([`tms_blocks`]), not the plan. A block of any other type is cut as above.
 
 use serde_json::{json, Map, Value};
 
@@ -76,6 +80,43 @@ struct Block {
     interval: Map<String, Value>,
     start_s: f64,
     end_s: f64,
+    /// The block's index in its layer's protocol.
+    index: usize,
+    /// Where the block stops in its own protocol, in s from its layer's start (`compiler::block_end_ms`). Measured for a TMS
+    /// block only (`REQ-NPPS-71`): `None` for any other, and for a block with no end of its own.
+    own_end_s: Option<f64>,
+    /// The later layer whose start stops the block under `override`, when one stops it before its own layer ends.
+    ended_by: Option<usize>,
+}
+
+/// A layer on the composite's timeline: the protocol it names, and its start and length, in s.
+struct Layer {
+    name: String,
+    start_s: f64,
+    length_s: f64,
+    types: Vec<String>,
+}
+
+/// A TMS block of one of a composite's layers, where [`plan`] places it (`REQ-NPPS-71`).
+pub struct TmsBlock {
+    /// The layer's number, from 1, and the protocol it names (a key of the composite's members).
+    pub layer: usize,
+    pub layer_name: String,
+    /// The block's index in that protocol; the compiler numbers it one more.
+    pub index: usize,
+    /// What would end the block before its own end, if anything would.
+    pub cut: Option<TmsCut>,
+}
+
+/// What would end a TMS block before its own end (`REQ-NPPS-71`). A refusal names both values, because which of them is
+/// meant cannot be known (the principal, 2026-12-13, `OI-NPPS-TMS-02`).
+pub enum TmsCut {
+    /// The layer's length ends the block: the layer runs for `layer_s`, and the block runs to `block_s` in its protocol, both
+    /// in s from the layer's start.
+    Layer { layer_s: f64, block_s: f64 },
+    /// A later layer takes TMS over under `override`: layer `by` (its number, from 1, and the protocol it names) starts at
+    /// `at_s`, and the block runs to `block_s`, both in s on the composite's clock.
+    Override { by: usize, by_name: String, at_s: f64, block_s: f64 },
 }
 
 /// The single-protocol definition of `composite`. `members` maps a protocol name to its definition (the shape
@@ -83,6 +124,47 @@ struct Block {
 /// each with `type`, `params`, an `interval` that states its absolute `startOffsetSeconds` and its `endOffsetSeconds`,
 /// and the `layer` it came from.
 pub fn plan(composite: &Value, members: &Map<String, Value>) -> R<Value> {
+    let (mut blocks, _) = place(composite, members)?;
+    blocks.retain(|b| b.end_s > b.start_s);
+    if blocks.is_empty() {
+        return Err("The composite delivers nothing: every block is cut before it starts.".into());
+    }
+    let total = blocks.iter().map(|b| b.end_s).fold(0.0, f64::max);
+    let modalities: Vec<Value> = blocks
+        .into_iter()
+        .map(|b| {
+            let mut interval = b.interval;
+            interval.insert("startOffsetSeconds".into(), json!(b.start_s));
+            interval.insert("endOffsetSeconds".into(), json!(b.end_s));
+            json!({ "type": b.ty, "enabled": true, "params": b.params, "interval": interval, "layer": b.layer })
+        })
+        .collect();
+    Ok(json!({ "timingMode": { "type": "duration", "seconds": total }, "modalities": modalities }))
+}
+
+/// Each enabled TMS block of each of `composite`'s layers, placed as [`plan`] places it, with what would end it before its
+/// own end (`REQ-NPPS-71`). The compiler refuses a composite with any such cut and the validator reports each one, both
+/// from this function, so the two cannot disagree. A composite the plan cannot place is refused as [`plan`] refuses it.
+pub fn tms_blocks(composite: &Value, members: &Map<String, Value>) -> R<Vec<TmsBlock>> {
+    let (blocks, layers) = place(composite, members)?;
+    Ok(blocks
+        .iter()
+        .filter(|b| b.ty == "tms")
+        .map(|b| {
+            let layer = &layers[b.layer];
+            // Exactly at the cut is not early; the 1 ns is floating-point noise, not a margin.
+            let cut = b.own_end_s.filter(|own| layer.start_s + own > b.end_s + 1e-9).map(|own| match b.ended_by {
+                Some(by) => TmsCut::Override { by: by + 1, by_name: layers[by].name.clone(), at_s: layers[by].start_s, block_s: layer.start_s + own },
+                None => TmsCut::Layer { layer_s: layer.length_s, block_s: own },
+            });
+            TmsBlock { layer: b.layer + 1, layer_name: layer.name.clone(), index: b.index, cut }
+        })
+        .collect())
+}
+
+/// Every block of `composite` on its timeline, each ending where its layer ends or where a later layer takes its type over
+/// (`override`), and the layers in authored order. A block cut before it starts is kept here; [`plan`] drops it.
+fn place(composite: &Value, members: &Map<String, Value>) -> R<(Vec<Block>, Vec<Layer>)> {
     let mode = composite["conflictResolution"].as_str().unwrap_or("merge");
     if !matches!(mode, "merge" | "sequential" | "override") {
         return Err(format!("Composite conflict resolution \"{mode}\" is not merge, sequential or override."));
@@ -90,7 +172,7 @@ pub fn plan(composite: &Value, members: &Map<String, Value>) -> R<Value> {
     let layers = composite["layers"].as_array().filter(|l| !l.is_empty()).ok_or("A composite needs at least one layer.")?;
     let mut blocks: Vec<Block> = Vec::new();
     let mut cursor = 0.0f64;
-    let mut windows: Vec<(f64, f64, Vec<String>)> = Vec::new();
+    let mut timeline: Vec<Layer> = Vec::new();
     for (li, layer) in layers.iter().enumerate() {
         let name = layer["protocolName"].as_str().ok_or("A composite layer has no protocol name.")?;
         let member = members.get(name).ok_or_else(|| format!("Composite layer \"{name}\" names a protocol that is not in the library."))?;
@@ -120,7 +202,7 @@ pub fn plan(composite: &Value, members: &Map<String, Value>) -> R<Value> {
         let end = start + length;
         let count = (member["timingMode"]["type"] == "interval_count").then(|| member["timingMode"]["count"].clone());
         let mut types = Vec::new();
-        for m in member["modalities"].as_array().into_iter().flatten() {
+        for (index, m) in member["modalities"].as_array().into_iter().flatten().enumerate() {
             if m["enabled"] == false {
                 continue;
             }
@@ -130,38 +212,37 @@ pub fn plan(composite: &Value, members: &Map<String, Value>) -> R<Value> {
             if let (Some(c), false) = (&count, interval.contains_key("repeatCount")) {
                 interval.insert("repeatCount".into(), c.clone());
             }
+            // A TMS block's own end, which the composite may not cut (`REQ-NPPS-71`), from its protocol as authored.
+            let own_end_s = (ty == "tms").then(|| crate::compiler::block_end_ms(member, &m["interval"])).flatten().map(|ms| ms / 1000.0);
             types.push(ty.clone());
-            blocks.push(Block { layer: li, params: scaled_params(&ty, &m["params"], scale, name)?, ty, interval, start_s: start + offset, end_s: end });
+            blocks.push(Block {
+                layer: li,
+                params: scaled_params(&ty, &m["params"], scale, name)?,
+                ty,
+                interval,
+                start_s: start + offset,
+                end_s: end,
+                index,
+                own_end_s,
+                ended_by: None,
+            });
         }
-        windows.push((start, end, types));
+        timeline.push(Layer { name: name.to_string(), start_s: start, length_s: length, types });
     }
     if mode == "override" {
         // Layers in the order they take over: by start, then as authored. A later layer cuts an earlier one's blocks of the
         // types it has itself.
-        let mut order: Vec<usize> = (0..windows.len()).collect();
-        order.sort_by(|&a, &b| windows[a].0.partial_cmp(&windows[b].0).unwrap_or(std::cmp::Ordering::Equal).then(a.cmp(&b)));
+        let mut order: Vec<usize> = (0..timeline.len()).collect();
+        order.sort_by(|&a, &b| timeline[a].start_s.partial_cmp(&timeline[b].start_s).unwrap_or(std::cmp::Ordering::Equal).then(a.cmp(&b)));
         for (pos, &later) in order.iter().enumerate() {
-            let (cut, _, types) = (windows[later].0, windows[later].1, &windows[later].2);
+            let (cut, types) = (timeline[later].start_s, &timeline[later].types);
             for &earlier in &order[..pos] {
-                for b in blocks.iter_mut().filter(|b| b.layer == earlier && types.contains(&b.ty)) {
-                    b.end_s = b.end_s.min(cut);
+                for b in blocks.iter_mut().filter(|b| b.layer == earlier && types.contains(&b.ty) && cut < b.end_s) {
+                    b.end_s = cut;
+                    b.ended_by = Some(later);
                 }
             }
         }
     }
-    blocks.retain(|b| b.end_s > b.start_s);
-    if blocks.is_empty() {
-        return Err("The composite delivers nothing: every block is cut before it starts.".into());
-    }
-    let total = blocks.iter().map(|b| b.end_s).fold(0.0, f64::max);
-    let modalities: Vec<Value> = blocks
-        .into_iter()
-        .map(|b| {
-            let mut interval = b.interval;
-            interval.insert("startOffsetSeconds".into(), json!(b.start_s));
-            interval.insert("endOffsetSeconds".into(), json!(b.end_s));
-            json!({ "type": b.ty, "enabled": true, "params": b.params, "interval": interval, "layer": b.layer })
-        })
-        .collect();
-    Ok(json!({ "timingMode": { "type": "duration", "seconds": total }, "modalities": modalities }))
+    Ok((blocks, timeline))
 }

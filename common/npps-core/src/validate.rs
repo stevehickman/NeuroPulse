@@ -986,5 +986,30 @@ pub fn validate_entry(entry: &Value, limits: &Value, all_protocols: Option<&[Val
                 msg("VALIDATE_MSG_GENERAL_LAYER_INTENSITY_SCALE", vec![s(name), n(scale)]));
         }
     }
+    // A composite may not end a TMS block before its own end (REQ-NPPS-71), measured as the compiler measures it
+    // (`composite::tms_blocks`), and refused by the compiler too. Both values are named, because which one is meant cannot be
+    // known. A composite whose layers the plan cannot place is refused by the compiler with its own message, and nothing is
+    // measured here; neither is anything when the caller offers no library.
+    if let Some(all) = all_protocols {
+        let mut members = Map::new();
+        for layer in &layers {
+            let name = layer["protocolName"].as_str().unwrap_or("");
+            if let Some(p) = all.iter().find(|p| p["kind"] == "single" && p["protocol"]["name"].as_str() == Some(name)) {
+                members.entry(name.to_string()).or_insert_with(|| p["protocol"].clone());
+            }
+        }
+        for b in crate::composite::tms_blocks(c, &members).unwrap_or_default() {
+            let (layer, block) = (n(b.layer as f64), n((b.index + 1) as f64));
+            match &b.cut {
+                Some(crate::composite::TmsCut::Layer { layer_s, block_s }) => out.push(Error, Some("tms"), "layer_duration", "VALIDATE_PARAM_LAYER",
+                    s(fmt_seconds(*layer_s)), s(fmt_seconds(*block_s)), "hardware",
+                    msg("VALIDATE_MSG_TMS_LAYER_ENDS_BLOCK", vec![layer, s(&b.layer_name), s(fmt_seconds(*layer_s)), block, s(fmt_seconds(*block_s))])),
+                Some(crate::composite::TmsCut::Override { by, by_name, at_s, block_s }) => out.push(Error, Some("tms"), "layer_override", "VALIDATE_PARAM_LAYER",
+                    s(fmt_seconds(*at_s)), s(fmt_seconds(*block_s)), "hardware",
+                    msg("VALIDATE_MSG_TMS_LAYER_TAKES_OVER", vec![n(*by as f64), s(by_name), s(fmt_seconds(*at_s)), block, layer, s(&b.layer_name), s(fmt_seconds(*block_s))])),
+                None => {}
+            }
+        }
+    }
     out.0
 }
