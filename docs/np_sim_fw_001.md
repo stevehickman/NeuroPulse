@@ -4,9 +4,9 @@
 
 **Document:** NP-SIM-FW-001
 
-**Revision:** 84
+**Revision:** 85
 
-**Date:** 2026-12-12
+**Date:** 2026-12-13
 
 **Status:** DRAFT
 
@@ -208,7 +208,7 @@ traceable. None is tested yet, because nothing is built (CLAUDE.md §21).
 | **`REQ-SIMFW-04`** | A module answering from its default model, with no injected response, is marked as unscripted in the inspector and in `FW_LOG`. | A developer reads a default answer as a result, as the stubs the trap layer was written to prevent are read as drivers. | `firmware/platform/include/np_platform_trap.h` (a plausible answer is indistinguishable from a correct one) |
 | **`REQ-SIMFW-05`** | Status codes and module addresses the browser uses are generated from `np_hub_types.h` and the socket map, never retyped. | A code is renumbered in firmware and the injected fault means something else, with no build failure. | `NP-SW-CI-001` §4.3 (Defect C: one value in two places) |
 | **`REQ-SIMFW-06`** | No simulator output is verification evidence. The simulator states on screen that its timing is indicative and that it does not replace the host tests or hardware tests. | A passing simulator run is cited in a design-history file as verification of a Class B or Class C function. | `NP-SW-001` §3 (verification is by the unit tests and the hardware); IEC 62304 §5.5, §5.6 |
-| **`REQ-SIMFW-07`** | A module is drawn as driven only if the firmware commanded it and the safety MCU's enable for it is asserted. While the safety MCU is not in the loop, the simulator says so. *(Rev {NP-SIM-FW-001 to})* A stimulation pair's modelled current and charge flow only while its enable line is asserted; without the MCU in the loop the hub's request stands in for the line (§13, `UC-399`). | The simulator shows stimulation that the real safety MCU would have cut, and hides the control CLAUDE.md §4.2 rests on. | CLAUDE.md §4.2 |
+| **`REQ-SIMFW-07`** | A module is drawn as driven only if the firmware commanded it and the safety MCU's enable for it is asserted. While the safety MCU is not in the loop, the simulator says so. *(Rev 85)* A stimulation pair's modelled current and charge flow only while its enable line is asserted; without the MCU in the loop the hub's request stands in for the line (§13, `UC-399`). | The simulator shows stimulation that the real safety MCU would have cut, and hides the control CLAUDE.md §4.2 rests on. | CLAUDE.md §4.2 |
 | **`REQ-SIMFW-08`** | The simulator's storage is synthetic. It never mounts, opens or accepts an image of a real UHDR or SHDR partition, and it holds test signing keys only. | A developer loads a person's data image into a browser tool, or a production key is placed where a development tool reads it. | CLAUDE.md §5.1 (NeurOne never has access to UHDR); `simulator/server/keys/README.md` |
 | **`REQ-SIMFW-11`** | A sim module answers only for itself. An injected response, pinned reading or absence on one module changes no other module's answers, and a module that was not addressed reports no answer. | A scenario's effect is attributed to a module that did not cause it, or a cross-module effect appears that the firmware does not have. The simulator exists to show the firmware's whole-system effects, not its own. | This document's purpose (the opening scope paragraph) |
 | **`REQ-SIMFW-12`** | The bridge builds every command it sends to the firmware process from validated integers and whitelisted names. No string a client sent is placed in a command line. | A WebSocket client adds a command, with an embedded newline, to the line protocol of a process that runs the hub's stimulation logic. | CWE-77 (command injection); `OI-SIMFW-07` |
@@ -516,7 +516,7 @@ socket may share an index without meeting (`NP_SIM_KIND_STIM_PAIR`; the isolatio
 | Browser drawing of an electrode pair | Not built. The page draws tiles; a stimulation pair has no place on the lattice. Needs a decision on where a pair is drawn (§3.3). |
 
 **What it found.** Nothing in the firmware. Two things in the seam contract: the charge and the polarity are
-defined nowhere (above), so any hardware or simulator answers them by guesswork. `OI-SIMFW-15`. *(Rev {NP-SIM-FW-001 to})* One in the
+defined nowhere (above), so any hardware or simulator answers them by guesswork. `OI-SIMFW-15`. *(Rev 85)* One in the
 model itself: it ignored the enable line, so after a stop it showed the pads carrying the 30 s ramp to zero the driver asks for,
 with the line already cut (`NP-FW-HUB-001` §5.5). The pads now carry current only while the line is on.
 
@@ -1425,3 +1425,4 @@ the file type, a non-POSIX host, and the container itself (D-2). Nothing here is
 | 82 | 2026-12-11 | NeurOne Software Engineering | **§7 `OI-SIMFW-72`: ruled (the user, 2026-12-11; `docs/human-input/oi-simfw-71-secure-channel-design.md` §15): pairing must be authenticated, and the authentication is the `OI-SIMFW-71` channel; Bluetooth pairing stays LE Secure Connections Just Works as defence in depth; an operation that needs authentication travels in a record of the session. Still open: which characteristics need the session.** |
 | 83 | 2026-12-12 | NeurOne Software Engineering | **§30, OI-SIMFW-52 and the data services row: anon/ is removed (NP-FW-ANON-001 OI-ANON-07), so it is no longer a data service the twin lacks, and its four seams leave the census. The absent count is 19 as the check prints it; it read 24 while the tree held 23.** |
 | 84 | 2026-12-12 | NeurOne Firmware Engineering | **§7 `OI-SIMFW-31` (closed): the follow-ups are done. Apple clang `-O2 -ffast-math` folds the plain bit test to `true`. The test is now `np_float_is_finite` (`firmware/common/include/np_float_class.h`), which reads the bits back through a `volatile`. The cross-check, the auricular VNS contact check, the cervical pad mask, the module map's calibration check, PBM's EEG frequency map and the HRV pacer's rate checks call it. `sloreta_hdtdcs` has none of these comparisons, and the safety MCU uses no floating point. `np_stim_xcheck_nonfinite_tests` now tests the function itself and fails where a compiler folds it. No bound, tolerance or timing changed.** |
+| 85 | 2026-12-13 | NeurOne Firmware Engineering | **REQ-SIMFW-07, §13, §24: a stimulation pair's modelled current and charge flow only while its enable line is on (the safety MCU's line in the loop, else the hub's request as a stand-in, UC-399); the clock watches the line before it moves and after every millisecond the MCU runs. §13's model, test count (22 scenarios, 87 checks) and gaps (the stale "granted enables are therefore 0" row; what the DC output does behind a cut line), and §24's new tDCS-stop scenario.** |
