@@ -85,15 +85,16 @@ static bool launch_local(const char *retention, const char *launch_id)
     return np_sim_save_launch(&cfg) == NP_SIM_SAVE_OK;
 }
 
-/* Give the SHDR and UHDR partitions something to hold, through the logger's own backend. */
+/* Give the SHDR and UHDR partitions something to hold, through the logger's own backend.  Each fill opens a UHDR session of
+ * its own, whose 16-byte ID is the fill repeated (REQ-FWHUB-121 names a session by its ID); SHDR takes no ID. */
 static void log_bytes(unsigned n, uint8_t fill)
 {
     static uint8_t buf[4096];
-    uint8_t uhdr_session_id[NP_LOG_UHDR_SESSION_ID_LEN];
+    uint8_t session_id[NP_LOG_UHDR_SESSION_ID_LEN];
     memset(buf, fill, sizeof buf);
-    memset(uhdr_session_id, fill, sizeof uhdr_session_id);
+    memset(session_id, fill, sizeof session_id);
     (void)np_log_hal_part_open(NP_LOG_PART_SHDR, NULL);
-    (void)np_log_hal_part_open(NP_LOG_PART_UHDR, uhdr_session_id);
+    (void)np_log_hal_part_open(NP_LOG_PART_UHDR, session_id);
     for (unsigned k = 0U; k < n; k++) {
         (void)np_log_hal_part_append(NP_LOG_PART_SHDR, buf, sizeof buf);
         (void)np_log_hal_part_append(NP_LOG_PART_UHDR, buf, sizeof buf);

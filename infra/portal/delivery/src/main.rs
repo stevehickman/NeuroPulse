@@ -13,7 +13,8 @@
 //!   `docs/status/unjustified-choices.md` (`CLAUDE.md` §19).
 //!
 //! No push sender is built (the platforms' credentials are a deployment's), so this binary runs with none: devices may
-//! subscribe, fetch and supersede, and a request to publish is refused `503 no_push` until a sender exists.
+//! subscribe, choose where they start, fetch and supersede, and a request to publish is refused `503 no_push` until a
+//! sender exists. Days are the system clock's UTC days.
 
 use neurone_portal_delivery::{ask_with_secrets, random, serve, GatewayKey, Portal, Settings};
 use neurone_portal_delivery::store::Store;
@@ -80,9 +81,9 @@ fn main() {
         let c = &portal.counters;
         let n = |x: &std::sync::atomic::AtomicU64| x.load(Ordering::Relaxed);
         eprintln!(
-            "subscribed={} unsubscribed={} published={} fetched={} stored={} refused={} unopened={} woken={} dropped={} push_failed={} failed={}",
-            n(&c.subscribed), n(&c.unsubscribed), n(&c.published), n(&c.fetched), n(&c.stored), n(&c.refused), n(&c.unopened),
-            n(&c.woken), n(&c.dropped), n(&c.push_failed), n(&c.failed)
+            "subscribed={} unsubscribed={} published={} expired={} fetched={} stored={} refused={} unopened={} woken={} dropped={} push_failed={} failed={}",
+            n(&c.subscribed), n(&c.unsubscribed), n(&c.published), n(&c.expired), n(&c.fetched), n(&c.stored), n(&c.refused),
+            n(&c.unopened), n(&c.woken), n(&c.dropped), n(&c.push_failed), n(&c.failed)
         );
     }
 }
