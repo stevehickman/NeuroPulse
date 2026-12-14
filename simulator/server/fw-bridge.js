@@ -606,6 +606,63 @@ function safetyCommandLines(msg) {
   }
 }
 
+/**
+ * FW_COMMANDs for the clock domains (NP-SIM-FW-001 §36, REQ-SIMFW-22 (b) to (d)).  A scenario is a whitelisted name and a rate num/den, two
+ * integers the person running it supplies: no scenario has a figure built in, so a scenario with no figure is refused here as in the twin.
+ */
+const CLOCK_SCENARIOS = new Set(['hub_drift', 'sysclk_drift', 'lsi_spread']);   // np_sim_clock.c
+
+function clockCommandLines(msg) {
+  switch (msg.cmd) {
+    case 'clock_scenario':
+      if (typeof msg.name !== 'string' || !CLOCK_SCENARIOS.has(msg.name)) throw new BridgeError(`name must be one of ${[...CLOCK_SCENARIOS].join(', ')}`);
+      return [`clock_scenario ${msg.name} ${int(msg.num, 1, 4294967295, 'num')} ${int(msg.den, 1, 4294967295, 'den')}`];
+    case 'clock_exact': case 'clock_status':
+      return [msg.cmd];                       // a member of the whitelist, never the client's string
+    default:
+      return null;
+  }
+}
+
+/**
+ * FW_COMMANDs for saved copies of a run (NP-SIM-FW-001 §37, REQ-SIMFW-21 (j), (p), (q)).  The pseudonymous id and the name a person gives a
+ * file are the only text a client sends, and each goes as the hex of its bytes after it is checked against the characters a file name may
+ * hold; the save directory and the retention period are launch settings, and no command names a path (part (m)).  A delete names a copy by
+ * its index in the twin's last listing.
+ */
+// np_sim_save.h NP_SIM_SAVE_ID_MAX: 255 (a file name) - 6 (".npsim") - 1 ("-") - 20 (the time), accepted by the principal 2026-12-13; the
+// characters valid_id takes
+const SAVE_ID = /^[A-Za-z0-9_-]{1,228}$/;
+// np_sim_save.h NP_SIM_SAVE_STEM_MAX: 255 - 6 (".npsim"); the characters given_stem takes, and neither "." nor "-" first
+const SAVE_STEM = /^(?![.-])[A-Za-z0-9._-]{1,249}$/;
+const SAVE_EXT = '.npsim';
+
+/** The name a person gave the file a save starts, as hex after the command; none, the default (np_sim_save.c given_stem). */
+function saveName(name) {
+  if (name === undefined) return '';
+  if (typeof name !== 'string') throw new BridgeError('name must be a string');
+  const stem = name.length > SAVE_EXT.length && name.endsWith(SAVE_EXT) ? name.slice(0, -SAVE_EXT.length) : name;
+  if (!SAVE_STEM.test(stem)) throw new BridgeError('name must be 1..249 of A-Z a-z 0-9 . _ -, not starting with . or -, then .npsim if given');
+  return ` ${Buffer.from(name, 'ascii').toString('hex')}`;
+}
+
+function saveCommandLines(msg) {
+  switch (msg.cmd) {
+    case 'save_id':
+      if (typeof msg.id !== 'string' || !SAVE_ID.test(msg.id)) throw new BridgeError('id must be 1..228 of A-Z a-z 0-9 _ -');
+      return [`save_id ${Buffer.from(msg.id, 'ascii').toString('hex')}`];
+    case 'save': return [`save${saveName(msg.name)}`];          // a member of the whitelist, never the client's string
+    case 'save_as': return [`save_as${saveName(msg.name)}`];
+    case 'save_incremental': return [`save_incremental${saveName(msg.name)}`];
+    case 'save_status': case 'saved_list':
+      return [msg.cmd];
+    case 'saved_delete':
+      return [`saved_delete ${int(msg.index, 0, 4294967295, 'index')}`];
+    default:
+      return null;
+  }
+}
+
 function stimChannel(v) {
   if (typeof v !== 'string' || !STIM_CHANNELS.has(v)) {
     throw new BridgeError(`channel must be one of ${[...STIM_CHANNELS].join(', ')}`);
@@ -699,7 +756,7 @@ function messageToLines(msg) {
   if (msg.kind === 'intranasal') return insModuleLines(msg);
   if (msg.kind === 'cvns') return cvnsModuleLines(msg);
   if (msg.type === 'FW_COMMAND') {
-    const stim = stimCommandLines(msg) ?? eegCommandLines(msg) ?? vnsCommandLines(msg) ?? audioCommandLines(msg) ?? visCommandLines(msg) ?? insCommandLines(msg) ?? cvnsCommandLines(msg) ?? safetyCommandLines(msg) ?? hubCommandLines(msg) ?? protoCommandLines(msg) ?? gattCommandLines(msg);
+    const stim = stimCommandLines(msg) ?? eegCommandLines(msg) ?? vnsCommandLines(msg) ?? audioCommandLines(msg) ?? visCommandLines(msg) ?? insCommandLines(msg) ?? cvnsCommandLines(msg) ?? safetyCommandLines(msg) ?? hubCommandLines(msg) ?? protoCommandLines(msg) ?? gattCommandLines(msg) ?? clockCommandLines(msg) ?? saveCommandLines(msg);
     if (stim !== null) return stim;
   }
   switch (msg.type) {

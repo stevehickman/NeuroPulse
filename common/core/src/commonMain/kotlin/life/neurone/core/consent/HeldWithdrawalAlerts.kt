@@ -21,7 +21,7 @@ interface HeldWithdrawalAlerts {
         /**
          * How long before the erasure window ends the reminder shows (the user, 2026-12-13, `OI-PRIV-59`). A reminder at the end would
          * come when the 30 days are already missed; a week leaves the person time to unlock. NOT DERIVED: why a week and not some other
-         * lead is not traced to anything (UC-399).
+         * lead is not traced to anything (UC-401).
          */
         const val LEAD_DAYS = 7
 

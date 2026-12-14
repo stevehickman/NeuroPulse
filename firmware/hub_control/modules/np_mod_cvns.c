@@ -718,8 +718,10 @@ np_hub_status_t np_mod_cvns_control(uint8_t slot, const void *params, uint16_t l
         return NP_HUB_ERR_MOD_INIT;
     }
 
-    /* Stop — graceful ramp-down and unified disable.  A session paused between legs is closed here too, so it leaves its
-     * one record (np_cvns_session_stop on a suspended session). */
+    /* Stop — a cut, not a ramp: np_cvns_session_stop() turns every output off and zeroes the current at once
+     * (np_cvns_stim_stop), from any phase, and the enable request is withdrawn below, so the safety MCU takes the line
+     * away at its next heartbeat.  Only a block's own end ramps down, over NP_CVNS_RAMP_DOWN_S.  A session paused between
+     * legs is closed here too, so it leaves its one record (np_cvns_session_stop on a suspended session). */
     if (params == NULL || len == 0U) {
         if (s_state.active || np_cvns_session_suspended(&s_session) ||
             np_cvns_session_stage(&s_session) == NP_CVNS_STAGE_FAULT) {

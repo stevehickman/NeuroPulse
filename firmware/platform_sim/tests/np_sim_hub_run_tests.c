@@ -16,6 +16,7 @@
  */
 #define NP_SIM_CAP_LONG   /* a session reports a state every 250 virtual ms and a hal event per driver call */
 #include "np_sim_bus.h"
+#include "np_sim_clock.h"
 #include "np_sim_kernel.h"
 #include "np_sim_pbm_harness.h"
 #include "np_sim_safety.h"
@@ -763,6 +764,33 @@ static void test_a_bad_command_is_refused_and_changes_nothing(void)
     check(np_uhdr_host_mount_count() == 0U, "and nothing was provisioned or mounted");
 }
 
+/* The hub's own tasks keep time on the hub's clock domain (NP-SIM-FW-001 §36).  Half the timeline's rate is a test input that makes the
+ * mechanism show, not a tolerance of the hub's oscillator (REQ-SIMFW-22 (d)). */
+/* @verifies REQ-SIMFW-22#b */
+static void test_the_hubs_own_tasks_keep_time_on_the_hubs_clock(void)
+{
+    hardware();
+    run("hub_boot");
+    hub_run_ms(1000);
+    np_sim_safety_info_t a, b;
+    np_sim_safety_info(&a);
+    const uint32_t h0 = np_sim_hub_now_ms();
+    hub_run_ms(2000);
+    np_sim_safety_info(&b);
+    const unsigned exact_beats = b.heartbeat_frames - a.heartbeat_frames;
+    check(np_sim_hub_now_ms() - h0 == 2000U, "with the hub's domain exact, 2000 timeline ms are 2000 of the hub's clock");
+    run("clock_scenario hub_drift 1 2");
+    np_sim_safety_info(&a);
+    const uint32_t h1 = np_sim_hub_now_ms();
+    hub_run_ms(2000);
+    np_sim_safety_info(&b);
+    const unsigned slow_beats = b.heartbeat_frames - a.heartbeat_frames;
+    printf("      heartbeats in 2000 timeline ms: %u exact, %u with the hub at half rate\n", exact_beats, slow_beats);
+    check(np_sim_hub_now_ms() - h1 == 1000U, "at half rate, 2000 timeline ms are 1000 of the hub's clock");
+    check(exact_beats >= 9U && exact_beats <= 11U, "the hub's own heartbeat task beats every 200 ms of its clock: about ten in 2000 ms");
+    check(slow_beats >= 4U && slow_beats <= 6U, "and at half rate about five in the same 2000 timeline ms: its delays are on its own clock");
+}
+
 int main(void)
 {
     if (golden("visual") == NULL) { printf("FAIL: the golden descriptors were not found\n"); return 1; }
@@ -790,6 +818,7 @@ int main(void)
     in_child(test_no_event_carries_a_key_and_the_record_never_holds_it_plain);
     in_child(test_a_bad_command_is_refused_and_changes_nothing);
     in_child(test_a_reset_blob_is_routed_to_its_own_verifier_by_its_magic);
+    in_child(test_the_hubs_own_tasks_keep_time_on_the_hubs_clock);
     if (g_failures == 0) { printf("ALL PASS (0 failures)\n"); return 0; }
     printf("%d FAILURES\n", g_failures);
     return 1;

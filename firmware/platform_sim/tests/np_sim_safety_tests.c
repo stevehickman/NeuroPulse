@@ -14,6 +14,7 @@
  * here is not verification evidence (REQ-SIMFW-06).
  */
 #include "np_sim_bus.h"
+#include "np_sim_clock.h"
 #include "np_sim_pbm_harness.h"
 #include "np_sim_safety.h"
 #include "np_sim_test_util.h"
@@ -1277,6 +1278,169 @@ static void test_a_tier_record_signed_for_another_unit_leaves_the_unit_t1(void)
     a_tier_record_that_fails(4U);
 }
 
+/* ── The clock domains (NP-SIM-FW-001 §36, REQ-SIMFW-22) ──
+ *
+ * The rates below are test inputs that make each mechanism show, chosen as plain fractions.  None is a tolerance of the hub's oscillator, of
+ * SYSCLK or of the LSI, and nothing here may be read as one (part (d)). */
+
+static uint64_t dom(np_sim_clock_t d) { return np_sim_clock_ms64(d); }
+
+/* @verifies REQ-SIMFW-22#c */
+static void test_with_every_domain_exact_each_reads_the_one_timeline(void)
+{
+    boot(true, 0U);
+    bool same = true, tim2 = true;
+    for (unsigned step = 0U; step < 6U; step++) {
+        const uint64_t t = np_sim_now_ms64();
+        same = same && dom(NP_SIM_CLOCK_HUB) == t && dom(NP_SIM_CLOCK_SYSCLK) == t && dom(NP_SIM_CLOCK_LSI) == t;
+        tim2 = tim2 && np_sim_clock_us(NP_SIM_CLOCK_SYSCLK) == t * 1000U;
+        np_sim_advance_ms(137U);
+    }
+    check(np_sim_clock_exact(NP_SIM_CLOCK_HUB) && np_sim_clock_exact(NP_SIM_CLOCK_SYSCLK) && np_sim_clock_exact(NP_SIM_CLOCK_LSI),
+          "a new run has every domain exact: no domain has a rate until a scenario gives it one");
+    check(same, "the hub's clock, SYSCLK and the LSI each read the timeline's millisecond, as the one counter did");
+    check(tim2, "and TIM2's microsecond count is the timeline's, so the safety MCU's timers read what they always read");
+}
+
+/* @verifies REQ-SIMFW-22#b,c */
+static void test_a_domain_runs_at_its_own_rate_and_stays_continuous_when_the_rate_changes(void)
+{
+    np_sim_set_sink(capture);
+    np_sim_use_real_clock();
+    np_simh_init();
+    check(np_sim_clock_set_rate(NP_SIM_CLOCK_LSI, 3U, 4U), "the LSI is given three quarters of the timeline's rate");
+    const uint64_t l0 = dom(NP_SIM_CLOCK_LSI), s0 = dom(NP_SIM_CLOCK_SYSCLK), h0 = dom(NP_SIM_CLOCK_HUB);
+    np_sim_advance_ms(1000U);
+    check(dom(NP_SIM_CLOCK_LSI) - l0 == 750U, "1000 timeline ms are 750 of the LSI's");
+    check(dom(NP_SIM_CLOCK_SYSCLK) - s0 == 1000U && dom(NP_SIM_CLOCK_HUB) - h0 == 1000U, "and the other two domains are untouched: each is its own");
+    check(np_sim_clock_set_rate(NP_SIM_CLOCK_LSI, 1U, 1U), "the LSI back to exact");
+    const uint64_t l1 = dom(NP_SIM_CLOCK_LSI);
+    check(l1 == l0 + 750U, "its reading does not jump when the rate changes");
+    np_sim_advance_ms(10U);
+    check(dom(NP_SIM_CLOCK_LSI) == l1 + 10U, "and from there it runs at the timeline's rate");
+    check(!np_sim_clock_set_rate(NP_SIM_CLOCK_LSI, 0U, 1U) && !np_sim_clock_set_rate(NP_SIM_CLOCK_LSI, 1U, 0U) &&
+          !np_sim_clock_set_rate(NP_SIM_CLOCK_COUNT, 1U, 1U), "a zero numerator or denominator, or a domain that does not exist, is refused");
+    check(np_sim_clock_set_rate(NP_SIM_CLOCK_SYSCLK, 3U, 4U), "SYSCLK at three quarters");
+    const uint64_t c0 = np_sim_clock_us(NP_SIM_CLOCK_SYSCLK);
+    np_sim_advance_ms(400U);
+    check(np_sim_clock_us(NP_SIM_CLOCK_SYSCLK) - c0 == 300000U, "TIM2 counts 300,000 us in 400 timeline ms");
+    check(np_sim_clock_ms64(NP_SIM_CLOCK_SYSCLK) == np_sim_clock_us(NP_SIM_CLOCK_SYSCLK) / 1000U,
+          "and SysTick is the same count in milliseconds: their ratio is exact at any rate");
+    check(np_sim_clock_set_rate(NP_SIM_CLOCK_HUB, 5U, 4U), "the hub's clock at five quarters");
+    const uint64_t now = np_sim_now_ms64();
+    check(np_sim_clock_timeline_at(NP_SIM_CLOCK_HUB, dom(NP_SIM_CLOCK_HUB) + 500U) == now + 400U,
+          "500 ms of a hub running at five quarters fall 400 timeline ms from now");
+    check(np_sim_clock_timeline_at(NP_SIM_CLOCK_HUB, dom(NP_SIM_CLOCK_HUB)) == now, "and a reading the domain has already reached is now");
+}
+
+/* The loop hangs while `line` is driven; the independent watchdog resets the MCU when the LSI has counted its nominal timeout. */
+static void stall_with_the_lsi_at(const char *scenario, unsigned quiet_ms, unsigned more_ms, const char *quiet_what, const char *reset_what)
+{
+    boot(true, 0U);
+    start_session();
+    np_safety_spi_request_enable(EN_PBM);
+    run("safety_run 400 3");
+    check(np_sim_safety_line_enabled(LINE_PBM), "granted and driven before the loop hangs");
+    run(scenario);
+    check(count("\"ev\":\"clock_state\"") >= 1, "the scenario runs with the figure given");
+    run("safety_fault stall 1");
+    np_sim_advance_ms(quiet_ms);
+    np_sim_safety_info_t i;
+    np_sim_safety_info(&i);
+    check(!i.held_in_reset && i.iwdg_resets == 0U, quiet_what);
+    np_sim_advance_ms(more_ms);
+    np_sim_safety_info(&i);
+    check(i.held_in_reset && i.iwdg_resets == 1U && !np_sim_safety_line_enabled(LINE_PBM), reset_what);
+}
+
+/* @verifies REQ-SIMFW-22#b */
+static void test_an_lsi_slower_than_nominal_lengthens_the_independent_watchdog(void)
+{
+    stall_with_the_lsi_at("clock_scenario lsi_spread 9 10", 1100U, 20U,
+                          "1100 timeline ms into the hang the LSI has counted 990 ms: the watchdog, nominally 1000, has not expired",
+                          "it expires once the LSI has counted 1000, about 1112 timeline ms in, and the reset holds every enable disabled");
+}
+
+/* @verifies REQ-SIMFW-22#b */
+static void test_an_lsi_faster_than_nominal_shortens_the_independent_watchdog(void)
+{
+    stall_with_the_lsi_at("clock_scenario lsi_spread 5 4", 790U, 20U,
+                          "790 timeline ms into the hang the LSI has counted 987 ms: not yet",
+                          "it expires 800 timeline ms in, when the LSI has counted 1000");
+}
+
+/* @verifies REQ-SIMFW-22#b */
+static void test_a_slow_sysclk_stretches_the_heartbeat_watchdog_and_the_tick_check_cannot_see_it(void)
+{
+    boot(true, 0U);
+    start_session();
+    np_safety_spi_request_enable(EN_PBM);
+    run("safety_run 400 3");
+    run("clock_scenario sysclk_drift 3 4");
+    run("safety_run 1000 3");
+    check(np_sim_safety_line_enabled(LINE_PBM), "with heartbeats still arriving, a slow SYSCLK changes nothing");
+    uint32_t cut_ms = 0U;
+    for (uint32_t ms = 1U; ms <= 4000U; ms++) {
+        np_sim_advance_ms(1U);
+        if (!np_sim_safety_line_enabled(LINE_PBM)) { cut_ms = ms; break; }
+    }
+    say("the line was cut %u ms after the last heartbeat period ended, SYSCLK at %u quarters", cut_ms, 3U);
+    /* The last beat went out 200 ms before the run ended; 1500 SysTick ms at three quarters are 2000 timeline ms. */
+    check(cut_ms >= 1700U && cut_ms <= 1900U,
+          "the heartbeat watchdog cuts 1500 SysTick ms after the last beat, which at three quarters is 2000 timeline ms: 500 late");
+    np_sim_safety_info_t i;
+    np_sim_safety_info(&i);
+    check((i.last_reply_status & STATUS_WATCHDOG) != 0U && i.last_reply_fault_slot != 0xF9U,
+          "it is the heartbeat watchdog that cut, and the tick check never fired: SysTick and TIM2 slowed alike (FMEA-M02-02)");
+}
+
+/* @verifies REQ-SIMFW-22#b */
+static void test_a_fast_hub_beats_more_often_against_the_mcus_clocks(void)
+{
+    boot(true, 0U);
+    np_sim_safety_info_t a, b;
+    np_sim_safety_info(&a);
+    run("safety_run 1000 0");
+    np_sim_safety_info(&b);
+    const unsigned exact = b.heartbeat_frames - a.heartbeat_frames;
+    run("clock_scenario hub_drift 5 4");
+    np_sim_safety_info(&a);
+    run("safety_run 1000 0");
+    np_sim_safety_info(&b);
+    const unsigned fast = b.heartbeat_frames - a.heartbeat_frames;
+    say("heartbeats in 1000 timeline ms: %u with the hub exact, %u at five quarters", exact, fast);
+    check(exact == 5U, "an exact hub beats at 0, 200, 400, 600 and 800 ms of the run: five");
+    check(fast == 7U, "a hub at five quarters beats every 160 timeline ms: seven in the same run");
+}
+
+/* @verifies REQ-SIMFW-22#d */
+static void test_no_clock_scenario_runs_without_a_figure_from_whoever_runs_it(void)
+{
+    np_sim_set_sink(capture);
+    np_sim_use_real_clock();
+    np_simh_init();
+    const int errors0 = count("\"ev\":\"error\"");
+    run("clock_scenario lsi_spread");
+    check(count("\"ev\":\"error\"") == errors0 + 1 && np_sim_clock_exact(NP_SIM_CLOCK_LSI),
+          "a scenario named with no figure is refused: it does not run at a default of its own");
+    run("clock_scenario sysclk_drift 0 1");
+    run("clock_scenario hub_drift 1 0");
+    run("clock_scenario lsi_drift 1 2");
+    run("clock_scenario lsi_spread -5 4");
+    check(count("\"ev\":\"error\"") == errors0 + 5 && count("\"ev\":\"clock_state\"") == 0,
+          "a zero, a domain no scenario names, and a negative figure are each refused");
+    check(np_sim_clock_exact(NP_SIM_CLOCK_HUB) && np_sim_clock_exact(NP_SIM_CLOCK_SYSCLK) && np_sim_clock_exact(NP_SIM_CLOCK_LSI),
+          "and nothing changed");
+    run("clock_scenario lsi_spread 59 64");
+    uint32_t num = 0U, den = 0U;
+    np_sim_clock_rate(NP_SIM_CLOCK_LSI, &num, &den);
+    check(num == 59U && den == 64U && strstr(last_with("\"ev\":\"clock_state\""), "\"name\":\"lsi\",\"scenario\":\"lsi_spread\",\"num\":59,\"den\":64") != NULL,
+          "the figure given is the figure that runs, exactly, and the state event says so");
+    run("clock_exact");
+    check(np_sim_clock_exact(NP_SIM_CLOCK_LSI) && strstr(last_with("\"ev\":\"clock_state\""), "\"exact\":false") == NULL,
+          "clock_exact puts every domain back to exact");
+}
+
 int main(void)
 {
     in_child(test_the_link_reports_absence_until_the_mcu_is_attached);
@@ -1328,6 +1492,13 @@ int main(void)
     alone(test_a_pulsed_channel_declared_with_no_phase_is_never_cut);
     alone(test_a_tier_record_of_an_unknown_format_leaves_the_unit_t1);
     alone(test_a_tier_record_signed_for_another_unit_leaves_the_unit_t1);
+    alone(test_with_every_domain_exact_each_reads_the_one_timeline);
+    alone(test_a_domain_runs_at_its_own_rate_and_stays_continuous_when_the_rate_changes);
+    alone(test_an_lsi_slower_than_nominal_lengthens_the_independent_watchdog);
+    alone(test_an_lsi_faster_than_nominal_shortens_the_independent_watchdog);
+    alone(test_a_slow_sysclk_stretches_the_heartbeat_watchdog_and_the_tick_check_cannot_see_it);
+    alone(test_a_fast_hub_beats_more_often_against_the_mcus_clocks);
+    alone(test_no_clock_scenario_runs_without_a_figure_from_whoever_runs_it);
     printf("%s (%d failure%s)\n", g_failures == 0 ? "ALL PASS" : "FAILED", g_failures, g_failures == 1 ? "" : "s");
     return g_failures == 0 ? 0 : 1;
 }

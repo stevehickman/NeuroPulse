@@ -162,7 +162,7 @@ class AnalyticsErasureQueue(
 
         /**
          * The window `NP-APP-TELEMETRY-001` §5 gives the vendor deletion, counted from the request (the user, 2026-12-13). Fixed by that
-         * policy; NOT DERIVED: the policy names no source for 30 days (UC-398).
+         * policy; NOT DERIVED: the policy names no source for 30 days (UC-400).
          */
         const val WINDOW_DAYS = 30
 
