@@ -133,6 +133,7 @@ fun SettingsScreen(
                 onDone = { showProfiles = false },
                 modifier = modifier,
                 stealthLockedByOwner = app.stealthForbidden(hub),
+                onRemove = { app.removeProfile(it) },
             )
         }
         showShapes -> PulseShapesScreen(library = app.protocolLibrary, onDone = { showShapes = false }, modifier = modifier, scanner = app.platform.qrScanner)
@@ -192,7 +193,7 @@ fun SettingsScreen(
         )
         else -> {
             if (eegRevoked) EegRevokedDialog(onDismiss = { eegRevoked = false })
-            val folder = app.platform.uhdrFolder
+            val folder = app.recordingsFolder
             val removal = app.recordingsRemoval
             if (deletingRecordings && folder != null) {
                 EegRecordingsDeleteDialog(folder, onDismiss = {
@@ -211,8 +212,8 @@ fun SettingsScreen(
                 eegGranted = eegGranted,
                 onManageEeg = { showBipa = true },
                 onManageTreatmentConsent = { showTreatmentConsent = true },
-                onDeleteRecordings = if (app.platform.uhdrFolder != null) ({ deletingRecordings = true }) else null,
-                onFinishBackups = if (app.platform.uhdrFolder != null && backupsPending) ({ finishingBackups = true }) else null,
+                onDeleteRecordings = if (app.recordingsFolder != null) ({ deletingRecordings = true }) else null,
+                onFinishBackups = if (app.recordingsFolder != null && backupsPending) ({ finishingBackups = true }) else null,
                 onRevokeEeg = {
                     app.keyValueStore.putBoolean(OnboardingKeys.BIPA_ACCEPTED, false)
                     app.protocolLibrary.updateEEGConsent(false)
@@ -340,7 +341,7 @@ private fun SettingsContent(
         // Who is using the device — the active individual profile (per-user cardiac scope)
         Text(stringResource(Res.string.profile_picker_title), style = MaterialTheme.typography.titleMedium)
         Text(
-            app.limitsStore.activeProfile?.name ?: stringResource(Res.string.profile_picker_none_selected),
+            app.limitsStore.activeProfile?.shownName() ?: stringResource(Res.string.profile_picker_none_selected),
             style = MaterialTheme.typography.bodySmall,
         )
         Spacer(Modifier.height(8.dp))

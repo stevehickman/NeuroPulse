@@ -2,7 +2,8 @@
  * The fourteen encodings of the eight Ed25519 points of order dividing 8 that Monocypher 4.0.2's decoder accepts, and
  * one signature that anyone can forge under every one of them.  For the tests of np_ed25519_pubkey_is_small_order() and
  * of its callers: np_crypto_tests (np_ed25519_verify), and the hub's np_pairing_table_tests, np_reset_cmd_tests and
- * np_token_cmd_tests (NP-FW-HUB-001 REQ-FWHUB-76 (b), REQ-FWHUB-94 (f), REQ-FWHUB-96 (d), REQ-FWHUB-102 (o)).
+ * np_token_cmd_tests (NP-FW-HUB-001 REQ-FWHUB-76 (b), REQ-FWHUB-94 (f), REQ-FWHUB-96 (d), REQ-FWHUB-102 (o)).  Also
+ * for the bootloader's own guard, np_signature_key_is_small_order() (np_bootloader_app_image_tests T11, REQ-SW02-06).
  *
  * Written out here, not taken from np_crypto.c's table, so a wrong byte in one is not copied into the other.
  * np_crypto_tests checks every entry against Monocypher itself: [8]A is the identity, and the forged signature verifies
