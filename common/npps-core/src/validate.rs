@@ -875,31 +875,14 @@ fn protocol(def: &Value, limits: &Value, ctx: &Context) -> Vec<Value> {
         }
     }
 
-    // An rTMS block's pulses against the time it runs (REQ-NPPS-70). At f Hz one pulse takes one period, 1/f s, so N pulses
-    // take N/f s however they are grouped into trains, and a block that runs for less cannot deliver what it states; it is
-    // refused, never cut short. The frequency is the one the descriptor carries (whole mHz, `encode_tms`), and the time is the
-    // compiler's (`block_run_ms`). Exactly at the bound is inside it; the 1 ns is floating-point noise, not a margin. Theta
-    // burst is not checked: how many pulses a burst holds and how bursts are spaced is in no field (OI-HLIM-18). A frequency or
-    // count the descriptor cannot carry is refused by the compiler with its own message.
+    // An rTMS block's pulses against the time it runs (REQ-NPPS-70), measured as the compiler measures it (`rtms_overfull`,
+    // which says why and how), and refused by the compiler too. A frequency or count the descriptor cannot carry is refused by
+    // the compiler with its own message.
     for m in &enabled {
-        let p = &m["params"];
-        if kind_of(m) != "tms" || p["tmsProtocol"].as_str().unwrap_or("rTMS") != "rTMS" {
-            continue;
-        }
-        let (mhz, pulses) = (js_round(f(p, "frequencyHz") * 1000.0), f(p, "pulseCount"));
-        let Some(run_ms) = crate::compiler::block_run_ms(def, &m["interval"]) else { continue };
-        if !(mhz > 0.0) || !pulses.is_finite() {
-            continue;
-        }
-        let need_ms = pulses * 1_000_000.0 / mhz;
-        if need_ms > run_ms + 1e-6 {
-            let fit = (mhz * run_ms / 1_000_000.0 + 1e-9).floor();
-            // Shown in whole seconds, the time needed rounded up and the time available down, so the two never read the same
-            // in a refusal.
-            let (need, run) = ((need_ms / 1000.0 - 1e-9).ceil(), (run_ms / 1000.0 + 1e-9).floor());
-            out.push(Error, Some("tms"), "pulseCount", "VALIDATE_PARAM_PULSES", s(num_string(pulses)), s(num_string(fit)), "hardware",
-                msg("VALIDATE_MSG_TMS_PULSES_TIME", vec![n(pulses), n(mhz / 1000.0), s(fmt_seconds(need)), s(fmt_seconds(run)), n(fit)]));
-        }
+        let Some(o) = crate::compiler::rtms_overfull(def, m) else { continue };
+        let (need, run) = o.shown_seconds();
+        out.push(Error, Some("tms"), "pulseCount", "VALIDATE_PARAM_PULSES", s(num_string(o.pulses)), s(num_string(o.fit)), "hardware",
+            msg("VALIDATE_MSG_TMS_PULSES_TIME", vec![n(o.pulses), n(o.mhz / 1000.0), s(fmt_seconds(need)), s(fmt_seconds(run)), n(o.fit)]));
     }
 
     // The zone model (docs/reference/safety-zones.md): an axis in its caution band is a warning the author must
@@ -1001,6 +984,31 @@ pub fn validate_entry(entry: &Value, limits: &Value, all_protocols: Option<&[Val
         if scale < 0.0 || scale > 1.0 {
             out.push(Error, None, "layer_intensity_scale", "VALIDATE_PARAM_LAYER_INTENSITY_SCALE", s(num_string(scale)), s("0–1"), "hardware",
                 msg("VALIDATE_MSG_GENERAL_LAYER_INTENSITY_SCALE", vec![s(name), n(scale)]));
+        }
+    }
+    // A composite may not end a TMS block before its own end (REQ-NPPS-71), measured as the compiler measures it
+    // (`composite::tms_blocks`), and refused by the compiler too. Both values are named, because which one is meant cannot be
+    // known. A composite whose layers the plan cannot place is refused by the compiler with its own message, and nothing is
+    // measured here; neither is anything when the caller offers no library.
+    if let Some(all) = all_protocols {
+        let mut members = Map::new();
+        for layer in &layers {
+            let name = layer["protocolName"].as_str().unwrap_or("");
+            if let Some(p) = all.iter().find(|p| p["kind"] == "single" && p["protocol"]["name"].as_str() == Some(name)) {
+                members.entry(name.to_string()).or_insert_with(|| p["protocol"].clone());
+            }
+        }
+        for b in crate::composite::tms_blocks(c, &members).unwrap_or_default() {
+            let (layer, block) = (n(b.layer as f64), n((b.index + 1) as f64));
+            match &b.cut {
+                Some(crate::composite::TmsCut::Layer { layer_s, block_s }) => out.push(Error, Some("tms"), "layer_duration", "VALIDATE_PARAM_LAYER",
+                    s(fmt_seconds(*layer_s)), s(fmt_seconds(*block_s)), "hardware",
+                    msg("VALIDATE_MSG_TMS_LAYER_ENDS_BLOCK", vec![layer, s(&b.layer_name), s(fmt_seconds(*layer_s)), block, s(fmt_seconds(*block_s))])),
+                Some(crate::composite::TmsCut::Override { by, by_name, at_s, block_s }) => out.push(Error, Some("tms"), "layer_override", "VALIDATE_PARAM_LAYER",
+                    s(fmt_seconds(*at_s)), s(fmt_seconds(*block_s)), "hardware",
+                    msg("VALIDATE_MSG_TMS_LAYER_TAKES_OVER", vec![n(*by as f64), s(by_name), s(fmt_seconds(*at_s)), block, layer, s(&b.layer_name), s(fmt_seconds(*block_s))])),
+                None => {}
+            }
         }
     }
     out.0

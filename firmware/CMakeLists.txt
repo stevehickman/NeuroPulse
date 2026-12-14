@@ -69,12 +69,17 @@
 #   firmware/vendor/mcux_sdk/ — vendored MCUX SDK 2.16.0 MIMXRT1062 device
 #                                 layer SOUP (NP-SW-001 §9.4, OI-SWCI-20):
 #                                 device header, SystemInit, GCC startup.
-#   firmware/platform/        — the SW-02 platform layer.  93 symbols, every
-#                                 one a TRAP rather than a driver: it halts,
+#   firmware/platform/        — the SW-02 platform layer.  A TRAP for every
+#                                 seam the device does not drive yet: it halts,
 #                                 which stops the SPI heartbeat, which makes
-#                                 the safety MCU cut all stimulation.  Its
-#                                 purpose is to make the driver gap countable,
-#                                 not to stand in for drivers.
+#                                 the safety MCU cut all stimulation.  The
+#                                 count is NP_SW02_PLATFORM_SYMBOL_COUNT in
+#                                 np_sw02_platform_hal.h, asserted by
+#                                 cmake/np_platform_census.cmake; the driven
+#                                 seams (np_platform_emmc.c, np_platform_trng.c)
+#                                 are outside it.  Its purpose is to make the
+#                                 driver gap countable, not to stand in for
+#                                 drivers.
 #   firmware/application/     — np_application.elf, the SW-02 image the
 #                                 bootloader stages into OCRAM.  IT LINKS; IT
 #                                 DOES NOT RUN, and says so in a string inside

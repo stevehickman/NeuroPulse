@@ -177,6 +177,17 @@ class TreatmentConsentStore(
 
     private fun notifyChanged() = listeners.toList().forEach { it() }
 
+    /**
+     * Another profile was opened, or none (`REQ-SW03-47` (a), (b)): the newly open person's own decision is read, so one person's consent
+     * never lets another's protocol run, and with no profile open nothing reads as consented. Does nothing while locked.
+     */
+    fun personChanged() {
+        if (lock != null && !lock.isUnlocked) return
+        current = null
+        load()
+        notifyChanged()
+    }
+
     private fun writable(): Boolean = loaded && (lock == null || lock.isUnlocked)
 
     private fun load() {

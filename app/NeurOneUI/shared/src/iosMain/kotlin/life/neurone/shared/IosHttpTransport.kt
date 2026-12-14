@@ -185,7 +185,8 @@ private fun spkiHeader(raw: ByteArray): ByteArray? = when {
 }
 
 /**
- * The hub's SHDR records, one file per helmet in the app's Documents folder (`shdr_staging-<key>.bin`, REQ-SHDR-08 (f)), as
+ * The hub's SHDR records, one file per helmet in the app's Application Support folder (`shdr_staging-<key>.bin`, REQ-SHDR-08 (f);
+ * `OI-EDF-01` Q1: Documents shows in the Files app, and nothing needs the person to see these), as
  * `FileShdrStaging` keeps them on the JVM. The key is the warranty owner's store's salted hash for the helmet. The one unbound
  * `shdr_staging.bin` an earlier version read names no helmet and is deleted unread.
  */
