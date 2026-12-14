@@ -61,6 +61,11 @@ struct np_hd_stim_ctx {
     bool     impedance_ok;               /* true after impedance check passes    */
     bool     safety_mcu_granted;         /* true after safety MCU allows enable  */
     float    mean_impedance_kohm;
+
+    /* Why the phase is NP_HD_STIM_FAULT: NP_HD_ERR_CHARGE_LIMIT when the session charge reached the trip point (§7.4),
+     * NP_HD_ERR_SAFETY_REJECTED when the safety MCU refused the enable, NP_HD_OK before either.  np_hd_session aborts
+     * with it, so the UHDR record tells a charge trip from a refusal (NP-FW-HD-001 §8.2). */
+    np_hd_status_t fault;
 };
 
 /* ── Lifecycle ───────────────────────────────────────────────────────────────── */

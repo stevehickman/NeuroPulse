@@ -135,13 +135,10 @@ static void stim_safety_cb(np_hd_stim_ctx_t *stim_ctx,
     }
     /* Record impedance in UHDR only: the in-session check measures
      * through the wearer (data-architecture-detail.md §5.1). */
-    float mean = 0.0f;
-    for (uint8_t i = 0U; i < NP_HD_RING_ELECTRODE_COUNT; i++) {
-        mean += impedance_kohm[i];
-    }
-    mean /= (float)NP_HD_RING_ELECTRODE_COUNT;
-    sess->record.mean_impedance_kohm  = mean;
-    sess->display.mean_impedance_kohm = mean;
+    /* The stim module's mean, over the montage's own electrodes (n_elec).  This used to average all
+     * NP_HD_RING_ELECTRODE_COUNT entries, three of which the 2-electrode montage does not use. */
+    sess->record.mean_impedance_kohm  = stim_ctx->mean_impedance_kohm;
+    sess->display.mean_impedance_kohm = stim_ctx->mean_impedance_kohm;
 }
 
 /* ── Platform HAL stubs ──────────────────────────────────────────────────────── */
@@ -471,7 +468,10 @@ void np_hd_session_tick(np_hd_session_t *sess, uint32_t now_ms)
             sess->allocated = false;
 
         } else if (sp == NP_HD_STIM_FAULT) {
-            np_hd_session_abort(sess, NP_HD_ERR_SAFETY_REJECTED, now_ms);
+            /* The stim module's reason: a charge trip or a refused enable.  A FAULT with none recorded still aborts,
+             * and never with NP_HD_OK, which the record would read as a normal end. */
+            np_hd_status_t why = sess->stim.fault;
+            np_hd_session_abort(sess, (why != NP_HD_OK) ? why : NP_HD_ERR_SAFETY_REJECTED, now_ms);
         }
 
         /* Safety timeout: abort if stimulation stalls for > 5 s. */
@@ -496,8 +496,12 @@ void np_hd_session_abort(np_hd_session_t *sess,
     platform_ads1299_stop();
 
     sess->record.abort_reason     = (uint8_t)(-(int8_t)reason);
+    /* Stimulation time on the clock a completed session uses, the stimulation stage's start, and only when current
+     * could flow: the stage reached and the enable granted.  It used to count from whichever stage was current, so a
+     * session aborted during EEG acquisition recorded stimulation it never had. */
     sess->record.stim_duration_s  =
-        (uint32_t)((now_ms - sess->stage_start_ms) / 1000U);
+        (sess->stage == NP_HD_STAGE_STIMULATION && sess->stim.safety_mcu_granted)
+            ? (uint32_t)((now_ms - sess->stage_start_ms) / 1000U) : 0U;
     /* The charge delivered before the abort, as a completed session records it (REQ-FWHD-02 (b), NP-FW-HD-001 §8.2):
      * the anode's count, which np_hd_stim_stop() keeps.  It is counted to the last tick, so an abort between ticks
      * leaves out at most one tick period of the current that tick set.  Zero for a session that never stimulated. */

@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 65
+**Revision:** 66
 
-**Date:** 2026-12-12
+**Date:** 2026-12-14
 
 **Status:** DRAFT
 
@@ -2172,7 +2172,7 @@ The guard checks the two correspondences §5.0 is built out of:
 | **A** | the `add_subdirectory()` closure of every CMakeLists a PR-triggered job configures, computed for that job's actual `-D` flags | the relevance list that decides whether the job runs |
 | **B** | each gate's declared `CI-Scan-Paths` | the relevance list of every PR-triggered job that runs it |
 
-**B needs a new declaration, and that is the point.** `CI-Scans:` is prose — it can say anything, and being unfalsifiable is precisely how it stayed wrong in three files at once. Each gate now also carries **`CI-Scan-Paths:`**, the same population written in the two pattern shapes `ci-changed-scope.sh` supports, so the claim and the list are finally in the same language. There were eleven declarations when the guard was added. On 2026-12-12 (Rev 63) sixty-two files in `scripts/` and `ci/` declare `CI-Kind: gate`, and this is each one in full: the jobs that run it (its `--self-test` step aside), what it checks in its own header's words, and its `CI-Scan-Paths` exactly as the header writes it.
+**B needs a new declaration, and that is the point.** `CI-Scans:` is prose — it can say anything, and being unfalsifiable is precisely how it stayed wrong in three files at once. Each gate now also carries **`CI-Scan-Paths:`**, the same population written in the two pattern shapes `ci-changed-scope.sh` supports, so the claim and the list are finally in the same language. There were eleven declarations when the guard was added. On 2026-12-13 (Rev 66) sixty-three files in `scripts/` and `ci/` declare `CI-Kind: gate`, and this is each one in full: the jobs that run it (its `--self-test` step aside), what it checks in its own header's words, and its `CI-Scan-Paths` exactly as the header writes it.
 
 | Gate | Run by | What it checks (its header) | `CI-Scan-Paths` |
 |---|---|---|---|
@@ -2198,6 +2198,7 @@ The guard checks the two correspondences §5.0 is built out of:
 | `scripts/check-redaction-shape.ts` | `tooling-ci.yml` `redaction-shape` | [SHDR](GLOSSARY.md#shdr) is written only by declared paths, and no declared path can disclose a sensitive predicate by name or by a whole-word copy. | `firmware/** docs/status/pending-decisions.md` |
 | `scripts/check-bench-boundary.ts` | `tooling-ci.yml` `bench-boundary` | Bench mode never reaches the Class C tier. | `firmware/** scripts/check-bench-boundary.ts` |
 | `scripts/check-map2-shdr-boundary.ts` | `tooling-ci.yml` `map2-shdr-boundary` | Map 2 never feeds SHDR, and no sync boundary or per-window delta is ever uploaded. | `app/** common/** firmware/** ci/shdr/shdr_fleet_schema.sql scripts/check-map2-shdr-boundary.ts` |
+| `scripts/check-finite-volatile.ts` | `tooling-ci.yml` `finite-volatile` | `np_float_is_finite` still reads the float's bits through a `volatile` (`OI-SIMFW-31`). | `firmware/common/include/np_float_class.h scripts/check-finite-volatile.ts` |
 | `scripts/check-pbm-model.ts` | `tooling-ci.yml` `pbm-model` | The PBM power/thermal constants have one source, and the C runtime and the TypeScript audits both read it. | `hardware/np_pbm_model.json firmware/hub_control/include/np_pbm_model.generated.h scripts/**` |
 | `scripts/check-unjustified-register.ts` | `tooling-ci.yml` `unjustified-register` | `docs/status/unjustified-choices.md` stays an index of what the tree actually marks as unjustified (CLAUDE.md §19). | `docs/** firmware/** hardware/** app/** common/** protocols/** simulator/** ci/**` |
 | `scripts/req-trace.ts` | `tooling-ci.yml` `req-trace` (`--check`) | Requirements ↔ tests traceability report; `--check` exits 1 on a bad tag or on a file gaining untraced tests. | `docs/** firmware/** app/** common/** ci/** simulator/**` |
@@ -5076,3 +5077,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 63 | 2026-12-12 | NeurOne Software Engineering | **§5.0.2: the declaration table lists every gate CI runs (sixty-two, eleven when the guard was added), each with the jobs that run it, what it checks in its own header's words and its `CI-Scan-Paths` as written; eight scripts that check without declaring a gate, and what neither table holds, follow it.** No gate or workflow changes. |
 | 64 | 2026-12-12 | NeurOne Software Engineering | **§4.15.2: crypto_ed25519_check() checks the cofactored equation [8](S·B − H·A − R) = identity (Monocypher 4.0.2, crypto_eddsa_check_equation), so under a key A of order dividing 8 R = S·B verifies every message, under each of the fourteen encodings and not only the identity; it said cofactorless. Checked against the vendored source and by a host run (R the identity, S = 0: 256 random messages verified under each encoding, and a real key refused it). np_signature_key_is_small_order() and its seven entries are unchanged; the same wording is corrected in np_signature.h, np_signature.c and the T11 comment of np_bootloader_app_image_tests.c.** |
 | 65 | 2026-12-12 | NeurOne Software Engineering | **New §4.8.11: the SW-02 platform census falls from 124 to 120 because firmware/anon/ is removed with its seams (NP-FW-ANON-001 OI-ANON-07), not because they were driven; §5.1's listing drops the firmware/anon/ path.** |
+| 66 | 2026-12-14 | NeurOne Software Engineering | **§5.0.2: the declaration table gains `scripts/check-finite-volatile.ts`, run by `tooling-ci.yml` `finite-volatile` (sixty-three gates): `np_float_is_finite` still reads the float's bits through a `volatile`. It reads the source text, not the compiled code: LLVM 22 and later fold the plain bit test under `-ffast-math`, and the runner's clang 18 and gcc 13 do not, so no CI build can show the fold (`OI-SIMFW-31`).** |

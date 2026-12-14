@@ -35,11 +35,11 @@
 #define NP_SAFETY_WATCHDOG_MS       1500U  /* safety MCU watchdog; cutoff on expiry */
 
 /* ── tDCS ramp ──────────────────────────────────────────────────────────── */
-/* The hardware-enforced minimum tDCS ramp (CLAUDE.md §3: 30 s), the foundation of every bound derived from a ramp: the
+/* The minimum tDCS ramp (CLAUDE.md §3: 30 s; NP-DT-001 DI-SAFE-07), the foundation of every bound derived from a ramp: the
  * hub refuses a shorter authored ramp (np_cmd_limits.h), an HD-tDCS ramp may not be shorter (np_hd_config.h), and a session
- * must hold two ramps (np_hd_min_session_s).  It is FIXED because the figure is the specified hardware limit, not a tunable;
- * common/npps/constants.json TDCS_RAMP_SECONDS holds the same figure for the apps and scripts/check-hub-wire-format.ts holds
- * the two equal. */
+ * must hold two ramps (np_hd_min_session_s).  It is FIXED because the figure is the specified limit, not a tunable (it has
+ * no derivation, UC-057); the safety MCU does not enforce it (its slope check, OI-SIMFW-27 Q6 B, is not built).
+ * common/npps/constants.json TDCS_RAMP_SECONDS holds the same figure for the apps; check-hub-wire-format.ts holds them equal. */
 #define NP_TDCS_MIN_RAMP_S          30U
 
 /* ── EEG front end (ADS1299) ────────────────────────────────────────────── */

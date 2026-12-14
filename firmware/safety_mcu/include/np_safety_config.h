@@ -290,8 +290,8 @@
  *     PULSED stimulation (Shannon 1992; McCreery 1990).  Comparing it against
  *     a quantity integrated over a whole session is a category error, not a
  *     conservative choice: it gives a 35 cm² pad a 1.4 mC budget that 2 mA
- *     exhausts in 0.7 s — less than the 30 s ramp this firmware enforces as a
- *     MINIMUM.
+ *     exhausts in 0.7 s — less than the 30 s minimum ramp, which the hub,
+ *     not the safety MCU, enforces (REQ-FWHUB-78 (b)).
  *   - For the charge-balanced biphasic modalities (BES/tACS, VNS, cervical
  *     VNS, clinical tACS) net delivered charge is ~zero by construction, so a
  *     session integral of |I| is not a physical dose at all.  Per phase is the

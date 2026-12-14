@@ -2026,11 +2026,23 @@ static void ses_end_cb(const np_hd_session_record_t *r, np_hd_status_t s)
     ses_end_record = *r;
 }
 
-/* One session on the DLPFC_L 4×1 ring: EEG, sLORETA, montage, the impedance check and its reply, stimulation from
- * t = 210 s and its grant, then 100 ms ticks until end_cb has been called.  Returns the stage the session ended in;
- * end_cb's arguments are left in ses_end_*.  The stim module is started and ticked at the same intervals as chg_start()
- * and chg_run() drive one of their own, so a reference context run by those counts exactly what this session's does. */
-static np_hd_stage_t ses_run(uint16_t current_ua, uint16_t duration_s)
+/* How the safety MCU answers a session's enable request in ses_drive(). */
+typedef enum {
+    SES_GRANT,     /* granted at once                                         */
+    SES_REFUSE,    /* refused, reply_delay_ms after the request               */
+    SES_SILENT,    /* never answered: the session's 5 s stall timeout aborts it */
+} ses_enable_reply_t;
+
+static const float SES_IMP_OK[NP_HD_RING_ELECTRODE_COUNT] = { 2.0f, 2.0f, 2.0f, 2.0f, 2.0f };
+
+/* One session on the DLPFC_L target: EEG, sLORETA, the montage, the impedance check and its reply imp[], stimulation
+ * from t = 210 s and the enable reply, then 100 ms ticks until end_cb has been called.  Returns the stage the session
+ * ended in; end_cb's arguments are left in ses_end_*.  With SES_GRANT the stim module is started and ticked at the same
+ * intervals as chg_start() and chg_run() drive one of their own, so a reference context run by those counts exactly
+ * what this session's does, and a fault that context meets t_ref ms after its start, this one meets at 210 s + t_ref. */
+static np_hd_stage_t ses_drive(np_hd_montage_type_t type, const float imp[NP_HD_RING_ELECTRODE_COUNT],
+                               ses_enable_reply_t reply, uint32_t reply_delay_ms,
+                               uint16_t current_ua, uint16_t duration_s)
 {
     privw_inputs();
     ses_end_calls = 0U;
@@ -2039,7 +2051,7 @@ static np_hd_stage_t ses_run(uint16_t current_ua, uint16_t duration_s)
 
     np_hd_session_config_t cfg;
     memset(&cfg, 0, sizeof cfg);
-    cfg.montage_type    = NP_HD_MONTAGE_RING_4X1;
+    cfg.montage_type    = type;
     cfg.target          = NP_HD_TARGET_DLPFC_L;
     cfg.stim_current_ua = current_ua;
     cfg.stim_duration_s = duration_s;
@@ -2057,14 +2069,22 @@ static np_hd_stage_t ses_run(uint16_t current_ua, uint16_t duration_s)
     ASSERT_OK(np_hd_session_select_montage(sess, 200000U));
     ASSERT_OK(np_hd_session_check_impedance(sess, 200000U));
 
-    const float imp[NP_HD_RING_ELECTRODE_COUNT] = { 2.0f, 2.0f, 2.0f, 2.0f, 2.0f };
-    np_hd_session_safety_mcu_response(sess, true, imp);     /* impedance reply: every electrode under 10 kΩ */
+    np_hd_session_safety_mcu_response(sess, true, imp);     /* impedance reply */
     uint32_t t = 210000U;
     ASSERT_OK(np_hd_session_start_stim(sess, t));
-    np_hd_session_safety_mcu_response(sess, true, NULL);    /* enable granted */
     ASSERT_EQ(np_hd_session_stage(sess), NP_HD_STAGE_STIMULATION);
 
     const uint32_t until = t + (uint32_t)duration_s * 1000U + 1000U;
+    if (reply == SES_GRANT) {
+        np_hd_session_safety_mcu_response(sess, true, NULL);       /* enable granted */
+    } else if (reply == SES_REFUSE) {
+        const uint32_t at = t + reply_delay_ms;
+        while (ses_end_calls == 0U && t < at) {
+            t += 100U;
+            np_hd_session_tick(sess, t);
+        }
+        np_hd_session_safety_mcu_response(sess, false, NULL);      /* enable refused */
+    }
     while (ses_end_calls == 0U && t < until) {
         t += 100U;
         np_hd_session_tick(sess, t);
@@ -2072,6 +2092,13 @@ static np_hd_stage_t ses_run(uint16_t current_ua, uint16_t duration_s)
     const np_hd_stage_t end = np_hd_session_stage(sess);
     np_hd_session_destroy(sess);
     return end;
+}
+
+/* The 4×1 ring, every electrode under 10 kΩ, the enable granted at once: the session the REQ-FWHD-01 and REQ-FWHD-02
+ * tests run. */
+static np_hd_stage_t ses_run(uint16_t current_ua, uint16_t duration_s)
+{
+    return ses_drive(NP_HD_MONTAGE_RING_4X1, SES_IMP_OK, SES_GRANT, 0U, current_ua, duration_s);
 }
 
 /* @verifies REQ-FWHD-01#d */
@@ -2083,8 +2110,8 @@ static void test_hd_session_aborts_on_a_charge_trip(void)
      * session reads the FAULT as an abort: end_cb once, with the abort's reason, and never NP_HD_OK. */
     ASSERT_EQ(ses_run((uint16_t)NP_HD_DEFAULT_CURRENT_UA, 600U), NP_HD_STAGE_ABORTED);
     ASSERT_EQ(ses_end_calls, 1U);
-    ASSERT_EQ(ses_end_result, NP_HD_ERR_SAFETY_REJECTED);
-    ASSERT_EQ(ses_end_record.abort_reason, (uint8_t)(-(int8_t)NP_HD_ERR_SAFETY_REJECTED));
+    ASSERT_EQ(ses_end_result, NP_HD_ERR_CHARGE_LIMIT);
+    ASSERT_EQ(ses_end_record.abort_reason, (uint8_t)(-(int8_t)NP_HD_ERR_CHARGE_LIMIT));
 
     /* The control: 100 µA for 120 s stays under the trip point and completes, so the abort above is the trip's. */
     ASSERT_EQ(ses_run(100U, 120U), NP_HD_STAGE_COMPLETE);
@@ -2124,6 +2151,87 @@ static void test_hd_session_record_carries_an_aborted_sessions_charge(void)
     ASSERT_APPROX(ses_end_record.total_charge_ua_s, ref.elec[0].charge_ua_s, 0.5f);   /* µC: the anode's count */
 }
 
+/* @verifies REQ-FWHD-03#a */
+static void test_hd_session_record_averages_the_montages_impedances(void)
+{
+    printf("[REQ-FWHD-03 (a)] the record's mean impedance is over the montage's electrodes, and no other entry\n");
+
+    /* The 2-electrode montage uses entries 0 and 1.  The session used to average all five: (2 + 4 + 3 × 50) / 5 =
+     * 31.2 kΩ, for electrodes measuring 2 and 4 kΩ. */
+    const float imp2[NP_HD_RING_ELECTRODE_COUNT] = { 2.0f, 4.0f, 50.0f, 50.0f, 50.0f };
+    ASSERT_EQ(ses_drive(NP_HD_MONTAGE_STANDARD_2E, imp2, SES_GRANT, 0U, 100U, 120U), NP_HD_STAGE_COMPLETE);
+    ASSERT_APPROX(ses_end_record.mean_impedance_kohm, 3.0f, 0.001f);
+
+    /* The control: the 4×1 ring uses all five, and its mean is theirs. */
+    const float imp5[NP_HD_RING_ELECTRODE_COUNT] = { 1.0f, 2.0f, 3.0f, 4.0f, 5.0f };
+    ASSERT_EQ(ses_drive(NP_HD_MONTAGE_RING_4X1, imp5, SES_GRANT, 0U, 100U, 120U), NP_HD_STAGE_COMPLETE);
+    ASSERT_APPROX(ses_end_record.mean_impedance_kohm, 3.0f, 0.001f);
+}
+
+/* @verifies REQ-FWHD-03#b */
+static void test_hd_session_record_tells_a_charge_trip_from_a_refusal(void)
+{
+    printf("[REQ-FWHD-03 (b)] a charge trip is recorded as NP_HD_ERR_CHARGE_LIMIT, a refused enable as "
+           "NP_HD_ERR_SAFETY_REJECTED\n");
+
+    /* The default 1 mA session trips in its ramp up (OI-CHARGE-06).  It used to be recorded as a refusal. */
+    ASSERT_EQ(ses_run((uint16_t)NP_HD_DEFAULT_CURRENT_UA, 600U), NP_HD_STAGE_ABORTED);
+    ASSERT_EQ(ses_end_result, NP_HD_ERR_CHARGE_LIMIT);
+    ASSERT_EQ(ses_end_record.abort_reason, (uint8_t)(-(int8_t)NP_HD_ERR_CHARGE_LIMIT));
+
+    /* The same session with its enable refused. */
+    ASSERT_EQ(ses_drive(NP_HD_MONTAGE_RING_4X1, SES_IMP_OK, SES_REFUSE, 0U, (uint16_t)NP_HD_DEFAULT_CURRENT_UA, 600U),
+              NP_HD_STAGE_ABORTED);
+    ASSERT_EQ(ses_end_result, NP_HD_ERR_SAFETY_REJECTED);
+    ASSERT_EQ(ses_end_record.abort_reason, (uint8_t)(-(int8_t)NP_HD_ERR_SAFETY_REJECTED));
+}
+
+/* @verifies REQ-FWHD-03#c */
+static void test_hd_session_record_counts_only_stimulation_time(void)
+{
+    printf("[REQ-FWHD-03 (c)] stim_duration_s is the stimulation stage's time when current could flow, else zero\n");
+
+    /* Aborted 3 s into EEG acquisition: no stimulation, so none recorded.  It used to record the 3 s of EEG. */
+    privw_inputs();
+    ses_end_calls = 0U;
+    memset(&ses_end_record, 0xFF, sizeof ses_end_record);
+    np_hd_session_config_t cfg;
+    memset(&cfg, 0, sizeof cfg);
+    cfg.montage_type    = NP_HD_MONTAGE_RING_4X1;
+    cfg.target          = NP_HD_TARGET_DLPFC_L;
+    cfg.stim_current_ua = 100U;
+    cfg.stim_duration_s = 120U;
+    np_hd_session_t *sess = np_hd_session_create(privw_W, privw_mni, &cfg, NULL, ses_end_cb);
+    ASSERT(sess != NULL, "session created");
+    if (sess) {
+        ASSERT_OK(np_hd_session_start_eeg(sess, 0U));
+        np_hd_session_abort(sess, NP_HD_ERR_NOT_READY, 3000U);   /* any reason: the test reads the duration */
+        np_hd_session_destroy(sess);
+    }
+    ASSERT_EQ(ses_end_calls, 1U);
+    ASSERT_EQ(ses_end_record.stim_duration_s, 0U);
+
+    /* Refused 2.5 s after the request: the enable never came, so no current flowed.  It used to record 2 s. */
+    ASSERT_EQ(ses_drive(NP_HD_MONTAGE_RING_4X1, SES_IMP_OK, SES_REFUSE, 2500U, 100U, 120U), NP_HD_STAGE_ABORTED);
+    ASSERT_EQ(ses_end_result, NP_HD_ERR_SAFETY_REJECTED);
+    ASSERT_EQ(ses_end_record.stim_duration_s, 0U);
+
+    /* Never answered: the session's stall timeout aborts it after 5 s.  It used to record 5 s. */
+    ASSERT_EQ(ses_drive(NP_HD_MONTAGE_RING_4X1, SES_IMP_OK, SES_SILENT, 0U, 100U, 120U), NP_HD_STAGE_ABORTED);
+    ASSERT_EQ(ses_end_result, NP_HD_ERR_SAFETY_REJECTED);
+    ASSERT_EQ(ses_end_record.stim_duration_s, 0U);
+
+    /* The control: a granted session that trips records the time since its stimulation began, as a completed session
+     * does.  The reference context meets the same fault t_ref ms after its own start. */
+    np_hd_stim_ctx_t ref;
+    uint32_t         t_ref = 0U;
+    ASSERT(chg_start(&ref, (uint16_t)NP_HD_DEFAULT_CURRENT_UA, 600U), "the reference session starts");
+    ASSERT_EQ(chg_run(&ref, &t_ref, 600000U, NULL), NP_HD_STIM_FAULT);
+    ASSERT_EQ(ses_run((uint16_t)NP_HD_DEFAULT_CURRENT_UA, 600U), NP_HD_STAGE_ABORTED);
+    ASSERT(t_ref >= 1000U, "the trip comes after the first second");
+    ASSERT_EQ(ses_end_record.stim_duration_s, t_ref / 1000U);
+}
+
 int main(void)
 {
     printf("=== NP-FW-HD-001 §12 — sLORETA-guided HD-tDCS FAI item checks ===\n");
@@ -2148,6 +2256,9 @@ int main(void)
     test_hd_session_aborts_on_a_charge_trip();
     test_hd_session_record_carries_a_completed_sessions_charge();
     test_hd_session_record_carries_an_aborted_sessions_charge();
+    test_hd_session_record_averages_the_montages_impedances();
+    test_hd_session_record_tells_a_charge_trip_from_a_refusal();
+    test_hd_session_record_counts_only_stimulation_time();
 
     printf("=== Results: %d total failure(s) ===\n", g_fail_count);
 

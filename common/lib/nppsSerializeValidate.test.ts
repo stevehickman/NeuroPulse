@@ -89,6 +89,9 @@ const ADDED = new Set([
   'VALIDATE_MSG_LONG_SESSION_CAUTION',
   // REQ-NPPS-23 (a): the authorable ranges of NP-NPPS-REF-001 section 4 the web validator did not check.
   'VALIDATE_MSG_VNS_HRV_BREATHINGRATE', 'VALIDATE_MSG_BES_TACS_INTENSITYMILLIAMPS_NEGATIVE',
+  // REQ-NPPS-70: an rTMS block's pulses against the time it runs, which the web validator never compared (the golden's
+  // clinical-15 has none). common/npps-core/tests/tms_pulses_fit.rs holds it.
+  'VALIDATE_MSG_TMS_PULSES_TIME',
 ]);
 
 /** True when an entry has an enabled block that is not audio, anywhere in it (as tests/validate.rs `has_non_audio_block`). */
