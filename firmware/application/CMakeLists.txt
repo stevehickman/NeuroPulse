@@ -195,7 +195,6 @@ set(NP_APP_LIBS
     np_zone_announce
     np_cervical_vns
     np_sloreta_hdtdcs
-    np_anon_scratch
     np_edf
     np_factory_reset
     np_uhdr_key

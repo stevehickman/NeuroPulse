@@ -267,7 +267,7 @@ private fun Bes(p: NPBESTacsParams, on: (NPBESTacsParams) -> Unit) {
 @Composable
 private fun Tdcs(p: NPTDCSParams, on: (NPTDCSParams) -> Unit) {
     NumField(stringResource(Res.string.and_modality_intensity_ma), p.intensityMilliamps) { on(p.copy(intensityMilliamps = it)) }
-    Text(stringResource(Res.string.and_modality_ramp_0_s_hardware_enforced, p.rampSeconds), style = MaterialTheme.typography.bodySmall)
+    Text(stringResource(Res.string.and_modality_ramp_0_s_minimum_1_s, p.rampSeconds, NPHardwareLimits.TDCS_RAMP_SECONDS), style = MaterialTheme.typography.bodySmall)
     Text(stringResource(Res.string.and_modality_electrode_pairs_0, p.electrodePairs.joinToString("; ") { it.joinToString("–") }), style = MaterialTheme.typography.bodySmall)
 }
 

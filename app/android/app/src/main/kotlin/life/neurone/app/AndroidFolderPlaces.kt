@@ -58,7 +58,12 @@ class AndroidFolderPlaces(private val context: Context) : FolderPlaces {
         require(tree.scheme == "content") { "'$folder' is not a folder the system gave" }
         // A grant the person revoked in the system's settings, or a drive that is gone, is a folder that cannot be used.
         require(context.contentResolver.persistedUriPermissions.any { it.uri == tree && it.isReadPermission && it.isWritePermission }) { "the folder is no longer open to the app" }
-        return MigrationPlace(label(tree), DocumentTreeObjectStore(context.contentResolver, tree), ObjectStoreRoute("android-folder", atomicClaim = false))
+        // The system's storage provider sets each document's times when it is written and offers no call to change them, so the folder
+        // shows when each backup ran; the backup screen says so (`REQ-SW03-29` (f); the principal, 2026-12-11, `OI-BACKUP-02` A).
+        return MigrationPlace(
+            label(tree), DocumentTreeObjectStore(context.contentResolver, tree), ObjectStoreRoute("android-folder", atomicClaim = false),
+            id = folder, showsWriteTimes = true,
+        )
     }
 
     /** A folder the system gave cannot hold the app's own private data, so there is nothing to refuse. */

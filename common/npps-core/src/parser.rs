@@ -545,8 +545,8 @@ impl Parser {
         // modality's field table does not carry is refused below, never dropped (OI-NPPS-VNS-01 (d)).
         let mut authored: Vec<(String, String, u32)> = Vec::new();
         let tbl = table();
-        // `__intensity` is held outside `raw` so it cannot collide with a real key.
-        let mut intensity: Option<Value> = None;
+        // `__intensity` is held outside `raw` so it cannot collide with a real key, with the line it was written on.
+        let mut intensity: Option<(Value, u32)> = None;
 
         while !self.try_brace() {
             self.skip_newlines();
@@ -626,7 +626,7 @@ impl Parser {
 
             if key == "intensity" {
                 // Resolved to the modality's own intensity field after the loop, which refuses it where there is none.
-                intensity = Some(self.read_any_value()?);
+                intensity = Some((self.read_any_value()?, key_tok.line));
                 self.skip_newlines();
                 continue;
             }
@@ -645,18 +645,14 @@ impl Parser {
             self.skip_newlines();
         }
 
-        if let Some(v) = intensity {
-            match tbl.intensity_target(type_name) {
-                Some(target) => {
-                    raw.insert(target.to_string(), v);
-                }
-                None => {
-                    return Err(ParseError::at(
-                        format!("{type_name}: 'intensity' is not a field of this modality"),
-                        self.cur().line,
-                    ));
-                }
-            }
+        // `intensity` is checked as an authored key like any other (REQ-NPPS-24): where the modality has no intensity field,
+        // or the alias table names one the modality does not have, it is refused at the line it was written, with the
+        // modality's fields, never dropped. A tms `intensity` was mapped to intensity_milliamps, which tms does not have,
+        // and the block ran at the default intensity_percent_mt.
+        if let Some((v, line)) = intensity {
+            let target = tbl.intensity_target(type_name).unwrap_or("intensity").to_string();
+            authored.push((target.clone(), "intensity".to_string(), line));
+            raw.insert(target, v);
         }
 
         if tbl.modality(type_name).is_none() {
