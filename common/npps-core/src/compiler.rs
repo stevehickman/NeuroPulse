@@ -1038,6 +1038,29 @@ pub fn session_run_ms(proto: &Value) -> Option<f64> {
     (end > 0.0).then_some(end)
 }
 
+/// How long one block of a protocol drives, in ms: its drive windows (`block_windows`, from which the compiler builds its
+/// commands), each cut at the session's end, where a window with no interval of its own runs from its start to that end.
+/// The session's end is `session_run_ms`'s, so the validator and the compiler measure a block alike. `None` when the session
+/// has no finite length or the compiler refuses the block's start; each is refused with its own message. A composite is
+/// not measured here: its layers are checked one by one.
+pub fn block_run_ms(proto: &Value, interval: &Value) -> Option<f64> {
+    let session_ms = session_run_ms(proto)?;
+    let timing = &proto["timingMode"];
+    // As `compile_protocol` places them: a duration session bounds the windows by its length, and an interval-count
+    // session repeats each block's cycle `count` times.
+    let (bound_ms, default_repeats) = if timing["type"] == "duration" { (session_ms, None) } else { (0.0, Some(f(timing, "count"))) };
+    let windows = block_windows(interval, bound_ms, default_repeats).ok()?;
+    Some(
+        windows
+            .iter()
+            .map(|&(start, dur)| {
+                let left = (session_ms - start).max(0.0);
+                if dur == 0.0 { left } else { dur.min(left) }
+            })
+            .sum(),
+    )
+}
+
 // ── parameter encoding ───────────────────────────────────────────────────────
 
 fn slot(mod_type: u8, slot: u32, params: Vec<u8>) -> Encoded {

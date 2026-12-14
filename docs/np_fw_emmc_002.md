@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 54
+**Revision:** 55
 
-**Date:** 2026-12-12
+**Date:** 2026-12-14
 
 **Status:** ACTIVE
 
@@ -1115,7 +1115,10 @@ slot with files is refused until it has.
   command. Meeting both needs a change to the sealing construction (fixed-size chunks that carry their own length, or a
   file per flush), which is the cryptography reviewer's (`OI-EMMC2-02`). (b) Nothing on the helmet opens a profile:
   there is no unlock command. Wiring the backend now would end UHDR logging on every build, the firmware twin's
-  included (`np_sim_storage.c` and its tests write `/uhdr/sessions/<counter>`), with no way to turn it back on.
+  included (`np_sim_storage.c` and its tests write `/uhdr/sessions/<id>`, the session's random 128-bit ID since
+  `NP-FW-HUB-001` `REQ-FWHUB-121`, Rev 55, `OI-PRIV-41` Q1; the device session count before), with no
+  way to turn it back on. That ID is 16 bytes, the length of the sealed file's `file_id` (`NP_UHDR_FILE_ID_LEN`), so
+  when the backend seals files the session's ID can be the file's.
   **Today's behaviour is kept, and it fails closed:** no UHDR file is written without an unlock (`np_log_backend.h`).
   A session run with no app goes to the `guest` log (§C.8.3, `OI-PRIV-83`), which is not built either.
 - **The helmet store key and the mount change (§C.8.2, last row).** The key's length is `OI-PRIV-35`'s for this key
@@ -2043,6 +2046,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 52 | 2026-12-11 | **§F.1 item 5: the IRLT dose counter no longer "resets at midnight UTC". The headset keeps no clock (`CLAUDE.md` §4.5), so the day's total is kept in the app from session history (`OI-HLIM-01` Q3 A); the item still requires that IRLT never run past the daily IEC 62471 limit, and records as not decided what enforces it, since the app is not the safety boundary and an Autonomous session is counted by no app (`OI-HLIM-12`). §F.2's comment follows. IRLT stays compiled out; no limit changes.** |
 | 53 | 2026-12-12 | **§D: a callout that §D has no research user now, since the engine runs in the app (the user, 2026-12-11; `NP-FW-ANON-001` §1, §2); retiring the built code is `NP-FW-ANON-001` `OI-ANON-07`, and the two invariants of §D.5 carry over to the app. Nothing in §D changes.** |
 | 54 | 2026-12-12 | **§D retired: research anonymisation runs in the app, in memory, and firmware/anon/ is removed (NP-FW-ANON-001 OI-ANON-07). New §D.7 raises ECR-EMMC-003 against NP-FW-EMMC-001: §15 (EMMC-RES-01 to -03) retired, the §10 EMMC-SCR-01 research bullet deleted and the §16 ownership row moved to the app. The Scratch partition stays for OTA staging and is still erased on every boot (EMMC-SCR-01).** |
+| 55 | 2026-12-14 | **§C.8, "Not built": the firmware twin's UHDR files are named by the session's random ID, not the device session count, and that ID has the length of the sealed file's `file_id` (`NP-FW-HUB-001` `REQ-FWHUB-121`, `OI-PRIV-41` Q1).** |
 
 Open items created by this document:
 

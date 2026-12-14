@@ -57,7 +57,7 @@ export const NPHardwareLimits = {
   // np_session_runner.c both default to 250 µs. The pre-flight must use the same number or it validates a
   // different waveform than the one that runs.
   VNS_DEFAULT_PULSE_WIDTH_SECONDS: 0.00025,
-  // hardware-enforced minimum ramp
+  // minimum tDCS ramp (CLAUDE.md §3); the validator and the hub refuse a shorter one
   TDCS_RAMP_SECONDS: 30,
   // The pairs the language allows a tdcs block (CLAUDE.md §3). What the helmet drives is the hardware profile's
   // TDCS_DRIVEN_PAIRS, one on every version so far, and a block naming more than that is refused (NP-NPPS-REF-001

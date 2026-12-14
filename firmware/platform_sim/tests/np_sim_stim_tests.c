@@ -199,22 +199,32 @@ static void test_tdcs_ramp_floor_and_area_are_enforced(void)
           "tdcs area: an undeclared pad area is refused and the enable never requested");
 }
 
-/* @verifies-none Scenario: stop mid-ramp; the cross-check hold is np_stim_xcheck_tests's. Simulator evidence only (REQ-SIMFW-06). */
-static void test_tdcs_stop_cuts_the_enable_while_the_dac_model_ramps(void)
+/* The safety MCU is not in the loop here, so the hub's request stands in for the enable line (np_sim_stim.c, UC-399); the line
+ * itself, released by the MCU at its next heartbeat, is np_sim_hub_safety_tests's. */
+/* @verifies REQ-SIMFW-07 */
+static void test_a_tdcs_stop_cuts_the_pads_while_the_dac_model_ramps(void)
 {
     setup();
     run("tdcs 3 5 1000 30 25000");
     run("advance 30000");
+    run("sample tdcs");
+    check(field("\"ev\":\"stim_sample\"", "\"current_ua\":") == 1000.0 && field("\"ev\":\"stim_sample\"", "\"charge_uc\":") == 15000.0,
+          "tdcs stop: before the stop the pads carry 1000 uA, and the ramp has delivered 15000 uC");
     run("stim_stop tdcs");
-    check((requested() & NP_SAFETY_EN_TDCS) == 0U, "tdcs stop: the enable is dropped at once");
+    check((requested() & NP_SAFETY_EN_TDCS) == 0U, "tdcs stop: the enable request is withdrawn at once");
     uint32_t c[NP_SAFETY_MAX_CHANNELS]; cur_ua(c);
     check(c[NP_SAFETY_CH_TDCS] == 0U, "tdcs stop: the published current is cleared at once");
+    check(pair(0)->stim_dc_from_ua == 1000U && pair(0)->stim_dc_to_ua == 0U && pair(0)->stim_ramp_s == 30U,
+          "tdcs stop: the DC model is on the 30 s ramp to zero the driver asked for");
     run("advance 10000");
     run("sample tdcs");
-    check(field("\"ev\":\"stim_sample\"", "\"current_ua\":") > 600.0 && field("\"ev\":\"stim_sample\"", "\"current_ua\":") < 700.0,
-          "tdcs stop: 10 s on, the DAC model still reads two thirds of the level: its 30 s ramp to zero runs on, and the model does not gate the pads by the enable, which went at once");
-    for (int i = 0; i < 3; i++) { run("sample tdcs"); }
-    check(count("\"divergence_flagged\":true") == 0, "tdcs stop: that reading is inside the cross-check's hold, so it is not a divergence");
+    check(field("\"ev\":\"stim_sample\"", "\"current_ua\":") == 0.0,
+          "tdcs stop: 10 s on, the DC model is a third of the way down that ramp, but the line is off and no current reaches the pads");
+    check(field("\"ev\":\"stim_sample\"", "\"charge_uc\":") == 15000.0, "tdcs stop: and the pads have taken no charge since the stop");
+    run("advance 30000");
+    run("sample tdcs");
+    check(field("\"ev\":\"stim_sample\"", "\"charge_uc\":") == 15000.0, "tdcs stop: nor 40 s after it, when the DC model has reached zero");
+    check(count("\"divergence_flagged\":true") == 0, "tdcs stop: a channel that carries nothing is not a divergence");
 }
 
 /* @verifies-none Scenario: pause and resume; SWR-SS-05 is verified by np_mod_stim_tests. Simulator evidence only (REQ-SIMFW-06). */
@@ -331,7 +341,12 @@ static void test_xcheck_envelope_across_commands_and_sessions(void)
     run("stim_session_start");
     check(result_code_is(0), "envelope: the runner's session-start reset is accepted with a hold still running");
     run("sample tdcs");
-    check(count("\"divergence_flagged\":true") == 0, "envelope: and the running ramp-down is not flagged across the reset");
+    run("sample tdcs");
+    run("sample tdcs");
+    check(count("\"divergence_flagged\":true") == 1,
+          "envelope: a session start carries no hold (the runner's shutdown cuts every line before one), so delivery still "
+          "ramping down from the highest level is counted against the new command and flagged");
+    g_cap_n = 0;
     run("stim_stop tdcs");
     run("advance 40000");
     run("stim_session_start");
@@ -437,7 +452,7 @@ int main(void)
     test_a_failed_current_read_counts_against_the_bound();
     test_tdcs_ramp_up_and_charge();
     test_tdcs_ramp_floor_and_area_are_enforced();
-    test_tdcs_stop_cuts_the_enable_while_the_dac_model_ramps();
+    test_a_tdcs_stop_cuts_the_pads_while_the_dac_model_ramps();
     test_tdcs_pause_and_resume_reverse_the_ramp();
     test_tdcs_ramp_fault_leaves_nothing_enabled();
     test_tdcs_drives_the_pads_at_its_sites_with_the_first_as_anode();

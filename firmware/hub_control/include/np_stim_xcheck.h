@@ -19,7 +19,10 @@
  * direction is checked: under-delivery reduces dose and is not the FMEA-M03-02
  * hazard.  A tDCS ramp-down keeps delivering above the new commanded level for
  * as long as the ramp runs, so a decrease holds the previous level as the bound
- * for the ramp's duration; this is why the caller passes ramp_down_ms.
+ * for the ramp's duration; this is why the caller passes ramp_down_ms.  A stop
+ * is not a ramp: it withdraws the enable, the safety MCU cuts the line at its
+ * next heartbeat, and the previous level is the bound only until then
+ * (np_stim_xcheck_cut).
  *
  * COVERAGE — ONLY CHANNELS WITH A DELIVERED-CURRENT READ.  BES/tACS and T1
  * tDCS (np_mod_stim.c) have one.  Cervical VNS reports its commanded current in
@@ -44,11 +47,11 @@
 #include "np_hub_types.h"
 
 /* Session start: clear every channel's debounce run and latch, so each session
- * can raise its own flag.  The commanded envelope is KEPT, because it is the
- * driver's state and not the session's: the 30 s hold a tDCS stop sets
- * (np_mod_stim.c) outlives the runner's shutdown wait, though the stop cuts
- * the line at the next heartbeat.  A hold still running is re-anchored to the new
- * session's clock.  The runner calls this before any command is dispatched. */
+ * can raise its own flag, and every hold.  No hold can still be in force: the
+ * runner's shutdown cuts every line and then waits NP_RUNNER_SHUTDOWN_MS, which
+ * is longer than any hold can outlast its line (np_stim_xcheck.c asserts it).
+ * The commanded level is KEPT, because it is the driver's state and not the
+ * session's.  The runner calls this before any command is dispatched. */
 void np_stim_xcheck_reset(void);
 
 /* Forget everything, envelope included: boot state.  Tests, and any caller
@@ -68,6 +71,21 @@ void np_stim_xcheck_clear(void);
  */
 void np_stim_xcheck_commanded(uint8_t safety_ch, uint16_t commanded_ua,
                               uint32_t ramp_down_ms);
+
+/*
+ * Record a stop: the channel's enable request was withdrawn, and its commanded
+ * current is zero.  Call beside np_safety_spi_request_disable(), in place of
+ * np_stim_xcheck_commanded(), for a channel whose driver is still delivering when
+ * its request goes (tDCS, whose stop asks the DC output for a ramp the cut
+ * overtakes).
+ *
+ * The safety MCU takes the line away within NP_STIM_XCHECK_CUT_HOLD_MS (the next
+ * heartbeat, then its cutoff bound), so the channel's previous level stays the
+ * bound that long, counted from the next observation as a ramp-down's hold is,
+ * and the bound is zero after it.  A hold already running (a pause's ramp-down)
+ * ends at the cut if that is sooner; a cut never lengthens a hold.
+ */
+void np_stim_xcheck_cut(uint8_t safety_ch);
 
 /*
  * Compare one telemetry snapshot against the commanded bound.  Records of any

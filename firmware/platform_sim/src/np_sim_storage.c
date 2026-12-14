@@ -23,9 +23,24 @@
 typedef struct {
     int      fd;
     uint64_t bytes;
+    uint32_t block_size;   /* set at the first program: littlefs's block size for this partition                      */
+    uint8_t *written;      /* one bit per block programmed since the medium was made                                                */
+    uint8_t *unsaved;      /* one bit per block programmed since the last 'save' or 'save as' that landed whole: what an increment holds */
+    bool     fresh;        /* the medium was made since that save: an increment starts the partition again from zeros                  */
 } sim_dev_t;
 
-static sim_dev_t g_cfg_dev = { -1, 0U };
+static sim_dev_t g_cfg_dev = { -1, 0U, 0U, NULL, NULL, false };
+
+/* A new medium has nothing written on it, and nothing saved before it applies to it. */
+static void dev_new_medium(sim_dev_t *d)
+{
+    free(d->written);
+    free(d->unsaved);
+    d->written = NULL;
+    d->unsaved = NULL;
+    d->block_size = 0U;
+    d->fresh = true;
+}
 
 /* ── the medium: a file nobody can name ──────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -51,9 +66,35 @@ static int dev_read(const struct lfs_config *c, lfs_block_t block, lfs_off_t off
     return (r == (ssize_t)size) ? 0 : LFS_ERR_IO;
 }
 
+/* The block maps: a block is in a saved copy once anything has been programmed into it (REQ-SIMFW-21; np_sim_save.c), and in the next record
+ * while it has been programmed since the last save (part (n)).  A block never programmed reads as zeros from the sparse file and is left out.
+ * A map that cannot be allocated makes the program fail, so a saved copy is never silently missing a block. */
+static bool mark_written(sim_dev_t *d, uint32_t block_size, lfs_block_t block)
+{
+    if (d->written == NULL) {
+        if (block_size == 0U) { return false; }
+        const size_t map = (size_t)((d->bytes / block_size + 7U) / 8U);
+        d->written = calloc(map, 1U);
+        d->unsaved = calloc(map, 1U);
+        if (d->written == NULL || d->unsaved == NULL) {
+            free(d->written);
+            free(d->unsaved);
+            d->written = NULL;
+            d->unsaved = NULL;
+            return false;
+        }
+        d->block_size = block_size;
+    }
+    if ((uint64_t)block >= d->bytes / d->block_size) { return false; }
+    d->written[block / 8U] |= (uint8_t)(1U << (block % 8U));
+    d->unsaved[block / 8U] |= (uint8_t)(1U << (block % 8U));
+    return true;
+}
+
 static int dev_prog(const struct lfs_config *c, lfs_block_t block, lfs_off_t off, const void *buf, lfs_size_t size)
 {
-    const sim_dev_t *d = c->context;
+    sim_dev_t *d = c->context;
+    if (!mark_written(d, (uint32_t)c->block_size, block)) { return LFS_ERR_IO; }
     const ssize_t r = pwrite(d->fd, buf, size, (off_t)block * (off_t)c->block_size + (off_t)off);
     return (r == (ssize_t)size) ? 0 : LFS_ERR_IO;
 }
@@ -82,6 +123,7 @@ np_hub_status_t np_sim_storage_config_device(struct lfs_config *cfg, uint64_t by
 {
     if (cfg == NULL) { return NP_HUB_ERR_INVALID_ARG; }
     if (g_cfg_dev.fd >= 0) { (void)close(g_cfg_dev.fd); g_cfg_dev.fd = -1; }
+    dev_new_medium(&g_cfg_dev);              /* a second bring-up in one run (gatt_init, then hub_boot) makes the medium again */
     g_cfg_dev.fd = open_backing(bytes);
     if (g_cfg_dev.fd < 0) { return NP_HUB_ERR_STORE_IO; }
     g_cfg_dev.bytes = bytes;
@@ -112,7 +154,7 @@ typedef struct {
     uint8_t               fbuf[NP_LFS_LOG_FILE_BUFFER_SIZE];
 } sim_log_t;
 
-static sim_log_t g_log[2] = { { .dev = { -1, 0U } }, { .dev = { -1, 0U } } };
+static sim_log_t g_log[2] = { { .dev = { -1, 0U, 0U, NULL, NULL, false } }, { .dev = { -1, 0U, 0U, NULL, NULL, false } } };
 
 /* The file configuration littlefs keeps a pointer to for as long as a file is open: static storage, one per partition (the one-handle rule). */
 static struct lfs_file_config g_fcfg[2];
@@ -138,6 +180,8 @@ static np_hub_status_t log_up(np_log_part_t part)
     memset(&l->cfg, 0, sizeof l->cfg);
     memset(&l->lfs, 0, sizeof l->lfs);
     if (np_lfs_log_config_apply(part, &l->cfg) != NP_HUB_OK) { return NP_HUB_ERR_STORE_IO; }
+    if (l->dev.fd >= 0) { (void)close(l->dev.fd); l->dev.fd = -1; }   /* an earlier bring-up that failed part-way */
+    dev_new_medium(&l->dev);
     l->dev.fd = open_backing(bytes);
     if (l->dev.fd < 0) { return NP_HUB_ERR_STORE_IO; }
     l->dev.bytes = bytes;
@@ -151,9 +195,10 @@ static np_hub_status_t log_up(np_log_part_t part)
     return NP_HUB_OK;
 }
 
-np_hub_status_t np_log_hal_part_open(np_log_part_t part, uint64_t segment)
+np_hub_status_t np_log_hal_part_open(np_log_part_t part, const uint8_t *uhdr_session_id)
 {
     if (part != NP_LOG_PART_UHDR && part != NP_LOG_PART_SHDR) { return NP_HUB_ERR_INVALID_ARG; }
+    if (part == NP_LOG_PART_UHDR && uhdr_session_id == NULL) { return NP_HUB_ERR_INVALID_ARG; }
     np_hub_status_t rc = log_up(part);
     if (rc != NP_HUB_OK) { return rc; }
     sim_log_t *l = &g_log[part];
@@ -166,9 +211,11 @@ np_hub_status_t np_log_hal_part_open(np_log_part_t part, uint64_t segment)
     int flags;
     char path[96];
     if (part == NP_LOG_PART_UHDR) {           /* an exclusive create of one file per session; an existing one is never reopened */
-        (void)snprintf(path, sizeof path, "%s/%020llu", UHDR_SESS, (unsigned long long)segment);
+        char name[NP_LOG_UHDR_SESSION_NAME_LEN];
+        np_log_uhdr_session_name(uhdr_session_id, name);   /* REQ-FWHUB-121: the session's random ID, never the count */
+        (void)snprintf(path, sizeof path, "%s/%s", UHDR_SESS, name);
         flags = LFS_O_WRONLY | LFS_O_CREAT | LFS_O_EXCL;
-    } else {                                  /* the partition's one append-mode file; the segment is ignored */
+    } else {                                  /* the partition's one append-mode file; no ID */
         (void)snprintf(path, sizeof path, "%s", SHDR_FILE);
         flags = LFS_O_WRONLY | LFS_O_CREAT | LFS_O_APPEND;
     }
@@ -204,6 +251,45 @@ np_hub_status_t np_log_hal_part_close(np_log_part_t part)
     return (lfs_file_close(&l->lfs, &l->file) == 0) ? NP_HUB_OK : NP_HUB_ERR_STORE_IO;
 }
 
+/* REQ-FWHUB-123: the session count's copy, a file of its own beside the SHDR log, replaced whole by each write.  It is
+ * opened and closed within each call with its own static file configuration, so the log file keeps its one handle and no
+ * file ever has two (OI-LFS-06).  littlefs commits a file at close, so a power loss part way leaves the previous value. */
+static const char *const SHDR_COUNT_FILE = "/shdr.cnt";
+static struct lfs_file_config g_count_fcfg;
+static uint8_t                g_count_fbuf[NP_LFS_LOG_FILE_BUFFER_SIZE];
+
+static np_hub_status_t count_open(lfs_file_t *f, int flags)
+{
+    const np_hub_status_t rc = log_up(NP_LOG_PART_SHDR);
+    if (rc != NP_HUB_OK) { return rc; }
+    memset(&g_count_fcfg, 0, sizeof g_count_fcfg);
+    g_count_fcfg.buffer = g_count_fbuf;
+    return (lfs_file_opencfg(&g_log[NP_LOG_PART_SHDR].lfs, f, SHDR_COUNT_FILE, flags, &g_count_fcfg) == 0) ? NP_HUB_OK
+                                                                                                          : NP_HUB_ERR_STORE_IO;
+}
+
+np_hub_status_t np_log_hal_count_write(const uint8_t buf[NP_LOG_COUNT_COPY_LEN])
+{
+    lfs_file_t f;
+    const np_hub_status_t rc = count_open(&f, LFS_O_WRONLY | LFS_O_CREAT | LFS_O_TRUNC);
+    if (rc != NP_HUB_OK) { return rc; }
+    lfs_t *fs = &g_log[NP_LOG_PART_SHDR].lfs;
+    const bool wrote  = (lfs_file_write(fs, &f, buf, (lfs_size_t)NP_LOG_COUNT_COPY_LEN) == (lfs_ssize_t)NP_LOG_COUNT_COPY_LEN);
+    const bool closed = (lfs_file_close(fs, &f) == 0);
+    return (wrote && closed) ? NP_HUB_OK : NP_HUB_ERR_STORE_IO;
+}
+
+np_hub_status_t np_log_hal_count_read(uint8_t buf[NP_LOG_COUNT_COPY_LEN])
+{
+    lfs_file_t f;
+    const np_hub_status_t rc = count_open(&f, LFS_O_RDONLY);
+    if (rc != NP_HUB_OK) { return rc; }
+    lfs_t *fs = &g_log[NP_LOG_PART_SHDR].lfs;
+    const bool whole = (lfs_file_read(fs, &f, buf, (lfs_size_t)NP_LOG_COUNT_COPY_LEN) == (lfs_ssize_t)NP_LOG_COUNT_COPY_LEN);
+    (void)lfs_file_close(fs, &f);
+    return whole ? NP_HUB_OK : NP_HUB_ERR_STORE_IO;
+}
+
 /* ── inspection ──────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
 bool np_sim_storage_info(np_sim_store_t which, np_sim_store_info_t *out)
@@ -219,7 +305,23 @@ bool np_sim_storage_info(np_sim_store_t which, np_sim_store_info_t *out)
     return fd_info(l->dev.fd, out);
 }
 
-unsigned np_sim_storage_uhdr_sessions(uint64_t *counters, uint32_t *sizes, unsigned max)
+/* A session file's name back to its ID: 32 hex digits, nothing else.  False (and `id` zeroed) for any other name. */
+static bool session_id_of(const char *name, uint8_t id[NP_LOG_UHDR_SESSION_ID_LEN])
+{
+    memset(id, 0, NP_LOG_UHDR_SESSION_ID_LEN);
+    for (unsigned i = 0U; i < 2U * NP_LOG_UHDR_SESSION_ID_LEN; i++) {
+        const char c = name[i];
+        unsigned v;
+        if (c >= '0' && c <= '9')      { v = (unsigned)(c - '0'); }
+        else if (c >= 'a' && c <= 'f') { v = (unsigned)(c - 'a') + 10U; }
+        else { memset(id, 0, NP_LOG_UHDR_SESSION_ID_LEN); return false; }
+        id[i / 2U] = (uint8_t)((id[i / 2U] << 4) | v);
+    }
+    if (name[2U * NP_LOG_UHDR_SESSION_ID_LEN] != '\0') { memset(id, 0, NP_LOG_UHDR_SESSION_ID_LEN); return false; }
+    return true;
+}
+
+unsigned np_sim_storage_uhdr_sessions(uint8_t (*ids)[NP_LOG_UHDR_SESSION_ID_LEN], uint32_t *sizes, unsigned max)
 {
     sim_log_t *l = &g_log[NP_LOG_PART_UHDR];
     if (!l->up) { return 0U; }
@@ -230,7 +332,7 @@ unsigned np_sim_storage_uhdr_sessions(uint64_t *counters, uint32_t *sizes, unsig
     while (lfs_dir_read(&l->lfs, &dir, &info) > 0) {
         if (info.type != LFS_TYPE_REG) { continue; }
         if (n < max) {
-            if (counters != NULL) { counters[n] = strtoull(info.name, NULL, 10); }
+            if (ids != NULL) { (void)session_id_of(info.name, ids[n]); }
             if (sizes != NULL)    { sizes[n] = (uint32_t)info.size; }
         }
         n++;
@@ -248,12 +350,14 @@ bool np_sim_storage_shdr_size(uint32_t *size)
     return true;
 }
 
-bool np_sim_storage_uhdr_read(uint64_t counter, uint32_t off, void *buf, uint32_t len, uint32_t *got)
+bool np_sim_storage_uhdr_read(const uint8_t *id, uint32_t off, void *buf, uint32_t len, uint32_t *got)
 {
     sim_log_t *l = &g_log[NP_LOG_PART_UHDR];
-    if (!l->up || buf == NULL || got == NULL) { return false; }
+    if (!l->up || id == NULL || buf == NULL || got == NULL) { return false; }
+    char name[NP_LOG_UHDR_SESSION_NAME_LEN];
+    np_log_uhdr_session_name(id, name);
     char path[96];
-    (void)snprintf(path, sizeof path, "%s/%020llu", UHDR_SESS, (unsigned long long)counter);
+    (void)snprintf(path, sizeof path, "%s/%s", UHDR_SESS, name);
     static uint8_t rbuf[NP_LFS_LOG_FILE_BUFFER_SIZE];
     static struct lfs_file_config rcfg;
     memset(&rcfg, 0, sizeof rcfg);
@@ -266,6 +370,64 @@ bool np_sim_storage_uhdr_read(uint64_t counter, uint32_t off, void *buf, uint32_
     if (r < 0) { return false; }
     *got = (uint32_t)r;
     return true;
+}
+
+static const sim_dev_t *dev_of(np_sim_store_t which)
+{
+    if (which == NP_SIM_STORE_CONFIG) { return &g_cfg_dev; }
+    if (which == NP_SIM_STORE_UHDR)   { return g_log[NP_LOG_PART_UHDR].up ? &g_log[NP_LOG_PART_UHDR].dev : NULL; }
+    if (which == NP_SIM_STORE_SHDR)   { return g_log[NP_LOG_PART_SHDR].up ? &g_log[NP_LOG_PART_SHDR].dev : NULL; }
+    return NULL;
+}
+
+/* Walk the blocks one of a device's maps marks, in index order. */
+static bool walk_blocks(const sim_dev_t *d, bool unsaved_only, uint32_t *block_size, uint32_t *block_count, uint32_t *count,
+                        np_sim_block_fn fn, void *ctx)
+{
+    *block_size = 0U; *block_count = 0U; *count = 0U;
+    if (d == NULL || d->fd < 0 || d->written == NULL || d->block_size == 0U) { return true; }   /* not up, or nothing written: no blocks */
+    const uint8_t *map = unsaved_only ? d->unsaved : d->written;
+    const uint64_t blocks = d->bytes / d->block_size;
+    *block_size = d->block_size;
+    *block_count = (uint32_t)blocks;
+    uint8_t *buf = NULL;
+    if (fn != NULL && (buf = malloc(d->block_size)) == NULL) { return false; }
+    bool ok = true;
+    for (uint64_t b = 0U; b < blocks && ok; b++) {
+        if ((map[b / 8U] & (1U << (b % 8U))) == 0U) { continue; }
+        (*count)++;
+        if (fn == NULL) { continue; }
+        const ssize_t r = pread(d->fd, buf, d->block_size, (off_t)(b * d->block_size));
+        ok = (r == (ssize_t)d->block_size) && fn(ctx, (uint32_t)b, buf, d->block_size);
+    }
+    free(buf);
+    return ok;
+}
+
+bool np_sim_storage_written_blocks(np_sim_store_t which, uint32_t *block_size, uint32_t *block_count, uint32_t *written,
+                                   np_sim_block_fn fn, void *ctx)
+{
+    if (block_size == NULL || block_count == NULL || written == NULL) { return false; }
+    return walk_blocks(dev_of(which), false, block_size, block_count, written, fn, ctx);
+}
+
+bool np_sim_storage_unsaved_blocks(np_sim_store_t which, uint32_t *block_size, uint32_t *block_count, uint32_t *unsaved, bool *fresh,
+                                   np_sim_block_fn fn, void *ctx)
+{
+    if (block_size == NULL || block_count == NULL || unsaved == NULL || fresh == NULL) { return false; }
+    const sim_dev_t *d = dev_of(which);
+    *fresh = (d != NULL && d->fd >= 0 && d->fresh);
+    return walk_blocks(d, true, block_size, block_count, unsaved, fn, ctx);
+}
+
+void np_sim_storage_saved(void)
+{
+    sim_dev_t *const devs[3] = { &g_cfg_dev, &g_log[NP_LOG_PART_UHDR].dev, &g_log[NP_LOG_PART_SHDR].dev };
+    for (unsigned i = 0U; i < 3U; i++) {
+        sim_dev_t *d = devs[i];
+        if (d->unsaved != NULL && d->block_size != 0U) { memset(d->unsaved, 0, (size_t)((d->bytes / d->block_size + 7U) / 8U)); }
+        d->fresh = false;
+    }
 }
 
 bool np_sim_storage_remount_log(np_sim_store_t which)
