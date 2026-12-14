@@ -161,6 +161,12 @@ enum class HelmetRefusalCause(val rule: String) {
     NO_LAYOUT("no_layout"),
 
     /**
+     * The helmet could not draw the random ID that names a session's record, so it refuses this protocol and every later one
+     * until it restarts (`NP_HUB_ERR_NO_SESSION_ID`, reason 53; `REQ-FWHUB-124`). Restarting the helmet is what helps.
+     */
+    NO_SESSION_ID("no_session_id"),
+
+    /**
      * A tDCS command carries a pad area other than this helmet's hardware profile's, so the app and the helmet's software hold
      * different copies of the profile (`NP_HUB_ERR_HW_PROFILE_MISMATCH`, reason 51; `REQ-FWHUB-106`). Updating both fixes it.
      */

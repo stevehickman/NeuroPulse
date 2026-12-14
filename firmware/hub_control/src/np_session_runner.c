@@ -924,6 +924,12 @@ np_hub_status_t np_runner_load(const uint8_t *proto_buf, size_t proto_len,
     if (!np_log_backend_admits_sessions()) {
         return NP_HUB_ERR_BOOT_REFUSED;
     }
+    /* REQ-FWHUB-124 (c) (OI-PRIV-41 point 10, the principal, 2026-12-12): a
+     * session was refused since boot because its UHDR ID could not be drawn,
+     * so none runs until a restart.  First as well, for the same reason. */
+    if (np_log_session_id_refused()) {
+        return NP_HUB_ERR_NO_SESSION_ID;
+    }
     /* REQ-FWHUB-03 (OI-FWHUB-17): claim the session lease BEFORE touching the
      * descriptor.  It is held from here until np_runner_run() has set the final
      * state, so it also covers the gap between this load and the run, which the
@@ -1059,6 +1065,19 @@ np_hub_status_t np_runner_load(const uint8_t *proto_buf, size_t proto_len,
         return rc;
     }
 
+    /* REQ-FWHUB-124 (a): the session's UHDR ID is drawn now, the last check, so
+     * a session that cannot be named is refused here, where the person is told
+     * why (reason 53 in the upload-check frame), and nothing is started.  It is
+     * never run without the ID that names its record.  np_log_session_start()
+     * takes the ID; a protocol refused before this point drew none. */
+    rc = np_log_session_draw_id();
+    if (rc != NP_HUB_OK) {
+        memset(&s_ctx.desc, 0, sizeof(s_ctx.desc));
+        s_ctx.state = NP_SESSION_IDLE;
+        np_lease_release();
+        return rc;
+    }
+
     /* Initialize stop-tracking to "no stop pending". */
     for (uint8_t i = 0U; i < NP_HUB_SLOT_MAX; i++) {
         s_ctx.stop_at_ms[i] = 0U;
@@ -1082,6 +1101,28 @@ static volatile bool s_early_stop;
 void np_runner_note_early_stop(void)
 {
     s_early_stop = true;
+}
+
+/* REQ-FWHUB-124 (b): a session that reached its start without a UHDR ID (np_runner_load() drew one, but it named a file
+ * in use and no fresh draw named a free one) ends here, before the safety MCU is asked for anything: no signature, declaration or
+ * enable, no command, and no record, since np_log_session_start() wrote none.  What every session end does still
+ * happens: the outputs are dropped, the protocol and records are wiped (REQ-FWHUB-84), the app is shown the fault state
+ * (SWR-SS-07), the hold is cleared and the lease released.  The status lights the fault indicator. */
+static np_hub_status_t refuse_unnamed_session(np_hub_status_t rc)
+{
+    np_session_clock_close(&s_ctx.clock, clock_now_ms());
+    np_safety_spi_disable_all();
+    taskENTER_CRITICAL();
+    wipe_session_plaintext();
+    taskEXIT_CRITICAL();
+    np_ppx_wipe_signal();
+    s_ctx.elapsed_ms = 0U;
+    s_ctx.state = NP_SESSION_FAULT;
+    np_progress_notify();
+    s_pending_cause = NP_HOLD_NONE;
+    set_hold(NP_HOLD_NONE);
+    np_lease_release();
+    return rc;
 }
 
 np_hub_status_t np_runner_run(void)
@@ -1112,7 +1153,10 @@ np_hub_status_t np_runner_run(void)
     s_ctx.uhdr.mods_active_mask= 0U;
     s_ctx.uhdr.abort_reason    = (uint8_t)NP_ABORT_NONE;
 
-    np_log_session_start(&s_ctx.uhdr);
+    const np_hub_status_t named = np_log_session_start(&s_ctx.uhdr);
+    if (named != NP_HUB_OK) {
+        return refuse_unnamed_session(named);
+    }
 
     /* SWR-HV-02, SWR-HV-03: what is actually fitted, the helmet hardware version, and the wavelength rules this
      * descriptor was compiled under, written on the helmet so the record states the hardware that carried the
