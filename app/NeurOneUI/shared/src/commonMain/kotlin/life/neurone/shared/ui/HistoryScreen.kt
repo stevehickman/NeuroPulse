@@ -12,6 +12,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import life.neurone.core.platform.formatFixed
 import life.neurone.core.session.AdaptationEvent
@@ -63,8 +66,12 @@ fun HistoryScreen(
         return
     }
 
+    // REQ-SW03-47 (f): sessions from before profiles belong to no one until the person who unlocks the install gives or deletes them.
+    var keptApart by remember(store) { mutableStateOf(store.hasKeptApart()) }
+
     if (store.records.isEmpty()) {
         Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
+            if (keptApart) KeptApartCard(store) { keptApart = store.hasKeptApart() }
             Text(stringResource(Res.string.history_session_history), style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(8.dp))
             Text(stringResource(Res.string.history_your_completed_sessions_will_appear_here), style = MaterialTheme.typography.bodyMedium)
@@ -77,6 +84,7 @@ fun HistoryScreen(
     }
 
     LazyColumn(modifier = modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (keptApart) item(key = KEPT_APART_CARD_TAG) { KeptApartCard(store) { keptApart = store.hasKeptApart() } }
         if (map2Dose != null) {
             item(key = MAP2_DOSE_CARD_TAG) { Map2DoseCard(map2Dose, profileId) }
         }
@@ -157,5 +165,45 @@ fun AdaptiveAdjustmentsCard(events: List<AdaptationEvent>, modifier: Modifier = 
                 }
             }
         }
+    }
+}
+
+const val KEPT_APART_CARD_TAG = "history_kept_apart"
+
+/**
+ * The sessions recorded before profiles existed, which belong to no profile (`REQ-SW03-47` (f)): how many there are, never what they are,
+ * and the two things the person who unlocks the install may do with them, give them to the profile open now or delete them.
+ */
+@Composable
+private fun KeptApartCard(store: SessionHistoryStore, onDone: () -> Unit) {
+    var confirmDelete by remember { mutableStateOf(false) }
+    Card(Modifier.fillMaxWidth().testTag(KEPT_APART_CARD_TAG)) {
+        Column(Modifier.padding(12.dp)) {
+            Text(stringResource(Res.string.history_kept_apart_title), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(Res.string.history_kept_apart_body), style = MaterialTheme.typography.bodyMedium)
+            store.keptApartCount()?.takeIf { it > 0 }?.let { n ->
+                Text(stringResource(Res.string.history_kept_apart_count, n.toString()), style = MaterialTheme.typography.bodySmall)
+            }
+            Spacer(Modifier.height(8.dp))
+            Button(onClick = { store.adoptKeptApart(); onDone() }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(Res.string.history_kept_apart_adopt))
+            }
+            TextButton(onClick = { confirmDelete = true }) {
+                Text(stringResource(Res.string.history_kept_apart_delete), color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            text = { Text(stringResource(Res.string.history_kept_apart_delete_confirm)) },
+            confirmButton = {
+                TextButton(onClick = { store.deleteKeptApart(); confirmDelete = false; onDone() }) {
+                    Text(stringResource(Res.string.ui_delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(Res.string.common_cancel)) } },
+        )
     }
 }
