@@ -1617,12 +1617,14 @@ mod tests {
         let list = |name: &str| -> Vec<String> { m[name].as_array().unwrap().iter().map(|k| k.as_str().unwrap().to_string()).collect() };
         let per_person = list("perPerson");
         // Q6 as drawn (brief §2.2): research consent and its records, treatment consent, the release, the age declaration and the
-        // onboarding answers given with them, the history, the analytics identity and its gate, and the portal token and suggestions.
+        // onboarding answers given with them, the history, the analytics identity and its gate, and the portal token and suggestions;
+        // and the withdrawals made while locked that wait for the person they were said to be (REQ-SW03-47 (g), the user, 2026-12-13).
         assert_eq!(
             per_person,
             [
                 "np.analytics.distinct-id", "np.analytics.launch-count", "np.consent.clinician-expansions", "np.consent.clinician-grants",
-                "np.consent.clinician-views", "np.consent.quarantine", "np.consent.research", "np.consent.research-analytics-withdrawn",
+                "np.consent.clinician-views", "np.consent.held-withdrawals", "np.consent.quarantine", "np.consent.research",
+                "np.consent.research-analytics-withdrawn",
                 "np.consent.study-invitations", "np.consent.study-participations", "np.consent.study-withdrawals", "np.consent.treatment",
                 "np.onboarding.age-confirmed", "np.onboarding.bipa-accepted", "np.onboarding.bipa-shown", "np.onboarding.consent-shown",
                 "np.research.consent-granted", "np.research.device-token", "np.research.suggestions", "np.session.history",
