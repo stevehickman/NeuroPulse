@@ -39,6 +39,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "../include/np_log_backend.h"
@@ -1533,6 +1534,264 @@ static void test_ppx_halt_is_a_byte_of_every_uhdr_visual_record(void)
           "ppx: the halt changes that byte and no other");
 }
 
+/* ── REQ-SW03-80 (a): the session file the app's reader walks (OI-NVRAM-29) ─────
+ *
+ * A session file holds no record lengths (§6.1), so the app takes it apart by
+ * the length of each record as this logger writes it (common/core
+ * Map2SessionFile.kt).  The two are held to one layout by
+ * common/testdata/session-file-golden.json (NP-CONV-001 §8: a mechanical diff,
+ * not a reading).  Each case below runs a session through the real logger and
+ * must produce that case's bytes exactly; the reader's tests walk the same
+ * bytes.  A change to any record's layout fails here first.  The golden is then
+ * rewritten from the hex this test prints, and the reader's tests say whether
+ * it still walks the file.  The bytes are the host build's: the adaptation
+ * event (0x18) is a whole C struct whose size follows the compiler, which is
+ * why the reader stops at it rather than step over it. */
+
+#ifndef NP_SESSION_FILE_GOLDEN_JSON
+#error "NP_SESSION_FILE_GOLDEN_JSON must name common/testdata/session-file-golden.json"
+#endif
+
+static char *g_session_golden;
+
+static void session_golden_load(void)
+{
+    FILE *f = fopen(NP_SESSION_FILE_GOLDEN_JSON, "rb");
+    if (f == NULL) { printf("FAIL: cannot open %s\n", NP_SESSION_FILE_GOLDEN_JSON); exit(1); }
+    fseek(f, 0, SEEK_END);
+    long n = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    g_session_golden = malloc((size_t)n + 1U);
+    if (g_session_golden == NULL || fread(g_session_golden, 1, (size_t)n, f) != (size_t)n) {
+        printf("FAIL: cannot read %s\n", NP_SESSION_FILE_GOLDEN_JSON);
+        exit(1);
+    }
+    g_session_golden[n] = '\0';
+    fclose(f);
+}
+
+static int session_golden_nibble(char c)
+{
+    if (c >= '0' && c <= '9') { return c - '0'; }
+    if (c >= 'a' && c <= 'f') { return c - 'a' + 10; }
+    return -1;
+}
+
+/* The "hex" bytes of the case named `name`, decoded into out; their count, or -1. */
+static int session_golden_case(const char *name, uint8_t *out, size_t cap)
+{
+    char pat[96];
+    (void)snprintf(pat, sizeof pat, "\"name\": \"%s\"", name);
+    const char *p = strstr(g_session_golden, pat);
+    if (p == NULL) { return -1; }
+    p = strstr(p, "\"hex\": \"");
+    if (p == NULL) { return -1; }
+    p += strlen("\"hex\": \"");
+    size_t n = 0U;
+    while (*p != '"') {
+        int hi = session_golden_nibble(p[0]), lo = session_golden_nibble(p[1]);
+        if (hi < 0 || lo < 0 || n >= cap) { return -1; }
+        out[n++] = (uint8_t)((hi << 4) | lo);
+        p += 2;
+    }
+    return (int)n;
+}
+
+static const uint8_t SESSION_GOLDEN_UUID0 = 0xA0U;
+
+static void session_golden_start(void)
+{
+    np_log_test_reset();
+    (void)np_log_backend_init();
+    np_log_init(0U);
+    np_session_uhdr_record_t rec;
+    memset(&rec, 0, sizeof rec);
+    for (uint8_t i = 0U; i < NP_HUB_PROTO_UUID_LEN; i++) { rec.session_uuid[i] = (uint8_t)(SESSION_GOLDEN_UUID0 + i); }
+    rec.start_unix = 0x6750A000U;
+    np_log_session_start(&rec);
+}
+
+static void session_golden_end(void)
+{
+    np_session_uhdr_record_t rec;
+    memset(&rec, 0, sizeof rec);
+    for (uint8_t i = 0U; i < NP_HUB_PROTO_UUID_LEN; i++) { rec.session_uuid[i] = (uint8_t)(SESSION_GOLDEN_UUID0 + i); }
+    rec.duration_s       = 3U;
+    rec.abort_reason     = (uint8_t)NP_ABORT_NONE;
+    rec.mods_active_mask = (1UL << NP_MOD_PBM_BASE) | (1UL << NP_MOD_PBM_SMART);
+    np_session_shdr_record_t shdr;
+    memset(&shdr, 0, sizeof shdr);
+    np_log_session_end(&rec, &shdr);
+}
+
+/* One lattice socket's record: its cumulative dose so far at 660, 808 and 1064 nm, and which of them were measured. */
+static void session_golden_socket(uint16_t socket, uint8_t kind, uint8_t pd_valid,
+                                  float d660, float d808, float d1064, uint32_t ms)
+{
+    np_pst_socket_record_t r;
+    memset(&r, 0, sizeof r);
+    r.socket_id  = socket;
+    r.mod_type   = kind;
+    r.flags      = (uint8_t)((pd_valid << NP_PST_FLAG_PD_VALID_SHIFT) | NP_PST_FLAG_NTC_VALID);
+    r.ntc_c      = 31.5f;
+    r.ntc_peak_c = 32.25f;
+    r.dose_J_cm2[0] = d660;
+    r.dose_J_cm2[1] = d808;
+    r.dose_J_cm2[2] = d1064;
+    for (unsigned w = 0U; w < 3U; w++) {
+        r.irradiance_mW_cm2[w] = ((pd_valid >> w) & 1U) != 0U ? 20.0f + (float)w : 0.0f;
+    }
+    np_log_pbm_socket(&r, ms);
+}
+
+/* Every other record a session file can hold ahead of its sockets: commands, zone-slot PBM, EEG, VNS, stimulation, visual. */
+static void session_golden_other_records(void)
+{
+    uint8_t frame[NP_FITTING_MAX_LEN];
+    np_log_session_fitting(frame, fitting_frame(frame, 1U, 3U, 3U));
+
+    np_session_cmd_t cmd;
+    memset(&cmd, 0, sizeof cmd);
+    cmd.mod_type       = NP_MOD_PBM_SMART;
+    cmd.slot_id        = NP_HUB_SLOT_NONE;
+    cmd.target_kind    = NP_PROTO_TARGET_SOCKET_MASK;
+    cmd.params_len     = 4U;
+    cmd.params[0] = 0x11; cmd.params[1] = 0x22; cmd.params[2] = 0x33; cmd.params[3] = 0x44;
+    cmd.socket_mask[0] = (uint8_t)(1U << 5);        /* socket 5 */
+    cmd.socket_mask[1] = (uint8_t)(1U << 1);        /* socket 9 */
+    np_log_command(&cmd, 0U, true);
+
+    memset(&cmd, 0, sizeof cmd);
+    cmd.mod_type    = NP_MOD_TDCS;
+    cmd.slot_id     = NP_HUB_SLOT_TDCS;
+    cmd.target_kind = NP_PROTO_TARGET_SLOT;
+    cmd.params_len  = 3U;
+    cmd.params[0] = 0xA1; cmd.params[1] = 0xA2; cmd.params[2] = 0xA3;
+    np_log_command(&cmd, 10U, true);
+
+    np_telem_record_t t;
+    memset(&t, 0, sizeof t);
+    t.mod_type   = NP_MOD_PBM_BASE;
+    t.slot       = 1U;
+    t.session_ms = 500U;
+    t.data.pbm.dose_J_cm2[1]      = 0.125f;
+    t.data.pbm.irradiance_mW_cm2 = 10.0f;
+    np_log_telemetry(&t);                                    /* 0x13 */
+
+    memset(&t, 0, sizeof t);
+    t.mod_type   = NP_MOD_EEG;
+    t.session_ms = 600U;
+    for (unsigned k = 0U; k < NP_EEG_CHANNELS; k++) { t.data.eeg.impedance_kohm[k] = 5.0f + (float)k; }
+    t.data.eeg.dominant_band = 2U;
+    for (unsigned k = 0U; k < 5U; k++) { t.data.eeg.band_power_db[k] = -10.0f + (float)k; }
+    np_log_telemetry(&t);                                    /* 0x17, then 0x12 */
+
+    memset(&t, 0, sizeof t);
+    t.mod_type   = NP_MOD_VNS_HRV;
+    t.session_ms = 700U;
+    t.data.vns_hrv.rmssd_ms        = 42.0f;
+    t.data.vns_hrv.coherence_score = 3.5f;
+    t.data.vns_hrv.hr_bpm          = 61.0f;
+    t.data.vns_hrv.impedance_ohm   = 4700U;
+    np_log_telemetry(&t);                                    /* 0x14 */
+
+    memset(&t, 0, sizeof t);
+    t.mod_type   = NP_MOD_TDCS;
+    t.slot       = (uint8_t)NP_HUB_SLOT_TDCS;
+    t.session_ms = 800U;
+    t.data.stim.current_ua     = 1000.0f;
+    t.data.stim.charge_uC      = 12U;
+    t.data.stim.impedance_kohm = 4.5f;
+    np_log_telemetry(&t);                                    /* 0x15 */
+
+    memset(&t, 0, sizeof t);
+    t.mod_type   = NP_MOD_VISUAL;
+    t.session_ms = 900U;
+    t.data.visual.eye_open = true;
+    np_log_telemetry(&t);                                    /* 0x16 */
+}
+
+/* A session that runs to its end with every record the reader steps over: two rounds of socket records around a pause
+ * and an EEG sample block, then the HRV session record and the session-end record. */
+static void session_golden_every_record(void)
+{
+    session_golden_start();
+    session_golden_other_records();
+    session_golden_socket(5U, NP_MOD_PBM_SMART, 0x07U, 1.0f, 2.0f, 0.5f, 1000U);
+    session_golden_socket(9U, NP_MOD_PBM_BASE,  0x03U, 0.25f, 0.75f, 0.0f, 1000U);
+    np_log_session_pause(1500U, true, 0U);
+    np_log_session_pause(1500U, false, 0U);
+    uint8_t samples[2U * NP_EEG_CHANNELS * NP_EEG_SAMPLE_BYTES];
+    for (size_t k = 0U; k < sizeof samples; k++) { samples[k] = (uint8_t)k; }
+    (void)np_log_eeg_sample_block(samples, 2U, 1600U);
+    session_golden_socket(5U, NP_MOD_PBM_SMART, 0x07U, 2.0f, 4.0f, 1.0f, 2000U);
+    session_golden_socket(9U, NP_MOD_PBM_BASE,  0x03U, 0.5f, 1.5f, 0.0f, 2000U);
+    np_hrv_session_record_t hrv = hrv_record();
+    np_log_hrv_session(&hrv, NP_HRV_OK);
+    session_golden_end();
+}
+
+/* A session with an adaptation event between its two rounds of socket records. */
+static void session_golden_adaptation_event(void)
+{
+    session_golden_start();
+    session_golden_socket(5U, NP_MOD_PBM_SMART, 0x07U, 1.0f, 2.0f, 0.5f, 1000U);
+    session_golden_socket(9U, NP_MOD_PBM_BASE,  0x03U, 0.25f, 0.75f, 0.0f, 1000U);
+    np_adaptation_event_t ev;
+    memset(&ev, 0, sizeof ev);                               /* the padding is written: zero it */
+    ev.session_ms        = 1200U;
+    ev.trigger           = NP_ADAPT_TRIGGER_PHASE_TRANSITION;
+    ev.mod_type          = NP_MOD_PBM_SMART;
+    ev.param_id          = 1U;
+    ev.value_before_x100 = 100;
+    ev.value_after_x100  = 80;
+    ev.confidence_pct    = 0xFFU;
+    np_log_adapt_event(&ev);
+    session_golden_socket(5U, NP_MOD_PBM_SMART, 0x07U, 2.0f, 4.0f, 1.0f, 2000U);
+    session_golden_socket(9U, NP_MOD_PBM_BASE,  0x03U, 0.5f, 1.5f, 0.0f, 2000U);
+    session_golden_end();
+}
+
+/* A session cut off by a power loss after its first round of socket records: no session-end record. */
+static void session_golden_unclean_end(void)
+{
+    session_golden_start();
+    session_golden_socket(5U, NP_MOD_PBM_SMART, 0x07U, 1.0f, 2.0f, 0.5f, 1000U);
+    session_golden_socket(9U, NP_MOD_PBM_BASE,  0x03U, 0.25f, 0.75f, 0.0f, 1000U);
+    np_log_flush();                                          /* the last sync before the power went */
+}
+
+static void session_golden_check(const char *name, void (*run)(void))
+{
+    static uint8_t want[4096];
+    run();
+    const uint8_t *got = np_log_test_captured(NP_LOG_PART_UHDR);
+    const size_t n = np_log_test_captured_len(NP_LOG_PART_UHDR);
+    const int w = session_golden_case(name, want, sizeof want);
+    const bool same = w >= 0 && (size_t)w == n && memcmp(want, got, n) == 0;
+    char label[160];
+    (void)snprintf(label, sizeof label,
+                   "session file golden: %s is written byte for byte as the app's reader golden holds it", name);
+    check(same, label);
+    if (!same) {
+        printf("GOLDEN %s ", name);
+        for (size_t i = 0U; i < n; i++) { printf("%02x", got[i]); }
+        printf("\n");
+    }
+    np_log_session_end(NULL, NULL);                          /* close whatever the case left open */
+}
+
+/* @verifies REQ-SW03-80#a */
+static void test_session_file_matches_the_readers_golden(void)
+{
+    session_golden_load();
+    session_golden_check("every_record", session_golden_every_record);
+    session_golden_check("adaptation_event", session_golden_adaptation_event);
+    session_golden_check("unclean_end", session_golden_unclean_end);
+    free(g_session_golden);
+    g_session_golden = NULL;
+}
+
 int main(void)
 {
     printf("── np_log_backend_tests (OI-LOG-01..04) ──\n");
@@ -1579,6 +1838,7 @@ int main(void)
     test_session_end_wipes_when_no_file();
     test_ppx_halt_writes_nothing_to_shdr();
     test_ppx_halt_is_a_byte_of_every_uhdr_visual_record();
+    test_session_file_matches_the_readers_golden();
 
     if (g_failures == 0) {
         printf("ALL TESTS PASSED\n");
