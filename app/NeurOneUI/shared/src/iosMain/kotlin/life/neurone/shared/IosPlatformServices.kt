@@ -67,10 +67,13 @@ class IosPlatformServices(
     override fun fleetTransport(relayHost: String, pins: List<String>): life.neurone.core.net.HttpTransport =
         IosHttpTransport(pinnedHost = relayHost, pins = pins.toSet())
 
-    /** The hub's record, one file per helmet in Documents (REQ-SHDR-01, REQ-SHDR-08 (f)). */
+    /**
+     * The hub's record, one file per helmet in Application Support, which the Files app does not show (REQ-SHDR-01, REQ-SHDR-08 (f);
+     * `OI-EDF-01` Q1). What an earlier build left in Documents is moved first ([IosAppFolders]).
+     */
     override val shdrStaging: life.neurone.core.analytics.ShdrStaging by lazy {
-        val documents = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true).first() as String
-        IosShdrStaging(documents)
+        IosAppFolders.moveOutOfDocuments()
+        IosShdrStaging(IosAppFolders.support())
     }
 
     /**
@@ -89,10 +92,14 @@ class IosPlatformServices(
     /** iOS wakes the app for the backup through `BGTaskScheduler` ([registerBackgroundBackup] is called by the host at launch). */
     override val backgroundBackup: life.neurone.shared.migration.BackgroundBackupScheduler = IosBackgroundBackupScheduler()
 
-    /** Download: the hub's EDF+ recordings in `Documents/UHDR`, protected as the Swift app protects them. */
+    /**
+     * Download: the hub's EDF+ recordings in `Application Support/UHDR`, which the Files app and a computer's file sharing do not show
+     * (`REQ-UHDRFP-01`; `OI-EDF-01` Q1), with the protection class the Swift app gave them. The app seals each one at rest through
+     * [life.neurone.shared.session.SealedUhdrFolder]. What an earlier build left in Documents is moved first ([IosAppFolders]).
+     */
     override val uhdrFolder: life.neurone.shared.session.UhdrFolder by lazy {
-        val documents = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true).first() as String
-        IosUhdrFolder("$documents/UHDR")
+        IosAppFolders.moveOutOfDocuments()
+        IosUhdrFolder("${IosAppFolders.support()}/${IosAppFolders.UHDR}")
     }
 
     /** The consumable reminders as local notifications. */
@@ -105,7 +112,7 @@ class IosPlatformServices(
 
     /**
      * SWR-MG-06: the app's own files for the clear to overwrite and delete: its Documents folder, except the backup place the
-     * clear is clearing against, and its Application Support folder. The key-value store is `NSUserDefaults`, which the system
+     * clear is clearing against, and its Application Support folder, which holds the recordings and the SHDR records (`OI-EDF-01`). The key-value store is `NSUserDefaults`, which the system
      * keeps in a property list it owns; the clear removes those keys through the store and cannot overwrite that list in place.
      */
     override val migrationFiles: FileStore by lazy {

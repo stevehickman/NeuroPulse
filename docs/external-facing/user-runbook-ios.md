@@ -49,7 +49,7 @@ software, not a treatment.
 
 **iPhone behaviours to expect.**
 - Rotating the phone or using an iPad in any orientation keeps your place; on an iPad the screen uses a side rail.
-- The backup file appears in the app's folder in the **Files** app (file sharing is on). Its name is random, so it says nothing about you; what the Files app shows of the app's folder is not yet checked.
+- The backup file appears in the app's folder in the **Files** app (file sharing is on). Its name is random, so it says nothing about you. Your recordings are not in that folder: the app keeps them sealed where the Files app does not show them, and a plain copy leaves the app only when you export one. Not yet checked on an iPhone.
 - Your data is protected by the phone's own passcode and Face ID or Touch ID once the presence gate is on. The gate is off in test builds.
 
 ## Your data, your backup and your erase

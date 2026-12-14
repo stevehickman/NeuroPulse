@@ -7224,6 +7224,10 @@
    "source": "protocol \"T\" {\n  duration: 5m\n  tms {\n    intensity: 120\n  }\n}\n",
    "error": "Line 4: tms: 'intensity' is not a field of this modality. Its fields are frequency_hz, intensity_percent_mt, pulse_count, target, tms_protocol. The protocol is refused, not run with that field ignored."
   },
+  "vibrotactile_has_no_intensity": {
+   "source": "protocol \"T\" {\n  duration: 5m\n  vibrotactile_40hz {\n    intensity: 0.8\n  }\n}\n",
+   "error": "Line 4: vibrotactile_40hz: 'intensity' is not a field of this modality. Its fields are intensity_g, sync_to_audio, sync_to_visual. The protocol is refused, not run with that field ignored."
+  },
   "negative_start": {
    "source": "protocol \"T\" {\n  duration: 5m\n  bes_tacs {\n    start: -5s\n  }\n}\n",
    "error": "Line 4: bes_tacs: start must be a duration of zero or more"

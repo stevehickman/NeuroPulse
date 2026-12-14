@@ -23,12 +23,14 @@ import life.neurone.core.protocol.ProfileTagState
 // §4.2), so nothing here can release stimulation.
 //
 // UHDR-class — fault kinds from the user's own session records (docs/reference/
-// data-architecture-detail.md §5.1). No heart-rate values and no timestamps cross: a device
-// session counter orders the records. Held in memory; only the acknowledgement point
-// (CervicalFaultLedger) is persisted, on the phone.
+// data-architecture-detail.md §5.1). No heart-rate values and no timestamps cross. Each record
+// names its session by the random 128-bit ID of the session's UHDR file, which orders nothing
+// and joins to nothing (REQ-FWHUB-121, REQ-FWHUB-122; OI-PRIV-41 Q1, the principal,
+// 2026-11-23); the person's own order is the app's (CervicalFaultLedger, REQ-SW03-83). Held in
+// memory; only the ledger is persisted, on the phone.
 //
-// Wire (4 + 8n bytes, n = 0…4):
-//   byte 0 — version, 0x02 (CvfsWire.WIRE_VERSION)
+// Wire (4 + 20n bytes, n = 0…4; REQ-SW03-84):
+//   byte 0 — version, 0x03 (CvfsWire.WIRE_VERSION)
 //   byte 1 — hub re-enable state (np_cvns_reenable_state_t): 0 idle, 1 lockout, 2 awaiting
 //            confirmation, 3 impedance check, 4 re-enabling
 //   byte 2 — n, the number of records that follow (newest last)
@@ -38,14 +40,16 @@ import life.neurone.core.protocol.ProfileTagState
 //            come from a safety-MCU report the hub validated; bits 2–6 reserved, 0. Which user is
 //            never sent. With bit 7 clear, bits 0–1 are unknown (and must be 0), never "nothing
 //            outstanding" (OI-PRIV-29, NP-PRIV-ANALYSIS-004).
-//   per record: uint32 LE device session counter · uint8 fault kind (np_cvns_fault_reason_t,
-//               1…5) · uint8 failing-pad side mask (bit 0 left, bit 1 right; pad faults only)
-//               · uint16 reserved, 0
+//   per record: 16 bytes the session's random UHDR ID (CvfsWire.SESSION_ID_LEN) · uint8 fault
+//               kind (np_cvns_fault_reason_t, 1…5) · uint8 failing-pad side mask (bit 0 left,
+//               bit 1 right; pad faults only) · uint16 reserved, 0
 // The records are the ACTIVE user's own (per-user cardiac scope, principal 2026-09-22).
-// Anything else — wrong version or length, a reserved bit, an unknown kind or state — is
-// discarded whole, never half-believed.
+// Anything else — wrong version or length, a reserved bit, an unknown kind or state, an ID of
+// one repeated byte (the hub never names a session by one) — is discarded whole, never
+// half-believed. Version 2, which carried the device session counter, is refused like any other.
 data class CervicalFaultRecord(
-    val sessionCounter: Long,
+    /** The session's random UHDR ID, 32 lowercase hex digits: it names the session and nothing else. */
+    val sessionId: String,
     val kind: Kind,
     /** Where the failing pad is, for a pad-contact fault; empty otherwise. */
     val padSides: Set<CervicalPadStatus.NeckSide> = emptySet(),
@@ -133,18 +137,20 @@ data class CervicalFaultStatus(
 
             val records = (0 until n).map { i ->
                 val o = CvfsWire.HEADER_LEN + i * CvfsWire.RECORD_LEN
-                val counter = u8(o).toLong() or (u8(o + 1).toLong() shl 8) or
-                    (u8(o + 2).toLong() shl 16) or (u8(o + 3).toLong() shl 24)
-                val kind = CervicalFaultRecord.Kind.from(u8(o + 4)) ?: return null
-                val mask = u8(o + 5)
-                if (mask and 0x03.inv() != 0 || u8(o + 6) != 0 || u8(o + 7) != 0) return null
+                val id = (0 until CvfsWire.SESSION_ID_LEN).map { u8(o + it) }
+                // The hub names no session by one repeated byte (REQ-FWHUB-121 (c)); all zero is what an absent ID reads as.
+                if (id.all { it == id[0] }) return null
+                val k = o + CvfsWire.SESSION_ID_LEN
+                val kind = CervicalFaultRecord.Kind.from(u8(k)) ?: return null
+                val mask = u8(k + 1)
+                if (mask and 0x03.inv() != 0 || u8(k + 2) != 0 || u8(k + 3) != 0) return null
                 val sides = buildSet {
                     if (mask and 0x01 != 0) add(CervicalPadStatus.NeckSide.LEFT)
                     if (mask and 0x02 != 0) add(CervicalPadStatus.NeckSide.RIGHT)
                 }
                 // A side mask belongs to a pad fault only; on any other kind it is malformed.
                 if (kind != CervicalFaultRecord.Kind.PAD_CONTACT && sides.isNotEmpty()) return null
-                CervicalFaultRecord(counter, kind, sides)
+                CervicalFaultRecord(id.joinToString("") { (it + 0x100).toString(16).substring(1) }, kind, sides)
             }
             return CervicalFaultStatus(
                 reenableState = state,
@@ -227,20 +233,49 @@ object ActiveUserTag {
 }
 
 /**
- * Which offline faults the wearer has already read. Persists one number — the device session
- * counter of the newest acknowledged fault — so a fault is explained once, not on every connect.
+ * One person's offline faults: the person's own number for each session a fault names, and which faults the person has read, so a
+ * fault is explained once, not on every connect (`REQ-SW03-83`; `OI-PRIV-41` Q1, the principal, 2026-11-23).
  *
- * A counter LOWER than the stored one means a different or reset device; the ledger then treats
- * every record as unread rather than hiding faults behind a stale number.
+ * The helmet names a session by a random ID, which orders nothing and joins to nothing (`REQ-FWHUB-121`). The app gives a session
+ * the person's next number the first time it reaches the app, so the numbers count this person's sessions, in the order they
+ * reached the app, across every helmet the person uses; a number is never given twice.
+ *
+ * A fault is read session by session, never up to a point. The numbers follow arrival, and an unread fault from one helmet can
+ * arrive after a later fault from another, so "read up to N" would hide a fault nobody was shown. A session the ledger does not
+ * hold reads as unread.
+ *
+ * At most [REMEMBERED] sessions are held (`UC-305`), and the lowest-numbered goes first. A forgotten session that a helmet still
+ * reports reads as new and unread and is numbered again: a fault shown twice, never one hidden.
  */
-data class CervicalFaultLedger(val lastAcknowledgedSession: Long? = null) {
-
-    fun unacknowledged(records: List<CervicalFaultRecord>): List<CervicalFaultRecord> {
-        val last = lastAcknowledgedSession ?: return records
-        val newest = records.maxOfOrNull { it.sessionCounter }
-        if (newest != null && newest < last) return records
-        return records.filter { it.sessionCounter > last }
+data class CervicalFaultLedger(
+    /** The sessions held, in the order they were numbered. */
+    val sessions: List<Session> = emptyList(),
+    /** The number the next new session is given: one more than the highest given so far. */
+    val next: Long = 1L,
+) {
+    /** One of the person's sessions: its ID, the person's number for it, and whether its fault has been read. */
+    data class Session(val id: String, val number: Long, val read: Boolean = false) {
+        override fun toString(): String = "Session(<redacted>)"
     }
+
+    override fun toString(): String = "CervicalFaultLedger(<redacted>)"
+
+    /** The person's number for [record]'s session, or null while it has none. */
+    fun numberOf(record: CervicalFaultRecord): Long? = sessions.firstOrNull { it.id == record.sessionId }?.number
+
+    /** Number every session of [records] this person has no number for, in the order given (a helmet sends its oldest first). */
+    fun numbering(records: List<CervicalFaultRecord>): CervicalFaultLedger = numberingIds(records.map { it.sessionId })
+
+    /** [numbering], by session ID. */
+    fun numberingIds(ids: List<String>): CervicalFaultLedger {
+        var n = next
+        val added = ids.distinct().filter { id -> sessions.none { it.id == id } }.map { Session(it, n++) }
+        if (added.isEmpty()) return this
+        return CervicalFaultLedger((sessions + added).takeLast(REMEMBERED), n)
+    }
+
+    fun unacknowledged(records: List<CervicalFaultRecord>): List<CervicalFaultRecord> =
+        records.filter { r -> sessions.none { it.id == r.sessionId && it.read } }
 
     /**
      * True while an unread cardiac cutoff exists: the app then refuses to upload a protocol
@@ -249,8 +284,27 @@ data class CervicalFaultLedger(val lastAcknowledgedSession: Long? = null) {
     fun blocksCervicalRestart(records: List<CervicalFaultRecord>): Boolean =
         unacknowledged(records).any { it.kind == CervicalFaultRecord.Kind.HEART_RATE_CHANGE }
 
-    fun acknowledge(records: List<CervicalFaultRecord>): CervicalFaultLedger {
-        val newest = records.maxOfOrNull { it.sessionCounter } ?: return this
-        return CervicalFaultLedger(newest)
+    /** The person has read [records]: each session is numbered if it is new, then marked read. */
+    fun acknowledge(records: List<CervicalFaultRecord>): CervicalFaultLedger = readingIds(records.map { it.sessionId })
+
+    /** [acknowledge], by session ID. */
+    fun readingIds(ids: List<String>): CervicalFaultLedger {
+        val numbered = numberingIds(ids)
+        val read = ids.toSet()
+        if (numbered.sessions.none { it.id in read && !it.read }) return numbered
+        return numbered.copy(sessions = numbered.sessions.map { if (it.id in read) it.copy(read = true) else it })
+    }
+
+    companion object {
+        /**
+         * How many sessions one person's ledger holds (`UC-305`, no derivation). A helmet reports at most
+         * [CvfsWire.MAX_WIRE_RECORDS] of a person's faults, but a person may use any number of helmets, so no count of helmets
+         * bounds it. Too few re-shows an old fault still on some helmet as new; too many costs only storage on the phone.
+         */
+        const val REMEMBERED: Int = 64
+
+        /** A session ID as the parser writes it: 32 lowercase hex digits. */
+        fun isSessionId(id: String): Boolean =
+            id.length == 2 * CvfsWire.SESSION_ID_LEN && id.all { it in '0'..'9' || it in 'a'..'f' }
     }
 }
