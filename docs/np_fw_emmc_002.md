@@ -1106,7 +1106,10 @@ slot with files is refused until it has.
   command. Meeting both needs a change to the sealing construction (fixed-size chunks that carry their own length, or a
   file per flush), which is the cryptography reviewer's (`OI-EMMC2-02`). (b) Nothing on the helmet opens a profile:
   there is no unlock command. Wiring the backend now would end UHDR logging on every build, the firmware twin's
-  included (`np_sim_storage.c` and its tests write `/uhdr/sessions/<counter>`), with no way to turn it back on.
+  included (`np_sim_storage.c` and its tests write `/uhdr/sessions/<id>`, the session's random 128-bit ID since
+  `NP-FW-HUB-001` `REQ-FWHUB-121`, Rev {NP-FW-EMMC-002 to}, `OI-PRIV-41` Q1; the device session count before), with no
+  way to turn it back on. That ID is 16 bytes, the length of the sealed file's `file_id` (`NP_UHDR_FILE_ID_LEN`), so
+  when the backend seals files the session's ID can be the file's.
   **Today's behaviour is kept, and it fails closed:** no UHDR file is written without an unlock (`np_log_backend.h`).
   A session run with no app goes to the `guest` log (§C.8.3, `OI-PRIV-83`), which is not built either.
 - **The helmet store key and the mount change (§C.8.2, last row).** The key's length is `OI-PRIV-35`'s for this key
