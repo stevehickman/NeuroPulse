@@ -105,7 +105,7 @@ export function anchorsOf(text: string): Set<string> {
     if (inFence(line)) continue;
     const m = /^#{1,6}\s+(.*?)\s*#*\s*$/.exec(line);
     if (!m) continue;
-    const plain = m[1].replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/`/g, "").replace(/<[^>]+>/g, "");
+    const plain = m[1].replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/`/g, "").replace(/<[^>]*>/g, "").replace(/[<>]/g, ""); // a stray < or > is dropped too: the slug never keeps one
     const s = slug(plain);
     const n = count.get(s) ?? 0;
     out.add(n === 0 ? s : `${s}-${n}`);
