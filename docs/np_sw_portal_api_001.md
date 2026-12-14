@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-PORTAL-API-001
 
-**Revision:** 8
+**Revision:** 9
 
-**Date:** 2026-12-11
+**Date:** 2026-12-14
 
 **Status:** DRAFT
 
@@ -249,7 +249,7 @@ and they carry a grant ID rather than anything about the user's biology. They ma
 > §7 still leaves the endpoint open, so a change here changes them. Not built: the push senders (the platforms'
 > credentials are a deployment's), the app's `subscribe`, the relay's route to the service and its `supersede` limit.
 
-> **Rev {NP-SW-PORTAL-API-001 to} ({date}) — ruled by the principal on the six questions of PR #1396, and written into
+> **Rev 9 (2026-12-14) — ruled by the principal on the six questions of PR #1396, and written into
 > the calls below.** (1) The delivery service is its own Oblivious HTTP gateway. (2) Its relay routes are on the fleet's
 > relay, run by the fleet relay's operator. (3) `supersede` has a relay route of its own. (4) So do `subscribe` and
 > `unsubscribe`, on which the relay's operator limits calls per address; a push token is checked at `subscribe` once the
@@ -382,3 +382,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 6 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 7 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 8 | 2026-12-11 | NeurOne Software Engineering | **§6a: callout, built and not deployed: the server half is `infra/portal/delivery` (`NP-INFRA-001` §3.3f, `REQ-CONSENT-40` to `REQ-CONSENT-42`) and the app fetches and supersedes through the relay (`StudyRequestChannel`, `REQ-SW03-77` to `REQ-SW03-79`). The routes and JSON are the build's reading; §6a stays DRAFT and §7 still leaves the endpoint open. Not built: the push senders, the app's subscribe, the relay's route to the service and its supersede limit.** |
+| 9 | 2026-12-14 | NeurOne Software Engineering | **§6a: the principal's rulings of 2026-12-11 on PR #1396's six questions written into the calls: the service is its own gateway; its relay routes are on the fleet's relay, run by that relay's operator; `subscribe` and `unsubscribe` (calls 1 and 2) have a relay route of their own, limited per address by the relay's operator, with a push token checked at `subscribe` once the push senders exist; the reference relay carries both per-address limits (2026-12-12); `supersede` (call 4) has a relay route of its own and is answered only there; the server reads the signed descriptor's expiry day, refuses an unreadable or past one and drops a request after it; a new call, 3b `cursors`, lets a device choose by age how much earlier data it takes; each request and notice is kept with its UTC day.** |
