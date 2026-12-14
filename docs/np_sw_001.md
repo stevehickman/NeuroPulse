@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 289
+**Revision:** 290
 
-**Date:** 2026-12-13
+**Date:** 2026-12-14
 
 **Status:** ACTIVE
 
@@ -1063,3 +1063,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 287 | 2026-12-12 | NeurOne Software Engineering | **§5.2.2: REQ-SW02-01 retired in place. firmware/anon/, the only code it described, is removed with its tests (NP-FW-ANON-001 OI-ANON-07); the engine is the app's (SW03-M03), and its two carried-over invariants are NP-FW-ANON-001 §2.** |
 | 288 | 2026-12-13 | NeurOne Software Engineering | **§5.3.1: `REQ-SW03-37` (b) and `REQ-SW03-29` (a), (c), (f) follow the principal's rulings of 2026-12-11. Deleting a person's recordings removes them from every folder backup the app can open: at once where the automatic backup's kept key opens the set, else at the next backup or restore there, from a sealed per-install list; a locked set with its code or passphrase, or by removing all of its recordings. No restore puts a deleted recording back. For an Android document-tree folder the backup screen says the folder shows when each backup ran (`OI-PRIV-80` (2), option B; `OI-BACKUP-02`, option A).** |
 | 289 | 2026-12-13 | NeurOne Software Engineering | **§5.3.1: new REQ-SW03-80 (the app takes a UHDR session file apart only by the layout the hub's logger writes, held to it by a golden file the logger writes, and stops at a record it cannot step over), REQ-SW03-81 (a session whose file holds only part of its dose adds that part, and every total is then a labelled floor) and REQ-SW03-82 (the History tab's dose card per wavelength: not measured is never 0, a floor is at least, every gap in words, the active profile's files only); REQ-SW03-43's not-built list updated (OI-NVRAM-29).** |
+| 290 | 2026-12-14 | NeurOne Software Engineering | **§5.3.1: `REQ-SW03-83` (the app numbers each person's sessions itself, across every helmet, and keeps their reading of offline cervical faults session by session, at most 64 sessions per person, `UC-305`) and `REQ-SW03-84` (`CVNS_FAULT_STATUS` version 3 only; an ID of one repeated byte refused), for `OI-PRIV-41` Q1. §6.3 `SWR-UP-02`: the helmet's refusal of a protocol whose session it cannot give a UHDR ID (reason 53) has a cause of its own, `no_session_id`, whose string tells the person to restart the helmet (`NP-FW-HUB-001` `REQ-FWHUB-124`, `OI-PRIV-41` point 10).** |
