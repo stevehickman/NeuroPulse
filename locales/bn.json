@@ -1358,6 +1358,8 @@
   "VALIDATE_MSG_TDCS_INTENSITYMILLIAMPS_2": "tDCS intensity {0} mA exceeds limit of {1} mA.",
   "VALIDATE_MSG_TDCS_RAMPSECONDS": "tDCS ramp {0}s is below the {1}s minimum.",
   "VALIDATE_MSG_TMS_INTENSITYPERCENTMT": "TMS intensity {0}% MT exceeds limit of {1}% MT.",
+  "VALIDATE_MSG_TMS_LAYER_ENDS_BLOCK": "Layer {0} ('{1}') runs for {2}, but TMS block {3} of its protocol runs to {4}. A composite may not end a TMS block early, and which of the two is meant cannot be known, so the composite is refused; make the two agree.",
+  "VALIDATE_MSG_TMS_LAYER_TAKES_OVER": "Layer {0} ('{1}') takes over TMS at {2}, but TMS block {3} of layer {4} ('{5}') runs to {6}. A composite may not end a TMS block early, and which of the two is meant cannot be known, so the composite is refused; make the two agree.",
   "VALIDATE_MSG_TMS_PULSECOUNT": "TMS pulse count {0} exceeds limit of {1} per session.",
   "VALIDATE_MSG_TMS_PULSES_TIME": "{0} TMS pulses at {1} Hz take {2}, but the block runs for {3}: at most {4} fit. The protocol is refused, not cut short; lengthen the session or lower the pulse count.",
   "VALIDATE_MSG_TMS_TARGET": "TMS target '{0}' is not in the allowed list: {1}.",
