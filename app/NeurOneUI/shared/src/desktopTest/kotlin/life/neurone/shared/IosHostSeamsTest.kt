@@ -67,10 +67,11 @@ class IosHostSeamsTest {
     @Test fun permission_to_notify_is_asked_when_the_consumables_screen_appears_and_not_before() = runComposeUiTest {
         val notifier = Notifier()
         val kv = InMemoryKeyValueStore().apply {
+            putBoolean(PersistedKeys.FIRST_SETUP_KEY, true)
+        }.forThePerson {
             putBoolean(PersistedKeys.AGE_CONFIRMED_KEY, true)
             putBoolean(OnboardingKeys.BIPA_ACCEPTED, true)
             putBoolean(OnboardingKeys.CONSENT_SHOWN, true)
-            putBoolean(PersistedKeys.FIRST_SETUP_KEY, true)
         }
         val app = AppServices(
             platform = object : PlatformServices {

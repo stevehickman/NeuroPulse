@@ -4,7 +4,7 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 692
+**Revision:** 693
 
 **Date:** 2026-12-14
 
@@ -92,10 +92,10 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 2 | 2026-12-06 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 692 | 2026-12-14 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 693 | 2026-12-14 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 4 | 2026-12-06 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | [ISO 14971](GLOSSARY.md#iso-14971) Risk Management Plan | 16 | 2026-12-12 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
-| NP-SW-001 | [IEC 62304](GLOSSARY.md#iec-62304) Software Development Plan | 292 | 2026-12-14 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
+| NP-SW-001 | [IEC 62304](GLOSSARY.md#iec-62304) Software Development Plan | 293 | 2026-12-14 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
 | NP-QMS-CAPA-001 | [Corrective and Preventive Action](GLOSSARY.md#capa) Procedure | 2 | 2026-12-06 | [np_qms_capa_001.md](./np_qms_capa_001.md) | ACTIVE | QMS |
 | NP-DP-001 | Design and Development Plan | 2 | 2026-12-06 | [np_dp_001.md](./np_dp_001.md) | ACTIVE | QMS |
 | NP-DT-001 | Design Input/Output Traceability Matrix | 17 | 2026-12-12 | [np_dt_001.md](./np_dt_001.md) | DRAFT | QMS |
@@ -175,8 +175,8 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-SES-1064-001 | 1064nm Smart Zone Module — Session Protocol Specification | 8 | 2026-12-12 | [np_ses_1064_001.md](./np_ses_1064_001.md) | BASELINED | SES |
 | NP-APP-ISA-001 | Core iOS App ISA — Ideal State Artifact for Issue #51 | E4 | 2026-06-04 | [np_app_isa_001.md](./superseded/np_app_isa_001.md) | SUPERSEDED 2026-11-21 by the shared Compose app | APP |
 | NP-APP-ROADMAP-001 | iOS App Development Roadmap | 14 | 2026-12-14 | [np_app_roadmap_001.md](./np_app_roadmap_001.md) | BASELINED | APP |
-| NP-APP-TELEMETRY-001 | App Analytics and Crash Reporting Policy | 12 | 2026-12-12 | [np_app_telemetry_001.md](./np_app_telemetry_001.md) | ACTIVE | APP |
-| NP-APP-PRESENCE-001 | [UHDR](GLOSSARY.md#uhdr) Presence Gate — Decision and Plan | 32 | 2026-12-11 | [np_app_presence_001.md](./np_app_presence_001.md) | DRAFT | APP |
+| NP-APP-TELEMETRY-001 | App Analytics and Crash Reporting Policy | 13 | 2026-12-14 | [np_app_telemetry_001.md](./np_app_telemetry_001.md) | ACTIVE | APP |
+| NP-APP-PRESENCE-001 | [UHDR](GLOSSARY.md#uhdr) Presence Gate — Decision and Plan | 33 | 2026-12-14 | [np_app_presence_001.md](./np_app_presence_001.md) | DRAFT | APP |
 | NP-FW-ANON-001 | Research Anonymisation Engine Specification | 8 | 2026-12-12 | [np_fw_anon_001.md](./np_fw_anon_001.md) | ACTIVE | APP |
 | NP-NPPS-REF-001 | [NPPS](GLOSSARY.md#npps) Language Reference | 84 | 2026-12-14 | [np_npps_ref_001.md](./np_npps_ref_001.md) | ACTIVE | SES |
 | NP-API-001 | T2 Clinical Scripting [API](GLOSSARY.md#api) Specification | 8 | 2026-12-08 | [np_api_001.md](./np_api_001.md) | DRAFT | APP |

@@ -78,6 +78,12 @@ class AppServices(
     private val wallMs: () -> Long = { epochSeconds() * 1000 },
     /** The cloud providers this build was registered with (SWR-MG-19); generated from the build's properties, empty until the owner registers clients. */
     cloudAuthConfig: life.neurone.core.cloudauth.CloudAuthConfig = CloudAuthBuildConfig.config,
+    /**
+     * How a word the app posts outside any screen is read (the held-withdrawal reminder, `REQ-SW03-47` (g)): in the system's resource
+     * environment, unless the caller has its own and no display to read the system's from, as a test on a runner with no screen, where
+     * reading the system's throws.
+     */
+    textReader: suspend (org.jetbrains.compose.resources.StringResource) -> String = { org.jetbrains.compose.resources.getString(it) },
 ) {
     /**
      * The UHDR-class state is sealed at rest when the host has a keystore to keep the key in (SWR-MG-06); every store and
@@ -184,7 +190,35 @@ class AppServices(
 
     private val encrypted: EncryptedKeyValueStore? = protectedStorage.sealing
 
-    val keyValueStore: KeyValueStore = protectedStorage.store
+    /**
+     * The install's store as a migration carries and clears it (`SWR-MG-01`, `SWR-MG-09`): each per-person value whole, every person's
+     * entry under their profile, so a backup and its restore keep every person's state and keep it theirs (`REQ-SW03-47` (a)). The
+     * backup, restore, move and clear screens use it; every store and other screen reads through [keyValueStore].
+     */
+    val installStore: KeyValueStore = protectedStorage.store
+
+    /**
+     * The keys kept per person (`REQ-SW03-47` (a)), from the core's one list. A run whose core cannot name them cannot name the sealed
+     * keys either, so it is unsealed and keeps one value per install, as every run did before profiles; no host ships without the core.
+     */
+    private val perPersonKeys: Set<String> = runCatching { EncryptedKeyValueStore.perPersonKeys() }.getOrDefault(emptySet())
+
+    /**
+     * Whose state is open (`REQ-SW03-47`; the user, 2026-12-09, `OI-PRIV-59`): the active profile, read from the stored choice, so every
+     * store that reads at an unlock knows it whatever order the stores' listeners run in. Built before any store, so its own listener runs
+     * first. Opening is still a selection: the login per profile (`REQ-SW03-47` (c)) is not built.
+     */
+    val openProfile: life.neurone.core.profile.OpenProfile =
+        life.neurone.core.profile.OpenProfile(presenceLock) { life.neurone.core.profile.OpenProfile.persistedActive(installStore) }
+
+    private val personView = life.neurone.core.profile.ProfileScopedKeyValueStore(installStore, perPersonKeys) { openProfile.whose }
+
+    /**
+     * The store as the open person sees it (`REQ-SW03-47` (a), (b)): a per-person key reads and writes the open profile's entry only, and
+     * with no profile open reads as absent and keeps nothing, so the research and analytics gates are closed, no protocol that needs
+     * treatment consent runs and no session is recorded to anyone. Every other key is the install's and passes through.
+     */
+    val keyValueStore: KeyValueStore = personView
 
     /**
      * The held-change record (`REQ-PRES-12` (a), (b)): on a gated run whose tiers opened, a change a store holds while locked is also
@@ -195,14 +229,43 @@ class AppServices(
         val lock = presenceLock ?: return@run null
         val gated = platform.gatedKeyStore ?: return@run null
         if (storageProtection != StorageProtection.SEALED) return@run null
-        life.neurone.core.common.HeldChanges(platform.keyValueStore, keyValueStore, gated, lock)
+        life.neurone.core.common.HeldChanges(platform.keyValueStore, installStore, gated, lock)
     }
 
     // The remembered hub's id is a sealed key (SWR-MG-16): a central that read the host's raw store would see it as ciphertext.
     init { platform.bleCentral.useIdentityStore(keyValueStore) }
 
     /** Withdrawn people's old analytics IDs, kept until the erasure relay has answered for each (`REQ-SW03-19`). */
-    val analyticsErasureQueue = AnalyticsErasureQueue(keyValueStore, platform.httpTransport) { platform.analyticsConfig?.baseUrl }
+    val analyticsErasureQueue = AnalyticsErasureQueue(keyValueStore, platform.httpTransport, sealedOpen = { presenceLock?.isUnlocked != false }) { platform.analyticsConfig?.baseUrl }
+
+    /**
+     * The upgrade that introduces profiles (`REQ-SW03-47` (f)): every value from before profiles is kept apart, the shared withdrawals
+     * reach every profile (one made later too, before its first consent decision), the history goes to the only profile (or stays
+     * apart), and the shared analytics ID is queued for erasure.
+     */
+    private val profileUpgrade = life.neurone.core.profile.ProfileUpgrade(installStore, perPersonKeys) { id -> analyticsErasureQueue.enqueue(id) }
+
+    // Run whenever the values can be read, before any per-person store reads them: now with no gate, and at each unlock, by a listener
+    // registered before any store's. It changes nothing once every value is in the per-person form.
+    //
+    // An install that holds no profile is then given its first, unnamed, and it is opened (REQ-SW03-47; REQ-ONBOARD-01 (a)): every person's
+    // state is kept with a profile, so a change held while locked lands with someone, and the age declaration is still the first thing a
+    // new install asks. Made after the upgrade, so nothing from before profiles is attributed to it, and given the withdrawals before its
+    // first decision.
+    private fun runProfileUpgrade() {
+        runCatching {
+            profileUpgrade.run()
+            if (life.neurone.core.protocol.NPLimitsStore.openFirstProfile(installStore) != null) {
+                profileUpgrade.giveWithdrawals()
+                openProfile.reread()
+            }
+        }
+    }
+
+    init {
+        if (presenceLock == null || presenceLock.isUnlocked) runProfileUpgrade()
+        presenceLock?.onStateChanged { state -> if (state == life.neurone.core.common.PresenceState.UNLOCKED) runProfileUpgrade() }
+    }
 
     /**
      * Where the cloud credentials are kept, or null on a run whose storage would keep them in the clear (`SWR-MG-19` (l), `OI-PRIV-14`):
@@ -238,12 +301,19 @@ class AppServices(
     val cloudAccounts: life.neurone.shared.cloud.CloudAccountsModel? = cloudAuth?.let { life.neurone.shared.cloud.CloudAccountsModel(it, onChanged = { cloudBackup?.refresh() }) }
 
     /** The common PostHog backend where the build has a usable host, token and transport; otherwise the host's own (none). */
-    private val analyticsBackend: AnalyticsBackend =
+    private val analyticsBackend: AnalyticsBackend = analyticsBackendOver(keyValueStore)
+
+    /** The analytics backend over [store]: the common PostHog one where the build has one, else the host's own (none). */
+    private fun analyticsBackendOver(store: KeyValueStore): AnalyticsBackend =
         platform.analyticsConfig?.takeIf { it.usable }?.let { config ->
-            platform.httpTransport?.let { PostHogAnalyticsBackend(keyValueStore, it, config, scope) }
+            platform.httpTransport?.let { PostHogAnalyticsBackend(store, it, config, scope) }
         } ?: platform.analyticsBackend
 
-    val researchAnalyticsGate = ResearchAnalyticsGate(keyValueStore, analyticsBackend, analyticsErasureQueue, scope)
+    /** The open person's research analytics gate; each person has their own ID and gate (`REQ-SW03-47` (a)), and the erase reaches every ID. */
+    val researchAnalyticsGate = ResearchAnalyticsGate(
+        keyValueStore, analyticsBackend, analyticsErasureQueue, scope,
+        everyId = { personView.everyValue(PostHogAnalyticsBackend.ID_KEY) }.takeIf { analyticsBackend is PostHogAnalyticsBackend },
+    )
     /** The warranty owner's records, one per helmet, apart from every user's data (`REQ-SHDR-10`). */
     val warrantyOwnerStore = WarrantyOwnerStore(keyValueStore, staging = platform.shdrStaging)
     val warrantyAnalyticsGate = WarrantyAnalyticsGate(warrantyOwnerStore)
@@ -282,6 +352,13 @@ class AppServices(
                 keyList = life.neurone.core.analytics.FleetKeyList(it, keyValueStore),
             )
         }
+    /**
+     * The reminder posted, while locked, a week before a held withdrawal's erasure window ends (`REQ-SW03-47` (g)); none where the host
+     * has no notifications (the desktop app, the web).
+     */
+    private val heldWithdrawalAlerts: life.neurone.core.consent.HeldWithdrawalAlerts? =
+        platform.reminderNotifier?.let { HeldWithdrawalReminders(it, scope, textReader) }
+
     val consentStore: ConsentStore = ConsentStore(
         keyValueStore,
         researchAnalyticsGate,
@@ -289,6 +366,12 @@ class AppServices(
         onPortalIdentityWithdrawn = { researchSuggestionStore.forgetAuthorToken() },
         lock = presenceLock,
         heldChanges = heldChanges,
+        // A withdrawal made while locked on an install of several people is made for the person who says it was theirs, and
+        // another person's waits in their own state until their profile is opened (`REQ-SW03-47` (g)).
+        openProfileId = { openProfile.id },
+        profileIds = { life.neurone.core.profile.OpenProfile.profileIds(installStore) },
+        stateOf = { personView.pinnedTo(it) },
+        alerts = heldWithdrawalAlerts,
     )
 
     /**
@@ -333,7 +416,23 @@ class AppServices(
 
     /** The items a migration carries that are not plain keys: the withdrawal records (`SWR-MG-04`). */
     val migrationItems: List<life.neurone.core.migration.MigrationItemStore> =
-        listOf(life.neurone.core.migration.StoreConsentMigrationAdapter(consentStore))
+        listOf(
+            // Each person's withdrawals under their profile (`REQ-SW03-47` (a)), applied to that person whoever is open.
+            life.neurone.core.profile.ProfileConsentMigrationAdapter(personView, openProfile, consentStore, ::consentOfProfile) {
+                life.neurone.core.profile.OpenProfile.profileIds(installStore)
+            },
+        )
+
+    /**
+     * A consent store for [id]'s profile when it is not the open one: a restore applies each person's withdrawals to that person
+     * (`REQ-SW03-47` (a)), and what follows a withdrawal reaches that person's own analytics ID and portal token, never the open
+     * person's. Built for the call and dropped; it reads and writes [id]'s entries only. Used while the values can be read.
+     */
+    private fun consentOfProfile(id: String): ConsentStore {
+        val person = personView.pinnedTo(id)
+        val gate = ResearchAnalyticsGate(person, analyticsBackendOver(person), analyticsErasureQueue, scope)
+        return ConsentStore(person, gate, onPortalIdentityWithdrawn = { ResearchSuggestionStore(person, portalOptedIn = { false }).forgetAuthorToken() })
+    }
 
     /**
      * The automatic health-data backup (SWR-MG-03): off until the person turns it on while making a backup, then made again at launch
@@ -388,7 +487,7 @@ class AppServices(
     }
 
     val scheduledBackup = life.neurone.shared.migration.ScheduledBackup(
-        { backupPlace.value }, keyValueStore, migrationItems, waveforms = waveformBackup, onChange = { syncBackgroundSchedule(); syncLoginItem() },
+        { backupPlace.value }, installStore, migrationItems, waveforms = waveformBackup, onChange = { syncBackgroundSchedule(); syncLoginItem() },
         // The kept code or passphrase only where it is sealed at rest (`SWR-MG-13` (e), `OI-PRIV-61`): never in an unsealed run's plain store.
         secretKeptSealed = {
             storageProtection == StorageProtection.SEALED &&
@@ -404,8 +503,15 @@ class AppServices(
      * again, so the restored protocols, history and limits show and are not written over by the next save (`OI-PRIV-19`).
      */
     fun reloadAfterRestore() {
-        sessionHistoryStore.reloadFromStorage()
+        // A bundle from before profiles brings values in the old form: they are kept apart like any other (REQ-SW03-47 (f)).
+        runProfileUpgrade()
         limitsStore.reloadFromStorage()
+        // The restore brings the profiles and the one chosen: the stores read the person it names, or no one.
+        openProfile.select(limitsStore.activeProfileId)
+        consentStore.personChanged()
+        treatmentConsentStore.personChanged()
+        researchSuggestionStore.personChanged()
+        sessionHistoryStore.reloadFromStorage()
         wavelengthRulesStore.reloadFromStorage()
         protocolLibrary.reloadFromStorage()
         refreshUnreadableHealthData()
@@ -494,7 +600,7 @@ class AppServices(
         if (!savedDataUnreadable && removal.pending) removal.retry()
     }
     /** Given the lock, so it holds no history while locked and merges a session that finishes then (`REQ-PRES-01` (d)). */
-    val sessionHistoryStore = SessionHistoryStore(keyValueStore, lock = presenceLock, heldChanges = heldChanges)
+    val sessionHistoryStore = SessionHistoryStore(keyValueStore, lock = presenceLock, heldChanges = heldChanges, hasPerson = { openProfile.id != null })
 
     // Makes the record at the first unlock at which the gated key exists. Each store empties its own slots once it has written what
     // it took back (`HeldChanges.done`), so where this runs among the stores' listeners does not matter.
@@ -605,6 +711,8 @@ class AppServices(
         gattManager.recordTagMigration = { profileId, tag -> limits.recordTagMigration(profileId, tag) }
         gattManager.activeUser = userOf(limits.activeProfileId)
         limits.onActiveProfileChanged = {
+            // REQ-SW03-47: choosing a profile opens its state (a selection until the login per profile is built).
+            openProfile.select(it)
             gattManager.activeUser = userOf(it)
             refreshStealth()
         }
@@ -637,10 +745,52 @@ class AppServices(
      * target without that binding wired yet (OI-UI-KMP-01) cannot do. Screens that do not list
      * protocols never pay for it, or fail on it.
      */
-    val protocolLibrary: NPProtocolLibrary by lazy {
+    private val protocolLibraryLazy: Lazy<NPProtocolLibrary> = lazy {
         // The owner's offered set is the owner's, per helmet, and the library asks for it (SWR-WO-01, OI-PRIV-60); it stores none of it.
         NPProtocolLibrary(keyValueStore, lock = presenceLock, heldChanges = heldChanges, ownerWithdrawn = { warrantyOwnerStore.withdrawnFamilies(gattManager.hubIdentifier.value) },
             ownerWithdrawnShapes = { warrantyOwnerStore.withdrawnShapes(gattManager.hubIdentifier.value) })
+    }
+
+    val protocolLibrary: NPProtocolLibrary by protocolLibraryLazy
+
+    init {
+        // REQ-SW03-47 (a), (b): another profile opened, or none. Each per-person store reads the newly open person's state in place of
+        // the last person's; the library keeps the install's protocols and reads the person's own biometric release. A profile opened
+        // for the first time is first given the withdrawals from before profiles (REQ-SW03-47 (f)), before its consent is read.
+        openProfile.onChanged {
+            runCatching { profileUpgrade.giveWithdrawals() }
+            consentStore.personChanged()
+            treatmentConsentStore.personChanged()
+            sessionHistoryStore.personChanged()
+            researchSuggestionStore.personChanged()
+            if (protocolLibraryLazy.isInitialized()) protocolLibrary.personChanged()
+        }
+    }
+
+    /**
+     * Remove [id]'s profile and everything kept for that person on this install (`REQ-SW03-47` (a)): their consent and its records,
+     * treatment consent, release, age declaration, history, analytics identity and portal token. Their analytics ID is queued for erasure
+     * from the vendor first (`REQ-SW03-19`), since it could never be asked about again. False, changing nothing, while the presence gate is
+     * locked: whose entries are whose cannot be read then.
+     */
+    fun removeProfile(id: String): Boolean {
+        if (!openProfile.isKnown) return false
+        val person = personView.pinnedTo(id)
+        // A withdrawal said to be this person's and still waiting for their profile to open goes with the profile: the ID is queued
+        // here, with the day the withdrawal asked for it, and its reminder is withdrawn (`REQ-SW03-47` (g)).
+        val (reminders, requestedOn) = ConsentStore.heldInState(person)
+        person.getString(PostHogAnalyticsBackend.ID_KEY)?.let { analyticsErasureQueue.enqueue(it, requestedOn) }
+        reminders.forEach { heldWithdrawalAlerts?.cancel(it) }
+        limitsStore.deleteProfile(id)
+        personView.forgetProfile(id)
+        // The last profile gone, the install is given a new one, unnamed, as a new install is: its person starts at the age declaration.
+        if (limitsStore.profiles.isEmpty()) {
+            val first = life.neurone.core.protocol.NPIndividualProfile(name = "")
+            limitsStore.saveProfile(first)
+            limitsStore.setActiveProfile(first.id)
+        }
+        scope.launch { analyticsErasureQueue.drain() }
+        return true
     }
 
     /**

@@ -4,9 +4,9 @@
 
 **Document:** NP-APP-TELEMETRY-001
 
-**Revision:** 12
+**Revision:** 13
 
-**Date:** 2026-12-12
+**Date:** 2026-12-14
 
 **Status:** ACTIVE
 
@@ -243,7 +243,7 @@ func consentCompleted() {
 }
 ```
 
-**Research consent withdrawal:** If a user withdraws blanket research consent (L3), the research analytics SDK must be de-initialised and all locally cached events must be deleted immediately. The user's pseudonymous analytics identifier must be deleted from the vendor's servers within 30 days (enforce via vendor deletion [API](GLOSSARY.md#api) call at withdrawal time). **The identifier is read before the SDK resets it** (the reset makes a new one, so the old one would otherwise be lost) **and kept in a durable on-device queue, which asks the erasure relay at withdrawal and at every launch until the relay has accepted it; a refusal never drops it, and a device erase asks the relay before it wipes the queue** (`REQ-SW03-19`). **An event still being sent at the withdrawal is cancelled before the identifier is queued, and the relay is asked only once every such send has ended** (`REQ-SW03-19` (i)), so none reaches the vendor after the deletion. The relay holds the vendor's private key, which is never in the app, and is specified in `docs/np_analytics_001.md` §7.6. Partial withdrawals (specific study or category) do not revoke research analytics. Warranty consent withdrawal (SHDR fleet telemetry) is independent and handled by `WarrantyAnalyticsGate`.
+**Research consent withdrawal:** If a user withdraws blanket research consent (L3), the research analytics SDK must be de-initialised and all locally cached events must be deleted immediately. The user's pseudonymous analytics identifier must be deleted from the vendor's servers within 30 days (enforce via vendor deletion [API](GLOSSARY.md#api) call at withdrawal time). **The identifier is read before the SDK resets it** (the reset makes a new one, so the old one would otherwise be lost) **and kept in a durable on-device queue, which asks the erasure relay at withdrawal and at every launch until the relay has accepted it; a refusal never drops it, and a device erase asks the relay before it wipes the queue** (`REQ-SW03-19`). **The 30 days count from the request** (the user, 2026-12-13, Rev 13): a withdrawal made while the [presence gate](GLOSSARY.md#presence-gate) is locked is made at the unlock, but it records the day it was asked for and the queue keeps that day with the identifier; if no unlock has made it a week before the 30 days end, a reminder is shown (`REQ-SW03-19` (g), `REQ-SW03-47` (g)). **An event still being sent at the withdrawal is cancelled before the identifier is queued, and the relay is asked only once every such send has ended** (`REQ-SW03-19` (i)), so none reaches the vendor after the deletion. The relay holds the vendor's private key, which is never in the app, and is specified in `docs/np_analytics_001.md` §7.6. Partial withdrawals (specific study or category) do not revoke research analytics. Warranty consent withdrawal (SHDR fleet telemetry) is independent and handled by `WarrantyAnalyticsGate`.
 
 **Apple PrivacyInfo.xcprivacy requirement:** The PrivacyInfo.xcprivacy manifest must accurately declare all APIs used by the analytics and crash reporting SDKs, including any use of `NSPrivacyAccessedAPICategoryUserDefaults`, `NSPrivacyAccessedAPICategoryFileTimestamp`, `NSPrivacyAccessedAPICategorySystemBootTime`, or `NSPrivacyAccessedAPICategoryDiskSpace`. These declarations must be completed at vendor selection.
 
@@ -316,3 +316,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 10 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 11 | 2026-12-11 | NeurOne Software Engineering | **§3: `onboarding_step` is removed with its two consent-flow values (`OI-PRIV-05` (f)); §3.2: a withdrawal clears the launch count with the ID (`OI-PRIV-05` (g)); §3.3: `onboarding_step_completed` names no step; §4.1: the first call to `track` now waits on a check, not only on there being none (`REQ-SW03-63`); §5: captures in flight are cancelled and waited for before the relay is asked (`REQ-SW03-19` (i)); §7: the call-site rule is `scripts/check-analytics-track-callers.ts`, not a SwiftLint or Android Lint rule (`OI-PRIV-05` (e)).** |
 | 12 | 2026-12-12 | NeurOne Software Engineering | **§3.3: `onboarding_step_completed` stays for now, and is dropped if no call site sends it once the app's analytics calls are all written; §4.1: the first call to `track` waits on the relay alone, not on the Privacy Lead's review (the principal, 2026-12-11; `OI-PRIV-05`, `REQ-SW03-63` (a)).** |
+| 13 | 2026-12-14 | NeurOne Software Engineering | **§5: the 30 days of the vendor deletion count from the request (the user, 2026-12-13): a withdrawal made while the presence gate is locked is made at the unlock but keeps the day it was asked for, and a reminder shows a week before the 30 days end if no unlock has made it (REQ-SW03-19 (g), REQ-SW03-47 (g)).** |

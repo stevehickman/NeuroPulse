@@ -133,6 +133,7 @@ fun SettingsScreen(
                 onDone = { showProfiles = false },
                 modifier = modifier,
                 stealthLockedByOwner = app.stealthForbidden(hub),
+                onRemove = { app.removeProfile(it) },
             )
         }
         showShapes -> PulseShapesScreen(library = app.protocolLibrary, onDone = { showShapes = false }, modifier = modifier, scanner = app.platform.qrScanner)
@@ -340,7 +341,7 @@ private fun SettingsContent(
         // Who is using the device — the active individual profile (per-user cardiac scope)
         Text(stringResource(Res.string.profile_picker_title), style = MaterialTheme.typography.titleMedium)
         Text(
-            app.limitsStore.activeProfile?.name ?: stringResource(Res.string.profile_picker_none_selected),
+            app.limitsStore.activeProfile?.shownName() ?: stringResource(Res.string.profile_picker_none_selected),
             style = MaterialTheme.typography.bodySmall,
         )
         Spacer(Modifier.height(8.dp))

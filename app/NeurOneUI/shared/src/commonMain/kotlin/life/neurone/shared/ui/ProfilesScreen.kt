@@ -48,12 +48,21 @@ fun ProfilesScreen(
     modifier: Modifier = Modifier,
     /** The warranty owner forbids stealth on the helmet connected now (SWR-IND-02): the switch is shown, held off, and says why. */
     stealthLockedByOwner: Boolean = false,
+    /**
+     * No profile is open and one must be (`REQ-SW03-47` (b)): the screen asks the person to choose theirs or add one, and has no way
+     * back, since nothing of a person's opens until a profile does.
+     */
+    choosing: Boolean = false,
+    /** Remove a profile and everything kept for that person (`REQ-SW03-47` (a)); asked only after the person confirms. */
+    onRemove: (String) -> Unit = { store.deleteProfile(it) },
 ) {
     // NPLimitsStore is not observable; mirror what this screen shows and refresh after each change.
     var profiles by remember { mutableStateOf(store.profiles) }
     var activeId by remember { mutableStateOf(store.activeProfileId) }
     var showAdd by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
+    var removing by remember { mutableStateOf<NPIndividualProfile?>(null) }
+    var renaming by remember { mutableStateOf<NPIndividualProfile?>(null) }
 
     fun refresh() {
         profiles = store.profiles
@@ -66,11 +75,15 @@ fun ProfilesScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = onDone) { Text(stringResource(Res.string.common_back)) }
+            if (choosing) Spacer(Modifier.padding(horizontal = 24.dp)) else TextButton(onClick = onDone) { Text(stringResource(Res.string.common_back)) }
             Text(stringResource(Res.string.profile_picker_title), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.padding(horizontal = 24.dp))
         }
         Spacer(Modifier.height(8.dp))
+        if (choosing) {
+            Text(stringResource(Res.string.profile_open_required), style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(8.dp))
+        }
         Text(stringResource(Res.string.profile_picker_hint), style = MaterialTheme.typography.bodySmall)
         Spacer(Modifier.height(16.dp))
 
@@ -95,7 +108,9 @@ fun ProfilesScreen(
                     stealthLockedByOwner = stealthLockedByOwner,
                     onToggleActive = { store.setActiveProfile(null); refresh() },
                     onStealth = { on -> store.saveProfile(active.copy(stealth = on)); refresh() },
-                    onDelete = { store.deleteProfile(active.id); refresh() },
+                    onDelete = { removing = active },
+                    // Only the open person names their own profile: the first is made unnamed, before anything is asked.
+                    onRename = { renaming = active; newName = active.name },
                 )
             } else {
                 Text(stringResource(Res.string.profile_picker_none_selected), style = MaterialTheme.typography.bodyMedium)
@@ -113,11 +128,54 @@ fun ProfilesScreen(
                         stealthLockedByOwner = stealthLockedByOwner,
                         onToggleActive = { store.setActiveProfile(profile.id); refresh() },
                         onStealth = { on -> store.saveProfile(profile.copy(stealth = on)); refresh() },
-                        onDelete = { store.deleteProfile(profile.id); refresh() },
+                        onDelete = { removing = profile },
                     )
                 }
             }
         }
+    }
+
+    removing?.let { profile ->
+        AlertDialog(
+            onDismissRequest = { removing = null },
+            title = { Text(stringResource(Res.string.profile_remove_title, profile.shownName())) },
+            text = { Text(stringResource(Res.string.profile_remove_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    onRemove(profile.id)
+                    removing = null
+                    refresh()
+                }) { Text(stringResource(Res.string.ui_delete), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text(stringResource(Res.string.common_cancel)) } },
+        )
+    }
+
+    renaming?.let { profile ->
+        AlertDialog(
+            onDismissRequest = { renaming = null; newName = "" },
+            title = { Text(stringResource(Res.string.limits_profile_name)) },
+            text = {
+                OutlinedTextField(
+                    value = newName,
+                    onValueChange = { newName = it },
+                    label = { Text(stringResource(Res.string.limits_profile_name)) },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = newName.isNotBlank(),
+                    onClick = {
+                        store.saveProfile(profile.copy(name = newName.trim()))
+                        newName = ""
+                        renaming = null
+                        refresh()
+                    },
+                ) { Text(stringResource(Res.string.common_ok)) }
+            },
+            dismissButton = { TextButton(onClick = { renaming = null; newName = "" }) { Text(stringResource(Res.string.common_cancel)) } },
+        )
     }
 
     if (showAdd) {
@@ -140,7 +198,10 @@ fun ProfilesScreen(
                 TextButton(
                     enabled = newName.isNotBlank(),
                     onClick = {
-                        store.saveProfile(NPIndividualProfile(name = newName.trim()))
+                        val profile = NPIndividualProfile(name = newName.trim())
+                        store.saveProfile(profile)
+                        // Added while choosing, it is the person's own: it opens at once (REQ-SW03-47).
+                        if (choosing) store.setActiveProfile(profile.id)
                         newName = ""
                         showAdd = false
                         refresh()
@@ -164,14 +225,17 @@ private fun ProfileRow(
     onToggleActive: () -> Unit,
     onStealth: (Boolean) -> Unit,
     onDelete: () -> Unit,
+    /** Name this profile; offered on the open person's own profile only. */
+    onRename: (() -> Unit)? = null,
 ) {
+    val shown = profile.shownName()
     Card(Modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(profile.name, style = MaterialTheme.typography.titleMedium)
+                Text(shown, style = MaterialTheme.typography.titleMedium)
                 if (isActive) {
                     Text(
                         stringResource(Res.string.limits_active),
@@ -188,7 +252,7 @@ private fun ProfileRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stealthLabel, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     Switch(
-                        modifier = Modifier.semantics { contentDescription = "$stealthLabel: ${profile.name}" },
+                        modifier = Modifier.semantics { contentDescription = "$stealthLabel: $shown" },
                         checked = profile.stealth && !stealthLockedByOwner,
                         enabled = !stealthLockedByOwner,
                         onCheckedChange = onStealth,
@@ -203,6 +267,7 @@ private fun ProfileRow(
                 OutlinedButton(onClick = onToggleActive) {
                     Text(stringResource(if (isActive) Res.string.limits_deactivate else Res.string.limits_set_active))
                 }
+                onRename?.let { rename -> TextButton(onClick = rename) { Text(stringResource(Res.string.ui_edit)) } }
                 TextButton(onClick = onDelete) {
                     Text(stringResource(Res.string.ui_delete), color = MaterialTheme.colorScheme.error)
                 }
@@ -210,3 +275,10 @@ private fun ProfileRow(
         }
     }
 }
+
+/**
+ * A profile's name as shown: its own, or a label for the first profile an install makes before anything is asked (`REQ-ONBOARD-01` (a),
+ * `REQ-SW03-47`), until its person names it.
+ */
+@Composable
+internal fun NPIndividualProfile.shownName(): String = name.ifBlank { stringResource(Res.string.profile_unnamed) }
