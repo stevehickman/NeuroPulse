@@ -174,6 +174,15 @@ const SURFACE: Record<string, Reach> = {
     note: "SWR-MG-04: a restore applies a later withdrawal through the migration item, to the person it is theirs (REQ-SW03-47 (a)). It can only switch a grant off; the later-time comparison is the core's (applyWithdrawal)",
   },
   // ── Several people on one install (REQ-SW03-47 (a), OI-PRIV-59).
+  // The question asked at the unlock: whose were the withdrawals made while locked (REQ-SW03-47 (g), the user, 2026-12-13).
+  attributeHeldWithdrawals: {
+    kind: "ui",
+    note: "REQ-SW03-47 (g): the person who unlocks names whose the withdrawals held while locked were; HeldWithdrawalsQuestion calls it from each profile's button",
+  },
+  askLaterAboutHeldWithdrawals: {
+    kind: "ui",
+    note: "REQ-SW03-47 (g): 'not sure' in HeldWithdrawalsQuestion; the withdrawals keep waiting and the next unlock asks again",
+  },
   personChanged: {
     kind: "ingest",
     via: {
