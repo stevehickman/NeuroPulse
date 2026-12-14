@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-FAULTMSG-001
 
-**Revision:** 7
+**Revision:** 8
 
-**Date:** 2026-12-06
+**Date:** 2026-12-14
 
 **Status:** DRAFT — **decided by the principal (§9); implemented in the safety MCU, the hub and both apps, not yet verified on hardware.** The hub now builds and publishes CVNS_FAULT_STATUS (§9.6), and since 2026-09-25 the hub's GATT server carries it (`np_gatt_server.c`, GitHub #381); what is still missing is the BLE host stack under that server (two platform seams) and the UHDR storage glue (OI-LOG-05..07 — its littlefs parameters, OI-LFS-05, were decided 2026-09-24 by NP-SOUP-LFS-001 Rev 4 §13.1)
 
@@ -142,7 +142,7 @@ When the app connects, it asks the hub for the cervical session records the user
 acknowledged. Each record names its session by the session's random UHDR ID, which carries no
 timestamp and joins to nothing; the app numbers the user's sessions itself, across every helmet,
 and keeps which faults were read session by session (`NP-SW-001` `REQ-SW03-83`; `OI-PRIV-41` Q1;
-the device session counter until Rev {NP-SW-FAULTMSG-001 to}).
+the device session counter until Rev 8).
 Those records are the user's own UHDR, read by the user's own phone. Nothing goes to NeurOne. The
 transport can reuse the existing parameter-log download over USB-C. Over Bluetooth it needs a small
 request/response pair. Choosing between them is `OI-FAULTMSG-03`.
@@ -355,7 +355,7 @@ and no hub publishes them yet.
 connect.
 
 **What it keeps.** The last 8 cervical fault stops across all users. Each carries:
-- the session's random UHDR ID (`NP-FW-HUB-001` `REQ-FWHUB-122`; the device session counter until Rev {NP-SW-FAULTMSG-001 to}), never the count;
+- the session's random UHDR ID (`NP-FW-HUB-001` `REQ-FWHUB-122`; the device session counter until Rev 8), never the count;
 - the fault kind;
 - for a pad fault, which side of the neck failed;
 - the user named when it happened.
@@ -444,3 +444,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 5 | 2026-11-24 | NeurOne Software Engineering | **§9.2, §9.3: REQ-FAULTMSG-01 gains (d) CVNS_FAULT_STATUS byte 3 bit 7 marks a validated safety-MCU report (frame version 2; version 1 refused) and (e) a profile's tag state is assigned by the store, kept across edits and reads, and travels with the profile; (c) now also records the move before naming the new tag. The per-helmet tag is named by the shared GATT manager once the helmet's serial is read. The migration rule was accepted by the principal on 2026-11-23 (brief Q2); Q1 (hazard 25-c) stays open.** |
 | 6 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 7 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 8 | 2026-12-14 | NeurOne Software Engineering | **P3, §9.3 and §9.6: each record names its session by the session's random UHDR ID, not the device session counter, and the app numbers the user's sessions itself (`CVNS_FAULT_STATUS` version 3, 4 + 20n bytes; `OI-PRIV-41` Q1; `NP-FW-HUB-001` `REQ-FWHUB-122`, `NP-SW-001` `REQ-SW03-83`).** |
