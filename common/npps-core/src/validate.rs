@@ -875,6 +875,33 @@ fn protocol(def: &Value, limits: &Value, ctx: &Context) -> Vec<Value> {
         }
     }
 
+    // An rTMS block's pulses against the time it runs (REQ-NPPS-70). At f Hz one pulse takes one period, 1/f s, so N pulses
+    // take N/f s however they are grouped into trains, and a block that runs for less cannot deliver what it states; it is
+    // refused, never cut short. The frequency is the one the descriptor carries (whole mHz, `encode_tms`), and the time is the
+    // compiler's (`block_run_ms`). Exactly at the bound is inside it; the 1 ns is floating-point noise, not a margin. Theta
+    // burst is not checked: how many pulses a burst holds and how bursts are spaced is in no field (OI-HLIM-18). A frequency or
+    // count the descriptor cannot carry is refused by the compiler with its own message.
+    for m in &enabled {
+        let p = &m["params"];
+        if kind_of(m) != "tms" || p["tmsProtocol"].as_str().unwrap_or("rTMS") != "rTMS" {
+            continue;
+        }
+        let (mhz, pulses) = (js_round(f(p, "frequencyHz") * 1000.0), f(p, "pulseCount"));
+        let Some(run_ms) = crate::compiler::block_run_ms(def, &m["interval"]) else { continue };
+        if !(mhz > 0.0) || !pulses.is_finite() {
+            continue;
+        }
+        let need_ms = pulses * 1_000_000.0 / mhz;
+        if need_ms > run_ms + 1e-6 {
+            let fit = (mhz * run_ms / 1_000_000.0 + 1e-9).floor();
+            // Shown in whole seconds, the time needed rounded up and the time available down, so the two never read the same
+            // in a refusal.
+            let (need, run) = ((need_ms / 1000.0 - 1e-9).ceil(), (run_ms / 1000.0 + 1e-9).floor());
+            out.push(Error, Some("tms"), "pulseCount", "VALIDATE_PARAM_PULSES", s(num_string(pulses)), s(num_string(fit)), "hardware",
+                msg("VALIDATE_MSG_TMS_PULSES_TIME", vec![n(pulses), n(mhz / 1000.0), s(fmt_seconds(need)), s(fmt_seconds(run)), n(fit)]));
+        }
+    }
+
     // The zone model (docs/reference/safety-zones.md): an axis in its caution band is a warning the author must
     // acknowledge before the compiler will sign it, and an axis past a danger boundary is an error. The danger on charge
     // per phase and on session charge is reported above as the hardware ceiling it is, so it is not repeated.

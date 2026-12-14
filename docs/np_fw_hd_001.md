@@ -4,7 +4,7 @@
 
 **Document:** NP-FW-HD-001
 
-**Revision:** 14
+**Revision:** 15
 
 **Date:** 2026-12-13
 
@@ -331,6 +331,13 @@ Angular spread requirement prevents pathological "all-anterior" cathode selectio
 
 Mirrors left hemisphere ring to right hemisphere by negating x-coordinate. Both hemispheres driven simultaneously from separate driver channel pairs. Independent impedance check per hemisphere.
 
+**The mirror ring is not driven today.** `np_hd_stim_init()` builds the stimulation context from `center` and
+`cathodes[]` only, into five electrode slots. `center_r` and `cathodes_r[]` are selected and validated as below and
+then ignored, so a bilateral session stimulates one hemisphere. Driving both needs what this document does not yet
+state: each ring's currents (the session has one prescribed `stim_current_ua`, and §7.1 gives the currents of one ring),
+the session charge count over ten electrodes (§7.4), and how the safety MCU enables ten channels and checks each
+hemisphere's impedance (§7.3). `OI-HD-10` (`docs/status/pending-decisions.md`) asks for them; nothing here chooses.
+
 Because both rings are energised **simultaneously**, "separate" is an invariant over all ten electrodes together, not over each ring in isolation:
 
 1. No electrode may appear in both rings. One Ag/AgCl pellet carries one net current; it cannot serve two independently driven rings.
@@ -401,7 +408,8 @@ FAULT (every channel off; held until the session aborts)
 Tick interval: 100 ms (FreeRTOS task). Current resolution: 100 ms × (I_target / 30,000 ms) per step.
 
 `DONE` is a completed session and `FAULT` an aborted one: `np_hd_session` records the first as complete and aborts on
-the second (`NP_HD_ERR_SAFETY_REJECTED`). Until Rev 11, the fault path called `np_hd_stim_stop()`, which
+the second with the stim module's reason, `NP_HD_ERR_CHARGE_LIMIT` for a charge trip and `NP_HD_ERR_SAFETY_REJECTED`
+for a refused enable (`REQ-FWHD-03`, §8.2). Until Rev 15 every fault was recorded as a refusal. Until Rev 11, the fault path called `np_hd_stim_stop()`, which
 set `DONE` over the `FAULT`, so both a charge trip and a refused enable reached the session as a normal end.
 
 ### 7.3 Safety MCU interaction
@@ -511,6 +519,19 @@ Written to UHDR partition at session end via `end_cb`. Caller commits to eMMC vi
 
 The count is the one the charge check keeps, brought up to date at each tick: an abort between ticks leaves out at
 most one tick period (100 ms) of the current the last tick set. A session that ends before stimulation records zero.
+
+> **Rev 15 (2026-12-13) — the record says what the session measured and why it ended.** Until this revision
+> the session averaged all five impedance entries whatever the montage, recorded every fault as
+> `NP_HD_ERR_SAFETY_REJECTED`, and on an abort counted `stim_duration_s` from the start of whichever stage it was in.
+
+| ID | Requirement | Fails if not met | Traces to |
+|---|---|---|---|
+| `REQ-FWHD-03` | The UHDR record `np_hd_session` passes to `end_cb` says what the session measured and why it ended: (a) `mean_impedance_kohm` is the mean of the impedances the safety MCU reported for the montage's electrodes, and of no other entry of its reply; (b) `abort_reason` is 7 (`NP_HD_ERR_CHARGE_LIMIT`) when the §7.4 charge check stopped the session, and 4 (`NP_HD_ERR_SAFETY_REJECTED`) when the safety MCU refused the enable; (c) `stim_duration_s` is the time since the stimulation stage began when the session ends in that stage with its enable granted, as a completed session records it, and zero otherwise | A 2-electrode session's record averages three entries its montage does not use; a session stopped at the charge ceiling is recorded as one the safety MCU refused, two safety events under one code; a session that never stimulated is recorded as having stimulated | This table (`mean_impedance_kohm` is the electrode impedance, `abort_reason` the safety event, `stim_duration_s` the actual stimulation time); §7.2 and §7.4 (the two faults); `NP_HD_ERR_CHARGE_LIMIT` in `np_hd_types.h` |
+
+The stim module keeps the reason for its `FAULT` (`fault` in `np_hd_stim_ctx_t`), and the session aborts with it. A
+fault with no reason recorded still aborts, as a refusal, never with `NP_HD_OK`, which the record would read as a
+normal end. The session's own 5 s stall timeout, when no enable reply arrives, is recorded as a refusal. Current flows
+only once the enable is granted (§7.2), so a session refused or timed out records no stimulation time.
 
 #### SHDR: none (Rev 7, `OI-PRIV-75` (NP-PRIV-ANALYSIS-004))
 
@@ -777,3 +798,4 @@ All sub-criteria (HD02-A through HD02-K) pass in `fai_hd02_electrode_mapping()` 
 | 12 | 2026-12-12 | **§7.3, §7.4, §8.2, §10: a session hands each safety MCU reply to the stim module once, and the callback the session installs records the session's part and returns (OI-HD-08 closed: the callback had handed each reply back, and the first reply overflowed the stack). REQ-FWHD-01 (d), the session aborting on a charge trip, is tested on a whole session whose replies are delivered to it. REQ-FWHD-02 (new): the UHDR record carries the anode's charge (a) when the session completes and (b) when it aborts, where it had recorded zero.** |
 | 13 | 2026-12-12 | **§7.1: the 2-electrode montage's return current is not specified. The code applies the 4×1 ring's quarter split to its one return electrode, so the commanded currents do not sum to zero (OI-HD-09 raised).** |
 | 14 | 2026-12-13 | **§3.3, §7.4: the DC ceiling is NP_CHARGE_DC_LIMIT_MC_CM2, generated into np_safety_mcu_constants.h, which the safety MCU's charge monitor and this module both compile. This module read it as NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2 from np_app_wire_constants.h, and the safety MCU kept a hand-written copy under the name it now generates.** |
+| 15 | 2026-12-13 | **§7.2, §8.2 (REQ-FWHD-03): the record's mean impedance, abort reason and stimulation time. §6.3: the bilateral montage's mirror ring is selected but not driven, and what would drive it is not specified (OI-HD-10 raised).** |
