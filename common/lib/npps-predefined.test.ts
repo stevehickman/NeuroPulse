@@ -172,6 +172,10 @@ describe('predefined NPPS library', () => {
       // TP3 is not one of hardware version 1's tES sites, so the pair is refused by name and never placed elsewhere
       // (REQ-NPPS-65). The protocol stays as authored until Clinical settles its montage (OI-NPPS-TES-02).
       'tDCS — Schizophrenia (hallucinations): electrodePairs = TP3 (limit Fp1, Fp2, F7, F3, Fz, F4, F8, T7, C3, Cz, C4, T8, P7, P3, Pz, P4, P8, O1, O2 (hardware))',
+      // 1,200 pulses at 1 Hz take 20 minutes and the session is 15, so the pulses do not fit and the protocol is refused,
+      // never cut short (REQ-NPPS-70). Its source gives 300-1200 pulses and no session length, so which figure is wrong is
+      // Clinical's to say; the protocol stays as authored, shown red, until then (OI-NPPS-TMS-01).
+      'TMS — Stroke Motor (contralesional M1): pulseCount = 1200 (limit 900 (hardware))',
     ];
 
     const failures: string[] = [];

@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-HUB-001
 
-**Revision:** 147
+**Revision:** 151
 
-**Date:** 2026-12-12
+**Date:** 2026-12-13
 
 **Status:** **DRAFT — pending approval** (`OI-FWHUB-06`). Issued as a design output under `21 CFR §820.30(d)`, which expects design outputs to be reviewed and approved before release; `Approved By` is blank, so this record does not claim a completed review (Rev 7 — it read RELEASED until then). **Written against the firmware that exists**, not ahead of it — see the banner below for what that means and what it does not.
 
@@ -1877,6 +1877,38 @@ queue** (Rev 5). `np_log_eeg_sample_block()` first drains the adaptation ring, t
 down with an append and no sync. Every UHDR record logged before a block therefore precedes it in the
 session file (§6.5).
 
+**The session file as a reader walks it** *(Rev 151, `OI-NVRAM-29`; NP-SW-001 `REQ-SW03-80`).* A session
+file holds no record lengths, so a reader steps from one record to the next by the length this logger writes for each tag.
+The table declares those lengths as `np_session_log.c` writes them today; it changes no byte the hub writes. Fields are
+little-endian, as the Cortex-M7 stores them, and floats are IEEE 754 single precision, except the EEG block's header.
+`common/testdata/session-file-golden.json` holds the logger and the app's reader (`Map2SessionFile`, `common/core`) to this
+layout: `np_log_backend_tests` runs three sessions through the logger and must write their bytes exactly, and the
+reader's tests walk the same bytes (`NP-CONV-001` §8). A change to any record below fails that test first.
+
+| Tag | Record | Bytes, with the tag | Fields after the tag |
+|---|---|---|---|
+| `0x10` | session start | 25 | session uuid (16), start time (4), active modality mask (4); always the first record of a file |
+| `0x11` | session end | 26 | session uuid (16), duration (4), abort reason (1), active modality mask (4); always the last |
+| `0x12` | EEG band | 26 | `session_ms` (4), dominant band (1), five band powers (20) |
+| `0x13` | zone-slot PBM dose | 30 | `session_ms` (4), slot (1), a dose per zone slot (5 × 4), irradiance (4) |
+| `0x14` | VNS/HRV | 21 | `session_ms` (4), RMSSD (4), coherence (4), heart rate (4), impedance (4) |
+| `0x15` | stimulation | 18 | `session_ms` (4), slot (1), current (4), charge (4), impedance (4) |
+| `0x16` | visual | 7 | `session_ms` (4), eye open (1), photoparoxysmal halt (1) |
+| `0x17` | EEG impedance | 37 | `session_ms` (4), an impedance per channel (8 × 4) |
+| `0x18` | adaptation event | **not declared** | the whole `np_adaptation_event_t`, padding included, so its size is the compiler's: 28 on the host build |
+| `0x19` | command | 11 + n, + 16 when socket-addressed | `session_ms` (4), modality, target kind, slot, accepted (1 each), n (2, at most `NP_HUB_PROTO_PARAMS_MAX`), the n parameter bytes, then the socket mask (16) when the target kind is `NP_PROTO_TARGET_SOCKET_MASK` |
+| `0x1A` | PBM socket | 40 | §6.8 (`np_log_pbm_socket()`) |
+| `0x1B` | HRV session | 35 | `NP-FW-HRV-001` §8.1.1 |
+| `0x1C` | fitting | 43 + n | the fitting frame (`np_session_fitting.h`): format (1, value 2), hardware version (1), rules stamp (39), n (1, 1 to 128), n module bytes |
+| `0x1D` | pause | 8 | `session_ms` (4), paused or resumed (1), sockets not restored (2) |
+| `0xEE` | EEG sample block | 7 + 24 × n | `session_ms` (4) and n (2), both **big-endian**, then n samples × 8 channels × 3 bytes |
+
+**The adaptation event is the one record a reader cannot step over.** `np_log_adapt_event()` writes the struct whole, so
+its length depends on the compiler's enumeration size and alignment, which no build flag fixes: the host build writes 28
+bytes after the tag. The app's reader stops at the first one and says so (`REQ-SW03-80` (b)), so a closed-loop session's
+dose after its first adaptation is not read. **Owed (Firmware, `OI-NVRAM-29`):** write it field by field with a declared
+length, as the HRV session record was (`OI-UINT16-01`), and add its row here.
+
 ### 6.2 The routing rule
 
 Routing follows `NP-FW-EMMC-001` Rev 2 §12, and the rule this section enforces is CLAUDE.md §5's:
@@ -2821,27 +2853,48 @@ cannot see a driver delivering more than it was told to. That hazard is `NP-FMEA
 and this is its control.
 
 **What it compares.** The driver calls `np_stim_xcheck_commanded()` beside every
-`np_safety_spi_set_channel_current()`, with the same value. Since Rev 58 that value
+`np_safety_spi_set_channel_current()`, with the same value, except at a tDCS stop, which calls `np_stim_xcheck_cut()`
+(below). Since Rev 58 that value
 is the authored one: a command above a limit is refused before either call (`REQ-FWHUB-78`), so the
 number the DAC is given, the number the MCU integrates and the number this check holds delivery to
 are one number, and a refused command changes none of them. *(Until then the three were the capped
 value: a BES command authored at 5 mA was driven, published and held at 1 mA.)* At each telemetry snapshot the runner passes the record to `np_stim_xcheck_observe()`.
 An **excess** is `|delivered| > bound + max(bound × TOL_PCT %, FLOOR_UA)`. A non-finite reading
-counts as an excess, because it cannot show delivery is in bounds. **The finiteness test is on the float's exponent bits**, not `isfinite()`: the hub is built with `-ffast-math`, which folds `isfinite()` away and leaves the NaN outcome of the magnitude comparison to the compiler's choice of condition code (`OI-SIMFW-31`, `np_stim_xcheck_nonfinite_tests`). `NP_STIM_XCHECK_CONSECUTIVE`
+counts as an excess, because it cannot show delivery is in bounds. **The finiteness test is `np_float_is_finite`, on the float's exponent bits read back through a `volatile`** (`firmware/common/include/np_float_class.h`), not `isfinite()`. The hub is built with `-ffast-math`, which folds `isfinite()` away, can fold a plain test on the bits as well (Apple clang does), and leaves the NaN outcome of the magnitude comparison to the compiler's choice of condition code. The `volatile` read cannot be folded. `np_stim_xcheck_nonfinite_tests` tests it under the device's flags (`OI-SIMFW-31`). `NP_STIM_XCHECK_CONSECUTIVE`
 excesses in a row raise **one** SHDR flag for that channel for the session. An in-bound snapshot
 resets the run.
 
-**The bound through a ramp.** tDCS reaches a lower target by ramping, over `ramp_s`. A stop is told to
-this check as a 30 s ramp to zero, although the stop cuts the line at the next heartbeat (§5.5), so
-after a stop the previous level stays the bound for 30 s with the line already off. While a ramp runs,
-the previous level stays the bound, so a ramp-down is not flagged as
-over-delivery against the new target. The hold is anchored at the first snapshot after the command,
-which can lengthen it by up to one telemetry interval and never shortens it. BES/tACS steps, so it
-has no hold. An increase is the bound at once. **The envelope belongs to the driver, not the
-session.** The 30 s hold a tDCS stop sets outlasts the runner's 5 s shutdown wait (§5.5). Session start
-(`np_stim_xcheck_reset()`) therefore clears only the latch and the debounce run. It keeps the
-commanded level and re-anchors a running hold to the new session's clock, so the previous session's
-ramp is not flagged in the next one.
+**The bound through a ramp.** tDCS reaches a lower target by ramping, over `ramp_s`, and a pause ramps
+it down to zero with the enable held (§5.5). While a ramp runs, the previous level stays the bound, so
+a ramp-down is not flagged as over-delivery against the new target. The hold is anchored at the first
+snapshot after the command, which can lengthen it by up to one telemetry interval and never shortens
+it. BES/tACS steps, so it has no hold. An increase is the bound at once.
+
+**The bound after a stop** *(Rev 150)*. A stop is not a ramp. It withdraws the enable
+request, and the safety MCU takes the line away at its next heartbeat (§5.5). The driver tells this
+check of the cut (`np_stim_xcheck_cut()`), not of the ramp to zero it asks the DC output for, which the
+cut overtakes. The previous level stays the bound for `NP_STIM_XCHECK_CUT_HOLD_MS`, anchored like a
+ramp's hold, and after that the bound is the commanded zero, so a channel still delivering is flagged
+as a driver the cut did not stop. **The hold is derived, not chosen:** the withdrawn request goes out on
+the next heartbeat, at most `NP_SAFETY_HEARTBEAT_MS` (200 ms) later, and the MCU drops the line within
+`NP_SAFETY_CUTOFF_MS` (50 ms) of that beat. That is the bound CLAUDE.md §4.2 and `NP-DT-001` DI-SAFE-02
+set for a watchdog expiry, and it holds for a withdrawn request because the MCU polls for a beat and
+checks its watchdog in the same loop pass, and writes every enable line at that pass's end. It is
+specified, not measured (`NP-FMEA-001` `OI-FMEA-01`). A stop during a pause's ramp-down ends that hold
+at the cut if the cut comes sooner, and a cut never lengthens a hold. **What the read-back may show
+once the line is off** (the output falling to zero, the sense path settling) has neither a derivation
+nor a measurement, so no allowance is made for it: `OI-FMEA-09` (5). *(Until this revision a stop was
+told to this check as a 30 s ramp to zero, so the previous level stayed the bound for 30 s with the
+line already off.)*
+
+**No hold crosses a session.** The runner's shutdown withdraws every enable request before it stops
+any module, then waits `NP_RUNNER_SHUTDOWN_MS` (5 s). That is longer than a stop's hold, and longer
+than the one telemetry interval by which a ramp's hold can outlast its ramp (`np_stim_xcheck.c`
+asserts both). So no hold can be in force when a session starts, and session start
+(`np_stim_xcheck_reset()`) clears every hold with the latch and the debounce run. It keeps the
+commanded level, which is the driver's state, not the session's. *(It used to re-anchor a running hold
+to the new session's clock for its full duration again, so a channel still delivering after a stop
+went unflagged through the next session's first 30 s as well.)*
 
 **Only the excess direction.** Under-delivery reduces dose. It is not the FMEA-M03-02 hazard, and
 flagging it would spend the flag on electrode contact, which the impedance checks already cover.
@@ -2867,7 +2920,7 @@ the start/stop interface.
 
 **Contact confirmation precedes the enable request**: impedance must fall in
 `[VNS_CONTACT_MIN_OHM, VNS_CONTACT_MAX_OHM]` = [500 Ω, 5000 Ω] before `np_mod_vns_control()` requests
-`NP_SAFETY_EN_VNS_HRV`. **A non-finite reading (NaN, infinity) is refused with the same status as an out-of-range one** (`OI-SIMFW-17`, `REQ-VNSC-07`); the driver tests the float's exponent bits, because the hub is built with `-ffast-math`, under which `isfinite()` and a NaN comparison may be folded away. The safety MCU independently holds the enable if contacts are not confirmed
+`NP_SAFETY_EN_VNS_HRV`. **A non-finite reading (NaN, infinity) is refused with the same status as an out-of-range one** (`OI-SIMFW-17`, `REQ-VNSC-07`). The driver tests finiteness with `np_float_is_finite`, which reads the float's exponent bits back through a `volatile`. The hub is built with `-ffast-math`, which may fold `isfinite()`, a NaN comparison or a plain test on the bits (`OI-SIMFW-31`). The safety MCU independently holds the enable if contacts are not confirmed
 (CLAUDE.md §4.2) — the hub check exists to avoid asking, not to substitute for the MCU's refusal.
 
 **An amplitude above `NP_VNS_MAX_CURRENT_UA` (40 mA, the stop-gap of `OI-VNSCLIP-09`; GitHub #554, #559) is refused with `NP_HUB_ERR_INVALID_ARG`, never clamped** (`REQ-FWHUB-78` (c)). It was driven, and published to the safety MCU, as 40 mA. The check is the first thing after the length check: before the impedance read, the EEG reference routing, the PPG, the HRV session and the stimulator, so it starts nothing and a session already running is left as it was. The 40 mA value is unchanged.
@@ -3145,7 +3198,7 @@ this line.
 | `REQ-FWHUB-38` | **(Rev 8)** While no session is in flight, every accessory slot (7–18) is re-probed, and a slot is re-initialised only when its presence or type changes. *Fails without it:* an accessory attached after boot is never usable (CLAUDE.md §1's field-upgradeable modules; `OI-FWHUB-16`). Re-initialising unchanged slots instead writes an SHDR auth record twice a second per attached intranasal or cervical VNS unit (§5 SHDR, `NP-FW-EMMC-002` §G wear) | §3.2; `np_module_registry_tests` |
 | `REQ-FWHUB-39` | **(Rev 9)** Every dispatched command is written to UHDR as a commanded-dose record (§6.1 `0x19`), refused commands marked refused. *Fails without it:* the device log cannot reconstruct what was commanded, so FMEA-M03-02's cross-check has no record to be audited against (`OI-FMEA-09` (a)) | `np_session_runner.c`, `np_log_command()`; `np_log_backend_tests` (layout, UHDR-only) |
 | `REQ-FWHUB-40` | **(Rev 9)** Session start makes an SHDR `SESSION_OPEN` marker and the UHDR start record durable before any command is dispatched. *Fails without it:* an unclean session end cannot be told from a clean one in a truncated log, and a reader infers state from an absence (CLAUDE.md §5.1; `OI-FMEA-09` (c)) | `np_log_session_start()`; `np_log_backend_tests` (synced before return, OPEN/END pairing) |
-| `REQ-FWHUB-41` | **(Rev 9)** Delivered BES/tACS or tDCS current exceeding commanded raises an SHDR divergence flag: once per channel per session, a flag with no magnitude or timestamp, and not raised by a ramp-down the driver is still running. **A non-finite delivered reading (NaN, infinity: an absent or failed DAC) counts as an excess, whatever the compiler does with the magnitude comparison** (`OI-SIMFW-31`). *Fails without it:* FMEA-M03-02's residual score rests on a control that does not exist (`NP-FMEA-001` §3.3). The thresholds are placeholders and are not part of this requirement (§8.3.1) | `np_stim_xcheck.c`; `np_stim_xcheck_tests`, `np_stim_xcheck_nonfinite_tests`, `np_mod_stim_tests` |
+| `REQ-FWHUB-41` | **(Rev 9)** Delivered BES/tACS or tDCS current exceeding commanded raises an SHDR divergence flag: once per channel per session, a flag with no magnitude or timestamp, and not raised by a ramp-down the driver is still running. **(Rev 150) A stop is not a ramp-down:** once the safety MCU has taken the line away (`NP_STIM_XCHECK_CUT_HOLD_MS` after the stop, derived from the heartbeat period and the specified cutoff), the bound is the commanded zero, and no hold carries from one session into the next. **A non-finite delivered reading (NaN, infinity: an absent or failed DAC) counts as an excess, whatever the compiler does with the magnitude comparison** (`OI-SIMFW-31`). *Fails without it:* FMEA-M03-02's residual score rests on a control that does not exist (`NP-FMEA-001` §3.3), and a driver still on after a stop goes unflagged for as long as a hold outlasts the cut. The thresholds are placeholders and are not part of this requirement (§8.3.1) | `np_stim_xcheck.c`; `np_stim_xcheck_tests`, `np_stim_xcheck_nonfinite_tests`, `np_mod_stim_tests` |
 | `REQ-FWHUB-42` | **(Rev 11)** Consecutive heartbeats never carry the same `session_status` sequence counter (bits 5–7): it advances on every frame built, including one whose transfer failed. *Fails without it:* the safety MCU's sequence gate (`NP-FMEA-001` FMEA-M02-03) rejects the repeat as a stuck buffer, so a retried frame stops resetting the watchdog and a live hub trips a 1.5 s all-channel cutoff. *Traceable to:* `NP-FMEA-001` FMEA-M02-03, OI-FMEA-12 (a); verified by `np_cvns_reenable_tests` (*seq:* checks) and by the counter increment in `np_safety_spi_heartbeat()` preceding the transfer | `np_safety_spi.c` |
 | `REQ-FWHUB-43` | **(Rev 12)** `np_log_eeg_sample_block()` called from an ISR is refused before it touches the adaptation ring, `s_uhdr_buf` or the backend staging. *Fails without it:* a block landing during a task's `uhdr_write()` corrupts the UHDR record under construction, and the session file is no longer parseable past it (§6.5). Traceable to §6.5's ordering argument, which holds only for callers that cannot interrupt one another | §8.2; `np_log_backend_tests` |
 | `REQ-FWHUB-44` | **(Rev 14)** Every session-logger and adaptation-ring entry point that touches logger state holds the logger lock for its whole body, and every eMMC append and sync runs under it. *Fails without it:* `task_hub_control` preempts `task_telemetry` mid-drain and writes `s_uhdr_buf` / `s_uhdr_pos` under it, tearing a UHDR record or losing buffered bytes, and the session file is not parseable past the tear (§6.5's ordering argument holds only for callers that cannot interleave). Traceable to §6.5 and to `OI-FWHUB-19`'s four-task census (§6.7) | §6.7; `np_log_backend_tests` |

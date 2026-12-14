@@ -107,7 +107,7 @@ export const PARAM_BOUNDS = {
       step: 0.1,
     },
     ramp: {
-      min: { value: 30 /* TDCS_RAMP_SECONDS */, basis: 'safety', source: "The hardware-enforced minimum ramp (CLAUDE.md §3: 30 s)." },
+      min: { value: 30 /* TDCS_RAMP_SECONDS */, basis: 'safety', source: "The minimum tDCS ramp (CLAUDE.md §3: 30 s), which the validator and the hub refuse to shorten." },
       step: 1,
       unbounded: "No maximum: the former 120 s was a form figure with no hardware, practical or safety source.",
     },

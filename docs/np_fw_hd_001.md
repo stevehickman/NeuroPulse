@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-HD-001
 
-**Revision:** 11
+**Revision:** 15
 
-**Date:** 2026-12-12
+**Date:** 2026-12-13
 
 **Status:** BASELINED
 
@@ -106,8 +106,8 @@ Targets are therefore classified `NP_HD_TARGET_DEPTH_SURFACE` or `NP_HD_TARGET_D
 | `NP_HD_RAMP_DURATION_S` | 30 s | Current ramp up and down |
 | `NP_HD_MAX_IMPEDANCE_KOHM` | 10 kΩ | Pre-stimulation check threshold |
 | `NP_HD_MAX_CHARGE_PER_PHASE_UC` | 3.85 µC | `NP_HD_MAX_CHARGE_DENSITY_UC_CM2` × `NP_HD_ELECTRODE_AREA_CM2`, computed (Rev 11; it was the literal 3.85). Charge-balanced waveforms only |
-| `NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` | 150 mC/cm² | **The HD-tDCS ceiling**: DC, per session, per electrode (`CLAUDE.md` §3). `TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` in `common/npps/constants.json`, generated into `np_app_wire_constants.h`. The safety MCU keeps its own copy, `NP_CHARGE_DC_LIMIT_MC_CM2` |
-| `NP_HD_SESSION_CHARGE_LIMIT_NC` | 14,400,000 nC | `NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` × 1000 × `NP_HD_ELECTRODE_AREA_MCM2`, computed (§7.4) |
+| `NP_CHARGE_DC_LIMIT_MC_CM2` | 150 mC/cm² | **The HD-tDCS ceiling**: DC, per session, per electrode (`CLAUDE.md` §3). `TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` in `common/npps/constants.json`, generated into `np_safety_mcu_constants.h`, the header the safety MCU compiles too, so both processors compile one figure. Until Rev 14 the safety MCU wrote its own copy under this name, and this module read the generated figure as `NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` |
+| `NP_HD_SESSION_CHARGE_LIMIT_NC` | 14,400,000 nC | `NP_CHARGE_DC_LIMIT_MC_CM2` × 1000 × `NP_HD_ELECTRODE_AREA_MCM2`, computed (§7.4) |
 | `NP_HD_CHARGE_TRIP_PERCENT` | 95 % | The software check's trip point (§7.4). No derivation (`UC-381`); whether any margin is kept is `OI-FMEA-08` |
 
 ### 3.4 Electrode geometry
@@ -331,6 +331,13 @@ Angular spread requirement prevents pathological "all-anterior" cathode selectio
 
 Mirrors left hemisphere ring to right hemisphere by negating x-coordinate. Both hemispheres driven simultaneously from separate driver channel pairs. Independent impedance check per hemisphere.
 
+**The mirror ring is not driven today.** `np_hd_stim_init()` builds the stimulation context from `center` and
+`cathodes[]` only, into five electrode slots. `center_r` and `cathodes_r[]` are selected and validated as below and
+then ignored, so a bilateral session stimulates one hemisphere. Driving both needs what this document does not yet
+state: each ring's currents (the session has one prescribed `stim_current_ua`, and §7.1 gives the currents of one ring),
+the session charge count over ten electrodes (§7.4), and how the safety MCU enables ten channels and checks each
+hemisphere's impedance (§7.3). `OI-HD-10` (`docs/status/pending-decisions.md`) asks for them; nothing here chooses.
+
 Because both rings are energised **simultaneously**, "separate" is an invariant over all ten electrodes together, not over each ring in isolation:
 
 1. No electrode may appear in both rings. One Ag/AgCl pellet carries one net current; it cannot serve two independently driven rings.
@@ -370,6 +377,11 @@ I_cathode_k = −I_a / 4     (each of 4 cathodes, k = 0..3)
 Sum         = I_a − 4 × (I_a/4) = 0   (charge balanced at each instant)
 ```
 
+The 2-electrode montage (`NP_HD_MONTAGE_STANDARD_2E`, §4.2) has one return electrode, and this section does not say what
+it carries. `np_hd_stim.c` applies the ring's split to every montage, so that electrode is commanded −I_a/4 and the
+commanded currents sum to +3I_a/4, not zero. What it should carry is an open question, `OI-HD-09`
+(`docs/status/pending-decisions.md`); nothing here chooses an answer.
+
 ### 7.2 Ramp state machine
 
 ```
@@ -396,7 +408,8 @@ FAULT (every channel off; held until the session aborts)
 Tick interval: 100 ms (FreeRTOS task). Current resolution: 100 ms × (I_target / 30,000 ms) per step.
 
 `DONE` is a completed session and `FAULT` an aborted one: `np_hd_session` records the first as complete and aborts on
-the second (`NP_HD_ERR_SAFETY_REJECTED`). Until Rev 11, the fault path called `np_hd_stim_stop()`, which
+the second with the stim module's reason, `NP_HD_ERR_CHARGE_LIMIT` for a charge trip and `NP_HD_ERR_SAFETY_REJECTED`
+for a refused enable (`REQ-FWHD-03`, §8.2). Until Rev 15 every fault was recorded as a refusal. Until Rev 11, the fault path called `np_hd_stim_stop()`, which
 set `DONE` over the `FAULT`, so both a charge trip and a refused enable reached the session as a normal end.
 
 ### 7.3 Safety MCU interaction
@@ -406,7 +419,12 @@ All stimulation GPIO are owned by the STM32G071 safety MCU (CLAUDE.md §4.2). Ma
 2. Counts the commanded charge on each electrode against the DC ceiling, 150 mC/cm² per session (`np_charge_monitor.c`; HD-tDCS is DC, `CLAUDE.md` §3). The 40 µC/cm² per-phase ceiling applies when the same channel carries clinical tACS, a charge-balanced waveform
 3. Monitors 200 ms heartbeat — watchdog cutoff at 1.5 s
 
-Safety MCU response is asynchronous; delivered to firmware via `np_hd_stim_safety_mcu_response()`.
+Safety MCU response is asynchronous; delivered to firmware via `np_hd_stim_safety_mcu_response()`. A session's replies
+reach it through `np_hd_session_safety_mcu_response()`, which hands each one to `np_hd_stim_safety_mcu_response()` once;
+the stim module applies it and calls the callback the session installed, which records the session's part (the mean
+impedance) and returns. Until Rev 12 that callback handed the reply back to
+`np_hd_session_safety_mcu_response()`, so the two called each other without end and the first reply to a session
+overflowed the stack (`OI-HD-08`, closed, §10).
 
 ### 7.4 Session charge monitoring (software layer)
 
@@ -418,7 +436,7 @@ Safety MCU response is asynchronous; delivered to firmware via `np_hd_stim_safet
 
 | ID | Requirement | Fails if not met | Traces to |
 |---|---|---|---|
-| `REQ-FWHD-01` | `np_hd_stim_tick()` holds each HD-tDCS session's charge under the DC ceiling of `CLAUDE.md` §3, 150 mC/cm² per session per electrode, on the area the hub declares to the safety MCU: (a) it counts the charge each electrode carries in every phase that carries current, ramps included, as current × time in nC; (b) it compares that total with the per-session DC ceiling, `NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` × `NP_HD_ELECTRODE_AREA_MCM2`, never with the 40 µC/cm² per-phase ceiling; (c) on reaching the trip point it turns every driver channel off at once and leaves the phase `NP_HD_STIM_FAULT`; (d) `np_hd_session` reads that phase as an abort, so the session is not recorded as complete | The Class B layer of the DC charge control is missing or measures the wrong quantity, and a session rests on the Class C interlock alone | `CLAUDE.md` §3 and §4.2 (the ceiling and its waveform class); `NP-DT-001` §3.2.1 and DI-SAFE-01 (its derivation); this section (the software layer). The trip point, 95 % of the ceiling, has no derivation (`UC-381`), and whether any margin is kept is `OI-FMEA-08` |
+| `REQ-FWHD-01` | `np_hd_stim_tick()` holds each HD-tDCS session's charge under the DC ceiling of `CLAUDE.md` §3, 150 mC/cm² per session per electrode, on the area the hub declares to the safety MCU: (a) it counts the charge each electrode carries in every phase that carries current, ramps included, as current × time in nC; (b) it compares that total with the per-session DC ceiling, `NP_CHARGE_DC_LIMIT_MC_CM2` × `NP_HD_ELECTRODE_AREA_MCM2`, never with the 40 µC/cm² per-phase ceiling; (c) on reaching the trip point it turns every driver channel off at once and leaves the phase `NP_HD_STIM_FAULT`; (d) `np_hd_session` reads that phase as an abort, so the session is not recorded as complete | The Class B layer of the DC charge control is missing or measures the wrong quantity, and a session rests on the Class C interlock alone | `CLAUDE.md` §3 and §4.2 (the ceiling and its waveform class); `NP-DT-001` §3.2.1 and DI-SAFE-01 (its derivation); this section (the software layer). The trip point, 95 % of the ceiling, has no derivation (`UC-381`), and whether any margin is kept is `OI-FMEA-08` |
 
 In addition to the safety MCU's enforcement (`np_charge_monitor.c`, Class C), `np_hd_stim_tick()` counts the charge
 each electrode has carried this session and stops the session before it reaches the DC ceiling. HD-tDCS is DC, so its
@@ -427,7 +445,7 @@ charge-balanced waveforms the cap also carries (clinical tACS).
 
 ```
 charge_nc[i] += |I_i| (µA) × (now_ms − last_ms)     every tick of RAMP_UP, STEADY and RAMP_DOWN
-limit_nc      = NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2 × 1000 × NP_HD_ELECTRODE_AREA_MCM2   14,400,000 nC on 96 milli-cm²
+limit_nc      = NP_CHARGE_DC_LIMIT_MC_CM2 × 1000 × NP_HD_ELECTRODE_AREA_MCM2     14,400,000 nC on 96 milli-cm²
 trip_nc       = limit_nc × NP_HD_CHARGE_TRIP_PERCENT / 100                       13,680,000 nC at 95 %
 density_mc_cm2 = charge_nc[0] / (1000 × NP_HD_ELECTRODE_AREA_MCM2)               np_hd_stim_charge_density_mc_cm2()
 ```
@@ -435,18 +453,17 @@ density_mc_cm2 = charge_nc[0] / (1000 × NP_HD_ELECTRODE_AREA_MCM2)             
 The driver holds the current a tick sets until the next tick, so the charge over an interval is that current times the
 interval: the count is exact in integers, as the safety MCU's is. When any electrode's count reaches `trip_nc`, every
 driver channel is turned off at once and the phase is left `NP_HD_STIM_FAULT` (§7.2). The ceiling is
-`TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` in `common/npps/constants.json`, generated into `np_app_wire_constants.h` as
-`NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2`. The safety MCU keeps its own copy, `NP_CHARGE_DC_LIMIT_MC_CM2` in
-`np_safety_config.h`; a firmware name has one definition (`scripts/check-firmware-constants.ts`), so the two are spelled
-differently. The area is the one the hub declares to the safety MCU, floored to whole milli-cm², so the two layers
+`TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2` in `common/npps/constants.json`, generated into `np_safety_mcu_constants.h` as
+`NP_CHARGE_DC_LIMIT_MC_CM2`, the header the safety MCU's charge monitor compiles too (Rev 14; it kept a
+hand-written copy until then), so the two layers compare against one figure. The area is the one the hub declares to
+the safety MCU, floored to whole milli-cm², so the two layers
 divide by one number. This is a software belt-and-suspenders;
 the safety MCU provides the primary hardware enforcement. The anode's count is the UHDR record's `total_charge_ua_s`
 (§8.2), in µC.
 
-Parts (a) to (c) are tested in `tests/np_hd_fai_tests.c`. Part (d) is read from `np_hd_session.c`, which aborts on
-`NP_HD_STIM_FAULT` (§7.2), and is not tested: a test cannot grant a session's enable, because
-`np_hd_session_safety_mcu_response()` and the stim callback the session installs call each other without end
-(`OI-HD-08`, §10).
+Parts (a) to (c) are tested on the stim module, and part (d) on a whole session whose impedance reply and enable grant
+are delivered to it (`tests/np_hd_fai_tests.c`). Part (d) went untested until Rev 12, because no reply
+could reach a session (`OI-HD-08`, §7.3).
 
 **What it does to a session today.** The trip point is 13.68 mC on the 3.5 mm electrode. A 30 s ramp up carries the
 charge of 15 s at the target current, so any target above 912 µA trips during the ramp up: the default 1 mA session
@@ -492,6 +509,30 @@ Written to UHDR partition at session end via `end_cb`. Caller commits to eMMC vi
 | `total_charge_ua_s` | Total delivered charge | Dose metric → UHDR |
 | `abort_reason` | 0 = normal | Safety event → UHDR |
 
+> **Rev 12 (2026-12-12) — an aborted session's record carries its charge.** Until this revision
+> `np_hd_session_abort()` left `total_charge_ua_s` as `np_hd_session_create()` zeroed it, so a session that ended in a
+> fault, a charge trip included, was recorded as having delivered nothing.
+
+| ID | Requirement | Fails if not met | Traces to |
+|---|---|---|---|
+| `REQ-FWHD-02` | The UHDR record `np_hd_session` passes to `end_cb` carries in `total_charge_ua_s` the charge the session delivered, the anode's count of §7.4 in µC: (a) when the session completes; (b) when it aborts, the count as it stood at the abort | A session that ends in a fault leaves a record of the person's session that says no charge was delivered, when up to the trip point's 13.68 mC was | This table (`total_charge_ua_s` is the total delivered charge, and the record is written at every session's end, an abort included: `end_cb`, `np_hd_session.h`); §7.4 (the count) |
+
+The count is the one the charge check keeps, brought up to date at each tick: an abort between ticks leaves out at
+most one tick period (100 ms) of the current the last tick set. A session that ends before stimulation records zero.
+
+> **Rev 15 (2026-12-13) — the record says what the session measured and why it ended.** Until this revision
+> the session averaged all five impedance entries whatever the montage, recorded every fault as
+> `NP_HD_ERR_SAFETY_REJECTED`, and on an abort counted `stim_duration_s` from the start of whichever stage it was in.
+
+| ID | Requirement | Fails if not met | Traces to |
+|---|---|---|---|
+| `REQ-FWHD-03` | The UHDR record `np_hd_session` passes to `end_cb` says what the session measured and why it ended: (a) `mean_impedance_kohm` is the mean of the impedances the safety MCU reported for the montage's electrodes, and of no other entry of its reply; (b) `abort_reason` is 7 (`NP_HD_ERR_CHARGE_LIMIT`) when the §7.4 charge check stopped the session, and 4 (`NP_HD_ERR_SAFETY_REJECTED`) when the safety MCU refused the enable; (c) `stim_duration_s` is the time since the stimulation stage began when the session ends in that stage with its enable granted, as a completed session records it, and zero otherwise | A 2-electrode session's record averages three entries its montage does not use; a session stopped at the charge ceiling is recorded as one the safety MCU refused, two safety events under one code; a session that never stimulated is recorded as having stimulated | This table (`mean_impedance_kohm` is the electrode impedance, `abort_reason` the safety event, `stim_duration_s` the actual stimulation time); §7.2 and §7.4 (the two faults); `NP_HD_ERR_CHARGE_LIMIT` in `np_hd_types.h` |
+
+The stim module keeps the reason for its `FAULT` (`fault` in `np_hd_stim_ctx_t`), and the session aborts with it. A
+fault with no reason recorded still aborts, as a refusal, never with `NP_HD_OK`, which the record would read as a
+normal end. The session's own 5 s stall timeout, when no enable reply arrives, is recorded as a refusal. Current flows
+only once the enable is granted (§7.2), so a session refused or timed out records no stimulation time.
+
 #### SHDR: none (Rev 7, `OI-PRIV-75` (NP-PRIV-ANALYSIS-004))
 
 The session writes no SHDR record. It used to keep `np_hd_shdr_summary_t` "for the caller to write to SHDR", with `montage_type`, `center_electrode`, `stim_duration_s`, `anode_current_ua`, `mean_impedance_kohm`, `impedance_check_pass` and `abort_reason`. Every one of those is UHDR. The UHDR table above lists all but the pass flag, and the pass flag is the in-session impedance check's result, which the principal ruled UHDR on 2026-11-23 (`data-architecture-detail.md` §5.1, "In-session electrode impedance check"). None of them describes the device's condition, so the struct was removed rather than reshaped. Nothing read it and no SHDR write used it, so no byte had reached SHDR.
@@ -529,7 +570,7 @@ Target: ≥ 20 dB SNR in alpha band (8–13 Hz) during 1 mA anode stimulation. V
 | OI-HD-05 | `platform_safety_mcu_request_impedance()` | STM32G071 SPI | Impedance check |
 | OI-HD-06 | `platform_safety_mcu_request_enable()` | STM32G071 SPI | Stimulation start |
 | OI-HD-07 | `platform_safety_mcu_disable()` | STM32G071 SPI | Stim abort |
-| OI-HD-08 | `np_hd_session_safety_mcu_response()` and `stim_safety_cb()` (`np_hd_session.c`) call each other without end: the first forwards a safety MCU reply to `np_hd_stim_safety_mcu_response()`, which calls the callback the session installed, which forwards the reply to the first again. Any impedance or enable reply to a session overflows the stack. Found 2026-12-12 writing the `REQ-FWHD-01` tests, which is why part (d) is untested. Not a live hazard while the T2 drivers are stubs | None (firmware defect) | Every session reply; the session test of `REQ-FWHD-01` (d) |
+| ~~OI-HD-08~~ | ~~`np_hd_session_safety_mcu_response()` and `stim_safety_cb()` (`np_hd_session.c`) call each other without end: the first forwards a safety MCU reply to `np_hd_stim_safety_mcu_response()`, which calls the callback the session installed, which forwards the reply to the first again. Any impedance or enable reply to a session overflows the stack. Found 2026-12-12 writing the `REQ-FWHD-01` tests, which is why part (d) is untested. Not a live hazard while the T2 drivers are stubs~~ **CLOSED 2026-12-12 (Rev 12).** `stim_safety_cb()` records the session's part of a reply and returns, and `np_hd_session_safety_mcu_response()` hands each reply to the stim module once (§7.3). The tests of `REQ-FWHD-01` (d) and `REQ-FWHD-02` deliver both replies to a whole session; on the old code they overflow the stack | None (firmware defect) | ~~Every session reply; the session test of `REQ-FWHD-01` (d)~~ Nothing |
 
 ---
 
@@ -754,3 +795,7 @@ All sub-criteria (HD02-A through HD02-K) pass in `fai_hd02_electrode_mapping()` 
 | 9 | 2026-11-30 | **§8.2: the reference to NP-FW-HUB-001's accessory-identity item now reads OI-FWHUB-39 (renumbered from OI-FWHUB-38, a duplicate ID). No requirement or decision changed.** |
 | 10 | 2026-12-06 | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 11 | 2026-12-12 | **§3.3, §3.4, §7.2, §7.3, §7.4, §10: REQ-FWHD-01 (new) states the session charge check: (a) the charge each electrode carries in every phase, ramps included, in nC; (b) compared with the DC session ceiling, NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2 × NP_HD_ELECTRODE_AREA_MCM2, never the per-phase one; (c) every channel off at once and the phase held at FAULT; (d) the session aborts on it. The check had taken coulombs for µC, used the per-phase ceiling and the steady phase only, and a trip set DONE over the FAULT. §7.4 states what the corrected check does to a session today (a 1 mA session faults about 28.7 s into its ramp up, OI-CHARGE-06). NP_HD_MAX_CHARGE_PER_PHASE_UC is computed, not stated. OI-HD-08 raised: the session's safety reply path recurses without end.** |
+| 12 | 2026-12-12 | **§7.3, §7.4, §8.2, §10: a session hands each safety MCU reply to the stim module once, and the callback the session installs records the session's part and returns (OI-HD-08 closed: the callback had handed each reply back, and the first reply overflowed the stack). REQ-FWHD-01 (d), the session aborting on a charge trip, is tested on a whole session whose replies are delivered to it. REQ-FWHD-02 (new): the UHDR record carries the anode's charge (a) when the session completes and (b) when it aborts, where it had recorded zero.** |
+| 13 | 2026-12-12 | **§7.1: the 2-electrode montage's return current is not specified. The code applies the 4×1 ring's quarter split to its one return electrode, so the commanded currents do not sum to zero (OI-HD-09 raised).** |
+| 14 | 2026-12-13 | **§3.3, §7.4: the DC ceiling is NP_CHARGE_DC_LIMIT_MC_CM2, generated into np_safety_mcu_constants.h, which the safety MCU's charge monitor and this module both compile. This module read it as NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2 from np_app_wire_constants.h, and the safety MCU kept a hand-written copy under the name it now generates.** |
+| 15 | 2026-12-13 | **§7.2, §8.2 (REQ-FWHD-03): the record's mean impedance, abort reason and stimulation time. §6.3: the bilateral montage's mirror ring is selected but not driven, and what would drive it is not specified (OI-HD-10 raised).** |

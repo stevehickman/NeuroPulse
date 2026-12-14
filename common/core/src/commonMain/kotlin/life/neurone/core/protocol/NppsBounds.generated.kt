@@ -114,7 +114,7 @@ object NPBounds {
                 step = 0.1,
             )
             val ramp = NPBound(
-                min = NPBoundEdge(30.0, "safety", "The hardware-enforced minimum ramp (CLAUDE.md §3: 30 s)."),
+                min = NPBoundEdge(30.0, "safety", "The minimum tDCS ramp (CLAUDE.md §3: 30 s), which the validator and the hub refuse to shorten."),
                 max = null,
                 step = 1.0,
                 unbounded = "No maximum: the former 120 s was a form figure with no hardware, practical or safety source.",
