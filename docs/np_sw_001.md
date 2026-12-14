@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 291
+**Revision:** 292
 
 **Date:** 2026-12-14
 
@@ -1066,3 +1066,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 289 | 2026-12-13 | NeurOne Software Engineering | **§5.3.1: new REQ-SW03-80 (the app takes a UHDR session file apart only by the layout the hub's logger writes, held to it by a golden file the logger writes, and stops at a record it cannot step over), REQ-SW03-81 (a session whose file holds only part of its dose adds that part, and every total is then a labelled floor) and REQ-SW03-82 (the History tab's dose card per wavelength: not measured is never 0, a floor is at least, every gap in words, the active profile's files only); REQ-SW03-43's not-built list updated (OI-NVRAM-29).** |
 | 290 | 2026-12-14 | NeurOne Software Engineering | **§5.3.1: `REQ-SW03-83` (the app numbers each person's sessions itself, across every helmet, and keeps their reading of offline cervical faults session by session, at most 64 sessions per person, `UC-305`) and `REQ-SW03-84` (`CVNS_FAULT_STATUS` version 3 only; an ID of one repeated byte refused), for `OI-PRIV-41` Q1. §6.3 `SWR-UP-02`: the helmet's refusal of a protocol whose session it cannot give a UHDR ID (reason 53) has a cause of its own, `no_session_id`, whose string tells the person to restart the helmet (`NP-FW-HUB-001` `REQ-FWHUB-124`, `OI-PRIV-41` point 10).** |
 | 291 | 2026-12-14 | NeurOne Software Engineering | **§5.3.1 `REQ-SW03-79`: (b) a subscription carries only the push channel's platform and token; (d) a superseded notice is posted to the relay's `supersede` route, a subscription or an unsubscription to its `subscribe` route, every other call to its general route (the principal, 2026-12-11, questions 3 and 4 of PR #1396); (e) (new) a subscription counts as done only on the service's own answer.** |
+| 292 | 2026-12-14 | NeurOne Software Engineering | **§5.3.1: new `REQ-SW03-87`, every recording sealed at rest on every host, under a key the core makes once per install and keeps sealed under the UHDR data key, read through by the download, the backup, its restore and the deletion, and exported as plain EDF+ only after the person is told the copy is not protected; `REQ-SW03-27` (a) and `REQ-SW03-29` (c) point at it (the principal's ruling of 2026-12-11, `OI-EDF-01` Q2 A).** |
