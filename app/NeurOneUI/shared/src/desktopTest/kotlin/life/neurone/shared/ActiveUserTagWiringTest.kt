@@ -3,7 +3,10 @@ package life.neurone.shared
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import life.neurone.core.common.InMemoryKeyValueStore
+import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.UUID
+import life.neurone.core.models.CervicalFaultLedgerStore
 import life.neurone.core.protocol.GattUuidStrings
 import life.neurone.core.protocol.ProfileTagState
 import life.neurone.shared.ble.AdapterState
@@ -46,8 +49,14 @@ class ActiveUserTagWiringTest {
         (0..3).fold(0L) { acc, i -> acc or ((v[i].toLong() and 0xFF) shl (8 * i)) }
     }
 
-    private fun linked(link: FakeLink, scope: TestScope, user: NeurOneGattManager.ActiveUser, record: (String, Long) -> Boolean) =
-        NeurOneGattManager(link, scope).also {
+    private fun linked(
+        link: FakeLink,
+        scope: TestScope,
+        user: NeurOneGattManager.ActiveUser,
+        kv: KeyValueStore = InMemoryKeyValueStore(),
+        record: (String, Long) -> Boolean,
+    ) =
+        NeurOneGattManager(link, scope, ledgerStore = kv).also {
             it.recordTagMigration = record
             it.activeUser = user
             it.onDeviceFound("hub")
@@ -55,8 +64,12 @@ class ActiveUserTagWiringTest {
             it.onCharacteristicsDiscovered(setOf(activeUserId, serialId, faultId))
         }
 
-    /** A fault-status frame with no records and the flags byte [flags] (version 2). */
-    private fun frame(flags: Int) = byteArrayOf(0x02, 0x00, 0x00, flags.toByte())
+    /** A fault-status frame with no records and the flags byte [flags] (version 3). */
+    private fun frame(flags: Int) = byteArrayOf(0x03, 0x00, 0x00, flags.toByte())
+
+    /** A fault-status frame (version 3) with one cardiac cutoff, in the session whose ID starts [n], and a valid report. */
+    private fun cutoffIn(n: Int) =
+        byteArrayOf(0x03, 0x00, 0x01, 0x80.toByte()) + ByteArray(16) { (n + 11 * it).toByte() } + byteArrayOf(0x01, 0x00, 0x00, 0x00)
 
     // @verifies REQ-FAULTMSG-01#c
     @Test fun a_legacy_profile_is_named_by_its_old_tag_until_a_valid_report_says_nobody_is_held_then_moves_for_good() = runTest {
@@ -105,5 +118,36 @@ class ActiveUserTagWiringTest {
         assertEquals(false, named == legacyTag)
         m.onDisconnected("hub")
         assertNull(m.activeUserTag, "the next link may be another helmet")
+    }
+
+    // The person's own session order (OI-PRIV-41 Q1, the principal, 2026-11-23): a person is named to each helmet by a different
+    // tag, but their fault ledger is theirs, so the sessions they ran on two helmets are numbered in one sequence.
+    // @verifies REQ-SW03-83#c
+    @Test fun one_persons_sessions_are_numbered_in_one_sequence_across_helmets_and_another_person_counts_their_own() = runTest {
+        val kv = InMemoryKeyValueStore()
+        val state = ProfileTagState(secret = "11".repeat(32), legacy = false)
+        val person = NeurOneGattManager.ActiveUser(profileId, state)
+
+        val first = linked(FakeLink(), TestScope(testScheduler), person, kv) { _, _ -> error("nothing to record") }
+        first.onCharacteristicRead(serialId, helmetSerial)
+        val tagOnFirst = first.activeUserTag
+        first.applyCervicalFaultStatus(cutoffIn(1))
+        first.acknowledgeCervicalFaults()
+
+        val second = linked(FakeLink(), TestScope(testScheduler), person, kv) { _, _ -> error("nothing to record") }
+        second.onCharacteristicRead(serialId, ByteArray(32) { 9 })
+        assertEquals(false, second.activeUserTag == tagOnFirst, "another helmet, another tag")
+        second.applyCervicalFaultStatus(cutoffIn(2))
+        assertEquals(true, second.cervicalRestartBlocked, "the second helmet's cutoff is unread")
+
+        val ledger = CervicalFaultLedgerStore(kv).ledgerFor(profileId)
+        assertEquals(listOf(1L, 2L), ledger.sessions.map { it.number }, "one sequence across both helmets")
+        assertEquals(listOf(true, false), ledger.sessions.map { it.read })
+
+        val other = "0a0b0c0d-0000-4000-8000-000000000000"
+        second.activeUser = NeurOneGattManager.ActiveUser(other, ProfileTagState(secret = "22".repeat(32), legacy = false))
+        second.applyCervicalFaultStatus(cutoffIn(3))
+        assertEquals(listOf(1L), CervicalFaultLedgerStore(kv).ledgerFor(other).sessions.map { it.number }, "another person counts from their own 1")
+        assertEquals(listOf(1L, 2L), CervicalFaultLedgerStore(kv).ledgerFor(profileId).sessions.map { it.number })
     }
 }
