@@ -20,7 +20,7 @@ Documentation only; no figure was added. Each change makes a draft agree with it
 | C6 | R1 allowed a Pro (T2) plain re-seat at tier B | Every Pro unit goes to the Depot | Tier B, tier C and the intake procedure all say so; no source allows a partner T2 repair |
 | C7 | R1 "the fault is in the helmet, not the module" | "not shown to be in the module" | A swap that fails in one socket does not locate the fault |
 | C8 | R1 "does not free without effort: stop" with no route | Send it to the Depot | A stop with no destination |
-| C9 | R2 said to follow the steps "as far as step 3" | Send the helmet to the Depot; the steps are the shape only | Step 3 needs recovery software that does not exist, and the device build refuses every image (`np_fw_hub_001.md` §2.5, `OI-SW02-01`) |
+| C9 | R2 said to follow the steps "as far as step 3" | Send the helmet to the Depot; the steps are the shape only | Step 3 needs recovery software that does not exist, and the device build refuses every image until the RPMB key source is built (`np_fw_hub_001.md` §2.5, `OI-PRIV-32`) |
 | C10 | R2 "not encrypted by a recorded exception, which is why it carries nothing else" | The one recorded exception to `CLAUDE.md` §23, on condition it carries only a signed image | The sentence ran the cause and the condition together |
 | C11 | R3 steps 4 and 5 read as things a technician does | Marked as applying only once step 3 is issued; old-chip handling "not defined" | R3 step 3 routes to the Depot; "destroy it as NeurOne directs" had no direction behind it |
 | C12 | R4 told the technician not to say whether the person was wearing it, with no harm route | Do not ask; a harm report follows the top rule | A drop while worn is the likeliest way a harm report arrives |
@@ -42,7 +42,7 @@ None is ready to issue as a step-by-step procedure today. "Ready" below means th
 | Intake steps 1 to 4, 6, 9 to 11 and the record (routing only) | Consistent with tier C's interim triage after C1 to C3; the owner may issue it as a **routing-only** procedure if section 5 stays "not defined" | `OI-SVC-08` (safety-report channel and wording) | G1 below |
 | Intake section 5 (warranty, form, hand-off, shipping) | Not written | `OI-SVC-01` | |
 | Repair R1 (module) | Closest to ready | `OI-SVC-07` (force limit, gasket judgement, parts) | G2, G3, G4 |
-| Repair R2 (failed-update recovery) | Not issuable | `OI-SVC-02` (and so `OI-SW02-01`, still open) | |
+| Repair R2 (failed-update recovery) | Not issuable | `OI-SVC-02` (and so the RPMB key source of `OI-PRIV-32`, still open; `OI-SW02-01` closed 2026-12-10) | |
 | Repair R3 (storage chip) | Not issuable; every storage fault goes to the Depot | `OI-SVC-03` | G5 |
 | Repair R4 (impact inspection) | Routes only; cannot clear a helmet | `OI-SVC-04` (an ISO 14971 decision to change) | G6 |
 | Calibration C1 (what the helmet does itself) | Descriptive, nothing to do; consistent with `durability-maintenance.md` §7.3 | none; the owner confirms it | |
