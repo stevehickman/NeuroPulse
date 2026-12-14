@@ -4,9 +4,9 @@
 
 **Document:** NP-SIM-FW-001
 
-**Revision:** 85
+**Revision:** 86
 
-**Date:** 2026-12-13
+**Date:** 2026-12-14
 
 **Status:** DRAFT
 
@@ -1426,3 +1426,4 @@ the file type, a non-POSIX host, and the container itself (D-2). Nothing here is
 | 83 | 2026-12-12 | NeurOne Software Engineering | **§30, OI-SIMFW-52 and the data services row: anon/ is removed (NP-FW-ANON-001 OI-ANON-07), so it is no longer a data service the twin lacks, and its four seams leave the census. The absent count is 19 as the check prints it; it read 24 while the tree held 23.** |
 | 84 | 2026-12-12 | NeurOne Firmware Engineering | **§7 `OI-SIMFW-31` (closed): the follow-ups are done. Apple clang `-O2 -ffast-math` folds the plain bit test to `true`. The test is now `np_float_is_finite` (`firmware/common/include/np_float_class.h`), which reads the bits back through a `volatile`. The cross-check, the auricular VNS contact check, the cervical pad mask, the module map's calibration check, PBM's EEG frequency map and the HRV pacer's rate checks call it. `sloreta_hdtdcs` has none of these comparisons, and the safety MCU uses no floating point. `np_stim_xcheck_nonfinite_tests` now tests the function itself and fails where a compiler folds it. No bound, tolerance or timing changed.** |
 | 85 | 2026-12-13 | NeurOne Firmware Engineering | **REQ-SIMFW-07, §13, §24: a stimulation pair's modelled current and charge flow only while its enable line is on (the safety MCU's line in the loop, else the hub's request as a stand-in, UC-399); the clock watches the line before it moves and after every millisecond the MCU runs. §13's model, test count (22 scenarios, 87 checks) and gaps (the stale "granted enables are therefore 0" row; what the DC output does behind a cut line), and §24's new tDCS-stop scenario.** |
+| 86 | 2026-12-14 | NeurOne Software Engineering | **§3.1; §5 `REQ-SIMFW-21`, `REQ-SIMFW-22`; §7 `OI-SIMFW-04`, `OI-SIMFW-05`; §33; new §36 and §37: the hub, SYSCLK and LSI clock domains, a rate each, exact by default, and three named scenarios with no figure built in; saved copies of a run on request, with a pseudonymous id in the name, a configurable period, the list of expired copies and the offer to delete them, save and save as, each holding everything up to that point (part (n), as ruled again by the principal on 2026-12-12), save incremental, holding only what changed since the last of them (new part (p)), and the default name of each new file counted on from the prior one, which the person may edit (new part (q)), the container's fixed directory, the launcher and the twin's check that the directory is mapped; the choices made where the answers stopped ruled by the principal on 2026-12-11, 2026-12-12 and 2026-12-13; part (h), the session's length and encryption are not built.** |
