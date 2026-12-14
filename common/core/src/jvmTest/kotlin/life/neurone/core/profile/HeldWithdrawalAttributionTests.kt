@@ -214,6 +214,28 @@ class HeldWithdrawalAttributionTests {
         assertTrue(next.untouched(bo))
     }
 
+    // Another profile opened while the question is asked leaves it asked; answered then for the person now open, it is made for them.
+    // @verifies REQ-SW03-47#g
+    @Test fun openingAnotherProfileWhileTheQuestionIsAskedLeavesItAskedAndAnAnswerForThatPersonMakesItForThem() {
+        val install = install().apply { consenting() }
+        val alerts = Alerts()
+        install.withdrawWhileLocked(alerts, "2026-12-01")
+
+        val next = install.Run()
+        val app = App(next, alerts, "2026-12-05")
+        next.unlock()
+        open = bo
+        app.consent.personChanged()
+
+        assertTrue(app.consent.askWhoseWithdrawals.value, "the question stays until it is answered")
+        assertTrue(app.consent.researchConsent.blanketConsentGranted, "nothing is made for Bo before the answer")
+        app.consent.attributeHeldWithdrawals(bo)
+        assertFalse(app.consent.researchConsent.blanketConsentGranted, "made for Bo, who is open")
+        assertEquals(listOf("$bo-analytics"), app.queue.pending)
+        assertEquals(alerts.posted.map { it.first }, alerts.withdrawn)
+        assertTrue(next.untouched(ann))
+    }
+
     // On an install of one person no one is asked: the withdrawal is made at the unlock, keeps its day, and its reminder goes.
     // @verifies REQ-SW03-19#g
     @Test fun onAnInstallOfOnePersonAWithdrawalHeldWhileLockedIsMadeAtTheUnlockWithTheDayItWasAskedFor() {

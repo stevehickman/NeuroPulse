@@ -271,7 +271,16 @@ class ConsentStore(
             load()
             loaded = true
         }
-        lock?.onStateChanged { state -> if (state == PresenceState.LOCKED) forget() else reload() }
+        lock?.onStateChanged { state ->
+            if (state == PresenceState.LOCKED) {
+                forget()
+                // The question cannot be answered while locked; the next unlock asks it again. Another profile opened while it is
+                // asked leaves it asked (`personChanged` forgets the last person's state, not the question).
+                _askWhoseWithdrawals.value = false
+            } else {
+                reload()
+            }
+        }
     }
 
     /**
@@ -328,7 +337,6 @@ class ConsentStore(
 
     /** The lock closed: nothing of the person's consent stays decrypted in this store. */
     private fun forget() {
-        _askWhoseWithdrawals.value = false
         clinicianGrants = emptyList()
         researchConsent = ResearchConsentState()
         studyParticipations = emptyList()
