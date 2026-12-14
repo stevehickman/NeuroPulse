@@ -188,8 +188,8 @@ def reg(n: int, serial: str = "SN-1", market: str = "GB", expires: str = "2030-0
     key = key if key is not None else f"decode('{n:02x}' || repeat('ee', 31), 'hex')"
     return (
         "INSERT INTO warranty_registrations (warranty_token, serial_number, device_model, registered_name, "
-        "registered_email, registered_address, owner_public_key, market, warranty_expires, support_contact_ok) VALUES "
-        f"({tok(n)}, '{serial}', 'T1-HOME', {name}, {email}, {address}, {key}, '{market}', '{expires}', {contact});"
+        "registered_email, registered_address, owner_public_key, market, purchase_date, warranty_expires, support_contact_ok) VALUES "
+        f"({tok(n)}, '{serial}', 'T1-HOME', {name}, {email}, {address}, {key}, '{market}', '2026-01-01', '{expires}', {contact});"
     )
 
 
