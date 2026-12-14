@@ -15,6 +15,7 @@
  *                       no derivation from a PPG waveform (gap, NP-SIM-FW-001 §15).
  */
 #include "np_sim_bus.h"
+#include "np_sim_clock.h"
 
 #include "np_sw02_platform_hal.h"
 
@@ -69,7 +70,7 @@ float np_mod_vns_hal_get_hr_bpm(void)
     return read_float(NP_SIM_OP_VNS_HR, "vns_hr", m != NULL ? m->vns_hr_bpm : 0.0f, 0.0f);
 }
 
-uint32_t np_mod_vns_hal_now_ms(void) { return np_sim_now_ms(); }
+uint32_t np_mod_vns_hal_now_ms(void) { return np_sim_hub_now_ms(); }   /* the hub's clock (REQ-SIMFW-22) */
 
 np_hub_status_t np_mod_vns_hal_stim_set(uint8_t side, uint32_t freq_mhz, uint32_t amp_ua, uint16_t pw_us)
 {

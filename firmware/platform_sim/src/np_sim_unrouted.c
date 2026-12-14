@@ -9,6 +9,7 @@
  * REQ-SIMFW-02's census will replace this file with a route for each seam.
  */
 #include "np_sim_bus.h"
+#include "np_sim_clock.h"
 
 #include "np_sw02_platform_hal.h"
 #include "np_pbm_hal.h"
@@ -47,7 +48,7 @@ np_pbm_status_t np_pbm_hal_tia_gain_set(uint8_t slot, np_tia_gain_t g)
 void np_pbm_hal_shdr_log_fault(const np_pbm_shdr_fault_entry_t *e)
 { (void)e; unrouted(__func__); }
 void np_pbm_hal_zone_announce(uint8_t slot) { (void)slot; unrouted(__func__); }
-uint32_t np_pbm_hal_now_ms(void) { return np_sim_now_ms(); }
+uint32_t np_pbm_hal_now_ms(void) { return np_sim_hub_now_ms(); }   /* the hub's clock (REQ-SIMFW-22) */
 
 /* SPI to the safety MCU: np_sim_safety_link.c (OI-SIMFW-09).  With none attached it reports itself unrouted, as it did here. */
 
