@@ -21,7 +21,7 @@
  *
  * WHAT IT WRITES (REQ-FWHUB-126, REQ-FWHUB-127): only what the hub keeps.
  *   devices (1), one row          1 device_model, 2 hw_revision, 3 manufacture_date, 4 factory_id: the helmet's
- *                                 identity, from the caller.  5 session_count: np_session_count_load().
+ *                                 identity, from the caller.  5 session_count: np_log_session_count().
  *                                 6 usb_c_insertion_count: from the caller
  *   consumable_counts (15), one   1 electrode_tip_sessions ← kind 1 (electrode hydrogel)
  *   row, from np_cons_read()      2 vns_pad_sessions       ← kind 2 (VNS clip pads)
@@ -151,9 +151,10 @@ np_hub_status_t np_shdr_record_encode(const np_shdr_snapshot_t *s, uint8_t *out,
 
 /*
  * Build the record from what the hub keeps, then np_shdr_record_encode() it.
- *   - session_count from np_session_count_load(): NP_HUB_OK gives the count; NP_HUB_ERR_NOT_PRESENT (never
- *     committed: a new helmet) gives 0; any other status is returned as it is and nothing is built, because a
- *     wrong count would misorder the helmet's uploads (REQ-SHDR-14 (d)).
+ *   - session_count from np_log_session_count(), the count in force (REQ-FWHUB-123 (b)): the larger of the
+ *     Config record and the copy beside the SHDR log, as np_log_init() seeded it at bring-up, so the builder
+ *     runs after bring-up.  Never the Config record alone (np_session_count_load()), which lags after a failed
+ *     save, because a wrong count would misorder the helmet's uploads (REQ-SHDR-14 (d)).  A new helmet's is 0.
  *   - the consumable counts from np_cons_read() (4 × u32 little-endian, kind order).  A read that fails, or is
  *     short, leaves the consumable_counts table out.
  *   - the identity and the USB-C insertion count from the caller, because the hub keeps neither.  id or

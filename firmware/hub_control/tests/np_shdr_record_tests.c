@@ -2,10 +2,11 @@
  * np_shdr_record_tests — the SHDR fleet record (REQ-FWHUB-125 to REQ-FWHUB-127; NP-FW-HUB-001 §6.12; OI-FLEET-02)
  * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
  *
- * Linked for real: np_shdr_record.c.  Doubles: np_session_count_load() and np_cons_read(), so each test sets what
- * the two stores answer (np_cfg_store_tests and np_consumables_tests test the stores themselves).  Each double
- * leaves its value in the caller's buffer whatever it answers, so a builder that took a count from a read that
- * failed would be seen.
+ * Linked for real: np_shdr_record.c.  Doubles: np_log_session_count() (the count in force, REQ-FWHUB-123) and
+ * np_cons_read(), so each test sets what they answer (np_session_log's and np_consumables' own tests test them).
+ * np_cons_read()'s double leaves its counts in the caller's buffer whatever it answers, so a builder that took the
+ * counts from a read that failed would be seen.  np_session_count_load() is doubled too, answering a count behind
+ * the one in force and counting its calls, so a builder that read the Config record alone would be seen.
  *
  * The record is read back by walk(), a reader of §6.12 for the two tables the hub writes, written from the section
  * and not from the encoder: it refuses what §6.12 refuses, a table or column the hub does not write, and a negative
@@ -27,6 +28,7 @@
 
 #include "np_consumables.h"
 #include "np_session_count.h"
+#include "np_session_log.h"
 #include "np_shdr_record.h"
 
 #ifndef NP_SHDR_GOLDEN_JSON
@@ -79,16 +81,24 @@ static bool all_byte(const uint8_t *p, size_t n, uint8_t v)
 
 /* ── Doubles ────────────────────────────────────────────────────────────── */
 
-static np_hub_status_t g_count_status;
-static uint32_t        g_count_value;
+static uint32_t        g_log_count;        /* the count in force, np_log_session_count() */
+static np_hub_status_t g_config_status;    /* the Config record, np_session_count_load(): never the record's source */
+static uint32_t        g_config_count;
+static unsigned        g_config_loads;
+
+uint32_t np_log_session_count(void)
+{
+    return g_log_count;
+}
 
 np_hub_status_t np_session_count_load(uint32_t *out)
 {
+    g_config_loads++;
     if (out == NULL) {
         return NP_HUB_ERR_INVALID_ARG;
     }
-    *out = g_count_value;   /* left whatever the answer */
-    return g_count_status;
+    *out = g_config_count;   /* behind the count in force, as after a failed save */
+    return g_config_status;
 }
 
 static np_hub_status_t g_cons_status;
@@ -116,8 +126,10 @@ np_hub_status_t np_cons_read(uint8_t *buf, size_t cap, size_t *len_out)
 /* Both stores readable, holding GOLDEN[0]'s values. */
 static void stores_reset(void)
 {
-    g_count_status = NP_HUB_OK;
-    g_count_value = 1234u;
+    g_log_count = 1234u;
+    g_config_status = NP_HUB_OK;
+    g_config_count = 1200u;   /* a Config record behind the count in force (REQ-FWHUB-123 (b)) */
+    g_config_loads = 0u;
     g_cons_status = NP_HUB_OK;
     g_cons_counts[0] = 1u;   /* intranasal sleeves */
     g_cons_counts[1] = 3u;   /* electrode hydrogel */
@@ -739,14 +751,14 @@ static void test_the_devices_row_carries_identity_session_count_and_insertions(v
           "the builder, given GOLDEN[0]'s identity and insertions with its counts in the stores, writes its record");
 
     stores_reset();
-    g_count_value = 0x00ABCDEFu;
+    g_log_count = 0x00ABCDEFu;
     ins = 0x00123456u;
     check(np_shdr_record_build(&GOLDEN[3].s.identity, &ins, rec, sizeof rec, &len) == NP_HUB_OK, "builds");
     walk(rec, len, &w);
     check(w.ok && text_is(rec, &w, 1u, 1u, MODEL_32) && text_is(rec, &w, 1u, 2u, HW_REVISION_16) &&
           date_is(rec, &w, 9999u, 12u) && text_is(rec, &w, 1u, 4u, FACTORY_ID_16),
           "device_model, hw_revision, manufacture_date and factory_id are the caller's identity");
-    check(int_is(rec, &w, 1u, 5u, 0x00ABCDEFu), "session_count is np_session_count_load()'s");
+    check(int_is(rec, &w, 1u, 5u, 0x00ABCDEFu), "session_count is np_log_session_count()'s, the count in force");
     check(int_is(rec, &w, 1u, 6u, 0x00123456u), "usb_c_insertion_count is the caller's");
 }
 
@@ -880,7 +892,7 @@ static void test_a_value_the_record_cannot_carry_refuses_it_whole(void)
     /* The same through the builder: a stored count above the maximum refuses the whole record. */
     stores_reset();
     ins = 56u;
-    g_count_value = 2147483648u;
+    g_log_count = 2147483648u;
     memset(buf, 0xA5, sizeof buf);
     len = 77u;
     check(np_shdr_record_build(&GOLDEN[0].s.identity, &ins, buf, sizeof buf, &len) == NP_HUB_ERR_INVALID_ARG &&
@@ -947,34 +959,44 @@ static void test_a_buffer_the_record_does_not_fit_is_left_zeroed(void)
 }
 
 /* @verifies REQ-FWHUB-126#e */
-static void test_a_session_count_the_store_cannot_read_builds_no_record(void)
+static void test_the_session_count_is_the_one_in_force(void)
 {
-    static const np_hub_status_t UNREADABLE[] = {
-        NP_HUB_ERR_STORE_IO, NP_HUB_ERR_STORE_INTEGRITY, NP_HUB_ERR_STORE_BUSY, NP_HUB_ERR_GENERIC,
-        NP_HUB_ERR_INVALID_ARG,
+    static const np_hub_status_t CONFIG_UNREADABLE[] = {
+        NP_HUB_ERR_STORE_IO, NP_HUB_ERR_STORE_INTEGRITY, NP_HUB_ERR_STORE_BUSY, NP_HUB_ERR_NOT_PRESENT,
     };
     uint8_t buf[NP_SHDR_REC_MAX_LEN];
-    size_t len;
+    size_t len = 0u;
     walk_t w;
     const uint32_t ins = 56u;
 
-    for (size_t i = 0u; i < COUNT_OF(UNREADABLE); i++) {
+    /* A Config commit that failed before a restart leaves the copy beside the SHDR log ahead: the record carries the
+     * count in force, never the Config record's lower one, and the builder does not read the Config record at all. */
+    stores_reset();
+    g_config_count = 5u;
+    g_log_count = 9u;
+    check(np_shdr_record_build(&GOLDEN[0].s.identity, &ins, buf, sizeof buf, &len) == NP_HUB_OK, "builds");
+    walk(buf, len, &w);
+    check(w.ok && int_is(buf, &w, 1u, 5u, 9u), "the Config record behind the count in force: session_count 9, not 5");
+    check(g_config_loads == 0u, "the builder reads the count in force, not the Config record");
+
+    /* The Config record's state decides nothing: the count in force already took it into account at bring-up. */
+    for (size_t i = 0u; i < COUNT_OF(CONFIG_UNREADABLE); i++) {
         stores_reset();
-        g_count_status = UNREADABLE[i];
-        memset(buf, 0xA5, sizeof buf);
-        len = 77u;
+        g_config_status = CONFIG_UNREADABLE[i];
+        g_log_count = 12u;
+        len = 0u;
         const np_hub_status_t st = np_shdr_record_build(&GOLDEN[0].s.identity, &ins, buf, sizeof buf, &len);
-        checkf(st == UNREADABLE[i] && len == 0u && all_zero(buf, sizeof buf),
-               "the session count store answers %d: that status, no record, the buffer zeroed", (int)UNREADABLE[i]);
+        walk(buf, len, &w);
+        checkf(st == NP_HUB_OK && w.ok && int_is(buf, &w, 1u, 5u, 12u),
+               "a Config record answering %d: the record carries the count in force, 12", (int)CONFIG_UNREADABLE[i]);
     }
 
     stores_reset();
-    g_count_status = NP_HUB_ERR_NOT_PRESENT;
-    g_count_value = 77u;   /* left in the out-argument: the builder must not use it */
+    g_log_count = 0u;
     len = 0u;
     check(np_shdr_record_build(&GOLDEN[0].s.identity, &ins, buf, sizeof buf, &len) == NP_HUB_OK, "builds");
     walk(buf, len, &w);
-    check(w.ok && int_is(buf, &w, 1u, 5u, 0u), "a count never committed (a new helmet): session_count 0");
+    check(w.ok && int_is(buf, &w, 1u, 5u, 0u), "a new helmet, no session yet: session_count 0");
 }
 
 /* ── REQ-FWHUB-127: the consumable counts ──────────────────────────────── */
@@ -1076,7 +1098,7 @@ int main(void)
     test_no_identity_or_insertion_count_builds_nothing();
     test_a_value_the_record_cannot_carry_refuses_it_whole();
     test_a_buffer_the_record_does_not_fit_is_left_zeroed();
-    test_a_session_count_the_store_cannot_read_builds_no_record();
+    test_the_session_count_is_the_one_in_force();
 
     test_the_kept_counts_are_written_by_kind();
     test_an_unreadable_consumables_record_leaves_the_table_out();

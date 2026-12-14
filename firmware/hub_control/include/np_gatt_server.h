@@ -75,8 +75,10 @@
  * (Bluetooth Core v5.3 Vol 3 Part F §3.2.9).  The apps cut the upload at this size (BleTransfer.MAX_WRITE_SIZE). */
 #define NP_GATT_STREAM_WRITE_MAX 512u
 
-/* Largest value any characteristic here carries (CVNS_FAULT_STATUS, 36 B). */
-#define NP_GATT_VALUE_MAX     36u
+/* Largest value any characteristic here carries (CVNS_FAULT_STATUS, 84 B: four records of a 16-byte session ID and
+ * four bytes, REQ-FWHUB-122).  Above the default ATT_MTU, as the 36-byte frame before it was: a notification goes
+ * whole or not at all (np_gatt_hal_notify), and the app reads the value on connect. */
+#define NP_GATT_VALUE_MAX     84u
 
 /* ── ATT results (Bluetooth Core v5.3 Vol 3 Part F §3.4.1.1) ──────────────────
  * What np_gatt_on_read()/np_gatt_on_write() return; the platform passes the

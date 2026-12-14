@@ -1297,3 +1297,134 @@ test('end to end: after a session the hub\'s status reports each partition as a 
   assert.strictEqual(parts.get('uhdr').files, 1, 'the session left one UHDR file');
   assert.ok(parts.get('shdr').shdr_bytes > 0, 'and bytes in the SHDR log');
 });
+
+// @verifies REQ-SIMFW-12 REQ-SIMFW-22#d
+test('a clock scenario is a whitelisted name and a rate the client gives; none has a figure of its own', () => {
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread', num: 9, den: 10 }), ['clock_scenario lsi_spread 9 10']);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'hub_drift', num: 1000050, den: 1000000 }), ['clock_scenario hub_drift 1000050 1000000']);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'clock_exact' }), ['clock_exact']);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'clock_status' }), ['clock_status']);
+  const hostile = [
+    { type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread' },                       // no figure: none is built in
+    { type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread', num: 9 },
+    { type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread', num: 0, den: 10 },      // a stopped clock is not a rate
+    { type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread', num: 9, den: 0 },
+    { type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread', num: 9.5, den: 10 },
+    { type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread', num: 4294967296, den: 1 },
+    { type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread\nquit', num: 9, den: 10 },
+    { type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'tim2_drift', num: 9, den: 10 },
+  ];
+  for (const m of hostile) assert.throws(() => messageToLines(m), BridgeError, JSON.stringify(m).slice(0, 80));
+});
+
+// @verifies REQ-SIMFW-12 REQ-SIMFW-21#j,m
+test('a save is asked for by command; the id goes as checked hex, a delete by index, and no command names a directory', () => {
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'save_id', id: 'bench-7' }), ['save_id 62656e63682d37']);
+  for (const cmd of ['save', 'save_as', 'save_incremental', 'save_status', 'saved_list']) {
+    assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd }), [cmd]);
+  }
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'saved_delete', index: 3 }), ['saved_delete 3']);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'save_id', id: 'x'.repeat(228) }), [`save_id ${'78'.repeat(228)}`]);
+  const hostile = [
+    { type: 'FW_COMMAND', cmd: 'save_id', id: '' },
+    { type: 'FW_COMMAND', cmd: 'save_id', id: 'x'.repeat(229) },                  // no room for it and the time in a file name
+    { type: 'FW_COMMAND', cmd: 'save_id', id: '../up' },
+    { type: 'FW_COMMAND', cmd: 'save_id', id: 'a/b' },
+    { type: 'FW_COMMAND', cmd: 'save_id', id: 'bench\nquit' },
+    { type: 'FW_COMMAND', cmd: 'save_id', id: 'café' },
+    { type: 'FW_COMMAND', cmd: 'save_id', id: 7 },
+    { type: 'FW_COMMAND', cmd: 'save_id' },
+    { type: 'FW_COMMAND', cmd: 'saved_delete', index: -1 },
+    { type: 'FW_COMMAND', cmd: 'saved_delete', index: 'notes.npsim' },          // a copy is named by its place in the listing, never by a name
+    { type: 'FW_COMMAND', cmd: 'saved_delete' },
+    { type: 'FW_COMMAND', cmd: 'save_dir', dir: '/tmp' },                         // there is no such command
+    { type: 'FW_COMMAND', cmd: 'save_retention', retention: '1d' },
+  ];
+  for (const m of hostile) assert.throws(() => messageToLines(m), BridgeError, JSON.stringify(m).slice(0, 80));
+});
+
+// @verifies REQ-SIMFW-12 REQ-SIMFW-21#j,q
+test('a save, a save as or a save incremental may give its file a name, which goes as checked hex; nothing else of the name is passed', () => {
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'save', name: 'ABC' }), ['save 414243']);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'save_as', name: 'XYZ-007' }), ['save_as 58595a2d303037']);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'save_incremental', name: 'Run.npsim' }), ['save_incremental 52756e2e6e7073696d']);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'save_as', name: 'x'.repeat(249) }), [`save_as ${'78'.repeat(249)}`]);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'save_as', name: `${'x'.repeat(249)}.npsim` }),
+    [`save_as ${'78'.repeat(249)}2e6e7073696d`], 'the extension a person types is not counted against the name');
+  const hostile = [
+    { type: 'FW_COMMAND', cmd: 'save', name: '' },
+    { type: 'FW_COMMAND', cmd: 'save_as', name: 'x'.repeat(250) },                // no room for it and the extension in a file name
+    { type: 'FW_COMMAND', cmd: 'save_as', name: '.hidden' },
+    { type: 'FW_COMMAND', cmd: 'save_as', name: '-dash' },
+    { type: 'FW_COMMAND', cmd: 'save_as', name: '.npsim' },
+    { type: 'FW_COMMAND', cmd: 'save_incremental', name: '../up' },
+    { type: 'FW_COMMAND', cmd: 'save_incremental', name: 'a/b' },
+    { type: 'FW_COMMAND', cmd: 'save_incremental', name: 'with space' },
+    { type: 'FW_COMMAND', cmd: 'save_incremental', name: 'run\nquit' },
+    { type: 'FW_COMMAND', cmd: 'save_incremental', name: 'café' },
+    { type: 'FW_COMMAND', cmd: 'save', name: 7 },
+    { type: 'FW_COMMAND', cmd: 'save', name: null },
+  ];
+  for (const m of hostile) assert.throws(() => messageToLines(m), BridgeError, JSON.stringify(m).slice(0, 80));
+});
+
+// @verifies REQ-SIMFW-21#p,q
+test('end to end: a save names its file, a save as and a save incremental count on from it, and the list marks the increment', { skip: !BIN }, async () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const { spawn } = require('node:child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'np-sim-save-'));
+  const spawnFn = (bin, args, opts) => spawn(bin, args, { ...opts, env: { ...process.env, NP_SIM_SAVE_DIR: dir } });
+  const bridge = new FwBridge({ bin: BIN, spawnFn }).start();
+  const seen = [];
+  bridge.on('message', (m) => seen.push(m.event));
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'save_id', id: 'bench-7' });
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'save', name: 'ABC' });
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'save_as' });
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'save_incremental' });
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'saved_list' });
+  await wait(400);
+  bridge.stop();
+  await wait(100);
+  const wrote = seen.filter((e) => e.ev === 'save_state' && e.code === 0 && e.wrote).map((e) => [e.cmd, e.wrote]);
+  assert.deepStrictEqual(wrote, [['save', 'ABC.npsim'], ['save_as', 'ABC-001.npsim'], ['save_incremental', 'ABC-002.npsim']]);
+  assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['ABC-001.npsim', 'ABC-002.npsim', 'ABC.npsim']);
+  const last = seen.filter((e) => e.ev === 'save_state').pop();
+  assert.deepStrictEqual([last.open_name, last.next_name], ['ABC-001.npsim', 'ABC-003.npsim'], 'the save as file stays open; the next default counts on');
+  const listed = seen.filter((e) => e.ev === 'saved_copy').map((e) => [e.name, e.incremental]);
+  assert.deepStrictEqual(listed, [['ABC-001.npsim', false], ['ABC-002.npsim', true], ['ABC.npsim', false]], 'the list marks the increment');
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+// @verifies REQ-SIMFW-21#j REQ-SIMFW-22#b
+test('end to end: a save by command writes a copy named by the id to the directory set at launch, and a scenario moves one clock', { skip: !BIN }, async () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const { spawn } = require('node:child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'np-sim-save-'));
+  const spawnFn = (bin, args, opts) => spawn(bin, args, { ...opts, env: { ...process.env, NP_SIM_SAVE_DIR: dir } });
+  const bridge = new FwBridge({ bin: BIN, spawnFn }).start();
+  const seen = [];
+  bridge.on('message', (m) => seen.push(m.event));
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'save_id', id: 'bench-7' });
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'save' });
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread', num: 9, den: 10 });
+  await wait(400);
+  bridge.stop();
+  await wait(100);
+  const saved = seen.filter((e) => e.ev === 'save_state' && e.cmd === 'save');
+  assert.strictEqual(saved.length, 1);
+  assert.strictEqual(saved[0].code, 0, 'the save was made');
+  const files = fs.readdirSync(dir);
+  assert.strictEqual(files.length, 1, 'one file in the directory set at launch');
+  assert.match(files[0], /^bench-7-\d{8}T\d{6}\.\d{3}Z\.npsim$/, 'named by the id and the time');
+  const clock = seen.find((e) => e.ev === 'clock_state' && e.cmd === 'clock_scenario');
+  const lsi = clock.domains.find((d) => d.name === 'lsi');
+  assert.deepStrictEqual([lsi.scenario, lsi.num, lsi.den, lsi.exact], ['lsi_spread', 9, 10, false], 'the LSI runs at the rate given');
+  assert.ok(clock.domains.filter((d) => d.name !== 'lsi').every((d) => d.exact), 'and every other clock is exact');
+  fs.rmSync(dir, { recursive: true, force: true });
+});

@@ -14,7 +14,7 @@
 #include <string.h>
 
 #include "np_consumables.h"
-#include "np_session_count.h"
+#include "np_session_log.h"
 
 /* 'N' 'P' 'S' 'R' (§6.12). */
 static const uint8_t REC_MAGIC[4] = { 0x4Eu, 0x50u, 0x53u, 0x52u };
@@ -268,7 +268,6 @@ np_hub_status_t np_shdr_record_build(const np_shdr_identity_t *id, const uint32_
     np_shdr_snapshot_t snap;
     uint8_t cons[NP_CONS_WIRE_LEN];
     size_t cons_len = 0u;
-    np_hub_status_t st;
 
     if (id == NULL || usb_c_insertions == NULL) {
         return refuse(NP_HUB_ERR_NOT_PRESENT, out, cap, len_out);   /* the hub keeps neither */
@@ -281,12 +280,10 @@ np_hub_status_t np_shdr_record_build(const np_shdr_identity_t *id, const uint32_
     snap.identity = *id;
     snap.usb_c_insertion_count = *usb_c_insertions;
 
-    st = np_session_count_load(&snap.session_count);
-    if (st == NP_HUB_ERR_NOT_PRESENT) {
-        snap.session_count = 0u;      /* never committed: a new helmet */
-    } else if (st != NP_HUB_OK) {
-        return refuse(st, out, cap, len_out);
-    }
+    /* The count in force (REQ-FWHUB-123 (b)): the larger of the Config record and the copy beside the SHDR log, as
+     * np_log_init() seeded it at bring-up.  Never the Config record alone, which lags after a failed save, because a
+     * wrong count would misorder the helmet's uploads (REQ-SHDR-14 (d)).  A new helmet's is 0. */
+    snap.session_count = np_log_session_count();
 
     /* A failed or short read leaves the table out (consumables_known stays false), never sent as zeros. */
     memset(cons, 0, sizeof cons);
