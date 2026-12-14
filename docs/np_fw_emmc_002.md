@@ -4,7 +4,7 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 53
+**Revision:** 54
 
 **Date:** 2026-12-12
 
@@ -1120,7 +1120,14 @@ slot with files is refused until it has.
 
 ---
 
-## §D — Scratch Partition Encryption for Research Anonymisation
+## §D — Scratch Partition Encryption for Research Anonymisation — RETIRED
+
+> **Rev 54 (2026-12-12) — §D is retired.** Its only user, the hub's research module (`firmware/anon/`,
+> `REQ-SW02-01`), is removed (`NP-FW-ANON-001` `OI-ANON-07`), and so is the bootloader's §D.6 check of `SNVS_LPGPR2`,
+> a flag only that module set. The Scratch partition keeps its other use, OTA staging, and the bootloader still erases it
+> on every boot (`EMMC-SCR-01`). D.1 to D.6 are kept below as they were, for the record. The two invariants of §D.5 (no
+> partial extract; always tear down) bind the engine in the app (`NP-FW-ANON-001` §2). §D.7 raises `ECR-EMMC-003`, which
+> retires `NP-FW-EMMC-001` §15 in the same way.
 
 > **Rev 53 (2026-12-12) — §D has no research user now.** The user ruled on 2026-12-11 that research
 > anonymisation runs in the app, not on the hub (`NP-FW-ANON-001` §1, §2; brief
@@ -1211,6 +1218,20 @@ An `anon_in_progress` flag is set in SNVS_LPGPR2 at step D.5.1 and cleared at D.
 > control. The bootloader erases Scratch on **every** boot (`EMMC-SCR-01`, `zero_scratch_partition()`),
 > and item 2 holds whatever the flag says. The flag is redundant for power loss, not wrong, and no
 > change is needed beyond this statement.
+
+### D.7 `ECR-EMMC-003`: `NP-FW-EMMC-001` §15 retired (added Rev 54)
+
+**`ECR-EMMC-003`** — raised against `NP-FW-EMMC-001`, which is a `.docx` and therefore not edited here (`OI-CONV-04`),
+on the `ECR-EMMC-001` pattern. Research anonymisation runs in the person's app, in memory (`NP-FW-ANON-001` §1, §2; the
+user, 2026-12-11), so nothing on the hub uses the Scratch partition for research (`NP-FW-ANON-001` `OI-ANON-07`).
+
+| Clause | Was | Becomes | Decision |
+|---|---|---|---|
+| §15 `EMMC-RES-01` to `EMMC-RES-03` | The research anonymisation workflow uses the Scratch partition as a temporary workspace: the firmware copies the consented UHDR elements to Scratch, transforms them there, sends the extract from it and erases it | Retired: *"Research anonymisation runs in the person's app, in memory, with the person present (`NP-FW-ANON-001` §2). The hub runs none and stages no research data in Scratch. What these clauses required of a run (only the anonymised extract leaves; withdrawing consent blocks every future extract) binds the engine (`NP-FW-ANON-001` §2, §8.2; `CLAUDE.md` §5.3)."* | `OI-ANON-07` |
+| §10 `EMMC-SCR-01`, its list of uses | *"On-device research anonymization workspace (§15): Argon2id output and anonymized extract assembly happen in Scratch; cleared immediately after transmission."* | The bullet is deleted. OTA staging stays a use, and zero-on-boot is unchanged | `OI-ANON-07` |
+| §16, processor ownership | *Research anonymization engine · i.MX RT1062 main processor · Class B* | *Research anonymisation engine · the app (`common/npps-core`, `NP-SW-001` `SW03-M03`), not the main processor · SW-03 Class B* | `OI-ANON-07` |
+
+§10's other uses (UHDR key rotation staging, EDF+ export staging) are not this ECR's.
 
 ---
 
@@ -2010,6 +2031,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 51 | 2026-12-11 | **§C.8.8: the receipt table is cleared at disconnect by the link layer, as wired in `np_gatt_server.c` (#1146, `REQ-FWHUB-102` (k)); the note that the call was not wired is removed. Nothing else changes.** |
 | 52 | 2026-12-11 | **§F.1 item 5: the IRLT dose counter no longer "resets at midnight UTC". The headset keeps no clock (`CLAUDE.md` §4.5), so the day's total is kept in the app from session history (`OI-HLIM-01` Q3 A); the item still requires that IRLT never run past the daily IEC 62471 limit, and records as not decided what enforces it, since the app is not the safety boundary and an Autonomous session is counted by no app (`OI-HLIM-12`). §F.2's comment follows. IRLT stays compiled out; no limit changes.** |
 | 53 | 2026-12-12 | **§D: a callout that §D has no research user now, since the engine runs in the app (the user, 2026-12-11; `NP-FW-ANON-001` §1, §2); retiring the built code is `NP-FW-ANON-001` `OI-ANON-07`, and the two invariants of §D.5 carry over to the app. Nothing in §D changes.** |
+| 54 | 2026-12-12 | **§D retired: research anonymisation runs in the app, in memory, and firmware/anon/ is removed (NP-FW-ANON-001 OI-ANON-07). New §D.7 raises ECR-EMMC-003 against NP-FW-EMMC-001: §15 (EMMC-RES-01 to -03) retired, the §10 EMMC-SCR-01 research bullet deleted and the §16 ownership row moved to the app. The Scratch partition stays for OTA staging and is still erased on every boot (EMMC-SCR-01).** |
 
 Open items created by this document:
 

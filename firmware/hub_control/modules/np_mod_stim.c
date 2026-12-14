@@ -259,10 +259,11 @@ np_hub_status_t np_mod_stim_control(uint8_t slot, const void *params, uint16_t l
                 (void)np_mod_stim_hal_dc_ramp(st->site_a, st->site_b, 0U, STIM_MIN_RAMP_S);
                 np_safety_spi_request_disable(NP_SAFETY_EN_TDCS);
                 np_safety_spi_set_channel_current(NP_SAFETY_CH_TDCS, 0U);
-                /* OI-FMEA-09: the cross-check is told of that 30 s ramp to zero, so the previous level stays its
-                 * bound for 30 s, although the line is cut at the next heartbeat (above). */
-                np_stim_xcheck_commanded(NP_SAFETY_CH_TDCS, 0U,
-                                         STIM_MIN_RAMP_S * 1000U);
+                /* OI-FMEA-09: the cross-check is told of the cut, not of that ramp.  The previous level stays its bound
+                 * only until the line goes (NP_STIM_XCHECK_CUT_HOLD_MS), and a pause's ramp-down bound ends there too;
+                 * after that, delivery above zero is a driver the cut did not stop.  It used to be told of the 30 s
+                 * ramp, and held the previous level that long with the line already off. */
+                np_stim_xcheck_cut(NP_SAFETY_CH_TDCS);
             }
             st->active = false;
             st->phase  = TD_IDLE;

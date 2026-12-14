@@ -442,6 +442,20 @@
 #define NP_STIM_XCHECK_FLOOR_UA         100U  /* µA absolute floor — PLACEHOLDER */
 #define NP_STIM_XCHECK_CONSECUTIVE      3U    /* snapshots (1 s apart) — PLACEHOLDER */
 
+/* After a stop the cross-check holds the previous level this long and no longer (np_stim_xcheck_cut()): until the safety
+ * MCU takes the line away.  A stop withdraws the channel's enable request, and
+ *   - the withdrawn request goes out on the next heartbeat, at most NP_SAFETY_HEARTBEAT_MS later: the heartbeat task sends
+ *     the requested mask on every beat, at that period (np_hub_control_main.c, vTaskDelayUntil);
+ *   - the MCU drops the line within NP_SAFETY_CUTOFF_MS of that beat.  It polls for a beat and checks its watchdog in the
+ *     same loop pass and writes every enable line at that pass's end (np_safety_main.c, np_gpio_mgr_apply), so the cutoff
+ *     bound CLAUDE.md §4.2 and NP-DT-001 DI-SAFE-02 set for a watchdog expiry holds for a withdrawn request too.  The bound
+ *     is specified, not measured (NP-FMEA-001 OI-FMEA-01 measures it on the bench).
+ * The hold is derived, so it moves with either figure.  Once the line is off the bound is the commanded zero.  What the
+ * read-back may show after that (the output falling to zero, the sense path settling) has no derivation or measurement, so
+ * no allowance is made for it: OI-FMEA-09 (5). */
+#define NP_SAFETY_CUTOFF_MS             50U
+#define NP_STIM_XCHECK_CUT_HOLD_MS      (NP_SAFETY_HEARTBEAT_MS + NP_SAFETY_CUTOFF_MS)
+
 /* SHDR event code for np_log_shdr_fault(): delivered stimulation current
  * exceeded commanded on this slot.  A flag only: no current, no magnitude, no
  * timestamp (the logger discards session_ms for every caller).  Distinct from

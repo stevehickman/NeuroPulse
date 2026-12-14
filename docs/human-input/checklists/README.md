@@ -12,6 +12,19 @@ recipients of a request already listed were not derived again.
 **Updated 2026-12-11** for the principal's rulings of that day on `OI-PRIV-80` (2), `OI-PRIV-64`, `OI-BACKUP-02` and
 `OI-EDF-01`, which also answer `OI-PRIV-09` Q8: those entries are ticked or moved, and the counts taken again.
 
+**Updated 2026-12-11** against `main` at `13c1d29cd` (158 requests): `NP-FW-ANON-001`, raised and answered that day
+(#1420), is added to the answered requests below, and `OI-SIMFW-71`'s new §15 (`OI-SIMFW-72`, answered that day, #1419)
+is noted there. Neither leaves a question open, so no list changes. `OI-PRIV-115`'s brief now says the engine runs in
+the app; its questions stand, and its entries are unchanged.
+
+**Updated 2026-12-13** against `main` at `a01f1d3bc` (158 requests): `OI-SIMFW-27`'s premise was corrected 2026-12-12
+(a stop cuts tDCS at once; only a pause ramps it, #1433), and its entries on the Safety and Risk lists say so. No request
+changed state.
+
+**Updated 2026-12-13** after a full cross-check of all 158 requests against every list, on `main` at `00be3bdde`: every
+open request is on a list, and every tick matches its request. One gap closed: `OI-PRIV-99`, addressed to counsel "with the
+principal", was on the Regulatory list only, and is now on the principal's too (46 waiting).
+
 ## How the lists were built
 
 - **A request is answered** when every question it asks has a recorded ruling, from the principal or from the
@@ -51,7 +64,7 @@ recipients of a request already listed were not derived again.
 
 | Recipient type | Requests waiting | Of them, partly answered | Checklist |
 |---|---|---|---|
-| The principal | 45 | 12 | [principal.md](principal.md) |
+| The principal | 46 | 12 | [principal.md](principal.md) |
 | Safety (safety lead, embedded safety team, safety MCU owner) | 28 | 4, plus 1 answered with a review owed | [safety.md](safety.md) |
 | Clinical (clinical reviewer or adviser, Clinical/HFE) | 24 | 4 | [clinical.md](clinical.md) |
 | Regulatory (the regulatory lead or reviewer, and counsel) | 22 | 6, plus 1 answered with a legal view still asked | [regulatory.md](regulatory.md) |
@@ -80,7 +93,8 @@ The snapshot's calls are kept. In the 2026-12-11 refresh an entry moved only whe
 so plainly, and each request the snapshot did not list was placed by its status line: one that opens with `ANSWERED` is
 answered, one that records any answer or ruling is partly answered, and any other is not answered.
 
-**Answered: every question ruled (60).**
+**Answered: every question ruled (61).**
+[`NP-FW-ANON-001`](../np-fw-anon-001-engine-placement.md) (2026-12-11, after the refresh),
 [`NP-QMS-DC-001`](../np-qms-dc-001-revision-assignment.md),
 [`OI-ANALYTICS-03` (pin)](../oi-analytics-03-pin-mechanism.md),
 [`OI-ANALYTICS-03` (query archive)](../oi-analytics-03-query-archive.md),
@@ -135,7 +149,7 @@ answered, one that records any answer or ruling is partly answered, and any othe
 [`OI-RESET-05`](../oi-reset-05-config-survives-reset.md),
 [`OI-SIMFW-04`](../oi-simfw-04-time-model.md),
 [`OI-SIMFW-05`](../oi-simfw-05-storage-block-device.md),
-[`OI-SIMFW-71`](../oi-simfw-71-secure-channel-design.md),
+[`OI-SIMFW-71`](../oi-simfw-71-secure-channel-design.md) (§15, `OI-SIMFW-72`, answered 2026-12-11),
 [`OI-SVC-07`](../oi-svc-07-module-replacement.md),
 [`OI-SWCI-10`](../oi-swci-10-build-all-red.md),
 [`OI-SWCI-54`](../oi-swci-54-main-ruleset.md),
