@@ -111,7 +111,10 @@ fun NeurOneApp(services: AppServices) {
                 SimulatedHubNotice(services)
                 StorageNotice(services)
                 UnreadableHealthDataNotice(services)
-                PresenceGate(services) { Root(services) }
+                PresenceGate(services) {
+                    Root(services)
+                    HeldWithdrawalsQuestion(services)
+                }
             }
         }
     }
@@ -186,8 +189,34 @@ private fun UnreadableHealthDataNotice(services: AppServices) {
 
 const val UNREADABLE_HEALTH_DATA_NOTICE_TAG = "unreadable_health_data_notice"
 
+/**
+ * Whose state is shown (`REQ-SW03-47` (a), (b)): with no profile open, the person chooses theirs or adds one before anything of a person's
+ * is collected or shown; with one open, that person's own onboarding and then the app, composed afresh for each person so no screen
+ * keeps another person's state.
+ */
 @Composable
 private fun Root(services: AppServices) {
+    val openId by services.openProfile.idFlow.collectAsState()
+    val id = openId
+    if (id == null) {
+        val hub by services.gattManager.hubIdentifier.collectAsState()
+        Box(Modifier.windowInsetsPadding(bottomInsets(services.platform))) {
+            ProfilesScreen(
+                store = services.limitsStore,
+                onDone = {},
+                choosing = true,
+                onRemove = { services.removeProfile(it) },
+                stealthLockedByOwner = services.stealthForbidden(hub),
+            )
+        }
+        return
+    }
+    androidx.compose.runtime.key(id) { PersonRoot(services) }
+}
+
+/** The open person's onboarding gates, then the app: the age declaration, the biometric release and research consent are each person's own. */
+@Composable
+private fun PersonRoot(services: AppServices) {
     val kv = services.keyValueStore
     var ageConfirmed by remember { mutableStateOf(kv.getBoolean(PersistedKeys.AGE_CONFIRMED_KEY)) }
     // An install that accepted before the shown flag existed has answered.

@@ -133,7 +133,7 @@ class ScreenCaptureTest {
     @Test
     fun theAppHandsTheHostsSwitchToItsScreens() = runComposeUiTest {
         // Past the age gate and the biometric release, the app opens on the research-consent screen, which holds the window.
-        val kv = InMemoryKeyValueStore().apply {
+        val kv = InMemoryKeyValueStore().forThePerson {
             putBoolean(PersistedKeys.AGE_CONFIRMED_KEY, true)
             putBoolean(OnboardingKeys.BIPA_SHOWN, true)
         }
