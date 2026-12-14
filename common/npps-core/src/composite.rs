@@ -188,7 +188,7 @@ fn place(composite: &Value, members: &Map<String, Value>) -> R<(Vec<Block>, Vec<
         let natural = (member["timingMode"]["type"] == "duration").then(|| member["timingMode"]["seconds"].as_f64()).flatten();
         let length = match (layer["durationSeconds"].as_f64(), natural) {
             (Some(d), Some(n)) if d > n => {
-                return Err(format!("Composite layer \"{name}\" runs for {d} s, longer than its protocol's {n} s. A layer is cut short, never repeated or stretched."))
+                return Err(format!("Composite layer \"{name}\" runs for {d} s, longer than its protocol's {n} s. A layer is never repeated or stretched."))
             }
             (Some(d), _) => d,
             (None, Some(n)) => n,
