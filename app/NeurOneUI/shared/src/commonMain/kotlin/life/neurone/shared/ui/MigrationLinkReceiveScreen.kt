@@ -42,7 +42,7 @@ import org.jetbrains.compose.resources.stringResource
 fun MigrationLinkReceiveScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier = Modifier) {
     // Kept out of screenshots, screen recording and the app switcher while on show (REQ-SW03-36 (b)).
     KeepOffScreenCapture()
-    val model = remember { LinkReceiveModel(app.platform.linkTransport, app.keyValueStore, app.migrationItems) }
+    val model = remember { LinkReceiveModel(app.platform.linkTransport, app.installStore, app.migrationItems) }
     val step by model.step.collectAsState()
     val scope = rememberCoroutineScope()
 

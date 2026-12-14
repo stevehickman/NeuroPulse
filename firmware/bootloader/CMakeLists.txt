@@ -343,7 +343,8 @@ if(NP_BUILD_TESTS)
         PROPERTIES COMPILE_OPTIONS
         "-include;${CMAKE_CURRENT_SOURCE_DIR}/tests/np_bootloader_test_key.h")
     target_include_directories(np_bootloader_app_image_tests PRIVATE include
-        ${NP_BL_MONOCYPHER})
+        ${NP_BL_MONOCYPHER}
+        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/tests)   # np_ed25519_small_order_vectors.h (T11, REQ-SW02-06)
     target_compile_options(np_bootloader_app_image_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g)
     target_compile_definitions(np_bootloader_app_image_tests PRIVATE

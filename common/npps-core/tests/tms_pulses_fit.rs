@@ -1,9 +1,10 @@
-//! An rTMS block's pulses fit the time it runs, or the protocol is refused (NP-NPPS-REF-001 `REQ-NPPS-70`).
+//! An rTMS block's pulses fit the time it runs, or the protocol is refused (NP-NPPS-REF-001 `REQ-NPPS-70`): the validator
+//! reports it, and the compiler refuses it too, because it is the last place before the descriptor is signed.
 //!
 //! At f Hz one pulse takes one period, so N pulses take N/f seconds, and no grouping into trains shortens that. Nothing
 //! compared them: `clinical-15-tms-stroke-motor` states 1,200 pulses at 1 Hz, 1,200 s of pulses, in a 900 s session.
 
-use neurone_npps_core::api::{parse_json, validate_json};
+use neurone_npps_core::api::{compile_json, parse_json, validate_json};
 use serde_json::{json, Value};
 use std::path::PathBuf;
 
@@ -29,6 +30,12 @@ fn issues(def: &Value) -> Vec<Value> {
     let req = json!({ "entry": { "kind": "single", "protocol": def }, "limits": {} });
     let out: Value = serde_json::from_str(&validate_json(&req.to_string()).expect("the validator answers")).unwrap();
     out["issues"].as_array().unwrap().clone()
+}
+
+/// The compiler's answer for a protocol: `Ok` when it signs one, or its refusal.
+fn compiled(def: &Value) -> Result<(), String> {
+    let req = json!({ "def": def, "clinicianSockets": [1], "nowUnix": 1, "sessionUuidHex": "00112233445566778899aabbccddeeff" });
+    compile_json(&req.to_string()).map(|_| ())
 }
 
 /// The pulses-against-time refusals among a protocol's issues.
@@ -120,13 +127,72 @@ fn of_the_nine_shipped_tms_protocols_only_clinical_15_is_refused() {
         .collect();
     files.sort();
     assert_eq!(files.len(), 9, "{files:?}");
-    let mut refused = Vec::new();
+    let (mut refused, mut not_compiled) = (Vec::new(), Vec::new());
     for f in &files {
         let parsed: Value = serde_json::from_str(&parse_json(&std::fs::read_to_string(dir.join(f)).unwrap()).expect(f)).unwrap();
         let def = &parsed["entries"][0]["protocol"];
         if !refusals(def).is_empty() {
             refused.push(f.clone());
         }
+        if let Err(e) = compiled(def) {
+            not_compiled.push(f.clone());
+            assert!(e.starts_with("Block 1 (tms): 1200 pulses at 1 Hz take 1200 s, but the block runs for 900 s: at most 900 fit."), "{f}: {e}");
+        }
     }
     assert_eq!(refused, ["clinical-15-tms-stroke-motor.npps"], "OI-NPPS-TMS-01");
+    assert_eq!(not_compiled, refused, "the compiler refuses the same one, and signs the other eight");
+}
+
+// @verifies REQ-NPPS-70
+#[test]
+fn the_compiler_refuses_clinical_15_shape_naming_the_pulses_the_time_and_what_fits() {
+    let e = compiled(&duration(900.0, vec![block(tms("rTMS", 1.0, 1200.0), continuous())])).expect_err("1,200 pulses at 1 Hz do not fit 900 s");
+    assert_eq!(
+        e,
+        "Block 1 (tms): 1200 pulses at 1 Hz take 1200 s, but the block runs for 900 s: at most 900 fit. The protocol is refused, not cut short; lengthen the session or lower the pulse count."
+    );
+}
+
+// @verifies REQ-NPPS-70
+#[test]
+fn the_compiler_refuses_exactly_the_blocks_the_validator_refuses() {
+    let late = json!({ "intervalOnSeconds": 0, "intervalOffSeconds": 0, "startOffsetSeconds": 300 });
+    let cycle = json!({ "intervalOnSeconds": 10, "intervalOffSeconds": 20 });
+    let cut = json!({ "intervalOnSeconds": 25, "intervalOffSeconds": 10 });
+    let count = |pulses: f64| {
+        json!({ "name": "P", "timingMode": { "type": "interval_count", "count": 3 },
+                "modalities": [block(tms("rTMS", 1.0, pulses), json!({ "intervalOnSeconds": 100, "intervalOffSeconds": 50 }))] })
+    };
+    let mut absent = tms("rTMS", 1.0, 1200.0);
+    absent.as_object_mut().unwrap().remove("tmsProtocol");
+    // The cases above, each on both sides of its bound.
+    let cases = [
+        duration(1200.0, vec![block(tms("rTMS", 1.0, 1200.0), continuous())]),
+        duration(1200.0, vec![block(tms("rTMS", 1.0, 1201.0), continuous())]),
+        duration(600.0, vec![block(tms("rTMS", 10.0, 6000.0), continuous())]),
+        duration(600.0, vec![block(tms("rTMS", 10.0, 6001.0), continuous())]),
+        duration(1200.0, vec![block(tms("rTMS", 1.0, 1200.0), late)]),
+        duration(600.0, vec![block(tms("rTMS", 10.0, 2000.0), cycle.clone())]),
+        duration(600.0, vec![block(tms("rTMS", 10.0, 2001.0), cycle)]),
+        duration(90.0, vec![block(tms("rTMS", 1.0, 70.0), cut.clone())]),
+        duration(90.0, vec![block(tms("rTMS", 1.0, 71.0), cut)]),
+        count(300.0),
+        count(301.0),
+        duration(900.0, vec![block(absent, continuous())]),
+        duration(10.0, vec![block(tms("TBS", 50.0, 1800.0), continuous())]),
+        duration(10.0, vec![block(tms("iTBS", 50.0, 1800.0), continuous())]),
+    ];
+    let mut refused = 0;
+    for def in &cases {
+        let by_validator = !refusals(def).is_empty();
+        match compiled(def) {
+            Ok(()) => assert!(!by_validator, "the validator refuses what the compiler signs: {def}"),
+            Err(e) => {
+                assert!(by_validator, "the compiler refuses what the validator passes: {e}\n{def}");
+                assert!(e.contains(" pulses at ") && e.contains(" fit. The protocol is refused, not cut short"), "{e}");
+                refused += 1;
+            }
+        }
+    }
+    assert_eq!(refused, 7, "the seven cases past their bound; theta burst is not checked");
 }
