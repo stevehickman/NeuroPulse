@@ -1,6 +1,7 @@
 # Question for the principal: OI-PRIV-83 (1), per-person safety controls in guest and app-less sessions
 
-**Status:** PARTLY ANSWERED 2026-12-03 (the user; §8): Q1 to Q5 are answered. Still open (§8): counsel on keeping a guest's raw EEG (Q5), the risk owner's view on Q1 and Q2 and the re-scoring of hazard 25-c, and Clinical's list of the modalities that need eligibility screening (Q2). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** PARTLY ANSWERED 2026-12-04 (the user; §8), replacing the answers of 2026-12-03: Q1 to Q5 are answered. Still open (§8): the risk owner's view on Q1 and Q2, the re-scoring of hazard 25-c, and the `NP-RISK-002` risk control for the residual app-less cervical VNS risk (Q2). Not a controlled document; see `docs/human-input/README.md`.
+
 
 **GitHub issue:** [#1184](https://github.com/stevehickman/NeuroPulse/issues/1184), a sub-issue of [#1113](https://github.com/stevehickman/NeuroPulse/issues/1113), which raised `OI-PRIV-83`.
 
@@ -147,19 +148,27 @@ anything that would reopen it, and the name, role and date of whoever answered. 
 25-c as well. The answers are recorded in `OI-PRIV-83`, and in `NP-FW-CVNS-001` and `NP-SW-001` where they change a
 requirement.
 
-## 8. Answers (the user, 2026-12-03)
+## 8. Answers (the user, 2026-12-04)
 
-Recorded in `OI-PRIV-83` (`docs/status/pending-decisions.md`) and the decisions log. No name or role was given beyond "the
-user"; the risk owner's view on 25-c (Q1, Q2) has not been given.
+Recorded in `OI-PRIV-83` (`docs/status/pending-decisions.md`) and the decisions log. The user chose options from §3 on
+2026-12-04 and confirmed that they **replace** the answers of 2026-12-03 for Q2 to Q5 (§8.1). No name or role was given
+beyond "the user"; the risk owner's view on 25-c (Q1, Q2) has not been given.
 
 | | Answer | What it means |
 |---|---|---|
-| **Q1** | **A** | The hub tells the safety MCU "no user" at power-on and when the app link drops, between sessions only. An unnamed wearer is blocked from cervical VNS while anyone on the helmet has an unconfirmed cardiac cutoff, and a cutoff in an unnamed session blocks everyone until a named person confirms it. A Class C change; the risk owner re-scores 25-c |
-| **Q2** | **Neither kind runs in a guest session** | A modality that needs eligibility screening cannot run in guest mode, and neither can a dose measured against a specific person's threshold (TMS). Which modalities need screening is Clinical's list; cervical VNS (`NP-IFU-001` IFU-03) is on it today. Because app-less is guest to the helmet (§2.3), this also removes Autonomous cervical VNS and Autonomous TMS for the patient (Q2 C's cost) |
-| **Q3** | **Not one of A to C:** count the last known user's totals plus every guest session | When an absolute dose limit (a total over a session or a day) is checked, start from the dose totals of the last known user, add every guest session, and allow no limit to be exceeded. This lets Autonomous operation restart after a power cycle. The helmet must then keep those running totals itself, with no app present; where and under which key is open |
-| **Q4** | **B** | The acknowledgement does not carry over: a protocol that needed it cannot run in a guest session, the owner's own Autonomous sessions included |
-| **Q5** | **Unknown until claimed** | The guest log records the contraindication acknowledgement, the age declaration and the biometric (EEG) release as unknown; they become known only when a user claims the session, from that user's own answers. Whether a guest's raw EEG may be kept before anyone has given a release is a question for counsel, which stays open |
+| **Q1** | **A** (unchanged) | The hub tells the safety MCU "no user" at power-on and when the app link drops, between sessions only. An unnamed wearer is blocked from cervical VNS while anyone on the helmet has an unconfirmed cardiac cutoff, and a cutoff in an unnamed session blocks everyone until a named person confirms it. A Class C change; the risk owner re-scores 25-c |
+| **Q2** | **B** | Cervical VNS and TMS do not run in a session an app starts as guest. App-less sessions keep cervical VNS, under Q1 A; TMS never runs app-less. The residual risk, an unscreened person attaching the cervical accessory and running the stored protocol with no app, is left to the IFU and must be recorded as a risk control in `NP-RISK-002` (the risk owner's call) |
+| **Q3** | **C** | No protocol signed under an individual limit set may be stored for repeat or Autonomous use, whether the set loosens or only tightens the helmet's limits |
+| **Q4** | **A** | The long-session acknowledgement carries over: it confirms the protocol's length, which belongs to the protocol. If a research-established health limit is ever defined (`OI-HLIM-01`), a protocol beyond it should not be repeatable |
+| **Q5** | **B** | No raw EEG in a guest log. The closed loop may use live EEG during the session, but the guest log keeps only the start time, the protocol name, the duration and the stimulation actually delivered; a claimed log has no EEG record |
 
-**Open after these answers:** Clinical's list of modalities that need eligibility screening (Q2); counsel on keeping a
-guest's raw EEG (Q5); the risk owner's re-scoring of 25-c (Q1); where the helmet keeps Q3's running totals and under
-which key.
+**Open after these answers:** the risk owner's view on Q1 and Q2, asked for beside the user's; the risk owner's record of
+the residual app-less cervical VNS risk in `NP-RISK-002` (Q2); and the re-scoring of 25-c (Q1). Counsel's question on
+raw EEG (Q5) and Clinical's screening list (Q2), owed under the answers of 2026-12-03, are no longer needed.
+
+### 8.1 Superseded: the answers of 2026-12-03
+
+Kept for the record; replaced on 2026-12-04 for Q2 to Q5. Q2: no modality that needs eligibility screening and no dose
+measured against one person's threshold in a guest session. Q3: absolute dose limits checked against the last known
+user's totals plus every guest session. Q4: B. Q5: the per-person attestations recorded as unknown until the session is
+claimed, with counsel's question on keeping a guest's raw EEG open. Q1 was A then too.
