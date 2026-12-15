@@ -32,8 +32,20 @@ internal class StoredAccount(
     @SerialName("webdavPassword") val webdavPassword: String? = null,
     @SerialName("azureSas") val azureSas: String? = null,
     @SerialName("azureSasExpiresAt") val azureSasExpiresAt: Long = 0,
+    /** The one storage account an Azure Blob sign-in asked for (`SWR-MG-30` (j)); null for every other service. */
+    @SerialName("azureStorageAccount") val azureStorageAccount: String? = null,
 ) {
-    fun view() = CloudAccount(id, service, createdAtEpochSeconds, needsSignIn)
+    /** The kept storage account when it is a name by Microsoft's rule ([TargetField.STORAGE_ACCOUNT]); one changed on the disk to anything else is none. */
+    private val storageAccountName: String? get() = azureStorageAccount?.takeIf { TargetField.STORAGE_ACCOUNT.accepts(it) }
+
+    /**
+     * Whether the account must be signed in again before it is used: the provider refused it ([needsSignIn]), or it is an Azure Blob sign-in
+     * that names no storage account (`SWR-MG-30` (j)), as one kept from before a sign-in named one does: its tokens were asked for every
+     * account the person can reach. Such a sign-in is never used: its tokens are not sent or refreshed, and signing in again asks for one account.
+     */
+    val mustSignIn: Boolean get() = needsSignIn || (service == CloudService.AZURE_BLOB && storageAccountName == null)
+
+    fun view() = CloudAccount(id, service, createdAtEpochSeconds, mustSignIn, storageAccount = storageAccountName)
 
     /** Whether [other] holds the same typed credential (AWS keys, a WebDAV login, an Azure signature) as this record. */
     fun sameTypedCredential(other: StoredAccount): Boolean =
@@ -49,6 +61,7 @@ internal class StoredAccount(
     ) = StoredAccount(
         id, service, createdAtEpochSeconds, needsSignIn, accessToken, accessTokenExpiresAt, refreshToken, webAuthToken,
         awsAccessKeyId, awsSecretAccessKey, awsSessionToken, awsExpiresAt, webdavUrl, webdavUser, webdavPassword, azureSas, azureSasExpiresAt,
+        azureStorageAccount,
     )
 }
 
