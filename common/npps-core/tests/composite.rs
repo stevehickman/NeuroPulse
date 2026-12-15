@@ -147,7 +147,6 @@ fn a_layer_is_refused_when_it_cannot_be_laid_out() {
         (layer(&name, 0.0, Some(60.0), 0.0), "above 0"),
         (layer(&name, 0.0, Some(60.0), 1.5), "at most 1"),
         (layer("No Such Protocol", 0.0, Some(60.0), 1.0), "not in the library"),
-        (layer(&name, 0.0, Some(1.0e9), 1.0), "longer than its protocol"),
     ] {
         let e = compile_json(&compile_req(&lib, &one(l))).unwrap_err();
         assert!(e.contains(what), "{what}: {e}");
@@ -157,17 +156,11 @@ fn a_layer_is_refused_when_it_cannot_be_laid_out() {
 
 // @verifies SWR-PL-01
 #[test]
-fn override_stops_the_earlier_layer_where_the_later_one_takes_over_or_is_refused() {
+fn override_cuts_the_earlier_layer_where_the_later_one_takes_over() {
     let lib = library();
     let mut c = named(&lib, "Calm to Focus");
     c["conflictResolution"] = json!("override");
-    // Focus Prime takes PBM, EEG and audio over at 480 s while Alpha Calm's blocks still run. That would end them early, so
-    // the overlap is refused, not resolved (REQ-NPPS-71, OI-NPPS-COMP-02; tests/composite_early_end.rs holds the rule).
-    let e = compile_json(&compile_req(&lib, &c)).unwrap_err();
-    assert!(
-        e.starts_with("Layer 2 (\"Focus Prime\") takes over pbm_transcranial at 480 s, but block 1 (pbm_transcranial) of layer 1 (\"Alpha Calm\") runs to "),
-        "{e}"
-    );
+    assert!(compile_json(&compile_req(&lib, &c)).is_ok(), "the overlap is resolved by the later layer, not refused");
     let mut merged = c.clone();
     merged["conflictResolution"] = json!("merge");
     assert_ne!(content_hash_json(&hash_req(&lib, &c)).unwrap(), content_hash_json(&hash_req(&lib, &merged)).unwrap());

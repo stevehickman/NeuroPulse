@@ -92,9 +92,10 @@ const ADDED = new Set([
   // REQ-NPPS-70: an rTMS block's pulses against the time it runs, which the web validator never compared (the golden's
   // clinical-15 has none). common/npps-core/tests/tms_pulses_fit.rs holds it.
   'VALIDATE_MSG_TMS_PULSES_TIME',
-  // REQ-NPPS-71: a composite may not end a block early, on any modality (OI-NPPS-COMP-02); the web validator never compared a
-  // layer with its blocks (the golden's composites cut theirs). common/npps-core/tests/composite_early_end.rs holds them.
-  'VALIDATE_MSG_LAYER_ENDS_BLOCK', 'VALIDATE_MSG_LAYER_TAKES_OVER',
+  // REQ-NPPS-71: a length a composite sets that differs from one its contents set is a warning naming which holds
+  // (OI-NPPS-COMP-02); the web validator never compared a layer with its protocol (the golden's composites are shorter than
+  // theirs). common/npps-core/tests/composite_length.rs holds them.
+  'VALIDATE_MSG_LAYER_SHORTER', 'VALIDATE_MSG_LAYER_LONGER', 'VALIDATE_MSG_LAYER_TAKES_OVER', 'VALIDATE_MSG_LAYER_TAKES_OVER_BEFORE_START',
 ]);
 
 /** True when an entry has an enabled block that is not audio, anywhere in it (as tests/validate.rs `has_non_audio_block`). */
