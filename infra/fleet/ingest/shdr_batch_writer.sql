@@ -38,7 +38,7 @@
 -- a subtransaction has its own xid, so rows written inside it would carry their own xmin and the single-xmin
 -- property would be gone. A record that cannot be merged is skipped by a filter and counted, never caught.
 --
--- WHAT THIS DOES NOT DO: parse the SHDR record (its wire format is not defined, OI-FLEET-02), hold or destroy
+-- WHAT THIS DOES NOT DO: parse the SHDR record (the service does: src/record.rs, NP-FW-HUB-001 §6.12), hold or destroy
 -- keys (the service), or check the server's settings (the service, at start; NP-INFRA-001 §3.4).
 
 CREATE SCHEMA IF NOT EXISTS np_stage;
