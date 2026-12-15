@@ -56,6 +56,9 @@ class ResearchSuggestionStore(
     /** Whether the author tokens on the stored suggestions must be blanked at the next unlock (a withdrawal made while locked). */
     private var blankTokensAtUnlock = false
 
+    /** Whether the person's token must be removed at the next unlock: forgotten while locked, when whose it is was not known. */
+    private var forgetTokenAtUnlock = false
+
     init {
         if (lock == null || lock.isUnlocked) {
             load()
@@ -68,7 +71,12 @@ class ResearchSuggestionStore(
             } else {
                 load()
                 loaded = true
-                val recorded = heldChanges?.takeFor(HELD_STORE).orEmpty().any { it.op == "blankTokens" }
+                val ops = heldChanges?.takeFor(HELD_STORE).orEmpty().map { it.op }
+                if (forgetTokenAtUnlock || "forgetToken" in ops) {
+                    forgetTokenAtUnlock = false
+                    store.remove(TOKEN_KEY)
+                }
+                val recorded = "blankTokens" in ops
                 if (blankTokensAtUnlock || recorded) {
                     blankTokensAtUnlock = false
                     blankTokens()
@@ -135,7 +143,15 @@ class ResearchSuggestionStore(
      * for them and cannot join them to each other or to anything newer.
      */
     fun forgetAuthorToken() {
-        store.remove(TOKEN_KEY) // a removal acts at once, locked or not (`REQ-PRES-01` (b))
+        try {
+            store.remove(TOKEN_KEY) // a removal acts at once, locked or not (`REQ-PRES-01` (b))
+        } catch (e: SecretKeyUnavailableException) {
+            // The token is the open person's (`REQ-SW03-47` (a)), and whose profile is open is not known while locked: it goes at the
+            // unlock, before any new one can be made (an opt-in is refused while locked).
+            if (lock == null) throw e
+            forgetTokenAtUnlock = true
+            heldChanges?.hold(HELD_STORE, "forgetToken")
+        }
         if (!loaded) {
             // The suggestions cannot be read to blank their tokens, so it is done at the unlock, on what is read then.
             blankTokensAtUnlock = true
@@ -167,6 +183,17 @@ class ResearchSuggestionStore(
     }
 
     // MARK: Persistence
+
+    /**
+     * Another profile was opened, or none (`REQ-SW03-47` (a)): the newly open person's suggestions, votes and pledges are read in place
+     * of the last person's, and their own token joins what they submit. Does nothing while locked.
+     */
+    fun personChanged() {
+        if (lock != null && !lock.isUnlocked) return
+        suggestions = emptyList()
+        load()
+        loaded = true
+    }
 
     private fun load() {
         val blob = store.getString(PersistedKeys.RESEARCH_SUGGESTIONS_KEY) ?: return

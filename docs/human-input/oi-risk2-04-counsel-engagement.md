@@ -1,10 +1,10 @@
 # Counsel engagement request: OI-RISK2-04 (RISK-03, PBM irradiance ceilings)
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, not sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#101](https://github.com/stevehickman/NeuroPulse/issues/101)
 
-**From:** NeurOne Safety / Quality (`NP-RISK-002` §6 `OI-RISK2-04`; `NP-RISK-003` RISK-03)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Safety / Quality (`NP-RISK-002` §6 `OI-RISK2-04`; `NP-RISK-003` RISK-03)
 
 **To:** CEO (the item's owner), who commissions outside regulatory counsel. No counsel is named.
 
@@ -15,14 +15,14 @@
 
 RISK-03 has been **open and externally blocked since 2026-05-06**, and **no counsel has been
 commissioned**. It is the only risk in the register whose owner is the CEO. The question is whether to
-commission outside regulatory counsel (PBM or digital-health specialist) now, on the scope in section 3.
+commission outside regulatory counsel ([PBM](../GLOSSARY.md#pbm) or digital-health specialist) now, on the scope in section 3.
 
 ## 2. Why it matters
 
 The two PBM scalp ceilings have **no regulatory opinion behind them**:
 
 - the **400 mW/cm² peak**, and
-- the **average term** Σ Ēᵢ / (200 × C_A(λᵢ)) ≤ 1, adopted **at zero margin** to the laser skin reference
+- the **average term** Σ Ēᵢ / (200 × [C_A](../GLOSSARY.md#c_a)(λᵢ)) ≤ 1, adopted **at zero margin** to the laser skin reference
   (CLAUDE.md Rev 60, `NP-HW-HEXTILE-001` D-10).
 
 **Either answer is possible, and they are not symmetric:**
@@ -35,7 +35,7 @@ The two PBM scalp ceilings have **no regulatory opinion behind them**:
 `NP-RISK-003` Rev 3 corrects an earlier reading that "any lower ceiling makes every spec easier", which
 held only while the duty cap held the average to 100 mW/cm².
 
-**What it blocks:** the irradiance ceiling and the RSET values (`NP-RISK-002` §6). Marketing claims for
+**What it blocks:** the [irradiance](../GLOSSARY.md#irradiance) ceiling and the RSET values (`NP-RISK-002` §6). Marketing claims for
 irradiance are gated until the opinion arrives (`NP-REG-PBM1064-001` §7).
 
 ## 3. Scope counsel would be asked to cover
@@ -44,8 +44,8 @@ Already written, in `NP-REG-PBM1064-001` Rev 2 (status DRAFT; "Approved By" name
 
 | Questions | Topic |
 |---|---|
-| Q1–Q12 | 1064 nm module, three-channel aggregate, T2 combined session, FTC substantiation |
-| **Q14–Q18** | **The RISK-03 core:** wellness eligibility and "non-heating" (Q14); governing exposure framework for an LED array worn over 10 s (Q15); the 660 nm CW zero margin (Q16); weighted sum of averages versus sum of peaks (Q17); governing temperature limit and skin-type duty (Q18) |
+| Q1–Q12 | 1064 nm module, three-channel aggregate, [T2](../GLOSSARY.md#t2) combined session, [FTC](../GLOSSARY.md#ftc) substantiation |
+| **Q14–Q18** | **The RISK-03 core:** wellness eligibility and "non-heating" (Q14); governing exposure framework for an [LED](../GLOSSARY.md#led) array worn over 10 s (Q15); the 660 nm [CW](../GLOSSARY.md#cw) zero margin (Q16); weighted sum of averages versus sum of peaks (Q17); governing temperature limit and skin-type duty (Q18) |
 
 Q14–Q18 are the part this item turns on. The brief says to **add this scope to the existing engagement
 (GitHub Issue #5), not open a parallel one**. Because no engagement exists, "the existing instruction"
@@ -53,12 +53,12 @@ is a draft only.
 
 ## 4. Known gaps in what counsel would receive
 
-- **Q13 is reserved and unwritten.** It would cover Invisible Retinal Light Therapy (IRLT) retinal PBM (808–830 nm bilateral). The
-  DHF index notes a further revision is still needed (`docs/np_dhf_001.md`). Decide whether to write it
+- **Q13 is reserved and unwritten.** It would cover [Invisible Retinal Light Therapy](../GLOSSARY.md#irlt) (IRLT) retinal PBM (808–830 nm bilateral). The
+  [DHF index](../GLOSSARY.md#dhf-index) notes a further revision is still needed (`docs/np_dhf_001.md`). Decide whether to write it
   before sending, or send without it and accept a second round.
 - **The C_A constants are unverified** (`OI-BIBPBM-01`), so the average term is not final even if
   counsel agrees with its form.
-- **The 42 °C scalp limit may be misattributed.** IEC 60601-1 Table 24 states 43 °C, with labelling
+- **The 42 °C scalp limit may be misattributed.** [IEC 60601-1](../GLOSSARY.md#iec-60601-1) Table 24 states 43 °C, with labelling
   above 41 °C (`OI-BIBPBM-03`). Counsel is asked in Q18, but the 400 peak at 1064 nm is a hazard
   control that may not be retired while this is open (CLAUDE.md §3).
 - **Intranasal PBM is not in RISK-03's scope.** The probe has no exposure ceiling and no temperature

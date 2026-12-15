@@ -1,6 +1,6 @@
 # Procedure: warranty intake and triage (tier C)
 
-**Status:** DRAFT, written on 2026-12-09 from the service network design and the documents named below, and **not yet reviewed by the service owner** (the principal, CEO). No partner has run it and no helmet hardware is committed, so every step describes the design, not a tested procedure. Where a figure, a tool or an acceptance limit is not defined anywhere, this document says so and sends the helmet on; it never supplies one. Until the service owner issues it, the *interim* routing in the tier document still applies.
+**Status:** DRAFT, written on 2026-12-09 from the service network design and the documents named below, and **not yet reviewed by the service owner** ([the principal](../GLOSSARY.md#the-principal), CEO). No partner has run it and no helmet hardware is committed, so every step describes the design, not a tested procedure. Where a figure, a tool or an acceptance limit is not defined anywhere, this document says so and sends the helmet on; it never supplies one. Until the service owner issues it, the *interim* routing in the tier document still applies.
 
 **For:** retail service desks. Read `service-tier-c-retail-triage.md` and `service-network-overview.md` first; this document is the step-by-step form of the triage in the first. **You do not repair, open or connect the helmet.**
 
@@ -11,8 +11,8 @@ You need the partner app and your tier C training (2 hours, then 30 minutes onli
 ## 2. Steps
 
 1. **Greet and say what you will and will not do.** "I can take the helmet in and send it to the right place. I can't repair it, and I never need your recovery code, passphrase, backup or any health information. Please keep them."
-2. **Check whether they need a visit at all.** Owners do these themselves: swapping a zone module, mounting a lens on the sliding rail, the hub fan, cleaning. If that is the whole need, help them do it (`zone-module-placement-guide.md`) and stop.
-3. **Take the serial number** from the helmet (and the hub, if it comes too). Check it matches, and note whether the unit is Home (T1) or Pro (T2). If you cannot tell, say so on the record. **Enter the serial in the partner app.** It shows whether the helmet is registered, or ever has been, and its service history (equipment facts only). It does not show who the owner is. *(Ruled 2026-12-10, not built: `OI-SVC-01`.)*
+2. **Check whether they need a visit at all.** Owners do these themselves: swapping a [zone module](../GLOSSARY.md#zone-module), mounting a lens on the sliding rail, the hub fan, cleaning. If that is the whole need, help them do it (`zone-module-placement-guide.md`) and stop.
+3. **Take the serial number** from the helmet (and the hub, if it comes too). Check it matches, and note whether the unit is Home ([T1](../GLOSSARY.md#t1)) or Pro ([T2](../GLOSSARY.md#t2)). If you cannot tell, say so on the record. **Enter the serial in the partner app.** It shows whether the helmet is registered, or ever has been, and its service history (equipment facts only). It does not show who the owner is. *(Ruled 2026-12-10, not built: `OI-SVC-01`.)*
    - **Not registered:** the helmet has to be registered when it is presented for warranty work. Registration is the owner's own act and consent, and the desk never registers a helmet on the person's behalf. How a person does it at a desk is not defined yet (`OI-SVC-10`): until then, tell the person it must be done, and route the helmet as in step 8.
 4. **Take the problem in the person's words, about the equipment only.** Ask what the helmet or the app did: did not start, would not update, a module not recognised, a crack, a rattle, a lens that does not fit. **If the person volunteers anything about their health, their sessions or their settings, do not write it down** and do not ask for more.
 5. **Ask once: was it dropped or knocked?** Yes goes to tier B for an impact inspection, whatever else is wrong, **unless it is a Pro (T2) unit or the complaint is safety-relevant: those go to the Depot** (step 8). Do not ask whether it was being worn or whether anyone was hurt; if the person says so, follow section 4.
@@ -22,7 +22,7 @@ You need the partner app and your tier C training (2 hours, then 30 minutes onli
 
 | What you found | Send to |
 |----------------|---------|
-| A safety-relevant complaint, or a report that someone was hurt or felt unwell, on **any** unit (Home or Pro) | Depot, and **tell NeurOne support on the same business day**, separately from the helmet (section 4) |
+| A safety-relevant complaint, or a report that someone was hurt or felt unwell, on **any** unit (Home or Pro) | Depot, and **tell [NeurOne](../GLOSSARY.md#neurone) support on the same business day**, separately from the helmet (section 4) |
 | A Pro (T2) unit, or you cannot tell whether it is Home or Pro | Depot (NeurOne mail-in) |
 | Prescription clip, lens, lens fit or lens damage | Tier A |
 | Dropped or knocked (any cause) | Tier B, impact inspection |
@@ -51,7 +51,7 @@ The form holds **equipment facts only**. Each field is filled from what you read
 | Sent to | Tier A, tier B (and "impact inspection" if dropped), or Depot, and by what means | From the routing table in section 2 |
 | A report was made to NeurOne | yes (date) or no | A flag only; see below |
 
-**Never record** anything about the person's health, sessions, settings or data, and no name, contact detail or other fact about the person that the form does not ask for. The form has no field for a warranty decision, a cost or a time: those are NeurOne's to give (section 5). **The desk records no contact detail.** NeurOne reaches the person through the warranty owner's registered contact (ruled 2026-12-10), so the form has none. 
+**Never record** anything about the person's health, sessions, settings or data, and no name, contact detail or other fact about the person that the form does not ask for. The form has no field for a warranty decision, a cost or a time: those are NeurOne's to give (section 5). **The desk records no contact detail.** NeurOne reaches the person through the [warranty owner](../GLOSSARY.md#warranty-owner)'s registered contact (ruled 2026-12-10), so the form has none. 
 
 **A safety report is a flag on the form, never text.** If you passed a report to NeurOne (section 4), write only that you did and the date. The report itself goes to NeurOne separately from the helmet and the form (`service-network-overview.md` rule 5).
 

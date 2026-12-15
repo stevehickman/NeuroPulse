@@ -404,6 +404,14 @@ class EncryptedKeyValueStore(
         fun warrantyOwnerKeys(): Set<String> =
             NppsCore.migration(buildJsonObject { put("op", "itemKeys") })["warrantyOwner"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet()
 
+        /**
+         * The keys kept per individual profile on an install that holds several people (`REQ-SW03-47` (a); the user, 2026-12-09,
+         * `OI-PRIV-59`), from the core's one list (`perPerson`). Each stays sealed with the list it is in; its value is a map by profile
+         * id that [life.neurone.core.profile.ProfileScopedKeyValueStore] reads and writes for the open profile only.
+         */
+        fun perPersonKeys(): Set<String> =
+            NppsCore.migration(buildJsonObject { put("op", "itemKeys") })["perPerson"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet()
+
         /** The file-name prefix of the warranty owner's staged SHDR records, which a user's clear leaves (`OI-PRIV-63`), named by the core. */
         fun ownerFilePrefix(): String =
             NppsCore.migration(buildJsonObject { put("op", "itemKeys") })["ownerFilePrefix"]!!.jsonPrimitive.content

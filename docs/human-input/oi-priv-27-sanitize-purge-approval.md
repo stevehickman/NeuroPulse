@@ -1,10 +1,10 @@
 # Decision for the principal: OI-PRIV-27 (NP-PRIV-ANALYSIS-004) (f), whether the factory reset's eMMC SANITIZE is NeurOne's approved Purge
 
-**Status:** PARTLY ANSWERED 2026-11-30 by the principal for Q1: option A, with the four conditions as written; the removal-type check (condition 2) is built. Q2 is with regulatory review (not yet named) and unanswered. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** PARTLY ANSWERED 2026-11-30 by [the principal](../GLOSSARY.md#the-principal) for Q1: option A, with the four conditions as written; the removal-type check (condition 2) is built. Q2 is with regulatory review (not yet named) and unanswered. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#955](https://github.com/stevehickman/NeuroPulse/issues/955)
 
-**From:** NeurOne Firmware Engineering (`OI-PRIV-27` (NP-PRIV-ANALYSIS-004) (f) in `docs/status/pending-decisions.md`)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Firmware Engineering (`OI-PRIV-27` (NP-PRIV-ANALYSIS-004) (f) in `docs/status/pending-decisions.md`)
 
 **To:** the principal; regulatory review for Q2
 
@@ -15,14 +15,14 @@ Conditions 1 and 3 are owed. Q2 is not decided.
 
 ## 1. Why this brief exists
 
-The factory reset (`NP-FW-EMMC-002` §B.3) erases UHDR, SHDR and Config, then runs eMMC SANITIZE at R-7a. The
+The factory reset (`NP-FW-EMMC-002` §B.3) erases [UHDR](../GLOSSARY.md#uhdr), [SHDR](../GLOSSARY.md#shdr) and Config, then runs [eMMC](../GLOSSARY.md#emmc) SANITIZE at R-7a. The
 spec calls that a Purge: recovery "infeasible using state-of-the-art laboratory techniques", as opposed to a
 Clear, which protects only against "simple noninvasive data recovery techniques using the same host interface
-available to the user" (IEEE 2883-2022 §3.1). The difference matters because wear levelling leaves old copies of
+available to the user" ([IEEE 2883-2022](../GLOSSARY.md#ieee-2883) §3.1). The difference matters because wear levelling leaves old copies of
 UHDR ciphertext, the wrapped UHDR key and SHDR history in blocks the host cannot address. A Clear leaves those
 copies for anyone who desolders the eMMC.
 
-NIST SP 800-88r2 (September 2025) no longer lists techniques for any medium. §4.4 says sanitization should comply
+[NIST SP 800-88r2](../GLOSSARY.md#nist-sp-800-88) (September 2025) no longer lists techniques for any medium. §4.4 says sanitization should comply
 with IEEE 2883 "or a standard that is identified as acceptable by organizational policy". So IEEE 2883-2022 was
 read against the reset on 2026-11-30, from the copy you supplied. It is a licensed document and is not committed.
 
@@ -68,7 +68,7 @@ yours to give.
   JESD84-B51 §6.6.11 already says applications "must work with individual device manufacturers to ensure this
   operation is performing properly".
 - **Cryptographic erase cannot stand in today** (`NP-FW-EMMC-002` §B.3, 2026-11-29 callout). Every copy of the
-  UHDR key material that can be sanitized lives in wear-levelled eMMC. The `hw_bind` key is OTP, and the SNVS
+  UHDR key material that can be sanitized lives in wear-levelled eMMC. The `hw_bind` key is [OTP](../GLOSSARY.md#otp), and the [SNVS](../GLOSSARY.md#snvs)
   domain is lost at power-off. IEEE 2883 §6.5.3 requires that "all copies of the encryption keys used to encrypt
   the target data are sanitized", or a wrapping key.
 
@@ -100,12 +100,12 @@ and the person's credential, against anyone who desolders the eMMC and brute-for
 The code is unchanged, so no protection is lowered, but the assurance stated is lower.
 
 **C. Add a cryptographic erase that does not depend on the eMMC.** Put one random key-derivation input of 256 bits
-in a small storage device that overwrites in place: an EEPROM, which IEEE 2883 §8.9.3.2 purges by overwrite with
+in a small storage device that overwrites in place: an [EEPROM](../GLOSSARY.md#eeprom), which IEEE 2883 §8.9.3.2 purges by overwrite with
 verification. Mix it into the UHDR key-wrapping derivation, never write it to eMMC, and overwrite it at reset.
 §6.5.3 then holds by sanitizing a wrapping key: "it is acceptable to perform cryptographic erase by sanitizing a
 corresponding wrapping key."
 
-*Cost:* a BOM part, an electrical and hardware change, firmware, and a §5.1 key-design review (`OI-PRIV-12`).
+*Cost:* a [BOM](../GLOSSARY.md#bom) part, an electrical and hardware change, firmware, and a §5.1 key-design review (`OI-PRIV-12`).
 *Gain:* a purge whose basis is in the standard's own text, independent of the eMMC vendor. It can be added
 alongside A rather than instead of it.
 
@@ -114,7 +114,7 @@ alongside A rather than instead of it.
 - **Q1.** Option A, B or C (or A now and C at the hardware design)? If A, do you accept conditions 1 to 4, or
   which do you change?
 - **Q2 (regulatory review).** IEEE 2883 Annex C says the standard makes no recommendations for medical equipment.
-  T1 is a wellness device; T2 is a 510(k) target (`CLAUDE.md` §1). Does the Q1 approval extend to T2, or does
+  [T1](../GLOSSARY.md#t1) is a wellness device; [T2](../GLOSSARY.md#t2) is a [510(k)](../GLOSSARY.md#510k) target (`CLAUDE.md` §1). Does the Q1 approval extend to T2, or does
   T2's regulatory route need its own basis for sanitization?
 
 ## 6. What to send back

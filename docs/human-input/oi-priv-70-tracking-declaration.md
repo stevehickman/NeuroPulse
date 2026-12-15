@@ -1,20 +1,20 @@
 # Question for the IRB adviser: OI-PRIV-70, a study that declares tracking over time
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, not sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** none yet.
 
-**From:** NeurOne Software Engineering (`OI-PRIV-70` in `docs/status/pending-decisions.md`; the principal's ruling of 2026-11-20)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-PRIV-70` in `docs/status/pending-decisions.md`; [the principal](../GLOSSARY.md#the-principal)'s ruling of 2026-11-20)
 
-**To:** the IRB adviser (unnamed)
+**To:** the [IRB](../GLOSSARY.md#irb) adviser (unnamed)
 
 **Response needed:** an answer to Q1 and Q2, a short rationale, conditions that would reopen it, and your name, role and the date.
 
 ## 1. Background
 
-Research extracts are made on the participant's device and anonymised there (k at least 10, dates rounded to at least a week) before anything is sent. By default an extract carries no identifier and a study asks once. The principal ruled that a study may declare, up front in its signed descriptor and for good, that it needs to follow participants over time (for example a protocol changed after a first tranche). Such a study's extracts carry an identifier unique to the person and that study, never the same across studies, derived on the device. The person is told plainly that their releases can be linked and consents to that study. k-anonymity is applied to the linked series.
+Research extracts are made on the participant's device and anonymised there (k at least 10, dates rounded to at least a week) before anything is sent. By default an extract carries no identifier and a study asks once. The principal ruled that a study may declare, up front in its signed descriptor and for good, that it needs to follow participants over time (for example a protocol changed after a first tranche). Such a study's extracts carry an identifier unique to the person and that study, never the same across studies, derived on the device. The person is told plainly that their releases can be linked and consents to that study. [k-anonymity](../GLOSSARY.md#k-anonymity) is applied to the linked series.
 
-`NP-IRB-001` §5 bases the 45 CFR 46.104(d)(4) exemption for Type B studies on the data being de-identified before NeurOne or the researcher receives it. A coded identifier is not de-identified.
+`NP-IRB-001` §5 bases the 45 [CFR](../GLOSSARY.md#cfr) 46.104(d)(4) exemption for Type B studies on the data being [de-identified](../GLOSSARY.md#de-identification) before NeurOne or the researcher receives it. A coded identifier is not de-identified.
 
 ## 2. Questions
 

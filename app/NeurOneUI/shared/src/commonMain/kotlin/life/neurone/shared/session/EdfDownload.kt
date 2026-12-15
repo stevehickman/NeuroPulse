@@ -11,11 +11,15 @@ import life.neurone.core.migration.ObjectStore
 import life.neurone.core.models.SessionStatus
 
 // Download: the EDF+ recording of a finished session, fetched from the hub (CLAUDE.md §4.6). The recording is raw EEG and HRV waveform
-// (UHDR, CLAUDE.md §5.1), so it is kept where only the app can reach it, on a path the clear overwrites, and it is never read, rewritten
-// or sent anywhere: the app is a passthrough (ISC-55 of the retired SwiftUI app) and the hub's own anonymity gate has already made the header anonymous
-// (REQ-SW02-02). Common to every host that has a place to keep it.
+// (UHDR, CLAUDE.md §5.1), so it is kept where only the app can reach it, on a path the clear overwrites, sealed at rest as it lands
+// ([SealedUhdrFolder], REQ-SW03-87), and its bytes are never decoded or rewritten: the app is a passthrough (ISC-55 of the retired SwiftUI
+// app) and the hub's own anonymity gate has already made the header anonymous (REQ-SW02-02). A plain copy leaves the app only when the
+// person exports one, after being told it is not protected. Common to every host that has a place to keep it.
 
-/** The folder on this device where downloaded recordings are kept, and what the host does to a file that lands in it. */
+/**
+ * The folder on this device where downloaded recordings are kept, and what the host does to a file that lands in it. A host's folder
+ * holds the files as they are on its disk; the app reads and writes it only through [SealedUhdrFolder], which seals each recording.
+ */
 interface UhdrFolder {
     val store: ObjectStore
 
@@ -117,6 +121,35 @@ class EdfDownloadModel(
         } catch (ex: Exception) {
             current.value = EdfState.Failed(EdfProblem.NOT_SAVED)
         }
+    }
+
+    /**
+     * Show what this device holds for [sessionId]: [EdfState.Downloaded] when its recording is in the folder (so it can be exported), and
+     * idle otherwise. Nothing changes while a download runs.
+     */
+    suspend fun recall(sessionId: Long) {
+        if (current.value == EdfState.Downloading) return
+        val name = edfFileName(sessionId)
+        val held = try {
+            name in folder.store.list(name)
+        } catch (ex: CancellationException) {
+            throw ex
+        } catch (ex: Exception) {
+            false
+        }
+        if (current.value != EdfState.Downloading) current.value = if (held) EdfState.Downloaded(name) else EdfState.Idle
+    }
+
+    /**
+     * The recording [fileName] as the hub made it, opened from its seal, for the person to export as plain EDF+ (`REQ-SW03-87` (d)); null
+     * when the folder does not hold it or it cannot be opened now. The screen asks first and says the copy is not protected.
+     */
+    suspend fun export(fileName: String): ByteArray? = try {
+        folder.store.get(fileName)
+    } catch (ex: CancellationException) {
+        throw ex
+    } catch (ex: Exception) {
+        null
     }
 
     /** Forget the last outcome (a new session, or the person leaving the screen). */

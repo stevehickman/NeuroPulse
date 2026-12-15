@@ -5,8 +5,8 @@
 **Status:** DRAFT plan — sequences the four open items (OI-FAN-01…04) from NP-REQ-FANHEALTH-001 §8 to
 close **FMEA-G07-01** and land **SR-FAN-01…06** with verified constants.
 
-**References:** NP-REQ-FANHEALTH-001 (SR-FAN-01…06), NP-THERM-CFD-001 (THERM-1a BCs), NP-FMEA-GEOM-001
-(FMEA-G07-01), NP-THERM-BEZEL-001 (THERM-1), NP-SW-001 §6.2, NP-RM-001 / NP-RISK-004 (RISK-26).
+**References:** [NP-REQ-FANHEALTH-001](np_req_fanhealth_001.md) (SR-FAN-01…06), [NP-THERM-CFD-001](np_therm_cfd_001.md) (THERM-1a BCs), [NP-FMEA-GEOM-001](np_fmea_geom_001.md)
+(FMEA-G07-01), [NP-THERM-BEZEL-001](np_therm_bezel_001.md) (THERM-1), [NP-SW-001](np_sw_001.md) §6.2, [NP-RM-001](np_rm_001.md) / [NP-RISK-004](np_risk_004.md) (RISK-26).
 
 **Date:** 2026-07-21
 
@@ -16,10 +16,10 @@ close **FMEA-G07-01** and land **SR-FAN-01…06** with verified constants.
 
 | Role | Scope here |
 |------|-----------|
-| **Thermal** | CFD (NP-THERM-CFD-001), phantom-bench thermal design, perfusion sweep |
+| **Thermal** | [CFD](GLOSSARY.md#cfd) (NP-THERM-CFD-001), phantom-bench thermal design, perfusion sweep |
 | **ME** | Scalp-NTC-at-PD2 feasibility, module/FPC change, phantom-bench fixture |
 | **FW** | SW01-M04 Class C change, unit/integration tests, requirement text |
-| **EE** | NTC ADC channel / fan-tach routing (if Path B2) |
+| **EE** | [NTC](GLOSSARY.md#ntc) [ADC](GLOSSARY.md#adc) channel / fan-tach routing (if Path B2) |
 | **Quality** | NP-RISK-004 hazard entry (RISK-26), NP-SW-001 change control, traceability |
 
 ## 2. Dependency shape
@@ -46,10 +46,10 @@ OI-FAN-02 and OI-FAN-04a run off the critical path, in parallel from day 0.
 
 | Phase | Task | Owner | Depends on | Exit criteria | Est. |
 |-------|------|-------|-----------|---------------|------|
-| **0** | **OI-FAN-04a** — **DONE: FMEA-G07-01 is RISK-26, carried in NP-RISK-004** (NP-RISK-001 superseded 2026-08-11); accept SR-FAN-01…06 into NP-SW-001 §6.2 **provisionally** (constants marked TBD-per-THERM-1a) | Quality | — | Hazard under QMS control; requirement baselined | 1–2 wk |
+| **0** | **OI-FAN-04a** — **DONE: FMEA-G07-01 is RISK-26, carried in NP-RISK-004** (NP-RISK-001 superseded 2026-08-11); accept SR-FAN-01…06 into NP-SW-001 §6.2 **provisionally** (constants marked TBD-per-THERM-1a) | Quality | — | Hazard under [QMS](GLOSSARY.md#qms) control; requirement baselined | 1–2 wk |
 | **0** | **OI-FAN-01a** — Run CFD **case C2** first (bezel 0.6, T2-peak, fan OFF, 43.3 °C, low perfusion) — the Path-A go/no-go | Thermal | NP-THERM-CFD-001 | Face-vs-junction result at worst fault → Path A admissible? y/n | 1–2 wk |
 | **0** | **OI-FAN-01b** — Full case matrix C1–C6 + perfusion sweep + τ_face transient | Thermal | C2 | τ_face, natural-convection-safe duty ceilings, heat-split | +2–3 wk |
-| **0** | **OI-FAN-02** — Scalp-NTC-at-PD2 feasibility + BOM delta (parallel de-risk so Path B1 is ready) | ME (+EE) | — | Go/no-go on the sensor + $/unit | 2–3 wk |
+| **0** | **OI-FAN-02** — Scalp-NTC-at-PD2 feasibility + [BOM](GLOSSARY.md#bom) delta (parallel de-risk so Path B1 is ready) | ME (+EE) | — | Go/no-go on the sensor + $/unit | 2–3 wk |
 | **1** | **DECISION GATE** — select Path A / B1 / B2; publish SR-FAN-03/04 constants | Thermal + FW + Quality | OI-FAN-01, -02 | Path chosen, constants issued | 1 wk |
 | **1** | **IMPL** *(bridge, not an OI — only if Path B)* — SW01-M04 Class C change: read face NTC and/or fail-safe fan-health input; derate to ceiling; open-circuit=fault (per FMEA-M04-02); unit + integration tests | FW (+EE) | DECISION GATE | Code + 100 % branch cov + integration pass | 8–12 wk |
 | **2** | **OI-FAN-03a** — Model-correlation coupon: fan-stall on a scalp phantom, no interlock, measure face rise vs CFD | Thermal + ME | OI-FAN-01b | CFD validated (or discrepancy explained) | 1–2 wk |

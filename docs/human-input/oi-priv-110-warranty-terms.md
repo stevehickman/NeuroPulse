@@ -1,16 +1,16 @@
 # Question for the principal: OI-PRIV-110, the warranty term of each configuration
 
-**Status:** PARTLY ANSWERED 2026-12-10 (Q3′ and Q3″, below); what is still open is DRAFT, not sent. **Narrowed 2026-12-10** by the principal's rulings on `OI-SVC-01` (A2, B1, C4), recorded in
+**Status:** PARTLY ANSWERED 2026-12-10 (Q3′ and Q3″, below); what is still open is DRAFT, not sent. **Narrowed 2026-12-10** by [the principal](../GLOSSARY.md#the-principal)'s rulings on `OI-SVC-01` (A2, B1, C4), recorded in
 `docs/human-input/oi-svc-01-warranty-and-depot-terms.md` §0: Q1's structure and Q3 are answered there, and Q2, Q4 and Q5
 shrink (§0 below). **Q3′ answered 2026-12-10** by the principal (§7a): the period runs from the original purchase date,
-which NeurOne knows when it ships the helmet, and the first registration proves the registrant is the warranty owner by the
+which [NeurOne](../GLOSSARY.md#neurone) knows when it ships the helmet, and the first registration proves the registrant is the [warranty owner](../GLOSSARY.md#warranty-owner) by the
 purchase transaction ID on the receipt, gift receipts included. **Q3″ answered 2026-12-10** by the user, and clarified the same day (§7b):
 every helmet shipped to an end user has a transaction ID on its shipping documents, money or not, and the sale record
 holds NeurOne's own shipments and resellers' reported sales; the registry keeps no transaction ID; the ID works once; a
 manual override is authorized only by a NeurOne or partner employee, never by a would-be owner, and is recorded naming
 that employee (the record is raised as `OI-PRIV-111`); and the ID is on every receipt. **Still open here:** Q2′ (the registry's key), Q4′ (a module bought later) and Q5′ (a service contract and the expiry date); the period itself
 is asked once, under `OI-SVC-01` A2, not again here. §10 (C1 to C7) is for privacy and consumer-law counsel, in the same pass as `OI-PRIV-85`. Not a
-controlled document; see `docs/human-input/README.md`.
+[controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** none yet. Rule 7 asks for one; it is opened when the brief is sent.
 
@@ -19,7 +19,7 @@ controlled document; see `docs/human-input/README.md`.
 
 **To:** the principal (commercial) for Q2′, Q4′ and Q5′ (§0). **Counsel** for §10: the privacy and consumer-law counsel the principal
 chose for `OI-PRIV-85` (its P3, answered 2026-12-08), not yet named or engaged. **Product** with the principal on Q4′,
-because what a T1 owner buys when they add to a helmet is Product's (`OI-UPG-04`). **Finance** is told, not asked: the
+because what a [T1](../GLOSSARY.md#t1) owner buys when they add to a helmet is Product's (`OI-UPG-04`). **Finance** is told, not asked: the
 term enters the cost model through `OI-COST-05` (§4.3).
 
 **Response needed:** for each question an option, the term of each configuration with its source (or the statement that
@@ -34,12 +34,12 @@ kept as the trail, each with a note saying what still stands.
 
 | Here | The ruling under `OI-SVC-01` | What is left |
 |---|---|---|
-| **Q1** the term of each configuration | **A2: one rule for every configuration.** Where a market has a statutory minimum, the rule is at least that. The period is to be estimated from materials, manufacturing method and expected use, and adjusted once predictive-maintenance data exists. A better warranty for predictive-maintenance subscribers is under consideration | **The period**, still unset: `OI-SVC-01` A2 asks for it, and its §0a says none can be derived yet. This item takes that answer and does not ask again. **Home Premium's "2yr warranty"** now sits beside a one-rule ruling: either it becomes the rule or the listing changes (`OI-SVC-01` §0a; `UC-276`) |
+| **Q1** the term of each configuration | **A2: one rule for every configuration.** Where a market has a statutory minimum, the rule is at least that. The period is to be estimated from materials, manufacturing method and expected use, and adjusted once predictive-maintenance data exists. A better warranty for predictive-maintenance subscribers is under consideration | **The period**, still unset: `OI-SVC-01` A2 asks for it, and its §0a says none can be derived yet. This item takes that answer and does not ask again. **[Home Premium](../GLOSSARY.md#home-premium)'s "2yr warranty"** now sits beside a one-rule ruling: either it becomes the rule or the listing changes (`OI-SVC-01` §0a; `UC-276`) |
 | **Q2** the mapping to `warranty_tier` | Follows from A2: with one rule, the configuration no longer chooses the term | **Q2′**, §6a: what keys the term in the registry, and what becomes of `warranty_tier` and its default |
 | **Q3** purchase or registration | **C4: "The warranty period always runs from the original purchase and does not reset on a swap."** S-A is ruled | **Q3′**, §7a: `purchase_date` is nullable, so a registration without one has no expiry. *Answered 2026-12-10 (§7a): the date is NeurOne's, from the sale, and the first registration is proved by the purchase transaction ID. Its follow-ons, **Q3″** (§7b), were answered the same day; the override's record is `OI-PRIV-111`* |
-| **Q3 (b)** a helmet never registered | **B1: a helmet that is not registered "is registered when it is presented for warranty work."** It has a warranty from purchase | Whether warranty work may require registration, which is the SHDR contract (`OI-PRIV-101`), stays with counsel (C3) and `OI-SVC-10` point 3 |
+| **Q3 (b)** a helmet never registered | **B1: a helmet that is not registered "is registered when it is presented for warranty work."** It has a warranty from purchase | Whether warranty work may require registration, which is the [SHDR](../GLOSSARY.md#shdr) contract (`OI-PRIV-101`), stays with counsel (C3) and `OI-SVC-10` point 3 |
 | **Q4** an upgrade within a tier | Follows from A2: with one rule, an upgrade does not change the helmet's term, so U-A and U-B give the same answer. C4: a swap does not reset it either | **Q4′**, §8a: whether a module bought later has a period of its own, from its own purchase |
-| **Q5** the T2 service contract | **C4: "A contract on a helmet counts as a warranty for swap-out purposes."** | **Q5′**, §9a: whether the contract moves `warranty_expires`, which sets the retention date, or stays a separate entitlement |
+| **Q5** the [T2](../GLOSSARY.md#t2) service contract | **C4: "A contract on a helmet counts as a warranty for swap-out purposes."** | **Q5′**, §9a: whether the contract moves `warranty_expires`, which sets the retention date, or stays a separate entitlement |
 
 ## 1. The question
 
@@ -52,7 +52,7 @@ Five configurations have none, and nothing says which `warranty_tier` value each
 - **Q3.** Does a term start at purchase or at registration? The schema holds both dates. (§7)
 - **Q4.** What happens to the term when a helmet is upgraded within its tier? (§8)
 - **Q5.** *(Found while writing, not one of the item's four.)* Does the T2 service contract extend the warranty while it is
-  paid, and does it cover Pro Entry? (§9)
+  paid, and does it cover [Pro Entry](../GLOSSARY.md#pro-entry)? (§9)
 
 Counsel's questions (§10) are the market floors under Q1 and the lawfulness of Q3's options. They are asked, never
 answered, here.
@@ -70,7 +70,7 @@ to use.
 |---|---|---|
 | `docs/reference/commercial-model.md` §2.1, Home Premium row | "All T1 + EC lens (+$89 value) · 2yr warranty · priority support" | **[checked]** The only warranty term in the document set. No source or reason is written beside it. |
 | Same table, the other five rows | No warranty term | **[checked]** |
-| Same table, Pro Full row; §2.3 consumables table | "$1,800/yr service"; the T2 service contract is "Same-day loaner, priority support, annual calibration" | **[checked]** Neither says the contract extends the warranty (§9). |
+| Same table, [Pro Full](../GLOSSARY.md#pro-full) row; §2.3 consumables table | "$1,800/yr service"; the T2 service contract is "Same-day loaner, priority support, annual calibration" | **[checked]** Neither says the contract extends the warranty (§9). |
 | `CLAUDE.md` §1, tier table | T2 price range "+ $1,800/yr" for the tier, not only Pro Full | **[checked]** |
 | `ci/warranty/warranty_registration_schema.sql`, `warranty_registrations` | `warranty_tier` is one of `STANDARD`, `PREMIUM`, `PRO_ENTRY`, `PRO_FULL`, **default `STANDARD`**; `warranty_expires DATE NOT NULL`; `registration_date NOT NULL DEFAULT CURRENT_DATE`; `purchase_date` nullable | **[checked]** |
 | Same file, header comment | "Every date below is computed by the database; a value written by hand is replaced." | **[checked]** `warranty_expires` is the exception: nothing computes it, so the registry service would write it by hand. |
@@ -83,7 +83,7 @@ to use.
 | `docs/external-facing/service-tier-c-retail-triage.md`, `service-procedure-intake.md` §5 | The warranty terms "have not yet been issued"; "Do not invent a warranty decision" | **[checked]** |
 | `docs/np_priv_notice_001.md` §8 | Warranty and account data kept "while account is open + 2 years" | **[checked]** A retention figure, not a term, with no source (`UC-263`, `OI-PRIV-85` R5). |
 | `docs/np_ifu_001.md`, the service-network and durability files | No warranty term | **[checked]** by grep for "warrant" |
-| Any design life of the helmet | None written. "Device lifetime" appears with no figure (`durability-maintenance.md` §7.2); the only horizons are "over 5 years" for residual T1 service (`service-network.md` §8.2) and supercapacitor ageing (§7.2) | **[checked]** by grep |
+| Any design life of the helmet | None written. "Device lifetime" appears with no figure (`durability-maintenance.md` §7.2); the only horizons are "over 5 years" for residual T1 service (`service-network.md` §8.2) and [supercapacitor](../GLOSSARY.md#supercapacitor) ageing (§7.2) | **[checked]** by grep |
 
 ## 4. What the term drives
 
@@ -92,7 +92,7 @@ to use.
 `retain_until = warranty_expires + the market's registration period` **[checked]** (`REQ-WARR-05` (a)). Until a
 registration ends or is transferred, the registry holds the owner's name, email and postal address **[checked]**
 (`REQ-WARR-07`, `REQ-WARR-08`). So **every month added to a term is a month longer the registry keeps every such owner's
-identity**, on top of counsel's period. That is a storage-limitation cost (GDPR and UK GDPR Art. 5(1)(e), PIPEDA
+identity**, on top of counsel's period. That is a storage-limitation cost ([GDPR](../GLOSSARY.md#gdpr) and [UK GDPR](../GLOSSARY.md#uk-gdpr) Art. 5(1)(e), [PIPEDA](../GLOSSARY.md#pipeda)
 Principle 4.5, as `OI-PRIV-85` §4 lists them) that the privacy notice has to state and justify (`OI-PRIV-85` R5).
 
 ### 4.2 How long a helmet reports
@@ -109,7 +109,7 @@ on the fairness question counsel already has (`OI-PRIV-85` S5).
 ### 4.3 The warranty reserve and the T1 margins
 
 No warranty reserve, failure rate or claim cost is written anywhere in the record **[checked]** by grep. The cost model
-reaches the term in one place: `NP-COST-001` §2 A-3 holds a per-configuration BOM→COGS multiplier that, on that document's
+reaches the term in one place: `NP-COST-001` §2 A-3 holds a per-configuration [BOM](../GLOSSARY.md#bom)→[COGS](../GLOSSARY.md#cogs) multiplier that, on that document's
 own reading, encodes non-BOM COGS including warranty reserve, and asks Finance to confirm the multipliers still hold
 (`OI-COST-05`, `NP-COST-001` §9): **"if it moves it moves up"** **[checked]**. So:
 
@@ -117,14 +117,14 @@ own reading, encodes non-BOM COGS including warranty reserve, and asks Finance t
 - Every T1 configuration is already gross-margin negative, and break-even binds before margin does (`CLAUDE.md` §2.1,
   `commercial-model.md` §2.1a) **[checked]**. A longer T1 term deepens a loss rather than thinning a margin.
 - The effect cannot be sized: no hardware exists, so there is no field failure rate (`CLAUDE.md` status line) **[checked]**.
-- Home Premium's multiplier differs from Home Standard's (`NP-COST-001` §2 A-3 table) **[checked]**. Nothing attributes the
+- Home Premium's multiplier differs from [Home Standard](../GLOSSARY.md#home-standard)'s (`NP-COST-001` §2 A-3 table) **[checked]**. Nothing attributes the
   difference to its warranty **[checked]**, so it is not evidence of what two years costs.
 - **[assumed]** A term is not a price under `OI-COST-10`, so it may be decided before `OI-HEXTILE-06`. If you read
   `OI-COST-10` as covering a term, Q1 waits for `OI-HEXTILE-06` and the registry stays unable to take most registrations.
 
 ### 4.4 The service network
 
-The first calendar service event in the record is the Tier B fluxgate calibration at **3 to 5 years**
+The first calendar service event in the record is the Tier B [fluxgate](../GLOSSARY.md#fluxgate-magnetometer) calibration at **3 to 5 years**
 (`durability-maintenance.md` §7.3) **[checked]**, because its scale-factor drift is not self-detectable. A term that
 reaches 3 years raises whether that visit is covered. What the warranty excludes (damage, consumables, calibration) is not
 asked here; it is `OI-SVC-01`'s.
@@ -143,7 +143,7 @@ Product's with you.
 | | Structure | What it needs | Cost |
 |---|---|---|---|
 | **T-A** | One term for every configuration except Home Premium, which keeps its longer term | Two figures | Simplest to state and to source. The schema's four values over-describe it (`PRO_ENTRY` and `PRO_FULL` would carry the base term). T2 is sold mostly to clinics (`CLAUDE.md` §6.0), whose terms often differ from a consumer's **[assumed]**; T-A gives them nothing different. |
-| **T-B** | One term per tier, with Home Premium's longer term inside T1 (and either one T2 term or one each for Pro Entry and Pro Full) | Three or four figures | Fits the schema's four values if Core, Home Lite and Home Standard share a term (Q2). The tier line is already the regulatory line (`CLAUDE.md` §1), so counsel's floors may differ along it anyway (C5). |
+| **T-B** | One term per tier, with Home Premium's longer term inside T1 (and either one T2 term or one each for Pro Entry and Pro Full) | Three or four figures | Fits the schema's four values if Core, [Home Lite](../GLOSSARY.md#home-lite) and Home Standard share a term (Q2). The tier line is already the regulatory line (`CLAUDE.md` §1), so counsel's floors may differ along it anyway (C5). |
 | **T-C** | One term per configuration | Six figures | Needs six tier values (§6, M-B). Every figure needs a source or a register row. A configuration upgrade (Q4) then always moves the term. |
 | **T-D** | Any of the above, raised in a market to counsel's floor where one exists (C1, C2) | Per-market figures | Needs a term keyed by tier and market (§6, M-C), as the retention periods already are by market. |
 
@@ -311,7 +311,7 @@ where proof can be checked; and holding no receipt keeps the registry as small a
 > The options below are the trail.
 
 The document set has no purchase transaction ID, no sales system, and no receipt format. The only "transaction IDs" in it
-are PostgreSQL's row `xmin` (`REQ-SHDR-14`), a different thing **[checked]**. The ruling therefore needs five things.
+are [PostgreSQL](../GLOSSARY.md#postgresql)'s row `xmin` (`REQ-SHDR-14`), a different thing **[checked]**. The ruling therefore needs five things.
 
 **(a) A sale record for every helmet.** It holds the serial, the purchase date and the transaction ID. "Known when shipped"
 holds where NeurOne sells to the purchaser. **If a reseller sells the helmet**, NeurOne ships to the reseller and knows that
@@ -368,7 +368,7 @@ under R-2, each reseller's. It goes with the sales system in (a).
 
 The registration call changes with the ruling. It carries the transaction ID, and the date comes from the sale record, not
 from the owner. That call is the one the user ruled on under `OI-PRIV-104` (`NP-FW-EMMC-002` §A.4a, `REQ-SW03-23`)
-**[checked]**. With (b) and (c) answered, the change is made there in the same pull request as this answer (§12).
+**[checked]**. With (b) and (c) answered, the change is made there in the same [pull request](../GLOSSARY.md#pull-request) as this answer (§12).
 
 ## 8. Q4: an upgrade within a tier
 
@@ -378,14 +378,14 @@ from the owner. That call is the one the user ruled on under `OI-PRIV-104` (`NP-
 **What an upgrade is.** Within T1, Core → Home Lite → Home Standard adds tiles and changes no base hardware
 (`NP-REG-UPG-001` §2.2) **[checked]**. Home Standard → Home Premium differs by the EC lens, the two-year term and priority
 support (`commercial-model.md` §2.1) **[checked]**, so that step is partly the purchase of a warranty. Pro Entry → Pro Full
-stays inside T2 and adds the TMS applicator, its supply and software (`service-network.md` §8.2 note) **[checked]**. An
+stays inside T2 and adds the [TMS](../GLOSSARY.md#tms) applicator, its supply and software (`service-network.md` §8.2 note) **[checked]**. An
 upgrade is a serial event already, because the charger policy auto-includes the new configuration's charger by serial
 number (`commercial-model.md` §2.2; `NP-PWRSRC-001` §14.2) **[checked]**. No upgrade crosses T1 to T2; a T2 is a new unit
 with its own registration, and modules carry over to it (`CLAUDE.md` §1, `REQ-UPG-03`) **[checked]**.
 
 | | Option | Registry effect | Cost |
 |---|---|---|---|
-| **U-A** | The helmet keeps the term it was sold with; an added module carries a warranty of its own | None to the registration | The registry has no module rows, so a module's warranty needs its own record. A record keyed by a tile UID beside the owner's identity would tie module to owner, and a tile UID is SHDR-class (`NP-REG-UPG-001` §7.4 row 7, `OI-UPG-07`) **[checked]**: proof of the module's purchase is the lighter path **[assumed]**. A module that carries over to a new T2 keeps its own warranty under U-A. |
+| **U-A** | The helmet keeps the term it was sold with; an added module carries a warranty of its own | None to the registration | The registry has no module rows, so a module's warranty needs its own record. A record keyed by a tile [UID](../GLOSSARY.md#uid) beside the owner's identity would tie module to owner, and a tile UID is SHDR-class (`NP-REG-UPG-001` §7.4 row 7, `OI-UPG-07`) **[checked]**: proof of the module's purchase is the lighter path **[assumed]**. A module that carries over to a new T2 keeps its own warranty under U-A. |
 | **U-B** | The helmet takes the new configuration's tier and term, counted from the original start | An update of `warranty_tier` and `warranty_expires`; `retain_until` follows on the same write **[checked]** | One registry write per upgrade, from the serial event. Retention and reporting lengthen only by the difference between the two terms. |
 | **U-C** | The helmet takes the new tier and a fresh term from the upgrade date | As U-B | The longest retention and reserve. Buying the cheapest addition restarts the whole helmet's warranty **[assumed]**. |
 
@@ -414,7 +414,7 @@ not yet ruled **[checked]**. **Recommendation:** none.
 
 The T2 service contract is "Same-day loaner, priority support, annual calibration" (`commercial-model.md` §2.3)
 **[checked]**. It does not say it extends the warranty **[checked]**. `CLAUDE.md` §1 prices it for the tier and §2.1 lists
-it on Pro Full only **[checked]**. Its annual calibration visit is also the ISO 14971 re-acknowledgement point
+it on Pro Full only **[checked]**. Its annual calibration visit is also the [ISO 14971](../GLOSSARY.md#iso-14971) re-acknowledgement point
 (`NP-PWRSRC-001` D-16) **[checked]**, so it carries a safety role beside its commercial one.
 
 | | Option | Cost |
@@ -453,7 +453,7 @@ the UK and Canada, both tiers (`OI-PRIV-85` P1, P2) **[checked]**.
 |---|---|---|
 | **C1** | In each market, does any law set a minimum length for a **manufacturer's** written warranty or commercial guarantee? *The same question as `OI-SVC-01` A2's floor ("if a market has a statutory minimum, ours is at least that"): send it once, for both.* | **US:** the Magnuson-Moss Warranty Act (15 U.S.C. §2301 ff.) appears to set no minimum length, but requires a written warranty to be designated "full" or "limited". **EU:** Directive (EU) 2019/771 Art. 10 makes the *seller* liable for two years from delivery; Art. 17 binds a commercial guarantor on its own terms, and a producer's guarantee of durability makes the producer directly liable for its period. **UK:** the Consumer Rights Act 2015 rights run against the trader; s.30 makes a guarantee binding. **Canada:** provincial; Québec's Consumer Protection Act has a legal warranty that goods last a reasonable time. |
 | **C2** | If NeurOne also sells directly (its own store), it is the seller too (`OI-PRIV-85` §8). Which seller duties then apply, and does any of them set the floor the registry's term must carry? ~~If a reseller sells the helmet, may its period run from NeurOne's shipping date to the reseller (§7b, R-3)?~~ (moot: R-3 withdrawn, §7b.) | `OI-PRIV-85` §4 lists the limitation periods (UK six years, Scotland five; EU national) |
-| **C3** | ~~May a term start at registration rather than purchase or delivery?~~ (moot: it runs from purchase, `OI-SVC-01` C4.) May warranty **work** require registering (`OI-SVC-01` B1), now that registering means sending the helmet's reports (`OI-PRIV-101`)? | **US:** the FTC's rule on warranty registration cards (16 CFR §700.7) appears to bar requiring a returned card as a condition of a *full* warranty, and to require a *limited* warranty that does so to say so clearly. Ties to `OI-PRIV-85` S3 and S5. |
+| **C3** | ~~May a term start at registration rather than purchase or delivery?~~ (moot: it runs from purchase, `OI-SVC-01` C4.) May warranty **work** require registering (`OI-SVC-01` B1), now that registering means sending the helmet's reports (`OI-PRIV-101`)? | **US:** the [FTC](../GLOSSARY.md#ftc)'s rule on [warranty registration](../GLOSSARY.md#warranty-registration) cards (16 [CFR](../GLOSSARY.md#cfr) §700.7) appears to bar requiring a returned card as a condition of a *full* warranty, and to require a *limited* warranty that does so to say so clearly. Ties to `OI-PRIV-85` S3 and S5. |
 | **C4** | **US:** does the length of the written term limit how long implied warranties last, and does that differ by state? | Magnuson-Moss appears to let a *limited* warranty limit implied warranties to its own duration, if reasonable; some states vary this (California's Song-Beverly Act is often cited) |
 | **C5** | Do the answers differ for **T2**, which is often bought by a clinic, a business buyer that consumer law may not reach (`CLAUDE.md` §6.0)? | — |
 | **C6** | A module bought later (Q4): does its sale start a legal guarantee of its own, and does it touch the helmet's? | — |

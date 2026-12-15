@@ -4,9 +4,9 @@
 
 **Document:** NP-SEC-BR-001
 
-**Revision:** 2
+**Revision:** 3
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** ACTIVE
 
@@ -16,7 +16,7 @@
 
 **Approved By:** Steve Hickman, CEO
 
-**References:** HIPAA 45 CFR §§164.400–414; FTC HBNR 16 CFR Part 318; GDPR Art. 33–34; NP-PRIV-REM-001 §4.5–4.8; NP-QMS-CAPA-001 Rev 1
+**References:** HIPAA 45 CFR §§164.400–414; FTC HBNR [16 CFR Part 318](https://www.ecfr.gov/current/title-16/chapter-I/subchapter-C/part-318); GDPR Art. 33–34; [NP-PRIV-REM-001](np_priv_rem_001.md) §4.5–4.8; [NP-QMS-CAPA-001](np_qms_capa_001.md) Rev 1
 
 **Related Issues:** —
 
@@ -34,16 +34,16 @@
 
 ## 1. Purpose and Scope
 
-This plan governs NeurOne's detection, response, notification, and post-incident review procedures for any event that constitutes or may constitute a security breach involving personal data. It applies to all NeurOne systems and personnel and to all personal data held by or on behalf of NeurOne, including:
+This plan governs [NeurOne](GLOSSARY.md#neurone)'s detection, response, notification, and post-incident review procedures for any event that constitutes or may constitute a security breach involving personal data. It applies to all NeurOne systems and personnel and to all personal data held by or on behalf of NeurOne, including:
 
-- SHDR fleet database (device telemetry linked to warranty tokens)
-- Warranty registration database (name, email, address, serial number)
-- T2 clinical platform (UHDR-derived clinical records, FHIR resources)
+- [SHDR](GLOSSARY.md#shdr) [fleet database](GLOSSARY.md#fleet-database) (device telemetry linked to [warranty tokens](GLOSSARY.md#warranty-token))
+- [Warranty registration](GLOSSARY.md#warranty-registration) database (name, email, address, serial number)
+- [T2](GLOSSARY.md#t2) clinical platform (UHDR-derived clinical records, [FHIR](GLOSSARY.md#fhir) resources)
 - POA vault (healthcare power of attorney documents)
 - App analytics and crash report data
-- Any third-party processor holding NeurOne personal data under a BAA or DPA
+- Any third-party processor holding NeurOne personal data under a [BAA](GLOSSARY.md#baa) or DPA
 
-UHDR stored on user devices is encrypted with a key NeurOne does not hold. A breach of the device itself is a notification obligation of the device owner (the user), not NeurOne — unless NeurOne's own systems were the attack vector. This distinction must be assessed at the time of any incident.
+[UHDR](GLOSSARY.md#uhdr) stored on user devices is encrypted with a key NeurOne does not hold. A breach of the device itself is a notification obligation of the device owner (the user), not NeurOne — unless NeurOne's own systems were the attack vector. This distinction must be assessed at the time of any incident.
 
 ---
 
@@ -53,10 +53,10 @@ UHDR stored on user devices is encrypted with a key NeurOne does not hold. A bre
 |---|---|---|
 | **Incident Reporter** | Any employee or contractor who discovers or suspects a breach | — |
 | **Incident Commander** | CEO (Steve Hickman) — owns all breach response decisions | everyonecontactsme@gmail.com |
-| **Legal Counsel** | Outside counsel with HIPAA/FTC/GDPR expertise — advises on notification obligations | **INTERIM: CEO (Steve Hickman) — everyonecontactsme@gmail.com.** Replace with named outside counsel before any production system holding personal data goes live. Candidate requirements: HIPAA + FTC HBNR experience; available on nights/weekends under retainer; jurisdiction coverage: US all 50 states + EU GDPR. *Action: Engage and name counsel; update this table.* |
+| **Legal Counsel** | Outside counsel with [HIPAA](GLOSSARY.md#hipaa)/FTC/GDPR expertise — advises on notification obligations | **INTERIM: CEO (Steve Hickman) — everyonecontactsme@gmail.com.** Replace with named outside counsel before any production system holding personal data goes live. Candidate requirements: HIPAA + [FTC](GLOSSARY.md#ftc) [HBNR](GLOSSARY.md#hbnr) experience; available on nights/weekends under retainer; jurisdiction coverage: US all 50 states + EU [GDPR](GLOSSARY.md#gdpr). *Action: Engage and name counsel; update this table.* |
 | **Technical Lead** | Senior engineer responsible for containment and forensic preservation | **INTERIM: CEO (Steve Hickman).** Replace with a named senior engineer when first engineering hire is made. Responsibilities include: isolating affected systems, taking forensic images, preserving logs. *Action: Update this table when first engineer joins.* |
 | **Communications** | Responsible for user notification drafting and media statements | **INTERIM: CEO (Steve Hickman) — everyonecontactsme@gmail.com.** The notification templates in Appendices A–C are pre-drafted; the CEO fills in incident-specific fields. *Action: Designate a dedicated communications contact when communications hire is made.* |
-| **Quality Lead** | Responsible for CAPA initiation, DHF documentation, and regulatory record | CEO initially; VP Quality when hired (Month 6 target) |
+| **Quality Lead** | Responsible for [CAPA](GLOSSARY.md#capa) initiation, [DHF](GLOSSARY.md#dhf) documentation, and regulatory record | CEO initially; VP Quality when hired (Month 6 target) |
 
 **On-call rule:** The Incident Commander and Technical Lead must be reachable at all times once the company has any production system holding personal data. Define an on-call rotation when headcount exceeds 5.
 
@@ -69,7 +69,7 @@ The following automated alerts should be configured in the fleet monitoring and 
 | Signal | Threshold | System | Priority |
 |---|---|---|---|
 | SHDR fleet DB: query returns >500 unique device IDs in a single session from a non-production IP | Any occurrence | Fleet DB monitoring | P1 |
-| Warranty DB: bulk read of >50 registrant records in a single API session | Any occurrence | Warranty system | P1 |
+| Warranty DB: bulk read of >50 registrant records in a single [API](GLOSSARY.md#api) session | Any occurrence | Warranty system | P1 |
 | T2 clinical platform: API key used from a new IP + geolocation inconsistent with prior use | Any occurrence | API gateway | P1 |
 | POA vault: access by a user not on the named reviewer list | Any occurrence | Vault access log | P1 |
 | SHDR fleet DB: new outbound connection to an IP not in the approved egress list | Any occurrence | Network monitoring | P1 |
@@ -77,7 +77,7 @@ The following automated alerts should be configured in the fleet monitoring and 
 | SSL certificate expiry within 7 days | Any occurrence | Certificate monitor | P2 |
 | Admin account login from an unrecognised device | Any occurrence | Identity provider | P1 |
 
-**Manual signals:** Users may report suspected breaches via the in-app privacy contact mechanism or by email to [privacy@neurone.life — designate before T1 launch]. All user reports are treated as P1 until assessed.
+**Manual signals:** Users may report suspected breaches via the in-app privacy contact mechanism or by email to [privacy@neurone.life — designate before [T1](GLOSSARY.md#t1) launch]. All user reports are treated as P1 until assessed.
 
 ---
 
@@ -85,7 +85,7 @@ The following automated alerts should be configured in the fleet monitoring and 
 
 | Severity | Criteria | Initial response time |
 |---|---|---|
-| **P1 — Critical** | PHI or health-inferrable personal data involved OR >100 individuals affected OR ransomware or destructive malware confirmed OR breach by a state actor suspected | Incident Commander engaged within 30 minutes |
+| **P1 — Critical** | [PHI](GLOSSARY.md#phi) or health-inferrable personal data involved OR >100 individuals affected OR ransomware or destructive malware confirmed OR breach by a state actor suspected | Incident Commander engaged within 30 minutes |
 | **P2 — High** | Non-health personal data (warranty registrant contact info) involved, <100 individuals, no suspected state actor | Incident Commander engaged within 4 hours |
 | **P3 — Low** | Potential breach, not yet confirmed; or confirmed breach with no personal data exfiltrated | Technical Lead assesses within 24 hours |
 
@@ -159,12 +159,12 @@ Are US state residents affected?
 
 ### 6.2 HIPAA Breach Notification (T2 covered entity operations)
 
-**Reference:** 45 CFR §§164.400–414; NP-PRIV-REM-001 §4.5  
+**Reference:** 45 [CFR](GLOSSARY.md#cfr) §§164.400–414; NP-PRIV-REM-001 §4.5  
 
 | Action | Deadline | Responsible |
 |---|---|---|
 | Notify affected individuals (written, first-class mail or email if agreed) | ≤60 days from discovery | Incident Commander + Communications |
-| Notify HHS OCR via ocrportal.hhs.gov | ≤60 days from discovery (≥500 in a state: immediately + media) | Legal Counsel |
+| Notify [HHS](GLOSSARY.md#hhs) OCR via ocrportal.hhs.gov | ≤60 days from discovery (≥500 in a state: immediately + media) | Legal Counsel |
 | Notify media (≥500 individuals in a single state) | ≤60 days from discovery | Communications |
 | Log breach for annual HHS report (<500 individuals per state) | By 60 days after end of calendar year | Quality Lead |
 
@@ -172,7 +172,7 @@ Are US state residents affected?
 
 ### 6.3 FTC Health Breach Notification Rule (T1 consumer operations)
 
-**Reference:** 16 CFR Part 318; NP-PRIV-REM-001 §4.6  
+**Reference:** [16 CFR Part 318](GLOSSARY.md#16-cfr-part-318); NP-PRIV-REM-001 §4.6  
 
 | Action | Deadline | Responsible |
 |---|---|---|
@@ -184,11 +184,11 @@ Are US state residents affected?
 
 ### 6.4 GDPR Art. 33-34 (EU residents affected)
 
-**Reference:** GDPR Art. 33-34; EDPB Guidelines 9/2022; NP-PRIV-REM-001 §4.7  
+**Reference:** GDPR Art. 33-34; [EDPB](GLOSSARY.md#edpb) Guidelines 9/2022; NP-PRIV-REM-001 §4.7  
 
 | Action | Deadline | Responsible |
 |---|---|---|
-| Notify lead supervisory authority (or each national DPA if no EU establishment) | **72 hours** from becoming aware | Legal Counsel (EU privacy specialist) |
+| Notify lead [supervisory authority](GLOSSARY.md#supervisory-authority) (or each national DPA if no EU establishment) | **72 hours** from becoming aware | Legal Counsel (EU privacy specialist) |
 | Notify affected individuals if high risk | Without undue delay | Communications |
 | File supplementary notification if initial is incomplete | As soon as information is available | Legal Counsel |
 
@@ -207,7 +207,7 @@ The following states have the most restrictive timelines and/or the highest popu
 | California | 30 days (medical info under CMIA) | CMIA: $1,000 statutory damages per affected CA resident | AG notification if >500 CA residents |
 | Florida | 30 days | — | FL AG portal |
 | Colorado | 30 days | — | CO AG portal |
-| Washington | 30 days | My Health My Data Act: health data subject to enhanced requirements | WA AG portal |
+| Washington | 30 days | [My Health My Data](GLOSSARY.md#mhmd) Act: health data subject to enhanced requirements | WA AG portal |
 | Hawaii | 72 hours | Most restrictive US state | HI OCP |
 | New York | "Expedient" (30–45 days in practice) | SHIELD Act | NY AG portal |
 | Texas | 60 days | TDPSA | TX AG portal |
@@ -230,7 +230,7 @@ The following states have the most restrictive timelines and/or the highest popu
 >
 > **What Happened:** On approximately [date], we discovered that [brief factual description of the incident — e.g., unauthorised access to our T2 clinical platform database occurred between [date] and [date]].
 >
-> **What Information Was Involved:** The following types of information may have been accessed: [list — e.g., EEG session data, HRV coherence scores, session timestamps, protocol parameters used during your sessions]. [Your name, address, and social security number were NOT involved / were also involved — choose as applicable.]
+> **What Information Was Involved:** The following types of information may have been accessed: [list — e.g., [EEG](GLOSSARY.md#eeg) session data, [HRV](GLOSSARY.md#hrv) coherence scores, session timestamps, protocol parameters used during your sessions]. [Your name, address, and social security number were NOT involved / were also involved — choose as applicable.]
 >
 > **What We Are Doing:** We have [taken the following steps: describe containment, remediation, and security improvements]. We have also notified the Department of Health and Human Services as required by law.
 >
@@ -258,7 +258,7 @@ The following states have the most restrictive timelines and/or the highest popu
 >
 > **What happened:** [Date] — we discovered that [brief description].
 >
-> **What information was involved:** [List PHR identifiable health information — e.g., session records showing use of specific NeurOne features, HRV data, session timing].
+> **What information was involved:** [List [PHR](GLOSSARY.md#phr) identifiable health information — e.g., session records showing use of specific NeurOne features, HRV data, session timing].
 >
 > **What we have done:** [Describe containment and remediation steps].
 >
@@ -339,3 +339,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 3 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

@@ -4,11 +4,11 @@
 
 ## Mastoid LRA pad vs Apple Watch — messaging for marketing literature
 
-> **The Apple Watch app is retired (2026-10-21, `NP-APP-ROADMAP-001` Rev 9).** Do not offer, mention or compare against a NeurOne Watch app. The copy below is kept as history and is not approved for use.
+> **The Apple Watch app is retired (2026-10-21, `NP-APP-ROADMAP-001` Rev 9).** Do not offer, mention or compare against a [NeurOne](../GLOSSARY.md#neurone) Watch app. The copy below is kept as history and is not approved for use.
 >
-> **Its pad claims are not approved either (2026-11-23).** *"Results that match the science"* and *"40Hz vibrotactile therapy"* have no human evidence behind them. No sham-controlled human trial of 40 Hz tactile stimulation with a clinical endpoint exists, and the pivotal trial of 40 Hz light and sound (Cognito's HOPE) missed its primary endpoint. T1 is an FDA-exempt wellness product in any case.
+> **Its pad claims are not approved either (2026-11-23).** *"Results that match the science"* and *"40Hz vibrotactile therapy"* have no human evidence behind them. No sham-controlled human trial of 40 Hz tactile stimulation with a clinical endpoint exists, and the pivotal trial of 40 Hz light and sound (Cognito's HOPE) missed its primary endpoint. [T1](../GLOSSARY.md#t1) is an FDA-exempt wellness product in any case.
 >
-> **The pad is released with no outcome claim, ever, on T1 (2026-12-07, `NP-ACC-PRIORITY-001` `OI-ACC-10`, closed; the principal with Product and Clinical).** Its copy may describe what it is and does, such as a 40 Hz vibration on the side of the head in time with the session's audio, and, once `OI-ACC-12`'s study supports it, that it delivers 40 Hz there. **It no longer sits on the mastoid** (`NP-ACC-PRIORITY-001` `OI-ACC-13`, 2026-12-08), so copy never says it does, or that it couples to bone. **It never names gamma, GENUS, cognition, memory, attention or Alzheimer's disease, and never implies a result**, because 40 Hz is publicly tied to Alzheimer's and an implied disease claim takes a product out of general wellness. Any wellness benefit claim (relaxation, focus) needs its own FTC substantiation before use. The copy below breaks these rules and is not to be reused.
+> **The pad is released with no outcome claim, ever, on T1 (2026-12-07, `NP-ACC-PRIORITY-001` `OI-ACC-10`, closed; [the principal](../GLOSSARY.md#the-principal) with Product and Clinical).** Its copy may describe what it is and does, such as a 40 Hz vibration on the side of the head in time with the session's audio, and, once `OI-ACC-12`'s study supports it, that it delivers 40 Hz there. **It no longer sits on the mastoid** (`NP-ACC-PRIORITY-001` `OI-ACC-13`, 2026-12-08), so copy never says it does, or that it couples to bone. **It never names gamma, GENUS, cognition, memory, attention or Alzheimer's disease, and never implies a result**, because 40 Hz is publicly tied to Alzheimer's and an implied disease claim takes a product out of general wellness. Any wellness benefit claim (relaxation, focus) needs its own [FTC](../GLOSSARY.md#ftc) substantiation before use. The copy below breaks these rules and is not to be reused.
 
 **Framing:** Lead with why our add-on is better, not with why Apple Watch is worse. Acknowledge the Apple Watch sync app exists and is available — but be clear about what it does and doesn't do.
 
@@ -38,17 +38,17 @@
 
 ## T1 → T2: what may and may not be said (added 2026-09-23, `NP-REG-UPG-001` Rev 2 §7.4 (8))
 
-The principal decided on 2026-09-23 that a T1 owner reaches T2 by **buying a new T2 unit**, and that
+The principal decided on 2026-09-23 that a T1 owner reaches [T2](../GLOSSARY.md#t2) by **buying a new T2 unit**, and that
 **the modules they already bought carry over to it**. Two constraints follow for copy. Neither is a
-style preference: each is intended-use evidence under FDA's general wellness policy
+style preference: each is intended-use evidence under [FDA](../GLOSSARY.md#fda)'s general wellness policy
 (`docs/reference/regulatory-strategy.md`).
 
 - **Never present T1 as upgradeable to Pro, or to a medical device.** No *"upgrade your Home to
   Pro"*, no *"Pro-ready"*, no upgrade path drawn from a T1 product page. A T1 is a wellness product
-  for its whole life. Upgrades *within* T1 (adding tiles, the 1064 nm smart module) are fine to
+  for its whole life. Upgrades *within* T1 (adding tiles, the 1064 nm [smart module](../GLOSSARY.md#smart-module)) are fine to
   promote as they are today.
 - **Do not publish "your modules carry over to Pro" yet.** It is true by design (`REQ-UPG-03`), but
-  it links a wellness product to a 510(k) device. It waits on counsel's answers to `NP-REG-UPG-001`
+  it links a wellness product to a [510(k)](../GLOSSARY.md#510k) device. It waits on counsel's answers to `NP-REG-UPG-001`
   §6.6 Q1 and Q2 (`OI-UPG-02`).
 - **Never imply that a T2 part will work on a T1.** A T1 unit refuses every T2 modality whatever is
   attached (`REQ-UPG-01`).

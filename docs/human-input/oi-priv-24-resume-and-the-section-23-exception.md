@@ -1,12 +1,12 @@
 # Question for the principal and Safety: OI-PRIV-24 (NP-PRIV-ANALYSIS-004), resume on the open pause characteristic, and the §23 exception
 
-**Status:** ANSWERED 2026-11-23 by the principal: Q1, Q2 and Q3 are ruled (§0). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-23 by [the principal](../GLOSSARY.md#the-principal): Q1, Q2 and Q3 are ruled (§0). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#952](https://github.com/stevehickman/NeuroPulse/issues/952)
 
-**From:** NeurOne Firmware Engineering (`OI-PRIV-24` (NP-PRIV-ANALYSIS-004) in `docs/status/pending-decisions.md`; firmware privacy review `docs/np_priv_analysis_004.md`, Finding H4)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Firmware Engineering (`OI-PRIV-24` (NP-PRIV-ANALYSIS-004) in `docs/status/pending-decisions.md`; firmware privacy review `docs/np_priv_analysis_004.md`, Finding H4)
 
-**To:** the principal (the `CLAUDE.md` §23 exception, `OI-SIMFW-73`); Safety / Risk (the ISO 14971 assessment, `NP-RM-001`)
+**To:** the principal (the `CLAUDE.md` §23 exception, `OI-SIMFW-73`); Safety / Risk (the [ISO 14971](../GLOSSARY.md#iso-14971) assessment, `NP-RM-001`)
 
 **Response needed:** an option for Q1 and Q2, a yes or no for Q3, a short rationale for each, anything that would reopen it, your name, role and the date.
 
@@ -14,9 +14,9 @@
 
 - **Q1: neither A nor B as written.** Stop and panic stay open. **Pause needs an encrypted link, like resume.** The reason is
   the principal's: it adds no protection, but it keeps the two halves of a pair together, which helps usability. A person
-  who pauses is thinking of resuming, or they would stop. Built as `REQ-FWHUB-81` (e) and (c) (pause refused with ATT
+  who pauses is thinking of resuming, or they would stop. Built as `REQ-FWHUB-81` (e) and (c) (pause refused with [ATT](../GLOSSARY.md#att)
   0x0F on an unencrypted link, panic still taken). **The one trade, recorded:** without pairing, the only hold left is the
-  panic, which cuts tDCS at once where a pause ramps it down. The app offers Pause only while it reads the encrypted
+  panic, which cuts [tDCS](../GLOSSARY.md#tdcs) at once where a pause ramps it down. The app offers Pause only while it reads the encrypted
   `SESSION_PROGRESS`, so a person using the app never meets this; a raw unpaired central does.
 - **Q3: yes.** The hazard is `RISK-HUB-04` in `NP-RISK-004`, and `NP-RM-001` §10.2 lists it. Its severity and probability are
   Risk's to assign (`NP-RM-001` §8.2), not set here.
@@ -27,14 +27,14 @@
 
 ## 1. The question
 
-`CLAUDE.md` §23 says nothing uploads or downloads in the clear. Two GATT writes were left open on purpose so that a failed
+`CLAUDE.md` §23 says nothing uploads or downloads in the clear. Two [GATT](../GLOSSARY.md#gatt) writes were left open on purpose so that a failed
 pairing can never refuse a stop: `SESSION_STOP` (0x000f) and `SESSION_PAUSE` (0x001a) (`REQ-FWHUB-81` (c), `UC-151`,
 `OI-SIMFW-73`). The reason written for the exception was that these writes **"can only reduce stimulation"**
 (`docs/human-input/oi-simfw-71-secure-channel-design.md` §10).
 
 That was false. `SESSION_PAUSE` carries three codes: pause (0x01), panic (0x03) and **resume (0x02)**. Resume restarts
 stimulation. Until this change the hub took it from any central in radio range, paired or not, and from any paused state,
-including a session the photoparoxysmal detector had halted.
+including a session the [photoparoxysmal](../GLOSSARY.md#photoparoxysmal-response) detector had halted.
 
 Plain form: **who may restart stimulation, and does the §23 exception still stand once resume is taken out of it?**
 
@@ -48,7 +48,7 @@ Plain form: **who may restart stimulation, and does the §23 exception still sta
 | 0x02 goes to resume | `np_session_stop.c`, `np_session_pause_on_write`: anything not 0x01 or 0x03 that passed the value check calls `s_resume` | Yes |
 | Resume runs from any `PAUSED` state | `np_session_runner.c`, `np_runner_resume` checks only `PAUSED` and the ramp gate; the run loop calls `do_resume()` on the event with no further check | Yes |
 | A detector halt is a `PAUSED` state | `do_panic` (posted by `np_runner_halt(NP_HOLD_DETECTOR_DISCHARGE / _BLIND)`) sets `NP_SESSION_PAUSED` and the hold cause; nothing reads the hold cause before resuming | Yes |
-| Resume is reachable only over GATT | `np_runner_resume` has one caller, `np_session_pause_init` in `np_hub_control_main.c` | Yes (no USB or button path) |
+| Resume is reachable only over GATT | `np_runner_resume` has one caller, `np_session_pause_init` in `np_hub_control_main.c` | Yes (no [USB](../GLOSSARY.md#usb) or button path) |
 
 The finding held as written. One qualification of its weight: **the detector is built but not armed** (`REQ-FWHUB-67`,
 `-70`: `np_ppx_feed()` has no caller, evidence level NONE), and photic driving at 3–30 Hz is refused outright in its place
@@ -72,7 +72,7 @@ stop stay open, exactly as before.
 | Central | How it resumes | Effect |
 |---------|----------------|--------|
 | Compose shared app (Android, desktop/Windows, browser) | `NeurOneGattManager.requestSessionResume()`, writes 0x02 to `SESSION_PAUSE_ID` | None on an encrypted link. Every session it can start was uploaded over an encrypted link (`writeProtocolChunk` is gated on the encrypted-only serial read, `REQ-SW03-31`), and on reconnect it reads the serial again. A refused resume reaches `onCharacteristicWriteFailed` and `writeRefusals`. |
-| iOS SwiftUI app | Retired by #946 (2026-11-22); iOS now runs the Compose app above | Nothing left to change. |
+| iOS [SwiftUI](../GLOSSARY.md#swiftui) app | Retired by #946 (2026-11-22); iOS now runs the Compose app above | Nothing left to change. |
 | React web app, `app/windows` C# project | No hub link or session screen | Nothing to change. |
 | Simulator twin | Runs the hub's own `np_gatt_server.c` (`platform_sim/np_sim_gatt.c`); its bonded link reports encrypted at `gatt_init` | None; the new end-to-end test drops the link to show the refusal. The display-role simulator server (`simulator/server/index.js`) has no resume. |
 
@@ -92,7 +92,7 @@ Stop / Resume question to the person when `SESSION_HOLD` reads 3 or 4.
 
 ### Q1 (the principal). Does the §23 exception stand for stop, pause and panic, now that resume is out of it?
 
-**Built 2026-11-23, whatever the ruling (`OI-PRIV-72`, #1011; `REQ-FWHUB-81` (f)):** the open writes leaked the wearer's session through their refusal codes. A stop or a panic answered 0x80 with no session running, and a pause during ramp-up answered 0x82, which happens only with tDCS or cervical VNS in the protocol. On a link that is not encrypted, a well-formed stop, pause or panic now answers OK whatever came of it; a malformed one is refused, the same in every state; an encrypted link gets the exact answer. Options A and B below now carry no state leak; under C the point is moot.
+**Built 2026-11-23, whatever the ruling (`OI-PRIV-72`, #1011; `REQ-FWHUB-81` (f)):** the open writes leaked the wearer's session through their refusal codes. A stop or a panic answered 0x80 with no session running, and a pause during ramp-up answered 0x82, which happens only with tDCS or [cervical VNS](../GLOSSARY.md#tcvns) in the protocol. On a link that is not encrypted, a well-formed stop, pause or panic now answers OK whatever came of it; a malformed one is refused, the same in every state; an encrypted link gets the exact answer. Options A and B below now carry no state leak; under C the point is moot.
 
 | Option | What it means | Cost |
 |--------|---------------|------|
@@ -105,12 +105,12 @@ Stop / Resume question to the person when `SESSION_HOLD` reads 3 or 4.
 | Option | What it means | Cost |
 |--------|---------------|------|
 | A. Any encrypted link (as built) | The detector hold is resumed like any other pause. | Anyone who can pair by Just Works can restart photic stimulation after a detected discharge. |
-| **B. Interim: a detector hold is never resumed over BLE; the only second step is stop** | `np_runner_resume` refuses when the hold cause is `NP_HOLD_DETECTOR_DISCHARGE` or `_BLIND`. The refusal is seen only by an encrypted central, which can already read `SESSION_HOLD`, so it leaks nothing new. | It narrows `REQ-FWHUB-67`'s "stop, or resume" to "stop", which is a change to a ruling of the principal's (`OI-FWHUB-29`). A person halted by a false detection (the detector errs toward stopping) must start a new session. The apps' Resume button for holds 3 and 4 must go. |
+| **B. Interim: a detector hold is never resumed over [BLE](../GLOSSARY.md#ble); the only second step is stop** | `np_runner_resume` refuses when the hold cause is `NP_HOLD_DETECTOR_DISCHARGE` or `_BLIND`. The refusal is seen only by an encrypted central, which can already read `SESSION_HOLD`, so it leaks nothing new. | It narrows `REQ-FWHUB-67`'s "stop, or resume" to "stop", which is a change to a ruling of the principal's (`OI-FWHUB-29`). A person halted by a false detection (the detector errs toward stopping) must start a new session. The apps' Resume button for holds 3 and 4 must go. |
 | C. Only an authenticated link, when one exists | Resume of a detector hold requires an authenticated pairing or an app-layer credential. | Cannot be built until `OI-SIMFW-72` is decided. Until then it is A. |
 
 ### Q3 (Safety / Risk). Should `NP-RM-001` carry a hazard for stimulation restarted by an unauthorised central?
 
-No row names it today. The controls would be `REQ-FWHUB-81` (e) and the safety MCU's own grant at resume (`SWR-SS-05`); the
+No row names it today. The controls would be `REQ-FWHUB-81` (e) and the [safety MCU](../GLOSSARY.md#safety-mcu)'s own grant at resume (`SWR-SS-05`); the
 residual is a central that pairs by Just Works (`OI-SIMFW-72`). Yes or no, and the severity Risk assigns.
 
 ## 4. Recommendation
@@ -135,7 +135,7 @@ Nothing below is done until the ruling is recorded.
 | Q1 C | A design for a stop that never waits on a key, then a §23 change. |
 | Q2 B | `np_runner_resume` (or `np_session_pause_on_write`) refuses a detector hold; a new part of `REQ-FWHUB-67` or `-72` with a host test; the apps drop Resume for holds 3 and 4 and say why; the locale strings change. |
 | Q2 C | Waits on `OI-SIMFW-72`. |
-| Q3 yes | A hazard row in `NP-RM-001`, with a revision fragment. |
+| Q3 yes | A hazard row in `NP-RM-001`, with a [revision fragment](../GLOSSARY.md#revision-fragment). |
 
 ## 6. What I need back
 

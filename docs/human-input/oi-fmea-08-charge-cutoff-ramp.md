@@ -1,21 +1,21 @@
 # Question for the safety MCU owner and the Quality Lead: OI-FMEA-08, does the charge cutoff ramp tDCS down, or stop it at once?
 
 **Status:** DRAFT, not sent. SAFETY-SENSITIVE: the answer decides what the Class C charge cutoff does to the person when
-it acts, and how far the tDCS ramp requirement reaches. Drafted 2026-12-10, recommending Q1 yes, Q2 B and Q3 (b) (§5).
-Nothing is built or changed by this file. Not a controlled document; see `docs/human-input/README.md`.
+it acts, and how far the [tDCS](../GLOSSARY.md#tdcs) ramp requirement reaches. Drafted 2026-12-10, recommending Q1 yes, Q2 B and Q3 (b) (§5).
+Nothing is built or changed by this file. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#386](https://github.com/stevehickman/NeuroPulse/issues/386), shared with `OI-CHARGE-06` and the
 other electrical-stimulation ceiling items its title names.
 
-**From:** NeurOne Software Engineering (`OI-FMEA-08` in `docs/status/pending-decisions.md`, decision owner Safety SW +
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-FMEA-08` in `docs/status/pending-decisions.md`, decision owner Safety SW +
 Quality; `NP-FMEA-001` §3.3 open-items table, needed before G2 firmware release). Drafted 2026-12-10 from the code and
 documents on `main`.
 
 **To:**
-- the safety MCU owner (`SW-01`, IEC 62304 Class C), lead on Q1, Q2 and Q4;
+- the [safety MCU](../GLOSSARY.md#safety-mcu) owner (`SW-01`, [IEC 62304](../GLOSSARY.md#iec-62304) Class C), lead on Q1, Q2 and Q4;
 - the Quality Lead, on Q2 and Q3, and on what the documents must then say (§6);
 - Risk, consulted on Q5 only. Why: the question is what a risk control (the charge cutoff) does to the person when it
-  acts. ISO 14971 has risk management evaluate the risks a risk control introduces, and no row in `NP-RM-001` or
+  acts. [ISO 14971](../GLOSSARY.md#iso-14971) has risk management evaluate the risks a risk control introduces, and no row in `NP-RM-001` or
   `NP-RISK-002` to `-004` names either effect asked about here.
 
 **Response needed:** an answer to each of Q1 to Q5 (§4), a short rationale (`CLAUDE.md` §18), anything that would
@@ -23,7 +23,7 @@ reopen it, and a name, role and date for each answer.
 
 ## 1. The question
 
-**SAFETY-SENSITIVE.** `NP-SW-001` SW01-M03 and `NP-FMEA-001` §3.3 once specified an abort at 95 % of the charge ceiling,
+**SAFETY-SENSITIVE.** `NP-SW-001` SW01-M03 and `NP-FMEA-001` §3.3 once specified an abort at 95 % of the [charge ceiling](../GLOSSARY.md#charge-ceiling),
 the margin being for "the abort ramp-down period". Neither the margin nor the ramp-down was ever built. The safety MCU's
 charge monitor trips at 100 % and clears the enable line at once. Both documents now say the margin is absent
 (`NP-SW-001` §5.1, the note under the SW01-M03 row; `NP-FMEA-001` §3.3), and `OI-FMEA-08` asks which of two answers
@@ -43,18 +43,18 @@ once, as every other safety cutoff does?**
 
 | Where | What it does |
 |-------|--------------|
-| `np_safety_main.c:556-578` | Each 200 ms heartbeat, for each granted DC channel (tDCS, HD-tDCS), adds the commanded current × 200 ms to that channel's count. The count is of commanded charge, never measured charge (signature independence: `np_charge_monitor.c` header; `NP-FMEA-001` §3.3). |
+| `np_safety_main.c:556-578` | Each 200 ms heartbeat, for each granted DC channel (tDCS, [HD-tDCS](../GLOSSARY.md#hd-tdcs)), adds the commanded current × 200 ms to that channel's count. The count is of [commanded charge](../GLOSSARY.md#commanded-dose), never measured charge (signature independence: `np_charge_monitor.c` header; `NP-FMEA-001` §3.3). |
 | `np_charge_monitor.c:483-494` | Trips a DC channel when its count is `>=` 150 mC/cm² × the declared electrode area (`:490`). The ceiling is provisional pending Regulatory (`OI-CHARGE-06`). |
 | `np_charge_monitor.c:164-170` | The trip clears that channel's enable bit and sets `CHARGE` and `CUTOFF`. The lines are applied in the same loop pass (`np_safety_main.c:600-603`). Detection is up to one heartbeat late, so the count can pass the ceiling by less than one heartbeat's charge (current × 200 ms) before the line drops. |
 | `np_spi_watchdog.c:116-142` | `CHARGE` is an all-channel refusal: the next valid heartbeat sets every line off. **A charge trip on tDCS stops every modality in the session**, until the next session start clears it (`np_charge_monitor.c:212-220`). The hub counts `CHARGE` as not recoverable in the session (`np_hub_config.h:455-463`). |
-| `np_charge_monitor_phase_tick` (`np_charge_monitor.c:581-607`) | Charge-balanced channels (BES/tACS, VNS, cervical VNS, clinical tACS) are not counted over the session. Each beat checks the charge per phase at the commanded amplitude against 40 µC/cm² × the area, and latches the channel off for the session on a trip. Its comment calls an amplitude over the ceiling a defective descriptor, not a transient. |
+| `np_charge_monitor_phase_tick` (`np_charge_monitor.c:581-607`) | Charge-balanced channels ([BES](../GLOSSARY.md#bes)/tACS, [VNS](../GLOSSARY.md#vns), [cervical VNS](../GLOSSARY.md#tcvns), clinical [tACS](../GLOSSARY.md#tacs)) are not counted over the session. Each beat checks the charge per phase at the commanded amplitude against 40 µC/cm² × the area, and latches the channel off for the session on a trip. Its comment calls an amplitude over the ceiling a defective descriptor, not a transient. |
 
 **The safety MCU cannot ramp.** It gates enable lines only. The interruption policy says so in its own words: it
 "detects and cuts, it cannot shape a ramp" (`oi-simfw-27-interruption-policy.md` PR-4).
 
 ### 2.2 Every other cutoff is abrupt
 
-- **Heartbeat watchdog:** 1.5 s without a heartbeat cuts all stimulation, with a GPIO response of 50 ms or less
+- **Heartbeat [watchdog](../GLOSSARY.md#watchdog):** 1.5 s without a heartbeat cuts all stimulation, with a [GPIO](../GLOSSARY.md#gpio) response of 50 ms or less
   (`CLAUDE.md` §4.2; `NP-SW-001` §6.2).
 - **Thermal, fault and cardiac** cutoffs clear lines; the cardiac cutoff clears only the cervical VNS lines
   (`np_spi_watchdog.c:116-142`).
@@ -62,7 +62,7 @@ once, as every other safety cutoff does?**
   driver's stop asks the hardware for a 30 s ramp to zero but withdraws the enable request in the same call
   (`np_mod_stim_control`), so the line goes at the next heartbeat. Only a pause ramps tDCS down. `SWR-SS-05`: a stop
   or abort during a pause's ramp-down "cuts it at once".
-  `SWR-SS-09` (the principal, 2026-11-05): the panic control cuts all stimulation "with no ramp-down". The hub's driver
+  `SWR-SS-09` ([the principal](../GLOSSARY.md#the-principal), 2026-11-05): the panic control cuts all stimulation "with no ramp-down". The hub's driver
   says the same (`np_mod_stim.c:153-154`).
 
 None of them ramps.
@@ -83,9 +83,9 @@ None of them ramps.
 - **What `OI-SIMFW-27` already decides.** PR-4, with the principal's Q5 A and Q6 B (2026-11-10), governs what follows an
   interruption: a resume starts from the level the delivery actually has, never as a step, and a withdrawn grant is a
   hard cut followed by a full ramp. It lists "an abort or panic (cuts at once)" without objection. **It does not decide
-  this item:** a charge trip latches for the session, so no resume follows it. **It does constrain A:** since the MCU
+  this item:** a charge trip latches for the session, so no resume follows it. **It does constrain A:** since the [MCU](../GLOSSARY.md#mcu)
   cannot shape a ramp, the hub would have to do the ramping.
-- **Entered in the FMEA after this brief was drafted, unscored.** `NP-FMEA-001` FMEA-M01-06 analyses a tDCS current
+- **Entered in the [FMEA](../GLOSSARY.md#fmea) after this brief was drafted, unscored.** `NP-FMEA-001` FMEA-M01-06 analyses a tDCS current
   that reaches the electrodes as a step, in either direction: every cutoff, this one included, every stop and a loss of
   power cut by design. Its rating is `OI-FMEA-15`, whose question (2) asks of every cutoff what this item asks of the
   charge cutoff, so a ruling here answers that question for the charge cutoff.
@@ -94,7 +94,7 @@ None of them ramps.
 
 - **No derivation was found** in `NP-SW-001` (its Rev 8 note records the figure's removal from SW01-M03), in
   `NP-FMEA-001` or in the code.
-- **The one place the figure lives** is T2 HD-tDCS, Class B: `np_hd_stim.c:268-276`. The T2 module drivers are stubs
+- **The one place the figure lives** is [T2](../GLOSSARY.md#t2) HD-tDCS, Class B: `np_hd_stim.c:268-276`. The T2 module drivers are stubs
   (`np_hd_config.h:101`). That check does not reserve room for a ramp: on reaching it, `np_hd_stim_stop` turns every
   driver channel off at once (`np_hd_stim.c:208-219`). It also compares a session total with the per-phase 40 µC/cm²
   ceiling, which `CLAUDE.md` §3 forbids. Its charge expression (µA × ms ÷ 10⁹) gives coulombs, while the variable and
@@ -126,7 +126,7 @@ Illustrations at `T_ramp` = 30 s and `k` = 1:
 
 | Channel and electrode | `I` | Ceiling `q × A` | Reserve `R` | `R` as a share of the ceiling |
 |-----------------------|-----|-----------------|-------------|-------------------------------|
-| T1 tDCS, 25 cm² pad (`hw-v1.json` `TES_PAD_AREA_CM2`) | 2 mA (`CLAUDE.md` §3 ceiling) | 3,750 mC | 60.4 mC | 1.6 % |
+| [T1](../GLOSSARY.md#t1) tDCS, 25 cm² pad (`hw-v1.json` `TES_PAD_AREA_CM2`) | 2 mA (`CLAUDE.md` §3 ceiling) | 3,750 mC | 60.4 mC | 1.6 % |
 | T1 tDCS, 25 cm² pad | 0.1 mA (`CLAUDE.md` §3 floor) | 3,750 mC | 3.02 mC | 0.08 % |
 | T2 HD-tDCS, 0.0962 cm² electrode (`hw-v1.json` `HD_TDCS_ELECTRODE_AREA_CM2`) | 1 mA (`NP_HD_DEFAULT_CURRENT_UA`) | 14.4 mC | 30.2 mC | about 210 % |
 
@@ -169,7 +169,7 @@ This is the case in which the answer reaches people in normal use, and not only 
 ## 4. Questions
 
 **Q1. Is the question confined to the DC class (tDCS, HD-tDCS)? Recommended: yes.**
-A charge-balanced channel has no budget that runs out. It trips when the amplitude commanded in that beat already
+A [charge-balanced](../GLOSSARY.md#charge-balanced-biphasic) channel has no budget that runs out. It trips when the amplitude commanded in that beat already
 exceeds its per-phase ceiling, which the validator should have refused before signing. A "margin" there would trip at a
 lower amplitude, which is a lower ceiling needing its own derivation (`CLAUDE.md` §18). A ramp down from an over-limit
 amplitude would deliver over-limit phases for part of the ramp.
@@ -204,7 +204,7 @@ amplitude would deliver over-limit phases for part of the ramp.
   (§2.5), never stated as a fraction.
 - **(b) How the request travels.** The MCU asks and the hub ramps. The reply's status byte has no free bit
   (`np_spi_wire_types.h:195-206`), so the request needs a new report in the reply's spare bytes. That is a Class C wire
-  change, which needs SW-01 review (`NP-FW-HUB-001` header).
+  change, which needs [SW-01](../GLOSSARY.md#sw-01-sw-02-sw-03-sw-04) review (`NP-FW-HUB-001` header).
 - **(c) The rest of the session during the ramp.** `CHARGE` stops every line today. Raised at the margin, it would cut
   tDCS at once and defeat the ramp. So either a new state lets tDCS ramp while the other modalities stop at once, or
   everything continues until tDCS reaches zero.
@@ -241,8 +241,8 @@ being felt, or a ruling that the ramp-down is a hazard control. Then A, with the
 ## 6. What follows a ruling (not started)
 
 - **Under B:**
-  - `NP-SW-001`: the §5.1 note under SW01-M03 becomes the decision. The 95 % claims still at §6.2 ("Charge density ≥95%
-    of limit → stimulation abort … within one PWM period") and §8.2 item 3 ("SW-01 aborts at 95% threshold") are
+  - `NP-SW-001`: the §5.1 note under SW01-M03 becomes the decision. The 95 % claims still at §6.2 ("[Charge density](../GLOSSARY.md#charge-density) ≥95%
+    of limit → stimulation abort … within one [PWM](../GLOSSARY.md#pwm) period") and §8.2 item 3 ("SW-01 aborts at 95% threshold") are
     corrected; today they contradict the §5.1 note.
   - `NP-DT-001` `DI-SAFE-07`: says what the 30 s ramp-down binds (a person's stop and pause) and what it does not (every
     safety cutoff, an abort, a panic), and states the enforcement that exists (the hub refuses a shorter ramp; the MCU
