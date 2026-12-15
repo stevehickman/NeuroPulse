@@ -4,7 +4,7 @@
 
 **Document:** NP-ANALYTICS-001
 
-**Revision:** 28
+**Revision:** 29
 
 **Date:** 2026-12-15
 
@@ -761,3 +761,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 26 | 2026-12-11 | NeurOne Software Engineering | **§7.7: the CNIL 2021-122 (§8, six months to one year; §16 to §21, a documented justification for longer) and UK NCSC (at least 6 months for the most important logs) citations checked against their text, and the 12-month retention stands on them; the 3-year bound on the Privacy Lead's review records has no external source, because the CNIL's three years (§19) is a ceiling for keeping logs that serve internal control, not for review records (UC-390). §7.8: CI checks infra/read-log-aws with terraform fmt -check, init -backend=false and validate (posthog-infra-ci.yml, read-log-terraform); the NIST SP 800-63B-4 citations checked (two distinct factors at AAL2; Password Verifiers: at least eight characters for a password used only with a second factor, no composition rules) (OI-PRIV-47).** |
 | 27 | 2026-12-11 | NeurOne Software Engineering | **§5 (permitted events), §8.1: `onboarding_step_completed` carries no `onboarding_step`, and the permitted properties are eight; the property was removed with its consent-flow values (`NP-APP-TELEMETRY-001` §3, `OI-PRIV-05` (f)).** |
 | 28 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 29 | 2026-12-15 | NeurOne Software Engineering | **§7.6: the data map of where the ID lives, observed on a live stack at the pin on 2026-12-15 (five ClickHouse tables, three Redpanda topics, nothing in Postgres, Redis, object storage or the logs); the relay erases the five tables and the TTL covers every ClickHouse table that can hold the ID; residues named: system.mutations and ZooKeeper's log keep erased IDs without bound on a quiet stack, Redpanda keeps the ID about 15 days, not 24 hours, the warning, dead-letter and duplicate tables are bounded, not erased (OI-PRIV-56). §3.4, §7.3, §7.5, §9: the run of 2026-12-15 and what it found (the archive's Buffer is flushed, not truncated; the health check asks web directly).** |

@@ -4,7 +4,7 @@
 
 **Document:** NP-MAN-OPS-001
 
-**Revision:** 12
+**Revision:** 13
 
 **Date:** 2026-12-15
 
@@ -241,7 +241,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' https://<analytics host>/np/erase     
 
 Then `SELECT count()` for the probe as in step 4: **0**.
 
-**Pass:** 202 for the probe (the store holds it, so the relay queues it, `OI-PRIV-48`), then, after the relay's next batch (`ERASE_BATCH_SECONDS`, 60 s by default), 200 when the same request is sent again; 400 and 405 as shown; and the probe is gone from each of the five tables. (Before Rev {NP-MAN-OPS-001 to} this said 200 at once, which the relay has not answered for an ID the store holds since `OI-PRIV-48`.) These are the answers `AnalyticsErasureQueue` depends on (`REQ-SW03-19` (b)): a proxy that answers `404` for the route, or `401` in front of it, is a misdeployment and loses nothing, but the relay then does nothing, so the step fails. **Also check, once:** that neither Caddy's access log nor the relay's output contains the probe ID or a client address (`docker compose logs caddy erase-relay | grep "$PROBE"` must print nothing).
+**Pass:** 202 for the probe (the store holds it, so the relay queues it, `OI-PRIV-48`), then, after the relay's next batch (`ERASE_BATCH_SECONDS`, 60 s by default), 200 when the same request is sent again; 400 and 405 as shown; and the probe is gone from each of the five tables. (Before Rev 13 this said 200 at once, which the relay has not answered for an ID the store holds since `OI-PRIV-48`.) These are the answers `AnalyticsErasureQueue` depends on (`REQ-SW03-19` (b)): a proxy that answers `404` for the route, or `401` in front of it, is a misdeployment and loses nothing, but the relay then does nothing, so the step fails. **Also check, once:** that neither Caddy's access log nor the relay's output contains the probe ID or a client address (`docker compose logs caddy erase-relay | grep "$PROBE"` must print nothing).
 
 ### Step 7 · What the mutation leaves behind
 
@@ -380,3 +380,4 @@ Copy this table into the deployment's change log for each run of §4. **A blank 
 | 10 | 2026-12-02 | NeurOne Software Engineering | **§3 step 6, §4 steps 4, 7 and 8, §6: stop PostHog's query archive at setup and check it after every upgrade; step 7's archive count must now be 0 (OI-ANALYTICS-03, REQ-SW03-34 (g)).** |
 | 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 12 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 13 | 2026-12-15 | NeurOne Software Engineering | **§4 steps 1, 2 and 4 to 7, §5, §7: step 2 checks the tables against the data map and redoes the map on a throwaway stack when they differ; the probe inserts take materialized_views_ignore_errors; step 5 stops the relay before the self-check and grants np_check INSERT on the five tables; step 6 expects 202 then 200; step 7 states what the mutation keeps; the health check asks web directly. Appendix A (new): the record of the run of 2026-12-15 on a throwaway stack, with its deviations (OI-PRIV-56).** |
