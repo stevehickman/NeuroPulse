@@ -14,7 +14,7 @@
 
 **Author:** NeurOne Systems Engineering (draft); Clinical owns the protocol from this revision on
 
-**Approved By:** — (pending: Clinical sets n, the pass criteria, the sites and the cost; the principal rules on §12.2)
+**Approved By:** — (pending: Clinical sets n, the pass criteria, the sites and the cost; the principal ruled on Q-P1 and Q-P2 on 2026-12-15; Q-P2's sequence and Q-P3 are open, §12.2)
 
 **References:** `NP-ACC-PRIORITY-001` §5 (rank 1, release gate (3)) and §8 (`OI-ACC-10` closed, `OI-ACC-11`, `OI-ACC-12`, `OI-ACC-13` closed); `NP-RISK-002` §4.5 (`RISK-VIBPAD-01`), §4.6 (`RISK-VIBPAD-02`); `NP-RM-001` §6.1, §8.2; `NP-IRB-001` §2, §6, §7; `NP-HW-EEGNET-001` (`REQ-NET-19`); `NP-IFU-001` (IFU-49); `NP-TOOL-SHELL-002` (S2-F01, `OI-TSHELL2-09`); `docs/reference/accessories-roadmap.md` (the vibrotactile pad); `docs/reference/health-limits.md` (row 16, `OI-HLIM-15`); CLAUDE.md §4.4, §5, §6.2, §6.4, §23; ISO 14155:2020 (not read)
 
@@ -69,8 +69,9 @@ that `NP-RISK-002` §4.5 and §4.6 list as missing for `RISK-VIBPAD-01` (the ves
 
 **What it supports: a product-performance statement at most, never an outcome claim** (`OI-ACC-12` (b)). The
 statements this study can support, if it passes, are of the form "delivers 40 Hz vibration at the skin at its rated
-level" and "was tolerated by healthy adults over a full session at its maximum level". Whether the EEG result may
-be stated anywhere outside the design history is the principal's question (§12.2, Q-P1). No objective, endpoint or
+level" and "was tolerated by healthy adults over a full session at its maximum level". **The EEG result is
+reported and does not gate the release, and it is stated nowhere outside the design history** (the principal,
+2026-12-15, §12.2 Q-P1). No objective, endpoint or
 analysis below concerns cognition, memory, attention, mood, sleep or any disease, and none may be added (the pad's
 copy rule, `docs/reference/marketing-notes.md`).
 
@@ -126,16 +127,20 @@ From Dumas et al. 2017 (*Front Neurol* 8:41, full text), the review behind `RISK
 
 ## 3. Objectives and endpoints
 
-**The objectives are stated so that they support a performance statement only.**
+**The objectives are stated so that they support a performance statement only. O1 and O2 decide gate (3); O3 and
+O4 are measured and reported, and decide nothing** (the principal, 2026-12-15, §12.2 Q-P1).
 
 | # | Objective | Endpoint | Kind |
 |---|---|---|---|
 | O1 | Show that the pad is tolerated at the top of its acceleration range over a full session | Adverse events and device effects (§13.1); motion-sickness ratings during and after the session (§9.3); vibration-induced nystagmus at onset and at the end of stimulation (§9.4); headache and site discomfort; the skin at the contact (§9.5) | **Primary** (safety) |
 | O2 | Show what the pad delivers at the skin during use | Frequency and acceleration at the pad, from the in-session accelerometer and the bench calibration (§9.2) | Primary (performance) |
-| O3 | Show whether a 40 Hz steady-state response appears in the helmet's EEG with the pad on the skin, beyond what the pad puts into the EEG without touching the skin | 40 Hz signal-to-noise ratio (SNR), ACTIVE against DECOUPLED (§10.1) | Primary (EEG), **read only if the §4.3 precondition passed** |
+| O3 | Show whether a 40 Hz steady-state response appears in the helmet's EEG with the pad on the skin, beyond what the pad puts into the EEG without touching the skin | 40 Hz signal-to-noise ratio (SNR), ACTIVE against DECOUPLED (§10.1) | **Reported, not a pass criterion** (Q-P1); read only if the §4.3 precondition passed |
 | O4 | Characterise the response | ACTIVE against OFF; the proportion of participants with a detectable response; each channel | Secondary |
 
-## 4. Preconditions: nothing starts before these
+## 4. Preconditions
+
+§4.1, §4.2 and §4.4 come before the first participant. §4.3 comes before the EEG is read, and, since the EEG
+does not gate the release (§12.2 Q-P1), it does not stop the study.
 
 ### 4.1 The pad exists and is fixed
 
@@ -150,7 +155,10 @@ the coordinate is not set (`OI-ACC-11`).
 The study's exposure is set from the pad's limits: the session length and the acceleration it runs at (§7.2). The
 pad has none yet (`OI-HLIM-15`; another session is drafting them). **The study must test the envelope the limits
 allow, at its worst case.** If the limits are set after the study, or later raised above what was tested, the study
-does not cover the difference. That coupling is a release-gate question for the principal (§12.2, Q-P2).
+does not cover the difference. **Ruled by the principal on 2026-12-15 (§12.2 Q-P2): the pad is released only at or
+below the acceleration and session length the study tested, and raising either above them reopens gate (3).** Still
+open within Q-P2: whether the study waits for `OI-HLIM-15` and runs at its maximum, or runs first at the top of the
+provisional range with the limits then set no higher.
 
 ### 4.3 The pad's own 40 Hz in the EEG is smaller than the effect sought
 
@@ -180,9 +188,10 @@ a person tells us something about the person, so it is UHDR, which NeurOne never
 recording on an engineer's head is no exception. The person-side part of the artefact control is therefore inside
 this study, under consent: the DECOUPLED condition (§7.3) and the EMG check (§10.3).
 
-**If the phantom fails.** The pickup is reduced (shielding, cable routing, where the amplifier sits, which
-`OI-ACC-11` leaves open) and the phantom is run again. Whether the study may run for tolerability alone, with O3
-not read, while the pickup cannot be brought down, is the principal's question (§12.2, Q-P1).
+**If the phantom fails.** The pickup is reduced where it can be (shielding, cable routing, where the amplifier
+sits, which `OI-ACC-11` leaves open) and the phantom is run again. If it still fails, the study runs: tolerability and
+delivery decide the gate, and O3 and O4 are reported as not readable because of the pickup, with the phantom's
+figures (the principal, 2026-12-15, §12.2 Q-P1).
 
 ### 4.4 Approvals
 
@@ -474,7 +483,7 @@ allowance; Bae et al. 2025 analysed 23 of 30, but over 8 weeks).
 ### 12.1 Proposed pass criteria, for Clinical to replace
 
 **Every value in this table is a proposal with no derivation [UC-404, UC-405].** Clinical writes the criteria; the
-principal decides whether they gate the release (§12.2).
+principal ruled that tolerability and delivery gate the release and the EEG does not (§12.2 Q-P1).
 
 | Part | Proposed criterion |
 |---|---|
@@ -484,14 +493,18 @@ principal decides whether they gate the release (§12.2).
 | Tolerability, symptoms (O1) | MISC at most 1 ("some discomfort, no specific symptoms") at every time point in at least 90 % of participants in ACTIVE; site discomfort NRS at most 3 in at least 90 % [UC-404] |
 | Tolerability, skin (O1) | No erythema above "faint" 30 minutes after removal; no broken skin [UC-404] |
 | Delivery (O2) | Frequency at the pad within the pad's tolerance (today ± 0.5 Hz, UC-068) throughout every session; acceleration within the pad's range at the set level (UC-258) [UC-405] |
-| EEG (O3) | ACTIVE SNR greater than DECOUPLED SNR at the primary channel set, p < 0.05, with every §10.3 condition met [UC-405] |
 
-### 12.2 For the principal: three questions that change what the gate means
+**The EEG is not a pass criterion** (the principal, 2026-12-15, Q-P1). The comparison of §10.1 (ACTIVE SNR against
+DECOUPLED at the primary channel set, p < 0.05 [UC-405]), the responder proportion, every §10.3 condition and the
+phantom's figures are reported with the result, whichever way it reads, and are stated nowhere outside the design
+history.
+
+### 12.2 The principal's questions on what the gate means
 
 | Q | Question | Options (the draft recommends the first) |
 |---|---|---|
-| **Q-P1** | **Is the EEG result a pass criterion of gate (3), or a characterisation reported beside it?** The gate names a "tolerability and 40 Hz entrainment study". The performance statement rests on the accelerometer (§9.2), not on the EEG, and a wellness accessory with no outcome claim does not need a brain response to be what it says it is. If the EEG gates release, a pad that is tolerated and delivers 40 Hz at the skin but shows no EEG response, or whose pickup cannot be brought under §4.3, is not released | (A) Tolerability and delivery gate the release; the EEG is reported and does not gate, and no EEG result is stated outside the design history. (B) The EEG gates too. (C) The EEG gates, and the study may run for tolerability first if §4.3 fails |
-| **Q-P2** | **Does the study's tested envelope bound the released one?** The pad would be released only at or below the acceleration and session length the study tested, and a later change to its limits above them would reopen gate (3) | (A) Yes, and the study runs after `OI-HLIM-15` sets the limits, at their maximum. (B) Yes, and the study runs first, at the top of the provisional range, with the limits set no higher. (C) No coupling |
+| **Q-P1** | **Is the EEG result a pass criterion of gate (3), or a characterisation reported beside it?** The gate names a "tolerability and 40 Hz entrainment study". The performance statement rests on the accelerometer (§9.2), not on the EEG, and a wellness accessory with no outcome claim does not need a brain response to be what it says it is. If the EEG gates release, a pad that is tolerated and delivers 40 Hz at the skin but shows no EEG response, or whose pickup cannot be brought under §4.3, is not released | (A) Tolerability and delivery gate the release; the EEG is reported and does not gate, and no EEG result is stated outside the design history. (B) The EEG gates too. (C) The EEG gates, and the study may run for tolerability first if §4.3 fails. **Answered 2026-12-15 by the principal: A** |
+| **Q-P2** | **Does the study's tested envelope bound the released one?** The pad would be released only at or below the acceleration and session length the study tested, and a later change to its limits above them would reopen gate (3) | (A) Yes, and the study runs after `OI-HLIM-15` sets the limits, at their maximum. (B) Yes, and the study runs first, at the top of the provisional range, with the limits set no higher. (C) No coupling. **Answered 2026-12-15 by the principal: yes, the tested envelope bounds the released one.** Open: A or B, whether the study waits for `OI-HLIM-15` (the draft recommends A) |
 | **Q-P3** | **What follows from excluding vestibular disorders (E5)?** Today the intended use excludes no vestibular condition (`NP-RM-001` §6.1), and the people the hazard falls on are those with a vestibular asymmetry (§2.3). The study cannot show the pad is tolerated by them | (A) The pad's instructions name diagnosed vestibular disorders as a reason not to use it (an IFU change, `OI-IFU-07`), and the study keeps E5. (B) The study includes a separate group with diagnosed vestibular disorders, under its own risk assessment. (C) Neither, with the residual risk accepted in `NP-RISK-002` |
 
 ## 13. Safety monitoring and stopping rules
@@ -621,7 +634,7 @@ whether a coded per-event safety report to NeurOne, which vigilance requires, is
 **Owed by others before the study can start:** the pad and its drive fixed (`OI-ACC-11`, EE + ME); the boss
 coordinate (`OI-TSHELL2-09`, ME); the pad's limits (`OI-HLIM-15`, Clinical + Systems); the phantom precondition
 (§4.3.1, EE); the decoupling spacer and goggle fit (§7.3, §9.4, ME); Q-R1 (Regulatory); Q-PRIV-1 (the principal with
-the Privacy Lead); Q-P1 to Q-P3 (the principal).
+the Privacy Lead); Q-P2's sequence (A or B) and Q-P3 (the principal).
 
 ## 17. References, and what was read of each
 
@@ -654,4 +667,4 @@ before reporting; the sources above were read directly.
 
 | Rev | Date | Author | Description |
 |---|---|---|---|
-| 1 | 2026-12-14 | NeurOne Systems Engineering | **First issue, DRAFT, for Clinical to finalise (`OI-ACC-12` (b)).** Objectives stated for a performance statement only; a two-period crossover of the pad on the skin against the same pad driven off the skin, with an OFF baseline and masking noise; the pad's own 40 Hz pickup bounded on a phantom before any participant; tolerability by MISC, SSQ, nystagmus under video-oculography (SPV > 2°/s, Dumas 2017), headache, discomfort and skin; sample-size options; proposed pass criteria and stopping rules, every figure a proposal (UC-402 to UC-410); data held by an independent site, NeurOne receiving aggregates only (Q-PRIV-1); three questions for the principal on what gate (3) means (§12.2). |
+| 1 | 2026-12-14 | NeurOne Systems Engineering | **First issue, DRAFT, for Clinical to finalise (`OI-ACC-12` (b)).** Objectives stated for a performance statement only; a two-period crossover of the pad on the skin against the same pad driven off the skin, with an OFF baseline and masking noise; the pad's own 40 Hz pickup bounded on a phantom before any participant; tolerability by MISC, SSQ, nystagmus under video-oculography (SPV > 2°/s, Dumas 2017), headache, discomfort and skin; sample-size options; proposed pass criteria and stopping rules, every figure a proposal (UC-402 to UC-410); data held by an independent site, NeurOne receiving aggregates only (Q-PRIV-1); three questions for the principal on what gate (3) means (§12.2), of which two were answered on 2026-12-15 before the first issue merged: the EEG is reported and does not gate the release (Q-P1, A), and the pad is released only within the envelope the study tested (Q-P2). |
