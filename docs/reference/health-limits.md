@@ -190,7 +190,7 @@ nearest research, on [NeurOne](../GLOSSARY.md#neurone)'s own tolerability study 
 | L5 | Session ≤ the longest session the tolerability study passes; the study to test the 20-minute target | NeurOne's study; Bae 2025 (PMC12371538, full text: 15 min twice daily on weekdays for 8 weeks, amplitude not stated) is the only head-worn 40 Hz exposure found | Validator and compiler refusal (Q4); hub refusal at load |
 | L6 | Per day: none enforced; the IFU advises the study's daily schedule | §8.3's rule; no clock (`OI-HLIM-01` Q3) | IFU |
 | L7 | Cumulative: none | None found | None |
-| L8 | Ramp of 2 s up and down | None (`UC-402`) | Hub driver |
+| L8 | Ramp of 2 s up and down | None (`UC-403`) | Hub driver |
 | L9 | Contact face ≤ 42 °C | `CLAUDE.md` §3 (IEC 60601-1's 43 °C, `OI-BIBPBM-03`) | By design, shown on the bench, including DC stuck on the coil |
 | L10 | A fault stops the drive at once, with no ramp | Mechanical: a voice coil rings down in a few cycles | A safety-MCU enable line for the pad (Q3; it has none today) |
 
