@@ -4,7 +4,9 @@
 > Nothing here is applied: no file under `firmware/` or `app/` was changed, and none may be changed as a detail
 > (`CLAUDE.md` §4.2, §18).
 
-**Status:** DRAFT, not sent. Drafted 2026-12-15, recommending Q1 C and Q2 A. Not a
+**Status:** ANSWERED 2026-12-15 by the user: Q1, the app whose protocol key signed the running session (C) or a
+physical action on the helmet (D); Q2, keep accepting (A). Recorded in §7; the safety lead's and the Quality Lead's
+review of the RISK-25 record is still owed. Drafted 2026-12-15, recommending Q1 C and Q2 A. Not a
 [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1476](https://github.com/stevehickman/NeuroPulse/issues/1476)
@@ -88,3 +90,24 @@ common they are. Revisit Q2 if a device ships before the channel does.
 - Q2: A or B.
 - Name, role, date. Record the answer in `NP-FW-HUB-001` §2.5 (and a requirement row if B or C is chosen), in
   `NP-RISK-002` RISK-25, and in the decisions log through a [revision fragment](../GLOSSARY.md#revision-fragment)'s `## LOG`.
+
+## 7. The answer (2026-12-15)
+
+**Given by the user, 2026-12-15:** "Q1: a physical action on the helmet or the app that signed the running session; Q2:
+keep accepting them".
+
+- **Q1: C or D.** Either path confirms: a write from the app whose protocol key signed the running session, carried in
+  a record of that pairing's secure-channel session, or a physical action on the helmet. Nothing else does. Specified as
+  `NP-FW-HUB-001` `REQ-FWHUB-138`. The lockout and the repeat impedance check of `REQ-CVNS-09` still gate both paths.
+- **What D needs before it is built.** The helmet path waits for a control whose function is established
+  (`OI-FWHUB-42`), and it is the only path in a session no device started. It widens what `REQ-CVNS-09`'s "app
+  confirmation" means, which was presented to FDA, so `REQ-FWHUB-138` (b) has Regulatory confirm it, or `REQ-CVNS-09`
+  revised, before it is built. The helmet has no display, so how the wearer gets the explanation the app shows is
+  part of that design.
+- **What C needs.** `OI-SIMFW-71` stage 3 (the session) and `OI-FWHUB-49` (the per-app protocol keys). If the signing
+  app does not come back and no helmet control exists, cervical VNS stays off for the rest of the session.
+- **Q2: A.** Until one path is built the hub keeps accepting the confirmation from any central on an encrypted link
+  (`REQ-FWHUB-138` (f)). Revisit if a device ships before the channel does.
+- **Recorded in:** `NP-FW-HUB-001` §2.5 and `REQ-FWHUB-138`; `NP-RISK-002` RISK-25 control C3; the decisions log.
+- **Still owed:** the safety lead's and the Quality Lead's review of the RISK-25 record, and of the residual of Q2 A
+  while the binding is not built.

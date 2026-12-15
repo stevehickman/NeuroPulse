@@ -10,7 +10,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (16)
+## Not yet answered (15)
 
 - [ ] **`OI-FMEA-08`**, the charge cutoff and the [tDCS](../../GLOSSARY.md#tdcs) ramp: [oi-fmea-08-charge-cutoff-ramp.md](../oi-fmea-08-charge-cutoff-ramp.md). *DRAFT, not sent; recommends Q1 yes, Q2 B, Q3 (b). SAFETY-SENSITIVE.* Added 2026-12-10, after the snapshot. **Quality Lead.**
   - **Asked of you:** Q2, with the [safety MCU](../../GLOSSARY.md#safety-mcu) owner (A or B); Q3, the gap between what the validator counts and what the safety MCU counts: record it as a limit (a), close it in the shared core and the hub with no Class C change (b), or lower what the [MCU](../../GLOSSARY.md#mcu) counts (c)? And what the documents must then say (§6): `NP-SW-001` §5.1 and the stale 95 % lines in §6.2 and §8.2, `DI-SAFE-07`, `NP-FMEA-001` §3.3.
@@ -59,11 +59,14 @@ from each request's status line and the rulings recorded in it. Not a
 
 - [ ] **`OI-PRIV-29`**, the active-user tag: [oi-priv-29-active-user-tag-safety.md](../oi-priv-29-active-user-tag-safety.md). *Q2 answered 2026-11-23; Q1 DRAFT, not sent.*
   - **Left for you:** Q1, with the embedded safety team: does hazard 25-c still hold when any encrypted central can name an active-user tag and so get round a person's cardiac hold?
-- [ ] **`OI-FWHUB-53`**, who may confirm [cervical VNS](../../GLOSSARY.md#tcvns) re-enable: [oi-fwhub-53-reenable-confirm-sender.md](../oi-fwhub-53-reenable-confirm-sender.md). *DRAFT, not sent; recommends Q1 C, Q2 A (GitHub #1476).* Added 2026-12-15, after the snapshot.
-  - **Left for you:** Q1 and Q2, with the safety lead, for `NP-RISK-002` RISK-25.
 - [ ] **`OI-PRIV-83`** (1), per-person safety controls in guest sessions: [oi-priv-83-per-person-safety-controls.md](../oi-priv-83-per-person-safety-controls.md). *PARTLY ANSWERED 2026-12-03.*
   - **Left for you (the Quality Lead):** with the embedded safety team, the risk owner's view on Q1 and Q2, which change the analysis of `NP-RISK-002` hazard 25-c and which the request asked for beside the principal's; and the re-scoring of 25-c.
 - [ ] **`OI-SIMFW-05`** (a), the twin's temporary file: [oi-simfw-05-temporary-file.md](../oi-simfw-05-temporary-file.md). *Q1 and Q2 answered 2026-11-11.*
   - **Left for you:** Q5, what a saved file may be evidence for.
 - [ ] **`OI-SIMFW-05`** (b), the saved file: [oi-simfw-05-saved-file.md](../oi-simfw-05-saved-file.md). *PARTLY ANSWERED 2026-11-11.*
   - **Left for you:** question E, a header stating what the file is, which touches Q5 of the temporary-file request.
+
+## Answered, review still owed (1)
+
+- [ ] **`OI-FWHUB-53`**, who may confirm [cervical VNS](../../GLOSSARY.md#tcvns) re-enable: [oi-fwhub-53-reenable-confirm-sender.md](../oi-fwhub-53-reenable-confirm-sender.md). *ANSWERED 2026-12-15 by the user: Q1, the app whose protocol key signed the running session or a physical action on the helmet (`REQ-FWHUB-138`, not built); Q2, keep accepting until then (GitHub #1476).*
+  - **Owed by you:** with the safety lead, the review of `NP-RISK-002` RISK-25 control C3 as now recorded, and of the residual while any encrypted central can still confirm.
