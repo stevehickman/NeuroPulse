@@ -183,8 +183,13 @@ extern "C" {
  * Research anonymisation runs in the app (NP-FW-ANON-001 §1, §2); nothing on
  * the hub calls them.  Its driven TRNG seam, np_anon_hal_trng_generate(),
  * went too, outside this count.
+ *
+ * 120 → 122 on 2026-12-12 (NP-FW-HUB-001 REQ-FWHUB-123, OI-PRIV-41 point 9 of
+ * NP-PRIV-ANALYSIS-004): np_log_hal_count_write() and _count_read(), declared
+ * in np_log_backend.h: the session count's copy beside the SHDR log, which the
+ * board's file layer will keep with the log itself (OI-LOG-05..07).
  */
-#define NP_SW02_PLATFORM_SYMBOL_COUNT   120
+#define NP_SW02_PLATFORM_SYMBOL_COUNT   122
 
 /* ── Core clock (OI-SWCI-41) ──────────────────────────────────────────────────
  *

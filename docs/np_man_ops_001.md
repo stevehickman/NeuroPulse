@@ -4,9 +4,9 @@
 
 **Document:** NP-MAN-OPS-001
 
-**Revision:** 11
+**Revision:** 12
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -16,7 +16,7 @@
 
 **Approved By:** — (new document)
 
-**References:** NP-ANALYTICS-001, NP-APP-TELEMETRY-001, NP-INFRA-001
+**References:** [NP-ANALYTICS-001](np_analytics_001.md), [NP-APP-TELEMETRY-001](np_app_telemetry_001.md), [NP-INFRA-001](np_infra_001.md)
 
 **Related Issues:** —
 
@@ -28,7 +28,7 @@
 
 ## 1. Purpose and scope
 
-This is the manual for the people who **run** the services NeurOne operates, as opposed to the people who design them. It holds the steps to configure a service, to check that it is configured, and to keep it that way. It is procedure, not specification: a figure here is a value to set or a result to expect, and the reason for it is in the document it cites.
+This is the manual for the people who **run** the services [NeurOne](GLOSSARY.md#neurone) operates, as opposed to the people who design them. It holds the steps to configure a service, to check that it is configured, and to keep it that way. It is procedure, not specification: a figure here is a value to set or a result to expect, and the reason for it is in the document it cites.
 
 **One chapter so far:**
 
@@ -36,9 +36,9 @@ This is the manual for the people who **run** the services NeurOne operates, as 
 |---------|---------|-----------------------------|
 | §3 to §7 | Self-hosted PostHog analytics (usage telemetry only) | `NP-ANALYTICS-001`; policy `NP-APP-TELEMETRY-001` |
 
-The other services (the SHDR fleet database, OTA firmware distribution, the consumable shop) are in `NP-INFRA-001` and join this manual when their operating steps are written down. This manual adds to `NP-ANALYTICS-001` and does not replace it: that document says what the stack is and why; this one says what to do, in order, and what to write down.
+The other services (the [SHDR](GLOSSARY.md#shdr) [fleet database](GLOSSARY.md#fleet-database), [OTA](GLOSSARY.md#ota) firmware distribution, the consumable shop) are in `NP-INFRA-001` and join this manual when their operating steps are written down. This manual adds to `NP-ANALYTICS-001` and does not replace it: that document says what the stack is and why; this one says what to do, in order, and what to write down.
 
-**What PostHog holds here, and what it does not.** Product-usage events, each tagged with a random anonymous ID. It holds no UHDR (User Health Data Record) and no SHDR (System Health Data Record), and the ID is linked to no account (`NP-APP-TELEMETRY-001`). **No host emits an analytics event today** (nothing calls `track`, `OI-ANALYTICS-01`), so a stack that has never received an event has nothing to retain or erase; the checks below use probe events the checks themselves write.
+**What PostHog holds here, and what it does not.** Product-usage events, each tagged with a random anonymous ID. It holds no [UHDR](GLOSSARY.md#uhdr) (User Health Data Record) and no SHDR (System Health Data Record), and the ID is linked to no account (`NP-APP-TELEMETRY-001`). **No host emits an analytics event today** (nothing calls `track`, `OI-ANALYTICS-01`), so a stack that has never received an event has nothing to retain or erase; the checks below use probe events the checks themselves write.
 
 ## 2. Before you start
 
@@ -47,7 +47,7 @@ The other services (the SHDR fleet database, OTA firmware distribution, the cons
 | A host with Docker and the `docker compose` plugin | The stack is three compose files in `infra/posthog` (PostHog's hobby file at the pinned commit, the pin, NeurOne's layer), selected by `COMPOSE_FILE` in `.env` (`NP-ANALYTICS-001` §2, §7.3) |
 | A checkout of this repository at the revision you are deploying | The scripts named below are in `infra/posthog/` and `ci/` |
 | `infra/posthog/.env`, made from `.env.example` | Every secret and setting; **never committed** (it is git-ignored) |
-| A PostHog personal API key, in the shell as `POSTHOG_PERSONAL_API_KEY` | Only `apply_project_settings.py` uses it. Create it under your PostHog user settings. Never pass it as an argument: arguments show in process listings |
+| A PostHog personal [API](GLOSSARY.md#api) key, in the shell as `POSTHOG_PERSONAL_API_KEY` | Only `apply_project_settings.py` uses it. Create it under your PostHog user settings. Never pass it as an argument: arguments show in process listings |
 | Python 3.10 or later on the machine that runs the scripts | `apply_project_settings.py` and `apply_event_retention.py` are standard-library only |
 | A written change log for the deployment | Several steps leave no trace in the stack. The log is the only evidence they were done (§7) |
 
@@ -66,7 +66,7 @@ Do these once for a new stack, and again for a stack that has been recreated, in
    ```
    The drop-in sets the journal of the **whole host**, so give the stack a host of its own. A host without systemd-journald cannot run the stack as configured: the compose file's `journald` log driver needs it. Write the date in the change log; §4 step 1 reads both back.
 1. **Secrets and version.** `cd infra/posthog && cp .env.example .env && chmod 600 .env`. Fill every empty value, each different, generated as `.env.example` shows; the stack refuses to start without each secret it needs. **There is no version to set:** the version is the PostHog commit in `posthog-pin.json`, moved only by `pin_posthog.py` (`NP-ANALYTICS-001` §7.3). Run `python3 pin_posthog.py --check` (the pin holds) and `python3 pin_posthog.py --fetch-tree` (PostHog's mounted config files, at that commit).
-2. **Retention.** Leave `EVENT_RETENTION_DAYS` at **30** unless the principal has decided otherwise. The reason is in `.env.example` and `NP-ANALYTICS-001` §7.1: `NP-APP-TELEMETRY-001` §5 promises that a withdrawn person's analytics ID is deleted from the vendor within 30 days, and a value above 30 breaks that promise for each day over.
+2. **Retention.** Leave `EVENT_RETENTION_DAYS` at **30** unless [the principal](GLOSSARY.md#the-principal) has decided otherwise. The reason is in `.env.example` and `NP-ANALYTICS-001` §7.1: `NP-APP-TELEMETRY-001` §5 promises that a withdrawn person's analytics ID is deleted from the vendor within 30 days, and a value above 30 breaks that promise for each day over.
 3. **Start.** `docker compose up -d`, then `docker compose logs -f web` until it serves. The first start runs database migrations and takes several minutes. Caddy, the erasure relay and its ClickHouse version guard always run; the relay's log starts with the guard's line (`version guard: ClickHouse …`), and a relay that exits at once has met a ClickHouse older than 24.10. **Never run PostHog's `bin/deploy-hobby` or `bin/upgrade-hobby`** (they report the install to PostHog, download a GeoIP database and move to that day's `master`).
 3a. **Your own ClickHouse user** (Rev 9, `OI-PRIV-47`, `NP-ANALYTICS-001` §7.7 (3), `REQ-SW03-45`). Nobody runs a check as PostHog's `default`: it is PostHog's own credential and holds every right, so a person's reads under it cannot be told from PostHog's in the query log the read log is built from. The access administrator `np_access_admin` (password `ACCESS_ADMIN_CLICKHOUSE_PASSWORD` in `.env`, held by whoever administers the stack) creates the operator role once and a user for each operator:
    ```bash
@@ -278,7 +278,7 @@ None of these has a calendar interval: each is tied to an event or to something 
 | **When the project or the stack is recreated** | All of §3, then all of §4. A recreated project starts with PostHog's defaults. |
 | **When a disk alarm or `df` shows the volumes filling** | `NP-ANALYTICS-001` §7.5 has the expected usage. At 30-day retention the event storage is about a third of the 90-day figure. Check that step 4's TTL is still present before adding disk. |
 | **When a right-to-erasure request reaches you** | A person's own withdrawal needs nothing from you: the app sends the ID to the relay. For a request made another way, `NP-ANALYTICS-001` §7.2. |
-| **When a key is suspected exposed** | Rotate the exposed value in `.env` (`POSTHOG_SECRET`, the object-storage keys, `ERASE_CLICKHOUSE_PASSWORD`, `RETENTION_CLICKHOUSE_PASSWORD`, …), then `docker compose up -d`. A rotated retention password also needs `RETENTION_CLICKHOUSE_PASSWORD` re-exported for the script. PostHog's own Postgres and ClickHouse passwords are fixed in its files and are not secrets: the network is their boundary (`NP-ANALYTICS-001` §2). The relay's `np_erase` password is the only one the internet-facing relay holds. |
+| **When a key is suspected exposed** | Rotate the exposed value in `.env` (`POSTHOG_SECRET`, the object-storage keys, `ERASE_CLICKHOUSE_PASSWORD`, `RETENTION_CLICKHOUSE_PASSWORD`, …), then `docker compose up -d`. A rotated retention password also needs `RETENTION_CLICKHOUSE_PASSWORD` re-exported for the script. PostHog's own [Postgres](GLOSSARY.md#postgresql) and ClickHouse passwords are fixed in its files and are not secrets: the network is their boundary (`NP-ANALYTICS-001` §2). The relay's `np_erase` password is the only one the internet-facing relay holds. |
 
 **Backups** (`NP-ANALYTICS-001` §7.4): both volumes, PostgreSQL by `pg_dump` and ClickHouse by `BACKUP DATABASE`. **A backup keeps what retention and the relay delete.** A restored backup brings back events older than the TTL and IDs a person had erased, so: restore only into a stack that will then run step 4's `--apply`, and keep backups no longer than the retention. Store them apart from any UHDR backup, with their own access control.
 
@@ -290,7 +290,7 @@ None of these has a calendar interval: each is tied to an event or to something 
 |---------|--------------|------------|
 | `docker compose up` stops with "Set … in .env" | A secret is empty | Fill it as `.env.example` shows. None defaults. |
 | The erasure relay exits at once with "version guard: ClickHouse … is older than 24.10" | The ClickHouse running is not the pinned one | Find what overrides the image (`CLICKHOUSE_SERVER_IMAGE`, an edited file); run the pinned stack (`NP-ANALYTICS-001` §7.3) |
-| `apply_project_settings.py` exits 2, "refused with HTTP 401/403" | The personal API key is wrong or lacks the project | Create a key in PostHog under the user that owns the project |
+| `apply_project_settings.py` exits 2, "refused with [HTTP](GLOSSARY.md#http) 401/403" | The personal API key is wrong or lacks the project | Create a key in PostHog under the user that owns the project |
 | `apply_project_settings.py` exits 2, "not in the server's answer" | This PostHog version names the field differently | Record the version, raise it against `OI-ANALYTICS-02`. Do not edit the script to skip the field. |
 | `apply_event_retention.py` exits 2, "was not found in the store" | The events table is not `posthog.sharded_events` | §4 step 2 |
 | `apply_event_retention.py --check` exits 1 after it passed | An upgrade recreated the table | `--apply`, `--check`, then §4 steps 4 to 6 |
@@ -316,7 +316,7 @@ Copy this table into the deployment's change log for each run of §4. **A blank 
 | 8 repeated after an upgrade | | | | |
 | Person retention set by hand (§3 step 7) | | | | |
 
-**When steps 1 to 6 have passed on a real stack,** the person who ran them closes the loop in the repository, in one change: `OI-ANALYTICS-01` (2) and `OI-ANALYTICS-02` in `docs/status/pending-decisions.md` (say which version it was true for), the "not verified" and "NOT YET EXERCISED" notes in `NP-ANALYTICS-001` §3.4 and §7.6, and in the docstrings of `erase_relay.py`, `apply_event_retention.py` and `apply_project_settings.py`, and the step-7 answer in `NP-ANALYTICS-001` §7.6. Only then may an ID be called erased and retention called a control. **A step that fails is not closed by this manual:** it becomes an open item against the document that owns the assumption.
+**When steps 1 to 6 have passed on a real stack,** the person who ran them closes the loop in the repository, in one change: `OI-ANALYTICS-01` (2) and `OI-ANALYTICS-02` in `docs/status/pending-decisions.md` (say which version it was true for), the "not verified" and "NOT YET EXERCISED" notes in `NP-ANALYTICS-001` §3.4 and §7.6, and in the docstrings of `erase_relay.py`, `apply_event_retention.py` and `apply_project_settings.py`, and the step-7 answer in `NP-ANALYTICS-001` §7.6. Only then may an ID be called erased and retention called a control. **A step that fails is not closed by this manual:** it becomes an [open item](GLOSSARY.md#open-item) against the document that owns the assumption.
 
 ## 8. Related documents
 
@@ -379,3 +379,4 @@ Copy this table into the deployment's change log for each run of §4. **A blank 
 | 9 | 2026-12-02 | NeurOne Software Engineering | **§3 step 3a (new): create the operator role and each operator's own ClickHouse user as np_access_admin. §4: checks run as the operator's own user; user, role and view changes as np_access_admin; np_check is given INSERT only (OI-PRIV-47, REQ-SW03-45).** |
 | 10 | 2026-12-02 | NeurOne Software Engineering | **§3 step 6, §4 steps 4, 7 and 8, §6: stop PostHog's query archive at setup and check it after every upgrade; step 7's archive count must now be 0 (OI-ANALYTICS-03, REQ-SW03-34 (g)).** |
 | 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 12 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

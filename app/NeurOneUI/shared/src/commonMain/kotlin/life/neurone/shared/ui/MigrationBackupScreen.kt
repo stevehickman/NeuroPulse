@@ -81,7 +81,7 @@ fun MigrationBackupScreen(
     val unattended = portable == null && linkPlace == null && place != null
     val model = remember(place) {
         MigrationBackupModel(
-            place, app.keyValueStore, app.migrationItems,
+            place, app.installStore, app.migrationItems,
             scheduled = if (unattended) app.scheduledBackup else null,
             // A folder can hold the recordings beside the bundle; a saved file or a direct move holds the bundle alone.
             waveforms = if (unattended) app.waveformBackup else null,

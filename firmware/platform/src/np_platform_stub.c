@@ -61,7 +61,7 @@
 #include "np_cvns_fault_summary.h" /* np_cvfs_hal_load/_save (2) */
 #include "np_gatt_server.h"      /* np_gatt_hal_*          (2) */
 #include "np_factory_reset.h"    /* np_factory_reset_hal_* (1) */
-#include "np_log_backend.h"      /* np_log_hal_part_*      (3) */
+#include "np_log_backend.h"      /* np_log_hal_part_*, np_log_hal_count_* */
 #include "np_pbm_hal.h"          /* np_pbm_hal_*          (18) */
 #include "np_safety_spi.h"       /* np_safety_hal_spi_*    (1) */
 #include "np_uhdr_key.h"         /* np_uhdr_hal_*         (10) */
@@ -810,10 +810,10 @@ np_reset_status_t np_factory_reset_hal_write_config_defaults(
  * Session-log partition backing (OI-LOG-05..07) — np_log_backend.h
  * ──────────────────────────────────────────────────────────────────────────*/
 
-np_hub_status_t np_log_hal_part_open(np_log_part_t part, uint64_t segment)
+np_hub_status_t np_log_hal_part_open(np_log_part_t part, const uint8_t *uhdr_session_id)
 {
     (void)part;
-    (void)segment;
+    (void)uhdr_session_id;
     NP_PLATFORM_TRAP();
 }
 
@@ -835,6 +835,22 @@ np_hub_status_t np_log_hal_part_append(np_log_part_t part,
 np_hub_status_t np_log_hal_part_sync(np_log_part_t part)
 {
     (void)part;
+    NP_PLATFORM_TRAP();
+}
+
+/* REQ-FWHUB-123: the session count's copy beside the SHDR log.  The board's
+ * file layer does not exist yet (OI-LOG-05..07), so these trap as the rest of
+ * it does.  A boot whose check refused SHDR never reaches them:
+ * np_log_backend_count_load() refuses first. */
+np_hub_status_t np_log_hal_count_write(const uint8_t buf[NP_LOG_COUNT_COPY_LEN])
+{
+    (void)buf;
+    NP_PLATFORM_TRAP();
+}
+
+np_hub_status_t np_log_hal_count_read(uint8_t buf[NP_LOG_COUNT_COPY_LEN])
+{
+    (void)buf;
     NP_PLATFORM_TRAP();
 }
 

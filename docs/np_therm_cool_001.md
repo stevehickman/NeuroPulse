@@ -4,9 +4,9 @@
 
 **Document:** NP-THERM-COOL-001
 
-**Revision:** 18
+**Revision:** 19
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** DRAFT — DESIGN STUDY. Not a tooling, firmware or release baseline. Modifies no locked section and changes no safety requirement.
 
@@ -16,7 +16,7 @@
 
 **Approved By:** — (pending design review)
 
-**References:** NP-THERM-CFD-R1-001 Rev 1 (§2 the resistance network, §3 the inward-flux ceiling, §5 BN-boss export study, §5.3 findings, OI-R1-01…05); NP-THERM-CFD-001 (BC spec, case matrix); NP-THERM-CFD-C2-001 (§2 stack-up, §7 the 1D network); NP-THERM-BEZEL-001 (THERM-1 coupling, the 0.6–1.0 mm scalp gap); NP-REQ-FANHEALTH-001 (SR-FAN-01…06, Path B1); NP-PWR-BUDGET-001 Rev 3 (§3.2 aggregate estimate, §3.3 the three levers, OI-PWR-01/08); NP-PWRSRC-001 Rev 1 (§4.1 the cavity wall, §7.0 coverage 2/23); NP-HEX-ZM-001 (§5.1–5.3 two-bowl shell, §5.3a rim slot, §5.3c posterior boss, §5.3d mu-metal continuity); NP-DRV-SHELL-002 Rev 2 (§4.3 one aperture, segregated returns); NP-ENV-001 (§1 two envelopes, §2 survival, §5 humidity survival-only); NP-ENV-OPRANGE-001 (§1 the derate definition, §2 per-modality ambient bounds); NP-FW-POE-001 (§3 the POE block, §5 the min() rule, §6.1 the hard-edge hysteresis — the consumers of §7.4); NP-PWR-BUDGET-001 Rev 3 §3.4 (the efficacy floor); NP-PWRSRC-001 Rev 1 §5.5 (CEM43 and time-at-ceiling); NP-DT-001 Rev 2 (DI-SAFE-13); NP-HELMET-GEOM-001 (§2 radial stack, §8 THERM-1a gate); CLAUDE.md §4.2 (42/62 °C interlocks), §4.3 (EMF stack), §4.5 (power); IEC 60601-1 (42 °C applied part); `scripts/check-thermal-network.ts` (§17 the derate semantics, §18 the hysteresis sizing); `firmware/safety_mcu/src/np_thermal_interlock.c` + `np_safety_config.h` (the 62/55 °C junction re-arm precedent §7.5.1 declines to copy)
+**References:** [NP-THERM-CFD-R1-001](np_therm_cfd_r1_001.md) Rev 1 (§2 the resistance network, §3 the inward-flux ceiling, §5 BN-boss export study, §5.3 findings, OI-R1-01…05); [NP-THERM-CFD-001](np_therm_cfd_001.md) (BC spec, case matrix); [NP-THERM-CFD-C2-001](np_therm_cfd_c2_001.md) (§2 stack-up, §7 the 1D network); [NP-THERM-BEZEL-001](np_therm_bezel_001.md) (THERM-1 coupling, the 0.6–1.0 mm scalp gap); [NP-REQ-FANHEALTH-001](np_req_fanhealth_001.md) (SR-FAN-01…06, Path B1); [NP-PWR-BUDGET-001](np_pwr_budget_001.md) Rev 3 (§3.2 aggregate estimate, §3.3 the three levers, OI-PWR-01/08); [NP-PWRSRC-001](np_pwrsrc_001.md) Rev 1 (§4.1 the cavity wall, §7.0 coverage 2/23); [NP-HEX-ZM-001](np_hex_zm_001.md) (§5.1–5.3 two-bowl shell, §5.3a rim slot, §5.3c posterior boss, §5.3d mu-metal continuity); [NP-DRV-SHELL-002](np_drv_shell_002.md) Rev 2 (§4.3 one aperture, segregated returns); [NP-ENV-001](np_env_001.md) (§1 two envelopes, §2 survival, §5 humidity survival-only); [NP-ENV-OPRANGE-001](np_env_oprange_001.md) (§1 the derate definition, §2 per-modality ambient bounds); [NP-FW-POE-001](np_fw_poe_001.md) (§3 the POE block, §5 the min() rule, §6.1 the hard-edge hysteresis — the consumers of §7.4); [NP-PWR-BUDGET-001](np_pwr_budget_001.md) Rev 3 §3.4 (the efficacy floor); [NP-PWRSRC-001](np_pwrsrc_001.md) Rev 1 §5.5 (CEM43 and time-at-ceiling); [NP-DT-001](np_dt_001.md) Rev 2 (DI-SAFE-13); [NP-HELMET-GEOM-001](np_helmet_geom_001.md) (§2 radial stack, §8 THERM-1a gate); [CLAUDE.md](../CLAUDE.md) §4.2 (42/62 °C interlocks), §4.3 (EMF stack), §4.5 (power); [IEC 60601-1](https://webstore.iec.ch/en/publication/67497) (42 °C applied part); [`scripts/check-thermal-network.ts`](../scripts/check-thermal-network.ts) (§17 the derate semantics, §18 the hysteresis sizing); [`firmware/safety_mcu/src/np_thermal_interlock.c`](../firmware/safety_mcu/src/np_thermal_interlock.c) + `np_safety_config.h` (the 62/55 °C junction re-arm precedent §7.5.1 declines to copy)
 
 **Related Issues:** —
 
@@ -397,7 +397,7 @@ agreement needed for the *ratios* in §4 and §5 to carry weight.
 
 ### 1.1 Five limits every figure inherits
 
-1. **`OI-R1-01` is open.** The verification-grade 2D-axisymmetric CFD has not been run. R1 §8 calls its
+1. **`OI-R1-01` is open.** The verification-grade 2D-axisymmetric [CFD](GLOSSARY.md#cfd) has not been run. R1 §8 calls its
    own numbers directional; this study is a layer on top of them.
 2. **`OI-PWR-08` bounds the lumped aggregate model to roughly N ≤ 8 tiles.** §5 predicts ceilings of
    10–20 tiles, which is **outside the validity of the model producing it.** §5 states the ratio and
@@ -420,15 +420,15 @@ stack is what makes each term separately attackable:
 | Term | R (m²K/W) | Share of outward path | Attackable by |
 |---|---:|---:|---|
 | **Stagnant inter-bowl air gap** (6 mm, k = 0.026) | **0.23** | 56 % (**69 %** of the current 0.335) | stirring the gas (§6.1) — **or NARROWING it, newly available 2026-09-20 under `FLUSH-1`** |
-| ~~**Carbon-loaded EMI absorber foam** (3 mm, k ≈ 0.04)~~ | ~~**0.075**~~ | ~~18 %~~ | **DELETED 2026-09-23** with a binding 3 mm re-loft (`REQ-CAV-04`) → outward total **0.335**. Row kept because every **HISTORICAL** table below was computed with it; the **CURRENT** tables (Rev 16, `OI-THCOOL-21`) set it to 0 |
+| ~~**Carbon-loaded [EMI](GLOSSARY.md#emi) absorber foam** (3 mm, k ≈ 0.04)~~ | ~~**0.075**~~ | ~~18 %~~ | **DELETED 2026-09-23** with a binding 3 mm re-loft (`REQ-CAV-04`) → outward total **0.335**. Row kept because every **HISTORICAL** table below was computed with it; the **CURRENT** tables (Rev 16, `OI-THCOOL-21`) set it to 0 |
 | **External natural convection** (h ≈ 10) | **0.10** | 24 % (30 % current) | forced external air (§6.4) |
-| Shell — CFRP 2.5 mm + Pd-polyester + mu-metal | 0.005 | 1 % | nothing; already negligible |
+| Shell — [CFRP](GLOSSARY.md#cfrp) 2.5 mm + Pd-polyester + [mu-metal](GLOSSARY.md#mu-metal) | 0.005 | 1 % | nothing; already negligible |
 | — inward path, junction → perfused core | **0.11** | — | **nothing. This is a floor.** |
 
 Two things fall out immediately.
 
 **The EMI absorber foam is a thermal insulator that nobody thermally specified.** It is Layer 4 of the
-CLAUDE.md §4.3 stack, chosen for cavity-resonance suppression in dB. At ~0.075 m²K/W it is **18 % of
+CLAUDE.md §4.3 stack, chosen for cavity-resonance suppression in [dB](GLOSSARY.md#db). At ~0.075 m²K/W it is **18 % of
 the entire outward resistance** — the second-largest term after the air gap, larger than external
 convection would be with a fan on it. It appears in no thermal requirement anywhere in the document
 set. **`OI-THCOOL-04`.**
@@ -446,11 +446,11 @@ set. **`OI-THCOOL-04`.**
 > separated** — §5.2 reaches the levers *"by unclamping the bowls"*. So the *"inter-bowl clamp
 > **travel**"* in `NP-HELMET-GEOM-001` §2's 5–7 mm Gap allocation is **not an assembled-state
 > requirement**, and the gap can be re-dimensioned against the **closed** lever footprint, the
-> labyrinth lip, the fluxgates and the boss — the last being a **standalone posterior-centre
+> labyrinth lip, the [fluxgates](GLOSSARY.md#fluxgate-magnetometer) and the boss — the last being a **standalone posterior-centre
 > feature**, so a **locally-relieved** gap is available. **At k = 0.026 each millimetre is worth
 > 0.0385 m²K/W: 2 mm beats deleting the whole Layer 4 absorber (0.077 vs 0.075), and 3 mm recovers
 > 0.115.** Against §6.1's sealed recirculation (0.23 → 0.067, recovery 0.164) that is **~70 % of the
-> prize with no motor, no power and no BOM line** — but the two **interact rather than compose** (less
+> prize with no motor, no power and no [BOM](GLOSSARY.md#bom) line** — but the two **interact rather than compose** (less
 > volume at higher flow resistance to stir) and must be **traded, not stacked**. Dimensioning it is
 > `MECH-2`'s; the thermal case is this document's. **`NP-EMC-CAV-001` §8.5 / `OI-EMCCAV-09`.**
 
@@ -464,7 +464,7 @@ set. **`OI-THCOOL-04`.**
 > re-loft binding**; `OI-EMCCAV-08` (`MECH-2`) is the one open question. **→ TAKEN 2026-09-23
 > (GitHub #391): the station is deleted and the re-loft binds. Outward path 0.335.**
 
-**The inward path is a floor and cannot be fought.** R_in = 0.11 m²K/W is 1.6 mm of PDMS and air to a
+**The inward path is a floor and cannot be fought.** R_in = 0.11 m²K/W is 1.6 mm of [PDMS](GLOSSARY.md#pdms) and air to a
 *perfused* sink. No outward-path work changes it. This is why §4's inward fractions asymptote, and it
 is the quantitative statement of R1 §5.3's finding that the face "tracks the junction to within ~1 °C".
 
@@ -582,7 +582,7 @@ yardstick:
 **Why this matters more than it looks.** `NP-PWRSRC-001` §7.0 finds **2 of 23 protocols thermally
 achievable under every candidate power source**, and §4.1 identifies the sealed cavity — not the supply
 — as the wall. `NP-SES-PWR-001` §4's sanctioned workaround for insufficient power is *cascading*, which
-`NP-PWRSRC-001` §5.5 then shows is what generates the **292 CEM43** thermal-dose exposure on Vascular
+`NP-PWRSRC-001` §5.5 then shows is what generates the **292 [CEM43](GLOSSARY.md#cem43)** thermal-dose exposure on Vascular
 Baseline. **Raising the cavity ceiling attacks the root of both**: it is the term that makes protocols
 unachievable *and* the term that makes cascading necessary. That is a stronger case for this work than
 any per-session temperature figure.
@@ -592,7 +592,7 @@ any per-session temperature figure.
 ventilated row's R_out as well. Smaller, and still the same sign. This is
 the study's central result and it is worth stating in the form the design conversation needs:
 
-> **We do not have to choose between the EMF claim and the thermal ceiling.** The best available
+> **We do not have to choose between the [EMF](GLOSSARY.md#emf) claim and the thermal ceiling.** The best available
 > thermal answer is also the one that leaves the envelope intact.
 
 ---
@@ -622,7 +622,7 @@ objection to *circulation*:
 |---|---|
 | Apertures through mu-metal / Pd-polyester / CFRP | **No** — nothing is exchanged |
 | Dust and particulate onto PDMS windows and the PD2 funnel | **No** — fixed, filtered-once air mass |
-| Hygiene / cross-contamination in multi-patient T2 use | **No** — no path to the wearer |
+| Hygiene / cross-contamination in multi-patient [T2](GLOSSARY.md#t2) use | **No** — no path to the wearer |
 | Condensation risk (`NP-ENV-001` §2.2) | **Reduced** — fixed absolute humidity, no moist make-up air |
 | IP-seal and ingress qualification (`NP-FAI-001`) | **No** — the seal is unbroken |
 
@@ -645,9 +645,9 @@ the two compose. §3.3's three-item list has no fourth entry for stirring the ga
 from a remote transducer precisely because no motor or conductor may approach the magnet. The same
 pattern applies here and removes three objections at once — the fan's ELF magnetic signature at the
 inner-bowl fluxgates, its vibration into the ±12 mm electrode pods, and its acoustic noise beside the
-bone-conduction modality.
+[bone-conduction](GLOSSARY.md#bone-conduction) modality.
 
-**One honest difference from the MRI case:** pneumatic audio transmits *pressure waves*, not bulk flow.
+**One honest difference from the [MRI](GLOSSARY.md#mri) case:** pneumatic audio transmits *pressure waves*, not bulk flow.
 This needs mass flow. The numbers still work — that is the point of running them:
 
 | Bore | Velocity | Re | Δp/tube | TE11 cutoff | BCO atten @ L/D = 3 |
@@ -659,7 +659,7 @@ This needs mass flow. The numbers still work — that is the point of running th
 
 *(20 W removed at a 12 K rise, 1.5 m each way.)*
 
-**Velocity, not pressure drop, is the binding constraint** — because the audio entrainment and bone
+**Velocity, not pressure drop, is the binding constraint** — because the audio [entrainment](GLOSSARY.md#entrainment) and bone
 conduction modalities are adjacent, and jet noise goes as a high power of velocity. The 10 mm bore is
 pneumatically trivial and acoustically unacceptable; the 20 mm bore is the opposite trade and needs a
 blower delivering only tens of pascals. **`OI-THCOOL-02` owns the acoustic bound**, which should be set
@@ -673,7 +673,7 @@ aperture rather than defend a second one. Air tubes should follow the same rule 
 boss. This does not make the penetration free — it enlarges an existing defect rather than creating a
 new class of one — and the two shielding regimes behave completely differently:
 
-- **RF:** clean. Every bore above is below TE11 cutoff far above the 6 GHz Wi-Fi 6 band `NP-HEX-ZM-001`
+- **RF:** clean. Every bore above is below TE11 cutoff far above the 6 GHz [Wi-Fi 6](GLOSSARY.md#wi-fi-6) band `NP-HEX-ZM-001`
   §5.3a bounds the concern to, and a dielectric tube in a conductive collar of L/D ≥ 3 gives ~96 dB —
   comfortably beyond the 40–60 dB claim.
 - **ELF magnetic:** **not clean, and waveguide-below-cutoff does not apply at DC–100 Hz.** A hole in
@@ -710,15 +710,15 @@ elastomers reach k ≈ 1–3 W/m·K against ~0.04 for open-cell carbon foam. If 
 > into a **reflector**, because the wave stops penetrating to be dissipated. Second, it collides with
 > the constraint §6.9.1 below already imposes on the gap pad that lands on this same station:
 > **electrically insulating and non-magnetic**, because a conductive or ferrous bridge between the
-> inner-bowl fluxgates and the outer-bowl Helmholtz coils perturbs the cancellation. Third,
+> inner-bowl fluxgates and the outer-bowl [Helmholtz coils](GLOSSARY.md#helmholtz-coil) perturbs the cancellation. Third,
 > `REQ-EMI-10` states the same thing as a prohibition.
 >
 > **The fix is routine and §6.9.1 already names it:** take k from an **electrically insulating**
-> ceramic filler — BN, AlN or Al₂O₃ at k ≈ 1–3 W/m·K, i.e. §6.9.1's "ceramic-filled silicone" — not
+> ceramic filler — BN, [AlN](GLOSSARY.md#aln) or Al₂O₃ at k ≈ 1–3 W/m·K, i.e. §6.9.1's "ceramic-filled silicone" — not
 > from a conductive one. Nothing lossy need be added at all. `REQ-CAV-03` binds. **The 0.075 → ~0.02
 > m²K/W target is unaffected; only the filler chemistry is.**
 >
-> **→ 2026-09-23: superseded by deletion.** The principal took `REQ-CAV-04` (GitHub #391); the station
+> **→ 2026-09-23: superseded by deletion.** [The principal](GLOSSARY.md#the-principal) took `REQ-CAV-04` (GitHub #391); the station
 > is gone and the bowl re-lofted, reaching 0.335. §6.3 now describes only the fallback `OI-EMCCAV-08`
 > would bring back — a thin ceramic-filled pad, `REQ-CAV-03`, sized by the ±0.80 clamp tolerance stack.
 
@@ -775,11 +775,11 @@ routed to its owner as `OI-THCOOL-10` rather than marked closed by a document th
 structural advantage — it crosses the envelope as a *dielectric tube*, no conductor, routable through the
 same below-cutoff collar — but that advantage is equally available to air (§6.2), which does not put
 coolant over conductive applied parts. Against it: leak risk with `NP-DT-001` **VE-11** open at the
-510(k) tier, pump complexity, and no thermal capability the copper via is not already delivering at 90 %.
+[510(k)](GLOSSARY.md#510k) tier, pump complexity, and no thermal capability the copper via is not already delivering at 90 %.
 
 **On-head thermoelectric.** Goes sub-ambient, but pumps 2–4× the heat into the path that is already the
 constraint, on a supply `NP-PWRSRC-001` §4.1 finds oversubscribed by 4.7–8.4×, with DC loops beside the
-fluxgates. `NP-ENV-OPRANGE-001` already records that the T2-D TEC cannot hold setpoint above +35 °C
+fluxgates. `NP-ENV-OPRANGE-001` already records that the [T2-D](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) [TEC](GLOSSARY.md#tec) cannot hold setpoint above +35 °C
 ambient — the approach is weakest at exactly the ambient that matters.
 
 > **Rev 3 narrows this rejection to its stated subject.** Every objection above is about siting a TEC
@@ -823,17 +823,17 @@ chilling the wrong stream.
 
 | | Hip ice/PCM pack | TEC base-station chiller |
 |---|---|---|
-| Power source | USB-C, incl. power bank | mains |
+| Power source | [USB-C](GLOSSARY.md#usb-c), incl. power bank | mains |
 | Electrical draw | **~1–2 W** (pump only) | 56 W at 6 tiles · 188 W at 20 |
 | Heat rejected to room | none — latent storage | 90 W at 6 tiles |
-| **Autonomous operation** | **preserved** | not possible |
+| **[Autonomous operation](GLOSSARY.md#autonomous)** | **preserved** | not possible |
 | Ice / capacity | 182 g per 30 min at 6 tiles | continuous |
 | BOM (estimate) | **$52–107** | **$33–71** |
 
 The TEC is cheaper in BOM and far worse in the currency that is actually scarce. `NP-PWRSRC-001` §4.1
 finds the supply oversubscribed 4.7–8.4× already; 56 W at six tiles is not available from a brick.
 Latent storage decouples cooling from the power budget entirely, which is why the ice pack is the only
-sub-ambient option that preserves CLAUDE.md §1's *"runs from any USB-C PD power bank."* Vapour
+sub-ambient option that preserves CLAUDE.md §1's *"runs from any [USB-C PD](GLOSSARY.md#usb-pd) power bank."* Vapour
 compression was costed for contrast at $105–240 and is the wrong technology at a 10–30 W duty.
 
 **Use liquid, not air, to the hip.** The same 34 W moves through a 4 mm line at 0.13 m/s, or a 20 mm
@@ -849,9 +849,9 @@ maxConcurrent = min(electrical, thermal, dose)
 
 | Source | Electrical tiles | Thermal tiles | min | **min, cooled** |
 |---|---:|---:|---:|---:|
-| **45 W brick** (Home Standard) | 6.4 | 4.4–7.9 → **5.4–7.9** | 6.4 | **6.4 — unchanged** |
+| **45 W brick** ([Home Standard](GLOSSARY.md#home-standard)) | 6.4 | 4.4–7.9 → **5.4–7.9** | 6.4 | **6.4 — unchanged** |
 | 65 W brick | 9.6 | 4.4–7.9 → **5.4–7.9** | 7.9 | 9.6 |
-| 100 W EPR | 15.2 | 4.4–7.9 → **5.4–7.9** | 7.9 | 15.2 |
+| 100 W [EPR](GLOSSARY.md#epr) | 15.2 | 4.4–7.9 → **5.4–7.9** | 7.9 | 15.2 |
 | **Mains base station** | 37.6 | 4.4–7.9 → **5.4–7.9** | 7.9 | **25.8 → 25.1** |
 
 *Rev 16 (`OI-THCOOL-21`, `check-thermal-network.ts` §10): as-was → current. Only the conservative end of
@@ -896,7 +896,7 @@ fall below ~31 °C and condensation forms on the scalp-facing PDMS window and th
 surfaces the J/cm² dose-metering claim depends on. The usable band is therefore **~32 °C to 42 °C** and
 a thermostatic tempering valve is mandatory, not optional.
 
-`NP-ENV-001` §5 provides **no live RH sensor** from which to compute that clamp. An RH part is cheap
+`NP-ENV-001` §5 provides **no live [RH](GLOSSARY.md#rh) sensor** from which to compute that clamp. An RH part is cheap
 ($2–5, SHT4x / HDC3020 / BME280 class) but three things argue against adding one: it would sample the
 room rather than the scalp gap, the assembly is silicone-rich and siloxane outgassing is a known
 polymer-RH-sensor contaminant, and it reverses a decided position. **The existing dual-PD loop may
@@ -921,8 +921,8 @@ reliably is not.
 
 | Fact | Source | Status |
 |---|---|---|
-| Electrical contract | PD negotiation, already logged to SHDR | **exists** |
-| Cooling present | accessory-port UID, per the `np_module_map` auto-inventory precedent | new, easy |
+| Electrical contract | PD negotiation, already logged to [SHDR](GLOSSARY.md#shdr) | **exists** |
+| Cooling present | accessory-port [UID](GLOSSARY.md#uid), per the `np_module_map` auto-inventory precedent | new, easy |
 | **Cooling effective and not exhausted** | coolant-return thermistor + pump-current check | **new, and the one that matters** |
 
 **Presence is not sufficiency, and this is the real problem.** An ice pack attached but melted reads
@@ -945,7 +945,7 @@ rises and the planner can derate before anything becomes unsafe.
    error-prone in the fail-*dangerous* direction: asserting "chiller attached" when it is not yields a
    plan the thermal path cannot sustain. Manual may lower a ceiling; only measurement may raise one.
 
-**Safety is already covered; planning is not.** Path B1's scalp-facing NTC plus `SR-FAN-03` catch pack
+**Safety is already covered; planning is not.** Path B1's scalp-facing [NTC](GLOSSARY.md#ntc) plus `SR-FAN-03` catch pack
 exhaustion as a face-temperature rise, so **no new Class C requirement falls out of this.** What is new
 is Class B planning correctness — a session that runs longer than promised, or re-cascades mid-run.
 Keeping that line explicit is what keeps an availability feature out of Class C scope.
@@ -1020,7 +1020,7 @@ network sees their parallel sum.
 
 **Coverage is the design variable, and §6.9's number assumed the wrong one.** Pads at area fraction φ
 sit in parallel with stagnant air over the remaining (1 − φ). From `bun scripts/check-thermal-network.ts`
-§16, on a 40 mm hex tile:
+§16, on a 40 mm [hex tile](GLOSSARY.md#zone-module):
 
 | Pad Ø | Coverage φ | R_gap | R_out (full static stack) | Tiles | vs base | **R_out current** | **Tiles current** | **vs current V** |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -1048,7 +1048,7 @@ rigid. On the outer bowl's inner face the first thing it meets is the **carbon-l
 locally omit the absorber where pads land, creating a rigid path to the CFRP; or make the pad and the
 absorber one part. **Local omission is plausible but not free** — the absorber suppresses cavity
 resonance rather than providing primary shielding (the mu-metal and Pd-polyester do that), so windows
-in it are an EMC question, not a shielding-claim question. **This couples `OI-THCOOL-15` to
+in it are an [EMC](GLOSSARY.md#emc) question, not a shielding-claim question. **This couples `OI-THCOOL-15` to
 `OI-THCOOL-04`** — the absorber's thermal specification and the pad's land are the same decision.
 
 > **→ 2026-09-23: this problem is gone.** The absorber station is deleted (`REQ-CAV-04`, GitHub #391) and
@@ -1101,7 +1101,7 @@ one sentence describes the thermal envelope of the whole line at any tier.
 
 **Two consequences worth stating plainly.**
 
-1. **T1's full-dose ceiling tightens +35 → +30, and that is a real capability reduction.** Full dose in
+1. **[T1](GLOSSARY.md#t1)'s full-dose ceiling tightens +35 → +30, and that is a real capability reduction.** Full dose in
    a 32 °C room was previously allowed and now derates. It is **deliberately more conservative than the
    physics requires** — §7's fit puts T1-std's full-dose ceiling at 37.9 °C, nearly 8 °C above the new
    bound — and is paid on purpose in exchange for a single envelope.
@@ -1214,20 +1214,20 @@ input lands is corrected here.**
 `OI-THCOOL-17` said the per-protocol block *"makes `NP-FW-POE-001`'s gate need protocol dose as an
 input."* **The descriptor needs it; the Class C gate must not have it.**
 
-- **Running a sub-threshold PBM session is ineffective, not hazardous.** By `NP-ENV-001` §4's own
+- **Running a sub-threshold [PBM](GLOSSARY.md#pbm) session is ineffective, not hazardous.** By `NP-ENV-001` §4's own
   class rule that makes the floor an **Efficacy**-class bound, and Efficacy-class bounds are not
-  enforced in SW-01. Siting it there would put an efficacy computation inside the certified Class C
+  enforced in [SW-01](GLOSSARY.md#sw-01-sw-02-sw-03-sw-04). Siting it there would put an efficacy computation inside the certified Class C
   boundary and re-open that boundary every time `NP-PWR-BUDGET-001` §3.4's floor is revised — for a
   quantity that cannot injure anyone.
-- **`NP-FW-POE-001` §1's load-bearing property survives untouched.** The MCU's authoritative table
+- **`NP-FW-POE-001` §1's load-bearing property survives untouched.** The [MCU](GLOSSARY.md#mcu)'s authoritative table
   still terminates at 0 % above +35 °C; the floor clamp only ever refuses *earlier*. A descriptor
   that overstates its dose therefore degrades **its own efficacy guarantee and nothing else** — it
   cannot widen any thermal bound, because +35 is not its to move.
 - **Efficacy-class does not mean dismissible here.** `NP-ENV-001` §4 pairs SOFT with a dismissible
   warning, and that default is wrong for this one bound for D-1's exact reason: the user cannot tell
   a null session from a real one, so "run it anyway" is a choice made without the information that
-  would inform it. It is a **non-dismissible Class B refusal** in SW-02 (session runner) and SW-03
-  (app). SW-02 runs on the main processor, so **Autonomous operation is covered without the app present.**
+  would inform it. It is a **non-dismissible Class B refusal** in SW-02 ([session runner](GLOSSARY.md#session-runner)) and SW-03
+  (app). SW-02 runs on the [main processor](GLOSSARY.md#main-processor), so **Autonomous operation is covered without the app present.**
 
 The encoding — `dose_full_dJ`, a derived `duty_floor_pct`, and a distinct refusal reason — is
 specified in `NP-FW-POE-001` §3. Residuals: `OI-THCOOL-19`, and `OI-POE-09` — **splitting the two
@@ -1250,7 +1250,7 @@ protocol runs in the hotter room. That is arithmetically correct — the floor i
 and 8 % of 120 still clears 10 J/cm² where 25 % of 40 only just does — but it inverts the
 intuition, and it means the only honest advice at a refusal is *"a higher-dose protocol may still
 run,"* never *"try a shorter one."* That is an odd sentence to put in front of a user and it is not
-an HFE detail: `OI-THCOOL-18`.
+an [HFE](GLOSSARY.md#hfe) detail: `OI-THCOOL-18`.
 
 **It is also not free, and the clamp inherits §7.4.2's objection in bounded form.** The heavier
 protocol buys its extra 0.8 °C by spending 2.3× the time at the ceiling (7.5 against 3.3 CEM43).
@@ -1260,8 +1260,8 @@ across the protocol library by `scripts/check-thermal-dose.ts`, not a new ambien
 that nothing in the document set has assessed.
 
 **One thing this does not change.** The band applies to PBM only. `NP-ENV-OPRANGE-001` §5's
-intersection rule leaves EEG-only at +5 → +45 and tDCS at −10 → +45, so a user in a 33 °C room keeps
-full-capability EEG and tES. Only PBM protocols derate, which bounds the blast radius considerably.
+intersection rule leaves EEG-only at +5 → +45 and [tDCS](GLOSSARY.md#tdcs) at −10 → +45, so a user in a 33 °C room keeps
+full-capability [EEG](GLOSSARY.md#eeg) and [tES](GLOSSARY.md#tes). Only PBM protocols derate, which bounds the blast radius considerably.
 
 ---
 
@@ -1280,7 +1280,7 @@ the flat 35.**
 
 | Bound | What it says | Number |
 |---|---|---:|
-| **Representation** | `adc_to_celsius()` returns whole degrees (`uint8_t`), so 1 °C is the smallest band the shipped sense path can express. The *analog* chain is not the limit — 70 ADC counts/K at the edge is 0.014 K/LSB, ~0.04 K at 3 LSB of noise | **≥ 1.0 °C** |
+| **Representation** | `adc_to_celsius()` returns whole degrees (`uint8_t`), so 1 °C is the smallest band the shipped sense path can express. The *analog* chain is not the limit — 70 [ADC](GLOSSARY.md#adc) counts/K at the edge is 0.014 K/LSB, ~0.04 K at 3 LSB of noise | **≥ 1.0 °C** |
 | **Environment** | A hysteresis band suppresses cycling only when it exceeds the input's peak-to-peak excursion, and a room's own thermostat differential is 0.5–1.0 °C. A band inside that sits inside the room's oscillation and does nothing | **≥ 1.0 °C** |
 | **Availability** | The band is a wait. At 1–3 °C/h of room recovery, 1.0 °C costs **20–60 min** before a denied session can be retried; 2.0 °C costs 40–120 min | **≤ ~1.0 °C** |
 
@@ -1361,7 +1361,7 @@ when `OI-ENV-05` closes; nothing downstream is blocked on it.
 - **It does not persist across a power cycle.** The latch is RAM state; unplugging clears it. That is a
   dodge, and it is an acceptable one, because **the dodge cannot cross the safety bound** — it buys
   re-entry only in the band between `T_block_eff − Δ` and `T_block_eff`, where the plain admission test
-  already passes. Persisting it would mean NVRAM writes (`NP-FW-NVRAM-001`) for a usability latch with
+  already passes. Persisting it would mean [NVRAM](GLOSSARY.md#nvram) writes (`NP-FW-NVRAM-001`) for a usability latch with
   no safety content.
 - **It adds no SHDR field.** The existing `NP_POE_OUT_OF_RANGE` denial reason covers it; distinguishing
   "denied on the margined test" from "denied on the plain test" is diagnostic only, and a new field would
@@ -1382,7 +1382,7 @@ Normative encoding, enforcement flow, failure modes and verification: **`NP-FW-P
 | # | Action | Cost | Worth | Owner |
 |---|---|---|---|---|
 | 0 | **Close `OI-R1-03`** — pin the existing fan's airflow path | ~0 | Gates every baseline below | ME + Thermal |
-| 1 | ~~**Thermally specify the EMI absorber** (§6.3)~~ **DONE BY DELETION 2026-09-23** (`REQ-CAV-04`, 3 mm re-loft binding) | CAD re-loft, carried in `OI-ART-01`'s shell re-scope | 0.075 → **0** (outward 0.410 → 0.335) | ME + EMC |
+| 1 | ~~**Thermally specify the EMI absorber** (§6.3)~~ **DONE BY DELETION 2026-09-23** (`REQ-CAV-04`, 3 mm re-loft binding) | [CAD](GLOSSARY.md#cad) re-loft, carried in `OI-ART-01`'s shell re-scope | 0.075 → **0** (outward 0.410 → 0.335) | ME + EMC |
 | 2 | **Attack the via interface, not the via** (§3) | TIM + mounting | ~90 % of via-path R | ME |
 | 3 | **Conductive gap bridge across the inter-bowl gap** (§6.9) — supersedes the pneumatic loop, which D-2 puts out of scope | Gap pad + assembly force | **0.23 → ~0.002** | ME |
 | 4 | **Forced external convection** (§6.4) | Depends on step 0 | 0.10 → ~0.033 | ME |
@@ -1486,19 +1486,19 @@ alternative *and* costs the ELF magnetic claim. It should not be revisited.
 | ~~OI-THCOOL-16~~ | **✅ CLOSED 2026-09-02 by §7.5.** Band **Δ = 1.0 °C** on every ambient hard edge, anchored on `T_block_eff = min(TABLE_block, POE_block)` rather than on the constant 35.0, and applied as a **raised admission bar** (`ambient ≤ T_block_eff − Δ` while latched) rather than a hold-off — strictly more restrictive at every ambient, so it composes with `NP-FW-POE-001` §5's `min()` untouched. A mid-session crossing **terminates** the session rather than pausing it, which removes the last automatic re-entry path. Normative in `NP-FW-POE-001` §6.1. Retained struck-through per `NP-CONV-001` §4. **Residual, not blocking:** `t_dwell` inherits `OI-ENV-05` (60 s with a dedicated ambient NTC, ≥ 5τ_hub with the hub NTC as proxy — fail-safe either way), and a sub-1 °C band would need the ambient path specified at 0.1 °C resolution → `OI-POE-06` | FW (closed) | — |
 | ~~OI-THCOOL-16 (original text)~~ | **Hysteresis on the +35 °C PBM ambient cliff.** With the derate band collapsed (Rev 6), the T1-A envelope is a hard block at a single temperature, so an ambient NTC sitting on +35 could chatter start/stop. Specify the hysteresis band and its interaction with `NP-FW-POE-001`'s gate | FW | No |
 | **OI-THCOOL-18** | **The dose-ordering inversion is a human-factors problem, not a copy problem (§7.4.5).** Because the floor binds on delivered dose and the derate is multiplicative, a **120 J/cm² protocol runs in a hotter room than a 40 J/cm² one** — heavier survives longer. The only honest advice at a refusal is therefore *"a higher-dose protocol may still run"*, which reads as an instruction to take more treatment because the room is hot. Establish whether that can be said safely at all, or whether the refusal should name the room rather than the protocol; owned with `NP-HFE-001`/`NP-HFE-002`. **Do not resolve it by hiding the inversion** — a user who discovers it unaided will read it as a fault | HFE + App | No |
-| **OI-THCOOL-19** | **Protocol dose becomes a signed descriptor input, and nothing yet checks it against what the protocol actually commands.** `NP-FW-POE-001` §3 gains `dose_full_dJ`; the floor clamp is computed from it. Overstating it cannot widen any thermal bound (§7.4.4) — the Class C table still blocks at +35 — but it silently defeats the efficacy guarantee this decision exists to provide, which is the very failure mode D-4 closes, re-entering through the descriptor instead of the ambient. Specify the consistency check between `dose_full_dJ` and the commanded irradiance × duty × length, where it runs (app sign-time, SW-02 admission, or both), and what an inconsistency does | FW + App | No |
-| **OI-THCOOL-20** | **A sub-threshold session is sometimes the point — T2 research needs a way to say so.** The clamp refuses any session below 10 J/cm², but sham and dose-ranging arms are deliberately sub-threshold, and `NP-IRB-001`/the T2 scripting API can legitimately request one. Decide whether a signed research descriptor may declare intent and bypass the **efficacy** floor (never the +35 thermal block), and how that is surfaced to the wearer without unblinding the arm. **Not a T1 question** — the T1 refusal is absolute | FW + Clinical | No |
+| **OI-THCOOL-19** | **Protocol dose becomes a signed descriptor input, and nothing yet checks it against what the protocol actually commands.** `NP-FW-POE-001` §3 gains `dose_full_dJ`; the floor clamp is computed from it. Overstating it cannot widen any thermal bound (§7.4.4) — the Class C table still blocks at +35 — but it silently defeats the efficacy guarantee this decision exists to provide, which is the very failure mode D-4 closes, re-entering through the descriptor instead of the ambient. Specify the consistency check between `dose_full_dJ` and the commanded [irradiance](GLOSSARY.md#irradiance) × duty × length, where it runs (app sign-time, SW-02 admission, or both), and what an inconsistency does | FW + App | No |
+| **OI-THCOOL-20** | **A sub-threshold session is sometimes the point — T2 research needs a way to say so.** The clamp refuses any session below 10 J/cm², but sham and dose-ranging arms are deliberately sub-threshold, and `NP-IRB-001`/the T2 scripting [API](GLOSSARY.md#api) can legitimately request one. Decide whether a signed research descriptor may declare intent and bypass the **efficacy** floor (never the +35 thermal block), and how that is surfaced to the wearer without unblinding the arm. **Not a T1 question** — the T1 refusal is absolute | FW + Clinical | No |
 | **OI-THCOOL-21** | **✅ RE-BASELINED 2026-09-23 (Rev 16, GitHub #407) — held OPEN on two things, neither of them the re-run.** Every script now carries a CURRENT case beside a labelled HISTORICAL one, constants in `scripts/thermal-outward-path.ts`; §4, §5, §6.7, §6.9 and §6.9.1 carry current tables; `NP-THERM-SINK-001` Rev 3, `NP-THERM-CFD-N1-001` Rev 2 and `NP-THERM-CFD-R1-001` Rev 2 updated. Results in the Rev 16 banner. **Still open on `OI-SINK-10` only** — `OI-EMCCAV-07` was answered by `NP-THERM-BOWL-001` (Rev 14), and its `OI-THBOWL-05` hand-back is answered in the Rev 16 banner (current path 0.335; SINK's k-0.05 foam gives 0.350, asserted). **`OI-SINK-10`** — the binding 3 mm re-loft shrinks the exterior the via rejects through by 4.6 %, raising `SPEC-SINK-01` 1.08 → 1.14 K/W and moving the N = 6 floor-case face **+0.2 K** and its occlusion crossing 0.72 → 0.64: the one scalp-side figure that gets **worse**, flagged to the principal and **not** absorbed into any limit. *Original text:* **Re-baseline the outward path at 0.335 m²K/W now that the Layer 4 absorber is deleted (2026-09-23, `REQ-CAV-04`).** `scripts/check-thermal-network.ts` (`R_FOAM`), `check-thermal-multitile.ts` (`R_CAV_AMB`), `check-thermal-sink.ts` (the absorber layer) and every table in §4–§6 of this document, `NP-THERM-SINK-001` §3.1 and `NP-THERM-CFD-R1-001` §2 still carry the 0.410 baseline with the foam in it. They are **conservative** (the real path is less resistive), so nothing they conclude about a safety ceiling is weakened — but every *capability* figure (§5's aggregate ceiling, D-2's option ranking, the GFE 6.77×) is understated, and none may be quoted as current until re-run. Do together with `OI-EMCCAV-07` (outer-bowl heat budget) | Thermal | No — conservative on every per-area figure; **see `OI-SINK-10` for the one that is not** |
-| **OI-THCOOL-06** | **♻ REOPENED 2026-09-20 (principal direction) — AGAINST THE COLLAR, NOT THE LOOP.** **Bench-measure ELF magnetic leakage through a formed mu-metal chimney collar at the posterior boss, and the permeability the forming costs.** The 2026-08-30 closure below is **retained and correct on its own terms** — D-2 did put the pneumatic loop out of scope — but its trigger, *"reopen only if the loop is revived"*, **was too narrow**: the measurement is about a **formed collar at a penetration**, not about what passes through it. Two things now need it, neither pneumatic. **(a) The collar exists either way.** `NP-DRV-SHELL-002` §4.3 routes the entire module interconnect — **216 pins in 20 tail groups** plus the fluxgate/coil harness — through this **one aperture**, so mu-metal continuity is interrupted at the boss regardless of geometry, and `hardware-detail.md` §4.3 **D3** makes that continuity load-bearing for Layer 2. **(b) An OUTWARD emboss adds a second, distinct question, and it is now COMMITTED, not hypothetical** — **`BOSS-1`** (principal direction 2026-09-20, `NP-HEX-ZM-001` §5.3(c)) projects the boss **outward** as a local emboss (`NP-EMC-CAV-001` §8.6.3): drawing mu-metal over a local dome **work-hardens it**, and it **cannot be re-annealed after lamination** to PETG and CFRP — so the emboss trades Gap millimetres for a local permeability dip in the one layer D3 depends on. **Scope: ELF magnetic, below ~100 Hz, where waveguide-below-cutoff does not apply** — a fluxgate/Helmholtz bench, **not** the VNA sweep `EMF-1a`–`EMF-1d` use. Rides the `EMF-1` fixture as **`EMF-1e`** | EMC (`EMF-1`) + ME | **BLOCKING on `OI-EMCCAV-10` (boss projection direction) and on MECH-1 cutting the posterior boss** — the same time-box `NP-DRV-SHELL-002` §4.3 already sets |
+| **OI-THCOOL-06** | **♻ REOPENED 2026-09-20 (principal direction) — AGAINST THE COLLAR, NOT THE LOOP.** **Bench-measure ELF magnetic leakage through a formed mu-metal chimney collar at the posterior boss, and the permeability the forming costs.** The 2026-08-30 closure below is **retained and correct on its own terms** — D-2 did put the pneumatic loop out of scope — but its trigger, *"reopen only if the loop is revived"*, **was too narrow**: the measurement is about a **formed collar at a penetration**, not about what passes through it. Two things now need it, neither pneumatic. **(a) The collar exists either way.** `NP-DRV-SHELL-002` §4.3 routes the entire module interconnect — **216 pins in 20 tail groups** plus the fluxgate/coil harness — through this **one aperture**, so mu-metal continuity is interrupted at the boss regardless of geometry, and `hardware-detail.md` §4.3 **D3** makes that continuity load-bearing for Layer 2. **(b) An OUTWARD emboss adds a second, distinct question, and it is now COMMITTED, not hypothetical** — **`BOSS-1`** (principal direction 2026-09-20, `NP-HEX-ZM-001` §5.3(c)) projects the boss **outward** as a local emboss (`NP-EMC-CAV-001` §8.6.3): drawing mu-metal over a local dome **work-hardens it**, and it **cannot be re-annealed after lamination** to [PETG](GLOSSARY.md#petg) and CFRP — so the emboss trades Gap millimetres for a local permeability dip in the one layer D3 depends on. **Scope: ELF magnetic, below ~100 Hz, where waveguide-below-cutoff does not apply** — a fluxgate/Helmholtz bench, **not** the [VNA](GLOSSARY.md#vna) sweep `EMF-1a`–`EMF-1d` use. Rides the `EMF-1` fixture as **`EMF-1e`** | EMC (`EMF-1`) + ME | **BLOCKING on `OI-EMCCAV-10` (boss projection direction) and on MECH-1 cutting the posterior boss** — the same time-box `NP-DRV-SHELL-002` §4.3 already sets |
 | ~~OI-THCOOL-06~~ | **✅ CLOSED 2026-08-30 by D-2** — this was BLOCKING only on the pneumatic loop's penetration of the posterior boss, and §6.9 puts that loop out of scope. Retained struck-through rather than deleted, per `NP-CONV-001` §4's append-only open-item rule; ~~reopen only if the loop is revived~~ — **that trigger was too narrow; REOPENED 2026-09-20 against the collar, see the row above** | — (closed) | — |
-| ~~OI-THCOOL-06 (original text)~~ | **Bench-measure ELF magnetic leakage through a mu-metal chimney collar at the posterior boss with tube penetrations.** Waveguide-below-cutoff does not apply below ~100 Hz | EMC (EMF-1) | **BLOCKING on §6.2** |
+| ~~OI-THCOOL-06 (original text)~~ | **Bench-measure ELF magnetic leakage through a mu-metal chimney collar at the posterior boss with tube penetrations.** Waveguide-below-cutoff does not apply below ~100 Hz | EMC ([EMF-1](GLOSSARY.md#emf-1)) | **BLOCKING on §6.2** |
 | **OI-THCOOL-07** | Confirm the sealed loop's condensation behaviour across the `NP-ENV-001` §2.2 warm-up transient — fixed absolute humidity should help, but the cold-optics case is untested | Thermal | No |
 | **OI-THCOOL-08** | Re-run §5 against `OI-PWR-01`'s multi-tile CFD; the ratios need a valid model at N > 8 before any number is quoted. **DONE 2026-09-03 — `NP-THERM-CFD-N1-001` §8.** The ratios shrink by ~2.4× (RFE **3.28× → 1.36×**; X 2.05× → 1.17×; R 1.66× → 1.10×) because §5 routes the whole concurrency question through a cavity leg that carries ~10 % of the heat. **§5's central ordering survives and its recommendation is unchanged** — the shield-safe stack still beats the shield-breaching one — and the static gap bridge **GFE is now the strongest row**, clearing the whole lattice at the library floor with no blower, tubes or aperture, which leaves the pneumatic loop with no case on this model. §5's absolute counts are superseded; the new ones inherit `OI-N1-02` | Thermal | **Answered.** §5 numbers superseded by `NP-THERM-CFD-N1-001` §8 |
 | **OI-THCOOL-09** | Assess whether tubes at the posterior boss disturb `NP-DRV-SHELL-002` §9.3's loop-area control or the §4.3 segregated-return requirement | EE | No |
 | **OI-THCOOL-11** | **Test whether the existing PD1/PD2 fouling discriminator detects condensation onset** fast enough to serve as the anti-fog clamp, before adding an RH sensor that would sample the wrong air and reverse `NP-ENV-001` §5 | Optical + FW | Gates §6.7.3 |
 | **OI-THCOOL-12** | **Capacity-aware planning for a depleting sink.** A latent store is a budget, not a state; specify the re-plan point or the fallback to the uncooled cascade when it is exhausted | FW + Systems | Gates §6.8 |
 | **OI-THCOOL-13** | Re-run `scripts/check-thermal-dose.ts` at the raised concurrency to confirm §6.7.2's CEM43 reduction; the model is owned by `NP-PWRSRC-001` | Thermal | No |
-| **OI-THCOOL-14** | Confirm the accessory-port UID scheme and the coolant-return thermistor channel against the hub's existing I2C fan-out and `SR-FAN-06`'s fail-safe shape | EE + FW | No |
+| **OI-THCOOL-14** | Confirm the accessory-port UID scheme and the coolant-return thermistor channel against the hub's existing [I2C](GLOSSARY.md#i2c) fan-out and `SR-FAN-06`'s fail-safe shape | EE + FW | No |
 | **OI-THCOOL-10** | **Close `OI-R1-03` on the architectural grounds in §6.4** (answer: outer shell only) and collapse `NP-THERM-CFD-R1-001` §4's *"up to ~6 °C"* fan-loss branch to the 0.6 °C branch, re-stating τ_face / t₄₂ accordingly. Owned by `NP-THERM-CFD-R1-001`, not by this document — raised, not actioned | Thermal | No |
 
 ---
@@ -1536,3 +1536,4 @@ Revisions before the first row below were not recorded in a table in this docume
 |---|---|---|---|
 | 17 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 18 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 19 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

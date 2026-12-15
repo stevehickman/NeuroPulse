@@ -21,8 +21,8 @@ CLAUDE.md §4.2 (42 °C / 62 °C), §4.5 (power configs), pbm_neuro_protocols.md
 1. **Path A admissibility.** Does the existing SW01-M04 junction throttle (62 °C) conservatively bound
    the **scalp-facing surface ≤ 42 °C** under the worst credible fault — fan fully stopped, ambient
    43.3 °C (110 °F)? If **yes**, NP-REQ-FANHEALTH-001 Path A is admissible (no new interlock). If
-   **no** (expected — §1 of that doc), Path B is required and this CFD sizes it.
-2. **Natural-convection-safe duty ceiling** per power config = the PBM duty at which the **fan-off,
+   **no** (expected — §1 of that doc), Path B is required and this [CFD](GLOSSARY.md#cfd) sizes it.
+2. **Natural-convection-safe duty ceiling** per power config = the [PBM](GLOSSARY.md#pbm) duty at which the **fan-off,
    43 °C-ambient steady-state face temperature = 42 °C**. → SR-FAN-03 config constants.
 3. **Face thermal time constant τ_face** and the time-to-42 °C after a fan-stall step from full-power
    steady state. → SR-FAN-04 response-time bound (`T_resp < k·τ_face`).
@@ -41,14 +41,14 @@ Radial layer stack (from np_helmet_geom_001 §2), scalp → exterior:
 
 | # | Layer | Thickness | Notes |
 |---|-------|-----------|-------|
-| tissue | scalp / skull / CSF / gray | 6 / 7 / 2 / ≥20 mm | Pennes bioheat; gray truncated at ≥20 mm with 37 °C deep BC |
+| tissue | scalp / skull / [CSF](GLOSSARY.md#csf) / gray | 6 / 7 / 2 / ≥20 mm | Pennes bioheat; gray truncated at ≥20 mm with 37 °C deep BC |
 | **gap** | air (bezel standoff) | **sweep 0.6 / 1.0 mm** | conduction-dominated (Ra≪1708 at ≤1 mm — verify, no convection cell) |
-| L0 | module optical window (PDMS) | 1.0 mm | over the LED plane |
+| L0 | module optical window ([PDMS](GLOSSARY.md#pdms)) | 1.0 mm | over the [LED](GLOSSARY.md#led) plane |
 | src | **LED plane (heat source)** | — | §4 |
-| L1 | module body + socket (glass-filled PBT) + BN boss | 12–16 + 2.5 mm | BN boss at the heat pickup |
+| L1 | module body + socket (glass-filled [PBT](GLOSSARY.md#pbt)) + BN boss | 12–16 + 2.5 mm | BN boss at the heat pickup |
 | gap2 | inter-bowl air + clamp | 5–7 mm | |
-| L2 | ~~absorber foam /~~ Pd-poly / mu-metal | ~~3 /~~ 0.1 / 0.2 mm | **Absorber deleted 2026-09-23** (`REQ-CAV-04`); the outer bowl is re-lofted 3 mm inward, so the gap2 row is unchanged and L2 closes up. Model it this way in the verification-grade run |
-| L3 | CFRP shell | 2.5 mm | outer convective face |
+| L2 | ~~absorber foam /~~ Pd-poly / [mu-metal](GLOSSARY.md#mu-metal) | ~~3 /~~ 0.1 / 0.2 mm | **Absorber deleted 2026-09-23** (`REQ-CAV-04`); the outer bowl is re-lofted 3 mm inward, so the gap2 row is unchanged and L2 closes up. Model it this way in the verification-grade run |
+| L3 | [CFRP](GLOSSARY.md#cfrp) shell | 2.5 mm | outer convective face |
 
 ---
 
@@ -78,7 +78,7 @@ literature vs measured. `k` W/m·K, `ρ` kg/m³, `cp` J/kg·K.
 ## 4. Heat-source model
 
 Heat at the LED plane per zone: **q_heat = P_elec · (1 − η_wp)**, with wall-plug efficiency
-**η_wp = 0.30–0.45** (660/808/1064 nm LED) and **0.15–0.25** (1170 nm laser diode + TEC — include TEC
+**η_wp = 0.30–0.45** (660/808/1064 nm LED) and **0.15–0.25** (1170 nm laser diode + [TEC](GLOSSARY.md#tec) — include TEC
 hot-side load). Distribute total device power per the zone power map; run the **worst-case (highest
 flux) zone** as the design case.
 
@@ -87,11 +87,11 @@ scalp:
 
 | Config | Device draw | At-module (est.) | Worst-zone LED-plane heat flux (est.) |
 |--------|------------|------------------|----------------------------------------|
-| T1 standard | 17–20 W | ~12–15 W | ~0.10–0.15 W/cm² (1064 zone) |
+| [T1](GLOSSARY.md#t1) standard | 17–20 W | ~12–15 W | ~0.10–0.15 W/cm² (1064 zone) |
 | T1 peak | 45–50 W | ~38–42 W | ~0.18–0.20 W/cm² |
-| T2 peak | 70–74 W | ~60–66 W | ~0.25–0.35 W/cm² (1170 laser zone) |
+| [T2](GLOSSARY.md#t2) peak | 70–74 W | ~60–66 W | ~0.25–0.35 W/cm² (1170 laser zone) |
 
-Apply the firmware duty cap (≤25 % pulsed / CW limits) as a **time-averaged** flux for steady-state
+Apply the firmware duty cap (≤25 % pulsed / [CW](GLOSSARY.md#cw) limits) as a **time-averaged** flux for steady-state
 cases; use the true pulse train only if a transient junction check is needed (the face τ is far longer
 than the pulse period, so time-averaging is valid for the face question).
 
@@ -145,7 +145,7 @@ critical subset** first:
 
 Initialize at the fan-nominal full-power steady state; at t = 0 **step convection to fan-OFF**; record
 face temperature T_face(t). Extract **τ_face** (63 % rise) and **t₄₂** (time for T_face to reach
-42 °C). SR-FAN-04 sets `T_resp < t₄₂` with margin (target ≤ ½·t₄₂). If Path B1 (direct scalp NTC) is
+42 °C). SR-FAN-04 sets `T_resp < t₄₂` with margin (target ≤ ½·t₄₂). If Path B1 (direct scalp [NTC](GLOSSARY.md#ntc)) is
 chosen, also report the sensor-node lag vs the true peak-face node.
 
 ---
@@ -153,7 +153,7 @@ chosen, also report the sensor-node lag vs the true peak-face node.
 ## 8. Required outputs (per case)
 
 1. Scalp-facing surface (face) peak temperature.
-2. LED junction temperature (to test Path A: is face ≤ 42 whenever junction ≤ 62?).
+2. LED [junction temperature](GLOSSARY.md#junction-temperature) (to test Path A: is face ≤ 42 whenever junction ≤ 62?).
 3. Heat-split fraction: scalp-bound flux ÷ total module heat.
 4. (C3) The duty at which fan-OFF face = 42 °C → **natural-convection-safe ceiling** per config.
 5. (C6) τ_face and t₄₂.

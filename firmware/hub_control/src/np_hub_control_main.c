@@ -644,9 +644,12 @@ void np_hub_control_app_main(void)
 
     /* OI-LFS-12: the device session count lives in the Config partition
      * (EMMC-SHDR-09), persisted by np_session_count through np_cfg_store.  An
-     * absent or unreadable record seeds 0 — safe, because the logger commits
-     * each new count before creating its file and steps past any file that
-     * already exists (np_session_log.h). */
+     * absent or unreadable record seeds 0, and np_log_init() then starts from
+     * the larger of it and the copy the logger keeps beside the SHDR log, so a
+     * lost record or a commit that failed before a restart brings no count
+     * back (REQ-FWHUB-123).  No file name steps the count on any more: it no
+     * longer names the UHDR file (REQ-FWHUB-121).  After np_log_backend_init()
+     * or _refuse() above, which the copy's read needs. */
     uint32_t session_count = 0U;
     (void)np_session_count_load(&session_count);
     np_log_init(session_count);

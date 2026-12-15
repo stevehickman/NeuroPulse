@@ -209,6 +209,10 @@ pub struct Compiled {
     /// The wavelength-rules stamp written into the header (`SWR-HV-03`): the set the compiler used, as its release when
     /// the hash is in the register and otherwise as an owner set over the newest release.
     pub rules_stamp: Stamp,
+    /// What the author is reminded of, each a message as the validator gives one (`{key, args}`). A composite returns one
+    /// for each length it sets that differs from one its contents set, and says which holds (`REQ-NPPS-71`,
+    /// `composite::length_mismatches`); a protocol returns none.
+    pub warnings: Vec<Value>,
 }
 
 /// The wavelength-rules stamp a descriptor carries (`SWR-HV-03`, `NP-FW-HUB-001` §4.2). The app reads it from a stored
@@ -589,6 +593,11 @@ pub fn compile_protocol(proto: &Value, opts: &CompileOptions) -> R<Compiled> {
             is_t2 = true;
         }
         let generated = build_commands(ty, &m["params"], &m["interval"], session_ms, default_repeats, opts)?;
+        // REQ-NPPS-70: an rTMS block whose pulses do not fit the time it runs is refused here as well as in the validator,
+        // because this is the last place before the descriptor is signed.
+        if let Some(o) = rtms_overfull(proto, m) {
+            return Err(o.refusal(block + 1));
+        }
         for mut c in generated {
             c.block = block;
             cmds.push(c);
@@ -706,7 +715,7 @@ fn finish(cmds: Vec<Cmd>, session_len_ms: f64, is_t2: bool, opts: &CompileOption
         blob[off..off + c.params.len()].copy_from_slice(&c.params);
         off += c.params.len();
     }
-    Ok(Compiled { blob, is_t2, cmd_count: cmds.len(), rules_stamp })
+    Ok(Compiled { blob, is_t2, cmd_count: cmds.len(), rules_stamp, warnings: Vec::new() })
 }
 
 /// The time the cervical VNS library's two ramps take, in seconds: every cervical block ramps up and then down
@@ -758,10 +767,27 @@ fn cvns_block_lengths(cmds: &[Cmd], times: &[(u32, u32)], session_ms: u32) -> R<
 /// is built from that plan exactly as it is for a protocol (zone gate, PBM tile rule, command limit, signature slot).
 /// `members` maps a protocol name to its definition. Two blocks of one modality type that overlap in time and come from
 /// different layers are refused, except transcranial PBM on sockets that share none; nothing is summed, taken as a
-/// maximum or reduced to fit (`CLAUDE.md` §3).
+/// maximum or reduced to fit (`CLAUDE.md` §3). A length the composite sets that differs from one its contents set is not
+/// refused: the outer one holds, and the descriptor comes back with a warning for each (`REQ-NPPS-71`).
 pub fn compile_composite(composite: &Value, members: &serde_json::Map<String, Value>, opts: &CompileOptions) -> R<Compiled> {
     profile(opts)?;
+    // REQ-NPPS-71: precedence for length runs from the outside in, so a layer's length holds over its protocol's and, under
+    // override, a later layer's start holds over an earlier layer's block (the principal, 2026-12-14, OI-NPPS-COMP-02,
+    // which reverses the refusal ruled for TMS on 2026-12-13, OI-NPPS-TMS-02). The plan applies it; each difference is
+    // returned as a warning, from the function the validator reports it from.
+    let warnings: Vec<Value> = crate::composite::length_mismatches(composite, members)?.iter().map(crate::validate::length_warning).collect();
     let def = crate::composite::plan(composite, members)?;
+    // REQ-NPPS-70: an rTMS block's pulses must fit the time it runs, which in a composite is the time the plan gives it (cut
+    // at its layer's end or where a later layer takes it over, or run on to its layer's end), measured as its commands are
+    // built (`block_run_ms`). It is refused here as well as by the validator, because this is the last place before the
+    // descriptor is signed.
+    for m in def["modalities"].as_array().into_iter().flatten() {
+        if let Some(o) = rtms_overfull(&def, m) {
+            let layer = m["layer"].as_u64().unwrap_or(0) as usize;
+            let name = composite["layers"][layer]["protocolName"].as_str().unwrap_or("");
+            return Err(format!("Layer {} (\"{name}\"): {}", layer + 1, o.refusal(m["index"].as_u64().unwrap_or(0) as usize + 1)));
+        }
+    }
     let session_ms = js_round(f(&def["timingMode"], "seconds") * 1000.0);
     let mods = def["modalities"].as_array().cloned().unwrap_or_default();
     let mut cmds: Vec<Cmd> = Vec::new();
@@ -816,7 +842,7 @@ pub fn compile_composite(composite: &Value, members: &serde_json::Map<String, Va
         return Err("Composite produces no commands — no enabled modalities".into());
     }
     cmds.sort_by(|a, b| a.start_ms.partial_cmp(&b.start_ms).unwrap_or(std::cmp::Ordering::Equal));
-    finish(cmds, session_ms, is_t2, opts)
+    finish(cmds, session_ms, is_t2, opts).map(|c| Compiled { warnings, ..c })
 }
 
 // ── parallel PBM blocks on one tile ──────────────────────────────────────────
@@ -1041,10 +1067,14 @@ pub fn session_run_ms(proto: &Value) -> Option<f64> {
 /// How long one block of a protocol drives, in ms: its drive windows (`block_windows`, from which the compiler builds its
 /// commands), each cut at the session's end, where a window with no interval of its own runs from its start to that end.
 /// The session's end is `session_run_ms`'s, so the validator and the compiler measure a block alike. `None` when the session
-/// has no finite length or the compiler refuses the block's start; each is refused with its own message. A composite is
-/// not measured here: its layers are checked one by one.
+/// has no finite length or the compiler refuses the block's start; each is refused with its own message. A block of a
+/// composite's plan states where the plan ends it (`endOffsetSeconds`, `composite::plan`), and `build_commands` builds it as
+/// if the session ended there, so it is measured to there: the time it runs in the composite, not in its own protocol.
 pub fn block_run_ms(proto: &Value, interval: &Value) -> Option<f64> {
-    let session_ms = session_run_ms(proto)?;
+    let mut session_ms = session_run_ms(proto)?;
+    if let Some(end_s) = interval["endOffsetSeconds"].as_f64() {
+        session_ms = session_ms.min(js_round(end_s * 1000.0));
+    }
     let timing = &proto["timingMode"];
     // As `compile_protocol` places them: a duration session bounds the windows by its length, and an interval-count
     // session repeats each block's cycle `count` times.
@@ -1059,6 +1089,87 @@ pub fn block_run_ms(proto: &Value, interval: &Value) -> Option<f64> {
             })
             .sum(),
     )
+}
+
+/// Where one block of a protocol stops, in ms from the protocol's start: the end of its last drive window
+/// (`block_windows`), cut at the session's end in a duration protocol, where a window with no interval of its own runs to
+/// that end. An interval-count protocol has no end of its own to cut at, so the block's windows give it, and the block is
+/// measured alone: another block that never stops does not hide this one's end. `None` when the block has no end of its
+/// own (a window with no interval in an interval-count protocol), the session has no finite length, or the compiler
+/// refuses the block's start. A composite runs its layer's protocol as if it lasted the layer's length and asks this where
+/// each block then stops (`REQ-NPPS-71`, `composite::length_mismatches`).
+pub fn block_end_ms(proto: &Value, interval: &Value) -> Option<f64> {
+    let timing = &proto["timingMode"];
+    if timing["type"] == "duration" {
+        let session_ms = session_run_ms(proto)?;
+        let windows = block_windows(interval, session_ms, None).ok()?;
+        return windows.iter().map(|&(start, dur)| if dur == 0.0 { session_ms } else { (start + dur).min(session_ms) }).reduce(f64::max);
+    }
+    let n = f(timing, "count");
+    if !(n >= 1.0) || n.fract() != 0.0 {
+        return None;
+    }
+    let windows = block_windows(interval, 0.0, Some(n)).ok()?;
+    if windows.iter().any(|&(_, dur)| dur == 0.0) {
+        return None;
+    }
+    windows.iter().map(|&(start, dur)| start + dur).reduce(f64::max)
+}
+
+/// An `rTMS` block whose pulses do not fit the time it runs (`REQ-NPPS-70`), with what a refusal names.
+pub struct RtmsOverfull {
+    /// The block's `pulseCount`.
+    pub pulses: f64,
+    /// Its frequency as the descriptor carries it, in whole mHz (`encode_tms`).
+    pub mhz: f64,
+    /// How long the pulses take at that frequency, in ms.
+    pub need_ms: f64,
+    /// How long the block runs, in ms (`block_run_ms`).
+    pub run_ms: f64,
+    /// The most pulses that fit.
+    pub fit: f64,
+}
+
+impl RtmsOverfull {
+    /// The two times in whole seconds, the time needed rounded up and the time available down, so the two never read the
+    /// same in a refusal.
+    pub fn shown_seconds(&self) -> (f64, f64) {
+        ((self.need_ms / 1000.0 - 1e-9).ceil(), (self.run_ms / 1000.0 + 1e-9).floor())
+    }
+
+    /// The compiler's refusal of the block, block `number` (from 1) of its protocol.
+    pub fn refusal(&self, number: usize) -> String {
+        let (need, run) = self.shown_seconds();
+        format!(
+            "Block {number} (tms): {} pulses at {} Hz take {} s, but the block runs for {} s: at most {} fit. The protocol is refused, not cut short; lengthen the session or lower the pulse count.",
+            num_string(self.pulses),
+            num_string(self.mhz / 1000.0),
+            num_string(need),
+            num_string(run),
+            num_string(self.fit)
+        )
+    }
+}
+
+/// Whether one block of a protocol is an `rTMS` block whose pulses do not fit the time it runs (`REQ-NPPS-70`). At f Hz one
+/// pulse takes one period, 1/f s, so N pulses take N/f s however they are grouped into trains, and a block that runs for less
+/// cannot deliver what it states: it is refused, never cut short. The protocol is the one the compiler writes, the field
+/// table's default (rTMS) when the block states none, and the time is `block_run_ms`'s, so the validator, which reports it,
+/// and the compiler, which refuses it, measure a block alike. Exactly at the bound is inside it; the 1 ns is floating-point
+/// noise, not a margin. Theta burst is not checked: how many pulses a burst holds and how bursts are spaced is in no field
+/// (OI-HLIM-18). `None` too for a frequency, count or timing the compiler refuses with its own message.
+pub fn rtms_overfull(proto: &Value, block: &Value) -> Option<RtmsOverfull> {
+    let p = &block["params"];
+    if block["type"] != "tms" || choice(p, "tms", "tmsProtocol") != "rTMS" {
+        return None;
+    }
+    let (mhz, pulses) = (js_round(f(p, "frequencyHz") * 1000.0), f(p, "pulseCount"));
+    let run_ms = block_run_ms(proto, &block["interval"])?;
+    if !(mhz > 0.0) || !pulses.is_finite() {
+        return None;
+    }
+    let need_ms = pulses * 1_000_000.0 / mhz;
+    (need_ms > run_ms + 1e-6).then(|| RtmsOverfull { pulses, mhz, need_ms, run_ms, fit: (mhz * run_ms / 1_000_000.0 + 1e-9).floor() })
 }
 
 // ── parameter encoding ───────────────────────────────────────────────────────
@@ -1554,7 +1665,10 @@ fn encode_tms(p: &Value) -> R<Encoded> {
             num_string(pulses)
         ));
     }
-    let tbs = s(p, "tmsProtocol") != "rTMS";
+    // The timing follows the protocol the block runs, as the protocol byte does: a block that states none runs the field
+    // table's default, rTMS (NP-NPPS-REF-001 §4.10). The timing read the field itself, so such a block was written with the
+    // rTMS byte and theta-burst timing, a 200 ms interval and a 50 Hz burst (REQ-NPPS-49 (c)).
+    let tbs = proto != TMS_PROTO_RTMS;
     let inter = if tbs {
         200.0
     } else {

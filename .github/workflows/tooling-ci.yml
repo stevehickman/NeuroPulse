@@ -158,6 +158,7 @@ jobs:
       lfscallers: ${{ steps.scope.outputs.lfscallers }}
       benchboundary: ${{ steps.scope.outputs.benchboundary }}
       map2shdr: ${{ steps.scope.outputs.map2shdr }}
+      finitevolatile: ${{ steps.scope.outputs.finitevolatile }}
       pbmmodel: ${{ steps.scope.outputs.pbmmodel }}
       sharedplace: ${{ steps.scope.outputs.sharedplace }}
       migrationkeys: ${{ steps.scope.outputs.migrationkeys }}
@@ -407,6 +408,16 @@ jobs:
         .github/workflows/tooling-ci.yml
         .github/toolchain.json
         .github/actions/setup-toolchain/**
+      # The finite-volatile gate (NP-SIM-FW-001 OI-SIMFW-31) reads one header, the one that defines
+      # np_float_is_finite, and checks its source text. A call site that stops using the function is outside
+      # it, and so is what a compiler makes of the function: no compiler on the runner folds the plain bit test,
+      # which is why the source is checked instead (the gate's header gives the versions).
+      NP_SCOPE_FINITEVOLATILE: |
+        firmware/common/include/np_float_class.h
+        scripts/check-finite-volatile.ts
+        .github/workflows/tooling-ci.yml
+        .github/toolchain.json
+        .github/actions/setup-toolchain/**
       # The PBM model single-source gate (NP-PWRSRC-001 OI-PWRSRC-13, #440).
       # Three edits break it: a value changed in the JSON without regenerating
       # the header, a hand edit to the generated header, and a literal
@@ -552,6 +563,7 @@ jobs:
           printf '%s\n' "$NP_SCOPE_LFSCALLERS" > scope.lfscallers.paths
           printf '%s\n' "$NP_SCOPE_BENCHBOUNDARY" > scope.benchboundary.paths
           printf '%s\n' "$NP_SCOPE_MAP2SHDR" > scope.map2shdr.paths
+          printf '%s\n' "$NP_SCOPE_FINITEVOLATILE" > scope.finitevolatile.paths
           printf '%s\n' "$NP_SCOPE_PBMMODEL" > scope.pbmmodel.paths
           printf '%s\n' "$NP_SCOPE_SHAREDPLACE" > scope.sharedplace.paths
           printf '%s\n' "$NP_SCOPE_MIGRATIONKEYS" > scope.migrationkeys.paths
@@ -568,7 +580,7 @@ jobs:
       - name: Every relevance pattern still resolves in the tree
         run: |
           set -euo pipefail
-          for f in scope.scripts.paths scope.gatecov.paths scope.ciscope.paths scope.docnaming.paths scope.simulator.paths scope.python.paths scope.consent.paths scope.redaction.paths scope.seamdecls.paths scope.localestrings.paths scope.tcapmap.paths scope.wirefmt.paths scope.bringup.paths scope.consumables.paths scope.lfscallers.paths scope.benchboundary.paths scope.map2shdr.paths scope.pbmmodel.paths scope.sharedplace.paths scope.migrationkeys.paths scope.analyticstrack.paths scope.releasepins.paths scope.unjustified.paths scope.reqtrace.paths scope.toolchainpins.paths scope.userdocs.paths; do
+          for f in scope.scripts.paths scope.gatecov.paths scope.ciscope.paths scope.docnaming.paths scope.simulator.paths scope.python.paths scope.consent.paths scope.redaction.paths scope.seamdecls.paths scope.localestrings.paths scope.tcapmap.paths scope.wirefmt.paths scope.bringup.paths scope.consumables.paths scope.lfscallers.paths scope.benchboundary.paths scope.map2shdr.paths scope.finitevolatile.paths scope.pbmmodel.paths scope.sharedplace.paths scope.migrationkeys.paths scope.analyticstrack.paths scope.releasepins.paths scope.unjustified.paths scope.reqtrace.paths scope.toolchainpins.paths scope.userdocs.paths; do
             echo "--- $f"
             scripts/ci-changed-scope.sh --check-tree "$f"
           done
@@ -707,6 +719,14 @@ jobs:
           assert scope.map2shdr.paths true  scripts/check-map2-shdr-boundary.ts
           assert scope.map2shdr.paths false docs/np_fw_nvram_001.md
           assert scope.map2shdr.paths false ci/test_shdr_schema.py
+
+          # The finite-volatile gate. The header that defines np_float_is_finite is in; its callers, the
+          # header's neighbours and the documents that describe it are not.
+          assert scope.finitevolatile.paths true  firmware/common/include/np_float_class.h
+          assert scope.finitevolatile.paths true  scripts/check-finite-volatile.ts
+          assert scope.finitevolatile.paths false firmware/hub_control/src/np_stim_xcheck.c
+          assert scope.finitevolatile.paths false firmware/common/include/np_shared_constants.h
+          assert scope.finitevolatile.paths false docs/np_fw_hub_001.md
 
           # The PBM model gate. The source, the emitted header and any script
           # are in; the rest of the hub's headers and the documents are not.
@@ -858,6 +878,7 @@ jobs:
           emit lfscallers scope.lfscallers.paths
           emit benchboundary scope.benchboundary.paths
           emit map2shdr  scope.map2shdr.paths
+          emit finitevolatile scope.finitevolatile.paths
           emit pbmmodel  scope.pbmmodel.paths
           emit sharedplace scope.sharedplace.paths
           emit migrationkeys scope.migrationkeys.paths
@@ -1231,6 +1252,15 @@ jobs:
       - name: Every front-matter field starts on its own line, after a blank line
         run: bun scripts/check-front-matter-lines.ts
 
+      # A term's first use in a document links to its definition, and every reference the References field lists is a
+      # link (NP-CONV-001 §4.5, the principal, 2026-12-13). The population is every document under docs/ and the one
+      # glossary they link, docs/GLOSSARY.md, so it rides this job with the other repo-wide document rules.
+      - name: Guard self-test (prove the term-link rules can fail)
+        run: bun scripts/check-term-links.ts --self-test
+
+      - name: A term's first use and every listed reference is a link
+        run: bun scripts/check-term-links.ts
+
       # An open item is cited by its ID, and NP-CONV-001 §6 keeps every ID's row for good. Nothing checked that a cited
       # ID had one: NP-HW-HEXTILE-001 Rev 6 (#279) dropped the rows of OI-HEXTILE-18 and -19 and both stayed cited for
       # four months. Code, tests, locales and registers cite IDs as well as documents, so the population is the tree and
@@ -1408,6 +1438,32 @@ jobs:
       # (OI-NVRAM-09).
       - name: No file names Map 2 and SHDR together, and no SHDR name marks a sync
         run: bun scripts/check-map2-shdr-boundary.ts
+
+  finite-volatile:
+    name: np_float_is_finite reads the float's bits through a volatile (NP-SIM-FW-001 OI-SIMFW-31)
+    runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.finitevolatile != 'false' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-toolchain
+        with:
+          bun: 'true'
+
+      - name: Guard self-test (prove a dropped, unread or commented-out volatile fails, and the shipped shape does not)
+        run: bun scripts/check-finite-volatile.ts --self-test
+
+      # The hub, PBM and HRV code is built with -ffast-math, under which a compiler may fold a plain test of a
+      # float's exponent bits to `true`. LLVM 22 and later do; the runner's clang 18 and gcc 13 do not, so no
+      # build here can show the fold, and this step reads the source instead. It cannot see the compiled code.
+      - name: The finiteness test reads the float's bits through a volatile, and every return uses it
+        run: bun scripts/check-finite-volatile.ts
 
   pbm-model:
     name: PBM power/thermal constants have one source, emitted to C (NP-PWRSRC-001 OI-PWRSRC-13)
@@ -1915,7 +1971,7 @@ jobs:
   relevance-reads:
     name: Relevance lists match the files read (§6.22.9)
     runs-on: ubuntu-latest
-    needs: [changes, toolchain-pins, scripts-check, gate-coverage, ci-scope, doc-naming, section-refs, simulator-syntax, python-syntax, consent-reachability, redaction-shape, bench-boundary, map2-shdr-boundary, pbm-model, unjustified-register, req-trace, tcap-map, hub-wire-format, hub-bringup-order, locale-strings, seam-decls, consumable-triggers, lfs-caller-rules, migration-keys, analytics-track-callers, release-pins, shared-placement, user-docs]
+    needs: [changes, toolchain-pins, scripts-check, gate-coverage, ci-scope, doc-naming, section-refs, simulator-syntax, python-syntax, consent-reachability, redaction-shape, bench-boundary, map2-shdr-boundary, finite-volatile, pbm-model, unjustified-register, req-trace, tcap-map, hub-wire-format, hub-bringup-order, locale-strings, seam-decls, consumable-triggers, lfs-caller-rules, migration-keys, analytics-track-callers, release-pins, shared-placement, user-docs]
     if: ${{ !cancelled() && inputs.trace_reads }}
     permissions:
       contents: read

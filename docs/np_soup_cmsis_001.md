@@ -4,9 +4,9 @@
 
 **Document:** NP-SOUP-CMSIS-001
 
-**Revision:** 2
+**Revision:** 3
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -16,7 +16,7 @@
 
 **Approved By:** — (DRAFT, not approved)
 
-**References:** NP-SW-001 Rev 3 §9.4 (SOUP register), NP-SW-CI-001 Rev 6 §9 (vendoring decision) and §6.5 (phase 4), `firmware/vendor/cmsis_core/VERSION`, `firmware/vendor/cmsis_device_g0/VERSION`
+**References:** [NP-SW-001](np_sw_001.md) Rev 3 §9.4 (SOUP register), [NP-SW-CI-001](np_sw_ci_001.md) Rev 6 §9 (vendoring decision) and §6.5 (phase 4), [`firmware/vendor/cmsis_core/VERSION`](../firmware/vendor/cmsis_core/VERSION), [`firmware/vendor/cmsis_device_g0/VERSION`](../firmware/vendor/cmsis_device_g0/VERSION)
 
 **Related Issues:** OI-SWCI-06 (device headers vs full HAL — closed by this work)
 
@@ -32,12 +32,12 @@
 
 ---
 
-> **Why this document exists.** IEC 62304 §7.1.2 requires that, for SOUP in the
+> **Why this document exists.** [IEC 62304](GLOSSARY.md#iec-62304) §7.1.2 requires that, for [SOUP](GLOSSARY.md#soup) in the
 > software system, the **publicly available list of known anomalies for the SOUP
 > version actually in use** be evaluated for anomalies that could result in a
-> hazardous situation, and that the evaluation be recorded. SW-01 is the software
-> that owns every stimulation enable GPIO, so this is the first NeurOne SOUP
-> component to which the Class C bar applies: FreeRTOS is Class B and Monocypher
+> hazardous situation, and that the evaluation be recorded. [SW-01](GLOSSARY.md#sw-01-sw-02-sw-03-sw-04) is the software
+> that owns every stimulation enable [GPIO](GLOSSARY.md#gpio), so this is the first [NeurOne](GLOSSARY.md#neurone) SOUP
+> component to which the Class C bar applies: [FreeRTOS](GLOSSARY.md#freertos) is Class B and Monocypher
 > was handled as B + C on a much smaller surface. Recording the conclusion is not
 > the same as performing the activity, so the method and the evidence are below,
 > not just the verdict.
@@ -48,18 +48,18 @@ Two components, two upstreams, two licences, evaluated separately:
 
 | # | Component | Pinned version | Upstream | Files |
 |---|-----------|----------------|----------|-------|
-| C1 | ARM CMSIS-Core(M) | 5.6.0, from CMSIS_5 tag `5.9.0` | ARM-software/CMSIS_5 | 5 headers |
+| C1 | [ARM](GLOSSARY.md#arm) CMSIS-Core(M) | 5.6.0, from CMSIS_5 tag `5.9.0` | ARM-software/CMSIS_5 | 5 headers |
 | C2 | ST CMSIS-Device STM32G0 | `v1.4.5` | STMicroelectronics/cmsis-device-g0 | 3 headers |
 
 Both are **header-only**: register/bit definitions, inline intrinsics, and type
 declarations. Neither contributes a translation unit to the image. That is a
 consequence of the OI-SWCI-06 decision to vendor device headers rather than the
-ST HAL, and it materially bounds this evaluation — there is no third-party
+ST [HAL](GLOSSARY.md#hal), and it materially bounds this evaluation — there is no third-party
 control flow in SW-01 to review, only declarations that first-party code acts on.
 
-**Out of scope.** Silicon errata for the STM32G071 device (ST document ES0418)
+**Out of scope.** Silicon errata for the [STM32G071](GLOSSARY.md#stm32g071) device (ST document ES0418)
 are a hardware anomaly list, not a SOUP anomaly list, and are handled under the
-hardware DHF rather than here. The distinction matters: a wrong bit definition in
+hardware [DHF](GLOSSARY.md#dhf) rather than here. The distinction matters: a wrong bit definition in
 a header is a SOUP defect; a peripheral that misbehaves as specified is not.
 
 ## 2. Method, and what it does and does not cover
@@ -109,7 +109,7 @@ piece of work.
 | #617 `[cmsis_gcc.h] nested extern declaration` | open | `cmsis_gcc.h` | **Not applicable.** A `-Wnested-externs` diagnostic on `extern` declarations inside `__cmsis_start()`. It is a warning, not codegen. SW-01 does not use `__cmsis_start` — startup is first-party assembly (`startup_stm32g071xx.s`) branching to `main`. Additionally the vendored headers are on a `SYSTEM` include path, so their diagnostics cannot reach the first-party `-Werror`. No hazardous situation. |
 | #1397 `cmsis_gcc.h warnings` | open | `cmsis_gcc.h` | **Not applicable.** Compiler diagnostics under specific warning sets. Same reasoning as #617. No behavioural claim. |
 | `Core: cmsis_gcc.h missing v8.1-M support in ifdefs` | open | `cmsis_gcc.h` | **Not applicable.** Armv8.1-M feature detection. STM32G071 is Cortex-M0+ (Armv6-M). The affected `#ifdef` branches are unreachable for this target. |
-| #227 `Misra violation in mpu_armv7.h, mpu_armv8.h` | closed 2017 | `mpu_armv7.h` | **Not a defect; a scope question.** MISRA C:2012 is mandatory for SW-01 (NP-SW-001 §4.3). Vendored SOUP is exempt from the MISRA scan with documented origin per IEC 62304 §8.1.2 — the same treatment already applied to Monocypher, whose SOUP record records the scan as targeting first-party `np_crypto.c` only. NeurOne calls no MPU function; `mpu_armv7.h` is present solely because `core_cm0plus.h` includes it when `__MPU_PRESENT == 1U`. No hazardous situation. |
+| #227 `Misra violation in mpu_armv7.h, mpu_armv8.h` | closed 2017 | `mpu_armv7.h` | **Not a defect; a scope question.** [MISRA C](GLOSSARY.md#misra-c):2012 is mandatory for SW-01 (NP-SW-001 §4.3). Vendored SOUP is exempt from the MISRA scan with documented origin per IEC 62304 §8.1.2 — the same treatment already applied to Monocypher, whose SOUP record records the scan as targeting first-party `np_crypto.c` only. NeurOne calls no MPU function; `mpu_armv7.h` is present solely because `core_cm0plus.h` includes it when `__MPU_PRESENT == 1U`. No hazardous situation. |
 | `fixed typo in MPU->RASR register name`, `Correct typo in comment MPU Sample Register` | closed | `mpu_armv7.h` | **Not applicable.** Comment/name corrections already present at 5.9.0. No MPU code is called. |
 
 Queries for `core_cm0plus` returned no issues at all.
@@ -129,7 +129,7 @@ surfaces, so both were checked directly rather than left to the keyword search:
   needed, and **it is not** — every `SysTick` occurrence in `firmware/safety_mcu`
   is a comment or a NeurOne-authored identifier (`NP_SAFETY_SYSTICK_HZ`,
   `np_hal_systick_init`, the `SysTick_Handler` vector entry defined in first-party
-  assembly). No CMSIS `SysTick` struct access and no `SysTick_Config()` call
+  assembly). No [CMSIS](GLOSSARY.md#cmsis) `SysTick` struct access and no `SysTick_Config()` call
   exists. C1 is required because `stm32g071xx.h` line 115 includes
   `core_cm0plus.h` unconditionally, which is a structural dependency, not a usage
   one. Recorded because the two justifications have different consequences: a
@@ -169,7 +169,7 @@ Those five were checked against SW-01's actual dependencies.
 |---|---|---|
 | **Correct the definition of the `TIMx_CCR5` Capture/Compare register** | Investigated closely — SW-01 uses TIM2 for R-peak interval capture | **No.** The correction narrowed `TIM_CCR5_CCR5_Msk` from `0xFFFFFFFF` to `0xFFFF`. It is a bit-mask `#define`, **not a struct member**, so no register offset moved. Confirmed by diffing every `typedef struct` block in `stm32g071xx.h` between v1.4.4 and v1.4.5: **no struct layout changes of any kind**. SW-01 never names `TIM_CCR5_*`; its TIM2 access is through first-party `np_hal_tim2_get_capture()`. We are on the corrected version regardless. |
 | Merge `PWR_CR2_PVMEN_USB` / `PWR_CR2_IOSV` / `PWR_CR2_USV` into `PWR_CR2_PVM_VDDIO2`, keeping aliases | No | SW-01 does not use the PWR peripheral. Aliases retained upstream, so nothing breaks even if it later does. |
-| Define `RTC_TAMP_NB`, `RTC_TAMP_INT_NB`, `RTC_BACKUP_NB` | No | RTC/tamper unused by SW-01. Additive macros. |
+| Define `RTC_TAMP_NB`, `RTC_TAMP_INT_NB`, `RTC_BACKUP_NB` | No | [RTC](GLOSSARY.md#rtc)/tamper unused by SW-01. Additive macros. |
 | Add `RCC_CFGR` oscillator-selection bit definitions | No | Additive. Clock setup is first-party `np_hal_clock_init()`. |
 | Allow `VECT_TAB_OFFSET` to be redefined externally | No | Consumed by `system_stm32g0xx.c`, which is **not vendored** (SW-01 does not call `SystemInit`). |
 
@@ -218,3 +218,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 3 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

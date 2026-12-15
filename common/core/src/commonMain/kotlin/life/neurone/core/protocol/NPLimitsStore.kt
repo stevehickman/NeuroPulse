@@ -121,6 +121,26 @@ class NPLimitsStore(
         private val tierSerializer = MapSerializer(String.serializer(), String.serializer())
         private val profilesSerializer = ListSerializer(NPIndividualProfile.serializer())
         private val json = Json { ignoreUnknownKeys = true }
+
+        /**
+         * Give an install that holds no profile its first one, unnamed, and choose it (`NP-SW-001` `REQ-SW03-47`): each person's state is
+         * kept with their profile, so one must be open before anything of a person's is asked or kept, and it has no name because nothing
+         * is asked before the age declaration (`REQ-ONBOARD-01` (a)); its person names it afterwards. Written to [store] directly, so it can
+         * be made at an unlock before this store and the per-person stores read. Returns its id; null, changing nothing, when the install
+         * holds a profile, or holds a list that cannot be read (an unreadable list is never written over).
+         */
+        fun openFirstProfile(store: KeyValueStore, randomBytes: (Int) -> ByteArray = ::secureRandomBytes): String? {
+            val stored = store.getString(PROFILES_KEY)
+            if (stored != null) {
+                val held = runCatching { json.decodeFromString(profilesSerializer, stored) }.getOrNull() ?: return null
+                if (held.isNotEmpty()) return null
+            }
+            val secret = randomBytes(32).joinToString("") { ((it.toInt() and 0xFF) + 0x100).toString(16).substring(1) }
+            val profile = NPIndividualProfile(name = "", activeUserTag = ProfileTagState(secret = secret, legacy = false))
+            store.putString(PROFILES_KEY, json.encodeToString(profilesSerializer, listOf(profile)))
+            store.putString(ACTIVE_PROFILE_KEY, profile.id)
+            return profile.id
+        }
     }
 
     var globalLimits: NPLimitsSet? = null

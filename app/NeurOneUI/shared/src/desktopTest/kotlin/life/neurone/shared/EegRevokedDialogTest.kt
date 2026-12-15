@@ -144,7 +144,7 @@ class EegRevokedDialogTest {
     // @verifies REQ-SW03-37#a
     @Test
     fun withdrawingTheReleaseSaysRecordingsStayAndOffersNoDeletion() = runComposeUiTest {
-        val kv = InMemoryKeyValueStore().apply { putBoolean(OnboardingKeys.BIPA_ACCEPTED, true) }
+        val kv = InMemoryKeyValueStore().forThePerson { putBoolean(OnboardingKeys.BIPA_ACCEPTED, true) }
         val folder = folderWith(names = arrayOf("session_101.edf", "session_102.edf"))
         val app = services(kv, folder)
         setContent {
@@ -153,7 +153,7 @@ class EegRevokedDialogTest {
         }
         onNodeWithText(text(Res.string.dashboard_revoke_button)).performScrollTo().performClick()
         waitForIdle()
-        assertFalse(kv.getBoolean(OnboardingKeys.BIPA_ACCEPTED), "the release is withdrawn")
+        assertFalse(kv.person().getBoolean(OnboardingKeys.BIPA_ACCEPTED), "the release is withdrawn")
         onNodeWithText(text(Res.string.eeg_revoked_title)).assertExists()
         onNodeWithText(text(Res.string.eeg_revoked_body)).assertExists()
         onNodeWithText(text(Res.string.eeg_recordings_delete_confirm_button)).assertDoesNotExist()
@@ -166,7 +166,7 @@ class EegRevokedDialogTest {
     // @verifies REQ-SW03-37#b
     @Test
     fun deletingIsItsOwnActionInSettingsAndChangesNoConsent() = runComposeUiTest {
-        val kv = InMemoryKeyValueStore().apply { putBoolean(OnboardingKeys.BIPA_ACCEPTED, true) }
+        val kv = InMemoryKeyValueStore().forThePerson { putBoolean(OnboardingKeys.BIPA_ACCEPTED, true) }
         val folder = folderWith(names = arrayOf("session_101.edf", "session_102.edf", "notes.txt", "session_x.edf"))
         val app = services(kv, folder)
         setContent {
@@ -180,14 +180,14 @@ class EegRevokedDialogTest {
         waitForIdle()
         onNodeWithText(text(Res.string.eeg_recordings_deleted)).assertExists()
         assertEquals(listOf("notes.txt", "session_x.edf"), names(folder), "only files named as a hub session's recording are deleted")
-        assertTrue(kv.getBoolean(OnboardingKeys.BIPA_ACCEPTED), "deleting recordings leaves the release as it was")
+        assertTrue(kv.person().getBoolean(OnboardingKeys.BIPA_ACCEPTED), "deleting recordings leaves the release as it was")
         onNodeWithText(text(Res.string.dashboard_revoke_button)).assertExists()
     }
 
     // @verifies REQ-SW03-37#b
     @Test
     fun deletingIsOfferedWhenConsentIsNotGiven() = runComposeUiTest {
-        val kv = InMemoryKeyValueStore().apply { putBoolean(OnboardingKeys.BIPA_ACCEPTED, false) }
+        val kv = InMemoryKeyValueStore().forThePerson { putBoolean(OnboardingKeys.BIPA_ACCEPTED, false) }
         val app = services(kv, folderWith(names = arrayOf("session_101.edf")))
         setContent {
             strings = used.associateWith { stringResource(it) }
