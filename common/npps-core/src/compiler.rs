@@ -209,6 +209,10 @@ pub struct Compiled {
     /// The wavelength-rules stamp written into the header (`SWR-HV-03`): the set the compiler used, as its release when
     /// the hash is in the register and otherwise as an owner set over the newest release.
     pub rules_stamp: Stamp,
+    /// What the author is reminded of, each a message as the validator gives one (`{key, args}`). A composite returns one
+    /// for each length it sets that differs from one its contents set, and says which holds (`REQ-NPPS-71`,
+    /// `composite::length_mismatches`); a protocol returns none.
+    pub warnings: Vec<Value>,
 }
 
 /// The wavelength-rules stamp a descriptor carries (`SWR-HV-03`, `NP-FW-HUB-001` §4.2). The app reads it from a stored
@@ -711,7 +715,7 @@ fn finish(cmds: Vec<Cmd>, session_len_ms: f64, is_t2: bool, opts: &CompileOption
         blob[off..off + c.params.len()].copy_from_slice(&c.params);
         off += c.params.len();
     }
-    Ok(Compiled { blob, is_t2, cmd_count: cmds.len(), rules_stamp })
+    Ok(Compiled { blob, is_t2, cmd_count: cmds.len(), rules_stamp, warnings: Vec::new() })
 }
 
 /// The time the cervical VNS library's two ramps take, in seconds: every cervical block ramps up and then down
@@ -763,42 +767,25 @@ fn cvns_block_lengths(cmds: &[Cmd], times: &[(u32, u32)], session_ms: u32) -> R<
 /// is built from that plan exactly as it is for a protocol (zone gate, PBM tile rule, command limit, signature slot).
 /// `members` maps a protocol name to its definition. Two blocks of one modality type that overlap in time and come from
 /// different layers are refused, except transcranial PBM on sockets that share none; nothing is summed, taken as a
-/// maximum or reduced to fit (`CLAUDE.md` §3).
+/// maximum or reduced to fit (`CLAUDE.md` §3). A length the composite sets that differs from one its contents set is not
+/// refused: the outer one holds, and the descriptor comes back with a warning for each (`REQ-NPPS-71`).
 pub fn compile_composite(composite: &Value, members: &serde_json::Map<String, Value>, opts: &CompileOptions) -> R<Compiled> {
     profile(opts)?;
+    // REQ-NPPS-71: precedence for length runs from the outside in, so a layer's length holds over its protocol's and, under
+    // override, a later layer's start holds over an earlier layer's block (the principal, 2026-12-14, OI-NPPS-COMP-02,
+    // which reverses the refusal ruled for TMS on 2026-12-13, OI-NPPS-TMS-02). The plan applies it; each difference is
+    // returned as a warning, from the function the validator reports it from.
+    let warnings: Vec<Value> = crate::composite::length_mismatches(composite, members)?.iter().map(crate::validate::length_warning).collect();
     let def = crate::composite::plan(composite, members)?;
-    // REQ-NPPS-71: a composite may not end a TMS block before its own end, by its layer's length or by a later layer under
-    // override (the principal, 2026-12-13, OI-NPPS-TMS-02). Which of the two values is meant cannot be known, so the
-    // composite is refused with both named, never cut. A TMS block that is not cut runs its own protocol's windows, so its
-    // pulses are measured there, as the validator measures them (REQ-NPPS-70), and refused here too, because this is the
-    // last place before the descriptor is signed.
-    for t in crate::composite::tms_blocks(composite, members)? {
-        let layer = format!("Layer {} (\"{}\")", t.layer, t.layer_name);
-        let refused = "A composite may not end a TMS block early, and which of the two is meant cannot be known, so the composite is refused rather than either one chosen; make the two agree.";
-        match &t.cut {
-            Some(crate::composite::TmsCut::Layer { layer_s, block_s }) => {
-                return Err(format!(
-                    "{layer} runs for {} s, but block {} (tms) of its protocol runs to {} s. {refused}",
-                    num_string(*layer_s),
-                    t.index + 1,
-                    num_string(*block_s)
-                ))
-            }
-            Some(crate::composite::TmsCut::Override { by, by_name, at_s, block_s }) => {
-                return Err(format!(
-                    "Layer {by} (\"{by_name}\") takes over tms at {} s, but block {} (tms) of layer {} (\"{}\") runs to {} s. {refused}",
-                    num_string(*at_s),
-                    t.index + 1,
-                    t.layer,
-                    t.layer_name,
-                    num_string(*block_s)
-                ))
-            }
-            None => {}
-        }
-        let member = members.get(&t.layer_name).ok_or_else(|| format!("{layer} names a protocol that is not in the library."))?;
-        if let Some(o) = rtms_overfull(member, &member["modalities"][t.index]) {
-            return Err(format!("{layer}: {}", o.refusal(t.index + 1)));
+    // REQ-NPPS-70: an rTMS block's pulses must fit the time it runs, which in a composite is the time the plan gives it (cut
+    // at its layer's end or where a later layer takes it over, or run on to its layer's end), measured as its commands are
+    // built (`block_run_ms`). It is refused here as well as by the validator, because this is the last place before the
+    // descriptor is signed.
+    for m in def["modalities"].as_array().into_iter().flatten() {
+        if let Some(o) = rtms_overfull(&def, m) {
+            let layer = m["layer"].as_u64().unwrap_or(0) as usize;
+            let name = composite["layers"][layer]["protocolName"].as_str().unwrap_or("");
+            return Err(format!("Layer {} (\"{name}\"): {}", layer + 1, o.refusal(m["index"].as_u64().unwrap_or(0) as usize + 1)));
         }
     }
     let session_ms = js_round(f(&def["timingMode"], "seconds") * 1000.0);
@@ -855,7 +842,7 @@ pub fn compile_composite(composite: &Value, members: &serde_json::Map<String, Va
         return Err("Composite produces no commands — no enabled modalities".into());
     }
     cmds.sort_by(|a, b| a.start_ms.partial_cmp(&b.start_ms).unwrap_or(std::cmp::Ordering::Equal));
-    finish(cmds, session_ms, is_t2, opts)
+    finish(cmds, session_ms, is_t2, opts).map(|c| Compiled { warnings, ..c })
 }
 
 // ── parallel PBM blocks on one tile ──────────────────────────────────────────
@@ -1080,10 +1067,14 @@ pub fn session_run_ms(proto: &Value) -> Option<f64> {
 /// How long one block of a protocol drives, in ms: its drive windows (`block_windows`, from which the compiler builds its
 /// commands), each cut at the session's end, where a window with no interval of its own runs from its start to that end.
 /// The session's end is `session_run_ms`'s, so the validator and the compiler measure a block alike. `None` when the session
-/// has no finite length or the compiler refuses the block's start; each is refused with its own message. A composite is
-/// not measured here: its layers are checked one by one.
+/// has no finite length or the compiler refuses the block's start; each is refused with its own message. A block of a
+/// composite's plan states where the plan ends it (`endOffsetSeconds`, `composite::plan`), and `build_commands` builds it as
+/// if the session ended there, so it is measured to there: the time it runs in the composite, not in its own protocol.
 pub fn block_run_ms(proto: &Value, interval: &Value) -> Option<f64> {
-    let session_ms = session_run_ms(proto)?;
+    let mut session_ms = session_run_ms(proto)?;
+    if let Some(end_s) = interval["endOffsetSeconds"].as_f64() {
+        session_ms = session_ms.min(js_round(end_s * 1000.0));
+    }
     let timing = &proto["timingMode"];
     // As `compile_protocol` places them: a duration session bounds the windows by its length, and an interval-count
     // session repeats each block's cycle `count` times.
@@ -1105,7 +1096,8 @@ pub fn block_run_ms(proto: &Value, interval: &Value) -> Option<f64> {
 /// that end. An interval-count protocol has no end of its own to cut at, so the block's windows give it, and the block is
 /// measured alone: another block that never stops does not hide this one's end. `None` when the block has no end of its
 /// own (a window with no interval in an interval-count protocol), the session has no finite length, or the compiler
-/// refuses the block's start. A composite may not end a TMS block before this (`REQ-NPPS-71`, `composite::tms_blocks`).
+/// refuses the block's start. A composite runs its layer's protocol as if it lasted the layer's length and asks this where
+/// each block then stops (`REQ-NPPS-71`, `composite::length_mismatches`).
 pub fn block_end_ms(proto: &Value, interval: &Value) -> Option<f64> {
     let timing = &proto["timingMode"];
     if timing["type"] == "duration" {
