@@ -11,8 +11,9 @@
       the role np_operator; the self-check's temporary np_check, NP-MAN-OPS-001 §4 step 5);
     - apply_erase_view.py runs as it: it creates the erasure view's definer and the view, and names that definer;
     - it holds every right it hands on WITH GRANT OPTION, because ClickHouse lets a user grant only what it holds with that
-      option (ClickHouse docs, GRANT). Those are the role's rights, the column read the view's definer needs, and INSERT on the
-      events table for np_check. It holds no right beyond them, and no ALTER DELETE: only np_erase deletes.
+      option (ClickHouse docs, GRANT). Those are the role's rights, the column read the view's definer needs on each table the
+      erasure reaches (the ID column; `key` in posthog.sharded_tophog; OI-PRIV-56), and INSERT on each of those tables for
+      np_check, which writes the self-check's probe into every one (NP-MAN-OPS-001 §4 step 5). It holds no right beyond them, and no ALTER DELETE: only np_erase deletes.
   Its reads are recorded in ClickHouse's query log under its own name like any other user's (§7.8), so they are attributable.
 
   WHO MAY CONNECT: analytics-internal (apply_erase_view.py runs in a container there) and loopback (docker compose exec
@@ -36,6 +37,10 @@
         <query>GRANT CREATE VIEW, DROP VIEW ON posthog.*</query>
         <query>GRANT SET DEFINER ON np_erase_definer</query>
         <query>GRANT SELECT(distinct_id), INSERT ON posthog.sharded_events WITH GRANT OPTION</query>
+        <query>GRANT SELECT(distinct_id), INSERT ON posthog.sharded_events_json WITH GRANT OPTION</query>
+        <query>GRANT SELECT(distinct_id), INSERT ON posthog.sharded_events_recent WITH GRANT OPTION</query>
+        <query>GRANT SELECT(distinct_id), INSERT ON posthog.sharded_events_json_recent WITH GRANT OPTION</query>
+        <query>GRANT SELECT(key), INSERT ON posthog.sharded_tophog WITH GRANT OPTION</query>
         <query>GRANT OPTIMIZE ON posthog.sharded_events WITH GRANT OPTION</query>
         <query>GRANT SELECT ON system.tables WITH GRANT OPTION</query>
         <query>GRANT SELECT ON system.columns WITH GRANT OPTION</query>

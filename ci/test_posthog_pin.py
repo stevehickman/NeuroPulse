@@ -163,18 +163,21 @@ class Guard(unittest.TestCase):
 
     # @verifies REQ-SW03-41#b
     def test_24_10_and_later_pass(self):
-        for v in ("24.10.1.2812", "24.10", "26.9.5.2", "25.1.1.1"):
+        # The last is what PostHog's pinned build answers on a live stack (OI-PRIV-56, 2026-12-15): a build suffix after the numbers.
+        for v in ("24.10.1.2812", "24.10", "26.9.5.2", "25.1.1.1", "26.9.5.2-posthog-c73aad4ad67d"):
             self.assertEqual(guard_with(v + "\n"), 0, v)
         self.assertEqual(FakeClickHouse.seen[-1][0], "SELECT version()")
 
     # @verifies REQ-SW03-41#b
     def test_older_versions_fail(self):
-        for v in ("24.9.3.1", "24.2.1.1", "23.12.1.1368", "9.99"):
+        for v in ("24.9.3.1", "24.2.1.1", "23.12.1.1368", "9.99", "24.9.3.1-posthog-0123abcd"):
             self.assertEqual(guard_with(v), 1, v)
 
     # @verifies REQ-SW03-41#b
     def test_unreadable_unreachable_or_refused_fail(self):
         self.assertEqual(guard_with("not a version"), 1)
+        self.assertEqual(guard_with("26.9.5.2-"), 1)
+        self.assertEqual(guard_with("-posthog-26.9"), 1)
         self.assertEqual(guard_with("", status=516), 1)
         self.assertEqual(guard_with("26.9.5.2", url="http://127.0.0.1:1"), 1)
         with contextlib.redirect_stderr(io.StringIO()):

@@ -16,8 +16,10 @@
   the backstop if a PostHog migration builds its view again.
 
   The password comes from the container's environment (RETENTION_CLICKHOUSE_PASSWORD, set in .env, required by the compose file
-  so the user never exists with an empty password). The table name must match the script's tables option and the pinned PostHog commit's
-  schema. NOT YET EXERCISED AGAINST A REAL STACK (OI-ANALYTICS-01 (2)): whether MODIFY TTL, which by default also materialises the
+  so the user never exists with an empty password). The table names must match the script's tables option and the pinned PostHog
+  commit's schema: since 2026-12-15 (OI-PRIV-56) every table found on a live stack to keep the ID with no TTL, or with one longer
+  than the retention (NP-ANALYTICS-001 §7.6). The tables whose own TTL is already shorter are only read, never changed, so this
+  user holds SHOW TABLES on them and nothing more: ClickHouse lists a table in system.tables only to a user with some right on it. NOT YET EXERCISED AGAINST A REAL STACK (OI-ANALYTICS-01 (2)): whether MODIFY TTL, which by default also materialises the
   TTL on existing parts, needs any grant beyond ALTER MODIFY TTL on ClickHouse 23.12 is to be confirmed by NP-MAN-OPS-001 §4.
 -->
 <clickhouse>
@@ -36,6 +38,15 @@
       <grants>
         <query>GRANT SELECT(database, name, create_table_query) ON system.tables</query>
         <query>GRANT ALTER MODIFY TTL ON posthog.sharded_events</query>
+        <query>GRANT ALTER MODIFY TTL ON posthog.sharded_events_json</query>
+        <query>GRANT ALTER MODIFY TTL ON posthog.sharded_tophog</query>
+        <query>GRANT ALTER MODIFY TTL ON posthog.ingestion_warnings_v2</query>
+        <!-- The bounded tables: only their definition is read. ClickHouse lists in system.tables only the tables a user holds some
+             right on (seen on the live stack, OI-PRIV-56), and SHOW TABLES is the right that lists one and reads no row. -->
+        <query>GRANT SHOW TABLES ON posthog.sharded_events_recent</query>
+        <query>GRANT SHOW TABLES ON posthog.sharded_events_json_recent</query>
+        <query>GRANT SHOW TABLES ON posthog.events_dead_letter_queue</query>
+        <query>GRANT SHOW TABLES ON posthog.duplicate_events</query>
         <query>GRANT ALTER MODIFY TTL ON posthog.sharded_query_log_archive_v3</query>
       </grants>
     </np_retention>
