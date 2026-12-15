@@ -1392,7 +1392,7 @@ the same one, for each of these:
 
 * a layer whose length is not its protocol's own length (the protocol's `duration`, or, for a protocol timed by
   `interval_count`, where its last block ends). A layer that states no `duration` runs its protocol's own length, so it
-  has none;
+  raises none;
 * a block that a later layer takes over under `override` while the block would still be running.
 
 Each warning names both lengths or times and says which holds, for example: *Layer 1 ('Alpha Calm') runs for 10m, and its
