@@ -952,7 +952,7 @@ pub fn no_profile_issues(version: u8) -> Vec<Value> {
 }
 
 pub fn validate_entry(entry: &Value, limits: &Value, all_protocols: Option<&[Value]>, ctx: &Context) -> Vec<Value> {
-    use Sev::Error;
+    use Sev::{Error, Warning};
     if entry["kind"] == "single" {
         return protocol(&entry["protocol"], limits, ctx);
     }
@@ -965,6 +965,19 @@ pub fn validate_entry(entry: &Value, limits: &Value, all_protocols: Option<&[Val
     if layers.is_empty() {
         out.push(Error, None, "layers", "VALIDATE_PARAM_LAYERS", s("0"), s("≥1"), "hardware", msg("VALIDATE_MSG_GENERAL_LAYERS", vec![]));
     }
+    // The composite's members, when the caller offers the library, and the plan the compiler builds from them. A composite the
+    // plan cannot place is refused by the compiler with its own message, and nothing below is measured on a plan.
+    let members: Option<Map<String, Value>> = all_protocols.map(|all| {
+        let mut members = Map::new();
+        for layer in &layers {
+            let name = layer["protocolName"].as_str().unwrap_or("");
+            if let Some(p) = all.iter().find(|p| p["kind"] == "single" && p["protocol"]["name"].as_str() == Some(name)) {
+                members.entry(name.to_string()).or_insert_with(|| p["protocol"].clone());
+            }
+        }
+        members
+    });
+    let planned = members.as_ref().and_then(|m| crate::composite::plan(c, m).ok());
     for layer in &layers {
         let name = layer["protocolName"].as_str().unwrap_or("");
         let found = all_protocols.and_then(|all| all.iter().find(|p| p["kind"] == "single" && p["protocol"]["name"].as_str() == Some(name)));
@@ -972,7 +985,25 @@ pub fn validate_entry(entry: &Value, limits: &Value, all_protocols: Option<&[Val
             (None, Some(_)) => out.push(Error, None, "layer_ref", "VALIDATE_PARAM_LAYER_REFERENCE", s(name), s("Known protocol"), "hardware",
                 msg("VALIDATE_MSG_GENERAL_LAYER_REF", vec![s(name)])),
             (Some(p), _) => {
-                for mut i in protocol(&p["protocol"], limits, ctx) {
+                // A layer runs its protocol as if it lasted the layer's length (REQ-NPPS-71 (a)). A layer longer than a
+                // protocol timed by duration runs it longer than authored, so the protocol is checked at the layer's length,
+                // against the limits and zones a session that long meets; a shorter layer's protocol is checked as
+                // authored, which can only over-state what the layer delivers.
+                let own = (p["protocol"]["timingMode"]["type"] == "duration").then(|| p["protocol"]["timingMode"]["seconds"].as_f64()).flatten();
+                let as_run = match (layer["durationSeconds"].as_f64(), own) {
+                    (Some(d), Some(o)) if d > o => {
+                        let mut longer = p["protocol"].clone();
+                        longer["timingMode"]["seconds"] = json!(d);
+                        longer
+                    }
+                    _ => p["protocol"].clone(),
+                };
+                for mut i in protocol(&as_run, limits, ctx) {
+                    // REQ-NPPS-70 in a composite is measured in the time the plan gives a block (below), as the compiler
+                    // measures it, not in the block's own protocol: the layer's length holds over the protocol's.
+                    if planned.is_some() && i["message"]["key"] == "VALIDATE_MSG_TMS_PULSES_TIME" {
+                        continue;
+                    }
                     let inner = i["message"].take();
                     i["message"] = msg("VALIDATE_LAYER_PREFIX", vec![s(name), inner]);
                     out.0.push(i);
@@ -986,30 +1017,49 @@ pub fn validate_entry(entry: &Value, limits: &Value, all_protocols: Option<&[Val
                 msg("VALIDATE_MSG_GENERAL_LAYER_INTENSITY_SCALE", vec![s(name), n(scale)]));
         }
     }
-    // A composite may not end a TMS block before its own end (REQ-NPPS-71), measured as the compiler measures it
-    // (`composite::tms_blocks`), and refused by the compiler too. Both values are named, because which one is meant cannot be
-    // known. A composite whose layers the plan cannot place is refused by the compiler with its own message, and nothing is
-    // measured here; neither is anything when the caller offers no library.
-    if let Some(all) = all_protocols {
-        let mut members = Map::new();
-        for layer in &layers {
-            let name = layer["protocolName"].as_str().unwrap_or("");
-            if let Some(p) = all.iter().find(|p| p["kind"] == "single" && p["protocol"]["name"].as_str() == Some(name)) {
-                members.entry(name.to_string()).or_insert_with(|| p["protocol"].clone());
-            }
+    let Some(members) = members else { return out.0 };
+    // REQ-NPPS-71: a length the composite sets that differs from one its contents set is a warning, never a refusal, and
+    // names both and which holds (the principal, 2026-12-14, OI-NPPS-COMP-02). The compiler returns the same warnings, from
+    // the same function (`composite::length_mismatches`), so the two cannot disagree.
+    for m in crate::composite::length_mismatches(c, &members).unwrap_or_default() {
+        match &m {
+            crate::composite::Mismatch::Layer { layer_s, protocol_s, .. } => out.push(Warning, None, "layer_duration", "VALIDATE_PARAM_LAYER",
+                s(fmt_seconds(*layer_s)), s(fmt_seconds(*protocol_s)), "hardware", length_warning(&m)),
+            crate::composite::Mismatch::Override { ty, at_s, stops_s, .. } => out.push(Warning, Some(ty), "layer_override", "VALIDATE_PARAM_LAYER",
+                s(fmt_seconds(*at_s)), s(fmt_seconds(*stops_s)), "hardware", length_warning(&m)),
         }
-        for b in crate::composite::tms_blocks(c, &members).unwrap_or_default() {
-            let (layer, block) = (n(b.layer as f64), n((b.index + 1) as f64));
-            match &b.cut {
-                Some(crate::composite::TmsCut::Layer { layer_s, block_s }) => out.push(Error, Some("tms"), "layer_duration", "VALIDATE_PARAM_LAYER",
-                    s(fmt_seconds(*layer_s)), s(fmt_seconds(*block_s)), "hardware",
-                    msg("VALIDATE_MSG_TMS_LAYER_ENDS_BLOCK", vec![layer, s(&b.layer_name), s(fmt_seconds(*layer_s)), block, s(fmt_seconds(*block_s))])),
-                Some(crate::composite::TmsCut::Override { by, by_name, at_s, block_s }) => out.push(Error, Some("tms"), "layer_override", "VALIDATE_PARAM_LAYER",
-                    s(fmt_seconds(*at_s)), s(fmt_seconds(*block_s)), "hardware",
-                    msg("VALIDATE_MSG_TMS_LAYER_TAKES_OVER", vec![n(*by as f64), s(by_name), s(fmt_seconds(*at_s)), block, layer, s(&b.layer_name), s(fmt_seconds(*block_s))])),
-                None => {}
+    }
+    // REQ-NPPS-70 in the time the plan gives each block, as the compiler measures it (`compiler::compile_composite`): an rTMS
+    // block its layer cuts short may no longer fit its pulses, and one its layer runs on may fit them now.
+    for m in planned.iter().flat_map(|def| def["modalities"].as_array().into_iter().flatten()) {
+        let Some(o) = planned.as_ref().and_then(|def| crate::compiler::rtms_overfull(def, m)) else { continue };
+        let name = layers.get(m["layer"].as_u64().unwrap_or(0) as usize).and_then(|l| l["protocolName"].as_str()).unwrap_or("");
+        let (need, run) = o.shown_seconds();
+        let inner = msg("VALIDATE_MSG_TMS_PULSES_TIME", vec![n(o.pulses), n(o.mhz / 1000.0), s(fmt_seconds(need)), s(fmt_seconds(run)), n(o.fit)]);
+        out.push(Error, Some("tms"), "pulseCount", "VALIDATE_PARAM_PULSES", s(num_string(o.pulses)), s(num_string(o.fit)), "hardware",
+            msg("VALIDATE_LAYER_PREFIX", vec![s(name), inner]));
+    }
+    out.0
+}
+
+/// The warning for a length a composite sets that differs from one its contents set (`REQ-NPPS-71`): both lengths, and
+/// which holds. The validator reports it and the compiler returns it with the descriptor (`compiler::Compiled::warnings`).
+pub fn length_warning(m: &crate::composite::Mismatch) -> Value {
+    match m {
+        crate::composite::Mismatch::Layer { layer, name, layer_s, protocol_s } => msg(
+            if layer_s < protocol_s { "VALIDATE_MSG_LAYER_SHORTER" } else { "VALIDATE_MSG_LAYER_LONGER" },
+            vec![n(*layer as f64), s(name), s(fmt_seconds(*layer_s)), s(fmt_seconds(*protocol_s))],
+        ),
+        crate::composite::Mismatch::Override { layer, name, index, ty, by, by_name, at_s, start_s, stops_s } => {
+            let kind = msg(&modality_name_key(ty), vec![]);
+            let (block, layer) = (n((index + 1) as f64), n(*layer as f64));
+            if start_s >= at_s {
+                msg("VALIDATE_MSG_LAYER_TAKES_OVER_BEFORE_START",
+                    vec![n(*by as f64), s(by_name), kind, s(fmt_seconds(*at_s)), block, layer, s(name), s(fmt_seconds(*start_s))])
+            } else {
+                msg("VALIDATE_MSG_LAYER_TAKES_OVER",
+                    vec![n(*by as f64), s(by_name), kind, s(fmt_seconds(*at_s)), block, layer, s(name), s(fmt_seconds(*stops_s))])
             }
         }
     }
-    out.0
 }
