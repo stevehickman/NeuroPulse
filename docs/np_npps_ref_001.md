@@ -4,7 +4,7 @@
 
 **Document:** NP-NPPS-REF-001
 
-**Revision:** 85
+**Revision:** 86
 
 **Date:** 2026-12-15
 
@@ -210,7 +210,7 @@
 >
 > **Rev 85 (2026-12-15) — §4.10, §6, §12, `REQ-NPPS-70` and `REQ-NPPS-71`: in a composite the outer length holds, and a difference is a warning, never a refusal.** Rev 84 refused a composite that would end a `tms` block early (`OI-NPPS-TMS-02`), and a layer longer than its protocol had always been refused. The principal ruled on 2026-12-14 (`OI-NPPS-COMP-02`) that precedence for length runs from the outside in: a composite's arrangement holds over its layers, a layer's length over its protocol's, and a protocol's over its blocks, each only over what it contains, because a composite reuses parts and a part reused at another length may be meant. §6 now states the rule once (*Which length holds*): a layer runs its protocol as if it lasted the layer's length, shorter or longer, and under `override` a later layer stops an earlier layer's block of its type. The compiler returns a warning with the descriptor for each layer whose length is not its protocol's and for each block taken over while it would still be running, naming both and saying which holds; the validator reports the same warnings, from the same function (`REQ-NPPS-71`). An `rTMS` block's pulses are measured in the time the composite gives it (`REQ-NPPS-70`), and a protocol that a longer layer runs for longer is validated at the layer's length. The four shipped composites are unchanged: five of their layers are shorter than their protocols, and each now carries a warning. The apps' compile call returns the descriptor alone, so the compiler's warnings do not yet reach an author there (`OI-NPPS-COMP-03`).
 
-> **Rev {NP-NPPS-REF-001 to} ({date}) — Links only (`NP-CONV-001` §4.5): the first use of each glossary term links its entry in `docs/GLOSSARY.md`, and each reference the References field lists is a link. No requirement, grammar rule or figure changed.**
+> **Rev 86 (2026-12-15) — Links only (`NP-CONV-001` §4.5): the first use of each glossary term links its entry in `docs/GLOSSARY.md`, and each reference the References field lists is a link. No requirement, grammar rule or figure changed.**
 
 **NeurOne Protocol Script (NPPS)** is the text format used to define, share, and store [NeurOne](GLOSSARY.md#neurone) [session protocols](GLOSSARY.md#session-protocol). Files use the `.npps` extension.
 
@@ -2413,3 +2413,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 83 | 2026-12-13 | NeurOne Software Engineering | **§4.5 and §12: the tDCS ramp_seconds row, the note under the tdcs example and the ramp keyword no longer call the 30 s minimum hardware-enforced; the validator, the compiler and the hub enforce it, and the safety MCU slope check of OI-SIMFW-27 Q6 B is not built (NP-DT-001 DI-SAFE-07). §4.5 names the DC ceiling the safety MCU enforces, 150 mC/cm² per session per electrode, where it named the retired 40 µC/cm² (OI-CHARGE-05).** |
 | 84 | 2026-12-14 | NeurOne Software Engineering | **§4, §4.10, §4.15, §6, §12, the composite scale table, §14 REQ-NPPS-70 and REQ-NPPS-71 (new): intensity refused on vibrotactile_40hz (REQ-NPPS-24); an absent tms_protocol is rTMS in every byte (REQ-NPPS-49 (c)); the compiler refuses an rTMS block whose pulses do not fit, as the validator does (REQ-NPPS-70); a composite that would end a TMS block early is refused, naming both values (REQ-NPPS-71; the principal, 2026-12-13, closing OI-NPPS-TMS-02); OI-NPPS-COMP-02 raised.** |
 | 85 | 2026-12-15 | NeurOne Software Engineering | **§4.10, §6, §12, §14 REQ-NPPS-70 and REQ-NPPS-71: §6 states which length holds (precedence runs from the outside in, each level over its contents only); a layer runs its protocol as if it lasted the layer's length, shorter or longer, and a later layer under override stops an earlier block of its type; each difference is a warning naming both and which holds, from the compiler and the validator alike (REQ-NPPS-71; the principal, 2026-12-14, closing OI-NPPS-COMP-02); a layer longer than its protocol is no longer refused; an rTMS block's pulses are measured in the time the composite gives it (REQ-NPPS-70).** |
+| 86 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

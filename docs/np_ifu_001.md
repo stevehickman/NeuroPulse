@@ -4,9 +4,9 @@
 
 **Document:** NP-IFU-001
 
-**Revision:** 19
+**Revision:** 20
 
-**Date:** 2026-12-10
+**Date:** 2026-12-15
 
 **Status:** DRAFT — working text for the user-facing instructions; **not released, and nothing here may be shown to a user until the release gate on its row is met**
 
@@ -303,3 +303,4 @@ it closes.
 | 17 | 2026-12-08 | NeurOne Quality | **IFU-07 and IFU-08 trace cells: CLAUDE.md §4.6's operating modes are named (Connected, Programming, Autonomous, Download), where they were cited as Modes 1 to 4 (NP-CONV-001 §6.1). No user-facing text changes.** |
 | 18 | 2026-12-09 | NeurOne Systems Engineering | **§2.8: new IFU-50, blanking plugs in empty sockets (information for safety for NP-RISK-004 RISK-SHELL-05), held until NP-DRV-SHELL-002 SH2-DRC-29 passes and reconciled with IFU-24's tethered-cover sentence.** |
 | 19 | 2026-12-10 | NeurOne Software Engineering | **`IFU-10`: the statement now says the headset's owner can turn stealth mode off for that headset, so its lights stay on, and the source column cites `NP-SW-001` `SWR-IND-01`, `SWR-IND-02` (`OI-PRIV-37`, the principal, 2026-11-23); open point (1) is met in full. The row stays held on open point (2).** |
+| 20 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

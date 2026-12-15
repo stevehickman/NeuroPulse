@@ -4,9 +4,9 @@
 
 **Document:** NP-TOOL-SHELL-002
 
-**Revision:** 10
+**Revision:** 11
 
-**Date:** 2026-12-09
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -513,3 +513,4 @@ RISK-20 / `OI-RISK4-05` / GitHub #6; `OI-BIBEMF-01`.
 | 8 | 2026-12-08 | NeurOne Systems Engineering | **§1.2: the wing is NP-ART-001 A27. §4.2 (3) and (4): a removed blanking plug is stowed in the hard case, no tether; the plug is A26. §11: OI-TSHELL2-03 closed; OI-TSHELL2-10 raised (FMEA-G03-02's de-energised-contacts mitigation is stated in no requirement).** |
 | 9 | 2026-12-09 | NeurOne Systems Engineering | **§4.1 and §4.2 (3): FMEA-G03-02's inventory-poll and de-energised-contacts mitigations found not true of the design; only plug retention and stowage hold. §11: OI-TSHELL2-10 narrowed: FMEA-G03-02 re-rated S3 × P3 = ALARP; open for the ALARP analysis (Safety + EE), which weighs a per-socket VLED gate, a plug presence feature, a per-cluster current limit and an IFU warning.** |
 | 10 | 2026-12-09 | NeurOne Systems Engineering | **§4.1 and §4.2 (3): the de-energised-contacts mitigation is replaced by a SEAT#-asserting plug and a hardware all-seated gate at each cluster's 24 V switch (NP-DRV-SHELL-002 REQ-SKT-02); no shell feature follows. §11: OI-TSHELL2-10 closed (the principal); the ALARP analysis is NP-RISK-004 §2.4.** |
+| 11 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

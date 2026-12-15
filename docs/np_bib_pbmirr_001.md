@@ -4,9 +4,9 @@
 
 **Document:** NP-BIB-PBMIRR-001
 
-**Revision:** 6
+**Revision:** 7
 
-**Date:** 2026-12-11
+**Date:** 2026-12-15
 
 **Status:** DRAFT — literature and regulatory review; asserts no measurement and sets no limit
 
@@ -298,3 +298,4 @@ longer states.)*
 | 3 | 2026-10-04 | NeurOne Regulatory Affairs | Runs the ICNIRP sub-group rule against every `pbm_transcranial` block in the predefined library (§5.1, `OI-BIBPBM-05`): it changes no verdict. Corrects Rev 2's burst bound for a two-channel tile (about 2.0 s, not 3.9 s). `OI-BIBPBM-05` narrowed, not closed. Sets no limit and changes no requirement |
 | 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 6 | 2026-12-11 | NeurOne Regulatory Affairs | **§5.1 re-run on the absolute library with `scripts/check-pbm-subgroup.ts` (`OI-NPPS-ABS-02` (4)): the method reads each block's own `irradiance`, capped at its channel's full-drive anchor, and sums the wavelengths of blocks run together; the low-irradiance CW row reads ≤ 0.10, not ≤ 0.29; `clinical-09-stroke-rehab` (810 nm, 20 mW/cm²) passes at 0.06 instead of failing at 1.33; one exposure fails (`07-vascular-baseline`, 2.65), not two. §5: the vascular row records `OI-SESPWR-02`'s answer (no CW clamp exists; the duty cap refuses CW until `OI-HEXTILE-31`). No verdict on any standard changes.** |
+| 7 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

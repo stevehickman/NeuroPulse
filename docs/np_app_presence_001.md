@@ -4,9 +4,9 @@
 
 **Document:** NP-APP-PRESENCE-001
 
-**Revision:** 33
+**Revision:** 34
 
-**Date:** 2026-12-14
+**Date:** 2026-12-15
 
 **Status:** DRAFT — the principal's rulings (§1) are decided, and so are the device-tier list (§4), the timeout figure and the backup-first rule; only the desktop mechanism (§6) and the Swift app (§7) are open
 
@@ -165,3 +165,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 31 | 2026-12-09 | NeurOne Software Engineering | **§3: the owner role and the owner's key are decided (the user, 2026-12-09, `OI-PRIV-89`; `REQ-SW03-48`, `REQ-SHDR-10` (n)).** The role is held by a profile (an owner-only one for a company); the owner's records move to an owner key wrapped under the holder's own credential and recovery code, with only the upload's fields under a key the device releases. Not built; until then the clear that removes the gate leaves the owner's records open, a recorded limit. |
 | 32 | 2026-12-11 | NeurOne Software Engineering | **§3: the SHDR upload's view opens the owner's consent and the hub token and nothing else; the owner's other decisions are a value of their own (`np.warranty-owner.decisions`); the role record is built in the shared core and read before any login (`OI-PRIV-89`, `REQ-SHDR-10` (l)). The owner key is not built.** |
 | 33 | 2026-12-14 | NeurOne Software Engineering | **§2 REQ-PRES-12 (b): the reminder posted for a withdrawal of research analytics held while locked (NP-SW-001 REQ-SW03-47 (g)) shows anyone who can see the device's notifications that a request waits, until the unlock that makes it; the user accepted that on 2026-12-13, so that the person is told a week before the erasure window ends. Its words are generic.** |
+| 34 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

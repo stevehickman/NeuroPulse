@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-HEXTILE-001
 
-**Revision:** 8
+**Revision:** 9
 
-**Date:** 2026-12-12
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -624,3 +624,4 @@ Nothing below has been run, because no tile firmware exists.
 | 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 7 | 2026-12-12 | NeurOne Firmware Engineering | **§2, §5.2, §7 and §8.1: the odometer record is 36 bytes in two 64-byte slots (`NP-MOD-ID-001` Rev 9). Its window moves from `0xE0`–`0xFF` to `0xDC`–`0xFF`, still one transaction, and the reserved range above the identity block shrinks to `0xCE`–`0xDB`. The window can grow down to `0xCE`, a 50-byte record, without moving the identity block.** |
 | 8 | 2026-12-12 | NeurOne Firmware Engineering | **Front matter, Related Issues: no longer cites `OI-PBM-08` for the never-written `NP-FW-ZM-TINY402-001`; `OI-PBM-08` is `NP-FW-PBM1064-001`'s T2 laser readback seam.** `NP-CONV-001` `OI-CONV-11`. No other change. |
+| 9 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

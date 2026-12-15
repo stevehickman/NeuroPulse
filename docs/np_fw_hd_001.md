@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-HD-001
 
-**Revision:** 15
+**Revision:** 16
 
-**Date:** 2026-12-13
+**Date:** 2026-12-15
 
 **Status:** BASELINED
 
@@ -799,3 +799,4 @@ All sub-criteria (HD02-A through HD02-K) pass in `fai_hd02_electrode_mapping()` 
 | 13 | 2026-12-12 | **§7.1: the 2-electrode montage's return current is not specified. The code applies the 4×1 ring's quarter split to its one return electrode, so the commanded currents do not sum to zero (OI-HD-09 raised).** |
 | 14 | 2026-12-13 | **§3.3, §7.4: the DC ceiling is NP_CHARGE_DC_LIMIT_MC_CM2, generated into np_safety_mcu_constants.h, which the safety MCU's charge monitor and this module both compile. This module read it as NP_TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2 from np_app_wire_constants.h, and the safety MCU kept a hand-written copy under the name it now generates.** |
 | 15 | 2026-12-13 | **§7.2, §8.2 (REQ-FWHD-03): the record's mean impedance, abort reason and stimulation time. §6.3: the bilateral montage's mirror ring is selected but not driven, and what would drive it is not specified (OI-HD-10 raised).** |
+| 16 | 2026-12-15 | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

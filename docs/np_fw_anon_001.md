@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-ANON-001
 
-**Revision:** 8
+**Revision:** 9
 
-**Date:** 2026-12-12
+**Date:** 2026-12-15
 
 **Status:** ACTIVE
 
@@ -521,3 +521,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 6 | 2026-12-12 | NeurOne Software Engineering | **§1, §2: the engine runs in the app, written once in Rust in `common/npps-core` (`NP-SW-001` `SW03-M03`), in memory and with the person present, not on the i.MX RT1062 (the user, 2026-12-11; brief `docs/human-input/np-fw-anon-001-engine-placement.md`); the title, class (SW-03 Class B) and parent (`NP-SW-001`) follow, and the hub pipeline is kept struck for the record. §5.1: the 2,000-record Scratch bound is retired. §5.3: suppression is written to no SHDR (`OI-PRIV-07`; `REQ-SHDR-03` (c)). §6.2: the formula defines the distribution, and the sampler is `OI-ANON-08`; §6.4: the random bytes come from the app. §7.3: a device shows the token issuer the helmet's own attestation key, relayed by the app, never the `OI-PRIV-106` (4) key (`OI-PRIV-74`). §8: the budget record is kept with the person's UHDR in the app. §9: the FAI tests are tests of the engine. §10: `OI-ANON-02` retired; `OI-ANON-07` (retire the hub's research module) and `OI-ANON-08` (the Laplace sampler) raised. The element table, date rounding, k, l, ε, the extract and its envelope are unchanged.** |
 | 7 | 2026-12-12 | NeurOne Software Engineering | **§5.3 and §7.1: the suppressed-group count is 32 bits wherever the run keeps it, and the extract record's `session_count` is `uint32_t` (the principal, 2026-12-11; both were 16-bit).** |
 | 8 | 2026-12-12 | NeurOne Software Engineering | **§1, §10: OI-ANON-07 closed. firmware/anon/ is removed with its tests, its build and CI wiring and its five platform seams, and so is the bootloader's anonymisation recovery step; the Scratch partition stays for OTA staging. OI-ANON-AES-01..05, the removed seams, get a closed row, since only the removed code defined them and records still cite them.** |
+| 9 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

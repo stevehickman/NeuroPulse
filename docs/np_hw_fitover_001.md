@@ -4,9 +4,9 @@
 
 **Document:** NP-HW-FITOVER-001
 
-**Revision:** 4
+**Revision:** 5
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** DRAFT — **DEFERRED CONCEPT. Not on the development plan, not funded, not scheduled.** Specifies an assembly the programme has deliberately chosen not to build. No tooling, firmware, BOM or schedule commitment follows from this document.
 
@@ -329,3 +329,4 @@ Revisions before the first row below were not recorded in a table in this docume
 |---|---|---|---|
 | 3 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 5 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

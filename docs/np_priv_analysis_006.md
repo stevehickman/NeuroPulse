@@ -4,9 +4,9 @@
 
 **Document:** NP-PRIV-ANALYSIS-006
 
-**Revision:** 11
+**Revision:** 12
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -418,3 +418,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 9 | 2026-11-30 | NeurOne Software Engineering | **§8: the F-14 row records the backup and limits downloads sealed (`REQ-SW03-18` (d), `OI-PRIV-79` closed, option A).** |
 | 10 | 2026-12-01 | NeurOne Software Engineering | **§8: `OI-PRIV-80` ruled; the F-16 (EEG revoke) row updated: the withdrawal and the deletion are separate, and what remains (the headset's and the backups' copies) is `OI-PRIV-80`, narrowed.** |
 | 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 12 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

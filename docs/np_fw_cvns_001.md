@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-CVNS-001
 
-**Revision:** 29
+**Revision:** 30
 
-**Date:** 2026-12-13
+**Date:** 2026-12-15
 
 **Status:** BASELINED
 
@@ -1268,3 +1268,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 27 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 28 | 2026-12-09 | NeurOne Firmware Engineering | **§4.5 and §8.3: electrode_config is named (NP_CVNS_ELECTRODES_*), where it was numbered. §14: OI-CVNS-16 raised, no protocol chooses the cervical side, so every block runs on the right side of the neck alone (the descriptor's unwritten side byte, 0, is NP_CVNS_SIDE_RIGHT); the compiler now writes it explicitly, so the behaviour is stated and unchanged. UC-269.** |
 | 29 | 2026-12-13 | NeurOne Firmware Engineering | **§7.2: RAMP_DOWN is started only by the block's own timer. An external stop does not ramp: np_cvns_stim_stop() turns every output off and zeroes the current at once, and the module withdraws its enable request. The line had said an external stop started the ramp-down.** |
+| 30 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

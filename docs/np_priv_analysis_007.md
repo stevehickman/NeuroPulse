@@ -4,9 +4,9 @@
 
 **Document:** NP-PRIV-ANALYSIS-007
 
-**Revision:** 8
+**Revision:** 9
 
-**Date:** 2026-12-11
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -292,3 +292,4 @@ About fifteen further Low items are in §3.3.
 | 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 7 | 2026-12-11 | NeurOne Software Engineering | **Findings L1 to L5 marked fixed on 2026-12-11 (L4 in part), each with the requirement its fix answers (`OI-PRIV-15` (vi) to (x)).** |
 | 8 | 2026-12-11 | NeurOne Software Engineering | **§3.3: findings L7, L8 and L9 are marked fixed (`OI-PRIV-05` (f) and (g); `OI-ANALYTICS-01` (6)).** |
+| 9 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

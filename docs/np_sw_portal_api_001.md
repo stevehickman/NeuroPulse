@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-PORTAL-API-001
 
-**Revision:** 9
+**Revision:** 10
 
-**Date:** 2026-12-14
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -383,3 +383,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 7 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 8 | 2026-12-11 | NeurOne Software Engineering | **§6a: callout, built and not deployed: the server half is `infra/portal/delivery` (`NP-INFRA-001` §3.3f, `REQ-CONSENT-40` to `REQ-CONSENT-42`) and the app fetches and supersedes through the relay (`StudyRequestChannel`, `REQ-SW03-77` to `REQ-SW03-79`). The routes and JSON are the build's reading; §6a stays DRAFT and §7 still leaves the endpoint open. Not built: the push senders, the app's subscribe, the relay's route to the service and its supersede limit.** |
 | 9 | 2026-12-14 | NeurOne Software Engineering | **§6a: the principal's rulings of 2026-12-11 on PR #1396's six questions written into the calls: the service is its own gateway; its relay routes are on the fleet's relay, run by that relay's operator; `subscribe` and `unsubscribe` (calls 1 and 2) have a relay route of their own, limited per address by the relay's operator, with a push token checked at `subscribe` once the push senders exist; the reference relay carries both per-address limits (2026-12-12); `supersede` (call 4) has a relay route of its own and is answered only there; the server reads the signed descriptor's expiry day, refuses an unreadable or past one and drops a request after it; a new call, 3b `cursors`, lets a device choose by age how much earlier data it takes; each request and notice is kept with its UTC day.** |
+| 10 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

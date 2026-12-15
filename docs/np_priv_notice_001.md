@@ -4,9 +4,9 @@
 
 **Document:** NP-PRIV-NOTICE-001
 
-**Revision:** 9
+**Revision:** 10
 
-**Date:** 2026-12-13
+**Date:** 2026-12-15
 
 **Status:** ACTIVE
 
@@ -280,3 +280,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 7 | 2026-12-09 | NeurOne Software Engineering | **§2: new subsection "SHDR sent for predictive maintenance belongs to NeurOne" (the principal's ruling on `OI-PRIV-101`): registration and reports are one choice; what is sent is NeurOne's, kept as long as NeurOne chooses; ending the registration erases the owner from the helmet's record at once and leaves the SHDR as the helmet's history; safety notices go to every past owner and the website, and a recall blocks every helmet it covers, registered or not, through its software update until NeurOne receives the helmet's signed record that it is addressed; a saving for rights the law gives that an agreement cannot remove (`OI-PRIV-102`). §2 no longer says SHDR is never linked to the owner's name (`OI-PRIV-55`); §7 erasure and withdrawal rows and §8 rows replace "while warranty is active + 5 years" and the 30-day erasure on request, and §8 gains the safety-notice contacts; §12 note. Material change: owners are told in the app before it takes effect.** |
 | 8 | 2026-12-10 | NeurOne Software Engineering | **§2 "Safety notices" (the user's ruling on `OI-PRIV-106`): a recall comes as an update of the app through the app store, and the owner chooses whether to install it; once installed, the app runs no session on a covered helmet until the recall is dealt with: a firmware fix only once the helmet confirms the new firmware is running, any other fix once the warranty owner (or whoever has a helmet with no registered owner) confirms it in the app, kept on the helmet; a helmet used on its own, or with a device that is not updated, keeps working; once a recall is dealt with, the app sends NeurOne a record of it when it next has a connection, and the helmet never waits for it. The helmet no longer sends NeurOne a signed record before it can be used.** |
 | 9 | 2026-12-13 | NeurOne Software Engineering | **§10: new bullet, deleting your recordings: it removes them from the device and from the folder backups the app can open, and does not reach the headset's copies, a folder the app no longer uses or a provider's bin (the principal's ruling on `OI-PRIV-80` (2), 2026-12-11).** |
+| 10 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

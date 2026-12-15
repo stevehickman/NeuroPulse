@@ -4,9 +4,9 @@
 
 **Document:** NP-DT-001
 
-**Revision:** 17
+**Revision:** 18
 
-**Date:** 2026-12-12
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -591,3 +591,4 @@ All changes must update the §10 revision history entry.
 | 15 | 2026-12-12 | NeurOne Software Engineering | **§3.2 DI-SAFE-07: the requirement stands and is recorded as not built as stated. The safety MCU has no ramp or slope code; the validator refuses an authored tDCS ramp under 30 s before signing, and the hub refuses one at load and dispatch (NP-FW-HUB-001 REQ-FWHUB-78 (b)) and commands the ramp, on the main processor the row says must not be able to override it. The MCU slope check the principal chose on 2026-11-10 (OI-SIMFW-27 Q6 B) is not built, and whether the ramp-down binds a safety cutoff is OI-FMEA-08. §5: its trace row names the hub and the validator and says no FMEA row analyses a ramp. §4.4 DO-RISK-03: SW01-M01 is the enable lines, not a tDCS ramp.** |
 | 16 | 2026-12-12 | NeurOne Software Engineering | **§4.3: DO-SW-08 (firmware/anon/) retired, removed with its tests under NP-FW-ANON-001 OI-ANON-07; DI-PERF-19 and DI-REG-11 no longer trace to it.** |
 | 17 | 2026-12-12 | NeurOne Software Engineering | **§5 DI-SAFE-07: the trace's FMEA entry points at FMEA-M01-06 (`NP-FMEA-001` §3.1, unscored, `OI-FMEA-15`), which analyses a step in tDCS current; it said no FMEA row analysed a ramp. No requirement changed.** |
+| 18 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

@@ -4,9 +4,9 @@
 
 **Document:** NP-DRV-SHELL-002
 
-**Revision:** 11
+**Revision:** 12
 
-**Date:** 2026-12-11
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -1972,3 +1972,4 @@ pass/fail with supporting evidence.
 | 9 | 2026-12-09 | NeurOne Systems Engineering | **New §6.2 (the principal, OI-SHELL2-15): REQ-SKT-03 the gate (SEAT# pull-ups to a derived bound, 8-input NOR, 3-input AND with PBM_CRANIAL_PERMIT and SAFE_EN[n]); REQ-SKT-04 the asymmetric filter (no added delay on the open edge, hold-off on restore); REQ-SKT-05 the power-up self-test (diode-coupled test drive that can only remove power, read-back, hub withholds SAFE_EN[n] on failure, per-cluster report); the plug's overmoulded PCB insert. §3.2: two rows added. §11: SH2-DRC-30, SH2-DRC-31. §12: OI-SHELL2-15 narrowed.** |
 | 10 | 2026-12-11 | NeurOne Systems Engineering | **§11 SH2-DRC-02b: the pass condition requires a global power governor denominated in watts against the negotiated PD contract, never in a tile count, as `NP-HW-HEXTILE-001` `OI-HEXTILE-09` scoped it at its Rev 7; it read "global governor present", with no unit.** |
 | 11 | 2026-12-11 | NeurOne Systems Engineering | **§5.1.4: 20 contacts (P-6, OI-MMSOCK-12), contact 16 ELEC_REC under the shared ELEC_SHLD. §3.5: the electrode mux takes two inputs per socket, up to 16, and ELEC_REC has no tES path. §3.2, §5.1.5, §5.1.6 (36.0–60.0 N per 6-tile plate), REQ-SKT-01, ALT-SKT-D, SH2-DRC-05a and OI-SHELL2-03 follow; §10.1 marked as priced at 19 and not re-priced. Pad position and clamp force open.** |
+| 12 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

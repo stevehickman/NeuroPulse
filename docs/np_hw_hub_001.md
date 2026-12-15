@@ -4,9 +4,9 @@
 
 **Document:** NP-HW-HUB-001
 
-**Revision:** 12
+**Revision:** 13
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -2231,3 +2231,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 10 | 2026-11-30 | NeurOne Hardware Engineering | **§11: OI-HUB-C24 raised. The hub NTC is read only by the safety MCU as a cutoff, no SPI frame carries a temperature and the main processor has no read of its own, so the supercapacitor ageing estimate logged in SHDR is not built; building it needs a Class C temperature report or a second, Class B read path.** |
 | 11 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 12 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 13 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

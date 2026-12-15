@@ -4,9 +4,9 @@
 
 **Document:** NP-REG-UPG-001
 
-**Revision:** 15
+**Revision:** 16
 
-**Date:** 2026-12-09
+**Date:** 2026-12-15
 
 **Status:** DRAFT — **§7 DECIDED 2026-09-23 by the principal: (a) new unit, with module carry-over** (§7.0). §2–§6 are the Rev 1 analysis, unchanged except §6.6's question list. §7.4–§7.6 apply the decision. `OI-TACSDRV-06` is **CLOSED**.
 
@@ -804,3 +804,4 @@ station, fixture and authorisation that let a unit enter the step; and the three
 | 13 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 14 | 2026-12-06 | NeurOne Software Engineering | **References: the hub compiler is now `common/lib/hubCompiler.ts` (moved from `app/web/src/lib/`, `OI-UI-KMP-05`).** |
 | 15 | 2026-12-09 | NeurOne Systems Engineering | **§6.5: the sentence that the record's only EU position is the charger note now says that was so when §6.5 was written, and that since 2026-12-08 the EU/EEA is a T1 and a T2 market (`docs/reference/regulatory-strategy.md`; T1's device status there is OI-REGSTRAT-02). The two points raised for counsel are unchanged; no requirement changes.** |
+| 16 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

@@ -4,9 +4,9 @@
 
 **Document:** NP-PWR-THERM-001
 
-**Revision:** 4
+**Revision:** 5
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** DRAFT — design study; resolves the five threads grouped in issue #336 as far as the evidence reaches, and says explicitly where it stops. **Modifies no locked section.** CLAUDE.md §2.2 and §4.5 are read, re-derived and analysed; §9 says what §4.5 has to become and routes the edit, and §6 does the same for §2.2. Every figure is produced by `scripts/check-power-envelope.ts`, not transcribed.
 
@@ -844,3 +844,4 @@ worth a check that it still follows from them.
 | 2 | 2026-09-23 | NeurOne Systems Engineering | **Re-baselined for the Layer 4 absorber deletion (`OI-THCOOL-21`, GitHub #407; `REQ-CAV-04`, #391).** `SPEC-SINK-01` moves **1.08 → 1.14 K/W** because the binding 3 mm re-loft shrinks the helmet exterior 4.6 % (`NP-THERM-SINK-001` Rev 3 §3a; `OI-SINK-10` to the principal). §3's table carries *was → now*: aggregate **31.4 → 30.5 W**, N = 6 **8.9 → 8.8 W** (S3) / **4.7 → 4.6 W** (S0), +35 °C **17.9 → 17.5 W**, occluded N = 6 7.8 → 7.7 W; §3b's device-draw ceilings **38.4 → 37.5 W** and **15.9 → 15.8 W**; ratio to §4.1's band 5.9× → 6.0× without a spreader. **No conclusion changes**: the T1-peak row is still unreachable, the 45 W brick still covers the ceiling (now by 7.5 W), §3c's counts (22/22 thermally bound, 3 inadmissible, 4 spreader-recovered, 21 of 22 zero on the bare shell) are unchanged. `check-power-envelope.ts --validate` pins the current figures plus four `[as-was]` Rev 1 anchors and asserts `R_SINK_SPECIFIED == SPEC-SINK-01`. |
 | 3 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 5 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

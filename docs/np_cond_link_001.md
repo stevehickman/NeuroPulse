@@ -2,9 +2,9 @@
 
 **Document:** NP-COND-LINK-001
 
-**Revision:** 5
+**Revision:** 6
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** ACTIVE
 
@@ -162,3 +162,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 3 | 2026-11-26 | NeurOne Software Engineering | **§4: the confirmation shows the whole address below the host, so a query string or fragment is seen before leaving (`REQ-SW03-38`, NP-PRIV-ANALYSIS-006 F-16); the link policy of §3 is unchanged.** |
 | 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 5 | 2026-12-06 | NeurOne Software Engineering | **The per-platform condition-parsing test cited as an example is now `common/lib/npps-zones-conditions.test.ts` (moved from `app/web/src/lib/`).** |
+| 6 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

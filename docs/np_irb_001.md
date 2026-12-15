@@ -4,9 +4,9 @@
 
 **Document:** NP-IRB-001
 
-**Revision:** 6
+**Revision:** 7
 
-**Date:** 2026-12-12
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -149,3 +149,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 4 | 2026-11-25 | Steve Hickman (CEO, interim Quality authority) | **§3 table and §5 step 1: NP-CLIN-001 cited at docs/np_clin_001.md, its Markdown issue, in place of the Word file now in docs/superseded/.** |
 | 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 6 | 2026-12-12 | NeurOne Software Engineering | **§5 and §7 (Type B): anonymisation runs in the person's app, in memory, with the person present; the extract is encrypted to the study's key and sent through the Oblivious HTTP relay. §7 described the hub's Scratch workspace and a TLS transmission until now (the user, 2026-12-11; `NP-FW-ANON-001` §1, §2).** |
+| 7 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

@@ -4,9 +4,9 @@
 
 **Document:** NP-BIB-EMF-001
 
-**Revision:** 8
+**Revision:** 9
 
-**Date:** 2026-12-10
+**Date:** 2026-12-15
 
 **Status:** ACTIVE — literature review and claim-substantiation record; asserts no measurement
 
@@ -584,3 +584,4 @@ Stated explicitly, because a bibliography is easy to over-read:
 | 6 | 2026-09-23 | NeurOne Systems Engineering | **The audit's one removal is executed.** The principal took `REQ-CAV-04` (GitHub #391): Layer 4 is deleted with the 3 mm outer-bowl re-loft binding, and CLAUDE.md §1 / §4.3 now read *4-layer* (Rev 51). §7.1's L4 row and §7.3 carry the decision; the L4 number is retired and held so no citation silently moves to the port filters. **No other layer's verdict changes** — L2 stays held by D1–D4, L3's premium question (§7.4) and the aperture finding (§7.6) are unaffected, and `OI-BIBEMF-01` still gates publication of any shielding line. **No measurement asserted.** |
 | 7 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 8 | 2026-12-10 | NeurOne Systems Engineering | **§7.2 (d) and §8 `OI-BIBEMF-04`: the first half is done, and `regulatory-strategy.md` §8's T1 required-standards line names IEC 60601-1-2. Still open: whether IEC 61000-4-8 magnetic immunity depends on Layer 2, and the item still gates any L2 removal.** No figure, layer or other open item changed. |
+| 9 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

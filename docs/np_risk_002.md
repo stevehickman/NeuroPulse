@@ -4,9 +4,9 @@
 
 **Document:** NP-RISK-002
 
-**Revision:** 23
+**Revision:** 24
 
-**Date:** 2026-12-12
+**Date:** 2026-12-15
 
 **Status:** ACTIVE
 
@@ -647,3 +647,4 @@ control effective 2026-05-13. That statement is amended, not withdrawn:
 | 21 | 2026-12-12 | NeurOne Quality | **§4 and §4.5: an entry in this file meets the A19 pad's release gate (2), rated or not, so the rating of `RISK-VIBPAD-01` is not a gate (the principal, 2026-12-11). New §4.6: the skin at the pad's contact entered as `RISK-VIBPAD-02`, unscored, with its three sequences (vibration, the contact face's material, the actuator's heat) and the verification that does not exist yet (`OI-ACC-12` (b); ISO 10993-1; IEC 60601-1 applied-part temperatures).** |
 | 22 | 2026-12-12 | NeurOne Quality | **§4.3.5 and §4.4: §4.4 moved out of §4.3.5's rating table, where its Rev 16 insertion had split the table's separator line. §4.4 now follows §4.3.5 and renders as a section, and §4.3.5's table is whole again. No word is changed.** |
 | 23 | 2026-12-12 | NeurOne Quality | **§4 and new §4.7 (`NP-RM-001` §6.3): tDCS sessions run back to back entered as `RISK-TESPAD-01` and held under §4, since A18, the T1 tES pads, has no specification and no register. Unscored: no severity, probability or rating is entered; the rating is Clinical and Safety's, approved by the Quality Lead (`NP-RM-001` §8.2), and is the new `OI-RISK2-12` (§7). The existing control is the safety MCU's 150 mC/cm² commanded-charge ceiling, which bounds each session and restarts with the next; nothing bounds the total across sessions (`OI-HLIM-01` Q3 A; `OI-HLIM-02`, `OI-HLIM-17`). HD-tDCS (T2) is not entered; whether it needs an entry is part of `OI-RISK2-12`.** |
+| 24 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

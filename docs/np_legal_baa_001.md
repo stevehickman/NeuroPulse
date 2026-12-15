@@ -4,9 +4,9 @@
 
 **Document:** NP-LEGAL-BAA-001
 
-**Revision:** 3
+**Revision:** 4
 
-**Date:** 2026-12-08
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -314,3 +314,4 @@ Revisions before the first row below were not recorded in a table in this docume
 |---|---|---|---|
 | 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 3 | 2026-12-08 | NeurOne Software Engineering | **Instructions for Use: a note that the template is not to be executed for the T2 API until `OI-PRIV-99` is answered. Under NP-API-001 §3 NeurOne holds T2 health data only as ciphertext with no key, and HHS's cloud guidance would make NeurOne the clinic's business associate, reversing the template's roles. The question is put to counsel in `docs/human-input/oi-priv-99-baa-role-ciphertext-cloud.md`. No clause is changed.** |
+| 4 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

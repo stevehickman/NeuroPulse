@@ -4,9 +4,9 @@
 
 **Document:** NP-SOUP-RUST-001
 
-**Revision:** 27
+**Revision:** 28
 
-**Date:** 2026-12-11
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -303,3 +303,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 25 | 2026-12-07 | NeurOne Software Engineering | **§2 and §5: `serde_json` is 1.0.157, not 1.0.151, in both tables. A patch-level move inside the declared `"1"` range, made by `cargo update -p serde_json` with no other crate changed and no change to the licence. What the core does with it changes in one respect: the text of a `Value` is written with `serde_json::to_string`, not `Value::to_string()` (see the log entry).** |
 | 26 | 2026-12-10 | NeurOne Software Engineering | **§2 (server crates): the warranty registry service (`infra/warranty/registry`) is a third server crate with its own lock file, adding `serde_json` only; the PostgreSQL client moves out of the ingest into `infra/pg`, NeurOne's own code with no dependency, shared by the ingest and the registry. No third-party crate added.** |
 | 27 | 2026-12-11 | NeurOne Software Engineering | **§4 (server crates): the study request delivery service (`infra/portal/delivery`) is a fourth server crate with its own lock file, adding `serde_json` only; its Oblivious HTTP and notice check are the core's, and its lock file holds a subset of the gateway's crates at the gateway's versions. `portal-infra-ci.yml` tests it with `--locked`. No third-party crate added.** |
+| 28 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

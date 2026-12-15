@@ -4,9 +4,9 @@
 
 **Document:** NP-REG-CVNS-001
 
-**Revision:** 6
+**Revision:** 7
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** BASELINED
 
@@ -326,3 +326,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 4 | 2026-11-11 | NeurOne Firmware Engineering | **§3.2: a marked note that the session-duration row (60-120 s against gammaCore's 120 s) no longer describes a hardware bound after the principal's decision of 2026-11-11, and that the equivalence argument needs regulatory review. The table and the argument are not rewritten.** |
 | 5 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 7 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

@@ -4,9 +4,9 @@
 
 **Document:** NP-PWRSRC-001
 
-**Revision:** 7
+**Revision:** 8
 
-**Date:** 2026-12-12
+**Date:** 2026-12-15
 
 **Status:** DRAFT — design study; not a tooling, firmware or release baseline. Every numeric value is derived from the cited specifications, from the authored protocol library, or from the two committed scripts named in §1; none is measured. **Modifies no locked section.** CLAUDE.md §2 (charger policy) and §4 (power table) are read, quoted and analysed but not edited — §12 and §13 say what they would have to become and route the change to the principal.
 
@@ -1731,3 +1731,4 @@ safety architecture §16 extends; no battery row), §5 (UHDR/SHDR — §15) ·
 | 5 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 7 | 2026-12-12 | NeurOne Systems Engineering | **§20: the `OI-PWRSRC-24` row, closed. §2.1's correction note has said "Recorded as `OI-PWRSRC-24`" since Rev 1 and the table had no row; the row records that correction (1,775 W is a real demand, not a compiler artefact) and that nothing was left open.** `NP-CONV-001` `OI-CONV-11`. No figure changes. |
+| 8 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

@@ -4,9 +4,9 @@
 
 **Document:** NP-SOUP-KOTLIN-001
 
-**Revision:** 14
+**Revision:** 15
 
-**Date:** 2026-12-08
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -422,3 +422,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 12 | 2026-12-08 | NeurOne Software Engineering | **§2, §6.2, §7: `androidx.camera` (camera-core, camera-camera2, camera-lifecycle, camera-view) 1.4.1 joins `:app` for the key-code scan. Its transitive set is not yet in §5 and the lock files are not regenerated (not resolvable in the sandbox).** |
 | 13 | 2026-12-08 | NeurOne Software Engineering | **§2, §6.2: `org.openpnp:openpnp-capture-java` 0.0.28-0 (MIT, with JNA 5.13.0) joins `:desktop` for the key-code scan. Its resolved set is not yet in §5 and the lock files are not regenerated (not resolvable in the sandbox).** |
 | 14 | 2026-12-08 | NeurOne Software Engineering | **§6.2: the iOS scanner uses the system's AVFoundation, CoreMedia and CoreVideo through Kotlin/Native's bindings; no library is added.** |
+| 15 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

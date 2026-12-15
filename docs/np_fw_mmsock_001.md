@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-MMSOCK-001
 
-**Revision:** 8
+**Revision:** 9
 
-**Date:** 2026-12-11
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -729,3 +729,4 @@ P-3 as decided.
 | 6 | 2026-12-11 | NeurOne Systems Engineering | **§10: OI-MMSOCK-12 closed. P-1 and P-6 are written into NP-HEX-ZM-001, NP-HW-EEGNET-001, NP-HW-HEXTILE-001 and NP-DRV-SHELL-002, and the residuals (pad position, clamp force) stay in their own items. §2 notes the twentieth contact.** |
 | 7 | 2026-12-11 | NeurOne Firmware Engineering | **§3.8: the safety heartbeat with zero spare bytes is 66 bytes, not 38 (`OI-UINT16-01` widened it).** |
 | 8 | 2026-12-11 | NeurOne Firmware Engineering | **§10, `OI-MMSOCK-11`: `NP-ART-001` registers the T1 tES pads and leads as A18, with no specification, and no harness or connection point is chosen; the row no longer asks for the registration. Nothing else changes.** |
+| 9 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

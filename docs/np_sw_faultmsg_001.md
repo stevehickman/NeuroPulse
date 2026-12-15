@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-FAULTMSG-001
 
-**Revision:** 8
+**Revision:** 9
 
-**Date:** 2026-12-14
+**Date:** 2026-12-15
 
 **Status:** DRAFT — **decided by the principal (§9); implemented in the safety MCU, the hub and both apps, not yet verified on hardware.** The hub now builds and publishes CVNS_FAULT_STATUS (§9.6), and since 2026-09-25 the hub's GATT server carries it (`np_gatt_server.c`, GitHub #381); what is still missing is the BLE host stack under that server (two platform seams) and the UHDR storage glue (OI-LOG-05..07 — its littlefs parameters, OI-LFS-05, were decided 2026-09-24 by NP-SOUP-LFS-001 Rev 4 §13.1)
 
@@ -445,3 +445,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 6 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 7 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 8 | 2026-12-14 | NeurOne Software Engineering | **P3, §9.3 and §9.6: each record names its session by the session's random UHDR ID, not the device session counter, and the app numbers the user's sessions itself (`CVNS_FAULT_STATUS` version 3, 4 + 20n bytes; `OI-PRIV-41` Q1; `NP-FW-HUB-001` `REQ-FWHUB-122`, `NP-SW-001` `REQ-SW03-83`).** |
+| 9 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

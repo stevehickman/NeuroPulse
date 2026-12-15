@@ -4,9 +4,9 @@
 
 **Document:** NP-CONV-001
 
-**Revision:** 16
+**Revision:** 17
 
-**Date:** 2026-12-12
+**Date:** 2026-12-15
 
 **Status:** ACTIVE
 
@@ -425,7 +425,7 @@ and is not counted.
 ### 4.5 A term's first use links to its definition, and every listed reference is a link (BINDING)
 
 > **A reader who meets a term should reach its definition in one click, from the page they are reading.**
-> [The principal](GLOSSARY.md#the-principal), 2026-12-13; added at Rev {NP-CONV-001 to}.
+> [The principal](GLOSSARY.md#the-principal), 2026-12-13; added at Rev 17.
 
 1. **First use.** Every document links the first use of each term to a definition of that term. The definition may be
    in another NeurOne document, an industry standard, a glossary in the referring document, or elsewhere. The first use
@@ -695,3 +695,4 @@ confirm the check fails.
 | 14 | 2026-12-09 | NeurOne Systems Engineering | **§6.1: the reasons gain the side byte (bilateral, left or right on three modules) and the HRV protocol (written as one set of numbers and read as another); the paragraph on enforcement says the numbers are now held by scripts/check-hub-wire-format.ts section F, and points at OI-CONV-10, where it said OI-CONV-09. §9: OI-CONV-10 CLOSED, every enumerated field of np_hub_types.h named; the two ref_mode fields are two fields on two modules, not one misdocumented.** |
 | 15 | 2026-12-12 | NeurOne Systems Engineering | **§6: a cited open item is defined where open items are kept (the open-items page, a controlled document's open-items section, an office paragraph, a firmware label for a seam no document owns), held by `scripts/check-open-item-refs.ts` in the `section-refs` job; §9: `OI-CONV-11` raised for the thirty-four IDs cited and defined nowhere, listed in `ci/open-item-refs-baseline.txt`, which only shrinks (the principal accepted the recommendation, 2026-12-11).** The case that made it a gate: Rev 6 of `NP-HW-HEXTILE-001` dropped the rows of `OI-HEXTILE-18` and `OI-HEXTILE-19`, both stayed cited for four months, and #1373 restored them. |
 | 16 | 2026-12-12 | NeurOne Systems Engineering | **§9: `OI-CONV-11` records that twenty-three of its thirty-four IDs now have a definition and that the eleven left need their owner's decision (six Android follow-ups, five `NP-PRIV-AUDIT-001` proposals), named by group as before.** No rule changes. |
+| 17 | 2026-12-15 | NeurOne Systems Engineering | **§4.5 added (BINDING): a term's first use in a document links to its definition, a term used in more than one document has one entry in the single glossary (`docs/GLOSSARY.md`, which was `docs/ABBREVIATIONS.md`), a glossary definition is at most two sentences citing the original definition, and every reference the References field lists is a link; `scripts/check-term-links.ts` checks it (the principal, 2026-12-13). The list of files without a serial and the References field name the glossary's new path, and §4.4's Title match ignores link markup.** |

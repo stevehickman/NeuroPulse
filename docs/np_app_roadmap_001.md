@@ -4,9 +4,9 @@
 
 **Document:** NP-APP-ROADMAP-001
 
-**Revision:** 14
+**Revision:** 15
 
-**Date:** 2026-12-14
+**Date:** 2026-12-15
 
 **Status:** BASELINED
 
@@ -340,3 +340,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 12 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 13 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 14 | 2026-12-14 | NeurOne Software Engineering | **The `CVNS_FAULT_STATUS` row: version 3, 4 + 20n bytes, each record carrying the session's random UHDR ID where it carried the session counter; the app numbers the person's sessions itself (`OI-PRIV-41` Q1).** |
+| 15 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

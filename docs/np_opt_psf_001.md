@@ -4,9 +4,9 @@
 
 **Document:** NP-OPT-PSF-001
 
-**Revision:** 3
+**Revision:** 4
 
-**Date:** 2026-12-06 (Rev 1: 2026-07-20)
+**Date:** 2026-12-15 (Rev 1: 2026-07-20)
 
 **Revision note:** Rev 2 (2026-09-29): zone figures re-run on the current socket lattice with
 signed x read from `protocols/predefined/00-zones.npps`. The Rev 1 zone figures (16.3% / 3.6%,
@@ -356,3 +356,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 4 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

@@ -19,6 +19,8 @@
 
 ## Current revision
 
+**Rev 107 (2026-12-15) — §16: a term's first use in a document links to its definition, a term used in more than one document has an entry in the one glossary (`docs/GLOSSARY.md`), and every reference the References field lists is a link (NP-CONV-001 §4.5). No other locked decision changed.**
+
 **Rev 106 (2026-12-09) — Document Map: an edit of the `docs/human-input/README.md` index goes in the PR's revision fragment as `## INPUT` hunks, written by `--convert-open`, and is applied when the PR merges. No locked decision changed.**
 
 **What changed.** The human-input index is a table with one request per row, and almost every PR that raises, sends or answers a request adds or changes a row, most often at the end of the table, which is the end of the file. It now travels as the open-items page has since Rev 86: `bun scripts/assign-revisions.ts --convert-open` turns an ordinary edit of it into `## INPUT` hunks in the fragment and puts the page back, and the `assign-revisions` workflow applies them in place at merge. `check-revision-fragments` rule M now fails a direct edit of either page, and rule N dry-runs both pages' pending hunks. An insertion at the very end of a page also gets a `before: end <n>` anchor, so a row appended to the table still lands when another PR changed the row above it. The request files themselves are edited as before. The Document Map row that lists what a fragment carries names the index.

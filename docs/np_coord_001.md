@@ -4,9 +4,9 @@
 
 **Document:** NP-COORD-001
 
-**Revision:** 13
+**Revision:** 14
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** ACTIVE
 
@@ -286,3 +286,4 @@ Revisions 1–11 are recorded in `docs/superseded/np_coord_001.docx` §6, under 
 |---|---|---|---|
 | **12** | **2026-09-25** | NeurOne Systems Engineering + Quality | **Re-issued in Markdown as a gate-definition document (`OI-ART-02`, GitHub #394), with the dotted revision scheme resolved (`OI-CONV-03`).** The gates themselves stay `NP-DP-001`'s phase-exit reviews (§6.1, §10) and are not moved. **What each review checks** is re-defined as a per-artifact disposition over `NP-ART-001` §2, with separate criteria for fabrication-package and tooled artifacts, reconciling Rev 11's release semantics with `NP-DP-001` §6.1's phase deliverables (§2). The rule for gate items is tied to `NP-CONV-001` §7.1 (§3). **Every Rev 11 item ID dispositioned** against `NP-RISK-002` §3 (§4): 24 carried, 6 closed, 7 retired, 2 programme. G3-09 is issued for the first time: `NP-PRIV-REM-001` STEP-14 and `NP-INT-FHIR-001` had required it since 2026-06-03 and cited it as if it existed. Revision labels flattened `A`…`A.10` → 1…11, with the reasoning and the one unknown (`A.1`'s date) stated (§6). Rev 11 retained unedited at `docs/superseded/np_coord_001.docx`. Raises `OI-COORD-01…04`. |
 | 13 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 14 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

@@ -4,9 +4,9 @@
 
 **Document:** NP-MOD-ID-001
 
-**Revision:** 9
+**Revision:** 10
 
-**Date:** 2026-12-12
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -988,3 +988,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 7 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 8 | 2026-12-12 | NeurOne Systems Engineering | **§5.2 and §9: `mate_cycles_observed` is to be 32 bits (the principal, 2026-12-11), and the 32-byte slot has one spare byte; new `OI-MODID-10` holds the layout choice, with `throttle_events` the same case.** |
 | 9 | 2026-12-12 | NeurOne Systems Engineering | **§5.2, §5.3, §5.3.1, §8.3 and §9: two 64-byte slots in place of four of 32, each holding one 36-byte record, and `mate_cycles_observed` and `throttle_events` are uint32 (the principal, 2026-12-11). Two slots keep all of the power-loss protection; §5.3's endurance figures halve (46 years in the clinic case), and the mate writes add 250 per slot over the part's life. `OI-MODID-10` closed.** |
+| 10 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-HRV-001
 
-**Revision:** 9
+**Revision:** 10
 
-**Date:** 2026-12-09
+**Date:** 2026-12-15
 
 **Status:** BASELINED
 
@@ -370,3 +370,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 7 | 2026-11-21 | NeurOne Firmware Engineering | **§7, §8.1.1, §8.2, §11: the coherence trend (30 session means and their slope) and the resonance breathing rate are reclassified UHDR; this module writes nothing to SHDR; OI-HRV-04 closed as won't-do, OI-HRV-02 re-scoped to the user's UHDR partition (OI-PRIV-30 (NP-PRIV-ANALYSIS-004), GitHub #958, M3).** |
 | 8 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 9 | 2026-12-09 | NeurOne Firmware Engineering | **§1: the protocol table names each protocol's np_hrv_protocol_t constant and .npps value, and records that the compiler wrote three of them as other protocols until this revision (NP-NPPS-REF-001 REQ-NPPS-47). §2 and §6.2 name the taVNS sync and EEG dual protocols where they said protocol 1 and protocol 2. §11: OI-HRV-08 raised, the taVNS sync is configured from the library's defaults (25 Hz, 0.5 mA), never from the protocol; no stimulus follows while the gate is a stub (OI-HRV-01, OI-HRV-07).** |
+| 10 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

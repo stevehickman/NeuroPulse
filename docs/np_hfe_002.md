@@ -4,9 +4,9 @@
 
 **Document:** NP-HFE-002
 
-**Revision:** 4
+**Revision:** 5
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -449,3 +449,4 @@ No layer of this design is an ISO 14971 §7.4 risk control. L4 (`check_placement
 | 1 | 2026-07-31 | Steve Hickman (CEO, interim Quality authority) | Initial release. Replaces the RISK-15 Layer 3/4/5 accessible position-identification scheme, which did not survive the hex-tile redesign. Adopts a layered design: tactile landmark grid (L1), companion-app guided placement (L2, primary), module-type tactile marking (L3), existing `check_placement` gate (L4), while-worn bone conduction (L5, constrained only), tactile placement card (F, fallback). Rejects per-socket tactile symbols (geometry and discriminability) and per-socket touch-to-speak (cost). Records the RISK-15 severity reframe and the DONT-CARE/wavelength authoring gap (HFE-R-15). Closes the open gap flagged at NP-HFE-001 CT-01 and NP-DT-001 DI-USE-05. |
 | 3 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 5 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

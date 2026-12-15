@@ -4,9 +4,9 @@
 
 **Document:** NP-RM-001
 
-**Revision:** 16
+**Revision:** 17
 
-**Date:** 2026-12-12
+**Date:** 2026-12-15
 
 **Status:** ACTIVE
 
@@ -373,5 +373,6 @@ A Risk Management Report (per ISO 14971:2019 §9) shall be authored and approved
 | 14 | 2026-12-08 | NeurOne Quality | **Visual interlock note: the combined photic and EMDR mode is refused at load and at dispatch (NP-FW-HUB-001 REQ-FWHUB-78 (m), OI-FWHUB-46), where it said its light is undefined; the switching floor whose citation OI-FWHUB-47 checks is 3,000 Hz, where it said 1,250. No control changes.** |
 | 15 | 2026-12-09 | NeurOne Firmware Engineering | **Optical hazard row and §10.1: the goggles' HAL realises a duty as LED current only, never switching, because the phantom array is seen with full-depth switching up to at least 11 kHz (REQ-FWHUB-105, OI-FWHUB-47, the principal). No risk score changes.** |
 | 16 | 2026-12-12 | NeurOne Risk | **§6.3: the misuse line on tDCS sessions run back to back points at its hazard, entered unscored as `RISK-TESPAD-01` (`NP-RISK-002` §4.7), and at `OI-RISK2-12` for its rating. No risk score changed.** |
+| 17 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | A (in-doc note) | 2026-07-31 | Interim Quality (CEO) | §7 usability hazard row and §8.1 updated for **NP-HFE-002 Rev 1**: RISK-15's accessible position-identification gap is closed by the layered design (tactile landmark grid, module-type tactile marking, companion-app guided placement) with `np_module_map_check_placement()` as the primary control. Severity re-rating to S2 is **recommended and flagged, not applied** — it requires a change order per §8.2 / NP-QMS-DC-001 §8.1. No rating in the risk file has been changed by this note. |
 | B (in-doc note) | 2026-09-20 | Interim Quality (CEO) | §8's *"Gap surfaced by the re-baseline"* note is updated: `OI-RISK2-02` is **unblocked** — A11, A12 and A13 gained owning hardware specifications on 2026-09-20 (GitHub #332), so the stated blocker (*"those artifacts have no specification to analyse"*) no longer holds, and the item is extended to A15. **The gap itself is unchanged: no hazard analysis has been performed for any of them**, and no risk is added, removed, re-scored or re-classified by this note. File of record for the change is `NP-RISK-002` Rev 3 §4.1. |

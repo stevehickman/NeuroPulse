@@ -4,9 +4,9 @@
 
 **Document:** NP-SOUP-NATIVE-001
 
-**Revision:** 6
+**Revision:** 7
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -99,3 +99,4 @@ Revisions before the first row below were not recorded in a table in this docume
 |---|---|---|---|
 | 5 | 2026-11-24 | NeurOne Software Engineering | **The .NET (Windows) half is retired in place: `app/windows` is deleted, its four NuGet rows are marked retired, and a note records that the Swift half has had the same standing since `app/ios` was deleted (`OI-UI-KMP-05`).** |
 | 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 7 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

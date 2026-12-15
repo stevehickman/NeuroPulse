@@ -4,9 +4,9 @@
 
 **Document:** NP-THERM-CFD-N1-001
 
-**Revision:** 4
+**Revision:** 5
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** DRAFT — design study; **coupled N-tile resistance network on the delivered 80-socket lattice, validated against every published `NP-THERM-CFD-R1-001` figure.** It is **not** a mesh CFD and does not close `OI-R1-01`'s mesh-independence requirement. It closes the *question* `OI-PWR-01` was opened to answer, and finds that a mesh CFD could not have answered it — see §11.
 
@@ -723,3 +723,4 @@ is worth a script — and an anchor worth quoting is worth a check that it still
 | 2 | 2026-09-23 | NeurOne Thermal / Systems Engineering | **Re-run for the Layer 4 absorber deletion (`OI-THCOOL-21`, GitHub #407; `REQ-CAV-04`, #391).** Cavity leg 0.180 → 0.105. **Published tables kept as published** (the `R_SINK_DEFAULT` precedent: each names its configuration and the script keeps reproducing them) and the current case added beside them in new **§8a** and a Rev 2 note before §1. Results: BASE ceiling 42 → 44; option ratios X 1.30× · R 1.16× · RE 1.39× · GE ≥ 1.82× — **RE still beats X, by 7 % rather than 16 %**; seven §6a rows up 1–2 tiles, no binding term changes; §4b N = 20 32.9 → 33.1 °C (`OI-N1-08` stands); R1's points move −0.01 to −0.03 K. **One cell moves the other way and is recorded**: N = 1 max ambient at `R_sink` 1.00/2.00 falls 0.05/0.11 K (above ~39 °C the outward path imports heat), all above the +35 °C block. Cross-ref to `NP-THERM-SINK-001` Rev 3 §3a / `OI-SINK-10` for the exterior-area term this network cannot see. Script: `R_CAV_AMB_CUR`, `CURRENT`, `rCavNote()`, §2c/§2d, current rows in §8; `R_SINK_SPECIFIED` 1.08 → 1.14 with `R_SINK_SPECIFIED_R1` kept. **No locked section modified.** |
 | 3 | 2026-11-03 | NeurOne Thermal / Systems Engineering | **Minor change, `NP-QMS-DC-001` §8.2: the cross-reference to the socket map is corrected, `hardware/np_socket_map.json` is now `hardware/np_socket_map_v1.json`.** No requirement or figure changes. |
 | 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 5 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

@@ -4,9 +4,9 @@
 
 **Document:** NP-MAN-OPS-001
 
-**Revision:** 11
+**Revision:** 12
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -339,3 +339,4 @@ Copy this table into the deployment's change log for each run of §4. **A blank 
 | 9 | 2026-12-02 | NeurOne Software Engineering | **§3 step 3a (new): create the operator role and each operator's own ClickHouse user as np_access_admin. §4: checks run as the operator's own user; user, role and view changes as np_access_admin; np_check is given INSERT only (OI-PRIV-47, REQ-SW03-45).** |
 | 10 | 2026-12-02 | NeurOne Software Engineering | **§3 step 6, §4 steps 4, 7 and 8, §6: stop PostHog's query archive at setup and check it after every upgrade; step 7's archive count must now be 0 (OI-ANALYTICS-03, REQ-SW03-34 (g)).** |
 | 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 12 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

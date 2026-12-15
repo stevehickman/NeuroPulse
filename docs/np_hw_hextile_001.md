@@ -4,9 +4,9 @@
 
 **Document:** NP-HW-HEXTILE-001
 
-**Revision:** 35
+**Revision:** 36
 
-**Date:** 2026-12-12
+**Date:** 2026-12-15
 
 **Status:** DRAFT — design study; not a tooling baseline. Every numeric value below is a proposed engineering commitment, not a measured or locked figure. See §10 (Decisions) and §11 (Open Items).
 
@@ -1597,3 +1597,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 33 | 2026-12-11 | NeurOne Systems Engineering | **§7: 20-position socket (P-6, OI-MMSOCK-12). Pin 20 ELEC_REC, the T1-B's recording-only electrode, under the shared ELEC_SHLD, numbered so SEAT# stays pin 19; pin 17 scoped by P-1; ELEC_REC joins mating group 3; contact force 6.0–10.0 N per module. A 10 + 10 staggered array centred on the tile is symmetric under a 180° rotation, so the row split and pad position (HT-DRC-22, CAD) carry the mis-key check. §4.5, D-5, HT-DRC-09, HT-DRC-22 and HT-DRC-23 follow. Both tiers (REQ-UPG-03).** |
 | 34 | 2026-12-11 | NeurOne Firmware Engineering | **§8.4.2: per-cluster policy at 27 channels would take the heartbeat from 66 to about 120 bytes (13 more channels at 4 bytes each, and 2 more for a 32-bit enable word); it read 38 to about 64, at the 16-bit current that `OI-UINT16-01` replaced.** |
 | 35 | 2026-12-12 | NeurOne Systems Engineering | **§6.5: the successor sentence no longer cites `OI-PBM-08` for the never-written ATtiny402 firmware specification `NP-FW-ZM-TINY402-001`; `OI-PBM-08` is `NP-FW-PBM1064-001`'s T2 laser readback seam, and that specification had no open item.** `NP-CONV-001` `OI-CONV-11`. No other change. |
+| 36 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

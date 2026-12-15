@@ -4,9 +4,9 @@
 
 **Document:** NP-ACC-PRIORITY-001
 
-**Revision:** 14
+**Revision:** 15
 
-**Date:** 2026-12-12
+**Date:** 2026-12-15
 
 **Status:** DRAFT — awaiting principal + product sign-off. Ranks nothing that is locked; sets no price.
 
@@ -450,3 +450,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 12 | 2026-12-08 | NeurOne Systems Engineering | **§5 rank 1 and §7: the anchor boss moves to the temple region and its window is the wing's first cut, not the shell's (OI-TSHELL2-09, narrowed); the retrofit cost §7 relies on has no derivation (UC-265). The ranking and its argument are unchanged.** |
 | 13 | 2026-12-11 | NeurOne Systems Engineering | **§5 rank 1 gate (2) and §8 `OI-ACC-12` (a): the vestibular hazard is entered, unscored, as `RISK-VIBPAD-01` in `NP-RISK-002` §4.5, the risk file of record that `NP-RM-001` §8.1 names; its rating is what remains of (a).** |
 | 14 | 2026-12-12 | NeurOne Systems Engineering | **§5 rank 1 gate (2) and §8 `OI-ACC-12` (a): an entry in the risk file meets the gate, rated or not, and (a) is done; the skin at the pad's contact is entered as `RISK-VIBPAD-02` (the principal, 2026-12-11).** |
+| 15 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

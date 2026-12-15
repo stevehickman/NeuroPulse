@@ -4,9 +4,9 @@
 
 **Document:** NP-APP-TELEMETRY-001
 
-**Revision:** 13
+**Revision:** 14
 
-**Date:** 2026-12-14
+**Date:** 2026-12-15
 
 **Status:** ACTIVE
 
@@ -317,3 +317,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 11 | 2026-12-11 | NeurOne Software Engineering | **§3: `onboarding_step` is removed with its two consent-flow values (`OI-PRIV-05` (f)); §3.2: a withdrawal clears the launch count with the ID (`OI-PRIV-05` (g)); §3.3: `onboarding_step_completed` names no step; §4.1: the first call to `track` now waits on a check, not only on there being none (`REQ-SW03-63`); §5: captures in flight are cancelled and waited for before the relay is asked (`REQ-SW03-19` (i)); §7: the call-site rule is `scripts/check-analytics-track-callers.ts`, not a SwiftLint or Android Lint rule (`OI-PRIV-05` (e)).** |
 | 12 | 2026-12-12 | NeurOne Software Engineering | **§3.3: `onboarding_step_completed` stays for now, and is dropped if no call site sends it once the app's analytics calls are all written; §4.1: the first call to `track` waits on the relay alone, not on the Privacy Lead's review (the principal, 2026-12-11; `OI-PRIV-05`, `REQ-SW03-63` (a)).** |
 | 13 | 2026-12-14 | NeurOne Software Engineering | **§5: the 30 days of the vendor deletion count from the request (the user, 2026-12-13): a withdrawal made while the presence gate is locked is made at the unlock but keeps the day it was asked for, and a reminder shows a week before the 30 days end if no unlock has made it (REQ-SW03-19 (g), REQ-SW03-47 (g)).** |
+| 14 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

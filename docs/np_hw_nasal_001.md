@@ -4,9 +4,9 @@
 
 **Document:** NP-HW-NASAL-001
 
-**Revision:** 6
+**Revision:** 7
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** DRAFT — **requirements-grade. No probe geometry, no emitter selection and no mucosal exposure limit exist; §8 names each absence rather than supplying a value.**
 
@@ -394,3 +394,4 @@ analysis is still owed. Inputs, unscored:
 | 4 | 2026-11-11 | NeurOne Firmware Engineering | **§3 REQ-NASAL-11, §5 item 3: the driver refuses a duty above INS_DUTY_MAX and writes neither side; it no longer clamps (NP-FW-HUB-001 REQ-FWHUB-78 (d)). The 25 % value is unchanged, still inherited and not derived (UC-016), and the refusal is interim until OI-HEXTILE-31.** |
 | 5 | 2026-11-23 | NeurOne Firmware Engineering | **REQ-NASAL-16 added: the sleeve-authentication SHDR record carries no session count and a failure is recorded once per insertion (OI-PRIV-38 (NP-PRIV-ANALYSIS-004) part 3).** |
 | 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 7 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

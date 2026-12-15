@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 55
+**Revision:** 56
 
-**Date:** 2026-12-14
+**Date:** 2026-12-15
 
 **Status:** ACTIVE
 
@@ -2038,6 +2038,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 53 | 2026-12-12 | **§D: a callout that §D has no research user now, since the engine runs in the app (the user, 2026-12-11; `NP-FW-ANON-001` §1, §2); retiring the built code is `NP-FW-ANON-001` `OI-ANON-07`, and the two invariants of §D.5 carry over to the app. Nothing in §D changes.** |
 | 54 | 2026-12-12 | **§D retired: research anonymisation runs in the app, in memory, and firmware/anon/ is removed (NP-FW-ANON-001 OI-ANON-07). New §D.7 raises ECR-EMMC-003 against NP-FW-EMMC-001: §15 (EMMC-RES-01 to -03) retired, the §10 EMMC-SCR-01 research bullet deleted and the §16 ownership row moved to the app. The Scratch partition stays for OTA staging and is still erased on every boot (EMMC-SCR-01).** |
 | 55 | 2026-12-14 | **§C.8, "Not built": the firmware twin's UHDR files are named by the session's random ID, not the device session count, and that ID has the length of the sealed file's `file_id` (`NP-FW-HUB-001` `REQ-FWHUB-121`, `OI-PRIV-41` Q1).** |
+| 56 | 2026-12-15 | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 
 Open items created by this document:
 

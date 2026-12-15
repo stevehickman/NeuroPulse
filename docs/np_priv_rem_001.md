@@ -4,9 +4,9 @@
 
 **Document:** NP-PRIV-REM-001
 
-**Revision:** 13
+**Revision:** 14
 
-**Date:** 2026-12-12
+**Date:** 2026-12-15
 
 **Status:** ACTIVE
 
@@ -1142,3 +1142,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 12 | 2026-12-12 | NeurOne Software Engineering | **STEP-11: the engine is implemented in `common/npps-core`, not `firmware/anon/`, and the performer is a software engineer for the Rust core (the user, 2026-12-11; `NP-FW-ANON-001` §1, §2). The step's tasks, its reviewer and its gate are unchanged.** |
 | 13 | 2026-12-12 | NeurOne Software Engineering | **STEP-11: the hub's firmware/anon/ is removed (NP-FW-ANON-001 OI-ANON-07 closed), no longer only retired; the step's tasks are unchanged.** |
+| 14 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

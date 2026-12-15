@@ -4,9 +4,9 @@
 
 **Document:** NP-COST-001
 
-**Revision:** 4
+**Revision:** 5
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** ACTIVE
 
@@ -403,3 +403,4 @@ a cost that the PD decision then invalidates.** Raised as **OI-COST-10**.
 | **2** | **2026-08-16** | NeurOne Systems Engineering | **Retail pricing UNLOCKED by principal direction — new §8.** §1–§7 preserved verbatim as derived *under the lock*, since that is what made margin an output. §8.2 publishes the implied ladder (retail = COGS ÷ (1 − GM target), original targets held): **break-even Home Standard ~$1,196–1,278 and target-margin $1,869–1,997, a 2.20–2.35× increase**; Core $955–1,121; Home Lite $1,445–1,587; Home Premium $2,475–2,637. **These are implied, not set** — unlocking a constraint is not choosing a price, and the six configurations keep their current prices until that separate commercial decision is taken. §8.3 records three consequences the lock was concealing: the T1 ladder **collides with the T2 ladder** (Home Premium $2,637 vs Pro Entry $4,999 — the two-tier structure is a casualty, **OI-COST-08**); Pro's rows are the ones where **the margin target, not the cost, is the thing to question**, since both are profitable today and the unlock is not a mandate to raise T2 prices; and **every competitive price claim is live again** because Rev 1 §7's "safe to use" rationale rested entirely on the lock (**OI-COST-09**) — at $1,997 Home Standard is ~40% of a Vielight, not 17%, and becomes a direct Sens.ai price peer. §8.4 establishes the **binding sequence: decide `OI-HEXTILE-06` before setting a price** (silicon PD + 20 tiles moves the target-margin retail $1,997 → ~$1,383), else the price is set against a cost the PD decision invalidates (**OI-COST-10**). All §8 figures inherit §5 floor status — term U still excluded, so these are the *least* retail would have to be. |
 | **1** | **2026-08-16** | NeurOne Systems Engineering | Initial release. Re-derives CLAUDE.md §2.1 BOM / COGS / GM% against the hex-tile architecture; retail untouched. **Result: all four T1 configurations gross-margin negative**, Pro unaffected. Corrects the commissioning brief's additive framing — `NP-DRV-SHELL-002` Rev 2 §10.1's $175–225 already contains the $114.12 controller tier and the $32–64 socket arrays, and supersedes Rev 1's $125–216. Establishes that **`OI-HUB-C08` cannot be closed from the record** and is under-scoped (OI-COST-07): `OI-HEXTILE-02` has selected no emitter, so the dominant BOM line is unpriced on both sides of the subtraction. Records three unsourced assumptions (tile population, full-L1-per-config, per-config COGS multiplier) as OI-COST-01/04/05 rather than burying them, and the finding that **no single BOM→COGS rule is recoverable** from the six published pairs. Confirms §2.2 charger policy unaffected. Raises OI-COST-01…07. |
 | 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 5 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

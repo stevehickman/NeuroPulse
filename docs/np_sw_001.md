@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 293
+**Revision:** 294
 
-**Date:** 2026-12-14
+**Date:** 2026-12-15
 
 **Status:** ACTIVE
 
@@ -1068,3 +1068,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 291 | 2026-12-14 | NeurOne Software Engineering | **§5.3.1 `REQ-SW03-79`: (b) a subscription carries only the push channel's platform and token; (d) a superseded notice is posted to the relay's `supersede` route, a subscription or an unsubscription to its `subscribe` route, every other call to its general route (the principal, 2026-12-11, questions 3 and 4 of PR #1396); (e) (new) a subscription counts as done only on the service's own answer.** |
 | 292 | 2026-12-14 | NeurOne Software Engineering | **§5.3.1: new `REQ-SW03-87`, every recording sealed at rest on every host, under a key the core makes once per install and keeps sealed under the UHDR data key, read through by the download, the backup, its restore and the deletion, and exported as plain EDF+ only after the person is told the copy is not protected; `REQ-SW03-27` (a) and `REQ-SW03-29` (c) point at it (the principal's ruling of 2026-12-11, `OI-EDF-01` Q2 A).** |
 | 293 | 2026-12-14 | NeurOne Software Engineering | **§5.3.1: REQ-SW03-47 (a), (b) and (f) built (OI-PRIV-59). Each per-person value is a map by profile id under its fixed key, so it stays sealed; the stores read the open profile's entry only; with no profile open the gates read closed and nothing is kept; an install that holds no profile is given its first, unnamed, so the age declaration is still asked first; the upgrade attributes nothing but the withdrawals, which also reach a profile made later; and a migration carries each person's withdrawal records under their profile. While the presence gate is locked a change to a person's state, a removal included, is held and made at the unlock on the profile that opens; REQ-SW03-19 (g) now says a withdrawal made while locked queues the person's analytics ID at the unlock, an erase still reaching every ID at once. New REQ-SW03-47 (g) (the user, 2026-12-13): on an install of several people a withdrawal held while locked is made for the person whoever unlocks names, another person's waits in their own state until their profile opens, "not sure" asks again at the next unlock, and research analytics starts for no one meanwhile; a reminder is posted when a withdrawal of research analytics is held, for a week before its erasure window ends, and withdrawn at the unlock that makes it. REQ-SW03-19 (g): the 30 days count from the request, whose day the held withdrawal and the erasure queue keep sealed. (c) to (e), the move and clear of one profile and the current-device key are not built.** |
+| 294 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

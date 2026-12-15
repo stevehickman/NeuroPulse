@@ -4,9 +4,9 @@
 
 **Document:** NP-SIM-FW-001
 
-**Revision:** 87
+**Revision:** 88
 
-**Date:** 2026-12-14
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -1428,3 +1428,4 @@ the file type, a non-POSIX host, and the container itself (D-2). Nothing here is
 | 85 | 2026-12-13 | NeurOne Firmware Engineering | **REQ-SIMFW-07, §13, §24: a stimulation pair's modelled current and charge flow only while its enable line is on (the safety MCU's line in the loop, else the hub's request as a stand-in, UC-399); the clock watches the line before it moves and after every millisecond the MCU runs. §13's model, test count (22 scenarios, 87 checks) and gaps (the stale "granted enables are therefore 0" row; what the DC output does behind a cut line), and §24's new tDCS-stop scenario.** |
 | 86 | 2026-12-14 | NeurOne Software Engineering | **§3.1; §5 `REQ-SIMFW-21`, `REQ-SIMFW-22`; §7 `OI-SIMFW-04`, `OI-SIMFW-05`; §33; new §36 and §37: the hub, SYSCLK and LSI clock domains, a rate each, exact by default, and three named scenarios with no figure built in; saved copies of a run on request, with a pseudonymous id in the name, a configurable period, the list of expired copies and the offer to delete them, save and save as, each holding everything up to that point (part (n), as ruled again by the principal on 2026-12-12), save incremental, holding only what changed since the last of them (new part (p)), and the default name of each new file counted on from the prior one, which the person may edit (new part (q)), the container's fixed directory, the launcher and the twin's check that the directory is mapped; the choices made where the answers stopped ruled by the principal on 2026-12-11, 2026-12-12 and 2026-12-13; part (h), the session's length and encryption are not built.** |
 | 87 | 2026-12-14 | NeurOne Software Engineering | **§30: the split is what the check prints over the 122 contract seams (54, 15, 14, 20, 19). infra 13 → 15 (the session count's two copy seams, REQ-FWHUB-123), unrouted 13 → 14 (the characterisation enrolment read, since 2026-11-30), firmware-host 11 → 20 (nine seams of the UHDR key scheme's later files, never counted), and REQ-SIMFW-02 is unmet for 33 seams, not 46. Each row says what it read and since when the tree differed.** |
+| 88 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

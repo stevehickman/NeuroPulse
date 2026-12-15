@@ -4,9 +4,9 @@
 
 **Document:** NP-FEAS-PBMCH-001
 
-**Revision:** 5
+**Revision:** 6
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** DRAFT — exploratory; costed feasibility study. Creates no locked decision and no design input. Feeds a go/no-go on making CH_A (660 nm) and CH_B (808 nm) independently commandable end to end.
 
@@ -949,3 +949,4 @@ Append-only per `NP-CONV-001` §6.
 | 3 | 2026-09-28 | NeurOne Firmware Engineering | **`OI-PBMCH-01`'s firmware half answered by `NP-FW-HEXTILE-001` Rev 1 §5.3.** `CUR` = 0 holds the gate off on the tile, so a zero setpoint is a firmware "off", not a regulate-to-zero request. The hardware half (FET leakage into an unselected emitter, and so whether a `ch_mask` byte is needed) stays open after `OI-HEXTILE-02`. The row's owner and blocking cells are updated. No finding or recommendation of the study changes |
 | 4 | 2026-09-29 | NeurOne Firmware Engineering | **The language change is made** (`NP-NPPS-REF-001` Rev 17): one stated wavelength per block, user-editable wavelength rules, and `start` for series. It generalises §6.1 option (b), and separate blocks supply option (a)'s per-channel magnitude. §6.1's defaulting hazard is closed by refusal. Banner only; no finding changed |
 | 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 6 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

@@ -4,9 +4,9 @@
 
 **Document:** NP-SOUP-BTLE-001
 
-**Revision:** 5
+**Revision:** 6
 
-**Date:** 2026-12-11
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -296,3 +296,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 3 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 4 | 2026-12-09 | NeurOne Software Engineering | **§5.2.1, §5.2.2: btleplug moved to 0.13.5 (fixes unbounded memory growth while scanning on macOS, #494; `bluez-async` 0.9.0, `itertools` 0.15.0), and its open issue tracker read: #413 (macOS notifications lost after a reconnect), #325 (Windows GATT stalls) and #500 (macOS thread per adapter) bear on this app, each with a device-run box or a disposition. §2: `objc2-core-bluetooth` 0.3.2, already in the tree, becomes a direct dependency on macOS; tokio corrected to 1.54.1. RustSec not re-run for the changed crates. §5.3, §5.4: the link-independent stop is no longer an open question here; it was decided 2026-10-28 (`OI-UI-KMP-09`, `SWR-SS-08`) and rests on `OI-PWRSRC-11`.** |
 | 5 | 2026-12-11 | NeurOne Software Engineering | **§5.2.2, §5.4: the RustSec scan of btleplug 0.13.5, bluez-async 0.9.0 and itertools 0.15.0 is recorded: dependency-scan.yml's OSV-Scanner job read common/Cargo.lock with them in it on main (run 48209259590, 2026-12-09) and reported no issue, and none of the three is yanked (OI-UI-KMP-03 (4)).** |
+| 6 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

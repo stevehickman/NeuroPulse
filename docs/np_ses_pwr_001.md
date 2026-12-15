@@ -4,9 +4,9 @@
 
 **Document:** NP-SES-PWR-001
 
-**Revision:** 9
+**Revision:** 10
 
-**Date:** 2026-12-11
+**Date:** 2026-12-15
 
 **Status:** DRAFT — design study; not a tooling or release baseline. Every figure is derived from the cited specifications and from the authored protocol files; none is measured. See §7 (Decisions) and §8 (Open Items).
 
@@ -267,3 +267,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 7 | 2026-12-06 | NeurOne Software Engineering | **References: the hub compiler is now `common/lib/hubCompiler.ts` (moved from `app/web/src/lib/`, `OI-UI-KMP-05`).** |
 | 8 | 2026-12-07 | NeurOne Software Engineering | **§4.3: the goggles refuse photic driving at 1–65 Hz (the upper edge moved from 60 Hz on 2026-12-07, OI-FWHUB-40). No power figure changes.** |
 | 9 | 2026-12-11 | NeurOne Software Engineering | **§8: `OI-SESPWR-02` CLOSED as answered. No mode-dependent CW clamp exists and none may (`CLAUDE.md` §3); a CW block is 100 % duty, and the compiler (`duty_reg`) and the hub (`np_mod_pbm.c`, `REQ-FWHUB-78` (d), (e)) refuse every duty above 25 %, so `Vascular Baseline` cannot run until `OI-HEXTILE-31`, whose pre-signing check then refuses it on the average term. §2.3 and §5 step 3 record the answer.** |
+| 10 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

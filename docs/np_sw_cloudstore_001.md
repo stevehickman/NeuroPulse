@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-CLOUDSTORE-001
 
-**Revision:** 38
+**Revision:** 39
 
-**Date:** 2026-12-11
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -1191,3 +1191,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 36 | 2026-11-20 | NeurOne Software Engineering | **§4c.13.1: from-memory statements about the Google Desktop-app client secret and the CloudKit API token replaced with quotes from Google's two OAuth pages and Apple's CloudKit Web Services page, read 2026-11-15 and re-checked 2026-11-20; RFC 8252 §8.5 stays cited from memory; Apple's page is stated not to say the token is embedded in client code or whether it alone reaches the private database.** |
 | 37 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 38 | 2026-12-11 | NeurOne Software Engineering | **§4c.1 states how far the Google Cloud Storage and Azure scopes reach. New §4c.19, the rest of `OI-PRIV-15`: findings L1 to L5 of `NP-PRIV-ANALYSIS-007` and the iOS transport test, with the pages read on 2026-12-10, the pending revocation, and what is left. No provider was contacted.** |
+| 39 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

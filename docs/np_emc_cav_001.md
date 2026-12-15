@@ -4,9 +4,9 @@
 
 **Document:** NP-EMC-CAV-001
 
-**Revision:** 27
+**Revision:** 28
 
-**Date:** 2026-12-10
+**Date:** 2026-12-15
 
 **Status:** ACTIVE — EMC analysis discharging `OI-BIBEMF-08` step 1; asserts no measurement. **`REQ-CAV-04` TAKEN 2026-09-23 — Layer 4 deleted**
 

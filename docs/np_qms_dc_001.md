@@ -4,9 +4,9 @@
 
 **Document:** NP-QMS-DC-001
 
-**Revision:** 4
+**Revision:** 5
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** ACTIVE
 
@@ -350,3 +350,4 @@ Design transfer is the process of moving the device from design into production.
 | 2 | 2026-10-04 | Interim Quality (CEO) | §8.2: the revision history record may be an inline block or a linked history file under `docs/reference/`, with a pointer left in the original section. Previously §8.2 named only an inline "document revision history block". No change to the change-order process, approvals or §8.3. |
 | 3 | 2026-11-02 | Interim Quality (CEO) | §8.2: revision numbers may be assigned when a change merges, by a script, instead of by the author (mode `assign-at-merge`, `docs/revisions/policy.json`; the principal, 2026-11-02). Ships in mode `hand`: nothing changes until the mode is switched. No change to the change-order process, approvals or §8.3. |
 | 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 5 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
