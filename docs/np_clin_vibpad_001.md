@@ -14,9 +14,9 @@
 
 **Author:** NeurOne Systems Engineering (draft); Clinical owns the protocol from this revision on
 
-**Approved By:** — (pending: Clinical sets n, the pass criteria, the sites and the cost; the principal ruled on Q-P1 and Q-P2 on 2026-12-15; Q-P2's sequence and Q-P3 are open, §12.2)
+**Approved By:** — (pending: Clinical sets n, the pass criteria, the sites and the cost; the principal answered Q-P1 to Q-P3 on 2026-12-15, §12.2)
 
-**References:** `NP-ACC-PRIORITY-001` §5 (rank 1, release gate (3)) and §8 (`OI-ACC-10` closed, `OI-ACC-11`, `OI-ACC-12`, `OI-ACC-13` closed); `NP-RISK-002` §4.5 (`RISK-VIBPAD-01`), §4.6 (`RISK-VIBPAD-02`); `NP-RM-001` §6.1, §8.2; `NP-IRB-001` §2, §6, §7; `NP-HW-EEGNET-001` (`REQ-NET-19`); `NP-IFU-001` (IFU-49); `NP-TOOL-SHELL-002` (S2-F01, `OI-TSHELL2-09`); `docs/reference/accessories-roadmap.md` (the vibrotactile pad); `docs/reference/health-limits.md` (row 16, `OI-HLIM-15`); CLAUDE.md §4.4, §5, §6.2, §6.4, §23; ISO 14155:2020 (not read)
+**References:** [`NP-ACC-PRIORITY-001`](np_acc_priority_001.md) §5 (rank 1, release gate (3)) and §8 (`OI-ACC-10` closed, `OI-ACC-11`, `OI-ACC-12`, `OI-ACC-13` closed); [`NP-RISK-002`](np_risk_002.md) §4.5 (`RISK-VIBPAD-01`), §4.6 (`RISK-VIBPAD-02`); [`NP-RM-001`](np_rm_001.md) §6.1, §8.2; [`NP-IRB-001`](np_irb_001.md) §2, §6, §7; [`NP-HW-EEGNET-001`](np_hw_eegnet_001.md) (`REQ-NET-19`); [`NP-IFU-001`](np_ifu_001.md) (IFU-49); [`NP-TOOL-SHELL-002`](np_tool_shell_002.md) (S2-F01, `OI-TSHELL2-09`); [`docs/reference/accessories-roadmap.md`](reference/accessories-roadmap.md) (the vibrotactile pad); [`docs/reference/health-limits.md`](reference/health-limits.md) (row 16, `OI-HLIM-15`); [CLAUDE.md](../CLAUDE.md) §4.4, §5, §6.2, §6.4, §23; ISO 14155:2020 (not read)
 
 **Related Issues:** `OI-ACC-12` (b); GitHub [#31](https://github.com/stevehickman/NeuroPulse/issues/31) (the pad)
 
@@ -31,7 +31,7 @@
 ## 0. How to read this draft
 
 **This is a draft for Clinical to finalise, not a protocol in force.** It was written so that Clinical has a complete
-structure to edit, with every choice that is still Clinical's or the principal's marked as such. Who decides what
+structure to edit, with every choice that is still Clinical's or [the principal](GLOSSARY.md#the-principal)'s marked as such. Who decides what
 (`OI-ACC-12`; the principal, 2026-12-14, in the request that produced this draft):
 
 | Decides | What |
@@ -54,8 +54,8 @@ with that document's own register row, and this draft does not change it.
 ## 1. Purpose and scope
 
 **Purpose.** The pad is released as a wellness accessory that makes no outcome claim once three internal gates
-pass (`NP-ACC-PRIORITY-001` §5 rank 1; `OI-ACC-10`, closed 2026-12-07). This study is gate (3): "a NeurOne
-tolerability and 40 Hz entrainment study at the pad's site passes" (`OI-ACC-12` (b)). It is also the verification
+pass (`NP-ACC-PRIORITY-001` §5 rank 1; `OI-ACC-10`, closed 2026-12-07). This study is gate (3): "a [NeurOne](GLOSSARY.md#neurone)
+tolerability and 40 Hz [entrainment](GLOSSARY.md#entrainment) study at the pad's site passes" (`OI-ACC-12` (b)). It is also the verification
 that `NP-RISK-002` §4.5 and §4.6 list as missing for `RISK-VIBPAD-01` (the vestibular hazard) and `RISK-VIBPAD-02`
 (the skin at the contact).
 
@@ -63,7 +63,7 @@ that `NP-RISK-002` §4.5 and §4.6 list as missing for `RISK-VIBPAD-01` (the ves
 
 1. **Tolerability** at the top of the pad's acceleration range and over its full session: dizziness and other
    motion-sickness symptoms, vibration-induced nystagmus, headache, discomfort, and the skin at the contact.
-2. **Whether a 40 Hz steady-state response appears in the helmet's own EEG** (8 channels, ADS1299) with the pad on
+2. **Whether a 40 Hz steady-state response appears in the helmet's own [EEG](GLOSSARY.md#eeg)** (8 channels, ADS1299) with the pad on
    the skin, against a sham in which the pad runs but does not touch the skin, and against the pad off.
 3. **What the pad delivers at the skin:** frequency and acceleration, measured during each session.
 
@@ -87,7 +87,7 @@ What follows is only what bears on the design of this study. What was read of ea
 
 | Source | What it did | What it gives this design |
 |---|---|---|
-| Bae et al. 2025 (*Front Aging Neurosci* 17:1526088), the one randomised trial of head-worn 40 Hz vibration | Pads at the forehead and both temples, 40 Hz against an active 20 Hz arm, 15 min twice daily for 8 weeks, older adults (55–85), 30 randomised. EEG at Fp1 and Fp2 only, referenced to the right earlobe, **recorded before and after the 8 weeks, not during stimulation**, low-pass filtered at 43 Hz. The device also delivered "20 and 40 Hz sound sources … at approximately 30 dB through bone conduction" | **No steady-state measurement exists from it**: it recorded no EEG during vibration. Its adverse events are the only head-site tolerability data: 4 of 30 reported mild events, none leading to discontinuation; headache (1), dizziness (1), each about twice in the study, and discomfort around the temples (2). Its stimulus was deliberately audible, so any 40 Hz brain effect it saw cannot be assigned to touch |
+| Bae et al. 2025 (*Front Aging Neurosci* 17:1526088), the one randomised trial of head-worn 40 Hz vibration | Pads at the forehead and both temples, 40 Hz against an active 20 Hz arm, 15 min twice daily for 8 weeks, older adults (55–85), 30 randomised. EEG at Fp1 and Fp2 only, referenced to the right earlobe, **recorded before and after the 8 weeks, not during stimulation**, low-pass filtered at 43 Hz. The device also delivered "20 and 40 Hz sound sources … at approximately 30 [dB](GLOSSARY.md#db) through [bone conduction](GLOSSARY.md#bone-conduction)" | **No steady-state measurement exists from it**: it recorded no EEG during vibration. Its adverse events are the only head-site tolerability data: 4 of 30 reported mild events, none leading to discontinuation; headache (1), dizziness (1), each about twice in the study, and discomfort around the temples (2). Its stimulus was deliberately audible, so any 40 Hz brain effect it saw cannot be assigned to touch |
 | Kim et al. 2026 (*Sci Rep*, doi:10.1038/s41598-026-60911-1; preprint bioRxiv 10.1101/2025.03.14.639935) | A vibrotactile glove, 15 healthy adults, compared with combined 40 Hz light and sound | 40 Hz EEG responses "in the central, frontal and, to a lesser extent, occipital cortices" from vibration **of the hand**. Abstract only: its amplitudes, effect sizes and artefact controls are not known here |
 | Fuchs, Schubert and Heed 2026 (*NeuroImage Reports*, doi:10.1016/j.ynirp.2026.100378) | Transient 100 Hz vibrotactile pulses at finger, hand, **cheek** and foot, 15 adults, 56-channel EEG | Face stimulation gives SEPs with a **bilateral** topography and earlier latencies. **The cheek stimulus put an artefact in the EEG** that a classifier picked up ("probably resulting from small twitches"), so the authors restricted the analysis to central electrodes. It is the closest measured precedent for a face-site stimulus, and its warning is the reason for §4.3 and §10.3 |
 | Ahn et al. 2016 (*Front Hum Neurosci* 9:716), a review of steady-state somatosensory evoked potentials (SSSEP) | Summarises SSSEP studies, all at the hand, wrist, thumb or foot | **The hand's SSSEP is largest near 20–30 Hz, not at 40 Hz**: about 26 Hz (Snyder 1992), 21 Hz (Tobimatsu et al. 1999, palm, 0.05 N), person-specific peaks at 19–29 Hz (Breitwieser et al. 2012), as the review reports them. A reliable steady-state response at 41.2 Hz was recorded with electrical median-nerve stimulation (Noss et al. 1996, as reported). So a 40 Hz response from the temple may be smaller than any figure the hand literature would suggest, and no published amplitude or effect size at a head site was found |
@@ -105,8 +105,8 @@ call the study an "entrainment study"; the name is kept for the gate, and the me
 | **The pad's coil and magnet** (electrical and magnetic pickup) | A coil carrying 40 Hz current sits on the head beside the electrodes (`OI-ACC-11` (e)) | Phantom precondition (§4.3); the decoupled sham carries the same current at the same place (§7.3) |
 | **Mechanical movement of the electrodes or their cables** | The pad's reaction force moves the wing, and the wing is part of the shell that carries the electrode pods | Phantom precondition with the pad touching the phantom (§4.3); an accelerometer on the nearest pods (§9.2) |
 | **Sound** (airborne, and bone-conducted through the skull) | 40 Hz is the frequency of the largest and best-known auditory steady-state response (Galambos et al. 1981, *PNAS* 78:2643, abstract). Bae's device was audible by design | Masking noise through insert earphones in every condition (§7.4); the decoupled sham makes the airborne sound without the touch (§7.3) |
-| **Muscle** (temporalis, under the temple, and the face) | Fuchs et al. 2026 found a stimulation artefact at the cheek attributed to twitches; the temple overlies the temporalis | Broadband EMG check (§10.3); speech kept out of the recorded segments (§8) |
-| **The reference electrode** | The A1/A2 ear reference sits close to the temple when the VNS clip is worn (`REQ-NET-19`) | The FCz reference (the `REQ-NET-19` baseline), with the VNS clip not worn (§9.1) |
+| **Muscle** (temporalis, under the temple, and the face) | Fuchs et al. 2026 found a stimulation artefact at the cheek attributed to twitches; the temple overlies the temporalis | Broadband [EMG](GLOSSARY.md#emg) check (§10.3); speech kept out of the recorded segments (§8) |
+| **The reference electrode** | The A1/A2 ear reference sits close to the temple when the [VNS](GLOSSARY.md#vns) clip is worn (`REQ-NET-19`) | The FCz reference (the `REQ-NET-19` baseline), with the VNS clip not worn (§9.1) |
 
 ### 2.3 Vestibular effects of skull vibration
 
@@ -134,7 +134,7 @@ O4 are measured and reported, and decide nothing** (the principal, 2026-12-15, �
 |---|---|---|---|
 | O1 | Show that the pad is tolerated at the top of its acceleration range over a full session | Adverse events and device effects (§13.1); motion-sickness ratings during and after the session (§9.3); vibration-induced nystagmus at onset and at the end of stimulation (§9.4); headache and site discomfort; the skin at the contact (§9.5) | **Primary** (safety) |
 | O2 | Show what the pad delivers at the skin during use | Frequency and acceleration at the pad, from the in-session accelerometer and the bench calibration (§9.2) | Primary (performance) |
-| O3 | Show whether a 40 Hz steady-state response appears in the helmet's EEG with the pad on the skin, beyond what the pad puts into the EEG without touching the skin | 40 Hz signal-to-noise ratio (SNR), ACTIVE against DECOUPLED (§10.1) | **Reported, not a pass criterion** (Q-P1); read only if the §4.3 precondition passed |
+| O3 | Show whether a 40 Hz steady-state response appears in the helmet's EEG with the pad on the skin, beyond what the pad puts into the EEG without touching the skin | 40 Hz [signal-to-noise ratio](GLOSSARY.md#snr) (SNR), ACTIVE against DECOUPLED (§10.1) | **Reported, not a pass criterion** (Q-P1); read only if the §4.3 precondition passed |
 | O4 | Characterise the response | ACTIVE against OFF; the proportion of participants with a detectable response; each channel | Secondary |
 
 ## 4. Preconditions
@@ -156,9 +156,8 @@ The study's exposure is set from the pad's limits: the session length and the ac
 pad has none yet (`OI-HLIM-15`; another session is drafting them). **The study must test the envelope the limits
 allow, at its worst case.** If the limits are set after the study, or later raised above what was tested, the study
 does not cover the difference. **Ruled by the principal on 2026-12-15 (§12.2 Q-P2): the pad is released only at or
-below the acceleration and session length the study tested, and raising either above them reopens gate (3).** Still
-open within Q-P2: whether the study waits for `OI-HLIM-15` and runs at its maximum, or runs first at the top of the
-provisional range with the limits then set no higher.
+below the acceleration and session length the study tested, and raising either above them reopens gate (3).** **The
+study waits for `OI-HLIM-15` and runs at the limits' maximum** (the principal, 2026-12-15, Q-P2 option A).
 
 ### 4.3 The pad's own 40 Hz in the EEG is smaller than the effect sought
 
@@ -184,7 +183,7 @@ one tenth of the smallest response amplitude the study is sized to detect (fixed
 Part (b) gives "smaller than the effect sought" a number; one tenth is a proposal with no derivation.
 
 **4.3.2 Why a phantom and not a person.** `OI-ACC-11` (e) reads "with the pad running on the head". EEG recorded on
-a person tells us something about the person, so it is UHDR, which NeurOne never accesses (CLAUDE.md §5.1), and a
+a person tells us something about the person, so it is [UHDR](GLOSSARY.md#uhdr), which NeurOne never accesses (CLAUDE.md §5.1), and a
 recording on an engineer's head is no exception. The person-side part of the artefact control is therefore inside
 this study, under consent: the DECOUPLED condition (§7.3) and the EMG check (§10.3).
 
@@ -195,13 +194,13 @@ figures (the principal, 2026-12-15, §12.2 Q-P1).
 
 ### 4.4 Approvals
 
-- **IRB/REB approval** of the protocol Clinical finalises, through the pathway of `NP-IRB-001` §3 or §4. The study is
+- **[IRB](GLOSSARY.md#irb)/REB approval** of the protocol Clinical finalises, through the pathway of `NP-IRB-001` §3 or §4. The study is
   neither of `NP-IRB-001` §2's types: it applies an intervention and records EEG as research data, so it is not a
   usability observation (Type A), and its data do not come from the on-device research pipeline (Type B). It needs
   full review; no exemption is assumed.
 - **Regulatory (Q-R1):** whether the study is a clinical investigation of a medical device for this purpose, and so
-  whether ISO 14155:2020, 21 CFR 812 (a non-significant-risk determination by the IRB) and the Canadian rules for
-  investigational testing apply, given that the pad is a wellness accessory of a T1 general-wellness device.
+  whether [ISO](GLOSSARY.md#iso) 14155:2020, 21 [CFR](GLOSSARY.md#cfr) 812 (a non-significant-risk determination by the IRB) and the Canadian rules for
+  investigational testing apply, given that the pad is a wellness accessory of a [T1](GLOSSARY.md#t1) general-wellness device.
   **This draft follows ISO 14155's structure as a conservative default**, without having read the standard.
 - **Registration** on a public trial registry before the first participant (proposed; Clinical and Regulatory).
 
@@ -248,7 +247,7 @@ Blanco-Pareja et al. 2026, *Audiol Res*, abstract only, report SVIN velocity ris
 ### 6.1 Inclusion
 
 1. Age 18 or over, able to give informed consent in the language of the site.
-2. Head circumference within the helmet's single adult SKU (52–62 cm, CLAUDE.md §4.4), so that the pad and the
+2. Head circumference within the helmet's single adult [SKU](GLOSSARY.md#sku) (52–62 cm, CLAUDE.md §4.4), so that the pad and the
    electrodes sit where they are designed to.
 3. Intact skin at both temples.
 
@@ -260,10 +259,10 @@ Blanco-Pareja et al. 2026, *Audiol Res*, abstract only, report SVIN velocity ris
 | E2 | An active implanted electronic device: pacemaker, ICD, cochlear implant, neurostimulator (DBS, VNS), implanted pump | `NP-RM-001` §6.1 |
 | E3 | Known seizure disorder | `NP-RM-001` §6.1 |
 | E4 | Pregnancy | `NP-RM-001` §6.1 |
-| E5 | **A diagnosed vestibular disorder, or current vertigo or recurrent dizziness**: vestibular neuritis, labyrinthitis, Ménière's disease, benign positional vertigo (current), superior canal dehiscence or another third-window condition, vestibular migraine, unilateral vestibular loss | Study-specific (`RISK-VIBPAD-01`). **Not an intended-use exclusion today** (§12.2, Q-P3) |
+| E5 | **A diagnosed vestibular disorder, or current vertigo or recurrent dizziness**: vestibular neuritis, labyrinthitis, Ménière's disease, benign positional vertigo (current), superior canal dehiscence or another third-window condition, vestibular migraine, unilateral vestibular loss | Study-specific (`RISK-VIBPAD-01`). Not an intended-use exclusion (`NP-RM-001` §6.1), but **since 2026-12-15 the pad's instructions name diagnosed vestibular disorders as a reason not to use it** (§12.2 Q-P3; `NP-IFU-001` IFU-51) |
 | E6 | Spontaneous nystagmus at screening (no stimulus, no fixation) | Study-specific: it would make the SVIN reading meaningless (Dumas 2017) |
 | E7 | A skin condition at either temple: dermatitis, eczema, psoriasis, broken skin, infection, scarring; a cosmetic procedure at the temple within a recent window Clinical sets | Study-specific (`RISK-VIBPAD-02`) |
-| E8 | Known allergy or sensitivity to silicone | Study-specific: the contact face is Shore 30A silicone (`docs/reference/accessories-roadmap.md`) |
+| E8 | Known allergy or sensitivity to silicone | Study-specific: the contact face is [Shore](GLOSSARY.md#shore-hardness) 30A silicone (`docs/reference/accessories-roadmap.md`) |
 | E9 | Metal in the skull near the site (plates, clips, shunt valves), a skull defect, or head surgery | Study-specific: vibration coupling and the phantom precondition assume an intact skull |
 | E10 | Head injury or concussion within a recent window Clinical sets | Study-specific: post-concussion dizziness and headache would confound O1 |
 | E11 | Frequent migraine or chronic headache (definition Clinical sets) | Study-specific: headache is an endpoint |
@@ -273,7 +272,10 @@ Blanco-Pareja et al. 2026, *Audiol Res*, abstract only, report SVIN velocity ris
 | E15 | Taking part in another interventional study | Study-specific |
 
 **E5 is the exclusion that limits what the study can show most**, because the hazard falls on people with a
-vestibular asymmetry (§2.3). Q-P3 asks the principal what follows for the release.
+vestibular asymmetry (§2.3). The principal's answer (2026-12-15, §12.2 Q-P3, option A): the pad's instructions
+name diagnosed vestibular disorders as a reason not to use it and tell the wearer to use the pad seated
+(`NP-IFU-001` IFU-51), so the tested population matches the labelled one; the residual for people with an
+undiagnosed asymmetry, whom no label reaches, is stated in the rating of `RISK-VIBPAD-01` (`NP-RISK-002` §4.5).
 
 ## 7. Intervention, sham and masking
 
@@ -289,9 +291,9 @@ exposure is the single pad; if the released product is bilateral, the study test
 | Parameter | Study value | Its source |
 |---|---|---|
 | Frequency | 40 Hz sine, crystal-derived | `docs/reference/accessories-roadmap.md` (drive); the ± 0.5 Hz tolerance is underived (UC-068) |
-| Acceleration at the skin | **The top of the pad's range**, today 1.2 g peak | The range is underived (UC-258); the study takes its maximum because tolerability is tested at the worst case **[derived]**. If `OI-HLIM-15` sets a different maximum, the study uses that |
+| Acceleration at the skin | **The top of the pad's range**, today 1.2 g peak | The range is underived (UC-258); the study takes its maximum because tolerability is tested at the worst case **[derived]**. The study runs after `OI-HLIM-15` sets the limits, at their maximum acceleration (§4.2, Q-P2) |
 | Duty | 100 %, continuous | `docs/reference/accessories-roadmap.md` (output spec) |
-| Session length | **The full session target**, today 20 minutes | Underived (UC-410); if `OI-HLIM-15` sets a longer maximum, the study uses that |
+| Session length | **The full session target**, today 20 minutes | Underived (UC-410); the study runs at the session length `OI-HLIM-15` allows at most (§4.2, Q-P2) |
 | Ramps | 2 s up and down | `docs/reference/accessories-roadmap.md` (firmware) |
 
 **Which drive.** The hub driver is a stub (`NP_HUB_SLOT_VIBROTACTILE`). If the study runs before the helmet can
@@ -322,7 +324,7 @@ source for masking practice in vibrotactile steady-state studies was read (§17)
 | Visit | What happens |
 |---|---|
 | **V1 — screening and consent** | Written informed consent (§14.3). Eligibility (§6). Vestibular and headache history. Head circumference. Skin of both temples inspected and graded. Spontaneous nystagmus checked without fixation (E6). Instruments explained and practised |
-| **V2 — period 1** | Helmet fitted, electrode impedances checked, FCz reference. Insert earphones, masking level set (§7.4). Pad mounted (ACTIVE or DECOUPLED by randomisation). **OFF block** (pad in place, not driven), then the **drive for the full session** (§7.2), EEG recorded throughout. Nystagmus video at drive onset and in the last minute. Ratings during the session (below). After: ratings, adverse-event questionnaire, skin inspection and skin temperature at the contact, condition guess, fitness-to-leave check |
+| **V2 — period 1** | Helmet fitted, [electrode impedances](GLOSSARY.md#electrode-impedance) checked, FCz reference. Insert earphones, masking level set (§7.4). Pad mounted (ACTIVE or DECOUPLED by randomisation). **OFF block** (pad in place, not driven), then the **drive for the full session** (§7.2), EEG recorded throughout. The participant is seated throughout, as the pad's instructions require (`NP-IFU-001` IFU-51). Nystagmus video at drive onset and in the last minute. Ratings during the session (below). After: ratings, adverse-event questionnaire, skin inspection and skin temperature at the contact, condition guess, fitness-to-leave check |
 | **Follow-up 1** | A call 24 hours after V2 [UC-409]: delayed headache, dizziness, skin |
 | **V3 — period 2** | As V2, in the other condition, after the washout (§5) |
 | **Follow-up 2** | As follow-up 1, after V3. Any adverse event still unresolved is followed to resolution |
@@ -341,9 +343,9 @@ spectrum.
 ### 9.1 EEG
 
 The helmet's own EEG: 8 channels at Fp1/2, F3/4, C3/4 and P3/4, 500 Hz, ADS1299 (`docs/reference/modality-stack.md`
-modality 3), **with the FCz reference and DRL that `REQ-NET-19` makes the baseline. The VNS clip is not worn**, so
+modality 3), **with the FCz reference and [DRL](GLOSSARY.md#drl) that `REQ-NET-19` makes the baseline. The VNS clip is not worn**, so
 the A1/A2 ear reference, which sits near the temple, is not used. Impedances are recorded at the start of each period.
-Whether the helmet's semi-dry electrodes give a noise floor low enough for a 40 Hz somatosensory response is itself
+Whether the helmet's [semi-dry electrodes](GLOSSARY.md#semi-dry-electrode) give a noise floor low enough for a 40 Hz somatosensory response is itself
 unknown, and the OFF block measures it.
 
 ### 9.2 Delivered stimulus
@@ -362,7 +364,7 @@ skin".**
 | **Simulator Sickness Questionnaire (SSQ)** | Before the drive and after | A symptom checklist with nausea, oculomotor and disorientation subscales (Kennedy et al. 1993). **Not read**; its use in brief non-visual vibration exposure is Clinical's call |
 | **Headache NRS** | Before, after, follow-up | 0–10 numerical rating |
 | **Site discomfort NRS** | Every 5 minutes, after | 0–10 numerical rating of discomfort or pain at the pad |
-| **Adverse-effects questionnaire** | After, follow-up | A structured checklist of expected effects with severity and the participant's view of relatedness, adapted from the tDCS questionnaire proposed by Brunoni et al. 2011 (abstract read; the questionnaire itself not read): dizziness, headache, skin itching, tingling, burning, redness, discomfort, sleepiness, trouble concentrating, ear or hearing symptoms, other |
+| **Adverse-effects questionnaire** | After, follow-up | A structured checklist of expected effects with severity and the participant's view of relatedness, adapted from the [tDCS](GLOSSARY.md#tdcs) questionnaire proposed by Brunoni et al. 2011 (abstract read; the questionnaire itself not read): dizziness, headache, skin itching, tingling, burning, redness, discomfort, sleepiness, trouble concentrating, ear or hearing symptoms, other |
 
 ### 9.4 Vibration-induced nystagmus
 
@@ -377,7 +379,7 @@ the goggle arm (`docs/reference/accessories-roadmap.md`, placement).
 Inspection of the contact site before the drive, immediately after removal, and 30 minutes after [UC-409], graded on
 a four-point visual scale (none, faint, clear, marked erythema, with oedema or broken skin recorded separately)
 [UC-409]. Skin temperature at the contact immediately after removal, by contact thermometer. **No temperature limit
-is set here**: the applied-part limits of IEC 60601-1 and the pad's own limits (`OI-HLIM-15`) govern, and the study
+is set here**: the applied-part limits of [IEC 60601-1](GLOSSARY.md#iec-60601-1) and the pad's own limits (`OI-HLIM-15`) govern, and the study
 records the value against them. No photograph is proposed (§14.1).
 
 ## 10. Analysis
@@ -499,13 +501,13 @@ DECOUPLED at the primary channel set, p < 0.05 [UC-405]), the responder proporti
 phantom's figures are reported with the result, whichever way it reads, and are stated nowhere outside the design
 history.
 
-### 12.2 The principal's questions on what the gate means
+### 12.2 The principal's questions on what the gate means (all answered 2026-12-15)
 
 | Q | Question | Options (the draft recommends the first) |
 |---|---|---|
 | **Q-P1** | **Is the EEG result a pass criterion of gate (3), or a characterisation reported beside it?** The gate names a "tolerability and 40 Hz entrainment study". The performance statement rests on the accelerometer (§9.2), not on the EEG, and a wellness accessory with no outcome claim does not need a brain response to be what it says it is. If the EEG gates release, a pad that is tolerated and delivers 40 Hz at the skin but shows no EEG response, or whose pickup cannot be brought under §4.3, is not released | (A) Tolerability and delivery gate the release; the EEG is reported and does not gate, and no EEG result is stated outside the design history. (B) The EEG gates too. (C) The EEG gates, and the study may run for tolerability first if §4.3 fails. **Answered 2026-12-15 by the principal: A** |
-| **Q-P2** | **Does the study's tested envelope bound the released one?** The pad would be released only at or below the acceleration and session length the study tested, and a later change to its limits above them would reopen gate (3) | (A) Yes, and the study runs after `OI-HLIM-15` sets the limits, at their maximum. (B) Yes, and the study runs first, at the top of the provisional range, with the limits set no higher. (C) No coupling. **Answered 2026-12-15 by the principal: yes, the tested envelope bounds the released one.** Open: A or B, whether the study waits for `OI-HLIM-15` (the draft recommends A) |
-| **Q-P3** | **What follows from excluding vestibular disorders (E5)?** Today the intended use excludes no vestibular condition (`NP-RM-001` §6.1), and the people the hazard falls on are those with a vestibular asymmetry (§2.3). The study cannot show the pad is tolerated by them | (A) The pad's instructions name diagnosed vestibular disorders as a reason not to use it (an IFU change, `OI-IFU-07`), and the study keeps E5. (B) The study includes a separate group with diagnosed vestibular disorders, under its own risk assessment. (C) Neither, with the residual risk accepted in `NP-RISK-002` |
+| **Q-P2** | **Does the study's tested envelope bound the released one?** The pad would be released only at or below the acceleration and session length the study tested, and a later change to its limits above them would reopen gate (3) | (A) Yes, and the study runs after `OI-HLIM-15` sets the limits, at their maximum. (B) Yes, and the study runs first, at the top of the provisional range, with the limits set no higher. (C) No coupling. **Answered 2026-12-15 by the principal: A.** The tested envelope bounds the released one, and the study waits for `OI-HLIM-15` |
+| **Q-P3** | **What follows from excluding vestibular disorders (E5)?** Today the intended use excludes no vestibular condition (`NP-RM-001` §6.1), and the people the hazard falls on are those with a vestibular asymmetry (§2.3). The study cannot show the pad is tolerated by them | (A) The pad's instructions name diagnosed vestibular disorders as a reason not to use it (an [IFU](GLOSSARY.md#ifu) change, `OI-IFU-07`), and the study keeps E5. (B) The study includes a separate group with diagnosed vestibular disorders, under its own risk assessment. (C) Neither, with the residual risk accepted in `NP-RISK-002`. **Answered 2026-12-15 by the principal: A, with two additions:** the instructions also tell the wearer to use the pad seated, which reaches undiagnosed people too because it addresses the fall; and the rating of `RISK-VIBPAD-01` states the residual for people with an undiagnosed asymmetry. Drafted as `NP-IFU-001` IFU-51, held. B stays open as a later study if anyone seeks to lift the warning, and does not gate release |
 
 ## 13. Safety monitoring and stopping rules
 
@@ -555,8 +557,8 @@ identifying information (§14.2). **No interlock is relaxed for the study:** the
 |---|---|
 | EEG, during every condition | **UHDR**: it tells us about the person (CLAUDE.md §5.1) |
 | Symptom ratings, adverse events, nystagmus video, skin grades and temperatures, demographics | **UHDR** (when in doubt, UHDR, CLAUDE.md §5.1). The nystagmus video shows the eyes and is biometric |
-| The pad's drive and accelerometer records | Device condition, but recorded per participant and per session, so tied to a person in the study record: held with the participant's data, not as SHDR |
-| The study helmets' own SHDR | Device condition only, under the warranty owner's consent (CLAUDE.md §6.0). The site registers the study helmets, so it is the warranty owner and decides whether their SHDR uploads; SHDR names no study (`OI-PRIV-07`) |
+| The pad's drive and accelerometer records | Device condition, but recorded per participant and per session, so tied to a person in the study record: held with the participant's data, not as [SHDR](GLOSSARY.md#shdr) |
+| The study helmets' own SHDR | Device condition only, under the [warranty owner](GLOSSARY.md#warranty-owner)'s consent (CLAUDE.md §6.0). The site registers the study helmets, so it is the warranty owner and decides whether their SHDR uploads; SHDR names no study (`OI-PRIV-07`) |
 
 No photograph is taken of the skin, so that the record holds no image of a face.
 
@@ -604,8 +606,9 @@ whether a coded per-event safety report to NeurOne, which vigilance requires, is
 - **Rare events.** With about 30 participants, an event with a true rate under roughly 10 % can be missed (§11.2).
 - **Tolerability in the people the vestibular hazard falls on.** People with a vestibular asymmetry, diagnosed ones
   excluded (E5) and undiagnosed ones present only by chance; in healthy people with symmetric function, skull
-  vibration rarely causes nystagmus at all (§2.3). A clean result here does not show that the pad is safe for them
-  (§12.2, Q-P3).
+  vibration rarely causes nystagmus at all (§2.3). A clean result here does not show that the pad is safe for them.
+  The instructions name diagnosed disorders and require seated use (`NP-IFU-001` IFU-51), and the residual for
+  undiagnosed people is stated in the rating of `RISK-VIBPAD-01` (§12.2 Q-P3).
 - **Repeated or long-term use.** Two sessions per person, not daily use over weeks (Bae et al. 2025's exposure).
 - **Other populations**: older adults beyond the enrolled range, people with headache disorders, children.
 - **The pad with other modalities.** The product pairs the pad with 40 Hz audio (`docs/reference/accessories-roadmap.md`,
@@ -634,7 +637,7 @@ whether a coded per-event safety report to NeurOne, which vigilance requires, is
 **Owed by others before the study can start:** the pad and its drive fixed (`OI-ACC-11`, EE + ME); the boss
 coordinate (`OI-TSHELL2-09`, ME); the pad's limits (`OI-HLIM-15`, Clinical + Systems); the phantom precondition
 (§4.3.1, EE); the decoupling spacer and goggle fit (§7.3, §9.4, ME); Q-R1 (Regulatory); Q-PRIV-1 (the principal with
-the Privacy Lead); Q-P2's sequence (A or B) and Q-P3 (the principal).
+the Privacy Lead).
 
 ## 17. References, and what was read of each
 
@@ -667,4 +670,4 @@ before reporting; the sources above were read directly.
 
 | Rev | Date | Author | Description |
 |---|---|---|---|
-| 1 | 2026-12-14 | NeurOne Systems Engineering | **First issue, DRAFT, for Clinical to finalise (`OI-ACC-12` (b)).** Objectives stated for a performance statement only; a two-period crossover of the pad on the skin against the same pad driven off the skin, with an OFF baseline and masking noise; the pad's own 40 Hz pickup bounded on a phantom before any participant; tolerability by MISC, SSQ, nystagmus under video-oculography (SPV > 2°/s, Dumas 2017), headache, discomfort and skin; sample-size options; proposed pass criteria and stopping rules, every figure a proposal (UC-402 to UC-410); data held by an independent site, NeurOne receiving aggregates only (Q-PRIV-1); three questions for the principal on what gate (3) means (§12.2), of which two were answered on 2026-12-15 before the first issue merged: the EEG is reported and does not gate the release (Q-P1, A), and the pad is released only within the envelope the study tested (Q-P2). |
+| 1 | 2026-12-14 | NeurOne Systems Engineering | **First issue, DRAFT, for Clinical to finalise (`OI-ACC-12` (b)).** Objectives stated for a performance statement only; a two-period crossover of the pad on the skin against the same pad driven off the skin, with an OFF baseline and masking noise; the pad's own 40 Hz pickup bounded on a phantom before any participant; tolerability by MISC, SSQ, nystagmus under video-oculography (SPV > 2°/s, Dumas 2017), headache, discomfort and skin; sample-size options; proposed pass criteria and stopping rules, every figure a proposal (UC-402 to UC-410); data held by an independent site, NeurOne receiving aggregates only (Q-PRIV-1); three questions for the principal on what gate (3) means (§12.2), all answered on 2026-12-15 before the first issue merged: the EEG is reported and does not gate the release (Q-P1, A), and the pad is released only within the envelope the study tested, with the study waiting for `OI-HLIM-15` (Q-P2, A); and the pad's instructions name diagnosed vestibular disorders and require seated use, with the undiagnosed residual stated in the rating of `RISK-VIBPAD-01` (Q-P3, A, `NP-IFU-001` IFU-51). |
