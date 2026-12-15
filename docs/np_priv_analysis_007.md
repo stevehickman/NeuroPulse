@@ -4,7 +4,7 @@
 
 **Document:** NP-PRIV-ANALYSIS-007
 
-**Revision:** 9
+**Revision:** 10
 
 **Date:** 2026-12-15
 
@@ -293,3 +293,4 @@ About fifteen further Low items are in §3.3.
 | 7 | 2026-12-11 | NeurOne Software Engineering | **Findings L1 to L5 marked fixed on 2026-12-11 (L4 in part), each with the requirement its fix answers (`OI-PRIV-15` (vi) to (x)).** |
 | 8 | 2026-12-11 | NeurOne Software Engineering | **§3.3: findings L7, L8 and L9 are marked fixed (`OI-PRIV-05` (f) and (g); `OI-ANALYTICS-01` (6)).** |
 | 9 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 10 | 2026-12-15 | NeurOne Software Engineering | **Finding L2 notes the narrower Azure sign-in and what it leaves, and L4 is fixed in full: the Android and iOS transports send `https` only (`OI-PRIV-15` (vii), (ix)).** |
