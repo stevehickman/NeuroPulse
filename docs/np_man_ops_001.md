@@ -104,6 +104,8 @@ Do these once for a new stack, and again for a stack that has been recreated, in
 
 **Why this exists.** Every script above was tested only against a fake. The erasure relay, the retention TTL and the project-settings script each assume a PostHog table name, a field name or a grant that has never been confirmed on a real stack for the pinned PostHog commit (`OI-ANALYTICS-01` (2), `OI-ANALYTICS-02`). **Until each step below has passed on a real stack, no ID can be called erased and retention is a wish, not a control** (`NP-ANALYTICS-001` §3.4). This section is the process for finding out.
 
+**Run once, on a throwaway stack** (2026-12-15, `OI-PRIV-56`): steps 1, 2 and 4 to 7 on the pinned images in a cloud container, with no real person's data; Appendix A is its record, with its deviations. It shows the scripts are right for that commit and that ClickHouse build. **It is not a deployment's run:** a deployment still runs every step on its own stack and keeps its own record.
+
 **Rules for running it.**
 - **Use a stack with no real person's data**, or accept that a failure of step 4 or 5 could leave a probe row behind. Every step writes only rows under a throwaway random ID, never under an ID a phone is using.
 - **Do the steps in order.** Each needs the one before it. A step that fails stops the run: fix the cause, then start again from that step.
@@ -116,7 +118,7 @@ Do these once for a new stack, and again for a stack that has been recreated, in
 
 ```bash
 docker compose ps                                  # every service running or healthy
-curl -fsS http://localhost:8000/_health            # {"status": "ok"}   (adjust the port to POSTHOG_PORT)
+docker compose exec web curl -fsS http://localhost:8000/_health    # ok   (not through the proxy: Caddy sends /_health through the operator login)
 python3 pin_posthog.py --check                     # the pin holds; posthog-pin.json names the commit
 CH="docker compose exec -T clickhouse clickhouse-client --user np_op_<name> --password $OP_PW"     # your own user, §3 step 3a
 $CH --query "SELECT version()"
@@ -134,11 +136,11 @@ systemctl is-enabled np-journal-vacuum.timer && systemctl list-timers np-journal
 $CH --query "SELECT name FROM system.tables WHERE database = 'system' AND name LIKE '%\\_log' ORDER BY name"
 ```
 
-**Pass:** all services up, health `ok`, every container logs to `journald`, journald keeps 29 days and the vacuum timer is enabled, the pin holds, ClickHouse is the version the pinned compose file names, the guard's line is in the relay's log, the `wget` is refused, the retention reads `86400000`, and the system logs listed are `backup_log`, `crash_log`, `query_log` and `session_log` (a table that exists only from before the change, such as `query_log_0`, is recorded, not a failure). **If the `wget` answers `1`:** ClickHouse did not apply `np-posthog-users.xml`; stop, nothing below is protected. **If the retention is `604800000`:** the Redpanda volume predates the bootstrap file; set it with `docker compose exec kafka rpk cluster config set log_retention_ms 86400000` and record that. **Record:** the PostHog commit (`posthog-pin.json`) and ClickHouse's version, and each result above. Every later result is true for that pair only.
+**Pass:** all services up (on the run of Appendix A, seven that carry no events crash-looped for want of an OIDC provider, AWS, a GeoIP file or IPv6; record any that do), health `ok`, every container logs to `journald`, journald keeps 29 days and the vacuum timer is enabled, the pin holds, ClickHouse is the version the pinned compose file names, the guard's line is in the relay's log, the `wget` is refused, the retention reads `86400000`, and the system logs listed are `backup_log`, `crash_log`, `query_log` and `session_log` (a table that exists only from before the change, such as `query_log_0`, is recorded, not a failure). **If the `wget` answers `1`:** ClickHouse did not apply `np-posthog-users.xml`; stop, nothing below is protected. **If the retention is `604800000`:** the Redpanda volume predates the bootstrap file; set it with `docker compose exec kafka rpk cluster config set log_retention_ms 86400000` and record that. **Record:** the PostHog commit (`posthog-pin.json`) and ClickHouse's version, and each result above. Every later result is true for that pair only.
 
-### Step 2 · The events table is the table the scripts name
+### Step 2 · The tables the scripts name are the tables events land in
 
-The relay deletes from, and the retention script puts a TTL on, `posthog.sharded_events`. Confirm it exists and is the table events land in.
+The relay deletes from five tables, and the retention script sets a TTL on four and checks four more: the data map of `NP-ANALYTICS-001` §7.6, made on a live stack at the pin (Appendix A). Confirm the stack has the same tables.
 
 ```bash
 $CH --query "SELECT database, name, engine FROM system.tables WHERE name LIKE '%events%' AND database = 'posthog'"
@@ -147,7 +149,7 @@ $CH --query "SHOW CREATE TABLE posthog.sharded_events"
 $CH --query "SELECT c.database, c.table, t.engine FROM system.columns AS c JOIN system.tables AS t ON c.database = t.database AND c.table = t.name WHERE c.name = 'distinct_id' AND t.engine LIKE '%MergeTree%' ORDER BY 1, 2"
 ```
 
-**Pass:** `posthog.sharded_events` is listed, and its columns include `uuid`, `event`, `distinct_id`, `team_id` and `timestamp` (the probe in step 4 inserts exactly those). **If it is not there:** find the table the project's events are in (send one event from a test client and `SELECT count() FROM posthog.<candidate>`), and stop. The table name is then wrong in `erase_relay.py`, `apply_event_retention.py` and `ERASE_TABLES` and must be changed in all three, with their tests, before going on. **Also record:** whether PostHog's own distributed `posthog.events` table fronts it (a mutation or TTL on the distributed table alone does nothing to the data), and **the whole list from the last query, with each table's TTL from `SHOW CREATE TABLE`**. PostHog's schema at the pin defines more than one table with the ID (`sharded_events_recent`, a JSON-typed events table, session, warning and person tables; `NP-ANALYTICS-001` §7.6); this list is the data map `OI-PRIV-56` asks for, and adding any table to the relay or the TTL is decided from it, not before.
+**Pass:** `posthog.sharded_events` is listed, and its columns include `uuid`, `event`, `distinct_id`, `team_id` and `timestamp` (the probe in step 4 inserts exactly those), and **the last query lists exactly the tables Appendix A lists** (A.2). **If `sharded_events` is not there:** find the table the project's events are in (send one event from a test client and `SELECT count() FROM posthog.<candidate>`), and stop. The table name is then wrong in `erase_relay.py`, `apply_erase_view.py`, `apply_event_retention.py`, `ERASE_TABLES` and the user files, and must be changed in all of them, with their tests, before going on. **If the list differs** (a table added, as a new pin can do): stop, and redo the data map **on a throwaway stack at that pin, never on a stack with real data**: capture one event in the app's exact shape through the proxy (A.3), then count the probe in every table with rows, every Redpanda topic, Postgres, Redis and the volumes, as A.3 and A.4 do. That search reads tables the operator role holds no right on, so it runs as PostHog's `default` from loopback, which is why it is done on a throwaway stack. A table the event lands in joins the relay, the view script, the grants and the TTL, with their tests and a new revision of `NP-ANALYTICS-001`, before going on. **Also record:** whether PostHog's own distributed `posthog.events` table fronts it (a mutation or TTL on the distributed table alone does nothing to the data), and the whole list from the last query, with each table's TTL from `SHOW CREATE TABLE`.
 
 ### Step 3 · Project settings take
 
@@ -168,19 +170,19 @@ Then show that ClickHouse really removes an old row. Use a throwaway ID, a times
 
 ```bash
 PROBE=$(python3 -c "import uuid; print(uuid.uuid4())")
-$CH --param_id "$PROBE" --query "INSERT INTO posthog.sharded_events (uuid, event, distinct_id, team_id, timestamp) VALUES (generateUUIDv4(), 'np_retention_probe', {id:String}, 0, now() - INTERVAL 40 DAY)"
+$CH --materialized_views_ignore_errors 1 --param_id "$PROBE" --query "INSERT INTO posthog.sharded_events (uuid, event, distinct_id, team_id, timestamp) VALUES (generateUUIDv4(), 'np_retention_probe', {id:String}, 0, now() - INTERVAL 40 DAY)"
 $CH --param_id "$PROBE" --query "SELECT count() FROM posthog.sharded_events WHERE distinct_id = {id:String}"   # 1 or 0, see below
 $CH --query "OPTIMIZE TABLE posthog.sharded_events FINAL"
 $CH --param_id "$PROBE" --query "SELECT count() FROM posthog.sharded_events WHERE distinct_id = {id:String}"   # must be 0
 ```
 
-(The 40 days must be more than `EVENT_RETENTION_DAYS`; use a larger number if you changed it.)
+(The 40 days must be more than `EVENT_RETENTION_DAYS`; use a larger number if you changed it. `materialized_views_ignore_errors` is needed because PostHog's materialized views on `sharded_events` run with the inserting user's rights and read every column, which the operator role does not hold; without it the INSERT is refused with code 497, as it was on the run of Appendix A. The probe then lands in `sharded_events` alone.)
 
 **Also record** the archive's row TTL: `$CH --query "SHOW CREATE TABLE posthog.sharded_query_log_archive_v3"` must end with `TTL toDateTime(initial_query_start_time) + toIntervalDay(3)` after the column list (the text columns' own three-month TTLs are not it). If the table is not there, the script exits 2: find the table PostHog's archive view writes to (`SELECT name, as_select FROM system.tables WHERE engine = 'MaterializedView' AND database = 'posthog'`) and stop, as for step 2.
 
 **Also stop the archive and check it** (§3 step 6): `stop_query_archive.py --apply`, then `--check`, both exit 0, and record what `--apply` dropped: `$CH --query "SELECT database, name FROM system.tables WHERE engine = 'MaterializedView' AND as_select ILIKE '%system.query_log%'"` must then print nothing, and `$CH --query "SELECT name, engine, total_rows FROM system.tables WHERE database = 'posthog' AND name LIKE '%query_log_archive%'"` must show 0 (or `\N` for a Distributed table) for each. **If `--apply` exits 1 naming a view outside `posthog`:** someone else made it; record it and stop. **If a TRUNCATE is refused for size** (`max_table_size_to_drop`): the archive was larger than 50 GB, which 3 days of query log should not be; record it and stop.
 
-**Pass:** both script runs exit 0 and the last count is 0. A count of 0 *before* the merge is also fine: ClickHouse may have dropped the row at insert. **If the count stays 1 after the forced merge:** the TTL is present but not deleting (for example `ttl_only_drop_parts` is set, or the table is replicated and the merge ran on another replica). Record it and stop: retention is not a control on this stack. **Record:** the TTL text from `SHOW CREATE TABLE` after the `--apply`.
+**Pass:** both script runs exit 0 (each prints the tables it set, the tables it checked "at most", and the archive), and the last count is 0. A count of 0 *before* the merge is also fine: ClickHouse may have dropped the row at insert. **If the count stays 1 after the forced merge:** the TTL is present but not deleting (for example `ttl_only_drop_parts` is set, or the table is replicated and the merge ran on another replica). Record it and stop: retention is not a control on this stack. **Record:** the TTL text from `SHOW CREATE TABLE` after the `--apply`.
 
 ### Step 5 · The erasure relay deletes
 
@@ -194,25 +196,29 @@ $CH --query "SHOW CREATE TABLE posthog.np_erase_present_sharded_events"
 $ADMIN --query "SHOW GRANTS FOR np_erase_definer"       # SHOW USERS is the administrator's, not the operator role's
 ```
 
-**Pass:** both runs exit 0; the view's definition carries `DEFINER = np_erase_definer SQL SECURITY DEFINER` and the `IN {ids:Array(String)}` query, and the definer holds exactly `GRANT SELECT(distinct_id) ON posthog.sharded_events`. **If `--check` reports the view "is not the narrow view" although the `SHOW CREATE` reads right:** ClickHouse printed the definition differently from the text the script compares (not yet seen on a live stack); record both texts and raise it against `OI-ANALYTICS-03`, do not edit the check. **Record:** the `SHOW CREATE` and `SHOW GRANTS` output.
+**Pass:** both runs exit 0 and name the five views, one per table the relay erases; each view's definition carries `DEFINER = np_erase_definer SQL SECURITY DEFINER` and the query, which ClickHouse 26.9 prints as `IN ({ids:Array(String)})`, and the definer holds exactly `GRANT SELECT(distinct_id)` on each of the four event tables and `GRANT SELECT(key)` on `posthog.sharded_tophog`. **If `--check` reports a view "is not the narrow view" although the `SHOW CREATE` reads right:** ClickHouse printed the definition differently from its own `formatQuerySingleLine` of the authored query, which the check compares with (on 26.9 the two agree; the authored text itself never matched, found on the run of Appendix A); record both texts and raise it against `OI-ANALYTICS-03`, do not edit the check. **Record:** the `SHOW CREATE` and `SHOW GRANTS` output.
 
-Then the relay itself. The check runs in the relay's container, where ClickHouse admits `np_erase` and nothing else, so it needs a user that may insert and select, admitted from the same place, for this check only. Create it, run the check, and drop it in the same sitting:
+Then the relay itself. The check runs in the relay's container, where ClickHouse admits `np_erase` and nothing else, so it needs a user that may insert, admitted from the same place, for this check only. **Stop the running relay first and wait 20 seconds:** ClickHouse admits both users by the name `erase-relay` and caches what the name resolves to for `dns_cache_update_period` (15 s on the pinned build), so while the relay runs the name still points at the relay's own address and the check's container is refused (seen on the run of Appendix A). The 20 s is that period and a margin. The app keeps every ID it sends meanwhile (`REQ-SW03-19` (b)). Create the user, run the check, drop the user and start the relay in the same sitting:
 
 ```bash
 CHECK_PW=$(python3 -c "import secrets; print(secrets.token_hex(16))")
 $ADMIN --query "CREATE USER np_check IDENTIFIED BY '$CHECK_PW' HOST NAME 'erase-relay'"
-$ADMIN --query "GRANT INSERT ON posthog.sharded_events TO np_check"      # the check only inserts its probe; it reads through the relay
+for T in sharded_events sharded_events_json sharded_events_recent sharded_events_json_recent sharded_tophog; do
+  $ADMIN --query "GRANT INSERT ON posthog.$T TO np_check"    # the check only inserts its probes; it reads through the relay
+done
+docker compose stop erase-relay && sleep 20
 docker compose run --rm --use-aliases \
   -e ERASE_CHECK_CLICKHOUSE_USER=np_check -e ERASE_CHECK_CLICKHOUSE_PASSWORD="$CHECK_PW" \
   erase-relay python /app/erase_relay.py --self-check
 $ADMIN --query "DROP USER np_check"
+docker compose start erase-relay
 ```
 
-(`docker compose run` replaces the relay's command, so the version guard does not run first; step 1 checked it.) **Record that `np_check` was dropped.**
+(`docker compose run` replaces the relay's command, so the version guard does not run first; step 1 checked it.) **Record that `np_check` was dropped and the relay started again.**
 
-The check writes a probe event under a throwaway ID, erases it through the relay's own code, and reads it back.
+The check writes a probe row under a throwaway ID into each of the five tables (with `materialized_views_ignore_errors`, as in step 4), erases it through the relay's own code, and reads each back.
 
-**Pass:** it prints `self-check: seen before the erase True, left in the queue 0, seen after False, direct read of the events table refused True` and exits 0 (corrected in Rev 8: the line quoted here before was not what the check prints). This confirms the table name, the `np_erase` user's grants, that `np_erase` cannot read the events table itself (`OI-PRIV-48`), the view (the relay's own check reads through it, with the ID passed as a query parameter into the view's parameter) and the mutation for this version. **If it fails reading the view:** `--apply` above has not run, or ClickHouse refused the query parameter inside the view's argument; record the error and stop. **If it fails with a permission error:** `clickhouse/np-erase-user.xml` is not loaded or does not grant `ALTER DELETE` on the table; check that ClickHouse mounted it (`docker compose exec clickhouse ls /etc/clickhouse-server/users.d/`). **If it fails with an authentication error for `np_erase`:** ClickHouse admits that user only from an address the name `erase-relay` resolves to (`OI-PRIV-50`); check that the command carries `--use-aliases`, which gives the check's container that name. **If `direct read of the events table refused` is `False`:** `np_erase` still holds a right on the table's columns, so its password can list the IDs the store holds; `clickhouse/np-erase-user.xml` must grant `ALTER DELETE` on the table and `SELECT` on the view only. **If `seen after` is `True`:** a mutation can lag by seconds on a loaded store; the check waits 30 seconds, so a persisting row is a real failure.
+**Pass:** it prints `self-check: seen before the erase True (in 5 of 5 tables), left in the queue 0, seen after False, direct read of the events table refused True` and exits 0 (corrected in Rev 8; the table count added with the five tables, `OI-PRIV-56`). If `seen after` is `True` it names the tables that kept the probe. This confirms the table name, the `np_erase` user's grants, that `np_erase` cannot read the events table itself (`OI-PRIV-48`), the view (the relay's own check reads through it, with the ID passed as a query parameter into the view's parameter) and the mutation for this version. **If it fails reading the view:** `--apply` above has not run, or ClickHouse refused the query parameter inside the view's argument; record the error and stop. **If it fails with a permission error:** `clickhouse/np-erase-user.xml` is not loaded or does not grant `ALTER DELETE` on the table; check that ClickHouse mounted it (`docker compose exec clickhouse ls /etc/clickhouse-server/users.d/`). **If it fails with an authentication error for `np_erase`:** ClickHouse admits that user only from an address the name `erase-relay` resolves to (`OI-PRIV-50`); check that the command carries `--use-aliases`, which gives the check's container that name. **If `direct read of the events table refused` is `False`:** `np_erase` still holds a right on the table's columns, so its password can list the IDs the store holds; `clickhouse/np-erase-user.xml` must grant `ALTER DELETE` on the table and `SELECT` on the view only. **If `seen after` is `True`:** a mutation can lag by seconds on a loaded store; the check waits 30 seconds, so a persisting row is a real failure.
 
 ### Step 6 · The relay answers as the app expects, through the proxy
 
@@ -220,14 +226,14 @@ Step 5 tested the code. This tests the route a phone uses. Insert a probe stampe
 
 ```bash
 PROBE=$(python3 -c "import uuid; print(uuid.uuid4())")
-$CH --param_id "$PROBE" --query "INSERT INTO posthog.sharded_events (uuid, event, distinct_id, team_id, timestamp) VALUES (generateUUIDv4(), 'np_erase_probe', {id:String}, 0, now())"
+$CH --materialized_views_ignore_errors 1 --param_id "$PROBE" --query "INSERT INTO posthog.sharded_events (uuid, event, distinct_id, team_id, timestamp) VALUES (generateUUIDv4(), 'np_erase_probe', {id:String}, 0, now())"
 ```
 
 (`CH` is defined in step 4.)
 
 ```bash
 curl -sS -o /dev/null -w '%{http_code}\n' -X POST https://<analytics host>/np/erase \
-  -H 'Content-Type: application/json' -d "{\"distinct_id\":\"$PROBE\"}"          # 200
+  -H 'Content-Type: application/json' -d "{\"distinct_id\":\"$PROBE\"}"          # 202, then 200
 curl -sS -o /dev/null -w '%{http_code}\n' -X POST https://<analytics host>/np/erase \
   -H 'Content-Type: application/json' -d '{"distinct_id":"not-valid"}'           # 400
 curl -sS -o /dev/null -w '%{http_code}\n' https://<analytics host>/np/erase      # 405 (a GET)
@@ -235,17 +241,17 @@ curl -sS -o /dev/null -w '%{http_code}\n' https://<analytics host>/np/erase     
 
 Then `SELECT count()` for the probe as in step 4: **0**.
 
-**Pass:** 200, 400 and 405 as shown, and the probe is gone. These are the answers `AnalyticsErasureQueue` depends on (`REQ-SW03-19` (b)): a proxy that answers `404` for the route, or `401` in front of it, is a misdeployment and loses nothing, but the relay then does nothing, so the step fails. **Also check, once:** that neither Caddy's access log nor the relay's output contains the probe ID or a client address (`docker compose logs caddy erase-relay | grep "$PROBE"` must print nothing).
+**Pass:** 202 for the probe (the store holds it, so the relay queues it, `OI-PRIV-48`), then, after the relay's next batch (`ERASE_BATCH_SECONDS`, 60 s by default), 200 when the same request is sent again; 400 and 405 as shown; and the probe is gone from each of the five tables. (Before Rev {NP-MAN-OPS-001 to} this said 200 at once, which the relay has not answered for an ID the store holds since `OI-PRIV-48`.) These are the answers `AnalyticsErasureQueue` depends on (`REQ-SW03-19` (b)): a proxy that answers `404` for the route, or `401` in front of it, is a misdeployment and loses nothing, but the relay then does nothing, so the step fails. **Also check, once:** that neither Caddy's access log nor the relay's output contains the probe ID or a client address (`docker compose logs caddy erase-relay | grep "$PROBE"` must print nothing).
 
 ### Step 7 · What the mutation leaves behind
 
-`NP-ANALYTICS-001` §7.6 records an unverified residue: ClickHouse keeps the text of a finished mutation, which can include the erased ID.
+`NP-ANALYTICS-001` §7.6 records the residue, as the run of Appendix A found it: ClickHouse keeps the text of each finished mutation, with the erased IDs in plain text, one row per table, until 100 later mutations on that table (`finished_mutations_to_keep`), and ZooKeeper's transaction log keeps the same command.
 
 ```bash
-$CH --query "SELECT command, is_done, create_time FROM system.mutations WHERE table = 'sharded_events' ORDER BY create_time DESC LIMIT 5"
+$CH --query "SELECT table, command, is_done, create_time FROM system.mutations WHERE database = 'posthog' ORDER BY create_time DESC LIMIT 10"
 ```
 
-**Record:** whether the probe ID from step 6 appears in `command`, and how long a finished mutation stays listed. `system.mutations` is a view over the table's live mutation files, so look at when the oldest finished row's `create_time` is and whether it grows without bound; run the query again after an upgrade or restart and note whether finished rows survive. This step has no pass or fail: its result is the answer to "does the list this feature exists to shorten keep the IDs, and for how long", and it goes in `NP-ANALYTICS-001` §7.6 in place of "not verified".
+**Record:** whether the probe ID from step 6 appears in `command` (it did on the run of Appendix A, for each of the five tables), and how long a finished mutation stays listed. `system.mutations` is a view over the table's live mutation files, so look at when the oldest finished row's `create_time` is and whether it grows without bound; run the query again after an upgrade or restart and note whether finished rows survive. This step has no pass or fail: its result is the answer to "does the list this feature exists to shorten keep the IDs, and for how long", and it goes in `NP-ANALYTICS-001` §7.6 in place of "not verified".
 
 Then confirm what the query log keeps of the relay's work (`NP-ANALYTICS-001` §7.6: ClickHouse fills query parameters into the logged text):
 
@@ -266,7 +272,7 @@ None of these has a calendar interval: each is tied to an event or to something 
 
 | When | Do |
 |------|----|
-| **Every time the stack is started or restarted** | `docker compose ps`, then `curl /_health`. Both must be clean. |
+| **Every time the stack is started or restarted** | `docker compose ps`, then web's `/_health` as in §4 step 1. Both must be clean. |
 | **Before and after moving to a new PostHog commit** | Back up (below). Follow the upgrade procedure of `NP-ANALYTICS-001` §7.3 (`pin_posthog.py --commit`, the checks, `--fetch-tree`, `docker compose up -d`), watch `docker compose logs -f web` until it serves, then run steps 1 to 6 of §4. Never `docker compose pull` a floating tag. Do not leave an upgraded stack unchecked: until step 4 and step 5 pass, the 30-day promise is not kept. |
 | **When `EVENT_RETENTION_DAYS` changes** | `apply_event_retention.py --apply`, then `--check`; repeat the person-retention step by hand (§3 step 7); write both in the change log. A value above 30 prints the policy warning: that decision is the principal's. |
 | **When the project or the stack is recreated** | All of §3, then all of §4. A recreated project starts with PostHog's defaults. |
@@ -301,7 +307,7 @@ Copy this table into the deployment's change log for each run of §4. **A blank 
 | Step | Date | Run by | Result (pass, or what failed) | Evidence (the output that shows it) |
 |------|------|--------|-------------------------------|-------------------------------------|
 | 1 stack, with the PostHog commit and ClickHouse version, and its logs kept at most 30 days | | | | |
-| 2 events table is `posthog.sharded_events` | | | | |
+| 2 the tables holding `distinct_id` are those of Appendix A (A.2), and `posthog.sharded_events` is the events table | | | | |
 | 3 project settings take | | | | |
 | 4 retention TTL takes and deletes | | | | |
 | 5 relay `--self-check` | | | | |
@@ -320,7 +326,41 @@ Copy this table into the deployment's change log for each run of §4. **A blank 
 | `NP-APP-TELEMETRY-001` | The telemetry policy: what may be collected, and the 30-day deletion promise |
 | `NP-INFRA-001` | The other services NeurOne operates, and the choice between PostHog cloud and self-hosted |
 | `NP-SW-001` | `REQ-SW03-19`, `-21`, `-22` and `-34`: the app's queue, the settings script, the relay and the retention script |
-| `docs/status/pending-decisions.md` | `OI-ANALYTICS-01`, `OI-ANALYTICS-02` |
+| `docs/status/pending-decisions.md` | `OI-ANALYTICS-01`, `OI-ANALYTICS-02`, `OI-PRIV-56` |
+
+## Appendix A. Record of the run of 2026-12-15 on a throwaway stack (`OI-PRIV-56`)
+
+**What it was.** The pinned stack, PostHog `b70ceb9c3d423a66e11546a422d9623de69ade6a` (pinned 2026-11-27) with ClickHouse `26.9.5.2-posthog-c73aad4ad67d`, its images pulled by digest, started in a cloud container from a fresh `.env` with random secrets and a project made for the run. **No real person's data**: every ID below is a random value made for the run. **Every result is true for that commit and that ClickHouse build only**, and for an event of the app's capture shape only (A.3). It is the record §7 asks for, kept here because that stack had no deployment change log; it is **not a deployment's run**.
+
+**Deviations from §4, and why.**
+- **No journald on that host.** A local override, not in the repository, set every service's logging to `json-file`, so step 1's journald checks could not apply; a deployment's host must pass them.
+- **Redpanda refused to start under the container's open-file limit**; the same override raised its `nofile` to 20,000.
+- **No real OIDC provider or AWS account**, so `oauth2-proxy`, `read-log-forwarder`, `capture-logs` and `ingestion-logs` crash-looped; so did `feature-flags` (no GeoIP file), `ingestion-error-tracking`, and `property-defs-rs` and `property-defs-ai` (the host had no IPv6). None of them carries the app's events. `/_health` through the proxy answered 503, because Caddy sends that path through the operator login; web's own `/_health` answered `ok` (200) inside its container.
+- **The data map (A.2 to A.4) was searched as PostHog's `default` from loopback**, because the operator role may read only the five tables; step 2 now says this search is made on a throwaway stack only.
+- **Four faults in NeurOne's files were found and fixed in the same change** (§4's rule: a wrong assumption is a change to the script and its tests): the relay's version guard refused the build suffix, so the relay did not start; `.env.example`'s recipe for `ENCRYPTION_SALT_KEYS` gave a 44-character key, and web's migrations refuse any key but 32 characters; `stop_query_archive.py --apply` truncated a Buffer, which 26.9 refuses (code 48, HTTP 501); and `apply_erase_view.py --check` compared the authored text, which 26.9 never stores as written (it prints `IN ({ids:Array(String)})` and `(key['distinct_id']) IN`), so it failed even on the original view. The check now compares with the server's own `formatQuerySingleLine` of the authored query, which keeps the comparison exact; it is raised against `OI-ANALYTICS-03` as step 5 asks.
+- Step 3 was not run (it needs a personal API key and is `OI-ANALYTICS-02`'s, outside `OI-PRIV-56`); step 8 does not apply (no upgrade).
+
+**A.1 The record.**
+
+| Step | Date | Run by | Result (pass, or what failed) | Evidence (the output that shows it) |
+|------|------|--------|-------------------------------|-------------------------------------|
+| 1 stack, with the PostHog commit and ClickHouse version, and its logs kept at most 30 days | 2026-12-15 | NeurOne Software Engineering (an automated session, for `OI-PRIV-56`) | **Pass, except the log retention, which could not apply** (no journald; above) | `pin_posthog.py --check`: `posthog pin: holds`; `SELECT version()`: `26.9.5.2-posthog-c73aad4ad67d`; relay log: `version guard: ClickHouse 26.9.5.2-posthog-c73aad4ad67d (minimum 24.10)`; `default` from the relay's container: HTTP 401; `log_retention_ms`: `86400000`; system logs: `backup_log crash_log query_log session_log user_query_log` (`user_query_log` is ClickHouse 26.9's per-user view of `query_log`, engine `SystemUserQueryLog`, not a store of its own; the operator role sees only `query_log` in this list, so the line is read as an administrator); 40 services running, 7 restarting (above) |
+| 2 the tables holding `distinct_id` (A.2), and `posthog.sharded_events` is the events table | 2026-12-15 | as above | **Pass; the data map made** (A.2 to A.4) | A.2, A.3 |
+| 3 project settings take | — | — | **Not run** (above) | — |
+| 4 retention TTL takes and deletes | 2026-12-15 | as above | **Pass** | `--apply` and `--check` exit 0: `event retention is 30 days on: posthog.sharded_events, posthog.sharded_events_json, posthog.sharded_tophog, posthog.ingestion_warnings_v2`; `event retention is at most 30 days, by PostHog's own TTL, on: posthog.sharded_events_recent, posthog.sharded_events_json_recent, posthog.events_dead_letter_queue, posthog.duplicate_events`; `query archive retention is 3 days on: posthog.sharded_query_log_archive_v3`. The probe 40 days old, inserted as the operator: refused with code 497 until `--materialized_views_ignore_errors 1` was added; then count 0 before and after `OPTIMIZE … FINAL` (dropped at insert). `stop_query_archive.py --apply` and `--check` exit 0: `PostHog's query archive is stopped: no view copies system.query_log, and every query_log_archive table is empty` |
+| 5 relay `--self-check` | 2026-12-15 | as above | **Pass**, with the relay stopped first (step 5) | `apply_erase_view.py --apply` and `--check` exit 0, naming the five views; `SHOW GRANTS FOR np_erase_definer`: `SELECT(distinct_id)` on the four event tables, `SELECT(key)` on `sharded_tophog`; hosts `[] [] [] []`. Self-check: `self-check: seen before the erase True (in 5 of 5 tables), left in the queue 0, seen after False, direct read of the events table refused True`, exit 0. `np_check` dropped; the relay started again. With the relay running, `np_check` was refused (`session_log`: `LoginFailure`), which is why step 5 stops it |
+| 6 relay through the proxy, and the logs hold no ID | 2026-12-15 | as above | **Pass** | Probe inserted now; `POST /np/erase` for it: 202, and after one batch 200; `{"distinct_id":"not-valid"}`: 400; `GET`: 405. Count of the probe, as the operator, in each of the five tables: 0. `docker compose logs caddy erase-relay \| grep <probe>`: nothing |
+| 7 what the mutation leaves behind | 2026-12-15 | as above | **Recorded (no pass or fail)** | A.5 |
+| 8 repeated after an upgrade | — | — | Does not apply | — |
+| Person retention set by hand (§3 step 7) | — | — | Not done (a throwaway project) | — |
+
+**A.2 Every ClickHouse table with a `distinct_id` column** (step 2's last query, as `default`; the TTL each has after step 4). 28 tables: `clickhouse_cleanup_orphaned_distinct_ids` and `clickhouse_cleanup_revived_distinct_ids` (14 days); `duplicate_events` (7 days); `events_dead_letter_queue` (4 weeks); `hog_invocation_results_data` and `message_assets_data` (30 days); `ingestion_warnings_v2` (30 days, set; PostHog's 90); `person_distinct_id`, `person_distinct_id2`, `person_distinct_id_overrides`, `sharded_person_group_membership`, `sharded_precalculated_events`, `sharded_precalculated_person_properties`, `sharded_raw_sessions`, `sharded_raw_sessions_v3`, `sharded_session_replay_events` and `sharded_sessions` (none); `sharded_ai_events` (`drop_date`); `sharded_distinct_id_usage` (7 days); `sharded_events` and `sharded_events_json` (30 days, set; PostHog's none); `sharded_events_recent` and `sharded_events_json_recent` (9 days); `sharded_experiment_exposures_preaggregated` and `sharded_experiment_metric_events_preaggregated` (`expires_at`); `sharded_flag_evaluations` (92 days); `sharded_heatmaps` (90 days); `sharded_performance_events` (3 weeks). **The query misses one place:** `sharded_tophog` keeps the ID as the map key `key['distinct_id']`, not as a column, and only the search of A.3 found it. The tables with no TTL or a longer one that the app's events did not reach (A.3) are the ones a change to the capture shape could bring in.
+
+**A.3 Where one event of the app's shape lands.** Probe `40389521-aa45-40ae-b242-0250538a1d58`, sent at 2026-12-15T15:27:55Z to `http://127.0.0.1:8000/capture/` with exactly the body `PostHogAnalyticsBackend` sends (`api_key`, `event`, `distinct_id`, and the properties `$process_person_profile` false and `$geoip_disable` true; no `$session_id`, no timestamp); answer 200 `{"status":"Ok"}`. Then `SELECT count()` of the probe in each table of A.2: 1 in `sharded_events`, `sharded_events_json`, `sharded_events_recent` and `sharded_events_json_recent`, 0 in the other 24. Then a search of the probe's text in every table with rows, in every database: the four above, **5 rows in `sharded_tophog`**, and the query log and query archive, which held only the run's own lookup queries (the archive was then stopped, step 4). The materialized views and Kafka tables explain the path: topic `clickhouse_events_json` feeds `sharded_events`, `sharded_events_json` and `sharded_events_json_recent` (and `person_group_membership` and the usage pre-aggregation, which got nothing); `sharded_events` feeds `sharded_events_recent` and the session tables on insert (nothing, without a `$session_id`); topic `clickhouse_tophog` feeds `sharded_tophog`.
+
+**A.4 Outside ClickHouse.** Redpanda: every topic holding records read from its start, the probe found in `events_plugin_ingestion` (the message key `<token>:<probe>`, the value and a `distinct_id` header), `clickhouse_events_json` (1) and `clickhouse_tophog` (5), and in no other topic; every topic at `retention.ms` 86400000 and `segment.ms` 1209600000 (Redpanda's `log_segment_ms` default) with `segment.bytes` 134217728, all `DEFAULT_CONFIG`. Postgres (`posthog`, `cyclotron_node`, `temporal`, `temporal_visibility`): 0 matches; `posthog_person`, `posthog_persondistinctid` and `posthog_personlessdistinctid` empty. Redis (152 keys) and Valkey: 0. A byte search of every volume: 0 files in the object-storage, SeaweedFS, etcd, Postgres and ZooKeeper volumes at capture time; matches only in ClickHouse's and Redpanda's data. Every container's log: 0. No backup is configured in the stack.
+
+**A.5 What the erase leaves behind** (step 7). `system.mutations` held one finished row per table per batch, its command carrying the erased IDs in plain text, for example `(DELETE WHERE distinct_id IN _CAST(['40389521-aa45-40ae-b242-0250538a1d58', …], 'Array(String)'))` and `(DELETE WHERE (key['distinct_id']) IN _CAST([…], 'Array(String)'))` on `sharded_tophog`; `finished_mutations_to_keep` is 100. ZooKeeper's `/datalog/version-2/log.1` held the ID after the erase (autopurge: 3 snapshots, every hour; the log rolls at ZooKeeper's `snapCount`). `system.query_log`: 30 entries of `np_erase` holding the ID (its lookups and deletes, the parameters filled in), and 106 more from the run's own searches, all under its 3-day TTL; the archive: 0. Outdated parts of `sharded_events` and `sharded_tophog` still held the ID ten minutes after the mutation (`old_parts_lifetime` 480 s) and were gone at the recheck, 16:10 UTC.
 
 ---
 
