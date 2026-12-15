@@ -10,7 +10,7 @@
 -- day-level time beside warranty_token. Schema Rev G removed the sequences (REQ-SHDR-11 (c)); these system
 -- columns cannot be removed, so the ingest gives them nothing to say.
 --
--- HOW, IN THREE PARTS.
+-- HOW, IN FOUR PARTS.
 --   1. STAGING IS SEALED. Each upload arrives, is checked (np_batch_load into this session's temporary tables,
 --      which carry the SHDR tables' constraints), and is stored as ONE row of np_stage.sealed: the month and an
 --      AES-256-GCM ciphertext the ingest service sealed under that month's key (the shared core's sealValue,
@@ -33,6 +33,23 @@
 --      per key (the "snapshot" tables), each key takes its row from the newest upload that carries it, and an
 --      upload older than the newest one already stored for its device changes no snapshot row. Grow-only
 --      counters also merge by GREATEST, so they never move back (module_life's trigger enforces it).
+--   4. A RESENT UPLOAD WRITES NOTHING (OI-PRIV-76 (d)). The phone keeps its record after any answer that is not
+--      2xx, so an upload whose 200 was lost is sent again: in the same month (two sealed rows of one upload) or in
+--      the next (the first already written). The snapshot tables and the devices row merge a copy harmlessly, but
+--      twelve append tables (power_telemetry, fault_log, storage_health and nine others) have no natural key, and
+--      would hold the record twice. Part 3's pair names an upload, so a copy is found by it: within the batch, by
+--      two uploads with one device's same pair; across batches, by an upload whose pair is the one the device's
+--      stored row holds. Either is dropped before anything is written. Nothing is added to the database to do
+--      this: no column, no digest, no sequence, nothing that orders or dates a row.
+--      WHY NOT A DIGEST OF THE RECORD, checked when it is staged. A plain digest stored beside the sealed row
+--      outlives the month key: anyone who later rebuilds a record from the SHDR tables, which hold every value in
+--      it, can match the digest to a staged row in an old backup or WAL segment, and so to that row's arrival
+--      time, which is exactly what destroying the key removes. A digest keyed under the month key avoids that, but
+--      only within the month (the key is gone at the batch), so the next-month case would still need this check.
+--      LEFT: an upload older than the device's newest written one, sent again after the newer one was written (a
+--      phone whose answer was lost resends it after a second phone's newer record reached a batch), is not told
+--      from an older upload never written, which must write its append rows; it is written twice. Telling them
+--      apart needs every written pair kept per device, which records how many dockings each month held.
 --
 -- NO SUBTRANSACTIONS. Nothing below catches an exception around a write (no BEGIN … EXCEPTION, no SAVEPOINT):
 -- a subtransaction has its own xid, so rows written inside it would carry their own xmin and the single-xmin
@@ -334,6 +351,27 @@ BEGIN
     CREATE TEMP TABLE np_prior ON COMMIT DROP AS
         SELECT d.warranty_token, d.session_count AS sessions, d.usb_c_insertion_count AS insertions
           FROM public.devices d WHERE d.warranty_token IN (SELECT u.warranty_token FROM pg_temp.np_uploads u);
+
+    -- A RESENT UPLOAD WRITES NOTHING (part 4 of the header). An upload is a copy of one already counted when its
+    -- device's (session_count, usb_c_insertion_count) is another upload's in this batch (all but one copy are
+    -- dropped, the one with the lowest np_upload, a number the service assigned after shuffling), or is the pair
+    -- the device's stored row already holds (the newest upload of an earlier batch). Its rows are removed from
+    -- every input table before anything is written, so a table with no natural key does not hold it twice.
+    DROP TABLE IF EXISTS pg_temp.np_resent;
+    CREATE TEMP TABLE np_resent ON COMMIT DROP AS
+        SELECT x.np_upload FROM (
+            SELECT u.*, row_number() OVER (PARTITION BY u.warranty_token, u.sessions, u.insertions
+                                           ORDER BY u.np_upload) AS copy
+              FROM pg_temp.np_uploads u) x
+         WHERE x.copy > 1
+            OR EXISTS (SELECT 1 FROM pg_temp.np_prior p
+                        WHERE p.warranty_token = x.warranty_token
+                          AND p.sessions = x.sessions AND p.insertions = x.insertions);
+    FOR t IN SELECT b.target FROM np_batch_tables() b LOOP
+        EXECUTE format('DELETE FROM pg_temp.%I i USING pg_temp.np_resent r WHERE i.np_upload = r.np_upload',
+                       'np_in_' || t.target);
+    END LOOP;
+    DELETE FROM pg_temp.np_uploads u USING pg_temp.np_resent r WHERE u.np_upload = r.np_upload;
 
     FOR t IN SELECT b.* FROM np_batch_tables() b ORDER BY b.write_order, b.target LOOP
         EXECUTE format('SELECT count(*) FROM pg_temp.%I', 'np_in_' || t.target) INTO n_in;
