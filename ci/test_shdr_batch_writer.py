@@ -14,6 +14,8 @@ month's batch, and asks the database itself what it recorded:
     for "which device docked first";
   * every merge ignores arrival order: a device's uploads are ordered by its own counters, for devices and for
     each of the six snapshot tables, and an older upload that arrives late changes no snapshot row;
+  * a resent upload (a phone whose 200 was lost) is written once, in the same month or the next, in the tables
+    with no natural key too (OI-PRIV-76 (d));
   * the sealed staging table is logged and closed to PUBLIC, the batch deletes its month's sealed rows and
     records the month, and a batch that fails writes nothing and keeps them;
   * an open month, or one already written, is refused, and every month column the batch writes is its month;
@@ -41,7 +43,7 @@ CI-Kind: gate
 CI-Self-Test: python3 ci/test_shdr_batch_writer.py --self-test
 CI-Self-Test-Reads-Tree: the falsification runs the real schema and the order checks against a naive writer on a live PostgreSQL, so the schema is the base the mutant writers run on
 CI-Scan-Probe: external — needs a live PostgreSQL server
-CI-Scans: the SHDR batch writer, on a live PostgreSQL: one xmin per batch, ctid order against arrival order, order-free merges for every table, sealed staging's lifetime, month handling and upload validation
+CI-Scans: the SHDR batch writer, on a live PostgreSQL: one xmin per batch, ctid order against arrival order, order-free merges for every table, a resent upload written once, sealed staging's lifetime, month handling and upload validation
 CI-Scan-Paths: infra/fleet/ingest/shdr_batch_writer.sql ci/shdr/shdr_fleet_schema.sql
 """
 from __future__ import annotations
@@ -507,15 +509,47 @@ def test_an_older_upload_arriving_late_changes_no_snapshot_row(srv: Server, tmpl
         db.drop()
 
 
+# Tables whose rows have no natural key, so nothing in the schema stops a resent record's rows being stored twice
+# (OI-PRIV-76 (d)). power_telemetry and storage_health are in every test upload; fault_log is added to the resends.
+NO_KEY = ("power_telemetry", "storage_health", "fault_log")
+FAULT = {"fault_log": [{"fault_type": "WATCHDOG_TIMEOUT", "fault_source": "MAIN_PROC", "session_index": 7}]}
+
+
+def counts(db: Db, tables: tuple[str, ...]) -> list[str]:
+    return db.sql("SELECT " + ", ".join(f"(SELECT count(*) FROM {t})" for t in tables) + ";")[0]
+
+
 # @verifies REQ-SHDR-14#d
 def test_redelivered_upload_is_written_once(srv: Server, tmpl: str) -> None:
+    """A phone whose 200 was lost sends the record again; both copies are staged in the month. Every table, those
+    with no natural key included, holds the record once."""
     db = Db(srv, tmpl)
     try:
-        u = Upload(tok(0xA3), 7, modules=[uid(0xB3)])
-        write_batch(db, [u, u], MONTH)
-        got = db.sql("SELECT (SELECT count(*) FROM hub_thermal_telemetry), (SELECT count(*) FROM module_life),"
-                     " (SELECT count(*) FROM devices);")
-        assert got == [["1", "1", "1"]], got
+        u = Upload(tok(0xA3), 7, modules=[uid(0xB3)], extra=FAULT)
+        other = Upload(tok(0xA4), 7, extra=FAULT)      # the same counters on another device is another upload
+        write_batch(db, [u, other, u], MONTH)
+        got = counts(db, ("hub_thermal_telemetry", "module_life", "devices") + NO_KEY)
+        assert got == ["2", "1", "2", "2", "2", "2"], got
+    finally:
+        db.drop()
+
+
+# @verifies REQ-SHDR-14#d
+def test_resend_in_a_later_month_writes_nothing(srv: Server, tmpl: str) -> None:
+    """The answer to an upload staged at the end of a month is lost, and the phone sends it again in the next month:
+    the second month's batch finds the device's stored counters equal to the upload's and writes none of it. An older
+    upload that was never written (a second phone's) still writes its append rows."""
+    db = Db(srv, tmpl)
+    try:
+        newer, older = Upload(tok(0xA5), 9, extra=FAULT), Upload(tok(0xA5), 6, extra=FAULT)
+        write_batch(db, [newer], EARLIER)
+        before = counts(db, NO_KEY)
+        write_batch(db, [newer], MONTH)
+        assert counts(db, NO_KEY) == before == ["1", "1", "1"], (before, counts(db, NO_KEY))
+        assert db.sql("SELECT last_seen_month::text FROM devices;") == [[EARLIER]]
+        assert db.sql(f"SELECT count(*) FROM np_stage.sealed WHERE month = '{MONTH}';") == [["0"]]
+        write_batch(db, [older], "2026-11-01")
+        assert counts(db, NO_KEY) == ["2", "2", "2"], counts(db, NO_KEY)
     finally:
         db.drop()
 
@@ -637,6 +671,7 @@ GATE_TESTS = [
     test_rotation_advice_leaves_pending_before_new_advice_enters_it,
     test_an_older_upload_arriving_late_changes_no_snapshot_row,
     test_redelivered_upload_is_written_once,
+    test_resend_in_a_later_month_writes_nothing,
     test_malformed_upload_is_refused_when_loaded,
     test_sealed_staging_is_logged_closed_and_emptied_by_its_batch,
     test_batch_refuses_unless_every_sealed_row_is_loaded,

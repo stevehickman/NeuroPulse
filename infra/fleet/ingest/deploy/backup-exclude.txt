@@ -1,0 +1,5 @@
+# NeurOne SHDR fleet database host: paths every backup of the host leaves out (NP-INFRA-001 §3.4 item 6,
+# REQ-SHDR-23 (c)). One absolute path per line, the form restic --exclude-file, borg --exclude-from and
+# rsync --exclude-from read. A backup holding a month key outlives the key's destruction, and every staged upload of
+# that month, in every copy of the database and its WAL, could be opened again.
+/var/lib/neurone-fleet-ingest/keys
