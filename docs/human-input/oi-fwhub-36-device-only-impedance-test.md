@@ -1,13 +1,13 @@
 # Questions for EE and ME: OI-FWHUB-36, the device-only electrode impedance test
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, not sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1057](https://github.com/stevehickman/NeuroPulse/issues/1057)
 
-**From:** a Claude Code session working for the principal (`OI-FWHUB-36` in `NP-FW-HUB-001` §13)
+**From:** a Claude Code session working for [the principal](../GLOSSARY.md#the-principal) (`OI-FWHUB-36` in `NP-FW-HUB-001` §13)
 
 **To:** Electrical Engineering (the impedance front end, the reference loads) and Mechanical Engineering (the dock or
-harness, the accessory fixtures), with the safety MCU's owner (SW-01, IEC 62304 Class C) for Q3. No addressee is named.
+harness, the accessory fixtures), with the [safety MCU](../GLOSSARY.md#safety-mcu)'s owner ([SW-01](../GLOSSARY.md#sw-01-sw-02-sw-03-sw-04), [IEC 62304](../GLOSSARY.md#iec-62304) Class C) for Q3. No addressee is named.
 
 **Response needed:** an option for each of Q1 to Q4; for Q5, the route by which the load values and pass window will be
 derived (not the figures themselves, which wait on `OI-SWCI-34`); a short rationale (CLAUDE.md §18 wants a
@@ -19,12 +19,12 @@ because none has a derivation (CLAUDE.md §18, §19). Each question lists option
 ## 1. Why this test exists
 
 The principal ruled on 2026-11-23 (`OI-PRIV-40` (NP-PRIV-ANALYSIS-004), option D of
-`oi-priv-40-impedance-bit-in-fault-latch-status.md`) that the **in-session** electrode impedance check is **UHDR**.
+`oi-priv-40-impedance-bit-in-fault-latch-status.md`) that the **in-session** [electrode impedance](../GLOSSARY.md#electrode-impedance) check is **[UHDR](../GLOSSARY.md#uhdr)**.
 That covers its result and everything derived from it: the safety MCU's latched IMPEDANCE bit with its slot and count,
-the cervical VNS summary's impedance-pass flag, and `IMP_CROSSVAL`. The reason is that the check measures one circuit
+the [cervical VNS](../GLOSSARY.md#tcvns) summary's impedance-pass flag, and `IMP_CROSSVAL`. The reason is that the check measures one circuit
 that runs through the wearer (skin, gel, hair, placement, anything worn in the path, the leads, the front end), so
 its result cannot tell a device fault from a fact about the person (`docs/reference/data-architecture-detail.md`
-§5.1). The firmware changes landed on 2026-11-23, and no SHDR record now discloses it.
+§5.1). The firmware changes landed on 2026-11-23, and no [SHDR](../GLOSSARY.md#shdr) record now discloses it.
 
 That leaves SHDR with **no impedance-derived evidence of device condition at all.** The ruling's answer is a separate
 test that takes the same measurement **through a known load, with no person in the circuit**, so the result describes
@@ -43,7 +43,7 @@ The questions below are what has to be settled before that row can be built.
 - **Where it runs:** on the safety MCU, `firmware/safety_mcu/src/np_impedance_check.c` (SW01-M06). It injects a 1 kHz
   test current for 50 ms (`NP_IMPEDANCE_TEST_HZ`, `NP_IMPEDANCE_TEST_MS`, `np_safety_config.h`) **before** enabling a
   channel, with stimulation output disabled (enforced by `np_impedance_check_gate()`, FMEA-M05-07).
-- **Its four channels:** 0 = VNS/HRV (auricular clip), 1 = tDCS, 2 = BES/tACS, 3 = cervical VNS (a T2 accessory).
+- **Its four channels:** 0 = [VNS](../GLOSSARY.md#vns)/HRV (auricular clip), 1 = [tDCS](../GLOSSARY.md#tdcs), 2 = [BES](../GLOSSARY.md#bes)/tACS, 3 = cervical VNS (a [T2](../GLOSSARY.md#t2) accessory).
   Cervical VNS also has a per-electrode read (left, right), `np_hal_impedance_read_cvns_electrode_ohm()`.
 - **Its window:** it grants a channel only between a per-channel floor and `NP_IMPEDANCE_MAX_OHM` (10 000 Ω). The floor
   is 500 Ω for VNS/HRV and cervical VNS, and 1 Ω for tDCS and BES/tACS. The 1 Ω floor rejects only 0 Ω, which is what
@@ -77,12 +77,12 @@ from a clip, so a load plug cannot be mistaken for a worn accessory.
 ### 2.3 What the test inherits from §6.9 and D-41
 
 - **An emitting or driving test runs only as a signed maintenance session** through the normal session path, so the
-  safety MCU, charge ceilings and signature check apply unchanged (§6.9). The maintenance session kind is not built
+  safety MCU, [charge ceilings](../GLOSSARY.md#charge-ceiling) and signature check apply unchanged (§6.9). The maintenance session kind is not built
   (`OI-FWHUB-20`).
 - **"Docked" is a hardware signal the hub reads itself**, never the app's or the user's say-so. It fails closed to
   "not docked", and it must be one a person cannot produce while wearing the helmet (D-41 condition 2;
   `OI-FWHUB-25`). The dock does not exist.
-- **Who runs it:** the warranty owner, to diagnose their own device (§6.9, the principal, 2026-09-27).
+- **Who runs it:** the [warranty owner](../GLOSSARY.md#warranty-owner), to diagnose their own device (§6.9, the principal, 2026-09-27).
 - **How results are kept:** one latest-state row per unit tested, with no per-run log (§6.9's rule for `0x87`).
   *Assumed* to carry over to `IMP` as one latest-state verdict per channel. That is a firmware matter, not a question
   here.
@@ -104,7 +104,7 @@ same thing.
 
 | Option | What is tested | Cost |
 |---|---|---|
-| **A. At the electrode surface** | The helmet's tES electrodes rest on, and the clip and cervical pads clamp to, contacts that close through the reference load | The whole chain short of skin: front end, leads, connector, electrode. Needs a fixture per electrode geometry, with contact force and contact resistance controlled well enough that a fixture fault does not read as a device fault |
+| **A. At the electrode surface** | The helmet's [tES](../GLOSSARY.md#tes) electrodes rest on, and the clip and cervical pads clamp to, contacts that close through the reference load | The whole chain short of skin: front end, leads, connector, electrode. Needs a fixture per electrode geometry, with contact force and contact resistance controlled well enough that a fixture fault does not read as a device fault |
 | **B. At the port** | A load plug replaces the accessory, or the load is wired across the headset channel's connector | The hub path and front end only. The accessory's leads and electrodes, which are the parts most likely to wear, are not tested. Cheap, and the plug is simple |
 
 For the headset's tES channels the two options may coincide, depending on where those electrodes sit. That is ME's
@@ -144,7 +144,7 @@ this brief needs back is the route:
 
 - **Load value per channel:** inside the gate's window for the granted load (Q3 A), and outside it for the refused one.
   Is it a nominal electrode-plus-skin impedance from a cited source, or simply a value the front end resolves well?
-- **Pass window** (only if Q3 is B or C): from the front end's accuracy budget (reference leg tolerance, ADC, excitation
+- **Pass window** (only if Q3 is B or C): from the front end's accuracy budget (reference leg tolerance, [ADC](../GLOSSARY.md#adc), excitation
   amplitude) plus the load's tolerance, so the window is computed and not chosen (CLAUDE.md §18, "a derived bound is
   computed from its foundational value").
 - **Cervical VNS per-electrode:** whether the test checks left and right separately. It is a T2 accessory, so the

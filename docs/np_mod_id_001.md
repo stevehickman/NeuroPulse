@@ -16,7 +16,7 @@
 
 **Approved By:** Pending
 
-**References:** NP-FW-EMMC-002 Rev 1 (§A warranty token, §B factory reset, §C UKMD), NP-HEX-ZM-001 Rev 2 (§4 UID inventory, §4a SMART-1), NP-HW-HEXTILE-001 Rev 2 (§6.2 on-module driver, D-3/D-4/D-7), NP-THERM-CFD-001 (§4 zone power map), NP-HW-HUB-001 Rev 3 (OI-HUB-C06), CLAUDE.md §5.1 (UHDR/SHDR boundary), §5.2 (predictive maintenance), §6.0 (two consent subjects), `firmware/hub_control/include/np_module_map.h`
+**References:** [NP-FW-EMMC-002](np_fw_emmc_002.md) Rev 1 (§A warranty token, §B factory reset, §C UKMD), [NP-HEX-ZM-001](np_hex_zm_001.md) Rev 2 (§4 UID inventory, §4a SMART-1), [NP-HW-HEXTILE-001](np_hw_hextile_001.md) Rev 2 (§6.2 on-module driver, D-3/D-4/D-7), [NP-THERM-CFD-001](np_therm_cfd_001.md) (§4 zone power map), [NP-HW-HUB-001](np_hw_hub_001.md) Rev 3 (OI-HUB-C06), [CLAUDE.md](../CLAUDE.md) §5.1 (UHDR/SHDR boundary), §5.2 (predictive maintenance), §6.0 (two consent subjects), [`firmware/hub_control/include/np_module_map.h`](../firmware/hub_control/include/np_module_map.h)
 
 **Related Issues:** PR #268 (SHDR schema Rev 4), OI-EMMC2-08
 
@@ -32,15 +32,15 @@
 
 ## 1. Purpose
 
-SHDR schema Rev 4 (PR #268) re-keyed PBM and thermal fleet telemetry on
+[SHDR](GLOSSARY.md#shdr) schema Rev 4 (PR #268) re-keyed [PBM](GLOSSARY.md#pbm) and thermal fleet telemetry on
 `(socket_number, module_uid)` so that a module's degradation history follows the
 part rather than the position. That change opened **OI-EMMC2-08**, recorded as
-BLOCKING: a persistent per-module hardware UID stored fleet-wide defeats the
+BLOCKING: a persistent per-module hardware [UID](GLOSSARY.md#uid) stored fleet-wide defeats the
 factory-reset de-linking that `devices.device_transferred` exists to provide.
 
 This document specifies the resolution, and in doing so replaces the binary the
-open item was framed as. OI-EMMC2-08 offered two options — keep the raw UID and
-accept a standing cross-device correlator, or store a per-device HMAC and lose
+[open item](GLOSSARY.md#open-item) was framed as. OI-EMMC2-08 offered two options — keep the raw UID and
+accept a standing cross-device correlator, or store a per-device [HMAC](GLOSSARY.md#hmac) and lose
 cross-device part history entirely. Both are wrong, because **cross-device part
 history is not a continuous requirement.** It is required only at enumerable
 custodial events, each of which has a legitimate authorising act attached. The
@@ -60,7 +60,7 @@ gate.
 
 Out of scope: the SHDR schema DDL itself (a Rev 5 change, specified here but
 implemented separately); the rotation optimiser algorithm; fleet-key transport
-UX in the app; the statistical model implementation.
+[UX](GLOSSARY.md#ux) in the app; the statistical model implementation.
 
 ---
 
@@ -69,14 +69,14 @@ UX in the app; the statistical model implementation.
 | ID | Decision | §  |
 |---|---|---|
 | **MODID-1** | SHDR stores `module_ref = HMAC-SHA256(fleet_key, module_uid)`, never the raw UID | §4 |
-| **MODID-2** | `fleet_key` is scoped to a **warranty owner's enrolled device group**, not to a single device | §4.2 |
+| **MODID-2** | `fleet_key` is scoped to a **[warranty owner](GLOSSARY.md#warranty-owner)'s enrolled device group**, not to a single device | §4.2 |
 | **MODID-3** | `fleet_key` lives in the Config partition and is destroyed by factory reset, which rotates every ref on that device | §4.3 |
-| **MODID-4** | Every module carries its own **net-history odometer** in the U1 MCU's EEPROM | §5 |
+| **MODID-4** | Every module carries its own **net-history odometer** in the U1 [MCU](GLOSSARY.md#mcu)'s [EEPROM](GLOSSARY.md#eeprom) | §5 |
 | **MODID-5** | History portability across owners is achieved by the odometer travelling **in the part** — no server hand-off, no linkage record, no transfer protocol | §6 |
 | **MODID-6** | Carried-in baselines are **coarsened** before reaching SHDR, to break the counter-value join | §6.3 |
 | **CHAR-1** | `DOSE-01` is relaxed for a time-boxed characterisation window to admit per-socket optical duty | §7 |
 | **CHAR-2** | Expiry is **fail-closed in firmware**, not a server-side flag | §7.3 |
-| **CHAR-3** | The extended set is **opt-in**, cohort-scoped; participants receive predictive maintenance first | §7.5 |
+| **CHAR-3** | The extended set is **opt-in**, cohort-scoped; participants receive [predictive maintenance](GLOSSARY.md#predictive-maintenance) first | §7.5 |
 | **CHAR-4** | Non-participation must never degrade a **safety-critical** function — participation buys earlier and better maintenance, never baseline safety | §7.5.2 |
 
 ---
@@ -90,7 +90,7 @@ module_ref = HMAC-SHA256(fleet_key, module_uid) truncated to 16 bytes
 ```
 
 `module_uid` is the 8-byte (`NP_HEXMAP_UID_LEN`) UID each tile self-reports over
-I2C — the identifier `np_module_map` already depends on for auto-inventory
+[I2C](GLOSSARY.md#i2c) — the identifier `np_module_map` already depends on for auto-inventory
 (NP-HEX-ZM-001 §4, R-12) and for UID-derived dynamic I2C addressing
 (NP-HW-HEXTILE-001 D-7). No new identity concept is introduced on the hardware
 side; only what leaves the device changes.
@@ -125,8 +125,8 @@ boundary with the **consent** boundary, which is the correct place for it:
 ### 4.3 Provisioning, enrolment, and rotation
 
 - **Generation.** The first device of a fleet generates a 256-bit `fleet_key`
-  from the i.MX RT1062 TRNG with NIST SP 800-90B health tests, on the same path
-  already specified for the warranty token (NP-FW-EMMC-002 §A.2).
+  from the [i.MX RT1062](GLOSSARY.md#imx-rt1062) [TRNG](GLOSSARY.md#trng) with [NIST SP 800-90B](GLOSSARY.md#nist-sp-800-90b) health tests, on the same path
+  already specified for the [warranty token](GLOSSARY.md#warranty-token) (NP-FW-EMMC-002 §A.2).
 - **Storage.** Config partition, under the AES-256-XTS SHDR key — alongside the
   warranty token, and with the same properties.
 - **Enrolment of an additional device.** App-mediated, both devices
@@ -158,8 +158,8 @@ weaker than the cross-owner linkage it replaces. Recorded, not mitigated.
 ### 5.1 The enabling fact
 
 NP-HW-HEXTILE-001 **D-3** fits the on-module driver to **every tile type**, not
-only T1-C: `U1` is a tinyAVR 2-series MCU (ATtiny426/427-class) on every tile in
-the BOM (§6.2). Tile identity is "UID self-report over I2C" (R-2), so every
+only [T1-C](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d): `U1` is a tinyAVR 2-series MCU (ATtiny426/427-class) on every tile in
+the [BOM](GLOSSARY.md#bom) (§6.2). Tile identity is "UID self-report over I2C" (R-2), so every
 module already contains an addressable microcontroller with non-volatile
 storage.
 
@@ -177,8 +177,8 @@ write/erase cycles** with **40-year retention at 55 °C**
 what must travel with a part is its odometer reading, not its logbook.
 
 Layout: **two 64-byte slots**, written alternately. Each holds one 36-byte record at its start; its last
-28 bytes are outside the record and its CRC, and nothing reads them. *(Rev 9, 2026-12-12,
-`OI-MODID-10`, the principal, 2026-12-11: four 32-byte slots until then, which left no room for
+28 bytes are outside the record and its [CRC](GLOSSARY.md#crc), and nothing reads them. *(Rev 9, 2026-12-12,
+`OI-MODID-10`, [the principal](GLOSSARY.md#the-principal), 2026-12-11: four 32-byte slots until then, which left no room for
 `mate_cycles_observed` and `throttle_events` at 32 bits. §5.3 says why two slots are enough. The record can grow
 into the unused bytes only as far as the tile's register window reaches: 50 bytes in one transaction,
 `NP-FW-HEXTILE-001` §5.2.)*
@@ -242,7 +242,7 @@ contact rating counts.
 - **`U1` sees every mate but cannot tell one from a power-up.** `VCC_3V3` is in
   contact group 3 (NP-HW-HEXTILE-001 §7.3), so every extraction removes the
   tile's supply and every insertion is a `U1` power-up. But the hub's own power
-  cycles, including every USB-C disconnect, power up every seated tile as well.
+  cycles, including every [USB-C](GLOSSARY.md#usb-c) disconnect, power up every seated tile as well.
   A count of power-ups would add a "mate" to all ~80 tiles each time the device
   is unplugged. That is an overcount by the device's power-cycle rate, not a
   mate count.
@@ -287,7 +287,7 @@ increment, at most once per power-up.
    NP-FW-NVRAM-001 §8.5 (2026-11-23) puts a mate-cycle running total in the
    helmet's per-module Map 3 row, and sends that total to the fleet. That is a
    total, not an event record, so D-20 holds; the "no Map 3 field" above is
-   superseded for the total only. The helmet counts an accessory port's mates
+   superseded for the total only. The helmet counts an [accessory port](GLOSSARY.md#accessory-port)'s mates
    today; a tile's, decided by this rule, wait for the inventory poll.)*
 
 **What the count cannot see.** It is a lower bound, as the field's name says,
@@ -382,7 +382,7 @@ is no mitigation. **OI-MODID-02** (§9).
 
 ### 7.1 Why the relaxation was adopted
 
-Rev D added `DOSE-01`, prohibiting any per-socket dose, energy, irradiance,
+Rev D added `DOSE-01`, prohibiting any per-socket dose, energy, [irradiance](GLOSSARY.md#irradiance),
 on-time or duty column in SHDR, on the reasoning that at 80-socket resolution
 such a figure reconstructs a user's treatment geography, and treatment geography
 implies indication.
@@ -394,13 +394,13 @@ socket simply gets driven more" are indistinguishable, and a rotation optimiser
 trained on the difference is fitting noise.
 
 The prior favours position mattering. Four mechanisms in the thermal work make
-socket position load-bearing, and in every case the CFD **designs to worst case
+socket position load-bearing, and in every case the [CFD](GLOSSARY.md#cfd) **designs to worst case
 rather than resolving per position** — correct for a safety limit, and precisely
 why it cannot answer an aging question:
 
 1. **Zone power map.** NP-THERM-CFD-001 §4 distributes heat per the zone power
-   map and designs the worst-case (highest-flux) zone: 0.10–0.15 W/cm² at T1
-   standard, 0.25–0.35 W/cm² at the T2 1170 zone.
+   map and designs the worst-case (highest-flux) zone: 0.10–0.15 W/cm² at [T1](GLOSSARY.md#t1)
+   standard, 0.25–0.35 W/cm² at the [T2](GLOSSARY.md#t2) 1170 zone.
 2. **Perfusion.** Pennes blood perfusion is the heat sink and varies by scalp
    region; the CFD sweeps it as a `{low, mid, high}` band, not a per-socket map.
 3. **Bezel standoff.** Optical modules stand 0.6–1.0 mm off the scalp; electrode
@@ -453,7 +453,7 @@ describes what the schema *may* carry, not what any given device *does* carry.
 **Expiry is enforced in firmware by a build-time constant**, after which the
 extended fields are not populated. It is deliberately *not* a server-side
 collection flag: a flag that must be actively flipped off is a flag that stays
-on. The device stops producing the data; the fleet DB does not merely stop
+on. The device stops producing the data; the [fleet DB](GLOSSARY.md#fleet-database) does not merely stop
 asking for it.
 
 **Nothing is retroactive.** Data already collected cannot be un-collected. This
@@ -530,9 +530,9 @@ This is the right structure, and not merely a softer one. The extended set is a
 materially new category of SHDR content: an 80-socket duty map is
 treatment-geography data, and the programme's own precedent classes far weaker
 signals as health-adjacent — CLAUDE.md §5.1 holds that *a per-device count of
-anonymisation validate-failures* is health-adjacent under WA MHMD / GDPR Art. 9
+anonymisation validate-failures* is health-adjacent under WA [MHMD](GLOSSARY.md#mhmd) / [GDPR](GLOSSARY.md#gdpr) Art. 9
 because it weakly signals something about the wearer. A duty map is a much
-stronger signal than a failure count. Folding that into warranty registration
+stronger signal than a failure count. Folding that into [warranty registration](GLOSSARY.md#warranty-registration)
 would have been bundled consent for a purpose the registrant never contemplated.
 A separate, affirmative, granular, revocable opt-in with a stated benefit is what
 the same reasoning asks for.
@@ -644,7 +644,7 @@ column that would restore per-patient attribution on a shared device, and a
 column named `session_tag` or `anon_session_tag` would **not** be caught by
 `PII-01`'s current patterns. It is correctly absent from the schema today
 (verified), but nothing stops it being added. **OI-MODID-07** proposes extending
-the pattern list to close that. Note the tag is designed so *NeurOne* cannot
+the pattern list to close that. Note the tag is designed so *[NeurOne](GLOSSARY.md#neurone)* cannot
 cross-reference it — but the *clinic* holds the mapping, and the clinic is the
 party whose consent is standing in for the patient's here, so the tag's presence
 would matter even though NeurOne could not resolve it alone.
@@ -670,7 +670,7 @@ already gives (CLAUDE.md §6.2 L3).
 Opt-in buys consent legitimacy and costs statistical generalisability, and the
 review gate must account for it rather than discover it afterwards.
 
-The characterisation cohort is **self-selected**. Opted-in devices plausibly
+The [characterisation cohort](GLOSSARY.md#characterisation-cohort) is **self-selected**. Opted-in devices plausibly
 differ systematically from the fleet: more engaged owners, heavier users, a
 different clinic-to-home mix, possibly a different protocol mix. Any of those
 correlates with socket duty, which is the exact covariate the §7.4 model

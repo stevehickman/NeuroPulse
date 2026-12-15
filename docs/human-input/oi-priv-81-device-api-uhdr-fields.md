@@ -4,19 +4,19 @@
 
 **From:** the session working `OI-PRIV-42`
 
-**To:** the principal
+**To:** [the principal](../GLOSSARY.md#the-principal)
 
 **GitHub issue:** [#1105](https://github.com/stevehickman/NeuroPulse/issues/1105)
 
 ## What is already decided
 
-`CLAUDE.md` §5.1: NeurOne never accesses UHDR (User Health Data Record), and a field that may tell us something about
+`CLAUDE.md` §5.1: [NeurOne](../GLOSSARY.md#neurone) never accesses [UHDR](../GLOSSARY.md#uhdr) (User Health Data Record), and a field that may tell us something about
 the person is UHDR. `docs/reference/data-architecture-detail.md` §5.1 lists what UHDR holds. That list includes
-session timestamps and duration, protocol parameters used, closed-loop adaptation events, PBM dose per zone,
-neurofeedback scores and the HRV time series. The in-session electrode impedance check and everything derived from it
+session timestamps and duration, protocol parameters used, closed-loop adaptation events, [PBM](../GLOSSARY.md#pbm) dose per zone,
+[neurofeedback](../GLOSSARY.md#neurofeedback) scores and the [HRV](../GLOSSARY.md#hrv) time series. The in-session [electrode impedance](../GLOSSARY.md#electrode-impedance) check and everything derived from it
 was ruled UHDR on 2026-11-23 (`OI-PRIV-40`).
 
-On 2026-11-27 the user chose to make the simulator's device API strict. It now sends no UHDR value
+On 2026-11-27 the user chose to make the simulator's device [API](../GLOSSARY.md#api) strict. It now sends no UHDR value
 (`NP-SIM-FW-001` `REQ-SIMFW-31`, `OI-PRIV-42`):
 
 - `SESSION_COMPLETE` is `{session_id, uhdr_written}`.
@@ -26,7 +26,7 @@ The simulator has no NP-API-001 §2.3 gate, so a gated field has nothing to pass
 
 ## The conflict
 
-NP-API-001 Rev 1 (`docs/np_api_001.md`) is the T2 WebSocket session-control API. It lists fields that §5.1 classes
+NP-API-001 Rev 1 (`docs/np_api_001.md`) is the [T2](../GLOSSARY.md#t2) WebSocket session-control API. It lists fields that §5.1 classes
 UHDR:
 
 | Message | Field | §5.1 classes it as | NP-API-001 says |
@@ -34,10 +34,10 @@ UHDR:
 | `SESSION_COMPLETE` (§4.3) | `duration_s` | session duration | ungated |
 | `TELEMETRY` (§4.4) | `ts_ms`, `elapsed_s` | session timestamps and duration | ungated |
 | `TELEMETRY` (§4.4) | `impedance_ok` | the in-session impedance check (`OI-PRIV-40`) | ungated |
-| `TELEMETRY` (§4.4) | `bes_charge_uc_cm2` | protocol parameters used (the commanded dose) | ungated |
+| `TELEMETRY` (§4.4) | `bes_charge_uc_cm2` | protocol parameters used (the [commanded dose](../GLOSSARY.md#commanded-dose)) | ungated |
 | `TELEMETRY` (§4.4) | `adaptation_events_since_last` | closed-loop adaptation events | ungated |
 | `TELEMETRY` (§4.4) | `pbm_dose_j_cm2` | PBM dose per zone | ungated (its privacy note leaves it out) |
-| `TELEMETRY` (§4.4) | `eeg_bands`, `hrv_rmssd_ms`, `coherence_x100` | EEG, HRV | behind the §2.3 three-condition gate |
+| `TELEMETRY` (§4.4) | `eeg_bands`, `hrv_rmssd_ms`, `coherence_x100` | [EEG](../GLOSSARY.md#eeg), HRV | behind the §2.3 three-condition gate |
 
 `hub_temp_c` is the hub's temperature. It is off the scalp, but no demonstration on file shows that it carries no
 user biology (`OI-NVRAM-24`). The simulator sends it as `null`.
@@ -66,8 +66,8 @@ because protection only goes up (`CLAUDE.md` §5.1).
 
 ## Answer (2026-12-06)
 
-The principal chose **A, strict**, with option B kept as a separate open item rather than refused: a gated,
-end-to-end encrypted live stream for clinical monitoring is `OI-PRIV-91`. NP-API-001 §4.3 and §4.4 now give
+The principal chose **A, strict**, with option B kept as a separate [open item](../GLOSSARY.md#open-item) rather than refused: a gated,
+[end-to-end encrypted](../GLOSSARY.md#e2e) live stream for clinical monitoring is `OI-PRIV-91`. NP-API-001 §4.3 and §4.4 now give
 `SESSION_COMPLETE` as `{session_id, uhdr_written}` and `TELEMETRY` as `{session_id, phase, hub_temp_c}`, with the other
 fields retired in place, matching `REQ-SIMFW-31`. Two findings from reading NP-API-001 again were raised at the same
 time: the cloud-proxy endpoint runs through NeurOne infrastructure (`OI-PRIV-92`), and the direct-LAN endpoint is plain

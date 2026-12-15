@@ -1,8 +1,8 @@
 # The Depot: NeurOne mail-in service
 
-**Status:** DRAFT, written from the service network design on 2026-12-01 and awaiting review by the service owner, who is the principal (CEO). The scope, training and equipment are the design's; anything marked *interim* is routing guidance, not an approved procedure. Partners should not rely on it until that review is done.
+**Status:** DRAFT, written from the service network design on 2026-12-01 and awaiting review by the service owner, who is [the principal](../GLOSSARY.md#the-principal) (CEO). The scope, training and equipment are the design's; anything marked *interim* is routing guidance, not an approved procedure. Partners should not rely on it until that review is done.
 
-**For:** warranty owners and clinics who send a helmet to NeurOne, and partners who route one there. Read `service-network-overview.md`
+**For:** [warranty owners](../GLOSSARY.md#warranty-owner) and clinics who send a helmet to [NeurOne](../GLOSSARY.md#neurone), and partners who route one there. Read `service-network-overview.md`
 first for the rules every tier follows.
 
 ## What the Depot handles
@@ -12,14 +12,14 @@ The Depot does every task in the network and is the place of last resort.
 | Task | Notes |
 |------|-------|
 | Everything tiers A, B and C do | Done in-house |
-| Precision magnetometer (fluxgate) calibration | Not done by partners |
+| Precision magnetometer ([fluxgate](../GLOSSARY.md#fluxgate-magnetometer)) calibration | Not done by partners |
 | Swap for a helmet under warranty or contract | An equivalent unit (Home for Home, Pro for Pro). There is **no loaner program** (ruled 2026-12-10). The warranty period runs from the original purchase and does not restart |
 | Anything a partner could not finish | Including all unresolved safety questions |
-| Pro (T2) work that needs a hub swap inside the same device family | If a Pro configuration needs a hub variant |
+| Pro ([T2](../GLOSSARY.md#t2)) work that needs a hub swap inside the same device family | If a Pro configuration needs a hub variant |
 
 ## What the Depot does **not** do
 
-- It does not convert a Home (T1) helmet into a Pro (T2) helmet, and no service tool writes a unit's tier identity. Pro is built as Pro.
+- It does not convert a Home ([T1](../GLOSSARY.md#t1)) helmet into a Pro (T2) helmet, and no service tool writes a unit's [tier identity](../GLOSSARY.md#tier-identity). Pro is built as Pro.
   Moving up means buying a new unit; the owner's modules carry over by the ordinary module swap.
 - It does not read, hold or recover a person's health data. The data is sealed under the person's own key, which NeurOne does not have.
   A storage fault is a hardware swap; the person restores from their own backup.

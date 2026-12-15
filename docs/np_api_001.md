@@ -16,7 +16,7 @@
 
 **Approved By:** TBD (Privacy Lead sign-off required before external publication)
 
-**References:** NP-INT-FHIR-001 Rev 1, NP-PRIV-REM-001 Rev 1 (STEP-15), NP-LEGAL-BAA-001 Rev 1, np_npps_ref_001.md, NP-SW-001 Rev 1, NP-APP-TELEMETRY-001 Rev 2
+**References:** [NP-INT-FHIR-001](np_int_fhir_001.md) Rev 1, [NP-PRIV-REM-001](np_priv_rem_001.md) Rev 1 (STEP-15), [NP-LEGAL-BAA-001](np_legal_baa_001.md) Rev 1, np_npps_ref_001.md, [NP-SW-001](np_sw_001.md) Rev 1, [NP-APP-TELEMETRY-001](np_app_telemetry_001.md) Rev 2
 
 **Related Issues:** —
 
@@ -32,20 +32,20 @@
 
 ## §1 Purpose and Scope
 
-The NeurOne T2 Clinical Scripting API enables authorised researchers and clinicians to:
-- Send a custom NPPS session protocol, sealed, to a patient's NeurOne app, which compiles it, shows it to the patient and
+The [NeurOne](GLOSSARY.md#neurone) [T2](GLOSSARY.md#t2) Clinical Scripting [API](GLOSSARY.md#api) enables authorised researchers and clinicians to:
+- Send a custom [NPPS](GLOSSARY.md#npps) [session protocol](GLOSSARY.md#session-protocol), sealed, to a patient's NeurOne app, which compiles it, shows it to the patient and
   signs it on the patient's own device (§3.1)
-- Follow a live session's progress (phase only, no UHDR, §4.4) via WebSocket, in the room
-- Receive the session data the patient granted, sealed by the patient's app, and build FHIR R4 resources from it on the
+- Follow a live session's progress (phase only, no [UHDR](GLOSSARY.md#uhdr), §4.4) via WebSocket, in the room
+- Receive the session data the patient granted, sealed by the patient's app, and build [FHIR](GLOSSARY.md#fhir) R4 resources from it on the
   clinic's side (§3.4)
-- Query SHDR device health metrics for fleet monitoring
+- Query [SHDR](GLOSSARY.md#shdr) device health metrics for fleet monitoring
 
 ~~Upload and compile custom NPPS session protocols to a patient's NeurOne T2 device~~ and ~~Retrieve FHIR R4-formatted
-session outcome data~~ were retired 2026-12-08 (the principal, `OI-PRIV-96`, option A): a NeurOne server compiled the
+session outcome data~~ were retired 2026-12-08 ([the principal](GLOSSARY.md#the-principal), `OI-PRIV-96`, option A): a NeurOne server compiled the
 first and served the second from data it could read (§3).
 
 **This is not a consumer API.** Every API key holder must:
-1. Have an active Business Associate Agreement (BAA, NP-LEGAL-BAA-001) on file before key issuance. Which party is the
+1. Have an active [Business Associate Agreement](GLOSSARY.md#baa) (BAA, NP-LEGAL-BAA-001) on file before key issuance. Which party is the
    covered entity and which the business associate, now that NeurOne holds T2 health data only as ciphertext with no key
    (§3.0), is put to counsel (`OI-PRIV-99`)
 2. Receive Privacy Lead approval for their intended use case
@@ -61,20 +61,20 @@ This document is a G1 gate deliverable per NP-COORD-001 and NP-PRIV-REM-001 STEP
 
 - **Prerequisite:** executed BAA on file; Privacy Lead approval; clinical tier assignment documented
 - **Key format:** 256-bit cryptographically random, encoded as 64-character lowercase hex
-- **HTTP header:** `Authorization: Bearer NP-T2-{64-hex-chars}`
+- **[HTTP](GLOSSARY.md#http) header:** `Authorization: Bearer NP-T2-{64-hex-chars}`
 - **Expiry:** 90 days from issuance; enforced at API gateway; expired keys return `401 INVALID_KEY`
 - **Rotation:** issuer provides new key; 7-day grace period for old key; old key revoked after grace period
 - **Revocation:** immediate; in-flight requests with revoked key return `401 INVALID_KEY`
-- **Key storage requirement:** keys must never be stored in client source code; key vault required (e.g. HashiCorp Vault, AWS Secrets Manager, environment variable injection at runtime)
+- **Key storage requirement:** keys must never be stored in client source code; key vault required (e.g. HashiCorp Vault, [AWS](GLOSSARY.md#aws) Secrets Manager, environment variable injection at runtime)
 
 ### 2.2 Clinical Access Tiers
 
 | Tier | Fee | UHDR elements accessible via API | BAA required |
 |------|-----|-----------------------------------|--------------|
 | Monitor | $49/patient/month | Session timestamps, duration, protocol parameters only | Yes |
-| Assess | $149/patient/month | + EEG band power ratios, neurofeedback scores, dose logs (J/cm², mC) | Yes |
-| Full Clinical | $299/patient/month | + HRV RMSSD, coherence score, adaptation events, outcome logs | Yes |
-| Research | $599/study/month | IRB-defined minimum; k≥10 anonymisation; no patient IDs | Yes + IRB |
+| Assess | $149/patient/month | + [EEG](GLOSSARY.md#eeg) band power ratios, [neurofeedback](GLOSSARY.md#neurofeedback) scores, dose logs (J/cm², mC) | Yes |
+| Full Clinical | $299/patient/month | + [HRV](GLOSSARY.md#hrv) [RMSSD](GLOSSARY.md#rmssd), coherence score, adaptation events, outcome logs | Yes |
+| Research | $599/study/month | IRB-defined minimum; k≥10 anonymisation; no patient IDs | Yes + [IRB](GLOSSARY.md#irb) |
 
 **The tier is enforced on the patient's device, not by this API** (2026-12-08, `OI-PRIV-96`). The patient's app seals
 to a clinician only the elements the grant's use cases need (`docs/reference/consent-engine.md` `REQ-CONSENT-15`), so
@@ -132,12 +132,12 @@ patient's side of §3.0, in the shared core and the consent store (`docs/referen
 built:** the server, the clinician's tool and the rest of §3 (`OI-PRIV-100`). Which party the BAA casts as covered entity under this design is for counsel
 (`OI-PRIV-99`).
 
-**Base URL:** `https://api.neurone.life/t2/v1`
+**Base [URL](GLOSSARY.md#url):** `https://api.neurone.life/t2/v1`
 
 All requests require:
 - `Authorization: Bearer NP-T2-{key}` header
 - `Content-Type: application/json` (for POST/PUT)
-- TLS 1.3 (no TLS 1.2 fallback permitted)
+- [TLS](GLOSSARY.md#tls) 1.3 (no TLS 1.2 fallback permitted)
 
 Rate limits apply globally (see §7).
 
@@ -156,11 +156,11 @@ Rate limits apply globally (see §7).
 - **The clinician's tool** (the NeurOne clinician app, or clinic software built on the shared core) makes the
   clinician's pair on the clinician's device, and the private half never leaves it.
 - Sealing, signing and their primitives are the shared core's (`CLAUDE.md` §22), `common/npps-core/src/mailbox.rs`:
-  HPKE (RFC 9180) with X25519, HKDF-SHA256 and AES-128-GCM for sealing, and Ed25519 (RFC 8032) for signing, the suite
+  [HPKE](GLOSSARY.md#hpke) ([RFC 9180](GLOSSARY.md#rfc-9180)) with [X25519](GLOSSARY.md#x25519), HKDF-SHA256 and AES-128-GCM for sealing, and [Ed25519](GLOSSARY.md#ed25519) ([RFC 8032](GLOSSARY.md#rfc-8032)) for signing, the suite
   the core already uses, with no new crate (the principal, 2026-12-08, `OI-PRIV-100` (1)).
 
 **Key exchange at the grant (item (vi))** (the principal, 2026-12-08, `OI-PRIV-100` (2)). The patient grants in the
-room, with their presence established (`REQ-CONSENT-29` (b)). ~~The two devices exchange public keys there, by QR code.
+room, with their presence established (`REQ-CONSENT-29` (b)). ~~The two devices exchange public keys there, by [QR code](GLOSSARY.md#qr-code).
 Where only one side can scan, the keys that come back through the server are confirmed by a check code derived from
 both keys, compared on both screens before the grant is saved.~~ The exchange needs one camera, the patient's:
 
@@ -351,7 +351,7 @@ Timestamps in returned observations are rounded to **day precision** — never f
 
 ### 3.5 Diagnostic report — built by the clinician's tool
 
-The clinician's tool builds the weekly NP-DiagnosticReport (one per ISO week, NP-INT-FHIR-001 §6) from the §3.4
+The clinician's tool builds the weekly NP-DiagnosticReport (one per [ISO](GLOSSARY.md#iso) week, NP-INT-FHIR-001 §6) from the §3.4
 messages it has decrypted. The API has no endpoint for it.
 
 **Rev 1 text, retired 2026-12-08 (`OI-PRIV-96`), kept:** ~~FHIR Diagnostic Report — `GET
@@ -401,7 +401,7 @@ Poll `GET /export-jobs/{id}` for status. Download link valid 1 hour when ready.~
 
 ### 3.8 Audit Log — `GET /audit`
 
-Returns the caller's own API audit log entries. Query parameters: `from`, `to` (ISO 8601 datetimes), `_count` (max 1,000).
+Returns the caller's own API audit log entries. Query parameters: `from`, `to` ([ISO 8601](GLOSSARY.md#iso-8601) datetimes), `_count` (max 1,000).
 An entry names a queue, never a patient: ~~`patient_token`~~ is retired 2026-12-08 (`OI-PRIV-96`), with the endpoints it
 named.
 
@@ -434,10 +434,10 @@ named.
 
 **The socket carries the `CLAUDE.md` §23 secure channel, and nothing outside it (the principal, 2026-12-07, `OI-PRIV-93`,
 option B).** `ws://` is framing only. Every WebSocket message is a record of the `OI-SIMFW-71` channel, the same channel
-the helmet speaks over Bluetooth and USB-C (`docs/human-input/oi-simfw-71-secure-channel-design.md`). The first
+the helmet speaks over [Bluetooth](GLOSSARY.md#bluetooth) and [USB-C](GLOSSARY.md#usb-c) (`docs/human-input/oi-simfw-71-secure-channel-design.md`). The first
 connection pairs with the code printed on the helmet, and every later connection opens a fresh session. Each message
 listed in §4.3 travels inside it. The keys are held by the two ends and never by NeurOne. A client speaks the channel
-through the shared core (`CLAUDE.md` §22: its C ABI or WebAssembly), never through its own implementation. The helmet
+through the shared core (`CLAUDE.md` §22: its C [ABI](GLOSSARY.md#abi) or [WebAssembly](GLOSSARY.md#webassembly)), never through its own implementation. The helmet
 refuses anything that is not a record of a paired session. **Not built:** the channel (`OI-SIMFW-71`) and any network
 path on the hub, either Wi-Fi (`OI-FWHUB-43`) or wired through a USB-C Ethernet adapter (`OI-FWHUB-44`). Until both
 exist, this endpoint does not exist.
@@ -449,7 +449,7 @@ exist, this endpoint does not exist.
 ### 4.2 Client Roles
 
 - `controller` — sends session commands; receives telemetry and fault events
-- `display` — receives session state broadcasts (for clinical monitoring UIs)
+- `display` — receives session state broadcasts (for clinical monitoring [UIs](GLOSSARY.md#ui))
 
 ### 4.3 Message Types
 
@@ -457,10 +457,10 @@ exist, this endpoint does not exist.
 |------|-----------|-----------------|
 | `CLIENT_HELLO` | Client → Server | `{ "role": "controller", "version": "1.0" }` |
 | `CONNECTED` | Server → Client | `{ "version": "1.4.2", "capabilities": [...] }` |
-| `SESSION_START` | Controller → Hub | `{ "signed_descriptor_b64": "...", "patient_token": "..." }` — Ed25519 verified by hub before any GPIO enable |
+| `SESSION_START` | Controller → Hub | `{ "signed_descriptor_b64": "...", "patient_token": "..." }` — Ed25519 verified by hub before any [GPIO](GLOSSARY.md#gpio) enable |
 | `SESSION_PAUSE` | Controller → Hub | `{}` |
 | `SESSION_STOP` | Controller → Hub | `{}` |
-| ~~`ZONE_CONFIG`~~ | ~~Controller → Hub~~ | **Retired 2026-12-06 (`OI-PRIV-90`): the hub has no such command.** It finds its zone modules itself, by UID auto-inventory (`np_module_map`, NP-HW-HUB-001 §9.1), and an app cannot install one. A zone layout travels only inside the signed `SESSION_START`. The row was unsigned beside it, so a controller could change zones outside the signed protocol. Was ~~`{ "zone_id": 1, "config": {...} }`~~ |
+| ~~`ZONE_CONFIG`~~ | ~~Controller → Hub~~ | **Retired 2026-12-06 (`OI-PRIV-90`): the hub has no such command.** It finds its [zone modules](GLOSSARY.md#zone-module) itself, by [UID](GLOSSARY.md#uid) auto-inventory (`np_module_map`, NP-HW-HUB-001 §9.1), and an app cannot install one. A zone layout travels only inside the signed `SESSION_START`. The row was unsigned beside it, so a controller could change zones outside the signed protocol. Was ~~`{ "zone_id": 1, "config": {...} }`~~ |
 | ~~`ACCESSORY_CONFIG`~~ | ~~Controller → Hub~~ | **Retired 2026-12-06 (`OI-PRIV-90`): the hub has no such command.** An accessory is hardware the hub detects on its accessory slots (`task_module_detect`, NP-FW-HUB-001), not a state an app sets; `visible` had meaning only in the simulator's 3D view. Was ~~`{ "name": "intranasal_probe", "visible": true }`~~ |
 | `TELEMETRY` | Hub → Controller | See §4.4 — ≥10 Hz during active session |
 | `FAULT` | Hub → Controller | `{ "fault_code": "CHARGE_DENSITY_LIMIT", "module": "SW01-M03", "session_id": "..." }` |
@@ -492,8 +492,8 @@ simulator (`NP-SIM-FW-001` `REQ-SIMFW-31`).
 |-------|----------------|-----|
 | ~~`ts_ms`~~, ~~`elapsed_s`~~ | Session time stamps and duration | ~~ungated~~ |
 | ~~`impedance_ok`~~ | The in-session impedance check (`OI-PRIV-40`) | ~~ungated~~ |
-| ~~`bes_charge_uc_cm2`~~ | Protocol parameters used (the commanded dose) | ~~ungated~~ |
-| ~~`pbm_dose_j_cm2`~~ | PBM dose per zone | ~~ungated~~ |
+| ~~`bes_charge_uc_cm2`~~ | Protocol parameters used (the [commanded dose](GLOSSARY.md#commanded-dose)) | ~~ungated~~ |
+| ~~`pbm_dose_j_cm2`~~ | [PBM](GLOSSARY.md#pbm) dose per zone | ~~ungated~~ |
 | ~~`adaptation_events_since_last`~~ | Closed-loop adaptation events | ~~ungated~~ |
 | ~~`eeg_bands`~~, ~~`hrv_rmssd_ms`~~, ~~`coherence_x100`~~ | EEG, neurofeedback and HRV values | ~~behind the §2.3 gate, evaluated at session start~~ |
 
@@ -503,7 +503,7 @@ is running, paused or stopped is sent.
 ### 4.5 Connection Lifecycle
 
 - **Heartbeat:** 30-second server → client ping; client must pong within 10 s or connection is closed
-- **Reconnect:** exponential backoff (1 s, 2 s, 4 s, 8 s, max 30 s); session continues on hub in Autonomous operation (autonomous) regardless of WebSocket connectivity
+- **Reconnect:** exponential backoff (1 s, 2 s, 4 s, 8 s, max 30 s); session continues on hub in [Autonomous operation](GLOSSARY.md#autonomous) (autonomous) regardless of WebSocket connectivity
 - **Session persistence:** hub runs session to completion even if all WebSocket connections drop; UHDR is written on-device
 
 ---
@@ -521,7 +521,7 @@ See NP-INT-FHIR-001 Rev 1 for full resource profiles. Summary:
 
 **Prohibited FHIR resource types:** RelatedPerson, Coverage, Claim, Condition, MedicationRequest, ImagingStudy, AllergyIntolerance.
 
-**Data minimisation:** the patient's app seals only the elements the grant's use cases need (§2.3), and the clinician's tool builds resources to these profiles on the clinic's side (§3.4). No NeurOne server builds or holds one (2026-12-08, `OI-PRIV-96`). Was ~~the FHIR API enforces HIPAA minimum necessary — only the elements required for the stated clinical tier use case are returned~~.
+**Data minimisation:** the patient's app seals only the elements the grant's use cases need (§2.3), and the clinician's tool builds resources to these profiles on the clinic's side (§3.4). No NeurOne server builds or holds one (2026-12-08, `OI-PRIV-96`). Was ~~the FHIR API enforces [HIPAA](GLOSSARY.md#hipaa) minimum necessary — only the elements required for the stated clinical tier use case are returned~~.
 
 ---
 
@@ -560,7 +560,7 @@ Audit logs are retained for 7 years (HIPAA minimum). Callers can retrieve their 
 
 ### 6.4 Research tier anonymisation
 
-Research tier responses use on-device anonymisation (NP-FW-ANON-001 Rev 1): k-anonymity k≥10, l-diversity l≥3, differential privacy ε≤1.0, δ≤10⁻⁵. NeurOne never processes raw UHDR — anonymisation is performed entirely on-device; only the anonymised extract is transmitted. NP-ANON-CERT-[study_id] (signed Expert Determination certification) required before each study descriptor is deployed (NP-PRIV-REM-001 STEP-32).
+Research tier responses use on-device anonymisation (NP-FW-ANON-001 Rev 1): [k-anonymity](GLOSSARY.md#k-anonymity) k≥10, l-diversity l≥3, differential privacy ε≤1.0, δ≤10⁻⁵. NeurOne never processes raw UHDR — anonymisation is performed entirely on-device; only the anonymised extract is transmitted. NP-ANON-CERT-[study_id] (signed Expert Determination certification) required before each [study descriptor](GLOSSARY.md#study-descriptor) is deployed (NP-PRIV-REM-001 STEP-32).
 
 ---
 
@@ -610,9 +610,9 @@ All error responses: `{ "np_error_code": "...", "message": "...", "request_id": 
 ## §9 Security Requirements
 
 1. **TLS 1.3 mandatory** — all REST connections; no TLS 1.2 fallback; permitted cipher suites: TLS_AES_256_GCM_SHA384, TLS_CHACHA20_POLY1305_SHA256. The WebSocket session socket (§4) is encrypted by the `CLAUDE.md` §23 secure channel instead, end to end between client and helmet (2026-12-07, `OI-PRIV-93`)
-2. **Certificate pinning** — REST clients pin the NeurOne intermediate CA certificate (SPKI SHA-256 hash); implementation pattern per NP-PRIV-ANALYSIS-002 LOW-11. ~~Hub WebSocket clients pin the NeurOne intermediate CA~~: retired 2026-12-07 (`OI-PRIV-92`, `OI-PRIV-93`). The cloud proxy is gone, and a session-socket client trusts the helmet through the secure channel's pairing, not a NeurOne CA
+2. **[Certificate pinning](GLOSSARY.md#certificate-pinning)** — REST clients pin the NeurOne intermediate CA certificate ([SPKI](GLOSSARY.md#spki) [SHA-256](GLOSSARY.md#sha-256) hash); implementation pattern per NP-PRIV-ANALYSIS-002 LOW-11. ~~Hub WebSocket clients pin the NeurOne intermediate CA~~: retired 2026-12-07 (`OI-PRIV-92`, `OI-PRIV-93`). The cloud proxy is gone, and a session-socket client trusts the helmet through the secure channel's pairing, not a NeurOne CA
 3. **Key vault required** — API keys must never be stored in source code, config files, or logs; key vault injection at runtime required for all automated callers
-4. **Independent security audit** — NP-SEC-PENTEST-002 scope and execution required before any external clinical API key is issued; audit must cover: authentication bypass, ~~UHDR gate bypass~~ queue capability bypass and cross-clinic queue access, rate-limit bypass, key expiry bypass, SPI injection via WebSocket
+4. **Independent security audit** — NP-SEC-PENTEST-002 scope and execution required before any external clinical API key is issued; audit must cover: authentication bypass, ~~UHDR gate bypass~~ queue capability bypass and cross-clinic queue access, rate-limit bypass, key expiry bypass, [SPI](GLOSSARY.md#spi) injection via WebSocket
 5. **CI boundary enforcement** — the following must have automated tests in the API server's CI pipeline:
    - Expired key returns `401` (not `200`)
    - 1,001st request in one hour returns `429`
@@ -620,7 +620,7 @@ All error responses: `{ "np_error_code": "...", "message": "...", "request_id": 
    - A message that is not the fixed message size is refused (`400 MESSAGE_SIZE_MISMATCH`)
    - No log line holds a client address
    - Retired 2026-12-08 (`OI-PRIV-96`), the gate having moved to the patient's device, where the app's own tests carry them: ~~`UHDR_ACCESS_DENIED` returned when any of the three gate conditions is false~~; ~~Bulk export with standard key returns `403 BULK_EXPORT_CREDENTIAL_REQUIRED`~~; ~~Consent withdrawal propagates to `403` within one request cycle~~ (in the app: nothing is sealed after a revocation, and the queues are closed)
-6. **SBOM** — all API server dependencies included in NP-SBOM-001 (Year 2, before 510(k) submission)
+6. **[SBOM](GLOSSARY.md#sbom)** — all API server dependencies included in NP-SBOM-001 (Year 2, before [510(k)](GLOSSARY.md#510k) submission)
 
 ---
 
@@ -634,7 +634,7 @@ All error responses: `{ "np_error_code": "...", "message": "...", "request_id": 
 | OI-API-04 | Research tier: define IRB protocol ID validation API flow with institutional IRB offices | Clinical | Month 9 |
 | ~~OI-API-05~~ | ~~Specify webhook push model for session-complete notifications (§3.2 `notify_webhook_url`) — HMAC-SHA256 signature on webhook payload~~ **Retired 2026-12-08 (`OI-PRIV-96`):** a session-complete push would tell the server when a session ran. The clinic learns it from the day's sealed message (§3.2, §3.4) | Engineering | — |
 | OI-API-06 | FHIR Subscription resource support for real-time observation streaming — Full Clinical tier; FHIR R4 Subscription backport. **Waits on `OI-PRIV-94` (2026-12-07):** real-time observations to a remote clinician are a remote live stream, which is not decided; `OI-PRIV-94` is dormant until a named use case needs a remote live view (the principal, 2026-12-07, option B), and this item is dormant with it | Engineering | Month 12 |
-| ~~OI-API-07~~ | ~~LSL streaming endpoint specification — used by T2 research integration; reference NP-INT-FHIR-001 §5~~ **Retired 2026-12-07 (`OI-PRIV-91`):** this API has no LSL endpoint. LSL is published by the NeurOne app in the room onto the clinic's network (`docs/reference/consent-engine.md` §6.5, `REQ-CONSENT-29` (e)) | Engineering | — |
+| ~~OI-API-07~~ | ~~[LSL](GLOSSARY.md#lsl) streaming endpoint specification — used by T2 research integration; reference NP-INT-FHIR-001 §5~~ **Retired 2026-12-07 (`OI-PRIV-91`):** this API has no LSL endpoint. LSL is published by the NeurOne app in the room onto the clinic's network (`docs/reference/consent-engine.md` §6.5, `REQ-CONSENT-29` (e)) | Engineering | — |
 
 ---
 

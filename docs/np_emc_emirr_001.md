@@ -16,7 +16,7 @@
 
 **Approved By:** — (pending EE Lead review; the procedure's owner is the owner of `OI-EMCCAV-01`)
 
-**References:** `NP-EMC-CAV-001` §4.1, §4.2, §5.1, §5.2, §5.4, §9 item 3, §10 (`OI-EMCCAV-01`); `scripts/check-cavity-q.ts` (`fieldLimit()`, `emirrSensitivity()`); `NP-DRV-SHELL-002` §9.1 (`SH2-DRC-16`); `NP-FW-MMSOCK-001` §3.4 (EEG path PGA gain ×24); `NP-HW-EEGNET-001` §6.3 (`REQ-NET-17`, 1 kΩ series R, T1); CLAUDE.md §3 modality ③ (ADS1299, 500 Hz); `NP-CONV-001` §4, §7.1; TI SBOA128 *EMI Rejection Ratio of Operational Amplifiers* (EMIRR definition and 100 mV_P convention); IEC 61967-4 (conducted-emission 1 Ω / 150 Ω method — injection-network practice only, not a limit)
+**References:** [`NP-EMC-CAV-001`](np_emc_cav_001.md) §4.1, §4.2, §5.1, §5.2, §5.4, §9 item 3, §10 (`OI-EMCCAV-01`); [`scripts/check-cavity-q.ts`](../scripts/check-cavity-q.ts) (`fieldLimit()`, `emirrSensitivity()`); [`NP-DRV-SHELL-002`](np_drv_shell_002.md) §9.1 (`SH2-DRC-16`); [`NP-FW-MMSOCK-001`](np_fw_mmsock_001.md) §3.4 (EEG path PGA gain ×24); [`NP-HW-EEGNET-001`](np_hw_eegnet_001.md) §6.3 (`REQ-NET-17`, 1 kΩ series R, T1); [CLAUDE.md](../CLAUDE.md) §3 modality ③ (ADS1299, 500 Hz); [`NP-CONV-001`](np_conv_001.md) §4, §7.1; TI SBOA128 *EMI Rejection Ratio of Operational Amplifiers* (EMIRR definition and 100 mV_P convention); [IEC 61967-4](https://webstore.iec.ch/en/publication/64113) (conducted-emission 1 Ω / 150 Ω method — injection-network practice only, not a limit)
 
 **Related Issues:** GitHub Issue #398 (`OI-EMCCAV-01`); GitHub Issue #391 (parent — `REQ-CAV-04`)
 
@@ -32,7 +32,7 @@
 
 > **What this procedure is for, in one paragraph.** `NP-EMC-CAV-001` §5.1 derives `REQ-CAV-01`
 > (**E ≤ 0.5 V/m peak, 420 MHz – 3 GHz**, at the electrode plane) from a chain of five inputs, and one
-> of them — **the ADS1299's EMI rejection ratio, assumed 60 dB** — has no source: TI publishes no
+> of them — **the ADS1299's [EMI](GLOSSARY.md#emi) rejection ratio, assumed 60 [dB](GLOSSARY.md#db)** — has no source: TI publishes no
 > EMIRR for the part. `REQ-CAV-01` moves one decade per 20 dB of it, so the margin behind the Layer 4
 > deletion (`REQ-CAV-04`) rests on a number nobody has measured. This procedure measures it on parts
 > in hand and says exactly how the result re-derives `REQ-CAV-01`. **It has no device pass/fail: its
@@ -44,12 +44,12 @@
 ## 1. Scope
 
 **In scope.** Conducted RF injection into ADS1299 analog inputs, 420 MHz – 3 GHz, and measurement of
-the in-band artifact that RF demodulation produces at the ADC output. Differential-mode (the figure
+the in-band artifact that RF demodulation produces at the [ADC](GLOSSARY.md#adc) output. Differential-mode (the figure
 of record) and common-mode (a check on `NP-EMC-CAV-001` §5.1's model structure, §6.3).
 
 **Out of scope.** Radiated immunity of any assembly; cavity Q (`EMF-1a`–`EMF-1c`); the field at the
-electrode plane (`EMF-1d`); the fluxgates (the other §5.1 victim — separate item, not raised here);
-any IEC 60601-1-2 immunity test. This is a component characterisation that feeds a derivation.
+electrode plane (`EMF-1d`); the [fluxgates](GLOSSARY.md#fluxgate-magnetometer) (the other §5.1 victim — separate item, not raised here);
+any [IEC 60601-1-2](GLOSSARY.md#iec-60601-1-2) immunity test. This is a component characterisation that feeds a derivation.
 
 ## 2. The quantity measured — and why it is not the datasheet convention
 
@@ -63,9 +63,9 @@ So the number the model needs is
 > **EMIRR_NP(f) = 20·log₁₀( V_RF,pk(f) / ΔV_art,pp )**, where ΔV_art,pp is the peak-to-peak
 > **in-band** artifact at the ADC output, **referred to input**, when the RF is keyed on and off.
 
-This differs from TI SBOA128's op-amp convention (CW at 100 mV_P, EMIRR from the **DC offset
-shift**) in one respect that matters: the §3 source is **bursty** (I²C transactions, LED PWM), so what
-reaches the EEG band is the demodulated offset *switching*, which is a peak-to-peak artifact. On/off
+This differs from TI SBOA128's op-amp convention ([CW](GLOSSARY.md#cw) at 100 mV_P, EMIRR from the **DC offset
+shift**) in one respect that matters: the §3 source is **bursty** ([I²C](GLOSSARY.md#i2c) transactions, [LED](GLOSSARY.md#led) [PWM](GLOSSARY.md#pwm)), so what
+reaches the [EEG](GLOSSARY.md#eeg) band is the demodulated offset *switching*, which is a peak-to-peak artifact. On/off
 keying reproduces that directly and makes the result comparable to a µVpp budget without a
 conversion factor. **The SBOA128 figure is also recorded (§7.3)**, so the result can be compared
 with published EMIRR data for other parts; it is not the figure of record.
@@ -76,7 +76,7 @@ with published EMIRR data for other parts; it is not the figure of record.
 |---|---|---|
 | DUT | ADS1299 (the part named in CLAUDE.md §3 modality ③), from stock | The requirement is about this part. Another part's EMIRR is not evidence |
 | Sample size | **≥ 3 devices**, from ≥ 2 date codes where stock allows | One device cannot show part-to-part spread, and `REQ-CAV-01` is set by the worst part, not a typical one. Three is the smallest set that yields a spread at all — **this is a characterisation, not a population claim**; whether a statistical margin is added on top is §8's open question, not decided here |
-| PGA gain | **×24** | The EEG path's gain (`NP-FW-MMSOCK-001` §3.4). EMIRR referred to input is gain-dependent; measuring at a gain the product does not use measures the wrong thing |
+| [PGA](GLOSSARY.md#pga) gain | **×24** | The EEG path's gain (`NP-FW-MMSOCK-001` §3.4). EMIRR referred to input is gain-dependent; measuring at a gain the product does not use measures the wrong thing |
 | Data rate | **500 SPS** | CLAUDE.md §3 modality ③. Sets the digital filter the artifact passes through |
 | Channels | **All eight at the four §5 spot frequencies**; IN1 and IN5 across the full plan | Pin position changes package parasitics, and `REQ-CAV-01` is set by the worst pin. The spot frequencies find the worst pin; if it is neither IN1 nor IN5, it is swept across the full plan too (§6.4) |
 
@@ -86,7 +86,7 @@ with published EMIRR data for other parts; it is not the figure of record.
 
 - Four-layer FR-4 or better, solid ground on layer 2. **50 Ω grounded coplanar waveguide** from an
   edge-launch SMA to within ≤ 2 mm of each injected pin, terminated **at the pin** in a 50 Ω shunt
-  (0402, to AGND through a DC block).
+  (0402, to [AGND](GLOSSARY.md#agnd--pgnd) through a DC block).
   *Why:* the ADS1299 input is not 50 Ω, so without a pin-side termination the RF voltage at the pin
   is set by an unknown mismatch and cannot be stated. The shunt defines V_RF,pk = √(2·P·50 Ω) at the
   pin to within the calibration of §4.3. 2 mm is ≈ λ/27 at 3 GHz (ε_eff ≈ 3.3, λ ≈ 55 mm), short
@@ -97,7 +97,7 @@ with published EMIRR data for other parts; it is not the figure of record.
   50 Ω termination by < 0.05 dB; no inductor and no ferrite, because the fixture must not import a
   filter the product does not have.
 - **No input RC network, no series resistor on the injected pins** (Configuration A, §4.4).
-- ADS1299 supplies from **linear regulators** on the board; SPI, `DRDY#`, START and CLK leave through
+- ADS1299 supplies from **linear regulators** on the board; [SPI](GLOSSARY.md#spi), `DRDY#`, START and CLK leave through
   a bulkhead with **per-line RC filtering, sized so that §6.2 control 2 passes** (the control is the
   requirement; the filter is only the means).
   *Why:* the measured artifact must enter through the pin under test. RF reaching the digital or
@@ -111,7 +111,7 @@ with published EMIRR data for other parts; it is not the figure of record.
 | **DM (figure of record)** | 180° hybrid on INxP / INxN | A single hybrid must cover the band; if none does, use two with an overlap of ≥ 1 point (§5) and record both |
 | **CM** | In-phase power divider on INxP / INxN together | same |
 
-Amplitude and phase imbalance of each hybrid are measured with a VNA across the band and recorded.
+Amplitude and phase imbalance of each hybrid are measured with a [VNA](GLOSSARY.md#vna) across the band and recorded.
 **A DM result is valid only where the hybrid's amplitude imbalance is ≤ 0.5 dB and its phase
 imbalance ≤ 5°.** At those limits the residual CM drive is ≈ 31 dB below the DM drive, so the DM
 figure is contaminated by ≤ 1 dB unless EMIRR_CM is more than ~13 dB below EMIRR_DM — which §6.3
@@ -132,9 +132,9 @@ the limits, the point is recorded and flagged, not used.
 ### 4.4 Configuration B (informational only)
 
 Repeat §6.1 at three frequencies (422 MHz, 1 GHz, 3 GHz) with **1 kΩ in series** at each injected
-pin — the puck resistor of `NP-HW-EEGNET-001` `REQ-NET-17` (T1). **This result is not credited to
+pin — the puck resistor of `NP-HW-EEGNET-001` `REQ-NET-17` ([T1](GLOSSARY.md#t1)). **This result is not credited to
 `REQ-CAV-01`.** The in-tile pickup §5.1 models runs through the N4 path, which carries no such
-resistor, and crediting it would be a change to §5.1's derivation — an EMC decision, not an outcome
+resistor, and crediting it would be a change to §5.1's derivation — an [EMC](GLOSSARY.md#emc) decision, not an outcome
 of this procedure. It is recorded because it bounds how much the EEG-net path differs from the path
 the requirement was derived for.
 
@@ -151,7 +151,7 @@ spot frequencies from `NP-EMC-CAV-001`:
 | 2.58 GHz | first radial (quarter-wave) mode (§4.2) |
 
 *Why 5 %:* the wearer-loaded cavity has Q ≈ 1.3 (`NP-EMC-CAV-001` §6.3), so the field it presents is
-broadband; narrow features in EMIRR can come only from the package and die (bond-wire and ESD-
+broadband; narrow features in EMIRR can come only from the package and die (bond-wire and [ESD](GLOSSARY.md#esd)-
 structure resonances). A 5 % step resolves any feature whose −3 dB width is ≥ 10 %, i.e. Q ≤ 10. A
 sharper feature found between points is chased with a local 1 % sweep (§6.4).
 
@@ -177,7 +177,7 @@ no level approaches the absolute-maximum input rating.
    period, average, and take ΔV_art,pp = (mean over the RF-on half) − (mean over the RF-off half),
    converted to µV **referred to input** (÷ gain).
 4. Average until the detection noise floor (§6.2 step 1) is **≤ 0.1 µVpp RTI** — one tenth of §5.1's
-   1.0 µVpp allocation, so a result at the allocation boundary is resolved with ≥ 20 dB SNR.
+   1.0 µVpp allocation, so a result at the allocation boundary is resolved with ≥ 20 dB [SNR](GLOSSARY.md#snr).
 5. **A point is *resolved* when ΔV_art,pp ≥ 3 σ** of the floor, σ taken from the RF-off control.
    Otherwise it is recorded as *below floor*, with the floor as an upper bound on the artifact — **a
    lower bound on EMIRR, never a value**.
@@ -193,7 +193,7 @@ no level approaches the absolute-maximum input rating.
 ### 6.3 Common-mode figure, and what it tests
 
 Repeat §6.1 with the CM network. §5.1's chain assumes the RF reaches the input **differentially**,
-after a **20 dB** CM→DM conversion (the 110 dB CMRR does not hold at RF). If the part instead
+after a **20 dB** CM→DM conversion (the 110 dB [CMRR](GLOSSARY.md#cmrr) does not hold at RF). If the part instead
 rectifies CM drive directly — at the input ESD structures, before any conversion — the relevant
 figure is EMIRR_CM without the 20 dB, and **the CM path sets `REQ-CAV-01` whenever**
 
@@ -267,7 +267,7 @@ and in-phase divider covering the band (§4.2) · DC blocks · shielded enclosur
 The run produces a test record (raw ADC streams, keying reference, calibration twin data, control
 results, equipment list) filed against `OI-EMCCAV-01`, and a revision of `NP-EMC-CAV-001` that
 substitutes EMIRR_min into §5.1 and `scripts/check-cavity-q.ts`. **The record contains no user data
-of any kind** — a bench component, no wearer — so neither UHDR nor SHDR applies.
+of any kind** — a bench component, no wearer — so neither [UHDR](GLOSSARY.md#uhdr) nor [SHDR](GLOSSARY.md#shdr) applies.
 
 ## 11. Revision history
 

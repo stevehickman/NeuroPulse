@@ -1,15 +1,15 @@
 # Question for the principal, with EE, ME and Firmware: OI-FWHUB-42, the control that starts an Autonomous session
 
 **Status:** DRAFT, not sent. Drafted 2026-12-10, recommending Q1 B, Q2 as proposed, Q3 as drawn and Q4 A. Not a
-controlled document; see `docs/human-input/README.md`.
+[controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1405](https://github.com/stevehickman/NeuroPulse/issues/1405).
 
-**From:** NeurOne Firmware Engineering (`OI-FWHUB-42` in `docs/status/pending-decisions.md`; owning entry
-`NP-FW-HUB-001` §13). Drafted from the 2026-12-10 triage of open items.
+**From:** [NeurOne](../GLOSSARY.md#neurone) Firmware Engineering (`OI-FWHUB-42` in `docs/status/pending-decisions.md`; owning entry
+`NP-FW-HUB-001` §13). Drafted from the 2026-12-10 triage of [open items](../GLOSSARY.md#open-item).
 
 **To:**
-- the principal, on Q1 (which control);
+- [the principal](../GLOSSARY.md#the-principal), on Q1 (which control);
 - EE, ME and Firmware, who confirm Q2 to Q4 and own the build;
 - Clinical or human factors, on the actuation pattern in Q1 and the stop in Q4;
 - the owners of `OI-PRIV-83`, for the overlap named in Q3.
@@ -21,23 +21,23 @@ controlled document; see `docs/human-input/README.md`.
 
 You ruled on 2026-11-23 (`docs/human-input/oi-priv-31-protocol-freshness.md` §1a) that a run control on the helmet starts
 the last loaded protocol with no device connected, as many times as the wearer likes. `CLAUDE.md` §4.6 calls this
-Autonomous mode. None of it is built: a session starts only when an upload is accepted, so nothing runs without a phone,
+[Autonomous mode](../GLOSSARY.md#autonomous). None of it is built: a session starts only when an upload is accepted, so nothing runs without a phone,
 tablet or computer.
 
 Plain form: **which physical control starts the stored protocol, and what must happen each time it does?**
 
 ## 2. What is known (read on `main`, 2026-12-10)
 
-- **The hub has one control today, the control hub's "single rear toggle"** (`docs/reference/hardware-detail.md` §4.1).
+- **The hub has one control today, the [control hub](../GLOSSARY.md#control-hub)'s "single rear toggle"** (`docs/reference/hardware-detail.md` §4.1).
   No document gives it an electrical function, so no pin is named (`NP-FW-HUB-001` §2.6). Three roles are already
   assigned to it or proposed for it:
   - **a 10 s hold clears the pairing table:** built in firmware, with no pin bound (`REQ-FWHUB-103`; `np_pairing_reset.c`);
   - **a 3 s hold opens pairing:** ruled conditionally (`OI-SIMFW-71` design ruling Q3), not built;
-  - **the safety MCU's physical-action input** for enrolling a protocol-signing key: proposed for the toggle or a USB-C
-    plug-in (`OI-FWHUB-49` (d)), and it must be wired to the MCU itself, not reported by the hub.
+  - **the [safety MCU](../GLOSSARY.md#safety-mcu)'s physical-action input** for enrolling a protocol-signing key: proposed for the toggle or a [USB-C](../GLOSSARY.md#usb-c)
+    plug-in (`OI-FWHUB-49` (d)), and it must be wired to the [MCU](../GLOSSARY.md#mcu) itself, not reported by the hub.
 - **The protocol is wiped at every session end** (`REQ-FWHUB-84`, `wipe_session_plaintext`). A kept copy changes that.
 - **Where the copy lives was decided on 2026-12-01 (the user): in helmet flash.** It is not tied to any user, because
-  the helmet cannot tell a guest's upload from a named user's, so it is not UHDR. The proposal is the Config store, never
+  the helmet cannot tell a guest's upload from a named user's, so it is not [UHDR](../GLOSSARY.md#uhdr). The proposal is the Config store, never
   uploaded, replaced at each accepted upload and erased by a factory reset.
 - **The accepted link-independent stop is the USB-C cable pull** (`SWR-SS-08`; `OI-UI-KMP-09`, decided 2026-10-28).
 - **Nothing has shipped**, and no hub runs this firmware on silicon.
@@ -60,14 +60,14 @@ Plain form: **which physical control starts the stored protocol, and what must h
   short press, so a person who releases early while trying to pair starts a session unless the gestures are redesigned.
   At the occiput, a supine wearer's pillow can press it.
 - **B. A new control used only to start and stop (recommended).** One meaning, so no gesture conflict. Costs a part, a
-  shell opening with its sealing, and an EMF check of the opening (`CLAUDE.md` §4.3). It goes on both tiers, since the
+  shell opening with its sealing, and an [EMF](../GLOSSARY.md#emf) check of the opening (`CLAUDE.md` §4.3). It goes on both tiers, since the
   chassis is shared (`CLAUDE.md` §1). ME places it where a supine head does not press it; a recessed control or a
   deliberate pattern (a double press, a held press) guards against accidental starts.
 - **C. No physical control: the start comes over the cable from a power bank or adapter.** Not recommended. A power bank
   sends no command, so this is not Autonomous as you ruled it.
 
 Whichever is chosen, the actuation pattern (one press, a double press, a hold) is EE's and ME's, with Clinical or human
-factors, and the amber in-use LED shows that a session has started (`CLAUDE.md` §4.7).
+factors, and the amber in-use [LED](../GLOSSARY.md#led) shows that a session has started (`CLAUDE.md` §4.7).
 
 **Q2. Where the last protocol is kept. Confirm the proposal (Firmware).**
 

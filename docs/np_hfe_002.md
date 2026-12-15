@@ -16,7 +16,7 @@
 
 **Approved By:** — (Rev 2 pending review; Rev 1 approved by Steve Hickman, CEO, 2026-07-31)
 
-**References:** NP-HFE-001 Rev 1 (CT-01); NP-HEX-ZM-001 Rev 1 §3.2/§3.4/§4a/§5.4a; NP-DT-001 Rev 2 (DI-USE-05); NP-RM-001 Rev 1 (RISK-15, RISK-22); NP-FW-ZA-001 Rev 1 (superseded — bone-conduction supersession note); NP-TOOL-ZM-SM-001 Rev 1 (superseded — F-05/F-06 braille + tactile dots); IEC 62366-1:2015+AMD1:2020; FDA HFE Guidance 2016; ISO 17049:2013; ISO 21542:2021 §75 (tactile wayfinding); NP-HW-EEGNET-001 Rev 3 §1.7.4/§1.8 (fifth-type pressure on L3); WCAG 2.2 / Apple VoiceOver + Android TalkBack platform conventions
+**References:** [NP-HFE-001](np_hfe_001.md) Rev 1 (CT-01); [NP-HEX-ZM-001](np_hex_zm_001.md) Rev 1 §3.2/§3.4/§4a/§5.4a; [NP-DT-001](np_dt_001.md) Rev 2 (DI-USE-05); [NP-RM-001](np_rm_001.md) Rev 1 (RISK-15, RISK-22); [NP-FW-ZA-001](superseded/np_fw_za_001.md) Rev 1 (superseded — bone-conduction supersession note); [NP-TOOL-ZM-SM-001](superseded/np_tool_zm_sm_001.md) Rev 1 (superseded — F-05/F-06 braille + tactile dots); [IEC 62366-1:2015+AMD1:2020](https://webstore.iec.ch/en/publication/67220); [FDA HFE Guidance](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/applying-human-factors-and-usability-engineering-medical-devices) 2016; [ISO 17049:2013](https://www.iso.org/standard/58086.html); [ISO 21542:2021](https://www.iso.org/standard/71860.html) §75 (tactile wayfinding); [NP-HW-EEGNET-001](np_hw_eegnet_001.md) Rev 3 §1.7.4/§1.8 (fifth-type pressure on L3); WCAG 2.2 / Apple VoiceOver + Android TalkBack platform conventions
 
 **Related Issues:** PR #283 (Rev 2 — §7.3 L3 encoding, HFE-R-16/17, OI-HFE2-10/11)
 
@@ -32,11 +32,11 @@
 
 ## 1. Purpose and Scope
 
-NeurOne carries a formal design input that blind and colour-vision-deficient users must be able to identify and place zone modules correctly **without any visual cue** (NP-DT-001 DI-USE-05; NP-HFE-001 CT-01; NP-RM-001 §7 usability hazard RISK-15). The hardware architecture that the original five-layer keying scheme was written against no longer exists. This document specifies the replacement.
+[NeurOne](GLOSSARY.md#neurone) carries a formal [design input](GLOSSARY.md#design-input) that blind and colour-vision-deficient users must be able to identify and place [zone modules](GLOSSARY.md#zone-module) correctly **without any visual cue** (NP-DT-001 DI-USE-05; NP-HFE-001 CT-01; NP-RM-001 §7 usability hazard RISK-15). The hardware architecture that the original five-layer keying scheme was written against no longer exists. This document specifies the replacement.
 
 **In scope:** how a user who cannot see the helmet establishes (a) *which module type is in their hand* and (b) *which socket they are touching*, to the accuracy a protocol's required module map demands, and how errors are surfaced and corrected.
 
-**Out of scope:** module *extraction* force and grip (RISK-22 / CT-02 / DI-USE-02 — unchanged, and now a cluster-actuator problem per NP-HEX-ZM-001 §5.4a); the while-worn spoken configuration readback (a separate work item against the NP-FW-ZA-001 supersession note — this document constrains it in §7.5 but does not specify it); 10-20 registration itself (gate REG-1); the active-surface boundary (gates ACT-1/ACT-2).
+**Out of scope:** module *extraction* force and grip (RISK-22 / CT-02 / DI-USE-02 — unchanged, and now a cluster-actuator problem per NP-HEX-ZM-001 §5.4a); the while-worn spoken configuration readback (a separate work item against the NP-FW-ZA-001 supersession note — this document constrains it in §7.5 but does not specify it); [10-20](GLOSSARY.md#10-20-system) registration itself (gate [REG-1](GLOSSARY.md#reg-1)); the active-surface boundary (gates [ACT-1](GLOSSARY.md#act-1)/ACT-2).
 
 **This document is a design specification, not a test report.** Its requirements enter NP-HFE-001's formative and summative plans; no human-factors data exists for it yet (§11).
 
@@ -51,10 +51,10 @@ RISK-15 protected a helmet with **five large, position-unique zone modules**. Ea
 | Layer | Mechanism | Status |
 |---|---|---|
 | 1 | Asymmetric mechanical key, unique per zone position | **Retired** — PR #223, "Remove type-differentiating mechanical key"; confirmed unnecessary by SMART-1 (NP-HEX-ZM-001 §4a) |
-| 2 | ZONE_ID resistor ladder (FPC pin 18, 10 kΩ…220 kΩ) | **Retired** — replaced by `np_module_map` UID auto-inventory |
-| 3 | ISO 17049 braille + raised numeral (1–5) on the module face | **Retired here** — §2.3 |
+| 2 | ZONE_ID resistor ladder ([FPC](GLOSSARY.md#fpc) pin 18, 10 kΩ…220 kΩ) | **Retired** — replaced by `np_module_map` [UID](GLOSSARY.md#uid) auto-inventory |
+| 3 | [ISO 17049](GLOSSARY.md#iso-17049) braille + raised numeral (1–5) on the module face | **Retired here** — §2.3 |
 | 4 | N raised tactile dots (1–5) on the shell beside each slot | **Retired here** — §2.3 |
-| 5 | Bone-conduction spoken confirmation at insertion | **Retired here** — §2.4 |
+| 5 | [Bone-conduction](GLOSSARY.md#bone-conduction) spoken confirmation at insertion | **Retired here** — §2.4 |
 
 ### 2.2 What replaced the architecture
 
@@ -62,7 +62,7 @@ NP-HEX-ZM-001 §4a states the change that governs everything below:
 
 > Identity is split — **socket = position** (fixed major address from the geometry map) and **module = type** (self-reported on insertion via UID → element inventory).
 
-One universal 40 mm hexagonal module mould. Three T1 tile types (T1-A base PBM, T1-B EEG/dual electrode, T1-C 1064 nm smart) plus T2-D, differing only in element population on an identical footprint. ~80 sockets on the scan-grounded v1 lattice (NP-HEX-ZM-001 §3.4), arranged in 12 rows of widths `3 6 7 8 9 8 9 8 7 6 5 4`, every row symmetric about the midline and row widths alternating parity.
+One universal 40 mm hexagonal module mould. Three [T1](GLOSSARY.md#t1) tile types ([T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) base [PBM](GLOSSARY.md#pbm), T1-B [EEG](GLOSSARY.md#eeg)/dual electrode, T1-C 1064 nm smart) plus T2-D, differing only in element population on an identical footprint. ~80 sockets on the scan-grounded v1 lattice (NP-HEX-ZM-001 §3.4), arranged in 12 rows of widths `3 6 7 8 9 8 9 8 7 6 5 4`, every row symmetric about the midline and row widths alternating parity.
 
 ### 2.3 Why Layers 3 and 4 cannot be re-scaled
 
@@ -84,7 +84,7 @@ Recorded in full at NP-FW-ZA-001's supersession note and reproduced here because
 
 A user who cannot see the helmet must be able to:
 
-1. **Identify the module in hand** — one of 3 (T1) or 4 (T2) types. *Closed set, small.*
+1. **Identify the module in hand** — one of 3 (T1) or 4 ([T2](GLOSSARY.md#t2)) types. *Closed set, small.*
 2. **Locate a named socket on the shell** — one of ~80. *Open set, large, and growing with every lattice re-cut.*
 3. **Seat it in the correct orientation** — binary. *Already solved mechanically (§7.4).*
 4. **Know whether they got it right**, and if not, what to do about it.
@@ -103,11 +103,11 @@ The old scheme collapsed (1) and (2) into a single marking because the architect
 | C-4 | Modules are clamped in **clusters** of 3–7 (~4–10 actuators), not individually; a tile is only reliably seated once its cluster clamp is thrown | NP-HEX-ZM-001 §5.4a |
 | C-5 | Insertion detection granularity is **module electrically seated and answering with its UID** — `np_module_map_apply_poll()`. There is no per-socket touch, hover, or partial-insertion sensing anywhere in the design | `firmware/hub_control/include/np_module_map.h` |
 | C-6 | Nothing in code defines or derives a brain lobe; zones are authored only in `protocols/predefined/00-zones.npps`. The generator owns socket id, count, row, col, x/y and midline parity — and nothing else | ZONE-1 (2026-07-30), `scripts/sync-socket-map.ts` |
-| C-7 | The app already receives live module status over BLE during setup (`SetupStep.zoneModules`, `zoneModulesPublisher`) | `app/ios/NeurOne/Setup/HardwareSetupManager.swift` |
+| C-7 | The app already receives live module status over [BLE](GLOSSARY.md#ble) during setup (`SetupStep.zoneModules`, `zoneModulesPublisher`) | `app/ios/NeurOne/Setup/HardwareSetupManager.swift` |
 | C-8 | `np_module_map_check_placement()` blocks a protocol whose required module map is unmet — delivered and host-tested | NP-HEX-ZM-001 §4a |
 | C-9 | No mandatory subscription; core functions offline-capable permanently | CLAUDE.md §1 |
 
-C-3 deserves emphasis. The lattice moved from 78 to 80 sockets *during documentation of this very redesign*, and REG-1 has not yet fixed the row/lobe boundaries against shell CAD. Any scheme requiring one moulded artefact per socket is a scheme that must be re-tooled every time the anatomy work lands. That is an argument against per-socket marking that is independent of §2.3 and would apply even if the web were 50 mm wide.
+C-3 deserves emphasis. The lattice moved from 78 to 80 sockets *during documentation of this very redesign*, and REG-1 has not yet fixed the row/lobe boundaries against shell [CAD](GLOSSARY.md#cad). Any scheme requiring one moulded artefact per socket is a scheme that must be re-tooled every time the anatomy work lands. That is an argument against per-socket marking that is independent of §2.3 and would apply even if the web were 50 mm wide.
 
 ---
 
@@ -115,7 +115,7 @@ C-3 deserves emphasis. The lattice moved from 78 to 80 sockets *during documenta
 
 The requirement is not "the user can name any socket". It is "the user can execute a protocol's required module map". Those differ, and the difference is most of the design budget.
 
-A protocol carries a required module map: one specifier per socket, either **DONT-CARE** or a subset of allowed types (NP-HEX-ZM-001 §4a). Real maps are overwhelmingly DONT-CARE. The representative T1 build is *"~8–9 × T1-B at the montage sites plus Oz, and the balance T1-A"* — that is **9 positions that matter out of ~80**, with the other ~71 interchangeable by construction.
+A protocol carries a required module map: one specifier per socket, either **DONT-CARE** or a subset of allowed types (NP-HEX-ZM-001 §4a). Real maps are overwhelmingly DONT-CARE. The representative T1 build is *"~8–9 × T1-B at the montage sites plus [Oz](GLOSSARY.md#oz), and the balance T1-A"* — that is **9 positions that matter out of ~80**, with the other ~71 interchangeable by construction.
 
 Two consequences:
 
@@ -144,7 +144,7 @@ A small closed set of moulded landmarks at anatomically meaningful boundaries, w
 
 | | |
 |---|---|
-| **For** | Scales — landmark count is independent of socket count, so it survives a lattice re-cut (C-3); a *line* feature fits the structural web where a *symbol* does not (C-2); established practice in tactile wayfinding (ISO 21542 §75); works unpowered, phone-free, and for deaf-blind users; counting depths stay in the reliable ≤4 regime (§6) |
+| **For** | Scales — landmark count is independent of socket count, so it survives a lattice re-cut (C-3); a *line* feature fits the structural web where a *symbol* does not (C-2); established practice in tactile wayfinding ([ISO 21542](GLOSSARY.md#iso-21542) §75); works unpowered, phone-free, and for deaf-blind users; counting depths stay in the reliable ≤4 regime (§6) |
 | **Against** | Requires the user to hold a mental model of the lattice; counting on a concave dome, reaching into a bowl, is materially harder than tracing a flat page — and that is an empirical question this document cannot settle; gives *location*, never *intent* — it cannot tell you what the protocol wants there; adds moulded features whose positions depend on REG-1 |
 | **Verdict** | **Adopted as a layer, rejected as the whole answer.** It is the substrate that makes a spoken instruction followable. It cannot be the primary channel because it carries no protocol information. |
 
@@ -152,12 +152,12 @@ A small closed set of moulded landmarks at anatomically meaningful boundaries, w
 
 Touch a socket; the helmet announces the position.
 
-Checked against the firmware rather than assumed: `np_module_map_apply_poll()` takes `(socket_id, reported_uid, health, …)`, and a socket reports only once its module is **electrically seated and answering on its I2C/1-wire link**. There is no touch, capacitive, proximity, hover or partial-insertion sensing at a socket anywhere in the design (C-5), and per C-4 a tile is not reliably seated until its cluster clamp is thrown.
+Checked against the firmware rather than assumed: `np_module_map_apply_poll()` takes `(socket_id, reported_uid, health, …)`, and a socket reports only once its module is **electrically seated and answering on its [I2C](GLOSSARY.md#i2c)/1-wire link**. There is no touch, capacitive, proximity, hover or partial-insertion sensing at a socket anywhere in the design (C-5), and per C-4 a tile is not reliably seated until its cluster clamp is thrown.
 
 | | |
 |---|---|
 | **For** | The most direct imaginable interaction; no counting, no mental model, no second device |
-| **Against** | Requires ~80 new sense channels on the inner bowl. SMART-1 already put an I2C bus and a switchable-gain TIA stage on every socket, and NP-HEX-ZM-001 §7 records the Hub PCB I2C fan-out for ~80 sockets as *unscoped NRE* — this would be a second ~80-channel fan-out problem stacked on an unsolved one. It also needs an audio output reachable with the helmet off-head, which bone conduction is not (§2.4), so it needs a speaker too. Cost is real and the benefit duplicates Option D |
+| **Against** | Requires ~80 new sense channels on the inner bowl. SMART-1 already put an I2C bus and a switchable-gain [TIA](GLOSSARY.md#tia) stage on every socket, and NP-HEX-ZM-001 §7 records the Hub [PCB](GLOSSARY.md#pcb) I2C fan-out for ~80 sockets as *unscoped [NRE](GLOSSARY.md#nre)* — this would be a second ~80-channel fan-out problem stacked on an unsolved one. It also needs an audio output reachable with the helmet off-head, which bone conduction is not (§2.4), so it needs a speaker too. Cost is real and the benefit duplicates Option D |
 | **Verdict** | **Rejected on cost.** Revisit only if a future socket connector gains a low-current presence-and-UID contact at partial insertion for other reasons — see OI-HFE2-04, which asks a much cheaper version of the same question. |
 
 ### Option D — Companion-app guided placement
@@ -172,7 +172,7 @@ The phone/tablet/computer runs the placement task: an ordered, exception-structu
 
 The "requires a phone" objection is weaker than it looks, and it is worth being explicit about why rather than waving it away:
 
-- Module placement is a **setup and reconfiguration** task — first setup, an upgrade, a cleaning cycle — not a per-session one. CLAUDE.md's autonomy commitment is that *sessions* run in Autonomous operation without a phone, and that no core function requires a subscription or a network. The app is free, local, and offline (BLE/USB peer, no cloud), so guided placement does not touch that commitment (C-9).
+- Module placement is a **setup and reconfiguration** task — first setup, an upgrade, a cleaning cycle — not a per-session one. CLAUDE.md's autonomy commitment is that *sessions* run in [Autonomous operation](GLOSSARY.md#autonomous) without a phone, and that no core function requires a subscription or a network. The app is free, local, and offline (BLE/USB peer, no cloud), so guided placement does not touch that commitment (C-9).
 - **Sighted users have no better option.** There is nothing printed on a tessellating field of identical hex tiles, and per C-2 there is nowhere to print it. A sighted user staring at socket 46 sees exactly what a blind user feels: an anonymous hexagon. The app is not an accommodation bolted onto a visual design — **it is the only channel that exists, for everyone.** That is what makes it the right primary: the accessible path and the main path are the same path, so it cannot rot from disuse, and it is exercised by every user on every setup.
 
 ### Option E — Tactile placement card (raised diagram)
@@ -194,7 +194,7 @@ Ship a raised-line tactile diagram of the lattice with the standard map marked, 
 | Layer | What it does | Set size | Where it lives | Status |
 |---|---|---|---|---|
 | **L1 — Tactile landmark grid** | Makes a spoken position instruction *followable by touch* | 4 feature kinds | Shell (inner bowl web + rim) | New, §7.1 |
-| **L2 — App guided placement** | Carries protocol intent; issues, confirms and corrects each placement | unbounded | Companion app (SW-03) | New, §7.2 |
+| **L2 — App guided placement** | Carries protocol intent; issues, confirms and corrects each placement | unbounded | Companion app ([SW-03](GLOSSARY.md#sw-01-sw-02-sw-03-sw-04)) | New, §7.2 |
 | **L3 — Module-type tactile marking** | Tells the user *what is in their hand* | 3 (T1) / 4 (T2), **encoding heads to 6** | Module face (universal mould, type-specific insert) | New, §7.3; encoding revised at Rev 2 |
 | **L4 — Software placement gate** | Refuses to run a protocol against a mismatched map | — | `np_module_map_check_placement()` | **Delivered** (C-8) |
 | **L5 — While-worn audio readback** | Confirms configuration when the helmet is on the head | — | Bone conduction | Separate work item, constrained at §7.5 |
@@ -214,7 +214,7 @@ Four feature kinds, ~15 moulded features total, **none of them per-socket**.
 
 Three properties fall out of this for free, and they are the reason this feature is worth more than its cost:
 
-- The **gaps are the six midline sockets** — 2, 13, 29, 46, 62, 74 on the v1 lattice — which are precisely the anatomically significant midline addresses, including **74 = Oz**, the site the photoparoxysmal halt depends on.
+- The **gaps are the six midline sockets** — 2, 13, 29, 46, 62, 74 on the v1 lattice — which are precisely the anatomically significant midline addresses, including **74 = Oz**, the site the [photoparoxysmal](GLOSSARY.md#photoparoxysmal-response) halt depends on.
 - Whether the spine runs *through* the socket you are touching or *alongside* it tells you the row's parity, which is a free error check on any count.
 - It costs no new real estate. The web between two sockets already exists; L1 specifies its profile.
 
@@ -232,7 +232,7 @@ With the front and rear rim edges as natural landmarks, the 12 rows partition in
 
 **(c) Lateral reference — the spine itself, plus the active-surface edge.** Maximum row width is 9, so **maximum lateral count from the midline is 4**. The lateral edge of the active surface (the lattice stops above the ears, ACT-1) is a second natural reference giving an inward count, also ≤4. The two routes are independent, so agreement between them is a self-check the user can perform without help.
 
-**(d) Standard-electrode-site marker — one uniform feature, ~9 instances.** A single tactile feature, identical at every instance, at the T1 neurofeedback montage sockets (Fp1/2, F3/4, C3/4, P3/4) plus Oz. It does **not** identify *which* site — L1(a)/(b)/(c) do that. It says only *"a T1-B electrode module belongs here"*, which collapses the most common T1 build to a rule a user can execute almost without counting: **place an EEG module wherever you feel the dimple, base modules everywhere else.**
+**(d) Standard-electrode-site marker — one uniform feature, ~9 instances.** A single tactile feature, identical at every instance, at the T1 [neurofeedback](GLOSSARY.md#neurofeedback) montage sockets (Fp1/2, F3/4, C3/4, P3/4) plus Oz. It does **not** identify *which* site — L1(a)/(b)/(c) do that. It says only *"a T1-B electrode module belongs here"*, which collapses the most common T1 build to a rule a user can execute almost without counting: **place an EEG module wherever you feel the dimple, base modules everywhere else.**
 
 This is the one feature whose *positions* depend on 10-20 registration, so it is **gated on REG-1** (OI-HFE2-01). Until REG-1 lands it must not be cut into tooling; L1(a)–(c) are not so gated, because they derive from lattice structure (row parity, row boundaries, midline) rather than from anatomy.
 
@@ -271,7 +271,7 @@ The final sentence is the L1(d) cross-check: a correct target confirms itself be
 
 `np_module_map_check_placement()` returns failed socket ids (C-8); converting those ids into movements is the app's job, and it is the difference between a usable feature and a list of numbers.
 
-**Confirmation and its granularity.** Per C-4, a tile is reliably seated only once its cluster clamp is thrown, so confirmation is **per-cluster (3–7 tiles), not per-module**. The work list is therefore organised by cluster: place a cluster's modules, throw its actuator, hear the whole cluster read back and corrected at once. This matches the physical workflow rather than fighting it, and it means the confirm-and-correct loop's cost is one clamp throw per batch — which is only acceptable because ejector springs make extraction near-zero-force and the actuator is specified for low one-handed input force (NP-HEX-ZM-001 §5.4a, RISK-22 intent). **If MECH-2 delivers a high-force or fiddly cluster actuator, this loop degrades badly**; that dependency is recorded at OI-HFE2-05.
+**Confirmation and its granularity.** Per C-4, a tile is reliably seated only once its cluster clamp is thrown, so confirmation is **per-cluster (3–7 tiles), not per-module**. The work list is therefore organised by cluster: place a cluster's modules, throw its actuator, hear the whole cluster read back and corrected at once. This matches the physical workflow rather than fighting it, and it means the confirm-and-correct loop's cost is one clamp throw per batch — which is only acceptable because ejector springs make extraction near-zero-force and the actuator is specified for low one-handed input force (NP-HEX-ZM-001 §5.4a, RISK-22 intent). **If [MECH-2](GLOSSARY.md#mech-2) delivers a high-force or fiddly cluster actuator, this loop degrades badly**; that dependency is recorded at OI-HFE2-05.
 
 **Exception structure.** Per §4, the work list is bulk-plus-exceptions, never 80 sequential items (HFE-R-09).
 
@@ -362,7 +362,7 @@ A raised-line diagram of the lattice, one per shipped standard map, in the box. 
 
 ## 8. Requirements
 
-Testable requirements entering NP-HFE-001's formative and summative plans. All are `Information for safety`/`usability` class — none is a risk control in the ISO 14971 §7.4 sense (see §10).
+Testable requirements entering NP-HFE-001's formative and summative plans. All are `Information for safety`/`usability` class — none is a risk control in the [ISO 14971](GLOSSARY.md#iso-14971) §7.4 sense (see §10).
 
 | ID | Requirement | Layer | Verification |
 |---|---|---|---|
@@ -409,7 +409,7 @@ The consequence is sharper than "there is a backstop", and the sharpness is the 
 - Where a protocol's map **names a type** at a socket, a misplacement is **detected and blocked** before any energy is delivered.
 - Where a protocol's map is **DONT-CARE** at a socket, a misplacement is **undetected but therapeutically equivalent by the map's own declaration** — that is what DONT-CARE asserts.
 
-So under a correctly-authored map, **every placement error that matters is caught, and the errors that are not caught do not matter.** The residual harm from a placement error is a protocol that will not start: frustration, rework, loss of independence and dignity — real costs, and the reason this design exists — but not S3+ physical harm. RISK-15's severity should be re-rated accordingly and its ALARP argument re-framed around *access and independence* rather than *wrong-site dosing*. **The recommendation is to re-rate at S2 (temporary, reversible — a blocked session and the frustration of rework), not to close the risk**; the formal re-rating is a change order under NP-QMS-DC-001 §8.1 and is not made by this document (OI-HFE2-07).
+So under a correctly-authored map, **every placement error that matters is caught, and the errors that are not caught do not matter.** The residual harm from a placement error is a protocol that will not start: frustration, rework, loss of independence and dignity — real costs, and the reason this design exists — but not S3+ physical harm. RISK-15's severity should be re-rated accordingly and its [ALARP](GLOSSARY.md#alarp) argument re-framed around *access and independence* rather than *wrong-site dosing*. **The recommendation is to re-rate at S2 (temporary, reversible — a blocked session and the frustration of rework), not to close the risk**; the formal re-rating is a change order under NP-QMS-DC-001 §8.1 and is not made by this document (OI-HFE2-07).
 
 ### 10.2 One gap this analysis found, and closed
 
@@ -435,7 +435,7 @@ No layer of this design is an ISO 14971 §7.4 risk control. L4 (`check_placement
 | OI-HFE2-06 | L3 type marking must be implemented as a mould insert on a **non-mating** face and must not become a de-facto mechanical key (would violate C-1 / SMART-1). **Extended at Rev 2:** §7.3's nested figure needs a compact **2D patch** where a bar row could hug an edge, which makes the unresolved face question acute — §7.3 says *"outward (shell-facing, non-emitting)"* while this item says *"a face that touches nothing"*, and the shell-facing face also carries the 19-contact pad array. Resolve which region of which face carries the figure, the pad array and any co-moulded braille cell **before the insert is cut** | Module tooling | Tooling |
 | OI-HFE2-07 | RISK-15 severity re-rating (§10.1) is a change order under NP-QMS-DC-001 §8.1; not made by this document | Risk file currency | Quality |
 | OI-HFE2-08 | Recruit blind and low-vision participants for formative testing. NP-HFE-001 §7.2 already has an unresolved recruitment channel (OI-HFE-02) for the Parkinson's/post-stroke study; this is a **second, different** population and needs its own channel | Formative start | NP-HFE-001 OI-HFE-01/02 |
-| **OI-HFE2-10** | **Validate the §7.3 nested-figure encoding, and specifically the 3-versus-4 (open U vs closed square) discrimination — the weakest pair in the set.** Rev 2 substitutes a *shape* claim for Rev 1's *counting* claim; that is very likely favourable, but it is an empirical claim of the same kind as §7.1's counting-depth result and gets the same treatment. Run inside `OI-HFE2-03`'s formative, against **HFE-R-16/17**. **Decision consequence:** if it fails, the bar-row fallback caps the taxonomy at four types, which constrains the product — `NP-HW-EEGNET-001` §1.8 has a fifth (electrode-only) tile type under consideration, and `OI-EEGNET-21` depends on this item. **This makes a tactile-discrimination formative a predecessor of a tile-taxonomy decision** — an ordering that is correct (marking is cheap to change until the insert is cut; taxonomy is not) but is unlike anything else in the document set, and should be entered into deliberately rather than discovered late | HFE + Module tooling | **OI-HFE2-03 formative; before insert tooling** |
+| **OI-HFE2-10** | **Validate the §7.3 nested-figure encoding, and specifically the 3-versus-4 (open U vs closed square) discrimination — the weakest pair in the set.** Rev 2 substitutes a *shape* claim for Rev 1's *counting* claim; that is very likely favourable, but it is an empirical claim of the same kind as §7.1's counting-depth result and gets the same treatment. Run inside `OI-HFE2-03`'s formative, against **HFE-R-16/17**. **Decision consequence:** if it fails, the bar-row fallback caps the taxonomy at four types, which constrains the product — `NP-HW-EEGNET-001` §1.8 has a fifth (electrode-only) tile type under consideration, and `OI-EEGNET-21` depends on this item. **This makes a tactile-discrimination formative a predecessor of a tile-taxonomy decision** — an ordering that is correct (marking is cheap to change until the insert is cut; taxonomy is not) but is unlike anything else in the document set, and should be entered into deliberately rather than discovered late | [HFE](GLOSSARY.md#hfe) + Module tooling | **OI-HFE2-03 formative; before insert tooling** |
 | **OI-HFE2-11** | **L1(d)'s premise is contested from two directions and cannot serve both.** §7.1(d) is *one uniform feature* at ~9 instances whose value is the single rule *"place an EEG module wherever you feel the dimple."* `NP-HW-EEGNET-001` §7.1.4 would delete it (T1-B removed, *"9 positions that matter"* → zero); its §1.7/§1.8 would make it more load-bearing (more electrode-bearing tiles, possibly of two kinds). Whichever direction is adopted must state its effect on §7.1(d) explicitly rather than leaving it pointing at a premise that no longer holds | Systems + HFE | **REG-1, with OI-HFE2-01** |
 | OI-HFE2-09 | **CLOSED 2026-09-26 (#439) — already resolved when raised.** ~~Firmware `np_module_map.h` still carries `np_lobe_t` / `NP_LOBE_*` and a `lobe` field in `np_socket_geom_t`, after ZONE-1 deleted the lobe concept from the generator and web app. L2's instruction grammar must not consume it. Out of scope here; noted because it is a live inconsistency~~ `np_lobe_t` / `np_side_t`, the `lobe` field and `np_module_map_predefined()` were removed from `firmware/hub_control/include/np_module_map.h` at `OI-HUB-C14`; `np_socket_geom_t` is metric only, and the header records the removal in place. A 2026-09-26 sweep of `firmware/` (excluding `vendor/`) finds no `np_lobe_t`, `NP_LOBE_*` or `lobe` field, and the `np_zone_notify.h` wire carries no lobe or side. L2's instruction grammar has nothing lobe-shaped to consume | — | Firmware |
 

@@ -2,20 +2,20 @@
 
 **Status:** DRAFT, not sent. Drafted 2026-12-10 from `OI-NPPS-IRLT-01` (2). It proposes no answer to Q1, which is
 Regulatory's and Safety's, and recommends Q2 (a) A and Q2 (b) B on the engineering side (§5). **Nothing in this request
-changes any behaviour.** Not a controlled document; see `docs/human-input/README.md`.
+changes any behaviour.** Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#101](https://github.com/stevehickman/NeuroPulse/issues/101), the RISK-03 Q13 question, which this
 request would widen. Related: [#5](https://github.com/stevehickman/NeuroPulse/issues/5), the RISK-03 opinion itself.
 
-**From:** NeurOne Software Engineering (`OI-NPPS-IRLT-01` (2) in `docs/status/pending-decisions.md`; `NP-NPPS-REF-001`
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-NPPS-IRLT-01` (2) in `docs/status/pending-decisions.md`; `NP-NPPS-REF-001`
 `REQ-NPPS-35`).
 
 **To:**
-- Regulatory (lead) on Q1: whether the opinion must cover retinal PBM, and how the question is put to counsel;
-- Safety on Q1 and Q2: whether retinal PBM's exposure is the one the IRLT gate exists for, and whether the compiler's
+- Regulatory (lead) on Q1: whether the opinion must cover retinal [PBM](../GLOSSARY.md#pbm), and how the question is put to counsel;
+- Safety on Q1 and Q2: whether retinal PBM's exposure is the one the [IRLT](../GLOSSARY.md#irlt) gate exists for, and whether the compiler's
   level may stand as a default meanwhile;
 - Clinical, consulted on Q1: what retinal PBM is for, and whether any protocol needs it before the opinion;
-- the principal, who shares ownership of the item, if a ruling withholds retinal PBM from T1.
+- [the principal](../GLOSSARY.md#the-principal), who shares ownership of the item, if a ruling withholds retinal PBM from [T1](../GLOSSARY.md#t1).
 
 **Response needed:** an option for Q1, Q2 (a) and Q2 (b) (§4), a short rationale (`CLAUDE.md` §18), anything that would
 reopen it, and a name, role and date for each answer.
@@ -27,7 +27,7 @@ Two visual modes put invisible 808 nm light on the retina (`NP-NPPS-REF-001` §4
 - **retinal PBM** (`mode: retinal_pbm`) is the deliberate session, the retina as the point of it.
 
 IRLT is refused at every layer until the RISK-03 opinion clears it (`REQ-NPPS-35` (a); `NP-FW-HUB-001` `REQ-FWHUB-22`;
-`NP-FW-EMMC-002` §F.1 item 6). Retinal PBM is not. It runs behind the goggles' seated, eye-open and MPE checks, at a
+`NP-FW-EMMC-002` §F.1 item 6). Retinal PBM is not. It runs behind the goggles' seated, eye-open and [MPE](../GLOSSARY.md#mpe) checks, at a
 level the protocol does not author: the compiler writes a fixed duty of 50 % and a wavelength select of "both".
 
 The counsel question for IRLT, Q13 of `NP-REG-PBM1064-001`, is reserved and unwritten, and as reserved it names IRLT
@@ -35,7 +35,7 @@ alone. Two things are undecided:
 1. whether Q13, when written, must also cover retinal PBM;
 2. whether the compiler's fixed level and wavelength select for retinal PBM stand until then.
 
-Plain form: **the goggles can shine invisible near-infrared light into both eyes in two ways. We are waiting for counsel
+Plain form: **the goggles can shine invisible [near-infrared](../GLOSSARY.md#nir) light into both eyes in two ways. We are waiting for counsel
 on one of them. Must counsel also cover the other, and until then may it keep running at a level the compiler chose?**
 
 ## 2. What is known (read in the code and documents on `main`, 2026-12-10)
@@ -47,10 +47,10 @@ Every code statement below was read from the code, not run.
 | | IRLT | Retinal PBM |
 |---|---|---|
 | What it is | Passive: the same emission during normal-looking wear (§4.8 note; §12 glossary `irlt`) | Deliberate: "the 808–830 nm emitters driven at the retina as the point of the session" (§12 glossary `retinal_pbm`) |
-| Wavelength the hub drives | 808 nm (`np_mod_visual.c:269`, inside the compiled-out branch) | 808 nm. The hub replaces the descriptor's select with `NP_VISUAL_WL_808` (`np_mod_visual.c:246`); the HAL contract says "retinal PBM is always 1" (`np_sw02_platform_hal.h:387`) |
+| Wavelength the hub drives | 808 nm (`np_mod_visual.c:269`, inside the compiled-out branch) | 808 nm. The hub replaces the descriptor's select with `NP_VISUAL_WL_808` (`np_mod_visual.c:246`); the [HAL](../GLOSSARY.md#hal) contract says "retinal PBM is always 1" (`np_sw02_platform_hal.h:387`) |
 | Level | Steady, at a duty of 10 % (`np_mod_visual.c:269`) | Steady, at the descriptor's duty (`np_mod_visual.c:248`), which the compiler writes as 50 (`compiler.rs:1371`) |
-| Gate before it runs | Refused by the compiler (`REQ-NPPS-35` (a)), refused by the hub at load and at dispatch (`REQ-FWHUB-22` (b), (c)), and compiled out (`NP_IRLT_REGULATORY_CLEARED` = 0) | None of these. The goggles must be seated (Hall), the eye open (IR proximity) and the drive must pass the MPE check (`np_mod_visual.c:222`, `:226-235`, `:255`) |
-| Written specification | `NP-FW-EMMC-002` §F.1: a daily cumulative dose counter (item 5; its limit is a 0.0 placeholder, `UC-174`), an indicator stealth mode cannot suppress (item 4), the regulatory gate (item 6) | None of §F.1's items is written for it. `np_mod_visual.c` counts no dose for any mode |
+| Gate before it runs | Refused by the compiler (`REQ-NPPS-35` (a)), refused by the hub at load and at dispatch (`REQ-FWHUB-22` (b), (c)), and compiled out (`NP_IRLT_REGULATORY_CLEARED` = 0) | None of these. The goggles must be seated (Hall), the eye open ([IR proximity](../GLOSSARY.md#ir-proximity-sensor)) and the drive must pass the MPE check (`np_mod_visual.c:222`, `:226-235`, `:255`) |
+| Written specification | `NP-FW-EMMC-002` §F.1: a daily cumulative dose counter (item 5; its limit is a 0.0 placeholder, `UC-174`), an indicator [stealth mode](../GLOSSARY.md#stealth-mode) cannot suppress (item 4), the regulatory gate (item 6) | None of §F.1's items is written for it. `np_mod_visual.c` counts no dose for any mode |
 | In a shipped protocol | `09-retinal-health`, refused and shown red (`OI-NPPS-IRLT-01` (3)) | None: no file under `protocols/` uses `retinal_pbm` |
 
 The compiler writes the full twelve-bit zone mask for every visual block (`compiler.rs:1371`), so a retinal PBM block
@@ -59,19 +59,19 @@ lights every zone of both lenses.
 ### 2.2 What the compiler writes for a visual block, and what the hub does with it
 
 - **`encode_visual` writes, for every visual block,** the mode, the frequency, a duty of 50, the select `VISUAL_WL_BOTH`,
-  all twelve zones (`0xFF`, `0x0F`), the EMDR cadence, an IRLT byte of 0 and the shade (`compiler.rs:1371`).
+  all twelve zones (`0xFF`, `0x0F`), the [EMDR](../GLOSSARY.md#emdr) cadence, an IRLT byte of 0 and the shade (`compiler.rs:1371`).
 - **None of the duty, the wavelength or the zones is authored.** §4.8 has no field for any of them, and it refuses an
   authored `intensity` because the language has "no percentage intensity and no absolute one yet" (§4.1b, Rev 18).
 - **For retinal PBM the hub ignores the select and drives 808 nm alone** (`np_mod_visual.c:246`). The frequency is 0,
   so nothing switches. The duty is passed on (`np_mod_visual.c:248`).
-- **A duty sets a steady level.** Under `REQ-FWHUB-105` (a) a duty "is realised as LED current, never as switching"
+- **A duty sets a steady level.** Under `REQ-FWHUB-105` (a) a duty "is realised as [LED](../GLOSSARY.md#led) current, never as switching"
   (`np_sw02_platform_hal.h:366`). For retinal PBM, which does not switch, the 50 therefore sets the steady 808 nm level:
   half the LED drive's full scale. The compiler's comment calls this "five times IRLT's 10 %" (`compiler.rs:1344`).
-  That compares drive levels. How a drive level maps to irradiance at the retina is not computed anywhere.
+  That compares drive levels. How a drive level maps to [irradiance](../GLOSSARY.md#irradiance) at the retina is not computed anywhere.
 - **No source derives the 50.** Until this request the register had no row for it. It is now `UC-380`, added with this
   request as `CLAUDE.md` §19 requires (`docs/status/unjustified-choices.md`; `UC-174` is IRLT's daily dose placeholder).
   The compiler's comment and `REQ-NPPS-35`'s rationale state it as a fact.
-- **It is not the 50 % of `CLAUDE.md` §3.** The visual row there reads "IEC 62471 MPE at 50% of exempt-group
+- **It is not the 50 % of `CLAUDE.md` §3.** The visual row there reads "[IEC 62471](../GLOSSARY.md#iec-62471) MPE at 50% of exempt-group
   threshold". That is a margin on an exposure limit. The compiler's 50 is a drive level. Nothing relates the two.
 
 **How the drafter reads the 50 under the rules.** `CLAUDE.md` §3's "A PBM ceiling refuses a protocol. It never
@@ -89,7 +89,7 @@ This reading is the drafter's, for Safety to confirm.
   "No such assessment exists in the document set." So no document computes the retinal irradiance at a duty of 50, or
   the exempt-group threshold the MPE check would be held to.
 - **The eye-open check gates on presence, not dose** (`np_mod_visual.c:226-235`).
-- **The photoparoxysmal refusal does not reach retinal PBM,** which does not flash (`np_mod_visual.c:202`;
+- **The [photoparoxysmal](../GLOSSARY.md#photoparoxysmal-response) refusal does not reach retinal PBM,** which does not flash (`np_mod_visual.c:202`;
   `common/npps-core/tests/photic_zone.rs:75`).
 
 ### 2.4 What Q13 says today
@@ -158,7 +158,7 @@ and Firmware carry it out. If Q1 is A, (a) matters only once the opinion arrives
     - *Cost:* nothing. The row exists already, and nothing delivered changes.
   - **B. Retinal PBM is refused until a derived level exists.** In effect Q1 A, whatever Q1's answer.
     - *Cost:* as Q1 A.
-  - **C. The protocol authors the level.** NPPS gains a retinal PBM level in absolute units (§4.1b: never a percentage),
+  - **C. The protocol authors the level.** [NPPS](../GLOSSARY.md#npps) gains a retinal PBM level in absolute units (§4.1b: never a percentage),
     refused above a ceiling derived from the IEC 62471 assessment.
     - *Cost:* a grammar field in every runtime, a ceiling, its derivation and requirement rows. It cannot be built until
       the assessment exists.
@@ -183,7 +183,7 @@ and Firmware carry it out. If Q1 is A, (a) matters only once the opinion arrives
 1. **Q1 A, B or D:** Regulatory writes the question into `NP-REG-PBM1064-001` (a controlled document, so a revision
    fragment) and into the `OI-RISK2-04` request, and #101 is updated.
 2. **Q1 A:** a refusal of `retinal_pbm` in the compiler and the validator (a new part of `REQ-NPPS-35`), and a hub
-   refusal like `REQ-FWHUB-22` (b) and (c) in the hub's main processor. The validator's message gets a locale key in all
+   refusal like `REQ-FWHUB-22` (b) and (c) in the hub's [main processor](../GLOSSARY.md#main-processor). The validator's message gets a locale key in all
    eleven locales (`CLAUDE.md` §17). Tests carry `@verifies` (`CLAUDE.md` §21).
 3. **Q2 (a) A:** nothing; `UC-380` stays until C retires it. **Q2 (a) C:** the grammar field, the derived ceiling and requirement
    rows (`CLAUDE.md` §18), after the assessment; the register row then moves to "Justified or retired".

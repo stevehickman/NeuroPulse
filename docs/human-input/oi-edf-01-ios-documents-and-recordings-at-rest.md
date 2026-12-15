@@ -1,11 +1,11 @@
 # Question for the principal: OI-EDF-01, what the iOS Documents folder shows, and whether the app seals the recordings it keeps
 
-**Status:** ANSWERED 2026-12-11 by the principal: Q1 A, Q2 A, Q3 A (§0). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-11 by [the principal](../GLOSSARY.md#the-principal): Q1 A, Q2 A, Q3 A (§0). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#725](https://github.com/stevehickman/NeuroPulse/issues/725) (the privacy-review issue that groups
 `OI-BACKUP-01`, `OI-BACKUP-02` and `OI-EDF-01`)
 
-**From:** NeurOne Software Engineering (`OI-EDF-01` in `docs/status/pending-decisions.md`; privacy review of 2026-10,
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-EDF-01` in `docs/status/pending-decisions.md`; privacy review of 2026-10,
 Finding 8; `REQ-UHDRFP-01`). Drafted 2026-12-10.
 
 **To:** the principal, with:
@@ -26,7 +26,7 @@ section are kept as the trail.
 | Q | Ruling |
 |---|--------|
 | Q1 | **A.** Documents holds what the person takes out: the sealed backup folder (`NeurOne Backups`) and any recording the person exports. `UHDR/` and `shdr_staging-<key>.bin` move to Application Support, which the Files app and file sharing do not show, with a one-time move of anything an earlier build left in Documents. |
-| Q2 | **A.** The app seals each recording as it lands, on every host, with the core's archive (`RecordingArchive`), under the key it seals other UHDR with; under the presence gate, that is the key the person's presence releases (`NP-APP-PRESENCE-001`). Plain EDF+ is written only when the person exports a recording, after being told that the copy is not protected. The backup and the deletion read through the seal. |
+| Q2 | **A.** The app seals each recording as it lands, on every host, with the core's archive (`RecordingArchive`), under the key it seals other [UHDR](../GLOSSARY.md#uhdr) with; under the [presence gate](../GLOSSARY.md#presence-gate), that is the key the person's presence releases (`NP-APP-PRESENCE-001`). Plain [EDF+](../GLOSSARY.md#edf) is written only when the person exports a recording, after being told that the copy is not protected. The backup and the deletion read through the seal. |
 | Q3 | **A.** The recordings keep `completeUntilFirstUserAuthentication`, to be revisited with the presence gate. |
 
 **Not asked, so not ruled:** the transfer half of part (2), which is `CLAUDE.md` §23 (`OI-SIMFW-62`, `OI-SIMFW-71`).
@@ -40,7 +40,7 @@ The iOS app declares file sharing:
 - `UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace` in `app/NeurOneUI/iosApp/Info.plist` lines 23 to 28;
 - the same two keys in `app/NeurOneUI/iosApp/project.yml` lines 39 and 40, from which the plist is generated.
 
-The open item named the retired Swift app's `app/ios/SupportingFiles/Info.plist`. These are the shared app's
+The [open item](../GLOSSARY.md#open-item) named the retired Swift app's `app/ios/SupportingFiles/Info.plist`. These are the shared app's
 equivalents.
 
 With those keys, everything in the app's Documents folder shows in the Files app, and in a paired computer's file
@@ -52,7 +52,7 @@ Three questions follow:
    the open item's part (2);
 3. **Q3:** which file protection class those recordings take, part (3).
 
-Plain form: **anyone who has your unlocked iPhone, or a computer it trusts, can open your raw EEG recordings from the
+Plain form: **anyone who has your unlocked iPhone, or a computer it trusts, can open your raw [EEG](../GLOSSARY.md#eeg) recordings from the
 Files app. What should be visible there, and should the recordings be encrypted by the app as well?**
 
 ## 2. What is known (read in the code and documents on `main`, 2026-12-10)
@@ -61,9 +61,9 @@ Files app. What should be visible there, and should the recordings be encrypted 
 
 | Path | What it is | Sealed by the app? | Why it is there |
 |------|-----------|-------------------|-----------------|
-| `Documents/UHDR/session_<id>.edf` | The raw EDF+ recordings the hub sends: EEG and HRV waveforms, UHDR (`CLAUDE.md` §5.1) | **No.** Protection class `completeUntilFirstUserAuthentication`, left out of iCloud and iTunes backups (`IosUhdrFolder`, `REQ-UHDRFP-01`) | The Swift app kept them there for the person to export (ISA ISC-54) |
+| `Documents/UHDR/session_<id>.edf` | The raw EDF+ recordings the hub sends: EEG and [HRV](../GLOSSARY.md#hrv) waveforms, UHDR (`CLAUDE.md` §5.1) | **No.** Protection class `completeUntilFirstUserAuthentication`, left out of iCloud and iTunes backups (`IosUhdrFolder`, `REQ-UHDRFP-01`) | The Swift app kept them there for the person to export (ISA ISC-54) |
 | `Documents/NeurOne Backups/` | The health-data backup: the sealed bundle, the sealed recordings (`wf-*.npa`), and a device move's claim and confirmation | Yes (`SWR-MG-02`, `REQ-SW03-29`); file times are the epoch (`REQ-SW03-29` (f)) | So the person can copy the backup to a drive or another phone through the Files app. iOS has no folder the person picks, as Android has |
-| `Documents/shdr_staging-<key>.bin` | The hub's SHDR record, one per helmet, waiting for upload; the key is the warranty owner store's salted hash for the helmet (`IosShdrStaging`, `IosHttpTransport.kt` lines 188 to 200, `REQ-SHDR-08` (f)) | No | Kept beside the rest when it was written; nothing needs the person to see it |
+| `Documents/shdr_staging-<key>.bin` | The hub's [SHDR](../GLOSSARY.md#shdr) record, one per helmet, waiting for upload; the key is the [warranty owner](../GLOSSARY.md#warranty-owner) store's salted hash for the helmet (`IosShdrStaging`, `IosHttpTransport.kt` lines 188 to 200, `REQ-SHDR-08` (f)) | No | Kept beside the rest when it was written; nothing needs the person to see it |
 
 ### 2.2 What the recordings are exposed to
 

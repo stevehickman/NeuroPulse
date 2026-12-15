@@ -28,14 +28,14 @@
 
 ## 1. Purpose and scope
 
-This document is the operational reference for every external service the NeurOne app contacts at runtime: the one shared Kotlin Multiplatform app (`app/NeurOneUI` over `common/core`) on Android, iOS, the desktop and the browser, which replaced the Swift iOS app this document was first written for (retired 2026-11-21, `OI-UI-KMP-05`). It covers what to purchase, how to configure each service, what the API contract is, and what must be done before first public exposure (TestFlight beta, launch).
+This document is the operational reference for every external service the [NeurOne](GLOSSARY.md#neurone) app contacts at runtime: the one shared [Kotlin Multiplatform](GLOSSARY.md#kotlin-multiplatform) app (`app/NeurOneUI` over `common/core`) on Android, iOS, the desktop and the browser, which replaced the Swift iOS app this document was first written for (retired 2026-11-21, `OI-UI-KMP-05`). It covers what to purchase, how to configure each service, what the [API](GLOSSARY.md#api) contract is, and what must be done before first public exposure (TestFlight beta, launch).
 
 **Four services are in scope:**
 
 | Service | Domain / Host | First required |
 |---------|--------------|----------------|
-| SHDR fleet database | `fleet.neurone.internal`, reached only through the relay and the gateway; the app connects to the relay (§3.3b) | T1 launch |
-| OTA firmware distribution | `firmware.neurone.life` | T1 launch |
+| [SHDR](GLOSSARY.md#shdr) [fleet database](GLOSSARY.md#fleet-database) | `fleet.neurone.internal`, reached only through the relay and the gateway; the app connects to the relay (§3.3b) | [T1](GLOSSARY.md#t1) launch |
+| [OTA](GLOSSARY.md#ota) firmware distribution | `firmware.neurone.life` | T1 launch |
 | Consumable shop | `neurone.life` | TestFlight beta |
 | Analytics | `eu.i.posthog.com` (PostHog EU cloud) | TestFlight beta |
 
@@ -51,7 +51,7 @@ Purchase these domains from your registrar (Namecheap, Cloudflare Registrar, etc
 |--------|-----|-------|
 | `neurone.life` | Customer-facing shop, consumable reorder links, and the OTA firmware distribution subdomain (`firmware.neurone.life`, §4; the user, 2026-12-12, in place of `firmware.neurone.ai`) | Primary brand domain. Also register `.io`, `.co`, `.health` as defensive registrations |
 
-`fleet.neurone.internal` is an internal hostname resolved by private DNS — no registrar purchase required. Configure in your private DNS zone (e.g. Route53 private hosted zone, Cloudflare Zero Trust, or /etc/hosts in development).
+`fleet.neurone.internal` is an internal hostname resolved by private [DNS](GLOSSARY.md#dns) — no registrar purchase required. Configure in your private DNS zone (e.g. Route53 private hosted zone, Cloudflare Zero Trust, or /etc/hosts in development).
 
 ---
 
@@ -61,7 +61,7 @@ Purchase these domains from your registrar (Namecheap, Cloudflare Registrar, etc
 
 ### 3.1 Purpose
 
-The app uploads SHDR (System Health Data Record) binary blobs after each USB-C session. SHDR is device-condition telemetry only — LED degradation, NTC temperatures, impedance trends, firmware version history — never user biology (CLAUDE.md §5.1). See `NP-FW-EMMC-001 Rev 1 §7` for the full SHDR data schema.
+The app uploads SHDR (System Health Data Record) binary blobs after each [USB-C](GLOSSARY.md#usb-c) session. SHDR is device-condition telemetry only — [LED](GLOSSARY.md#led) degradation, [NTC](GLOSSARY.md#ntc) temperatures, impedance trends, firmware version history — never user biology (CLAUDE.md §5.1). See `NP-FW-EMMC-001 Rev 1 §7` for the full SHDR data schema.
 
 ### 3.2 Architecture
 
@@ -80,11 +80,11 @@ fleet.neurone.internal:443 (the ingest edge)
   └── Writes to fleet analytics database
 ```
 
-The device token is a 256-bit TRNG opaque warranty token. The ingest joins it to nothing: the fleet DB links each record to the hub device only. **The warranty token also keys the helmet's warranty registration, and NeurOne may link a fleet record to the registered warranty owner, outside the ingest, to contact the owner about a fault the fleet predicts** (the principal, 2026-11-29, `OI-PRIV-55`; `NP-FW-EMMC-002` §A, the note before §A.6; §3.3d). It is never joined to a user's (wearer's) identity: the warranty owner is not assumed to be the user or the only one (`CLAUDE.md` §6.0), and SHDR must say nothing about anyone's use, which the fields are being checked against (`OI-PRIV-82`). `ci/test_warranty_nojoin.py` (`OI-EMMC2-06`) is a static check that neither schema references the other's tables and that SHDR holds no personal-data column.
+The device token is a 256-bit [TRNG](GLOSSARY.md#trng) opaque [warranty token](GLOSSARY.md#warranty-token). The ingest joins it to nothing: the fleet DB links each record to the hub device only. **The warranty token also keys the helmet's [warranty registration](GLOSSARY.md#warranty-registration), and NeurOne may link a fleet record to the registered [warranty owner](GLOSSARY.md#warranty-owner), outside the ingest, to contact the owner about a fault the fleet predicts** ([the principal](GLOSSARY.md#the-principal), 2026-11-29, `OI-PRIV-55`; `NP-FW-EMMC-002` §A, the note before §A.6; §3.3d). It is never joined to a user's (wearer's) identity: the warranty owner is not assumed to be the user or the only one (`CLAUDE.md` §6.0), and SHDR must say nothing about anyone's use, which the fields are being checked against (`OI-PRIV-82`). `ci/test_warranty_nojoin.py` (`OI-EMMC2-06`) is a static check that neither schema references the other's tables and that SHDR holds no personal-data column.
 
 ### 3.3 API contract
 
-**Endpoint:** `POST https://fleet.neurone.internal/v1/shdr`, the ingest edge. Only the gateway connects to it, under the name in `INGEST_TLS_NAME`, over mutual TLS (§3.3b); the phone connects only to the relay.
+**Endpoint:** `POST https://fleet.neurone.internal/v1/shdr`, the ingest edge. Only the gateway connects to it, under the name in `INGEST_TLS_NAME`, over mutual [TLS](GLOSSARY.md#tls) (§3.3b); the phone connects only to the relay.
 
 **`fleet.neurone.life` is not a second host.** It is the authority the phone writes inside the sealed request (`FleetConfig.FLEET_AUTHORITY`), and it names this same service. The two names come from the two apps that preceded the shared one: until the rename of 2026-07-08 the Android app posted to `fleet.neuropulse.com` and the Swift app to `fleet.neuropulse.internal`, and the rename made them `fleet.neurone.life` and `fleet.neurone.internal`. The common uploader kept the Android app's name. The gateway checks the sealed request's method and path, never its authority, so nothing reads that name and nothing connects to a host of that name: it needs no DNS record and no certificate.
 
@@ -113,7 +113,7 @@ The device token is permanent, and the server sees the connection's source addre
 
 ### 3.3b The Oblivious HTTP relay and gateway (Rev 5, `OI-FLEET-01` (1), `REQ-SHDR-07`)
 
-The fleet upload is Oblivious HTTP (RFC 9458). The phone seals the request (`POST /v1/shdr`, the device token header and the SHDR record) to the **gateway's** public key, and posts the sealed message to a **relay**. The relay forwards it to the gateway; the gateway opens it, passes the record to the ingest service on the internal network over mutual TLS, and seals the ingest's status back along the same path.
+The fleet upload is [Oblivious HTTP](GLOSSARY.md#ohttp) ([RFC 9458](GLOSSARY.md#rfc-9458)). The phone seals the request (`POST /v1/shdr`, the device token header and the SHDR record) to the **gateway's** public key, and posts the sealed message to a **relay**. The relay forwards it to the gateway; the gateway opens it, passes the record to the ingest service on the internal network over mutual TLS, and seals the ingest's status back along the same path.
 
 | Party | Sees the phone's address | Reads the record and the token |
 |---|---|---|
@@ -124,13 +124,13 @@ The fleet upload is Oblivious HTTP (RFC 9458). The phone seals the request (`POS
 
 - **The relay and the gateway must be run by different parties.** One party running both can join the address to the record by timing and size, which is exactly the link this removes. Nothing in the repository, and no test, can check this; it is a deployment fact and a contract with whoever runs the relay, and until it is true §3.3a's notice must not be shown. A NeurOne-run relay beside a NeurOne-run gateway protects against a breach of one, not against NeurOne.
 - **The relay keeps no log.** `infra/fleet/relay/Caddyfile` configures no access log, discards the runtime log, strips every forwarded header and serves only `POST /relay` carrying `message/ohttp-req`, `GET /keys`, the signed key list of §3.3c, and the three routes of the study request delivery service, `POST /portal`, `POST /portal/supersede` and `POST /portal/subscribe` (§3.3f item 1; ruled 2026-12-11) (`REQ-SHDR-07` (g), `REQ-CONSENT-42` (g), `ci/test_fleet_relay_config.py`).
-- **The relay's software** (`infra/fleet/relay/Dockerfile`; the principal, 2026-12-12). Caddy 2.11.9 with one plugin, `mholt/caddy-ratelimit` (Apache-2.0) at commit `5625512f`, for the two per-address limits of §3.3f item 5; the images are pinned by digest and the plugin by commit. The plugin's one tag, v0.1.0, predates the network-prefix keying the limits use, which needs Caddy 2.10 or later, so the relay runs a Caddy of its own, apart from the fleet edge's 2.8. It is in no SOUP document, because the relay is its operator's software, not NeurOne's (the first rule above): NeurOne ships it as a reference. **Read at that commit, the plugin can keep addresses in three ways, and the Caddyfile shuts each:** it counts calls per address in metrics, which it registers whenever Caddy has a metrics registry (`disable_metrics` on each limit); it logs, at Info, the address of every call it refuses (the default logger discards everything); and it can share its state through storage (no `distributed`). What a per-address limit must hold, each limited address's recent calls for one window, it holds in memory only (`REQ-CONSENT-42` (h); `ci/test_fleet_relay_config.py` R6 reads the file, `ci/test_fleet_relay_limits.py` runs the image).
-- **The gateway** is `infra/fleet/gateway` (Rust, on the shared core's `ohttp.rs`, `CLAUDE.md` §22). It forwards only `POST /v1/shdr`, with only the token and content-type headers, and answers anything else sealed to it with a sealed 403. It writes no per-request log. `neurone-fleet-gateway --generate <file>` makes its key (a file readable by its owner only: keep it as a secret, never in the repository); the key configuration it prints is what the apps carry as `GATEWAY_KEY_CONFIG_HEX`, and `GET /ohttp-keys` serves the same. It may hold several keys, and it serves the signed key list at `GET /keys` (§3.3c).
+- **The relay's software** (`infra/fleet/relay/Dockerfile`; the principal, 2026-12-12). Caddy 2.11.9 with one plugin, `mholt/caddy-ratelimit` (Apache-2.0) at commit `5625512f`, for the two per-address limits of §3.3f item 5; the images are pinned by digest and the plugin by commit. The plugin's one tag, v0.1.0, predates the network-prefix keying the limits use, which needs Caddy 2.10 or later, so the relay runs a Caddy of its own, apart from the fleet edge's 2.8. It is in no [SOUP](GLOSSARY.md#soup) document, because the relay is its operator's software, not NeurOne's (the first rule above): NeurOne ships it as a reference. **Read at that commit, the plugin can keep addresses in three ways, and the Caddyfile shuts each:** it counts calls per address in metrics, which it registers whenever Caddy has a metrics registry (`disable_metrics` on each limit); it logs, at Info, the address of every call it refuses (the default logger discards everything); and it can share its state through storage (no `distributed`). What a per-address limit must hold, each limited address's recent calls for one window, it holds in memory only (`REQ-CONSENT-42` (h); `ci/test_fleet_relay_config.py` R6 reads the file, `ci/test_fleet_relay_limits.py` runs the image).
+- **The gateway** is `infra/fleet/gateway` ([Rust](GLOSSARY.md#rust), on the shared core's `ohttp.rs`, `CLAUDE.md` §22). It forwards only `POST /v1/shdr`, with only the token and content-type headers, and answers anything else sealed to it with a sealed 403. It writes no per-request log. `neurone-fleet-gateway --generate <file>` makes its key (a file readable by its owner only: keep it as a secret, never in the repository); the key configuration it prints is what the apps carry as `GATEWAY_KEY_CONFIG_HEX`, and `GET /ohttp-keys` serves the same. It may hold several keys, and it serves the signed key list at `GET /keys` (§3.3c).
 - **The hop from the gateway to the ingest is mutual TLS 1.3** (Rev 9; `OI-PRIV-49`, the principal 2026-11-26, after `docs/human-input/oi-priv-49-gateway-to-ingest-transport.md`; `REQ-SHDR-07` (j)). What crosses it is every record with its permanent device token, the whole fleet database as it is written, so it is not left to the internal network's boundary as the analytics stack's traffic is (`OI-ANALYTICS-02` (4)). **The gateway** (`rustls`, `ring` provider, `NP-SOUP-RUST-001` §2a) trusts only the CA in `INGEST_TLS_CA_FILE` (no public roots), checks that the ingest's certificate names `INGEST_TLS_NAME` (sent as `Host` too), presents the client certificate and key in `INGEST_TLS_CERT_FILE` and `INGEST_TLS_KEY_FILE`, and completes the handshake before it writes a byte of the request. All four settings are required and **there is no plain mode**: a failed handshake is a sealed 502 to the phone, which keeps the record. **The ingest edge** (`infra/fleet/Caddyfile`) serves TLS 1.3 only with its certificate from the internal CA (§3.5) and requires and verifies a client certificate from `FLEET_CLIENT_CA`, so anything that is not a gateway is refused at the handshake, before a request is read (`ci/test_fleet_ingest_config.py` F6). **Certificates:** the fleet's internal CA issues the edge's server certificate (the one §3.5 already plans); a **separate CA that issues only gateway client certificates** is the client trust pool, because the edge accepts any certificate its pool issued. The gateway's private key is a secret beside its OHTTP key file, never in the repository. The certificate lifetimes and the renewal procedure are deployment choices with no derivation: each is registered (`CLAUDE.md` §19) when it is set, and neither exists yet (`OI-FLEET-01` (b)). **What it does not protect against:** a compromise of the gateway's or the ingest's host (each reads the record by design); a stolen gateway client key, until its certificate expires (no revocation list is configured); and a recording of the traffic decrypted later by a quantum computer, since the key exchange is classical like the rest of the fleet path (`OI-PRIV-73`).
-- **The phone** carries four build settings, one definition for every app (`FleetConfig`): the relay's host and its SPKI pins (§3.5, now the relay's certificate, not the fleet's), the gateway's key configuration, and the key-list public key of §3.3c (`KEY_LIST_PUBLIC_KEY_HEX`, empty until the signing key exists). With no key configuration, neither the build's nor a signed list's, the app sends nothing, and a release build refuses the build's empty (`scripts/check-release-pins.ts`, P4).
+- **The phone** carries four build settings, one definition for every app (`FleetConfig`): the relay's host and its [SPKI](GLOSSARY.md#spki) pins (§3.5, now the relay's certificate, not the fleet's), the gateway's key configuration, and the key-list public key of §3.3c (`KEY_LIST_PUBLIC_KEY_HEX`, empty until the signing key exists). With no key configuration, neither the build's nor a signed list's, the app sends nothing, and a release build refuses the build's empty (`scripts/check-release-pins.ts`, P4).
 - **Key rotation is built (§3.3c) and not deployed.** Until the signing key exists and its public half is in the apps, a key configuration change still needs an app release.
 - **What it does not hide.** The relay, or the network between the phone and the relay, still sees that this phone sends something to the fleet's relay at some time and about how much (the padding is to 1 KiB, `UC-097`). A phone that connects only to upload makes the timing a signal. The gateway sees the relay's address, so a relay that is one machine shows the gateway one address for every phone.
-- **Tested against published vectors and one independent implementation** (`REQ-SHDR-07` (h)): RFC 9180 A.1.1, RFC 9458 Appendix A, and Mozilla's `ohttp` crate in both directions. That crate uses the same `hpke` crate, so it does not test it; no third-party relay or gateway product was tried (`NP-SOUP-RUST-001` §6.2).
+- **Tested against published vectors and one independent implementation** (`REQ-SHDR-07` (h)): [RFC 9180](GLOSSARY.md#rfc-9180) A.1.1, RFC 9458 Appendix A, and Mozilla's `ohttp` crate in both directions. That crate uses the same `hpke` crate, so it does not test it; no third-party relay or gateway product was tried (`NP-SOUP-RUST-001` §6.2).
 
 ### 3.3c Key rotation (built, not deployed; `OI-FLEET-01` (d), `REQ-SHDR-20`)
 
@@ -144,11 +144,11 @@ The phone must use the gateway's real key, and nobody on the path may be able to
 
 **The design: a signed key list, fetched through the relay.**
 
-- NeurOne holds an Ed25519 **key-list signing key**, offline (hardware-held). Its public half is a build setting, one definition for every app (`KEY_LIST_PUBLIC_KEY_HEX`, `FleetConfig`), and changes only by app release, which should be rare. The key configuration baked into the app (`GATEWAY_KEY_CONFIG_HEX`) stays as the fallback. With the public key empty, the app fetches nothing.
+- NeurOne holds an [Ed25519](GLOSSARY.md#ed25519) **key-list signing key**, offline (hardware-held). Its public half is a build setting, one definition for every app (`KEY_LIST_PUBLIC_KEY_HEX`, `FleetConfig`), and changes only by app release, which should be rare. The key configuration baked into the app (`GATEWAY_KEY_CONFIG_HEX`) stays as the fallback. With the public key empty, the app fetches nothing.
 - The gateway operator publishes a **signed key list** (`common/npps-core/src/ohttp_key_list.rs`): the context `np-ohttp-keys-v1` and a newline (17 bytes), `issued` and `notAfter` (Unix seconds, 8 bytes each, big-endian), the key configurations as `application/ohttp-keys` (each behind a 16-bit big-endian length, newest first), and an Ed25519 signature (64 bytes) over everything before it. The gateway serves the list from a file it reads at each request (`GATEWAY_KEY_LIST_FILE`), so a list signed again needs no restart, and the relay passes `GET /keys` to it, so the phone fetches the list without the gateway seeing the phone's address.
 - The phone verifies it in the shared core (`ohttpKeyListOpen`, on the existing Ed25519 `verify_strict`; no new crate). The core refuses a list whose signature does not verify, whose key section is not whole configurations, whose `notAfter` is not after its `issued`, that is longer than the gateway takes (`UC-097`), or that offers no configuration for this build's suite; as the phone takes a fetched list in, it also refuses one whose `notAfter` has passed or whose `issued` is older than the list it holds (a relay replaying an old list). The phone seals to the first configuration that offers its suite.
 - **When the phone fetches** (`FleetKeyList`, in common code, so every host that uploads does the same): before an upload, when the list it holds was fetched 24 hours ago or more, or it holds none (`UC-336`). It fetches over the transport that pins the relay, and only once the warranty owner's consent has opened that upload, so a helmet without consent causes no request.
-- **What the phone keeps:** the last good list and the time it fetched it, under the per-install key `np.fleet.key-list` (`common/npps/migration-keys.json`), sealed as the store seals every per-install key outside the device tier, and never under the warranty owner's key: the list is the install's, the same on every phone, and says nothing about anyone. It is verified again when read back, and its `notAfter` is checked at each use. A store that cannot be read or written, such as a run the presence gate has locked, costs only the cache: the list fetched in that run is still used.
+- **What the phone keeps:** the last good list and the time it fetched it, under the per-install key `np.fleet.key-list` (`common/npps/migration-keys.json`), sealed as the store seals every per-install key outside the device tier, and never under the warranty owner's key: the list is the install's, the same on every phone, and says nothing about anyone. It is verified again when read back, and its `notAfter` is checked at each use. A store that cannot be read or written, such as a run the [presence gate](GLOSSARY.md#presence-gate) has locked, costs only the cache: the list fetched in that run is still used.
 - **Fallback:** with no good list held, or the one held past its `notAfter`, the phone seals to the key its build carries. A list that cannot be fetched or does not verify changes nothing else.
 - The gateway holds **several keys** (`GATEWAY_KEY_FILE`, two lines per key, newest first) and opens each request with the key whose `key_id` it names (RFC 9458 §4.3), answering 400, with nothing passed on, to one that names a key it does not hold, so a retiring key keeps working while phones catch up. It refuses to start with two keys of one id.
 - **The signing tool**, `neurone-fleet-keylist` (built with the gateway), signs a list from a seed file (`sign`), or writes the bytes to sign (`body`) for a key that never leaves its hardware and joins the signature made there to them (`assemble`). Either way it writes no list that does not verify under the public key it is given. A list's window is seven days unless the signer says otherwise (`UC-337`).
@@ -183,7 +183,7 @@ The principal ruled on 2026-11-29 that linking SHDR to the warranty owner is all
 > from the warranty project to the fleet's, which is a deployment fact, and the Privacy Lead's sign-off on the export
 > (`OI-PRIV-109` (7)).
 
-1. **The registry's edge.** The app registers and ends a registration by HTTPS (TLS 1.3) to a registry service in the
+1. **The registry's edge.** The app registers and ends a registration by [HTTPS](GLOSSARY.md#https) (TLS 1.3) to a registry service in the
    warranty project, its certificate pinned in the apps as §3.5 pins the relay's. Its edge writes **no client address and
    no request header** in any log, for the same reason §3.3a (1) gives: the address beside a token, or beside a name, adds
    a network location nothing needs. It is not routed through the relay and gateway of §3.3b, which serve the fleet only,
@@ -205,7 +205,7 @@ The principal ruled on 2026-11-29 that linking SHDR to the warranty owner is all
    holds, answers `410` for a token not on it, and answers `503` (the phone keeps the record) when it has no list or
    its list is older than 24 hours, so a carriage that stops never drops a record (the two intervals are `UC-274`). The
    ingest refuses to start without the list configured. Both services and their configuration share no host, project
-   or role; the shared PostgreSQL client (`infra/pg`) is code, not a deployment. **The carriage is not built**: whoever
+   or role; the shared [PostgreSQL](GLOSSARY.md#postgresql) client (`infra/pg`) is code, not a deployment. **The carriage is not built**: whoever
    deploys gives the registry write access to one drop in the fleet project and the fleet no read of the warranty
    project.
 
@@ -247,9 +247,9 @@ per key id (`REQ-CONSENT-40` to `REQ-CONSENT-42`). The app's side is `StudyReque
    `PortalConfig.GATEWAY_KEY_CONFIG_HEX`; it is empty until the service exists, and then nothing is sent.
 2. **Publishing is a second listener**, `POST /v1/requests` at `PORTAL_PUBLISH_LISTEN`, for NeurOne's study-review side
    only: whoever reaches it can wake every subscribed device, though a request nobody signed is refused on every device
-   (`OI-CONSENT-07`). It has no default address. A request is the signed study descriptor as a JSON object
+   (`OI-CONSENT-07`). It has no default address. A request is the signed [study descriptor](GLOSSARY.md#study-descriptor) as a [JSON](GLOSSARY.md#json) object
    (`application/json`), of which the service reads only `expiresOnDay` (item 4).
-3. **No push sender is built.** Sending needs the platforms' credentials (an APNs key, an FCM service account), which are a
+3. **No push sender is built.** Sending needs the platforms' credentials (an [APNs](GLOSSARY.md#apns) key, an [FCM](GLOSSARY.md#fcm) service account), which are a
    deployment's. With none the service refuses to publish (`503 no_push`) rather than keep a request it cannot announce;
    subscriptions, fetches and notices still work.
 4. **What it keeps** is §6a's list and the published requests, which that list leaves out but the fetch needs, in a
@@ -274,7 +274,7 @@ per key id (`REQ-CONSENT-40` to `REQ-CONSENT-42`). The app's side is `StudyReque
    `/portal/subscribe` (ruled 2026-12-11, question 4 of PR #1396), each counted apart and limiting no other route
    (`REQ-CONSENT-42` (h)). Their figures, how many calls in how long (`SUPERSEDE_LIMIT_EVENTS`, `SUPERSEDE_LIMIT_WINDOW`,
    `SUBSCRIBE_LIMIT_EVENTS`, `SUBSCRIBE_LIMIT_WINDOW`), are the operator's, with no default, so the relay does not start
-   without them; each is a register row when set. An IPv6 address is counted by its /64, because the network sets those
+   without them; each is a register row when set. An [IPv6](GLOSSARY.md#ip-address) address is counted by its /64, because the network sets those
    bits and the host chooses the rest and may change them at will (RFC 4291 §2.5.1, RFC 8981; both read against their text
    on 2026-12-12); a client holding a wider prefix can still spread its calls. An IPv4 address is counted alone, although
    carrier-grade NAT can put many phones behind one, which the operator weighs in its figures. Who may subscribe (a device current for at least one of its users)
@@ -295,12 +295,12 @@ per key id (`REQ-CONSENT-40` to `REQ-CONSENT-42`). The app's side is `StudyReque
 
 2. **Server:** provision an HTTPS server (nginx, Caddy, or a cloud API gateway). Minimum spec for T1 at 10,000 devices: 2 vCPU, 4 GB RAM, 500 GB block storage.
 
-3. **Database:** PostgreSQL, loaded from `ci/shdr/shdr_fleet_schema.sql` as it stands (checked by `shdr-schema-ci.yml`). **Not keyed by a timestamp:** SHDR holds no time finer than a month (`REQ-SHDR-11`). Rows are keyed by a random UUID (`gen_random_uuid()`), never a sequence, and ordered only by per-device counters (`session_index`, `gap_index`); every date is the first of a month, the manufacture dates included. **Run it with `track_commit_timestamp = off`** (the PostgreSQL default), so the server records no commit time per row (`OI-PRIV-53`). A different engine (ClickHouse, say) does not carry the schema's CHECKs and is not a drop-in: it would need the same constraints shown to hold. *Corrected 2026-11-22: this item said "keyed by `(device_token, session_timestamp)`", which put a per-session clock beside the token.* What the database still records on its own, the insert order in each row's `xmin` and `ctid`, is removed by item 5, the batching (`OI-PRIV-76`).
+3. **Database:** PostgreSQL, loaded from `ci/shdr/shdr_fleet_schema.sql` as it stands (checked by `shdr-schema-ci.yml`). **Not keyed by a timestamp:** SHDR holds no time finer than a month (`REQ-SHDR-11`). Rows are keyed by a random [UUID](GLOSSARY.md#uuid) (`gen_random_uuid()`), never a sequence, and ordered only by per-device counters (`session_index`, `gap_index`); every date is the first of a month, the manufacture dates included. **Run it with `track_commit_timestamp = off`** (the PostgreSQL default), so the server records no commit time per row (`OI-PRIV-53`). A different engine (ClickHouse, say) does not carry the schema's CHECKs and is not a drop-in: it would need the same constraints shown to hold. *Corrected 2026-11-22: this item said "keyed by `(device_token, session_timestamp)`", which put a per-session clock beside the token.* What the database still records on its own, the insert order in each row's `xmin` and `ctid`, is removed by item 5, the batching (`OI-PRIV-76`).
 
 4. **Upload gate:** the app uploads a helmet's staged record only when that helmet's warranty owner has consented on this install (`FleetUploadGate`; consent is per helmet, `REQ-SHDR-08`, and the owner is not assumed to be the wearer, `CLAUDE.md` §6.0), and only when the hub notifies that an upload is pending (`SHDR_UPLOAD_STATUS` `0x01`). When it notifies is the hub's to decide; the app does not check the power source. The fleet server should enforce that a token was seen before (i.e. registered during warranty onboarding) and reject unknown tokens to prevent blind data injection. **The mechanism is §3.3e (2): the registry's live-token list (ruled 2026-12-09; built, not deployed, `OI-PRIV-109`, `REQ-SHDR-16`).**
 
-5. **The ingest stages sealed and writes monthly batches, never upload by upload (deployment rule; `REQ-SHDR-14`, `REQ-SHDR-15`, `OI-PRIV-76`).** PostgreSQL gives every row a transaction ID (`xmin`, in commit order across the database) and a physical position (`ctid`), and anyone who can run SQL reads both, frozen or not; `VACUUM FULL` and `CLUSTER` keep `xmin`. An ingest that writes each upload in its own transaction therefore orders every device's dockings within a month and groups one docking's rows in every table, and any outside time anchor turns that into a date. The ingest is `infra/fleet/ingest` (Rust; the SQL half is `shdr_batch_writer.sql`, loaded after the schema). It works like this:
-   - **Arrival.** The record is parsed into rows, every row is given the header's token, and the rows are checked against the SHDR tables' constraints in the session's temporary tables, which PostgreSQL never writes to the WAL. The record is then sealed (AES-256-GCM, the shared core's `sealValue`) under that month's key and stored as one row of `np_stage.sealed`: the month and the ciphertext, padded to 1 KiB, nothing else. `200` is sent only after that commits, so a crash afterwards loses nothing. A record the tables refuse is `400` and is not stored; the phone keeps it and sends it again at its next connection, as after any answer that is not `2xx`.
+5. **The ingest stages sealed and writes monthly batches, never upload by upload (deployment rule; `REQ-SHDR-14`, `REQ-SHDR-15`, `OI-PRIV-76`).** PostgreSQL gives every row a transaction ID (`xmin`, in commit order across the database) and a physical position (`ctid`), and anyone who can run [SQL](GLOSSARY.md#sql) reads both, frozen or not; `VACUUM FULL` and `CLUSTER` keep `xmin`. An ingest that writes each upload in its own transaction therefore orders every device's dockings within a month and groups one docking's rows in every table, and any outside time anchor turns that into a date. The ingest is `infra/fleet/ingest` (Rust; the SQL half is `shdr_batch_writer.sql`, loaded after the schema). It works like this:
+   - **Arrival.** The record is parsed into rows, every row is given the header's token, and the rows are checked against the SHDR tables' constraints in the session's temporary tables, which PostgreSQL never writes to the [WAL](GLOSSARY.md#wal). The record is then sealed (AES-256-GCM, the shared core's `sealValue`) under that month's key and stored as one row of `np_stage.sealed`: the month and the ciphertext, padded to 1 KiB, nothing else. `200` is sent only after that commits, so a crash afterwards loses nothing. A record the tables refuse is `400` and is not stored; the phone keeps it and sends it again at its next connection, as after any answer that is not `2xx`.
    - **The month's batch.** After the month ends, one transaction opens every sealed row of it, shuffles the uploads, loads them, and writes them into the SHDR tables in random order (`INSERT … SELECT … ORDER BY random()`), with every month column set to the batch month; it records the month as written and deletes its sealed rows. Then the month's key is destroyed. A failure, or a sealed row that does not open, writes nothing and keeps both. A transaction staging at midnight holds its month until it commits, so the batch never misses it, and staging into a written month is refused.
    - **Merges ignore arrival order.** Every upload carries one `devices` row, whose `(session_count, usb_c_insertion_count)` orders that device's uploads. A one-row-per-key table (`module_life`, `module_inventory`, `socket_life`, `socket_part_type_wear`, `consumable_counts`, `module_rotation_advice`) takes each key from the newest upload carrying it, and an upload older than the newest already stored for its device (a second phone that held it) changes none of those rows. Grow-only counters merge by `GREATEST`. `module_inventory` and `module_rotation_advice` are written in an order that never trips their one-socket-per-module and one-pending-advice indexes partway through. No write is wrapped in an exception handler: a subtransaction has its own `xid`, so its rows would carry their own `xmin`.
    - **Why a calendar month and not a count.** A month batch's shared `xmin` says exactly what `ingest_month` says, which every row already carries (`REQ-SHDR-11`). A count would close a batch partway through a month, at a moment set by traffic, and `xmin` would place each row before or after it. A small month is no worse: every row of a batch shares one `xmin` whatever the count.
@@ -313,7 +313,7 @@ per key id (`REQ-CONSENT-40` to `REQ-CONSENT-42`). The app's side is `StudyReque
 
 ### 3.5 TLS and SPKI pinning — pre-launch actions
 
-The phone connects to the relay and to no other fleet host, so it pins the relay's certificate (§3.3b): `FleetConfig.PINNED_SPKI_HASHES` in `common/core`, one definition for every app, read by the pinned transport of each platform that uploads (`PlatformServices.fleetTransport`: OkHttp on Android, `NSURLSession` on iOS, the JDK's client on the desktop; `REQ-SHDR-04`). The browser cannot pin and has no fleet upload. The study request calls are to use the same relay host and the same pins (`PortalConfig`, §3.3f). Placeholder hashes ship in the app; they match nothing real, so all fleet uploads fail until replaced.
+The phone connects to the relay and to no other fleet host, so it pins the relay's certificate (§3.3b): `FleetConfig.PINNED_SPKI_HASHES` in `common/core`, one definition for every app, read by the pinned transport of each platform that uploads (`PlatformServices.fleetTransport`: OkHttp on Android, `NSURLSession` on iOS, the [JDK](GLOSSARY.md#jdk)'s client on the desktop; `REQ-SHDR-04`). The browser cannot pin and has no fleet upload. The study request calls are to use the same relay host and the same pins (`PortalConfig`, §3.3f). Placeholder hashes ship in the app; they match nothing real, so all fleet uploads fail until replaced.
 
 **Before launch:**
 
@@ -351,7 +351,7 @@ Replace the placeholders in `FleetConfig.PINNED_SPKI_HASHES` with at least two p
 
 ### 4.1 Purpose
 
-The app periodically fetches a manifest from `firmware.neurone.life` to check whether a hub firmware update is available. If a newer version exists, the app downloads the signed `.npfw` binary and transfers it to the hub over BLE. The hub independently verifies the Ed25519 signature before flashing (dual-layer security: TLS pinning on the download + Ed25519 on the image).
+The app periodically fetches a manifest from `firmware.neurone.life` to check whether a hub firmware update is available. If a newer version exists, the app downloads the signed `.npfw` binary and transfers it to the hub over [BLE](GLOSSARY.md#ble). The hub independently verifies the Ed25519 signature before flashing (dual-layer security: TLS pinning on the download + Ed25519 on the image).
 
 ### 4.2 Architecture
 
@@ -368,13 +368,13 @@ iOS App (FirmwareUpdateService)
                 (verified by hub before flashing — NP-FW-EMMC-001 Rev 1 §8)
 ```
 
-**Privacy design:** all requests are anonymous. The CDN receives no user, device, or session identifier. The manifest URL is the same for every client. Download URLs are deterministically derived from the version string in the manifest; no presigned or personalised URLs are used.
+**Privacy design:** all requests are anonymous. The [CDN](GLOSSARY.md#cdn) receives no user, device, or session identifier. The manifest [URL](GLOSSARY.md#url) is the same for every client. Download URLs are deterministically derived from the version string in the manifest; no presigned or personalised URLs are used.
 
 ### 4.3 Domain and CDN setup
 
 1. **No domain to register:** the host is a subdomain of `neurone.life` (§2).
 
-2. **Create a CDN distribution** (AWS CloudFront, Cloudflare R2, Fastly, or GCS with custom domain):
+2. **Create a CDN distribution** ([AWS](GLOSSARY.md#aws) CloudFront, Cloudflare R2, Fastly, or [GCS](GLOSSARY.md#gcs) with custom domain):
    - Object storage origin bucket: `neurone-firmware` (or equivalent)
    - Create a CNAME: `firmware.neurone.life` → CDN distribution domain
 
@@ -404,13 +404,13 @@ The manifest is a JSON object at `https://firmware.neurone.life/manifest.json`. 
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `version` | String | Semantic version `major.minor.patch`. Must parse as three non-negative integers. The hub's GATT `firmware_version` characteristic encodes this as a uint32 LE: bits [23:16]=major, [15:8]=minor, [7:0]=patch. |
-| `releaseDate` | String | ISO 8601 date, `YYYY-MM-DD`. The shared app checks the form only (`FirmwareManifest.toFirmwareImage`), and offers no update from a manifest whose date or version is malformed. |
+| `version` | String | Semantic version `major.minor.patch`. Must parse as three non-negative integers. The hub's [GATT](GLOSSARY.md#gatt) `firmware_version` characteristic encodes this as a uint32 LE: bits [23:16]=major, [15:8]=minor, [7:0]=patch. |
+| `releaseDate` | String | [ISO 8601](GLOSSARY.md#iso-8601) date, `YYYY-MM-DD`. The shared app checks the form only (`FirmwareManifest.toFirmwareImage`), and offers no update from a manifest whose date or version is malformed. |
 | `imageSizeBytes` | Int | Exact byte count of the `.npfw` binary. The app validates download size matches before transferring to hub. |
-| `sha256Hex` | String | Lowercase hex SHA-256 of the `.npfw` binary. Used by the hub for post-transfer integrity check. |
+| `sha256Hex` | String | Lowercase hex [SHA-256](GLOSSARY.md#sha-256) of the `.npfw` binary. Used by the hub for post-transfer integrity check. |
 | `ed25519KeyFingerprint` | String | Hex fingerprint of the Ed25519 public key used to sign this image. Shown to the user in the OTA confirmation screen before they approve the update. |
-| `isSafetyMCUFirmware` | Bool | `true` if this image targets the STM32G071 Safety MCU. Safety MCU updates trigger a separate explicit user confirmation flow (per NP-FW-EMMC-001 Rev 1 §8). |
-| `releaseNotes` | String | Plain-text release notes shown to user. Keep concise — the OTA UI card has limited vertical space. |
+| `isSafetyMCUFirmware` | Bool | `true` if this image targets the [STM32G071](GLOSSARY.md#stm32g071) [Safety MCU](GLOSSARY.md#safety-mcu). Safety MCU updates trigger a separate explicit user confirmation flow (per NP-FW-EMMC-001 Rev 1 §8). |
+| `releaseNotes` | String | Plain-text release notes shown to user. Keep concise — the OTA [UI](GLOSSARY.md#ui) card has limited vertical space. |
 
 ### 4.5 Firmware image path convention
 
@@ -421,7 +421,7 @@ https://firmware.neurone.life/firmware/main-<version>.npfw
 
 Example: `https://firmware.neurone.life/firmware/main-1.2.3.npfw`
 
-The file is the Ed25519-signed binary produced by the secure build pipeline (manufacturing root key — see NP-FW-EMMC-001 Rev 1 §8.1 and `firmware/bootloader/src/np_signature.c`). The manufacturing root Ed25519 private key must be stored in an HSM and never exposed in CI.
+The file is the Ed25519-signed binary produced by the secure build pipeline (manufacturing root key — see NP-FW-EMMC-001 Rev 1 §8.1 and `firmware/bootloader/src/np_signature.c`). The manufacturing root Ed25519 private key must be stored in an [HSM](GLOSSARY.md#hsm) and never exposed in CI.
 
 **Signing workflow:**
 ```bash
@@ -464,7 +464,7 @@ Pin the resulting hashes in that client, at least two (active + backup key). `Fi
 
 ### 5.1 Purpose
 
-When the SHDR consumable count crosses a threshold, the app shows a reminder, as a notification where the platform's app has one (`ReminderNotifier`: Android, iOS, the desktop). The notification carries no link: each consumable on the Consumables screen has an **Order** button, which opens its product page on `neurone.life` in the system's browser. This is the primary consumable MRR driver (CLAUDE.md §2.3: intranasal sleeves drive $19/month subscription revenue).
+When the SHDR consumable count crosses a threshold, the app shows a reminder, as a notification where the platform's app has one (`ReminderNotifier`: Android, iOS, the desktop). The notification carries no link: each consumable on the Consumables screen has an **Order** button, which opens its product page on `neurone.life` in the system's browser. This is the primary consumable [MRR](GLOSSARY.md#mrr) driver (CLAUDE.md §2.3: intranasal sleeves drive $19/month subscription revenue).
 
 ### 5.2 URL routing
 
@@ -473,8 +473,8 @@ The app builds each URL from `ConsumableKind.shopSlug`, a fixed string per kind:
 | URL path | `ConsumableKind` | Product | Price |
 |----------|------------------|---------|-------|
 | `/consumables/intranasal-sleeves` | `INTRANASAL_SLEEVES` | Intranasal Sleeves | $19 / 30-pack or $19/mo subscription |
-| `/consumables/electrode-hydrogel-tips` | `ELECTRODE_HYDROGEL` | Electrode Hydrogel Tips | $12–16 / 8-pack or $9.99/mo subscription |
-| `/consumables/vns-clip-pads` | `VNS_PADS` | VNS Clip Pads | $8 / 2-pack |
+| `/consumables/electrode-hydrogel-tips` | `ELECTRODE_HYDROGEL` | Electrode [Hydrogel](GLOSSARY.md#hydrogel) Tips | $12–16 / 8-pack or $9.99/mo subscription |
+| `/consumables/vns-clip-pads` | `VNS_PADS` | [VNS](GLOSSARY.md#vns) Clip Pads | $8 / 2-pack |
 | `/consumables/audio-cup-foam` | `AUDIO_CUP_FOAM` | Audio Cup Foam | $24 / set |
 
 Each path must return `200 OK` with the correct product page before TestFlight beta. A `404` silently breaks the Order button: the app opens the link and checks nothing about the page, so a broken path is missed without pre-launch testing.
@@ -514,13 +514,13 @@ The code names no analytics host: each app's build supplies the host (`ANALYTICS
 | Option | Host | DPA required | Data residency | When to use |
 |--------|------|-------------|----------------|-------------|
 | **PostHog EU cloud** | `eu.i.posthog.com` | Yes — PostHog's DPA | EU (by default) | Fastest path to TestFlight beta; the app's erasure requests are not served there (above) |
-| **Self-hosted PostHog** | Your server | No third-party DPA | Your EU server | Preferred for T2 clinical cloud; eliminates third-party DPA (STEP-05 in NP-PRIV-REM-001) |
+| **Self-hosted PostHog** | Your server | No third-party DPA | Your EU server | Preferred for [T2](GLOSSARY.md#t2) clinical cloud; eliminates third-party DPA (STEP-05 in NP-PRIV-REM-001) |
 
 **For TestFlight beta:** use PostHog EU cloud (fastest setup). **For T1 launch:** decision pending — if self-hosted is not deployed before launch, execute PostHog's DPA before any EU/EEA user activates the app.
 
 ### 6.2 PostHog EU cloud setup
 
-1. **Create a PostHog EU account** at [https://eu.posthog.com](https://eu.posthog.com) (not `us.posthog.com` — EU data residency is required under GDPR Art. 44 for EU/EEA users).
+1. **Create a PostHog EU account** at [https://eu.posthog.com](https://eu.posthog.com) (not `us.posthog.com` — EU data residency is required under [GDPR](GLOSSARY.md#gdpr) Art. 44 for EU/EEA users).
 
 2. **Create a project:** name it "NeurOne App". Note the Project API Key (format: `phc_<chars>`).
 
@@ -548,7 +548,7 @@ The code names no analytics host: each app's build supplies the host (`ANALYTICS
 
 5. **Server-side property filter:** install the PostHog "Property Filter" transformation (Data Pipeline → Transformations). Add all prohibited properties from `NP-APP-TELEMETRY-001 Rev 2 §3` to the denylist. Full property list: see `docs/np_analytics_001.md §8.2`.
 
-6. **Execute PostHog DPA:** download and sign PostHog's Data Processing Agreement from your account settings before any EU/EEA user data flows through the account. File with NP-LEGAL.
+6. **Execute PostHog DPA:** download and sign PostHog's [Data Processing Agreement](GLOSSARY.md#data-processing-agreement) from your account settings before any EU/EEA user data flows through the account. File with NP-LEGAL.
 
 ### 6.3 Token flow (no source changes needed)
 
@@ -574,7 +574,7 @@ When the self-hosted stack (NP-ANALYTICS-001 Rev 1, `docs/np_analytics_001.md`) 
 1. Obtain the self-hosted PostHog project API token (from the self-hosted UI)
 2. Update the `POSTHOG_PROJECT_TOKEN` build variable to point to the new token
 3. Set `ANALYTICS_HOST` to the self-hosted host, a bare host name (e.g. `analytics.neurone.internal`); the code names no host (`REQ-SW03-20`)
-4. No source changes required: the app calls PostHog's capture API itself, with no vendor SDK (`PostHogAnalyticsBackend`), and the self-hosted stack serves the erasure route the app already uses (`NP-ANALYTICS-001` §7.6)
+4. No source changes required: the app calls PostHog's capture API itself, with no vendor [SDK](GLOSSARY.md#sdk) (`PostHogAnalyticsBackend`), and the self-hosted stack serves the erasure route the app already uses (`NP-ANALYTICS-001` §7.6)
 
 ---
 

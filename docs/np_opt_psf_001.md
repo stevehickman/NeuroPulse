@@ -16,7 +16,7 @@ signed x read from `protocols/predefined/00-zones.npps`. The Rev 1 zone figures 
 
 **Author:** NeurOne Systems
 
-**References:** NP-HEX-ZM-001 Rev 1 §3 (module geometry); `docs/pbm_neuro_protocols.md` §3; `docs/np_bib_1064_001.md`; `protocols/predefined/00-zones.npps`; PR #210 (zone membership ruling)
+**References:** [NP-HEX-ZM-001](np_hex_zm_001.md) Rev 1 §3 (module geometry); [`docs/pbm_neuro_protocols.md`](pbm_neuro_protocols.md) §3; [`docs/np_bib_1064_001.md`](np_bib_1064_001.md); `protocols/predefined/00-zones.npps`; PR [#210](https://github.com/stevehickman/NeuroPulse/issues/210) (zone membership ruling)
 
 **Model source:** `scripts/pbm-optical-psf.ts` (re-runnable)
 
@@ -37,7 +37,7 @@ Two consequences were then *inferred*, and recorded in PR #210 explicitly as inf
 than measurement:
 
 1. Partial-module masking (option (c), minor-address subsetting) would be largely ineffective for
-   PBM because tissue diffusion blurs element-level boundaries.
+   [PBM](GLOSSARY.md#pbm) because tissue diffusion blurs element-level boundaries.
 2. A narrower zone (option (b)) would be *only partially* effective for the same reason, so
    expectations of what it buys should be tempered.
 
@@ -49,14 +49,14 @@ all. This document supplies one, and the results **confirm inference (1) and ref
 
 `scripts/pbm-optical-psf.ts` implements weighted-photon Monte Carlo transport in the MCML
 formulation (Wang, Jacques & Zheng 1995) through a plane-parallel four-layer head, scoring
-fluence in cylindrical (r, z) bins for a pencil beam at the origin. Because that geometry is
-radially symmetric, the scored field **is** a point-spread function: the response to any extended
+[fluence](GLOSSARY.md#fluence) in cylindrical (r, z) bins for a pencil beam at the origin. Because that geometry is
+radially symmetric, the scored field **is** a [point-spread function](GLOSSARY.md#psf): the response to any extended
 source is the source convolved with the PSF. A module's footprint is obtained by convolving the
 PSF with a uniform regular-hexagon aperture of flat-to-flat width W.
 
 Two exact reductions are used:
 
-- **Line profile** through the module centre → FWHM and 10–90% edge transition width.
+- **Line profile** through the module centre → [FWHM](GLOSSARY.md#fwhm) and 10–90% edge transition width.
 - **1-D marginal** (integrated over y) → the left/right energy split. For a radially symmetric
   kernel this depends only on the module's distance from the midline, so a socket's row position
   drops out entirely. That is why the zone results below need only each socket's x offset.
@@ -67,7 +67,7 @@ Two exact reductions are used:
 |---|---|---|---|---|---|
 | Scalp | 6 mm | 0.015 | 0.65 | 0.9 | 1.4 |
 | Skull | 7 mm | 0.012 | 0.75 | 0.9 | 1.4 |
-| CSF | 2 mm | 0.0144 | 0.03 | 0.9 | 1.4 |
+| [CSF](GLOSSARY.md#csf) | 2 mm | 0.0144 | 0.03 | 0.9 | 1.4 |
 | Gray matter | 45 mm | 0.020 | 0.75 | 0.9 | 1.4 |
 
 CSF μa is **floored at the pure-water value at 1064 nm** (0.14 cm⁻¹ = 0.0144 mm⁻¹). CSF is
@@ -130,12 +130,12 @@ dominates. Doubling μs′ globally moves the module edge width by under 1 mm.
   ±40 mm that dominates these answers the slab is a local approximation; curvature makes true
   lateral spread slightly *wider* in arc-length terms, so the contralateral fractions here are
   mild under-estimates.
-- **Literature optical properties, not measured on NeurOne hardware.** Absolute depth-dose from
+- **Literature optical properties, not measured on [NeurOne](GLOSSARY.md#neurone) hardware.** Absolute depth-dose from
   this model should be treated with caution. The *lateral* results are far more robust, because
   lateral spread is governed by μs′ and the transport mean free path rather than by absolute
   attenuation.
 - **Socket pitch is taken as equal to module flat-to-flat width**, per the row structure in
-  `scripts/sync-socket-map.ts`. Socket x/y remain PROVISIONAL until replaced from shell CAD.
+  `scripts/sync-socket-map.ts`. Socket x/y remain [PROVISIONAL](GLOSSARY.md#provisional-placeholder-uncalibrated-unvalidated) until replaced from shell [CAD](GLOSSARY.md#cad).
 - **Zone membership and socket side come from the zone file** (2026-09-29). Since Rev 2 the
   script reads each zone's socket list from `protocols/predefined/00-zones.npps` and uses each
   socket's **signed** x (negative = left), not a hand-copied list and |x|. The Rev 1 zone figures
@@ -203,7 +203,7 @@ The physically meaningful change from scalp to cortex is in the **edge**, not th
 ### 3.3 Why this matters for the module pitch
 
 The floor (~26 mm) is roughly **65% of the module pitch** (40 mm). The addressing granularity
-NeurOne chose for mechanical and BOM reasons therefore already sits near the optical resolution
+NeurOne chose for mechanical and [BOM](GLOSSARY.md#bom) reasons therefore already sits near the optical resolution
 limit at cortical depth. That is the whole answer to the partial-module question in §4.1: there is
 little spatial selectivity left to buy below module granularity.
 
@@ -326,7 +326,7 @@ bun scripts/pbm-optical-psf.ts --photons 1e6 --json psf.json
 ```
 
 The script prints all four scenarios (nominal, second seed, μs′ −30%, μs′ +30%) and writes the
-full result set as JSON with `--json`.
+full result set as [JSON](GLOSSARY.md#json) with `--json`.
 
 ## 6. Follow-ups
 
@@ -337,14 +337,14 @@ full result set as JSON with `--json`.
 | **Sweep skull and scalp thickness as well as CSF** | CSF thickness already moves the floor ±12%; the other layer thicknesses are untested and vary as much between subjects | Optics |
 | Curved-geometry MC once shell CAD lands | Plane-parallel under-estimates lateral spread on a curved vault | Optics |
 | Re-run at 660 nm and 810 nm | Resolution floor differs by wavelength; the three-tier penetration stack claim spans all three | Optics |
-| Measure NeurOne module μs′/μa through the PDMS window | Literature values are not hardware values | Optics + ME |
+| Measure NeurOne module μs′/μa through the [PDMS](GLOSSARY.md#pdms) window | Literature values are not hardware values | Optics + ME |
 | **Audit dose accounting against the ~51% coupling loss (§4.2)** | Any calculation treating emitted power as delivered power is 2× out | Optics + FW |
 
 ## 7. Cross-references
 
 - `docs/np_hex_zm_001.md` §3 — module geometry, W design point, curvature
 - `docs/pbm_neuro_protocols.md` §3 — the 1064 nm cognitive protocol this was raised against
-- `docs/np_bib_1064_001.md` — 1064 nm evidence, emitter count, duty-cycle irradiance
+- `docs/np_bib_1064_001.md` — 1064 nm evidence, emitter count, [duty-cycle](GLOSSARY.md#duty-cycle) [irradiance](GLOSSARY.md#irradiance)
 - `docs/status/completed-decisions.md` — the clinical-03 zone decision this informed
 - `protocols/predefined/00-zones.npps` — zone definitions
 - `scripts/sync-socket-map.ts` — socket row structure and the lateralized-protocol audit

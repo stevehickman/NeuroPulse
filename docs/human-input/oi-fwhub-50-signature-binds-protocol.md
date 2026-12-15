@@ -1,21 +1,21 @@
 # Question for hub firmware, safety MCU firmware and Safety: OI-FWHUB-50, the safety MCU's signature check does not bind the protocol that runs
 
-> **SAFETY-SENSITIVE.** Every option but C changes the safety MCU's firmware (IEC 62304 Class C, SW-01), and option C
+> **SAFETY-SENSITIVE.** Every option but C changes the [safety MCU](../GLOSSARY.md#safety-mcu)'s firmware ([IEC 62304](../GLOSSARY.md#iec-62304) Class C, [SW-01](../GLOSSARY.md#sw-01-sw-02-sw-03-sw-04)), and option C
 > records an accepted limit on a Class C claim. Nothing here is applied. No file under `firmware/safety_mcu/` was changed,
 > and none may be changed as a detail (`CLAUDE.md` §4.2).
 
 **Status:** DRAFT, not sent. Drafted 2026-12-10, recommending Q1 A with the variant in Q3, Q2 as drawn, and Q4 for
-Safety to decide. Not a controlled document; see `docs/human-input/README.md`.
+Safety to decide. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1408](https://github.com/stevehickman/NeuroPulse/issues/1408).
 
-**From:** NeurOne Firmware Engineering (`OI-FWHUB-50` in `docs/status/pending-decisions.md`; owning section
-`NP-FW-HUB-001` §7.3). Raised 2026-12-09 by the principal in the `OI-FWHUB-48` session; drafted from the 2026-12-10
-triage of open items.
+**From:** [NeurOne](../GLOSSARY.md#neurone) Firmware Engineering (`OI-FWHUB-50` in `docs/status/pending-decisions.md`; owning section
+`NP-FW-HUB-001` §7.3). Raised 2026-12-09 by [the principal](../GLOSSARY.md#the-principal) in the `OI-FWHUB-48` session; drafted from the 2026-12-10
+triage of [open items](../GLOSSARY.md#open-item).
 
 **To:**
 - hub firmware (Class B) and safety MCU firmware (Class C), who decide Q1 to Q3;
-- Safety, who decides Q4 and accepts any residual (an ISO 14971 decision);
+- Safety, who decides Q4 and accepts any residual (an [ISO 14971](../GLOSSARY.md#iso-14971) decision);
 - the App Lead, for the signing side of option A.
 
 **Response needed:** an option for Q1, a confirmation or change for Q2 and Q3, Safety's ruling on Q4, a short rationale
@@ -24,17 +24,17 @@ triage of open items.
 ## 1. The question
 
 `CLAUDE.md` §4.2 says the headset rejects unsigned or corrupted protocols, and the safety MCU verifying the signature is
-what makes that a Class C claim rather than a Class B one (`NP-FW-HUB-001` §7.3). But what the MCU checks is narrower
+what makes that a Class C claim rather than a Class B one (`NP-FW-HUB-001` §7.3). But what the [MCU](../GLOSSARY.md#mcu) checks is narrower
 than what it enforces:
-- **The MCU receives the 32-byte digest and the 64-byte Ed25519 signature, never the protocol** (`np_session_sig.c`).
-- **The channel declarations are sent afterwards, separately.** These are each channel's electrode area and waveform class
-  (`REQ-FWHUB-36`), and the charge ceilings are enforced against them (`CLAUDE.md` §3: 40 µC/cm² per phase,
+- **The MCU receives the 32-byte digest and the 64-byte [Ed25519](../GLOSSARY.md#ed25519) signature, never the protocol** (`np_session_sig.c`).
+- **The channel declarations are sent afterwards, separately.** These are each channel's electrode area and [waveform class](../GLOSSARY.md#waveform-class)
+  (`REQ-FWHUB-36`), and the [charge ceilings](../GLOSSARY.md#charge-ceiling) are enforced against them (`CLAUDE.md` §3: 40 µC/cm² per phase,
   150 mC/cm² per session).
 - **Nothing ties the declarations to the signed digest, and the MCU keeps no record of digests it has accepted.**
 
 So a hub that misbehaves could present an old, validly signed digest while running, and declaring, something else,
 whichever key signed it (`OI-FWHUB-48`). The safety consequence is in the declarations. An area declared larger than the
-real electrode computes every charge density against too large an area, so the ceiling permits more charge per cm² than
+real electrode computes every [charge density](../GLOSSARY.md#charge-density) against too large an area, so the ceiling permits more charge per cm² than
 it should.
 
 Plain form: **should the safety MCU's signature check cover what it actually enforces, and if not, what is recorded
@@ -50,9 +50,9 @@ instead?**
 - **The keys** (decided 2026-12-09, `OI-FWHUB-48` closed). Each paired app signs with its own key. The MCU keeps its own
   key list and adds a key only during a physical action it senses on its own input. The accepted limit: during that
   action, a hub that misbehaves could pass its own key.
-- **Fixed electrode areas come from the hardware profile, not the protocol.** The hub reads the BES/tACS pad, auricular
-  clip, cervical collar and HD-tDCS areas from `np_hw_profiles.h` for the version the descriptor was compiled for
-  (`REQ-FWHUB-104`), and refuses a tDCS area other than its profile's (`REQ-FWHUB-106`). The safety MCU holds no area of
+- **Fixed electrode areas come from the hardware profile, not the protocol.** The hub reads the [BES](../GLOSSARY.md#bes)/tACS pad, auricular
+  clip, cervical collar and [HD-tDCS](../GLOSSARY.md#hd-tdcs) areas from `np_hw_profiles.h` for the version the descriptor was compiled for
+  (`REQ-FWHUB-104`), and refuses a [tDCS](../GLOSSARY.md#tdcs) area other than its profile's (`REQ-FWHUB-106`). The safety MCU holds no area of
   its own beyond its 25 cm² default for an undeclared channel (`OI-HWPROF-01`).
 - **Autonomous re-runs** (`OI-FWHUB-42`, not built) will present the same signed protocol many times, by your ruling of
   2026-11-23.
@@ -72,7 +72,7 @@ instead?**
 - **B. A per-session counter or serial that the MCU refuses to accept twice.** It stops an old digest being replayed.
   It does not stop a current digest being run with false declarations.
   - "Never twice" breaks Autonomous re-runs (Q2). "Newest accepted, older refused" works with them, but needs a value the
-    MCU keeps across power cycles (flash wear on the STM32G071, and a reset rule).
+    MCU keeps across power cycles (flash wear on the [STM32G071](../GLOSSARY.md#stm32g071), and a reset rule).
 - **C. Accept the limit and record it.** The MCU's check proves only that some signed protocol exists. Content is left to
   the hub's Class B checks, recorded with its argument in `OI-SW03-01`. No Class C change. The §4.2 claim is then
   narrowed in writing to what the MCU checks.
@@ -87,7 +87,7 @@ accepted" is. Decide this item with `OI-FWHUB-42` Q3.
 content. Under A, the MCU could hold its own copy of the profile's fixed areas, generated from the same
 `hardware/profiles/hw-v<N>.json` that writes `np_hw_profiles.h`, and refuse a declaration that differs. Then only the
 waveform classes and channel set need to travel inside the signature.
-- *Cost:* the MCU must know the helmet's hardware version. Whether the tier record in OTP carries it to the MCU, or only
+- *Cost:* the MCU must know the helmet's hardware version. Whether the tier record in [OTP](../GLOSSARY.md#otp) carries it to the MCU, or only
   the build record does (`REQ-UPG-04`, `NP-REG-UPG-001` §7.8), is **not verified here** and is the first thing to check.
 
 **Q4. (Safety) Which hazard, and is any residual acceptable?** Under C, or under B alone, a misdeclared area is a route to

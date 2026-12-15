@@ -16,7 +16,7 @@
 
 **Approved By:** —
 
-**References:** NP-TOOL-HUB-001 Rev 3 (**the sole source of every dimension below**); NP-HW-NASAL-001 Rev 2 (OI-NASAL-09 — the probe geometry F-01 is stated against); NP-FAI-001 Rev 1 §2–§3 (issue conditions, structure, markers); NP-ART-001 Rev 1 §2.2 (artifact A8); NP-RISK-004 Rev 1; NP-REQ-FANHEALTH-001 Rev 1 (SR-FAN-05); NP-FMEA-GEOM-001 Rev 1 (FMEA-G07-01 / RISK-26); IEC 60529; IEC 60601-1 Fig. 6 test finger; CLAUDE.md §3 (PBM Intranasal), §4.4 (Boa), §4.5
+**References:** [NP-TOOL-HUB-001](np_tool_hub_001.md) Rev 3 (**the sole source of every dimension below**); [NP-HW-NASAL-001](np_hw_nasal_001.md) Rev 2 (OI-NASAL-09 — the probe geometry F-01 is stated against); [NP-FAI-001](np_fai_001.md) Rev 1 §2–§3 (issue conditions, structure, markers); [NP-ART-001](np_art_001.md) Rev 1 §2.2 (artifact A8); [NP-RISK-004](np_risk_004.md) Rev 1; [NP-REQ-FANHEALTH-001](np_req_fanhealth_001.md) Rev 1 (SR-FAN-05); [NP-FMEA-GEOM-001](np_fmea_geom_001.md) Rev 1 (FMEA-G07-01 / RISK-26); [IEC 60529](https://webstore.iec.ch/en/publication/2447); [IEC 60601-1](https://webstore.iec.ch/en/publication/67497) Fig. 6 test finger; [CLAUDE.md](../CLAUDE.md) §3 (PBM Intranasal), §4.4 (Boa), §4.5
 
 **Related Issues:** —
 
@@ -32,8 +32,8 @@
 
 ## 0. Why this checklist exists and the two others do not
 
-`NP-FAI-001` §2 requires a `BASELINED` or `ACTIVE` governing specification before an FAI checklist
-may be written. **`NP-TOOL-HUB-001` Rev 1 is the only artifact specification in the NeurOne set with
+`NP-FAI-001` §2 requires a `BASELINED` or `ACTIVE` governing specification before an [FAI](GLOSSARY.md#fai) checklist
+may be written. **`NP-TOOL-HUB-001` Rev 1 is the only artifact specification in the [NeurOne](GLOSSARY.md#neurone) set with
 status BASELINED**, and three of its four features carry dimensioned geometry — 1.0 mm × 0.5 mm
 anchor bosses, ≤ 20 mm tether, ≤ 6 mm louvre slots, two diagonally opposed quarter-turn captives.
 That is why this checklist exists and the other eleven in `NP-ART-001` §3.2 do not.
@@ -51,12 +51,12 @@ That is why this checklist exists and the other eleven in `NP-ART-001` §3.2 do 
 
 | Item | Gated on | What is missing |
 |---|---|---|
-| **FAI-HUB-11** | `OI-HTOOL-02` | The F-03 minimum bend radius is stated as *≥ 12 × nominal Boa lace OD*. The lace OD is a supplier datasheet value not yet on file, so the radius is a multiple without a multiplicand. |
+| **FAI-HUB-11** | `OI-HTOOL-02` | The F-03 minimum bend radius is stated as *≥ 12 × nominal [Boa](GLOSSARY.md#boa) lace OD*. The lace OD is a supplier datasheet value not yet on file, so the radius is a multiple without a multiplicand. |
 | **FAI-HUB-09** | `NP-HW-NASAL-001` OI-NASAL-09 | Saddle radius *"sized to the Y-junction body OD"* — **no Y-junction OD exists**. Rev 2. |
 | **FAI-HUB-10** | `NP-HW-NASAL-001` OI-NASAL-09 | Pads must cover *"the PD window and the optical-code/pogo contact landing"* — **neither location exists**, so pad placement has nothing to be checked against. Rev 2. |
 | **FAI-HUB-20** | `NP-HW-NASAL-001` OI-NASAL-09 | Retention force and 500-cycle durability are measured **with a probe in the dock**, and there is no dimensioned probe from which to make a test article. The ≤ 2 N figure is not gated here; its provenance is a separate question under `NP-CONV-001` OI-CONV-08 (c). Rev 2. |
-| **FAI-HUB-16** | `OI-HTOOL-03` | The hub enclosure has **no environmental rating** — no NeurOne document sets one. CLAUDE.md's IPX4 references are scoped to the module swap connector, not the hub. Without a class there is no ingress criterion, and whether F-04's door needs a gasket at all is undecided. |
-| **FAI-HUB-14** | `OI-HTOOL-08` | *Added Rev 3, 2026-09-23, at the closure of `OI-ART-07`.* The count of anchor posts depends on which hub ports carry a tethered cover. `NP-TOOL-HUB-001` F-02 names USB-C and a "DFU/service" port that no other document describes (DFU runs over USB-C), and omits the hub accessory port(s) four accessory specifications connect to. The boss dimension the item measures has no derivation for tether capture (`OI-HTOOL-09`). |
+| **FAI-HUB-16** | `OI-HTOOL-03` | The hub enclosure has **no environmental rating** — no NeurOne document sets one. CLAUDE.md's [IPX4](GLOSSARY.md#ip-code) references are scoped to the module swap connector, not the hub. Without a class there is no ingress criterion, and whether F-04's door needs a gasket at all is undecided. |
+| **FAI-HUB-14** | `OI-HTOOL-08` | *Added Rev 3, 2026-09-23, at the closure of `OI-ART-07`.* The count of anchor posts depends on which hub ports carry a tethered cover. `NP-TOOL-HUB-001` F-02 names [USB-C](GLOSSARY.md#usb-c) and a "[DFU](GLOSSARY.md#dfu)/service" port that no other document describes (DFU runs over USB-C), and omits the [hub accessory port](GLOSSARY.md#accessory-port)(s) four accessory specifications connect to. The boss dimension the item measures has no derivation for tether capture (`OI-HTOOL-09`). |
 
 None carries an invented number. Per `NP-FAI-001` §3 a `[GATED]` item is numbered, present, and unsignable.
 
@@ -79,9 +79,9 @@ None carries an invented number. Per `NP-FAI-001` §3 a `[GATED]` item is number
 | Item | Check | Method | Accept criterion | Result | Sign |
 |---|---|---|---|---|---|
 | FAI-HUB-01 | `NP-TOOL-HUB-001` Rev 2 or later on file | Document check | Revision confirmed, status BASELINED | | |
-| FAI-HUB-02 | All eleven `NP-TOOL-HUB-001` §4 mould-design-review items (HUB-MDR-01…11) signed off | Document check | 11/11 closed. **Any open item → this FAI does not proceed** (`OI-HTOOL-06` gates steel cut on exactly this) | | |
-| FAI-HUB-03 | Hub-to-shell interface CAD locked | Document check | `OI-HTOOL-01` closed; HUB-MDR-11 evidence on file | | |
-| FAI-HUB-04 | BOM revision matches `NP-TOOL-HUB-001` §6 — quarter-turn captives from a standard catalogue line, not a bespoke part | BOM review | Catalogue part number recorded, captive-retention feature confirmed | | |
+| FAI-HUB-02 | All eleven `NP-TOOL-HUB-001` §4 mould-design-review items (HUB-MDR-01…11) signed off | Document check | 11/11 closed. **Any [open item](GLOSSARY.md#open-item) → this FAI does not proceed** (`OI-HTOOL-06` gates steel cut on exactly this) | | |
+| FAI-HUB-03 | Hub-to-shell interface [CAD](GLOSSARY.md#cad) locked | Document check | `OI-HTOOL-01` closed; HUB-MDR-11 evidence on file | | |
+| FAI-HUB-04 | [BOM](GLOSSARY.md#bom) revision matches `NP-TOOL-HUB-001` §6 — quarter-turn captives from a standard catalogue line, not a bespoke part | BOM review | Catalogue part number recorded, captive-retention feature confirmed | | |
 
 ---
 
@@ -90,9 +90,9 @@ None carries an invented number. Per `NP-FAI-001` §3 a `[GATED]` item is number
 | Item | Check | Method | Accept criterion | Result | Sign |
 |---|---|---|---|---|---|
 | FAI-HUB-05 | Quarter-turn captive fasteners (×2) | Visual + function | Fastener cannot be separated from the door when fully released — captive feature functional out of the box | | |
-| FAI-HUB-06 | Probe-dock silicone insert pads (×2), Shore 30–40 A, same family as the electrode-pod mounts | Durometer + certificate | Shore 30–40 A; material certificate references the lot | | |
-| FAI-HUB-07 | Port-cover silicone, Shore 40–50 A | Durometer + certificate | Shore 40–50 A; ISO 10993-5 cytotoxicity certificate on file (skin-contact part) | | |
-| FAI-HUB-08 | PTFE liner stock for the F-03 channel | Certificate | Same supplier and process as the shell channel (CLAUDE.md §4.4) — **no new qualification permitted**; a different supplier voids the "no new qualification required" basis in `NP-TOOL-HUB-001` §3 F-03 | | |
+| FAI-HUB-06 | Probe-dock silicone insert pads (×2), [Shore](GLOSSARY.md#shore-hardness) 30–40 A, same family as the electrode-pod mounts | Durometer + certificate | Shore 30–40 A; material certificate references the lot | | |
+| FAI-HUB-07 | Port-cover silicone, Shore 40–50 A | Durometer + certificate | Shore 40–50 A; [ISO 10993-5](GLOSSARY.md#iso-10993-5) cytotoxicity certificate on file (skin-contact part) | | |
+| FAI-HUB-08 | [PTFE](GLOSSARY.md#ptfe) liner stock for the F-03 channel | Certificate | Same supplier and process as the shell channel (CLAUDE.md §4.4) — **no new qualification permitted**; a different supplier voids the "no new qualification required" basis in `NP-TOOL-HUB-001` §3 F-03 | | |
 
 ---
 
@@ -107,7 +107,7 @@ None carries an invented number. Per `NP-FAI-001` §3 a `[GATED]` item is number
 | FAI-HUB-13 | **F-03** channel thermally and mechanically isolated from the F-04 fan/heatsink cavity | Visual + section | No shared wall exposing the liner to heatsink surface temperature or fan-drawn airflow | | |
 | FAI-HUB-14 | **[GATED: OI-HTOOL-08]** **F-02** two anchor posts present, at the USB-C and DFU/service ports — *count and port list unsignable until the hub port inventory closes* | Comparator | Ø 1.0 mm, 0.5 mm protrusion, per `NP-TOOL-HUB-001` §3 F-02 | | |
 | FAI-HUB-15 | **F-04** fan grille louvre slot width | Calibrated pin gauge | ≤ 6.0 mm on every slot | | |
-| FAI-HUB-16 | **[GATED: OI-HTOOL-03]** **F-04** door sealing / hub enclosure ingress rating | IEC 60529 per the assigned class | **No class assigned.** Whether a door gasket is required is contingent on the same decision. Unsignable until `OI-HTOOL-03` closes | | |
+| FAI-HUB-16 | **[GATED: OI-HTOOL-03]** **F-04** door sealing / hub enclosure ingress rating | [IEC 60529](GLOSSARY.md#iec-60529) per the assigned class | **No class assigned.** Whether a door gasket is required is contingent on the same decision. Unsignable until `OI-HTOOL-03` closes | | |
 
 ---
 
@@ -136,9 +136,9 @@ None carries an invented number. Per `NP-FAI-001` §3 a `[GATED]` item is number
 | Item | Check | Method | Accept criterion | Result | Sign |
 |---|---|---|---|---|---|
 | FAI-HUB-23 | **[BLOCKING]** *(was FAI-HTOOL-02)* Port-cover tether reach — foreign object near a rotating fan blade | Physical sweep, cover detached and tether fully extended, **every** hub orientation | Tether and cover **cannot contact the F-04 fan intake grille from any orientation** — performed for **every** tethered cover on the hub, whatever count `OI-HTOOL-08` settles at. Any contact → HALT; tether length or anchor position non-conformant. Depends on `OI-HTOOL-05` (full 3D CAD envelope sweep) having been done first — a nominal-orientation check is not this test | | |
-| FAI-HUB-24 | **[BLOCKING]** *(was FAI-HTOOL-04)* Fan door finger-probe, door **open** | IEC 60601-1 Fig. 6 jointed test finger, fan running at maximum RPM | No contact with the rotating blade at any probe angle or insertion depth. The door is a service access point, **not** a substitute for blade guarding | | |
-| FAI-HUB-25 | Fan RPM telemetry reaches SHDR from the assembled hub | Read-back over USB-C | RPM logged; value tracks a commanded change. This is the sensor SR-FAN-05's predictive-maintenance alert depends on, and RISK-26's whole mitigation chain sits behind it | | |
-| FAI-HUB-26 | Post-cleaning function: clear the heatsink through the open door with compressed air and a soft brush, reclose | Function | Fan RPM and airflow return to pre-fouling baseline; no consumable required (`NP-TOOL-HUB-001` §6: no new SKU) | | |
+| FAI-HUB-24 | **[BLOCKING]** *(was FAI-HTOOL-04)* Fan door finger-probe, door **open** | [IEC 60601-1](GLOSSARY.md#iec-60601-1) Fig. 6 jointed test finger, fan running at maximum [RPM](GLOSSARY.md#rpm) | No contact with the rotating blade at any probe angle or insertion depth. The door is a service access point, **not** a substitute for blade guarding | | |
+| FAI-HUB-25 | Fan RPM telemetry reaches [SHDR](GLOSSARY.md#shdr) from the assembled hub | Read-back over USB-C | RPM logged; value tracks a commanded change. This is the sensor SR-FAN-05's predictive-maintenance alert depends on, and RISK-26's whole mitigation chain sits behind it | | |
+| FAI-HUB-26 | Post-cleaning function: clear the heatsink through the open door with compressed air and a soft brush, reclose | Function | Fan RPM and airflow return to pre-fouling baseline; no consumable required (`NP-TOOL-HUB-001` §6: no new [SKU](GLOSSARY.md#sku)) | | |
 
 ---
 
@@ -169,7 +169,7 @@ No waiver without **both** Engineering and Quality sign-off (`NP-FAI-001` §3).
 
 | Risk | Register | Controlled by | Note |
 |---|---|---|---|
-| **RISK-26** — fan/heatsink airflow loss → scalp face > 42 °C while junction NTC ≤ 62 °C | `NP-RISK-004` | FAI-HUB-25, FAI-HUB-26 | The F-04 door is not a safety control; it is what makes SR-FAN-05's predictive alert **actionable**. The safety control is the SW01-M04 face-NTC interlock (Path B1). FAI-HUB-25 verifies the telemetry the alert rides on. |
+| **RISK-26** — fan/heatsink airflow loss → scalp face > 42 °C while junction [NTC](GLOSSARY.md#ntc) ≤ 62 °C | `NP-RISK-004` | FAI-HUB-25, FAI-HUB-26 | The F-04 door is not a safety control; it is what makes SR-FAN-05's predictive alert **actionable**. The safety control is the SW01-M04 face-NTC interlock (Path B1). FAI-HUB-25 verifies the telemetry the alert rides on. |
 | **RISK-HUB-01** — tethered cover drawn into the fan | `NP-RISK-004` | FAI-HUB-23 **[BLOCKING]** | A hazard created *by* a mitigation: F-02's tethers exist for loss prevention (CLAUDE.md §2.3) and introduce a captive object near a rotating blade. |
 | **RISK-HUB-02** — finger contact with the fan blade through the service door | `NP-RISK-004` | FAI-HUB-24 **[BLOCKING]** | Same shape: tool-free service access creates an access path that did not exist. |
 | **RISK-HUB-03** — Boa lace fatigue at a hub-segment bend | `NP-RISK-004` | FAI-HUB-11 **[GATED]**, FAI-HUB-21 | The hub segment is not field-replaceable; the shell segment is. |

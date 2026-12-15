@@ -16,7 +16,7 @@
 
 **Approved By:** Steve Hickman, CEO
 
-**References:** NP-PRIV-REM-001 STEP-13; 45 CFR §164.504(e); 45 CFR §§164.308(b), 164.502(e); NP-PRIV-001 Rev 1 HIGH-05, MEDIUM-07
+**References:** [NP-PRIV-REM-001](np_priv_rem_001.md) STEP-13; 45 CFR §164.504(e); 45 CFR §§164.308(b), 164.502(e); [NP-PRIV-001](np_priv_001.pdf) Rev 1 HIGH-05, MEDIUM-07
 
 **Related Issues:** —
 
@@ -34,10 +34,10 @@
 
 ## Instructions for Use
 
-> **Do not execute this template for the T2 API until `OI-PRIV-99` is answered (2026-12-08, `OI-PRIV-96`).** Under
+> **Do not execute this template for the [T2](GLOSSARY.md#t2) [API](GLOSSARY.md#api) until `OI-PRIV-99` is answered (2026-12-08, `OI-PRIV-96`).** Under
 > NP-API-001 §3 the T2 cloud holds health data only as ciphertext, sealed by the patient's app to the clinician, and
-> NeurOne holds no key. This template casts NeurOne as the covered entity that holds PHI and discloses it to the
-> counterparty. HHS guidance treats a cloud provider that keeps only encrypted ePHI without the key as a business
+> [NeurOne](GLOSSARY.md#neurone) holds no key. This template casts NeurOne as the covered entity that holds [PHI](GLOSSARY.md#phi) and discloses it to the
+> counterparty. [HHS](GLOSSARY.md#hhs) guidance treats a cloud provider that keeps only encrypted [ePHI](GLOSSARY.md#ephi) without the key as a business
 > associate of the party it serves. On that reading the roles here would be reversed: the clinic the covered entity,
 > NeurOne its business associate. Which is right, and what a business associate with no key can undertake (§3.5 to §3.7
 > assume NeurOne can produce, amend and account for PHI it cannot read), is asked of counsel in
@@ -45,7 +45,7 @@
 
 This document is a master template. Before executing with any counterparty:
 
-1. **Legal counsel review required.** Outside counsel with HIPAA BAA experience must review the complete agreement before execution. This template uses HHS model BAA language (HHS guidance, June 2013) as a base with NeurOne-specific additions. Jurisdiction-specific requirements may apply.
+1. **Legal counsel review required.** Outside counsel with [HIPAA](GLOSSARY.md#hipaa) [BAA](GLOSSARY.md#baa) experience must review the complete agreement before execution. This template uses HHS model BAA language (HHS guidance, June 2013) as a base with NeurOne-specific additions. Jurisdiction-specific requirements may apply.
 
 2. **Complete all bracketed fields** `[like this]` for the specific counterparty.
 
@@ -69,9 +69,9 @@ This document is a master template. Before executing with any counterparty:
 
 ## §1. Background
 
-NeurOne offers a neuromodulation device platform and clinical data access services (the "Services"). Business Associate provides [describe services — e.g., "electronic health record hosting services / clinical practice management services"] to NeurOne and, in the course of providing those services, may create, receive, maintain, or transmit Protected Health Information ("PHI") on behalf of NeurOne.
+NeurOne offers a neuromodulation device platform and clinical data access services (the "Services"). Business Associate provides [describe services — e.g., "[electronic health record](GLOSSARY.md#ehr) hosting services / clinical practice management services"] to NeurOne and, in the course of providing those services, may create, receive, maintain, or transmit Protected Health Information ("PHI") on behalf of NeurOne.
 
-This Agreement governs the use and disclosure of PHI by Business Associate in connection with the Services and is required by the Health Insurance Portability and Accountability Act of 1996 ("HIPAA"), as amended by the Health Information Technology for Economic and Clinical Health ("HITECH") Act of 2009, and implementing regulations at 45 CFR Parts 160 and 164.
+This Agreement governs the use and disclosure of PHI by Business Associate in connection with the Services and is required by the Health Insurance Portability and Accountability Act of 1996 ("HIPAA"), as amended by the Health Information Technology for Economic and Clinical Health ("[HITECH](GLOSSARY.md#hitech)") Act of 2009, and implementing regulations at 45 [CFR](GLOSSARY.md#cfr) Parts 160 and 164.
 
 ---
 
@@ -91,7 +91,7 @@ Terms used but not otherwise defined in this Agreement shall have the meanings a
 
 **"Electronic Protected Health Information" ("EPHI")** has the meaning given in 45 CFR §160.103.
 
-**"Patient Consent Record"** means any NeurOne-sourced record — including EEG data, HRV data, session logs, and protocol parameters — associated with a patient who has granted the Business Associate access through the NeurOne clinical consent engine.
+**"Patient Consent Record"** means any NeurOne-sourced record — including [EEG](GLOSSARY.md#eeg) data, [HRV](GLOSSARY.md#hrv) data, session logs, and protocol parameters — associated with a patient who has granted the Business Associate access through the NeurOne clinical consent engine.
 
 **"Protected Health Information" ("PHI")** has the meaning given in 45 CFR §160.103, limited to the PHI created, received, maintained, or transmitted by Business Associate in connection with the Services.
 
@@ -109,7 +109,7 @@ Business Associate shall not use or disclose PHI other than as permitted or requ
 
 ### 3.2 Safeguards
 
-Business Associate shall use appropriate administrative, physical, and technical safeguards, and shall comply with Subpart C of 45 CFR Part 164 with respect to EPHI, to prevent use or disclosure of PHI other than as provided by this Agreement.
+Business Associate shall use appropriate administrative, physical, and technical safeguards, and shall comply with Subpart C of [45 CFR Part 164](GLOSSARY.md#45-cfr-part-164) with respect to EPHI, to prevent use or disclosure of PHI other than as provided by this Agreement.
 
 ### 3.3 Reporting Obligations
 
@@ -117,7 +117,7 @@ Business Associate shall report to NeurOne:
 
 (a) **Security incident:** Any security incident of which it becomes aware, without unreasonable delay. Report method: email to [privacy@neurone.life], subject line "NeurOne BAA Security Incident — [DATE]."
 
-(b) **Breach of Unsecured PHI:** Any breach of unsecured PHI of which it becomes aware within **five (5) business days** of discovery. Report must include the elements specified at 45 CFR §164.410(c). NeurOne requires this timeline to meet its own regulatory notification obligations (HIPAA 60-day individual notification, GDPR 72-hour supervisory authority notification).
+(b) **Breach of Unsecured PHI:** Any breach of unsecured PHI of which it becomes aware within **five (5) business days** of discovery. Report must include the elements specified at 45 CFR §164.410(c). NeurOne requires this timeline to meet its own regulatory notification obligations (HIPAA 60-day individual notification, [GDPR](GLOSSARY.md#gdpr) 72-hour [supervisory authority](GLOSSARY.md#supervisory-authority) notification).
 
 (c) **Unsuccessful security incidents:** Patterns or practices of unsuccessful security incidents, reported in quarterly security review meetings.
 
@@ -168,10 +168,10 @@ Business Associate is authorised to access Patient Consent Records under the fol
 | Tier | Monthly fee | Permitted data elements |
 |---|---|---|
 | **Monitor** | $49/patient/month | Session timestamps (rounded to day), session duration, protocol parameters used (category name only) |
-| **Assess** | $149/patient/month | All Monitor + EEG band power ratios (weekly averages), neurofeedback performance scores, session dose (J/cm², weekly aggregate) |
-| **Full Clinical** | $299/patient/month | All Assess + HRV RMSSD (weekly aggregate), coherence score trend, closed-loop adaptation event count per session |
+| **Assess** | $149/patient/month | All Monitor + EEG band power ratios (weekly averages), [neurofeedback](GLOSSARY.md#neurofeedback) performance scores, session dose (J/cm², weekly aggregate) |
+| **Full Clinical** | $299/patient/month | All Assess + HRV [RMSSD](GLOSSARY.md#rmssd) (weekly aggregate), coherence score trend, closed-loop adaptation event count per session |
 
-**Not permitted under any tier:** Raw EEG waveforms, raw HRV time series, PPG optical signal, session-level timestamps with precision finer than one day, patient name, date of birth, address, contact information.
+**Not permitted under any tier:** Raw EEG waveforms, raw HRV time series, [PPG](GLOSSARY.md#ppg) optical signal, session-level timestamps with precision finer than one day, patient name, date of birth, address, contact information.
 
 ---
 
@@ -205,7 +205,7 @@ Business Associate acknowledges that PHI received from NeurOne may include data 
 
 ### 5.4 EEG Biometric Data (BIPA — Illinois Users)
 
-If any patient whose PHI is provided to Business Associate is located in Illinois, Business Associate acknowledges that EEG data may constitute biometric information under the Illinois Biometric Information Privacy Act (BIPA, 740 ILCS 14). Business Associate represents and warrants that it will:
+If any patient whose PHI is provided to Business Associate is located in Illinois, Business Associate acknowledges that EEG data may constitute biometric information under the Illinois [Biometric Information Privacy Act](GLOSSARY.md#bipa) (BIPA, 740 [ILCS](GLOSSARY.md#ilcs) 14). Business Associate represents and warrants that it will:
 
 (a) Not sell, lease, trade, or otherwise profit from EEG data;  
 (b) Not disclose EEG data to any third party without the relevant patient's written consent, unless required by law;  
