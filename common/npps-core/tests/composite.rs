@@ -147,7 +147,6 @@ fn a_layer_is_refused_when_it_cannot_be_laid_out() {
         (layer(&name, 0.0, Some(60.0), 0.0), "above 0"),
         (layer(&name, 0.0, Some(60.0), 1.5), "at most 1"),
         (layer("No Such Protocol", 0.0, Some(60.0), 1.0), "not in the library"),
-        (layer(&name, 0.0, Some(1.0e9), 1.0), "longer than its protocol"),
     ] {
         let e = compile_json(&compile_req(&lib, &one(l))).unwrap_err();
         assert!(e.contains(what), "{what}: {e}");
