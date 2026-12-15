@@ -1,15 +1,15 @@
 # Question for regulatory counsel: OI-REGSTRAT-01, OI-REGSTRAT-02 and OI-UPG-02, is T1 a medical device outside the US, how is each T2 modality classed, and what bodies, representatives, marks and languages each market needs
 
-**Status:** DRAFT, not sent. Drafted 2026-12-10 as one request to regulatory counsel for three open items. F1 to F3 (§4.1)
-are for the principal before it is sent. It proposes no route, class, timeline or budget, and every legal statement in
-it is an engineering reading for counsel to confirm. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, not sent. Drafted 2026-12-10 as one request to regulatory counsel for three [open items](../GLOSSARY.md#open-item). F1 to F3 (§4.1)
+are for [the principal](../GLOSSARY.md#the-principal) before it is sent. It proposes no route, class, timeline or budget, and every legal statement in
+it is an engineering reading for counsel to confirm. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** none for `OI-REGSTRAT-01` or `OI-REGSTRAT-02`. Rule 7 of `docs/human-input/README.md` asks for one;
 the session that wrote this did not open one unasked. `OI-UPG-02` is tracked under
-[#390](https://github.com/stevehickman/NeuroPulse/issues/390) (the T1 → T2 decisions), and the RISK-03 engagement it is
+[#390](https://github.com/stevehickman/NeuroPulse/issues/390) (the [T1](../GLOSSARY.md#t1) → [T2](../GLOSSARY.md#t2) decisions), and the RISK-03 engagement it is
 routed to under [#5](https://github.com/stevehickman/NeuroPulse/issues/5).
 
-**From:** NeurOne Systems Engineering (`OI-REGSTRAT-01`, `OI-REGSTRAT-02` and `OI-UPG-02` in
+**From:** [NeurOne](../GLOSSARY.md#neurone) Systems Engineering (`OI-REGSTRAT-01`, `OI-REGSTRAT-02` and `OI-UPG-02` in
 `docs/status/pending-decisions.md`; `NP-REG-UPG-001` Rev 15 §6.5, §6.6). Drafted 2026-12-10 from
 `docs/reference/regulatory-strategy.md`, which records the markets the principal chose on 2026-12-08.
 
@@ -31,7 +31,7 @@ assumes about NeurOne or the product, and anything that would change it. A name,
 On 2026-12-08 the principal decided that T1 and T2 both launch in the United States, the EU/EEA (every member state at
 once, with Iceland, Liechtenstein and Norway), the United Kingdom and Canada (answering `OI-PRIV-85` P1 and P2;
 `docs/reference/regulatory-strategy.md` "T1 — four markets" and "T2 — four markets"). Until then the regulatory plan was
-the US alone: FDA's general wellness policy for T1 and a 510(k) for T2. The strategy file now names a route for each new
+the US alone: [FDA](../GLOSSARY.md#fda)'s general wellness policy for T1 and a [510(k)](../GLOSSARY.md#510k) for T2. The strategy file now names a route for each new
 market, as an engineering reading for counsel to confirm. Nothing inside those routes is chosen.
 
 Three open items wait on counsel:
@@ -54,29 +54,29 @@ representatives, marks and languages does each market need?**
 
 T1 (NeurOne Home) has 8 modalities and T2 (NeurOne Pro) 11 (`CLAUDE.md` §1). **T2 is a new unit, never a conversion:**
 each T2 is built, accepted, labelled and UDI-marked as T2, and the modules a T1 owner bought carry over to the T2 they
-buy (`NP-REG-UPG-001` §7.0, `REQ-UPG-03`). T1's configurations differ by modality, from Core (EEG only) up (`CLAUDE.md`
-§2). Pro Full adds the TMS applicator to Pro Entry (`NP-REG-UPG-001` §7.1 (3)).
+buy (`NP-REG-UPG-001` §7.0, `REQ-UPG-03`). T1's configurations differ by modality, from [Core (EEG only)](../GLOSSARY.md#core--eeg-only) up (`CLAUDE.md`
+§2). [Pro Full](../GLOSSARY.md#pro-full) adds the [TMS](../GLOSSARY.md#tms) applicator to [Pro Entry](../GLOSSARY.md#pro-entry) (`NP-REG-UPG-001` §7.1 (3)).
 
 | # | T1 modality | What it does (`CLAUDE.md` §3; `docs/reference/modality-stack.md` "T1 — 8 modalities") |
 |---|---|---|
-| ① | PBM transcranial | Red and near-infrared LEDs (660–670 and 808–830 nm) on tiles against the scalp. A 1064 nm LED module is an accessory |
-| ② | PBM intranasal | 660 and 808–830 nm light from a probe in each nostril, worn with a hygiene sleeve |
-| ③ | EEG neurofeedback | 8-channel recording from the scalp. It measures and delivers no energy; it drives the closed loop |
-| ④ | BES / tACS ("Brainwave Entrainment Stimulation") | Alternating current through scalp electrodes: 0.5–40 Hz, at most 1 mA, charge-balanced |
-| ⑤ | tDCS ("Cortical Priming Stimulation") | Direct current through scalp electrodes: 0.1–2 mA, 30 s ramps, at most 3 electrode pairs |
-| ⑥ | VNS + HRV + HRV biofeedback | Electrical stimulation of the auricular branch of the vagus nerve by an ear clip, with heart-rate sensing (PPG) in the same clip |
-| ⑦ | Neural audio entrainment | Over-ear planar magnetic drivers and bone conduction at the mastoid: beats, tones and noise |
-| ⑧ | Visual stimulation | Goggles with 108 micro-LEDs per lens (660 and 808–830 nm): photic driving, EMDR alternation and near-infrared retinal light (IRLT). The protocol compiler refuses IRLT until the RISK-03 opinion clears it (`OI-NPPS-IRLT-01`) |
+| ① | [PBM](../GLOSSARY.md#pbm) transcranial | Red and [near-infrared](../GLOSSARY.md#nir) [LEDs](../GLOSSARY.md#led) (660–670 and 808–830 nm) on tiles against the scalp. A 1064 nm LED module is an accessory |
+| ② | PBM intranasal | 660 and 808–830 nm light from a probe in each nostril, worn with a [hygiene sleeve](../GLOSSARY.md#hygiene-sleeve) |
+| ③ | [EEG](../GLOSSARY.md#eeg) [neurofeedback](../GLOSSARY.md#neurofeedback) | 8-channel recording from the scalp. It measures and delivers no energy; it drives the closed loop |
+| ④ | [BES](../GLOSSARY.md#bes) / [tACS](../GLOSSARY.md#tacs) ("Brainwave Entrainment Stimulation") | Alternating current through scalp electrodes: 0.5–40 Hz, at most 1 mA, [charge-balanced](../GLOSSARY.md#charge-balanced-biphasic) |
+| ⑤ | [tDCS](../GLOSSARY.md#tdcs) ("[Cortical Priming Stimulation](../GLOSSARY.md#cortical-priming-stimulation)") | Direct current through scalp electrodes: 0.1–2 mA, 30 s ramps, at most 3 electrode pairs |
+| ⑥ | [VNS](../GLOSSARY.md#vns) + [HRV](../GLOSSARY.md#hrv) + HRV [biofeedback](../GLOSSARY.md#biofeedback) | Electrical stimulation of the auricular branch of the [vagus nerve](../GLOSSARY.md#cn-x) by an ear clip, with heart-rate sensing ([PPG](../GLOSSARY.md#ppg)) in the same clip |
+| ⑦ | Neural audio [entrainment](../GLOSSARY.md#entrainment) | Over-ear [planar magnetic drivers](../GLOSSARY.md#planar-magnetic-driver) and [bone conduction](../GLOSSARY.md#bone-conduction) at the mastoid: beats, tones and noise |
+| ⑧ | Visual stimulation | Goggles with 108 [micro-LEDs](../GLOSSARY.md#micro-led) per lens (660 and 808–830 nm): photic driving, [EMDR](../GLOSSARY.md#emdr) alternation and near-infrared retinal light ([IRLT](../GLOSSARY.md#irlt)). The protocol compiler refuses IRLT until the RISK-03 opinion clears it (`OI-NPPS-IRLT-01`) |
 
 | T2 addition | What it does (`CLAUDE.md` §3; `docs/reference/modality-stack.md` "T2 additions") |
 |---|---|
-| 21-channel qEEG (wet gel cap) | Full 10-20 recording with targeting and reference sites. The same cap carries the HD-tDCS electrodes |
-| Focal figure-8 TMS | Magnetic pulses of 0.1–0.5 T, rTMS and theta burst, through a non-conductive window in the shell |
+| 21-channel [qEEG](../GLOSSARY.md#qeeg) (wet gel cap) | Full [10-20](../GLOSSARY.md#10-20-system) recording with targeting and reference sites. The same cap carries the [HD-tDCS](../GLOSSARY.md#hd-tdcs) electrodes |
+| Focal figure-8 TMS | Magnetic pulses of 0.1–0.5 T, [rTMS](../GLOSSARY.md#rtms) and [theta burst](../GLOSSARY.md#tbs), through a non-conductive window in the shell |
 | 1170 nm deep PBM | Laser diodes, at most 1,000 mW/cm², temperature-stabilised, aimed at 35–40 mm depth |
 | Clinical tACS | Alternating current up to 4 mA on 21 channels, arbitrary waveform |
 | sLORETA-guided HD-tDCS | Direct current through a 4×1 ring of 3.5 mm Ag/AgCl cap electrodes, placed from a source map the software computes |
-| Cervical VNS (accessory) | Electrical stimulation of the cervical vagus through gel electrodes on the neck, over the carotid sheath. A cardiac rhythm interlock cuts it (`CLAUDE.md` §4.2) |
-| Software | A clinical cloud that holds health data only as ciphertext, FHIR R4, LSL, a scripting API and an anonymized session tag |
+| [Cervical VNS](../GLOSSARY.md#tcvns) (accessory) | Electrical stimulation of the cervical vagus through gel electrodes on the neck, over the carotid sheath. A cardiac rhythm interlock cuts it (`CLAUDE.md` §4.2) |
+| Software | A clinical cloud that holds health data only as ciphertext, [FHIR](../GLOSSARY.md#fhir) R4, [LSL](../GLOSSARY.md#lsl), a scripting [API](../GLOSSARY.md#api) and an anonymized session tag |
 
 The US 510(k) plan rests on a modular predicate: TMS, tACS and electroCore VNS clearances (`regulatory-strategy.md` "T2
 — United States"). The TMS predicates are prescription devices, and T2's prescription status is open (`NP-REG-UPG-001`
@@ -87,16 +87,16 @@ The US 510(k) plan rests on a modular predicate: TMS, tACS and electroCore VNS c
 
 | Market | T1 (`regulatory-strategy.md` T1 table) | T2 (`regulatory-strategy.md` T2 table) |
 |---|---|---|
-| **EU/EEA** | **Probably a device.** MDR Annex XVI brings brain-stimulation equipment that applies electrical currents or magnetic or electromagnetic fields through the cranium into scope without a medical purpose. Implementing Regulation (EU) 2022/2346 sets its common specifications, and 2022/2347 is understood to place it in Class III. ④ and ⑤ read as in scope; whether PBM, the visual and audio modalities and the EEG bring other Annex XVI groups in is not checked (also `NP-REG-UPG-001` §6.5 point 1) | CE marking under the MDR with a notified body (Annexes IX to XI). Classification by Annex VIII: an active therapeutic device that delivers energy reads as Class IIa, or IIb where the delivery is potentially hazardous (Rule 9). A person responsible for regulatory compliance (Art. 15); an authorised representative if NeurOne is established outside the EU (Art. 11); UDI and EUDAMED |
-| **Northern Ireland** | As the EU (Windsor Framework) | The EU MDR: CE marking, with UKNI where a UK notified body is used |
-| **Great Britain** | **Not checked.** The UK MDR 2002 have, as understood here, no counterpart to Annex XVI, so a product without a medical purpose may fall outside them. The MHRA has proposed bringing some such products in | UKCA under the UK MDR 2002 through a UK approved body, with MHRA registration. GB accepts CE-marked devices for a transition period whose end date is to be confirmed. A UK Responsible Person if NeurOne is established outside the UK |
+| **EU/EEA** | **Probably a device.** MDR Annex XVI brings brain-stimulation equipment that applies electrical currents or magnetic or electromagnetic fields through the cranium into scope without a medical purpose. Implementing [Regulation (EU) 2022/2346](../GLOSSARY.md#regulation-eu-20222346) sets its common specifications, and 2022/2347 is understood to place it in Class III. ④ and ⑤ read as in scope; whether PBM, the visual and audio modalities and the EEG bring other Annex XVI groups in is not checked (also `NP-REG-UPG-001` §6.5 point 1) | [CE marking](../GLOSSARY.md#ce-marking) under the MDR with a notified body (Annexes IX to XI). Classification by Annex VIII: an active therapeutic device that delivers energy reads as Class IIa, or IIb where the delivery is potentially hazardous (Rule 9). A person responsible for regulatory compliance (Art. 15); an authorised representative if NeurOne is established outside the EU (Art. 11); [UDI](../GLOSSARY.md#udi) and [EUDAMED](../GLOSSARY.md#eudamed) |
+| **Northern Ireland** | As the EU (Windsor Framework) | The [EU MDR](../GLOSSARY.md#eu-mdr): CE marking, with [UKNI](../GLOSSARY.md#ukni) where a UK notified body is used |
+| **Great Britain** | **Not checked.** The [UK MDR 2002](../GLOSSARY.md#uk-mdr-2002) have, as understood here, no counterpart to Annex XVI, so a product without a medical purpose may fall outside them. The [MHRA](../GLOSSARY.md#mhra) has proposed bringing some such products in | [UKCA](../GLOSSARY.md#ukca) under the UK MDR 2002 through a UK approved body, with MHRA registration. GB accepts CE-marked devices for a transition period whose end date is to be confirmed. A UK Responsible Person if NeurOne is established outside the UK |
 | **Canada** | **Not checked.** The Food and Drugs Act defines a device by its use, including modifying a body function, and has no published counterpart to the wellness policy as understood here. Brain stimulation meant to modify neuronal activity may be a device whatever the claims | A Medical Device Licence under SOR/98-282 for a Class II to IV device, classed by Schedule 1, with an MDSAP-certified quality system; an establishment licence for importers and distributors; English and French labelling |
 
 ### 2.3 Where NeurOne is established: not recorded
 
 The strategy file and `NP-PMS-001` §8 write each representative as needed "if NeurOne is established outside" the
 market. No document says where it is established. The quality system was set up at company formation on 2026-05-13
-under 21 CFR 820 and ISO 13485:2016 (`regulatory-strategy.md` "T2 — United States"), which does not say where. F2 asks
+under [21 CFR 820](../GLOSSARY.md#21-cfr-part-820) and [ISO 13485:2016](../GLOSSARY.md#iso-13485) (`regulatory-strategy.md` "T2 — United States"), which does not say where. F2 asks
 the principal.
 
 ### 2.4 The upgrade questions already routed to counsel (`OI-UPG-02`)
@@ -121,11 +121,11 @@ exception: the warranty retention questions went to privacy and consumer-law cou
 | **T1 is a device in the EU/EEA and Northern Ireland, Class III as the record reads** | The largest regulatory step in the programme, larger than T2's 510(k) (`regulatory-strategy.md`, T1 consequences). The principal's product question follows: T1 there as a device, or an EU configuration without the modalities that bring it in (`OI-REGSTRAT-02` (2)). The MDR's post-market duties apply from T1's first EU sale (`NP-PMS-001` §8). Nothing in the EU T1 plan assumes either answer |
 | **T1 is not a device in a market** | The consumer-product route applies there, with its own reporting duties (`NP-PMS-001` §8; `OI-REGSTRAT-02` (3), not asked here) |
 | **Which modalities bring T1 in (D1 to D4)** | Whether a configuration without them can be sold in that market. The configurations already differ by modality (`CLAUDE.md` §2) |
-| **T2's class per market (M1 to M4)** | The conformity-assessment route and body (E1), the post-market report or PSUR cadence (`NP-PMS-001` §8) and the clinical evidence needed (`OI-REGSTRAT-01` (3), not asked here) |
+| **T2's class per market (M1 to M4)** | The conformity-assessment route and body (E1), the post-market report or [PSUR](../GLOSSARY.md#psur) cadence (`NP-PMS-001` §8) and the clinical evidence needed (`OI-REGSTRAT-01` (3), not asked here) |
 | **Where NeurOne is established (F2) and E2** | Which representatives must be appointed before the first unit is placed on each market |
 | **GB's mark (E3)** | Whether Great Britain needs a certificate of its own |
-| **Languages (E4)** | The label, the instructions for use and, if the app's screens count as labelling, the app's locales. These are eleven today (`CLAUDE.md` §17), chosen as languages, not markets (`OI-PRIV-85` §2). Of the EU/EEA's official languages only English and French have a locale, beside a Latin American Spanish (`es-419`) |
-| **UPG-Q1 and UPG-Q2** | Whether "your modules carry over to Pro" may be published (held until Q1 and Q2 are answered, `NP-REG-UPG-001` §7.4 (8)); whether a tier-common part number under the QMS meets the release conditions (`OI-UPG-04`); and the A13 clip, which on T2 feeds the cervical VNS cardiac interlock (§7.4 (5) (iii)) |
+| **Languages (E4)** | The label, the [instructions for use](../GLOSSARY.md#ifu) and, if the app's screens count as labelling, the app's locales. These are eleven today (`CLAUDE.md` §17), chosen as languages, not markets (`OI-PRIV-85` §2). Of the EU/EEA's official languages only English and French have a locale, beside a Latin American Spanish (`es-419`) |
+| **UPG-Q1 and UPG-Q2** | Whether "your modules carry over to Pro" may be published (held until Q1 and Q2 are answered, `NP-REG-UPG-001` §7.4 (8)); whether a tier-common part number under the [QMS](../GLOSSARY.md#qms) meets the release conditions (`OI-UPG-04`); and the A13 clip, which on T2 feeds the cervical VNS cardiac interlock (§7.4 (5) (iii)) |
 | **UPG-Q7** | Whether T2 is prescription-use, which decides whether a T1 owner is even T2's buyer (`NP-REG-UPG-001` §7.2) |
 
 ## 4. Questions
@@ -135,7 +135,7 @@ exception: the warranty retention questions went to privacy and consumer-law cou
 **F1. Which engagement asks these questions?**
 - **A. Join the RISK-03 regulatory engagement (GitHub #5) as one instruction (recommended).** It is what
   `NP-REG-PBM1064-001` §1 asks, and `NP-REG-UPG-001` §6.6 already routes `OI-UPG-02` there. *Cost:* it waits until that
-  engagement is commissioned (`OI-RISK2-04`, DRAFT, not sent), and counsel chosen for PBM irradiance may need colleagues
+  engagement is commissioned (`OI-RISK2-04`, DRAFT, not sent), and counsel chosen for PBM [irradiance](../GLOSSARY.md#irradiance) may need colleagues
   who practise in the EU, the UK and Canada.
 - **B. A separate market-access engagement for D, M and E, with the UPG questions left with RISK-03.** *Cost:* D1 and
   UPG-Q6 point 1 are one question (is T1 within the MDR), which two engagements would answer twice or split. It is a
@@ -155,7 +155,7 @@ the components of a 510(k) device. Since 2026-12-08 the carry-over promise (`REQ
 
 - **D1. EU/EEA, with Northern Ireland.** Is T1 within the EU MDR, through Annex XVI or otherwise? If so, which
   modalities bring it in, which Annex XVI group each falls in, and which class follows (the record reads Class III
-  through Implementing Regulation (EU) 2022/2347, unconfirmed)? Does Northern Ireland follow the EU answer (the record
+  through Implementing [Regulation (EU) 2022/2347](../GLOSSARY.md#regulation-eu-20222347), unconfirmed)? Does Northern Ireland follow the EU answer (the record
   reads yes)?
 - **D2. Great Britain.** Is T1 a medical device under the UK MDR 2002, sold with no medical purpose? The record reads that
   the UK MDR have no Annex XVI counterpart and that the MHRA has proposed bringing some such products in. Is any such
@@ -189,7 +189,7 @@ For counsel to fill in (one cell per market: device or not, and, where a device,
 - **M2. UK MDR 2002.** The same for Great Britain. Northern Ireland follows M1 on the record's reading.
 - **M3. Canada, Schedule 1.** The same. The record reads only "Class II to IV".
 - **M4. The system.** Is T2 classed as one device, or as a system whose parts are classed separately (the cervical VNS
-  accessory, the qEEG cap, the TMS applicator, the 1170 nm module, carried T1 modules)? Is the software (sLORETA
+  accessory, the qEEG cap, the TMS applicator, the 1170 nm module, carried T1 modules)? Is the software ([sLORETA](../GLOSSARY.md#sloreta)
   targeting, the clinical cloud, LSL, the scripting API) a device, or part of one, and of which class? Do Pro Entry and
   Pro Full differ?
 
@@ -210,7 +210,7 @@ For counsel to fill in (class and rule per market):
 ### 4.4 Bodies, representatives, marking and languages (E1 to E4; `OI-REGSTRAT-01` (2), (4), (5), (10), `OI-REGSTRAT-02` (7))
 
 - **E1. Conformity-assessment bodies.** For the classes in M (and in D, where T1 is a device): which
-  conformity-assessment route applies, and what designation a notified body (EU), a UK approved body (GB) and an MDSAP
+  conformity-assessment route applies, and what designation a notified body (EU), a UK approved body (GB) and an [MDSAP](../GLOSSARY.md#mdsap)
   auditing organisation (Canada) must hold. Can one body cover T1 and T2, and Northern Ireland with the EU? Does the
   MDSAP audit also serve the other markets' quality-system needs? Counsel is not asked to choose a body.
 - **E2. Representatives and operators.** Given F2: which of the EU authorised representative (MDR Art. 11), the person
@@ -255,7 +255,7 @@ Under F3 A each is asked for each market: "general-wellness position" then reads
   (`OI-PRIV-99` asks the US question); (8) post-market duties (`NP-PMS-001` §8, `OI-PMS-05`); (9) how T1 and T2 are
   presented together, which follows D1 and UPG-Q1.
 - **`OI-REGSTRAT-02`:** (2) the product choice, the principal's after D1 and D4; (3) the consumer-product route where T1
-  is not a device; (4) the US-specific parts (wellness naming, FTC substantiation, FCC Part 15); (5) post-market duties
+  is not a device; (4) the US-specific parts (wellness naming, [FTC](../GLOSSARY.md#ftc) substantiation, [FCC Part 15](../GLOSSARY.md#fcc-part-15)); (5) post-market duties
   (`OI-PMS-05`); (6) timeline and cost.
 
 Each stays open on its item. `OI-PMS-05` asks counsel which post-market duties apply once the regime is known, and can
@@ -277,7 +277,7 @@ Nothing here recommends a route, a class or a market answer. Those are counsel's
 
 1. **Record the answers** in `docs/reference/regulatory-strategy.md` (each "engineering reading" replaced by the answer
    and its source) and, for the UPG questions, in `NP-REG-UPG-001` §6.5 and §6.6, a controlled document, through a
-   revision fragment (`docs/revisions/README.md`).
+   [revision fragment](../GLOSSARY.md#revision-fragment) (`docs/revisions/README.md`).
 2. **If D1 makes T1 a device in the EU:** the principal's product question (`OI-REGSTRAT-02` (2)).
 3. **Post-market additions per market** in `NP-PMS-001` §8 (`OI-PMS-05`).
 4. **Languages:** the label, the instructions and, if E4 says the app's screens count, the locale set (`CLAUDE.md` §17).

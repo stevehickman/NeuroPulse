@@ -4,9 +4,9 @@
 
 **Document:** NP-REG-UPG-001
 
-**Revision:** 15
+**Revision:** 16
 
-**Date:** 2026-12-09
+**Date:** 2026-12-15
 
 **Status:** DRAFT — **§7 DECIDED 2026-09-23 by the principal: (a) new unit, with module carry-over** (§7.0). §2–§6 are the Rev 1 analysis, unchanged except §6.6's question list. §7.4–§7.6 apply the decision. `OI-TACSDRV-06` is **CLOSED**.
 
@@ -16,7 +16,7 @@
 
 **Approved By:** Principal (decision of 2026-09-23, §7.0). Document approval pending
 
-**References:** CLAUDE.md §1, §2.1, §2.2, §4.1, §4.2, §5.1; `docs/reference/regulatory-strategy.md`; `docs/reference/service-network.md` §8.1, §8.2; `docs/reference/commercial-model.md` §2.1, §2.2; `docs/reference/hardware-detail.md` §4.3, §4.5; **NP-HW-TACSDRV-001 Rev 2 §4.1.1 (a)–(g), §9**; NP-HEX-ZM-001 §4a, §5.1, §5.2, §5.5, §5.6; NP-HELMET-GEOM-001 §2, §3.3; NP-DRV-SHELL-002 §3.5, §4.2, §4.3; NP-HW-HUB-001 §7.4 (`OI-HUB-C16`, `OI-HUB-C19`); NP-HW-EEGNET-001 §6.1, §6.2 (`REQ-NET-16`); NP-HW-TCAP-001 §5, §8; NP-HW-TMS-001 §2, §4; NP-HW-CVNS-001; NP-REG-CVNS-001 §1; NP-HW-HEXTILE-001 (scope note); NP-PWRSRC-001 §6.2, §6.7, §14.2, D-9; NP-THERM-COOL-001 Rev 6; NP-ENV-OPRANGE-001 §2; NP-COST-001 §2 (A-1, A-2); NP-BIB-EMF-001 §7.6; NP-REG-PBM1064-001 §1, §8; `firmware/hub_control/include/np_hub_types.h`; `common/lib/hubCompiler.ts`
+**References:** [CLAUDE.md](../CLAUDE.md) §1, §2.1, §2.2, §4.1, §4.2, §5.1; [`docs/reference/regulatory-strategy.md`](reference/regulatory-strategy.md); [`docs/reference/service-network.md`](reference/service-network.md) §8.1, §8.2; [`docs/reference/commercial-model.md`](reference/commercial-model.md) §2.1, §2.2; [`docs/reference/hardware-detail.md`](reference/hardware-detail.md) §4.3, §4.5; **[NP-HW-TACSDRV-001](np_hw_tacsdrv_001.md) Rev 2 §4.1.1 (a)–(g), §9**; [NP-HEX-ZM-001](np_hex_zm_001.md) §4a, §5.1, §5.2, §5.5, §5.6; [NP-HELMET-GEOM-001](np_helmet_geom_001.md) §2, §3.3; [NP-DRV-SHELL-002](np_drv_shell_002.md) §3.5, §4.2, §4.3; [NP-HW-HUB-001](np_hw_hub_001.md) §7.4 (`OI-HUB-C16`, `OI-HUB-C19`); [NP-HW-EEGNET-001](np_hw_eegnet_001.md) §6.1, §6.2 (`REQ-NET-16`); [NP-HW-TCAP-001](np_hw_tcap_001.md) §5, §8; [NP-HW-TMS-001](np_hw_tms_001.md) §2, §4; [NP-HW-CVNS-001](np_hw_cvns_001.md); [NP-REG-CVNS-001](np_reg_cvns_001.md) §1; [NP-HW-HEXTILE-001](np_hw_hextile_001.md) (scope note); [NP-PWRSRC-001](np_pwrsrc_001.md) §6.2, §6.7, §14.2, D-9; [NP-THERM-COOL-001](np_therm_cool_001.md) Rev 6; [NP-ENV-OPRANGE-001](np_env_oprange_001.md) §2; [NP-COST-001](np_cost_001.md) §2 (A-1, A-2); [NP-BIB-EMF-001](np_bib_emf_001.md) §7.6; [NP-REG-PBM1064-001](np_reg_pbm1064_001.md) §1, §8; [`firmware/hub_control/include/np_hub_types.h`](../firmware/hub_control/include/np_hub_types.h); [`common/lib/hubCompiler.ts`](../common/lib/hubCompiler.ts)
 
 **Related Issues:** `OI-TACSDRV-06` (the item this document answers; **CLOSED** Rev 2); `RISK-PWRSRC-10` (`NP-PWRSRC-001`; shares REQ-UPG-01's mechanism); `OI-MMSOCK-12`; `OI-TACSDRV-01`; `OI-TACS-02`; GitHub Issue #5 (RISK-03 counsel engagement); GitHub Issue #332
 
@@ -31,10 +31,10 @@
 ---
 
 > **Why this document exists.** `NP-HW-TACSDRV-001` Rev 2 §4.1.1 (g) found that its siting
-> recommendation had assumed, without saying so, that **T2 is always built as T2**. The record treats a
-> T1 → T2 upgrade as something that will happen and never says how. That is `OI-TACSDRV-06`. It has
+> recommendation had assumed, without saying so, that **[T2](GLOSSARY.md#t2) is always built as T2**. The record treats a
+> [T1](GLOSSARY.md#t1) → T2 upgrade as something that will happen and never says how. That is `OI-TACSDRV-06`. It has
 > three candidate answers — a **new unit** (trade-in or second purchase), a **service conversion** of
-> the customer's T1 headset, or **user-installed parts** — and it reaches past the tACS driver to every
+> the customer's T1 headset, or **user-installed parts** — and it reaches past the [tACS](GLOSSARY.md#tacs) driver to every
 > T2 addition that lives in the shell or the hub.
 >
 > **This document is an engineering reading of the record. It is not a regulatory opinion.** Where it
@@ -45,8 +45,8 @@
 
 | | |
 |---|---|
-| **Decision (principal, 2026-09-23, §7.0)** | **(a) New unit.** A T2 headset is built, tested, labelled and released as T2. A T1 owner reaches T2 by buying one, with trade-in as a commercial option. **No T1 unit is ever converted into a T2 device, by NeurOne, a partner or the user**, and none is upgraded piecemeal. **The modules the purchaser already bought carry over to the T2** (§7.4 (5)) |
-| **Why, in one line each** | Two T2 provisions cannot be added after manufacture at all: the PAN's ADS1299 bank is sized per tier (8 vs 21 channels) on the laminated L1 carrier, whose tails are formed once and never handled again, and the TMS window is laid up into an outer bowl that is never opened (§4). A conversion is manufacturing, not service, so no service-network tier can do it (§6.3). And a converted wellness unit is a medical device with a build history that began outside medical-device controls. Only (a) avoids that question entirely (§6). |
+| **Decision (principal, 2026-09-23, §7.0)** | **(a) New unit.** A T2 headset is built, tested, labelled and released as T2. A T1 owner reaches T2 by buying one, with trade-in as a commercial option. **No T1 unit is ever converted into a T2 device, by [NeurOne](GLOSSARY.md#neurone), a partner or the user**, and none is upgraded piecemeal. **The modules the purchaser already bought carry over to the T2** (§7.4 (5)) |
+| **Why, in one line each** | Two T2 provisions cannot be added after manufacture at all: the PAN's ADS1299 bank is sized per tier (8 vs 21 channels) on the laminated L1 carrier, whose tails are formed once and never handled again, and the [TMS](GLOSSARY.md#tms) window is laid up into an outer bowl that is never opened (§4). A conversion is manufacturing, not service, so no service-network tier can do it (§6.3). And a converted wellness unit is a medical device with a build history that began outside medical-device controls. Only (a) avoids that question entirely (§6). |
 | **What it costs** | T1 carries no populated T2 content. It carries only the tooled features one production line gives it anyway. The "customer upgrading T1 → T2" becomes a customer buying a second device, and the commercial case for that is Product's to make (§7.2) |
 | **What the decision now requires** (§7.5) | **`REQ-UPG-01`:** a T1 unit enables no T2 modality or T2 feature, whatever is attached, because three T2 parts fit interfaces every T1 unit has (§3.3). **`REQ-UPG-02`:** the tier is written once, at manufacture, and nothing in the field writes it. **`REQ-UPG-03`:** every module interface a T1 configuration ships is kept on every T2 configuration. **None is implemented yet**: the device still holds no tier identity (`OI-UPG-01`) |
 | **Still with counsel** | §6.6's questions, now **four** (Q1, Q2, Q6, Q7). Q2 now asks **on what conditions** T1-released modules enter a T2 device, not whether (`OI-UPG-02`, `OI-UPG-04`) |
@@ -66,8 +66,8 @@ status; a recommendation.
 |---|---|---|
 | Any price, trade-in value or cost figure | `CLAUDE.md` §2.1: no figure may be quoted or acted on before `docs/np_cost_001.md` is read, and **no price may be set before `OI-HEXTILE-06`** (`OI-COST-10`). `NP-COST-001` was read for this analysis; **no figure from it is used**, because the recommendation does not depend on one | `NP-COST-001`; Product |
 | A regulatory opinion | Counsel's, not Systems Engineering's | §6.6, `OI-UPG-02` |
-| Upgrades **within** a tier (Core → Home Standard; fitting T1-C; Pro Entry → Pro Full) | Mostly unaffected. Tile additions within T1 are user operations already, and stay so. Pro Entry → Pro Full is discussed where it meets the TMS window (§4.2, §7.1) | §2.2 |
-| Any requirement the decision does not derive | `CLAUDE.md` §18. **Rev 1 added no `REQ-`**, because no decision existed to derive one from. Rev 2 adds exactly three, each traced to §7.0 (§7.5). Anything whose strictness turns on counsel's answers stays an open item | §7.5, §9 |
+| Upgrades **within** a tier (Core → [Home Standard](GLOSSARY.md#home-standard); fitting [T1-C](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d); [Pro Entry](GLOSSARY.md#pro-entry) → [Pro Full](GLOSSARY.md#pro-full)) | Mostly unaffected. Tile additions within T1 are user operations already, and stay so. Pro Entry → Pro Full is discussed where it meets the TMS window (§4.2, §7.1) | §2.2 |
+| Any requirement the decision does not derive | `CLAUDE.md` §18. **Rev 1 added no `REQ-`**, because no decision existed to derive one from. Rev 2 adds exactly three, each traced to §7.0 (§7.5). Anything whose strictness turns on counsel's answers stays an [open item](GLOSSARY.md#open-item) | §7.5, §9 |
 
 ---
 
@@ -80,7 +80,7 @@ one requires a conversion:**
 
 | Citation | What it says | What it needs from the upgrade model |
 |---|---|---|
-| `NP-THERM-COOL-001` Rev 6 (a); `NP-ENV-OPRANGE-001` §2 ‖ | T1's PBM block moved +38 → +35 °C *"so a customer upgrading T1 → T2 meets the same usage limit rather than a tighter one"*. The operative reason was consistency: *"one sentence now describes the thermal envelope of the entire product line"* | **Nothing.** A customer moving from a T1 to a T2 meets the same envelope whether the T2 is a new unit or a converted one |
+| `NP-THERM-COOL-001` Rev 6 (a); `NP-ENV-OPRANGE-001` §2 ‖ | T1's [PBM](GLOSSARY.md#pbm) block moved +38 → +35 °C *"so a customer upgrading T1 → T2 meets the same usage limit rather than a tighter one"*. The operative reason was consistency: *"one sentence now describes the thermal envelope of the entire product line"* | **Nothing.** A customer moving from a T1 to a T2 meets the same envelope whether the T2 is a new unit or a converted one |
 | `commercial-model.md` §2.2 (locked) | Charger *"auto-included at every upgrade by serial number tracking"* | **Nothing specific to T1 → T2.** `NP-PWRSRC-001` §14.2 reads the rule as serving **configuration upgrades**: *"Fitting a T1-C module is a serial event."* Those upgrades exist inside T1 under any model. A new T2 unit ships with its own configuration's charger under the same rule |
 
 So the record commits to **configuration upgrades**, which are user-installed tile additions under one
@@ -91,7 +91,7 @@ half-answered.
 
 `NP-HEX-ZM-001` §4a makes tiles type-agnostic and user-inserted, with software placement checking.
 `NP-COST-001` §2 A-2 carries the full L1 carrier (all ~80 sockets, all 18 cluster controllers) in
-every configuration, so Core → Home Lite → Home Standard adds tiles and changes no base hardware.
+every configuration, so Core → [Home Lite](GLOSSARY.md#home-lite) → Home Standard adds tiles and changes no base hardware.
 `CLAUDE.md` §3 sells T1-C as a snap-in upgrade. **None of this crosses the T1/T2 line.** This
 document does not touch it.
 
@@ -105,7 +105,7 @@ document does not touch it.
 replacement**"*. The outer bowl carries the whole passive stack and *"is NEVER opened for a module
 swap"*. The seam is protected by design for exactly that routine. §5.5 has a Hall/contact sensor on
 each of the four latches, and *"the safety architecture refuses to enable any modality unless all four
-report closed"*. §5.6 trends the ground-bond contact resistance in SHDR (System Health Data Record)
+report closed"*. §5.6 trends the ground-bond contact resistance in [SHDR](GLOSSARY.md#shdr) (System Health Data Record)
 and makes the parting-plane gasket a replaceable service part.
 
 **So "a conversion opens the shielded shell" is not what distinguishes a conversion.** Every T1 owner
@@ -114,11 +114,11 @@ its seams re-verified. That question turns on **which parts** the conversion tou
 
 | Interface class | Members | Who can work on it |
 |---|---|---|
-| **User-serviceable** | Tile sockets (via bowl separation); hub accessory ports; the lens; the tool-free hub fan | The user |
-| **Factory-only** | The **outer bowl laminate** (L0/L2/L3 stack, Helmholtz formers, TMS window); the **L1 carrier lamination**, including the PAN and the 18 laminated cluster tails (*"formed once at assembly and never handled again"*, `NP-DRV-SHELL-002` §4.2); the **posterior blind-mate boss** (tooled at MECH-1, §4.3); the **Hub PCB** | Nobody outside a manufacturing process |
+| **User-serviceable** | [Tile sockets](GLOSSARY.md#tile-socket) (via bowl separation); hub accessory ports; the lens; the tool-free hub fan | The user |
+| **Factory-only** | The **outer bowl laminate** (L0/L2/L3 stack, Helmholtz formers, TMS window); the **L1 carrier lamination**, including the PAN and the 18 laminated cluster tails (*"formed once at assembly and never handled again"*, `NP-DRV-SHELL-002` §4.2); the **posterior blind-mate boss** (tooled at MECH-1, §4.3); the **Hub [PCB](GLOSSARY.md#pcb)** | Nobody outside a manufacturing process |
 
 The aperture-limited finding of `NP-BIB-EMF-001` §7.6 bites at the boss and the outer bowl, not at the
-routine seam. The boss is `OI-THCOOL-06`'s *"a hole in mu-metal is a hole"*, and the outer bowl is
+routine seam. The boss is `OI-THCOOL-06`'s *"a hole in [mu-metal](GLOSSARY.md#mu-metal) is a hole"*, and the outer bowl is
 where `RISK-20`'s rim roughness lives.
 
 ### 3.2 Tooled features are shared by construction. Populated parts are what vary
@@ -137,16 +137,16 @@ laminate schedules and factory-only assemblies**, and it has a different answer 
 1170 nm laser, so a T2 protocol fails the ordinary F1 (missing element) check. Enforcement is physical
 — the hardware is simply not there, **which is why nothing reads the flag**."* The flag is
 `NP_PROTO_FLAG_T2_TIER` (`np_hub_types.h`). `hubCompiler.ts` sets it when a protocol contains any T2
-modality. **No firmware file reads it.** The web app holds the device tier as UI state.
+modality. **No firmware file reads it.** The web app holds the device tier as [UI](GLOSSARY.md#ui) state.
 
 §6.2's premise holds for parts that cannot reach a T1 unit. **It fails for the T2 parts that fit
 interfaces every T1 unit has:**
 
 | T2 part | T1 interface it fits | Is "not there" enforcement? |
 |---|---|---|
-| **T2-D** 1170 nm laser tile | Any socket. Tiles are type-agnostic and user-inserted (`NP-HEX-ZM-001` §4a) | **No**, if T2-D uses the standard socket interface. Unspecified: `NP-HW-HEXTILE-001`'s scope note puts T2-D *"out of scope entirely (laser drive ≠ LED drive)"* |
-| **Cervical VNS** accessory (A14) | The hub accessory port. `CLAUDE.md` §3: *"connects via existing hub accessory port"* | **No** |
-| **21-ch qEEG cap** | The PAN termination (`REQ-NET-16`), if the connector (`OI-TCAP-05`) is common to both tiers | **Depends on `OI-TCAP-05`** |
+| **T2-D** 1170 nm laser tile | Any socket. Tiles are type-agnostic and user-inserted (`NP-HEX-ZM-001` §4a) | **No**, if T2-D uses the standard socket interface. Unspecified: `NP-HW-HEXTILE-001`'s scope note puts T2-D *"out of scope entirely (laser drive ≠ [LED](GLOSSARY.md#led) drive)"* |
+| **[Cervical VNS](GLOSSARY.md#tcvns)** accessory (A14) | The hub accessory port. `CLAUDE.md` §3: *"connects via existing hub accessory port"* | **No** |
+| **21-ch [qEEG](GLOSSARY.md#qeeg) cap** | The PAN termination (`REQ-NET-16`), if the connector (`OI-TCAP-05`) is common to both tiers | **Depends on `OI-TCAP-05`** |
 
 That is true under **every** upgrade model, including a new unit. T2 accessories exist in the world,
 and a clinic may own both tiers. `NP-PWRSRC-001` D-9 (principal) already chose the mechanism for a
@@ -165,13 +165,13 @@ manufacture under (a), at a depot under (b), or on purchase under (c).
 |---|---|---|---|
 | **A16 — 21-ch tACS driver** | Recommended at the **PAN** on L1, inside the shield; digital link, `NP_SAFETY_EN_CLIN_STIM` and a compliance-supply pair through the **boss**; supply magnetics on the **Hub PCB** | Factory-only (PAN, boss, hub) | `NP-HW-TACSDRV-001` §4.1.1 |
 | **21-ch ADS1299 bank** (for 21-ch qEEG) | At the **PAN**. N4 is *"sized by channel count (8 T1 / 21 T2)"*. The ADS1299 is an 8-channel part, so T1's PAN carries **one** and T2's needs **three** | **Factory-only.** The PAN is part of the laminated L1 carrier | `NP-DRV-SHELL-002` §3.5, §4.2; `NP-HW-HUB-001` `OI-HUB-C16` closure |
-| **21-ch qEEG / HD-tDCS cap** | Donned under the helmet. Its tail lands at the PAN, *"no pogo contact and no analog mux"*. The net lives inside the Faraday envelope (`NP-HW-EEGNET-001` §6.1) | User-attachable **if** its connector is reachable from the scalp side. **No connector is selected** (`OI-TCAP-05`), and nothing in the record puts an opening in the outer bowl for it | `REQ-NET-16`; `NP-HW-TCAP-001` §5, §8 |
+| **21-ch qEEG / [HD-tDCS](GLOSSARY.md#hd-tdcs) cap** | Donned under the helmet. Its tail lands at the PAN, *"no pogo contact and no analog mux"*. The net lives inside the Faraday envelope (`NP-HW-EEGNET-001` §6.1) | User-attachable **if** its connector is reachable from the scalp side. **No connector is selected** (`OI-TCAP-05`), and nothing in the record puts an opening in the outer bowl for it | `REQ-NET-16`; `NP-HW-TCAP-001` §5, §8 |
 | **T2-D — 1170 nm laser tile** | A socket | User-serviceable, **if** it fits the 19-contact socket. That is unspecified | `NP-HEX-ZM-001` §4a; `NP-HW-HEXTILE-001` scope note |
-| **TMS — non-conductive CFRP window** | **In the outer-bowl laminate.** *"The CFRP L3 is broken by a non-conductive CFRP window at the coil site; local L2 mu-metal is routed around it"* | **Factory-only.** A laminate feature of the never-opened bowl | `NP-HELMET-GEOM-001` §2, §3.3; `hardware-detail.md` §4.3 D3 |
-| **TMS — coil applicator (A15) and its supply** | Off the shell. Whether the 28 µF bank and driver are in the applicator is `OI-PWRTH-07`. The supply is ~176 W on a 240 W EPR contract, conditional on `OI-PWR-02` | Applicator: separate article. Supply: **a hub power-path property** | `NP-HW-TMS-001` §2, §4; `hardware-detail.md` §4.5 |
-| **Cervical VNS (A14)** | Hub accessory port; separate cable and electrodes. Its cardiac interlock takes R-peaks from **A13's PPG**, a T1 accessory (`OI-CVNSHW-03`) | User-serviceable | `CLAUDE.md` §3; `NP-HW-CVNS-001` |
+| **TMS — non-conductive [CFRP](GLOSSARY.md#cfrp) window** | **In the outer-bowl laminate.** *"The CFRP L3 is broken by a non-conductive CFRP window at the coil site; local L2 mu-metal is routed around it"* | **Factory-only.** A laminate feature of the never-opened bowl | `NP-HELMET-GEOM-001` §2, §3.3; `hardware-detail.md` §4.3 D3 |
+| **TMS — coil applicator (A15) and its supply** | Off the shell. Whether the 28 µF bank and driver are in the applicator is `OI-PWRTH-07`. The supply is ~176 W on a 240 W [EPR](GLOSSARY.md#epr) contract, conditional on `OI-PWR-02` | Applicator: separate article. Supply: **a hub power-path property** | `NP-HW-TMS-001` §2, §4; `hardware-detail.md` §4.5 |
+| **Cervical VNS (A14)** | Hub accessory port; separate cable and electrodes. Its cardiac interlock takes R-peaks from **A13's [PPG](GLOSSARY.md#ppg)**, a T1 accessory (`OI-CVNSHW-03`) | User-serviceable | `CLAUDE.md` §3; `NP-HW-CVNS-001` |
 | **T2 power path** | Hub PD sink. The T2 peak row is 70–74 W (`CLAUDE.md` §4.5), and TMS adds the 240 W EPR case above | Factory-only (Hub PCB) | `hardware-detail.md` §4.5 |
-| **T2 software** (sLORETA, FHIR R4, LSL, scripting API, HIPAA cloud) | App and cloud. Enabled on the device by the entitlement in §3.3 | Software | `CLAUDE.md` §3 |
+| **T2 software** ([sLORETA](GLOSSARY.md#sloreta), [FHIR](GLOSSARY.md#fhir) R4, [LSL](GLOSSARY.md#lsl), scripting [API](GLOSSARY.md#api), [HIPAA](GLOSSARY.md#hipaa) cloud) | App and cloud. Enabled on the device by the entitlement in §3.3 | Software | `CLAUDE.md` §3 |
 
 ### 4.2 Two findings the survey makes
 
@@ -214,14 +214,14 @@ question arises for Pro Entry → Pro Full**, which is a T2 → T2 upgrade.
 |---|---|---|---|
 | Who does the work | Nobody. The factory builds a T2 | **Depot only.** §6.3: a conversion is manufacturing, so a Tier B partner doing it would become the manufacturer. `service-network.md` §8.1's Tier B task list has no such task and should not gain one | The user, for the three parts in §3.3 only |
 | Seam re-verification | Factory acceptance, as for any unit (`NP-HEX-ZM-001` §5.6's prototype acceptance and `EMF-1` when it runs) | The routine seam is already covered by the latch interlock and the SHDR trend (§3.1). **What needs re-verification is the boss and, if touched, the outer bowl.** That means the depot needs `EMF-1`-class attenuation measurement, which has **never run on anything** (`CLAUDE.md` §4.3) | Unchanged from today's tile swap |
-| Trade-in / returned units | Returned T1s are refurbished as T1 or scrapped. **The returned unit holds its user's UHDR partition**, and NeurOne never accesses UHDR (`CLAUDE.md` §5.1). The procedure must make it unreadable without the key: destroy the key, never decrypt (`OI-UPG-06`) | The same UHDR constraint, with the unit coming **back** to the user. The depot must convert without ever needing the UHDR key | — |
+| Trade-in / returned units | Returned T1s are refurbished as T1 or scrapped. **The returned unit holds its user's [UHDR](GLOSSARY.md#uhdr) partition**, and NeurOne never accesses UHDR (`CLAUDE.md` §5.1). The procedure must make it unreadable without the key: destroy the key, never decrypt (`OI-UPG-06`) | The same UHDR constraint, with the unit coming **back** to the user. The depot must convert without ever needing the UHDR key | — |
 
 ---
 
 ## 6. Regulatory consequences of each path
 
 > This section answers the question *"what are the regulatory effects of each upgrade path?"*. It is an
-> engineering reading against the record and general FDA practice, written so counsel can confirm or
+> engineering reading against the record and general [FDA](GLOSSARY.md#fda) practice, written so counsel can confirm or
 > correct it. **It is not a regulatory opinion**, and §6.6 says where the questions go.
 
 ### 6.1 The starting point the record uses, stated precisely
@@ -231,7 +231,7 @@ policy is **enforcement discretion for low-risk products intended only for gener
 out in guidance. It is not a statutory exemption. Whether a product qualifies turns on **intended
 use**, and intended use is read from labelling, promotion and the product's own features. **That is
 why an upgrade path is a regulatory question at all:** each model is a different answer to *"when, and
-by whose act, does a wellness product become a device intended for a medical purpose?"* T2 is a 510(k)
+by whose act, does a wellness product become a device intended for a medical purpose?"* T2 is a [510(k)](GLOSSARY.md#510k)
 target on the predicates in `regulatory-strategy.md`. Its TMS predicates (NeuroStar, BrainsWay) are
 prescription devices, and the record does not yet state T2's sales channel or prescription status
 (§6.6 Q7).
@@ -240,7 +240,7 @@ prescription devices, and the record does not yet state T2's sales channel or pr
 
 | Area | Consequence |
 |---|---|
-| **Device identity** | **One device per serial for life.** Every T2 is manufactured, finally accepted, labelled and UDI-marked under the QMS as the device the 510(k) describes. The question *"what is a converted unit?"* never arises |
+| **Device identity** | **One device per serial for life.** Every T2 is manufactured, finally accepted, labelled and UDI-marked under the [QMS](GLOSSARY.md#qms) as the device the 510(k) describes. The question *"what is a converted unit?"* never arises |
 | **T1 status** | T1 stays a wellness product for its whole life. **Its labelling and promotion must not present it as upgradeable to a medical device.** That presentation would itself be intended-use evidence (§6.6 Q1) |
 | **Build records** | T1 needs no medical-device traceability on the grounds that it might become one. Whether T1 is built under the full QMS anyway is a separate choice and is not forced by the upgrade path |
 | **Trade-in** | Returned T1s never enter a T2 build. Refurbishing a wellness product as a wellness product is not medical-device remanufacturing |
@@ -253,11 +253,11 @@ prescription devices, and the record does not yet state T2's sales channel or pr
 | Area | Consequence |
 |---|---|
 | **What the act is** | **Manufacturing, not servicing.** FDA separates servicing, which returns a device to its specifications, from remanufacturing, which changes its performance, safety specifications or intended use. A conversion changes all three by construction. And the input is not yet a medical device, so the act is closer to building one from parts than to refurbishing one |
-| **Who may do it** | Only an establishment operating as the manufacturer, under the QMS (21 CFR 820, which incorporates ISO 13485:2016 by reference since the QMSR took effect on 2026-02-02). In practice, **the depot**. Tier B partners (`service-network.md` §8.1) are excluded, whatever their training |
+| **Who may do it** | Only an establishment operating as the manufacturer, under the QMS ([21 CFR 820](GLOSSARY.md#21-cfr-part-820), which incorporates [ISO 13485:2016](GLOSSARY.md#iso-13485) by reference since the [QMSR](GLOSSARY.md#qmsr) took effect on 2026-02-02). In practice, **the depot**. Tier B partners (`service-network.md` §8.1) are excluded, whatever their training |
 | **The 510(k)** | The cleared device description must cover converted units, and the submission has to show that a converted unit is equivalent to a factory-built T2. The conversion is a process whose output is not fully verifiable by inspection (seam integrity, shielding), so it needs **process validation** |
 | **Build history of every T1** | **The heaviest consequence, and it falls on units that are never converted.** A converted unit's device history record starts with its T1 build. So every component that stays in the unit (outer bowl, L1 carrier, hub) must have DHR-grade traceability **from the day it was built as T1**. That is regulatory provisioning on every T1 unit, alongside the hardware provisioning in §5.1, and it lasts as long as any T1 in the field may still be converted |
 | **Used-unit intake** | A T1 comes back with field history: impacts, compression set on the parting-plane gasket, its SHDR ground-bond trend. Conversion needs incoming acceptance criteria and a reject path. **The T2's shielding performance claim has to be established on that unit**, and the stack is aperture-limited (`NP-BIB-EMF-001` §7.6) |
-| **Labelling and UDI** | A new label and a T2 device identifier, and the T1 identity retired. SHDR fleet models are *"version-stamped by hardware revision"* (`CLAUDE.md` §5.2), so the conversion also has to decide whether the SHDR device ID continues (`OI-UPG-03`) |
+| **Labelling and [UDI](GLOSSARY.md#udi)** | A new label and a T2 device identifier, and the T1 identity retired. SHDR fleet models are *"version-stamped by hardware revision"* (`CLAUDE.md` §5.2), so the conversion also has to decide whether the SHDR device ID continues (`OI-UPG-03`) |
 | **Postmarket** | A correction or removal against the T1 design can reach converted units, which are medical devices. Complaint files for a converted unit start before it was a device |
 | **Q-Sub** | **Must be a Pre-Submission question** (the ~Month 20 Q-Sub in `regulatory-strategy.md`). FDA's view of a converted wellness unit should come before the provisioning in §5.1 is tooled, not after |
 
@@ -266,7 +266,7 @@ prescription devices, and the record does not yet state T2's sales channel or pr
 | Area | Consequence |
 |---|---|
 | **What the act is** | The person installing the parts **creates the medical device outside any manufacturing control**. There is no final acceptance, no device history record of the assembly, and the base unit is still labelled as a wellness product |
-| **Could a 510(k) cover it?** | Only as a kit installed per the instructions for use, with installation validated as a **critical task** under IEC 62366-1 (`NP-HFE-001`'s summative programme). **Even then, (b)'s build-history problem remains:** the base unit is still a T1 built outside medical-device controls |
+| **Could a 510(k) cover it?** | Only as a kit installed per the [instructions for use](GLOSSARY.md#ifu), with installation validated as a **critical task** under [IEC 62366-1](GLOSSARY.md#iec-62366-1) (`NP-HFE-001`'s summative programme). **Even then, (b)'s build-history problem remains:** the base unit is still a T1 built outside medical-device controls |
 | **Reach** | **It cannot deliver T2 as currently defined.** A16, the 21-channel ADS1299 bank, the T2 power path and the TMS window are factory-only (§5.1). Only T2-D, the cap (if its connector is reachable) and cervical VNS are user-installable, and those three are exactly the parts §3.3 finds a T1 unit cannot refuse today |
 | **Exposure** | The highest of the three models. The regulatory transition happens at a moment NeurOne does not witness. Among the parts it would move, T2-D is a laser, and cervical VNS has its own 510(k) on a prescription predicate (`NP-REG-CVNS-001` §1) |
 
@@ -276,7 +276,7 @@ When this was written, the record's only EU position was the charger note in `co
 2026-12-08 the EU/EEA is a T1 and a T2 market (`docs/reference/regulatory-strategy.md`; T1's device status there is
 `OI-REGSTRAT-02`). **Two points look material and are raised for counsel, not asserted:**
 
-1. EU MDR (Regulation (EU) 2017/745) **Annex XVI** brings certain products without a medical purpose
+1. [EU MDR](GLOSSARY.md#eu-mdr) ([Regulation (EU) 2017/745](GLOSSARY.md#regulation-eu-2017745)) **Annex XVI** brings certain products without a medical purpose
    into scope, including brain-stimulation equipment that applies electrical currents or magnetic
    fields through the cranium. Implementing acts set common specifications for those products and,
    as understood here, a high risk class. **If that reading is right, T1 is not unregulated in the EU**,
@@ -291,7 +291,7 @@ Both are **`OI-UPG-02`** questions. Neither changes the recommendation, and both
 
 `NP-REG-PBM1064-001` §1 is explicit: *"Do not initiate a parallel engagement; add this scope to the
 existing instruction"* (RISK-03, GitHub Issue #5, `pending-decisions.md` §13.1). **The questions below
-join that one engagement.** **Rev 2:** the principal took (a), so Q3–Q5 are **withdrawn**. They stay
+join that one engagement.** **Rev 2:** [the principal](GLOSSARY.md#the-principal) took (a), so Q3–Q5 are **withdrawn**. They stay
 listed, struck, so the record shows what was not asked and why. Q2 is reframed by the carry-over
 decision (§7.0):
 
@@ -398,13 +398,13 @@ the item that carries it.
 
 | # | Area | What the decision means | Lands in | Settled / open |
 |---|---|---|---|---|
-| **1** | **T1 hardware carries no populated T2 content** | The T1 PAN carries **one** ADS1299 (8 channels), no A16 mounting or connector and no T2 cap connector. T1 hubs are the T1 population of A9, with no compliance supply. T1 carries only what the shared tools make anyway: boss contact positions, socket geometry, hub enclosure features (§3.2). **`NP-DRV-SHELL-002` §3.5's *"8 T1 / 21 T2"* now describes two build populations, never a field change.** No T1 BOM line moves: Rev 1 costed nothing for provisioning, so there is nothing to remove | `NP-HW-TACSDRV-001` §4.1.1 (g), §9 | **Settled.** `OI-TACSDRV-05` (N4's T2 sizing) is unaffected |
+| **1** | **T1 hardware carries no populated T2 content** | The T1 PAN carries **one** ADS1299 (8 channels), no A16 mounting or connector and no T2 cap connector. T1 hubs are the T1 population of A9, with no compliance supply. T1 carries only what the shared tools make anyway: boss contact positions, socket geometry, hub enclosure features (§3.2). **`NP-DRV-SHELL-002` §3.5's *"8 T1 / 21 T2"* now describes two build populations, never a field change.** No T1 [BOM](GLOSSARY.md#bom) line moves: Rev 1 costed nothing for provisioning, so there is nothing to remove | `NP-HW-TACSDRV-001` §4.1.1 (g), §9 | **Settled.** `OI-TACSDRV-05` (N4's T2 sizing) is unaffected |
 | **2** | **The TMS window is a T2 layup feature** | T1 outer bowls are laid up **without** it, so L2 stays continuous. **Every T2 bowl carries it, Pro Entry included**, so Pro Entry → Pro Full never needs a new bowl | `NP-HELMET-GEOM-001` §2 (note) | **Open until `OI-UPG-05`** confirms it is a layup choice and not a mould feature. **Time-boxed to MECH-1** |
 | **3** | **No service tier changes a unit's tier, the depot included** | Nothing in `service-network.md` §8.1 converts T1 to T2. The depot never needs `EMF-1`-class attenuation measurement **for conversion** (§5.2). **Pro Entry → Pro Full stays inside T2.** It adds the applicator, its supply and software to a unit already built as T2. If TMS needs a T2 hub variant (`OI-PWR-02`, `OI-PWRTH-07`), the hub swap is a depot task inside one cleared device family, not a tier change | `service-network.md` §8 note | **Settled.** The Pro Entry hub question stays with `OI-PWR-02` / `OI-PWRTH-07` |
 | **4** | **A T1 unit cannot be upgraded piecemeal** (the principal's third reason) | Three T2 parts fit interfaces every T1 unit has: **T2-D** in a socket, **cervical VNS (A14)** on the hub accessory port, and possibly the **qEEG cap** (§3.3). Physical absence stops A16, the 21-channel bank, the T2 power path and the window. It does not stop those three. **So the price differential and the regulatory line both depend on a device-side gate that does not exist yet.** The same applies to T2 **software** (sLORETA, FHIR R4, LSL, the scripting API, HIPAA cloud, the anonymized session tag). Today the app holds the tier as UI state, and `NP_PROTO_FLAG_T2_TIER` is computed by the app and read by nothing | `REQ-UPG-01`, `REQ-UPG-02` (§7.5); `NP-PWRSRC-001` §6.2 note | **Requirement stated; not implemented** (`OI-UPG-01`) |
-| **5** | **Modules carry over** (the principal's first reason) | A T1 owner's tiles (T1-A, T1-B, T1-C), the A13 VNS/HRV clip, audio cups, the intranasal Y-probe and the lens go with them to the T2 they buy. That constrains three things. **(i) Interfaces.** Every module interface a T1 configuration ships stays compatible on every T2 configuration (`REQ-UPG-03`). One production line makes the *mechanical* interfaces common already. The risk is the other layers: the module inventory protocol, the T2 population of the hub's accessory ports, and a socket revision applied to one tier only. **`OI-MMSOCK-12`'s socket change (19 → 20 contacts, P-6) must land on both tiers before socket tooling**, which the shared tool makes automatic mechanically and `REQ-UPG-03` makes binding in firmware. **(ii) Part release.** A carried module becomes a component of a 510(k) device. Rev 1 §6.2's clean answer was a tier-common part number released under the QMS. **Until counsel answers Q2, every module that can carry over is built as a tier-common part number under the QMS from first production.** That is the conservative reading, and the only one that cannot strand a module already sold. It puts medical-device build controls on **modules**, not on T1 **units**, which is the narrow form of the exposure §6.3 put on every unit. Its cost is not stated here (`OI-UPG-04`). **(iii) The sharpest case.** A carried **A13** clip supplies the R-peaks for A14's cardiac interlock on T2 (`OI-CVNSHW-03`). So a module first sold as wellness hardware becomes part of a hazard control on a 510(k) device. Q2 must answer for A13 by name | `REQ-UPG-03` (§7.5); `NP-FW-MMSOCK-001` `OI-MMSOCK-12`; `NP-HEX-ZM-001` §4a note | **Interfaces: requirement stated.** **Release conditions: open** (`OI-UPG-02` Q2, `OI-UPG-04`) |
+| **5** | **Modules carry over** (the principal's first reason) | A T1 owner's tiles (T1-A, T1-B, T1-C), the A13 [VNS](GLOSSARY.md#vns)/HRV clip, audio cups, the intranasal [Y-probe](GLOSSARY.md#y-probe) and the lens go with them to the T2 they buy. That constrains three things. **(i) Interfaces.** Every module interface a T1 configuration ships stays compatible on every T2 configuration (`REQ-UPG-03`). One production line makes the *mechanical* interfaces common already. The risk is the other layers: the module inventory protocol, the T2 population of the hub's accessory ports, and a socket revision applied to one tier only. **`OI-MMSOCK-12`'s socket change (19 → 20 contacts, P-6) must land on both tiers before socket tooling**, which the shared tool makes automatic mechanically and `REQ-UPG-03` makes binding in firmware. **(ii) Part release.** A carried module becomes a component of a 510(k) device. Rev 1 §6.2's clean answer was a tier-common part number released under the QMS. **Until counsel answers Q2, every module that can carry over is built as a tier-common part number under the QMS from first production.** That is the conservative reading, and the only one that cannot strand a module already sold. It puts medical-device build controls on **modules**, not on T1 **units**, which is the narrow form of the exposure §6.3 put on every unit. Its cost is not stated here (`OI-UPG-04`). **(iii) The sharpest case.** A carried **A13** clip supplies the R-peaks for A14's cardiac interlock on T2 (`OI-CVNSHW-03`). So a module first sold as wellness hardware becomes part of a hazard control on a 510(k) device. Q2 must answer for A13 by name | `REQ-UPG-03` (§7.5); `NP-FW-MMSOCK-001` `OI-MMSOCK-12`; `NP-HEX-ZM-001` §4a note | **Interfaces: requirement stated.** **Release conditions: open** (`OI-UPG-02` Q2, `OI-UPG-04`) |
 | **6** | **What a T1 owner buys when they move to T2** | They buy a whole T2 unit, but not the modules they already own. **`commercial-model.md` §2.1 has no T2 offering without modules**: every configuration there ships with its own box contents. Defining that offering is Product's. **No price is set here or may be set before `OI-HEXTILE-06`** (`OI-COST-10`). The differential the principal's third reason protects is the **unit's** differential: base hardware plus T2 content. Carried modules lower what the owner pays for the move by exactly what they already paid, which is the point of the first reason | `commercial-model.md` §2.2 note | **Open** (`OI-UPG-04`, Product) |
-| **7** | **Module identity crossing devices** | A tile's UID is SHDR-class (`NP-HEX-ZM-001` §4). **A UID that turns up first on one device and later on another links those two devices' SHDR records**, which amounts to *"one owner held both, and moved from a wellness unit to a medical one."* SHDR is linked to device ID and warranty token only, never to a person (`CLAUDE.md` §5.1). A cross-device join is the kind of inference §5.1's rule 1 exists to stop. Nothing uploads module UIDs today, so **nothing leaks yet**. The decision makes the case routine, where before it was an edge case. `NP-HW-NASAL-001` §6.2 met the same shape for sleeve serials | `data-architecture-detail.md` §5.1 note | **Open** (`OI-UPG-07`). **Until it closes, no module UID enters an SHDR upload** |
+| **7** | **Module identity crossing devices** | A tile's [UID](GLOSSARY.md#uid) is SHDR-class (`NP-HEX-ZM-001` §4). **A UID that turns up first on one device and later on another links those two devices' SHDR records**, which amounts to *"one owner held both, and moved from a wellness unit to a medical one."* SHDR is linked to device ID and [warranty token](GLOSSARY.md#warranty-token) only, never to a person (`CLAUDE.md` §5.1). A cross-device join is the kind of inference §5.1's rule 1 exists to stop. Nothing uploads module UIDs today, so **nothing leaks yet**. The decision makes the case routine, where before it was an edge case. `NP-HW-NASAL-001` §6.2 met the same shape for sleeve serials | `data-architecture-detail.md` §5.1 note | **Open** (`OI-UPG-07`). **Until it closes, no module UID enters an SHDR upload** |
 | **8** | **Labelling and promotion** | Rev 1 §6.2 stands: **T1 is never presented as upgradeable to a medical device.** Carry-over adds a second constraint. **That T1 modules carry over to Pro is itself a promotional claim linking a wellness product to a 510(k) device, so it is not published until counsel has answered Q1 and Q2** | `marketing-notes.md` note | **Open** (`OI-UPG-02`) |
 | **9** | **The T1 unit, afterwards** | It remains the owner's, a wellness unit for its whole life, with its own UHDR partition. If trade-in is offered, `OI-UPG-06` binds. **The owner's session history reaches the T2 only by the user's own route**: the user-keyed backup in `CLAUDE.md` §5.1, never a NeurOne-mediated migration, because NeurOne never holds the key. Whether a backup restores onto a *different* device is not specified anywhere in the record, so it is added to `OI-UPG-06` | — | **Open** (`OI-UPG-06`) |
 | **10** | **Charger** | Unchanged. A T2 ships its own configuration's charger under `commercial-model.md` §2.2, and the T1 keeps its own. A charger is not a module in the sense of reason 1 | `commercial-model.md` §2.2 note | **Settled** |
@@ -421,8 +421,8 @@ answers, and stays in `OI-UPG-01` / `OI-UPG-02`.
 | ID | Requirement | What fails if it is not met | Traceable to | Verification | Status |
 |---|---|---|---|---|---|
 | **REQ-UPG-01** | **A unit whose tier identity is T1 never has a T2 modality enabled or a T2 software feature unlocked, whatever is attached to it.** Stimulation: the enables for **cervical VNS**, **clinical tACS / HD-tDCS** (`NP_SAFETY_EN_CLIN_STIM`), **1170 nm deep PBM** (T2-D) and **TMS** are never granted on a T1-identity unit. They are refused **in the partition that owns the enables** (`CLAUDE.md` §4.2), not by the app. Software: sLORETA, FHIR R4, LSL, the scripting API, HIPAA cloud and the anonymized session tag unlock only against the device's **signed** tier identity. They never unlock against app UI state or the app-computed `NP_PROTO_FLAG_T2_TIER`. **Fail closed:** a unit whose identity is missing or does not verify is T1. **The refusal is presented as F4** (`NP-PWRSRC-001` §6.3). Nothing the user can buy for this unit clears it, so it must never be presented as a missing module (F1) | **(i)** A T1 unit plus a T2-D tile, the A14 accessory or the qEEG cap delivers T2 therapy on a unit never built, accepted, labelled or cleared as T2. That is the rolling upgrade §7.0 forbids, and it is §6.4's unwitnessed wellness-to-medical transition, with a laser and a prescription-predicate stimulator among the parts. **(ii)** The same through software, with no hardware at all. **(iii)** An app-trusted flag is bypassable by any app that sets it (`RISK-PWRSRC-10`) | **§7.0** (the principal's decision, reasons 2 and 3). §3.3 (which parts physical absence does not stop). `NP-PWRSRC-001` D-9 (principal): the mechanism, a device-bound signed entitlement redeemed where the enables are owned. `RISK-PWRSRC-10` | Test: a T1-identity unit with each of T2-D, A14 and the cap fitted, running a protocol for each T2 modality. The enable is never asserted, and the refusal is reported as F4. The same with the identity erased and with it corrupted. The app with the tier forced to T2 in UI state: nothing unlocks. Analysis: every T2 enable path passes the gate | **Stimulation half IMPLEMENTED in firmware, Rev 3 (§7.7). Not in force:** placeholder authority key, so every unit is T1 (`OI-UPG-08`). **Software half NOT IMPLEMENTED** (`OI-UPG-01`) |
-| **REQ-UPG-02** | **The tier identity is written once, at manufacture, bound to the device and signed. No field path writes or changes it**: not the app, OTA, a service partner, the depot or a purchase. A path that could write it is a defect | A writable tier identity is a conversion route. By depot it is (b), by purchase or OTA it is (c) or a rolling upgrade by software, and §7.0 rules out all three. It would also re-open every §6.3 obligation for every unit that *could* be written | **§7.0.** `NP-PWRSRC-001` D-9 (*"device-bound"*). §5.1's tier-identity row, which under (a) is *"issued at manufacture"* | Inspection: no write command, OTA payload or service tool that addresses the identity after final acceptance. Test: an attempt to rewrite it through every externally reachable interface is refused | **Firmware IMPLEMENTED, Rev 3 (§7.7)**: OTP record, no write path. **Manufacturing step NOT IMPLEMENTED** (`OI-UPG-08`) |
-| **REQ-UPG-03** | **Every module interface a T1 configuration ships is kept, compatible, on every T2 configuration**: the tile socket (mechanical, electrical, and the module inventory and UID protocol), the hub accessory ports that A13, the audio cups and the intranasal probe use, and the lens mount. **A change to one of these interfaces is made to both tiers or to neither** | The principal's first reason fails. A T1 owner's modules are stranded on the T2 they bought, which is the one thing §7.0 promised that owner | **§7.0**, reason 1 | Inspection at each interface's design review: one interface specification for both tiers. Test: every T1-released module type is inventoried and runs its T1 protocols on a T2 unit | **Stated.** First application: `OI-MMSOCK-12` (P-6) |
+| **REQ-UPG-02** | **The tier identity is written once, at manufacture, bound to the device and signed. No field path writes or changes it**: not the app, [OTA](GLOSSARY.md#ota), a service partner, the depot or a purchase. A path that could write it is a defect | A writable tier identity is a conversion route. By depot it is (b), by purchase or OTA it is (c) or a rolling upgrade by software, and §7.0 rules out all three. It would also re-open every §6.3 obligation for every unit that *could* be written | **§7.0.** `NP-PWRSRC-001` D-9 (*"device-bound"*). §5.1's tier-identity row, which under (a) is *"issued at manufacture"* | Inspection: no write command, OTA payload or service tool that addresses the identity after final acceptance. Test: an attempt to rewrite it through every externally reachable interface is refused | **Firmware IMPLEMENTED, Rev 3 (§7.7)**: [OTP](GLOSSARY.md#otp) record, no write path. **Manufacturing step NOT IMPLEMENTED** (`OI-UPG-08`) |
+| **REQ-UPG-03** | **Every module interface a T1 configuration ships is kept, compatible, on every T2 configuration**: the tile socket (mechanical, electrical, and the module inventory and UID protocol), the hub accessory ports that A13, the audio cups and the intranasal probe use, and the [lens mount](GLOSSARY.md#lens-mount). **A change to one of these interfaces is made to both tiers or to neither** | The principal's first reason fails. A T1 owner's modules are stranded on the T2 they bought, which is the one thing §7.0 promised that owner | **§7.0**, reason 1 | Inspection at each interface's design review: one interface specification for both tiers. Test: every T1-released module type is inventoried and runs its T1 protocols on a T2 unit | **Stated.** First application: `OI-MMSOCK-12` (P-6) |
 | **REQ-UPG-04** | **No unit leaves manufacture without a tier-identity record that the unit itself has verified, carrying the tier and the helmet hardware version in its build record.** The record is written once, after the unit's own UID has been read, by a step that refuses a unit whose OTP window is not blank, checks the hardware version against the board's revision before it programs, reads the record back, and then accepts the unit only if its own tier report reads reason `OK`, the build record's tier and the build record's hardware version. The debug port is locked after that acceptance (§7.9) | A unit shipped blank behaves as T1 but keeps a window that stays programmable, which is `REQ-UPG-02`'s defect. A record written with a version that does not match the board is permanent, because OTP cannot be corrected, and states a layout the helmet does not have in every session record | `REQ-UPG-01`, `REQ-UPG-02`; §7.8 (the hardware version); `OI-UPG-08` (ii), (iii); `OI-UI-KMP-10` H6 | Inspection of the procedure and its records; test: a unit with a non-blank window, a wrong version, a bad signature and a blank report are each refused before acceptance | **Host part built** (`common/npps-core/src/tier_record.rs`: record builder, firmware-equivalent verifier, the refusals of steps 2, 3, 5 and 6, pinned to the firmware's own signer). **Not built:** the signing service, the programming fixture, the key ceremony and the lock, so the step does not run on any unit (`OI-UPG-08`) |
 
 > **What these requirements deliberately do not say.** They do not decide how a per-session
@@ -453,24 +453,24 @@ answers, and stays in `OI-UPG-01` / `OI-UPG-02`.
 
 | Piece | Where | What it does |
 |---|---|---|
-| **Tier-identity record** | STM32G071 OTP, offset `0x40` (`np_safety_config.h`) | 72 bytes: magic `NPTI`, version, tier code (T1 `0x01` / T2 `0x02`), two reserved bytes, and an Ed25519 signature over `"NeurOne.TierId.1"` ‖ those 8 bytes ‖ **the part's 96-bit factory UID**. OTP can be programmed once and never erased, and **the firmware contains no OTP write path**, so no field route writes it (`REQ-UPG-02`). The UID in the signed message makes it **device-bound** (D-9): a genuine T2 record copied into another unit names the wrong UID and fails there |
-| **Tier authority key** | Compiled into the signed safety image (`NP_TIER_AUTHORITY_PUBKEY_INIT`) | **Not** the OTP root session key. That key's holder signs every session descriptor, and a party able to sign sessions must not thereby be able to sign a tier. Compiled in rather than read from OTP, so that nothing on a blank unit's OTP can nominate its own authority. **Today it is an all-zero placeholder, and that fails closed**: no record verifies, so every unit is T1 (`OI-UPG-08`) |
-| **SW01-M10 `np_tier_identity`** | `firmware/safety_mcu/src/np_tier_identity.c` (Class C) | At power-on, verifies the record once. **Only a record that verifies, for this UID, naming T2 makes the unit T2.** An image with no key, a blank window, a malformed record, a bad signature, a record from another unit or a signed T1 record all mean T1. The verdict is held as a pattern word and its complement, so a RAM bit-flip reads as not-T2. Every main-loop iteration it strips `NP_SAFETY_EN_T2_MASK` (cervical VNS, TMS, 1170 nm, clinical tACS / HD-tDCS) from the granted mask. It runs after the watchdog tick, the only place a grant is made, and before charge accumulation and the GPIO write. **It withholds, it does not fault:** T1 lines requested alongside stay granted, as the cardiac interlock withholds only cervical VNS |
+| **Tier-identity record** | [STM32G071](GLOSSARY.md#stm32g071) OTP, offset `0x40` (`np_safety_config.h`) | 72 bytes: magic `NPTI`, version, tier code (T1 `0x01` / T2 `0x02`), two reserved bytes, and an [Ed25519](GLOSSARY.md#ed25519) signature over `"NeurOne.TierId.1"` ‖ those 8 bytes ‖ **the part's 96-bit factory UID**. OTP can be programmed once and never erased, and **the firmware contains no OTP write path**, so no field route writes it (`REQ-UPG-02`). The UID in the signed message makes it **device-bound** (D-9): a genuine T2 record copied into another unit names the wrong UID and fails there |
+| **Tier authority key** | Compiled into the signed safety image (`NP_TIER_AUTHORITY_PUBKEY_INIT`) | **Not** the OTP root session key. That key's holder signs every [session descriptor](GLOSSARY.md#session-protocol), and a party able to sign sessions must not thereby be able to sign a tier. Compiled in rather than read from OTP, so that nothing on a blank unit's OTP can nominate its own authority. **Today it is an all-zero placeholder, and that fails closed**: no record verifies, so every unit is T1 (`OI-UPG-08`) |
+| **SW01-M10 `np_tier_identity`** | `firmware/safety_mcu/src/np_tier_identity.c` (Class C) | At power-on, verifies the record once. **Only a record that verifies, for this UID, naming T2 makes the unit T2.** An image with no key, a blank window, a malformed record, a bad signature, a record from another unit or a signed T1 record all mean T1. The verdict is held as a pattern word and its complement, so a RAM bit-flip reads as not-T2. Every main-loop iteration it strips `NP_SAFETY_EN_T2_MASK` (cervical VNS, TMS, 1170 nm, clinical tACS / HD-tDCS) from the granted mask. It runs after the [watchdog](GLOSSARY.md#watchdog) tick, the only place a grant is made, and before charge accumulation and the [GPIO](GLOSSARY.md#gpio) write. **It withholds, it does not fault:** T1 lines requested alongside stay granted, as the cardiac interlock withholds only cervical VNS |
 | **Tier report** | MISO window bytes 20–25 (`np_safety_tier_report_t`, `np_spi_wire_types.h`) | The tier, the reason code, and whether a T2 line was withheld on this beat. **The reason code makes a blank unit visible:** it behaves exactly like a signed T1 unit, and only final acceptance can tell them apart. `REFUSED` records what someone tried to run, so it goes to the user's own app and **never to SHDR** |
-| **Hub admission** | `np_protocol_tier_admit()`, called by `np_runner_load()` | Refuses a protocol naming any T2 modality on a unit the MCU does not report as T2. The result is `NP_HUB_ERR_TIER_F4` (-19), or `NP_HUB_ERR_TIER_UNVERIFIED` (-20) before the first report, which is not F4 and is retried. **T2-ness is derived from the modality set.** `NP_PROTO_FLAG_T2_TIER` is still sent by the app and read by nothing, so setting or clearing it changes nothing. That closes `RISK-PWRSRC-10` **for protocols naming a T2 modality**. It does **not** close it for §6.2's other case, a T2-tier protocol built only from T1 modalities (`clinical-03`). No such protocol is designated yet (`OI-PWRSRC-06`), and whether one may run on T1 under supervision is counsel's Q1. That case needs a signed designation the MCU or hub can read, and the modality set cannot supply it This is the only gate for the **qEEG cap**, which senses, has no enable line, and so cannot be withheld by the MCU |
+| **Hub admission** | `np_protocol_tier_admit()`, called by `np_runner_load()` | Refuses a protocol naming any T2 modality on a unit the [MCU](GLOSSARY.md#mcu) does not report as T2. The result is `NP_HUB_ERR_TIER_F4` (-19), or `NP_HUB_ERR_TIER_UNVERIFIED` (-20) before the first report, which is not F4 and is retried. **T2-ness is derived from the modality set.** `NP_PROTO_FLAG_T2_TIER` is still sent by the app and read by nothing, so setting or clearing it changes nothing. That closes `RISK-PWRSRC-10` **for protocols naming a T2 modality**. It does **not** close it for §6.2's other case, a T2-tier protocol built only from T1 modalities (`clinical-03`). No such protocol is designated yet (`OI-PWRSRC-06`), and whether one may run on T1 under supervision is counsel's Q1. That case needs a signed designation the MCU or hub can read, and the modality set cannot supply it This is the only gate for the **qEEG cap**, which senses, has no enable line, and so cannot be withheld by the MCU |
 
-**Verified on host, not on silicon.** `np_tier_identity_tests` signs records with Monocypher's RFC 8032
+**Verified on host, not on silicon.** `np_tier_identity_tests` signs records with Monocypher's [RFC 8032](GLOSSARY.md#rfc-8032)
 signer under a test key and verifies them with the `np_crypto` verifier the image links. It covers:
 blank; signed T2 for this unit; signed T1; a genuine T2 record from another unit; the tier byte edited
 after signing; one signature bit flipped; a different signer; a signature made without the domain
 string; four format rejections; each T2 line requested alone beside a T1 line; and the report.
 `np_tier_identity_nokey_tests` builds the same source with the shipped placeholder, and shows a
 perfectly signed T2 record still yields T1 without the record even being read.
-`np_hal_platform_tests` covers the two new HAL reads. `np_protocol_tests` covers the hub admission,
+`np_hal_platform_tests` covers the two new [HAL](GLOSSARY.md#hal) reads. `np_protocol_tests` covers the hub admission,
 including *"clearing the app flag does not get cervical VNS past a T1 unit"*. Mutation-checked:
 forcing the verdict to T2 fails 44 checks in the keyed suite and 4 in the no-key suite, and dropping
 the UID from the signed message fails the positive case. **The main-loop placement of the gate is
-verified by inspection only**: `np_safety_main.c` has no host test. It adds a row to the SW01-M10 FMEA
+verified by inspection only**: `np_safety_main.c` has no host test. It adds a row to the SW01-M10 [FMEA](GLOSSARY.md#fmea)
 (`NP-FMEA-001` §3.10).
 
 **Against §7.5's verification column:**
@@ -481,20 +481,20 @@ verified by inspection only**: `np_safety_main.c` has no host test. It adds a ro
 | The same with the identity erased and corrupted | **Host-tested**: blank, all-zero, bad magic / version / reserved / tier code, flipped signature bit, edited tier byte |
 | App with the tier forced to T2 in UI state: nothing unlocks | **Stimulation: yes, by construction.** Nothing the app sends reaches the gate. **Software features: not built.** No app code consumes the signed identity yet (`OI-UPG-01`, app half) |
 | Analysis: every T2 enable path passes the gate | **Done by inspection.** One grant site (`np_spi_watchdog_tick`), one gate after it, and nothing after the gate adds a bit |
-| `REQ-UPG-02` inspection: no write command, OTA payload or service tool addresses the identity | **Firmware: yes.** No OTP write code exists in the safety image, and no SPI frame carries the record. The manufacturing tool that writes it does not exist yet (`OI-UPG-08`) |
+| `REQ-UPG-02` inspection: no write command, OTA payload or service tool addresses the identity | **Firmware: yes.** No OTP write code exists in the safety image, and no [SPI](GLOSSARY.md#spi) frame carries the record. The manufacturing tool that writes it does not exist yet (`OI-UPG-08`) |
 | `REQ-UPG-02` test: a rewrite through every external interface is refused | **Not run.** It needs silicon and the debug-port lock state (`OI-UPG-08`) |
 
 **Not built, and why each is not a detail:**
 
 1. **No unit is T2 yet, by design.** The authority key is a placeholder until a key ceremony generates it
-   and a T2 image is built with it. The safety MCU is never updated by automated OTA, so a key rotation
+   and a T2 image is built with it. The [safety MCU](GLOSSARY.md#safety-mcu) is never updated by automated OTA, so a key rotation
    is a user-confirmed safety-image update. Its custody, and whether the image carries one key or a
    short list, are `OI-UPG-08`'s to decide.
 2. **The record is not written by anything.** Manufacturing needs a programming step that writes every
    unit's record, **T1 included**, before final acceptance. The step must reject a unit whose MCU reports
    reason `BLANK`. A T1 unit shipped blank behaves correctly, but its window stays programmable, and a
    window that is programmable in the field is `REQ-UPG-02`'s defect. That, and locking the debug port
-   (RDP), are `OI-UPG-08`.
+   ([RDP](GLOSSARY.md#rdp)), are `OI-UPG-08`.
 3. **The app half.** `REQ-UPG-01`'s software sentence (sLORETA, FHIR R4, LSL, the scripting API, HIPAA
    cloud, the anonymized session tag unlock only against the signed identity) has no implementation.
    Neither does F4 presentation. **Nothing carries the hub's load status to the app today, for any
@@ -528,7 +528,7 @@ they rest on. **Status at Rev 7:** the firmware half is built and host-tested (t
    versions, which is an assumption with no derivation (`UC-080`, `ASSUMED`; a wider field is the safe
    direction, a narrower one is not).
 2. **It is read by the processor that reads the tier identity**, the safety MCU (`np_tier_identity.c`),
-   and the main processor receives it over the SPI link with the tier report. One firmware function
+   and the [main processor](GLOSSARY.md#main-processor) receives it over the SPI link with the tier report. One firmware function
    returns it.
 3. **It is a manufacture-written, one-time-programmable value.** It sits inside the signed body (bytes
    0 to 7), so the Ed25519 signature binds it to the unit's 96-bit UID exactly as it binds the tier: a
@@ -571,7 +571,7 @@ report, and the one function. §7.7's description of the record (*"version, tier
 **Consumers, none built.** The session record the helmet writes at the start of a session carries it
 (`SWR-HV-02`); the app reads it before any upload and refuses a protocol for another hardware version
 (`SWR-HV-04`); the protocol compiler stamps a protocol with its hardware version and takes zone lists per
-version (`SWR-HV-01`, `SWR-HV-05`). How the app reads it from the helmet (a GATT characteristic) is open.
+version (`SWR-HV-01`, `SWR-HV-05`). How the app reads it from the helmet (a [GATT](GLOSSARY.md#gatt) characteristic) is open.
 
 **Not decided, and not built:**
 
@@ -584,7 +584,7 @@ version (`SWR-HV-01`, `SWR-HV-05`). How the app reads it from the helmet (a GATT
    check, takes the helmet's version from the safety MCU, and is in addition to the app's refusal. **Built
    since** (`np_protocol_hw_version_admit`, called from the hub's load step; status in the `SWR-HV-08` row).
    At Rev 5 this item read "Not built", because the descriptor then carried no hardware version.
-3. **The decision record per increment**, and where it lives (`docs/np_art_001.md` and the DHF are the
+3. **The decision record per increment**, and where it lives (`docs/np_art_001.md` and the [DHF](GLOSSARY.md#dhf) are the
    likely homes).
 4. **The board-revision source the factory step checks against.** How the factory knows the board's revision
    is not stated.
@@ -595,7 +595,7 @@ version (`SWR-HV-01`, `SWR-HV-05`). How the app reads it from the helmet (a GATT
 
 **This is the design for `REQ-UPG-04` and for `OI-UPG-08` (ii) and (iii), extended to carry the hardware
 version of §7.8.** It was first pointed at `NP-FAI-001`, and that was the wrong home: `NP-FAI-001` defines how
-a first article inspection of a hardware artifact is written and run, and its §1 puts routine production
+a [first article inspection](GLOSSARY.md#fai) of a hardware artifact is written and run, and its §1 puts routine production
 steps out of scope. This is a production step, so it is specified here, with the open item that owns it. A
 standalone manufacturing procedure is the later home once a manufacturer, a programming fixture and a
 signing service exist; this section is what that procedure must satisfy. **Nothing here is built, and no
@@ -660,9 +660,9 @@ corrected, and no sampling plan is stated.
 > Q1 to Q3). This section designs what does not depend on that answer, and raises `REQ-RPMBK-01` to `-06`.
 
 **Why it is here.** §7.9 is this programme's home for a production step until a manufacturing procedure exists, and the
-first brief suggested provisioning the RPMB key *"in the same factory step that writes the tier identity record"*. The
+first brief suggested provisioning the [RPMB](GLOSSARY.md#rpmb) key *"in the same factory step that writes the tier identity record"*. The
 two share a station and a pass, and nothing else: the tier record is in the **safety MCU's** OTP (STM32G071, §7.7), and
-the RPMB key belongs to the **main processor** (i.MX RT1062) and its eMMC. So this is a second procedure run in the same
+the RPMB key belongs to the **main processor** ([i.MX RT1062](GLOSSARY.md#imx-rt1062)) and its [eMMC](GLOSSARY.md#emmc). So this is a second procedure run in the same
 pass, after §7.9 step 6 and before §7.9 step 7, so that every lock, the safety MCU's and the RT1062's (`OI-SEC-02`), is
 applied last.
 
@@ -674,7 +674,7 @@ so the station supplies no key and holds none.
 
 1. **Read the part.** The bootloader reads the eMMC's CID. Under option A the key is bound to it (the brief, §2.4).
 2. **Obtain the key** from the key source. Under option A, a unit whose SW_GP2 field is blank first draws 128 bits from
-   its own TRNG, burns them and then burns the field's read and write locks; the station never sees the value. **Refuse
+   its own [TRNG](GLOSSARY.md#trng), burns them and then burns the field's read and write locks; the station never sees the value. **Refuse
    a key that is all zero or all one bits** (`REQ-RPMBK-01` (c)) before anything is sent.
 3. **Look before programming.** Read the write counter with a fresh nonce. The part answers *key not programmed*
    (blank), or with a MAC that verifies under this unit's key (a re-run after an interruption), or with one that does not
@@ -716,7 +716,7 @@ which was not read. **Built (device seam).** `firmware/bootloader/include/np_rpm
 `np_rpmb_key_unbuilt.c`, which always fails and wipes the buffer, so every image stays refused until the key source is
 decided.
 
-**Not built, and not decided:** the key source (Q1); field re-provisioning (Q2); C or Rust for the KDF and the RPMB MAC
+**Not built, and not decided:** the key source (Q1); field re-provisioning (Q2); C or [Rust](GLOSSARY.md#rust) for the [KDF](GLOSSARY.md#kdf) and the RPMB MAC
 in the bootloader (Q3, which follows `OI-SW02-01` for the MAC); the factory-side write of the first floor record in
 step 6 (the record format and the store are built, `REQ-SW02-16`, `np_rollback_rpmb_encode()`); whether the bootloader alone reads and raises the floor, which is what keeps
 the key from the application (the brief, §2.3: as built, the application raises it through `np_ota_confirm_boot()`); the
@@ -757,7 +757,7 @@ station, fixture and authorisation that let a unit enter the step; and the three
 | **OI-UPG-04** | **Module carry-over: release conditions and the T2 offering** (§7.4 (5), (6)). **Rev 2: re-scoped.** The principal has decided that modules carry over (§7.0), so this item no longer asks *whether*. It carries three things. **(i) Interim rule, binding until counsel answers Q2:** every module that can carry over (T1-A, T1-B and T1-C tiles, the A13 clip, audio cups, the intranasal Y-probe, the lens) is a **tier-common part number built under the QMS from first production**. Product states its cost against `NP-COST-001`, and no figure is quoted here. **(ii)** When counsel answers, any module that cannot meet the conditions returns to the principal for a per-module decision. **(iii)** Product defines the **T2 offering for a buyer who already owns modules**. `commercial-model.md` §2.1 has none. **No price before `OI-HEXTILE-06`** (`OI-COST-10`) | Product + Regulatory + Quality | T2 box contents; first production of any carry-over module |
 | **OI-UPG-05** | **Is the TMS window a layup choice or a mould feature?** `NP-HELMET-GEOM-001` marks it "(T2)", and the line is shared. **Rev 2: the principal has taken §7.1 (3).** If it is a layup choice, T1 bowls omit it and every T2 bowl carries it, Pro Entry included. If it is a mould feature, every bowl has the geometry, and the question returns to the principal as whether T1's layup still keeps L2 continuous across it. **Time-boxed to MECH-1**, which tools the outer bowl | ME | **MECH-1**; `NP-TOOL-SHELL-001` |
 | **OI-UPG-06** | **Trade-in disposition, and the owner's history on the new unit.** A returned T1 holds its user's UHDR partition, and NeurOne never accesses UHDR (`CLAUDE.md` §5.1). Specify a user-initiated key destruction before return, and a refurbish-as-T1 or scrap route that never needs the key. **Rev 2 adds:** the owner's history reaches the T2 only through the user-keyed backup in `CLAUDE.md` §5.1, and **nothing in the record says whether a backup restores onto a different device**. Specify that, or state that it does not (§7.4 (9)). **Binds only if trade-in is offered.** The restore question binds regardless | Privacy + Service + App | Trade-in offer; first T2 sale to a T1 owner |
-| **OI-UPG-07** | **A module UID seen on two devices links their SHDR records** (§7.4 (7)). Carry-over makes that routine. The link reads as *"one owner held both, and moved from a wellness unit to a medical device"*. That is an inference about a person, drawn from SHDR, which `CLAUDE.md` §5.1 links to device and warranty token only. Decide, before any module UID or per-module history enters an SHDR upload: never upload it, upload a per-device salted form that cannot be joined across devices, or show that the join is harmless. Rule 1 (*when in doubt → UHDR*) applies meanwhile. **Until then, no module UID enters an SHDR upload.** Today none does | Privacy + FW + Data | Any SHDR schema change carrying module identity; per-module predictive maintenance (`CLAUDE.md` §5.2) |
+| **OI-UPG-07** | **A module UID seen on two devices links their SHDR records** (§7.4 (7)). Carry-over makes that routine. The link reads as *"one owner held both, and moved from a wellness unit to a medical device"*. That is an inference about a person, drawn from SHDR, which `CLAUDE.md` §5.1 links to device and warranty token only. Decide, before any module UID or per-module history enters an SHDR upload: never upload it, upload a per-device salted form that cannot be joined across devices, or show that the join is harmless. Rule 1 (*when in doubt → UHDR*) applies meanwhile. **Until then, no module UID enters an SHDR upload.** Today none does | Privacy + FW + Data | Any SHDR schema change carrying module identity; per-module [predictive maintenance](GLOSSARY.md#predictive-maintenance) (`CLAUDE.md` §5.2) |
 | **OI-UPG-08** | **Tier-authority key and the manufacturing step that writes the identity** (§7.7, raised Rev 3). The firmware gate exists and fails closed, so **until this closes every unit is T1**, including every T2 unit. Four parts. **(i) Key ceremony:** generate the tier-authority Ed25519 key pair, and decide its custody. It is separate from the session-signing root key by design (§7.7). Decide whether the image carries one public key or a short list, for rotation, since a safety-image update is never automated OTA. **(ii) Programming step:** write every unit's record (T1 included) into OTP at `0x40`, signed over the unit's UID, before final acceptance. The UID is read from the unit, and the signing service never takes a UID it did not read. **(iii) Acceptance check:** refuse any unit whose tier report does not read reason `OK` with the tier its build record says. A blank T1 behaves correctly and is therefore invisible to every functional test. **(iv) Debug-port lock:** set RDP so no external interface can program the OTP window afterwards. That is `REQ-UPG-02`'s remaining test, and it also bears on `OI-FMEA-03`'s root key. *(Issue #569 package 8: the host-checkable byte stages of (ii) and (iii) are built as `tier_record.rs`, with no key, signer or fixture. What waits and the seven decisions needed: `docs/human-input/oi-upg-08-factory-step-scoping.md`.)* | Manufacturing + Security + FW (safety) + Quality | **Any T2 unit delivering a T2 modality**; first production of any unit (the T1 record) |
 | **OI-UPG-09** | **The helmet hardware version in the tier identity** (§7.8, raised Rev 4). Decided by the principal 2026-10-09. **Built (issue #569 package 1):** the byte-5 split, record version 0x02, the new domain string, the verifier, the tier-report field (the wire had room: 7 bytes in a 38-byte window), the hub function `np_safety_spi_get_hardware_version()` and the tests. **Added at Rev 7:** a host test of the hub's parse of the report, the hub forgetting the version when its link is re-initialised, and a build check on the default's removal (§7.8 item 5). The hub-side refusal (`SWR-HV-08`) has been built since. **Not built:** the factory step (§7.9; no manufacturer, fixture or signing service exists) and the default's removal, which is not due until hardware version 2. Original build list: the byte-5 split and the new record version and domain string in `np_safety_config.h`, the verifier and `np_tier_identity_tests`; a version field in the tier report if the wire has room (not checked); the one function; the factory step of §7.9 (with `OI-UPG-08`) that writes the version and checks it against the board revision; the removal of the default 1 in the change that adds hardware version 2. Open: the wire layout, the hub-side refusal of another version's protocol, the decision record per increment, and the board-revision source | FW (safety) + FW (hub) + Manufacturing | Hardware version 2; the helmet-side refusal; first production of any unit (the version is written with the record) |
 
@@ -804,3 +804,4 @@ station, fixture and authorisation that let a unit enter the step; and the three
 | 13 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 14 | 2026-12-06 | NeurOne Software Engineering | **References: the hub compiler is now `common/lib/hubCompiler.ts` (moved from `app/web/src/lib/`, `OI-UI-KMP-05`).** |
 | 15 | 2026-12-09 | NeurOne Systems Engineering | **§6.5: the sentence that the record's only EU position is the charger note now says that was so when §6.5 was written, and that since 2026-12-08 the EU/EEA is a T1 and a T2 market (`docs/reference/regulatory-strategy.md`; T1's device status there is OI-REGSTRAT-02). The two points raised for counsel are unchanged; no requirement changes.** |
+| 16 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

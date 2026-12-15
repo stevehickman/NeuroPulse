@@ -4,9 +4,9 @@
 
 **Document:** NP-IRB-001
 
-**Revision:** 6
+**Revision:** 7
 
-**Date:** 2026-12-12
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -16,7 +16,7 @@
 
 **Approved By:** Pending — requires PI co-signature and IRB/REB approval before ACTIVE status
 
-**References:** NP-PRIV-REM-001 Rev 1 STEP-20; NP-FW-ANON-001 Rev 1; NP-FW-EMMC-001 Rev 1 §15; CLAUDE.md §6.2 (a priori research consent), §5.3 (research data anonymization architecture); NP-PRIV-NOTICE-001 Rev 4 §5; NP-HFE-001 Rev 1 §7.2 (eject-lever accessibility study — the first study anticipated to run under this protocol's exemption/expedited pathway)
+**References:** [NP-PRIV-REM-001](np_priv_rem_001.md) Rev 1 STEP-20; [NP-FW-ANON-001](np_fw_anon_001.md) Rev 1; [NP-FW-EMMC-001](np_fw_emmc_001.docx) Rev 1 §15; [CLAUDE.md](../CLAUDE.md) §6.2 (a priori research consent), §5.3 (research data anonymization architecture); [NP-PRIV-NOTICE-001](np_priv_notice_001.md) Rev 4 §5; [NP-HFE-001](np_hfe_001.md) Rev 1 §7.2 (eject-lever accessibility study — the first study anticipated to run under this protocol's exemption/expedited pathway)
 
 **Related Issues:** —
 
@@ -36,7 +36,7 @@
 
 ## 1. Purpose and Scope
 
-This document is the IRB/REB protocol template and submission-readiness package for any human-subjects research NeurOne facilitates, whether (a) a formal clinical/observational study using NeurOne devices as the data-collection platform, or (b) a usability/accessibility study of NeurOne's own device (e.g., the NP-HFE-001 §7.2 eject-lever study with Parkinson's/post-stroke subjects). It formalizes the procedure described in `docs/np_priv_rem_001.md` STEP-20.
+This document is the [IRB](GLOSSARY.md#irb)/REB protocol template and submission-readiness package for any human-subjects research [NeurOne](GLOSSARY.md#neurone) facilitates, whether (a) a formal clinical/observational study using NeurOne devices as the data-collection platform, or (b) a usability/accessibility study of NeurOne's own device (e.g., the NP-HFE-001 §7.2 eject-lever study with Parkinson's/post-stroke subjects). It formalizes the procedure described in `docs/np_priv_rem_001.md` STEP-20.
 
 **This is a template plus a decision procedure, not a per-study protocol.** Each actual study gets its own signed protocol instance derived from this template, its own IRB/REB submission, and — where research anonymization firmware is involved — its own Expert Determination certification (NP-ANON-CERT-[study_id], per §13.4 STEP-32/STEP-31 in NP-PRIV-REM-001). This document is what makes those per-study submissions fast to produce, by fixing the boilerplate (anonymization architecture, consent mechanism, data security) once.
 
@@ -46,8 +46,8 @@ This document is the IRB/REB protocol template and submission-readiness package 
 
 | Type | Example | Regulatory posture | Data source |
 |---|---|---|---|
-| **A — Usability/accessibility study of the device itself** | NP-HFE-001 §7.2 eject-lever study (n=5, Parkinson's/post-stroke) | May qualify for exempt or expedited IRB review as minimal-risk usability observation of a commercial product, but eligibility is determined per-study by IRB/REB counsel, not assumed here, because the subject population is selected by diagnosis (Parkinson's, post-stroke), which some IRBs treat as inherently non-exempt regardless of task risk | Observational (force, time, verbal feedback) — no NeurOne device UHDR/session data collected as research data |
-| **B — Clinical/observational research using NeurOne as a data platform** | e.g., a PBM/EEG/HRV combination-therapy study per `docs/np_clin_001.md` (`NP-CLIN-001`) | Full IRB/REB review; may also qualify for 45 CFR §46.104(d)(4) exemption if data is de-identified at the point of collection (see §5) | On-device anonymized UHDR extracts per NP-FW-ANON-001 |
+| **A — Usability/accessibility study of the device itself** | NP-HFE-001 §7.2 eject-lever study (n=5, Parkinson's/post-stroke) | May qualify for exempt or expedited IRB review as minimal-risk usability observation of a commercial product, but eligibility is determined per-study by IRB/REB counsel, not assumed here, because the subject population is selected by diagnosis (Parkinson's, post-stroke), which some IRBs treat as inherently non-exempt regardless of task risk | Observational (force, time, verbal feedback) — no NeurOne device [UHDR](GLOSSARY.md#uhdr)/session data collected as research data |
+| **B — Clinical/observational research using NeurOne as a data platform** | e.g., a [PBM](GLOSSARY.md#pbm)/EEG/HRV combination-therapy study per `docs/np_clin_001.md` (`NP-CLIN-001`) | Full IRB/REB review; may also qualify for 45 [CFR](GLOSSARY.md#cfr) §46.104(d)(4) exemption if data is [de-identified](GLOSSARY.md#de-identification) at the point of collection (see §5) | On-device anonymized UHDR extracts per NP-FW-ANON-001 |
 
 Both types share the recruitment, consent-withdrawal, and data-security sections below; Type A does not need §5 (anonymization architecture) if no device UHDR is collected as research data, but must still address consent and withdrawal for the observational data actually collected (video/audio recording of the task, if used).
 
@@ -60,8 +60,8 @@ Both types share the recruitment, consent-withdrawal, and data-security sections
 ### 3.1 Candidate PI and institution
 
 - **Candidate:** Neda Rashidi-Ranjbar, Unity Health Toronto (contact: neda.rashidi-ranjbar@unityhealth.to)
-- **Rationale:** Existing funded research program (2025 MCI PBM RCT); an established REB relationship at Unity Health Toronto avoids standing up a new IRB relationship from zero.
-- **Outreach status:** Not yet initiated as of this document's issue date (§9 open items).
+- **Rationale:** Existing funded research program (2025 [MCI](GLOSSARY.md#mci) PBM [RCT](GLOSSARY.md#rct)); an established [REB](GLOSSARY.md#reb) relationship at Unity Health Toronto avoids standing up a new IRB relationship from zero.
+- **Outreach status:** Not yet initiated as of this document's issue date (§9 [open items](GLOSSARY.md#open-item)).
 - **REB, not IRB:** Unity Health Toronto's Research Ethics Board (REB) is the Canadian-institution equivalent; this protocol's content is designed to satisfy both REB and US IRB review with the same document, since the underlying human-subjects protections (informed consent, minimal risk, data security) are materially the same.
 
 ### 3.2 Outreach sequence
@@ -77,10 +77,10 @@ Both types share the recruitment, consent-withdrawal, and data-security sections
 
 If the university-collaborator path is unavailable (Rashidi-Ranjbar unavailable and no alternative university PI identified):
 
-1. **Alternative academic contact:** Mayank Jog, UCLA (mjog@mednet.ucla.edu) — NIH K99/R00 grant aligned to HD-tDCS protocols.
+1. **Alternative academic contact:** Mayank Jog, UCLA (mjog@mednet.ucla.edu) — [NIH](GLOSSARY.md#nih) K99/R00 grant aligned to [HD-tDCS](GLOSSARY.md#hd-tdcs) protocols.
 2. **Commercial IRB fallback:** WCG IRB (wcgirb.com) or Advarra IRB (advarra.com), single-site sponsor-investigator study with CEO as PI. Estimated cost $3,000–8,000 for initial review.
 3. **Prerequisite for CEO-as-PI:** Current human-subjects research training — CITI Program certification (citiprogram.org, ~4 hours, free).
-4. **Federalwide Assurance (FWA):** Required if NeurOne is sponsor-investigator (not routing through a university's existing FWA). Filed with OHRP at ohrp.cit.nih.gov/efile. Free; 2–4 week processing; annual renewal required.
+4. **Federalwide Assurance (FWA):** Required if NeurOne is sponsor-investigator (not routing through a university's existing FWA). Filed with [OHRP](GLOSSARY.md#ohrp) at ohrp.cit.nih.gov/efile. Free; 2–4 week processing; annual renewal required.
 
 ---
 
@@ -89,7 +89,7 @@ If the university-collaborator path is unavailable (Rashidi-Ranjbar unavailable 
 Full technical detail lives in NP-FW-ANON-001 and CLAUDE.md §5.3; this section states only what an IRB/REB reviewer needs to evaluate exemption eligibility:
 
 - All anonymization occurs **on-device**, in the person's own app (NP-FW-ANON-001 §1; the user, 2026-12-11), before any data leaves the device. NeurOne infrastructure never holds the biometric-derived UHDR decryption key and cannot access raw UHDR at any point, including for research.
-- Each study receives a signed study descriptor (approved element list, k≥10, l≥3 l-diversity, ε≤1.0 differential privacy per NP-FW-ANON-001) before any device processes it.
+- Each study receives a signed [study descriptor](GLOSSARY.md#study-descriptor) (approved element list, k≥10, l≥3 l-diversity, ε≤1.0 differential privacy per NP-FW-ANON-001) before any device processes it.
 - Extracts are transmitted keyed to study ID only — no device identifier, no linkage table (CLAUDE.md §5.3 step 4; `OI-PRIV-67`). **Exception, under review (`OI-PRIV-70`):** a study that declares tracking over time in its signed descriptor sends an identifier unique to the person and the study, so that study's extracts are coded and not de-identified. The exemption argument below does not yet cover such a study; the IRB adviser is asked (`docs/human-input/oi-priv-70-tracking-declaration.md`).
 - This architecture is the basis for the 45 CFR §46.104(d)(4) exemption application in Type B studies: the data is de-identified *before* the researcher (or NeurOne) ever receives it, not de-identified afterward by a party who once held identifiable data.
 
@@ -106,8 +106,8 @@ Full technical detail lives in NP-FW-ANON-001 and CLAUDE.md §5.3; this section 
 
 ## 7. Data Security
 
-- **Type B:** Anonymisation runs in the person's app, in memory, with the person present (NP-FW-ANON-001 §2): nothing decrypted is written to storage, every buffer that held UHDR is zeroed when the run ends, and a run emits a whole extract or nothing. The extract is encrypted to the study's own key, so NeurOne cannot read it, and is sent through an Oblivious HTTP relay, so NeurOne does not see the sender's network address (`docs/reference/data-architecture-detail.md` §5.3 step 3). NeurOne research infrastructure stores extracts keyed to study ID only. *Until 2026-12-11 this item described the hub's Scratch workspace (NP-FW-EMMC-001 §15, NP-FW-EMMC-002 §D) and a TLS-encrypted transmission; the engine no longer runs on the hub.*
-- **Type A:** Any video/audio recording or force-gauge data from the eject-lever study is stored per the study site's own IRB-approved data security plan (not a NeurOne UHDR/SHDR data flow at all — it's traditional human-subjects research data, held by the study site or a CEO-as-PI sponsor-investigator record, per the standard investigator data-security obligations under 45 CFR Part 46).
+- **Type B:** Anonymisation runs in the person's app, in memory, with the person present (NP-FW-ANON-001 §2): nothing decrypted is written to storage, every buffer that held UHDR is zeroed when the run ends, and a run emits a whole extract or nothing. The extract is encrypted to the study's own key, so NeurOne cannot read it, and is sent through an [Oblivious HTTP](GLOSSARY.md#ohttp) relay, so NeurOne does not see the sender's network address (`docs/reference/data-architecture-detail.md` §5.3 step 3). NeurOne research infrastructure stores extracts keyed to study ID only. *Until 2026-12-11 this item described the hub's Scratch workspace (NP-FW-EMMC-001 §15, NP-FW-EMMC-002 §D) and a TLS-encrypted transmission; the engine no longer runs on the hub.*
+- **Type A:** Any video/audio recording or force-gauge data from the eject-lever study is stored per the study site's own IRB-approved data security plan (not a NeurOne UHDR/SHDR data flow at all — it's traditional human-subjects research data, held by the study site or a CEO-as-PI sponsor-investigator record, per the standard investigator data-security obligations under [45 CFR Part 46](GLOSSARY.md#45-cfr-46)).
 
 ---
 
@@ -118,7 +118,7 @@ Full technical detail lives in NP-FW-ANON-001 and CLAUDE.md §5.3; this section 
 | Physical risk | Minimal — task is normal device use (module extraction), no stimulation applied during the observed task | Depends on modality under study; existing NeurOne hardware safety interlocks (CLAUDE.md §4.2) apply regardless of research context — a study does not disable any safety interlock |
 | Privacy risk | Minimal — video/audio per site's standard consent; no NeurOne UHDR involved | Mitigated by on-device anonymization (§5); residual risk is the general re-identification risk of any k-anonymized dataset, disclosed to subjects per the standard irreversibility notice (CLAUDE.md §6.2 L3) |
 | Benefit to subject | Direct: informs whether NeurOne's accessibility design actually works for their population | Indirect: contributes to evidence base; direct benefit only if study includes therapeutic protocol arms, assessed per study |
-| Benefit to society | Informs FDA HFE Guidance compliance for a device intended to serve this population | Clinical evidence contribution, addresses CLAUDE.md "zero published clinical trials" gap (`docs/status/pending-decisions.md` §13.1) |
+| Benefit to society | Informs [FDA HFE Guidance](GLOSSARY.md#fda-hfe-guidance) compliance for a device intended to serve this population | Clinical evidence contribution, addresses CLAUDE.md "zero published clinical trials" gap (`docs/status/pending-decisions.md` §13.1) |
 
 ---
 
@@ -149,3 +149,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 4 | 2026-11-25 | Steve Hickman (CEO, interim Quality authority) | **§3 table and §5 step 1: NP-CLIN-001 cited at docs/np_clin_001.md, its Markdown issue, in place of the Word file now in docs/superseded/.** |
 | 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 6 | 2026-12-12 | NeurOne Software Engineering | **§5 and §7 (Type B): anonymisation runs in the person's app, in memory, with the person present; the extract is encrypted to the study's key and sent through the Oblivious HTTP relay. §7 described the hub's Scratch workspace and a TLS transmission until now (the user, 2026-12-11; `NP-FW-ANON-001` §1, §2).** |
+| 7 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

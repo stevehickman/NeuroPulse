@@ -31,8 +31,8 @@ A figure marked **[choice]** has no derivation. Nothing is adopted, so no row is
 
 ## 1. The question
 
-`REQ-WARR-10` says what a recall does. The principal ruled on 2026-12-08 that a recall stops every helmet it covers,
-registered or not, through a signed software update, and that the block lifts only when NeurOne's service receives the
+`REQ-WARR-10` says what a recall does. [The principal](../GLOSSARY.md#the-principal) ruled on 2026-12-08 that a recall stops every helmet it covers,
+registered or not, through a signed software update, and that the block lifts only when [NeurOne](../GLOSSARY.md#neurone)'s service receives the
 helmet's own signed record that the notice was received and the recall addressed. **Nothing in the repository can
 carry any of that yet** [C: `OI-PRIV-106`; PR #1318]. This brief answers the seven questions `OI-PRIV-106` asks:
 
@@ -73,39 +73,39 @@ should see before (e) is adopted.
 
 | Piece | What it is | Reusable for | Mark |
 |---|---|---|---|
-| Ed25519 in the shared core | `ed25519-dalek` 2 (`common/npps-core/Cargo.toml`), with `verify_strict` used by the reset blob and the shape-trust list | signing and verifying the recall list, the record and the acknowledgement: **no new crate** | [C] |
+| [Ed25519](../GLOSSARY.md#ed25519) in the shared core | `ed25519-dalek` 2 (`common/npps-core/Cargo.toml`), with `verify_strict` used by the reset blob and the shape-trust list | signing and verifying the recall list, the record and the acknowledgement: **no new crate** | [C] |
 | Ed25519 on the hub | the hub verifies Ed25519 already (the protocol, `np_protocol.c`; the reset blob, `np_reset_cmd.c`; the bootloader's image check, `np_signature.c` with vendored Monocypher). **The firmware can verify and cannot sign:** `firmware/crypto` exports `np_ed25519_verify` only, and key generation and signing appear only in simulator code (`firmware/platform_sim`) | the hub's check of the recall list and the acknowledgement; **not** the helmet's record, which needs a signer (§7.3) | [C: `firmware/crypto/include/np_crypto.h`; `NP-FW-HUB-001` §4.7.4, §2.5; `OI-SW02-01`] |
 | The superseded-device notice (`common/npps-core/src/current_device.rs`) | an Ed25519 message with a form string (`NP-SUPERSEDED-V1`) and a count, accepted only when the count is above the highest known (`accepts()`) | **the closest built pattern for a signed list with a monotonic sequence** | [C] |
-| The reset blob (`NP-FW-HUB-001` §4.7) | a second blob kind on `PROTOCOL_UPLOAD` (magic `"NPHR"`), reassembled into the same mailbox, verified in a fixed order (structure, transport, signer, signature, serial, challenge, lease), answered on `UPLOAD_CHECK`; builder and signer in `common/npps-core/src/reset_blob.rs` with golden vectors the hub's tests read | **the pattern for the recall list and the acknowledgement**: a third and fourth magic on the same path, no new characteristic, no frozen UUID added | [C: §4.7, §4.7.4] |
+| The reset blob (`NP-FW-HUB-001` §4.7) | a second blob kind on `PROTOCOL_UPLOAD` (magic `"NPHR"`), reassembled into the same mailbox, verified in a fixed order (structure, transport, signer, signature, serial, challenge, lease), answered on `UPLOAD_CHECK`; builder and signer in `common/npps-core/src/reset_blob.rs` with golden vectors the hub's tests read | **the pattern for the recall list and the acknowledgement**: a third and fourth magic on the same path, no new characteristic, no frozen [UUID](../GLOSSARY.md#uuid) added | [C: §4.7, §4.7.4] |
 | The one-time upload challenge (`REQ-FWHUB-97`) | 16 random bytes, one outstanding, consumed by any mailbox take, held in RAM only | binding NeurOne's acknowledgement to one record the helmet made (a nonce of the helmet's own, §9) | [C: §4.2, §4.7.4 step 0 and 7] |
-| The OHTTP relay and gateway (`NP-INFRA-001` §3.3b) | RFC 9458 in the shared core (`ohttp.rs`); a relay that keeps no log and a gateway, run by different parties, that forwards only `POST /v1/shdr` and answers anything else with a sealed 403 | carrying the record without its network address, and carrying the acknowledgement back **in the same sealed response**: the core seals and opens a request of any method and path, and a response with a status, headers and a body (`ohttpGatewaySeal`, `ohttpOpen`), so only the gateway's allowlist (`infra/fleet/gateway/src/lib.rs`) and the ingest's routes change | [C: §3.3b; `ohttp.rs` header] |
+| The [OHTTP](../GLOSSARY.md#ohttp) relay and gateway (`NP-INFRA-001` §3.3b) | [RFC 9458](../GLOSSARY.md#rfc-9458) in the shared core (`ohttp.rs`); a relay that keeps no log and a gateway, run by different parties, that forwards only `POST /v1/shdr` and answers anything else with a sealed 403 | carrying the record without its network address, and carrying the acknowledgement back **in the same sealed response**: the core seals and opens a request of any method and path, and a response with a status, headers and a body (`ohttpGatewaySeal`, `ohttpOpen`), so only the gateway's allowlist (`infra/fleet/gateway/src/lib.rs`) and the ingest's routes change | [C: §3.3b; `ohttp.rs` header] |
 | The signed OHTTP key list (`NP-INFRA-001` §3.3c, designed, not built) | an offline Ed25519 key-list signing key whose public half is an app build setting; a list with a context string, `issued` and `notAfter`; the phone refuses a list older than the newest it accepted | **the closest model for the recall list's format and replay rule** | [C: §3.3c] |
-| The rollback floor in RPMB (`REQ-SW02-15`, `REQ-SW02-16`) | an authenticated, monotonic value outside the user area, which no factory reset touches; a blank or wrong-key RPMB refuses every image | holding the recall list's sequence floor, so neither a replayed old list nor a factory reset can lift a recall. The floor is record `NPRF` at RPMB address 0, and the header already says a second RPMB record "takes another address and this one stays" | [C: `docs/human-input/oi-priv-32-firmware-rollback-floor-and-dfu.md` §8 Q1; `firmware/bootloader/include/np_rollback_rpmb.h`; `NP-FW-HUB-001` §2.5] — **not built:** the RPMB MAC (`OI-SW02-01`) and key source (`firmware/bootloader/src/np_rpmb_key_unbuilt.c`) are seams that fail, so today the device refuses every image; the factory model for the RPMB key is `common/npps-core/src/rpmb_provision.rs` |
-| The factory region (`OI-RESET-07`) | a region the factory reset does not touch, decided 2026-12-04 for the serial, the calibration and the wrapped SHDR key | holding the helmet's recall-record private key (wrapped) and its certificate | [C: `OI-RESET-07`] — **not specified:** where it lives and how it is write-protected |
-| The tier-identity factory step (`NP-REG-UPG-001` §7.9, `OI-UPG-08`) | a factory station that has a signing authority sign a UID-bound record (`tier_record.rs`, domain `NeurOne.TierId.2`, Ed25519) and writes it to the safety MCU's OTP | **the step at which the helmet's recall key can be certified**; not the record itself, which belongs to the safety MCU | [C: `tier_record.rs` header] |
-| The session-start path | `task_protocol_rx` takes the challenge, hands a reset blob to `np_reset_cmd_handle()` and anything else to `np_runner_load()`. That function checks the boot admission (`np_log_backend_admits_sessions()`), claims the lease, verifies and parses the protocol (signature, serial, challenge), then runs the tier, hardware-version, layout, channel, address, photic, IRLT and command-limit admits in turn, each wiping the descriptor, returning to `IDLE` and releasing the lease on a refusal, then posts `NP_EV_SESSION_START` | **the place for the recall refusal** (§6) | [C: `firmware/hub_control/src/np_session_runner.c`, `np_runner_load()`; `np_hub_control_main.c`; `NP-FW-HUB-001` §5.2] |
-| The firmware image | signed over `image_sha256 ‖ version ‖ size` (no domain string), so any byte inside the image is covered by the signature and the rollback floor; staged in OCRAM, at most about 440 KiB | a possible carrier (§4.1 option B) | [C: `firmware/bootloader/src/np_signature.c`; `firmware/bootloader/include/np_app_image.h`] |
+| The rollback floor in [RPMB](../GLOSSARY.md#rpmb) (`REQ-SW02-15`, `REQ-SW02-16`) | an authenticated, monotonic value outside the user area, which no factory reset touches; a blank or wrong-key RPMB refuses every image | holding the recall list's sequence floor, so neither a replayed old list nor a factory reset can lift a recall. The floor is record `NPRF` at RPMB address 0, and the header already says a second RPMB record "takes another address and this one stays" | [C: `docs/human-input/oi-priv-32-firmware-rollback-floor-and-dfu.md` §8 Q1; `firmware/bootloader/include/np_rollback_rpmb.h`; `NP-FW-HUB-001` §2.5] — **not built:** the RPMB MAC (`OI-SW02-01`) and key source (`firmware/bootloader/src/np_rpmb_key_unbuilt.c`) are seams that fail, so today the device refuses every image; the factory model for the RPMB key is `common/npps-core/src/rpmb_provision.rs` |
+| The factory region (`OI-RESET-07`) | a region the factory reset does not touch, decided 2026-12-04 for the serial, the calibration and the wrapped [SHDR](../GLOSSARY.md#shdr) key | holding the helmet's recall-record private key (wrapped) and its certificate | [C: `OI-RESET-07`] — **not specified:** where it lives and how it is write-protected |
+| The tier-identity factory step (`NP-REG-UPG-001` §7.9, `OI-UPG-08`) | a factory station that has a signing authority sign a UID-bound record (`tier_record.rs`, domain `NeurOne.TierId.2`, Ed25519) and writes it to the [safety MCU](../GLOSSARY.md#safety-mcu)'s [OTP](../GLOSSARY.md#otp) | **the step at which the helmet's recall key can be certified**; not the record itself, which belongs to the safety MCU | [C: `tier_record.rs` header] |
+| The session-start path | `task_protocol_rx` takes the challenge, hands a reset blob to `np_reset_cmd_handle()` and anything else to `np_runner_load()`. That function checks the boot admission (`np_log_backend_admits_sessions()`), claims the lease, verifies and parses the protocol (signature, serial, challenge), then runs the tier, hardware-version, layout, channel, address, photic, [IRLT](../GLOSSARY.md#irlt) and command-limit admits in turn, each wiping the descriptor, returning to `IDLE` and releasing the lease on a refusal, then posts `NP_EV_SESSION_START` | **the place for the recall refusal** (§6) | [C: `firmware/hub_control/src/np_session_runner.c`, `np_runner_load()`; `np_hub_control_main.c`; `NP-FW-HUB-001` §5.2] |
+| The firmware image | signed over `image_sha256 ‖ version ‖ size` (no domain string), so any byte inside the image is covered by the signature and the rollback floor; staged in [OCRAM](../GLOSSARY.md#ocram), at most about 440 KiB | a possible carrier (§4.1 option B) | [C: `firmware/bootloader/src/np_signature.c`; `firmware/bootloader/include/np_app_image.h`] |
 | A blocking reminder in the app | `ReminderPriority.SAFETY_BLOCKING` ("cannot be dismissed — blocks session start") and `ConsumableTracker.sessionIsBlocked` exist for consumables; **no session code reads them** (only tests), and the hub enforces nothing | the app's display of a recall can join this priority when it is wired | [C: `common/core/.../consumable/ConsumableModels.kt`, `ConsumableTracker.kt`] |
-| The pairing table (`NP-FW-HUB-001` §2.6) | the hub's list of paired apps, with an admin (the warranty owner's) Ed25519 key | nothing here: a recall must reach helmets with no owner and no pairing | [C] |
+| The pairing table (`NP-FW-HUB-001` §2.6) | the hub's list of paired apps, with an admin (the [warranty owner](../GLOSSARY.md#warranty-owner)'s) Ed25519 key | nothing here: a recall must reach helmets with no owner and no pairing | [C] |
 
 **What does not exist** [C, each in the file named]:
 
 - **No key held by the helmet that NeurOne can verify.** The tier record is signed by the factory's authority, not by
   the helmet, and lives in the safety MCU's OTP (`tier_record.rs`). The secure channel's design has the hub make its own
-  X25519 key on first start (`docs/human-input/oi-simfw-71-secure-channel-design.md` §4.2), but X25519 does not sign,
+  [X25519](../GLOSSARY.md#x25519) key on first start (`docs/human-input/oi-simfw-71-secure-channel-design.md` §4.2), but X25519 does not sign,
   the key is renewed at a factory reset (§7 there), and NeurOne never learns it. Device attestation, which would be such
   a key, **was deferred by the principal** (that brief, §14 Q9: "it needs a CA held by NeurOne").
 - **No recall-signing key, no acknowledgement key, no recall service, no gateway route.**
-- **No reminder engine** (`CLAUDE.md` §5.2; `REQ-WARR-10` (c) points to it): the app's blocking priority above is not
+- **No [reminder engine](../GLOSSARY.md#reminder-engine)** (`CLAUDE.md` §5.2; `REQ-WARR-10` (c) points to it): the app's blocking priority above is not
   wired to session start, and nothing on the hub blocks for a reminder.
 - **No Ed25519 signer in the firmware**, and **no per-helmet asymmetric key**: the helmet holds identifiers (the safety
-  MCU's UID, the tier record, the serial in Config, the warranty token, which is random bytes and not a key) and a
-  symmetric binding to a device-fused key that is a host stub today (`firmware/uhdr_key`). HAB is off (`csf = 0`,
+  [MCU](../GLOSSARY.md#mcu)'s [UID](../GLOSSARY.md#uid), the tier record, the serial in Config, the [warranty token](../GLOSSARY.md#warranty-token), which is random bytes and not a key) and a
+  symmetric binding to a device-fused key that is a host stub today (`firmware/uhdr_key`). [HAB](../GLOSSARY.md#hab) is off (`csf = 0`,
   `firmware/bootloader/src/np_main.c`).
 - **No run control** (`OI-FWHUB-42`): today a session starts only on an upload, so the upload path is the only start
   path to guard; the run control, once built, is a second.
-- **No firmware transfer path** (`NP-FW-HUB-001` §2.5, the OTA row): the bootloader verifies and swaps an image, but
-  nothing carries one to the hub except recovery DFU.
+- **No firmware transfer path** (`NP-FW-HUB-001` §2.5, the [OTA](../GLOSSARY.md#ota) row): the bootloader verifies and swaps an image, but
+  nothing carries one to the hub except recovery [DFU](../GLOSSARY.md#dfu).
 
 ---
 
@@ -120,12 +120,12 @@ should see before (e) is adopted.
    registry, to an owner (`NP-INFRA-001` §3.3). [C for the rules; P for excluding the token]
 3. **Encrypted on every path** (`CLAUDE.md` §23): the recall list and the acknowledgement travel to the hub, the record
    from it. Signing does not replace encryption. [C]
-4. **The safety MCU is untouched** (`CLAUDE.md` §4.2): a recall is a refusal at session start in the main processor.
+4. **The safety MCU is untouched** (`CLAUDE.md` §4.2): a recall is a refusal at session start in the [main processor](../GLOSSARY.md#main-processor).
    The MCU's interlocks are unchanged and it is not told about recalls. [C for the rule; P for the placement]
-5. **Cryptography in Rust, once, in `common/npps-core`** (`CLAUDE.md` §22): the builders, signers and the apps'
+5. **Cryptography in [Rust](../GLOSSARY.md#rust), once, in `common/npps-core`** (`CLAUDE.md` §22): the builders, signers and the apps'
    verifiers there. The hub is C; its verification uses the Ed25519 it already uses for the protocol and the reset
    blob, and the question of C crypto on the hub is the one `OI-SW02-01` already asks for the bootloader. [C]
-6. **Protection only goes up** (`CLAUDE.md` §5.1, §23): nothing here weakens the UHDR gate or an encrypted path. [C]
+6. **Protection only goes up** (`CLAUDE.md` §5.1, §23): nothing here weakens the [UHDR](../GLOSSARY.md#uhdr) gate or an encrypted path. [C]
 
 ### 3.2 A consequence of (d) and (e) to see first
 
@@ -159,7 +159,7 @@ protection they have (`CLAUDE.md` §5.1).
 | Option | What carries the recall | For | Against |
 |---|---|---|---|
 | **A. Inside each app release** | the list is a resource in the app build; the app verifies it and passes it to the hub | every app update reaches it; no new fetch | an app release per recall; a helmet used only with an old app never sees it; a third-party or modified app need not pass it on |
-| **B. Inside the hub firmware image** | the list lives in the signed image, covered by the image signature [C: any byte inside the image is signed, §2] | the bootloader's signature and floor already protect it, and the firmware version is already monotonic | no firmware transfer path exists (§2); a firmware release per recall; the image signer then also signs recalls (two duties, one key); the image's signed message has no domain string, and no hub API reads data embedded in its own image |
+| **B. Inside the hub firmware image** | the list lives in the signed image, covered by the image signature [C: any byte inside the image is signed, §2] | the bootloader's signature and floor already protect it, and the firmware version is already monotonic | no firmware transfer path exists (§2); a firmware release per recall; the image signer then also signs recalls (two duties, one key); the image's signed message has no domain string, and no hub [API](../GLOSSARY.md#api) reads data embedded in its own image |
 | **C. A standalone signed recall list** (recommended) | an object of its own, signed by its own key (§5), **bundled in every app release and also fetched** by the app through the relay; the app passes it to the hub as a third blob kind on `PROTOCOL_UPLOAD`; the hub verifies and keeps it | a recall needs no app or firmware release; the fetch reaches a helmet whose app is current but whose bundled copy is not; the hub, not the app, decides | one more object, key and fetch route to build |
 
 The fetch in C is a `GET` through the relay, as the key list of `NP-INFRA-001` §3.3c is, so the gateway does not see
@@ -192,9 +192,9 @@ that holds an open recall never drops it because a later list omits it (§5.2).
 | status | active, or withdrawn (a recall issued in error, §5.2) |
 | scope kind | serial range, hardware revision, or both [P] |
 | scope | first and last serial of a range (inclusive), and/or a hardware-version mask (`HW_VERSION_MAX` is 15, `tier_record.rs`, so a 16-bit mask covers every version [C]) |
-| tier mask | T1, T2 or both, read against the hub's own tier identity [P] |
+| tier mask | [T1](../GLOSSARY.md#t1), [T2](../GLOSSARY.md#t2) or both, read against the hub's own [tier identity](../GLOSSARY.md#tier-identity) [P] |
 | addressed check | one predicate from a closed set, with its parameters (§8) |
-| notice digest | SHA-256 of the notice text the app shows (`REQ-WARR-10` (i): what is lost, what is gained, why); the text itself travels in the app's locale files, not in the list, so the hub carries no text (`CLAUDE.md` §17) [P] |
+| notice digest | [SHA-256](../GLOSSARY.md#sha-256) of the notice text the app shows (`REQ-WARR-10` (i): what is lost, what is gained, why); the text itself travels in the app's locale files, not in the list, so the hub carries no text (`CLAUDE.md` §17) [P] |
 
 **Naming by serial number needs a check the repo cannot do yet:** how serials are assigned. If they encode the
 manufacture date (`OI-PRIV-58` records that a serial may), a range is a cohort; if they are random, a range covers
@@ -249,8 +249,8 @@ rollback-floor brief rejected option C [C: that brief §4].
 
 ### 5.3 Post-quantum
 
-The list is signed rarely and offline, and verified on the hub's Cortex-M7, not on the safety MCU. A post-quantum
-signature (ML-DSA, FIPS 204, or a stateful hash-based one, SP 800-208) is far larger than Ed25519 but fits a list
+The list is signed rarely and offline, and verified on the hub's [Cortex-M7](../GLOSSARY.md#cortex-m), not on the safety MCU. A post-quantum
+signature (ML-DSA, [FIPS 204](../GLOSSARY.md#fips-204), or a stateful hash-based one, SP 800-208) is far larger than Ed25519 but fits a list
 carried on the upload path [A: sizes from the standards, not measured here]. The `algorithm` byte leaves room; no
 decision is needed now, and it follows `OI-FWHUB-51` when that rules on the MCU.
 
@@ -272,7 +272,7 @@ decision is needed now, and it follows `OI-FWHUB-51` when that rules on the MCU.
 |---|---|---|
 | A. The app only | the app refuses to upload a protocol to a covered helmet | any other app, a modified app, and the run control once built (`OI-FWHUB-42`) |
 | **B. The hub's main processor** (recommended), with the app as the display | `np_runner_load()` refuses, and the run control's start (when built) calls the same check | code that can rewrite the hub's firmware, which the image signature and rollback floor already guard |
-| C. The safety MCU | the MCU withholds every enable line | nothing on the hub, but it is a Class C change, puts recall state and a signature check in the STM32G071 (36 KB SRAM), and makes the MCU judge a quality decision; and `CLAUDE.md` §4.2 keeps the MCU to stimulation safety |
+| C. The safety MCU | the MCU withholds every enable line | nothing on the hub, but it is a Class C change, puts recall state and a signature check in the [STM32G071](../GLOSSARY.md#stm32g071) (36 KB [SRAM](../GLOSSARY.md#sram)), and makes the MCU judge a quality decision; and `CLAUDE.md` §4.2 keeps the MCU to stimulation safety |
 
 ### 6.2 Recommended design (option B) [P]
 
@@ -303,7 +303,7 @@ decision is needed now, and it follows `OI-FWHUB-51` when that rules on the MCU.
 
 The check and its refusals are host-testable as `np_reset_cmd.c` is (`firmware/hub_control` host tests with golden
 vectors from the shared core) [C: §4.7]. **A risk question for Risk, not decided here:** whether the recall check is a
-risk control under ISO 14971 for the defect it blocks, and if so whether IEC 62304 Class B on the main processor is
+risk control under [ISO 14971](../GLOSSARY.md#iso-14971) for the defect it blocks, and if so whether [IEC 62304](../GLOSSARY.md#iec-62304) Class B on the main processor is
 enough for it [A: the classification argument is Risk's].
 
 ### 6.4 Decisions
@@ -329,7 +329,7 @@ record lifts no real helmet's block; what a forged record corrupts is **NeurOne'
 
 | Option | What | For | Against |
 |---|---|---|---|
-| **A. A per-helmet Ed25519 key made on the hub at the factory, certified by a factory authority** (recommended) | the hub makes the key pair from its TRNG during the factory step; the station has an offline authority sign a certificate: domain ‖ serial ‖ hardware version ‖ the public key. The certificate is stored with the wrapped private key in the factory region and **sent with every record** | NeurOne needs **no list of helmets**: the service verifies the certificate against the authority's public key and the record against the certified key; works for every helmet, registered or not | a new factory step, an offline authority, and a key the factory reset must not destroy |
+| **A. A per-helmet Ed25519 key made on the hub at the factory, certified by a factory authority** (recommended) | the hub makes the key pair from its [TRNG](../GLOSSARY.md#trng) during the factory step; the station has an offline authority sign a certificate: domain ‖ serial ‖ hardware version ‖ the public key. The certificate is stored with the wrapped private key in the factory region and **sent with every record** | NeurOne needs **no list of helmets**: the service verifies the certificate against the authority's public key and the record against the certified key; works for every helmet, registered or not | a new factory step, an offline authority, and a key the factory reset must not destroy |
 | B. As A, but NeurOne keeps a serial-to-public-key registry instead of a certificate | the factory uploads each key | no certificate on the helmet | NeurOne keeps a per-helmet table; a lost table stops every count |
 | C. A key made on the hub at first use and enrolled with NeurOne at registration | no factory change | fails for helmets that are never registered, which (c) and (d) cover | — |
 | D. The secure channel's X25519 key | already designed | X25519 does not sign; renewed by a factory reset; never known to NeurOne | — |
@@ -351,11 +351,11 @@ record lifts no real helmet's block; what a forged record corrupts is **NeurOne'
   `OI-SW02-01` already asks.
 - **Custody on the hub.** The private key is wrapped under a device-unique key and kept in the factory region, as the
   SHDR key is planned to be (`OI-RESET-07`; `OI-RESET-08` would derive that one from fused material instead). The RPMB
-  key-source brief, which read NXP's register header for this part, finds the DCP able to use the SNVS master key
-  (the fused OTPMK) or the `SW_GP2` fuses as a key software never reads [C:
+  key-source brief, which read [NXP](../GLOSSARY.md#nxp)'s register header for this part, finds the DCP able to use the [SNVS](../GLOSSARY.md#snvs) master key
+  (the fused [OTPMK](../GLOSSARY.md#otpmk)) or the `SW_GP2` fuses as a key software never reads [C:
   `docs/human-input/oi-priv-32-rpmb-key-source.md`, its table]; that is the natural wrapping key. **One inconsistency
-  bears on it:** `firmware/uhdr_key` names an "i.MX RT1062 CAAM/OTPMK-derived HUK" and plans to use "the CAAM's
-  AES-256", while the same header and that brief speak of the DCP. The RT1062 is not known to have a CAAM [A: from
+  bears on it:** `firmware/uhdr_key` names an "[i.MX RT1062](../GLOSSARY.md#imx-rt1062) [CAAM](../GLOSSARY.md#caam)/OTPMK-derived [HUK](../GLOSSARY.md#huk)" and plans to use "the CAAM's
+  [AES-256](../GLOSSARY.md#aes)", while the same header and that brief speak of the DCP. The RT1062 is not known to have a CAAM [A: from
   general knowledge of the part family; not checked against NXP's reference manual]. If it has none, the UHDR binding,
   the RPMB key and this key all rest on the DCP, which is AES-128. That question is wider than the recall and is raised
   as `OI-PRIV-107`.
@@ -387,9 +387,9 @@ record lifts no real helmet's block; what a forged record corrupts is **NeurOne'
 | Kind | Holds when | Example remedy | Read from |
 |---|---|---|---|
 | `FW_AT_LEAST` | the running hub firmware version is at least V | a firmware fix | the image header the bootloader verified [C: the rollback floor compares the signed version] |
-| `MODULE_REV_AT_LEAST` | the module in a named slot type reports revision at least R | a replaced zone module or accessory | the module registry (`NP-FW-HUB-001` §3) [A: whether every module reports a revision is not checked] |
+| `MODULE_REV_AT_LEAST` | the module in a named slot type reports revision at least R | a replaced [zone module](../GLOSSARY.md#zone-module) or accessory | the module registry (`NP-FW-HUB-001` §3) [A: whether every module reports a revision is not checked] |
 | `SERVICE_RECORD` | the hub holds a service record for this recall id, signed by a NeurOne service key and bound to this serial | a repair at a service centre | a record written by service tooling [P: no service tooling exists] |
-| `NOTICE_ONLY` | always, once received | a change to the instructions for use | — |
+| `NOTICE_ONLY` | always, once received | a change to the [instructions for use](../GLOSSARY.md#ifu) | — |
 | any other value | **never** | — | an old hub given a list with a newer predicate stays blocked and asks for a firmware update |
 
 A closed set keeps the hub from running anything a list supplies; a new kind is a firmware change, reviewed as one. A
@@ -410,7 +410,7 @@ list may combine kinds with AND within one entry [P].
 
 1. The app reads the hub's challenge (`UPLOAD_CHALLENGE`, `REQ-FWHUB-97`) and asks for the record. The hub builds it:
    magic `"NPRR"`, serial, recall id, the two statements, the month (from the app's clock, coarsened to the first of the
-   month; the hub has no real-time clock, `CLAUDE.md` §2.3), the challenge, the helmet's certificate, and the signature
+   month; the hub has no [real-time clock](../GLOSSARY.md#rtc), `CLAUDE.md` §2.3), the challenge, the helmet's certificate, and the signature
    by the helmet's recall key over a domain string and all of it.
 2. The app seals it with OHTTP to the gateway (`ohttp.rs`) and posts it to the relay, as an SHDR upload is
    (`NP-INFRA-001` §3.3b). **No warranty token header, and no consent gate:** `REQ-WARR-10` (d) sends it whatever the
@@ -437,7 +437,7 @@ whoever holds it can lift any recall on any helmet that asks. So:
 
 - **It is not the list-signing key.** The offline list key vouches for it: each list names the current ack public key
   (§4.2), so a compromised ack key is replaced by issuing a new list, with no firmware release.
-- **It is held in a hardware security module** at the service, never exported [A: no HSM is chosen; Infrastructure].
+- **It is held in a [hardware security module](../GLOSSARY.md#hsm)** at the service, never exported [A: no HSM is chosen; Infrastructure].
 
 ### 9.3 Fallbacks for the case in §3.2 (the principal's)
 
@@ -469,15 +469,15 @@ record, may keep finer times (§10).
 
 ### 10.1 What the check needs [A: Regulatory to confirm every line]
 
-`NP-PMS-001` §5 names an FSCA with "customer notification, corrective action plan, effectiveness check" and says no more
-[C]. `NP-QMS-CAPA-001` §9.2 says FSCAs are documented and, for 510(k) devices, reported to FDA [C]. From general
+`NP-PMS-001` §5 names an [FSCA](../GLOSSARY.md#fsca) with "customer notification, corrective action plan, effectiveness check" and says no more
+[C]. `NP-QMS-CAPA-001` §9.2 says FSCAs are documented and, for [510(k)](../GLOSSARY.md#510k) devices, reported to [FDA](../GLOSSARY.md#fda) [C]. From general
 knowledge, not checked against the sources:
 
-- US recalls (21 CFR Part 7) use **effectiveness checks** that verify consignees received the notice and acted, at a
+- US recalls ([21 CFR Part 7](../GLOSSARY.md#21-cfr-part-7)) use **effectiveness checks** that verify consignees received the notice and acted, at a
   depth (levels A to E) the recall strategy sets, and **status reports** at intervals the FDA sets (often every two to
   four weeks) giving numbers notified, responding and corrected [A].
-- 21 CFR Part 806 asks for a report of a correction or removal with the devices' identifiers [A].
-- EU MDR Article 89 and its guidance ask for a field safety notice and reporting to the competent authority [A].
+- [21 CFR Part 806](../GLOSSARY.md#21-cfr-part-806) asks for a report of a correction or removal with the devices' identifiers [A].
+- [EU MDR](../GLOSSARY.md#eu-mdr) Article 89 and its guidance ask for a field safety notice and reporting to the competent authority [A].
 - **Whether any of this applies to T1** (FDA-exempt wellness in the US) is itself a Regulatory question [A].
 
 ### 10.2 What the records give
@@ -546,8 +546,8 @@ Nothing is built by this brief. When it is answered, the work waits on, in order
    (`OI-RESET-07`). Without one the recall can be erased by a factory reset (§5.2).
 2. **The factory step and its authority** (`OI-UPG-08`'s station, extended), the hub's key custody (`OI-PRIV-107`), and
    a `no_std` Ed25519 signer from the shared core on the main processor.
-3. **The encrypted upload path** for the list and the acknowledgement: BLE link encryption today; payload encryption with
-   the secure channel (`OI-SIMFW-71`) before USB-C can carry them (§23).
+3. **The encrypted upload path** for the list and the acknowledgement: [BLE](../GLOSSARY.md#ble) link encryption today; payload encryption with
+   the secure channel (`OI-SIMFW-71`) before [USB-C](../GLOSSARY.md#usb-c) can carry them (§23).
 4. The shared-core builders and verifiers (list, record, acknowledgement) with golden vectors; the hub's verifier and
    `np_recall_admit()`; the gateway route and the recall service; the apps' notice screen and locale keys.
 5. **The run control** (`OI-FWHUB-42`), when built, calls `np_recall_admit()`.
@@ -621,7 +621,7 @@ acknowledgement. Recorded in `REQ-WARR-10` and `docs/reference/data-architecture
   the hub in chunks (initiate, chunks, verify, commit), refusing an image whose signing-key fingerprint is not the
   bootloader's. The manifest request carries no device id, user id or firmware version (its privacy design,
   `NP-PRIV-REM-001`). This is the shape the direction describes: the app checks, fetches and transfers.
-- **It cannot run** (`OI-OTA-01`): the firmware host, its TLS pins and the manufacturing root key do not exist (the
+- **It cannot run** (`OI-OTA-01`): the firmware host, its [TLS](../GLOSSARY.md#tls) pins and the manufacturing root key do not exist (the
   values in `FirmwareConfig` are placeholders), and **the hub publishes neither `OTA_COMMAND` nor `OTA_STATUS`**.
 - **The bootloader side is built:** it verifies each image's Ed25519 signature and the rollback floor before any bank
   write, and raises the floor only on a confirmed boot (`REQ-SW02-15`). Because the helmet checks every image itself,

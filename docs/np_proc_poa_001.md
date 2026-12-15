@@ -4,9 +4,9 @@
 
 **Document:** NP-PROC-POA-001
 
-**Revision:** 2
+**Revision:** 3
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** ACTIVE
 
@@ -16,7 +16,7 @@
 
 **Approved By:** Steve Hickman, CEO
 
-**References:** NP-PRIV-REM-001 STEP-08; HIPAA §164.312; GDPR Art. 9(2)(c); 45 CFR Part 46; NP-QMS-CAPA-001 Rev 1
+**References:** [NP-PRIV-REM-001](np_priv_rem_001.md) STEP-08; HIPAA §164.312; GDPR Art. 9(2)(c); [45 CFR Part 46](https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-A/part-46); [NP-QMS-CAPA-001](np_qms_capa_001.md) Rev 1
 
 **Related Issues:** —
 
@@ -34,7 +34,7 @@
 
 ## 1. Purpose and Scope
 
-This procedure governs the receipt, storage, review, and retention of healthcare Power of Attorney (POA) documents submitted by POA holders who wish to manage NeurOne research consent and clinical data access on behalf of a patient who lacks capacity.
+This procedure governs the receipt, storage, review, and retention of healthcare Power of Attorney (POA) documents submitted by POA holders who wish to manage [NeurOne](GLOSSARY.md#neurone) research consent and clinical data access on behalf of a patient who lacks capacity.
 
 A healthcare POA document is among the most sensitive document types NeurOne will handle. It contains: the grantor's legal name, date of birth, residential address, the identity of the attorney-in-fact, the legal basis and scope of health decision authority, and in many jurisdictions the triggering health conditions. This procedure ensures that these documents are handled with appropriate controls at every stage and are retained only as long as necessary.
 
@@ -72,15 +72,15 @@ The following POA document types are accepted:
 
 ### 3.2 Secure upload mechanism
 
-1. App requests a signed upload URL from the NeurOne POA endpoint (POST /api/poa/upload-token).
+1. App requests a signed upload [URL](GLOSSARY.md#url) from the NeurOne POA endpoint (POST /api/poa/upload-token).
 2. The endpoint returns a time-limited (15-minute expiry) pre-signed URL pointing directly to the encrypted POA vault storage bucket.
 3. The app uploads the document directly from the device to the vault storage bucket via the signed URL. The document **does not pass through NeurOne application servers** in plaintext at any point.
 4. Vault storage bucket configuration:
-   - Server-side encryption: AES-256 with vault-specific KMS key (not the same key as SHDR or UHDR)
-   - Bucket policy: no public access; no cross-account access; access restricted to the vault IAM role only
+   - Server-side encryption: [AES-256](GLOSSARY.md#aes) with vault-specific KMS key (not the same key as [SHDR](GLOSSARY.md#shdr) or [UHDR](GLOSSARY.md#uhdr))
+   - Bucket policy: no public access; no cross-account access; access restricted to the vault [IAM](GLOSSARY.md#iam) role only
    - Versioning: disabled (single copy; no version accumulation)
-5. On successful upload, the app receives a POA submission token (opaque UUID). This token is stored in the user's device Config partition, not in UHDR. It is the only reference the app holds to the POA submission.
-6. The upload event is logged: timestamp, device ID (not patient identity), file hash (SHA-256 of the uploaded document), POA submission token. This log goes to SHDR. The log entry does not contain patient name, DOB, or document content.
+5. On successful upload, the app receives a POA submission token (opaque [UUID](GLOSSARY.md#uuid)). This token is stored in the user's device Config partition, not in UHDR. It is the only reference the app holds to the POA submission.
+6. The upload event is logged: timestamp, device ID (not patient identity), file hash ([SHA-256](GLOSSARY.md#sha-256) of the uploaded document), POA submission token. This log goes to SHDR. The log entry does not contain patient name, DOB, or document content.
 
 ### 3.3 Upload failure handling
 
@@ -171,7 +171,7 @@ This record is the only persistent artefact of the POA review after the document
 Jurisdictions where NeurOne has confirmed POA validity criteria:
 - All 50 US states: [to be populated as legal counsel confirms; initially populate with NCLC POA Act states]
 - United Kingdom: personal welfare LPA registered with the Office of the Public Guardian
-- EU member states: to be assessed by EU legal counsel before EU T1 launch
+- EU member states: to be assessed by EU legal counsel before EU [T1](GLOSSARY.md#t1) launch
 
 Jurisdictions not on the confirmed list are flagged for legal counsel review before the POA is accepted. Legal counsel's determination is added to the structured review record.
 
@@ -194,7 +194,7 @@ The original POA document is retained in the vault for a maximum of 30 days from
 3. Records the deletion: timestamp, POA submission token, deletion method, in the audit log.
 4. Updates the structured review record: `document_deleted: true`, `deletion_date: [date]`.
 
-The structured review record (§5.3) — which contains no patient name, DOB, or address — is retained for 6 years to satisfy HIPAA record-keeping requirements (45 CFR §164.530(j)).
+The structured review record (§5.3) — which contains no patient name, DOB, or address — is retained for 6 years to satisfy [HIPAA](GLOSSARY.md#hipaa) record-keeping requirements (45 [CFR](GLOSSARY.md#cfr) §164.530(j)).
 
 ### 6.2 Early deletion
 
@@ -238,3 +238,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 3 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

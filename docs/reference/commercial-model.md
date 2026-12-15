@@ -1,6 +1,6 @@
 # Commercial model — retail ladder, charger policy, consumables, clinician tiers
 
-> Relocated from CLAUDE.md §2.1a, §2.2, §2.3 and §6.1 (Rev 40), from §2.1 — the BOM / COGS / GM%
+> Relocated from CLAUDE.md §2.1a, §2.2, §2.3 and §6.1 (Rev 40), from §2.1 — the [BOM](../GLOSSARY.md#bom) / [COGS](../GLOSSARY.md#cogs) / [GM%](../GLOSSARY.md#gm)
 > columns and the Home Standard box contents — (Rev 43), and **(Rev 47) the remainder of §2: the
 > configuration table's Tier and Retail columns, the charger policy's mechanics, and the consumable
 > roster.** CLAUDE.md §2 now keeps no §2 figure at all — only the pricing guardrail, the two charger
@@ -12,7 +12,7 @@
 > **Read this file when:** quoting or setting a price, sizing a charger, working on consumables or
 > subscription revenue, or answering any margin question. The cost *derivation* behind §2.1a is
 > `docs/np_cost_001.md` (NP-COST-001) §8 — that document, not this one, is the authority on how the
-> figures were produced and on what they exclude (term **U**).
+> figures were produced and on what they exclude ([term **U**](../GLOSSARY.md#term-u)).
 >
 > **Binding constraint carried over from §2.1a:** no price may be set before `OI-HEXTILE-06` is
 > decided (`OI-COST-10`).
@@ -22,7 +22,7 @@
 **The whole table lives here, not in CLAUDE.md §2.1 (cost columns Rev 43; Tier, Retail and
 Modalities Rev 47).** The core keeps only the six configuration *names* grouped by tier — the
 mapping its §1 regulatory split and 231 inbound name references resolve against — plus the invariant
-that every T1 row is gross-margin negative and every figure is a floor. It keeps no figure, because by
+that every [T1](../GLOSSARY.md#t1) row is gross-margin negative and every figure is a floor. It keeps no figure, because by
 the rule stated in the caveat below **no figure here may be quoted, cited or acted on without first
 reading `docs/np_cost_001.md`**: a number visible in the always-loaded core could never be *used*
 from there, only misremembered, and the cost model is the most-revised content in the document set
@@ -45,12 +45,12 @@ from there, only misremembered, and the cost model is the most-revised content i
 1. **GM% above is an output, not a target.** It was derived under the lock, which is what made it
    evidence rather than an assumption. No figure was adjusted to preserve the old 36–81% band.
 2. **Every row is a floor.** Each excludes term **U** — the emitter-count delta (Home Standard goes
-   from 600 emitters to ~2,286) net of the retired hub-side LED drive stage. **U is uncosted in both
+   from 600 emitters to ~2,286) net of the retired hub-side [LED](../GLOSSARY.md#led) drive stage. **U is uncosted in both
    directions and is very likely large and positive:** the 660/808 nm emitters are *not selected*
    (`OI-HEXTILE-02`), so the dominant BOM line has no unit price anywhere in the document set.
    **OI-HUB-C08 therefore cannot be closed**, and the gap is wider than OI-HUB-C08 states — it
    scopes only the *drive electronics*, not the emitters.
-3. **The dominant recoverable term is the InGaAs photodiode pair**, ~$10 of the $11.53/tile. That is
+3. **The dominant recoverable term is the [InGaAs](../GLOSSARY.md#ingaas) [photodiode](../GLOSSARY.md#photodiode) pair**, ~$10 of the $11.53/tile. That is
    `OI-HEXTILE-06`, and it is the decision that determines whether T1 can close against locked
    retail at all. `docs/np_cost_001.md` §6 runs its three options: **none of them, alone or
    combined, restores a positive T1 margin.**
@@ -61,14 +61,14 @@ none of these columns — this table is the only copy.
 
 | Config | Tier | BOM (floor) | COGS (floor) | Retail (in force, 🔓 unlocked) | GM% (floor) | Modalities included |
 |--------|------|-----|------|--------|-----|---------------------|
-| Core — EEG only | T1 | $360–423 | $554–650 | $449 | **−23% to −45%** | 4-ch EEG · all connectivity · EMF shielding · processor stack · 8GB eMMC |
-| Home Lite | T1 | $642–705 | $896–984 | $599 | **−50% to −64%** | Core + PBM tiles (660+810nm) · 8-ch EEG · VNS+HRV clip |
+| Core — EEG only | T1 | $360–423 | $554–650 | $449 | **−23% to −45%** | 4-ch [EEG](../GLOSSARY.md#eeg) · all connectivity · [EMF](../GLOSSARY.md#emf) shielding · processor stack · 8GB [eMMC](../GLOSSARY.md#emmc) |
+| Home Lite | T1 | $642–705 | $896–984 | $599 | **−50% to −64%** | Core + [PBM](../GLOSSARY.md#pbm) tiles (660+810nm) · 8-ch EEG · [VNS](../GLOSSARY.md#vns)+[HRV](../GLOSSARY.md#hrv) clip |
 | Home Standard ★ (flagship) | T1 | $897–959 | $1,196–1,278 | $849 | **−41% to −51%** | All T1 modalities (see §3) |
 | Home Premium | T1 | $952–1,014 | $1,287–1,371 | $1,199 | **−7% to −14%** | All T1 + EC lens (+$89 value) · 2yr warranty · priority support |
-| Pro Entry | T2 | $1,463–1,525 | $2,398–2,500 | $4,999 | **+50% to +52%** | All T1 + 21-ch qEEG · 1170nm deep PBM · clinical tACS · HIPAA cloud · sLORETA |
-| Pro Full | T2 | $2,136–2,198 | $3,728–3,836 | $13,999 | **+73%** | All T2 + TMS hub · multi-patient dashboard · scripting API · FHIR R4 · $1,800/yr service |
+| Pro Entry | [T2](../GLOSSARY.md#t2) | $1,463–1,525 | $2,398–2,500 | $4,999 | **+50% to +52%** | All T1 + 21-ch [qEEG](../GLOSSARY.md#qeeg) · 1170nm deep PBM · clinical [tACS](../GLOSSARY.md#tacs) · [HIPAA](../GLOSSARY.md#hipaa) cloud · [sLORETA](../GLOSSARY.md#sloreta) |
+| Pro Full | T2 | $2,136–2,198 | $3,728–3,836 | $13,999 | **+73%** | All T2 + [TMS](../GLOSSARY.md#tms) hub · multi-patient dashboard · scripting [API](../GLOSSARY.md#api) · [FHIR](../GLOSSARY.md#fhir) R4 · $1,800/yr service |
 
-**★ Home Standard box contents:** All T1 modules · hard clamshell case · braided aramid USB-C cable (spare in box) · **45W NeurOne branded GaN charger** · S1 opaque shade · interface covers (installed + spare set each type) · mesh cleaning brush · Boa replacement cable + hook tool · moisture-barrier electrode tip hydration caps · humidity indicator card · pre-impregnated cleaning cloth packets
+**★ Home Standard box contents:** All T1 modules · hard clamshell case · braided aramid [USB-C](../GLOSSARY.md#usb-c) cable (spare in box) · **45W [NeurOne](../GLOSSARY.md#neurone) branded [GaN](../GLOSSARY.md#gan) charger** · S1 opaque shade · interface covers (installed + spare set each type) · mesh cleaning brush · [Boa](../GLOSSARY.md#boa) replacement cable + hook tool · moisture-barrier electrode tip hydration caps · humidity indicator card · pre-impregnated cleaning cloth packets
 
 ### 2.1a Implied retail ladder (retail unlocked 2026-08-16 — implied, NOT set)
 
@@ -119,7 +119,7 @@ Charger scaled to peak draw of configuration. Auto-included at every upgrade by 
 | Pro Full | 65W NeurOne GaN (branded) × 2 | $26 |
 
 > **Note 2026-09-23 (`OI-TACSDRV-06`) — scope of "upgrade" above, not a change to the policy.** The
-> auto-include rule serves **configuration upgrades** (`NP-PWRSRC-001` §14.2: *"Fitting a T1-C module
+> auto-include rule serves **configuration upgrades** (`NP-PWRSRC-001` §14.2: *"Fitting a [T1-C](../GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) module
 > is a serial event"*). It does not assume that a T1 unit is converted into a T2 unit. `NP-REG-UPG-001`
 > recommends, but does not decide, that T2 is always a new unit, which ships with its own
 > configuration's charger under this same rule. The policy text and table are unchanged.
@@ -128,7 +128,7 @@ Charger scaled to peak draw of configuration. Auto-included at every upgrade by 
 > carry over to it.** The charger rule and table above are unchanged. A T2 ships its own configuration's
 > charger, and the T1 keeps its own. **Three commercial consequences, none of them a price:**
 > (1) **No rolling upgrade.** A T1 unit refuses every T2 modality and T2 software feature
-> (`REQ-UPG-01`), so a T2-D tile, the cervical VNS accessory or the qEEG cap sold to a T1-only owner
+> (`REQ-UPG-01`), so a T2-D tile, the [cervical VNS](../GLOSSARY.md#tcvns) accessory or the qEEG cap sold to a T1-only owner
 > does nothing on that unit. Whether such parts are sold to T1-only owners at all is Product's call.
 > (2) **§2.1 has no T2 offering for a buyer who already owns modules.** Every configuration row ships
 > its own box contents. Defining that offering is Product's (`OI-UPG-04`). The differential the
@@ -146,19 +146,19 @@ Charger scaled to peak draw of configuration. Auto-included at every upgrade by 
 
 ### 2.3 Consumables + recurring revenue
 
-**Two rules the core also keeps** (→ CLAUDE.md §2.3): intranasal hygiene sleeves are the **only
-authenticated consumable** and the primary MRR driver; and **every consumable prompt is
+**Two rules the core also keeps** (→ CLAUDE.md §2.3): intranasal [hygiene sleeves](../GLOSSARY.md#hygiene-sleeve) are the **only
+authenticated consumable** and the primary [MRR](../GLOSSARY.md#mrr) driver; and **every consumable prompt is
 measurement-triggered (CLAUDE.md §5.2), never calendar-triggered** — a consumable with no
 measurement gets no prompt, and inventing a trigger for one is design work, not a documentation
 edit.
 
 **What counts as a measurement** (CLAUDE.md Rev 48, `OI-ACC-02`; this full statement was moved here
 from the core in Rev 56). A calendar prompt is not only forbidden here, it is **unimplementable on
-this device**. There is no battery, coin cell or `VBAT` rail (CLAUDE.md §4.5), so the RT1062's SNVS
-RTC has no backup domain and wall time is lost on every disconnect. A replacement prompt therefore
+this device**. There is no battery, coin cell or `VBAT` rail (CLAUDE.md §4.5), so the RT1062's [SNVS](../GLOSSARY.md#snvs)
+[RTC](../GLOSSARY.md#rtc) has no backup domain and wall time is lost on every disconnect. A replacement prompt therefore
 qualifies in exactly one of two ways, and the row must say which:
 
-1. **Condition measurement**: a sensed quantity of the part itself (hydrogel tips: impedance trend).
+1. **Condition measurement**: a sensed quantity of the part itself ([hydrogel](../GLOSSARY.md#hydrogel) tips: impedance trend).
 2. **Exposure count**: a count the device already takes, of the quantity that drives the part's
    degradation, **with that mechanism named** (VNS clip pads: electrochemical degradation from VNS
    current). An exposure count is weaker than a condition measurement, and the difference matters.
@@ -171,9 +171,9 @@ claims, and satisfying the first does not satisfy the second. A threshold that n
 supports is an unvalidated placeholder and is labelled one, per `NP-FW-EMMC-002` §G.2.
 
 **Scope: consumable replacement prompts only.** Service-network and calibration intervals are
-deliberately outside it and stay calendar-denominated. The 3–5 year Tier B fluxgate visit
+deliberately outside it and stay calendar-denominated. The 3–5 year Tier B [fluxgate](../GLOSSARY.md#fluxgate-magnetometer) visit
 (`docs/reference/durability-maintenance.md`; scale-factor drift is not self-detectable) and the
-$1,800/yr T2 calibration visit (`NP-PWRSRC-001` D-16, the ISO 14971 re-acknowledgement point) have
+$1,800/yr T2 calibration visit (`NP-PWRSRC-001` D-16, the [ISO 14971](../GLOSSARY.md#iso-14971) re-acknowledgement point) have
 no measurement to substitute. Reading this rule onto them would delete two controls.
 
 > **⚠ `OI-ACC-02` RESOLVED (principal, 2026-09-15; CLAUDE.md Rev 48) — the foam's trigger was never
@@ -207,7 +207,7 @@ no measurement to substitute. Reading this rule onto them would delete two contr
 > **No seal or compression measurement is obtainable from the current sensor set**, and that is a
 > physical finding rather than a budget one: the foam is non-conductive and sits in no circuit, there
 > is **no microphone anywhere in the design** (so no acoustic seal test exists), and the one audio
-> impedance channel — `np_mod_audio_hal_mesh_impedance()`, itself an unimplemented HAL stub
+> impedance channel — `np_mod_audio_hal_mesh_impedance()`, itself an unimplemented [HAL](../GLOSSARY.md#hal) stub
 > (`OI-AUDIO-08`) whose return value is discarded at its only call site — measures a **conductive
 > mesh**, not the foam beside it. This null is bounded by what was searched: the four candidate
 > channels enumerated in `NP-FW-BENCH-001` §4.1 plus `np_sw02_platform_hal.h` as of this revision.
@@ -234,7 +234,7 @@ no measurement to substitute. Reading this rule onto them would delete two contr
 > **Read Interval and Notes together.** No row states an admissible trigger inside one cell: Interval
 > supplies the exposure count, Notes supplies the mechanism or the condition measurement. Three rows
 > below satisfy neither half — covers (loss is not degradation), S3 Rx (its real trigger is refraction
-> change, which is user biology and therefore UHDR, permanently outside NeurOne's reach) and the T2
+> change, which is user biology and therefore [UHDR](../GLOSSARY.md#uhdr), permanently outside NeurOne's reach) and the T2
 > service contract (not a consumable prompt). They are recorded here rather than silently exempted.
 > **This rule is enforced by reading, not by a gate** — unlike §5.1's redaction shape, §6.2's
 > reachability and §17's locale rule, which each have one. That gap is `OI-ACC-06`.
@@ -252,23 +252,23 @@ no measurement to substitute. Reading this rule onto them would delete two contr
 >   device reads as *"do not reuse"* by default.
 > - **Trigger: a condition measurement, the first of CLAUDE.md §2.3's two admissible kinds.** Every
 >   cervical session is preceded by a per-electrode impedance check against **≤ 5.0 kΩ at 1 kHz**
->   (`NP-HW-CVNS-001` `REQ-CVNS-06`, `NP_CVNS_IMPEDANCE_MAX_KOHM`), and the safety MCU withholds
+>   (`NP-HW-CVNS-001` `REQ-CVNS-06`, `NP_CVNS_IMPEDANCE_MAX_KOHM`), and the [safety MCU](../GLOSSARY.md#safety-mcu) withholds
 >   enable when it fails (CLAUDE.md §4.2); a pad that lifts mid-session is caught within 500 ms
 >   (`REQ-CVNS-08`). The threshold is a safety gate with its own provenance, not one back-derived
 >   from a calendar. This is the blocking mechanism `NP-ACC-PRIORITY-001` §5 row 9 already named.
 > - **Interval: none — replaced on failure.** Not a session count, and **not** the 20–40 sessions
 >   of the auricular clip pads: the `OI-ACC-02` record called this item cheaply closable on the
 >   VNS-clip template, `modality-stack.md` *"already recording 20–40 sessions for the pads"*, but
->   that figure belongs to the auricular PDMS pads (modality ⑥). A pad with a condition measurement
+>   that figure belongs to the auricular [PDMS](../GLOSSARY.md#pdms) pads (modality ⑥). A pad with a condition measurement
 >   needs no exposure count and no validated threshold.
-> - **A worn pad that still passes cannot overdose.** The per-phase charge ceiling is checked
+> - **A worn pad that still passes cannot overdose.** The per-phase [charge ceiling](../GLOSSARY.md#charge-ceiling) is checked
 >   against the declared 2 cm² (`NP_CVNS_ELECTRODE_AREA_MCM2`), and at `REQ-CVNS-04`'s maxima
 >   (2 mA × 1000 µs = 2 µC) the commanded density is 1 µC/cm² against 40 µC/cm², so contact would have
 >   to shrink below 0.05 cm² before the ceiling is at stake — far past any impedance that passes
 >   5.0 kΩ. The residual reuse hazard is **skin**, not dose: the pad's biocompatibility basis must
 >   cover repeat application (`NP-HW-CVNS-001` `OI-CVNSHW-07`).
 > - **The detection reaches the user by location — app side done, hub side open (`OI-ACC-07`).**
->   A refusal with no words is not a prompt (CLAUDE.md §5.2), and the principal requires the
+>   A refusal with no words is not a prompt (CLAUDE.md §5.2), and [the principal](../GLOSSARY.md#the-principal) requires the
 >   message to say **which pad location** failed. iOS and Android now read `CVNS_PAD_STATUS` and
 >   show *"a gel pad on the left side of your neck failed its contact check"*, over a neck diagram
 >   that lights that side. The side is reported by the hub, which knows the montage; the app never
@@ -294,7 +294,7 @@ no measurement to substitute. Reading this rule onto them would delete two contr
 >   `ConsumableKind` case plus the `CONSUMABLE_STATUS` characteristic, or a registered
 >   characteristic such as `CVNS_PAD_STATUS`. Each `ConsumableKind` is claimed by exactly one row. A
 >   stated threshold equals `sessionLimit` on iOS and Android. A session count is never labelled a
->   condition measurement. A prompting row has no calendar interval, and the reminder engines
+>   condition measurement. A prompting row has no calendar interval, and the [reminder engines](../GLOSSARY.md#reminder-engine)
 >   contain no calendar-shaped trigger. It fails in both directions: a kind added in code with no
 >   row fails, and so does a row whose producer is not in the code.
 > - **Declared absences are printed on every run and fail once they stop being true.** Two hub
@@ -330,7 +330,7 @@ no measurement to substitute. Reading this rule onto them would delete two contr
 | S3 prescription Rx insert | $49–139 | 12–24 months | Variable | **No prompt** · the real trigger is a change in the wearer's refraction, which is user biology — UHDR, permanently outside NeurOne's reach (CLAUDE.md §5.1) | Optician partner network. Zero marginal marketing cost per renewal. |
 | T2 service contract | $1,800/yr | Annual | ~75% | **No prompt** · a service and calibration interval, not a consumable replacement prompt; CLAUDE.md §2.3 keeps it calendar-denominated by scope | Swap for an equivalent T2 unit while the contract runs (a contract counts as a warranty for the swap; there is no loaner, `OI-SVC-01` C4, the principal, 2026-12-10), priority support, annual calibration. |
 
-**Where the counts come from (`OI-ACC-08`, decided 2026-09-25, GitHub #381).** Every *Exposure count* row above reads the hub's `CONSUMABLE_STATUS` (0x0007), produced by `firmware/hub_control/src/np_consumables.c`. **Increment:** at the end of each session, a kind advances by one if the session *drove* its modality — intranasal PBM for the sleeves, EEG for the hydrogel tips, auricular VNS for the clip pads, audio for the cup foam — i.e. the runner accepted a drive command for it; a refused or stop-only command counts for nothing, and an aborted session counts if the modality was driven before the abort. **Epoch:** a count is sessions since replacement; *Mark replaced* writes the kind index to 0x0007, the hub zeroes it and notifies the zero, and a replacement marked with no hub connected is queued in the app and written at the next connect. **Owner:** the hub, persisted in the Config partition, so a count survives an app reinstall, a second phone and a power cycle. A Config record that is present but unreadable is never read as zero — that would silently clear a pending sleeve block.
+**Where the counts come from (`OI-ACC-08`, decided 2026-09-25, GitHub #381).** Every *Exposure count* row above reads the hub's `CONSUMABLE_STATUS` (0x0007), produced by `firmware/hub_control/src/np_consumables.c`. **Increment:** at the end of each session, a kind advances by one if the session *drove* its modality — intranasal PBM for the sleeves, EEG for the hydrogel tips, [auricular VNS](../GLOSSARY.md#tavns) for the clip pads, audio for the cup foam — i.e. the runner accepted a drive command for it; a refused or stop-only command counts for nothing, and an aborted session counts if the modality was driven before the abort. **Epoch:** a count is sessions since replacement; *Mark replaced* writes the kind index to 0x0007, the hub zeroes it and notifies the zero, and a replacement marked with no hub connected is queued in the app and written at the next connect. **Owner:** the hub, persisted in the Config partition, so a count survives an app reinstall, a second phone and a power cycle. A Config record that is present but unreadable is never read as zero — that would silently clear a pending sleeve block.
 
 ---
 
@@ -339,8 +339,8 @@ no measurement to substitute. Reading this rule onto them would delete two contr
 | Tier | Price | Use cases | UHDR elements | Target clinician |
 |------|-------|-----------|---------------|-----------------|
 | Monitor | $49/mo/patient | Adherence monitoring, protocol compliance | Session timestamps, duration, protocol parameters | Primary care, wellness, coordinators |
-| Assess | $149/mo/patient | All Monitor + EEG review, neurofeedback, efficacy | Adds EEG waveforms, neurofeedback scores, dose logs | Neurologists, psychiatrists |
-| Full Clinical | $299/mo/patient | All Assess + HRV, closed-loop events, outcomes | Adds HRV, PPG, adaptation events, outcome logs | TMS clinics, neuromodulation programmes |
+| Assess | $149/mo/patient | All Monitor + EEG review, [neurofeedback](../GLOSSARY.md#neurofeedback), efficacy | Adds EEG waveforms, neurofeedback scores, dose logs | Neurologists, psychiatrists |
+| Full Clinical | $299/mo/patient | All Assess + HRV, closed-loop events, outcomes | Adds HRV, [PPG](../GLOSSARY.md#ppg), adaptation events, outcome logs | TMS clinics, neuromodulation programmes |
 | Research | $599/mo/study | IRB-defined custom (NeurOne review required) | IRB-approved minimum, k≥10 anonymization, no IDs | Academic trials, observational studies |
 
 **Key principle:** Clinicians select **use cases** (not data elements). System determines minimum necessary UHDR elements. Users receive plain-language decision support document listing what clinician CAN learn, CANNOT learn, and privacy implications per element.
@@ -362,7 +362,7 @@ data model and not only the screens.
 - **The differential document refuses three changes** rather than describing them:
   one that adds nothing; one that would *remove* an element (a re-scope, which an expansion
   document would narrate only in terms of what is gained); and any change touching the **Research**
-  tier, whose element set is IRB-defined per study descriptor, so its emptiness is an absence of
+  tier, whose element set is IRB-defined per [study descriptor](../GLOSSARY.md#study-descriptor), so its emptiness is an absence of
   information and never a set. Research access changes go through §6.3's per-study path.
 - **The two decisions are on separate steps, not one screen.** Approving answers the
   forward-looking question only; the retroactive question is then asked on its own, states that

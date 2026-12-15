@@ -2,10 +2,10 @@
 
 **Status:** DRAFT, not sent.
 
-**From:** a Claude Code session working for the principal (2026-11-11).
+**From:** a Claude Code session working for [the principal](../GLOSSARY.md#the-principal) (2026-11-11).
 
 **To:** the safety
-MCU's owner (not yet named), with Risk.
+[MCU](../GLOSSARY.md#mcu)'s owner (not yet named), with Risk.
 
 **GitHub issue:** [#826](https://github.com/stevehickman/NeuroPulse/issues/826)
 
@@ -26,7 +26,7 @@ MCU's owner (not yet named), with Risk.
 - Every other slot is cleared by power-on only. Three corrupt signature frames (slot 0xFC) are not cleared by a later
   good signature or a new session.
 
-No controlled document states the lock. `np_safety_config.h` says "consecutive Ed25519 verify failures → hard lock";
+No [controlled document](../GLOSSARY.md#controlled-document) states the lock. `np_safety_config.h` says "consecutive [Ed25519](../GLOSSARY.md#ed25519) verify failures → hard lock";
 `NP-FMEA-001` §3.7 does not mention a failure count. So there is no requirement to implement, and the choice is open.
 
 ## 2. The questions
@@ -46,7 +46,7 @@ for that purpose a good signature is evidence the hub has recovered.
 
 | Option | What it means | Cost |
 |---|---|---|
-| **A. No, power-on only (as built)** | Three corrupt frames end stimulation until power is removed | A noisy SPI link during session setup takes the unit out of use until unplugged |
+| **A. No, power-on only (as built)** | Three corrupt frames end stimulation until power is removed | A noisy [SPI](../GLOSSARY.md#spi) link during session setup takes the unit out of use until unplugged |
 | **B. Yes, by the same count rule as 0xFD** | A new session clears it, up to the same maximum | A small Class C change. A link that corrupts frames is then retried up to three sessions |
 
 **Recommendation: Q1 B, Q2 A, and ask Risk whether the lock traces to a hazard.** B changes no behaviour and makes the
@@ -55,7 +55,7 @@ rule is tightened into a requirement. For Q2, a corrupt frame is a hardware-inte
 existing fail-closed answer. If Risk names a hazard for the lock, Q1 A follows and I would not argue against it: it is
 the fail-closed reading.
 
-**Two design inputs also bear on this.** `NP-DT-001` `DI-SAFE-02` ("fault latch requires explicit clear") and
+**Two [design inputs](../GLOSSARY.md#design-input) also bear on this.** `NP-DT-001` `DI-SAFE-02` ("[fault latch](../GLOSSARY.md#fault-latch) requires explicit clear") and
 `DI-SAFE-09` ("any safety cutoff latches the fault state; explicit app confirmation + repeat impedance check required
 to re-enable") state a latch with an explicit clear for every safety cutoff. No explicit clear exists in the firmware
 for any fault except the cardiac cutoff. How those two inputs should read is asked once, as Q9 of

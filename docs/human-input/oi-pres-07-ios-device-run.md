@@ -6,7 +6,7 @@
 
 **To:** whoever holds the device; unnamed.
 
-**GitHub issue:** [#824](https://github.com/stevehickman/NeuroPulse/issues/824). Findings from the review of this runbook: [#935](https://github.com/stevehickman/NeuroPulse/issues/935) (erase leftovers; fixed by [#944](https://github.com/stevehickman/NeuroPulse/pull/944)), [#936](https://github.com/stevehickman/NeuroPulse/issues/936) (no Keychain item after passcode removal; decided by [#1267](https://github.com/stevehickman/NeuroPulse/pull/1267), `REQ-PRES-09` (d))
+**GitHub issue:** [#824](https://github.com/stevehickman/NeuroPulse/issues/824). Findings from the review of this runbook: [#935](https://github.com/stevehickman/NeuroPulse/issues/935) (erase leftovers; fixed by [#944](https://github.com/stevehickman/NeuroPulse/pull/944)), [#936](https://github.com/stevehickman/NeuroPulse/issues/936) (no [Keychain](../GLOSSARY.md#keychain) item after passcode removal; decided by [#1267](https://github.com/stevehickman/NeuroPulse/pull/1267), `REQ-PRES-09` (d))
 
 **What is asked.** Run the iOS presence-gate binding on an iPhone, and the first device run of the shared iOS host (`OI-UI-KMP-06`), and report each result. A pass or a fail with the device, OS version and log line for each box. Nothing here is a decision, and nothing in the repo may act as if it has passed: `OFFER_PRESENCE_GATE` stays `false` until it has (`docs/np_app_presence_001.md` §7).
 
@@ -14,7 +14,7 @@
 
 **Read before running (code review of this runbook against the code, 2026-11-21; updated 2026-12-08).** (1) **[review 2026-12-08]** `OI-PRIV-19` and `OI-PRIV-62` are **closed** (#1240, #1233): every store now holds what is done locked as an operation, on disk in the held-change record, and replays it at the unlock, so a locked launch no longer overwrites sealed consent and box 1f is expected to **pass**. Use a throwaway install all the same: this is a test build. (2) **[review 2026-12-08]** The two questions boxes 1e and 1g were tied to are settled: the erase destroys the gated Keychain item and the flag (#935, fixed by #944), and a gated install whose item is gone opens gated with a notice (#936, `REQ-PRES-09` (d)). A result that differs there is a finding. (3) Several boxes below were corrected from the first draft; each says why.
 
-**What to send back.** Pass or fail per box; device model, OS version and (iOS) Xcode version; the exact prompt type seen; and any log line for a failure. If all of it passes, say so and name who ran it and when, so the open item can be closed in the owning file and logged in `docs/status/completed-decisions.md`. A failure is an open finding: do not flip the flag. Do not include any health data from the device (CLAUDE.md §5).
+**What to send back.** Pass or fail per box; device model, OS version and (iOS) Xcode version; the exact prompt type seen; and any log line for a failure. If all of it passes, say so and name who ran it and when, so the [open item](../GLOSSARY.md#open-item) can be closed in the owning file and logged in `docs/status/completed-decisions.md`. A failure is an open finding: do not flip the flag. Do not include any health data from the device (CLAUDE.md §5).
 
 Section 0 below is shared with `oi-pres-06-android-device-run.md`.
 
@@ -36,18 +36,18 @@ Section 0 below is shared with `oi-pres-06-android-device-run.md`.
 Requires a Mac with Xcode (the project compiles on `macos-15` CI with Xcode 16.4), an iPhone on iOS 17+ with a passcode and Face ID/Touch ID, and an Apple developer team for signing.
 
 ### 1a. Build and install
-- [ ] The Mac needs a **JDK** (and probably the Android SDK): the pre-build phase runs `app/android/gradlew :shared:embedAndSignAppleFrameworkForXcode`.
+- [ ] The Mac needs a **[JDK](../GLOSSARY.md#jdk)** (and probably the Android [SDK](../GLOSSARY.md#sdk)): the pre-build phase runs `app/android/gradlew :shared:embedAndSignAppleFrameworkForXcode`.
 - [ ] Set your Team ID in `app/NeurOneUI/iosApp/Signing.local.xcconfig` (copy `Signing.local.xcconfig.example`; git-ignored). A Team set only in Xcode is lost at the next `xcodegen generate`.
 - [ ] `brew install xcodegen`; `cd app/NeurOneUI/iosApp && xcodegen generate --spec project.yml`.
 - [ ] Open `NeurOneUI.xcodeproj`. The bundle id is pinned to `life.neurone.app` in `project.yml`; use another id only by editing `project.yml` for the test build.
 - [ ] Capabilities: **HealthKit is not needed** (the HealthKit read is retired). Background modes (*processing*) and `BGTaskSchedulerPermittedIdentifiers` (`life.neurone.ui.backup`) come from `project.yml`: **verify** they are in the generated Info.plist, do not add them by hand.
 - [ ] Build to the **iPhone** (not the simulator: the simulator has no Secure Enclave / background scheduler).
-- [ ] First launch: trust the developer certificate on the phone if asked (Settings → General → VPN & Device Management).
+- [ ] First launch: trust the developer certificate on the phone if asked (Settings → General → [VPN](../GLOSSARY.md#vpn) & Device Management).
 - [ ] App launches; the hub link has never touched a radio (OI-UI-KMP-06) — a failure to connect without a hub is expected; note any crash.
 
 ### 1b. Turning it on and the prompt asking ONCE (REQ-PRES-01..03)
 - [ ] Settings → **Lock my health data**: **Off**. **Turn on** without a backup → **Make a backup first**.
-- [ ] Make the backup (recovery code/passphrase), turn on → **Face ID prompt appears once** (not twice), and the **Face ID usage string** reads "NeurOne asks for Face ID to confirm it is you before it opens your health data, if you turn that on."
+- [ ] Make the backup (recovery code/passphrase), turn on → **Face ID prompt appears once** (not twice), and the **Face ID usage string** reads "[NeurOne](../GLOSSARY.md#neurone) asks for Face ID to confirm it is you before it opens your health data, if you turn that on."
 - [ ] Kill the app (swipe up), reopen → app lock screen, one prompt, then content.
 - [ ] Background <5 min → returns unlocked; >5 min → asks again.
 - [ ] Pull down Control Centre / take an incoming call/system alert while open → **does not re-lock** (the foreground signal ignores will-resign-active).
@@ -77,14 +77,14 @@ Requires a Mac with Xcode (the project compiles on `macos-15` CI with Xcode 16.4
 - [ ] No switch to turn the gate off. **Erase** → gate **Off** and data gone. Also check after the erase that **relaunch does not ask for Face ID** (the flag `np.presence.enabled` is gone) and, if you can inspect the Keychain, that the item `life.neurone.uhdr-key` is gone. **[review 2026-12-08]** The erase now destroys the gated item and the flag (`EraseDeviceModel`, #935 fixed by #944); a leftover is a finding.
 
 ### 1h. While locked (device tier)
-- [ ] **Needs a hub.** Reminders are measurement-triggered from the hub's live counts (`CLAUDE.md` §2.3), so without one no notification can fire: mark this box *not run*, not passed.
+- [ ] **Needs a hub.** Reminders are [measurement-triggered](../GLOSSARY.md#measurement-triggered) from the hub's live counts (`CLAUDE.md` §2.3), so without one no notification can fire: mark this box *not run*, not passed.
 - [ ] Allow **Notifications** when asked. Lock the app (background >5 min) → a **consumable reminder** arrives. The title is the app name and the subtitle only says action is needed; the **body carries the detail**. Record Settings → Notifications → NeurOne → Show Previews, because iOS shows the body on the lock screen unless previews are hidden, and nothing personal may be readable there.
 
 ### 1i. Shared-host checks (OI-UI-KMP-06, host decisions of 2026-10-20/21)
 - [ ] **Bundle id** is `life.neurone.app`.
 - [ ] **Landscape**: rotate the **iPhone** to both landscapes; layout holds, nothing clipped.
 - [ ] **iPad** (if you have one): side rail from 600 dp, content max width ~840 dp (UC-099).
-- [ ] **Files app**: the app's Documents folder is visible (file sharing on); a backup made in-app appears there. (REQ-UHDRFP-01: the UHDR folder is *inside* Documents — confirm what the Files app shows, and note it: it is a known open question, OI-EDF-01.)
+- [ ] **Files app**: the app's Documents folder is visible (file sharing on); a backup made in-app appears there. (REQ-UHDRFP-01: the [UHDR](../GLOSSARY.md#uhdr) folder is *inside* Documents — confirm what the Files app shows, and note it: it is a known open question, OI-EDF-01.)
 - [ ] **Backup**: make a health-data backup; open the folder and confirm **file names are random** and **file dates show 1 Jan 1970** (REQ-SW03-29 f, new in #680). Note any real date you see.
 - [ ] **Automatic backup**: turn on, then lock the phone on charge overnight (the task exists only after automatic backup is on, because that submits the request; Xcode's *Simulate Background Fetch* is a different mechanism and does not run it; in the debugger console use `e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"life.neurone.ui.backup"]` in the Xcode debugger console). Expect a backup file set to appear; a locked/unreadable store must make **no** backup and ask again.
 - [ ] **Release screen**: onboarding's release screen now shows "what NeurOne will never do" (REQ-ONBOARD-03, restored in #681); **decline** path works.

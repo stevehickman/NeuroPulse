@@ -1,10 +1,10 @@
 # OI-PRIV-47: three deployment choices for the analytics read log
 
-**Status:** PARTLY ANSWERED 2026-11-27 by the user (no cloud or identity provider exists yet): Q1 is Amazon Cognito behind `oauth2-proxy`, and Q2 is AWS, both as working assumptions. Q3 ANSWERED 2026-11-29: email to role addresses. First put to the user in the session of 2026-11-26
+**Status:** PARTLY ANSWERED 2026-11-27 by the user (no cloud or identity provider exists yet): Q1 is Amazon Cognito behind `oauth2-proxy`, and Q2 is [AWS](../GLOSSARY.md#aws), both as working assumptions. Q3 ANSWERED 2026-11-29: email to role addresses. First put to the user in the session of 2026-11-26
 
 **From:** the session working `OI-PRIV-47`
 
-**To:** the principal (or whoever the principal names to run the analytics stack)
+**To:** [the principal](../GLOSSARY.md#the-principal) (or whoever the principal names to run the analytics stack)
 
 **GitHub issue:** [#970](https://github.com/stevehickman/NeuroPulse/issues/970)
 
@@ -20,7 +20,7 @@ The proxy signs a person in before any PostHog page loads, and it records who th
 
 | Option | What it is | For | Against |
 |---|---|---|---|
-| **A. The company's existing workspace identity** (Google Workspace or Microsoft Entra ID) through `oauth2-proxy` | An open-source proxy (MIT licence) that signs in against the directory the company already runs | No new account system. Leavers lose access when their company account goes. The provider's sign-in log covers B2 (unusual time or device) | The proxy records the page; the provider records only the sign-in |
+| **A. The company's existing workspace identity** (Google Workspace or Microsoft Entra ID) through `oauth2-proxy` | An open-source proxy ([MIT licence](../GLOSSARY.md#mit-licence)) that signs in against the directory the company already runs | No new account system. Leavers lose access when their company account goes. The provider's sign-in log covers B2 (unusual time or device) | The proxy records the page; the provider records only the sign-in |
 | B. A self-hosted provider (Keycloak, Authentik) | An identity server run beside PostHog | Nothing leaves the company's hosts | One more service to run, patch and back up, with its own accounts to keep in step with leavers |
 | C. A cloud zero-trust gateway (Cloudflare Access and similar) | The provider's edge signs the person in and can log the request | Little to run | Every page path passes through a third party, so the redaction would have to run there as well. That puts a sub-processor in the read path |
 
@@ -28,7 +28,7 @@ The proxy signs a person in before any PostHog page loads, and it records who th
 
 **Answer (the user, 2026-11-27): Amazon Cognito** (a user pool behind `oauth2-proxy`, self sign-up off, multi-factor sign-in required), recorded in `NP-ANALYTICS-001` §7.8.
 
-**Note (2026-11-27): the company has no identity provider either**, so option A has no directory to use. With AWS assumed, the proposal is an Amazon Cognito user pool with multi-factor sign-in required, behind `oauth2-proxy`. AWS IAM Identity Center is the alternative. It suits staff who also sign in to the AWS console, but it is less direct as an OIDC provider for a proxy. Whichever is chosen, `oauth2-proxy`'s own request log must be off: it writes the raw path, ID included, and the page record must come from the read-log module's redaction instead.
+**Note (2026-11-27): the company has no identity provider either**, so option A has no directory to use. With AWS assumed, the proposal is an Amazon Cognito user pool with multi-factor sign-in required, behind `oauth2-proxy`. AWS [IAM](../GLOSSARY.md#iam) Identity Center is the alternative. It suits staff who also sign in to the AWS console, but it is less direct as an [OIDC](../GLOSSARY.md#oidc) provider for a proxy. Whichever is chosen, `oauth2-proxy`'s own request log must be off: it writes the raw path, ID included, and the page record must come from the read-log module's redaction instead.
 
 ## Q2. Which cloud provider holds the locked bucket?
 
@@ -37,7 +37,7 @@ The log needs write-once storage with a deletion lock that the Privacy Lead owns
 | Option | Lock | Notes |
 |---|---|---|
 | A. AWS S3, Object Lock in compliance mode | Retention of 12 months per object. Compliance mode means nobody can delete or shorten it, root included | CloudTrail data events give A9 (lock, retention or lifecycle changed, deletion attempted) |
-| B. Google Cloud Storage, a locked bucket retention policy | A locked policy can be lengthened but never shortened or removed | Cloud Audit Logs give A9 |
+| B. [Google Cloud Storage](../GLOSSARY.md#gcs), a locked bucket retention policy | A locked policy can be lengthened but never shortened or removed | Cloud Audit Logs give A9 |
 | C. Azure Blob, a locked time-based immutability policy | The same guarantee | Activity Log gives A9 |
 
 **Recommendation:** the provider the company already holds an account and a data-processing agreement with, so that no new sub-processor is added. If there is none, A. The deciding fact is which agreement already exists, and the session does not know that.
@@ -50,7 +50,7 @@ The bucket must sit in **a separate account or project from the analytics host**
 
 **Note (2026-11-27): ClickHouse Cloud is not an option for Q2.** It is a managed database, not write-once storage. An administrator can always alter, truncate or drop a table, and no lock equivalent to S3 compliance mode exists. So it cannot meet §7.7's write-once, deletion-locked, Privacy-Lead-owned store, and the log would still need a bucket from one of the providers above. Hosting the *analytics store itself* on ClickHouse Cloud is a separate question for the principal, not a deployment detail:
 
-- **For:** no ClickHouse to run, patch, back up or size; EU regions; a built-in query log of every user's queries (useful for the read log's ClickHouse side); per-user SQL grants.
+- **For:** no ClickHouse to run, patch, back up or size; EU regions; a built-in query log of every user's queries (useful for the read log's ClickHouse side); per-user [SQL](../GLOSSARY.md#sql) grants.
 - **Against:**
   - It reintroduces the third-party processor that self-hosting was chosen to remove (`NP-ANALYTICS-001` §2 and its closing note; `NP-PRIV-REM-001` STEP-05). That needs a data-processing agreement covering sub-processors, and may change the privacy notice and `NP-APP-TELEMETRY-001` §2.
   - The service still runs on AWS, GCP or Azure underneath.
@@ -63,7 +63,7 @@ The bucket must sit in **a separate account or project from the analytics host**
 
 ## Q3. Which channel do the alerts go to?
 
-**Answer (the user, 2026-11-29): option A, email to role addresses**, sent by Amazon SNS from the read log's AWS account (`NP-ANALYTICS-001` §7.8, `infra/read-log-aws/`).
+**Answer (the user, 2026-11-29): option A, email to role addresses**, sent by [Amazon SNS](../GLOSSARY.md#sns) from the read log's AWS account (`NP-ANALYTICS-001` §7.8, `infra/read-log-aws/`).
 
 Every alert goes to the Privacy Lead. A1, A2, A4, A8, A9 and A11 go at once, and the rest within the week. The CEO is copied on A9 and on any alert caused by the Privacy Lead's own account.
 

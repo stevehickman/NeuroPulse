@@ -1,10 +1,10 @@
 # Question for the principal: OI-PRIV-27 (NP-PRIV-ANALYSIS-004), who starts a factory reset, and how
 
-**Status:** ANSWERED by the principal: Q2 and the reset flow on 2026-11-23 (§8); the §8 consequences, Q1, Q3, Q4, Q5 and Q6 on 2026-11-24 (§11). The wire format is specified (2026-11-25, `NP-FW-HUB-001` §4.7, §13 below) and the hub's verifier and the shared core's builder are built (2026-11-29, §16; no reset is accepted until the `OI-SIMFW-71` channel fills the admin pairing entry); Q9 and Q10 answered 2026-11-26 (§14); the design points Q7 and Q8 (§12) answered 2026-11-26 (§15). Nothing is left for the principal in this brief. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED by [the principal](../GLOSSARY.md#the-principal): Q2 and the reset flow on 2026-11-23 (§8); the §8 consequences, Q1, Q3, Q4, Q5 and Q6 on 2026-11-24 (§11). The wire format is specified (2026-11-25, `NP-FW-HUB-001` §4.7, §13 below) and the hub's verifier and the shared core's builder are built (2026-11-29, §16; no reset is accepted until the `OI-SIMFW-71` channel fills the admin pairing entry); Q9 and Q10 answered 2026-11-26 (§14); the design points Q7 and Q8 (§12) answered 2026-11-26 (§15). Nothing is left for the principal in this brief. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#955](https://github.com/stevehickman/NeuroPulse/issues/955)
 
-**From:** NeurOne Firmware Engineering (`OI-PRIV-27` (`NP-PRIV-ANALYSIS-004`) in `docs/status/pending-decisions.md`; firmware privacy review `NP-PRIV-ANALYSIS-004`, Finding H7)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Firmware Engineering (`OI-PRIV-27` (`NP-PRIV-ANALYSIS-004`) in `docs/status/pending-decisions.md`; firmware privacy review `NP-PRIV-ANALYSIS-004`, Finding H7)
 
 **To:** the principal (a wire and design change); Firmware and Software to implement
 
@@ -12,11 +12,11 @@
 
 ## 1. The question
 
-A factory reset now purges what it erases (eMMC SANITIZE after the erases, `REQ-SW02-13`, done in the change that wrote this brief). **Nothing can start one.** `np_factory_reset_execute()` has no caller outside its own tests. No GATT characteristic, no USB-C message and no app screen reaches it. `NP-FW-EMMC-002` §B.3 R-1 and R-2 say "the app issues a signed FACTORY_RESET command" and "the hub verifies the signature". Neither half exists, and no wire format was ever specified.
+A factory reset now purges what it erases ([eMMC](../GLOSSARY.md#emmc) SANITIZE after the erases, `REQ-SW02-13`, done in the change that wrote this brief). **Nothing can start one.** `np_factory_reset_execute()` has no caller outside its own tests. No [GATT](../GLOSSARY.md#gatt) characteristic, no [USB-C](../GLOSSARY.md#usb-c) message and no app screen reaches it. `NP-FW-EMMC-002` §B.3 R-1 and R-2 say "the app issues a signed FACTORY_RESET command" and "the hub verifies the signature". Neither half exists, and no wire format was ever specified.
 
 Plain form: **what is the command, who may send it, and how does the hub know it is genuine and fresh?**
 
-> **2026-11-23: the brief as first written (§2 to §7) treated the helmet as one person's.** It is not: the principal ruled on `OI-PRIV-34` (NP-PRIV-ANALYSIS-004) that helmets are shared, each person's UHDR sealed under their own key (`NP-FW-EMMC-002` §C.8). A factory reset wipes the whole helmet, so it destroys every person's UHDR on it, not one person's. §2 to §7 are kept as written; §8 records the principal's answer, and §9 asks what it leaves open.
+> **2026-11-23: the brief as first written (§2 to §7) treated the helmet as one person's.** It is not: the principal ruled on `OI-PRIV-34` (NP-PRIV-ANALYSIS-004) that helmets are shared, each person's [UHDR](../GLOSSARY.md#uhdr) sealed under their own key (`NP-FW-EMMC-002` §C.8). A factory reset wipes the whole helmet, so it destroys every person's UHDR on it, not one person's. §2 to §7 are kept as written; §8 records the principal's answer, and §9 asks what it leaves open.
 
 This is a decision, not a detail. It adds a path that destroys a person's data on the device. It is a new wire message under `CLAUDE.md` §23, and it decides whose consent an erase needs under §5.1 and §6.0.
 
@@ -29,19 +29,19 @@ Checked on 2026-11-21 against `main` at `49d6c51`.
 | `np_factory_reset_execute()` is called only by `firmware/factory_reset/tests/`. `np_factory_reset_boot_check()` (finishing an interrupted reset) is called at bring-up. | `grep` over the tree; `firmware/hub_control/src/np_hub_control_main.c:599` |
 | R-1/R-2 are comments: "caller already verified the Ed25519-signed FACTORY_RESET command", "this module accepts unconditionally". | `firmware/factory_reset/src/np_factory_reset.c` |
 | R-4 assumes no session is active and does nothing. It is "enforced by the hub layer", and no hub layer exists for it. | same file |
-| The only command path into the hub is the protocol upload (0x0008, BLE with link encryption; USB-C CDC with none). It is reassembled by `np_transport.c` and verified as a session descriptor. | `docs/np_fw_hub_001.md` §2.3, §2.5 |
+| The only command path into the hub is the protocol upload (0x0008, [BLE](../GLOSSARY.md#ble) with link encryption; [USB-C CDC](../GLOSSARY.md#usb-cdc) with none). It is reassembled by `np_transport.c` and verified as a [session descriptor](../GLOSSARY.md#session-protocol). | `docs/np_fw_hub_001.md` §2.3, §2.5 |
 | §B.2 says: user-initiated, "Reset Device" → "Transfer or Sell Device", current biometric plus a two-step confirmation. No app has this screen. The apps' "Erase this computer's data" erases the app's own store, not the helmet, and says so. | `docs/np_fw_emmc_002.md` §B.2; `locales/en.json` `SETTINGS_ERASE_DEVICE_*` |
-| **The BIPA consent text already promises the reset:** EEG data is kept "until I request deletion or perform a factory reset, at which point it is permanently destroyed via hardware-level secure erase (eMMC SANITIZE)", and "use factory reset for full erasure". Until a reset can be started, that promise is not met on a shipped device. | `locales/en.json` `BIPA_STEP4_RELEASE_TEXT` |
-| The warranty owner may be a clinic, institution or purchaser, and is not assumed to be the wearer. The UHDR owner is the user. | `CLAUDE.md` §5.1, §6.0 |
-| "An erase is not a weakening": it destroys what the presence gate protected. | `CLAUDE.md` §5.1 |
-| Erasing the safety MCU's cardiac log on reset is a separate ISO 14971 decision. It is not asked here. | `NP-PRIV-ANALYSIS-004` H5 |
+| **The [BIPA](../GLOSSARY.md#bipa) consent text already promises the reset:** [EEG](../GLOSSARY.md#eeg) data is kept "until I request deletion or perform a factory reset, at which point it is permanently destroyed via hardware-level secure erase (eMMC SANITIZE)", and "use factory reset for full erasure". Until a reset can be started, that promise is not met on a shipped device. | `locales/en.json` `BIPA_STEP4_RELEASE_TEXT` |
+| The [warranty owner](../GLOSSARY.md#warranty-owner) may be a clinic, institution or purchaser, and is not assumed to be the wearer. The UHDR owner is the user. | `CLAUDE.md` §5.1, §6.0 |
+| "An erase is not a weakening": it destroys what the [presence gate](../GLOSSARY.md#presence-gate) protected. | `CLAUDE.md` §5.1 |
+| Erasing the [safety MCU](../GLOSSARY.md#safety-mcu)'s cardiac log on reset is a separate [ISO 14971](../GLOSSARY.md#iso-14971) decision. It is not asked here. | `NP-PRIV-ANALYSIS-004` H5 |
 
 ## 3. Q1: the form of the command
 
 | Option | What it is | Cost | Risk |
 |---|---|---|---|
 | **A. A signed reset blob on the existing upload path** | A new blob type beside the session descriptor, on 0x0008 and the same framing. It carries the device serial, a hub-issued nonce and the request, Ed25519-signed with the same infrastructure. Verified by `np_proto_verify`'s code, then dispatched to the reset instead of the runner. | Moderate: a blob type, a nonce read characteristic, a dispatcher branch, app and simulator support, tests. | One parser serves two kinds of blob, so a type confusion must be impossible by construction (distinct magic, verified before dispatch). |
-| B. A dedicated GATT characteristic | A write-only reset characteristic with its own signed payload. | Similar; also a new UUID in the frozen table (`REQ-SW03-01`). | Two verification paths to keep identical. |
+| B. A dedicated GATT characteristic | A write-only reset characteristic with its own signed payload. | Similar; also a new [UUID](../GLOSSARY.md#uuid) in the frozen table (`REQ-SW03-01`). | Two verification paths to keep identical. |
 | C. USB-C only, with physical presence | The reset is accepted only over a cable. | Lower on BLE. | USB-C CDC has no encryption (§23 gap, `OI-SIMFW-70`), so this path is not conformant until its payload is encrypted. |
 
 **Every option needs:**
@@ -56,7 +56,7 @@ Checked on 2026-11-21 against `main` at `49d6c51`.
 |---|---|---|
 | **A. The person, present (§B.2 as written)** | The app signs only after the person's biometric or passphrase (`docs/np_app_presence_001.md`) and the two-step confirmation. | Matches §5.1: the user owns UHDR, and only the user destroys it. A clinic that owns the warranty cannot reset a wearer's helmet without that wearer. |
 | B. The person or the warranty owner | Either may reset. | A clinic can recover a device from a patient who has left. It also lets an institution destroy a person's health data without the person. That needs your ruling under §6.0. |
-| C. A as default, plus an offline reset | A, plus a physical-presence reset on the helmet (for example a held button at boot). It needs no app, for a device whose owner lost their phone. | It destroys UHDR without the owner's credential. §5.1 says an erase is not a weakening, but the new owner of a stolen device could use it. It is a hardware and IFU change. |
+| C. A as default, plus an offline reset | A, plus a physical-presence reset on the helmet (for example a held button at boot). It needs no app, for a device whose owner lost their phone. | It destroys UHDR without the owner's credential. §5.1 says an erase is not a weakening, but the new owner of a stolen device could use it. It is a hardware and [IFU](../GLOSSARY.md#ifu) change. |
 
 ## 5. Q3: the BIPA text
 
@@ -73,12 +73,12 @@ Until the reset ships, should the consent text keep saying "perform a factory re
 Done in the same change:
 - the corrected command in `NP-FW-EMMC-002` §B.3;
 - `np_emmc_sanitize()` in the bootloader, and the sequence in `np_emmc_sanitize.h` with host tests;
-- R-7a, which purges UHDR, SHDR and Config after their erases (`REQ-SW02-13`).
+- R-7a, which purges UHDR, [SHDR](../GLOSSARY.md#shdr) and Config after their erases (`REQ-SW02-13`).
 
 Still open under `OI-PRIV-27` (`NP-PRIV-ANALYSIS-004`) whatever is decided here:
-- JEDEC JESD84-B51 and the selected part's datasheet read against the command;
+- [JEDEC](../GLOSSARY.md#jedec) JESD84-B51 and the selected part's datasheet read against the command;
 - the 240 s bound (`UC-202`);
-- the application's eMMC transport behind the trapping HALs (`OI-RESET-01`).
+- the application's eMMC transport behind the trapping [HALs](../GLOSSARY.md#hal) (`OI-RESET-01`).
 
 ## 8. Answer received (the principal, 2026-11-23)
 
@@ -163,8 +163,8 @@ Both points are recorded under `OI-PRIV-27` (NP-PRIV-ANALYSIS-004) and are settl
 Q1's answer is now a specification: `NP-FW-HUB-001` §4.7. Nothing is built. In short:
 
 - **A second blob kind on 0x0008**, with its own magic (`"NPHR"`) and version, the device serial, a 16-byte challenge,
-  the signer's Ed25519 public key and one entry per profile on the helmet (the opaque identifier, exported or destroy,
-  and for an exported profile the SHA-256 of the export the app holds), Ed25519-signed.
+  the signer's [Ed25519](../GLOSSARY.md#ed25519) public key and one entry per profile on the helmet (the opaque identifier, exported or destroy,
+  and for an exported profile the [SHA-256](../GLOSSARY.md#sha-256) of the export the app holds), Ed25519-signed.
 - **It reuses the one-time upload challenge decided under `OI-PRIV-31` (NP-PRIV-ANALYSIS-004)**, merged in PR #993
   (option A, `docs/human-input/oi-priv-31-protocol-freshness.md` §5; `NP-FW-HUB-001` §4.2; `REQ-FWHUB-90` covers the
   serial half). §3 of this brief asked for "a hub-issued nonce"; that nonce is the same challenge a descriptor
@@ -187,7 +187,7 @@ Q1's answer is now a specification: `NP-FW-HUB-001` §4.7. Nothing is built. In 
   They are written with the code, with or after per-person profiles (Q6).
 
 **Q9. How does the warranty owner's signing key reach the hub?** The secure channel (`OI-SIMFW-71`, ruled 2026-11-13)
-pairs apps by X25519 keys, used for the session handshake; it has no signing key, and the reset blob must carry a
+pairs apps by [X25519](../GLOSSARY.md#x25519) keys, used for the session handshake; it has no signing key, and the reset blob must carry a
 signature the hub can check on its own (the blob is verified before dispatch, whatever channel carried it).
 
 | Option | What it is | Cost |
@@ -197,7 +197,7 @@ signature the hub can check on its own (the blob is verified before dispatch, wh
 | C. The protocol signing key | Sign the reset as a descriptor is signed | Any app that can sign a protocol can then reset the helmet: no owner role at all. Contradicts §8. Not recommended |
 
 **Q10. Is the warranty owner the admin pairing of `OI-SIMFW-71` Q8?** Q8 gave a clinic hub one admin pairing and did
-not say who holds it; `OI-PRIV-33` (NP-PRIV-ANALYSIS-004) asks the same question for the warranty token. The
+not say who holds it; `OI-PRIV-33` (NP-PRIV-ANALYSIS-004) asks the same question for the [warranty token](../GLOSSARY.md#warranty-token). The
 recommendation is **yes**: the warranty owner registers the helmet (`CLAUDE.md` §6.0) and is the one paired app that
 may remove the others, so the owner's role on the helmet and the admin role are the same thing. If the answer is no,
 the hub needs a separate owner mark on one pairing entry, and a rule for who sets it. Either answer fixes the
@@ -230,7 +230,7 @@ The principal was asked Q7 and Q8 of §12 in plain words, with the options, the 
 The hub side of §13 is built: `NP-FW-HUB-001` §4.7, `REQ-FWHUB-102` and `REQ-FWHUB-101`. The control task routes a blob with the reset magic to its own
 verifier, which runs the ten checks of §4.7.4 in order and, on acceptance, reports it and calls `np_factory_reset_execute()`. The four new refusals are
 reasons 46 (not over encrypted BLE), 47 (not the owner's key), 48 (the profile list is not the helmet's) and 49 (an export not confirmed on this link),
-each with its message in all eleven locales. The export receipts end with the link. The blob is built and signed once in the shared Rust core, and the
+each with its message in all eleven locales. The export receipts end with the link. The blob is built and signed once in the shared [Rust](../GLOSSARY.md#rust) core, and the
 hub's tests read the same vectors.
 
 **What still stops every reset.** The admin pairing entry is filled only by the `OI-SIMFW-71` secure channel, which is not built, so the hub refuses
