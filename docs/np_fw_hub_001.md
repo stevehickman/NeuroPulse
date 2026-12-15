@@ -2614,7 +2614,7 @@ NULL; any other column has a default. *Kind* is how the batch writes the table (
   | Hub kind | Column |
   |---|---|
   | 0, intranasal sleeves | `intranasal_sleeve_uses` |
-  | 1, electrode hydrogel | `electrode_tip_sessions` |
+  | 1, electrode [hydrogel](GLOSSARY.md#hydrogel) | `electrode_tip_sessions` |
   | 2, VNS clip pads | `vns_pad_sessions` |
   | 3, audio cup foam | `audio_cup_sessions` |
 
