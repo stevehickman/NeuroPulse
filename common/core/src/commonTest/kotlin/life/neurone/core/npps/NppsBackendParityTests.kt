@@ -93,7 +93,7 @@ class NppsBackendParityTests {
         val definitions = cases["cases"]!!.jsonObject
         assertTrue(definitions.size >= 22)
         for ((name, case) in definitions) {
-            val blob = NppsCore.compile(case.jsonObject["def"]!!.jsonObject, options(cases, true))
+            val blob = NppsCore.compile(case.jsonObject["def"]!!.jsonObject, options(cases, true)).descriptor
             assertEquals(case.jsonObject["hex"]!!.jsonPrimitive.content, blob.toHex(), name)
             assertEquals(expected[name]!!.jsonPrimitive.content, blob.toHex(), "$name (the file the other runtimes read)")
         }

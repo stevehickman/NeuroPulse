@@ -51,18 +51,17 @@ pub extern "system" fn Java_life_neurone_core_npps_NppsJni_nativeParse<'l>(
     }
 }
 
+/// The compile the apps make: the descriptor and the compiler's warnings, as `api::compile_report_json`'s JSON
+/// (`REQ-NPPS-71` (e)). There is no entry for the descriptor alone, so a warning cannot be dropped on the JVM.
 #[no_mangle]
-pub extern "system" fn Java_life_neurone_core_npps_NppsJni_nativeCompile<'l>(
+pub extern "system" fn Java_life_neurone_core_npps_NppsJni_nativeCompileReport<'l>(
     mut env: JNIEnv<'l>,
     _class: JClass<'l>,
     request: JString<'l>,
-) -> jbyteArray {
+) -> jstring {
     let Some(text) = read(&mut env, &request) else { return std::ptr::null_mut() };
-    match catch_unwind(AssertUnwindSafe(|| api::compile_json(&text))) {
-        Ok(Ok(bytes)) => {
-            let arr: Result<JByteArray, _> = env.byte_array_from_slice(&bytes);
-            arr.map(|a| a.into_raw()).unwrap_or(std::ptr::null_mut())
-        }
+    match catch_unwind(AssertUnwindSafe(|| api::compile_report_json(&text))) {
+        Ok(Ok(out)) => env.new_string(out).map(|s| s.into_raw()).unwrap_or(std::ptr::null_mut()),
         Ok(Err(msg)) => {
             throw(&mut env, &msg);
             std::ptr::null_mut()
