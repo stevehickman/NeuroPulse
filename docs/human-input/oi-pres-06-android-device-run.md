@@ -8,11 +8,11 @@
 
 **GitHub issue:** [#824](https://github.com/stevehickman/NeuroPulse/issues/824)
 
-**What is asked.** Run the Android presence-gate binding on a device at API 29, 30 and 36 and report each result. A pass or a fail with the device, OS version and log line for each box. Nothing here is a decision, and nothing in the repo may act as if it has passed: `OFFER_PRESENCE_GATE` stays `false` until it has (`docs/np_app_presence_001.md` §7).
+**What is asked.** Run the Android presence-gate binding on a device at [API](../GLOSSARY.md#api) 29, 30 and 36 and report each result. A pass or a fail with the device, OS version and log line for each box. Nothing here is a decision, and nothing in the repo may act as if it has passed: `OFFER_PRESENCE_GATE` stays `false` until it has (`docs/np_app_presence_001.md` §7).
 
 **What is known and what is assumed.** The test points come from `docs/np_app_presence_001.md` Rev 9 §6–§7 and `REQ-PRES-01` to `-09`. The steps were written without a device: the Xcode background-task command, what the Files app shows, the behaviour at the end of the 15-second window and the notification behaviour while locked are general knowledge, not checked against the code. Where the result differs, that is a finding.
 
-**What to send back.** Pass or fail per box; device model, OS version and (iOS) Xcode version; the exact prompt type seen; and any log line for a failure. If all of it passes, say so and name who ran it and when, so the open item can be closed in the owning file and logged in `docs/status/completed-decisions.md`. A failure is an open finding: do not flip the flag. Do not include any health data from the device (CLAUDE.md §5).
+**What to send back.** Pass or fail per box; device model, OS version and (iOS) Xcode version; the exact prompt type seen; and any log line for a failure. If all of it passes, say so and name who ran it and when, so the [open item](../GLOSSARY.md#open-item) can be closed in the owning file and logged in `docs/status/completed-decisions.md`. A failure is an open finding: do not flip the flag. Do not include any health data from the device (CLAUDE.md §5).
 
 ## 0. Common set-up (both platforms)
 
@@ -28,7 +28,7 @@
 
 ## 1. Android (OI-PRES-06) — run on API 29, API 30 and API 36
 
-Build: `cd app/android && gradle :app:assembleDebug` (needs SDK + NDK), install with `adb install -r app/build/outputs/apk/debug/*.apk`.
+Build: `cd app/android && gradle :app:assembleDebug` (needs [SDK](../GLOSSARY.md#sdk) + [NDK](../GLOSSARY.md#ndk)), install with `adb install -r app/build/outputs/apk/debug/*.apk`.
 Use three devices or emulators (API 29, 30, 36). Emulators are fine for API behaviour, but run at least one **physical** device for the biometric sensor.
 
 For **each** API level:
@@ -51,7 +51,7 @@ For **each** API level:
 - [ ] **[review 2026-12-06]** Unlock, background the app, set the device clock **back** by an hour, return within 5 minutes → it asks again (`REQ-PRES-11` (c): a clock going backwards locks).
 
 ### 1c. The 15-second window (UC-107)
-**[review 2026-12-06] Corrected.** The first draft expected a second prompt after 15 s. The code does not do that: `AndroidGatedSecretKeyStore.unlock` unwraps the data key once, inside the Keystore's 15-second window, and holds it in memory until the lock closes, so nothing asks again while unlocked. The window only bounds the **first use of the Keystore key after a prompt**: unwrapping at the unlock, and wrapping a new data key the first time one is kept.
+**[review 2026-12-06] Corrected.** The first draft expected a second prompt after 15 s. The code does not do that: `AndroidGatedSecretKeyStore.unlock` unwraps the data key once, inside the [Keystore](../GLOSSARY.md#keystore)'s 15-second window, and holds it in memory until the lock closes, so nothing asks again while unlocked. The window only bounds the **first use of the Keystore key after a prompt**: unwrapping at the unlock, and wrapping a new data key the first time one is kept.
 - [ ] After a successful prompt, use the app for **more than a minute**, reading consent and history → no second prompt, nothing fails to load.
 - [ ] **The first launch after turning the gate on:** the prompt, then the data shows. That unlock moves the values sealed before the gate onto the key made and wrapped when the gate was turned on; if the data is missing or the app shows "could not be unlocked", record the logcat line (`UserNotAuthenticatedException` means the window closed first).
 
@@ -67,7 +67,7 @@ For **each** API level:
 
 ### 1f. Removing the screen lock (key must be lost; backup is the way back)
 - [ ] Remove the screen lock in system settings (set to None). Reopen the app.
-- [ ] Expected: the gate key is **gone**; UHDR data cannot be read; the app does **not** open ungated or unsealed, and writes nothing in the clear (REQ-PRES-09 b).
+- [ ] Expected: the gate key is **gone**; [UHDR](../GLOSSARY.md#uhdr) data cannot be read; the app does **not** open ungated or unsealed, and writes nothing in the clear (REQ-PRES-09 b).
   **[review 2026-12-06] Predicted by reading the code, not run:** with no screen lock the system prompt cannot be shown, so `unlock` answers false and the app stays on its unlock screen with "could not be unlocked". The unlock screen offers no erase, so the only ways on are setting a lock again or Android's own *Clear storage*. Record what the screen says and whether anything else is reachable.
 - [ ] Set a lock again, reopen and unlock. **[review 2026-12-06] Predicted:** the prompt passes, the wrapped key opens under nothing (Android deleted the Keystore key), and the app opens with the earlier health data absent, not as an error, and **since #936 was decided (2026-12-07, `REQ-PRES-09` (d)) shows a notice** that some saved health data could not be opened and the backup brings it back; **OK** dismisses it and it does not return at the next launch. Record what each screen shows.
 - [ ] **Restore from the backup** you made under the recovery code, **more than a minute after the unlock** → data returns. **[review 2026-12-06] Fixed before the run:** the code predicted this to fail (the first write made the new data key, and the Keystore lets the wrapping key be used only within 15 s of the prompt, `UC-107`). `AndroidGatedSecretKeyStore.unlock` now makes and wraps the data key at the unlock when there is none. If the restore fails, record the logcat line (`UserNotAuthenticatedException` means the fix did not hold).
@@ -77,7 +77,7 @@ For **each** API level:
 - [ ] **Erase** (Settings → erase) → device returns to factory state; after that the gate is **Off** again (OI-PRES-10), and a new run starts clean.
 
 ### 1h. What must still work while locked (device tier, REQ-PRES-05)
-- [ ] With the app locked: a consumable reminder notification still fires; the fleet/warranty upload still runs when the warranty owner consented in the past (the device-tier list in NP-APP-PRESENCE-001 §4; `REQ-SHDR-10` (l)).
+- [ ] With the app locked: a consumable reminder notification still fires; the fleet/warranty upload still runs when the [warranty owner](../GLOSSARY.md#warranty-owner) consented in the past (the [device-tier](../GLOSSARY.md#device-tier) list in NP-APP-PRESENCE-001 §4; `REQ-SHDR-10` (l)).
 - [ ] Nothing about the person (consent, history, profiles) is shown while locked.
 
 ### 1i. Record

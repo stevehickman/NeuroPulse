@@ -2,9 +2,9 @@
 
 **Status:** DRAFT, working text for end users.
 
-**Audience:** warranty owners and users of an Android phone (Android 10 or later). Installing the app is `install-guide.md`; this is what to do after it is on the phone.
+**Audience:** [warranty owners](../GLOSSARY.md#warranty-owner) and users of an Android phone (Android 10 or later). Installing the app is `install-guide.md`; this is what to do after it is on the phone.
 
-**Where things stand.** The app is a **test build** that has not been signed by NeurOne and has not been run on every device it is meant for.
+**Where things stand.** The app is a **test build** that has not been signed by [NeurOne](../GLOSSARY.md#neurone) and has not been run on every device it is meant for.
 Any step below written as "expected" is general knowledge about an Android phone, not something checked on a real one. If a step does not work as
 written, that is useful news: tell the person who gave you the build, in words, and never send health data.
 
@@ -15,7 +15,7 @@ written, that is useful news: tell the person who gave you the build, in words, 
 
 ## First start
 
-Open NeurOne. It does not ask for any permission at launch. Bluetooth is asked only when you first connect a hub, and notifications
+Open NeurOne. It does not ask for any permission at launch. [Bluetooth](../GLOSSARY.md#bluetooth) is asked only when you first connect a hub, and notifications
 (Android 13 and later) only when a reminder first needs them. If you say no, the app explains what stops working and carries on; you can
 grant it later in **Settings → Apps → NeurOne → Permissions**.
 
@@ -23,7 +23,7 @@ grant it later in **Settings → Apps → NeurOne → Permissions**.
 
 1. **Age gate.** The app asks first. Failing it blocks the rest.
 2. **Biometric release.** A screen says what NeurOne will never do. You can **decline**, and the app stays usable without it.
-3. **Research consent.** Two screens. Nothing is switched on for you: choosing every research area is **not** blanket consent,
+3. **Research consent.** Two screens. Nothing is switched on for you: choosing every research area is **not** [blanket consent](../GLOSSARY.md#blanket-consent),
    and you can say no to all of it. Withdrawing later stops only what you withdraw; withdrawing blanket consent stops all research.
 4. **The five tabs:** Session, History, Consumables, Privacy and Settings.
 5. **Connecting your hub** (needs a hub; the app works without one): Settings, device setup, **Connect Hub**. On Android 12 and later the phone asks to allow **Nearby devices** once; allow it. **On Android 10 and 11 the app cannot scan for a hub, by design** (a scan there needs a location permission, which the app does not ask for), and says so; use the app without a hub on those versions.

@@ -3,8 +3,10 @@
  * Document: NP-FW-HD-001 Rev 1 §7
  *
  * Programs the 21-ch tACS driver with independent DC currents for HD-tDCS.
- * Safety MCU owns all enable GPIO.  This module manages the ramp state machine
- * and tracks charge density for display and UHDR.
+ * Safety MCU owns all enable GPIO.  This module manages the ramp state machine,
+ * integrates the charge each electrode carries, stops the session at the DC
+ * session ceiling's trip point (§7.4, REQ-FWHD-01), and reports the charge for
+ * display and UHDR.
  *
  * Current ramp: linear from 0 → target over NP_HD_RAMP_DURATION_S (30 s),
  * hold, then linear from target → 0 over 30 s.
@@ -58,6 +60,50 @@ static void platform_safety_mcu_request_enable(const uint8_t *driver_channels,
 static void platform_safety_mcu_disable(void)
 {
     /* Platform HAL: send SPI command to safety MCU to withdraw enable.        */
+}
+
+/* ── Halt and session charge ─────────────────────────────────────────────────── */
+
+/* Every driver channel off, the enable withdrawn, and the model's currents zero.  The phase is the caller's: a stop
+ * that ends a session sets NP_HD_STIM_DONE, a fault leaves NP_HD_STIM_FAULT, which is how np_hd_session tells an abort
+ * from a completion.  np_hd_stim_stop() used to be the fault path too, and its DONE overwrote the FAULT, so a charge
+ * trip or a refused enable reached the session as a normal end. */
+static void hd_halt(np_hd_stim_ctx_t *ctx)
+{
+    platform_driver_all_off();
+    platform_safety_mcu_disable();
+    for (uint8_t i = 0U; i < ctx->n_elec; i++) {
+        ctx->elec[i].actual_current_ua = 0;
+    }
+}
+
+/* Bring each electrode's session charge up to now_ms.  The driver has held the current the last tick set since that
+ * tick, so the charge over the interval is that current's magnitude times its length: µA × ms = nC, exact in integers
+ * as np_charge_monitor.c counts it.  Called in every phase that carries current, the ramps included, because the
+ * ceiling is a session total (CLAUDE.md §3). */
+static void hd_charge_accumulate(np_hd_stim_ctx_t *ctx, uint32_t now_ms)
+{
+    uint32_t dt_ms = now_ms - ctx->charge_at_ms;
+    for (uint8_t i = 0U; i < ctx->n_elec; i++) {
+        int32_t  ua  = ctx->elec[i].actual_current_ua;
+        uint32_t mag = (ua < 0) ? (0U - (uint32_t)ua) : (uint32_t)ua;
+        ctx->charge_nc[i] += (uint64_t)mag * (uint64_t)dt_ms;
+        ctx->elec[i].charge_ua_s = (float)ctx->charge_nc[i] / 1000.0f;   /* nC → µC = µA·s */
+    }
+    ctx->charge_at_ms = now_ms;
+}
+
+/* True once any electrode's session charge has reached the trip point, 95 % of the DC session ceiling on its area
+ * (NP_HD_CHARGE_TRIP_NC, np_hd_config.h; the 95 % is UC-381, OI-FMEA-08).  Every electrode is the same 3.5 mm pellet,
+ * so one budget serves them all. */
+static bool hd_charge_reached_trip(const np_hd_stim_ctx_t *ctx)
+{
+    for (uint8_t i = 0U; i < ctx->n_elec; i++) {
+        if (ctx->charge_nc[i] >= NP_HD_CHARGE_TRIP_NC) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /* ── Lifecycle ───────────────────────────────────────────────────────────────── */
@@ -187,6 +233,13 @@ np_hd_status_t np_hd_stim_start(np_hd_stim_ctx_t *ctx,
     ctx->target_ua   = anode_current_ua;
     ctx->duration_s  = duration_s;
 
+    /* The session charge starts at zero, from now (§7.4). */
+    for (uint8_t i = 0U; i < NP_HD_RING_ELECTRODE_COUNT; i++) {
+        ctx->charge_nc[i]        = 0U;
+        ctx->elec[i].charge_ua_s = 0.0f;
+    }
+    ctx->charge_at_ms = now_ms;
+
     /* Steady phase end time.                                                    */
     ctx->steady_end_ms = now_ms + (total_ms - ramp_ms);
 
@@ -210,12 +263,8 @@ void np_hd_stim_stop(np_hd_stim_ctx_t *ctx)
     if (!ctx) {
         return;
     }
-    platform_driver_all_off();
-    platform_safety_mcu_disable();
+    hd_halt(ctx);
     ctx->phase = NP_HD_STIM_DONE;
-    for (uint8_t i = 0U; i < ctx->n_elec; i++) {
-        ctx->elec[i].actual_current_ua = 0;
-    }
 }
 
 /* ── Tick — ramp state machine ───────────────────────────────────────────────── */
@@ -227,12 +276,24 @@ void np_hd_stim_tick(np_hd_stim_ctx_t *ctx, uint32_t now_ms)
     }
 
     if (ctx->phase == NP_HD_STIM_FAULT) {
-        np_hd_stim_stop(ctx);
+        /* Hold the fault: everything off, and the phase left FAULT for np_hd_session to abort on. */
+        hd_halt(ctx);
         return;
     }
 
     /* Guard: if safety MCU grant has not arrived yet, hold at 0. */
     if (!ctx->safety_mcu_granted && ctx->phase == NP_HD_STIM_RAMP_UP) {
+        return;
+    }
+
+    /* Session charge (§7.4, REQ-FWHD-01): count what flowed since the last tick, in every phase that carries current,
+     * then stop at the trip point before the state machine sets the next current.  This replaced a check, in the steady
+     * phase only, that took µA × ms ÷ 10⁹ (coulombs) for µC and compared it with the 40 µC/cm² per-phase ceiling. */
+    hd_charge_accumulate(ctx, now_ms);
+    if (hd_charge_reached_trip(ctx)) {
+        hd_halt(ctx);
+        ctx->phase = NP_HD_STIM_FAULT;
+        ctx->fault = NP_HD_ERR_CHARGE_LIMIT;
         return;
     }
 
@@ -265,18 +326,9 @@ void np_hd_stim_tick(np_hd_stim_ctx_t *ctx, uint32_t now_ms)
     }
 
     case NP_HD_STIM_STEADY: {
-        /* Monitor charge density. */
-        float charge_uc = (float)ctx->target_ua * (float)elapsed / 1.0e9f;
-        float density   = charge_uc / NP_HD_ELECTRODE_AREA_CM2;
-        if (density >= NP_HD_MAX_CHARGE_DENSITY_UC_CM2 * 0.95f) {
-            ctx->phase = NP_HD_STIM_FAULT;
-            np_hd_stim_stop(ctx);
-            return;
-        }
-
-        /* Accumulate charge for UHDR. */
-        ctx->elec[0].charge_ua_s += (float)ctx->target_ua * 0.1f;  /* per 100 ms tick */
-
+        /* The current holds at target.  Its charge is counted and checked above, as in every phase; the UHDR total is
+         * that same count, no longer target × 0.1 s added per tick, which assumed the 100 ms period and left out the
+         * ramps. */
         if (now_ms >= ctx->steady_end_ms) {
             ctx->phase          = NP_HD_STIM_RAMP_DOWN;
             ctx->phase_start_ms = now_ms;
@@ -337,6 +389,7 @@ void np_hd_stim_safety_mcu_response(np_hd_stim_ctx_t *ctx,
         ctx->safety_mcu_granted = granted;
         if (!granted) {
             ctx->phase = NP_HD_STIM_FAULT;
+            ctx->fault = NP_HD_ERR_SAFETY_REJECTED;
         }
     }
 
@@ -357,12 +410,13 @@ float np_hd_stim_anode_charge_ua_s(const np_hd_stim_ctx_t *ctx)
     return ctx ? ctx->elec[0].charge_ua_s : 0.0f;
 }
 
-float np_hd_stim_charge_density_uc_cm2(const np_hd_stim_ctx_t *ctx)
+float np_hd_stim_charge_density_mc_cm2(const np_hd_stim_ctx_t *ctx)
 {
     if (!ctx) {
         return 0.0f;
     }
-    return ctx->elec[0].charge_ua_s / (NP_HD_ELECTRODE_AREA_CM2 * 1000.0f);
+    /* nC ÷ 10⁶ = mC, over area_mcm2 ÷ 1000 = cm²: charge_nc ÷ (1000 × area_mcm2). */
+    return (float)ctx->charge_nc[0] / (1000.0f * (float)NP_HD_ELECTRODE_AREA_MCM2);
 }
 
 np_hd_status_t np_hd_stim_get_electrode_states(const np_hd_stim_ctx_t *ctx,

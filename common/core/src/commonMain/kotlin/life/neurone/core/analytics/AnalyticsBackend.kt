@@ -15,4 +15,11 @@ interface AnalyticsBackend {
      * whether or not [configure] has run in this process: events sent in an earlier run are still held under it (`OI-PRIV-08` (1)).
      */
     val distinctId: String? get() = null
+
+    /**
+     * Returns once no event this backend sent is still in flight: each has been answered, had no answer, or was cancelled by
+     * [reset]. The gate calls it after [reset] and before it asks the erasure relay about the ID, so no event under the ID reaches
+     * the vendor after the relay's delete (`REQ-SW03-19` (i)). A backend that sends nothing in the background has nothing to wait for.
+     */
+    suspend fun awaitCaptures() {}
 }

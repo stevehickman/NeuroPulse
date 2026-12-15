@@ -37,6 +37,13 @@ fn ok(ty: &str, p: Value) -> Vec<u8> {
     params(&blob).to_vec()
 }
 
+/// As [`ok`], in a session of `seconds`: an rTMS block's pulses must fit the time it runs (REQ-NPPS-70).
+fn ok_in(ty: &str, p: Value, seconds: f64) -> Vec<u8> {
+    let req = request(ty, p.clone(), json!({ "intervalOnSeconds": 0 }), seconds);
+    let blob = compile_json(&req.to_string()).unwrap_or_else(|e| panic!("{ty} {p} must compile in {seconds} s: {e}"));
+    params(&blob).to_vec()
+}
+
 fn u16_at(p: &[u8], at: usize) -> u16 {
     u16::from_le_bytes([p[at], p[at + 1]])
 }
@@ -124,7 +131,8 @@ fn a_tdcs_ramp_under_30_seconds_or_missing_is_refused_not_lengthened() {
 // @verifies REQ-NPPS-33#a
 #[test]
 fn a_tms_frequency_pulse_count_or_interval_the_field_cannot_carry_is_refused_not_capped() {
-    let p = ok("tms", tms("rTMS", 65.535, 65535.0));
+    // 65,535 pulses at 65.535 Hz take 1,000 s, so the session is that long: an rTMS block's pulses must fit (REQ-NPPS-70).
+    let p = ok_in("tms", tms("rTMS", 65.535, 65535.0), 1000.0);
     // The frequency is 32 bits (OI-UINT16-01): 65.536 Hz and 66 Hz are carried, and only a value past 32 bits is refused.
     assert_eq!(u32_at(&p, 2), 65535);
     assert_eq!(u32_at(&p, 7), 65535);
@@ -133,16 +141,19 @@ fn a_tms_frequency_pulse_count_or_interval_the_field_cannot_carry_is_refused_not
     assert_eq!(u32_at(&ok("tms", tms("iTBS", 66.0, 600.0)), 2), 66000);
     refused(compile("tms", tms("rTMS", 4294967.296, 600.0)), &["TMS", "frequencyHz 4294967.296 Hz", "0–4294967.295 Hz"]);
     refused(compile("tms", tms("iTBS", 4294968.0, 600.0)), &["frequencyHz 4294968 Hz", "0–4294967.295 Hz"]);
-    // pulse_count is 32 bits (OI-UINT16-01): 65536 is carried, and only a value past 32 bits is refused.
-    assert_eq!(u32_at(&ok("tms", tms("rTMS", 10.0, 65536.0)), 7), 65536);
-    assert_eq!(u32_at(&ok("tms", tms("rTMS", 10.0, 4294967295.0)), 7), 4294967295);
+    // pulse_count is 32 bits (OI-UINT16-01): 65536 is carried, and only a value past 32 bits is refused. The count is carried
+    // the same whatever the protocol, so it is tested on theta burst, whose pulses are not measured against the session: 4,294,967,295
+    // rTMS pulses at 10 Hz take longer than any session the descriptor can carry (REQ-NPPS-70).
+    assert_eq!(u32_at(&ok("tms", tms("iTBS", 10.0, 65536.0)), 7), 65536);
+    assert_eq!(u32_at(&ok("tms", tms("iTBS", 10.0, 4294967295.0)), 7), 4294967295);
     refused(compile("tms", tms("rTMS", 10.0, 4294967296.0)), &["TMS", "pulseCount 4294967296", "0–4294967295"]);
     refused(compile("tms", tms("rTMS", 10.0, 10.5)), &["pulseCount 10.5"]);
     refused(compile("tms", tms("rTMS", 10.0, -1.0)), &["pulseCount -1"]);
     // rTMS: the interval is one period. 0.016 Hz is 62500 ms and fits; 0.015 Hz is 66667 ms and does not; it used to be
     // computed at 0.1 Hz whatever was authored below that.
-    assert_eq!(u16_at(&ok("tms", tms("rTMS", 0.016, 600.0)), 11), 62500);
-    assert_eq!(u16_at(&ok("tms", tms("rTMS", 0.05, 600.0)), 11), 20000);
+    // As many pulses as fit the 600 s session at each rate (REQ-NPPS-70): 9 at 0.016 Hz, 30 at 0.05 Hz.
+    assert_eq!(u16_at(&ok("tms", tms("rTMS", 0.016, 9.0)), 11), 62500);
+    assert_eq!(u16_at(&ok("tms", tms("rTMS", 0.05, 30.0)), 11), 20000);
     refused(compile("tms", tms("rTMS", 0.015, 600.0)), &["TMS", "frequencyHz 0.015 Hz", "inter-train interval", "65535 ms"]);
     refused(compile("tms", tms("rTMS", 0.0, 600.0)), &["frequencyHz 0 Hz", "inter-train interval"]);
     // A missing frequency or pulse count used to be written as 65535.
@@ -212,7 +223,7 @@ fn a_pbm_frequency_the_code_byte_cannot_carry_is_refused_not_wrapped() {
 // @verifies REQ-NPPS-33#b
 #[test]
 fn a_time_the_millisecond_field_cannot_carry_is_refused_not_wrapped() {
-    let bes = json!({ "frequencyHz": 10, "intensityMilliamps": 1, "waveform": "sine" });
+    let bes = json!({ "frequencyHz": 10, "intensityMilliamps": 1, "waveform": "sinusoidal" });
     // These sessions are longer than the long-session level, so each carries that acknowledgement (`SWR-SS-02`); the test is
     // about the width of the field, not about the gate.
     let run = |interval: Value, seconds: f64| {
@@ -323,14 +334,14 @@ const SHARED_H: &str = "common/include/np_shared_constants.h";
 fn a_value_at_each_hub_limit_compiles_to_a_register_the_hub_admits_and_one_step_over_is_refused() {
     // BES / tACS amplitude: np_cmd_limits_check refuses amplitude_ua > STIM_MAX_AMP_BES_UA.
     let bes_max = hub_const(LIMITS_H, "STIM_MAX_AMP_BES_UA");
-    let bes = |ua: u32| json!({ "frequencyHz": 10, "intensityMilliamps": f64::from(ua) / 1000.0, "waveform": "sine" });
-    assert_eq!(u32::from(u16_at(&ok("bes_tacs", bes(bes_max)), 3)), bes_max);
+    let bes = |ua: u32| json!({ "frequencyHz": 10, "intensityMilliamps": f64::from(ua) / 1000.0, "waveform": "sinusoidal" });
+    assert_eq!(u32::from(u16_at(&ok("bes_tacs", bes(bes_max)), 4)), bes_max);   // [site_a, site_b, freq, amp, ...]
     refused(compile("bes_tacs", bes(bes_max + 1)), &["BES/tACS", "intensityMilliamps"]);
 
     // tDCS current and ramp: refuses current_ua > STIM_MAX_AMP_TDCS_UA or ramp_s < STIM_MIN_RAMP_S.
     let (tdcs_max, ramp_min) = (hub_const(LIMITS_H, "STIM_MAX_AMP_TDCS_UA"), hub_const(SHARED_H, "NP_TDCS_MIN_RAMP_S"));
     let p = ok("tdcs", tdcs(f64::from(tdcs_max) / 1000.0, json!(ramp_min)));
-    assert_eq!(u32::from(u16_at(&p, 1)), tdcs_max);
+    assert_eq!(u32::from(u16_at(&p, 2)), tdcs_max);   // [anode, cathode, current, ramp, area]
     assert_eq!(u32::from(u16_at(&p, 4)), ramp_min);
     refused(compile("tdcs", tdcs(f64::from(tdcs_max + 1) / 1000.0, json!(ramp_min))), &["tDCS", "intensityMilliamps"]);
     refused(compile("tdcs", tdcs(1.0, json!(ramp_min - 1))), &["tDCS", "rampSeconds"]);
@@ -432,5 +443,5 @@ fn irlt_is_refused_not_sent_as_another_mode() {
 fn a_missing_or_unknown_visual_mode_is_refused_not_sent_as_photic() {
     // Both used to be written as mode 0, photic driving.
     refused(compile("visual_stimulation", visual_mode(Value::Null, false)), &["Visual", "mode \"\"", "not given a mode"]);
-    refused(compile("visual_stimulation", visual_mode(json!("combined"), false)), &["mode \"combined\"", "binocular, emdr or retinal_pbm"]);
+    refused(compile("visual_stimulation", visual_mode(json!("combined"), false)), &["mode 'combined'", "binocular, emdr, retinal_pbm or irlt"]);
 }

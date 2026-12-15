@@ -2,10 +2,10 @@
 
 **Status:** DRAFT, not sent.
 
-**From:** a Claude Code session working for the principal (2026-11-11).
+**From:** a Claude Code session working for [the principal](../GLOSSARY.md#the-principal) (2026-11-11).
 
 **To:** the safety
-MCU's owner (not yet named), with Risk.
+[MCU](../GLOSSARY.md#mcu)'s owner (not yet named), with Risk.
 
 **GitHub issue:** [#826](https://github.com/stevehickman/NeuroPulse/issues/826)
 
@@ -22,7 +22,7 @@ After an independent-watchdog reset with a fault in the latch (status 0x85, slot
 |---|---|---|
 | First reply after the reset | Status 0x01 (generic `FAULT`), slot 0xFF. `main()` sets only the `FAULT` bit and never reads the latched slot or status into the state | `np_safety_main.c`: "report it on first heartbeat reply", "the preserved latch data (fault slot + specific status bits)" |
 | Second loop iteration onward | `np_fault_latch_commit()` writes the generic state over the latch, so the slot and status bits are gone from the latch too | `np_fault_latch.c`: a fault that triggers a reset "will persist until the app explicitly clears it" |
-| Clearing | Only a power-on reset. `np_fault_latch_clear()` has no caller. `np_session_sig_reenable()` clears only slot 0xFD, and the restored slot is 0xFF | `NP-SW-001` SW01-M08: "requires explicit app clear". `NP-FMEA-001` FMEA-M08-01: cleared only by `np_fault_clear()` "which requires explicit validated app command via signed session protocol"; "fault state also persisted in backup register" |
+| Clearing | Only a power-on reset. `np_fault_latch_clear()` has no caller. `np_session_sig_reenable()` clears only slot 0xFD, and the restored slot is 0xFF | `NP-SW-001` SW01-M08: "requires explicit app clear". `NP-FMEA-001` FMEA-M08-01: cleared only by `np_fault_clear()` "which requires explicit validated app command via signed [session protocol](../GLOSSARY.md#session-protocol)"; "fault state also persisted in backup register" |
 
 The outcome is fail-closed: every channel is withheld until power is removed. What is lost is the diagnosis (which
 fault), and what does not exist is the clear path that SW01-M08 and FMEA-M08-01 describe. There is no backup register
@@ -42,7 +42,7 @@ either: the headset has no battery (CLAUDE.md §4.5; the same finding as FMEA-M0
 | Option | What it means | Cost |
 |---|---|---|
 | **A. Power-on only (as built)** | The recovery is "unplug the headset", and the documents say so | SW01-M08's description and FMEA-M08-01's control are re-derived on what exists (as FMEA-M05-06 was at Rev 8). The app needs a message that says to unplug. In a clinic, a unit that faults is out of use until someone does |
-| **B. A signed clear command** | The control FMEA-M08-01 describes: a new SPI command, verified with the session key, that calls `np_fault_latch_clear()` | New Class C code and a new command to certify. Which faults it may clear must be listed (a clock fault or a key CRC fault must not be clearable). An app path that clears a safety latch is the thing CLAUDE.md §4.2 is wary of |
+| **B. A signed clear command** | The control FMEA-M08-01 describes: a new [SPI](../GLOSSARY.md#spi) command, verified with the session key, that calls `np_fault_latch_clear()` | New Class C code and a new command to certify. Which faults it may clear must be listed (a clock fault or a key [CRC](../GLOSSARY.md#crc) fault must not be clearable). An app path that clears a safety latch is the thing CLAUDE.md §4.2 is wary of |
 | **C. Per-slot rules** | Some slots clear at a session start (as 0xFD does), others at power-on only | A table to decide slot by slot; overlaps `OI-SIMFW-33` |
 
 **Recommendation: Q1 A (slot only, with both traps closed), Q2 A.** Reporting the slot costs little and is what the code
@@ -51,7 +51,7 @@ Class C latch; the persistent latch the principal chose for `OI-SIMFW-27` (Q8 C)
 be cleared by a person. FMEA-M08-01 must be re-derived whichever is chosen, because the control it scores does not
 exist.
 
-**Two design inputs also bear on this.** `NP-DT-001` `DI-SAFE-02` ("fault latch requires explicit clear") and
+**Two [design inputs](../GLOSSARY.md#design-input) also bear on this.** `NP-DT-001` `DI-SAFE-02` ("[fault latch](../GLOSSARY.md#fault-latch) requires explicit clear") and
 `DI-SAFE-09` ("any safety cutoff latches the fault state; explicit app confirmation + repeat impedance check required
 to re-enable") state a latch with an explicit clear for every safety cutoff. No explicit clear exists in the firmware
 for any fault except the cardiac cutoff. How those two inputs should read is asked once, as Q9 of

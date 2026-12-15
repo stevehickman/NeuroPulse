@@ -3,43 +3,34 @@ package life.neurone.core.ota
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import life.neurone.core.models.FirmwareVersion
-import life.neurone.core.net.HttpRequest
-import life.neurone.core.net.HttpTransport
 
-// Ported from the FirmwareUpdateService and the OTAModels manifest and image models of the retired SwiftUI app, OI-UI-KMP-05.
+// Ported from the OTAModels manifest and image models of the retired SwiftUI app, OI-UI-KMP-05.
 //
-// Privacy design (NP-PRIV-REM-001): the manifest request carries no device id, user id, firmware version or any
-// user-correlated datum, so the server sees the same request from every client and cannot tell devices or users apart. The
-// image URL is the canonical static path derived from a validated version string: no presigned, personalised or expiring
-// URL. The User-Agent is a static string. The host is certificate-pinned by the transport it is given, so a manifest cannot be
-// substituted to suppress a security update; the hub independently verifies the Ed25519 signature of the image either way.
+// Firmware travels inside the app release (the user's ruling B, 2026-12-10, `OI-OTA-01`;
+// `docs/human-input/oi-priv-106-recall-block-design.md` §14.1). On a host distributed through an app store (Android, iOS) the
+// update reads its manifest and image from the app's own bundle ([BundledFirmwareSource]) and fetches nothing, so no NeurOne
+// server sees the device at update time, a device that installed the release can update a helmet with no connection, and the
+// version the app offers cannot drift from the image it sends. The helmet's bootloader verifies every image's Ed25519 signature
+// and rollback floor whatever carried it (`REQ-SW02-15`); the app also refuses an image whose manifest names a signing key it does
+// not trust ([FirmwareConfig.TRUSTED_KEY_FINGERPRINTS]). The firmware host, its certificate pins and the network fetch this
+// file held before are removed (`UC-102`). The desktop and the browser have no source until their delivery is settled.
 
-/** Where the firmware is distributed from, and what the app trusts about it. */
+/** What the app trusts about an image. */
 object FirmwareConfig {
-    /** `firmware.neurone.ai` is a placeholder until the domain, the CDN and the signing key exist (`UC-102`). */
-    const val HOST = "firmware.neurone.ai"
-    const val MANIFEST_URL = "https://$HOST/manifest.json"
-    const val USER_AGENT = "NeurOne-OTA/1.0"
-
-    fun imageUrl(version: FirmwareVersion): String = "https://$HOST/firmware/main-$version.npfw"
-
-    // PLACEHOLDERS — replace with the production SPKI SHA-256 pins of the firmware host's certificates (a primary and a
-    // backup, so a key can be rotated without a forced app update) before the first release. While they stand, no connection to
-    // the host verifies, so no manifest and no image is ever taken (the safe direction).
-    val PINNED_SPKI_HASHES: List<String> = listOf(
-        "sha256/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-        "sha256/BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=",
-    )
-
-    // PLACEHOLDER — the fingerprint of the manufacturing root key in the bootloader, in lower-case hex. An image whose manifest
-    // names another key is never sent to the hub (ISC-113). Replace at secure build time.
+    // PLACEHOLDER — the fingerprint of the manufacturing root key in the bootloader, in lower-case hex (`UC-330`). An image whose
+    // manifest names another key is never sent to the hub (ISC-113). Replace at secure build time.
     val TRUSTED_KEY_FINGERPRINTS: Set<String> = setOf("4e455550deadbeef")
-
-    const val MANIFEST_TIMEOUT_SECONDS = 30
-    const val IMAGE_TIMEOUT_SECONDS = 300
 }
 
-/** The manifest the distribution endpoint serves. */
+/** Where an app release keeps the firmware it carries, relative to the bundle's root (Android assets, the iOS main bundle). */
+object BundledFirmware {
+    const val MANIFEST = "firmware/manifest.json"
+
+    /** The main processor's image of [version]: a name built from a parsed version only, so no other path can be named. */
+    fun imagePath(version: FirmwareVersion): String = "firmware/main-$version.npfw"
+}
+
+/** The manifest an app release carries beside its image. */
 @Serializable
 data class FirmwareManifest(
     val version: String,
@@ -75,37 +66,46 @@ data class FirmwareImage(
 
 class FirmwareUpdateException(message: String) : Exception(message)
 
+/**
+ * Where an update's manifest and image come from. The names are the network source's, which is removed: [BundledFirmwareSource],
+ * the only production source, reads both from the app's own bundle and sends nothing anywhere.
+ */
 interface FirmwareUpdateProviding {
     suspend fun fetchManifest(): FirmwareManifest
     suspend fun downloadFirmware(version: String, expectedSizeBytes: Int): ByteArray
 }
 
-/** The production source: a GET through the host's pinned transport. Every failure is a [FirmwareUpdateException]. */
-class FirmwareUpdateService(private val transport: HttpTransport) : FirmwareUpdateProviding {
+/** A file the app carries in its own bundle, by its path from the bundle's root; null when the bundle holds none of that name. */
+fun interface AppBundleFiles {
+    fun read(path: String): ByteArray?
+}
 
+/** The production source on Android and iOS: the manifest and image the app release carries. Every failure is a [FirmwareUpdateException]. */
+class BundledFirmwareSource(private val files: AppBundleFiles) : FirmwareUpdateProviding {
+
+    /** The manifest the release carries. A release that carries no firmware has none, and the screen then says updates are unavailable. */
     override suspend fun fetchManifest(): FirmwareManifest {
-        val answer = transport.post(get(FirmwareConfig.MANIFEST_URL, FirmwareConfig.MANIFEST_TIMEOUT_SECONDS))
-            ?: throw FirmwareUpdateException("no answer")
-        if (answer.status != 200) throw FirmwareUpdateException("HTTP ${answer.status}")
+        val bytes = read(BundledFirmware.MANIFEST) ?: throw FirmwareUpdateException("this app carries no firmware")
         return try {
-            JSON.decodeFromString(FirmwareManifest.serializer(), answer.body.decodeToString())
+            JSON.decodeFromString(FirmwareManifest.serializer(), bytes.decodeToString())
         } catch (e: Exception) {
             throw FirmwareUpdateException("malformed manifest")
         }
     }
 
+    /** The image of [version], refused unless the version parses and the image is exactly the size its manifest gives. */
     override suspend fun downloadFirmware(version: String, expectedSizeBytes: Int): ByteArray {
         val parsed = FirmwareVersion.parse(version) ?: throw FirmwareUpdateException("invalid version")
-        val answer = transport.post(get(FirmwareConfig.imageUrl(parsed), FirmwareConfig.IMAGE_TIMEOUT_SECONDS))
-            ?: throw FirmwareUpdateException("no answer")
-        if (answer.status != 200) throw FirmwareUpdateException("HTTP ${answer.status}")
-        if (answer.body.size != expectedSizeBytes) throw FirmwareUpdateException("size mismatch")
-        return answer.body
+        val bytes = read(BundledFirmware.imagePath(parsed)) ?: throw FirmwareUpdateException("no image for that version")
+        if (bytes.size != expectedSizeBytes) throw FirmwareUpdateException("size mismatch")
+        return bytes
     }
 
-    private fun get(url: String, timeoutSeconds: Int) = HttpRequest(
-        url, mapOf("User-Agent" to FirmwareConfig.USER_AGENT), ByteArray(0), method = "GET", timeoutSeconds = timeoutSeconds,
-    )
+    private fun read(path: String): ByteArray? = try {
+        files.read(path)
+    } catch (e: Exception) {
+        throw FirmwareUpdateException("the bundle could not be read")
+    }
 
     private companion object {
         val JSON = Json { ignoreUnknownKeys = true }

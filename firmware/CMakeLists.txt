@@ -51,7 +51,6 @@
 #                                 src/np_zone_announce.c and docs/superseded/np_fw_za_001.md.
 #   firmware/sloreta_hdtdcs/  — sLORETA-guided HD-tDCS (T2)
 #   firmware/cervical_vns/    — Cervical VNS main-processor side (T2)
-#   firmware/anon/            — Research anonymisation Scratch encryption
 #   firmware/edf/             — EDF+ privacy header writer/validator
 #   firmware/factory_reset/   — Device factory reset (eMMC SANITIZE + TRNG)
 #   firmware/uhdr_key/        — Two-layer UHDR key scheme (UKMD + WKMD)
@@ -70,12 +69,17 @@
 #   firmware/vendor/mcux_sdk/ — vendored MCUX SDK 2.16.0 MIMXRT1062 device
 #                                 layer SOUP (NP-SW-001 §9.4, OI-SWCI-20):
 #                                 device header, SystemInit, GCC startup.
-#   firmware/platform/        — the SW-02 platform layer.  93 symbols, every
-#                                 one a TRAP rather than a driver: it halts,
+#   firmware/platform/        — the SW-02 platform layer.  A TRAP for every
+#                                 seam the device does not drive yet: it halts,
 #                                 which stops the SPI heartbeat, which makes
-#                                 the safety MCU cut all stimulation.  Its
-#                                 purpose is to make the driver gap countable,
-#                                 not to stand in for drivers.
+#                                 the safety MCU cut all stimulation.  The
+#                                 count is NP_SW02_PLATFORM_SYMBOL_COUNT in
+#                                 np_sw02_platform_hal.h, asserted by
+#                                 cmake/np_platform_census.cmake; the driven
+#                                 seams (np_platform_emmc.c, np_platform_trng.c)
+#                                 are outside it.  Its purpose is to make the
+#                                 driver gap countable, not to stand in for
+#                                 drivers.
 #   firmware/application/     — np_application.elf, the SW-02 image the
 #                                 bootloader stages into OCRAM.  IT LINKS; IT
 #                                 DOES NOT RUN, and says so in a string inside
@@ -84,7 +88,6 @@
 # ── Host-test modules ─────────────────────────────────────────────────────────
 # Modules with NP_BUILD_TESTS host targets:
 #   firmware/crypto/          → np_crypto_tests (SHA-256/512, CRC-32, Ed25519)
-#   firmware/anon/            → np_anon_tests
 #   firmware/edf/             → np_edf_tests
 #   firmware/factory_reset/   → np_factory_reset_tests
 #   firmware/uhdr_key/        → np_uhdr_key_tests  (NP-FW-EMMC-002 §C)
@@ -239,7 +242,6 @@ if(NP_BUILD_TESTS)
     enable_testing()
 
     add_subdirectory(crypto)
-    add_subdirectory(anon)
     add_subdirectory(edf)
     add_subdirectory(factory_reset)
     add_subdirectory(uhdr_key)     # NP-FW-EMMC-002 §C: two-layer UHDR key
@@ -273,10 +275,6 @@ if(NP_BUILD_TESTS)
 
     add_test(NAME np_crypto_tests
         COMMAND np_crypto_tests
-        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
-
-    add_test(NAME np_anon_tests
-        COMMAND np_anon_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     add_test(NAME np_edf_tests
@@ -628,6 +626,10 @@ if(NP_BUILD_TESTS)
     add_test(NAME np_reset_cmd_tests
         COMMAND np_reset_cmd_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    # REQ-FWHUB-110, REQ-FWHUB-111 (c): the new-token command (NP-FW-HUB-001 §4.8, OI-PRIV-108).
+    add_test(NAME np_token_cmd_tests
+        COMMAND np_token_cmd_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     add_test(NAME np_zone_notify_tests
         COMMAND np_zone_notify_tests
@@ -779,7 +781,6 @@ add_subdirectory(hrv_biofeedback)
 add_subdirectory(pbm)
 add_subdirectory(cervical_vns)
 add_subdirectory(sloreta_hdtdcs)
-add_subdirectory(anon)
 add_subdirectory(edf)
 add_subdirectory(factory_reset)
 add_subdirectory(uhdr_key)

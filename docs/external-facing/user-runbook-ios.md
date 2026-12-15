@@ -2,9 +2,9 @@
 
 **Status:** DRAFT, working text for end users.
 
-**Audience:** warranty owners and users of an iPhone. Installing the app is `install-guide.md`; this is what to do after it is on your iPhone.
+**Audience:** [warranty owners](../GLOSSARY.md#warranty-owner) and users of an iPhone. Installing the app is `install-guide.md`; this is what to do after it is on your iPhone.
 
-**Where things stand.** The app is a **test build** that has not been signed by NeurOne and has not been run on every device it is meant for.
+**Where things stand.** The app is a **test build** that has not been signed by [NeurOne](../GLOSSARY.md#neurone) and has not been run on every device it is meant for.
 Any step below written as "expected" is general knowledge about an iPhone, not something checked on a real one. If a step does not work as
 written, that is useful news: tell the person who gave you the build, in words, and never send health data.
 
@@ -22,7 +22,7 @@ Until that changes, the options are:
 - **A browser on the iPhone is for looking only.** Every iPhone browser is built on Safari's engine, which cannot talk to the hub, so
   you can open the screens but not connect a helmet.
 - **A Mac with Xcode can run the simulator version.** It runs only inside the Mac's iPhone simulator, with no Face ID, no passcode lock
-  and no Bluetooth, so it is for looking at screens. The person who gave you the build will give you its file.
+  and no [Bluetooth](../GLOSSARY.md#bluetooth), so it is for looking at screens. The person who gave you the build will give you its file.
 
 ## When an iPhone build exists
 
@@ -33,7 +33,7 @@ iPhone**, and nothing below should be treated as a result.
 
 1. **Age gate.** The app asks first. Failing it blocks the rest.
 2. **Biometric release.** A screen says what NeurOne will never do. You can **decline**, and the app stays usable without it.
-3. **Research consent.** Two screens. Nothing is switched on for you: choosing every research area is **not** blanket consent,
+3. **Research consent.** Two screens. Nothing is switched on for you: choosing every research area is **not** [blanket consent](../GLOSSARY.md#blanket-consent),
    and you can say no to all of it. Withdrawing later stops only what you withdraw; withdrawing blanket consent stops all research.
 4. **The five tabs:** Session, History, Consumables, Privacy and Settings.
 5. **Connecting your hub** (needs a hub; the app works without one): Settings, device setup, **Connect Hub**. The iPhone asks to allow **Bluetooth** the first time; allow it.
@@ -49,8 +49,8 @@ software, not a treatment.
 
 **iPhone behaviours to expect.**
 - Rotating the phone or using an iPad in any orientation keeps your place; on an iPad the screen uses a side rail.
-- The backup file appears in the app's folder in the **Files** app (file sharing is on). Its name is random, so it says nothing about you; what the Files app shows of the app's folder is not yet checked.
-- Your data is protected by the phone's own passcode and Face ID or Touch ID once the presence gate is on. The gate is off in test builds.
+- The backup file appears in the app's folder in the **Files** app (file sharing is on). Its name is random, so it says nothing about you. Your recordings are not in that folder: the app keeps them sealed where the Files app does not show them, and a plain copy leaves the app only when you export one. Not yet checked on an iPhone.
+- Your data is protected by the phone's own passcode and Face ID or Touch ID once the [presence gate](../GLOSSARY.md#presence-gate) is on. The gate is off in test builds.
 
 ## Your data, your backup and your erase
 

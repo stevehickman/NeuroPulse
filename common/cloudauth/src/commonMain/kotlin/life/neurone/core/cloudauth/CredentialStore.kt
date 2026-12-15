@@ -52,8 +52,50 @@ internal class StoredAccount(
     )
 }
 
+/**
+ * A grant this install has let go of and has still to end at the provider (`SWR-MG-30` (d), `OI-PRIV-15` (viii)). It is kept, sealed in the same
+ * document as the accounts because it is a credential, when a revocation got no answer or a failure another try could change, and it is asked
+ * about again (`CloudAuth.retryPendingRevocations`) until the provider confirms or refuses the token. It holds what the revoke call needs and
+ * nothing else: no account id, no time, no label. Nothing but a revocation reads it, and no adapter is handed it.
+ */
 @Serializable
-internal class Vault(val version: Int = 1, val accounts: List<StoredAccount> = emptyList())
+internal data class PendingRevocation(
+    val service: CloudService,
+    @SerialName("accessToken") val accessToken: String? = null,
+    @SerialName("accessTokenExpiresAt") val accessTokenExpiresAt: Long = 0,
+    @SerialName("refreshToken") val refreshToken: String? = null,
+) {
+    companion object {
+        /**
+         * What ending [acc]'s grant needs, or null when its provider has no call for it or there is no token to send. Google takes one token
+         * and ends the grant with the refresh token, so only that is kept (the access token alone when there is none). Dropbox's call is made
+         * with a current access token, so the access token, its expiry and the refresh token that gets a fresh one are kept.
+         */
+        fun of(acc: StoredAccount): PendingRevocation? = when (acc.service.family) {
+            AccountFamily.GOOGLE -> when {
+                acc.refreshToken != null -> PendingRevocation(acc.service, refreshToken = acc.refreshToken)
+                acc.accessToken != null -> PendingRevocation(acc.service, accessToken = acc.accessToken, accessTokenExpiresAt = acc.accessTokenExpiresAt)
+                else -> null
+            }
+            AccountFamily.DROPBOX ->
+                if (acc.accessToken == null && acc.refreshToken == null) null else PendingRevocation(acc.service, acc.accessToken, acc.accessTokenExpiresAt, acc.refreshToken)
+            else -> null
+        }
+    }
+}
+
+@Serializable
+internal class Vault(
+    val version: Int = 1,
+    val accounts: List<StoredAccount> = emptyList(),
+    /** Grants let go of and not yet ended at the provider, oldest first, each once ([PendingRevocation]). Absent from a document written before 2026-12-10. */
+    @SerialName("pendingRevocations") val pendingRevocations: List<PendingRevocation> = emptyList(),
+) {
+    /** This vault with [accounts] in its place: every change to the accounts keeps the pending revocations as they are. */
+    fun withAccounts(accounts: List<StoredAccount>) = Vault(version, accounts, pendingRevocations)
+
+    fun withPending(pending: List<PendingRevocation>) = Vault(version, accounts, pending)
+}
 
 /**
  * The person's cloud credentials on this install: one JSON document under [KEY] in the app's protected storage. [KEY] is in the
@@ -103,8 +145,8 @@ class CredentialStore private constructor(
     }
 
     /**
-     * Forget every account and credential on this install. **It revokes nothing**, so it is not called on its own: `CloudAuth.signOutAll` reads
-     * the credentials, calls this, and then asks each provider to end its grant (SWR-MG-30 (d)).
+     * Forget every account and credential on this install, the pending revocations with them. **It revokes nothing**, so it is not called on its own:
+     * `CloudAuth.signOutAll` reads the credentials, calls this, and then asks each provider to end its grant (SWR-MG-30 (d)).
      */
     internal fun clear() {
         store.remove(KEY)

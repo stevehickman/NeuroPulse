@@ -37,7 +37,7 @@ class WarrantyOwnerShapesTests {
         assertTrue(r.owner.withdrawnShapes(null).isEmpty())
         // Nothing of the person's changed: the library's own keys are untouched.
         listOf(NPProtocolLibrary.USER_PROTOCOLS_KEY, NPProtocolLibrary.INACTIVE_SHAPES_KEY).forEach { assertNull(r.kv.getString(it), it) }
-        // Offering it again clears it, and a record that withdraws nothing is the v4 line it always was.
+        // Offering it again clears it: the record withdraws nothing again.
         r.owner.setShapeOffered(helmetA, "Sine wave", true)
         assertTrue(r.owner.withdrawnShapes(helmetA).isEmpty())
         assertTrue(r.kv.getString(WarrantyOwnerStore.RECORDS_KEY) != before)

@@ -203,10 +203,10 @@ static void test_a_module_answers_only_for_itself(void)
 {
     setup();
     run("eeg_add");
-    run("stim_add 0 5.0");
+    run("stim_add 0 3 5 5.0");
     run("fail 0 vns_stim_set -17 1");
     run("eeg 0xFF 6 0 0 0");
-    run("bes 0 0 10000 500");
+    run("bes 3 5 0 10000 500");
     check(np_sim_find(NP_SIM_KIND_EEG, 0)->eeg_running && np_sim_find(NP_SIM_KIND_STIM_PAIR, 0)->driven,
           "isolation: a fault armed on the clip does not touch the EEG front end or the stimulation pair at index 0");
     run("vns 0 25000 2000 250 0 0 0");

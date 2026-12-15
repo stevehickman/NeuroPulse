@@ -150,6 +150,7 @@ const SINKS: { name: string; why: string }[] = [
   { name: "shdr_u8", why: "np_session_log.c one-byte SHDR append" },
   { name: "np_log_hal_shdr_append", why: "logger HAL: buffer → LittleFS SHDR partition" },
   { name: "np_log_session_start", why: "writes SHDR SESSION_OPEN" },
+  { name: "np_log_backend_count_save", why: "the session count's copy beside the SHDR log (REQ-FWHUB-123)" },
   { name: "np_log_session_end", why: "writes SHDR SESSION_END {session count, firmware version, stopped_early}" },
   { name: "np_log_shdr_fault", why: "SHDR fault_log entry" },
   { name: "np_log_shdr_zone_auth", why: "SHDR accessory authentication record" },
@@ -202,6 +203,12 @@ const REPORTING_PATHS: { file: string; fn: string; role: Role; note: string }[] 
     role: "builder",
     note: "per-session PBM summary, no duration or abort reason (OI-PRIV-40 (NP-PRIV-ANALYSIS-004)); its write is omitted because the socket list is not SHDR-writable as shaped (OI-FWHUB-21, NP-FW-HUB-001)",
   },
+  {
+    file: "firmware/pbm/src/np_pbm_t2_combined.c",
+    fn: "np_pbm_t2_build_shdr_summary",
+    role: "builder",
+    note: "T2 combined summary: the inner 1064 nm summary, the TEC throttle count copied whole at 32 bits (REQ-SW02-22, OI-UINT16-01), the 1170 nm fault flag and the sLORETA flag; no duration or abort reason (OI-PRIV-40 (NP-PRIV-ANALYSIS-004)); its write is omitted (OI-FWHUB-21)",
+  },
   // ── np_session_log.c: the hub logger ──
   {
     file: "firmware/hub_control/src/np_session_log.c",
@@ -219,7 +226,7 @@ const REPORTING_PATHS: { file: string; fn: string; role: Role; note: string }[] 
     file: "firmware/hub_control/src/np_session_log.c",
     fn: "np_log_session_start",
     role: "writer",
-    note: "dirty-session marker {tag, session_count} (OI-FMEA-09)",
+    note: "dirty-session marker {tag, session_count} (OI-FMEA-09); the count's copy beside the SHDR log {session_count}; and, only when a save of the count failed, COUNT_UNSAVED {tag, session_count, which save failed} (REQ-FWHUB-123)",
   },
   {
     file: "firmware/hub_control/src/np_session_log.c",

@@ -81,7 +81,8 @@ fun CloudAccountsScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier
         val busy by model.busy.collectAsState()
         val notice by model.notice.collectAsState()
         val scope = rememberCoroutineScope()
-        LaunchedEffect(model) { model.refresh() }
+        // A sign-out the provider did not answer is asked again here, after the rows are read (SWR-MG-30 (d)).
+        LaunchedEffect(model) { model.refresh(); model.retryPendingRevocations() }
 
         notice?.let {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -166,6 +167,11 @@ private fun ServiceCard(
             if (row.keepsDeletedFiles) {
                 Spacer(Modifier.height(8.dp))
                 Text(stringResource(Res.string.cloud_deleted_files_note, stringResource(serviceName(row.service))), style = MaterialTheme.typography.bodySmall)
+            }
+            row.narrowerRoute?.let { narrower ->
+                Spacer(Modifier.height(8.dp))
+                val note = if (row.service == CloudService.GOOGLE_CLOUD_STORAGE) Res.string.cloud_scope_note_google_cloud_storage else Res.string.cloud_scope_note_azure_blob
+                Text(stringResource(note, stringResource(serviceName(narrower))), style = MaterialTheme.typography.bodySmall)
             }
             if (isSas && enteringKeys && !row.signedIn) {
                 AzureSasForm(

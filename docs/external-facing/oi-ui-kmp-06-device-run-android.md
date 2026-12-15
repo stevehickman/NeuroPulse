@@ -12,29 +12,29 @@ Read `oi-ui-kmp-06-device-run-common.md` first: its rules (no health data, *not 
 file, and its boxes C1 to C9 are run here too. This file is what is different on Android.
 
 **What exists.** The Android host (`app/android/app`) is the one platform with a hub link written and used before this run
-(`AndroidBleCentral`); it has still never been run against a real hub in a test that reached this repository. The presence gate on Android has
-its own runbook, `../human-input/oi-pres-06-android-device-run.md` (API 29, 30 and 36); this file does not repeat it.
+(`AndroidBleCentral`); it has still never been run against a real hub in a test that reached this repository. The [presence gate](../GLOSSARY.md#presence-gate) on Android has
+its own runbook, `../human-input/oi-pres-06-android-device-run.md` ([API](../GLOSSARY.md#api) 29, 30 and 36); this file does not repeat it.
 
 ## A1. Get the build and install it
 
-- [ ] **CI artifact (no SDK needed):** open the latest green `Android CI (Gradle)` run on the branch or `main`, download the artifact
+- [ ] **CI artifact (no [SDK](../GLOSSARY.md#sdk) needed):** open the latest green `Android CI (Gradle)` run on the branch or `main`, download the artifact
       **`neurone-android-debug-apk`**, unzip it. Record the run's **Head SHA** as the build id (C0).
-- [ ] **Or build it:** `cd app/android && gradle :app:assembleDebug` (SDK 36, NDK 27.2.12479018, Rust, `cargo-ndk`, bun;
+- [ ] **Or build it:** `cd app/android && gradle :app:assembleDebug` (SDK 36, [NDK](../GLOSSARY.md#ndk) 27.2.12479018, [Rust](../GLOSSARY.md#rust), `cargo-ndk`, bun;
       `app/NeurOneUI/BUILDING.md`). The file is `app/android/app/build/outputs/apk/debug/app-debug.apk`.
-- [ ] Install: `adb install -r app-debug.apk` (USB debugging on), **or** copy it to the phone and open it, allowing installs from the
+- [ ] Install: `adb install -r app-debug.apk` ([USB](../GLOSSARY.md#usb) debugging on), **or** copy it to the phone and open it, allowing installs from the
       app you opened it with. Record the Android version and the phone model. **API 29 or newer is required** (`minSdk 29`); on an older
       phone the install is refused, which is a pass for that box.
-- [ ] The APK is **debug-signed and unsigned for release**. There is no release bundle: `:app:bundleRelease` refuses the placeholder
+- [ ] The [APK](../GLOSSARY.md#apk) is **debug-signed and unsigned for release**. There is no release bundle: `:app:bundleRelease` refuses the placeholder
       fleet pins on purpose (`REQ-SHDR-04`). Do not try to get around that. Pass if you did not need a release build.
 - [ ] A phone with **Play Protect** may warn about an app from outside the store; choose "install anyway". Record the wording.
 
 ## A2. Android-specific boxes (in addition to C1 to C9)
 
-- [ ] **Permissions asked in context.** On **Android 12 and later** the first Bluetooth action asks for **Nearby devices**
+- [ ] **Permissions asked in context.** On **Android 12 and later** the first [Bluetooth](../GLOSSARY.md#bluetooth) action asks for **Nearby devices**
       (`BLUETOOTH_SCAN`, declared never-for-location, and `BLUETOOTH_CONNECT`) with a plain reason, and not at first launch.
       **Notifications** (Android 13 and later) is asked when a reminder first needs it. Deny each once: the app explains what stops
       working and does not crash. Grant it from system settings and confirm the feature returns.
-- [ ] **API 29 and 30: no hub scan, by design.** The manifest declares no location permission, and on those versions a BLE scan
+- [ ] **API 29 and 30: no hub scan, by design.** The manifest declares no location permission, and on those versions a [BLE](../GLOSSARY.md#ble) scan
       returns nothing without one, so those phones are "gated to companion-less mode". Record what the app says when you try to
       connect a hub on API 29 or 30 (it must say so in plain words, not sit on a spinner). If you have only an API 29 or 30 phone,
       mark C4 to C6 *not run* and say why.
@@ -44,7 +44,7 @@ its own runbook, `../human-input/oi-pres-06-android-device-run.md` (API 29, 30 a
 - [ ] **Screen lock off** (a phone with no lock): the app still opens (the gate is off by default; with a test build whose flag is `true`
       the behaviour is `oi-pres-06` box 1f).
 - [ ] **Backup exclusion.** The app sets `allowBackup=false`: after the system's own "back up my phone" and a restore to another
-      phone, NeurOne's state is **not** carried. Optional (needs two phones); record *not run* if you cannot.
+      phone, [NeurOne](../GLOSSARY.md#neurone)'s state is **not** carried. Optional (needs two phones); record *not run* if you cannot.
 - [ ] **Storage of the backup file:** the system file picker saves the backup where you choose; the file name is random and its
       date shows 1 Jan 1970 where the picker shows dates (C7).
 - [ ] **Battery optimisation:** with the app in the background for 10 minutes on battery, a reminder still arrives if one is due;

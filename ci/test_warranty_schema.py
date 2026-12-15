@@ -91,9 +91,13 @@ POLICY_TABLE = "warranty_retention_policy"
 # (OI-PRIV-102). NOTICE-01 takes RETAIN-01's place for it, holding its columns to exactly these.
 NOTICE_TABLE = "warranty_safety_notice_contacts"
 NOTICE_COLUMNS: frozenset[str] = frozenset({"contact_key", "contact_name", "contact_email", "contact_address"})
+# The one-time links that end a registration through its registered email (REQ-WARR-14,
+# OI-PRIV-109): a link's SHA-256, its registration's token and a day, no free text. Its rows
+# lead to a registration, so it is personal and cascades with it.
+END_LINKS_TABLE = "warranty_end_links"
 # Tables holding personal data, or rows that lead to it. A foreign key into one of
 # these cascades on delete, so an erasure or expiry reaches everything below it.
-PERSONAL_TABLES: frozenset[str] = frozenset({REGISTRATIONS, CLAIMS, NOTES_TABLE})
+PERSONAL_TABLES: frozenset[str] = frozenset({REGISTRATIONS, CLAIMS, NOTES_TABLE, END_LINKS_TABLE})
 NOTES_ROLE = "warranty_claim_notes_access"
 # The route out for an injury or a symptom (REQ-WARR-11, OI-PRIV-86): every claim's key into
 # its complaint record, and the role that may withdraw a misfiled note and do nothing else.

@@ -14,9 +14,9 @@ published, pending verification-grade CFD + THERM-1b to baseline.
 **Origin:** FMEA-G07-01 (NP-FMEA-GEOM-001) / OI-GEOM-FMEA-01, arising from the THERM-1 coupling
 (NP-THERM-BEZEL-001 §4).
 
-**References:** NP-SW-001 §5.1/§6.2/§7.2, NP-FMEA-001 §3.4 (SW01-M04), NP-FMEA-GEOM-001 §4 (G07),
-NP-THERM-BEZEL-001, NP-RM-001 §4/§7, CLAUDE.md §4.2 (interlocks) / §4.5 (power) / §5.1 (SHDR fan RPM),
-IEC 60601-1 (42 °C applied-part limit), IEC 62304 §7.1.
+**References:** [NP-SW-001](np_sw_001.md) §5.1/§6.2/§7.2, [NP-FMEA-001](np_fmea_001.md) §3.4 (SW01-M04), [NP-FMEA-GEOM-001](np_fmea_geom_001.md) §4 (G07),
+[NP-THERM-BEZEL-001](np_therm_bezel_001.md), [NP-RM-001](np_rm_001.md) §4/§7, [CLAUDE.md](../CLAUDE.md) §4.2 (interlocks) / §4.5 (power) / §5.1 (SHDR fan RPM),
+[IEC 60601-1](https://webstore.iec.ch/en/publication/67497) (42 °C applied-part limit), [IEC 62304](https://webstore.iec.ch/en/publication/22794) §7.1.
 
 **Date:** 2026-07-21
 
@@ -24,15 +24,15 @@ IEC 60601-1 (42 °C applied-part limit), IEC 62304 §7.1.
 
 ## 1. Hazard being closed
 
-The existing thermal interlock (**SW01-M04**, NP-FMEA-001 FMEA-M04) throttles PBM zone current on
-**junction** NTC temperature: 50 % throttle at 62 °C, cutoff at 65 °C. THERM-1 (NP-THERM-BEZEL-001 §4)
+The existing thermal interlock (**SW01-M04**, NP-FMEA-001 FMEA-M04) throttles [PBM](GLOSSARY.md#pbm) zone current on
+**junction** [NTC](GLOSSARY.md#ntc) temperature: 50 % throttle at 62 °C, cutoff at 65 °C. THERM-1 (NP-THERM-BEZEL-001 §4)
 established that patient scalp safety is a **scalp-facing surface (face) temperature** limit (42 °C,
-IEC 60601-1), and that the split of module heat between "outward to ambient" and "inward to scalp"
-depends on **forced convection** (the hub fan; RPM already logged to SHDR per CLAUDE.md §5.1).
+[IEC 60601-1](GLOSSARY.md#iec-60601-1)), and that the split of module heat between "outward to ambient" and "inward to scalp"
+depends on **forced convection** (the hub fan; [RPM](GLOSSARY.md#rpm) already logged to [SHDR](GLOSSARY.md#shdr) per CLAUDE.md §5.1).
 
 **The gap (FMEA-G07-01):** on loss/degradation of forced convection, outward thermal resistance rises
 and more heat is forced scalp-ward. With cooling reduced, the module face rides **up toward the
-junction temperature** — but the junction NTC is *held at 62 °C by its own throttle* and does not cut
+[junction temperature](GLOSSARY.md#junction-temperature)** — but the junction NTC is *held at 62 °C by its own throttle* and does not cut
 off until 65 °C, so it reports "safe/throttling" while the face (and scalp) approach unsafe
 temperature. A fan failure is therefore a scalp-burn pathway (NP-RM-001 severity **S3**, moderate,
 reversible) that the current junction-only interlock does **not** independently bound. Physics note:
@@ -44,14 +44,14 @@ existing interlock is least protective exactly when this fault occurs.
 ## 2. Requirement statements (proposed SR-FAN-01 … SR-FAN-06)
 
 IDs follow the NP-SW-001 §6.2 safety-requirement style (statement + safety class + response bound +
-verification). Class per IEC 62304 §4.3; response bounds are **thermal-class** (seconds), not the
+verification). Class per [IEC 62304](GLOSSARY.md#iec-62304) §4.3; response bounds are **thermal-class** (seconds), not the
 ms-class of the electrical interlocks, and are justified in §3.
 
 | ID | Requirement | Class |
 |----|-------------|-------|
 | **SR-FAN-01** | The device shall limit the **scalp-facing module surface temperature to ≤ 42 °C** (IEC 60601-1 applied-part limit) during normal operation **and under a single-fault loss or degradation of forced convection** (fan stall, fan failure, or vent occlusion). | **C** |
-| **SR-FAN-02** | The safety function of SR-FAN-01 shall rest on a measurement that **bounds the face temperature independently of forced-convection state**, by one of the two approved paths in §4 (direct scalp-facing NTC, or fan-health-gated derate), selected by the THERM-1a CFD outcome and the hardware FMEA review. | **C** |
-| **SR-FAN-03** | Under a face-temperature or forced-convection fault, SW-01 shall limit PBM zone duty to the **natural-convection-safe ceiling** — the duty at which steady-state face temperature is ≤ 42 °C **with the fan fully stopped** — the value(s) established by THERM-1a CFD per power configuration and stored as safety-MCU config constants. | **C** |
+| **SR-FAN-02** | The safety function of SR-FAN-01 shall rest on a measurement that **bounds the face temperature independently of forced-convection state**, by one of the two approved paths in §4 (direct scalp-facing NTC, or fan-health-gated derate), selected by the THERM-1a [CFD](GLOSSARY.md#cfd) outcome and the hardware [FMEA](GLOSSARY.md#fmea) review. | **C** |
+| **SR-FAN-03** | Under a face-temperature or forced-convection fault, [SW-01](GLOSSARY.md#sw-01-sw-02-sw-03-sw-04) shall limit PBM zone duty to the **natural-convection-safe ceiling** — the duty at which steady-state face temperature is ≤ 42 °C **with the fan fully stopped** — the value(s) established by THERM-1a CFD per power configuration and stored as safety-MCU config constants. | **C** |
 | **SR-FAN-04** | The transition from fault detection to the SR-FAN-03 safe state shall complete within **T_resp**, where T_resp is bounded by the module thermal time constant τ_face such that the face temperature **cannot exceed 42 °C at any point** during the transition (nominal T_resp ≤ 10 s; τ_face and the exact bound fixed by THERM-1a). | **C** |
 | **SR-FAN-05** | SW-02 shall sample hub fan RPM, log it to SHDR (existing), compute a forced-convection headroom trend, and raise a **predictive-maintenance alert** (SW03-M05) *before* degradation reaches the SR-FAN-03 safety derate — an availability/comfort layer above, and independent of, the Class C safety function. | **B** |
 | **SR-FAN-06** | The SR-FAN-01/03 decision shall be made in the Class C domain (SW-01) and shall **not depend on SW-02 correctness** (NP-SW-001 §7.2). Any hub-provided fan-health indication used as an input shall be **fail-safe**: absent, stale, or invalid → treated as "forced convection NOT confirmed" → SR-FAN-03 derate. | **C** |
@@ -98,8 +98,8 @@ expected to be **tens of seconds**. Two design consequences:
 | Path | Description | When selected | Cost |
 |------|-------------|---------------|------|
 | **A — junction NTC proven sufficient** | Keep SW01-M04 unchanged. Requires THERM-1a CFD to **prove** the 62 °C junction throttle conservatively bounds face ≤ 42 °C **even at zero forced convection**. Add only SR-FAN-05 (Class B fan monitoring + maintenance alert). | Only if the CFD margin proves out — **physically unlikely** (fan loss drives face toward the throttled 62 °C junction, §1), so treat Path A as the exception, not the plan. **→ REJECTED by NP-THERM-CFD-R1-001 §2 (see §4a).** | Lowest — no new sensor/Class C change |
-| **B1 — scalp-facing NTC (recommended)** | Co-locate an NTC on the **scalp-facing surface with the existing PD2** (already on that surface for backscatter dose metering, CLAUDE.md §3 PBM RISK-14). SW01-M04 reads face temperature directly and throttles/cuts on a face threshold with margin below 42 °C. Directly measures the safety parameter; robust to fan state, bezel variation, and hair. | **SELECTED (NP-THERM-CFD-R1-001 §4a).** | +1 NTC/zone BOM; SW01-M04 Class C change (adds one ADC channel + threshold, mirrors existing NTC handling incl. FMEA-M04-02 open-circuit rule) |
-| **B2 — fan-health-gated derate** | SW-01 receives an independent fan-health indication (tach to the Safety MCU, or a hub-asserted fan-OK GPIO cross-checked against SHDR RPM) and enforces SR-FAN-03 when forced convection is not confirmed. Infers the hazard from airflow rather than measuring face temperature. | Complement to B1, or fallback if a scalp-side NTC is not mechanically feasible. | Fan tach routing to STM32G071; Class C logic |
+| **B1 — scalp-facing NTC (recommended)** | Co-locate an NTC on the **scalp-facing surface with the existing PD2** (already on that surface for backscatter dose metering, CLAUDE.md §3 PBM RISK-14). SW01-M04 reads face temperature directly and throttles/cuts on a face threshold with margin below 42 °C. Directly measures the safety parameter; robust to fan state, bezel variation, and hair. | **SELECTED (NP-THERM-CFD-R1-001 §4a).** | +1 NTC/zone [BOM](GLOSSARY.md#bom); SW01-M04 Class C change (adds one [ADC](GLOSSARY.md#adc) channel + threshold, mirrors existing NTC handling incl. FMEA-M04-02 open-circuit rule) |
+| **B2 — fan-health-gated derate** | SW-01 receives an independent fan-health indication (tach to the [Safety MCU](GLOSSARY.md#safety-mcu), or a hub-asserted fan-OK [GPIO](GLOSSARY.md#gpio) cross-checked against SHDR RPM) and enforces SR-FAN-03 when forced convection is not confirmed. Infers the hazard from airflow rather than measuring face temperature. | Complement to B1, or fallback if a scalp-side NTC is not mechanically feasible. | Fan tach routing to [STM32G071](GLOSSARY.md#stm32g071); Class C logic |
 
 **Recommendation:** **Path B1** — measuring the actual safety parameter (face temperature) is more
 robust and defensible than inferring it from fan RPM, and it reuses the SW01-M04 NTC-handling pattern
@@ -144,7 +144,7 @@ they are baselined as verified. Path **selection** is firm: Path A cannot be res
 |---|---|
 | **SW01-M04** (Thermal interlock, Class C) | Read the scalp-facing NTC per zone (Path B1) and/or the fail-safe fan-health input (B2/SR-FAN-06); enforce SR-FAN-01/03/04; apply the existing open-circuit/out-of-range = fault rule (FMEA-M04-02) to the new channel(s). |
 | **SW-02 hub telemetry** (e.g., SW02-M11 session log / SW02-M15) Class B | Sample fan RPM, log to SHDR, compute headroom trend, expose fan-health to SW-01 as a *fail-safe advisory only* (never the sole safety basis, per SR-FAN-06). |
-| **SW03-M05** (Predictive maintenance alerts) Class B | Surface the SR-FAN-05 maintenance alert (fan/vent service) before the safety derate engages; measurement-triggered per the CLAUDE.md §5.2 reminder rules. |
+| **SW03-M05** ([Predictive maintenance](GLOSSARY.md#predictive-maintenance) alerts) Class B | Surface the SR-FAN-05 maintenance alert (fan/vent service) before the safety derate engages; [measurement-triggered](GLOSSARY.md#measurement-triggered) per the CLAUDE.md §5.2 reminder rules. |
 
 ---
 
@@ -180,7 +180,7 @@ they are baselined as verified. Path **selection** is firm: Path A cannot be res
 | OI-FAN-01 | THERM-1a analysis: τ_face, natural-convection-safe duty ceiling per config, Path A admissibility. **First-pass DONE → NP-THERM-CFD-R1-001** (1D + rough FD): Path A REJECTED, **Path B1 selected**, provisional SR-FAN-03/04 constants published (§4a). Residual: verification-grade 2D CFD (NP-THERM-CFD-001 §9 step 2) to baseline the constants. | Thermal | Constants baselining (path selection now firm) |
 | OI-FAN-02 | Mechanical feasibility of a scalp-facing NTC co-located with PD2 (Path B1); BOM delta. | ME | Path B1 commit |
 | OI-FAN-03 | THERM-1b scalp-phantom fan-stall bench (design verification of SR-FAN-01). | ME + Thermal | Design verification |
-| OI-FAN-04 | Accept SR-FAN-01…06 into NP-SW-001 under change control; **RISK ID assigned — FMEA-G07-01 is RISK-26**, carried in **NP-RISK-004** (NP-RISK-001 superseded 2026-08-11). | Quality | QMS baseline |
+| OI-FAN-04 | Accept SR-FAN-01…06 into NP-SW-001 under change control; **RISK ID assigned — FMEA-G07-01 is RISK-26**, carried in **NP-RISK-004** (NP-RISK-001 superseded 2026-08-11). | Quality | [QMS](GLOSSARY.md#qms) baseline |
 
 ## 9. Cross-references
 

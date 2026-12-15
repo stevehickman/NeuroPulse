@@ -42,7 +42,28 @@ object FleetOhttp {
     /** What the gateway said the fleet service answered. */
     class Answer(val status: Int, val body: ByteArray) {
         val accepted: Boolean get() = status in 200..299
+
+        /** The fleet service will never take this record: its token's registration is not live (`REQ-SHDR-16`). */
+        val notLive: Boolean get() = status == NOT_LIVE_STATUS
     }
+
+    /** What the phone does with the staged record after an upload (`REQ-SHDR-16` (e)). */
+    enum class Outcome {
+        /** The fleet service took it: delete it. */
+        ACCEPTED,
+
+        /** The fleet service answered that the token's registration is not live: delete it, it will never be taken. */
+        DROP,
+
+        /** Anything else, a refusal, an error or no answer: keep it and send it again at the next connection. */
+        KEEP,
+    }
+
+    /**
+     * The fleet ingest's answer for a token not on the warranty registry's live-token list (`NP-INFRA-001` §3.3e (2)):
+     * the registration was ended or transferred, so the record is dropped, not resent. Distinct from 400, which keeps it.
+     */
+    const val NOT_LIVE_STATUS = 410
 
     /**
      * Seal `POST <path>` to [authority] (the fleet service, as the gateway knows it) with the device token header and
@@ -110,16 +131,29 @@ object FleetOhttp {
      * [contentType] and [body] its answer. The relay's own status says only that it passed the message on, so an answer that
      * is not `message/ohttp-res`, or does not authenticate, is not an acceptance, and neither is the fleet service's refusal.
      */
-    fun accepted(sealed: Sealed, relayOk: Boolean, contentType: String?, body: ByteArray?): Boolean {
+    fun accepted(sealed: Sealed, relayOk: Boolean, contentType: String?, body: ByteArray?): Boolean =
+        outcome(sealed, relayOk, contentType, body) == Outcome.ACCEPTED
+
+    /**
+     * What to do with the staged record, given what came back from the relay. Only an authenticated answer from the fleet
+     * service itself can say [Outcome.ACCEPTED] or [Outcome.DROP]: the relay cannot forge either, so a relay that answers
+     * 410 itself, or a sealed answer that does not open, keeps the record.
+     */
+    fun outcome(sealed: Sealed, relayOk: Boolean, contentType: String?, body: ByteArray?): Outcome {
         if (!relayOk || contentType != RESPONSE_MEDIA_TYPE || body == null) {
             // No answer to open, so nothing will use the secret up: have the core wipe it.
             sealed.close()
-            return false
+            return Outcome.KEEP
         }
         return try {
-            open(sealed, body).accepted
+            val answer = open(sealed, body)
+            when {
+                answer.accepted -> Outcome.ACCEPTED
+                answer.notLive -> Outcome.DROP
+                else -> Outcome.KEEP
+            }
         } catch (e: IllegalArgumentException) {
-            false
+            Outcome.KEEP
         }
     }
 }

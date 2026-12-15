@@ -62,7 +62,7 @@ fn neither_kind_of_user_bundle_seals_the_warranty_owners_enrolment_or_consent() 
     assert!(never.contains("characterisationEnrolment") && never.contains("warrantyConsentFlag"));
     // No stored key of the warranty owner's is a carried key, so no adapter is ever handed one to put in a bundle.
     let carried = ask(json!({"op":"itemKeys"}))["carried"].to_string();
-    for k in ["np.warranty-owner.records", "np.warranty.consent-granted", "np.characterisation.enrolled", "np.characterisation.consent-epoch", "np.characterisation.programme-id"] {
+    for k in ["np.warranty-owner.records", "np.warranty-owner.decisions", "np.warranty-owner.role", "np.warranty.consent-granted", "np.characterisation.enrolled", "np.characterisation.consent-epoch", "np.characterisation.programme-id"] {
         assert!(!carried.contains(k), "{k}");
     }
     // Control: the same request with an item the kind carries is sealed, and a carried key is listed.

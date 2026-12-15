@@ -22,7 +22,6 @@ name: Firmware Cross-Compile (ARM)
 #                            → np_bootloader_flexram_tests (FlexRAM bank-config
 #                              and TCM window encodings, §4.10)
 #   firmware/crypto          → np_crypto_tests   (SHA-256/512, CRC-32, Ed25519)
-#   firmware/anon            → np_anon_tests     (Scratch encryption)
 #   firmware/edf             → np_edf_tests      (EDF+ privacy header)
 #   firmware/factory_reset   → np_factory_reset_tests (device reset)
 #   firmware/uhdr_key        → np_uhdr_key_tests (two-layer UHDR key, §C)
@@ -269,6 +268,8 @@ env:
   # 78 → 79: np_pairing_reset_tests (NP-FW-HUB-001 §2.6, OI-SIMFW-71, REQ-FWHUB-103).
   # 79 → 80: np_bootloader_usdhc_clock_tests (OI-RESET-01, REQ-SW02-19).
   # 80 → 81: np_bootloader_trng_tests (OI-RESET-04, REQ-SW02-20).
+  # 81 → 82: np_token_cmd_tests (NP-FW-HUB-001 §4.8, OI-PRIV-108, REQ-FWHUB-110, REQ-FWHUB-111).
+  # 82 → 81: np_anon_tests removed with firmware/anon/ (NP-FW-ANON-001 OI-ANON-07; the engine runs in the app).
   NP_CLASS_B_TEST_COUNT: '81'
 
 # Cancel superseded runs when new commits land on the same PR. Only pull_request
@@ -317,7 +318,6 @@ jobs:
         firmware/pbm/**
         firmware/cervical_vns/**
         firmware/sloreta_hdtdcs/**
-        firmware/anon/**
         firmware/edf/**
         firmware/factory_reset/**
         firmware/uhdr_key/**

@@ -149,7 +149,10 @@ np_uhdr_status_t np_uhdr_key_change_credential(np_uhdr_key_ctx_t *ctx,
  * backed by the TRNG (np_trng.c), the Argon2id implementation, and the CAAM/DCP AES engine.
  */
 
-/* Fill buf with len bytes from the hardware TRNG (np_trng.c, REQ-SW02-20).     */
+/* OI-UHDRK-01: fill buf with len bytes from the hardware TRNG (np_trng.c,
+ * REQ-SW02-20).  Driven since 2026-12-03 (src/np_platform_trng.c, OI-RESET-04),
+ * which dropped this label; restored on 2026-12-12 (OI-CONV-11), because the
+ * open-items page and np_platform_stub.c still cite the seam by it. */
 extern np_uhdr_status_t np_uhdr_hal_trng_generate(uint8_t *buf, size_t len);
 
 /*

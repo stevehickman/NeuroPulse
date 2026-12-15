@@ -4,9 +4,9 @@
 
 **Document:** NP-HW-EEGNET-001
 
-**Revision:** 11
+**Revision:** 13
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -16,7 +16,7 @@
 
 **Approved By:** — (new document)
 
-**References:** NP-HEX-ZM-001 §3.1/§3.2/§3.3/§4a/§5.3, NP-HELMET-GEOM-001 §0/§2/§3.1/§5, NP-DRV-SHELL-002 §3.5/§5.1.4–§5.1.6/§9.1–§9.6/§10.1, NP-HW-HUB-001 §4.5/§5/§7.2/§7.4, NP-HW-HEXTILE-001 §1/§4.5/§6.4/§7.1/§7.2/D-5, NP-THERM-BEZEL-001, NP-RISK-002 (RISK-21), NP-RISK-004, NP-COST-001 §2/§6, NP-PWR-BUDGET-001 §3.4–§3.7, NP-SES-PWR-001 §8, NP-FEAS-FNIRS-001, NP-HFE-002 §2.3/§2.5/§3/§5/§7.1/§7.3/§7.4, NP-OPT-PSF-001, NP-ENV-OPRANGE-001 §4, NP-CONV-001 Rev 6, CLAUDE.md §3/§4.2/§4.3/§4.4/§5.1
+**References:** [NP-HEX-ZM-001](np_hex_zm_001.md) §3.1/§3.2/§3.3/§4a/§5.3, [NP-HELMET-GEOM-001](np_helmet_geom_001.md) §0/§2/§3.1/§5, [NP-DRV-SHELL-002](np_drv_shell_002.md) §3.5/§5.1.4–§5.1.6/§9.1–§9.6/§10.1, [NP-HW-HUB-001](np_hw_hub_001.md) §4.5/§5/§7.2/§7.4, [NP-HW-HEXTILE-001](np_hw_hextile_001.md) §1/§4.5/§6.4/§7.1/§7.2/D-5, [NP-THERM-BEZEL-001](np_therm_bezel_001.md), [NP-RISK-002](np_risk_002.md) (RISK-21), [NP-RISK-004](np_risk_004.md), [NP-COST-001](np_cost_001.md) §2/§6, [NP-PWR-BUDGET-001](np_pwr_budget_001.md) §3.4–§3.7, [NP-SES-PWR-001](np_ses_pwr_001.md) §8, [NP-FEAS-FNIRS-001](np_feas_fnirs_001.md), [NP-HFE-002](np_hfe_002.md) §2.3/§2.5/§3/§5/§7.1/§7.3/§7.4, [NP-OPT-PSF-001](np_opt_psf_001.md), [NP-ENV-OPRANGE-001](np_env_oprange_001.md) §4, [NP-CONV-001](np_conv_001.md) Rev 6, [CLAUDE.md](../CLAUDE.md) §3/§4.2/§4.3/§4.4/§5.1
 
 **Related Issues:** PR #283 (Rev 3); Rev 4 reconciles against PR #284; Rev 7 scopes the Rev 6 result; Rev 8 records the VNS-clip precedent on OI-EEGNET-20 and re-traces ±10 mm per the PR defect retrospective §2.4
 
@@ -33,7 +33,7 @@
 > **⚠ Read §0 before anything else, and do not read this document as a recommendation to adopt.**
 > It specifies a net because the request was to specify one, and the net does fix something no
 > parameter change can fix. It also makes four things worse, one of them a safety-gate determinism
-> problem and one of them a BOM regression on the exact term `NP-COST-001` already calls the largest
+> problem and one of them a [BOM](GLOSSARY.md#bom) regression on the exact term `NP-COST-001` already calls the largest
 > uncosted risk. Both halves are in §7. **Nothing in this document should be quoted as a cost saving.**
 
 ---
@@ -42,9 +42,9 @@
 >
 > Two additions, no figure changed and nothing withdrawn.
 >
-> **1. The VNS clip is the precedent `OI-EEGNET-20` was missing.** §0's fork exists because the T1-B pad
-> is *dual-rated* — one contact carrying both µV recording and tES current. The auricular clip faces the
-> same problem at the same location and solves it the other way: **A1/A2 EEG references ride 2 spare
+> **1. The [VNS](GLOSSARY.md#vns) clip is the precedent `OI-EEGNET-20` was missing.** §0's fork exists because the [T1-B](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) pad
+> is *dual-rated* — one contact carrying both µV recording and [tES](GLOSSARY.md#tes) current. The auricular clip faces the
+> same problem at the same location and solves it the other way: **A1/A2 [EEG](GLOSSARY.md#eeg) references ride 2 spare
 > conductors in the existing 6-pin cable** (CLAUDE.md §3 modality 6), so VNS stimulation and EEG
 > reference are **co-located but not dual-rated**. One location, two functions, one conductor each.
 > **The clip could do that because it had spare conductors. The socket has none** — `NP-DRV-SHELL-002`
@@ -54,12 +54,12 @@
 > eliminated on a numeric ground, that number is re-traced to source"* — Class 2 being where #273
 > eliminated a design candidate on a constraint that did not exist. §1.10.5 eliminated pod patterns on
 > ±10 mm, so the trace is owed. **It holds, with a caveat now stated inline:** §3.4 derives it from the
-> ~33 mm 10-20 line spacing and labels it *"a design tolerance, not a clinical claim"*. It is a
+> ~33 mm [10-20](GLOSSARY.md#10-20-system) line spacing and labels it *"a design tolerance, not a clinical claim"*. It is a
 > **`[design-target]`**, not a measurement, and §1.10.5's pass/fail column now says so.
 >
 > ---
 >
-> ## Rev 7 — Rev 6's result is a **T1, per-target** result. Scoped, and the term it omits partly reverses it for T2.
+> ## Rev 7 — Rev 6's result is a **[T1](GLOSSARY.md#t1), per-target** result. Scoped, and the term it omits partly reverses it for [T2](GLOSSARY.md#t2).
 >
 > Rev 6 evaluated the lattice covering radius against every point on the scalp and concluded *"the
 > finding is against discrete pod selection generally."* Asked whether the analysis covered T2 as well as
@@ -67,7 +67,7 @@
 >
 > | | Was (Rev 6) | Is (Rev 7) | Cause |
 > |---|---|---|---|
-> | The *"meets ±10 mm"* column | Unqualified | **A T1 answer.** `OI-EEGNET-15` already holds that tolerance is modality-dependent — *"tighter for T2 sLORETA source localisation and HD-tDCS 4×1 targeting."* On a tighter T2 budget **every row fails, including centre+ring7** | §1.10.5 |
+> | The *"meets ±10 mm"* column | Unqualified | **A T1 answer.** `OI-EEGNET-15` already holds that tolerance is modality-dependent — *"tighter for T2 [sLORETA](GLOSSARY.md#sloreta) source localisation and [HD-tDCS](GLOSSARY.md#hd-tdcs) 4×1 targeting."* On a tighter T2 budget **every row fails, including centre+ring7** | §1.10.5 |
 > | The covering radius | Read as a whole-montage guarantee | **A per-target bound.** It assumes each target may claim whichever socket suits it best. A montage's sites **compete** for sockets, and one socket carries one tile | §1.10.6 |
 > | *"Against discrete pod selection generally"* | Stated generally | **Sound for a sparse montage, overstated for a dense one.** Resolving contention is exactly what multi-pod tiles do, and Rev 6's single-target framing gave them no credit for it | §1.10.6 |
 >
@@ -86,7 +86,7 @@
 > `scripts/pod-pattern-coverage.ts` computes the **lattice covering radius** — for every point on the
 > lattice-covered scalp, the distance to the nearest pod position available *anywhere* on the lattice,
 > assuming the electrode tile may be placed at whichever socket suits best. That is montage-independent,
-> so unlike a montage-specific fit **it does not wait on REG-1**.
+> so unlike a montage-specific fit **it does not wait on [REG-1](GLOSSARY.md#reg-1)**.
 >
 > | | Was (Rev 5) | Is (Rev 6) | Cause |
 > |---|---|---|---|
@@ -100,7 +100,7 @@
 > to §1.10.1, where §1.4 was already shown to imply position-keyed parts.
 >
 > **The model validates against two known figures:** a single centre pod (today's T1-B) gives a covering
-> radius of **20.0 mm**, exactly half the 40 mm socket pitch, consistent with §1.3's 18 mm Oz defect.
+> radius of **20.0 mm**, exactly half the 40 mm socket pitch, consistent with §1.3's 18 mm [Oz](GLOSSARY.md#oz) defect.
 >
 > ---
 >
@@ -126,7 +126,7 @@
 > |---|---|---|---|
 > | The concurrency ceiling §1.8.1 quotes | *"~6 concurrent tiles at 25 % duty"*, taken as the settled figure | **~6 is an artefact of one operating point no authored protocol uses.** Real per-tile draw is 1.3–20.0 W, so concurrency spans **2–32 tiles** | `NP-SES-PWR-001` §2, measured against `protocols/predefined/` rather than argued |
 > | §1.8's argument that the ceiling does not reach electrodes | Our inference from the ceiling being a power figure | **Now stated directly in the source**: `NP-PWR-BUDGET-001` §3.5 *"records that populated != driven"*, and §9.3's new fourth consequence retires *"placement options, not capability"* | The argument is corroborated, not disturbed |
-> | `OI-EEGNET-21`'s open question (T1-E's PBM cost) | *"an NP-OPT-PSF-001 coverage question, not answered here"* | **Specified**: §3.7 shows coverage is the *only* quantity that scales with tile count, so T1-E costs coverage area and nothing else — total optical output is envelope-capped at ~13–14 W regardless | `NP-PWR-BUDGET-001` §3.7 |
+> | `OI-EEGNET-21`'s open question (T1-E's [PBM](GLOSSARY.md#pbm) cost) | *"an NP-OPT-PSF-001 coverage question, not answered here"* | **Specified**: §3.7 shows coverage is the *only* quantity that scales with tile count, so T1-E costs coverage area and nothing else — total optical output is envelope-capped at ~13–14 W regardless | `NP-PWR-BUDGET-001` §3.7 |
 > | `OI-EEGNET-20`'s reopening of the contact count | Requested on force grounds alone | **Independently forced.** `OI-HEXTILE-20` finds §8.1's 25.0 W/tile peak may be illegal against R-5; at 18.6 W the per-pin current that set `VLED` at 3 contacts changes. Same tooling-blocking decision, two callers | `NP-HW-HEXTILE-001` Rev 7 |
 >
 > **New at Rev 4:** §1.9 answers what else a four-pod tile can hold, and raises `OI-EEGNET-22`.
@@ -192,10 +192,28 @@
 
 ## 0. The decision that has to come first — T1-B's electrode is dual-rated
 
-The T1-B tile's Ag/AgCl contact is typed `NP_ELEM_DUAL_ELECTRODE`. It **records EEG and delivers
-BES / tACS / tDCS from the same contact** (`NP-HEX-ZM-001` §4a; `NP-DRV-SHELL-002` §5.1.4 pin 13
-`ELEC`, "dual-rated: EEG record **and** tES drive"). "Move the EEG electrodes to a net" is therefore
-not one change. It is three mutually exclusive ones, and they have very different value:
+> **P-1 and P-6 ([the principal](GLOSSARY.md#the-principal), 2026-09-23, `NP-FW-MMSOCK-001` §7.2) replace this section's premise.
+> Written in by `OI-MMSOCK-12`.** The paragraph below describes a T1-B with one contact doing
+> everything. That tile is not the design any more:
+>
+> | | Was | Is | Cause |
+> |---|---|---|---|
+> | Electrodes per T1-B | one dual-rated contact, `ELEC` | **two**: `ELEC` (dual-rated) and `ELEC_REC` (recording-only), under one shared shield (P-6) | one contact cannot record and stimulate at once (`NP-FW-MMSOCK-001` §3.4) |
+> | T1 tES from the tile | [BES](GLOSSARY.md#bes), [tACS](GLOSSARY.md#tacs) and [tDCS](GLOSSARY.md#tdcs), all from that contact | **tACS only, from `ELEC`, where its pod fits the 40 µC/cm² per-phase ceiling** (≳ 8–10 Hz at 1 mA). **T1 tDCS runs on pads outside the lattice** (P-1) | no T1-B pod can carry any shipped tDCS protocol under the 150 mC/cm² session ceiling (`NP-FW-MMSOCK-001` §3.6.2) |
+> | The precedent note below | the socket has no spare conductor, so the tile cannot do what the clip does | **the socket gets one**: a 20th contact for `ELEC_REC` (`NP-HW-HEXTILE-001` §7.2, `NP-DRV-SHELL-002` §5.1.4), on both tiers (`REQ-UPG-03`). One location, one conductor per function, as on the clip | P-6 |
+>
+> **This decides nothing in `OI-EEGNET-01`**, which stays the principal's. One interaction is worth
+> reading before that choice is made. P-6 builds a recording-only conductor into every socket, and
+> the count is permanent once the socket is tooled (`OI-SHELL2-09(i)`). Under (a) or (b), where the
+> net carries EEG, `ELEC_REC` would be unused at every socket. Still open from P-6: the 20th pad's
+> position (`NP-HW-HEXTILE-001` HT-DRC-22, in [CAD](GLOSSARY.md#cad)) and the clamp force at 20 contacts
+> (`OI-EEGNET-20`, `NP-DRV-SHELL-002` `OI-SHELL2-03` (b)).
+
+When this section was written, the T1-B tile's one Ag/AgCl contact was typed `NP_ELEM_DUAL_ELECTRODE`
+and **recorded EEG and delivered BES / tACS / tDCS from the same contact** (`NP-HEX-ZM-001` §4a;
+`NP-DRV-SHELL-002` §5.1.4 pin 13 `ELEC`, "dual-rated: EEG record **and** tES drive"). "Move the EEG
+electrodes to a net" is therefore not one change. It is three mutually exclusive ones, and they have
+very different value:
 
 | Option | What it means | Consequence |
 |---|---|---|
@@ -223,7 +241,7 @@ reason no amount of tuning inside the tiled architecture can succeed.
 
 ### 1.1 There are two errors, not one
 
-**Radial (the axis travel actually addresses).** The one adult SKU covers 520–620 mm circumference
+**Radial (the axis travel actually addresses).** The one adult [SKU](GLOSSARY.md#sku) covers 520–620 mm circumference
 (CLAUDE.md §4.4; `NP-HEX-ZM-001` §3.3 `HEAD_CIRCUMFERENCE_MM = 620`). Mean radius runs 82.8 → 98.7 mm,
 a delta of **15.9 mm**. Spring-decoupled pods travel **±12 mm** (CLAUDE.md §4.4). If nominal is flush
 to the 620 mm datum — which it must be, because the bowl is cut to the largest skull — the smallest
@@ -258,7 +276,7 @@ Three results, and the ordering is the point:
 2. **Shape does not cancel** and is the larger intrinsic term at ~3.4 mm — because a taller or
    flatter vault is not a scaled copy, so no angular invariance protects it.
 3. **Seating concentricity dominates everything: ~0.9 mm of landing error per 1 mm of head
-   displacement.** The 5-position forehead bridge, Boa dial and temporal wings exist to centre the
+   displacement.** The 5-position forehead bridge, [Boa](GLOSSARY.md#boa) dial and temporal wings exist to centre the
    head, but **no document in the set states a concentricity requirement, and none measures one.**
    The registration budget is therefore held by an unspecified property of the fit system
    (**`OI-EEGNET-14`**).
@@ -294,7 +312,7 @@ That is true of the **tile pitch** and false of the **electrode pitch**, and Rev
 site 0 of the 91-site emitter lattice on every tile type — PD1 aperture on T1-A/T1-C, "the electrode
 pod axis" on T1-B. §4.5 is explicit about what T1-B actually *is*:
 
-> *"T1-B needs no new FPC outline, no new lattice, and no new socket interface — **only a different
+> *"T1-B needs no new [FPC](GLOSSARY.md#fpc) outline, no new lattice, and no new socket interface — **only a different
 > placement file**."*
 
 **An off-centre electrode is another placement file.** D-1's own reversibility column reads "Yes —
@@ -303,11 +321,11 @@ FPC artwork only, pre-tooling."
 The available offset range is the active-field circumradius minus the pod radius, and the pod
 diameter is **`OI-HEXTILE-05` — unspecified anywhere in the document set**:
 
-| Rings masked | Pod ⌀ | In-tile offset range | Emitters/tile | Home Standard emitters | vs 2,286 |
+| Rings masked | Pod ⌀ | In-tile offset range | Emitters/tile | [Home Standard](GLOSSARY.md#home-standard) emitters | vs 2,286 |
 |---|---|---|---|---|---|
 | 0–1 | 11.4 mm | **±14.5 mm** | 84 | 2,646 | +15.7 % |
 | 0–2 | 19.0 mm | **±10.7 mm** | 72 | 2,538 | +11.0 % |
-| **0–3** (≈ the current "~half LED count") | 26.6 mm | **±6.9 mm** | 54 | 2,376 | +3.9 % |
+| **0–3** (≈ the current "~half [LED](GLOSSARY.md#led) count") | 26.6 mm | **±6.9 mm** | 54 | 2,376 | +3.9 % |
 | 0–4 | 34.2 mm | ±3.1 mm | 30 | 2,160 | −5.5 % |
 
 **`OI-HEXTILE-05` is the tangential registration budget in disguise.** It is currently framed as
@@ -334,8 +352,8 @@ consequence intact. The net (§§2–6) is the option after that.
 
 | §7.2 adverse consequence | In-tile offset (§1.4) |
 |---|---|
-| +18 % emitters into term **U** | **Avoided at ±6.9 mm (+3.9 %); tunable, and strictly better than the net at every setting** |
-| `SH2-DRC-16` artifact may regress | **Avoided** — electrodes stay on L1 behind the DRL guard plane; N4 unchanged |
+| +18 % emitters into [term **U**](GLOSSARY.md#term-u) | **Avoided at ±6.9 mm (+3.9 %); tunable, and strictly better than the net at every setting** |
+| `SH2-DRC-16` artifact may regress | **Avoided** — electrodes stay on L1 behind the [DRL](GLOSSARY.md#drl) guard plane; N4 unchanged |
 | `RISK-21` reverts; `EEG-ROUTE-CHANNEL` returns | **Avoided** — no cables, no tail, no connector |
 | Safety gates go discrete → continuous | **Avoided** — keyed socket, `SEAT#`, `check_placement()` all unchanged |
 | §0 dual-rated T1-B fork (`OI-EEGNET-01`) | **Dissolves** — T1-B keeps both roles |
@@ -377,7 +395,7 @@ set by the ADS1299 bank (§1.7.5). Equivalent spacing over the 30-tile field:
 | 21 | 47.8 mm | T2's simultaneous channel count |
 | **120** | **20.0 mm** | **4 per tile on all 30 tiles — what the ~20 mm row actually requires** |
 
-> **Sampling density and ADC channel count are the same constraint seen twice.** Reaching 20 mm needs
+> **Sampling density and [ADC](GLOSSARY.md#adc) channel count are the same constraint seen twice.** Reaching 20 mm needs
 > ~**15×** T1's channel count and ~**5.7×** T2's. No electrode-per-tile decision reaches the
 > reconstruction regime on its own; `OI-EEGNET-19` and the N in §1.7.5 must be decided together or
 > neither means anything.
@@ -411,8 +429,8 @@ patch structure explicitly rather than quoting an average.
    remove it, and the residual is `OI-EEGNET-14` either way.
 3. **It covers recording only.** A virtual sensor can be interpolated; a virtual **current source**
    cannot. The T1-B contact is dual-rated (§0), so for CLAUDE.md §3 modalities 4 and 5, and for T2's
-   4×1 HD-tDCS rings, the metal must be where the current is meant to go. The Oz photoparoxysmal gate
-   is in the same class — it needs contact impedance at a physical site through a deterministic
+   4×1 HD-tDCS rings, the metal must be where the current is meant to go. The Oz [photoparoxysmal](GLOSSARY.md#photoparoxysmal-response) gate
+   is in the same class — it needs [contact impedance](GLOSSARY.md#electrode-impedance) at a physical site through a deterministic
    presence primitive (§7.2.4, `OI-EEGNET-06`).
 4. **"Different calculations" is a validation burden, not a maths burden.** An interpolated virtual
    channel compared against a normative database built from physically-placed electrodes is an
@@ -476,7 +494,9 @@ third limit, since the density argument applies only to recording and tES keeps 
 
 The socket interface carries exactly one electrode net: `ELEC` (pin 13) and `ELEC_SHLD` (pin 14). A
 second electrode needs a second pair, and the count is closed at 19 with the 2 reserved positions
-explicitly dropped (`NP-DRV-SHELL-002` §5.1.4).
+explicitly dropped (`NP-DRV-SHELL-002` §5.1.4). *(P-6, 2026-09-23, written in by `OI-MMSOCK-12`: the
+second electrode, `ELEC_REC`, shares the one shield, so it costs one contact, not a pair. The count is
+20. The force row it lands on is the "2, shared" row below, and that check is `OI-EEGNET-20`.)*
 
 **The obstacle is not area.** `REQ-SKT-01`'s two staggered rows were *"Forced, not preferred"* — forced
 by **row length**, not by tile face area. A 19-position single row spans 36 mm; two rows put the longest
@@ -499,8 +519,8 @@ shared across the tile — a question this document does not answer, and worth 3
 
 | Electrodes/tile | Contacts (shared shield) | Contacts (per-electrode shield) | **Plate load, shared** | **Plate load, per-electrode** |
 |---|---|---|---|---|
-| **1 (adopted)** | 19 | 19 | **34.2–57.0 N** | **34.2–57.0 N** |
-| 2 | 20 | 21 | 36.0–60.0 N | 37.8–63.0 N |
+| 1 (*adopted until P-6*) | 19 | 19 | 34.2–57.0 N | 34.2–57.0 N |
+| **2 (P-6, shared shield)** | **20** | 21 | **36.0–60.0 N** | 37.8–63.0 N |
 | 3 | 21 | 23 | 37.8–63.0 N | 41.4–69.0 N |
 | **4** | **22** | **25** | **39.6–66.0 N** | **45.0–75.0 N** |
 
@@ -518,14 +538,14 @@ has also just spent contacts in that currency deliberately — `VLED`/`PGND` wen
 1. **34.2–57.0 N is contact force only.** `NP-HW-HEXTILE-001` §7.1 computes it as 0.3–0.5 N × 19 × 6
    and nothing else. The clamp additionally compresses the **ejector springs** (`NP-HEX-ZM-001` §5.4a:
    *"releasing it lifts the plate → modules pop on their own ejector springs"*), the **per-tile
-   perimeter gaskets** (30 co-moulded gaskets carrying IPX4), and any **plunger preload**. The true
+   perimeter gaskets** (30 co-moulded gaskets carrying [IPX4](GLOSSARY.md#ip-code)), and any **plunger preload**. The true
    plate load is higher by an unstated amount.
 2. **There is no input-force acceptance number.** §5.4a's ≤1 N is the *retired per-module eject-lever*
    figure, explicitly restated for the cluster actuator as *"low input force via mechanical advantage
    (the RISK-22 low-force intent restated as input force, not per-module extraction)"* — with no value.
 
 > Required MA = plate load ÷ input target, and **neither end of that ratio exists.** Closing both ends
-> precedes exploring any lever, and belongs to MECH-2 alongside `OI-SHELL2-03(b)`.
+> precedes exploring any lever, and belongs to [MECH-2](GLOSSARY.md#mech-2) alongside `OI-SHELL2-03(b)`.
 
 **Levers that buy force headroom without giving up contacts:**
 
@@ -543,7 +563,7 @@ differ in what spread they can cancel and at what scale.
 
 | Axis | Scale | Assessment |
 |---|---|---|
-| Row-to-row within a tile | ~1.7 mm | **Not a force lever** — deflection over 1.7 mm is negligible. A real **sequencing** lever: `REQ-SKT-01` already places `SEAT#` last-seating, and explicit make/break ordering (AGND and shield first, power next, µV electrode last) guarantees reference before signal and protects the ADS1299 input |
+| Row-to-row within a tile | ~1.7 mm | **Not a force lever** — deflection over 1.7 mm is negligible. A real **sequencing** lever: `REQ-SKT-01` already places `SEAT#` last-seating, and explicit make/break ordering ([AGND](GLOSSARY.md#agnd--pgnd) and shield first, power next, µV electrode last) guarantees reference before signal and protects the ADS1299 input |
 | Centre-to-edge within a tile | ≤18 mm | **Real, at the right scale for tile tilt** — cancels off-centre plunger loading and socket-floor non-parallelism. Magnitude depends on residual tilt after the plunger, which is unstated |
 | Tile-to-tile across a cluster | 3–6 tile span — where the largest spread lives | **Rejected as module pad height** — position-specific pads break `R-2`/`SMART-1`; a tile must work in any socket. The per-module plunger already exists for this. The live question is whether **plunger preload should be graded by position within the plate** |
 | **Spring-rate grading instead of height** ★ | any | **The strongest variant, and it is absent from the document set.** Springs are on the **socket** (D-5: spring pins on socket, flat pads on module), so grading pogo spring rate is entirely socket-side and leaves `R-2` untouched. Cost: multiple pogo part numbers, position-sensitive socket assembly, and interaction with the force-dependent ≤50 mΩ / ≥500-cycle spec |
@@ -594,11 +614,11 @@ Two variants must not be conflated:
 | Variant | What it is | Verdict |
 |---|---|---|
 | **Uniform** ★ | Every T1-B carries two electrodes | **The one to evaluate.** Type set stays at 4; `R-2` intact — any T1-B in any socket; no user instruction |
-| **Mixed** | Distinct 1-electrode and 2-electrode types, placed per instruction | Viable, but pays two nameable HFE costs below. Not dismissed — priced |
+| **Mixed** | Distinct 1-electrode and 2-electrode types, placed per instruction | Viable, but pays two nameable [HFE](GLOSSARY.md#hfe) costs below. Not dismissed — priced |
 
 **Module-type identification already exists and is not the obstacle.** `NP-HFE-002` §7.3 specifies L3
 module-type tactile marking on the outward non-emitting face — 1/2/3/4 raised bars for
-T1-A/T1-B/T1-C/T2-D, with *"ISO 17049 braille … co-moulded in addition, never instead"*. `C-1` forbids
+T1-A/T1-B/T1-C/T2-D, with *"[ISO 17049](GLOSSARY.md#iso-17049) braille … co-moulded in addition, never instead"*. `C-1` forbids
 type-differentiating **mechanical keying** (mating geometry that blocks insertion); a marking on a
 non-mating face is expressly not a key. So "the types are indistinguishable" is **not** an available
 objection to mixing, and this document should not make it.
@@ -627,10 +647,10 @@ load-bearing. Both cannot be pursued; whichever is adopted must say so explicitl
 | Consequence | Owner | Note |
 |---|---|---|
 | **ADC channel count is the true ceiling, and it is the same constraint as sampling density** | `NP-HW-HUB-001` §5 | N4 muxes any socket's `ELEC` onto **N** channels — 8 (T1) / 21 (T2), set by the ADS1299 bank. §1.6 shows the ~20 mm target needs ~120 electrodes: **~15× T1's N and ~5.7× T2's.** More electrodes buy nothing without more N, and N is the more expensive half. 16-channel T1 is 2 × ADS1299. `OI-EEGNET-19` is undecidable without a position on N |
-| Safety-MCU load depends on how many electrodes are **dual-rated**, not how many exist | `NP-HW-HUB-001` §7.2 | §1.7.1's decoupling lever: recording-only pads cost the safety MCU nothing. Four electrodes per tile with one dual-rated pad leaves the stimulation channel count unchanged |
-| Per-cluster electrode mux width doubles | `NP-DRV-SHELL-002` §3.5 | 6 tiles → up to 12 electrode inputs per cluster. Tail conductor count is set by shared-lane count, not by socket count, so the tail impact is modest — but it is not zero and is not derived here |
+| Safety-MCU load depends on how many electrodes are **dual-rated**, not how many exist | `NP-HW-HUB-001` §7.2 | §1.7.1's decoupling lever: recording-only pads cost the [safety MCU](GLOSSARY.md#safety-mcu) nothing. Four electrodes per tile with one dual-rated pad leaves the stimulation channel count unchanged |
+| Per-cluster electrode mux width doubles | `NP-DRV-SHELL-002` §3.5 | 6 tiles → up to 12 electrode inputs per cluster. Tail conductor count is set by shared-lane count, not by socket count, so the tail impact is modest — but it is not zero and is not derived here. **Taken by P-6:** `NP-DRV-SHELL-002` §3.5 now states the width (`OI-MMSOCK-12`) |
 | Safety-MCU frame growth | `NP-HW-HUB-001` §7.2 | Enable-bit position ≡ charge-monitor channel index, and the 66-byte extended heartbeat (42 before `OI-UINT16-01` widened the current array, 38 before that) has **zero spare bytes**. Doubling *stimulating* electrodes moves `NP_SAFETY_RX_EXT_FRAME_LEN`, both checksum spans, the size assertion and eight `offsetof` assertions — a Class C wire-format change |
-| Socket array BOM | `NP-DRV-SHELL-002` §10.1 | $0.40–0.80 per **socket array** of 19 contacts, $32–64 per headset at 80 sockets. If price scales with contact count, 21 contacts is **+$3–7** and 30 contacts **+$19–37** per headset — against a configuration at −41 % to −51 % gross margin |
+| Socket array BOM | `NP-DRV-SHELL-002` §10.1 | $0.40–0.80 per **socket array** of 19 contacts, $32–64 per headset at 80 sockets. If price scales with contact count, 21 contacts is **+$3–7** and 30 contacts **+$19–37** per headset — against a configuration at −41 % to −51 % [gross margin](GLOSSARY.md#gm) |
 | Tile-face area is *not* a constraint | — | Recorded so it is not re-raised: a 30-contact three-row array is ~4.5 % of the tile face |
 
 > **Nothing in §1.6 or §1.7 is a cost saving, and no figure here may be entered into `NP-COST-001`.**
@@ -684,16 +704,16 @@ differ *only* in tiles.
 
 **So the marginal cost of filling an empty socket is exactly one tile** — and per-tile cost is
 dominated by things an electrode does not use: `NP-HW-HEXTILE-001` §6.4's **$11.53/tile of driver and
-metering, ~$10 of it two InGaAs photodiodes** (`OI-HEXTILE-06`), plus emitters, which are uncosted and
+metering, ~$10 of it two [InGaAs](GLOSSARY.md#ingaas) [photodiodes](GLOSSARY.md#photodiode)** (`OI-HEXTILE-06`), plus emitters, which are uncosted and
 unselected (term **U**, `OI-HEXTILE-02`).
 
 #### 1.8.3 T1-B is a PBM tile with a hole in it
 
 Every electrode site today drags a full PBM tile's cost behind it. T1-B is *"a masking derivation"*
-(§4.5) — ~44 emitters, an LED driver, an InGaAs pair, dose metering and an NTC throttle, all to host
+(§4.5) — ~44 emitters, an LED driver, an InGaAs pair, dose metering and an [NTC](GLOSSARY.md#ntc) throttle, all to host
 one Ag/AgCl pad. **There is no electrode-only tile type in the taxonomy.**
 
-Such a type — call it **T1-E** — would carry the pad, the spring pod, and a cents-level UID responder
+Such a type — call it **T1-E** — would carry the pad, the spring pod, and a cents-level [UID](GLOSSARY.md#uid) responder
 so `np_module_map` can inventory it. It preserves `NP-HEX-ZM-001` §4a's invariant *more* easily than
 T1-B does: one mould, one outline, one socket interface, *"only a different placement file"* — with
 nothing to mask, because there is nothing to remove.
@@ -714,7 +734,7 @@ nothing to mask, because there is nothing to remove.
 1. **PBM coverage at electrode sites falls to zero — and Rev 4 can now say exactly what that costs.**
    T1-B delivers ~44 emitters, about 49 % of a T1-A; T1-E delivers none. `NP-PWR-BUDGET-001` §3.7
    supplies the frame Rev 3 lacked: **coverage is the only one of the three quantities that scales with
-   tile count.** Local irradiance is set by the tile and total optical output is capped by the PD
+   tile count.** Local [irradiance](GLOSSARY.md#irradiance) is set by the tile and total optical output is capped by the PD
    envelope at ~13–14 W optical *whatever the population*. So T1-E costs **illuminable area at those
    sites and nothing else** — it cannot reduce deliverable dose, because dose was never population-bound.
    The trade is therefore specifically against §3.6's whole-vault **coverage** mode (all 80 tiles,
@@ -755,12 +775,12 @@ what the protocol library actually demands (`NP-SES-PWR-001`) and what the power
 
 `NP-SES-PWR-001`'s largest finding is *"not a power finding"*: protocols **target lobe-scale zones
 where their own cited evidence specifies electrode-scale sites** — the depression protocol irradiates
-37 sockets in service of a *bilateral DLPFC (F3/F4)* indication, and *"no DLPFC, F3/F4 or single-site
+37 sockets in service of a *bilateral [DLPFC](GLOSSARY.md#dlpfc) (F3/F4)* indication, and *"no DLPFC, F3/F4 or single-site
 zone exists."* The remedy is a data edit gated on **REG-1** (`OI-SESPWR-01`), and it takes the
 depression protocol from 740 W to ~50 W.
 
 **Two consequences for this section.** First, the library's unmet need is *finer targeting*, which a
-four-pod tile does **not** supply — `NP-OPT-PSF-001` §3.2 gives one 40 mm tile a 40.0 mm FWHM at
+four-pod tile does **not** supply — `NP-OPT-PSF-001` §3.2 gives one 40 mm tile a 40.0 mm [FWHM](GLOSSARY.md#fwhm) at
 cortex, so the tile is already approximately the optical resolution unit and *"targeting below one tile
 buys nothing."* Second, `OI-SESPWR-01` and `OI-EEGNET-14` are **the same REG-1 dependency reached from
 opposite directions** — PBM zone authorship and EEG electrode registration both wait on socket-to-10-20
@@ -773,7 +793,7 @@ registration. Neither document says so.
 | **More emitters** | envelope-capped | **No.** §3.7: adding emitters buys *irradiance*, not precision, and total optical output is ~13–14 W *"whatever the tile population."* The 28 sites the pods take cannot be bought back by populating others |
 | **1064 nm (T1-C function) on the same tile** | — | **No, and this is now settled.** `OI-HEXTILE-21`: CH_C reaches 28 mW/cm² against its own Grade A protocol's 0.25 W/cm² — **9× short**, and a hypothetical 90-site 1064-only tile still falls 3× short. *"An η_wp ≈ 4.8 % emitter wall, not a power or layout shortfall."* Fewer sites on a shared tile makes it worse |
 | **A second NTC / thermal sensing** | negligible | **No need.** The per-tile NTC and the 62 °C junction throttle already own local thermal, and `NP-HW-HEXTILE-001` §9.3 established the risk is local, not aggregate |
-| **Long-separation fNIRS detector** ★ | passive | **The one candidate the geometry favours — see §1.9.4** |
+| **Long-separation [fNIRS](GLOSSARY.md#fnirs) detector** ★ | passive | **The one candidate the geometry favours — see §1.9.4** |
 | **Nothing — leave the sites unpopulated** | — | **A serious answer, not a null one.** Every T1 configuration is gross-margin negative and term **U** is the dominant uncosted risk (`NP-COST-001` §2). Depopulating is the only option here that helps it |
 
 #### 1.9.4 The four-pod geometry lands an fNIRS source–detector pair in its window, for free
@@ -806,7 +826,7 @@ Put the §1.7.1 pod arithmetic against that window:
    budget, after the second electrode and its shield.
 3. **The wavelength objection is untouched by geometry.** `NP-FEAS-FNIRS-001` Risk A is that
    808–830 nm *"sits on/near the isosbestic point — the worst place"* for oxy/deoxy separation. A
-   better separation distance does not fix a chromophore problem, and nothing here claims it does.
+   better separation distance does not fix a [chromophore](GLOSSARY.md#chromophore) problem, and nothing here claims it does.
 
 **One convergence worth recording rather than claiming.** `NP-PWR-BUDGET-001` §3.6's whole-vault mode —
 all 80 tiles at ~1.5 % drive, ~30 W — is explicitly *coverage, not dose*, delivering 7.2 J/cm² against
@@ -868,12 +888,12 @@ leaves it where it is.
 gives *N sites time-shared on one channel*, destroying simultaneity for coherence, phase and sLORETA.
 
 **Selection here is static per build** — set at fit, held for the session. No switching in the µV band,
-no simultaneity loss, and `D-3` already fits a driver MCU to every tile, so an I2C-addressable latch
+no simultaneity loss, and `D-3` already fits a driver [MCU](GLOSSARY.md#mcu) to every tile, so an I2C-addressable latch
 exists. The earlier objection does not transfer.
 
 What does transfer, and must be characterised rather than assumed: **switch Ron and leakage sit in the
-µV path in the worst EMI location on the tile** (`SH2-DRC-16`). Note the test already exists one level
-up — `SH2-DRC-27` is *"electrode mux leakage and Ron mismatch impact on EEG CMRR"* for the per-cluster
+µV path in the worst [EMI](GLOSSARY.md#emi) location on the tile** (`SH2-DRC-16`). Note the test already exists one level
+up — `SH2-DRC-27` is *"electrode mux leakage and Ron mismatch impact on EEG [CMRR](GLOSSARY.md#cmrr)"* for the per-cluster
 mux — so this is a re-run at a new location, not a new characterisation.
 
 **Wiring every pod out instead is the worst option** and should be recorded as rejected: it pays the
@@ -972,7 +992,7 @@ fit against actual 10-20 coordinates would. Ring radius is optimised per pattern
 > parts. The real trade is *quantisation error* against *part-count*, and Rev 6 prices the first side.
 
 **Two honest limits.** The geometry is the **interim ellipsoid**, which its own generator calls *"a
-description, not a fact"* and marks PROVISIONAL pending REG-1/ACT-1, so absolute residuals inherit that
+description, not a fact"* and marks [PROVISIONAL](GLOSSARY.md#provisional-placeholder-uncalibrated-unvalidated) pending REG-1/ACT-1, so absolute residuals inherit that
 status — though the *ranking* of patterns is far more robust than the absolute numbers. And the covering
 radius answers *"any target anywhere"*; a **montage-specific** fit against nine known sites would do
 better, and the p95 column (7.4–10.3 mm) indicates how much better. That fit needs REG-1 and is
@@ -986,7 +1006,7 @@ bound holds for T1's nine sites, T2's twenty-one, and any montage authored later
 does not say were read into it, and a third was not modelled.
 
 **(a) The ±10 mm column is a T1 answer.** `OI-EEGNET-15` already records that placement tolerance is
-*"plausibly modality-dependent — looser for T1 8-channel wellness neurofeedback, tighter for T2 sLORETA
+*"plausibly modality-dependent — looser for T1 8-channel wellness [neurofeedback](GLOSSARY.md#neurofeedback), tighter for T2 sLORETA
 source localisation and HD-tDCS 4×1 targeting."* §1.10.5 evaluated against a single ±10 mm figure, which
 is §3.4's design tolerance. **On any tighter T2 budget every row of that table fails, centre+ring7
 included** — its 9.4 mm has 0.6 mm of margin against a number that was never claimed to be T2's.
@@ -1116,7 +1136,7 @@ the same registration procedure a clinical EEG technician performs, reduced to f
 ### 2.3 Contact force lives in the puck, not in net tension
 
 Contact force is specified unchanged at **80–120 g** (CLAUDE.md §4.4), but it is produced by a
-**compliant element inside each puck** (Shore 30A silicone dome, ~3–5 mm working travel), not by
+**compliant element inside each puck** ([Shore](GLOSSARY.md#shore-hardness) 30A silicone dome, ~3–5 mm working travel), not by
 global net tension.
 
 **Why local rather than global.** Global tension couples contact force to size — a large head in a
@@ -1149,10 +1169,10 @@ never been checked *at electrode sites for the largest head*, which is the only 
 
 | Element | Lead | Reason | Fallback / risk |
 |---|---|---|---|
-| Struts crossing a tile aperture | **PTFE or FEP monofilament**, undyed | **No C–H bonds**, so no C–H overtone absorption anywhere in 660–1170 nm; hydrophobic; non-magnetic; ISO 10993 precedent as surgical mesh; low friction on scalp | Undyed PET — cheaper, but carries a C–H second-overtone band near 1150–1200 nm, i.e. **directly on the 1170 nm T2 laser line**. Must be measured, not assumed (§5.2). |
+| Struts crossing a tile aperture | **[PTFE](GLOSSARY.md#ptfe) or FEP monofilament**, undyed | **No C–H bonds**, so no C–H overtone absorption anywhere in 660–1170 nm; hydrophobic; non-magnetic; [ISO 10993](GLOSSARY.md#iso-10993) precedent as surgical mesh; low friction on scalp | Undyed PET — cheaper, but carries a C–H second-overtone band near 1150–1200 nm, i.e. **directly on the 1170 nm T2 laser line**. Must be measured, not assumed (§5.2). |
 | Elastic take-up | LSR silicone elements, sited off the optical path where routing allows | Elastic recovery; fluoropolymers creep | Silicone has C–H bands; keeping it off apertures is the mitigation |
-| Puck body | PTFE dome over PEEK core | PTFE is the best diffuse NIR reflector available (~98 %), which the puck needs anyway for §4 | — |
-| Electrode | **Sintered Ag/AgCl, unchanged**, with the existing snap-off bayonet hydrogel tip | The CLAUDE.md §2.3 consumable model (electrode tips, 60–72 % GM) must survive untouched, and does | — |
+| Puck body | PTFE dome over PEEK core | PTFE is the best diffuse [NIR](GLOSSARY.md#nir) reflector available (~98 %), which the puck needs anyway for §4 | — |
+| Electrode | **Sintered Ag/AgCl, unchanged**, with the existing snap-off bayonet [hydrogel](GLOSSARY.md#hydrogel) tip | The CLAUDE.md §2.3 consumable model (electrode tips, 60–72 % GM) must survive untouched, and does | — |
 | Recording conductor | Carbon-loaded resistive polymer filament | Eddy-current suppression (§5.4), lead-current limiting (§6) | — |
 | Stimulation conductor (T2 only) | Fine nickel-free Cu, discrete film resistor at the puck | Must carry mA | — |
 | Guard | Carbon-loaded polymer sheath, DRL-driven | Guards by potential, not by conductivity (§6.5) | — |
@@ -1322,18 +1342,18 @@ reflectance. Scalp under hair returns far less. The contrast is large.
    landmark anchors close the other. Only together do they constitute registration, and neither alone
    should be described as verifying placement.
 2. **The ranging flash is a dose.** It is NIR energy delivered to the scalp and **must be metered into
-   the J/cm² per-zone record**, which is UHDR under CLAUDE.md §5.1. A verification feature that
+   the J/cm² per-zone record**, which is [UHDR](GLOSSARY.md#uhdr) under CLAUDE.md §5.1. A verification feature that
    silently accrues unlogged dose would defeat the dose-metering differentiator.
 3. **NIR albedo depends on skin tone and hair.** Contrast against a 98 % PTFE annulus is large, but
    "large" is an assumption until measured. **Validation across Fitzpatrick I–VI and across hair
    density and colour is required, not suggested.** The failure mode is not merely reduced accuracy —
    it is a feature that *works better for some users than others*, which is a validity problem before
-   it is an accuracy problem, and shares a root with the known skin-tone dependence of PPG and PBM.
+   it is an accuracy problem, and shares a root with the known skin-tone dependence of [PPG](GLOSSARY.md#ppg) and PBM.
 
 ### 4.3 Data classification
 
 Follows the existing boundary rule (CLAUDE.md §5.1) by direct analogy with *"raw VNS impedance →
-UHDR; contact resistance trend → SHDR"*:
+UHDR; contact resistance trend → [SHDR](GLOSSARY.md#shdr)"*:
 
 | Element | Class | Reason |
 |---|---|---|
@@ -1365,12 +1385,12 @@ a measurement that could show the verdict wrong. **No cell says "none" without o
 | 3 | EEG neurofeedback | This *is* the net | **Improved registration, possibly degraded artifact** | `SH2-DRC-16` (§7.2.1) |
 | 4 | BES / tACS | Net carries the drive (option b) | **Material — wet shunt, §5.5** | `NET-DRC-06/07` |
 | 5 | tDCS | As above, plus 40 µC/cm² | **Material; charge limit unaffected** | `NET-DRC-07` |
-| 6 | VNS + HRV | Auricular clip, below the lattice ear cut-out | **None** | Clip fit + A1/A2 continuity with net donned |
-| 7 | Neural audio | Ear cups are a rim-mounted subassembly; net terminates above the ear cut-out | **None, by exclusion** | Acoustic seal + 40 dB mesh RF check with net donned |
+| 6 | VNS + [HRV](GLOSSARY.md#hrv) | Auricular clip, below the lattice ear cut-out | **None** | Clip fit + A1/A2 continuity with net donned |
+| 7 | Neural audio | Ear cups are a rim-mounted subassembly; net terminates above the ear cut-out | **None, by exclusion** | Acoustic seal + 40 [dB](GLOSSARY.md#db) mesh RF check with net donned |
 | 8 | Visual stimulation | Goggle/lens, outside the vault | **None**, but §7.2.4 re-homes its Oz safety gate | `NET-DRC-09` |
-| T2 | 21-ch qEEG | Separate net part, same architecture | **Out of scope here** | — |
+| T2 | 21-ch [qEEG](GLOSSARY.md#qeeg) | Separate net part, same architecture | **Out of scope here** | — |
 | T2 | 1170 nm deep PBM | Laser line sits on PET's C–H overtone | **Material — drives the fluoropolymer choice** | `NET-DRC-02` |
-| T2 | TMS | 0.1–0.5 T through the net | **Material — §5.6** | `NET-DRC-10/11` |
+| T2 | [TMS](GLOSSARY.md#tms) | 0.1–0.5 T through the net | **Material — §5.6** | `NET-DRC-10/11` |
 
 ### 5.1 PBM occlusion — `NET-DRC-01`
 
@@ -1392,7 +1412,7 @@ makes the PET fallback a *measurement* rather than a guess.
 
 ### 5.3 Dose metering — `NET-DRC-03`
 
-PD1/PD2 ratio separates PDMS fouling from LED aging (CLAUDE.md §3 modality 1). **A strut in the
+PD1/PD2 ratio separates [PDMS](GLOSSARY.md#pdms) fouling from LED aging (CLAUDE.md §3 modality 1). **A strut in the
 optical path perturbs that ratio and can read as fouling.** Two consequences:
 
 > **`REQ-NET-03`** — The fouling/aging discriminator must be re-characterised with the net installed.
@@ -1402,7 +1422,7 @@ optical path perturbs that ratio and can read as fouling.** Two consequences:
 
 ### 5.4 Fluxgates and Helmholtz cancellation
 
-The active cancellation depends on 3-axis fluxgate magnetometers mounted on **L1**
+The [active cancellation](GLOSSARY.md#helmholtz-cancellation) depends on 3-axis [fluxgate magnetometers](GLOSSARY.md#fluxgate-magnetometer) mounted on **L1**
 (`NP-HEX-ZM-001` §5.3c), and `REQ-EMI-10` forbids conductive additions to L1 without re-qualification.
 The net is not on L1, but it sits millimetres inboard of it, inside the sensing volume.
 
@@ -1430,7 +1450,7 @@ It is the reason hydrophobic yarn is not a nicety.
 > sweat-soak conditioning.
 > **`REQ-NET-10`** — Before any tES enable, the **safety MCU** measures the inter-electrode impedance
 > matrix and inhibits if any off-diagonal element falls below threshold. Assigned to the safety MCU
-> because CLAUDE.md §4.2 gives it ownership of every stimulation enable GPIO; this is the same pattern
+> because CLAUDE.md §4.2 gives it ownership of every stimulation enable [GPIO](GLOSSARY.md#gpio); this is the same pattern
 > as the existing VNS contact-confirmation interlock.
 
 The 40 µC/cm² hardware charge-density limit is unaffected — it is enforced in the safety MCU
@@ -1439,10 +1459,10 @@ independent of the electrode carrier.
 ### 5.6 TMS (T2) — `NET-DRC-10/11`
 
 At 0.5 T in ~100 µs, dB/dt ≈ **5 × 10³ T/s** (assumption stated; the real waveform is a damped
-sinusoid and the peak should be taken from the coil driver spec). Induced EMF = A · dB/dt, so a 2 cm²
+sinusoid and the peak should be taken from the coil driver spec). Induced [EMF](GLOSSARY.md#emf) = A · dB/dt, so a 2 cm²
 enclosed loop sees ~1 V.
 
-> **`REQ-NET-11`** — Electrode temperature rise under the worst-case rTMS train ≤ **2 °C**.
+> **`REQ-NET-11`** — Electrode temperature rise under the worst-case [rTMS](GLOSSARY.md#rtms) train ≤ **2 °C**.
 > **`REQ-NET-12`** — No ferrite and no magnetically saturable component anywhere in the net.
 > **`REQ-NET-13`** — Enclosed loop area ≤ **2 cm²** between any recording lead and the reference lead
 > over the whole run (§6.2).
@@ -1457,8 +1477,8 @@ The request asks that the wiring not act as an antenna, alone or through modalit
 concern is exactly right; the mechanism is not radiative.
 
 The net lives **inside** the Faraday envelope (`NP-DRV-SHELL-002` §9.6), and the BT/Wi-Fi radios are
-in the control hub, **not** the headset (CLAUDE.md §4.1). The emitters that remain are internal and
-slow: I2C at ≤400 kHz, LED PWM at ≤40 Hz with fast edges, ELF Helmholtz drive. At 400 kHz, λ ≈ 750 m.
+in the [control hub](GLOSSARY.md#control-hub), **not** the headset (CLAUDE.md §4.1). The emitters that remain are internal and
+slow: [I2C](GLOSSARY.md#i2c) at ≤400 kHz, LED [PWM](GLOSSARY.md#pwm) at ≤40 Hz with fast edges, ELF Helmholtz drive. At 400 kHz, λ ≈ 750 m.
 A 300 mm lead is **λ/2500**.
 
 > **A structure that small cannot resonate and cannot radiate meaningfully. It is not an antenna at
@@ -1468,7 +1488,7 @@ A 300 mm lead is **λ/2500**.
 > shield cans — the reflexive antenna fixes — buy nothing here and are prohibited anyway by
 > `REQ-EMI-10` and `REQ-NET-04`/`-06`.
 
-This is the same finding `NP-DRV-SHELL-002` §9.6 reached from the other direction: *"A Faraday cage
+This is the same finding `NP-DRV-SHELL-002` §9.6 reached from the other direction: *"A [Faraday cage](GLOSSARY.md#faraday-cage)
 does not protect the EEG electrodes and fluxgates that share the enclosure with the source."*
 
 ### 6.2 Topology — tree, co-routed, single tail
@@ -1496,7 +1516,7 @@ does not protect the EEG electrodes and fluxgates that share the enclosure with 
 | 5 kΩ | 93 nV | +20 % |
 | 10 kΩ | 131 nV | +37 % |
 
-Not free at 5–10 kΩ. **What makes it affordable is that the semi-dry electrode's own source impedance
+Not free at 5–10 kΩ. **What makes it affordable is that the [semi-dry electrode](GLOSSARY.md#semi-dry-electrode)'s own source impedance
 is already 5–50 kΩ**, so the added resistor shifts an already-dominated budget by a fraction rather
 than a factor. Stated as a real cost because pretending it is zero would be wrong.
 
@@ -1569,10 +1589,10 @@ per-cluster electrode mux, the L1 scalp-facing DRL guard plane, and the cluster-
 > **This spends an option deliberately.** `NP-HW-HEXTILE-001` §7.2 warns that removing those pins
 > *"would silently re-impose the type-restricted placement model that SMART-1 was decided to
 > eliminate."* Removing them because no type needs them is legitimate — but `SMART-1`'s rationale
-> covers a *future* electrode-bearing smart tile at any socket, including for the IRB custom studies
+> covers a *future* electrode-bearing smart tile at any socket, including for the [IRB](GLOSSARY.md#irb) custom studies
 > in CLAUDE.md §6.3. That option is being spent, not overlooked.
 
-**7.1.3 A cluster of open items closes by deletion.** The electrode-pod body diameter is unspecified
+**7.1.3 A cluster of [open items](GLOSSARY.md#open-item) closes by deletion.** The electrode-pod body diameter is unspecified
 anywhere in the document set and is the input deciding T1-B's LED ring depopulation. Deleting T1-B
 closes `OI-HEXTILE-05`, `RISK-HEX-03`, the ELECTRODE-POD part, the bezel's type-dependent `s = 0`
 split (`NP-THERM-BEZEL-001`, `BEZEL-1b`), and the per-type operating-envelope split
@@ -1606,7 +1626,7 @@ T1-A: **30 × 90 = 2,700. +414 emitters, +18.1 %.** This is exact arithmetic on 
 not an estimate. That inflates term **U** — the emitter-count delta `NP-COST-001` §2 already
 flags as *"very likely large and positive"* and the reason `OI-HUB-C08` cannot close — against a
 configuration already at **−41 % to −51 % gross margin** with a ~$1,196 break-even. The net, its
-contacts, connector, tooling and FAI are all net-new on top.
+contacts, connector, tooling and [FAI](GLOSSARY.md#fai) are all net-new on top.
 
 > **Nothing here is a cost saving.** The N4 mux deletion (~$11–22/headset, `NP-DRV-SHELL-002` §10.1)
 > is real but is smaller than the emitter regression. **No figure in this document may be entered into
@@ -1639,7 +1659,7 @@ to the architecture**, not a deletion from it.
 
 **7.2.6 What does NOT improve, despite looking as though it should.** The 18-cluster tier does not
 shrink to 12 and the $114.12 controller tier does not drop. `SYM-1`'s recorded justification is the
-per-cluster safety cut domain, the I2C segment, inclusive-midline zone membership, EMDR L/R
+per-cluster safety cut domain, the I2C segment, inclusive-midline zone membership, [EMDR](GLOSSARY.md#emdr) L/R
 alternation, hemispheric **PBM** targeting and `NP-OPT-PSF-001`'s lateralisation model. Only
 "bilateral montages" is electrode-related, and it follows tES. **`SYM-1` and `CONTIG-1` survive
 intact.**
@@ -1667,7 +1687,7 @@ Per `NP-CONV-001` §7. Nothing below is reversed by this document; each is *rais
 
 **30 files, 102 references.** Code surface is 6 files: `np_module_map.h`, `np_module_map_tests.c`,
 `np_zone_notify.h`, `np_zone_announce.c`, `ZoneModuleInfo.swift`, `shdr_fleet_schema.sql`; plus 2
-editscripts and 2 CAD files. The remainder are controlled documents, each taking a revision event
+editscripts and 2 CAD files. The remainder are [controlled documents](GLOSSARY.md#controlled-document), each taking a revision event
 under `NP-CONV-001`. Eight ISCs in `np_hex_zm_isa.md` (49, 51, 52, 54, 55, 56, 62, 68) are directly
 falsified.
 
@@ -1711,8 +1731,8 @@ architecture no longer needs.
 | **OI-EEGNET-16** | **`OI-HEXTILE-05` (pod body diameter) is the tangential registration budget and is not being treated as one.** It is currently scoped as a PBM-coverage question only. Re-scope it before T1-B Rev 2 layout | Systems + ME | **T1-B layout** |
 | **OI-EEGNET-17** | §1.1's model is 2D sagittal only. The coronal plane, where cephalic index 0.70–0.85 acts, has not been computed | Systems | With OI-EEGNET-14 |
 | **OI-EEGNET-18** | **Spatial sampling density as an alternative to placement tolerance (§1.6).** Two halves: (a) establish the actual sampling requirement for this geometry and these measures — the ~20 mm figure is a literature estimate and is **not** a project number; (b) determine whether array pose can be recovered well enough to interpolate against anatomy, which is `OI-EEGNET-14` in a different currency. **Scope is recording only** — §1.6 limit 3 excludes tES and the Oz gate. Interacts with `OI-EEGNET-15`: if tolerance is modality-dependent, so is this | Systems + Clinical | With OI-EEGNET-14/15 |
-| **OI-EEGNET-19** | **Electrodes per tile — study 1, 2, 3 and 4, uniform or mixed (§1.7).** The range is **not** 1–2: §1.6's density argument is only satisfied at 4/tile, so a study capped at 2 cannot answer the question that motivates it. Four ⌀11.4 mm pods fit at 20.5 mm intra-tile spacing (§1.7.1). Decide with `OI-HEXTILE-05`, not after it — pod diameter sets the emitter budget, the pod separation *and* the achievable pod count. **Note the cost axis runs the counterintuitive way**: 4 pods inflate emitters +7.5 % against 2 pods' +13.0 %, because each pod removes ~7 emitters. Three cross-cuts the study must carry: (a) shield per electrode or one shared DRL-driven shield — worth 3 contacts at 4 electrodes; (b) whether every electrode is dual-rated or only a subset (§1.7.1 — decoupling holds the safety-MCU channel count flat); (c) uniform vs mixed, where §1.7.4 recommends uniform. **Blocked by OI-EEGNET-20**: every electrode past the first needs socket positions that do not exist | Systems + ME + HFE | **T1-B layout; with OI-HEXTILE-05 and the N of §1.7.5** |
-| **OI-EEGNET-20** | **Carry socket contact count as a variable in the MECH-2 / HFE force study, and evaluate a three-row array (§1.7.2–§1.7.3).** Force is exactly linear at 0.3–0.5 N per contact, and 34.2–57.0 N at 19 is **already the unanswered question** in `OI-SHELL2-03(b)`. Route to `NP-DRV-SHELL-002` §5.1.4 and `NP-HW-HEXTILE-001` D-5 — **not decided here**. **Row count and row straightness are both free variables** — an edge-following L, chevron or polyline offers ~48 positions on one run at 2.00 mm pitch and holds constant edge margin, where a chord does not (§1.7.2). Independent of any electrode decision, §1.7.3 gives a µV-siting argument for re-shaping the array at constant count (`OI-HEXTILE-11`), against a newly identified cost: a spread array roughly **halves the angular tolerance** the mechanical key must hold, which no document currently states. **Two prerequisites the study cannot skip (§1.7.2):** the stated 34.2–57.0 N is **contact force only** — ejector springs, 30 per-tile gaskets and plunger preload are excluded — and there is **no input-force acceptance number** for the cluster actuator, §5.4a's ≤1 N being the retired per-module eject-lever figure. Required MA = load ÷ target and neither end exists. **Force-spread cancellation is a real second lever** worth 5.7 N per 0.05 N of spread removed, best implemented as socket-side spring-rate grading (preserves `R-2`); naive load-spreading stagger is counterproductive against an over-centre. **Release force may bind before throw force** (`OI-HFE2-05`), and the ejector-spring trade between them is stated nowhere. **Rev 4 — the count is now reopened from a second direction, and the two must resolve together.** `OI-HEXTILE-20` finds §8.1's 25.0 W/tile peak may be illegal (806 mW/cm² against R-5's 600), and reading (b) puts the true peak at **18.6 W**, changing the rail current and *"the per-pin contact current that set `VLED` at 3 contacts"* — D-5, the same tooling-blocking count. **It does not free a contact:** at 18.6 W over 2 `VLED` pins the degraded case is 1.29× against the ≥2× rule, so 3+3 stands. What it does show is that at the *current* 25.0 W basis 3 pins give only 1.92× — the rule 3+3 exists to satisfy is met only under reading (b). The count must be re-derived either way, and §1.9.5 adds a third claimant on it. **Rev 8 — the design already solved this problem once, the other way, and the contrast is the argument.** The auricular clip carries **both** VNS stimulation and the A1/A2 EEG reference at one location, and it does *not* dual-rate a pad: the references ride **2 spare conductors in the existing 6-pin cable** (CLAUDE.md §3 modality 6, +$15 BOM **`[design-target]`**). Co-located, one conductor per function, so none of §0's dual-rated fork arises there. **The clip could do that because it had spares; the socket has none** — §5.1.4 closed at 19 with *"2 reserved dropped"*. So the socket's dual-rating in §0 is not a considered choice over the clip's approach, it is what remains when the conductors run out, and every claimant in §1.10.7 (second electrode, its shield, an fNIRS detector) is competing for conductors the clip simply had. **Whether the socket should be given spares is the question this item exists to put.** **Time-boxed:** `OI-SHELL2-09(i)` blocks socket tooling; after that cut the count is permanent at every socket by the union rule | ME + HFE + EE | **MECH-2; before socket tooling** |
+| **OI-EEGNET-19** | **DECIDED 2026-09-23 (`NP-FW-MMSOCK-001` P-6, the principal): two electrodes per T1-B, one recording-only (`ELEC_REC`) and one dual-rated (`ELEC`), under one shared DRL-driven shield, so the socket goes 19 → 20 contacts.** Written in by `OI-MMSOCK-12`. The three cross-cuts are answered: (a) one shared shield; (b) one electrode of the two is dual-rated, which holds the safety-MCU stimulation-channel count flat (§1.7.1); (c) uniform, two on every T1-B. **The density case for four (§1.6) was not taken.** P-6 bought recording beside stimulation at one site, not density, and at T1 the 8-channel ADC binds before the tile does (`NP-FW-MMSOCK-001` §3.8). After socket tooling the count is permanent on both tiers (`REQ-UPG-03`). **Stays open only for what P-6 did not decide:** where the second pod sits on the tile (the T1-B layout, with `OI-HEXTILE-05`); the 20th contact's position in the pad array (`NP-HW-HEXTILE-001` HT-DRC-22, CAD); and the clamp force at 20 contacts (`OI-EEGNET-20`). The stimulation artifact at the recording pad is `NP-FW-MMSOCK-001` `OI-MMSOCK-09` (b). *Was:* **Electrodes per tile — study 1, 2, 3 and 4, uniform or mixed (§1.7).** The range is **not** 1–2: §1.6's density argument is only satisfied at 4/tile, so a study capped at 2 cannot answer the question that motivates it. Four ⌀11.4 mm pods fit at 20.5 mm intra-tile spacing (§1.7.1). Decide with `OI-HEXTILE-05`, not after it — pod diameter sets the emitter budget, the pod separation *and* the achievable pod count. **Note the cost axis runs the counterintuitive way**: 4 pods inflate emitters +7.5 % against 2 pods' +13.0 %, because each pod removes ~7 emitters. Three cross-cuts the study must carry: (a) shield per electrode or one shared DRL-driven shield — worth 3 contacts at 4 electrodes; (b) whether every electrode is dual-rated or only a subset (§1.7.1 — decoupling holds the safety-MCU channel count flat); (c) uniform vs mixed, where §1.7.4 recommends uniform. **Blocked by OI-EEGNET-20**: every electrode past the first needs socket positions that do not exist | Systems + ME + HFE | **T1-B layout (pod position); with OI-HEXTILE-05** |
+| **OI-EEGNET-20** | **OPEN at 20 contacts.** P-6 (the principal, 2026-09-23, `NP-FW-MMSOCK-001` §7.2) adds one contact, `ELEC_REC`, so the count this study must carry is **20**: 6.0–10.0 N per module, **36.0–60.0 N on a 6-tile plate**, at the 0.3–0.5 N per contact assumed below. Written in by `OI-MMSOCK-12`, which states the arithmetic and does not answer the question. Whether that load is one-handed-achievable stays open here and in `NP-DRV-SHELL-002` `OI-SHELL2-03` (b), for ME and HFE. **Carry socket contact count as a variable in the MECH-2 / HFE force study, and evaluate a three-row array (§1.7.2–§1.7.3).** Force is exactly linear at 0.3–0.5 N per contact, and 34.2–57.0 N at 19 is **already the unanswered question** in `OI-SHELL2-03(b)`. Route to `NP-DRV-SHELL-002` §5.1.4 and `NP-HW-HEXTILE-001` D-5 — **not decided here**. **Row count and row straightness are both free variables** — an edge-following L, chevron or polyline offers ~48 positions on one run at 2.00 mm pitch and holds constant edge margin, where a chord does not (§1.7.2). Independent of any electrode decision, §1.7.3 gives a µV-siting argument for re-shaping the array at constant count (`OI-HEXTILE-11`), against a newly identified cost: a spread array roughly **halves the angular tolerance** the mechanical key must hold, which no document currently states. **Two prerequisites the study cannot skip (§1.7.2):** the stated 34.2–57.0 N is **contact force only** — ejector springs, 30 per-tile gaskets and plunger preload are excluded — and there is **no input-force acceptance number** for the cluster actuator, §5.4a's ≤1 N being the retired per-module eject-lever figure. Required MA = load ÷ target and neither end exists. **Force-spread cancellation is a real second lever** worth 5.7 N per 0.05 N of spread removed, best implemented as socket-side spring-rate grading (preserves `R-2`); naive load-spreading stagger is counterproductive against an over-centre. **Release force may bind before throw force** (`OI-HFE2-05`), and the ejector-spring trade between them is stated nowhere. **Rev 4 — the count is now reopened from a second direction, and the two must resolve together.** `OI-HEXTILE-20` finds §8.1's 25.0 W/tile peak may be illegal (806 mW/cm² against R-5's 600), and reading (b) puts the true peak at **18.6 W**, changing the rail current and *"the per-pin contact current that set `VLED` at 3 contacts"* — D-5, the same tooling-blocking count. **It does not free a contact:** at 18.6 W over 2 `VLED` pins the degraded case is 1.29× against the ≥2× rule, so 3+3 stands. What it does show is that at the *current* 25.0 W basis 3 pins give only 1.92× — the rule 3+3 exists to satisfy is met only under reading (b). The count must be re-derived either way, and §1.9.5 adds a third claimant on it. **Rev 8 — the design already solved this problem once, the other way, and the contrast is the argument.** The auricular clip carries **both** VNS stimulation and the A1/A2 EEG reference at one location, and it does *not* dual-rate a pad: the references ride **2 spare conductors in the existing 6-pin cable** (CLAUDE.md §3 modality 6, +$15 BOM **`[design-target]`**). Co-located, one conductor per function, so none of §0's dual-rated fork arises there. **The clip could do that because it had spares; the socket has none** — §5.1.4 closed at 19 with *"2 reserved dropped"*. So the socket's dual-rating in §0 is not a considered choice over the clip's approach, it is what remains when the conductors run out, and every claimant in §1.10.7 (second electrode, its shield, an fNIRS detector) is competing for conductors the clip simply had. **Whether the socket should be given spares is the question this item exists to put.** **Time-boxed:** `OI-SHELL2-09(i)` blocks socket tooling; after that cut the count is permanent at every socket by the union rule | ME + HFE + EE | **MECH-2; before socket tooling** |
 | **OI-EEGNET-22** | **A four-pod tile places an fNIRS source–detector pair at 29.0 mm — inside `NP-FEAS-FNIRS-001`'s 2.5–3.5 cm window — where the cross-tile separation that study proposes (40.0 mm) overshoots it (§1.9.4).** The geometry is free; the wiring is not. Three gates, none opened here: **D-2** requires PD1/PD2 co-location for the fouling-vs-ageing ratio, so an fNIRS detector is a *third* PD, not a relocated one; a third PD is a third claimant on the closed 19-contact budget alongside the second electrode and its shield (`OI-EEGNET-20`); and `NP-FEAS-FNIRS-001` Risk A — 808–830 nm sitting on the isosbestic point — is a **chromophore** problem that no separation distance fixes. Also asks whether `NP-PWR-BUDGET-001` §3.6's sub-therapeutic whole-vault mode, a limitation for PBM, is the desired condition for monitoring (`OI-PWR-07`) | Systems + EE + Clinical | With `OI-EEGNET-19`/`-20`; `NP-FEAS-FNIRS-001` go/no-go |
 | **OI-EEGNET-23** | **Manufactured pod-count variants, or one universal tile with pods selected on-tile? (§1.10.2)** Option A pushes the taxonomy to **7–8 types**, past the 6 `NP-HFE-002` Rev 2's nested figure reaches, and breaks `R-2` per position. Option B holds the taxonomy at today's 4–5, keeps `R-2`, needs no placement instruction, and costs 1–2 contacts regardless of pod count — **conditional on a static on-tile selector** (§1.10.3), whose Ron/leakage in the µV path is a re-run of `SH2-DRC-27` one level down. **Decide with `OI-EEGNET-21`:** at N ≥ 6 a universal tile keeps ≤53 % of its emitters and the PBM case at electrode sites becomes marginal, which is T1-E's premise from the other side | **Principal + Systems** | **T1-B layout; with `OI-EEGNET-19`/`-21`** |
 | **OI-EEGNET-24** | **A required *build* map — "which module belongs in which socket" — is a third kind of data with no home, and the simulator has nothing to render (§1.10.7).** `hardware/np_socket_map_v1.json` is geometry and says so explicitly; `00-zones.npps` is zone membership; neither is a build map. The simulator generator already runs the real parser against real sources, so rendering is cheap once the artifact exists. **Reuse `OI-HFE2-02`'s structure** — the app's live inventory was the retired 5-slot `zoneModules: [UInt8] = [0,0,0,0,0]` when this was raised; `OI-HFE2-02` closed 2026-09-26 with both mobile pipelines socket-indexed (`ZoneModuleConfiguration`), so the build map should be keyed the same way, not cut separately | Systems + App | After `OI-HFE2-02` (closed) |
@@ -1779,3 +1799,5 @@ Revisions before the first row below were not recorded in a table in this docume
 | 9 | 2026-11-03 | NeurOne Hardware Engineering | **Minor change, `NP-QMS-DC-001` §8.2: the cross-reference to the socket map is corrected, `hardware/np_socket_map.json` is now `hardware/np_socket_map_v1.json`.** No requirement or figure changes. |
 | 10 | 2026-11-21 | NeurOne Firmware Engineering | **Safety-MCU frame growth row: the extended heartbeat is 66 bytes (the 32-bit current array, `OI-UINT16-01`).** |
 | 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 12 | 2026-12-11 | NeurOne Systems Engineering | **§0: P-1 and P-6 replace the one-contact premise, by a was/is note. OI-EEGNET-01 is left to the principal, with one interaction stated: ELEC_REC would be unused under option (a) or (b). OI-EEGNET-19 decided by P-6 (two electrodes, shared shield, one dual-rated, uniform). OI-EEGNET-20 open at 20 contacts (36.0–60.0 N per 6-tile plate). §1.7.2 and §1.7.5 point at P-6.** |
+| 13 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
