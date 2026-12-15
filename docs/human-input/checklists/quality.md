@@ -65,3 +65,8 @@ from each request's status line and the rulings recorded in it. Not a
   - **Left for you:** Q5, what a saved file may be evidence for.
 - [ ] **`OI-SIMFW-05`** (b), the saved file: [oi-simfw-05-saved-file.md](../oi-simfw-05-saved-file.md). *PARTLY ANSWERED 2026-11-11.*
   - **Left for you:** question E, a header stating what the file is, which touches Q5 of the temporary-file request.
+
+## Answered, review still owed (1)
+
+- [ ] **`OI-FWHUB-53`**, who may confirm [cervical VNS](../../GLOSSARY.md#tcvns) re-enable: [oi-fwhub-53-reenable-confirm-sender.md](../oi-fwhub-53-reenable-confirm-sender.md). *ANSWERED 2026-12-15 by the user: Q1, the app whose protocol key signed the running session or a physical action on the helmet (`REQ-FWHUB-138`, not built); Q2, keep accepting until then (GitHub #1476).*
+  - **Owed by you:** with the safety lead, the review of `NP-RISK-002` RISK-25 control C3 as now recorded, and of the residual while any encrypted central can still confirm.
