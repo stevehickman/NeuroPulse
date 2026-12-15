@@ -59,7 +59,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 - [ ] **`OI-PRIV-29`**, the active-user tag: [oi-priv-29-active-user-tag-safety.md](../oi-priv-29-active-user-tag-safety.md). *Q2 answered 2026-11-23; Q1 DRAFT, not sent.*
   - **Left for you:** Q1, with the embedded safety team: does hazard 25-c still hold when any encrypted central can name an active-user tag and so get round a person's cardiac hold?
-- [ ] **`OI-FWHUB-53`**, who may confirm cervical VNS re-enable: [oi-fwhub-53-reenable-confirm-sender.md](../oi-fwhub-53-reenable-confirm-sender.md). *DRAFT, not sent; recommends Q1 C, Q2 A (GitHub #1476).* Added 2026-12-15, after the snapshot.
+- [ ] **`OI-FWHUB-53`**, who may confirm [cervical VNS](../../GLOSSARY.md#tcvns) re-enable: [oi-fwhub-53-reenable-confirm-sender.md](../oi-fwhub-53-reenable-confirm-sender.md). *DRAFT, not sent; recommends Q1 C, Q2 A (GitHub #1476).* Added 2026-12-15, after the snapshot.
   - **Left for you:** Q1 and Q2, with the safety lead, for `NP-RISK-002` RISK-25.
 - [ ] **`OI-PRIV-83`** (1), per-person safety controls in guest sessions: [oi-priv-83-per-person-safety-controls.md](../oi-priv-83-per-person-safety-controls.md). *PARTLY ANSWERED 2026-12-03.*
   - **Left for you (the Quality Lead):** with the embedded safety team, the risk owner's view on Q1 and Q2, which change the analysis of `NP-RISK-002` hazard 25-c and which the request asked for beside the principal's; and the re-scoring of 25-c.

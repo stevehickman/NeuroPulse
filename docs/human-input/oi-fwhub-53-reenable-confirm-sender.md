@@ -9,18 +9,18 @@
 
 **GitHub issue:** [#1476](https://github.com/stevehickman/NeuroPulse/issues/1476)
 
-**From:** NeurOne Firmware Engineering (`OI-FWHUB-53` in `docs/status/pending-decisions.md`; owning section `NP-FW-HUB-001`
+**From:** [NeurOne](../GLOSSARY.md#neurone) Firmware Engineering (`OI-FWHUB-53` in `docs/status/pending-decisions.md`; owning section `NP-FW-HUB-001`
 §2.5, the row for `ACTIVE_USER` and `CVNS_REENABLE_CONFIRM`). Raised 2026-12-15 by the user, who asked for this question
 after the `ACTIVE_USER` binding was decided (`OI-PRIV-29` (NP-PRIV-ANALYSIS-004), `REQ-FWHUB-107`, #1330).
 
-**To:** the safety lead and the Quality Lead, for `NP-RISK-002` RISK-25. The principal if the answer changes what
-`REQ-CVNS-09`'s "app confirmation" means, since that requirement was presented to FDA. No names are assigned.
+**To:** the safety lead and the Quality Lead, for `NP-RISK-002` RISK-25. [The principal](../GLOSSARY.md#the-principal) if the answer changes what
+`REQ-CVNS-09`'s "app confirmation" means, since that requirement was presented to [FDA](../GLOSSARY.md#fda). No names are assigned.
 
 **Response needed:** a choice for Q1 and for Q2, each with a short rationale, a name, a role and a date.
 
 ## 1. The questions
 
-1. **Q1.** Who may send the confirmation that lets cervical VNS resume after a cardiac cutoff: any central on an
+1. **Q1.** Who may send the confirmation that lets [cervical VNS](../GLOSSARY.md#tcvns) resume after a cardiac cutoff: any central on an
    encrypted link, as today (A); any paired app on the secure channel (B); only the app whose key signed the running
    session (C); or a physical action on the helmet (D)?
 2. **Q2.** Every option but A waits for parts that are not built. Until they are, does the hub keep accepting the
@@ -36,7 +36,7 @@ after the `ACTIVE_USER` binding was decided (`OI-PRIV-29` (NP-PRIV-ANALYSIS-004)
   (`NP_CARDIAC_LOCKOUT_MS`, gate 1), in `AWAIT_CONFIRM`. Any other state refuses it, and a new cutoff discards a pending
   confirmation.
 - **What it causes.** It starts the repeat impedance check (gate 3). If the pads pass, the hub asserts the re-enable bit,
-  the safety MCU re-enables cervical VNS (`np_cardiac_interlock_reenable()`), and the MCU writes `CLR` for the current
+  the [safety MCU](../GLOSSARY.md#safety-mcu) re-enables cervical VNS (`np_cardiac_interlock_reenable()`), and the [MCU](../GLOSSARY.md#mcu) writes `CLR` for the current
   user. That clears this person's held cutoff, and every unattributable one, in its flash (`np_nv_state.c`). The
   confirmation therefore also acknowledges the cutoff on the device for good.
 - **Who sends it.** The app sends it from the wearer's resume control only (`sendCervicalReenableConfirm()` in
@@ -51,7 +51,7 @@ after the `ACTIVE_USER` binding was decided (`OI-PRIV-29` (NP-PRIV-ANALYSIS-004)
 
 - **`REQ-FWHUB-107`** (2026-12-09) binds `ACTIVE_USER` writes to a paired app inside an `OI-SIMFW-71` secure-channel
   session, to be enforced when that session is built. The confirmation was not part of it.
-- **`OI-FWHUB-48`** (closed 2026-12-09) gave each paired app its own Ed25519 protocol-signing key, sent at pairing. That
+- **`OI-FWHUB-48`** (closed 2026-12-09) gave each paired app its own [Ed25519](../GLOSSARY.md#ed25519) protocol-signing key, sent at pairing. That
   is what makes option C possible: the hub could know which pairing signed the running session. It is not built
   (`OI-FWHUB-49`).
 - **Not built:** the channel's pairing, handshake and record layer (`NP-FW-HUB-001` §2.6), and the per-app keys
@@ -87,4 +87,4 @@ common they are. Revisit Q2 if a device ships before the channel does.
 - Q1: A, B, C or D (or another), the rationale, and whether it changes what `REQ-CVNS-09`'s "app confirmation" means.
 - Q2: A or B.
 - Name, role, date. Record the answer in `NP-FW-HUB-001` §2.5 (and a requirement row if B or C is chosen), in
-  `NP-RISK-002` RISK-25, and in the decisions log through a revision fragment's `## LOG`.
+  `NP-RISK-002` RISK-25, and in the decisions log through a [revision fragment](../GLOSSARY.md#revision-fragment)'s `## LOG`.
