@@ -77,6 +77,9 @@ static np_hub_status_t g_layout_rc; /* np_layout_admit(): is a layout bound for 
 static uint8_t g_layout_arg;        /* the version np_runner_load() asked it about */
 static np_hub_status_t g_addr_rc;   /* np_layout_check_protocol_addresses(): does the protocol name only valid addresses */
 static int     g_addr_calls;
+static np_hub_status_t g_draw_id_rc; /* np_log_session_draw_id(): can the session's UHDR ID be drawn (REQ-FWHUB-124 (a)) */
+static unsigned g_draw_id_calls;
+static bool    g_id_refused;        /* np_log_session_id_refused(): a draw failed since boot (REQ-FWHUB-124 (c)) */
 
 /* Everything np_runner_load() could ASK of the safety MCU or the rest of the hub.  A refusal must leave all of these
  * at zero: "before anything is requested of the safety MCU" is what the code comments promise. */
@@ -96,6 +99,9 @@ static void reset_doubles(void)
     g_layout_arg      = 0U;
     g_addr_rc         = NP_HUB_OK;
     g_addr_calls      = 0;
+    g_draw_id_rc      = NP_HUB_OK;
+    g_draw_id_calls   = 0U;
+    g_id_refused      = false;
     g_spi_asks = g_event_sets = g_sock_resets = g_pst_resets = 0U;
     g_event_bits = 0U;
 }
@@ -157,6 +163,8 @@ void np_safety_spi_set_geom_required_bes(bool v)                  { (void)v; g_s
 /* ── The boot admission flag ─────────────────────────────────────────────────── */
 
 bool np_log_backend_admits_sessions(void) { return g_admits_sessions; }
+np_hub_status_t np_log_session_draw_id(void) { g_draw_id_calls++; return g_draw_id_rc; }
+bool np_log_session_id_refused(void) { return g_id_refused; }
 np_hub_status_t np_layout_admit(uint8_t device_hw_version) { g_layout_arg = device_hw_version; return g_layout_rc; }
 np_hub_status_t np_layout_check_protocol_addresses(const np_session_desc_t *desc) { (void)desc; g_addr_calls++; return g_addr_rc; }
 
@@ -256,7 +264,7 @@ void   np_log_session_end(const np_session_uhdr_record_t *u, const np_session_sh
 void   np_log_session_fitting(const uint8_t *frame, size_t len)     { (void)frame; (void)len; UNEXPECTED(); }
 void   np_log_session_pause(uint32_t session_ms, bool paused, uint16_t unrestored)
                                                                     { (void)session_ms; (void)paused; (void)unrestored; UNEXPECTED(); }
-void   np_log_session_start(const np_session_uhdr_record_t *rec)    { (void)rec; UNEXPECTED(); }
+np_hub_status_t np_log_session_start(const np_session_uhdr_record_t *rec) { (void)rec; UNEXPECTED(); return NP_HUB_OK; }
 void   np_log_shdr_fault(uint8_t slot, np_hub_mod_type_t type, uint8_t fault_code, uint32_t session_ms)
                                                                     { (void)slot; (void)type; (void)fault_code; (void)session_ms; UNEXPECTED(); }
 void   np_log_shdr_pbm_session_counts(const np_pst_counts_t *counts) { (void)counts; UNEXPECTED(); }
@@ -462,6 +470,52 @@ static void test_a_boot_that_refused_the_records_runs_no_session(void)
     g_admits_sessions = false;
     check(np_lease_claim() == NP_HUB_OK, "boot: setup, the lease is held");
     check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_BOOT_REFUSED, "boot: the boot refusal comes before the lease check");
+}
+
+/* @verifies REQ-FWHUB-124#a */
+static void test_a_protocol_whose_session_cannot_be_given_an_id_is_refused_at_load(void)
+{
+    fresh();
+    blob_t b;
+    blob_t1(&b, 1U, 60000U);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK && g_draw_id_calls == 1U,
+          "no id: a protocol that loads has its session's ID drawn once, at load");
+
+    fresh();
+    g_draw_id_rc = NP_HUB_ERR_NO_SESSION_ID;      /* the TRNG failed or gave a degenerate draw */
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_NO_SESSION_ID,
+          "no id: a protocol whose session cannot be named is refused with NO_SESSION_ID (reason 53)");
+    expect_nothing_left_behind("no id");
+
+    fresh();
+    g_layout_rc = NP_HUB_ERR_NO_LAYOUT;           /* refused by an earlier check */
+    g_draw_id_rc = NP_HUB_ERR_NO_SESSION_ID;
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_NO_LAYOUT && g_draw_id_calls == 0U,
+          "no id: the draw is the last check, so a protocol refused before it draws no ID");
+}
+
+/* @verifies REQ-FWHUB-124#c */
+static void test_once_an_id_could_not_be_drawn_no_protocol_loads_until_a_restart(void)
+{
+    fresh();
+    g_id_refused = true;
+    blob_t b;
+    blob_t1(&b, 1U, 60000U);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_NO_SESSION_ID,
+          "until restart: a good protocol is refused while the refusal holds");
+    expect_nothing_left_behind("until restart");
+    check(g_draw_id_calls == 0U && g_sock_resets == 0U && g_pst_resets == 0U,
+          "until restart: refused first, before the lease is claimed, anything is reset or an ID is drawn");
+    fresh();
+    g_id_refused = true;
+    check(np_lease_claim() == NP_HUB_OK, "until restart: setup, the lease is held");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_NO_SESSION_ID,
+          "until restart: the refusal comes before the lease check");
+    fresh();
+    g_id_refused = true;
+    g_admits_sessions = false;
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_BOOT_REFUSED,
+          "until restart: a boot that refused its records is still named first");
 }
 
 /* @verifies REQ-FWHUB-03 */
@@ -1313,6 +1367,8 @@ int main(void)
     test_a_lease_held_by_someone_else_refuses_before_any_state_changes();
     test_an_empty_or_missing_buffer_is_refused_without_touching_the_lease();
     test_a_boot_that_refused_the_records_runs_no_session();
+    test_a_protocol_whose_session_cannot_be_given_an_id_is_refused_at_load();
+    test_once_an_id_could_not_be_drawn_no_protocol_loads_until_a_restart();
     test_a_bad_signature_is_refused_and_releases_the_lease();
     test_a_malformed_blob_is_refused_and_releases_the_lease();
     test_a_t2_protocol_on_a_t1_unit_is_refused_f4_and_leaves_nothing();

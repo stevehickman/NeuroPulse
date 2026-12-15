@@ -1,10 +1,10 @@
 # Second-reader request: OI-RISK2-03 (RETIRED dispositions in NP-RISK-002)
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, not sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#395](https://github.com/stevehickman/NeuroPulse/issues/395)
 
-**From:** NeurOne Quality (`NP-RISK-002` §3, §6 `OI-RISK2-03`)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Quality (`NP-RISK-002` §3, §6 `OI-RISK2-03`)
 
 **To:** A second reader who did **not** write or approve the dispositions. Quality owns the item. No reader is named, and the choice is yours.
 
@@ -28,9 +28,9 @@ Quotes are shortened. The full rows are in `docs/np_risk_002.md` §3, lines 88�
 
 | Risk | The retirement claim | What to check |
 |------|----------------------|---------------|
-| **RISK-11** (retest hardest) | Fatigue cracking of a flexed FPC over 1,000 module swaps. Retired because `NP-DRV-SHELL-002` §8.2 says the interconnect has **no dynamic-flex path**, so REQ-BR2-02's dynamic set is empty. The static bend is "a different, milder hazard" covered by REQ-BR2-01/03/04 and SH2-DRC-04/05. | Read §8.2 yourself. Is the set really empty, including **strain relief at the clip, the hub cable and any tile-to-tile jumper**? Do REQ-BR2-01/03/04 and SH2-DRC-04/05 exist, and do they cover the static bend? |
-| **RISK-15** (retest hardest) | Wrong module in wrong slot. Retired because tiles are type-agnostic with an orientation-only key, and identity is socket (position) × module UID (type). "There is no wrong socket." | Type-agnostic tiles move the hazard from **mechanical** to **identity**. Check that the identity check (UID read, tier gating, `NP_SAFETY_EN_*` grants) exists and fails closed, and that a **wrong orientation** cannot be seated. Also check that `NP-TOOL-ZM-SM-001`'s F-SM-03 smart-module key went away without leaving 1064 nm modules interchangeable with others. |
-| **RISK-01** | Wrong connector family (Molex SlimStack). Retired because hex tiles have no connector and a back-face compression pad array gives zero mating cycles (`NP-DRV-SHELL-002` §8.2). | Does a **compression pad array** have its own cycle, wear or contact-resistance hazard over 1,000 swaps? Is it carried in any register (`NP-RISK-003` / `-004`)? |
+| **RISK-11** (retest hardest) | Fatigue cracking of a flexed [FPC](../GLOSSARY.md#fpc) over 1,000 module swaps. Retired because `NP-DRV-SHELL-002` §8.2 says the interconnect has **no dynamic-flex path**, so REQ-BR2-02's dynamic set is empty. The static bend is "a different, milder hazard" covered by REQ-BR2-01/03/04 and SH2-DRC-04/05. | Read §8.2 yourself. Is the set really empty, including **strain relief at the clip, the hub cable and any tile-to-tile jumper**? Do REQ-BR2-01/03/04 and SH2-DRC-04/05 exist, and do they cover the static bend? |
+| **RISK-15** (retest hardest) | Wrong module in wrong slot. Retired because tiles are type-agnostic with an orientation-only key, and identity is socket (position) × module [UID](../GLOSSARY.md#uid) (type). "There is no wrong socket." | Type-agnostic tiles move the hazard from **mechanical** to **identity**. Check that the identity check (UID read, tier gating, `NP_SAFETY_EN_*` grants) exists and fails closed, and that a **wrong orientation** cannot be seated. Also check that `NP-TOOL-ZM-SM-001`'s F-SM-03 [smart-module](../GLOSSARY.md#smart-module) key went away without leaving 1064 nm modules interchangeable with others. |
+| **RISK-01** | Wrong connector family (Molex SlimStack). Retired because [hex tiles](../GLOSSARY.md#zone-module) have no connector and a back-face compression pad array gives zero mating cycles (`NP-DRV-SHELL-002` §8.2). | Does a **compression pad array** have its own cycle, wear or contact-resistance hazard over 1,000 swaps? Is it carried in any register (`NP-RISK-003` / `-004`)? |
 | **RISK-09** | 0.35 mm pitch connector current rating. "Same basis as RISK-01." | A one-line retirement that leans on RISK-01. If RISK-01 fails the check, this one does too. Check the **pad current rating** at 24 V / 1.04 A per tile (`NP-RISK-003` RISK-02). |
 | **RISK-07** | BCR421U 150 mA rating insufficient for 180 mA. Retired because D-3 replaced the shared-FPC linear driver with an on-module driver. The generic hazard "a driver operated beyond its rating" is now inside `OI-HEXTILE-07`. | Open `OI-HEXTILE-07` (closed 2026-09-28) and `NP-HW-HEXTILE-001` D-3. Is "driver beyond rating" **actually stated** there, with a limit and a test, or only gestured at? A hazard moved into a closed item is not carried. |
 

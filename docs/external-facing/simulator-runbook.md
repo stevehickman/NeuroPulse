@@ -4,13 +4,13 @@
 app developers who need something to connect to instead of a helmet. The full manual is `simulator/HOWTO.md`; this is the short
 procedure, with what to observe and what to write down.
 
-**Status:** DRAFT, awaiting review by the principal (CEO); written from the simulator manual on 2026-12-01.
+**Status:** DRAFT, awaiting review by [the principal](../GLOSSARY.md#the-principal) (CEO); written from the simulator manual on 2026-12-01.
 
 ## What the simulator is, and is not
 
 It is a browser 3D model of the helmet that runs protocols and shows lights, a timeline and live numbers.
 
-- **It is not a medical device and not a measurement.** The EEG, heart-rate and dose numbers it shows are **placeholders**. Do not quote
+- **It is not a medical device and not a measurement.** The [EEG](../GLOSSARY.md#eeg), heart-rate and dose numbers it shows are **placeholders**. Do not quote
   them, and do not use a simulator run as evidence that a protocol is safe or effective. The simulator says on screen that its timing is
   indicative; its results are never verification evidence for the device.
 - **It uses no real data.** Nothing about a person goes into it, and you must not paste any into it or into a report about it.
@@ -23,7 +23,7 @@ It is a browser 3D model of the helmet that runs protocols and shows lights, a t
 | A current browser | Chrome or Edge 112 or later, Safari 17 or later, Firefox 115 or later. WebGL 2 must work |
 | A web server for the project folder | Python 3 or Node.js is enough. **Opening the file directly (`file://`) does not work**, by design |
 | The project folder | The simulator reads the protocol library from the folder above its own, so serve the **project's top folder**, not the `simulator` folder |
-| One built file | `simulator/js/generated/neurone_npps.wasm`, made once with `scripts/build-npps-wasm.sh` (the protocol parser). If it is missing, protocols cannot be parsed and the device API refuses every session start |
+| One built file | `simulator/js/generated/neurone_npps.wasm`, made once with `scripts/build-npps-wasm.sh` (the protocol parser). If it is missing, protocols cannot be parsed and the device [API](../GLOSSARY.md#api) refuses every session start |
 | No internet | The simulator asks no other site for anything and works offline |
 
 ## Procedure 1: start it
@@ -35,9 +35,9 @@ It is a browser 3D model of the helmet that runs protocols and shows lights, a t
 
 ## Procedure 2: run a protocol
 
-1. In the right panel open **Protocol** and choose one. For a first run, choose **[T1] Alpha Calm** or **[T1] Gamma Focus**.
+1. In the right panel open **Protocol** and choose one. For a first run, choose **[[T1](../GLOSSARY.md#t1)] Alpha Calm** or **[T1] Gamma Focus**.
 2. **Check the left panel.** The protocol's zones should now be on, with their wavelengths and frequency set.
-3. Optionally turn on **Visual Goggles** and the **VNS + HRV Clip** to see the full configuration.
+3. Optionally turn on **Visual Goggles** and the **[VNS](../GLOSSARY.md#vns) + [HRV](../GLOSSARY.md#hrv) Clip** to see the full configuration.
 4. Press **Start**. **Observe:** the timer runs, the progress bar fills, the lit sockets pulse at the set frequency, the side indicator
    pulses, and the numbers update.
 5. Orbit, zoom and use **Front, Side, Top** to look from other angles.
@@ -50,7 +50,7 @@ page slows to an unusable rate (note the frame rate and the graphics hardware).
 ## Procedure 3: build a configuration by hand
 
 1. With nothing running, turn a zone on in the **Zone Modules** list. Its sockets light on the helmet.
-2. Pick one or more wavelengths (660, 808, 1064 nm; 1064 needs the smart module) and a pulse frequency for that zone.
+2. Pick one or more wavelengths (660, 808, 1064 nm; 1064 needs the [smart module](../GLOSSARY.md#smart-module)) and a pulse frequency for that zone.
 3. Different zones may have different frequencies.
 4. Where two zones share a socket, a zone contained entirely in another keeps its own settings on its sockets; otherwise the zone you chose last wins.
 5. Start the session as in Procedure 2.

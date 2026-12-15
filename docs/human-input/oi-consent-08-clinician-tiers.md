@@ -1,10 +1,10 @@
 # Principal review: OI-CONSENT-08, the clinician tiers and what each one reaches
 
-**Status:** SENT 2026-12-08 to the principal, on GitHub [#727](https://github.com/stevehickman/NeuroPulse/issues/727#issuecomment-7501533896); the clinical adviser is not named yet. Not answered. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** SENT 2026-12-08 to [the principal](../GLOSSARY.md#the-principal), on GitHub [#727](https://github.com/stevehickman/NeuroPulse/issues/727#issuecomment-7501533896); the clinical adviser is not named yet. Not answered. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#727](https://github.com/stevehickman/NeuroPulse/issues/727)
 
-**From:** NeurOne Software (`OI-CONSENT-08` in `docs/status/pending-decisions.md`; register row `UC-069`)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software (`OI-CONSENT-08` in `docs/status/pending-decisions.md`; register row `UC-069`)
 
 **To:** The principal, with a clinical adviser (name to be assigned; the item's owner column reads "principal, with clinical advisor input")
 
@@ -14,7 +14,7 @@
 
 ## 1. The question
 
-Which of the 11 UHDR (User Health Data Record) elements should each clinician tier reach, and are the four
+Which of the 11 [UHDR](../GLOSSARY.md#uhdr) (User Health Data Record) elements should each clinician tier reach, and are the four
 tiers and their prices what you want? Today's assignments were written by hand in both apps from the first
 consent-engine commit with no recorded derivation, and one element could not be reached by any tier until
 2026-10-07.
@@ -29,8 +29,8 @@ element whose `minimumTier` ranks at or below it, less any `withheldElements` (n
 |---|---|---|---|
 | Monitor | 0 | $49 per month per patient | Primary care, wellness, coordinators |
 | Assess | 1 | $149 per month per patient | Neurologists, psychiatrists |
-| Full Clinical | 2 | $299 per month per patient | TMS clinics, neuromodulation programmes |
-| Research | 3 | $599 per month per study | Academic trials; elements are IRB-defined per study descriptor, not from this table |
+| Full Clinical | 2 | $299 per month per patient | [TMS](../GLOSSARY.md#tms) clinics, neuromodulation programmes |
+| Research | 3 | $599 per month per study | Academic trials; elements are IRB-defined per [study descriptor](../GLOSSARY.md#study-descriptor), not from this table |
 
 | Element | `minimumTier` | In the library's use cases |
 |---|---|---|
@@ -39,7 +39,7 @@ element whose `minimumTier` ranks at or below it, less any `withheldElements` (n
 | HRV_TIME_SERIES, PPG_OPTICAL_SIGNAL, CLOSED_LOOP_EVENTS, OUTCOME_LOGS | Full Clinical | `hrv_outcomes` only |
 | EYE_STATE_LOGS | Full Clinical | **none** |
 
-**Review table: tier by element** (generated from the two JSON tables on 2026-11-13; "held" means the tier's set
+**Review table: tier by element** (generated from the two [JSON](../GLOSSARY.md#json) tables on 2026-11-13; "held" means the tier's set
 contains the element, which is exactly "its `minimumTier` ranks at or below the tier" because `withheldElements`
 is empty. Research holds none: its elements come from each signed study descriptor, §6.3). Fill the last column
 and return it with Q1.
@@ -69,7 +69,7 @@ The existing test (ISC-137) checks that no tier holds an element below its minim
 is reachable.
 
 **Three things in the tables worth a second look** (the sender's reading, to be confirmed)
-- Raw **EEG waveforms** (brain activity) sit at Assess, below **PPG** and **HRV**, which sit at Full
+- Raw **[EEG](../GLOSSARY.md#eeg) waveforms** (brain activity) sit at Assess, below **[PPG](../GLOSSARY.md#ppg)** and **[HRV](../GLOSSARY.md#hrv)**, which sit at Full
   Clinical. If sensitivity is the test, that ordering may be the reverse of what the test would give.
 - The library has **three use cases**, one per tier. CLOSED_LOOP_EVENTS, HRV_TIME_SERIES, PPG_OPTICAL_SIGNAL and
   OUTCOME_LOGS are reached only through `hrv_outcomes`, and EYE_STATE_LOGS by no use case at all. A
@@ -115,7 +115,7 @@ you rule):
 | `eeg_review` | Assess | EEG_WAVEFORMS, NEUROFEEDBACK_SCORES, PBM_DOSE_LOGS, SESSION_TIMESTAMPS, SESSION_DURATION, PROTOCOL_PARAMETERS | EEG_WAVEFORMS, SESSION_TIMESTAMPS, SESSION_DURATION | PBM_DOSE_LOGS is light dose, not brain activity. NEUROFEEDBACK_SCORES are app-computed from the EEG, and PROTOCOL_PARAMETERS are stimulation settings. Ask the adviser whether reading EEG recorded during stimulation needs the settings |
 | `hrv_outcomes` | Full Clinical | EEG_WAVEFORMS, NEUROFEEDBACK_SCORES, PBM_DOSE_LOGS, HRV_TIME_SERIES, PPG_OPTICAL_SIGNAL, CLOSED_LOOP_EVENTS, OUTCOME_LOGS, SESSION_TIMESTAMPS, SESSION_DURATION, PROTOCOL_PARAMETERS | HRV_TIME_SERIES, SESSION_TIMESTAMPS, SESSION_DURATION | Raw EEG and the raw PPG signal reveal more than HRV, which is derived from PPG. The rest belong to other questions. Whether "outcomes" needs OUTCOME_LOGS (the person's own entries) is for the adviser |
 
-Every element dropped can become a use case of its own (for example neurofeedback progress, PBM dose review,
+Every element dropped can become a use case of its own (for example [neurofeedback](../GLOSSARY.md#neurofeedback) progress, [PBM](../GLOSSARY.md#pbm) dose review,
 closed-loop review, outcome tracking, eye state), so a clinician chooses it knowingly and the person is told of it.
 - **A. Adopt the proposed sets**, and add a use case for each dropped element a clinician needs (list them).
 - **B. Adopt with changes** (list them per use case, with a sentence of reason each, `CLAUDE.md` §18).

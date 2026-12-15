@@ -17,4 +17,14 @@ interface ReminderNotifier {
 
     /** Show one notification now. A second with the same [id] replaces the first, so a reminder is never shown twice. */
     fun show(id: String, title: String, subtitle: String, body: String)
+
+    /**
+     * Post one notification to show in [afterSeconds], kept by the system across restarts; posting [id] again replaces it. For the
+     * reminder that a withdrawal made while locked waits for an unlock (`REQ-SW03-47` (g)), so its text is fixed when it is posted and
+     * is generic. A host that cannot post one for later posts nothing.
+     */
+    fun schedule(id: String, title: String, subtitle: String, body: String, afterSeconds: Long) {}
+
+    /** Withdraw notification [id], whether it is still waiting or already shown. */
+    fun cancel(id: String) {}
 }

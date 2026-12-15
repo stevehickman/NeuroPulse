@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import life.neurone.core.common.KeyValueStore
+import life.neurone.core.common.SecretKeyUnavailableException
 import life.neurone.core.net.HttpRequest
 import life.neurone.core.net.HttpTransport
 import life.neurone.core.platform.secureRandomBytes
@@ -98,7 +99,13 @@ class PostHogAnalyticsBackend(
     override fun reset() {
         active = false
         captures.cancelChildren()
-        store.remove(ID_KEY)
+        try {
+            store.remove(ID_KEY)
+        } catch (_: SecretKeyUnavailableException) {
+            // The ID is the open person's (`REQ-SW03-47` (a)), and whose profile is open is not known while the presence gate is
+            // locked. The capture stops now; the withdrawal that called this is held, and its replay at the unlock reads the person's
+            // ID, queues it for erasure and removes it (`ResearchAnalyticsGate.reset`). An erase reaches every ID whoever's it is.
+        }
     }
 
     /** Returns once no capture is in flight: each was answered, had no answer, or was cancelled by [reset]. */

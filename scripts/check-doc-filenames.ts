@@ -104,7 +104,7 @@ if (process.argv.includes("--self-test")) {
   process.exit(0);
 }
 
-const EXEMPT = new Set(["README.md", "ABBREVIATIONS.md", "FRONT_MATTER_TEMPLATES.md"]);
+const EXEMPT = new Set(["README.md", "GLOSSARY.md", "FRONT_MATTER_TEMPLATES.md"]);
 const SERIAL_SHAPE = /^np_[a-z0-9]+(?:_[a-z0-9]+)*_\d{3}$/;
 
 const dhf = new Map<string, string>();

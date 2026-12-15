@@ -1,15 +1,15 @@
 # Question for the principal: OI-PRIV-89, who holds the warranty owner role on a shared install, and which key opens the owner's records
 
-**Status:** ANSWERED 2026-12-09 (the user; §8): Q1 answered with a change (a profile may hold the owner role without the user role, and a company's profile never holds it), Q2 A, Q3 as drawn, Q4 A, Q5 A. One reading of Q1 is offered back for confirmation (§8), and Q4's constructions remain the cryptography reviewer's (`OI-EMMC2-02`). **Partly built 2026-12-10 (§6):** the owner's records split so the upload opens the consent alone, and the role record with its rules in the shared core; the offer at a profile's login, the admin pairing and the owner key are not. Drafted 2026-12-09 as a DRAFT recommending Q1 confirmed, Q2 A, Q3 as drawn, Q4 A, Q5 A. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-09 (the user; §8): Q1 answered with a change (a profile may hold the owner role without the user role, and a company's profile never holds it), Q2 A, Q3 as drawn, Q4 A, Q5 A. One reading of Q1 is offered back for confirmation (§8), and Q4's constructions remain the cryptography reviewer's (`OI-EMMC2-02`). **Partly built 2026-12-10 (§6):** the owner's records split so the upload opens the consent alone, and the role record with its rules in the shared core; the offer at a profile's login, the admin pairing and the owner key are not. Drafted 2026-12-09 as a DRAFT recommending Q1 confirmed, Q2 A, Q3 as drawn, Q4 A, Q5 A. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** none yet. Rule 7 of `docs/human-input/README.md` asks for one; the session that wrote this did not open
 one unasked.
 
-**From:** NeurOne Software Engineering (`OI-PRIV-89` "Not built" (1) to (3) in `docs/status/pending-decisions.md`).
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-PRIV-89` "Not built" (1) to (3) in `docs/status/pending-decisions.md`).
 Drafted 2026-12-09, on the rulings of 2026-12-01 (`REQ-SHDR-10` (i) to (l)) and 2026-12-09 (`OI-PRIV-59`,
 `REQ-SW03-47`).
 
-**To:** the principal, with:
+**To:** [the principal](../GLOSSARY.md#the-principal), with:
 - Software (the App Lead) on every question;
 - Firmware on Q2, which uses the helmet's pairing table;
 - the cryptography reviewer (`OI-EMMC2-02`) on Q4, which adds a key and two wraps;
@@ -20,8 +20,8 @@ anything that would reopen it, and a name, role and date for each answer.
 
 ## 1. The question
 
-On 2026-12-01 you ruled on the warranty owner's login (`REQ-SHDR-10` (i) to (k)):
-- the owner's records open only when the owner has logged in, at the same presence gate the users have;
+On 2026-12-01 you ruled on the [warranty owner](../GLOSSARY.md#warranty-owner)'s login (`REQ-SHDR-10` (i) to (k)):
+- the owner's records open only when the owner has logged in, at the same [presence gate](../GLOSSARY.md#presence-gate) the users have;
 - one login per person opens every role that person holds;
 - the first party at the gate with a helmet is offered the owner role for it, and may decline it for a user role only;
 - while nobody has accepted the role for a helmet, each new party at the gate is offered it.
@@ -47,7 +47,7 @@ how is everyone else kept out of the owner's records?**
 | `ProtectedStorage.withOwnerTier`, `PlatformServices.ownerKeyStore` | The owner's keys (`np.warranty-owner.records`, `np.shdr.device-token`) are sealed under a keystore key of their own, which a user's clear leaves and an erase destroys (`REQ-SHDR-10` (e)). **The device releases that key without anyone present.** |
 | `OwnerLoginGateKeyValueStore` | While the presence gate is locked, every screen reads the owner's keys as absent and is refused a write (`REQ-SHDR-10` (i)). This is access control in the app, not a key. |
 | `ProtectedStorage.fleetUploadStore` | The upload pipeline reads through a view the login does not close, so a past consent uploads with the owner absent (`REQ-SHDR-10` (l)). `WarrantyOwnerRecord` is one value per helmet, so this view can read the whole record: the fleet consent, but also the offered families and shapes, the stealth lock and the enrolment. |
-| `WarrantyAnalyticsGate.endCustody` | A different hub token over a kept one forgets that helmet's whole record and its staged SHDR record (`REQ-SHDR-09` (d)). |
+| `WarrantyAnalyticsGate.endCustody` | A different hub token over a kept one forgets that helmet's whole record and its staged [SHDR](../GLOSSARY.md#shdr) record (`REQ-SHDR-09` (d)). |
 
 ### 2.2 What is ruled and not built
 
@@ -55,7 +55,7 @@ how is everyone else kept out of the owner's records?**
   profile per install may use the device credential, and every other profile uses a passphrase of its own. Each
   profile's key is also wrapped under a recovery code made when the profile is created.
 - **The helmet's owner is one app install** (`OI-PRIV-27` Q10, 2026-11-26; `NP-FW-HUB-001` §2.6, §4.7.3). The hub
-  keeps at most one admin pairing, and it is the warranty owner's. Its Ed25519 key signs the owner's factory reset. "A
+  keeps at most one admin pairing, and it is the warranty owner's. Its [Ed25519](../GLOSSARY.md#ed25519) key signs the owner's factory reset. "A
   second admin is refused while one is paired." The clinic case is one admin app with patients in per-person stores on
   it (`oi-simfw-71-secure-channel-design.md` §14 Q8). The pairing table is built; no wire path adds an entry yet
   (`OI-SIMFW-71`).
@@ -210,7 +210,7 @@ to (g)); the offer, decline and hand-over screens and their locale keys are not,
 the content level it covers and the characterisation enrolment) stays in `np.warranty-owner.records`, every other field moves to
 `np.warranty-owner.decisions`, and `fleetUploadStore` opens the consent and the hub token only; the two keys and their wraps are not
 built (the constructions are the cryptography reviewer's, and the wraps need the holder's profile credential and recovery code). (4) Tests
-with `@verifies` tags, `:core:jvmTest`. (5) The open item is narrowed; `CLAUDE.md` §6.0 has no "not built" list to update.
+with `@verifies` tags, `:core:jvmTest`. (5) The [open item](../GLOSSARY.md#open-item) is narrowed; `CLAUDE.md` §6.0 has no "not built" list to update.
 
 The list as drafted:
 

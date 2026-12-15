@@ -1,10 +1,10 @@
 # Owner request: OI-RISK2-02 (commission the hazard analysis for A11, A12, A13 and A15)
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, not sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#395](https://github.com/stevehickman/NeuroPulse/issues/395)
 
-**From:** NeurOne Quality (`NP-RISK-002` §4, §4.1, §6 `OI-RISK2-02`)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Quality (`NP-RISK-002` §4, §4.1, §6 `OI-RISK2-02`)
 
 **To:** Quality and Systems owners (the item's owner column reads "Quality + Systems"). No names are assigned.
 
@@ -13,22 +13,22 @@
 
 ## 1. What is owed
 
-Three T1 modalities that ship have **never had a hazard analysis in any revision of the risk file**:
+Three [T1](../GLOSSARY.md#t1) modalities that ship have **never had a hazard analysis in any revision of the risk file**:
 
 | Artifact | Modality | Owning specification |
 |----------|----------|----------------------|
-| A11 | Neural audio entrainment (audio cup) | `NP-HW-AUDIO-001` |
-| A12 | Intranasal PBM (Y-probe) | `NP-HW-NASAL-001` |
-| A13 | Auricular VNS and HRV (clip) | `NP-HW-VNSCLIP-001` |
-| A15 | TMS coil (**added** to the item) | `NP-HW-TMS-001` |
+| A11 | Neural audio [entrainment](../GLOSSARY.md#entrainment) (audio cup) | `NP-HW-AUDIO-001` |
+| A12 | Intranasal [PBM](../GLOSSARY.md#pbm) ([Y-probe](../GLOSSARY.md#y-probe)) | `NP-HW-NASAL-001` |
+| A13 | [Auricular VNS](../GLOSSARY.md#tavns) and [HRV](../GLOSSARY.md#hrv) (clip) | `NP-HW-VNSCLIP-001` |
+| A15 | [TMS](../GLOSSARY.md#tms) coil (**added** to the item) | `NP-HW-TMS-001` |
 
 A15 has no register entry of any kind. Its only two hazard rows, `RISK-PWRTH-01` and `-03`, sit in a
 thermal study (`NP-PWR-THERM-001` §15), not in the risk file.
 
-`NP-RISK-002` §4 calls this **"a gap in the ISO 14971 file, not merely in the documentation."**
+`NP-RISK-002` §4 calls this **"a gap in the [ISO 14971](../GLOSSARY.md#iso-14971) file, not merely in the documentation."**
 **Blocking:** ISO 14971 completeness and T1 release.
 
-A14 (cervical VNS) is **not** in scope. RISK-25 covers it.
+A14 ([cervical VNS](../GLOSSARY.md#tcvns)) is **not** in scope. RISK-25 covers it.
 
 ## 2. Where it stands
 
@@ -49,16 +49,16 @@ often exactly the missing ones:
 
 | Missing input | Bears on | Item |
 |---------------|----------|------|
-| No SPL ceiling for planar or bone-conduction audio | A11 overexposure (two hazards) | `OI-AUDIOHW-01`, `-02` |
+| No SPL ceiling for planar or [bone-conduction](../GLOSSARY.md#bone-conduction) audio | A11 overexposure (two hazards) | `OI-AUDIOHW-01`, `-02` |
 | No exposure ceiling and **no temperature sensor** in the intranasal probe | A12 mucosal injury | `OI-NASAL-02` (BLOCKING) |
-| Unmeasured **provisional** electrode areas (0.5 cm² clip) behind the per-phase charge ceiling | A13 charge density | `OI-CHARGE-07` |
+| Unmeasured **provisional** electrode areas (0.5 cm² clip) behind the per-phase [charge ceiling](../GLOSSARY.md#charge-ceiling) | A13 [charge density](../GLOSSARY.md#charge-density) | `OI-CHARGE-07` |
 | Coil temperature: no verification defined | A15 scalp contact above 42 °C | `OI-PWRTH-01` (BLOCKING) |
 | No material of record for any skin- or mucosa-contacting part | A11, A12, A13 biocompatibility | specs §8 |
 
 ## 3. What is known about cross-artifact links
 
-- **A14's cardiac interlock takes its R-peaks from A13's PPG sensor** (`OI-CVNSHW-03`). That is a
-  dependency stated in no device description or IFU. An A13 analysis that scores the clip alone would
+- **A14's cardiac interlock takes its R-peaks from A13's [PPG](../GLOSSARY.md#ppg) sensor** (`OI-CVNSHW-03`). That is a
+  dependency stated in no device description or [IFU](../GLOSSARY.md#ifu). An A13 analysis that scores the clip alone would
   miss the one A13 failure that reaches RISK-25.
 - `NP-ART-001` showed A13's risk-register column as covered (✅) when the cited row said the opposite.
   It was corrected in that register's Rev 3. **Do not read a pointer to §4 as coverage.**
@@ -77,7 +77,7 @@ often exactly the missing ones:
    suggestion for you to correct, not a finding.
 5. **Do you analyse against DRAFT specs?** Scoring a hazard whose controlling limit does not exist yet
    gives a provisional score. Choose between: (a) score now and mark every unset limit as an
-   open item, or (b) hold each artifact until its blocking item closes. Option (a) gets entries into the
+   [open item](../GLOSSARY.md#open-item), or (b) hold each artifact until its blocking item closes. Option (a) gets entries into the
    file sooner. Option (b) avoids scoring twice.
 6. **Date** for the first scored draft, if one is fixed. None is recorded in the repo.
 

@@ -184,9 +184,17 @@ kotlin {
             definitionFile.set(project.file("src/nativeInterop/cinterop/nppsFfi.def"))
             includeDirs(File(nppsFfiCommonDir, "npps-ffi/include"))
             // The static library is embedded in the klib, so every framework that links :core carries the core.
-            extraOpts("-libraryPath", File(nppsFfiCommonDir, "target/$triple/release").absolutePath, "-staticLibrary", "libneurone_npps_ffi.a")
+            val staticLibrary = File(nppsFfiCommonDir, "target/$triple/release/libneurone_npps_ffi.a")
+            extraOpts("-libraryPath", staticLibrary.parentFile.absolutePath, "-staticLibrary", staticLibrary.name)
             tasks.matching { it.name == interopProcessingTaskName }.configureEach {
                 dependsOn(buildNppsFfiTasks.getValue(target.name))
+                // The library is an input as well. It reaches cinterop only as an option, which Gradle does not read as a file,
+                // so a change to the Rust core rebuilt the library and left this klib with the old core embedded: an incremental
+                // build then linked and tested the old core. Declared, a new library reruns the cinterop and what links its klib.
+                // Only on a macOS host, where the library is built; elsewhere the Apple targets are not compiled at all.
+                if (isMacHost) {
+                    inputs.file(staticLibrary).withPropertyName("nppsFfiStaticLibrary").withPathSensitivity(PathSensitivity.NONE)
+                }
             }
         }
     }

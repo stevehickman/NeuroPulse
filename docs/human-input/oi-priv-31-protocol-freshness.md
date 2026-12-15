@@ -1,10 +1,10 @@
 # Question for the principal: OI-PRIV-31 (NP-PRIV-ANALYSIS-004), whether and how a signed protocol is made fresh
 
-**Status:** ANSWERED 2026-11-23 by the principal (§5): option A. **Built 2026-11-29** (`REQ-FWHUB-97`, `NP-FW-HUB-001` §4.2), ahead of `OI-SIMFW-62` on the principal's instruction of 2026-11-29; payload encryption will be a later version bump. A USB-C CDC upload cannot read a challenge in this tree and is refused (fail closed). `RISK-HUB-05` in `NP-RISK-004` records the control as built and is still to be rated. `OI-PRIV-31` closed 2026-12-02 (the principal); the CDC gap and the rating of `RISK-HUB-05` are carried by `OI-SIMFW-62`/`OI-SIMFW-71` and `NP-RISK-004`. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-23 by [the principal](../GLOSSARY.md#the-principal) (§5): option A. **Built 2026-11-29** (`REQ-FWHUB-97`, `NP-FW-HUB-001` §4.2), ahead of `OI-SIMFW-62` on the principal's instruction of 2026-11-29; payload encryption will be a later version bump. A [USB-C CDC](../GLOSSARY.md#usb-cdc) upload cannot read a challenge in this tree and is refused (fail closed). `RISK-HUB-05` in `NP-RISK-004` records the control as built and is still to be rated. `OI-PRIV-31` closed 2026-12-02 (the principal); the CDC gap and the rating of `RISK-HUB-05` are carried by `OI-SIMFW-62`/`OI-SIMFW-71` and `NP-RISK-004`. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#959](https://github.com/stevehickman/NeuroPulse/issues/959)
 
-**From:** NeurOne Software Engineering (`OI-PRIV-31` (NP-PRIV-ANALYSIS-004) in `docs/status/pending-decisions.md`; firmware privacy review `docs/np_priv_analysis_004.md`, Finding M4)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-PRIV-31` (NP-PRIV-ANALYSIS-004) in `docs/status/pending-decisions.md`; firmware privacy review `docs/np_priv_analysis_004.md`, Finding M4)
 
 **To:** the principal (design and wire format). Safety, for option D's risk acceptance.
 
@@ -12,7 +12,7 @@
 
 ## 1. The question
 
-A validly signed session protocol can be uploaded again to the helmet it was signed for, as many times as
+A validly signed [session protocol](../GLOSSARY.md#session-protocol) can be uploaded again to the helmet it was signed for, as many times as
 anyone who holds a copy likes. Should the hub refuse an upload of a protocol it has already accepted, and
 if so, by which mechanism? Running the stored protocol again is not in question (§1a).
 
@@ -37,7 +37,7 @@ gate running the stored protocol. Any freshness control applies only to acceptin
   re-verifies the stored descriptor, the fail-closed serial guard (`REQ-FWHUB-90`) is compatible, because it
   reads only the helmet's own serial.
 
-**What a replay can still do, given this ruling:** an attacker with a bonded encrypted link or USB-C access
+**What a replay can still do, given this ruling:** an attacker with a bonded encrypted link or [USB-C](../GLOSSARY.md#usb-c) access
 can upload an older captured protocol in place of the stored one, which the helmet then runs on its own.
 Repeat runs of a protocol the wearer uploaded are the feature, not a harm.
 
@@ -46,11 +46,11 @@ Repeat runs of a protocol the wearer uploaded are the feature, not a harm.
 | Fact | Where |
 |---|---|
 | The signed header has `session_uuid` (16 random bytes from the app), `compiled_at_unix` and `device_serial`. It has no nonce and no counter | `np_hub_types.h` `np_proto_header_t`; `NP-FW-HUB-001` §4.2 |
-| `compiled_at_unix` is copied into the session descriptor and never compared with anything. The hub has no RTC backup, so it cannot judge a timestamp's age | `np_protocol.c` (the descriptor copy); CLAUDE.md §4.5 |
-| No record of accepted UUIDs or sequence numbers exists, in RAM or in the Config store | `np_protocol.c`, `np_session_runner.c` |
-| Uploading needs an encrypted, bonded BLE link (`0x0008`, `REQ-FWHUB-80`/`-81`) or physical USB-C access. USB-C CDC has no link-layer encryption yet (CLAUDE.md §23, `OI-SIMFW-62`) | `NP-FW-HUB-001` §2.5 |
-| A replayed protocol is still checked against every hub limit, the tier, the hardware version, the layout and the photic zone, and the safety MCU checks its signature again. A replay can only run something that was signed and admissible | `np_runner_load`; `firmware/safety_mcu/src/np_session_sig.c` |
-| `session_uuid` keys the UHDR session record. A replay writes a second UHDR record under the same UUID | `np_session_runner.c` (the UUID copy into the UHDR record), `np_session_log.c` |
+| `compiled_at_unix` is copied into the session descriptor and never compared with anything. The hub has no [RTC](../GLOSSARY.md#rtc) backup, so it cannot judge a timestamp's age | `np_protocol.c` (the descriptor copy); CLAUDE.md §4.5 |
+| No record of accepted [UUIDs](../GLOSSARY.md#uuid) or sequence numbers exists, in RAM or in the Config store | `np_protocol.c`, `np_session_runner.c` |
+| Uploading needs an encrypted, bonded [BLE](../GLOSSARY.md#ble) link (`0x0008`, `REQ-FWHUB-80`/`-81`) or physical USB-C access. USB-C CDC has no link-layer encryption yet (CLAUDE.md §23, `OI-SIMFW-62`) | `NP-FW-HUB-001` §2.5 |
+| A replayed protocol is still checked against every hub limit, the tier, the hardware version, the layout and the photic zone, and the [safety MCU](../GLOSSARY.md#safety-mcu) checks its signature again. A replay can only run something that was signed and admissible | `np_runner_load`; `firmware/safety_mcu/src/np_session_sig.c` |
+| `session_uuid` keys the [UHDR](../GLOSSARY.md#uhdr) session record. A replay writes a second UHDR record under the same UUID | `np_session_runner.c` (the UUID copy into the UHDR record), `np_session_log.c` |
 | Autonomous runs a pre-programmed protocol repeatedly without the phone. Repetition is a feature there. Today `NP_PROTO_FLAG_AUTONOMOUS` is set by iOS and read by no firmware | CLAUDE.md §4.6; `np_hub_types.h` |
 | The app's `used` flag (`SWR-WO-02`/`-03`) is advisory, carries no device, count or time, and is not a security control | `NP-SW-001`; `NP-NPPS-REF-001` |
 | No descriptor has shipped, so a header change only needs a version bump (`REQ-FWHUB-10`) | `NP-FW-HUB-001` §4.5 |
@@ -61,7 +61,7 @@ duplicate UHDR session key. It does not give a session outside the limits or a s
 
 ## 3. Options
 
-**A. Hub challenge (recommended).** Before each upload the hub publishes a fresh random nonce (a GATT
+**A. Hub challenge (recommended).** Before each upload the hub publishes a fresh random nonce (a [GATT](../GLOSSARY.md#gatt)
 read, and the same over CDC). The app puts it in the signed header and the hub accepts a descriptor only
 if it carries the current nonce, which is used once.
 - *Wire:* 16 bytes in the header and a version bump. `hubCompiler.ts`, the Android, iOS and Windows
@@ -92,7 +92,7 @@ accepted and refuses any counter that is not larger.
 **D. No freshness, risk recorded.** Keep the cross-device guard (now fail closed) and state the residual
 risk: an older captured protocol uploaded in place of the stored one, and so run on its own, by someone
 with a bonded link or USB-C access.
-- *Cost:* none in code. It needs an ISO 14971 entry and Safety's acceptance, because the hazard is an
+- *Cost:* none in code. It needs an [ISO 14971](../GLOSSARY.md#iso-14971) entry and Safety's acceptance, because the hazard is an
   unwanted stimulation. CDC stays the weak path until `OI-SIMFW-62` covers it.
 
 ## 4. Recommendation

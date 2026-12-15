@@ -1,10 +1,10 @@
 # Question for the principal: OI-PRIV-34 (NP-PRIV-ANALYSIS-004), several people's UHDR on one helmet
 
-**Status:** ANSWERED 2026-11-23 by the principal (Q1, Q2, Q4 in §8; Q3, Q3a to Q3c in §10). The design is `NP-FW-EMMC-002` §C.8; the build is open. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-23 by [the principal](../GLOSSARY.md#the-principal) (Q1, Q2, Q4 in §8; Q3, Q3a to Q3c in §10). The design is `NP-FW-EMMC-002` §C.8; the build is open. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#962](https://github.com/stevehickman/NeuroPulse/issues/962)
 
-**From:** NeurOne Firmware Engineering (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004) in `docs/status/pending-decisions.md`; firmware privacy review `NP-PRIV-ANALYSIS-004`, Finding M8)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Firmware Engineering (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004) in `docs/status/pending-decisions.md`; firmware privacy review `NP-PRIV-ANALYSIS-004`, Finding M8)
 
 **To:** the principal, with Firmware and Software; Regulatory for Q4
 
@@ -12,7 +12,7 @@
 
 ## 1. The question
 
-**May one helmet hold the User Health Data Record (UHDR) of more than one person, each person's sealed from the
+**May one helmet hold the [User Health Data Record](../GLOSSARY.md#uhdr) (UHDR) of more than one person, each person's sealed from the
 others? Or is a helmet one person's, and everyone who uses it is told that each of them can read all of it?**
 
 The finding was marked *inferred*. It was checked against the code and the documents on 2026-11-21 and **it holds**
@@ -25,7 +25,7 @@ different things. That makes it a product and privacy decision, not an implement
 
 | Where | What it shows |
 |-------|---------------|
-| `NP-FW-EMMC-002` §C.2, §C.3 | One UHDR master key (UKMD), a 32-byte TRNG value, **used directly as the XTS key for the whole UHDR partition**. One wrapped copy, in one Config record (`ukmd.rec`), wrapped under one wrapper key (WKMD) derived from one credential. |
+| `NP-FW-EMMC-002` §C.2, §C.3 | One UHDR master key (UKMD), a 32-byte [TRNG](../GLOSSARY.md#trng) value, **used directly as the [XTS](../GLOSSARY.md#xts) key for the whole UHDR partition**. One wrapped copy, in one Config record (`ukmd.rec`), wrapped under one wrapper key (WKMD) derived from one credential. |
 | `firmware/uhdr_key/include/np_uhdr_key_types.h` | `np_ukmd_record_t` has no profile, slot or user field. The 84 reserved bytes are unused. |
 | `firmware/uhdr_key/include/np_uhdr_key.h` | `np_uhdr_key_provision`, `_unlock` and `_change_credential` take a credential and nothing that names a person. `np_uhdr_hal_mount_uhdr(ukmd)` mounts the one partition. |
 | `NP-FW-EMMC-002` §C.5 | A credential change re-wraps **the same** UKMD. So does a second person "joining" a helmet: the only way in is the one credential. |
@@ -37,12 +37,12 @@ So whoever can unlock the helmet mounts the whole partition and reads every sess
 
 - **`CLAUDE.md` §6.0:** a clinic may register a helmet, and *"each patient on a clinic device has their own
   `ConsentStore`"*. That store lives on the phone. Nothing on the helmet mirrors it.
-- **`NP-SW-FAULTMSG-001` §9.1 and §9.2 (the principal, 2026-09-22):** a cervical VNS cardiac cutoff is held **per
+- **`NP-SW-FAULTMSG-001` §9.1 and §9.2 (the principal, 2026-09-22):** a [cervical VNS](../GLOSSARY.md#tcvns) cardiac cutoff is held **per
   user**, with an opaque 32-bit active-user tag, a blanket warning to every user of the device, and a profile picker
   on both apps (`ProfilesScreen.kt`, *"Who is using the device"*). The safety model is multi-user; the UHDR store under
   it is not.
 - **`NP-SW-FAULTMSG-001` §9.6:** the hub's cervical fault summary filters records to the active user and the
-  unattributed ones, *"never another named user's"*. That filter is on the GATT frame only. The UHDR session records
+  unattributed ones, *"never another named user's"*. That filter is on the [GATT](../GLOSSARY.md#gatt) frame only. The UHDR session records
   it is built from sit in the one shared namespace.
 - **`NP-FW-EMMC-002` §G, §H and `NP-FW-NVRAM-001` §3.5:** wear, window and cadence figures are stated for a clinic at
   12 sessions a day.
@@ -76,8 +76,8 @@ credential.
 
 - **M9, `OI-PRIV-35` (NP-PRIV-ANALYSIS-004):** the "AES-256-XTS" key is 32 bytes, so it is AES-128-XTS or K1 = K2.
   Any per-profile key below inherits whatever that item decides.
-- **M10, `OI-PRIV-35` (NP-PRIV-ANALYSIS-004):** Argon2id at 64 MiB does not fit the hub's RAM (1 MB on-chip SRAM
-  plus 32 MB SDRAM, `hardware-detail.md` §4.1), and there is no failed-unlock limit. **So there is today no Argon2id
+- **M10, `OI-PRIV-35` (NP-PRIV-ANALYSIS-004):** [Argon2id](../GLOSSARY.md#argon2) at 64 MiB does not fit the hub's RAM (1 MB on-chip [SRAM](../GLOSSARY.md#sram)
+  plus 32 MB [SDRAM](../GLOSSARY.md#sdram), `hardware-detail.md` §4.1), and there is no failed-unlock limit. **So there is today no Argon2id
   budget on the hub to cost a per-profile scheme against.** The costs below are stated relative to one derivation per
   unlock, whatever that turns out to be.
 - **M2, `OI-PRIV-29` (NP-PRIV-ANALYSIS-004):** the active-user tag is written by any paired central without
@@ -85,7 +85,7 @@ credential.
 
 ## 3. Why the answer is not ours to give
 
-Option A changes the eMMC layout (`NP-FW-EMMC-001` is a `.docx`, so through an ECR), the key scheme the cryptography
+Option A changes the [eMMC](../GLOSSARY.md#emmc) layout (`NP-FW-EMMC-001` is a `.docx`, so through an [ECR](../GLOSSARY.md#ecr)), the key scheme the cryptography
 review (`OI-EMMC2-02`) is asked to sign, and how a clinic works with patients. Option B is a disclosure to clinics and
 households that their users' health records are mutually readable, and it fixes the product as one person's. Either
 is a §5.1 matter and a product decision. Making UHDR protection stronger needs no ruling (`CLAUDE.md` §5.1), but
@@ -104,13 +104,13 @@ Two ways to build it:
 
 | | **A1: fixed slices** | **A2: one partition, per-profile file keys** |
 |---|---|---|
-| How | The UHDR partition is cut into N fixed slices, each its own LittleFS instance and XTS key. One slice is mounted at a time | The partition keeps one XTS key, unwrapped by any profile (key slots, as LUKS does). Each profile's files are also sealed with that profile's own key (AEAD per file or per block) |
+| How | The UHDR partition is cut into N fixed slices, each its own [LittleFS](../GLOSSARY.md#littlefs) instance and XTS key. One slice is mounted at a time | The partition keeps one XTS key, unwrapped by any profile (key slots, as LUKS does). Each profile's files are also sealed with that profile's own key ([AEAD](../GLOSSARY.md#aead) per file or per block) |
 | Isolation | Complete, including how much another person has recorded and when | Contents sealed. **File count, sizes and names stay visible to every profile**, which shows another person's session cadence. Names must be opaque and per-profile counters used, or the device-wide counter interleaves people (cf. `OI-PRIV-41`, L3) |
 | Config | N records of 192 B (1.5 KiB at N = 8) in a 16 MiB partition | The same |
-| eMMC space | Fixed per person: 6,903 MiB ÷ N. At N = 8, about 863 MiB, about 21 h of EEG at the ≈12 kB/s in `np_log_backend.h`, against about 168 h for the whole partition. A household with one heavy user wastes most of it | Shared; no waste |
+| eMMC space | Fixed per person: 6,903 MiB ÷ N. At N = 8, about 863 MiB, about 21 h of [EEG](../GLOSSARY.md#eeg) at the ≈12 kB/s in `np_log_backend.h`, against about 168 h for the whole partition. A household with one heavy user wastes most of it | Shared; no waste |
 | RAM | Unchanged if one slice is mounted at a time (the LittleFS caches are per mounted instance) | A per-file AEAD context in the logger; small |
 | Argon2id | One derivation per unlock, as today | One per unlock, as today |
-| New code | Partition table, slice mount, slot selection, per-slot provision and erase. The existing XTS mount path is reused per slice | A file-encryption layer in the Class B logger (crypto on the hub goes through the CAAM/DCP HAL), key slots for the shared XTS key, opaque naming |
+| New code | Partition table, slice mount, slot selection, per-slot provision and erase. The existing XTS mount path is reused per slice | A file-encryption layer in the Class B logger (crypto on the hub goes through the [CAAM](../GLOSSARY.md#caam)/DCP [HAL](../GLOSSARY.md#hal)), key slots for the shared XTS key, opaque naming |
 | Erase one person | Destroy their slot record (crypto-erase) and reformat their slice | Destroy their slot record; their files stay as unreadable ciphertext until deleted |
 | Spec work | `NP-FW-EMMC-002` §C rewritten; `NP-FW-EMMC-001` partition clauses by ECR; `OI-EMMC2-02` scope widened | The same, plus a metadata-leak ruling under `CLAUDE.md` §5.1 rule 2 |
 
@@ -120,7 +120,7 @@ Both need, beyond the helmet:
   own credential** (their own phone, or a PIN they enter). If the clinic's admin app holds every patient's credential,
   the slots isolate nothing from the clinic. This must agree with `OI-SIMFW-71` Q8.
 - **Backup per profile.** `CLAUDE.md` §5.1's nightly backup under a user-held key becomes one backup per profile.
-- **The profile cap N.** The safety MCU already caps pending cardiac users at 8 (`NP-SW-FAULTMSG-001` §9.4), which is a
+- **The profile cap N.** The [safety MCU](../GLOSSARY.md#safety-mcu) already caps pending cardiac users at 8 (`NP-SW-FAULTMSG-001` §9.4), which is a
   natural ceiling. N would be a choice with no derivation and would get a row in `docs/status/unjustified-choices.md`.
 
 ### Option B: a recorded single-person decision, with what a clinic and a household are told
@@ -130,7 +130,7 @@ helmet is told plainly that **each person who can unlock it can read the health 
 it**. A clinic would be told to use one helmet per patient, or to erase (the `NP-FW-EMMC-002` §B factory reset) and
 re-provision between patients, which destroys the previous patient's helmet copy unless they have a backup.
 
-- **Cost:** no firmware. Text in the IFU, the privacy notice and the warranty registration flow (Regulatory to review),
+- **Cost:** no firmware. Text in the [IFU](../GLOSSARY.md#ifu), the privacy notice and the [warranty registration](../GLOSSARY.md#warranty-registration) flow (Regulatory to review),
   and an app warning when a second profile is added to a helmet.
 - **What it conflicts with:** `CLAUDE.md` §6.0's per-patient model and `NP-SW-FAULTMSG-001` §9's per-user cardiac
   model both assume a shared helmet. Under B those still work, but their privacy promise stops at the phone.
@@ -186,7 +186,7 @@ The answer is recorded in `docs/status/pending-decisions.md` (`OI-PRIV-34` (NP-P
 |---|--------|--------------|
 | Q1 | **Shared.** Several people's UHDR may be on one helmet, each person's sealed from the others. | Option B is rejected. |
 | Q2 | **Whichever approach makes backup and restore easiest.** A user of a shared helmet may want to move their UHDR to their own helmet. | **A2 meets that, and A1 does not** (see below). §5's recommendation of A1 is superseded. |
-| Q3 | Answered with a question: *what kind of credential?* The principal added a requirement: **the warranty owner (a clinic) may need to replace a helmet, or a device that stores UHDR for all its clients, so it must be able to back up and restore all the UHDR on a device without having access to any of it.** | §9 answers the question and asks three narrower ones. |
+| Q3 | Answered with a question: *what kind of credential?* The principal added a requirement: **the [warranty owner](../GLOSSARY.md#warranty-owner) (a clinic) may need to replace a helmet, or a device that stores UHDR for all its clients, so it must be able to back up and restore all the UHDR on a device without having access to any of it.** | §9 answers the question and asks three narrower ones. |
 | Q4 | **No interim notice: no device has been deployed.** | Nothing is told to anyone in the meantime, and the layout can change freely before first provisioning. |
 
 **Why Q2's criterion selects A2.** An A1 slice is a block image under an XTS key that depends on the block's position.
@@ -239,16 +239,16 @@ user's).
 |---|---|---|---|
 | **C1** | Their own phone. The presence-gated key on the phone yields the helmet credential (`NP-APP-PRESENCE-001`) | Strongest; nothing is typed; reuses what is built | Each person needs a phone with the app |
 | **C2** | A passphrase typed on the clinic's tablet | Works for a patient with no phone | It is typed on a device the clinic controls. An attempt limit on the helmet is needed (`OI-PRIV-35` (NP-PRIV-ANALYSIS-004)) |
-| **C3** | A security key or NFC card per person (FIDO2 `hmac-secret`), tapped on the phone or tablet | Nothing typed and no phone needed; the tablet relays a response it cannot reuse | Cost; cards get lost; NFC on the tablet; most new code |
+| **C3** | A security key or [NFC](../GLOSSARY.md#nfc) card per person (FIDO2 `hmac-secret`), tapped on the phone or tablet | Nothing typed and no phone needed; the tablet relays a response it cannot reuse | Cost; cards get lost; NFC on the tablet; most new code |
 
-**Recommended: C1, with C2 as the fallback.** It is the same pattern the presence gate already uses (a device credential
+**Recommended: C1, with C2 as the fallback.** It is the same pattern the [presence gate](../GLOSSARY.md#presence-gate) already uses (a device credential
 where there is one, a passphrase where there is none, `REQ-PRES-06`). C3 can be added later without changing the store.
 
 ### 9.4 The recovery code
 
 The recovery code is the price of "the clinic can back it up but cannot read it". Whoever holds an export can try
 recovery codes against it offline, and a clinic holds every patient's export. So the code is **generated by the helmet
-and high-entropy** (for example 128 bits, shown as words or a QR code), **never chosen by the person**. A short code
+and high-entropy** (for example 128 bits, shown as words or a [QR code](../GLOSSARY.md#qr-code)), **never chosen by the person**. A short code
 would make an export brute-forceable, and that would weaken protection (`CLAUDE.md` §5.1). If a person loses their code,
 and the helmet holding their profile is lost or replaced, their helmet copy cannot be recovered by anyone. Their phone's
 own backup, if they have one, is unaffected.
@@ -277,6 +277,6 @@ buckets? Or must each profile be padded to one fixed size, at a storage cost?
 | Q3c | **Showing roughly how much each person has recorded is fine.** The clinic knows how many sessions it has run, so this is not new knowledge to it. Coarse size buckets, not one fixed size. |
 
 The design these rulings fix is `NP-FW-EMMC-002` §C.8. What remains is the build, and the choices that belong to
-other items: the KDF and attempt limit (`OI-PRIV-35` (NP-PRIV-ANALYSIS-004)), the constructions (`OI-EMMC2-02`), who may
+other items: the [KDF](../GLOSSARY.md#kdf) and attempt limit (`OI-PRIV-35` (NP-PRIV-ANALYSIS-004)), the constructions (`OI-EMMC2-02`), who may
 request an export (`OI-SIMFW-71` Q8), and the bucket sizes and profile cap (chosen with the build).
 

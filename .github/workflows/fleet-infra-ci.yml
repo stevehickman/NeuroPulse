@@ -54,6 +54,7 @@ jobs:
         ci/shdr/shdr_fleet_schema.sql
         ci/test_fleet_ingest_config.py
         ci/test_fleet_relay_config.py
+        ci/test_fleet_relay_limits.py
         # The gateway builds the NPPS core as a path dependency (infra/fleet/gateway/Cargo.toml): its sources and
         # build.rs, which reads common/npps/constants.json and the socket map. A dependency's tests are not built,
         # and bounds.json is not read by the Rust core (NP-SW-CI-001 §6.22).
@@ -178,11 +179,25 @@ jobs:
         run: python3 ci/test_fleet_relay_config.py --self-test
       - name: Relay reference Caddyfile invariants
         run: python3 ci/test_fleet_relay_config.py
-      - name: Relay Caddyfile is valid Caddy
+      # The relay is built with the rate-limit plugin its two limits need (infra/fleet/relay/Dockerfile, every input pinned).
+      - name: Build the relay image
+        run: docker build -t neurone-relay:ci infra/fleet/relay
+      - name: Relay Caddyfile is valid Caddy, in the relay image
+        # The limits' figures are validation inputs here, not limits: a deployment's are its operator's (NP-INFRA-001 §3.3f).
         run: |
-          docker run --rm -e RELAY_HOST=localhost -e GATEWAY_UPSTREAM=https://gateway.example \
-            -v "$PWD/infra/fleet/relay/Caddyfile:/etc/caddy/Caddyfile:ro" \
-            caddy:2.8-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          docker run --rm --pull=never -e RELAY_HOST=localhost -e GATEWAY_UPSTREAM=https://gateway.example \
+            -e PORTAL_UPSTREAM=https://portal.example \
+            -e SUPERSEDE_LIMIT_EVENTS=1 -e SUPERSEDE_LIMIT_WINDOW=1h \
+            -e SUBSCRIBE_LIMIT_EVENTS=1 -e SUBSCRIBE_LIMIT_WINDOW=1h \
+            neurone-relay:ci caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Relay limits gate self-test (prove each check can fail)
+        env:
+          RELAY_IMAGE: neurone-relay:ci
+        run: python3 ci/test_fleet_relay_limits.py --self-test
+      - name: Relay limits refuse a second call, each on its own route only
+        env:
+          RELAY_IMAGE: neurone-relay:ci
+        run: python3 ci/test_fleet_relay_limits.py
       - name: Gateway against a fake ingest
         run: cargo test --locked --manifest-path infra/fleet/gateway/Cargo.toml
 

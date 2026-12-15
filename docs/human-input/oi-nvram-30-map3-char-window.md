@@ -43,9 +43,9 @@ What to send back: A or B, a short reason (`CLAUDE.md` §18), anything that woul
 
 ## 5. Answer (the principal, 2026-12-01)
 
-> oi-nvram-30-map3-char-window.md: There should be aingle SHDR optin and it should be for everything (accelerometer and all the other fields). Anything else will be too complex for warranty owners (who likely aren't technically oriented).
+> oi-nvram-30-map3-char-window.md: There should be aingle [SHDR](../GLOSSARY.md#shdr) optin and it should be for everything (accelerometer and all the other fields). Anything else will be too complex for [warranty owners](../GLOSSARY.md#warranty-owner) (who likely aren't technically oriented).
 
-**Q1. Option A, widened to everything. Option B is not taken.** The reason is the principal's: anything more than one
+**Q1. Option A, widened to everything. Option B is not taken.** The reason is [the principal](../GLOSSARY.md#the-principal)'s: anything more than one
 opt-in is too complex for warranty owners, who are likely not technical (`CLAUDE.md` §18).
 
 **How it is read** (a reading of the answer above, recorded as one). "A single SHDR opt-in" is read as a single
@@ -82,7 +82,7 @@ had already shown its calendar bound cannot be enforced on a helmet with no cloc
 **What it changes, recorded in:**
 
 - `NP-MOD-ID-001` §7.3, §7.5 (the argument for a separate, granular opt-in of its own, and the bundled-consent concern,
-  superseded in part: the opt-in stays separate from general consent and from warranty registration, and is no longer
+  superseded in part: the opt-in stays separate from general consent and from [warranty registration](../GLOSSARY.md#warranty-registration), and is no longer
   separate from the accelerometer programme's), Appendix A.3 and `OI-MODID-01`, `OI-MODID-05`;
 - `NP-FW-EMMC-002` §H.3.2, §H.3.3 and `OI-EMMC2-12` (the one consent screen must name everything the opt-in covers, in
   plain words; the copy is not written);

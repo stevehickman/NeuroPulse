@@ -1,16 +1,16 @@
 # Question for the principal: OI-SVC-05, can the fluxgate scale-factor calibration be specified yet, and should tier B keep the task?
 
-**Status:** DRAFT, not sent (2026-12-09). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, not sent (2026-12-09). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1326](https://github.com/stevehickman/NeuroPulse/pull/1326) (the three draft service procedures; `OI-SVC-05` was raised from it)
 
-**From:** NeurOne Service / Systems Engineering (a Claude Code session). `OI-SVC-05` is defined in the `## OPEN` fragment `docs/revisions/pending/claude-service-open-items.md` (PR #1338), so it is not yet in `docs/status/pending-decisions.md`. Evidence read in the repository on 2026-12-09.
+**From:** [NeurOne](../GLOSSARY.md#neurone) Service / Systems Engineering (a Claude Code session). `OI-SVC-05` is defined in the `## OPEN` fragment `docs/revisions/pending/claude-service-open-items.md` (PR #1338), so it is not yet in `docs/status/pending-decisions.md`. Evidence read in the repository on 2026-12-09.
 
-**To:** the principal (service owner), with the Hardware and Firmware owners. Names to be assigned.
+**To:** [the principal](../GLOSSARY.md#the-principal) (service owner), with the Hardware and Firmware owners. Names to be assigned.
 
 **Response needed:** an option for each of Q1 to Q3 below; a short rationale (`CLAUDE.md` §18); anything that would reopen it; your name, role and the date.
 
-**How to read it.** **[E]** is established, with the file that shows it. **[I]** is an inference from [E] items, stated so it can be checked. **[N]** is not defined anywhere in the record. **This file proposes no figure.** Where a bound is needed, §4 names what it would be derived from; none is chosen here (`CLAUDE.md` §18, §19). Every dB figure in the cited documents is a design target: `EMF-1` has not run.
+**How to read it.** **[E]** is established, with the file that shows it. **[I]** is an inference from [E] items, stated so it can be checked. **[N]** is not defined anywhere in the record. **This file proposes no figure.** Where a bound is needed, §4 names what it would be derived from; none is chosen here (`CLAUDE.md` §18, §19). Every [dB](../GLOSSARY.md#db) figure in the cited documents is a design target: `EMF-1` has not run.
 
 ## 1. The questions
 
@@ -32,16 +32,16 @@
 | The interval | "3–5 year Tier B service visit"; scale-factor drift "requires Helmholtz test coil". A table row, with no derivation | `docs/reference/durability-maintenance.md` §7.3 **[E]** |
 | What the helmet does itself | "Zero-field nulling at session start + geomagnetic field magnitude comparison via phone GPS" | same row **[E]** |
 | The zeroing command | `FLUXGATE_NULL_ZERO` (0x04) exists in the app's calibration opcode enum. No firmware source handles it | `common/core/.../ble/GattUuids.kt`; a search of `firmware/` finds none **[E]** |
-| The sensor in software | `SW02-M15` "Fluxgate magnetometer", status "(planned)" | `docs/np_sw_001.md` §5 **[E]** |
-| The firmware | No firmware drives the fluxgates or coils. The hub's only trace is the SHDR field `emf_gate_active`. `OI-SIMFW-58` asks whether the stage is built at all | `firmware/hub_control/include/np_hub_types.h`; `docs/np_sim_fw_001.md` **[E]** |
+| The sensor in software | `SW02-M15` "[Fluxgate magnetometer](../GLOSSARY.md#fluxgate-magnetometer)", status "(planned)" | `docs/np_sw_001.md` §5 **[E]** |
+| The firmware | No firmware drives the fluxgates or coils. The hub's only trace is the [SHDR](../GLOSSARY.md#shdr) field `emf_gate_active`. `OI-SIMFW-58` asks whether the stage is built at all | `firmware/hub_control/include/np_hub_types.h`; `docs/np_sim_fw_001.md` **[E]** |
 | Where the sensors are | 3-axis, bodies on the inner bowl (L1), in the 2.0–2.5 mm socket-wall station. **No part is selected; count, sites and keep-out are unrecorded; fit is unverified** | `docs/np_hex_zm_001.md` §5.3(c) siting paragraph (`OI-EMCCAV-11`) **[E]** |
-| The coils | Helmholtz pairs on the outer bowl, co-designed with the mu-metal "as one magnetic circuit" | `hardware-detail.md` §4.3 D1; `NP-BIB-EMF-001` §7.6 **[E]** |
+| The coils | Helmholtz pairs on the outer bowl, co-designed with the [mu-metal](../GLOSSARY.md#mu-metal) "as one magnetic circuit" | `hardware-detail.md` §4.3 D1; `NP-BIB-EMF-001` §7.6 **[E]** |
 | The existing recalibration | `REQ-EMI-11`: the coil-drive to field transfer is recalibrated when `np_module_map` rebuilds. It has no temperature trigger (`OI-THBOWL-02`) and no impact trigger (`OI-BIBEMF-06`) | `docs/np_drv_shell_002.md` (`REQ-EMI-11`, §9 requirements table); `NP-THERM-BOWL-001`; `NP-BIB-EMF-001` §7.8 **[E]** |
-| The consequence of drift | Degrades the active cancellation. The passive shield is unaffected. The active envelope is already SOFT because of fluxgate temperature drift | `service-procedure-calibration.md` C2; `NP-ENV-OPRANGE-001` §2 **[E]** |
+| The consequence of drift | Degrades the [active cancellation](../GLOSSARY.md#helmholtz-cancellation). The passive shield is unaffected. The active envelope is already SOFT because of fluxgate temperature drift | `service-procedure-calibration.md` C2; `NP-ENV-OPRANGE-001` §2 **[E]** |
 | An error budget that exists | The active loop's allowed transfer-function error, derived from the 35–45 dB ELF target less L2's 15–25 dB: ε at most 0.32, about 0.1, 0.032 (10, ~20, 30 dB). "A derivation from a stated target, not a requirement" | `NP-THERM-SINK-001` §7.1 tolerances table **[E]**, itself resting on design targets |
-| Tier B kit | ESD workstation, eMMC adapter ($150–200), DFU software. Annual cost $4K–18K. **No coil, reference magnetometer or field source** | `service-network.md` §8.1 **[E]** |
+| Tier B kit | [ESD](../GLOSSARY.md#esd) workstation, [eMMC](../GLOSSARY.md#emmc) adapter ($150–200), [DFU](../GLOSSARY.md#dfu) software. Annual cost $4K–18K. **No coil, reference magnetometer or field source** | `service-network.md` §8.1 **[E]** |
 | Depot | "Precision fluxgate calibration", all in-house, "not done by partners" | `service-network.md`; `service-depot.md` **[E]** |
-| Volume | "0–1 fluxgate calibration" per T1 user over 5 years | `service-network.md` **[E]** |
+| Volume | "0–1 fluxgate calibration" per [T1](../GLOSSARY.md#t1) user over 5 years | `service-network.md` **[E]** |
 | Where scale factors are stored | **Nothing.** `NP-FW-NVRAM-001`, `NP-FW-EMMC-002` and `NP-FW-HUB-001` have no record for a magnetometer scale factor, and no command writes one | searched 2026-12-09 **[N]** |
 
 ## 3. Findings
@@ -50,7 +50,7 @@
 
 **F2. The geomagnetic comparison, if it is to be the measurement, is missing four things.** **[I]**
 1. The sensors sit inside the outer-bowl mu-metal and behind the active nulling, so what they read is not the ambient geomagnetic field. A comparison needs the shell's DC shielding factor and the nulling state, and neither is specified.
-2. It needs a field model for the phone's position. None is named. The Autonomous mode has no phone.
+2. It needs a field model for the phone's position. None is named. The [Autonomous mode](../GLOSSARY.md#autonomous) has no phone.
 3. One magnitude cannot separate three axes' scale factors. At most it flags a gross sum error.
 4. No threshold exists, so nothing says what difference means "drifted".
 
@@ -62,7 +62,7 @@
 
 **F5. Order of operations is undefined.** **[I]** New scale factors change what `REQ-EMI-11` measures, so the transfer function needs rerunning after a calibration. The record has no step for it.
 
-**F6. The tool is more than a coil.** **[N]** Writing a scale factor needs a store (the last row of §2), a command, and an authority rule for who may write it. A tier B shop writing a calibration value is a write path to the helmet, so it falls under `CLAUDE.md` §23 (encrypted) and §4.2 (the safety MCU owns the enable lines; a bad scale factor reaches only the cancellation loop, per C2, but who may write it is still a decision). The signing-key decision is `OI-FWHUB-48`.
+**F6. The tool is more than a coil.** **[N]** Writing a scale factor needs a store (the last row of §2), a command, and an authority rule for who may write it. A tier B shop writing a calibration value is a write path to the helmet, so it falls under `CLAUDE.md` §23 (encrypted) and §4.2 (the [safety MCU](../GLOSSARY.md#safety-mcu) owns the enable lines; a bad scale factor reaches only the cancellation loop, per C2, but who may write it is still a decision). The signing-key decision is `OI-FWHUB-48`.
 
 **F7. Whether a tier B shop can be equipped cannot be settled from the record, and the indications run against it.** **[I]** The kit line has nothing for a field source or reference magnetometer, and a coil, a calibrated reference and a controlled ambient field would be new equipment against a $150–200 kit line in a $4K–18K/yr budget. The task is rare (at most one per T1 user in five years), and tier B's training is 2 hours a year. No cost or volume per shop exists. A shop's ambient field (steel, mains wiring, vehicles) bears directly on the ambient limit the procedure needs.
 
@@ -84,7 +84,7 @@ No value below is proposed. Each row is **[N]** until its basis exists.
 | Demagnetisation after the field | A remanence measurement | `OI-BIBEMF-06` |
 | Store, command and write authority | A firmware decision | `OI-SIMFW-58`; `OI-FWHUB-48` |
 
-Any bound that is chosen before its basis exists is a default. It goes in `docs/status/unjustified-choices.md` with an open item (`CLAUDE.md` §19) and is the first thing to revisit.
+Any bound that is chosen before its basis exists is a default. It goes in `docs/status/unjustified-choices.md` with an [open item](../GLOSSARY.md#open-item) (`CLAUDE.md` §19) and is the first thing to revisit.
 
 ## 5. Follow-up items proposed (not raised)
 

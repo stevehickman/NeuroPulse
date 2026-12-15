@@ -1,12 +1,12 @@
 # Question for the principal: OI-PRIV-83 (1), per-person safety controls in guest and app-less sessions
 
-**Status:** PARTLY ANSWERED 2026-12-03 (the user; §8): Q1 to Q5 are answered. Still open (§8): counsel on keeping a guest's raw EEG (Q5), the risk owner's view on Q1 and Q2 and the re-scoring of hazard 25-c, and Clinical's list of the modalities that need eligibility screening (Q2). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** PARTLY ANSWERED 2026-12-03 (the user; §8): Q1 to Q5 are answered. Still open (§8): counsel on keeping a guest's raw [EEG](../GLOSSARY.md#eeg) (Q5), the risk owner's view on Q1 and Q2 and the re-scoring of hazard 25-c, and Clinical's list of the modalities that need eligibility screening (Q2). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1184](https://github.com/stevehickman/NeuroPulse/issues/1184), a sub-issue of [#1113](https://github.com/stevehickman/NeuroPulse/issues/1113), which raised `OI-PRIV-83`.
 
-**From:** NeurOne Software Engineering (`OI-PRIV-83` "Still to decide" (1) in `docs/status/pending-decisions.md`)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-PRIV-83` "Still to decide" (1) in `docs/status/pending-decisions.md`)
 
-**To:** the principal, with the embedded safety team and the Quality Lead (Q1 and Q2 change the analysis of `NP-RISK-002`
+**To:** [the principal](../GLOSSARY.md#the-principal), with the embedded safety team and the Quality Lead (Q1 and Q2 change the analysis of `NP-RISK-002`
 hazard 25-c), Clinical (Q2, Q3) and counsel (Q5). No names are assigned.
 
 **Response needed:** an option for each of Q1 to Q5, a short rationale, anything that would reopen it, and a name, role
@@ -21,9 +21,9 @@ or to nobody.
 
 Plain form: **in a session that belongs to nobody yet, whose safety controls apply?**
 
-- **Q1.** Which user does the safety MCU hold during a guest or app-less session, for the cervical VNS cardiac hold?
+- **Q1.** Which user does the [safety MCU](../GLOSSARY.md#safety-mcu) hold during a guest or app-less session, for the [cervical VNS](../GLOSSARY.md#tcvns) cardiac hold?
 - **Q2.** May a guest or app-less session run the modalities whose eligibility or dose is set for one person: cervical
-  VNS (contraindications) and TMS (a percentage of that person's motor threshold)?
+  [VNS](../GLOSSARY.md#vns) (contraindications) and [TMS](../GLOSSARY.md#tms) (a percentage of that person's motor threshold)?
 - **Q3.** A repeated protocol was checked against the previous wearer's individual limits. What must a protocol pass
   before it may be repeated by someone else?
 - **Q4.** The long-session acknowledgement was given by the previous wearer. Does it carry over?
@@ -36,8 +36,8 @@ Plain form: **in a session that belongs to nobody yet, whose safety controls app
 
 | Control | What keys it to a person | Where it is enforced | What a guest or app-less session does today |
 |---|---|---|---|
-| **Cervical VNS cardiac hold** (T2; `REQ-CVNS-09`, hazard 25-c) | The active-user tag. A cutoff is held for the tag that was active when it happened, and for nobody else (the principal, 2026-09-22) | Safety MCU, Class C: `np_nv_cardiac_blocked()` in `firmware/safety_mcu/src/np_nv_state.c` | **Runs under the last named user.** "The same user is assumed until it names another, across sessions and power cycles" (`np_nv_state.c` header), and the hub persists the tag "so a fault in a Mode 3 session after a power cycle is still attributed to someone" (`np_cvns_fault_summary.h`). The MCU refuses `NP_SAFETY_USER_UNSPECIFIED` as a command (`np_safety_main.c`, the active-user block), so once anyone has been named it never returns to "no user". A guest therefore inherits the previous wearer's hold, escapes their own, and a cutoff during the guest's session is held against the previous wearer |
-| **Offline fault summary** (`CVNS_FAULT_STATUS` 0x0014) | The same tag | Hub, shown by the app (`REQ-SW03-03`) | The next app to name the previous wearer tells them "your heart rate changed" about a session someone else wore |
+| **Cervical VNS cardiac hold** ([T2](../GLOSSARY.md#t2); `REQ-CVNS-09`, hazard 25-c) | The active-user tag. A cutoff is held for the tag that was active when it happened, and for nobody else (the principal, 2026-09-22) | Safety MCU, Class C: `np_nv_cardiac_blocked()` in `firmware/safety_mcu/src/np_nv_state.c` | **Runs under the last named user.** "The same user is assumed until it names another, across sessions and power cycles" (`np_nv_state.c` header), and the hub persists the tag "so a fault in a Mode 3 session after a power cycle is still attributed to someone" (`np_cvns_fault_summary.h`). The [MCU](../GLOSSARY.md#mcu) refuses `NP_SAFETY_USER_UNSPECIFIED` as a command (`np_safety_main.c`, the active-user block), so once anyone has been named it never returns to "no user". A guest therefore inherits the previous wearer's hold, escapes their own, and a cutoff during the guest's session is held against the previous wearer |
+| **Offline fault summary** (`CVNS_FAULT_STATUS` 0x0014) | The same tag | Hub, shown by the app (`REQ-SW03-03`) | The next app to name the previous wearer tells them "your [heart rate](../GLOSSARY.md#heart-rate) changed" about a session someone else wore |
 | **Individual limits** | `NPLimitsSet` at level `individual`, keyed by the profile's `individualId` | The app, before signing (`NPLimitsStore`, `resolveLimits`) | Resolution is **individual ?? helmet ?? global, field by field** (`NPLimitsStore.kt`; `NP-NPPS-REF-001` §7), so an individual set can be **looser or tighter** than the helmet's. A repeated protocol was checked against the previous wearer's set, and the guest's own set, if they have one, is never consulted |
 | **Long-session acknowledgement** (`SWR-SS-02`) | Given by the user who signs the protocol, bound to the protocol's hash | The signing path | It travels with the protocol. The guest never sees it. Per `OI-HLIM-01` (the principal, 2026-11-13) it is not a health limit: no research-established limit on session length or dose was found for any modality, and the acknowledgement exists to catch a mistyped duration |
 | **Contraindication acknowledgement** at setup ("I have read the contraindications and it is safe for me to use NeurOne") | Whoever completes setup; deliberately never persisted (`SetupFlow.kt`) | The app, once | A guest has made none. The cervical VNS contraindications (`NP-IFU-001` IFU-03: implanted electronic device, carotid disease, vagotomy, pregnancy, under 18) are serious, and nothing on the helmet can check them |
@@ -47,8 +47,8 @@ Plain form: **in a session that belongs to nobody yet, whose safety controls app
 
 ### 2.2 Controls that are not keyed to a person (unaffected)
 
-The charge ceilings (per session and per phase, per electrode, in the safety MCU), the PBM irradiance and thermal
-limits, the photic refusal (1 to 65 Hz, unconditional, `REQ-FWHUB-65`), the visual MPE ceiling, impedance and contact
+The [charge ceilings](../GLOSSARY.md#charge-ceiling) (per session and per phase, per electrode, in the safety MCU), the [PBM](../GLOSSARY.md#pbm) [irradiance](../GLOSSARY.md#irradiance) and thermal
+limits, the photic refusal (1 to 65 Hz, unconditional, `REQ-FWHUB-65`), the visual [MPE](../GLOSSARY.md#mpe) ceiling, impedance and contact
 confirmation, the mandatory cervical baseline at each session start (`REQ-FWHUB-23`), the tier gate, and the global and
 helmet limit sets all apply to whoever wears the helmet. **The EEG-adaptive loop is not a per-person control:** it adapts
 from live EEG within the session (`eeg_adaptive`, `closed_loop_enabled`), and no stored per-person baseline was found.
@@ -84,7 +84,7 @@ are serious and per person. A TMS dose is a fraction of one person's measured th
 | | Option | Effect | Cost |
 |---|---|---|---|
 | **A** | **Yes (today)** | Unchanged | An unscreened second wearer can repeat a cervical protocol, and a TMS dose meant for someone else |
-| **B** | **Not in a session an app starts as guest; app-less sessions keep cervical VNS under Q1 A; TMS never app-less** | The cheap case, a guest chosen in the app, is closed. Autonomous cervical VNS, which is designed (its fault path is built, `np_cvns_fault_summary.h`; the run control is not, `OI-FWHUB-42`), keeps working for the patient | **The helmet cannot tell a second wearer from the patient in an app-less session (§2.3).** The residual risk, an unscreened person attaching the cervical accessory and running the stored protocol with no app, is left to the IFU (only the prescribed patient wears the accessory) and must be recorded as a risk control in `NP-RISK-002`. That is the risk owner's call |
+| **B** | **Not in a session an app starts as guest; app-less sessions keep cervical VNS under Q1 A; TMS never app-less** | The cheap case, a guest chosen in the app, is closed. Autonomous cervical VNS, which is designed (its fault path is built, `np_cvns_fault_summary.h`; the run control is not, `OI-FWHUB-42`), keeps working for the patient | **The helmet cannot tell a second wearer from the patient in an app-less session (§2.3).** The residual risk, an unscreened person attaching the cervical accessory and running the stored protocol with no app, is left to the [IFU](../GLOSSARY.md#ifu) (only the prescribed patient wears the accessory) and must be recorded as a risk control in `NP-RISK-002`. That is the risk owner's call |
 | **C** | **Never in a guest or app-less session** | No unscreened cervical or TMS session can start from the helmet | **Removes Autonomous cervical VNS and Autonomous TMS for the patient too.** A T2 patient must connect an app and be named before each such session |
 
 ### Q3. What must a protocol pass before someone else may repeat it?
@@ -107,8 +107,8 @@ are serious and per person. A TMS dose is a fraction of one person's measured th
 | | Option | Effect | Cost |
 |---|---|---|---|
 | **A** | **Everything, as a named session would.** The release and the contraindication acknowledgement are given when someone claims the log into a profile that has them | A claimed log is complete | The EEG of a person who gave no written release is collected and kept for up to a year (`UC-226`). Whether that is lawful under biometric privacy statutes is a question for counsel |
-| **B** | **No raw EEG.** The closed loop may use live EEG during the session, but the guest log keeps only the start time, protocol name, duration and the stimulation actually delivered | No biometric identifier of an unreleased person is kept | A claimed log has no EEG record. EEG neurofeedback in a guest session leaves no trace of its signal |
-| **C** | **No EEG-dependent protocol in a guest or app-less session** | Nothing is collected | Removes EEG-adaptive Autonomous operation, the "primary competitive moat" (`CLAUDE.md` §1), because app-less equals guest (§2.3) |
+| **B** | **No raw EEG.** The closed loop may use live EEG during the session, but the guest log keeps only the start time, protocol name, duration and the stimulation actually delivered | No biometric identifier of an unreleased person is kept | A claimed log has no EEG record. EEG [neurofeedback](../GLOSSARY.md#neurofeedback) in a guest session leaves no trace of its signal |
+| **C** | **No EEG-dependent protocol in a guest or app-less session** | Nothing is collected | Removes EEG-adaptive [Autonomous operation](../GLOSSARY.md#autonomous), the "primary competitive moat" (`CLAUDE.md` §1), because app-less equals guest (§2.3) |
 
 ## 4. Recommendation
 
