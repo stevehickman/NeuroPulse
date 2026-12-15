@@ -9,7 +9,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (23)
+## Not yet answered (24)
 
 - [ ] **`OI-CVNS-13`**, the nuisance cutoff rate: [oi-cvns-13-nuisance-cutoff-rate.md](../oi-cvns-13-nuisance-cutoff-rate.md). *DRAFT, not sent.* **Embedded safety team.**
   - **Asked of you:** question 2, measure the missed and split R-peak detection rates at `RPEAK_IN` on real A13 hardware.
@@ -61,6 +61,9 @@ from each request's status line and the rulings recorded in it. Not a
   - **Asked of you:** Q3, with Firmware, confirm what each Autonomous run checks again (every admission check but the upload challenge, and the helmet's state now).
   - **Lead:** the principal (Q1); Firmware (Q2 to Q4).
 - [ ] **`OI-FWHUB-50`**, the safety MCU's signature check and the protocol that runs: [oi-fwhub-50-signature-binds-protocol.md](../oi-fwhub-50-signature-binds-protocol.md). *DRAFT, not sent; recommends Q1 A (GitHub #1408). Safety-sensitive: options A and B change Class C code.* Added 2026-12-11, after the snapshot.
+- [ ] **`OI-FWHUB-53`**, who may confirm cervical VNS re-enable: [oi-fwhub-53-reenable-confirm-sender.md](../oi-fwhub-53-reenable-confirm-sender.md). *DRAFT, not sent; recommends Q1 C, Q2 A (GitHub #1476).* Added 2026-12-15, after the snapshot. **Safety lead.**
+  - **Asked of you:** Q1, who may send `CVNS_REENABLE_CONFIRM` (A any encrypted central, B a paired app, C the session's own app, D the helmet); Q2, until B or C is enforceable, keep accepting (A) or refuse every confirmation (B).
+  - **With:** the Quality Lead (RISK-25); the principal if Q1 changes what `REQ-CVNS-09`'s "app confirmation" means.
   - **Asked of you:** Q4, which hazard this is recorded against and whether any residual is acceptable before Q1 is built. The safety MCU owner also answers Q1 to Q3, with hub firmware.
   - **With:** hub firmware and the safety MCU firmware owner.
 - [ ] **`OI-NPPS-COMP-01`**, the merged-result ceilings and the two refused composites: [oi-npps-comp-01-merged-ceiling-and-refused-composites.md](../oi-npps-comp-01-merged-ceiling-and-refused-composites.md). *DRAFT, not sent; recommends Q6 C, Q7 B (GitHub #1412).* Added 2026-12-11, after the snapshot.

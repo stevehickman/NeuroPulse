@@ -1,0 +1,14 @@
+## DHF
+author: NeurOne Firmware Engineering
+text: **{NP-FW-HUB-001 from → to}: §2.5 names OI-FWHUB-53, who may confirm a cervical VNS re-enable after a cardiac cutoff (GitHub #1476).**
+## NP-FW-HUB-001
+author: NeurOne Firmware Engineering
+text: **§2.5: the ACTIVE_USER and CVNS_REENABLE_CONFIRM row states that any central on an encrypted link can send the re-enable confirmation today, and that who may send it is OI-FWHUB-53, a question to Safety and the Quality Lead. No requirement and no code changed.**
+## OPEN OI-FWHUB-53
+after: a5085ad9386dee50 1
+before: d32058e0653c128e 1
+text: - [ ] **`OI-FWHUB-53` (raised 2026-12-15, by the user after `OI-PRIV-29` (NP-PRIV-ANALYSIS-004)'s `ACTIVE_USER` binding, `REQ-FWHUB-107`; owning section `NP-FW-HUB-001` §2.5 — decision owner: Safety + Quality Lead, the principal if `REQ-CVNS-09` changes; GitHub #1476) — any central on an encrypted link can confirm that cervical VNS resumes after a cardiac cutoff.** Checked 2026-12-15 on `main` at `a9ba6588`: `CVNS_REENABLE_CONFIRM` (0x0015) needs link encryption only (`np_gatt_server.c`); `np_cvns_reenable.c` honours it in a running session after the 30 s lockout, starts the repeat impedance check, and a pass re-enables cervical VNS and clears the person's held cutoff, and every unattributable one, in the safety MCU's flash. The app sends it from the wearer's resume control only, but the hub does not check the sender; one central at a time keeps a second phone out only while the wearer's app is connected. `REQ-CVNS-09` names this step "app confirmation" without saying whose. **Decision owed:** Q1, who may send it (A any encrypted central, as today; B a paired app on the `OI-SIMFW-71` session, as `REQ-FWHUB-107`; C only the app whose protocol key, `OI-FWHUB-48`, signed the running session; D a physical action on the helmet); Q2, until B or C can be enforced, keep accepting or refuse every confirmation. Brief: `docs/human-input/oi-fwhub-53-reenable-confirm-sender.md` (recommends Q1 C, Q2 A). Nothing is changed in code. B and C wait for `OI-SIMFW-71` stage 3; C also for `OI-FWHUB-49`. **Closes when:** Safety and the Quality Lead have answered, the answer is recorded in `NP-FW-HUB-001` §2.5 and `NP-RISK-002` RISK-25, and any binding chosen is specified.
+## INPUT OI-FWHUB-53
+after: 7429b1e736c9395d 1
+before: e5fca883cc74bcb0 1
+text: | `OI-FWHUB-53` | `oi-fwhub-53-reenable-confirm-sender.md` | SAFETY-SENSITIVE. Safety + Quality Lead (GitHub #1476): who may send `CVNS_REENABLE_CONFIRM`, the confirmation that lets cervical VNS resume after a cardiac cutoff: any encrypted central as today (A), a paired app (B), the app whose key signed the running session (C), or the helmet (D); and, until B or C can be enforced, keep accepting or refuse every confirmation. | DRAFT, not sent; recommends Q1 C, Q2 A |
