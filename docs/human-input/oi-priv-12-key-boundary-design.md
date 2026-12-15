@@ -23,7 +23,7 @@
 |---|----------|----------------|
 | Q1 | How should a key cross the boundary: a byte-array entry point the caller clears (A), key handles held in the core (B), or both, each where it fits (C)? | **C**, in the order of §6 |
 | Q2 | May the core hold keys between calls? Today it holds nothing, and three module texts say so. B and C need it. | **Yes**, for keys the core itself derives, in a table with the rules of §4.2 |
-| Q3 | Once every binding has moved, should the core refuse a key sent as hex inside JSON? | **Yes**: otherwise a later caller can go back to a string and nothing notices |
+| Q3 | Once every binding has moved, should the core refuse a key sent as hex inside [JSON](../GLOSSARY.md#json)? | **Yes**: otherwise a later caller can go back to a string and nothing notices |
 | Q4 | The archive's nonce (§7): give each file its own key in the next format version, or keep the format and record the bound? | **A per-file key, made in the same format change as `OI-PRIV-09` (2)**, not on its own |
 | Q5 | If Q4 is yes: an app older than the change refuses a new archive as `newer_version`. Is that acceptable for a restore onto an old build? | Yes; it is what the format already does for any newer version |
 
@@ -31,17 +31,17 @@ What to send back: the option for each, a short reason (`CLAUDE.md` §18), anyth
 
 ## 2. The problem, as it is after stage 1
 
-Stage 1 wiped what the Rust side owns: `npps_free` zeroes a buffer, the web binding zeroes its copy of a request, the core's own key buffers are wiped on drop, and a link's state keeps only the channel keys. **What it could not reach is every copy on the other side of the boundary and in the JSON between.** [E]
+Stage 1 wiped what the [Rust](../GLOSSARY.md#rust) side owns: `npps_free` zeroes a buffer, the web binding zeroes its copy of a request, the core's own key buffers are wiped on drop, and a link's state keeps only the channel keys. **What it could not reach is every copy on the other side of the boundary and in the JSON between.** [E]
 
-Every operation of `migration_json` takes one JSON text and answers with one. A key in it is a run of hex digits inside that text. Counting the copies of the data key for one `sealValue` on the JVM (`common/core/.../common/EncryptedKeyValueStore.kt`): [E]
+Every operation of `migration_json` takes one JSON text and answers with one. A key in it is a run of hex digits inside that text. Counting the copies of the data key for one `sealValue` on the [JVM](../GLOSSARY.md#jvm) (`common/core/.../common/EncryptedKeyValueStore.kt`): [E]
 
 1. `ByteArray` from the keystore, cached in the store (`cached`). The only copy code can clear.
 2. `toHex()`: a `String`. Immutable; it lives until the collector frees it, and is not overwritten then.
 3. `buildJsonObject`, then `toString()`: the hex inside a `JsonPrimitive`, then inside the request `String`.
-4. JNI `get_string` (`common/npps-jni/src/lib.rs`): a Rust `String`, modified UTF-8 decoded. Not wiped.
+4. [JNI](../GLOSSARY.md#jni) `get_string` (`common/npps-jni/src/lib.rs`): a Rust `String`, modified UTF-8 decoded. Not wiped.
 5. `serde_json::from_str`: the hex as a `Value::String`. Not wiped.
 6. `unhex`: the 32 bytes. Wiped on drop since stage 1.
-7. The AES-GCM key schedule. Wiped on drop since stage 1.
+7. The [AES-GCM](../GLOSSARY.md#gcm) key schedule. Wiped on drop since stage 1.
 
 Copies 2 to 5 cannot be wiped by any change to a call site. The same shape repeats for every secret:
 
@@ -52,17 +52,17 @@ Copies 2 to 5 cannot be wiped by any change to a call site. The same shape repea
 | Wrapping key | `PassphraseGatedSecretKeyStore.kt`: out of `deriveBundleKey`, in to `openValue` / `sealValue` | out and in | `openValue` then answers with **the data key** as its `value` |
 | Backup (bundle) key | `MigrationFlow.kt` (`deriveKey` effect result), `RecordingArchive.kt` | out and in | `key.hex()` is called **once per 64 KiB chunk**: a 50 MB recording makes about 800 strings holding the key |
 | Signing seed | `platform/Ed25519.kt`: `ed25519PublicKey`, `ed25519Sign` | in | |
-| AWS secret, session token | `cloud/NppsAwsSigV4.kt`: `awsSigV4` | in | once per signed request |
-| UHDR key (64 bytes) | `deriveUhdrKey` | seed in, key out | |
-| OHTTP response secret | `ohttpSeal` out, `ohttpOpen` in | out and in | lives for one request |
+| [AWS](../GLOSSARY.md#aws) secret, session token | `cloud/NppsAwsSigV4.kt`: `awsSigV4` | in | once per signed request |
+| [UHDR](../GLOSSARY.md#uhdr) key (64 bytes) | `deriveUhdrKey` | seed in, key out | |
+| [OHTTP](../GLOSSARY.md#ohttp) response secret | `ohttpSeal` out, `ohttpOpen` in | out and in | lives for one request |
 | Link channel keys | the flow state (`link.rs`, `ctx`) | out and in, every call | what stage 1 had to leave (`SWR-MG-28` (d)) |
-| Pairing code, SPAKE2 seed | the flow state until the shared key is made | out and in | bounded by stage 1, not removed |
+| Pairing code, [SPAKE2](../GLOSSARY.md#spake2) seed | the flow state until the shared key is made | out and in | bounded by stage 1, not removed |
 
 The web is the same with JS strings in place of JVM ones (`common/lib/nppsCore.ts`, and `NppsBackendWasm.kt` for the Compose web host). Swift and C# pass a byte buffer they own (`app/ios/NeurOne/Session/NppsCore.swift`, `app/windows/NeurOne/Protocol/NppsCore.cs`), but the key is hex text in the dictionary or JSON node that buffer is serialised from, and a C# `string` is as immutable as a JVM one. [E]
 
 **What no option here fixes**, so it is not held against any of them:
 
-- A passphrase typed into a text field is already an immutable string in the UI toolkit before any code of ours sees it.
+- A passphrase typed into a text field is already an immutable string in the [UI](../GLOSSARY.md#ui) toolkit before any code of ours sees it.
 - A recovery code and a pairing code are shown to the person. They are text by purpose.
 - Plaintext UHDR items in `sealBundle` and `openBundle` are JSON by nature. They are data, not keys; a streaming form is a separate piece of work.
 - A managed runtime's collector may move a byte array and leave the old copy. Clearing the array clears the current copy. This is why "the caller clears it" is weaker on the JVM than it sounds, and it is an argument for B over A.
@@ -107,7 +107,7 @@ Handles are integers inside JSON, so **B adds no function to any binding by itse
 3. **No export** of a purpose the core derives and the host has no reason to hold (bundle key, wrapping key, channel keys, pairing session).
 4. **Bounded.** A cap on live entries, refused above it, so a host that forgets to release cannot grow the table without end. The figure is a **[choice]**.
 5. **Wiped** on release, on `keyReleaseAll`, and whole if a panic poisons the lock (then every later use is refused until the host derives again).
-6. **Lost with the process, and on the web with the instance.** `nppsCore.ts` drops the WebAssembly instance after a trap; every handle goes with it. A caller treats `unknown_key` as "derive again", which for a passphrase means asking the person.
+6. **Lost with the process, and on the web with the instance.** `nppsCore.ts` drops the [WebAssembly](../GLOSSARY.md#webassembly) instance after a trap; every handle goes with it. A caller treats `unknown_key` as "derive again", which for a passphrase means asking the person.
 
 - **For.** A derived key is never in host memory in any form, which is the only complete answer for the JVM and JS. A chunk call carries a number. The link's state stops holding secrets. Key lifetime becomes one explicit act.
 - **Against.** The core becomes stateful: `at_rest.rs` ("Nothing is kept"), `migration_flow.rs` and `link.rs` ("the core keeps nothing between calls") say otherwise today and must be rewritten, and that is an architectural change, not a detail (Q2). Lifetime bugs become possible (a leak, a use after release). The table is shared mutable state under a lock in three native bindings; WebAssembly is single-threaded. Two images of the library in one process (the Swift app and a Kotlin/Native framework on iOS, if both link the static library) have two tables, so a handle from one is unknown to the other.
@@ -117,7 +117,7 @@ Handles are integers inside JSON, so **B adds no function to any binding by itse
 | Binding | Option A (the byte entry point) | Option B (handles) |
 |---------|--------------------------------|--------------------|
 | **JNI** (`common/npps-jni`, Android and the desktop JVM) | New `nativeMigrationSecret(request: String, secrets: ByteArray): ByteArray` (the answer and the secret bytes in one framed array the caller splits and clears). Rust reads `secrets` with `GetByteArrayRegion` into a wiped buffer; it does not use `get_string` for it. `NppsJni.kt` gains the `external fun`; the keep rule for native names must cover it. `nativeMigration(request: JString)` stays for requests with no secret | No new native method. `NppsBackend.migration` is unchanged. Callers hold a `KeyHandle` (a `Long` with `close()`) where they hold `BundleKey` bytes today |
-| **C ABI, iOS** (`common/npps-ffi`, static library; `NppsCore.swift`, and `NppsBackendIos.kt` through cinterop) | `npps_migration_secret_json` added to `neurone_npps.h`. Additive: no existing symbol changes, so an old caller links unchanged. Swift passes `[UInt8]` with `withUnsafeBytes` and overwrites it after; Kotlin/Native pins a `ByteArray` (`usePinned`). The cinterop `.def` is regenerated | No new symbol. One table per linked image (§4.2) |
+| **C [ABI](../GLOSSARY.md#abi), iOS** (`common/npps-ffi`, static library; `NppsCore.swift`, and `NppsBackendIos.kt` through cinterop) | `npps_migration_secret_json` added to `neurone_npps.h`. Additive: no existing symbol changes, so an old caller links unchanged. Swift passes `[UInt8]` with `withUnsafeBytes` and overwrites it after; Kotlin/Native pins a `ByteArray` (`usePinned`). The cinterop `.def` is regenerated | No new symbol. One table per linked image (§4.2) |
 | **C ABI, Windows** (`common/npps-ffi`, dynamic library; `NppsCore.cs`) | A new `DllImport` taking `byte*` under `fixed`, cleared with `CryptographicOperations.ZeroMemory`. The C# side must stop building the key into a `string` | No new import |
 | **WebAssembly** (`common/npps-ffi` built by `scripts/build-npps-wasm.sh`; `common/lib/nppsCore.ts`, `NppsBackendWasm.kt`) | The same symbol is exported. The binding copies a `Uint8Array` into linear memory and zeroes both copies, as stage 1 does for the request. `simulator/js/vendor/npps-runtime.js` is rebuilt | No new export. Handles die with the instance after a trap |
 | **Common Kotlin** (`NppsBackend`, `NppsCore.migration`) | `migrationSecret(request, secrets)` beside `migration(request)`; `expect`/`actual` on four targets | A `KeyHandle` type; `BundleKey.hex()` is removed at the end (Q3) |
@@ -149,7 +149,7 @@ Each step is its own change, with the requirement row written with the code that
 |---------------------|--------------|--------|
 | 730 | one recording and one index a day for a year | about 1.4 × 10⁻¹⁴ |
 | 7,300 | the same for ten years | about 1.4 × 10⁻¹² |
-| about 92,000 | | 2⁻³² (2.3 × 10⁻¹⁰), the most NIST SP 800-38D allows for a repeated nonce (not re-read) |
+| about 92,000 | | 2⁻³² (2.3 × 10⁻¹⁰), the most [NIST SP 800-38D](../GLOSSARY.md#nist-sp-800-38d) allows for a repeated nonce (not re-read) |
 
 **Assessment.** The format is inside the standard's limit for any use one person will make of it, by a factor of about a hundred at ten years of daily use. It is not a defect to fix urgently. But the margin was not chosen (nothing states why 8 bytes; it is now `UC-194`), the key is long-lived, and the nonce is the only thing between two recordings.
 
@@ -160,9 +160,9 @@ Each step is its own change, with the requirement row written with the code that
 - Putting the header into `info` binds the key to the file. Adding a recording ID to the header at the same time closes `OI-PRIV-09` (2) (one recording opening in place of another), which needs a format change anyway.
 - `hkdf` is already a direct dependency; with handles (§4) the file key is derived and dropped inside the core.
 
-**What it costs.** A format version. Version 1 files must stay readable for good, since they are never sealed again. An older app refuses a version 2 file as `newer_version`, which is the existing behaviour for any newer file (Q5). One HKDF expansion per file is not measurable beside the sealing.
+**What it costs.** A format version. Version 1 files must stay readable for good, since they are never sealed again. An older app refuses a version 2 file as `newer_version`, which is the existing behaviour for any newer file (Q5). One [HKDF](../GLOSSARY.md#hkdf) expansion per file is not measurable beside the sealing.
 
-**Not recommended:** using the 8-byte prefix as the HKDF salt (a prefix collision then gives the same key and the same nonces, so nothing is gained), and moving to XChaCha20-Poly1305 for its longer nonce (`chacha20poly1305` is in the tree through `hpke`, but that is a second AEAD in the format for no gain over a derived key).
+**Not recommended:** using the 8-byte prefix as the HKDF salt (a prefix collision then gives the same key and the same nonces, so nothing is gained), and moving to XChaCha20-Poly1305 for its longer nonce (`chacha20poly1305` is in the tree through `hpke`, but that is a second [AEAD](../GLOSSARY.md#aead) in the format for no gain over a derived key).
 
 **Recommendation (Q4).** Do not change the format for the nonce alone. Make the per-file key part of the version that binds the recording ID (`OI-PRIV-09` (2)), so the format changes once. Until then `UC-194` records the bound.
 

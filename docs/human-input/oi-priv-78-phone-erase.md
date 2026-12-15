@@ -1,12 +1,12 @@
 # Principal ruling: OI-PRIV-78, an erase on phones
 
-**Status:** ANSWERED 2026-12-01 by the principal: **Q1 A, Q2 A, Q3 A**. Recorded under `OI-PRIV-78` in `docs/status/pending-decisions.md`, in `NP-SW-001` `SWR-MG-17` and in `docs/status/completed-decisions.md`. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-01 by [the principal](../GLOSSARY.md#the-principal): **Q1 A, Q2 A, Q3 A**. Recorded under `OI-PRIV-78` in `docs/status/pending-decisions.md`, in `NP-SW-001` `SWR-MG-17` and in `docs/status/completed-decisions.md`. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
-> **Answer, 2026-12-01 (the principal, asked in a Claude Code session with the options and recommendations of §3):** Q1: A, offer the erase on iOS and Android. Q2: A, on iOS purge the Keychain items on the first launch after a reinstall. Q3: A, tell people before they remove the app. No rationale was asked for: §4 item 2 asks for one only if Q1 is B. Nothing is built yet.
+> **Answer, 2026-12-01 (the principal, asked in a Claude Code session with the options and recommendations of §3):** Q1: A, offer the erase on iOS and Android. Q2: A, on iOS purge the [Keychain](../GLOSSARY.md#keychain) items on the first launch after a reinstall. Q3: A, tell people before they remove the app. No rationale was asked for: §4 item 2 asks for one only if Q1 is B. Nothing is built yet.
 
 **GitHub issue:** [#1060](https://github.com/stevehickman/NeuroPulse/issues/1060)
 
-**From:** NeurOne Software (`OI-PRIV-78` in `docs/status/pending-decisions.md`; `NP-PRIV-ANALYSIS-006` F-13)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software (`OI-PRIV-78` in `docs/status/pending-decisions.md`; `NP-PRIV-ANALYSIS-006` F-13)
 
 **To:** The principal (no other addressee named)
 
@@ -24,7 +24,7 @@ Removing the app does not do everything the in-app erase does:
 
 | What the erase does (`SWR-MG-17`, on a computer) | What removing the app does on iOS | What it does on Android |
 |---|---|---|
-| Destroys the data key and the presence gate's key | **Leaves them in the Keychain** (`life.neurone.data-key`; `life.neurone.uhdr-key` once the gate is offered) | Expected to remove them with the app (to be confirmed on the `OI-PRES-06` device run) |
+| Destroys the data key and the [presence gate](../GLOSSARY.md#presence-gate)'s key | **Leaves them in the Keychain** (`life.neurone.data-key`; `life.neurone.uhdr-key` once the gate is offered) | Expected to remove them with the app (to be confirmed on the `OI-PRES-06` device run) |
 | Overwrites and deletes the files and stored values | Deletes the app container (`NSUserDefaults`, `Documents/`) | Deletes the app's data (cloud backup is already excluded) |
 | Sends the analytics ID to the erasure relay first (`REQ-SW03-19` (d)) | **Nothing is sent**: the vendor keeps the events until its 30-day retention | Same as iOS |
 | Revokes Google and Dropbox grants (`SWR-MG-30` (d)) | **Nothing is revoked**: the grant stays valid at the provider | Same as iOS |

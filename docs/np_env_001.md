@@ -35,18 +35,18 @@ envelope is **not single-valued** — see §3.
 
 ### 2.1 Spec
 
-- **Committed target (2026-07-21):** **survival/warranty envelope = −20 to +60 °C**, 0–100 % RH
+- **Committed target (2026-07-21):** **survival/warranty envelope = −20 to +60 °C**, 0–100 % [RH](GLOSSARY.md#rh)
   (non-condensing → condensing per §2.2), **qualified to −30/+70 °C for margin**. This supersedes the
   original 15.6–43.3 °C (60–110 °F) figure, which was mis-scoped as operating. Rationale: 60–110 °F is
   narrow for real logistics (trailers, tarmac, unheated warehouses see −20…+60 °C); widening protects the
   product in transit **and** in customer storage (hot car, cold garage), which packaging cannot, at a small
   per-unit cost (§2.3 — no battery).
 - **Status = TARGETED, pending qualification.** The target is committed for design; it becomes
-  **WARRANTED** only when: (a) the §2.5(1) mu-metal film change (PETG → BoPET/PI) is in place, (b) the
+  **WARRANTED** only when: (a) the §2.5(1) [mu-metal](GLOSSARY.md#mu-metal) film change ([PETG](GLOSSARY.md#petg) → BoPET/PI) is in place, (b) the
   PDMS-QUAL 200-cycle thermal-cycle test **passes at the −30/+70 °C profile**, and (c) the BoPET/PI and
   EC-stack datasheets are on file (OI-ENV-01/02). Until then the range is a design target, not a warranty.
 - **Independent of THERM-1a.** This is a powered-off material-durability decision; it does **not** depend
-  on the operating-envelope CFD and can proceed now.
+  on the operating-envelope [CFD](GLOSSARY.md#cfd) and can proceed now.
 
 **Decision record (2026-07-21):**
 
@@ -62,10 +62,10 @@ envelope is **not single-valued** — see §3.
 The single "max gradient" splits into two distinct limits, both computed from the **final** material set:
 
 - **Spatial ΔT across dissimilar-CTE bonded interfaces → thermal *stress*** (the real degradation driver:
-  delamination, bond peel, cracking). Set by CTE mismatch × geometry vs. the weakest bond's peel/shear
-  strength. Governing interface today: the **PDMS–PI optical-window bond** (75 nm SiO₂ interlayer,
-  174–860 N/m peel); others: mu-metal/PETG laminate, Pd-polyester, CFRP, glass-filled PBT, LSR seals.
-  **The 200-cycle IEC 60068-2-14 qual (PDMS-QUAL) is the anchor test** — its profile defines the survival
+  delamination, bond peel, cracking). Set by [CTE](GLOSSARY.md#cte) mismatch × geometry vs. the weakest bond's peel/shear
+  strength. Governing interface today: the **[PDMS](GLOSSARY.md#pdms)–PI optical-window bond** (75 nm [SiO₂](GLOSSARY.md#sio₂) interlayer,
+  174–860 N/m peel); others: mu-metal/PETG laminate, Pd-polyester, [CFRP](GLOSSARY.md#cfrp), glass-filled [PBT](GLOSSARY.md#pbt), LSR seals.
+  **The 200-cycle [IEC 60068-2-14](GLOSSARY.md#iec-60068-2-14) qual (PDMS-QUAL) is the anchor test** — its profile defines the survival
   range + spatial-gradient capability for the most fragile interface. *(Max allowable spatial ΔT: pending
   final CTE/adhesive selection.)*
 - **Temporal rate dT/dt → thermal *shock* + condensation** (cold unit → warm humid room: fast surface
@@ -75,9 +75,9 @@ The single "max gradient" splits into two distinct limits, both computed from th
 
 ### 2.3 Per-unit cost of widening to −20/+60 °C
 
-**Key structural fact: there is no battery** (USB-C powered; only a 22 F hub supercap), so the usual
+**Key structural fact: there is no battery** ([USB-C](GLOSSARY.md#usb-c) powered; only a 22 F hub [supercap](GLOSSARY.md#supercapacitor)), so the usual
 dominant cold/hot survival cost driver (Li-ion) is absent. The widening is therefore **mostly one-time
-qualification NRE**, with a small per-unit BOM delta:
+qualification [NRE](GLOSSARY.md#nre)**, with a small per-unit [BOM](GLOSSARY.md#bom) delta:
 
 | Component | Why the range bites | Per-unit Δ (est.) |
 |---|---|---|
@@ -87,8 +87,8 @@ qualification NRE**, with a small per-unit BOM delta:
 | LSR seals/gaskets | silicone good to −40/+200 — **no change** | $0 |
 | PDMS / CFRP / glass-filled PBT | fine to −40 °C+/+120 °C+; bond qual is NRE not per-unit | $0 |
 | **Non-EC configs (Core/Home) total** | | **≈ +$0.50–1.00 / unit** (< 0.3 % of the $405 BOM) |
-| **EC lens (Premium/standalone SKU only)** | automotive-lineage stack likely already survives; spec to automotive storage qual (see §2.5) | **+$0–5, EC-SKU only** *(revised down from +$5–15)* |
-| Hydrogel consumables (not device BOM) | freeze-thaw at −20 °C → humectant formulation or "do not freeze" guidance | +$0.20–1.00/pack or $0 |
+| **EC lens (Premium/standalone [SKU](GLOSSARY.md#sku) only)** | automotive-lineage stack likely already survives; spec to automotive storage qual (see §2.5) | **+$0–5, EC-SKU only** *(revised down from +$5–15)* |
+| [Hydrogel](GLOSSARY.md#hydrogel) consumables (not device BOM) | freeze-thaw at −20 °C → humectant formulation or "do not freeze" guidance | +$0.20–1.00/pack or $0 |
 
 **NRE (one-time, not per-unit):** re-run PDMS-QUAL + thermal-cycle quals at −30/+70; adhesive/EC
 re-selection + coupons; fit-tolerance re-validation at extremes. Order tens of $k.
@@ -137,28 +137,28 @@ protocol_operating_envelope = ∩ over every module the protocol activates of:
 ```
 
 The **most-limiting** modality/module sets the protocol envelope. **Module construction matters
-independently of modality** (the user's point): e.g., T1-C (1064 smart) adds on-module electronics
-(ATtiny + FETs) limits the base T1-A lacks; T2-D (1170) adds a TEC. The whole envelope is ⊂ survival (§1).
+independently of modality** (the user's point): e.g., [T1-C](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) (1064 smart) adds on-module electronics
+(ATtiny + [FETs](GLOSSARY.md#fet)) limits the base T1-A lacks; T2-D (1170) adds a [TEC](GLOSSARY.md#tec). The whole envelope is ⊂ survival (§1).
 
 ### 3.2 First-pass modality drivers (numbers pending datasheets + THERM-1a)
 
 | Modality | Pulls in the… | Driver | Class |
 |----------|---------------|--------|-------|
-| PBM 660/808 LED | **high-temp** bound | headroom to 42 °C scalp / 62 °C junction shrinks as ambient rises — **= THERM-1a output** | **Safety** (burn) |
+| [PBM](GLOSSARY.md#pbm) 660/808 [LED](GLOSSARY.md#led) | **high-temp** bound | headroom to 42 °C scalp / 62 °C junction shrinks as ambient rises — **= THERM-1a output** | **Safety** (burn) |
 | PBM 1064 smart (T1-C) | high-temp | above + on-module driver IC operating range | Safety + component |
 | PBM 1170 laser + TEC (T2-D) | **high-temp (tightest)** | TEC heat-pumping is finite; high ambient → can't hold laser setpoint → drift/shutdown | Safety + efficacy |
-| EEG hydrogel (ADS1299) | **low-humidity**, high-temp | hydrogel dry-out → impedance ↑ (**already impedance-monitored**); ADS operating range | Efficacy |
-| BES/tACS, tDCS | (interlocked) | sweat/humidity shifts skin impedance — handled by charge-density + impedance interlocks | Safety (interlocked) |
-| VNS/HRV (PPG clip) | — | wide; rarely limiting | Efficacy |
+| [EEG](GLOSSARY.md#eeg) hydrogel (ADS1299) | **low-humidity**, high-temp | hydrogel dry-out → impedance ↑ (**already impedance-monitored**); ADS operating range | Efficacy |
+| [BES](GLOSSARY.md#bes)/tACS, [tDCS](GLOSSARY.md#tdcs) | (interlocked) | sweat/humidity shifts skin impedance — handled by charge-density + impedance interlocks | Safety (interlocked) |
+| [VNS](GLOSSARY.md#vns)/HRV ([PPG](GLOSSARY.md#ppg) clip) | — | wide; rarely limiting | Efficacy |
 | Neural audio | — | wide; not limiting | Comfort |
-| Visual stim (micro-LED goggles) | — (MPE is temp-independent) | LED operating range; safety is IEC 62471 MPE | Safety (optical) |
+| Visual stim ([micro-LED](GLOSSARY.md#micro-led) goggles) | — ([MPE](GLOSSARY.md#mpe) is temp-independent) | LED operating range; safety is [IEC 62471](GLOSSARY.md#iec-62471) MPE | Safety (optical) |
 | EC lens | **low-temp** | bistable EC switching slows/stalls cold (failsafe clears to 75 %) | Efficacy/function |
-| Active EMF cancel (fluxgate) | edges | fluxgate temp drift degrades cancellation accuracy | Efficacy (shielding) |
-| **Shared electronics** (RT1062 / STM32G071 / eMMC / supercap) | **base envelope (all protocols)** | industrial-grade parts set the absolute floor/ceiling every protocol inherits | Safety/function |
+| Active [EMF](GLOSSARY.md#emf) cancel ([fluxgate](GLOSSARY.md#fluxgate-magnetometer)) | edges | fluxgate temp drift degrades cancellation accuracy | Efficacy (shielding) |
+| **Shared electronics** (RT1062 / [STM32G071](GLOSSARY.md#stm32g071) / [eMMC](GLOSSARY.md#emmc) / supercap) | **base envelope (all protocols)** | industrial-grade parts set the absolute floor/ceiling every protocol inherits | Safety/function |
 
 **Reading:** the *high-temp* bound is set by the thermal modalities (PBM, and 1170 TEC tightest) and is an
 **output of the THERM-1a CFD** (which sweeps ambient) — so we are not deriving it from scratch. The
-*low-humidity* bound is an EEG-hydrogel efficacy limit, already sensed via **electrode impedance** (dry gel
+*low-humidity* bound is an EEG-hydrogel efficacy limit, already sensed via **[electrode impedance](GLOSSARY.md#electrode-impedance)** (dry gel
 → high impedance → existing app prompt). The *low-temp* bound is mainly the EC lens.
 
 ---
@@ -168,7 +168,7 @@ independently of modality** (the user's point): e.g., T1-C (1064 smart) adds on-
 **Split protocol gating by consequence:**
 
 - **Safety-critical limits** (scalp burn, component damage) → **hard-gate, on-device, non-dismissible.**
-  Lives in the **Class C** thermal-safety domain already being built (junction NTC + SR-FAN), fed by sensed
+  Lives in the **Class C** thermal-safety domain already being built (junction [NTC](GLOSSARY.md#ntc) + SR-FAN), fed by sensed
   ambient. This is the *same* computation as THERM-1a: at a given ambient, is the protocol's PBM/laser duty
   within the 42 °C-scalp envelope? If not, the protocol is blocked.
 - **Efficacy/comfort limits** (EEG signal quality, EC switching speed, mild dose reduction) → **soft:**
@@ -219,4 +219,4 @@ independently of modality** (the user's point): e.g., T1-C (1064 smart) adds on-
 
 NP-HELMET-GEOM-001 · NP-THERM-BEZEL-001 / NP-THERM-CFD-001 (THERM-1a → high-temp operating bound) ·
 NP-REQ-FANHEALTH-001 (SR-FAN, Class C gate) · NP-FMEA-GEOM-001 · CLAUDE.md §3/§4.2/§4.3/§4.5/§5.1/§5.2 ·
-IEC 60601-1 · IEC 60068-2-14.
+[IEC 60601-1](GLOSSARY.md#iec-60601-1) · IEC 60068-2-14.

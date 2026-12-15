@@ -4,9 +4,9 @@
 
 **Document:** NP-APP-ROADMAP-001
 
-**Revision:** 14
+**Revision:** 15
 
-**Date:** 2026-12-14
+**Date:** 2026-12-15
 
 **Status:** BASELINED
 
@@ -32,9 +32,9 @@
 
 ## 1. Scope
 
-This document defines the development roadmap for the NeurOne iOS application, including all core session-management functionality. **The Apple Watch companion sync app this document once also planned is retired (Rev 9, 2026-10-21): §4 is kept for the record and builds nothing.**
+This document defines the development roadmap for the [NeurOne](GLOSSARY.md#neurone) iOS application, including all core session-management functionality. **The Apple Watch companion sync app this document once also planned is retired (Rev 9, 2026-10-21): §4 is kept for the record and builds nothing.**
 
-The iOS app is a software-only addition. BOM delta: $0.
+The iOS app is a software-only addition. [BOM](GLOSSARY.md#bom) delta: $0.
 
 ---
 
@@ -51,7 +51,7 @@ iOS App
 
 *(Rev 9: the watchOS app that used to hang off the iOS app over WatchConnectivity is retired.)*
 
-BT 5.3 LE radio and antennas reside in the control hub only — not the headset. The iOS app communicates with the hub over a custom BLE GATT service. 
+BT 5.3 LE radio and antennas reside in the [control hub](GLOSSARY.md#control-hub) only — not the headset. The iOS app communicates with the hub over a custom [BLE](GLOSSARY.md#ble) [GATT](GLOSSARY.md#gatt) service. 
 
 ---
 
@@ -59,31 +59,31 @@ BT 5.3 LE radio and antennas reside in the control hub only — not the headset.
 
 Core iOS app scope (not detailed in this document):
 
-- Session protocol authoring, signing, and upload to hub (Programming)
-- Real-time EEG/HRV/session status display (Connected)
-- UHDR/SHDR partition management and nightly backup scheduling
+- [Session protocol](GLOSSARY.md#session-protocol) authoring, signing, and upload to hub (Programming)
+- Real-time [EEG](GLOSSARY.md#eeg)/HRV/session status display (Connected)
+- [UHDR](GLOSSARY.md#uhdr)/SHDR partition management and nightly backup scheduling
 - Clinical consent engine (§6 CLAUDE.md)
-- Consumable inventory and reminder engine
-- OTA firmware update orchestration
+- Consumable inventory and [reminder engine](GLOSSARY.md#reminder-engine)
+- [OTA](GLOSSARY.md#ota) firmware update orchestration
 - User account, onboarding, and first-session setup
 
-**Core iOS app target:** Month 12 post-company-formation (aligned with T1 hardware launch).
+**Core iOS app target:** Month 12 post-company-formation (aligned with [T1](GLOSSARY.md#t1) hardware launch).
 
 ---
 
 ## 4. Apple Watch Sync App — RETIRED (Rev 9, 2026-10-21)
 
-> **RETIRED.** The principal retired the Watch app on 2026-10-21. Nothing below is planned, built or maintained; the text is kept in place so the history of why it was specified is not lost (`CLAUDE.md` §18). The therapeutic 40 Hz vibrotactile channel is the mastoid LRA pad, which never depended on the Watch.
+> **RETIRED.** [The principal](GLOSSARY.md#the-principal) retired the Watch app on 2026-10-21. Nothing below is planned, built or maintained; the text is kept in place so the history of why it was specified is not lost (`CLAUDE.md` §18). The therapeutic 40 Hz vibrotactile channel is the mastoid [LRA](GLOSSARY.md#lra) pad, which never depended on the Watch.
 
 ### 4.1 Overview
 
-The Watch app is a free companion delivering three sync channels. All Watch-delivered functions are declared as session monitoring and user interface aids — not therapeutic delivery. Therapeutic claims attach to NeurOne hardware only. App Store category: General Wellness.
+The Watch app is a free companion delivering three sync channels. All Watch-delivered functions are declared as session monitoring and [user interface](GLOSSARY.md#ui) aids — not therapeutic delivery. Therapeutic claims attach to NeurOne hardware only. App Store category: General Wellness.
 
-| Channel | Function | watchOS API |
+| Channel | Function | watchOS [API](GLOSSARY.md#api) |
 |---------|----------|-------------|
 | Haptic cue | Low-rate rhythmic "session-active" wrist cue (NOT 40Hz, NOT therapeutic) | `WKInterfaceDevice.play(_:)` named haptic (Core Haptics is unavailable on watchOS) |
 | Audio | Binaural beats / isochronic tones / breathing pacer to AirPods | AVAudioSession, routed to paired AirPods |
-| Visual | 40Hz flicker, EMDR L/R indicator, HRV breathing ring, session status | SwiftUI, WKInterfaceDevice display |
+| Visual | 40Hz flicker, [EMDR](GLOSSARY.md#emdr) L/R indicator, [HRV](GLOSSARY.md#hrv) breathing ring, session status | [SwiftUI](GLOSSARY.md#swiftui), WKInterfaceDevice display |
 
 ### 4.2 Development Phases
 
@@ -95,9 +95,9 @@ Development priority order is determined by implementation complexity and user u
 
 - Session timer (start, elapsed time, haptic end-of-session alert)
 - Protocol name display on Watch face
-- HRV biofeedback breathing ring: expanding/contracting SwiftUI animation synchronised to pacer phase from np_hrv_pacer (see NP-FW-HRV-001 §7)
+- HRV [biofeedback](GLOSSARY.md#biofeedback) breathing ring: expanding/contracting SwiftUI animation synchronised to pacer phase from np_hrv_pacer (see NP-FW-HRV-001 §7)
 - Real-time coherence score display (0–10, colour-coded) — wrist-glance complement to iPhone display
-- RMSSD per-session value
+- [RMSSD](GLOSSARY.md#rmssd) per-session value
 - Quick impedance check result notification (pass/fail push from iPhone app)
 - Consumable low reminders (push from iPhone app)
 - Protocol selector for 3 basic session presets (without full iPhone UI)
@@ -109,7 +109,7 @@ Development priority order is determined by implementation complexity and user u
 
 - Binaural beats, isochronic tones, and pink/brown noise playback through AirPods paired to Watch
 - Session clock synchronisation: audio start timestamp transmitted from hub via GATT → iPhone → WatchConnectivity; Watch audio engine aligns to hub session offset on resume
-- Breathing pacer audio cue (bone conduction channel reserved for this on hub; Watch AirPods handle binaural content in parallel)
+- Breathing pacer audio cue ([bone conduction](GLOSSARY.md#bone-conduction) channel reserved for this on hub; Watch AirPods handle binaural content in parallel)
 - AVAudioSession category: `.playback`, mode `.default`, shared with iPhone app via WatchConnectivity state transfer
 - Latency budget: WatchConnectivity message round-trip ≤50ms; audio pre-buffer 200ms at session start to absorb jitter
 
@@ -133,7 +133,7 @@ Development priority order is determined by implementation complexity and user u
 1. Drive Watch display with full-white / full-black 40Hz SwiftUI animation at maximum brightness
 2. Measure luminance with calibrated photometer at 10cm (standard photopic test distance)
 3. Confirm ≥100 nits at 40Hz; if not achieved at 40Hz, test at highest achievable frequency ≥20Hz
-4. Log characterisation results in SHDR as device metadata for fleet tracking
+4. Log characterisation results in [SHDR](GLOSSARY.md#shdr) as device metadata for fleet tracking
 
 Until characterisation passes:
 - Visual flicker channel must not ship
@@ -142,13 +142,13 @@ Until characterisation passes:
 When characterisation passes:
 - 40Hz visual flicker: full-white/black SwiftUI animation, synchronised to hub session 40Hz gamma clock
 - EMDR L/R alternation arrow: session-clock-driven L→R→L cue at EMDR protocol cadence
-- Photoparoxysmal safety note in Watch app: "Visual flicker is disabled automatically if your NeurOne EEG detects a photoparoxysmal response. Watch app mirrors this safety cutoff within one WatchConnectivity message cycle."
+- Photoparoxysmal safety note in Watch app: "Visual flicker is disabled automatically if your NeurOne EEG detects a [photoparoxysmal response](GLOSSARY.md#photoparoxysmal-response). Watch app mirrors this safety cutoff within one WatchConnectivity message cycle."
 
 ---
 
 ## 5. BLE GATT Service Definition
 
-Custom BLE GATT service: UUID `4E455550-0001-1000-8000-00805F9B34FB`; each characteristic is `4E455550-XXXX-1000-8000-00805F9B34FB` with the id in the second group (assigned in the apps' `NPUUID` / `GattUuids`, and built from the same base by the hub, `firmware/hub_control/include/np_gatt_server.h`).
+Custom BLE GATT service: [UUID](GLOSSARY.md#uuid) `4E455550-0001-1000-8000-00805F9B34FB`; each characteristic is `4E455550-XXXX-1000-8000-00805F9B34FB` with the id in the second group (assigned in the apps' `NPUUID` / `GattUuids`, and built from the same base by the hub, `firmware/hub_control/include/np_gatt_server.h`).
 
 **What the hub publishes (2026-09-25, GitHub #381):** only characteristics it has a producer for — `CONSUMABLE_STATUS` (0x0007), `WARRANTY_TOKEN` (0x0010), `CVNS_FAULT_STATUS` (0x0014), `CVNS_REENABLE_CONFIRM` (0x0015), `ACTIVE_USER` (0x0016) and `DEVICE_SERIAL` (0x0017). The others below are parsed by the apps and not yet published; each is added with its producer. `CVNS_PAD_STATUS` waits on `OI-ACC-07`. The BLE host stack under the server is a platform trap until the radio is selected.
 
@@ -161,12 +161,12 @@ Characteristic layout:
 | HRV_COHERENCE | NOTIFY | 4 bytes | Coherence score × 100 (uint16) + RMSSD ms (uint16) |
 | PACER_PHASE | NOTIFY | 2 bytes | Phase (uint8: 0=inhale, 1=exhale) + elapsed % (uint8) |
 | IMPEDANCE_RESULT | NOTIFY | 2 bytes | Pass/fail flags per electrode (uint16 bitmask) |
-| CONSUMABLE_STATUS | READ/NOTIFY + WRITE | 16 bytes (write: 1 byte) | Per-consumable session counts since replacement (4× uint32 LE, widened from 4× uint16 by `OI-UINT16-01`, so no count is held at 65535: intranasal sleeves, hydrogel tips, VNS clip pads, audio cup foam). The hub owns them: each advances by one at the end of a session that drove its modality (intranasal, EEG, auricular VNS, audio). **WRITE** one byte, the kind index 0–3, when the wearer marks that part replaced: the hub zeroes it and notifies the zero. SHDR (`OI-ACC-08`, `firmware/hub_control/include/np_consumables.h`) |
-| CVNS_PAD_STATUS | NOTIFY | 4 bytes | T2 only, optional. Failed-electrode bitmask (uint8) + check (uint8: 0 = pre-enable, 1 = mid-session) + side of the neck of electrode 1's and electrode 2's pad (2× uint8: 1 = left, 2 = right). Hub supplies the side; UHDR, display only (`OI-ACC-07`) |
-| CVNS_FAULT_STATUS | READ/NOTIFY | 4 + 20n bytes | T2 only, optional (`0x0014`). Version (3) + hub re-enable state + n (≤ 4) + flags (bit 0 = the active user's cervical VNS is withheld; bit 1 = someone on this device has an outstanding cardiac cutoff), then per record: the session's random UHDR ID (16 bytes; the device session counter until Rev 14, `NP-FW-HUB-001` `REQ-FWHUB-122`) + fault kind (uint8) + failing-pad side mask (uint8) + 2 reserved. The app numbers the person's sessions itself (`NP-SW-001` `REQ-SW03-83`). The active user's own records; UHDR (`NP-SW-FAULTMSG-001` §9.3) |
+| CONSUMABLE_STATUS | READ/NOTIFY + WRITE | 16 bytes (write: 1 byte) | Per-consumable session counts since replacement (4× uint32 LE, widened from 4× uint16 by `OI-UINT16-01`, so no count is held at 65535: intranasal sleeves, [hydrogel](GLOSSARY.md#hydrogel) tips, [VNS](GLOSSARY.md#vns) clip pads, audio cup foam). The hub owns them: each advances by one at the end of a session that drove its modality (intranasal, EEG, [auricular VNS](GLOSSARY.md#tavns), audio). **WRITE** one byte, the kind index 0–3, when the wearer marks that part replaced: the hub zeroes it and notifies the zero. SHDR (`OI-ACC-08`, `firmware/hub_control/include/np_consumables.h`) |
+| CVNS_PAD_STATUS | NOTIFY | 4 bytes | [T2](GLOSSARY.md#t2) only, optional. Failed-electrode bitmask (uint8) + check (uint8: 0 = pre-enable, 1 = mid-session) + side of the neck of electrode 1's and electrode 2's pad (2× uint8: 1 = left, 2 = right). Hub supplies the side; UHDR, display only (`OI-ACC-07`) |
+| CVNS_FAULT_STATUS | READ/NOTIFY | 4 + 20n bytes | T2 only, optional (`0x0014`). Version (3) + hub re-enable state + n (≤ 4) + flags (bit 0 = the active user's [cervical VNS](GLOSSARY.md#tcvns) is withheld; bit 1 = someone on this device has an outstanding cardiac cutoff), then per record: the session's random UHDR ID (16 bytes; the device session counter until Rev 14, `NP-FW-HUB-001` `REQ-FWHUB-122`) + fault kind (uint8) + failing-pad side mask (uint8) + 2 reserved. The app numbers the person's sessions itself (`NP-SW-001` `REQ-SW03-83`). The active user's own records; UHDR (`NP-SW-FAULTMSG-001` §9.3) |
 | CVNS_REENABLE_CONFIRM | WRITE | 1 byte | T2 only, optional (`0x0015`). `0x01` = the wearer confirms resuming after a cardiac cutoff (`REQ-CVNS-09`); accepted only while the hub awaits it |
-| WARRANTY_TOKEN | READ | 32 bytes | `0x0010`. The 256-bit TRNG warranty token (`NP-FW-EMMC-002` §A): generated at the first read, persisted in the Config partition, never user-linked. SHDR-class device identity (`OI-WA-03`) |
-| ACTIVE_USER | WRITE | 4 bytes | Optional (`0x0016`). Opaque little-endian tag from the active individual profile; scopes a cardiac cutoff to that person. Forwarded to the safety MCU only while no session runs |
+| WARRANTY_TOKEN | READ | 32 bytes | `0x0010`. The 256-bit [TRNG](GLOSSARY.md#trng) [warranty token](GLOSSARY.md#warranty-token) (`NP-FW-EMMC-002` §A): generated at the first read, persisted in the Config partition, never user-linked. SHDR-class device identity (`OI-WA-03`) |
+| ACTIVE_USER | WRITE | 4 bytes | Optional (`0x0016`). Opaque little-endian tag from the active individual profile; scopes a cardiac cutoff to that person. Forwarded to the [safety MCU](GLOSSARY.md#safety-mcu) only while no session runs |
 | DEVICE_SERIAL | READ | 32 bytes | `0x0017`, **encrypted link only** (`NP_GATT_PROP_ENC`: the stack refuses a read on an unencrypted link). The hub's replay-guard serial, the same bytes `np_protocol_verify_and_parse()` compares a descriptor's header against (`NP-FW-HUB-001` §4.2). The app stamps it into the descriptor it compiles so the hub does not refuse it `WRONG_DEVICE`. Held in memory for the link, never persisted, uploaded or displayed. SHDR-class device identity, not user data (`OI-AND-WIRE-02`) |
 
 Notification interval: 100ms for SESSION_STATE and PACER_PHASE; 5s for HRV_COHERENCE; event-driven for IMPEDANCE_RESULT, CONSUMABLE_STATUS and CVNS_PAD_STATUS (on a change of result within a session attempt, and at each new attempt).
@@ -186,7 +186,7 @@ All Watch-delivered functions must be described in App Store metadata and in-app
 - App Store primary category: Health & Fitness (not Medical)
 - No claim that Watch haptic, audio, or visual output produces therapeutic neurological effects
 - Watch app version numbers tracked in SHDR (app_version field) for fleet analytics
-- 40Hz visual flicker channel (Phase 4) carries the following in-app disclosure: "This feature uses flashing light. Do not enable if you have photosensitive epilepsy or have been advised to avoid flashing lights."
+- 40Hz visual flicker channel (Phase 4) carries the following in-app disclosure: "This feature uses flashing light. Do not enable if you have [photosensitive epilepsy](GLOSSARY.md#photosensitive-epilepsy) or have been advised to avoid flashing lights."
 
 ---
 
@@ -227,7 +227,7 @@ The following are binding engineering constraints, not optional guidelines. Devi
 
 Permitted HealthKit quantity types (Phase 1): `HKQuantityTypeIdentifierHeartRateVariabilitySDNN`, `HKQuantityTypeIdentifierHeartRate`. No other HealthKit types may be requested without a formal design change order and App Store privacy label update.
 
-Any future proposal to transmit HealthKit data to NeurOne servers or any third party requires: (a) Privacy Lead written approval; (b) updated App Privacy Nutrition Label in App Store Connect; (c) updated GDPR Art. 13 privacy notice; (d) new BAA/DPA if the recipient is a vendor.
+Any future proposal to transmit HealthKit data to NeurOne servers or any third party requires: (a) Privacy Lead written approval; (b) updated App Privacy Nutrition Label in App Store Connect; (c) updated [GDPR](GLOSSARY.md#gdpr) Art. 13 privacy notice; (d) new [BAA](GLOSSARY.md#baa)/DPA if the recipient is a vendor.
 
 ### 9.2 Minimum age gate (NP-PRIV-001 Rev 2 MEDIUM-03)
 
@@ -239,12 +239,12 @@ Implementation requirements:
 - The checkbox is not pre-ticked (GDPR dark patterns prohibition)
 - The flow cannot proceed past this screen if the checkbox is unchecked
 - No age verification beyond a declaration is required — the declaration creates a terms-of-service record
-- Add OI-PA-01: legal counsel confirms 16 is the correct threshold (covers COPPA 13, most EU GDPR member states 16, BIPA adults-only requirement)
+- Add OI-PA-01: legal counsel confirms 16 is the correct threshold (covers [COPPA](GLOSSARY.md#coppa) 13, most EU GDPR member states 16, [BIPA](GLOSSARY.md#bipa) adults-only requirement)
 - For T2 clinical minor patients: a separate "Authorised Guardian" pathway is required (OI-PA-02)
 
 ### 9.3 Biometric (EEG) written release — ALL users (NP-PRIV-001 HIGH-01)
 
-**Universal (2026-07-10):** the consent flow includes a **separate biometric written release screen** (not bundled with general consent), shown to **every user regardless of location** — no IP, locale, or state detection. BIPA 740 ILCS 14/15(b)(1)–(3) is the driving standard, but the control is applied globally (also satisfies GDPR Art. 9 and WA MHMD). `RegionHelper.isLikelyIllinois` was deleted. Required elements:
+**Universal (2026-07-10):** the consent flow includes a **separate biometric written release screen** (not bundled with general consent), shown to **every user regardless of location** — no IP, locale, or state detection. BIPA 740 [ILCS](GLOSSARY.md#ilcs) 14/15(b)(1)–(3) is the driving standard, but the control is applied globally (also satisfies GDPR Art. 9 and WA [MHMD](GLOSSARY.md#mhmd)). `RegionHelper.isLikelyIllinois` was deleted. Required elements:
 
 ```
 Screen title: "Brain Activity Data Consent"
@@ -268,7 +268,7 @@ as described above?"
 [Yes, I consent]    [No, decline]
 ```
 
-If the user declines, EEG neurofeedback and closed-loop adaptive stimulation are disabled. The device still functions for PBM, VNS, audio entrainment, and visual stimulation. A separate toggle to re-enable EEG is available in Settings after accepting the consent.
+If the user declines, EEG [neurofeedback](GLOSSARY.md#neurofeedback) and closed-loop adaptive stimulation are disabled. The device still functions for [PBM](GLOSSARY.md#pbm), VNS, audio [entrainment](GLOSSARY.md#entrainment), and visual stimulation. A separate toggle to re-enable EEG is available in Settings after accepting the consent.
 
 OI-PA-03 (locale gating of the BIPA screen) is RESOLVED: the screen is shown to all users; no location detection remains. BIPA counsel review of the copy is advisory and does not gate presentation (showing the disclosure to everyone is the conservative default).
 
@@ -285,7 +285,7 @@ The Session History screen must include an "Adaptive Adjustments" card for any s
 
 ### 9.5 SDK initialisation gate (NP-APP-TELEMETRY-001 Rev 2 §5)
 
-No analytics or crash reporting SDK may initialise before the consent flow is complete. See NP-APP-TELEMETRY-001 Rev 2 for full requirements. The `engagement_tier` property (coarsened 3-bucket enum) replaces any raw session counter in all analytics events.
+No analytics or crash reporting [SDK](GLOSSARY.md#sdk) may initialise before the consent flow is complete. See NP-APP-TELEMETRY-001 Rev 2 for full requirements. The `engagement_tier` property (coarsened 3-bucket enum) replaces any raw session counter in all analytics events.
 
 ### 9.6 Requirements
 
@@ -340,3 +340,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 12 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 13 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 14 | 2026-12-14 | NeurOne Software Engineering | **The `CVNS_FAULT_STATUS` row: version 3, 4 + 20n bytes, each record carrying the session's random UHDR ID where it carried the session counter; the app numbers the person's sessions itself (`OI-PRIV-41` Q1).** |
+| 15 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

@@ -1,10 +1,10 @@
 # Question for the principal: OI-PRIV-63 (3), does a user's move off a phone keep or forget the warranty owner's records?
 
-**Status:** ANSWERED 2026-11-30 by the principal (§8). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-30 by [the principal](../GLOSSARY.md#the-principal) (§8). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1143](https://github.com/stevehickman/NeuroPulse/issues/1143)
 
-**From:** NeurOne Software Engineering (`OI-PRIV-63` part (3) in `docs/status/pending-decisions.md`; `NP-PRIV-ANALYSIS-007` Finding L17)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-PRIV-63` part (3) in `docs/status/pending-decisions.md`; `NP-PRIV-ANALYSIS-007` Finding L17)
 
 **To:** the principal
 
@@ -13,9 +13,9 @@
 ## 1. The question
 
 When a person moves to a new phone, the old phone clears itself once the new one confirms the restore (`SWR-MG-08`,
-`SWR-MG-09`). That clear removes every stored key, so it also removes the **warranty owner's** records for every
+`SWR-MG-09`). That clear removes every stored key, so it also removes the **[warranty owner](../GLOSSARY.md#warranty-owner)'s** records for every
 helmet that phone has met: the owner's fleet consent, the characterisation enrolment, the offered protocol families,
-the stealth lock, and the SHDR (System Health Data Record) records waiting to upload.
+the stealth lock, and the [SHDR](../GLOSSARY.md#shdr) (System Health Data Record) records waiting to upload.
 
 On a home install the owner is usually the person moving, and their records ought to go. On a clinic's install they
 belong to the clinic.
@@ -186,7 +186,7 @@ data. Answered in §8.1.
 > When an owner moves another person's data (e.g., a family member), the other party does not need to be present. Obviously, that person
 > should be told, but that is outside the scope of these applications.
 
-> The same presence gate can be used for the owner and users. The assumption should be that the first use of the presence gate with a
+> The same [presence gate](../GLOSSARY.md#presence-gate) can be used for the owner and users. The assumption should be that the first use of the presence gate with a
 > device is by the warranty owner: that first user will be assigned the warranty owner role by default (they can decline it and take just
 > a user role). As long as the warranty owner role has not been accepted for a helmet, every use of the presence gate by a new party will
 > assign the warranty owner role by default.

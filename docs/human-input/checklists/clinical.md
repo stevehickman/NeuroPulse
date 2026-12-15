@@ -1,45 +1,45 @@
 # Checklist: Clinical
 
-**Who:** a clinical reviewer or adviser. For the photoparoxysmal criterion the request asks for an epileptologist or a
+**Who:** a clinical reviewer or adviser. For the [photoparoxysmal](../../GLOSSARY.md#photoparoxysmal-response) criterion the request asks for an epileptologist or a
 clinical neurophysiologist. Entries addressed to Clinical/HFE (human factors) say so. No name is assigned in any file.
 
 **Snapshot:** 2026-12-06, `main` at `27cb4ecd`; **refreshed 2026-12-11** against `main` at `1c84641b`,
 from each request's status line and the rulings recorded in it. Not a
-controlled document; see [`../README.md`](../README.md). How the lists were built: [README.md](README.md).
+[controlled document](../../GLOSSARY.md#controlled-document); see [`../README.md`](../README.md). How the lists were built: [README.md](README.md).
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
 ## Not yet answered (20)
 
-- [ ] **`OI-CHARGE-06`**, the DC charge ceiling: [oi-charge-06-dc-charge-ceiling.md](../oi-charge-06-dc-charge-ceiling.md). *SENT 2026-12-08 to Regulatory, with Clinical for Q2 (GitHub #386); the reviewers are not named yet.*
-  - **Asked of you:** the T2 question, Q2: does the 150 mC/cm² ceiling apply to T2, in particular to HD-tDCS (it does not fit the 3.5 mm electrode as declared)?
+- [ ] **`OI-CHARGE-06`**, the DC [charge ceiling](../../GLOSSARY.md#charge-ceiling): [oi-charge-06-dc-charge-ceiling.md](../oi-charge-06-dc-charge-ceiling.md). *SENT 2026-12-08 to Regulatory, with Clinical for Q2 (GitHub #386); the reviewers are not named yet.*
+  - **Asked of you:** the [T2](../../GLOSSARY.md#t2) question, Q2: does the 150 mC/cm² ceiling apply to T2, in particular to [HD-tDCS](../../GLOSSARY.md#hd-tdcs) (it does not fit the 3.5 mm electrode as declared)?
   - **Lead:** Regulatory (Q1 to Q4).
-- [ ] **`OI-CONSENT-08`**, clinician tiers: [oi-consent-08-clinician-tiers.md](../oi-consent-08-clinician-tiers.md). *SENT 2026-12-08 to the principal (GitHub #727); the clinical adviser is not named yet.*
-  - **Asked of you:** advise the principal on Q1 to Q6, above all which User Health Data Record (UHDR) elements each clinician tier reaches, whether each use case's elements match its tier, and Q6 (added 2026-11-25): confirm or change the proposed minimum element set for each use case, including whether any use case should reach the raw PPG signal.
+- [ ] **`OI-CONSENT-08`**, clinician tiers: [oi-consent-08-clinician-tiers.md](../oi-consent-08-clinician-tiers.md). *SENT 2026-12-08 to [the principal](../../GLOSSARY.md#the-principal) (GitHub #727); the clinical adviser is not named yet.*
+  - **Asked of you:** advise the principal on Q1 to Q6, above all which [User Health Data Record](../../GLOSSARY.md#uhdr) (UHDR) elements each clinician tier reaches, whether each use case's elements match its tier, and Q6 (added 2026-11-25): confirm or change the proposed minimum element set for each use case, including whether any use case should reach the raw [PPG](../../GLOSSARY.md#ppg) signal.
   - **Lead:** the principal.
 - [ ] **`OI-CVNS-13`**, the nuisance cutoff rate: [oi-cvns-13-nuisance-cutoff-rate.md](../oi-cvns-13-nuisance-cutoff-rate.md). *DRAFT, not sent.*
-  - **Asked of you:** question 1, how often a cervical VNS session may be cut by a false cardiac alarm (the acceptable false-cutoff rate). It drives hazards 25-c and 25-e.
+  - **Asked of you:** question 1, how often a [cervical VNS](../../GLOSSARY.md#tcvns) session may be cut by a false cardiac alarm (the acceptable false-cutoff rate). It drives hazards 25-c and 25-e.
   - **Others:** the embedded safety team measures the missed and split R-peak rates (question 2).
 - [ ] **`OI-CVNS-16`**, which side of the neck a cervical VNS block stimulates: [oi-cvns-16-cervical-side.md](../oi-cvns-16-cervical-side.md). *DRAFT, not sent; recommends Q2 A and Q3 A on the engineering side.* Added 2026-12-10, after the snapshot.
-  - **Asked of you (lead):** Q1, which sides may run, and may the right side alone run at all (A to E): (a) a clinical reason to prefer or forbid a side for transcutaneous cervical stimulation at ≤ 2 mA; (b) whether the auricular sources' cardiac remarks bear on the neck; (c) whether the usual account of why implanted VNS is left-sided holds, and whether it reaches transcutaneous stimulation. Q3 with Regulatory: does the right side alone stay as the interim?
+  - **Asked of you (lead):** Q1, which sides may run, and may the right side alone run at all (A to E): (a) a clinical reason to prefer or forbid a side for transcutaneous cervical stimulation at ≤ 2 mA; (b) whether the auricular sources' cardiac remarks bear on the neck; (c) whether the usual account of why implanted [VNS](../../GLOSSARY.md#vns) is left-sided holds, and whether it reaches transcutaneous stimulation. Q3 with Regulatory: does the right side alone stay as the interim?
   - **With:** Regulatory and Firmware.
 - [ ] **`OI-FWHUB-28`**, the app's stop latency: [oi-fwhub-28-app-stop-latency.md](../oi-fwhub-28-app-stop-latency.md). *DRAFT, not sent.* **Clinical/HFE.**
   - **Asked of you:** does the app's Stop or Pause need a latency bound, and from which hazard: no bound (A), a bound from a named hazard (B), or an out-of-cycle heartbeat (C)?
-  - **With:** Risk (lead) and the safety MCU owner.
+  - **With:** Risk (lead) and the [safety MCU](../../GLOSSARY.md#safety-mcu) owner.
 - [ ] **`OI-HLIM-17`**, whether Antal 2017's 60 minutes a day is a limit: [oi-hlim-17-antal-per-day-scope.md](../oi-hlim-17-antal-per-day-scope.md). *DRAFT, not sent; recommends no reading.* Added 2026-12-10, after the snapshot.
-  - **Asked of you:** Q1, read the sentence as the review's scope (A, the survey's reading), a per-day limit (B) or a per-session limit (C), citing the passage it rests on; Q3, if B or C, whether the "<4 mA" half binds T2 clinical tACS at 4 mA.
+  - **Asked of you:** Q1, read the sentence as the review's scope (A, the survey's reading), a per-day limit (B) or a per-session limit (C), citing the passage it rests on; Q3, if B or C, whether the "<4 mA" half binds T2 clinical [tACS](../../GLOSSARY.md#tacs) at 4 mA.
   - **Lead:** the principal.
-- [ ] **`OI-HLIM-18`**, Rossi 2009's TMS train tables: [oi-hlim-18-rossi-tms-train-tables.md](../oi-hlim-18-rossi-tms-train-tables.md). *DRAFT, not sent; recommends no option.* Added 2026-12-10, after the snapshot.
+- [ ] **`OI-HLIM-18`**, Rossi 2009's [TMS](../../GLOSSARY.md#tms) train tables: [oi-hlim-18-rossi-tms-train-tables.md](../oi-hlim-18-rossi-tms-train-tables.md). *DRAFT, not sent; recommends no option.* Added 2026-12-10, after the snapshot.
   - **Asked of you (lead, with Regulatory):** Q1, whether Tables 4 and 5 are the train control for T2 TMS, and in which form (A to D); Q2 (a) to (d), what a check would read (the trains and pauses, the intensity, the target, the pattern); Q3, confirm that no session, pulse or daily total is added, or name the source that states one.
   - **With:** Regulatory on Q1; the principal rules.
-- [ ] **`OI-IFU-07`**, T1 contraindications: [oi-ifu-07-t1-contraindications.md](../oi-ifu-07-t1-contraindications.md). *DRAFT, ready to send.*
+- [ ] **`OI-IFU-07`**, [T1](../../GLOSSARY.md#t1) contraindications: [oi-ifu-07-t1-contraindications.md](../oi-ifu-07-t1-contraindications.md). *DRAFT, ready to send.*
   - **Asked of you:** Q1, is the `NP-RM-001` §6.1 list right and complete; Q2, what a user must be told per modality; Q3 (with Risk), a safe listening level; Q5, skin type.
   - **Others:** Regulatory (Q4).
-- [ ] **`OI-NPPS-IRLT-01`** (2), whether the RISK-03 opinion must also cover retinal PBM: [oi-npps-irlt-01-retinal-pbm-opinion-scope.md](../oi-npps-irlt-01-retinal-pbm-opinion-scope.md). *DRAFT, not sent.* Added 2026-12-10, after the snapshot. **Consulted.**
+- [ ] **`OI-NPPS-IRLT-01`** (2), whether the RISK-03 opinion must also cover retinal [PBM](../../GLOSSARY.md#pbm): [oi-npps-irlt-01-retinal-pbm-opinion-scope.md](../oi-npps-irlt-01-retinal-pbm-opinion-scope.md). *DRAFT, not sent.* Added 2026-12-10, after the snapshot. **Consulted.**
   - **Asked of you:** on Q1, what retinal PBM is for, and whether any protocol needs it before the opinion.
   - **Lead:** Regulatory, with Safety.
 - [ ] **`OI-NPPS-LIMITS-01`**, the stroke protocol at 30 Hz: [oi-npps-limits-01-stroke-protocol-30hz.md](../oi-npps-limits-01-stroke-protocol-30hz.md). *DRAFT, ready to send; recommends A.*
-  - **Asked of you:** re-cite the shipped taVNS stroke protocol to auricular evidence at or below 25 Hz (A), keep 30 Hz and withdraw it (B), or establish that 25 Hz is adequate and keep it there (C). The `OI-VNSCLIP-08` ruling does not answer this, and neither does the item's photic half, decided 2026-11-26.
+  - **Asked of you:** re-cite the shipped [taVNS](../../GLOSSARY.md#tavns) stroke protocol to auricular evidence at or below 25 Hz (A), keep 30 Hz and withdraw it (B), or establish that 25 Hz is adequate and keep it there (C). The `OI-VNSCLIP-08` ruling does not answer this, and neither does the item's photic half, decided 2026-11-26.
 - [ ] **`OI-NPPS-VNS-01`** (a), the movement cue: [oi-npps-vns-01-movement-cue.md](../oi-npps-vns-01-movement-cue.md). *DRAFT, ready to send.*
   - **Asked of you:** Q1 to Q4 (where the cue for paired stimulation comes from, what the signed descriptor bounds, what happens when a cue is missed, doubled or lost); Q4, the latency the therapy needs and how reliable detection must be, is the clinical adviser's in particular.
   - **With:** Firmware (hub) and Safety.
@@ -62,7 +62,7 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 - [ ] **`OI-ZONE-01`**, the safety zones: [oi-zone-01-safety-zones.md](../oi-zone-01-safety-zones.md). *DRAFT, ready to send.*
   - **Asked of you:** Part A, Q1 to Q3: are the placeholder boundaries acceptable as app-side advisories, should any danger boundary be on the safety MCU, is the acknowledgement design acceptable?
   - **With:** Risk. Part B is a device run.
-- [ ] **`OI-FWHUB-42`**, the control that starts an Autonomous session: [oi-fwhub-42-run-control.md](../oi-fwhub-42-run-control.md). *DRAFT, not sent; recommends Q1 B, Q4 A (GitHub #1405).* Added 2026-12-11, after the snapshot.
+- [ ] **`OI-FWHUB-42`**, the control that starts an [Autonomous session](../../GLOSSARY.md#autonomous): [oi-fwhub-42-run-control.md](../oi-fwhub-42-run-control.md). *DRAFT, not sent; recommends Q1 B, Q4 A (GitHub #1405).* Added 2026-12-11, after the snapshot.
   - **Asked of you (or human factors):** the actuation pattern that starts a session (Q1) and whether the control also stops one (Q4).
   - **Lead:** the principal (Q1); EE, ME and Firmware.
 - [ ] **`OI-HEXTILE-06`** and **`OI-PWR-07`**, socket population and a whole-vault low-irradiance mode: [oi-hextile-06-socket-population.md](../oi-hextile-06-socket-population.md). *DRAFT, not sent; recommends deciding Q2 before Q1 (GitHub #1413). It sets no cost or price figure.* Added 2026-12-11, after the snapshot.
@@ -91,5 +91,5 @@ controlled document; see [`../README.md`](../README.md). How the lists were buil
 
 ## Noted, not counted
 
-- **`OI-NPPS-CLAMP-01`** ([oi-npps-clamp-01-refused-library-and-resolution.md](../oi-npps-clamp-01-refused-library-and-resolution.md)): no clinical addressee is named; the file says Q1 (the nine refused CW protocols) may need one.
+- **`OI-NPPS-CLAMP-01`** ([oi-npps-clamp-01-refused-library-and-resolution.md](../oi-npps-clamp-01-refused-library-and-resolution.md)): no clinical addressee is named; the file says Q1 (the nine refused [CW](../../GLOSSARY.md#cw) protocols) may need one.
 - **`OI-SIMFW-27`** ([oi-simfw-27-interruption-policy.md](../oi-simfw-27-interruption-policy.md)): the addressee line names Clinical/HFE "where marked"; no question is marked for them.

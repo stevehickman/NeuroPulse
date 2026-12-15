@@ -12,12 +12,12 @@
 this file and in your platform's file, and report a pass, a fail or *not run* for each, with the device, OS version and build id. Nothing
 here is a decision. The Swift app (PR 946) and the Windows project (PR 1048) were deleted with the device-run gate waived, so no installed
 shared app has yet been run on an iPhone or a Windows PC (`OI-UI-KMP-06`, `OI-PRES-07`). **Nothing in the repository may
-act as if a box here has passed**, and a pass here does not turn on the presence gate (`OFFER_PRESENCE_GATE` stays `false` in every host
+act as if a box here has passed**, and a pass here does not turn on the [presence gate](../GLOSSARY.md#presence-gate) (`OFFER_PRESENCE_GATE` stays `false` in every host
 until its own item says otherwise, `docs/np_app_presence_001.md` §7).
 
 **One document per platform, or one document?** The files are split because the people who hold the hardware are different
 people (an iPhone, a Windows PC, a Mac, an Android phone, any Chromium browser), each needs a different install and a different
-Bluetooth stack, and a tester should open one file and not skip around. What is the same on every platform is here once, so a
+[Bluetooth](../GLOSSARY.md#bluetooth) stack, and a tester should open one file and not skip around. What is the same on every platform is here once, so a
 behaviour difference between platforms shows up as a different result for the same box, which is what the shared-UI rule
 (`app/NeurOneUI/README.md`) says a difference must be. The two phone presence-gate runbooks (`../human-input/oi-pres-06-android-device-run.md`,
 `../human-input/oi-pres-07-ios-device-run.md`) stay as they are and are referenced, not copied.
@@ -35,14 +35,14 @@ How to install each build: `docs/external-facing/install-guide.md`; how a develo
 
 ## Rules for the run
 
-1. **Never put health data in a report** (`CLAUDE.md` §5). That means no consent state, session values, EEG, impedance numbers,
-   heart rate, profile contents, backup contents, recovery codes or passphrases, and no screenshot that shows any of it. Use throwaway
+1. **Never put health data in a report** (`CLAUDE.md` §5). That means no consent state, session values, [EEG](../GLOSSARY.md#eeg), impedance numbers,
+   [heart rate](../GLOSSARY.md#heart-rate), profile contents, backup contents, recovery codes or passphrases, and no screenshot that shows any of it. Use throwaway
    data on a throwaway install. Say *what happened* ("the second prompt appeared"), never *what the data was*. A screenshot of a lock
    screen or an error is fine; crop anything else.
 2. **A box you could not run is *not run*, never pass.** No hub means every hub box is not run. A guess is not a result.
 3. **A result that differs from the expectation is a finding, not a tester error.** Many steps were written without a device and
    the expectation is general knowledge. Record what you saw in plain words.
-4. **Do not flip a flag, edit a controlled document or close an item.** Report back; the owner closes the item.
+4. **Do not flip a flag, edit a [controlled document](../GLOSSARY.md#controlled-document) or close an item.** Report back; the owner closes the item.
 5. **No person wears the helmet, and no electrode touches a person, for this run.** This is a software run: the upload, the link and the
    screens. Whether a session then delivers stimulation is a bench question for the hardware team, with a load, not for this runbook.
 6. **Do not add or paste a signing key, certificate, password or token** into the repository or a report. Where a build needs one,
@@ -68,9 +68,9 @@ How to install each build: `docs/external-facing/install-guide.md`; how a develo
 
 - [ ] The app opens to a window or screen, not a crash or a blank. Note the time to first screen if it is noticeably long.
 - [ ] **Age gate** appears first. Failing it blocks the rest. Pass it.
-- [ ] **Biometric release** screen: the "what NeurOne will never do" text is present; the **decline** path works and the app stays
+- [ ] **Biometric release** screen: the "what [NeurOne](../GLOSSARY.md#neurone) will never do" text is present; the **decline** path works and the app stays
       usable without the release (`REQ-ONBOARD-03`).
-- [ ] **Research consent** screen: the two screens, S1 and S2, appear in that order; **select-all does not turn on blanket consent
+- [ ] **Research consent** screen: the two screens, S1 and S2, appear in that order; **select-all does not turn on [blanket consent](../GLOSSARY.md#blanket-consent)
       (L3)** (`CLAUDE.md` §6.2). Tick or leave as you like; this is throwaway state.
 - [ ] The five tabs are there (Session, History, Consumables, Privacy, Settings) and each opens without a crash.
 - [ ] Close and reopen the app. Record what survived: on every platform except the browser the onboarding state should still be
@@ -135,8 +135,8 @@ No hub: mark every box *not run*, and say so once.
       finding to report, not a failure of your install.
 - [ ] A protocol that the validator refuses (for example an electrode-pair count above the hardware maximum) is refused **before**
       anything is sent (`VALIDATE_MSG_*`), with the reason shown.
-- [ ] After upload, disconnect the app and power the hub from a USB-C PD power bank **with no person wearing it**. Whether the
-      hub then starts, and what its LEDs show, is for the hardware team (rule 5): record only what you can see, or *not run*.
+- [ ] After upload, disconnect the app and power the hub from a [USB-C PD](../GLOSSARY.md#usb-pd) power bank **with no person wearing it**. Whether the
+      hub then starts, and what its [LEDs](../GLOSSARY.md#led) show, is for the hardware team (rule 5): record only what you can see, or *not run*.
 - [ ] **Pause, Resume and End** (`SWR-SS-05`, `SWR-SS-06`; the app half of `NP-IFU-001` `IFU-01`'s gate (3)), again **with no
       person wearing the headset**: start a session from the Session tab. Pause and Resume are offered only while the session's
       progress shows. Press Pause: the app shows the session paused. Press Resume: it shows it running again. Press End and
@@ -145,10 +145,10 @@ No hub: mark every box *not run*, and say so once.
 
 ## C6. Session data download (Download) (needs a hub with a session on it)
 
-- [ ] Reconnect after a hub-side session: the app offers or performs the download. Record the transport (BLE or USB-C) and whether
-      the app named it. **USB-C CDC payload encryption is a known gap** (`CLAUDE.md` §23, `OI-SIMFW-62`): note it, do not fix it.
+- [ ] Reconnect after a hub-side session: the app offers or performs the download. Record the transport ([BLE](../GLOSSARY.md#ble) or [USB-C](../GLOSSARY.md#usb-c)) and whether
+      the app named it. **[USB-C CDC](../GLOSSARY.md#usb-cdc) payload encryption is a known gap** (`CLAUDE.md` §23, `OI-SIMFW-62`): note it, do not fix it.
 - [ ] The History tab shows the session as a row (day-coarsened, `sessionDay`); you need not open its values.
-- [ ] The **SHDR upload** (device condition, to the fleet) runs only with the warranty owner's consent for this helmet
+- [ ] The **[SHDR](../GLOSSARY.md#shdr) upload** (device condition, to the fleet) runs only with the [warranty owner](../GLOSSARY.md#warranty-owner)'s consent for this helmet
       (`REQ-SHDR-08`): with consent off, nothing is uploaded; with it on, an upload happens or the app says why not. The fleet
       certificate pins are placeholders (`REQ-SHDR-04`), so **an upload failing closed is the expected result today**: record it, do
       not treat it as a regression.
@@ -193,6 +193,6 @@ No hub: mark every box *not run*, and say so once.
 ## What to send back
 
 The filled C0 table, this file's boxes and the platform file's boxes as pass, fail or not run, and the findings table. Say if
-every box that could run did pass, and who ran it and when, so the open items can be updated by their owners
+every box that could run did pass, and who ran it and when, so the [open items](../GLOSSARY.md#open-item) can be updated by their owners
 (`OI-UI-KMP-06`, which holds the desktop run since `OI-UI-KMP-02` closed, and per platform `OI-UI-KMP-03` (Bluetooth), `OI-PRES-06`/`-07` (phones)). A fail is
 an open finding.

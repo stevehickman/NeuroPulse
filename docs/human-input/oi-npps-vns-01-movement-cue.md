@@ -1,10 +1,10 @@
 # Firmware, safety and clinical question for review: OI-NPPS-VNS-01 (a), where does the movement cue come from?
 
-**Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#847](https://github.com/stevehickman/NeuroPulse/issues/847)
 
-**From:** NeurOne Software (`OI-NPPS-VNS-01` (a) in `docs/status/pending-decisions.md`; `NP-NPPS-REF-001` §4.6)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software (`OI-NPPS-VNS-01` (a) in `docs/status/pending-decisions.md`; `NP-NPPS-REF-001` §4.6)
 
 **To:** Firmware (hub), Safety and a clinical adviser (names to be assigned; the item's owner column reads "FW Hub + App + Clinical")
 
@@ -27,7 +27,7 @@ wrong?
 **What the studies do**
 - Chang 2021 (36 chronic-stroke patients, left cymba): 500 ms bursts at 30 Hz, 0.3 ms pulses, triggered by a
   movement cue, 256 stimulations in each 1 h session, 9 sessions. Where its cue came from is not recorded in
-  the open item; the reviewer should check the paper.
+  the [open item](../GLOSSARY.md#open-item); the reviewer should check the paper.
 - Capone 2017 used 30 s trains every 5 minutes, with no movement trigger.
 - So a cue-triggered protocol has a **fixed burst, an unknown number of bursts and an unknown spacing**,
   decided by the person's movement and the task, not by the file.
@@ -36,14 +36,14 @@ wrong?
 - The grammar has `trigger` (`continuous`, the default, or `movement_cue`) and `burst`. A `movement_cue` block
   is refused by the validator and the compiler (`REQ-NPPS-07`), so the protocol is refused, not run
   continuously.
-- The hub has no trigger input. Its only commanded interface is the companion app, over USB-C or Bluetooth.
-  The hub and headset have no stop control, which the principal has accepted for now (`OI-UI-KMP-09`).
-- The safety MCU owns every stimulation enable line (`CLAUDE.md` §4.2) and enforces the 40 µC/cm² per-phase
+- The hub has no trigger input. Its only commanded interface is the companion app, over [USB-C](../GLOSSARY.md#usb-c) or [Bluetooth](../GLOSSARY.md#bluetooth).
+  The hub and headset have no stop control, which [the principal](../GLOSSARY.md#the-principal) has accepted for now (`OI-UI-KMP-09`).
+- The [safety MCU](../GLOSSARY.md#safety-mcu) owns every stimulation enable line (`CLAUDE.md` §4.2) and enforces the 40 µC/cm² per-phase
   charge limit. It has no burst-count, spacing or duty term. The app-side zone model does bring pulse rate
   and duty in, through current density, but it is advisory.
-- Connected mode streams in real time (under 1 ms is the stated target); Autonomous operation runs from a
+- [Connected mode](../GLOSSARY.md#connected) streams in real time (under 1 ms is the stated target); [Autonomous operation](../GLOSSARY.md#autonomous) runs from a
   power bank with no phone and no app (`CLAUDE.md` §4.6).
-- A change to an accessory port lands on both tiers or neither (`REQ-UPG-03`).
+- A change to an [accessory port](../GLOSSARY.md#accessory-port) lands on both tiers or neither (`REQ-UPG-03`).
 
 **What is not in any document read:** a latency requirement from movement to burst, a limit on bursts per
 session, a minimum spacing between bursts, or what a stuck or lost cue should do.
@@ -52,7 +52,7 @@ session, a minimum spacing between bursts, or what a stuck or lost cue should do
 
 | | Where the cue comes from | Works in Autonomous operation | What it costs |
 |---|---|---|---|
-| **A** | The app, over Bluetooth or USB: a button, or an app-side integration with the task | No (needs the app) | The cheapest. Latency is the app link's, which is variable. The cue stops if the link drops |
+| **A** | The app, over Bluetooth or [USB](../GLOSSARY.md#usb): a button, or an app-side integration with the task | No (needs the app) | The cheapest. Latency is the app link's, which is variable. The cue stops if the link drops |
 | **A2** | A wearable motion sensor, such as an Apple Watch worn on the affected arm, detecting movement onset and sending the cue to the app (or to the hub) | No (needs the app, or a hub that accepts a second Bluetooth device) | See the note below. It adds a detection algorithm, a second link and a platform dependency |
 | **B** | A task controller or robot, over the hub's USB-C data connection | Only if the hub can accept a second device | Whether the hub's USB-C port can act as anything but a device to the app is not established in any document read |
 | **C** | A dedicated wired input on the hub or the accessory port | Yes, if the robot is wired to it | New hardware and a new specification. A wired signal from outside equipment raises patient-isolation questions. It would sit on both tiers (`REQ-UPG-03`) |
@@ -70,8 +70,8 @@ documentation or tested them; they are for the Firmware and App reviewers to con
   delivers a burst nobody intended; a missed one delivers none (Q3).
 - It would serve only one phone ecosystem unless equivalents are built for the others, which cuts against
   the platform's one-shared-UI rule (`CLAUDE.md` §20). It would also put a consumer device in a path that ends in
-  stimulation, which bears on the app's software safety class (`OI-SW03-01`).
-- Movement data from the person is UHDR (`CLAUDE.md` §5) and must stay on the device.
+  stimulation, which bears on the app's [software safety class](../GLOSSARY.md#software-safety-class) (`OI-SW03-01`).
+- Movement data from the person is [UHDR](../GLOSSARY.md#uhdr) (`CLAUDE.md` §5) and must stay on the device.
 
 ## 4. Questions
 

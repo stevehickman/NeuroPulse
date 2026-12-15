@@ -4,9 +4,9 @@
 
 **Document:** NP-ANALYTICS-001
 
-**Revision:** 27
+**Revision:** 28
 
-**Date:** 2026-12-11
+**Date:** 2026-12-15
 
 **Status:** ACTIVE
 
@@ -26,10 +26,10 @@
 
 ---
 
-> **Deployment option context:** NeurOne supports two PostHog deployment paths.
+> **Deployment option context:** [NeurOne](GLOSSARY.md#neurone) supports two PostHog deployment paths.
 > The iOS app (`PostHogAnalyticsBackend.swift`) currently points to the **PostHog EU cloud**
 > (`eu.i.posthog.com`) as the fastest path to TestFlight beta. This document covers the
-> **self-hosted** alternative — preferred for T1 launch and required for T2 clinical cloud
+> **self-hosted** alternative — preferred for [T1](GLOSSARY.md#t1) launch and required for [T2](GLOSSARY.md#t2) clinical cloud
 > (eliminates the third-party analytics DPA). For EU cloud setup, see
 > `docs/np_infra_001.md §6`. For the decision matrix, see `docs/np_infra_001.md §6.1`.
 
@@ -42,7 +42,7 @@ This document is the configuration reference for NeurOne's self-hosted PostHog a
 - Privacy constraints and how each is enforced
 - First-time setup and required UI-level project settings
 - The server-side property denylist and how to modify it
-- HTTPS configuration for device testing and production
+- [HTTPS](GLOSSARY.md#https) configuration for device testing and production
 - Upgrading, backup, and data management
 - Prohibited properties reference
 - Relationship to other NP compliance documents
@@ -79,9 +79,9 @@ App  ──HTTPS (or http://localhost:8000 on this machine)──▶  Caddy (Neu
 | `analytics-front` | Caddy, and the services it routes to: web, capture, the erasure relay, and the read log's `oauth2-proxy` and page recorder | none |
 | `analytics-erase` | the erasure relay and ClickHouse | none |
 | `analytics-readlog` | the read-log forwarder and ClickHouse (as `np_readlog`) | none |
-| `analytics-external` | Caddy, and the read log's `oauth2-proxy` and forwarder | yes: Caddy is the stack's one entrance; `oauth2-proxy` asks Cognito and the forwarder writes to S3 and SNS |
+| `analytics-external` | Caddy, and the read log's `oauth2-proxy` and forwarder | yes: Caddy is the stack's one entrance; `oauth2-proxy` asks Cognito and the forwarder writes to S3 and [SNS](GLOSSARY.md#sns) |
 
-The services that face the internet (Caddy and the erasure relay) or reach it (`oauth2-proxy` and the read-log forwarder) are not on `analytics-internal`. Caddy cannot reach ClickHouse, Postgres or any data service at all; the relay reaches ClickHouse alone, on `analytics-erase`.
+The services that face the internet (Caddy and the erasure relay) or reach it (`oauth2-proxy` and the read-log forwarder) are not on `analytics-internal`. Caddy cannot reach ClickHouse, [Postgres](GLOSSARY.md#postgresql) or any data service at all; the relay reaches ClickHouse alone, on `analytics-erase`.
 
 At the commit pinned on 2026-11-27 the hobby file defines 48 services; NeurOne adds the erasure relay. **What is and isn't in this stack:**
 
@@ -90,7 +90,7 @@ At the commit pinned on 2026-11-27 the hobby file defines 48 services; NeurOne a
 | Session recordings | Refused at the proxy | `/s` is not routed (`ci/test_posthog_infra.py` P14); the project setting is the second layer (§3.4). PostHog's replay services still run: `OBJECT_STORAGE_ENABLED` no longer stops recording on this layout |
 | GeoIP database (MaxMind) | No | `DISABLE_MMDB=true` on every app and Node service, and the database is never downloaded (`share/` stays empty) |
 | PostHog telemetry to posthog.com | No | `OPT_OUT_CAPTURE=true`; and no service but Caddy has a route out (P5) |
-| LLM, OpenTelemetry, object-storage, live-event, webhook, survey, remote-config and flag endpoints | Refused at the proxy | 404 (P14); a feature that needs one is a decision, not a routing detail |
+| [LLM](GLOSSARY.md#llm), OpenTelemetry, object-storage, live-event, webhook, survey, remote-config and flag endpoints | Refused at the proxy | 404 (P14); a feature that needs one is a decision, not a routing detail |
 | Caddy HTTPS proxy | Always | The capture service is reachable only through it |
 | ClickHouse replication | No | Single node; ZooKeeper still required for PostHog's schema |
 
@@ -129,19 +129,19 @@ docker compose logs -f web
 2. Complete the PostHog signup flow (creates the first admin user)
 3. Create an organization named **"NeurOne"**
 4. Create a project named **"NeurOne App"**
-5. Note the **Project API Key** shown at the end — this is what the iOS SDK uses
+5. Note the **Project [API](GLOSSARY.md#api) Key** shown at the end — this is what the iOS [SDK](GLOSSARY.md#sdk) uses
 
 ### 3.4 Required project-level privacy settings (UI)
 
 Three of these settings are scripted (Rev 3, privacy review Finding 4): `infra/posthog/apply_project_settings.py --check` reads the project's `anonymize_ips`, `session_recording_opt_in` and `autocapture_opt_out` and exits non-zero if one differs, and `--apply` sets them and reads them back (`POSTHOG_PERSONAL_API_KEY` from the environment). **The script has not been run against a real PostHog instance** (`OI-ANALYTICS-02`); run `--check` against yours before relying on it. Heatmaps, web analytics, event and person retention, and the Property Filter transformation are not covered and stay manual. They are not configurable via environment variables. Complete them immediately after project creation.
 
-**The network address (Rev 7; `NP-APP-TELEMETRY-001` §4.1, `OI-PRIV-05` (5)).** The principal decided on 2026-11-19 that analytics events are to reach this host through an Oblivious HTTP relay, so that it never receives the sender's address; that is not built, and nothing in this stack provides it yet. Until it is, the floor is the proxy's: `caddy/Caddyfile` removes every header a proxy can carry the address in (`X-Forwarded-For`, `X-Real-IP`, `Forwarded`, `True-Client-IP`, `CF-Connecting-IP`, `X-Client-IP`, `X-Cluster-Client-IP`, `Fastly-Client-IP`, `Via`) before PostHog and before the erasure relay, and neither of its logs keeps the client's address, its port or any request header (`OI-PRIV-51`; before 2026-11-21 only `X-Forwarded-For` and `X-Real-IP` were removed, and the logs deleted only those two headers). `ci/test_posthog_infra.py` checks the header removal (P6), the log filter on both logs (P8) and that Caddy accepts the file (P9). The setting below is a second layer behind that floor.
+**The network address (Rev 7; `NP-APP-TELEMETRY-001` §4.1, `OI-PRIV-05` (5)).** [The principal](GLOSSARY.md#the-principal) decided on 2026-11-19 that analytics events are to reach this host through an [Oblivious HTTP](GLOSSARY.md#ohttp) relay, so that it never receives the sender's address; that is not built, and nothing in this stack provides it yet. Until it is, the floor is the proxy's: `caddy/Caddyfile` removes every header a proxy can carry the address in (`X-Forwarded-For`, `X-Real-IP`, `Forwarded`, `True-Client-IP`, `CF-Connecting-IP`, `X-Client-IP`, `X-Cluster-Client-IP`, `Fastly-Client-IP`, `Via`) before PostHog and before the erasure relay, and neither of its logs keeps the client's address, its port or any request header (`OI-PRIV-51`; before 2026-11-21 only `X-Forwarded-For` and `X-Real-IP` were removed, and the logs deleted only those two headers). `ci/test_posthog_infra.py` checks the header removal (P6), the log filter on both logs (P8) and that Caddy accepts the file (P9). The setting below is a second layer behind that floor.
 
 **Navigate to: Project Settings → Privacy**
 
 | Setting | Value | Why |
 |---------|-------|-----|
-| IP address collection | **Mask full IP address** | No IP data stored even though DISABLE_MMDB already prevents geolocation |
+| [IP address](GLOSSARY.md#ip-address) collection | **Mask full IP address** | No IP data stored even though DISABLE_MMDB already prevents geolocation |
 | Session recording | **Disabled** | Belt-and-suspenders — OBJECT_STORAGE_ENABLED=false already makes recording non-functional |
 | Person display name | Leave as default | n/a |
 
@@ -149,7 +149,7 @@ Three of these settings are scripted (Rev 3, privacy review Finding 4): `infra/p
 
 | Setting | Value | Why |
 |---------|-------|-----|
-| Event retention | **30 days** (`EVENT_RETENTION_DAYS`, §7.1) | `NP-APP-TELEMETRY-001` §5: a withdrawn person's analytics ID is deleted from the vendor within 30 days. The principal set 30 on 2026-11-20 (`OI-ANALYTICS-01` (3)). Enforced by `infra/posthog/apply_event_retention.py`, not by the PostHog UI. |
+| Event retention | **30 days** (`EVENT_RETENTION_DAYS`, §7.1) | `NP-APP-TELEMETRY-001` §5: a withdrawn person's analytics ID is deleted from the vendor within 30 days. The principal set 30 on 2026-11-20 (`OI-ANALYTICS-01` (3)). Enforced by `infra/posthog/apply_event_retention.py`, not by the PostHog [UI](GLOSSARY.md#ui). |
 | Person retention | **30 days** | Anonymous person records only; matches event retention. **Manual UI step, no script and no check:** procedure in the note below. |
 
 > **Retention is enforced by a ClickHouse TTL, not by the UI setting (`REQ-SW03-34`).** `apply_event_retention.py --apply` sets `TTL toDate(timestamp) + toIntervalDay(N)` on the events table, and a row TTL of 3 days on PostHog's query archive (§7.6, `REQ-SW03-34` (f)), and reads both back; `--check` verifies it, and must be run after every PostHog upgrade (a recreated table loses its TTL). It has not been run against a real stack (`OI-ANALYTICS-01` (2)). The person-retention row stays a manual UI step.
@@ -164,7 +164,7 @@ Three of these settings are scripted (Rev 3, privacy review Finding 4): `infra/p
 
 > **Retention is unverified in PostHog itself (Rev 3).** The Data Retention settings above are what this document has always asked for, but I could not confirm from PostHog's documentation that a **self-hosted** instance enforces them at all: the retention feature may exist only on PostHog Cloud. Until it is shown to delete old events on this stack, treat the 90 days (and the 30 of `NP-APP-TELEMETRY-001` §5) as a wish, not a control (`OI-ANALYTICS-02`).
 
-> **Note:** "Person" records in PostHog are anonymous identifiers (the `$device_id` the iOS SDK generates). They are not linked to a NeurOne account or any UHDR data. 30-day retention satisfies data minimisation.
+> **Note:** "Person" records in PostHog are anonymous identifiers (the `$device_id` the iOS SDK generates). They are not linked to a NeurOne account or any [UHDR](GLOSSARY.md#uhdr) data. 30-day retention satisfies data minimisation.
 
 > **Retention against the withdrawal rule (Rev 2).** `NP-APP-TELEMETRY-001` §5 says a withdrawn person's analytics ID is deleted from the vendor within **30 days**. With 90-day retention the events of a person who withdrew could stay for up to 90 days. **The principal decided on 2026-11-20 to set retention to 30 days** (`OI-ANALYTICS-01` (3)), which meets the 30 days whether or not the erasure relay of §7.6 works; the cost is trend data older than 30 days.
 
@@ -309,7 +309,7 @@ The iOS Simulator runs on the Mac and shares its network stack. `http://localhos
 
 ### 6.2 Physical device testing on local network
 
-A physical device reaches the stack through Caddy's TLS site and no other way. Caddy's plain-HTTP port is published on `127.0.0.1` only (`docker-compose.neurone.yml`, checked by `ci/test_posthog_infra.py` P4), so that no client can skip Caddy's TLS: `http://<your Mac's LAN IP>:8000` does not answer from another device, and an App Transport Security exception for plain HTTP has nothing to reach. **Do not republish PostHog's port on the LAN to make plain HTTP work** (`OI-PRIV-50`); `.env.example` suggests no such address (P12).
+A physical device reaches the stack through Caddy's [TLS](GLOSSARY.md#tls) site and no other way. Caddy's plain-HTTP port is published on `127.0.0.1` only (`docker-compose.neurone.yml`, checked by `ci/test_posthog_infra.py` P4), so that no client can skip Caddy's TLS: `http://<your Mac's LAN IP>:8000` does not answer from another device, and an App Transport Security exception for plain [HTTP](GLOSSARY.md#http) has nothing to reach. **Do not republish PostHog's port on the LAN to make plain HTTP work** (`OI-PRIV-50`); `.env.example` suggests no such address (P12).
 
 ```bash
 # In .env, name the Mac's LAN IP so Caddy issues its certificate for it and PostHog's links match:
@@ -333,8 +333,8 @@ The app's host is then `https://192.168.x.x`.
 
 For T2 clinical cloud (NP-PRIV-REM-001 STEP-19 — EU data residency):
 
-1. Deploy the stack on an EU-region cloud instance (e.g. AWS eu-west-1, GCP europe-west1)
-2. Point DNS: `analytics.yourdomain.example` → instance public IP
+1. Deploy the stack on an EU-region cloud instance (e.g. [AWS](GLOSSARY.md#aws) eu-west-1, GCP europe-west1)
+2. Point [DNS](GLOSSARY.md#dns): `analytics.yourdomain.example` → instance public IP
 3. Ensure ports 80 and 443 are open inbound
 4. Update `.env`:
    ```
@@ -394,7 +394,7 @@ PostHog publishes **no versioned self-hosted releases**: its hobby deployment fo
 
 1. **The whole stack is pinned to one commit.** PostHog's compose files (`docker-compose.hobby.yml`, `docker-compose.base.yml`), `.env.services` and the scripts PostHog's installer writes into `compose/` are that commit's, byte for byte. NeurOne never edits them; its changes live in `docker-compose.neurone.yml`.
 2. **ClickHouse, and every other image whose version PostHog's compose sets, is taken from that same commit's file, never chosen on its own**, because PostHog's queries and migrations target the ClickHouse it names (`ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d` at the current pin). Each is recorded by the digest its tag named when the pin was made.
-3. **Images PostHog builds itself and floats on `master` or `latest`** (the Django app, the Node services and the Rust services: capture, feature flags, personhog and the rest) are pinned by digest to the build the floating tag named when the commit was chosen. PostHog rebuilds an image only when its own code changes, so no commit has a full set of builds of its own; each build's `org.opencontainers.image.revision` must be the pinned commit or an ancestor of it, and `pin_posthog.py` refuses the pin otherwise (the principal's option A, 2026-11-26: `docs/human-input/oi-analytics-03-pin-mechanism.md`).
+3. **Images PostHog builds itself and floats on `master` or `latest`** (the Django app, the Node services and the [Rust](GLOSSARY.md#rust) services: capture, feature flags, personhog and the rest) are pinned by digest to the build the floating tag named when the commit was chosen. PostHog rebuilds an image only when its own code changes, so no commit has a full set of builds of its own; each build's `org.opencontainers.image.revision` must be the pinned commit or an ancestor of it, and `pin_posthog.py` refuses the pin otherwise (the principal's option A, 2026-11-26: `docs/human-input/oi-analytics-03-pin-mechanism.md`).
 4. **An image PostHog leaves unversioned** (its proxy's `caddy`) is not PostHog's choice to inherit: NeurOne names it in `docker-compose.neurone.yml` (`caddy:2.8-alpine`, which replaces PostHog's proxy).
 5. **A minimum-version guard sits on top of the pin, never in place of it.** `clickhouse_version_guard.py` asks `SELECT version()` and refuses a ClickHouse older than **24.10**, the release that extended `SQL SECURITY DEFINER` to parameterized views (ClickHouse changelog, PR #69984), which the erasure relay's narrow design needs (`OI-ANALYTICS-03` (5), `OI-PRIV-48`). The erasure relay runs it before it starts. It catches a store that is not the pinned one (an image override, an edited file, a store run elsewhere), which the pin alone cannot see.
 
@@ -460,7 +460,7 @@ What the app sends and expects:
 
 What the relay does (`OI-PRIV-48`, decided by the principal 2026-11-24, GitHub #971; built 2026-11-25):
 
-- **Validates before the rate limit.** A body that is one JSON object with the single key `distinct_id` and a 16–64 character value of letters, digits and hyphens is accepted; anything else is `400`, and over 1 KiB is `413`. Only then does the request take a token from the one bucket the service has (5 a second, burst 20; `ERASE_RATE_PER_SECOND`, `ERASE_BURST`, `UC-096`), so refused requests cannot starve real withdrawals. An empty bucket is `429`.
+- **Validates before the rate limit.** A body that is one [JSON](GLOSSARY.md#json) object with the single key `distinct_id` and a 16–64 character value of letters, digits and hyphens is accepted; anything else is `400`, and over 1 KiB is `413`. Only then does the request take a token from the one bucket the service has (5 a second, burst 20; `ERASE_RATE_PER_SECOND`, `ERASE_BURST`, `UC-096`), so refused requests cannot starve real withdrawals. An empty bucket is `429`.
 - **Answers from the queue, then the store.** An ID already queued is `202`. Otherwise the relay asks ClickHouse whether any events table holds events under it (`SELECT DISTINCT distinct_id … WHERE distinct_id IN {ids:Array(String)}`, the ID bound). None is `200`: deleted, or there were none. Some is queued, on disk, and only then answered `202`. A store that cannot be read, or a queue that cannot be written, is `502`, so the app keeps the ID.
 - **Deletes in batches, in ClickHouse, not through PostHog's API.** The app sets `personProfiles = .never`, so PostHog may hold no person record for the ID, and the person-deletion call of §7.2 needs one. Every `ERASE_BATCH_SECONDS` a worker takes up to `ERASE_BATCH_MAX` queued IDs, oldest first, and runs one `ALTER TABLE … DELETE WHERE distinct_id IN {ids:Array(String)}` per table with `mutations_sync=2`, so the call returns when the rows are gone. Only then do the IDs leave the queue; a batch that fails or times out (`ERASE_MUTATION_TIMEOUT_SECONDS`) stays queued for the next. The three figures (60 s, 500, 600 s) have no derivation (`UC-210`).
 - **The app's later ask is answered from the store.** The relay keeps no list of erased IDs, so an ID that has left the queue is checked again: no events is `200`. Events that arrived after the delete (an event still in Kafka when the batch ran) are found and queued again.
@@ -502,9 +502,9 @@ The analytics store holds each installation's event timeline under its pseudonym
 
 **Where the log is kept.**
 
-- Off the analytics host, in write-once storage with a deletion lock (S3 Object Lock, GCS bucket lock or Azure immutable blob), owned by the **Privacy Lead**. The Analytics Lead and the CEO can neither edit nor delete it.
+- Off the analytics host, in write-once storage with a deletion lock (S3 Object Lock, [GCS](GLOSSARY.md#gcs) bucket lock or Azure immutable blob), owned by the **Privacy Lead**. The Analytics Lead and the CEO can neither edit nor delete it.
 - In an EU region wherever EU users are in scope (§6.3).
-- **Kept for 12 months, rolling, from each entry's creation, then deleted.** The lock is set to 12 months and a deletion rule follows it, so write-once does not become kept-forever. Sources, both checked against their text on 2026-12-10 (`OI-PRIV-47`): CNIL deliberation 2021-122 of 14 October 2021, its recommendation on logging measures, recommends keeping logs for between six months and one year, which it judges enough in most cases (§8), and asks for a precise, documented justification for a longer period (§16 to §17 where the log serves internal control, §20 to §21 otherwise; read from the deliberation published on cnil.fr). The UK NCSC's *10 Steps to Cyber Security: logging and monitoring* recommends storing the most important logs for at least 6 months, because incidents can take months to detect. 12 months is the top of the CNIL's range and above the NCSC's floor. "Rolling" is this document's word for counting from each entry's creation, not the CNIL's.
+- **Kept for 12 months, rolling, from each entry's creation, then deleted.** The lock is set to 12 months and a deletion rule follows it, so write-once does not become kept-forever. Sources, both checked against their text on 2026-12-10 (`OI-PRIV-47`): [CNIL](GLOSSARY.md#cnil) deliberation 2021-122 of 14 October 2021, its recommendation on logging measures, recommends keeping logs for between six months and one year, which it judges enough in most cases (§8), and asks for a precise, documented justification for a longer period (§16 to §17 where the log serves internal control, §20 to §21 otherwise; read from the deliberation published on cnil.fr). The UK [NCSC](GLOSSARY.md#ncsc)'s *10 Steps to Cyber Security: logging and monitoring* recommends storing the most important logs for at least 6 months, because incidents can take months to detect. 12 months is the top of the CNIL's range and above the NCSC's floor. "Rolling" is this document's word for counting from each entry's creation, not the CNIL's.
 
 **Review.**
 
@@ -543,7 +543,7 @@ The analytics store holds each installation's event timeline under its pseudonym
 - `infra/posthog/read_log_forwarder.py` takes the spool and the ClickHouse query log, the latter as its own user `np_readlog` (`clickhouse/np-readlog-user.xml`), which may read only the query-log columns it uses. It adds a heartbeat every 300 s and uploads one numbered object per cycle to the locked bucket. Nothing advances until the bucket has accepted the object. It then publishes the entries' alerts to SNS. The cycle is every 60 s, no longer than the heartbeat; the figure is `UC-225`.
 - `infra/posthog/drift_check.py` runs the two `--check` scripts once a day and writes their exit codes for A10.
 - The erasure relay now writes its counters to a file after each batch tick (`ERASE_METRICS_PATH`), so A11 sees failures while it runs.
-- `infra/read-log-aws/` is the AWS side, as Terraform: the locked bucket, CloudTrail into a second locked bucket, the A8 alarm, the A9 and A5 (Cognito) rules, the three SNS email topics, the Cognito user pool and its `oauth2-proxy` client, and the forwarder's IAM user, which may only put objects and publish. Its README gives the apply steps and the `oauth2-proxy` settings.
+- `infra/read-log-aws/` is the AWS side, as Terraform: the locked bucket, CloudTrail into a second locked bucket, the A8 alarm, the A9 and A5 (Cognito) rules, the three SNS email topics, the Cognito user pool and its `oauth2-proxy` client, and the forwarder's [IAM](GLOSSARY.md#iam) user, which may only put objects and publish. Its README gives the apply steps and the `oauth2-proxy` settings.
 
 **Wired into the stack** (2026-11-30, `REQ-SW03-42` (h)): `docker-compose.neurone.yml` runs `oauth2-proxy`, the page recorder, the forwarder and the daily drift check, and mounts the `np_readlog` user with its password required. The Caddyfile sends `/oauth2/*` to `oauth2-proxy`, and asks the recorder (`forward_auth`) before every other request that goes to PostHog's web server; `ci/test_posthog_infra.py` P14 fails a route to PostHog that skips it. What the wiring settles, and what it leaves:
 
@@ -559,7 +559,7 @@ The analytics store holds each installation's event timeline under its pseudonym
 
 - **The locked bucket** is S3 with Object Lock in compliance mode, a default retention of 12 months, and a lifecycle rule that expires each object after it. It sits in an EU region (Frankfurt or Ireland) wherever EU users are in scope (§6.3). It lives in its own AWS account under an AWS Organization, separate from any account that runs the analytics host, and the Privacy Lead is that account's only administrator.
 - **A9** reads CloudTrail for that account. It needs management events, which cover changes to the lock, retention, lifecycle or bucket policy. It also needs S3 data events for deletes and retention changes on objects; these must be switched on and cost extra.
-- **The identity provider is Amazon Cognito** (the user, 2026-11-27): a user pool in the same account as the bucket, behind `oauth2-proxy` over OIDC. It holds only the CEO-approved accounts (§7.7), and the account name is the entry's `who`. Self sign-up is off. Multi-factor sign-in is required, because the account reads every installation's timeline: NIST SP 800-63B-4 (August 2025, which supersedes the 2017 revision) requires proof of possession and control of two distinct authentication factors at its assurance level 2 (section 2, *Authentication Assurance Level 2* and its *Permitted Authenticator Types*), as the 2017 revision did (§4.2). The pool's password rule follows the same document's *Password Verifiers*: a password used only with a second factor may be shorter than the 15 characters a single-factor password needs, but at least eight, and no composition rule is imposed. Checked against the text on 2026-12-10 (`OI-PRIV-47`). Cognito's own sign-in events (where its tier provides them) are the identity-provider signal B2 prefers. The proxy's own request log must be turned off, because it writes raw paths with the IDs in them; the page record comes from `read_log.from_proxy()` instead. For the same reason, a load balancer's built-in sign-in and its access logs must not be used to record pages.
+- **The identity provider is Amazon Cognito** (the user, 2026-11-27): a user pool in the same account as the bucket, behind `oauth2-proxy` over [OIDC](GLOSSARY.md#oidc). It holds only the CEO-approved accounts (§7.7), and the account name is the entry's `who`. Self sign-up is off. Multi-factor sign-in is required, because the account reads every installation's timeline: [NIST SP 800-63B-4](GLOSSARY.md#nist-sp-800-63b) (August 2025, which supersedes the 2017 revision) requires proof of possession and control of two distinct authentication factors at its assurance level 2 (section 2, *Authentication Assurance Level 2* and its *Permitted Authenticator Types*), as the 2017 revision did (§4.2). The pool's password rule follows the same document's *Password Verifiers*: a password used only with a second factor may be shorter than the 15 characters a single-factor password needs, but at least eight, and no composition rule is imposed. Checked against the text on 2026-12-10 (`OI-PRIV-47`). Cognito's own sign-in events (where its tier provides them) are the identity-provider signal B2 prefers. The proxy's own request log must be turned off, because it writes raw paths with the IDs in them; the page record comes from `read_log.from_proxy()` instead. For the same reason, a load balancer's built-in sign-in and its access logs must not be used to record pages.
 - **The alert channel is email to role addresses** (the user, 2026-11-29): Amazon SNS in the same account, with three topics. *Immediate* and *week* go to the Privacy Lead's role address, and *CEO* goes to the CEO's. A role address, not a person's own, survives a change of person. An email address receives nothing until it confirms its subscription.
 
 **One entry** is one JSON object on one line:
@@ -621,11 +621,11 @@ It counts app launches, not stimulation sessions. It resets on uninstall.
 The following must never reach ClickHouse. The server-side Property Filter (§4) drops them as a backstop; the iOS SDK must not send them in the first place.
 
 **Biometric / UHDR-adjacent:**
-- `imp`, `impedance`, `impedance_flags`, `pass_flags` — electrode impedance
+- `imp`, `impedance`, `impedance_flags`, `pass_flags` — [electrode impedance](GLOSSARY.md#electrode-impedance)
 - `eeg`, `eeg_*` — any EEG-related property
 - `hrv`, `rmssd`, `heart_rate`, `bpm`, `ppg` — cardiac data
-- `coherence_raw`, `coherence_score` — HRV coherence
-- `rr_interval`, `rr_*` — R-R interval data
+- `coherence_raw`, `coherence_score` — [HRV](GLOSSARY.md#hrv) coherence
+- `rr_interval`, `rr_*` — [R-R interval](GLOSSARY.md#r-r-interval) data
 - `adapt_trigger`, `adaptation_event`, `adapted_*` — adaptation log data
 - `session_timestamp`, `completedAt`, `epoch` — exact timestamps (UHDR-class)
 - `session_sequence`, `session_count` — raw session count integer (use `engagement_tier`)
@@ -735,3 +735,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 25 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 26 | 2026-12-11 | NeurOne Software Engineering | **§7.7: the CNIL 2021-122 (§8, six months to one year; §16 to §21, a documented justification for longer) and UK NCSC (at least 6 months for the most important logs) citations checked against their text, and the 12-month retention stands on them; the 3-year bound on the Privacy Lead's review records has no external source, because the CNIL's three years (§19) is a ceiling for keeping logs that serve internal control, not for review records (UC-390). §7.8: CI checks infra/read-log-aws with terraform fmt -check, init -backend=false and validate (posthog-infra-ci.yml, read-log-terraform); the NIST SP 800-63B-4 citations checked (two distinct factors at AAL2; Password Verifiers: at least eight characters for a password used only with a second factor, no composition rules) (OI-PRIV-47).** |
 | 27 | 2026-12-11 | NeurOne Software Engineering | **§5 (permitted events), §8.1: `onboarding_step_completed` carries no `onboarding_step`, and the permitted properties are eight; the property was removed with its consent-flow values (`NP-APP-TELEMETRY-001` §3, `OI-PRIV-05` (f)).** |
+| 28 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
