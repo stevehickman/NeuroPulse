@@ -51,7 +51,7 @@ Per session and per day are separate columns because the repository treats them 
 | 13 | **Clinical tACS** (T2, ≤ 4 mA) | None on duration or session total; per phase **40 µC/cm²** as row 4 | None found | As row 4, UNVERIFIED | Per phase: **safety MCU** (CLIN_STIM channel). The hub driver is a stub | **No duration or cumulative limit.** `OI-HLIM-07` |
 | 14 | **[HD-tDCS](../GLOSSARY.md#hd-tdcs)** (T2) | **150 mC/cm² per session** per electrode, as row 5, against the declared 0.0962 cm² electrode. On that area the ceiling is reached in seconds, so the figure and the electrode are not consistent (`docs/human-input/oi-charge-06-dc-charge-ceiling.md` §2; `OI-TCAP-01`) | None found | As row 5 | **Safety MCU** (CLIN_STIM channel, geometry-gated). The hub driver is a stub | **Unresolved**: the per-session limit cannot be met by a conventional session on the declared electrode. `OI-CHARGE-06` (Q2), `OI-TCAP-01`; `OI-HLIM-09` |
 | 15 | **[Cervical VNS](../GLOSSARY.md#tcvns)** (T2) | **Retired 2026-11-11 (`REQ-CVNS-04` Rev 5, the principal): the 60–120 s bound is no longer a limit and `NP_CVNS_SESSION_*` are removed.** The row below is as written on 2026-11-11 and is out of date; §8 holds the current position. Was: **60–120 s per session** (`NP_CVNS_SESSION_MIN_S`, `NP_CVNS_SESSION_MAX_S`; `REQ-CVNS-04`). Stated as the predicate's protocol, an equivalence argument (`NP-REG-CVNS-001` §3.2); no document says it is a health limit | None found. Nothing counts sessions, and a second session can start once the first ends | gammaCore, K163334 (`NP-REG-CVNS-001` §3). **UNVERIFIED**: the manufacturer's instructions could not be fetched (§6) | **Hub, Class B:** `np_cvns_stim.c` refuses a duration outside 60–120 s, and `np_mod_cvns.c` sets the library's timer to 120 s. Not the safety MCU, which owns the cardiac interlock | **Per session: stated, class unclear. Per day: no limit.** `OI-HLIM-14` |
-| 16 | **Vibrotactile 40 Hz** (provisional accessory) | None in force. Only an acceleration range, 0.6–1.2 G (`VIBROTACTILE_MIN_G`, `VIBROTACTILE_MAX_G`). **Proposed 2026-12-15, not adopted:** session ≤ the length the tolerability study passes, with 1.2 G, contact force, temperature and fault limits (§9) | None in force; **proposed: none enforced**, the IFU advising the study's schedule (§9) | Proposals: Sinno 2021 and Dumas 2017 (skull vibration-induced nystagmus), Bae 2025, Landis 1930 (unverified, `OI-HLIM-19`); §9 | Not enforced; the hub driver is a stub and no hardware specification exists | **No limit in force; a full set proposed for Clinical and Systems** (`docs/human-input/oi-hlim-15-vibrotactile-pad-limits.md`). `OI-HLIM-15` |
+| 16 | **Vibrotactile 40 Hz** (provisional accessory) | None in force. Only an acceleration range, 0.6–1.2 G (`VIBROTACTILE_MIN_G`, `VIBROTACTILE_MAX_G`). **Proposed 2026-12-15, not adopted:** session ≤ the length the tolerability study passes, with 1.2 G, contact force, temperature and fault limits (§9) | None in force; **proposed: none enforced**, the [IFU](../GLOSSARY.md#ifu) advising the study's schedule (§9) | Proposals: Sinno 2021 and Dumas 2017 (skull vibration-induced nystagmus), Bae 2025, Landis 1930 (unverified, `OI-HLIM-19`); §9 | Not enforced; the hub driver is a stub and no hardware specification exists | **No limit in force; a full set proposed for Clinical and Systems** (`docs/human-input/oi-hlim-15-vibrotactile-pad-limits.md`). `OI-HLIM-15` |
 
 ## 4. Hardware and system limits, listed only to keep them apart
 
@@ -177,9 +177,9 @@ study must confirm are in `docs/human-input/oi-hlim-15-vibrotactile-pad-limits.m
 the two differ, that file wins until an answer is recorded here.
 
 **Row B13 (§8.3) is unchanged:** no research-established limit for head vibration at 40 Hz was found. No standard
-applies to a small contact on the head (ISO 2631-1 covers motion "through the supporting surfaces", ISO 5349-1 the
+applies to a small contact on the head ([ISO](../GLOSSARY.md#iso) 2631-1 covers motion "through the supporting surfaces", ISO 5349-1 the
 hand, Directive 2002/44/EC hand-arm and whole-body exposure at work), so none is adopted. The proposals rest on the
-nearest research, on NeurOne's own tolerability study (`OI-ACC-12` (b)) and on mechanical reasons.
+nearest research, on [NeurOne](../GLOSSARY.md#neurone)'s own tolerability study (`OI-ACC-12` (b)) and on mechanical reasons.
 
 | # | Proposed | Basis | Would be enforced by |
 |---|---|---|---|
@@ -199,4 +199,4 @@ nearest research, on NeurOne's own tolerability study (`OI-ACC-12` (b)) and on m
 vestibularly inert, and its limit rests on provoked nystagmus or symptoms. Bae 2025 reported headache (1), dizziness (1)
 and discomfort around the temples (2) among 30 participants wearing pads at the forehead and temples. Not read: Dumas
 2000, Landis 1930, the head pressure-discomfort data of Smulders et al. 2023 (abstract only), IEC 60601-1 Table 24,
-IEC 60335-2-32, FDA 21 CFR 890.5975 and 890.5660, and any head vibrotactile threshold at 40 Hz.
+[IEC](../GLOSSARY.md#iec) 60335-2-32, FDA 21 [CFR](../GLOSSARY.md#cfr) 890.5975 and 890.5660, and any head vibrotactile threshold at 40 Hz.
