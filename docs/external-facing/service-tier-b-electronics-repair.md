@@ -1,6 +1,6 @@
 # Service tier B: electronics repair
 
-**Status:** DRAFT, written from the service network design on 2026-12-01 and awaiting review by the service owner, who is the principal (CEO). The scope, training and equipment are the design's; anything marked *interim* is routing guidance, not an approved procedure. Partners should not rely on it until that review is done.
+**Status:** DRAFT, written from the service network design on 2026-12-01 and awaiting review by the service owner, who is [the principal](../GLOSSARY.md#the-principal) (CEO). The scope, training and equipment are the design's; anything marked *interim* is routing guidance, not an approved procedure. Partners should not rely on it until that review is done.
 
 **For:** electronics repair shops and technicians. Read `service-network-overview.md` first for the rules every tier follows.
 
@@ -8,16 +8,16 @@
 
 | Task | Notes |
 |------|-------|
-| Zone module replacement | The module is held by its cluster clamp and connects through spring contact pads, not a connector. It is reached with the helmet's bowls open. Replacement modules come from NeurOne through the Depot |
-| Recovery after a failed firmware update (USB recovery, "DFU") | The helmet has two firmware banks and a USB recovery path |
-| Storage (eMMC) recovery | **Without ever reading user data.** See below |
+| [Zone module](../GLOSSARY.md#zone-module) replacement | The module is held by its cluster clamp and connects through spring contact pads, not a connector. It is reached with the helmet's bowls open. Replacement modules come from [NeurOne](../GLOSSARY.md#neurone) through the Depot |
+| Recovery after a failed firmware update ([USB](../GLOSSARY.md#usb) recovery, "[DFU](../GLOSSARY.md#dfu)") | The helmet has two firmware banks and a USB recovery path |
+| Storage ([eMMC](../GLOSSARY.md#emmc)) recovery | **Without ever reading user data.** See below |
 | Impact inspection | After a drop or knock |
-| Magnetometer (fluxgate) calibration | Expected every three to five years, triggered by the app's measurement and not by the calendar; uses a test coil |
+| Magnetometer ([fluxgate](../GLOSSARY.md#fluxgate-magnetometer)) calibration | Expected every three to five years, triggered by the app's measurement and not by the calendar; uses a test coil |
 
 ## What you do **not** do
 
 - You do not read, decrypt, copy or ask for user data, a backup, a recovery code or a passphrase.
-- You do not change the helmet's tier or write its tier identity, and you do not convert a Home (T1) helmet to Pro. If anyone asks, say it is
+- You do not change the helmet's tier or write its [tier identity](../GLOSSARY.md#tier-identity), and you do not convert a Home ([T1](../GLOSSARY.md#t1)) helmet to Pro. If anyone asks, say it is
   not done at any service point.
 - You do not bypass a safety check, a placement check or a signature check. You do not load firmware that is not a signed image from NeurOne.
 - You do not make a design change. A helmet that does not meet its specification goes to the Depot.
@@ -25,7 +25,7 @@
 ## Before you start
 
 - **Training:** 6 hours initially and a 2-hour practical every year.
-- **Equipment:** an anti-static (ESD) workstation, a storage-chip (eMMC) adapter, and the recovery software, which you download from NeurOne.
+- **Equipment:** an anti-static ([ESD](../GLOSSARY.md#esd)) workstation, a storage-chip (eMMC) adapter, and the recovery software, which you download from NeurOne.
   Work only on an ESD-safe surface; the electronics are static-sensitive.
 
 ## Procedures
@@ -42,7 +42,7 @@ Draft step-by-step procedures are in `service-procedure-repair.md` and `service-
 
 ## When to hand on
 
-- A Pro (T2) unit, or anything that is not on this page: **the Depot**.
+- A Pro ([T2](../GLOSSARY.md#t2)) unit, or anything that is not on this page: **the Depot**.
 - A safety-relevant finding, or a report that someone was hurt or felt unwell, on a Home (T1) or a Pro (T2) unit: **to NeurOne support on the same business day**, separately from the helmet; do not give the helmet back to the person (`service-network-overview.md` rule 5).
 - An optical or prescription task: **tier A.**
 

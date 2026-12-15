@@ -4,9 +4,9 @@
 
 **Document:** NP-EMC-CAV-001
 
-**Revision:** 27
+**Revision:** 28
 
-**Date:** 2026-12-10
+**Date:** 2026-12-15
 
 **Status:** ACTIVE — EMC analysis discharging `OI-BIBEMF-08` step 1; asserts no measurement. **`REQ-CAV-04` TAKEN 2026-09-23 — Layer 4 deleted**
 
@@ -16,7 +16,7 @@
 
 **Approved By:** Principal — `REQ-CAV-04` taken 2026-09-23 (GitHub #391); the analysis itself remains unmeasured (§9)
 
-**References:** CLAUDE.md §1, §3, §4.1, §4.3, §4.4; `docs/reference/hardware-detail.md` §4.3; `NP-BIB-EMF-001` §7.3, §7.6, §7.8; `NP-HELMET-GEOM-001` §2, §3.2; `NP-DRV-SHELL-002` §3.2, §3.4, §3.5, §5.4, §9.1–§9.6; `NP-HEX-ZM-001` §5.2, §5.3a, §5.3.1; `NP-THERM-COOL-001` §2, §6.3, §6.9.1; `NP-THERM-SINK-001` `RISK-SINK-03`, `OI-SINK-01`, `OI-SINK-07`; `NP-DT-001` `DI-PERF-22`, `DI-REG-05`; `NP-HW-HUB-001` §7.4, §8.1, §11 (`OI-HUB-C19`); `NP-HW-TACSDRV-001` Q3; FCC Part 15 Subpart B §15.109; CISPR 11 Group 1 Class B; IEC 60601-1-2; Gabriel et al. 1996 (tissue dielectric properties); 47 CFR §15.407 and FCC 20-51 (ET Docket 18-295, 6 GHz U-NII-5–8); IEC 61000-4-21 (reverberation-chamber Q); Hill et al. 1994 (aperture excitation of electrically large lossy cavities, IEEE Trans. EMC 36(3))
+**References:** [CLAUDE.md](../CLAUDE.md) §1, §3, §4.1, §4.3, §4.4; [`docs/reference/hardware-detail.md`](reference/hardware-detail.md) §4.3; [`NP-BIB-EMF-001`](np_bib_emf_001.md) §7.3, §7.6, §7.8; [`NP-HELMET-GEOM-001`](np_helmet_geom_001.md) §2, §3.2; [`NP-DRV-SHELL-002`](np_drv_shell_002.md) §3.2, §3.4, §3.5, §5.4, §9.1–§9.6; [`NP-HEX-ZM-001`](np_hex_zm_001.md) §5.2, §5.3a, §5.3.1; [`NP-THERM-COOL-001`](np_therm_cool_001.md) §2, §6.3, §6.9.1; [`NP-THERM-SINK-001`](np_therm_sink_001.md) `RISK-SINK-03`, `OI-SINK-01`, `OI-SINK-07`; [`NP-DT-001`](np_dt_001.md) `DI-PERF-22`, `DI-REG-05`; [`NP-HW-HUB-001`](np_hw_hub_001.md) §7.4, §8.1, §11 (`OI-HUB-C19`); [`NP-HW-TACSDRV-001`](np_hw_tacsdrv_001.md) Q3; [FCC Part 15](https://www.ecfr.gov/current/title-47/chapter-I/subchapter-A/part-15) Subpart B §15.109; [CISPR 11](https://webstore.iec.ch/en/publication/66118) Group 1 Class B; [IEC 60601-1-2](https://webstore.iec.ch/en/publication/67554); Gabriel et al. 1996 (tissue dielectric properties); [47 CFR §15.407](https://www.ecfr.gov/current/title-47/chapter-I/subchapter-A/part-15/subpart-E/section-15.407) and FCC 20-51 (ET Docket 18-295, 6 GHz U-NII-5–8); [IEC 61000-4-21](https://webstore.iec.ch/en/publication/4191) (reverberation-chamber Q); Hill et al. 1994 (aperture excitation of electrically large lossy cavities, IEEE Trans. EMC 36(3))
 
 **Related Issues:** GitHub Issue #362; GitHub Issue #391 (the decision); GitHub Issue #402 (`OI-EMCCAV-06`, §6.5); GitHub Issue #398 (`OI-EMCCAV-01`); GitHub Issue #400 (`OI-EMCCAV-03`); GitHub Issue #401 (`OI-EMCCAV-04`, the test plan); GitHub Issue #403 (`OI-EMCCAV-07`, answered by `NP-THERM-BOWL-001`); `OI-BIBEMF-08`; `OI-THCOOL-04`; `OI-THCOOL-15`; `OI-SINK-01`; `OI-SINK-07`; `RISK-SINK-03`; `EMF-1`; `EMF-3`; `RISK-20`; `OI-HUB-C19`
 
@@ -32,17 +32,17 @@
 
 ## 1. What this document is for
 
-`NP-BIB-EMF-001` §7.3 found that **Layer 4 of the CLAUDE.md §4.3 stack — carbon-loaded EMI absorber
+`NP-BIB-EMF-001` §7.3 found that **Layer 4 of the CLAUDE.md §4.3 stack — carbon-loaded [EMI](GLOSSARY.md#emi) absorber
 foam — is the only layer whose benefit has never been stated in any measurable form, anywhere.** Its
 entire documented justification is one phrase, *"cavity-resonance suppression"*, repeated verbatim in
 `docs/reference/hardware-detail.md` §4.3, `NP-HELMET-GEOM-001` §70 and `NP-DT-001` `DI-PERF-22` — the
-last of which gives every other layer a dB figure and Layer 4 none.
+last of which gives every other layer a [dB](GLOSSARY.md#db) figure and Layer 4 none.
 
 Its cost, by contrast, is known to three significant figures: **18 % of the outward thermal path**
 (`NP-THERM-COOL-001` §2), the second-largest attackable term, and it blocks *two* separate fixes to a
 **BLOCKING** `OI-SINK-01`.
 
-`OI-BIBEMF-08` therefore placed a burden on EMC:
+`OI-BIBEMF-08` therefore placed a burden on [EMC](GLOSSARY.md#emc):
 
 > **State Layer 4's requirement in dB against a named source and frequency band. If EMC cannot,
 > delete Layer 4 and recover two thermal levers. If it can, adopt `OI-THCOOL-04`'s conductive-filled
@@ -66,7 +66,7 @@ establish, which is more than usual.
 ## 2. The cavity — what it actually is
 
 `NP-HELMET-GEOM-001` §2's radial stack, scalp datum outward. The cavity is bounded **inside** by the
-scalp and **outside** by the first continuous conductor, which is the Pd-polyester liner (EMF L3).
+scalp and **outside** by the first continuous conductor, which is the Pd-polyester liner ([EMF](GLOSSARY.md#emf) L3).
 Layer 4 is the last 3.0 mm before that conductor, laid directly against it.
 
 | Station | Element | Radial (mm) |
@@ -88,8 +88,8 @@ Two consequences the document set has never recorded:
    answer.
 
 > **`NP-DRV-SHELL-002` §9.6 is the governing statement and it is already in the record:**
-> *"What is new is an **internal** emitter inside the envelope. A Faraday cage does not protect the
-> EEG electrodes and fluxgates that share the enclosure with the source."* Everything below is that
+> *"What is new is an **internal** emitter inside the envelope. A [Faraday cage](GLOSSARY.md#faraday-cage) does not protect the
+> [EEG](GLOSSARY.md#eeg) electrodes and [fluxgates](GLOSSARY.md#fluxgate-magnetometer) that share the enclosure with the source."* Everything below is that
 > sentence, quantified.
 
 ---
@@ -107,10 +107,10 @@ it to be written down.
 
 | Source | Quantity | Spectral character | Cite |
 |---|---|---|---|
-| **STM32G071 cluster controllers** | **18** | 64 MHz core; GPIO edges 4–8 ns → emission knee **40–80 MHz**, −40 dB/dec above it | §3.2; CLAUDE.md §4.1 |
-| **I2C control tree** | 32 segments | 400 kHz, ~18 ms per 100 ms tick (18 % bus duty); open-drain edges, uncontrolled | §3.4; `NP-HW-HUB-001` |
-| **PWM LED drivers** | up to **80** | ≈20 kHz carrier on a 24 V rail; the *edges*, not the carrier, are the RF source | §9.2, §5.4 |
-| **ADS1299 bank + SPI** | 1 | at the posterior aggregation node, inside the envelope | §3.5 |
+| **[STM32G071](GLOSSARY.md#stm32g071) cluster controllers** | **18** | 64 MHz core; [GPIO](GLOSSARY.md#gpio) edges 4–8 ns → emission knee **40–80 MHz**, −40 dB/dec above it | §3.2; CLAUDE.md §4.1 |
+| **[I2C](GLOSSARY.md#i2c) control tree** | 32 segments | 400 kHz, ~18 ms per 100 ms tick (18 % bus duty); open-drain edges, uncontrolled | §3.4; `NP-HW-HUB-001` |
+| **[PWM](GLOSSARY.md#pwm) [LED](GLOSSARY.md#led) drivers** | up to **80** | ≈20 kHz carrier on a 24 V rail; the *edges*, not the carrier, are the RF source | §9.2, §5.4 |
+| **ADS1299 bank + [SPI](GLOSSARY.md#spi)** | 1 | at the posterior aggregation node, inside the envelope | §3.5 |
 
 **The relevant emission is the edge rate, not the clock rate.** A trapezoidal edge's envelope is flat,
 then falls at −20 dB/dec past `1/(πτ)`, then at −40 dB/dec past the knee `1/(π·t_r)`. For 4–8 ns edges
@@ -125,7 +125,7 @@ the knee is 40–80 MHz, so there is real spectral content through the whole ban
 > A deterministic line is exactly what a resonant cavity responds to.
 
 **One conditional worth flagging now.** `OI-HUB-C19` provisionally sites the 15–20 V → 24 V boost
-stage (~35 W) on the Hub PCB, **outside** the helmet. A switching converter is the classic broadband
+stage (~35 W) on the Hub [PCB](GLOSSARY.md#pcb), **outside** the helmet. A switching converter is the classic broadband
 cavity driver, and it is an order of magnitude above anything in the table. **If `OI-HUB-C19` ever
 moves that stage inside the envelope, §4's band and §6's verdict must both be re-derived.** That
 decision is now an EMC decision and not only a packaging one — recorded as `OI-EMCCAV-03`, and
@@ -188,7 +188,7 @@ reproduces the three margins above.
 
 > **The same logic reaches any switching stage proposed inside the envelope**, because it is
 > `REQ-CAV-00`'s own trigger, not a new requirement. The one other candidate in the record is the
-> clinical tACS compliance supply: `NP-HW-TACSDRV-001` Q3 already sites its switching stage on the
+> clinical [tACS](GLOSSARY.md#tacs) compliance supply: `NP-HW-TACSDRV-001` Q3 already sites its switching stage on the
 > Hub PCB *"following `OI-HUB-C19`'s rule"*, so it is consistent today.
 
 ---
@@ -206,7 +206,7 @@ a quarter wavelength, which does not happen until 2.6 GHz (§4.2). The lowest fa
 | 52 cm | 94.3 mm | 592 mm | **506 MHz** |
 | 62 cm | 113.2 mm | 711 mm | **422 MHz** |
 
-> **One adult SKU covers 52–62 cm, so the enclosure's lowest resonance sweeps 84 MHz across the
+> **One adult [SKU](GLOSSARY.md#sku) covers 52–62 cm, so the enclosure's lowest resonance sweeps 84 MHz across the
 > population.** No document in the set records that the resonant frequency of the shield is a property
 > of the person wearing it. It is the reason a requirement written at a single frequency would have
 > been wrong even if one had ever been written — and it is a second, independent argument against the
@@ -247,7 +247,7 @@ a quarter wavelength, which does not happen until 2.6 GHz (§4.2). The lowest fa
 ### 5.1 The victim, and why the enclosure has to hold it
 
 The victim is **inside** the shield with the source: the ADS1299 front end (µV) and the fluxgates.
-The mechanism is **RF demodulation** — cavity RF rectified in the PGA input structures to a DC/LF
+The mechanism is **RF demodulation** — cavity RF rectified in the [PGA](GLOSSARY.md#pga) input structures to a DC/LF
 offset that lands directly in the EEG band.
 
 It matters that this contributor is different in kind from the one `NP-DRV-SHELL-002` §9.1–§9.5
@@ -269,7 +269,7 @@ Deriving the limit from the budget that already exists:
 | EMIRR at the amplifier input | 60 dB | **design assumption** — the softest input here; see §9 item 3. Sensitivity: §5.4. Procedure: `NP-EMC-EMIRR-001` |
 | → V_RF permitted at the input | **1.0 mV** | |
 | In-tile electrode pickup (N4 beyond it is guarded, `REQ-EMI-02`) | 40 mm → h_e 20 mm | electrically short at 500 MHz (λ/15) |
-| Common-mode → differential conversion at RF | 20 dB | the 110 dB CMRR spec is a 50/60 Hz figure and does not survive to hundreds of MHz |
+| Common-mode → differential conversion at RF | 20 dB | the 110 dB [CMRR](GLOSSARY.md#cmrr) spec is a 50/60 Hz figure and does not survive to hundreds of MHz |
 | → coupling | 2.0 mV per (V/m) | |
 
 > **`REQ-CAV-01` — E ≤ 0.5 V/m peak, 420 MHz – 3 GHz**, at the electrode plane, session-active, both
@@ -291,8 +291,8 @@ at Q ≤ 5 or Q ≤ 50, the head still meets it and the foam still does not move
 
 ### 5.3 The external anchor
 
-`NP-DT-001` `DI-REG-05` already commits T1 and T2 to **FCC Part 15 Subpart B Class B** radiated
-emissions: 46.0 dBµV/m at 3 m over 216–960 MHz, 54.0 dBµV/m above 960 MHz; CISPR 11 Group 1 Class B
+`NP-DT-001` `DI-REG-05` already commits [T1](GLOSSARY.md#t1) and [T2](GLOSSARY.md#t2) to **[FCC Part 15](GLOSSARY.md#fcc-part-15) Subpart B Class B** radiated
+emissions: 46.0 dBµV/m at 3 m over 216–960 MHz, 54.0 dBµV/m above 960 MHz; [CISPR 11](GLOSSARY.md#cispr-11) Group 1 Class B
 is comparable within ~1.5 dB once distance-corrected. Standard practice designs to ≥6 dB below.
 
 Leakage through the parting-plane seam (`RISK-20`) and the posterior boss scales with the internal
@@ -368,7 +368,7 @@ lowest mode, 3 mm is **λ/217**.
 This is not a property of our particular foam. It is why **every thin commercial RF absorber is iron-
 or ferrite-loaded**: a *magnetic* absorber works in the H-field maximum at a conductor wall, where a
 *dielectric* one sits in the E-field null. And magnetic loading is precisely what `REQ-EMI-10` (no
-conductive or magnetic addition without fluxgate re-qualification) and `NP-BIB-EMF-001` §7.8 (mu-metal
+conductive or magnetic addition without fluxgate re-qualification) and `NP-BIB-EMF-001` §7.8 ([mu-metal](GLOSSARY.md#mu-metal)
 remanence) forbid in this enclosure.
 
 ### 6.2 The numbers
@@ -419,8 +419,8 @@ over-damped: it is not a suppressed resonance, it is an **absent** one.
 
 And the timing is not a coincidence — **every state in which §3's sources are energised is a state in
 which the head is inside the cavity.** The cluster controllers and LED drivers run during a session;
-a session requires tiles against the scalp. Autonomous operation (CLAUDE.md §4.6) is still
-worn. The only high-Q state is *bowls closed, powered, off the head* — a bench and FAI state, which
+a session requires tiles against the scalp. [Autonomous operation](GLOSSARY.md#autonomous) (CLAUDE.md §4.6) is still
+worn. The only high-Q state is *bowls closed, powered, off the head* — a bench and [FAI](GLOSSARY.md#fai) state, which
 §7 covers.
 
 ### 6.4 The verdict
@@ -455,10 +455,10 @@ it. If the conductive bead is absent or lifted and the seam becomes a continuous
 
 | | Value | Why this and not something else |
 |---|---:|---|
-| Band | **5.925 – 7.125 GHz** | U-NII-5 … U-NII-8, opened by FCC 20-51 (ET Docket 18-295). *"6 GHz"* in §5.3a names the bottom of the band, not all of it |
+| Band | **5.925 – 7.125 GHz** | U-NII-5 … U-NII-8, opened by [FCC](GLOSSARY.md#fcc) 20-51 (ET Docket 18-295). *"6 GHz"* in §5.3a names the bottom of the band, not all of it |
 | Source | a Wi-Fi 6E **client** (phone, laptop) near the wearer | the headset's own radios are in the hub (§5.3a). An access point is further away and is not the proximity case |
-| EIRP | **24 dBm** low-power-indoor client · **30 dBm** standard-power client | the regulatory ceilings for a client under 47 CFR §15.407 as amended by FCC 20-51. No real device exceeds them, so they bound the source without depending on one product |
-| Distance | **0.3 m** reference · **0.1 m** bounding | 0.3 m is the proximity distance in IEC 60601-1-2:2014+A1:2020 Table 9. 0.1 m is a handset held against the helmet |
+| EIRP | **24 dBm** low-power-indoor client · **30 dBm** standard-power client | the regulatory ceilings for a client under [47 CFR §15.407](GLOSSARY.md#47-cfr-15407) as amended by FCC 20-51. No real device exceeds them, so they bound the source without depending on one product |
+| Distance | **0.3 m** reference · **0.1 m** bounding | 0.3 m is the proximity distance in [IEC 60601-1-2:2014+A1:2020](GLOSSARY.md#iec-60601-1-2) Table 9. 0.1 m is a handset held against the helmet |
 | **Incident field** (`E = √(30·EIRP)/d`) | **9.15 V/m rms** reference · **54.8 V/m** bounding (30 dBm @ 0.1 m) | the reference case reproduces Table 9's own **9 V/m** at 5.1–5.8 GHz, which is the highest band Table 9 covers. **Table 9 stops below 6 GHz**, so the standard does not yet set this level, and that is why it is derived here from the EIRP rule |
 
 That last gap is the one `OI-EMCCAV-05` already names. No immunity standard in the record covers
@@ -490,7 +490,7 @@ it, which makes §6.3 conservative, as it claims to be.)
    resonance, and §6.3's single-mode surface-impedance formula is the wrong tool here. Applied anyway
    it gives Q_head ≈ 14, which is optimistic because it is linearised in R_s and carries G = 0.5. The
    right tool is the diffuse-field composite Q, `Q = 8πV / (λ·Σ Sᵢ·αᵢ)` (Hill 1994; the
-   reverberation-chamber relation of IEC 61000-4-21).
+   reverberation-chamber relation of [IEC 61000-4-21](GLOSSARY.md#iec-61000-4-21)).
 
 | | 5.925 GHz | 6.525 GHz | 7.125 GHz |
 |---|---:|---:|---:|
@@ -558,7 +558,7 @@ the 99th percentile of a Rayleigh-distributed diffuse-field component.
    2.5 mm. The bounding row above (0.5 dB margin at 2.5 mm) shows that the difference matters once
    the incident field is high. **`OI-EMCCAV-16`.**
 3. **The head must be RF-visible through the module field.** §6.3 and this section both treat the
-   head as a boundary of the cavity. At 6 GHz, though, the tile field's FPC copper and module bodies
+   head as a boundary of the cavity. At 6 GHz, though, the tile field's [FPC](GLOSSARY.md#fpc) copper and module bodies
    could screen part of the head, and those parts get no credit (§9 item 2). The fraction of the head
    that must stay visible is **1.4 %** at the reference field and **63 %** at the bounding field. The
    deleted foam would have matched the head's absorption only if **58 %** or less of the head were
@@ -616,14 +616,14 @@ specified anywhere, and it is cheap** — it is one addition to `EMF-1`'s fixtur
 | ID | Method | What it decides |
 |---|---|---|
 | **`EMF-1a`** | S₂₁ between two small probes inside the closed assembly, 300 MHz – 6 GHz, **absorber fitted vs. absorber removed**, empty cavity | The only direct measurement of Layer 4's contribution ever proposed. §6.2 predicts < 1 dB below 1 GHz |
-| **`EMF-1b`** | Same sweep, **head phantom fitted** (IEC 60601-1-2 / IEEE 1528 class tissue-equivalent) | §6.3 predicts the modes do not resolve at all. Confirms or refutes the whole finding |
+| **`EMF-1b`** | Same sweep, **head phantom fitted** (IEC 60601-1-2 / [IEEE 1528](GLOSSARY.md#ieee-1528) class tissue-equivalent) | §6.3 predicts the modes do not resolve at all. Confirms or refutes the whole finding |
 | **`EMF-1c`** | Q extracted from the −3 dB width of each resolvable mode, across three head sizes spanning 52–62 cm | Confirms §4.1's population sweep, and produces the `REQ-CAV-02` compliance number |
 | **`EMF-1d`** | `REQ-CAV-01` directly: E-field probe at the electrode plane, session-active, all 18 controllers and all LED drivers running | The requirement itself, rather than its Q proxy |
 
 **All four run on the `EMF-1` fixture that does not yet exist.** This document adds no new bench
 programme; it adds four sweeps to one that was already committed and has never run.
 
-> **⤷ Superseded 2026-09-23:** the principal took `REQ-CAV-04` without these runs, and §8.2 (Rev 3)
+> **⤷ Superseded 2026-09-23:** [the principal](GLOSSARY.md#the-principal) took `REQ-CAV-04` without these runs, and §8.2 (Rev 3)
 > had already found that they gate confidence, not the decision. The caution is kept as written.
 >
 > **The deletion in §8 should not be executed before `EMF-1a`/`EMF-1b` run.** A first-order
@@ -655,10 +655,10 @@ this document's second contribution.** §6.3 proposes a *"conductive-filled abso
    an absorber into a **reflector** — the wave no longer penetrates to be dissipated.
 2. **It collides with the pad's own constraints.** `NP-THERM-COOL-001` §6.9.1 already requires the
    gap pad to be *"electrically insulating and non-magnetic"*, because a conductive or ferrous bridge
-   between the inner-bowl fluxgates and the outer-bowl Helmholtz coils perturbs the cancellation.
+   between the inner-bowl fluxgates and the outer-bowl [Helmholtz coils](GLOSSARY.md#helmholtz-coil) perturbs the cancellation.
    `REQ-EMI-10` says the same thing as a prohibition.
 3. **The fix is routine, and `NP-THERM-COOL-001` §6.9.1 already names it.** Thermal conductivity comes from an
-   **electrically insulating** filler — **BN, AlN or Al₂O₃** at k ≈ 1–3 W/m·K, i.e. §6.9.1's
+   **electrically insulating** filler — **BN, [AlN](GLOSSARY.md#aln) or Al₂O₃** at k ≈ 1–3 W/m·K, i.e. §6.9.1's
    "ceramic-filled silicone" — not from a conductive one. Nothing lossy needs to be added at all,
    because §6 establishes the RF function does not exist.
 
@@ -688,7 +688,7 @@ this document's second contribution.** §6.3 proposes a *"conductive-filled abso
 
 | Rev 2 claimed | The record says |
 |---|---|
-| Re-lofting the bowl is *"a shell tooling change `NP-REV-SHELL-001` gates"* | **No tooling exists.** `NP-REV-SHELL-001` is *"DRAFT — open review; no item signed"*, and CLAUDE.md's header puts the whole programme in **pre-tooling design phase**. Worse for the argument: `OI-ART-01` already requires `NP-TOOL-SHELL-001` to be **re-scoped or superseded**, because its F-01 still describes the retired 5-colour zone-slot scheme. A 3 mm re-loft is a CAD edit riding along with a re-scope that must happen anyway |
+| Re-lofting the bowl is *"a shell tooling change `NP-REV-SHELL-001` gates"* | **No tooling exists.** `NP-REV-SHELL-001` is *"DRAFT — open review; no item signed"*, and CLAUDE.md's header puts the whole programme in **pre-tooling design phase**. Worse for the argument: `OI-ART-01` already requires `NP-TOOL-SHELL-001` to be **re-scoped or superseded**, because its F-01 still describes the retired 5-colour zone-slot scheme. A 3 mm re-loft is a [CAD](GLOSSARY.md#cad) edit riding along with a re-scope that must happen anyway |
 | *"5-layer"* is **a published claim** | **Nothing is externally published.** `competitive-position.md`'s own source note says the copy *"should be re-verified before publication"*, and the shielding line already carries a ⚠ that two of its words are unearned. *"5-layer"* is an internal string in a design document |
 
 **And the third reason — compliance — was an inference, not a documented function.** Rev 2 argued the
@@ -782,7 +782,7 @@ first framed it.**
 
 **What is specified.** Nothing dimensional. `NP-HEX-ZM-001` §5.4a specifies the actuator
 *functionally* — a large easy-grip control, a **push/pull over-center lever throw (not a twist cam)**,
-low input force by mechanical advantage, one-handed, clear open/closed state, validated by HFE
+low input force by mechanical advantage, one-handed, clear open/closed state, validated by [HFE](GLOSSARY.md#hfe)
 formative against `RISK-22` — and `MECH-2` is still open on exactly this: *"Remaining: over-center
 lever-throw actuator … + per-module spring plungers, curvature span at 122 mm, low one-handed input
 force."*
@@ -805,7 +805,7 @@ together**, so:
 An over-center mechanism reacting against a compliant counterface has **degraded throw authority and
 a drifting over-center point** — foam compression set moves it over service life, across repeated
 bowl separations for module replacement. After deletion the counterface is **rigid Pd-polyester on
-mu-metal on CFRP**, which is what an over-center lever wants.
+mu-metal on [CFRP](GLOSSARY.md#cfrp)**, which is what an over-center lever wants.
 
 **The tolerance argument also runs backwards from how §8.2 Rev 2 put it.** The clamp load path runs
 from L1's outer face to the first rigid counterface on the outer bowl. Summing `NP-HELMET-GEOM-001`
@@ -913,7 +913,7 @@ the path); the "Recovered" column is unchanged. `check-cavity-q.ts --validate` p
 
 **Against `NP-THERM-COOL-001` §6.1's sealed-recirculation proposal** (0.231 → 0.067, recovery 0.164,
 requiring a motor inside the sealed cavity), **narrowing to 3 mm reaches ~70 % of the prize with no
-motor, no power draw, no moving part and no BOM line.** The two **interact rather than compose** — a
+motor, no power draw, no moving part and no [BOM](GLOSSARY.md#bom) line.** The two **interact rather than compose** — a
 narrower gap is a smaller volume at higher flow resistance to stir — so they must be **traded, not
 stacked**, and §6.1's 0.067 is not additive with anything here.
 
@@ -1026,7 +1026,7 @@ it urgent, because it is now the one thing left setting the Gap.**
 > **is** `OI-THCOOL-06`.
 
 **Nothing requires an inward projection.** The boss is a **standalone posterior-centre feature** on
-the occiput centreline (§5.3(c)), sited *"where the internal harness gathers near the occiput (Boa
+the occiput centreline (§5.3(c)), sited *"where the internal harness gathers near the occiput ([Boa](GLOSSARY.md#boa)
 arch / neck attach)"* — **the bulkiest part of the assembly, and the one place a local outward emboss
 disappears into hardware that is already there.**
 
@@ -1040,7 +1040,7 @@ disappears into hardware that is already there.**
 **The cost, and it is real.** The outer bowl carries the mu-metal, which §5.3(d) requires **unbroken**
 and which `hardware-detail.md` §4.3's **D3** makes load-bearing. **Mu-metal is annealed for
 permeability and loses it when work-hardened** — drawing it over a local dome is exactly that
-operation, and it cannot be re-annealed after lamination to PETG and CFRP.
+operation, and it cannot be re-annealed after lamination to [PETG](GLOSSARY.md#petg) and CFRP.
 
 **But that cost is largely already sunk, and the geometry argument survives it.** The boss is
 **already a penetration** — `NP-DRV-SHELL-002` §4.3 calls it *"one aperture"* and routes the whole
@@ -1101,15 +1101,15 @@ something else is in there.
 #### 8.7.1 The floor, from the package types the record actually names
 
 `NP-DRV-SHELL-002` §10.1 and `NP-HW-HUB-001` §8.1 name the parts by package, so their heights are
-JEDEC maxima rather than guesses:
+[JEDEC](GLOSSARY.md#jedec) maxima rather than guesses:
 
 | Part | Package | Max height |
 |---|---|---:|
-| STM32G071 cluster MCU | UFQFPN32 | 0.60 mm |
+| STM32G071 cluster [MCU](GLOSSARY.md#mcu) | UFQFPN32 | 0.60 mm |
 | PCA9548A I2C mux | TSSOP-24 | 1.20 mm |
 | 16:1 PD current mux (TMUX1308-class) | TSSOP | 1.20 mm |
-| Zero-drift TIA op-amp (MCP6V51 / OPA378-class) | SOT-23-5 | **1.45 mm ← tallest** |
-| ~400 pull-ups, straps, decoupling, ESD | 0402 / 0603 | 0.55 mm |
+| Zero-drift [TIA](GLOSSARY.md#tia) op-amp (MCP6V51 / OPA378-class) | SOT-23-5 | **1.45 mm ← tallest** |
+| ~400 pull-ups, straps, decoupling, [ESD](GLOSSARY.md#esd) | 0402 / 0603 | 0.55 mm |
 
 **Closed-state stack. Two of the three terms are now decisions rather than assumptions** —
 `PCB-1` and `PLATE-1`, both principal direction 2026-09-21:
@@ -1267,7 +1267,7 @@ a consistent 40 mm hex lattice.
 > |---|---|
 > | Worst-case curvature mismatch at W = 40 | **1.04 mm** |
 > | Typical, over most of the vault | **~0.25 mm** |
-> | Absorbed by | **the PDMS window standoff + a ≤0.8 mm compliant gasket** |
+> | Absorbed by | **the [PDMS](GLOSSARY.md#pdms) window standoff + a ≤0.8 mm compliant gasket** |
 >
 > **So the mismatch is taken up RADIALLY at L0, not in-plane as gap width.** There is no uncounted
 > free clearance: the quantity exists, is small, is bounded, and has a named home.
@@ -1354,7 +1354,7 @@ Stated explicitly, because an analysis with a clean answer is easy to over-read.
 | ID | Item | Owner | Blocking? |
 |----|------|-------|-----------|
 | **`OI-EMCCAV-01`** | **Measure the ADS1299's EMIRR at 420 MHz – 3 GHz.** §5.1's 60 dB is the softest input in this document and `REQ-CAV-01` moves decade-for-decade with it. Bench measurement on a part in hand. **Rev 19 (GitHub #398): procedure written — `NP-EMC-EMIRR-001` Rev 1 (DRAFT, never run); sensitivity stated in §5.4 (head margin holds to EMIRR 36.4 dB; Layer 4 adds 0.001 dB with the head at any EMIRR). MEASUREMENT PENDING** — closes when a measured curve is recorded and §5.1 / `check-cavity-q.ts` are re-derived from it | EE Lead | No — bounds `REQ-CAV-01` |
-| ~~**`OI-EMCCAV-02`**~~ | ~~`RISK-SINK-03` narrowed, not cleared: the exterior spreader cannot affect cavity Q, so `OI-SINK-01`'s EMF clearance reduces to **ELF eddy loading of the Helmholtz actuator** + external RF. Re-scope the item to those two mechanisms~~ **✅ CLOSED 2026-09-24 (Rev 20, GitHub #399) — the re-scope is done; `OI-SINK-01` is narrowed, NOT cleared, and stays BLOCKING.** `NP-THERM-SINK-001` Rev 2 §7.1 rewrites `RISK-SINK-03` to exactly the two mechanisms and drops cavity behaviour. **(1) Helmholtz eddy loading — cleared at first order:** thin-shell dipole mode, `τ₁ = μ₀Ga/3`; at `a ≤ 0.15 m` and a film bounded at `G ≤ 250 S` (oriented-graphite ceiling — no σ is in the record), the film moves the coil-drive → field transfer by **ε ≤ 0.041 at 300 Hz** (0.0083 at 60 Hz), against `NP-THERM-BOWL-001` §5.2's active-loop share (10 / ~20 / 30 dB): clears the 20 dB mid share across the ELF band and the 30 dB top share up to ~230 Hz with no calibration or L2 credit; the top share above ~230 Hz rests on `REQ-EMI-11`'s calibration resolving phase; bench confirmation `EMF-1-SINK-1`. **(2) External RF — narrowed:** cannot degrade the continuous area; **open at the film's terminations**, where a floating sheet meets the apertures that set the floor — bench step **`EMF-1-SINK-2`** on the `EMF-1` fixture, bare vs. film-fitted to 6 GHz, same range as `EMF-1a`. Scoping also found the film would cover the §4.3 TMS window (`RISK-SINK-07`, `OI-SINK-09`) and split the ingress half out as `RISK-SINK-06` | EMC + Thermal | ~~No — narrows a **BLOCKING** item~~ **CLOSED** — residue carried by `OI-SINK-01` (BLOCKING) and `OI-SINK-09` |
+| ~~**`OI-EMCCAV-02`**~~ | ~~`RISK-SINK-03` narrowed, not cleared: the exterior spreader cannot affect cavity Q, so `OI-SINK-01`'s EMF clearance reduces to **ELF eddy loading of the Helmholtz actuator** + external RF. Re-scope the item to those two mechanisms~~ **✅ CLOSED 2026-09-24 (Rev 20, GitHub #399) — the re-scope is done; `OI-SINK-01` is narrowed, NOT cleared, and stays BLOCKING.** `NP-THERM-SINK-001` Rev 2 §7.1 rewrites `RISK-SINK-03` to exactly the two mechanisms and drops cavity behaviour. **(1) Helmholtz eddy loading — cleared at first order:** thin-shell dipole mode, `τ₁ = μ₀Ga/3`; at `a ≤ 0.15 m` and a film bounded at `G ≤ 250 S` (oriented-graphite ceiling — no σ is in the record), the film moves the coil-drive → field transfer by **ε ≤ 0.041 at 300 Hz** (0.0083 at 60 Hz), against `NP-THERM-BOWL-001` §5.2's active-loop share (10 / ~20 / 30 dB): clears the 20 dB mid share across the ELF band and the 30 dB top share up to ~230 Hz with no calibration or L2 credit; the top share above ~230 Hz rests on `REQ-EMI-11`'s calibration resolving phase; bench confirmation `EMF-1-SINK-1`. **(2) External RF — narrowed:** cannot degrade the continuous area; **open at the film's terminations**, where a floating sheet meets the apertures that set the floor — bench step **`EMF-1-SINK-2`** on the `EMF-1` fixture, bare vs. film-fitted to 6 GHz, same range as `EMF-1a`. Scoping also found the film would cover the §4.3 [TMS](GLOSSARY.md#tms) window (`RISK-SINK-07`, `OI-SINK-09`) and split the ingress half out as `RISK-SINK-06` | EMC + Thermal | ~~No — narrows a **BLOCKING** item~~ **CLOSED** — residue carried by `OI-SINK-01` (BLOCKING) and `OI-SINK-09` |
 | ~~**`OI-EMCCAV-03`**~~ | **✅ CLOSED 2026-09-23 (Rev 15, GitHub #400) — the condition now lives on `OI-HUB-C19`'s own row** (`NP-HW-HUB-001` Rev 7, §11 and §7.4): siting the 15–20 V → 24 V boost inside the helmet envelope requires §4 (band) and §6 (the head meets `REQ-CAV-02`) to be re-derived **before the siting is accepted**, because a switching converter is an order of magnitude above anything in §3's table and Layer 4 is no longer present. **The record already decides the siting — Hub PCB, provisional (principal 2026-07-30), outside the envelope** — so nothing is re-derived today; the condition gates the one named alternative, the PAN. **§3.1 quantifies why it must gate:** §6's 23.6 dB margin survives a source up to +23.6 dB, and read as ×10 in field "an order of magnitude" leaves **3.6 dB**, inside the model's own uncertainty; the deleted station removes the only in-stack place a remedy could have gone. **What a PAN siting would need and the record lacks:** boost switching frequency, switch-node edge time, hot-loop area (all arrive with `OI-HUB-C19`'s part selection), and an amplitude for §3's controller edges | EE Lead + EMC | **Gate carried by `OI-HUB-C19`** — gates any re-siting of the boost |
 | **`OI-EMCCAV-04`** | Add `EMF-1a`–`EMF-1d` (§7) to the `EMF-1` fixture's test plan. Four sweeps on a fixture already committed. **✅ PLAN WRITTEN 2026-09-23 (Rev 18, GitHub #401): `NP-HEX-ZM-001` §5.6.1**, re-stated against the as-designed stack, with each sweep's pass criterion traced to `REQ-CAV-01` / `REQ-CAV-02`, and `EMF-1a`/`EMF-1b` swept to 6 GHz. **The one residual is DECIDED (principal direction 2026-09-24, PR #412):** the foam-fitted comparison is run, as `EMF-1f`, on a pre-re-loft article. ~~Gates §8.2's deletion~~ — ~~**Rev 2: no longer gating**, because §8.2 now recommends substitution, which does not depend on them.~~ **Corrected Rev 18:** not gating, because §8.2 was rewritten at Rev 3 to recommend **deletion**, the principal **took** it on 2026-09-23 (`REQ-CAV-04`, GitHub #391), and §6.1's result is structural, so these sweeps gate confidence, not the decision. They are what would let `REQ-CAV-04`'s justification be stated as *measured*; **sweep `EMF-1a` to 6 GHz** for `OI-EMCCAV-06` (done: `EMF-1a` and `EMF-1b` both run to 6 GHz) | EMC | No. **Plan written Rev 18**, including `EMF-1f` |
 | ~~**`OI-EMCCAV-06`**~~ | **✅ WORKED ANALYTICALLY 2026-09-24 (Rev 21, §6.5, GitHub #402). Bench confirmation remains.** External Wi-Fi 6E at 5.925–7.125 GHz, from a client at its FCC 20-51 EIRP ceiling (9.15 V/m at IEC 60601-1-2 Table 9's 0.3 m; 54.8 V/m bounding). The cavity is **overmoded** there (M ≈ 25), with composite Q **34–41** with the head in. So `REQ-CAV-02` is out of band and has no per-mode meaning, and the head bounds the field without removing it. `REQ-CAV-01`, applied as a screen, **holds** if the seam leaks only through §5.3a's discrete ≤ 2.5 mm apertures (16.0 dB margin; 0.5 dB at the bounding field). It **fails by 18.6 dB** if the bead is absent and the seam becomes a continuous slot. Layer 4 would have bought **2.0 dB**, so **the deletion verdict holds**, and the remedy is seam control (`OI-EMCCAV-16`–`-18`). **Residual, for the `EMF-1` plan's owner (`NP-HEX-ZM-001` §5.6.1, written to 6 GHz by GitHub #401):** extend `EMF-1a`/`EMF-1b`/`EMF-1f` to **7.125 GHz**, and add a head-phantom + module-field configuration to `EMF-1b`. The margins assume §5.1's 60 dB EMIRR (§6.5.5 item 5: break-even 44.0 dB at the reference field, 59.5 dB at the bounding field) | EMC | No — §6's scope is now bounded; the residual is `OI-EMCCAV-16`/`-17` |
@@ -1369,9 +1369,9 @@ Stated explicitly, because an analysis with a clean answer is easy to over-read.
 | **`OI-EMCCAV-12`** | **Gap-pad coverage is still capped — by an obstruction `completed-decisions.md` §221 never named.** §221 capped coverage at **22.7 %** on three keep-outs: cluster-clamp actuators, fluxgates, and bowl separation. **Two are now wrong** — the actuators are flush (`FLUSH-1`) and the fluxgates were never in the Gap (§8.6.1) — but §8.7 supplies a bigger one §221 missed: **the 18 cluster controller boards**. **§221's conclusion survives its reasoning being twice wrong**, which is worth saying plainly. Recomputing the cap needs the **cluster board footprint**, which `NP-DRV-SHELL-002` §3.2 does not give | ME + Thermal | No |
 | ~~**`OI-EMCCAV-10`**~~ | **✅ DIRECTION DECIDED 2026-09-20 by `BOSS-1`** (principal; `NP-HEX-ZM-001` §5.3(c)) — **the boss projects OUTWARD, as a local emboss at the occiput centreline, only as deep as the blind-mate stack requires.** §8.6.3 is retained as the rationale of record. **The Gap's last local constraint is gone** (`FLUSH-1` removed travel, §8.6.1 removed the fluxgates, `BOSS-1` removes the boss), leaving the closed lever footprint and the labyrinth lip — which re-scopes `OI-EMCCAV-09`. **The measurement half is not closed and is now `OI-THCOOL-06`**, reopened 2026-09-20 against the collar and **BLOCKING on MECH-1 cutting the boss** — `BOSS-1` is what turns it from advisable into needed. Two keep-outs ride with the decision: the emboss stays inside the existing Boa-arch / neck-attach volume, and it does not intersect a Helmholtz coil former (`NP-HELMET-GEOM-001` §174 — fixed geometry, calibration depends on it, and that calibration is **D1**) | ME (**`MECH-1`**) + EMC. **DIRECTION CLOSED** | Residual → `OI-THCOOL-06` |
 | **`OI-EMCCAV-11`** | **⚑ PARTLY RESOLVED 2026-09-23 (GitHub #404, §8.6.1 resolution note).** **Settled by the record:** the sensor **body** is on L1, inside the socket-wall + FPC-channel station, never in the Gap. This is stated once, in `NP-HEX-ZM-001` §5.3(c), and `NP-HELMET-GEOM-001` §2 and `NP-THERM-COOL-001` §6.9.1 now cite it. §221's stated reason is corrected by a dated entry in `completed-decisions.md`. **The Gap's contributor list is unchanged:** the fluxgates are off it under either keep-out reading. **Still open, as an EE decision:** (1) **is a planform keep-out needed?** No keep-out is specified anywhere, so the "likely reconciliation" this row once proposed is unsupported. Reading A (material rules suffice) and Reading B (a keep-out of radius *r_ko*, which the record cannot yet size) are in §8.6.1, with their consequences for gap-pad coverage (#405). (2) **Fit:** no fluxgate part is selected, so nobody has checked that a 3-axis sensor fits the 2.0–2.5 mm station. A gap-ward protrusion would reopen the contributor list locally | EE (keep-out, part) + ME (fit) | No — but #405's coverage cap waits on (1) |
-| ~~**`OI-EMCCAV-07`**~~ | **✅ ANSWERED 2026-09-23 by `NP-THERM-BOWL-001` (GitHub #403).** ~~Nobody has budgeted the heat that moves when this station is re-specified.~~ **The heat barely moves.** The BN-boss via runs **in parallel** with the station between junction and bowl, so 0.410 → 0.335 shifts the bowl by **0.002 K** and the admissible drive by **< 0.01 W**. At the CLAUDE.md §4.5 peaks taken literally the coils reach 44–46 °C (T1) and 53–54 °C (T2), but every such row is face-inadmissible. **Under the face-42 °C governor the coil holds ~42 °C at 25 and 35 °C ambient, and 43.1 °C at +50 °C** with PBM blocked. **The residual is a drift question, not a heat question**, and it moves to that document's open items. **`OI-THBOWL-01`** covers the coil drive topology: under voltage mode copper moves the `REQ-EMI-11` gain 3.9 % per session and 19.5 % across the envelope (a 14.2 dB feed-forward ceiling); current mode is immune at first order. **`OI-THBOWL-02`**: `REQ-EMI-11` has no temperature trigger. `NP-ENV-OPRANGE-001` §2's SOFT designation stands | Thermal + EE Lead | — (answered; residual → `OI-THBOWL-01…05`) |
+| ~~**`OI-EMCCAV-07`**~~ | **✅ ANSWERED 2026-09-23 by `NP-THERM-BOWL-001` (GitHub #403).** ~~Nobody has budgeted the heat that moves when this station is re-specified.~~ **The heat barely moves.** The BN-boss via runs **in parallel** with the station between junction and bowl, so 0.410 → 0.335 shifts the bowl by **0.002 K** and the admissible drive by **< 0.01 W**. At the CLAUDE.md §4.5 peaks taken literally the coils reach 44–46 °C (T1) and 53–54 °C (T2), but every such row is face-inadmissible. **Under the face-42 °C governor the coil holds ~42 °C at 25 and 35 °C ambient, and 43.1 °C at +50 °C** with [PBM](GLOSSARY.md#pbm) blocked. **The residual is a drift question, not a heat question**, and it moves to that document's [open items](GLOSSARY.md#open-item). **`OI-THBOWL-01`** covers the coil drive topology: under voltage mode copper moves the `REQ-EMI-11` gain 3.9 % per session and 19.5 % across the envelope (a 14.2 dB feed-forward ceiling); current mode is immune at first order. **`OI-THBOWL-02`**: `REQ-EMI-11` has no temperature trigger. `NP-ENV-OPRANGE-001` §2's SOFT designation stands | Thermal + EE Lead | — (answered; residual → `OI-THBOWL-01…05`) |
 | ~~`OI-EMCCAV-07` (original text)~~ | ~~**Nobody has budgeted the heat that moves when this station is re-specified.** Lowering outward resistance puts more heat into the **outer bowl**, which carries the mu-metal and the Helmholtz coils. `NP-ENV-OPRANGE-001` §2 already makes the cancellation envelope **SOFT** on temperature drift, and `REQ-EMI-11` calibrates a coil-drive→field transfer that moves with coil resistance. Applies to the substitution as much as to a deletion~~ | ~~Thermal + EE Lead~~ | ~~No — but it is a **new** coupling~~ |
-| **`OI-EMCCAV-05`** | ~~**`IEC 60601-1-2` is still absent from `regulatory-strategy.md` §8.**~~ **NARROWED 2026-12-10: §8's T1 required-standards line now names `IEC 60601-1-2` (`OI-BIBEMF-04`, first half). Left: no design input carries it.** §5.3 leans on Part 15B, which *is* in the record via `DI-REG-05`, but `NP-DT-001` has no row for `IEC 60601-1-2`, so the immunity half of this analysis still has no design input behind it. Same gap `OI-BIBEMF-04` raises from the Layer 2 side | Regulatory | No — but two documents now depend on it |
+| **`OI-EMCCAV-05`** | ~~**`IEC 60601-1-2` is still absent from `regulatory-strategy.md` §8.**~~ **NARROWED 2026-12-10: §8's T1 required-standards line now names `IEC 60601-1-2` (`OI-BIBEMF-04`, first half). Left: no [design input](GLOSSARY.md#design-input) carries it.** §5.3 leans on Part 15B, which *is* in the record via `DI-REG-05`, but `NP-DT-001` has no row for `IEC 60601-1-2`, so the immunity half of this analysis still has no design input behind it. Same gap `OI-BIBEMF-04` raises from the Layer 2 side | Regulatory | No — but two documents now depend on it |
 
 ---
 

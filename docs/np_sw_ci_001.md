@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 66
+**Revision:** 67
 
-**Date:** 2026-12-14
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -16,7 +16,7 @@
 
 **Approved By:** — (DRAFT, not approved)
 
-**References:** NP-SW-001 Rev 3 (Software Development Plan, incl. §9.4 MCUX SDK SOUP entry), NP-SOUP-CMSIS-001 Rev 1 (Class C CMSIS anomaly evaluation, §7.1.2), NP-FW-EMMC-001 Rev 1 (bootloader boot sequence), NP-FW-CVNS-001 Rev 1 (safety MCU interlock), `.github/workflows/firmware-host-tests.yml` (retired 2026-08-08, Phase 0 — see §6.1)
+**References:** [NP-SW-001](np_sw_001.md) Rev 3 (Software Development Plan, incl. §9.4 MCUX SDK SOUP entry), [NP-SOUP-CMSIS-001](np_soup_cmsis_001.md) Rev 1 (Class C CMSIS anomaly evaluation, §7.1.2), [NP-FW-EMMC-001](np_fw_emmc_001.docx) Rev 1 (bootloader boot sequence), [NP-FW-CVNS-001](np_fw_cvns_001.md) Rev 1 (safety MCU interlock), `.github/workflows/firmware-host-tests.yml` (retired 2026-08-08, Phase 0 — see §6.1)
 
 **Related Issues:** PR #250 (workflow least-privilege pass — where this gap was found), PR #592 (last-green diff base, §6.15)
 
@@ -116,9 +116,9 @@ Rev 9 (2026-08-11) — **phase 7 complete; Defect E CLOSED; OI-SWCI-17 and OI-SW
 
 ---
 
-> **⚠ DRAFT — not a baselined verification plan.** The three workflows in §5/§5.5 landed in phase 0 (§6.1), the bootloader's C-runtime defect closed in phase 1 (§6.2), its OCRAM over-subscription closed in phase 2 (§6.3), the bootloader leg was promoted out of `continue-on-error` in phase 3 (§6.4), the safety MCU's missing device headers closed in phase 4 (§6.5), the main-firmware defect closed and its leg was promoted in phase 5 (§6.6), the required-check ruleset was applied in phase 6 (§6.7), and **the SW-01 platform layer landed in phase 7 (§4.4.2), making the Class C image link for the first time.**
+> **⚠ DRAFT — not a baselined verification plan.** The three workflows in §5/§5.5 landed in phase 0 (§6.1), the bootloader's C-runtime defect closed in phase 1 (§6.2), its [OCRAM](GLOSSARY.md#ocram) over-subscription closed in phase 2 (§6.3), the bootloader leg was promoted out of `continue-on-error` in phase 3 (§6.4), the [safety MCU](GLOSSARY.md#safety-mcu)'s missing device headers closed in phase 4 (§6.5), the main-firmware defect closed and its leg was promoted in phase 5 (§6.6), the required-check ruleset was applied in phase 6 (§6.7), and **the [SW-01](GLOSSARY.md#sw-01-sw-02-sw-03-sw-04) platform layer landed in phase 7 (§4.4.2), making the Class C image link for the first time.**
 >
-> §4 records **six** independent blocking defects: **A, B, C, D, E and F are all closed as of phase 7**, and §4.8 adds two more that no compile-only check could have found — `np_crypto` and `np_ota_state` targeting **ARMv4T soft-float** rather than Cortex-M7, and a `np_application` consumer that two CMakeLists described contradictorily and neither of which existed. Both were found by the first SW-02 link, at phase 8, and both are closed. The bootloader configures and links cleanly (`rc=0`, OCRAM 100.00%). The safety MCU **compiles** for STM32G071 — now 18 Class C translation units, 0 errors, 0 warnings — and **links**: `np_safety_mcu.elf` is a real artifact (54,140 B; 35,960 B flash = 27.4 %; 824 B SRAM = 2.2 %; **0** undefined `np_hal_*`, down from 24), and the CI leg gates the link with an asserted size report (§4.4.2). Closing Defect E exposed a **second** link blocker behind it — the `.fault_latch` section could not link at all — which is the §4.7 lesson in miniature: a defect that nothing can observe is not thereby absent. **Read the closure narrowly.** It means the image links and its unit tests pass. It does **not** mean the platform layer is validated: no hardware exists, nothing has been measured on silicon, and the NTC pin map and the whole impedance analog front end are declared placeholders (OI-SWCI-27..34). The main-firmware super-project builds clean as of phase 5 — `rc=0`, 0 errors, 0 warnings, 0 unresolved symbols — but **SW-02 still has no executable target, so its link remains unverified and unverifiable** (§4.7, OI-SWCI-21, phase 8); that row did not move with SW-01's.
+> §4 records **six** independent blocking defects: **A, B, C, D, E and F are all closed as of phase 7**, and §4.8 adds two more that no compile-only check could have found — `np_crypto` and `np_ota_state` targeting **ARMv4T soft-float** rather than [Cortex-M7](GLOSSARY.md#cortex-m), and a `np_application` consumer that two CMakeLists described contradictorily and neither of which existed. Both were found by the first SW-02 link, at phase 8, and both are closed. The bootloader configures and links cleanly (`rc=0`, OCRAM 100.00%). The safety MCU **compiles** for [STM32G071](GLOSSARY.md#stm32g071) — now 18 Class C translation units, 0 errors, 0 warnings — and **links**: `np_safety_mcu.elf` is a real artifact (54,140 B; 35,960 B flash = 27.4 %; 824 B [SRAM](GLOSSARY.md#sram) = 2.2 %; **0** undefined `np_hal_*`, down from 24), and the CI leg gates the link with an asserted size report (§4.4.2). Closing Defect E exposed a **second** link blocker behind it — the `.fault_latch` section could not link at all — which is the §4.7 lesson in miniature: a defect that nothing can observe is not thereby absent. **Read the closure narrowly.** It means the image links and its unit tests pass. It does **not** mean the platform layer is validated: no hardware exists, nothing has been measured on silicon, and the [NTC](GLOSSARY.md#ntc) pin map and the whole impedance [analog front end](GLOSSARY.md#afe) are declared placeholders (OI-SWCI-27..34). The main-firmware super-project builds clean as of phase 5 — `rc=0`, 0 errors, 0 warnings, 0 unresolved symbols — but **SW-02 still has no executable target, so its link remains unverified and unverifiable** (§4.7, OI-SWCI-21, phase 8); that row did not move with SW-01's.
 >
 > **As of phase 5 no cross-compile leg carries `continue-on-error`.** All four are gating; the main-firmware leg was the last promoted.
 >
@@ -126,9 +126,9 @@ Rev 9 (2026-08-11) — **phase 7 complete; Defect E CLOSED; OI-SWCI-17 and OI-SW
 
 ## 1. Purpose and scope
 
-This plan covers **build verification for the cross-compiled firmware targets** — that the NeurOne firmware compiles and links for the hardware it ships on. It is a software-verification activity under NP-SW-001.
+This plan covers **build verification for the cross-compiled firmware targets** — that the [NeurOne](GLOSSARY.md#neurone) firmware compiles and links for the hardware it ships on. It is a software-verification activity under NP-SW-001.
 
-In scope: the i.MX RT1062 main-processor firmware (SW-02 Class B), the STM32G071 safety MCU firmware (SW-01 Class C), and the dual-bank OTA bootloader.
+In scope: the [i.MX RT1062](GLOSSARY.md#imx-rt1062) main-processor firmware (SW-02 Class B), the STM32G071 safety MCU firmware (SW-01 Class C), and the dual-bank [OTA](GLOSSARY.md#ota) bootloader.
 
 Out of scope: flashing, on-target execution, and hardware-in-the-loop testing. This plan verifies that the firmware **builds**, nothing more. Host-native unit testing is not restated here — as of Phase 0 it lives in the `host-tests` job of each of the two scoped workflows, absorbed from the retired `firmware-host-tests.yml` (§5.0.1, §6.1).
 
@@ -140,7 +140,7 @@ The repository has one firmware workflow, `.github/workflows/firmware-host-tests
 
 1. **The test branch returns before the cross-compiled tree.** `firmware/CMakeLists.txt` lines 122–242 are the `if(NP_BUILD_TESTS)` branch, and it ends in `return()`. Every `add_subdirectory()` below line 243 — the whole cross-compiled tree — is unreachable in the CI configuration.
 
-2. **The safety MCU is a separate project.** `firmware/safety_mcu/CMakeLists.txt` declares `project(np_safety_mcu C ASM)` with its own toolchain file (`firmware/cmake/stm32g071.cmake`). Its cross-compile is built by no workflow. This is the **Class C** software that owns every stimulation enable GPIO.
+2. **The safety MCU is a separate project.** `firmware/safety_mcu/CMakeLists.txt` declares `project(np_safety_mcu C ASM)` with its own toolchain file (`firmware/cmake/stm32g071.cmake`). Its cross-compile is built by no workflow. This is the **Class C** software that owns every stimulation enable [GPIO](GLOSSARY.md#gpio).
 
 3. **Two modules have no CI at all.** `firmware/bootloader` and `firmware/hrv_biofeedback` are reachable only through the cross-compiled path. They are correctly absent from the host-test workflow's `paths:` filter — that workflow could not build them even if triggered — which means nothing anywhere builds them.
 
@@ -148,7 +148,7 @@ Point 3 is worth stating precisely, because an audit that greps every `add_subdi
 
 ## 3. Method
 
-Cross-compile run locally, macOS, ARM GNU Toolchain 14.2.1 (satisfies the `NP_ARM_GCC_MIN_VERSION 12.3` gate in `firmware/cmake/arm-none-eabi.cmake`). Exit codes captured directly from each command rather than through a pipe — `cmd | tail` reports the exit status of `tail`, which masked a failure on the first attempt and would mask it again in any CI step written that way.
+Cross-compile run locally, macOS, [ARM](GLOSSARY.md#arm) GNU Toolchain 14.2.1 (satisfies the `NP_ARM_GCC_MIN_VERSION 12.3` gate in `firmware/cmake/arm-none-eabi.cmake`). Exit codes captured directly from each command rather than through a pipe — `cmd | tail` reports the exit status of `tail`, which masked a failure on the first attempt and would mask it again in any CI step written that way.
 
 Four configurations were built: the three cross-compiled targets, plus the host-test build as a control.
 
@@ -182,9 +182,9 @@ firmware/safety_mcu/include/np_safety_config.h:52:33:
   error: 'GPIOB' undeclared (first use in this function)
 ```
 
-`np_safety_config.h` maps the stimulation enable lines to CMSIS device symbols (`GPIOA`, `GPIOB`) that nothing in-tree defines. The STM32G0 CMSIS/HAL headers are not vendored. The Class C firmware therefore does not compile for its target in a clean checkout.
+`np_safety_config.h` maps the stimulation enable lines to [CMSIS](GLOSSARY.md#cmsis) device symbols (`GPIOA`, `GPIOB`) that nothing in-tree defines. The STM32G0 CMSIS/HAL headers are not vendored. The Class C firmware therefore does not compile for its target in a clean checkout.
 
-**Resolution (2026-08-09, phase 4): CMSIS device headers vendored; the HAL is not.** Two SOUP components, two upstreams, two licences, two records: ARM CMSIS-Core(M) 5.6.0 from CMSIS_5 tag `5.9.0` in `firmware/vendor/cmsis_core/`, and ST CMSIS-Device STM32G0 `v1.4.5` in `firmware/vendor/cmsis_device_g0/`. Both Apache-2.0, both header-only, eight files in total, both with `VERSION` records carrying per-file provenance and SHA-256. `np_safety_config.h` now includes `stm32g0xx.h`, gated on `STM32G071xx` so the host-test build — which never compiles `np_gpio_mgr.c`, the sole consumer of the peripheral macros — is untouched. **This closes OI-SWCI-06 in favour of device headers only**, and the IEC 62304 §7.1.2 anomaly evaluation the Class C classification demands is recorded in NP-SOUP-CMSIS-001 Rev 1. Measured: 4 errors → **0**, all 10 Class C translation units compile, 0 warnings. See §6.5.
+**Resolution (2026-08-09, phase 4): CMSIS device headers vendored; the [HAL](GLOSSARY.md#hal) is not.** Two [SOUP](GLOSSARY.md#soup) components, two upstreams, two licences, two records: ARM CMSIS-Core(M) 5.6.0 from CMSIS_5 tag `5.9.0` in `firmware/vendor/cmsis_core/`, and ST CMSIS-Device STM32G0 `v1.4.5` in `firmware/vendor/cmsis_device_g0/`. Both Apache-2.0, both header-only, eight files in total, both with `VERSION` records carrying per-file provenance and [SHA-256](GLOSSARY.md#sha-256). `np_safety_config.h` now includes `stm32g0xx.h`, gated on `STM32G071xx` so the host-test build — which never compiles `np_gpio_mgr.c`, the sole consumer of the peripheral macros — is untouched. **This closes OI-SWCI-06 in favour of device headers only**, and the [IEC 62304](GLOSSARY.md#iec-62304) §7.1.2 anomaly evaluation the Class C classification demands is recorded in NP-SOUP-CMSIS-001 Rev 1. Measured: 4 errors → **0**, all 10 Class C translation units compile, 0 warnings. See §6.5.
 
 **Two corrections to the framing this defect was investigated under, both recorded because they changed the work:**
 
@@ -206,7 +206,7 @@ Note this is consistent with the design intent recorded for `np_signature.c` in 
 
 This is not a defect in the freestanding configuration. A freestanding C implementation is *required* to supply `memcpy`, `memmove`, `memset` and `memcmp`; the compiler emits calls to them for aggregate assignment and array initialisation, and `-ffreestanding -fno-builtin` do not change that — those flags stop GCC assuming library *semantics* for calls the programmer writes, not GCC emitting these four. Providing them is conformance, not a workaround.
 
-**Resolution (2026-08-09, phase 1): implemented in the bootloader.** `firmware/bootloader/src/np_mem.c` defines `np_memcpy`/`np_memset`, with the ABI names attached by `__attribute__((alias(...)))` so the shipped symbol and the host-tested symbol are one address rather than two copies. Byte-at-a-time, no alignment assumption — `load_and_jump()` stages an image whose Ed25519 signature has *already* been checked, so a subtly wrong copy corrupts it undetectably; the largest copy through these functions is 256 bytes, so there is nothing to buy with a word-at-a-time path and three extra chances to be wrong. `memcpy` is deliberately not overlap-safe: a caller needing that is itself the defect.
+**Resolution (2026-08-09, phase 1): implemented in the bootloader.** `firmware/bootloader/src/np_mem.c` defines `np_memcpy`/`np_memset`, with the [ABI](GLOSSARY.md#abi) names attached by `__attribute__((alias(...)))` so the shipped symbol and the host-tested symbol are one address rather than two copies. Byte-at-a-time, no alignment assumption — `load_and_jump()` stages an image whose [Ed25519](GLOSSARY.md#ed25519) signature has *already* been checked, so a subtly wrong copy corrupts it undetectably; the largest copy through these functions is 256 bytes, so there is nothing to buy with a word-at-a-time path and three extra chances to be wrong. `memcpy` is deliberately not overlap-safe: a caller needing that is itself the defect.
 
 Only those two. `memmove` and `memcmp` are not implemented — they are not unresolved today, and CI will say so if that changes.
 
@@ -289,11 +289,11 @@ np_session_sig.c:(.text.np_session_sig_init+0x8): undefined reference to `np_hal
   → 24 distinct np_hal_* symbols, 34 references
 ```
 
-The full set spans GPIO (`np_hal_gpio_init`, `np_hal_gpio_write_pin`), timebase (`np_hal_get_tick_ms`, `np_hal_systick_init`), clock (`np_hal_clock_init`), SPI slave (8 symbols), ADC (`np_hal_adc_init`, `np_hal_adc_read_channel`), TIM2 capture (`np_hal_tim2_init`, `np_hal_tim2_get_capture`), the R-peak edge pair, impedance (4 symbols), and OTP (`np_hal_otp_read_pubkey`).
+The full set spans GPIO (`np_hal_gpio_init`, `np_hal_gpio_write_pin`), timebase (`np_hal_get_tick_ms`, `np_hal_systick_init`), clock (`np_hal_clock_init`), [SPI](GLOSSARY.md#spi) slave (8 symbols), [ADC](GLOSSARY.md#adc) (`np_hal_adc_init`, `np_hal_adc_read_channel`), TIM2 capture (`np_hal_tim2_init`, `np_hal_tim2_get_capture`), the R-peak edge pair, impedance (4 symbols), and [OTP](GLOSSARY.md#otp) (`np_hal_otp_read_pubkey`).
 
 **This is not something CMSIS vendoring can fix, and it is not the ST HAL.** The `np_` prefix is the giveaway: these are NeurOne-authored abstractions, declared `extern` at the top of each module. They are **defined only as test doubles inside the six Class C host-test files** — which is exactly why the host suite has always been green while the target image has never existed. Vendoring the full ST HAL, as phase 4's original wording ("Vendor STM32G0 CMSIS/HAL") anticipated, would not have defined a single one of them; the plan's phase-4 criterion was written without knowledge of this defect.
 
-The gap is acknowledged in-tree, if obliquely: `firmware/safety_mcu/CMakeLists.txt` carries `-Wno-unused-parameter  # remove after HAL stubs filled in`. It also matches an established repository pattern — OI-ZA-01..04, OI-HRV-01..05, OI-PBM-01..08, OI-CVNS-01, OI-ANON-AES-01..05 are all "platform HAL stubs pending". SW-01 simply had no such open item until now.
+The gap is acknowledged in-tree, if obliquely: `firmware/safety_mcu/CMakeLists.txt` carries `-Wno-unused-parameter  # remove after HAL stubs filled in`. It also matches an established repository pattern — OI-ZA-01..04, OI-HRV-01..05, OI-PBM-01..08, OI-CVNS-01, OI-ANON-AES-01..05 are all "platform HAL stubs pending". SW-01 simply had no such [open item](GLOSSARY.md#open-item) until now.
 
 **Not fixed here, and deliberately so.** These are the STM32G071 register drivers for stimulation GPIO, ADC, SPI and timers in **Class C** software. Writing them speculatively, without design review or bench validation, to make a CI leg go green would invert the purpose of the gate. Raised as **OI-SWCI-17**, and it is what phase 4's exit criterion had to be corrected around (§6).
 
@@ -317,11 +317,11 @@ The gap is acknowledged in-tree, if obliquely: `firmware/safety_mcu/CMakeLists.t
 
 **A second, independent link blocker was hiding behind Defect E.** The linker script's `.fault_latch` section could not link at all: `. = _fault_latch_start;` *inside* an output section that also carries `>SRAM` makes `ld` compute the section's size from the location-counter delta, so a 64-byte region read as `region 'SRAM' overflowed by 536870984 bytes`. Nothing had ever observed it because nothing had ever reached the linker script — Defect E stopped the build at symbol resolution, upstream. **Supplying the platform layer would not, by itself, have produced an image.** Fixed by moving the address to the output-section line (`.fault_latch _fault_latch_start (NOLOAD) :`), which sets the VMA without touching the size calculation. Placement and semantics are unchanged and verified by `nm`: the latch object lands at `0x20008FC0` = `ORIGIN(SRAM) + LENGTH(SRAM) - 64`. This is the §4.7 / OI-SWCI-21 lesson in its sharpest form — a defect that cannot be observed is not thereby absent, and closing the visible one is how the next one becomes visible.
 
-**A third defect, in the restored CI step itself.** CMake gives a cross-compiled executable no suffix, so this target produced a file named `np_safety_mcu` while every document called it `np_safety_mcu.elf`. The image-size step phase 4 deleted was `find … -name '*.elf' | xargs -r arm-none-eabi-size`, and `find` matching nothing piped to `xargs -r` **exits 0** — restoring it verbatim would have restored precisely the "always passes while proving nothing" step §6 refused to leave in place. Fixed on both sides: `SUFFIX ".elf"` on the target, *and* an explicit file-count assertion in the workflow. Either alone would have been a single point of silent failure. **The same latent defect is still live on the Class B leg** — `np_bootloader` sets no suffix either, so `firmware-cross-build.yml`'s `Report image size` step has been reporting on zero files since it was written (**OI-SWCI-35**).
+**A third defect, in the restored CI step itself.** [CMake](GLOSSARY.md#cmake) gives a cross-compiled executable no suffix, so this target produced a file named `np_safety_mcu` while every document called it `np_safety_mcu.elf`. The image-size step phase 4 deleted was `find … -name '*.elf' | xargs -r arm-none-eabi-size`, and `find` matching nothing piped to `xargs -r` **exits 0** — restoring it verbatim would have restored precisely the "always passes while proving nothing" step §6 refused to leave in place. Fixed on both sides: `SUFFIX ".elf"` on the target, *and* an explicit file-count assertion in the workflow. Either alone would have been a single point of silent failure. **The same latent defect is still live on the Class B leg** — `np_bootloader` sets no suffix either, so `firmware-cross-build.yml`'s `Report image size` step has been reporting on zero files since it was written (**OI-SWCI-35**).
 
 **Ten open contract questions, resolved or explicitly carried.** §4.4.1 listed ten things "not knowable from anything in this repository". Seven are answered in the driver that owns each, with reasoning recorded at the decision: bounded blocking/WCET (~10.8 µs per ADC conversion, ≈65 µs per 10 ms thermal sweep); `np_hal_get_tick_ms` torn-read safety (ARMv6-M guarantees single-copy atomicity for aligned 32-bit access — no masking needed, and this is why the counter is 32-bit and not 64-bit); out-of-range arguments (fail-safe per consumer); the impedance settling interval (**the HAL owns it**); capture before the first edge (zero); the `int state` domain (**non-zero = HIGH = disabled**, the safe half of the ambiguity on an active-LOW line); and SPI arrival semantics (per-type holding buffers, newest-wins, bad lengths counted and discarded). Question 8 (OTP failure signalling) is not fixable without a signature change, which phase 7 must not make. Question 9 (`np_hal_spi_send_frame`'s disposition) stays open as a protocol question, but the symbol is now **bound by a definition**, closing the "verified by nothing" gap §4.4.1 recorded. Question 10 is half-closed — see below.
 
-**The reset-window hazard was real, and is the most consequential thing phase 7 found.** §4.4.1 recorded the header's note that between `np_hal_gpio_init()` and `np_gpio_mgr_init()` the enable lines are held disabled "by external pull-ups alone". Writing the driver showed that is not what the literal contract produces. At reset `ODR` is 0; switching `MODER` to output with `ODR` still 0 **drives the pin LOW**, which on an active-LOW line is a hard ENABLE on all ten channels until `np_gpio_mgr_init()` runs. An open-drain output at `ODR=0` sinks against the pull-up and wins. The driver therefore presets every enable HIGH via `BSRR` *before* switching `MODER`, a deliberate and documented deviation from "direction only" that does not change the logical state the header describes. The firmware-created window is gone; the silicon window between the power rail rising and the first instruction is a pull-up sizing question for the PCB review (**OI-SWCI-27**).
+**The reset-window hazard was real, and is the most consequential thing phase 7 found.** §4.4.1 recorded the header's note that between `np_hal_gpio_init()` and `np_gpio_mgr_init()` the enable lines are held disabled "by external pull-ups alone". Writing the driver showed that is not what the literal contract produces. At reset `ODR` is 0; switching `MODER` to output with `ODR` still 0 **drives the pin LOW**, which on an active-LOW line is a hard ENABLE on all ten channels until `np_gpio_mgr_init()` runs. An open-drain output at `ODR=0` sinks against the pull-up and wins. The driver therefore presets every enable HIGH via `BSRR` *before* switching `MODER`, a deliberate and documented deviation from "direction only" that does not change the logical state the header describes. The firmware-created window is gone; the silicon window between the power rail rising and the first instruction is a pull-up sizing question for the [PCB](GLOSSARY.md#pcb) review (**OI-SWCI-27**).
 
 **Behaviour is now tested, not just declared.** §4.4.1's stated limit — "the guarantee is ABI, not behaviour… a driver implementing `np_hal_gpio_write_pin()` with `1 = enabled` compiles clean, links clean, and inverts every stimulation enable line" — is the gap a linked image does *not* close. `np_hal_platform_tests` (the seventh Class C target) compiles the **real driver sources** against a plain-C register file and asserts on the register writes they perform. **Verified by mutation, not by inspection:**
 
@@ -367,7 +367,7 @@ Before, that mismatch compiled, linked, and passed every assertion, while the do
 
 **One symbol is bound by nothing.** `np_hal_spi_send_frame` has no call site and no test double, so unlike the other 24 its signature is checked by no consumer. "25 symbols single-sourced" is accurate about location and is 24-with-an-asterisk about verification. Annotated as such in the header.
 
-**What remains for Defect E.** Everything: there is no implementation of any of the 25. The header's banner says so in terms, names OI-SWCI-17, and states the target image has never linked. It also carries an explicit, itemised list of **ten contract questions that are not knowable from anything in this repository** — blocking behaviour and WCET bounds for every symbol, `np_hal_get_tick_ms` torn-read atomicity on a Cortex-M0+ with no LDREX, out-of-range argument behaviour, who owns the `NP_IMPEDANCE_TEST_MS` settling interval, `np_hal_tim2_get_capture` before the first capture, the `int state` domain on an active-LOW enable line, SPI frame arrival and buffering semantics, OTP read-failure signalling, `np_hal_spi_send_frame`'s disposition, and the reset-state pull-up guarantees. That list is design-review input, not decoration: guessing any of them produces firmware that links, compiles clean, and is wrong.
+**What remains for Defect E.** Everything: there is no implementation of any of the 25. The header's banner says so in terms, names OI-SWCI-17, and states the target image has never linked. It also carries an explicit, itemised list of **ten contract questions that are not knowable from anything in this repository** — blocking behaviour and [WCET](GLOSSARY.md#wcet) bounds for every symbol, `np_hal_get_tick_ms` torn-read atomicity on a Cortex-M0+ with no LDREX, out-of-range argument behaviour, who owns the `NP_IMPEDANCE_TEST_MS` settling interval, `np_hal_tim2_get_capture` before the first capture, the `int state` domain on an active-LOW enable line, SPI frame arrival and buffering semantics, OTP read-failure signalling, `np_hal_spi_send_frame`'s disposition, and the reset-state pull-up guarantees. That list is design-review input, not decoration: guessing any of them produces firmware that links, compiles clean, and is wrong.
 
 **`-Wno-unused-parameter`: measured, reported, left in place.** §4.4 cites it as the in-tree acknowledgement of the gap. Measured on this branch by deleting the line and rebuilding: `rc=0`, **zero** `unused-parameter` warnings, zero warnings of any kind. It suppresses nothing today, because it exists for HAL *implementations* — which do not exist and which the header refuses. The header does not let it narrow, because there is nothing to narrow: the flag is already dead. It is deliberately retained rather than removed, since phase 7's first partially-implemented driver is exactly when unused parameters appear; retiring it should be a phase-7 decision made with the drivers in hand, not a side effect of this change.
 
@@ -450,7 +450,7 @@ $ grep -c 'Linking C static library' build.log
 #   target_link_libraries(np_application PRIVATE np_hub_control)
 ```
 
-`np_application` does not exist in this repository. The same file says so again from the other direction at line 182: *"The MCUX SDK HAL is still provided by the parent application target."*
+`np_application` does not exist in this repository. The same file says so again from the other direction at line 182: *"The MCUX [SDK](GLOSSARY.md#sdk) HAL is still provided by the parent application target."*
 
 **The consequence for this plan is precise.** "Zero unresolved symbols" on the main-firmware leg is true, and it is **vacuous for SW-02** — no SW-02 link step runs, so nothing can be unresolved. SW-02 carries the same species of first-party HAL stub that Defect E records for SW-01: `np_mod_pbm_hal_pwm_set`, `np_mod_pbm_hal_ntc_read` and `np_mod_pbm_hal_pd_read` are declared `extern` at the top of `np_mod_pbm.c` (OI-PBM-HAL-01..03), alongside the OI-ZA-01..04, OI-HRV-01..05, OI-PBM-01..08, OI-CVNS-01 and OI-ANON-AES-01..05 families. **Defect E is visible only because SW-01 has an executable target; SW-02's equivalent gap is invisible for the opposite reason.** It is the same hazard behind a different symptom, and it does not become measurable until an application target exists.
 
@@ -554,8 +554,8 @@ Vendoring drivers for a caller that does not exist means guessing the subset, an
 is SOUP surface to justify.
 
 **No linker script, and this is the refusal worth recording.** Every MCUX linker script for this part
-places `.text` at `0x60002400` for execution in place from FlexSPI NOR flash. NeurOne has no FlexSPI
-application image: the bootloader reads the application out of an eMMC bank into OCRAM staging and
+places `.text` at `0x60002400` for [execution in place](GLOSSARY.md#xip) from [FlexSPI](GLOSSARY.md#flexspi) [NOR flash](GLOSSARY.md#nor-flash). NeurOne has no FlexSPI
+application image: the bootloader reads the application out of an [eMMC](GLOSSARY.md#emmc) bank into OCRAM staging and
 jumps through the vector table it finds there. A vendored script that puts the image at
 `0x60000000` is not a starting point to adapt — it is a plausible-looking file that would place the
 image somewhere the bootloader never looks. `firmware/application/linker/app_imxrt1062.ld` is
@@ -600,8 +600,8 @@ interrupts and spins.
 
 **Why not drivers.** §4.4's argument holds harder here than it did on SW-01. The hub
 cluster-controller fan-out these seams would drive is unimplemented and carries nineteen open items
-(OI-HUB-C01..C19); the hex-tile emitters the PBM seams would modulate are not selected
-(OI-HEXTILE-02); the EEG net the impedance seams would read is not sized (REG-1). A driver written
+(OI-HUB-C01..C19); the hex-tile emitters the [PBM](GLOSSARY.md#pbm) seams would modulate are not selected
+(OI-HEXTILE-02); the [EEG](GLOSSARY.md#eeg) net the impedance seams would read is not sized ([REG-1](GLOSSARY.md#reg-1)). A driver written
 today would encode guesses about all three and would look, in the diff, exactly like one that had
 been designed.
 
@@ -614,8 +614,8 @@ missing driver into a **defeated interlock**. At the call site, a plausible stub
 from a driver that is wrong.
 
 **Why halting is the right failure, and not merely a loud one.** It is the state the system is
-already designed to enter. A halted main processor stops `task_safety_heartbeat`'s 200 ms SPI
-heartbeat; the safety MCU's 1.5 s watchdog then cuts every stimulation enable line in under 50 ms
+already designed to enter. A halted [main processor](GLOSSARY.md#main-processor) stops `task_safety_heartbeat`'s 200 ms SPI
+heartbeat; the safety MCU's 1.5 s [watchdog](GLOSSARY.md#watchdog) then cuts every stimulation enable line in under 50 ms
 (CLAUDE.md §4.2, NP-FW-HUB-001 §2). That path is independently implemented, independently classified
 Class C, and independently tested. Masking interrupts *first* is what makes it work — with them
 enabled, SysTick keeps running and the scheduler keeps switching, so the heartbeat task would carry
@@ -649,18 +649,18 @@ declaration sites in 11 translation units, not the 62 across twelve this phase e
 
 #### 4.8.5 Two things this phase measured and did not fix
 
-> **Superseded in part by §4.10 (2026-09-02).** The FlexRAM finding below is CLOSED, and its framing
+> **Superseded in part by §4.10 (2026-09-02).** The [FlexRAM](GLOSSARY.md#flexram) finding below is CLOSED, and its framing
 > was wrong in one respect worth keeping visible: the bootloader script's 512 KiB and the SDK's
 > 768 KiB were never in conflict — `0x20200000` is the dedicated OCRAM2 array and the SDK figure is
 > OCRAM2 plus the default-fuse FlexRAM above it. The half that was right, and that §4.10 acts on, is
-> that both scripts asserted a partition nothing chose. The DTCM finding (OI-SWCI-42) is re-scoped
+> that both scripts asserted a partition nothing chose. The [DTCM](GLOSSARY.md#tcm) finding (OI-SWCI-42) is re-scoped
 > rather than closed: `.bss` deliberately stays where this section put it.
 
 
 **SW-02's static footprint does not fit the DTCM the SDK declares.** `.data` + `.bss` is
 **162,436 B**; `m_data` in every MCUX linker script for this part is **128 KiB**. `.bss` in DTCM
 overflows the region by 31,368 B and does not link. The four largest contributors are `ucHeap`
-(65,536 — `configTOTAL_HEAP_SIZE`), HRV's `s_session_pool` (51,804), and `np_module_map`'s `s_map`
+(65,536 — `configTOTAL_HEAP_SIZE`), [HRV](GLOSSARY.md#hrv)'s `s_session_pool` (51,804), and `np_module_map`'s `s_map`
 and `s_nvram_scratch` (22,536 + 22,412).
 
 `.bss` is therefore placed in the application's **own** staging reservation, which needs no
@@ -686,7 +686,7 @@ here: see the note at the head of this section.
 configuration in the boot path. `BOARD_BootClockRUN()` lives in the SDK's board files, which are not
 vendored because no NeurOne board exists to configure for. `SystemInit()` disables the watchdogs,
 enables the I-cache and sets `SystemCoreClock` to the SDK's `DEFAULT_SYSTEM_CLOCK`; it does **not**
-bring the PLLs up to the 600 MHz `FreeRTOSConfig.h` assumes for `configCPU_CLOCK_HZ`. Every FreeRTOS
+bring the [PLLs](GLOSSARY.md#pll) up to the 600 MHz `FreeRTOSConfig.h` assumes for `configCPU_CLOCK_HZ`. Every [FreeRTOS](GLOSSARY.md#freertos)
 tick and timeout in the image is therefore derived from a clock nothing has established.
 **OI-SWCI-41.**
 
@@ -716,13 +716,13 @@ Fixed by writing the symbol table to a file first.
 #### 4.8.7 The PBM HAL was a plausible stub inside the image (2026-09-28, census 101 → 119)
 
 §4.8.4 says every SW-02 platform seam traps. For eighteen seams that was not true. The 1064 nm
-smart-module PBM library (`firmware/pbm/`) calls its hardware through `np_pbm_hal.h`, and
+[smart-module](GLOSSARY.md#smart-module) PBM library (`firmware/pbm/`) calls its hardware through `np_pbm_hal.h`, and
 `PBM1064_SOURCES`, the target `np_pbm` library, contained `src/np_pbm_hal.c`. That file is the
 host-test double, and its own header says "Do NOT call these stubs in production firmware".
 `np_application` links `np_pbm` with `--whole-archive`, so every `np_pbm_hal_*` symbol the image
-references resolved to a plausible answer: `np_pbm_hal_i2c_probe()` ACKed socket 0, the I2C read and
+references resolved to a plausible answer: `np_pbm_hal_i2c_probe()` ACKed socket 0, the [I2C](GLOSSARY.md#i2c) read and
 write seams served a 14-byte RAM register file, `np_pbm_hal_safety_mcu_enable()` returned `NP_PBM_OK`,
-the photodiode ADC returned nominal counts, and `np_pbm_hal_shdr_log_fault()` discarded its entry.
+the [photodiode](GLOSSARY.md#photodiode) ADC returned nominal counts, and `np_pbm_hal_shdr_log_fault()` discarded its entry.
 The census could not see this, because it counts definitions in `np_platform_stub.c`, and these
 symbols never needed one.
 
@@ -774,7 +774,7 @@ prints `Re-running CMake...` and the census tracks the edit in both directions.
 
 **Not done here.**
 
-- `np_pbm_fai.c`, the FAI harness, is still in the target library. Its assertions were written
+- `np_pbm_fai.c`, the [FAI](GLOSSARY.md#fai) harness, is still in the target library. Its assertions were written
   against the double's answers.
 - `np_mod_pbm.c` still calls the retired zone-ID seam.
 
@@ -786,7 +786,7 @@ Until 2026-12-01 every seam this layer owed was a trap. The factory reset's two 
 `np_factory_reset_hal_erase_group_sectors()` and `np_factory_reset_hal_erase_range()`, and R-7a's
 `np_factory_reset_hal_purge_unmapped()` are now drivers, in `firmware/platform/src/np_platform_emmc.c`.
 They run on the bootloader's eMMC driver, `firmware/bootloader/src/np_emmc.c`, which `np_platform`
-compiles from its one source with `NP_EMMC_WITHOUT_RPMB` (the RPMB binding, and the key, HMAC and
+compiles from its one source with `NP_EMMC_WITHOUT_RPMB` (the [RPMB](GLOSSARY.md#rpmb) binding, and the key, [HMAC](GLOSSARY.md#hmac) and
 entropy seams behind it, are the bootloader's). The driver's sequences are host-tested in
 `np_emmc_proto.h`, `np_emmc_sanitize.h`, `np_emmc_erase_range.h` and `np_usdhc_clock.h`
 (`REQ-SW02-13`, `-17`, `-18`, `-19`), and none of it has run on silicon (`FAI-RESET-01`).
@@ -804,13 +804,13 @@ with `trap count is 131` before the link is reached.
 
 **What it does not cover.** The driver keeps its state in file-scope statics and takes no lock, so it
 is safe only while the factory reset is its one caller in the application. The session-log backing
-and the UHDR file seams, which will also use the eMMC, still trap; they need a lock or one owning task
+and the [UHDR](GLOSSARY.md#uhdr) file seams, which will also use the eMMC, still trap; they need a lock or one owning task
 first (`OI-RESET-01`).
 
 #### 4.8.9 The TRNG seams driven (2026-12-03, census 130 → 126, `OI-RESET-04`)
 
 `np_factory_reset_hal_trng_generate()`, `np_warranty_hal_trng_generate()`, `np_uhdr_hal_trng_generate()` and
-`np_anon_hal_trng_generate()` are drivers, in `firmware/platform/src/np_platform_trng.c`, on the bootloader's TRNG
+`np_anon_hal_trng_generate()` are drivers, in `firmware/platform/src/np_platform_trng.c`, on the bootloader's [TRNG](GLOSSARY.md#trng)
 driver `firmware/bootloader/src/np_trng.c`, which `np_platform` compiles from its one source as it does `np_emmc.c`
 (§4.8.8). The bootloader's `np_entropy_get()` uses the same driver (`np_entropy_trng.c`, which replaces
 `np_entropy_unbuilt.c`). Configuration, read and health tests are in `np_trng.h` and host-tested
@@ -835,7 +835,7 @@ writes are made from.
 > **Rev 65 (2026-12-12) — the census falls by four because the seams' module is gone, not because they were
 > driven.**
 
-Research anonymisation runs in the app, written once in Rust in `common/npps-core` (the user, 2026-12-11,
+Research anonymisation runs in the app, written once in [Rust](GLOSSARY.md#rust) in `common/npps-core` (the user, 2026-12-11,
 `NP-FW-ANON-001` §1), so `firmware/anon/` was called by nothing and is removed with its tests. Its four traps in
 `np_platform_stub.c` (`np_anon_hal_aes_ctr_crypt()` and the three Scratch calls `np_anon_hal_emmc_read_scratch()`,
 `_write_scratch()` and `_sanitize_scratch()`) left the contract with it, and so did its TRNG driver
@@ -1009,7 +1009,7 @@ two of them have nothing to consume:
 |---|---|---|
 | ITCM | `0x00000000` | **Nothing.** The bootloader executes from OCRAM2 where the ROM loaded it; the application executes in place from the OCRAM2 staging area `load_and_jump()` copies it into. Neither image has `.text` in ITCM, and putting one there would be a change to the boot architecture, not to a constant. |
 | DTCM | `0x20000000` | The application's `.data` and its MSP stack. **The only claimant.** |
-| FlexRAM OCRAM | `0x20280000` | **Nothing.** No section in either script addresses it, and none needs to: the 440 KiB OCRAM2 staging reservation is 10.7% used by the loadable image, so a future DMA or buffer pool has room without taking a bank from DTCM. |
+| FlexRAM OCRAM | `0x20280000` | **Nothing.** No section in either script addresses it, and none needs to: the 440 KiB OCRAM2 staging reservation is 10.7% used by the loadable image, so a future [DMA](GLOSSARY.md#dma) or buffer pool has room without taking a bank from DTCM. |
 
 So every bank goes to the one region anything in this repository links into. The alternative —
 assigning banks to `kFLEXRAM_BankNotUsed` because today's image does not fill 512 KiB — is a decision
@@ -1403,14 +1403,14 @@ open item. Neither is in `np_application.elf`, at phase 8 or now: `--gc-sections
 `np_module_map` is unreachable from the entry point. `--whole-archive` forces the objects into the
 link so their symbols must resolve, and `--gc-sections` then drops what the entry point cannot reach
 — the census was taken over the objects rather than over the artifact, and 44,948 B of it is
-sections that never shipped. (sLORETA's own `s_session_pool`, 9,304 B, goes the same way.)
+sections that never shipped. ([sLORETA](GLOSSARY.md#sloreta)'s own `s_session_pool`, 9,304 B, goes the same way.)
 
 The actual `.bss` census of the linked image, largest first:
 
 | Symbol | Bytes | Share of `.bss` | Where it comes from |
 |--------|------:|----------------:|---------------------|
 | `ucHeap` | 65,536 | 42.6 % | `configTOTAL_HEAP_SIZE`, heap_4 |
-| `s_session_pool` | 51,804 | 33.7 % | HRV biofeedback |
+| `s_session_pool` | 51,804 | 33.7 % | HRV [biofeedback](GLOSSARY.md#biofeedback) |
 | `s_ctx` | 6,320 | 4.1 % | — |
 | `s_blob` | 6,144 | 4.0 % | — |
 | `g_proto_buf` | 6,144 | 4.0 % | protocol receive buffer |
@@ -1438,8 +1438,8 @@ Found while auditing what else the image places by attribute. `np_hd_session.c` 
 `s_source_power` (9,788 B) in a section called `.lpsdr4`, and its comment stated that the name
 *"names a region in the ARM linker script"*.
 
-No linker script in this repository declares `.lpsdr4`, or any SDRAM region, or any address at
-`0x80000000`. Nothing configures the SEMC controller that would make external SDRAM answer at all.
+No linker script in this repository declares `.lpsdr4`, or any [SDRAM](GLOSSARY.md#sdram) region, or any address at
+`0x80000000`. Nothing configures the [SEMC](GLOSSARY.md#semc) controller that would make external SDRAM answer at all.
 The statement had never been true.
 
 It was invisible for the same reason the `s_map` census error was: `--gc-sections` drops the array,
@@ -1574,7 +1574,7 @@ building, then checking the branch back out and rebuilding.
 |---|---|
 | `firmware/application/src/np_app_dtcm.c` · `include/np_app_dtcm.h` | **New.** Defines `ucHeap` in `.dtcm_bss`; `np_app_dtcm_bss_clear()` zeroes the region the vendored startup does not |
 | `firmware/application/src/np_app_main.c` | `np_app_dtcm_bss_clear()` as the first statement of `main()` |
-| `firmware/hub_control/include/FreeRTOSConfig.h` | `configAPPLICATION_ALLOCATED_HEAP` 1 on the device, 0 on the POSIX host — heap ownership moves to the application so its placement is a NeurOne decision |
+| `firmware/hub_control/include/FreeRTOSConfig.h` | `configAPPLICATION_ALLOCATED_HEAP` 1 on the device, 0 on the [POSIX](GLOSSARY.md#posix) host — heap ownership moves to the application so its placement is a NeurOne decision |
 | `firmware/application/linker/app_imxrt1062.ld` | `NP_DTCM_GUARANTEED_SIZE`; the `.dtcm_bss` and `.lpsdr4` output sections; four `ASSERT`s; the `.bss` and `.stack` rationale brought up to date |
 | `firmware/application/CMakeLists.txt` | `src/np_app_dtcm.c` added to `np_application` |
 | `firmware/sloreta_hdtdcs/src/np_hd_session.c` | The `.lpsdr4` comment corrected — it claimed a linker-script region that has never existed |
@@ -1639,7 +1639,7 @@ measured facts decide it, in this order.
 
 #### 4.13.1 There is no part, so a SEMC sequence would be invented register values
 
-No SDRAM appears in any BOM in this repository — `NP-COST-001` has no memory line at all — and there
+No SDRAM appears in any [BOM](GLOSSARY.md#bom) in this repository — `NP-COST-001` has no memory line at all — and there
 is no schematic, no pinout and no timing set. SEMC SDRAM initialisation is not generic code: row and
 column bit counts, bank count, CAS latency, `tRP`/`tRAS`/`tRFC`/`tRC`/`tXSR`/`tWR` and the refresh
 interval all come from a specific part's datasheet, and the pad configuration comes from a specific
@@ -1648,7 +1648,7 @@ board. Writing that now would be inventing register values for silicon nobody ha
 in different clothes.
 
 Selecting the part is not firmware work either. A 16-bit SDRAM bus is ~40 routed signals switching at
-up to 166 MHz inside a chassis whose whole competitive claim is measured EMF shielding (CLAUDE.md
+up to 166 MHz inside a chassis whose whole competitive claim is measured [EMF](GLOSSARY.md#emf) shielding (CLAUDE.md
 §4.3) next to a µV-level EEG front end, and it carries BOM, package, layout and refresh-power
 consequences that reach §4.5's power table. That is a hardware decision with an owner, and firmware
 choosing it by writing a driver would be the tail wagging the dog.
@@ -1736,7 +1736,7 @@ reverted to `*(.lpsdr4)` the target exits 1 and names the reason; restored, it e
 #### 4.13.6 Three comments described a placement the compiler was never asked for
 
 Found while sweeping for other claims on this memory. `np_hub_control_main.c` said `g_proto_buf` was
-"in LPSDR4 RAM (32 MB)"; `np_session_runner.h` said the parsed session descriptor was "in LPSDR4
+"in LPSDR4 RAM (32 MB)"; `np_session_runner.h` said the parsed [session descriptor](GLOSSARY.md#session-protocol) was "in LPSDR4
 RAM"; `np_hub_types.h` said the same of the parsed command, and that a sLORETA target map was
 "written to LPSDR4". None of the four carried any section attribute — they are ordinary statics and
 have always been in `.bss`. §4.12.1's own `.bss` census measured `g_proto_buf` there, at 6,144 B, in
@@ -2045,7 +2045,7 @@ vintages, is the same failure this whole section is about, in the file that inde
 interaction, and it is one — an uncached data path is exactly the kind of thing that figure would
 have to account for. But the decision does not rest on it, and the figure is supported by no
 measurement in this repository in either direction, while `docs/np_feas_fnirs_001.md` §3 already
-leans on it ("~98.9% idle") to argue an fNIRS modality fits. Changing a locked §4.1 figure on the
+leans on it ("~98.9% idle") to argue an [fNIRS](GLOSSARY.md#fnirs) modality fits. Changing a locked §4.1 figure on the
 strength of this section would be replacing one unmeasured number with another. It is raised as
 **OI-SWCI-48** instead.
 
@@ -2055,13 +2055,13 @@ strength of this section would be replacing one unmeasured number with another. 
 
 `verify_bank_header()` read the bank's header sector and called `np_signature_verify(&hdr, NULL)`. The `NULL` skips the image hash, so the boot path authenticated a *header* and never hashed a byte of the image. `load_and_jump()` then re-read the same sector, copied `image_size` bytes to the OCRAM staging area and jumped. A bit flip in the bank, a short eMMC read, or a copy that landed elsewhere would all reach the entry point under a boot record that says "verified". The comment above `verify_bank_header()` justified the omission as avoiding "re-hashing 128 MiB at boot", but what would be hashed is `image_size` bytes, at most the 440 KiB staging area (§4.3).
 
-**Fix.** `np_app_image_verify_staged(hdr, staged, staging_size)` runs between the copy and the jump. It bounds `image_size` by the staging area before reading anything, refuses `NULL` data (so the skip-the-hash convention cannot be reached from the jump path), and calls `np_signature_verify()` with the staged bytes. The header CRC, magic, size, SHA-256 of the staged copy and Ed25519 over the header are all checked against **the header `load_and_jump()` itself read**, so the second read is authenticated rather than trusted because an earlier read of the same sector passed. A failure returns into the existing fallback: the other bank, then DFU. `verify_bank_header()` stays in place as the cheap early check that decides whether a bank is worth copying.
+**Fix.** `np_app_image_verify_staged(hdr, staged, staging_size)` runs between the copy and the jump. It bounds `image_size` by the staging area before reading anything, refuses `NULL` data (so the skip-the-hash convention cannot be reached from the jump path), and calls `np_signature_verify()` with the staged bytes. The header [CRC](GLOSSARY.md#crc), magic, size, SHA-256 of the staged copy and Ed25519 over the header are all checked against **the header `load_and_jump()` itself read**, so the second read is authenticated rather than trusted because an earlier read of the same sector passed. A failure returns into the existing fallback: the other bank, then [DFU](GLOSSARY.md#dfu). `verify_bank_header()` stays in place as the cheap early check that decides whether a bank is worth copying.
 
 **Cache half.** With the D-cache OFF (§4.14) there is nothing to clean. The I-cache is on, and nothing establishes what it holds for the staging range, so `load_and_jump()` writes `ICIALLU` after the verified copy and before the existing `DSB`/`ISB`. The comment there states that turning the D-cache on anywhere upstream makes a clean of the staging range mandatory at that line.
 
 #### 4.15.2 The verifier could not verify
 
-The first positive test of the new gate signs an image with Monocypher's RFC 8032 signer and hands it to the bootloader. **It was refused.** The bootloader's self-contained Ed25519 had never been run by anything:
+The first positive test of the new gate signs an image with Monocypher's [RFC 8032](GLOSSARY.md#rfc-8032) signer and hands it to the bootloader. **It was refused.** The bootloader's self-contained Ed25519 had never been run by anything:
 
 - `ge_scalarmult_base()` computed `tmp = result + tmp` into the register that held the base point, then conditionally swapped. From the first set bit onward it was no longer multiplying B.
 - `ge_p3_tobytes()` multiplied X and Y by `Z^((p−5)/8)` where it needed `Z^(p−2)`. The comment said "close enough for sign".
@@ -2084,7 +2084,7 @@ The audit it asks for finds no key or signature material to zeroise. The bootloa
 
 #### 4.15.5 OI-SWCI-05: HRV gets a host target
 
-OI-SWCI-05 asked whether `firmware/hrv_biofeedback` warranted host tests. It did: `np_hrv_session_tests` found two defects no cross build could see (`NP-FW-HRV-001` Rev 2). A refused taVNS frequency left the previous session's enable callback, rate and current armed, and the session started anyway. The inspiration gate that callback sits behind could never open. The target is Class B, so `NP_CLASS_B_TEST_COUNT` moves 38 → 39 in `firmware-cross-build.yml` and `build-all.yml`, and `NP_TOTAL_TEST_COUNT` moves 49 → 50, re-derived with `ctest -N` (50 total, 39 outside `NP_SAFETY_TESTS`).
+OI-SWCI-05 asked whether `firmware/hrv_biofeedback` warranted host tests. It did: `np_hrv_session_tests` found two defects no cross build could see (`NP-FW-HRV-001` Rev 2). A refused [taVNS](GLOSSARY.md#tavns) frequency left the previous session's enable callback, rate and current armed, and the session started anyway. The inspiration gate that callback sits behind could never open. The target is Class B, so `NP_CLASS_B_TEST_COUNT` moves 38 → 39 in `firmware-cross-build.yml` and `build-all.yml`, and `NP_TOTAL_TEST_COUNT` moves 49 → 50, re-derived with `ctest -N` (50 total, 39 outside `NP_SAFETY_TESTS`).
 
 ## 5. Specified workflows
 
@@ -2144,7 +2144,7 @@ Every list carries `--check-tree` and `--relevant` assertions in its `changes` j
 
 **Decision (2026-08-08, Steve Hickman): do not cross-build if the native build fails.** A cross-compile of code that does not compile natively spends runner minutes to produce a second copy of a failure already reported, in a noisier form.
 
-Expressing this needs `needs:` between jobs, which only works **within a single workflow**. The alternative for crossing workflow boundaries is the `workflow_run` trigger, and it is a poor fit here: it only fires for workflows on the default branch, it runs in base-repo context rather than PR context, and its results do not attach cleanly to a pull request's check list. Gating a PR check on it would be fragile in exactly the situation the gate exists for.
+Expressing this needs `needs:` between jobs, which only works **within a single workflow**. The alternative for crossing workflow boundaries is the `workflow_run` trigger, and it is a poor fit here: it only fires for workflows on the default branch, it runs in base-repo context rather than PR context, and its results do not attach cleanly to a [pull request](GLOSSARY.md#pull-request)'s check list. Gating a PR check on it would be fragile in exactly the situation the gate exists for.
 
 So the ordering decision forces each workflow to be **self-contained** — native tests and cross-build for the same scope, in one file:
 
@@ -2195,19 +2195,19 @@ The guard checks the two correspondences §5.0 is built out of:
 | `scripts/check-open-item-refs.ts` | `tooling-ci.yml` `section-refs` | Verify that every open-item ID cited in the repository is defined somewhere. | `<tree>` |
 | `scripts/check-js-syntax.sh` | `tooling-ci.yml` `simulator-syntax` | Parse every tracked JavaScript file under `simulator/`. | `simulator/**` |
 | `scripts/check-consent-reachability.ts` | `tooling-ci.yml` `consent-reachability` | A consent method with no caller is not a feature: every public `ConsentStore` method in the shared Kotlin core, and its callers. | `app/android/** app/NeurOneUI/** common/core/**` |
-| `scripts/check-redaction-shape.ts` | `tooling-ci.yml` `redaction-shape` | SHDR is written only by declared paths, and no declared path can disclose a sensitive predicate by name or by a whole-word copy. | `firmware/** docs/status/pending-decisions.md` |
+| `scripts/check-redaction-shape.ts` | `tooling-ci.yml` `redaction-shape` | [SHDR](GLOSSARY.md#shdr) is written only by declared paths, and no declared path can disclose a sensitive predicate by name or by a whole-word copy. | `firmware/** docs/status/pending-decisions.md` |
 | `scripts/check-bench-boundary.ts` | `tooling-ci.yml` `bench-boundary` | Bench mode never reaches the Class C tier. | `firmware/** scripts/check-bench-boundary.ts` |
 | `scripts/check-map2-shdr-boundary.ts` | `tooling-ci.yml` `map2-shdr-boundary` | Map 2 never feeds SHDR, and no sync boundary or per-window delta is ever uploaded. | `app/** common/** firmware/** ci/shdr/shdr_fleet_schema.sql scripts/check-map2-shdr-boundary.ts` |
 | `scripts/check-finite-volatile.ts` | `tooling-ci.yml` `finite-volatile` | `np_float_is_finite` still reads the float's bits through a `volatile` (`OI-SIMFW-31`). | `firmware/common/include/np_float_class.h scripts/check-finite-volatile.ts` |
 | `scripts/check-pbm-model.ts` | `tooling-ci.yml` `pbm-model` | The PBM power/thermal constants have one source, and the C runtime and the TypeScript audits both read it. | `hardware/np_pbm_model.json firmware/hub_control/include/np_pbm_model.generated.h scripts/**` |
 | `scripts/check-unjustified-register.ts` | `tooling-ci.yml` `unjustified-register` | `docs/status/unjustified-choices.md` stays an index of what the tree actually marks as unjustified (CLAUDE.md §19). | `docs/** firmware/** hardware/** app/** common/** protocols/** simulator/** ci/**` |
 | `scripts/req-trace.ts` | `tooling-ci.yml` `req-trace` (`--check`) | Requirements ↔ tests traceability report; `--check` exits 1 on a bad tag or on a file gaining untraced tests. | `docs/** firmware/** app/** common/** ci/** simulator/**` |
-| `scripts/check-tcap-map.ts` | `tooling-ci.yml` `tcap-map` | The T2 cap electrode map is diffed, not read: NP-HW-TCAP-001 §3's map against the sLORETA and hub firmware tables. | `docs/np_hw_tcap_001.md firmware/** scripts/check-tcap-map.ts` |
-| `scripts/check-hub-wire-format.ts` | `tooling-ci.yml` `hub-wire-format` | The hub session descriptor is diffed, not read: NP-FW-HUB-001 §4's wire format against `np_hub_config.h`, `np_hub_types.h` and the Rust NPPS core's compiled output. | `docs/np_fw_hub_001.md firmware/hub_control/include/** firmware/hrv_biofeedback/include/np_hrv_types.h firmware/cervical_vns/include/np_cvns_config.h common/npps-core/** common/npps/constants.json common/lib/** scripts/check-hub-wire-format.ts` |
+| `scripts/check-tcap-map.ts` | `tooling-ci.yml` `tcap-map` | The [T2](GLOSSARY.md#t2) cap electrode map is diffed, not read: NP-HW-TCAP-001 §3's map against the sLORETA and hub firmware tables. | `docs/np_hw_tcap_001.md firmware/** scripts/check-tcap-map.ts` |
+| `scripts/check-hub-wire-format.ts` | `tooling-ci.yml` `hub-wire-format` | The hub session descriptor is diffed, not read: NP-FW-HUB-001 §4's wire format against `np_hub_config.h`, `np_hub_types.h` and the Rust [NPPS](GLOSSARY.md#npps) core's compiled output. | `docs/np_fw_hub_001.md firmware/hub_control/include/** firmware/hrv_biofeedback/include/np_hrv_types.h firmware/cervical_vns/include/np_cvns_config.h common/npps-core/** common/npps/constants.json common/lib/** scripts/check-hub-wire-format.ts` |
 | `scripts/check-hub-bringup-order.ts` | `tooling-ci.yml` `hub-bringup-order` | The hub's bring-up sequence stays in the order its correctness depends on, and its banner stays honest about the task set. | `firmware/hub_control/** scripts/check-hub-bringup-order.ts` |
 | `scripts/check-locale-strings.ts` | `tooling-ci.yml` `locale-strings` | User-facing text lives in `locales/`, never in code. | `app/** locales/** firmware/** common/core/** tutorial/**` |
 | `scripts/check-platform-seam-decls.ts` | `tooling-ci.yml` `seam-decls` | Every platform seam is declared in exactly one place: its header. | `firmware/hub_control/** firmware/application/** firmware/safety_mcu/** firmware/platform/**` |
-| `scripts/check-consumable-triggers.ts` | `tooling-ci.yml` `consumable-triggers` | Every consumable replacement prompt is measurement-triggered, and says which measurement (CLAUDE.md §2.3). | `docs/reference/commercial-model.md app/android/** common/core/** firmware/**` |
+| `scripts/check-consumable-triggers.ts` | `tooling-ci.yml` `consumable-triggers` | Every consumable replacement prompt is [measurement-triggered](GLOSSARY.md#measurement-triggered), and says which measurement (CLAUDE.md §2.3). | `docs/reference/commercial-model.md app/android/** common/core/** firmware/**` |
 | `scripts/check-lfs-caller-rules.ts` | `tooling-ci.yml` `lfs-caller-rules` | The littlefs caller rules stay true of the code. | `firmware/** scripts/check-lfs-caller-rules.ts` |
 | `scripts/check-migration-keys.ts` | `tooling-ci.yml` `migration-keys` | Every key an app stores is sorted for migration, on every platform. | `app/** common/lib/** common/core/** common/cloudauth/** common/npps/migration-keys.json common/npps-core/src/migration_flow.rs scripts/check-migration-keys.ts` |
 | `scripts/check-analytics-track-callers.ts` | `tooling-ci.yml` `analytics-track-callers` | No analytics event is sent before the sealed relay path is built, and no call site names a term of the telemetry policy. | `app/** common/** scripts/check-analytics-track-callers.ts` |
@@ -2222,14 +2222,14 @@ The guard checks the two correspondences §5.0 is built out of:
 | `scripts/sync-uhdr-elements.ts` | `web-ci.yml` `web-ci` (`--check`) | `app/NeurOneShared/Resources/uhdr-elements.json` → the `UHDRElement` enum both apps hold. | `app/NeurOneShared/Resources/uhdr-elements.json common/core/src/commonMain/kotlin/life/neurone/core/models/UHDRElement.generated.kt locales/en.json scripts/sync-uhdr-elements.ts` |
 | `scripts/sync-clinician-tiers.ts` | `web-ci.yml` `web-ci` (`--check`) | `app/NeurOneShared/Resources/clinician-tiers.json` → the `ClinicianUseCaseTier` enum both apps hold. | `app/NeurOneShared/Resources/clinician-tiers.json app/NeurOneShared/Resources/uhdr-elements.json common/core/src/commonMain/kotlin/life/neurone/core/models/ClinicianUseCaseTier.generated.kt locales/en.json scripts/sync-clinician-tiers.ts` |
 | `ci/test_shdr_schema.py` | `shdr-schema-ci.yml` `shdr-schema-gate` | Validates `ci/shdr/shdr_fleet_schema.sql` against all privacy constraints from NP-FW-EMMC-002 §G.3 and §A.4. | `ci/shdr/shdr_fleet_schema.sql firmware/shdr/include/np_accel_shdr.h` |
-| `ci/run_shdr_constraint_tests.sh` | `shdr-schema-ci.yml` `shdr-schema-gate` | Executes the SHDR fleet schema against a real PostgreSQL and proves each integrity constraint rejects the data it exists to reject. | `ci/shdr/shdr_fleet_schema.sql ci/shdr/shdr_schema_constraint_tests.sql` |
+| `ci/run_shdr_constraint_tests.sh` | `shdr-schema-ci.yml` `shdr-schema-gate` | Executes the SHDR fleet schema against a real [PostgreSQL](GLOSSARY.md#postgresql) and proves each integrity constraint rejects the data it exists to reject. | `ci/shdr/shdr_fleet_schema.sql ci/shdr/shdr_schema_constraint_tests.sql` |
 | `ci/test_shdr_batch_writer.py` | `shdr-schema-ci.yml` `shdr-schema-gate` | The SHDR batch writer leaves no docking order in `xmin` or `ctid`. | `infra/fleet/ingest/shdr_batch_writer.sql ci/shdr/shdr_fleet_schema.sql` |
-| `ci/test_warranty_nojoin.py` | `warranty-nojoin-ci.yml` `warranty-nojoin-gate` | Validates that the warranty registration DB and the SHDR fleet DB are kept completely separate. | `ci/shdr/shdr_fleet_schema.sql ci/warranty/warranty_registration_schema.sql` |
+| `ci/test_warranty_nojoin.py` | `warranty-nojoin-ci.yml` `warranty-nojoin-gate` | Validates that the [warranty registration](GLOSSARY.md#warranty-registration) DB and the SHDR [fleet DB](GLOSSARY.md#fleet-database) are kept completely separate. | `ci/shdr/shdr_fleet_schema.sql ci/warranty/warranty_registration_schema.sql` |
 | `ci/test_warranty_schema.py` | `warranty-nojoin-ci.yml` `warranty-nojoin-gate` | Checks the warranty registry's own columns: it is the one database in the design that holds a name, an email and a postal address. | `ci/warranty/warranty_registration_schema.sql ci/test_warranty_nojoin.py` |
 | `ci/test_warranty_lifecycle.py` | `warranty-nojoin-ci.yml` `warranty-nojoin-gate` | Warranty registry lifecycle tests, on a live PostgreSQL: each rule its triggers and functions carry, checked by what the tables hold afterwards. | `ci/warranty/warranty_registration_schema.sql` |
 | `ci/test_warranty_registry_config.py` | `warranty-nojoin-ci.yml` `warranty-registry-edge` | The warranty registry's edge keeps no client address and no request header in any log. | `infra/warranty/Caddyfile` |
 | `ci/test_fleet_ingest_config.py` | `fleet-infra-ci.yml` `fleet-ingest` | The SHDR fleet ingest edge keeps no source address and no device token in any log. | `infra/fleet/Caddyfile` |
-| `ci/test_fleet_relay_config.py` | `fleet-infra-ci.yml` `fleet-relay` | The Oblivious HTTP relay's reference configuration keeps no log and passes no address on. | `infra/fleet/relay/Caddyfile` |
+| `ci/test_fleet_relay_config.py` | `fleet-infra-ci.yml` `fleet-relay` | The [Oblivious HTTP](GLOSSARY.md#ohttp) relay's reference configuration keeps no log and passes no address on. | `infra/fleet/relay/Caddyfile` |
 | `ci/test_posthog_infra.py` | `posthog-infra-ci.yml` `posthog-infra` | The PostHog stack keeps its privacy configuration. | `infra/posthog/host infra/posthog/docker-compose.hobby.yml infra/posthog/docker-compose.pin.yml infra/posthog/docker-compose.neurone.yml infra/posthog/posthog-pin.json infra/posthog/reference infra/posthog/redpanda/.bootstrap.yaml infra/posthog/clickhouse/np-posthog-users.xml infra/posthog/clickhouse/np-retention-user.xml infra/posthog/caddy/Caddyfile infra/posthog/.env.example infra/posthog/clickhouse/np-erase-user.xml infra/posthog/clickhouse/np-privacy.xml` |
 | `ci/test_posthog_pin.py` | `posthog-infra-ci.yml` `posthog-infra` | The analytics stack stays pinned to one PostHog commit, and refuses a ClickHouse older than its controls need. | `infra/posthog/pin_posthog.py infra/posthog/posthog-pin.json infra/posthog/docker-compose.pin.yml infra/posthog/clickhouse_version_guard.py` |
 | `ci/test_posthog_project_settings.py` | `posthog-infra-ci.yml` `posthog-infra` | Tests for `infra/posthog/apply_project_settings.py` against a fake PostHog. | `infra/posthog/apply_project_settings.py` |
@@ -2238,13 +2238,13 @@ The guard checks the two correspondences §5.0 is built out of:
 | `ci/test_posthog_query_archive.py` | `posthog-infra-ci.yml` `posthog-infra` | Tests for `infra/posthog/stop_query_archive.py` against a fake ClickHouse. | `infra/posthog/stop_query_archive.py` |
 | `ci/test_posthog_erase_relay.py` | `posthog-infra-ci.yml` `posthog-infra` | Tests for `infra/posthog/erase_relay.py` against a fake ClickHouse. | `infra/posthog/erase_relay.py` |
 | `ci/test_posthog_read_access.py` | `posthog-infra-ci.yml` `posthog-infra` | Who may read the analytics store, and what the read log records. | `infra/posthog/clickhouse infra/posthog/docker-compose.neurone.yml infra/posthog/read_log.py` |
-| `ci/test_posthog_read_log_pipeline.py` | `posthog-infra-ci.yml` `posthog-infra` | The analytics read log's pipeline: page recorder, forwarder, drift-check runner, relay counters and the AWS configuration. | `infra/posthog/docker-compose.neurone.yml infra/posthog/caddy/Caddyfile infra/posthog/page_recorder.py infra/posthog/read_log_forwarder.py infra/posthog/drift_check.py infra/posthog/erase_relay.py infra/posthog/clickhouse/np-readlog-user.xml infra/read-log-aws/main.tf infra/read-log-aws/variables.tf` |
+| `ci/test_posthog_read_log_pipeline.py` | `posthog-infra-ci.yml` `posthog-infra` | The analytics read log's pipeline: page recorder, forwarder, drift-check runner, relay counters and the [AWS](GLOSSARY.md#aws) configuration. | `infra/posthog/docker-compose.neurone.yml infra/posthog/caddy/Caddyfile infra/posthog/page_recorder.py infra/posthog/read_log_forwarder.py infra/posthog/drift_check.py infra/posthog/erase_relay.py infra/posthog/clickhouse/np-readlog-user.xml infra/read-log-aws/main.tf infra/read-log-aws/variables.tf` |
 
 Eight more scripts can fail a run but declare no `CI-Kind: gate`. Six are generators that a job runs in a checking mode, one is the behavioural test of a generator's audit, and one declares `CI-Kind: tool`. `check-gate-coverage.ts` leaves generators out of its population on purpose, and its header says why.
 
 | Script | Run by | What it does (its header) |
 |---|---|---|
-| `scripts/sync-locales.ts` | `tooling-ci.yml` `locale-strings` (`--verify-untracked`, then two runs, the second of which must rewrite nothing); `web-ci.yml` `web-ci` | Canonical JSON → platform-native locale file generator. |
+| `scripts/sync-locales.ts` | `tooling-ci.yml` `locale-strings` (`--verify-untracked`, then two runs, the second of which must rewrite nothing); `web-ci.yml` `web-ci` | Canonical [JSON](GLOSSARY.md#json) → platform-native locale file generator. |
 | `scripts/sync-socket-map.ts` | `web-ci.yml` `web-ci` (`--check`) | Canonical helmet socket geometry → shared JSON + typed tables. |
 | `scripts/sync-constants.ts` | `web-ci.yml` `web-ci` (`--check`) | `common/npps/constants.json` → the constants every runtime reads. |
 | `scripts/build-simulator-runtime.ts` | `web-ci.yml` `web-ci` (`--check`) | Bundle the simulator's NPPS runtime to plain JS. |
@@ -2529,7 +2529,7 @@ jobs:
 
 ### 5.6 `codeql.yml` — per-language scoping on pull requests (Rev 21)
 
-**What changed.** Until 2026-09-22 `codeql.yml` was the only PR-triggered workflow without a relevance list: every PR ran all seven CodeQL legs, whatever it touched. It now follows the §6.7.2 shape — a `changes` job (`CodeQL scope`) resolves one list per CodeQL language against the PR's merge-base diff — with one difference forced by the matrix: a job-level `if:` cannot read `matrix`, so per-language skipping is done by **building the matrix** (`include` from the job's language × build-mode table) rather than by `if:`. A skipped language has no job and no check context at all.
+**What changed.** Until 2026-09-22 `codeql.yml` was the only PR-triggered workflow without a relevance list: every PR ran all seven [CodeQL](GLOSSARY.md#codeql) legs, whatever it touched. It now follows the §6.7.2 shape — a `changes` job (`CodeQL scope`) resolves one list per CodeQL language against the PR's merge-base diff — with one difference forced by the matrix: a job-level `if:` cannot read `matrix`, so per-language skipping is done by **building the matrix** (`include` from the job's language × build-mode table) rather than by `if:`. A skipped language has no job and no check context at all.
 
 **What is never scoped.** Only `pull_request` is scoped. `push` to `main` and the weekly `schedule` analyse every language unconditionally: the push is the baseline each PR's alerts are compared against, and the schedule is what re-scans unchanged code when the query packs change — CodeQL's equivalent of §5.5's backstop. Any unresolvable base on a PR also analyses everything (fail-safe direction: analyse).
 
@@ -2647,7 +2647,7 @@ Defect B is closed. Measured before and after on the same host (macOS, ARM GNU 1
 
 **That compensating control was itself falsified rather than asserted.** The surviving mutant was compiled into the *cross* build at the bootloader's own flags and run through the disassembly check: it emits `ldr.w`/`str.w` in `memcpy` and the check fails, where the real implementation emits none and passes. Without that step the mutant would have lived in one build while its claimed killer lived in another — a seam, not a control. Across the two probes the score is 6 of 6.
 
-A UBSan host build would also catch it and is worth having, but it is a wider CI change than this phase and is not a substitute for inspecting what ships.
+A [UBSan](GLOSSARY.md#ubsan) host build would also catch it and is worth having, but it is a wider CI change than this phase and is not a substitute for inspecting what ships.
 
 **Residual, stated rather than left implicit:** nothing executes the cross-compiled machine code. The host tests prove the algorithm, the disassembly proves the codegen shape, and neither proves the `arm-none-eabi` output behaves correctly when run — that needs on-target or emulated execution, which §1 puts out of scope for this plan. For a byte loop with no alignment path and no branches beyond the loop, the residual is small and is accepted here with the disassembly evidence as the compensating control.
 
@@ -2771,7 +2771,7 @@ One correction to §4's original measurement while it is in view: row 2 records 
 
 **The §7.1.2 anomaly review was performed as an activity, not asserted as a conclusion.** This is the first SOUP vendored specifically for Class C software, so the evaluation is a separate, attributable, versioned record: **NP-SOUP-CMSIS-001 Rev 1**. It states its method (vendor release notes at the exact tag; the upstream issue tracker filtered to the vendored files; a v1.4.4→v1.4.5 peripheral-struct differential), its per-item assessment, and its limitations — a keyword-driven issue search is not exhaustive, and ARM publishes no numbered CMSIS-Core errata. Two findings worth surfacing here:
 
-- The dominant result is a **scoping** one. CMSIS_5 carried 188 open issues at review; essentially all are in DSP, NN, RTOS2, DAP, SVDConv and Pack tooling — none of it vendored. That is the measurable return on §9.4's "vendor the narrowest possible subset", and it is why a Class C review of a large upstream came out clean.
+- The dominant result is a **scoping** one. CMSIS_5 carried 188 open issues at review; essentially all are in [DSP](GLOSSARY.md#dsp), NN, RTOS2, DAP, SVDConv and Pack tooling — none of it vendored. That is the measurable return on §9.4's "vendor the narrowest possible subset", and it is why a Class C review of a large upstream came out clean.
 - ST publishes "Known Limitations: **None**" for v1.4.5, which is a weak result taken alone, so it was used as a starting point. v1.4.5's own changelog includes *"Correct the definition of the `TIMx_CCR5` Capture/Compare register"*, and SW-01 uses TIM2 for R-peak capture — a plausible hazard. Checked: the correction narrows `TIM_CCR5_CCR5_Msk` from `0xFFFFFFFF` to `0xFFFF`, a bit-mask `#define`, and a diff of **every** `typedef struct` block in `stm32g071xx.h` between v1.4.4 and v1.4.5 shows **no struct layout changes at all**, so no register offset moved. SW-01 never names `TIM_CCR5_*`.
 
 **The symbols were verified on the artifact, because a successful compile only proves they resolved — not that they resolved correctly.** Same principle as the §4.2 disassembly check and the §6.3 `nm` check. Measured on `np_gpio_mgr.c.obj`:
@@ -2955,7 +2955,7 @@ Both dispatches double as the check that this phase left the other legs alone: `
 
 **Cross-compile regressions are now unmergeable.** The `Safety` ruleset carries a `required_status_checks` rule with seven contexts, applied by Steve on 2026-08-10 (`updated_at 2026-08-10T12:24:38-07:00`).
 
-The phase ran in two halves, and the split was deliberate. Everything inside the repository — the `paths:` → `if:` conversion, the check renames, the measurements and the two gate demonstrations — was prepared and verified first, with **no mutating API call of any kind**. Adding the rule is an admin action with merge-blocking consequences for every PR in the repository, it was gated on an open policy question (OI-SWCI-04), and it was Steve's to run. It was deliberately not run from inside the repository, including not run "to test": a failed experiment there blocks every merge, and the blocked state is not obvious from inside a PR.
+The phase ran in two halves, and the split was deliberate. Everything inside the repository — the `paths:` → `if:` conversion, the check renames, the measurements and the two gate demonstrations — was prepared and verified first, with **no mutating [API](GLOSSARY.md#api) call of any kind**. Adding the rule is an admin action with merge-blocking consequences for every PR in the repository, it was gated on an open policy question (OI-SWCI-04), and it was Steve's to run. It was deliberately not run from inside the repository, including not run "to test": a failed experiment there blocks every merge, and the blocked state is not obvious from inside a PR.
 
 The apply step is §6.7.8, its rollback is §6.7.9, and §6.7.5 records the one assumption that could not be verified before the rule existed — together with the measurement, taken afterwards, that settled it.
 
@@ -3149,7 +3149,7 @@ The second was not in the phase-6 brief; it was found by reading the contexts of
 
 **`build-all.yml` can never be a required check.** It is `schedule` + `workflow_dispatch` only, by design (§5.5), with no `pull_request` trigger — so it never reports on any PR and requiring it would block every PR unconditionally and permanently. It is recorded here, next to the required-checks list, because "add build-all for completeness" is exactly the kind of well-meant later edit that would wedge the repository. Its job names also carry counts (`CMake host tests (27 targets, unfiltered)`); that is harmless precisely because it is not requirable, and it should stay that way.
 
-Workflows still `paths:`-filtered and therefore **still not requirable**: `android-ci.yml`, ~~`ios-ci.yml`~~ (deleted with the SwiftUI app, 2026-11-21, `OI-UI-KMP-05`), ~~`windows-ci.yml`~~ (deleted with the Windows project, 2026-11-24, `OI-UI-KMP-05`; it was added 2026-10-05, OI-AND-WIRE-01: `dotnet test app/windows/NeurOne.Tests` on `windows-latest`, whose tests diff the compiler against Android's shared golden file), ~~`watchos-ci.yml`~~ (deleted, Rev 35), `shdr-schema-ci.yml`, `warranty-nojoin-ci.yml`. Converting them is the same mechanical change if they are ever wanted as required checks. **Renamed 2026-12-06 (`OI-UI-KMP-05`, the React app retired):** `web-ci.yml`'s job, `TypeScript type-check + Vitest + Vite build` in every table below, is now `TypeScript type-check + Vitest`, run from the repository root over the shared TypeScript (`common/lib`, the simulator runtime); its `Vite build` step, its `app/web` working directory and its `app/web/**` relevance entry are deleted. The tables below keep the old name as the record of what was measured.
+Workflows still `paths:`-filtered and therefore **still not requirable**: `android-ci.yml`, ~~`ios-ci.yml`~~ (deleted with the [SwiftUI](GLOSSARY.md#swiftui) app, 2026-11-21, `OI-UI-KMP-05`), ~~`windows-ci.yml`~~ (deleted with the Windows project, 2026-11-24, `OI-UI-KMP-05`; it was added 2026-10-05, OI-AND-WIRE-01: `dotnet test app/windows/NeurOne.Tests` on `windows-latest`, whose tests diff the compiler against Android's shared golden file), ~~`watchos-ci.yml`~~ (deleted, Rev 35), `shdr-schema-ci.yml`, `warranty-nojoin-ci.yml`. Converting them is the same mechanical change if they are ever wanted as required checks. **Renamed 2026-12-06 (`OI-UI-KMP-05`, the React app retired):** `web-ci.yml`'s job, `TypeScript type-check + Vitest + Vite build` in every table below, is now `TypeScript type-check + Vitest`, run from the repository root over the shared TypeScript (`common/lib`, the simulator runtime); its `Vite build` step, its `app/web` working directory and its `app/web/**` relevance entry are deleted. The tables below keep the old name as the record of what was measured.
 
 #### 6.7.8 Applying it — the runbook Steve runs, not CI
 
@@ -3181,7 +3181,7 @@ Sequence:
 
 ##### Option A — the ruleset UI (preferred)
 
-**Use this one.** Almost every hazard in Option B — the whole-ruleset replacement, the `before.json` capture, the `enforcement`-defaults-to-disabled warning — is an artefact of the API route and does not exist here. The UI edits the ruleset in place; the two existing rules are never resent, so they cannot be lost.
+**Use this one.** Almost every hazard in Option B — the whole-ruleset replacement, the `before.json` capture, the `enforcement`-defaults-to-disabled warning — is an artefact of the API route and does not exist here. The [UI](GLOSSARY.md#ui) edits the ruleset in place; the two existing rules are never resent, so they cannot be lost.
 
 1. **https://github.com/stevehickman/NeuroPulse/settings/rules** → the **Safety** ruleset.
 2. Tick **Require status checks to pass**.
@@ -3540,7 +3540,7 @@ keep in step. Reopen if the suite's run time passes a minute.
 `lfs_file_opencfg()` a stack `struct lfs_file_config`. littlefs reads it again at every sync and
 close, so every Config-store close read a dead frame. It was on `main` for three days, and
 `CMake host tests (Class B)` passed on every run, because gcc's stack held harmless values there.
-It surfaced only as a macOS-only test failure, and AddressSanitizer found the cause. A plain build
+It surfaced only as a macOS-only test failure, and [AddressSanitizer](GLOSSARY.md#asan) found the cause. A plain build
 fails on undefined behaviour only by luck.
 
 **What was added.** A job in `firmware-cross-build.yml`, `host-tests-sanitized`, named
@@ -3939,7 +3939,7 @@ oldest candidates, which are the furthest from the head, so the limit errs towar
 4. **`codeql.yml` does not use it, on purpose.** Its `analyze` jobs are per language, and a skipped
    language gets no fresh analysis on the new head. What GitHub's code-scanning check does with a
    category that was not re-analysed is not established here, and a security scanner is the wrong place
-   to guess. Decided 2026-11-21 (the principal): it stays as it is. `OI-SWCI-51`, closed.
+   to guess. Decided 2026-11-21 ([the principal](GLOSSARY.md#the-principal)): it stays as it is. `OI-SWCI-51`, closed.
 5. **The path-filtered workflows were converted at Rev 36.** `android-ci.yml`, ~~`ios-ci.yml`~~ (deleted 2026-11-21), `kotlin-ios-ci.yml`,
    ~~`windows-ci.yml`~~ (deleted 2026-11-24), `desktop-package.yml`, `fleet-infra-ci.yml`, `posthog-infra-ci.yml`, `shdr-schema-ci.yml` and
    `warranty-nojoin-ci.yml` had a workflow-level `paths:` filter (~~`watchos-ci.yml`~~ deleted, Rev 35), which §6.7.1
@@ -3962,7 +3962,7 @@ says so.
 | `d58c23a`, resolver plus the `safety-mcu-ci.yml` and `web-ci.yml` callers | not read | in-scope files in all three scoped workflows, so they ran in full |
 | `db7f7f5`, merge of `main` | last green head (file list read, notice line not) | Class C scope listed one file, `firmware/common/include/np_app_wire_constants.h`, which is `main`'s change; Class C ran. It did not list the pull request's earlier files |
 | `5717578`, `tooling-ci.yml` caller | last green head `2508b27` (notice line read) | changed files were `.github/workflows/tooling-ci.yml` and `BUILDING.md`; Class B and Class C jobs `skipped`; all 21 tooling outputs `true`, because every tooling list names `tooling-ci.yml` (§6.15.3 item 6) |
-| `594c90a`, this section and the DHF entry (`docs/**` only) | not read; inferred from which jobs ran | Class B, Class C and web: every job `skipped`. `tooling-ci.yml`: 4 of 21 gates ran and passed (document filenames, requirement trace, unjustified-choice register, T2 cap map), the other 17 `skipped`, which is the set whose lists name `docs/**` against the set that do not |
+| `594c90a`, this section and the [DHF](GLOSSARY.md#dhf) entry (`docs/**` only) | not read; inferred from which jobs ran | Class B, Class C and web: every job `skipped`. `tooling-ci.yml`: 4 of 21 gates ran and passed (document filenames, requirement trace, unjustified-choice register, T2 cap map), the other 17 `skipped`, which is the set whose lists name `docs/**` against the set that do not |
 
 The saving has not been measured as time. The `5717578` row shows why a push that edits the workflow
 cannot show the tooling saving: its own file is in every list. The last row is the test that was missing:
@@ -3992,7 +3992,7 @@ the host-test partition, and this change touches neither.
 at once. One workflow (`desktop-package.yml`) was on `macos-14`, the iOS workflows on `macos-15`, and CodeQL's
 Swift leg on `macos-latest`: three answers to one question. Toolchain versions had the same shape. `bun-version:
 latest` stood in 33 places and Rust `stable` in 7, so two jobs in one run could build with different compilers;
-JDK 17, Gradle 8.11.1 and Python 3.11 were each repeated six times, so a bump meant six edits and a miss.
+[JDK](GLOSSARY.md#jdk) 17, Gradle 8.11.1 and Python 3.11 were each repeated six times, so a bump meant six edits and a miss.
 
 **What was built.**
 
@@ -4016,7 +4016,7 @@ on each is the test of the pin.
 **Not covered, stated rather than omitted.**
 - The versions of actions themselves (`actions/checkout@v4`): references, not toolchains.
 - Packages fetched by a package manager: `brew install xcodegen` and `swiftlint`, `cargo install cargo-ndk`, `apt-get` libraries. A lockfile or a flag pins them where one exists.
-- The Android SDK and NDK versions in `android-ci.yml`, `codeql.yml` and `dependency-scan.yml`, and the Xcode selection in `ios-ci.yml`.
+- The Android SDK and [NDK](GLOSSARY.md#ndk) versions in `android-ci.yml`, `codeql.yml` and `dependency-scan.yml`, and the Xcode selection in `ios-ci.yml`.
 - The Linux and Windows runner images (`ubuntu-latest`, `windows-latest`), which float by choice.
 
 **Open.** The iOS jobs move from `macos-15` to `macos-26` with this change. Their Xcode selection picks Xcode 16.x
@@ -4282,7 +4282,7 @@ Found when the principal looked for the setting and it was not there. The option
 
 | Option | What it takes |
 |---|---|
-| A. Move the repository to a free organization | The queue is free for a public organization repository. GitHub redirects the old URL. The two GitHub Apps (RevNumberFixer, which `assign-revisions.yml` pushes with, and the Claude app) are installed on the organization; the `Safety` ruleset and the repository secrets are checked after the move; the files that name `stevehickman/NeuroPulse` (`ci/main-ruleset.json`, the runbook commands) are updated. Making the repository private later would need GitHub Enterprise Cloud for the queue |
+| A. Move the repository to a free organization | The queue is free for a public organization repository. GitHub redirects the old [URL](GLOSSARY.md#url). The two GitHub Apps (RevNumberFixer, which `assign-revisions.yml` pushes with, and the Claude app) are installed on the organization; the `Safety` ruleset and the repository secrets are checked after the move; the files that name `stevehickman/NeuroPulse` (`ci/main-ruleset.json`, the runbook commands) are updated. Making the repository private later would need GitHub Enterprise Cloud for the queue |
 | B. Keep `strict: true` | The update-and-re-run cost §6.18.4 accepted stays. Nothing else changes |
 | C. Update open pull requests from a workflow | On each push to `main`, update every open pull request that has auto-merge on. It must push as a GitHub App, because a commit pushed with `GITHUB_TOKEN` starts no workflow. A new workflow with write access, and more re-runs than a queue |
 | D. A third-party queue | A service with write access to `main`, against this repository's preference for no imported supply-chain surface (§6.7, `ci-changed-scope.sh` header) |
@@ -4577,7 +4577,7 @@ gate's `CI-Scan-Paths` as not covering it (correspondences A, B and D).
 | Workflow | Read but not listed (added) | Listed but not read (excluded) | How it was established |
 |---|---|---|---|
 | `desktop-package.yml` | `protocols/predefined/**` (`:core` bundles it), `scripts/sync-locales.ts` (`:shared`'s `syncLocales`), `hardware/np_socket_map_v1.json` (npps-core's `build.rs`), `common/npps-ffi/Cargo.toml` (a workspace member's manifest, which cargo reads), the build scripts of every project `settings.gradle.kts` includes | iOS and wasm source sets, every test source set, the crates' `tests/`, `app/NeurOneUI/web/src`, `common/npps/bounds.json`, the two module READMEs | read from the Gradle and cargo build files |
-| `android-ci.yml` | `common/testdata/**` (`:core`'s jvmTest resources and goldens), `firmware/common/include/np_spi_wire_types.h` and `firmware/hub_control/include/np_hub_types.h` (opened by JVM tests), `hardware/np_socket_map_v1.json`, `scripts/build-npps-wasm.sh` | iOS source sets, `iosApp`, the Gradle wrapper (setup-gradle installs the pinned Gradle), the crates' `tests/`, npps-ffi's C header, the READMEs | read from the build files and the paths the tests open |
+| `android-ci.yml` | `common/testdata/**` (`:core`'s jvmTest resources and goldens), `firmware/common/include/np_spi_wire_types.h` and `firmware/hub_control/include/np_hub_types.h` (opened by [JVM](GLOSSARY.md#jvm) tests), `hardware/np_socket_map_v1.json`, `scripts/build-npps-wasm.sh` | iOS source sets, `iosApp`, the Gradle wrapper (setup-gradle installs the pinned Gradle), the crates' `tests/`, npps-ffi's C header, the READMEs | read from the build files and the paths the tests open |
 | `kotlin-ios-ci.yml` | `common/testdata/**`, `npps/fixtures/**` (`:core`'s commonTest goldens), `hardware/np_socket_map_v1.json`, the Gradle wrapper (iosApp's pre-build script runs `./gradlew`) | JVM and wasm source sets, `:desktop` and `:web` sources, `:shared`'s desktopTest, the `:app` module but its build script, `btle-jni` and `npps-jni` but their manifests | read from the build files and `iosApp/project.yml` |
 | `fleet-infra-ci.yml` | `hardware/np_socket_map_v1.json` | `common/npps-core/tests/**`, its README, `common/npps/bounds.json` | `infra/fleet/gateway/Cargo.toml` (a path dependency) |
 | `web-ci.yml` | `hardware/np_socket_map_v1.json` and `hardware/np_helmet_surface.json` and the generated firmware layouts (`sync-socket-map.ts`), four firmware headers (opened by `cargo test --workspace`), the four Compose editors and `npps-resolve-golden.json` (`appBounds.test.ts` and a golden test), the two golden generators, the vendored simulator runtime bundle (`build-simulator-runtime.ts --check`), the root `package.json` | `common/**` narrowed to the parts read: `common/core`, `cloudauth` and `cloudstore` (Kotlin, never read but for the generated files listed by name), `osv-scanner.toml`; `ConsentModels.kt` (named in the list, only mentioned in two scripts' comments); `app/web/package-lock.json` (bun reads `bun.lock`); `locales/_metadata.json`; two READMEs | traced, as `simulator-ci.yml` (343 files); `tsc` walks the whole `common/` tree for `.ts` files, so a TypeScript file added to a new `common/` directory would be read and is not in scope. Two probe assertions added |
@@ -4615,7 +4615,7 @@ every job. `codeql.yml` diffs from the merge base only and is not changed (§6.2
    (§5.6, §6.15.3 item 4, decided 2026-11-21). `dependency-scan.yml` keeps its `paths:` filter, which GitHub applies
    to the whole pull request (§6.15.3 item 5, decided 2026-11-21). `build-all.yml` builds everything weekly, and
    `crate-release-watch.yml` checks crates.io weekly. Each of the scheduled runs reads an input from outside the
-   repository (CodeQL's queries, the OSV database, the runner image, a crate registry). **The principal decided on
+   repository (CodeQL's queries, the [OSV](GLOSSARY.md#osv) database, the runner image, a crate registry). **The principal decided on
    2026-12-02 that all four stay as they are, as exceptions to this rule.** `codeql.yml` is therefore not traced by
    §6.22.9 either, and gains no `workflow_dispatch`.
 
@@ -4723,15 +4723,15 @@ reads traced under `strace` for §6.22.5, converted to the log format and judged
 one real finding, `common/npps-ffi/include/module.modulemap`, which only the Apple build reads; `web-ci.yml` now
 excludes it. **Not yet observed on GitHub:** the first weekly `build-all.yml` run, or a manual dispatch of a traced
 workflow with `trace_reads`, is the first real comparison. The lists §6.22.5 did not re-derive (firmware, safety
-MCU, tooling, PostHog, SHDR, warranty) are lower bounds (§6.22.7 item 3) and are likely to show *listed, not read*
+[MCU](GLOSSARY.md#mcu), tooling, PostHog, SHDR, warranty) are lower bounds (§6.22.7 item 3) and are likely to show *listed, not read*
 findings on that run.
 
 #### 6.22.10 A file the build only copies does not start the build (2026-12-07, PR #1264)
 
 **Why.** PR #1264 reordered the revision notes of `NP-NPPS-REF-001` and changed nothing else. It started
-`android-ci.yml`'s Gradle job (about 20 minutes: the JVM, desktop and wasm tests, the debug APK and the browser
+`android-ci.yml`'s Gradle job (about 20 minutes: the JVM, desktop and wasm tests, the debug [APK](GLOSSARY.md#apk) and the browser
 bundle), `desktop-package.yml` on macOS and Windows and `kotlin-ios-ci.yml` on macOS, because each lists the user
-documents: `docs/external-facing/**` and the three controlled documents its README links. The lists were right
+documents: `docs/external-facing/**` and the three [controlled documents](GLOSSARY.md#controlled-document) its README links. The lists were right
 under §6.22: every package carries the documents (`scripts/stage-user-docs.ts`), and even `:app:testDebugUnitTest`
 merges the debug assets, which depend on `stageUserDocs`. The rule as written could not tell a file a job compiles
 or tests from one it only copies.
@@ -4896,7 +4896,7 @@ enforces this today:** no check reads the workflow for it (`OI-SWCI-57` part 2).
 | ~~OI-SWCI-46~~ | **Raised 2026-09-03 during phase 10 (§4.12.2); CLOSED 2026-09-08 (§4.13) — by deleting the demand, not building the supply.** ~~No external LPSDR4 SDRAM is established, and code already places data in it.~~ The item scoped the answer as "SEMC configuration plus a region"; it is neither, and three measurements say so. **There is no part** — no BOM line in `NP-COST-001`, no schematic, no pinout, no timing set — so a SEMC sequence would be invented register values for silicon nobody has run, and selecting the part is a hardware decision with BOM, layout, EMF and §4.5 power consequences rather than a firmware one. **The name may not denote anything this processor can talk to**: `MIMXRT1062.h` declares one external-memory controller, SEMC, whose SDRAM interface is single-data-rate over an 8- or 16-bit port (`SEMC_SDRAMCR0_PS`), and no DDR/LPDDR controller peripheral at all — split out as OI-SWCI-47 rather than resolved here, because CLAUDE.md §4 is locked. **And the whole demand fits on-chip several times over**: `s_source_power` (9,788 B) + the weight matrix `np_hd_config.h` sizes (205,548 B) = 215,336 B, against a measured 312,716 B free in the staging region and ~439 KB of unallocated established DTCM — a 32 MB part would have carried 0.64 % of itself. `s_source_power` is an ordinary static in `.bss` now (not DTCM — §4.12.3's rule stands), which also puts it inside the one span the vendored startup zeroes, where the orphaned `.lpsdr4` never was. The `.lpsdr4` ASSERT stays as a permanent tripwire and gains the `KEEP()` §4.12.2 could not afford: measured, §4.12.2's script links an unreachable `.lpsdr4` buffer green and §4.13's fails the link | Firmware | ~~Device bring-up~~ |
 | OI-SWCI-47 | **Raised 2026-09-08 during §4.13.2.** **CLAUDE.md §4.1 and `docs/ABBREVIATIONS.md` both state 32 MB of external "LPSDR4" as a hardware fact, and three things in the record disagree with it.** No SDRAM appears in any BOM — `NP-COST-001` has no memory line at all — so the part is unpriced as well as unselected. The vendored device layer declares exactly one external-memory controller, **SEMC** (`SEMC_BASE = 0x402F0000`), with an SDR SDRAM interface over an 8- or 16-bit port (`SEMC_SDRAMCR0_PS`: *0b0..8bit / 0b1..16bit*) and no MMDC or other DRAM controller peripheral anywhere in the header — so if "LPSDR4" means LPDDR4, this processor has no controller for it at any price; if it means low-power SDR SDRAM, the name is non-standard and the spelling is what caused `.lpsdr4` to look like a region someone had declared. And §4.13.3 measured SW-02's entire stated demand for it at 215,336 B, which fits on-chip with 312,716 B of staging free — so nothing in the firmware needs the part to exist. **The decision is whether §4.1 keeps a 32 MB external memory at all**, and if it does, which part and under what name; a 16-bit bus is ~40 signals at up to 166 MHz beside a µV EEG front end inside the §4.3 shielding claim, with BOM, layout and refresh-power consequences reaching §4.5. Not resolved in firmware: §4 is locked, and firmware not needing the memory is not the same claim as the hardware not having it | Hardware / Systems engineering | CLAUDE.md §4.1 accuracy; any SW-02 use of external memory |
 | OI-SWCI-48 | **Raised 2026-09-08 during phase 11 (§4.14.8); authored as OI-SWCI-47 and renumbered on rebase, as this revision itself was (see the header note).** PR #322 took 47 for the 32 MB LPSDR4 claim in the same CLAUDE.md §4.1 line. **The two are siblings and neither subsumes the other:** 47 asks whether a part named there exists, this one asks whether a load figure stated beside it was ever measured. **CLAUDE.md §4.1's "~1.1% CPU at full load (98.9% headroom for future ML)" is supported by no measurement in this repository, in either direction.** OI-SWCI-45 named it as an interaction, correctly: an uncached OCRAM2 data path for 105,820 B of `.bss` and `.rodata` is exactly the kind of thing such a figure would have to account for, and §4.13 declined to move it because that would replace one unmeasured number with another. It is already load-bearing beyond §4.1 — `docs/np_feas_fnirs_001.md` §3 cites "~98.9% idle" to argue an fNIRS modality fits the processor budget. Not answerable today for the same reason as the cache benefit: the image traps a few hundred instructions into `main()` and no board exists. What would answer it is one profiling run on a board, against a session doing real work, with the cache state stated alongside the number so the two cannot drift apart again | Firmware / Systems | Device bring-up |
-| OI-SWCI-49 | **Raised 2026-09-25 with the safety-MCU IWDG (`NP-RISK-002` OI-RISK2-05, GitHub #437).** `np_hal_iwdg.c` starts the IWDG immediately before the main loop at **1,000 ms nominal** (`NP_SAFETY_IWDG_TIMEOUT_MS`; ~941–1,085 ms across the LSI's 29.5–34 kHz spread). The value is **provisional**. It must exceed the main loop's worst-case iteration, and no WCET for that loop has ever been measured: it contains an Ed25519 verify (`np_session_sig_verify()`) and a flash page erase (40 ms max). On silicon: (i) measure the worst-case iteration, including a signature verify and an NV rotation; (ii) show the IWDG running, i.e. that a deliberately stalled loop resets and every enable reads disabled after reset, and record that latency for `NP-FMEA-001` OI-FMEA-01; (iii) set the timeout to about 2× the measured WCET, and consider the window option (WINR) once a minimum iteration time is known. The host test covers the timeout arithmetic and the refresh key only, because the fake register file cannot observe the start key | Firmware / Safety HW | G1 |
+| OI-SWCI-49 | **Raised 2026-09-25 with the safety-MCU [IWDG](GLOSSARY.md#iwdg) (`NP-RISK-002` OI-RISK2-05, GitHub #437).** `np_hal_iwdg.c` starts the IWDG immediately before the main loop at **1,000 ms nominal** (`NP_SAFETY_IWDG_TIMEOUT_MS`; ~941–1,085 ms across the [LSI](GLOSSARY.md#lsi)'s 29.5–34 kHz spread). The value is **provisional**. It must exceed the main loop's worst-case iteration, and no WCET for that loop has ever been measured: it contains an Ed25519 verify (`np_session_sig_verify()`) and a flash page erase (40 ms max). On silicon: (i) measure the worst-case iteration, including a signature verify and an NV rotation; (ii) show the IWDG running, i.e. that a deliberately stalled loop resets and every enable reads disabled after reset, and record that latency for `NP-FMEA-001` OI-FMEA-01; (iii) set the timeout to about 2× the measured WCET, and consider the window option (WINR) once a minimum iteration time is known. The host test covers the timeout arithmetic and the refresh key only, because the fake register file cannot observe the start key | Firmware / Safety HW | G1 |
 | ~~OI-SWCI-50~~ | **CLOSED 2026-09-27 (Rev 28, §6.12.4): the context is required.** The `Safety` ruleset requires it, and the manifest comparison is empty. — Rev 27: **DECIDED 2026-09-27 (§6.12): require it. In-repo half done; open until Steve applies the ruleset (§6.12.3) and the read-only diff is empty.** The precondition below was met: 44/44 green under gcc ASan + UBSan on PR #478 and on `main` `9a55773`. `ci/required-checks.txt` lists the context and the job carries the warning. — As raised: **Raised 2026-09-27 with §6.11 (`NP-SOUP-LFS-001` `OI-LFS-13`).** `CMake host tests (Class B, ASan + UBSan)` runs on every in-scope PR but is **not a required context**, so a sanitizer finding shows red and blocks nothing. Decide whether to require it. Requiring it means, in one operation (§6.7.8): add the line to `ci/required-checks.txt`, add the in-file "required-status-check CONTEXT" warning to the job (`check-ci-scope.ts` correspondence C demands both), and add the context to the `Safety` ruleset. **Recommended once the first Linux gcc run is green**, since it is the only Class B check that fails on UB by design and not by luck | Steve | — |
 | ~~OI-SWCI-51~~ | **CLOSED 2026-11-21 (the principal): `codeql.yml` and `dependency-scan.yml` keep what they have; twelve workflows have the last-green base (counted 2026-11-25 from the `--resolve-base` call sites, after `ios-ci.yml` and `windows-ci.yml` were deleted).** ~~**Raised 2026-10-14 with §6.15; narrowed 2026-10-28 (Rev 36).** The last-green diff base now covers thirteen of the repository's workflows. It does not cover `codeql.yml` (per-language `analyze` jobs: whether GitHub's code-scanning check accepts a category that was not re-analysed on the new head has to be established before a security scanner skips one) or `dependency-scan.yml` (its `paths:` list uses `**/` and `*` shapes `ci-changed-scope.sh` rejects). Both only gained a `concurrency` group. **Read 2026-11-21:** the ten converted workflows (the nine and `simulator-ci.yml`) were each read over their 30 most recent pull-request runs. Four runs failed, `android-ci.yml` three times in `Gradle unit tests` and `kotlin-ios-ci.yml` once in `Compile Kotlin iOS targets and build iosApp`. None failed in a scope job, so the clause that they were untested on GitHub is retired. **`dependency-scan.yml`: decided 2026-11-21 (the principal): it keeps its `paths:` filter.** Converting it would need a third pattern shape (`prefix/**/name` and `**/name`) taught to both `ci-changed-scope.sh` and `check-ci-scope.ts`, each with self-tests, and the saving is only for pull requests that already touch a dependency declaration. It reopens if a dependency-scan run on a pull request that already touches a dependency declaration becomes a cost worth cutting, and the third shape is then taught to both parsers first. **`codeql.yml`: decided 2026-11-21 (the principal): it stays as it is, on the merge base.** The question was not settled, and is not needed to keep it as it is: the session's token could not read it, because `GET /code-scanning/analyses` returned 403 (`Resource not accessible by integration`). The `Safety` ruleset had no `code_scanning` rule when read on 2026-11-11 (§6.17), so the scanner does not gate a merge. That lowers the cost of a wrong guess and does not answer the question. Reopens if the Swift or Kotlin analysis cost becomes a problem, and then someone with security-events read access settles the question first by listing the analyses of the merge ref of a pull request whose later push skipped a language.~~ | Quality / Firmware | — |
 | ~~OI-SWCI-52~~ | **CLOSED 2026-11-11 (§6.17).** `ci-changed-scope.sh --self-test` runs `np_resolve_base` against a stub `gh`: thirteen cases, the four named here among them, and nine single mutations of the function each fail one. ~~**Raised 2026-10-14 with §6.15.5.** The `gh api` lookup in `np_resolve_base` has no self-test. Only the candidate selection does. Add a stub `gh` to `--self-test` covering a found head, no head, a failing call and a head from another repository~~ | Quality | — |
@@ -4953,7 +4953,7 @@ A build that reaches the network is not reproducible, and a medical-device build
 | Monocypher 4.0.2 | `firmware/crypto/vendor/monocypher/` | `VERSION` (IEC 62304 §8.1.2 header, per-file provenance) | Class B + Class C |
 | **ARM CMSIS-Core(M) 5.6.0** (CMSIS_5 `5.9.0`) | `firmware/vendor/cmsis_core/` | `VERSION` + `README-NEURONE.md`; NP-SW-001 §9.4; **anomaly review NP-SOUP-CMSIS-001 §3** | **SW-01 Class C** |
 | **ST CMSIS-Device STM32G0 `v1.4.5`** | `firmware/vendor/cmsis_device_g0/` | `VERSION` + `README-NEURONE.md`; NP-SW-001 §9.4; **anomaly review NP-SOUP-CMSIS-001 §4** | **SW-01 Class C** |
-| **NXP MCUX SDK 2.16.0** — MIMXRT1062 device layer | `firmware/vendor/mcux_sdk/` | `VERSION` + `README-NEURONE.md`; NP-SW-001 §9.4; **no anomaly review — Class B, see below** | SW-02 Class B |
+| **[NXP](GLOSSARY.md#nxp) MCUX SDK 2.16.0** — MIMXRT1062 device layer | `firmware/vendor/mcux_sdk/` | `VERSION` + `README-NEURONE.md`; NP-SW-001 §9.4; **no anomaly review — Class B, see below** | SW-02 Class B |
 | **littlefs `v2.11.3`** | `firmware/vendor/littlefs/` | `VERSION` + `README-NEURONE.md`; NP-SW-001 §9.4; **hazard analysis NP-SOUP-LFS-001 Rev 3**; **§7.1.2 evaluation performed — NP-SOUP-LFS-001 §11**; power-loss verification §12 | SW-02 Class B — **conditionally**, see NP-SOUP-LFS-001 §6.2 |
 
 The littlefs row was added 2026-09-14 (closing `OI-LFS-01`) and is the first row here that does
@@ -5078,3 +5078,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 64 | 2026-12-12 | NeurOne Software Engineering | **§4.15.2: crypto_ed25519_check() checks the cofactored equation [8](S·B − H·A − R) = identity (Monocypher 4.0.2, crypto_eddsa_check_equation), so under a key A of order dividing 8 R = S·B verifies every message, under each of the fourteen encodings and not only the identity; it said cofactorless. Checked against the vendored source and by a host run (R the identity, S = 0: 256 random messages verified under each encoding, and a real key refused it). np_signature_key_is_small_order() and its seven entries are unchanged; the same wording is corrected in np_signature.h, np_signature.c and the T11 comment of np_bootloader_app_image_tests.c.** |
 | 65 | 2026-12-12 | NeurOne Software Engineering | **New §4.8.11: the SW-02 platform census falls from 124 to 120 because firmware/anon/ is removed with its seams (NP-FW-ANON-001 OI-ANON-07), not because they were driven; §5.1's listing drops the firmware/anon/ path.** |
 | 66 | 2026-12-14 | NeurOne Software Engineering | **§5.0.2: the declaration table gains `scripts/check-finite-volatile.ts`, run by `tooling-ci.yml` `finite-volatile` (sixty-three gates): `np_float_is_finite` still reads the float's bits through a `volatile`. It reads the source text, not the compiled code: LLVM 22 and later fold the plain bit test under `-ffast-math`, and the runner's clang 18 and gcc 13 do not, so no CI build can show the fold (`OI-SIMFW-31`).** |
+| 67 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

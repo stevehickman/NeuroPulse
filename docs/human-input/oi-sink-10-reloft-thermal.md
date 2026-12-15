@@ -1,12 +1,12 @@
 # Principal decision for review: OI-SINK-10, the 3 mm re-loft makes the one scalp-side thermal figure slightly worse
 
-**Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#393](https://github.com/stevehickman/NeuroPulse/issues/393)
 
-**From:** NeurOne Systems Engineering (`OI-SINK-10`, raised 2026-09-23 by `OI-THCOOL-21`, GitHub #407; `docs/status/pending-decisions.md`)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Systems Engineering (`OI-SINK-10`, raised 2026-09-23 by `OI-THCOOL-21`, GitHub #407; `docs/status/pending-decisions.md`)
 
-**To:** The principal, with Thermal and Mechanical Engineering (the item's owner column reads "Principal (Thermal + ME)")
+**To:** [The principal](../GLOSSARY.md#the-principal), with Thermal and Mechanical Engineering (the item's owner column reads "Principal (Thermal + ME)")
 
 **Response needed:** a choice among the options in section 3, a short rationale, conditions that would reopen it, name, role and date.
 
@@ -21,7 +21,7 @@ re-loft?
 
 ## 2. What is known
 
-All figures are from `NP-THERM-SINK-001` Rev 3 §3a and `NP-EMC-CAV-001` §8.2, as recorded in the open item. They are model outputs,
+All figures are from `NP-THERM-SINK-001` Rev 3 §3a and `NP-EMC-CAV-001` §8.2, as recorded in the [open item](../GLOSSARY.md#open-item). They are model outputs,
 not measurements. `THERM-1b` (`OI-R1-02`) is the test that would measure them.
 
 - `REQ-CAV-04` rested on outward heat flux per unit area, 0.410 to 0.335, which is correct per unit area and is all
@@ -35,10 +35,10 @@ not measurements. `THERM-1b` (`OI-R1-02`) is the test that would measure them.
 | Maximum face temperature | 40.7 °C | 40.9 °C |
 | Occlusion fraction at which that case crosses 42 °C | 0.72 | 0.64 |
 | Bare-shell floor ceiling | 2 tiles | 1 tile |
-| Aggregate PBM ceiling | 31.4 W | 30.5 W |
+| Aggregate [PBM](../GLOSSARY.md#pbm) ceiling | 31.4 W | 30.5 W |
 
 - Attribution: removing the foam alone moves the face by **-0.02 K**. The smaller exterior alone moves it by **+0.19 K**.
-- It is **not a control gap.** The 42 °C interlock and Path B1's face NTC observe the temperature exactly as before, and no limit has been adjusted.
+- It is **not a control gap.** The 42 °C interlock and Path B1's face [NTC](../GLOSSARY.md#ntc) observe the temperature exactly as before, and no limit has been adjusted.
 
 **Not known:** whether 0.2 °C and the lower occlusion margin matter in use, which needs `THERM-1b`; and whether option B's mass and tooling cost is small.
 

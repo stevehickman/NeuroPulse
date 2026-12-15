@@ -14,14 +14,14 @@ updated: 2026-08-04
 
 > Design-study ISA. This articulates the ideal state of the redesigned zone-module
 > subsystem. It is NOT a locked NP-FW/NP-TOOL baseline — the go/no-go gate in
-> `## Decisions` governs promotion to tooling. Engineering narrative + BOM/EMF
+> `## Decisions` governs promotion to tooling. Engineering narrative + [BOM](GLOSSARY.md#bom)/EMF
 > detail live in the companion brief **NP-HEX-ZM-001** (`docs/np_hex_zm_001.md`).
 
 ## Problem
 
-Today each snap-in zone module is fitted to the helmet with a position-unique
-pin/key shape. That forces NeurOne to manufacture, inventory, and sell a distinct
-module SKU per helmet location, and forces customers to stock position-specific
+Today each snap-in [zone module](GLOSSARY.md#zone-module) is fitted to the helmet with a position-unique
+pin/key shape. That forces [NeurOne](GLOSSARY.md#neurone) to manufacture, inventory, and sell a distinct
+module [SKU](GLOSSARY.md#sku) per helmet location, and forces customers to stock position-specific
 spares. It multiplies tooling (one mold family per unique module), inventory, and
 service complexity — for a device whose whole value proposition includes field
 upgradeability. The current design is otherwise mature and "locked", but the
@@ -43,23 +43,23 @@ semi-flex tile tomorrow with zero shell change.
 - The mechanical decision is NOT re-opened here: Option A (rigid, median-curved
   hexagon) is the committed baseline; Option B (semi-flex + shell-socket-defined
   curvature) is the future path, not this build.
-- Goggle/visual micro-LED lenses, intranasal Y-probe, auricular VNS clip, and
+- Goggle/visual [micro-LED](GLOSSARY.md#micro-led) lenses, intranasal [Y-probe](GLOSSARY.md#y-probe), [auricular VNS](GLOSSARY.md#tavns) clip, and
   audio cups are NOT cranial-tiled and are out of scope — they keep their current
   form factors.
 - Per-element intra-module physical offset mapping (sub-position within one
   module) is out of scope; protocol/group resolution operates at socket+type
   granularity.
-- tFUS/LIFU and any non-existing modality are out of scope (see docs/status/pending-decisions.md §13.2b).
-- No change to the UHDR/SHDR data architecture or the safety-MCU interlock model.
+- [tFUS](GLOSSARY.md#tfus)/LIFU and any non-existing modality are out of scope (see docs/status/pending-decisions.md §13.2b).
+- No change to the [UHDR](GLOSSARY.md#uhdr)/SHDR data architecture or the safety-MCU interlock model.
 
 ## Principles
 
 - **Standardize the sold part, not the geometry.** Variability the head imposes
   is absorbed by the shell (a made-once, non-inventoried part), never by the SKU.
-- **Curvature fit is an optical-coupling budget, not an EEG one.** Spring-decoupled
-  EEG pods self-accommodate ±12 mm; the module-curvature tolerance is set by PBM
+- **Curvature fit is an optical-coupling budget, not an [EEG](GLOSSARY.md#eeg) one.** Spring-decoupled
+  EEG pods self-accommodate ±12 mm; the module-curvature tolerance is set by [PBM](GLOSSARY.md#pbm)
   dose coupling and comfort.
-- **A seam is defined by its worst aperture, not its average.** EMF integrity is
+- **A seam is defined by its worst aperture, not its average.** [EMF](GLOSSARY.md#emf) integrity is
   governed by the longest slot in the conductive envelope, not total open area.
 - **Fail closed on integrity.** No stimulation/EEG session may run with the
   shielding envelope open or a module un-inventoried.
@@ -81,18 +81,18 @@ semi-flex tile tomorrow with zero shell change.
   orientation.
 - Rigid (Option A) module curvature is a single fixed radius = curvature-median
   of the vault (R_m ≈ 87 mm).
-- Must preserve the measured EMF baseline: ≥35–45 dB ELF magnetic, ≥40–60 dB RF
+- Must preserve the measured EMF baseline: ≥35–45 [dB](GLOSSARY.md#db) ELF magnetic, ≥40–60 dB RF
   (single-shell spec). The redesign may not degrade below it.
 - Levers to eject/insert modules may not sit on the tiled interior (they would
   break coverage) and may not pierce the passive EMF shield.
-- IPX4 headset target preserved.
+- [IPX4](GLOSSARY.md#ip-code) headset target preserved.
 - Safety-MCU ownership of all stimulation enables is unchanged.
 
 ## Goal
 
 Deliver a validated architecture for a helmet interior tiled with a single
 universal rigid hexagonal module SKU (Option A), specified end-to-end —
-geometry, 2-level addressing + NVRAM element map (firmware, done), a two-layer
+geometry, 2-level addressing + [NVRAM](GLOSSARY.md#nvram) element map (firmware, done), a two-layer
 shell whose EMF seam holds the existing shielding baseline, and a documented
 Option-B (semi-flex) upgrade path through the unchanged socket interface — such
 that the only remaining precondition to tooling is the curvature-scan go/no-go
@@ -104,40 +104,40 @@ bench.
 - [ ] ISC-1: Recommended module flat-to-flat width is 40 mm (±0 design point), vertex span ≈ 46 mm — stated in the brief with the sizing equation.
 - [ ] ISC-2: Workable width range 34–46 mm is documented with the floor driver (bezel + embedding; the lever-arm floor is removed by cluster clamps, ISC-33) and ceiling driver (rigid fit) named per bound.
 - [ ] ISC-3: Module curvature fixed at R_m = 87 mm (curvature-median); dome depth at W=40 computed (~3.1 mm).
-- [ ] ISC-4: Worst-case skull-mismatch sagitta at W=40 is ≤1.1 mm (Δs = (W²/6)·Δκ, Δκ=0.0039 mm⁻¹) and shown absorbed by PDMS window standoff + ≤0.8 mm gasket.
+- [ ] ISC-4: Worst-case skull-mismatch sagitta at W=40 is ≤1.1 mm (Δs = (W²/6)·Δκ, Δκ=0.0039 mm⁻¹) and shown absorbed by [PDMS](GLOSSARY.md#pdms) window standoff + ≤0.8 mm gasket.
 - [ ] ISC-5: Active-coverage fraction at W=40 with 2.5 mm bezel is ≥76%, tabulated across the workable range.
 - [x] ISC-6: Module count for a ~420 cm² tileable vault is ⌊420/13.86⌋ = 30 at the 40 mm design point (27–33 for area uncertainty); geometry ceiling 41 at the smallest workable W (34 mm). Derived — not asserted — by `scripts/sync-socket-map.ts`, which fails the build if the shipped lattice disagrees.
-- [x] ISC-6.1: The socket count has exactly one definition (`derivedSocketCount()` in `scripts/sync-socket-map.ts`); no doc, zone file, app module, test, or UI string carries an independent literal.
+- [x] ISC-6.1: The socket count has exactly one definition (`derivedSocketCount()` in `scripts/sync-socket-map.ts`); no doc, zone file, app module, test, or [UI](GLOSSARY.md#ui) string carries an independent literal.
 - [ ] ISC-7: Densest module element set (tri-wavelength PBM ~90 elements, or a spring EEG pod) fits within the 40 mm inner field — embedding floor cleared.
 - [ ] ISC-8: Anti: no module width is specified small enough that bezel reduces skull element coverage below the single-zone baseline.
 
 ### Module-type taxonomy (see brief §4a)
-- [ ] ISC-49: T1's cranial modalities are covered by exactly three tile types: T1-A base PBM (no EEG), T1-B EEG/electrode, T1-C 1064 smart PBM (no EEG).
-- [ ] ISC-50: T1-A (base, non-EEG) includes 660–670 + 808–830 nm PBM + PD1/PD2 + NTC, no electrode.
-- [ ] ISC-51: T1-B carries a dual-rated Ag/AgCl electrode that both records EEG AND delivers BES/tACS/tDCS — so no separate stim-electrode tile type exists.
-- [ ] ISC-52: T1-B retains base 660/808 PBM (reduced LED count for pod clearance) so PBM coverage is continuous at electrode sites (no PBM dead spot under electrodes).
-- [ ] ISC-53: T1-C (1064 smart) carries 660/808/1064 nm + on-module driver + InGaAs PD1/PD2 + NTC and no EEG; a combined EEG+1064 tile is a deferred grow-to-4 option, built only if 1064 zones and EEG sites overlap.
-- [ ] ISC-54: T2 adds exactly one tile type (T2-D 1170 nm laser + TEC); qEEG-21 / HD-tDCS 4×1 / 21-ch clinical tACS reuse T1-B at higher density; TMS coil and cervical VNS are non-tile applicators.
+- [ ] ISC-49: [T1](GLOSSARY.md#t1)'s cranial modalities are covered by exactly three tile types: [T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) base PBM (no EEG), T1-B EEG/electrode, T1-C 1064 smart PBM (no EEG).
+- [ ] ISC-50: T1-A (base, non-EEG) includes 660–670 + 808–830 nm PBM + PD1/PD2 + [NTC](GLOSSARY.md#ntc), no electrode.
+- [ ] ISC-51: T1-B carries a dual-rated Ag/AgCl electrode that both records EEG AND delivers [BES](GLOSSARY.md#bes)/tACS/tDCS — so no separate stim-electrode tile type exists.
+- [ ] ISC-52: T1-B retains base 660/808 PBM (reduced [LED](GLOSSARY.md#led) count for pod clearance) so PBM coverage is continuous at electrode sites (no PBM dead spot under electrodes).
+- [ ] ISC-53: T1-C (1064 smart) carries 660/808/1064 nm + on-module driver + [InGaAs](GLOSSARY.md#ingaas) PD1/PD2 + NTC and no EEG; a combined EEG+1064 tile is a deferred grow-to-4 option, built only if 1064 zones and EEG sites overlap.
+- [ ] ISC-54: [T2](GLOSSARY.md#t2) adds exactly one tile type (T2-D 1170 nm laser + [TEC](GLOSSARY.md#tec)); qEEG-21 / [HD-tDCS](GLOSSARY.md#hd-tdcs) 4×1 / 21-ch clinical [tACS](GLOSSARY.md#tacs) reuse T1-B at higher density; [TMS](GLOSSARY.md#tms) coil and [cervical VNS](GLOSSARY.md#tcvns) are non-tile applicators.
 - [ ] ISC-55: Anti: no cranial T1 modality requires a tile type outside {T1-A, T1-B, T1-C}; no scalp T2 modality except 1170 nm requires a type beyond the T1 set.
-- [ ] ISC-56: T1-B is allocated ONLY at required electrode positions (~8 for the T1 EEG montage Fp1/2·F3/4·C3/4·P3/4, plus any tES montage sites); the majority of sockets are electrode-free T1-A. A representative build is ~8× T1-B + balance T1-A (+ T1-C at 1–5 depth zones).
+- [ ] ISC-56: T1-B is allocated ONLY at required electrode positions (~8 for the T1 EEG montage Fp1/2·F3/4·C3/4·P3/4, plus any [tES](GLOSSARY.md#tes) montage sites); the majority of sockets are electrode-free T1-A. A representative build is ~8× T1-B + balance T1-A (+ T1-C at 1–5 depth zones).
 - [ ] ISC-57: Anti: no build places an EEG electrode at every socket — EEG-in-every-module (electrode at every location) is rejected as over-provisioning (cost + lost LED area).
 
 ### Mixed insertion, placement + protocol maps, cluster clamps (see brief §4a, §5.4a)
-- [ ] ISC-58: Tiles are type-agnostic — any type inserts in any socket (orientation-only key, no type keying); identity = socket (fixed position) + module (self-reported type via UID/inventory).
+- [ ] ISC-58: Tiles are type-agnostic — any type inserts in any socket (orientation-only key, no type keying); identity = socket (fixed position) + module (self-reported type via [UID](GLOSSARY.md#uid)/inventory).
 - [x] ISC-59: `np_module_map_check_placement()` validates the live inventory against per-socket type_mask requirements and reports the unmet sockets. — DELIVERED, host-tested.
 - [x] ISC-60: Element type NP_ELEM_DUAL_ELECTRODE exists and satisfies BOTH an EEG and a tES placement requirement. — DELIVERED, host-tested.
 - [ ] ISC-61: Every protocol carries a required module map — one specifier per socket, either DONT-CARE or a type-subset mask; a protocol is runnable only when the inserted modules match its map (check_placement passes for every non-DONT-CARE socket).
 - [ ] ISC-62: NeurOne ships standard maps (All-T1-A; standard T1-A/T1-B mix; deep-PBM with T1-C) and supports user-defined maps; the app enables/disables protocols by matching maps against the current insertion.
-- [ ] ISC-63: OTA updates can extend the set of valid module-type specifiers (and push new/updated standard maps) so existing protocols keep matching and new ones can require new types.
-- [ ] ISC-64: Visual stimulation is blocked unless an EEG/dual electrode is present at the Oz socket (photoparoxysmal halt <200 ms); a visual-stim build carries ~9 electrode tiles (SW-1 wiring open).
+- [ ] ISC-63: [OTA](GLOSSARY.md#ota) updates can extend the set of valid module-type specifiers (and push new/updated standard maps) so existing protocols keep matching and new ones can require new types.
+- [ ] ISC-64: Visual stimulation is blocked unless an EEG/dual electrode is present at the [Oz](GLOSSARY.md#oz) socket ([photoparoxysmal](GLOSSARY.md#photoparoxysmal-response) halt <200 ms); a visual-stim build carries ~9 electrode tiles (SW-1 wiring open).
 - [ ] ISC-65: tES (BES/tACS/tDCS) is blocked unless electrodes are present at all montage sockets (HD-tDCS 4×1 = 5).
-- [ ] ISC-66: Smart-socket coverage decided — all sockets I2C+TIA-capable vs a subset — governing where T1-C can seat (SMART-1).
-- [ ] ISC-67: Socket lattice registers to the 10-20 system (8–9 T1, ~19 T2 scalp) within tolerance without violating the coverage/bezel budget (REG-1).
+- [ ] ISC-66: Smart-socket coverage decided — all sockets [I2C](GLOSSARY.md#i2c)+TIA-capable vs a subset — governing where T1-C can seat (SMART-1).
+- [ ] ISC-67: Socket lattice registers to the [10-20 system](GLOSSARY.md#10-20-system) (8–9 T1, ~19 T2 scalp) within tolerance without violating the coverage/bezel budget ([REG-1](GLOSSARY.md#reg-1)).
 - [ ] ISC-68: PBM dose at electrode sites is lower (T1-B reduced LEDs) but per-tile PD metering stays accurate; firmware compensates within duty/thermal limits or accepts the ±15–25% non-uniformity.
-- [ ] ISC-69: Modules are clamped in clusters (**3–6 realized, 7 the CLUSTER-1 cap** — amended 2026-08-04; the original "3–7" spanned the 3-hex triad, which CLUSTER-1 excludes, and full flowers are largely unavailable under SYM-1, see ISC-92..96) by one over-center lever-throw clamp each (push/pull, not a twist cam) with per-module spring plungers; swapping one module releases only its cluster; a loose/unseated tile is caught by the inventory/contact poll → the placement gate disables dependent protocols (MECH-2).
+- [ ] ISC-69: Modules are clamped in clusters (**3–6 realized, 7 the CLUSTER-1 cap** — amended 2026-08-04; the original "3–7" spanned the 3-hex triad, which CLUSTER-1 excludes, and full flowers are largely unavailable under SYM-1, see ISC-92..96) by one over-center lever-throw clamp each (push/pull, not a twist cam) with per-module spring plungers; swapping one module releases only its cluster; a loose/unseated tile is caught by the inventory/contact poll → the placement gate disables dependent protocols ([MECH-2](GLOSSARY.md#mech-2)).
 - [ ] ISC-70: Anti: no socket is type-keyed so a tile type can seat only in position-specific sockets (would reintroduce position-unique SKUs) — except the T1-C smart key per SMART-1.
 - [ ] ISC-71: The cluster actuator carries the RISK-22 accessibility intent (Parkinson's H&Y II–III / post-stroke): large easy-grip control; a push/pull over-center lever throw (NOT a twist cam); low input force via mechanical advantage; one-handed; ejector springs self-present the module and the plate auto-reseats the whole cluster — so an impaired user makes ONE coarse low-force action, not N precise placements.
-- [ ] ISC-72: HFE formative validates cluster-actuator accessibility with 5 Parkinson's H&Y II–III / post-stroke subjects (NP-TOOL-ZM-001 OI-4 eject-lever study re-pointed at the cluster actuator).
+- [ ] ISC-72: [HFE](GLOSSARY.md#hfe) formative validates cluster-actuator accessibility with 5 Parkinson's H&Y II–III / post-stroke subjects (NP-TOOL-ZM-001 OI-4 eject-lever study re-pointed at the cluster actuator).
 - [ ] ISC-73: Anti: the cluster actuator is not a small recessed twist cam (twisting defeats weak grip / limited forearm rotation / tremor — worse than the per-module lever it replaces).
 - [ ] ISC-92: **SYM-1** — the cluster partition is mirror-symmetric about the sagittal midline: every cluster is either self-symmetric (centred on a midline socket) or one of a left/right mirror pair. *Probe:* for every cluster in the partition, the mirror image of its socket set (x → −x) is itself a cluster of the partition.
 - [ ] ISC-92.1: The six midline sockets **{2, 13, 29, 46, 62, 74}** each sit in a distinct midline-centred cluster — a forced consequence of ISC-92, not an independent choice (a cluster containing a midline socket must equal its own mirror image, so its centre is self-mirror; only odd-width rows carry a midline socket and a flower spans only rows r−1…r+1, so each such cluster holds exactly one). *Probe:* exactly 6 clusters have a centre at x = 0, and each contains exactly one midline socket.
@@ -146,7 +146,7 @@ bench.
 - [ ] ISC-93.1: Anti: **no pendant petal** — no cluster contains a petal whose only in-cluster contact is the centre. Such a petal forces the §5.4a clamp plate onto a ~40 mm cantilever arm necked to ≤23.09 mm (one hex edge) through a corridor between two foreign, independently-clamped modules, following 2.33 mm of dome. Consequences it must prevent: that plunger under-seats (defeating ISC-69's "individual, controlled force"), a re-entrant notch sits on the sole load path, and withdrawal has a snag path whose failure modes are breaking the arm or levering a neighbouring module out of its socket. *Probe:* for every non-centre member of every cluster, at least one other in-cluster member is adjacent to it.
 - [ ] ISC-93.2: Anti: CONTIG-1 is not satisfied merely by minimising cluster count. *Probe:* a count-minimal partition is additionally checked against ISC-93/93.1 — the first computed 18-cluster partition was count-minimal and symmetric yet contained four pendant petals (sockets 27, 31, 77, 80).
 - [ ] ISC-94: The cluster count is **derived from the live lattice** under CLUSTER-1 + SYM-1 + CONTIG-1, never carried from another lattice generation. At the v1 80-socket lattice it is **18** (six forced midline clusters + six lateral mirror pairs), provably minimal. *Probe:* re-derive from `ROW_WIDTHS` on any REG-1 lattice re-cut or MECH-2 clamp-shape change; the derivation is NP-HW-HEXTILE-001 §8.2.1 and the partition is `docs/diagrams/np_hextile_cluster_map.svg`.
-- [ ] ISC-95: Anti: **no downstream quantity is sized off a cluster count from a different lattice generation.** Covers at minimum the safety-MCU VLED high-side switch count, I2C segment and pull-up counts, cluster-controller board count and tier BOM, and Hub PCB cluster-tail connector positions. *Probe:* each such figure cites the lattice it was derived against. (This is the criterion that would have caught NP-HW-HEXTILE-001 Rev 1 carrying the retired 30-socket lattice's "4–10 clusters" onto the 80-socket lattice.)
+- [ ] ISC-95: Anti: **no downstream quantity is sized off a cluster count from a different lattice generation.** Covers at minimum the safety-MCU VLED high-side switch count, I2C segment and pull-up counts, cluster-controller board count and tier BOM, and Hub [PCB](GLOSSARY.md#pcb) cluster-tail connector positions. *Probe:* each such figure cites the lattice it was derived against. (This is the criterion that would have caught NP-HW-HEXTILE-001 Rev 1 carrying the retired 30-socket lattice's "4–10 clusters" onto the 80-socket lattice.)
 - [ ] ISC-96: Cluster sizes stay within the I2C segment capacitance budget with margin. *Probe:* max cluster size ≤ 7 (CLUSTER-1 cap) against the ~10–19 modules-per-segment limit at 400 kHz; realized max is 6.
 
 ### Addressing + NVRAM map (firmware — DONE)
@@ -158,7 +158,7 @@ bench.
   > **Amended 2026-07-29 (OI-HUB-C14).** `np_physical_loc_t` no longer carries `lobe`/`side` — it returns `{ x_mm, y_mm, elem_type }`. The anatomical fields had zero production readers and no generator; labelling is now an app-side lookup against `socketMap.generated.ts`. The criterion is still met as amended: resolution returns the socket's metric location and element type, and out-of-range/empty still → `NOT_PRESENT`.
 - [x] ISC-14: Groups resolve from ~~lobe+side (8 predefined L/R × 4 lobes),~~ socket sets, and address sets, with type include/exclude filter (mask 0 = all). — `np_module_map_resolve_group`~~`/_predefined`~~, tests incl. mask-0 both modes.
   > **Amended 2026-07-29 (OI-HUB-C14).** The eight predefined lobe groups and `np_module_map_predefined()` are RETIRED — they were never delivered functionality (no production caller, no production geometry table, no generator emitting firmware C). Zone membership is data owned by `00-zones.npps` and reaches firmware as a socket bitmap → `NP_GROUP_KIND_SOCKET_SET`. The criterion is still met as amended: socket sets and address sets resolve with the type filter, and the mask-0-both-modes tests were re-expressed over `KIND_SOCKET_SET`. See `docs/np_hw_hub_001.md` §4.5.2 and `docs/np_hex_zm_001.md` §4.
-- [x] ISC-15: NVRAM blob is CRC-32 integrity-protected; bad magic/version/CRC rejected. — serialize/load done + tested; the live Config-partition HAL is `np_hexmap_nvram.c` over `np_cfg_store`, content-checked on every read (OI-HEXMAP-01 closed 2026-09-28, `NP-FW-NVRAM-001` Rev 11 §4.2.1; `np_cfg_store_tests` case 10).
+- [x] ISC-15: NVRAM blob is [CRC-32](GLOSSARY.md#crc) integrity-protected; bad magic/version/CRC rejected. — serialize/load done + tested; the live Config-partition [HAL](GLOSSARY.md#hal) is `np_hexmap_nvram.c` over `np_cfg_store`, content-checked on every read (OI-HEXMAP-01 closed 2026-09-28, `NP-FW-NVRAM-001` Rev 11 §4.2.1; `np_cfg_store_tests` case 10).
 - [ ] ISC-16: Real module inventory link (I2C/1-wire `inventory_fn`) is implemented and returns element-type list per minor address.
 - [ ] ISC-17: Socket field width ≥7 bits verified so addressing never caps below the geometry ceiling.
 - [ ] ISC-18: Anti: no user biology is written by the map — module UID is a component identifier (SHDR-class), nothing is UHDR or keyed to user identity.
@@ -167,13 +167,13 @@ bench.
 - [x] ISC-74: The compiled hub payload addresses cranial commands by SOCKET, not by the retired five-bit zone-module slot mask. — `hubCompiler.ts` emits a 16-byte socket bitmap; `zoneSlotMask()` is gone.
 - [x] ISC-75: The socket target is sized to the firmware socket domain (`NP_HEXMAP_MAX_SOCKETS` = 128 bits), not to the count of sockets this shell wires (80 today, was 78), so a lattice re-cut needs no wire revision.
 - [x] ISC-76: The target is a BITMAP, so a socket named by two overlapping zones is delivered exactly once — the midline double-J/cm² hazard is unrepresentable rather than merely avoided.
-- [x] ISC-77: 1-based NPPS/app socket ids convert to 0-based firmware ids in exactly one place (`socketBitmap()`), the boundary `np_module_map.h` names as the caller's job.
+- [x] ISC-77: 1-based [NPPS](GLOSSARY.md#npps)/app socket ids convert to 0-based firmware ids in exactly one place (`socketBitmap()`), the boundary `np_module_map.h` names as the caller's job.
 - [x] ISC-78: A compiled socket target feeds `np_module_map` directly — `np_protocol_socket_expand()` yields the ascending `uint16_t` array `np_group_query_t` wants for `NP_GROUP_KIND_SOCKET_SET`.
 - [x] ISC-79: Named zones from `00-zones.npps` resolve to their exact socket lists; the compiler reads the real zone namespace rather than a private copy.
 - [x] ISC-80: A `clinician_selected` target refuses to compile without an operator socket selection.
 - [x] ISC-81: Every fixed device names its own slot. v1 sent all of them to `slot_mask 0x01` = zone slot 0 = the PBM driver.
-- [x] ISC-82: Slots above 7 are addressable. v1's `uint8_t slot_mask` + `(mask >> slot)` dispatch made slots 8–16 unnameable, so the VNS clip, intranasal probe, cervical VNS and every T2 unit were unreachable.
-- [x] ISC-83: `np_mod_stim` (BES/tACS + tDCS) has probe-table entries; it had externs but no slot, so `np_mod_reg_get()` never returned it.
+- [x] ISC-82: Slots above 7 are addressable. v1's `uint8_t slot_mask` + `(mask >> slot)` dispatch made slots 8–16 unnameable, so the [VNS](GLOSSARY.md#vns) clip, intranasal probe, cervical VNS and every T2 unit were unreachable.
+- [x] ISC-83: `np_mod_stim` (BES/tACS + [tDCS](GLOSSARY.md#tdcs)) has probe-table entries; it had externs but no slot, so `np_mod_reg_get()` never returned it.
 - [x] ISC-83.1: `np_mod_stim` routes by SLOT — a tDCS command reaches the DC ramp and a BES command the AC waveform. Registering the driver exposed that `state_for_slot()` ignored its argument (both slots resolved to the BES state) and `detect()` discriminated on a slot the driver was never assigned.
 - [x] ISC-83.2: Each stim channel holds independent state and de-requests its own safety-MCU enable bit; stopping one does not stop the other.
 - [x] ISC-83.3: Module parameter payloads are length-checked for EXACT struct size, and every app encoder's byte count is pinned to the packed `sizeof()` of its firmware struct. (`encodeBESTacs` emitted 8 bytes for a 7-byte packed struct — the comment claimed alignment padding that packed structs do not have.)
@@ -189,26 +189,26 @@ bench.
 
 ### Two-layer shell + EMF seam
 - [ ] ISC-19: Shell is two nested bowls: outer = complete EMF envelope; inner = module/socket/cluster-clamp carrier nesting inside it.
-- [ ] ISC-20: The full passive stack (CFRP, mu-metal L2, palladium L3) lives UNBROKEN on the outer bowl; the inner bowl carries no passive shield. (Absorber L4 deleted 2026-09-23, `REQ-CAV-04`; number retired.)
+- [ ] ISC-20: The full passive stack ([CFRP](GLOSSARY.md#cfrp), [mu-metal](GLOSSARY.md#mu-metal) L2, palladium L3) lives UNBROKEN on the outer bowl; the inner bowl carries no passive shield. (Absorber L4 deleted 2026-09-23, `REQ-CAV-04`; number retired.)
 - [ ] ISC-21: Module cluster clamps live in the inter-bowl gap (inner-bowl exterior face) and are reached only by unclamping the bowls — they never pierce the outer shield.
 - [ ] ISC-22: Layer clamp is a symmetric four-corner pattern (anterior L/R, posterior L/R) at the rim between ear and neck attachment zones; it brackets the front-center and back-center spans with even L/R + front/back force and flanks the forehead bridge.
 - [ ] ISC-23: Outer bowl overlaps the inner bowl rim with a labyrinth lip; residual continuous parting-plane slot ≤ λ/20 at 6 GHz (~2.5 mm).
 - [ ] ISC-24: Outer-shield-to-system-ground bond crosses the parting plane at the 4 clamp latches via hard-gold BeCu spring fingers / conductive elastomer, ≤50 mΩ.
-- [ ] ISC-25: The driven EEG shield (shell bonded to DRL) is preserved: the outer shield is referenced to hub ground through the clamp-point bond when closed.
-- [ ] ISC-26: Fluxgate sensors (inner bowl, near scalp) and Helmholtz coils (outer bowl) route to the hub via a standalone posterior-center blind-mate boss (NOT a latch), seated by the flanking PL/PR latches.
+- [ ] ISC-25: The driven EEG shield (shell bonded to [DRL](GLOSSARY.md#drl)) is preserved: the outer shield is referenced to hub ground through the clamp-point bond when closed.
+- [ ] ISC-26: Fluxgate sensors (inner bowl, near scalp) and [Helmholtz coils](GLOSSARY.md#helmholtz-coil) (outer bowl) route to the hub via a standalone posterior-center blind-mate boss (NOT a latch), seated by the flanking PL/PR latches.
 - [ ] ISC-27: Layer-closed interlock: a Hall/contact sensor per latch; safety architecture refuses any modality enable unless all latches report closed.
 - [ ] ISC-28: Measured attenuation with bowls clamped meets or exceeds the single-shell baseline (≥35–45 dB ELF magnetic, ≥40–60 dB RF) — verified on a prototype.
-- [ ] ISC-29: Ground-bond contact resistance is trended in SHDR; a rise flags shield degradation (reuses fleet EMF-attenuation monitoring).
+- [ ] ISC-29: Ground-bond contact resistance is trended in [SHDR](GLOSSARY.md#shdr); a rise flags shield degradation (reuses fleet EMF-attenuation monitoring).
 - [ ] ISC-30: The conductive parting-plane gasket is a replaceable/tethered service part (compression-set over clamp cycles).
 - [ ] ISC-31: Anti: no session may run with the envelope open — an unclamped or single-latch-open state blocks session start.
 - [ ] ISC-32: Anti: no clamp actuator, sensor wire, or fastener creates an un-gasketed aperture through the passive shield.
-- [ ] ISC-48: Gasket line-pressure map (FEA or pressure-film bench) shows min seam compression ≥ seal threshold at the back-center (PL–PR) span AND both side (ear) spans under the four-corner AL/AR/PL/PR pattern; a marginal span is fixed by lip/gasket stiffening (or a lateral / restored posterior-center latch), not more corner latches. (Brief §7 EMF-3.)
+- [ ] ISC-48: Gasket line-pressure map ([FEA](GLOSSARY.md#fea) or pressure-film bench) shows min seam compression ≥ seal threshold at the back-center (PL–PR) span AND both side (ear) spans under the four-corner AL/AR/PL/PR pattern; a marginal span is fixed by lip/gasket stiffening (or a lateral / restored posterior-center latch), not more corner latches. (Brief §7 EMF-3.)
 
 ### Reliability + manufacturing
 - [ ] ISC-33: Modules are clamped in clusters (one over-center lever-throw clamp per 3–7-tile cluster, ~4–10 total, with per-module spring plungers) — NOT per-module levers; low one-handed input force (RISK-22 intent), 5–15× fewer moving parts, removing the per-module short-arm problem.
 - [ ] ISC-34: Per-hex perimeter gasket seals IPX4 after field swap cycles (per-tile seam-length budget stated).
 - [ ] ISC-35: Aggregate whole-vault thermal load with all tiles active stays within the 42 °C scalp limit; per-tile NTC + throttle retained.
-- [ ] ISC-36: Single mold produces the universal module shell; element-population variants are FPC/loadings only.
+- [ ] ISC-36: Single mold produces the universal module shell; element-population variants are [FPC](GLOSSARY.md#fpc)/loadings only.
 - [ ] ISC-37: Anti: the redesign introduces no new high-cycle flex on rigid components (Option A tiles are rigid; flex reliability is deferred to Option B).
 
 ### Decision gate
@@ -218,9 +218,9 @@ bench.
 - [ ] ISC-41: Option-B upgrade path is documented as a module swap into the unchanged socket interface (no shell re-tool).
 
 ### Cross-artifact
-- [ ] ISC-42: Design brief NP-HEX-ZM-001 exists and carries geometry tables, EMF seam detail, BOM deltas, and open items.
-- [x] ISC-43: Firmware addressing/NVRAM map builds `-Werror`-clean on Cortex-M7 and passes host tests. — 63 checks pass; full 16-binary host suite green.
-- [x] ISC-44: The map test is wired into CMake + CI. — test #12 in `firmware/CMakeLists.txt`; CI triggers on `firmware/hub_control/**`.
+- [ ] ISC-42: Design brief NP-HEX-ZM-001 exists and carries geometry tables, EMF seam detail, BOM deltas, and [open items](GLOSSARY.md#open-item).
+- [x] ISC-43: Firmware addressing/NVRAM map builds `-Werror`-clean on [Cortex-M7](GLOSSARY.md#cortex-m) and passes host tests. — 63 checks pass; full 16-binary host suite green.
+- [x] ISC-44: The map test is wired into [CMake](GLOSSARY.md#cmake) + CI. — test #12 in `firmware/CMakeLists.txt`; CI triggers on `firmware/hub_control/**`.
 - [ ] ISC-45: docs/status/pending-decisions.md + docs/reference/durability-maintenance.md integration deferred until the go/no-go PASS promotes the study to a committed baseline (tracked, not done now).
 - [ ] ISC-46: Antecedent: euphoric surprise lands only if a reviewer sees that A→B needs no shell change — the socket-interface invariant is stated explicitly and early.
 - [ ] ISC-47: Anti: the ISA never claims the redesign is "locked" while the go/no-go gate is open.
@@ -232,7 +232,7 @@ bench.
 - [x] ISC-77: Every zone's socket membership is derived, not authored: the eight lobe zones from skull geography (central sulcus 50%, parieto-occipital 80%, temporal lateral 38-78%), the four aggregates as deduped unions of lobe zones, and "Motor / SMA" from the stated requirement of the only protocol that references it. `sync-socket-map.ts` diffs all thirteen against the lattice and additionally asserts "All" covers every socket.
 - [x] ISC-78: The serializer enforces the parser's contract — `serializeZone` canonicalises and rejects out-of-lattice ids, so the app cannot emit a `.npps` file it would refuse to read back.
 - [x] ISC-79: Socket-id coercion is strict decimal-integer: `true`, `[5]`, `'0x10'`, `'1e1'`, `''` are rejected rather than silently becoming 1, 5, 16, 10, 0. `socketIdProblem` and `toSocketSet` agree on every input, and the rejected token is preserved verbatim for the error message.
-- [ ] ISC-80: REG-1 consequence recorded: a 40 mm tile cannot resolve adjacent 10-20 lines (34.6 mm row pitch vs ~33 mm line spacing), so the lattice registers to alternate lines. Resolve at the curvature/lattice gate: accept a reduced prefrontal montage or revisit W. (On the scanned surface, ISC-85, the wider prefrontal row restores per-hemisphere Fp coverage — reassess against shell CAD.)
+- [ ] ISC-80: REG-1 consequence recorded: a 40 mm tile cannot resolve adjacent 10-20 lines (34.6 mm row pitch vs ~33 mm line spacing), so the lattice registers to alternate lines. Resolve at the curvature/lattice gate: accept a reduced prefrontal montage or revisit W. (On the scanned surface, ISC-85, the wider prefrontal row restores per-hemisphere Fp coverage — reassess against shell [CAD](GLOSSARY.md#cad).)
 
 ### Scan-grounded geometry (2026-07-20 — supersedes the geometry BASIS of ISC-1..8, 6.1)
 - [x] ISC-81: The tiling surface is measured, not idealized: a Scaniverse LiDAR scan of the reference helmet INTERIOR is the authoritative basis. Metric scale confirmed against the published 273×226 mm exterior (±1.5%); interior confirmed single-surface with radius 1–4 mm inside the exterior (= wall). See brief §3.4.
@@ -242,10 +242,10 @@ bench.
 - [x] ISC-85: The physical socket lattice is a full regular parity-alternating tessellation over the scalp vault (v1 widths 3 6 7 8 9 8 9 8 7 6 5 4 = 80); parity alternation is what makes it tessellate (ISC — no two sockets < 1 tile width apart). Realized in the generated artifacts by REGEN-1; the parity and no-overlap checks pass in both the generator and `protocolEligibility.test.ts`.
 - [ ] ISC-86: The ACTIVE SURFACE is software-defined and distinct from the socket lattice: a boundary tile keeps its socket and the firmware disables the low-order element_ids outside the chosen surface, via the existing two-level (socket:element) addressing (same primitive as the zone element filter, extended to a spatial mask).
 - [ ] ISC-87: The tiling surface is the INNERMOST emitting-face surface (the clear window), not an offset outboard of it: on a concave bowl, rigid hex prisms presenting a continuous emitting field tessellate at their scalp-facing faces. Module + clear-layer thickness set mechanical depth and dose distance, NOT the socket count (verified: outward offset increases area ~2%/mm).
-- [ ] ISC-88: Over-ear audio is preserved: the lattice stops above the ears and the ear-adjacent boundary tiles are element-masked, leaving room for the over-ear planar-magnetic 40 mm drivers + mastoid bone-conduction (CLAUDE.md §3 modality 7). Anti: no tile is placed such that it forecloses the audio-cup footprint.
+- [ ] ISC-88: Over-ear audio is preserved: the lattice stops above the ears and the ear-adjacent boundary tiles are element-masked, leaving room for the over-ear planar-magnetic 40 mm drivers + mastoid [bone-conduction](GLOSSARY.md#bone-conduction) (CLAUDE.md §3 modality 7). Anti: no tile is placed such that it forecloses the audio-cup footprint.
 - [ ] ISC-89: The active PBM surface is ≥ the Neuronic LIGHT active vault (~500–650 cm² on the same shell); v1 is ~1040 cm². Anti: the active-surface boundary may not undercut the Neuronic active area.
 - [x] ISC-90: `NP_HEXMAP_MAX_SOCKETS` set to **128 = the full 7-bit major domain** (`1 << SOCKET_BITS`) — the measured surface holds ~80, above the old 64 ceiling. 96 was tried first but is just a different guessed margin AND broke the firmware invariant that the socket bound spans the whole addressable field (max socket id must be `0x7F`); 128 restores it and leaves ~50 spare addresses for hardware extensions on the same (socket:element) space. Runtime `n_sockets` ~80 is the actual count; 128 is the addressing ceiling (NVRAM ~17.4 KB, ~0.1% of the Config partition). Both invariants are committed host tests; firmware suite green.
-- [x] ISC-91: SUPERSEDED by explicit principal direction (REGEN-1, 2026-07-20). The scan-grounded 80-socket lattice HAS now been re-cut into the generated artifacts (`sync-socket-map.ts`, `00-zones.npps`, `socketMap.generated.ts`) as **v1, PROVISIONAL**. The original anti — "do not bake v1 numbers as FINAL before REG-1/ACT-1" — is preserved in spirit: the artifacts are stamped PROVISIONAL throughout (header banners, zone-file header, `_basis: scan-measured`, `NP_TILE_GEOMETRY` JSDoc), REG-1 and ACT-1 remain open, and the active-surface descriptor is deliberately NOT emitted (that is ACT-2). The failure mode this guards against is treating v1 as locked; it is not.
+- [x] ISC-91: SUPERSEDED by explicit principal direction (REGEN-1, 2026-07-20). The scan-grounded 80-socket lattice HAS now been re-cut into the generated artifacts (`sync-socket-map.ts`, `00-zones.npps`, `socketMap.generated.ts`) as **v1, [PROVISIONAL](GLOSSARY.md#provisional-placeholder-uncalibrated-unvalidated)**. The original anti — "do not bake v1 numbers as FINAL before REG-1/ACT-1" — is preserved in spirit: the artifacts are stamped PROVISIONAL throughout (header banners, zone-file header, `_basis: scan-measured`, `NP_TILE_GEOMETRY` JSDoc), REG-1 and [ACT-1](GLOSSARY.md#act-1) remain open, and the active-surface descriptor is deliberately NOT emitted (that is ACT-2). The failure mode this guards against is treating v1 as locked; it is not.
 
 ## Test Strategy
 
@@ -253,8 +253,8 @@ bench.
 |-----------|------|-------|-----------|------|
 | Geometry (1–8) | analysis | equations + tables present and internally consistent | exact | Read brief |
 | Addressing (9–18) | unit | host tests pass; cross-compile clean | 100% | ctest / arm-none-eabi-gcc |
-| EMF seam (19–32, 48) | design + bench | architecture specified; prototype attenuation ≥ baseline; gasket compression map ≥ seal threshold | ≥35 dB ELF / ≥40 dB RF | anechoic + fluxgate + pressure-film bench (future) |
-| Reliability (33–37) | analysis + FAI | cluster-clamp force, IP, thermal within limits | per row | bench (future) |
+| EMF seam (19–32, 48) | design + bench | architecture specified; prototype attenuation ≥ baseline; gasket compression map ≥ seal threshold | ≥35 dB ELF / ≥40 dB RF | anechoic + [fluxgate](GLOSSARY.md#fluxgate-magnetometer) + pressure-film bench (future) |
+| Reliability (33–37) | analysis + [FAI](GLOSSARY.md#fai) | cluster-clamp force, IP, thermal within limits | per row | bench (future) |
 | Decision gate (38–41) | bench | curvature scan + coupling coupon | PASS/FAIL | metrology + optical bench (future) |
 | Cross (42–47) | inspection | files exist; claims honest | binary | Read / git |
 
@@ -293,7 +293,7 @@ bench.
   scale (footprint 272×234 mm vs published 273×226) and falsified the 207 mm
   height (packaging; the helmet is ~157 mm rim-to-crown). The interior scan is
   the actual tiling surface (single-sided, radius 1–4 mm inside the exterior =
-  wall; Boa dial at the back → front = −ex). Measured over-vertex geodesics
+  wall; [Boa](GLOSSARY.md#boa) dial at the back → front = −ex). Measured over-vertex geodesics
   (nasion→inion 465 mm, ear-to-ear peak 419 mm) are ~15% larger than the
   envelope-minus-guessed-wall ellipsoid, so 40 mm hexes give **~80 sockets**, not
   54. The earlier 30 (skull) and 54 (envelope ellipsoid) models are superseded as
@@ -304,7 +304,7 @@ bench.
   disable out-of-surface elements. This preserves the over-ear audio (lattice
   stops above the ears; ear-adjacent tiles element-masked) and keeps the active
   PBM area (~1040 cm²) above the Neuronic LIGHT baseline. The tiling surface is
-  the innermost emitting-face (clear-window) surface, per the principal's
+  the innermost emitting-face (clear-window) surface, per [the principal](GLOSSARY.md#the-principal)'s
   clear-layer correction: on a concave bowl the count is set there, and module
   thickness projects outward (sets depth/dose-distance, not count). See ISC-81..91,
   brief §3.4. **The generated artifacts are deliberately NOT re-cut yet** —
@@ -433,7 +433,7 @@ bench.
   dual-rated; T1-B keeps base PBM for continuous coverage; an EEG+1064 4th type is
   a deferred grow-to-4. T2 adds only T2-D (1170 nm laser); qEEG-21/HD-tDCS/clin-
   tACS reuse T1-B; TMS coil + cervical VNS are non-tile. Enabling decision to
-  confirm: adopt dual-rated Ag/AgCl for T1 (currently semi-dry hydrogel). See
+  confirm: adopt dual-rated Ag/AgCl for T1 (currently [semi-dry](GLOSSARY.md#semi-dry-electrode) [hydrogel](GLOSSARY.md#hydrogel)). See
   ISC-49..55 and brief §4a.
 - 2026-07-15 — **Clamp-latch pattern (supersedes the earlier 4 = ant-C + PL/PR
   + PC):** symmetric **four-corner AL/AR/PL/PR**. Same latch count, but it

@@ -2,10 +2,10 @@
 
 **Status:** DRAFT, not sent.
 
-**From:** a Claude Code session working for the principal (2026-11-11).
+**From:** a Claude Code session working for [the principal](../GLOSSARY.md#the-principal) (2026-11-11).
 
 **To:** Firmware
-(hub drivers), with EE (the stimulation DAC board, which does not exist yet). No addressee is named.
+(hub drivers), with EE (the stimulation [DAC](../GLOSSARY.md#dac) board, which does not exist yet). No addressee is named.
 
 **GitHub issue:** [#826](https://github.com/stevehickman/NeuroPulse/issues/826)
 
@@ -24,11 +24,11 @@ of what they return, so a DAC driver or a simulator answers by guesswork. Two th
 
 | Option | What it means | Cost |
 |---|---|---|
-| **A. DC only; a charge-balanced waveform reads 0** | The integral of the delivered current's magnitude since the DC command began. BES/tACS reads 0, because a session integral of a charge-balanced waveform is not a dose (CLAUDE.md §3: never compare a per-phase limit with a session integral). This is what the simulator does today | A comment. ~~The type problem below remains~~ (resolved, below) |
+| **A. DC only; a [charge-balanced](../GLOSSARY.md#charge-balanced-biphasic) waveform reads 0** | The integral of the delivered current's magnitude since the DC command began. [BES](../GLOSSARY.md#bes)/tACS reads 0, because a session integral of a charge-balanced waveform is not a dose (CLAUDE.md §3: never compare a per-phase limit with a session integral). This is what the simulator does today | A comment. ~~The type problem below remains~~ (resolved, below) |
 | **B. The integral of the magnitude for every waveform** | One rule, and the AC figure is a number someone will compare with the 150 mC/cm² DC ceiling | Invites exactly the comparison §3 forbids |
-| **C. Remove the seam** | The value is logged to UHDR (`charge_uC`) and read by nothing else. The safety MCU's ceiling uses the commanded current and never this read (`np_charge_monitor.c`) | A UHDR record layout change (`np_session_log.c`), which the EDF and app readers follow |
+| **C. Remove the seam** | The value is logged to [UHDR](../GLOSSARY.md#uhdr) (`charge_uC`) and read by nothing else. The [safety MCU](../GLOSSARY.md#safety-mcu)'s ceiling uses the commanded current and never this read (`np_charge_monitor.c`) | A UHDR record layout change (`np_session_log.c`), which the [EDF](../GLOSSARY.md#edf) and app readers follow |
 
-~~**Whatever is chosen, the type cannot hold a session.** 16 bits of µC saturates at 65.5 mC: a 2 mA tDCS command reaches
+~~**Whatever is chosen, the type cannot hold a session.** 16 bits of µC saturates at 65.5 mC: a 2 mA [tDCS](../GLOSSARY.md#tdcs) command reaches
 that in about 33 s, and the §3 ceiling for a 25 cm² pad is 3.75 C. So today's "session total" stops being one half a
 minute into a session at the maximum current. Widening it changes the seam and the `charge_uC` field of the UHDR
 stimulation record, so it is a decision and not a detail.~~
