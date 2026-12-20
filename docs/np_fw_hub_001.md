@@ -4,7 +4,7 @@
 
 **Document:** NP-FW-HUB-001
 
-**Revision:** 156
+**Revision:** 157
 
 **Date:** 2026-12-20
 
@@ -1558,7 +1558,7 @@ core), §10.1, written with the code that meets them (`CLAUDE.md` §18, §21).
 > `np_uhdr_profile.c` (§C.8.6). **What still stops every open on a device:** no command creates a profile, and no app calls the phone's
 > stage (§4.9.6).
 
-> **Rev {NP-FW-HUB-001 to} ({date}): the salt is decided, and the helmet serves none** (the user, 2026-12-20, `OI-PRIV-34`
+> **Rev 157 (2026-12-20): the salt is decided, and the helmet serves none** (the user, 2026-12-20, `OI-PRIV-34`
 > (NP-PRIV-ANALYSIS-004)). The app keeps each profile's phone salt; the record's salt stays on the helmet for the hub's stage
 > (`NP-FW-EMMC-002` §C.8.9). The phone stage, the app's salt book and this blob's builder are built in the shared core, with golden
 > vectors this verifier's tests read (§4.9.6).

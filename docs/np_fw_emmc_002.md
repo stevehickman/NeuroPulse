@@ -4,7 +4,7 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 58
+**Revision:** 59
 
 **Date:** 2026-12-20
 
@@ -1133,7 +1133,7 @@ slot with files is refused until it has.
 
 #### C.8.9 The phone stage's salt: the app keeps it (decided 2026-12-20)
 
-> **Rev {NP-FW-EMMC-002 to} ({date}).** The user's decision of 2026-12-20 on `OI-PRIV-34` (NP-PRIV-ANALYSIS-004): of the two
+> **Rev 59 (2026-12-20).** The user's decision of 2026-12-20 on `OI-PRIV-34` (NP-PRIV-ANALYSIS-004): of the two
 > ways for the phone to have the salt its stage needs, (a) the app keeps the salt and (b) the helmet sends it back over a channel
 > that already exists, **(a)**. The phone stage, the app's salt book and the profile blob's builder are built in the shared core
 > (`common/npps-core/src/profile_credential.rs`); the commands that create a profile, re-bind one and change its credential are not
@@ -2116,6 +2116,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 56 | 2026-12-15 | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 57 | 2026-12-20 | **§C.8.8: the hub's unlock command is built (NP-FW-HUB-001 §4.9, REQ-FWHUB-139), with a lookup of a profile by its id (np_uhdr_profile_find); the log backend still cannot seal under a profile, because no app can build a credential until the profile's salt is served (OI-PRIV-34, NP-PRIV-ANALYSIS-004). No other change.** |
 | 58 | 2026-12-20 | **§C.8.3: what a guest log keeps is revised (the user, 2026-12-04, `OI-PRIV-83` (1), replacing the answers of 2026-12-03).** No raw EEG: the closed loop may use live EEG during the session, and the guest log keeps only the start time, protocol name, duration and the stimulation delivered (Q5 B). No protocol signed under an individual limit set is stored for repeat or Autonomous use (Q3 C), so the running dose totals of the 2026-12-03 answer are no longer required. Not built. |
+| 59 | 2026-12-20 | **§C.8.9 (new): the app keeps each profile's phone salt (the user, 2026-12-20, OI-PRIV-34); the record's salt stays on the helmet; the kept salt is UHDR; a lost salt fails closed to the recovery code; REQ-EMMC2-11 and REQ-EMMC2-12 written with the shared core's phone stage, salt book and blob builder. REQ-EMMC2-08 now names the phone salt; §C.4 and §C.8.8 point at §C.8.9.** |
 
 Open items created by this document:
 
