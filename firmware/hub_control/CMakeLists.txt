@@ -909,6 +909,8 @@ if(NP_BUILD_TESTS)
     target_include_directories(np_profile_cmd_tests PRIVATE
         $<TARGET_PROPERTY:np_littlefs,INTERFACE_INCLUDE_DIRECTORIES>   # np_cfg_store.h names lfs.h; nothing is linked
     )
+    target_compile_definitions(np_profile_cmd_tests PRIVATE
+        NP_PROFILE_GOLDEN_JSON="${CMAKE_CURRENT_SOURCE_DIR}/../../common/testdata/profile-blob-golden.json")
     target_compile_options(np_profile_cmd_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
     target_link_libraries(np_profile_cmd_tests PRIVATE np_crypto)
