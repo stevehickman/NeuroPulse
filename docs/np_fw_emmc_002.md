@@ -1298,8 +1298,9 @@ front of it; every other entry is copied byte for byte, unread.
   helmet, and never writes them to a store, a log, SHDR, a backup or the warranty owner's data. The session is cleared when the
   profile closes, when the link ends and when the app leaves the foreground. No salt, profile id or card text is in a string.
 - **No salt crosses the link** (`CLAUDE.md` §23): the card is read by the camera, not sent to the helmet.
-- **Protection only goes up** (`CLAUDE.md` §5.1). The card is a new holding of UHDR outside a sealed store, made by the user's
-  decision of 2026-12-20, which `REQ-PRES-09` reserves to them. What protects it: it is in the patient's own custody, as their
+- **Protection only goes up** (`CLAUDE.md` §5.1). The card is a new holding of UHDR outside a sealed store, in the patient's
+  custody. **Decided: this is the user's explicit ruling of 2026-12-20** (`OI-PRIV-34`), the decision `REQ-PRES-09` and `CLAUDE.md`
+  §5.1 reserve to them, and not a detail of the design. What protects it: it is in the patient's own custody, as their
   recovery code is; it reveals nothing without a helmet's serial; it carries nothing derived from the passphrase, so it tests no
   guess offline; and the phone salt was never a secret the design relies on (§C.8.9).
 
