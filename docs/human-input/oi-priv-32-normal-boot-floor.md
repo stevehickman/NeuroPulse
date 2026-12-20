@@ -4,7 +4,7 @@
 
 **GitHub issue:** [#960](https://github.com/stevehickman/NeuroPulse/issues/960)
 
-**From:** [NeurOne](../GLOSSARY.md#neurone) Firmware Engineering (`docs/status/pending-decisions.md` `OI-PRIV-32` (NP-PRIV-ANALYSIS-004); raised again by `OI-NVRAM-32`, which PR #1495 opens and PR #1500 closes)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Firmware Engineering (`docs/status/pending-decisions.md` `OI-PRIV-32` (NP-PRIV-ANALYSIS-004); raised again by the boot-bank open item that PR #1495 raises and PR #1500 closes)
 
 **To:** [the principal](../GLOSSARY.md#the-principal). The trade is between availability and anti-rollback, so Firmware (the bootloader's owner) and Risk should be consulted. No names are assigned.
 
