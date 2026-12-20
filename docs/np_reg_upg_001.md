@@ -713,7 +713,8 @@ step 6 because the floor is what the field relies on, and it is read the way the
 
 **After manufacture.** The device firmware never programs an RPMB key because it found a blank part (`REQ-RPMBK-06`). A
 blank or wrong-key RPMB in the field refuses every image (the principal's condition, first brief §8) until a provisioning
-the principal approves runs: a return to a station that runs this step, or a signed service authorisation (the brief, Q2).
+the principal approves runs: a return to a station that runs this step, until a signed service authorisation exists
+(the principal, 2026-12-20, the brief §8 Q2).
 
 **Built (host model).** `common/npps-core/src/rpmb_provision.rs` (`CLAUDE.md` §22) models steps 2 to 5 against any RPMB
 part: the degenerate-key refusal, the look-first read, the single programming request, the authenticated proving read
@@ -724,11 +725,18 @@ which was not read. **Built (device seam).** `firmware/bootloader/include/np_rpm
 `np_rpmb_key_unbuilt.c`, which always fails and wipes the buffer, so every image stays refused until the key source is
 decided.
 
-**Not built, and not decided:** the key source (Q1); field re-provisioning (Q2); C or [Rust](GLOSSARY.md#rust) for the [KDF](GLOSSARY.md#kdf) and the RPMB MAC
-in the bootloader (Q3, which follows `OI-SW02-01` for the MAC); the factory-side write of the first floor record in
-step 6 (the record format and the store are built, `REQ-SW02-16`, `np_rollback_rpmb_encode()`); whether the bootloader alone reads and raises the floor, which is what keeps
-the key from the application (the brief, §2.3: as built, the application raises it through `np_ota_confirm_boot()`); the
-station, fixture and authorisation that let a unit enter the step; and the three reference-manual checks option A needs.
+**Decided, not built** (the principal, 2026-12-20, the brief §8; `OI-SW02-01`): the key source (Q1 A, derived on the RT1062
+through the DCP from a TRNG secret the unit burns into SW_GP2, bound to the eMMC CID); who programs a blank part after
+manufacture (Q2: the station now, a signed service authorisation later); the language of the [KDF](GLOSSARY.md#kdf) and the RPMB MAC (`no_std`
+[Rust](GLOSSARY.md#rust) from `common/npps-core`, with the DCP register access in C); and the floor's read and raise in the
+bootloader alone, which is what keeps the key from the application (the brief, §2.3: as built, the application still
+raises it through `np_ota_confirm_boot()`). `np_rpmb_key_get` stays the failing stub until these are built.
+
+**Not built, and not decided:** the three reference-manual checks option A needs, and who confirms them; the TRNG driver
+(`OI-SW02-03`) and a DCP and OCOTP driver; the signed service authorisation's key and its custody; the factory-side write
+of the first floor record in step 6 (the record format and the store are built, `REQ-SW02-16`,
+`np_rollback_rpmb_encode()`); the station, fixture and authorisation that let a unit enter the step; and secure boot and
+the debug-port lock (`OI-SEC-02`).
 
 | ID | Requirement | What fails if it is not met | Traceable to | Verification | Status |
 |---|---|---|---|---|---|
