@@ -727,6 +727,12 @@ if(NP_BUILD_TESTS)
         COMMAND np_bootloader_trng_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    # OI-NVRAM-32, REQ-SW02-24 (review branch for #1500).  Power cuts at every
+    # step of the bank commit.  Not yet counted in the CI manifests.
+    add_test(NAME np_bootloader_bank_commit_cut_tests
+        COMMAND np_bootloader_bank_commit_cut_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-15 (d).  The application-side
     # OTA code linked with no rollback-floor store: it links only while that
     # code reads and raises no floor.  Moves the Class B count 83 -> 84 and the
