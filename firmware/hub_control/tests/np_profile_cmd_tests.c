@@ -98,6 +98,58 @@ np_hub_status_t np_cfg_store_replicated_write(np_cfg_file_t file, const uint8_t 
     return NP_HUB_ERR_STORE_IO;
 }
 
+
+/* ── The golden file (common/testdata/profile-blob-golden.json, made by the shared core's builder) ─────────────── */
+
+#ifndef NP_PROFILE_GOLDEN_JSON
+#error "NP_PROFILE_GOLDEN_JSON must name common/testdata/profile-blob-golden.json"
+#endif
+
+static char *g_json;
+
+static void load_golden(void)
+{
+    FILE *f = fopen(NP_PROFILE_GOLDEN_JSON, "rb");
+    if (f == NULL) { printf("FAIL: cannot open %s\n", NP_PROFILE_GOLDEN_JSON); exit(1); }
+    fseek(f, 0, SEEK_END);
+    long n = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    g_json = malloc((size_t)n + 1U);
+    if (g_json == NULL || fread(g_json, 1, (size_t)n, f) != (size_t)n) { printf("FAIL: cannot read golden\n"); exit(1); }
+    g_json[n] = '\0';
+    fclose(f);
+}
+
+static int hexval(char c)
+{
+    if (c >= '0' && c <= '9') { return c - '0'; }
+    if (c >= 'a' && c <= 'f') { return c - 'a' + 10; }
+    return -1;
+}
+
+/* The hex string after `"key": "` searched from `from`; returns its length in bytes, or -1. */
+static int hex_after(const char *from, const char *key, uint8_t *out, size_t cap)
+{
+    char pat[64];
+    (void)snprintf(pat, sizeof pat, "\"%s\": \"", key);
+    const char *p = from != NULL ? strstr(from, pat) : NULL;
+    if (p == NULL) { return -1; }
+    p += strlen(pat);
+    size_t n = 0U;
+    while (p[0] != '"') {
+        int hi = hexval(p[0]), lo = hexval(p[1]);
+        if (hi < 0 || lo < 0 || n >= cap) { return -1; }
+        out[n++] = (uint8_t)((hi << 4) | lo);
+        p += 2;
+    }
+    return (int)n;
+}
+
+static void golden_bytes(const char *from, const char *key, uint8_t *out, size_t len)
+{
+    if (hex_after(from, key, out, len) != (int)len) { printf("FAIL: golden %s\n", key); exit(1); }
+}
+
 /* ── Fixture ─────────────────────────────────────────────────────────────────── */
 
 static const uint8_t CRED_A[32] = { 0xA1, 0xA2, 0xA3, 0xA4, 0xA5 };
@@ -376,6 +428,28 @@ static void test_refused_during_a_session(void)
     np_lease_release();
 }
 
+/* The shared core's builder (common/npps-core/src/profile_credential.rs) makes the bytes this verifier reads: its open
+ * is byte for byte this test's well-formed open of the same id and credential, and its close is accepted. */
+/* @verifies REQ-EMMC2-11#c */
+static void test_golden_vectors(void)
+{
+    load_golden();
+    fixture();
+    golden_bytes(g_json, "serial", g_serial, 32);
+    golden_bytes(g_json, "challenge", g_challenge, 16);
+    memcpy(g_taken.value, g_challenge, 16);
+    uint8_t id[16], cred[32], blob[NP_PROFILE_BLOB_LEN];
+    golden_bytes(g_json, "profile_id", id, 16);
+    golden_bytes(g_json, "credential", cred, 32);
+    const char *vectors = strstr(g_json, "\"vectors\"");
+    golden_bytes(strstr(vectors, "\"open\": {"), "hex", blob, sizeof blob);
+    build(id, cred);
+    check(memcmp(blob, g_blob, sizeof blob) == 0, "golden open: the core's blob is the hub's layout, byte for byte");
+    golden_bytes(strstr(vectors, "\"close\": {"), "hex", g_blob, sizeof blob);
+    check(send() == NP_HUB_OK, "golden close: the core's close is accepted");
+    free(g_json);
+}
+
 int main(void)
 {
     test_dispatch_by_magic();
@@ -385,6 +459,7 @@ int main(void)
     test_one_open_profile();
     test_open_for_a_link_that_ended();
     test_refused_during_a_session();
+    test_golden_vectors();
     printf("\n%d failure(s)\n", g_failures);
     return g_failures == 0 ? 0 : 1;
 }

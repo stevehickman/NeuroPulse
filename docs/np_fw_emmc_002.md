@@ -720,7 +720,7 @@ Layer 2 — Master Key Wrapper Key (WKMD):
 | ID | Requirement | Traced to |
 |---|---|---|
 | `REQ-EMMC2-06` | The UHDR partition key is a full XTS-AES-256 key: (a) the UKMD is 64 bytes, K1 ‖ K2, all 64 drawn from the TRNG, wrapped and authenticated whole in the §C.3 record, recovered whole at unlock and handed whole to the mount; (b) a UKMD whose two halves are equal is never minted (provisioning refuses it) and never mounted (unlock refuses it and scrubs it). *Fails without it:* the partition is encrypted with XTS-AES-128, below the [AES-256](GLOSSARY.md#aes) that CLAUDE.md §5.1 states, or with the degenerate K1 = K2 construction. | `NP-FW-EMMC-001` §6.2 EMMC-UHDR-04, EMMC-UHDR-07; [IEEE Std 1619](GLOSSARY.md#ieee-std-1619); [NIST SP 800-38E](GLOSSARY.md#nist-sp-800-38e); [FIPS 140-3](GLOSSARY.md#fips-140-3) Implementation Guidance (XTS-AES requires Key1 ≠ Key2); CLAUDE.md §5.1 |
-| `REQ-EMMC2-08` | The memory-hard stretch of the UHDR credential runs on the phone: every credential (C1 or C2, §C.8) is put through [Argon2id](GLOSSARY.md#argon2) at 64 MiB, `t = 4`, `p = 1` with the record's salt before it leaves the phone, and the hub applies its own §C.3 stage and the fused-key bind to what it receives. Not built. *Fails without it:* an attacker who has read the fused key and the [eMMC](GLOSSARY.md#emmc) image tests guesses at the 256 KiB hub cost instead of 64 MiB | `NP-FW-EMMC-001` Rev 1 §6 (the 64 MiB figure); [RFC 9106](GLOSSARY.md#rfc-9106) §4; CLAUDE.md §5.1 (protection only goes up); `OI-PRIV-35` (NP-PRIV-ANALYSIS-004) |
+| `REQ-EMMC2-08` | The memory-hard stretch of the UHDR credential runs on the phone: every credential (C1 or C2, §C.8) is put through [Argon2id](GLOSSARY.md#argon2) at 64 MiB, `t = 4`, `p = 1` before it leaves the phone, with the salt the phone keeps: for a profile, that profile's phone salt (§C.8.9, the user, 2026-12-20), never one the helmet serves; and the hub applies its own stage, with the record's salt, and the fused-key bind to what it receives. The stage is built once, in the shared core (`profile_credential.rs`, `REQ-EMMC2-11`); no app calls it yet. *Fails without it:* an attacker who has read the fused key and the [eMMC](GLOSSARY.md#emmc) image tests guesses at the 256 KiB hub cost instead of 64 MiB | `NP-FW-EMMC-001` Rev 1 §6 (the 64 MiB figure); [RFC 9106](GLOSSARY.md#rfc-9106) §4; CLAUDE.md §5.1 (protection only goes up); `OI-PRIV-35` (NP-PRIV-ANALYSIS-004) |
 
 ### C.3 Config partition UKMD record
 
@@ -778,6 +778,10 @@ typedef struct {
 6. Zero WKMD from SRAM (it is not needed after UKMD is derived)
 7. UKMD is zeroed from SRAM when the app moves to background (not on session end — session end leaves UHDR mounted for the session log write)
 ```
+
+> **For a profile (§C.8), step 2's salt is the phone salt the app keeps, not the record's** (the user,
+> 2026-12-20, `OI-PRIV-34` (NP-PRIV-ANALYSIS-004); §C.8.9). The record's salt stays on the helmet and is step 3's only. The
+> steps above still describe the device-wide key of §C.3.
 
 ### C.5 Biometric change / PIN change procedure
 
@@ -848,6 +852,9 @@ that; it is in the reviewer's scope (brief §3).
 > receipts the factory-reset command checks (`NP-FW-HUB-001` §4.7.4). **Still not built:** the log backend sealing UHDR
 > files under a profile (§C.8.3) and the helmet store key with the mount change (§C.8.2), for the reasons in §C.8.8;
 > and the Autonomous write, which is open for the principal. §C.1 to §C.7 still describe the code that writes UHDR today.
+
+> **The salt of the phone's stage: the app keeps it** (the user, 2026-12-20, `OI-PRIV-34`
+> (NP-PRIV-ANALYSIS-004)), and the helmet never serves it. The design, its UHDR ruling and what is built are §C.8.9.
 
 #### C.8.1 What the rulings require
 
@@ -1104,8 +1111,9 @@ slot with files is refused until it has.
   command. Meeting both needs a change to the sealing construction (fixed-size chunks that carry their own length, or a
   file per flush), which is the cryptography reviewer's (`OI-EMMC2-02`). (b) No app can open a profile yet. The hub's
   unlock command is built (`NP-FW-HUB-001` §4.9, `REQ-FWHUB-139`, Rev 57): it opens one profile for the
-  link that opened it, through `np_uhdr_profile_find()` and `np_uhdr_profile_unlock()`. But nothing serves an app the
-  profile record's salt that the phone's stage needs (`REQ-EMMC2-08`), so no app can build a credential it accepts. Wiring the backend now would end UHDR logging on every build, the firmware twin's
+  link that opened it, through `np_uhdr_profile_find()` and `np_uhdr_profile_unlock()`. The salt of the phone's stage is
+  decided (the app keeps it, the user, 2026-12-20, §C.8.9) and the stage is built in the shared core, but no app yet calls it and no
+  command yet creates a profile, so no profile exists that an app holds a salt for. Wiring the backend now would end UHDR logging on every build, the firmware twin's
   included (`np_sim_storage.c` and its tests write `/uhdr/sessions/<id>`, the session's random 128-bit ID since
   `NP-FW-HUB-001` `REQ-FWHUB-121`, Rev 55, `OI-PRIV-41` Q1; the device session count before), with no
   way to turn it back on. That ID is 16 bytes, the length of the sealed file's `file_id` (`NP_UHDR_FILE_ID_LEN`), so
@@ -1122,6 +1130,73 @@ slot with files is refused until it has.
 |---|---|---|
 | `REQ-EMMC2-09` | A profile can be exported and imported whole without access to it (§C.8.4): (a) an export needs no credential and carries the profile's sealed files byte for byte, wrap 2 and its record with no wrap-1 byte and a zero count; imported on another helmet it holds the same files, takes no credential, and once its recovery code re-binds it its files read back exactly; (b) the export is padded with zero bytes to its size bucket, the smallest power of two at least `NP_UHDR_EXPORT_BUCKET_FLOOR` that holds it, so two profiles whose content falls in one bucket give objects of one length; (c) an import is refused, leaving no file and no record, into a slot that holds a record or any file, and for a malformed or cut-short object, a total that is not a bucket, a record that is not dormant or carries a wrap-1 byte, a malformed file header or length, a duplicated file, non-zero padding, bytes past the total, a profile id already on the helmet, or a write error; (d) an export whose profile's files or record change while it runs, or that fails or is abandoned, gives no receipt; (e) deleting a profile destroys its record and then every one of its files, and a slot left with files is refused to an import until the delete is run again. *Fails without it:* a clinic cannot back up or replace a helmet without reading its patients' UHDR, a person cannot move to their own helmet, an import half-places or duplicates a profile, or an export tells its holder more than roughly how much a person recorded. | The principal, 2026-11-23 (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004) Q2, Q3c and the added warranty-owner requirement); §C.8.4; `CLAUDE.md` §5.1 (an erase is not a weakening), §6.0 (`REQ-SHDR-10`) |
 | `REQ-EMMC2-10` | The helmet holds what the factory reset checks (§B.2; `NP-FW-HUB-001` §4.7.4 steps 9 and 10): (a) the profile list names every profile on the helmet, live or dormant, once, by its opaque id and its export's size bucket and nothing more, and a slot that cannot be read fails the whole list; (b) only a complete export records a receipt, and its digest is the SHA-256 of exactly the bytes the export produced, however they were read out; a later complete export of the same profile replaces it; (c) a receipt matches only its own profile id with its own digest; the table holds at most `NP_UHDR_PROFILE_MAX` profiles in RAM and refuses a further one rather than evict, and clearing it forgets every receipt. *Fails without it:* the reset erases a person the owner was never shown, or erases after an export that failed, was never received or was altered (brief §11, consequence 1). | The principal, 2026-11-23 and 2026-11-24 (`OI-PRIV-27` (NP-PRIV-ANALYSIS-004), §B.2: every user listed first; a failed export erases nothing); `NP-FW-HUB-001` §4.7.4, §4.7.5 |
+
+#### C.8.9 The phone stage's salt: the app keeps it (decided 2026-12-20)
+
+> **Rev {NP-FW-EMMC-002 to} ({date}).** The user's decision of 2026-12-20 on `OI-PRIV-34` (NP-PRIV-ANALYSIS-004): of the two
+> ways for the phone to have the salt its stage needs, (a) the app keeps the salt and (b) the helmet sends it back over a channel
+> that already exists, **(a)**. The phone stage, the app's salt book and the profile blob's builder are built in the shared core
+> (`common/npps-core/src/profile_credential.rs`); the commands that create a profile, re-bind one and change its credential are not
+> (`NP-FW-HUB-001` §4.9.6).
+
+**Why the phone's salt is not the record's.** The profile store draws a fresh `kdf_salt` from the TRNG inside the same call that
+takes the phone stage's output (`np_uhdr_profile_create`, `_rebind` and `_change_credential`, §C.8.6). So the record's salt does
+not exist until after the phone must already have used it, and the phone could learn it only from a create split into two round
+trips with a salt held pending on the hub between them, a channel option (b) was the cheaper form of. Under (a) the phone's stage
+therefore has a salt of its own, **which the app generates** (the user, 2026-12-20, confirming this design on `OI-PRIV-34`):
+
+| Salt | Made by | Kept | Used by |
+|---|---|---|---|
+| **Phone salt**, 32 bytes, one per profile per helmet | The app, from the platform's [CSPRNG](GLOSSARY.md#csprng), at create, at every re-bind and at every credential change | By the app only, in that person's sealed state, keyed by helmet serial and profile id (the salt book) | The phone stage: Argon2id at 64 MiB, `t = 4`, `p = 1` (`REQ-EMMC2-08`) |
+| **Record salt** (`kdf_salt`), 32 bytes | The hub's TRNG, in the same three calls | In the profile record in Config; never served, never exported (`REQ-EMMC2-03` (b)) | The hub stage at 256 KiB and the fused-key bind, as before |
+
+- **No salt crosses the link** (`CLAUDE.md` §23). The phone's never leaves the phone except inside the person's own end-to-end
+  encrypted UHDR backup; the record's never leaves the helmet. Nothing new is served, and no frozen [UUID](GLOSSARY.md#uuid) is added (`REQ-SW03-01`).
+- **The phone stage's parameters are not served either.** They are the shared core's constants, the figure `NP-FW-EMMC-001` Rev 1 §6
+  fixes, so a helmet, or anything posing as one, cannot hand an app lower ones. A later raise ships in a core release and takes
+  effect at the person's next credential change; it never lowers (`CLAUDE.md` §5.1).
+- **Protection is no lower than a salt the helmet served, and in two cases higher.** An attacker with an eMMC image and the fused
+  key must also have the phone's salt before a guess at a credential costs anything, and an online guesser on the helmet must know
+  it to turn a guessed PIN into a credential. Neither salt is a secret on which the design relies: each makes a precomputed
+  guess useless, as RFC 9106 §3.1 asks.
+
+**The salt is UHDR** (`CLAUDE.md` §5.1, the defining test and "when in doubt"). Alone it is random, but the book keeps it beside a
+profile id, which names one person across helmets (§C.8.6), and a helmet serial, so the book tells which helmets a person uses
+(`docs/reference/data-architecture-detail.md` §5.1). It is kept in that person's own sealed state on the install
+(`REQ-SW03-47`), travels in that person's UHDR backup and move and in no one else's, and is never written to the helmet, to SHDR,
+or anywhere NeurOne can read.
+
+**Lifecycle, and how a lost salt fails closed.**
+
+| Event | What the book does | What the person sees |
+|---|---|---|
+| Create (command not built) | The app draws a salt, runs the phone stage over the credential, sends the create; on the hub's answer, records the salt under the new profile id. A salt already kept for that id is never overwritten | Nothing new |
+| Re-bind, credential change (commands not built) | The app draws a new salt and **stages** it beside the current one before sending. The staged salt is tried first and the current one after, and whichever the hub accepts becomes the one kept; a change the hub refuses before writing drops the staged salt. A second change while one is unresolved is refused rather than lose a salt | Nothing new. An answer lost on the link costs at most one more charged attempt |
+| Unlock (§4.9) | The app asks the book for the salts to try; it sends nothing if the book holds none | — |
+| New phone restored from the person's UHDR backup | The book comes with it | Nothing new |
+| New phone with no backup, reinstall, data cleared, or a second install (a C2 patient at a second clinic tablet) | **No salt: the app sends nothing.** It never substitutes a guess, a zero salt or the record's salt, so no credential reaches the hub and no attempt is charged | The profile opens only by its recovery code, which re-binds it under a new salt (§C.8.6; a phone that still holds its presence-gated copy of the code does this without asking) |
+| The hub answers `PROFILE_UNKNOWN`: a factory reset (Config erased; R-8's new salt is the §C.3 record's, not a profile's), or the profile deleted | The app forgets that profile on that helmet; after its own reset of a helmet, every profile on it | The profile is gone from that helmet, as its record is |
+| Import on another helmet | A new entry under that helmet's serial, made by the re-bind there | The recovery code is asked once, as today |
+| The stored book cannot be read, or is malformed | Refused whole, never read as empty | As a missing salt, until the book is repaired or restored |
+
+A lost salt never weakens anything: the profile's key stays under wrap 1 and wrap 2, and the way back is the recovery code, which
+§C.8.1 already makes the person's. **A consequence of (a) to state to clinics:** a person who unlocks with a passphrase on a
+clinic's tablet (C2) can unlock only from the install that holds their salt, so a clinic with several tablets re-binds a person
+with their recovery code at each tablet they first use. Raised for the clinic workflow under `OI-PRIV-34`; no screen says it yet.
+
+**Built** (`common/npps-core/src/profile_credential.rs`, tests in the module and `common/npps-core/tests/profile_blob.rs`): the phone
+stage (`profilePhoneStage`), the salt book (`profileSaltBook`: record a create, stage a change, the salts to try, confirm, abandon,
+forget a profile or a helmet, and its stored form), and the open and close blobs of `NP-FW-HUB-001` §4.9.1 (`profileOpenBlob`,
+`profileCloseBlob`). The credential and the open blob cross the core's boundary only as bytes (`SWR-MG-32`).
+`common/testdata/profile-blob-golden.json` is made by the builder and read by the hub's `np_profile_cmd_tests`. **Not built:** the
+platforms' sealed storage of the book in each person's state (with the per-person state of `OI-PRIV-59`), the credential C1 yields,
+the create, re-bind and credential-change commands, and the screens. No value here is unjustified: the 32-byte salt is the record's
+length and above RFC 9106 §3.1's recommended 16 bytes, and the stage's cost is `NP-FW-EMMC-001` Rev 1 §6's.
+
+| ID | Requirement | Traced to |
+|---|---|---|
+| `REQ-EMMC2-11` | The phone's stage of a profile credential is the shared core's, once for every app: (a) it is Argon2id (version 0x13) at 64 MiB, `t = 4`, `p = 1`, 32 bytes out, over the credential secret with the profile's 32-byte phone salt, with the cost fixed in the core and never read from the helmet; (b) it refuses an empty secret and a salt that is not 32 bytes or whose bytes are all the same (a failed random source), producing nothing; (c) the open and close blobs it builds are byte for byte the layout the hub's verifier reads (`NP-FW-HUB-001` §4.9.1), checked against shared vectors; (d) the credential and the open blob, which carries it, leave the core only as bytes, never as text. *Fails without it:* an app runs a cheaper stage or one a helmet lowered, and an attacker with the fused key and an eMMC image guesses at the hub's 256 KiB cost (`REQ-EMMC2-08`); a profile is bound to a salt anyone could guess; an app's blob is refused by the hub; or the credential reaches a log as text. | `REQ-EMMC2-08`; `NP-FW-EMMC-001` Rev 1 §6; [RFC 9106](GLOSSARY.md#rfc-9106) §3.1, §4; `NP-FW-HUB-001` §4.9.1; `SWR-MG-32`; `CLAUDE.md` §5.1, §22; the user, 2026-12-20 (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004)) |
+| `REQ-EMMC2-12` | The app keeps each profile's phone salt and fails closed without it: (a) a create records its salt under the helmet serial and the new profile id and never overwrites a kept one; (b) a re-bind or credential change stages its new salt beside the current one, the salt the hub accepts becomes the only one kept, a refused change drops only the staged one, and a second change while one is unresolved is refused; (c) with no salt kept for a profile on a helmet the book answers `no_salt` and offers nothing to try; (d) forgetting a profile, or every profile on a helmet, removes its salts and no other; (e) the stored book round-trips, and a book that is malformed or of another format is refused whole, never read as empty. *Fails without it:* the person is sent to their recovery code by a lost or overwritten salt, a credential is built with a substituted salt and charged to the person's attempt count, or a stale book offers salts for a profile a reset erased. | The user, 2026-12-20 (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004)); §C.8.6 (`REQ-EMMC2-05`: every attempt is charged); `CLAUDE.md` §5.1 (when in doubt, UHDR; protection only goes up), §23 |
 
 ---
 
