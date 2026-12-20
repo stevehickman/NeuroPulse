@@ -2193,6 +2193,7 @@ The guard checks the two correspondences §5.0 is built out of:
 | `scripts/check-section-refs.ts` | `tooling-ci.yml` `section-refs` | Section references stay resolvable and machine-parseable. | `<tree>` |
 | `scripts/check-front-matter-lines.ts` | `tooling-ci.yml` `section-refs` | Every front-matter field starts on its own line, after a blank line. | `<tree>` |
 | `scripts/check-open-item-refs.ts` | `tooling-ci.yml` `section-refs` | Verify that every open-item ID cited in the repository is defined somewhere. | `<tree>` |
+| `scripts/check-conflict-markers.ts` | `tooling-ci.yml` `section-refs` | No tracked file holds a merge-conflict marker. | `<tree>` |
 | `scripts/check-js-syntax.sh` | `tooling-ci.yml` `simulator-syntax` | Parse every tracked JavaScript file under `simulator/`. | `simulator/**` |
 | `scripts/check-consent-reachability.ts` | `tooling-ci.yml` `consent-reachability` | A consent method with no caller is not a feature: every public `ConsentStore` method in the shared Kotlin core, and its callers. | `app/android/** app/NeurOneUI/** common/core/**` |
 | `scripts/check-redaction-shape.ts` | `tooling-ci.yml` `redaction-shape` | [SHDR](GLOSSARY.md#shdr) is written only by declared paths, and no declared path can disclose a sensitive predicate by name or by a whole-word copy. | `firmware/** docs/status/pending-decisions.md` |
