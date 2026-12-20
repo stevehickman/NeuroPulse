@@ -4,9 +4,9 @@
 
 **Document:** NP-CLIN-VIBPAD-001
 
-**Revision:** 1
+**Revision:** 2
 
-**Date:** 2026-12-14
+**Date:** 2026-12-20
 
 **Status:** DRAFT — for Clinical to finalise. Not submitted to any IRB or REB. Every figure in it is a proposal (§0).
 
@@ -679,3 +679,4 @@ before reporting; the sources above were read directly.
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 1 | 2026-12-14 | NeurOne Systems Engineering | **First issue, DRAFT, for Clinical to finalise (`OI-ACC-12` (b)).** Objectives stated for a performance statement only; a two-period crossover of the pad on the skin against the same pad driven off the skin, with an OFF baseline and masking noise; the pad's own 40 Hz pickup bounded on a phantom before any participant; tolerability by MISC, SSQ, nystagmus under video-oculography (SPV > 2°/s, Dumas 2017), headache, discomfort and skin; sample-size options; proposed pass criteria and stopping rules, every figure a proposal (UC-408 to UC-416); data held by an independent site, NeurOne receiving aggregates only (Q-PRIV-1); three questions for the principal on what gate (3) means (§12.2), all answered on 2026-12-15 before the first issue merged: the EEG is reported and does not gate the release (Q-P1, A), and the pad is released only within the envelope the study tested, with the study waiting for `OI-HLIM-15` (Q-P2, A); and the pad's instructions name diagnosed vestibular disorders and require seated use, with the undiagnosed residual stated in the rating of `RISK-VIBPAD-01` (Q-P3, A, `NP-IFU-001` IFU-51). |
+| 2 | 2026-12-20 | NeurOne Systems Engineering | **§16: new C12 to C18 for Clinical, from checking this draft against the `OI-HLIM-15` proposals: repeated daily use (L6, L7), contact force (L4), whether 0.6 G is felt (L2), acceleration at the skin on a head (L1), a rating of onset with the 2 s ramp (L8), postural sway after the drive (L1), and how and how fast the drive is stopped, with a bench driver having no safety-MCU cutoff (L10); raised as `OI-ACC-14`. §4.2: the limits are proposed, not being drafted, and the request is linked. Still DRAFT; no figure adopted.** |

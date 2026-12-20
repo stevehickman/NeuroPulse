@@ -4,7 +4,7 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 701
+**Revision:** 702
 
 **Date:** 2026-12-20
 
@@ -92,7 +92,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 3 | 2026-12-15 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 701 | 2026-12-20 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 702 | 2026-12-20 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 5 | 2026-12-15 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | [ISO 14971](GLOSSARY.md#iso-14971) Risk Management Plan | 17 | 2026-12-15 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
 | NP-SW-001 | [IEC 62304](GLOSSARY.md#iec-62304) Software Development Plan | 296 | 2026-12-15 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
@@ -261,7 +261,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 |---|---|---|---|---|---|---|
 | NP-CLIN-001 | Clinical Trials Strategy | 10 | 2026-12-15 | [np_clin_001.md](./np_clin_001.md) | ACTIVE | CLIN |
 | NP-CLIN-001 (Rev 1, Word) | Clinical Trials Strategy | 1 | 2026-05-02 | [np_clin_001.docx](./superseded/np_clin_001.docx) | SUPERSEDED 2026-11-25 by the Markdown issue | CLIN |
-| NP-CLIN-VIBPAD-001 | Vibrotactile Pad Tolerability and 40 Hz Steady-State Response Study Protocol | 1 | 2026-12-14 | [np_clin_vibpad_001.md](./np_clin_vibpad_001.md) | DRAFT — for Clinical to finalise | CLIN |
+| NP-CLIN-VIBPAD-001 | Vibrotactile Pad Tolerability and 40 Hz Steady-State Response Study Protocol | 2 | 2026-12-20 | [np_clin_vibpad_001.md](./np_clin_vibpad_001.md) | DRAFT — for Clinical to finalise | CLIN |
 | NP-MOD-EXT-001 | Additional Modalities Specification | 1 | 2026-05-02 | [np_mod_ext_001.docx](./superseded/np_mod_ext_001.docx) | SUPERSEDED by individual firmware specs and CLAUDE.md | CLIN |
 | NP-BIB-001 | Clinical Evidence Bibliography (39 entries, 12 modality sections) | — | 2026-05-02 | [np_bib_001.docx](./np_bib_001.docx) | ACTIVE | CLIN |
 | NP-BIB-1064-001 | 1064nm Transcranial PBM — Clinical Evidence Bibliography Addendum | 3 | 2026-12-15 | [np_bib_1064_001.md](./np_bib_1064_001.md) | ACTIVE | CLIN |
