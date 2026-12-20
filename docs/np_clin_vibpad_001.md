@@ -153,7 +153,8 @@ the coordinate is not set (`OI-ACC-11`).
 ### 4.2 The pad has limits
 
 The study's exposure is set from the pad's limits: the session length and the acceleration it runs at (§7.2). The
-pad has none yet (`OI-HLIM-15`; another session is drafting them). **The study must test the envelope the limits
+pad has none in force (`OI-HLIM-15`); a full set is proposed, pending Clinical and Systems
+([request](human-input/oi-hlim-15-vibrotactile-pad-limits.md)), and C12 to C18 of §16 are what this draft does not yet test against them. **The study must test the envelope the limits
 allow, at its worst case.** If the limits are set after the study, or later raised above what was tested, the study
 does not cover the difference. **Ruled by the principal on 2026-12-15 (§12.2 Q-P2): the pad is released only at or
 below the acceleration and session length the study tested, and raising either above them reopens gate (3).** **The
@@ -633,6 +634,13 @@ whether a coded per-event safety report to NeurOne, which vigilance requires, is
 | C9 | The analysis parameters, fixed before the first participant | §10.1, §10.3 |
 | C10 | One side or both; a control-frequency period or not; a separate spoken-rating session or not | §7.1, §5, §8 |
 | C11 | Masking: the earphones, the noise and the hearing-safety ceiling | §7.4 |
+| C12 | **Repeated use.** The proposals' per-day limit is advice in the instructions, set to the daily schedule the study tests (L6), and the cumulative limit reaches only as far as the study runs (L7). This draft tests two sessions per person and no daily schedule (§15). Either a repeated-use arm, daily for the weeks the evidence is to cover, reporting whether symptoms rise with daily exposure, or L6's advice rests on Bae et al. 2025's schedule, at an amplitude that paper does not state, and says so | §5, §8, §15; `OI-HLIM-15` L6, L7 |
+| C13 | **Contact force.** The static force of the pad on the skin is neither set nor recorded, so the skin and discomfort results have no force to be read against. The proposals set it at most 3.0 N on the 30 mm face (L4); the study runs at the released mount's preload and records it | §7.1, §9.3, §9.5; `OI-HLIM-15` L4 |
+| C14 | **The bottom of the range.** The study runs only at the maximum acceleration, so nothing checks that 0.6 G is felt at the temple (L2, a performance bound). A short perception check at the lowest level, or the floor's question left to the bench | §7.2; `OI-HLIM-15` L2 |
+| C15 | **Acceleration at the skin on a head.** The housing accelerometer is calibrated on a skin-loaded fixture (§9.2), and a fixture's load is not a head's. How the delivered acceleration at the skin is shown on participants' heads, or the fixture's transfer shown to hold on a head | §9.2; `OI-HLIM-15` L1 |
+| C16 | **Onset.** The 2 s ramp (L8, no source, `UC-403`) is run but not rated: whether onset is comfortable is asked at the start of the drive, or the ramp stays a comfort choice with no evidence | §7.2, §9.3; `OI-HLIM-15` L8 |
+| C17 | **Balance after the session.** Nystagmus is looked for, postural sway is not. Whether a sway measure after the drive is added, so that L1 rests on more than the absence of nystagmus over minutes | §9.4; `OI-HLIM-15` L1 |
+| C18 | **How the drive is stopped (with EE).** §13.2 stops the drive but says neither how nor how fast. With a bench driver no [safety MCU](GLOSSARY.md#safety-mcu) cuts it, so the stop is the investigator's: a hardware stop within reach, and the time it takes, stated (L10 proposes that a fault cuts the pad's drive at once) | §7.2, §13.2; `OI-HLIM-15` L10 |
 
 **Owed by others before the study can start:** the pad and its drive fixed (`OI-ACC-11`, EE + ME); the boss
 coordinate (`OI-TSHELL2-09`, ME); the pad's limits (`OI-HLIM-15`, Clinical + Systems); the phantom precondition
