@@ -1,4 +1,0 @@
-## INPUT OI-ACC-12
-after: 48856e07fc58043b 1
-before: end 1
-text: | `OI-ACC-12` (Q-PRIV-1) | `oi-acc-12-study-data-holder.md` | Principal with the Privacy Lead; Clinical and Regulatory consulted (GitHub #31): the pad tolerability study (`NP-CLIN-VIBPAD-001`) records EEG, symptoms and an eye video, all UHDR, and `NP-IRB-001` covers no in-person study that collects device data. Q1: does `CLAUDE.md` §5.1's "anonymized aggregate only" bind the site's own investigators (A no, B yes, which the study cannot run under)? Q2: no NeurOne person in any role that sees participant data, closing the CEO-as-PI route for UHDR studies (A) or a named exception (B, a §5.1 change)? Q3: what NeurOne gets per adverse event: a coded report (A), a device finding with no participant code from the independent medical monitor (B) or counts only (C)? Q4: the eye video destroyed once scored (A) or kept for the site's retention period (B)? | DRAFT, not sent; recommends Q1 A, Q2 A, Q3 B, Q4 A |
