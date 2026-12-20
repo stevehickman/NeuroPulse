@@ -594,7 +594,7 @@ whether a coded per-event safety report to NeurOne, which vigilance requires, is
   study's data never enter that pipeline, and withdrawing from the study does not change a participant's layers, nor
   the other way round. A participant's own NeurOne app, if they have one, never receives study data.
 - **Treatment consent (CLAUDE.md §6.4).** If the helmet drives the pad, the app refuses the protocol without consent
-  for the pad's modality (`NP-IFU-001` IFU-49, "No issues with it are recorded yet"). The participant gives it in the
+  for the pad's modality (`NP-IFU-001` IFU-49, which names the vestibular hazard and seated use). The participant gives it in the
   app as well; the written study consent says more than IFU-49 and does not replace it. This study's results are
   what IFU-49's text would then cite (Clinical).
 
