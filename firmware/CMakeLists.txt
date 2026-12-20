@@ -727,8 +727,9 @@ if(NP_BUILD_TESTS)
         COMMAND np_bootloader_trng_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
-    # OI-NVRAM-32, REQ-SW02-24 (review branch for #1500).  Power cuts at every
-    # step of the bank commit.  Not yet counted in the CI manifests.
+    # OI-NVRAM-32, REQ-SW02-24 (written in review of #1500).  Power cuts at
+    # every step of the bank commit.  Moves the Class B count 85 -> 86 and the
+    # repo total 96 -> 97.
     add_test(NAME np_bootloader_bank_commit_cut_tests
         COMMAND np_bootloader_bank_commit_cut_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})

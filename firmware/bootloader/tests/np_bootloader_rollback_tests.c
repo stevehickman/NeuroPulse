@@ -1067,6 +1067,31 @@ static void test_unconfirmed_candidate_without_any_marker(void)
     use_image(3U);
 }
 
+/* A unit that has never confirmed an update: a newer candidate whose trial
+ * ran out of attempts must not be chosen by its version after a cable pull
+ * (it would boot with no trial and nothing to roll back to).
+ * @verifies REQ-SW02-24#c */
+static void test_an_abandoned_candidate_is_not_chosen_by_version(void)
+{
+    np_bank_t boot = NP_BANK_A;
+    reset_world(4U);
+    use_image(3U);
+    put_bank(NP_BANK_A, 4U);                         /* the factory image: no marker */
+    use_image(11U);
+    stage_scratch(7U);
+    (void)np_ota_verify_scratch();
+    (void)np_ota_write_bank(NP_BANK_B);
+    (void)np_ota_stage_swap(NP_BANK_B);
+    for (uint32_t i = 0U; i < NP_BOOT_MAX_ATTEMPTS; i++) {
+        (void)np_ota_handle_boot_verification(&boot); /* B never confirms */
+    }
+    CHECK(np_ota_handle_boot_verification(&boot) == NP_ERR_MAX_ATTEMPTS && boot == NP_BANK_A,
+          "the attempts run out and the trial is abandoned for A");
+    cable_pull();
+    CHECK(normal_boot() == NP_BANK_A, "after a cable pull A boots, not the abandoned B v7 by its higher version");
+    use_image(3U);
+}
+
 /* Cut the power at every write of the boot after a confirmation, then power
  * up again: the confirmed bank boots and the floor never exceeds the running
  * bank's version. Review of PR #1500, item 5.
@@ -1210,6 +1235,7 @@ int main(void)
     test_a_transient_marker_failure_keeps_the_confirmation();
     test_a_confirmation_below_the_floor_is_stale();
     test_unconfirmed_candidate_without_any_marker();
+    test_an_abandoned_candidate_is_not_chosen_by_version();
     test_power_cut_at_every_write_after_a_confirmation();
     test_power_cut_at_every_write_of_an_update();
     test_a_confirmation_for_an_unsigned_bank_commits_nothing();

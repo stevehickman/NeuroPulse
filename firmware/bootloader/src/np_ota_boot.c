@@ -380,6 +380,22 @@ np_status_t np_ota_bl_verify_scratch(void)
     return np_rollback_admit(hdr.version);
 }
 
+/* Abandon the trial: the selector goes back to the stable bank and the
+ * staged-swap record is erased. The stable bank is also committed (if it holds
+ * a signed image at or above the floor), so a unit that has never confirmed an
+ * update does not choose the abandoned candidate by its higher version after
+ * a cable pull (np_bank_commit.h; the candidate would boot with no trial and
+ * no way back). REQ-SW02-24 (c). */
+static void abandon_trial(np_bank_t stable_bank)
+{
+    np_image_header_t hdr;
+    np_boot_selector_rollback(stable_bank);
+    (void)np_ota_erase_state();
+    if (bank_header_signed(stable_bank, &hdr) && np_rollback_admit(hdr.version) == NP_OK) {
+        (void)commit_bank(stable_bank, &hdr);
+    }
+}
+
 /* ── Bootloader-side OTA verification (step 8) ──────────────────────────── */
 
 np_status_t np_ota_handle_boot_verification(np_bank_t *boot_bank)
@@ -391,8 +407,7 @@ np_status_t np_ota_handle_boot_verification(np_bank_t *boot_bank)
     /* Check attempt counter before trying OTA bank */
     if (attempts >= NP_BOOT_MAX_ATTEMPTS) {
         /* Rollback: revert to the stable (non-OTA) bank */
-        np_boot_selector_rollback(stable_bank);
-        np_ota_erase_state();
+        abandon_trial(stable_bank);
         *boot_bank = stable_bank;
         return NP_ERR_MAX_ATTEMPTS;
     }
@@ -410,15 +425,13 @@ np_status_t np_ota_handle_boot_verification(np_bank_t *boot_bank)
 
     ret = read_bank_header(target_bank, &hdr);
     if (ret != NP_OK) {
-        np_boot_selector_rollback(stable_bank);
-        np_ota_erase_state();
+        abandon_trial(stable_bank);
         *boot_bank = stable_bank;
         return ret;
     }
 
     if (hdr.magic != NP_IMAGE_MAGIC) {
-        np_boot_selector_rollback(stable_bank);
-        np_ota_erase_state();
+        abandon_trial(stable_bank);
         *boot_bank = stable_bank;
         return NP_ERR_BAD_MAGIC;
     }
@@ -434,8 +447,7 @@ np_status_t np_ota_handle_boot_verification(np_bank_t *boot_bank)
         if (hash_diff != 0U) {
             /* Hash mismatch: someone tampered with the bank between staging   */
             /* and this boot. Rollback unconditionally.                       */
-            np_boot_selector_rollback(stable_bank);
-            np_ota_erase_state();
+            abandon_trial(stable_bank);
             *boot_bank = stable_bank;
             return NP_ERR_BAD_IMAGE_HASH;
         }
@@ -449,8 +461,7 @@ np_status_t np_ota_handle_boot_verification(np_bank_t *boot_bank)
     /* Verify Ed25519 signature of the OTA bank header */
     ret = np_signature_verify(&hdr, NULL);  /* signature-only path            */
     if (ret != NP_OK) {
-        np_boot_selector_rollback(stable_bank);
-        np_ota_erase_state();
+        abandon_trial(stable_bank);
         *boot_bank = stable_bank;
         return ret;
     }
@@ -459,8 +470,7 @@ np_status_t np_ota_handle_boot_verification(np_bank_t *boot_bank)
     /* is not booted, whoever wrote it. Same handling as a bad signature.     */
     ret = np_rollback_admit(hdr.version);
     if (ret != NP_OK) {
-        np_boot_selector_rollback(stable_bank);
-        np_ota_erase_state();
+        abandon_trial(stable_bank);
         *boot_bank = stable_bank;
         return ret;
     }

@@ -2,8 +2,10 @@
  * NeurOne Bootloader — power cuts at every step of the bank commit, host tests
  * OI-NVRAM-32; REQ-SW02-24 (NP-SW-001 §5.2.2), REQ-SW02-15 (c)
  *
- * REVIEW BRANCH (review/oi-nvram-32-cut-point-tests), written against PR
- * #1500's head 003c0f38 for its owner to port. It is not a PR of its own.
+ * Written in review of PR #1500 against its head 003c0f38
+ * (review/oi-nvram-32-cut-point-tests) and ported to the two-copy marker
+ * (np_bank_commit.h): "B's marker corrupt" damages one copy, the case two
+ * copies exist to survive; "both markers corrupt" damages every copy.
  *
  * The REAL np_ota_boot.c (np_ota_boot_select_bank, the commit markers, the
  * raise and the hand-over), np_ota.c (staging and the application's
@@ -18,8 +20,8 @@
  *     verify, load = re-authenticate + np_ota_boot_handover + set the register,
  *     then the other bank).
  *
- * EXPECTED ON 003c0f38: the checks marked [P1] to [P4] FAIL. They encode the
- * fixes proposed in the review of #1500, not its present behaviour:
+ * The checks marked [P1] to [P4] failed on 003c0f38 and pass with the fixes
+ * from the review of #1500:
  *   [P1] a lost or corrupt marker on the newer bank selects the older bank
  *        (the register's A, or the older bank's own marker);
  *   [P2] settle() raises the floor although the marker write failed, so a
@@ -27,7 +29,6 @@
  *   [P3] a transient marker-write failure at selection boots A, and settle()
  *        erases a confirmation that would still commit;
  *   [P4] a confirmation for a bank below the floor is committed.
- * Every other check passes on 003c0f38.
  */
 #include <stdint.h>
 #include <stdio.h>
@@ -245,21 +246,37 @@ static void put_image(uint32_t lba, uint32_t version)
 static void put_bank(np_bank_t bank, uint32_t version) { put_image(np_emmc_bank_lba(bank), version); }
 
 /* ── #1500's marker, read the way np_ota_boot.c reads it (np_bank_commit.h) ─ */
-static int marker_gen(np_bank_t bank, uint32_t *gen)
+/* Two copies per bank; the bank's marker is the higher generation of its    */
+/* valid copies.                                                              */
+static int marker_copy_gen(np_bank_t bank, uint32_t copy, const np_image_header_t *h, uint32_t *gen)
 {
-    uint8_t sec[NP_EMMC_SECTOR_SIZE], hs[NP_EMMC_SECTOR_SIZE];
-    np_image_header_t h;
-    np_emmc_read(np_emmc_bank_lba(bank), hs, 1U);
-    memcpy(&h, hs, sizeof h);
-    if (h.magic != NP_IMAGE_MAGIC) return 0;
-    np_emmc_read(NP_BANK_COMMIT_LBA(np_emmc_bank_lba(bank)), sec, 1U);
+    uint8_t sec[NP_EMMC_SECTOR_SIZE];
+    np_emmc_read(NP_BANK_COMMIT_LBA(np_emmc_bank_lba(bank), copy), sec, 1U);
     uint32_t magic, crc; uint16_t fmt, rsv;
     memcpy(&magic, sec, 4U); memcpy(&fmt, sec + 4, 2U); memcpy(&rsv, sec + 6, 2U);
     memcpy(gen, sec + 8, 4U); memcpy(&crc, sec + 44, 4U);
     if (magic != NP_BANK_COMMIT_MAGIC || fmt != NP_BANK_COMMIT_FORMAT || rsv != 0U) return 0;
     if (np_crc32(sec, NP_BANK_COMMIT_CRC_LEN) != crc) return 0;
-    if (memcmp(sec + 12, h.image_sha256, NP_SHA256_SIZE) != 0) return 0;
+    if (memcmp(sec + 12, h->image_sha256, NP_SHA256_SIZE) != 0) return 0;
     return 1;
+}
+
+static int marker_gen(np_bank_t bank, uint32_t *gen)
+{
+    uint8_t hs[NP_EMMC_SECTOR_SIZE];
+    np_image_header_t h;
+    np_emmc_read(np_emmc_bank_lba(bank), hs, 1U);
+    memcpy(&h, hs, sizeof h);
+    if (h.magic != NP_IMAGE_MAGIC) return 0;
+    int any = 0;
+    for (uint32_t c = 0U; c < NP_BANK_COMMIT_COPIES; c++) {
+        uint32_t g = 0U;
+        if (marker_copy_gen(bank, c, &h, &g)) {
+            if (!any || g > *gen) *gen = g;
+            any = 1;
+        }
+    }
+    return any;
 }
 
 /* The bank the markers choose, or -1 when neither bank has a valid marker. */
@@ -271,10 +288,17 @@ static int marker_bank(void)
     return (int)np_bank_commit_choose(va, ga, vb, gb, NP_BANK_A);
 }
 
-static void corrupt_marker(np_bank_t bank)
+/* Damage one copy of `bank`'s marker (one damaged sector). */
+static void corrupt_marker_copy(np_bank_t bank, uint32_t copy)
 {
-    int i = alloc_sector(NP_BANK_COMMIT_LBA(np_emmc_bank_lba(bank)));
+    int i = alloc_sector(NP_BANK_COMMIT_LBA(np_emmc_bank_lba(bank), copy));
     g_disk[i].d[9] ^= 0x01U;   /* the generation: the CRC no longer holds */
+}
+
+/* Damage every copy: the bank has no valid marker. */
+static void corrupt_marker_all(np_bank_t bank)
+{
+    for (uint32_t c = 0U; c < NP_BANK_COMMIT_COPIES; c++) corrupt_marker_copy(bank, c);
 }
 
 /* ── boot(): np_main.c B-2 to B-6 on #1500 ────────────────────────────────── */
@@ -513,7 +537,7 @@ static void test_a_lost_marker_never_selects_an_older_bank(void)
     update_and_confirm(4U);
     power_cycle();
     (void)boot();
-    corrupt_marker(NP_BANK_B);
+    corrupt_marker_copy(NP_BANK_B, 0U);   /* one damaged sector (#1500 keeps two copies) */
     power_cycle();
     CHECK(boot() == (int)NP_BANK_B, "[P1] B's marker corrupt, A's intact: B (v4), never the older A (v3)");
 
@@ -522,8 +546,8 @@ static void test_a_lost_marker_never_selects_an_older_bank(void)
     update_and_confirm(4U);
     power_cycle();
     (void)boot();
-    corrupt_marker(NP_BANK_A);
-    corrupt_marker(NP_BANK_B);
+    corrupt_marker_all(NP_BANK_A);
+    corrupt_marker_all(NP_BANK_B);
     power_cycle();
     CHECK(boot() == (int)NP_BANK_B, "[P1] both markers corrupt: the higher signed version B, not the register's A");
 }
@@ -538,7 +562,7 @@ static void test_a_failed_marker_write(void)
     reset_world(3U);
     put_bank(NP_BANK_A, 3U);
     update_and_confirm(4U);
-    g_fail_lba = NP_BANK_COMMIT_LBA(np_emmc_bank_lba(NP_BANK_B));
+    g_fail_lba = NP_BANK_COMMIT_LBA(np_emmc_bank_lba(NP_BANK_B), 0U);
     CHECK(boot() == (int)NP_BANK_B, "a warm reset after the confirmation hands B over (the register's bank)");
     CHECK(g_floor == 3U, "[P2] the floor is not raised while B's marker cannot be written");
     power_cycle();
@@ -553,7 +577,7 @@ static void test_a_failed_marker_write(void)
     installed_a(3U);
     update_and_confirm(4U);
     power_cycle();
-    g_fail_lba = NP_BANK_COMMIT_LBA(np_emmc_bank_lba(NP_BANK_B));
+    g_fail_lba = NP_BANK_COMMIT_LBA(np_emmc_bank_lba(NP_BANK_B), 0U);
     (void)boot();
     g_fail_lba = 0xFFFFFFFFUL;
     CHECK(np_ota_confirmation_pending(), "[P3] a confirmation that would still commit is not erased");
