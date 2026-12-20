@@ -34,7 +34,7 @@ The module's connection to the helmet is a set of spring contact pads, not a con
 
 *Source: `docs/np_fw_hub_001.md` §2.5, `CLAUDE.md` §23.*
 
-**Read this first.** The recovery path accepts **only a signed firmware image from NeurOne**. Before any byte is written to a firmware bank it checks the image's signature and a version floor, and it refuses an older version than the helmet allows. The recovery path is the one recorded exception to encrypted transfer (`CLAUDE.md` §23), granted on condition that it carries nothing but a signed firmware image. **Today the device build refuses every recovery image** until its authenticated floor store is built (`OI-SW02-01`), and no recovery software has been named or released, so this procedure cannot succeed on a real helmet yet: **send the helmet to the Depot.** The steps below are the shape of the procedure, not something to attempt.
+**Read this first.** The recovery path accepts **only a signed firmware image from NeurOne**. Before any byte is written to a firmware bank it checks the image's signature and a version floor, and it refuses an older version than the helmet allows. The recovery path is the one recorded exception to encrypted transfer (`CLAUDE.md` §23), granted on condition that it carries nothing but a signed firmware image. **Today the device build refuses every recovery image** until its authenticated floor store has its key (the [RPMB](../GLOSSARY.md#rpmb) key source, `OI-PRIV-32`), and no recovery software has been named or released, so this procedure cannot succeed on a real helmet yet: **send the helmet to the Depot.** The steps below are the shape of the procedure, not something to attempt.
 
 1. Confirm the failure from what the person saw (the helmet does not start up after an update, or an update will not finish). Do not try it with your own equipment.
 2. Get the recovery software and the image **only from NeurOne**. Never use an image from anywhere else, an edited image or an unsigned one.
@@ -53,9 +53,9 @@ The module's connection to the helmet is a set of spring contact pads, not a con
 
 1. Say so to the person first, plainly, and ask whether they have their own backup and recovery code. **Do not ask to see either.** If they have neither, tell them the data cannot be recovered by anyone; the swap can still go ahead if they agree.
 2. Confirm the fault from the helmet's own report. Do not read the chip to check it.
-3. Replace the storage chip using the [eMMC](../GLOSSARY.md#emmc) adapter. **Not defined yet:** which unit carries the chip, how to reach it without exposing other parts, and how the new chip receives its firmware, its separate partitions and the helmet's rollback floor (the floor is kept in the chip's protected area, `np_fw_hub_001.md` §2.5, so a swap must not let anyone reset it: `OI-SVC-09` review). Until NeurOne issues this, **send the helmet to the Depot, and do not do steps 4 and 5 yourself.**
-4. (Only once step 3 is issued.) Never image, copy or keep the old chip's contents. What happens to the old chip is not defined: NeurOne will say.
-5. (Only once step 3 is issued.) After the swap the helmet is an empty install for the person: they restore from their own backup in the app.
+3. **Do not replace the storage chip. Send the helmet to the Depot.** A replacement chip has to be provisioned at a NeurOne fixture, and only the Depot has one, so a chip swapped in a shop would leave a helmet that refuses every firmware image. (NeurOne ruled this on 2026-12-20, `OI-SVC-03`.) How the Depot reaches the chip and what it provisions are not yet defined; they are not yours to do. The helmet's rollback floor is kept in the chip's protected area (`np_fw_hub_001.md` §2.5), and no one may reset it (`OI-SVC-09` review).
+4. Never image, copy or keep the old chip's contents, and do not remove the chip: the Depot takes it, and it is never returned to the person or kept.
+5. After the Depot's swap the helmet is an empty install for the person: they restore from their own backup in the app. The helmet's [warranty registration](../GLOSSARY.md#warranty-registration) is intended to continue across the swap; this is ruled but not built, so tell the person the Depot will confirm it.
 
 ## R4. Impact inspection
 

@@ -1,6 +1,6 @@
 # Decision brief: OI-PRIV-32 (NP-PRIV-ANALYSIS-004): where each helmet's eMMC RPMB key comes from, who may program a blank RPMB, and whether the key code is C or Rust
 
-**Status:** DRAFT, not sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-20 by [the principal](../GLOSSARY.md#the-principal) (§8): **Q1 A** (derived on the device from a fused secret), **Q2 (b)** now and **(a)** once a field service network exists, **Q3** follows `OI-SW02-01` (answered B: `no_std` [Rust](../GLOSSARY.md#rust)), and the floor is read and raised by the bootloader alone (§2.3). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#960](https://github.com/stevehickman/NeuroPulse/issues/960)
 
@@ -100,6 +100,8 @@ A blank or wrong-key RPMB refuses every image (first brief §8, Q1 conditions). 
 
 **Recommendation: whatever `OI-SW02-01` decides for the MAC.** Either way the DCP calls stay in C, because they are register access, not cryptography.
 
+**`OI-SW02-01` was answered on 2026-12-10 (the principal): B, `no_std` Rust.** The MAC is built in `common/npps-boot` and linked into the bootloader, so this recommendation now reads as (b): the derivation's software half goes into that crate beside the MAC. Q3 itself is still the principal's to answer.
+
 ## 6. What this change has built (no decision was needed)
 
 - **The seam.** `firmware/bootloader/include/np_rpmb_key.h` declares `np_status_t np_rpmb_key_get(uint8_t key[32]);`, the signature the RPMB floor store (PR #1030) calls; that PR created the header, and this one adds the no-key-material-on-error clause and the `REQ-RPMBK-01` reference.
@@ -115,3 +117,29 @@ A blank or wrong-key RPMB refuses every image (first brief §8, Q1 conditions). 
 - For each: a reason, what would reopen it, and a name, role and date.
 
 Once answered, the answer is recorded in `OI-PRIV-32` (NP-PRIV-ANALYSIS-004), in `NP-REG-UPG-001` §7.10 and in `docs/status/completed-decisions.md`. Nothing in the repository acts on it before then: the key source stays the failing stub.
+
+## 8. Answers
+
+**Answered 2026-12-20 by the principal, in conversation with Claude Code: every recommendation of this brief is accepted.**
+
+- **Q1: option A.**
+  - **How it works.** At the factory step the RT1062 generates 128 bits from its own TRNG, burns them into `SW_GP2`, and burns `SW_GP2_RLOCK` and `SW_GP2_LOCK`. At every boot the bootloader derives the RPMB key from that secret and the eMMC CID (PRV and CRC masked) through the DCP. It then switches the DCP key mux back to the SNVS master key and sets `LOCK_DCPKEY_OCOTP_OR_KEYMUX` before the application runs.
+  - **Result.** Neither the factory nor NeurOne ever holds a key, and no key database exists.
+  - **Condition: three points must be confirmed against the RT1062 reference manual before the key source is built.**
+    1. `LOCK_DCPKEY_OCOTP_OR_KEYMUX` holds until reset.
+    2. `SW_GP2_RLOCK` blocks every software read path while leaving the DCP path.
+    3. `SW_GP2` is not wanted by BEE or another boot feature (`OI-SEC-02` (c)).
+
+    No one is named to confirm them yet; Firmware and the electrical owner are the natural owners.
+  - **If point 1 fails, A still stands,** with the residual risk recorded as §3 says: an exploited signed application could lower the floor, and the registry of the first brief §4.1 detects and repairs that.
+- **Q2: (b) now, (a) later.**
+  - **Now:** a blank RPMB is programmed only by the factory station, run again at a service centre.
+  - **Later:** a NeurOne-signed service authorisation, bound to the unit and the new part's CID, once eMMC replacement in the field is a real service.
+  - **Never (c):** a blank part is never programmed automatically.
+- **Q3: the key derivation follows `OI-SW02-01`'s answer for the RPMB MAC,** so the bootloader's cryptography is not split across C and Rust. **`OI-SW02-01` was already answered: option B** (the principal, 2026-12-10, recorded in PR #1427, which builds the MAC in the new crate `common/npps-boot`; reaffirmed 2026-12-20), so the derivation is `no_std` Rust from the shared core, linked into the bootloader. The DCP calls stay in C.
+- **§2.3: the floor is read and raised by the bootloader alone.**
+  - The application records "confirmed", and the bootloader raises the floor at the next boot, before it hands over.
+  - The application's own admission check is advisory.
+  - The build is in progress in a separate session for `OI-PRIV-32` (NP-PRIV-ANALYSIS-004).
+- **What would reopen it:** a reference-manual finding against Q1's three points beyond point 1; or the arrival of a field service network, which moves Q2 to (a).
+- **Still needed:** a name and role for the record, beyond "the principal".
