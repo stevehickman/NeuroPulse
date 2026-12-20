@@ -134,7 +134,7 @@ Once answered, the answer is recorded in `OI-PRIV-32` (NP-PRIV-ANALYSIS-004), in
   - **Now:** a blank RPMB is programmed only by the factory station, run again at a service centre.
   - **Later:** a NeurOne-signed service authorisation, bound to the unit and the new part's CID, once eMMC replacement in the field is a real service.
   - **Never (c):** a blank part is never programmed automatically.
-- **Q3: the key derivation follows `OI-SW02-01`'s answer for the RPMB MAC,** so the bootloader's cryptography is not split across C and Rust. **`OI-SW02-01` was answered the same day: option B**, so the derivation is `no_std` Rust from `common/npps-core`, linked into the bootloader. The DCP calls stay in C.
+- **Q3: the key derivation follows `OI-SW02-01`'s answer for the RPMB MAC,** so the bootloader's cryptography is not split across C and Rust. **`OI-SW02-01` was already answered: option B** (the principal, 2026-12-10, recorded in PR #1427, which builds the MAC in the new crate `common/npps-boot`; reaffirmed 2026-12-20), so the derivation is `no_std` Rust from the shared core, linked into the bootloader. The DCP calls stay in C.
 - **§2.3: the floor is read and raised by the bootloader alone.**
   - The application records "confirmed", and the bootloader raises the floor at the next boot, before it hands over.
   - The application's own admission check is advisory.

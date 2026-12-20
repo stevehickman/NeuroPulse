@@ -662,7 +662,7 @@ corrected, and no sampling plan is stated.
 > **Rev {NP-REG-UPG-001 to} (2026-12-20).** **The principal answered the key-source brief:**
 > - **Key source (Q1 A).** The RT1062 burns a 128-bit TRNG secret into `SW_GP2` with its read and write locks. The bootloader derives the key from it and the eMMC CID through the DCP, then locks the key mux to the SNVS master key before the application runs. This is subject to three reference-manual confirmations, listed in the brief §8.
 > - **Re-programming a blank part (Q2).** Only the factory station, re-run at a service centre, programs a blank RPMB; a signed service authorisation comes later.
-> - **Derivation language (Q3).** The derivation follows `OI-SW02-01`, answered the same day: `no_std` Rust from `common/npps-core`, linked into the bootloader. The DCP calls stay in C.
+> - **Derivation language (Q3).** The derivation follows `OI-SW02-01`, answered B on 2026-12-10 (recorded in PR #1427): `no_std` Rust from the shared core, linked into the bootloader. The DCP calls stay in C.
 > - **Who touches the floor.** The bootloader alone reads and raises it.
 >
 > The key source is still not built: `np_rpmb_key_get` stays the failing stub.

@@ -1,6 +1,6 @@
 # Decision brief: OI-SW02-01: how the C bootloader computes the RPMB MAC (HMAC-SHA256)
 
-**Status:** ANSWERED 2026-12-20 by [the principal](../GLOSSARY.md#the-principal): **option B**, `no_std` [Rust](../GLOSSARY.md#rust) from `common/npps-core` linked into the bootloader (§6). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+**Status:** DRAFT, not sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#960](https://github.com/stevehickman/NeuroPulse/issues/960) (shared with `OI-PRIV-32` (NP-PRIV-ANALYSIS-004), which this item unblocks)
 
@@ -46,21 +46,3 @@ Whichever is chosen, the seam stays, and its contract does not change: an error 
 - If A: whether the exception also covers the bootloader's existing C SHA-256 and Monocypher, and its revisit trigger.
 
 Once answered, the answer is recorded in `OI-SW02-01` and in `docs/status/completed-decisions.md`, and the device build's `np_rpmb_mac_unbuilt.c` is replaced. Nothing in the repository acts on it before then.
-
-## 6. Answer
-
-**Answered 2026-12-20 by the principal, in conversation with Claude Code: option B.**
-- **The deciding condition.** The recommendation of §3 turned on one condition: whether the Rust toolchain is wanted in the main-processor firmware anyway. The principal answered that it is.
-- **What follows:**
-  - The bootloader's HMAC-SHA256 is the `common/npps-core` implementation, built `no_std` for `thumbv7em-none-eabihf` as a static library behind the existing C seam, `np_rpmb_hmac_sha256()`.
-  - The seam's contract is unchanged: an error refuses every image.
-  - The RPMB key derivation follows this answer (`oi-priv-32-rpmb-key-source.md` §8, Q3), so it is `no_std` Rust too. The DCP calls stay in C, because they are register access.
-- **Not decided by this answer:** when the bootloader's existing C SHA-256 (`np_sha256()`, used for image hashes) and its vendored Monocypher Ed25519 move to Rust. Until they do, the bootloader holds two SHA-256 implementations, which must be pinned to each other by test vectors. Both C primitives are still unrecorded §22 exceptions.
-- **Costs accepted with B (§3):**
-  - a Rust cross toolchain in the firmware build and in CI (`firmware-cross-build.yml`);
-  - a `no_std` build of the core's hash and MAC;
-  - a C ABI for the bootloader;
-  - each new crate entered in `docs/np_soup_rust_001.md`;
-  - the size inside the bootloader's 48 KiB budget, measured before the seam's stub is replaced.
-- **What would reopen it:** the measured size not fitting the bootloader budget, or a `no_std` build of the core's MAC proving impractical.
-- **Still needed:** a name and role for the record, beyond "the principal".
