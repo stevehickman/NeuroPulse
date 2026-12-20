@@ -341,7 +341,7 @@ The fleet database holds the SHDR (System Health Data Record) every registered h
 | A host for PostgreSQL and the ingest together, with the kernel audit daemon (`auditd`) | The ingest connects over the local socket with peer authentication (`NP-INFRA-001` §3.4 item 5); `auditd` records access to the month keys |
 | pgaudit for the server's major version (Ubuntu: `postgresql-<v>-pgaudit`; PostgreSQL licence) | Object auditing (§9.2 step 2) |
 | An encrypted file system for `/var/lib/neurone-fleet-ingest` (dm-crypt/LUKS, or the provider's encrypted volume), on its own mount | Overwriting a destroyed key does not erase it from a copy-on-write or wear-levelled disk; the file system's own encryption does |
-| The names of the people who will hold root on the host, **at most two**, each approved by the CEO before access is given (`UC-403`) | They are the one account that reaches both staging and the keys (§9.4) |
+| The names of the people who will hold root on the host, **at most two**, each approved by the CEO before access is given (`UC-406`) | They are the one account that reaches both staging and the keys (§9.4) |
 | A write-once store owned by the Privacy Lead, with a 12-month deletion lock and a deletion rule after it, and a forwarder from the host to it | The audit log (§9.2 step 7), the same arrangement as the analytics read log (`NP-ANALYTICS-001` §7.7) |
 | A checkout of this repository at the revision you deploy, and the deployment's change log | The files named below are in `infra/fleet/ingest/deploy/`; the change log is the record (§9.5) |
 
@@ -398,7 +398,7 @@ Copy this table into the deployment's change log at setup and after every change
 | **After every change to the SHDR schema** | Run `deploy/audit.sql` again, then §9.3 check 3. A grant to all tables reaches only the tables that exist when it runs. |
 | **When a person joins or leaves the readers** | Create or drop their own login role; never share one. |
 | **When a root holder changes** | The CEO approves the new holder before access is given; record it as in §9.5. |
-| **At least quarterly, and whenever a line below appears** | The Privacy Lead reviews the audit log (`UC-402`). Each of these should never happen and needs a recorded reason: a read of `np_stage` outside a month's batch; a write to the SHDR tables by anyone but `np_ingest`; an `np-month-keys` line; a superuser session. |
+| **At least quarterly, and whenever a line below appears** | The Privacy Lead reviews the audit log (`UC-405`). Each of these should never happen and needs a recorded reason: a read of `np_stage` outside a month's batch; a write to the SHDR tables by anyone but `np_ingest`; an `np-month-keys` line; a superuser session. |
 | **When pgaudit or PostgreSQL is upgraded** | §9.3 checks 1 to 5. |
 
 
