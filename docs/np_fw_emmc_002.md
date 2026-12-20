@@ -1145,7 +1145,7 @@ slot with files is refused until it has.
 takes the phone stage's output (`np_uhdr_profile_create`, `_rebind` and `_change_credential`, §C.8.6). So the record's salt does
 not exist until after the phone must already have used it, and the phone could learn it only from a create split into two round
 trips with a salt held pending on the hub between them, a channel option (b) was the cheaper form of. Under (a) the phone's stage
-therefore has a salt of its own:
+therefore has a salt of its own, **which the app generates** (the user, 2026-12-20, confirming this design on `OI-PRIV-34`):
 
 | Salt | Made by | Kept | Used by |
 |---|---|---|---|
