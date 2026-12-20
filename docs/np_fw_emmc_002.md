@@ -1256,7 +1256,8 @@ which the parser refuses.
   the card has an entry for that helmet, with that entry's profile id and salt. Testing a card against many serials is cheap (one
   [HMAC](GLOSSARY.md#hmac) each), so a person who has the card and a list of serials can find which of those helmets the patient uses. That is less than
   serials in the clear, and it needs the card. A slow tag (a memory-hard function in place of [HKDF](GLOSSARY.md#hkdf)) would make each test costly, at
-  the price of a slow match on the tablet; it is not adopted, and is raised with the per-patient question (§C.8.10.7).
+  the price of a slow match on the tablet. **Decided: the fast tag is accepted** (the user, 2026-12-20, `OI-PRIV-34`), with
+  this residual stated: card plus a serial list tells which of those helmets the patient uses.
 
 ##### C.8.10.3 At the session
 
@@ -1316,10 +1317,10 @@ under a new salt and writes it onto a new card (a fresh card key; `stageChange` 
 helmet's re-bind, the old card's entry for it is useless.** An entry for a helmet not yet re-bound still works with the passphrase,
 which is the patient's choice to end by re-binding (or changing the credential) at each helmet.
 
-##### C.8.10.7 One salt per patient: weighed, not adopted
+##### C.8.10.7 One salt per patient: not adopted (the user, 2026-12-20)
 
-A single phone salt per patient for every helmet would keep the salt the same when a helmet is added. It was weighed and is not
-adopted; the question is the user's, and is raised with them:
+A single phone salt per patient for every helmet would keep the salt the same when a helmet is added. **Decided: one salt per helmet
+stays** (the user, 2026-12-20, `OI-PRIV-34`), for these reasons:
 
 - **The card would still change at each enrolment.** The tablet still needs each helmet's profile id, and a helmet draws its own id at
   create, so the card still holds an entry per helmet. Only a create that took the profile id from the app would make the card
