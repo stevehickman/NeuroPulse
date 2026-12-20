@@ -199,6 +199,23 @@ static np_status_t verify_bank_header(np_bank_t bank)
 /* the stack it was running on.  Neither value is computed in C any more.       */
 /* NP-SW-CI-001 §4.3.                                                           */
 
+/* Zero the bootloader's stack below the current stack pointer: every byte of
+ * it is dead, and the RPMB MAC (and the key copies np_rollback_store_wipe()
+ * does not own) ran there.  noinline, so this function's own frame is below
+ * the caller's live frame and above everything it zeroes.  Device only; the
+ * key buffers the host tests can see are wiped by np_rollback_store_wipe(). */
+extern uint32_t _stack_base;   /* provided by linker script */
+__attribute__((noinline))
+static void wipe_dead_stack(void)
+{
+    uint32_t sp;
+    __asm volatile("mov %0, sp" : "=r"(sp));
+    volatile uint32_t *p = (volatile uint32_t *)(uintptr_t)&_stack_base;
+    while ((uintptr_t)p + sizeof(uint32_t) <= (uintptr_t)sp) {
+        *p++ = 0U;
+    }
+}
+
 static np_status_t load_and_jump(np_bank_t bank)
 {
     static uint8_t hdr_buf[NP_EMMC_SECTOR_SIZE];
@@ -235,6 +252,20 @@ static np_status_t load_and_jump(np_bank_t bank)
      * a bank whose header failed. */
     ret = np_app_image_verify_staged(&hdr, app_dest, np_app_max_image_size());
     if (ret != NP_OK) return ret;
+
+    /* OI-PRIV-32, REQ-SW02-15 (c)-(f): the bootloader alone raises the floor.
+     * `hdr` is now re-authenticated over the bytes that will execute, so its
+     * signed version is the one the floor may rise to, if the application
+     * confirmed this bank and image before the reset.  The same call writes
+     * the advisory floor into the hand-over block and wipes the RPMB key
+     * state.  Its result does not stop the boot: a failed raise leaves the
+     * floor where it was and is retried at the next boot (np_ota_boot.c). */
+    (void)np_ota_boot_handover(bank, &hdr);
+
+    /* ...and the MAC's working state on the bootloader's own stack.  The
+     * application never addresses OCRAM2 outside its staging area, but it
+     * can, so nothing derived from the RPMB key is left there for it. */
+    wipe_dead_stack();
 
     /* OI-SWCI-15, cache half.  The I-cache is on (SystemInit and possibly the
      * boot ROM enable it) and nothing establishes what it holds for the staging

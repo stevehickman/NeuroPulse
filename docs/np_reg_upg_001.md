@@ -718,9 +718,13 @@ decided.
 
 **Not built, and not decided:** the key source (Q1); field re-provisioning (Q2); C or [Rust](GLOSSARY.md#rust) for the [KDF](GLOSSARY.md#kdf) and the RPMB MAC
 in the bootloader (Q3, which follows `OI-SW02-01` for the MAC); the factory-side write of the first floor record in
-step 6 (the record format and the store are built, `REQ-SW02-16`, `np_rollback_rpmb_encode()`); whether the bootloader alone reads and raises the floor, which is what keeps
-the key from the application (the brief, §2.3: as built, the application raises it through `np_ota_confirm_boot()`); the
+step 6 (the record format and the store are built, `REQ-SW02-16`, `np_rollback_rpmb_encode()`); the
 station, fixture and authorisation that let a unit enter the step; and the three reference-manual checks option A needs.
+**Built (2026-12-20): the bootloader alone reads and raises the floor**, which is what keeps the key from the application
+(the brief, §2.3, accepted by the principal on 2026-12-20; `REQ-SW02-15` (c) to (f), NP-SW-001). The application records a
+confirmation and the bootloader raises the floor at the next boot, before it hands over; the application gets an advisory
+copy of the floor; the bootloader wipes its RPMB key buffer before the jump. The DCP key-mux lock of option A, which keeps
+the hardware path to the key's secret from the application, belongs to the key-source build and is not built.
 
 | ID | Requirement | What fails if it is not met | Traceable to | Verification | Status |
 |---|---|---|---|---|---|

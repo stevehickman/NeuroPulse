@@ -25,6 +25,16 @@
 
 /* ── Bootloader ↔ application OTA contract ──────────────────────────────── */
 #define NP_OTA_STATE_MAGIC          0x4E504F54UL  /* "NPOT" */
+/* The application's step-9 confirmation, in the same Config sector as the  */
+/* staged-swap record; the bootloader raises the rollback floor from it at   */
+/* the next boot (OI-PRIV-32, REQ-SW02-15 (c); np_ota.h).                    */
+#define NP_OTA_CONFIRMED_MAGIC      0x4E504F43UL  /* "NPOC" */
+/* The block the bootloader hands the application at the jump: the floor it */
+/* read, advisory only (OI-PRIV-32, REQ-SW02-15 (e); np_boot_handoff.h).     */
+/* The address is the last 64 bytes of the bootloader's 64 KiB OCRAM2       */
+/* window; bootloader_imxrt1062.ld asserts it.                               */
+#define NP_BOOT_HANDOFF_ADDR        0x2020FFC0UL
+#define NP_BOOT_HANDOFF_MAGIC       0x4E50484FUL  /* "NPHO" */
 #define NP_BOOT_MAX_ATTEMPTS        3U
 
 /* ── i.MX RT1062 SNVS register block base ───────────────────────────────── */

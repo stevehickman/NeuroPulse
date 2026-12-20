@@ -7,6 +7,10 @@
  * (REQ-SW02-16): the floor's place and record are np_rollback_rpmb.h, the
  * frame protocol np_emmc_rpmb.h.
  *
+ * Only the bootloader calls this store (np_rollback.c, np_ota_boot.c): every
+ * call needs the RPMB key, and the application is never given it (OI-PRIV-32,
+ * REQ-SW02-15 (d); the principal, 2026-12-20).
+ *
  * Contract for every implementation:
  *   - np_rollback_store_read() reports the floor, or an error. It never
  *     invents a value: an unprovisioned or unreadable store is an error, and
@@ -34,5 +38,11 @@
 
 np_status_t np_rollback_store_read(uint32_t *floor);
 np_status_t np_rollback_store_raise(uint32_t floor);
+
+/* Zero every key copy and RPMB session buffer the store holds in RAM. Called
+ * by the bootloader before it hands over to the application
+ * (np_ota_boot_handover, REQ-SW02-15 (f)), so the application finds no RPMB
+ * key in the bootloader's memory. Safe to call at any time. */
+void np_rollback_store_wipe(void);
 
 #endif /* NP_ROLLBACK_STORE_H */

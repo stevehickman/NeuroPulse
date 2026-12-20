@@ -65,8 +65,11 @@ static int      g_key_fails;
 static int      g_entropy_fails;
 static uint32_t g_entropy_ctr;
 
+static uint8_t *g_key_buf_seen;   /* the buffer the store asked the key into */
+
 np_status_t np_rpmb_key_get(uint8_t key[32])
 {
+    g_key_buf_seen = key;
     if (g_key_fails) return NP_ERR_GENERIC;
     memcpy(key, g_host_key, 32U);
     return NP_OK;
@@ -439,6 +442,42 @@ static void test_missing_key_mac_or_entropy_refuses_every_image(void)
     CHECK(g_part == NP_EMMC_USER_AREA, "the user area is selected again after a failure");
 }
 
+/* The store's key buffer (NP_ROLLBACK_STORE_HOST_TEST, np_rollback_store_rpmb.c). */
+const uint8_t *np_rollback_store_key_buffer(void);
+
+static int key_buffer_is_zero(void)
+{
+    const uint8_t *k = np_rollback_store_key_buffer();
+    for (int i = 0; i < 32; i++) {
+        if (k[i] != 0U) return 0;
+    }
+    return 1;
+}
+
+/* @verifies REQ-SW02-15#f */
+static void test_key_buffer_is_zero_after_use_and_after_the_handover_wipe(void)
+{
+    uint32_t f = 0U;
+    reset_world(5U);
+    CHECK(np_rollback_store_read(&f) == NP_OK && g_key_buf_seen == np_rollback_store_key_buffer(),
+          "the store reads the key into its one key buffer");
+    CHECK(key_buffer_is_zero(), "the key buffer is zero after a read");
+    CHECK(np_rollback_commit(9U) == NP_OK && dev_floor() == 9U && key_buffer_is_zero(),
+          "the key buffer is zero after a raise");
+    reset_world(5U);
+    g_mac_fails = 1;                      /* the key was fetched, then the op failed */
+    CHECK(np_rollback_store_read(&f) == NP_ERR_ROLLBACK_STORE && key_buffer_is_zero(),
+          "the key buffer is zero after an operation that failed with the key in hand");
+
+    /* Whatever a path left there, the hand-over's wipe clears it. */
+    reset_world(5U);
+    (void)np_rollback_store_read(&f);
+    memcpy(g_key_buf_seen, g_host_key, 32U);
+    CHECK(!key_buffer_is_zero(), "(set-up: key material put back in the buffer)");
+    np_rollback_store_wipe();
+    CHECK(key_buffer_is_zero(), "np_rollback_store_wipe(), called at the hand-over, leaves the key buffer zero");
+}
+
 int main(void)
 {
     test_hmac_oracle_matches_rfc4231();
@@ -451,6 +490,7 @@ int main(void)
     test_stale_write_counter_is_not_a_raise();
     test_any_result_error_refuses_every_image();
     test_missing_key_mac_or_entropy_refuses_every_image();
+    test_key_buffer_is_zero_after_use_and_after_the_handover_wipe();
     if (g_fail != 0) { printf("FAILED (%d)\n", g_fail); return 1; }
     printf("OK\n");
     return 0;
