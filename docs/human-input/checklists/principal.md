@@ -6,7 +6,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (34)
+## Not yet answered (35)
 
 - [ ] **`NP-ACC-PRIORITY-001`**, the accessory priority set: [np-acc-priority-001-signoff.md](../np-acc-priority-001-signoff.md). *DRAFT, ready to send.*
   - **Asked of you:** Q1, sign off the ranking criterion (`NP-ACC-PRIORITY-001` §3); Q2, the one flagged placement (rank 16=, the EC lens: C4 or C5); Q3, ratify the mastoid-boss provision (§7), which has already been made; Q4, who re-runs the ranking when a §6 trigger fires.
@@ -140,6 +140,9 @@ from each request's status line and the rulings recorded in it. Not a
 - [ ] **`OI-SVC-09`**, the issue checklist for the three draft service procedures: [oi-svc-09-issue-checklist.md](../oi-svc-09-issue-checklist.md). *DRAFT, not sent (GitHub #1326).* Added 2026-12-11, after the snapshot.
   - **Asked of you (service owner):** each row of §2 (what each procedure needs before it is issued) and the gaps G1 to G12 of §3. Nothing is issued or closed until you decide.
   - **With:** Firmware, Hardware, Quality, Legal and Regulatory, where a row names them.
+- [ ] **`OI-ACC-12`** (Q-PRIV-1), who may hold the vibrotactile pad study's participant data, and what NeurOne receives: [oi-acc-12-study-data-holder.md](../oi-acc-12-study-data-holder.md). *DRAFT, not sent; recommends Q1 A, Q2 A, Q3 B, Q4 A (GitHub #31).* Added 2026-12-20, after the snapshot.
+  - **Asked of you:** Q1 to Q4, with the Privacy Lead. Q2 B would lower a UHDR protection (`CLAUDE.md` §5.1), which only you can decide.
+  - **With:** the Privacy Lead on every question; Clinical and Regulatory consulted.
 
 ## Partly answered: what is left for you (12)
 

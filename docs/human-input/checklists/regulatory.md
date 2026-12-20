@@ -61,7 +61,7 @@ from each request's status line and the rulings recorded in it. Not a
   - **Asked of you (Legal and Regulatory):** the rows of §2 and §3 that name you.
   - **Lead:** the principal (service owner).
 
-## Partly answered: what is left for you (7)
+## Partly answered: what is left for you (6)
 
 - [ ] **`OI-HLIM-02`**, health or hardware limit: [oi-hlim-02-health-or-hardware-limit.md](../oi-hlim-02-health-or-hardware-limit.md). *Filled 2026-11-13 by the principal's direction, not by a reviewer. SENT 2026-12-08 to Clinical, with Risk and Regulatory (GitHub #563); the reviewers are not named yet.*
   - **Left for you:** with Clinical (lead) and Risk, confirm or correct the classes in Tables A and B and question Q-C.
@@ -69,9 +69,6 @@ from each request's status line and the rulings recorded in it. Not a
   - **Left for you (counsel):** review Draft 2b, the long release restored in Draft 1b's form, and Draft 3, the published policy the principal approved subject to your review (§9.2), with the two caveats of §6 that still apply; and decide Q4: does the policy need a BIPA 15(a) retention schedule? Nothing ships until counsel answers.
 - [ ] **`OI-PRIV-27`** (f), the factory reset's [eMMC](../../GLOSSARY.md#emmc) SANITIZE as the approved Purge: [oi-priv-27-sanitize-purge-approval.md](../oi-priv-27-sanitize-purge-approval.md). *PARTLY ANSWERED 2026-11-30 (Q1, option A, by the principal).*
   - **Left for you (regulatory review):** Q2: [IEEE 2883](../../GLOSSARY.md#ieee-2883) Annex C makes no recommendation for medical equipment, so does the Q1 approval extend to T2, or does T2's regulatory route need its own basis for sanitization?
-- [ ] **`OI-PRIV-83`** (1), per-person safety controls in guest sessions: [oi-priv-83-per-person-safety-controls.md](../oi-priv-83-per-person-safety-controls.md). *PARTLY ANSWERED 2026-12-03.*
-  - **Left for you (counsel):** Q5's open part: may a guest's raw [EEG](../../GLOSSARY.md#eeg) be kept before anyone has given a biometric release? The rest of Q5 is answered: the guest log records the release as unknown until a user claims the session.
-  - **Others:** the risk owner (Q1, Q2) and Clinical (the screening list).
 - [ ] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *PARTLY ANSWERED 2026-12-08 by the user: A for Q1 to Q5.*
   - **Left for you:** with Clinical, the wording of Q5's statement (brief §4, and the clinician's version), as consent and clinician text, before it enters the eleven locales. The user answered Q5 A on 2026-12-08.
   - **Others:** the principal (lead, Q1 to Q5); Firmware and the cryptography reviewer (Q1, Q3); the Privacy Lead (Q2, Q4).
@@ -84,7 +81,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 ## Answered, legal view still asked (1)
 
-- [ ] **`OI-PRIV-80`** (2), whether deleting a person's EEG recordings also deletes them from the backup the app keeps: [oi-priv-80-deletion-and-backups.md](../oi-priv-80-deletion-and-backups.md). *ANSWERED 2026-12-11 by the principal: B, every folder backup the app can open, without waiting for this view (brief §0).* Added 2026-12-10, after the snapshot. **Counsel, for a BIPA legal view;** not yet named.
+- [ ] **`OI-PRIV-80`** (2), whether deleting a person's [EEG](../../GLOSSARY.md#eeg) recordings also deletes them from the backup the app keeps: [oi-priv-80-deletion-and-backups.md](../oi-priv-80-deletion-and-backups.md). *ANSWERED 2026-12-11 by the principal: B, every folder backup the app can open, without waiting for this view (brief §0).* Added 2026-12-10, after the snapshot. **Counsel, for a BIPA legal view;** not yet named.
   - **Still asked of you (counsel):** whether BIPA's retention and destruction duty (740 [ILCS](../../GLOSSARY.md#ilcs) 14/15(a)) reaches copies of EEG recordings that the person keeps in a place of their own choosing, which NeurOne never holds. The principal ruled B without waiting for the view, as the brief recommended (§4); the view says whether the law requires more than B.
   - **Lead:** the principal.
 
@@ -93,3 +90,4 @@ from each request's status line and the rulings recorded in it. Not a
 - **`OI-NPPS-CLAMP-01`** ([oi-npps-clamp-01-refused-library-and-resolution.md](../oi-npps-clamp-01-refused-library-and-resolution.md)): no regulatory addressee is named; the file says Q1 may need one.
 - **`OI-RISK2-04`** ([oi-risk2-04-counsel-engagement.md](../oi-risk2-04-counsel-engagement.md)): asks the CEO whether to commission outside regulatory counsel; counsel is engaged only if the CEO says so.
 - **`OI-PRIV-54`** ([oi-priv-54-warranty-retention-and-erasure.md](../oi-priv-54-warranty-retention-and-erasure.md)), answered: the retention periods may need regulatory counsel per market; the file notes it and asks counsel nothing.
+- **`OI-PRIV-83`** (1) ([oi-priv-83-per-person-safety-controls.md](../oi-priv-83-per-person-safety-controls.md)), partly answered: Q5's raw-EEG question was asked of counsel under the answers of 2026-12-03; the user's answers of 2026-12-04 replaced Q5 with option B (no raw EEG kept), so nothing is left for counsel.

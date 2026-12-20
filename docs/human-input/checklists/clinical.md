@@ -9,7 +9,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (20)
+## Not yet answered (21)
 
 - [ ] **`OI-CHARGE-06`**, the DC [charge ceiling](../../GLOSSARY.md#charge-ceiling): [oi-charge-06-dc-charge-ceiling.md](../oi-charge-06-dc-charge-ceiling.md). *SENT 2026-12-08 to Regulatory, with Clinical for Q2 (GitHub #386); the reviewers are not named yet.*
   - **Asked of you:** the [T2](../../GLOSSARY.md#t2) question, Q2: does the 150 mC/cm² ceiling apply to T2, in particular to [HD-tDCS](../../GLOSSARY.md#hd-tdcs) (it does not fit the 3.5 mm electrode as declared)?
@@ -32,6 +32,9 @@ from each request's status line and the rulings recorded in it. Not a
 - [ ] **`OI-HLIM-18`**, Rossi 2009's [TMS](../../GLOSSARY.md#tms) train tables: [oi-hlim-18-rossi-tms-train-tables.md](../oi-hlim-18-rossi-tms-train-tables.md). *DRAFT, not sent; recommends no option.* Added 2026-12-10, after the snapshot.
   - **Asked of you (lead, with Regulatory):** Q1, whether Tables 4 and 5 are the train control for T2 TMS, and in which form (A to D); Q2 (a) to (d), what a check would read (the trains and pauses, the intensity, the target, the pattern); Q3, confirm that no session, pulse or daily total is added, or name the source that states one.
   - **With:** Regulatory on Q1; the principal rules.
+- [ ] **`OI-HLIM-15`**, the limits proposed for the 40 Hz vibrotactile pad: [oi-hlim-15-vibrotactile-pad-limits.md](../oi-hlim-15-vibrotactile-pad-limits.md). *SENT 2026-12-20 to Clinical on GitHub #563 (Q1, Q2, Q5); the reviewer is not named yet. Recommends Q1 C, with A as the working figure.* Added 2026-12-20, after the snapshot.
+  - **Asked of you (lead):** Q1, how to read the 0.2 mm skull-vibration nystagmus amplitude the 1.2 G ceiling is computed from (peak A, peak-to-peak B, or not transferable C); Q2 (with Systems), each of the ten proposed limits L1 to L10, yes or no; Q5, the exclusions for the [instructions for use](../../GLOSSARY.md#ifu).
+  - **With:** Systems on Q2 and Q3 (a safety-MCU enable line for the pad); the principal on Q4 (refusal or acknowledgement past the session limit).
 - [ ] **`OI-IFU-07`**, [T1](../../GLOSSARY.md#t1) contraindications: [oi-ifu-07-t1-contraindications.md](../oi-ifu-07-t1-contraindications.md). *DRAFT, ready to send.*
   - **Asked of you:** Q1, is the `NP-RM-001` §6.1 list right and complete; Q2, what a user must be told per modality; Q3 (with Risk), a safe listening level; Q5, skin type.
   - **Others:** Regulatory (Q4).
@@ -69,7 +72,7 @@ from each request's status line and the rulings recorded in it. Not a
   - **Asked of you (with Product):** Q2, whether a whole-vault low-irradiance mode is a named non-dose feature (coverage, comfort or maintenance), never a dose claim.
   - **Lead:** the principal.
 
-## Partly answered: what is left for you (5)
+## Partly answered: what is left for you (4)
 
 - [ ] **`OI-FWHUB-29`** (C), the photoparoxysmal detection criterion: [oi-fwhub-29-c-detection-criterion.md](../oi-fwhub-29-c-detection-criterion.md). *Items 1, 4, 5 and 6 ruled by the principal 2026-11-05; the status line still reads DRAFT, not sent.*
   - **Left for you:** item 2 (the acceptable miss and false-halt rates), item 3 (the source for the zone's bounds, or others) and a check of the criterion against the 2001 paper. Since the file was written the principal has sourced the zone and moved it to 1 to 65 Hz (`OI-FWHUB-37`, 2026-11-25; `OI-FWHUB-38`, 2026-11-30; `OI-FWHUB-40`, 2026-12-07); the file does not say whether that settles item 3.
@@ -82,9 +85,6 @@ from each request's status line and the rulings recorded in it. Not a
 - [ ] **`OI-HLIM-02`**, health or hardware limit: [oi-hlim-02-health-or-hardware-limit.md](../oi-hlim-02-health-or-hardware-limit.md). *Filled 2026-11-13 by the principal's direction, not by a reviewer. SENT 2026-12-08 to Clinical, with Risk and Regulatory (GitHub #563); the reviewers are not named yet.*
   - **Left for you:** confirm or correct each row of Tables A and B and question Q-C (limits across modalities), with a source for each.
   - **With:** Risk and Regulatory.
-- [ ] **`OI-PRIV-83`** (1), per-person safety controls in guest sessions: [oi-priv-83-per-person-safety-controls.md](../oi-priv-83-per-person-safety-controls.md). *PARTLY ANSWERED 2026-12-03.*
-  - **Left for you:** the list of modalities that need eligibility screening. The Q2 ruling bars them from guest and app-less sessions; cervical VNS (`NP-IFU-001` IFU-03) is on the list today.
-  - **Others:** the risk owner (Q1, Q2) and counsel (Q5).
 - [ ] **`OI-PRIV-83`** (2) to (4), the `guest` holder, its key and what a profile's records are said to prove: [oi-priv-83-guest-holder-key-and-statements.md](../oi-priv-83-guest-holder-key-and-statements.md). *PARTLY ANSWERED 2026-12-08 by the user: A for Q1 to Q5.*
   - **Left for you:** with Regulatory, the wording of Q5's statement (brief §4, and the clinician's version) before it enters the eleven locales. The user answered Q5 A on 2026-12-08: the statement goes on the clinician grant, research consent screen S2 and the clinician's view.
   - **Others:** the principal (lead, Q1 to Q5); Firmware and the cryptography reviewer (Q1, Q3); the Privacy Lead (Q2, Q4).
@@ -93,3 +93,4 @@ from each request's status line and the rulings recorded in it. Not a
 
 - **`OI-NPPS-CLAMP-01`** ([oi-npps-clamp-01-refused-library-and-resolution.md](../oi-npps-clamp-01-refused-library-and-resolution.md)): no clinical addressee is named; the file says Q1 (the nine refused [CW](../../GLOSSARY.md#cw) protocols) may need one.
 - **`OI-SIMFW-27`** ([oi-simfw-27-interruption-policy.md](../oi-simfw-27-interruption-policy.md)): the addressee line names Clinical/HFE "where marked"; no question is marked for them.
+- **`OI-PRIV-83`** (1) ([oi-priv-83-per-person-safety-controls.md](../oi-priv-83-per-person-safety-controls.md)), partly answered: the screening list was asked of you under the answers of 2026-12-03; the user's answers of 2026-12-04 replaced Q2 with option B, which names cervical VNS and TMS itself, so nothing is left for you.

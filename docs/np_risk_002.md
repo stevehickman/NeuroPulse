@@ -4,9 +4,9 @@
 
 **Document:** NP-RISK-002
 
-**Revision:** 25
+**Revision:** 26
 
-**Date:** 2026-12-15
+**Date:** 2026-12-20
 
 **Status:** ACTIVE
 
@@ -496,7 +496,9 @@ labyrinth.
 | Control or verification | State |
 |---|---|
 | Limits for the pad: session length, cumulative exposure, per day | None set (`OI-HLIM-15`, open); only an acceleration range is stated |
-| Tolerability in healthy adults (dizziness, nystagmus, skin) at the pad's acceleration range and session length | Not designed (`OI-ACC-12` (b)): Clinical writes n, pass criteria, sites and cost into the protocol |
+| Tolerability in healthy adults (dizziness, nystagmus, skin) at the pad's acceleration range and session length | **Protocol drafted** (2026-12-20): `NP-CLIN-VIBPAD-001` Rev 1, DRAFT; Clinical still writes n, pass criteria, sites and cost into it (`OI-ACC-12` (b)). The pad is released only within the acceleration and session length it tests, and it runs after `OI-HLIM-15` sets the limits (the principal, 2026-12-20, its §12.2 Q-P2) |
+| Information for safety (`NP-RM-001` §9, level 3): the pad's instructions name diagnosed vestibular disorders as a reason not to use it, and tell the wearer to use the pad seated | **Decided** (the principal, 2026-12-20, `NP-CLIN-VIBPAD-001` §12.2 Q-P3); drafted as `NP-IFU-001` IFU-51, held for Clinical review (`OI-IFU-07`). Not in force: the pad is not released |
+| People with an undiagnosed vestibular asymmetry, on whom the hazard falls (Dumas et al. 2017: healthy people with symmetric function rarely show nystagmus to skull vibration) | **No control reaches them**: the instructions name diagnosed disorders only, and the study excludes diagnosed ones and samples undiagnosed ones only by chance. The seated-use instruction addresses the fall. **The rating of this entry states that residual** (the principal, 2026-12-20); the rating stays Clinical and Safety's |
 
 **Not rated.** No severity, probability or rating is entered, and none is implied by the order of this file. Entry and
 rating are separate acts (§4.1; `NP-RM-001` §8.2). The rating is Clinical and Safety's (`OI-ACC-12`), approved by the
@@ -517,7 +519,7 @@ provisional.
 
 | Control or verification | State |
 |---|---|
-| Tolerability in healthy adults, skin included, at the pad's acceleration range and session length | Not designed (`OI-ACC-12` (b)) |
+| Tolerability in healthy adults, skin included, at the pad's acceleration range and session length | **Protocol drafted** (2026-12-20): `NP-CLIN-VIBPAD-001` Rev 1, DRAFT, §9.5 (`OI-ACC-12` (b)) |
 | Biocompatibility of the contact face for skin contact ([ISO 10993-1](GLOSSARY.md#iso-10993-1)) | Not evaluated: A19 has no specification, and no material is chosen beyond "Shore 30A silicone" |
 | Skin temperature at the contact ([IEC 60601-1](GLOSSARY.md#iec-60601-1)'s limits for applied parts) | Not measured: the actuator is not chosen, and its draw is unmeasured (`OI-ACC-11` (d)) |
 
@@ -649,3 +651,4 @@ control effective 2026-05-13. That statement is amended, not withdrawn:
 | 23 | 2026-12-12 | NeurOne Quality | **§4 and new §4.7 (`NP-RM-001` §6.3): tDCS sessions run back to back entered as `RISK-TESPAD-01` and held under §4, since A18, the T1 tES pads, has no specification and no register. Unscored: no severity, probability or rating is entered; the rating is Clinical and Safety's, approved by the Quality Lead (`NP-RM-001` §8.2), and is the new `OI-RISK2-12` (§7). The existing control is the safety MCU's 150 mC/cm² commanded-charge ceiling, which bounds each session and restarts with the next; nothing bounds the total across sessions (`OI-HLIM-01` Q3 A; `OI-HLIM-02`, `OI-HLIM-17`). HD-tDCS (T2) is not entered; whether it needs an entry is part of `OI-RISK2-12`.** |
 | 24 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 25 | 2026-12-15 | NeurOne Firmware Engineering | **RISK-25 control C3 names who may give the app confirmation: the app whose protocol key signed the running session, or a physical action on the helmet (NP-FW-HUB-001 REQ-FWHUB-138, OI-FWHUB-53, the user, 2026-12-15); specified, not built, and until it is any central on an encrypted link can confirm. No score changed; the safety lead's and the Quality Lead's review is owed.** |
+| 26 | 2026-12-20 | NeurOne Systems Engineering | **§4.5 and §4.6: the tolerability study is drafted (`NP-CLIN-VIBPAD-001` Rev 1), and the pad is released only within its tested envelope, the study after `OI-HLIM-15`; new control rows for `RISK-VIBPAD-01`: the instructions name diagnosed vestibular disorders and require seated use (`NP-IFU-001` IFU-51, decided, not in force), and no control reaches people with an undiagnosed asymmetry, a residual the entry's rating states (the principal, 2026-12-20). Still unrated.** |
