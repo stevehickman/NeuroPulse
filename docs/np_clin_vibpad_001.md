@@ -177,7 +177,7 @@ as it will be in the study, and driven at 40 Hz at the study's level (§7.2) in 
 Each state is recorded for the length of one study condition and analysed exactly as §10 analyses participants.
 An accelerometer on the electrode pods nearest the pad records their movement in each state.
 
-**Proposed criterion [UC-407]:** on every channel the study analyses, in Phantom-CONTACT and in Phantom-DECOUPLED,
+**Proposed criterion [UC-412]:** on every channel the study analyses, in Phantom-CONTACT and in Phantom-DECOUPLED,
 the 40 Hz amplitude is (a) not distinguishable from the neighbouring-bin floor by the §10.1 test and (b) less than
 one tenth of the smallest response amplitude the study is sized to detect (fixed when Clinical fixes n, §11).
 Part (b) gives "smaller than the effect sought" a number; one tenth is a proposal with no derivation.
@@ -215,7 +215,7 @@ figures (the principal, 2026-12-15, §12.2 Q-P1).
 | Both, first | **OFF** | The pad in place on the skin, not driven, before the drive starts (§8) |
 
 - **Order** is randomised and balanced (AB or BA), concealed until the participant is enrolled.
-- **Washout** between periods: proposed at least 48 hours [UC-410], so that a delayed headache or skin effect from the
+- **Washout** between periods: proposed at least 48 hours [UC-415], so that a delayed headache or skin effect from the
   first period is not carried into the second.
 - **Why the decoupled sham.** It keeps everything the pad does to the EEG apart from touch: the coil's current, the
   magnet, the cable, the airborne sound and the movement transmitted through the helmet. ACTIVE minus DECOUPLED is
@@ -283,7 +283,7 @@ undiagnosed asymmetry, whom no label reaches, is stated in the rating of `RISK-V
 
 The released pad, as fixed under §4.1, at the anchor boss's coordinate in the temple region of the temporal wing
 (off the mastoid, `OI-ACC-13`). **One side or both** is open: the roadmap prices a pair as an option. Proposed: one
-side, randomised left or right [UC-410], so that the response can be read against the other hemisphere and the
+side, randomised left or right [UC-415], so that the response can be read against the other hemisphere and the
 exposure is the single pad; if the released product is bilateral, the study tests bilateral (Clinical).
 
 ### 7.2 The exposure: worst case within the pad's envelope
@@ -293,7 +293,7 @@ exposure is the single pad; if the released product is bilateral, the study test
 | Frequency | 40 Hz sine, crystal-derived | `docs/reference/accessories-roadmap.md` (drive); the ± 0.5 Hz tolerance is underived (UC-068) |
 | Acceleration at the skin | **The top of the pad's range**, today 1.2 g peak | The range is underived (UC-258); the study takes its maximum because tolerability is tested at the worst case **[derived]**. The study runs after `OI-HLIM-15` sets the limits, at their maximum acceleration (§4.2, Q-P2) |
 | Duty | 100 %, continuous | `docs/reference/accessories-roadmap.md` (output spec) |
-| Session length | **The full session target**, today 20 minutes | Underived (UC-411); the study runs at the session length `OI-HLIM-15` allows at most (§4.2, Q-P2) |
+| Session length | **The full session target**, today 20 minutes | Underived (UC-416); the study runs at the session length `OI-HLIM-15` allows at most (§4.2, Q-P2) |
 | Ramps | 2 s up and down | `docs/reference/accessories-roadmap.md` (firmware) |
 
 **Which drive.** The hub driver is a stub (`NP_HUB_SLOT_VIBROTACTILE`). If the study runs before the helmet can
@@ -325,17 +325,17 @@ source for masking practice in vibrotactile steady-state studies was read (§17)
 |---|---|
 | **V1 — screening and consent** | Written informed consent (§14.3). Eligibility (§6). Vestibular and headache history. Head circumference. Skin of both temples inspected and graded. Spontaneous nystagmus checked without fixation (E6). Instruments explained and practised |
 | **V2 — period 1** | Helmet fitted, [electrode impedances](GLOSSARY.md#electrode-impedance) checked, FCz reference. Insert earphones, masking level set (§7.4). Pad mounted (ACTIVE or DECOUPLED by randomisation). **OFF block** (pad in place, not driven), then the **drive for the full session** (§7.2), EEG recorded throughout. The participant is seated throughout, as the pad's instructions require (`NP-IFU-001` IFU-51). Nystagmus video at drive onset and in the last minute. Ratings during the session (below). After: ratings, adverse-event questionnaire, skin inspection and skin temperature at the contact, condition guess, fitness-to-leave check |
-| **Follow-up 1** | A call 24 hours after V2 [UC-410]: delayed headache, dizziness, skin |
+| **Follow-up 1** | A call 24 hours after V2 [UC-415]: delayed headache, dizziness, skin |
 | **V3 — period 2** | As V2, in the other condition, after the washout (§5) |
 | **Follow-up 2** | As follow-up 1, after V3. Any adverse event still unresolved is followed to resolution |
 
 **Ratings during the session without spoiling the EEG.** A rating spoken every minute (as the Fast Motion Sickness
 Scale was validated, Keshavarz and Hecht 2011) puts speech and jaw-muscle activity into the EEG, at the temple. The
-proposal is a rating every 5 minutes [UC-410] given by pointing or keypad, with the segment around each rating
+proposal is a rating every 5 minutes [UC-415] given by pointing or keypad, with the segment around each rating
 marked and left out of the EEG analysis (§10.1). Clinical may prefer spoken ratings in a separate,
 EEG-free tolerability session; the draft keeps one session per condition to keep the visit count low.
 
-**OFF block length:** proposed 3 minutes [UC-409], eyes open, fixating a mark, so that it gives a clean baseline
+**OFF block length:** proposed 3 minutes [UC-414], eyes open, fixating a mark, so that it gives a clean baseline
 spectrum.
 
 ## 9. Outcome measures
@@ -369,16 +369,16 @@ skin".**
 ### 9.4 Vibration-induced nystagmus
 
 Video-oculography goggles that exclude visual fixation, for the first 30 seconds of the drive and the last minute
-[UC-410], scored blind to condition for slow-phase velocity and direction. **Positive: SPV greater than 2°/s**
+[UC-415], scored blind to condition for slow-phase velocity and direction. **Positive: SPV greater than 2°/s**
 (Dumas et al. 2017) **[cited]**, reported with its direction and whether it was sustained. **Feasibility to confirm
 (ME + Clinical): the goggles must be worn with the helmet and the pad in place**, and the pad's boss must not cross
 the goggle arm (`docs/reference/accessories-roadmap.md`, placement).
 
 ### 9.5 Skin
 
-Inspection of the contact site before the drive, immediately after removal, and 30 minutes after [UC-410], graded on
+Inspection of the contact site before the drive, immediately after removal, and 30 minutes after [UC-415], graded on
 a four-point visual scale (none, faint, clear, marked erythema, with oedema or broken skin recorded separately)
-[UC-410]. Skin temperature at the contact immediately after removal, by contact thermometer. **No temperature limit
+[UC-415]. Skin temperature at the contact immediately after removal, by contact thermometer. **No temperature limit
 is set here**: the applied-part limits of [IEC 60601-1](GLOSSARY.md#iec-60601-1) and the pad's own limits (`OI-HLIM-15`) govern, and the study
 records the value against them. No photograph is proposed (§14.1).
 
@@ -386,7 +386,7 @@ records the value against them. No photograph is proposed (§14.1).
 
 ### 10.1 The 40 Hz response (O3, O4)
 
-**Proposed method [UC-409]**, to be fixed by Clinical with an EEG analyst before the first participant and not
+**Proposed method [UC-414]**, to be fixed by Clinical with an EEG analyst before the first participant and not
 changed after:
 
 1. Band-pass and line-noise filtering that leave 40 Hz untouched (no low-pass below 45 Hz; Bae et al. 2025 low-passed
@@ -420,7 +420,7 @@ All of the following, stated before unblinding:
 2. ACTIVE exceeds DECOUPLED (§10.1), so what the pad puts into the EEG without touching the skin does not explain it.
 3. The participant could not hear the pad under masking (§7.4).
 4. **No broadband muscle increase:** power from 20 to 150 Hz excluding 40 Hz and its harmonics, at the channels
-   nearest the pad, is not higher in ACTIVE than in DECOUPLED by more than Clinical's pre-set margin [UC-409]. A
+   nearest the pad, is not higher in ACTIVE than in DECOUPLED by more than Clinical's pre-set margin [UC-414]. A
    stimulus-locked twitch of the temporalis would raise it (the artefact Fuchs et al. 2026 met at the cheek).
 5. The accelerometer on the nearest pod shows no more movement in ACTIVE than the phantom's CONTACT state.
 
@@ -431,7 +431,7 @@ cannot localise a source, and a steady-state response is not entrainment of endo
 
 **Clinical picks n.** Three things can set it, and they pull to different numbers. The arithmetic below is exact for
 its inputs **[derived]** (a paired t-test with the noncentral t distribution; exact binomial bounds); **the inputs
-are assumptions [UC-403, UC-404]**, because no effect size for a 40 Hz response at a head site, and no rate for any
+are assumptions [UC-408, UC-409]**, because no effect size for a 40 Hz response at a head site, and no rate for any
 tolerability event at the temple, was found (§2).
 
 ### 11.1 To detect the EEG difference (O3)
@@ -476,7 +476,7 @@ With the Clopper-Pearson two-sided 95 % interval, 16 responders of 20 give a low
 ### 11.4 What the draft proposes
 
 **n set by the tolerability bound, not by the EEG**, because tolerability is the gate's safety half: about 30
-completers [UC-404] give a 96 % chance of seeing an event whose true rate is 10 %, and 30 is enough for the EEG
+completers [UC-409] give a 96 % chance of seeing an event whose true rate is 10 %, and 30 is enough for the EEG
 comparison at dz = 0.5 one-sided, or close to it two-sided. Enrolment would allow for drop-out (Clinical sets the
 allowance; Bae et al. 2025 analysed 23 of 30, but over 8 weeks).
 
@@ -484,20 +484,20 @@ allowance; Bae et al. 2025 analysed 23 of 30, but over 8 weeks).
 
 ### 12.1 Proposed pass criteria, for Clinical to replace
 
-**Every value in this table is a proposal with no derivation [UC-405, UC-406].** Clinical writes the criteria; the
+**Every value in this table is a proposal with no derivation [UC-410, UC-411].** Clinical writes the criteria; the
 principal ruled that tolerability and delivery gate the release and the EEG does not (§12.2 Q-P1).
 
 | Part | Proposed criterion |
 |---|---|
-| Precondition | §4.3.1 passed before the first participant [UC-407] |
-| Tolerability, safety (O1) | No serious adverse device effect. No participant withdrawn for a device-related adverse event. No device-related adverse event of more than mild severity [UC-405] |
-| Tolerability, vestibular (O1) | No participant with sustained nystagmus (SPV > 2°/s, Dumas 2017, consistent in direction) in ACTIVE that is absent in DECOUPLED [UC-405] |
-| Tolerability, symptoms (O1) | MISC at most 1 ("some discomfort, no specific symptoms") at every time point in at least 90 % of participants in ACTIVE; site discomfort NRS at most 3 in at least 90 % [UC-405] |
-| Tolerability, skin (O1) | No erythema above "faint" 30 minutes after removal; no broken skin [UC-405] |
-| Delivery (O2) | Frequency at the pad within the pad's tolerance (today ± 0.5 Hz, UC-068) throughout every session; acceleration within the pad's range at the set level (UC-258) [UC-406] |
+| Precondition | §4.3.1 passed before the first participant [UC-412] |
+| Tolerability, safety (O1) | No serious adverse device effect. No participant withdrawn for a device-related adverse event. No device-related adverse event of more than mild severity [UC-410] |
+| Tolerability, vestibular (O1) | No participant with sustained nystagmus (SPV > 2°/s, Dumas 2017, consistent in direction) in ACTIVE that is absent in DECOUPLED [UC-410] |
+| Tolerability, symptoms (O1) | MISC at most 1 ("some discomfort, no specific symptoms") at every time point in at least 90 % of participants in ACTIVE; site discomfort NRS at most 3 in at least 90 % [UC-410] |
+| Tolerability, skin (O1) | No erythema above "faint" 30 minutes after removal; no broken skin [UC-410] |
+| Delivery (O2) | Frequency at the pad within the pad's tolerance (today ± 0.5 Hz, UC-068) throughout every session; acceleration within the pad's range at the set level (UC-258) [UC-411] |
 
 **The EEG is not a pass criterion** (the principal, 2026-12-15, Q-P1). The comparison of §10.1 (ACTIVE SNR against
-DECOUPLED at the primary channel set, p < 0.05 [UC-406]), the responder proportion, every §10.3 condition and the
+DECOUPLED at the primary channel set, p < 0.05 [UC-411]), the responder proportion, every §10.3 condition and the
 phantom's figures are reported with the result, whichever way it reads, and are stated nowhere outside the design
 history.
 
@@ -525,7 +525,7 @@ irritation, redness, a contact reaction, warmth at the site (`RISK-VIBPAD-02`); 
 
 ### 13.2 Stopping one participant's session
 
-The drive is stopped, and the participant observed until symptoms settle, on any of these [UC-408]:
+The drive is stopped, and the participant observed until symptoms settle, on any of these [UC-413]:
 
 - the participant asks (always, without giving a reason);
 - MISC of 4 or more (a "medium" symptom of any kind), or any nausea;
@@ -538,14 +538,14 @@ reviewed the event.
 
 ### 13.3 Pausing the study
 
-Enrolment pauses, pending review by the medical monitor, Safety and the IRB, on [UC-408]: any serious adverse device
+Enrolment pauses, pending review by the medical monitor, Safety and the IRB, on [UC-413]: any serious adverse device
 effect; any unanticipated adverse device effect; or two participants stopped for the same kind of device-related
 effect.
 
 ### 13.4 Who monitors
 
 A **medical monitor independent of NeurOne** (a physician named by the site) reviews every adverse event within one
-working day [UC-408]. NeurOne receives safety reports as the device's manufacturer, coded by the site, with no
+working day [UC-413]. NeurOne receives safety reports as the device's manufacturer, coded by the site, with no
 identifying information (§14.2). **No interlock is relaxed for the study:** the safety architecture of CLAUDE.md
 §4.2 applies in a study as in use (`NP-IRB-001` §8).
 
@@ -670,4 +670,4 @@ before reporting; the sources above were read directly.
 
 | Rev | Date | Author | Description |
 |---|---|---|---|
-| 1 | 2026-12-14 | NeurOne Systems Engineering | **First issue, DRAFT, for Clinical to finalise (`OI-ACC-12` (b)).** Objectives stated for a performance statement only; a two-period crossover of the pad on the skin against the same pad driven off the skin, with an OFF baseline and masking noise; the pad's own 40 Hz pickup bounded on a phantom before any participant; tolerability by MISC, SSQ, nystagmus under video-oculography (SPV > 2°/s, Dumas 2017), headache, discomfort and skin; sample-size options; proposed pass criteria and stopping rules, every figure a proposal (UC-403 to UC-411); data held by an independent site, NeurOne receiving aggregates only (Q-PRIV-1); three questions for the principal on what gate (3) means (§12.2), all answered on 2026-12-15 before the first issue merged: the EEG is reported and does not gate the release (Q-P1, A), and the pad is released only within the envelope the study tested, with the study waiting for `OI-HLIM-15` (Q-P2, A); and the pad's instructions name diagnosed vestibular disorders and require seated use, with the undiagnosed residual stated in the rating of `RISK-VIBPAD-01` (Q-P3, A, `NP-IFU-001` IFU-51). |
+| 1 | 2026-12-14 | NeurOne Systems Engineering | **First issue, DRAFT, for Clinical to finalise (`OI-ACC-12` (b)).** Objectives stated for a performance statement only; a two-period crossover of the pad on the skin against the same pad driven off the skin, with an OFF baseline and masking noise; the pad's own 40 Hz pickup bounded on a phantom before any participant; tolerability by MISC, SSQ, nystagmus under video-oculography (SPV > 2°/s, Dumas 2017), headache, discomfort and skin; sample-size options; proposed pass criteria and stopping rules, every figure a proposal (UC-408 to UC-416); data held by an independent site, NeurOne receiving aggregates only (Q-PRIV-1); three questions for the principal on what gate (3) means (§12.2), all answered on 2026-12-15 before the first issue merged: the EEG is reported and does not gate the release (Q-P1, A), and the pad is released only within the envelope the study tested, with the study waiting for `OI-HLIM-15` (Q-P2, A); and the pad's instructions name diagnosed vestibular disorders and require seated use, with the undiagnosed residual stated in the rating of `RISK-VIBPAD-01` (Q-P3, A, `NP-IFU-001` IFU-51). |
