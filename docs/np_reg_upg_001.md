@@ -726,12 +726,15 @@ which was not read. **Built (device seam).** `firmware/bootloader/include/np_rpm
 decided.
 
 **Built:** the RPMB MAC, HMAC-SHA256 in `no_std` [Rust](GLOSSARY.md#rust) from `common/npps-boot`, linked into the bootloader
-(`OI-SW02-01`, the principal, 2026-12-10).
+(`OI-SW02-01`, the principal, 2026-12-10). **Built and host-tested, not yet called on the device:** the key derivation's
+software construction in the same crate (`REQ-RPMBK-07`, `src/kdf.rs`, C entry `np_rpmb_key_derive()` in `np_rpmb_kdf.h`),
+with the AES-128 block supplied by the caller.
 
 **Decided, not built** (the principal, 2026-12-20, the brief §8; `OI-SW02-01`): the key source (Q1 A, derived on the RT1062
 through the DCP from a TRNG secret the unit burns into SW_GP2, bound to the eMMC CID); who programs a blank part after
-manufacture (Q2: the station now, a signed service authorisation later); the language of the [KDF](GLOSSARY.md#kdf) (`no_std`
-Rust from `common/npps-boot`, as the MAC, following `OI-SW02-01`; the DCP register access stays in C); and the floor's read and raise in the
+manufacture (Q2: the station now, a signed service authorisation later); the DCP call that supplies the [KDF](GLOSSARY.md#kdf)'s
+AES-128 block under the hidden key (C, register access; the KDF's construction is `no_std` Rust from `common/npps-boot`, as
+the MAC, following `OI-SW02-01`, and is built, `REQ-RPMBK-07`); and the floor's read and raise in the
 bootloader alone, which is what keeps the key from the application (the brief, §2.3: as built, the application still
 raises it through `np_ota_confirm_boot()`). `np_rpmb_key_get` stays the failing stub until these are built.
 
