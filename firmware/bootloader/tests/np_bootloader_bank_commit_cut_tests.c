@@ -35,6 +35,7 @@
 #include <string.h>
 
 #include "np_types.h"
+#include "np_bootloader_fake_emmc.h"
 #include "np_config.h"
 #include "np_emmc.h"
 #include "np_boot_selector.h"
@@ -74,10 +75,8 @@ static int step_allowed(int *torn)
 
 /* A torn sector: its first TEAR_BYTES are the new data, the rest is as it   */
 /* was. 8 splits every 16-byte record and the 44-byte OTA record mid-field.  */
-#define TEAR_BYTES 8U
 
 /* ── Sparse fake eMMC: unwritten sectors read as erased (0xFF) ────────────── */
-#define FAKE_SECTORS 64U
 static struct { int used; uint32_t lba; uint8_t d[NP_EMMC_SECTOR_SIZE]; } g_disk[FAKE_SECTORS];
 
 static int find_sector(uint32_t lba)
@@ -194,7 +193,7 @@ np_status_t np_rollback_store_raise(uint32_t floor)
 void np_rollback_store_wipe(void) { }
 
 /* ── Signed test images: each version has its own bytes ───────────────────── */
-#define IMG_LEN 600U
+#define CUT_IMG_LEN 600U
 static uint8_t g_sk[64];
 
 static void le32(uint8_t *p, uint32_t v)
@@ -202,24 +201,24 @@ static void le32(uint8_t *p, uint32_t v)
     p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8U); p[2] = (uint8_t)(v >> 16U); p[3] = (uint8_t)(v >> 24U);
 }
 
-static void image_bytes(uint32_t version, uint8_t img[IMG_LEN])
+static void image_bytes(uint32_t version, uint8_t img[CUT_IMG_LEN])
 {
-    for (uint32_t i = 0U; i < IMG_LEN; i++) img[i] = (uint8_t)(i * 7U + 3U + version * 13U);
+    for (uint32_t i = 0U; i < CUT_IMG_LEN; i++) img[i] = (uint8_t)(i * 7U + 3U + version * 13U);
 }
 
 static void make_header(np_image_header_t *h, uint32_t version)
 {
-    uint8_t img[IMG_LEN], msg[40];
+    uint8_t img[CUT_IMG_LEN], msg[40];
     image_bytes(version, img);
     memset(h, 0, sizeof(*h));
     h->magic = NP_IMAGE_MAGIC;
     h->version = version;
-    h->image_size = IMG_LEN;
+    h->image_size = CUT_IMG_LEN;
     h->header_crc32 = np_crc32((const uint8_t *)h, 12U);
-    np_sha256(img, IMG_LEN, h->image_sha256);
+    np_sha256(img, CUT_IMG_LEN, h->image_sha256);
     memcpy(msg, h->image_sha256, 32U);
     le32(&msg[32], version);
-    le32(&msg[36], IMG_LEN);
+    le32(&msg[36], CUT_IMG_LEN);
     crypto_ed25519_sign(h->signature, g_sk, msg, sizeof(msg));
 }
 
@@ -228,14 +227,14 @@ static void make_header(np_image_header_t *h, uint32_t version)
 static void put_image(uint32_t lba, uint32_t version)
 {
     np_image_header_t h;
-    uint8_t img[IMG_LEN], sec[NP_EMMC_SECTOR_SIZE];
+    uint8_t img[CUT_IMG_LEN], sec[NP_EMMC_SECTOR_SIZE];
     make_header(&h, version);
     image_bytes(version, img);
     int i = alloc_sector(lba);
     memset(g_disk[i].d, 0, NP_EMMC_SECTOR_SIZE);
     memcpy(g_disk[i].d, &h, sizeof(h));
-    for (uint32_t off = 0U, s = 1U; off < IMG_LEN; off += NP_EMMC_SECTOR_SIZE, s++) {
-        uint32_t n = (IMG_LEN - off < NP_EMMC_SECTOR_SIZE) ? IMG_LEN - off : NP_EMMC_SECTOR_SIZE;
+    for (uint32_t off = 0U, s = 1U; off < CUT_IMG_LEN; off += NP_EMMC_SECTOR_SIZE, s++) {
+        uint32_t n = (CUT_IMG_LEN - off < NP_EMMC_SECTOR_SIZE) ? CUT_IMG_LEN - off : NP_EMMC_SECTOR_SIZE;
         memset(sec, 0, sizeof(sec));
         memcpy(sec, img + off, n);
         i = alloc_sector(lba + s);

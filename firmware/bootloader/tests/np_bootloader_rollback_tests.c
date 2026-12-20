@@ -35,6 +35,7 @@
 #include <string.h>
 
 #include "np_types.h"
+#include "np_bootloader_fake_emmc.h"
 #include "np_config.h"
 #include "np_emmc.h"
 #include "np_boot_selector.h"
@@ -53,7 +54,6 @@ static int g_fail;
 #define CHECK(c, m) do { if (c) { printf("PASS: %s\n", m); } else { printf("FAIL: %s (%s:%d)\n", m, __FILE__, __LINE__); g_fail++; } } while (0)
 
 /* ── Sparse fake eMMC: unwritten sectors read as erased (0xFF) ────────────── */
-#define FAKE_SECTORS 64U
 static struct { int used; uint32_t lba; uint8_t d[NP_EMMC_SECTOR_SIZE]; } g_disk[FAKE_SECTORS];
 
 static int find_sector(uint32_t lba)
@@ -85,7 +85,6 @@ np_status_t np_emmc_read(uint32_t lba, void *buf, uint32_t count)
  *     (g_dead): nothing more is written, to the eMMC or to the floor store,
  *     until power_cycle().
  *   g_fail_lo..g_fail_hi: writes to these LBAs fail and change nothing. */
-#define TEAR_BYTES 8U
 static uint32_t g_writes;
 static uint32_t g_cut_at;
 static int      g_dead;
