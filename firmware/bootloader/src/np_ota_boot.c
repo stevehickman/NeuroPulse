@@ -67,6 +67,22 @@
  * version of the bank a cold boot then runs. With no valid marker the higher
  * signed version boots, passing over a pending unconfirmed candidate.
  *
+ * ── The floor at the normal boot: option C (REQ-SW02-24 (f)) ────────────────
+ *
+ * The principal, 2026-12-20 (docs/human-input/oi-priv-32-normal-boot-floor.md
+ * §6): the normal boot prefers a bank at or above the floor and reports a boot
+ * below it; it does not refuse one. prefer_at_or_above_floor() sets aside the
+ * markers' choice when its signed version is below the floor and the other
+ * bank's is at or above it (a lost or forged marker, while the newer bank is
+ * intact). When no bank at or above the floor boots (it fails to verify or
+ * load), the best bank that verifies still boots, and np_ota_boot_handover()
+ * seals NP_BOOT_HANDOFF_FLOOR_READ_BELOW, on which the application reports the
+ * fault and refuses stimulation sessions (Q2.2 (b); not built application-side).
+ * An unreadable floor changes nothing (Q2.1 (a)). The other bank is never
+ * preferred while it is a candidate still waiting on its trial (the staged-swap
+ * record names it), as choose_without_markers() also holds. Option D (the
+ * confirmed hash in the RPMB) follows once the RPMB key source is built.
+ *
  * ── Key material (REQ-SW02-15 (f)) ──────────────────────────────────────────
  *
  * np_ota_boot_handover() ends with np_rollback_store_wipe(), which zeroes the
@@ -288,6 +304,42 @@ static np_bank_t choose_without_markers(void)
     return np_boot_selector_get_bank();               /* neither: the boot goes to DFU */
 }
 
+/* Option C (REQ-SW02-24 (f); docs/human-input/oi-priv-32-normal-boot-
+ * floor.md, the principal, 2026-12-20). The markers choose `chosen`. If its
+ * signed version is below the floor and the other bank's header is signed at
+ * or above it, the other bank is tried first; np_main.c's B-5 still falls back
+ * to `chosen` if the other bank fails to load, and the hand-over then reports
+ * the boot below the floor. A floor that cannot be read changes nothing
+ * (Q2.1 (a)): the device build, whose RPMB key source is unbuilt, boots as
+ * before. The other bank is never preferred while the staged-swap record names
+ * it (a candidate whose trial has not run). Nothing is written here: a bank
+ * set aside keeps its marker, so the preference is re-decided at every boot
+ * from the floor and the headers. */
+static np_bank_t prefer_at_or_above_floor(np_bank_t chosen)
+{
+    uint32_t floor = 0U;
+    if (np_rollback_store_read(&floor) != NP_OK) {
+        return chosen;
+    }
+    np_image_header_t hc, ho;
+    np_bank_t other = np_boot_selector_other_bank(chosen);
+    if (bank_header_signed(chosen, &hc) && np_rollback_version_ok(hc.version, floor)) {
+        return chosen;
+    }
+    if (bank_header_signed(other, &ho) && np_rollback_version_ok(ho.version, floor)) {
+        /* Never a candidate still waiting on its trial (the staged-swap     */
+        /* record names it): it has not run once, as choose_without_markers */
+        /* also holds.                                                       */
+        np_ota_state_t staged;
+        if (np_ota_read_state(&staged) == NP_OK && staged.target_bank == (uint8_t)other &&
+            sha_equal(staged.staged_sha256, ho.image_sha256)) {
+            return chosen;
+        }
+        return other;
+    }
+    return chosen;   /* neither at or above the floor: the markers' choice */
+}
+
 np_bank_t np_ota_boot_select_bank(void)
 {
     /* A confirmation not yet acted on is committed first, so a cable pull
@@ -304,10 +356,9 @@ np_bank_t np_ota_boot_select_bank(void)
     uint32_t ga = 0U, gb = 0U;
     bool va = bank_marker_gen(NP_BANK_A, &ga);
     bool vb = bank_marker_gen(NP_BANK_B, &gb);
-    if (!va && !vb) {
-        return choose_without_markers();
-    }
-    return np_bank_commit_choose(va, ga, vb, gb, np_boot_selector_get_bank());
+    np_bank_t chosen = (!va && !vb) ? choose_without_markers()
+                                    : np_bank_commit_choose(va, ga, vb, gb, np_boot_selector_get_bank());
+    return prefer_at_or_above_floor(chosen);
 }
 
 /* Act on a pending confirmation at the hand-over of `bank`, whose header `hdr`
@@ -346,9 +397,17 @@ np_status_t np_ota_boot_handover(np_bank_t bank, const np_image_header_t *authen
         ret = settle(bank, authenticated_hdr);
     }
 
+    /* Whether the image handed over is below the floor, on every path that */
+    /* reaches here (the selected bank, B-5's fallback, a trial's rollback): */
+    /* REQ-SW02-24 (f), Q2.2 (b). With no header to compare, "at" is not   */
+    /* claimed: the status is "below".                                      */
     uint32_t floor = 0U;
     if (np_rollback_store_read(&floor) == NP_OK) {
-        np_boot_handoff_seal(np_boot_handoff_slot(), NP_BOOT_HANDOFF_FLOOR_READ, floor);
+        bool at_or_above = authenticated_hdr != NULL &&
+                           np_rollback_version_ok(authenticated_hdr->version, floor);
+        np_boot_handoff_seal(np_boot_handoff_slot(),
+                             at_or_above ? NP_BOOT_HANDOFF_FLOOR_READ : NP_BOOT_HANDOFF_FLOOR_READ_BELOW,
+                             floor);
     } else {
         np_boot_handoff_seal(np_boot_handoff_slot(), NP_BOOT_HANDOFF_FLOOR_UNREADABLE, 0U);
     }

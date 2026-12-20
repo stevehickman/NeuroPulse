@@ -972,9 +972,10 @@ static void test_one_damaged_marker_copy_does_not_downgrade(void)
     damage_marker(NP_BANK_B, 1U);
     cable_pull();
     CHECK(normal_boot() == NP_BANK_B, "the other copy damaged instead: B still boots");
-    /* Both copies damaged at once is not covered: A's gen-3 marker would then
-     * be the only valid one, and normal boot does not consult the floor
-     * (REQ-SW02-15). Recorded as a residual in OI-NVRAM-32. */
+    /* Both copies damaged at once: A's gen-3 marker is then the only valid
+     * one, and the normal boot sets A aside for B because A is below the
+     * floor (option C, REQ-SW02-24 (f)); np_bootloader_bank_commit_cut_tests,
+     * test_a_forged_or_lost_marker_does_not_boot_below_the_floor. */
     use_image(3U);
 }
 

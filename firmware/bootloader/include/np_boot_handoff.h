@@ -49,6 +49,12 @@
 #define NP_BOOT_HANDOFF_SLOT_SIZE       64U
 #define NP_BOOT_HANDOFF_FLOOR_READ      1U             /* `floor` is the RPMB floor   */
 #define NP_BOOT_HANDOFF_FLOOR_UNREADABLE 2U            /* the store failed: no floor  */
+/* `floor` is the RPMB floor, and the image handed over is BELOW it: no bank at */
+/* or above the floor would boot, so the best bank that verifies did (option C */
+/* of docs/human-input/oi-priv-32-normal-boot-floor.md, the principal,         */
+/* 2026-12-20; REQ-SW02-24 (f)). The application reports the fault and refuses */
+/* stimulation sessions until a current image is installed (Q2.2 (b)).          */
+#define NP_BOOT_HANDOFF_FLOOR_READ_BELOW 3U
 
 typedef struct {
     uint32_t magic;
@@ -67,12 +73,18 @@ static inline uint32_t np_boot_handoff_check(uint32_t magic, uint32_t status, ui
     return ~(magic ^ status ^ floor);
 }
 
+static inline bool np_boot_handoff_status_has_floor(uint32_t status)
+{
+    return status == NP_BOOT_HANDOFF_FLOOR_READ || status == NP_BOOT_HANDOFF_FLOOR_READ_BELOW;
+}
+
 /* Bootloader side: write the block. `floor` is ignored unless status is
- * NP_BOOT_HANDOFF_FLOOR_READ (it is stored as 0 then, and means nothing). */
+ * NP_BOOT_HANDOFF_FLOOR_READ or _FLOOR_READ_BELOW (it is stored as 0 then,
+ * and means nothing). */
 static inline void np_boot_handoff_seal(np_boot_handoff_t *h, uint32_t status, uint32_t floor)
 {
     volatile np_boot_handoff_t *v = h;
-    uint32_t f = (status == NP_BOOT_HANDOFF_FLOOR_READ) ? floor : 0U;
+    uint32_t f = np_boot_handoff_status_has_floor(status) ? floor : 0U;
     v->magic  = NP_BOOT_HANDOFF_MAGIC;
     v->status = status;
     v->floor  = f;
@@ -90,12 +102,39 @@ static inline bool np_boot_handoff_floor(const np_boot_handoff_t *h, uint32_t *f
     const volatile np_boot_handoff_t *v = h;
     uint32_t magic = v->magic, status = v->status, f = v->floor, check = v->check;
     if (magic != NP_BOOT_HANDOFF_MAGIC ||
-        status != NP_BOOT_HANDOFF_FLOOR_READ ||
+        !np_boot_handoff_status_has_floor(status) ||
         check != np_boot_handoff_check(magic, status, f)) {
         return false;
     }
     *floor = f;
     return true;
+}
+
+/* Application side: where the running image stands against the floor. */
+typedef enum {
+    NP_BOOT_IMAGE_FLOOR_UNKNOWN = 0,  /* no sealed record, or the floor was unreadable */
+    NP_BOOT_IMAGE_AT_OR_ABOVE_FLOOR,  /* sealed, floor read, image at or above it      */
+    NP_BOOT_IMAGE_BELOW_FLOOR,        /* sealed, floor read, image below it            */
+} np_boot_image_floor_t;
+
+/* What the bootloader said about the image it handed over (REQ-SW02-24 (f)).
+ * UNKNOWN covers both an unreadable floor, which boots normally (Q2.1 (a)),
+ * and a block that is not sealed; what the application does with UNKNOWN is
+ * the application's rule, not this header's. ADVISORY like the floor: the
+ * application can overwrite this RAM. */
+static inline np_boot_image_floor_t np_boot_handoff_image_vs_floor(const np_boot_handoff_t *h)
+{
+    if (h == 0) {
+        return NP_BOOT_IMAGE_FLOOR_UNKNOWN;
+    }
+    const volatile np_boot_handoff_t *v = h;
+    uint32_t magic = v->magic, status = v->status, f = v->floor, check = v->check;
+    if (magic != NP_BOOT_HANDOFF_MAGIC || check != np_boot_handoff_check(magic, status, f)) {
+        return NP_BOOT_IMAGE_FLOOR_UNKNOWN;
+    }
+    if (status == NP_BOOT_HANDOFF_FLOOR_READ)       return NP_BOOT_IMAGE_AT_OR_ABOVE_FLOOR;
+    if (status == NP_BOOT_HANDOFF_FLOOR_READ_BELOW) return NP_BOOT_IMAGE_BELOW_FLOOR;
+    return NP_BOOT_IMAGE_FLOOR_UNKNOWN;
 }
 
 #endif /* NP_BOOT_HANDOFF_H */

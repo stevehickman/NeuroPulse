@@ -180,8 +180,14 @@ np_boot_handoff_t *np_boot_handoff_slot(void) { return &g_handoff; }
 /* ── Fake floor store ─────────────────────────────────────────────────────── */
 static uint32_t g_floor;
 static int      g_raises;
+static int      g_store_unreadable;   /* the device build today: no RPMB key */
 
-np_status_t np_rollback_store_read(uint32_t *floor) { *floor = g_floor; return NP_OK; }
+np_status_t np_rollback_store_read(uint32_t *floor)
+{
+    if (g_store_unreadable) return NP_ERR_ROLLBACK_STORE;
+    *floor = g_floor;
+    return NP_OK;
+}
 np_status_t np_rollback_store_raise(uint32_t floor)
 {
     int torn;
@@ -359,7 +365,7 @@ static void power_cycle(void)
 static void reset_world(uint32_t floor)
 {
     memset(g_disk, 0, sizeof(g_disk));
-    g_floor = floor; g_raises = 0;
+    g_floor = floor; g_raises = 0; g_store_unreadable = 0;
     g_booted = -1; g_load_fails_bank = -1; g_fail_lba = 0xFFFFFFFFUL;
     power_cycle();
 }
@@ -637,6 +643,130 @@ static void test_a_fallback_is_for_this_power_up_only(void)
     CHECK(boot() == (int)NP_BANK_B, "B boots again once it loads");
 }
 
+/* ── Option C: the normal boot prefers a bank at or above the floor ──────── */
+
+/* A marker for `bank`'s current image, generation `gen`, both copies: what   */
+/* code that can write the eMMC can forge (the CRC is not a key).            */
+static void forge_marker(np_bank_t bank, uint32_t gen)
+{
+    uint8_t hs[NP_EMMC_SECTOR_SIZE], m[NP_EMMC_SECTOR_SIZE];
+    np_image_header_t h;
+    np_emmc_read(np_emmc_bank_lba(bank), hs, 1U);
+    memcpy(&h, hs, sizeof h);
+    memset(m, 0, sizeof m);
+    uint32_t magic = NP_BANK_COMMIT_MAGIC;
+    uint16_t fmt = (uint16_t)NP_BANK_COMMIT_FORMAT;
+    memcpy(m, &magic, 4U); memcpy(m + 4, &fmt, 2U); memcpy(m + 8, &gen, 4U);
+    memcpy(m + 12, h.image_sha256, NP_SHA256_SIZE);
+    uint32_t crc = np_crc32(m, NP_BANK_COMMIT_CRC_LEN);
+    memcpy(m + 44, &crc, 4U);
+    for (uint32_t c = 0U; c < NP_BANK_COMMIT_COPIES; c++) {
+        int i = alloc_sector(NP_BANK_COMMIT_LBA(np_emmc_bank_lba(bank), c));
+        memcpy(g_disk[i].d, m, sizeof m);
+    }
+}
+
+static np_boot_image_floor_t handed_over(void) { return np_boot_handoff_image_vs_floor(&g_handoff); }
+
+/* A unit whose confirmed release is B v4 (floor 4), with A v3 beside it. */
+static void installed_b_over_a(void)
+{
+    installed_a(3U);
+    update_and_confirm(4U);
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_B && g_floor == 4U, "set-up: B v4 confirmed, floor 4, A v3 beside it");
+}
+
+/* @verifies REQ-SW02-24#f */
+static void test_a_forged_or_lost_marker_does_not_boot_below_the_floor(void)
+{
+    installed_b_over_a();
+    CHECK(handed_over() == NP_BOOT_IMAGE_AT_OR_ABOVE_FLOOR, "a normal boot of B v4 is handed over as at the floor");
+
+    forge_marker(NP_BANK_A, 1000U);
+    CHECK(marker_bank() == (int)NP_BANK_A, "a forged marker makes the older A the markers' choice");
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_B, "it is set aside: B, at the floor, boots");
+    CHECK(handed_over() == NP_BOOT_IMAGE_AT_OR_ABOVE_FLOOR, "and is reported at or above the floor");
+    CHECK(marker_bank() == (int)NP_BANK_A, "nothing is written: the choice is re-made at every boot");
+
+    installed_b_over_a();
+    corrupt_marker_all(NP_BANK_B);
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_B, "both copies of B's marker lost, A's valid: B, at the floor, boots");
+}
+
+/* @verifies REQ-SW02-24#f */
+static void test_only_a_bank_below_the_floor_boots_and_is_reported(void)
+{
+    installed_b_over_a();
+    g_load_fails_bank = (int)NP_BANK_B;
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_A, "B fails to load: the best bank that verifies, A v3, still boots");
+    CHECK(handed_over() == NP_BOOT_IMAGE_BELOW_FLOOR, "and the hand-over reports it below the floor");
+    uint32_t f = 0U;
+    CHECK(np_boot_handoff_floor(&g_handoff, &f) && f == 4U, "the floor is still handed over with it");
+    g_load_fails_bank = -1;
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_B && handed_over() == NP_BOOT_IMAGE_AT_OR_ABOVE_FLOOR,
+          "once B loads again, B boots and the report clears");
+
+    installed_b_over_a();
+    {
+        int i = alloc_sector(np_emmc_bank_lba(NP_BANK_B));
+        g_disk[i].d[5] ^= 0x5AU;   /* B's signed version: the signature no longer holds */
+    }
+    forge_marker(NP_BANK_A, 1000U);
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_A && handed_over() == NP_BOOT_IMAGE_BELOW_FLOOR,
+          "B's header fails: A boots, reported below the floor (the attack C reports, not refuses)");
+}
+
+/* @verifies REQ-SW02-24#f */
+static void test_an_unreadable_floor_boots_as_before(void)
+{
+    installed_b_over_a();
+    forge_marker(NP_BANK_A, 1000U);
+    g_store_unreadable = 1;
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_A, "floor unreadable: the markers' choice boots, as before (Q2.1 (a))");
+    CHECK(handed_over() == NP_BOOT_IMAGE_FLOOR_UNKNOWN, "and the hand-over says the floor is unknown, not below");
+    uint32_t f = 0U;
+    CHECK(!np_boot_handoff_floor(&g_handoff, &f), "with no floor");
+}
+
+/* @verifies REQ-SW02-24#f */
+static void test_a_candidate_awaiting_its_trial_is_never_preferred(void)
+{
+    installed_a(3U);
+    CHECK(app_stage(NP_BANK_B, 5U) == NP_OK, "B v5 staged; its trial has not run");
+    g_ota_pending = 0;                 /* a power removal ended the trial before it ran */
+    g_floor = 5U;                      /* A v3 is below the floor (constructed) */
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_A, "B v5 is at the floor but still a candidate: not preferred, A boots");
+    CHECK(handed_over() == NP_BOOT_IMAGE_BELOW_FLOOR, "reported below the floor");
+}
+
+/* @verifies REQ-SW02-24#f */
+static void test_the_hand_over_status(void)
+{
+    np_boot_handoff_t h;
+    uint32_t f = 0U;
+    memset(&h, 0, sizeof h);
+    CHECK(np_boot_handoff_image_vs_floor(&h) == NP_BOOT_IMAGE_FLOOR_UNKNOWN, "a block never written: unknown");
+    np_boot_handoff_seal(&h, NP_BOOT_HANDOFF_FLOOR_READ, 7U);
+    CHECK(np_boot_handoff_image_vs_floor(&h) == NP_BOOT_IMAGE_AT_OR_ABOVE_FLOOR, "sealed, read: at or above");
+    np_boot_handoff_seal(&h, NP_BOOT_HANDOFF_FLOOR_READ_BELOW, 7U);
+    CHECK(np_boot_handoff_image_vs_floor(&h) == NP_BOOT_IMAGE_BELOW_FLOOR, "sealed, below: below");
+    CHECK(np_boot_handoff_floor(&h, &f) && f == 7U, "a below-the-floor block still carries the floor");
+    h.status = NP_BOOT_HANDOFF_FLOOR_READ;   /* torn or tampered: the check word fails */
+    CHECK(np_boot_handoff_image_vs_floor(&h) == NP_BOOT_IMAGE_FLOOR_UNKNOWN, "a block whose check fails: unknown");
+    np_boot_handoff_seal(&h, NP_BOOT_HANDOFF_FLOOR_UNREADABLE, 7U);
+    CHECK(np_boot_handoff_image_vs_floor(&h) == NP_BOOT_IMAGE_FLOOR_UNKNOWN && !np_boot_handoff_floor(&h, &f),
+          "an unreadable floor: unknown, with no floor");
+    CHECK(np_boot_handoff_image_vs_floor(NULL) == NP_BOOT_IMAGE_FLOOR_UNKNOWN, "no block: unknown");
+}
+
 int main(void)
 {
     setup_key();
@@ -648,6 +778,11 @@ int main(void)
     test_a_confirmation_below_the_floor_commits_nothing();
     test_trial_and_rollback();
     test_a_fallback_is_for_this_power_up_only();
+    test_a_forged_or_lost_marker_does_not_boot_below_the_floor();
+    test_only_a_bank_below_the_floor_boots_and_is_reported();
+    test_an_unreadable_floor_boots_as_before();
+    test_a_candidate_awaiting_its_trial_is_never_preferred();
+    test_the_hand_over_status();
     if (g_fail != 0) { printf("FAILED (%d)\n", g_fail); return 1; }
     printf("OK\n");
     return 0;
