@@ -87,6 +87,10 @@ principal", was on the Regulatory list only, and is now on the principal's too (
 | Translators (native-speaker reviewers) | 1 | 0 | [translators.md](translators.md) |
 | The independent second reader | 1 | 0 | [second-reader.md](second-reader.md) |
 
+One list is not by recipient: [service-open-questions.md](service-open-questions.md) gathers the open questions of
+`OI-SVC-01` to `OI-SVC-09` in one place, grouped by decider (principal, counsel, Hardware and Firmware, Quality). It is a
+snapshot of 2026-12-13 and is not counted in the table above. The briefs, not this list, are the record.
+
 ## Every request, by state on 2026-12-11
 
 The snapshot's calls are kept. In the 2026-12-11 refresh an entry moved only where its request's status line now says

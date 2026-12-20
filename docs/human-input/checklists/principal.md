@@ -115,7 +115,7 @@ from each request's status line and the rulings recorded in it. Not a
 - [ ] **`OI-SINK-10`**, the re-loft's thermal cost: [oi-sink-10-reloft-thermal.md](../oi-sink-10-reloft-thermal.md). *DRAFT, ready to send.*
   - **Asked of you:** accept the slightly worse scalp-side figure from the 3 mm re-loft, take the re-loft on the inner face only, or wait for `THERM-1b`.
   - **With:** Thermal and Mechanical Engineering.
-- [ ] **`OI-SW02-01`**, the RPMB MAC in the bootloader: [oi-sw02-01-rpmb-mac-in-the-bootloader.md](../oi-sw02-01-rpmb-mac-in-the-bootloader.md). *DRAFT, not sent.*
+- [x] **`OI-SW02-01`**, the RPMB MAC in the bootloader: [oi-sw02-01-rpmb-mac-in-the-bootloader.md](../oi-sw02-01-rpmb-mac-in-the-bootloader.md). *ANSWERED 2026-12-10 by the principal: B, `no_std` Rust from the shared core; built in `common/npps-boot`.*
   - **Asked of you:** HMAC-SHA256 in C on the existing [SHA-256](../../GLOSSARY.md#sha-256) as a recorded `CLAUDE.md` §22 exception (A), `no_std` Rust from `common/npps-core` (B), or the DCP hash engine (C). The device build refuses every image until it is decided; Firmware builds the answer.
 - [ ] **`OI-UI-KMP-10`**, release and variant rules: [oi-ui-kmp-10-release-and-variant-rules.md](../oi-ui-kmp-10-release-and-variant-rules.md). *DRAFT, ready to send.*
   - **Asked of you:** must a protocol's `version` be `major.minor`; is a variant unique within a release or within a family; what happens to two entries of one release for one hardware version; what an import does with content the family already holds.
@@ -140,7 +140,7 @@ from each request's status line and the rulings recorded in it. Not a
 - [ ] **`OI-SVC-09`**, the issue checklist for the three draft service procedures: [oi-svc-09-issue-checklist.md](../oi-svc-09-issue-checklist.md). *DRAFT, not sent (GitHub #1326).* Added 2026-12-11, after the snapshot.
   - **Asked of you (service owner):** each row of §2 (what each procedure needs before it is issued) and the gaps G1 to G12 of §3. Nothing is issued or closed until you decide.
   - **With:** Firmware, Hardware, Quality, Legal and Regulatory, where a row names them.
-- [ ] **`OI-ACC-12`** (Q-PRIV-1), who may hold the vibrotactile pad study's participant data, and what NeurOne receives: [oi-acc-12-study-data-holder.md](../oi-acc-12-study-data-holder.md). *DRAFT, not sent; recommends Q1 A, Q2 A, Q3 B, Q4 A (GitHub #31).* Added 2026-12-20, after the snapshot.
+- [ ] **`OI-ACC-12`** (Q-PRIV-1), who may hold the vibrotactile pad study's participant data, and what NeurOne receives: [oi-acc-12-study-data-holder.md](../oi-acc-12-study-data-holder.md). *SENT 2026-12-20 to the Privacy Lead on GitHub #31; the Privacy Lead is not named yet. Recommends Q1 A, Q2 A, Q3 B, Q4 A.* Added 2026-12-20, after the snapshot.
   - **Asked of you:** Q1 to Q4, with the Privacy Lead. Q2 B would lower a UHDR protection (`CLAUDE.md` §5.1), which only you can decide.
   - **With:** the Privacy Lead on every question; Clinical and Regulatory consulted.
 

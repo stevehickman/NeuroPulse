@@ -68,4 +68,4 @@ from each request's status line and the rulings recorded in it. Not a
 
 - **`OI-FWHUB-36`** ([oi-fwhub-36-device-only-impedance-test.md](../oi-fwhub-36-device-only-impedance-test.md)): Firmware builds what follows from the answers (§4); no answer is asked of Firmware.
 - **`OI-PRIV-32`** (key) ([oi-priv-32-rpmb-key-source.md](../oi-priv-32-rpmb-key-source.md)): Firmware is named as needing to see it; the questions are the principal's.
-- **`OI-SW02-01`** ([oi-sw02-01-rpmb-mac-in-the-bootloader.md](../oi-sw02-01-rpmb-mac-in-the-bootloader.md)): Firmware builds whatever the principal decides; no answer is asked of Firmware.
+- **`OI-SW02-01`** ([oi-sw02-01-rpmb-mac-in-the-bootloader.md](../oi-sw02-01-rpmb-mac-in-the-bootloader.md)): answered 2026-12-10 (B, `no_std` [Rust](../../GLOSSARY.md#rust)) and built (`common/npps-boot`); nothing is asked of Firmware.

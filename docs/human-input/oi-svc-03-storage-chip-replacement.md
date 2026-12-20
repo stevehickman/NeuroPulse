@@ -1,6 +1,6 @@
 # Decision brief: OI-SVC-03: replacing the storage chip (eMMC) in the field, and what a tier B shop may do
 
-**Status:** DRAFT, not sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+**Status:** PARTLY ANSWERED 2026-12-20. Q1 to Q3 ANSWERED ([the principal](../GLOSSARY.md#the-principal) accepted the recommendations, section 5); Q4 DRAFT, not sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1326](https://github.com/stevehickman/NeuroPulse/issues/1326) (the three draft service procedures)
 
@@ -72,3 +72,15 @@
 Q1 to Q3: an option, a reason, what would reopen it, name, role, date. Q4: the access method, or "Depot only".
 
 **What the answers change:** `service-procedure-repair.md` R3 and `service-tier-b-electronics-repair.md`. **`OI-SVC-03` closes** when the choices are in the hardware and firmware specifications and R3 states them, with the rule that no one reads the old chip.
+
+## 5. Rulings recorded
+
+**2026-12-20, [the principal](../GLOSSARY.md#the-principal) (service owner):** accepted the recommendation on each of Q1, Q2 and Q3. No separate reason or reopening condition was given beyond the brief's; the reasons recorded are the brief's own, and a ruling here reopens on the conditions it states.
+
+| Question | Ruling | Reason (the brief's) | Reopens when |
+|---|---|---|---|
+| **Q1** who provisions a replacement chip | **A: the Depot only.** Tier B does intake and routes; it does not swap or provision a chip | A blank chip refuses every image by design, and only the factory fixture, or a not-yet-designed signed service authorisation, can provision it (`oi-priv-32-rpmb-key-source.md`). B has no benefit over A until the access method exists | eMMC replacement becomes a real service volume (toward C), or Q4 shows a shop can reach the chip and `OI-PRIV-32` settles a signed service authorisation |
+| **Q2** is a chip swap a transfer | **B: the warranty token survives**, held in the protected factory region of `OI-RESET-07`, so the Depot restores it and the history continues | The owner did nothing to change the helmet's ownership, so a re-registration after a repair would be a surprise. The token is the one value linking SHDR to the owner (`OI-PRIV-33`, `OI-PRIV-55`), and this ruling is the principal's confirmation that the brief asked for | The factory region cannot hold the token, or counsel finds a swap must break the link |
+| **Q3** the old chip | **A where a shop swaps, C where the Depot does.** With Q1 ruled A, the Depot swaps, so **the Depot takes the old chip**; the shop-side destruction rule applies only if tier B ever swaps | `NP-REG-UPG-001` §7.10 ("the old part is scrap") for a part that holds another key. The chip is never imaged or kept (`CLAUDE.md` §5) | Q1 is reopened toward B or C |
+
+**What is built, and what is not.** Nothing here is built. Q2 B needs the protected factory region specified with the token added to it (`OI-RESET-05`, `-07`, `-08`), and the Depot's provisioning fixture is the factory step of `NP-REG-UPG-001` §7.10. **Q4 stays open** and is Hardware's: it no longer decides whether tier B swaps (Q1 ruled A), only whether tier B can ever do so. `OI-SVC-03` closes when the choices are in the hardware and firmware specifications and `service-procedure-repair.md` R3 states them.

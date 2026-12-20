@@ -2,8 +2,9 @@
  * NeurOne Bootloader — RPMB authentication key, HAL seam (OI-PRIV-32, NP-PRIV-ANALYSIS-004)
  *
  * np_rpmb_key_get() returns the 32-byte key the eMMC's RPMB was programmed
- * with, or an error. Where the key comes from is undecided: the options and the
- * recommendation are in docs/human-input/oi-priv-32-rpmb-key-source.md, and the
+ * with, or an error. The key source is decided but not built (the principal,
+ * 2026-12-20, docs/human-input/oi-priv-32-rpmb-key-source.md §8: option A, derived
+ * on the RT1062 from a fused SW_GP2 secret and the eMMC CID through the DCP), and the
  * factory step that programs it is NP-REG-UPG-001 §7.10 (REQ-RPMBK-01 to -06).
  *
  * Contract for every implementation:
