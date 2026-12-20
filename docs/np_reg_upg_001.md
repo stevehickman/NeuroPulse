@@ -4,9 +4,9 @@
 
 **Document:** NP-REG-UPG-001
 
-**Revision:** 16
+**Revision:** 17
 
-**Date:** 2026-12-15
+**Date:** 2026-12-20
 
 **Status:** DRAFT — **§7 DECIDED 2026-09-23 by the principal: (a) new unit, with module carry-over** (§7.0). §2–§6 are the Rev 1 analysis, unchanged except §6.6's question list. §7.4–§7.6 apply the decision. `OI-TACSDRV-06` is **CLOSED**.
 
@@ -659,7 +659,7 @@ corrected, and no sampling plan is stated.
 > step that programs it. **Where the key comes from is not decided** (`docs/human-input/oi-priv-32-rpmb-key-source.md`,
 > Q1 to Q3). This section designs what does not depend on that answer, and raises `REQ-RPMBK-01` to `-06`.
 
-> **Rev {NP-REG-UPG-001 to} (2026-12-20).** **The principal answered the key-source brief:**
+> **Rev 17 (2026-12-20).** **The principal answered the key-source brief:**
 > - **Key source (Q1 A).** The RT1062 burns a 128-bit TRNG secret into `SW_GP2` with its read and write locks. The bootloader derives the key from it and the eMMC CID through the DCP, then locks the key mux to the SNVS master key before the application runs. This is subject to three reference-manual confirmations, listed in the brief §8.
 > - **Re-programming a blank part (Q2).** Only the factory station, re-run at a service centre, programs a blank RPMB; a signed service authorisation comes later.
 > - **Derivation language (Q3).** The derivation follows `OI-SW02-01`, answered B on 2026-12-10 (recorded in PR #1427): `no_std` Rust from the shared core, linked into the bootloader. The DCP calls stay in C.
@@ -821,3 +821,4 @@ the debug-port lock (`OI-SEC-02`).
 | 14 | 2026-12-06 | NeurOne Software Engineering | **References: the hub compiler is now `common/lib/hubCompiler.ts` (moved from `app/web/src/lib/`, `OI-UI-KMP-05`).** |
 | 15 | 2026-12-09 | NeurOne Systems Engineering | **§6.5: the sentence that the record's only EU position is the charger note now says that was so when §6.5 was written, and that since 2026-12-08 the EU/EEA is a T1 and a T2 market (`docs/reference/regulatory-strategy.md`; T1's device status there is OI-REGSTRAT-02). The two points raised for counsel are unchanged; no requirement changes.** |
 | 16 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 17 | 2026-12-20 | NeurOne Firmware Engineering | **§7.10: the principal's answers to the key-source brief recorded in a callout (Q1 A, Q2 (b) now and (a) later, Q3 follows OI-SW02-01, answered B in PR #1427; bootloader-only floor); the not-built list is split into what is decided and what is still open, and the Q2 sentence names the station first; the key source is still not built (OI-PRIV-32 (NP-PRIV-ANALYSIS-004)).** |
