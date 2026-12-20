@@ -73,24 +73,28 @@ export function scanText(file: string, text: string): Finding[] {
   return out;
 }
 
-/** Every finding in the files git tracks under `root`. */
-export function scanRepo(root: string): Finding[] {
+/** Every finding in the files git tracks under `root`, and how many text files were read. */
+export function scanRepo(root: string): { found: Finding[]; scanned: number } {
   const files = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 })
     .split("\0").filter(Boolean);
   const out: Finding[] = [];
+  let scanned = 0;
   for (const f of files) {
     let buf: Buffer;
     try { buf = readFileSync(join(root, f)); } catch { continue; } // tracked but deleted in the work tree
     if (buf.subarray(0, 8192).includes(0)) continue; // binary
+    scanned++;
     out.push(...scanText(f, buf.toString("utf8")));
   }
-  return out;
+  return { found: out, scanned };
 }
 
-function report(found: Finding[], scanned: string): number {
+/** Prints the findings and the `scanned: <n>` line that check-gate-coverage's population probe reads. */
+function report(found: Finding[], scanned: number): number {
   for (const f of found) console.log(`::error file=${f.file},line=${f.line}::merge-conflict marker: ${f.text}`);
+  console.log(`scanned: ${scanned} tracked text file(s)`);
   if (found.length === 0) {
-    console.log(`${scanned}: no merge-conflict marker in any tracked file. PASS`);
+    console.log("No merge-conflict marker in any tracked file. PASS");
     return 0;
   }
   const files = new Set(found.map((f) => f.file)).size;
@@ -136,14 +140,16 @@ function selfTest(): number {
     writeFileSync(join(dir, "blob.bin"), Buffer.concat([Buffer.from([0, 1, 2]), Buffer.from(conflict)]));
     writeFileSync(join(dir, "untracked.md"), conflict);
     git("add", "docs", "blob.bin");
-    check(scanRepo(dir).length === 0, "a clean tree, a fenced example, a binary and an untracked file all pass");
+    const clean = scanRepo(dir);
+    check(clean.found.length === 0, "a clean tree, a fenced example, a binary and an untracked file all pass");
+    check(clean.scanned === 2, "only tracked text files are counted (the binary and the untracked file are not)");
     writeFileSync(join(dir, "docs", "bad.md"), `# Bad\n\n${conflict}`);
     git("add", "docs/bad.md");
-    const found = scanRepo(dir);
+    const { found } = scanRepo(dir);
     check(found.length === 2 && found.every((f) => f.file === "docs/bad.md"), "a tracked file with a conflict fails, and only it is named");
     check(found[0]!.line === 3, "the finding names the marker's line");
-    check(report(found, "fixture") === 1, "the report exits 1 when there is a finding");
-    check(report([], "fixture") === 0, "and 0 when there is none");
+    check(report(found, 3) === 1, "the report exits 1 when there is a finding");
+    check(report([], 3) === 0, "and 0 when there is none");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -163,5 +169,6 @@ if (import.meta.main) {
     console.error(`unknown argument: ${args[0]}\nusage: bun scripts/check-conflict-markers.ts [--self-test]`);
     process.exit(2);
   }
-  process.exit(report(scanRepo(ROOT), "the repository"));
+  const { found, scanned } = scanRepo(ROOT);
+  process.exit(report(found, scanned));
 }
