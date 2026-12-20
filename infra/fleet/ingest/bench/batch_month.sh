@@ -12,8 +12,9 @@
 # and infra/fleet/ingest/tests/ingest.rs do. Nothing outside the directory it makes is touched; it is removed at the
 # end unless NP_BENCH_KEEP is set.
 #
-# Usage: infra/fleet/ingest/bench/batch_month.sh DEVICES UPLOADS_PER_DEVICE SOCKETS
+# Usage: infra/fleet/ingest/bench/batch_month.sh DEVICES UPLOADS_PER_DEVICE SOCKETS [PART_UPLOADS]
 #   e.g. infra/fleet/ingest/bench/batch_month.sh 1000 30 80
+# PART_UPLOADS sets the uploads to a part of the batch (OI-FLEET-03); the service's PART_UPLOADS by default.
 set -euo pipefail
 
 DEVICES=${1:?devices}
@@ -65,5 +66,5 @@ echo "fleet: devices=$DEVICES uploads_per_device=$UPLOADS sockets=$SOCKETS month
 "$EXE" stage --month "$MONTH" --devices "$DEVICES" --uploads "$UPLOADS" --sockets "$SOCKETS"
 # The month's staging is checkpointed before the batch, so the WAL measured is the batch's own.
 "$(bin psql)" -h "$WORK" -U np -d shdr -X -q -c "CHECKPOINT"
-"$EXE" flush --month "$MONTH"
+"$EXE" flush --month "$MONTH" ${4:+--part-uploads "$4"}
 echo "server: $("$(bin postgres)" --version); $(nproc) CPUs; $(awk '/MemTotal/ {print $2 " kB"}' /proc/meminfo)"

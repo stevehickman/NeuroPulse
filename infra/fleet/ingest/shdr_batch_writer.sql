@@ -19,12 +19,17 @@
 --      and arrival time of ciphertext that names no device and no table (padded to 1 KiB, the granularity the
 --      Oblivious HTTP relay already shows, NP-INFRA-001 §3.3b). When the month's batch is written the service
 --      destroys the key, and every copy of the staged records, wherever it is, is unreadable.
---   2. THE BATCH IS A CLOSED CALENDAR MONTH, WRITTEN IN ONE TRANSACTION. The service opens every sealed row of
---      the month, shuffles the uploads, loads them into this session's temporary tables (never written to the
---      WAL), and calls np_batch_write(month), which writes them into the SHDR tables in random order
---      (INSERT … SELECT … ORDER BY random()), sets every month column to the batch month, records the month in
+--   2. THE BATCH IS A CLOSED CALENDAR MONTH, WRITTEN IN ONE TRANSACTION. The service lists the month's sealed
+--      rows (np_batch_ids), deals its devices at random into parts, and for each part fetches and opens its sealed
+--      rows a chunk at a time (np_batch_fetch), loads them in random order into this session's temporary tables
+--      (np_batch_load_many; never written to the WAL), and calls np_batch_write_part(month), which writes them
+--      into the SHDR tables in random order (INSERT … SELECT … ORDER BY random()) with every month column set to
+--      the batch month. np_batch_finish(month) then checks every sealed row was loaded, records the month in
 --      np_stage.batches and deletes the month's sealed rows. Every row the batch writes carries one xmin, and
---      ctid order carries nothing. A batch's xmin then says exactly what ingest_month says (REQ-SHDR-11 holds
+--      ctid order carries nothing: parts are random sets of devices, laid out one after another, each in random
+--      order. Parts keep the service's memory and every statement but np_batch_finish's delete bounded however
+--      large the month (OI-FLEET-03; that delete costs about 0.26 ms an upload, NP-INFRA-001 §3.4 item 5);
+--      np_batch_write(month) is the same batch as one part. A batch's xmin then says exactly what ingest_month says (REQ-SHDR-11 holds
 --      nothing finer than a month); a batch closed by a count would split a month at a moment set by traffic.
 --   3. MERGES IGNORE ARRIVAL ORDER. A device that uploads more than once in a month, or whose older upload
 --      arrives after a newer one, is merged by its own counters. Every upload carries exactly one devices row,
@@ -98,14 +103,33 @@ BEGIN
     RETURN p_month;
 END $$;
 
--- Called first in the batch's transaction: takes the month exclusively and returns its sealed rows. The rows
--- come back in physical order, which is arrival order; the service shuffles them before loading.
-CREATE OR REPLACE FUNCTION np_batch_open(p_month DATE)
-RETURNS SETOF BYTEA LANGUAGE plpgsql AS $$
+-- Called first in the batch's transaction: takes the month exclusively and returns the identity (ctid) of each of
+-- its sealed rows, never their contents, so the service can shuffle a month of any size without holding it. The
+-- identities come back in physical order, which is arrival order; the service shuffles them before it fetches.
+-- A ctid is stable for the rest of the transaction: the month lock keeps staging out, and the table lock a SELECT
+-- takes is held to the end of the transaction, so VACUUM FULL or CLUSTER cannot rewrite the table under it.
+CREATE OR REPLACE FUNCTION np_batch_ids(p_month DATE)
+RETURNS SETOF TEXT LANGUAGE plpgsql AS $$
 BEGIN
     PERFORM np_check_month(p_month);
     PERFORM pg_advisory_xact_lock(hashtext('np_stage'), np_month_lock_key(p_month));
-    RETURN QUERY SELECT s.sealed FROM np_stage.sealed s WHERE s.month = p_month;
+    RETURN QUERY SELECT s.ctid::text FROM np_stage.sealed s WHERE s.month = p_month;
+END $$;
+
+-- The sealed rows of the month with the identities given (a chunk, in any order), each with its identity. Called
+-- only after np_batch_ids in the same transaction, which holds the month lock; it refuses otherwise.
+CREATE OR REPLACE FUNCTION np_batch_fetch(p_month DATE, p_ids TEXT[])
+RETURNS TABLE (id TEXT, sealed BYTEA) LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM np_check_month(p_month);
+    IF NOT EXISTS (SELECT 1 FROM pg_locks l
+                    WHERE l.locktype = 'advisory' AND l.pid = pg_backend_pid() AND l.granted
+                      AND l.mode = 'ExclusiveLock'
+                      AND l.classid = hashtext('np_stage')::oid AND l.objid = np_month_lock_key(p_month)::oid) THEN
+        RAISE EXCEPTION 'np_batch_ids(%) was not called in this transaction', p_month;
+    END IF;
+    RETURN QUERY SELECT s.ctid::text, s.sealed FROM np_stage.sealed s
+                  WHERE s.month = p_month AND s.ctid = ANY (p_ids::tid[]);
 END $$;
 
 -- Every SHDR table, and how the batch writes it. ci/test_shdr_batch_writer.py requires this to name every
@@ -176,6 +200,11 @@ BEGIN
             'CREATE TEMP TABLE IF NOT EXISTS %I (LIKE public.%I INCLUDING DEFAULTS INCLUDING CONSTRAINTS, '
             'np_upload INT NOT NULL) ON COMMIT DELETE ROWS', 'np_in_' || t.target, t.target);
     END LOOP;
+    -- How many uploads each part of the batch wrote (np_batch_write_part), for np_batch_finish's check, and every
+    -- device a part has written, so a device's uploads cannot be split across parts.
+    CREATE TEMP TABLE IF NOT EXISTS np_batch_parts (loaded BIGINT NOT NULL) ON COMMIT DELETE ROWS;
+    CREATE TEMP TABLE IF NOT EXISTS np_batch_devices ON COMMIT DELETE ROWS AS
+        SELECT d.warranty_token FROM public.devices d WITH NO DATA;
 END $$;
 
 -- A row expression of the temporary table's column defaults, in column order (NULL where a column has none).
@@ -190,57 +219,78 @@ RETURNS TEXT LANGUAGE sql STABLE AS $$
      WHERE a.attrelid = to_regclass('pg_temp.' || quote_ident(p_temp)) AND a.attnum > 0 AND NOT a.attisdropped
 $$;
 
--- Loads one upload into the input tables, refusing a record that is not one well-formed upload:
+-- The tables of a chunk of uploads: one row per (upload, table) it names, with the upload's place in the chunk (from
+-- 0) and its devices row's warranty_token.
+CREATE OR REPLACE FUNCTION np_chunk_tables(p_records JSONB)
+RETURNS TABLE (k INT, token TEXT, tbl TEXT, rows_ JSONB) LANGUAGE sql IMMUTABLE AS $$
+    SELECT (e.n - 1)::int, e.r->'devices'->0->>'warranty_token', t.key, t.value
+      FROM jsonb_array_elements(p_records) WITH ORDINALITY AS e(r, n), jsonb_each(e.r) t
+$$;
+
+-- Loads a chunk of uploads into the input tables: p_records is a JSON array of uploads, and the k-th (from 0)
+-- becomes upload p_first + k. Each upload is refused unless it is one well-formed upload:
 --   {"devices": [ {…} ], "<table>": [ {…}, … ], …}
 -- exactly one devices row; every row's warranty_token equal to it; no table outside np_batch_tables(); no
--- column the table does not have; and the tables' own NOT NULL and CHECK constraints. Called once when an
--- upload arrives (the check before it is sealed) and once per upload when its month is written.
-CREATE OR REPLACE FUNCTION np_batch_load(p_upload INT, p_record JSONB)
+-- column the table does not have; and the tables' own NOT NULL and CHECK constraints. Each table's rows from
+-- the whole chunk go in by one INSERT, so a month's batch costs one call per chunk, not one per upload
+-- (OI-FLEET-03). An arriving upload is checked by the same code, as a chunk of one (np_batch_load, below).
+CREATE OR REPLACE FUNCTION np_batch_load_many(p_first INT, p_records JSONB)
 RETURNS VOID LANGUAGE plpgsql AS $$
 DECLARE
-    tbl    TEXT;
-    rows_  JSONB;
+    v_tbl  TEXT;
     cols   TEXT[];
-    token  TEXT;
-    bad    TEXT;
 BEGIN
-    IF jsonb_typeof(p_record) <> 'object' THEN
+    IF jsonb_typeof(p_records) <> 'array' THEN
+        RAISE EXCEPTION 'a chunk of uploads is a JSON array';
+    END IF;
+    IF EXISTS (SELECT 1 FROM jsonb_array_elements(p_records) r WHERE jsonb_typeof(r) <> 'object') THEN
         RAISE EXCEPTION 'an upload is a JSON object of tables';
     END IF;
-    IF jsonb_typeof(p_record->'devices') <> 'array' OR jsonb_array_length(p_record->'devices') <> 1 THEN
+    IF EXISTS (SELECT 1 FROM jsonb_array_elements(p_records) r
+                WHERE CASE WHEN jsonb_typeof(r->'devices') = 'array'
+                           THEN jsonb_array_length(r->'devices') <> 1
+                           ELSE jsonb_typeof(r->'devices') <> 'array' END) THEN
         RAISE EXCEPTION 'an upload carries exactly one devices row';
     END IF;
-    token := p_record->'devices'->0->>'warranty_token';
-    IF token IS NULL THEN
+    IF EXISTS (SELECT 1 FROM jsonb_array_elements(p_records) r WHERE r->'devices'->0->>'warranty_token' IS NULL) THEN
         RAISE EXCEPTION 'the devices row has no warranty_token';
     END IF;
-    FOR tbl, rows_ IN SELECT key, value FROM jsonb_each(p_record) LOOP
-        IF NOT EXISTS (SELECT 1 FROM np_batch_tables() b WHERE b.target = tbl) THEN
-            RAISE EXCEPTION 'an upload names a table the SHDR schema does not have';
-        END IF;
-        IF jsonb_typeof(rows_) <> 'array' THEN
-            RAISE EXCEPTION 'each table in an upload is an array of rows';
-        END IF;
-        cols := np_batch_columns(tbl);
-        SELECT k INTO bad FROM jsonb_array_elements(rows_) r, jsonb_object_keys(r) k
-         WHERE k <> ALL (cols) LIMIT 1;
-        IF bad IS NOT NULL THEN
+    IF EXISTS (SELECT 1 FROM np_chunk_tables(p_records) x
+                WHERE NOT EXISTS (SELECT 1 FROM np_batch_tables() b WHERE b.target = x.tbl)) THEN
+        RAISE EXCEPTION 'an upload names a table the SHDR schema does not have';
+    END IF;
+    IF EXISTS (SELECT 1 FROM np_chunk_tables(p_records) x WHERE jsonb_typeof(x.rows_) <> 'array') THEN
+        RAISE EXCEPTION 'each table in an upload is an array of rows';
+    END IF;
+    FOR v_tbl IN SELECT DISTINCT x.tbl FROM np_chunk_tables(p_records) x LOOP
+        cols := np_batch_columns(v_tbl);
+        IF EXISTS (SELECT 1 FROM np_chunk_tables(p_records) x, jsonb_array_elements(x.rows_) r,
+                                 jsonb_object_keys(r) AS c(name)
+                    WHERE x.tbl = v_tbl AND c.name <> ALL (cols)) THEN
             RAISE EXCEPTION 'an upload names a column its table does not have';
         END IF;
-        IF EXISTS (SELECT 1 FROM jsonb_array_elements(rows_) r WHERE r->>'warranty_token' IS DISTINCT FROM token) THEN
+        IF EXISTS (SELECT 1 FROM np_chunk_tables(p_records) x, jsonb_array_elements(x.rows_) r
+                    WHERE x.tbl = v_tbl AND r->>'warranty_token' IS DISTINCT FROM x.token) THEN
             RAISE EXCEPTION 'every row of an upload carries the upload''s warranty_token';
         END IF;
         -- A column the row leaves out takes the table's default, as an INSERT that omits it would: the base
         -- record holds each column's default expression (NULL where there is none) and the row overrides it.
-        EXECUTE format('INSERT INTO pg_temp.%1$I (%2$s, np_upload) SELECT %3$s, $1 FROM jsonb_array_elements($2) r, '
-                       'LATERAL jsonb_populate_record(%4$s, r) x',
-                       'np_in_' || tbl,
+        EXECUTE format('INSERT INTO pg_temp.%1$I (%2$s, np_upload) SELECT %3$s, $1 + x.k '
+                       'FROM np_chunk_tables($3) x, jsonb_array_elements(x.rows_) r, '
+                       'LATERAL jsonb_populate_record(%4$s, r) y WHERE x.tbl = $2',
+                       'np_in_' || v_tbl,
                        (SELECT string_agg(format('%I', c), ', ') FROM unnest(cols) c),
-                       (SELECT string_agg(format('x.%I', c), ', ') FROM unnest(cols) c),
-                       np_default_row('np_in_' || tbl))
-            USING p_upload, rows_;
+                       (SELECT string_agg(format('y.%I', c), ', ') FROM unnest(cols) c),
+                       np_default_row('np_in_' || v_tbl))
+            USING p_first, v_tbl, p_records;
     END LOOP;
 END $$;
+
+-- One upload, as upload number p_upload: the check an arriving upload gets before it is sealed.
+CREATE OR REPLACE FUNCTION np_batch_load(p_upload INT, p_record JSONB)
+RETURNS VOID LANGUAGE sql AS $$
+    SELECT np_batch_load_many(p_upload, jsonb_build_array(p_record))
+$$;
 
 -- Picks, for every key of a snapshot table, the row from the newest upload that carries it, and keeps it only
 -- if that upload is not older than the newest upload already stored for its device. Leaves the candidates in
@@ -311,10 +361,19 @@ END $$;
 -- Writes one closed month's batch from this session's input tables. Run it in the transaction that loaded them
 -- (the batch is the transaction): all or nothing, and on failure the month's sealed rows are kept for a retry.
 -- Returns one row per table: rows loaded for it, and rows written or changed.
-CREATE OR REPLACE FUNCTION np_batch_write(p_month DATE)
+-- Writes the uploads now in the input tables (one PART of the month: every upload of the devices in it), then
+-- empties the input tables for the next part. A month is written as one part (np_batch_write, below) or as several
+-- (the service, OI-FLEET-03), always in one transaction, so every row of the month still carries one xmin. The
+-- parts must split the month BY DEVICE, never by upload: every merge below is per device (the newest upload of a
+-- device wins, a resent copy is found among the device's uploads), so a device's uploads in two parts would make
+-- the result depend on which part each landed in. The service assigns devices to parts at random, afresh each
+-- month, so a part's rows, laid out together, group devices by chance and order nothing. Each part is one
+-- statement, so its time is bounded by the part's size, not the month's.
+CREATE OR REPLACE FUNCTION np_batch_write_part(p_month DATE)
 RETURNS TABLE (target TEXT, loaded BIGINT, written BIGINT)
 LANGUAGE plpgsql AS $$
 DECLARE
+    n_up   BIGINT;
     t      RECORD;
     cols   TEXT[];
     sel    TEXT;
@@ -333,20 +392,20 @@ BEGIN
         RAISE EXCEPTION 'np_batch_begin() was not called in this session';
     END IF;
     PERFORM pg_advisory_xact_lock(hashtext('np_stage'), np_month_lock_key(p_month));
-    -- Every sealed row of the month is one upload, and every upload carries one devices row: the batch must have
-    -- loaded them all, because the month's sealed rows are deleted below whether they were loaded or not.
-    IF (SELECT count(*) FROM pg_temp.np_in_devices)
-       <> (SELECT count(*) FROM np_stage.sealed s WHERE s.month = p_month) THEN
-        RAISE EXCEPTION 'the batch for month % loaded % uploads but % are sealed; nothing written',
-            p_month, (SELECT count(*) FROM pg_temp.np_in_devices),
-            (SELECT count(*) FROM np_stage.sealed s WHERE s.month = p_month);
-    END IF;
+    -- Every upload carries one devices row, so this counts the part's uploads; np_batch_finish checks the parts
+    -- together loaded every sealed row of the month.
+    SELECT count(*) INTO n_up FROM pg_temp.np_in_devices;
 
     -- Each upload's order key, and each device's newest upload already stored (taken before devices changes).
     DROP TABLE IF EXISTS pg_temp.np_uploads;
     CREATE TEMP TABLE np_uploads ON COMMIT DROP AS
         SELECT np_upload, warranty_token, session_count AS sessions, usb_c_insertion_count AS insertions
           FROM pg_temp.np_in_devices;
+    -- Every upload of a device is in one part, or the merges below would depend on which part each landed in.
+    IF EXISTS (SELECT 1 FROM pg_temp.np_uploads u JOIN pg_temp.np_batch_devices d USING (warranty_token)) THEN
+        RAISE EXCEPTION 'a device''s uploads are in two parts of the batch for month %; nothing written', p_month;
+    END IF;
+    INSERT INTO pg_temp.np_batch_devices (warranty_token) SELECT DISTINCT u.warranty_token FROM pg_temp.np_uploads u;
     DROP TABLE IF EXISTS pg_temp.np_prior;
     CREATE TEMP TABLE np_prior ON COMMIT DROP AS
         SELECT d.warranty_token, d.session_count AS sessions, d.usb_c_insertion_count AS insertions
@@ -470,7 +529,46 @@ BEGIN
         RETURN NEXT;
     END LOOP;
 
-    -- The month is written: record it, and the staged records end with this transaction.
+    -- The part is written: count it, and empty the input tables for the next part.
+    INSERT INTO pg_temp.np_batch_parts (loaded) VALUES (n_up);
+    FOR t IN SELECT b.target FROM np_batch_tables() b LOOP
+        EXECUTE format('TRUNCATE pg_temp.%I', 'np_in_' || t.target);
+    END LOOP;
+END $$;
+
+-- Ends a month's batch after its last part: refuses unless the parts loaded every sealed row of the month, then
+-- records the month as written and deletes its sealed rows, which end with this transaction.
+CREATE OR REPLACE FUNCTION np_batch_finish(p_month DATE)
+RETURNS VOID LANGUAGE plpgsql AS $$
+DECLARE
+    n_loaded BIGINT;
+    n_sealed BIGINT;
+BEGIN
+    PERFORM np_check_month(p_month);
+    IF to_regclass('pg_temp.np_batch_parts') IS NULL THEN
+        RAISE EXCEPTION 'np_batch_begin() was not called in this session';
+    END IF;
+    IF EXISTS (SELECT 1 FROM np_stage.batches b WHERE b.month = p_month) THEN
+        RAISE EXCEPTION 'the batch for month % is already written', p_month;
+    END IF;
+    PERFORM pg_advisory_xact_lock(hashtext('np_stage'), np_month_lock_key(p_month));
+    -- Every sealed row of the month is one upload: the batch must have loaded them all, because the month's sealed
+    -- rows are deleted below whether they were loaded or not. Raising here rolls back every part already written.
+    SELECT COALESCE(sum(p.loaded), 0) INTO n_loaded FROM pg_temp.np_batch_parts p;
+    SELECT count(*) INTO n_sealed FROM np_stage.sealed s WHERE s.month = p_month;
+    IF n_loaded <> n_sealed THEN
+        RAISE EXCEPTION 'the batch for month % loaded % uploads but % are sealed; nothing written',
+            p_month, n_loaded, n_sealed;
+    END IF;
     INSERT INTO np_stage.batches (month) VALUES (p_month);
     DELETE FROM np_stage.sealed s WHERE s.month = p_month;
+END $$;
+
+-- A month's batch as one part: what a caller that loaded the whole month uses (ci/test_shdr_batch_writer.py).
+CREATE OR REPLACE FUNCTION np_batch_write(p_month DATE)
+RETURNS TABLE (target TEXT, loaded BIGINT, written BIGINT)
+LANGUAGE plpgsql AS $$
+BEGIN
+    RETURN QUERY SELECT * FROM np_batch_write_part(p_month);
+    PERFORM np_batch_finish(p_month);
 END $$;
