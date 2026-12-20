@@ -7,18 +7,21 @@
 //!    loading them into this session's temporary tables (`np_batch_load`, which carry the SHDR tables' constraints and
 //!    are never written to the WAL). The record is then sealed under the month's key ([`keys`]) and stored as one row
 //!    of `np_stage.sealed`, in the same transaction. `200` means it is durable; a crash after it loses nothing.
-//! 2. **The month's batch.** Once a month has closed, one transaction opens every sealed row of it, shuffles the
-//!    uploads, loads them, and calls `np_batch_write`, which writes the month in random order, records it as written
+//! 2. **The month's batch.** Once a month has closed, one transaction writes it: the month's devices are dealt at
+//!    random into parts, and each part's sealed rows are opened a chunk at a time, loaded in random order and written
+//!    (`np_batch_write_part`); `np_batch_finish` then checks every sealed row was loaded, records the month as written
 //!    and deletes its sealed rows. Then the month's key is destroyed. All rows of a month carry one `xmin`, and their
-//!    physical order carries nothing (`infra/fleet/ingest/shdr_batch_writer.sql` has the reasoning).
+//!    physical order carries nothing (`infra/fleet/ingest/shdr_batch_writer.sql` has the reasoning). The service
+//!    holds one chunk at a time, and no statement grows with the month but `np_batch_finish`'s delete of the sealed
+//!    rows (`OI-FLEET-03`; its rate is in `NP-INFRA-001` §3.4 item 5).
 //! 3. **Start.** Every connection is checked against the deployment rules ([`settings`]) and the service refuses to run
 //!    on a server that breaks one. Keys that can open nothing are removed.
 //!
-//! **The record parser is a seam that refuses every record.** The binary format of the SHDR record the hub stages and
-//! the phone uploads is not defined anywhere (`OI-FLEET-02`), and inventing it here would be firmware design done in
-//! the wrong place. [`UndefinedFormat`] answers every upload `503`; the phone deletes its staged record only on a
-//! `2xx`, so it keeps the record and nothing is lost while the format is written. Everything after the parser is built and tested
-//! against a real PostgreSQL with a test parser (`tests/ingest.rs`).
+//! **The record** is the hub's, in the wire format `NP-FW-HUB-001` §6.12 specifies (`OI-FLEET-02`): [`record`] reads it
+//! into rows ([`record::ShdrRecord`], what the service runs). A record of a format or schema revision it does not read
+//! is answered `503`, so the phone keeps it; one of format 1 and revision G that breaks the format, or that the tables
+//! refuse, is answered `400` (`REQ-SHDR-21`, `REQ-SHDR-22`). The tests feed it records the hub's own writer produced
+//! (`common/testdata/shdr-record-golden.json`).
 //!
 //! **Only live tokens** (`REQ-SHDR-16`; `NP-INFRA-001` §3.3e (2)). Before anything else, an upload's token is checked
 //! against the warranty registry's live-token list ([`live_tokens`]): a token not on a current list is answered `410`
@@ -29,6 +32,7 @@
 
 pub mod keys;
 pub mod live_tokens;
+pub mod record;
 /// The PostgreSQL client, shared with the warranty registry (`infra/pg`).
 pub use neurone_infra_pg as pg;
 pub mod settings;
@@ -37,25 +41,35 @@ use keys::KeyStore;
 use live_tokens::{Admission, LiveTokenGate};
 use pg::{Pg, PgConfig, PgError};
 use serde_json::Value;
+use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const MAX_HEAD: usize = 8 * 1024;
 /// The gateway's own cap on a record (`infra/fleet/gateway`, `MAX_BODY`): nothing larger can reach the ingest.
 const MAX_BODY: usize = 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(30);
+/// Uploads per fetch of sealed rows and per `np_batch_load_many` call in a month's batch: the service holds one chunk
+/// of opened records at a time (about 15 MB at the worst-case record of `NP-INFRA-001` §3.4 item 5; the service peaked
+/// at 90 MB in a 30,000-upload month), and a call took about 1.7 s on the benchmark host. `UC-417`.
+const CHUNK: usize = 128;
+/// Uploads per part of a month's batch (`np_batch_write_part`, one statement each). A part's write took at most 59 s
+/// at this size on the benchmark host (`NP-INFRA-001` §3.4 item 5), a tenth of the client's 600 s wait for a statement
+/// (`infra/pg` `IO_TIMEOUT`), and stays that size however large the month is. `UC-417`.
+pub const PART_UPLOADS: usize = 10_000;
 
 /// Why a record was not turned into rows.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Refusal {
-    /// The record is not a well-formed SHDR record: answered 400.
+    /// The record is not a well-formed SHDR record of a format and schema revision this reads: answered 400.
     Malformed,
-    /// The service cannot read records yet: answered 503.
-    FormatUndefined,
+    /// The record is of a format or schema revision this does not read (`NP-FW-HUB-001` §6.12): answered 503, so the
+    /// phone keeps it for an ingest that reads it.
+    NotRead,
     // Either way the phone keeps the record: it deletes its staged record only on a 2xx (`FleetUploader.uploadStaged`)
     // and sends it again at its next connection.
 }
@@ -65,15 +79,6 @@ pub enum Refusal {
 /// every row, so a record can never be filed under another device.
 pub trait RecordParser: Send + Sync {
     fn parse(&self, record: &[u8]) -> Result<Value, Refusal>;
-}
-
-/// The only parser there is: the wire format is not defined (`OI-FLEET-02`), so every record is refused, `503`.
-pub struct UndefinedFormat;
-
-impl RecordParser for UndefinedFormat {
-    fn parse(&self, _record: &[u8]) -> Result<Value, Refusal> {
-        Err(Refusal::FormatUndefined)
-    }
 }
 
 #[derive(Default)]
@@ -91,6 +96,7 @@ pub struct Ingest {
     keys: KeyStore,
     conn: Mutex<Option<Pg>>,
     live: Option<LiveTokenGate>,
+    part_uploads: usize,
     pub counters: Counters,
 }
 
@@ -99,6 +105,10 @@ pub struct Ingest {
 pub struct Written {
     pub month: String,
     pub uploads: usize,
+    /// How many parts the month was written in (`np_batch_write_part`).
+    pub parts: usize,
+    /// The longest single statement of the batch: what the client's wait for a statement must outlast.
+    pub longest_statement: Duration,
 }
 
 fn token_ok(t: &str) -> bool {
@@ -122,7 +132,7 @@ impl Ingest {
     /// Connects, checks the server against the deployment rules, and removes keys that can open nothing.
     pub fn start(pg: PgConfig, parser: Box<dyn RecordParser>, key_dir: &str) -> Result<Ingest, String> {
         let keys = KeyStore::new(key_dir).map_err(|e| format!("{key_dir}: {e}"))?;
-        let ingest = Ingest { pg, parser, keys, conn: Mutex::new(None), live: None, counters: Counters::default() };
+        let ingest = Ingest { pg, parser, keys, conn: Mutex::new(None), live: None, part_uploads: PART_UPLOADS, counters: Counters::default() };
         let mut c = ingest.connect()?;
         let current = c.value("SELECT DATE_TRUNC('month', NOW())::date::text", &[]).map_err(err)?.unwrap_or_default();
         let written: Vec<String> = c.query("SELECT month::text FROM np_stage.batches", &[]).map_err(err)?.into_iter().filter_map(|r| r.into_iter().next().flatten()).collect();
@@ -141,6 +151,13 @@ impl Ingest {
     /// it; a test of what follows the gate may leave it out.
     pub fn with_live_tokens(mut self, gate: LiveTokenGate) -> Ingest {
         self.live = Some(gate);
+        self
+    }
+
+    /// Sets the uploads per part of a month's batch ([`PART_UPLOADS`] by default). For tests and the benchmark: a
+    /// small part makes a small month run in several parts.
+    pub fn with_part_uploads(mut self, n: usize) -> Ingest {
+        self.part_uploads = n.max(1);
         self
     }
 
@@ -179,7 +196,7 @@ impl Ingest {
                 self.counters.refused.fetch_add(1, Ordering::Relaxed);
                 return 400;
             }
-            Err(Refusal::FormatUndefined) => {
+            Err(Refusal::NotRead) => {
                 self.counters.refused.fetch_add(1, Ordering::Relaxed);
                 return 503;
             }
@@ -259,39 +276,143 @@ impl Ingest {
             .collect();
         let mut out = vec![];
         for m in months {
-            let n = self.write_month(&mut c, &m).map_err(|e| format!("month {m}: {e}"))?;
+            let w = self.write_month(&mut c, &m).map_err(|e| format!("month {m}: {e}"))?;
             self.keys.destroy(&m)?;
-            out.push(Written { month: m, uploads: n });
+            out.push(w);
         }
         Ok(out)
     }
 
-    fn write_month(&self, c: &mut Pg, month: &str) -> Result<usize, String> {
+    /// One month's batch, in one transaction. It never holds the month: it lists the sealed rows' identities, then
+    /// passes over them twice a chunk at a time. Pass 1 opens each record only to learn its device, and deals the
+    /// devices at random into parts of about `part_uploads` uploads, every upload of a device in one part. Pass 2 takes
+    /// the parts in turn: shuffles the part's rows, loads them a chunk per call, and writes the part
+    /// (`np_batch_write_part`). Then `np_batch_finish` checks every sealed row was loaded, records the month and
+    /// deletes its sealed rows. Memory is one chunk, and every statement but that last delete is bounded by a chunk or
+    /// a part, not by the month (`OI-FLEET-03`).
+    fn write_month(&self, c: &mut Pg, month: &str) -> Result<Written, String> {
         let key = self.keys.key(month, false)?;
+        let mut t = Timed::default();
         c.exec("BEGIN", &[]).map_err(err)?;
-        let result = (|| -> Result<usize, String> {
-            c.exec("SELECT np_batch_begin()", &[]).map_err(err)?;
-            let sealed = c.query("SELECT encode(s, 'hex') FROM np_batch_open($1::date) s", &[Some(month)]).map_err(err)?;
-            // Every row must open: a row that does not (a wrong key, an edited row) stops the month rather than being
-            // dropped, because the batch deletes every sealed row of the month.
-            let mut records = Vec::with_capacity(sealed.len());
-            for r in sealed {
-                let bytes = keys::unhex(r.into_iter().next().flatten().as_deref().unwrap_or("")).ok_or("a sealed row is not hex")?;
-                records.push(keys::open(&key, month, &bytes)?);
+        let result = (|| -> Result<(usize, usize), String> {
+            t.query(c, "SELECT np_batch_begin()", &[])?;
+            let ids: Vec<String> = t
+                .query(c, "SELECT np_batch_ids($1::date)", &[Some(month)])?
+                .into_iter()
+                .filter_map(|r| r.into_iter().next().flatten())
+                .collect();
+            let fetch = |t: &mut Timed, c: &mut Pg, chunk: &[String]| fetch_open(t, c, &key, month, chunk);
+
+            // Pass 1: which device each upload is from.
+            let mut by_device: HashMap<String, Vec<String>> = HashMap::new();
+            for chunk in ids.chunks(CHUNK) {
+                for (id, rec) in fetch(&mut t, c, chunk)? {
+                    by_device.entry(device_of(&rec)?.to_string()).or_default().push(id);
+                }
             }
-            shuffle(&mut records);
-            for (i, rec) in records.iter().enumerate() {
-                c.exec("SELECT np_batch_load($1::int, $2::jsonb)", &[Some(&i.to_string()), Some(rec)]).map_err(err)?;
+            let mut devices: Vec<Vec<String>> = by_device.into_values().collect();
+            shuffle(&mut devices);
+            let mut parts: Vec<Vec<String>> = vec![];
+            let mut part: Vec<String> = vec![];
+            for d in devices {
+                if !part.is_empty() && part.len() + d.len() > self.part_uploads {
+                    parts.push(std::mem::take(&mut part));
+                }
+                part.extend(d);
             }
-            c.exec("SELECT count(*) FROM np_batch_write($1::date)", &[Some(month)]).map_err(err)?;
+            if !part.is_empty() {
+                parts.push(part);
+            }
+
+            // Pass 2: each part loaded in random order and written.
+            let mut next = 0usize;
+            let n_parts = parts.len();
+            for mut part in parts {
+                shuffle(&mut part);
+                for chunk in part.chunks(CHUNK) {
+                    let mut opened = fetch(&mut t, c, chunk)?;
+                    let mut array = String::from("[");
+                    for (i, id) in chunk.iter().enumerate() {
+                        if i > 0 {
+                            array.push(',');
+                        }
+                        array.push_str(&opened.remove(id).ok_or("a sealed row of the month was not found")?);
+                    }
+                    array.push(']');
+                    t.query(c, "SELECT np_batch_load_many($1::int, $2::jsonb)", &[Some(&next.to_string()), Some(&array)])?;
+                    next += chunk.len();
+                }
+                t.query(c, "SELECT count(*) FROM np_batch_write_part($1::date)", &[Some(month)])?;
+            }
+            t.query(c, "SELECT np_batch_finish($1::date)", &[Some(month)])?;
             c.exec("COMMIT", &[]).map_err(err)?;
-            Ok(records.len())
+            Ok((next, n_parts))
         })();
-        if result.is_err() {
-            let _ = c.exec("ROLLBACK", &[]);
+        match result {
+            Ok((uploads, parts)) => Ok(Written { month: month.to_string(), uploads, parts, longest_statement: t.longest }),
+            Err(e) => {
+                let _ = c.exec("ROLLBACK", &[]);
+                Err(e)
+            }
         }
-        result
     }
+}
+
+/// Runs statements and keeps the longest one's time.
+#[derive(Default)]
+struct Timed {
+    longest: Duration,
+}
+
+impl Timed {
+    fn query(&mut self, c: &mut Pg, sql: &str, params: &[Option<&str>]) -> Result<Vec<pg::Row>, String> {
+        let start = Instant::now();
+        let rows = c.query(sql, params).map_err(err)?;
+        self.longest = self.longest.max(start.elapsed());
+        Ok(rows)
+    }
+}
+
+/// Fetches a chunk of the month's sealed rows by identity and opens each, keyed by identity. Every row must open: a
+/// row that does not (a wrong key, an edited row) stops the month rather than being dropped, because the batch
+/// deletes every sealed row of the month.
+fn fetch_open(t: &mut Timed, c: &mut Pg, key: &[u8], month: &str, chunk: &[String]) -> Result<HashMap<String, String>, String> {
+    let rows = t.query(c, "SELECT id, encode(sealed, 'hex') FROM np_batch_fetch($1::date, $2::text[])", &[Some(month), Some(&tid_array(chunk))])?;
+    let mut out = HashMap::with_capacity(rows.len());
+    for r in rows {
+        let mut r = r.into_iter();
+        let id = r.next().flatten().ok_or("a sealed row has no identity")?;
+        let bytes = keys::unhex(r.next().flatten().as_deref().unwrap_or("")).ok_or("a sealed row is not hex")?;
+        out.insert(id, keys::open(key, month, &bytes)?);
+    }
+    if out.len() != chunk.len() {
+        return Err("a sealed row of the month was not found".into());
+    }
+    Ok(out)
+}
+
+/// The device an opened record is from: the service wrote the header's token into every row before sealing it, and
+/// `np_batch_load` refused the record unless every row carried the same one, so the first is the device's.
+fn device_of(record: &str) -> Result<&str, String> {
+    const KEY: &str = "\"warranty_token\":\"";
+    let start = record.find(KEY).ok_or("an opened record names no device")? + KEY.len();
+    let len = record[start..].find('"').ok_or("an opened record names no device")?;
+    Ok(&record[start..start + len])
+}
+
+/// A PostgreSQL text[] literal of ctids, each quoted (a ctid is `(block,offset)`).
+fn tid_array(ids: &[String]) -> String {
+    let mut s = String::from("{");
+    for (i, id) in ids.iter().enumerate() {
+        if i > 0 {
+            s.push(',');
+        }
+        s.push('"');
+        s.push_str(id);
+        s.push('"');
+    }
+    s.push('}');
+    s
 }
 
 // ── HTTP ────────────────────────────────────────────────────────────────────────────────────────────────────────────

@@ -4,9 +4,9 @@
 
 **Document:** NP-SES-PWR-001
 
-**Revision:** 9
+**Revision:** 10
 
-**Date:** 2026-12-11
+**Date:** 2026-12-15
 
 **Status:** DRAFT — design study; not a tooling or release baseline. Every figure is derived from the cited specifications and from the authored protocol files; none is measured. See §7 (Decisions) and §8 (Open Items).
 
@@ -16,7 +16,7 @@
 
 **Approved By:** — (pending design review)
 
-**References:** NP-HW-HEXTILE-001 Rev 7 (§4.2 emitter allocation, §4.3 irradiance, §8.1 VLED rail, §9 concurrency ceiling, `OI-HEXTILE-09`/`-20`/`-21`); NP-PWR-BUDGET-001 Rev 2 (§3.4 efficacy floor, §3.5 full-population bound, §3.6 whole-vault mode, §3.7 irradiance vs total output, D-4); NP-NPPS-REF-001 (§4.1 `pbm_transcranial`, §5 intervals, §6 composite); NP-HEX-ZM-001 (§3 lattice, §4b wire format); NP-OPT-PSF-001 Rev 1 (§3.2 cortical PSF); `protocols/predefined/00-zones.npps` (ZONE-1); `docs/pbm_neuro_protocols.md` (evidence band); CLAUDE.md §3 (modality stack), §4.5 (power)
+**References:** [NP-HW-HEXTILE-001](np_hw_hextile_001.md) Rev 7 (§4.2 emitter allocation, §4.3 irradiance, §8.1 VLED rail, §9 concurrency ceiling, `OI-HEXTILE-09`/`-20`/`-21`); [NP-PWR-BUDGET-001](np_pwr_budget_001.md) Rev 2 (§3.4 efficacy floor, §3.5 full-population bound, §3.6 whole-vault mode, §3.7 irradiance vs total output, D-4); [NP-NPPS-REF-001](np_npps_ref_001.md) (§4.1 `pbm_transcranial`, §5 intervals, §6 composite); [NP-HEX-ZM-001](np_hex_zm_001.md) (§3 lattice, §4b wire format); [NP-OPT-PSF-001](np_opt_psf_001.md) Rev 1 (§3.2 cortical PSF); `protocols/predefined/00-zones.npps` (ZONE-1); [`docs/pbm_neuro_protocols.md`](pbm_neuro_protocols.md) (evidence band); [CLAUDE.md](../CLAUDE.md) §3 (modality stack), §4.5 (power)
 
 **Related Issues:** PR #284
 
@@ -36,9 +36,9 @@
 >
 > `NP-HW-HEXTILE-001` §9 derives a concurrency ceiling of *"roughly six tiles… not eighty"* and raises **`OI-HEXTILE-09`**: nothing in the delivered v2 wire format prevents a protocol commanding more. That is stated as a *hypothetical gap*. This document asks whether it is an actual one, by running the arithmetic over the **authored protocol library** rather than over an imagined worst case.
 >
-> **It is.** Of 22 predefined protocols with a deliverable `pbm_transcranial` block, **2 fit the power envelope as authored**, 19 exceed it — by 1.03× to 40× — and 1 is indeterminate because its sockets are operator-selected. A 23rd, the pediatric autism protocol, is refused outright (850 nm). **Every one of them compiles clean today**, apart from the 1064 nm irradiance refusals: `app/web/src/lib/hubCompiler.ts` contains no power or budget check of any kind.
+> **It is.** Of 22 predefined protocols with a deliverable `pbm_transcranial` block, **2 fit the power envelope as authored**, 19 exceed it — by 1.03× to 40× — and 1 is indeterminate because its sockets are operator-selected. A 23rd, the pediatric autism protocol, is refused outright (850 nm). **Every one of them compiles clean today**, apart from the 1064 nm [irradiance](GLOSSARY.md#irradiance) refusals: `app/web/src/lib/hubCompiler.ts` contains no power or budget check of any kind.
 >
-> **The second finding is larger than the first, and it is not a power finding.** The reason most protocols are over budget is that they target **lobe-scale zones where their own cited evidence specifies electrode-scale sites** — the Cassano depression protocol irradiates 37 sockets in service of a *bilateral DLPFC (F3/F4)* indication. That is a clinical-validity defect that happens to show up as a power number, and fixing it is a data edit, not a hardware change. It is filed separately (§8, `OI-SESPWR-01`) so it is not mistaken for a power-budget item.
+> **The second finding is larger than the first, and it is not a power finding.** The reason most protocols are over budget is that they target **lobe-scale zones where their own cited evidence specifies electrode-scale sites** — the Cassano depression protocol irradiates 37 sockets in service of a *bilateral [DLPFC](GLOSSARY.md#dlpfc) (F3/F4)* indication. That is a clinical-validity defect that happens to show up as a power number, and fixing it is a data edit, not a hardware change. It is filed separately (§8, `OI-SESPWR-01`) so it is not mistaken for a power-budget item.
 >
 > **This document does not change any protocol.** It measures, and routes.
 
@@ -52,28 +52,28 @@
 
 | `wavelength` | Allocation | Per tile |
 |---|---|---|
-| `660_808nm` | 45 + 45 (T1-A) | **25.0 W** |
+| `660_808nm` | 45 + 45 ([T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d)) | **25.0 W** |
 | `660_808_1064nm` | 30 + 30 + 30 (T1-C) | 22.95 W |
 | `1064nm` | 30 (T1-C, CH_C only) | 6.3 W |
 
 Scaled by each protocol's own `intensity`, then by `duty_cycle` for pulsed modes. **Available to emitters: 40 W** — the R-10 envelope (45–50 W) less `NP-HW-HEXTILE-001` §9.1's ~6–8 W non-PBM overhead.
 
-**Three inherited uncertainties, stated so no figure here is quoted as settled.** Every number inherits `OI-HEXTILE-02` (no emitter is selected; the V_f and flux figures are design targets), `OI-HEXTILE-20` (whether R-5's 600 mW/cm² aggregate ceiling makes the 25.0 W two-channel peak unreachable — if it does, every two-channel figure here falls ~25 %), and the **PROVISIONAL** status of the 80-socket lattice pending REG-1/ACT-1. **None of the three changes the conclusion for 17 of the 19 over-budget rows**, whose margins run from 1.7× to 40×. **Two are marginal and the uncertainties could flip them:** Cassano (1.03×) and TBI (1.2×). Both are single-channel CW protocols, so `OI-HEXTILE-20` does not reach them, but the 403 mW/cm² anchor and `OI-HEXTILE-02` do.
+**Three inherited uncertainties, stated so no figure here is quoted as settled.** Every number inherits `OI-HEXTILE-02` (no emitter is selected; the V_f and flux figures are design targets), `OI-HEXTILE-20` (whether R-5's 600 mW/cm² aggregate ceiling makes the 25.0 W two-channel peak unreachable — if it does, every two-channel figure here falls ~25 %), and the **[PROVISIONAL](GLOSSARY.md#provisional-placeholder-uncalibrated-unvalidated)** status of the 80-socket lattice pending [REG-1](GLOSSARY.md#reg-1)/ACT-1. **None of the three changes the conclusion for 17 of the 19 over-budget rows**, whose margins run from 1.7× to 40×. **Two are marginal and the uncertainties could flip them:** Cassano (1.03×) and [TBI](GLOSSARY.md#tbi) (1.2×). Both are single-channel [CW](GLOSSARY.md#cw) protocols, so `OI-HEXTILE-20` does not reach them, but the 403 mW/cm² anchor and `OI-HEXTILE-02` do.
 
 ## 2. Result 1 — the library against the envelope
 
 | Protocol | Sockets | W/tile | Needs | Max concurrent | Over by |
 |---|---|---|---|---|---|
 | Vascular Baseline | 80 | 20.0 | **1,600 W** | 2 | **40×** |
-| PBM — Alzheimer's 1064 nm *(1064 nm, capped at CH_C's 28 mW/cm²)* | 71 | 6.3 | 447 W | 6 | 11× |
+| [PBM](GLOSSARY.md#pbm) — Alzheimer's 1064 nm *(1064 nm, capped at CH_C's 28 mW/cm²)* | 71 | 6.3 | 447 W | 6 | 11× |
 | Focus Prime | 80 | 5.0 | 400 W | 8 | 10× |
-| Alpha Calm · Full T1 Immersive | 80 | 4.7 | 375 W | 8 | 9× |
+| Alpha Calm · Full [T1](GLOSSARY.md#t1) Immersive | 80 | 4.7 | 375 W | 8 | 9× |
 | Gamma Focus | 71 | 5.0 | 355 W | 8 | 9× |
 | Flow State | 70 | 5.0 | 340 W | 8 | 9× |
 | Gamma + Theta Coupled | 70 | 4.7 | 318 W | 8 | 8× |
 | PBM — Alzheimer's (Chun 2026) | 71 | 2.3 | 165 W | 17 | 4× |
 | PBM — Anxiety (Wang 2023) | 17 | 9.6 | 163 W | 4 | 4× |
-| ADHD Focus | 37 | 4.4 | 162 W | 9 | 4× |
+| [ADHD](GLOSSARY.md#adhd) Focus | 37 | 4.4 | 162 W | 9 | 4× |
 | PBM — Depression (Schiffer 2009) | 20 | 7.8 | 155 W | 5 | 4× |
 | Anxiety Relief | 37 | 4.1 | 150 W | 9 | 4× |
 | Deep Sleep | 33 | 3.8 | 124 W | 10 | 3× |
@@ -109,12 +109,12 @@ This is the finding with the widest consequences, and it validates `NP-PWR-BUDGE
 Worth separating, because the intuitive diagnosis — *too many sockets* — is right for one group and wrong for the other:
 
 - **Pulsed protocols fail on socket count.** At 25 % duty they draw 3.8–6.3 W/tile, so 8–10 could run; they are authored against 33–80. The fix is scope (§3), not power.
-- **High-irradiance CW protocols fail on per-tile draw.** With no duty cycle to average the draw down, one tile at 322 mW/cm² CW is 20 W — **half the entire emitter budget**. Three protocols (Vascular Baseline, Wang, Schiffer) are in this group, at 20.0, 9.6 and 7.8 W/tile.
+- **High-irradiance CW protocols fail on per-tile draw.** With no [duty cycle](GLOSSARY.md#duty-cycle) to average the draw down, one tile at 322 mW/cm² CW is 20 W — **half the entire emitter budget**. Three protocols (Vascular Baseline, Wang, Schiffer) are in this group, at 20.0, 9.6 and 7.8 W/tile.
 - **Rev 1 said CW is always 12.5–20 W. That was an artefact of one percentage for every protocol.** The CW trials the library now follows state irradiances from 22 to 310 mW/cm², and the low-irradiance ones (Naeser 22, Maiello 30, Cassano 36) draw 0.7–1.1 W/tile, so their draw is small and only their socket count is a problem.
 
 ### 2.3 A separate compliance question the audit surfaced
 
-`Vascular Baseline` states **322 mW/cm² CW at both 660 and 808 nm** (its former 80 % restated against 403 mW/cm², register row UC-064). Against the weighted-sum rule of CLAUDE.md §3 (Σ Ēᵢ / (200 × C_A(λᵢ)) ≤ 1) that is 322/200 = 1.6 on the 660 nm block alone, before the 808 nm term. **The 400 mW/cm² peak is not breached, and the validator now checks it directly; the average term is a different ceiling and nothing in the app checks it** (`OI-HEXTILE-30`, `OI-HEXTILE-31`).
+`Vascular Baseline` states **322 mW/cm² CW at both 660 and 808 nm** (its former 80 % restated against 403 mW/cm², register row UC-064). Against the weighted-sum rule of CLAUDE.md §3 (Σ Ēᵢ / (200 × [C_A](GLOSSARY.md#c_a)(λᵢ)) ≤ 1) that is 322/200 = 1.6 on the 660 nm block alone, before the 808 nm term. **The 400 mW/cm² peak is not breached, and the validator now checks it directly; the average term is a different ceiling and nothing in the app checks it** (`OI-HEXTILE-30`, `OI-HEXTILE-31`).
 
 **Stated as a question, not a defect.** The figure is a conversion, not an authored dose: if the preset's owner chooses a lower irradiance the question disappears. Until then, `hubCompiler.ts` caps duty at 25 % (`dutyReg`, 0x32) **[2026-11-11: the compiler, now `common/npps-core`, refuses a duty above 25 % and no longer caps it, so a CW block, this preset included, does not compile until `OI-HEXTILE-31` (`NP-NPPS-REF-001` `REQ-NPPS-33`). The question below stands for the day CW compiles again]** and applies no mode-dependent CW clamp, and no such clamp was found in firmware on the searches run for this document. That is not proof of absence. If the clamp exists the audit's CW rows overstate draw; if it does not, this is a breach of the average term independent of power. ~~**`OI-SESPWR-02` — verify before either reading is relied on.**~~ **`OI-SESPWR-02` answered Rev 9: no clamp exists, and none may (`CLAUDE.md` §3).** The compiler and the hub refuse every duty above 25 % (`REQ-FWHUB-78` (d), (e)), CW included, so this preset cannot run; when `OI-HEXTILE-31` lifts that refusal, its pre-signing check refuses the preset on the average term instead (§8). Schiffer (250) and Wang (310) are CW at 808 nm, inside that channel's ≈ 329 average limit, and are refused today for a different reason (§2.4's duty cap and `OI-HEXTILE-30`).
 
@@ -149,9 +149,9 @@ The zone vocabulary in `protocols/predefined/00-zones.npps` offers 15 zones, of 
 
 > **Re-cut 2026-09-29.** `Frontal Right (excl. midline)` is now `Frontal Right` minus its x = 0 sockets: **17 sockets, ~236 cm²** (was 8, ~111 cm²). The old 8-socket list came from a retired row numbering that dropped the sign of x, and four of its sockets were left-hemisphere. `scripts/sync-socket-map.ts` now enforces parent-minus-midline for every "(excl. midline)" zone. The §2 and §4.1 rows for the 1064 nm protocol (now `04-memory-boost`) were computed on the 8-socket zone and are **stale**. They are marked in place, not recomputed; at 17 sockets the draw more than doubles.
 
-**There is no DLPFC zone, no F3/F4 zone, and no zone corresponding to any single 10-20 site.** The finest frontal targeting available is a 20-socket half-lobe (17 without its midline sockets, the zone `clinical-05-pbm-anxiety-wang` uses since 2026-09-29).
+**There is no DLPFC zone, no F3/F4 zone, and no zone corresponding to any single [10-20](GLOSSARY.md#10-20-system) site.** The finest frontal targeting available is a 20-socket half-lobe (17 without its midline sockets, the zone `clinical-05-pbm-anxiety-wang` uses since 2026-09-29).
 
-Against that, `docs/pbm_neuro_protocols.md` MASTER SUMMARY specifies sites at 10-20 resolution — *"Bilateral DLPFC (F3/F4)"* for depression, *"Right (or bilateral) PFC"* for cognitive enhancement, *"Prefrontal (F3/F4)"* for MCI. `clinical-04-pbm-depression-cassano.npps` targets `["Frontal Left", "Frontal Right"]` for *bilateral DLPFC* — **37 sockets, ~9× the area its indication names.**
+Against that, `docs/pbm_neuro_protocols.md` MASTER SUMMARY specifies sites at 10-20 resolution — *"Bilateral DLPFC (F3/F4)"* for depression, *"Right (or bilateral) PFC"* for cognitive enhancement, *"Prefrontal (F3/F4)"* for [MCI](GLOSSARY.md#mci). `clinical-04-pbm-depression-cassano.npps` targets `["Frontal Left", "Frontal Right"]` for *bilateral DLPFC* — **37 sockets, ~9× the area its indication names.**
 
 **Three consequences, in increasing order of seriousness:**
 
@@ -159,7 +159,7 @@ Against that, `docs/pbm_neuro_protocols.md` MASTER SUMMARY specifies sites at 10
 2. **Dose distribution.** Irradiating the whole frontal lobe to deliver a DLPFC dose does not merely waste energy; it delivers the protocol's dose to tissue the evidence never studied, and — under a fixed power budget — **less** dose to the target than a focused montage would.
 3. **Claim integrity.** A protocol titled *DLPFC* that irradiates the frontal lobe cannot support a DLPFC claim. `clinical-09-pbm-stroke-rehab.npps` already recognises exactly this hazard in its own comments — *"Whole-head irradiation is NOT the evidence target and would silently substitute the wrong dose distribution"* — and resolves it with `zones: clinician_selected`. **That reasoning was applied to one protocol and not to the rest.**
 
-**Is finer targeting even meaningful?** Yes, but with a floor. `NP-OPT-PSF-001` §3.2 gives one 40 mm tile a **40.0 mm FWHM at cortex**, so a tile is approximately the resolution unit — targeting *below* one tile buys nothing, and targeting a lobe when the evidence says one electrode wastes ~9 of them. A DLPFC zone of 2 sockets per hemisphere is both physically meaningful and evidence-faithful. **`OI-SESPWR-01`** — and it needs REG-1 to fix socket-to-10-20 registration before the membership can be authored with confidence, which is the honest reason it is not done in this document.
+**Is finer targeting even meaningful?** Yes, but with a floor. `NP-OPT-PSF-001` §3.2 gives one 40 mm tile a **40.0 mm [FWHM](GLOSSARY.md#fwhm) at cortex**, so a tile is approximately the resolution unit — targeting *below* one tile buys nothing, and targeting a lobe when the evidence says one electrode wastes ~9 of them. A DLPFC zone of 2 sockets per hemisphere is both physically meaningful and evidence-faithful. **`OI-SESPWR-01`** — and it needs REG-1 to fix socket-to-10-20 registration before the membership can be authored with confidence, which is the honest reason it is not done in this document.
 
 ## 4. Result 3 — what cascading can and cannot rescue
 
@@ -187,20 +187,20 @@ Cascading — rotating through socket groups over time — **preserves total del
 
 ### 4.2 What survives cascading, and why
 
-**Dose-driven, non-rhythmic protocols survive** — Vascular Baseline, the 1064 nm protocols, the depression and anxiety trials, MCI. Photochemical response (CCO absorption, NO release) integrates over minutes, so if the rotation period is short relative to that integration time the tissue cannot distinguish time-multiplexed delivery from continuous delivery at the duty-averaged irradiance.
+**Dose-driven, non-rhythmic protocols survive** — Vascular Baseline, the 1064 nm protocols, the depression and anxiety trials, MCI. Photochemical response ([CCO](GLOSSARY.md#cytochrome-c-oxidase) absorption, NO release) integrates over minutes, so if the rotation period is short relative to that integration time the tissue cannot distinguish time-multiplexed delivery from continuous delivery at the duty-averaged irradiance.
 
 **Fast cascading is the same thing as `NP-PWR-BUDGET-001` §3.6's whole-vault mode**, expressed in the time domain rather than the current domain. Rotating 10 groups at 1 Hz and lighting all 80 tiles at 10 % drive deliver the same average irradiance to the same tissue. **This is worth stating explicitly because the two proposals look unrelated and are one mechanism.** It also inherits §3.6's honest limit: at whole-vault average irradiance the dose falls below the efficacy threshold unless the session is extended, which is §4.1's table again.
 
 ### 4.3 What cascading breaks — and it is the Grade A protocols
 
-**Every 40 Hz entrainment protocol is invalidated by cascading**, not merely degraded: Alzheimer's (Grade A: Chun, Woźniak-Mitał), Gamma Focus, Gamma + Theta Coupled, Autism (Grade B; refused today), Full T1 Immersive.
+**Every 40 Hz [entrainment](GLOSSARY.md#entrainment) protocol is invalidated by cascading**, not merely degraded: Alzheimer's (Grade A: Chun, Woźniak-Mitał), Gamma Focus, Gamma + Theta Coupled, Autism (Grade B; refused today), Full T1 Immersive.
 
 The mechanism those protocols claim is **network-wide coherent rhythmic drive** — the gamma-entrainment rationale they cite by name, and the basis of the Grade A evidence. Sequentially flashing 40 Hz at region 1, then region 2, then region 3 is not whole-head 40 Hz stimulation; it is a different intervention, with a different temporal structure, and no evidence base. **Cascading such a protocol would preserve its J/cm² and silently destroy the thing being claimed** — which is the same failure `clinical-09` names for whole-head substitution, in the time domain instead of the spatial one.
 
 **Two further classes degrade:**
 
 - **Closed-loop EEG-adaptive protocols** adapt to a global brain state. If 1/10 of the head is lit at any instant, the loop regulates against a signal it is largely not driving.
-- **Multi-modal phase-locked protocols.** `15-full-t1-immersive.npps` runs PBM, audio and tACS **all at 40 Hz** (its 40 Hz visual block was removed on 2026-11-26: the goggles refuse photic driving at 1–65 Hz until the Oz detector exists, `OI-NPPS-LIMITS-01`; the lower edge moved from 3 Hz on 2026-11-29, `OI-FWHUB-38`, and the upper from 60 Hz on 2026-12-07, `OI-FWHUB-40`). Cascading the PBM breaks the cross-modal phase relationship that is the protocol's entire premise.
+- **Multi-modal phase-locked protocols.** `15-full-t1-immersive.npps` runs PBM, audio and [tACS](GLOSSARY.md#tacs) **all at 40 Hz** (its 40 Hz visual block was removed on 2026-11-26: the goggles refuse photic driving at 1–65 Hz until the [Oz](GLOSSARY.md#oz) detector exists, `OI-NPPS-LIMITS-01`; the lower edge moved from 3 Hz on 2026-11-29, `OI-FWHUB-38`, and the upper from 60 Hz on 2026-12-07, `OI-FWHUB-40`). Cascading the PBM breaks the cross-modal phase relationship that is the protocol's entire premise.
 
 **Consequence: cascading needs a per-protocol declaration of whether time-multiplexing is admissible**, and it must default to *no*. A cascade primitive without that field is a mechanism for silently invalidating the strongest protocols in the library. **`OI-SESPWR-04`.**
 
@@ -223,8 +223,8 @@ So cascading is *expressible* but not *authorable at scale*, and nothing in the 
 | 1 | **Author evidence-faithful zones** (`OI-SESPWR-01`) | Data edit to `00-zones.npps`; gated on REG-1 | Removes most of the over-budget condition **and** corrects a claim-integrity defect. Cassano 41 W → ~4 W |
 | 2 | **Resolve `frequency: 0Hz` + `duty_cycle`** (`OI-SESPWR-03`) | Spec sentence + compiler check | Removes a 4× uncertainty on a fifth of the library |
 | 3 | ~~**Verify the CW intensity ceiling**~~ (`OI-SESPWR-02`, answered Rev 9: no clamp; every duty above 25 % is refused until `OI-HEXTILE-31`) | Firmware read | R-4 compliance, independent of power |
-| 4 | **Build the governor in watts** (`OI-HEXTILE-09`) | Compiler + session runner | Makes the remaining condition *detectable* rather than silent |
-| 5 | **Then cascade the residue** (`OI-SESPWR-04`) | New NPPS primitive + firmware | Only for protocols that declare time-multiplexing admissible — which excludes every entrainment protocol |
+| 4 | **Build the governor in watts** (`OI-HEXTILE-09`) | Compiler + [session runner](GLOSSARY.md#session-runner) | Makes the remaining condition *detectable* rather than silent |
+| 5 | **Then cascade the residue** (`OI-SESPWR-04`) | New [NPPS](GLOSSARY.md#npps) primitive + firmware | Only for protocols that declare time-multiplexing admissible — which excludes every entrainment protocol |
 
 **Steps 1–3 are prerequisites for 4, not parallel to it.** A governor built against the current library would reject 19 of 22 protocols, and the correct response to most of those rejections is to fix the protocol, not to cascade it.
 
@@ -252,7 +252,7 @@ Recorded so they can be challenged individually. None is locked; all are proposa
 | ~~**OI-SESPWR-03**~~ | **CLOSED Rev 2 (2026-10-04).** Resolved by rejection: `frequency: 0` with a duty other than 100 % is a parse error (`NP-NPPS-REF-001` Rev 18 §4.1; `nppsParser.ts`, tests in `npps.test.ts`). Six library protocols re-authored as CW; the validator's 25 % duty cap refuses them until `OI-HEXTILE-31`. *Original:* **Define `frequency: 0Hz` combined with `duty_cycle:` — or reject it.** Four protocols set both; `NP-NPPS-REF-001` §4.1 says `frequency: 0` selects CW and CW is 100 % duty. `hubCompiler.ts` emits `freqCode` and `dutyReg` independently. **A 4× swing in the power budget of a fifth of the library rests on the answer** (§2.4). Preferred resolution: make it a parser error, so the author states which they mean | NPPS spec + compiler. **Blocks `OI-HEXTILE-09`** — a governor cannot be written against an undefined input |
 | **OI-SESPWR-04** | **A cascade primitive needs a per-protocol admissibility declaration, defaulting to *not admissible*.** Cascading preserves dose but destroys the network-wide rhythmic drive that every 40 Hz entrainment protocol claims (§4.3), including the Grade A Alzheimer's protocol; it also breaks closed-loop adaptation and the cross-modal 40 Hz phase-lock in `15-full-t1-immersive`. **A zone-rotation primitive without this field is a mechanism for silently invalidating the strongest protocols in the library.** Zone rotation inside `pbm_transcranial` does not exist today; `composite` + `sequential` can emulate it at N× the authoring cost (§4.4) | NPPS spec + session runner. **Sequence after `OI-SESPWR-01`** — most of the residue disappears once scope is corrected |
 | **OI-SESPWR-05** | **Wire `--strict` into CI once `OI-SESPWR-01..03` land**, and decide what the gate does about protocols that are legitimately operator-scoped (`clinician_selected`), which the audit can only mark indeterminate | Systems + CI. Follows D-2 |
-| **OI-SESPWR-06** | **`clinical-03-pbm-alzheimers-1064.npps` states an irradiance its hardware does not produce.** Since Rev 18 it states 100 mW/cm² (the low end of §1's band), and the compiler refuses it; before that its comment claimed *"~0.10 W/cm² average"*. `NP-HW-HEXTILE-001` §4.3.2 gives CH_C **28 mW/cm² peak** on a T1-C tile — ~7 mW/cm² at the 25 % firmware duty cap, a ~14× discrepancy with the old comment and 3.6× short of today's 100 mW/cm² peak. The 0.10 W/cm² figure may be inherited from the **retired** 5-zone-module design (150 × 1064 nm emitters per module) rather than from the hex tile. **Reconcile with `OI-HEXTILE-21`**, which establishes the underlying η_wp ≈ 4.8 % wall | Protocol authoring + `NP-FW-PBM1064-001`. **Do not make 1064 nm dose claims until reconciled** |
+| **OI-SESPWR-06** | **`clinical-03-pbm-alzheimers-1064.npps` states an irradiance its hardware does not produce.** Since Rev 18 it states 100 mW/cm² (the low end of §1's band), and the compiler refuses it; before that its comment claimed *"~0.10 W/cm² average"*. `NP-HW-HEXTILE-001` §4.3.2 gives CH_C **28 mW/cm² peak** on a T1-C tile — ~7 mW/cm² at the 25 % firmware duty cap, a ~14× discrepancy with the old comment and 3.6× short of today's 100 mW/cm² peak. The 0.10 W/cm² figure may be inherited from the **retired** 5-zone-module design (150 × 1064 nm emitters per module) rather than from the [hex tile](GLOSSARY.md#zone-module). **Reconcile with `OI-HEXTILE-21`**, which establishes the underlying η_wp ≈ 4.8 % wall | Protocol authoring + `NP-FW-PBM1064-001`. **Do not make 1064 nm dose claims until reconciled** |
 
 ## Revision history
 
@@ -267,3 +267,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 7 | 2026-12-06 | NeurOne Software Engineering | **References: the hub compiler is now `common/lib/hubCompiler.ts` (moved from `app/web/src/lib/`, `OI-UI-KMP-05`).** |
 | 8 | 2026-12-07 | NeurOne Software Engineering | **§4.3: the goggles refuse photic driving at 1–65 Hz (the upper edge moved from 60 Hz on 2026-12-07, OI-FWHUB-40). No power figure changes.** |
 | 9 | 2026-12-11 | NeurOne Software Engineering | **§8: `OI-SESPWR-02` CLOSED as answered. No mode-dependent CW clamp exists and none may (`CLAUDE.md` §3); a CW block is 100 % duty, and the compiler (`duty_reg`) and the hub (`np_mod_pbm.c`, `REQ-FWHUB-78` (d), (e)) refuse every duty above 25 %, so `Vascular Baseline` cannot run until `OI-HEXTILE-31`, whose pre-signing check then refuses it on the average term. §2.3 and §5 step 3 record the answer.** |
+| 10 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

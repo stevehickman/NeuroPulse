@@ -2,7 +2,7 @@
 
 **Status:** DRAFT, not sent.
 
-**From:** a Claude Code session working for the principal.
+**From:** a Claude Code session working for [the principal](../GLOSSARY.md#the-principal).
 
 **To:** the principal, with
 Software (the shared core and the apps) and FW Hub. No addressee is named.
@@ -26,7 +26,7 @@ The helmet answers an upload on the `UPLOAD_CHECK` characteristic (`firmware/hub
 |---|---|
 | 0 | status: none, accepted, refused, pending |
 | 1 | reason: 0, or the refusal's `np_hub_status_t` as a positive number |
-| 2 to 33 | SHA-256 of the bytes the helmet received |
+| 2 to 33 | [SHA-256](../GLOSSARY.md#sha-256) of the bytes the helmet received |
 
 Today a value outside a limit is refused with reason 40 (`NP_HUB_ERR_OUTSIDE_LIMIT`), one reason for every limit,
 and the two cervical structural checks have reasons 41 and 42. `np_cmd_limits_admit()` stops at the first command
@@ -41,17 +41,17 @@ Each would need an id. Parts are those of `NP-FW-HUB-001` `REQ-FWHUB-78`.
 
 | Id (proposed) | Limit or check | Part |
 |---|---|---|
-| 1 | BES/tACS amplitude | (a) |
-| 2 | tDCS current | (b) |
+| 1 | [BES](../GLOSSARY.md#bes)/tACS amplitude | (a) |
+| 2 | [tDCS](../GLOSSARY.md#tdcs) current | (b) |
 | 3 | tDCS ramp | (b) |
-| 4 | auricular VNS amplitude | (c) |
+| 4 | [auricular VNS](../GLOSSARY.md#tavns) amplitude | (c) |
 | 5 | intranasal duty | (d) |
-| 6 | PBM duty | (e) |
-| 7 | EEG gain code | (h) |
+| 6 | [PBM](../GLOSSARY.md#pbm) duty | (e) |
+| 7 | [EEG](../GLOSSARY.md#eeg) gain code | (h) |
 | 8 | BES/tACS frequency | (j) |
-| 9 | clinical tACS frequency | (j) |
+| 9 | clinical [tACS](../GLOSSARY.md#tacs) frequency | (j) |
 | 10 | audio level | (g) |
-| 11 | cervical VNS frequency | (g) |
+| 11 | [cervical VNS](../GLOSSARY.md#tcvns) frequency | (g) |
 | 12 | cervical VNS amplitude | (g) |
 | 13 | cervical VNS pulse width | (g) |
 | 14 | cervical VNS side | (g) |
@@ -68,7 +68,7 @@ Parts (f) and (i) are not limits (what a refusal leaves behind; drivers not yet 
 | **A. A status per limit** | Nothing in the frame: reasons 43 onward, one per row above, as 41 and 42 already are | No: one reason byte, so the first limit found | Hub: one enum value each and the admit function returns it. Core: one mapping each. Apps: one cause and one locale key each (17 keys × 11 locales). No frame change, no length change |
 | **B. A bitmask in a longer frame** | The frame grows by 4 bytes (a 32-bit mask of limit ids) to 38 | Yes | A wire change: `UPLOAD_CHECK_LEN`, the generated constants, the hub, the core's frame parser, every app's parser and its tests, and old apps reading a longer frame. The admit function checks every command instead of stopping |
 | **C. A list of ids in a longer frame** | The frame grows by a count and up to N id bytes | Yes, up to N | As B, plus a variable length to bound and test |
-| **D. A second characteristic** | A new READ characteristic carries the detail (mask or list, and optionally which command); `UPLOAD_CHECK` is unchanged | Yes | A new GATT id in `constants.json` and every app; two reads to correlate, so the detail must carry the same hash or be read under the same notification |
+| **D. A second characteristic** | A new READ characteristic carries the detail (mask or list, and optionally which command); `UPLOAD_CHECK` is unchanged | Yes | A new [GATT](../GLOSSARY.md#gatt) id in `constants.json` and every app; two reads to correlate, so the detail must carry the same hash or be read under the same notification |
 
 For the message, either one locale key per id (the person reads exactly what to change), or one message that takes
 the limit's name as a parameter. The refusal messages take no parameter today, so the second needs that added to
@@ -114,10 +114,10 @@ What follows is what I think that means for the repository. It is findings and o
 | Place | What it holds | Who reads it |
 |---|---|---|
 | `NP-NPPS-REF-001` §4 | The authorable range of each field, as part of the language reference | Authors; the validator is written to it |
-| `common/npps/constants.json`, group `NPHardwareLimits` | The numbers (85 constants in the file's first group and its neighbours; for example `BES_TACS_MAX_MILLIAMPS`, `TDCS_MAX_MILLIAMPS`, `VNS_MAX_MILLIAMPS`, `BES_TACS_MIN_HZ`) | Generated into the Rust core and each app |
+| `common/npps/constants.json`, group `NPHardwareLimits` | The numbers (85 constants in the file's first group and its neighbours; for example `BES_TACS_MAX_MILLIAMPS`, `TDCS_MAX_MILLIAMPS`, `VNS_MAX_MILLIAMPS`, `BES_TACS_MIN_HZ`) | Generated into the [Rust](../GLOSSARY.md#rust) core and each app |
 | `common/npps-core/src/validate.rs`, `compiler.rs` | The checks: a value outside a range is an error before signing (`REQ-NPPS-23`); the compiler refuses or, in places, still clamps | Every app, through the core |
-| Hub headers (`np_cmd_limits.h`, `np_shared_constants.h`, `np_pbm_config.h`, `np_cvns_config.h`) | A second copy of some numbers, hand-written, tied to the JSON by `check-hub-wire-format.ts` check E for five of them | The hub drivers and the load-time check |
-| Safety MCU (`np_safety_config.h`) | The two charge ceilings (40 µC/cm² per phase, 150 mC/cm² per session), thermal and impedance limits, the cardiac thresholds | The Class C monitor |
+| Hub headers (`np_cmd_limits.h`, `np_shared_constants.h`, `np_pbm_config.h`, `np_cvns_config.h`) | A second copy of some numbers, hand-written, tied to the [JSON](../GLOSSARY.md#json) by `check-hub-wire-format.ts` check E for five of them | The hub drivers and the load-time check |
+| [Safety MCU](../GLOSSARY.md#safety-mcu) (`np_safety_config.h`) | The two [charge ceilings](../GLOSSARY.md#charge-ceiling) (40 µC/cm² per phase, 150 mC/cm² per session), thermal and impedance limits, the cardiac thresholds | The Class C monitor |
 | A `limits` block in a `.npps` file | A clinician's or owner's tighter limits for their protocols | The validator |
 
 So the language reference states ranges, and the validator enforces them from a constants file that is compiled
@@ -144,9 +144,9 @@ into the core.
 ### 2.3 A limits table versioned like the wavelength rules
 
 `docs/human-input/oi-ui-kmp-10-wavelength-rules-versioning.md` proposes, for the wavelength rules: an identity that
-is the hash of the resolved set; a release version `major.minor` assigned by NeurOne; an append-only register of
+is the hash of the resolved set; a release version `major.minor` assigned by [NeurOne](../GLOSSARY.md#neurone); an append-only register of
 (version, hash) with a build check; and a stamp carried in the compile result, in the signed descriptor outside the
-protocol's content hash, and in the UHDR session record, and kept out of SHDR.
+protocol's content hash, and in the [UHDR](../GLOSSARY.md#uhdr) session record, and kept out of [SHDR](../GLOSSARY.md#shdr).
 
 The same shape would fit a limits table:
 - the table is a file NeurOne ships, with a version and a register of releases;
@@ -162,7 +162,7 @@ That proposal is itself unanswered (its Q1 to Q8), so this would be built on a s
 
 Under reading 1 or 2: the source for the new value recorded in the manual; a new row in the register of releases;
 the validator's tests for that range; the hub's copy and its gate, if the hub holds one; the register of
-unjustified choices updated if the value now has a source (`CLAUDE.md` §19); and review by whoever owns the limit
+[unjustified choices](../GLOSSARY.md#unjustified-choice) updated if the value now has a source (`CLAUDE.md` §19); and review by whoever owns the limit
 (Clinical, Risk). Under reading 2 no app build is needed; under reading 1 one is.
 
 ### 2.5 The tension with the hard limits
@@ -171,9 +171,9 @@ unjustified choices updated if the value now has a source (`CLAUDE.md` §19); an
 charge ceilings in the safety MCU where "the app cannot override" them. Those are enforced below the language and
 do not depend on it: the safety MCU cuts a channel over 40 µC/cm² per phase whatever the language allowed. So:
 
-- A limit that is a **hazard control** (the charge ceilings, the 42 °C limit, IEC 62471) stays in firmware under
+- A limit that is a **hazard control** (the charge ceilings, the 42 °C limit, [IEC 62471](../GLOSSARY.md#iec-62471)) stays in firmware under
   the principal's own rule ("hardcoded for a health / safety reason"), with its source documented. `CLAUDE.md` §18
-  already says removing one is an ISO 14971 decision.
+  already says removing one is an [ISO 14971](../GLOSSARY.md#iso-14971) decision.
 - A limit that is **not** one (a frequency band, a current figure with no source: `UC-141` to `UC-143`) is what the
   rule moves out of the language. Today the hub enforces several of those too, since this PR. If they leave the
   language they need a home that the hub's refusal and the validator's both read, or the two drift.

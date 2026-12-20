@@ -1,11 +1,11 @@
 # Question for the principal: OI-BACKUP-02, whether a backup in a folder chosen through Android's folder dialog may show when each backup ran
 
-**Status:** ANSWERED 2026-12-11 by the principal: A (§0). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-11 by [the principal](../GLOSSARY.md#the-principal): A (§0). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#725](https://github.com/stevehickman/NeuroPulse/issues/725) (the privacy-review issue that groups
 `OI-BACKUP-01`, `OI-BACKUP-02` and `OI-EDF-01`)
 
-**From:** NeurOne Software Engineering (`OI-BACKUP-02` in `docs/status/pending-decisions.md`; `REQ-SW03-29` (f)).
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-BACKUP-02` in `docs/status/pending-decisions.md`; `REQ-SW03-29` (f)).
 Drafted 2026-12-10.
 
 **To:** the principal, with:
@@ -56,7 +56,7 @@ the app says so, or should Android back up some other way?**
 
   Without the times, an observer learns the count and sizes of the recordings (`OI-PRIV-09` Q2, `OI-BACKUP-01` (1)), but
   learns *when* only by watching the folder over time. With them, a single look gives the history.
-- **Who the observer is.** The folder is one the person chose: a folder on the phone, a USB-C drive, an SD card, or a
+- **Who the observer is.** The folder is one the person chose: a folder on the phone, a [USB-C](../GLOSSARY.md#usb-c) drive, an SD card, or a
   cloud drive's folder offered through the same dialog. The observer is the provider, anyone else with access to it, and
   anyone who finds the drive. NeurOne is never one (`SWR-MG-02`).
 - **What they cannot read.** No recording, no recording's name, and nothing inside the bundle (`REQ-SW03-29` (b),
@@ -92,7 +92,7 @@ are written today, on any Android install that keeps its backup in a chosen fold
 - **Cost:** the times stay. The person is told before they turn the automatic backup on, and can choose a folder whose
   observer they trust, such as a drive they keep.
 
-**B. Write the backup to a place the app controls, and have the person move it.** This is the open item's second option.
+**B. Write the backup to a place the app controls, and have the person move it.** This is the [open item](../GLOSSARY.md#open-item)'s second option.
 - **Cost:**
   - the automatic backup no longer leaves the phone. The folder the app controls is one the person cannot reach, so
     until they move the files by hand, the backup does not survive losing the phone, which is what it is for;
@@ -103,10 +103,10 @@ are written today, on any Android install that keeps its backup in a chosen fold
 
 **C. Rewrite every file at every run, so that all show the last run (considered, not recommended).** The folder would
 then show only when the app last ran, which the bundle shows anyway.
-- **Cost:** every run rewrites every recording. Raw EEG alone is about 29 MB an hour (`OI-PRIV-09` §1), so the run grows
+- **Cost:** every run rewrites every recording. Raw [EEG](../GLOSSARY.md#eeg) alone is about 29 MB an hour (`OI-PRIV-09` §1), so the run grows
   with the whole history. On a USB-C drive or SD card, that is wear and time for nothing else.
 
-**UHDR.** No option lowers a protection UHDR has (`CLAUDE.md` §5.1). A records an exposure that already exists and tells
+**[UHDR](../GLOSSARY.md#uhdr).** No option lowers a protection UHDR has (`CLAUDE.md` §5.1). A records an exposure that already exists and tells
 the person about it. B trades the backup's purpose for less metadata.
 
 ## 4. Recommendation

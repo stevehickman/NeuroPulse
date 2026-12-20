@@ -2,7 +2,8 @@
 //! reports it, and the compiler refuses it too, because it is the last place before the descriptor is signed.
 //!
 //! At f Hz one pulse takes one period, so N pulses take N/f seconds, and no grouping into trains shortens that. Nothing
-//! compared them: `clinical-15-tms-stroke-motor` states 1,200 pulses at 1 Hz, 1,200 s of pulses, in a 900 s session.
+//! compared them: `clinical-15-tms-stroke-motor` stated 1,200 pulses at 1 Hz, 1,200 s of pulses, in a 900 s session
+//! (`OI-NPPS-TMS-01`).
 
 use neurone_npps_core::api::{compile_json, parse_json, validate_json};
 use serde_json::{json, Value};
@@ -118,7 +119,7 @@ fn an_absent_protocol_is_rtms_and_theta_burst_is_not_checked() {
 
 // @verifies REQ-NPPS-70
 #[test]
-fn of_the_nine_shipped_tms_protocols_only_clinical_15_is_refused() {
+fn none_of_the_nine_shipped_tms_protocols_is_refused() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../protocols/predefined");
     let mut files: Vec<String> = std::fs::read_dir(&dir)
         .unwrap()
@@ -135,12 +136,12 @@ fn of_the_nine_shipped_tms_protocols_only_clinical_15_is_refused() {
             refused.push(f.clone());
         }
         if let Err(e) = compiled(def) {
-            not_compiled.push(f.clone());
-            assert!(e.starts_with("Block 1 (tms): 1200 pulses at 1 Hz take 1200 s, but the block runs for 900 s: at most 900 fit."), "{f}: {e}");
+            not_compiled.push(format!("{f}: {e}"));
         }
     }
-    assert_eq!(refused, ["clinical-15-tms-stroke-motor.npps"], "OI-NPPS-TMS-01");
-    assert_eq!(not_compiled, refused, "the compiler refuses the same one, and signs the other eight");
+    // clinical-15 was refused, by both, until its session and its pulse count agreed (OI-NPPS-TMS-01).
+    assert!(refused.is_empty(), "the validator refuses none: {refused:?}");
+    assert!(not_compiled.is_empty(), "the compiler signs all nine: {not_compiled:?}");
 }
 
 // @verifies REQ-NPPS-70

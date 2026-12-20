@@ -47,6 +47,11 @@ import kotlin.coroutines.resume
 /**
  * iOS's [HttpTransport]: an ephemeral `NSURLSession` (no cookies, no cache, no credential storage) that refuses redirects. A request
  * that is not answered (no network, a timeout, a certificate that did not verify) gives null.
+ *
+ * **It sends `https` only** (`SWR-MG-30` (h), `OI-PRIV-15` (ix)). An address of any other scheme, plain `http` included, gives null and
+ * the session is never handed it, so no connection is opened and no name is looked up. App Transport Security may refuse some of it too,
+ * but which plain addresses it lets through (an IP literal, a local name) is the system's rule and an `Info.plist` key can change it: the
+ * transport keeps the rule itself, as the desktop's and Android's do.
  */
 @OptIn(ExperimentalForeignApi::class)
 class IosHttpTransport(
@@ -98,7 +103,8 @@ class IosHttpTransport(
 
     override suspend fun post(request: HttpRequest): HttpResponse? = suspendCancellableCoroutine { cont ->
         val url = NSURL.URLWithString(request.url)
-        if (url == null) {
+        // The scheme is compared without regard to case (RFC 3986 §3.1).
+        if (url == null || url.scheme?.lowercase() != "https") {
             cont.resume(null)
             return@suspendCancellableCoroutine
         }

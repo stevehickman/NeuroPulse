@@ -1,7 +1,7 @@
 # What a clinician can see
 
-**For:** clinicians whose patients use a NeurOne headset, and clinics that own headsets their patients use.
-**Not a controlled document.** The binding rules are in the documents named in each row; where this guide and one of them
+**For:** clinicians whose patients use a [NeurOne](../GLOSSARY.md#neurone) headset, and clinics that own headsets their patients use.
+**Not a [controlled document](../GLOSSARY.md#controlled-document).** The binding rules are in the documents named in each row; where this guide and one of them
 disagree, the named document is right and this guide is out of date.
 
 **Last checked against the design:** 2026-12-01.
@@ -42,8 +42,8 @@ level, *Research*, is for studies and gives no individual's data: see the separa
 | Use case | Level | What you can see | What you cannot see |
 |---|---|---|---|
 | **Adherence Monitoring** | Monitor | When each session started and ended, how long it lasted, and which protocols were used at which settings | Brainwave recordings, heart and pulse signals, light doses, scores, outcome logs, eye state |
-| **EEG Review** | Assess | Everything in Adherence Monitoring, plus raw brainwave recordings, neurofeedback scores and the light dose delivered per zone | Heart and pulse signals, closed-loop adjustments, outcome logs, eye state |
-| **HRV + Outcome Tracking** | Full Clinical | Everything in EEG Review, plus beat-by-beat heart-rate variability, the pulse signal from the ear clip, the moments the headset adjusted stimulation in response to brainwaves, and the outcomes your patient chose to log | Eye state |
+| **[EEG](../GLOSSARY.md#eeg) Review** | Assess | Everything in Adherence Monitoring, plus raw brainwave recordings, [neurofeedback](../GLOSSARY.md#neurofeedback) scores and the light dose delivered per zone | Heart and pulse signals, closed-loop adjustments, outcome logs, eye state |
+| **[HRV](../GLOSSARY.md#hrv) + Outcome Tracking** | Full Clinical | Everything in EEG Review, plus beat-by-beat heart-rate variability, the pulse signal from the ear clip, the moments the headset adjusted stimulation in response to brainwaves, and the outcomes your patient chose to log | Eye state |
 
 **Two things under review** (`OI-CONSENT-08`, a decision for NeurOne's principal with clinical advice):
 - **HRV + Outcome Tracking includes the brainwave recordings and the raw pulse signal** as well as heart-rate variability.
@@ -63,9 +63,9 @@ patient sees on the consent screens.
 | Protocol Parameters | Which protocols were used and at what settings | Monitor | All three | As above |
 | EEG Waveforms | Raw brainwave recordings from all electrodes | Assess | EEG Review, HRV + Outcome Tracking | Direct recordings of brain activity |
 | Neurofeedback Performance Scores | Scores across neurofeedback sessions | Assess | EEG Review, HRV + Outcome Tracking | Derived from brain activity |
-| PBM Dose (J/cm²) Per Zone | Light dose delivered to each zone in each session | Assess | EEG Review, HRV + Outcome Tracking | Which zones were treated can suggest what is being treated |
+| [PBM](../GLOSSARY.md#pbm) Dose (J/cm²) Per Zone | Light dose delivered to each zone in each session | Assess | EEG Review, HRV + Outcome Tracking | Which zones were treated can suggest what is being treated |
 | HRV Time Series | Beat-by-beat heart-rate variability | Full Clinical | HRV + Outcome Tracking | A physiological signal |
-| PPG Optical Signal | The optical pulse signal from the ear clip | Full Clinical | HRV + Outcome Tracking | A physiological signal |
+| [PPG](../GLOSSARY.md#ppg) Optical Signal | The optical pulse signal from the ear clip | Full Clinical | HRV + Outcome Tracking | A physiological signal |
 | Closed-Loop Adaptation Events | When the headset adjusted stimulation in response to brainwaves | Full Clinical | HRV + Outcome Tracking | Derived from brain activity, session by session |
 | User-Entered Outcome Logs | Symptoms or outcomes the patient chose to log | Full Clinical | HRV + Outcome Tracking | The patient's own account of their health (outcome logging is not built yet) |
 | Eye Open/Closed State | Whether the eyes were open or closed during visual stimulation | Full Clinical | None (under review) | Derived from the headset's sensors, close to a physiological measure |
@@ -81,27 +81,27 @@ modalities it used:
 | **Light therapy (PBM), transcranial or intranasal** | The light dose delivered (the PBM dose element) | EEG Review |
 | **EEG neurofeedback** | Raw brainwave recordings; neurofeedback scores | EEG Review |
 | **Any closed-loop (EEG-adaptive) protocol** | Raw brainwave recordings; the moments the headset adjusted stimulation | Recordings: EEG Review. Adjustments: HRV + Outcome Tracking |
-| **Brainwave Entrainment Stimulation (tACS)** | Nothing beyond the basics, unless the protocol also records EEG or is closed-loop (rows above) | Adherence Monitoring |
-| **Cortical Priming Stimulation (tDCS)** | As for tACS | Adherence Monitoring |
-| **Ear-clip vagus nerve stimulation and HRV biofeedback** | Beat-by-beat heart-rate variability; the optical pulse signal | HRV + Outcome Tracking |
-| **Neural audio entrainment** | Nothing beyond the basics, unless EEG-adaptive (closed-loop row) | Adherence Monitoring |
+| **[Brainwave Entrainment Stimulation](../GLOSSARY.md#bes) ([tACS](../GLOSSARY.md#tacs))** | Nothing beyond the basics, unless the protocol also records EEG or is closed-loop (rows above) | Adherence Monitoring |
+| **[Cortical Priming Stimulation](../GLOSSARY.md#cortical-priming-stimulation) ([tDCS](../GLOSSARY.md#tdcs))** | As for tACS | Adherence Monitoring |
+| **Ear-clip [vagus nerve stimulation](../GLOSSARY.md#vns) and HRV [biofeedback](../GLOSSARY.md#biofeedback)** | Beat-by-beat heart-rate variability; the optical pulse signal | HRV + Outcome Tracking |
+| **Neural audio [entrainment](../GLOSSARY.md#entrainment)** | Nothing beyond the basics, unless EEG-adaptive (closed-loop row) | Adherence Monitoring |
 | **Visual stimulation (goggles)** | Eye open/closed state | None today (under review) |
 | **Any protocol: outcomes the patient logs** | The patient's own outcome entries | HRV + Outcome Tracking |
 
-**NeurOne Pro (the clinical tier) will add** 21-channel qEEG, focal TMS, deep 1170 nm light therapy, clinical tACS,
-targeted HD-tDCS and a neck-worn vagus nerve stimulation accessory, together with clinical integrations (HIPAA cloud,
-FHIR R4, Lab Streaming Layer and a scripting API). Pro is not built, and how these map onto use cases is not yet
+**[NeurOne Pro](../GLOSSARY.md#t2) (the clinical tier) will add** 21-channel [qEEG](../GLOSSARY.md#qeeg), focal [TMS](../GLOSSARY.md#tms), deep 1170 nm light therapy, clinical tACS,
+targeted [HD-tDCS](../GLOSSARY.md#hd-tdcs) and a neck-worn vagus nerve stimulation accessory, together with clinical integrations ([HIPAA](../GLOSSARY.md#hipaa) cloud,
+[FHIR](../GLOSSARY.md#fhir) R4, [Lab Streaming Layer](../GLOSSARY.md#lsl) and a scripting [API](../GLOSSARY.md#api)). Pro is not built, and how these map onto use cases is not yet
 specified; the rules above will still apply.
 
 ## What a clinician never gets
 
 | Never available to a clinician | Why |
 |---|---|
-| The headset's maintenance data | It belongs to the headset's warranty owner, who may be a clinic, and is kept apart from every patient's data. |
+| The headset's maintenance data | It belongs to the headset's [warranty owner](../GLOSSARY.md#warranty-owner), who may be a clinic, and is kept apart from every patient's data. |
 | Another person's data on a shared headset | Each person has their own consent and their own grants. |
 | Sessions logged to no one | Sessions run in guest mode, or with no app connected, will go to a shared guest log, and a log nobody has claimed reaches no clinician (decided, not yet built). Clinicians are expected always to assign sessions to a named patient. |
 | Whether, or in which studies, your patient takes part in research | That record stays on your patient's device and is never shared. |
-| Recordings the headset keeps but no element names (electrode impedance, the hardware fitted, each command it carried out, pauses) | A grant reaches only the eleven elements, so these are not offered. |
+| Recordings the headset keeps but no element names ([electrode impedance](../GLOSSARY.md#electrode-impedance), the hardware fitted, each command it carried out, pauses) | A grant reaches only the eleven elements, so these are not offered. |
 | Anything after the grant's end date, after revocation, or (unless your patient said yes) from before the grant | Rules 3 to 5 above. |
 
 **One caution about interpreting the data.** A patient's records show the sessions logged to their profile. Someone else

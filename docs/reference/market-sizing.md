@@ -38,8 +38,8 @@ head count is used.
 | Anxiety and stress | ~48.6M | 18.2% had symptoms of anxiety in 2022 (CDC NCHS) | Home (stress, wellness) · Pro (anxiety) |
 | Migraine | ~39M people | 11.7–14.7% prevalence (Headache, 2024 systematic review); ~39M is a secondary-source head count that includes children | Pro (clinical) |
 | Sleep | ~38.7M | 14.5% had trouble falling asleep most days or every day in 2020 (CDC NCHS Data Brief 436). 12% report a chronic-insomnia diagnosis in a 2024 poll (AASM) | Home (sleep, wellness) |
-| Focus and ADHD | 15.5M | Adults with a current ADHD diagnosis, 2023 (CDC MMWR, October 2024) | Home (focus, wellness) · Pro (ADHD) |
-| Mild cognitive impairment | 5–7M | MCI due to Alzheimer's disease, aged 65 and over (JPAD, 2024) | Pro, research |
+| Focus and [ADHD](../GLOSSARY.md#adhd) | 15.5M | Adults with a current ADHD diagnosis, 2023 (CDC MMWR, October 2024) | Home (focus, wellness) · Pro (ADHD) |
+| Mild cognitive impairment | 5–7M | [MCI](../GLOSSARY.md#mci) due to Alzheimer's disease, aged 65 and over (JPAD, 2024) | Pro, research |
 
 **The groups overlap heavily** (pain, depression, anxiety and poor sleep co-occur), so the rows are not additive.
 Two further Home markets are real and **not sized**: cognitive fitness and meditation buyers, and people who
@@ -74,12 +74,12 @@ differently, so each is a range):
 |---|---|
 | Neuromodulation devices (mostly implantable; pain is the largest application) | $6.4–7.1B |
 | Sleep tech devices (mostly wearables) | $25.6–30.6B |
-| Transcranial magnetic stimulation | ~$1.4B (broad scope); $0.23–0.33B (devices only) |
-| Neurofeedback | $1.33B (2024) |
-| Consumer EEG headbands | $0.23–1.2B |
-| Photobiomodulation / photobiostimulation devices | $0.7–1.2B |
+| [Transcranial magnetic stimulation](../GLOSSARY.md#tms) | ~$1.4B (broad scope); $0.23–0.33B (devices only) |
+| [Neurofeedback](../GLOSSARY.md#neurofeedback) | $1.33B (2024) |
+| Consumer [EEG](../GLOSSARY.md#eeg) headbands | $0.23–1.2B |
+| [Photobiomodulation](../GLOSSARY.md#pbm) / photobiostimulation devices | $0.7–1.2B |
 
-Today's spend is a small fraction of the pools above. That gap is what the primary TAM measures: the people
+Today's spend is a small fraction of the pools above. That gap is what the primary [TAM](../GLOSSARY.md#tam) measures: the people
 exist, and no single product reaches the range of their use cases.
 
 **Limits of this section.**
@@ -122,8 +122,8 @@ value × a capture share (assumption **A-2**, 20% here, for illustration only).
 - The pivotal trial of 40 Hz light and sound in Alzheimer's disease (Cognito's HOPE) missed its primary endpoint
   (`docs/reference/clinical.md`).
 - No randomised trial of a combined multi-modal protocol exists anywhere (`docs/reference/clinical.md`).
-- Reaching this market would take NeurOne Pro, clinical trials and clearance. **Home never makes this claim**, and the
-  FTC enforces against unsubstantiated health claims (`docs/reference/regulatory-strategy.md`).
+- Reaching this market would take [NeurOne Pro](../GLOSSARY.md#t2), clinical trials and clearance. **Home never makes this claim**, and the
+  [FTC](../GLOSSARY.md#ftc) enforces against unsubstantiated health claims (`docs/reference/regulatory-strategy.md`).
 - The displacement shares and the capture share are illustrations, not estimates.
 
 ## 4. Assumptions

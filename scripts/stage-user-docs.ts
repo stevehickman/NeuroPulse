@@ -10,7 +10,7 @@
  * A draft is packaged like any other document (the principal, 2026-12-01): every document the README lists ships, whatever its status.
  * A linked controlled document that has no readable **Status:** line is still packaged; the manifest records its status as it reads.
  *
- * Output: <out>/user-docs/docs/external-facing/**, <out>/user-docs/docs/<controlled>.md and <out>/user-docs/MANIFEST.txt. The tree mirrors
+ * Output: <out>/user-docs/docs/external-facing/**, <out>/user-docs/docs/<controlled>.md, <out>/user-docs/docs/GLOSSARY.md and <out>/user-docs/MANIFEST.txt. The tree mirrors
  * docs/, so the relative links between the documents still resolve. Every platform build calls this script and ships <out>/user-docs:
  *   Android  app/android/app/build.gradle.kts   assets/user-docs/
  *   Desktop  app/NeurOneUI/desktop/build.gradle.kts   <app resources>/common/user-docs/ (macOS, Windows and Linux packages)
@@ -101,6 +101,9 @@ function main() {
     cpSync(join(root, "docs", c.file), join(dest, "docs", c.file));
     lines.push(`included  docs/${c.file}  (${c.status.slice(0, 40) || "no status line"})`);
   }
+  // Every packaged document links the first use of a term to the glossary (NP-CONV-001 §4.5), so the glossary ships too.
+  cpSync(join(root, "docs/GLOSSARY.md"), join(dest, "docs/GLOSSARY.md"));
+  lines.push("included  docs/GLOSSARY.md  (the glossary every packaged document links)");
   writeFileSync(join(dest, "MANIFEST.txt"), lines.join("\n") + "\n");
   console.log(lines.join("\n"));
 }

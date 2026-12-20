@@ -50,8 +50,11 @@ jobs:
         infra/fleet/**
         # The ingest's PostgreSQL client, shared with the warranty registry (OI-PRIV-109).
         infra/pg/**
-        # The ingest's tests load the SHDR schema and run against it (OI-PRIV-76).
+        # The ingest's tests load the SHDR schema and run against it (OI-PRIV-76); its parser's column list is checked
+        # against the same file (REQ-SHDR-21 (a)).
         ci/shdr/shdr_fleet_schema.sql
+        # The records the hub's writer produced, which the ingest's parser and service tests read (REQ-SHDR-21 (c)).
+        common/testdata/shdr-record-golden.json
         ci/test_fleet_ingest_config.py
         ci/test_fleet_relay_config.py
         ci/test_fleet_relay_limits.py
@@ -71,6 +74,8 @@ jobs:
         .github/toolchain.json
         .github/actions/setup-toolchain/**
         scripts/ci-changed-scope.sh
+        # The fleet database's deployment gate (REQ-SHDR-23, OI-PRIV-76 (b)); its reference files are under infra/fleet/**.
+        ci/test_fleet_db_deploy.py
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -216,6 +221,21 @@ jobs:
       # crashes and restarts it, and reads its WAL to show staging holds no plaintext (NP-INFRA-001 §3.4).
       - name: Ingest against a real PostgreSQL
         run: cargo test --locked --manifest-path infra/fleet/ingest/Cargo.toml
+      # The deployment the ingest cannot see for itself (REQ-SHDR-23): the reference audit, backup and key-directory
+      # files, checked as text and then on a live server with pgaudit, which the runner's PostgreSQL lacks until here.
+      - name: Install pgaudit for the runner's PostgreSQL
+        run: |
+          v=$(ls /usr/lib/postgresql | sort -V | tail -1)
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq "postgresql-${v}-pgaudit"
+      - name: Set up Python
+        uses: ./.github/actions/setup-toolchain
+        with:
+          python: 'true'
+      - name: Deployment gate self-test (prove each check can fail)
+        run: python3 ci/test_fleet_db_deploy.py --self-test --live
+      - name: Fleet database deployment (audit, backups, key directory)
+        run: python3 ci/test_fleet_db_deploy.py --live
 
   # NP-SW-CI-001 §6.22.9 (OI-SWCI-56). Only on a traced dispatch: reads back from each job's log the tracked
   # files it opened, and fails if a job read a file its relevance list does not match, or a list matches a

@@ -1,30 +1,30 @@
 # Question for Firmware: OI-HRV-08, does the taVNS gate drive the hub's stimulator, or a second path?
 
-**Status:** DRAFT, not sent. Drafted 2026-12-10, recommending Q1 A and Q2 A. Not a controlled document; see
+**Status:** DRAFT, not sent. Drafted 2026-12-10, recommending Q1 A and Q2 A. Not a [controlled document](../GLOSSARY.md#controlled-document); see
 `docs/human-input/README.md`.
 
 **GitHub issue:** [#1410](https://github.com/stevehickman/NeuroPulse/issues/1410).
 
-**From:** NeurOne Firmware Engineering (`OI-HRV-08` in `docs/status/pending-decisions.md`; owning entry `NP-FW-HRV-001`
-§11). Drafted from the 2026-12-10 triage of open items.
+**From:** [NeurOne](../GLOSSARY.md#neurone) Firmware Engineering (`OI-HRV-08` in `docs/status/pending-decisions.md`; owning entry `NP-FW-HRV-001`
+§11). Drafted from the 2026-12-10 triage of [open items](../GLOSSARY.md#open-item).
 
-**To:** Firmware, the item's decision owner. The safety MCU firmware owner is copied, because option B needs an enable
-line the MCU owns.
+**To:** Firmware, the item's decision owner. The [safety MCU](../GLOSSARY.md#safety-mcu) firmware owner is copied, because option B needs an enable
+line the [MCU](../GLOSSARY.md#mcu) owns.
 
 **Response needed:** an option for each question, a short rationale (`CLAUDE.md` §18), anything that would reopen it,
 and a name, role and date.
 
 ## 1. The question
 
-In a `tavns_sync` session the HRV library opens a stimulation gate during each inspiration it detects from the pulse
+In a `tavns_sync` session the [HRV](../GLOSSARY.md#hrv) library opens a stimulation gate during each inspiration it detects from the pulse
 signal. The library is configured from its own defaults, never from the protocol:
-- the hub creates the session with the taVNS frequency and current left at zero;
+- the hub creates the session with the [taVNS](../GLOSSARY.md#tavns) frequency and current left at zero;
 - so the gate arms at 25 Hz and 0.5 mA (`NP_TAVNS_DEFAULT_*`), whatever the `vns_hrv` block authored;
 - meanwhile the hub's own stimulator runs the authored values.
 
 No stimulus follows today, because the gate's enable and disable are empty (`OI-HRV-01`) and nothing ticks the session
 (`OI-HRV-07`). The session is reachable since the compiler fix of 2026-12-09 (`REQ-NPPS-47`). The choice has to be made
-before the taVNS HAL is built.
+before the taVNS [HAL](../GLOSSARY.md#hal) is built.
 
 Plain form: **when the gate opens, what delivers the stimulus, and with whose numbers?**
 
@@ -46,9 +46,9 @@ with its defaults.
 
 **Q1. What the gate drives.**
 - **A. The hub's own stimulator (recommended).** Gate-on calls `np_mod_vns_hal_stim_set()` with the block's authored
-  values, and gate-off calls `np_mod_vns_hal_stim_stop()`. The stimulus then passes through every control a VNS session
+  values, and gate-off calls `np_mod_vns_hal_stim_stop()`. The stimulus then passes through every control a [VNS](../GLOSSARY.md#vns) session
   already has:
-  - the safety MCU's enable line and its waveform-aware charge ceiling, 40 µC/cm² per phase (`CLAUDE.md` §4.2);
+  - the safety MCU's enable line and its waveform-aware [charge ceiling](../GLOSSARY.md#charge-ceiling), 40 µC/cm² per phase (`CLAUDE.md` §4.2);
   - the contact confirmation;
   - the 40 mA refusal.
 - **B. A second path through the library's callbacks.** `np_platform_tavns_enable` drives a separate enable. That is a

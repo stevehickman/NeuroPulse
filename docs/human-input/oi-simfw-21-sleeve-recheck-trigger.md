@@ -2,7 +2,7 @@
 
 **Status:** DRAFT, not sent.
 
-**From:** a Claude Code session working for the principal (2026-11-11).
+**From:** a Claude Code session working for [the principal](../GLOSSARY.md#the-principal) (2026-11-11).
 
 **To:** the
 principal, with Firmware (hub drivers) and Risk.
@@ -22,7 +22,7 @@ contact has since gone is still driven by the next command. **When must the driv
 
 | Option | What it means | Cost |
 |---|---|---|
-| **A. At every drive command** | The driver re-reads authentication and the photodiode contact before each command that starts or changes emission, and refuses (leaving nothing emitting, `REQ-NASAL-15`) if either fails | Two HAL reads per command. A sleeve removed while a command is already emitting is not seen until the next command |
+| **A. At every drive command** | The driver re-reads authentication and the [photodiode](../GLOSSARY.md#photodiode) contact before each command that starts or changes emission, and refuses (leaving nothing emitting, `REQ-NASAL-15`) if either fails | Two [HAL](../GLOSSARY.md#hal) reads per command. A sleeve removed while a command is already emitting is not seen until the next command |
 | **B. At every telemetry tick while emitting** | As A, and the driver re-reads both on its periodic tick while a side is on, and stops both sides when either fails | A periodic read during emission. The period is a new figure and needs a reason (CLAUDE.md §18). A contact that flickers stops the session, so a debounce rule is needed, which is another figure |
 | **C. On change** | The hardware raises an interrupt or a latched flag when the sleeve or contact changes, and the driver stops on it | Needs a hardware signal the accessory specification (`NP-HW-NASAL-001`, DRAFT) does not define |
 | **D. The cached answer is right** | Admission is checked between sessions only (`REQ-NASAL-10` says "session admission"; the registry's idle rescan re-runs `detect()` every 500 ms between sessions, `REQ-FWHUB-38`). The row records why nothing more is needed | None in code. Needs a stated reason why a sleeve removed mid-session is not a hazard, for example that emission into air or an unsleeved probe is bounded by another control |
@@ -38,7 +38,7 @@ number or a signal that nothing yet requires. D needs a hazard argument I could 
 - `detect()` reads both; `init()` reads authentication only and caches it; a drive command tests the cached flag.
 - `np_hub_control_main.c` says a module pulled mid-session is "its driver's own interlock's business", and no interlock
   is specified for the sleeve.
-- The sleeve is also the authenticated consumable (CLAUDE.md §2.3). This question is about emission, not about the
+- The sleeve is also the [authenticated consumable](../GLOSSARY.md#authenticated-consumable) (CLAUDE.md §2.3). This question is about emission, not about the
   replacement prompt, and no prompt trigger is proposed here.
 
 Not known: what hazard an unsleeved or unseated probe presents while emitting (hygiene, eye exposure from a probe out of

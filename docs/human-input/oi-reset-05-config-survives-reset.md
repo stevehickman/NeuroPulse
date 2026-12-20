@@ -1,13 +1,13 @@
 # Decision brief: OI-RESET-05: what of Config a factory reset must keep, and where the SHDR key comes from
 
-**Status:** ANSWERED 2026-12-04 by the principal: Q1 option 1; Q2 option 2, conditional on `OI-PRIV-32` Q1 choosing
-the fused-key path. Recorded in `NP-FW-EMMC-002` §B.3 and the decisions log. Not a controlled document; see
+**Status:** ANSWERED 2026-12-04 by [the principal](../GLOSSARY.md#the-principal): Q1 option 1; Q2 option 2, conditional on `OI-PRIV-32` Q1 choosing
+the fused-key path. Recorded in `NP-FW-EMMC-002` §B.3 and the decisions log. Not a [controlled document](../GLOSSARY.md#controlled-document); see
 `docs/human-input/README.md`.
 
-**GitHub issue:** [#340](https://github.com/stevehickman/NeuroPulse/issues/340) (eMMC data at rest and real HAL
+**GitHub issue:** [#340](https://github.com/stevehickman/NeuroPulse/issues/340) ([eMMC](../GLOSSARY.md#emmc) data at rest and real [HAL](../GLOSSARY.md#hal)
 backing, which the Config store on the target is part of). No new issue was opened.
 
-**From:** NeurOne Firmware Engineering (`OI-RESET-05` in `docs/status/pending-decisions.md`)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Firmware Engineering (`OI-RESET-05` in `docs/status/pending-decisions.md`)
 
 **To:** the principal.
 
@@ -15,14 +15,14 @@ backing, which the Config store on the target is part of). No new issue was open
 
 ## 1. Why this brief exists
 
-R-10 of the factory reset (`NP-FW-EMMC-002` §B.3) "writes only: new TRNG salt, new warranty token, and factory firmware
+R-10 of the factory reset (`NP-FW-EMMC-002` §B.3) "writes only: new [TRNG](../GLOSSARY.md#trng) salt, new [warranty token](../GLOSSARY.md#warranty-token), and factory firmware
 defaults to Config partition", after R-7 zeroes the whole of Config. Building R-10 on the target (`OI-RESET-05`) showed
 that Config also holds things that are not the previous owner's and cannot be rewritten from firmware defaults.
 `NP-FW-NVRAM-001` §2's table lists Config as holding, among others: the device serial, **factory calibration**, and the
-**SHDR key under the SNVS OTPMK**. `NP-FW-NVRAM-001` §3.2 adds that NeurOne "can re-derive the SHDR key for any device
+**[SHDR](../GLOSSARY.md#shdr) key under the [SNVS](../GLOSSARY.md#snvs) [OTPMK](../GLOSSARY.md#otpmk)**. `NP-FW-NVRAM-001` §3.2 adds that NeurOne "can re-derive the SHDR key for any device
 using MRK + device serial number" (`NP-FW-EMMC-001` `EMMC-SHDR-05`). The device itself cannot re-derive the key, because
 NeurOne holds the manufacturing root key. So, as written, every factory reset destroys the unit's calibration, its
-serial and its SHDR key, and R-10 cannot put them back. No open item covered this.
+serial and its SHDR key, and R-10 cannot put them back. No [open item](../GLOSSARY.md#open-item) covered this.
 
 ## 2. What the reset is for
 
@@ -43,13 +43,13 @@ the previous owner's survives. By `CLAUDE.md` §5.1's test, calibration, the ser
 
 **Against:**
 - **Calibration cannot be recreated on the device.** After a reset the helmet either runs uncalibrated or refuses to
-  run. The documents do not itemise "factory calibration". If any of it feeds a safety function, such as PBM dose
+  run. The documents do not itemise "factory calibration". If any of it feeds a safety function, such as [PBM](../GLOSSARY.md#pbm) dose
   metering or a temperature limit, running uncalibrated is not acceptable. An ownership transfer would then mean a
   service return, which the reset exists to avoid.
 - **The device loses its SHDR key and its serial.** SHDR cannot be written under the specified key until the unit is
   re-provisioned. Re-provisioning means contacting NeurOne, which conflicts with "offline-capable permanently"
   (`CLAUDE.md` §1).
-- **Fleet history breaks.** `CLAUDE.md` §5.2's predictive maintenance relies on a device's history. If the device's
+- **Fleet history breaks.** `CLAUDE.md` §5.2's [predictive maintenance](../GLOSSARY.md#predictive-maintenance) relies on a device's history. If the device's
   identity goes with Config, the post-reset unit looks new and its wear history is cut off.
 - **The specification contradicts itself today.** Building R-10 as written would carry the contradiction into code.
 
@@ -70,7 +70,7 @@ the previous owner's survives. By `CLAUDE.md` §5.1's test, calibration, the ser
 1. **Stored, wrapped, in the factory region of Q1.** This is the current design (NeurOne-re-derivable, wrapped under
    the SNVS OTPMK), moved out of Config.
 2. **Never stored: derived on the device from fused material at every boot (chosen, conditionally).** There is then
-   nothing to lose at a reset. The condition: `OI-PRIV-32`'s Q1 adopts the fused-key path for the RPMB key
+   nothing to lose at a reset. The condition: `OI-PRIV-32`'s Q1 adopts the fused-key path for the [RPMB](../GLOSSARY.md#rpmb) key
    (`oi-priv-32-rpmb-key-source.md`, its recommended option A). If it does, the SHDR key is derived through the same
    kind of path and Q1's region stops holding it. Until then, option 1 holds.
 
@@ -86,7 +86,7 @@ stops working. The principal's acceptance covers option 2 as conditional. This c
   the manufacturing step and the boot path, and the CI rule that keeps person-related data out of it.
 - `OI-RESET-08` holds Q2's conditional option.
 - `OI-RESET-05` (R-10) waits on `OI-RESET-07`. It also waits on the Config store on the target: the block device and
-  the XTS layer (#340).
+  the [XTS](../GLOSSARY.md#xts) layer (#340).
 - Everything else in Config stays there and is wiped at R-7, as now: the owner's settings, wireless credentials, the
   unlock-attempt state and `fleet_key`, which is destroyed on purpose (`NP-MOD-ID-001` MODID-3). Which of the device
   counters (the eMMC session counter, the bootloader version history) belong in the factory region is part of

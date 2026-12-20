@@ -61,7 +61,7 @@ set(BOOTLOADER_SOURCES
     src/np_entropy_trng.c         # the RPMB nonce from it (OI-SW02-03)
     # One seam, unbuilt, failing so the floor is unreadable and every image is
     # refused (fail closed) until it is built:
-    src/np_rpmb_key_unbuilt.c     # RPMB key source: undecided (REQ-RPMBK-01, docs/human-input/oi-priv-32-rpmb-key-source.md)
+    src/np_rpmb_key_unbuilt.c     # RPMB key source: decided (option A), not built (REQ-RPMBK-01, docs/human-input/oi-priv-32-rpmb-key-source.md)
     # The RPMB MAC (np_rpmb_hmac_sha256) is not a C source: it is no_std Rust
     # from common/npps-boot, linked below (OI-SW02-01, REQ-SW02-16 (e)).
 )

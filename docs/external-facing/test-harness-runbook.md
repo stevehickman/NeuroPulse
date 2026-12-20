@@ -1,9 +1,9 @@
 # Running the NeurOne test harness
 
-**For:** partner developers, test laboratories and auditors who need to reproduce NeurOne's automated tests. It says what each set of
+**For:** partner developers, test laboratories and auditors who need to reproduce [NeurOne](../GLOSSARY.md#neurone)'s automated tests. It says what each set of
 tests covers, the commands that run it, how to read the result, and what a result does and does not prove.
 
-**Status:** DRAFT, awaiting review by the principal (CEO); written from the project's continuous-integration set-up on 2026-12-01. Commands are copied from the build
+**Status:** DRAFT, awaiting review by [the principal](../GLOSSARY.md#the-principal) (CEO); written from the project's continuous-integration set-up on 2026-12-01. Commands are copied from the build
 definitions; check them against the project's current workflow files if a command fails.
 
 ## What the harness is
@@ -24,8 +24,8 @@ Four sets of automated tests, all run on an ordinary computer with no helmet:
 | For | Install |
 |-----|---------|
 | Firmware host tests and simulator suites | `cmake`, `ninja-build`, a C compiler (`gcc`) |
-| Simulator bridge and page tests | Node.js, Bun, and the project's one built file (`scripts/build-npps-wasm.sh`, which needs Rust) |
-| App tests | JDK 17, Rust, Bun, and Gradle; the Android part also needs the Android SDK and NDK |
+| Simulator bridge and page tests | Node.js, Bun, and the project's one built file (`scripts/build-npps-wasm.sh`, which needs [Rust](../GLOSSARY.md#rust)) |
+| App tests | [JDK](../GLOSSARY.md#jdk) 17, Rust, Bun, and Gradle; the Android part also needs the Android [SDK](../GLOSSARY.md#sdk) and [NDK](../GLOSSARY.md#ndk) |
 | Repository checks | Bun |
 
 ## Procedure 1: firmware host tests
@@ -39,7 +39,7 @@ ctest --test-dir build/host-tests --output-on-failure --no-tests=error
 ```
 
 **Pass:** every test passes and none is skipped; `ctest` ends "100% tests passed". **Fail:** any failure, or "no tests were found". The
-set is split into a Class C group (the safety processor) and a Class B group (the main processor); the project holds the split in
+set is split into a Class C group (the safety processor) and a Class B group (the [main processor](../GLOSSARY.md#main-processor)); the project holds the split in
 `ci/host-test-partition.txt`, and a test that belongs to neither group is itself a failure.
 
 ## Procedure 2: simulator scenario suites and bridge tests

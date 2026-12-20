@@ -46,7 +46,8 @@ class CloudStoresTests {
         val s3 = CloudService.AWS_S3
         assertEquals(listOf(TargetField.BUCKET, TargetField.REGION, TargetField.ENDPOINT), CloudStores.targetFields(s3))
         assertEquals(listOf(TargetField.GCS_BUCKET), CloudStores.targetFields(CloudService.GOOGLE_CLOUD_STORAGE))
-        assertEquals(listOf(TargetField.STORAGE_ACCOUNT, TargetField.CONTAINER), CloudStores.targetFields(CloudService.AZURE_BLOB))
+        assertEquals(listOf(TargetField.CONTAINER), CloudStores.targetFields(CloudService.AZURE_BLOB), "an Azure sign-in names its own storage account (SWR-MG-30 (j))")
+        assertEquals(listOf(TargetField.STORAGE_ACCOUNT, TargetField.CONTAINER), CloudStores.targetFields(CloudService.AZURE_BLOB_SAS))
         assertTrue(CloudStores.targetFields(CloudService.GOOGLE_DRIVE).isEmpty())
 
         val ok = CloudStores.target(s3, mapOf(TargetField.BUCKET to " my-backups.2026 ", TargetField.REGION to "eu-west-2"))!!
@@ -70,11 +71,14 @@ class CloudStoresTests {
         for (bad in listOf("https://s3.example.com", "s3.example.com/x", "user@s3.example.com", "s3.example.com?x=1", "S3.Example.com", "localhost", "s3.example.com:", "s3.example.com:123456", "-a.example.com", "a..example.com", "s3 example.com")) {
             assertNull(CloudStores.target(s3, base + (TargetField.ENDPOINT to bad)), "endpoint '$bad'")
         }
-        val azure = CloudService.AZURE_BLOB
+        val azure = CloudService.AZURE_BLOB_SAS // the route that still names its storage account in the target
         assertNull(CloudStores.target(azure, mapOf(TargetField.STORAGE_ACCOUNT to "my-account", TargetField.CONTAINER to "backups")), "no hyphen in an account")
         assertNull(CloudStores.target(azure, mapOf(TargetField.STORAGE_ACCOUNT to "acct.evil.example", TargetField.CONTAINER to "backups")), "no dot in an account")
         assertNull(CloudStores.target(azure, mapOf(TargetField.STORAGE_ACCOUNT to "myaccount", TargetField.CONTAINER to "a--b")), "no double hyphen in a container")
         assertTrue(CloudStores.target(azure, mapOf(TargetField.STORAGE_ACCOUNT to "myaccount", TargetField.CONTAINER to "neurone-backups")) != null)
+        assertNull(CloudStores.target(CloudService.AZURE_BLOB, mapOf(TargetField.CONTAINER to "a--b")), "no double hyphen in a container")
+        val signIns = CloudStores.target(CloudService.AZURE_BLOB, mapOf(TargetField.STORAGE_ACCOUNT to "other", TargetField.CONTAINER to "neurone-backups"))!!
+        assertEquals(mapOf(TargetField.CONTAINER to "neurone-backups"), signIns.values, "a sign-in's target holds the container only")
         assertTrue(CloudStores.target(CloudService.GOOGLE_CLOUD_STORAGE, mapOf(TargetField.GCS_BUCKET to "my_bucket.2026")) != null, "GCS allows an underscore")
     }
 
@@ -93,7 +97,7 @@ class CloudStoresTests {
         assertTrue("storage.googleapis.com" in gcs.url && "my-bucket" in gcs.url, gcs.url)
         assertEquals("Bearer access-1", gcs.headers["Authorization"])
 
-        val azure = sent(rig, rig.auth.signIn(CloudService.AZURE_BLOB), CloudStores.target(CloudService.AZURE_BLOB, mapOf(TargetField.STORAGE_ACCOUNT to "myaccount", TargetField.CONTAINER to "backups")))
+        val azure = sent(rig, rig.auth.signIn(CloudService.AZURE_BLOB, storageAccount = "myaccount"), CloudStores.target(CloudService.AZURE_BLOB, mapOf(TargetField.CONTAINER to "backups")))
         assertTrue(azure.url.startsWith("https://myaccount.blob.core.windows.net/backups"), azure.url)
         assertTrue(azure.headers["Authorization"]!!.startsWith("Bearer "))
 

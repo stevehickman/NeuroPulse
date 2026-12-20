@@ -10,8 +10,8 @@
 
 Read `oi-ui-kmp-06-device-run-common.md` first (rules and boxes C1 to C9 apply). This file is what differs on macOS.
 
-**State of play.** `desktop-package.yml` builds the DMG on macOS arm64, installs it as a person would (copied to a folder) and runs the installed
-launcher with `--check-native`, which loads both JNI libraries from the app's own resource directory, calls the NPPS core once and exits without
+**State of play.** `desktop-package.yml` builds the [DMG](../GLOSSARY.md#dmg) on macOS arm64, installs it as a person would (copied to a folder) and runs the installed
+launcher with `--check-native`, which loads both [JNI](../GLOSSARY.md#jni) libraries from the app's own resource directory, calls the [NPPS](../GLOSSARY.md#npps) core once and exits without
 opening a window. That check passes on `main` (run 48676355732, 2026-12-10), which closed `OI-UI-KMP-02`. **No person has launched an installed
 copy with its window**, so the protocol menu and the hub link on an installed app are unchecked (`OI-UI-KMP-06`), and `DesktopBleCentral`
 (btleplug) has been built and tested on Linux only (`OI-UI-KMP-03`). **Intel Macs are not built** (retired). macOS 14 or later is the expected
@@ -20,8 +20,8 @@ floor; record yours.
 ## M1. Get the build and install it (unsigned)
 
 - [ ] **CI artifact:** the latest green `Desktop package (macOS, Windows)` run, artifact **`neurone-desktop-macos-arm64`**; unzip it; the file is `NeurOne-1.0.0.dmg`. Build id = the run's **Head SHA** (C0).
-- [ ] **Or build:** on the Mac, `cd app/android && gradle :desktop:packageDmg` (JDK 17+, Rust, bun; `BUILDING.md`). Output: `app/NeurOneUI/desktop/build/compose/binaries/main/dmg/NeurOne-1.0.0.dmg`.
-- [ ] Open the DMG, drag NeurOne to Applications.
+- [ ] **Or build:** on the Mac, `cd app/android && gradle :desktop:packageDmg` ([JDK](../GLOSSARY.md#jdk) 17+, [Rust](../GLOSSARY.md#rust), bun; `BUILDING.md`). Output: `app/NeurOneUI/desktop/build/compose/binaries/main/dmg/NeurOne-1.0.0.dmg`.
+- [ ] Open the DMG, drag [NeurOne](../GLOSSARY.md#neurone) to Applications.
 - [ ] **Gatekeeper.** First launch is expected to be **refused**: the app is not Developer-ID signed and not notarised. Record the exact message.
       Then either **System Settings → Privacy & Security → Open Anyway**, or `xattr -dr com.apple.quarantine /Applications/NeurOne.app`.
       Record which worked. **If the app will not open after both, or crashes at once, that is the first finding**: attach the
@@ -37,7 +37,7 @@ floor; record yours.
 
 - [ ] **Data location:** `~/Library/Application Support/NeurOne` exists after first run; the app writes nothing outside it and the
       chosen backup place (list what is in it by name only). Its permissions are owner-only (`ls -ld`), as `DataFileProtection` intends.
-- [ ] **Presence gate = passphrase** (C3): macOS cannot bind the key to Touch ID in a JVM-packaged app (`OI-PRES-03`), so a
+- [ ] **[Presence gate](../GLOSSARY.md#presence-gate) = passphrase** (C3): macOS cannot bind the key to Touch ID in a JVM-packaged app (`OI-PRES-03`), so a
       test build with `OFFER_PRESENCE_GATE` `true` in `DesktopPlatformServices.kt` offers the passphrase and **says the computer cannot use a
       fingerprint**. Run the C3 desktop boxes. After quitting and reopening: passphrase asked, wrong one refused. Switch off the screen
       lock and sleep the Mac: the foreground signal (window focus) re-locks after the **5-minute** background timeout, not at once.
@@ -51,9 +51,9 @@ floor; record yours.
 
 ## M3. Bluetooth with a real hub (btleplug over CoreBluetooth; C4 to C6)
 
-- [ ] On the first scan macOS shows its **Bluetooth** permission prompt with the string "NeurOne uses Bluetooth to communicate with your NeurOne
+- [ ] On the first scan macOS shows its **[Bluetooth](../GLOSSARY.md#bluetooth)** permission prompt with the string "NeurOne uses Bluetooth to communicate with your NeurOne
       hub in real time." (this is the `NSBluetoothAlwaysUsageDescription` the build adds). If **no prompt appears and the scan finds
-      nothing**, that is the known risk of an unsigned JVM app: record it, then check System Settings → Privacy & Security → Bluetooth.
+      nothing**, that is the known risk of an unsigned [JVM](../GLOSSARY.md#jvm) app: record it, then check System Settings → Privacy & Security → Bluetooth.
 - [ ] Deny it: the Session screen says NeurOne is not allowed to use Bluetooth and names the settings (`BLE_PERMISSION_NEEDED`),
       not "Enable Bluetooth"; allow it and it works. Check both ways of denying: at the prompt, and in System Settings before
       reopening the app (the two reach the app differently, `REQ-SW03-46` (a)).

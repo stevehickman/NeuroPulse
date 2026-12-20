@@ -4,9 +4,9 @@
 
 **Document:** NP-PWR-THERM-001
 
-**Revision:** 4
+**Revision:** 5
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** DRAFT — design study; resolves the five threads grouped in issue #336 as far as the evidence reaches, and says explicitly where it stops. **Modifies no locked section.** CLAUDE.md §2.2 and §4.5 are read, re-derived and analysed; §9 says what §4.5 has to become and routes the edit, and §6 does the same for §2.2. Every figure is produced by `scripts/check-power-envelope.ts`, not transcribed.
 
@@ -16,7 +16,7 @@
 
 **Approved By:** — (pending design review)
 
-**References:** NP-THERM-SINK-001 Rev 1 (§2 the terminus, §3 the two recoveries, §4 `SPEC-SINK-01…04`, §7 the spreader trade, §8 the ceiling, §8.2 `SINK-D-1`, §11 the occlusion fault case, `SINK-D-1…6`, `OI-SINK-01…08` — the input this whole document is built on); NP-THERM-CFD-N1-001 Rev 1 (§3 the N = ∞ boundary condition, §4a/§5 the `R_sink` sweep, §6 authored montage sizes, §6a the per-protocol table, §6b the per-tile drive wall, §11 the `OI-PWR-01` disposition, `N1-D-1…7`, `OI-N1-01…08`); NP-THERM-CFD-R1-001 Rev 1 (§2 `R_OUT_BASE`, §5 the BN-boss export study and its "perfect sink", `OI-R1-01/02`); NP-THERM-COOL-001 Rev 11 (the Rev 11 withdrawal, §7.4.3 the clamp, §7.4.4 the Class B refusal, §7.5.1 the Δ derivation, D-4, `OI-THCOOL-16/17/19`, `OI-POE-09`); NP-FW-POE-001 (§3 the POE block, §4 step 4, §6.1 the hysteresis latch, §8 Autonomous, `OI-POE-06`, `OI-POE-09`); NP-PWRSRC-001 Rev 1 (§4.1 the cavity wall in watts, §4.3 the stacked-not-coincident argument, §4.4 the one place watts bind, §7.0 coverage 2/23, §12.4, §13 the proposed power table, §14 the charger-policy impact, D-1/D-2, `OI-PWRSRC-10/11/12/15/16/22`); NP-PWR-BUDGET-001 Rev 3 (§3.2 the aggregate estimate, §3.4 the efficacy floor, §4.1 the TMS scaling estimate, §4.2 the field-target finding, §4.4 the second inlet, §4.4.2 the §2.2 discrepancy, §4.4.4, D-4, `OI-PWR-01/02/03/04/08/10/11/12/13`); NP-SES-PWR-001 Rev 1 (§2.1 the tile-count governor, the library floor and ceiling, §4 cascading, D-1); NP-HW-HEXTILE-001 Rev 8 (§9.1 overhead, §9.2 concurrency, R-4/R-5, `OI-HEXTILE-02/06/09/20/21`); NP-ENV-OPRANGE-001 (§1 the derate definition, §2 the ambient/duty envelope); NP-ENV-001 §4 (the hybrid class rule); NP-DT-001 Rev 2 (DI-REG-01 IEC 60601-1, DI-PERF-12/13, DI-SAFE-13, VE-11); NP-REQ-FANHEALTH-001 (Path B1, SR-FAN-05); NP-TOOL-HUB-001 Rev 1 (§2 the occipital-arch placement, §3 F-02/F-04, HUB-MDR-04, FAI-HTOOL-02); NP-COST-001 Rev 2 (`OI-COST-10`); NP-CONV-001 Rev 6 (§4 identifiers, §8 a convention worth writing down is worth a script); `docs/neuromod_neuro_protocols.md` (the TMS clinical protocol parameters); `cad/CAD_PARTS_LIST.md` (TMS-COIL-HOUSING, TMS-WINDOW); CLAUDE.md §1 (wired-first USB-C, Autonomous), §2.1 (margin-negative T1), §2.2 (charger policy, LOCKED), §3 (modality ceilings, the 0.1–0.5 T range), §4.2 (the 42 °C interlocks and the TMS EMF gate), §4.3 (the 4-layer stack, the non-conductive CFRP window), §4.5 (power), §4.6 (Autonomous); IEC 60601-1 (42 °C applied part); IEC 62304 §4.3 (segregation); `scripts/check-power-envelope.ts`; `scripts/check-thermal-sink.ts`; `scripts/check-thermal-multitile.ts`; `scripts/check-pbm-power.ts`
+**References:** [NP-THERM-SINK-001](np_therm_sink_001.md) Rev 1 (§2 the terminus, §3 the two recoveries, §4 `SPEC-SINK-01…04`, §7 the spreader trade, §8 the ceiling, §8.2 `SINK-D-1`, §11 the occlusion fault case, `SINK-D-1…6`, `OI-SINK-01…08` — the input this whole document is built on); [NP-THERM-CFD-N1-001](np_therm_cfd_n1_001.md) Rev 1 (§3 the N = ∞ boundary condition, §4a/§5 the `R_sink` sweep, §6 authored montage sizes, §6a the per-protocol table, §6b the per-tile drive wall, §11 the `OI-PWR-01` disposition, `N1-D-1…7`, `OI-N1-01…08`); [NP-THERM-CFD-R1-001](np_therm_cfd_r1_001.md) Rev 1 (§2 `R_OUT_BASE`, §5 the BN-boss export study and its "perfect sink", `OI-R1-01/02`); [NP-THERM-COOL-001](np_therm_cool_001.md) Rev 11 (the Rev 11 withdrawal, §7.4.3 the clamp, §7.4.4 the Class B refusal, §7.5.1 the Δ derivation, D-4, `OI-THCOOL-16/17/19`, `OI-POE-09`); [NP-FW-POE-001](np_fw_poe_001.md) (§3 the POE block, §4 step 4, §6.1 the hysteresis latch, §8 Autonomous, `OI-POE-06`, `OI-POE-09`); [NP-PWRSRC-001](np_pwrsrc_001.md) Rev 1 (§4.1 the cavity wall in watts, §4.3 the stacked-not-coincident argument, §4.4 the one place watts bind, §7.0 coverage 2/23, §12.4, §13 the proposed power table, §14 the charger-policy impact, D-1/D-2, `OI-PWRSRC-10/11/12/15/16/22`); [NP-PWR-BUDGET-001](np_pwr_budget_001.md) Rev 3 (§3.2 the aggregate estimate, §3.4 the efficacy floor, §4.1 the TMS scaling estimate, §4.2 the field-target finding, §4.4 the second inlet, §4.4.2 the §2.2 discrepancy, §4.4.4, D-4, `OI-PWR-01/02/03/04/08/10/11/12/13`); [NP-SES-PWR-001](np_ses_pwr_001.md) Rev 1 (§2.1 the tile-count governor, the library floor and ceiling, §4 cascading, D-1); [NP-HW-HEXTILE-001](np_hw_hextile_001.md) Rev 8 (§9.1 overhead, §9.2 concurrency, R-4/R-5, `OI-HEXTILE-02/06/09/20/21`); [NP-ENV-OPRANGE-001](np_env_oprange_001.md) (§1 the derate definition, §2 the ambient/duty envelope); [NP-ENV-001](np_env_001.md) §4 (the hybrid class rule); [NP-DT-001](np_dt_001.md) Rev 2 (DI-REG-01 [IEC 60601-1](https://webstore.iec.ch/en/publication/67497), DI-PERF-12/13, DI-SAFE-13, VE-11); [NP-REQ-FANHEALTH-001](np_req_fanhealth_001.md) (Path B1, SR-FAN-05); [NP-TOOL-HUB-001](np_tool_hub_001.md) Rev 1 (§2 the occipital-arch placement, §3 F-02/F-04, HUB-MDR-04, FAI-HTOOL-02); [NP-COST-001](np_cost_001.md) Rev 2 (`OI-COST-10`); [NP-CONV-001](np_conv_001.md) Rev 6 (§4 identifiers, §8 a convention worth writing down is worth a script); [`docs/neuromod_neuro_protocols.md`](neuromod_neuro_protocols.md) (the TMS clinical protocol parameters); `cad/CAD_PARTS_LIST.md` (TMS-COIL-HOUSING, TMS-WINDOW); [CLAUDE.md](../CLAUDE.md) §1 (wired-first USB-C, Autonomous), §2.1 (margin-negative T1), §2.2 (charger policy, LOCKED), §3 (modality ceilings, the 0.1–0.5 T range), §4.2 (the 42 °C interlocks and the TMS EMF gate), §4.3 (the 4-layer stack, the non-conductive CFRP window), §4.5 (power), §4.6 (Autonomous); [IEC 60601-1](https://webstore.iec.ch/en/publication/67497) (42 °C applied part); [IEC 62304](https://webstore.iec.ch/en/publication/22794) §4.3 (segregation); [`scripts/check-power-envelope.ts`](../scripts/check-power-envelope.ts); [`scripts/check-thermal-sink.ts`](../scripts/check-thermal-sink.ts); [`scripts/check-thermal-multitile.ts`](../scripts/check-thermal-multitile.ts); [`scripts/check-pbm-power.ts`](../scripts/check-pbm-power.ts)
 
 **Related Issues:** #336 (all five threads), #335 (the tile-ceiling consumer), #332 (artifact A15, the TMS coil)
 
@@ -35,12 +35,12 @@
 > Issue #336 groups five threads on the grounds that *"resolving any one of them alone just moves
 > the unspecified quantity somewhere else."* That is exactly right, and this document's finding is
 > the reason: **every one of the five terminates in heat, not in watts, and four of the five were
-> being argued as supply questions.** With `SPEC-SINK-01` in hand the PBM ceiling is **31.4 W across
+> being argued as supply questions.** With `SPEC-SINK-01` in hand the [PBM](GLOSSARY.md#pbm) ceiling is **31.4 W across
 > the whole lattice and 8.9 W at the montages the library actually authors** *(Rev 2: **30.5 W and
 > 8.8 W** since the Layer 4 deletion's 3 mm re-loft shrank the exterior — `OI-THCOOL-21`, §3a note)* — 3.1× below the bottom
-> of the band `NP-PWRSRC-001` §4.1 argued the T1 source decision against, so that decision
+> of the band `NP-PWRSRC-001` §4.1 argued the [T1](GLOSSARY.md#t1) source decision against, so that decision
 > **strengthens and can be closed rather than deferred** (§5). CLAUDE.md §4.5's *T1 peak 45–50 W* is
-> an electrical peak the assembly cannot spend (§3). The TMS coil now has an electrical
+> an electrical peak the assembly cannot spend (§3). The [TMS](GLOSSARY.md#tms) coil now has an electrical
 > specification — `SPEC-TMS-01…05`, derived from a coil geometry and landing on top of
 > `NP-PWR-BUDGET-001` §4.1's independent scaling estimate — and it needs **176 W**, which is an
 > ordinary PD contract; what is **not** ordinary is the **33 W of I²R inside a coil pressed against a
@@ -50,7 +50,7 @@
 > change the power answer so much as put **two power answers 17× apart** behind a question that is
 > not a power question at all (§7). **`OI-PWR-04`'s third option is assessed and declined for a
 > fourth** (§11), and `OI-PWR-11` is decidable at last: 130 W against a 176 W requirement, so the
-> Pro Full second brick is **not** a dual-inlet TMS provision (§12).
+> [Pro Full](GLOSSARY.md#pro-full) second brick is **not** a dual-inlet TMS provision (§12).
 
 ---
 
@@ -61,7 +61,7 @@
    a specified coil, the supply half of every one of them is easy and the thermal half is the wall.
    The issue's own grouping rationale is the finding.
 2. **`OI-PWR-01` is closed, not narrowed (§4).** `NP-THERM-CFD-N1-001` §11 recommended NARROWED on
-   the grounds that a mesh CFD could not answer the question because the binding term was lumped and
+   the grounds that a mesh [CFD](GLOSSARY.md#cfd) could not answer the question because the binding term was lumped and
    unspecified. It has since been specified. The aggregate-concurrency question it was opened for is
    answered; the intra-tile field and mesh-independence residue belongs to `OI-R1-01`, where it
    started, and nothing is left under `OI-PWR-01`'s own number.
@@ -75,14 +75,14 @@
    `OI-SINK-01` was BLOCKING before this re-run and is more so after it.
 5. **CLAUDE.md §4.5's T1-peak row is unreachable (§3b).** ~45–50 W device draw against a
    **38.4 W** (Rev 2: **37.5 W**) thermal ceiling at the most favourable montage there is. A 45 W brick already covers
-   it. The 65 W rung is a T2 *intent* signal, which §2.2 says it is, and nothing else.
+   it. The 65 W rung is a [T2](GLOSSARY.md#t2) *intent* signal, which §2.2 says it is, and nothing else.
 6. **`SPEC-TMS` exists (§6).** Figure-8, two 25 mm wings in series, 10 turns each, **L = 18.2 µH**,
    a **28 µF / 1,600 V** bank, **36.0 J/pulse** at 0.5 T, a **142 µs** ring, **1,989 A** peak.
    Derived from geometry, and it reproduces `NP-PWR-BUDGET-001` §4.1's E ∝ B² estimate at both ends
    of the field range from inputs that estimate shares none of. `OI-PWR-03` asked for exactly this
    substitution.
 7. **The supply figure is 176 W, and it is the easy half (§8).** `SPEC-TMS-04`: 169 W of recharge
-   at 10 Hz biphasic-with-recovery plus ~7 W of device. A 240 W EPR contract covers it. **33 W of
+   at 10 Hz biphasic-with-recovery plus ~7 W of device. A 240 W [EPR](GLOSSARY.md#epr) contract covers it. **33 W of
    winding dissipation at the scalp does not have a home**, and the adiabatic pulse budget of a
    200 g coil is **516 pulses** against a 3,000-pulse protocol.
 8. **The field range is the gating question, and it is not a power question (§7).** At 0.5 T this
@@ -115,8 +115,8 @@ becomes true in a stronger way:
 
 | # | Thread | Framed as | Terminates in |
 |---|---|---|---|
-| 1 | `OI-PWR-01` / `OI-N1-02` — the tile ceiling | a modelling question (multi-tile CFD) | a **lumped resistance nobody owned**, now `SPEC-SINK-01`, and a **spreader BOM line** (`OI-SINK-01`) |
-| 2 | `OI-POE-09` — a withdrawn Rev 10 claim | an IEC 62304 class question | a class question, genuinely — **the one thread that is not about heat** (§10) |
+| 1 | `OI-PWR-01` / `OI-N1-02` — the tile ceiling | a modelling question (multi-tile CFD) | a **lumped resistance nobody owned**, now `SPEC-SINK-01`, and a **spreader [BOM](GLOSSARY.md#bom) line** (`OI-SINK-01`) |
+| 2 | `OI-POE-09` — a withdrawn Rev 10 claim | an [IEC 62304](GLOSSARY.md#iec-62304) class question | a class question, genuinely — **the one thread that is not about heat** (§10) |
 | 3 | the T1 power source | *which supply?* | **the cavity cannot reject what any supply delivers** (§5) |
 | 4 | `OI-PWR-04` — the second inlet | *how many inlets?* | **where the 33 W and the capacitor bank live** (§11) |
 | 5 | TMS has no electrical spec | a power-budget gap | **176 W of supply, which is easy, and 33 W at the scalp, which is not** (§8) |
@@ -127,7 +127,7 @@ arrived at independently — **the governed quantity is watts, and what bounds t
 rejection** — and #336's five threads are five places the same substitution had not been made yet.
 
 **What this document does not claim.** It does not close `OI-SINK-01` (the spreader is still a BOM
-line and an EMF clearance nobody has), `OI-R1-01` (no mesh CFD), `OI-R1-02` (no bench), `OI-PWR-02`
+line and an [EMF](GLOSSARY.md#emf) clearance nobody has), `OI-R1-01` (no mesh CFD), `OI-R1-02` (no bench), `OI-PWR-02`
 (the field target is quantified, not decided) or `OI-HEXTILE-02` (no emitter is selected, so every
 PBM cost and every η_wp inherits that). Where it specifies, it specifies at design-study grade with
 the inputs named, and `scripts/check-power-envelope.ts --validate` is what falsifies it.
@@ -328,11 +328,11 @@ need more rungs, it needs one fewer justification.**
 
 | §2.2 row | Charger | Peak draw it is keyed to | Under §3 |
 |---|---|---|---|
-| Core | 15 W | EEG + hub, no PBM | unaffected — no PBM, no cavity |
-| Home Lite | 30 W | partial PBM | inside the thermal ceiling at every N |
-| Home Standard ★ | 45 W | ~17–20 W standard, 45–50 W peak | **45 W already exceeds the 38.4 W (Rev 2: 37.5 W) fully-distributed thermal ceiling** |
-| Home Premium | 45 W | same | same |
-| Pro Entry | 65 W | T2 standard 44–46 W | 1170 nm path, separate budget — unaffected |
+| Core | 15 W | [EEG](GLOSSARY.md#eeg) + hub, no PBM | unaffected — no PBM, no cavity |
+| [Home Lite](GLOSSARY.md#home-lite) | 30 W | partial PBM | inside the thermal ceiling at every N |
+| [Home Standard](GLOSSARY.md#home-standard) ★ | 45 W | ~17–20 W standard, 45–50 W peak | **45 W already exceeds the 38.4 W (Rev 2: 37.5 W) fully-distributed thermal ceiling** |
+| [Home Premium](GLOSSARY.md#home-premium) | 45 W | same | same |
+| [Pro Entry](GLOSSARY.md#pro-entry) | 65 W | T2 standard 44–46 W | 1170 nm path, separate budget — unaffected |
 | Pro Full | 65 W × 2 | T2 peak 70–74 W | **§12** |
 
 **Three consequences, and none of them is "add a rung".**
@@ -340,7 +340,7 @@ need more rungs, it needs one fewer justification.**
 1. **The T1 half of the ladder is already above its thermal ceiling at Home Standard.** Keying to
    peak draw is what put it there, and keying to peak draw is not wrong — a supply must cover the
    *electrical* peak the hardware can momentarily present, which is a transient the 22 F hub
-   supercapacitor exists to absorb. What changed is that the **sustained** figure is now known and
+   [supercapacitor](GLOSSARY.md#supercapacitor) exists to absorb. What changed is that the **sustained** figure is now known and
    is far below it. §2.2 needs no new row; **§4.5 needs a thermal-bound column** so the two can be
    read together, which is `NP-PWRSRC-001` §13's proposal and §9's here.
 2. **The $19 65 W upgrade must not be sold as a T1 protocol unlock.** §2.2 already scopes it
@@ -374,8 +374,8 @@ figure-8 reaches and concludes the target *"may be too low"*, flagging it as a c
 of its scope. **That comparison is not like-for-like in either direction, and both corrections
 matter.**
 
-- **In NeurOne's favour:** what depolarises an axon is the induced field, and that goes as
-  **dB/dt = B·ω**, with ω set by L·C. `SPEC-TMS-03` rings in **142 µs** against a clinical
+- **In [NeurOne](GLOSSARY.md#neurone)'s favour:** what depolarises an axon is the induced field, and that goes as
+  **[dB](GLOSSARY.md#db)/dt = B·ω**, with ω set by L·C. `SPEC-TMS-03` rings in **142 µs** against a clinical
   stimulator's ~250 µs, so this coil converts **1.8× more of each tesla** into induced field. §4.2
   charges it for a factor it does not owe.
 - **Against it, and larger:** a **25 mm wing falls off far faster with depth** than a 45 mm one —
@@ -457,9 +457,9 @@ field nobody uses.
 
 | train | rate | monophasic | biphasic + recovery | §4.1 |
 |---|---:|---:|---:|---|
-| rTMS 10 Hz | 10.0 Hz | **423 W** | 169 W | ~400 W |
+| [rTMS](GLOSSARY.md#rtms) 10 Hz | 10.0 Hz | **423 W** | 169 W | ~400 W |
 | rTMS 1 Hz | 1.0 Hz | 42 W | 17 W | — |
-| iTBS (600 pulses / 190 s) | 3.16 Hz | **134 W** | 53 W | ~130 W |
+| [iTBS](GLOSSARY.md#itbs) (600 pulses / 190 s) | 3.16 Hz | **134 W** | 53 W | ~130 W |
 
 **Both of §4.1's published rows are reproduced from a coil geometry that shares no input with the
 scaling argument**, and the monophasic column is the one to compare, because §4.1's estimate assumed
@@ -470,7 +470,7 @@ from the field (`B/(µ₀N/2a)`), and it does to < 1 A.
 
 ### 8.3 Why the topology is specified rather than left open
 
-A monophasic stimulator at the design point needs **430 W** of device draw. **No USB-C PD class
+A monophasic stimulator at the design point needs **430 W** of device draw. **No [USB-C PD](GLOSSARY.md#usb-pd) class
 delivers it** — 240 W EPR is the top of the standard. Biphasic-with-recovery brings it to 176 W,
 which a single 240 W EPR contract covers with margin. **`SPEC-TMS-02`'s topology is what makes the
 §4.5 row expressible as a PD contract at all**, so it belongs in the specification and not in a
@@ -482,7 +482,7 @@ Q = 69 at the ring frequency, so **9.2 % of the stored energy is dissipated in t
 cycle**: **3.30 J/pulse** at 0.5 T, **33 W** during a 10 Hz train.
 
 Adiabatic headroom of a 200 g coil assembly (≈ 100 J/K, copper-dominated and epoxy-potted) from
-25 °C to the **same 42 °C applied-part limit the PBM tiles are held to** (IEC 60601-1, CLAUDE.md
+25 °C to the **same 42 °C applied-part limit the PBM tiles are held to** ([IEC 60601-1](GLOSSARY.md#iec-60601-1), CLAUDE.md
 §4.2): **1,700 J.**
 
 | protocol | pulses | coil energy | vs budget |
@@ -498,19 +498,19 @@ Adiabatic headroom of a 200 g coil assembly (≈ 100 J/K, copper-dominated and e
 > revisions of `NP-PWR-BUDGET-001`. Given a number, **the supply is the easy half**: 176 W is an
 > ordinary PD contract. What is not ordinary is **33 W of I²R inside a coil pressed against a scalp
 > under a 42 °C limit**, with no cooling path specified anywhere and with the window beneath it
-> required by CLAUDE.md §4.3 to be a **non-conductive CFRP window** — which forecloses the obvious
+> required by CLAUDE.md §4.3 to be a **non-conductive [CFRP](GLOSSARY.md#cfrp) window** — which forecloses the obvious
 > metallic spreader, exactly as `SPEC-SINK-04`'s graphite film has to be cleared against the same
 > stack (`OI-SINK-01`). **`OI-PWRTH-01`, BLOCKING.**
 
 The 200 g thermal mass and the adiabatic treatment are both first-order and both stated: a real coil
-has a housing, a potting compound and a several-minute inter-train gap, and the number to design
+has a housing, a [potting](GLOSSARY.md#potting) compound and a several-minute inter-train gap, and the number to design
 against is a duty-cycle-aware model, not this one. What the adiabatic bound establishes is the
 **sign and the order**: a 3,000-pulse protocol is not 10 % over, it is 5.8× over, and no plausible
 refinement of the thermal mass closes that.
 
 ### 8.5 One consequence that falls out of CLAUDE.md §4.2 alone
 
-§4.2's TMS interlock reads: *"EMF cancellation gated off 5 ms before pulse, 50 ms hold."* That is
+§4.2's TMS interlock reads: *"[EMF cancellation](GLOSSARY.md#helmholtz-cancellation) gated off 5 ms before pulse, 50 ms hold."* That is
 **55 ms per pulse**. At 10 Hz the cancellation is off for **55 % of the train**; above **18.2 Hz** it
 is off **continuously**; and iTBS's intra-burst rate is **50 Hz**, so for the whole of every burst it
 is off.
@@ -537,7 +537,7 @@ and `OI-PWRTH-06` routes the edit; what follows is what the table has to become.
 | EEG only | 2.5 W | 5 V/1 A | n/a | yes |
 | Standard T1 ★ | ~17–20 W | 15 V/2 A (45 W) | inside | yes |
 | T1 peak | ~45–50 W | 20 V/3 A (65 W) | **NOT REACHABLE — 38.4 W distributed, 15.9 W at N = 6 (`SPEC-SINK-01`); 37.5 / 15.8 W since Rev 2** | yes |
-| T2 standard | ~44–46 W | 20 V/3 A (65 W) | 1170 nm TEC path, separate | yes |
+| T2 standard | ~44–46 W | 20 V/3 A (65 W) | 1170 nm [TEC](GLOSSARY.md#tec) path, separate | yes |
 | T2 peak (1170 nm) | ~70–74 W | 20 V/5 A (100 W EPR) | 1170 nm TEC path, separate | unverified (`OI-PWRSRC-08`) |
 | **T2 + TMS †** | **~176 W** | **48 V/5 A (240 W EPR)** | **coil-limited to 516 pulses (§8.4)** | **no** |
 
@@ -573,7 +573,7 @@ done here; the ownership half goes to principal because it names an IEC 62304 bo
 
 ### 10.1 (a) Ownership — two latches, one per class
 
-`NP-FW-POE-001` §6.1 states plainly that *"the latch is SW-01 state"*, written when every hard edge
+`NP-FW-POE-001` §6.1 states plainly that *"the latch is [SW-01](GLOSSARY.md#sw-01-sw-02-sw-03-sw-04) state"*, written when every hard edge
 was Class C. `OI-THCOOL-17` then sited the efficacy-floor refusal in **SW-02 at Class B**
 (`NP-THERM-COOL-001` §7.4.4). One latch, two candidate owners, two classes.
 
@@ -602,7 +602,7 @@ was Class C. `OI-THCOOL-17` then sited the efficacy-floor refusal in **SW-02 at 
 
 ### 10.2 (b) Sizing — a band chosen in dose
 
-Δ = 1.0 °C was derived in `NP-THERM-COOL-001` §7.5.1 from ADC representation, room-thermostat
+Δ = 1.0 °C was derived in `NP-THERM-COOL-001` §7.5.1 from [ADC](GLOSSARY.md#adc) representation, room-thermostat
 differential and re-arm wait — **three grounds, none about dose.** Carried onto the floor edge:
 
 | full dose | blocks at | re-arm @ 1.0 °C | dose there | × floor |
@@ -676,9 +676,9 @@ regardless of where the inlet is, and `cad/CAD_PARTS_LIST.md` already describes 
 *"a dedicated applicator, not a socket-mounted module"*. Putting the inlet where the energy store and
 the heat already are:
 
-- keeps the head-worn hub **single-inlet**, so CLAUDE.md §1's wired-first USB-C and T1 Autonomous are
+- keeps the head-worn hub **single-inlet**, so CLAUDE.md §1's wired-first [USB-C](GLOSSARY.md#usb-c) and T1 Autonomous are
   untouched and `OI-PWR-12` does not arise;
-- stays **SELV behind a certified brick**, so `OI-PWRSRC-10`'s open question about *which* standard
+- stays **[SELV](GLOSSARY.md#selv) behind a certified brick**, so `OI-PWRSRC-10`'s open question about *which* standard
   certified it is not made worse — (b) is the option that changes that answer;
 - leaves `OI-PWR-13`'s dual-source arbitration unneeded for the head-worn assembly, since the two
   supplies are never both feeding the same rail;
@@ -700,7 +700,7 @@ the heat already are:
 
 ## 12. `OI-PWR-11` — 130 W against the requirement
 
-CLAUDE.md §2.2 ships Pro Full **"65 W NeurOne GaN (branded) × 2"**, $26 BOM, against a §4.5 row
+CLAUDE.md §2.2 ships Pro Full **"65 W NeurOne [GaN](GLOSSARY.md#gan) (branded) × 2"**, $26 BOM, against a §4.5 row
 negotiating **one** 100 W EPR contract. `NP-PWR-BUDGET-001` §4.4.2 raised three readings the document
 set could not distinguish and routed the item to principal with the note that *"it should be resolved
 before any design work starts — the answer determines whether §4.4 is a proposal or a
@@ -844,3 +844,4 @@ worth a check that it still follows from them.
 | 2 | 2026-09-23 | NeurOne Systems Engineering | **Re-baselined for the Layer 4 absorber deletion (`OI-THCOOL-21`, GitHub #407; `REQ-CAV-04`, #391).** `SPEC-SINK-01` moves **1.08 → 1.14 K/W** because the binding 3 mm re-loft shrinks the helmet exterior 4.6 % (`NP-THERM-SINK-001` Rev 3 §3a; `OI-SINK-10` to the principal). §3's table carries *was → now*: aggregate **31.4 → 30.5 W**, N = 6 **8.9 → 8.8 W** (S3) / **4.7 → 4.6 W** (S0), +35 °C **17.9 → 17.5 W**, occluded N = 6 7.8 → 7.7 W; §3b's device-draw ceilings **38.4 → 37.5 W** and **15.9 → 15.8 W**; ratio to §4.1's band 5.9× → 6.0× without a spreader. **No conclusion changes**: the T1-peak row is still unreachable, the 45 W brick still covers the ceiling (now by 7.5 W), §3c's counts (22/22 thermally bound, 3 inadmissible, 4 spreader-recovered, 21 of 22 zero on the bare shell) are unchanged. `check-power-envelope.ts --validate` pins the current figures plus four `[as-was]` Rev 1 anchors and asserts `R_SINK_SPECIFIED == SPEC-SINK-01`. |
 | 3 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 4 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 5 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
