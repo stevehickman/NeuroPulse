@@ -4,9 +4,9 @@
 
 **Document:** NP-MAN-OPS-001
 
-**Revision:** 13
+**Revision:** 14
 
-**Date:** 2026-12-15
+**Date:** 2026-12-20
 
 **Status:** DRAFT
 
@@ -30,13 +30,14 @@
 
 This is the manual for the people who **run** the services [NeurOne](GLOSSARY.md#neurone) operates, as opposed to the people who design them. It holds the steps to configure a service, to check that it is configured, and to keep it that way. It is procedure, not specification: a figure here is a value to set or a result to expect, and the reason for it is in the document it cites.
 
-**One chapter so far:**
+**Two chapters so far:**
 
 | Chapter | Service | Specification it implements |
 |---------|---------|-----------------------------|
 | §3 to §7 | Self-hosted PostHog analytics (usage telemetry only) | `NP-ANALYTICS-001`; policy `NP-APP-TELEMETRY-001` |
+| §9 | The [SHDR](GLOSSARY.md#shdr) [fleet database](GLOSSARY.md#fleet-database): its audit, the month keys, who holds root (Rev 14) | `NP-INFRA-001` §3.4 items 5 and 6; `REQ-SHDR-23` |
 
-The other services (the [SHDR](GLOSSARY.md#shdr) [fleet database](GLOSSARY.md#fleet-database), [OTA](GLOSSARY.md#ota) firmware distribution, the consumable shop) are in `NP-INFRA-001` and join this manual when their operating steps are written down. This manual adds to `NP-ANALYTICS-001` and does not replace it: that document says what the stack is and why; this one says what to do, in order, and what to write down.
+The other services ([OTA](GLOSSARY.md#ota) firmware distribution, the consumable shop) are in `NP-INFRA-001` and join this manual when their operating steps are written down. This manual adds to `NP-ANALYTICS-001` and does not replace it: that document says what the stack is and why; this one says what to do, in order, and what to write down.
 
 **What PostHog holds here, and what it does not.** Product-usage events, each tagged with a random anonymous ID. It holds no [UHDR](GLOSSARY.md#uhdr) (User Health Data Record) and no SHDR (System Health Data Record), and the ID is linked to no account (`NP-APP-TELEMETRY-001`). **No host emits an analytics event today** (nothing calls `track`, `OI-ANALYTICS-01`), so a stack that has never received an event has nothing to retain or erase; the checks below use probe events the checks themselves write.
 
@@ -326,7 +327,80 @@ Copy this table into the deployment's change log for each run of §4. **A blank 
 | `NP-APP-TELEMETRY-001` | The telemetry policy: what may be collected, and the 30-day deletion promise |
 | `NP-INFRA-001` | The other services NeurOne operates, and the choice between PostHog cloud and self-hosted |
 | `NP-SW-001` | `REQ-SW03-19`, `-21`, `-22` and `-34`: the app's queue, the settings script, the relay and the retention script |
-| `docs/status/pending-decisions.md` | `OI-ANALYTICS-01`, `OI-ANALYTICS-02`, `OI-PRIV-56` |
+| `docs/reference/data-architecture-detail.md` | `REQ-SHDR-23`: what §9 sets up, and why each part is required |
+| `docs/status/pending-decisions.md` | `OI-ANALYTICS-01`, `OI-ANALYTICS-02`, `OI-PRIV-56`; `OI-PRIV-76`, `OI-FLEET-01` (the fleet database) |
+
+## 9. The SHDR fleet database
+
+The fleet database holds the SHDR (System Health Data Record) every registered helmet's phone uploads. Its design and the reasons for each rule below are `NP-INFRA-001` §3.4 items 5 and 6 and `REQ-SHDR-23` (`docs/reference/data-architecture-detail.md` §5.4). The ingest service (`infra/fleet/ingest`) checks the server settings it can read for itself every time it connects, and refuses to run on a server that breaks one, so starting it is the first check. This chapter is what it cannot see: who reads the database and whether that is recorded, where the month keys are, and who can reach both. **Not yet exercised:** no deployment runs the ingest (`OI-FLEET-01` (e)). The reference files are checked by `ci/test_fleet_db_deploy.py`, on a live PostgreSQL with pgaudit, in CI.
+
+### 9.1 Before you start
+
+| You need | Why |
+|----------|-----|
+| A host for PostgreSQL and the ingest together, with the kernel audit daemon (`auditd`) | The ingest connects over the local socket with peer authentication (`NP-INFRA-001` §3.4 item 5); `auditd` records access to the month keys |
+| pgaudit for the server's major version (Ubuntu: `postgresql-<v>-pgaudit`; PostgreSQL licence) | Object auditing (§9.2 step 2) |
+| An encrypted file system for `/var/lib/neurone-fleet-ingest` (dm-crypt/LUKS, or the provider's encrypted volume), on its own mount | Overwriting a destroyed key does not erase it from a copy-on-write or wear-levelled disk; the file system's own encryption does |
+| The names of the people who will hold root on the host, **at most two**, each approved by the CEO before access is given (`UC-406`) | They are the one account that reaches both staging and the keys (§9.4) |
+| A write-once store owned by the Privacy Lead, with a 12-month deletion lock and a deletion rule after it, and a forwarder from the host to it | The audit log (§9.2 step 7), the same arrangement as the analytics read log (`NP-ANALYTICS-001` §7.7) |
+| A checkout of this repository at the revision you deploy, and the deployment's change log | The files named below are in `infra/fleet/ingest/deploy/`; the change log is the record (§9.5) |
+
+### 9.2 Set it up
+
+1. **The database.** Install PostgreSQL. Include `deploy/postgresql.conf` and then `deploy/pgaudit.conf` from the server's `postgresql.conf` (`include '…'`). `pgaudit.conf` sets `shared_preload_libraries = 'pgaudit'`: if the server preloads other libraries, list them all on that one line. Restart the server. Load `ci/shdr/shdr_fleet_schema.sql`, then `infra/fleet/ingest/shdr_batch_writer.sql`, then `deploy/roles.sql`, as `postgres`.
+2. **The audit role.** Run `deploy/audit.sql` as `postgres`. It makes `np_auditor`, which nobody logs in as and nobody is granted, and gives it the privileges whose use pgaudit logs. Never grant `np_auditor` to a person: it holds every privilege on the SHDR tables.
+3. **People who read.** Each person who reads the fleet database has their own login role, granted `np_shdr_reader`, never a shared one: the audit line names the login. No person has a superuser login: `SELECT rolname FROM pg_roles WHERE rolsuper;` returns `postgres` only, and `pg_hba.conf` admits `postgres` only as `local all postgres peer`.
+4. **The ingest's account.** Create the OS account `np-ingest`, not in the `postgres` group. Mount the encrypted file system at `/var/lib/neurone-fleet-ingest`; create `keys` under it, owned by `np-ingest`, mode `0700`. Use `deploy/ingest.env` for the service's environment, adding the live-token list's file and key (`NP-INFRA-001` §3.3e). Add `pg_hba.conf`'s `local shdr np_ingest peer` and map `np-ingest` to `np_ingest` in `pg_ident.conf`.
+5. **Backups.** Give every backup of the host `deploy/backup-exclude.txt` as its exclusion list (restic `--exclude-file`, borg `--exclude-from`, rsync `--exclude-from`). A database backup (`pg_basebackup`, `pg_dump`) does not reach the key directory, which is outside the data directory; the database's own backups and [WAL](GLOSSARY.md#wal) archives may be kept, because staging in them is sealed.
+6. **The key directory's audit.** Install `deploy/month-keys.rules` in `/etc/audit/rules.d/` and run `augenrules --load`.
+7. **The audit log.** Forward the PostgreSQL server log and the kernel audit log's `np-month-keys` lines off the host to the Privacy Lead's write-once store. Nobody who runs the database may edit or delete that store.
+8. **Start the ingest.** It refuses to run, and says why, if a setting it reads is wrong or any role but itself and the superusers can reach `np_stage`.
+
+### 9.3 Check it
+
+Run each as the named account and compare with the expected result. A difference is a failure: fix it before the ingest takes uploads.
+
+| # | Check | Expected |
+|---|-------|----------|
+| 1 | As `postgres`: `SHOW shared_preload_libraries; SHOW pgaudit.role; SHOW pgaudit.log; SHOW pgaudit.log_statement; SHOW pgaudit.log_parameter; SHOW log_line_prefix;` | `pgaudit` (among others), `np_auditor`, `none`, `off`, `off`, a prefix holding `%u` and `%m` |
+| 2 | As `postgres`: `SELECT rolcanlogin, (SELECT count(*) FROM pg_auth_members m WHERE m.roleid = r.oid) FROM pg_roles r WHERE rolname = 'np_auditor';` | `f`, `0` |
+| 3 | As `postgres`: the query of `ci/test_fleet_db_deploy.py` L5 (every public table against `has_table_privilege('np_auditor', …)` for `SELECT`, `INSERT`, `UPDATE`, `DELETE`) | No row |
+| 4 | As your own reader login: `SELECT count(*) FROM devices;` then read the server log | One line `<time> [<pid>] <you>@shdr LOG:  AUDIT: OBJECT,…,READ,SELECT,TABLE,public.devices,<not logged>,<not logged>,1`, with no statement text |
+| 5 | Stage one upload through the gateway, then read the server log | No `AUDIT:` line, and no line naming the device |
+| 6 | As `postgres`: `SELECT rolname FROM pg_roles WHERE rolsuper;` | `postgres` |
+| 7 | As root: `stat -c '%U %a' /var/lib/neurone-fleet-ingest/keys`; `id -nG np-ingest`; `runuser -u postgres -- ls /var/lib/neurone-fleet-ingest/keys` | `np-ingest 700`; no `postgres`; `Permission denied` |
+| 8 | As root: `findmnt -no SOURCE -T /var/lib/neurone-fleet-ingest/keys`, then `lsblk -no TYPE -s <that source>` | `crypt` among the types (or the provider's record that the volume is encrypted) |
+| 9 | As root: `auditctl -l \| grep np-month-keys`; `ls /var/lib/neurone-fleet-ingest/keys`; `ausearch -k np-month-keys -ts recent` | The rule; your `ls` recorded under your login |
+| 10 | The backup tool's dry run of a full host backup, filtered for `neurone-fleet-ingest/keys` | Nothing |
+| 11 | In the Privacy Lead's store: the lines of checks 4 and 9 have arrived; an attempt to delete one is refused | Both present; refused |
+
+### 9.4 What these checks cannot show
+
+**Root on the host reaches both** `np_stage`'s files and the open month's key, and so the open month's arrival order and times, and can stop the kernel audit before it does; a PostgreSQL superuser can turn its own session's pgaudit off (pgaudit's own README: "It is not possible to reliably audit superusers"). That is why root and superuser are kept to the people named in §9.1, and why every one of their sessions should be one they can account for in the change log. A written month is out of everyone's reach once its key is destroyed.
+
+### 9.5 The record
+
+Copy this table into the deployment's change log at setup and after every change to it. **A blank line is a step not done.**
+
+| Step | Date | Run by | Result (pass, or what failed) | Evidence (the output that shows it) |
+|------|------|--------|-------------------------------|-------------------------------------|
+| Root holders on the host (names, at most two) and the CEO's approval of each | | | | |
+| §9.2 steps 1 to 8 | | | | |
+| §9.3 checks 1 to 6 (database) | | | | |
+| §9.3 checks 7 to 9 (key directory, encryption, kernel audit) | | | | |
+| §9.3 check 10 (backup exclusion) | | | | |
+| §9.3 check 11 (the audit log reaches the locked store) | | | | |
+
+### 9.6 Maintain it
+
+| When | Do |
+|------|----|
+| **After every change to the SHDR schema** | Run `deploy/audit.sql` again, then §9.3 check 3. A grant to all tables reaches only the tables that exist when it runs. |
+| **When a person joins or leaves the readers** | Create or drop their own login role; never share one. |
+| **When a root holder changes** | The CEO approves the new holder before access is given; record it as in §9.5. |
+| **At least quarterly, and whenever a line below appears** | The Privacy Lead reviews the audit log (`UC-405`). Each of these should never happen and needs a recorded reason: a read of `np_stage` outside a month's batch; a write to the SHDR tables by anyone but `np_ingest`; an `np-month-keys` line; a superuser session. |
+| **When pgaudit or PostgreSQL is upgraded** | §9.3 checks 1 to 5. |
+
 
 ## Appendix A. Record of the run of 2026-12-15 on a throwaway stack (`OI-PRIV-56`)
 
@@ -381,3 +455,4 @@ Copy this table into the deployment's change log for each run of §4. **A blank 
 | 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 12 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 13 | 2026-12-15 | NeurOne Software Engineering | **§4 steps 1, 2 and 4 to 7, §5, §7: step 2 checks the tables against the data map and redoes the map on a throwaway stack when they differ; the probe inserts take materialized_views_ignore_errors; step 5 stops the relay before the self-check and grants np_check INSERT on the five tables; step 6 expects 202 then 200; step 7 states what the mutation keeps; the health check asks web directly. Appendix A (new): the record of the run of 2026-12-15 on a throwaway stack, with its deviations (OI-PRIV-56).** |
+| 14 | 2026-12-20 | NeurOne Software Engineering | **§1: a second chapter. §9 (new): the SHDR fleet database: what a deployment needs, the eight set-up steps, eleven checks, what they cannot show, the record and the maintenance (`REQ-SHDR-23`, `OI-PRIV-76` (b)). §8: two rows. Not yet exercised.** |

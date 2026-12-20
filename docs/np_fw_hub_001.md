@@ -2612,7 +2612,8 @@ NULL; any other column has a default. *Kind* is how the batch writes the table (
   `session_count`, the count in force (`np_log_session_count()`, the larger of its two saved copies, `REQ-FWHUB-123`);
   and `usb_c_insertion_count`. The hub keeps neither the identity nor an insertion count, so the builder takes both
   from its caller. Given none, it builds no record, because a record without them is refused (the four identity
-  columns are required, and the insertion count orders a device's uploads, `REQ-SHDR-14` (d)).
+  columns are required, and the two counts order a device's uploads and name each one, `REQ-SHDR-14` (d): the fleet
+  drops a later record with the same two counts as a resend, so no two different records may carry one pair).
 - **`consumable_counts`:** from `np_consumables.c`.
 
   | Hub kind | Column |
