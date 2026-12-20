@@ -1,6 +1,6 @@
 # Question for regulatory and legal review: OI-PRIV-27 (NP-PRIV-ANALYSIS-004), the biometric release's erasure wording
 
-**Status:** DRAFT, not sent. **[The principal](../GLOSSARY.md#the-principal) answered 2026-12-04 (§9): Q1 Draft 1b, Q2 the long text, Q3 approve Draft 3, Q4 for counsel.** It goes to counsel with those positions, and the release text to send is Draft 2b (§9). Addressee: regulatory and legal review (BIPA-specialised counsel, `NP-PRIV-REM-001`; `docs/reference/regulatory-strategy.md`); not yet named. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+**Status:** DRAFT, not sent. **[The principal](../GLOSSARY.md#the-principal) answered 2026-12-04 (§9): Q1 Draft 1b, Q2 the long text, Q3 approve Draft 3, Q4 for counsel.** It goes to counsel with those positions, and the release text to send is Draft 2b (§9), confirmed by the principal on 2026-12-20. Addressee: regulatory and legal review (BIPA-specialised counsel, `NP-PRIV-REM-001`; `docs/reference/regulatory-strategy.md`); not yet named. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#955](https://github.com/stevehickman/NeuroPulse/issues/955)
 
@@ -148,7 +148,7 @@ Not changed by the drafts, because the ruling does not reach them; review should
 | Q3 | **Yes: Draft 3** is approved as the published policy, subject to counsel's review. | `NP-PRIV-NOTICE-001` §10, `NP-PRIV-REM-001` STEP-34 Step 2 and neurone.life/biometric-policy change after review. |
 | Q4 | **Not known: counsel decides** whether the policy needs a BIPA 15(a) retention schedule. | Q4 goes to counsel as a question to decide, not a view to give. |
 
-**Q1 and Q2 together.** Draft 2, the long release, has its own retention bullet and revocation paragraph, and both describe the designed erasures as "not available yet" (§4.2). That is the forward-looking form Q1 declined. This brief therefore reads the two answers together: **the long release restored, with its retention and revocation wording in Draft 1b's form.** That is Draft 2b below. If the principal meant Draft 2's wording as written, Draft 2 stands instead; that is the one point to confirm.
+**Q1 and Q2 together.** Draft 2, the long release, has its own retention bullet and revocation paragraph, and both describe the designed erasures as "not available yet" (§4.2). That is the forward-looking form Q1 declined. This brief therefore reads the two answers together: **the long release restored, with its retention and revocation wording in Draft 1b's form.** That is Draft 2b below. **Confirmed by the principal on 2026-12-20: Draft 2b is what was meant.** Draft 2's original wording (§4.2) is not sent.
 
 ### 9.1 Draft 2b: the long release, restored, in Draft 1b's form
 
