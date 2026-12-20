@@ -63,11 +63,11 @@ principal", was on the Regulatory list only, and is now on the principal's too (
 | Recipient type | Requests waiting | Of them, partly answered | Checklist |
 |---|---|---|---|
 | The principal | 46 | 12 | [principal.md](principal.md) |
-| Safety (safety lead, embedded safety team, safety MCU owner) | 28 | 4, plus 1 answered with a review owed | [safety.md](safety.md) |
+| Safety (safety lead, embedded safety team, safety MCU owner) | 29 | 4, plus 2 answered with a review owed | [safety.md](safety.md) |
 | Clinical (clinical reviewer or adviser, Clinical/HFE) | 25 | 5 | [clinical.md](clinical.md) |
 | Regulatory (the regulatory lead or reviewer, and counsel) | 23 | 7, plus 1 answered with a legal view still asked | [regulatory.md](regulatory.md) |
 | Risk (the risk lead, reviewer or owner) | 19 | 4 | [risk.md](risk.md) |
-| Quality (the Quality Lead and the Quality owner) | 19 | 4 | [quality.md](quality.md) |
+| Quality (the Quality Lead and the Quality owner) | 20 | 4, plus 1 answered with a review owed | [quality.md](quality.md) |
 | Firmware (hub firmware, `NP-SOUP-LFS-001`'s owner) | 19 | 3 | [firmware.md](firmware.md) |
 | The Privacy Lead | 8 | 1 | [privacy-lead.md](privacy-lead.md) |
 | Electrical engineering | 11 | 1 | [electrical-engineering.md](electrical-engineering.md) |

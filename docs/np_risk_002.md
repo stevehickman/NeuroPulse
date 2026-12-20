@@ -4,7 +4,7 @@
 
 **Document:** NP-RISK-002
 
-**Revision:** 24
+**Revision:** 25
 
 **Date:** 2026-12-15
 
@@ -262,7 +262,7 @@ P1 is the target once those four close. The rating stays **ALARP** either way, b
 | C2 | No enable until the baseline arms (8 intervals) (`NP-FW-CVNS-001` §5.4 step 3) | 2 | **Implemented 2026-09-25**, host-tested (`OI-RISK2-05`). *Corrected: until then this row read "Implemented", but the safety MCU granted CVNS on request and only its cutoff waited for arming. "Cross-validated against the hub's baseline" is withdrawn: the safety MCU never receives the hub's baseline* |
 | C2a | **R-peak staleness:** while CVNS is granted, 3 s with no R-peak edge is a cardiac cutoff (`NP-FW-CVNS-001` §5.4 step 4) | 2 | **Implemented 2026-09-25**, host-tested (`OI-RISK2-05`) |
 | C2b | **Safety-MCU [IWDG](GLOSSARY.md#iwdg):** a hung safety-MCU main loop resets within ~1 s, and the reset path holds every enable off | 2 | **Implemented 2026-09-25**, host-tested; timeout provisional, and running on silicon not yet shown (`NP-SW-CI-001` OI-SWCI-49) |
-| C3 | 30 s re-enable lockout, then app confirmation and repeat impedance (`REQ-CVNS-09`) | 2 | Implemented |
+| C3 | 30 s re-enable lockout, then app confirmation and repeat impedance (`REQ-CVNS-09`). Who may confirm: the app whose protocol key signed the running session, or a physical action on the helmet (`NP-FW-HUB-001` `REQ-FWHUB-138`, the user, 2026-12-15, `OI-FWHUB-53`); not built, and until it is any central on an encrypted link can confirm | 2 | Implemented (the sender binding specified, not built) |
 | C4 | **C3 persisted across power loss**, per user, failing closed (`NP-FW-CVNS-001` §5.4.1; SW01-M09) | 2 | Implemented, host-tested (12 fault-injection tests). **Not run on silicon** |
 | C5 | A cutoff withholds cervical VNS for the triggering user until re-enabled. Other users are scoped out by the named profile | 2 | Implemented |
 | C6 | Blanket warning to every profile, and a one-shot "is this your profile?" confirmation before a cervical upload, in Programming and Autonomous | 3 | Implemented (iOS, Android); the hub side is owed (`OI-FAULTMSG-03`) |
@@ -650,3 +650,4 @@ control effective 2026-05-13. That statement is amended, not withdrawn:
 | 22 | 2026-12-12 | NeurOne Quality | **§4.3.5 and §4.4: §4.4 moved out of §4.3.5's rating table, where its Rev 16 insertion had split the table's separator line. §4.4 now follows §4.3.5 and renders as a section, and §4.3.5's table is whole again. No word is changed.** |
 | 23 | 2026-12-12 | NeurOne Quality | **§4 and new §4.7 (`NP-RM-001` §6.3): tDCS sessions run back to back entered as `RISK-TESPAD-01` and held under §4, since A18, the T1 tES pads, has no specification and no register. Unscored: no severity, probability or rating is entered; the rating is Clinical and Safety's, approved by the Quality Lead (`NP-RM-001` §8.2), and is the new `OI-RISK2-12` (§7). The existing control is the safety MCU's 150 mC/cm² commanded-charge ceiling, which bounds each session and restarts with the next; nothing bounds the total across sessions (`OI-HLIM-01` Q3 A; `OI-HLIM-02`, `OI-HLIM-17`). HD-tDCS (T2) is not entered; whether it needs an entry is part of `OI-RISK2-12`.** |
 | 24 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 25 | 2026-12-15 | NeurOne Firmware Engineering | **RISK-25 control C3 names who may give the app confirmation: the app whose protocol key signed the running session, or a physical action on the helmet (NP-FW-HUB-001 REQ-FWHUB-138, OI-FWHUB-53, the user, 2026-12-15); specified, not built, and until it is any central on an encrypted link can confirm. No score changed; the safety lead's and the Quality Lead's review is owed.** |

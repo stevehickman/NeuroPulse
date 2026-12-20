@@ -80,7 +80,9 @@ from each request's status line and the rulings recorded in it. Not a
   - **Left for you:** review the principal's answers to Q1 to Q8 (not yet sent to you; you may still object), the parameter values, and Q9: how `DI-SAFE-02` and `DI-SAFE-09` read once the policy is accepted (recommends A, amend them).
   - **With:** Risk.
 
-## Answered, review still owed (1)
+## Answered, review still owed (2)
 
 - [ ] **`OI-FWHUB-35`** (d), the declared-phase clamp: [oi-fwhub-35-safety-mcu-phase-clamp-proposal.md](../oi-fwhub-35-safety-mcu-phase-clamp-proposal.md). *ANSWERED 2026-11-11 by the principal: option C, the clamp removed and a compile-time check added (built).* **Safety MCU owner.**
   - **Owed by you:** the review, and the rest of the Class C change control (`NP-FW-HUB-001` `OI-FWHUB-35` (d)).
+- [ ] **`OI-FWHUB-53`**, who may confirm [cervical VNS](../../GLOSSARY.md#tcvns) re-enable: [oi-fwhub-53-reenable-confirm-sender.md](../oi-fwhub-53-reenable-confirm-sender.md). *ANSWERED 2026-12-15 by the user: Q1, the app whose protocol key signed the running session or a physical action on the helmet (`REQ-FWHUB-138`, not built); Q2, keep accepting until then (GitHub #1476).* **Safety lead.**
+  - **Owed by you:** with the Quality Lead, the review of `NP-RISK-002` RISK-25 control C3 as now recorded, and of the residual while any encrypted central can still confirm.
