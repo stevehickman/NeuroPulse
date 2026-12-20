@@ -659,6 +659,14 @@ corrected, and no sampling plan is stated.
 > step that programs it. **Where the key comes from is not decided** (`docs/human-input/oi-priv-32-rpmb-key-source.md`,
 > Q1 to Q3). This section designs what does not depend on that answer, and raises `REQ-RPMBK-01` to `-06`.
 
+> **Rev {NP-REG-UPG-001 to} (2026-12-20).** **The principal answered the key-source brief:**
+> - **Key source (Q1 A).** The RT1062 burns a 128-bit TRNG secret into `SW_GP2` with its read and write locks. The bootloader derives the key from it and the eMMC CID through the DCP, then locks the key mux to the SNVS master key before the application runs. This is subject to three reference-manual confirmations, listed in the brief §8.
+> - **Re-programming a blank part (Q2).** Only the factory station, re-run at a service centre, programs a blank RPMB; a signed service authorisation comes later.
+> - **Derivation language (Q3).** The derivation's language follows `OI-SW02-01`.
+> - **Who touches the floor.** The bootloader alone reads and raises it.
+>
+> The key source is still not built: `np_rpmb_key_get` stays the failing stub.
+
 **Why it is here.** §7.9 is this programme's home for a production step until a manufacturing procedure exists, and the
 first brief suggested provisioning the [RPMB](GLOSSARY.md#rpmb) key *"in the same factory step that writes the tier identity record"*. The
 two share a station and a pass, and nothing else: the tier record is in the **safety MCU's** OTP (STM32G071, §7.7), and
