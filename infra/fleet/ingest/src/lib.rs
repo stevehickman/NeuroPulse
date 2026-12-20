@@ -14,11 +14,11 @@
 //! 3. **Start.** Every connection is checked against the deployment rules ([`settings`]) and the service refuses to run
 //!    on a server that breaks one. Keys that can open nothing are removed.
 //!
-//! **The record parser is a seam that refuses every record.** The binary format of the SHDR record the hub stages and
-//! the phone uploads is not defined anywhere (`OI-FLEET-02`), and inventing it here would be firmware design done in
-//! the wrong place. [`UndefinedFormat`] answers every upload `503`; the phone deletes its staged record only on a
-//! `2xx`, so it keeps the record and nothing is lost while the format is written. Everything after the parser is built and tested
-//! against a real PostgreSQL with a test parser (`tests/ingest.rs`).
+//! **The record** is the hub's, in the wire format `NP-FW-HUB-001` §6.12 specifies (`OI-FLEET-02`): [`record`] reads it
+//! into rows ([`record::ShdrRecord`], what the service runs). A record of a format or schema revision it does not read
+//! is answered `503`, so the phone keeps it; one of format 1 and revision G that breaks the format, or that the tables
+//! refuse, is answered `400` (`REQ-SHDR-21`, `REQ-SHDR-22`). The tests feed it records the hub's own writer produced
+//! (`common/testdata/shdr-record-golden.json`).
 //!
 //! **Only live tokens** (`REQ-SHDR-16`; `NP-INFRA-001` §3.3e (2)). Before anything else, an upload's token is checked
 //! against the warranty registry's live-token list ([`live_tokens`]): a token not on a current list is answered `410`
@@ -29,6 +29,7 @@
 
 pub mod keys;
 pub mod live_tokens;
+pub mod record;
 /// The PostgreSQL client, shared with the warranty registry (`infra/pg`).
 pub use neurone_infra_pg as pg;
 pub mod settings;
@@ -52,10 +53,11 @@ const TIMEOUT: Duration = Duration::from_secs(30);
 /// Why a record was not turned into rows.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Refusal {
-    /// The record is not a well-formed SHDR record: answered 400.
+    /// The record is not a well-formed SHDR record of a format and schema revision this reads: answered 400.
     Malformed,
-    /// The service cannot read records yet: answered 503.
-    FormatUndefined,
+    /// The record is of a format or schema revision this does not read (`NP-FW-HUB-001` §6.12): answered 503, so the
+    /// phone keeps it for an ingest that reads it.
+    NotRead,
     // Either way the phone keeps the record: it deletes its staged record only on a 2xx (`FleetUploader.uploadStaged`)
     // and sends it again at its next connection.
 }
@@ -65,15 +67,6 @@ pub enum Refusal {
 /// every row, so a record can never be filed under another device.
 pub trait RecordParser: Send + Sync {
     fn parse(&self, record: &[u8]) -> Result<Value, Refusal>;
-}
-
-/// The only parser there is: the wire format is not defined (`OI-FLEET-02`), so every record is refused, `503`.
-pub struct UndefinedFormat;
-
-impl RecordParser for UndefinedFormat {
-    fn parse(&self, _record: &[u8]) -> Result<Value, Refusal> {
-        Err(Refusal::FormatUndefined)
-    }
 }
 
 #[derive(Default)]
@@ -179,7 +172,7 @@ impl Ingest {
                 self.counters.refused.fetch_add(1, Ordering::Relaxed);
                 return 400;
             }
-            Err(Refusal::FormatUndefined) => {
+            Err(Refusal::NotRead) => {
                 self.counters.refused.fetch_add(1, Ordering::Relaxed);
                 return 503;
             }

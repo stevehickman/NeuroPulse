@@ -14,7 +14,8 @@
 
 use neurone_fleet_ingest::pg::PgConfig;
 use neurone_fleet_ingest::live_tokens::LiveTokenGate;
-use neurone_fleet_ingest::{serve, Ingest, UndefinedFormat};
+use neurone_fleet_ingest::record::{self, ShdrRecord};
+use neurone_fleet_ingest::{serve, Ingest};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
@@ -40,11 +41,14 @@ fn main() {
     let key: [u8; 32] = neurone_fleet_ingest::keys::unhex(&key_hex)
         .and_then(|k| k.try_into().ok())
         .unwrap_or_else(|| die("NP_LIVE_TOKENS_KEY_HEX is not 32 bytes of hex"));
-    let ingest = Ingest::start(pg, Box::new(UndefinedFormat), &key_dir).unwrap_or_else(|e| die(&e));
+    let ingest = Ingest::start(pg, Box::new(ShdrRecord), &key_dir).unwrap_or_else(|e| die(&e));
     let ingest = Arc::new(ingest.with_live_tokens(LiveTokenGate::new(list, key)));
     let listen = env("NP_INGEST_LISTEN", "127.0.0.1:8081");
     let addr = serve(&listen, ingest.clone()).unwrap_or_else(|e| die(&format!("{listen}: {e}")));
-    eprintln!("ingest listening on {addr}; the record format is not defined (OI-FLEET-02), so every upload is answered 503");
+    eprintln!(
+        "ingest listening on {addr}; it reads SHDR records of format {}, schema revision {} (NP-FW-HUB-001 §6.12), and answers any other 503",
+        record::FORMAT, record::SCHEMA as char
+    );
     loop {
         match ingest.flush() {
             Ok(written) => written.iter().for_each(|w| eprintln!("month {} written: {} uploads; its key is destroyed", w.month, w.uploads)),
