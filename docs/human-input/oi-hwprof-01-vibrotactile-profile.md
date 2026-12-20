@@ -1,12 +1,12 @@
 # Question for Software, Firmware and Systems: OI-HWPROF-01 (3), do the vibrotactile figures belong in the helmet profile or in an accessory profile?
 
-**Status:** DRAFT, not sent. Drafted 2026-12-10, recommending option A. Not a controlled document; see
+**Status:** DRAFT, not sent. Drafted 2026-12-10, recommending option A. Not a [controlled document](../GLOSSARY.md#controlled-document); see
 `docs/human-input/README.md`.
 
 **GitHub issue:** [#1409](https://github.com/stevehickman/NeuroPulse/issues/1409).
 
-**From:** NeurOne Software Engineering (`OI-HWPROF-01` "Not done" (3) in `docs/status/pending-decisions.md`). Drafted from
-the 2026-12-10 triage of open items.
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-HWPROF-01` "Not done" (3) in `docs/status/pending-decisions.md`). Drafted from
+the 2026-12-10 triage of [open items](../GLOSSARY.md#open-item).
 
 **To:** Software, Firmware and Systems, the item's decision owners. Product is copied, since the pad is a provisional
 accessory whose release gate is decided (`NP-ACC-PRIORITY-001` `OI-ACC-10`).
@@ -16,7 +16,7 @@ date.
 
 ## 1. The question
 
-The principal directed that "all hardware design constants should be grouped together by hardware version", referenced by
+[The principal](../GLOSSARY.md#the-principal) directed that "all hardware design constants should be grouped together by hardware version", referenced by
 a protocol, not specified in it. The reference is the hardware version the protocol is compiled for. The first step is
 done (`NP-NPPS-REF-001` Rev 61): one `hardware/profiles/hw-v<N>.json` per version, generated into the core, the apps and
 the firmware.
@@ -34,7 +34,7 @@ Plain form: **are a plug-in accessory's figures part of the helmet's version, or
 ## 2. What is known (read on `main`, 2026-12-10)
 
 - **The pad is a provisional accessory** (`docs/reference/accessories-roadmap.md`). It clips to the helmet's temporal
-  wing (the temple, `OI-ACC-13`, `OI-TSHELL2-09`) and connects to the hub accessory port. The actuator is not selected: a
+  wing (the temple, `OI-ACC-13`, `OI-TSHELL2-09`) and connects to the [hub accessory port](../GLOSSARY.md#accessory-port). The actuator is not selected: a
   voice-coil shortlist goes to the bench (`OI-ACC-11`). Whether its amplifier sits in the hub, leaving the pad a passive
   coil on two or three conductors, or in the pad is open.
 - **None of the four figures has a derivation.** The tolerance is `UC-068` and the acceleration range `UC-258`. Moving

@@ -1,14 +1,14 @@
 # Question for the principal: OI-PRIV-83 (2) to (4), the `guest` holder, its key, and what profiles' records are said to prove
 
-**Status:** PARTLY ANSWERED 2026-12-08 (the user; §8): Q1 to Q5, each option A, as recommended. Still open (§8): Clinical's and Regulatory's reading of Q5's wording before it enters `locales/`, and the cryptography reviewer's check of the guest key's construction under `OI-EMMC2-02`. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** PARTLY ANSWERED 2026-12-08 (the user; §8): Q1 to Q5, each option A, as recommended. Still open (§8): Clinical's and Regulatory's reading of Q5's wording before it enters `locales/`, and the cryptography reviewer's check of the guest key's construction under `OI-EMMC2-02`. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1113](https://github.com/stevehickman/NeuroPulse/issues/1113), which raised `OI-PRIV-83`. Its part (1)
 is [#1184](https://github.com/stevehickman/NeuroPulse/issues/1184) and `oi-priv-83-per-person-safety-controls.md`.
 
-**From:** NeurOne Software Engineering (`OI-PRIV-83` "Still to decide" (2), (3) and (4) in
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-PRIV-83` "Still to decide" (2), (3) and (4) in
 `docs/status/pending-decisions.md`). Drafted 2026-12-08, on the answers of 2026-12-04 to part (1) (PR #1221).
 
-**To:** the principal, with:
+**To:** [the principal](../GLOSSARY.md#the-principal), with:
 - Firmware and the cryptography reviewer (`OI-EMMC2-02`) on Q1 and Q3;
 - the Privacy Lead on Q2 and Q4;
 - Clinical and Regulatory on Q5, whose wording would go into consent and clinician text;
@@ -17,14 +17,14 @@ is [#1184](https://github.com/stevehickman/NeuroPulse/issues/1184) and `oi-priv-
 The risk owner's two items in part (1) are not asked here.
 
 **Response needed:** an option for each of Q1 to Q5 (§3), a short rationale (`CLAUDE.md` §18), anything that would
-reopen it, and a name, role and date for each answer. Q1 is called an engineering choice in the open item. It is put to
+reopen it, and a name, role and date for each answer. Q1 is called an engineering choice in the [open item](../GLOSSARY.md#open-item). It is put to
 you because the recommended key opens with no one present, and §5.1's "protection only goes up" makes any such key
 the principal's to accept.
 
 ## 1. The question
 
 Your ruling of 2026-11-29 (`OI-PRIV-83` (a) to (f)) puts every guest session, and every session run with no app, in a
-log under the user `guest`. That log is UHDR (User Health Data Record), but it belongs to no one until a user claims it.
+log under the user `guest`. That log is [UHDR](../GLOSSARY.md#uhdr) (User Health Data Record), but it belongs to no one until a user claims it.
 Three parts of the item are still open:
 
 - **(3)** Which key seals a guest log until it is claimed. The hub must write it with no one present, and the claimant
@@ -40,7 +40,7 @@ we tell people that "your records" is only as good as who signed in?**
 - **Q1.** Which key seals a guest log until it is claimed? (part 3)
 - **Q2.** Who may see the list of guest logs (start time, run time, protocol name)? (part 3, and ruling (b))
 - **Q3.** Is `guest` a profile in the §C.8 key store, or a separate holder? (part 2)
-- **Q4.** What happens to unclaimed guest logs at a factory reset and in the warranty owner's backup? (part 2)
+- **Q4.** What happens to unclaimed guest logs at a factory reset and in the [warranty owner](../GLOSSARY.md#warranty-owner)'s backup? (part 2)
 - **Q5.** Should the clinician grant, the research consent screens and the clinician's own view of the data say
   that a profile's records can include other wearers' sessions and miss some of the profile's own? (part 4)
 
@@ -48,7 +48,7 @@ we tell people that "your records" is only as good as who signed in?**
 
 ### 2.1 What a guest log holds now
 
-After the answer of 2026-12-04 to Q5 of part (1) (option B), a guest log keeps **no raw EEG**. It keeps four things:
+After the answer of 2026-12-04 to Q5 of part (1) (option B), a guest log keeps **no raw [EEG](../GLOSSARY.md#eeg)**. It keeps four things:
 the start time, the protocol name, the duration and the stimulation actually delivered (`NP-FW-EMMC-002` §C.8.3).
 
 The first three are already shown to everyone who uses the helmet (ruling (b)). **What a claim adds is only the
@@ -64,7 +64,7 @@ The stimulation delivered is still UHDR. It says what was done to a person's bod
 - **Each file is sealed on its own.** Its key is derived from `PK`, the profile id and the file's own random id. The
   format is AES-256-GCM chunks with a final flag (`np_uhdr_seal.c`, §C.8.7, `REQ-EMMC2-07`).
 - **The helmet store key** is to be bound to the fused key and opened with no one present. It protects only the
-  partition's outer layer (names, sizes, the profile list) against an eMMC image, and it opens no one's files.
+  partition's outer layer (names, sizes, the profile list) against an [eMMC](../GLOSSARY.md#emmc) image, and it opens no one's files.
   **Not built** (§C.8.2 last row, §C.8.8).
 - **Nothing on the helmet opens a profile yet.** There is no unlock command. A session with no profile open writes no
   UHDR at all (`np_log_backend.h`), so **today no guest log exists, and it fails closed.**
@@ -74,10 +74,10 @@ The stimulation delivered is still UHDR. It says what was done to a person's bod
 - **The reset list.** `np_uhdr_export_list()` returns every profile, live or dormant, by slot, opaque id and size
   bucket (`REQ-EMMC2-10` (a)). The factory reset shows this list first (`NP-FW-EMMC-002` §B.2). The warranty owner
   selects which profiles to export, and every deselected profile is erased.
-- **The signed reset blob** carries one entry per profile, each marked exported (with the export's SHA-256) or
+- **The signed reset blob** carries one entry per profile, each marked exported (with the export's [SHA-256](../GLOSSARY.md#sha-256)) or
   destroy. A blob whose profile list is no longer the helmet's is refused (`NP-FW-HUB-001` §4.7.4 step 9,
   `PROFILE_SET`).
-- **A factory reset erases the whole UHDR, SHDR and Config partitions**, and SANITIZE purges the eMMC (§B.3).
+- **A factory reset erases the whole UHDR, [SHDR](../GLOSSARY.md#shdr) and Config partitions**, and SANITIZE purges the eMMC (§B.3).
 - **The warranty owner's backup** exports every profile, sealed, with no one present (§C.8.4). The owner can read none
   of it.
 
@@ -92,7 +92,7 @@ erase it without its being shown.
   those the person wore.
 - **The research consent screens** S1 and S2 (`CONSENT_S1_*`, `CONSENT_S2_*`) say what is shared, not how it was
   attributed.
-- **No clinician-facing view exists** in the apps to carry such a statement. The T2 clinician portal is not built.
+- **No clinician-facing view exists** in the apps to carry such a statement. The [T2](../GLOSSARY.md#t2) clinician portal is not built.
 - **The two things signing in cannot show** (ruling (a) to (c), `OI-PRIV-29`):
   - Signing in shows who opened the profile, not who wore the helmet.
   - Every app-less session goes to `guest`. So does every session the owner of a profile runs from the run control
@@ -114,7 +114,7 @@ erase it without its being shown.
 ### Q1. Which key seals a guest log until it is claimed? (part 3)
 
 - **A. A helmet-held guest key (recommended).**
-  - **What it is.** The TRNG generates a 32-byte guest key `GK` at first provisioning. It is wrapped under the fused
+  - **What it is.** The [TRNG](../GLOSSARY.md#trng) generates a 32-byte guest key `GK` at first provisioning. It is wrapped under the fused
     key alone, with no credential, so the hub opens it with no one present. It is regenerated after every factory
     reset, because Config is erased.
   - **How a log is sealed.** Each guest log is sealed in the §C.8.7 format exactly as a profile's file is, with `GK`
@@ -130,7 +130,7 @@ erase it without its being shown.
     each guest log's key to every profile's public key.
   - **What it adds over A:** a helmet stolen together with a way to run its firmware still does not yield guest logs
     without a profile credential.
-  - **Costs.** It needs a new asymmetric primitive on the hub (X25519 with an AEAD, a construction for `OI-EMMC2-02`)
+  - **Costs.** It needs a new asymmetric primitive on the hub ([X25519](../GLOSSARY.md#x25519) with an [AEAD](../GLOSSARY.md#aead), a construction for `OI-EMMC2-02`)
     and one wrapped key per profile per log.
   - **It narrows ruling (c).** A user whose profile is created on the helmet after the session, or is imported later,
     cannot claim it.
@@ -156,7 +156,7 @@ Ruling (b) says the start time, protocol name and run time are shown "to everyon
 cannot tell a user from any app that connects, so the ruling needs a test.
 
 - **A. Only an app that has a profile open on this helmet (recommended).** The hub serves the list only after a
-  profile's credential has opened that profile in the current connection. That is the same presence gate that opens
+  profile's credential has opened that profile in the current connection. That is the same [presence gate](../GLOSSARY.md#presence-gate) that opens
   the person's own records (§5.1). An app with no profile open, and a warranty owner who is not a user of this helmet,
   sees nothing. **Effect:** a person learns that someone ran a protocol at a time only after showing they are a user
   of this helmet.
@@ -184,7 +184,7 @@ record. **Two further points:**
   - no entry in `np_uhdr_export_list()`;
   - no export, and no receipt.
 
-  Its files live in their own directory beside `/uhdr/p/<slot>/`, under its own key (Q1). The safety MCU holds no tag
+  Its files live in their own directory beside `/uhdr/p/<slot>/`, under its own key (Q1). The [safety MCU](../GLOSSARY.md#safety-mcu) holds no tag
   for it: a guest session is "no user" (part (1) Q1 A).
 - **B. A reserved profile slot** whose record carries a fused-key wrap and nothing else. **Effect:** the built list,
   export and reset code would treat it as a profile. Each of them would then need a special case to refuse it, because
@@ -227,7 +227,7 @@ nothing of the logs' content, and it adds no key that travels.
   clinician text, which Clinical and Regulatory review.
 - **B. The person only** (the grant and consent screens), not the clinician. **Effect:** the clinician reads
   "sessions completed" as adherence without the caveat. Today that is the use case most exposed to it.
-- **C. Neither, and say it in the Instructions for Use only** (`NP-IFU-001`). **Effect:** no change to any screen, but
+- **C. Neither, and say it in the [Instructions for Use](../GLOSSARY.md#ifu) only** (`NP-IFU-001`). **Effect:** no change to any screen, but
   the person granting access, and the clinician, are never told at the point of decision.
 
 **Why A.**
@@ -276,7 +276,7 @@ The clinician's version would say the same of the patient's records, and would n
   under. If Q4 A is chosen, the `guest` row is the natural place to mark it. That belongs with the risk owner's
   re-scoring of 25-c (part (1)).
 - **Researchers and misattributed sessions.** Q5 asks about the person and the clinician. A study's own materials may
-  need to say that session counts per participant can include other wearers. That is the IRB's and the study's, not a
+  need to say that session counts per participant can include other wearers. That is the [IRB](../GLOSSARY.md#irb)'s and the study's, not a
   screen's.
 - **`OI-PRIV-59` decides how much Q2 A protects.** While one install holds one history for every profile on it, the
   guest list would be visible to every profile in that install, whichever is signed in.

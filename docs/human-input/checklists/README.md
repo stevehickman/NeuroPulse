@@ -2,14 +2,14 @@
 
 **Snapshot:** 2026-12-06, `main` at `27cb4ecd`. Built by reading every request in `docs/human-input/` (119
 files): its status line, its addressee lines and the rulings recorded in it, checked against the decision logs. Not a
-controlled document; see [`../README.md`](../README.md).
+[controlled document](../../GLOSSARY.md#controlled-document); see [`../README.md`](../README.md).
 
 **Refreshed 2026-12-11** against `main` at `1c84641b` (157 requests). The 13 open requests that no list carried were
 added, entries whose request's status had changed were brought up to date, and every count was taken again. The last
 section keeps the snapshot's calls and adds the requests made since. An entry added after the snapshot says so. The
 recipients of a request already listed were not derived again.
 
-**Updated 2026-12-11** for the principal's rulings of that day on `OI-PRIV-80` (2), `OI-PRIV-64`, `OI-BACKUP-02` and
+**Updated 2026-12-11** for [the principal](../../GLOSSARY.md#the-principal)'s rulings of that day on `OI-PRIV-80` (2), `OI-PRIV-64`, `OI-BACKUP-02` and
 `OI-EDF-01`, which also answer `OI-PRIV-09` Q8: those entries are ticked or moved, and the counts taken again.
 
 **Updated 2026-12-11** against `main` at `13c1d29cd` (158 requests): `NP-FW-ANON-001`, raised and answered that day
@@ -18,7 +18,7 @@ is noted there. Neither leaves a question open, so no list changes. `OI-PRIV-115
 the app; its questions stand, and its entries are unchanged.
 
 **Updated 2026-12-13** against `main` at `a01f1d3bc` (158 requests): `OI-SIMFW-27`'s premise was corrected 2026-12-12
-(a stop cuts tDCS at once; only a pause ramps it, #1433), and its entries on the Safety and Risk lists say so. No request
+(a stop cuts [tDCS](../../GLOSSARY.md#tdcs) at once; only a pause ramps it, #1433), and its entries on the Safety and Risk lists say so. No request
 changed state.
 
 **Updated 2026-12-13** after a full cross-check of all 158 requests against every list, on `main` at `00be3bdde`: every
@@ -35,8 +35,8 @@ principal", was on the Regulatory list only, and is now on the principal's too (
 - **Not counted:** readers a file names only to see it, optional second readers, and recipients a file names only if
   another answer reopens something. Each checklist notes these at its end.
 - **One answered request is still listed:** `OI-FWHUB-35` (d), the phase clamp. The principal answered it, and the file
-  says the safety MCU owner's review is still owed. It is on the Safety list as a review.
-- **Counsel is on the Regulatory list.** At the snapshot two requests asked counsel: the BIPA text of `OI-PRIV-27`,
+  says the [safety MCU](../../GLOSSARY.md#safety-mcu) owner's review is still owed. It is on the Safety list as a review.
+- **Counsel is on the Regulatory list.** At the snapshot two requests asked counsel: the [BIPA](../../GLOSSARY.md#bipa) text of `OI-PRIV-27`,
   addressed to "regulatory and legal review", and Q5 of `OI-PRIV-83`, which no longer does: the user's answers of
   2026-12-04 replaced it. Several made since do too, and each is on that list.
 - **Roles held for now by someone else.** Two requests record the Quality Lead role as held by the CEO, and three record
@@ -65,11 +65,11 @@ principal", was on the Regulatory list only, and is now on the principal's too (
 | Recipient type | Requests waiting | Of them, partly answered | Checklist |
 |---|---|---|---|
 | The principal | 46 | 12 | [principal.md](principal.md) |
-| Safety (safety lead, embedded safety team, safety MCU owner) | 28 | 4, plus 1 answered with a review owed | [safety.md](safety.md) |
+| Safety (safety lead, embedded safety team, safety MCU owner) | 29 | 4, plus 2 answered with a review owed | [safety.md](safety.md) |
 | Clinical (clinical reviewer or adviser, Clinical/HFE) | 24 | 4 | [clinical.md](clinical.md) |
 | Regulatory (the regulatory lead or reviewer, and counsel) | 22 | 6, plus 1 answered with a legal view still asked | [regulatory.md](regulatory.md) |
 | Risk (the risk lead, reviewer or owner) | 19 | 4 | [risk.md](risk.md) |
-| Quality (the Quality Lead and the Quality owner) | 19 | 4 | [quality.md](quality.md) |
+| Quality (the Quality Lead and the Quality owner) | 20 | 4, plus 1 answered with a review owed | [quality.md](quality.md) |
 | Firmware (hub firmware, `NP-SOUP-LFS-001`'s owner) | 19 | 3 | [firmware.md](firmware.md) |
 | The Privacy Lead | 8 | 1 | [privacy-lead.md](privacy-lead.md) |
 | Electrical engineering | 11 | 1 | [electrical-engineering.md](electrical-engineering.md) |
@@ -83,7 +83,7 @@ principal", was on the Regulatory list only, and is now on the principal's too (
 | Systems engineering | 2 | 0 | [systems-engineering.md](systems-engineering.md) |
 | Security | 2 | 0 | [security.md](security.md) |
 | Manufacturing | 1 | 0 | [manufacturing.md](manufacturing.md) |
-| The IRB adviser | 1 | 0 | [irb-adviser.md](irb-adviser.md) |
+| The [IRB](../../GLOSSARY.md#irb) adviser | 1 | 0 | [irb-adviser.md](irb-adviser.md) |
 | Translators (native-speaker reviewers) | 1 | 0 | [translators.md](translators.md) |
 | The independent second reader | 1 | 0 | [second-reader.md](second-reader.md) |
 

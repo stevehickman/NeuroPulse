@@ -19,7 +19,7 @@
 
 | # | Question | Recommendation |
 |---|----------|----------------|
-| Q1 | Does a module's `dose_accum` reach the fleet under `NP-MOD-ID-001` §7's opt-in? **A:** no. `NP-MOD-ID-001` §7.2 stands: delivered dose stays out of the System Health Data Record (SHDR) even for opted-in devices, and `dose_accum` is kept on the helmet and read only by the person's app. **B:** yes, as a per-module running total under the month anchor, for opted-in devices only; `NP-MOD-ID-001` §7.2 and the `DOSE-01` schema gate are amended to admit it. | **A** |
+| Q1 | Does a module's `dose_accum` reach the fleet under `NP-MOD-ID-001` §7's opt-in? **A:** no. `NP-MOD-ID-001` §7.2 stands: delivered dose stays out of the [System Health Data Record](../GLOSSARY.md#shdr) (SHDR) even for opted-in devices, and `dose_accum` is kept on the helmet and read only by the person's app. **B:** yes, as a per-module running total under the month anchor, for opted-in devices only; `NP-MOD-ID-001` §7.2 and the `DOSE-01` schema gate are amended to admit it. | **A** |
 | Q2 | On the helmet, is `dose_accum` one sum over a tile's wavelengths (as built), or one total per wavelength? **A:** one sum, as built. **B:** one total per wavelength (660, 808 and 1064 nm). **C:** neither; drop `dose_accum` from the row, because drive time per module is already counted (`used_s`) and per tile on the module itself (Map 4, `emitter_on_seconds`). | **A**, unless Q1 is B and the fleet model is changed to use dose (then decide Q2 with that model's owner) |
 
 What to send back: the option for each, a short reason (`CLAUDE.md` §18 wants one), anything that would reopen it, and your name, role and date.
@@ -29,7 +29,7 @@ What to send back: the option for each, a short reason (`CLAUDE.md` §18 wants o
 `OI-NVRAM-22` (c) and register row UC-214 say the wavelength sum waits on "the opt-in fleet model (`NP-MOD-ID-001` §7.4)" saying whether it needs dose per wavelength. Working the item showed that this closing condition cannot be met as written, because that model never receives dose:
 
 - **[E]** The model's exposure covariate is drive time, not dose: `degradation_rate ~ exposure + module_kind + (1 | socket)`, where the exposure fields are `emitter_on_seconds`, `thermal_seconds_over_threshold` and `throttle_event_count` (`NP-MOD-ID-001` §7.2, §7.4).
-- **[E]** The opt-in narrows `DOSE-01` and does not remove it: "delivered *dose* in J/cm² and raw irradiance remain prohibited, being direct readouts of the therapeutic quantity rather than of drive time" (`NP-MOD-ID-001` §7.2; §8.2: `DOSE-01` "continues to reject J/cm² and irradiance").
+- **[E]** The opt-in narrows `DOSE-01` and does not remove it: "delivered *dose* in J/cm² and raw [irradiance](../GLOSSARY.md#irradiance) remain prohibited, being direct readouts of the therapeutic quantity rather than of drive time" (`NP-MOD-ID-001` §7.2; §8.2: `DOSE-01` "continues to reject J/cm² and irradiance").
 - **[E]** The schema gate rejects any SHDR column whose name contains `dose` (`ci/test_shdr_schema.py`, `PROHIBITED_DOSE_COLUMN_PATTERNS`).
 - **[E]** `NP-FW-NVRAM-001` §8.5 (your ruling of 2026-11-23, as recorded) sends `dose_accum` and `throttle_count` to the fleet "only under `NP-MOD-ID-001` §7's opt-in, as Map 4's `emitter_on_seconds` and `throttle_events` already are". Your answer in `docs/human-input/oi-priv-38-map3-journal-and-insertion-records.md` §6 says "The opt-in of `NP-MOD-ID-001` §7 for dose and throttle totals stays." That opt-in admits drive time and throttle counts. It has never admitted dose.
 
@@ -39,8 +39,8 @@ So two recorded rules disagree about whether `dose_accum` may reach the fleet, a
 
 - **[E]** `dose_accum` is built: one 32-bit running total per module in the Map 3 row, the session's metered dose summed over the tile's three wavelengths (660, 808 and 1064 nm) in whole mJ/cm² (`firmware/hub_control/src/np_module_usage.c`, `np_mu_dose_mJ_cm2`; `np_pbm_socket_telem.h`, `dose_J_cm2[3]`; `NP-FW-NVRAM-001` §3.3.1.6).
 - **[E]** No field of Map 3 reaches the fleet today. The hub side of the fleet upload is not built (`NP-FW-NVRAM-001` §8.5, "Who sees which field"; `NP-FW-HUB-001` §2.5). Nothing has to be undone whichever way Q1 goes.
-- **[E]** Map 3 lives in the Config partition, whose key NeurOne can re-derive (`NP-FW-NVRAM-001` §3.2). Anything written there is readable by NeurOne at the moment of the write, without an upload. That is why §8.5 keeps every Config field a running total.
-- **[E]** Per socket per session, dose per wavelength (F2) is the User Health Data Record (UHDR) (`data-architecture-detail.md` §5.1, the socket-lattice rulings). A module usually stays in one socket, so per-module dose is treatment geography (`DOSE-01`; `NP-FW-NVRAM-001` §8.5).
+- **[E]** Map 3 lives in the Config partition, whose key [NeurOne](../GLOSSARY.md#neurone) can re-derive (`NP-FW-NVRAM-001` §3.2). Anything written there is readable by NeurOne at the moment of the write, without an upload. That is why §8.5 keeps every Config field a running total.
+- **[E]** Per socket per session, dose per wavelength (F2) is the [User Health Data Record](../GLOSSARY.md#uhdr) (UHDR) (`data-architecture-detail.md` §5.1, the socket-lattice rulings). A module usually stays in one socket, so per-module dose is treatment geography (`DOSE-01`; `NP-FW-NVRAM-001` §8.5).
 - **[E]** The sum of doses at different wavelengths is not a physical quantity any wear model in the repository uses (UC-214). Nothing in the repository says what `dose_accum` is for beyond the person's own app (Map 2) and the fleet row in question.
 - **[E]** If Q2 were B, the row would grow by 8 bytes (three 4-byte totals in place of one). The record leaves room for 19 bytes per row (`NP-FW-NVRAM-001` §3.3.1.6, UC-213), so B needs no change to the record length. No unit has shipped and no row exists, so there is no migration.
 - **Assumed, not checked:** that the opt-in fleet model will keep §7.4's form. If its owner changes the exposure covariate to dose, Q1 and Q2 change with it.
@@ -80,13 +80,13 @@ So two recorded rules disagree about whether `dose_accum` may reach the fleet, a
 
 ## 7. Answer (the principal, 2026-11-26)
 
-**The principal's words, verbatim.** The first message:
+**[The principal](../GLOSSARY.md#the-principal)'s words, verbatim.** The first message:
 
 > should dose_accum reach the fleet under the opt-in at all? SHDR should include information about how much each emitter is used. Delivered doses don't matter for SHDR. totals should be per emitter. Session counts per emitter can also be useful for SHDR because it indicates on/ off switching. Measured temperature and humidity (if we had it) would reflect the working environment.
 
 The clarification, the same day:
 
-> Warranty opt in (for SHDR data) comes from the warranty owner, not individual users. Dose should be per wavelength because that can be clinically useful for individual users. Set up to track temperature by time in bands (5 deg F) initially because it's more detailed. Create an issue to investigate the cost of adding temp and humidity sensing. If we have the sensing, we may find after an initial period that detailed temperature band info is not needed - but that will require an initial set of data to analyze.
+> Warranty opt in (for SHDR data) comes from the [warranty owner](../GLOSSARY.md#warranty-owner), not individual users. Dose should be per wavelength because that can be clinically useful for individual users. Set up to track temperature by time in bands (5 deg F) initially because it's more detailed. Create an issue to investigate the cost of adding temp and humidity sensing. If we have the sensing, we may find after an initial period that detailed temperature band info is not needed - but that will require an initial set of data to analyze.
 
 **What is ruled.** The recording session's reading of the two messages. The rulings are the principal's; the wording here is not.
 
@@ -102,14 +102,14 @@ The clarification, the same day:
 
 - **Dose per wavelength cannot be written to Config.** Config's key is NeurOne-derivable, so nothing of UHDR class is written there (`NP-FW-NVRAM-001` §3.2, D-3). Dose is the person's (ruling 2). So the per-wavelength totals need a home on the UHDR side: a record in the UHDR partition, or totals the app builds from the UHDR session files, which already carry dose per socket per wavelength (F2). The choice is `OI-NVRAM-23`'s. **The `dose_accum` sum built today sits in the Config row.** It is never uploaded and no unit has shipped, but under this ruling it is UHDR-class data in a store NeurOne can read. `OI-NVRAM-23` removes it from the Config row when the per-wavelength totals are built.
 - **The §7 opt-in is already the warranty owner's.** `NP-MOD-ID-001` §7.5.1 binds it to the warranty owner, "consistent with the existing SHDR consent subject". Nothing in `NP-MOD-ID-001` §7 or `NP-FW-NVRAM-001` §8.5 makes any field, `throttle_count` included, depend on an individual user's opt-in. What the answer leaves open is which of the warranty owner's two consents gates the new fields: see (b) below, answered in §7.1 (either).
-- **A tile's NTC sits against the scalp.** Its per-socket reading in a session is ruled UHDR, as scalp-contact temperature that marks a lit socket (F7, `docs/reference/data-architecture-detail.md` §5.1). A time-in-band total built from tile NTCs needs `CLAUDE.md` §5.1 rule 1's positive demonstration that it carries no user biology, or it must come from a source that does not touch the scalp (the hub NTCs, or an ambient NTC, `NP-ENV-001` §5). `OI-NVRAM-24` decides which.
+- **A tile's [NTC](../GLOSSARY.md#ntc) sits against the scalp.** Its per-socket reading in a session is ruled UHDR, as scalp-contact temperature that marks a lit socket (F7, `docs/reference/data-architecture-detail.md` §5.1). A time-in-band total built from tile NTCs needs `CLAUDE.md` §5.1 rule 1's positive demonstration that it carries no user biology, or it must come from a source that does not touch the scalp (the hub NTCs, or an ambient NTC, `NP-ENV-001` §5). `OI-NVRAM-24` decides which.
 
-**What "per emitter" can mean on this hardware [E].** A tile has 90 emitter sites (`NP-HW-HEXTILE-001` §4.2: T1-A has 45 at 660 nm and 45 at 808 nm; T1-C has 30 each at 660, 808 and 1064 nm). They are wired in series strings per channel (§8.1.1 there). The hub commands and meters a tile per channel (`CH_A`, `CH_B`, `CH_C`; `np_pbm_socket_telem.h`, `dose_J_cm2[3]`), never per site. So the finest "per emitter" the hub can count is **per channel, at most three per tile, one per wavelength**. That is how it is recorded. Counting per site would need hardware that switches each site on its own, and 90 × 8 = 720 B per row.
+**What "per emitter" can mean on this hardware [E].** A tile has 90 emitter sites (`NP-HW-HEXTILE-001` §4.2: [T1-A](../GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) has 45 at 660 nm and 45 at 808 nm; T1-C has 30 each at 660, 808 and 1064 nm). They are wired in series strings per channel (§8.1.1 there). The hub commands and meters a tile per channel (`CH_A`, `CH_B`, `CH_C`; `np_pbm_socket_telem.h`, `dose_J_cm2[3]`), never per site. So the finest "per emitter" the hub can count is **per channel, at most three per tile, one per wavelength**. That is how it is recorded. Counting per site would need hardware that switches each site on its own, and 90 × 8 = 720 B per row.
 
 **Two readings put to the principal (`OI-NVRAM-25`), answered the same day: see §7.1.** As first put:
 
 - **(a) Per emitter means per drive channel**, as above. A session count is the number of sessions in which the channel was driven, one switch-on and one switch-off each. It does not count the pulses of a pulsed protocol.
-- **(b) Which warranty-owner consent gates the new SHDR fields.** One option is the warranty owner's SHDR consent, given at registration, per helmet (`SHDRUploader`, `REQ-SHDR-08`). The other is `NP-MOD-ID-001` §7.5's separate characterisation opt-in, which the warranty owner also grants. Two facts bear on it. §7.3 stops the §7 fields when its window closes, by a build-time constant. §7.5 holds that folding an 80-socket duty map into warranty registration would be bundled consent. Per-channel totals per module are coarser than that map, but a module usually stays in one socket. `throttle_count` rides on §7's opt-in today and is unchanged until this is answered. Nothing uploads either way: the hub side of the fleet upload is not built (`NP-FW-HUB-001` §2.5).
+- **(b) Which warranty-owner consent gates the new SHDR fields.** One option is the warranty owner's SHDR consent, given at registration, per helmet (`SHDRUploader`, `REQ-SHDR-08`). The other is `NP-MOD-ID-001` §7.5's separate characterisation opt-in, which the warranty owner also grants. Two facts bear on it. §7.3 stops the §7 fields when its window closes, by a build-time constant. §7.5 holds that folding an 80-socket duty map into [warranty registration](../GLOSSARY.md#warranty-registration) would be bundled consent. Per-channel totals per module are coarser than that map, but a module usually stays in one socket. `throttle_count` rides on §7's opt-in today and is unchanged until this is answered. Nothing uploads either way: the hub side of the fleet upload is not built (`NP-FW-HUB-001` §2.5).
 
 **Room in the Map 3 row [E].** The 12,288 B record leaves **19 B** per row (`NP-FW-NVRAM-001` §3.3.1.6, UC-213). Every count is 32-bit and stored whole (`OI-UINT16-01`):
 
@@ -125,19 +125,19 @@ With dose moved off Config, emitter use alone needs 24 − 4 = **20 B against 19
 
 **What would reopen it:** for Q1, a fleet model that needs delivered dose. For the 5 °F bands, the first dataset's analysis, as the principal said. For humidity, the outcome of #1086. For (a) and (b), see §7.1.
 
-**What changed where (2026-11-26):** `NP-FW-NVRAM-001` §3.3.1.6, §8.1, §8.5, §11 (D-38) and §13; `NP-FW-HUB-001` §6.11 and `REQ-FWHUB-93`'s *Fails without it*; `NP-MOD-ID-001` §7.2; `docs/reference/data-architecture-detail.md` §5.1; `docs/status/unjustified-choices.md` (UC-213 updated, UC-214 retired, UC-215 added); open items `OI-NVRAM-22` (part (c) closed), and `OI-NVRAM-23`, `OI-NVRAM-24` and `OI-NVRAM-25` raised.
+**What changed where (2026-11-26):** `NP-FW-NVRAM-001` §3.3.1.6, §8.1, §8.5, §11 (D-38) and §13; `NP-FW-HUB-001` §6.11 and `REQ-FWHUB-93`'s *Fails without it*; `NP-MOD-ID-001` §7.2; `docs/reference/data-architecture-detail.md` §5.1; `docs/status/unjustified-choices.md` (UC-213 updated, UC-214 retired, UC-215 added); [open items](../GLOSSARY.md#open-item) `OI-NVRAM-22` (part (c) closed), and `OI-NVRAM-23`, `OI-NVRAM-24` and `OI-NVRAM-25` raised.
 
 ### 7.1 The answer to `OI-NVRAM-25` (the principal, 2026-11-26)
 
 **The principal's words, verbatim:**
 
-> (a) 'per emitter' means per drive channel; 'session' means a session in which the channel was driven, not individual pulses; (b) both consents cover it. Generally, characterisation opt-in is just a time limited version of consent that, once the characterisation period ends, changes consent from 'yes' to 'no'. Note that when that period ends and the value changes, the warranty owner should be prompted for general SHDR consent - because they may ave changed their mind at this point.  And yes, emitters in accessory ports are counted
+> (a) 'per emitter' means per drive channel; 'session' means a session in which the channel was driven, not individual pulses; (b) both consents cover it. Generally, characterisation opt-in is just a time limited version of consent that, once the characterisation period ends, changes consent from 'yes' to 'no'. Note that when that period ends and the value changes, the warranty owner should be prompted for general SHDR consent - because they may ave changed their mind at this point.  And yes, emitters in [accessory ports](../GLOSSARY.md#accessory-port) are counted
 
 **How it is recorded.** This is the recording session's reading. The rulings are the principal's; the wording is not.
 
 - **(a) Per emitter means per drive channel.** A session count is the number of sessions in which that channel was driven. It does not count individual pulses.
 - **Accessory ports are counted.** Emitters in accessory ports are counted per drive channel, as a tile's are: for example the intranasal probe's 660 and 808 nm channels on each side.
-- *(Replaced the same day by §7.2: the principal said general consent covers only what predictive maintenance needs, which the §7.4 review gate sets.)* ~~**(b) Either consent admits the new SHDR fields.**~~ The new fields are on-time per channel, sessions per channel and the 5 °F temperature bands. They flow while **either** of two consents is in force:
+- *(Replaced the same day by §7.2: the principal said general consent covers only what [predictive maintenance](../GLOSSARY.md#predictive-maintenance) needs, which the §7.4 review gate sets.)* ~~**(b) Either consent admits the new SHDR fields.**~~ The new fields are on-time per channel, sessions per channel and the 5 °F temperature bands. They flow while **either** of two consents is in force:
   - the warranty owner's general SHDR consent (per helmet, `REQ-SHDR-08`);
   - `NP-MOD-ID-001` §7.5's characterisation opt-in, while its window is open.
 
@@ -163,8 +163,8 @@ With dose moved off Config, emitter use alone needs 24 − 4 = **20 B against 19
 |---|---|---|
 | Tile (T1-C) | 3 (660, 808 and 1064 nm; `NP-HW-HEXTILE-001` §4.2) | 24 |
 | Intranasal probe | 4 (two sides, 660 and 808 nm on each; `REQ-NASAL-04`, `cur_660` and `cur_808`) | 32 |
-| 1170 nm deep PBM unit (T2) | 1 | 8 |
-| Visual goggles | Not known. The 12-bit zone mask times 660 and 808 nm would be up to 24, but what the bits mean is open (`OI-FWHUB-35`), and Invisible Retinal Light Therapy (IRLT) adds an NIR walk | up to 192 |
+| 1170 nm deep [PBM](../GLOSSARY.md#pbm) unit ([T2](../GLOSSARY.md#t2)) | 1 | 8 |
+| Visual goggles | Not known. The 12-bit zone mask times 660 and 808 nm would be up to 24, but what the bits mean is open (`OI-FWHUB-35`), and [Invisible Retinal Light Therapy](../GLOSSARY.md#irlt) (IRLT) adds an [NIR](../GLOSSARY.md#nir) walk | up to 192 |
 
 The record leaves 19 B per row, and dropping `dose_accum` from Config frees 4 B. A row sized for the intranasal probe therefore needs 32 − 4 = **28 B against 19**. A row sized for the goggles' worst case needs 188 B. Each per-module temperature band adds 4 B. At 147 rows, a 4-channel row makes the record 147 × (64 − 4 + 32) + 4 = 13,528 B, which is already past 12,288. **Nothing fits.** Nothing is resized here. `OI-NVRAM-23` decides the layout, for example a separate record for the 19 port rows, or rows that differ in length by kind.
 

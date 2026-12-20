@@ -1,6 +1,6 @@
 # Manual test index
 
-**Status:** DRAFT. Not a controlled document: no `**Document:**` serial, not in `NP-DHF-001`. It indexes
+**Status:** DRAFT. Not a [controlled document](../GLOSSARY.md#controlled-document): no `**Document:**` serial, not in `NP-DHF-001`. It indexes
 procedures that live elsewhere and decides nothing. The owning file's procedure wins over anything here.
 
 **Compiled:** 2026-10-29 from a search of `docs/`, `app/*/ISA.md` and `simulator/`. It is **not proven
@@ -17,39 +17,39 @@ the only thing that keeps these from being forgotten.
 | **MT-01** | Age gate is the first screen on a clean install | iOS simulator | Yes | `app/ios/ISA.md` ISC-83 | none recorded |
 | **MT-02** | Crash reporter sends no health data | Device or simulator, debug build, vendor dashboard | Only once a crash reporter is integrated (not checked) | `docs/np_app_telemetry_001.md` §6; `OI-TEL-01`; `NP-PRIV-AUDIT-001` AUDIT-08 | First TestFlight / Play Store internal release |
 | **MT-03** | Plaintext-HTTP exception removed from the iOS build | Release build config | Yes, at release time | `docs/np_analytics_001.md` ("Remove this exception before any TestFlight or App Store build") | TestFlight / App Store build |
-| **MT-04** | Safety-MCU update leaves NV pages 62–63 intact | Safety MCU, **the real update tool** | **No.** No update path exists | `docs/human-input/oi-risk2-07-update-path-test.md` (draft); `NP-RISK-002` §4.3.3 hazard 25-b; `OI-RISK2-07` | The first safety-MCU update path |
-| **MT-05** | Cardiac interlock detection and cutoff latency (`FAI-CV02`) | T2 hub, cVNS accessory, R-peak generator, oscilloscope | **No.** Hardware | `docs/np_fw_cvns_001.md` §9; `OI-FMEA-02` | Hardware bench |
+| **MT-04** | Safety-MCU update leaves NV pages 62–63 intact | [Safety MCU](../GLOSSARY.md#safety-mcu), **the real update tool** | **No.** No update path exists | `docs/human-input/oi-risk2-07-update-path-test.md` (draft); `NP-RISK-002` §4.3.3 hazard 25-b; `OI-RISK2-07` | The first safety-MCU update path |
+| **MT-05** | Cardiac interlock detection and cutoff latency (`FAI-CV02`) | [T2](../GLOSSARY.md#t2) hub, [cVNS](../GLOSSARY.md#tcvns) accessory, R-peak generator, oscilloscope | **No.** Hardware | `docs/np_fw_cvns_001.md` §9; `OI-FMEA-02` | Hardware bench |
 | **MT-06** | Watchdog cutoff latency to all enable nets | Safety-MCU hardware, oscilloscope | **No.** Hardware | `docs/np_fmea_001.md` `OI-FMEA-01` | Hardware bench |
 
 MT-05 to MT-29 are hardware or bench tests. None can run today: the project is pre-tooling and no hardware
 exists (`CLAUDE.md` header; `NP-SW-CI-001`). Their procedures, criteria and figures stay in the owner docs
-and are **not** repeated here. Where a row says "gated", the owner doc names the open item that must close first.
+and are **not** repeated here. Where a row says "gated", the owner doc names the [open item](../GLOSSARY.md#open-item) that must close first.
 
 | ID | Test | Needs | Owner doc | State per owner doc |
 |----|------|-------|-----------|---------------------|
 | **MT-07** | Cervical electrode placement (`FAI-CV01`) | Neck phantom, cVNS cable, hub | `NP-FW-CVNS-001` §9 | PENDING, hardware |
-| **MT-08** | Cervical VNS tolerability in 3 healthy adults (`FAI-CV03`) | Volunteers, clinician, ECG, **IRB approval** | `NP-FW-CVNS-001` §9 | PENDING. Blocks T2 clinical release, not the G3-08 software gate |
-| **MT-09** | HD-tDCS plumbing, focality, SNR constants (`FAI-HD01`, `HD03`, `HD04`) | T2 prototype, phantom | `NP-FW-HD-001` §12–13 | Software passes; bench BLOCKING for G3-07 |
-| **MT-10** | 1064 nm module: 3-channel irradiance, dose metering, fouling, aging (`FAI-SM-04`, `SM-06`, `SM-07`, `SM-08`) | Calibrated 1064 nm optical bench | `NP-FW-PBM1064-001` (FAI table) | Hardware bench |
-| **MT-11** | 1170 nm dose metering and TEC interlock (`FAI-T2-05`, `T2-06`) | Calibrated 1170 nm bench, T2 prototype | `NP-SES-1064-001` (FAI table) | Hardware bench, PENDING |
-| **MT-12** | ADS1299 EMI rejection ratio, 420 MHz–3 GHz | Injection board, parts in hand, RF set-up | `NP-EMC-EMIRR-001` | DRAFT, never run, no data. Bounds `REQ-CAV-01`, `OI-EMCCAV-01` |
-| **MT-13** | Shielding and cavity sweeps (`EMF-1`, `EMF-1a`–`1f`, `EMF-1-SINK-1`, `-2`) | `EMF-1` fixture, VNA, head phantoms 52/57/62 cm, fluxgate/Helmholtz bench | `NP-HEX-ZM-001` §5.6.1; `NP-EMC-CAV-001` §7 | Fixture does not exist; **`EMF-1` has never run**; the plan is not a procedure |
-| **MT-14** | PDMS–polyimide thermal-cycling qualification (`FAI-TC01`–`TC06`) | Bonded coupons, thermal chamber, peel tester, spectrophotometer | `NP-FAI-001` §4 | `FAI-TC02` is BLOCKING and QUAL |
-| **MT-15** | Ingress: IPX4 as-built, post-service, gasket ageing (`FAI-IPX-01`–`IPX-05`) | IEC 60529 spray rig, 40 °C/75 % RH chamber (90 days for `IPX-04`) | `NP-FAI-001` §5 | `FAI-IPX-02` BLOCKING; `IPX-05` gated on `NP-TOOL-HEXTILE-001` `OI-THEX-03` |
-| **MT-16** | Hub enclosure first article (`FAI-HUB-01`–`26`) | Physical hub parts, gauges, force gauge, IEC 60601-1 test finger | `NP-FAI-HUB-001` | Several rows gated (`OI-HTOOL-02`, `-03`, `-08`; `OI-NASAL-09`); `HUB-23` and `HUB-24` BLOCKING |
+| **MT-08** | Cervical VNS tolerability in 3 healthy adults (`FAI-CV03`) | Volunteers, clinician, [ECG](../GLOSSARY.md#ecg), **[IRB](../GLOSSARY.md#irb) approval** | `NP-FW-CVNS-001` §9 | PENDING. Blocks T2 clinical release, not the G3-08 software gate |
+| **MT-09** | [HD-tDCS](../GLOSSARY.md#hd-tdcs) plumbing, focality, [SNR](../GLOSSARY.md#snr) constants (`FAI-HD01`, `HD03`, `HD04`) | T2 prototype, phantom | `NP-FW-HD-001` §12–13 | Software passes; bench BLOCKING for G3-07 |
+| **MT-10** | 1064 nm module: 3-channel [irradiance](../GLOSSARY.md#irradiance), dose metering, fouling, aging (`FAI-SM-04`, `SM-06`, `SM-07`, `SM-08`) | Calibrated 1064 nm optical bench | `NP-FW-PBM1064-001` ([FAI](../GLOSSARY.md#fai) table) | Hardware bench |
+| **MT-11** | 1170 nm dose metering and [TEC](../GLOSSARY.md#tec) interlock (`FAI-T2-05`, `T2-06`) | Calibrated 1170 nm bench, T2 prototype | `NP-SES-1064-001` (FAI table) | Hardware bench, PENDING |
+| **MT-12** | ADS1299 [EMI](../GLOSSARY.md#emi) rejection ratio, 420 MHz–3 GHz | Injection board, parts in hand, RF set-up | `NP-EMC-EMIRR-001` | DRAFT, never run, no data. Bounds `REQ-CAV-01`, `OI-EMCCAV-01` |
+| **MT-13** | Shielding and cavity sweeps (`EMF-1`, `EMF-1a`–`1f`, `EMF-1-SINK-1`, `-2`) | `EMF-1` fixture, [VNA](../GLOSSARY.md#vna), head phantoms 52/57/62 cm, [fluxgate](../GLOSSARY.md#fluxgate-magnetometer)/Helmholtz bench | `NP-HEX-ZM-001` §5.6.1; `NP-EMC-CAV-001` §7 | Fixture does not exist; **`EMF-1` has never run**; the plan is not a procedure |
+| **MT-14** | [PDMS](../GLOSSARY.md#pdms)–polyimide thermal-cycling qualification (`FAI-TC01`–`TC06`) | Bonded coupons, thermal chamber, peel tester, spectrophotometer | `NP-FAI-001` §4 | `FAI-TC02` is BLOCKING and QUAL |
+| **MT-15** | Ingress: [IPX4](../GLOSSARY.md#ip-code) as-built, post-service, gasket ageing (`FAI-IPX-01`–`IPX-05`) | [IEC 60529](../GLOSSARY.md#iec-60529) spray rig, 40 °C/75 % [RH](../GLOSSARY.md#rh) chamber (90 days for `IPX-04`) | `NP-FAI-001` §5 | `FAI-IPX-02` BLOCKING; `IPX-05` gated on `NP-TOOL-HEXTILE-001` `OI-THEX-03` |
+| **MT-16** | Hub enclosure first article (`FAI-HUB-01`–`26`) | Physical hub parts, gauges, force gauge, [IEC 60601-1](../GLOSSARY.md#iec-60601-1) test finger | `NP-FAI-HUB-001` | Several rows gated (`OI-HTOOL-02`, `-03`, `-08`; `OI-NASAL-09`); `HUB-23` and `HUB-24` BLOCKING |
 | **MT-17** | PDMS–PI bond line visual and peel (`FAI-M01`–`M03`) | 10× magnifier, peel tester | `NP-FAI-001` §4 | `FAI-M02` and `M03` are per production batch (witness coupon). `FAI-M03` alone does not evidence long-term reliability: `FAI-TC02` must be on file |
-| **MT-18** | Impedance front-end calibration: do the ohms `np_hal_impedance_read_ohm()` returns match a known load? (`OI-SWCI-34`) | Safety-MCU board with the real analog front end, reference resistors | `NP-SW-CI-001` `OI-SWCI-34`; `np_safety_config.h` (`NP_IMP_SENSE_R_OHM`) | Front end undesigned; values are an uncalibrated placeholder. The fail-safe direction holds regardless |
-| **MT-19** | FlexRAM partition took effect on silicon (`OI-SWCI-39`, gating `OI-SWCI-42`'s `.bss` move and `§4.13.3`'s weight-matrix placement) | i.MX RT1062 board running the bootloader | `NP-SW-CI-001` §4.10, §4.10.6, §4.12.3, §4.13.3 | Three register writes never run on silicon. `ucHeap` does not depend on them |
+| **MT-18** | Impedance front-end calibration: do the ohms `np_hal_impedance_read_ohm()` returns match a known load? (`OI-SWCI-34`) | Safety-MCU board with the real [analog front end](../GLOSSARY.md#afe), reference resistors | `NP-SW-CI-001` `OI-SWCI-34`; `np_safety_config.h` (`NP_IMP_SENSE_R_OHM`) | Front end undesigned; values are an uncalibrated placeholder. The fail-safe direction holds regardless |
+| **MT-19** | [FlexRAM](../GLOSSARY.md#flexram) partition took effect on silicon (`OI-SWCI-39`, gating `OI-SWCI-42`'s `.bss` move and `§4.13.3`'s weight-matrix placement) | [i.MX RT1062](../GLOSSARY.md#imx-rt1062) board running the bootloader | `NP-SW-CI-001` §4.10, §4.10.6, §4.12.3, §4.13.3 | Three register writes never run on silicon. `ucHeap` does not depend on them |
 | **MT-20** | 3.3 V logic budget per populated tile in each state (`HT-DRC-12`, `REQ-FWTILE-08`) | Populated hextile module, 25–62 °C chamber, current measurement | `NP-HW-HEXTILE-001` (`HT-DRC-12`); `NP-FW-HEXTILE-001` §10 | Open; depends on standby firmware (`OI-HEXTILE-07`) |
 | **MT-21** | U3 holds `I_cap` and U4 trips while U1 commands 100 % duty and full `CUR` (`OI-HEXTILE-24(g)`) | Hextile with U3/U4 fitted, the selected emitter | `NP-HW-HEXTILE-001` `OI-HEXTILE-24` | Gated: no emitter selected (`OI-HEXTILE-02`), U3/U4 not chosen. Until it closes, the thermal cut is the only non-firmware bound |
 | **MT-22** | Shell (`NP-DRV-SHELL-002` §11) bench design-review items: `SH2-DRC-08`, `10`, `10a`, `10b`, `12`, `14`, `16`, `17`, `24`, `26`, `27`, `28` | Per row: socket force rig, current probes, oscilloscope, magnetometer, PD readback | `NP-DRV-SHELL-002` §11; the record is `NP-REV-SHELL-001` | None signed. `SH2-DRC-17` is BLOCKED on `OI-SHELL2-07` (budget unset) |
-| **MT-23** | Safety-MCU IWDG on silicon: worst-case main-loop iteration, and a deliberately stalled loop resets with every enable disabled (`OI-SWCI-49`) | Safety-MCU board, scope or logic analyser | `NP-SW-CI-001` `OI-SWCI-49`; feeds `NP-FMEA-001` `OI-FMEA-01` | Not run. The 1,000 ms timeout is provisional; no WCET has been measured. Run with MT-06 |
-| **MT-24** | On-skin 1 kHz impedance distribution for the tES electrode set, to set a minimum-impedance floor (`OI-FMEA-14`) | Calibrated impedance front end (MT-18), human volunteers | `NP-FMEA-001` `OI-FMEA-14` | Blocked on MT-18. Current floors (500 Ω VNS-HRV / cervical VNS, 1 Ω tDCS and BES/tACS) are interim and change only on evidence |
+| **MT-23** | Safety-MCU [IWDG](../GLOSSARY.md#iwdg) on silicon: worst-case main-loop iteration, and a deliberately stalled loop resets with every enable disabled (`OI-SWCI-49`) | Safety-MCU board, scope or logic analyser | `NP-SW-CI-001` `OI-SWCI-49`; feeds `NP-FMEA-001` `OI-FMEA-01` | Not run. The 1,000 ms timeout is provisional; no [WCET](../GLOSSARY.md#wcet) has been measured. Run with MT-06 |
+| **MT-24** | On-skin 1 kHz impedance distribution for the [tES](../GLOSSARY.md#tes) electrode set, to set a minimum-impedance floor (`OI-FMEA-14`) | Calibrated impedance front end (MT-18), human volunteers | `NP-FMEA-001` `OI-FMEA-14` | Blocked on MT-18. Current floors (500 Ω VNS-HRV / cervical VNS, 1 Ω [tDCS](../GLOSSARY.md#tdcs) and [BES](../GLOSSARY.md#bes)/tACS) are interim and change only on evidence |
 | **MT-25** | Zone-module eject lever, force gauge on the mechanism alone, and lifecycle (`FAI-A09`–`A15`) | Production-representative module and lever, force gauge, cycling rig | `NP-HFE-001` §7.2, `OI-HFE-04`; `DI-USE-02`, `DI-PERF-24` in `NP-DT-001` | Criteria for `A09`–`A15` are in the retired `NP-FAI-ZM-001` (`docs/superseded/np_fai_zm_001.docx`), and `NP-FAI-001` did not carry them forward. I did not open that file |
 | **MT-26** | Formative usability study of the eject lever with 5 people with Parkinson's disease or post-stroke hemiparesis (`FAI-A15`, `NP-HFE-001` §7.2) | Working lever hardware, IRB protocol, clinical recruitment partner | `NP-HFE-001` §7.2; `OI-HFE-02` (recruitment), `OI-HFE-04` | Gated on `FAI-A09` bench pass (MT-25) and an active IRB protocol |
-| **MT-27** | eMMC SANITIZE timing on the target part (`FAI-RESET-01`, `OI-EMMC2-03`) | Target eMMC with a 6.9 GiB UHDR partition, timer | `NP-FW-EMMC-002` | Not run; no hardware |
-| **MT-28** | Temporal-wing anchor boss: clip insert/remove cycling and entry surface (`FAI-TW-01`, `FAI-TW-02`) | Reference pad clip, force gauge, surface-roughness measurement | `NP-TOOL-SHELL-002` (`S2-F01`) | PROVISIONAL. Run only if HOPE Phase 3 is positive |
-| **MT-29** | Clinician consent revocation, end to end (`FAI-REVOKE-01`) | T2 clinical API, test patient and clinician accounts, UI screenshot review | `NP-PRIV-REM-001` STEP-23 | T2 pre-launch; waits on the API. Parts (a)–(d) are automatable; **part (e) is the manual part** |
+| **MT-27** | [eMMC](../GLOSSARY.md#emmc) SANITIZE timing on the target part (`FAI-RESET-01`, `OI-EMMC2-03`) | Target eMMC with a 6.9 GiB [UHDR](../GLOSSARY.md#uhdr) partition, timer | `NP-FW-EMMC-002` | Not run; no hardware |
+| **MT-28** | Temporal-wing anchor boss: clip insert/remove cycling and entry surface (`FAI-TW-01`, `FAI-TW-02`) | Reference pad clip, force gauge, surface-roughness measurement | `NP-TOOL-SHELL-002` (`S2-F01`) | [PROVISIONAL](../GLOSSARY.md#provisional-placeholder-uncalibrated-unvalidated). Run only if HOPE Phase 3 is positive |
+| **MT-29** | Clinician consent revocation, end to end (`FAI-REVOKE-01`) | T2 clinical [API](../GLOSSARY.md#api), test patient and clinician accounts, [UI](../GLOSSARY.md#ui) screenshot review | `NP-PRIV-REM-001` STEP-23 | T2 pre-launch; waits on the API. Parts (a)–(d) are automatable; **part (e) is the manual part** |
 
 ## 2. Common step lists
 
@@ -81,7 +81,7 @@ Steps that recur. A test cites a list by ID and names only what differs.
 **CS-E. Hardware bench set-up** *(MT-04 to MT-06)*
 1. Confirm the unit's firmware build, hardware revision and serial; record them.
 2. Confirm instrument calibration dates are current; record instrument IDs.
-3. Power from a USB-C PD source that matches the tier's charger policy (CLAUDE.md §2.2, §4.5).
+3. Power from a [USB-C PD](../GLOSSARY.md#usb-pd) source that matches the tier's charger policy (CLAUDE.md §2.2, §4.5).
 4. No person is connected to any stimulation output. Use a dummy load.
 
 **CS-F. Bench record for a pass criterion**
@@ -162,13 +162,13 @@ how you run them:
 - **MT-09 / `FAI-HD01`, `HD03`, `HD04`:** the cap has no register row yet, so these have no nameable
   artifact checklist (`NP-HW-TACSDRV-001`, `OI-FAI-06`, `OI-ART-08`, `OI-TCAP-06`).
 - **MT-10 / MT-11:** need a calibrated optical bench at the stated wavelength. 1064 nm and 1170 nm are T2
-  or smart-module lines: do not run them on a unit presented as T1 (`REQ-UPG-01`).
-- **MT-12 / MT-13:** `NP-EMC-EMIRR-001` and `EMF-1` have never run, so no dB figure from either may be
+  or [smart-module](../GLOSSARY.md#smart-module) lines: do not run them on a unit presented as [T1](../GLOSSARY.md#t1) (`REQ-UPG-01`).
+- **MT-12 / MT-13:** `NP-EMC-EMIRR-001` and `EMF-1` have never run, so no [dB](../GLOSSARY.md#db) figure from either may be
   published as measured (CLAUDE.md §4.3). Order for `EMF-1`: `1a` first, `1d` last, per the owner doc.
 - **MT-18:** do not calibrate against a headset on a person. Use a known resistive load and record the
   front-end design revision. Whatever it shows, the refuse-the-enable direction on every error path is
   the safety property and stays as built.
-- **MT-19:** run it before any change that moves `.bss` into DTCM, not after. If the partition did not
+- **MT-19:** run it before any change that moves `.bss` into [DTCM](../GLOSSARY.md#tcm), not after. If the partition did not
   take effect, the failure looks like arbitrary corruption, not an immediate fault (`§4.10.6`).
 - **MT-20 / MT-21:** the 80-tile ~1 W figure holds only if standby is the default. `HT-DRC-12` closes on
   a bench measurement, not on the owner doc's table. MT-21 cannot be started until `OI-HEXTILE-02` and
@@ -208,7 +208,7 @@ how you run them:
   | `FAI-HD01` (plumbing), `HD03`, `HD04` | Software passes; the bench half is MT-09 |
   | `FAI-ANON-01`–`09` | Software verification, outside the FAI programme (`NP-FAI-001` §2.1.1); to be executed by the engine's tests in `common/npps-core` (`NP-FW-ANON-001` §9; the engine is not built) and an external DP review. This row named `firmware/anon/tests/`, which held none of them (its 13 tests covered the Scratch encryption and the run's ordering) and was removed under `NP-FW-ANON-001` `OI-ANON-07`. Not confirmed to be run by hand |
   | `FAI-ACCEL-01` | `NP-PRIV-REM-001` says fully automatable as an integration test |
-  | `FAI-HUB-01`–`04` | Document checks and a BOM review. A person reviews them, but they are not a bench test. Sign them off on `NP-FAI-HUB-001` |
+  | `FAI-HUB-01`–`04` | Document checks and a [BOM](../GLOSSARY.md#bom) review. A person reviews them, but they are not a bench test. Sign them off on `NP-FAI-HUB-001` |
   | `FAI-TC01`, `TC06` | Document checks (process control plan; qualification report). Sign-off on `NP-FAI-001` |
   | `FAI-IPX-05` | A calculation plus IPX4, gated on `NP-TOOL-HEXTILE-001` `OI-THEX-03`; no budget set |
   | `FAI-01`–`08` as bare numbers | These are `OI-FAI-nn` open items in `NP-FAI-001`, not test items |
@@ -227,15 +227,15 @@ how you run them:
   | Item | Why no row |
   |------|-----------|
   | `03` | Closed (built, CRC-checked in code and host tests) |
-  | `04` | Closed not applicable (no current-sense ADC exists) |
+  | `04` | Closed not applicable (no current-sense [ADC](../GLOSSARY.md#adc) exists) |
   | `05` | Spec to author in `NP-SW-001` |
   | `06` | Re-analysis against the hex-lattice architecture |
   | `08` | A decision on a ramp-down margin in the charge monitor |
-  | `10` | An FMEA section to author for SW01-M09 |
+  | `10` | An [FMEA](../GLOSSARY.md#fmea) section to author for SW01-M09 |
   | `11` | Closed (built, `np_gpio_mgr_tests`) |
-  | `12` | (a), (b), (d) closed by building; (c) is an ALARP justification pending `OI-CVNS-11` |
+  | `12` | (a), (b), (d) closed by building; (c) is an [ALARP](../GLOSSARY.md#alarp) justification pending `OI-CVNS-11` |
   | `13` | (i) a SYSCLK-vs-LSI control to build or re-score; (ii) closed. If (i) is built, its check on silicon belongs in a row |
-- **Still not included:** `SH2-DRC` rows whose method is CAD, schematic, netlist or code review (not tests a
+- **Still not included:** `SH2-DRC` rows whose method is [CAD](../GLOSSARY.md#cad), schematic, netlist or code review (not tests a
   person runs on a bench), and bench items I could only infer from a one-line mention. Each should get a row once
   its owner confirms it is a distinct test.
 - **Same measurement, two places:** `FAI-CV02` is `OI-FMEA-02`'s test, and `FAI-HD01/03/04` and `FAI-SM-04`

@@ -1,5 +1,6 @@
 //! The ingest service against a real PostgreSQL: sealed staging that survives a crash and holds no plaintext, the
-//! month's batch, key destruction, the HTTP path, and the start-up settings check (`REQ-SHDR-14`, `REQ-SHDR-15`).
+//! month's batch, key destruction, the HTTP path, the start-up settings check (`REQ-SHDR-14`, `REQ-SHDR-15`), and the
+//! records the hub's writer produced, read and written into their rows (`REQ-SHDR-21`, `REQ-SHDR-22`).
 //!
 //! Each test starts its own throwaway cluster from the PostgreSQL binaries on PATH or under
 //! `/usr/lib/postgresql/<v>/bin`, listening on a Unix socket in its own directory only. `initdb` refuses to run as
@@ -8,7 +9,8 @@
 
 use neurone_fleet_ingest::pg::{Pg, PgConfig};
 use neurone_fleet_ingest::live_tokens::{LiveTokenGate, MAX_AGE};
-use neurone_fleet_ingest::{serve, Ingest, RecordParser, Refusal, UndefinedFormat};
+use neurone_fleet_ingest::record::ShdrRecord;
+use neurone_fleet_ingest::{serve, Ingest, RecordParser, Refusal};
 use neurone_npps_core::warranty_registry::{encode_live_tokens, public_key};
 use serde_json::{json, Value};
 use std::io::{Read, Write};
@@ -121,12 +123,29 @@ impl Drop for Cluster {
     }
 }
 
-/// A test parser: the record is the rows as JSON text. The real format is `OI-FLEET-02`.
+/// A test parser: the record is the rows as JSON text, so a test can send any rows. The service runs [`ShdrRecord`].
 struct JsonRecord;
 impl RecordParser for JsonRecord {
     fn parse(&self, record: &[u8]) -> Result<Value, Refusal> {
         serde_json::from_slice(record).map_err(|_| Refusal::Malformed)
     }
+}
+
+/// The records the hub's writer produced (`firmware/hub_control/tests/np_shdr_record_tests.c`), each with the rows it
+/// was written from.
+fn golden() -> Vec<(String, Vec<u8>, Value)> {
+    let text = std::fs::read_to_string(format!("{ROOT}/common/testdata/shdr-record-golden.json")).unwrap();
+    let file: Value = serde_json::from_str(&text).unwrap();
+    file["records"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| {
+            let hex = r["hex"].as_str().unwrap();
+            let bytes = (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect();
+            (r["name"].as_str().unwrap().to_string(), bytes, r["rows"].clone())
+        })
+        .collect()
 }
 
 fn token(n: u64) -> String {
@@ -260,10 +279,54 @@ fn the_http_path_answers_only_what_it_has_kept() {
     let mut pg = c.sql();
     assert_eq!(one(&mut pg, "SELECT count(*) FROM np_stage.sealed"), "2", "only the two accepted uploads are staged");
 
-    let undefined = Arc::new(Ingest::start(c.config("np"), Box::new(UndefinedFormat), &c.keys()).unwrap());
-    let addr = serve("127.0.0.1:0", undefined).unwrap();
-    assert_eq!(post(addr, Some(&token(5)), "application/octet-stream", &ok), 503, "the format is not defined: the phone must keep the record");
+    // The service's parser: a record of a format it does not read is kept by the phone (503), one that is not a record
+    // is refused (400), and neither is staged.
+    let real = Arc::new(Ingest::start(c.config("np"), Box::new(ShdrRecord), &c.keys()).unwrap());
+    let addr = serve("127.0.0.1:0", real).unwrap();
+    let mut later = golden()[0].1.clone();
+    later[4] = 2;
+    assert_eq!(post(addr, Some(&token(5)), "application/octet-stream", &later), 503, "a later format: the phone must keep the record");
+    assert_eq!(post(addr, Some(&token(5)), "application/octet-stream", &ok), 400, "JSON is not a record");
     assert_eq!(one(&mut pg, "SELECT count(*) FROM np_stage.sealed"), "2");
+}
+
+// @verifies REQ-SHDR-21#c,d REQ-SHDR-22#a
+#[test]
+fn the_records_the_hub_wrote_are_staged_and_written_into_their_rows() {
+    let c = Cluster::start(REFERENCE_CONF);
+    let ingest = Ingest::start(c.config("np"), Box::new(ShdrRecord), &c.keys()).unwrap();
+    let records = golden();
+    assert!(records.len() >= 4);
+    for (n, (name, bytes, _)) in records.iter().enumerate() {
+        assert_eq!(ingest.stage(&token(n as u64 + 1), bytes, Some(MONTH)), 200, "{name}");
+    }
+    // A record the hub's writer could not have written: the tables refuse it (a required column left out), so 400.
+    let mut short = records[0].1.clone();
+    short[6] = 1; // one section: the devices row alone
+    let devices_end = 8 + 3 + 1 + (2 + 14) + (2 + 1) + (1 + 3) + (2 + 3) + (1 + 4) + (1 + 4);
+    short.truncate(devices_end);
+    assert_eq!(ingest.stage(&token(90), &short, Some(MONTH)), 200, "the control: the devices row alone is a record");
+    let mut no_model = short.clone();
+    no_model[11] = 5; // five fields: drop device_model
+    no_model.drain(12..12 + 2 + 14);
+    assert_eq!(ingest.stage(&token(91), &no_model, Some(MONTH)), 400, "a devices row without its required model");
+    assert_eq!(ingest.stage(&token(92), &records[0].1[..records[0].1.len() - 1], Some(MONTH)), 400, "a record cut short");
+    ingest.flush().unwrap();
+
+    let mut pg = c.sql();
+    for (n, (name, _, rows)) in records.iter().enumerate() {
+        let t = token(n as u64 + 1);
+        let device = one(&mut pg, &format!(
+            "SELECT row_to_json(d)::text FROM (SELECT device_model, hw_revision, manufacture_date::text AS manufacture_date, factory_id, \
+             session_count, usb_c_insertion_count FROM devices WHERE warranty_token = '\\x{t}'::bytea) d"));
+        assert_eq!(serde_json::from_str::<Value>(&device).unwrap(), rows["devices"][0], "{name}: the devices row");
+        let consumables = one(&mut pg, &format!(
+            "SELECT COALESCE((SELECT row_to_json(x)::text FROM (SELECT electrode_tip_sessions, vns_pad_sessions, intranasal_sleeve_uses, \
+             audio_cup_sessions FROM consumable_counts WHERE warranty_token = '\\x{t}'::bytea) x), 'null')"));
+        let want = rows.get("consumable_counts").map(|c| c[0].clone()).unwrap_or(Value::Null);
+        assert_eq!(serde_json::from_str::<Value>(&consumables).unwrap(), want, "{name}: the consumable counts, or none");
+    }
+    assert_eq!(one(&mut pg, &format!("SELECT count(*) FROM devices WHERE warranty_token = '\\x{}'::bytea", token(91))), "0");
 }
 
 // @verifies REQ-SHDR-15#d
@@ -438,7 +501,7 @@ fn the_gone_answer_reaches_the_gateway_over_http() {
     let c = Cluster::start(REFERENCE_CONF);
     let list = c.dir.join("live-tokens.bin");
     write_list(&list, &EXPORT_SEED, unix_now(), &[1]);
-    let ingest = Arc::new(Ingest::start(c.config("np"), Box::new(UndefinedFormat), &c.keys()).unwrap().with_live_tokens(LiveTokenGate::new(&list, public_key(&EXPORT_SEED))));
+    let ingest = Arc::new(Ingest::start(c.config("np"), Box::new(ShdrRecord), &c.keys()).unwrap().with_live_tokens(LiveTokenGate::new(&list, public_key(&EXPORT_SEED))));
     let addr = serve("127.0.0.1:0", ingest).unwrap();
     let post = |t: &str| -> String {
         let mut s = TcpStream::connect(addr).unwrap();
@@ -449,8 +512,8 @@ fn the_gone_answer_reaches_the_gateway_over_http() {
         out
     };
     assert!(post(&token(2)).starts_with("HTTP/1.1 410"), "an unlisted token over HTTP");
-    // Control: a listed token reaches the parser, which cannot read records yet (OI-FLEET-02).
-    assert!(post(&token(1)).starts_with("HTTP/1.1 503"));
+    // Control: a listed token reaches the parser, which refuses a body that is not a record.
+    assert!(post(&token(1)).starts_with("HTTP/1.1 400"));
 }
 
 // @verifies REQ-SHDR-16#d

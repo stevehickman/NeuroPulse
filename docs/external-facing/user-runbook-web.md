@@ -2,9 +2,9 @@
 
 **Status:** DRAFT, working text for end users.
 
-**Audience:** warranty owners and users of anyone opening the app in a web browser. Installing the app is `install-guide.md`; this is what to do after it is on a computer or phone.
+**Audience:** [warranty owners](../GLOSSARY.md#warranty-owner) and users of anyone opening the app in a web browser. Installing the app is `install-guide.md`; this is what to do after it is on a computer or phone.
 
-**Where things stand.** The app is a **test build** that has not been signed by NeurOne and has not been run on every device it is meant for.
+**Where things stand.** The app is a **test build** that has not been signed by [NeurOne](../GLOSSARY.md#neurone) and has not been run on every device it is meant for.
 Any step below written as "expected" is general knowledge about a browser, not something checked on a real one. If a step does not work as
 written, that is useful news: tell the person who gave you the build, in words, and never send health data.
 
@@ -14,7 +14,7 @@ There is nothing to install: someone gives you the app's address.
 
 - **To connect a hub you need** Chrome or Edge on a computer, or Chrome on Android, **and** an address that starts with **`https://`** (or
   `http://localhost` on the same computer). Safari, Firefox and every browser on an iPhone cannot talk to the hub, and the app says so; you
-  can still look at the screens. On an `http://` address that is not localhost the browser refuses Bluetooth.
+  can still look at the screens. On an `http://` address that is not localhost the browser refuses [Bluetooth](../GLOSSARY.md#bluetooth).
 - **The browser keeps nothing.** If you reload or close the tab, you start again at the age gate. This is by design, and the page says so. To keep anything, make a backup file and restore it next time. There is no lock for your health data in the browser for the same reason.
 - Two tabs of the app do not share anything.
 
@@ -22,7 +22,7 @@ There is nothing to install: someone gives you the app's address.
 
 1. **Age gate.** The app asks first. Failing it blocks the rest.
 2. **Biometric release.** A screen says what NeurOne will never do. You can **decline**, and the app stays usable without it.
-3. **Research consent.** Two screens. Nothing is switched on for you: choosing every research area is **not** blanket consent,
+3. **Research consent.** Two screens. Nothing is switched on for you: choosing every research area is **not** [blanket consent](../GLOSSARY.md#blanket-consent),
    and you can say no to all of it. Withdrawing later stops only what you withdraw; withdrawing blanket consent stops all research.
 4. **The five tabs:** Session, History, Consumables, Privacy and Settings.
 5. **Connecting your hub** (needs a hub; the app works without one): Settings, device setup, **Connect Hub**. In the browser, connecting starts with a **button**, and the browser shows its own device list: pick your hub there. Cancelling the list changes nothing. After a drop the app reconnects by itself until you close the tab; after a reload you pick the hub again.

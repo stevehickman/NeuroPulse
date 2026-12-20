@@ -4,9 +4,9 @@
 
 **Document:** NP-HEX-ZM-001
 
-**Revision:** 12
+**Revision:** 13
 
-**Date:** 2026-12-11
+**Date:** 2026-12-15
 
 **Status:** DRAFT — design study; Option A committed as baseline, Option B documented as future path. NOT a locked tooling baseline; gated by the curvature-scan go/no-go (§7).
 
@@ -16,7 +16,7 @@
 
 **Approved By:** — (design study; principal directions recorded inline)
 
-**References:** NP-HW-HEXTILE-001 Rev 2 (electrical/FPC counterpart; §8.2.1 cluster-count derivation); NP-HW-HUB-001 Rev 3 (cluster-controller tier); NP-DRV-SHELL-002 Rev 1 (shell interconnect); NP-OPT-PSF-001 Rev 1 (lateralization model); NP-THERM-BEZEL-001 Rev 1 (bezel conflict); NP-EMC-CAV-001 Rev 18 §5, §7, §8.2 (`REQ-CAV-00`…`-04`, the cavity sweeps); NP-THERM-COOL-001 `OI-THCOOL-06` (`EMF-1e`); CLAUDE.md §3, §4
+**References:** [NP-HW-HEXTILE-001](np_hw_hextile_001.md) Rev 2 (electrical/FPC counterpart; §8.2.1 cluster-count derivation); [NP-HW-HUB-001](np_hw_hub_001.md) Rev 3 (cluster-controller tier); [NP-DRV-SHELL-002](np_drv_shell_002.md) Rev 1 (shell interconnect); [NP-OPT-PSF-001](np_opt_psf_001.md) Rev 1 (lateralization model); [NP-THERM-BEZEL-001](np_therm_bezel_001.md) Rev 1 (bezel conflict); [NP-EMC-CAV-001](np_emc_cav_001.md) Rev 18 §5, §7, §8.2 (`REQ-CAV-00`…`-04`, the cavity sweeps); [NP-THERM-COOL-001](np_therm_cool_001.md) `OI-THCOOL-06` (`EMF-1e`); [CLAUDE.md](../CLAUDE.md) §3, §4
 
 **Related Issues:** GitHub #401 (`OI-EMCCAV-04`, §5.6.1); GitHub #399 (`OI-EMCCAV-02`, §5.6.1 `EMF-1-SINK-1`/`-2`)
 
@@ -50,14 +50,15 @@
 | **2** | **2026-08-04** | NeurOne Mechanical + Hardware Engineering | **Front matter brought to `docs/FRONT_MATTER_TEMPLATES.md` (the title carried the revision, and Document/Revision/Effective Date/Author/Approved By/References/Gate/Class fields were absent); revision history added; document registered in NP-DHF-001 §5.2 and `docs/status/document-register.md` for the first time.** Content changes, all in §4a and §5.4a: **two new principal directions recorded — SYM-1** (cluster partition mirror-symmetric about the sagittal midline) and **CONTIG-1** (a cluster's petals must form a contiguous arc; no pendant petal), with their derivations and mechanical rationale. **CLUSTER-1 itself is unchanged.** The §5.4a "30 tiles ≈ 4 clusters / 4–10 cluster clamps" figures are annotated as **retired-30-socket-lattice values that do not rescale** — NP-HW-HEXTILE-001 Rev 1 had carried them to the 80-socket lattice and sized hardware off them; the count under the standing decisions is **18** (six forced midline clusters + six lateral mirror pairs, provably minimal). §4a's `ceil(n/8)` cluster-board cost model reconciled as a *capacity floor* rather than a board count, with board count = cluster count and the tier BOM restated at **$114.12** at n = 80; the §5.4a MECH-2 comparison table annotated as pre-SYM-1 and marked "do not size hardware off this table". Peer documents (NP-HW-HUB-001, NP-DRV-SHELL-002) deliberately **not** modified — their stale counts are routed to their own revisions via OI-HEXTILE-14. No firmware changed. |
 | 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 12 | 2026-12-11 | NeurOne Systems Engineering | **§4a: P-1 and P-6 written in (OI-MMSOCK-12). T1-B carries two electrodes, one recording-only and one dual-rated. T1 tES through the lattice is tACS only, where a pod fits the per-phase ceiling, and T1 tDCS runs on pads, so the tES site list says so. §3.1 and §5.4a point at the 20-contact socket. Pad position and clamp force open.** |
+| 13 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 
 ---
 
 ## 1. Purpose
 
-Replace position-unique zone modules (a distinct SKU per helmet pin location) with
+Replace position-unique zone modules (a distinct [SKU](GLOSSARY.md#sku) per helmet pin location) with
 a **single universal hexagonal module SKU** that tiles the helmet interior. One
-mold, one part number, one inventory line for NeurOne and for customers. This
+mold, one part number, one inventory line for [NeurOne](GLOSSARY.md#neurone) and for customers. This
 brief specifies the Option-A (rigid) baseline end-to-end and records the Option-B
 (semi-flex) future path.
 
@@ -67,7 +68,7 @@ brief specifies the Option-A (rigid) baseline end-to-end and records the Option-
 |------|----------|
 | **Mechanical option** | **Option A (rigid, median-curved 40 mm hexagon) NOW.** |
 | **Future path** | **Option B (semi-flex tile + shell-socket-defined curvature) LATER**, as a module swap into the unchanged socket interface — no shell re-tool. |
-| **Rejected** | Pure Option C (fixed curvature + accepted gaps) for PBM tiles — gaps attack the J/cm² dose claim. |
+| **Rejected** | Pure Option C (fixed curvature + accepted gaps) for [PBM](GLOSSARY.md#pbm) tiles — gaps attack the J/cm² dose claim. |
 | **Gate** | Curvature-scan + PBM-coupling bench (§7) still governs whether A ships or B is forced earlier. Sequencing does not waive it. |
 
 The strategic point: the **socket interface is the invariant**. Rigid tiles today
@@ -87,7 +88,7 @@ expensive shared architecture.
 > **socket count and lattice come from §3.4**. The shipped generated artifacts
 > (`00-zones.npps`, `socketMap.generated.ts`) now hold the scan-grounded
 > **80-socket v1** lattice (re-cut by REGEN-1, 2026-07-20, on explicit principal
-> direction) — still **PROVISIONAL** pending REG-1 / ACT-1; see §3.4.
+> direction) — still **[PROVISIONAL](GLOSSARY.md#provisional-placeholder-uncalibrated-unvalidated)** pending REG-1 / ACT-1; see §3.4.
 
 Governing relation — for a hexagon of flat-to-flat width **W**, circumradius
 a = W/√3, on a spherical module cap R_m against a skull region R_s:
@@ -109,10 +110,10 @@ skull in that range. Everything below follows from that skull and the 40 mm tile
 | Quantity | Value |
 |---|---|
 | Skull length × breadth | 221 × 172 mm |
-| Nasion→inion arc over the vertex | 331 mm — *the 10-20 system's own longitudinal ruler* |
+| Nasion→inion arc over the vertex | 331 mm — *the [10-20 system](GLOSSARY.md#10-20-system)'s own longitudinal ruler* |
 | Ear-to-ear arc over the vertex | 293 mm |
 | Cranial vault (upper half-ellipsoid) | 613 cm² |
-| **Tileable vault** (×0.70 for rim, forehead bridge, Boa arch, ear drop) | **429 cm²** |
+| **Tileable vault** (×0.70 for rim, forehead bridge, [Boa](GLOSSARY.md#boa) arch, ear drop) | **429 cm²** |
 
 **Tile geometry.** A regular hexagon of flat-to-flat width W has area
 **A = (√3/2)·W²**; offset-packed rows advance by **¾ · 2W/√3**.
@@ -149,7 +150,7 @@ Both give 30, and the 429 cm² tileable area independently reproduces the
 > plunger, and **`SH2-DRC-08` specifies wipe ≥ 0.30 mm** over ≥1,000 cycles. `REQ-SKT-01` lays the
 > 19 contacts out as **two staggered rows, 9 + 10 at 2.00 mm pitch — a ~18 mm span.** *(P-6 makes
 > it 20 contacts, `OI-MMSOCK-12`: a longest row of 18 mm at 10 + 10 or 20 mm at 9 + 11, the split
-> open in CAD, `NP-HW-HEXTILE-001` HT-DRC-22. Both are spans "from 18 mm up", so what follows holds.)*
+> open in [CAD](GLOSSARY.md#cad), `NP-HW-HEXTILE-001` HT-DRC-22. Both are spans "from 18 mm up", so what follows holds.)*
 > Across that span the `R_m` sagitta is
 >
 > > `R − √(R² − (s/2)²)` = `87 − √(87² − 9²)` = **0.467 mm**
@@ -173,11 +174,11 @@ Both give 30, and the 429 cm² tileable area independently reproduces the
 - **Workable 34–46 mm.** Floor = bezel + element embedding (cluster clamps
   remove the per-module lever-arm floor, §5.4a); ceiling = rigid fit. Ideal
   **38–42 mm**; design point **40 mm**.
-- Worst-case 1.04 mm at 40 mm is absorbed by the PDMS window standoff + a
+- Worst-case 1.04 mm at 40 mm is absorbed by the [PDMS](GLOSSARY.md#pdms) window standoff + a
   ≤0.8 mm compliant gasket; most of the vault sees ~0.25 mm.
 - **Geometry ceiling = 42 tiles**, at the smallest workable W (34 mm).
 - The densest tile (tri-wavelength PBM ~90 elements at ~3.5 mm pitch, or a
-  single spring EEG pod) fits inside the 40 mm inner field.
+  single spring [EEG](GLOSSARY.md#eeg) pod) fits inside the 40 mm inner field.
 
 > **Correction (2026-07-20) — the old "~54–64 tile ceiling" was wrong, and so was
 > the 78-socket lattice built against it.** 54–64 tiles requires W = 30.0–27.5 mm,
@@ -205,7 +206,7 @@ Rows are coronal bands, positioned as a fraction of the nasion→inion arc — w
 | r5 | 62.4% | CP | 5 | 19–23 | parietal |
 | r6 | 72.8% | P | 4 | 24–27 | parietal |
 | r7 | 83.3% | PO | 2 | 28–29 | occipital |
-| r8 | 93.8% | O | 1 | 30 | occipital — **Oz** |
+| r8 | 93.8% | O | 1 | 30 | occipital — **[Oz](GLOSSARY.md#oz)** |
 
 > **⚠ SUPERSEDED as a mechanism by ZONE-1 (§3.3, 2026-07-30).** The rule below was
 > implemented in `scripts/sync-socket-map.ts` as four anatomical constants, and the
@@ -244,12 +245,12 @@ Resulting membership: frontal 11, temporal 6, parietal 10, occipital 3 = 30.
 > - The Fp row is only 72 mm of arc wide, so it holds **one** tile. **Fp1 and Fp2
 >   cannot each have their own socket** — socket 1 straddles the midline and
 >   covers the prefrontal montage as a single site. This narrows the 8-channel
->   T1 neurofeedback montage and is an open item against REG-1.
+>   [T1](GLOSSARY.md#t1) [neurofeedback](GLOSSARY.md#neurofeedback) montage and is an [open item](GLOSSARY.md#open-item) against REG-1.
 > - **Oz does get its own address — ~~socket 30~~ → socket 74** *(corrected
 >   2026-07-30; 30 was the retired 30-socket lattice's Oz. In the shipped 80-socket
 >   lattice socket 30 sits in row r4 at arc 0.393 — mid-**frontal**, the motor strip.
 >   `00-zones.npps` is authoritative: "Socket 74 is Oz — the midline occipital
->   address the photoparoxysmal halt depends on")* — so the photoparoxysmal halt has
+>   address the [photoparoxysmal](GLOSSARY.md#photoparoxysmal-response) halt depends on")* — so the photoparoxysmal halt has
 >   the electrode site it requires (§4a safety presence-gates).
 >
 > ⚠ **Caveat REG-1 must close:** Oz sits at ~90% of the arc, but the shipped lattice
@@ -275,9 +276,9 @@ lattice, asserts the row construction never exceeds the area bound, and emits
 > not clamped, wherever a socket id is accepted.
 >
 > This binds every artefact in which a socket is *named* — `.npps` zone files,
-> `hardware/np_socket_map_v1.json`, the generated app maps, every app-side API, every
-> error message, log line, UI label and telemetry field, and every wire format that
-> carries a socket id as a value (the zone-announce BLE frames convert at their encoder
+> `hardware/np_socket_map_v1.json`, the generated app maps, every app-side [API](GLOSSARY.md#api), every
+> error message, log line, [UI](GLOSSARY.md#ui) label and telemetry field, and every wire format that
+> carries a socket id as a value (the zone-announce [BLE](GLOSSARY.md#ble) frames convert at their encoder
 > and say so).
 >
 > **Two things inside firmware are NOT socket numbers and are deliberately exempt.**
@@ -443,7 +444,7 @@ are now separated:
   primitive as the zone element-type filter (§4a) — extended to a spatial mask.
 - **Audio is preserved.** The lattice stops above the ears; the ear-adjacent
   boundary tiles are element-masked so the **over-ear planar-magnetic 40 mm
-  drivers + mastoid bone-conduction** (CLAUDE.md §3 modality 7) keep their space.
+  drivers + mastoid [bone-conduction](GLOSSARY.md#bone-conduction)** (CLAUDE.md §3 modality 7) keep their space.
 - **Active area ≥ Neuronic LIGHT.** The v1 active PBM surface is ~1040 cm²,
   above the Neuronic active vault (~500–650 cm² on the same shell) — a stated
   floor the active-surface boundary may not undercut.
@@ -456,9 +457,9 @@ the entire addressable field (`MAX == 1 << SOCKET_BITS`), which the max-address
 round-trip test relies on. Set instead to **128** = the full 7-bit major domain:
 no arbitrary sub-ceiling to re-justify, the whole field is usable, the max socket
 id is `0x7F`, and ~50 spare addresses are left for hardware extensions (audio
-cups, HRV/VNS clip, intranasal probe, goggles) to share the same two-level
+cups, [HRV](GLOSSARY.md#hrv)/VNS clip, intranasal probe, goggles) to share the same two-level
 (socket:element) space. Runtime `n_sockets` (~80) is the actual count; 128 is the
-addressing ceiling (NVRAM blob ~17.4 KB on the RT1062 eMMC Config partition,
+addressing ceiling ([NVRAM](GLOSSARY.md#nvram) blob ~17.4 KB on the RT1062 [eMMC](GLOSSARY.md#emmc) Config partition,
 ~0.1% of it). Both invariants are committed host tests. See
 `firmware/hub_control/include/np_module_map.h`.
 
@@ -484,12 +485,12 @@ active surface follows at ACT-1/ACT-2.
 
 Implemented and verified in `firmware/hub_control/np_module_map.*` (147 host
 checks as of 2026-07-29 — the long-stale "63" predated several rounds of coverage;
-Cortex-M7 `-Werror` clean; CI test #12). Summary:
+[Cortex-M7](GLOSSARY.md#cortex-m) `-Werror` clean; CI test #12). Summary:
 
 - **HW address = (socket_id : element_id)** packed 7 + 7 bits. Socket ≥7 bits so
   addressing never binds before the 42-tile geometry ceiling (§3.1); element 7 bits covers
   the densest ~90-element tile. Sockets asymmetrically keyed → one mount orientation.
-- **Power-on poll:** the hub polls every socket for module **UID + health**; a
+- **Power-on poll:** the hub polls every socket for module **[UID](GLOSSARY.md#uid) + health**; a
   module is re-inventoried (element-type list per minor address streamed into
   NVRAM) **only when its UID differs** from the one stored for that socket.
   Unchanged modules are never re-inventoried. Fail-closed on bad/oversized/absent
@@ -533,23 +534,23 @@ Cortex-M7 `-Werror` clean; CI test #12). Summary:
   >
   > The general rule that fell out: **firmware may hold a socket grouping only if
   > changing it requires re-tooling hardware** — true of cluster membership (inner-bowl
-  > FPC routing), false of lobe membership (a data re-cut). See Rev 3 §4.5.1. The
+  > [FPC](GLOSSARY.md#fpc) routing), false of lobe membership (a data re-cut). See Rev 3 §4.5.1. The
   > inclusive-midline **zone-authoring** rule now lives in full in
   > `protocols/predefined/00-zones.npps`, which is the file it governs.
-- **NVRAM:** CRC-32-protected serialize/load behind an injected HAL (bad
-  magic/version/CRC rejected). ~~Two integration seams remain: the module I2C
+- **NVRAM:** CRC-32-protected serialize/load behind an injected [HAL](GLOSSARY.md#hal) (bad
+  magic/version/CRC rejected). ~~Two integration seams remain: the module [I2C](GLOSSARY.md#i2c)
   `inventory_fn` and the Config-partition NVRAM HAL (OI-HEXMAP-01).~~ *(Rev 8:
   the HAL is built, `np_hexmap_nvram.c` over `np_cfg_store` — `NP-FW-NVRAM-001`
   Rev 11 §4.2.1 — and a restored record answers nothing until the power-on poll
   confirms its UID, `REQ-LFS-02`. One seam remains: the module I2C
   `inventory_fn`, OI-HEXMAP-02.)* *(Rev 9: `inventory_fn` built, §4.1. What
   remains is the call sites, OI-HEXMAP-03.)*
-- **Privacy:** module UID is a component identifier (SHDR-class); nothing is UHDR.
+- **Privacy:** module UID is a component identifier (SHDR-class); nothing is [UHDR](GLOSSARY.md#uhdr).
 
 ### 4.1 How a module reports its UID and elements (Rev 9, closes OI-HEXMAP-02)
 
-Every tile type carries a driver MCU (`NP-HW-HEXTILE-001` **D-3**), so identity is a
-register read on every type, with no UID EEPROM and no `ZONE_ID` ladder
+Every tile type carries a driver [MCU](GLOSSARY.md#mcu) (`NP-HW-HEXTILE-001` **D-3**), so identity is a
+register read on every type, with no UID [EEPROM](GLOSSARY.md#eeprom) and no `ZONE_ID` ladder
 (`NP-DRV-SHELL-002` §5.1.4). The tile register map (`NP-FW-PBM1064-001` §5.1,
 `0x00`–`0x0D`) has no identity registers, so the hub defines them here. **This is the
 hub's half of the contract. `OI-HEXTILE-07`'s on-module firmware spec must implement it
@@ -563,7 +564,7 @@ pointer across it:
 | 1 | 8 | UID | factory-written; never all-`0x00` (the map's "empty") or all-`0xFF` (a floating bus) |
 | 9 | 1 | `elem_count` | 0 … 128 (`NP_HEXMAP_MAX_ELEMENTS`) |
 | 10 | n | `elem_type[n]` | `np_elem_type_t`, in `element_id` order |
-| 10+n | 4 | CRC-32 | IEEE 802.3 reflected, little-endian, over bytes 0 … 9+n (the blob's implementation, `np_hexmap_crc32()`) |
+| 10+n | 4 | [CRC-32](GLOSSARY.md#crc) | [IEEE 802.3](GLOSSARY.md#ieee-8023) reflected, little-endian, over bytes 0 … 9+n (the blob's implementation, `np_hexmap_crc32()`) |
 
 The block describes the part, not its state, so it is immutable and a repeated read
 returns the same bytes. At most 142 bytes, so one transaction reads it. **Health is not
@@ -578,7 +579,7 @@ being re-inventoried. Only when the header names a UID new to the socket does th
 1. the CRC holds, and the format byte inside it is `0x01`;
 2. it names the **same UID and count as the header** the poll is about to store. A module
    swapped, or a UID mis-read, between the two reads would otherwise have another
-   module's element types stored under its UID, and PBM and tES targets are resolved
+   module's element types stored under its UID, and PBM and [tES](GLOSSARY.md#tes) targets are resolved
    from those types;
 3. every element type is one this image knows. An unknown type **rejects the module
    whole**. It is not mapped to `NP_ELEM_NONE`, because that record would be cached
@@ -609,7 +610,7 @@ are missing:
 - the Config block device (#340), without which `restore()` and `persist()` have no store.
 
 **Verification.** `np_hexmap_inventory_tests` has 49 checks against the real
-`np_module_map` and simulated tiles, run under ASan and UBSan. They cover: first sight,
+`np_module_map` and simulated tiles, run under [ASan](GLOSSARY.md#asan) and [UBSan](GLOSSARY.md#ubsan). They cover: first sight,
 no re-inventory across polls, swap, removal, a read fault on a present module, a corrupt
 block, a swap between the header and block reads, an unknown type, reserved UIDs, the
 full 128-element block, an unwired socket, and a restored record confirmed by the poll
@@ -642,14 +643,14 @@ scheme all stopped at the app boundary. **Protocol v2 closes that gap.**
   guarantee stops depending on every producer remembering it.
 - **`slot_mask` → `slot_id`.** v1 addressed slots with a `uint8_t` mask and
   dispatched by `(slot_mask >> slot) & 1`, so **slots 8–16 could not be named at
-  all** — the VNS clip, intranasal probe, cervical VNS and every T2 unit were
+  all** — the [VNS](GLOSSARY.md#vns) clip, intranasal probe, [cervical VNS](GLOSSARY.md#tcvns) and every [T2](GLOSSARY.md#t2) unit were
   unreachable. That is why the compiler sent every non-PBM modality to `0x01`,
   i.e. zone slot 0, i.e. the PBM driver. Each remaining slot is one device, so
   the header now carries a plain slot index (or `NP_HUB_SLOT_NONE`), and the
   parser rejects a retired zone slot, an out-of-domain slot, an unknown target
   kind, a target length that disagrees with its kind, and a slot id on a
   socket-addressed command.
-- **`np_mod_stim` (BES/tACS + tDCS) got slots — and had to be fixed to use them.**
+- **`np_mod_stim` ([BES](GLOSSARY.md#bes)/tACS + [tDCS](GLOSSARY.md#tdcs)) got slots — and had to be fixed to use them.**
   Its externs were declared in the registry but it had no probe-table entry, so
   `np_mod_reg_get()` never returned it and nothing ever called it. Added as slots
   17/18 (appended, so no existing slot number, safety-enable bit, or probe index
@@ -705,7 +706,7 @@ All tiles share **one size and one mechanical mold**; a "type" differs only by
 **element population** on the identical footprint. The firmware auto-inventories
 whatever is plugged (`np_module_map` UID-change poll), so type count is a
 cost/inventory decision, not a firmware constraint. Only the four cranial-scalp
-modalities are tiles; intranasal, auricular VNS/HRV, audio, and visual goggles
+modalities are tiles; intranasal, [auricular VNS](GLOSSARY.md#tavns)/HRV, audio, and visual goggles
 are separate accessories (not tiles).
 
 > **The tile interface is tier-common, and must stay so (2026-09-23).** `OI-TACSDRV-06` is decided
@@ -716,28 +717,28 @@ are separate accessories (not tiles).
 > The requirement binds the firmware and every later socket revision, starting with P-6's 19 → 20
 > contacts (`OI-MMSOCK-12`). **The reverse does not hold.** A **T2-D** tile in a T1 unit's socket must
 > be refused (`REQ-UPG-01`), because the socket's type-agnosticism is exactly what would otherwise
-> let a T1 unit be upgraded piecemeal. **The module UID stays out of SHDR uploads until `OI-UPG-07`
+> let a T1 unit be upgraded piecemeal. **The module UID stays out of [SHDR](GLOSSARY.md#shdr) uploads until `OI-UPG-07`
 > closes**, because a UID seen on two devices links them.
 
 ### T1 — three tile types
 
 | ID | Type | Elements | EEG | Covers |
 |----|------|----------|-----|--------|
-| **T1-A** | Base PBM | 660–670 + 808–830 nm LEDs + PD1/PD2 + NTC | no | PBM transcranial (bulk scalp coverage) |
-| **T1-B** | EEG / electrode | **two Ag/AgCl electrodes: one recording-only, one dual-rated** (P-6) + 660/808 PBM (reduced count for pod clearance) + PD + NTC | yes | EEG on either electrode; **tACS on the dual-rated electrode only, and only where its pod fits the per-phase ceiling** (P-1); PBM at electrode sites. **T1 tDCS, and tES a pod cannot carry, run on pads outside the lattice** (P-1) |
-| **T1-C** | 1064 smart PBM | 660/808/**1064 nm** LEDs + on-module driver (ATtiny402 + FETs) + InGaAs PD1/PD2 + NTC | no | premium deep PBM (three-tier depth stack) |
+| **T1-A** | Base PBM | 660–670 + 808–830 nm [LEDs](GLOSSARY.md#led) + PD1/PD2 + [NTC](GLOSSARY.md#ntc) | no | PBM transcranial (bulk scalp coverage) |
+| **T1-B** | EEG / electrode | **two Ag/AgCl electrodes: one recording-only, one dual-rated** (P-6) + 660/808 PBM (reduced count for pod clearance) + PD + NTC | yes | EEG on either electrode; **[tACS](GLOSSARY.md#tacs) on the dual-rated electrode only, and only where its pod fits the per-phase ceiling** (P-1); PBM at electrode sites. **T1 tDCS, and tES a pod cannot carry, run on pads outside the lattice** (P-1) |
+| **T1-C** | 1064 smart PBM | 660/808/**1064 nm** LEDs + on-module driver (ATtiny402 + [FETs](GLOSSARY.md#fet)) + [InGaAs](GLOSSARY.md#ingaas) PD1/PD2 + NTC | no | premium deep PBM (three-tier depth stack) |
 
 **Decisions baked in (flag to change):**
 - **T1-B carries two electrodes, one recording-only and one dual-rated** (P-6, and
-  P-1 for what the dual-rated one may deliver; the principal, 2026-09-23,
+  P-1 for what the dual-rated one may deliver; [the principal](GLOSSARY.md#the-principal), 2026-09-23,
   `NP-FW-MMSOCK-001` §3.8, §7.2). Still no separate stim-electrode type is needed.
-  (T1 EEG is currently semi-dry hydrogel; adopting dual-rated Ag/AgCl for T1 is the
+  (T1 EEG is currently [semi-dry](GLOSSARY.md#semi-dry-electrode) [hydrogel](GLOSSARY.md#hydrogel); adopting dual-rated Ag/AgCl for T1 is the
   enabling decision.)
 
   | | Was | Is | Cause |
   |---|---|---|---|
   | Electrodes per T1-B | one, dual-rated, recording EEG *and* delivering BES/tACS/tDCS | **two**: one recording-only, one dual-rated (P-6) | one contact cannot record and stimulate at once (`NP-FW-MMSOCK-001` §3.4); two electrodes let a tile record on one while the other stimulates |
-  | T1 tES through the lattice | all of BES/tACS/tDCS | **tACS only, on the dual-rated electrode, where its pod fits the 40 µC/cm² per-phase ceiling** (≳ 8–10 Hz at 1 mA). **T1 tDCS runs on pads outside the lattice** (P-1) | no T1-B pod can carry any shipped tDCS protocol under the 150 mC/cm² session ceiling (`NP-FW-MMSOCK-001` §3.6.2). No frequency rule is added: the safety MCU's per-phase ceiling, checked against the pod's own area, refuses the rest |
+  | T1 tES through the lattice | all of BES/tACS/tDCS | **tACS only, on the dual-rated electrode, where its pod fits the 40 µC/cm² per-phase ceiling** (≳ 8–10 Hz at 1 mA). **T1 tDCS runs on pads outside the lattice** (P-1) | no T1-B pod can carry any shipped tDCS protocol under the 150 mC/cm² session ceiling (`NP-FW-MMSOCK-001` §3.6.2). No frequency rule is added: the [safety MCU](GLOSSARY.md#safety-mcu)'s per-phase ceiling, checked against the pod's own area, refuses the rest |
   | Socket | 19 contacts | **20**: the second electrode's conductor `ELEC_REC`, under the existing shared shield (`NP-HW-HEXTILE-001` §7.2, `NP-DRV-SHELL-002` §5.1.4) | the recording-only electrode needs its own conductor; the shield is shared |
 
   **The socket change is made on both tiers** (`REQ-UPG-03`, note above). Two things
@@ -774,9 +775,9 @@ a configuration choice, no new type. Extra T1 tDCS sites are more pads, P-1.)
 
 | ID | Type | Elements | Reuses / notes |
 |----|------|----------|----------------|
-| **T2-D** | 1170 nm deep-PBM laser | 1170 nm laser diode + TEC + laser driver | new type (laser ≠ LED) |
-| — | qEEG-21 / HD-tDCS 4×1 / 21-ch clinical tACS | dual-rated Ag/AgCl electrodes | **reuse T1-B** at higher density; wet-gel vs semi-dry is a consumable, not a type |
-| — | TMS focal coil; cervical VNS | — | **non-tile** special applicators (too large / off-scalp) |
+| **T2-D** | 1170 nm deep-PBM laser | 1170 nm laser diode + [TEC](GLOSSARY.md#tec) + laser driver | new type (laser ≠ LED) |
+| — | qEEG-21 / [HD-tDCS](GLOSSARY.md#hd-tdcs) 4×1 / 21-ch clinical tACS | dual-rated Ag/AgCl electrodes | **reuse T1-B** at higher density; wet-gel vs semi-dry is a consumable, not a type |
+| — | [TMS](GLOSSARY.md#tms) focal coil; cervical VNS | — | **non-tile** special applicators (too large / off-scalp) |
 
 **Net: T1 = 3 tile types (grow-to-4); T2 = +1 (T2-D).** Cost-optimal working set
 ≈ 3 (T1) and 4 (T2). Accessories (nose/ear/audio/goggles + TMS coil + neck VNS)
@@ -810,7 +811,7 @@ their own**. The app enables/disables protocols by matching each protocol's map
 against the current insertion — you can only run protocols whose map matches what
 is currently inserted. The safety presence-gates below (Oz, tES montage) are
 mandatory sub-cases folded into every relevant protocol's map. **OTA-extensible:**
-as new module types are introduced, OTA updates extend the set of valid type
+as new module types are introduced, [OTA](GLOSSARY.md#ota) updates extend the set of valid type
 specifiers (and can push new/updated standard maps), so existing protocols keep
 matching and new ones can require the new types. The firmware primitive already
 expresses a map as an array of per-socket `type_mask` requirements.
@@ -832,14 +833,14 @@ expresses a map as an array of per-socket `type_mask` requirements.
   and tES requirements.
 
 **Smart-socket coverage — DECIDED 2026-07-28 (SMART-1).** T1-C (1064) needs the I2C
-bus + switchable-gain TIA. **Decision: every socket is I2C/TIA-capable — full
-coverage, not a subset.** Rationale: NeurOne's research mission (SBIR trials,
-IRB-approved custom studies, the research suggestion portal — CLAUDE.md §6.3)
-depends on being able to place any current or future smart module type at any
+bus + switchable-gain [TIA](GLOSSARY.md#tia). **Decision: every socket is I2C/TIA-capable — full
+coverage, not a subset.** Rationale: NeurOne's research mission ([SBIR](GLOSSARY.md#sbir) trials,
+IRB-approved custom studies, the [research suggestion portal](GLOSSARY.md#research-suggestion-portal) — CLAUDE.md §6.3)
+depends on being able to place any current or future [smart module](GLOSSARY.md#smart-module) type at any
 socket for arbitrary montage/protocol design, not just the subset that happened to
 be wired smart at tooling freeze. A subset-coverage design would permanently
 constrain which sockets any future smart module type (not just T1-C) can occupy —
-a decision baked into the shell/Hub PCB tooling, not reversible by a later firmware
+a decision baked into the shell/Hub [PCB](GLOSSARY.md#pcb) tooling, not reversible by a later firmware
 or protocol change. Full coverage removes that constraint at the cost of socket
 PCB/BOM complexity (below).
 
@@ -870,7 +871,7 @@ GPIO-muxed fifth), which does not scale. Rev 3's finding is that the binding con
 is **interconnect, not mux count**: Rev 2 is a star in which every socket's analog *and*
 digital lines terminate at the hub — ~11 conductors × 80 sockets ≈ **880 conductors**
 through the §5.3c posterior blind-mate boss, plus 160 TIA channels and 80 `GAIN_SEL`
-GPIO. A deeper I2C mux tree fixes address collision and leaves all of that intact.
+[GPIO](GLOSSARY.md#gpio). A deeper I2C mux tree fixes address collision and leaves all of that intact.
 
 Rev C therefore moves the termination point: a **distributed cluster-controller tier**
 on the inner bowl, one small board per **8 sockets** (`ceil(n/8)` boards; 10 at n=80,
@@ -885,7 +886,7 @@ Two consequences that matter to this brief:
   net, or `n_sockets`-derived constant. **REG-1 can move the lattice anywhere in 30–128
   sockets without a hub re-spin**; only inner-bowl cluster boards move.
 - **PD1/PD2 ratio accuracy improves.** Both PDs of a socket now pass through the same
-  mux, Rf, op-amp and ADC, so gain error is common-mode and cancels in the ratio — the
+  mux, Rf, op-amp and [ADC](GLOSSARY.md#adc), so gain error is common-mode and cancels in the ratio — the
   discriminant the fouling-vs-aging detection rests on. Rev 2's ≤0.5% per-slot PD1/PD2
   matching requirement disappears.
 
@@ -898,7 +899,7 @@ partial boundary cluster at identical cost (no 7-channel I2C switch or 14:1 anal
 exists to buy instead). The two partitions are therefore deliberately *aligned*, not merely
 similar, and the cost scales with cluster count:
 
-| Basis | Boards at n = 80 | Tier BOM |
+| Basis | Boards at n = 80 | Tier [BOM](GLOSSARY.md#bom) |
 |---|---|---|
 | `ceil(n/8)` capacity floor — **not achievable** | 10 | $63.40 |
 | CLUSTER-1 flower, no symmetry constraint | 12 | $76.08 |
@@ -909,7 +910,7 @@ hub PCB itself — against ~$67 for naively scaling Rev 2. The architecture is s
 buildable one (~100 conductors across the parting plane instead of ~880) and the hub still
 encodes no socket count, but **the cluster tier is no longer cost-comparable to Rev 2**; it
 is ~1.7× it. This has NOT been netted against the retired 5-zone-module drive electronics
-already inside the $405 Home Standard BOM (OI-HUB-C08). Derivation of 18: §5.4a SYM-1 and
+already inside the $405 [Home Standard](GLOSSARY.md#home-standard) BOM (OI-HUB-C08). Derivation of 18: §5.4a SYM-1 and
 NP-HW-HEXTILE-001 §8.2.1.
 
 **PBM dose islands (accepted).** T1-B has ~half the LED count (pod clearance), so
@@ -930,17 +931,17 @@ budget (§3).
 
 Tiling the interior removes the interior real estate the module clamp mechanism
 used to occupy — a mechanism on the tiled face would leave coverage gaps. So the
-clamp moves OFF the interior. But a mechanism that pierces the EMF stack (5-layer when written; 4-layer since 2026-09-23)
+clamp moves OFF the interior. But a mechanism that pierces the [EMF](GLOSSARY.md#emf) stack (5-layer when written; 4-layer since 2026-09-23)
 punches an aperture in the shield. The resolution is a **two-nested-bowl shell**:
 
 - **Outer bowl = the complete EMF envelope.** The full passive stack lives on its
-  INNER face, unbroken: CFRP outer (30–50 dB RF) · 0.2 mm mu-metal L2 (15–25 dB
+  INNER face, unbroken: [CFRP](GLOSSARY.md#cfrp) outer (30–50 [dB](GLOSSARY.md#db) RF) · 0.2 mm [mu-metal](GLOSSARY.md#mu-metal) L2 (15–25 dB
   ELF magnetic) · palladium-polyester L3 (40–60 dB RF) · ~~carbon-loaded absorber
-  L4~~ (**deleted 2026-09-23**, `REQ-CAV-04`, with the bowl re-lofted 3 mm inward; number retired). The Helmholtz cancellation coils mount here too. This bowl is NEVER opened
+  L4~~ (**deleted 2026-09-23**, `REQ-CAV-04`, with the bowl re-lofted 3 mm inward; number retired). The [Helmholtz cancellation](GLOSSARY.md#helmholtz-cancellation) coils mount here too. This bowl is NEVER opened
   for a module swap.
 - **Inner bowl = the module carrier.** It holds the keyed sockets, the module
   **cluster clamps** (§5.4a — one actuator per cluster of tiles, on its OUTER,
-  gap-facing face), the fluxgate sensors, and the tiled module field on its
+  gap-facing face), the [fluxgate](GLOSSARY.md#fluxgate-magnetometer) sensors, and the tiled module field on its
   interior (scalp-facing) face. It **nests inside** the outer bowl.
 - The two bowls **clamp together for use** and **separate for module replacement.**
 
@@ -962,13 +963,13 @@ Four electromagnetic details survive and must be designed:
 keep this from acting as a slot antenna, the **outer bowl overlaps the inner
 bowl's rim with a labyrinth lip** (a ≥2× overlap fold), so there is no
 line-of-sight aperture from outside to the modules. Target: any continuous
-residual slot ≤ **λ/20 at 6 GHz ≈ 2.5 mm** (the upper Wi-Fi 6 band bounds the
+residual slot ≤ **λ/20 at 6 GHz ≈ 2.5 mm** (the upper [Wi-Fi 6](GLOSSARY.md#wi-fi-6) band bounds the
 external RF concern; the headset's own radios live in the hub, not here). A
 conductive elastomer bead along the lip closes the residual gap.
 
 **(b) Shield-to-ground bond across the parting plane.** The outer shield must stay
 referenced to hub/system ground — this is what makes it a **driven EEG shield**
-(the shell is bonded to the DRL output today). With the shield on the outer bowl
+(the shell is bonded to the [DRL](GLOSSARY.md#drl) output today). With the shield on the outer bowl
 and the DRL electronics on the inner-bowl/hub side, that reference has to cross
 the parting plane. It is carried by **hard-gold-plated beryllium-copper spring
 fingers (or conductive elastomer) at the four clamp latches**, target contact
@@ -977,7 +978,7 @@ otherwise raise the bond impedance over clamp cycles.
 
 **(c) Sensor / coil harness crossing.** The active cancellation splits across the
 seam by design: **fluxgate magnetometers on the inner bowl** (near the scalp,
-where they must sense the field the wearer experiences) and **Helmholtz coils on
+where they must sense the field the wearer experiences) and **[Helmholtz coils](GLOSSARY.md#helmholtz-coil) on
 the outer bowl** (with the passive shield). Both route to the hub controller via a
 **standalone blind-mate boss at the posterior-center** (occiput centerline, NOT a
 latch), mated automatically as the bowls draw closed and seated by the flanking
@@ -1014,7 +1015,7 @@ blind-mate feature only has to mate on closure; it should not dictate latch coun
 >    dependency, re-run per configuration by `REQ-EMI-11`. A former is a **keep-out**, not an
 >    obstacle: route the emboss around it, or re-fix and re-calibrate the former deliberately.
 > 3. **The mu-metal forming cost is real and is now measured.** Drawing mu-metal over a local dome
->    **work-hardens it**, and it **cannot be re-annealed after lamination** to PETG and CFRP — so the
+>    **work-hardens it**, and it **cannot be re-annealed after lamination** to [PETG](GLOSSARY.md#petg) and CFRP — so the
 >    emboss trades Gap millimetres for a local permeability dip in the one layer **D3** depends on.
 >    **That cost is largely sunk** (this boss is already the *one aperture* of `NP-DRV-SHELL-002`
 >    §4.3, so continuity is interrupted here regardless, and the accepted treatment — a mu-metal
@@ -1217,7 +1218,7 @@ Instead the modules are clamped in **clusters**, one actuator per cluster.
   would make a per-cluster safety cut asymmetric across hemispheres, and would
   split the inclusive-midline zone-membership rule (§4.5.2 — a midline socket
   belongs to BOTH hemisphere zones of its lobe) across two bus segments. Every
-  lateralized protocol in the tree — EMDR L/R alternation, bilateral montages,
+  lateralized protocol in the tree — [EMDR](GLOSSARY.md#emdr) L/R alternation, bilateral montages,
   hemispheric PBM targeting, and the `NP-OPT-PSF-001` §4 lateralization model in
   which a midline module is exactly 50/50 by symmetry — assumes the L/R structure
   the hardware partition should therefore preserve.
@@ -1322,8 +1323,8 @@ Instead the modules are clamped in **clusters**, one actuator per cluster.
   regular clamp-plate geometry. Aligning also gives short symmetric FPC tails from a
   centroid-mounted board (matters — the PD lines are current-mode analog and must be
   guarded from LED drive), clean per-cluster "module absent" reporting on clamp
-  release, and board + clamp + sockets as a single FRU. **MECH-2 still owns the
-  decision** (curvature span, plate seating, HFE formative); Rev 3 only prices it.
+  release, and board + clamp + sockets as a single [FRU](GLOSSARY.md#fru). **MECH-2 still owns the
+  decision** (curvature span, plate seating, [HFE](GLOSSARY.md#hfe) formative); Rev 3 only prices it.
 - **Mechanism:** one **over-center lever-throw clamp per cluster** — a push/pull
   toggle latch (NOT a twist cam; see accessibility below) — drives a **clamp plate
   carrying a spring-loaded plunger per module.** Throwing it closed compresses every
@@ -1482,10 +1483,10 @@ modes, so it is **not** the as-designed article, and any result from one says so
 |---|---|---|---|---|
 | **`EMF-1`** | Bowls clamped vs. the single-shell baseline | Not yet specified | Shielding attenuation | ≥ single-shell baseline (≥35–45 dB ELF magnetic, ≥40–60 dB RF), per the §5.6 bullet above: the two-bowl redesign may not regress the CLAUDE.md §4.3 claim. **Unchanged by this revision; its method is still unwritten** |
 | **`EMF-1a`** | **Empty cavity** (no phantom), DUT unpowered. S₂₁ between two small probes inside the closed assembly | **300 MHz – 6 GHz** | Frequency of each resolvable mode, and its Q from the −3 dB width. This is the **bare-wall Q** of the as-designed enclosure | **None: characterisation only.** `REQ-CAV-02` is defined with a head phantom fitted, and the empty cavity is a bench/FAI state that no session occupies (`NP-EMC-CAV-001` §6.3). The result is used three ways. **(1)** Coupling proof: `EMF-1b`/`EMF-1c` use the **same probes, positions and calibration**, so a mode that resolves here and not there was damped, not missed. **(2)** Its Q replaces the analysed **409** in `REQ-CAV-02`'s dB equivalence (26.2 dB = 20·log₁₀(409/20)); the Q ≤ 20 criterion itself does not move. **(3)** The 3–6 GHz data go to `OI-EMCCAV-06` (GitHub #402) |
-| **`EMF-1b`** | As `EMF-1a`, with a **57 cm tissue-equivalent head phantom** fitted (IEC 60601-1-2 / IEEE 1528 class; mid-range, as `NP-EMC-CAV-001` §6.2) | **300 MHz – 6 GHz** | Whether the modes `EMF-1a` resolved still resolve, and Q_L for any that do | **420 MHz – 3 GHz: no mode with loaded Q > 20 (`REQ-CAV-02`).** A mode `EMF-1a` resolved that does not resolve here counts as over-damped and passes. §6.3 predicts exactly that (Q ≈ 1.3). **3–6 GHz: recorded, not judged.** `REQ-CAV-00` ends at 3 GHz, so no requirement exists there to pass or fail; setting one is `OI-EMCCAV-06`'s job |
+| **`EMF-1b`** | As `EMF-1a`, with a **57 cm tissue-equivalent head phantom** fitted ([IEC 60601-1-2](GLOSSARY.md#iec-60601-1-2) / [IEEE 1528](GLOSSARY.md#ieee-1528) class; mid-range, as `NP-EMC-CAV-001` §6.2) | **300 MHz – 6 GHz** | Whether the modes `EMF-1a` resolved still resolve, and Q_L for any that do | **420 MHz – 3 GHz: no mode with loaded Q > 20 (`REQ-CAV-02`).** A mode `EMF-1a` resolved that does not resolve here counts as over-damped and passes. §6.3 predicts exactly that (Q ≈ 1.3). **3–6 GHz: recorded, not judged.** `REQ-CAV-00` ends at 3 GHz, so no requirement exists there to pass or fail; setting one is `OI-EMCCAV-06`'s job |
 | **`EMF-1c`** | As `EMF-1b`, at **52, 57 and 62 cm**: the two ends of the one-SKU range (CLAUDE.md §4.4) and §6.2's mid-range. Each phantom is seated as the fit system seats that head | **420 MHz – 3 GHz** | Q_L of each resolvable mode at each size; lowest-mode frequency | **Every resolvable mode Q_L ≤ 20 at every size (`REQ-CAV-02`).** One size cannot stand for the range, because the resonance is a property of the wearer (§4.1: 422–506 MHz). **Separately:** a resolvable mode below **420 MHz** at 62 cm fails `REQ-CAV-00`'s lower edge. That is a failure of the analysis, not the hardware, and `REQ-CAV-00` is re-derived before any result is judged against it |
-| **`EMF-1d`** | Powered and session-active; head phantom fitted at the size `EMF-1c` found worst (highest Q_L; 57 cm if none resolve), because cavity field scales with Q. All 18 cluster controllers running, **all LED drivers at full PWM** | **420 MHz – 3 GHz** | E-field at the electrode plane | **E ≤ 0.5 V/m peak (`REQ-CAV-01`).** The drive state is the one `SH2-DRC-16`'s 5.0 µVpp budget, and so `REQ-CAV-01`, is derived at (`NP-EMC-CAV-001` §5.1). **Conditions:** the 0.5 V/m moves decade-for-decade with the **60 dB EMIRR assumption**, so `OI-EMCCAV-01` (GitHub #398) is settled and the criterion re-derived **before** this run is judged, not after. Production firmware currently refuses every PBM drive at the closed power governor (`OI-FWHUB-09`, §7), so the procedure names the build it runs. A run that cannot reach full PWM on every LED driver records the state it did reach, and makes no `REQ-CAV-01` compliance claim |
-| **`EMF-1e`** | ELF magnetic leakage through the formed mu-metal collar at the posterior boss: a fluxgate/Helmholtz bench, **not** the VNA set-up above | below ~100 Hz | — | **Owned by `NP-THERM-COOL-001` `OI-THCOOL-06`**, including its criterion and its BLOCKING status. It is listed here only because it rides this fixture |
+| **`EMF-1d`** | Powered and session-active; head phantom fitted at the size `EMF-1c` found worst (highest Q_L; 57 cm if none resolve), because cavity field scales with Q. All 18 cluster controllers running, **all LED drivers at full [PWM](GLOSSARY.md#pwm)** | **420 MHz – 3 GHz** | E-field at the electrode plane | **E ≤ 0.5 V/m peak (`REQ-CAV-01`).** The drive state is the one `SH2-DRC-16`'s 5.0 µVpp budget, and so `REQ-CAV-01`, is derived at (`NP-EMC-CAV-001` §5.1). **Conditions:** the 0.5 V/m moves decade-for-decade with the **60 dB EMIRR assumption**, so `OI-EMCCAV-01` (GitHub #398) is settled and the criterion re-derived **before** this run is judged, not after. Production firmware currently refuses every PBM drive at the closed power governor (`OI-FWHUB-09`, §7), so the procedure names the build it runs. A run that cannot reach full PWM on every LED driver records the state it did reach, and makes no `REQ-CAV-01` compliance claim |
+| **`EMF-1e`** | ELF magnetic leakage through the formed mu-metal collar at the posterior boss: a fluxgate/Helmholtz bench, **not** the [VNA](GLOSSARY.md#vna) set-up above | below ~100 Hz | — | **Owned by `NP-THERM-COOL-001` `OI-THCOOL-06`**, including its criterion and its BLOCKING status. It is listed here only because it rides this fixture |
 | **`EMF-1f`** | **Foam-fitted comparison** (principal direction 2026-09-24). A **second outer bowl at the pre-re-loft radius**: conductor 3 mm further out, scalp-to-conductor 26–32 mm (`NP-EMC-CAV-001` §2), otherwise the as-designed stack. It is swept in two states: with a **3.0 mm carbon-loaded absorber liner** against L3 at the deleted station (`NP-HELMET-GEOM-001` §2), then with the liner removed. Each state runs **empty and with the 57 cm phantom**, on the same probes, positions and calibration as `EMF-1a`. **The liner's complex permittivity is measured on a coupon from the same lot and recorded**: no absorber material was ever specified, and §6.2's ε = 2.0 − j1.0 is an assumption | **300 MHz – 6 GHz** | Per mode, the change in Q and in peak \|S₂₁\| between liner fitted and removed, empty and head-fitted | **None: comparison only.** The layer is deleted, so no requirement is written against what it contributed. The result is used three ways. **(1) Below 3 GHz** it tests §6.2's prediction at the *measured* permittivity: 0.26 dB at the design loading, < 1 dB below 1 GHz. §6.1 says no loading can do much better, so a larger measured contribution is a finding against the analysis. **(2) Head-fitted, 420 MHz – 3 GHz:** if the liner-fitted state meets `REQ-CAV-02` where the as-designed article in `EMF-1b`/`EMF-1c` does not, that is a finding against `REQ-CAV-04`. Both findings go **to the principal; neither reinstates the layer by itself.** CLAUDE.md §4.3's only documented return path for the station is `OI-EMCCAV-08`'s insulating pad, never an absorber. **(3) 3–6 GHz:** it gives `OI-EMCCAV-06` the size of what the deletion gave up where the foam was electrically thick (§6.2: 11–41 dB at 3 GHz) |
 | **`EMF-1-SINK-1`** | *(listed Rev 6, GitHub #399.)* Coil-drive → fluxgate transfer function, magnitude and phase, three axes, **spreader film fitted vs. not**, at one coil temperature. A fluxgate/Helmholtz bench, **not** the VNA set-up above | 10–300 Hz, and to the active loop's bandwidth if one is ever stated | Change in the transfer function the `SPEC-SINK-04` film causes | **Owned by `NP-THERM-SINK-001` §7.1(1)**, including its prediction (`|ΔH/H| ≤ 0.041` at 300 Hz, mostly quadrature) and what it closes |
 | **`EMF-1-SINK-2`** | *(listed Rev 6, GitHub #399.)* External illumination, E-field at the electrode plane, **bare outer bowl vs. spreader film fitted with its edges terminated as built**; plus a radiated-emissions pre-scan in both states | As `EMF-1a` (to 6 GHz) | Whether the film's terminations at the rim lip, the `BOSS-1` emboss and the TMS cut-out degrade the RF shielding | **Owned by `NP-THERM-SINK-001` §7.1(2).** Pass: no worse than the bare bowl at any frequency. Needs the film's edge treatment chosen first (`OI-SINK-01`) |
@@ -1546,7 +1547,7 @@ through the parting-plane seam. That is an external-illumination measurement (`E
   per-module short-arm problem — so the hex-size floor is now bezel + embedding,
   not lever arm.
 - **IP:** each hex needs a perimeter gasket; total seam length rises vs 5 big
-  zones, so IPX4 rides on 30 co-molded gaskets — a per-tile seam-length budget
+  zones, so [IPX4](GLOSSARY.md#ip-code) rides on 30 co-molded gaskets — a per-tile seam-length budget
   is required (RISK-16 gasket precedent).
 - **Thermal:** whole-vault active tiling raises aggregate scalp thermal load; keep
   per-tile NTC + hardware throttle (42 °C limit unchanged).
@@ -1585,7 +1586,7 @@ through the parting-plane seam. That is an external-illumination measurement (`E
 ## 8. Cross-references
 
 - ISA: `docs/np_hex_zm_isa.md`
-- **Optics: NP-OPT-PSF-001 (`docs/np_opt_psf_001.md`)** — Monte Carlo point-spread function
+- **Optics: NP-OPT-PSF-001 (`docs/np_opt_psf_001.md`)** — Monte Carlo [point-spread function](GLOSSARY.md#psf)
   for a module at 1064 nm. Establishes the spatial resolution floor at cortical depth
   (edge-spread function 10–90% **~26 mm**, range 24–31 mm across the CSF-thickness sweep;
   a 40 mm module's own edge measures 22.8 mm but that is aperture-limited, not a floor)

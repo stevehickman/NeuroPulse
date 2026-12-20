@@ -1252,6 +1252,15 @@ jobs:
       - name: Every front-matter field starts on its own line, after a blank line
         run: bun scripts/check-front-matter-lines.ts
 
+      # A term's first use in a document links to its definition, and every reference the References field lists is a
+      # link (NP-CONV-001 §4.5, the principal, 2026-12-13). The population is every document under docs/ and the one
+      # glossary they link, docs/GLOSSARY.md, so it rides this job with the other repo-wide document rules.
+      - name: Guard self-test (prove the term-link rules can fail)
+        run: bun scripts/check-term-links.ts --self-test
+
+      - name: A term's first use and every listed reference is a link
+        run: bun scripts/check-term-links.ts
+
       # An open item is cited by its ID, and NP-CONV-001 §6 keeps every ID's row for good. Nothing checked that a cited
       # ID had one: NP-HW-HEXTILE-001 Rev 6 (#279) dropped the rows of OI-HEXTILE-18 and -19 and both stayed cited for
       # four months. Code, tests, locales and registers cite IDs as well as documents, so the population is the tree and

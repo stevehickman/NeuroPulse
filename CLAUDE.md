@@ -1,7 +1,7 @@
 # CLAUDE.md — NeurOne Design program
 **Project:** NeurOne — closed-loop multi-modal neuromodulation wearable platform
 
-**Revision:** 106 (current)
+**Revision:** 107 (current)
 
 **Status:** Pre-tooling design phase. No hardware committed yet. All decisions below are locked unless explicitly noted as pending.
 
@@ -423,7 +423,10 @@ full on first use in each document, abbreviated thereafter. (`HDR` meaning a bin
 **A mode is named by what it does, never by its number** ("the combined photic and EMDR mode", not "mode 3";
 "Autonomous", not "Mode 3"): a number says nothing about what it names, and the same number means different things in
 different fields. Code compares against a named constant (`NP_VISUAL_MODE_COMBINED`). What the number may still mark
-(the encoding's own definition, a test of an unnamed value) is NP-CONV-001 §6.1. Signal names, document IDs, `§N`
+(the encoding's own definition, a test of an unnamed value) is NP-CONV-001 §6.1. **A term's first use in a document
+links to its definition, a term used in more than one document has an entry in the one glossary (`docs/GLOSSARY.md`, at
+most two sentences, citing the original definition), and every reference the `**References:**` field lists is a link**
+(NP-CONV-001 §4.5; `scripts/check-term-links.ts --fix` writes them). Signal names, document IDs, `§N`
 citation form and the other identifier families are `docs/np_conv_001.md` (NP-CONV-001).
 
 ## 17. LOCALIZED STRINGS — CODE GENERATION RULE (locked) → `docs/reference/localization.md`

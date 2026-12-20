@@ -1,12 +1,12 @@
 # OI-SVC-02: what the recovery tool, its steps, the helmet's indication and the time are, as built
 
-**Status:** DRAFT, 2026-12-09, not sent. Findings from reading the tree, plus the decisions they leave open. Not a controlled document; see `docs/human-input/README.md`. Nothing here is a decision.
+**Status:** DRAFT, 2026-12-09, not sent. Findings from reading the tree, plus the decisions they leave open. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`. Nothing here is a decision.
 
 **GitHub issue:** #1326 (the three draft service procedures).
 
 **From:** the agent working `OI-SVC-02`.
 
-**To:** Firmware + Software (owners of the item); the principal for anything that touches `CLAUDE.md` §23.
+**To:** Firmware + Software (owners of the item); [the principal](../GLOSSARY.md#the-principal) for anything that touches `CLAUDE.md` §23.
 
 Read: `docs/external-facing/service-procedure-repair.md` R2, `docs/np_fw_hub_001.md` §2.5, `firmware/bootloader/src/np_dfu.c`, `np_main.c`, `np_boot_selector.c`, `include/np_dfu.h`, `np_config.h`, `OI-SW02-01` and `OI-PRIV-32`. Nothing below is from a build or a bench run.
 
@@ -14,23 +14,23 @@ Read: `docs/external-facing/service-procedure-repair.md` R2, `docs/np_fw_hub_001
 
 | Item | What the tree shows | Source |
 |---|---|---|
-| The device build refuses every image | True. The floor store is built (RPMB) but its HMAC primitive is a stub that fails (`OI-SW02-01`) and its key source is unbuilt, so the floor is unreadable and every image is refused. The nonce entropy seam is closed (`OI-SW02-03`). | `pending-decisions.md` `OI-PRIV-32`, `OI-SW02-01` |
-| DFU protocol | USB DFU 1.1. Download only: no handler for `DFU_UPLOAD`; detach, download, get-status, clear-status, get-state, abort are handled; anything else is stalled. | `np_dfu.c` `dfu_handle_setup` |
+| The device build refuses every image | True. The floor store is built ([RPMB](../GLOSSARY.md#rpmb)) but its [HMAC](../GLOSSARY.md#hmac) primitive is a stub that fails (`OI-SW02-01`) and its key source is unbuilt, so the floor is unreadable and every image is refused. The nonce entropy seam is closed (`OI-SW02-03`). | `pending-decisions.md` `OI-PRIV-32`, `OI-SW02-01` |
+| [DFU](../GLOSSARY.md#dfu) protocol | USB DFU 1.1. Download only: no handler for `DFU_UPLOAD`; detach, download, get-status, clear-status, get-state, abort are handled; anything else is stalled. | `np_dfu.c` `dfu_handle_setup` |
 | Transfer block | 4096 bytes (`NP_DFU_TRANSFER_SIZE`); a longer block is refused with a stall. | `np_config.h`, `np_dfu.c` |
-| Verification | Blocks go to the Scratch partition in plaintext. At the manifest step the whole image is checked by `np_ota_verify_scratch()` (SHA-256, Ed25519, rollback floor) before `np_ota_write_bank()`. Failure returns status `errFIRMWARE` (0x09) and state error; a write failure returns `errWRITE` (0x03). | `np_dfu.c` lines 294-318 |
+| Verification | Blocks go to the Scratch partition in plaintext. At the manifest step the whole image is checked by `np_ota_verify_scratch()` ([SHA-256](../GLOSSARY.md#sha-256), [Ed25519](../GLOSSARY.md#ed25519), rollback floor) before `np_ota_write_bank()`. Failure returns status `errFIRMWARE` (0x09) and state error; a write failure returns `errWRITE` (0x03). | `np_dfu.c` lines 294-318 |
 | After success | The image is written to the bank **other than the selected one**, the swap flag is armed and the helmet resets itself after the final status reply. | `np_dfu.c` lines 302-313, 378-386 |
 | Recording the §23 exception | Recorded (`CLAUDE.md` §23, `NP-FW-HUB-001` §2.5). The code meets its conditions as far as read: no upload handler, verify before any bank write. | as above |
 
 ## 2. What the documents name that the code does not have
 
-1. **The tool.** `np_dfu.h` says "the host DFU tool (neurone-dfu) authenticates via vendor command before the device accepts any DFU_DNLOAD transfers", and `NP-FW-EMMC-001` EMMC-DFU-02 says "the NeurOne recovery tool (macOS, Windows, Linux)". **No such tool is in the repository** (searched all `.md`, `.rs`, `.ts`, `.py`, `.json`, `.toml`; `scripts/` and `tools/` hold none). The name `neurone-dfu` appears in one header comment only. **`np_dfu.c` has no vendor-command handler**: a vendor request falls to the default case and is stalled, and a `DFU_DNLOAD` is accepted with no prior authentication. So the header's description of the authentication step is not what the code does. This procedure must not name the tool or an authentication step until one exists.
+1. **The tool.** `np_dfu.h` says "the host DFU tool (neurone-dfu) authenticates via vendor command before the device accepts any DFU_DNLOAD transfers", and `NP-FW-EMMC-001` EMMC-DFU-02 says "the [NeurOne](../GLOSSARY.md#neurone) recovery tool (macOS, Windows, Linux)". **No such tool is in the repository** (searched all `.md`, `.rs`, `.ts`, `.py`, `.json`, `.toml`; `scripts/` and `tools/` hold none). The name `neurone-dfu` appears in one header comment only. **`np_dfu.c` has no vendor-command handler**: a vendor request falls to the default case and is stalled, and a `DFU_DNLOAD` is accepted with no prior authentication. So the header's description of the authentication step is not what the code does. This procedure must not name the tool or an authentication step until one exists.
 2. **How the helmet gets into recovery.** `NP-FW-EMMC-001` EMMC-DFU-01 lists three entries: both banks fail, a 10-second physical reset button hold at power-on, and an authenticated app command. Built: only the first (and the rollback-failure case in `np_main.c`) plus the `DFU_FORCED` flag. **Nothing in `firmware/`, `common/` or `app/` sets `DFU_FORCED`** (the flag is read and cleared in `np_boot_selector.c` and defined in `np_config.h`; no setter exists), and no reset-button or app-command entry exists. So a helmet that still boots a signed bank cannot be put into recovery by a technician at all. R2 step 1 ("an update will not finish") can only reach DFU if both banks fail verification or the rollback bank also fails.
 3. **Target bank.** EMMC-DFU-02 says Bank A is the writable bank. The code writes the bank other than the selected one.
-4. **USB enumeration.** `np_dfu.c` says enumeration is "handled by the on-chip ROM USB stack (simplified mode)", but `dfu_handle_setup` ignores every request that is not a class request to an interface, and the file contains no device, configuration or interface descriptor and no `GET_DESCRIPTOR` handling. Whether the helmet enumerates as a DFU device (the vendor id `0x3A9B` is defined, no product id was found) depends on code I did not find. **Unconfirmed; to be checked on silicon, not assumed.**
+4. **[USB](../GLOSSARY.md#usb) enumeration.** `np_dfu.c` says enumeration is "handled by the on-chip ROM USB stack (simplified mode)", but `dfu_handle_setup` ignores every request that is not a class request to an interface, and the file contains no device, configuration or interface descriptor and no `GET_DESCRIPTOR` handling. Whether the helmet enumerates as a DFU device (the vendor id `0x3A9B` is defined, no product id was found) depends on code I did not find. **Unconfirmed; to be checked on silicon, not assumed.**
 
 ## 3. The helmet's indication during recovery
 
-**Nothing in the bootloader drives an indicator.** `np_main.c` contains one comment: if DFU times out the device halts and "the status LED will be red-blink (set by safety MCU when heartbeat from main processor stops)". That is a comment about the timeout case only, not a statement about the DFU-waiting case, and I found no LED code in `firmware/safety_mcu/src/` to support it. `CLAUDE.md` §4.7 (green power, amber in-use, red blink on fault) says nothing about recovery. So **the indication is undefined.** A technician's only evidence today would be the host seeing a USB device, if it enumerates.
+**Nothing in the bootloader drives an indicator.** `np_main.c` contains one comment: if DFU times out the device halts and "the status [LED](../GLOSSARY.md#led) will be red-blink (set by [safety MCU](../GLOSSARY.md#safety-mcu) when heartbeat from [main processor](../GLOSSARY.md#main-processor) stops)". That is a comment about the timeout case only, not a statement about the DFU-waiting case, and I found no LED code in `firmware/safety_mcu/src/` to support it. `CLAUDE.md` §4.7 (green power, amber in-use, red blink on fault) says nothing about recovery. So **the indication is undefined.** A technician's only evidence today would be the host seeing a USB device, if it enumerates.
 
 ## 4. Time
 

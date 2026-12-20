@@ -1,10 +1,10 @@
 # Principal decision for review: OI-PRIV-09, what the backup location can still learn from a backup (sizes, names, the clear header)
 
-**Status:** PARTLY ANSWERED 2026-12-11: Q8, added 2026-12-10 (`OI-BACKUP-01` (3)), is answered by the principal's ruling on `OI-PRIV-80` (2) (B). Q1 to Q7: DRAFT, ready to send; not yet sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** PARTLY ANSWERED 2026-12-11: Q8, added 2026-12-10 (`OI-BACKUP-01` (3)), is answered by [the principal](../GLOSSARY.md#the-principal)'s ruling on `OI-PRIV-80` (2) (B). Q1 to Q7: DRAFT, ready to send; not yet sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#725](https://github.com/stevehickman/NeuroPulse/issues/725) (the privacy-review issue that holds `OI-BACKUP-01`, which this item extends)
 
-**From:** NeurOne Software Engineering (`OI-PRIV-09` items 3 to 5 in `docs/status/pending-decisions.md`; privacy review of `common/`, 2026-11-15, Findings 22 and 23)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-PRIV-09` items 3 to 5 in `docs/status/pending-decisions.md`; privacy review of `common/`, 2026-11-15, Findings 22 and 23)
 
 **To:** The principal, with the Privacy Lead (`OI-BACKUP-01` item 1 is the same decision for the recordings and is asked here once)
 
@@ -14,7 +14,7 @@
 
 ## 1. What is known
 
-**Who the observer is.** The backup goes to a place the person chose: a folder on a USB-C drive or computer, or their own cloud account (`SWR-MG-10`, `SWR-MG-21` to `-27`). NeurOne is never the observer (`SWR-MG-02`). The observer is the storage provider, anyone else with access to the account or the drive, and anyone who finds the drive.
+**Who the observer is.** The backup goes to a place the person chose: a folder on a [USB-C](../GLOSSARY.md#usb-c) drive or computer, or their own cloud account (`SWR-MG-10`, `SWR-MG-21` to `-27`). NeurOne is never the observer (`SWR-MG-02`). The observer is the storage provider, anyone else with access to the account or the drive, and anyone who finds the drive.
 
 **What they cannot read.** Any item, any recording, any recording's name, the epoch of a bundle (`SWR-MG-29`), or which file holds which recording (`REQ-SW03-29` (b)). File times are the epoch where the app sets them (`REQ-SW03-29` (f)).
 
@@ -22,10 +22,10 @@
 
 | What | Where | What it says |
 |---|---|---|
-| The bundle's size | `np-migration-bundle.npbk`; the sealed body is the items as JSON plus a 16-byte tag, with no padding (`migration.rs`, `seal_bundle`) | It grows with the session history. The automatic backup rewrites it about once a day (`ScheduledBackup`), so a provider that keeps versions or logs sizes sees on which days it grew, which is roughly on which days there was a session. |
-| The number of recording files and each one's size | `wf-<32 hex digits>.npa`; each is the recording plus 16 bytes per 64 KiB chunk and a 15-byte header (`archive.rs`) | How many sessions were recorded and how long each ran. At 8 channels, 500 Hz and 2 bytes a sample (`CLAUDE.md` §3; the 2 bytes is EDF's sample width and is the sender's assumption about the file the hub writes), EEG alone is about 29 MB an hour, so size gives duration to within seconds. A new file appears on the day of a session. `REQ-UHDRBK-01` already says the count and sizes "are not claimed hidden"; `OI-BACKUP-01` item 1 has had this open since 2026-10-18. |
+| The bundle's size | `np-migration-bundle.npbk`; the sealed body is the items as [JSON](../GLOSSARY.md#json) plus a 16-byte tag, with no padding (`migration.rs`, `seal_bundle`) | It grows with the session history. The automatic backup rewrites it about once a day (`ScheduledBackup`), so a provider that keeps versions or logs sizes sees on which days it grew, which is roughly on which days there was a session. |
+| The number of recording files and each one's size | `wf-<32 hex digits>.npa`; each is the recording plus 16 bytes per 64 KiB chunk and a 15-byte header (`archive.rs`) | How many sessions were recorded and how long each ran. At 8 channels, 500 Hz and 2 bytes a sample (`CLAUDE.md` §3; the 2 bytes is [EDF](../GLOSSARY.md#edf)'s sample width and is the sender's assumption about the file the hub writes), [EEG](../GLOSSARY.md#eeg) alone is about 29 MB an hour, so size gives duration to within seconds. A new file appears on the day of a session. `REQ-UHDRBK-01` already says the count and sizes "are not claimed hidden"; `OI-BACKUP-01` item 1 has had this open since 2026-10-18. |
 | The object names | `np-migration-bundle.npbk`, `np-migration-claim.json`, `np-migration-confirmation.json`, `wf-index.npa` (`object_route.rs`, `WaveformBackup.kt`) | That the account holds a NeurOne backup. The first four bytes of each file (`NPBK`, `NPAR`) say the same whatever the file is called. A claim and a confirmation appearing says a device replacement happened, and when. |
-| The bundle's clear header | `{"kind", "formatVersion", "nonce", "kdf": {"method", "salt", cost}}` | `kind`: a nightly health-data backup or a device move. `method`: whether a typed passphrase or a 256-bit recovery code locks it. The Argon2id cost is fixed by the core, so it says nothing. |
+| The bundle's clear header | `{"kind", "formatVersion", "nonce", "kdf": {"method", "salt", cost}}` | `kind`: a nightly health-data backup or a device move. `method`: whether a typed passphrase or a 256-bit recovery code locks it. The [Argon2id](../GLOSSARY.md#argon2) cost is fixed by the core, so it says nothing. |
 
 **What a restore needs before it has a key.** The `kdf` salt and the format version: without the salt no key can be made, and the version must be refused before anything is decrypted (`SWR-MG-05`). These two are irreducible. `kind` and `method` are not: the restore uses `method` to know which secret to ask for, and the restore screen shows `kind` before asking (`SWR-MG-03`, package 6p), but both could be learned another way (section 2, Q5).
 

@@ -20,7 +20,7 @@ cases C3/C4 → thermal high bounds); NP-REQ-FANHEALTH-001 (SR-FAN Class C gate)
 
 - **Envelope variable = ambient temperature** (°C). Humidity is **survival-only** (NP-ENV-001 §5); the
   humidity-sensitive operating items are covered by electrode-impedance monitoring + the power-up
-  anti-condensation warm-up hold, not an ambient RH gate.
+  anti-condensation warm-up hold, not an ambient [RH](GLOSSARY.md#rh) gate.
 - **Enforcement follows the hybrid gate (NP-ENV-001 §4):** **Safety**-class bounds → **HARD** (on-device,
   non-dismissible, Class C); **Efficacy/Comfort**-class bounds → **SOFT** (range shown + dismissible warning).
 - **Thermal modalities are a derate ramp, not one number:** full-dose ≤ T_f; linear duty derate T_f→T_max;
@@ -30,7 +30,7 @@ cases C3/C4 → thermal high bounds); NP-REQ-FANHEALTH-001 (SR-FAN Class C gate)
   D-4, 2026-09-02).** *"Linear duty derate"* left this open for two revisions and the two readings are
   not interchangeable. **The session length is FIXED. Duty scales, so delivered dose scales with it,
   and the session does NOT extend to compensate.** The alternative — extend to hold dose — puts a
-  20-minute 60 J/cm² protocol at **50 CEM43 in a single session at 34.5 °C**, past `NP-PWRSRC-001`
+  20-minute 60 J/cm² protocol at **50 [CEM43](GLOSSARY.md#cem43) in a single session at 34.5 °C**, past `NP-PWRSRC-001`
   §5.5's 40 concern line, because this band is by definition where the face is held at the 42 °C
   interlock and extension multiplies time there by 1/duty. Fixed length holds it at 5.0 anywhere in
   the band.
@@ -43,7 +43,7 @@ cases C3/C4 → thermal high bounds); NP-REQ-FANHEALTH-001 (SR-FAN Class C gate)
   Two things this does *not* change: the duty **curve** is unchanged and still shared by every module
   (only where a protocol stops walking down it is per-protocol), and the **+35 °C block stays exactly
   where it is** — the clamp only ever refuses earlier. Enforcement: the floor is an **Efficacy**-class
-  bound, so it is a **non-dismissible Class B refusal** in SW-02/SW-03 and is *not* in the Class C gate
+  bound, so it is a **non-dismissible Class B refusal** in [SW-02](GLOSSARY.md#sw-01-sw-02-sw-03-sw-04)/SW-03 and is *not* in the Class C gate
   (`NP-FW-POE-001` §3/§4); "efficacy-class" does not make it dismissible, for the reason above.
   Full derivation: `NP-THERM-COOL-001` §7.4, `bun scripts/check-thermal-network.ts` §17.
 - All operating bounds are **⊂ the −20/+60 °C survival envelope** (NP-ENV-001 §2).
@@ -52,18 +52,18 @@ cases C3/C4 → thermal high bounds); NP-REQ-FANHEALTH-001 (SR-FAN Class C gate)
 
 | Modality | Low bound (°C) | High bound (°C) | Limiting mechanism | Class | Enforce | Sensed by |
 |----------|---------------|-----------------|--------------------|-------|---------|-----------|
-| **PBM 660/808 (T1-A)** | −10 §(condensation/warm-up) | full ≤ **+30** · derate +30→**+35** · block > **+35** ‖ | scalp headroom to 42 °C shrinks with ambient | **Safety** | **HARD** | ambient NTC + THERM-1a envelope |
+| **[PBM](GLOSSARY.md#pbm) 660/808 ([T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d))** | −10 §(condensation/warm-up) | full ≤ **+30** · derate +30→**+35** · block > **+35** ‖ | scalp headroom to 42 °C shrinks with ambient | **Safety** | **HARD** | ambient [NTC](GLOSSARY.md#ntc) + THERM-1a envelope |
 | **PBM 1064 smart (T1-C)** | **0 ‡**(ATtiny402/FET grade) | same as T1-A ‖ | above + on-module driver IC range | Safety+comp | **HARD** | ambient NTC; module detection (`np_module_map`) |
-| **PBM 1170 laser+TEC (T2-D)** | −10 § | full ≤ **+30** · derate +30→**+35** · block > **+35** ‖ | **tightest** — TEC can't hold laser setpoint at high ambient; higher power → less scalp headroom | Safety+eff | **HARD** | ambient NTC; TEC setpoint error |
-| **EEG hydrogel (ADS1299)** | +5 §(gel conductivity) | +40 §(gel dry-out) | hydrogel state, not electronics (ADS −40/+85‡) | Efficacy | **SOFT** | **electrode impedance** (existing) |
-| **BES/tACS, tDCS** | −10 § | +45 § | delivery bounded by charge-density + impedance interlocks, not ambient | Safety*(interlocked) | interlock + SOFT | charge-density MCU, impedance |
-| **VNS/HRV (PPG clip)** | 0 §(peripheral perfusion) | +45 § | cold → weak PPG; electronics wide | Efficacy | SOFT | PPG signal quality |
+| **PBM 1170 laser+[TEC](GLOSSARY.md#tec) (T2-D)** | −10 § | full ≤ **+30** · derate +30→**+35** · block > **+35** ‖ | **tightest** — TEC can't hold laser setpoint at high ambient; higher power → less scalp headroom | Safety+eff | **HARD** | ambient NTC; TEC setpoint error |
+| **[EEG](GLOSSARY.md#eeg) [hydrogel](GLOSSARY.md#hydrogel) (ADS1299)** | +5 §(gel conductivity) | +40 §(gel dry-out) | hydrogel state, not electronics (ADS −40/+85‡) | Efficacy | **SOFT** | **[electrode impedance](GLOSSARY.md#electrode-impedance)** (existing) |
+| **[BES](GLOSSARY.md#bes)/tACS, [tDCS](GLOSSARY.md#tdcs)** | −10 § | +45 § | delivery bounded by charge-density + impedance interlocks, not ambient | Safety*(interlocked) | interlock + SOFT | charge-density [MCU](GLOSSARY.md#mcu), impedance |
+| **[VNS](GLOSSARY.md#vns)/HRV ([PPG](GLOSSARY.md#ppg) clip)** | 0 §(peripheral perfusion) | +45 § | cold → weak PPG; electronics wide | Efficacy | SOFT | PPG signal quality |
 | **Neural audio** | −10 § | +50 § | none limiting | Comfort | none | — |
-| **Visual stim (goggle µLED)** | −10 § | +45 § | safety is IEC 62471 **MPE** (temp-independent), not ambient | Safety(optical)/eff | MPE hard; ambient SOFT | IR proximity/Hall; MPE limit |
+| **Visual stim (goggle µLED)** | −10 § | +45 § | safety is [IEC 62471](GLOSSARY.md#iec-62471) **[MPE](GLOSSARY.md#mpe)** (temp-independent), not ambient | Safety(optical)/eff | MPE hard; ambient SOFT | [IR proximity](GLOSSARY.md#ir-proximity-sensor)/Hall; MPE limit |
 | **EC lens** | **+5 §**(cold switching stalls) | +50 § | bistable EC ion mobility falls cold; failsafe = clears to 75 % (safe) | Efficacy/fn | SOFT | EC transition-time monitor |
-| **Active EMF cancel (fluxgate)** | −10 § | +50 § | fluxgate temp drift degrades cancellation; passive 4-layer shield always present (5-layer before the 2026-09-23 Layer 4 absorber deletion, `REQ-CAV-04` — the absorber never contributed to the ELF fallback this row relies on, so the SOFT designation is unchanged) | Efficacy(shield) | SOFT | fluxgate/SHDR attenuation |
+| **Active [EMF](GLOSSARY.md#emf) cancel ([fluxgate](GLOSSARY.md#fluxgate-magnetometer))** | −10 § | +50 § | fluxgate temp drift degrades cancellation; passive 4-layer shield always present (5-layer before the 2026-09-23 Layer 4 absorber deletion, `REQ-CAV-04` — the absorber never contributed to the ELF fallback this row relies on, so the SOFT designation is unchanged) | Efficacy(shield) | SOFT | fluxgate/SHDR attenuation |
 
-\* tES safety is delivered by the charge-density/impedance interlocks (CLAUDE.md §4.2), not an ambient gate,
+\* [tES](GLOSSARY.md#tes) safety is delivered by the charge-density/impedance interlocks (CLAUDE.md §4.2), not an ambient gate,
 so its ambient envelope is wide and soft.
 
 **‖ PBM block threshold = +35 °C — DECIDED (principal). Was +43† until 2026-08-30, then +38, now +35.**
@@ -78,8 +78,8 @@ derated duty approached the `NP-PWR-BUDGET-001` §3.4 efficacy floor (0.02–0.3
 the device could complete a session the user believed was a treatment while delivering a sub-threshold
 dose.
 
-**Why it then went to +35 (2026-08-31, principal): alignment with T2.** T2-D already blocked at +35
-(its TEC cannot hold laser setpoint above it). A customer upgrading T1 → T2 should not meet a *tighter*
+**Why it then went to +35 (2026-08-31, principal): alignment with [T2](GLOSSARY.md#t2).** T2-D already blocked at +35
+(its TEC cannot hold laser setpoint above it). A customer upgrading [T1](GLOSSARY.md#t1) → T2 should not meet a *tighter*
 usage limit on the more expensive tier, so the two block thresholds were made the same number. That
 step left T1-A with a zero-width derate region, since full dose was already held to ≤ +35.
 
@@ -125,8 +125,8 @@ band and the terminate-never-pause rule. Sizing: `NP-THERM-COOL-001` §7.5; norm
 
 ## 3. Shared-electronics base envelope (inherited by every protocol)
 
-Set by the hub electronics, **⊂** which every modality operates: STM32G071 −40/+85‡, i.MX RT1062
-industrial‡, eMMC −40/+85‡, **22 F supercap −40/+65‡ (high temp accelerates the 5-yr aging budget)**.
+Set by the hub electronics, **⊂** which every modality operates: [STM32G071](GLOSSARY.md#stm32g071) −40/+85‡, [i.MX RT1062](GLOSSARY.md#imx-rt1062)
+industrial‡, [eMMC](GLOSSARY.md#emmc) −40/+85‡, **22 F [supercap](GLOSSARY.md#supercapacitor) −40/+65‡ (high temp accelerates the 5-yr aging budget)**.
 Working base envelope **−10 to +45 °C §** (conservative; parts capable wider, supercap +65 is the ceiling,
 self-heating + fan set the practical top). Any protocol's envelope is the base ∩ its modality envelopes (§4).
 
@@ -155,7 +155,7 @@ on-module ATtiny/FETs, not by PBM; T2-D's high bound by its TEC, not by "PBM" ge
 | Protocol | Modules | Operating envelope | Binding limit |
 |----------|---------|--------------------|---------------|
 | Gamma clarity (40 Hz PBM) | T1-A | −10 → **+35 ‖** (derate +30) | PBM scalp thermal (HARD) |
-| **EEG neurofeedback only** | T1-B (EEG, no PBM active) | **+5 → +45** | gel (SOFT) — *runs in a hot room a PBM protocol won't* |
+| **EEG [neurofeedback](GLOSSARY.md#neurofeedback) only** | T1-B (EEG, no PBM active) | **+5 → +45** | gel (SOFT) — *runs in a hot room a PBM protocol won't* |
 | tDCS priming | T1-B (tES) | −10 → +45 | interlocks (not ambient) |
 | Deep-PBM cognition (1064) | T1-A + T1-C | 0‡ → **+35 ‖** (derate +30) | 1064 module low bound + PBM thermal |
 | **Full multi-modal** (PBM+1170+EEG+tES+audio) | T1-A/B/C + T2-D | **+5 → +35 ‖** (derate +30) | gel (low); **high bound is now the shared band, not the 1170 TEC** |

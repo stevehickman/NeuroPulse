@@ -1,12 +1,12 @@
 # Decision brief: OI-PRIV-32 (NP-PRIV-ANALYSIS-004): where the firmware rollback floor lives, and whether USB DFU is encrypted
 
-**Status:** ANSWERED 2026-11-23 by the principal (§8): **Q1 B** (eMMC RPMB, with the NeurOne registry of §4.1 as an optional, raise-only restore tool), **Q2 (a)** (every release), **Q3 B** (a recorded §23 exception for recovery DFU, with its conditions). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-23 by [the principal](../GLOSSARY.md#the-principal) (§8): **Q1 B** ([eMMC](../GLOSSARY.md#emmc) [RPMB](../GLOSSARY.md#rpmb), with the [NeurOne](../GLOSSARY.md#neurone) registry of §4.1 as an optional, raise-only restore tool), **Q2 (a)** (every release), **Q3 B** (a recorded §23 exception for recovery [DFU](../GLOSSARY.md#dfu), with its conditions). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#960](https://github.com/stevehickman/NeuroPulse/issues/960)
 
 **From:** NeurOne Firmware Engineering (`docs/status/pending-decisions.md` `OI-PRIV-32` (NP-PRIV-ANALYSIS-004); `docs/np_priv_analysis_004.md` Findings M5 and M6)
 
-**To:** the principal (Q3 is an exception to `CLAUDE.md` §23, which only the principal can make). Q1 and Q2 also need Firmware and the electrical owner of the i.MX RT1062 fuse map. No names are assigned.
+**To:** the principal (Q3 is an exception to `CLAUDE.md` §23, which only the principal can make). Q1 and Q2 also need Firmware and the electrical owner of the [i.MX RT1062](../GLOSSARY.md#imx-rt1062) fuse map. No names are assigned.
 
 **Response needed:** an option for each of Q1 to Q3, a short reason (`CLAUDE.md` §18), what would reopen it, and a name, role and date.
 
@@ -14,13 +14,13 @@
 
 1. **Q1.** Where is the monotonic minimum firmware version (the *rollback floor*) stored?
 2. **Q2.** Is the floor compared with every release's version, or with a separate rollback index that only security fixes raise? The answer depends on Q1.
-3. **Q3.** USB DFU recovery moves a firmware image over USB-C in plaintext. Should its payload be encrypted, or does it get a recorded exception to §23?
+3. **Q3.** USB DFU recovery moves a firmware image over [USB-C](../GLOSSARY.md#usb-c) in plaintext. Should its payload be encrypted, or does it get a recorded exception to §23?
 
 ## 2. What the review found, re-checked against the code on 2026-11-21
 
 Both findings hold as written.
 
-- **M5, no anti-rollback.** `np_ota.c` built the Ed25519 message with `hdr.version` in it (lines 411–414 on `main` at `49d6c51`), and `np_signature.c` did the same. Nothing compared that version with the installed version or with any minimum. So any older image signed with the production key verified and installed. That covers both USB DFU (`np_dfu.c`, the `DFU_STATE_MANIFEST_SYNC` branch, `np_ota_verify_scratch()` then `np_ota_write_bank()`) and the OTA staging path.
+- **M5, no anti-rollback.** `np_ota.c` built the [Ed25519](../GLOSSARY.md#ed25519) message with `hdr.version` in it (lines 411–414 on `main` at `49d6c51`), and `np_signature.c` did the same. Nothing compared that version with the installed version or with any minimum. So any older image signed with the production key verified and installed. That covers both USB DFU (`np_dfu.c`, the `DFU_STATE_MANIFEST_SYNC` branch, `np_ota_verify_scratch()` then `np_ota_write_bank()`) and the [OTA](../GLOSSARY.md#ota) staging path.
 - **M6, DFU is a built transfer path, unencrypted and unlisted.**
   - `np_dfu.c` writes each `DFU_DNLOAD` block to Scratch as it arrives (`np_emmc_write`, line 288). The whole image is verified only at the manifest step.
   - Nothing is encrypted, at the link or in the payload.
@@ -48,11 +48,11 @@ Both findings hold as written.
 
 | Option | What it is | Costs and limits |
 |---|---|---|
-| **A. On-chip OTP fuses (OCOTP)** | A fuse field on the i.MX RT1062, blown one bit per raise (thermometer code), read by the bootloader | Truly monotonic: no software can lower it, and it survives every erase and factory reset. **Finite:** a field of N bits allows N raises in the life of the unit, so it can only carry a rollback index (Q2 option b), not every release. Blowing fuses in the field needs a programming-voltage and power-integrity argument. **Whether the RT1062 has a free general-purpose fuse field, and how wide it is, was not checked here.** The electrical owner must confirm it against the fuse map |
+| **A. On-chip [OTP](../GLOSSARY.md#otp) fuses (OCOTP)** | A fuse field on the i.MX RT1062, blown one bit per raise (thermometer code), read by the bootloader | Truly monotonic: no software can lower it, and it survives every erase and factory reset. **Finite:** a field of N bits allows N raises in the life of the unit, so it can only carry a rollback index (Q2 option b), not every release. Blowing fuses in the field needs a programming-voltage and power-integrity argument. **Whether the RT1062 has a free general-purpose fuse field, and how wide it is, was not checked here.** The electrical owner must confirm it against the fuse map |
 | **B. eMMC RPMB** | An authenticated block in the eMMC's Replay Protected Memory Block, holding the floor and protected by the RPMB key and write counter | Unlimited raises, so it can carry the full version (Q2 option a). It lies outside the user area, so no factory reset or partition erase touches it. **Needs an RPMB authentication key** that is unique to the device, programmed once, and never readable by the application. That key is itself fuse-backed or derived from a device-unique secret, so it shares part of A's provisioning step. The RPMB driver is not written (`np_emmc.c` has no RPMB support) |
-| **C. A raw sector in Config (interim only)** | The floor in an eMMC user-area sector next to the OTA state record | Cheap and buildable now. **Not monotonic** against anyone who runs code on the main processor, and **erased by every factory reset**, after which DFU accepts any older signed image again. It stops only an attacker who has nothing but DFU and has not reset the device. Not recommended, even as an interim, because it looks like a protection it is not |
+| **C. A raw sector in Config (interim only)** | The floor in an eMMC user-area sector next to the OTA state record | Cheap and buildable now. **Not monotonic** against anyone who runs code on the [main processor](../GLOSSARY.md#main-processor), and **erased by every factory reset**, after which DFU accepts any older signed image again. It stops only an attacker who has nothing but DFU and has not reset the device. Not recommended, even as an interim, because it looks like a protection it is not |
 
-**Recommendation: B, with its RPMB key provisioned in the same factory step that writes the tier identity record (`NP-REG-UPG-001` §7.9). If RPMB is unavailable on the chosen eMMC part, choose A with Q2 (b).** Until one is chosen, keep the fail-closed stub. Do not choose C.
+**Recommendation: B, with its RPMB key provisioned in the same factory step that writes the [tier identity](../GLOSSARY.md#tier-identity) record (`NP-REG-UPG-001` §7.9). If RPMB is unavailable on the chosen eMMC part, choose A with Q2 (b).** Until one is chosen, keep the fail-closed stub. Do not choose C.
 
 ### 4.1 A NeurOne registry of serial number and minimum version (added 2026-11-23, at the principal's question)
 
@@ -73,7 +73,7 @@ Both findings hold as written.
 - **The registry is wrong.** A minimum that is too high makes that helmet refuse every image until a higher one is signed. Raise-only bounds the damage; it does not remove it.
 - **New things to secure:** the signing key for registry messages, the server, and the message's path to the helmet. Under §23 that path must be encrypted as well as signed.
 
-**Data and consent.** A serial number with its firmware version describes the device. "Firmware version history" is already listed as SHDR in `docs/reference/data-architecture-detail.md` §5.1. NeurOne learns a helmet's version only where the warranty owner consented to SHDR upload for that helmet (`REQ-SHDR-08`). Where they did not, the registry has nothing for that helmet. That is acceptable for a backup, and it is another reason the registry cannot be required.
+**Data and consent.** A serial number with its firmware version describes the device. "Firmware version history" is already listed as [SHDR](../GLOSSARY.md#shdr) in `docs/reference/data-architecture-detail.md` §5.1. NeurOne learns a helmet's version only where the [warranty owner](../GLOSSARY.md#warranty-owner) consented to SHDR upload for that helmet (`REQ-SHDR-08`). Where they did not, the registry has nothing for that helmet. That is acceptable for a backup, and it is another reason the registry cannot be required.
 
 **A variant needing no per-helmet data: a fleet-wide minimum.** One signed message, "no helmet may run below version N", sent with the app or with each release. It handles "this version is dangerous: move every helmet off it". It does not restore one helmet's exact minimum, and it needs no consent and no per-serial record.
 
@@ -98,14 +98,14 @@ Both findings hold as written.
 
 ## 6. Q3: DFU and §23
 
-§23: *"Every upload to, and every download from, the headset or the control hub is encrypted … no unencrypted path exists for … firmware."* Its two reasons are data privacy and hardening against malware injection. DFU today:
+§23: *"Every upload to, and every download from, the headset or the [control hub](../GLOSSARY.md#control-hub) is encrypted … no unencrypted path exists for … firmware."* Its two reasons are data privacy and hardening against malware injection. DFU today:
 
-- **Privacy.** DFU carries a firmware image from a host to the device, and nothing back (§2). It carries no UHDR and no SHDR.
+- **Privacy.** DFU carries a firmware image from a host to the device, and nothing back (§2). It carries no [UHDR](../GLOSSARY.md#uhdr) and no SHDR.
 - **Injection.** The image is Ed25519-verified before any bank write, and is now also refused below the floor. Encryption would add secrecy of the image, not authenticity.
 
 | Option | What it is | Costs |
 |---|---|---|
-| **A. Encrypt the DFU payload** | The image is encrypted, in transit and in Scratch, to a key the device holds and decrypted at the manifest step before verification | Meets §23 as written. **A key every unit holds (a fleet key) protects little:** extracted from one unit, it decrypts every image. A per-device key needs a host tool that wraps the image for each unit, plus a provisioning step and a key-management design. That overlaps the secure-channel design in `oi-simfw-71-secure-channel-design.md`, which DFU, running in the bootloader before any application or pairing exists, cannot use as is. Decryption code goes in the bootloader, under §22 (Rust in `common/npps-core`, or a recorded exception for the bootloader's C) |
+| **A. Encrypt the DFU payload** | The image is encrypted, in transit and in Scratch, to a key the device holds and decrypted at the manifest step before verification | Meets §23 as written. **A key every unit holds (a fleet key) protects little:** extracted from one unit, it decrypts every image. A per-device key needs a host tool that wraps the image for each unit, plus a provisioning step and a key-management design. That overlaps the secure-channel design in `oi-simfw-71-secure-channel-design.md`, which DFU, running in the bootloader before any application or pairing exists, cannot use as is. Decryption code goes in the bootloader, under §22 ([Rust](../GLOSSARY.md#rust) in `common/npps-core`, or a recorded exception for the bootloader's C) |
 | **B. A recorded exception for recovery DFU** | §23 records DFU as a known exception: firmware images only, download only, signed and floor-checked, no user data | No new crypto in the bootloader, and recovery stays simple. **Lowers nothing that exists today** (DFU has never been encrypted). But it is an exception to a locked rule, which only the principal grants, and it should carry conditions (below) |
 | **C. Withdraw DFU from production units** | Fuse-disable or compile out DFU after manufacture. Recovery becomes a service-centre operation | Removes the path. **Costs field recovery:** a unit with both banks bad halts (`np_dfu.h` case (c)) and goes back to service |
 
