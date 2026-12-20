@@ -136,9 +136,9 @@ env:
   # 91 → 92: np_bootloader_trng_tests (OI-RESET-04, REQ-SW02-20).
   # 92 → 93: np_token_cmd_tests (NP-FW-HUB-001 §4.8, OI-PRIV-108, REQ-FWHUB-110, REQ-FWHUB-111).
   # 93 → 92: np_anon_tests removed with firmware/anon/ (NP-FW-ANON-001 OI-ANON-07; the engine runs in the app).
-  NP_TOTAL_TEST_COUNT: '92'
+  NP_TOTAL_TEST_COUNT: '93'
   NP_SAFETY_TEST_COUNT: '11'
-  NP_CLASS_B_TEST_COUNT: '81'
+  NP_CLASS_B_TEST_COUNT: '82'
 
 jobs:
   host-tests-all:
@@ -152,6 +152,13 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y cmake ninja-build gcc
+
+      # np_bootloader_rpmb_kdf_tests links the host build of common/npps-boot
+      # (OI-PRIV-32, OI-SW02-01), so the host build needs cargo for the host target, at the pin.
+      - name: Install Rust (host target)
+        uses: ./.github/actions/setup-toolchain
+        with:
+          rust: 'true'
 
       - name: Configure (host test build)
         run: |

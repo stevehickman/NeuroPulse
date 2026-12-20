@@ -25,7 +25,17 @@
 //! did happen would leave the bootloader stopped with no image installed (fail closed), never return a MAC. On the
 //! device a panic aborts and cannot be caught, which is also why GHSA-qwgh-2vcv-g2f7 in `block-buffer` 0.10.4 (a
 //! buffer reused after a caught panic, NP-SOUP-RUST-001 §6.1a) cannot arise here.
+//!
+//! THE RPMB KEY DERIVATION ([`kdf`], `REQ-RPMBK-07`, `OI-PRIV-32` (NP-PRIV-ANALYSIS-004)). The software construction of
+//! the key source the principal chose on 2026-12-20 (`docs/human-input/oi-priv-32-rpmb-key-source.md` §8, Q1 A; Q3
+//! puts it in `no_std` Rust beside the MAC): NIST SP 800-108r1 §4.1 counter mode with CMAC-AES-128 as the PRF, keyed by
+//! the fused `SW_GP2` secret inside the DCP. The AES block operation is the caller's (a C callback), so the DCP call
+//! stays in C. The C symbol is `np_rpmb_key_derive` (`firmware/bootloader/include/np_rpmb_kdf.h`). Built and tested on
+//! the host; the device's `np_rpmb_key_get()` is still the failing stub, so the device build does not link it yet.
 #![cfg_attr(target_os = "none", no_std)]
+#![forbid(unsafe_op_in_unsafe_fn)]
+
+pub mod kdf;
 
 use hmac::{Hmac, Mac};
 use sha2::Sha256;
@@ -84,6 +94,79 @@ pub unsafe extern "C" fn np_rpmb_hmac_sha256(key: *const u8, msg: *const u8, len
             status::OK
         }
         None => status::ERR_ROLLBACK_STORE,
+    }
+}
+
+/// SHA-256 (FIPS 180-4) of `len` bytes at `msg` into the 32 bytes at `digest`: `status::OK`, or
+/// `status::ERR_ROLLBACK_STORE` for a null pointer or an impossible length. Only the bootloader's host test calls it, to
+/// pin its own C `np_sha256()` (image hashes) to this one while both exist (`REQ-SW02-23`, `OI-SW02-04`);
+/// `--gc-sections` drops it from the device image.
+///
+/// # Safety
+/// `msg` must point to `len` readable bytes (or `len` is 0) and `digest` to 32 writable bytes.
+#[cfg_attr(feature = "c-abi", no_mangle)]
+pub unsafe extern "C" fn np_npps_sha256(msg: *const u8, len: usize, digest: *mut u8) -> i32 {
+    use sha2::Digest;
+    if digest.is_null() || (msg.is_null() && len != 0) || len > isize::MAX as usize {
+        return status::ERR_ROLLBACK_STORE;
+    }
+    // SAFETY: checked above; the caller's contract.
+    let msg: &[u8] = if len == 0 { &[] } else { unsafe { core::slice::from_raw_parts(msg, len) } };
+    let out: [u8; 32] = Sha256::digest(msg).into();
+    unsafe { core::ptr::copy_nonoverlapping(out.as_ptr(), digest, 32) };
+    status::OK
+}
+
+/// The AES-128 block operation a C caller supplies to [`np_rpmb_key_derive`]: encrypt the 16 bytes at `input` into the
+/// 16 bytes at `output` (distinct buffers) under the caller's hidden key; 0 on success, anything else on failure.
+pub type Aes128BlockFn = unsafe extern "C" fn(ctx: *mut core::ffi::c_void, input: *const u8, output: *mut u8) -> i32;
+
+struct CAes {
+    f: Aes128BlockFn,
+    ctx: *mut core::ffi::c_void,
+}
+
+impl kdf::Aes128Block for CAes {
+    fn encrypt_block(&self, block: &mut [u8; kdf::BLOCK_LEN]) -> Result<(), kdf::BlockFailed> {
+        let input = *block;
+        // SAFETY: the callback's contract: 16 readable bytes in, 16 writable bytes out, distinct buffers.
+        let rc = unsafe { (self.f)(self.ctx, input.as_ptr(), block.as_mut_ptr()) };
+        if rc == 0 {
+            Ok(())
+        } else {
+            Err(kdf::BlockFailed)
+        }
+    }
+}
+
+/// The 32-byte RPMB key from the 16-byte CID at `cid` (most significant byte first), with `aes128(ctx, …)` as the
+/// AES-128 block operation under the hidden key (`REQ-RPMBK-07`, [`kdf::rpmb_key_derive`]): `status::OK`, or
+/// `status::ERR_ROLLBACK_STORE`, and then the 32 bytes at `key` (when non-null) are wiped, so no key material is left
+/// (`REQ-RPMBK-01` (a)). A null callback or CID, and a CID of all zero or all one bits, are errors.
+///
+/// # Safety
+/// `cid` must point to 16 readable bytes and `key` to 32 writable bytes; `aes128` must honour [`Aes128BlockFn`].
+#[cfg_attr(feature = "c-abi", no_mangle)]
+pub unsafe extern "C" fn np_rpmb_key_derive(
+    aes128: Option<Aes128BlockFn>,
+    ctx: *mut core::ffi::c_void,
+    cid: *const u8,
+    key: *mut u8,
+) -> i32 {
+    if key.is_null() {
+        return status::ERR_ROLLBACK_STORE;
+    }
+    // SAFETY: non-null, 32 writable bytes (the contract).
+    let key = unsafe { &mut *(key as *mut [u8; KEY_LEN]) };
+    let (Some(f), false) = (aes128, cid.is_null()) else {
+        key.fill(0);
+        return status::ERR_ROLLBACK_STORE;
+    };
+    // SAFETY: non-null, 16 readable bytes (the contract).
+    let cid = unsafe { &*(cid as *const [u8; kdf::CID_LEN]) };
+    match kdf::rpmb_key_derive(&CAes { f, ctx }, cid, key) {
+        Ok(()) => status::OK,
+        Err(_) => status::ERR_ROLLBACK_STORE,
     }
 }
 
