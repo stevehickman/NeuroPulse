@@ -496,7 +496,9 @@ labyrinth.
 | Control or verification | State |
 |---|---|
 | Limits for the pad: session length, cumulative exposure, per day | None set (`OI-HLIM-15`, open); only an acceleration range is stated |
-| Tolerability in healthy adults (dizziness, nystagmus, skin) at the pad's acceleration range and session length | Not designed (`OI-ACC-12` (b)): Clinical writes n, pass criteria, sites and cost into the protocol |
+| Tolerability in healthy adults (dizziness, nystagmus, skin) at the pad's acceleration range and session length | **Protocol drafted** ({date}): `NP-CLIN-VIBPAD-001` Rev 1, DRAFT; Clinical still writes n, pass criteria, sites and cost into it (`OI-ACC-12` (b)). The pad is released only within the acceleration and session length it tests, and it runs after `OI-HLIM-15` sets the limits (the principal, {date}, its §12.2 Q-P2) |
+| Information for safety (`NP-RM-001` §9, level 3): the pad's instructions name diagnosed vestibular disorders as a reason not to use it, and tell the wearer to use the pad seated | **Decided** (the principal, {date}, `NP-CLIN-VIBPAD-001` §12.2 Q-P3); drafted as `NP-IFU-001` IFU-51, held for Clinical review (`OI-IFU-07`). Not in force: the pad is not released |
+| People with an undiagnosed vestibular asymmetry, on whom the hazard falls (Dumas et al. 2017: healthy people with symmetric function rarely show nystagmus to skull vibration) | **No control reaches them**: the instructions name diagnosed disorders only, and the study excludes diagnosed ones and samples undiagnosed ones only by chance. The seated-use instruction addresses the fall. **The rating of this entry states that residual** (the principal, {date}); the rating stays Clinical and Safety's |
 
 **Not rated.** No severity, probability or rating is entered, and none is implied by the order of this file. Entry and
 rating are separate acts (§4.1; `NP-RM-001` §8.2). The rating is Clinical and Safety's (`OI-ACC-12`), approved by the
@@ -517,7 +519,7 @@ provisional.
 
 | Control or verification | State |
 |---|---|
-| Tolerability in healthy adults, skin included, at the pad's acceleration range and session length | Not designed (`OI-ACC-12` (b)) |
+| Tolerability in healthy adults, skin included, at the pad's acceleration range and session length | **Protocol drafted** ({date}): `NP-CLIN-VIBPAD-001` Rev 1, DRAFT, §9.5 (`OI-ACC-12` (b)) |
 | Biocompatibility of the contact face for skin contact ([ISO 10993-1](GLOSSARY.md#iso-10993-1)) | Not evaluated: A19 has no specification, and no material is chosen beyond "Shore 30A silicone" |
 | Skin temperature at the contact ([IEC 60601-1](GLOSSARY.md#iec-60601-1)'s limits for applied parts) | Not measured: the actuator is not chosen, and its draw is unmeasured (`OI-ACC-11` (d)) |
 
