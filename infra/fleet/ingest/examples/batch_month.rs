@@ -7,8 +7,10 @@
 //!   modules (every snapshot table in full, one session's append rows), seals each under the month's key exactly as
 //!   the service does (`keys::seal`) and stores it in `np_stage.sealed`. Staging is spread over a month in service;
 //!   here it is only set-up, and is not what is measured.
-//! * `flush`: the service's own [`Ingest::flush`]: open every sealed row, shuffle, load, `np_batch_write`, destroy the
-//!   key. It reports the wall time, the time PostgreSQL spent in `np_batch_load` and `np_batch_write`
+//! * `flush`: the service's own [`Ingest::flush`]: learn each sealed row's device, deal the devices at random into parts
+//!   of about `--part-uploads` uploads (the service's `PART_UPLOADS` by default), and per part load the uploads a chunk
+//!   at a time in random order and write the part, then destroy the key (`OI-FLEET-03`). It reports the wall time, the
+//!   parts, the longest single statement, the time PostgreSQL spent in each of the batch's functions
 //!   (`track_functions = 'pl'`), the service's peak resident memory, the peak of the batch's server process, the peak
 //!   size of the batch's temporary tables, and the WAL the batch wrote.
 //!
@@ -196,7 +198,8 @@ fn flush(args: &[String]) {
     };
 
     let started = Instant::now();
-    let ingest = Ingest::start(config(), Box::new(NoParse), &env("NP_BENCH_KEY_DIR", "")).expect("start");
+    let part_uploads: usize = arg(args, "--part-uploads", &neurone_fleet_ingest::PART_UPLOADS.to_string()).parse().expect("--part-uploads");
+    let ingest = Ingest::start(config(), Box::new(NoParse), &env("NP_BENCH_KEY_DIR", "")).expect("start").with_part_uploads(part_uploads);
     let written = ingest.flush().expect("flush");
     let seconds = started.elapsed().as_secs_f64();
     done.store(true, Ordering::Relaxed);
@@ -206,7 +209,8 @@ fn flush(args: &[String]) {
     let mut fns = String::new();
     for r in probe
         .query("SELECT funcname, calls::text, round(total_time::numeric / 1000, 1)::text FROM pg_stat_user_functions \
-                WHERE funcname IN ('np_batch_open', 'np_batch_load', 'np_batch_write') ORDER BY funcname", &[])
+                WHERE funcname IN ('np_batch_ids', 'np_batch_fetch', 'np_batch_load_many', 'np_batch_write_part', 'np_batch_finish') \
+                ORDER BY funcname", &[])
         .unwrap()
     {
         let c: Vec<String> = r.into_iter().map(|x| x.unwrap_or_default()).collect();
@@ -219,9 +223,11 @@ fn flush(args: &[String]) {
         .unwrap_or_default();
     let p = peaks.lock().unwrap();
     println!(
-        "flushed: months={:?} uploads={uploads} seconds={seconds:.1}{fns} service_peak_rss_kb={} backend_peak_rss_kb={} \
+        "flushed: months={:?} uploads={uploads} seconds={seconds:.1} parts={} longest_statement_s={:.1}{fns} service_peak_rss_kb={} backend_peak_rss_kb={} \
          temp_tables_peak_bytes={} wal_bytes={wal} shdr_tables_bytes={tables}",
         written.iter().map(|w| (&w.month, w.uploads)).collect::<Vec<_>>(),
+        written.iter().map(|w| w.parts).sum::<usize>(),
+        written.iter().map(|w| w.longest_statement.as_secs_f64()).fold(0.0, f64::max),
         status_kb("self", "VmHWM:"),
         p.backend_hwm_kb,
         p.temp_bytes
@@ -234,7 +240,7 @@ fn main() {
         Some("stage") => stage(&args),
         Some("flush") => flush(&args),
         _ => {
-            eprintln!("usage: batch_month stage --month YYYY-MM-01 [--devices N] [--uploads U] [--sockets S] | flush --month YYYY-MM-01");
+            eprintln!("usage: batch_month stage --month YYYY-MM-01 [--devices N] [--uploads U] [--sockets S] | flush --month YYYY-MM-01 [--part-uploads N]");
             std::process::exit(2)
         }
     }

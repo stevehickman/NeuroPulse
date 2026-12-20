@@ -208,6 +208,31 @@ fn staged_uploads_survive_a_crash_and_are_written_by_their_month_batch() {
     assert!(!Path::new(&format!("{keys}/2026-10.key")).exists(), "the month's key outlived its batch");
 }
 
+// @verifies REQ-SHDR-14#h
+#[test]
+fn a_month_in_several_parts_is_one_transaction_and_merges_each_device_once() {
+    let c = Cluster::start(REFERENCE_CONF);
+    // Seven uploads to a part and three to a device: two devices a part, so twelve devices make six parts, and a
+    // device's three uploads are merged in one part whatever order they were staged in.
+    let ingest = Ingest::start(c.config("np"), Box::new(JsonRecord), &c.keys()).unwrap().with_part_uploads(7);
+    for round in [2i64, 0, 1] {
+        for n in 0..12 {
+            assert_eq!(ingest.stage(&token(n), &body(&upload(10 + round)), Some(MONTH)), 200);
+        }
+    }
+    let written = ingest.flush().unwrap();
+    assert_eq!(written.len(), 1);
+    assert_eq!((written[0].uploads, written[0].parts), (36, 6), "every upload, in parts of whole devices");
+    let mut pg = c.sql();
+    assert_eq!(one(&mut pg, "SELECT count(*) || ',' || min(session_count) || ',' || max(session_count) FROM devices"), "12,12,12",
+               "each device takes its newest upload's counters");
+    assert_eq!(one(&mut pg, "SELECT count(*) FROM hub_thermal_telemetry"), "36");
+    assert_eq!(one(&mut pg, "SELECT count(DISTINCT xmin::text) FROM (SELECT xmin FROM devices UNION ALL SELECT xmin FROM hub_thermal_telemetry \
+                              UNION ALL SELECT xmin FROM power_telemetry UNION ALL SELECT xmin FROM np_stage.batches) x"), "1",
+               "the parts are one transaction");
+    assert_eq!(one(&mut pg, "SELECT count(*) FROM np_stage.sealed"), "0");
+}
+
 // @verifies REQ-SHDR-14#e
 #[test]
 fn staging_and_its_wal_hold_no_plaintext() {
