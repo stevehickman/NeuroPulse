@@ -4,7 +4,7 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 57
+**Revision:** 58
 
 **Date:** 2026-12-20
 
@@ -2040,6 +2040,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 55 | 2026-12-14 | **§C.8, "Not built": the firmware twin's UHDR files are named by the session's random ID, not the device session count, and that ID has the length of the sealed file's `file_id` (`NP-FW-HUB-001` `REQ-FWHUB-121`, `OI-PRIV-41` Q1).** |
 | 56 | 2026-12-15 | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 57 | 2026-12-20 | **§C.8.8: the hub's unlock command is built (NP-FW-HUB-001 §4.9, REQ-FWHUB-139), with a lookup of a profile by its id (np_uhdr_profile_find); the log backend still cannot seal under a profile, because no app can build a credential until the profile's salt is served (OI-PRIV-34, NP-PRIV-ANALYSIS-004). No other change.** |
+| 58 | 2026-12-20 | **§C.8.3: what a guest log keeps is revised (the user, 2026-12-04, `OI-PRIV-83` (1), replacing the answers of 2026-12-03).** No raw EEG: the closed loop may use live EEG during the session, and the guest log keeps only the start time, protocol name, duration and the stimulation delivered (Q5 B). No protocol signed under an individual limit set is stored for repeat or Autonomous use (Q3 C), so the running dose totals of the 2026-12-03 answer are no longer required. Not built. |
 
 Open items created by this document:
 
