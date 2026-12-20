@@ -52,7 +52,7 @@ from each request's status line and the rulings recorded in it. Not a
 - [ ] **`OI-ACC-05`**, measuring mesh fouling in the audio cup: [oi-acc-05-mesh-fouling-measurement.md](../oi-acc-05-mesh-fouling-measurement.md). *DRAFT, not sent; no recommendation until the bench answers exist (GitHub #1411).* Added 2026-12-11, after the snapshot.
   - **Asked of you:** Q4, whether a reading from the in-cup microphone, which includes the wearer's ear canal, is UHDR, with only a derived pass or fail eligible for SHDR.
   - **Lead:** Hardware (Q1 to Q3).
-- [ ] **`OI-ACC-12`** (Q-PRIV-1), who may hold the vibrotactile pad study's participant data, and what NeurOne receives: [oi-acc-12-study-data-holder.md](../oi-acc-12-study-data-holder.md). *DRAFT, not sent; recommends Q1 A, Q2 A, Q3 B, Q4 A (GitHub #31).* Added 2026-12-20, after the snapshot.
+- [ ] **`OI-ACC-12`** (Q-PRIV-1), who may hold the vibrotactile pad study's participant data, and what NeurOne receives: [oi-acc-12-study-data-holder.md](../oi-acc-12-study-data-holder.md). *SENT 2026-12-20 to the Privacy Lead on GitHub #31; the Privacy Lead is not named yet. Recommends Q1 A, Q2 A, Q3 B, Q4 A.* Added 2026-12-20, after the snapshot.
   - **Asked of you:** with the principal (who rules), Q1 to Q4: whether `CLAUDE.md` §5.1's "anonymized aggregate only" binds the study site's own investigators, whether no NeurOne person may see participant data in any role, what NeurOne receives about an adverse event, and whether the eye video is kept after scoring.
   - **With:** Clinical (Q2, Q3: the site, the monitor, the cost) and Regulatory (Q3, Q4: Q-R1) consulted.
 
