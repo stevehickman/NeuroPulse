@@ -28,8 +28,11 @@ MINIMUM = (24, 10)
 
 
 def parse(text):
-    """(major, minor, …) from ClickHouse's version string ('26.9.5.2', '24.10.1.2812'), or None when it is not one."""
-    m = re.fullmatch(r"\s*(\d+)\.(\d+)(?:\.(\d+))?(?:\.(\d+))?\s*", text or "")
+    """(major, minor, …) from ClickHouse's version string ('26.9.5.2', '24.10.1.2812'), or None when it is not one.
+
+    A build may add a suffix after the numbers: PostHog's pinned build answers '26.9.5.2-posthog-c73aad4ad67d' (seen on the live
+    stack, 2026-12-15, OI-PRIV-56). The suffix names the build and is not compared; only the numbers before it are."""
+    m = re.fullmatch(r"\s*(\d+)\.(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?\s*", text or "")
     return tuple(int(g) for g in m.groups() if g is not None) if m else None
 
 

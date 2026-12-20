@@ -4,9 +4,9 @@
 
 **Document:** NP-SOUP-SIM-001
 
-**Revision:** 2
+**Revision:** 3
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -16,7 +16,7 @@
 
 **Approved By:** — (DRAFT, not approved)
 
-**References:** `simulator/vendor/VENDOR.md` (the sources and each file's SHA-256), `simulator/index.html` (the importmap and the policy), `NP-SIM-FW-001` §35 and `REQ-SIMFW-30`, `NP-SOUP-NATIVE-001` and `NP-SOUP-KOTLIN-001` (the method precedent; §2a of the latter for the selection rules), `CLAUDE.md` §22
+**References:** [`simulator/vendor/VENDOR.md`](../simulator/vendor/VENDOR.md) (the sources and each file's SHA-256), [`simulator/index.html`](../simulator/index.html) (the importmap and the policy), [`NP-SIM-FW-001`](np_sim_fw_001.md) §35 and `REQ-SIMFW-30`, [`NP-SOUP-NATIVE-001`](np_soup_native_001.md) and [`NP-SOUP-KOTLIN-001`](np_soup_kotlin_001.md) (the method precedent; §2a of the latter for the selection rules), [`CLAUDE.md`](../CLAUDE.md) §22
 
 **Related Issues:** `OI-PRIV-44` (`docs/status/pending-decisions.md`), GitHub #974 (the privacy review of `simulator/`, Finding S4)
 
@@ -34,10 +34,10 @@
 
 ## 1. What this record is, and is not
 
-The helmet simulator's page (`simulator/index.html`) is plain JavaScript modules written by NeurOne, plus the four
+The helmet simulator's page (`simulator/index.html`) is plain JavaScript modules written by [NeurOne](GLOSSARY.md#neurone), plus the four
 third-party items below. Until 2026-11-26 the page fetched them from `cdn.jsdelivr.net` and `fonts.googleapis.com` on
 every load; they are now committed in `simulator/vendor/` and served with the page (`OI-PRIV-44`, `NP-SIM-FW-001` §35).
-This record **lists** them and says what has and has not been checked. The NPPS core the page runs as WebAssembly is
+This record **lists** them and says what has and has not been checked. The [NPPS](GLOSSARY.md#npps) core the page runs as [WebAssembly](GLOSSARY.md#webassembly) is
 `NP-SOUP-RUST-001`; the bridge server's npm dependency (`ws`, `simulator/server/package.json`) is not page code and is
 not covered here.
 
@@ -47,13 +47,13 @@ not covered here.
 |------|---------|-------|-----------------------|---------|------|
 | Three.js (`three`) | **0.164.1**, the npm tarball (registry `dist.shasum` matched) | `three/build/three.module.js` | Yes | MIT (`three/LICENSE`, the package's own file) | The 3D helmet view (`simulator/js/app.js`, `simulator/js/helmet.js`) |
 | Three.js OrbitControls | with Three.js 0.164.1 | `three/examples/jsm/controls/OrbitControls.js` | Yes | MIT (same package) | Camera orbit by mouse and touch (`simulator/js/app.js`) |
-| Inter | **4.001** (`git-66647c0bb`), Google Fonts `v20` | `fonts/Inter-*.woff2` (7 subsets) | Yes | SIL OFL 1.1 (`fonts/OFL-Inter.txt`) | UI text |
+| Inter | **4.001** (`git-66647c0bb`), Google Fonts `v20` | `fonts/Inter-*.woff2` (7 subsets) | Yes | SIL OFL 1.1 (`fonts/OFL-Inter.txt`) | [UI](GLOSSARY.md#ui) text |
 | JetBrains Mono | **2.211**, Google Fonts `v24` | `fonts/JetBrainsMono-*.woff2` (6 subsets) | Yes | SIL OFL 1.1 (`fonts/OFL-JetBrainsMono.txt`) | Metrics and timer readouts |
 
 The versions are the ones the page was loading: Three.js was pinned at 0.164.1 in the importmap; the fonts are what
 Google served for the page's own request on 2026-11-26, the version read from each file's name table. The files are
 byte for byte what was served, renamed by subset; `fonts/fonts.css`, the stylesheet that names them, is NeurOne's
-(Google's stylesheet with each `url()` made local). Each file's SHA-256 is in `simulator/vendor/VENDOR.md` and is
+(Google's stylesheet with each `url()` made local). Each file's [SHA-256](GLOSSARY.md#sha-256) is in `simulator/vendor/VENDOR.md` and is
 checked by `simulator/js/page-policy.test.mjs` (`REQ-SIMFW-30`#d).
 
 **Licences.** MIT and the SIL Open Font License 1.1 are permissive: neither obliges NeurOne's own code to be copyleft
@@ -74,7 +74,7 @@ The licences were read from the package's own file and from `google/fonts` (`ofl
 
 ## 4. What was not done
 
-- **No vulnerability scan.** No scan job of `NP-SOUP-KOTLIN-001` §6.2 reads `simulator/vendor/`, and CodeQL excludes
+- **No vulnerability scan.** No scan job of `NP-SOUP-KOTLIN-001` §6.2 reads `simulator/vendor/`, and [CodeQL](GLOSSARY.md#codeql) excludes
   it (`.github/codeql/codeql-config.yml`, `NP-SW-CI-001` §5.6), because a pinned file cannot be fixed in place. This record
   is where a finding in these files is reviewed. CodeQL's one finding before the exclusion, `js/insecure-randomness` on
   `MathUtils.generateUUID` (`Math.random()`), is a false positive: the value names a scene object for Three.js's own
@@ -88,15 +88,15 @@ The licences were read from the package's own file and from `google/fonts` (`ofl
 
 | Item | Fault | Effect | Held by |
 |------|-------|--------|---------|
-| Three.js, OrbitControls | A defect, or a changed copy, runs with the page's access | The page's engine, `window.__sim` and its WebSocket to the bridge are reachable to that code; in firmware mode the bridge accepts fault injection (`OI-SIMFW-07`) | The copy is fixed in the repository with its hash (`REQ-SIMFW-30`#d); the CSP refuses any script not from the page's origin (`REQ-SIMFW-30`#b). Not held: a defect in the vendored code itself. The page is a development tool and drives no hardware |
+| Three.js, OrbitControls | A defect, or a changed copy, runs with the page's access | The page's engine, `window.__sim` and its WebSocket to the bridge are reachable to that code; in firmware mode the bridge accepts fault injection (`OI-SIMFW-07`) | The copy is fixed in the repository with its hash (`REQ-SIMFW-30`#d); the [CSP](GLOSSARY.md#csp) refuses any script not from the page's origin (`REQ-SIMFW-30`#b). Not held: a defect in the vendored code itself. The page is a development tool and drives no hardware |
 | Inter, JetBrains Mono | A malformed font | A rendering fault in the browser | The browser's font sanitiser; the files are fixed by hash |
-| all | A load from a third party | A viewer's network address and the page's URL reach that service | Removed: nothing is fetched from a third party (`REQ-SIMFW-30`#a) |
+| all | A load from a third party | A viewer's network address and the page's [URL](GLOSSARY.md#url) reach that service | Removed: nothing is fetched from a third party (`REQ-SIMFW-30`#a) |
 
 ## 6. Keeping this record true
 
 - A change to a file under `simulator/vendor/` changes `VENDOR.md` and §2 in the same change, and for Three.js the
   importmap and its hash in the CSP of `simulator/index.html`.
-- A new third-party item the page uses is vendored and added here; it is never loaded from a CDN (`REQ-SIMFW-30`).
+- A new third-party item the page uses is vendored and added here; it is never loaded from a [CDN](GLOSSARY.md#cdn) (`REQ-SIMFW-30`).
 
 ## Revision history
 
@@ -105,3 +105,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 3 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

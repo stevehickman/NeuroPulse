@@ -1,10 +1,10 @@
 # Risk, clinical and device-run request: OI-ZONE-01, the safe / caution / danger zones
 
-**Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#823](https://github.com/stevehickman/NeuroPulse/issues/823)
 
-**From:** NeurOne Software (`OI-ZONE-01` in `docs/status/pending-decisions.md`; `docs/reference/safety-zones.md`; register rows `UC-073` to `UC-077`)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software (`OI-ZONE-01` in `docs/status/pending-decisions.md`; `docs/reference/safety-zones.md`; register rows `UC-073` to `UC-077`)
 
 **To:** Risk and Clinical reviewers for Part A; whoever holds the devices for Part B (names to be assigned; the item's owner column reads "Risk + Clinical + App")
 
@@ -21,8 +21,8 @@ A block's zone is its worst axis, and a protocol's zone is its worst block.
 | Caution | The validator warns with an acknowledgement id naming the dose; the compiler refuses the protocol unless that id is acknowledged |
 | Danger | The validator reports an error and the compiler refuses the protocol, whatever is acknowledged |
 
-It is **app-side and advisory to the safety MCU**, which still enforces its own ceilings. Of the shipped library
-of 68 single protocols (2026-10-07), 66 are safe, 2 are in caution (`ADHD Focus`, the 0.75 Hz sleep tACS) and none
+It is **app-side and advisory to the [safety MCU](../GLOSSARY.md#safety-mcu)**, which still enforces its own ceilings. Of the shipped library
+of 68 single protocols (2026-10-07), 66 are safe, 2 are in caution (`ADHD Focus`, the 0.75 Hz sleep [tACS](../GLOSSARY.md#tacs)) and none
 is in danger.
 
 ## Part A. Questions for Risk and Clinical
@@ -31,11 +31,11 @@ is in danger.
 
 | Axis | Applies to | Caution | Danger | Basis |
 |---|---|---|---|---|
-| Charge density per phase | BES/tACS, clinical tACS, VNS, cervical VNS | 10 µC/cm² | 40 µC/cm² | Danger is the existing hardware ceiling (Shannon 1992, McCreery 1990). Caution is a quarter of it, below the 12 µC/cm² at which McCreery saw damage (Cogan 2016): a position relative to two figures, not a derivation (`UC-073`) |
+| [Charge density](../GLOSSARY.md#charge-density) per phase | [BES](../GLOSSARY.md#bes)/tACS, clinical tACS, [VNS](../GLOSSARY.md#vns), [cervical VNS](../GLOSSARY.md#tcvns) | 10 µC/cm² | 40 µC/cm² | Danger is the existing hardware ceiling (Shannon 1992, McCreery 1990). Caution is a quarter of it, below the 12 µC/cm² at which McCreery saw damage (Cogan 2016): a position relative to two figures, not a derivation (`UC-073`) |
 | Shannon *k* | rectangular phases of 1 ms or less | 1.0 | none | The literature boundary is 1.5 to 1.85 on cortical-surface electrodes; 1.0 is a placeholder (`UC-074`) |
 | RMS current density | the same | 1.0 mA/cm² | 3.0 mA/cm² | No derivation (`UC-075`) |
 | Mean current density | the same | 100 µA/cm² | 300 µA/cm² | No derivation (`UC-076`) |
-| Session charge density | tDCS | 100 mC/cm² | 150 mC/cm² | Danger is the existing hardware ceiling (`OI-CHARGE-06`); caution is a placeholder (`UC-077`) |
+| Session charge density | [tDCS](../GLOSSARY.md#tdcs) | 100 mC/cm² | 150 mC/cm² | Danger is the existing hardware ceiling (`OI-CHARGE-06`); caution is a placeholder (`UC-077`) |
 
 Every figure except the two hardware ceilings is a **placeholder** held in one file so it can move without a code
 change. The boundaries divide by the fixed pad areas, which are provisional and unmeasured (`UC-006`), so a smaller
@@ -55,12 +55,12 @@ stays listed as unjustified.
 
 **Q2. Should any danger boundary be enforced on the safety MCU, not only in the app?** At present only the
 charge-density ceilings are hardware. The two current-density boundaries are app-only, so a build of the
-compiler that skips them would still reach the MCU. Options: leave them app-side; move one or both to the MCU
+compiler that skips them would still reach the [MCU](../GLOSSARY.md#mcu). Options: leave them app-side; move one or both to the MCU
 (a Class C change, with its own requirement and test); or decide per modality. This overlaps `OI-VNSCLIP-09`
 (whether the clip needs a current ceiling) and `OI-SW03-01` (whether the app's own refusals are a risk
 control).
 
-**Q3. Is the acknowledgement design acceptable from a risk point of view?** The principal decided two things:
+**Q3. Is the acknowledgement design acceptable from a risk point of view?** [The principal](../GLOSSARY.md#the-principal) decided two things:
 either the user or a clinician may acknowledge, on the same screen (2026-10-07); and **no separate
 acknowledgement record is kept**, because that the protocol ran indicates it was acknowledged, since the
 compiler refuses a caution-zone protocol without the ids (2026-10-08). Nobody records who acknowledged, because
@@ -77,8 +77,8 @@ disabled until every switch is on; cancel, and swiping or tapping the sheet away
 to the compiler for that one run and are dropped.
 
 Where it exists, as far as the sender knows: a shared Compose dialog (`CautionAcknowledgementDialog.kt`), an iOS
-SwiftUI view (`CautionAcknowledgementView.swift`) and a web dialog (`CautionAckDialog.tsx`, **not mounted** because
-the web app has no launch path for it). Windows has no UI; its compiler takes the ids. **Which hosts mount the
+[SwiftUI](../GLOSSARY.md#swiftui) view (`CautionAcknowledgementView.swift`) and a web dialog (`CautionAckDialog.tsx`, **not mounted** because
+the web app has no launch path for it). Windows has no [UI](../GLOSSARY.md#ui); its compiler takes the ids. **Which hosts mount the
 shared dialog today was not checked.** The screens have unit tests but **have never been run on a device**.
 
 ### 5. Boxes to tick (each host that mounts the screen)

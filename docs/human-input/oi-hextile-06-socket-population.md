@@ -1,24 +1,24 @@
 # Question for the principal: OI-HEXTILE-06 with OI-PWR-07, how many sockets are populated, with what photodiodes, and is a whole-vault low-irradiance mode a product feature?
 
 **Status:** DRAFT, not sent. Drafted 2026-12-10. It recommends deciding Q3 with Q1 and states no figure of its own. Not a
-controlled document; see `docs/human-input/README.md`.
+[controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1413](https://github.com/stevehickman/NeuroPulse/issues/1413).
 
-**From:** NeurOne Systems Engineering (`OI-HEXTILE-06`, owning entry `NP-HW-HEXTILE-001` §11, which until this change had
+**From:** [NeurOne](../GLOSSARY.md#neurone) Systems Engineering (`OI-HEXTILE-06`, owning entry `NP-HW-HEXTILE-001` §11, which until this change had
 no row on `docs/status/pending-decisions.md`; `OI-PWR-07`, owning entry `NP-PWR-BUDGET-001` §8). Drafted from the
-2026-12-10 triage of open items.
+2026-12-10 triage of [open items](../GLOSSARY.md#open-item).
 
 **To:**
-- the principal, on Q1 and Q3;
+- [the principal](../GLOSSARY.md#the-principal), on Q1 and Q3;
 - Product and Clinical, on Q2 (`OI-PWR-07`'s owners), for the principal to decide whether the mode exists at all;
 - Finance, copied: every cost in the record is a floor.
 
 **Response needed:** an option for each question, a short rationale (`CLAUDE.md` §18), anything that would reopen it,
 and a name, role and date for each answer.
 
-> **No figure is set here.** This brief quotes no BOM, COGS, margin or price. Every cost figure in the record excludes the
-> uncosted emitter term **U** and is a floor (`CLAUDE.md` §2.1; `NP-COST-001` §5). The comparisons below are in the owning
+> **No figure is set here.** This brief quotes no [BOM](../GLOSSARY.md#bom), [COGS](../GLOSSARY.md#cogs), margin or price. Every cost figure in the record excludes the
+> uncosted emitter [term **U**](../GLOSSARY.md#term-u) and is a floor (`CLAUDE.md` §2.1; `NP-COST-001` §5). The comparisons below are in the owning
 > sections, to be read there (`docs/np_cost_001.md` before any figure is quoted).
 
 ## 1. The question
@@ -28,24 +28,24 @@ and a name, role and date for each answer.
 The question is a cost and scope choice the hex-tile document routed to you and deliberately did not take.
 `NP-HW-HEXTILE-001` §6.4: "No option is selected here — this document's job is to make the number visible."
 
-Plain form: **does every socket get a tile with two InGaAs photodiodes, and does NeurOne offer a mode that lights the
-whole vault at low irradiance?**
+Plain form: **does every socket get a tile with two [InGaAs](../GLOSSARY.md#ingaas) [photodiodes](../GLOSSARY.md#photodiode), and does NeurOne offer a mode that lights the
+whole vault at low [irradiance](../GLOSSARY.md#irradiance)?**
 
 ## 2. What is known (read on `main`, 2026-12-10)
 
 - **The per-tile driver-and-metering line is dominated by two InGaAs photodiodes** (`NP-HW-HEXTILE-001` §6.4), so the cost
   scales with populated sockets.
-- **Populated is not driven.** A populated socket costs its parts and a standby current, not LED power. A fully populated
+- **Populated is not driven.** A populated socket costs its parts and a standby current, not [LED](../GLOSSARY.md#led) power. A fully populated
   helmet under the governor draws what a smaller build draws (`NP-PWR-BUDGET-001` §3.5; `NP-HW-HEXTILE-001` §11). The
   choice is parts against capability, and the record notes that the two are routinely conflated.
 - **The three options** (`NP-HW-HEXTILE-001` §6.4):
   1. **Populate fewer sockets.** The lattice's value is placement freedom.
-  2. **Silicon photodiodes on T1-A.** This reintroduces a per-type calibration distinction.
+  2. **Silicon photodiodes on [T1-A](../GLOSSARY.md#t1-a-t1-b-t1-c-t2-d).** This reintroduces a per-type calibration distinction.
   3. **One photodiode pair per cluster.** Not recommended by the hex-tile document: it breaks the per-tile dose metering
      that `NP-HEX-ZM-001` §4a protects ("each tile meters itself").
 - **Options 2 and 3 trade away dose metering.** The record treats that metering as the answer to a declared-versus-measured
   output gap found on a marketed helmet (`NP-HW-HEXTILE-001` §6.4, Rev 7 paragraph).
-- **No option restores a positive T1 margin, alone or combined** (`NP-COST-001` §6). They set how far retail would have to
+- **No option restores a positive [T1](../GLOSSARY.md#t1) margin, alone or combined** (`NP-COST-001` §6). They set how far retail would have to
   move (`NP-COST-001` §8.4).
 - **Idle populated tiles conduct heat into the scalp** when ambient exceeds body temperature, and the effect scales with
   population (`OI-N1-04`; restated for both signs as `OI-SINK-06`). That is an argument for fewer sockets that the cost

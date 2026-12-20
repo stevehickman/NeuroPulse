@@ -111,6 +111,7 @@
 #                             → np_consumables_tests      (OI-ACC-08 CONSUMABLE_STATUS producer)
 #                             → np_module_usage_tests     (REQ-FWHUB-93 per-module running totals)
 #                             → np_shdr_content_tests     (REQ-FWHUB-98 general-SHDR content gate)
+#                             → np_shdr_record_tests      (REQ-FWHUB-125..127 the SHDR fleet record)
 #                             → np_pairing_table_tests    (REQ-FWHUB-94..96 the OI-SIMFW-71 pairing table)
 #                             → np_pairing_reset_tests    (REQ-FWHUB-103 the physical pairing reset)
 #                             → np_module_map_tests       (hex zone-module addressing/NVRAM map)
@@ -614,6 +615,11 @@ if(NP_BUILD_TESTS)
         COMMAND np_shdr_content_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    # REQ-FWHUB-125..127: the SHDR fleet record's writer and its golden records (NP-FW-HUB-001 §6.12, OI-FLEET-02).
+    add_test(NAME np_shdr_record_tests
+        COMMAND np_shdr_record_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     # REQ-FWHUB-94, -95, -96 (NP-FW-HUB-001 §2.6, OI-SIMFW-71): the pairing table.
     add_test(NAME np_pairing_table_tests
         COMMAND np_pairing_table_tests
@@ -629,6 +635,10 @@ if(NP_BUILD_TESTS)
     # REQ-FWHUB-110, REQ-FWHUB-111 (c): the new-token command (NP-FW-HUB-001 §4.8, OI-PRIV-108).
     add_test(NAME np_token_cmd_tests
         COMMAND np_token_cmd_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    # REQ-FWHUB-139: the profile-unlock command (NP-FW-HUB-001 §4.9, OI-PRIV-34 of NP-PRIV-ANALYSIS-004).
+    add_test(NAME np_profile_cmd_tests
+        COMMAND np_profile_cmd_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     add_test(NAME np_zone_notify_tests
@@ -726,7 +736,7 @@ if(NP_BUILD_TESTS)
 
     # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-07; OI-SW02-01, REQ-SW02-23.  The RPMB key
     # derivation's C entry and the C SHA-256 pinned to the shared core's, against the host
-    # build of common/npps-boot.  Moves the Class B count 81 -> 82 and the repo total 92 -> 93.
+    # build of common/npps-boot.  Moves the Class B count 83 -> 84 and the repo total 94 -> 95.
     add_test(NAME np_bootloader_rpmb_kdf_tests
         COMMAND np_bootloader_rpmb_kdf_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})

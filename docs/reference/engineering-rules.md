@@ -31,8 +31,8 @@ script reading a file does not make that file shared.
 
 - **Layout.** `common/` mirrors the old tree it was lifted from, so relative imports between its
   files do not change (`lib/`, `types/`, `locales/`, `generated/`). Today it holds the TypeScript
-  the web app and the simulator bundle (`simulator/js/vendor/npps-runtime.js`) both build from, the NPPS
-  field table (`npps/fields.json`) and the Rust NPPS core (`npps-core/`) and its bindings (`npps-jni/` for Android, `npps-ffi/` the C ABI iOS and Windows link, built to WebAssembly for the web), `OI-NPPS-CORE-01`; every app's parser and descriptor compiler (Android, iOS, Windows, web) and the simulator's parser run on it; the serializers and validators are still per-platform.
+  the web app and the simulator bundle (`simulator/js/vendor/npps-runtime.js`) both build from, the [NPPS](../GLOSSARY.md#npps)
+  field table (`npps/fields.json`) and the [Rust](../GLOSSARY.md#rust) NPPS core (`npps-core/`) and its bindings (`npps-jni/` for Android, `npps-ffi/` the C [ABI](../GLOSSARY.md#abi) iOS and Windows link, built to [WebAssembly](../GLOSSARY.md#webassembly) for the web), `OI-NPPS-CORE-01`; every app's parser and descriptor compiler (Android, iOS, Windows, web) and the simulator's parser run on it; the serializers and validators are still per-platform.
 - **Generated shared files are written into `common/`.** `bun scripts/sync-locales.ts` writes
   `common/generated/locales/` (git-ignored) and `bun scripts/sync-socket-map.ts` writes
   `common/lib/socketMap.generated.ts`. A generator never writes a shared file into one app's tree.
@@ -43,17 +43,17 @@ script reading a file does not make that file shared.
   not depend on an app. If it needs one, the shared piece was cut in the wrong place.
 - **Nothing non-app reaches into `app/`.** An import, `require` or `#include` under `simulator/` or
   `firmware/` that names a path under `app/` is a violation. A comment naming one is prose.
-- **Never a UI-framework dependency.** No React is installed anywhere now (`app/web` is deleted), and the root `package.json` holds only the test and type-check tools; a module needing a UI framework or another package an app installs belongs in the app, not here.
+- **Never a UI-framework dependency.** No React is installed anywhere now (`app/web` is deleted), and the root `package.json` holds only the test and type-check tools; a module needing a [UI](../GLOSSARY.md#ui) framework or another package an app installs belongs in the app, not here.
 
 **The UI is written once, in `app/NeurOneUI/` (Compose Multiplatform).** `shared/` holds every screen and
 the composition root (`AppServices`); `desktop/` (macOS, Windows), `web/` and `iosApp/` are thin hosts, and
 Android's activity hosts the same screens. A host differs only through the `PlatformServices` seam
-(storage, Bluetooth, permissions, analytics vendor) and the `expect`/`actual` set in `:core`
+(storage, [Bluetooth](../GLOSSARY.md#bluetooth), permissions, analytics vendor) and the `expect`/`actual` set in `:core`
 (`life.neurone.core.platform`). **A screen written for one platform only is a defect to be moved, not a
 feature**; the screens not yet moved and the wiring not yet done are listed in `app/NeurOneUI/README.md`
-and `OI-UI-KMP-00`. `:core` (`common/core`) is Kotlin Multiplatform: its sources are `commonMain`.
+and `OI-UI-KMP-00`. `:core` (`common/core`) is [Kotlin Multiplatform](../GLOSSARY.md#kotlin-multiplatform): its sources are `commonMain`.
 
-**Where `:core` lives (moved 2026-10-27, the principal's restatement of §20).** `:core` is the engine of every
+**Where `:core` lives (moved 2026-10-27, [the principal](../GLOSSARY.md#the-principal)'s restatement of §20).** `:core` is the engine of every
 Kotlin app (Android, desktop, iOS, web: `:shared` has `api(project(":core"))`), so it lives at `common/core`, not
 under `app/android/`. One module, not several: its public packages (`life.neurone.core.*`) are unchanged and
 no caller changed. `app/android/settings.gradle.kts` registers it with
@@ -68,23 +68,23 @@ to the lowest-layer rule, not a dependency on app code. `:core` depends on no `:
 ## §22 detail — Rust first, real-time and cryptographic code
 
 **Real-time and cryptographic work is written in Rust, once, in `common/npps-core`, and every
-platform reaches it** (JNI on Android, the C ABI on iOS and Windows, WebAssembly on the web). It is not
+platform reaches it** ([JNI](../GLOSSARY.md#jni) on Android, the C ABI on iOS and Windows, WebAssembly on the web). It is not
 written again in Kotlin, Swift, C# or TypeScript, and not taken from a platform or third-party library.
 
 - **Cryptographic means** hashing, signatures and their verification, key derivation, password hashing,
-  key agreement, message authentication, AEAD sealing, and the generation of keys and nonces. The
+  key agreement, message authentication, [AEAD](../GLOSSARY.md#aead) sealing, and the generation of keys and nonces. The
   platform keeps only what only it can do: hold a key in its keystore or secure enclave, supply entropy,
-  and move bytes. A non-security use (an RFC 4122 name-based UUID) is the one exception, and the code says so.
-- **No JVM code runs on the helmet.** The hub firmware is C on the safety MCU, and C on the main processor (§4.1,
+  and move bytes. A non-security use (an [RFC 4122](../GLOSSARY.md#rfc-4122) name-based [UUID](../GLOSSARY.md#uuid)) is the one exception, and the code says so.
+- **No [JVM](../GLOSSARY.md#jvm) code runs on the helmet.** The hub firmware is C on the [safety MCU](../GLOSSARY.md#safety-mcu), and C on the [main processor](../GLOSSARY.md#main-processor) (§4.1,
   §4.2) with `no_std` Rust permitted there (the principal, 2026-11-11; the safety MCU stays C), and meets its real-time constraints there. Kotlin, Java and any other managed-runtime code is
   companion-app code on a phone, a computer or a browser, and is never moved onto the headset.
 - **Library selection.** A declared dependency that nothing imports is removed. An alpha, beta, release
   candidate or snapshot is not used where a stable version exists. A copyleft licence is allowed only if
-  it does not oblige NeurOne's own code to be released under a copyleft licence (the principal, 2026-10-17). A
-  library whose licence would (GPL, AGPL, or any licence that reaches the code linked with it) is not added;
-  a file-level or dynamically-linked one (MPL, LGPL used as the licence allows) is, with its obligations in the
-  SOUP record (`docs/np_soup_kotlin_001.md` §2a).
+  it does not oblige [NeurOne](../GLOSSARY.md#neurone)'s own code to be released under a copyleft licence (the principal, 2026-10-17). A
+  library whose licence would ([GPL](../GLOSSARY.md#gpl), [AGPL](../GLOSSARY.md#agpl), or any licence that reaches the code linked with it) is not added;
+  a file-level or dynamically-linked one (MPL, [LGPL](../GLOSSARY.md#lgpl) used as the licence allows) is, with its obligations in the
+  [SOUP](../GLOSSARY.md#soup) record (`docs/np_soup_kotlin_001.md` §2a).
 - **Adding a Kotlin, Swift, C# or TypeScript implementation of a primitive** to a platform tree is a
-  design decision, recorded as an open item first. Code already there when this section was written is
+  design decision, recorded as an [open item](../GLOSSARY.md#open-item) first. Code already there when this section was written is
   listed in the SOUP record's open item (`OI-SOUPKT-01`) and moves to the core.
 - **Every new crate** joins `docs/np_soup_rust_001.md` in the change that adds it.

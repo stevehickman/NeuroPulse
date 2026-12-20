@@ -1,11 +1,11 @@
 # Question for the principal: OI-PRIV-64 (a) and (b), whether a commit made while the research record is unreadable is "saying stop", and how much of a closed invitation or decided expansion is kept
 
-**Status:** ANSWERED 2026-12-11 by the principal: Q1 A, Q2 agreed (§0). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-11 by [the principal](../GLOSSARY.md#the-principal): Q1 A, Q2 agreed (§0). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** none yet. Rule 7 of `docs/human-input/README.md` asks for one; the session that wrote this did not open
 one unasked.
 
-**From:** NeurOne Software Engineering (`OI-PRIV-64` "Open" (a) and (b) in `docs/status/pending-decisions.md`; findings M6
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-PRIV-64` "Open" (a) and (b) in `docs/status/pending-decisions.md`; findings M6
 and M8 of `NP-PRIV-ANALYSIS-007`). Drafted 2026-12-10, after the fixes of 2026-11-22.
 
 **To:** the principal, with:
@@ -23,7 +23,7 @@ as the trail.
 
 | Q | Ruling |
 |---|--------|
-| Q1 | **A: not a stop.** A commit made while the research record is unreadable, with blanket consent (L3) off and categories ticked, is a fresh choice of categories. No withdrawal is recorded; research analytics and the portal token are still removed, as built (`REQ-CONSENT-20` (c)). `REQ-CONSENT-04` (e) is unchanged. Whether a tick made after a withdrawal counts, in general, was not asked and is not ruled. |
+| Q1 | **A: not a stop.** A commit made while the research record is unreadable, with [blanket consent](../GLOSSARY.md#blanket-consent) (L3) off and categories ticked, is a fresh choice of categories. No withdrawal is recorded; research analytics and the portal token are still removed, as built (`REQ-CONSENT-20` (c)). `REQ-CONSENT-04` (e) is unchanged. Whether a tick made after a withdrawal counts, in general, was not asked and is not ruled. |
 | Q2 | **Agreed, with "held" read as "while the grant's record is kept, active or revoked".** (i) Once an invitation is closed, its descriptor has expired and no active participation needs its categories, it is reduced to the study id, the posture, the decision and its day. (ii) A decided expansion is kept while its grant's record is kept, active or revoked (`REQ-CONSENT-26`), as that grant's audit record. |
 
 **What follows** is §5, under Q1 A and Q2: the ruling cited in `REQ-CONSENT-20` (c); a requirement row for Q2 beside
@@ -45,7 +45,7 @@ Plain form:
 - **Q2:** once a study invitation or a clinician's request has been answered, how much of it does the phone keep, and for
   how long?
 
-**One open point is struck, not asked.** Point (c) of the open item said the iOS Swift twin of the consent store
+**One open point is struck, not asked.** Point (c) of the [open item](../GLOSSARY.md#open-item) said the iOS Swift twin of the consent store
 (`app/ios/NeurOne/Consent/ConsentStore.swift`, `ConsentEngine.swift`) was not changed with the fix. #946 deleted the
 Swift app on 2026-11-22, both files included (`OI-UI-KMP-05`), so the point is moot. The same change to the open item
 records it.
@@ -105,7 +105,7 @@ records it.
 ### 2.3 How much is live
 
 - No unit has shipped.
-- No study descriptor can be admitted: the only verifier refuses everything (`OI-CONSENT-07`).
+- No [study descriptor](../GLOSSARY.md#study-descriptor) can be admitted: the only verifier refuses everything (`OI-CONSENT-07`).
 - No clinician request can arrive: the only channel refuses everything (`OI-CONSENT-05`).
 
 So no device holds a closed invitation or a decided expansion today.
@@ -149,7 +149,7 @@ consent?**
   kept, active or revoked", since the expansion is part of that grant's history. If you mean "while the grant is in
   force", a revoked grant's record would show its widening without the request that widened it.
 - **What the reduced invitation still says.** That this person was offered study X, in which posture, and what they
-  decided and when. That is UHDR, and it stays in the sealed consent store. The title, the categories, the elements and
+  decided and when. That is [UHDR](../GLOSSARY.md#uhdr), and it stays in the sealed consent store. The title, the categories, the elements and
   the floors go.
 - **The alternatives.**
   - **Keep everything (today).** Every detail of every study a person was offered stays on the device for good.

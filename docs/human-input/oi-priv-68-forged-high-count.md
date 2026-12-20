@@ -1,10 +1,10 @@
 # Question for the principal: OI-PRIV-68, a forged high count can stop a person's moves from retiring their old device
 
-**Status:** ANSWERED 2026-11-26: option B, recommendation accepted (the principal). Originally DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-26: option B, recommendation accepted ([the principal](../GLOSSARY.md#the-principal)). Originally DRAFT, not sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** #1085
 
-**From:** NeurOne Software Engineering (`OI-PRIV-68` in `docs/status/pending-decisions.md`; found 2026-11-25 while building the device's catch-up, `SWR-MG-35`)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-PRIV-68` in `docs/status/pending-decisions.md`; found 2026-11-25 while building the device's catch-up, `SWR-MG-35`)
 
 **To:** the principal (the Privacy Lead and a cryptography reviewer may advise)
 
@@ -44,7 +44,7 @@ that is real?**
   highest count that verifies among everything in a page, so it works whether the server keeps one notice per key id
   or several.
 - **The server's store is not built.** Nothing has to be undone.
-- **What each notice carries today:** key id, count, signature (`NP-SW-PORTAL-API-001` §6a). The key id is the SHA-256
+- **What each notice carries today:** key id, count, signature (`NP-SW-PORTAL-API-001` §6a). The key id is the [SHA-256](../GLOSSARY.md#sha-256)
   of the person's current-device public key. The public key itself is not sent.
 
 ## 3. Options

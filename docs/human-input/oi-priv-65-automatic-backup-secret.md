@@ -1,8 +1,8 @@
 # Principal decision for review: OI-PRIV-65 (2), what the automatic backup keeps on the phone in place of the person's passphrase
 
-**Status:** ANSWERED 2026-11-24 by the principal: **option B** (section 4). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-24 by [the principal](../GLOSSARY.md#the-principal): **option B** (section 4). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
-**From:** NeurOne Software Engineering (`OI-PRIV-65` (2) in `docs/status/pending-decisions.md`; `NP-PRIV-ANALYSIS-007` Finding L21)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-PRIV-65` (2) in `docs/status/pending-decisions.md`; `NP-PRIV-ANALYSIS-007` Finding L21)
 
 **To:** The principal
 
@@ -12,7 +12,7 @@
 
 ## 1. What is known
 
-**What is stored.** When the person turns on "keep backing up" while making a health-data backup, `ScheduledBackup.turnOn` keeps the secret the backup was made under, so later runs need no one to type it: `np.backup.auto-secret` holds `<method>:<hex>` (`BundleSecret.toStoredText`, `common/core/.../data/BundleKey.kt`). For a recovery code the hex is the code's 256 random bits. **For a passphrase it is the passphrase itself** (its NFKC bytes). The value sits in the sealed per-install store under the device-only data key (`SWR-MG-06`), is never put in a bundle or moved, and is destroyed by turning the backup off and by the clear (`NP-SW-001` Rev 92, `SWR-MG-03`).
+**What is stored.** When the person turns on "keep backing up" while making a health-data backup, `ScheduledBackup.turnOn` keeps the secret the backup was made under, so later runs need no one to type it: `np.backup.auto-secret` holds `<method>:<hex>` (`BundleSecret.toStoredText`, `common/core/.../data/BundleKey.kt`). For a recovery code the hex is the code's 256 random bits. **For a passphrase it is the passphrase itself** (its [NFKC](../GLOSSARY.md#nfkc) bytes). The value sits in the sealed per-install store under the device-only data key (`SWR-MG-06`), is never put in a bundle or moved, and is destroyed by turning the backup off and by the clear (`NP-SW-001` Rev 92, `SWR-MG-03`).
 
 **Why the passphrase is the case that matters.** A recovery code is used for nothing else. A passphrase is chosen by a person and is often reused elsewhere, so anyone who opens the sealed store (a memory-disclosure defect, a crash dump, malware running as the person, or an unsealed run, `OI-PRIV-61`) learns a secret that may open the person's other accounts, not only this backup. A key derived from it would open this backup and nothing else.
 
@@ -27,7 +27,7 @@
 
 **Q1. What does the automatic backup keep?**
 - **A. Leave it: the passphrase, sealed, as built, and record the exposure.** Cost: a disclosure of the sealed store discloses a secret that may be reused. `OI-PRIV-61` still has to keep it out of an unsealed run either way.
-- **B. A derived key, sealed, with one salt for all automatic bundles.** At turn-on the core derives the key from the passphrase under a fresh salt; a new core operation seals that kept key under the data key and opens it back into a handle; the automatic backup and its recordings set reuse that salt. Cost: amends `SWR-MG-32` (b) rule 3 to allow a *sealed* export (never bytes or hex) for this one purpose; every automatic bundle then shares one key and one salt, so the backup place can tell they come from the same secret (it already can, from the folder), and a nonce is still fresh each time (AES-GCM with random 96-bit nonces is not near its limit at one bundle a day). No bundle format change, and restore is unchanged.
+- **B. A derived key, sealed, with one salt for all automatic bundles.** At turn-on the core derives the key from the passphrase under a fresh salt; a new core operation seals that kept key under the data key and opens it back into a handle; the automatic backup and its recordings set reuse that salt. Cost: amends `SWR-MG-32` (b) rule 3 to allow a *sealed* export (never bytes or hex) for this one purpose; every automatic bundle then shares one key and one salt, so the backup place can tell they come from the same secret (it already can, from the folder), and a nonce is still fresh each time ([AES-GCM](../GLOSSARY.md#gcm) with random 96-bit nonces is not near its limit at one bundle a day). No bundle format change, and restore is unchanged.
 - **C. A random backup key wrapped under the passphrase-derived key in the bundle header.** Only the random key is kept, sealed. Cost: a format change (the header carries the wrapped key), the restore flow unwraps first, and every host that opens bundles changes.
 - **D. Stop keeping a passphrase: the automatic backup runs only under a recovery code.** A person who chose a passphrase is asked to make a code for the automatic backup, or types the passphrase when a backup is due. Cost: a screen change, and the automatic backup no longer runs unattended for passphrase users.
 

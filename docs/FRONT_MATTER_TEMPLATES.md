@@ -58,7 +58,7 @@ name is added to that list in the change that introduces it.
 
 ### 1. QMS Procedure
 
-For: QMS manual, CAPA, design controls, risk management plan, software development plan.
+For: [QMS](GLOSSARY.md#qms) manual, [CAPA](GLOSSARY.md#capa), design controls, risk management plan, software development plan.
 
 Additional fields after base:
 
@@ -96,7 +96,7 @@ Additional fields after base:
 
 ### 4. Analysis / Audit / FMEA
 
-For: Privacy analysis, app audit, FMEA, traceability matrix.
+For: Privacy analysis, app audit, [FMEA](GLOSSARY.md#fmea), traceability matrix.
 
 Additional fields after base:
 
@@ -108,7 +108,7 @@ Additional fields after base:
 
 ### 5. Legal / Compliance / Privacy
 
-For: BAA template, POA procedure, breach response plan, privacy notice, telemetry policy, anonymisation spec.
+For: [BAA](GLOSSARY.md#baa) template, POA procedure, breach response plan, privacy notice, telemetry policy, anonymisation spec.
 
 Additional fields after base:
 
@@ -122,7 +122,7 @@ Additional fields after base:
 
 ### 6. Regulatory
 
-For: 510(k) pre-submission, regulatory opinion briefs.
+For: [510(k)](GLOSSARY.md#510k) pre-submission, regulatory opinion briefs.
 
 Additional fields after base:
 
@@ -134,9 +134,9 @@ Additional fields after base:
 
 ### 7. Reference / Guide
 
-For: NPPS language reference, bibliography addendum, infrastructure guide, configuration reference.
+For: [NPPS](GLOSSARY.md#npps) language reference, bibliography addendum, infrastructure guide, configuration reference.
 
-No additional fields beyond base. Omit fields that are genuinely not applicable (e.g., IEC 62304 Class for a language reference).
+No additional fields beyond base. Omit fields that are genuinely not applicable (e.g., [IEC 62304](GLOSSARY.md#iec-62304) Class for a language reference).
 
 ---
 

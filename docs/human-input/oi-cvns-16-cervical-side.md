@@ -2,18 +2,18 @@
 
 **Status:** DRAFT, not sent. Drafted 2026-12-10 from `OI-CVNS-16`. It proposes no answer to Q1, which is Clinical's and
 Regulatory's, and recommends Q2 A and Q3 A on the engineering side (§5). **Nothing in this request changes any
-behaviour.** Not a controlled document; see `docs/human-input/README.md`.
+behaviour.** Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** none yet. Rule 7 of `docs/human-input/README.md` asks for one; the session that wrote this did not open
-one unasked. Related: [#847](https://github.com/stevehickman/NeuroPulse/issues/847), the open vagus nerve rulings
+one unasked. Related: [#847](https://github.com/stevehickman/NeuroPulse/issues/847), the open [vagus nerve](../GLOSSARY.md#cn-x) rulings
 (the auricular side, the cervical cardiac cutoff and its detection).
 
-**From:** NeurOne Firmware Engineering, with Software for the compiler (`OI-CVNS-16` in `NP-FW-CVNS-001` §14 and
+**From:** [NeurOne](../GLOSSARY.md#neurone) Firmware Engineering, with Software for the compiler (`OI-CVNS-16` in `NP-FW-CVNS-001` §14 and
 `docs/status/pending-decisions.md`; `UC-269`).
 
 **To:**
 - Clinical (lead) on Q1: which sides a block may stimulate, and whether the right side alone may run at all;
-- Regulatory on Q1, with Clinical, and on Q3: what the 510(k) argument can carry, since the predicate is unilateral and
+- Regulatory on Q1, with Clinical, and on Q3: what the [510(k)](../GLOSSARY.md#510k) argument can carry, since the predicate is unilateral and
   bilateral is argued as a difference;
 - Firmware, with Hardware for the drive, on Q2 and on what follows Q1: the grammar field, what an absent one means, and
   what refuses a side Q1 forbids.
@@ -23,7 +23,7 @@ reopen it, and a name, role and date for each answer.
 
 ## 1. The question
 
-A cervical VNS block has no field that chooses the side of the neck. The compiler writes the descriptor's side byte as
+A [cervical VNS](../GLOSSARY.md#tcvns) block has no field that chooses the side of the neck. The compiler writes the descriptor's side byte as
 the right side alone (`common/npps-core/src/compiler.rs:1522-1523`), which is what the byte always meant when nothing
 wrote it, and the hub maps that to unilateral right (`firmware/hub_control/modules/np_mod_cvns.c:256-261`). Nothing
 chose it (`UC-269`). Three things are undecided:
@@ -61,7 +61,7 @@ So the hub already carries all three choices. Only the language and the compiler
 - **FAI-CV01** applies both electrodes, over the left and right carotid sheath (`docs/np_fw_cvns_001.md:721`).
 - **`NP-REG-CVNS-001`** (Rev 6, baselined):
   - the predicate is gammaCore (K163334, K173323), which is unilateral; NeurOne offers both (`docs/np_reg_cvns_001.md:119`);
-  - Q-Sub Q2 asks FDA whether the bilateral option needs its own clinical study (`:159-163`);
+  - Q-Sub Q2 asks [FDA](../GLOSSARY.md#fda) whether the bilateral option needs its own clinical study (`:159-163`);
   - NeurOne's stated position cites clinical literature for bilateral stimulation at ≤ 2 mA, while its own evidence table
     lists that literature review as "Draft in progress" (`:195`);
   - it does not say which side the predicate's labelling names, or which side NeurOne's unilateral mode would use.
@@ -75,7 +75,7 @@ So the hub already carries all three choices. Only the language and the compiler
   cervical rows name no side (`:122`, `:137`).
 - **The auricular request** `oi-npps-vns-01-right-and-bilateral-side.md` records two cardiac remarks from its reading:
   - a stroke study stimulated the left ear only, for a stated cardiac reason (`:26`);
-  - a 2022 taVNS meta-analysis notes that right-sided stimulation more often caused bradycardia in animal studies, and
+  - a 2022 [taVNS](../GLOSSARY.md#tavns) meta-analysis notes that right-sided stimulation more often caused bradycardia in animal studies, and
     that cervical bilateral stimulation shows cardiovascular side effects (`:73-74`).
 
   Those sources were read for the ear. Nobody has checked them for the neck.
@@ -83,11 +83,11 @@ So the hub already carries all three choices. Only the language and the compiler
   rate change of more than 15 BPM within 5 s, ending at 40 BPM or above, is detected within 18 s of onset, and the
   enable line goes low within 100 ms of detection. Whether that is clinically adequate is asked separately (`OI-RISK2-09`,
   `oi-risk2-09-cvns-detection-adequacy.md`).
-- **Why implanted VNS is left-sided is not recorded here.** It is put to Clinical as Q1 (c), not stated as a finding.
+- **Why implanted [VNS](../GLOSSARY.md#vns) is left-sided is not recorded here.** It is put to Clinical as Q1 (c), not stated as a finding.
 
 ### 2.4 The drive and the enable line
 
-- **One enable line.** The safety MCU has a single cervical enable (`NP_EN_CVNS`). Whether one is enough is `OI-CVNS-09`
+- **One enable line.** The [safety MCU](../GLOSSARY.md#safety-mcu) has a single cervical enable (`NP_EN_CVNS`). Whether one is enough is `OI-CVNS-09`
   (`NP-FW-CVNS-001` §14.2).
 - **The drive topology is undecided:** one current source with a side selector, or two independent sources
   (`OI-CVNSHW-02`, `docs/np_hw_cvns_001.md:162-170`, `:328`). That document names the safety consequence of the first:
@@ -98,8 +98,8 @@ So the hub already carries all three choices. Only the language and the compiler
 
 ### 2.5 How much is live
 
-- **No cervical stimulation runs on any unit today.** Every unit is T1 until `OI-UPG-08`: the tier key is an all-zero
-  placeholder that fails closed, the safety MCU withholds the T2 enable lines, and the hub refuses a T2 protocol at load
+- **No cervical stimulation runs on any unit today.** Every unit is [T1](../GLOSSARY.md#t1) until `OI-UPG-08`: the tier key is an all-zero
+  placeholder that fails closed, the safety MCU withholds the [T2](../GLOSSARY.md#t2) enable lines, and the hub refuses a T2 protocol at load
   (`OI-UPG-01` in `docs/status/pending-decisions.md`; `CLAUDE.md` §1, §4.2).
 - **No unit has shipped.**
 

@@ -1,16 +1,16 @@
 # Question for the principal: OI-HLIM-17, is Antal 2017's "up to 60 min duration per day" a daily limit, or the scope of the review?
 
 **Status:** DRAFT, not sent. Drafted 2026-12-10 from `OI-HLIM-17` (raised 2026-11-13). Offers the repository's reading
-(Q1 A, scope only) for Clinical to confirm or overturn; proposes no limit and no figure. Not a controlled document; see
+(Q1 A, scope only) for Clinical to confirm or overturn; proposes no limit and no figure. Not a [controlled document](../GLOSSARY.md#controlled-document); see
 `docs/human-input/README.md`.
 
 **GitHub issue:** [#563](https://github.com/stevehickman/NeuroPulse/issues/563),
-[#569](https://github.com/stevehickman/NeuroPulse/issues/569) (both named by the open item).
+[#569](https://github.com/stevehickman/NeuroPulse/issues/569) (both named by the [open item](../GLOSSARY.md#open-item)).
 
-**From:** NeurOne Software Engineering (`OI-HLIM-17` in `docs/status/pending-decisions.md`; `docs/reference/health-limits.md`
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-HLIM-17` in `docs/status/pending-decisions.md`; `docs/reference/health-limits.md`
 §8.3 rows B4, B5 and B11).
 
-**To:** the principal, who decides, with:
+**To:** [the principal](../GLOSSARY.md#the-principal), who decides, with:
 - Clinical (a clinical reviewer; none is named) on Q1, the reading of the paper, and on Q3;
 - nobody else unless Q1 is B: Q2 is then the principal's, with Software and Firmware on what it costs.
 
@@ -25,8 +25,8 @@ states none, or the matter is unknown, there is none, and the reason given is th
 (`docs/reference/health-limits.md` §8.3, line 147; `docs/human-input/oi-hlim-01-rule-where-no-limit-exists.md`, the
 answer block).
 
-The safety review read for tDCS and tACS is Antal et al. 2017 (PMC5985830). It defines conventional low-intensity
-transcranial electrical stimulation as "<4 mA, up to 60 min duration per day" and says safety is established for it. If
+The safety review read for [tDCS](../GLOSSARY.md#tdcs) and [tACS](../GLOSSARY.md#tacs) is Antal et al. 2017 (PMC5985830). It defines conventional low-intensity
+[transcranial electrical stimulation](../GLOSSARY.md#tes) as "<4 mA, up to 60 min duration per day" and says safety is established for it. If
 that sentence states a limit, your rule adds a per-day limit for tDCS and tACS. If it only marks out what the review
 covered, your rule adds none. The survey read it the second way, so nothing was added (`health-limits.md:154`, row B4;
 `:161`, row B11).
@@ -59,14 +59,14 @@ From `CLAUDE.md` §3:
 
 | Modality | Tier | Current | Session length today |
 |----------|------|---------|----------------------|
-| BES / tACS | T1 | ≤ 1 mA | Not bounded; only the per-phase charge ceiling, which does not integrate over a session (`health-limits.md` row 4) |
+| [BES](../GLOSSARY.md#bes) / tACS | [T1](../GLOSSARY.md#t1) | ≤ 1 mA | Not bounded; only the per-phase [charge ceiling](../GLOSSARY.md#charge-ceiling), which does not integrate over a session (`health-limits.md` row 4) |
 | tDCS | T1 | 0.1 to 2 mA | Bounded only by the 150 mC/cm² per-session charge ceiling, which at a given current and pad area fixes the longest session; the pad area is provisional (`OI-CHARGE-07`) |
-| Clinical tACS | T2 | ≤ 4 mA | Not bounded, as BES / tACS |
-| HD-tDCS (4×1) | T2 | 0.1 to 2 mA (`health-limits.md` §4) | Per-session charge ceiling, not consistent with the declared electrode (`OI-CHARGE-06` Q2) |
+| Clinical tACS | [T2](../GLOSSARY.md#t2) | ≤ 4 mA | Not bounded, as BES / tACS |
+| [HD-tDCS](../GLOSSARY.md#hd-tdcs) (4×1) | T2 | 0.1 to 2 mA (`health-limits.md` §4) | Per-session charge ceiling, not consistent with the declared electrode (`OI-CHARGE-06` Q2) |
 
 - The device's currents are inside "<4 mA" except T2 clinical tACS commanded at exactly 4 mA. The device's bound is
   "≤ 4 mA"; the review's, as quoted, is "<4 mA".
-- Nothing counts sessions, charge or time across sessions, for any modality. The safety MCU's charge accumulator restarts
+- Nothing counts sessions, charge or time across sessions, for any modality. The [safety MCU](../GLOSSARY.md#safety-mcu)'s charge accumulator restarts
   at each session start (`health-limits.md` §2 finding 1).
 
 ### 2.3 What is built that a limit would use
@@ -78,14 +78,14 @@ From `CLAUDE.md` §3:
   `common/npps-core/src/zones.rs`, at the 120-minute advisory level (`UC-067`). It has no health basis and is never
   presented as a health limit (`OI-HLIM-01` Q1 B). It is per session and has one level for every modality.
 - **No per-day total is kept.** Your 2026-11-13 ruling places one, if ever adopted, in the app, from the person's session
-  history, which is UHDR (`OI-HLIM-01` Q3 A). The `limits` block already has `max_sessions_per_day` and three other
+  history, which is [UHDR](../GLOSSARY.md#uhdr) (`OI-HLIM-01` Q3 A). The `limits` block already has `max_sessions_per_day` and three other
   per-day fields; the validator parses them and checks none (`OI-HLIM-16`).
 
 ### 2.4 What a per-day total runs into
 
-- **No clock on the helmet.** It has no RTC backup (`CLAUDE.md` §2.3, §4.5), so it cannot tell that a day has passed
+- **No clock on the helmet.** It has no [RTC](../GLOSSARY.md#rtc) backup (`CLAUDE.md` §2.3, §4.5), so it cannot tell that a day has passed
   across a power cycle.
-- **Autonomous operation.** The helmet runs a protocol with no phone connected (`CLAUDE.md` §4.6; its run control is not
+- **[Autonomous operation](../GLOSSARY.md#autonomous).** The helmet runs a protocol with no phone connected (`CLAUDE.md` §4.6; its run control is not
   built, `OI-FWHUB-42`). The app hears of those sessions only at the next download.
 - **The helmet would keep totals too.** The user's 2026-12-03 answer to `OI-PRIV-83` Q3 says that when an absolute dose
   limit over a session or a day is checked, the check starts from the last known user's totals and adds every guest

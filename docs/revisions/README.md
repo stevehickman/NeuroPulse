@@ -49,6 +49,13 @@ text: **…**
 - `{date}` becomes the date assigned (the fragment's `date:`, else the merge date) in the same places: every `text:` of
   the fragment and anywhere in a bumped document, so a callout can be written `> **Rev {NP-FW-HUB-001 to} ({date}) — …**`
   and take the date its revision gets.
+- **Nowhere else.** A placeholder in any other file (a status log, a register, a reference page that is not the
+  document's own history) is never filled and stays literal: `UC-136` in `docs/status/unjustified-choices.md` read
+  "since `OI-FWHUB-48` ({date})" from #1297 (`8543a83b`) until it was found by reading. Write the date or the number
+  itself there. `check-revision-fragments` rule Q fails a PR that adds a placeholder, outside inline code and fenced
+  code, to a `docs/**.md` file its fragment does not bump (a token quoted in backticks describes the syntax and passes),
+  and one that adds, to a document it does bump, a revision token naming a document the fragment has no section for
+  (the assigner would stop at merge). The in-place pages are rule M's, where the edit goes in the fragment and is filled.
 - The PR does not edit a `**Revision:**` line, a history row, or a `Rev` cell in the DHF index. `check-revision-fragments`
   fails it if it does, or if a controlled document changes with no section naming it.
 - A new revision callout is written with a token, never a number (`check-revision-fragments` rule O): a number written by

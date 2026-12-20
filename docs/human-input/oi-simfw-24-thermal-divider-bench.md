@@ -2,10 +2,10 @@
 
 **Status:** DRAFT, not sent.
 
-**From:** a Claude Code session working for the principal (2026-11-11).
+**From:** a Claude Code session working for [the principal](../GLOSSARY.md#the-principal) (2026-11-11).
 
 **To:** the bench and
-first-article owner, with EE (hub schematic) and the safety MCU's owner. No addressee is named.
+first-article owner, with EE (hub schematic) and the [safety MCU](../GLOSSARY.md#safety-mcu)'s owner. No addressee is named.
 
 **GitHub issue:** [#826](https://github.com/stevehickman/NeuroPulse/issues/826)
 
@@ -18,15 +18,15 @@ first-article owner, with EE (hub schematic) and the safety MCU's owner. No addr
 > checked independently and holds: on the stated divider a true 25 °C is 2048 counts and read as 32 °C, and the old
 > table cut only below 670 counts, a true 66.9 °C. The table was therefore regenerated from the stated circuit (the first
 > row of §3), because at every count that only makes the interlock fire earlier: it now cuts above a true 61.0 °C and
-> re-arms at 55.0 °C, and no limit changed. The change is in a pull request that waits on the safety MCU owner's review
-> (IEC 62304 Class C) and on this bench. What the bench now settles is whether the circuit as built is the stated one
+> re-arms at 55.0 °C, and no limit changed. The change is in a [pull request](../GLOSSARY.md#pull-request) that waits on the safety MCU owner's review
+> ([IEC 62304](../GLOSSARY.md#iec-62304) Class C) and on this bench. What the bench now settles is whether the circuit as built is the stated one
 > (§2 item 1): if it is, the bench counts at 55 and 62 °C become the table's acceptance check; if not, the table is
 > regenerated from the measured circuit (the derivation and its inputs are beside `NTC_ADC[]` and in
 > `np_safety_config.h`). Detail: `OI-SIMFW-24` in `docs/np_sim_fw_001.md`.
 
 ## 1. What disagrees
 
-`np_thermal_interlock.c` says its table is for a 10 kohm NTC (B = 3950 K, R25 = 10 kohm) over a 10 kohm divider at 3.3 V,
+`np_thermal_interlock.c` says its table is for a 10 kohm [NTC](../GLOSSARY.md#ntc) (B = 3950 K, R25 = 10 kohm) over a 10 kohm divider at 3.3 V,
 12 bits. Computed from that statement, against what the table holds:
 
 | Temperature | Stated divider (counts) | Table (counts) |
@@ -46,7 +46,7 @@ Per sense channel (six today: five cranial, one hub; `OI-FMEA-06` may change the
 first article:
 
 1. **The circuit as built:** which leg the NTC is in, the series resistor's value and tolerance, the reference voltage at
-   the ADC, any filter capacitor or protection resistor on the node, and the NTC's part number with its R25, its B or
+   the [ADC](../GLOSSARY.md#adc), any filter capacitor or protection resistor on the node, and the NTC's part number with its R25, its B or
    resistance table, and its tolerance, from the datasheet.
 2. **Counts against temperature:** the raw count `np_hal_adc_read_channel()` returns with the sensor held at a reference
    thermometer's 25, 40, 55 (the re-arm), 62 (the cutoff) and 70 °C, and at the lowest temperature the device must

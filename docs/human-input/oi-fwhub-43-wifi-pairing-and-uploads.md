@@ -1,15 +1,15 @@
 # Question for the principal: OI-FWHUB-43, pairing and uploads over Wi-Fi
 
 **Status:** DRAFT, not sent. Drafted 2026-12-10, recommending an answer to each of Q1 to Q8 (§5) and asking EE to name
-the Wi-Fi part (Q9). Not a controlled document; see `docs/human-input/README.md`.
+the Wi-Fi part (Q9). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1406](https://github.com/stevehickman/NeuroPulse/issues/1406).
 
-**From:** NeurOne Firmware Engineering (`OI-FWHUB-43` in `docs/status/pending-decisions.md`; owning entry
-`NP-FW-HUB-001` §13). Drafted from the 2026-12-10 triage of open items.
+**From:** [NeurOne](../GLOSSARY.md#neurone) Firmware Engineering (`OI-FWHUB-43` in `docs/status/pending-decisions.md`; owning entry
+`NP-FW-HUB-001` §13). Drafted from the 2026-12-10 triage of [open items](../GLOSSARY.md#open-item).
 
 **To:**
-- the principal, on Q1 to Q8;
+- [the principal](../GLOSSARY.md#the-principal), on Q1 to Q8;
 - EE, on Q9 (the module and its processor);
 - the Privacy Lead, on Q2 and Q3, which decide what the hub tells a network and what it keeps about one;
 - Firmware and the App Lead, who build it once ruled.
@@ -19,9 +19,9 @@ reopen it, and a name, role and date for each answer.
 
 ## 1. The question
 
-You asked on 2026-12-01 that pairing and uploads work over any connection, not Bluetooth alone. The hub PCB carries a
-Wi-Fi 6 module (`docs/reference/hardware-detail.md` §4.1), but no firmware drives it, and the transport mailbox knows only
-Bluetooth LE and USB-C CDC (`NP-FW-HUB-001` §2.3, §2.5). The `OI-SIMFW-71` pairing and sessions run over the upload's byte
+You asked on 2026-12-01 that pairing and uploads work over any connection, not [Bluetooth](../GLOSSARY.md#bluetooth) alone. The hub [PCB](../GLOSSARY.md#pcb) carries a
+[Wi-Fi 6](../GLOSSARY.md#wi-fi-6) module (`docs/reference/hardware-detail.md` §4.1), but no firmware drives it, and the transport mailbox knows only
+[Bluetooth LE](../GLOSSARY.md#ble) and [USB-C CDC](../GLOSSARY.md#usb-cdc) (`NP-FW-HUB-001` §2.3, §2.5). The `OI-SIMFW-71` pairing and sessions run over the upload's byte
 stream, so a Wi-Fi stream would carry them unchanged once it exists.
 
 Plain form: **if the helmet talks Wi-Fi, how does it join a network, what does it say there, what does it keep, and
@@ -31,13 +31,13 @@ what may cross it?**
 
 - **No processor is named for the radio.** `NP-SIM-FW-001` §28 lists "BT 5.3 and Wi-Fi 6 module on the hub PCB; no
   firmware directory, and no processor named" (`OI-SIMFW-46`).
-- **No Wi-Fi path can be conformant yet.** `CLAUDE.md` §23 requires every transfer to be encrypted. As for USB-C, the
+- **No Wi-Fi path can be conformant yet.** `CLAUDE.md` §23 requires every transfer to be encrypted. As for [USB-C](../GLOSSARY.md#usb-c), the
   `OI-SIMFW-71` record layer would be the only protection, and it is not built.
 - **What is refused today:** a descriptor delivered other than over the challenged upload is refused (`REQ-FWHUB-97`), and
   a reset blob needs the encrypted BLE link (`REQ-FWHUB-102` (c)).
 - **NP-API-001's direct socket** (`ws://{device-ip}:9000`, §4.1) would ride on Wi-Fi or on the wired path of
   `OI-FWHUB-44`, carrying only the secure channel (`OI-PRIV-93`, option B). The cloud proxy is retired (`OI-PRIV-92`).
-- **Wired first.** USB-C is the default and puts no RF at the scalp; the antennas are in the control hub, not the headset
+- **Wired first.** USB-C is the default and puts no RF at the scalp; the antennas are in the [control hub](../GLOSSARY.md#control-hub), not the headset
   (`CLAUDE.md` §1, §4.1). `OI-FWHUB-44` offers a wired network path that keeps that default.
 
 ## 3. Questions
@@ -60,8 +60,8 @@ what may cross it?**
 **Q3. Where the network's name and password are kept, who sets and erases them.**
 
 They can locate a person, so they fail `CLAUDE.md` §5.1's defining test ("does this record tell us something about the
-person?"). But a station must read them to join with nobody present, which UHDR forbids.
-- **A. Keep them in the hub's device-readable store, set and erased only by the paired admin (the warranty owner), erased
+person?"). But a station must read them to join with nobody present, which [UHDR](../GLOSSARY.md#uhdr) forbids.
+- **A. Keep them in the hub's device-readable store, set and erased only by the paired admin (the [warranty owner](../GLOSSARY.md#warranty-owner)), erased
   by a factory reset, and record why they are not UHDR.** The record must name the exception explicitly; a change that
   lowers UHDR protection is yours alone (`REQ-PRES-09`).
 - **B. Treat them as UHDR, so the hub joins only while a person's presence opens them.** Wi-Fi then works only with that
@@ -72,7 +72,7 @@ person?"). But a station must read them to join with nobody present, which UHDR 
 accepts only the secure channel on one port. This matches the retired cloud proxy (`OI-PRIV-92`) and §5.1.
 
 **Q5. Encryption.** Confirm that no Wi-Fi path is enabled in any build until the `OI-SIMFW-71` channel carries it, with
-no exception of the kind recovery USB DFU has (`CLAUDE.md` §23).
+no exception of the kind recovery [USB DFU](../GLOSSARY.md#dfu) has (`CLAUDE.md` §23).
 
 **Q6. What Wi-Fi may carry before then.** Recommended: nothing. As built, a descriptor and a reset blob would be refused
 anyway (§2), so this costs nothing that works today.
@@ -84,12 +84,12 @@ the mailbox stays single.
 **Q8. Wi-Fi is RF from the hub, beside the wired-first default.**
 - **A. Off by default, turned on by the owner for an install, and off when not in use (recommended).**
 - **B. On by default.** Not recommended: it makes RF the default.
-- Whether the radio may stay on during stimulation or EEG is an EMC question for EE (`EMF-1` has never run, `CLAUDE.md`
+- Whether the radio may stay on during stimulation or [EEG](../GLOSSARY.md#eeg) is an [EMC](../GLOSSARY.md#emc) question for EE (`EMF-1` has never run, `CLAUDE.md`
   §4.3). The ruling may leave it to them.
 
 **Q9. (EE) Which Wi-Fi part, and which processor runs its stack?** A module with its own processor keeps the Wi-Fi stack
 off the RT1062 but adds its firmware as third-party software, and updating it is a firmware path (`CLAUDE.md` §23). A
-module hosted by the RT1062 puts the stack on the main processor. Either way, the record layer stays in the shared core
+module hosted by the RT1062 puts the stack on the [main processor](../GLOSSARY.md#main-processor). Either way, the record layer stays in the shared core
 (`CLAUDE.md` §22).
 
 ## 4. Who is affected

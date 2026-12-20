@@ -1,16 +1,16 @@
 # Question for the principal: OI-CONSENT-07, who holds the study-review signing key, how it rotates and how it reaches a build; and whether per-zone dose logs and session-time sequences may leave in an extract
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, not sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** none open. #338 held `OI-CONSENT-07` with its siblings and is closed; the session that wrote this did
 not open a new one unasked (rule 7 of `docs/human-input/README.md`).
 
-**From:** NeurOne Software Engineering (`OI-CONSENT-07` in `docs/status/pending-decisions.md`; `NP-SW-PORTAL-API-001`
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-CONSENT-07` in `docs/status/pending-decisions.md`; `NP-SW-PORTAL-API-001`
 §4, §4a, §7; finding M7 of `NP-PRIV-ANALYSIS-007`). Drafted 2026-12-10.
 
-**To:** the principal, with:
+**To:** [the principal](../GLOSSARY.md#the-principal), with:
 - the App Lead and Security on Q1 to Q3, the owners `NP-SW-PORTAL-API-001` §7 names;
-- a privacy adviser on Q4, as the open item asks.
+- a privacy adviser on Q4, as the [open item](../GLOSSARY.md#open-item) asks.
 
 **Response needed:** an option for each of Q1 to Q4 (§3), a short rationale (`CLAUDE.md` §18), anything that would reopen
 it, and a name, role and date.
@@ -25,7 +25,7 @@ form `NP-STUDY-DESCRIPTOR-V2` (`NP-SW-PORTAL-API-001` §4a). There is no key, so
 Two decisions stand between that and a working study channel:
 - **the key itself** (Q1 to Q3): who holds the private half, how it is changed, and how the public half reaches a build.
   §4 (a) already fixes that it is **pinned in the build** and never fetched over the channel it authenticates;
-- **two elements a study may ask for today** (Q4): per-zone PBM dose logs and sequences of session times.
+- **two elements a study may ask for today** (Q4): per-zone [PBM](../GLOSSARY.md#pbm) dose logs and sequences of session times.
 
 Plain form:
 - **Q1 to Q3:** whose signature makes every NeurOne app treat a study as reviewed, and how is that signature kept safe?
@@ -35,7 +35,7 @@ Plain form:
 
 ### 2.1 What the key can do
 
-- **An L3 person is in a study as soon as a descriptor is admitted.** A person with blanket consent receives a study as
+- **An L3 person is in a study as soon as a descriptor is admitted.** A person with [blanket consent](../GLOSSARY.md#blanket-consent) receives a study as
   an engagement notification: they are participating unless they opt out (`CLAUDE.md` §6.2, `REQ-CONSENT-11`). So whoever
   can sign a descriptor can enrol every L3 person in a study.
 - **The device still checks a descriptor.** Whatever the signature, `ConsentEngine.admit()` re-checks:
@@ -44,7 +44,7 @@ Plain form:
   - the elements no extract may carry (`REQ-CONSENT-09`).
   Suppression is a fixed device rule, not a descriptor field (`CLAUDE.md` §5.3). A forged descriptor is therefore
   bounded by those rules, not stopped by them.
-- **The form of the key is fixed.** Ed25519, as the raw 32-byte public key on every platform
+- **The form of the key is fixed.** [Ed25519](../GLOSSARY.md#ed25519), as the raw 32-byte public key on every platform
   (`Ed25519StudyDescriptorVerifier.fromBase64`, `NP-SW-PORTAL-API-001` §4a). A key that is absent, malformed or the wrong
   length gives no verifier, so a misconfigured build refuses everything.
 - **It is a different key from the protocol-signing keys** (`docs/human-input/oi-fwhub-48-protocol-signing-keys.md`) and
@@ -54,14 +54,14 @@ Plain form:
 ### 2.2 What `NP-SW-PORTAL-API-001` already decides
 
 - **§4 (a):** the verifying key ships with the app build, pinned, and may not be fetched over this channel.
-- **§4 (b):** the transport's own authentication (TLS, pinning) is not descriptor authentication. The signature is checked
+- **§4 (b):** the transport's own authentication ([TLS](../GLOSSARY.md#tls), pinning) is not descriptor authentication. The signature is checked
   on every payload, however it arrived.
 - **§7:** no endpoint or schema beyond the signing form, until §4 is settled.
 
 ### 2.3 The two elements (finding M7)
 
 - **The set no extract may carry.** `ConsentEngine.ELEMENTS_NO_EXTRACT_MAY_CARRY` holds:
-  - EEG waveforms, the PPG optical signal and the HRV time series (a recorded signal is one the person alone has; the
+  - [EEG](../GLOSSARY.md#eeg) waveforms, the [PPG](../GLOSSARY.md#ppg) optical signal and the [HRV](../GLOSSARY.md#hrv) time series (a recorded signal is one the person alone has; the
     `OI-PRIV-06` (5) ruling);
   - since 2026-12-01, the eye-state log and the closed-loop events, which `NP-FW-ANON-001` §3.2 already prohibited.
 - **Still permitted, and named by M7.**

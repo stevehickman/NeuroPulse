@@ -1,10 +1,10 @@
 # Question for the principal: OI-PRIV-111, the manual override of a warranty registration and its record
 
-**Status:** ANSWERED 2026-12-10 by the principal: every question has a ruling (§11), corrected the same day on Q1, Q2 and Q6 (§11d). The rulings replace §3 to §8's recommendations, which stay as the trail. Recorded in `NP-FW-EMMC-002` §A.4a (7). Parts still meet locked rules and wait on `OI-PRIV-112` (the owner key on an employee-entered registration), `OI-PRIV-113` (card details, a typed justification) and `OI-PRIV-114` (keeping a registration until the owner ends it). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-10 by [the principal](../GLOSSARY.md#the-principal): every question has a ruling (§11), corrected the same day on Q1, Q2 and Q6 (§11d). The rulings replace §3 to §8's recommendations, which stay as the trail. Recorded in `NP-FW-EMMC-002` §A.4a (7). Parts still meet locked rules and wait on `OI-PRIV-112` (the owner key on an employee-entered registration), `OI-PRIV-113` (card details, a typed justification) and `OI-PRIV-114` (keeping a registration until the owner ends it). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** none yet. Rule 7 asks for one; it is opened when the brief is sent.
 
-**From:** NeurOne Software Engineering (`OI-PRIV-111` in `docs/status/pending-decisions.md`, raised 2026-12-10 from the user's Q3″ (d) ruling on `OI-PRIV-110`)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-PRIV-111` in `docs/status/pending-decisions.md`, raised 2026-12-10 from the user's Q3″ (d) ruling on `OI-PRIV-110`)
 
 **To:** the principal for Q1 to Q3 and Q5's naming question. The Privacy Lead signs off the record (Q4 to Q6), which is the item's close condition. The service owner confirms which partner tiers authorize (Q1).
 
@@ -34,8 +34,8 @@ You ruled that an override exists and that a record is kept "that it was a manua
 
 What the documents already settle, and this brief does not reopen:
 
-- **Registering is the owner's act, from the owner's app, online only.** The call carries the hub's warranty token, the serial, the owner's identity and the owner's public key. Today the purchase transaction ID is checked against the sale record. The registry stores the purchase date and never the ID (`NP-FW-EMMC-002` §A.4a (1), (2), (4)) **[checked]**.
-- **A registration is the owner's consent to SHDR upload for that helmet** (`REQ-SHDR-08`, `CLAUDE.md` §6.0). A desk that registered for a person would consent in their place, which is `OI-SVC-10` point 3, still open (`docs/human-input/oi-svc-01-warranty-and-depot-terms.md` §0c) **[checked]**.
+- **Registering is the owner's act, from the owner's app, online only.** The call carries the hub's [warranty token](../GLOSSARY.md#warranty-token), the serial, the owner's identity and the owner's public key. Today the purchase transaction ID is checked against the sale record. The registry stores the purchase date and never the ID (`NP-FW-EMMC-002` §A.4a (1), (2), (4)) **[checked]**.
+- **A registration is the owner's consent to [SHDR](../GLOSSARY.md#shdr) upload for that helmet** (`REQ-SHDR-08`, `CLAUDE.md` §6.0). A desk that registered for a person would consent in their place, which is `OI-SVC-10` point 3, still open (`docs/human-input/oi-svc-01-warranty-and-depot-terms.md` §0c) **[checked]**.
 - **The sale side answers only whether an ID matches, and the date.** It learns nothing about who registered (Q3″ (b)) **[checked]**.
 - **No free text sits beside the owner's identity.** Every character column outside the claim notes is enumerated, or is one of the identity and purchase fields §A.4 lists (`REQ-WARR-02` (b)) **[checked]**. **The registry holds no time finer than a day** (`REQ-WARR-03`) **[checked]**.
 - **Ending a registration erases the owner's name, email and address at once.** The token, serial, dates and claims stay until `retain_until` (`REQ-WARR-08`) **[checked]**.
@@ -74,7 +74,7 @@ What the documents already settle, and this brief does not reopen:
 | | Option | Cost |
 |---|---|---|
 | **V-A** | **The person has the helmet and shows evidence of its sale.** Registering already needs the helmet, because the app reads the token from it. The evidence is a receipt, gift receipt, shipping document, invoice, order confirmation or reseller's confirmation that names this helmet's serial or a transaction ID. The employee checks that the evidence names this helmet. Where it carries an ID, the partner app asks the sale side and gets the same answer the registry would: match or not, spent or not, and the date. The person need not be the purchaser | Covers a clinic's staff, a gift and the owner who returns after an end. It does not stop a person who holds both the helmet and someone else's paperwork |
-| **V-B** | As V-A, plus **the person is the purchaser**: the name on the evidence matches a photo ID the employee inspects | Closer to your example of the clerk verifying the purchaser. It excludes every registrant who is not the purchaser, though the warranty owner is "not assumed to be the user" and may be a clinic (`CLAUDE.md` §6.0) **[checked]**. A clerk also inspects an identity document. Recording nothing about it is a rule the partner must follow, and the design cannot enforce it |
+| **V-B** | As V-A, plus **the person is the purchaser**: the name on the evidence matches a photo ID the employee inspects | Closer to your example of the clerk verifying the purchaser. It excludes every registrant who is not the purchaser, though the [warranty owner](../GLOSSARY.md#warranty-owner) is "not assumed to be the user" and may be a clinic (`CLAUDE.md` §6.0) **[checked]**. A clerk also inspects an identity document. Recording nothing about it is a rule the partner must follow, and the design cannot enforce it |
 
 **[proposal] V-A.** Your ruling says the clerk "might" verify the purchaser, which reads as an example, not a requirement **[assumed]**. If you meant a requirement, V-B is the option, and Q3 then needs its own answer.
 
@@ -165,7 +165,7 @@ For each of Q1 (M, W, V), Q2 (J), Q3 (G), Q4 (R), Q5 (the fields, and N) and Q6,
 
 > **The principal's words**, typed in the session that started this one and relayed here unchanged:
 >
-> "OI-PRIV-111: Q1: Every party (NeurOne or partner employee) using the warranty registration system will have a login
+> "OI-PRIV-111: Q1: Every party (NeurOne or partner employee) using the [warranty registration](../GLOSSARY.md#warranty-registration) system will have a login
 > (userid + password). The party must be logged in to process a warranty registration. NeurOne and partners can limit
 > which of their logins has override authority. If the party processing the registration has override authority, they may
 > override by simply selecting 'Override' as a choice and selecting/entering their reason for the override. Every party
@@ -211,7 +211,7 @@ part that meets it is not in force (`NP-FW-EMMC-002` §A.4a (7)).
     PCI DSS, which no NeurOne document addresses **[assumed]**, and none of it may reach the registry.
   - **The typed justification:** `REQ-WARR-02` (b) and (c) allow no free character column beside the owner's identity.
     Free text is kept only in `warranty_claim_notes`, behind its own role, because text about a stimulation device
-    collects health statements (GDPR Art. 9(1), Art. 5(1)(c)) **[checked]**. A typed reason on the registration row is
+    collects health statements ([GDPR](../GLOSSARY.md#gdpr) Art. 9(1), Art. 5(1)(c)) **[checked]**. A typed reason on the registration row is
     that hole. To decide: the list grows and the typed reason goes, or the typed reason lives apart from the identity as
     a claim note does, behind its own role.
 - **`OI-PRIV-114`, Q6: a registration kept until the warranty owner ends it.**
