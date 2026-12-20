@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 67
+**Revision:** 68
 
-**Date:** 2026-12-15
+**Date:** 2026-12-20
 
 **Status:** DRAFT
 
@@ -5080,3 +5080,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 65 | 2026-12-12 | NeurOne Software Engineering | **New §4.8.11: the SW-02 platform census falls from 124 to 120 because firmware/anon/ is removed with its seams (NP-FW-ANON-001 OI-ANON-07), not because they were driven; §5.1's listing drops the firmware/anon/ path.** |
 | 66 | 2026-12-14 | NeurOne Software Engineering | **§5.0.2: the declaration table gains `scripts/check-finite-volatile.ts`, run by `tooling-ci.yml` `finite-volatile` (sixty-three gates): `np_float_is_finite` still reads the float's bits through a `volatile`. It reads the source text, not the compiled code: LLVM 22 and later fold the plain bit test under `-ffast-math`, and the runner's clang 18 and gcc 13 do not, so no CI build can show the fold (`OI-SIMFW-31`).** |
 | 67 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 68 | 2026-12-20 | NeurOne Software Engineering | **The gate table adds `scripts/check-conflict-markers.ts` (`tooling-ci.yml` `section-refs`, population `<tree>`): no tracked file holds a merge-conflict marker. A line starting with exactly seven of the same marker character (`<`, `>`, or the diff3 vertical bar) and then a space or the line's end fails, except inside a Markdown code fence or a binary file. Raised by #1482, whose unresolved conflict block in `NP-ACC-PRIORITY-001` §8 passed every other gate (#1490 removed it).** |
