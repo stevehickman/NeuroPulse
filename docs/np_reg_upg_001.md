@@ -725,15 +725,18 @@ which was not read. **Built (device seam).** `firmware/bootloader/include/np_rpm
 `np_rpmb_key_unbuilt.c`, which always fails and wipes the buffer, so every image stays refused until the key source is
 decided.
 
+**Built:** the RPMB MAC, HMAC-SHA256 in `no_std` [Rust](GLOSSARY.md#rust) from `common/npps-boot`, linked into the bootloader
+(`OI-SW02-01`, the principal, 2026-12-10).
+
 **Decided, not built** (the principal, 2026-12-20, the brief §8; `OI-SW02-01`): the key source (Q1 A, derived on the RT1062
 through the DCP from a TRNG secret the unit burns into SW_GP2, bound to the eMMC CID); who programs a blank part after
-manufacture (Q2: the station now, a signed service authorisation later); the language of the [KDF](GLOSSARY.md#kdf) and the RPMB MAC (`no_std`
-[Rust](GLOSSARY.md#rust) from `common/npps-core`, with the DCP register access in C); and the floor's read and raise in the
+manufacture (Q2: the station now, a signed service authorisation later); the language of the [KDF](GLOSSARY.md#kdf) (`no_std`
+Rust from `common/npps-boot`, as the MAC, following `OI-SW02-01`; the DCP register access stays in C); and the floor's read and raise in the
 bootloader alone, which is what keeps the key from the application (the brief, §2.3: as built, the application still
 raises it through `np_ota_confirm_boot()`). `np_rpmb_key_get` stays the failing stub until these are built.
 
-**Not built, and not decided:** the three reference-manual checks option A needs, and who confirms them; the TRNG driver
-(`OI-SW02-03`) and a DCP and OCOTP driver; the signed service authorisation's key and its custody; the factory-side write
+**Not built, and not decided:** the three reference-manual checks option A needs, and who confirms them; a DCP and OCOTP driver (the TRNG driver is built:
+`OI-SW02-03`, closed 2026-12-03, `REQ-SW02-20`, `np_trng.c`); the signed service authorisation's key and its custody; the factory-side write
 of the first floor record in step 6 (the record format and the store are built, `REQ-SW02-16`,
 `np_rollback_rpmb_encode()`); the station, fixture and authorisation that let a unit enter the step; and secure boot and
 the debug-port lock (`OI-SEC-02`).
