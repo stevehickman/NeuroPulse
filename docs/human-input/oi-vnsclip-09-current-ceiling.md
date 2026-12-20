@@ -1,20 +1,20 @@
 # Clinical and risk question for review: OI-VNSCLIP-09, does the auricular VNS clip need a current ceiling?
 
-**Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#554](https://github.com/stevehickman/NeuroPulse/issues/554)
 
-**From:** NeurOne Software / Safety (`OI-VNSCLIP-09` in `docs/status/pending-decisions.md`; register rows `UC-072` (retired) and `UC-079`; GitHub #554 and #559)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software / Safety (`OI-VNSCLIP-09` in `docs/status/pending-decisions.md`; register rows `UC-072` (retired) and `UC-079`; GitHub #554 and #559)
 
 **To:** Clinical reviewer and Risk reviewer (names to be assigned; the item's owner column reads "Clinical + Risk")
 
 **Response needed:** a ruling on each of Q1 to Q4, with rationale, the reviewer's name and role, and the date.
 
-**Related:** `oi-vnsclip-08-frequency-ceiling.md` (the 25 Hz ceiling, answered by the principal on 2026-10-29). It asked the same question of the frequency, and its answer does not decide this one.
+**Related:** `oi-vnsclip-08-frequency-ceiling.md` (the 25 Hz ceiling, answered by [the principal](../GLOSSARY.md#the-principal) on 2026-10-29). It asked the same question of the frequency, and its answer does not decide this one.
 
 ## 1. The question
 
-The auricular VNS clip has a **40 mA current ceiling**. It is a stop-gap the principal set on 2026-10-08 in place
+The [auricular VNS](../GLOSSARY.md#tavns) clip has a **40 mA current ceiling**. It is a stop-gap the principal set on 2026-10-08 in place
 of a 2 mA ceiling that was removed, and it is derived only from the 40 µC/cm² per-phase charge limit. Does the clip
 need a current ceiling at all, and if so, in what quantity, at what level, and enforced where?
 
@@ -25,7 +25,7 @@ Plain form: what bad thing happens at 10 mA, 20 mA or 40 mA through this clip th
 `CLAUDE.md` §18 allows a figure to stand only if something fails without it and the failure is traceable. The 2 mA
 ceiling had no derivation and every stroke taVNS dose in the three papers read exceeds it, so it was removed (Rev
 67). The 40 mA figure that replaced it (Rev 68) is internal arithmetic, not a clinical, sensory, heating or cardiac
-limit. **Removing a safety control is an ISO 14971 decision (`CLAUDE.md` §18), and Risk has not yet recorded one.**
+limit. **Removing a safety control is an [ISO 14971](../GLOSSARY.md#iso-14971) decision (`CLAUDE.md` §18), and Risk has not yet recorded one.**
 
 ## 3. What the device does today
 
@@ -33,7 +33,7 @@ limit. **Removing a safety control is an ISO 14971 decision (`CLAUDE.md` §18), 
 |---|---|
 | Current ceiling | 40 mA: 40 µC/cm² × 0.5 cm² ÷ 500 µs, the strictest current the per-phase limit permits at any allowed pulse width (`UC-079`) |
 | The pad area behind it | 0.5 cm², **provisional and unmeasured** (`UC-006`). The figure scales with the real area; a smaller pad lowers it in proportion |
-| Safety MCU | enforces only the 40 µC/cm² per-phase charge limit. It has no current, frequency or duty term |
+| [Safety MCU](../GLOSSARY.md#safety-mcu) | enforces only the 40 µC/cm² per-phase charge limit. It has no current, frequency or duty term |
 | At 250 µs on that pad | the charge limit alone would permit about 80 mA, and at 50 µs about 400 mA, so 40 mA is the one figure that holds at every authored width |
 | App-side zone model | advisory and placeholder (`UC-073` to `UC-077`): it refuses a danger-zone protocol at compile time and asks for an acknowledgement in the caution zone, through RMS and mean current density, not through peak current |
 | Cardiac interlock | none on the auricular clip |
@@ -41,7 +41,7 @@ limit. **Removing a safety control is an ISO 14971 decision (`CLAUDE.md` §18), 
 
 ## 4. What is known
 
-**Doses in the stroke taVNS studies** (as recorded in the open item)
+**Doses in the stroke taVNS studies** (as recorded in the [open item](../GLOSSARY.md#open-item))
 - Capone 2017: individual levels spanned 1.2 to 9.0 mA for real stimulation, titrated "above the detection
   threshold and below the pain threshold"; the means read were 2.5 to 3.2 mA.
 - Chang 2021: 0.1 to 5.0 mA set just below pain threshold, mean tolerated 4.5 mA.

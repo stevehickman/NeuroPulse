@@ -4,9 +4,9 @@
 
 **Document:** NP-PWRSRC-001
 
-**Revision:** 7
+**Revision:** 8
 
-**Date:** 2026-12-12
+**Date:** 2026-12-15
 
 **Status:** DRAFT — design study; not a tooling, firmware or release baseline. Every numeric value is derived from the cited specifications, from the authored protocol library, or from the two committed scripts named in §1; none is measured. **Modifies no locked section.** CLAUDE.md §2 (charger policy) and §4 (power table) are read, quoted and analysed but not edited — §12 and §13 say what they would have to become and route the change to the principal.
 
@@ -16,7 +16,7 @@
 
 **Approved By:** — (pending design review)
 
-**References:** CLAUDE.md §1 (founding principles — wired-first USB-C, Autonomous operation), §2 (configurations, retail unlocked, charger policy LOCKED), §3 (modality stack), §4 (safety architecture, EMF shielding, power table), §5 (UHDR/SHDR); NP-PWR-BUDGET-001 Rev 3 (§3.2 aggregate thermal estimate, §3.3 export efficiency, §4.4 second-inlet assessment, §4.4.1 isolation, §4.4.4 what it does not do, D-4, OI-PWR-01…13); NP-SES-PWR-001 Rev 1 (§1 per-tile model, §2.1 the tile-count governor, §2.3 CW ceiling, §2.4 the CW+duty ambiguity, D-1, OI-SESPWR-01…06); NP-THERM-CFD-R1-001 Rev 1 (§2 Path-A rejection, §3 the inward-flux ceiling and R_face→core, §5 BN-boss export study, §5.3 findings, OI-R1-01…05); NP-THERM-CFD-001 (heat-source model, η_wp); NP-ENV-OPRANGE-001 (ambient/duty envelope); NP-ENV-001 (survival vs operating envelopes); NP-DT-001 Rev 2 (DI-REG-01 IEC 60601-1, DI-SAFE-08, DI-SAFE-13, VE-11); NP-HW-HEXTILE-001 Rev 8 (§4.3 V_f design targets, §9.1 overhead, §9.2 concurrency, R-4/R-5/R-6, OI-HEXTILE-02/06/09/20/21); NP-HW-HUB-001 Rev 5; NP-TOOL-HUB-001 Rev 1 (§3 F-02, HUB-MDR-04/05, FAI-HTOOL-02); NP-COST-001 Rev 2 (§2 A-1/A-2/A-3, §6, §8, OI-COST-01/05/10); NP-FW-BENCH-001 Rev 1 (head-presence gate); NP-FW-EMMC-002 Rev 2 (§G.2, §H — record-denominated windows, no wall clock); NP-RISK-003 / NP-RISK-004 (risk-row shape); NP-CONV-001 Rev 6 (§4 document identifiers, §8 a convention worth writing down is worth a script); `docs/reference/regulatory-strategy.md` (T1 wellness pathway); `scripts/check-pbm-power.ts`; `scripts/check-power-source-coverage.ts`
+**References:** [CLAUDE.md](../CLAUDE.md) §1 (founding principles — wired-first USB-C, Autonomous operation), §2 (configurations, retail unlocked, charger policy LOCKED), §3 (modality stack), §4 (safety architecture, EMF shielding, power table), §5 (UHDR/SHDR); [NP-PWR-BUDGET-001](np_pwr_budget_001.md) Rev 3 (§3.2 aggregate thermal estimate, §3.3 export efficiency, §4.4 second-inlet assessment, §4.4.1 isolation, §4.4.4 what it does not do, D-4, OI-PWR-01…13); [NP-SES-PWR-001](np_ses_pwr_001.md) Rev 1 (§1 per-tile model, §2.1 the tile-count governor, §2.3 CW ceiling, §2.4 the CW+duty ambiguity, D-1, OI-SESPWR-01…06); [NP-THERM-CFD-R1-001](np_therm_cfd_r1_001.md) Rev 1 (§2 Path-A rejection, §3 the inward-flux ceiling and R_face→core, §5 BN-boss export study, §5.3 findings, OI-R1-01…05); [NP-THERM-CFD-001](np_therm_cfd_001.md) (heat-source model, η_wp); [NP-ENV-OPRANGE-001](np_env_oprange_001.md) (ambient/duty envelope); [NP-ENV-001](np_env_001.md) (survival vs operating envelopes); [NP-DT-001](np_dt_001.md) Rev 2 (DI-REG-01 [IEC 60601-1](https://webstore.iec.ch/en/publication/67497), DI-SAFE-08, DI-SAFE-13, VE-11); [NP-HW-HEXTILE-001](np_hw_hextile_001.md) Rev 8 (§4.3 V_f design targets, §9.1 overhead, §9.2 concurrency, R-4/R-5/R-6, OI-HEXTILE-02/06/09/20/21); [NP-HW-HUB-001](np_hw_hub_001.md) Rev 5; [NP-TOOL-HUB-001](np_tool_hub_001.md) Rev 1 (§3 F-02, HUB-MDR-04/05, FAI-HTOOL-02); [NP-COST-001](np_cost_001.md) Rev 2 (§2 A-1/A-2/A-3, §6, §8, OI-COST-01/05/10); [NP-FW-BENCH-001](np_fw_bench_001.md) Rev 1 (head-presence gate); [NP-FW-EMMC-002](np_fw_emmc_002.md) Rev 2 (§G.2, §H — record-denominated windows, no wall clock); [NP-RISK-003](np_risk_003.md) / [NP-RISK-004](np_risk_004.md) (risk-row shape); [NP-CONV-001](np_conv_001.md) Rev 6 (§4 document identifiers, §8 a convention worth writing down is worth a script); [`docs/reference/regulatory-strategy.md`](reference/regulatory-strategy.md) (T1 wellness pathway); [`scripts/check-pbm-power.ts`](../scripts/check-pbm-power.ts); [`scripts/check-power-source-coverage.ts`](../scripts/check-power-source-coverage.ts)
 
 **Related Issues:** GitHub #440 (Rev 3, `OI-PWRSRC-13`)
 
@@ -32,15 +32,15 @@
 
 > **⚠ READ FIRST — three answers, before the analysis that produced them.**
 >
-> **1. The wall-plug path is premature for T1, and the margin is far wider than `NP-PWR-BUDGET-001` §4.4.4 states.** §4.4.4 argues it in tiles — the thermal ceiling (4–8) and the power ceiling (~6) are *"coincident"*, so relieving power moves the binding constraint to heat. Restated in the unit **D-4** says the argument must use, it stops being a limit and becomes a wall: **the sealed cavity supports 27.6–49.1 W of aggregate emitter power, and the existing 45 W brick already delivers 40 W of it** (§4.1). PD 240 W EPR would deliver 232 W — **4.7× to 8.4× the heat the assembly can reject**; an 1,800 W mains station, **36× to 65×**. No inlet, connector, brick or base station changes that, because the residual terminates in a cavity that cannot be ventilated without breaching the EMF shield. **§7.0 is the consequence: thermally achievable coverage is 2/23 under *every* candidate source — identical to today. Do not build a mains path for T1 PBM.**
+> **1. The wall-plug path is premature for [T1](GLOSSARY.md#t1), and the margin is far wider than `NP-PWR-BUDGET-001` §4.4.4 states.** §4.4.4 argues it in tiles — the thermal ceiling (4–8) and the power ceiling (~6) are *"coincident"*, so relieving power moves the binding constraint to heat. Restated in the unit **D-4** says the argument must use, it stops being a limit and becomes a wall: **the sealed cavity supports 27.6–49.1 W of aggregate emitter power, and the existing 45 W brick already delivers 40 W of it** (§4.1). PD 240 W [EPR](GLOSSARY.md#epr) would deliver 232 W — **4.7× to 8.4× the heat the assembly can reject**; an 1,800 W mains station, **36× to 65×**. No inlet, connector, brick or base station changes that, because the residual terminates in a cavity that cannot be ventilated without breaching the [EMF](GLOSSARY.md#emf) shield. **§7.0 is the consequence: thermally achievable coverage is 2/23 under *every* candidate source — identical to today. Do not build a mains path for T1 [PBM](GLOSSARY.md#pbm).**
 >
 > **2. The thermal-dose audit inverts the hazard, and it is the most valuable result here.** Nothing in the design bounds cumulative dose — every thermal control is a real-time reactive interlock, and a repo-wide search finds no CEM43 treatment on `main`. `scripts/check-thermal-dose.ts` supplies it. **The protocols a T1 device can run today are nowhere near harm: 3.5 × 10⁻⁶ CEM43 over a 108-session course** (§5.3), and back-to-back sessions are also a clean null (§5.4 — **which corrects an expectation held going in: repetition was flagged as a hidden hazard and the arithmetic says that was overstated; ambient matters ~8 orders of magnitude more**). **The exposure is created by cascading — `NP-SES-PWR-001` §4's own sanctioned remedy for insufficient power** — which holds the cavity at the interlock ceiling for hours: Vascular Baseline, 40 groups, 20.0 h, **292 CEM43**, with **13 of 20 cascaded protocols past the conservative reference line** (§5.5). *The accepted fix for insufficient power is what generates the thermal-injury exposure*, and the interlock cannot see it because it caps temperature and has no duration input.
 >
-> **3. The T1/T2 power gate is a sound mechanism resting on a premise §4 has invalidated.** It was decided against a ladder in which more watts unlocked 16, then 21, then 22 of 23 protocols. After the cavity ceiling **every rung unlocks the same two**, and the **thirteen** risky protocols are already reachable on a stock Home Standard with the brick in the box — they are risky by *duration at the ceiling*, not by draw. **Net protocols unlocked by a T2 mains accessory: zero. Price: NeurOne owning an IEC 60601-1 isolation barrier at the 510(k) tier with `VE-11` open, plus a $210–380 accessory whose failure ends a clinic session.** The direction's real objective — supervised-only protocols — is met in full by a **device-bound signed entitlement at $0.00 BOM** (§6.7), which can also express the duration and dose axes a supply cannot see. **`OI-PWRSRC-22`, principal.**
+> **3. The T1/T2 power gate is a sound mechanism resting on a premise §4 has invalidated.** It was decided against a ladder in which more watts unlocked 16, then 21, then 22 of 23 protocols. After the cavity ceiling **every rung unlocks the same two**, and the **thirteen** risky protocols are already reachable on a stock [Home Standard](GLOSSARY.md#home-standard) with the brick in the box — they are risky by *duration at the ceiling*, not by draw. **Net protocols unlocked by a [T2](GLOSSARY.md#t2) mains accessory: zero. Price: [NeurOne](GLOSSARY.md#neurone) owning an [IEC 60601-1](GLOSSARY.md#iec-60601-1) isolation barrier at the [510(k)](GLOSSARY.md#510k) tier with `VE-11` open, plus a $210–380 accessory whose failure ends a clinic session.** The direction's real objective — supervised-only protocols — is met in full by a **device-bound signed entitlement at $0.00 [BOM](GLOSSARY.md#bom)** (§6.7), which can also express the duration and dose axes a supply cannot see. **`OI-PWRSRC-22`, principal.**
 >
-> **What this study recommends.** Keep the T1 source set as it ships (§7); put any mains hardware in a **separate attached base station** presenting as a PD source, never in the head-worn assembly or the occipital-arch hub (§8); arbitrate in **hardware**, giving the safety MCU three small Class C elements — a latched `PWR_ADEQUATE`, a time-at-limit counter, an entitlement check (§16); denominate the governor in **`min(electrical, thermal, dose)`** over the summed contracts of sources presently supplying (§11); split the failure classes into **F1/F2/F3-a/F3-b/F4** with two prohibitions, so no buyer is sold a source that changes nothing and no F4 is presented as purchasable (§12); and keep **information for safety on top of the interlocks, never instead of them** (§6.12). **Total T1 BOM delta: $0.00** (§17).
+> **What this study recommends.** Keep the T1 source set as it ships (§7); put any mains hardware in a **separate attached base station** presenting as a PD source, never in the head-worn assembly or the occipital-arch hub (§8); arbitrate in **hardware**, giving the [safety MCU](GLOSSARY.md#safety-mcu) three small Class C elements — a latched `PWR_ADEQUATE`, a time-at-limit counter, an entitlement check (§16); denominate the governor in **`min(electrical, thermal, dose)`** over the summed contracts of sources presently supplying (§11); split the failure classes into **F1/F2/F3-a/F3-b/F4** with two prohibitions, so no buyer is sold a source that changes nothing and no F4 is presented as purchasable (§12); and keep **information for safety on top of the interlocks, never instead of them** (§6.12). **Total T1 BOM delta: $0.00** (§17).
 >
-> **What it does not do.** It does not set a price, edit any locked section, resolve `OI-PWR-11`, or size TMS. It records where each of those blocks.
+> **What it does not do.** It does not set a price, edit any locked section, resolve `OI-PWR-11`, or size [TMS](GLOSSARY.md#tms). It records where each of those blocks.
 
 ---
 
@@ -68,7 +68,7 @@ is one demand model and both read it. `check-pbm-power.ts`'s own output is byte-
 | `OI-SESPWR-03` | `frequency: 0Hz` with `duty_cycle:` is undefined and worth **4×** on six of 23 protocols. §3.3 states exactly which conclusions survive it and which do not. |
 
 **A fourth, specific to §4 and §5:** the aggregate thermal model is `NP-PWR-BUDGET-001` §3.2's
-first-order lumped estimate off a single-cell CFD that was built with adiabatic side walls and was
+first-order lumped estimate off a single-cell [CFD](GLOSSARY.md#cfd) that was built with adiabatic side walls and was
 never intended to answer the aggregate question. `OI-PWR-01`'s verification-grade multi-tile CFD has
 not been run, and `OI-PWR-08` bounds the model's validity to roughly N ≤ 8 tiles. §4.1 states where
 that bound bites and why the conclusion is nonetheless robust to it.
@@ -120,7 +120,7 @@ Three differences:
 > A statement about `main` needs its commit named, and needs re-checking before the document lands.
 > Recorded as **`OI-PWRSRC-24`**.
 
-**What this changes, and what it does not.** The principal's framing — *the top figure is a
+**What this changes, and what it does not.** [The principal](GLOSSARY.md#the-principal)'s framing — *the top figure is a
 requirement, not a defect* — stands, and stands more strongly than the original text allowed: there
 is no bug to discount, and 1,775 W is a real demand a real protocol expresses.
 
@@ -133,7 +133,7 @@ recommendation against a mains path does not turn on which.
 | Budget | To emitters | **As supplied** | **As derived** |
 |---|---:|---:|---:|
 | R-10 today (45–50 W) | 40 W | 3 / 23 | **2 / 23** |
-| USB-C PD 100 W | 92 W | 5 / 23 | **4 / 23** |
+| [USB-C PD](GLOSSARY.md#usb-pd) 100 W | 92 W | 5 / 23 | **4 / 23** |
 | USB-C PD 240 W EPR | 232 W | 16 / 23 | 16 / 23 ✓ |
 | mains 500 W | 492 W | 21 / 23 | 21 / 23 ✓ |
 | mains 1,800 W | 1,792 W | 23 / 23 | **22 / 23** |
@@ -148,7 +148,7 @@ one that matters.
 > not electrical.** `clinical-09` is operator-scoped deliberately, as the one protocol in the library
 > that already resolves `NP-SES-PWR-001` §3's claim-integrity hazard correctly.
 
-**Consequence for the purchaser-facing work in §11:** any UI that promises "this source runs N of 23
+**Consequence for the purchaser-facing work in §11:** any [UI](GLOSSARY.md#ui) that promises "this source runs N of 23
 protocols" must be able to render *indeterminate* as a third state. A binary runnable/not-runnable
 display would have to lie about `clinical-09` under every source, including an unlimited one.
 
@@ -166,20 +166,20 @@ Re-deriving surfaced two rows the supplied table does not contain, and both are 
 - **A 500 W mains base station buys nothing over two USB-C PD 240 W EPR sinks.** Both reach 21/23.
   The entire incremental case for mains over dual-EPR-USB-C rests on **one protocol** —
   `Vascular Baseline` at 1,600 W — and that protocol is the same one `NP-SES-PWR-001` §2.3 flags as a
-  possible **R-4 CW breach** (80 % intensity CW implies ~322 mW/cm² against a 200 mW/cm² CW ceiling,
+  possible **R-4 [CW](GLOSSARY.md#cw) breach** (80 % intensity CW implies ~322 mW/cm² against a 200 mW/cm² CW ceiling,
   `OI-SESPWR-02`, unresolved). **The single protocol that justifies a wall plug may not be compliant
   as authored.** §6 does not resolve `OI-SESPWR-02` and does not size against `Vascular Baseline`
   until it is resolved.
 
 ### 2.4 Two corrections that are not about numbers
 
-**(a) `NP-PWR-BUDGET-001` and `NP-SES-PWR-001` are not registered in the DHF.** `NP-DHF-001` §5
-states: *"When a new controlled document is created, this index must be updated before the new
+**(a) `NP-PWR-BUDGET-001` and `NP-SES-PWR-001` are not registered in the [DHF](GLOSSARY.md#dhf).** `NP-DHF-001` §5
+states: *"When a new [controlled document](GLOSSARY.md#controlled-document) is created, this index must be updated before the new
 document is released."* Neither power study appears anywhere in `np_dhf_001.md` — zero occurrences of
 either serial. This study registers itself (§5.3, the hardware-specification index, not §5.4, which
 is Firmware Specifications and holds no analysis document). The two omissions are raised as
 `OI-PWRSRC-15` rather than backfilled here, because registering another author's document is an
-owner-signed QMS action, not an editorial one.
+owner-signed [QMS](GLOSSARY.md#qms) action, not an editorial one.
 
 **(b) The DHF revision header has drifted behind its own revision history, again.** The header and
 the §5.1 self-row read **Rev 39**; the §11 revision history carries rows **40** and **41** (PR #292,
@@ -216,7 +216,7 @@ existing 15 / 30 / 45 / 65 W ladder has exactly one live rung in protocol terms.
 
 ### 3.2 The single biggest step is free, and it is not a power decision
 
-**PD 240 W EPR takes coverage from 2/23 to 16/23 — a 70 % library, from one USB-C connector, on a
+**PD 240 W EPR takes coverage from 2/23 to 16/23 — a 70 % library, from one [USB-C](GLOSSARY.md#usb-c) connector, on a
 commodity brick, with Autonomous fully intact.** That is 14 of the 21 protocols any source can ever
 unlock, bought by a contract renegotiation and a connector already in the design.
 
@@ -365,10 +365,10 @@ treating it as general would be the mirror of the error it corrects:
 
 | Load | Heat path | Bound by |
 |---|---|---|
-| PBM tiles (T1-A, T1-C) | Sealed cavity residual + BN-boss export | **Heat.** 27.6–49.1 W. No source helps. |
-| 1170 nm laser + TEC (T2-D) | Own TEC and thermal path; η_wp 0.15–0.25 | Heat, on its own budget — `OI-PWR-05` |
-| **TMS coil drive (T2)** | Coil site, non-conductive CFRP window, outside the tile cavity | **Genuinely power-bound.** 15–400 W avg during a train (`NP-PWR-BUDGET-001` §4.1), and **no electrical specification exists anywhere** |
-| Hub electronics, fan, Helmholtz coils, EEG front end | Hub enclosure, externally ventilated | Small and fixed (~6–8 W) |
+| PBM tiles ([T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d), T1-C) | Sealed cavity residual + BN-boss export | **Heat.** 27.6–49.1 W. No source helps. |
+| 1170 nm laser + [TEC](GLOSSARY.md#tec) (T2-D) | Own TEC and thermal path; η_wp 0.15–0.25 | Heat, on its own budget — `OI-PWR-05` |
+| **TMS coil drive (T2)** | Coil site, non-conductive [CFRP](GLOSSARY.md#cfrp) window, outside the tile cavity | **Genuinely power-bound.** 15–400 W avg during a train (`NP-PWR-BUDGET-001` §4.1), and **no electrical specification exists anywhere** |
+| Hub electronics, fan, [Helmholtz coils](GLOSSARY.md#helmholtz-coil), [EEG](GLOSSARY.md#eeg) front end | Hub enclosure, externally ventilated | Small and fixed (~6–8 W) |
 
 > **If there is a real case for a source above 240 W anywhere in this programme, it is TMS, and it is
 > T2.** It is also unsizeable today: `OI-PWR-02` (is 0.1–0.5 T even the right field?) and `OI-PWR-03`
@@ -397,7 +397,7 @@ in advance whether it would inflict one, because it runs too long at too much ge
 ### 5.1 The gap, verified
 
 **Every thermal control in the design is a real-time reactive interlock.** The 42 °C face limit, the
-scalp-facing NTC at PD2 (Path B1), the 62 °C junction throttle and `SR-FAN-03`'s fan-loss derate all
+scalp-facing [NTC](GLOSSARY.md#ntc) at PD2 (Path B1), the 62 °C junction throttle and `SR-FAN-03`'s fan-loss derate all
 answer one question: *is the face too hot right now?*
 
 **Nothing answers: will this protocol, over its stated duration, accumulate a harmful dose?** And
@@ -505,7 +505,7 @@ same dose model over that:
 | **Memory Boost** | 8 | 4.0 | clamped from 53.9 °C | **52.8** |
 | Focus Prime | 10 | 3.3 | clamped from 43.8 °C | 32.5 |
 | Alpha Calm | 10 | 3.3 | clamped from 43.7 °C | 32.0 |
-| ADHD Focus | 5 | 3.3 | clamped from 43.5 °C | 31.4 |
+| [ADHD](GLOSSARY.md#adhd) Focus | 5 | 3.3 | clamped from 43.5 °C | 31.4 |
 | Gamma Focus | 9 | 3.0 | clamped from 43.8 °C | 27.5 |
 | Deep Sleep | 4 | 3.0 | clamped from 43.2 °C | 25.2 |
 | *…12 more, 1.1 × 10⁻³ to 13.7* | | | | |
@@ -537,7 +537,7 @@ therefore what the device would actually deliver.
 **The consequence is not a safety one. It is an efficacy one, and it has not been stated anywhere:**
 
 > **A protocol whose implied face temperature exceeds 42 °C does not overheat the user. It runs
-> throttled — which means it does not deliver the irradiance it was authored at, and therefore does
+> throttled — which means it does not deliver the [irradiance](GLOSSARY.md#irradiance) it was authored at, and therefore does
 > not deliver the dose its evidence base specifies.** The interlock converts a thermal-safety problem
 > into a **silent under-dosing** problem, and `NP-PWR-BUDGET-001` §3.4 records the attached lesson in
 > the programme's own words: *"under-dosing, not mechanism failure, explains most nulls."*
@@ -602,7 +602,7 @@ operator-selected zone set, or a session begun at 38 °C ambient. So the check n
 
 | Element | Where | Class | Why |
 |---|---|---|---|
-| **Predicted-dose computation** at protocol admission — same model, same constants | Main processor, alongside the governor | **B** | It *permits* rather than *prevents*. Refusing to start is a fail-safe direction, and the Class C interlock remains behind it unchanged |
+| **Predicted-dose computation** at protocol admission — same model, same constants | [Main processor](GLOSSARY.md#main-processor), alongside the governor | **B** | It *permits* rather than *prevents*. Refusing to start is a fail-safe direction, and the Class C interlock remains behind it unchanged |
 | **The 42 °C interlock** | Safety MCU | **C** | Unchanged. Nothing in this section touches it |
 | **A cumulative time-at-limit counter**, incremented while the face NTC reads within 1 °C of the limit, with a per-session ceiling | Safety MCU | **C** | §5.5's failure mode is duration at the ceiling. **This is the only new Class C element, and it is a counter and a comparison** — the cheapest possible answer to the gap |
 
@@ -660,17 +660,17 @@ carries.** `clinical-03` is exactly that — ordinary `pbm_transcranial` on ordi
 
 > **Note 2026-09-23 (`NP-REG-UPG-001` Rev 2): the opening premise holds only for some T2 parts.**
 > *"A T1 helmet has no TMS coil and no 1170 nm laser"* is true of the unit as shipped. But **T2-D**
-> fits any socket, **cervical VNS** plugs into the hub accessory port, and the **qEEG cap** may reach
+> fits any socket, **[cervical VNS](GLOSSARY.md#tcvns)** plugs into the [hub accessory port](GLOSSARY.md#accessory-port), and the **[qEEG](GLOSSARY.md#qeeg) cap** may reach
 > the PAN (`NP-REG-UPG-001` §3.3). So for those three, "not there" is not enforcement. `OI-TACSDRV-06`
 > is now decided: a new unit, with no conversion and no piecemeal upgrade. That makes the missing gate
 > a requirement: **`REQ-UPG-01`**, under which a T1-identity unit never enables a T2 modality or
-> unlocks a T2 feature, and **`REQ-UPG-02`**, under which the tier identity is written once, at
+> unlocks a T2 feature, and **`REQ-UPG-02`**, under which the [tier identity](GLOSSARY.md#tier-identity) is written once, at
 > manufacture. The mechanism is D-9's device-bound signed entitlement, extended from F4 protocols to
 > modalities. The work also closes **`RISK-PWRSRC-10`**. Neither is implemented (`OI-UPG-01`). This
 > note changes no D-row.
 
 > **Note 2026-09-24 (`NP-REG-UPG-001` Rev 3 §7.7): the modality gate now exists in firmware, and is
-> not yet in force.** The safety MCU verifies a UID-bound Ed25519 tier record in OTP and withholds
+> not yet in force.** The safety MCU verifies a UID-bound [Ed25519](GLOSSARY.md#ed25519) tier record in [OTP](GLOSSARY.md#otp) and withholds
 > every T2 enable line unless the unit is a verified T2 (SW01-M10). The hub refuses a protocol naming a
 > T2 modality on such a unit as F4, and reads `NP_PROTO_FLAG_T2_TIER` nowhere. The image carries a
 > placeholder authority key, so every unit is T1 until `OI-UPG-08` closes. **This section's own case is
@@ -704,7 +704,7 @@ The stated justification is *"monitored by health professionals."* **The device 
 It can observe its own tier and configuration, and nothing else.
 
 - **A Pro device used unsupervised passes an F4 gate.** Nothing about owning T2 hardware implies a
-  clinician is in the room, and Pro Entry is a purchasable product.
+  clinician is in the room, and [Pro Entry](GLOSSARY.md#pro-entry) is a purchasable product.
 - **A supervised T1 user fails it.** A clinician with a Home Standard in front of them is blocked.
 
 **What in-tree narrows the gap, and what does not:**
@@ -712,7 +712,7 @@ It can observe its own tier and configuration, and nothing else.
 | Mechanism | Does it narrow the gap? |
 |---|---|
 | T2 service contract ($1,800/yr, CLAUDE.md §2) | **Weakly.** It evidences an institutional relationship at purchase; it says nothing about any given session |
-| Clinic warranty registration (CLAUDE.md §6 — the warranty owner may be a clinic) | **Weakly, and only at registration.** §6's own invariant is that a clinic registering warranty *"has NOT consented on behalf of any patient"* — the record deliberately does not bind a clinic to a session |
+| Clinic [warranty registration](GLOSSARY.md#warranty-registration) (CLAUDE.md §6 — the [warranty owner](GLOSSARY.md#warranty-owner) may be a clinic) | **Weakly, and only at registration.** §6's own invariant is that a clinic registering warranty *"has NOT consented on behalf of any patient"* — the record deliberately does not bind a clinic to a session |
 | Multi-patient dashboard, `anonymized session tag` (T2) | **Weakly.** Their presence implies a clinical deployment; neither is per-session evidence of supervision |
 | Anything per-session | **Nothing exists** |
 
@@ -732,7 +732,7 @@ for firmware to enforce, nothing for an app to bypass, no entitlement, no creden
 protocols it covers it is strictly better than any software scheme, and it costs nothing new.
 
 **Where it fails: power is not the risk axis.** Injury risk tracks local irradiance, thermal dose,
-duration and charge density. **Computed rather than asserted**, across the 22 protocols with
+duration and [charge density](GLOSSARY.md#charge-density). **Computed rather than asserted**, across the 22 protocols with
 determinate demand:
 
 | Relationship | Spearman ρ |
@@ -772,7 +772,7 @@ and by the dose proxy:
 **Three further limits, each independent of the correlation:**
 
 1. **It cannot express the tier splits that already exist.** `intensity_milliamps` 0–1 (T1) vs 0–4
-   (T2) and tDCS's 40 µC/cm² are **milliamp-scale** distinctions. A 4 mA protocol draws no more from
+   (T2) and [tDCS](GLOSSARY.md#tdcs)'s 40 µC/cm² are **milliamp-scale** distinctions. A 4 mA protocol draws no more from
    the wall than a 1 mA one in any way a supply could detect. **Any power-based scheme leaves the
    existing parameter split exactly as unenforced as it is today** (§6.1).
 2. **Thermal dose is orthogonal, and §5 proves it with numbers.** §5.5's worst case is a *cascaded*
@@ -807,8 +807,8 @@ tension in the brief.**
 
 The strongest form of the idea is a **proprietary, authenticated T2 power accessory** rather than a PD
 charger: then the gate is a **physical entitlement, like the TMS coil**, and enforcement really is
-hardware. Precedent exists — accessory authentication pass/fail is already an SHDR field, and the
-intranasal sleeve uses **optical code + pogo-pin resistive authentication, deliberately no NFC and no
+hardware. Precedent exists — accessory authentication pass/fail is already an [SHDR](GLOSSARY.md#shdr) field, and the
+intranasal sleeve uses **optical code + pogo-pin resistive authentication, deliberately no [NFC](GLOSSARY.md#nfc) and no
 RF**. That pattern is reusable as-is.
 
 **The §2 escape is available but weaker than it looks.** §2 governs *"chargers"*, and a T2 power
@@ -819,7 +819,7 @@ exactly the kind of move that needs a principal's signature rather than an engin
 
 **Weighed against a signed, device-bound entitlement over ordinary power** — the `NP-FW-BENCH-001`
 shape: an Ed25519 device-bound credential redeemed against a physical assertion, RAM-only, annunciated
-on a dedicated LED state that stealth mode cannot suppress, with an audit record:
+on a dedicated [LED](GLOSSARY.md#led) state that [stealth mode](GLOSSARY.md#stealth-mode) cannot suppress, with an audit record:
 
 | Axis | **Proprietary authenticated T2 supply** | **Signed device-bound entitlement** |
 |---|---|---|
@@ -857,13 +857,13 @@ on a dedicated LED state that stealth mode cannot suppress, with an audit record
 
 ### 6.9 What the split buys, and it is the resolution of the whole brief
 
-> **T1 stays on USB-C and keeps Autonomous operation. The high-draw, high-dose protocols become T2, where
+> **T1 stays on USB-C and keeps [Autonomous operation](GLOSSARY.md#autonomous). The high-draw, high-dose protocols become T2, where
 > mains power, a clinician and a 510(k) posture already exist.** The demand cliff does not have to be
 > met by one architecture, and §4's thermal finding does not have to be argued against a library that
 > was never going to run on a home device anyway.
 
 **And a commercial consequence that arrived from an unrelated direction.** CLAUDE.md §2.1a records
-**`OI-COST-08`**: with retail unlocked, Home Premium at $2,475–2,637 against Pro Entry at $4,999 makes
+**`OI-COST-08`**: with retail unlocked, [Home Premium](GLOSSARY.md#home-premium) at $2,475–2,637 against Pro Entry at $4,999 makes
 the two-tier structure *"one tier with a regulatory footnote."*
 
 > **Capability gating gives T2 a reason to exist beyond paperwork.** A protocol library a T1 device
@@ -931,7 +931,7 @@ CEM43 = 2 reference line, three above 40** (§5.5).
 ### 6.12 Information for safety — the duty transfer the split creates, and its correct rank
 
 Gating a protocol to T2 does not eliminate its hazard; **it transfers responsibility for that hazard
-from the device to a person.** ISO 14971 ranks that control class last for a reason, and IEC 62366
+from the device to a person.** [ISO 14971](GLOSSARY.md#iso-14971) ranks that control class last for a reason, and [IEC](GLOSSARY.md#iec) 62366
 makes it a usability obligation rather than a technical one.
 
 > **Binding rule: information for safety sits *on top of* the hardware interlocks, never instead of
@@ -946,7 +946,7 @@ Four channels, ranked by how much of the duty each can actually carry:
 | Channel | What it can carry | What it cannot |
 |---|---|---|
 | **Per-protocol clinician acknowledgement**, at first use of each gated protocol, naming the specific hazard — duration at the thermal ceiling, cumulative dose across a course, the charge-density limit | **The most of the four.** It is per-protocol, so it can state *this* protocol's hazard rather than a generic warning, and it creates a record | It is a click. It cannot make an unqualified user qualified |
-| **IFU + training**, at device commissioning | The systematic content: what the tier split means, what the interlocks do and do not bound, why a throttled protocol under-doses (§5.5.1) | Read once, at the moment of least context, by whoever unboxed it |
+| **[IFU](GLOSSARY.md#ifu) + training**, at device commissioning | The systematic content: what the tier split means, what the interlocks do and do not bound, why a throttled protocol under-doses (§5.5.1) | Read once, at the moment of least context, by whoever unboxed it |
 | **The $1,800/yr T2 service contract's annual calibration visit** (CLAUDE.md §2) | **The natural re-acknowledgement point, and it already exists** — an annual, funded, scheduled human touchpoint with the institution. Re-affirm the gated-protocol acknowledgements and deliver changed hazard information there | Annual granularity. It cannot reach a session |
 | **CLAUDE.md §6.1's plain-language decision-support document** | — | **This is the wrong channel and should not be used.** §6.1's document is scoped to *what a clinician can and cannot learn from the data, and the privacy implications per element*. It is a **consent** artefact addressed to a data subject. Loading thermal-hazard information into it would dilute a document whose value is that it answers exactly one question, and would address the wearer in their capacity as a data subject about a matter that has nothing to do with their data |
 
@@ -1037,7 +1037,7 @@ constant across a session.
 at the converter. `NP-PWR-BUDGET-001` §3.5 puts the emitter rail at **24 V**: a 20 V contract into it
 is a **boost**, a 48 V EPR contract is a **buck**. That is a topology change, plus a resize from ~40 W
 to ~232 W — **~19 W of converter loss inside the hub**, more than the entire current 6–8 W non-PBM
-overhead, in an enclosure that already holds a fan, a heatsink and the 22 F supercapacitor. Buck at
+overhead, in an enclosure that already holds a fan, a heatsink and the 22 F [supercapacitor](GLOSSARY.md#supercapacitor). Buck at
 48 V is on balance the better topology; **the point is that "the connector exists" is not "the power
 path exists", and the two were being conflated.** `OI-PWRSRC-09`.
 
@@ -1051,8 +1051,8 @@ to it."* They are not equivalent.
 | Location | Verdict | Why |
 |---|---|---|
 | **Head-worn assembly** | **Rejected** | Mass on the head, and a switched mains-derived converter inside the assembly whose **measured** EMF shielding is the primary technical claim |
-| **Control hub** | **Rejected** | `NP-TOOL-HUB-001` §2 places the hub PCB *at or immediately adjacent to the occipital arch* — **inside** that same assembly. The hub is not "off the head" in the sense this decision needs |
-| **Separate attached base station** | **Recommended (S-4)**, if mains is built at all | Keeps mains entry, the isolation barrier, the bulk converter and its heat entirely outside the shielded volume, and hands the helmet SELV DC exactly as a brick does |
+| **[Control hub](GLOSSARY.md#control-hub)** | **Rejected** | `NP-TOOL-HUB-001` §2 places the hub [PCB](GLOSSARY.md#pcb) *at or immediately adjacent to the occipital arch* — **inside** that same assembly. The hub is not "off the head" in the sense this decision needs |
+| **Separate attached base station** | **Recommended (S-4)**, if mains is built at all | Keeps mains entry, the isolation barrier, the bulk converter and its heat entirely outside the shielded volume, and hands the helmet [SELV](GLOSSARY.md#selv) DC exactly as a brick does |
 
 ### 8.1 The EMF argument is decisive, and it is not new
 
@@ -1068,14 +1068,14 @@ worse aggressor than a data port"*, and *"the claim is measured, so the qualific
 | Failure consequence | degraded shielding claim | degraded shielding claim **and** a mains-referenced fault current metres from the scalp |
 
 The base station gets this for free: outside every shielded layer, its emissions are an ordinary
-product-level EMC problem rather than a threat to the headline figure.
+product-level [EMC](GLOSSARY.md#emc) problem rather than a threat to the headline figure.
 
 ### 8.2 What the base station is
 
 Deliberately unremarkable: a **certified external medical-grade AC/DC** (mains in, SELV DC out, barrier
 inside a certified assembly); a **locking DC output connector** (§9.3); **ORing, inrush limiting and
 current telemetry**; and a **hub dock** reusing `NP-TOOL-HUB-001`'s mechanical vocabulary. It is an
-**accessory, not a BOM line** (§17), so it never touches a T1 configuration's gross margin — which
+**accessory, not a BOM line** (§17), so it never touches a T1 configuration's [gross margin](GLOSSARY.md#gm) — which
 matters, because all four are negative before it starts.
 
 ### 8.3 It can preserve Autonomous's mechanism, and that is a real choice
@@ -1130,8 +1130,8 @@ entitlement obtains a better one at zero BOM and zero regulatory surface.
 ### 9.3 Two findings §4.4.1 did not make, and the first is serious
 
 **(a) An ITE-grade charger is not a medical-grade one — and this is about the inlet that ships today.**
-A commodity USB-C PD brick is qualified to **IEC 62368-1**. The device it feeds has **conductive
-applied parts on skin** (tDCS, tACS, VNS), and `DI-REG-01` makes **IEC 60601-1** binding on the system.
+A commodity USB-C PD brick is qualified to **[IEC 62368-1](GLOSSARY.md#iec-62368-1)**. The device it feeds has **conductive
+applied parts on skin** (tDCS, [tACS](GLOSSARY.md#tacs), [VNS](GLOSSARY.md#vns)), and `DI-REG-01` makes **IEC 60601-1** binding on the system.
 60601-1's patient-leakage limits are substantially tighter than 62368-1's touch-current limits, and a
 medical device plus a non-medical supply is what 60601-1's ME-system provisions exist to govern.
 
@@ -1161,7 +1161,7 @@ CLAUDE.md §4 has no battery row; `NP-FW-EMMC-002` §H states the device has *"n
 > is a fail-safe-timing problem.
 
 The only stored energy is the **22 F supercapacitor**, and CLAUDE.md §4 specifies its purpose
-precisely: *"absorbs LED duty-cycle transients."* **It is not specified as a hold-up reserve, no
+precisely: *"absorbs LED [duty-cycle](GLOSSARY.md#duty-cycle) transients."* **It is not specified as a hold-up reserve, no
 hold-up requirement exists anywhere, and no controlled document gives its rail voltage or usable depth
 of discharge.**
 
@@ -1190,13 +1190,13 @@ The locked adjacent rule: a module insertion or removal stops any running protoc
 | Event | Behaviour | Rationale |
 |---|---|---|
 | **Source added mid-session** | Accept. Budget recomputed **upward at the next protocol boundary, never mid-stimulus** | An upward recompute mid-stimulus silently changes delivered irradiance inside a session the protocol did not declare |
-| **Redundant source removed, ≥1 remains** | Budget recomputed **downward immediately**. If the running protocol exceeds it: derate if the protocol declares derating admissible, else **halt without power cut** | Power is still present, so a clean halt is available. *Derating admissibility is the same per-protocol field `OI-SESPWR-04` requires for cascading, for the same reason: entrainment protocols must not be silently derated either* |
+| **Redundant source removed, ≥1 remains** | Budget recomputed **downward immediately**. If the running protocol exceeds it: derate if the protocol declares derating admissible, else **halt without power cut** | Power is still present, so a clean halt is available. *Derating admissibility is the same per-protocol field `OI-SESPWR-04` requires for cascading, for the same reason: [entrainment](GLOSSARY.md#entrainment) protocols must not be silently derated either* |
 | **Last source removed** | **Fault.** §10.1's hold-up path; fail-closed discharge of every stimulation output | Not a decision — the rails are collapsing |
 | **Source degrades in place** (bank sag, thermal foldback) | Continuous downward recompute | §7.2 — a bank's contract is not constant |
 
 ### 10.4 OR-ing and inrush
 
-**Ideal-diode ORing with autonomous FETs**, one per inlet — arbitration must complete without
+**Ideal-diode ORing with autonomous [FETs](GLOSSARY.md#fet)**, one per inlet — arbitration must complete without
 software, because §10.1 gives software no reliable window. **Priority: highest negotiated contract
 takes the load**, explicitly not "first plugged wins", which would make the budget depend on insertion
 order. **Inrush: a hot-swap controller per inlet with soft-start into the 22 F supercapacitor** — 22 F
@@ -1234,7 +1234,7 @@ well as an electrical one.
    audits read it through `scripts/pbm-model.ts`. The C header
    `firmware/hub_control/include/np_pbm_model.generated.h` is emitted from it and included by
    `np_pbm_power_gov.c`. `scripts/check-pbm-model.ts` (`tooling-ci.yml` `pbm-model`) fails CI if
-   the header disagrees with the JSON, or if any script binds a model constant to a literal. The
+   the header disagrees with the [JSON](GLOSSARY.md#json), or if any script binds a model constant to a literal. The
    risk was already real inside TypeScript: the non-PBM overhead was 8.0 in one audit and 7.0 in two
    others, and `FACE_LIMIT_C` and both CEM43 lines were declared twice. Every audit's output is
    byte-identical after the move. The 28 W interim thermal ceiling of item 3 is in the source as
@@ -1376,7 +1376,7 @@ rechargeable batteries, and this device has none** — nothing in the box charge
 | PD contract negotiated (V, A) | **SHDR** | Existing. Device capability |
 | Per-port lifetime insertion counter (unsigned, no timestamps) | **SHDR** | Matches the existing USB-C insertion counter |
 | Which source **types** the device has seen | **SHDR** | Device configuration — a purchase fact |
-| **Per-session source record** (which, when, how long) | **UHDR** | *"Session timestamps → UHDR"* is explicit. A per-source usage record with durations **is** a record of when a person used the device |
+| **Per-session source record** (which, when, how long) | **[UHDR](GLOSSARY.md#uhdr)** | *"Session timestamps → UHDR"* is explicit. A per-source usage record with durations **is** a record of when a person used the device |
 | **Per-source session count** (unsigned, no timestamps) | **UHDR — the finding** | §15.1 |
 | **Predicted or accumulated CEM43 per session** | **UHDR** | A cumulative injury-risk dose for a wearer is a health record about that person, on the same footing as PBM dose per zone, which §5 of CLAUDE.md already puts in UHDR |
 | Count of thermal-limit trips (unsigned, no timestamps) | **SHDR** | The device-session-count precedent exactly |
@@ -1426,8 +1426,8 @@ the redaction pattern needs no correlation work, while the raw value would.
 
 | Processor | Class | Can it see a rail? |
 |---|---|---|
-| i.MX RT1062 main | **B** | Negotiates PD, so it knows the contract. Owns the session runner and the governor |
-| STM32G071 safety MCU | **C**, bare-metal, ~1,600 lines / 9 modules | **Owns every stimulation enable GPIO and has no representation of available power** (`OI-PWR-13`) |
+| [i.MX RT1062](GLOSSARY.md#imx-rt1062) main | **B** | Negotiates PD, so it knows the contract. Owns the [session runner](GLOSSARY.md#session-runner) and the governor |
+| [STM32G071](GLOSSARY.md#stm32g071) safety MCU | **C**, bare-metal, ~1,600 lines / 9 modules | **Owns every stimulation enable [GPIO](GLOSSARY.md#gpio) and has no representation of available power** (`OI-PWR-13`) |
 
 **The tempting design puts arbitration in the safety MCU, and it is the wrong call.** PD contract
 negotiation is a **stateful protocol** with timers, retries and vendor quirks; putting it in a
@@ -1458,7 +1458,7 @@ deliberate re-enable path as any other safety fault.
 ## 17. Cost
 
 Costed against `NP-COST-001` Rev 2's own model — A-1 populations, A-2 full-L1, A-3 per-configuration
-BOM→COGS multipliers — so the figures compose with §2.1 rather than sitting beside it. **All four T1
+BOM→[COGS](GLOSSARY.md#cogs) multipliers — so the figures compose with §2.1 rather than sitting beside it. **All four T1
 configurations are gross-margin negative before this study starts**, so a new part is not a rounding
 error.
 
@@ -1487,7 +1487,7 @@ error.
 > anything. `OI-PWRSRC-18`.
 
 Estimated from part classes. **Order-of-magnitude engineering estimates on the same footing
-`NP-PWR-BUDGET-001` §4.1 gives its TMS energies — not quotes, and not design inputs until EE confirms:**
+`NP-PWR-BUDGET-001` §4.1 gives its TMS energies — not quotes, and not [design inputs](GLOSSARY.md#design-input) until EE confirms:**
 
 | Line | Estimate |
 |---|---:|
@@ -1503,19 +1503,19 @@ Estimated from part classes. **Order-of-magnitude engineering estimates on the s
 
 | Config | Multiplier | COGS delta | Retail | GM% now | With the part | **Movement** |
 |---|---:|---:|---:|---:|---:|---:|
-| Core — EEG only | 1.537 | +$10.76 | $449 | −23 % … −45 % | −26 % … −47 % | **−2.4 pt** |
-| Home Lite | 1.397 | +$9.78 | $599 | −50 % … −64 % | −51 % … −66 % | −1.6 pt |
+| [Core — EEG only](GLOSSARY.md#core--eeg-only) | 1.537 | +$10.76 | $449 | −23 % … −45 % | −26 % … −47 % | **−2.4 pt** |
+| [Home Lite](GLOSSARY.md#home-lite) | 1.397 | +$9.78 | $599 | −50 % … −64 % | −51 % … −66 % | −1.6 pt |
 | Home Standard ★ | 1.333 | +$9.33 | $849 | −41 % … −51 % | −42 % … −52 % | −1.1 pt |
 | Home Premium | 1.352 | +$9.46 | $1,199 | −7 % … −14 % | −8 % … −15 % | −0.8 pt |
 | Pro Entry | 1.639 | +$11.47 | $4,999 | +50 % … +52 % | +49.8 % … +51.8 % | −0.2 pt |
-| Pro Full | 1.745 | +$12.22 | $13,999 | +73 % | +72.5 % … +73.3 % | −0.1 pt |
+| [Pro Full](GLOSSARY.md#pro-full) | 1.745 | +$12.22 | $13,999 | +73 % | +72.5 % … +73.3 % | −0.1 pt |
 
 > **The cheapest configuration pays the most for the part, by a factor of twenty-four over Pro Full.**
 > Core carries the highest multiplier (1.537) *and* the lowest retail ($449), so a $7 part costs it
 > **2.4 gross-margin points.** That is the general shape of any part added to this line, and it is
 > worth stating because intuition runs the other way.
 
-Every figure inherits `NP-COST-001`'s floor status: term **U** excluded, `OI-COST-01` and `OI-COST-05`
+Every figure inherits `NP-COST-001`'s floor status: [term **U**](GLOSSARY.md#term-u) excluded, `OI-COST-01` and `OI-COST-05`
 open, `OI-COST-10` making `OI-HEXTILE-06` a precondition on any pricing action.
 
 ### 17.3 The base station and the entitlement, compared on cost
@@ -1526,7 +1526,7 @@ open, `OI-COST-10` making `OI-HEXTILE-06` a precondition on any pricing action.
 | DC cable + locking connector (or PD source stage) | $12 – 25 | — |
 | ORing / inrush / telemetry board | $18 – 35 | — |
 | Enclosure, dock, cosmetics | **not costed** — needs tooling volume, which needs `OI-PWR-11` | — |
-| **Unit cost, excl. enclosure and NRE** | **$210 – 380** | **$0.00** |
+| **Unit cost, excl. enclosure and [NRE](GLOSSARY.md#nre)** | **$210 – 380** | **$0.00** |
 | Regulatory surface added | **NeurOne owns a mains isolation barrier**, `VE-11` scope grows | **None** |
 | Ongoing | Service, spares, a failure mode that ends a clinic session | Key management |
 
@@ -1606,8 +1606,8 @@ itself the finding:
 | RISK-PWRSRC-01 | **None defined.** Needs a hold-up bench measurement that does not exist — `OI-PWRSRC-11` |
 | RISK-PWRSRC-02 | Extends `OI-PWR-01`'s CFD + a governor unit test against the committed demand model |
 | RISK-PWRSRC-03 | `scripts/check-thermal-dose.ts` in CI (flag-for-review) + THERM-1b bench once `OI-PWR-01` lands |
-| RISK-PWRSRC-04 | EMI bench with EMF-1, per `OI-PWR-12`. **Analysis is not admissible** — the claim is measured |
-| RISK-PWRSRC-05 | **None defined.** Needs an HFE formative on the purchase-time display |
+| RISK-PWRSRC-04 | [EMI](GLOSSARY.md#emi) bench with [EMF-1](GLOSSARY.md#emf-1), per `OI-PWR-12`. **Analysis is not admissible** — the claim is measured |
+| RISK-PWRSRC-05 | **None defined.** Needs an [HFE](GLOSSARY.md#hfe) formative on the purchase-time display |
 | RISK-PWRSRC-06 | Bench: hot-plug inrush into a charged and a discharged supercapacitor |
 | RISK-PWRSRC-07 | Bench: ramp a source down through the threshold; confirm one clean halt |
 | RISK-PWRSRC-08 | CI assertion that no SHDR writer takes a source argument — the `firmware/shdr/tests/` precedent |
@@ -1683,7 +1683,7 @@ reachability precedent behind D-14) · `NP-RISK-003` / `NP-RISK-004` (row and ve
 `app/web/src/lib/protocolValidator.ts` (`maxIntensityMilliamps` at scope `'global'`) · CLAUDE.md §1
 (wired-first USB-C, Autonomous, measured shielding, the two-tier structure §6.9 strengthens), §2 (charger
 policy LOCKED — §14; the margin-negative configurations §17 costs against; `OI-COST-08`), §3 (the 30 s
-tDCS ramp, the 40 µC/cm² limit, the sLORETA reachability rule), §4 (power table — §13; Layer 5; the
+tDCS ramp, the 40 µC/cm² limit, the [sLORETA](GLOSSARY.md#sloreta) reachability rule), §4 (power table — §13; Layer 5; the
 safety architecture §16 extends; no battery row), §5 (UHDR/SHDR — §15) ·
 `docs/reference/regulatory-strategy.md` · `scripts/check-pbm-power.ts` ·
 `scripts/check-power-source-coverage.ts` · `scripts/check-thermal-dose.ts`
@@ -1731,3 +1731,4 @@ safety architecture §16 extends; no battery row), §5 (UHDR/SHDR — §15) ·
 | 5 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 7 | 2026-12-12 | NeurOne Systems Engineering | **§20: the `OI-PWRSRC-24` row, closed. §2.1's correction note has said "Recorded as `OI-PWRSRC-24`" since Rev 1 and the table had no row; the row records that correction (1,775 W is a real demand, not a compiler artefact) and that nothing was left open.** `NP-CONV-001` `OI-CONV-11`. No figure changes. |
+| 8 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

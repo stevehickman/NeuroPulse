@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import life.neurone.core.cloudauth.AccountFamily
 import life.neurone.core.cloudauth.CloudService
+import life.neurone.core.cloudauth.TargetField
 import life.neurone.shared.AppServices
 import life.neurone.shared.cloud.CloudNotice
 import life.neurone.shared.cloud.CloudNoticeKind
@@ -107,6 +108,7 @@ fun CloudAccountsScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier
                 row = row,
                 enabled = busy == null,
                 onSignIn = { scope.launch { model.signIn(row.service) } },
+                onSignInAzure = { storageAccount -> scope.launch { model.signIn(row.service, storageAccount) } },
                 onSignOut = { scope.launch { model.signOut(row.service) } },
                 onSaveKeys = { id, secret, token -> scope.launch { model.addAwsKeys(id, secret, token) } },
                 onSaveLogin = { url, user, password -> scope.launch { model.addWebDavLogin(url, user, password) } },
@@ -122,6 +124,7 @@ private fun ServiceCard(
     row: CloudServiceRow,
     enabled: Boolean,
     onSignIn: () -> Unit,
+    onSignInAzure: (String) -> Unit,
     onSignOut: () -> Unit,
     onSaveKeys: (String, String, String?) -> Unit,
     onSaveLogin: (String, String, String) -> Unit,
@@ -130,6 +133,7 @@ private fun ServiceCard(
     val isAws = row.service.family == AccountFamily.AWS
     val isWebDav = row.service.family == AccountFamily.WEBDAV
     val isSas = row.service.family == AccountFamily.AZURE_SAS
+    val isAzure = row.service == CloudService.AZURE_BLOB // names its storage account before the browser opens (SWR-MG-30 (j))
     var enteringKeys by remember { mutableStateOf(false) }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
@@ -145,16 +149,18 @@ private fun ServiceCard(
                 ),
                 style = MaterialTheme.typography.bodySmall,
             )
+            row.storageAccount?.let { Text(stringResource(Res.string.cloud_azure_account_signed_in, it), style = MaterialTheme.typography.bodySmall) }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (row.configured) {
-                    if (!row.signedIn) {
+                    // While the Azure form is open its own Sign in is the one button that signs in.
+                    if (!row.signedIn && !(isAzure && enteringKeys)) {
                         if (isAws || isWebDav || isSas) {
                             Button(enabled = enabled, onClick = { enteringKeys = true }) {
                                 Text(stringResource(if (isAws) Res.string.cloud_button_add_keys else if (isSas) Res.string.cloud_button_add_sas else Res.string.cloud_button_add_login))
                             }
                         } else {
-                            Button(enabled = enabled, onClick = onSignIn) {
+                            Button(enabled = enabled, onClick = { if (isAzure) enteringKeys = true else onSignIn() }) {
                                 Text(stringResource(if (row.needsSignIn) Res.string.cloud_button_sign_in_again else Res.string.cloud_button_sign_in))
                             }
                         }
@@ -172,6 +178,17 @@ private fun ServiceCard(
                 Spacer(Modifier.height(8.dp))
                 val note = if (row.service == CloudService.GOOGLE_CLOUD_STORAGE) Res.string.cloud_scope_note_google_cloud_storage else Res.string.cloud_scope_note_azure_blob
                 Text(stringResource(note, stringResource(serviceName(narrower))), style = MaterialTheme.typography.bodySmall)
+            }
+            if (isAzure && enteringKeys && !row.signedIn) {
+                AzureAccountForm(
+                    enabled = enabled,
+                    initial = row.storageAccount.orEmpty(),
+                    onSignIn = { storageAccount ->
+                        onSignInAzure(storageAccount)
+                        enteringKeys = false
+                    },
+                    onCancel = { enteringKeys = false },
+                )
             }
             if (isSas && enteringKeys && !row.signedIn) {
                 AzureSasForm(
@@ -236,6 +253,30 @@ private fun AwsKeysForm(enabled: Boolean, onSave: (String, String, String?) -> U
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(enabled = enabled && accessKeyId.isNotBlank() && secret.isNotBlank(), onClick = { onSave(accessKeyId, secret, sessionToken.ifBlank { null }) }) {
             Text(stringResource(Res.string.cloud_button_save_keys))
+        }
+        OutlinedButton(onClick = onCancel) { Text(stringResource(Res.string.common_cancel)) }
+    }
+}
+
+/**
+ * The one storage account an Azure Blob sign-in asks Azure for (SWR-MG-30 (j)): signing in again starts from the name the account has.
+ * Sign in is offered only for a name of Azure's form (3 to 24 lowercase letters and digits), which is never changed to fit: a name typed
+ * in capitals is refused, not lowered.
+ */
+@Composable
+private fun AzureAccountForm(enabled: Boolean, initial: String, onSignIn: (String) -> Unit, onCancel: () -> Unit) {
+    var name by remember { mutableStateOf(initial) }
+    Spacer(Modifier.height(8.dp))
+    Text(stringResource(Res.string.cloud_azure_account_note), style = MaterialTheme.typography.bodySmall)
+    OutlinedTextField(
+        value = name, onValueChange = { name = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+        label = { Text(stringResource(Res.string.cloud_backup_field_storage_account)) },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+    )
+    Spacer(Modifier.height(8.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(enabled = enabled && TargetField.STORAGE_ACCOUNT.accepts(name.trim()), onClick = { onSignIn(name.trim()) }) {
+            Text(stringResource(Res.string.cloud_button_sign_in))
         }
         OutlinedButton(onClick = onCancel) { Text(stringResource(Res.string.common_cancel)) }
     }
@@ -316,5 +357,6 @@ private fun noticeText(notice: CloudNotice): String {
         CloudNoticeKind.LOGIN_INVALID -> stringResource(Res.string.cloud_notice_login_invalid)
         CloudNoticeKind.SAS_SAVED -> stringResource(Res.string.cloud_notice_sas_saved, name)
         CloudNoticeKind.SAS_INVALID -> stringResource(Res.string.cloud_notice_sas_invalid)
+        CloudNoticeKind.STORAGE_ACCOUNT_INVALID -> stringResource(Res.string.cloud_notice_storage_account_invalid)
     }
 }

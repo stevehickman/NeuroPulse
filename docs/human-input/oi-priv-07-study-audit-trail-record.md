@@ -1,10 +1,10 @@
 # Question for the principal: OI-PRIV-07, which record holds the study participation audit trail
 
-**Status:** ANSWERED 2026-11-20: Q1 A, Q2 A, Q3 A (the principal; recommendation accepted). Originally DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-20: Q1 A, Q2 A, Q3 A ([the principal](../GLOSSARY.md#the-principal); recommendation accepted). Originally DRAFT, not sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#887](https://github.com/stevehickman/NeuroPulse/issues/887)
 
-**From:** NeurOne Software Engineering (`OI-PRIV-07` in `docs/status/pending-decisions.md`; privacy review of `common/`, Finding 9, GitHub #885)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-PRIV-07` in `docs/status/pending-decisions.md`; privacy review of `common/`, Finding 9, GitHub #885)
 
 **To:** the principal
 
@@ -14,10 +14,10 @@
 
 Two locked sections disagree about one record.
 
-- **`CLAUDE.md` §5.3** (and `docs/reference/data-architecture-detail.md` §5.3, "Audit trail (SHDR)"): for each research extract, the study ID, the study descriptor hash, the transmission timestamp and the byte count *"are logged in SHDR"*.
-- **`CLAUDE.md` §5.1:** a record that tells us something about the person is UHDR, and *"when in doubt → UHDR"*.
+- **`CLAUDE.md` §5.3** (and `docs/reference/data-architecture-detail.md` §5.3, "Audit trail ([SHDR](../GLOSSARY.md#shdr))"): for each research extract, the study ID, the [study descriptor](../GLOSSARY.md#study-descriptor) hash, the transmission timestamp and the byte count *"are logged in SHDR"*.
+- **`CLAUDE.md` §5.1:** a record that tells us something about the person is [UHDR](../GLOSSARY.md#uhdr), and *"when in doubt → UHDR"*.
 
-SHDR (System Health Data Record) is linked to the device ID and the warranty token and is uploaded to the fleet database. A study ID resolves to a study in one of nine research areas (`ResearchCategory`: Alzheimer's and dementia, depression, PTSD, traumatic brain injury, sleep disorders, attention and ADHD, Parkinson's disease, healthy ageing, visual health). In SHDR, the audit trail tells the fleet database that the wearer of device X is in study Y, and on which day they left it.
+SHDR (System Health Data Record) is linked to the device ID and the [warranty token](../GLOSSARY.md#warranty-token) and is uploaded to the [fleet database](../GLOSSARY.md#fleet-database). A study ID resolves to a study in one of nine research areas (`ResearchCategory`: Alzheimer's and dementia, depression, [PTSD](../GLOSSARY.md#ptsd), [traumatic brain injury](../GLOSSARY.md#tbi), sleep disorders, attention and [ADHD](../GLOSSARY.md#adhd), Parkinson's disease, healthy ageing, visual health). In SHDR, the audit trail tells the fleet database that the wearer of device X is in study Y, and on which day they left it.
 
 Plain form: **is the study audit trail a fact about the device or a fact about the person?**
 
@@ -39,7 +39,7 @@ Each of these was searched on 2026-11-15 for `study`, `studyId`, `descriptor has
 - `StudyParticipationRecord` (`common/core/.../models/ConsentModels.kt`) holds `studyId`, `descriptorHash`, `enrolledOnDay`, `transmittedAtDay`, `extractBytes` and `withdrawnAtDay`. **Updated 2026-11-20:** the `OI-PRIV-06` work (closed 2026-11-19) replaced the record's "audit trail — SHDR-class, not UHDR" comment with one that says the enrolment and withdrawal days are the person's decisions, are not in §5.3's list, and that whether any of the record may leave the device as SHDR is this item. `ConsentStore.kt` still says "SHDR-class" in two places.
 - It is stored on the phone under `np.consent.study-participations`. That key is sealed at rest like every stored key (`docs/np_app_presence_001.md` §4), and it sits in the `consent` group of `common/npps/migration-keys.json`, so it travels with the person's consent state in a migration backup. **Only the label says SHDR. The handling is UHDR.**
 - `ConsentStore` already keeps a second list, `studyWithdrawals` (`np.consent.study-withdrawals`), commented "UHDR-class and kept apart from `studyParticipations`, which is SHDR-class". The withdrawal day is therefore held twice, once under each label.
-- The retiring SwiftUI app (`app/ios/NeurOne/Models/ConsentModels.swift`) has the same record with a full `Date` where the shared core stores a day. Its comment was changed the same way; `app/ios/NeurOne/Consent/ConsentStore.swift` still says "study audit trail written to SHDR" and "SHDR-class".
+- The retiring [SwiftUI](../GLOSSARY.md#swiftui) app (`app/ios/NeurOne/Models/ConsentModels.swift`) has the same record with a full `Date` where the shared core stores a day. Its comment was changed the same way; `app/ios/NeurOne/Consent/ConsentStore.swift` still says "study audit trail written to SHDR" and "SHDR-class".
 - **No record has ever described a real transmission.** No extractor exists. The record is written when an invitation is accepted, with the enrolment day and no transmission (`transmittedAtDay` null, 0 bytes) since `OI-PRIV-06` point 4 was fixed.
 
 ### 2.3 No gate would stop a study identifier entering SHDR
@@ -80,7 +80,7 @@ Each of these was searched on 2026-11-15 for `study`, `studyId`, `descriptor has
 - **B. SHDR, as §5.3 says.** The argument for it: a study ID is an administrative identifier NeurOne assigned. The record holds no measurement of anyone. It describes what the device did (sent N bytes under descriptor H). NeurOne already holds (study, device) in the research store (§2.6), so the log tells NeurOne nothing new. Study invitations are built from device ID and contact preferences with no UHDR, so being in a study is not a diagnosis.
   - *Cost:* the argument has to carry four points it does not carry today.
     1. §5.1's test asks what the record tells us, not whether NeurOne could learn it elsewhere. The fleet database has different readers (support, engineering, maintenance models) from the research store.
-    2. **The consent subject is wrong.** SHDR upload is consented by the warranty owner, who may be a clinic (`CLAUDE.md` §6.0). Under B a clinic's warranty consent uploads a patient's study membership.
+    2. **The consent subject is wrong.** SHDR upload is consented by the [warranty owner](../GLOSSARY.md#warranty-owner), who may be a clinic (`CLAUDE.md` §6.0). Under B a clinic's warranty consent uploads a patient's study membership.
     3. SHDR is per device. On a shared device the log mixes several wearers' studies, and "the user can inspect" would show one wearer the others'.
     4. The withdrawal day is a personal decision and cannot be argued to be device condition. B would need it removed from the record at least. So would the timestamp (§2.3).
   - B also needs §5.1 rule 1's positive demonstration written down, and a reason why this record differs from `failed_step` (§2.5).
@@ -94,14 +94,14 @@ Each of these was searched on 2026-11-15 for `study`, `studyId`, `descriptor has
 
 **Q3. Should the research store's key (study ID and device ID, §5.3 step 4) be reviewed under the same test?**
 
-- **A. Yes, raise an open item.** The research store holds the same link this brief is about. Whether it can be joined to SHDR depends on what "device ID" means there. Cost: a further review, and possibly a change to the locked §5.3 flow.
+- **A. Yes, raise an [open item](../GLOSSARY.md#open-item).** The research store holds the same link this brief is about. Whether it can be joined to SHDR depends on what "device ID" means there. Cost: a further review, and possibly a change to the locked §5.3 flow.
 - **B. No, it is accepted.** The research store is where the consented extract is meant to be, the person consented to that study, and the link is inherent in receiving an extract. Cost: the statement "no linkage table exists" then needs wording that says what is and is not linked.
 
 ## 4. What NeurOne loses under Q1 option A
 
 - **Its own device-reported record that an extract was sent.** The fleet database would not show which devices sent what.
 - **Reconciliation.** NeurOne could not compare what a device says it sent with what the research store received (a lost extract, a duplicate, or a received extract no device claims).
-- **Evidence it holds itself.** To an IRB or a regulator asking "which descriptor version did this contribution come from, and did the device stop after withdrawal", NeurOne could show only its receipts. The device's side of the account is the person's to show.
+- **Evidence it holds itself.** To an [IRB](../GLOSSARY.md#irb) or a regulator asking "which descriptor version did this contribution come from, and did the device stop after withdrawal", NeurOne could show only its receipts. The device's side of the account is the person's to show.
 - **Support.** NeurOne could not tell a person which studies their device contributed to. The app shows them.
 - **Durability.** The trail is lost with the phone unless the person's UHDR backup holds it.
 
@@ -124,7 +124,7 @@ Nothing below is done until the ruling is recorded.
 
 | Ruling | Changes |
 |--------|---------|
-| Q1 A | `data-architecture-detail.md` §5.1 gains the per-field ruling and §5.3's "Audit trail (SHDR)" paragraph is rewritten. `CLAUDE.md` §5.3's last sentence changes. Entries in `completed-decisions.md` and `claude-md-revision-history.md`. The remaining "SHDR-class" comments (two in `ConsentStore.kt`, two in `ConsentStore.swift`) say UHDR. `withdrawnAtDay` and `studyWithdrawals` can be reconciled. `NP-SW-PORTAL-API-001` §4a and `NP-FW-ANON-001` §8 follow, with revision fragments. A pattern for `study` and `descriptor` is added to `ci/test_shdr_schema.py` so the ruling is gated. |
+| Q1 A | `data-architecture-detail.md` §5.1 gains the per-field ruling and §5.3's "Audit trail (SHDR)" paragraph is rewritten. `CLAUDE.md` §5.3's last sentence changes. Entries in `completed-decisions.md` and `claude-md-revision-history.md`. The remaining "SHDR-class" comments (two in `ConsentStore.kt`, two in `ConsentStore.swift`) say UHDR. `withdrawnAtDay` and `studyWithdrawals` can be reconciled. `NP-SW-PORTAL-API-001` §4a and `NP-FW-ANON-001` §8 follow, with [revision fragments](../GLOSSARY.md#revision-fragment). A pattern for `study` and `descriptor` is added to `ci/test_shdr_schema.py` so the ruling is gated. |
 | Q1 B | `data-architecture-detail.md` §5.1 gains the ruling with the positive demonstration. The withdrawal day leaves the record. The timestamp becomes a month. The app comments stay. An upload path and schema table are then design work. |
 | Q1 C | As A for the identity fields, plus a new SHDR table and its schema rules. |
 | Q2 B | A new SHDR field pair and schema rows, with a running-total rule. |

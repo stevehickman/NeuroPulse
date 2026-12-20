@@ -1,20 +1,20 @@
 # Question for Clinical and Regulatory: OI-HLIM-18, should Rossi 2009's train tables become a check on T2 TMS protocols before they are signed?
 
 **Status:** DRAFT, not sent. Drafted 2026-12-10 from `OI-HLIM-18` (raised 2026-11-13). Recommends no option on adoption,
-which is a clinical and regulatory judgement; records what any encoding would need, and recommends that a TMS protocol state
-its trains whatever the answer. Changes no limit. Not a controlled document; see `docs/human-input/README.md`.
+which is a clinical and regulatory judgement; records what any encoding would need, and recommends that a [TMS](../GLOSSARY.md#tms) protocol state
+its trains whatever the answer. Changes no limit. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#563](https://github.com/stevehickman/NeuroPulse/issues/563),
-[#569](https://github.com/stevehickman/NeuroPulse/issues/569) (both named by the open item).
+[#569](https://github.com/stevehickman/NeuroPulse/issues/569) (both named by the [open item](../GLOSSARY.md#open-item)).
 
-**From:** NeurOne Software Engineering (`OI-HLIM-18` in `docs/status/pending-decisions.md`; `docs/reference/health-limits.md`
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-HLIM-18` in `docs/status/pending-decisions.md`; `docs/reference/health-limits.md`
 §8.3 row B9; `NP-HW-TMS-001` §6.2, `OI-TMS-03`).
 
 **To:**
 - Clinical (a clinical reviewer; none is named) on Q1, Q2 and Q3;
-- Regulatory (the Regulatory Lead post is unfilled) on Q1, because naming the guidance that binds TMS has 510(k) surface
+- Regulatory (the Regulatory Lead post is unfilled) on Q1, because naming the guidance that binds TMS has [510(k)](../GLOSSARY.md#510k) surface
   (`NP-HW-TMS-001` §6.2);
-- the principal, who rules on Q1 once both have answered.
+- [the principal](../GLOSSARY.md#the-principal), who rules on Q1 once both have answered.
 
 **Response needed:** an option for Q1, answers to Q2 (a) to (d) if Q1 is A, B or C, a yes or no on Q3, a short rationale
 (`CLAUDE.md` §18), anything that would reopen it, and a name, role and date for each answer.
@@ -26,7 +26,7 @@ they give the longest train of pulses and the shortest pause between trains, for
 2021, PMC9094636) "decided not to provide a formal update of the previous safety tables". Nothing in NeurOne checks a TMS
 protocol against them, and the hub's TMS driver is a stub.
 
-Plain form: **before a T2 TMS protocol is signed, should the app refuse, ask for an acknowledgement of, or only warn
+Plain form: **before a [T2](../GLOSSARY.md#t2) TMS protocol is signed, should the app refuse, ask for an acknowledgement of, or only warn
 about a train longer, or a pause shorter, than the 2009 tables allow?**
 
 ## 2. What is known (read in the repository on `main`, 2026-12-10)
@@ -38,7 +38,7 @@ row B9; `OI-HLIM-18`), made from the full texts on 2026-11-13.
 
 - **They bound one train**: its duration, by frequency and intensity, and the interval before the next. They do not bound a
   session's length, its total pulses or a day's total.
-- **Endpoints**: seizure, spread of excitation and EMG afterdischarge, measured at the motor cortex.
+- **Endpoints**: seizure, spread of excitation and [EMG](../GLOSSARY.md#emg) afterdischarge, measured at the motor cortex.
 - **For session and day totals** the 2021 guidelines name the parameters (pulses per session, sessions per day) and cap
   none.
 - **No cell is usable yet.** The text extraction flattened both tables, so no cell was read reliably and none is encoded.
@@ -75,16 +75,16 @@ row B9; `OI-HLIM-18`), made from the full texts on 2026-11-13.
 ### 2.3 What would enforce anything at run time
 
 - **The hub's driver is a stub** (`firmware/hub_control/modules/np_mod_t2_stubs.c`, `np_mod_tms_control`).
-- **The safety MCU** owns the TMS enable line (`firmware/safety_mcu/src/np_gpio_mgr.c`) and the coil-protection gating of
+- **The [safety MCU](../GLOSSARY.md#safety-mcu)** owns the TMS enable line (`firmware/safety_mcu/src/np_gpio_mgr.c`) and the coil-protection gating of
   `CLAUDE.md` §4.2. It reads no intensity or motor-threshold value: no such name appears under `firmware/safety_mcu/`.
 - **No patient-facing control exists for TMS**: no train limit, inter-train floor, cumulative-pulse bound or
   contraindication interlock (`NP-HW-TMS-001` §6.2, `OI-TMS-03`, which blocks T2 release and the 510(k)). The coil's
   516-pulse adiabatic budget is a thermal bound and must not be presented as the clinical control (the same section).
-- **No unit can run TMS today.** It is a T2 modality (`REQ-UPG-01`), the tier gate is not in force and every unit is T1
+- **No unit can run TMS today.** It is a T2 modality (`REQ-UPG-01`), the tier gate is not in force and every unit is [T1](../GLOSSARY.md#t1)
   until `OI-UPG-08` (`CLAUDE.md` §1). TMS also cannot run in a guest or app-less session (`OI-PRIV-83` Q2, the user,
   2026-12-03).
 - **"Before signing"** means a refusal or acknowledgement in the shared core's validator or compiler, which run in the app
-  before the protocol is signed (`SWR-SS-02`'s acknowledgement is made in that path, `docs/np_sw_001.md:476`). The PBM
+  before the protocol is signed (`SWR-SS-02`'s acknowledgement is made in that path, `docs/np_sw_001.md:476`). The [PBM](../GLOSSARY.md#pbm)
   pre-signing check of `OI-HEXTILE-31` is the one such check named and not built; a TMS check would be another.
 
 ## 3. Who or what is affected

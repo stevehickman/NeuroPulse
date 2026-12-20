@@ -1,10 +1,10 @@
 # OI-PRIV-79: should the React web app's backup file be sealed?
 
-**Status:** ANSWERED (the principal, 2026-11-30): option A, seal both
+**Status:** ANSWERED ([the principal](../GLOSSARY.md#the-principal), 2026-11-30): option A, seal both
 
 **GitHub issue:** [stevehickman/NeuroPulse#1068](https://github.com/stevehickman/NeuroPulse/issues/1068)
 
-**From:** NeurOne Software Engineering (raised while repairing `NP-PRIV-ANALYSIS-006` F-14)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (raised while repairing `NP-PRIV-ANALYSIS-006` F-14)
 
 **To:** the principal
 
@@ -23,11 +23,11 @@ Should either be sealed under a recovery code or passphrase that only the person
 - You chose, for the React app, to keep nothing in the browser and to give the person a backup file instead
   (NP-SW-001 revision 89, `REQ-SW03-18` (b)). A reload starts clean; the file is how work survives it. That choice is
   not in question here, only whether the file is sealed.
-- `CLAUDE.md` §5.1: UHDR is protected by a key NeurOne does not hold, and protection only goes up. A person's own
+- `CLAUDE.md` §5.1: [UHDR](../GLOSSARY.md#uhdr) is protected by a key NeurOne does not hold, and protection only goes up. A person's own
   protocols and their individual limits say something about the person (when in doubt, UHDR). The other apps' backups
   are sealed under a code or passphrase the person holds (`SWR-MG-02`). Whether these two web files are an unsealed copy
   of UHDR was not weighed when the design was chosen.
-- The web already has the sealing path: `common/lib/bundleKey.ts` calls the shared Rust core's Argon2id key derivation,
+- The web already has the sealing path: `common/lib/bundleKey.ts` calls the shared [Rust](../GLOSSARY.md#rust) core's [Argon2id](../GLOSSARY.md#argon2) key derivation,
   the same one every other app uses.
 - Plain text is what makes the files useful in other ways: a person can read the backup, open it in any NeurOne app
   without a code, and hand a limits file to a clinician.

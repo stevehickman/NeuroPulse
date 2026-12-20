@@ -1,12 +1,12 @@
 # Question for the principal: OI-PRIV-105, how the fleet knows one helmet across warranty tokens
 
-**Status:** ANSWERED 2026-12-09 by the principal: Q1 **A**, the helmet reports its serial number; Q2 moot under A; Q3 to Q5
-as recommended (§9). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-09 by [the principal](../GLOSSARY.md#the-principal): Q1 **A**, the helmet reports its serial number; Q2 moot under A; Q3 to Q5
+as recommended (§9). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1345](https://github.com/stevehickman/NeuroPulse/issues/1345). The ruling this follows, `OI-PRIV-101`, was made in chat
 and carried by PR #1313; PR #1318 raised this item.
 
-**From:** NeurOne Software Engineering (`OI-PRIV-105` in `docs/status/pending-decisions.md`). Drafted 2026-12-09.
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-PRIV-105` in `docs/status/pending-decisions.md`). Drafted 2026-12-09.
 
 **To:** the principal, with the Privacy Lead (Q3 to Q5) and Firmware (the costs in §5). Counsel is asked nothing here;
 §7 says where this touches counsel's open question (`OI-PRIV-102`).
@@ -20,12 +20,12 @@ Every factual claim below is marked **(checked: source)**, read on `main` at `8d
 ## 1. The question
 
 On 2026-12-08 you ruled (`OI-PRIV-101`, item 4) that ending a registration erases the registry's record tying the
-helmet's serial number to the owner, that "the SHDR keeps the serial number and becomes the helmet's history", and that a
+helmet's serial number to the owner, that "the [SHDR](../GLOSSARY.md#shdr) keeps the serial number and becomes the helmet's history", and that a
 later registration of the helmet is linked to that history. `docs/reference/data-architecture-detail.md` §5.2 now says the
-SHDR "stays, keyed by the helmet's serial number and warranty token" and that "the history follows the helmet"
+SHDR "stays, keyed by the helmet's serial number and [warranty token](../GLOSSARY.md#warranty-token)" and that "the history follows the helmet"
 (checked: §5.2, lines 98 and 99).
 
-The fleet database cannot do that today. It holds no serial number, and every table is keyed by the warranty token, which a
+The [fleet database](../GLOSSARY.md#fleet-database) cannot do that today. It holds no serial number, and every table is keyed by the warranty token, which a
 factory reset replaces. So a resold helmet's history sits under its old token and nothing in the fleet says the new token is
 the same helmet.
 
@@ -38,9 +38,9 @@ Plain form: **what should the fleet hold so that it can tell that two warranty t
 - **Q3.** Must the fleet trust a link only when the record carrying it is signed by the helmet's own key, the key
   `REQ-WARR-10` (d) already needs for the recall record (`OI-PRIV-106` (2))? Until that key exists, no link would be made.
 - **Q4.** The fleet was built to *lose* the link at a reset: `devices.device_transferred` and `NP-FW-EMMC-002` §A.6 exist
-  to make a reset helmet a new identity, and `OI-EMMC2-08` is open because module UIDs would re-link it. Your ruling
+  to make a reset helmet a new identity, and `OI-EMMC2-08` is open because module [UIDs](../GLOSSARY.md#uid) would re-link it. Your ruling
   reverses that for resale. May the schema and `OI-EMMC2-08` now say so, so that `OI-EMMC2-08` keeps only the links your
-  ruling did not address (a clinic's pooled modules joining its helmets, and a module carried from a T1 to its owner's T2)?
+  ruling did not address (a clinic's pooled modules joining its helmets, and a module carried from a [T1](../GLOSSARY.md#t1) to its owner's [T2](../GLOSSARY.md#t2))?
 - **Q5.** What does a new owner see of the helmet's earlier eras: only the advice and reminders computed from them, or the
   earlier records too?
 
@@ -56,7 +56,7 @@ Plain form: **what should the fleet hold so that it can tell that two warranty t
 | 6 | The ingest writes the header's token into every row; the record itself carries no token | checked: `infra/fleet/ingest/src/lib.rs` (`RecordParser`); `OI-FLEET-02` |
 | 7 | No SHDR record exists anywhere in the programme, so no fleet data needs migrating and no shipped helmet is affected | checked: schema Rev D and Rev G comments; fact 5 (nothing can be ingested) |
 | 8 | `REQ-SHDR-02`: "The record is linked to the device by an opaque warranty token and to nothing else"; the only identity in the request is the token | checked: `docs/reference/data-architecture-detail.md` §5.3 table |
-| 9 | `CLAUDE.md` §5.1 lets SHDR be linked to a "device ID + opaque TRNG warranty token only" | checked: `CLAUDE.md` §5.1 |
+| 9 | `CLAUDE.md` §5.1 lets SHDR be linked to a "device ID + opaque [TRNG](../GLOSSARY.md#trng) warranty token only" | checked: `CLAUDE.md` §5.1 |
 | 10 | The registry keeps `serial_number` with each token. A registration for a serial already registered under another token marks the earlier one transferred; that trigger is matched on the serial | checked: `ci/warranty/warranty_registration_schema.sql` (`warranty_registrations`, `np_warranty_transfer()`) |
 | 11 | The registry deletes a registration, serial and token included, at its `retain_until` (no open or held claim), or at once on an erasure request with no held claim | checked: `np_warranty_expire()`, `np_warranty_erase()`; `REQ-WARR-05`, `REQ-WARR-06` |
 | 12 | The registry has `warranty_token UNIQUE`, so a helmet that was never reset cannot be registered again under the same token | checked: `warranty_registrations` |
@@ -81,7 +81,7 @@ From the ruling and §5.2, and nothing else:
    §A.4 (4)), and the link itself must not be a registration's identifier.
 3. **Survive the registry's deletions.** A registration is deleted at `retain_until` or on erasure (fact 11). The history
    must not depend on a row the registry is obliged to delete.
-4. **Not let anyone attach rows to a helmet they do not hold.** Predictive maintenance raises safety-critical reminders that
+4. **Not let anyone attach rows to a helmet they do not hold.** [Predictive maintenance](../GLOSSARY.md#predictive-maintenance) raises safety-critical reminders that
    block session start (`CLAUDE.md` §5.2), so a forged history is a safety input, not only a data-quality one.
 
 ## 4. Who sees the link
@@ -189,7 +189,7 @@ helmets whose modules changed, and every such error is a history attached to the
 ### 5.5 E: keep the warranty token across a reset (not recommended)
 
 Move the token into the factory region so a reset keeps it. The fleet then needs no link at all. But the token is what a phone
-presents to upload and, once the registration API exists, what identifies a registration to end it (`np_warranty_end(token)`).
+presents to upload and, once the registration [API](../GLOSSARY.md#api) exists, what identifies a registration to end it (`np_warranty_end(token)`).
 Every earlier owner's phone has read it, so every earlier owner would keep a credential to the helmet's upload stream and,
 unless the API demands more, to the new owner's registration. It also reverses `NP-FW-EMMC-002` §A.6 outright and collides
 with fact 12.

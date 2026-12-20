@@ -1,14 +1,14 @@
 # The NeurOne service network: which tier does what
 
-**Status:** DRAFT, written from the service network design on 2026-12-01 and awaiting review by the service owner, who is the principal (CEO). The scope, training and equipment are the design's; anything marked *interim* is routing guidance, not an approved procedure. Partners should not rely on it until that review is done.
+**Status:** DRAFT, written from the service network design on 2026-12-01 and awaiting review by the service owner, who is [the principal](../GLOSSARY.md#the-principal) (CEO). The scope, training and equipment are the design's; anything marked *interim* is routing guidance, not an approved procedure. Partners should not rely on it until that review is done.
 
-**For:** warranty owners, clinics, and the people who work in the service network. Four places can handle a NeurOne helmet. Each has its own
+**For:** [warranty owners](../GLOSSARY.md#warranty-owner), clinics, and the people who work in the service network. Four places can handle a [NeurOne](../GLOSSARY.md#neurone) helmet. Each has its own
 document with the procedures that tier follows.
 
 | Tier | Who | Handles | Document |
 |------|-----|---------|----------|
 | **A: optical centers** | opticians and optical chains | prescription clip fitting and making, lens replacement, secondary calibration | `service-tier-a-optical-centers.md` |
-| **B: electronics repair** | electronics repair shops | zone module swap, recovery after a failed firmware update, storage recovery, impact inspection, magnetometer calibration | `service-tier-b-electronics-repair.md` |
+| **B: electronics repair** | electronics repair shops | [zone module](../GLOSSARY.md#zone-module) swap, recovery after a failed firmware update, storage recovery, impact inspection, magnetometer calibration | `service-tier-b-electronics-repair.md` |
 | **C: retail triage** | retail service desks | warranty intake, routing to A or B, consumable sales | `service-tier-c-retail-triage.md` |
 | **Depot: NeurOne mail-in** | NeurOne | every task, including what no partner does | `service-depot.md` |
 
@@ -23,14 +23,14 @@ document with the procedures that tier follows.
 | The helmet was dropped, or took an impact | B |
 | The magnetometers need calibrating | B (or the Depot) |
 | You are not sure, or you are at a retail desk | C, which routes you |
-| Anything A or B could not finish, or any **Pro** (T2) problem | Depot |
+| Anything A or B could not finish, or any **Pro** ([T2](../GLOSSARY.md#t2)) problem | Depot |
 
 ## Rules that hold in every tier
 
 1. **Nobody at any tier reads a person's health data.** The user's data is sealed under a key only the user holds; NeurOne and its
    partners never have it. Never ask a user for their recovery code, passphrase or backup. A repair does not need them.
-2. **No tier changes a helmet's tier.** A Home (T1) helmet is never converted to Pro (T2), at a partner or at the Depot, and no service
-   tool may write a unit's tier identity. Pro is built as Pro. A customer who wants Pro buys a new unit; their modules move over by the
+2. **No tier changes a helmet's tier.** A Home ([T1](../GLOSSARY.md#t1)) helmet is never converted to Pro (T2), at a partner or at the Depot, and no service
+   tool may write a unit's [tier identity](../GLOSSARY.md#tier-identity). Pro is built as Pro. A customer who wants Pro buys a new unit; their modules move over by the
    same module swap they already do themselves.
 3. **Owners do these themselves, with no visit:** zone module swaps and configuration upgrades within the same tier, sliding-rail lens
    mounting, the hub fan, and cleaning. Do not take these away from them.
