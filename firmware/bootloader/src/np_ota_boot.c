@@ -55,6 +55,13 @@
  *     not a confirmation: nothing is raised, and it is left for the staging
  *     path to overwrite.
  *
+ * ── Which bank boots (OI-NVRAM-32, REQ-SW02-24) ─────────────────────────────
+ *
+ * np_ota_boot_select_bank() picks the bank for a boot with no trial pending
+ * from the commit markers in the banks (np_bank_commit.h), not from
+ * SNVS_LPGPR0, which a power removal resets to bank A. A confirmation also
+ * commits its bank (settle(), and at selection before anything is chosen).
+ *
  * ── Key material (REQ-SW02-15 (f)) ──────────────────────────────────────────
  *
  * np_ota_boot_handover() ends with np_rollback_store_wipe(), which zeroes the
@@ -72,6 +79,7 @@
 #include "np_config.h"
 #include "np_rollback.h"
 #include "np_rollback_store.h"
+#include "np_bank_commit.h"
 #include <string.h>
 
 static np_status_t read_bank_header(np_bank_t bank, np_image_header_t *hdr)
@@ -83,6 +91,136 @@ static np_status_t read_bank_header(np_bank_t bank, np_image_header_t *hdr)
     if (ret != NP_OK) return ret;
     memcpy(hdr, sector_buf, sizeof(*hdr));
     return NP_OK;
+}
+
+/* ── Bank commit markers (OI-NVRAM-32, REQ-SW02-24; np_bank_commit.h) ────── */
+
+typedef struct __attribute__((packed)) {
+    uint32_t magic;
+    uint16_t format;
+    uint16_t reserved;
+    uint32_t generation;
+    uint8_t  image_sha256[NP_SHA256_SIZE];
+    uint32_t crc32;                         /* over the first 44 bytes */
+} np_bank_marker_t;
+
+typedef char _np_bank_marker_size_check[
+    (sizeof(np_bank_marker_t) == NP_BANK_COMMIT_CRC_LEN + 4U) ? 1 : -1];
+
+/* The SHA-256 in `bank`'s header, if the header has the image magic. */
+static bool bank_header_sha(np_bank_t bank, uint8_t sha[NP_SHA256_SIZE])
+{
+    np_image_header_t hdr;
+    if (read_bank_header(bank, &hdr) != NP_OK || hdr.magic != NP_IMAGE_MAGIC) {
+        return false;
+    }
+    memcpy(sha, hdr.image_sha256, NP_SHA256_SIZE);
+    return true;
+}
+
+/* True, with *gen set, if `bank`'s marker is valid for an image whose header
+ * carries `sha`: intact record, and the same SHA-256. */
+static bool read_marker(np_bank_t bank, const uint8_t sha[NP_SHA256_SIZE], uint32_t *gen)
+{
+    static uint8_t sector_buf[NP_EMMC_SECTOR_SIZE];
+    np_bank_marker_t m;
+    if (np_emmc_switch_partition(NP_EMMC_USER_AREA) != NP_OK ||
+        np_emmc_read(NP_BANK_COMMIT_LBA(np_emmc_bank_lba(bank)), sector_buf, 1U) != NP_OK) {
+        return false;
+    }
+    memcpy(&m, sector_buf, sizeof(m));
+    if (m.magic != NP_BANK_COMMIT_MAGIC || m.format != NP_BANK_COMMIT_FORMAT || m.reserved != 0U ||
+        np_crc32((const uint8_t *)&m, NP_BANK_COMMIT_CRC_LEN) != m.crc32) {
+        return false;
+    }
+    for (uint32_t i = sizeof(m); i < NP_EMMC_SECTOR_SIZE; i++) {
+        if (sector_buf[i] != 0U) return false;
+    }
+    uint8_t diff = 0U;
+    for (uint32_t i = 0U; i < NP_SHA256_SIZE; i++) {
+        diff |= (uint8_t)(m.image_sha256[i] ^ sha[i]);
+    }
+    if (diff != 0U) return false;           /* names an image that is not there */
+    *gen = m.generation;
+    return true;
+}
+
+static bool bank_marker_gen(np_bank_t bank, uint32_t *gen)
+{
+    uint8_t sha[NP_SHA256_SIZE];
+    return bank_header_sha(bank, sha) && read_marker(bank, sha, gen);
+}
+
+/* Mark `bank` (header `hdr`, already authenticated) as the last confirmed
+ * bank: a marker one generation above every valid marker. Nothing is written
+ * if its own valid marker is already the highest, so a confirmation acted on
+ * at every boot costs no write after the first. */
+static np_status_t commit_bank(np_bank_t bank, const np_image_header_t *hdr)
+{
+    static uint8_t sector_buf[NP_EMMC_SECTOR_SIZE];
+    uint32_t own = 0U, other = 0U;
+    bool own_ok   = read_marker(bank, hdr->image_sha256, &own);
+    bool other_ok = bank_marker_gen(np_boot_selector_other_bank(bank), &other);
+
+    if (own_ok && (!other_ok || own > other)) {
+        return NP_OK;                       /* already the last confirmed bank */
+    }
+    uint32_t top = other_ok ? other : 0U;
+    if (own_ok && own > top) top = own;
+    if (top == UINT32_MAX) {
+        return NP_ERR_GENERIC;              /* 2^32 confirmations: not reachable */
+    }
+
+    np_bank_marker_t m;
+    memset(&m, 0, sizeof(m));
+    m.magic      = NP_BANK_COMMIT_MAGIC;
+    m.format     = (uint16_t)NP_BANK_COMMIT_FORMAT;
+    m.generation = top + 1U;
+    memcpy(m.image_sha256, hdr->image_sha256, NP_SHA256_SIZE);
+    m.crc32      = np_crc32((const uint8_t *)&m, NP_BANK_COMMIT_CRC_LEN);
+    memset(sector_buf, 0, sizeof(sector_buf));
+    memcpy(sector_buf, &m, sizeof(m));
+
+    np_status_t ret = np_emmc_switch_partition(NP_EMMC_USER_AREA);
+    if (ret != NP_OK) return ret;
+    return np_emmc_write_verify(NP_BANK_COMMIT_LBA(np_emmc_bank_lba(bank)), sector_buf, 1U);
+}
+
+/* A pending confirmation, checked against the bank it names: a signed header
+ * whose SHA-256 is the recorded one. */
+static bool confirmed_bank(np_bank_t *bank, np_image_header_t *hdr)
+{
+    np_ota_state_t record;
+    if (np_ota_read_confirmation(&record) != NP_OK) {
+        return false;
+    }
+    *bank = (record.target_bank == (uint8_t)NP_BANK_B) ? NP_BANK_B : NP_BANK_A;
+    if (record.target_bank > (uint8_t)NP_BANK_B) return false;
+    if (read_bank_header(*bank, hdr) != NP_OK || hdr->magic != NP_IMAGE_MAGIC ||
+        np_signature_verify(hdr, NULL) != NP_OK) {
+        return false;
+    }
+    uint8_t diff = 0U;
+    for (uint32_t i = 0U; i < NP_SHA256_SIZE; i++) {
+        diff |= (uint8_t)(record.staged_sha256[i] ^ hdr->image_sha256[i]);
+    }
+    return diff == 0U;
+}
+
+np_bank_t np_ota_boot_select_bank(void)
+{
+    /* A confirmation not yet acted on is committed first, so a cable pull
+     * between np_ota_confirm_boot() and this boot does not lose it. */
+    np_bank_t cbank;
+    np_image_header_t chdr;
+    if (confirmed_bank(&cbank, &chdr)) {
+        (void)commit_bank(cbank, &chdr);    /* a failed write leaves the old choice */
+    }
+
+    uint32_t ga = 0U, gb = 0U;
+    bool va = bank_marker_gen(NP_BANK_A, &ga);
+    bool vb = bank_marker_gen(NP_BANK_B, &gb);
+    return np_bank_commit_choose(va, ga, vb, gb, np_boot_selector_get_bank());
 }
 
 /* Act on a pending confirmation for `bank`, whose header `hdr` the caller has
@@ -103,11 +241,15 @@ static np_status_t settle(np_bank_t bank, const np_image_header_t *hdr)
         return NP_OK;
     }
 
-    np_status_t ret = np_rollback_commit(hdr->version);   /* never lowers */
-    if (ret == NP_OK) {
-        (void)np_ota_erase_state();             /* a failed erase repeats a no-op raise */
+    /* The bank commit (REQ-SW02-24) needs no key and does not wait on the
+     * floor store: the bank that boots after a cable pull is the confirmed
+     * one whether or not the raise succeeds. */
+    np_status_t cret = commit_bank(bank, hdr);
+    np_status_t ret  = np_rollback_commit(hdr->version);  /* never lowers */
+    if (ret == NP_OK && cret == NP_OK) {
+        (void)np_ota_erase_state();             /* a failed erase repeats no-op writes */
     }
-    return ret;                                 /* error: record kept, retried */
+    return (ret != NP_OK) ? ret : cret;         /* error: record kept, retried */
 }
 
 np_status_t np_ota_boot_handover(np_bank_t bank, const np_image_header_t *authenticated_hdr)

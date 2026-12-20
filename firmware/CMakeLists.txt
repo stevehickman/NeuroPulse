@@ -735,6 +735,13 @@ if(NP_BUILD_TESTS)
         COMMAND np_bootloader_ota_app_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    # OI-NVRAM-32, REQ-SW02-24 (d).  The SNVS_LPGPR0 boot selector's set_bank(),
+    # which the bootloader calls before the jump.  Moves the Class B count
+    # 84 -> 85 and the repo total 95 -> 96.
+    add_test(NAME np_bootloader_boot_selector_tests
+        COMMAND np_bootloader_boot_selector_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-16.  The rollback floor on the
     # eMMC's RPMB: frame protocol and store against a fake RPMB device.
     # Moves the Class B count 68 -> 69 and the repo total 79 -> 80.

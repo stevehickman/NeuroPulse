@@ -23,6 +23,10 @@
  *     calls nothing that reads or raises the floor (REQ-SW02-15 (d)); the
  *     tests it runs are the application-side ones.
  *
+ * The full build also carries the bank-selection tests of OI-NVRAM-32
+ * (REQ-SW02-24): the commit markers np_ota_boot.c writes into each bank's last
+ * sector and np_ota_boot_select_bank() reads after a simulated cable pull.
+ *
  * Images are signed with Monocypher under the test key in
  * np_bootloader_test_key.h, the np_bootloader_app_image_tests pattern.
  */
@@ -40,6 +44,7 @@
 #include "np_rollback.h"
 #include "np_rollback_store.h"
 #include "np_rpmb_key.h"
+#include "np_bank_commit.h"
 #endif
 #include "np_signature.h"
 #include "monocypher-ed25519.h"
@@ -118,6 +123,7 @@ bool      np_boot_selector_ota_pending(void) { return g_ota_pending != 0; }
 bool      np_boot_selector_dfu_forced(void) { return false; }
 void      np_boot_selector_clear_dfu_forced(void) { }
 void      np_boot_selector_rollback(np_bank_t stable) { g_bank = stable; g_ota_pending = 0; g_attempts = 0U; g_rolled_back = 1; }
+void      np_boot_selector_set_bank(np_bank_t b) { g_bank = b; }
 
 /* ── Fake hand-over block ─────────────────────────────────────────────────── */
 static np_boot_handoff_t g_handoff;
@@ -710,6 +716,204 @@ static void test_rpmb_key_source_fails_closed_and_leaves_no_key(void)
     CHECK(clean, "on failure the key buffer holds no key material (what was there is wiped)");
     CHECK(np_rpmb_key_get(NULL) != NP_OK, "a null buffer is an error, not a crash");
 }
+
+/* ── Bank selection across a power removal (OI-NVRAM-32, REQ-SW02-24) ────── */
+
+/* A power removal: SNVS_LPGPR0 reads 0 (bank A, no trial). RAM is lost too;
+ * the eMMC is not. */
+static void cable_pull(void) { g_bank = NP_BANK_A; g_ota_pending = 0; g_attempts = 0U; }
+
+/* One normal boot as np_main.c does it: select, (verify,) hand over, and set
+ * the register to the bank booted. */
+static np_bank_t normal_boot(void)
+{
+    np_bank_t b = np_ota_boot_select_bank();
+    (void)boot_bank(b);
+    np_boot_selector_set_bank(b);
+    return b;
+}
+
+/* The full OTA, through the application path, of `version` into the bank
+ * that is not running, its trial, and its confirmation. */
+static void ota_and_confirm(uint32_t version)
+{
+    np_bank_t running = g_bank;
+    np_bank_t target  = np_boot_selector_other_bank(running);
+    np_bank_t boot    = running;
+    stage_scratch(version);
+    (void)np_ota_verify_scratch();
+    (void)np_ota_write_bank(target);
+    (void)np_ota_stage_swap(target);
+    (void)np_ota_handle_boot_verification(&boot);
+    (void)boot_bank(boot);
+    np_boot_selector_set_bank(boot);
+    (void)np_ota_confirm_boot();
+}
+
+/* Images differ by content so their SHA-256s differ, as releases do. */
+static void use_image(uint8_t seed) { for (uint32_t i = 0U; i < IMG_LEN; i++) g_img[i] = (uint8_t)(i * 7U + seed); }
+
+/* @verifies REQ-SW02-24#b */
+static void test_bank_choice_rule(void)
+{
+    CHECK(np_bank_commit_choose(true, 1U, true, 2U, NP_BANK_A) == NP_BANK_B, "the higher generation wins (B)");
+    CHECK(np_bank_commit_choose(true, 3U, true, 2U, NP_BANK_B) == NP_BANK_A, "the higher generation wins (A)");
+    CHECK(np_bank_commit_choose(false, 0U, true, 1U, NP_BANK_A) == NP_BANK_B, "the only valid marker wins");
+    CHECK(np_bank_commit_choose(true, 1U, false, 9U, NP_BANK_B) == NP_BANK_A, "an invalid marker's generation counts for nothing");
+    CHECK(np_bank_commit_choose(false, 0U, false, 0U, NP_BANK_B) == NP_BANK_B, "no valid marker: the register's bank");
+    CHECK(np_bank_commit_choose(true, 0xFFFFFFFFU, true, 0U, NP_BANK_B) == NP_BANK_A, "the top generation is compared, not wrapped");
+}
+
+/* @verifies REQ-SW02-24#a,b */
+static void test_confirmed_bank_survives_a_cable_pull(void)
+{
+    reset_world(4U);
+    use_image(3U);
+    put_bank(NP_BANK_A, 4U);                        /* the factory image, no marker */
+    CHECK(normal_boot() == NP_BANK_A, "first boot: no marker anywhere, so the register's bank A");
+
+    use_image(11U);
+    ota_and_confirm(7U);                             /* into B, trial, confirmed */
+    CHECK(g_bank == NP_BANK_B && np_ota_confirmation_pending(), "B runs and is confirmed");
+    CHECK(normal_boot() == NP_BANK_B && g_floor == 7U, "the next boot commits B and raises the floor");
+
+    cable_pull();
+    CHECK(normal_boot() == NP_BANK_B, "after a cable pull the confirmed bank B boots, not A");
+    CHECK(g_bank == NP_BANK_B, "and the register is set to B for the application");
+
+    use_image(19U);
+    ota_and_confirm(9U);                             /* into A this time */
+    CHECK(normal_boot() == NP_BANK_A, "an update confirmed in A takes over");
+    cable_pull();
+    CHECK(normal_boot() == NP_BANK_A, "and survives a cable pull too (A's generation is now the higher)");
+    use_image(3U);
+}
+
+/* @verifies REQ-SW02-24#a */
+static void test_cable_pull_between_confirmation_and_next_boot(void)
+{
+    reset_world(4U);
+    use_image(3U);
+    put_bank(NP_BANK_A, 4U);
+    use_image(11U);
+    ota_and_confirm(7U);
+    cable_pull();                                    /* before any boot acted on it */
+    CHECK(normal_boot() == NP_BANK_B, "the pending confirmation is committed at selection, so B boots");
+    CHECK(g_floor == 7U && !np_ota_confirmation_pending(), "and the floor rises at that boot's hand-over");
+    use_image(3U);
+}
+
+/* @verifies REQ-SW02-24#c */
+static void test_unconfirmed_trial_cut_short_boots_the_last_confirmed_bank(void)
+{
+    reset_world(4U);
+    use_image(3U);
+    put_bank(NP_BANK_A, 4U);
+    use_image(11U);
+    ota_and_confirm(7U);
+    (void)normal_boot();                             /* B committed */
+
+    use_image(19U);
+    np_bank_t boot = g_bank;
+    stage_scratch(9U);
+    (void)np_ota_verify_scratch();
+    (void)np_ota_write_bank(NP_BANK_A);
+    (void)np_ota_stage_swap(NP_BANK_A);
+    CHECK(np_ota_handle_boot_verification(&boot) == NP_OK && boot == NP_BANK_A, "the candidate in A is on trial");
+    cable_pull();                                    /* before the application confirmed it */
+    CHECK(normal_boot() == NP_BANK_B, "a trial cut short by a power removal boots the last confirmed bank, B");
+    CHECK(g_floor == 7U, "and the floor did not move for the unconfirmed candidate");
+    use_image(3U);
+}
+
+/* @verifies REQ-SW02-24#b */
+static void test_a_marker_only_counts_for_the_image_it_names(void)
+{
+    uint8_t sec[NP_EMMC_SECTOR_SIZE];
+    reset_world(4U);
+    use_image(3U);
+    put_bank(NP_BANK_A, 4U);
+    use_image(11U);
+    ota_and_confirm(7U);
+    (void)normal_boot();                             /* B: generation 1 */
+
+    /* B's image replaced in place by another signed image, marker left behind. */
+    use_image(29U);
+    put_bank(NP_BANK_B, 8U);
+    cable_pull();
+    CHECK(normal_boot() == NP_BANK_A, "a marker whose SHA-256 is not the bank's image is not valid: no valid marker, so A");
+
+    /* A torn marker (bad CRC) is not valid either. */
+    reset_world(4U);
+    use_image(3U);
+    put_bank(NP_BANK_A, 4U);
+    use_image(11U);
+    ota_and_confirm(7U);
+    (void)normal_boot();
+    np_emmc_read(NP_BANK_COMMIT_LBA(np_emmc_bank_lba(NP_BANK_B)), sec, 1U);
+    sec[9] ^= 0x01U;
+    np_emmc_write(NP_BANK_COMMIT_LBA(np_emmc_bank_lba(NP_BANK_B)), sec, 1U);
+    cable_pull();
+    CHECK(normal_boot() == NP_BANK_A, "a torn marker counts for nothing");
+
+    /* Writing a new image into a bank erases its old marker. */
+    reset_world(4U);
+    use_image(3U);
+    put_bank(NP_BANK_A, 4U);
+    use_image(11U);
+    ota_and_confirm(7U);
+    (void)normal_boot();
+    use_image(19U);
+    stage_scratch(9U);
+    (void)np_ota_write_bank(NP_BANK_B);              /* the bank being rewritten */
+    np_emmc_read(NP_BANK_COMMIT_LBA(np_emmc_bank_lba(NP_BANK_B)), sec, 1U);
+    int erased = 1;
+    for (uint32_t i = 0U; i < 4U; i++) if (sec[i] != 0xFFU) erased = 0;
+    CHECK(erased, "np_ota_write_bank() erases the bank's marker with the bank");
+    use_image(3U);
+}
+
+/* @verifies REQ-SW02-24#a */
+static void test_a_confirmation_for_an_unsigned_bank_commits_nothing(void)
+{
+    np_image_header_t h;
+    reset_world(4U);
+    use_image(3U);
+    put_bank(NP_BANK_A, 4U);
+    use_image(11U);
+    make_header(&h, 7U);
+    h.signature[0] ^= 0x01U;                         /* not NeurOne's signature */
+    put_image(np_emmc_bank_lba(NP_BANK_B), &h);
+    g_bank = NP_BANK_B;
+    (void)np_ota_confirm_boot();                     /* the record names B and its hash */
+    cable_pull();
+    CHECK(np_ota_boot_select_bank() == NP_BANK_A, "a confirmation naming an unsigned image commits nothing");
+    use_image(3U);
+}
+
+/* @verifies REQ-SW02-24#e */
+static void test_no_image_can_reach_the_marker_sector(void)
+{
+    CHECK(1UL + (NP_FW_MAX_SIZE / NP_EMMC_SECTOR_SIZE) == NP_BANK_SIZE_LBA - 1UL &&
+          (NP_FW_MAX_SIZE % NP_EMMC_SECTOR_SIZE) == 0U,
+          "header sector + the largest image end exactly at the marker sector");
+
+    /* A correctly signed header one byte larger is refused before anything
+     * reads or writes the bank. */
+    np_image_header_t h;
+    uint8_t msg[40];
+    memset(&h, 0, sizeof h);
+    h.magic = NP_IMAGE_MAGIC;
+    h.version = 5U;
+    h.image_size = (uint32_t)NP_FW_MAX_SIZE + 1U;
+    h.header_crc32 = np_crc32((const uint8_t *)&h, 12U);
+    np_sha256(g_img, IMG_LEN, h.image_sha256);
+    memcpy(msg, h.image_sha256, 32U);
+    le32(&msg[32], h.version);
+    le32(&msg[36], h.image_size);
+    crypto_ed25519_sign(h.signature, g_sk, msg, sizeof msg);
+    CHECK(np_signature_verify(&h, NULL) == NP_ERR_IMAGE_TOO_LARGE, "a signed image that would reach the marker is refused");
+}
 #endif /* !NP_OTA_APP_ONLY */
 
 int main(void)
@@ -736,6 +940,13 @@ int main(void)
     test_dfu_settles_a_pending_confirmation_before_staging();
     test_handover_wipes_the_key_state_last();
     test_rpmb_key_source_fails_closed_and_leaves_no_key();
+    test_bank_choice_rule();
+    test_confirmed_bank_survives_a_cable_pull();
+    test_cable_pull_between_confirmation_and_next_boot();
+    test_unconfirmed_trial_cut_short_boots_the_last_confirmed_bank();
+    test_a_marker_only_counts_for_the_image_it_names();
+    test_a_confirmation_for_an_unsigned_bank_commits_nothing();
+    test_no_image_can_reach_the_marker_sector();
 #endif
     if (g_fail != 0) { printf("FAILED (%d)\n", g_fail); return 1; }
     printf("OK\n");

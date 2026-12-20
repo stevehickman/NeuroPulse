@@ -332,6 +332,17 @@ if(NP_BUILD_TESTS)
     target_compile_options(np_bootloader_rollback_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g)
 
+    # OI-NVRAM-32, REQ-SW02-24 (d): the REAL np_boot_selector.c, with
+    # SNVS_LPGPR0 a RAM word the test defines (NP_BOOT_SELECTOR_HOST_TEST,
+    # np_config.h): set_bank() changes the bank and nothing else.
+    add_executable(np_bootloader_boot_selector_tests
+        tests/np_bootloader_boot_selector_tests.c
+        src/np_boot_selector.c
+    )
+    target_include_directories(np_bootloader_boot_selector_tests PRIVATE include)
+    target_compile_options(np_bootloader_boot_selector_tests PRIVATE -std=c11 -Wall -Wextra -Werror -O0 -g)
+    target_compile_definitions(np_bootloader_boot_selector_tests PRIVATE NP_BOOT_SELECTOR_HOST_TEST)
+
     # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-15 (d): the same test source
     # with NP_OTA_APP_ONLY, linking the application-side np_ota.c with NO floor
     # store, no np_rollback.c, no np_ota_boot.c and no RPMB key source.  If the
