@@ -1104,8 +1104,10 @@ slot with files is refused until it has.
   question. (a) The §C.8.7 format ends a file only with a short final chunk, so the backend cannot make a partial chunk
   durable at a flush without ending the file, and `REQ-FWHUB-40` needs the UHDR start record durable before the first
   command. Meeting both needs a change to the sealing construction (fixed-size chunks that carry their own length, or a
-  file per flush), which is the cryptography reviewer's (`OI-EMMC2-02`). (b) Nothing on the helmet opens a profile:
-  there is no unlock command. Wiring the backend now would end UHDR logging on every build, the firmware twin's
+  file per flush), which is the cryptography reviewer's (`OI-EMMC2-02`). (b) No app can open a profile yet. The hub's
+  unlock command is built (`NP-FW-HUB-001` §4.9, `REQ-FWHUB-139`, Rev {NP-FW-EMMC-002 to}): it opens one profile for the
+  link that opened it, through `np_uhdr_profile_find()` and `np_uhdr_profile_unlock()`. But nothing serves an app the
+  profile record's salt that the phone's stage needs (`REQ-EMMC2-08`), so no app can build a credential it accepts. Wiring the backend now would end UHDR logging on every build, the firmware twin's
   included (`np_sim_storage.c` and its tests write `/uhdr/sessions/<id>`, the session's random 128-bit ID since
   `NP-FW-HUB-001` `REQ-FWHUB-121`, Rev 55, `OI-PRIV-41` Q1; the device session count before), with no
   way to turn it back on. That ID is 16 bytes, the length of the sealed file's `file_id` (`NP_UHDR_FILE_ID_LEN`), so

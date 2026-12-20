@@ -187,6 +187,16 @@ typedef enum {
      * and every later protocol is refused the same way until the hub restarts.  Nothing the person sends changes it.
      * Reason 53 in the upload-check frame. */
     NP_HUB_ERR_NO_SESSION_ID        = -53,
+    /* REQ-FWHUB-139 (NP-FW-HUB-001 4.9.4; OI-PRIV-34 (NP-PRIV-ANALYSIS-004)): the profile-unlock blob's refusals once its
+     * structure, transport, serial and challenge have passed.  PROFILE_UNKNOWN: no profile on this helmet has the id the
+     * blob names (reason 54).  CREDENTIAL: the profile exists and the credential did not open it; the attempt was charged
+     * to that profile's count (reason 55).  LOCKOUT: that profile's back-off after repeated failures has not elapsed, so
+     * the credential was not tested and nothing was charged (reason 56).  PROFILE_DORMANT: the profile was imported and
+     * opens only with its recovery code (NP-FW-EMMC-002 §C.8.4), so no credential was tested (reason 57). */
+    NP_HUB_ERR_PROFILE_UNKNOWN      = -54,
+    NP_HUB_ERR_CREDENTIAL           = -55,
+    NP_HUB_ERR_LOCKOUT              = -56,
+    NP_HUB_ERR_PROFILE_DORMANT      = -57,
 } np_hub_status_t;
 
 /* ═══════════════════════════════════════════════════════════════════════════════
