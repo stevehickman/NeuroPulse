@@ -1,6 +1,6 @@
 # Decision brief: OI-PRIV-32 (NP-PRIV-ANALYSIS-004): should the normal boot refuse an installed bank below the rollback floor?
 
-**Status:** DRAFT, not sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-20 by [the principal](../GLOSSARY.md#the-principal) (§6): **Q1 C** now, with **D** as the follow-up once the [RPMB](../GLOSSARY.md#rpmb) key source is built; **Q2.1 (a)**; **Q2.2 (b)**. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#960](https://github.com/stevehickman/NeuroPulse/issues/960)
 
@@ -17,7 +17,7 @@
 
 ## 2. Where things stand once PRs #1495 and #1500 are merged
 
-Neither PR is merged at the time of writing. This section describes the code on their branches.
+Neither PR is merged at the time of writing. This section describes the code on their branches, refreshed on 2026-12-20 against #1500's head `2bbc3c06`, which fixes the review's findings P1 to P4.
 
 **The floor (`REQ-SW02-15`, PR #1495).**
 - The floor is kept in the [eMMC](../GLOSSARY.md#emmc)'s [RPMB](../GLOSSARY.md#rpmb). Only the bootloader reads or raises it.
@@ -26,23 +26,24 @@ Neither PR is merged at the time of writing. This section describes the code on 
 - **The normal boot of an installed bank does not read it.** That is deliberate in `REQ-SW02-15`: the bank was admitted when it was installed.
 - **The device build cannot read the floor today.** The RPMB key, the MAC and the entropy source are seams that fail until they are built (`OI-SW02-01`, `OI-SW02-03`, `REQ-RPMBK-01`). So the device installs nothing, but it still boots what it has.
 
-**Which bank boots (`REQ-SW02-24`, PR #1500).**
-- With no trial pending, the bootloader boots the bank whose commit marker is valid with the higher generation. The marker sits in the bank's last sector and carries the image's [SHA-256](../GLOSSARY.md#sha-256) and a generation number.
-- Only the bootloader writes a marker, from the application's confirmation.
-- With no valid marker on either bank, it boots the bank `SNVS_LPGPR0` names. That is bank A after a power removal.
+**Which bank boots (`REQ-SW02-24`, PR #1500 at `2bbc3c06`).**
+- With no trial pending, the bootloader boots the bank whose commit marker is valid with the higher generation. The marker is written in two identical copies in the bank's last two sectors, and carries the image's [SHA-256](../GLOSSARY.md#sha-256) and a generation number. A bank's marker is the higher generation of its valid copies.
+- Only the bootloader writes a marker, from the application's confirmation, and only for a bank whose signed version is at or above the floor.
+- The floor is raised only after the marker is written, and the confirmation is erased only after both. A confirmation that can still be committed is kept for the next boot.
+- With no valid marker on either bank, it boots the bank whose signed header has the higher version (bank A on a tie), not the bank `SNVS_LPGPR0` names.
 - If the chosen bank fails to verify or load, it boots the other bank (`np_main.c` step B-5).
 - The marker is protected by a [CRC](../GLOSSARY.md#crc). That catches a torn write; it does not authenticate the marker.
 
-**So a bank below the floor can still run.** After a confirmed update, the other bank holds the previous release, and the raise has put the floor above it. That older image is signed by NeurOne and verifies. It runs in each of these cases:
+**So a bank below the floor can still run.** After a confirmed update, the other bank holds the previous release, and the raise has put the floor above it. That older image is signed by NeurOne and verifies. The cases the brief first listed, against #1500 at `2bbc3c06`:
 
-| # | How the older bank comes to boot | Accident or attack |
-|---|---|---|
-| 1 | The newer bank's header or image fails to verify or load (B-5 fallback) | Accident (eMMC fault), or attack: code that can write the eMMC corrupts the newer bank |
-| 2 | The newer bank's marker is lost or corrupt, so the older bank's marker wins, or the register's bank A is chosen | Accident (one bad sector), or attack |
-| 3 | The newer bank's marker could not be written at the confirmation | Accident. PR #1500 then also raises the floor, so the floor sits above the bank that boots |
-| 4 | A valid marker is written for the older bank, or a confirmation is recorded for it, which PR #1500 commits without a floor check | Attack: code that can write the eMMC, such as an exploited application |
+| # | How the older bank comes to boot | Accident or attack | At `2bbc3c06` |
+|---|---|---|---|
+| 1 | The newer bank's header or image fails to verify or load (B-5 fallback) | Accident (eMMC fault), or attack: code that can write the eMMC corrupts the newer bank | **Remains.** Option C boots it and reports it |
+| 2 | The newer bank's marker is lost or corrupt, so the older bank's marker wins | Accident, or attack | **Narrowed.** One damaged copy no longer matters, and with no valid marker anywhere the higher version boots. Both copies of the newer bank's marker lost while the older bank's is valid still selects the older bank; option C sets it aside while the newer bank verifies |
+| 3 | The newer bank's marker could not be written at the confirmation | Accident | **Closed.** The floor is not raised and the confirmation is kept, so the bank that boots is never below the floor |
+| 4 | A marker or a confirmation for the older bank | Attack: code that can write the eMMC, such as an exploited application | **Closed for a confirmation** (the commit checks the floor). **Remains for a forged marker,** which the CRC cannot detect; option C sets it aside while the newer bank verifies, and option D closes it |
 
-Cases 2 to 4 are reported to PR #1500 as review findings. Some of them can be fixed there (mirroring the marker, ordering the raise after the marker, a floor check on a confirmation's commit) whatever is decided here. Case 1, and case 4 for a forged marker, remain for as long as the normal boot does not read the floor. The marker cannot be authenticated without a key, and only the bootloader may hold one (`REQ-SW02-15` (d)).
+Case 1, and case 2 or 4 combined with a damaged newer bank, remain for as long as the normal boot does not read the floor. The marker cannot be authenticated without a key, and only the bootloader may hold one (`REQ-SW02-15` (d)).
 
 **What an older image can and cannot do.**
 - It can carry a flaw a later release fixed. That is the outcome anti-rollback exists to prevent (`CLAUDE.md` §23, hardening against malware injection).
@@ -80,4 +81,18 @@ Cases 2 to 4 are reported to PR #1500 as review findings. Some of them can be fi
 
 ## 6. Answers
 
-None yet.
+**Answered 2026-12-20 by the principal: every recommendation of this brief is accepted.**
+
+- **Q1: option C now, D as the follow-up.**
+  - **C:** the normal boot reads the floor and sets aside a bank below it whenever the other bank verifies and is at or above the floor. If no such bank boots, the best bank that verifies still boots, and the bootloader reports "below the floor" in the hand-over block.
+  - **D** (the confirmed image's hash kept in the RPMB beside the floor) follows once the RPMB key source is built.
+  - **Not built.** Building C is separate work, not part of this record.
+- **Q2.1: (a).** When the floor cannot be read, the normal boot behaves as A and boots what verifies.
+- **Q2.2: (b).** When only a bank below the floor boots, the application reports the fault and refuses stimulation sessions until a current image is installed.
+- **Reason:** the recommendation of §3, accepted.
+  - C closes every accidental path except a corrupt newer bank, where B would stop the unit from booting.
+  - C makes the remaining attack path a reported event, at no cost in availability.
+  - The stimulation hazards are held by the safety MCU, which no main-processor image can change.
+  - B could not be built before the key source without stopping every unit.
+- **What would reopen it:** a released image found to carry a flaw that makes running it a hazard, not only a weakness, which makes B worth its availability cost at least for that version; or the RPMB key source being built, which brings D forward.
+- **Still needed:** a name and role for the record, beyond "the principal".
