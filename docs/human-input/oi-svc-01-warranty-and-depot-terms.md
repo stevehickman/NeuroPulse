@@ -1,6 +1,6 @@
 # Principal and counsel question for review: OI-SVC-01, the warranty terms, the partner-app record and the Depot's shipping, turnaround and loaner terms
 
-**Status:** PARTLY ANSWERED 2026-12-10 by [the principal](../GLOSSARY.md#the-principal) (the service owner). **Ruled:** A1, A4, A6, B1 to B5, C1 to C5 (section 0). **Ruled as a rule, not yet as a figure:** A2 (one rule for every configuration; the period is not set, section 0a). **Open:** A3 (the principal asked for recommendations; they are in section 0b and nothing in the repo acts on them), A5 (the ruling on B1 answers it in effect; one point to confirm), the period itself (A2), each market's statutory minimum (counsel), and the new questions the rulings raise (section 0c, `OI-SVC-10`). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+**Status:** PARTLY ANSWERED 2026-12-10 by [the principal](../GLOSSARY.md#the-principal) (the service owner). **Ruled:** A1, A4, A6, B1 to B5, C1 to C5 (section 0). **Ruled as a rule, not yet as a figure:** A2 (one rule for every configuration; the period is not set, section 0a). **A3 ruled 2026-12-20** (the recommendations of section 0b accepted as drafted; counsel words them per market, section 0d). **Open:** A5 (the ruling on B1 answers it in effect; one point to confirm), the period itself (A2), each market's statutory minimum (counsel), and the new questions the rulings raise (section 0c, `OI-SVC-10`). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1326](https://github.com/stevehickman/NeuroPulse/issues/1326)
 
@@ -53,7 +53,7 @@ The principal asked for an estimate from materials, manufacturing method and exp
 
 **The better warranty for predictive maintenance subscribers** needs care before it is argued. Registering a helmet is already the owner's contract for predictive maintenance, and its price is the [SHDR](../GLOSSARY.md#shdr) (`CLAUDE.md` §5.1, `OI-PRIV-101`), so every registered helmet reports. A second tier would be a benefit for a narrower opt-in, which is the [characterisation cohort](../GLOSSARY.md#characterisation-cohort), and that cohort is bound by non-coercion (CHAR-4): participation buys earlier and better maintenance prediction, never baseline safety (`docs/reference/data-architecture-detail.md` §5.2). A longer warranty for participants is a benefit of a different kind. Whether it counts as the inducement CHAR-4 guards against is the Privacy Lead's and the principal's question, and it is not answered here.
 
-### 0b. A3: recommendations (not ruled; nothing acts on them)
+### 0b. A3: recommendations (accepted 2026-12-20, section 0d; counsel words them per market)
 
 Each is a proposal for counsel to word per market. "Case by case at the Depot" follows A4: only the Depot decides.
 
@@ -77,6 +77,16 @@ These are not asked of anyone yet; they are `OI-SVC-10` (`docs/status/pending-de
 5. **The owner's detailed account** (C5). Where a person describes harm, the account is information about the person. The defining test puts it in [UHDR](../GLOSSARY.md#uhdr), which NeurOne never accesses, "not for support, engineering, research, or regulatory submission" (`CLAUDE.md` §5.1). The safety-report ruling (`OI-SVC-08`, 2026-12-10) has the partner app take a form with a receipt and NeurOne take the details from the person. **Where that account is kept and who reads it is a conflict with §5.1** that only the principal can settle; it is not made as a detail, and nothing here assumes it. The partner still writes nothing about anyone's health.
 6. **The swap** (C4). The new helmet has its own serial and the warranty follows the *original* purchase, so the registration, the owner's consent per helmet and the SHDR link must move to the new serial (`OI-PRIV-105`). A helmet that will not start cannot be backed up at the swap, so the restore relies on the nightly backup the person already has (`CLAUDE.md` §5.1). What is done with the old unit (repaired and resold? with whose warranty?) and whether the person erases it first are open. The reference documents still list a same-day loaner (`docs/reference/commercial-model.md` §2.3, `docs/reference/service-network.md`); the T2 contract's benefits are the principal's commercial decision and are not edited here.
 7. **A swap is an "equivalent"** (T1 for T1, T2 for T2). What equivalent means for a configuration (a [Home Standard](../GLOSSARY.md#home-standard) owner who has added modules) needs a rule; modules carry over by the ordinary swap.
+
+### 0d. Rulings of 2026-12-20 (the principal)
+
+Recorded as given. Nothing is built, and no warranty document is written until counsel has worded the terms per market.
+
+| Item | Ruling |
+|------|--------|
+| **A3** | **The six recommendations of section 0b are accepted as drafted** ((a) to (f)), **counsel to word them per market** (A6). Item (d) keeps its condition that counsel says whether any market limits the exclusion. They take effect as terms only when the warranty document exists. |
+| **0c point 1, the transfer process** | **It must also cover a legal name change of the owner and a typo in the registration.** A typo that is never discovered can leave a registration that no one can prove or move, which is the same situation as an owner that no longer exists (a clinic that has closed), so the transfer process has to handle all three: a prior owner who cannot answer, an owner whose name has changed, and a registration entered wrongly. How each is verified is not designed (`OI-SVC-10`); it must not require the desk or the partner to learn a name from the registration (`CLAUDE.md` §5.1). |
+| **0c point 3, registering at the desk** | **The desk must get consent to register from the party who brings the helmet in, so a party must be bringing it, and the desk must know whether that party is able to give the consent** (the owner, or someone entitled to act for the owner; a clinic's patient or a courier is not the owner, `CLAUDE.md` §6.0). A helmet with no party present, or whose party cannot consent, is not registered at the desk. How the desk establishes that, and what it keeps, is not designed (`OI-SVC-10`). Consent is the owner's, per helmet (`REQ-SHDR-08`), and the desk never gives it for them. |
 
 ## 1. What is already settled, and what is only stated
 
