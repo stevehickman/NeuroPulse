@@ -1,6 +1,0 @@
-date: 2026-12-20
-## LOG
-text: **{date} — `OI-PRIV-27` (NP-PRIV-ANALYSIS-004) BIPA release: the principal confirmed that Draft 2b is the release text meant, the long release restored with its retention and revocation wording saying only what exists today; Draft 2's original wording is not sent (the principal; `docs/human-input/oi-priv-27-bipa-release-wording.md` §9).** The brief still waits on a named counsel reviewer.
-## INPUT OI-PRIV-27
-was: 61b66b4b58f5d69f 1
-text: | `OI-PRIV-27` (NP-PRIV-ANALYSIS-004) (BIPA text) | `oi-priv-27-bipa-release-wording.md` | Regulatory and legal review, the principal for Q2 (GitHub #955): the principal ruled 2026-11-24 that the biometric release must stop promising the person a factory reset. The key the ruling names (`BIPA_STEP4_RELEASE_TEXT`) was deleted with the SwiftUI app; the promise now lives in the shipping release's retention sentence ("until you delete them") and the published policy. Drafts: the retention sentence (full, 1, or minimal, 1b), the long release restored (2), the policy (3). No locale file changed; all eleven locales after review. The principal answered 2026-12-04: Draft 1b's form, the long release restored (Draft 2b), Draft 3 approved, Q4 for counsel. | DRAFT, not sent; principal's answers in §9 (Draft 2b confirmed 2026-12-20), awaiting counsel |
