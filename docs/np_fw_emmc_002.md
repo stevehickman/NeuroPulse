@@ -855,6 +855,7 @@ that; it is in the reviewer's scope (brief §3).
 
 > **The salt of the phone's stage: the app keeps it** (the user, 2026-12-20, `OI-PRIV-34`
 > (NP-PRIV-ANALYSIS-004)), and the helmet never serves it. The design, its UHDR ruling and what is built are §C.8.9.
+> A C2 patient carries their salts for every helmet on a **patient salt card** (the user, 2026-12-20), §C.8.10.
 
 #### C.8.1 What the rulings require
 
@@ -1174,15 +1175,17 @@ or anywhere NeurOne can read.
 | Re-bind, credential change (commands not built) | The app draws a new salt and **stages** it beside the current one before sending. The staged salt is tried first and the current one after, and whichever the hub accepts becomes the one kept; a change the hub refuses before writing drops the staged salt. A second change while one is unresolved is refused rather than lose a salt | Nothing new. An answer lost on the link costs at most one more charged attempt |
 | Unlock (§4.9) | The app asks the book for the salts to try; it sends nothing if the book holds none | — |
 | New phone restored from the person's UHDR backup | The book comes with it | Nothing new |
-| New phone with no backup, reinstall, data cleared, or a second install (a C2 patient at a second clinic tablet) | **No salt: the app sends nothing.** It never substitutes a guess, a zero salt or the record's salt, so no credential reaches the hub and no attempt is charged | The profile opens only by its recovery code, which re-binds it under a new salt (§C.8.6; a phone that still holds its presence-gated copy of the code does this without asking) |
+| New phone with no backup, reinstall, data cleared, or a second install with no card (a C2 patient at a second clinic tablet who has no patient salt card, §C.8.10) | **No salt: the app sends nothing.** It never substitutes a guess, a zero salt or the record's salt, so no credential reaches the hub and no attempt is charged | The profile opens only by its recovery code, which re-binds it under a new salt (§C.8.6; a phone that still holds its presence-gated copy of the code does this without asking) |
 | The hub answers `PROFILE_UNKNOWN`: a factory reset (Config erased; R-8's new salt is the §C.3 record's, not a profile's), or the profile deleted | The app forgets that profile on that helmet; after its own reset of a helmet, every profile on it | The profile is gone from that helmet, as its record is |
 | Import on another helmet | A new entry under that helmet's serial, made by the re-bind there | The recovery code is asked once, as today |
 | The stored book cannot be read, or is malformed | Refused whole, never read as empty | As a missing salt, until the book is repaired or restored |
 
 A lost salt never weakens anything: the profile's key stays under wrap 1 and wrap 2, and the way back is the recovery code, which
-§C.8.1 already makes the person's. **A consequence of (a) to state to clinics:** a person who unlocks with a passphrase on a
-clinic's tablet (C2) can unlock only from the install that holds their salt, so a clinic with several tablets re-binds a person
-with their recovery code at each tablet they first use. Raised for the clinic workflow under `OI-PRIV-34`; no screen says it yet.
+§C.8.1 already makes the person's. **A consequence of (a) for clinics, and its answer:** a person who unlocks with a passphrase on a
+clinic's tablet (C2) can unlock only from an install that holds their salt. The answer is the **patient salt card** (the user,
+2026-12-20, §C.8.10): the patient carries their salts for every helmet they are enrolled on, any clinic tablet reads the card at the
+session, and the clinic stores none. Without a card, a clinic with several tablets re-binds a person with their recovery code at each
+tablet they first use.
 
 **Built** (`common/npps-core/src/profile_credential.rs`, tests in the module and `common/npps-core/tests/profile_blob.rs`): the phone
 stage (`profilePhoneStage`), the salt book (`profileSaltBook`: record a create, stage a change, the salts to try, confirm, abandon,
@@ -1197,6 +1200,151 @@ length and above RFC 9106 §3.1's recommended 16 bytes, and the stage's cost is 
 |---|---|---|
 | `REQ-EMMC2-11` | The phone's stage of a profile credential is the shared core's, once for every app: (a) it is Argon2id (version 0x13) at 64 MiB, `t = 4`, `p = 1`, 32 bytes out, over the credential secret with the profile's 32-byte phone salt, with the cost fixed in the core and never read from the helmet; (b) it refuses an empty secret and a salt that is not 32 bytes or whose bytes are all the same (a failed random source), producing nothing; (c) the open and close blobs it builds are byte for byte the layout the hub's verifier reads (`NP-FW-HUB-001` §4.9.1), checked against shared vectors; (d) the credential and the open blob, which carries it, leave the core only as bytes, never as text. *Fails without it:* an app runs a cheaper stage or one a helmet lowered, and an attacker with the fused key and an eMMC image guesses at the hub's 256 KiB cost (`REQ-EMMC2-08`); a profile is bound to a salt anyone could guess; an app's blob is refused by the hub; or the credential reaches a log as text. | `REQ-EMMC2-08`; `NP-FW-EMMC-001` Rev 1 §6; [RFC 9106](GLOSSARY.md#rfc-9106) §3.1, §4; `NP-FW-HUB-001` §4.9.1; `SWR-MG-32`; `CLAUDE.md` §5.1, §22; the user, 2026-12-20 (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004)) |
 | `REQ-EMMC2-12` | The app keeps each profile's phone salt and fails closed without it: (a) a create records its salt under the helmet serial and the new profile id and never overwrites a kept one; (b) a re-bind or credential change stages its new salt beside the current one, the salt the hub accepts becomes the only one kept, a refused change drops only the staged one, and a second change while one is unresolved is refused; (c) with no salt kept for a profile on a helmet the book answers `no_salt` and offers nothing to try; (d) forgetting a profile, or every profile on a helmet, removes its salts and no other; (e) the stored book round-trips, and a book that is malformed or of another format is refused whole, never read as empty. *Fails without it:* the person is sent to their recovery code by a lost or overwritten salt, a credential is built with a substituted salt and charged to the person's attempt count, or a stale book offers salts for a profile a reset erased. | The user, 2026-12-20 (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004)); §C.8.6 (`REQ-EMMC2-05`: every attempt is charged); `CLAUDE.md` §5.1 (when in doubt, UHDR; protection only goes up), §23 |
+
+#### C.8.10 The patient salt card (decided 2026-12-20)
+
+> **Rev {NP-FW-EMMC-002 to} ({date}).** The user's two decisions of 2026-12-20 on `OI-PRIV-34` (NP-PRIV-ANALYSIS-004), which
+> answer §C.8.9's consequence for clinics: **(1) a patient who unlocks with a passphrase on a clinic's tablet (C2) carries their phone
+> salts on a card**, issued at enrolment beside the recovery code, which any clinic tablet reads at the session, so the clinic never
+> stores a salt; **(2) one card holds the salts for every helmet the patient is enrolled on**, because a clinic with several helmets
+> does not know which one a patient will use on a given visit. The card's format, matching and edits are built in the shared core
+> (`common/npps-core/src/salt_card.rs`), with the tablet's session holder (`NPSaltCard.kt`); the camera, the printer, the screens and
+> the commands that create, re-bind and change a profile are not (§C.8.10.8).
+
+##### C.8.10.1 What the decisions require
+
+| Requirement | Consequence for the card |
+|---|---|
+| Any clinic tablet opens the patient's profile on whichever helmet they sit at, and the clinic keeps no salt | The card carries, for each helmet, everything the tablet needs beside the passphrase: the profile id and the phone salt. The tablet holds it for the session only (`REQ-EMMC2-15`) |
+| One card for every helmet | Several entries on one card, and a way for the tablet to find the one for the helmet in front of it |
+| The card does not reveal which helmets the patient uses (the firmware privacy review's brief, 2026-12-20) | No helmet serial is on the card in the clear: each entry is sealed under a key that only the helmet's serial gives (§C.8.10.2) |
+| No salt is tried against the helmet to find the right one | Each wrong salt would be a failed unlock, charged to the patient's attempt count and adding to the back-off (`REQ-EMMC2-05`). The tablet finds the entry on the card, with no message to the helmet (§C.8.10.3) |
+| The salt is UHDR (§C.8.9) and protection only goes up (`CLAUDE.md` §5.1) | The card holds no credential and nothing that tests a guess at one; it is the patient's, issued only with their agreement (§C.8.10.5) |
+
+##### C.8.10.2 The card
+
+**Carrier: a [QR code](GLOSSARY.md#qr-code), printed.** Every tablet has a camera, every clinic has a printer, and the shared core already reads a QR code
+from a camera picture (`REQ-NPPS-44`). [NFC](GLOSSARY.md#nfc) is not chosen: Windows tablets seldom have it, writing a tag needs a platform writer the apps
+do not have, and the sizes below fit a QR code at medium error correction. An NFC tag carrying the same bytes is a later option, not
+specified here. The QR text is the card's bytes in Base45 ([RFC 9285](GLOSSARY.md#rfc-9285)), whose 45 characters are the QR alphanumeric set, so the code
+uses the alphanumeric mode (5.5 bits a character, 8.25 bits a byte). The code is drawn at medium error correction, as every other code
+the apps draw (`qr.rs`).
+
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 4 | `"NPSC"` |
+| 4 | 1 | version, 1. Another version is refused |
+| 5 | 1 | `n`, the number of entries, 0 to `MAX_ENTRIES` (8) |
+| 6 | 16 | the card key `k`, drawn from the platform's [CSPRNG](GLOSSARY.md#csprng) when the card is first issued, and kept when it is edited |
+| 22 | 56 `n` | the entries, each `tag (8) ‖ ciphertext (48)`; the plaintext is `profile_id (16) ‖ phone salt (32)` |
+
+For a helmet with serial `s` (the 32-byte serial of the descriptor header, which the tablet reads from the helmet it is connected to):
+`K_mac ‖ K_enc = HKDF-SHA-256(ikm = k, salt = none, info = "NeurOne salt card v1" ‖ s)` ([RFC 5869](GLOSSARY.md#rfc-5869)), 64 bytes; `tag` is the first 8
+bytes of `HMAC-SHA-256(K_mac, plaintext)`; `ciphertext = plaintext ⊕ HKDF-Expand(K_enc, info = tag, 48)`. The tag is both the entry's
+integrity check and the nonce of its keystream (a synthetic IV), so no two entries share a keystream unless they are the same entry,
+which the parser refuses.
+
+- **Without a helmet's serial, an entry is 56 pseudo-random bytes.** The card names no helmet, no profile id and no salt.
+- **The card key makes every card's entries its own.** Two patients' entries for one helmet differ, and no table of tags can be
+  built once for all cards. It is not a secret (it is printed); 128 bits makes two cards sharing a key negligible.
+- **The 8-byte tag.** A tablet compares it with every entry, so a false match happens with probability 2⁻⁶⁴ an entry, and a damaged
+  entry passes with the same probability; a damaged one otherwise reads as no entry, and nothing is sent.
+- **Size.** An entry is 56 bytes; the largest card, 8 entries, is 470 bytes, 705 Base45 characters, a version-17 code of 85 modules a
+  side. With its quiet zone it prints at about 0.5 mm a module on a 50 mm square, on a card the size of a payment card. `MAX_ENTRIES`
+  is PROVISIONAL (`UC-418`): no clinic count of helmets per patient sets it.
+- **What the card does show to whoever holds it:** how many entries it has, and, to someone who also has a helmet's serial, whether
+  the card has an entry for that helmet, with that entry's profile id and salt. Testing a card against many serials is cheap (one
+  [HMAC](GLOSSARY.md#hmac) each), so a person who has the card and a list of serials can find which of those helmets the patient uses. That is less than
+  serials in the clear, and it needs the card. A slow tag (a memory-hard function in place of [HKDF](GLOSSARY.md#hkdf)) would make each test costly, at
+  the price of a slow match on the tablet; it is not adopted, and is raised with the per-patient question (§C.8.10.7).
+
+##### C.8.10.3 At the session
+
+1. The tablet reads the card with its camera, and reads the helmet's serial from the helmet.
+2. The core opens each entry under that serial and keeps those whose tag verifies: at most two, the staged salt first and the current
+   one after (§C.8.9's order), for one profile id. More than two, or two profile ids for one helmet, is a card no tablet wrote, refused
+   whole.
+3. **No entry: the tablet sends nothing** (`no_entry`). It never tries another entry's salt, a guess, or the record's salt, so no
+   attempt is charged. The profile opens only by its recovery code, which re-binds it under a new salt and writes the entry
+   (§C.8.10.4).
+4. The patient types their passphrase; the phone stage runs with the entry's salt (`REQ-EMMC2-11`); the tablet sends the open
+   blob (`NP-FW-HUB-001` §4.9).
+5. **A stale entry fails closed.** A salt the helmet no longer holds (the card predates a re-bind or credential change) gives a
+   credential the hub refuses as `CREDENTIAL`, charged like a mistyped passphrase. Nothing opens; the patient needs the newer card or
+   the recovery code. A `PROFILE_UNKNOWN` answer (a factory reset, a deleted profile) tells the tablet to drop the helmet's entry.
+
+##### C.8.10.4 Updates
+
+The card is the only copy a C2 patient's clinic keeps nothing of, so every edit is made to the card the patient presents, at the
+tablet, and the result is printed for the patient before the tablet clears it. The tablet can edit only the entries of the helmet in
+front of it; every other entry is copied byte for byte, unread.
+
+| Event | Edit to the card | The new card |
+|---|---|---|
+| A new helmet enrolment (create; command not built) | `recordCreated`: an entry at the end. A helmet the card has an entry for is refused (`exists`); a full card is refused (`full`) | Printed and handed over with the recovery code |
+| Re-bind or credential change (commands not built) | `stageChange` **before** the command is sent: the new salt's entry goes just before the current one. On the hub's answer, `confirm` keeps only the salt it accepted; a change refused before the hub wrote anything is `abandonChange`d | An interim card is printed with both entries before the command is sent, so a lost answer or a printer fault cannot strand the patient: the staged salt is tried first, at the cost of at most one charged attempt. The final card is printed after the answer |
+| A helmet reset or deleted profile (`PROFILE_UNKNOWN`) | `forgetHelmet` | Printed, or at the next visit |
+| The card is full | Nothing is dropped to make room. The patient chooses which helmet to leave off (`forgetHelmet`), and that profile then opens only by its recovery code | Printed |
+| An old card after a reissue | — | Each entry that changed is stale and fails closed (§C.8.10.3); an entry that did not change still works. The patient may destroy it |
+
+##### C.8.10.5 Custody and consent
+
+- **The card is the patient's.** Issuing one needs the patient's agreement, asked on the issue screen (`SALT_CARD_ISSUE_CONSENT`,
+  marked for legal review); the patient may decline, and then §C.8.9's behaviour stands: the salt is kept in the patient's own sealed
+  state on the install that made it (`REQ-SW03-47`), and another tablet needs the recovery code.
+- **The clinic keeps nothing** (`REQ-EMMC2-15`). The clinic is the warranty owner (`CLAUDE.md` §6.0), whose consent covers SHDR only.
+  The tablet holds the card, its salts and the credential in arrays the core and the session holder overwrite, for one session at one
+  helmet, and never writes them to a store, a log, SHDR, a backup or the warranty owner's data. The session is cleared when the
+  profile closes, when the link ends and when the app leaves the foreground. No salt, profile id or card text is in a string.
+- **No salt crosses the link** (`CLAUDE.md` §23): the card is read by the camera, not sent to the helmet.
+- **Protection only goes up** (`CLAUDE.md` §5.1). The card is a new holding of UHDR outside a sealed store, made by the user's
+  decision of 2026-12-20, which `REQ-PRES-09` reserves to them. What protects it: it is in the patient's own custody, as their
+  recovery code is; it reveals nothing without a helmet's serial; it carries nothing derived from the passphrase, so it tests no
+  guess offline; and the phone salt was never a secret the design relies on (§C.8.9).
+
+##### C.8.10.6 A lost or stolen card
+
+**What the card and the passphrase can do without the helmet: nothing that reaches UHDR.** Together they give the phone stage's
+32-byte credential for each entry. That credential opens wrap 1 only on the helmet, through the hub's own stage with the record's
+salt and the fused-key bind (§C.8.6), and an export carries no wrap 1 (`REQ-EMMC2-09` (a)), so it opens no export. The card alone
+gives no way to test a guess at the passphrase: it holds no verifier. **With the helmet**, the card is no more than the salt the
+helmet's attempt limit already assumes an attacker may know; the passphrase is still the secret, and every guess is charged and
+backed off (`REQ-EMMC2-05`).
+
+**Recovery.** A patient without their card has no salt at any tablet, and each profile opens by its recovery code, which re-binds it
+under a new salt and writes it onto a new card (a fresh card key; `stageChange` onto a card with no entry for that helmet). **After a
+helmet's re-bind, the old card's entry for it is useless.** An entry for a helmet not yet re-bound still works with the passphrase,
+which is the patient's choice to end by re-binding (or changing the credential) at each helmet.
+
+##### C.8.10.7 One salt per patient: weighed, not adopted
+
+A single phone salt per patient for every helmet would keep the salt the same when a helmet is added. It was weighed and is not
+adopted; the question is the user's, and is raised with them:
+
+- **The card would still change at each enrolment.** The tablet still needs each helmet's profile id, and a helmet draws its own id at
+  create, so the card still holds an entry per helmet. Only a create that took the profile id from the app would make the card
+  constant, which changes the store's command (`NP-FW-HUB-001` §4.9.6).
+- **One credential would open the patient on every helmet.** With per-helmet salts, a credential captured at one helmet is useless at
+  another; with one salt, it works at all of them.
+- **A rebind or credential change at one helmet would change the salt for all**, or leave them out of step.
+- What it would save is 32 bytes an entry, which the card does not need.
+
+##### C.8.10.8 Built, and what is not
+
+**Built:** the card, its QR text and the code's modules, the matching, the edits and the scan of a camera picture, in the shared core
+(`salt_card.rs`: `saltCardNew`, `saltCardEdit`, `saltCardCandidates`, `saltCardQr`, `saltCardScan`; tests in the module and
+`common/npps-core/tests/salt_card.rs`, golden vectors `common/testdata/salt-card-golden.json`); the tablet's session holder that
+clears the card and every salt it handed out (`common/core/.../profile/NPSaltCard.kt`, `NPSaltCardTest`); the four strings, in English
+in all eleven locales until translated. **Not built:** the camera seam, which hands the core a picture as `NPQrCode.frameLuma` does,
+and the print seam on each platform; the issue, scan and reissue screens; clearing the session at the profile's close, the link's end
+and backgrounding, which needs the screens; and the create, re-bind and credential-change commands each edit waits on (§C.8.9). An
+NFC carrier is not specified. All are under `OI-PRIV-34`.
+
+| ID | Requirement | Traced to |
+|---|---|---|
+| `REQ-EMMC2-13` | The patient salt card is one format for every app: (a) its bytes are the §C.8.10.2 layout, round-trip, and a card of another magic or version, a count over `MAX_ENTRIES`, a length that does not match its count, a degenerate card key or a duplicated entry is refused whole; (b) its QR text is its bytes in Base45 (RFC 9285) and reads back to the same card; (c) a card holds at most `MAX_ENTRIES` entries, and an edit past it is refused, dropping nothing; (d) without a helmet's serial no entry carries a helmet serial, profile id or salt, two cards for one helmet share no entry, and a damaged entry is no helmet's; (e) the card, the card key, every salt and the camera picture cross the core's boundary only as bytes. *Fails without it:* two apps read one card differently; a card lists the helmets a patient uses to whoever holds it; a damaged card offers a wrong salt, charged to the patient's attempts; or a salt reaches a log as text. | The user, 2026-12-20 (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004), decisions 1 and 2); RFC 9285; RFC 5869; `SWR-MG-32`; `CLAUDE.md` §5.1, §22 |
+| `REQ-EMMC2-14` | The tablet finds and edits only the helmet in front of it, and fails closed: (a) the card offers, for a helmet's serial, only that helmet's profile id and salts, the staged one first, and none is `no_entry`, with nothing to try; more than two, or two profile ids, is refused; (b) a create adds an entry and never overwrites or adds beside one; (c) a change is staged before the current salt, the salt the hub accepts becomes the only one, an abandoned change drops only its own entry, a second change while one is unresolved is refused, and the entries of every other helmet are unchanged; (d) forgetting a helmet removes its entries and no other. *Fails without it:* the tablet tries salts against the helmet and charges the patient's attempts; a lost answer strands the patient on a salt the helmet no longer holds; or an edit at one helmet loses another's entry. | The user, 2026-12-20 (`OI-PRIV-34`, decision 2); §C.8.9 (`REQ-EMMC2-12`); §C.8.6 (`REQ-EMMC2-05`) |
+| `REQ-EMMC2-15` | The clinic keeps nothing of the card: (a) the tablet holds a card read at a session only in a session holder, which writes it nowhere and, when cleared, overwrites the card and every salt it handed out and answers nothing after; (b) the session is cleared when the profile closes, when the link ends and when the app leaves the foreground. *Fails without it:* the clinic, the warranty owner, retains a patient's UHDR against the user's decision 1 and `CLAUDE.md` §6.0. | The user, 2026-12-20 (`OI-PRIV-34`, decision 1); `CLAUDE.md` §5.1, §6.0 (`REQ-SHDR-10`) |
 
 ---
 

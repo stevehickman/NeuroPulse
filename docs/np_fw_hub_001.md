@@ -1563,6 +1563,10 @@ core), §10.1, written with the code that meets them (`CLAUDE.md` §18, §21).
 > (`NP-FW-EMMC-002` §C.8.9). The phone stage, the app's salt book and this blob's builder are built in the shared core, with golden
 > vectors this verifier's tests read (§4.9.6).
 
+> **Rev {NP-FW-HUB-001 to} ({date}): a C2 patient's salts travel on a patient salt card** (the user, 2026-12-20, `OI-PRIV-34`
+> (NP-PRIV-ANALYSIS-004); `NP-FW-EMMC-002` §C.8.10), so any of a clinic's tablets can open their profile and the clinic keeps no salt.
+> The card is read by the tablet's camera and never sent to the helmet; this verifier is unchanged (§4.9.6).
+
 **Why a command exists.** A person's UHDR on a shared helmet is sealed under that person's profile key, which the helmet opens only with that
 person's credential (`NP-FW-EMMC-002` §C.8.2). Until this command, nothing on the hub opened a profile (§C.8.8, "Not built" (b)), so nothing
 could be written to or read from a person's UHDR under their own key.
@@ -1657,6 +1661,7 @@ long the back-off has left is not told (`np_uhdr_key_unlock_wait_ms()` has no pr
 |---|---|---|
 | 1. Salt | The phone's stage needs a salt and its Argon2id parameters (`REQ-EMMC2-08`) | **Decided: the app keeps the salt, and the helmet serves nothing** (the user, 2026-12-20, `OI-PRIV-34` (NP-PRIV-ANALYSIS-004); `NP-FW-EMMC-002` §C.8.9). The app draws a phone salt at create, re-bind and credential change and keeps it per helmet serial and profile id; the parameters are the shared core's constants. The record's salt never leaves the helmet. With no salt kept the app sends nothing, and the profile opens only by its recovery code. Built in the shared core (`REQ-EMMC2-11`, `REQ-EMMC2-12`); the platforms' storage of the book is not |
 | 2. Credential | The phone (C1) or a passphrase on the clinic's tablet (C2) gives the credential, and the phone's stage runs over it | The stage is built in the shared core (`profilePhoneStage`); what C1 yields is not (`NP-FW-EMMC-002` §C.8.1) |
+| 1a. Salt at a clinic | A C2 patient at any of a clinic's tablets | **Decided: the patient carries a salt card** (the user, 2026-12-20, `NP-FW-EMMC-002` §C.8.10): one card, issued at enrolment with the recovery code, with an entry for every helmet the patient is enrolled on, each sealed under a key the helmet's serial gives. The tablet reads it with its camera, finds the entry for the helmet whose serial it reads, and keeps nothing after the session. With no entry it sends nothing: no salt is ever tried against this verifier to find the right one, since each wrong one is a charged attempt (step 8). Nothing on the helmet changes: the card never crosses the link. Built in the shared core (`REQ-EMMC2-13`, `REQ-EMMC2-14`) with the tablet's session holder (`REQ-EMMC2-15`); the camera, print and screens are not |
 | 3. Command | The app reads the challenge, builds the blob and writes it | The builder is the shared core's (`profileOpenBlob`, `profileCloseBlob`); steps 0 to 9 here |
 | 4. Use | On `ACCEPTED`, the profile is open on this link | Nothing reads it yet: the log backend does not seal under it, and the guest list is not built (§C.8.8) |
 
