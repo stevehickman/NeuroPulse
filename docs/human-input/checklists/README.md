@@ -37,7 +37,8 @@ principal", was on the Regulatory list only, and is now on the principal's too (
 - **One answered request is still listed:** `OI-FWHUB-35` (d), the phase clamp. The principal answered it, and the file
   says the [safety MCU](../../GLOSSARY.md#safety-mcu) owner's review is still owed. It is on the Safety list as a review.
 - **Counsel is on the Regulatory list.** At the snapshot two requests asked counsel: the [BIPA](../../GLOSSARY.md#bipa) text of `OI-PRIV-27`,
-  addressed to "regulatory and legal review", and Q5 of `OI-PRIV-83`. Several made since do too, and each is on that list.
+  addressed to "regulatory and legal review", and Q5 of `OI-PRIV-83`, which no longer does: the user's answers of
+  2026-12-04 replaced it. Several made since do too, and each is on that list.
 - **Roles held for now by someone else.** Two requests record the Quality Lead role as held by the CEO, and three record
   the Privacy Lead as the principal. Those lists are kept separate so they can be handed over. One request,
   `OI-PRIV-86`, names the principal as the interim Quality Lead in its addressee line, citing `NP-QMS-001`, which
@@ -53,8 +54,9 @@ principal", was on the Regulatory list only, and is now on the principal's too (
   unread) was built and the item closed (decisions log, 2026-11-24).
 - **`OI-PRIV-47` stays partly answered**, as its status line says: Q1 to Q3 have answers, but Q1 and Q2 are working
   assumptions and the account and administrator Q2 asks for are not named.
-- **`OI-PRIV-83` is partly answered**, not answered: every question has the user's answer, but counsel's part of Q5,
-  the risk owner's view on Q1 and Q2 and Clinical's screening list are still owed (§8).
+- **`OI-PRIV-83` is partly answered**, not answered: every question has the user's answer (2026-12-04, replacing
+  2026-12-03), but the risk owner's view on Q1 and Q2, the 25-c re-scoring and Q2 B's risk control are still owed (§8).
+  Counsel's and Clinical's parts went with the 2026-12-03 answers.
 - **`OI-FWHUB-29` (C), item 3** (the zone's bounds) is still listed. The principal has since sourced the zone and moved
   it to 1 to 65 Hz (`OI-FWHUB-37`, `OI-FWHUB-38`, `OI-FWHUB-40`), but the request does not say whether that answers item 3.
 
@@ -64,8 +66,8 @@ principal", was on the Regulatory list only, and is now on the principal's too (
 |---|---|---|---|
 | The principal | 46 | 12 | [principal.md](principal.md) |
 | Safety (safety lead, embedded safety team, safety MCU owner) | 29 | 4, plus 2 answered with a review owed | [safety.md](safety.md) |
-| Clinical (clinical reviewer or adviser, Clinical/HFE) | 25 | 5 | [clinical.md](clinical.md) |
-| Regulatory (the regulatory lead or reviewer, and counsel) | 23 | 7, plus 1 answered with a legal view still asked | [regulatory.md](regulatory.md) |
+| Clinical (clinical reviewer or adviser, Clinical/HFE) | 24 | 4 | [clinical.md](clinical.md) |
+| Regulatory (the regulatory lead or reviewer, and counsel) | 22 | 6, plus 1 answered with a legal view still asked | [regulatory.md](regulatory.md) |
 | Risk (the risk lead, reviewer or owner) | 19 | 4 | [risk.md](risk.md) |
 | Quality (the Quality Lead and the Quality owner) | 20 | 4, plus 1 answered with a review owed | [quality.md](quality.md) |
 | Firmware (hub firmware, `NP-SOUP-LFS-001`'s owner) | 19 | 3 | [firmware.md](firmware.md) |

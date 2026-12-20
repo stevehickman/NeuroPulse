@@ -1261,6 +1261,15 @@ jobs:
       - name: A term's first use and every listed reference is a link
         run: bun scripts/check-term-links.ts
 
+      # #1482 merged with an unresolved conflict block in docs/np_acc_priority_001.md, and every other gate passed:
+      # a duplicated table row is still a table row. Nothing read the marker lines until a person did (#1490).
+      # The population is every tracked file, so it rides this job with the other repo-wide rules.
+      - name: Guard self-test (prove the conflict-marker rule can fail)
+        run: bun scripts/check-conflict-markers.ts --self-test
+
+      - name: No tracked file holds a merge-conflict marker
+        run: bun scripts/check-conflict-markers.ts
+
       # An open item is cited by its ID, and NP-CONV-001 §6 keeps every ID's row for good. Nothing checked that a cited
       # ID had one: NP-HW-HEXTILE-001 Rev 6 (#279) dropped the rows of OI-HEXTILE-18 and -19 and both stayed cited for
       # four months. Code, tests, locales and registers cite IDs as well as documents, so the population is the tree and

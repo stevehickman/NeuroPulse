@@ -3,7 +3,7 @@
 **Status:** Process record, not a [controlled document](../GLOSSARY.md#controlled-document) (no serial, no revision, not in `NP-DHF-001`).
 
 **Written:** 2026-11-11, for GitHub #563 (raised from `OI-UI-KMP-09`).
-**§1 to §7 decide nothing and set no limit; §8 records [the principal](../GLOSSARY.md#the-principal)'s decisions of 2026-11-13 and what the research read for them says.** Every figure below is quoted from the document or source file named beside it. Where this file and an owning document disagree, the owning document wins and this file is the defect.
+**§1 to §7 decide nothing and set no limit; §8 records [the principal](../GLOSSARY.md#the-principal)'s decisions of 2026-11-13 and what the research read for them says; §9 records limits proposed for the vibrotactile pad, none adopted.** Every figure below is quoted from the document or source file named beside it. Where this file and an owning document disagree, the owning document wins and this file is the defect.
 
 **Why it is here and not in a controlled document.** The table crosses sixteen modalities whose limits are owned by a dozen controlled documents (`NP-DT-001`, `NP-FW-PBM1064-001`, `NP-HW-AUDIO-001`, `NP-FW-CVNS-001` and others). Putting the figures in one more controlled document would make a second copy of each. A process record beside `docs/reference/safety-zones.md` (the zone model, which is the only built part of `SWR-SS-02`) can index them, say what is missing, and be corrected freely. `NP-SW-001` §6.3.6 `SWR-SS-02` points here.
 
@@ -51,7 +51,7 @@ Per session and per day are separate columns because the repository treats them 
 | 13 | **Clinical tACS** (T2, ≤ 4 mA) | None on duration or session total; per phase **40 µC/cm²** as row 4 | None found | As row 4, UNVERIFIED | Per phase: **safety MCU** (CLIN_STIM channel). The hub driver is a stub | **No duration or cumulative limit.** `OI-HLIM-07` |
 | 14 | **[HD-tDCS](../GLOSSARY.md#hd-tdcs)** (T2) | **150 mC/cm² per session** per electrode, as row 5, against the declared 0.0962 cm² electrode. On that area the ceiling is reached in seconds, so the figure and the electrode are not consistent (`docs/human-input/oi-charge-06-dc-charge-ceiling.md` §2; `OI-TCAP-01`) | None found | As row 5 | **Safety MCU** (CLIN_STIM channel, geometry-gated). The hub driver is a stub | **Unresolved**: the per-session limit cannot be met by a conventional session on the declared electrode. `OI-CHARGE-06` (Q2), `OI-TCAP-01`; `OI-HLIM-09` |
 | 15 | **[Cervical VNS](../GLOSSARY.md#tcvns)** (T2) | **Retired 2026-11-11 (`REQ-CVNS-04` Rev 5, the principal): the 60–120 s bound is no longer a limit and `NP_CVNS_SESSION_*` are removed.** The row below is as written on 2026-11-11 and is out of date; §8 holds the current position. Was: **60–120 s per session** (`NP_CVNS_SESSION_MIN_S`, `NP_CVNS_SESSION_MAX_S`; `REQ-CVNS-04`). Stated as the predicate's protocol, an equivalence argument (`NP-REG-CVNS-001` §3.2); no document says it is a health limit | None found. Nothing counts sessions, and a second session can start once the first ends | gammaCore, K163334 (`NP-REG-CVNS-001` §3). **UNVERIFIED**: the manufacturer's instructions could not be fetched (§6) | **Hub, Class B:** `np_cvns_stim.c` refuses a duration outside 60–120 s, and `np_mod_cvns.c` sets the library's timer to 120 s. Not the safety MCU, which owns the cardiac interlock | **Per session: stated, class unclear. Per day: no limit.** `OI-HLIM-14` |
-| 16 | **Vibrotactile 40 Hz** (provisional accessory) | None found. Only an acceleration range, 0.6–1.2 G (`VIBROTACTILE_MIN_G`, `VIBROTACTILE_MAX_G`) | None found | None | Not enforced; the hub driver is a stub and no hardware specification exists | **No limit.** `OI-HLIM-15` |
+| 16 | **Vibrotactile 40 Hz** (provisional accessory) | None in force. Only an acceleration range, 0.6–1.2 G (`VIBROTACTILE_MIN_G`, `VIBROTACTILE_MAX_G`). **Proposed 2026-12-15, not adopted:** session ≤ the length the tolerability study passes, with 1.2 G, contact force, temperature and fault limits (§9) | None in force; **proposed: none enforced**, the [IFU](../GLOSSARY.md#ifu) advising the study's schedule (§9) | Proposals: Sinno 2021 and Dumas 2017 (skull vibration-induced nystagmus), Bae 2025, Landis 1930 (unverified, `OI-HLIM-19`); §9 | Not enforced; the hub driver is a stub and no hardware specification exists | **No limit in force; a full set proposed for Clinical and Systems** (`docs/human-input/oi-hlim-15-vibrotactile-pad-limits.md`). `OI-HLIM-15` |
 
 ## 4. Hardware and system limits, listed only to keep them apart
 
@@ -111,7 +111,7 @@ All are in `docs/status/pending-decisions.md` §13.4, family `OI-HLIM`. Register
 | `OI-HLIM-12` | 9 | IRLT: the daily dose limit is a placeholder and its reset needs a clock |
 | `OI-HLIM-13` | 12 | 1170 nm: the per-session dose figure has no source and nothing enforces it |
 | `OI-HLIM-14` | 15 | Cervical VNS: the class of the 120 s bound, and no per-day limit |
-| `OI-HLIM-15` | 16 | Vibrotactile: no limit of any kind |
+| `OI-HLIM-15` | 16 | Vibrotactile: no limit of any kind; a full set proposed 2026-12-15, pending Clinical and Systems (§9) |
 | `OI-HLIM-16` | all | The `limits` block: four fields parsed and never checked; unsourced example figures |
 
 Already tracked, linked and not duplicated: `OI-AUDIOHW-01`, `OI-AUDIOHW-02` (decided), `OI-AUDIOHW-11`, `OI-AUDIOHW-12`, `OI-AUDIOHW-13`; `DI-REG-03` and Q-13; `OI-CHARGE-06`, `OI-CHARGE-07`; `OI-TCAP-01`; `OI-TMS-02`, `OI-TMS-03`; `OI-NASAL-02`; `OI-SES-01`; `OI-PWRSRC-01`, `OI-PWRSRC-02`; `OI-VNSCLIP-09`; `OI-ZONE-01`; `OI-BIBPBM-03`; `OI-HEXTILE-30`, `OI-HEXTILE-31`.
@@ -166,4 +166,37 @@ Added after the principal answered `docs/human-input/oi-hlim-01-rule-where-no-li
 
 ### 8.4 What is still open
 
-`OI-HLIM-02` (a clinical reviewer to confirm §8.2); `OI-HLIM-17` and `OI-HLIM-18` (below); `OI-HLIM-03` (the two charge-ceiling citations, still unread at source); and each modality's own item. Not read: Liebetanz 2009 and Shannon 1992 / McCreery 1990 (not reachable), Poreisz 2007, Nitsche 2003, Wassermann 1998, the gammaCore instructions for use and [510(k)](../GLOSSARY.md#510k) summaries, IEC 62471, [ANSI Z136.1](../GLOSSARY.md#ansi-z1361), [ISO 5349](../GLOSSARY.md#iso-5349) and 2631, and the full text of the 40 Hz vibrotactile papers.
+`OI-HLIM-02` (a clinical reviewer to confirm §8.2); `OI-HLIM-17` and `OI-HLIM-18` (below); `OI-HLIM-03` (the two charge-ceiling citations, still unread at source); and each modality's own item. Not read: Liebetanz 2009 and Shannon 1992 / McCreery 1990 (not reachable), Poreisz 2007, Nitsche 2003, Wassermann 1998, the gammaCore instructions for use and [510(k)](../GLOSSARY.md#510k) summaries, IEC 62471, [ANSI Z136.1](../GLOSSARY.md#ansi-z1361), [ISO 5349](../GLOSSARY.md#iso-5349) and 2631, and the full text of the 40 Hz vibrotactile papers (Bae 2025 was read in full on 2026-12-15, §9).
+
+## 9. The vibrotactile pad: limits proposed, 2026-12-15 (`OI-HLIM-15`)
+
+**Proposals, not limits.** Nothing here is adopted or in force, and nothing is built from it: the principal chose on
+2026-12-15 to record them as proposals pending Clinical approval, without code changes. Adopting them is Clinical and
+Systems' with the principal's decision (`CLAUDE.md` §18). The questions, the sources as read and what the tolerability
+study must confirm are in `docs/human-input/oi-hlim-15-vibrotactile-pad-limits.md`, which is the fuller record. Where
+the two differ, that file wins until an answer is recorded here.
+
+**Row B13 (§8.3) is unchanged:** no research-established limit for head vibration at 40 Hz was found. No standard
+applies to a small contact on the head ([ISO](../GLOSSARY.md#iso) 2631-1 covers motion "through the supporting surfaces", ISO 5349-1 the
+hand, Directive 2002/44/EC hand-arm and whole-body exposure at work), so none is adopted. The proposals rest on the
+nearest research, on [NeurOne](../GLOSSARY.md#neurone)'s own tolerability study (`OI-ACC-12` (b)) and on mechanical reasons.
+
+| # | Proposed | Basis | Would be enforced by |
+|---|---|---|---|
+| L1 | Peak acceleration ≤ 1.2 G at the skin, computed as a_max = (2πf)²·d_max with d_max = 0.2 mm, giving 1.29 G at 40 Hz. **0.64 G if the 0.2 mm is peak-to-peak** (Q1) | Research: the smallest amplitude suggested for an effective vibration-induced nystagmus test (Sinno et al., *Audiol Res* 2021, PMC8788279, full text, reporting Dumas 2000, not read); healthy subjects show "little or no effect" at the test's 100 Hz and about 1 mm (Dumas et al., *Front Neurol* 2017, PMC5343042, full text) | Validator and compiler (built); hub refusal; amplifier full scale (hardware) |
+| L2 | 0.6 G minimum: a performance bound, not a health limit | None (`UC-258`) | Validator and compiler (built) |
+| L3 | 40 Hz; a drive outside 40 ± 0.5 Hz refused, never locked to 40; no harmonic limit | The vestibular response grows from 40 toward 100 Hz (Dumas 2017); a crystal-derived sine. The ± 0.5 Hz stays `UC-068` | Hub refusal |
+| L4 | Static contact force ≤ 3.0 N on the 30 mm face (F = P·A, P = 32 mmHg = 4.27 kPa, A = 7.07 cm²) | Capillary closing pressure (Landis 1930, cited second-hand, `OI-HLIM-19`); the pressure-time rule (PMC12745250, full text); temple discomfort in 2 of 30 (Bae 2025) | Mechanical: a spring mount with a stroke stop |
+| L5 | Session ≤ the longest session the tolerability study passes; the study to test the 20-minute target | NeurOne's study; Bae 2025 (PMC12371538, full text: 15 min twice daily on weekdays for 8 weeks, amplitude not stated) is the only head-worn 40 Hz exposure found | Validator and compiler refusal, with no acknowledgement (Q4 A, the principal, 2026-12-20); hub refusal at load |
+| L6 | Per day: none enforced; the IFU advises the study's daily schedule | §8.3's rule; no clock (`OI-HLIM-01` Q3) | IFU |
+| L7 | Cumulative: none | None found | None |
+| L8 | Ramp of 2 s up and down | None (`UC-403`) | Hub driver |
+| L9 | Contact face ≤ 42 °C | `CLAUDE.md` §3 (IEC 60601-1's 43 °C, `OI-BIBPBM-03`) | By design, shown on the bench, including DC stuck on the coil |
+| L10 | A fault stops the drive at once, with no ramp | Mechanical: a voice coil rings down in a few cycles | A safety-MCU enable line for the pad (Q3; it has none today) |
+
+**What the reading added.** The vestibular system responds to whole-head vibration at less than −70 dB re 1 g at
+100 Hz (Todd, Rosengren and Colebatch, *Neurosci Lett* 2008, abstract only), so no level the pad can make is
+vestibularly inert, and its limit rests on provoked nystagmus or symptoms. Bae 2025 reported headache (1), dizziness (1)
+and discomfort around the temples (2) among 30 participants wearing pads at the forehead and temples. Not read: Dumas
+2000, Landis 1930, the head pressure-discomfort data of Smulders et al. 2023 (abstract only), IEC 60601-1 Table 24,
+[IEC](../GLOSSARY.md#iec) 60335-2-32, FDA 21 [CFR](../GLOSSARY.md#cfr) 890.5975 and 890.5660, and any head vibrotactile threshold at 40 Hz.

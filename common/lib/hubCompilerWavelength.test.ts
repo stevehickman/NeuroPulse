@@ -306,10 +306,6 @@ describe('the shipped library', () => {
     // as F3-F4; it is refused by name now, never placed at another site, and the montage is Clinical's to settle
     // (REQ-NPPS-65, OI-NPPS-TES-02).
     'tDCS — Schizophrenia (hallucinations)': /'TP3' is not a tES site of hardware version 1/,
-    // 1,200 pulses at 1 Hz take 1,200 s, and the session is 900 s. The compiler refuses an rTMS block whose pulses do not
-    // fit the time it runs (REQ-NPPS-70), as the validator does (npps-predefined.test.ts); whether the session or the count
-    // changes is Clinical's (OI-NPPS-TMS-01, proposed in #1443).
-    'TMS — Stroke Motor (contralesional M1)': /1200 pulses at 1 Hz take 1200 s, but the block runs for 900 s: at most 900 fit/,
   };
 
   // Shipped protocols that sit in the zone model's caution band (docs/reference/safety-zones.md, placeholder

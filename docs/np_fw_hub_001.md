@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-HUB-001
 
-**Revision:** 154
+**Revision:** 157
 
-**Date:** 2026-12-15
+**Date:** 2026-12-20
 
 **Status:** **DRAFT — pending approval** (`OI-FWHUB-06`). Issued as a design output under `21 CFR §820.30(d)`, which expects design outputs to be reviewed and approved before release; `Approved By` is blank, so this record does not claim a completed review (Rev 7 — it read RELEASED until then). **Written against the firmware that exists**, not ahead of it — see the banner below for what that means and what it does not.
 
@@ -29,6 +29,8 @@
 **Parent Document:** `NP-SW-001`
 
 ---
+
+> **Rev 156 (2026-12-20) — the profile-unlock command is specified and built (§4.9; `REQ-FWHUB-139`; `OI-PRIV-34` (NP-PRIV-ANALYSIS-004), `NP-FW-EMMC-002` §C.8).** A fourth blob kind on `PROTOCOL_UPLOAD`, magic `"NPHU"`, 104 bytes: the app names a person's profile by its opaque id and sends that person's credential after the phone's memory-hard stage; the hub checks the structure, that the blob came over the encrypted BLE link, the serial and the one-time challenge, refuses it while a session is loaded or running, finds the profile, and opens it with the profile store's unlock (the hub stage, the fused-key bind and the per-profile attempt limit, `REQ-EMMC2-05`). One profile is open at a time, for the link that opened it: a close, another open, or the link's end closes it, and an open whose link ended while the KDF ran is refused and leaves nothing open. The mailbox now records which link each blob came over. Four new statuses: `PROFILE_UNKNOWN` (54), `CREDENTIAL` (55), `LOCKOUT` (56), `PROFILE_DORMANT` (57). **Not built:** the salt the phone's stage needs reaches no app yet (§4.9.6), so no app can build a credential the hub accepts; nothing reads the open profile yet (the log backend, the guest list); the app's builder and screens.
 
 > **Rev 154 (2026-12-15) — the confirmation that lets cervical VNS resume after a cardiac cutoff is to be accepted only from the app whose protocol key signed the running session, or from a physical action on the helmet (`REQ-FWHUB-138`, §2.5, §2.6; `OI-FWHUB-53`, the user, 2026-12-15).** Specified, not built: the app binding waits for the `OI-SIMFW-71` session and the per-app protocol keys (`OI-FWHUB-49`), and the helmet path for a control whose function is established (`OI-FWHUB-42`), which Regulatory confirms against `REQ-CVNS-09`'s "app confirmation" before it is built. Until one is built the hub keeps accepting `CVNS_REENABLE_CONFIRM` from any central on an encrypted link (the user's answer to Q2). The lockout and the repeat impedance check are unchanged. No code changed.
 >
@@ -697,13 +699,14 @@ rows have, and a central that pairs by Just Works passes it.
 | BLE `SESSION_PAUSE` pause (0x01) and resume (0x02) | app to hub, write | one command byte; a resume **restarts stimulation**, and a pause is its pair | link encryption required, ATT 0x0F otherwise, refused before any handler and whatever holds the session (`REQ-FWHUB-81` (e), `OI-PRIV-24` (NP-PRIV-ANALYSIS-004)); the row itself stays open for panic. **Encrypted is not authenticated:** a central that pairs by Just Works can still resume (`OI-SIMFW-72`) | payload encryption; an authenticated link for a detector hold (`OI-PRIV-24` (NP-PRIV-ANALYSIS-004)) |
 | BLE `PROTOCOL_UPLOAD` (0x0008), reset blob (§4.7) | app to hub | the warranty owner's signed factory-reset command | link encryption required, as for a descriptor; the verifier also refuses a blob the mailbox did not record as delivered over the encrypted BLE link, so a reset over USB-C CDC, or a frame mixing the two, is refused (`NP_HUB_ERR_TRANSPORT_REFUSED`, §4.7.4 step 3, `REQ-FWHUB-102` (c)) until USB-C carries payload encryption. Built; no hub accepts one yet (no admin pairing entry, §4.7.3) | payload encryption |
 | BLE `PROTOCOL_UPLOAD` (0x0008), token blob (§4.8) | app to hub | the warranty owner's signed new-token command, naming the helmet's current [warranty token](GLOSSARY.md#warranty-token) | link encryption required, as for a descriptor; the verifier refuses a blob the mailbox did not record as delivered over the encrypted BLE link (`NP_HUB_ERR_TRANSPORT_REFUSED`, §4.8.4 step 3, `REQ-FWHUB-110` (c)) until USB-C carries payload encryption. Built; no hub accepts one yet (no admin pairing entry, §4.7.3) | payload encryption |
+| BLE `PROTOCOL_UPLOAD` (0x0008), profile blob (§4.9) | app to hub | a person's profile id and their credential after the phone's stage, to open that profile on this helmet; or a close | link encryption required, as for a descriptor; the verifier refuses a blob the mailbox did not record as delivered over the encrypted BLE link (`NP_HUB_ERR_TRANSPORT_REFUSED`, §4.9.4 step 3, `REQ-FWHUB-139` (b)) until USB-C carries payload encryption. Built | payload encryption |
 | USB-C CDC protocol upload (`np_transport_feed` from the CDC RX task) | app to hub | the same signed protocol | **none**: USB-C has no link-layer encryption, and the CDC driver is a platform seam not built in this tree. **Refused today for want of a challenge** (`REQ-FWHUB-97`): CDC has no request and response path in this tree, so an app on USB-C cannot read the one-time upload challenge, and a descriptor taken from the mailbox without it is refused (`NP_HUB_ERR_CHALLENGE`). Fail closed, and a known gap, not a conformant path: a CDC read of the challenge is owed with the CDC driver and its payload encryption (`OI-SIMFW-62`, `OI-SIMFW-71`) | link and payload: **not covered**; the challenge read over CDC |
 | Download: [EDF+](GLOSSARY.md#edf) and parameter logs (`EDF_REQUEST`, 0x0009) | hub to app | session recordings: user health data | **no path exists**: the hub has an EDF writer and its anonymisation gate (`firmware/edf`) and publishes no characteristic and no CDC reply for it | everything, when it is built (`OI-SIMFW-71`) |
 | OTA (`OTA_COMMAND`, `OTA_STATUS`) | app to hub | a firmware image | **no transfer path exists**: `firmware/ota` is the staging and swap record, and the bootloader verifies the image's [Ed25519](GLOSSARY.md#ed25519) signature (authenticity, not secrecy) and refuses a signed version below the rollback floor (`REQ-SW02-15`) | the transfer, link and payload (`OI-SIMFW-71`) |
 | USB DFU 1.1 recovery (`firmware/bootloader/src/np_dfu.c`, added by OI-PRIV-32 (NP-PRIV-ANALYSIS-004)) | host to bootloader, over USB-C | a firmware image | **built, and not encrypted.** Each `DFU_DNLOAD` block is written to Scratch as received, in plaintext; at the manifest step the whole image is SHA-256 and Ed25519 verified, and checked against the rollback floor, before any byte is written to a bank (`REQ-SW02-15`). The floor is stored in the eMMC's [RPMB](GLOSSARY.md#rpmb) (the principal, 2026-11-23), by an authenticated store (`REQ-SW02-16`, NP-SW-001); until its RPMB key, its MAC primitive (`OI-SW02-01`) and its nonce entropy source (`OI-SW02-03`) are built, the device build refuses every DFU image. The signature is integrity and authenticity, not secrecy | link and payload: **not covered, by a recorded exception** (the principal, 2026-11-23; `CLAUDE.md` §23). Conditions: DFU stays download only (no `DFU_UPLOAD` handler is ever added); every image passes the Ed25519 check and the rollback floor before any bank write; nothing but a signed firmware image ever travels over it; revisited when the `OI-SIMFW-71` secure channel exists or firmware secrecy becomes a requirement (`docs/human-input/oi-priv-32-firmware-rollback-floor-and-dfu.md` §8) |
 | Calibration, [zone module](GLOSSARY.md#zone-module) status, SHDR upload status, session state and status, [HRV](GLOSSARY.md#hrv), pacer, impedance result, socket map, firmware version, CVNS pad status | either | various | **not published by the hub** (the table holds only what the hub produces); when one is, the host test fails unless it requires an encrypted link or is named as an exception | whatever is published |
 | Wi-Fi: pairing, protocol upload, reset blob, and every download | either | anything the BLE and USB-C paths carry | **no path exists**: the hub [PCB](GLOSSARY.md#pcb) carries a [Wi-Fi 6](GLOSSARY.md#wi-fi-6) module (`docs/reference/hardware-detail.md` §4.1), and no firmware drives it, no processor is named for it, and the mailbox has no Wi-Fi source (`np_transport_src_t`) | everything, when it is built (`OI-FWHUB-43`) |
-| System Health Data Record (SHDR) from hub to fleet | hub, via the app, to the [fleet database](GLOSSARY.md#fleet-database) | device condition | the hub side of the transfer (the hub to the app) does not exist; the app to the fleet leg is not audited here | not audited |
+| System Health Data Record (SHDR) from hub to fleet | hub, via the app, to the [fleet database](GLOSSARY.md#fleet-database) | device condition | the record's format is §6.12 (Rev 155), and `np_shdr_record_build()` writes it; the hub side of the transfer (the hub to the app) does not exist; the app to the fleet leg is not audited here | not audited |
 
 **What this says about the apps.** A central's operating system pairs when the hub's permission demands it, and no app code reads the link's
 encryption state or the pairing method (`OI-SIMFW-72`): no central exposes it. What the Compose app does instead (`REQ-SW03-31`, NP-SW-001; `OI-PRIV-16`)
@@ -1545,6 +1548,125 @@ reason as `reset_blob`: the screens that would call it are not built.
 
 **Requirement rows:** `REQ-FWHUB-110` (the hub's dispatch, verification and replacement) and `REQ-FWHUB-111` (the builder and signer in the shared
 core), §10.1, written with the code that meets them (`CLAUDE.md` §18, §21).
+
+### 4.9 The profile-unlock command: the profile blob *(built, Rev 156; `OI-PRIV-34` (NP-PRIV-ANALYSIS-004); `REQ-FWHUB-139`)*
+
+> **Rev 156 (2026-12-20): specified and built; no app can use it yet.** The design is `NP-FW-EMMC-002` §C.8, which the principal's
+> rulings of 2026-11-23 and 2026-11-24 on `OI-PRIV-34` (NP-PRIV-ANALYSIS-004) fix (`docs/human-input/oi-priv-34-several-users-one-helmet.md` §8,
+> §10): one key per person on a shared helmet, opened on this helmet by that person's credential. The dispatcher, the verifier (steps 1 to 6),
+> the open (steps 7 to 9) and the open profile are `np_profile_cmd.c`, `np_profile_open.c` and `task_protocol_rx`; the store's unlock is
+> `np_uhdr_profile.c` (§C.8.6). **What still stops every open on a device:** no command creates a profile, and no app calls the phone's
+> stage (§4.9.6).
+
+> **Rev 157 (2026-12-20): the salt is decided, and the helmet serves none** (the user, 2026-12-20, `OI-PRIV-34`
+> (NP-PRIV-ANALYSIS-004)). The app keeps each profile's phone salt; the record's salt stays on the helmet for the hub's stage
+> (`NP-FW-EMMC-002` §C.8.9). The phone stage, the app's salt book and this blob's builder are built in the shared core, with golden
+> vectors this verifier's tests read (§4.9.6).
+
+**Why a command exists.** A person's UHDR on a shared helmet is sealed under that person's profile key, which the helmet opens only with that
+person's credential (`NP-FW-EMMC-002` §C.8.2). Until this command, nothing on the hub opened a profile (§C.8.8, "Not built" (b)), so nothing
+could be written to or read from a person's UHDR under their own key.
+
+**It is a fourth blob kind on the protocol upload path, not a new characteristic,** as the reset and token blobs are (§4.7, §4.8): written to
+`PROTOCOL_UPLOAD` (0x0008) in the §2.3 framing, reassembled into the same single-slot mailbox, and answered on `UPLOAD_CHECK` (0x0018) with the
+blob's SHA-256 and a verdict. No frozen UUID is added (`REQ-SW03-01`).
+
+#### 4.9.1 Layout
+
+All fields packed, multi-byte integers little-endian, as `np_proto_header_t`. The blob is always 104 bytes.
+
+| Offset | Size | Field | Value and rule |
+|---|---|---|---|
+| 0 | 4 | `magic` | `NP_HUB_PROFILE_MAGIC` = `0x4E504855` (`"NPHU"`), encoded as `NP_HUB_PROTO_MAGIC` is. Differs from `"NPHP"`, `"NPHR"` and `"NPHT"` |
+| 4 | 2 | `version` | 1. Any other value is refused (`NP_HUB_ERR_BAD_VERSION`) |
+| 6 | 1 | `request` | `0x01` = open the named profile; `0x02` = close the open profile. Every other value is refused (`NP_HUB_ERR_INVALID_ARG`) |
+| 7 | 1 | `reserved` | 0. Any other value is refused (`NP_HUB_ERR_INVALID_ARG`), so no byte of the blob is unpinned (§4.4's reason) |
+| 8 | 32 | `device_serial` | the helmet's serial, as in the descriptor header (§4.2) |
+| 40 | 16 | `challenge` | the one-time upload challenge (`REQ-FWHUB-97`), read from the hub on this link, as for the reset and token blobs |
+| 56 | 16 | `profile_id` | open: the opaque id of the profile to open (`NP_UHDR_PROFILE_ID_LEN`, `NP-FW-EMMC-002` §C.8.2). Close: all zero |
+| 72 | 32 | `credential` | open: the person's credential after the phone's memory-hard stage, [Argon2id](GLOSSARY.md#argon2) with the profile's phone salt, which the app keeps, 32 bytes (`REQ-EMMC2-08`, `REQ-EMMC2-11`, `NP-FW-EMMC-002` §C.8.9). Close: all zero |
+
+- **No signature.** A blob signed by an app would prove which app sent it, not which person; a user pairing holds no signing key (§2.6), and the
+  person is proved by the credential. A close carries nothing to prove: it only narrows what is open.
+- **The profile is named by its opaque id, never by a slot and never by a name.** The slot is the hub's; the id is the profile record's
+  (§C.8.2). The app's active-user tag never opens a profile (§C.8.2, `OI-PRIV-29` (NP-PRIV-ANALYSIS-004)).
+- **The credential is a secret on the wire.** It travels only over the encrypted BLE link (step 3), sits in the mailbox only while the blob is
+  lent, and is zeroed with it at release (`REQ-FWHUB-84` (a)). The hub copies it nowhere.
+
+#### 4.9.2 Why a type confusion is impossible by construction
+
+1. **Distinct magics, each checked first by its own verifier.** The dispatcher sends `"NPHR"` to the reset verifier, `"NPHT"` to the token
+   handler, `"NPHU"` to this one and anything else to the descriptor path; each refuses every magic but its own as `NP_HUB_ERR_BAD_MAGIC`.
+2. **The lengths differ too.** A profile blob is 104 bytes; a token blob is 184; a reset blob is `152 + 49n`.
+3. **A profile blob never reaches the runner, the safety MCU, the wipe or the token.** It is not a session: no command is parsed and no session
+   signature frame (§7.3) is sent. It writes nothing but the named profile's own attempt count (§C.8.6).
+
+#### 4.9.3 Replay
+
+`challenge` (one outstanding, consumed at the take, used once: `REQ-FWHUB-97`) refuses a recorded blob on this helmet after any later upload,
+and `device_serial` refuses it on another helmet. A recorded open is in any case only as good as the credential it carries, which the per-profile
+attempt limit already treats as a guess if it is wrong.
+
+#### 4.9.4 Verification, in order
+
+The hub takes the blob from the mailbox and runs these checks in this order. The first that fails refuses the blob and publishes the verdict on
+`UPLOAD_CHECK`. Steps 0 to 5 change nothing; a refusal at steps 7 to 9 leaves no profile open.
+
+| Step | Check | Refusal | What it stops |
+|---|---|---|---|
+| 0 | Taking any blob from the mailbox consumes the current challenge | — | a refused blob retried with the same challenge |
+| 1 | the first four bytes are `"NPHU"` | `BAD_MAGIC` | — |
+| 2 | length ≥ 104; `version` = 1; `request` is `0x01` or `0x02`; `reserved` = 0; length = 104; a close's `profile_id` and `credential` are all zero | `INVALID_ARG` / `BAD_VERSION` | a field whose length or value is not pinned |
+| 3 | the blob arrived over BLE on an encrypted link, as the mailbox recorded it (§2.3, `REQ-FWHUB-102` (c)) | `TRANSPORT_REFUSED` | a credential over USB-C CDC, which has no encryption (`CLAUDE.md` §23). Lifted when USB-C carries payload encryption (`OI-SIMFW-71`), and not before |
+| 4 | the helmet reads its own serial, it is not all zero, and it equals `device_serial` | `WRONG_DEVICE`; `SERIAL_UNKNOWN` (`REQ-FWHUB-90`'s rule) | a blob written for another helmet |
+| 5 | `challenge` equals the challenge consumed at step 0, and one was outstanding | `CHALLENGE` | a recorded blob replayed on this helmet |
+| 6 | no session is loaded or running (the session lease is not held) | `SESSION_ACTIVE` | a command changing whose session is running (§4.9.5) |
+| — | a close closes the open profile, if any, and is `ACCEPTED`. An open closes the open profile first, then: | | |
+| 7 | a profile with `profile_id` is on this helmet (`np_uhdr_profile_find()`); a slot that cannot be read means the id cannot be ruled out | `PROFILE_UNKNOWN`; `STORE_IO` | — |
+| 8 | the store's unlock (§C.8.6): the profile is LIVE; its back-off has elapsed; the attempt is charged to its count before the credential is tested; the credential opens wrap 1 | `PROFILE_DORMANT` (imported, opens only with its recovery code, §C.8.4); `LOCKOUT` (not tested, not charged); `CREDENTIAL` (charged to that profile only); `STORE_IO` (record unreadable, malformed or rolled back) | an online guess at a credential faster than `REQ-EMMC2-05` allows, and one person's failures locking out another |
+| 9 | the link the blob came over has not ended while step 8 ran (the mailbox's link record, §4.9.5) | `CHALLENGE` | a profile left open for a link that is gone, or handed to the central that connects next |
+
+**The new statuses, as built:** `NP_HUB_ERR_PROFILE_UNKNOWN` (-54, reason 54), `NP_HUB_ERR_CREDENTIAL` (-55, reason 55), `NP_HUB_ERR_LOCKOUT`
+(-56, reason 56), `NP_HUB_ERR_PROFILE_DORMANT` (-57, reason 57). The shared core names none of them yet, so an app shows each as `other` until its
+screens are built. **What a refusal tells the sender:** whether a profile id is on the helmet, whether it is dormant, and whether it is locked
+out. The ids are 128 random bits and the warranty owner's list already names them (§4.7.5), so nothing is told that a guesser could use; how
+long the back-off has left is not told (`np_uhdr_key_unlock_wait_ms()` has no profile counterpart yet).
+
+#### 4.9.5 The open profile
+
+- **One profile is open at a time, and only for the link that opened it** (`REQ-FWHUB-139` (d), (e)). The hub serves one central (`REQ-FWHUB-81`
+  (d)), and the guest ruling makes an open profile a property of the connection: the guest list is served "only to an app that has opened a
+  profile on this helmet in the current connection", and every session run with no app connected is a guest session, whoever last unlocked
+  (`NP-FW-EMMC-002` §C.8.3, `OI-PRIV-83`). So the profile closes when the link ends (`np_gatt_on_disconnect()`), when a close arrives, and when
+  another open arrives, which closes it **before** its own attempt, so a refused open leaves nothing open.
+- **An open is committed only if its link is still up** (`REQ-FWHUB-139` (f)). Step 8 runs the hub's Argon2id stage, which takes long enough for
+  the link to drop and another central to connect. The mailbox therefore records, with each blob, which link it came over: a count of the
+  transport resets the link layer makes at every disconnect, taken when the blob completed (`np_transport_lent_link_current_locked()`). The open
+  is committed only if no reset has happened since, and the check and the commit are one critical section, the one the reset itself takes. A
+  blob completed on a link that dropped before the take is already refused at step 5, because the disconnect discards the challenge
+  (`REQ-FWHUB-97` (e)).
+- **No command changes whose session is running** (`REQ-FWHUB-139` (g)). While the session lease is held, an open and a close are both refused
+  and the open profile stays as it is. What happens to a session's UHDR when its link ends mid-session is the log backend's question, decided
+  with it (`NP-FW-EMMC-002` §C.8.8).
+- **The key lives in one place.** The open profile's key is in `np_profile_open.c`'s static context, in [SRAM](GLOSSARY.md#sram), read and written only inside the
+  mailbox's critical section, and zeroed at every close. `np_profile_open_id()` reports which profile is open and never the key.
+
+#### 4.9.6 The app's side, and what is not built
+
+| Stage | Where it happens | What the profile blob has to do with it |
+|---|---|---|
+| 1. Salt | The phone's stage needs a salt and its Argon2id parameters (`REQ-EMMC2-08`) | **Decided: the app keeps the salt, and the helmet serves nothing** (the user, 2026-12-20, `OI-PRIV-34` (NP-PRIV-ANALYSIS-004); `NP-FW-EMMC-002` §C.8.9). The app draws a phone salt at create, re-bind and credential change and keeps it per helmet serial and profile id; the parameters are the shared core's constants. The record's salt never leaves the helmet. With no salt kept the app sends nothing, and the profile opens only by its recovery code. Built in the shared core (`REQ-EMMC2-11`, `REQ-EMMC2-12`); the platforms' storage of the book is not |
+| 2. Credential | The phone (C1) or a passphrase on the clinic's tablet (C2) gives the credential, and the phone's stage runs over it | The stage is built in the shared core (`profilePhoneStage`); what C1 yields is not (`NP-FW-EMMC-002` §C.8.1) |
+| 3. Command | The app reads the challenge, builds the blob and writes it | The builder is the shared core's (`profileOpenBlob`, `profileCloseBlob`); steps 0 to 9 here |
+| 4. Use | On `ACCEPTED`, the profile is open on this link | Nothing reads it yet: the log backend does not seal under it, and the guest list is not built (§C.8.8) |
+
+**Not built either:** creating a profile, re-binding a dormant one with its recovery code, and changing a credential over the wire; the store
+does each (§C.8.6), and each needs a command of its own. **Each of the three must carry the phone stage's output under a salt the app drew
+for that command and never one the hub served** (§C.8.9), and **create must return the new profile id with the recovery code**, so the app can
+file its salt under it. The shared core's builder writes the profile blob, and `common/testdata/profile-blob-golden.json`, which it
+makes, is read by `np_profile_cmd_tests`, so the builder and this verifier agree on the bytes.
+
+**Requirement row:** `REQ-FWHUB-139`, §10.1, written with the code that meets it (`CLAUDE.md` §18, §21).
 
 ---
 
@@ -2471,7 +2593,8 @@ Rev 95: one 12,288-byte record of 147 rows of 64 B.)* No row is appended, nothin
 time, and nothing is written to the SHDR log: a snapshot logged per session would let the difference between two
 snapshots say which module was used in which session, which is the treatment's montage (UHDR). The totals are SHDR and
 reach the fleet only as the upload's snapshot under its month anchor (`NP-FW-NVRAM-001` §8.5). The hub side of that
-upload does not exist yet (§2.5, the SHDR row of its audit), so today the totals are kept and not sent. An unreadable record is never
+upload does not exist yet (§2.5, the SHDR row of its audit), and the record's format has no column for most of what
+the totals hold (§6.12), so today the totals are kept and not sent. An unreadable record is never
 overwritten: that session's totals are dropped and counted, not written over a lifetime the store could not read.
 
 **Two per-session records it stands in for.** The cervical VNS session summary (`NP-FW-CVNS-001` §4.6, retired under
@@ -2493,8 +2616,9 @@ less (`REQ-SHDR-12` (d)), and the app cannot hold that line, because its uploade
 | Baseline | Sessions present, time present, sessions used, time used, faults per code, mate cycles, `detail_lost` | Under general consent, at every level (version 0 of the content set) |
 | Extended | `throttle_count`, on-time and sessions per emitter channel, the 5 °F bands (built with the gate shut, so nothing is kept or reported, `REQ-FWHUB-100`; Rev 143: this read "not built"), `NP-MOD-ID-001` §7.2's per-socket fields | (i) From a helmet within its characterisation window, carried only with the window's markers (`REQ-SHDR-13`); or (ii) under general consent once a content set at or below the owner's level names the field. No set names any until the gate rules, so (ii) admits nothing in this build |
 
-**Where it sits.** At the one point where the hub builds the SHDR record it hands the app for the fleet. That builder does
-not exist (§2.5, the SHDR row), so nothing calls the gate yet; whatever builds the record calls `np_sc_admit()` for each
+**Where it sits.** At the one point where the hub builds the SHDR record it hands the app for the fleet. That builder
+(§6.12, `np_shdr_record_build()`) writes only the `devices` row and the consumable counts, none of which is a field this
+gate classes, so nothing calls the gate yet; a builder that writes one of its fields calls `np_sc_admit()` for each
 field and leaves a refused field **out of the record**, never sending it as zero or as a placeholder, which the fleet
 would read as a module with no wear. A field admitted as the window's goes only to the window's table, with its markers.
 
@@ -2512,6 +2636,146 @@ extended content, so "inside the characterisation window" in (i) and in `REQ-FWH
 programme's one window, and the caller passes `np_accel_char_window_open()` on the helmet's enrolment record
 (`NP-FW-EMMC-002` §H.3.2, §H.3.4): the build gate, programme 1 and 512 records per helmet. `NP-MOD-ID-001` §7 has no
 window of its own.
+
+### 6.12 The SHDR fleet record: its wire format (`REQ-FWHUB-125` to `REQ-FWHUB-127`; `OI-FLEET-02`)
+
+> **Rev 155 (2026-12-20) — the record's wire format is specified, the hub writes it from what it keeps, and the
+> fleet ingest reads it** (`OI-FLEET-02`; `REQ-FWHUB-125` to `REQ-FWHUB-127`; `REQ-SHDR-21`, `REQ-SHDR-22`). Until Rev
+> 155 no document said how a record's bytes map onto the fleet schema's rows, and the ingest refused every
+> record. **The hub still sends none:** it keeps no identity (model, hardware revision, manufacture month, factory) and no
+> USB-C insertion count, both of which every record must carry, and the transfer to the app is not built (§2.5).
+
+The record is the bytes the hub stages for the fleet and the app uploads unread (`REQ-SHDR-03` (c)). The fleet ingest
+(`infra/fleet/ingest`) turns it into rows of the SHDR fleet schema (`ci/shdr/shdr_fleet_schema.sql`, revision G) and
+files every row under the upload's token header. The record names the schema's tables and columns by number, in the
+schema's types. It carries no token, no time and no row id.
+
+**Layout.** Big-endian throughout, with no padding and no alignment.
+
+| Bytes | Field | Value |
+|---|---|---|
+| 0–3 | magic | `NPSR` (0x4E 0x50 0x53 0x52) |
+| 4 | format | 1, this layout |
+| 5 | schema | the revision letter whose column numbers the record uses: `G` (0x47) |
+| 6 | sections | how many sections follow, 1 to 23 |
+| 7 | reserved | 0 |
+| 8 on | the sections | |
+
+- **A section** is the table's number (1 byte, from the table below), its row count (2 bytes, 1 to 65,535), then its rows.
+  Sections come in ascending table number, each table at most once. The first is `devices` (1), with exactly one row.
+- **A row** is its field count (1 byte, 1 up to the table's column count), then its fields in ascending column number,
+  each column at most once. A field is the column's number (1 byte), then its value.
+- **A column a row leaves out** takes the schema's default, or NULL where the column has none. A row that leaves out a
+  column the schema requires (`NOT NULL` with no default) is refused by the table, so the record is malformed.
+- **Nothing follows the last section.**
+
+| Schema type | Value bytes |
+|---|---|
+| `BOOLEAN` | 1: 0 is false, 1 is true |
+| `SMALLINT`, `INTEGER`, `BIGINT` | 2, 4, 8: two's complement |
+| `REAL`, `DOUBLE PRECISION` | 4, 8: IEEE 754 binary32, binary64; never NaN or infinite |
+| `VARCHAR(n)` | a length (1 byte, 0 to n), then that many bytes, each printable ASCII (0x20 to 0x7E) |
+| `BYTEA` | a length (1 byte), then that many bytes |
+| `DATE` | a year (2 bytes, 1 to 9999), then a month (1 byte, 1 to 12). The day is the first: every date column is month-granular (schema revision F and G) |
+
+**What the record cannot carry.** Three kinds of column have no number, so no record can send them:
+
+- **`id`:** the database draws it at random.
+- **`warranty_token`:** the token is the upload's header, so a record cannot file itself under another device
+  (`REQ-SHDR-14` (g)).
+- **The month anchors `last_seen_month` and `ingest_month`:** the batch writes its own month into every one
+  (`REQ-SHDR-14` (c)), and the hub has no clock.
+
+**Format 1 carries no helmet serial number and no signature.** Every SHDR record is to carry the serial, signed with the
+helmet's own key, so that the fleet can join one helmet's eras across its tokens (`OI-PRIV-105`, the principal,
+2026-12-09; `docs/reference/data-architecture-detail.md` §5.1). Building that is `OI-PRIV-103` (4), which waits on this
+format, on the factory region the serial is read from (`OI-RESET-07`) and on the helmet's key (`OI-PRIV-106`). Schema
+revision G also has no column for the serial. When they are built, the serial and the signature are a new format number:
+an ingest that reads format 1 would refuse them as bytes after the last section, so the two cannot share a number. Until
+then the ruling's fallback applies: a record with no valid signature has its rows kept under its token alone.
+
+**The tables and their columns.** The rows below are schema revision G. A column's number is its place among its table's
+columns in the schema, with those three left out. **req** marks a column the schema requires, and *null* one that may be
+NULL; any other column has a default. *Kind* is how the batch writes the table (`infra/fleet/ingest/shdr_batch_writer.sql`):
+
+- **snapshot:** one row per key, and a key takes its row from the newest record that carries it. **So a record carries
+  every row the hub holds of each snapshot table it writes**: a key the record leaves out keeps an older record's row.
+- **append:** every row is kept.
+
+| No. | Table | Kind | Columns, by number |
+|---|---|---|---|
+| 1 | `devices` | devices | 1 `device_model` VARCHAR(32) **req** · 2 `hw_revision` VARCHAR(16) **req** · 3 `manufacture_date` DATE **req** · 4 `factory_id` VARCHAR(16) **req** · 5 `session_count` INTEGER · 6 `usb_c_insertion_count` INTEGER · 7 `supercap_cycle_count` INTEGER · 8 `factory_reset_count` SMALLINT · 9 `device_transferred` BOOLEAN |
+| 2 | `firmware_history` | append | 1 `fw_version` VARCHAR(32) **req** · 2 `safety_mcu_version` VARCHAR(32) **req** · 3 `install_method` VARCHAR(16) **req** · 4 `signature_verified` BOOLEAN · 5 `session_at_install` INTEGER **req** |
+| 3 | `ota_events` | append | 1 `from_version` VARCHAR(32) **req** · 2 `to_version` VARCHAR(32) **req** · 3 `outcome` VARCHAR(16) **req** · 4 `failure_reason` VARCHAR(64) *null* · 5 `session_at_attempt` INTEGER **req** |
+| 4 | `module_inventory` | snapshot | 1 `socket_number` SMALLINT **req** · 2 `module_uid` BYTEA *null* · 3 `module_part_type` VARCHAR(24) *null* · 4 `module_fw_version` VARCHAR(32) *null* · 5 `placement_index` INTEGER |
+| 5 | `socket_life` | snapshot | 1 `socket_number` SMALLINT **req** · 2 `socket_present_in_shell` BOOLEAN · 3 `socket_mate_cycles_observed` INTEGER · 4 `distinct_module_count` SMALLINT · 5 `contact_resistance_trend_per_cycle` REAL *null* · 6 `contact_degraded_flag` BOOLEAN · 7 `mate_cycle_limit_flag` BOOLEAN · 8 `rotation_eligible_flag` BOOLEAN · 9 `socket_disabled_flag` BOOLEAN · 10 `remaining_life_bucket` SMALLINT *null* |
+| 6 | `socket_part_type_wear` | snapshot | 1 `socket_number` SMALLINT **req** · 2 `module_part_type` VARCHAR(24) **req** · 3 `mate_cycles` INTEGER · 4 `distinct_module_count` SMALLINT · 5 `contact_resistance_delta_per_cycle` REAL *null* · 6 `occupancy_session_count` INTEGER |
+| 7 | `module_placement_events` | append | 1 `socket_number` SMALLINT **req** · 2 `module_uid` BYTEA *null* · 3 `module_part_type` VARCHAR(24) *null* · 4 `event_kind` VARCHAR(16) **req** · 5 `cluster_fault_suspected` BOOLEAN · 6 `detection` VARCHAR(12) **req** · 7 `relocated_within_device` BOOLEAN · 8 `power_cycle_index` INTEGER **req** · 9 `placement_index` INTEGER **req** · 10 `module_mate_cycles_observed` INTEGER **req** · 11 `socket_mate_cycles_observed` INTEGER **req** · 12 `contact_resistance_flag` BOOLEAN · 13 `inventory_ok` BOOLEAN |
+| 8 | `module_life` | snapshot | 1 `module_uid` BYTEA **req** · 2 `module_part_type` VARCHAR(24) **req** · 3 `module_hw_revision` VARCHAR(16) *null* · 4 `module_manufacture_date` DATE **req** · 5 `module_session_count` INTEGER · 6 `module_mate_cycles_observed` INTEGER · 7 `distinct_socket_count` SMALLINT · 8 `pd_ratio_trend_per_session` REAL *null* · 9 `peak_ntc_trend_per_session` REAL *null* · 10 `output_derate_flag` BOOLEAN · 11 `mate_cycle_limit_flag` BOOLEAN · 12 `retirement_flag` BOOLEAN · 13 `remaining_life_bucket` SMALLINT *null* |
+| 9 | `pbm_module_telemetry` | append | 1 `socket_number` SMALLINT **req** · 2 `module_uid` BYTEA **req** · 3 `module_part_type` VARCHAR(24) **req** · 4 `wavelength_nm` SMALLINT **req** · 5 `session_index` INTEGER **req** · 6 `module_session_index` INTEGER **req** · 7 `placement_index` INTEGER **req** · 8 `pd1_pd2_ratio_final` REAL **req** · 9 `fouling_flag` BOOLEAN · 10 `aging_flag` BOOLEAN · 11 `cal_source` VARCHAR(16) **req** · 12 `driver_fault_count` SMALLINT · 13 `peak_ntc_celsius` REAL **req** |
+| 10 | `emf_shielding_telemetry` | append | 1 `session_index` INTEGER **req** · 2 `passive_attenuation_db` REAL **req** · 3 `active_attenuation_db` REAL **req** · 4 `fabric_integrity_ok` BOOLEAN |
+| 11 | `module_thermal_telemetry` | append | 1 `socket_number` SMALLINT **req** · 2 `module_uid` BYTEA **req** · 3 `session_index` INTEGER **req** · 4 `module_session_index` INTEGER **req** · 5 `placement_index` INTEGER **req** · 6 `peak_ntc_celsius` REAL **req** · 7 `thermal_throttle_flag` BOOLEAN · 8 `ntc_drift_flag` BOOLEAN |
+| 12 | `hub_thermal_telemetry` | append | 1 `session_index` INTEGER **req** · 2 `hub_ntc_celsius` REAL **req** · 3 `ntc_reference_drift_flag` BOOLEAN |
+| 13 | `module_rotation_advice` | snapshot | 1 `advice_index` INTEGER **req** · 2 `module_uid` BYTEA **req** · 3 `from_socket_number` SMALLINT **req** · 4 `to_socket_number` SMALLINT **req** · 5 `reason_code` VARCHAR(24) **req** · 6 `predicted_life_gain_sessions` INTEGER *null* · 7 `advice_model_phase` SMALLINT **req** · 8 `advice_model_version` VARCHAR(24) **req** · 9 `reminder_class` VARCHAR(24) · 10 `snooze_count` SMALLINT · 11 `outcome` VARCHAR(16) · 12 `applied_placement_index` INTEGER *null* |
+| 14 | `power_telemetry` | append | 1 `session_index` INTEGER **req** · 2 `pd_negotiated_watts` SMALLINT **req** · 3 `pd_negotiation_ok` BOOLEAN · 4 `supercap_capacitance_f` REAL **req** · 5 `supercap_esr_ohm` REAL *null* · 6 `supercap_eol_flag` BOOLEAN · 7 `fan_rpm` SMALLINT *null* · 8 `fan_fault` BOOLEAN |
+| 15 | `consumable_counts` | snapshot | 1 `electrode_tip_sessions` INTEGER · 2 `vns_pad_sessions` INTEGER · 3 `intranasal_sleeve_uses` INTEGER · 4 `audio_cup_sessions` INTEGER · 5 `audio_cup_mesh_sessions` INTEGER |
+| 16 | `accessory_auth_log` | append | 1 `accessory_type` VARCHAR(32) **req** · 2 `auth_result` VARCHAR(8) **req** · 3 `session_index` INTEGER **req** |
+| 17 | `calibration_history` | append | 1 `sensor_id` VARCHAR(32) **req** · 2 `cal_type` VARCHAR(16) **req** · 3 `coefficient_key` VARCHAR(32) **req** · 4 `coefficient_value` DOUBLE PRECISION **req** · 5 `session_at_cal` INTEGER **req** |
+| 18 | `eeg_impedance_trend` | append | 1 `electrode_id` VARCHAR(8) **req** · 2 `trend_slope_ohm_per_session` REAL **req** · 3 `replacement_flag` BOOLEAN · 4 `session_index` INTEGER **req** |
+| 19 | `shdr_accel_records` | append | 1 `drop_detected` BOOLEAN · 2 `maintenance_alert` BOOLEAN · 3 `gap_index` INTEGER **req** |
+| 20 | `shdr_accel_characterisation` | append | 1 `char_programme_id` SMALLINT **req** · 2 `char_consent_granted` BOOLEAN **req** · 3 `char_consent_epoch` INTEGER **req** · 4 `char_record_seq` INTEGER **req** · 5 `impact_g_bin_1` BIGINT · 6 `impact_g_bin_2` BIGINT · 7 `impact_g_bin_3` BIGINT · 8 `impact_g_bin_4` BIGINT · 9 `impact_g_bin_5` BIGINT · 10 `impact_g_bin_6` BIGINT · 11 `impact_g_bin_7` BIGINT · 12 `impact_g_bin_8` BIGINT · 13 `impact_event_count` BIGINT · 14 `gap_index` INTEGER **req** |
+| 21 | `irlt_telemetry` | append | 1 `irlt_enabled` BOOLEAN · 2 `irlt_session_count` INTEGER · 3 `regulatory_cleared` BOOLEAN |
+| 22 | `fault_log` | append | 1 `fault_type` VARCHAR(64) **req** · 2 `fault_source` VARCHAR(16) **req** · 3 `fault_cleared` BOOLEAN · 4 `session_index` INTEGER **req** |
+| 23 | `storage_health` | append | 1 `pre_eol_info` SMALLINT **req** · 2 `wear_indicator_slc` SMALLINT **req** · 3 `littlefs_block_utilisation` REAL **req** · 4 `eol_block_flag` BOOLEAN · 5 `session_index` INTEGER **req** |
+
+**What the hub writes** (`np_shdr_record.c`, `REQ-FWHUB-126`, `REQ-FWHUB-127`): only what it keeps.
+
+- **`devices`:** `device_model`, `hw_revision`, `manufacture_date` and `factory_id` from the helmet's identity;
+  `session_count`, the count in force (`np_log_session_count()`, the larger of its two saved copies, `REQ-FWHUB-123`);
+  and `usb_c_insertion_count`. The hub keeps neither the identity nor an insertion count, so the builder takes both
+  from its caller. Given none, it builds no record, because a record without them is refused (the four identity
+  columns are required, and the two counts order a device's uploads and name each one, `REQ-SHDR-14` (d): the fleet
+  drops a later record with the same two counts as a resend, so no two different records may carry one pair).
+- **`consumable_counts`:** from `np_consumables.c`.
+
+  | Hub kind | Column |
+  |---|---|
+  | 0, intranasal sleeves | `intranasal_sleeve_uses` |
+  | 1, electrode [hydrogel](GLOSSARY.md#hydrogel) | `electrode_tip_sessions` |
+  | 2, VNS clip pads | `vns_pad_sessions` |
+  | 3, audio cup foam | `audio_cup_sessions` |
+
+  `audio_cup_mesh_sessions` is not counted, so it is left out, and the schema's default makes it 0. A consumables record
+  that is present but unreadable leaves the whole table out, never sent as zeros (`np_consumables.h`).
+- **Nothing else.** The per-module totals (§6.11) have no column in revision G for most of what they hold: time present,
+  time used, faults per code and the accessory ports' rows. `module_life` requires a part type and a manufacture month
+  that the totals do not carry. The other tables have no source in the hub yet.
+
+**Integers.** The hub's counts are unsigned 32-bit, and `INTEGER` is signed. A count above 2,147,483,647 is never
+wrapped: the builder refuses the whole record. So does a string longer than its column or outside printable ASCII, which
+is never cut short, and a buffer the record does not fit, which is left holding nothing.
+
+**What the ingest does with a record** (`REQ-SHDR-21`, `REQ-SHDR-22`).
+
+- **It reads format 1 of schema revision G.**
+- **A record of another format or revision gets `503`** and is not stored. The phone keeps it until an ingest that reads
+  it is deployed. A change to the schema's columns (added, removed or moved) is a new revision letter, and a change to
+  this layout is a new format number.
+- **A record of format 1 and revision G that breaks this section or a table's constraint gets `400`.** It is the hub's
+  fault, and it would be refused every time it is sent.
+
+**A record refused as malformed (`400`)** is kept by the phone, as anything not taken is (`REQ-SHDR-16` (e)). The next
+record the phone stages for that helmet replaces it, because staging holds one record per helmet (`FileShdrStaging`).
+So a malformed record is sent again at each connection only until the hub's next record, and malformed records never
+accumulate. Each record carries every snapshot table in full, so the next accepted record restores everything a
+snapshot holds; the append rows of the refused record are lost. The phone does not drop a record on `400`, for two
+reasons. A `400` can only mean "malformed" for a format this ingest reads, which the phone cannot see from the answer.
+And replacement already bounds the cost.
+
+**The golden record.** `common/testdata/shdr-record-golden.json` holds records `np_shdr_record_encode()` wrote, with the
+values they were written from. The hub's host test checks that the writer still writes exactly those bytes, and the
+ingest's tests check that its parser reads them back into those values (`REQ-FWHUB-125` (e), `REQ-SHDR-21` (c)). A record
+the ingest reads is therefore one the hub produced, not one the ingest's authors wrote.
 
 ## 7. Safety MCU interface
 
@@ -3300,12 +3564,16 @@ this line.
 | `REQ-FWHUB-122` | **(Rev 152) The cervical fault summary names each record's session by the session's UHDR ID, never by the device session count (`OI-PRIV-41` Q1).** (a) When a cervical session stops on a fault, the cervical module records it under the ID the logger holds for the session (`np_log_session_uhdr_id()`). The ID names the session even when its UHDR file could not be created (`REQ-FWHUB-121` (f)). A session whose ID could not be drawn does not run (`REQ-FWHUB-124`), so a cervical session always has an ID to name; were none held, the fault would add no record: what is lost is the explanation, not the control, since the safety MCU still holds any cutoff and the frame's flags still report it. (b) `np_cvfs_record_fault()` refuses a NULL ID, or one whose 16 bytes are all one value, and stores nothing. (c) The `CVNS_FAULT_STATUS` frame is version 3: per record, oldest first, the 16-byte ID, the fault kind, the pad-side mask and two reserved zero bytes, 20 bytes, so four records make an 84-byte frame. The wire constants are generated from `common/npps/constants.json` (`CvfsWire`), which the apps' parser reads too. (d) The stored blob is version 2, each entry holding the ID; a version 1 blob, which held the count, is discarded like any blob that does not read, so the list starts empty, and a stored ID of one repeated byte discards the blob. (e) `NP_GATT_VALUE_MAX` is 84, so the GATT server holds, notifies and serves the whole four-record frame; it is above the default ATT_MTU, as the 36-byte frame before it was, so a notification goes whole or not at all and the app reads the value on connect. *Fails without it:* a disclosed fault record joins to SHDR by the count, and the app cannot number a person's sessions across helmets (`NP-SW-001` `REQ-SW03-83`). *Traced to:* as `REQ-FWHUB-121`; `NP-SW-FAULTMSG-001` §9.6; `REQ-FWHUB-55`. *Built (2026-12-14):* (a) to (e). | `np_mod_cvns.c`, `np_cvns_fault_summary.c`/`.h`, `np_gatt_server.h`, `constants.json`; `np_mod_cvns_tests` (a), `np_log_backend_tests` (a: a session whose file failed), `np_cvns_fault_summary_tests` (b, c, d), `np_gatt_server_tests` (e) |
 | `REQ-FWHUB-123` | **(Rev 152) No session count is used twice: the hub saves each new count twice, and bring-up starts from the larger saved value (`OI-PRIV-41` point 9; the principal, 2026-12-11).** (a) At session start, before anything of the session is written, `np_log_session_start()` saves the new count to Config (`np_session_count_commit()`, `OI-LFS-12`) and to a copy beside the SHDR log (`np_log_backend_count_save()`: `/shdr.cnt` on the SHDR partition, 4 bytes little-endian, replaced whole). (b) `np_log_init()` starts from the larger of the Config record (0 when absent or unreadable) and the copy (nothing when it cannot be read), so a Config commit that failed before a restart, or a lost Config record, brings no count back; a count is used twice only if both saves of it are lost. (c) A save that fails does not stop the session: an SHDR `COUNT_UNSAVED` record (`0x89`: the count, and which save failed, bit 0 Config, bit 1 the copy) follows the `SESSION_OPEN` marker and is made durable with it; it carries nothing about the person or the session. (d) After the boot check refuses SHDR (`np_log_backend_refuse()`), the copy is neither read nor written. (e) The firmware twin keeps the copy the same way, in a file of its own beside its SHDR log (`np_sim_storage.c`), opened and closed within each call, so no file has two handles (`OI-LFS-06`). *Fails without it:* the count stopped naming the UHDR file (`REQ-FWHUB-121`), and with it went the file-name guard that stepped a count past one already used. After a failed commit and a restart, or a lost Config record, two sessions carry one count: the `0x86` open and `0x80` end records pair across them (`REQ-FWHUB-40`, `OI-FMEA-09`), a session that did not end cleanly looks clean, and every SHDR record keyed by the count is misattributed. *Traced to:* `REQ-FWHUB-40`; `OI-FMEA-09`; `NP-SOUP-LFS-001` §13.13; `docs/reference/data-architecture-detail.md` §5.1. *Built (2026-12-14):* (a) to (e). | `np_session_log.c`, `np_log_backend.c`, `np_sim_storage.c`, `np_platform_stub.c`; `np_log_backend_tests` (a, b, c, d), `np_sim_hub_run_tests` (e) |
 | `REQ-FWHUB-124` | **(Rev 152) A session whose UHDR ID cannot be drawn is refused, and so is every later session until the hub restarts (`OI-PRIV-41` point 10; the principal, 2026-12-12).** (a) `np_runner_load()` draws the session's ID (`np_log_session_draw_id()`, `REQ-FWHUB-121` (a)) as its last check, after the limits. A draw that fails or is degenerate (`REQ-FWHUB-121` (c)) refuses the protocol with `NP_HUB_ERR_NO_SESSION_ID` (-53), reason 53 in the upload-check frame, and leaves nothing behind: no lease, no descriptor, nothing asked of the safety MCU. A protocol refused before the draw draws nothing. (b) A session that reaches its start without an ID (its name was in use and a fresh draw failed, or every try named an existing file) is refused there. `np_log_session_start()` returns the status and writes no record. A refusal before the count is saved counts nothing; one after a name in use comes after the count was saved, so that count names no session and no `SESSION_OPEN` marks it. `np_runner_run()` then ends the session before any signature, declaration or enable goes to the safety MCU and before any command: it drops every enable, wipes the protocol (`REQ-FWHUB-84`), shows the app the fault state (`SWR-SS-07`), releases the lease, and returns the status, which lights the fault indicator. (c) The refusal holds until the hub restarts. Once a draw has failed, `np_runner_load()` refuses every protocol with the same status first, straight after the boot refusal (`NP_HUB_ERR_BOOT_REFUSED`) and before the lease is claimed, and no draw is tried; only `np_log_init()`, at boot, clears it. A source that failed is not trusted again before a restart, whatever a later draw would give; the TRNG's own failures also hold until reset (`NP-SW-001` `REQ-SW02-20`). The apps name the refusal `no_session_id` and tell the person to restart the helmet (`NP-SW-001` `SWR-UP-02`). *Fails without it:* a session runs with no UHDR record. The person loses their record of it, the commanded-dose record included (`OI-FMEA-09`), and a cervical fault in it adds nothing to the summary that the app's cervical restart block reads (`REQ-FWHUB-122` (a), `NP-SW-001` `REQ-SW03-83`). *Traced to:* `CLAUDE.md` §5.1; `OI-PRIV-41` point 10 (the principal's ruling, 2026-12-12, GitHub #1400); the same TRNG failure already refuses every upload, since no upload challenge can be issued (`np_upload_challenge_issue()`, `REQ-FWHUB-97`). *Built (2026-12-14):* (a) to (c). | `np_session_log.c`, `np_session_runner.c`, `np_hub_types.h`; `np_runner_load_tests` (a, c), `np_log_backend_tests` (a, b, c), `np_runner_run_tests` (b) |
+| `REQ-FWHUB-125` | **(Rev 155) The SHDR fleet record the hub writes is exactly §6.12's wire format (`OI-FLEET-02`).** (a) The header is `NPSR`, format 1, schema `G`, the section count and a zero byte; a section is the table's number, a 16-bit row count and its rows; a row is its field count and its fields, each a column number and a value. (b) Values are encoded by the column's schema type: integers big-endian two's complement, a string as a length byte and its bytes, a date as a 16-bit year and a month. (c) Sections are in ascending table number, the first is `devices` with exactly one row, and columns are in ascending number. (d) The record carries no token, no row id and no month: the writer has no number for any of them. (e) The records in `common/testdata/shdr-record-golden.json` are exactly what `np_shdr_record_encode()` writes for the values beside them, and the fleet ingest reads them back into those values (`REQ-SHDR-21` (c)) | `np_shdr_record.c`; `np_shdr_record_tests` |
+| `REQ-FWHUB-126` | **(Rev 155) The record's `devices` row carries the helmet's identity, its session count and its USB-C insertion count, and the hub writes no value it cannot write exactly (§6.12).** (a) The row carries `device_model`, `hw_revision`, `manufacture_date`, `factory_id`, `session_count` (the count in force, (e)) and `usb_c_insertion_count`. (b) Given no identity or no insertion count, which the hub does not keep, the builder writes nothing and answers `NP_HUB_ERR_NOT_PRESENT`. (c) A count above 2,147,483,647, an empty or missing string, a string longer than its column or with a byte outside printable ASCII, a month outside 1 to 12 or a year outside 1 to 9999 refuses the whole record, never wrapped or cut short. (d) A buffer the record does not fit is refused and left zeroed, with a length of 0. (e) `session_count` is the count in force, `np_log_session_count()`: the larger of the Config record and the copy beside the SHDR log, as bring-up seeds it (`REQ-FWHUB-123` (b)), never the Config record alone, which lags after a failed save, because a wrong count would misorder the helmet's uploads (`REQ-SHDR-14` (d)); a new helmet's is 0 | `np_shdr_record.c`; `np_shdr_record_tests` |
+| `REQ-FWHUB-127` | **(Rev 155) The record carries the consumable counts the hub keeps, all of them, or none (§6.12).** (a) `consumable_counts` carries the four counts of `np_consumables.c`, kind 0 as `intranasal_sleeve_uses`, kind 1 as `electrode_tip_sessions`, kind 2 as `vns_pad_sessions` and kind 3 as `audio_cup_sessions`, so the newest record holds the whole snapshot. (b) A consumables record the hub cannot read leaves the table out, never sent as zeros. (c) `audio_cup_mesh_sessions`, which the hub does not count, is never written | `np_shdr_record.c`; `np_shdr_record_tests` |
 | `REQ-FWHUB-133` | **(Rev 144; `OI-NPPS-CLAMP-01` (d), the principal, 2026-12-10) A tES command names its two pad sites, and a tDCS command's first site is its anode.** (a) `np_mod_tdcs_params_t` opens with `anode_site` and `cathode_site`, and `np_mod_bes_tacs_params_t` with `site_a` and `site_b`: each a site code, the site's place in the `TES_SITES` list of the hardware profile for the descriptor's version (`NP_HW_V<N>_TES_SITE_*` in `np_hw_profiles.h`, generated from `hardware/profiles/hw-v<N>.json`). (b) A tDCS block has no polarity field: the current flows from the first site to the second, in the order the protocol wrote. (c) BES/tACS is 8 bytes and tDCS 8 (§4.6). *Fails without it:* the descriptor can say three montages, so every other authored pair is delivered at F3 and F4, and a montage whose anode is the second site of one of the three (clinical-35's F4 to F3) is delivered with the current reversed. *Traced to:* the principal, 2026-12-10 (encode every valid tDCS site so that every pair can be encoded); `NP-NPPS-REF-001` `REQ-NPPS-67` (the compiler writes the pair as authored); CLAUDE.md §3 (refuse, never reshape). | §4.6; `np_hub_types.h`, `np_hub_config.h`; `np_mod_stim_tests` |
 | `REQ-FWHUB-134` | **(Rev 144) The stimulation driver hands the hardware the command's two sites as the command carries them.** Every `np_mod_stim_hal_*` seam names two sites in place of a pair and a polarity: `dac_set` and `dac_stop` the BES/tACS command's `site_a` and `site_b`; `dc_set` and `dc_ramp` the tDCS command's anode then its cathode; the three reads the running command's two sites (`np_sw02_platform_hal.h`). *Fails without it:* the hardware layer is handed a pair number it must map to pads, so the site the author wrote reaches the pads only if a second table agrees with the first, and a polarity argument can disagree with the order of the sites. *Traced to:* `REQ-FWHUB-133`; `OI-STIM-01` to `OI-STIM-07` (the HAL, not built); `OI-MMSOCK-11` (where the T1 pad leads connect, not specified). | §4.6; `np_mod_stim.c`, `np_sw02_platform_hal.h`; `np_mod_stim_tests` |
 | `REQ-FWHUB-135` | **(Rev 144) The runner refuses at load a protocol any of whose tES commands names a site code the version's site list does not have.** A tDCS or BES/tACS command whose site code is at or past the profile's `tes_site_count` refuses the whole protocol with `NP_HUB_ERR_HW_PROFILE_MISMATCH` (reason 51) and leaves nothing behind, in the same check as the pad area (`np_chan_decl_check_profile()`, `REQ-FWHUB-106`). *Fails without it:* the shared core writes no such code, so one was compiled against another copy of the site list, and the hub would drive pads at a site nobody chose, or a code the hardware layer cannot route. *Traced to:* `REQ-FWHUB-133`; `REQ-FWHUB-106` (the precedent: a profile figure the descriptor carries is held to the helmet's profile); `NP-NPPS-REF-001` `REQ-NPPS-65`. | §5.4; `np_chan_decl.c`, `np_session_runner.c`; `np_chan_decl_tests`, `np_runner_load_tests` |
 | `REQ-FWHUB-136` | **(Rev 144) A tES command naming one site twice is refused, at load and at dispatch.** `np_cmd_limits_check()` refuses a BES/tACS command whose two sites are one code and a tDCS command whose anode and cathode are one code: `np_runner_load()` refuses the protocol with `NP_HUB_ERR_OUTSIDE_LIMIT` (reason 40) and leaves nothing behind (`REQ-FWHUB-78` (g)), and `np_mod_stim_control()` refuses the command with `NP_HUB_ERR_INVALID_ARG` before the DAC, the enable, the published current or the cross-check is touched. *Fails without it:* two pads at one site are no pair and an anode and a cathode at one site are no current path; the command would enable a channel and publish a current to the safety MCU that no electrode path can carry, so the cross-check would read the open circuit as a fault the author did not write. *Traced to:* `NP-NPPS-REF-001` `REQ-NPPS-66` (the compiler refuses the same pair before signing); `REQ-FWHUB-78` (a refused command starts nothing). | §4.6; `np_cmd_limits.h`, `np_mod_stim.c`; `np_mod_stim_tests`, `np_runner_load_tests` |
 | `REQ-FWHUB-137` | **(Rev 144) Every hardware call made for a running tES command names that command's own two sites, in its order.** A tDCS pause's ramp-down, the fallback when it cannot be commanded, a resume and a stop each call `np_mod_stim_hal_dc_ramp()` with the running command's anode then its cathode, and a BES/tACS stop calls `np_mod_stim_hal_dac_stop()` with its two sites. A command naming the same sites the other way round is a new command, not a resume of a ramp-down in progress. *Fails without it:* the stop's ramp-down passed polarity 0 ("anode at the pair's first site") whatever the command had said, so stopping a command whose anode was the pair's second site asked the hardware for the opposite current during the ramp-down. *Traced to:* `REQ-FWHUB-133`; `SWR-SS-05` (a pause ramps down at the slope, a resume reverses it). | §4.6; `np_mod_stim.c`; `np_mod_stim_tests` |
 | `REQ-FWHUB-138` | **(Rev 154; the user, 2026-12-15, `OI-FWHUB-53`) A confirmation that lets cervical VNS resume after a cardiac cutoff is accepted only from the app whose protocol key signed the running session, or from a physical action on the helmet.** (a) Once the `OI-SIMFW-71` secure channel (stage 3) and the per-app protocol keys (`OI-FWHUB-49`) are built, a `CVNS_REENABLE_CONFIRM` (0x0015) write is accepted only when it is carried in a record of a live session whose initiator is the pairing whose protocol key signed the running session; the hub keeps which pairing that was for the session. (b) Once the helmet has a physical control whose function is established (`OI-FWHUB-42`), an action on it defined as the confirmation also counts; this is the only path in a session no device started. Before (b) is built, Regulatory confirms that it meets `REQ-CVNS-09`'s "app confirmation" as presented to [FDA](GLOSSARY.md#fda), or `REQ-CVNS-09` is revised first. (c) Any other confirmation is refused and changes nothing: a bare ATT write to 0x0015, whether or not a session is live on the link, with ATT Insufficient Authentication (0x05, Bluetooth Core Specification Vol 3 Part F §3.4.1.1), a record from another pairing, and a record whose session has ended or whose pairing table is untrusted (`REQ-FWHUB-94`); the re-enable stays in `AWAIT_CONFIRM` and no `CLR` is written. (d) The lockout and the repeat impedance check of `REQ-CVNS-09` gate either path unchanged; neither path replaces them. (e) Once (a) is built there is no fallback to link encryption alone, in a release, a test mode or a bench mode (protection only goes up, CLAUDE.md §23). (f) Until (a) or (b) is built this requirement is not met, and the hub keeps accepting the confirmation from any central on an encrypted link (§2.5; the user, 2026-12-15, `OI-FWHUB-53` Q2 A); nothing on the wire stands in for it. *Fails without it:* the confirmation is the wearer's informed decision to resume cervical stimulation after a cardiac event, and it also clears that person's held cutoff, and every unattributable one, in the safety MCU's flash. Taken from any encrypted central, it lets a phone that is not the wearer's app, once that app has disconnected, resume stimulation without the explanation the app shows and erase the record of the cutoff. *Traced to:* `NP-HW-CVNS-001` `REQ-CVNS-09` (the app confirmation); `NP-RISK-002` RISK-25 control C3; `OI-FWHUB-53` and its brief (`docs/human-input/oi-fwhub-53-reenable-confirm-sender.md` §7); `OI-FWHUB-48` (the per-app protocol key); `REQ-FWHUB-107` (the same binding for `ACTIVE_USER`). | §2.5, §2.6; not built ((a) waits for `OI-SIMFW-71` stage 3 and `OI-FWHUB-49`; (b) for `OI-FWHUB-42`) |
+| `REQ-FWHUB-139` | **(Rev 156) The profile-unlock command: the hub opens a person's profile only on a profile blob (§4.9.1) that names it and carries the credential that opens it, verified by §4.9.4 in that order, holds one open profile for the link that opened it, and fails closed.** (a) `task_protocol_rx` sends a blob whose first four bytes are `NP_HUB_PROFILE_MAGIC` (`"NPHU"`) to the profile handler; it refuses every other magic as `BAD_MAGIC` first, and an `"NPHU"` blob is neither a reset nor a token blob. (b) A blob of a length other than 104, with a `request` other than 0x01 or 0x02, a non-zero `reserved` byte, or a close carrying any non-zero `profile_id` or `credential` byte is `INVALID_ARG`, and a `version` other than 1 is `BAD_VERSION`; a blob the mailbox did not record as delivered over the encrypted BLE link is `TRANSPORT_REFUSED`; the serial is checked by `REQ-FWHUB-90`'s rule; a challenge other than the one the take consumed, or none, is `CHALLENGE`; each of these is published `REFUSED` with its reason, leaves the open profile as it was, and charges no attempt. (c) An open naming a profile on this helmet with the credential that opens it makes that profile the open one and is published `ACCEPTED` after it is; a credential that does not open it is `CREDENTIAL` (-55), charged to that profile's count and no other; an id on no slot is `PROFILE_UNKNOWN` (-54) and charges nothing; a slot that cannot be read, when no readable slot holds the id, is `STORE_IO`, never `PROFILE_UNKNOWN`; inside that profile's back-off the attempt is `LOCKOUT` (-56), untested and uncharged, and another profile still opens; an imported profile is `PROFILE_DORMANT` (-57), untested and uncharged. (d) At most one profile is open: an open closes the open profile before its own attempt, so a second open replaces the first and a refused one leaves nothing open; a close closes the open profile and is `ACCEPTED`, with or without one open. (e) The end of the link closes the open profile (`np_gatt_on_disconnect()`). (f) An open whose link ended after the blob completed and before the open was committed is refused (`CHALLENGE`) and leaves no profile open; the check and the commit are one critical section with the reset the disconnect makes. (g) While a session is loaded or running (the session lease is held), an open and a close are both `SESSION_ACTIVE`, the open profile stays as it was, and nothing is charged. *Fails without it:* (a) a profile blob reaches the runner, or a descriptor reaches the profile store; (b) an unpinned byte, a credential sent over USB-C CDC, which has no encryption (`CLAUDE.md` §23), a blob written for another helmet, or a recorded blob replayed; (c) a person's UHDR opened without their credential, one person's wrong guesses locking out another, or a guess that escapes the attempt limit (`REQ-EMMC2-05`); (d) two people's profiles open at once, or a refused attempt leaving an earlier person's profile open for the next writer; (e), (f) a person's profile left open for a central that is not theirs, after their app has gone (`NP-FW-EMMC-002` §C.8.3: an open profile belongs to the current connection); (g) a command changing whose UHDR a running session is written under. *Traced to:* §4.9; `NP-FW-EMMC-002` §C.8.2, §C.8.3, §C.8.6 (`REQ-EMMC2-02`, `REQ-EMMC2-05`); `CLAUDE.md` §5.1, §23; `OI-PRIV-34` (NP-PRIV-ANALYSIS-004) and the principal's rulings of 2026-11-23 and 2026-11-24; `OI-PRIV-83` (the guest ruling). *Built (2026-12-20):* (a) to (g); no app can open a profile until a command creates one and an app calls the shared core's phone stage with the salt it keeps (§4.9.6, `NP-FW-EMMC-002` §C.8.9). | `np_profile_cmd.c`, `np_profile_open.c`, `np_transport.c` (the link record), `np_gatt_server.c` (`np_gatt_on_disconnect`), `np_uhdr_profile.c` (`np_uhdr_profile_find`), `np_hub_control_main.c` (`task_protocol_rx`); `np_profile_cmd_tests`, `np_gatt_server_tests` |
 | `REQ-FWEEG-01` | **A lost EEG stop is reported and retried** (`OI-SIMFW-16`). (a) `np_mod_eeg_hal_stop_continuous()` returns `np_hub_status_t`, and a stop that does not return `NP_HUB_OK` is returned by `np_mod_eeg_control()` to its caller. (b) The driver clears its recording flag only on `NP_HUB_OK`; after a lost stop the flag stays set, so the next stop calls the HAL again (one attempt per call, no timer and no count), and a command received meanwhile reconfigures the channels without starting the converter a second time. (c) `np_mod_eeg_shutdown()` reports a lost stop and is retried by the next shutdown. (d) A clean start, command and stop are unchanged: a stop with nothing recording makes no HAL call. *Fails without it:* the hub reports an idle EEG front end while the converter is still sampling and the DMA still filling, and because the flag is already clear no later stop is ever sent. **Traceable to:** `CLAUDE.md` §4.2 (the hub must not leave an actuating or sampling path it cannot account for); the retry policy is `UC-130` | §8.2; `np_mod_eeg_tests` |
 
 ### 10.2 Requirements the code does NOT currently meet

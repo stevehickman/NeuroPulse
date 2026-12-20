@@ -184,6 +184,19 @@ np_uhdr_status_t np_uhdr_profile_export(uint8_t slot, np_uhdr_profile_export_t *
 np_uhdr_status_t np_uhdr_profile_import(uint8_t slot, const np_uhdr_profile_export_t *in);
 
 /*
+ * Find the slot holding the profile whose id is `profile_id` (NP-FW-HUB-001
+ * §4.9: an app names a profile by its opaque id, never by a slot).  Reads each
+ * slot's record; needs no credential and opens nothing.
+ *   NP_UHDR_OK          found; *slot_out is its slot
+ *   NP_UHDR_ERR_EMPTY   no slot holds that id, and every slot was read
+ *   NP_UHDR_ERR_CONFIG  no readable slot holds it and some slot could not be
+ *                       read or holds a malformed record: the id may be there,
+ *                       so "not found" is not claimed (fail closed)
+ */
+np_uhdr_status_t np_uhdr_profile_find(const uint8_t profile_id[NP_UHDR_PROFILE_ID_LEN],
+                                      uint8_t *slot_out);
+
+/*
  * Delete a profile: destroys its record, so PK can never be opened again on
  * this helmet.  Zeroes `ctx` if it is open on that slot (may be NULL).  An
  * erase, which CLAUDE.md §5.1 does not count as a weakening.

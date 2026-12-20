@@ -8,7 +8,7 @@ protocol "TMS — Stroke Motor (contralesional M1)" {
     tags: ["tms", "clinical", "stroke", "t2"]
     conditions: ["Stroke"]
     references: [["Neuromod protocol database §1 TMS stroke (Grade B)", "docs/neuromod_neuro_protocols.md#1-tms-transcranial-magnetic-stimulation"]]
-    duration: 15m
+    duration: 20m
 
     tms {
         tms_protocol: rTMS
