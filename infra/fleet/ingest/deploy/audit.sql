@@ -14,8 +14,8 @@ ALTER ROLE np_auditor NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
 -- lines say when a batch ran and nothing about any upload.
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO np_auditor;
 
--- Staging: reads and deletes, which only the month's batch makes (np_batch_open, np_batch_write), and anyone else is
--- a person looking at the open month. Never INSERT on np_stage.sealed, and never SELECT on np_stage.batches: every
+-- Staging: reads and deletes, which only the month's batch makes (np_batch_ids, np_batch_fetch, np_batch_finish), and
+-- anyone else is a person looking at the open month. Never INSERT on np_stage.sealed, and never SELECT on np_stage.batches: every
 -- upload makes those (np_stage_begin), and a line each would date every arrival.
 GRANT SELECT, DELETE ON np_stage.sealed TO np_auditor;
 GRANT INSERT, UPDATE, DELETE ON np_stage.batches TO np_auditor;

@@ -51,7 +51,7 @@ fn main() {
     );
     loop {
         match ingest.flush() {
-            Ok(written) => written.iter().for_each(|w| eprintln!("month {} written: {} uploads; its key is destroyed", w.month, w.uploads)),
+            Ok(written) => written.iter().for_each(|w| eprintln!("month {} written: {} uploads in {} parts, longest statement {:.1} s; its key is destroyed", w.month, w.uploads, w.parts, w.longest_statement.as_secs_f64())),
             Err(e) => eprintln!("batch not written: {e}"),
         }
         let c = &ingest.counters;

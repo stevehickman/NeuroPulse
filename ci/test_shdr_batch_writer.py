@@ -43,7 +43,7 @@ CI-Kind: gate
 CI-Self-Test: python3 ci/test_shdr_batch_writer.py --self-test
 CI-Self-Test-Reads-Tree: the falsification runs the real schema and the order checks against a naive writer on a live PostgreSQL, so the schema is the base the mutant writers run on
 CI-Scan-Probe: external — needs a live PostgreSQL server
-CI-Scans: the SHDR batch writer, on a live PostgreSQL: one xmin per batch, ctid order against arrival order, order-free merges for every table, a resent upload written once, sealed staging's lifetime, month handling and upload validation
+CI-Scans: the SHDR batch writer, on a live PostgreSQL: one xmin per batch, ctid order against arrival order, order-free merges for every table, a month written in parts by device equal to one part, a resent upload written once, sealed staging's lifetime, month handling and upload validation
 CI-Scan-Paths: infra/fleet/ingest/shdr_batch_writer.sql ci/shdr/shdr_fleet_schema.sql
 """
 from __future__ import annotations
@@ -647,6 +647,102 @@ def test_failed_batch_writes_nothing_and_keeps_staging(srv: Server, tmpl: str) -
         db.drop()
 
 
+def write_in_parts(db: Db, parts: list[list[Upload]], month: str, *, check: bool = True,
+                   seal: bool = True) -> subprocess.CompletedProcess:
+    """One transaction, as the service writes a month: each part loaded and written (np_batch_write_part), then
+    np_batch_finish. With `seal`, one stand-in sealed row per upload is staged first."""
+    n = sum(len(p) for p in parts)
+    if seal:
+        seal_placeholders(db, month, n)
+    sql, i = ["BEGIN;", "SELECT np_batch_begin();"], 0
+    for part in parts:
+        if part:
+            sql.append(f"SELECT np_batch_load_many({i}, $j${json.dumps([u.record() for u in part])}$j$::jsonb);")
+        i += len(part)
+        sql.append(f"SELECT count(*) FROM np_batch_write_part('{month}');")
+    sql += [f"SELECT np_batch_finish('{month}');", "COMMIT;"]
+    return psql(db.url, "\n".join(sql), check=check)
+
+
+def by_device_parts(arrivals: list[Upload], n_parts: int, seed: int) -> list[list[Upload]]:
+    """The uploads dealt into parts as the service deals them: every upload of a device in one part, devices at
+    random; each part keeps its uploads in arrival order (the writer's own random order is what is tested)."""
+    rng = random.Random(seed)
+    part_of = {}
+    for u in arrivals:
+        part_of.setdefault(u.token, rng.randrange(n_parts))
+    return [[u for u in arrivals if part_of[u.token] == k] for k in range(n_parts)]
+
+
+def contents(db: Db) -> dict[str, list[str]]:
+    """Every SHDR table's rows as text, sorted: what a reader sees, without xmin or ctid, and without a column the
+    table fills with a random UUID of its own (a surrogate key, different on every insert)."""
+    tables = [r[0] for r in db.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY 1;")]
+    out = {}
+    for t in tables:
+        cols = [r[0] for r in db.sql(
+            "SELECT quote_ident(a.attname) FROM pg_attribute a LEFT JOIN pg_attrdef d"
+            " ON d.adrelid = a.attrelid AND d.adnum = a.attnum"
+            f" WHERE a.attrelid = 'public.{t}'::regclass AND a.attnum > 0 AND NOT a.attisdropped"
+            " AND COALESCE(pg_get_expr(d.adbin, d.adrelid), '') NOT LIKE '%gen_random_uuid%' ORDER BY a.attnum;")]
+        out[t] = sorted(r[0] for r in db.sql(f"SELECT ROW({', '.join(cols)})::text FROM {t};"))
+    return out
+
+
+# @verifies REQ-SHDR-14#a,b,h
+def test_a_month_in_parts_writes_what_one_part_writes(srv: Server, tmpl: str) -> None:
+    """The month the order test uses, written in five parts by device after a month already stored for the same
+    devices: every table holds exactly what the one-part batch writes and the month still carries one xmin. Written
+    in parts with nothing before it, its ctid order still says nothing about arrival."""
+    one, parts = Db(srv, tmpl), Db(srv, tmpl)
+    try:
+        prior = fleet(400, seed=12)
+        for db in (one, parts):
+            write_batch(db, prior, EARLIER)
+        write_batch(one, ARRIVALS, MONTH)
+        write_in_parts(parts, by_device_parts(ARRIVALS, 5, seed=13), MONTH)
+        a, b = contents(one), contents(parts)
+        differ = [t for t in a if a[t] != b[t]]
+        assert not differ, f"written in parts, these tables differ from the one-part batch: {differ}"
+        assert sum(len(v) for v in b.values()) > 2000, "the comparison saw too few rows to mean anything"
+        assert distinct_xmins(parts, MONTH) == 1, "the month written in parts carries more than one xmin"
+        # The ctid tests read every row of a table, so they are asked of a database holding this month alone.
+        alone = Db(srv, tmpl)
+        try:
+            write_in_parts(alone, by_device_parts(ARRIVALS, 5, seed=14), MONTH)
+            problems = order_findings(alone, ARRIVALS, MONTH)
+            assert not problems, "\n".join(problems)
+        finally:
+            alone.drop()
+    finally:
+        one.drop()
+        parts.drop()
+
+
+# @verifies REQ-SHDR-14#h,e
+def test_a_device_split_across_parts_is_refused(srv: Server, tmpl: str) -> None:
+    """A device's two uploads in two parts would let the part decide the merge: the second part is refused and
+    nothing is written. Parts that loaded fewer uploads than are sealed are refused at the finish, after their
+    writes, and those writes are rolled back."""
+    db = Db(srv, tmpl)
+    try:
+        a5, a6, b1 = Upload(tok(0xC1), 5, extra=FAULT), Upload(tok(0xC1), 6, extra=FAULT), Upload(tok(0xC2), 1)
+        r = write_in_parts(db, [[a5, b1], [a6]], MONTH, check=False)
+        assert r.returncode != 0 and "two parts" in r.stderr, r.stderr
+        assert counts(db, ("devices", "fault_log", "np_stage.batches")) == ["0", "0", "0"]
+        db.sql("DELETE FROM np_stage.sealed;")
+        seal_placeholders(db, MONTH, 1)
+        r = write_in_parts(db, [[a5, a6], [b1]], MONTH, check=False)
+        assert r.returncode != 0 and "loaded 3 uploads but 4 are sealed" in r.stderr, r.stderr
+        assert counts(db, ("devices", "fault_log", "np_stage.batches")) == ["0", "0", "0"]
+        db.sql("DELETE FROM np_stage.sealed;")
+        write_in_parts(db, [[a5, a6], [b1]], MONTH)
+        assert counts(db, ("devices", "fault_log", "np_stage.sealed")) == ["2", "2", "0"]
+        assert distinct_xmins(db, MONTH) == 1
+    finally:
+        db.drop()
+
+
 # @verifies REQ-SHDR-14#f
 def test_every_shdr_table_is_written_by_the_batch(srv: Server, tmpl: str) -> None:
     db = Db(srv, tmpl)
@@ -677,6 +773,8 @@ GATE_TESTS = [
     test_batch_refuses_unless_every_sealed_row_is_loaded,
     test_failed_batch_writes_nothing_and_keeps_staging,
     test_every_shdr_table_is_written_by_the_batch,
+    test_a_month_in_parts_writes_what_one_part_writes,
+    test_a_device_split_across_parts_is_refused,
 ]
 
 

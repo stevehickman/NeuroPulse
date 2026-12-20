@@ -258,9 +258,11 @@ def live_findings(files: dict[str, str]) -> list[str]:
 
         # L4: the month's batch, as lib.rs runs it.
         at = srv.mark()
-        srv.sql("np_ingest", f"BEGIN; SELECT np_batch_begin(); SELECT count(*) FROM np_batch_open('{month}');"
-                             f" SELECT np_batch_load(0, $j${upload_json()}$j$::jsonb);"
-                             f" SELECT count(*) FROM np_batch_write('{month}'); COMMIT;")
+        srv.sql("np_ingest", f"BEGIN; SELECT np_batch_begin(); SELECT count(*) FROM np_batch_ids('{month}');"
+                             f" SELECT count(*) FROM np_batch_fetch('{month}', ARRAY(SELECT np_batch_ids('{month}')));"
+                             f" SELECT np_batch_load_many(0, jsonb_build_array($j${upload_json()}$j$::jsonb));"
+                             f" SELECT count(*) FROM np_batch_write_part('{month}');"
+                             f" SELECT np_batch_finish('{month}'); COMMIT;")
         lines = srv.read_log(at)
         # An append table's INSERT reads nothing, so only an INSERT privilege logs it (an UPDATE reads its target and
         # is logged through SELECT alone).
