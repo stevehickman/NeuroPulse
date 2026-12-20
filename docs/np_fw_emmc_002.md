@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 56
+**Revision:** 57
 
-**Date:** 2026-12-15
+**Date:** 2026-12-20
 
 **Status:** ACTIVE
 
@@ -1105,7 +1105,7 @@ slot with files is refused until it has.
   durable at a flush without ending the file, and `REQ-FWHUB-40` needs the UHDR start record durable before the first
   command. Meeting both needs a change to the sealing construction (fixed-size chunks that carry their own length, or a
   file per flush), which is the cryptography reviewer's (`OI-EMMC2-02`). (b) No app can open a profile yet. The hub's
-  unlock command is built (`NP-FW-HUB-001` §4.9, `REQ-FWHUB-139`, Rev {NP-FW-EMMC-002 to}): it opens one profile for the
+  unlock command is built (`NP-FW-HUB-001` §4.9, `REQ-FWHUB-139`, Rev 57): it opens one profile for the
   link that opened it, through `np_uhdr_profile_find()` and `np_uhdr_profile_unlock()`. But nothing serves an app the
   profile record's salt that the phone's stage needs (`REQ-EMMC2-08`), so no app can build a credential it accepts. Wiring the backend now would end UHDR logging on every build, the firmware twin's
   included (`np_sim_storage.c` and its tests write `/uhdr/sessions/<id>`, the session's random 128-bit ID since
@@ -2041,6 +2041,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 54 | 2026-12-12 | **§D retired: research anonymisation runs in the app, in memory, and firmware/anon/ is removed (NP-FW-ANON-001 OI-ANON-07). New §D.7 raises ECR-EMMC-003 against NP-FW-EMMC-001: §15 (EMMC-RES-01 to -03) retired, the §10 EMMC-SCR-01 research bullet deleted and the §16 ownership row moved to the app. The Scratch partition stays for OTA staging and is still erased on every boot (EMMC-SCR-01).** |
 | 55 | 2026-12-14 | **§C.8, "Not built": the firmware twin's UHDR files are named by the session's random ID, not the device session count, and that ID has the length of the sealed file's `file_id` (`NP-FW-HUB-001` `REQ-FWHUB-121`, `OI-PRIV-41` Q1).** |
 | 56 | 2026-12-15 | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 57 | 2026-12-20 | **§C.8.8: the hub's unlock command is built (NP-FW-HUB-001 §4.9, REQ-FWHUB-139), with a lookup of a profile by its id (np_uhdr_profile_find); the log backend still cannot seal under a profile, because no app can build a credential until the profile's salt is served (OI-PRIV-34, NP-PRIV-ANALYSIS-004). No other change.** |
 
 Open items created by this document:
 
