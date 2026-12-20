@@ -187,7 +187,7 @@ nearest research, on [NeurOne](../GLOSSARY.md#neurone)'s own tolerability study 
 | L2 | 0.6 G minimum: a performance bound, not a health limit | None (`UC-258`) | Validator and compiler (built) |
 | L3 | 40 Hz; a drive outside 40 ± 0.5 Hz refused, never locked to 40; no harmonic limit | The vestibular response grows from 40 toward 100 Hz (Dumas 2017); a crystal-derived sine. The ± 0.5 Hz stays `UC-068` | Hub refusal |
 | L4 | Static contact force ≤ 3.0 N on the 30 mm face (F = P·A, P = 32 mmHg = 4.27 kPa, A = 7.07 cm²) | Capillary closing pressure (Landis 1930, cited second-hand, `OI-HLIM-19`); the pressure-time rule (PMC12745250, full text); temple discomfort in 2 of 30 (Bae 2025) | Mechanical: a spring mount with a stroke stop |
-| L5 | Session ≤ the longest session the tolerability study passes; the study to test the 20-minute target | NeurOne's study; Bae 2025 (PMC12371538, full text: 15 min twice daily on weekdays for 8 weeks, amplitude not stated) is the only head-worn 40 Hz exposure found | Validator and compiler refusal (Q4); hub refusal at load |
+| L5 | Session ≤ the longest session the tolerability study passes; the study to test the 20-minute target | NeurOne's study; Bae 2025 (PMC12371538, full text: 15 min twice daily on weekdays for 8 weeks, amplitude not stated) is the only head-worn 40 Hz exposure found | Validator and compiler refusal, with no acknowledgement (Q4 A, the principal, 2026-12-20); hub refusal at load |
 | L6 | Per day: none enforced; the IFU advises the study's daily schedule | §8.3's rule; no clock (`OI-HLIM-01` Q3) | IFU |
 | L7 | Cumulative: none | None found | None |
 | L8 | Ramp of 2 s up and down | None (`UC-403`) | Hub driver |

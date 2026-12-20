@@ -1,6 +1,6 @@
 # Request for Clinical and Systems: OI-HLIM-15, the limits proposed for the 40 Hz vibrotactile pad
 
-**Status:** Q1, Q2 and Q5 SENT 2026-12-20 to Clinical on GitHub [#563](https://github.com/stevehickman/NeuroPulse/issues/563#issuecomment-7889474617); the reviewer is not named yet. Q2's Systems half and Q3 SENT 2026-12-20 to Systems on GitHub [#563](https://github.com/stevehickman/NeuroPulse/issues/563#issuecomment-7889493132), with Firmware and EE on Q3's cost; the Systems owner is not named yet. Q4 ([the principal](../GLOSSARY.md#the-principal)) DRAFT, not sent. Not answered. Drafted 2026-12-15 for `OI-HLIM-15`. **Every limit below is a proposal.** None is adopted,
+**Status:** Q1, Q2 and Q5 SENT 2026-12-20 to Clinical on GitHub [#563](https://github.com/stevehickman/NeuroPulse/issues/563#issuecomment-7889474617); the reviewer is not named yet. Q2's Systems half and Q3 SENT 2026-12-20 to Systems on GitHub [#563](https://github.com/stevehickman/NeuroPulse/issues/563#issuecomment-7889493132), with Firmware and EE on Q3's cost; the Systems owner is not named yet. **Q4 ANSWERED 2026-12-20 by [the principal](../GLOSSARY.md#the-principal): A, refused** (§4). Q1, Q2, Q3 and Q5 not answered. Drafted 2026-12-15 for `OI-HLIM-15`. **Every limit below is a proposal.** None is adopted,
 none is in force, and nothing in the repository may act as if one were: no constant, validator rule or hub refusal is
 built from this file ([the principal](../GLOSSARY.md#the-principal), 2026-12-15: record as proposals pending Clinical approval, without code changes).
 Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
@@ -113,6 +113,14 @@ change.
   past a limits-block limit is on a [T1](../GLOSSARY.md#t1) helmet (`NP-NPPS-REF-001` `REQ-NPPS-64`).
 - **B: acknowledged** under `SWR-SS-02`, as a health limit is today.
 - *Recommended: A.*
+
+> **Answer (the principal, 2026-12-20): A.** A pad session longer than L5 is refused, and no acknowledgement clears it,
+> from any app and on any helmet. **What it binds, and what it does not:** it decides how L5 is enforced, not L5 itself.
+> L5 is still a proposal (Q2, with Clinical and Systems), so nothing is refused today and nothing is built from this
+> answer. Once L5 is adopted, the validator and compiler refuse such a session before signing, and the hub refuses it at
+> load (§3). **Rationale:** the pad is released only inside the exposure the tolerability study tested, as a session
+> past a limits-block limit is on a T1 helmet (`REQ-NPPS-64`). **Reopens if** Clinical classes L5 as a health limit a
+> user may knowingly exceed, or the study finds no effect of session length.
 
 **Q5 (Clinical): the IFU exclusions in §3.** Accept, change or add to them.
 
