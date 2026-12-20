@@ -10,7 +10,7 @@
 |------|-------|
 | [Zone module](../GLOSSARY.md#zone-module) replacement | The module is held by its cluster clamp and connects through spring contact pads, not a connector. It is reached with the helmet's bowls open. Replacement modules come from [NeurOne](../GLOSSARY.md#neurone) through the Depot |
 | Recovery after a failed firmware update ([USB](../GLOSSARY.md#usb) recovery, "[DFU](../GLOSSARY.md#dfu)") | The helmet has two firmware banks and a USB recovery path |
-| Storage ([eMMC](../GLOSSARY.md#emmc)) recovery | **Without ever reading user data.** See below |
+| Storage ([eMMC](../GLOSSARY.md#emmc)) recovery | **Without ever reading user data.** You route the helmet to the Depot; you do not swap the chip. See below |
 | Impact inspection | After a drop or knock |
 | Magnetometer ([fluxgate](../GLOSSARY.md#fluxgate-magnetometer)) calibration | Expected every three to five years, triggered by the app's measurement and not by the calendar; uses a test coil |
 
@@ -34,7 +34,7 @@
 |------|------------------------------|----------------------------|
 | Zone module replacement | **Not yet** (for owners, the swap itself is in `zone-module-placement-guide.md`) | A replacement module must be the same type; after the swap the helmet must identify it and the placement check must pass. A module that will not seat is turned the wrong way: do not force it |
 | Failed-update recovery (USB) | **Not yet** | The recovery path accepts **only a signed firmware image**, checked for signature and for a version floor before anything is written. It carries nothing else. Never use an unsigned or modified image, and never try to go to an older firmware than the helmet allows |
-| Storage recovery | **Not yet** | The user's health data is encrypted under the user's own key, which nobody at NeurOne or any partner holds, so **it cannot be recovered by a partner**. A failed storage chip means a hardware swap; the user then restores from their own backup. Never ask for the key or the backup |
+| Storage recovery | **Not yet** | The user's health data is encrypted under the user's own key, which nobody at NeurOne or any partner holds, so **it cannot be recovered by a partner**. A failed storage chip means a hardware swap, **done at the Depot, not by you**: a replacement chip has to be provisioned at a NeurOne fixture (ruled 2026-12-20, `OI-SVC-03`). The user then restores from their own backup. Never ask for the key or the backup |
 | Impact inspection | **Not yet** | Record what you see on the helmet's outside and the module seating; do not open the shell beyond what the checklist allows when it is issued. Send any cracked shell or lens, or an unseated module you cannot re-seat, to the Depot |
 | Magnetometer calibration | **Not yet** | Needs the test coil. Without it, send the helmet to the Depot, which does precision calibration |
 
