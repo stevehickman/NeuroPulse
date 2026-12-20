@@ -636,6 +636,10 @@ if(NP_BUILD_TESTS)
     add_test(NAME np_token_cmd_tests
         COMMAND np_token_cmd_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    # REQ-FWHUB-139: the profile-unlock command (NP-FW-HUB-001 §4.9, OI-PRIV-34 of NP-PRIV-ANALYSIS-004).
+    add_test(NAME np_profile_cmd_tests
+        COMMAND np_profile_cmd_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     add_test(NAME np_zone_notify_tests
         COMMAND np_zone_notify_tests

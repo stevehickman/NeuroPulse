@@ -59,6 +59,8 @@ set(NP_SIM_PBM_FIRMWARE
     ../hub_control/src/np_upload_challenge.c   # REQ-FWHUB-97: the one-time upload challenge, read over GATT, consumed at the take
     ../hub_control/src/np_reset_cmd.c          # REQ-FWHUB-102: the factory-reset command, routed by magic from the same mailbox
     ../hub_control/src/np_token_cmd.c          # REQ-FWHUB-110: the new-token command, routed by magic from the same mailbox
+    ../hub_control/src/np_profile_cmd.c        # REQ-FWHUB-139: the profile-unlock command (OI-PRIV-34)
+    ../hub_control/src/np_profile_open.c       # REQ-FWHUB-139 (d) to (f): the open profile
     ../hub_control/src/np_proto_verify.c
     ../hub_control/src/np_pbm_power_gov.c
     ../hub_control/src/np_safety_spi.c
