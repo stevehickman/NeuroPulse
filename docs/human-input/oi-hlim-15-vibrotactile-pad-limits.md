@@ -140,6 +140,10 @@ These limits are what the study tests. To support them it must:
 7. measure acceleration at the skin on the head, not only on the fixture, because a fixture's load is not a head's;
 8. exclude the people §3 excludes, and record anyone who would have been excluded but was not.
 
+**Against the draft protocol (checked 2026-12-20):** [`NP-CLIN-VIBPAD-001`](../np_clin_vibpad_001.md) Rev 1 covers 1, 4
+and 8. It covers 2 without postural sway, 3 without a contact force, 6 without the floor or a rating of onset, and 7 on
+a fixture only, and it does not cover 5 (two sessions per person). Those gaps are its §16 C12 to C18 and `OI-ACC-14`.
+
 ## 6. What happens after the answers
 
 Each answer is recorded in `docs/reference/health-limits.md` §9 and in `OI-HLIM-15`, and logged. Adopted limits are then
