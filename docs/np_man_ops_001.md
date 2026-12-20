@@ -4,9 +4,9 @@
 
 **Document:** NP-MAN-OPS-001
 
-**Revision:** 13
+**Revision:** 14
 
-**Date:** 2026-12-15
+**Date:** 2026-12-20
 
 **Status:** DRAFT
 
@@ -35,7 +35,7 @@ This is the manual for the people who **run** the services [NeurOne](GLOSSARY.md
 | Chapter | Service | Specification it implements |
 |---------|---------|-----------------------------|
 | §3 to §7 | Self-hosted PostHog analytics (usage telemetry only) | `NP-ANALYTICS-001`; policy `NP-APP-TELEMETRY-001` |
-| §9 | The [SHDR](GLOSSARY.md#shdr) [fleet database](GLOSSARY.md#fleet-database): its audit, the month keys, who holds root (Rev {NP-MAN-OPS-001 to}) | `NP-INFRA-001` §3.4 items 5 and 6; `REQ-SHDR-23` |
+| §9 | The [SHDR](GLOSSARY.md#shdr) [fleet database](GLOSSARY.md#fleet-database): its audit, the month keys, who holds root (Rev 14) | `NP-INFRA-001` §3.4 items 5 and 6; `REQ-SHDR-23` |
 
 The other services ([OTA](GLOSSARY.md#ota) firmware distribution, the consumable shop) are in `NP-INFRA-001` and join this manual when their operating steps are written down. This manual adds to `NP-ANALYTICS-001` and does not replace it: that document says what the stack is and why; this one says what to do, in order, and what to write down.
 
@@ -455,3 +455,4 @@ Copy this table into the deployment's change log at setup and after every change
 | 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 12 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 13 | 2026-12-15 | NeurOne Software Engineering | **§4 steps 1, 2 and 4 to 7, §5, §7: step 2 checks the tables against the data map and redoes the map on a throwaway stack when they differ; the probe inserts take materialized_views_ignore_errors; step 5 stops the relay before the self-check and grants np_check INSERT on the five tables; step 6 expects 202 then 200; step 7 states what the mutation keeps; the health check asks web directly. Appendix A (new): the record of the run of 2026-12-15 on a throwaway stack, with its deviations (OI-PRIV-56).** |
+| 14 | 2026-12-20 | NeurOne Software Engineering | **§1: a second chapter. §9 (new): the SHDR fleet database: what a deployment needs, the eight set-up steps, eleven checks, what they cannot show, the record and the maintenance (`REQ-SHDR-23`, `OI-PRIV-76` (b)). §8: two rows. Not yet exercised.** |
