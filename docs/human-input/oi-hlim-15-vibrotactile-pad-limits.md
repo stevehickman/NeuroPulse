@@ -1,6 +1,6 @@
 # Request for Clinical and Systems: OI-HLIM-15, the limits proposed for the 40 Hz vibrotactile pad
 
-**Status:** DRAFT, not sent. Drafted 2026-12-15 for `OI-HLIM-15`. **Every limit below is a proposal.** None is adopted,
+**Status:** Q1, Q2 and Q5 SENT 2026-12-20 to Clinical on GitHub [#563](https://github.com/stevehickman/NeuroPulse/issues/563#issuecomment-7889474617); the reviewer is not named yet. Q2's Systems half, Q3 (Systems) and Q4 ([the principal](../GLOSSARY.md#the-principal)) DRAFT, not sent. Not answered. Drafted 2026-12-15 for `OI-HLIM-15`. **Every limit below is a proposal.** None is adopted,
 none is in force, and nothing in the repository may act as if one were: no constant, validator rule or hub refusal is
 built from this file ([the principal](../GLOSSARY.md#the-principal), 2026-12-15: record as proposals pending Clinical approval, without code changes).
 Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
