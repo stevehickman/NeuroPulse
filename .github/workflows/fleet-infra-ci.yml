@@ -56,6 +56,7 @@ jobs:
         # The records the hub's writer produced, which the ingest's parser and service tests read (REQ-SHDR-21 (c)).
         common/testdata/shdr-record-golden.json
         ci/test_fleet_ingest_config.py
+        ci/test_fleet_edge_live.py
         ci/test_fleet_relay_config.py
         ci/test_fleet_relay_limits.py
         # The gateway builds the NPPS core as a path dependency (infra/fleet/gateway/Cargo.toml): its sources and
@@ -165,6 +166,13 @@ jobs:
             -v "$RUNNER_TEMP/tls:/tls:ro" \
             -v "$PWD/infra/fleet/Caddyfile:/etc/caddy/Caddyfile:ro" \
             caddy:2.8-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      # The file checks read the Caddyfile; only Caddy running it shows what the edge logs, forwards and admits. The same probe
+      # is what a deployment runs against its own edge (--deployed, NP-MAN-OPS-001 §10.3; OI-FLEET-01 (e)). The image was pulled
+      # by the step above.
+      - name: Live edge self-test (prove each check can fail, the deployed mode included)
+        run: python3 ci/test_fleet_edge_live.py --self-test
+      - name: Live edge admits only a gateway and logs and forwards no address or token
+        run: python3 ci/test_fleet_edge_live.py
 
   fleet-relay:
     name: Oblivious HTTP relay keeps no log, gateway opens and forwards (REQ-SHDR-07)
