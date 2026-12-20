@@ -9,7 +9,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (15)
+## Not yet answered (16)
 
 - [ ] **`OI-CHARGE-06`**, the DC [charge ceiling](../../GLOSSARY.md#charge-ceiling): [oi-charge-06-dc-charge-ceiling.md](../oi-charge-06-dc-charge-ceiling.md). *SENT 2026-12-08 (GitHub #386); the reviewer is not named yet.*
   - **Asked of you (lead):** Q1, is 150 mC/cm² per session acceptable as a [T1](../../GLOSSARY.md#t1) wellness ceiling for [tDCS](../../GLOSSARY.md#tdcs); Q2, does it apply to [T2](../../GLOSSARY.md#t2) [HD-tDCS](../../GLOSSARY.md#hd-tdcs); Q3, should a current-density criterion sit beside it; Q4, how this relates to [IEC 60601-2-10](../../GLOSSARY.md#iec-60601-2-10) and VE-11.
@@ -60,6 +60,9 @@ from each request's status line and the rulings recorded in it. Not a
 - [ ] **`OI-SVC-09`**, the issue checklist for the three draft service procedures: [oi-svc-09-issue-checklist.md](../oi-svc-09-issue-checklist.md). *DRAFT, not sent (GitHub #1326).* Added 2026-12-11, after the snapshot.
   - **Asked of you (Legal and Regulatory):** the rows of §2 and §3 that name you.
   - **Lead:** the principal (service owner).
+- [ ] **`OI-ACC-12`** (Q-R1), what regulatory regime the vibrotactile pad tolerability study runs under: [oi-acc-12-study-regulatory-status.md](../oi-acc-12-study-regulatory-status.md). *SENT 2026-12-20 to Regulatory on GitHub #31; the reviewer is not named yet. Recommends Q1 A, Q2 B.* Added 2026-12-20, after the snapshot.
+  - **Asked of you:** Q1, whether the study is a US device investigation (with a non-significant-risk determination, recommended), not one, or significant risk; Q2, [ISO](../../GLOSSARY.md#iso) 14155 conformance or its structure only; Q3, which countries the site may be in and what each needs; Q4 to Q6, adverse-event reporting and what the manufacturer must receive, source-data monitoring and keeping the eye video, and public registration. Each with its source, per jurisdiction.
+  - **With:** counsel where a legal reading is needed; Clinical on Q3 and the cost. Q4 and Q5 decide the privacy request's Q2 to Q4 (`oi-acc-12-study-data-holder.md`).
 
 ## Partly answered: what is left for you (6)
 

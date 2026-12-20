@@ -4,9 +4,9 @@
 
 **Document:** NP-SOUP-RUST-001
 
-**Revision:** 28
+**Revision:** 29
 
-**Date:** 2026-12-15
+**Date:** 2026-12-20
 
 **Status:** DRAFT
 
@@ -345,3 +345,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 26 | 2026-12-10 | NeurOne Software Engineering | **§2 (server crates): the warranty registry service (`infra/warranty/registry`) is a third server crate with its own lock file, adding `serde_json` only; the PostgreSQL client moves out of the ingest into `infra/pg`, NeurOne's own code with no dependency, shared by the ingest and the registry. No third-party crate added.** |
 | 27 | 2026-12-11 | NeurOne Software Engineering | **§4 (server crates): the study request delivery service (`infra/portal/delivery`) is a fourth server crate with its own lock file, adding `serde_json` only; its Oblivious HTTP and notice check are the core's, and its lock file holds a subset of the gateway's crates at the gateway's versions. `portal-infra-ci.yml` tests it with `--locked`. No third-party crate added.** |
 | 28 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 29 | 2026-12-20 | NeurOne Software Engineering | **§2b added: the first-party no_std crate neurone-npps-boot (the RPMB MAC, OI-SW02-01) uses hmac 0.12.1 and sha2 0.10.9 with default features off and adds no crate; this record's crates now ship in the hub bootloader (SW-02, Class B; NP-SW-001 §9.4), and §6.1a and §6.1b are read for that build. §2 and §4 amended to match.** |

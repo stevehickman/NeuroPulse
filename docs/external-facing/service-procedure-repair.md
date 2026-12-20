@@ -53,9 +53,9 @@ The module's connection to the helmet is a set of spring contact pads, not a con
 
 1. Say so to the person first, plainly, and ask whether they have their own backup and recovery code. **Do not ask to see either.** If they have neither, tell them the data cannot be recovered by anyone; the swap can still go ahead if they agree.
 2. Confirm the fault from the helmet's own report. Do not read the chip to check it.
-3. Replace the storage chip using the [eMMC](../GLOSSARY.md#emmc) adapter. **Not defined yet:** which unit carries the chip, how to reach it without exposing other parts, and how the new chip receives its firmware, its separate partitions and the helmet's rollback floor (the floor is kept in the chip's protected area, `np_fw_hub_001.md` §2.5, so a swap must not let anyone reset it: `OI-SVC-09` review). Until NeurOne issues this, **send the helmet to the Depot, and do not do steps 4 and 5 yourself.**
-4. (Only once step 3 is issued.) Never image, copy or keep the old chip's contents. What happens to the old chip is not defined: NeurOne will say.
-5. (Only once step 3 is issued.) After the swap the helmet is an empty install for the person: they restore from their own backup in the app.
+3. **Do not replace the storage chip. Send the helmet to the Depot.** A replacement chip has to be provisioned at a NeurOne fixture, and only the Depot has one, so a chip swapped in a shop would leave a helmet that refuses every firmware image. (NeurOne ruled this on 2026-12-20, `OI-SVC-03`.) How the Depot reaches the chip and what it provisions are not yet defined; they are not yours to do. The helmet's rollback floor is kept in the chip's protected area (`np_fw_hub_001.md` §2.5), and no one may reset it (`OI-SVC-09` review).
+4. Never image, copy or keep the old chip's contents, and do not remove the chip: the Depot takes it, and it is never returned to the person or kept.
+5. After the Depot's swap the helmet is an empty install for the person: they restore from their own backup in the app. The helmet's [warranty registration](../GLOSSARY.md#warranty-registration) is intended to continue across the swap; this is ruled but not built, so tell the person the Depot will confirm it.
 
 ## R4. Impact inspection
 
