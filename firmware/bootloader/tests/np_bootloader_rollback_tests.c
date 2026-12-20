@@ -78,19 +78,53 @@ np_status_t np_emmc_read(uint32_t lba, void *buf, uint32_t count)
     return NP_OK;
 }
 
+/* Power-cut and write-failure model (OI-NVRAM-32 review, PR #1500):
+ *   g_cut_at > 0: the g_cut_at-th write or erase from now is the one the power
+ *     dies in. A write is TORN (its first 8 bytes land, the rest of the sector
+ *     keeps its old bytes); an erase does not happen. After it the unit is dead
+ *     (g_dead): nothing more is written, to the eMMC or to the floor store,
+ *     until power_cycle().
+ *   g_fail_lo..g_fail_hi: writes to these LBAs fail and change nothing. */
+#define TEAR_BYTES 8U
+static uint32_t g_writes;
+static uint32_t g_cut_at;
+static int      g_dead;
+static uint32_t g_fail_lo = 1U, g_fail_hi = 0U;
+
+/* True if this write or erase may proceed; handles the cut. `torn` says the
+ * cut falls on it. */
+static int write_event(int *torn)
+{
+    *torn = 0;
+    if (g_dead) return 0;
+    g_writes++;
+    if (g_cut_at != 0U && g_writes == g_cut_at) { g_dead = 1; *torn = 1; }
+    return 1;
+}
+
+static void power_cycle(void) { g_dead = 0; g_cut_at = 0U; g_writes = 0U; }
+
 np_status_t np_emmc_write(uint32_t lba, const void *buf, uint32_t count)
 {
     const uint8_t *p = buf;
+    int torn = 0;
+    if (lba <= g_fail_hi && lba + count > g_fail_lo) return NP_ERR_EMMC_WRITE;
+    if (!write_event(&torn)) return NP_ERR_EMMC_WRITE;
     for (uint32_t s = 0U; s < count; s++) {
         int i = find_sector(lba + s);
         if (i < 0) {
             for (uint32_t k = 0U; k < FAKE_SECTORS; k++) { if (!g_disk[k].used) { i = (int)k; break; } }
             if (i < 0) return NP_ERR_EMMC_WRITE;
             g_disk[i].used = 1; g_disk[i].lba = lba + s;
+            memset(g_disk[i].d, 0xFF, NP_EMMC_SECTOR_SIZE);   /* an unwritten sector reads erased */
+        }
+        if (torn) {
+            if (s == 0U) memcpy(g_disk[i].d, p, TEAR_BYTES);   /* the rest keeps its old bytes */
+            break;
         }
         memcpy(g_disk[i].d, p + s * NP_EMMC_SECTOR_SIZE, NP_EMMC_SECTOR_SIZE);
     }
-    return NP_OK;
+    return torn ? NP_ERR_EMMC_WRITE : NP_OK;
 }
 
 np_status_t np_emmc_write_verify(uint32_t lba, const void *buf, uint32_t count)
@@ -100,6 +134,8 @@ np_status_t np_emmc_write_verify(uint32_t lba, const void *buf, uint32_t count)
 
 np_status_t np_emmc_erase(uint32_t lba, uint32_t count)
 {
+    int torn = 0;
+    if (!write_event(&torn) || torn) return NP_ERR_EMMC_WRITE;
     for (uint32_t i = 0U; i < FAKE_SECTORS; i++) {
         if (g_disk[i].used && g_disk[i].lba >= lba && (g_disk[i].lba - lba) < count) g_disk[i].used = 0;
     }
@@ -149,8 +185,11 @@ np_status_t np_rollback_store_read(uint32_t *floor)
 
 np_status_t np_rollback_store_raise(uint32_t floor)
 {
+    int torn = 0;
     g_last_use_call = ++g_calls;
     if (!g_store_readable || g_raise_fails) return NP_ERR_ROLLBACK_STORE;
+    /* An RPMB authenticated write is all or nothing: a cut on it leaves the old floor. */
+    if (!write_event(&torn) || torn) return NP_ERR_ROLLBACK_STORE;
     g_raises++;
     if (floor > g_floor) g_floor = floor;   /* the contract: never lowered */
     return NP_OK;
@@ -219,6 +258,7 @@ static void reset_world(uint32_t floor)
     memset(g_disk, 0, sizeof(g_disk));
     memset(&g_handoff, 0, sizeof(g_handoff));
     g_bank = NP_BANK_A; g_attempts = 0U; g_ota_pending = 0; g_rolled_back = 0;
+    power_cycle(); g_fail_lo = 1U; g_fail_hi = 0U;
 #ifndef NP_OTA_APP_ONLY
     g_floor = floor; g_store_readable = 1; g_raise_fails = 0;
     g_reads = 0; g_raises = 0; g_wipes = 0; g_calls = 0; g_last_wipe_call = 0; g_last_use_call = 0;
@@ -580,8 +620,21 @@ static void test_rollback_to_the_other_bank_before_the_raise(void)
      * selector to A): the bootloader hands over to A. */
     CHECK(boot_bank(NP_BANK_A) == NP_OK, "the other bank boots");
     CHECK(g_floor == 4U && g_raises == 0, "nothing is raised for a bank that was not booted");
-    CHECK(!np_ota_confirmation_pending(), "the confirmation, which spoke for B, is erased");
-    CHECK(boot_bank(NP_BANK_B) == NP_OK && g_floor == 4U, "a later boot of B does not act on the erased record");
+    /* B still holds the signed image the record names, so the record is kept
+     * (OI-NVRAM-32 review, PR #1500, P3): a later boot of B acts on it. */
+    CHECK(np_ota_confirmation_pending(), "the confirmation, which B could still honour, is kept");
+    CHECK(boot_bank(NP_BANK_B) == NP_OK && g_floor == 7U && !np_ota_confirmation_pending(),
+          "a later boot of B raises the floor to B's version and clears it");
+
+    /* A confirmation whose bank no longer holds a signed image is erased. */
+    reset_world(4U);
+    put_bank(NP_BANK_A, 4U);
+    put_bank(NP_BANK_B, 7U);
+    g_bank = NP_BANK_B;
+    (void)np_ota_confirm_boot();
+    np_emmc_erase(np_emmc_bank_lba(NP_BANK_B), 4U);
+    CHECK(boot_bank(NP_BANK_A) == NP_OK && g_floor == 4U && !np_ota_confirmation_pending(),
+          "a confirmation for a bank with no signed image left raises nothing and is erased");
 }
 
 /* @verifies REQ-SW02-15#c */
@@ -721,14 +774,17 @@ static void test_rpmb_key_source_fails_closed_and_leaves_no_key(void)
 
 /* A power removal: SNVS_LPGPR0 reads 0 (bank A, no trial). RAM is lost too;
  * the eMMC is not. */
-static void cable_pull(void) { g_bank = NP_BANK_A; g_ota_pending = 0; g_attempts = 0U; }
+static void cable_pull(void) { power_cycle(); g_bank = NP_BANK_A; g_ota_pending = 0; g_attempts = 0U; }
 
 /* One normal boot as np_main.c does it: select, (verify,) hand over, and set
  * the register to the bank booted. */
 static np_bank_t normal_boot(void)
 {
     np_bank_t b = np_ota_boot_select_bank();
-    (void)boot_bank(b);
+    if (boot_bank(b) == NP_ERR_BAD_SIGNATURE) {      /* B-5: the other bank */
+        b = np_boot_selector_other_bank(b);
+        (void)boot_bank(b);
+    }
     np_boot_selector_set_bank(b);
     return b;
 }
@@ -826,6 +882,36 @@ static void test_unconfirmed_trial_cut_short_boots_the_last_confirmed_bank(void)
     use_image(3U);
 }
 
+/* Both copies of the running bank's marker are valid at the same generation. */
+static int np_ota_set_test_marker_check(void)
+{
+    uint8_t s0[NP_EMMC_SECTOR_SIZE], s1[NP_EMMC_SECTOR_SIZE];
+    uint32_t base = np_emmc_bank_lba(g_bank);
+    np_emmc_read(NP_BANK_COMMIT_LBA(base, 0U), s0, 1U);
+    np_emmc_read(NP_BANK_COMMIT_LBA(base, 1U), s1, 1U);
+    return memcmp(s0, s1, sizeof s0) == 0 && s0[0] == 0x43U;   /* "NPBC" little-endian starts 'C' */
+}
+
+/* Damage one byte of copy `copy` of `bank`'s marker. */
+static void damage_marker(np_bank_t bank, uint32_t copy)
+{
+    uint8_t sec[NP_EMMC_SECTOR_SIZE];
+    uint32_t lba = NP_BANK_COMMIT_LBA(np_emmc_bank_lba(bank), copy);
+    np_emmc_read(lba, sec, 1U);
+    sec[9] ^= 0x01U;
+    np_emmc_write(lba, sec, 1U);
+}
+
+/* The version in `bank`'s header. */
+static uint32_t bank_version(np_bank_t bank)
+{
+    uint8_t sec[NP_EMMC_SECTOR_SIZE];
+    np_image_header_t h;
+    np_emmc_read(np_emmc_bank_lba(bank), sec, 1U);
+    memcpy(&h, sec, sizeof h);
+    return h.version;
+}
+
 /* @verifies REQ-SW02-24#b */
 static void test_a_marker_only_counts_for_the_image_it_names(void)
 {
@@ -836,27 +922,16 @@ static void test_a_marker_only_counts_for_the_image_it_names(void)
     use_image(11U);
     ota_and_confirm(7U);
     (void)normal_boot();                             /* B: generation 1 */
+    CHECK(np_ota_set_test_marker_check(), "(set-up: both copies of B's marker hold generation 1)");
 
-    /* B's image replaced in place by another signed image, marker left behind. */
+    /* B's image replaced in place by an older signed image, marker left behind. */
     use_image(29U);
-    put_bank(NP_BANK_B, 8U);
+    put_bank(NP_BANK_B, 2U);
     cable_pull();
-    CHECK(normal_boot() == NP_BANK_A, "a marker whose SHA-256 is not the bank's image is not valid: no valid marker, so A");
+    CHECK(normal_boot() == NP_BANK_A,
+          "a marker whose SHA-256 is not the bank's image is not valid; with none, the higher signed version (A v4 over B v2)");
 
-    /* A torn marker (bad CRC) is not valid either. */
-    reset_world(4U);
-    use_image(3U);
-    put_bank(NP_BANK_A, 4U);
-    use_image(11U);
-    ota_and_confirm(7U);
-    (void)normal_boot();
-    np_emmc_read(NP_BANK_COMMIT_LBA(np_emmc_bank_lba(NP_BANK_B)), sec, 1U);
-    sec[9] ^= 0x01U;
-    np_emmc_write(NP_BANK_COMMIT_LBA(np_emmc_bank_lba(NP_BANK_B)), sec, 1U);
-    cable_pull();
-    CHECK(normal_boot() == NP_BANK_A, "a torn marker counts for nothing");
-
-    /* Writing a new image into a bank erases its old marker. */
+    /* Writing a new image into a bank erases both copies of its old marker. */
     reset_world(4U);
     use_image(3U);
     put_bank(NP_BANK_A, 4U);
@@ -866,10 +941,192 @@ static void test_a_marker_only_counts_for_the_image_it_names(void)
     use_image(19U);
     stage_scratch(9U);
     (void)np_ota_write_bank(NP_BANK_B);              /* the bank being rewritten */
-    np_emmc_read(NP_BANK_COMMIT_LBA(np_emmc_bank_lba(NP_BANK_B)), sec, 1U);
     int erased = 1;
-    for (uint32_t i = 0U; i < 4U; i++) if (sec[i] != 0xFFU) erased = 0;
-    CHECK(erased, "np_ota_write_bank() erases the bank's marker with the bank");
+    for (uint32_t c = 0U; c < NP_BANK_COMMIT_COPIES; c++) {
+        np_emmc_read(NP_BANK_COMMIT_LBA(np_emmc_bank_lba(NP_BANK_B), c), sec, 1U);
+        for (uint32_t i = 0U; i < 4U; i++) if (sec[i] != 0xFFU) erased = 0;
+    }
+    CHECK(erased, "np_ota_write_bank() erases both copies of the bank's marker with the bank");
+    use_image(3U);
+}
+
+/* Review of PR #1500, P1: A v4 (gen 1), B v5 (gen 2), A v6 (gen 3), B v7
+ * (gen 4), floor 7. One damaged copy of B's marker must not hand the boot to
+ * A v6, below the floor.
+ * @verifies REQ-SW02-24#b */
+static void test_one_damaged_marker_copy_does_not_downgrade(void)
+{
+    reset_world(4U);
+    use_image(3U);
+    put_bank(NP_BANK_A, 4U);
+    (void)np_ota_confirm_boot();                     /* the factory image confirmed: A gen 1 */
+    (void)normal_boot();
+    use_image(5U);  ota_and_confirm(5U); (void)normal_boot();
+    use_image(6U);  ota_and_confirm(6U); (void)normal_boot();
+    use_image(7U);  ota_and_confirm(7U); (void)normal_boot();
+    CHECK(g_bank == NP_BANK_B && g_floor == 7U, "(set-up: B v7 runs, floor 7)");
+
+    damage_marker(NP_BANK_B, 0U);
+    cable_pull();
+    CHECK(normal_boot() == NP_BANK_B, "one damaged copy of B's marker: the other copy keeps B");
+    damage_marker(NP_BANK_B, 0U);                    /* undo: copy 0 intact again */
+    damage_marker(NP_BANK_B, 1U);
+    cable_pull();
+    CHECK(normal_boot() == NP_BANK_B, "the other copy damaged instead: B still boots");
+    /* Both copies damaged at once is not covered: A's gen-3 marker would then
+     * be the only valid one, and normal boot does not consult the floor
+     * (REQ-SW02-15). Recorded as a residual in OI-NVRAM-32. */
+    use_image(3U);
+}
+
+/* Review of PR #1500, P2: the raise waits for the marker.
+ * @verifies REQ-SW02-24#a */
+static void test_no_raise_without_the_marker(void)
+{
+    reset_world(4U);
+    use_image(3U);
+    put_bank(NP_BANK_A, 4U);
+    use_image(11U);
+    ota_and_confirm(7U);                             /* B v7 confirmed */
+    g_fail_lo = NP_BANK_COMMIT_LBA(np_emmc_bank_lba(NP_BANK_B), 1U);
+    g_fail_hi = NP_BANK_COMMIT_LBA(np_emmc_bank_lba(NP_BANK_B), 0U);
+    (void)boot_bank(NP_BANK_B);                      /* a warm boot of B: the marker write fails */
+    CHECK(g_floor == 4U, "a marker write that fails leaves the floor where it was");
+    CHECK(np_ota_confirmation_pending(), "and keeps the confirmation");
+    cable_pull();
+    np_bank_t b = normal_boot();
+    CHECK(g_floor <= bank_version(b), "after a cable pull the floor does not exceed the version of the bank that boots");
+
+    /* The write works again: the update is not lost. */
+    g_fail_lo = 1U; g_fail_hi = 0U;
+    cable_pull();
+    CHECK(normal_boot() == NP_BANK_B && g_floor == 7U && !np_ota_confirmation_pending(),
+          "once the marker can be written, B is committed and the floor rises");
+    use_image(3U);
+}
+
+/* Review of PR #1500, P3: a transient marker failure does not lose the update.
+ * @verifies REQ-SW02-24#a */
+static void test_a_transient_marker_failure_keeps_the_confirmation(void)
+{
+    reset_world(4U);
+    use_image(3U);
+    put_bank(NP_BANK_A, 4U);
+    use_image(11U);
+    ota_and_confirm(7U);
+    cable_pull();
+    g_fail_lo = NP_BANK_COMMIT_LBA(np_emmc_bank_lba(NP_BANK_B), 1U);
+    g_fail_hi = NP_BANK_COMMIT_LBA(np_emmc_bank_lba(NP_BANK_B), 0U);
+    np_bank_t b = normal_boot();                     /* the commit at selection fails */
+    CHECK(np_ota_confirmation_pending(), "a confirmation for a bank that was not booted, but could be committed, is kept");
+    CHECK(g_floor <= bank_version(b), "and nothing is raised past the bank that booted");
+    g_fail_lo = 1U; g_fail_hi = 0U;
+    cable_pull();
+    CHECK(normal_boot() == NP_BANK_B && g_floor == 7U, "the next boot commits B");
+    use_image(3U);
+}
+
+/* Review of PR #1500, P4: a confirmation below the floor is never committed.
+ * @verifies REQ-SW02-24#a */
+static void test_a_confirmation_below_the_floor_is_stale(void)
+{
+    reset_world(4U);
+    use_image(3U);
+    put_bank(NP_BANK_A, 4U);
+    use_image(11U);
+    ota_and_confirm(7U);
+    (void)normal_boot();                             /* B v7 committed, floor 7 */
+    g_bank = NP_BANK_A;                              /* a record naming A v4, however it got there */
+    (void)np_ota_confirm_boot();
+    g_bank = NP_BANK_B;
+    cable_pull();
+    CHECK(normal_boot() == NP_BANK_B, "a confirmation for an image below the floor commits nothing");
+    CHECK(!np_ota_confirmation_pending(), "and is erased as stale");
+    cable_pull();
+    CHECK(normal_boot() == NP_BANK_B, "B keeps booting");
+    use_image(3U);
+}
+
+/* @verifies REQ-SW02-24#c */
+static void test_unconfirmed_candidate_without_any_marker(void)
+{
+    /* A unit that has never confirmed an update (the factory image has no
+     * marker): a newer candidate on trial is passed over after a cable pull. */
+    np_bank_t boot = NP_BANK_A;
+    reset_world(4U);
+    use_image(3U);
+    put_bank(NP_BANK_A, 4U);
+    use_image(11U);
+    stage_scratch(7U);
+    (void)np_ota_verify_scratch();
+    (void)np_ota_write_bank(NP_BANK_B);
+    (void)np_ota_stage_swap(NP_BANK_B);
+    CHECK(np_ota_handle_boot_verification(&boot) == NP_OK && boot == NP_BANK_B, "B v7 is on trial");
+    cable_pull();
+    CHECK(normal_boot() == NP_BANK_A, "no marker anywhere: the pending candidate B is passed over for A");
+    use_image(3U);
+}
+
+/* Cut the power at every write of the boot after a confirmation, then power
+ * up again: the confirmed bank boots and the floor never exceeds the running
+ * bank's version. Review of PR #1500, item 5.
+ * @verifies REQ-SW02-24#a,b */
+static void test_power_cut_at_every_write_after_a_confirmation(void)
+{
+    uint32_t writes = 0U;
+    int ok_bank = 1, ok_floor = 1, ok_done = 1;
+    for (uint32_t k = 1U; k <= 64U; k++) {
+        reset_world(4U);
+        use_image(3U);
+        put_bank(NP_BANK_A, 4U);
+        use_image(11U);
+        ota_and_confirm(7U);                         /* B v7 confirmed, nothing acted on yet */
+        g_writes = 0U; g_cut_at = k;
+        np_bank_t b = normal_boot();                 /* the cut falls somewhere in here, or not at all */
+        int reached = g_dead;
+        if (g_floor > bank_version(b)) ok_floor = 0;
+        cable_pull();
+        b = normal_boot();
+        if (b != NP_BANK_B) ok_bank = 0;
+        if (g_floor > bank_version(b)) ok_floor = 0;
+        cable_pull();
+        b = normal_boot();
+        if (b != NP_BANK_B || g_floor != 7U || np_ota_confirmation_pending()) ok_done = 0;
+        if (!reached) { writes = k - 1U; break; }    /* k passed the last write: every cut point is done */
+    }
+    CHECK(writes > 0U, "(the boot after a confirmation writes something to cut)");
+    CHECK(ok_bank, "a cut at any write of that boot: the next power-up boots the confirmed bank B");
+    CHECK(ok_floor, "and at no point does the floor exceed the running bank's version");
+    CHECK(ok_done, "and one boot later B is committed, the floor is 7 and the confirmation is gone");
+}
+
+/* Cut the power at every write of an OTA into the inactive bank (erase, then
+ * write): the committed bank keeps booting.
+ * @verifies REQ-SW02-24#b,c */
+static void test_power_cut_at_every_write_of_an_update(void)
+{
+    int ok = 1, any = 0;
+    for (uint32_t k = 1U; k <= 64U; k++) {
+        reset_world(4U);
+        use_image(3U);
+        put_bank(NP_BANK_A, 4U);
+        use_image(11U);
+        ota_and_confirm(7U);
+        (void)normal_boot();                         /* B v7 committed */
+        use_image(19U);
+        stage_scratch(9U);
+        (void)np_ota_verify_scratch();
+        g_writes = 0U; g_cut_at = k;
+        (void)np_ota_write_bank(NP_BANK_A);
+        (void)np_ota_stage_swap(NP_BANK_A);
+        int reached = g_dead;
+        cable_pull();
+        np_bank_t b = normal_boot();
+        if (b != NP_BANK_B || g_floor != 7U) ok = 0;
+        any = 1;
+        if (!reached) break;
+    }
+    CHECK(any && ok, "a cut at any write of an update into A: B, the committed bank, boots and the floor stays 7");
     use_image(3U);
 }
 
@@ -888,15 +1145,17 @@ static void test_a_confirmation_for_an_unsigned_bank_commits_nothing(void)
     (void)np_ota_confirm_boot();                     /* the record names B and its hash */
     cable_pull();
     CHECK(np_ota_boot_select_bank() == NP_BANK_A, "a confirmation naming an unsigned image commits nothing");
+    CHECK(!np_ota_confirmation_pending(), "and is erased as stale");
     use_image(3U);
 }
 
 /* @verifies REQ-SW02-24#e */
 static void test_no_image_can_reach_the_marker_sector(void)
 {
-    CHECK(1UL + (NP_FW_MAX_SIZE / NP_EMMC_SECTOR_SIZE) == NP_BANK_SIZE_LBA - 1UL &&
-          (NP_FW_MAX_SIZE % NP_EMMC_SECTOR_SIZE) == 0U,
-          "header sector + the largest image end exactly at the marker sector");
+    CHECK(1UL + (NP_FW_MAX_SIZE / NP_EMMC_SECTOR_SIZE) == NP_BANK_SIZE_LBA - NP_BANK_COMMIT_COPIES &&
+          (NP_FW_MAX_SIZE % NP_EMMC_SECTOR_SIZE) == 0U &&
+          NP_BANK_COMMIT_LBA(0UL, NP_BANK_COMMIT_COPIES - 1U) == 1UL + (NP_FW_MAX_SIZE / NP_EMMC_SECTOR_SIZE),
+          "header sector + the largest image end exactly at the first marker copy");
 
     /* A correctly signed header one byte larger is refused before anything
      * reads or writes the bank. */
@@ -914,6 +1173,7 @@ static void test_no_image_can_reach_the_marker_sector(void)
     crypto_ed25519_sign(h.signature, g_sk, msg, sizeof msg);
     CHECK(np_signature_verify(&h, NULL) == NP_ERR_IMAGE_TOO_LARGE, "a signed image that would reach the marker is refused");
 }
+
 #endif /* !NP_OTA_APP_ONLY */
 
 int main(void)
@@ -945,6 +1205,13 @@ int main(void)
     test_cable_pull_between_confirmation_and_next_boot();
     test_unconfirmed_trial_cut_short_boots_the_last_confirmed_bank();
     test_a_marker_only_counts_for_the_image_it_names();
+    test_one_damaged_marker_copy_does_not_downgrade();
+    test_no_raise_without_the_marker();
+    test_a_transient_marker_failure_keeps_the_confirmation();
+    test_a_confirmation_below_the_floor_is_stale();
+    test_unconfirmed_candidate_without_any_marker();
+    test_power_cut_at_every_write_after_a_confirmation();
+    test_power_cut_at_every_write_of_an_update();
     test_a_confirmation_for_an_unsigned_bank_commits_nothing();
     test_no_image_can_reach_the_marker_sector();
 #endif

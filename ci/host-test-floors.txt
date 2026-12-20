@@ -53,8 +53,8 @@ np_bootloader_usdhc_clock_tests 162
 np_bootloader_trng_tests 260
 np_bootloader_flexram_tests 84
 np_bootloader_mem_tests 139
-np_bootloader_rollback_tests 1678
-np_bootloader_ota_app_tests 1054
+np_bootloader_rollback_tests 1887
+np_bootloader_ota_app_tests 1069
 np_bootloader_boot_selector_tests 59
 np_bootloader_rpmb_tests 498
 np_cfg_store_tests 2816

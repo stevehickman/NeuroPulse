@@ -799,8 +799,9 @@ property must be carried in the eMMC record itself.** **D-4.**
 > **Rev {NP-FW-NVRAM-001 to} ({date}) — the boot bank, a third caller, is now carried in the eMMC (`OI-NVRAM-32`,
 > closed; `REQ-SW02-24`, NP-SW-001).** Row 7's boot bank had the same weakness and no item: after a cable pull
 > `LPGPR0` reads bank A, so a confirmed update in bank B was undone at the next power-up. With no OTA trial pending the
-> bootloader now boots the bank whose commit marker (the bank's last sector, `np_bank_commit.h`) has the higher
-> generation, and writes that bank into `LPGPR0` before it jumps. `LPGPR0` keeps only what a power removal may abandon:
+> bootloader now boots the bank whose commit marker (two copies in the bank's last two sectors, `np_bank_commit.h`) has
+> the higher generation, and writes that bank into `LPGPR0` before it jumps. The marker is written before the rollback
+> floor is raised, so a cut never leaves the floor above the bank a cold boot runs. `LPGPR0` keeps only what a power removal may abandon:
 > the trial's pending flag, attempt count and candidate bank. The markers are in the banks, not in Config, so a factory
 > reset keeps the choice.
 
