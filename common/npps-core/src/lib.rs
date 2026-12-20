@@ -38,6 +38,7 @@ pub mod ohttp;
 pub mod ohttp_key_list;
 pub mod parser;
 pub mod primitives;
+pub mod profile_credential;
 pub mod pulse_shape;
 pub mod reset_blob;
 pub mod resolve;
