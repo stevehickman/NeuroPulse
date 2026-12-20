@@ -738,8 +738,8 @@ the MAC, following `OI-SW02-01`, and is built, `REQ-RPMBK-07`); and the floor's 
 bootloader alone, which is what keeps the key from the application (the brief, §2.3: as built, the application still
 raises it through `np_ota_confirm_boot()`). `np_rpmb_key_get` stays the failing stub until these are built.
 
-**Not built, and not decided:** the three reference-manual checks option A needs, and who confirms them; the TRNG driver
-(`OI-SW02-03`) and a DCP and OCOTP driver; the signed service authorisation's key and its custody; the factory-side write
+**Not built, and not decided:** the three reference-manual checks option A needs, and who confirms them; a DCP and OCOTP driver (the TRNG driver is built:
+`OI-SW02-03`, closed 2026-12-03, `REQ-SW02-20`, `np_trng.c`); the signed service authorisation's key and its custody; the factory-side write
 of the first floor record in step 6 (the record format and the store are built, `REQ-SW02-16`,
 `np_rollback_rpmb_encode()`); the station, fixture and authorisation that let a unit enter the step; and secure boot and
 the debug-port lock (`OI-SEC-02`).
