@@ -1,6 +1,6 @@
 # Decision brief: OI-PRIV-32 (NP-PRIV-ANALYSIS-004): where each helmet's eMMC RPMB key comes from, who may program a blank RPMB, and whether the key code is C or Rust
 
-**Status:** DRAFT, not sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-20 by [the principal](../GLOSSARY.md#the-principal) (§8): **Q1 A** (derived on the RT1062 from a secret the unit burns into SW_GP2), **Q2** a return to a station now, a signed service authorisation later, **Q3** follow `OI-SW02-01`. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#960](https://github.com/stevehickman/NeuroPulse/issues/960)
 
@@ -115,3 +115,25 @@ A blank or wrong-key RPMB refuses every image (first brief §8, Q1 conditions). 
 - For each: a reason, what would reopen it, and a name, role and date.
 
 Once answered, the answer is recorded in `OI-PRIV-32` (NP-PRIV-ANALYSIS-004), in `NP-REG-UPG-001` §7.10 and in `docs/status/completed-decisions.md`. Nothing in the repository acts on it before then: the key source stays the failing stub.
+
+## 8. Answers
+
+**Q1, answered 2026-12-20 by the principal, in conversation with Claude Code: option A.** The key is derived on the [i.MX RT1062](../GLOSSARY.md#imx-rt1062) from a 128-bit secret the unit draws from its own TRNG and burns into SW_GP2 at the factory step, with `SW_GP2_RLOCK` and `SW_GP2_LOCK` burnt after it. The bootloader derives the key through the DCP, bound to the eMMC's CID with its product-revision and CRC bytes masked, and switches the DCP key mux back to the SNVS master key and locks it before the application runs.
+- **Reason:** the recommendation in §3. Neither the factory nor NeurOne ever holds a key, no key database exists, a replaced eMMC needs nobody to look a key up, and a key captured on the bus is worth one part.
+- **Conditions carried with it (from §3), each to be met before the key source is built:**
+  - the reference manual confirms that `LOCK_DCPKEY_OCOTP_OR_KEYMUX` holds until reset, that `SW_GP2_RLOCK` stops every software read path while leaving the DCP path, and that SW_GP2 is free (not wanted by BEE, `OI-SEC-02` (c)); who confirms them is not named;
+  - the bootloader alone reads and raises the floor (§2.3); until it does, the application can derive or use the key;
+  - secure boot and the debug-port lock (`OI-SEC-02`) are in place, without which no key source keeps the key from code that replaces the bootloader.
+- **What would reopen it:** a reference-manual finding that the mux lock does not hold until reset or that the read lock leaves a software path. The brief's fallback then applies: A is kept for its factory and database properties, and the residual risk (a compromised signed application can lower the floor) is recorded, with the registry of the first brief §4.1 as detection and repair.
+
+**Q2, answered 2026-12-20 by the principal: option (b) now, then (a).** A blank RPMB after manufacture is programmed only by returning the unit to a station that runs `NP-REG-UPG-001` §7.10; once eMMC replacement in the field is a real service, by a signed service authorisation bound to the unit and the new part's CID and carrying the floor to write. Never automatically (option (c) stays rejected).
+- **Reason:** the recommendation in §4. (b) needs no new key; (a) earns its signing key once field repair exists.
+- **What would reopen it:** a service network that replaces eMMC parts in the field, which moves the answer to (a) and needs the service key's custody decided.
+
+**Q3, answered 2026-12-20 by the principal: the key derivation follows `OI-SW02-01`.** Whatever is decided there for the RPMB MAC (C with a recorded §22 exception, `no_std` Rust from `npps-core`, or the DCP hash engine) is used for the derivation too. The DCP register access stays in C.
+- **Reason:** the recommendation in §5: one decision for the bootloader's cryptography, not two.
+- **What would reopen it:** nothing separate; it moves with `OI-SW02-01`, which is still open.
+
+**What the answers do not build.** The key source stays the failing stub (`np_rpmb_key_unbuilt.c`), so every image is still refused, until the three reference-manual checks, `OI-SW02-01`, the TRNG driver (`OI-SW02-03`), a DCP and OCOTP driver, and the bootloader-only floor raise exist.
+
+**Still needed:** a name and role for the record, beyond "the principal"; and who confirms the three reference-manual points.

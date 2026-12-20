@@ -1,10 +1,12 @@
 /*
  * NeurOne Bootloader — RPMB key source, device build, NOT BUILT (OI-PRIV-32, NP-PRIV-ANALYSIS-004)
  *
- * The key source is undecided (docs/human-input/oi-priv-32-rpmb-key-source.md:
- * derived on the i.MX RT1062 from a fused device secret through the DCP, a
- * random key fused at the factory, or a key NeurOne re-derives). Until the
- * principal chooses, this always fails, so the RPMB floor is unreadable and
+ * The key source is decided and not built (the principal, 2026-12-20,
+ * docs/human-input/oi-priv-32-rpmb-key-source.md §8, Q1 A): derived on the
+ * i.MX RT1062 through the DCP from a secret the unit burns into SW_GP2, bound to
+ * the eMMC's CID. It waits on the reference-manual checks in that brief,
+ * OI-SW02-01 (the language, which the derivation follows), OI-SW02-03 (the TRNG)
+ * and a DCP and OCOTP driver. Until it is built, this always fails, so the RPMB floor is unreadable and
  * np_rollback_admit() refuses every image: the device installs no OTA update
  * and accepts no DFU image (fail closed, REQ-RPMBK-01 (a)).
  *

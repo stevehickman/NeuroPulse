@@ -658,6 +658,12 @@ corrected, and no sampling plan is stated.
 > §8). RPMB authenticates every write with a 32-byte key programmed once into the eMMC, so every unit needs a factory
 > step that programs it. **Where the key comes from is not decided** (`docs/human-input/oi-priv-32-rpmb-key-source.md`,
 > Q1 to Q3). This section designs what does not depend on that answer, and raises `REQ-RPMBK-01` to `-06`.
+>
+> **Rev {NP-REG-UPG-001 to} (2026-12-20) — the key source is decided** (the principal, brief §8): **Q1 A**, the key is derived on
+> the RT1062 through the DCP from a secret the unit draws from its TRNG and burns into SW_GP2, bound to the eMMC's CID, so
+> neither the station nor NeurOne holds a key and no key record exists; **Q2**, a blank RPMB after manufacture is programmed
+> only at a station running this step, and later by a signed service authorisation, never automatically; **Q3**, the
+> derivation's language follows `OI-SW02-01`. Nothing is built by the answer: the key source stays the failing stub.
 
 **Why it is here.** §7.9 is this programme's home for a production step until a manufacturing procedure exists, and the
 first brief suggested provisioning the [RPMB](GLOSSARY.md#rpmb) key *"in the same factory step that writes the tier identity record"*. The
@@ -705,7 +711,8 @@ step 6 because the floor is what the field relies on, and it is read the way the
 
 **After manufacture.** The device firmware never programs an RPMB key because it found a blank part (`REQ-RPMBK-06`). A
 blank or wrong-key RPMB in the field refuses every image (the principal's condition, first brief §8) until a provisioning
-the principal approves runs: a return to a station that runs this step, or a signed service authorisation (the brief, Q2).
+the principal approves runs: **a return to a station that runs this step, until a signed service authorisation exists**
+(the principal, 2026-12-20, brief §8 Q2).
 
 **Built (host model).** `common/npps-core/src/rpmb_provision.rs` (`CLAUDE.md` §22) models steps 2 to 5 against any RPMB
 part: the degenerate-key refusal, the look-first read, the single programming request, the authenticated proving read
@@ -716,8 +723,10 @@ which was not read. **Built (device seam).** `firmware/bootloader/include/np_rpm
 `np_rpmb_key_unbuilt.c`, which always fails and wipes the buffer, so every image stays refused until the key source is
 decided.
 
-**Not built, and not decided:** the key source (Q1); field re-provisioning (Q2); C or [Rust](GLOSSARY.md#rust) for the [KDF](GLOSSARY.md#kdf) and the RPMB MAC
-in the bootloader (Q3, which follows `OI-SW02-01` for the MAC); the factory-side write of the first floor record in
+**Not built, and not decided:** the key source (decided 2026-12-20 as option A, not built: it waits on the three
+reference-manual checks, `OI-SW02-01`, the TRNG driver `OI-SW02-03` and a DCP and OCOTP driver); the signed service
+authorisation of Q2 (its key and its custody); C or [Rust](GLOSSARY.md#rust) for the [KDF](GLOSSARY.md#kdf) and the RPMB MAC
+in the bootloader (both follow `OI-SW02-01`, which is open); the factory-side write of the first floor record in
 step 6 (the record format and the store are built, `REQ-SW02-16`, `np_rollback_rpmb_encode()`); whether the bootloader alone reads and raises the floor, which is what keeps
 the key from the application (the brief, §2.3: as built, the application raises it through `np_ota_confirm_boot()`); the
 station, fixture and authorisation that let a unit enter the step; and the three reference-manual checks option A needs.
