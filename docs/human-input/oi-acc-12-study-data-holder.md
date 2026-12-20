@@ -1,6 +1,6 @@
 # Question for the principal and the Privacy Lead: OI-ACC-12 (Q-PRIV-1), who may hold the vibrotactile pad study's participant data, and what NeurOne receives
 
-**Status:** DRAFT, not sent; recommends Q1 A, Q2 A, Q3 B, Q4 A (§5). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+**Status:** SENT 2026-12-20 to the Privacy Lead, not named yet ([GitHub #31](https://github.com/stevehickman/NeuroPulse/issues/31#issuecomment-7894630674)); [the principal](../GLOSSARY.md#the-principal) rules. Recommends Q1 A, Q2 A, Q3 B, Q4 A (§5). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#31](https://github.com/stevehickman/NeuroPulse/issues/31) (the pad's issue, which groups `OI-ACC-11`,
 `OI-ACC-12` and `OI-HLIM-15`)
