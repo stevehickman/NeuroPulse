@@ -4,7 +4,7 @@
 
 **Document:** NP-INFRA-001
 
-**Revision:** 22
+**Revision:** 23
 
 **Date:** 2026-12-20
 
@@ -645,3 +645,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 20 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 21 | 2026-12-20 | NeurOne Software Engineering | **§3.4 item 5: a resent upload writes nothing, and what is left (`OI-PRIV-76` (d)); how long a month's batch takes, measured, and why the service must stream it (`OI-PRIV-76` (c), `OI-FLEET-03`). Item 6 (new): the deployment rules the ingest cannot check (`REQ-SHDR-23`): pgaudit object auditing through `np_auditor`, never of an upload's staging; the audit log's store, retention and review; the month-key directory; no superuser login and root held by at most two; what remains.** |
 | 22 | 2026-12-20 | NeurOne Software Engineering | **§3.3: the body is the record in `NP-FW-HUB-001` §6.12's format, and `503` now means a format or revision the ingest does not read (`REQ-SHDR-22`). §3.4: the record parser reads the hub's format (`OI-FLEET-02`, `REQ-SHDR-21`), tested on the records the hub's writer produced.** |
+| 23 | 2026-12-20 | NeurOne Software Engineering | **§3.4 item 5: the month's batch is written in parts of about 10,000 uploads, drawn by device at random and never by arrival, in the one transaction, a chunk of 128 uploads loaded at a time; a device in two parts is refused (`OI-FLEET-03`, `REQ-SHDR-14` (h)). The measurement is rerun: at 30,000 dockings the batch took 876 s (was 1,150), the service 0.09 GB (was 6.91) and the longest statement 59 s (was 254), flat as the month grows; the only statement that grows, the finish's delete, is about 0.26 ms an upload, so `UC-407`'s month runs about 2.4 hours with every statement inside the 600 s (`UC-244`, `UC-417`).** |
