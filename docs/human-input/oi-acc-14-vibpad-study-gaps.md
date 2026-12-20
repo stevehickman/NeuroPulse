@@ -1,6 +1,6 @@
 # Request for Clinical: OI-ACC-14, what the draft vibrotactile pad study does not yet test against the pad's proposed limits
 
-**Status:** SENT 2026-12-20 to Clinical (GitHub #31); the reviewer is not named. Q1 to Q7 not answered. Recommends Q1 B,
+**Status:** SENT 2026-12-20 to Clinical (GitHub #31, [comment 7895336393](https://github.com/stevehickman/NeuroPulse/issues/31#issuecomment-7895336393)); the reviewer is not named. Q1 to Q7 not answered. Recommends Q1 B,
 Q2 A, Q3 A, Q4 B, Q5 A, Q6 A, Q7 A (§3). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#31](https://github.com/stevehickman/NeuroPulse/issues/31) (the pad's issue, which groups `OI-ACC-11`,
