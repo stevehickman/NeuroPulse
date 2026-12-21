@@ -728,23 +728,23 @@ if(NP_BUILD_TESTS)
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     # OI-NVRAM-32, REQ-SW02-24 (written in review of #1500).  Power cuts at
-    # every step of the bank commit.  Moves the Class B count 85 -> 86 and the
-    # repo total 96 -> 97.
+    # every step of the bank commit.  Moves the Class B count 86 -> 87 and the
+    # repo total 97 -> 98.
     add_test(NAME np_bootloader_bank_commit_cut_tests
         COMMAND np_bootloader_bank_commit_cut_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-15 (d).  The application-side
     # OTA code linked with no rollback-floor store: it links only while that
-    # code reads and raises no floor.  Moves the Class B count 83 -> 84 and the
-    # repo total 94 -> 95.
+    # code reads and raises no floor.  Moves the Class B count 84 -> 85 and the
+    # repo total 95 -> 96.
     add_test(NAME np_bootloader_ota_app_tests
         COMMAND np_bootloader_ota_app_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     # OI-NVRAM-32, REQ-SW02-24 (d).  The SNVS_LPGPR0 boot selector's set_bank(),
     # which the bootloader calls before the jump.  Moves the Class B count
-    # 84 -> 85 and the repo total 95 -> 96.
+    # 85 -> 86 and the repo total 96 -> 97.
     add_test(NAME np_bootloader_boot_selector_tests
         COMMAND np_bootloader_boot_selector_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
@@ -754,6 +754,13 @@ if(NP_BUILD_TESTS)
     # Moves the Class B count 68 -> 69 and the repo total 79 -> 80.
     add_test(NAME np_bootloader_rpmb_tests
         COMMAND np_bootloader_rpmb_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-07; OI-SW02-01, REQ-SW02-23.  The RPMB key
+    # derivation's C entry and the C SHA-256 pinned to the shared core's, against the host
+    # build of common/npps-boot.  Moves the Class B count 83 -> 84 and the repo total 94 -> 95.
+    add_test(NAME np_bootloader_rpmb_kdf_tests
+        COMMAND np_bootloader_rpmb_kdf_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     # NP-SW-CI-001 phase 8, OI-SWCI-21.  The application linker script restates
