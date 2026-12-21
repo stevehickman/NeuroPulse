@@ -223,7 +223,7 @@ fn a_refusal_before_sending_or_for_hardware_clone_or_tier_marks_nothing() {
     }
 }
 
-// @verifies SWR-UP-02 REQ-FWHUB-102#n
+// @verifies SWR-UP-02 REQ-FWHUB-102#n REQ-SW02-24#g REQ-SW02-24#h
 #[test]
 fn every_reason_the_helmet_can_refuse_for_has_a_cause_a_screen_can_say() {
     let cause = |reason: u64| {
@@ -243,6 +243,12 @@ fn every_reason_the_helmet_can_refuse_for_has_a_cause_a_screen_can_say() {
         // 53 is NP_HUB_ERR_NO_SESSION_ID: the helmet could not draw the ID that names a session's record, and refuses every
         // protocol until it restarts (REQ-FWHUB-124). Restarting it is what helps, so it has a cause of its own.
         (53, "no_session_id"),
+        // 58 is NP_HUB_ERR_IMAGE_BELOW_FLOOR: the helmet runs an image below the rollback floor and refuses every protocol until
+        // its software is updated (REQ-SW02-24 (g)). Updating is what helps, so it has a cause of its own.
+        (58, "image_below_floor"),
+        // 59 is NP_HUB_ERR_IMAGE_TRIAL_FAILED: the helmet runs an update that failed its trial, as the last resort, and refuses every
+        // protocol on it (REQ-SW02-24 (h)). Updating is what helps.
+        (59, "image_trial_failed"),
         // 30 is NP_HUB_ERR_PHOTIC_ZONE and 31 NP_HUB_ERR_BAD_ADDRESS: what the author must change, each with a cause of its own. 8 is
         // NP_HUB_ERR_CMD_TOO_MANY, which was `malformed` and is now `too_many_commands`.
         (30, "photic_zone"), (31, "bad_address"), (8, "too_many_commands"),

@@ -208,12 +208,13 @@ extern volatile uint32_t np_host_snvs_lpgpr0;
 #define NP_IMAGE_HEADER_SIZE    256U            /* Aligned to 256 bytes        */
 #define NP_FW_LOAD_ADDR         NP_OCRAM_BASE   /* OCRAM load target           */
 /* The image follows the header sector (sector 0) and may not reach the     */
-/* bank's last two sectors, which hold the two copies of the bank's commit  */
-/* marker (np_bank_commit.h, OI-NVRAM-32, REQ-SW02-24 (e)). So at most      */
-/* NP_BANK_SIZE_LBA - 3 sectors.                                             */
+/* bank's last four sectors: the two copies of the bank's commit marker and  */
+/* the two copies of its trial-failed record (np_bank_commit.h,              */
+/* NP_BANK_RESERVED_SECTORS; OI-NVRAM-32, REQ-SW02-24 (e), (h)). So at most  */
+/* NP_BANK_SIZE_LBA - 5 sectors.                                             */
 /* (It was NP_BANK_SIZE_BYTES - NP_IMAGE_HEADER_SIZE, which overran the bank  */
 /* by 256 bytes because the image starts at sector 1, not at byte 256.)       */
-#define NP_FW_MAX_SIZE          ((NP_BANK_SIZE_LBA - 3UL) * 512UL)
+#define NP_FW_MAX_SIZE          ((NP_BANK_SIZE_LBA - 5UL) * 512UL)
 
 /* ── Ed25519 public key (manufacturing root — provisioned at test) ────────── */
 /* 32-byte curve25519 public key embedded in bootloader at build time.        */

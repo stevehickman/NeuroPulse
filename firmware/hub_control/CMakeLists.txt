@@ -266,6 +266,7 @@ if(NP_BUILD_TESTS)
     add_executable(np_runner_load_tests
         tests/np_runner_load_tests.c
         src/np_session_runner.c
+        src/np_image_floor.c          # REQ-SW02-24 (g): the boot's image-below-the-floor state
         src/np_session_lease.c
         src/np_ppx_policy.c
         src/np_ppx_detect.c           # np_ppx_wipe_signal at session end (REQ-FWHUB-84 (d))
@@ -300,6 +301,7 @@ if(NP_BUILD_TESTS)
     add_executable(np_runner_run_tests
         tests/np_runner_run_tests.c
         src/np_session_runner.c
+        src/np_image_floor.c          # REQ-SW02-24 (g): the boot's image-below-the-floor state
         src/np_session_lease.c
         src/np_ppx_policy.c
         src/np_ppx_detect.c           # np_ppx_wipe_signal at session end (REQ-FWHUB-84 (d))
@@ -992,6 +994,8 @@ set(HUB_SOURCES
     src/np_module_registry.c
     src/np_protocol.c
     src/np_session_runner.c
+    src/np_image_floor.c          # REQ-SW02-24 (g): no session on an image below the rollback floor
+    src/np_image_floor_handoff.c  # REQ-SW02-24 (g): the bootloader's hand-over block (device only)
     src/np_session_lease.c
     src/np_session_log.c
     src/np_log_backend.c          # OI-LOG-01..04: session-log eMMC backing
