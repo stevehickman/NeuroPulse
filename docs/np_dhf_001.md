@@ -4,7 +4,7 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 718
+**Revision:** 719
 
 **Date:** 2026-12-21
 
@@ -92,7 +92,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 3 | 2026-12-15 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 718 | 2026-12-21 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 719 | 2026-12-21 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 5 | 2026-12-15 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | [ISO 14971](GLOSSARY.md#iso-14971) Risk Management Plan | 17 | 2026-12-15 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
 | NP-SW-001 | [IEC 62304](GLOSSARY.md#iec-62304) Software Development Plan | 301 | 2026-12-21 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
@@ -327,8 +327,8 @@ These controlled documents had **no master-index row** in §5.1–§5.14 when `O
 | NP-CONV-001 | NeurOne Naming and Notation Conventions | 17 | 2026-12-15 | [np_conv_001.md](./np_conv_001.md) | ACTIVE | QMS |
 | NP-HW-EEGNET-001 | [EEG](GLOSSARY.md#eeg) Electrode Net — Architecture, Sizing, and Interference Control | 13 | 2026-12-15 | [np_hw_eegnet_001.md](./np_hw_eegnet_001.md) | DRAFT | SPEC-HW |
 | NP-HW-FITOVER-001 | Fit-Over Goggle Assembly — Concept Specification (Deferred) | 5 | 2026-12-15 | [np_hw_fitover_001.md](./np_hw_fitover_001.md) | DRAFT | SPEC-HW |
-| NP-INFRA-001 | NeurOne Infrastructure Setup Guide | 24 | 2026-12-21 | [np_infra_001.md](./np_infra_001.md) | ACTIVE | APP |
-| NP-MAN-OPS-001 | NeurOne Operations Manual | 15 | 2026-12-21 | [np_man_ops_001.md](./np_man_ops_001.md) | DRAFT | APP |
+| NP-INFRA-001 | NeurOne Infrastructure Setup Guide | 25 | 2026-12-21 | [np_infra_001.md](./np_infra_001.md) | ACTIVE | APP |
+| NP-MAN-OPS-001 | NeurOne Operations Manual | 16 | 2026-12-21 | [np_man_ops_001.md](./np_man_ops_001.md) | DRAFT | APP |
 | NP-MOD-ID-001 | Module Identity, History Portability, and Fleet Characterisation Data Programme | 10 | 2026-12-15 | [np_mod_id_001.md](./np_mod_id_001.md) | DRAFT | SPEC-FW |
 | NP-OPT-PSF-001 | NP-OPT-PSF-001 — Transcranial PBM Optical [Point-Spread Function](GLOSSARY.md#psf) and Spatial Resolution Floor | 4 | 2026-12-15 | [np_opt_psf_001.md](./np_opt_psf_001.md) | ACTIVE | SPEC-HW |
 | NP-PRIV-ANALYSIS-002 | Privacy Analysis and Repair | 4 | 2026-12-15 | [np_priv_analysis_002.md](./np_priv_analysis_002.md) | ACTIVE | PRIV |

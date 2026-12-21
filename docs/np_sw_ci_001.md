@@ -2188,7 +2188,7 @@ The guard checks the two correspondences §5.0 is built out of:
 | `scripts/check-md-tables.ts` | `tooling-ci.yml` `doc-naming` | Verify that every Markdown table row in `docs/` has as many cells as its header. | `docs/**` |
 | `scripts/check-rev-callouts.ts` | `tooling-ci.yml` `doc-naming` | Verify that a document's revision callouts name revisions it has, and name each one once. | `docs/**` |
 | `scripts/check-revision-fragments.ts` | `tooling-ci.yml` `doc-naming` | Verify that a pull request follows the revision scheme in force (`docs/revisions/policy.json`). | `docs/**` |
-| `scripts/check-open-item-ids.ts` | `tooling-ci.yml` `doc-naming` | Verify that no two open items on `docs/status/pending-decisions.md` carry the same ID. | `docs/**` |
+| `scripts/check-open-item-ids.ts` | `tooling-ci.yml` `doc-naming` (`--open-prs` on a pull request) | Verify that no two open items on `docs/status/pending-decisions.md` carry the same ID, and, on a pull request, that no other open pull request raises an ID this one raises. | `docs/**` |
 | `scripts/check-wavelength-register.ts` | `tooling-ci.yml` `doc-naming` | A released set of wavelength rules is never changed. | `common/npps/wavelength-rules-register.json` |
 | `scripts/check-section-refs.ts` | `tooling-ci.yml` `section-refs` | Section references stay resolvable and machine-parseable. | `<tree>` |
 | `scripts/check-front-matter-lines.ts` | `tooling-ci.yml` `section-refs` | Every front-matter field starts on its own line, after a blank line. | `<tree>` |
