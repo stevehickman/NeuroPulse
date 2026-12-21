@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 68
+**Revision:** 69
 
-**Date:** 2026-12-20
+**Date:** 2026-12-21
 
 **Status:** DRAFT
 
@@ -2201,7 +2201,7 @@ The guard checks the two correspondences §5.0 is built out of:
 | `scripts/check-map2-shdr-boundary.ts` | `tooling-ci.yml` `map2-shdr-boundary` | Map 2 never feeds SHDR, and no sync boundary or per-window delta is ever uploaded. | `app/** common/** firmware/** ci/shdr/shdr_fleet_schema.sql scripts/check-map2-shdr-boundary.ts` |
 | `scripts/check-finite-volatile.ts` | `tooling-ci.yml` `finite-volatile` | `np_float_is_finite` still reads the float's bits through a `volatile` (`OI-SIMFW-31`). | `firmware/common/include/np_float_class.h scripts/check-finite-volatile.ts` |
 | `scripts/check-pbm-model.ts` | `tooling-ci.yml` `pbm-model` | The PBM power/thermal constants have one source, and the C runtime and the TypeScript audits both read it. | `hardware/np_pbm_model.json firmware/hub_control/include/np_pbm_model.generated.h scripts/**` |
-| `scripts/check-unjustified-register.ts` | `tooling-ci.yml` `unjustified-register` | `docs/status/unjustified-choices.md` stays an index of what the tree actually marks as unjustified (CLAUDE.md §19). | `docs/** firmware/** hardware/** app/** common/** protocols/** simulator/** ci/**` |
+| `scripts/check-unjustified-register.ts` | `tooling-ci.yml` `unjustified-register` (`--open-prs` on a pull request) | `docs/status/unjustified-choices.md` stays an index of what the tree actually marks as unjustified (CLAUDE.md §19), and, on a pull request, no other open pull request adds a `UC-nnn` ID this one adds. | `docs/** firmware/** hardware/** app/** common/** protocols/** simulator/** ci/**` |
 | `scripts/req-trace.ts` | `tooling-ci.yml` `req-trace` (`--check`) | Requirements ↔ tests traceability report; `--check` exits 1 on a bad tag or on a file gaining untraced tests. | `docs/** firmware/** app/** common/** ci/** simulator/**` |
 | `scripts/check-tcap-map.ts` | `tooling-ci.yml` `tcap-map` | The [T2](GLOSSARY.md#t2) cap electrode map is diffed, not read: NP-HW-TCAP-001 §3's map against the sLORETA and hub firmware tables. | `docs/np_hw_tcap_001.md firmware/** scripts/check-tcap-map.ts` |
 | `scripts/check-hub-wire-format.ts` | `tooling-ci.yml` `hub-wire-format` | The hub session descriptor is diffed, not read: NP-FW-HUB-001 §4's wire format against `np_hub_config.h`, `np_hub_types.h` and the Rust [NPPS](GLOSSARY.md#npps) core's compiled output. | `docs/np_fw_hub_001.md firmware/hub_control/include/** firmware/hrv_biofeedback/include/np_hrv_types.h firmware/cervical_vns/include/np_cvns_config.h common/npps-core/** common/npps/constants.json common/lib/** scripts/check-hub-wire-format.ts` |
@@ -5081,3 +5081,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 66 | 2026-12-14 | NeurOne Software Engineering | **§5.0.2: the declaration table gains `scripts/check-finite-volatile.ts`, run by `tooling-ci.yml` `finite-volatile` (sixty-three gates): `np_float_is_finite` still reads the float's bits through a `volatile`. It reads the source text, not the compiled code: LLVM 22 and later fold the plain bit test under `-ffast-math`, and the runner's clang 18 and gcc 13 do not, so no CI build can show the fold (`OI-SIMFW-31`).** |
 | 67 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 68 | 2026-12-20 | NeurOne Software Engineering | **The gate table adds `scripts/check-conflict-markers.ts` (`tooling-ci.yml` `section-refs`, population `<tree>`): no tracked file holds a merge-conflict marker. A line starting with exactly seven of the same marker character (`<`, `>`, or the diff3 vertical bar) and then a space or the line's end fails, except inside a Markdown code fence or a binary file. Raised by #1482, whose unresolved conflict block in `NP-ACC-PRIORITY-001` §8 passed every other gate (#1490 removed it).** |
+| 69 | 2026-12-21 | NeurOne Software Engineering | **§5.0.2: `scripts/check-unjustified-register.ts` runs with `--open-prs` on a pull request in `tooling-ci.yml` `unjustified-register`, which now has `pull-requests: read`: it also fails when another open pull request adds a `UC-nnn` row ID to `docs/status/unjustified-choices.md` that this one adds (#1495 and #1499 each added `UC-418`, 2026-12-20), and fails rather than passes when GitHub cannot be read.** |
