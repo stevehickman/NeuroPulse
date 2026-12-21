@@ -391,4 +391,55 @@ if(NP_BUILD_TESTS)
         ${NP_BL_MONOCYPHER})
     target_compile_options(np_bootloader_rpmb_tests PRIVATE
         -std=c11 -Wall -Wextra -Werror -O0 -g)
+
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-07; OI-SW02-01, REQ-SW02-23:
+    # common/npps-boot's C entries, from C.  The HOST build of the same crate the
+    # device links (the cross build above), so this needs cargo for the host
+    # target only, which every host-test job installs at the pinned version.
+    #   - np_rpmb_key_derive(): its refusals wipe the key.  Its vectors (RFC 4493,
+    #     NIST CAVP, an independent implementation) are in the crate's own
+    #     tests/rpmb_kdf.rs, which has a software AES.
+    #   - np_sha256() (np_signature.c, image hashes) pinned to the crate's SHA-256
+    #     while the bootloader holds both (OI-SW02-01 §6, OI-SW02-04).
+    #   - np_rpmb_hmac_sha256() through the C ABI, against RFC 4231.
+    find_program(NP_CARGO_HOST cargo)
+    if(NOT NP_CARGO_HOST)
+        message(FATAL_ERROR
+            "cargo not found: np_bootloader_rpmb_kdf_tests links the host build of "
+            "common/npps-boot (OI-PRIV-32). Install the Rust toolchain in .github/toolchain.json.")
+    endif()
+    set(NP_BL_HOST_COMMON_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../common)
+    set(NP_BL_HOST_RUST_DIR   ${CMAKE_CURRENT_BINARY_DIR}/npps-boot-host)
+    set(NP_BL_HOST_RUST_LIB   ${NP_BL_HOST_RUST_DIR}/bootloader/libneurone_npps_boot.a)
+    file(GLOB NP_BL_HOST_RUST_SOURCES CONFIGURE_DEPENDS ${NP_BL_HOST_COMMON_DIR}/npps-boot/src/*.rs)
+    add_custom_command(
+        OUTPUT ${NP_BL_HOST_RUST_LIB}
+        COMMAND ${NP_CARGO_HOST} build --locked --quiet
+                    --manifest-path ${NP_BL_HOST_COMMON_DIR}/Cargo.toml
+                    -p neurone-npps-boot --features c-abi --profile bootloader
+                    --target-dir ${NP_BL_HOST_RUST_DIR}
+        DEPENDS ${NP_BL_HOST_RUST_SOURCES}
+                ${NP_BL_HOST_COMMON_DIR}/npps-boot/Cargo.toml
+                ${NP_BL_HOST_COMMON_DIR}/Cargo.toml
+                ${NP_BL_HOST_COMMON_DIR}/Cargo.lock
+        COMMENT "Building common/npps-boot (no_std Rust) for the host tests"
+        VERBATIM
+    )
+    add_custom_target(np_bootloader_npps_boot_host DEPENDS ${NP_BL_HOST_RUST_LIB})
+    add_executable(np_bootloader_rpmb_kdf_tests
+        tests/np_bootloader_rpmb_kdf_tests.c
+        src/np_signature.c
+        ${NP_BL_MONOCYPHER_SOURCES}
+    )
+    add_dependencies(np_bootloader_rpmb_kdf_tests np_bootloader_npps_boot_host)
+    target_include_directories(np_bootloader_rpmb_kdf_tests PRIVATE include ${NP_BL_MONOCYPHER})
+    target_compile_options(np_bootloader_rpmb_kdf_tests PRIVATE
+        -std=c11 -Wall -Wextra -Werror -O0 -g)
+    # A host static library that links Rust's std needs the platform's thread,
+    # dynamic-loading and maths libraries (rustc --print native-static-libs).
+    target_link_libraries(np_bootloader_rpmb_kdf_tests PRIVATE
+        ${NP_BL_HOST_RUST_LIB} ${CMAKE_DL_LIBS})
+    if(UNIX AND NOT APPLE)
+        target_link_libraries(np_bootloader_rpmb_kdf_tests PRIVATE pthread m)
+    endif()
 endif()
