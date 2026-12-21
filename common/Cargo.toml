@@ -1,8 +1,17 @@
 [workspace]
 resolver = "2"
-members = ["npps-core", "npps-jni", "npps-ffi", "btle-jni"]
+members = ["npps-core", "npps-boot", "npps-jni", "npps-ffi", "btle-jni"]
 
 # Argon2id at the bundle key's cost (64 MiB, 4 passes) is unusably slow unoptimised; the tests and the host builds run
 # it, so these two are always optimised.
 [profile.dev.package.argon2]
 opt-level = 3
+
+# The hub bootloader's build of neurone-npps-boot (firmware/bootloader/CMakeLists.txt, OI-SW02-01). Optimised for size,
+# because the bootloader has 48 KiB in all (`_bl_max_size`); measured 2026-12-10 for thumbv7em-none-eabihf, the MAC
+# alone links to about 5.3 KB at opt-level "s" against 11.2 KB at the release default. Used by that build only, so no
+# app library changes.
+[profile.bootloader]
+inherits = "release"
+opt-level = "s"
+codegen-units = 1

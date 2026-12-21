@@ -63,6 +63,7 @@ jobs:
         infra/warranty/**
         infra/pg/**
         ci/test_warranty_registry_config.py
+        common/npps-boot/**
         common/npps-core/**
         !common/npps-core/tests/**
         !common/npps-core/README.md
