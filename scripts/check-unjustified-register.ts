@@ -270,8 +270,10 @@ export function openPrsOptions(root: string, argv: string[], env: Record<string,
   const tryGit = (...a: string[]): string | null => { try { return git(root, ...a).trim() || null; } catch { return null; } };
   const repo = flag("--repo") ?? env.GITHUB_REPOSITORY ??
     /github\.com[:/]([^/]+\/[^/.]+?)(?:\.git)?$/.exec(tryGit("remote", "get-url", "origin") ?? "")?.[1] ?? null;
-  // A pull_request merge checkout (HEAD^2 exists) is compared with HEAD^1, main as the run sees it.
-  const base = flag("--base") ?? (tryGit("rev-parse", "-q", "--verify", "HEAD^2") ? "HEAD^1" : tryGit("merge-base", "HEAD", "origin/main"));
+  // CI's pull_request merge checkout (HEAD^2 exists) is compared with HEAD^1, main as the run sees it. Anywhere else a
+  // merge commit is the branch merging main, whose HEAD^1 is the branch itself, so the merge base with origin/main is.
+  const prMerge = env.GITHUB_EVENT_NAME === "pull_request" && tryGit("rev-parse", "-q", "--verify", "HEAD^2") !== null;
+  const base = flag("--base") ?? (prMerge ? "HEAD^1" : tryGit("merge-base", "HEAD", "origin/main"));
   let self: number | null = flag("--pr") !== null ? Number(flag("--pr")) : null;
   if (self === null && env.GITHUB_EVENT_PATH && existsSync(env.GITHUB_EVENT_PATH)) {
     self = (JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, "utf8")) as { pull_request?: { number?: number } }).pull_request?.number ?? null;
@@ -413,6 +415,22 @@ function selfTest(): number {
       seen.some((p) => p === `repos/o/r/contents/${REGISTER}?ref=s3`));
     t("with no pull request number, the one whose branch is checked out is left out", fetchOpenPulls(fake, "o/r", null, "claude/mine").every((x) => x.number !== 1501));
     t("a register that comes back with no content fails the read", (() => { try { fetchOpenPulls((p, j) => /contents/.test(p) ? [] : fake(p, j), "o/r", 1501, null); return false; } catch { return true; } })());
+
+    // The base: a branch that merged main locally is compared with the merge base, not with its own HEAD^1 (which would
+    // count every ID main gained as this branch's); CI's pull_request merge checkout is compared with HEAD^1.
+    git(repo, "update-ref", "refs/remotes/origin/main", "base");
+    git(repo, "checkout", "-q", "-b", "mainline", "base");
+    w([row("UC-417"), row("UC-418"), row("UC-420"), ""].join("\n")); c("main gains UC-420");
+    git(repo, "update-ref", "refs/remotes/origin/main", "mainline");
+    git(repo, "checkout", "-q", "main");
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "merge", "-q", "-X", "theirs", "--no-edit", "mainline");
+    const mb = git(repo, "merge-base", "HEAD", "origin/main").trim();
+    const local = openPrsOptions(repo, [], {});
+    t("a local merge of main into the branch is compared with the merge base, so main's new ID is not the branch's",
+      local.base === mb && ![...ownIds(repo, local.base ?? "").ours].includes("UC-420"));
+    t("on CI, the pull_request merge checkout is compared with HEAD^1", openPrsOptions(repo, [], { GITHUB_EVENT_NAME: "pull_request" }).base === "HEAD^1");
+    t("--base wins over both", openPrsOptions(repo, ["--base", "base"], { GITHUB_EVENT_NAME: "pull_request" }).base === "base");
+    git(repo, "reset", "-q", "--hard", "HEAD^1");
 
     const out: string[] = [];
     const run = (o: Partial<OpenPrsOptions>, gh: GhApi): number =>
