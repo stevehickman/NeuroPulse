@@ -167,6 +167,12 @@ enum class HelmetRefusalCause(val rule: String) {
     NO_SESSION_ID("no_session_id"),
 
     /**
+     * The helmet could start only a version of its software older than one it has confirmed, so it runs no session until its
+     * software is updated (`NP_HUB_ERR_IMAGE_BELOW_FLOOR`, reason 58; `REQ-SW02-24` (g)). Updating the helmet is what helps.
+     */
+    IMAGE_BELOW_FLOOR("image_below_floor"),
+
+    /**
      * A tDCS command carries a pad area other than this helmet's hardware profile's, so the app and the helmet's software hold
      * different copies of the profile (`NP_HUB_ERR_HW_PROFILE_MISMATCH`, reason 51; `REQ-FWHUB-106`). Updating both fixes it.
      */

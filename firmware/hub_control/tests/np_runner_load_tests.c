@@ -41,6 +41,7 @@
 #include "np_socket_dispatch.h"
 #include "np_hub_types.h"
 #include "np_log_backend.h"
+#include "np_image_floor.h"
 #include "np_protocol.h"
 #include "np_proto_verify.h"
 #include "np_ramp_plan.h"
@@ -265,8 +266,17 @@ void   np_log_session_fitting(const uint8_t *frame, size_t len)     { (void)fram
 void   np_log_session_pause(uint32_t session_ms, bool paused, uint16_t unrestored)
                                                                     { (void)session_ms; (void)paused; (void)unrestored; UNEXPECTED(); }
 np_hub_status_t np_log_session_start(const np_session_uhdr_record_t *rec) { (void)rec; UNEXPECTED(); return NP_HUB_OK; }
+/* A fault record is unexpected except where a test says it expects one (np_image_floor_set, REQ-SW02-24 (g)). */
+static bool    g_fault_expected;
+static uint32_t g_faults;
+static uint8_t g_fault_slot, g_fault_code;
+static np_hub_mod_type_t g_fault_type;
 void   np_log_shdr_fault(uint8_t slot, np_hub_mod_type_t type, uint8_t fault_code, uint32_t session_ms)
-                                                                    { (void)slot; (void)type; (void)fault_code; (void)session_ms; UNEXPECTED(); }
+{
+    (void)session_ms;
+    if (!g_fault_expected) { UNEXPECTED(); return; }
+    g_faults++; g_fault_slot = slot; g_fault_type = type; g_fault_code = fault_code;
+}
 void   np_log_shdr_pbm_session_counts(const np_pst_counts_t *counts) { (void)counts; UNEXPECTED(); }
 void   np_log_telemetry(const np_telem_record_t *rec)               { (void)rec; UNEXPECTED(); }
 void   np_progress_notify(void)                                     { UNEXPECTED(); }
@@ -368,6 +378,8 @@ static int g_events_token;
 static void fresh(void)
 {
     reset_doubles();
+    g_fault_expected = false; g_faults = 0U;
+    np_image_floor_set(false);   /* the boot's hand-over: not below the floor (admits) */
     g_verify_result = 0;
     np_runner_init((EventGroupHandle_t)&g_events_token);   /* a loaded session and a held lease are gone */
 }
@@ -1360,6 +1372,63 @@ static void test_the_load_time_limit_refusal_has_a_status_of_its_own(void)
           "status: the predicate the drivers call at dispatch still answers INVALID_ARG");
 }
 
+/* @verifies REQ-SW02-24#g */
+static void test_an_image_below_the_floor_runs_no_session(void)
+{
+    blob_t b;
+    blob_t1(&b, 1U, 60000U);
+
+    fresh();
+    g_fault_expected = true;
+    np_image_floor_set(true);
+    check(g_faults == 1U, "floor: a boot below the floor writes one SHDR fault record");
+    check(g_fault_slot == NP_HUB_SLOT_NONE && g_fault_type == NP_MOD_NONE &&
+          g_fault_code == (uint8_t)(-NP_HUB_ERR_IMAGE_BELOW_FLOOR),
+          "floor: against no slot and no module, coded with the refusal's reason (58)");
+    check(!np_image_floor_admits_sessions(), "floor: sessions are not admitted");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_IMAGE_BELOW_FLOOR,
+          "floor: the protocol is refused with IMAGE_BELOW_FLOOR");
+    expect_nothing_left_behind("floor");
+    check(g_sock_resets == 0U && g_pst_resets == 0U, "floor: refused before the lease is claimed or anything reset");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_IMAGE_BELOW_FLOOR,
+          "floor: and every later protocol, until a restart");
+    check(g_faults == 1U, "floor: the refusals write no further fault record");
+
+    /* Refused before the lease: the answer is the floor's, not SESSION_ACTIVE. */
+    check(np_lease_claim() == NP_HUB_OK, "floor: setup, the lease is held");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_IMAGE_BELOW_FLOOR,
+          "floor: the refusal comes before the lease check");
+}
+
+/* @verifies REQ-SW02-24#g */
+static void test_an_image_not_below_the_floor_runs_sessions(void)
+{
+    blob_t b;
+    blob_t1(&b, 1U, 60000U);
+
+    /* At or above the floor, and unknown (an unreadable floor, Q2.1 (a), or no
+     * sealed block), both read "not below" (np_image_floor_read_handoff). */
+    fresh();
+    np_image_floor_set(false);
+    check(np_image_floor_admits_sessions() && g_faults == 0U, "not below: admitted, no fault record");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "not below: a protocol loads");
+
+    /* A later bring-up on a current image clears it (the state is the boot's). */
+    fresh();
+    g_fault_expected = true;
+    np_image_floor_set(true);
+    np_image_floor_set(false);
+    check(np_image_floor_admits_sessions(), "restart on a current image: admitted again");
+
+    /* The order of the boot refusals: the records' refusal is reported first. */
+    fresh();
+    g_fault_expected = true;
+    np_image_floor_set(true);
+    g_admits_sessions = false;
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_BOOT_REFUSED,
+          "both: a boot that refused its records reports that first");
+}
+
 int main(void)
 {
     test_a_good_protocol_loads_and_holds_the_lease();
@@ -1367,6 +1436,8 @@ int main(void)
     test_a_lease_held_by_someone_else_refuses_before_any_state_changes();
     test_an_empty_or_missing_buffer_is_refused_without_touching_the_lease();
     test_a_boot_that_refused_the_records_runs_no_session();
+    test_an_image_below_the_floor_runs_no_session();
+    test_an_image_not_below_the_floor_runs_sessions();
     test_a_protocol_whose_session_cannot_be_given_an_id_is_refused_at_load();
     test_once_an_id_could_not_be_drawn_no_protocol_loads_until_a_restart();
     test_a_bad_signature_is_refused_and_releases_the_lease();

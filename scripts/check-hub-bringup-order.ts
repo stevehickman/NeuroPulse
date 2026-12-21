@@ -112,6 +112,7 @@ const ORDER: ReadonlyArray<readonly [string, string, string]> = [
   ["np_safety_spi_init", "np_mod_reg_scan", "GAIN_SEL[0..4] must be driven LOW before any zone probe (OI-PBM-HW-01)"],
   ["np_log_backend_init", "np_log_init", "the partition log files must be open before the logger is initialised"],
   ["np_log_init", "np_mod_reg_scan", "SHDR auth records written during the scan must carry the true session count and survive np_log_init()'s buffer reset (OI-FWHUB-07)"],
+  ["np_log_init", "np_image_floor_set", "a boot below the rollback floor writes an SHDR fault record, which must carry the true session count and survive np_log_init()'s buffer reset (REQ-SW02-24 (g))"],
   ["np_mod_reg_init", "np_mod_reg_scan", "the registry must be zeroed before it is populated"],
   ["np_safety_spi_init", "np_layout_bind", "the version the layout is looked up by is np_safety_spi's (SWR-HV-07 default until a report arrives), so that module comes up first (REQ-FWHUB-64)"],
   ["np_layout_bind", "np_mod_reg_scan", "the helmet's socket geometry must be bound before any module is placed or polled, so no socket is addressed against an unbound or another version's lattice (REQ-FWHUB-64)"],

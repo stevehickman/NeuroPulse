@@ -197,6 +197,12 @@ typedef enum {
     NP_HUB_ERR_CREDENTIAL           = -55,
     NP_HUB_ERR_LOCKOUT              = -56,
     NP_HUB_ERR_PROFILE_DORMANT      = -57,
+    /* REQ-SW02-24 (g) (OI-PRIV-32 (NP-PRIV-ANALYSIS-004); docs/human-input/oi-priv-32-normal-boot-floor.md §6, Q2.2 (b),
+     * the principal, 2026-12-20).  The bootloader reported that the image running is below the rollback floor: no bank at
+     * or above it would boot (np_image_floor.h).  The hub runs no stimulation session until a current image is installed,
+     * so np_runner_load() refuses the protocol and every later one until a restart on a current image.  Nothing in the
+     * protocol changes it.  Reason 58 in the upload-check frame. */
+    NP_HUB_ERR_IMAGE_BELOW_FLOOR    = -58,
 } np_hub_status_t;
 
 /* ═══════════════════════════════════════════════════════════════════════════════

@@ -36,6 +36,7 @@
 #include "np_stim_xcheck.h"
 #include "np_session_log.h"
 #include "np_log_backend.h"   /* OI-NVRAM-19: np_log_backend_admits_sessions() */
+#include "np_image_floor.h"   /* REQ-SW02-24 (g): np_image_floor_admits_sessions() */
 #include "np_layout_bind.h"   /* REQ-FWHUB-64: np_layout_admit() */
 #include "np_cmd_limits.h"    /* REQ-FWHUB-78: np_cmd_limits_admit() */
 #include "np_safety_spi.h"
@@ -929,6 +930,13 @@ np_hub_status_t np_runner_load(const uint8_t *proto_buf, size_t proto_len,
      * so none runs until a restart.  First as well, for the same reason. */
     if (np_log_session_id_refused()) {
         return NP_HUB_ERR_NO_SESSION_ID;
+    }
+    /* REQ-SW02-24 (g) (docs/human-input/oi-priv-32-normal-boot-floor.md, Q2.2
+     * (b), the principal, 2026-12-20): the bootloader handed over an image below
+     * the rollback floor, so no stimulation session runs until a current image
+     * is installed.  First as well, before the lease or the descriptor. */
+    if (!np_image_floor_admits_sessions()) {
+        return NP_HUB_ERR_IMAGE_BELOW_FLOOR;
     }
     /* REQ-FWHUB-03 (OI-FWHUB-17): claim the session lease BEFORE touching the
      * descriptor.  It is held from here until np_runner_run() has set the final

@@ -342,6 +342,12 @@ const REASON_HW_PROFILE_MISMATCH: u64 = 51;
 /// Nothing in the protocol fixes it and sending it again does not help; restarting the helmet does, so it has a cause of its own,
 /// `no_session_id` (`PROTOCOL_MENU_REFUSED_NO_SESSION_ID`).
 const REASON_NO_SESSION_ID: u64 = 53;
+/// `NP_HUB_ERR_IMAGE_BELOW_FLOOR` (REQ-SW02-24 (g); `OI-PRIV-32` (NP-PRIV-ANALYSIS-004), the principal, 2026-12-20, Q2.2 (b) of
+/// `docs/human-input/oi-priv-32-normal-boot-floor.md`): the helmet's bootloader could start only an image older than the rollback
+/// floor, so the helmet runs no session until a current image is installed. Nothing in the protocol fixes it, and restarting does
+/// not either; updating the helmet's software does, so it has a cause of its own, `image_below_floor`
+/// (`PROTOCOL_MENU_REFUSED_IMAGE_BELOW_FLOOR`).
+const REASON_IMAGE_BELOW_FLOOR: u64 = 58;
 /// `NP_HUB_ERR_CMD_TOO_MANY`: more commands than the helmet can hold. The author can shorten the protocol or split it, so it has a
 /// cause of its own, `too_many_commands`, and no longer shares `malformed` with a descriptor the app built wrongly.
 const REASON_CMD_TOO_MANY: u64 = 8;
@@ -393,6 +399,7 @@ fn helmet_cause(req: &Value) -> R<Value> {
         REASON_NO_LAYOUT => "no_layout", // NP_HUB_ERR_NO_LAYOUT: the helmet does not know its own hardware version's sockets
         REASON_HW_PROFILE_MISMATCH => "hw_profile_mismatch", // NP_HUB_ERR_HW_PROFILE_MISMATCH: app and helmet hold different profiles
         REASON_NO_SESSION_ID => "no_session_id", // NP_HUB_ERR_NO_SESSION_ID: no session until the helmet restarts
+        REASON_IMAGE_BELOW_FLOOR => "image_below_floor", // NP_HUB_ERR_IMAGE_BELOW_FLOOR: no session until its software is updated
         _ => "other",
     });
     let final_report = matches!(req["status"].as_str(), Some("accepted" | "refused"));
