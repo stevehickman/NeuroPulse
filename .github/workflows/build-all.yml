@@ -139,10 +139,11 @@ env:
   # 92 → 93: np_shdr_record_tests (NP-FW-HUB-001 §6.12, OI-FLEET-02, REQ-FWHUB-125..127).
   # 93 → 94: np_profile_cmd_tests (NP-FW-HUB-001 §4.9, OI-PRIV-34 (NP-PRIV-ANALYSIS-004), REQ-FWHUB-139).
   # 94 → 95: np_bootloader_rpmb_kdf_tests (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-07, REQ-SW02-23).
-  # 95 → 96: np_bootloader_dcp_tests (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-08).
-  NP_TOTAL_TEST_COUNT: '96'
+  # 95 → 96: np_bootloader_ota_app_tests (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-15 (d)).
+  # 96 → 97: np_bootloader_dcp_tests (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-08).
+  NP_TOTAL_TEST_COUNT: '97'
   NP_SAFETY_TEST_COUNT: '11'
-  NP_CLASS_B_TEST_COUNT: '85'
+  NP_CLASS_B_TEST_COUNT: '86'
 
 jobs:
   host-tests-all:

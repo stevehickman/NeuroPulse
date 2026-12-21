@@ -56,6 +56,7 @@ B np_bootloader_dcp_tests
 B np_bootloader_flexram_tests
 B np_bootloader_mem_tests
 B np_bootloader_rollback_tests
+B np_bootloader_ota_app_tests
 B np_bootloader_rpmb_tests
 B np_bootloader_rpmb_kdf_tests
 B np_cfg_store_tests

@@ -161,6 +161,14 @@ SECTIONS {
         *(.usb_qh*)
     } > OCRAM
 
+    /* The hand-over block (np_boot_handoff.h, OI-PRIV-32): the last 64 bytes */
+    /* of the bootloader's 64 KiB window, the address the application reads. */
+    /* The floor written there is advisory; the bootloader never reads it.   */
+    _np_boot_handoff_addr = ORIGIN(OCRAM) + _app_load_offset - 64;
+    .np_boot_handoff _np_boot_handoff_addr (NOLOAD) : {
+        KEEP(*(.np_boot_handoff))
+    } > OCRAM
+
     /* Application firmware staging area (see _app_staging_size above).      */
     /* Both bounds are exported: np_main.c loads the image to               */
     /* _app_staging_start and rejects anything larger than _app_staging_size.*/
@@ -187,6 +195,15 @@ SECTIONS {
     /* .usb_qh ever grows past _app_load_offset, ALIGN() pushes staging to   */
     /* the NEXT 64 KiB boundary and the region overflows — this fires first, */
     /* and says why, instead of leaving a bare "overflowed by N bytes".      */
+    /* The hand-over block is where np_boot_handoff.h says it is (0x2020FFC0), */
+    /* fits its 64-byte slot, and nothing of the bootloader runs into it.   */
+    ASSERT(ADDR(.np_boot_handoff) == 0x2020FFC0,
+           "ERROR: .np_boot_handoff is not at NP_BOOT_HANDOFF_ADDR (np_boot_handoff.h)")
+    ASSERT(SIZEOF(.np_boot_handoff) <= 64,
+           "ERROR: .np_boot_handoff outgrew its 64-byte slot")
+    ASSERT(ADDR(.usb_qh) + SIZEOF(.usb_qh) <= ADDR(.np_boot_handoff),
+           "ERROR: bootloader + .usb_qh run into the hand-over block")
+
     ASSERT(_app_staging_start == ORIGIN(OCRAM) + _app_load_offset,
            "ERROR: .app_staging is not at _app_load_offset — bootloader + .usb_qh outgrew it")
 

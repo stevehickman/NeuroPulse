@@ -49,7 +49,9 @@ set(BOOTLOADER_SOURCES
     src/np_emmc.c
     src/np_boot_selector.c
     src/np_signature.c
-    src/np_ota.c
+    src/np_ota.c        # OTA, application side: never reads or raises the floor (REQ-SW02-15 (d))
+    src/np_ota_boot.c   # OTA, bootloader side: every floor read and raise (OI-PRIV-32)
+    src/np_boot_handoff.c  # the advisory floor handed to the application (REQ-SW02-15 (e))
     src/np_dfu.c
     src/np_mem.c        # freestanding memcpy/memset (NP-SW-CI-001 §4.2)
     src/np_app_image.c  # OCRAM staging limits from the linker (NP-SW-CI-001 §4.3)
@@ -359,15 +361,18 @@ if(NP_BUILD_TESTS)
         NP_LINKER_SCRIPT_PATH="${CMAKE_CURRENT_SOURCE_DIR}/linker/bootloader_imxrt1062.ld")
 
     # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-15: anti-rollback.  The REAL
-    # np_ota.c install paths (Scratch verify, which USB DFU also takes, and the
-    # boot trial) and np_signature.c, against a sparse fake eMMC, a fake SNVS
-    # selector and a fake floor store defined in the test.  The test key is
-    # force-included as for np_bootloader_app_image_tests.  The device build's
-    # RPMB key source (np_rpmb_key_unbuilt.c, REQ-RPMBK-01) is linked as is: it
-    # must fail, and leave no key material behind.
+    # np_ota.c (application side) and np_ota_boot.c (bootloader side: the boot
+    # trial, USB DFU's floor check, the raise from a confirmation, the
+    # hand-over) and np_signature.c, against a sparse fake eMMC, a fake SNVS
+    # selector, a fake hand-over block and a fake floor store that counts its
+    # calls, defined in the test.  The test key is force-included as for
+    # np_bootloader_app_image_tests.  The device build's RPMB key source
+    # (np_rpmb_key_unbuilt.c, REQ-RPMBK-01) is linked as is: it must fail, and
+    # leave no key material behind.
     add_executable(np_bootloader_rollback_tests
         tests/np_bootloader_rollback_tests.c
         src/np_ota.c
+        src/np_ota_boot.c
         src/np_rollback.c
         src/np_rpmb_key_unbuilt.c
         src/np_signature.c
@@ -380,6 +385,23 @@ if(NP_BUILD_TESTS)
         ${NP_BL_MONOCYPHER})
     target_compile_options(np_bootloader_rollback_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g)
+
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-15 (d): the same test source
+    # with NP_OTA_APP_ONLY, linking the application-side np_ota.c with NO floor
+    # store, no np_rollback.c, no np_ota_boot.c and no RPMB key source.  If the
+    # application-side OTA code ever calls anything that reads or raises the
+    # floor, this target stops linking.  It runs the application-side tests.
+    add_executable(np_bootloader_ota_app_tests
+        tests/np_bootloader_rollback_tests.c
+        src/np_ota.c
+        src/np_signature.c
+        ${NP_BL_MONOCYPHER_SOURCES}
+    )
+    target_include_directories(np_bootloader_ota_app_tests PRIVATE include
+        ${NP_BL_MONOCYPHER})
+    target_compile_options(np_bootloader_ota_app_tests PRIVATE
+        -std=c11 -Wall -Wextra -O0 -g)
+    target_compile_definitions(np_bootloader_ota_app_tests PRIVATE NP_OTA_APP_ONLY)
 
     # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-16: the rollback floor on the
     # eMMC's RPMB.  The REAL np_rpmb.c (frame protocol), np_rollback_store_rpmb.c
@@ -398,6 +420,10 @@ if(NP_BUILD_TESTS)
         ${NP_BL_MONOCYPHER})
     target_compile_options(np_bootloader_rpmb_tests PRIVATE
         -std=c11 -Wall -Wextra -Werror -O0 -g)
+    # NP_ROLLBACK_STORE_HOST_TEST exposes the store's key buffer, so the test
+    # can see it is zero after use and after np_rollback_store_wipe()
+    # (REQ-SW02-15 (f)).  The device build has no such accessor.
+    target_compile_definitions(np_bootloader_rpmb_tests PRIVATE NP_ROLLBACK_STORE_HOST_TEST)
 
     # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-07; OI-SW02-01, REQ-SW02-23:
     # common/npps-boot's C entries, from C.  The HOST build of the same crate the
