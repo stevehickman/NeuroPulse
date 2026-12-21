@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 59
+**Revision:** 60
 
-**Date:** 2026-12-20
+**Date:** 2026-12-21
 
 **Status:** ACTIVE
 
@@ -1203,7 +1203,7 @@ length and above RFC 9106 §3.1's recommended 16 bytes, and the stage's cost is 
 
 #### C.8.10 The patient salt card (decided 2026-12-20)
 
-> **Rev {NP-FW-EMMC-002 to} ({date}).** The user's two decisions of 2026-12-20 on `OI-PRIV-34` (NP-PRIV-ANALYSIS-004), which
+> **Rev 60 (2026-12-21).** The user's two decisions of 2026-12-20 on `OI-PRIV-34` (NP-PRIV-ANALYSIS-004), which
 > answer §C.8.9's consequence for clinics: **(1) a patient who unlocks with a passphrase on a clinic's tablet (C2) carries their phone
 > salts on a card**, issued at enrolment beside the recovery code, which any clinic tablet reads at the session, so the clinic never
 > stores a salt; **(2) one card holds the salts for every helmet the patient is enrolled on**, because a clinic with several helmets
@@ -2267,6 +2267,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 57 | 2026-12-20 | **§C.8.8: the hub's unlock command is built (NP-FW-HUB-001 §4.9, REQ-FWHUB-139), with a lookup of a profile by its id (np_uhdr_profile_find); the log backend still cannot seal under a profile, because no app can build a credential until the profile's salt is served (OI-PRIV-34, NP-PRIV-ANALYSIS-004). No other change.** |
 | 58 | 2026-12-20 | **§C.8.3: what a guest log keeps is revised (the user, 2026-12-04, `OI-PRIV-83` (1), replacing the answers of 2026-12-03).** No raw EEG: the closed loop may use live EEG during the session, and the guest log keeps only the start time, protocol name, duration and the stimulation delivered (Q5 B). No protocol signed under an individual limit set is stored for repeat or Autonomous use (Q3 C), so the running dose totals of the 2026-12-03 answer are no longer required. Not built. |
 | 59 | 2026-12-20 | **§C.8.9 (new): the app keeps each profile's phone salt (the user, 2026-12-20, OI-PRIV-34); the record's salt stays on the helmet; the kept salt is UHDR; a lost salt fails closed to the recovery code; REQ-EMMC2-11 and REQ-EMMC2-12 written with the shared core's phone stage, salt book and blob builder. REQ-EMMC2-08 now names the phone salt; §C.4 and §C.8.8 point at §C.8.9.** |
+| 60 | 2026-12-21 | **§C.8.10 (new): the patient salt card (the user, 2026-12-20, OI-PRIV-34, decisions 1 and 2): a printed QR code in Base45 carrying an entry per helmet, each sealed under a key the helmet's serial gives; matching without trying salts against the helmet; updates, custody, consent, a lost card, and one salt per patient not adopted, the fast tag accepted, and the card as UHDR outside a sealed store in the patient's custody, each the user's ruling of 2026-12-20 (REQ-PRES-09). REQ-EMMC2-13 to REQ-EMMC2-15 written; MAX_ENTRIES PROVISIONAL (UC-418). §C.8 and §C.8.9 point the C2 second-tablet consequence at the card.** |
 
 Open items created by this document:
 
