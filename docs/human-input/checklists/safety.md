@@ -9,7 +9,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (23)
+## Not yet answered (24)
 
 - [ ] **`OI-CVNS-13`**, the nuisance cutoff rate: [oi-cvns-13-nuisance-cutoff-rate.md](../oi-cvns-13-nuisance-cutoff-rate.md). *DRAFT, not sent.* **Embedded safety team.**
   - **Asked of you:** question 2, measure the missed and split R-peak detection rates at `RPEAK_IN` on real A13 hardware.
@@ -66,6 +66,9 @@ from each request's status line and the rulings recorded in it. Not a
 - [ ] **`OI-NPPS-COMP-01`**, the merged-result ceilings and the two refused composites: [oi-npps-comp-01-merged-ceiling-and-refused-composites.md](../oi-npps-comp-01-merged-ceiling-and-refused-composites.md). *DRAFT, not sent; recommends Q6 C, Q7 B (GitHub #1412).* Added 2026-12-11, after the snapshot.
   - **Asked of you (with Quality):** Q1 to Q5 of the merged-result ceiling review: merging PBM channels from two layers before the sum check exists, the averaging window, where the check lives, the hazard record, and whether the charge and visual limits need anything composite-specific.
   - **Others:** the principal (Q6, Q7).
+- [ ] **`OI-ACC-12`**, the rating of `RISK-VIBPAD-01`, the pad's vestibular hazard: [oi-acc-12-risk-vibpad-01-rating.md](../oi-acc-12-risk-vibpad-01-rating.md). *SENT 2026-12-21 to Clinical and Safety on GitHub #31; not named yet.* Added 2026-12-21, after the snapshot. **Safety lead.**
+  - **Asked of you (with Clinical):** Q1 to Q4, as for Clinical; an [ALARP](../../GLOSSARY.md#alarp) result names the options considered, a safety-MCU enable line for the pad among them (`OI-HLIM-15` Q3).
+  - **Approval:** the Quality Lead (`NP-RM-001` §8.2).
 
 ## Partly answered: what is left for you (4)
 
