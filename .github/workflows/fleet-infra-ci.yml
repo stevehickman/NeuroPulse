@@ -163,7 +163,7 @@ jobs:
           openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 1 -subj /CN=localhost \
             -keyout "$RUNNER_TEMP/tls/key.pem" -out "$RUNNER_TEMP/tls/cert.pem" 2>/dev/null
           docker run --rm -e FLEET_HOST=localhost -e FLEET_UPSTREAM=ingest:8080 \
-            -e FLEET_TLS_CERT=/tls/cert.pem -e FLEET_TLS_KEY=/tls/key.pem -e FLEET_CLIENT_CA=/tls/cert.pem \
+            -e FLEET_TLS_CERT=/tls/cert.pem -e FLEET_TLS_KEY=/tls/key.pem -e FLEET_CLIENT_CA=/tls/cert.pem -e FLEET_LOG_KEEP=72h \
             -v "$RUNNER_TEMP/tls:/tls:ro" \
             -v "$PWD/infra/fleet/Caddyfile:/etc/caddy/Caddyfile:ro" \
             caddy:2.8-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile

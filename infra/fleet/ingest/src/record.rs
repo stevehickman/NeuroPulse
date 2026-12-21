@@ -552,6 +552,24 @@ mod tests {
         assert_eq!(parse(b"NPSR"), Err(Refusal::Malformed), "a record that ends before saying its format");
     }
 
+    // @verifies REQ-SHDR-14#e
+    #[test]
+    fn the_longest_record_the_hub_writes_stages_to_one_bucket_whatever_its_text() {
+        // The longest of the hub's records (its identity columns at their full lengths, every count at its maximum), staged
+        // as the service stages it, with each identity string made of the character JSON lengthens most ('"', written as two;
+        // the hub writes printable ASCII only, so no character becomes six), is one padding bucket: every upload the hub can
+        // write today is one staged length (UC-097).
+        let golden: Value = serde_json::from_str(&std::fs::read_to_string(format!("{ROOT}/common/testdata/shdr-record-golden.json")).unwrap()).unwrap();
+        let longest = golden["records"].as_array().unwrap().iter().max_by_key(|r| r["hex"].as_str().unwrap().len()).unwrap();
+        let mut rows = parse(&crate::keys::unhex(longest["hex"].as_str().unwrap()).unwrap()).unwrap();
+        for c in ["device_model", "hw_revision", "factory_id"] {
+            let n = rows["devices"][0][c].as_str().unwrap().len();
+            rows["devices"][0][c] = json!("\"".repeat(n));
+        }
+        let text = crate::staged_text(&mut rows, &"f".repeat(64)).unwrap();
+        assert!(text.len() <= crate::keys::PAD_TO, "{} bytes staged", text.len());
+    }
+
     // @verifies REQ-SHDR-21#c
     #[test]
     fn the_records_the_hub_wrote_read_back_into_the_values_they_were_written_from() {
