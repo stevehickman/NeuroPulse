@@ -743,7 +743,7 @@ copy of the floor; the bootloader wipes its RPMB key buffer before the jump. The
 the hardware path to the key's secret from the application, is built (`REQ-RPMBK-08` (d), `np_dcp_lock_snvs_key()`) and not yet
 called.
 
-**Not built, and not decided:** the three reference-manual checks option A needs, and who confirms them; the OCOTP side, which burns SW_GP2 and its locks at the factory (the DCP side is built, `REQ-RPMBK-08`, `np_dcp.c`, not yet called; the TRNG driver is built:
+**Not built, and not decided:** the three reference-manual checks option A needs, and who confirms them (tried 2026-12-21 and none confirmed: the reference manual is behind [NXP](GLOSSARY.md#nxp)'s sign-in, and NXP's fuse map shows SW_GP2 is one of [BEE](GLOSSARY.md#bee)'s key sources, so the field holds the RPMB secret only if neither `BEE_KEYn_SEL` fuse selects it, `OI-SEC-02` (c); the check sheet is the brief's §9); the OCOTP side, which burns SW_GP2 and its locks at the factory (the DCP side is built, `REQ-RPMBK-08`, `np_dcp.c`, not yet called; the TRNG driver is built:
 `OI-SW02-03`, closed 2026-12-03, `REQ-SW02-20`, `np_trng.c`); the signed service authorisation's key and its custody; the factory-side write
 of the first floor record in step 6 (the record format and the store are built, `REQ-SW02-16`,
 `np_rollback_rpmb_encode()`); the station, fixture and authorisation that let a unit enter the step; and secure boot and

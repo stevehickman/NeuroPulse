@@ -34,6 +34,11 @@
  *     header says GPR3 picks half of the SNVS master key; the SDK example uses
  *     it for the OCOTP source too and speaks of a 256-bit OCOTP key, which
  *     SW_GP2's 128 bits contradict (the brief §2.2).
+ *   - That SW_GP2_RLOCK leaves this DCP path open. Tried 2026-12-21 and not
+ *     confirmed either; the check sheet for all three points is the key-source
+ *     brief §9 (docs/human-input/oi-priv-32-rpmb-key-source.md). Found there:
+ *     SW_GP2 is also one of BEE's key sources (BEE_KEYn_SEL = 11), so the
+ *     field holds the RPMB secret only if neither fuse ever selects it.
  *
  * ── Call order (the caller is not built; np_rpmb_key_get() stays the failing
  *    stub until the brief §8's checks are confirmed) ──────────────────────────
