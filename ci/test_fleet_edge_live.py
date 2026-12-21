@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The fleet ingest edge, running, keeps no source address and no device token in any log, hands the ingest no address, and
-admits only a gateway (NP-INFRA-001 §3.3a, §3.3b; REQ-SHDR-06 (a), (b); REQ-SHDR-07 (j); OI-FLEET-01 (e)).
+admits only a gateway (NP-INFRA-001 §3.3a, §3.3b; REQ-SHDR-06 (a)-(c); REQ-SHDR-07 (j); OI-FLEET-01 (e), (f)).
 
 ci/test_fleet_ingest_config.py reads the Caddyfile. Only Caddy running it shows what the edge really logs and forwards, and only
 a deployment's own edge shows that the deployment is the reference (OI-FLEET-01 (e)). So this sends the edge what the gateway
@@ -11,10 +11,13 @@ longer holds:
       TLS above 1.2 are each refused at the handshake, and the gateway's own certificate is admitted;
   E2  the ingest gets the request with the device token and with no header that can carry the client's address, and the probe
       address appears nowhere in what it gets (the reference run only: a deployment's ingest is not watched);
-  E3  the access log records the request and holds neither the token, nor the probe address, nor the client's address, and no
-      line of it carries the client's address or port or any request header as a field;
-  E4  the runtime log records the error of a request the ingest did not answer, and holds none of them either;
-  E5  a path other than POST /v1/shdr is answered 404 and never reaches the ingest.
+  E3  an upload leaves no access-log line, while a request to another path leaves one (OI-FLEET-01 (f), the user 2026-12-21);
+      the access log holds neither the token, nor the probe address, nor the client's address, and no line of it carries
+      the client's address or port or any request header as a field;
+  E4  the runtime log records the error of an upload the ingest did not answer, and holds none of them either;
+  E5  a path other than POST /v1/shdr is answered 404 and never reaches the ingest;
+  E6  the edge does not start with no log retention set: the retention is the operator's, and the file holds no default
+      (the reference run only).
 
 Two ways to run it:
 
@@ -28,8 +31,9 @@ Two ways to run it:
       --log FILE [--log FILE ...] [--client-address ADDR ...]
       A deployment's own edge, run as root on the edge host by whoever deploys it (NP-MAN-OPS-001 §10.3). The client
       certificate is a gateway's; the logs are the edge's access and runtime logs; the client address is the one the edge
-      sees this host connect from (every address of this host when not given). E1, E3 and E5 run against the deployment;
-      E2 cannot (its ingest is not watched) and E4 is not provoked (the ingest is not stopped). The edge need not be Caddy:
+      sees this host connect from (every address of this host when not given). E1, E3 and E5 run against the deployment
+      (E3 as: no line of any log read names the upload's path, and one names the other path's); E2 cannot (its ingest is not
+      watched), E4 is not provoked (the ingest is not stopped) and E6 is the deployment's own configuration. The edge need not be Caddy:
       the probe is an ordinary client, and the logs are searched as text (a line in a JSON format is also checked field by
       field). The probe is posted to the real
       ingest under a random token that is on no live-token list, so the ingest refuses it and stores nothing (REQ-SHDR-16).
@@ -38,10 +42,10 @@ CI-Kind: gate
 CI-Self-Test: python3 ci/test_fleet_edge_live.py --self-test
 CI-Self-Test-Reads-Tree: each mutant is the real reference Caddyfile broken in one way, run in the real Caddy image, so the file and the image are the base the mutants run on
 CI-Scan-Probe: external — needs docker and the Caddy image
-CI-Scans: the reference fleet ingest edge, running: the handshake admits only a gateway, the ingest gets the token and no address, the access and runtime logs hold no token and no address, other paths answered 404 (E1-E5)
+CI-Scans: the reference fleet ingest edge, running: the handshake admits only a gateway, the ingest gets the token and no address, an upload leaves no access-log line, the access and runtime logs hold no token and no address, other paths answered 404, no retention default (E1-E6)
 CI-Scan-Paths: infra/fleet/Caddyfile
 """
-# @verifies-file REQ-SHDR-06#a,b REQ-SHDR-07#j
+# @verifies-file REQ-SHDR-06#a,b,c REQ-SHDR-07#j
 import argparse
 import http.client
 import http.server
@@ -161,11 +165,16 @@ def handshake_findings(edge, certs, stranger):
     return out
 
 
-def log_findings(name, text, token, client_addresses, want_line):
-    """E3/E4 on one log's text. `want_line` is the positive control: a line this log must hold, or the check proves nothing."""
+def log_findings(name, text, token, client_addresses, want_line, forbid_line=None):
+    """E3/E4 on one log's text. `want_line` is the positive control: a line this log must hold, or the check proves nothing.
+    `forbid_line` is a line it must not hold (an upload's, in the access log)."""
     out = []
     if want_line and not re.search(want_line, text):
         out.append(f"{name} recorded nothing for the probe (expected a line matching {want_line!r}), so its silence proves nothing")
+    if forbid_line:
+        hit = next((l for l in text.splitlines() if re.search(forbid_line, l)), None)
+        if hit is not None:
+            out.append(f"{name} has a line for an upload: {hit[:200]}")
     if token in text:
         out.append(f"{name} holds the device token")
     if PROBE_ADDRESS in text:
@@ -228,7 +237,8 @@ class Reference:
         # be read here without root; `docker cp` cannot read a tmpfs.
         self.logs = pathlib.Path(tempfile.mkdtemp(prefix="np-edge-logs-"))
         env = {"FLEET_HOST": "localhost:8443", "FLEET_UPSTREAM": f"host.docker.internal:{self.ingest_port}",
-               "FLEET_TLS_CERT": "/tls/edge.crt", "FLEET_TLS_KEY": "/tls/edge.key", "FLEET_CLIENT_CA": "/tls/gateway-ca.crt"}
+               "FLEET_TLS_CERT": "/tls/edge.crt", "FLEET_TLS_KEY": "/tls/edge.key", "FLEET_CLIENT_CA": "/tls/gateway-ca.crt",
+               "FLEET_LOG_KEEP": "72h"}
         self.id = run("docker", "run", "-d", "--pull=never", "-p", "127.0.0.1::8443", "--user", f"{os.getuid()}:{os.getgid()}",
                       "--add-host", "host.docker.internal:host-gateway", "--tmpfs", "/data", "--tmpfs", "/config",
                       "-v", f"{self.logs}:/var/log/caddy", *[a for k, v in env.items() for a in ("-e", f"{k}={v}")],
@@ -311,14 +321,37 @@ def reference_problems(caddyfile, certs):
                 out.append(f"E4 a request with the ingest down was answered {failed}, not an error, so no error was logged")
             time.sleep(1)
             addresses = ref.client_addresses()
-            out += [f"E3 {p}" for p in log_findings("the access log", ref.log(LOGS[0]), token, addresses, r'"uri":\s*"/v1/shdr"')]
+            # The other path's line is the positive control; neither upload (E2's, which the ingest answered, nor E4's, which it
+            # did not) may leave one.
+            out += [f"E3 {p}" for p in log_findings("the access log", ref.log(LOGS[0]), token, addresses,
+                                                    r'"uri":\s*"/v1/other"', r'"uri":\s*"/v1/shdr"')]
             out += [f"E4 {p}" for p in log_findings("the runtime log", ref.log(LOGS[1]), token, [], r'"level":\s*"error"')]
     finally:
         try:
             ingest.stop()
         except Exception:
             pass
-    return out
+    return out + retention_findings(caddyfile)
+
+
+def retention_findings(caddyfile):
+    """E6: Caddy refuses the file when FLEET_LOG_KEEP is unset, so no deployment runs on a retention it did not choose."""
+    d = pathlib.Path(tempfile.mkdtemp(prefix="np-edge-nokeep-"))
+    try:
+        (d / "c.crt").write_text("")
+        env = {"FLEET_HOST": "localhost:8443", "FLEET_UPSTREAM": "ingest:8080", "FLEET_TLS_CERT": "/c/c.crt",
+               "FLEET_TLS_KEY": "/c/c.crt", "FLEET_CLIENT_CA": "/c/c.crt"}
+        r = run("docker", "run", "--rm", "--pull=never", "--user", f"{os.getuid()}:{os.getgid()}", "--tmpfs", "/data",
+                "--tmpfs", "/config", *[a for k, v in env.items() for a in ("-e", f"{k}={v}")], "-v", f"{d}:/c:ro",
+                "-v", f"{caddyfile}:/etc/caddy/Caddyfile:ro", IMAGE, "caddy", "adapt", "--config", "/etc/caddy/Caddyfile",
+                "--adapter", "caddyfile", check=False)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+    if r.returncode == 0:
+        return ["E6 the file adapts with no log retention set, so a deployment can run on a retention it did not choose"]
+    if "roll_keep_for" not in r.stderr + r.stdout:
+        return [f"E6 the file was refused for another reason, so the check proves nothing: {(r.stderr or r.stdout)[-300:]}"]
+    return []
 
 
 # ── A deployment's own edge ───────────────────────────────────────────────────
@@ -345,6 +378,8 @@ def deployed_problems(args):
     time.sleep(1)
     text = ""
     for p in args.log:
+        if not os.path.exists(p):
+            continue  # a log the edge never wrote: the positive control below then fails
         with open(p, errors="replace") as f:
             f.seek(min(sizes[p], os.path.getsize(p)))
             text += f.read()
@@ -352,7 +387,7 @@ def deployed_problems(args):
     # container bridge it is neither, so give it; the field check below holds either way).
     seen = set(args.client_address) or {a[4][0] for a in socket.getaddrinfo(socket.gethostname(), None)} | {"127.0.0.1", "::1"}
     # Any server's access log names the path, whatever its format: the edge need not be Caddy (NP-INFRA-001 §3.4 item 2).
-    out += [f"E3 {p}" for p in log_findings("the log text read", text, token, sorted(seen), r"/v1/shdr")]
+    out += [f"E3 {p}" for p in log_findings("the log text read", text, token, sorted(seen), r"/v1/other", r"/v1/shdr")]
     print(f"probe posted under token {token[:8]}…, answered {status} (a real ingest refuses a token on no live-token list and "
           "stores nothing)")
     return out
@@ -361,7 +396,7 @@ def deployed_problems(args):
 # ── The gate and its self-test ────────────────────────────────────────────────
 
 def test_the_reference_edge_keeps_no_address_and_admits_only_a_gateway():
-    """E1-E5 on the real file in the real image, as a unit the requirement trace can count."""
+    """E1-E6 on the real file in the real image, as a unit the requirement trace can count."""
     with tempfile.TemporaryDirectory() as d:
         assert reference_problems(CADDYFILE, make_certs(pathlib.Path(d))) == []
 
@@ -385,8 +420,11 @@ def mutants(text):
         ("E3", "access log keeps the address", once("\t\t\t\trequest>remote_ip delete\n", "", access)),
         ("E4", "runtime log keeps the headers", once("\t\t\t\trequest>headers delete\n", "")),
         ("E4", "runtime log keeps the address", once("\t\t\t\trequest>remote_ip delete\n", "")),
+        ("E3", "an upload logged", once("\t\tlog_skip\n", "", site)),
+        ("E3", "every request skipped", once("\thandle {\n\t\trespond 404\n", "\thandle {\n\t\tlog_skip\n\t\trespond 404\n", site)),
         ("E5", "every path passed on", once("\thandle {\n\t\trespond 404\n\t}\n",
                                             "\thandle {\n\t\treverse_proxy {$FLEET_UPSTREAM}\n\t}\n", site)),
+        ("E6", "a retention default", text.replace("roll_keep_for {$FLEET_LOG_KEEP}", "roll_keep_for {$FLEET_LOG_KEEP:72h}")),
     ]
 
 
@@ -465,7 +503,7 @@ def main():
         found = reference_problems(CADDYFILE, make_certs(pathlib.Path(d)))
     for p in found:
         print(f"FAIL  {p}")
-    print(f"\nFleet ingest edge, live (E1-E5): {'PASS' if not found else 'FAIL'}")
+    print(f"\nFleet ingest edge, live (E1-E6): {'PASS' if not found else 'FAIL'}")
     return 1 if found else 0
 
 

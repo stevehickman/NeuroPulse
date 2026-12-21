@@ -111,6 +111,21 @@ pub struct Written {
     pub longest_statement: Duration,
 }
 
+/// The text an upload is staged and loaded as: its rows, each filed under the header's token. None when the rows are not a
+/// table map. Its length, padded to [`keys::PAD_TO`], is what a staged row shows (`REQ-SHDR-14` (e)).
+pub fn staged_text(rows: &mut Value, token: &str) -> Option<String> {
+    let tables = rows.as_object_mut()?;
+    let tagged = Value::String(format!("\\x{token}"));
+    for list in tables.values_mut() {
+        for row in list.as_array_mut().into_iter().flatten() {
+            if let Some(o) = row.as_object_mut() {
+                o.insert("warranty_token".into(), tagged.clone());
+            }
+        }
+    }
+    Some(rows.to_string())
+}
+
 fn token_ok(t: &str) -> bool {
     t.len() == 64 && t.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
@@ -201,19 +216,10 @@ impl Ingest {
                 return 503;
             }
         };
-        let Some(tables) = rows.as_object_mut() else {
+        let Some(text) = staged_text(&mut rows, token) else {
             self.counters.refused.fetch_add(1, Ordering::Relaxed);
             return 400;
         };
-        let tagged = Value::String(format!("\\x{token}"));
-        for list in tables.values_mut() {
-            for row in list.as_array_mut().into_iter().flatten() {
-                if let Some(o) = row.as_object_mut() {
-                    o.insert("warranty_token".into(), tagged.clone());
-                }
-            }
-        }
-        let text = rows.to_string();
 
         let mut guard = self.conn.lock().unwrap();
         if guard.as_ref().map_or(true, Pg::is_broken) {

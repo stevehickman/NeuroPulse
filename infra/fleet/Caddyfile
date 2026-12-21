@@ -3,8 +3,8 @@
 # privacy review Finding 6. The fleet endpoint receives a permanent 256-bit device token (X-NP-Device-Token) over a
 # connection whose source address the server sees. A log that holds both lets whoever reads it place a device on a household,
 # clinic or employer network, which is the link CLAUDE.md §5.1 says SHDR never has (SHDR is linked to the device, never to a
-# place or a person). So the edge keeps neither the address nor the token in any log, passes neither on, and keeps what it does
-# log for a short time.
+# place or a person). So the edge keeps neither the address nor the token in any log, passes neither on, writes no line for
+# an upload, and keeps what it does log only as long as the operator has chosen and recorded.
 #
 # The address still reaches this proxy (TCP needs it). The rule is that it is written nowhere and handed on to nothing: the
 # access log below drops it and every request header, the upstream never gets it (header_up), and error logs, which Caddy
@@ -14,11 +14,22 @@
 # 2026-11-26; REQ-SHDR-07 (j)): the record and its permanent token never cross the internal network in the clear, and a client
 # without a certificate the fleet's internal CA issued to a gateway is refused at the handshake, before any request is read.
 #
+# An upload leaves no line in the access log (log_skip on the ingest route, OI-FLEET-01 (f), the user 2026-12-21): a line
+# per upload kept its arrival time and its size, which follows the record's length, the order and length the monthly batch
+# and the padding hide (REQ-SHDR-14, REQ-SHDR-07 (b)). Every other request is still logged, because a request to another
+# path comes only from a holder of a gateway certificate probing the edge, which is what an access log is kept to show; a
+# failed upload is still in the runtime log as an error.
+#
+# How long the logs are kept is the operator's choice, made for each deployment and recorded with its reason
+# (FLEET_LOG_KEEP, a duration Caddy rounds up to whole days; NP-MAN-OPS-001 §10). There is no default: Caddy refuses this
+# file with it unset.
+#
 # Run, with FLEET_HOST set (a parse-time {$VAR}, because a site address cannot use the runtime {env.VAR}), the edge's own
-# certificate and key (issued by the internal CA for FLEET_HOST), and the CA that issues gateway client certificates.
+# certificate and key (issued by the internal CA for FLEET_HOST), the CA that issues gateway client certificates, and the
+# retention.
 #   FLEET_HOST=fleet.neurone.internal FLEET_UPSTREAM=ingest:8080 \
 #   FLEET_TLS_CERT=/etc/np/fleet.crt FLEET_TLS_KEY=/etc/np/fleet.key FLEET_CLIENT_CA=/etc/np/gateway-ca.crt \
-#   caddy run --config infra/fleet/Caddyfile
+#   FLEET_LOG_KEEP=72h caddy run --config infra/fleet/Caddyfile
 #
 # Check it: python3 ci/test_fleet_ingest_config.py   (CI: fleet-infra-ci.yml)
 
@@ -29,7 +40,7 @@
 			# Rolled at 1 MiB as well as by age: roll_keep_for deletes rolled files only, so without a size the active file
 			# would keep every line until Caddy's default 100 MiB (OI-FLEET-01 (f), privacy review of infra/ Finding I4).
 			roll_size 1MiB
-			roll_keep_for 72h
+			roll_keep_for {$FLEET_LOG_KEEP}
 		}
 		format filter {
 			wrap json
@@ -59,6 +70,8 @@
 	# Only the SHDR ingest route is served.
 	@ingest path /v1/shdr
 	handle @ingest {
+		# No access-log line for an upload (above; ci/test_fleet_ingest_config.py F7, ci/test_fleet_edge_live.py E3).
+		log_skip
 		reverse_proxy {$FLEET_UPSTREAM} {
 			# Do not hand the client's address to the ingest service: it would write it beside the token. Caddy forwards every
 			# header it does not set itself, so each header a proxy on the way can put the address in is removed
@@ -80,11 +93,11 @@
 
 	log {
 		output file /var/log/caddy/access.log {
-			# Short retention for what is logged at all (the figure is provisional: OI-FLEET-01, UC-095). The active file is
-			# rolled at 1 MiB, the smallest size Caddy rolls at (it counts whole megabytes), so it holds at most that much; how
-			# old its oldest line is then depends on how busy the edge is, not on a figure (UC-335).
+			# The operator's retention (above). The active file is rolled at 1 MiB, the smallest size Caddy rolls at (it counts
+			# whole megabytes), so it holds at most that much; how old its oldest line is then depends on how busy the edge is,
+			# not on a figure (UC-335).
 			roll_size 1MiB
-			roll_keep_for 72h
+			roll_keep_for {$FLEET_LOG_KEEP}
 		}
 		format filter {
 			wrap json

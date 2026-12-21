@@ -35,7 +35,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CADDYFILE = ROOT / "infra" / "warranty" / "Caddyfile"
 
-MAX_KEEP_HOURS = 168  # one week: the same ceiling as the fleet edge's check, not a derived figure (UC-095)
+MAX_KEEP_HOURS = 168  # one week: the ceiling the fleet edge's check held until its retention became the operator's (OI-FLEET-01 (f)); not a derived figure (UC-095)
 MAX_ROLL_MIB = 1  # the smallest size Caddy rolls a log at, as the fleet edge's check (UC-335)
 MUST_DELETE = ("request>remote_ip", "request>remote_port", "request>client_ip", "request>headers")
 CLIENT_ADDRESS_HEADERS = (

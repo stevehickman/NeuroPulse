@@ -76,7 +76,8 @@
 
 	log {
 		output file /var/log/caddy/registry-access.log {
-			# Short retention for what is logged at all (the figure is provisional: UC-095, as the fleet edge's). The active
+			# Short retention for what is logged at all (the figure is provisional: UC-095; the fleet edge's former figure, whose own
+			# retention is now the operator's, OI-FLEET-01 (f)). The active
 			# file is rolled at 1 MiB, the smallest size Caddy rolls at, so it holds at most that much (UC-335).
 			roll_size 1MiB
 			roll_keep_for 72h
