@@ -4,9 +4,9 @@
 
 **Document:** NP-REG-UPG-001
 
-**Revision:** 18
+**Revision:** 19
 
-**Date:** 2026-12-20
+**Date:** 2026-12-21
 
 **Status:** DRAFT — **§7 DECIDED 2026-09-23 by the principal: (a) new unit, with module carry-over** (§7.0). §2–§6 are the Rev 1 analysis, unchanged except §6.6's question list. §7.4–§7.6 apply the decision. `OI-TACSDRV-06` is **CLOSED**.
 
@@ -744,7 +744,7 @@ of the first floor record in step 6 (the record format and the store are built, 
 `np_rollback_rpmb_encode()`); the station, fixture and authorisation that let a unit enter the step; and secure boot and
 the debug-port lock (`OI-SEC-02`).
 
-> **Rev {NP-REG-UPG-001 to} ({date}).** **The key derivation's construction is built and host-tested** (`REQ-RPMBK-07`). The
+> **Rev 19 (2026-12-21).** **The key derivation's construction is built and host-tested** (`REQ-RPMBK-07`). The
 > principal answered the key-source brief on 2026-12-20 (`docs/human-input/oi-priv-32-rpmb-key-source.md` §8): Q1 A, and Q3
 > puts the derivation in `no_std` Rust beside the RPMB MAC. It is NIST SP 800-108r1 §4.1 counter mode with CMAC-AES-128 as
 > the PRF, in `common/npps-boot` (`src/kdf.rs`), with the AES block supplied by the caller. On the device that is the DCP call
@@ -837,3 +837,4 @@ the debug-port lock (`OI-SEC-02`).
 | 16 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 17 | 2026-12-20 | NeurOne Firmware Engineering | **§7.10: the principal's answers to the key-source brief recorded in a callout (Q1 A, Q2 (b) now and (a) later, Q3 follows OI-SW02-01, answered B in PR #1427; bootloader-only floor); the not-built list is split into what is decided and what is still open, and the Q2 sentence names the station first; the key source is still not built (OI-PRIV-32 (NP-PRIV-ANALYSIS-004)).** |
 | 18 | 2026-12-20 | NeurOne Firmware Engineering | **§7.10: Q3 (C or Rust for the key derivation) follows OI-SW02-01, which is answered: the RPMB MAC is no_std Rust from common/npps-boot (the principal, 2026-12-10).** |
+| 19 | 2026-12-21 | NeurOne Firmware Engineering | **§7.10: REQ-RPMBK-07 added, the RPMB key derivation's construction (NIST SP 800-108r1 §4.1 counter mode, CMAC-AES-128 PRF keyed by the fused SW_GP2 secret in the DCP, fixed input "NeurOne.RPMB.1" ‖ 0x00 ‖ CID with PRV and CRC zeroed ‖ [256]_32, a blank CID refused, every error wiping the key), built in common/npps-boot and checked against RFC 4493, NIST CAVP and an independent implementation; a callout records the principal's 2026-12-20 answer it follows. np_rpmb_key_get stays the failing stub (OI-PRIV-32 (NP-PRIV-ANALYSIS-004)).** |
