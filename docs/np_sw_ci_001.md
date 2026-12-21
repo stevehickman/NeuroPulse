@@ -4370,7 +4370,8 @@ it for this workflow alone, and the condition that keeps it safe, are §6.23.
    turn on 2-Step Verification, and create an app password (Google Account → Security → App passwords). In the
    repository, Settings → Secrets and variables → Actions → New repository secret, add:
    `NP_ALERT_SMTP_USER` (the sending address), `NP_ALERT_SMTP_PASSWORD` (the app password), `NP_ALERT_TO` (the
-   owner's address). `NP_ALERT_SMTP_URL` is optional; unset, it is `smtp://smtp.gmail.com:587`.
+   owner's address). `NP_ALERT_SMTP_URL` is optional; unset, it is `smtp://smtp.gmail.com:587`. Enter the app
+   password as its 16 letters, without the spaces Google shows between its groups of four (§6.20.6).
 3. **A mail rule.** Match the subject `[NEURONE MAIN RED]`, or the sending address. Apple Mail: Mail → Settings →
    Rules → Add Rule, *Subject contains* `[NEURONE MAIN RED]`, actions *Set Color* (red), *Mark as Flagged*,
    *Play Sound*, *Send Notification*. A rule runs only on a Mac with Mail open; on an iPhone, add the sending address
@@ -4411,7 +4412,36 @@ it for this workflow alone, and the condition that keeps it safe, are §6.23.
 | 5. `--live` | One violation, `L5: strict_required_status_checks_policy is false, expected true`. **No `L2`**, so GitHub requires the new status, and **no `L3`**, so GitHub binds it to the App the other contexts are bound to: the status posted with `GITHUB_TOKEN` is attributed to GitHub Actions, which closes §6.20.4 item 5. This revision sets `status_checks.strict` to `false` in `ci/main-ruleset.json`, so the next run is expected to print `OK` |
 | 2. The sending account | **Done (the principal, reported 2026-11-25):** the mail secrets are set on the repository. ~~The sending account's secrets and the mail rule are the principal's, outside the repository~~ |
 | 3. A mail rule | **Done (the principal, reported 2026-11-25):** a rule in Apple Mail and the iPhone set-up (the sending address as a VIP, or the equivalent). ~~The mail rule is the principal's, outside the repository, and is not reported~~ |
-| 6. Observe | The first red run on `main` (one email, the status turning `failure` on pull requests behind `main`) is not yet observed |
+| 6. Observe | The first red run on `main` (one email, the status turning `failure` on pull requests behind `main`) is not yet observed. **2026-12-21:** no email has been sent; every attempt failed with `Login denied` (§6.20.6) |
+
+#### 6.20.6 No alert was ever sent: the SMTP login was refused (2026-11-25 to 2026-12-21)
+
+**What the runs show.** Every `alert` job that found a change of colour, 49 of them from the first on 2026-11-25
+(run 45637437824, `[NEURONE MAIN RED] Android CI (Gradle) failed on main`) to 2026-12-21 (run 50919669462), failed
+with `curl: (67) Login denied`: the server answered the SMTP login with a refusal. [TLS](GLOSSARY.md#tls) had been negotiated (`--ssl-reqd`
+passed) and the secrets were set (unset, the job fails with "not all set" instead). No run's log holds `sent:`; the
+183 runs between #1008 and 2026-11-25 found no change of colour. So no alert email has been sent since §6.20 was
+applied, and step 6 of §6.20.3 has never been observable.
+
+**The likely cause.** `main-health.ts` wrote the login to a netrc file as `machine <host> login <user> password
+<pass>`, unquoted. curl splits a netrc line at whitespace, and Google shows an app password as four groups of four
+letters with spaces between them. Measured with curl 8.5.0, the version on `ubuntu-latest`, against a local server
+that prints the credentials it receives: the unquoted line `password abcd efgh ijkl mnop` sends `abcd`; the quoted
+line sends `abcd efgh ijkl mnop`. The secret cannot be read back, so whether it holds spaces is not known. A wrong
+address in `NP_ALERT_SMTP_USER`, an app password revoked (Google revokes them when the account password changes or
+2-Step Verification is turned off), or the account password in place of an app password would fail the same way.
+
+**What this revision changes.** `main-health.ts` writes each netrc token quoted, with `\` and `"` escaped and tab,
+carriage return and newline written as escapes (`netrcLine`, `netrcToken`; curl reads quoted tokens from 7.84). A
+password with spaces now reaches the server as stored, and a newline in a secret can no longer start a second netrc
+entry. Three self-test cases hold the format, and a round trip through curl 8.5.0 delivered `abcd efgh ijkl mnop`,
+a password holding `"`, `\` and a tab, and a plain 16-letter password unchanged. Step 2 of §6.20.3 now says to enter
+the app password without its spaces, so the fix does not depend on Gmail accepting them.
+
+**Still open.** Whether this was the cause is shown only by the next change of colour on `main`, because the
+`alert` job runs only on one: a run that ends `sent:` closes it. If it still ends `Login denied`, the principal
+re-creates the app password and enters it again in `NP_ALERT_SMTP_PASSWORD` (step 2), and checks that
+`NP_ALERT_SMTP_USER` is the full sending address.
 
 ### 6.21 The five ruleset questions are answered (2026-11-24, `OI-SWCI-54`)
 
