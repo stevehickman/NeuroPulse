@@ -9,7 +9,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (22)
+## Not yet answered (23)
 
 - [ ] **`OI-CHARGE-06`**, the DC [charge ceiling](../../GLOSSARY.md#charge-ceiling): [oi-charge-06-dc-charge-ceiling.md](../oi-charge-06-dc-charge-ceiling.md). *SENT 2026-12-08 to Regulatory, with Clinical for Q2 (GitHub #386); the reviewers are not named yet.*
   - **Asked of you:** the [T2](../../GLOSSARY.md#t2) question, Q2: does the 150 mC/cm² ceiling apply to T2, in particular to [HD-tDCS](../../GLOSSARY.md#hd-tdcs) (it does not fit the 3.5 mm electrode as declared)?
@@ -74,6 +74,9 @@ from each request's status line and the rulings recorded in it. Not a
 - [ ] **`OI-HEXTILE-06`** and **`OI-PWR-07`**, socket population and a whole-vault low-irradiance mode: [oi-hextile-06-socket-population.md](../oi-hextile-06-socket-population.md). *DRAFT, not sent; recommends deciding Q2 before Q1 (GitHub #1413). It sets no cost or price figure.* Added 2026-12-11, after the snapshot.
   - **Asked of you (with Product):** Q2, whether a whole-vault low-irradiance mode is a named non-dose feature (coverage, comfort or maintenance), never a dose claim.
   - **Lead:** the principal.
+- [ ] **`OI-ACC-12`** (C1 to C11), what Clinical sets in the pad tolerability study protocol: [oi-acc-12-study-clinical-items.md](../oi-acc-12-study-clinical-items.md). *SENT 2026-12-21 to Clinical on GitHub #31; the reviewer is not named yet.* Added 2026-12-21, after the snapshot.
+  - **Asked of you:** each of C1 to C11 in `NP-CLIN-VIBPAD-001` §16 (n, pass criteria, site, cost, instruments, age range and exclusion windows, stopping thresholds, schedule, analysis parameters, sides and control frequency, masking), or acceptance of the draft's proposal, with its source.
+  - **With:** Safety on C7. C3 waits on Regulatory's Q-R1 Q3; C12 to C18 are `OI-ACC-14`, listed separately.
 
 ## Partly answered: what is left for you (4)
 
