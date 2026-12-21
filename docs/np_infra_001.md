@@ -186,8 +186,16 @@ The principal ruled on 2026-11-29 that linking SHDR to the warranty owner is all
 1. **The registry's edge.** The app registers and ends a registration by [HTTPS](GLOSSARY.md#https) (TLS 1.3) to a registry service in the
    warranty project, its certificate pinned in the apps as §3.5 pins the relay's. Its edge writes **no client address and
    no request header** in any log, for the same reason §3.3a (1) gives: the address beside a token, or beside a name, adds
-   a network location nothing needs. It is not routed through the relay and gateway of §3.3b, which serve the fleet only,
-   and it shares no host, project or role with the fleet (`NP-FW-EMMC-002` §A.5 as reworded).
+   a network location nothing needs. **A request to the registry's routes writes no access-log line, and how long the edge
+   keeps its logs is the operator's choice for each deployment, recorded with its reason** (Rev {NP-INFRA-001 to},
+   `REGISTRY_LOG_KEEP`, no default; `OI-FLEET-01` (f), the user 2026-12-21, as the fleet edge's in §3.3a item 3): a line per
+   request kept when a person registered, ended a registration or followed an end link. Every other request is still logged.
+   Two things differ from the fleet edge. A failed request to those routes leaves no line either, because the edge's
+   `handle_errors` handles it and Caddy writes no error it has handled (shown with Caddy 2.8.4). And this edge is public, so a
+   client hammering the registry's routes leaves nothing at the edge; the service counts refused, silent and failed requests
+   in memory, and nothing reads those counts yet. The former 72 hours and one-week ceiling are retired (`UC-095`). It is not
+   routed through the relay and gateway of §3.3b, which serve the fleet only, and it shares no host, project or role with
+   the fleet (`NP-FW-EMMC-002` §A.5 as reworded).
 2. **The live-token list.** Ending a registration must stop the helmet's reports from every install, not only the owner's
    (`OI-PRIV-101`; `REQ-SHDR-08` is per install). The registry therefore publishes the set of tokens whose registration is
    live (neither ended nor transferred), one way, to the ingest. It carries tokens only, never a name, email, address,
