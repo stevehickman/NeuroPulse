@@ -44,6 +44,7 @@ pub mod reset_blob;
 pub mod resolve;
 pub mod qr;
 pub mod rpmb_provision;
+pub mod salt_card;
 pub mod secret_io;
 pub mod sigv4;
 pub mod serialize;
