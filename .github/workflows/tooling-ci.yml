@@ -1505,9 +1505,17 @@ jobs:
     runs-on: ubuntu-latest
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.unjustified != 'false' }}
+    # `pull-requests: read` lets check-unjustified-register --open-prs list the open pull requests and read their
+    # changes to the register. Job-level `permissions:` replaces the workflow's, so contents is restated.
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # --open-prs compares the register with the pull request's base, HEAD^1 on the merge checkout.
+          fetch-depth: 2
       - name: Trace the files this job reads (traced dispatch only, §6.22.9)
         if: ${{ inputs.trace_reads }}
         uses: ./.github/actions/trace-reads
@@ -1525,7 +1533,18 @@ jobs:
       # A list of unjustified choices kept by reading goes stale exactly when a
       # new PROVISIONAL constant lands without a row. This makes that fail.
       - name: Every PROVISIONAL / PLACEHOLDER marker is named, and every cited ID and path exists
+        if: ${{ github.event_name != 'pull_request' }}
         run: bun scripts/check-unjustified-register.ts
+
+      # The register's own check cannot see a pull request that has not merged: on 2026-12-20 open #1495 and #1499
+      # both added UC-418, and whichever merges second leaves two rows with one ID. On a pull request the same step
+      # also reads every other open pull request's change to the register, and fails when one adds a UC ID this one
+      # adds (R6). It fails (exit 2) if GitHub cannot be read.
+      - name: Every PROVISIONAL / PLACEHOLDER marker is named, every cited ID and path exists, and no open pull request adds a UC ID this one adds
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/check-unjustified-register.ts --open-prs
 
   req-trace:
     name: every test names the requirement it verifies (scripts/req-trace.ts)

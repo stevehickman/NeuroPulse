@@ -31,7 +31,7 @@ Seven columns in every table below.
 
 | Column | Holds |
 |---|---|
-| **ID** | `UC-nnn`. Never reused and never renumbered. A retired row keeps its ID. |
+| **ID** | `UC-nnn`. Never reused and never renumbered. A retired row keeps its ID. A new row takes the next number free on `main` and in every open pull request: on a pull request the gate fails when another open one adds the same ID (`--open-prs`, R6). |
 | **Choice** | The value or assumption, in a few words. The figure is quoted only where the owning document quotes it. |
 | **Lives in** | The artifact that carries it: a code path, a document and section, or both. Code is named by file, not line, because lines drift. |
 | **Class** | One of the six below. A row exists only while the choice has no external citation. |
