@@ -56,6 +56,7 @@ np_bootloader_mem_tests 139
 np_bootloader_rollback_tests 1458
 np_bootloader_ota_app_tests 1054
 np_bootloader_rpmb_tests 498
+np_bootloader_rpmb_kdf_tests 120  # measured 125 with the local gcc 13 on 2026-12-20; 5 below until the CI runner measures it
 np_cfg_store_tests 2816
 np_chan_decl_tests 209
 np_consumables_tests 346

@@ -1,0 +1,16 @@
+## DHF
+author: NeurOne Firmware Engineering
+text: **{NP-REG-UPG-001 from → to}, {NP-SW-001 from → to}, {NP-SOUP-RUST-001 from → to}: OI-PRIV-32 (NP-PRIV-ANALYSIS-004) the RPMB key derivation's construction is built and host-tested (REQ-RPMBK-07: NIST SP 800-108r1 counter mode with CMAC-AES-128 in no_std Rust, common/npps-boot, the AES block the caller's); the bootloader's two SHA-256 implementations are pinned to each other (REQ-SW02-23); the device's key source stays the failing stub.**
+## NP-REG-UPG-001
+author: NeurOne Firmware Engineering
+text: **§7.10: REQ-RPMBK-07 added, the RPMB key derivation's construction (NIST SP 800-108r1 §4.1 counter mode, CMAC-AES-128 PRF keyed by the fused SW_GP2 secret in the DCP, fixed input "NeurOne.RPMB.1" ‖ 0x00 ‖ CID with PRV and CRC zeroed ‖ [256]_32, a blank CID refused, every error wiping the key), built in common/npps-boot and checked against RFC 4493, NIST CAVP and an independent implementation; a callout records the principal's 2026-12-20 answer it follows. np_rpmb_key_get stays the failing stub (OI-PRIV-32 (NP-PRIV-ANALYSIS-004)).**
+## NP-SW-001
+author: NeurOne Firmware Engineering
+text: **§5.2.2: REQ-SW02-23 added, the bootloader's C SHA-256 and the shared core's Rust SHA-256 agree on FIPS 180-2's examples and every length 0 to 300 while both exist (OI-SW02-01 §6, OI-SW02-04). §9.4: the Rust row adds the RPMB key derivation (cmac, dbl) and the measured size, 43,160 of 49,152 bytes.**
+## NP-SOUP-RUST-001
+author: NeurOne Software Engineering
+text: **§2b: the RPMB key derivation (REQ-RPMBK-07) joins neurone-npps-boot and adds cmac 0.7.2 and dbl 0.3.2 (MIT OR Apache-2.0, default features off); the vectors it is checked against and the size it adds; the RustSec/OSV scan of the two is left to the dependency-scan workflow. §5: the two crates join the inventory.**
+## OPEN OI-SW02-04
+after: cb63a1b8a362fa49 1
+before: 45469c0c5addecfb 1
+text: - [ ] **`OI-SW02-04` (raised 2026-12-20, from `OI-SW02-01`; `CLAUDE.md` §22; `firmware/bootloader/src/np_signature.c` (`np_sha256()`), `firmware/crypto/vendor/monocypher/`; `REQ-SW02-23`; GitHub #960) — when the bootloader's C SHA-256 and its vendored Monocypher Ed25519 move to Rust.** The principal's answer to `OI-SW02-01` (2026-12-20, option B; `docs/human-input/oi-sw02-01-rpmb-mac-in-the-bootloader.md` §6) put the RPMB MAC in `no_std` Rust from the shared core and left this open: the bootloader still hashes every firmware image with its own C SHA-256 and verifies the signature with Monocypher 4.0.2, both cryptographic code in C written before §22 and neither a recorded exception. Until they move, the bootloader holds two SHA-256 implementations, pinned to each other by `REQ-SW02-23` (`np_bootloader_rpmb_kdf_tests`: FIPS 180-2's examples and every length from 0 to 300 bytes). **Decision owed (the principal):** move both to the shared core's `no_std` Rust (the image hash and Ed25519 verify through `ed25519-dalek` or a `no_std` equivalent, each checked against RFC 8032 and the existing small-order vectors, with the size measured against the 48 KiB bootloader budget, which had 5,992 bytes left after the MAC on 2026-12-20), or record both as `CLAUDE.md` §22 exceptions with a revisit trigger. Owner: Firmware; the principal for the decision.

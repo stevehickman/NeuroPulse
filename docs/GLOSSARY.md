@@ -442,6 +442,12 @@ Forms: none (`CI` also means confidence interval in the clinical documents, and 
 
 Forms: `CLDR` · Source: [Unicode CLDR](https://cldr.unicode.org/)
 
+### CMAC
+
+**Cipher-based Message Authentication Code.** A MAC built on a block cipher, specified by NIST SP 800-38B and, for AES-128, by RFC 4493. NeurOne uses CMAC over AES-128 as the pseudorandom function of the bootloader's RPMB key derivation, because the DCP, the only engine that can use the fused secret, is an AES-128 engine.
+
+Forms: `CMAC` · Source: [NIST SP 800-38B](https://doi.org/10.6028/NIST.SP.800-38B) ([entry](#nist-sp-800-38b))
+
 ### CMake
 
 **CMake.** A cross-platform build-system generator for C and C++ projects. NeurOne's firmware, including the safety MCU's separate project with its own toolchain file, and its host tests are built with CMake.
@@ -3912,6 +3918,12 @@ Forms: `H.870` · Source: [ITU-T H.870](https://www.itu.int/rec/T-REC-H.870)
 
 Forms: `NIOSH 98-126`, `NIOSH Pub. 98-126` · Source: [NIOSH 98-126](https://www.cdc.gov/niosh/publications/numbered/98-126.html)
 
+### NIST SP 800-38B
+
+**NIST SP 800-38B, Recommendation for Block Cipher Modes of Operation: the CMAC Mode for Authentication.** The NIST specification of CMAC. NeurOne documents cite it for the PRF of the RPMB key derivation.
+
+Forms: `NIST SP 800-38B`, `SP 800-38B` · Source: [NIST SP 800-38B](https://doi.org/10.6028/NIST.SP.800-38B)
+
 ### NIST SP 800-38D
 
 **NIST SP 800-38D, Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC.** The NIST specification of AES-GCM, including its limits on nonce reuse under one key. NeurOne documents cite it for how many seals one key may make in the apps' AES-GCM storage.
@@ -3959,6 +3971,12 @@ Forms: `SP 800-90A` · Source: [NIST SP 800-90A Rev. 1](https://csrc.nist.gov/pu
 **NIST SP 800-90B, Recommendation for the Entropy Sources Used for Random Bit Generation.** NIST's requirements and health tests for entropy sources. NeurOne draws the warranty token and other secrets from the i.MX RT1062 TRNG with SP 800-90B health tests.
 
 Forms: `NIST SP 800-90B`, `SP 800-90B` · Source: [NIST SP 800-90B](https://csrc.nist.gov/pubs/sp/800/90/b/final)
+
+### NIST SP 800-108
+
+**NIST SP 800-108 Rev. 1, Recommendation for Key Derivation Using Pseudorandom Functions.** The NIST key-derivation functions built on HMAC, CMAC or KMAC, in counter, feedback and double-pipeline modes. NeurOne derives each helmet's RPMB key with its §4.1 counter mode over CMAC-AES-128.
+
+Forms: `NIST SP 800-108`, `SP 800-108`, `SP 800-108r1` · Source: [NIST SP 800-108r1-upd1](https://doi.org/10.6028/NIST.SP.800-108r1-upd1)
 
 ### NIST SP 800-121
 
@@ -4061,6 +4079,12 @@ Forms: `RFC 4231` · Source: [RFC 4231](https://www.rfc-editor.org/rfc/rfc4231.h
 **RFC 4331, Quota and Size Properties for Distributed Authoring and Versioning (DAV) Collections.** The IETF WebDAV quota properties. NeurOne's WebDAV cloud store reads its available-bytes property, which a server may omit.
 
 Forms: `RFC 4331` · Source: [RFC 4331](https://www.rfc-editor.org/rfc/rfc4331.html)
+
+### RFC 4493
+
+**RFC 4493, The AES-CMAC Algorithm.** The IETF specification of CMAC over AES-128, with test vectors the same as NIST SP 800-38B's. NeurOne checks the CMAC of the RPMB key derivation against them.
+
+Forms: `RFC 4493` · Source: [RFC 4493](https://www.rfc-editor.org/rfc/rfc4493.html)
 
 ### RFC 4918
 
