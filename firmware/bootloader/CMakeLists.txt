@@ -61,6 +61,7 @@ set(BOOTLOADER_SOURCES
     src/np_rollback_store_rpmb.c  # the floor in the RPMB (REQ-SW02-15, -16)
     src/np_trng.c                 # the TRNG and its health tests (REQ-SW02-20, OI-RESET-04)
     src/np_entropy_trng.c         # the RPMB nonce from it (OI-SW02-03)
+    src/np_dcp.c                  # DCP block and key mux for the RPMB key (REQ-RPMBK-08); not called yet
     # One seam, unbuilt, failing so the floor is unreadable and every image is
     # refused (fail closed) until it is built:
     src/np_rpmb_key_unbuilt.c     # RPMB key source: decided (option A), not built (REQ-RPMBK-01, docs/human-input/oi-priv-32-rpmb-key-source.md)
@@ -324,6 +325,12 @@ if(NP_BUILD_TESTS)
     add_executable(np_bootloader_usdhc_clock_tests tests/np_bootloader_usdhc_clock_tests.c)
     target_include_directories(np_bootloader_usdhc_clock_tests PRIVATE include)
     target_compile_options(np_bootloader_usdhc_clock_tests PRIVATE -std=c11 -Wall -Wextra -Werror -O0 -g)
+
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-08: the DCP block and key mux, the
+    # real np_dcp.c against a register model in the test (np_dcp.h).
+    add_executable(np_bootloader_dcp_tests tests/np_bootloader_dcp_tests.c src/np_dcp.c)
+    target_include_directories(np_bootloader_dcp_tests PRIVATE include)
+    target_compile_options(np_bootloader_dcp_tests PRIVATE -std=c11 -Wall -Wextra -Werror -O0 -g)
 
     # OI-RESET-04: the TRNG configuration, read and SP 800-90B health tests, pure (np_trng.h).
     add_executable(np_bootloader_trng_tests tests/np_bootloader_trng_tests.c)

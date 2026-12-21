@@ -720,6 +720,11 @@ if(NP_BUILD_TESTS)
         COMMAND np_bootloader_usdhc_clock_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-08.  The DCP block and key mux (np_dcp.h).
+    add_test(NAME np_bootloader_dcp_tests
+        COMMAND np_bootloader_dcp_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     # OI-RESET-04, REQ-SW02-20.  The TRNG: NXP's configuration, the read, and the
     # NIST SP 800-90B repetition count and adaptive proportion tests (np_trng.h).
     # Moves the Class B count 80 -> 81 and the repo total 91 -> 92.
