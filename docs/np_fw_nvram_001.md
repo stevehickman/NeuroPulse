@@ -450,7 +450,8 @@ behaviour that clause describes, and it cannot be built until the clause is made
 > `REQ-SW02-25`, NP-SW-001).** The bootloader kept its OTA records (the staged swap, and since `OI-PRIV-32` the
 > application's confirmation) as raw sectors at Config +0 and +1, under a comment that LittleFS started at sector 8. It
 > does not: those two sectors are inside block 0, one of the superblock pair, for the reason (a) gives. The records now
-> live in the tail of the firmware bank each one names (a primary and a mirror beside the bank's commit markers), where
+> live in the tail of the firmware bank each one names (a primary and a mirror below the bank's commit markers and
+> trial-failed record), where
 > the bootloader owns the sectors raw; Config is the filesystem's alone again, as D-21 requires. The mirror is now read
 > when the primary is not a valid record, and erased first.
 

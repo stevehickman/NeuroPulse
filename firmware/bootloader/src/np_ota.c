@@ -13,7 +13,8 @@
  * OTA records on-device persistence (OI-NVRAM-33):
  *   The np_ota_state_t records (the staged swap "NPOT" and the application's
  *   confirmation "NPOC") are raw sectors in the tail of the firmware bank they
- *   name, beside that bank's commit markers (np_config.h, NP_BANK_TAIL_*). They
+ *   name, below that bank's commit markers and trial-failed record
+ *   (np_bank_commit.h, NP_OTA_RECORD_LBA). They
  *   were at Config LBA +0/+1, which the Config LittleFS instance owns
  *   (EMMC-FS-01: 4,096 blocks of 4 KiB, the whole partition), so a record
  *   write and a filesystem write would have corrupted each other. The bank
@@ -38,6 +39,7 @@
 #include "np_signature.h"
 #include "np_config.h"
 #include "np_boot_handoff.h"
+#include "np_bank_commit.h"   /* NP_OTA_RECORD_LBA (OI-NVRAM-33) */
 #include <string.h>
 
 /* ── Scratch partition sector budget for OTA download ─────────────────────── */

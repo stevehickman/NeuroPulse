@@ -207,28 +207,15 @@ extern volatile uint32_t np_host_snvs_lpgpr0;
 #define NP_IMAGE_MAGIC          0x4E504657UL    /* "NPFW"                      */
 #define NP_IMAGE_HEADER_SIZE    256U            /* Aligned to 256 bytes        */
 #define NP_FW_LOAD_ADDR         NP_OCRAM_BASE   /* OCRAM load target           */
-/* ── The tail of each firmware bank: bootloader-owned raw sectors ─────────── */
-/* The last NP_BANK_TAIL_SECTORS sectors of each bank hold, from the end:     */
-/*   -1, -2  the bank's commit marker, two copies (np_bank_commit.h,          */
-/*           OI-NVRAM-32, REQ-SW02-24)                                        */
-/*   -3, -4  the bank's OTA record, primary and mirror: the staged swap that  */
-/*           targets this bank, or the confirmation of this bank's image      */
-/*           (np_ota.c; OI-NVRAM-33, REQ-SW02-25)                             */
-/* They are in the banks because the bootloader owns the banks raw, while    */
-/* Config is the Config LittleFS instance's from its first sector to its last */
-/* (EMMC-FS-01: 4,096 blocks of 4 KiB) and the partition map is locked        */
-/* (EMMC-PT-03). np_ota_write_bank() erases the whole bank, so writing a new  */
-/* image clears the old image's marker and record with it.                    */
-#define NP_BANK_TAIL_SECTORS    4UL
-#define NP_OTA_RECORD_LBA(bank_lba, copy) \
-    ((bank_lba) + NP_BANK_SIZE_LBA - 3UL - (uint32_t)(copy))
-
-/* The image follows the header sector (sector 0) and may not reach the bank's */
-/* tail (above). So at most NP_BANK_SIZE_LBA - 1 - NP_BANK_TAIL_SECTORS       */
-/* sectors (REQ-SW02-24 (e), REQ-SW02-25 (a)). (It was NP_BANK_SIZE_BYTES -    */
-/* NP_IMAGE_HEADER_SIZE until OI-NVRAM-32, which overran the bank by 256 bytes */
-/* because the image starts at sector 1, not at byte 256.)                     */
-#define NP_FW_MAX_SIZE          ((NP_BANK_SIZE_LBA - 1UL - NP_BANK_TAIL_SECTORS) * 512UL)
+/* The image follows the header sector (sector 0) and may not reach the     */
+/* bank's last six sectors: the two copies of the bank's commit marker, the  */
+/* two copies of its trial-failed record and the two copies of its OTA       */
+/* record (np_bank_commit.h, NP_BANK_RESERVED_SECTORS; OI-NVRAM-32,          */
+/* REQ-SW02-24 (e), (h); OI-NVRAM-33, REQ-SW02-25 (a)). So at most           */
+/* NP_BANK_SIZE_LBA - 7 sectors.                                             */
+/* (It was NP_BANK_SIZE_BYTES - NP_IMAGE_HEADER_SIZE, which overran the bank  */
+/* by 256 bytes because the image starts at sector 1, not at byte 256.)       */
+#define NP_FW_MAX_SIZE          ((NP_BANK_SIZE_LBA - 7UL) * 512UL)
 
 /* ── Ed25519 public key (manufacturing root — provisioned at test) ────────── */
 /* 32-byte curve25519 public key embedded in bootloader at build time.        */

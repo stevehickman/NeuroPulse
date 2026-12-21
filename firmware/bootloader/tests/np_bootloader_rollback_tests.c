@@ -977,9 +977,10 @@ static void test_one_damaged_marker_copy_does_not_downgrade(void)
     damage_marker(NP_BANK_B, 1U);
     cable_pull();
     CHECK(normal_boot() == NP_BANK_B, "the other copy damaged instead: B still boots");
-    /* Both copies damaged at once is not covered: A's gen-3 marker would then
-     * be the only valid one, and normal boot does not consult the floor
-     * (REQ-SW02-15). Recorded as a residual in OI-NVRAM-32. */
+    /* Both copies damaged at once: A's gen-3 marker is then the only valid
+     * one, and the normal boot sets A aside for B because A is below the
+     * floor (option C, REQ-SW02-24 (f)); np_bootloader_bank_commit_cut_tests,
+     * test_a_forged_or_lost_marker_does_not_boot_below_the_floor. */
     use_image(3U);
 }
 
@@ -1179,20 +1180,22 @@ static void test_a_confirmation_for_an_unsigned_bank_commits_nothing(void)
 }
 
 /* @verifies REQ-SW02-24#e */
+/* @verifies REQ-SW02-24#h */
 /* @verifies REQ-SW02-25#a */
 static void test_no_image_can_reach_the_marker_sector(void)
 {
-    CHECK(1UL + (NP_FW_MAX_SIZE / NP_EMMC_SECTOR_SIZE) == NP_BANK_SIZE_LBA - NP_BANK_TAIL_SECTORS &&
-          (NP_FW_MAX_SIZE % NP_EMMC_SECTOR_SIZE) == 0U,
-          "header sector + the largest image end exactly where the bank's tail begins");
-    /* The tail, from the end: marker copy 0, marker copy 1, OTA record
-     * primary, OTA record mirror (np_config.h); no gap and no overlap. */
+    CHECK(1UL + (NP_FW_MAX_SIZE / NP_EMMC_SECTOR_SIZE) == NP_BANK_SIZE_LBA - NP_BANK_RESERVED_SECTORS &&
+          (NP_FW_MAX_SIZE % NP_EMMC_SECTOR_SIZE) == 0U &&
+          NP_OTA_RECORD_LBA(0UL, NP_OTA_RECORD_COPIES - 1U) == 1UL + (NP_FW_MAX_SIZE / NP_EMMC_SECTOR_SIZE),
+          "header sector + the largest image end exactly at the lowest reserved sector (the OTA record's mirror)");
+    /* The reserved sectors, from the end: two marker copies, two trial-failed
+     * copies, the OTA record's primary and mirror; no gap and no overlap. */
     CHECK(NP_BANK_COMMIT_LBA(0UL, 0U) == NP_BANK_SIZE_LBA - 1UL &&
-          NP_BANK_COMMIT_LBA(0UL, 1U) == NP_BANK_SIZE_LBA - 2UL &&
-          NP_OTA_RECORD_LBA(0UL, 0U)  == NP_BANK_SIZE_LBA - 3UL &&
-          NP_OTA_RECORD_LBA(0UL, 1U)  == NP_BANK_SIZE_LBA - 4UL &&
-          NP_OTA_RECORD_LBA(0UL, 1U)  == 1UL + (NP_FW_MAX_SIZE / NP_EMMC_SECTOR_SIZE),
-          "the tail holds the two marker copies and the record's two copies, right after the largest image");
+          NP_BANK_TRIAL_FAILED_LBA(0UL, 0U) + 1UL == NP_BANK_COMMIT_LBA(0UL, NP_BANK_COMMIT_COPIES - 1U) &&
+          NP_OTA_RECORD_LBA(0UL, 0U) + 1UL == NP_BANK_TRIAL_FAILED_LBA(0UL, NP_BANK_TRIAL_FAILED_COPIES - 1U) &&
+          NP_OTA_RECORD_LBA(0UL, 1U) + 1UL == NP_OTA_RECORD_LBA(0UL, 0U) &&
+          NP_BANK_RESERVED_SECTORS == 6UL,
+          "the six reserved sectors are the bank's last six: markers, trial-failed record, OTA record");
 
     /* A correctly signed header one byte larger is refused before anything
      * reads or writes the bank. */

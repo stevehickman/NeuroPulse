@@ -97,6 +97,7 @@ set(NP_SIM_PBM_FIRMWARE
     ../hub_control/src/np_ramp_plan.c
     # the session runner and what it alone needs (OI-SIMFW-43): the lease, the pause rule, the channel declaration
     ../hub_control/src/np_session_runner.c
+    ../hub_control/src/np_image_floor.c         # REQ-SW02-24 (g): no session on an image below the floor (the twin's boot reports none)
     ../hub_control/src/np_session_lease.c
     ../hub_control/src/np_session_pause.c
     ../hub_control/src/np_chan_decl.c
