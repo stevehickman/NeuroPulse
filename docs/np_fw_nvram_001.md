@@ -446,6 +446,14 @@ academic for this study** — §4.2 wants exactly the append-structured, high-fr
 behaviour that clause describes, and it cannot be built until the clause is made true.
 **`OI-NVRAM-01`, blocking.**
 
+> **Rev {NP-FW-NVRAM-001 to} ({date}) — a third raw writer inside Config, found and moved (`OI-NVRAM-33`, closed;
+> `REQ-SW02-25`, NP-SW-001).** The bootloader kept its OTA records (the staged swap, and since `OI-PRIV-32` the
+> application's confirmation) as raw sectors at Config +0 and +1, under a comment that LittleFS started at sector 8. It
+> does not: those two sectors are inside block 0, one of the superblock pair, for the reason (a) gives. The records now
+> live in the tail of the firmware bank each one names (a primary and a mirror beside the bank's commit markers), where
+> the bootloader owns the sectors raw; Config is the filesystem's alone again, as D-21 requires. The mirror is now read
+> when the primary is not a valid record, and erased first.
+
 **(b) `NP-FW-EMMC-002` §C.3's *"Config partition offset 0x1000 — UKMD record"* is an address of the
 same impossible kind.** A byte offset into a LittleFS-mounted partition names a block the filesystem
 owns and may relocate. Whichever way (a) resolves, this citation resolves with it. Recorded rather

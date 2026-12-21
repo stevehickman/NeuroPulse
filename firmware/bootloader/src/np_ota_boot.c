@@ -235,7 +235,7 @@ static conf_t classify_confirmation(np_bank_t *bank, np_image_header_t *hdr)
     if (np_ota_read_confirmation(&record) != NP_OK) {
         return CONF_NONE;
     }
-    if (record.target_bank > (uint8_t)NP_BANK_B) return CONF_STALE;
+    /* np_ota.c accepts a record only in the bank it names (OI-NVRAM-33). */
     *bank = (record.target_bank == (uint8_t)NP_BANK_B) ? NP_BANK_B : NP_BANK_A;
     if (read_bank_header(*bank, hdr) != NP_OK) return CONF_UNDECIDED;
     if (hdr->magic != NP_IMAGE_MAGIC || np_signature_verify(hdr, NULL) != NP_OK ||
@@ -257,7 +257,7 @@ static np_status_t commit_raise_erase(np_bank_t bank, const np_image_header_t *h
     if (ret != NP_OK) return ret;                     /* no raise without the marker */
     ret = np_rollback_commit(hdr->version);           /* never lowers */
     if (ret != NP_OK) return ret;
-    (void)np_ota_erase_state();                       /* a failed erase repeats no-ops */
+    (void)np_ota_erase_state(bank);                   /* a failed erase repeats no-ops */
     return NP_OK;
 }
 
@@ -273,13 +273,11 @@ static np_bank_t choose_without_markers(void)
     bool sb = bank_header_signed(NP_BANK_B, &hb);
     if (sa && sb) {
         np_ota_state_t staged;
-        if (np_ota_read_state(&staged) == NP_OK) {
-            if (staged.target_bank == (uint8_t)NP_BANK_B && sha_equal(staged.staged_sha256, hb.image_sha256)) {
-                return NP_BANK_A;
-            }
-            if (staged.target_bank == (uint8_t)NP_BANK_A && sha_equal(staged.staged_sha256, ha.image_sha256)) {
-                return NP_BANK_B;
-            }
+        if (np_ota_read_state(NP_BANK_B, &staged) == NP_OK && sha_equal(staged.staged_sha256, hb.image_sha256)) {
+            return NP_BANK_A;
+        }
+        if (np_ota_read_state(NP_BANK_A, &staged) == NP_OK && sha_equal(staged.staged_sha256, ha.image_sha256)) {
+            return NP_BANK_B;
         }
         return (hb.version > ha.version) ? NP_BANK_B : NP_BANK_A;
     }
@@ -297,7 +295,7 @@ np_bank_t np_ota_boot_select_bank(void)
     np_image_header_t chdr;
     switch (classify_confirmation(&cbank, &chdr)) {
     case CONF_COMMITTABLE: (void)commit_bank(cbank, &chdr); break;  /* kept: retried */
-    case CONF_STALE:       (void)np_ota_erase_state();      break;
+    case CONF_STALE:       (void)np_ota_erase_state(cbank); break;
     default:                                                break;
     }
 
@@ -322,7 +320,7 @@ static np_status_t settle(np_bank_t bank, const np_image_header_t *hdr)
     case CONF_NONE:
         return NP_OK;
     case CONF_STALE:
-        (void)np_ota_erase_state();             /* can never be committed */
+        (void)np_ota_erase_state(cbank);        /* can never be committed */
         return NP_OK;
     case CONF_UNDECIDED:
         return NP_ERR_ROLLBACK_STORE;           /* kept for the next boot */
@@ -363,7 +361,7 @@ np_status_t np_ota_bl_settle_confirmation(void)
     np_image_header_t hdr;
     switch (classify_confirmation(&bank, &hdr)) {
     case CONF_NONE:        return NP_OK;
-    case CONF_STALE:       (void)np_ota_erase_state(); return NP_OK;
+    case CONF_STALE:       (void)np_ota_erase_state(bank); return NP_OK;
     case CONF_UNDECIDED:   return NP_ERR_ROLLBACK_STORE;
     case CONF_COMMITTABLE:
     default:               return commit_raise_erase(bank, &hdr);
@@ -390,7 +388,7 @@ static void abandon_trial(np_bank_t stable_bank)
 {
     np_image_header_t hdr;
     np_boot_selector_rollback(stable_bank);
-    (void)np_ota_erase_state();
+    (void)np_ota_erase_state(np_boot_selector_other_bank(stable_bank));  /* the candidate's record */
     if (bank_header_signed(stable_bank, &hdr) && np_rollback_admit(hdr.version) == NP_OK) {
         (void)commit_bank(stable_bank, &hdr);
     }
@@ -438,7 +436,7 @@ np_status_t np_ota_handle_boot_verification(np_bank_t *boot_bank)
 
     /* Cross-check header sha256 against the OTA state record */
     np_ota_state_t state;
-    np_status_t state_ret = np_ota_read_state(&state);
+    np_status_t state_ret = np_ota_read_state(target_bank, &state);
     if (state_ret == NP_OK) {
         uint8_t hash_diff = 0U;
         for (uint32_t i = 0U; i < NP_SHA256_SIZE; i++) {

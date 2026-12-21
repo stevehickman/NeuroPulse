@@ -3,7 +3,8 @@
  * Document: NP-FW-EMMC-001 Rev 1 §8.3 (dual-bank OTA state record)
  *
  * This module is host-testable (no hardware dependencies).
- * The state record is persisted to the Config partition by np_ota_stage_swap()
+ * The state record is persisted in the target bank's tail (np_config.h
+ * NP_OTA_RECORD_LBA, OI-NVRAM-33) by np_ota_stage_swap()
  * and consumed by np_ota_handle_boot_verification() in the bootloader.
  */
 
