@@ -161,7 +161,7 @@ np_status_t np_rollback_store_raise(uint32_t floor)
 void np_rollback_store_wipe(void) { g_last_wipe_call = ++g_calls; }
 
 /* ── Signed test images: each version has its own bytes ──────────────────── */
-#define IMG_LEN 600U
+#define FLOOR_IMG_LEN 600U
 static uint8_t g_sk[64];
 
 static void le32(uint8_t *p, uint32_t v)
@@ -169,38 +169,38 @@ static void le32(uint8_t *p, uint32_t v)
     p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8U); p[2] = (uint8_t)(v >> 16U); p[3] = (uint8_t)(v >> 24U);
 }
 
-static void image_bytes(uint32_t version, uint8_t img[IMG_LEN])
+static void image_bytes(uint32_t version, uint8_t img[FLOOR_IMG_LEN])
 {
-    for (uint32_t i = 0U; i < IMG_LEN; i++) img[i] = (uint8_t)(i * 5U + 1U + version * 29U);
+    for (uint32_t i = 0U; i < FLOOR_IMG_LEN; i++) img[i] = (uint8_t)(i * 5U + 1U + version * 29U);
 }
 
 static void make_header(np_image_header_t *h, uint32_t version)
 {
-    uint8_t img[IMG_LEN], msg[40];
+    uint8_t img[FLOOR_IMG_LEN], msg[40];
     image_bytes(version, img);
     memset(h, 0, sizeof(*h));
     h->magic = NP_IMAGE_MAGIC;
     h->version = version;
-    h->image_size = IMG_LEN;
+    h->image_size = FLOOR_IMG_LEN;
     h->header_crc32 = np_crc32((const uint8_t *)h, 12U);
-    np_sha256(img, IMG_LEN, h->image_sha256);
+    np_sha256(img, FLOOR_IMG_LEN, h->image_sha256);
     memcpy(msg, h->image_sha256, 32U);
     le32(&msg[32], version);
-    le32(&msg[36], IMG_LEN);
+    le32(&msg[36], FLOOR_IMG_LEN);
     crypto_ed25519_sign(h->signature, g_sk, msg, sizeof(msg));
 }
 
 static void put_image(uint32_t lba, uint32_t version)
 {
     np_image_header_t h;
-    uint8_t img[IMG_LEN], sec[NP_EMMC_SECTOR_SIZE];
+    uint8_t img[FLOOR_IMG_LEN], sec[NP_EMMC_SECTOR_SIZE];
     make_header(&h, version);
     image_bytes(version, img);
     memset(sec, 0, sizeof(sec));
     memcpy(sec, &h, sizeof(h));
     np_emmc_write(lba, sec, 1U);
-    for (uint32_t off = 0U, s = 1U; off < IMG_LEN; off += NP_EMMC_SECTOR_SIZE, s++) {
-        uint32_t n = (IMG_LEN - off < NP_EMMC_SECTOR_SIZE) ? IMG_LEN - off : NP_EMMC_SECTOR_SIZE;
+    for (uint32_t off = 0U, s = 1U; off < FLOOR_IMG_LEN; off += NP_EMMC_SECTOR_SIZE, s++) {
+        uint32_t n = (FLOOR_IMG_LEN - off < NP_EMMC_SECTOR_SIZE) ? FLOOR_IMG_LEN - off : NP_EMMC_SECTOR_SIZE;
         memset(sec, 0, sizeof(sec));
         memcpy(sec, img + off, n);
         np_emmc_write(lba + s, sec, 1U);
@@ -616,11 +616,11 @@ static void test_handoff_record_format(void)
 /* @verifies REQ-SW02-15#h */
 static void test_exhaustive_against_the_rule(void)
 {
-    static const uint32_t floors[] = { 0U, 1U, 2U, 3U, 4U, 5U, FLOOR_UNREADABLE };
+    static const uint32_t FLOORS[] = { 0U, 1U, 2U, 3U, 4U, 5U, FLOOR_UNREADABLE };
     int cases = 0, bad = 0;
     for (uint32_t va = 1U; va <= 4U; va++)
     for (uint32_t vb = 1U; vb <= 4U; vb++)
-    for (uint32_t fi = 0U; fi < sizeof floors / sizeof floors[0]; fi++)
+    for (uint32_t fi = 0U; fi < sizeof FLOORS / sizeof FLOORS[0]; fi++)
     for (int mk = 0; mk < 3; mk++)          /* markers: none, A wins, B wins */
     for (int lf = 0; lf < 4; lf++)          /* load fails: none, A, B, both */
     for (int us = 0; us < 3; us++) {        /* unsigned header: none, A, B */
@@ -632,7 +632,7 @@ static void test_exhaustive_against_the_rule(void)
         if (us == 2) unsign_bank(NP_BANK_B);
         g_load_fails[NP_BANK_A] = (lf == 1 || lf == 3);
         g_load_fails[NP_BANK_B] = (lf == 2 || lf == 3);
-        uint32_t floor = floors[fi];
+        uint32_t floor = FLOORS[fi];
         set_floor(floor);
         bool known = (floor != FLOOR_UNREADABLE);
 
