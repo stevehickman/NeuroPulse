@@ -45,8 +45,8 @@
 #include "np_rollback.h"
 #include "np_rollback_store.h"
 #include "np_rpmb_key.h"
-#include "np_bank_commit.h"
 #endif
+#include "np_bank_commit.h"   /* NP_OTA_RECORD_LBA, both builds (OI-NVRAM-33) */
 #include "np_signature.h"
 #include "monocypher-ed25519.h"
 
