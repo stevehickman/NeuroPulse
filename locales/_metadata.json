@@ -199,6 +199,9 @@
   "RESEARCH_ANALYTICS_CONSENT_TITLE": {
     "legal_review_required": true
   },
+  "SALT_CARD_ISSUE_CONSENT": {
+    "legal_review_required": true
+  },
   "SETUP_INSTR_SAFETY": {
     "legal_review_required": true
   },
