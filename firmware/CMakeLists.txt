@@ -720,11 +720,38 @@ if(NP_BUILD_TESTS)
         COMMAND np_bootloader_usdhc_clock_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-08.  The DCP block and key mux (np_dcp.h).
+    add_test(NAME np_bootloader_dcp_tests
+        COMMAND np_bootloader_dcp_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     # OI-RESET-04, REQ-SW02-20.  The TRNG: NXP's configuration, the read, and the
     # NIST SP 800-90B repetition count and adaptive proportion tests (np_trng.h).
     # Moves the Class B count 80 -> 81 and the repo total 91 -> 92.
     add_test(NAME np_bootloader_trng_tests
         COMMAND np_bootloader_trng_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # OI-NVRAM-32, REQ-SW02-24 (written in review of #1500).  Power cuts at
+    # every step of the bank commit.  Moves the Class B count 87 -> 88 and the
+    # repo total 98 -> 99.
+    add_test(NAME np_bootloader_bank_commit_cut_tests
+        COMMAND np_bootloader_bank_commit_cut_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-15 (d).  The application-side
+    # OTA code linked with no rollback-floor store: it links only while that
+    # code reads and raises no floor.  Moves the Class B count 84 -> 85 and the
+    # repo total 95 -> 96.
+    add_test(NAME np_bootloader_ota_app_tests
+        COMMAND np_bootloader_ota_app_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # OI-NVRAM-32, REQ-SW02-24 (d).  The SNVS_LPGPR0 boot selector's set_bank(),
+    # which the bootloader calls before the jump.  Moves the Class B count
+    # 86 -> 87 and the repo total 97 -> 98.
+    add_test(NAME np_bootloader_boot_selector_tests
+        COMMAND np_bootloader_boot_selector_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-16.  The rollback floor on the

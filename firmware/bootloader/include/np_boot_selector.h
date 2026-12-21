@@ -2,8 +2,12 @@
  * NeurOne Bootloader — Boot Bank Selector (SNVS_LPGPR0)
  * Document: NP-FW-EMMC-001 Rev 1 §8.2
  *
- * SNVS_LPGPR0 persists through warm resets and is the authoritative
- * source of boot bank selection and OTA attempt counting.
+ * SNVS_LPGPR0 persists through warm resets ONLY: the headset has no battery
+ * or VBAT, so a power removal resets it to bank A (NP-FW-NVRAM-001 §3.4). It
+ * is authoritative for the OTA trial (OTA_PENDING, the attempt counter and the
+ * candidate's bank), which a power removal is allowed to abandon. Which bank
+ * boots when no trial is pending is decided from the eMMC instead
+ * (np_ota_boot_select_bank, np_bank_commit.h; OI-NVRAM-32, REQ-SW02-24).
  */
 
 #ifndef NP_BOOT_SELECTOR_H
@@ -15,6 +19,12 @@
 
 /* Read current requested boot bank from SNVS_LPGPR0.                         */
 np_bank_t   np_boot_selector_get_bank(void);
+
+/* Write `bank` into BOOT_BANK, leaving OTA_PENDING, the attempt counter and */
+/* DFU_FORCED as they are. The bootloader calls it just before it jumps, so   */
+/* the bank the application reads is the bank that was booted, which after   */
+/* a power removal or a fallback is not what the register held (REQ-SW02-24). */
+void        np_boot_selector_set_bank(np_bank_t bank);
 
 /* Return the bank opposite to the current active bank.                       */
 np_bank_t   np_boot_selector_other_bank(np_bank_t bank);

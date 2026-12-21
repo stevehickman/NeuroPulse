@@ -326,6 +326,12 @@ const REPORTING_PATHS: { file: string; fn: string; role: Role; note: string }[] 
     note: "command refusal → np_log_shdr_fault(modality, gate code), no slot (F11 shape)",
   },
   {
+    file: "firmware/hub_control/src/np_image_floor.c",
+    fn: "fault",
+    role: "writer",
+    note: "a boot below the rollback floor, or on a candidate whose trial failed (REQ-SW02-24 (g), (h)) → np_log_shdr_fault(no slot, no module, code 58 or 59), once per boot and condition at bring-up; device condition only (which image runs), written unconditionally on the bootloader's report, nothing about the person (§5.1)",
+  },
+  {
     file: "firmware/hub_control/src/np_session_runner.c",
     fn: "gate_release",
     role: "writer",

@@ -125,7 +125,15 @@
 
 /* ── SNVS Low Power General Purpose Register 0 ───────────────────────────── */
 /* Survives warm resets; holds boot bank flag and attempt counter.             */
+#ifdef NP_BOOT_SELECTOR_HOST_TEST
+/* Host tests of np_boot_selector.c (np_bootloader_boot_selector_tests): the */
+/* register is a RAM word the test defines, as np_factory_reset_config.h     */
+/* does for LPGPR1. The device build never sees this branch.                 */
+extern volatile uint32_t np_host_snvs_lpgpr0;
+#define NP_SNVS_LPGPR0          (np_host_snvs_lpgpr0)
+#else
 #define NP_SNVS_LPGPR0          (*(volatile uint32_t *)(NP_SNVS_BASE + 0x68U))
+#endif
 
 /* SNVS_LPGPR0 bit field layout:                                               */
 /*   [1:0]  BOOT_BANK      0=Bank A, 1=Bank B                                 */
@@ -199,7 +207,14 @@
 #define NP_IMAGE_MAGIC          0x4E504657UL    /* "NPFW"                      */
 #define NP_IMAGE_HEADER_SIZE    256U            /* Aligned to 256 bytes        */
 #define NP_FW_LOAD_ADDR         NP_OCRAM_BASE   /* OCRAM load target           */
-#define NP_FW_MAX_SIZE          (NP_BANK_SIZE_BYTES - NP_IMAGE_HEADER_SIZE)
+/* The image follows the header sector (sector 0) and may not reach the     */
+/* bank's last four sectors: the two copies of the bank's commit marker and  */
+/* the two copies of its trial-failed record (np_bank_commit.h,              */
+/* NP_BANK_RESERVED_SECTORS; OI-NVRAM-32, REQ-SW02-24 (e), (h)). So at most  */
+/* NP_BANK_SIZE_LBA - 5 sectors.                                             */
+/* (It was NP_BANK_SIZE_BYTES - NP_IMAGE_HEADER_SIZE, which overran the bank  */
+/* by 256 bytes because the image starts at sector 1, not at byte 256.)       */
+#define NP_FW_MAX_SIZE          ((NP_BANK_SIZE_LBA - 5UL) * 512UL)
 
 /* ── Ed25519 public key (manufacturing root — provisioned at test) ────────── */
 /* 32-byte curve25519 public key embedded in bootloader at build time.        */
