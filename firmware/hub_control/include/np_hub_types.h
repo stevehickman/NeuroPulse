@@ -203,6 +203,11 @@ typedef enum {
      * so np_runner_load() refuses the protocol and every later one until a restart on a current image.  Nothing in the
      * protocol changes it.  Reason 58 in the upload-check frame. */
     NP_HUB_ERR_IMAGE_BELOW_FLOOR    = -58,
+    /* REQ-SW02-24 (h) (the principal, 2026-12-21: a durable trial-failed record).  The bootloader handed over an image
+     * whose OTA trial failed, because no other bank verified: the last resort, not a current image (np_image_floor.h).
+     * The hub runs no stimulation session on it, so np_runner_load() refuses every protocol until a restart on another
+     * image.  Updating the helmet's software is what helps.  Reason 59 in the upload-check frame. */
+    NP_HUB_ERR_IMAGE_TRIAL_FAILED   = -59,
 } np_hub_status_t;
 
 /* ═══════════════════════════════════════════════════════════════════════════════

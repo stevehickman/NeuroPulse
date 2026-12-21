@@ -173,6 +173,12 @@ enum class HelmetRefusalCause(val rule: String) {
     IMAGE_BELOW_FLOOR("image_below_floor"),
 
     /**
+     * The helmet is running an update whose start-up trial failed, because no other version of its software would start, and
+     * runs no session on it (`NP_HUB_ERR_IMAGE_TRIAL_FAILED`, reason 59; `REQ-SW02-24` (h)). Updating the helmet is what helps.
+     */
+    IMAGE_TRIAL_FAILED("image_trial_failed"),
+
+    /**
      * A tDCS command carries a pad area other than this helmet's hardware profile's, so the app and the helmet's software hold
      * different copies of the profile (`NP_HUB_ERR_HW_PROFILE_MISMATCH`, reason 51; `REQ-FWHUB-106`). Updating both fixes it.
      */

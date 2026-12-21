@@ -348,6 +348,10 @@ const REASON_NO_SESSION_ID: u64 = 53;
 /// not either; updating the helmet's software does, so it has a cause of its own, `image_below_floor`
 /// (`PROTOCOL_MENU_REFUSED_IMAGE_BELOW_FLOOR`).
 const REASON_IMAGE_BELOW_FLOOR: u64 = 58;
+/// `NP_HUB_ERR_IMAGE_TRIAL_FAILED` (REQ-SW02-24 (h); the principal, 2026-12-21): the helmet runs an update whose trial failed,
+/// because no other version of its software would start, and runs no session on it. Updating the helmet's software is what
+/// helps, so it has a cause of its own, `image_trial_failed` (`PROTOCOL_MENU_REFUSED_IMAGE_TRIAL_FAILED`).
+const REASON_IMAGE_TRIAL_FAILED: u64 = 59;
 /// `NP_HUB_ERR_CMD_TOO_MANY`: more commands than the helmet can hold. The author can shorten the protocol or split it, so it has a
 /// cause of its own, `too_many_commands`, and no longer shares `malformed` with a descriptor the app built wrongly.
 const REASON_CMD_TOO_MANY: u64 = 8;
@@ -400,6 +404,7 @@ fn helmet_cause(req: &Value) -> R<Value> {
         REASON_HW_PROFILE_MISMATCH => "hw_profile_mismatch", // NP_HUB_ERR_HW_PROFILE_MISMATCH: app and helmet hold different profiles
         REASON_NO_SESSION_ID => "no_session_id", // NP_HUB_ERR_NO_SESSION_ID: no session until the helmet restarts
         REASON_IMAGE_BELOW_FLOOR => "image_below_floor", // NP_HUB_ERR_IMAGE_BELOW_FLOOR: no session until its software is updated
+        REASON_IMAGE_TRIAL_FAILED => "image_trial_failed", // NP_HUB_ERR_IMAGE_TRIAL_FAILED: the last-resort image; update the helmet
         _ => "other",
     });
     let final_report = matches!(req["status"].as_str(), Some("accepted" | "refused"));

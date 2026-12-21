@@ -15,3 +15,8 @@ bool np_image_floor_read_handoff(void)
     return np_boot_handoff_image_vs_floor((const np_boot_handoff_t *)NP_BOOT_HANDOFF_ADDR)
            == NP_BOOT_IMAGE_BELOW_FLOOR;
 }
+
+bool np_image_trial_failed_read_handoff(void)
+{
+    return np_boot_handoff_trial_failed((const np_boot_handoff_t *)NP_BOOT_HANDOFF_ADDR);
+}

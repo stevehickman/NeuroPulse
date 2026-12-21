@@ -667,7 +667,7 @@ void np_hub_control_app_main(void)
      * floor.  After np_log_init(), so the fault record a boot below the floor
      * writes carries the session count and is not in a buffer np_log_init()
      * zeroes; before any task can load a protocol (np_image_floor.h). */
-    np_image_floor_set(np_image_floor_read_handoff());
+    np_image_floor_set(np_image_floor_read_handoff(), np_image_trial_failed_read_handoff());
 
     /* NP-SW-FAULTMSG-001 §9.6: reload the cervical offline-fault summary and
      * the last-named user from the UHDR partition, which the backend has just

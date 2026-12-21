@@ -379,7 +379,7 @@ static void fresh(void)
 {
     reset_doubles();
     g_fault_expected = false; g_faults = 0U;
-    np_image_floor_set(false);   /* the boot's hand-over: not below the floor (admits) */
+    np_image_floor_set(false, false);   /* the boot's hand-over: a current image (admits) */
     g_verify_result = 0;
     np_runner_init((EventGroupHandle_t)&g_events_token);   /* a loaded session and a held lease are gone */
 }
@@ -1380,12 +1380,12 @@ static void test_an_image_below_the_floor_runs_no_session(void)
 
     fresh();
     g_fault_expected = true;
-    np_image_floor_set(true);
+    np_image_floor_set(true, false);
     check(g_faults == 1U, "floor: a boot below the floor writes one SHDR fault record");
     check(g_fault_slot == NP_HUB_SLOT_NONE && g_fault_type == NP_MOD_NONE &&
           g_fault_code == (uint8_t)(-NP_HUB_ERR_IMAGE_BELOW_FLOOR),
           "floor: against no slot and no module, coded with the refusal's reason (58)");
-    check(!np_image_floor_admits_sessions(), "floor: sessions are not admitted");
+    check(np_image_floor_admit() == NP_HUB_ERR_IMAGE_BELOW_FLOOR, "floor: sessions are not admitted");
     check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_IMAGE_BELOW_FLOOR,
           "floor: the protocol is refused with IMAGE_BELOW_FLOOR");
     expect_nothing_left_behind("floor");
@@ -1409,24 +1409,48 @@ static void test_an_image_not_below_the_floor_runs_sessions(void)
     /* At or above the floor, and unknown (an unreadable floor, Q2.1 (a), or no
      * sealed block), both read "not below" (np_image_floor_read_handoff). */
     fresh();
-    np_image_floor_set(false);
-    check(np_image_floor_admits_sessions() && g_faults == 0U, "not below: admitted, no fault record");
+    np_image_floor_set(false, false);
+    check(np_image_floor_admit() == NP_HUB_OK && g_faults == 0U, "not below: admitted, no fault record");
     check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "not below: a protocol loads");
 
     /* A later bring-up on a current image clears it (the state is the boot's). */
     fresh();
     g_fault_expected = true;
-    np_image_floor_set(true);
-    np_image_floor_set(false);
-    check(np_image_floor_admits_sessions(), "restart on a current image: admitted again");
+    np_image_floor_set(true, false);
+    np_image_floor_set(false, false);
+    check(np_image_floor_admit() == NP_HUB_OK, "restart on a current image: admitted again");
 
     /* The order of the boot refusals: the records' refusal is reported first. */
     fresh();
     g_fault_expected = true;
-    np_image_floor_set(true);
+    np_image_floor_set(true, false);
     g_admits_sessions = false;
     check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_BOOT_REFUSED,
           "both: a boot that refused its records reports that first");
+}
+
+/* @verifies REQ-SW02-24#h */
+static void test_a_failed_trials_image_runs_no_session(void)
+{
+    blob_t b;
+    blob_t1(&b, 1U, 60000U);
+
+    fresh();
+    g_fault_expected = true;
+    np_image_floor_set(false, true);
+    check(g_faults == 1U && g_fault_slot == NP_HUB_SLOT_NONE && g_fault_type == NP_MOD_NONE &&
+          g_fault_code == (uint8_t)(-NP_HUB_ERR_IMAGE_TRIAL_FAILED),
+          "trial failed: one SHDR fault record, no slot, no module, code 59");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_IMAGE_TRIAL_FAILED,
+          "trial failed: the protocol is refused with IMAGE_TRIAL_FAILED (the last-resort image)");
+    expect_nothing_left_behind("trial failed");
+
+    fresh();
+    g_fault_expected = true;
+    np_image_floor_set(true, true);
+    check(g_faults == 2U, "both: one fault record for each condition");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_IMAGE_BELOW_FLOOR,
+          "both: the boot below the floor is the refusal reported first");
 }
 
 int main(void)
@@ -1438,6 +1462,7 @@ int main(void)
     test_a_boot_that_refused_the_records_runs_no_session();
     test_an_image_below_the_floor_runs_no_session();
     test_an_image_not_below_the_floor_runs_sessions();
+    test_a_failed_trials_image_runs_no_session();
     test_a_protocol_whose_session_cannot_be_given_an_id_is_refused_at_load();
     test_once_an_id_could_not_be_drawn_no_protocol_loads_until_a_restart();
     test_a_bad_signature_is_refused_and_releases_the_lease();

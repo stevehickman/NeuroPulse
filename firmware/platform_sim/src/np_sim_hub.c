@@ -65,6 +65,7 @@ bool np_sim_hub_booted(void) { return g_booted; }
  * hand-over block, so its image is never below the floor and every boot admits
  * sessions as before; np_runner_load_tests covers the refusal. */
 bool np_image_floor_read_handoff(void) { return false; }
+bool np_image_trial_failed_read_handoff(void) { return false; }
 
 static const char *state_name(np_session_state_t s)
 {

@@ -182,9 +182,13 @@ static uint32_t g_floor;
 static int      g_raises;
 static int      g_store_unreadable;   /* the device build today: no RPMB key */
 
+static int      g_store_reads_left = -1;  /* >= 0: that many reads succeed, then every read fails */
+
 np_status_t np_rollback_store_read(uint32_t *floor)
 {
     if (g_store_unreadable) return NP_ERR_ROLLBACK_STORE;
+    if (g_store_reads_left == 0) return NP_ERR_ROLLBACK_STORE;
+    if (g_store_reads_left > 0) g_store_reads_left--;
     *floor = g_floor;
     return NP_OK;
 }
@@ -365,7 +369,7 @@ static void power_cycle(void)
 static void reset_world(uint32_t floor)
 {
     memset(g_disk, 0, sizeof(g_disk));
-    g_floor = floor; g_raises = 0; g_store_unreadable = 0;
+    g_floor = floor; g_raises = 0; g_store_unreadable = 0; g_store_reads_left = -1;
     g_booted = -1; g_load_fails_bank = -1; g_fail_lba = 0xFFFFFFFFUL;
     power_cycle();
 }
@@ -767,6 +771,301 @@ static void test_the_hand_over_status(void)
     CHECK(np_boot_handoff_image_vs_floor(NULL) == NP_BOOT_IMAGE_FLOOR_UNKNOWN, "no block: unknown");
 }
 
+/* ── Review of #1507 (the coordinating session, 2026-12-21) and the trial-failed record ── */
+
+static bool handoff_trial_failed(void) { return np_boot_handoff_trial_failed(&g_handoff); }
+
+/* @verifies REQ-SW02-24#f */
+static void test_a_failed_read_at_the_hand_over_still_reports_below(void)
+{
+    installed_b_over_a();
+    g_load_fails_bank = (int)NP_BANK_B;
+    power_cycle();
+    g_store_reads_left = 1;            /* the selection's read succeeds, the hand-over's fails */
+    CHECK(boot() == (int)NP_BANK_A, "B fails to load: A v3 boots");
+    CHECK(handed_over() == NP_BOOT_IMAGE_BELOW_FLOOR,
+          "the hand-over's own read failed, and the boot is still reported below the floor (the selection's read stands in)");
+    g_store_reads_left = -1;
+    g_load_fails_bank = -1;
+    power_cycle();
+    g_store_unreadable = 1;
+    CHECK(boot() == (int)NP_BANK_B && handed_over() == NP_BOOT_IMAGE_FLOOR_UNKNOWN,
+          "with no read at all this boot, the floor is unknown (Q2.1 (a)); the stand-in does not outlive its boot");
+}
+
+/* @verifies REQ-SW02-24#f */
+static void test_the_hand_over_layout_is_checked(void)
+{
+    np_boot_handoff_t h;
+    uint32_t f = 0U;
+    np_boot_handoff_seal_flags(&h, NP_BOOT_HANDOFF_FLOOR_READ_BELOW, 7U, NP_BOOT_HANDOFF_FLAG_TRIAL_FAILED);
+    CHECK(np_boot_handoff_image_vs_floor(&h) == NP_BOOT_IMAGE_BELOW_FLOOR && np_boot_handoff_trial_failed(&h),
+          "a sealed format-2 record: below, and trial-failed");
+    h.layout = (1UL << 16) | 16UL;     /* the format-1 record's layout, check word recomputed */
+    h.check = np_boot_handoff_check(h.magic, h.layout, h.status, h.floor, h.flags);
+    CHECK(np_boot_handoff_image_vs_floor(&h) == NP_BOOT_IMAGE_FLOOR_UNKNOWN && !np_boot_handoff_floor(&h, &f) &&
+          !np_boot_handoff_trial_failed(&h),
+          "another layout, even with a valid check word: no floor, image unknown, no flag");
+    np_boot_handoff_seal_flags(&h, NP_BOOT_HANDOFF_FLOOR_READ, 7U, 0U);
+    h.flags = NP_BOOT_HANDOFF_FLAG_TRIAL_FAILED;   /* a flag set after the seal */
+    CHECK(np_boot_handoff_image_vs_floor(&h) == NP_BOOT_IMAGE_FLOOR_UNKNOWN && !np_boot_handoff_trial_failed(&h),
+          "the flags word is under the check word");
+    CHECK(NP_BOOT_HANDOFF_LAYOUT == ((2UL << 16) | (uint32_t)sizeof(np_boot_handoff_t)) &&
+          sizeof(np_boot_handoff_t) == 24U, "the layout word is format 2 and the record's size");
+}
+
+/* The motivating case (the principal, 2026-12-21): the unit runs A v3 below the
+ * floor (B v4, confirmed, does not load), the update into B (v5) fails its
+ * trial, and B v5 is at the floor. */
+static void trial_fails_with_the_stable_bank_below_the_floor(void)
+{
+    installed_b_over_a();
+    g_load_fails_bank = (int)NP_BANK_B;
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_A && handed_over() == NP_BOOT_IMAGE_BELOW_FLOOR, "set-up: A v3 runs below the floor 4");
+    g_load_fails_bank = -1;
+    CHECK(app_stage(NP_BANK_B, 5U) == NP_OK, "set-up: B v5 is staged");
+    for (uint32_t i = 0U; i < NP_BOOT_MAX_ATTEMPTS; i++) {
+        CHECK(boot() == (int)NP_BANK_B, "set-up: a trial boot of B v5, never confirmed");
+    }
+}
+
+/* @verifies REQ-SW02-24#h */
+static void test_a_failed_trial_is_never_preferred(void)
+{
+    trial_fails_with_the_stable_bank_below_the_floor();
+    CHECK(boot() == (int)NP_BANK_A && !g_ota_pending, "the attempts run out: rolled back to A");
+    CHECK(handed_over() == NP_BOOT_IMAGE_BELOW_FLOOR, "A is reported below the floor");
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_A, "a cold boot: B v5, at the floor but failed, is not preferred; A boots");
+    CHECK(handed_over() == NP_BOOT_IMAGE_BELOW_FLOOR && !handoff_trial_failed(),
+          "and is reported below the floor (the hub refuses sessions), not as a failed trial");
+    for (int i = 0; i < 2; i++) {
+        power_cycle();
+        CHECK(boot() == (int)NP_BANK_A, "every later power-up boots A, never the failed B v5");
+    }
+
+    /* A new image written into B clears the record with the bank. */
+    CHECK(app_stage(NP_BANK_B, 6U) == NP_OK, "a new image, B v6, is staged into B");
+    {
+        uint8_t sec[NP_EMMC_SECTOR_SIZE];
+        int clean = 1;
+        for (uint32_t c = 0U; c < NP_BANK_TRIAL_FAILED_COPIES; c++) {
+            np_emmc_read(NP_BANK_TRIAL_FAILED_LBA(np_emmc_bank_lba(NP_BANK_B), c), sec, 1U);
+            for (uint32_t i = 0U; i < 4U; i++) if (sec[i] != 0xFFU) clean = 0;
+        }
+        CHECK(clean, "np_ota_write_bank() erased both copies of the trial-failed record with the bank");
+    }
+    CHECK(boot() == (int)NP_BANK_B, "B v6 gets its own trial");
+    CHECK(np_ota_confirm_boot() == NP_OK, "and is confirmed");
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_B && g_floor == 6U && handed_over() == NP_BOOT_IMAGE_AT_OR_ABOVE_FLOOR,
+          "B v6 boots after a power removal, at the floor");
+}
+
+/* @verifies REQ-SW02-24#h */
+static void test_a_failed_trial_boots_only_as_the_last_resort(void)
+{
+    trial_fails_with_the_stable_bank_below_the_floor();
+    (void)boot();                                    /* rollback to A */
+    {
+        int i = alloc_sector(np_emmc_bank_lba(NP_BANK_A));
+        g_disk[i].d[5] ^= 0x5AU;                    /* A no longer verifies */
+    }
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_B, "no other bank verifies: the failed B v5 boots as the last resort");
+    CHECK(handoff_trial_failed(), "and the hand-over says it is an image whose trial failed");
+    CHECK(handed_over() == NP_BOOT_IMAGE_AT_OR_ABOVE_FLOOR, "(it is at the floor)");
+}
+
+/* @verifies REQ-SW02-24#h */
+static void test_both_copies_of_the_record_lost(void)
+{
+    trial_fails_with_the_stable_bank_below_the_floor();
+    (void)boot();                                    /* rollback to A */
+    {
+        int i = alloc_sector(NP_BANK_TRIAL_FAILED_LBA(np_emmc_bank_lba(NP_BANK_B), 0U));
+        g_disk[i].d[9] ^= 0x01U;
+    }
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_A, "one copy damaged: the other holds, A boots");
+    {
+        int i = alloc_sector(NP_BANK_TRIAL_FAILED_LBA(np_emmc_bank_lba(NP_BANK_B), 1U));
+        g_disk[i].d[9] ^= 0x01U;
+    }
+    power_cycle();
+    /* The residual, as for a marker lost in both copies: with both copies gone
+     * the failure is forgotten, and B v5, signed at the floor, is preferred
+     * over A below it. It boots with no trial and no flag. */
+    CHECK(boot() == (int)NP_BANK_B && !handoff_trial_failed(),
+          "both copies damaged: the record is lost, and B v5 is preferred as an untried image (the stated residual)");
+}
+
+/* @verifies REQ-SW02-24#h */
+static void test_power_cut_at_every_step_of_abandoning_a_trial(void)
+{
+    trial_fails_with_the_stable_bank_below_the_floor();
+    (void)boot();
+    int steps = g_steps;
+    CHECK(steps >= 3, "abandoning the trial writes both record copies and erases the staged record");
+
+    for (int tear = 0; tear < 2; tear++) {
+        for (int k = 0; k <= steps; k++) {
+            trial_fails_with_the_stable_bank_below_the_floor();
+            g_cut_at = k; g_tear = tear;
+            g_steps = 0;
+            boot_flow();                               /* the boot the attempts ran out in */
+            power_cycle();
+            char m[200];
+            snprintf(m, sizeof m, "cut at step %d of %d (%s) while the trial is abandoned: A boots, never B v5 untried",
+                     k, steps, tear ? "torn" : "clean");
+            CHECK(boot() == (int)NP_BANK_A, m);
+            power_cycle();
+            CHECK(boot() == (int)NP_BANK_A, "and at the power-up after that");
+        }
+    }
+}
+
+/* @verifies REQ-SW02-24#c */
+/* @verifies REQ-SW02-24#f */
+static void test_the_floor_on_the_trial_paths(void)
+{
+    /* A candidate below the floor rolls back; the stable bank is at the floor. */
+    installed_b_over_a();
+    put_bank(NP_BANK_A, 2U);
+    {
+        np_ota_state_t st;
+        uint8_t sec[NP_EMMC_SECTOR_SIZE];
+        np_image_header_t h;
+        memset(&st, 0, sizeof st);
+        st.target_bank = (uint8_t)NP_BANK_A;
+        np_emmc_read(np_emmc_bank_lba(NP_BANK_A), sec, 1U);
+        memcpy(&h, sec, sizeof h);
+        memcpy(st.staged_sha256, h.image_sha256, NP_SHA256_SIZE);
+        (void)np_ota_write_state(&st);
+    }
+    np_boot_selector_stage_ota(NP_BANK_A);
+    CHECK(boot() == (int)NP_BANK_B && handed_over() == NP_BOOT_IMAGE_AT_OR_ABOVE_FLOOR,
+          "a candidate below the floor rolls back; B is reported at the floor");
+
+    /* The floor unreadable during a trial: the trial cannot admit, and rolls back. */
+    installed_b_over_a();
+    CHECK(app_stage(NP_BANK_A, 5U) == NP_OK, "A v5 staged");
+    g_store_unreadable = 1;
+    CHECK(boot() == (int)NP_BANK_B && handed_over() == NP_BOOT_IMAGE_FLOOR_UNKNOWN,
+          "floor unreadable at the trial: rolled back to B, reported unknown");
+
+    /* Attempts exhausted with the stable bank below the floor: the stable bank boots, reported below. */
+    trial_fails_with_the_stable_bank_below_the_floor();
+    CHECK(boot() == (int)NP_BANK_A && handed_over() == NP_BOOT_IMAGE_BELOW_FLOOR,
+          "attempts exhausted, stable bank below the floor: it boots, reported below");
+}
+
+/* @verifies REQ-SW02-24#f */
+static void test_the_floor_matrix(void)
+{
+    /* The floor above both banks: the selected bank boots, reported below. */
+    installed_b_over_a();
+    g_floor = 9U;
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_B && handed_over() == NP_BOOT_IMAGE_BELOW_FLOOR,
+          "floor above both: the markers' choice, B, boots and is reported below");
+
+    /* Mirrored: the markers choose B, below the floor; A is at it. */
+    installed_b_over_a();
+    put_bank(NP_BANK_A, 6U);
+    g_floor = 6U;
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_A && handed_over() == NP_BOOT_IMAGE_AT_OR_ABOVE_FLOOR,
+          "markers choose B (v4) below the floor 6, A (v6) at it: A boots");
+
+    /* An unsigned bank in place of a load failure. */
+    installed_b_over_a();
+    {
+        int i = alloc_sector(np_emmc_bank_lba(NP_BANK_B));
+        g_disk[i].d[5] ^= 0x5AU;
+    }
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_A && handed_over() == NP_BOOT_IMAGE_BELOW_FLOOR,
+          "B unsigned: A boots, reported below");
+}
+
+/* @verifies REQ-SW02-24#f */
+/* @verifies REQ-SW02-24#h */
+static void test_every_boot_follows_the_rule(void)
+{
+    /* Every combination of: each bank's version against the floor (below, at),
+     * each bank signed or not, which bank the markers choose, which bank fails
+     * to load (none, A, B), A's image trial-failed or not, the floor readable
+     * or not. The rule: a bank that verifies, loads, is at or above the floor
+     * and is not a failed trial is booted whenever one exists (with a readable
+     * floor); nothing verifiable is left unbooted; the report says "below"
+     * exactly when the floor was read and the image handed over is below it;
+     * the failed-trial flag is set exactly when a failed image is handed over. */
+    int combos = 0, bad = 0;
+    for (int va = 0; va < 2; va++) for (int vb = 0; vb < 2; vb++)
+    for (int sa = 0; sa < 2; sa++) for (int sb = 0; sb < 2; sb++)
+    for (int mk = 0; mk < 2; mk++) for (int lf = 0; lf < 3; lf++)
+    for (int fa = 0; fa < 2; fa++) for (int rd = 0; rd < 2; rd++) {
+        reset_world(4U);
+        uint32_t ver[2] = { va ? 4U : 3U, vb ? 5U : 2U };
+        put_bank(NP_BANK_A, ver[0]);
+        put_bank(NP_BANK_B, ver[1]);
+        forge_marker(mk ? NP_BANK_B : NP_BANK_A, 1U);
+        if (fa) {
+            uint8_t hs[NP_EMMC_SECTOR_SIZE];
+            np_image_header_t h;
+            np_emmc_read(np_emmc_bank_lba(NP_BANK_A), hs, 1U);
+            memcpy(&h, hs, sizeof h);
+            uint8_t r[NP_EMMC_SECTOR_SIZE];
+            memset(r, 0, sizeof r);
+            uint32_t magic = NP_BANK_TRIAL_FAILED_MAGIC;
+            uint16_t fmt = (uint16_t)NP_BANK_TRIAL_FAILED_FORMAT;
+            memcpy(r, &magic, 4U); memcpy(r + 4, &fmt, 2U); memcpy(r + 8, h.image_sha256, 32U);
+            uint32_t crc = np_crc32(r, NP_BANK_TRIAL_FAILED_CRC_LEN);
+            memcpy(r + 40, &crc, 4U);
+            int i = alloc_sector(NP_BANK_TRIAL_FAILED_LBA(np_emmc_bank_lba(NP_BANK_A), 0U));
+            memcpy(g_disk[i].d, r, sizeof r);
+        }
+        bool sgn[2] = { sa != 0, sb != 0 };
+        for (int b = 0; b < 2; b++) {
+            if (!sgn[b]) { int i = alloc_sector(np_emmc_bank_lba((np_bank_t)b)); g_disk[i].d[40] ^= 0x01U; }
+        }
+        g_load_fails_bank = (lf == 0) ? -1 : lf - 1;
+        g_store_unreadable = !rd;
+        power_cycle();
+        int booted = boot();
+        combos++;
+
+        bool boots[2], good[2];
+        bool any_boots = false, any_good = false;
+        for (int b = 0; b < 2; b++) {
+            boots[b] = sgn[b] && g_load_fails_bank != b;
+            good[b]  = boots[b] && ver[b] >= 4U && !(b == 0 && fa);
+            any_boots |= boots[b]; any_good |= good[b];
+        }
+        bool ok = true;
+        if (any_boots && booted < 0) ok = false;
+        if (!any_boots && booted >= 0) ok = false;
+        if (rd && any_good && booted >= 0 && !good[booted]) ok = false;
+        if (booted >= 0) {
+            np_boot_image_floor_t rep = handed_over();
+            np_boot_image_floor_t want = !rd ? NP_BOOT_IMAGE_FLOOR_UNKNOWN
+                                       : (ver[booted] >= 4U ? NP_BOOT_IMAGE_AT_OR_ABOVE_FLOOR : NP_BOOT_IMAGE_BELOW_FLOOR);
+            if (rep != want) ok = false;
+            if (handoff_trial_failed() != (booted == 0 && fa)) ok = false;
+        }
+        if (!ok) {
+            bad++;
+            printf("  rule broken: vA=%u vB=%u sA=%d sB=%d mk=%c loadfail=%d failedA=%d readable=%d -> booted %d\n",
+                   ver[0], ver[1], sa, sb, mk ? 'B' : 'A', lf - 1, fa, rd, booted);
+        }
+    }
+    char m[160];
+    snprintf(m, sizeof m, "all %d boots follow the rule (preference, report, last resort)", combos);
+    CHECK(bad == 0, m);
+}
+
 int main(void)
 {
     setup_key();
@@ -783,6 +1082,15 @@ int main(void)
     test_an_unreadable_floor_boots_as_before();
     test_a_candidate_awaiting_its_trial_is_never_preferred();
     test_the_hand_over_status();
+    test_a_failed_read_at_the_hand_over_still_reports_below();
+    test_the_hand_over_layout_is_checked();
+    test_a_failed_trial_is_never_preferred();
+    test_a_failed_trial_boots_only_as_the_last_resort();
+    test_both_copies_of_the_record_lost();
+    test_power_cut_at_every_step_of_abandoning_a_trial();
+    test_the_floor_on_the_trial_paths();
+    test_the_floor_matrix();
+    test_every_boot_follows_the_rule();
     if (g_fail != 0) { printf("FAILED (%d)\n", g_fail); return 1; }
     printf("OK\n");
     return 0;

@@ -282,21 +282,90 @@ static np_status_t commit_raise_erase(np_bank_t bank, const np_image_header_t *h
  * a tie, never one with a lower version than the other; a bank that is a
  * pending, unconfirmed candidate (the staged-swap record names it and its
  * image) is passed over while the other bank holds a signed image. */
+/* ── The trial-failed record (REQ-SW02-24 (h); np_bank_commit.h) ──────────── */
+
+typedef struct __attribute__((packed)) {
+    uint32_t magic;
+    uint16_t format;
+    uint16_t reserved;
+    uint8_t  image_sha256[NP_SHA256_SIZE];
+    uint32_t crc32;                         /* over the first 40 bytes */
+} np_bank_trial_failed_t;
+
+typedef char _np_bank_trial_failed_size_check[
+    (sizeof(np_bank_trial_failed_t) == NP_BANK_TRIAL_FAILED_CRC_LEN + 4U) ? 1 : -1];
+
+static bool trial_failed_copy(np_bank_t bank, uint32_t copy, const uint8_t sha[NP_SHA256_SIZE])
+{
+    static uint8_t sector_buf[NP_EMMC_SECTOR_SIZE];
+    np_bank_trial_failed_t r;
+    if (np_emmc_switch_partition(NP_EMMC_USER_AREA) != NP_OK ||
+        np_emmc_read(NP_BANK_TRIAL_FAILED_LBA(np_emmc_bank_lba(bank), copy), sector_buf, 1U) != NP_OK) {
+        return false;
+    }
+    memcpy(&r, sector_buf, sizeof(r));
+    if (r.magic != NP_BANK_TRIAL_FAILED_MAGIC || r.format != NP_BANK_TRIAL_FAILED_FORMAT || r.reserved != 0U ||
+        np_crc32((const uint8_t *)&r, NP_BANK_TRIAL_FAILED_CRC_LEN) != r.crc32) {
+        return false;
+    }
+    for (uint32_t i = sizeof(r); i < NP_EMMC_SECTOR_SIZE; i++) {
+        if (sector_buf[i] != 0U) return false;
+    }
+    return sha_equal(r.image_sha256, sha);   /* only for the image still in the bank */
+}
+
+/* The image whose header is `hdr` failed its trial: either copy holds. */
+static bool trial_failed(np_bank_t bank, const np_image_header_t *hdr)
+{
+    return trial_failed_copy(bank, 0U, hdr->image_sha256) || trial_failed_copy(bank, 1U, hdr->image_sha256);
+}
+
+/* Both copies, copy 0 then copy 1, each read back. A cut before copy 0 is
+ * whole leaves no valid copy, but the staged-swap record is still on the eMMC
+ * (abandon_trial erases it only after this), so the candidate is still set
+ * aside; a cut after leaves copy 0, which is enough. */
+static np_status_t write_trial_failed(np_bank_t bank, const uint8_t sha[NP_SHA256_SIZE])
+{
+    static uint8_t sector_buf[NP_EMMC_SECTOR_SIZE];
+    np_bank_trial_failed_t r;
+    memset(&r, 0, sizeof(r));
+    r.magic  = NP_BANK_TRIAL_FAILED_MAGIC;
+    r.format = (uint16_t)NP_BANK_TRIAL_FAILED_FORMAT;
+    memcpy(r.image_sha256, sha, NP_SHA256_SIZE);
+    r.crc32  = np_crc32((const uint8_t *)&r, NP_BANK_TRIAL_FAILED_CRC_LEN);
+    memset(sector_buf, 0, sizeof(sector_buf));
+    memcpy(sector_buf, &r, sizeof(r));
+
+    np_status_t ret = np_emmc_switch_partition(NP_EMMC_USER_AREA);
+    for (uint32_t copy = 0U; ret == NP_OK && copy < NP_BANK_TRIAL_FAILED_COPIES; copy++) {
+        ret = np_emmc_write_verify(NP_BANK_TRIAL_FAILED_LBA(np_emmc_bank_lba(bank), copy), sector_buf, 1U);
+    }
+    return ret;
+}
+
+/* A bank the normal boot does not prefer: a candidate still waiting on its
+ * trial (the staged-swap record names its image), or one whose trial failed
+ * (REQ-SW02-24 (c), (h)). It still boots when no other bank verifies. */
+static bool set_aside(np_bank_t bank, const np_image_header_t *hdr)
+{
+    np_ota_state_t staged;
+    if (np_ota_read_state(&staged) == NP_OK && staged.target_bank == (uint8_t)bank &&
+        sha_equal(staged.staged_sha256, hdr->image_sha256)) {
+        return true;
+    }
+    return trial_failed(bank, hdr);
+}
+
 static np_bank_t choose_without_markers(void)
 {
     np_image_header_t ha, hb;
     bool sa = bank_header_signed(NP_BANK_A, &ha);
     bool sb = bank_header_signed(NP_BANK_B, &hb);
     if (sa && sb) {
-        np_ota_state_t staged;
-        if (np_ota_read_state(&staged) == NP_OK) {
-            if (staged.target_bank == (uint8_t)NP_BANK_B && sha_equal(staged.staged_sha256, hb.image_sha256)) {
-                return NP_BANK_A;
-            }
-            if (staged.target_bank == (uint8_t)NP_BANK_A && sha_equal(staged.staged_sha256, ha.image_sha256)) {
-                return NP_BANK_B;
-            }
-        }
+        bool xa = set_aside(NP_BANK_A, &ha);
+        bool xb = set_aside(NP_BANK_B, &hb);
+        if (xb && !xa) return NP_BANK_A;
+        if (xa && !xb) return NP_BANK_B;
         return (hb.version > ha.version) ? NP_BANK_B : NP_BANK_A;
     }
     if (sb) return NP_BANK_B;
@@ -315,26 +384,37 @@ static np_bank_t choose_without_markers(void)
  * it (a candidate whose trial has not run). Nothing is written here: a bank
  * set aside keeps its marker, so the preference is re-decided at every boot
  * from the floor and the headers. */
+/* The floor read at selection, kept for this boot's hand-over: if the
+ * hand-over's own read fails, the image it hands over is still compared with
+ * a floor, so a boot below the floor is never reported "floor unknown" just
+ * because the second read failed (REQ-SW02-24 (f)). Cleared at the hand-over. */
+static bool     s_sel_floor_known;
+static uint32_t s_sel_floor;
+
 static np_bank_t prefer_at_or_above_floor(np_bank_t chosen)
 {
-    uint32_t floor = 0U;
-    if (np_rollback_store_read(&floor) != NP_OK) {
-        return chosen;
-    }
     np_image_header_t hc, ho;
     np_bank_t other = np_boot_selector_other_bank(chosen);
-    if (bank_header_signed(chosen, &hc) && np_rollback_version_ok(hc.version, floor)) {
+    bool hc_ok = bank_header_signed(chosen, &hc);
+    bool ho_ok = bank_header_signed(other, &ho);
+
+    /* (h): an image whose trial failed is never preferred while the other
+     * bank verifies and is not itself set aside (the principal, 2026-12-21). */
+    if (hc_ok && trial_failed(chosen, &hc) && ho_ok && !set_aside(other, &ho)) {
+        np_bank_t t = chosen; chosen = other; other = t;
+        np_image_header_t th = hc; hc = ho; ho = th;
+    }
+
+    uint32_t floor = 0U;
+    if (np_rollback_store_read(&floor) != NP_OK) {
+        return chosen;   /* Q2.1 (a): an unreadable floor changes nothing */
+    }
+    s_sel_floor_known = true;
+    s_sel_floor = floor;
+    if (hc_ok && np_rollback_version_ok(hc.version, floor)) {
         return chosen;
     }
-    if (bank_header_signed(other, &ho) && np_rollback_version_ok(ho.version, floor)) {
-        /* Never a candidate still waiting on its trial (the staged-swap     */
-        /* record names it): it has not run once, as choose_without_markers */
-        /* also holds.                                                       */
-        np_ota_state_t staged;
-        if (np_ota_read_state(&staged) == NP_OK && staged.target_bank == (uint8_t)other &&
-            sha_equal(staged.staged_sha256, ho.image_sha256)) {
-            return chosen;
-        }
+    if (ho_ok && np_rollback_version_ok(ho.version, floor) && !set_aside(other, &ho)) {
         return other;
     }
     return chosen;   /* neither at or above the floor: the markers' choice */
@@ -342,6 +422,7 @@ static np_bank_t prefer_at_or_above_floor(np_bank_t chosen)
 
 np_bank_t np_ota_boot_select_bank(void)
 {
+    s_sel_floor_known = false;   /* this boot's selection reads its own floor */
     /* A confirmation not yet acted on is committed first, so a cable pull
      * between np_ota_confirm_boot() and this boot does not lose it. Only the
      * marker is written here; the floor rises at the hand-over of that bank. */
@@ -401,16 +482,30 @@ np_status_t np_ota_boot_handover(np_bank_t bank, const np_image_header_t *authen
     /* reaches here (the selected bank, B-5's fallback, a trial's rollback): */
     /* REQ-SW02-24 (f), Q2.2 (b). With no header to compare, "at" is not   */
     /* claimed: the status is "below".                                      */
+    /* If the hand-over's own read fails, the floor read at selection this    */
+    /* boot stands in for it (s_sel_floor), so a fallback below the floor is */
+    /* not reported "unknown".                                               */
+    /* (h): an image whose trial failed boots only as the last resort, and   */
+    /* the hand-over says so.                                                */
+    uint32_t flags = (authenticated_hdr != NULL && trial_failed(bank, authenticated_hdr))
+                     ? NP_BOOT_HANDOFF_FLAG_TRIAL_FAILED : 0U;
     uint32_t floor = 0U;
-    if (np_rollback_store_read(&floor) == NP_OK) {
+    bool floor_ok = (np_rollback_store_read(&floor) == NP_OK);
+    if (!floor_ok && s_sel_floor_known) {
+        floor = s_sel_floor;
+        floor_ok = true;
+    }
+    if (floor_ok) {
         bool at_or_above = authenticated_hdr != NULL &&
                            np_rollback_version_ok(authenticated_hdr->version, floor);
-        np_boot_handoff_seal(np_boot_handoff_slot(),
-                             at_or_above ? NP_BOOT_HANDOFF_FLOOR_READ : NP_BOOT_HANDOFF_FLOOR_READ_BELOW,
-                             floor);
+        np_boot_handoff_seal_flags(np_boot_handoff_slot(),
+                                   at_or_above ? NP_BOOT_HANDOFF_FLOOR_READ : NP_BOOT_HANDOFF_FLOOR_READ_BELOW,
+                                   floor, flags);
     } else {
-        np_boot_handoff_seal(np_boot_handoff_slot(), NP_BOOT_HANDOFF_FLOOR_UNREADABLE, 0U);
+        np_boot_handoff_seal_flags(np_boot_handoff_slot(), NP_BOOT_HANDOFF_FLOOR_UNREADABLE, 0U, flags);
     }
+    s_sel_floor_known = false;
+    s_sel_floor = 0U;
 
     np_rollback_store_wipe();
     return ret;
@@ -445,20 +540,34 @@ np_status_t np_ota_bl_verify_scratch(void)
  * update does not choose the abandoned candidate by its higher version after
  * a cable pull (np_bank_commit.h; the candidate would boot with no trial and
  * no way back). REQ-SW02-24 (c). */
-static void abandon_trial(np_bank_t stable_bank)
+/* The trial of `target_bank` is over and failed. In this order (REQ-SW02-24
+ * (c), (h); the principal, 2026-12-21):
+ *   T-1  SNVS: back to the stable bank for this power-up (warm-reset state);
+ *   T-2  the trial-failed record for the candidate's image, both copies, if
+ *        the candidate has an image header to bind it to;
+ *   T-3  the stable bank's marker, if it is signed at or above the floor;
+ *   T-4  the staged-swap record erased.
+ * The staged record is erased last, so the candidate is named by the staged
+ * record until a copy of the trial-failed record is durable: a cut at any step
+ * leaves it set aside, never preferred untried (set_aside). */
+static void abandon_trial(np_bank_t stable_bank, np_bank_t target_bank)
 {
-    np_image_header_t hdr;
+    np_image_header_t hdr, thdr;
     np_boot_selector_rollback(stable_bank);
-    (void)np_ota_erase_state();
+    if (read_bank_header(target_bank, &thdr) == NP_OK && thdr.magic == NP_IMAGE_MAGIC) {
+        (void)write_trial_failed(target_bank, thdr.image_sha256);
+    }
     if (bank_header_signed(stable_bank, &hdr) && np_rollback_admit(hdr.version) == NP_OK) {
         (void)commit_bank(stable_bank, &hdr);
     }
+    (void)np_ota_erase_state();
 }
 
 /* ── Bootloader-side OTA verification (step 8) ──────────────────────────── */
 
 np_status_t np_ota_handle_boot_verification(np_bank_t *boot_bank)
 {
+    s_sel_floor_known = false;   /* a trial boot makes no selection: no stand-in floor */
     np_bank_t  target_bank = np_boot_selector_get_bank();
     np_bank_t  stable_bank = np_boot_selector_other_bank(target_bank);
     uint8_t    attempts    = np_boot_selector_get_attempts();
@@ -466,7 +575,7 @@ np_status_t np_ota_handle_boot_verification(np_bank_t *boot_bank)
     /* Check attempt counter before trying OTA bank */
     if (attempts >= NP_BOOT_MAX_ATTEMPTS) {
         /* Rollback: revert to the stable (non-OTA) bank */
-        abandon_trial(stable_bank);
+        abandon_trial(stable_bank, target_bank);
         *boot_bank = stable_bank;
         return NP_ERR_MAX_ATTEMPTS;
     }
@@ -484,13 +593,13 @@ np_status_t np_ota_handle_boot_verification(np_bank_t *boot_bank)
 
     ret = read_bank_header(target_bank, &hdr);
     if (ret != NP_OK) {
-        abandon_trial(stable_bank);
+        abandon_trial(stable_bank, target_bank);
         *boot_bank = stable_bank;
         return ret;
     }
 
     if (hdr.magic != NP_IMAGE_MAGIC) {
-        abandon_trial(stable_bank);
+        abandon_trial(stable_bank, target_bank);
         *boot_bank = stable_bank;
         return NP_ERR_BAD_MAGIC;
     }
@@ -506,7 +615,7 @@ np_status_t np_ota_handle_boot_verification(np_bank_t *boot_bank)
         if (hash_diff != 0U) {
             /* Hash mismatch: someone tampered with the bank between staging   */
             /* and this boot. Rollback unconditionally.                       */
-            abandon_trial(stable_bank);
+            abandon_trial(stable_bank, target_bank);
             *boot_bank = stable_bank;
             return NP_ERR_BAD_IMAGE_HASH;
         }
@@ -520,7 +629,7 @@ np_status_t np_ota_handle_boot_verification(np_bank_t *boot_bank)
     /* Verify Ed25519 signature of the OTA bank header */
     ret = np_signature_verify(&hdr, NULL);  /* signature-only path            */
     if (ret != NP_OK) {
-        abandon_trial(stable_bank);
+        abandon_trial(stable_bank, target_bank);
         *boot_bank = stable_bank;
         return ret;
     }
@@ -529,7 +638,7 @@ np_status_t np_ota_handle_boot_verification(np_bank_t *boot_bank)
     /* is not booted, whoever wrote it. Same handling as a bad signature.     */
     ret = np_rollback_admit(hdr.version);
     if (ret != NP_OK) {
-        abandon_trial(stable_bank);
+        abandon_trial(stable_bank, target_bank);
         *boot_bank = stable_bank;
         return ret;
     }
