@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 299
+**Revision:** 300
 
 **Date:** 2026-12-21
 
@@ -1077,3 +1077,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 297 | 2026-12-20 | NeurOne Firmware Engineering | **§5.2.2: REQ-SW02-16 (e) added, the RPMB MAC is HMAC-SHA256 from the shared core's no_std Rust (common/npps-boot), checked against RFC 4231, refusing bad pointers, with no reachable panic; REQ-SW02-15 now says only the RPMB key is unbuilt. §9.4: a SOUP row for the RustCrypto hmac and sha2 tree the bootloader links (OI-SW02-01).** |
 | 298 | 2026-12-21 | NeurOne Firmware Engineering | **§5.2.2: REQ-SW02-23 added, the bootloader's C SHA-256 and the shared core's Rust SHA-256 agree on FIPS 180-2's examples and every length 0 to 300 while both exist (OI-SW02-01 §6, OI-SW02-04). §9.4: the Rust row adds the RPMB key derivation (cmac, dbl) and the measured size, 43,160 of 49,152 bytes.** |
 | 299 | 2026-12-21 | NeurOne Firmware Engineering | **§5.2.2 REQ-SW02-15: (a) names the bootloader's checks (USB DFU's `np_ota_bl_verify_scratch`, the boot trial); (c) the floor is raised only by the bootloader, at the boot after the application records a confirmation, to the signed version of the bank it booted and re-authenticated, never to an application-supplied number, with the failed-raise, stale-record and pending-record cases; (d) no application-side code reads or raises the floor; (e) the application's check uses an advisory floor the bootloader hands over; (f) the bootloader zeroes its RPMB key buffer and dead stack before the jump (OI-PRIV-32 (NP-PRIV-ANALYSIS-004)).** |
+| 300 | 2026-12-21 | NeurOne Firmware Engineering | **§5.2.2: REQ-SW02-24 added. With no OTA trial pending the bootloader boots the bank with the higher valid commit marker (two copies in the bank's last two sectors: the image's SHA-256 and a generation, written only by the bootloader from the application's confirmation, at or above the floor, before the floor is raised), not the bank SNVS_LPGPR0 names, which a power removal resets to A; it writes the booted bank into SNVS_LPGPR0 before the jump; NP_FW_MAX_SIZE keeps every image clear of the marker (OI-NVRAM-32).** |
