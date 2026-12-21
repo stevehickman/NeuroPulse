@@ -19,7 +19,8 @@
       and `client_auth` with `mode require_and_verify` and a `trust_pool file` (the gateway CA), so the record and its token do
       not cross the internal network in the clear and only a gateway may post (OI-PRIV-49, REQ-SHDR-07 (j)).
 
-`--self-test` proves each check goes red on a copy broken in exactly that way. Run: python3 ci/test_fleet_ingest_config.py [--self-test]
+`--self-test` proves each check goes red on a copy broken in exactly that way. `--caddyfile PATH` checks a deployment's own
+file instead of the reference (NP-MAN-OPS-001 §10.3). Run: python3 ci/test_fleet_ingest_config.py [--self-test | --caddyfile PATH]
 
 CI-Kind: gate
 CI-Self-Test: python3 ci/test_fleet_ingest_config.py --self-test
@@ -175,10 +176,12 @@ def main(argv):
             print("FAIL " + f, file=sys.stderr)
         print("SELF-TEST " + ("FAIL" if failures else "PASS — each check goes red on an input broken in its way"))
         return 1 if failures else 0
-    problems = check(CADDYFILE.read_text())
+    # A deployment that runs Caddy checks its own file the same way (NP-MAN-OPS-001 §10.3, OI-FLEET-01 (e)).
+    path = pathlib.Path(argv[argv.index("--caddyfile") + 1]) if "--caddyfile" in argv else CADDYFILE
+    problems = check(path.read_text())
     for p in problems:
         print("FAIL " + p, file=sys.stderr)
-    print("scanned: 1 file (infra/fleet/Caddyfile)")
+    print(f"scanned: 1 file ({path.relative_to(ROOT) if path.is_relative_to(ROOT) else path})")
     print("fleet ingest: " + (f"{len(problems)} problem(s)" if problems else "F1-F6 hold"))
     return 1 if problems else 0
 

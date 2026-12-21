@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-HUB-001
 
-**Revision:** 158
+**Revision:** 159
 
-**Date:** 2026-12-20
+**Date:** 2026-12-21
 
 **Status:** **DRAFT — pending approval** (`OI-FWHUB-06`). Issued as a design output under `21 CFR §820.30(d)`, which expects design outputs to be reviewed and approved before release; `Approved By` is blank, so this record does not claim a completed review (Rev 7 — it read RELEASED until then). **Written against the firmware that exists**, not ahead of it — see the banner below for what that means and what it does not.
 
@@ -1563,7 +1563,7 @@ core), §10.1, written with the code that meets them (`CLAUDE.md` §18, §21).
 > (`NP-FW-EMMC-002` §C.8.9). The phone stage, the app's salt book and this blob's builder are built in the shared core, with golden
 > vectors this verifier's tests read (§4.9.6).
 
-> **Rev {NP-FW-HUB-001 to} ({date}): a C2 patient's salts travel on a patient salt card** (the user, 2026-12-20, `OI-PRIV-34`
+> **Rev 159 (2026-12-21): a C2 patient's salts travel on a patient salt card** (the user, 2026-12-20, `OI-PRIV-34`
 > (NP-PRIV-ANALYSIS-004); `NP-FW-EMMC-002` §C.8.10), so any of a clinic's tablets can open their profile and the clinic keeps no salt.
 > The card is read by the tablet's camera and never sent to the helmet; this verifier is unchanged (§4.9.6).
 

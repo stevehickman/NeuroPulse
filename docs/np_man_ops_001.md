@@ -4,9 +4,9 @@
 
 **Document:** NP-MAN-OPS-001
 
-**Revision:** 14
+**Revision:** 15
 
-**Date:** 2026-12-20
+**Date:** 2026-12-21
 
 **Status:** DRAFT
 
@@ -30,12 +30,13 @@
 
 This is the manual for the people who **run** the services [NeurOne](GLOSSARY.md#neurone) operates, as opposed to the people who design them. It holds the steps to configure a service, to check that it is configured, and to keep it that way. It is procedure, not specification: a figure here is a value to set or a result to expect, and the reason for it is in the document it cites.
 
-**Two chapters so far:**
+**Three chapters so far:**
 
 | Chapter | Service | Specification it implements |
 |---------|---------|-----------------------------|
 | §3 to §7 | Self-hosted PostHog analytics (usage telemetry only) | `NP-ANALYTICS-001`; policy `NP-APP-TELEMETRY-001` |
 | §9 | The [SHDR](GLOSSARY.md#shdr) [fleet database](GLOSSARY.md#fleet-database): its audit, the month keys, who holds root (Rev 14) | `NP-INFRA-001` §3.4 items 5 and 6; `REQ-SHDR-23` |
+| §10 | The SHDR fleet ingest edge and the ingest service: the deployment's own check of its edge, and its batch measured (Rev 15) | `NP-INFRA-001` §3.3a, §3.3b, §3.4 item 5; `REQ-SHDR-06`, `REQ-SHDR-07` (j) |
 
 The other services ([OTA](GLOSSARY.md#ota) firmware distribution, the consumable shop) are in `NP-INFRA-001` and join this manual when their operating steps are written down. This manual adds to `NP-ANALYTICS-001` and does not replace it: that document says what the stack is and why; this one says what to do, in order, and what to write down.
 
@@ -327,7 +328,7 @@ Copy this table into the deployment's change log for each run of §4. **A blank 
 | `NP-APP-TELEMETRY-001` | The telemetry policy: what may be collected, and the 30-day deletion promise |
 | `NP-INFRA-001` | The other services NeurOne operates, and the choice between PostHog cloud and self-hosted |
 | `NP-SW-001` | `REQ-SW03-19`, `-21`, `-22` and `-34`: the app's queue, the settings script, the relay and the retention script |
-| `docs/reference/data-architecture-detail.md` | `REQ-SHDR-23`: what §9 sets up, and why each part is required |
+| `docs/reference/data-architecture-detail.md` | `REQ-SHDR-23`: what §9 sets up, and why each part is required; `REQ-SHDR-06`, `REQ-SHDR-07` (j): what §10 checks |
 | `docs/status/pending-decisions.md` | `OI-ANALYTICS-01`, `OI-ANALYTICS-02`, `OI-PRIV-56`; `OI-PRIV-76`, `OI-FLEET-01` (the fleet database) |
 
 ## 9. The SHDR fleet database
@@ -402,6 +403,66 @@ Copy this table into the deployment's change log at setup and after every change
 | **When pgaudit or PostgreSQL is upgraded** | §9.3 checks 1 to 5. |
 
 
+## 10. The SHDR fleet ingest edge and the ingest service
+
+The ingest edge is the server in front of `POST /v1/shdr`, which only the [Oblivious HTTP](GLOSSARY.md#ohttp) gateway posts to. It must write the client's address and the device token in no log, hand the ingest no address, and admit only a gateway over mutual [TLS](GLOSSARY.md#tls) 1.3 (`NP-INFRA-001` §3.3a, §3.3b; `REQ-SHDR-06`, `REQ-SHDR-07` (j)). `infra/fleet/Caddyfile` is the reference, and CI shows the reference does all of this, running (`ci/test_fleet_edge_live.py`). **CI cannot show that a deployment does** (`OI-FLEET-01` (e)): this chapter is how a deployment shows it, and what it writes down. The ingest service behind the edge runs on the database host of §9.
+
+### 10.1 Before you start
+
+| You need | Why |
+|----------|-----|
+| The edge host, and root on it | The check reads the edge's log files, which only root and the server's own account can read |
+| A gateway client certificate and its key, issued by the gateway CA the edge trusts, and the CA the edge's own certificate chains to | The check connects as a gateway does (`NP-INFRA-001` §3.3b) |
+| Every log the request path writes: the edge's access and error logs, and any log of a load balancer, firewall or cloud gateway in front of it | A log the check is not given is a log it cannot search (§10.4) |
+| The number of uploads you expect in a month at the deployment's fleet | The batch is measured at that size (§10.3 check 5) |
+| The database host of §9 before it holds the fleet's data, or a host of the same size | The batch benchmark stages a synthetic month on a throwaway server there |
+
+### 10.2 Set it up
+
+1. **The edge.** Run `infra/fleet/Caddyfile` with Caddy 2.8 (the version CI validates and runs it with), setting `FLEET_HOST`, `FLEET_UPSTREAM`, `FLEET_TLS_CERT`, `FLEET_TLS_KEY` and `FLEET_CLIENT_CA` as its header says. Another server (nginx, a cloud API gateway) may be used if it meets `NP-INFRA-001` §3.3a items 1 to 3 and §3.3b's mutual TLS; check 2 is the same for any server, and check 1 applies to Caddy only.
+2. **The ingest service.** On the database host, after §9: start `neurone-fleet-ingest` as `np-ingest` with `deploy/ingest.env`. It checks the server's settings itself and refuses to start, saying why, if one is wrong.
+
+### 10.3 Check it
+
+Run each as the named account and compare with the expected result. A difference is a failure: fix it before the edge takes uploads.
+
+| # | Check | Expected |
+|---|-------|----------|
+| 1 | Caddy only, from a checkout of this repository at the deployed revision: `python3 ci/test_fleet_ingest_config.py --caddyfile <the deployed Caddyfile>` | `fleet ingest: F1-F6 hold` |
+| 2 | As root on the edge host: `python3 ci/test_fleet_edge_live.py --deployed <FLEET_HOST>:<port> --server-ca <CA> --client-cert <gateway cert> --client-key <gateway key> --log <access log> --log <error log> [--log <each other log of §10.1>] --client-address <the address the edge sees this host connect from>` | `Deployed fleet ingest edge (E1, E3, E5): PASS`. It sends one probe under a random token that is on no live-token list, so the ingest refuses it and stores nothing (`REQ-SHDR-16`) |
+| 3 | Not Caddy: the server's log configuration | Every log is rolled by age within 72 hours and by size at 1 MiB or less (`REQ-SHDR-06` (c); `UC-095`, `UC-335`) |
+| 4 | On the database host: the ingest service's start log | No refusal; it names the key directory and the database it serves |
+| 5 | As root on the database host before it holds the fleet's data, or on a host of the same size: `infra/fleet/ingest/bench/batch_month.sh <helmets> 30 80`, with helmets × 30 at least the month of §10.1 | The flush completes; record its `longest_statement_s`, `parts`, `seconds` and `service_peak_rss_kb`. The longest statement must be inside the 600 s the ingest's database client waits (`UC-244`); if it is not, a smaller part size (`UC-417`) is a change to `infra/fleet/ingest`, not to the deployment |
+
+### 10.4 What these checks cannot show
+
+- **That the relay and the gateway are run by different parties**, and that the relay keeps no log (`OI-FLEET-01` (a)). Nothing at the edge can show it.
+- **A log the check was not given.** The probe searches the files named in check 2. A load balancer, firewall or cloud gateway in front of the edge that logs requests is part of the edge for this purpose: give its log too, or show it logs nothing.
+- **What the ingest was handed** (CI's E2). A deployment's ingest is not watched; the reference shows the edge hands it no address, and check 1 shows a Caddy deployment is the reference.
+- **The runtime log's error lines** (CI's E4): provoking one would mean stopping the ingest. Check 1 shows a Caddy deployment's runtime log has the same filter.
+
+### 10.5 The record
+
+Copy this table into the deployment's change log at setup and after every change to it. **A blank line is a step not done.**
+
+| Step | Date | Run by | Result (pass, or what failed) | Evidence (the output that shows it) |
+|------|------|--------|-------------------------------|-------------------------------------|
+| The edge's server and version, and the logs on the request path (§10.1) | | | | |
+| §10.2 steps 1 and 2 | | | | |
+| §10.3 check 1 (Caddy) or check 3 (any other server) | | | | |
+| §10.3 check 2 (the live probe) | | | | |
+| §10.3 check 4 (the ingest starts) | | | | |
+| §10.3 check 5 (the batch at the deployment's month: helmets, longest statement, parts, time, memory) | | | | |
+
+### 10.6 Maintain it
+
+| When | Do |
+|------|----|
+| **After every change to the edge's configuration, its server's version, or anything in front of it that logs** | §10.3 checks 1 (or 3) and 2 |
+| **When a month's uploads pass the month measured in check 5** | §10.3 check 5 at the new size |
+| **When `infra/fleet/ingest` changes the batch** | §10.3 check 5 |
+
+
 ## Appendix A. Record of the run of 2026-12-15 on a throwaway stack (`OI-PRIV-56`)
 
 **What it was.** The pinned stack, PostHog `b70ceb9c3d423a66e11546a422d9623de69ade6a` (pinned 2026-11-27) with ClickHouse `26.9.5.2-posthog-c73aad4ad67d`, its images pulled by digest, started in a cloud container from a fresh `.env` with random secrets and a project made for the run. **No real person's data**: every ID below is a random value made for the run. **Every result is true for that commit and that ClickHouse build only**, and for an event of the app's capture shape only (A.3). It is the record §7 asks for, kept here because that stack had no deployment change log; it is **not a deployment's run**.
@@ -456,3 +517,4 @@ Copy this table into the deployment's change log at setup and after every change
 | 12 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 13 | 2026-12-15 | NeurOne Software Engineering | **§4 steps 1, 2 and 4 to 7, §5, §7: step 2 checks the tables against the data map and redoes the map on a throwaway stack when they differ; the probe inserts take materialized_views_ignore_errors; step 5 stops the relay before the self-check and grants np_check INSERT on the five tables; step 6 expects 202 then 200; step 7 states what the mutation keeps; the health check asks web directly. Appendix A (new): the record of the run of 2026-12-15 on a throwaway stack, with its deviations (OI-PRIV-56).** |
 | 14 | 2026-12-20 | NeurOne Software Engineering | **§1: a second chapter. §9 (new): the SHDR fleet database: what a deployment needs, the eight set-up steps, eleven checks, what they cannot show, the record and the maintenance (`REQ-SHDR-23`, `OI-PRIV-76` (b)). §8: two rows. Not yet exercised.** |
+| 15 | 2026-12-21 | NeurOne Software Engineering | **§10 (new): the SHDR fleet ingest edge and the ingest service: what a deployment needs, the set-up, five checks (the file check on a Caddy edge, the live probe of the deployed edge and every log on its path, the log retention of any other server, the ingest's start, and the month's batch measured at the deployment's size against `UC-244`), what they cannot show, the record and the maintenance (`OI-FLEET-01` (e), `REQ-SHDR-06` (d)). §1, §8: the chapter listed. Not yet exercised on a deployment.** |
