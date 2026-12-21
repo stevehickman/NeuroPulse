@@ -91,8 +91,9 @@
     another predicate, not a corrected number. The numbers are left as cited: which predicate or pathway replaces them is
     Regulatory's, and one change then corrects every occurrence (`OI-REGSTRAT-03` (1) and (5)).
   - **The third leg is cervical VNS, not [taVNS](../GLOSSARY.md#tavns)**, as this line said until 2026-12-21. FDA's
-    decision summary for gammaCore's De Novo grant, DEN150048, gives its intended use as non-invasive vagus nerve
-    stimulation "on the side of the neck". That is the T2 cervical accessory (`NP-REG-CVNS-001`), not T1's auricular clip.
+    decision summary for gammaCore's De Novo grant, DEN150048, gives its intended use as non-invasive
+    [vagus nerve](../GLOSSARY.md#cn-x) stimulation "on the side of the neck". That is the T2 cervical accessory
+    (`NP-REG-CVNS-001`), not T1's auricular clip.
 - Timeline: 18–36 months from T1 launch, $2–5M budget (the 510(k) only; the EU/EEA, UK and Canadian routes are not in it)
 - **QMS ([21 CFR Part 820](../GLOSSARY.md#21-cfr-part-820) / ISO 13485:2016): ESTABLISHED at company formation 2026-05-13** — NP-QMS-001 Rev 1 (manual), NP-DHF-001 Rev 1 ([DHF index](../GLOSSARY.md#dhf-index)), NP-QMS-DC-001 Rev 1 (design controls), NP-RM-001 Rev 1 (risk management), NP-SW-001 Rev 1 ([IEC 62304](../GLOSSARY.md#iec-62304) SW plan), NP-QMS-CAPA-001 Rev 1 ([CAPA](../GLOSSARY.md#capa) procedure). All pre-formation design documents retroactively entered under change control. See Issue #33.
 - Pre-Submission (Q-Sub) meeting with FDA at ~Month 20: free, prevents filing on avoidable grounds
