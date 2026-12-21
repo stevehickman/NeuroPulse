@@ -30,21 +30,44 @@
  * assumes the user area. */
 typedef np_status_t (*rpmb_op_t)(const np_rpmb_ops_t *ops, const uint8_t key[32], void *arg);
 
+/* The one RAM copy of the key this store makes. File-scope rather than on the
+ * stack so there is exactly one place to wipe and the wipe can be checked
+ * (np_rollback_store_wipe, REQ-SW02-15 (f)). It holds the key only inside
+ * with_rpmb(). */
+static uint8_t s_key[NP_RPMB_KEY_SIZE];
+
 static np_status_t with_rpmb(rpmb_op_t op, void *arg)
 {
-    uint8_t key[NP_RPMB_KEY_SIZE];
-    np_status_t ret = np_rpmb_key_get(key);
+    np_status_t ret = np_rpmb_key_get(s_key);
     if (ret == NP_OK) {
         ret = np_emmc_switch_partition((uint8_t)NP_EMMC_RPMB_ACCESS);
         if (ret == NP_OK) {
-            ret = op(np_emmc_rpmb_ops(), key, arg);
+            ret = op(np_emmc_rpmb_ops(), s_key, arg);
         }
         if (np_emmc_switch_partition(NP_EMMC_USER_AREA) != NP_OK) {
             ret = NP_ERR_ROLLBACK_STORE;
         }
     }
-    np_rpmb_wipe(key, sizeof(key));
+    np_rpmb_wipe(s_key, sizeof(s_key));
     return (ret == NP_OK) ? NP_OK : NP_ERR_ROLLBACK_STORE;
+}
+
+/* The transport's frame buffers are wiped after every frame (np_emmc.c) and
+ * the frames themselves carry MACs and nonces, not the key; the key copy is
+ * the one buffer that matters. Wiped again here so the hand-over does not
+ * depend on every path through with_rpmb() having run to its end. */
+#ifdef NP_ROLLBACK_STORE_HOST_TEST
+/* Host tests only: lets np_bootloader_rpmb_tests check the buffer is zero. */
+const uint8_t *np_rollback_store_key_buffer(void);
+const uint8_t *np_rollback_store_key_buffer(void)
+{
+    return s_key;
+}
+#endif
+
+void np_rollback_store_wipe(void)
+{
+    np_rpmb_wipe(s_key, sizeof(s_key));
 }
 
 static np_status_t op_read(const np_rpmb_ops_t *ops, const uint8_t key[32], void *arg)

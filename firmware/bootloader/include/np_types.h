@@ -36,6 +36,7 @@ typedef enum {
     NP_ERR_EMMC_ERASE_UNALIGNED = -20, /* range not whole erase groups, or group unknown (OI-PRIV-27 (g)) */
     NP_ERR_EMMC_SANITIZE_REMOVAL_TYPE = -21, /* SECURE_REMOVAL_TYPE vendor-defined or unsupported (OI-PRIV-27 (f)) */
     NP_ERR_TRNG             = -22,  /* TRNG health test failed, sticky until reset (OI-RESET-04) */
+    NP_ERR_OTA_CONFIRM_PENDING = -23, /* a confirmation awaits the next boot; stage after it (OI-PRIV-32) */
 } np_status_t;
 
 /* ── Boot bank identifier ─────────────────────────────────────────────────── */
