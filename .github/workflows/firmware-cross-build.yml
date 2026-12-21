@@ -273,7 +273,8 @@ env:
   # 81 → 82: np_shdr_record_tests (NP-FW-HUB-001 §6.12, OI-FLEET-02, REQ-FWHUB-125..127).
   # 82 → 83: np_profile_cmd_tests (NP-FW-HUB-001 §4.9, OI-PRIV-34 (NP-PRIV-ANALYSIS-004), REQ-FWHUB-139).
   # 83 → 84: np_bootloader_rpmb_kdf_tests (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-07, REQ-SW02-23).
-  NP_CLASS_B_TEST_COUNT: '84'
+  # 84 → 85: np_bootloader_ota_app_tests (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-15 (d)).
+  NP_CLASS_B_TEST_COUNT: '85'
 
 # Cancel superseded runs when new commits land on the same PR. Only pull_request
 # runs are cancelled: a run on the default branch is never cancelled by a later merge.

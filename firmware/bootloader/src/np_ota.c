@@ -2,8 +2,13 @@
  * NeurOne Bootloader — OTA Update State Machine
  * Document: NP-FW-EMMC-001 Rev 1 §8.3 (9-step OTA sequence)
  *
- * This file implements both the application-side API (steps 1–7) and the
- * bootloader-side verification logic (steps 8–9).
+ * This file implements the application-side API (steps 1–7 and the step-9
+ * confirmation) and the OTA record and image-authentication helpers both sides
+ * share. It never reads or writes the rollback floor and never needs the RPMB
+ * key (OI-PRIV-32, REQ-SW02-15 (d)): it includes neither np_rollback.h nor
+ * np_rollback_store.h, and np_bootloader_ota_app_tests links it with no floor
+ * store at all, so a call to one would not link. Every floor read and raise is
+ * in np_ota_boot.c, which only the bootloader runs.
  *
  * OTA State on-device persistence:
  *   The np_ota_state_t structure is stored as a raw binary record in the
@@ -24,7 +29,7 @@
 #include "np_emmc.h"
 #include "np_signature.h"
 #include "np_config.h"
-#include "np_rollback.h"
+#include "np_boot_handoff.h"
 #include <string.h>
 
 /* ── Config partition: OTA state record sector offset ─────────────────────── */
@@ -65,7 +70,11 @@ static np_status_t read_image_block(uint32_t part_lba, uint32_t block_idx,
 
 /* ── OTA state persistence ────────────────────────────────────────────────── */
 
-np_status_t np_ota_read_state(np_ota_state_t *state)
+/* Read the record in the OTA state sector if it carries `magic` and its CRC
+ * holds. The sector holds one record at a time: a staged swap ("NPOT") from
+ * staging until the trial ends, or a confirmation ("NPOC") from the
+ * application's confirmation until the bootloader acts on it. */
+static np_status_t read_record(uint32_t magic, np_ota_state_t *state)
 {
     static uint8_t sector_buf[NP_EMMC_SECTOR_SIZE];
 
@@ -78,7 +87,7 @@ np_status_t np_ota_read_state(np_ota_state_t *state)
     np_ota_state_t candidate;
     memcpy(&candidate, sector_buf, sizeof(candidate));
 
-    if (candidate.magic != NP_OTA_STATE_MAGIC) {
+    if (candidate.magic != magic) {
         return NP_ERR_GENERIC;
     }
 
@@ -93,14 +102,14 @@ np_status_t np_ota_read_state(np_ota_state_t *state)
     return NP_OK;
 }
 
-np_status_t np_ota_write_state(const np_ota_state_t *state)
+static np_status_t write_record(uint32_t magic, const np_ota_state_t *state)
 {
     static uint8_t sector_buf[NP_EMMC_SECTOR_SIZE];
     memset(sector_buf, 0, sizeof(sector_buf));
 
     np_ota_state_t record;
     memcpy(&record, state, sizeof(record));
-    record.magic = NP_OTA_STATE_MAGIC;
+    record.magic = magic;
     record.crc32 = np_crc32((const uint8_t *)&record,
                               sizeof(record) - sizeof(record.crc32));
 
@@ -114,6 +123,27 @@ np_status_t np_ota_write_state(const np_ota_state_t *state)
     if (ret != NP_OK) return ret;
 
     return np_emmc_write_verify(NP_OTA_STATE_ALT_SECTOR, sector_buf, 1U);
+}
+
+np_status_t np_ota_read_state(np_ota_state_t *state)
+{
+    return read_record(NP_OTA_STATE_MAGIC, state);
+}
+
+np_status_t np_ota_write_state(const np_ota_state_t *state)
+{
+    return write_record(NP_OTA_STATE_MAGIC, state);
+}
+
+np_status_t np_ota_read_confirmation(np_ota_state_t *record)
+{
+    return read_record(NP_OTA_CONFIRMED_MAGIC, record);
+}
+
+bool np_ota_confirmation_pending(void)
+{
+    np_ota_state_t record;
+    return np_ota_read_confirmation(&record) == NP_OK;
 }
 
 np_status_t np_ota_erase_state(void)
@@ -151,10 +181,12 @@ np_status_t np_ota_erase_state(void)
  *  2. Compare to header.image_sha256 (constant-time)
  *  3. Verify Ed25519(public_key, sha256||version||size, signature)
  */
-np_status_t np_ota_verify_scratch(void)
+np_status_t np_ota_scratch_authenticate(np_image_header_t *out)
 {
     static uint8_t sector_buf[NP_EMMC_SECTOR_SIZE];
     np_image_header_t hdr;
+
+    if (out == NULL) return NP_ERR_INVALID_ARG;
 
     np_status_t ret = np_emmc_switch_partition(NP_EMMC_USER_AREA);
     if (ret != NP_OK) return ret;
@@ -474,11 +506,36 @@ np_status_t np_ota_verify_scratch(void)
     /* via streaming SHA-256 above (constant-time comparison).                */
     if (sig_ret != NP_OK) return sig_ret;
 
-    /* Anti-rollback (REQ-SW02-15, OI-PRIV-32): the version is trusted only   */
-    /* now that the signature over it has verified. This is the path both the */
-    /* OTA app and USB DFU (np_dfu.c) take, so an older signed image is       */
-    /* refused before any byte reaches a bank.                                */
-    return np_rollback_admit(hdr.version);
+    /* The version is trusted only now that the signature over it verified.  */
+    memcpy(out, &hdr, sizeof(*out));
+    return NP_OK;
+}
+
+/*
+ * Step 3, application side: authenticate the staged image, then check it
+ * against the floor the bootloader handed over (np_boot_handoff.h).
+ *
+ * ADVISORY (REQ-SW02-15 (e)). This function never reads the floor store and
+ * never needs the RPMB key: the floor it compares with is a copy in RAM, which
+ * the application could have changed. It exists so the application refuses an
+ * older image early, with a useful error. The check that holds is the
+ * bootloader's: the boot trial (np_ota_handle_boot_verification) reads the
+ * floor from the RPMB and rolls back a staged bank below it, and USB DFU uses
+ * np_ota_bl_verify_scratch(). With no sealed floor in the hand-over block
+ * (the bootloader could not read the store, or the block is stale), every
+ * image is refused here too, as the bootloader would refuse it.
+ */
+np_status_t np_ota_verify_scratch(void)
+{
+    np_image_header_t hdr;
+    np_status_t ret = np_ota_scratch_authenticate(&hdr);
+    if (ret != NP_OK) return ret;
+
+    uint32_t floor = 0U;
+    if (!np_boot_handoff_floor(np_boot_handoff_slot(), &floor)) {
+        return NP_ERR_ROLLBACK_STORE;   /* no floor handed over: refuse      */
+    }
+    return (hdr.version >= floor) ? NP_OK : NP_ERR_ROLLBACK;
 }
 
 /* Step 4: Copy verified image from Scratch to target bank with readback.     */
@@ -518,6 +575,13 @@ np_status_t np_ota_write_bank(np_bank_t target)
 /* Step 5+6: Arm swap flag in SNVS and persist OTA state record.              */
 np_status_t np_ota_stage_swap(np_bank_t target)
 {
+    /* A confirmation the bootloader has not yet acted on lives in the same */
+    /* sector as the record written below. Overwriting it would lose the    */
+    /* floor raise for the image now running, and a later stage could then  */
+    /* install an image older than it. Refused until the next boot acts on */
+    /* it (np_ota_boot_handover) (REQ-SW02-15 (c)).                         */
+    if (np_ota_confirmation_pending()) return NP_ERR_OTA_CONFIRM_PENDING;
+
     /* Read the header from the newly-written target bank to get image hash   */
     np_image_header_t hdr;
     np_status_t ret = read_image_header(np_emmc_bank_lba(target), &hdr);
@@ -543,110 +607,37 @@ np_status_t np_ota_stage_swap(np_bank_t target)
 }
 
 /* Step 9 (app side): Confirm successful boot.                                */
-/* The rollback floor is raised here, to the confirmed image's signed        */
-/* version, and not at staging: a candidate that fails its boot trial must    */
-/* still roll back to the bank it replaced (REQ-SW02-15, OI-PRIV-32). The     */
-/* header is re-authenticated before its version is trusted. A floor that     */
-/* cannot be raised does not undo the confirmation (the image is healthy);    */
-/* the error is returned so the caller can report it, and the floor is never  */
-/* lowered.                                                                    */
+/* RECORDS the confirmation; raises nothing (REQ-SW02-15 (c)). The record     */
+/* names the running bank and the SHA-256 its header carries; the bootloader  */
+/* raises the floor at the next boot, before it hands over, to the signed     */
+/* version of the bank it booted and re-authenticated, and only if that bank  */
+/* and hash are the ones recorded (np_ota_boot_handover). Nothing here reads  */
+/* or writes the floor or needs the RPMB key, and no number in the record is  */
+/* a version: an application that lies about "confirmed" can at most have    */
+/* the floor raised to the signed version of the image it is running.         */
+/*                                                                            */
+/* Order: the record is made durable first, then OTA_PENDING is cleared, so   */
+/* a reset between the two retries the trial with the confirmation already   */
+/* on the eMMC (the trial boot then acts on it). OTA_PENDING is cleared even  */
+/* if the record could not be written, because the image is healthy and      */
+/* must not be rolled back; the error is returned and the floor stays where   */
+/* it was (never lowered). Calling it again is harmless.                      */
 np_status_t np_ota_confirm_boot(void)
 {
     np_bank_t running = np_boot_selector_get_bank();
-    np_boot_selector_confirm_boot();
-    np_status_t ret = np_ota_erase_state();
-
     np_image_header_t hdr;
-    np_status_t fret = np_emmc_switch_partition(NP_EMMC_USER_AREA);
-    if (fret == NP_OK) fret = read_image_header(np_emmc_bank_lba(running), &hdr);
-    if (fret == NP_OK) fret = np_signature_verify(&hdr, NULL);
-    if (fret == NP_OK) fret = np_rollback_commit(hdr.version);
+    np_ota_state_t record;
 
-    return (ret != NP_OK) ? ret : fret;
-}
-
-/* ── Bootloader-side OTA verification (steps 8–9) ───────────────────────── */
-
-np_status_t np_ota_handle_boot_verification(np_bank_t *boot_bank)
-{
-    np_bank_t  target_bank = np_boot_selector_get_bank();
-    np_bank_t  stable_bank = np_boot_selector_other_bank(target_bank);
-    uint8_t    attempts    = np_boot_selector_get_attempts();
-
-    /* Check attempt counter before trying OTA bank */
-    if (attempts >= NP_BOOT_MAX_ATTEMPTS) {
-        /* Rollback: revert to the stable (non-OTA) bank */
-        np_boot_selector_rollback(stable_bank);
-        np_ota_erase_state();
-        *boot_bank = stable_bank;
-        return NP_ERR_MAX_ATTEMPTS;
-    }
-
-    /* Increment attempt counter */
-    np_boot_selector_inc_attempts();
-
-    /* Attempt to verify the OTA target bank */
-    np_image_header_t hdr;
     np_status_t ret = np_emmc_switch_partition(NP_EMMC_USER_AREA);
-    if (ret != NP_OK) {
-        np_boot_selector_rollback(stable_bank);
-        return ret;
+    if (ret == NP_OK) ret = read_image_header(np_emmc_bank_lba(running), &hdr);
+    if (ret == NP_OK && hdr.magic != NP_IMAGE_MAGIC) ret = NP_ERR_BAD_MAGIC;
+    if (ret == NP_OK) {
+        memset(&record, 0, sizeof(record));
+        record.target_bank = (uint8_t)running;
+        memcpy(record.staged_sha256, hdr.image_sha256, NP_SHA256_SIZE);
+        ret = write_record(NP_OTA_CONFIRMED_MAGIC, &record);
     }
 
-    ret = read_image_header(np_emmc_bank_lba(target_bank), &hdr);
-    if (ret != NP_OK) {
-        np_boot_selector_rollback(stable_bank);
-        np_ota_erase_state();
-        *boot_bank = stable_bank;
-        return ret;
-    }
-
-    if (hdr.magic != NP_IMAGE_MAGIC) {
-        np_boot_selector_rollback(stable_bank);
-        np_ota_erase_state();
-        *boot_bank = stable_bank;
-        return NP_ERR_BAD_MAGIC;
-    }
-
-    /* Cross-check header sha256 against the OTA state record */
-    np_ota_state_t state;
-    np_status_t state_ret = np_ota_read_state(&state);
-    if (state_ret == NP_OK) {
-        uint8_t hash_diff = 0U;
-        for (uint32_t i = 0U; i < NP_SHA256_SIZE; i++) {
-            hash_diff |= hdr.image_sha256[i] ^ state.staged_sha256[i];
-        }
-        if (hash_diff != 0U) {
-            /* Hash mismatch: someone tampered with the bank between staging   */
-            /* and this boot. Rollback unconditionally.                       */
-            np_boot_selector_rollback(stable_bank);
-            np_ota_erase_state();
-            *boot_bank = stable_bank;
-            return NP_ERR_BAD_IMAGE_HASH;
-        }
-    }
-    /* If state is absent/corrupt, proceed with Ed25519 as the sole guard.   */
-
-    /* Verify Ed25519 signature of the OTA bank header */
-    ret = np_signature_verify(&hdr, NULL);  /* signature-only path            */
-    if (ret != NP_OK) {
-        np_boot_selector_rollback(stable_bank);
-        np_ota_erase_state();
-        *boot_bank = stable_bank;
-        return ret;
-    }
-
-    /* Anti-rollback (REQ-SW02-15, OI-PRIV-32): a staged bank below the floor */
-    /* is not booted, whoever wrote it. Same handling as a bad signature.     */
-    ret = np_rollback_admit(hdr.version);
-    if (ret != NP_OK) {
-        np_boot_selector_rollback(stable_bank);
-        np_ota_erase_state();
-        *boot_bank = stable_bank;
-        return ret;
-    }
-
-    /* OTA bank passes all checks: proceed to boot it */
-    *boot_bank = target_bank;
-    return NP_OK;
+    np_boot_selector_confirm_boot();
+    return ret;
 }

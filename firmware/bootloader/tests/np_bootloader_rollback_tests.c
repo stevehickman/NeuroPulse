@@ -2,15 +2,27 @@
  * NeurOne Bootloader — firmware anti-rollback, host tests (OI-PRIV-32, NP-PRIV-ANALYSIS-004 Finding M5)
  * Requirement: REQ-SW02-15 (NP-SW-001 §5.2.2)
  *
- * Runs the REAL np_ota.c install paths — np_ota_verify_scratch() (the OTA app
- * path and USB DFU's manifest step) and np_ota_handle_boot_verification() —
- * and the real np_signature.c Ed25519 verifier, against:
- *   - a sparse in-memory eMMC (np_emmc_* below),
- *   - an in-memory SNVS boot selector (np_boot_selector_* below),
- *   - an in-memory rollback-floor store (np_rollback_store_* below), standing
- *     in for the hardware store that has not been chosen.
- * The device build's RPMB key source (np_rpmb_key_unbuilt.c, REQ-RPMBK-01) is
- * linked as is and checked to fail closed.
+ * Built twice from this one file:
+ *
+ *   np_bootloader_rollback_tests   the REAL np_ota.c (application side) and
+ *     np_ota_boot.c (bootloader side: the boot trial, USB DFU's floor check,
+ *     the raise from a confirmation and the hand-over), np_rollback.c and the
+ *     real np_signature.c Ed25519 verifier, against:
+ *       - a sparse in-memory eMMC (np_emmc_* below),
+ *       - an in-memory SNVS boot selector (np_boot_selector_* below),
+ *       - an in-memory rollback-floor store that counts every call
+ *         (np_rollback_store_* below), standing in for the RPMB store
+ *         (np_bootloader_rpmb_tests runs the real one),
+ *       - an in-memory hand-over block (np_boot_handoff_slot below).
+ *     The device build's RPMB key source (np_rpmb_key_unbuilt.c, REQ-RPMBK-01)
+ *     is linked as is and checked to fail closed.
+ *
+ *   np_bootloader_ota_app_tests (NP_OTA_APP_ONLY)   np_ota.c alone, with no
+ *     floor store, no np_rollback.c, no np_ota_boot.c and no RPMB key source
+ *     linked. That it LINKS is the proof that the application-side OTA code
+ *     calls nothing that reads or raises the floor (REQ-SW02-15 (d)); the
+ *     tests it runs are the application-side ones.
+ *
  * Images are signed with Monocypher under the test key in
  * np_bootloader_test_key.h, the np_bootloader_app_image_tests pattern.
  */
@@ -23,9 +35,12 @@
 #include "np_emmc.h"
 #include "np_boot_selector.h"
 #include "np_ota.h"
+#include "np_boot_handoff.h"
+#ifndef NP_OTA_APP_ONLY
 #include "np_rollback.h"
 #include "np_rollback_store.h"
 #include "np_rpmb_key.h"
+#endif
 #include "np_signature.h"
 #include "monocypher-ed25519.h"
 
@@ -104,13 +119,23 @@ bool      np_boot_selector_dfu_forced(void) { return false; }
 void      np_boot_selector_clear_dfu_forced(void) { }
 void      np_boot_selector_rollback(np_bank_t stable) { g_bank = stable; g_ota_pending = 0; g_attempts = 0U; g_rolled_back = 1; }
 
-/* ── Fake rollback-floor store (the hardware store is not chosen) ─────────── */
+/* ── Fake hand-over block ─────────────────────────────────────────────────── */
+static np_boot_handoff_t g_handoff;
+np_boot_handoff_t *np_boot_handoff_slot(void) { return &g_handoff; }
+
+#ifndef NP_OTA_APP_ONLY
+/* ── Fake rollback-floor store: counts every call, in order ──────────────── */
 static uint32_t g_floor;
 static int      g_store_readable;
-static int      g_raises;
+static int      g_raise_fails;
+static int      g_reads, g_raises, g_wipes;
+static int      g_calls;            /* every store call, any kind */
+static int      g_last_wipe_call;   /* g_calls at the last wipe   */
+static int      g_last_use_call;    /* g_calls at the last read/raise */
 
 np_status_t np_rollback_store_read(uint32_t *floor)
 {
+    g_reads++; g_last_use_call = ++g_calls;
     if (!g_store_readable) return NP_ERR_ROLLBACK_STORE;
     *floor = g_floor;
     return NP_OK;
@@ -118,11 +143,15 @@ np_status_t np_rollback_store_read(uint32_t *floor)
 
 np_status_t np_rollback_store_raise(uint32_t floor)
 {
-    if (!g_store_readable) return NP_ERR_ROLLBACK_STORE;
+    g_last_use_call = ++g_calls;
+    if (!g_store_readable || g_raise_fails) return NP_ERR_ROLLBACK_STORE;
     g_raises++;
     if (floor > g_floor) g_floor = floor;   /* the contract: never lowered */
     return NP_OK;
 }
+
+void np_rollback_store_wipe(void) { g_wipes++; g_last_wipe_call = ++g_calls; }
+#endif
 
 /* ── Signed test images ───────────────────────────────────────────────────── */
 #define IMG_LEN 700U   /* spans two sectors, so the streaming hash crosses one */
@@ -171,12 +200,50 @@ static void stage_scratch(uint32_t version)
     put_image(NP_SCRATCH_LBA_START, &h);
 }
 
+/* Put a signed image of `version` in `bank` (an installed bank). */
+static void put_bank(np_bank_t bank, uint32_t version)
+{
+    np_image_header_t h;
+    make_header(&h, version);
+    put_image(np_emmc_bank_lba(bank), &h);
+}
+
 static void reset_world(uint32_t floor)
 {
     memset(g_disk, 0, sizeof(g_disk));
+    memset(&g_handoff, 0, sizeof(g_handoff));
     g_bank = NP_BANK_A; g_attempts = 0U; g_ota_pending = 0; g_rolled_back = 0;
-    g_floor = floor; g_store_readable = 1; g_raises = 0;
+#ifndef NP_OTA_APP_ONLY
+    g_floor = floor; g_store_readable = 1; g_raise_fails = 0;
+    g_reads = 0; g_raises = 0; g_wipes = 0; g_calls = 0; g_last_wipe_call = 0; g_last_use_call = 0;
+#endif
+    /* What the bootloader would have handed over at the boot that led here. */
+    np_boot_handoff_seal(&g_handoff, NP_BOOT_HANDOFF_FLOOR_READ, floor);
 }
+
+/* Read the OTA state sector as raw bytes (the record, whatever its magic). */
+static void read_ota_sector(np_ota_state_t *r)
+{
+    uint8_t sec[NP_EMMC_SECTOR_SIZE];
+    np_emmc_read(NP_CONFIG_LBA_START, sec, 1U);
+    memcpy(r, sec, sizeof(*r));
+}
+
+#ifndef NP_OTA_APP_ONLY
+/* What np_main.c's load_and_jump() does with a bank once it has staged it:
+ * the header it hands np_ota_boot_handover() is re-authenticated (here, the
+ * signature over the header; the staged-copy hash is
+ * np_bootloader_app_image_tests' subject). */
+static np_status_t boot_bank(np_bank_t bank)
+{
+    uint8_t sec[NP_EMMC_SECTOR_SIZE];
+    np_image_header_t h;
+    np_emmc_read(np_emmc_bank_lba(bank), sec, 1U);
+    memcpy(&h, sec, sizeof(h));
+    if (np_signature_verify(&h, NULL) != NP_OK) return NP_ERR_BAD_SIGNATURE;
+    return np_ota_boot_handover(bank, &h);
+}
+#endif
 
 static void setup_key(void)
 {
@@ -190,7 +257,72 @@ static void setup_key(void)
     }
 }
 
-/* ── Tests ────────────────────────────────────────────────────────────────── */
+/* ── Tests: application side (both builds) ───────────────────────────────── */
+
+/* @verifies REQ-SW02-15#e */
+static void test_app_check_uses_the_handed_over_floor(void)
+{
+    reset_world(10U);
+    stage_scratch(9U);
+    CHECK(np_ota_verify_scratch() == NP_ERR_ROLLBACK,
+          "app verify: a signed image below the handed-over floor is refused (advisory)");
+    stage_scratch(10U);
+    CHECK(np_ota_verify_scratch() == NP_OK, "app verify: a signed image at the handed-over floor passes");
+
+    np_boot_handoff_seal(&g_handoff, NP_BOOT_HANDOFF_FLOOR_UNREADABLE, 0U);
+    CHECK(np_ota_verify_scratch() == NP_ERR_ROLLBACK_STORE,
+          "app verify: when the bootloader could not read the floor, every image is refused");
+
+    memset(&g_handoff, 0, sizeof(g_handoff));
+    CHECK(np_ota_verify_scratch() == NP_ERR_ROLLBACK_STORE,
+          "app verify: a hand-over block never written is no floor, not floor 0");
+
+    np_boot_handoff_seal(&g_handoff, NP_BOOT_HANDOFF_FLOOR_READ, 3U);
+    g_handoff.floor = 0U;   /* torn or tampered: the check word no longer holds */
+    CHECK(np_ota_verify_scratch() == NP_ERR_ROLLBACK_STORE,
+          "app verify: a hand-over block whose check word fails is no floor");
+}
+
+/* @verifies REQ-SW02-15#c */
+static void test_confirmation_is_a_record_with_no_version(void)
+{
+    np_ota_state_t r;
+    reset_world(4U);
+    put_bank(NP_BANK_B, 7U);
+    g_bank = NP_BANK_B;
+    CHECK(np_ota_confirm_boot() == NP_OK, "confirmation is recorded");
+    read_ota_sector(&r);
+    CHECK(r.magic == NP_OTA_CONFIRMED_MAGIC && r.target_bank == (uint8_t)NP_BANK_B,
+          "the record is a confirmation naming the running bank");
+    uint8_t sec[NP_EMMC_SECTOR_SIZE];
+    np_image_header_t h;
+    np_emmc_read(np_emmc_bank_lba(NP_BANK_B), sec, 1U);
+    memcpy(&h, sec, sizeof(h));
+    CHECK(memcmp(r.staged_sha256, h.image_sha256, NP_SHA256_SIZE) == 0,
+          "the record carries the running bank's header SHA-256");
+    CHECK(r.boot_attempts == 0U && r.reserved == 0U,
+          "the record carries no version or other number for the bootloader to trust");
+    CHECK(np_ota_confirmation_pending(), "the confirmation is pending until the bootloader acts on it");
+    CHECK(!g_ota_pending, "OTA_PENDING is cleared");
+    CHECK(np_ota_confirm_boot() == NP_OK && np_ota_confirmation_pending(), "confirming again is harmless");
+}
+
+/* @verifies REQ-SW02-15#c */
+static void test_staging_is_refused_while_a_confirmation_is_pending(void)
+{
+    reset_world(4U);
+    put_bank(NP_BANK_B, 7U);
+    g_bank = NP_BANK_B;
+    (void)np_ota_confirm_boot();
+    stage_scratch(8U);
+    CHECK(np_ota_verify_scratch() == NP_OK && np_ota_write_bank(NP_BANK_A) == NP_OK,
+          "a newer image verifies and is written to the other bank");
+    CHECK(np_ota_stage_swap(NP_BANK_A) == NP_ERR_OTA_CONFIRM_PENDING && !g_ota_pending,
+          "it is not staged over a confirmation the bootloader has not acted on (the raise would be lost)");
+}
+
+#ifndef NP_OTA_APP_ONLY
+/* ── Tests: bootloader side (full build only) ─────────────────────────────── */
 
 /* @verifies REQ-SW02-15#a */
 static void test_rule_boundaries(void)
@@ -204,20 +336,27 @@ static void test_rule_boundaries(void)
 }
 
 /* @verifies REQ-SW02-15#a */
-static void test_scratch_path_refuses_older_signed_image(void)
+static void test_dfu_path_refuses_older_signed_image(void)
 {
     reset_world(0x00020000U);
     stage_scratch(0x00010005U);
-    CHECK(np_ota_verify_scratch() == NP_ERR_ROLLBACK,
-          "OTA/DFU verify: a correctly signed image below the floor is refused with NP_ERR_ROLLBACK");
+    CHECK(np_ota_bl_verify_scratch() == NP_ERR_ROLLBACK,
+          "DFU verify: a correctly signed image below the floor is refused with NP_ERR_ROLLBACK");
 
     reset_world(0x00020000U);
     stage_scratch(0x00020000U);
-    CHECK(np_ota_verify_scratch() == NP_OK, "OTA/DFU verify: a signed image at the floor is admitted");
+    CHECK(np_ota_bl_verify_scratch() == NP_OK, "DFU verify: a signed image at the floor is admitted");
 
     reset_world(0x00020000U);
     stage_scratch(0x00020001U);
-    CHECK(np_ota_verify_scratch() == NP_OK, "OTA/DFU verify: a signed image above the floor is admitted");
+    CHECK(np_ota_bl_verify_scratch() == NP_OK, "DFU verify: a signed image above the floor is admitted");
+
+    /* The bootloader's check reads the store, not the hand-over block. */
+    reset_world(0x00020000U);
+    np_boot_handoff_seal(&g_handoff, NP_BOOT_HANDOFF_FLOOR_READ, 0U);
+    stage_scratch(0x00010005U);
+    CHECK(np_ota_bl_verify_scratch() == NP_ERR_ROLLBACK,
+          "DFU verify: a hand-over block lowered to 0 does not admit an older image");
 }
 
 /* @verifies REQ-SW02-15#a */
@@ -232,8 +371,9 @@ static void test_version_is_trusted_only_under_the_signature(void)
     h.version = 99U;
     h.header_crc32 = np_crc32((const uint8_t *)&h, 12U);
     put_image(NP_SCRATCH_LBA_START, &h);
-    CHECK(np_ota_verify_scratch() == NP_ERR_BAD_SIGNATURE,
+    CHECK(np_ota_bl_verify_scratch() == NP_ERR_BAD_SIGNATURE,
           "a header whose version was raised after signing fails the signature, not the floor");
+    CHECK(np_ota_verify_scratch() == NP_ERR_BAD_SIGNATURE, "the application path refuses it the same way");
 }
 
 /* @verifies REQ-SW02-15#b */
@@ -242,8 +382,8 @@ static void test_unreadable_floor_refuses_every_image(void)
     reset_world(0U);
     g_store_readable = 0;
     stage_scratch(0xFFFFFFFFU);
-    CHECK(np_ota_verify_scratch() == NP_ERR_ROLLBACK_STORE,
-          "OTA/DFU verify: with the floor unreadable even the highest signed version is refused");
+    CHECK(np_ota_bl_verify_scratch() == NP_ERR_ROLLBACK_STORE,
+          "DFU verify: with the floor unreadable even the highest signed version is refused");
     CHECK(np_rollback_admit(0U) == NP_ERR_ROLLBACK_STORE, "admit fails closed on an unreadable store");
 }
 
@@ -252,20 +392,26 @@ static void test_boot_trial_rolls_back_a_staged_bank_below_the_floor(void)
 {
     /* A bank written below the floor by any means (not through the scratch
      * check) is not booted: the bootloader's trial refuses it and rolls back. */
-    np_image_header_t h;
     np_bank_t boot = NP_BANK_A;
     reset_world(10U);
-    make_header(&h, 9U);
-    put_image(np_emmc_bank_lba(NP_BANK_B), &h);
+    put_bank(NP_BANK_B, 9U);
     np_boot_selector_stage_ota(NP_BANK_B);
     CHECK(np_ota_handle_boot_verification(&boot) == NP_ERR_ROLLBACK,
           "boot trial: a signed staged bank below the floor returns NP_ERR_ROLLBACK");
     CHECK(boot == NP_BANK_A && g_rolled_back && g_bank == NP_BANK_A,
           "boot trial: the selector is rolled back to the stable bank and it is the bank booted");
 
+    /* An application that lowered the hand-over copy changes nothing. */
     reset_world(10U);
-    make_header(&h, 10U);
-    put_image(np_emmc_bank_lba(NP_BANK_B), &h);
+    np_boot_handoff_seal(&g_handoff, NP_BOOT_HANDOFF_FLOOR_READ, 0U);
+    put_bank(NP_BANK_B, 9U);
+    np_boot_selector_stage_ota(NP_BANK_B);
+    boot = NP_BANK_A;
+    CHECK(np_ota_handle_boot_verification(&boot) == NP_ERR_ROLLBACK && boot == NP_BANK_A,
+          "boot trial: a hand-over block lowered to 0 does not get a bank below the floor booted");
+
+    reset_world(10U);
+    put_bank(NP_BANK_B, 10U);
     np_boot_selector_stage_ota(NP_BANK_B);
     boot = NP_BANK_A;
     CHECK(np_ota_handle_boot_verification(&boot) == NP_OK && boot == NP_BANK_B && !g_rolled_back,
@@ -275,43 +421,220 @@ static void test_boot_trial_rolls_back_a_staged_bank_below_the_floor(void)
 /* @verifies REQ-SW02-15#b */
 static void test_boot_trial_with_unreadable_floor_rolls_back(void)
 {
-    np_image_header_t h;
     np_bank_t boot = NP_BANK_A;
     reset_world(0U);
     g_store_readable = 0;
-    make_header(&h, 3U);
-    put_image(np_emmc_bank_lba(NP_BANK_B), &h);
+    put_bank(NP_BANK_B, 3U);
     np_boot_selector_stage_ota(NP_BANK_B);
     CHECK(np_ota_handle_boot_verification(&boot) == NP_ERR_ROLLBACK_STORE && boot == NP_BANK_A && g_rolled_back,
           "boot trial: an unreadable floor refuses the candidate and rolls back");
 }
 
-/* @verifies REQ-SW02-15#c */
-static void test_floor_rises_at_confirmation_not_at_staging(void)
+/* @verifies REQ-SW02-15#d */
+static void test_application_path_never_calls_the_store(void)
 {
     reset_world(4U);
+    put_bank(NP_BANK_A, 4U);
     stage_scratch(7U);
-    CHECK(np_ota_verify_scratch() == NP_OK, "a newer image verifies");
-    CHECK(np_ota_write_bank(NP_BANK_B) == NP_OK, "it is written to the other bank");
-    CHECK(np_ota_stage_swap(NP_BANK_B) == NP_OK, "the swap is staged");
+    CHECK(np_ota_verify_scratch() == NP_OK, "app: verify");
+    CHECK(np_ota_write_bank(NP_BANK_B) == NP_OK, "app: write");
+    CHECK(np_ota_stage_swap(NP_BANK_B) == NP_OK, "app: stage");
+    g_bank = NP_BANK_B;
+    CHECK(np_ota_confirm_boot() == NP_OK, "app: confirm");
+    CHECK(g_calls == 0 && g_reads == 0 && g_raises == 0 && g_wipes == 0,
+          "no application-side OTA call reads, raises or touches the floor store");
+    CHECK(g_floor == 4U, "the floor is unchanged until the bootloader acts");
+}
+
+/* @verifies REQ-SW02-15#c */
+static void test_confirm_then_reboot_raises_to_the_booted_banks_signed_version(void)
+{
+    np_ota_state_t r;
+    reset_world(4U);
+    put_bank(NP_BANK_A, 4U);
+    stage_scratch(7U);
+    CHECK(np_ota_verify_scratch() == NP_OK && np_ota_write_bank(NP_BANK_B) == NP_OK &&
+          np_ota_stage_swap(NP_BANK_B) == NP_OK, "a newer image is verified, written and staged");
     CHECK(g_floor == 4U && g_raises == 0, "staging does not raise the floor, so a failed trial can still roll back");
 
     np_bank_t boot = NP_BANK_A;
     CHECK(np_ota_handle_boot_verification(&boot) == NP_OK && boot == NP_BANK_B, "the candidate passes its trial");
-    CHECK(g_floor == 4U, "the trial does not raise the floor");
+    CHECK(boot_bank(NP_BANK_B) == NP_OK, "the trial boot's hand-over (nothing confirmed yet)");
+    CHECK(g_floor == 4U && g_raises == 0, "neither the trial nor its hand-over raises the floor");
 
-    CHECK(np_ota_confirm_boot() == NP_OK, "confirmation succeeds");
-    CHECK(g_floor == 7U, "confirmation raises the floor to the confirmed image's signed version");
+    CHECK(np_ota_confirm_boot() == NP_OK && g_floor == 4U, "confirmation records, and raises nothing");
 
-    /* The bank it replaced is now below the floor: it cannot be reinstalled. */
+    /* Reset. OTA_PENDING is clear, so this is a normal boot of bank B. */
+    CHECK(boot_bank(NP_BANK_B) == NP_OK, "the next boot's hand-over succeeds");
+    CHECK(g_floor == 7U, "the bootloader raised the floor to the booted bank's signed version");
+    read_ota_sector(&r);
+    CHECK(r.magic != NP_OTA_CONFIRMED_MAGIC, "the confirmation is erased once acted on");
+    uint32_t handed = 0U;
+    CHECK(np_boot_handoff_floor(&g_handoff, &handed) && handed == 7U,
+          "the floor handed to the application is the raised one");
+
     stage_scratch(4U);
-    CHECK(np_ota_verify_scratch() == NP_ERR_ROLLBACK, "the replaced release is refused once the newer one is confirmed");
+    CHECK(np_ota_bl_verify_scratch() == NP_ERR_ROLLBACK && np_ota_verify_scratch() == NP_ERR_ROLLBACK,
+          "the replaced release is refused once the newer one is confirmed");
+}
+
+/* @verifies REQ-SW02-15#c */
+static void test_application_supplied_numbers_are_ignored(void)
+{
+    np_ota_state_t r;
+    /* A lying application writes a confirmation stuffed with large numbers
+     * and a hand-over block claiming floor 99: the raise is to the signed
+     * version of the bank booted, 7, and nothing else. */
+    reset_world(4U);
+    put_bank(NP_BANK_B, 7U);
+    g_bank = NP_BANK_B;
+    (void)np_ota_confirm_boot();
+    read_ota_sector(&r);
+    r.boot_attempts = 0xFFU; r.reserved = 0xFFFFU;
+    r.crc32 = np_crc32((const uint8_t *)&r, sizeof(r) - sizeof(r.crc32));
+    {
+        uint8_t sec[NP_EMMC_SECTOR_SIZE];
+        memset(sec, 0, sizeof sec);
+        memcpy(sec, &r, sizeof r);
+        np_emmc_write(NP_CONFIG_LBA_START, sec, 1U);
+    }
+    np_boot_handoff_seal(&g_handoff, NP_BOOT_HANDOFF_FLOOR_READ, 99U);
+    CHECK(boot_bank(NP_BANK_B) == NP_OK && g_floor == 7U,
+          "the floor rises to the booted bank's signed version, never to a number the application wrote");
+
+    /* A confirmation naming a hash that is not the booted image's (say, a
+     * newer signed release the application holds but is not running). */
+    reset_world(4U);
+    put_bank(NP_BANK_B, 7U);
+    g_bank = NP_BANK_B;
+    (void)np_ota_confirm_boot();
+    read_ota_sector(&r);
+    np_image_header_t newer;
+    for (uint32_t i = 0U; i < IMG_LEN; i++) g_img[i] ^= 0x5AU;
+    make_header(&newer, 50U);
+    for (uint32_t i = 0U; i < IMG_LEN; i++) g_img[i] ^= 0x5AU;
+    memcpy(r.staged_sha256, newer.image_sha256, NP_SHA256_SIZE);
+    r.crc32 = np_crc32((const uint8_t *)&r, sizeof(r) - sizeof(r.crc32));
+    {
+        uint8_t sec[NP_EMMC_SECTOR_SIZE];
+        memset(sec, 0, sizeof sec);
+        memcpy(sec, &r, sizeof r);
+        np_emmc_write(NP_CONFIG_LBA_START, sec, 1U);
+    }
+    CHECK(boot_bank(NP_BANK_B) == NP_OK && g_floor == 4U && g_raises == 0,
+          "a confirmation for an image that is not the one booted raises nothing");
+}
+
+/* @verifies REQ-SW02-15#c */
+static void test_power_loss_between_confirmation_and_raise(void)
+{
+    np_ota_state_t r;
+    reset_world(4U);
+    put_bank(NP_BANK_B, 7U);
+    g_bank = NP_BANK_B;
+    (void)np_ota_confirm_boot();
+    /* Power lost before any boot acted on it: the record is on the eMMC. */
+    CHECK(np_ota_confirmation_pending(), "the confirmation survives the power loss (it is in Config)");
+    CHECK(boot_bank(NP_BANK_B) == NP_OK && g_floor == 7U, "the next boot of the confirmed bank raises the floor");
+
+    /* Power lost after the raise but before the record was erased: the next
+     * boot repeats the raise, which is then nothing to do. */
+    read_ota_sector(&r);
+    g_bank = NP_BANK_B;
+    (void)np_ota_confirm_boot();          /* the same record, back on the eMMC */
+    int raises = g_raises;
+    CHECK(boot_bank(NP_BANK_B) == NP_OK && g_floor == 7U && g_raises == raises,
+          "a repeated raise writes nothing and leaves the floor as it was");
+    CHECK(!np_ota_confirmation_pending(), "and the record is erased");
+
+    /* A torn write of the confirmation (bad CRC) is not a confirmation. */
+    reset_world(4U);
+    put_bank(NP_BANK_B, 7U);
+    g_bank = NP_BANK_B;
+    (void)np_ota_confirm_boot();
+    {
+        uint8_t sec[NP_EMMC_SECTOR_SIZE];
+        np_emmc_read(NP_CONFIG_LBA_START, sec, 1U);
+        sec[20] ^= 0x01U;
+        np_emmc_write(NP_CONFIG_LBA_START, sec, 1U);
+    }
+    CHECK(boot_bank(NP_BANK_B) == NP_OK && g_floor == 4U && g_raises == 0,
+          "a torn confirmation raises nothing; the floor stays where it was");
+}
+
+/* @verifies REQ-SW02-15#c */
+static void test_rollback_to_the_other_bank_before_the_raise(void)
+{
+    reset_world(4U);
+    put_bank(NP_BANK_A, 4U);
+    put_bank(NP_BANK_B, 7U);
+    g_bank = NP_BANK_B;
+    (void)np_ota_confirm_boot();
+    /* B is not booted next (its header failed, or a cable pull reset the
+     * selector to A): the bootloader hands over to A. */
+    CHECK(boot_bank(NP_BANK_A) == NP_OK, "the other bank boots");
+    CHECK(g_floor == 4U && g_raises == 0, "nothing is raised for a bank that was not booted");
+    CHECK(!np_ota_confirmation_pending(), "the confirmation, which spoke for B, is erased");
+    CHECK(boot_bank(NP_BANK_B) == NP_OK && g_floor == 4U, "a later boot of B does not act on the erased record");
+}
+
+/* @verifies REQ-SW02-15#c */
+static void test_a_raise_that_fails(void)
+{
+    reset_world(4U);
+    put_bank(NP_BANK_B, 7U);
+    g_bank = NP_BANK_B;
+    (void)np_ota_confirm_boot();
+    g_raise_fails = 1;
+    CHECK(boot_bank(NP_BANK_B) == NP_ERR_ROLLBACK_STORE, "the failed raise is reported");
+    CHECK(g_floor == 4U, "the floor is unchanged, never lowered");
+    uint32_t handed = 0U;
+    CHECK(np_boot_handoff_floor(&g_handoff, &handed) && handed == 4U,
+          "the application is handed the floor as it stands");
+    CHECK(np_ota_confirmation_pending(), "the confirmation is kept for the next boot");
+    stage_scratch(5U);
+    CHECK(np_ota_verify_scratch() == NP_OK && np_ota_write_bank(NP_BANK_A) == NP_OK &&
+          np_ota_stage_swap(NP_BANK_A) == NP_ERR_OTA_CONFIRM_PENDING,
+          "an image older than the confirmed one cannot be staged over the kept confirmation");
+
+    g_raise_fails = 0;
+    CHECK(boot_bank(NP_BANK_B) == NP_OK && g_floor == 7U && !np_ota_confirmation_pending(),
+          "the next boot with a working store raises the floor");
+
+    /* An unreadable store: nothing raised, nothing admitted, no floor handed over. */
+    reset_world(4U);
+    put_bank(NP_BANK_B, 7U);
+    g_bank = NP_BANK_B;
+    (void)np_ota_confirm_boot();
+    g_store_readable = 0;
+    CHECK(boot_bank(NP_BANK_B) == NP_ERR_ROLLBACK_STORE && g_floor == 4U, "an unreadable store raises nothing");
+    CHECK(!np_boot_handoff_floor(&g_handoff, &handed), "and no floor is handed over");
+    stage_scratch(9U);
+    CHECK(np_ota_verify_scratch() == NP_ERR_ROLLBACK_STORE && np_ota_bl_verify_scratch() == NP_ERR_ROLLBACK_STORE,
+          "so every image is refused, by the application's advisory check and by the bootloader's");
+}
+
+/* @verifies REQ-SW02-15#c */
+static void test_record_left_behind_after_the_bank_changes(void)
+{
+    reset_world(4U);
+    put_bank(NP_BANK_B, 7U);
+    g_bank = NP_BANK_B;
+    (void)np_ota_confirm_boot();
+    /* Bank B is rewritten (recovery DFU, or any other writer) before a boot
+     * acts on the confirmation: same bank, another image. */
+    put_bank(NP_BANK_A, 4U);
+    for (uint32_t i = 0U; i < IMG_LEN; i++) g_img[i] ^= 0xA5U;
+    put_bank(NP_BANK_B, 9U);
+    CHECK(boot_bank(NP_BANK_B) == NP_OK && g_floor == 4U && g_raises == 0,
+          "a confirmation whose hash is not the booted image's raises nothing, though the bank is the same");
+    for (uint32_t i = 0U; i < IMG_LEN; i++) g_img[i] ^= 0xA5U;
+    CHECK(!np_ota_confirmation_pending(), "and is erased");
 }
 
 /* @verifies REQ-SW02-15#c */
 static void test_floor_is_never_lowered(void)
 {
-    np_image_header_t h;
     reset_world(20U);
     CHECK(np_rollback_commit(19U) == NP_OK && g_floor == 20U && g_raises == 0,
           "committing a version below the floor leaves it unchanged and writes nothing");
@@ -320,21 +643,58 @@ static void test_floor_is_never_lowered(void)
     CHECK(np_rollback_commit(21U) == NP_OK && g_floor == 21U && g_raises == 1,
           "committing a higher version raises it");
 
-    /* Confirm on a running bank whose (signed) version is below the floor. */
+    /* A confirmed, running image whose signed version is below the floor. */
     reset_world(20U);
-    make_header(&h, 12U);
-    put_image(np_emmc_bank_lba(NP_BANK_A), &h);
+    put_bank(NP_BANK_A, 12U);
     g_bank = NP_BANK_A;
     (void)np_ota_confirm_boot();
-    CHECK(g_floor == 20U, "confirming an image below the floor does not lower it");
+    CHECK(boot_bank(NP_BANK_A) == NP_OK && g_floor == 20U,
+          "acting on a confirmation of an image below the floor does not lower it");
+}
 
-    /* An unreadable store leaves the floor as it was and reports the error. */
-    reset_world(20U);
-    make_header(&h, 30U);
-    put_image(np_emmc_bank_lba(NP_BANK_A), &h);
+/* @verifies REQ-SW02-15#c */
+static void test_dfu_settles_a_pending_confirmation_before_staging(void)
+{
+    reset_world(4U);
+    put_bank(NP_BANK_A, 4U);
+    put_bank(NP_BANK_B, 7U);
+    g_bank = NP_BANK_B;
+    (void)np_ota_confirm_boot();
+    /* Recovery DFU entered before any boot acted on the confirmation. */
+    CHECK(np_ota_bl_settle_confirmation() == NP_OK && g_floor == 7U && !np_ota_confirmation_pending(),
+          "DFU raises the floor from the pending confirmation, to the recorded bank's signed version");
+    stage_scratch(5U);
+    CHECK(np_ota_bl_verify_scratch() == NP_ERR_ROLLBACK, "an image older than the confirmed one is then refused");
+    stage_scratch(8U);
+    CHECK(np_ota_bl_verify_scratch() == NP_OK && np_ota_write_bank(NP_BANK_A) == NP_OK &&
+          np_ota_stage_swap(NP_BANK_A) == NP_OK, "a newer one is admitted and staged");
+
+    /* A confirmation naming a bank that no longer holds a signed image. */
+    reset_world(4U);
+    put_bank(NP_BANK_B, 7U);
+    g_bank = NP_BANK_B;
+    (void)np_ota_confirm_boot();
+    np_emmc_erase(np_emmc_bank_lba(NP_BANK_B), 4U);
+    CHECK(np_ota_bl_settle_confirmation() == NP_OK && g_floor == 4U && !np_ota_confirmation_pending(),
+          "a confirmation for a bank with no signed image raises nothing and is erased");
+}
+
+/* @verifies REQ-SW02-15#f */
+static void test_handover_wipes_the_key_state_last(void)
+{
+    reset_world(4U);
+    put_bank(NP_BANK_B, 7U);
+    g_bank = NP_BANK_B;
+    (void)np_ota_confirm_boot();
+    CHECK(boot_bank(NP_BANK_B) == NP_OK, "a hand-over that raises the floor");
+    CHECK(g_wipes == 1 && g_last_wipe_call > g_last_use_call,
+          "the hand-over wipes the store's key state once, after its last read or raise");
+
+    reset_world(4U);
     g_store_readable = 0;
-    CHECK(np_ota_confirm_boot() == NP_ERR_ROLLBACK_STORE && g_floor == 20U,
-          "a store that cannot be read is reported at confirmation and the floor is unchanged");
+    put_bank(NP_BANK_A, 4U);
+    (void)boot_bank(NP_BANK_A);
+    CHECK(g_wipes == 1 && g_last_wipe_call > g_last_use_call, "and on a hand-over whose store failed");
 }
 
 /* @verifies REQ-RPMBK-01#a */
@@ -350,19 +710,33 @@ static void test_rpmb_key_source_fails_closed_and_leaves_no_key(void)
     CHECK(clean, "on failure the key buffer holds no key material (what was there is wiped)");
     CHECK(np_rpmb_key_get(NULL) != NP_OK, "a null buffer is an error, not a crash");
 }
+#endif /* !NP_OTA_APP_ONLY */
 
 int main(void)
 {
     setup_key();
+    test_app_check_uses_the_handed_over_floor();
+    test_confirmation_is_a_record_with_no_version();
+    test_staging_is_refused_while_a_confirmation_is_pending();
+#ifndef NP_OTA_APP_ONLY
     test_rule_boundaries();
-    test_scratch_path_refuses_older_signed_image();
+    test_dfu_path_refuses_older_signed_image();
     test_version_is_trusted_only_under_the_signature();
     test_unreadable_floor_refuses_every_image();
     test_boot_trial_rolls_back_a_staged_bank_below_the_floor();
     test_boot_trial_with_unreadable_floor_rolls_back();
-    test_floor_rises_at_confirmation_not_at_staging();
+    test_application_path_never_calls_the_store();
+    test_confirm_then_reboot_raises_to_the_booted_banks_signed_version();
+    test_application_supplied_numbers_are_ignored();
+    test_power_loss_between_confirmation_and_raise();
+    test_rollback_to_the_other_bank_before_the_raise();
+    test_a_raise_that_fails();
+    test_record_left_behind_after_the_bank_changes();
     test_floor_is_never_lowered();
+    test_dfu_settles_a_pending_confirmation_before_staging();
+    test_handover_wipes_the_key_state_last();
     test_rpmb_key_source_fails_closed_and_leaves_no_key();
+#endif
     if (g_fail != 0) { printf("FAILED (%d)\n", g_fail); return 1; }
     printf("OK\n");
     return 0;

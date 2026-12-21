@@ -734,9 +734,14 @@ with the AES-128 block supplied by the caller.
 through the DCP from a TRNG secret the unit burns into SW_GP2, bound to the eMMC CID); who programs a blank part after
 manufacture (Q2: the station now, a signed service authorisation later); the DCP call that supplies the [KDF](GLOSSARY.md#kdf)'s
 AES-128 block under the hidden key (C, register access; the KDF's construction is `no_std` Rust from `common/npps-boot`, as
-the MAC, following `OI-SW02-01`, and is built, `REQ-RPMBK-07`); and the floor's read and raise in the
-bootloader alone, which is what keeps the key from the application (the brief, §2.3: as built, the application still
-raises it through `np_ota_confirm_boot()`). `np_rpmb_key_get` stays the failing stub until these are built.
+the MAC, following `OI-SW02-01`, and is built, `REQ-RPMBK-07`). `np_rpmb_key_get` stays the failing stub until these
+are built.
+
+**Built (2026-12-20): the bootloader alone reads and raises the floor**, which is what keeps the key from the application
+(the brief, §2.3, accepted by the principal on 2026-12-20; `REQ-SW02-15` (c) to (f), NP-SW-001). The application records a
+confirmation and the bootloader raises the floor at the next boot, before it hands over; the application gets an advisory
+copy of the floor; the bootloader wipes its RPMB key buffer before the jump. The DCP key-mux lock of option A, which keeps
+the hardware path to the key's secret from the application, belongs to the key-source build and is not built.
 
 **Not built, and not decided:** the three reference-manual checks option A needs, and who confirms them; a DCP and OCOTP driver (the TRNG driver is built:
 `OI-SW02-03`, closed 2026-12-03, `REQ-SW02-20`, `np_trng.c`); the signed service authorisation's key and its custody; the factory-side write
