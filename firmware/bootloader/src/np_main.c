@@ -13,7 +13,11 @@
  *       (or BP2 if BP1 fails) into OCRAM2 at 0x20200000.  Bootloader_Reset
  *       handler is called.
  *
- *  B-2  Read SNVS_LPGPR0 to determine selected boot bank and OTA pending status.
+ *  B-2  Read SNVS_LPGPR0 for OTA pending status.  With an OTA trial pending
+ *       the candidate's bank is the register's; with none, the bank is the
+ *       last confirmed one, from the commit markers in the banks
+ *       (np_ota_boot_select_bank; OI-NVRAM-32), because the register does not
+ *       survive a power removal.
  *
  *  B-3  If OTA_PENDING is set: run np_ota_handle_boot_verification() which
  *       checks the attempt counter, verifies the candidate bank's Ed25519
@@ -262,6 +266,13 @@ static np_status_t load_and_jump(np_bank_t bank)
      * floor where it was and is retried at the next boot (np_ota_boot.c). */
     (void)np_ota_boot_handover(bank, &hdr);
 
+    /* OI-NVRAM-32, REQ-SW02-24 (d): the application reads the running bank
+     * from SNVS_LPGPR0 (np_ota_confirm_boot names it; OTA writes the OTHER
+     * one).  After a power removal or a fallback the register does not hold
+     * the bank being booted, and the application would confirm the wrong bank
+     * or overwrite the running one.  OTA_PENDING and the counter are kept. */
+    np_boot_selector_set_bank(bank);
+
     /* ...and the MAC's working state on the bootloader's own stack.  The
      * application never addresses OCRAM2 outside its staging area, but it
      * can, so nothing derived from the RPMB key is left there for it. */
@@ -437,7 +448,10 @@ void Bootloader_Reset(void)
         }
 
         /* B-2: No OTA pending — normal boot ─────────────────────────────── */
-        boot_bank = np_boot_selector_get_bank();
+        /* The bank is the last confirmed one, read from the banks' commit     */
+        /* markers in the eMMC, not SNVS_LPGPR0, which a power removal resets */
+        /* to bank A (OI-NVRAM-32, REQ-SW02-24).                              */
+        boot_bank = np_ota_boot_select_bank();
 
         /* B-3: Verify selected bank signature */
         ret = verify_bank_header(boot_bank);

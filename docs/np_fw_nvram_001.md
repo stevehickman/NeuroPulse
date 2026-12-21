@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-NVRAM-001
 
-**Revision:** 45
+**Revision:** 46
 
-**Date:** 2026-12-15
+**Date:** 2026-12-21
 
 **Status:** DRAFT — design study; not a release baseline. Every behaviour below is a proposed engineering commitment traced to a cited source. **No new part is proposed.** Rev 11 closes `OI-HEXMAP-01`: `np_hexmap_nvram_read/write` are bound to `npmp.bin` through `np_cfg_store` as first-party code, not platform seams, and `REQ-LFS-02` is a property of `np_module_map` itself, so a restored record answers nothing until the power-on poll confirms its UID (D-32, §4.2.1). Rev 10 closes `OI-NVRAM-18`: the hub decides that a mate happened, from its previous observation of the socket, and `U1` applies the increment at most once per power-up, so `mate_cycles_observed` no longer depends on a completed session (D-31, `NP-MOD-ID-001` §5.3.1). Rev 9 closes `OI-NVRAM-17`: the factory-reset boot check is called at bring-up before anything opens UHDR or SHDR or reads Config, and a result that does not permit them opens neither (§3.4.1). Rev 8 closes `OI-NVRAM-07`: the trajectory's axes are use, not time, SHDR already carries month-granular calendar age per module, and only sub-month cadence is missing, which no modelled mechanism needs; §7.4's fit must carry presence and calendar age beside exposure (D-30, §5.3.1). Rev 7 closes `OI-NVRAM-06`: the session an extraction interrupts is lost from Map 4 and not from the hub, so §7.4's model is unaffected if its exposure is hub-sourced (D-28), and §6.5 stops flagging that shortfall as a fault (D-29, §6.5.1). Rev 6 closes `OI-NVRAM-04`: nothing in this document needs the `SEAT#` pre-break window's duration, and the stagger dimension moves to the document whose own mechanism needs it (§4.3.1). Rev 5 gives the Config store a journal reader that steps by each row's own length, closing `OI-NVRAM-16` (§7.2.1). Rev 4 makes R-3 read its marker back before the first erase (§3.4.1). Rev 3 writes and falsifies the two CI checks §7.2 and §8.3 asked for, and corrects every claim that an SNVS flag survives power loss. Rev 2 resolves the store defects Rev 1 found (§3.3.1) so Map 3 can be built at all. See §11 (Decisions), §13 (Open items).
 
@@ -356,7 +356,7 @@ and `NP-FW-EMMC-001` §4.
 | 4 | SHDR | eMMC, 512 MiB, LittleFS, AES-256-XTS | Fleet telemetry; NeurOne-owned | **No** — `np_log_backend`, `OI-LOG-01..07` |
 | 5 | UHDR | eMMC, 6,903 MiB, LittleFS, AES-256-XTS under the UKMD | User biology; [NeurOne](GLOSSARY.md#neurone) holds no key | **No** — same |
 | 6 | Scratch | eMMC, 500 MiB, raw, **zeroed every boot** | [OTA](GLOSSARY.md#ota) staging, anonymisation workspace | **No** — by definition it persists nothing |
-| 7 | SNVS `LPGPR0/1/2` | On-die registers | Boot bank, OTA attempts, factory-reset-in-progress, anonymisation-in-progress | **No** — and see §3.4, because their retention is weaker than two callers assume |
+| 7 | SNVS `LPGPR0/1/2` | On-die registers | Boot bank (a warm-reset copy; the durable choice is the banks' commit markers, `OI-NVRAM-32`), OTA attempts, factory-reset-in-progress, anonymisation-in-progress | **No** — and see §3.4, because their retention is weaker than two callers assume |
 | 8 | eMMC [OTP](GLOSSARY.md#otp) / fuses | OTPMK, [HAB](GLOSSARY.md#hab) keys | Root of trust | **No** |
 | 9 | **On-module EEPROM** (`U1`, 128 B) | Inside each tile's tinyAVR | **Map 4**, per `NP-MOD-ID-001` §5 | **No** — but §6 specifies how the hub reads and reconciles it |
 
@@ -795,6 +795,15 @@ storage-layer one. Both are recorded: **`OI-NVRAM-05`**, and it is blocking for 
 verification in `NP-MOD-ID-001` §10, which asserts that reset rotates every ref. **For this HAL the
 conclusion is simply that there is no register that survives a cable pull, so every durability
 property must be carried in the eMMC record itself.** **D-4.**
+
+> **Rev 46 (2026-12-21) — the boot bank, a third caller, is now carried in the eMMC (`OI-NVRAM-32`,
+> closed; `REQ-SW02-24`, NP-SW-001).** Row 7's boot bank had the same weakness and no item: after a cable pull
+> `LPGPR0` reads bank A, so a confirmed update in bank B was undone at the next power-up. With no OTA trial pending the
+> bootloader now boots the bank whose commit marker (two copies in the bank's last two sectors, `np_bank_commit.h`) has
+> the higher generation, and writes that bank into `LPGPR0` before it jumps. The marker is written before the rollback
+> floor is raised, so a cut never leaves the floor above the bank a cold boot runs. `LPGPR0` keeps only what a power removal may abandon:
+> the trial's pending flag, attempt count and candidate bank. The markers are in the banks, not in Config, so a factory
+> reset keeps the choice.
 
 ### 3.4.1 The correction, and the marker the factory reset still needs — added at Rev 3
 
@@ -2634,3 +2643,4 @@ factory-reset correctness question rather than a storage-layer one, and Rev 2 do
 | 43 | 2026-12-12 | NeurOne Firmware Engineering | **§3.4, §3.4.1: the anonymisation flag NP_SNVS_ANON_IN_PROGRESS and its bootloader caller are removed with firmware/anon/ (NP-FW-ANON-001 OI-ANON-07), so SNVS_LPGPR2 is unused; Scratch is still erased on every boot (EMMC-SCR-01). The factory-reset half is unchanged.** |
 | 44 | 2026-12-13 | NeurOne Software Engineering | **§13 OI-NVRAM-29: progress recorded. The session-file reader, the gaps of a file not read to its end or with no end record, and the History tab's dose card are built (NP-SW-001 REQ-SW03-80 to REQ-SW03-82; UC-350); still open: the adaptation event's declared length, the helmet-to-app path, per-person files, keeping the totals.** |
 | 45 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 46 | 2026-12-21 | NeurOne Firmware Engineering | **§3.4: the boot bank, a third LPGPR0 caller written against power-loss retention, is now carried in the eMMC (bank commit markers); LPGPR0 keeps only the OTA trial's state (OI-NVRAM-32, closed; REQ-SW02-24).** |
