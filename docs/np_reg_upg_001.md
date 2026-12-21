@@ -4,7 +4,7 @@
 
 **Document:** NP-REG-UPG-001
 
-**Revision:** 19
+**Revision:** 20
 
 **Date:** 2026-12-21
 
@@ -843,3 +843,4 @@ the debug-port lock (`OI-SEC-02`).
 | 17 | 2026-12-20 | NeurOne Firmware Engineering | **§7.10: the principal's answers to the key-source brief recorded in a callout (Q1 A, Q2 (b) now and (a) later, Q3 follows OI-SW02-01, answered B in PR #1427; bootloader-only floor); the not-built list is split into what is decided and what is still open, and the Q2 sentence names the station first; the key source is still not built (OI-PRIV-32 (NP-PRIV-ANALYSIS-004)).** |
 | 18 | 2026-12-20 | NeurOne Firmware Engineering | **§7.10: Q3 (C or Rust for the key derivation) follows OI-SW02-01, which is answered: the RPMB MAC is no_std Rust from common/npps-boot (the principal, 2026-12-10).** |
 | 19 | 2026-12-21 | NeurOne Firmware Engineering | **§7.10: REQ-RPMBK-07 added, the RPMB key derivation's construction (NIST SP 800-108r1 §4.1 counter mode, CMAC-AES-128 PRF keyed by the fused SW_GP2 secret in the DCP, fixed input "NeurOne.RPMB.1" ‖ 0x00 ‖ CID with PRV and CRC zeroed ‖ [256]_32, a blank CID refused, every error wiping the key), built in common/npps-boot and checked against RFC 4493, NIST CAVP and an independent implementation; a callout records the principal's 2026-12-20 answer it follows. np_rpmb_key_get stays the failing stub (OI-PRIV-32 (NP-PRIV-ANALYSIS-004)).** |
+| 20 | 2026-12-21 | NeurOne Firmware Engineering | **§7.10: built, the bootloader alone reads and raises the rollback floor, which keeps the RPMB key from the application (the principal, 2026-12-20; REQ-SW02-15 (c) to (f)); the DCP key-mux lock stays with the unbuilt key source (OI-PRIV-32 (NP-PRIV-ANALYSIS-004)).** |
