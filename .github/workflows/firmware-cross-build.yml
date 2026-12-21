@@ -272,7 +272,8 @@ env:
   # 82 → 81: np_anon_tests removed with firmware/anon/ (NP-FW-ANON-001 OI-ANON-07; the engine runs in the app).
   # 81 → 82: np_shdr_record_tests (NP-FW-HUB-001 §6.12, OI-FLEET-02, REQ-FWHUB-125..127).
   # 82 → 83: np_profile_cmd_tests (NP-FW-HUB-001 §4.9, OI-PRIV-34 (NP-PRIV-ANALYSIS-004), REQ-FWHUB-139).
-  NP_CLASS_B_TEST_COUNT: '83'
+  # 83 → 84: np_bootloader_dcp_tests (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-08).
+  NP_CLASS_B_TEST_COUNT: '84'
 
 # Cancel superseded runs when new commits land on the same PR. Only pull_request
 # runs are cancelled: a run on the default branch is never cancelled by a later merge.
