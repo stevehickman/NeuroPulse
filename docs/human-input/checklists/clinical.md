@@ -9,7 +9,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (21)
+## Not yet answered (22)
 
 - [ ] **`OI-CHARGE-06`**, the DC [charge ceiling](../../GLOSSARY.md#charge-ceiling): [oi-charge-06-dc-charge-ceiling.md](../oi-charge-06-dc-charge-ceiling.md). *SENT 2026-12-08 to Regulatory, with Clinical for Q2 (GitHub #386); the reviewers are not named yet.*
   - **Asked of you:** the [T2](../../GLOSSARY.md#t2) question, Q2: does the 150 mC/cm² ceiling apply to T2, in particular to [HD-tDCS](../../GLOSSARY.md#hd-tdcs) (it does not fit the 3.5 mm electrode as declared)?
@@ -35,6 +35,9 @@ from each request's status line and the rulings recorded in it. Not a
 - [ ] **`OI-HLIM-15`**, the limits proposed for the 40 Hz vibrotactile pad: [oi-hlim-15-vibrotactile-pad-limits.md](../oi-hlim-15-vibrotactile-pad-limits.md). *SENT 2026-12-20 to Clinical on GitHub #563 (Q1, Q2, Q5); the reviewer is not named yet. Recommends Q1 C, with A as the working figure.* Added 2026-12-20, after the snapshot.
   - **Asked of you (lead):** Q1, how to read the 0.2 mm skull-vibration nystagmus amplitude the 1.2 G ceiling is computed from (peak A, peak-to-peak B, or not transferable C); Q2 (with Systems), each of the ten proposed limits L1 to L10, yes or no; Q5, the exclusions for the [instructions for use](../../GLOSSARY.md#ifu).
   - **With:** Systems on Q2 and Q3 (a safety-MCU enable line for the pad); the principal on Q4 (refusal or acknowledgement past the session limit).
+- [ ] **`OI-ACC-14`**, what the draft pad tolerability study does not yet test: [oi-acc-14-vibpad-study-gaps.md](../oi-acc-14-vibpad-study-gaps.md). *SENT 2026-12-20 to Clinical (GitHub #31); the reviewer is not named yet. Recommends Q1 B, Q2 A, Q3 A, Q4 B, Q5 A, Q6 A, Q7 A.* Added 2026-12-20, after the snapshot.
+  - **Asked of you (lead):** Q1 to Q7, one per gap in `NP-CLIN-VIBPAD-001` §16 C12 to C18: repeated daily use; the contact force; whether 0.6 G is felt; acceleration at the skin on a head; an onset rating for the 2 s ramp; a standing balance test after the drive; how a bench driver is stopped.
+  - **With:** EE on Q7.
 - [ ] **`OI-IFU-07`**, [T1](../../GLOSSARY.md#t1) contraindications: [oi-ifu-07-t1-contraindications.md](../oi-ifu-07-t1-contraindications.md). *DRAFT, ready to send.*
   - **Asked of you:** Q1, is the `NP-RM-001` §6.1 list right and complete; Q2, what a user must be told per modality; Q3 (with Risk), a safe listening level; Q5, skin type.
   - **Others:** Regulatory (Q4).

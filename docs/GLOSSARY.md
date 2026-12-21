@@ -2196,6 +2196,12 @@ Forms: `PGA` · Source: [Wikipedia: Programmable-gain amplifier](https://en.wiki
 
 Forms: `PHI`, `Protected Health Information`, `protected health information` · Source: [Wikipedia](https://en.wikipedia.org/wiki/Protected_health_information)
 
+### patient salt card
+
+**Patient salt card.** A printed QR code a clinic patient who unlocks with a passphrase carries, holding the phone salts of every helmet they are enrolled on, each entry sealed under a key the helmet's serial gives, so any clinic tablet can open their profile and the clinic keeps no salt. It is UHDR and the patient's own (the user, 2026-12-20).
+
+Forms: `patient salt card` · Source: [NP-FW-EMMC-002 §C.8.10](np_fw_emmc_002.md#c810-the-patient-salt-card-decided-2026-12-20)
+
 ### photic driving refusal
 
 **Photic driving refusal.** The interim visual-stimulation control: until the photoparoxysmal detector is built (`OI-FWHUB-29`), the goggles refuse photic driving at 1–65 Hz outright, the 40 Hz gamma protocols included, and EMDR alternation whose flash rate across both eyes falls in that range (`REQ-FWHUB-65`). No clinician unlock exists yet.
@@ -4187,6 +4193,12 @@ Forms: `RFC 9110` · Source: [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.h
 **RFC 9180, Hybrid Public Key Encryption (HPKE).** The IETF scheme for encrypting to a recipient's public key, here DHKEM(X25519, HKDF-SHA256) with AES-128-GCM. NeurOne seals SHDR uploads and analytics events with HPKE, tested against the RFC's vectors.
 
 Forms: `RFC 9180` · Source: [RFC 9180](https://www.rfc-editor.org/rfc/rfc9180.html)
+
+### RFC 9285
+
+**RFC 9285, The Base45 Data Encoding.** The IETF encoding of bytes into the 45 characters of the QR alphanumeric set. NeurOne writes the patient salt card's bytes in it, so its QR code uses the alphanumeric mode.
+
+Forms: `RFC 9285` · Source: [RFC 9285](https://www.rfc-editor.org/rfc/rfc9285.html)
 
 ### RFC 9382
 
