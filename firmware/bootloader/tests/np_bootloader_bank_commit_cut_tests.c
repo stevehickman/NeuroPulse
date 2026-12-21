@@ -16,9 +16,10 @@
  *   - an in-memory SNVS_LPGPR0 that a power removal resets (no VBAT rail,
  *     NP-FW-NVRAM-001 §3.4) and a warm reset keeps;
  *   - an in-memory floor store whose raise is one step of the same count;
- *   - boot(), which mirrors np_main.c B-2 to B-6 on #1500 (trial, or select,
- *     verify, load = re-authenticate + np_ota_boot_handover + set the register,
- *     then the other bank).
+ *   - boot(), which runs np_main.c's B-2 to B-6 through the real
+ *     np_ota_boot_run(), with a try that verifies the header and loads
+ *     (re-authenticate + np_ota_boot_handover + set the register). Until
+ *     OI-PRIV-32's normal-boot floor it mirrored np_main.c by hand.
  *
  * The checks marked [P1] to [P4] failed on 003c0f38 and pass with the fixes
  * from the review of #1500:
@@ -300,7 +301,7 @@ static void corrupt_marker_all(np_bank_t bank)
     for (uint32_t c = 0U; c < NP_BANK_COMMIT_COPIES; c++) corrupt_marker_copy(bank, c);
 }
 
-/* ── boot(): np_main.c B-2 to B-6 on #1500 ────────────────────────────────── */
+/* ── boot(): np_main.c B-2 to B-6, through np_ota_boot_run() ────────────────────────────────── */
 static int g_booted = -1;
 static int g_load_fails_bank = -1;
 
@@ -328,24 +329,17 @@ static np_status_t load(np_bank_t bank)                 /* load_and_jump() */
     return NP_OK;
 }
 
+/* One try, as np_main.c's try_boot_bank(): the header, then the load. */
+static np_status_t try_bank(np_bank_t bank)
+{
+    np_status_t ret = verify_bank(bank);
+    return (ret == NP_OK) ? load(bank) : ret;
+}
+
+/* B-2 to B-6: the order is the real one, np_ota_boot_run() (np_ota_boot.c). */
 static void boot_flow(void)
 {
-    np_bank_t b;
-    if (np_boot_selector_ota_pending()) {
-        np_status_t ret = np_ota_handle_boot_verification(&b);
-        if (ret == NP_ERR_MAX_ATTEMPTS) { if (verify_bank(b) == NP_OK) (void)load(b); return; }
-        if (ret != NP_OK) {
-            np_bank_t stable = np_boot_selector_get_bank();
-            if (verify_bank(stable) == NP_OK) (void)load(stable);
-            return;
-        }
-        (void)load(b);
-        return;
-    }
-    b = np_ota_boot_select_bank();
-    if (verify_bank(b) == NP_OK && load(b) == NP_OK) return;
-    np_bank_t other = np_boot_selector_other_bank(b);
-    if (verify_bank(other) == NP_OK) (void)load(other);
+    np_ota_boot_run(try_bank);
 }
 
 /* ── The world ────────────────────────────────────────────────────────────── */
@@ -373,7 +367,7 @@ static int boot(void)
     return g_power_gone ? -2 : g_booted;
 }
 
-static void seal_handoff(void) { np_boot_handoff_seal(&g_handoff, NP_BOOT_HANDOFF_FLOOR_READ, g_floor); }
+static void seal_handoff(void) { np_boot_handoff_seal(&g_handoff, NP_BOOT_HANDOFF_FLOOR_READ, g_floor, NP_BOOT_IMAGE_AT_OR_ABOVE); }
 
 /* The application stages `version` into `bank` (np_ota.c, steps 3 to 6). */
 static np_status_t app_stage(np_bank_t bank, uint32_t version)

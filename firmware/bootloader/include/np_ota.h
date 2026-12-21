@@ -84,6 +84,23 @@ np_status_t np_ota_boot_handover(np_bank_t bank, const np_image_header_t *authen
 /* bank only when neither bank carries a valid marker (REQ-SW02-24).         */
 np_bank_t   np_ota_boot_select_bank(void);
 
+/* One try at booting `bank`: verify its header, stage it, re-authenticate  */
+/* the staged copy, hand over and jump (np_main.c). On the device it returns */
+/* only on failure; a host test's stand-in returns NP_OK for "jumped".       */
+typedef np_status_t (*np_boot_try_fn)(np_bank_t bank);
+
+/* B-2 to B-5, every boot: the OTA trial when one is pending (the candidate, */
+/* or after a rollback the stable bank), else the normal boot's two banks in */
+/* the order np_ota_boot_normal_order() gives. Returns when nothing booted;  */
+/* the caller then enters USB DFU (B-6). REQ-SW02-15 (g), REQ-SW02-24.       */
+void        np_ota_boot_run(np_boot_try_fn try_bank);
+
+/* The normal boot's order: the selected bank (np_ota_boot_select_bank), then */
+/* the other, except that a bank below the rollback floor goes second when  */
+/* the other bank's header is signed at or above the floor. The floor is    */
+/* read once here; unreadable, the selection's order stands (REQ-SW02-15 (g)).*/
+void        np_ota_boot_normal_order(np_bank_t order[2]);
+
 /* USB DFU: act on a pending confirmation before staging over it.            */
 np_status_t np_ota_bl_settle_confirmation(void);
 

@@ -263,7 +263,7 @@ static void reset_world(uint32_t floor)
     g_reads = 0; g_raises = 0; g_wipes = 0; g_calls = 0; g_last_wipe_call = 0; g_last_use_call = 0;
 #endif
     /* What the bootloader would have handed over at the boot that led here. */
-    np_boot_handoff_seal(&g_handoff, NP_BOOT_HANDOFF_FLOOR_READ, floor);
+    np_boot_handoff_seal(&g_handoff, NP_BOOT_HANDOFF_FLOOR_READ, floor, NP_BOOT_IMAGE_AT_OR_ABOVE);
 }
 
 /* Read the OTA state sector as raw bytes (the record, whatever its magic). */
@@ -314,7 +314,7 @@ static void test_app_check_uses_the_handed_over_floor(void)
     stage_scratch(10U);
     CHECK(np_ota_verify_scratch() == NP_OK, "app verify: a signed image at the handed-over floor passes");
 
-    np_boot_handoff_seal(&g_handoff, NP_BOOT_HANDOFF_FLOOR_UNREADABLE, 0U);
+    np_boot_handoff_seal(&g_handoff, NP_BOOT_HANDOFF_FLOOR_UNREADABLE, 0U, NP_BOOT_IMAGE_FLOOR_UNKNOWN);
     CHECK(np_ota_verify_scratch() == NP_ERR_ROLLBACK_STORE,
           "app verify: when the bootloader could not read the floor, every image is refused");
 
@@ -322,7 +322,7 @@ static void test_app_check_uses_the_handed_over_floor(void)
     CHECK(np_ota_verify_scratch() == NP_ERR_ROLLBACK_STORE,
           "app verify: a hand-over block never written is no floor, not floor 0");
 
-    np_boot_handoff_seal(&g_handoff, NP_BOOT_HANDOFF_FLOOR_READ, 3U);
+    np_boot_handoff_seal(&g_handoff, NP_BOOT_HANDOFF_FLOOR_READ, 3U, NP_BOOT_IMAGE_AT_OR_ABOVE);
     g_handoff.floor = 0U;   /* torn or tampered: the check word no longer holds */
     CHECK(np_ota_verify_scratch() == NP_ERR_ROLLBACK_STORE,
           "app verify: a hand-over block whose check word fails is no floor");
@@ -398,7 +398,7 @@ static void test_dfu_path_refuses_older_signed_image(void)
 
     /* The bootloader's check reads the store, not the hand-over block. */
     reset_world(0x00020000U);
-    np_boot_handoff_seal(&g_handoff, NP_BOOT_HANDOFF_FLOOR_READ, 0U);
+    np_boot_handoff_seal(&g_handoff, NP_BOOT_HANDOFF_FLOOR_READ, 0U, NP_BOOT_IMAGE_AT_OR_ABOVE);
     stage_scratch(0x00010005U);
     CHECK(np_ota_bl_verify_scratch() == NP_ERR_ROLLBACK,
           "DFU verify: a hand-over block lowered to 0 does not admit an older image");
@@ -448,7 +448,7 @@ static void test_boot_trial_rolls_back_a_staged_bank_below_the_floor(void)
 
     /* An application that lowered the hand-over copy changes nothing. */
     reset_world(10U);
-    np_boot_handoff_seal(&g_handoff, NP_BOOT_HANDOFF_FLOOR_READ, 0U);
+    np_boot_handoff_seal(&g_handoff, NP_BOOT_HANDOFF_FLOOR_READ, 0U, NP_BOOT_IMAGE_AT_OR_ABOVE);
     put_bank(NP_BANK_B, 9U);
     np_boot_selector_stage_ota(NP_BANK_B);
     boot = NP_BANK_A;
@@ -543,7 +543,7 @@ static void test_application_supplied_numbers_are_ignored(void)
         memcpy(sec, &r, sizeof r);
         np_emmc_write(NP_CONFIG_LBA_START, sec, 1U);
     }
-    np_boot_handoff_seal(&g_handoff, NP_BOOT_HANDOFF_FLOOR_READ, 99U);
+    np_boot_handoff_seal(&g_handoff, NP_BOOT_HANDOFF_FLOOR_READ, 99U, NP_BOOT_IMAGE_AT_OR_ABOVE);
     CHECK(boot_bank(NP_BANK_B) == NP_OK && g_floor == 7U,
           "the floor rises to the booted bank's signed version, never to a number the application wrote");
 

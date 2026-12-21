@@ -734,6 +734,13 @@ if(NP_BUILD_TESTS)
         COMMAND np_bootloader_bank_commit_cut_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-15 (g), (h).  The rollback
+    # floor on the normal boot and the image status handed over.  Moves the
+    # Class B count 86 -> 87 and the repo total 97 -> 98.
+    add_test(NAME np_bootloader_boot_floor_tests
+        COMMAND np_bootloader_boot_floor_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-15 (d).  The application-side
     # OTA code linked with no rollback-floor store: it links only while that
     # code reads and raises no floor.  Moves the Class B count 83 -> 84 and the

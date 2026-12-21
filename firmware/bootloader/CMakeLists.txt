@@ -364,6 +364,28 @@ if(NP_BUILD_TESTS)
     target_compile_options(np_bootloader_bank_commit_cut_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g)
 
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-15 (g), (h): the floor on the
+    # normal boot (the principal, 2026-12-20, option C: prefer, then report).
+    # The REAL np_ota_boot.c (np_ota_boot_run, the order, the selection, the
+    # hand-over), np_ota.c, np_rollback.c and np_signature.c, against a sparse
+    # fake eMMC, a fake SNVS selector, a fake hand-over block and a fake floor
+    # store that can be unreadable or fail part-way, defined in the test.
+    add_executable(np_bootloader_boot_floor_tests
+        tests/np_bootloader_boot_floor_tests.c
+        src/np_ota.c
+        src/np_ota_boot.c
+        src/np_rollback.c
+        src/np_signature.c
+        ${NP_BL_MONOCYPHER_SOURCES}
+    )
+    set_source_files_properties(tests/np_bootloader_boot_floor_tests.c
+        PROPERTIES COMPILE_OPTIONS
+        "-include;${CMAKE_CURRENT_SOURCE_DIR}/tests/np_bootloader_test_key.h")
+    target_include_directories(np_bootloader_boot_floor_tests PRIVATE include
+        ${NP_BL_MONOCYPHER})
+    target_compile_options(np_bootloader_boot_floor_tests PRIVATE
+        -std=c11 -Wall -Wextra -Werror -O0 -g)
+
     # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-15 (d): the same test source
     # with NP_OTA_APP_ONLY, linking the application-side np_ota.c with NO floor
     # store, no np_rollback.c, no np_ota_boot.c and no RPMB key source.  If the

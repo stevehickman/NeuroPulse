@@ -13,11 +13,16 @@
  *   np_ota_bl_verify_scratch()         USB DFU's manifest check: reads the floor
  *   np_ota_bl_settle_confirmation()    USB DFU, before it stages: acts on a
  *                                      pending confirmation first
+ *   np_ota_boot_run()                  every boot (np_main.c B-2 to B-5): the
+ *                                      trial, or the normal boot, which reads
+ *                                      the floor and tries a bank at or above
+ *                                      it first (REQ-SW02-15 (g))
  *   np_ota_boot_handover()             every boot, after the image to run is
  *                                      re-authenticated and before the jump:
  *                                      raises the floor from the application's
- *                                      confirmation, hands the floor over
- *                                      (advisory), wipes the RPMB key state
+ *                                      confirmation, hands the floor and the
+ *                                      image's status over, wipes the RPMB key
+ *                                      state
  *
  * ── The raise (REQ-SW02-15 (c)) ─────────────────────────────────────────────
  *
@@ -66,6 +71,34 @@
  * erasure, so a cut or failure at any step leaves the floor no higher than the
  * version of the bank a cold boot then runs. With no valid marker the higher
  * signed version boots, passing over a pending unconfirmed candidate.
+ *
+ * ── The floor on the normal boot (REQ-SW02-15 (g), (h)) ─────────────────────
+ *
+ * The principal, 2026-12-20, option C of docs/human-input/oi-priv-32-normal-
+ * boot-floor.md: prefer, then report. np_ota_boot_run() reads the floor once
+ * before it chooses. A bank whose signed version is below the floor is tried
+ * after the other bank whenever the other bank's header is signed with a
+ * version at or above it; that covers the bank selection and the B-5
+ * fallback, which are the same two tries in this order. If no bank at or
+ * above the floor boots, the bank that verifies still boots (the unit is never
+ * left without firmware for want of a current image), and the hand-over says
+ * NP_BOOT_IMAGE_BELOW_FLOOR, so the application reports the fault and refuses
+ * stimulation sessions (NP-FW-HUB-001 REQ-FWHUB-140). A floor that cannot be
+ * read changes nothing about the choice (option A: the selection's order) and
+ * hands over NP_BOOT_IMAGE_FLOOR_UNKNOWN, which is not "below the floor".
+ *
+ * The trial's rollback (attempts run out, or the candidate fails a check)
+ * boots the stable bank whatever its version, as before. The candidate it
+ * abandons is not "a bank that boots": its trial is the evidence that it did
+ * not, and booting it with no trial left would be the crash loop the trial
+ * exists to end. If the stable bank is below the floor, that is reported like
+ * any other below-floor boot. (A rejected candidate is below the floor or does
+ * not verify, so the preference rule has nothing to prefer there anyway.)
+ *
+ * The status describes the header load_and_jump() re-authenticated, against
+ * the highest floor any read in this boot returned (the floor never falls, so
+ * each successful read is a lower bound on it). It is decided once, here, and
+ * the application never recomputes it.
  *
  * ── Key material (REQ-SW02-15 (f)) ──────────────────────────────────────────
  *
@@ -339,6 +372,11 @@ static np_status_t settle(np_bank_t bank, const np_image_header_t *hdr)
     return commit_raise_erase(bank, hdr);
 }
 
+/* The floor np_ota_boot_run() read before it chose, for the hand-over of the
+ * same boot; cleared by the hand-over, so no later boot inherits it. */
+static bool     s_boot_floor_known;
+static uint32_t s_boot_floor;
+
 np_status_t np_ota_boot_handover(np_bank_t bank, const np_image_header_t *authenticated_hdr)
 {
     np_status_t ret = NP_ERR_INVALID_ARG;
@@ -346,15 +384,87 @@ np_status_t np_ota_boot_handover(np_bank_t bank, const np_image_header_t *authen
         ret = settle(bank, authenticated_hdr);
     }
 
+    /* The highest floor read this boot: this read (after any raise), or the
+     * one np_ota_boot_run() made before it chose. */
     uint32_t floor = 0U;
-    if (np_rollback_store_read(&floor) == NP_OK) {
-        np_boot_handoff_seal(np_boot_handoff_slot(), NP_BOOT_HANDOFF_FLOOR_READ, floor);
+    bool known = (np_rollback_store_read(&floor) == NP_OK);
+    if (s_boot_floor_known && (!known || s_boot_floor > floor)) {
+        floor = s_boot_floor;
+        known = true;
+    }
+    s_boot_floor_known = false;
+    s_boot_floor = 0U;
+
+    if (known) {
+        uint32_t image = (authenticated_hdr != NULL && np_rollback_version_ok(authenticated_hdr->version, floor))
+                       ? NP_BOOT_IMAGE_AT_OR_ABOVE : NP_BOOT_IMAGE_BELOW_FLOOR;
+        np_boot_handoff_seal(np_boot_handoff_slot(), NP_BOOT_HANDOFF_FLOOR_READ, floor, image);
     } else {
-        np_boot_handoff_seal(np_boot_handoff_slot(), NP_BOOT_HANDOFF_FLOOR_UNREADABLE, 0U);
+        np_boot_handoff_seal(np_boot_handoff_slot(), NP_BOOT_HANDOFF_FLOOR_UNREADABLE, 0U,
+                             NP_BOOT_IMAGE_FLOOR_UNKNOWN);
     }
 
     np_rollback_store_wipe();
     return ret;
+}
+
+/* `bank`'s header is signed and its version is at or above `floor`. */
+static bool bank_at_or_above(np_bank_t bank, uint32_t floor)
+{
+    np_image_header_t hdr;
+    return bank_header_signed(bank, &hdr) && np_rollback_version_ok(hdr.version, floor);
+}
+
+void np_ota_boot_normal_order(np_bank_t order[2])
+{
+    /* Read first, so the floor that orders the banks is the one the hand-over
+     * reports at least; the key state is wiped at once (the hand-over and the
+     * selection read the store again, each deriving the key afresh). */
+    uint32_t floor = 0U;
+    s_boot_floor_known = (np_rollback_store_read(&floor) == NP_OK);
+    s_boot_floor = s_boot_floor_known ? floor : 0U;
+    np_rollback_store_wipe();
+
+    np_bank_t chosen = np_ota_boot_select_bank();
+    np_bank_t other  = np_boot_selector_other_bank(chosen);
+    order[0] = chosen;
+    order[1] = other;
+    if (s_boot_floor_known && !bank_at_or_above(chosen, s_boot_floor) && bank_at_or_above(other, s_boot_floor)) {
+        order[0] = other;                    /* set the bank below the floor aside */
+        order[1] = chosen;                   /* tried only if `other` does not boot */
+    }
+}
+
+void np_ota_boot_run(np_boot_try_fn try_bank)
+{
+    s_boot_floor_known = false;
+    s_boot_floor = 0U;
+    if (try_bank == NULL) {
+        return;
+    }
+
+    if (np_boot_selector_ota_pending()) {
+        /* B-3: the trial. A candidate below the floor never passes it
+         * (REQ-SW02-15 (a)); its rollback boots the stable bank (see above). */
+        np_bank_t bank = NP_BANK_A;
+        np_status_t ret = np_ota_handle_boot_verification(&bank);
+        if (ret != NP_OK && ret != NP_ERR_MAX_ATTEMPTS) {
+            bank = np_boot_selector_get_bank();   /* rolled back: the stable bank */
+        }
+        (void)try_bank(bank);                     /* on the device, returns only if it did not boot */
+        return;                                   /* B-6: DFU */
+    }
+
+    /* B-2 to B-5: the normal boot, at most two tries. */
+    np_bank_t order[2];
+    np_ota_boot_normal_order(order);
+    for (uint32_t i = 0U; i < 2U; i++) {
+        if (try_bank(order[i]) == NP_OK) {        /* on the device, a jump: never returns */
+            return;
+        }
+    }
+    s_boot_floor_known = false;                   /* B-6: DFU; nothing was handed over */
+    s_boot_floor = 0U;
 }
 
 np_status_t np_ota_bl_settle_confirmation(void)

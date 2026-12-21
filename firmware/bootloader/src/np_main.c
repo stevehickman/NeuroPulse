@@ -29,7 +29,11 @@
  *       staged copy and re-verify its header (OI-SWCI-15) → invalidate the
  *       I-cache → jump to firmware.
  *
- *  B-5  If the primary bank fails → try the other bank.
+ *  B-5  If the primary bank fails → try the other bank.  With no trial
+ *       pending, a bank below the rollback floor is tried second whenever
+ *       the other bank is signed at or above the floor, and a bank below the
+ *       floor that boots is reported in the hand-over (np_ota_boot_run;
+ *       OI-PRIV-32, REQ-SW02-15 (g), (h)).
  *
  *  B-6  If both banks fail → enter USB-C DFU recovery.
  *
@@ -317,6 +321,17 @@ static np_status_t load_and_jump(np_bank_t bank)
     return NP_ERR_GENERIC;
 }
 
+/* One try at `bank`: B-3's header check, then B-4 (np_ota_boot_run's      */
+/* np_boot_try_fn). Returns only if the bank did not boot.                  */
+static np_status_t try_boot_bank(np_bank_t bank)
+{
+    np_status_t ret = verify_bank_header(bank);
+    if (ret == NP_OK) {
+        ret = load_and_jump(bank);
+    }
+    return ret;
+}
+
 /* ── Bootloader main entry point ──────────────────────────────────────────── */
 
 /* Called by ROM after loading the bootloader image into OCRAM.               */
@@ -406,71 +421,24 @@ void Bootloader_Reset(void)
         /* Fall through — boot from active bank; app will detect factory state */
     }
 
-    /* B-2: Read boot bank and OTA status from SNVS_LPGPR0 ──────────────── */
-    {
-        bool dfu_forced = np_boot_selector_dfu_forced();
-        if (dfu_forced) {
-            goto enter_dfu;
-        }
-
-        bool     ota_pending = np_boot_selector_ota_pending();
-        np_bank_t boot_bank;
-
-        if (ota_pending) {
-            /* B-3: OTA candidate boot verification (steps 8–9 from spec) ─ */
-            ret = np_ota_handle_boot_verification(&boot_bank);
-
-            if (ret == NP_ERR_MAX_ATTEMPTS) {
-                /* Rolled back to stable bank — boot it */
-                ret = verify_bank_header(boot_bank);
-                if (ret == NP_OK) {
-                    ret = load_and_jump(boot_bank);
-                }
-                /* If rollback bank also fails, fall through to DFU */
-                goto enter_dfu;
-            }
-
-            if (ret != NP_OK) {
-                /* Verification failure already handled rollback in np_ota_  */
-                /* handle_boot_verification(); try the stable bank.          */
-                np_bank_t stable = np_boot_selector_get_bank();
-                ret = verify_bank_header(stable);
-                if (ret == NP_OK) {
-                    ret = load_and_jump(stable);
-                }
-                goto enter_dfu;
-            }
-
-            /* B-4: OTA bank verified — boot it */
-            ret = load_and_jump(boot_bank);
-            /* load_and_jump should not return; if it does, fall through */
-            goto enter_dfu;
-        }
-
-        /* B-2: No OTA pending — normal boot ─────────────────────────────── */
-        /* The bank is the last confirmed one, read from the banks' commit     */
-        /* markers in the eMMC, not SNVS_LPGPR0, which a power removal resets */
-        /* to bank A (OI-NVRAM-32, REQ-SW02-24).                              */
-        boot_bank = np_ota_boot_select_bank();
-
-        /* B-3: Verify selected bank signature */
-        ret = verify_bank_header(boot_bank);
-        if (ret == NP_OK) {
-            /* B-4: Jump to firmware */
-            ret = load_and_jump(boot_bank);
-            /* Should not return */
-        }
-
-        /* B-5: Primary bank failed — try the other bank */
-        np_bank_t fallback = np_boot_selector_other_bank(boot_bank);
-        ret = verify_bank_header(fallback);
-        if (ret == NP_OK) {
-            ret = load_and_jump(fallback);
-            /* Should not return */
-        }
-
-        /* B-6: Both banks failed → DFU */
+    /* B-2 to B-5: the trial, or the normal boot ──────────────────────────── */
+    /* np_ota_boot_run() (np_ota_boot.c) holds the order the banks are tried   */
+    /* in, so the host tests run the order this image runs:                    */
+    /*   - with OTA_PENDING, the trial (B-3): the candidate, or after its      */
+    /*     rollback the stable bank;                                           */
+    /*   - with none, the normal boot: the last confirmed bank, from the       */
+    /*     banks' commit markers (OI-NVRAM-32, REQ-SW02-24), then the other    */
+    /*     (B-5), except that a bank below the rollback floor goes second when */
+    /*     the other bank is signed at or above it (OI-PRIV-32, REQ-SW02-15    */
+    /*     (g); the principal, 2026-12-20, option C).                          */
+    /* Each try is try_boot_bank(): B-3's header check, then B-4's load,       */
+    /* re-authentication, hand-over (which carries the image's floor status,   */
+    /* REQ-SW02-15 (h)) and jump. It returns only if the bank did not boot.   */
+    if (np_boot_selector_dfu_forced()) {
+        goto enter_dfu;
     }
+    np_ota_boot_run(try_boot_bank);
+    /* B-6: no bank booted → DFU */
 
 enter_dfu:
     /* B-6: USB-C DFU recovery mode ─────────────────────────────────────── */
