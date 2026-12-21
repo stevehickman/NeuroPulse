@@ -35,8 +35,11 @@
  * build's reading of "reported as such"; it is listed for the principal.)
  *
  * "Unknown" admits sessions: an unreadable floor runs normally (Q2.1 (a)), and
- * a block the bootloader did not seal means a bootloader that predates the
- * hand-over, which has no floor to compare with either. The status is advisory
+ * a block the bootloader never wrote (no magic) means a bootloader that
+ * predates the hand-over, which has no floor to compare with either. A block
+ * the bootloader did write, in a layout this hub cannot read (the two updated
+ * apart), counts as below the floor: it might say so, and an unreadable block
+ * must never hide a boot below the floor (np_boot_handoff_layout_foreign). The status is advisory
  * RAM, as the floor beside it is (np_boot_handoff.h): this is the hub honouring
  * the bootloader's report, not a control an exploited application cannot skip.
  * The report is device condition (which image runs), so it is SHDR (CLAUDE.md
@@ -59,9 +62,10 @@ void np_image_floor_set(bool below_floor, bool trial_failed);
  * touched: NP_HUB_ERR_IMAGE_BELOW_FLOOR, else NP_HUB_ERR_IMAGE_TRIAL_FAILED. */
 np_hub_status_t np_image_floor_admit(void);
 
-/* Device only (np_image_floor_handoff.c): true only when the bootloader's block
- * at NP_BOOT_HANDOFF_ADDR reads NP_BOOT_IMAGE_BELOW_FLOOR through
- * np_boot_handoff_image_vs_floor(); "at or above" and "unknown" are false.
+/* Device only (np_image_floor_handoff.c): true when the bootloader's block at
+ * NP_BOOT_HANDOFF_ADDR reads NP_BOOT_IMAGE_BELOW_FLOOR, or carries the
+ * hand-over magic in a layout this hub cannot read; "at or above", an
+ * unreadable floor and a block never written are false.
  * Host tests and the simulator pass a value to np_image_floor_set() directly,
  * so this header names nothing of the bootloader's. */
 bool np_image_floor_read_handoff(void);

@@ -794,6 +794,7 @@ static void test_a_failed_read_at_the_hand_over_still_reports_below(void)
 }
 
 /* @verifies REQ-SW02-24#f */
+/* @verifies REQ-SW02-24#g */
 static void test_the_hand_over_layout_is_checked(void)
 {
     np_boot_handoff_t h;
@@ -810,6 +811,14 @@ static void test_the_hand_over_layout_is_checked(void)
     h.flags = NP_BOOT_HANDOFF_FLAG_TRIAL_FAILED;   /* a flag set after the seal */
     CHECK(np_boot_handoff_image_vs_floor(&h) == NP_BOOT_IMAGE_FLOOR_UNKNOWN && !np_boot_handoff_trial_failed(&h),
           "the flags word is under the check word");
+    np_boot_handoff_seal_flags(&h, NP_BOOT_HANDOFF_FLOOR_READ, 7U, 0U);
+    CHECK(!np_boot_handoff_layout_foreign(&h), "a block of this layout is not foreign");
+    h.layout = (3UL << 16) | 32UL;
+    CHECK(np_boot_handoff_layout_foreign(&h),
+          "the bootloader's magic in a layout this reader cannot read is foreign (the hub counts it as below the floor)");
+    memset(&h, 0, sizeof h);
+    CHECK(!np_boot_handoff_layout_foreign(&h) && !np_boot_handoff_layout_foreign(NULL),
+          "a block never written is not foreign (an older bootloader: sessions run)");
     CHECK(NP_BOOT_HANDOFF_LAYOUT == ((2UL << 16) | (uint32_t)sizeof(np_boot_handoff_t)) &&
           sizeof(np_boot_handoff_t) == 24U, "the layout word is format 2 and the record's size");
 }

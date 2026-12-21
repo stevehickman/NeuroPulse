@@ -138,6 +138,20 @@ static inline bool np_boot_handoff_open(const np_boot_handoff_t *h, uint32_t *st
     return true;
 }
 
+/* Application side: a block the bootloader wrote (its magic) in a layout this
+ * reader was not built for. Its status cannot be read, so it cannot show the
+ * image is not below the floor: a reader that must not hide a boot below the
+ * floor treats it as below (REQ-SW02-24 (g); np_image_floor.h). A block never
+ * written (no magic) is not foreign. */
+static inline bool np_boot_handoff_layout_foreign(const np_boot_handoff_t *h)
+{
+    if (h == 0) {
+        return false;
+    }
+    const volatile np_boot_handoff_t *v = h;
+    return v->magic == NP_BOOT_HANDOFF_MAGIC && v->layout != NP_BOOT_HANDOFF_LAYOUT;
+}
+
 /* Application side: true, with *floor set, only for a sealed record of this
  * layout that reports a floor read from the RPMB. Anything else (never
  * written, stale, torn, another layout, or "unreadable") is false: the caller
