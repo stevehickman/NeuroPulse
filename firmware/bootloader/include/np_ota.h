@@ -79,6 +79,11 @@ bool        np_ota_confirmation_pending(void);
 /* boot goes ahead whatever it is (np_ota_boot.c, edge cases).              */
 np_status_t np_ota_boot_handover(np_bank_t bank, const np_image_header_t *authenticated_hdr);
 
+/* Every boot with no OTA trial pending: the bank to boot, from the banks'  */
+/* commit markers, after committing any pending confirmation; SNVS_LPGPR0's */
+/* bank only when neither bank carries a valid marker (REQ-SW02-24).         */
+np_bank_t   np_ota_boot_select_bank(void);
+
 /* USB DFU: act on a pending confirmation before staging over it.            */
 np_status_t np_ota_bl_settle_confirmation(void);
 

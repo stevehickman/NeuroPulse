@@ -356,7 +356,7 @@ and `NP-FW-EMMC-001` §4.
 | 4 | SHDR | eMMC, 512 MiB, LittleFS, AES-256-XTS | Fleet telemetry; NeurOne-owned | **No** — `np_log_backend`, `OI-LOG-01..07` |
 | 5 | UHDR | eMMC, 6,903 MiB, LittleFS, AES-256-XTS under the UKMD | User biology; [NeurOne](GLOSSARY.md#neurone) holds no key | **No** — same |
 | 6 | Scratch | eMMC, 500 MiB, raw, **zeroed every boot** | [OTA](GLOSSARY.md#ota) staging, anonymisation workspace | **No** — by definition it persists nothing |
-| 7 | SNVS `LPGPR0/1/2` | On-die registers | Boot bank, OTA attempts, factory-reset-in-progress, anonymisation-in-progress | **No** — and see §3.4, because their retention is weaker than two callers assume |
+| 7 | SNVS `LPGPR0/1/2` | On-die registers | Boot bank (a warm-reset copy; the durable choice is the banks' commit markers, `OI-NVRAM-32`), OTA attempts, factory-reset-in-progress, anonymisation-in-progress | **No** — and see §3.4, because their retention is weaker than two callers assume |
 | 8 | eMMC [OTP](GLOSSARY.md#otp) / fuses | OTPMK, [HAB](GLOSSARY.md#hab) keys | Root of trust | **No** |
 | 9 | **On-module EEPROM** (`U1`, 128 B) | Inside each tile's tinyAVR | **Map 4**, per `NP-MOD-ID-001` §5 | **No** — but §6 specifies how the hub reads and reconciles it |
 
@@ -795,6 +795,15 @@ storage-layer one. Both are recorded: **`OI-NVRAM-05`**, and it is blocking for 
 verification in `NP-MOD-ID-001` §10, which asserts that reset rotates every ref. **For this HAL the
 conclusion is simply that there is no register that survives a cable pull, so every durability
 property must be carried in the eMMC record itself.** **D-4.**
+
+> **Rev {NP-FW-NVRAM-001 to} ({date}) — the boot bank, a third caller, is now carried in the eMMC (`OI-NVRAM-32`,
+> closed; `REQ-SW02-24`, NP-SW-001).** Row 7's boot bank had the same weakness and no item: after a cable pull
+> `LPGPR0` reads bank A, so a confirmed update in bank B was undone at the next power-up. With no OTA trial pending the
+> bootloader now boots the bank whose commit marker (two copies in the bank's last two sectors, `np_bank_commit.h`) has
+> the higher generation, and writes that bank into `LPGPR0` before it jumps. The marker is written before the rollback
+> floor is raised, so a cut never leaves the floor above the bank a cold boot runs. `LPGPR0` keeps only what a power removal may abandon:
+> the trial's pending flag, attempt count and candidate bank. The markers are in the banks, not in Config, so a factory
+> reset keeps the choice.
 
 ### 3.4.1 The correction, and the marker the factory reset still needs — added at Rev 3
 
