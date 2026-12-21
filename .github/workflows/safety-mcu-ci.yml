@@ -311,6 +311,13 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y cmake ninja-build gcc
 
+      # np_bootloader_rpmb_kdf_tests links the host build of common/npps-boot
+      # (OI-PRIV-32, OI-SW02-01), so the host build needs cargo for the host target, at the pin.
+      - name: Install Rust (host target)
+        uses: ./.github/actions/setup-toolchain
+        with:
+          rust: 'true'
+
       # Configured from the firmware super-project, not from firmware/safety_mcu
       # directly: the six add_test() registrations live in the NP_BUILD_TESTS
       # branch of firmware/CMakeLists.txt, while firmware/safety_mcu/CMakeLists.txt
