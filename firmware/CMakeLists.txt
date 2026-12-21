@@ -739,6 +739,13 @@ if(NP_BUILD_TESTS)
         COMMAND np_bootloader_rpmb_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-07; OI-SW02-01, REQ-SW02-23.  The RPMB key
+    # derivation's C entry and the C SHA-256 pinned to the shared core's, against the host
+    # build of common/npps-boot.  Moves the Class B count 83 -> 84 and the repo total 94 -> 95.
+    add_test(NAME np_bootloader_rpmb_kdf_tests
+        COMMAND np_bootloader_rpmb_kdf_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     # NP-SW-CI-001 phase 8, OI-SWCI-21.  The application linker script restates
     # two numbers the bootloader linker script owns; a linker script cannot
     # include another, so this test is what makes the duplication safe.  Moves
