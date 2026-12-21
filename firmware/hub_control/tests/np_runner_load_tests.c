@@ -30,6 +30,8 @@
 #include "semphr.h"
 #include "task.h"
 
+#include "np_boot_floor.h"
+#include "np_boot_handoff.h"
 #include "np_chan_decl.h"
 #include "../../common/include/np_hw_profiles.h"   /* REQ-FWHUB-104: which versions the hub carries a profile for */
 #include "np_cmd_limits.h"
@@ -102,6 +104,7 @@ static void reset_doubles(void)
     g_draw_id_rc      = NP_HUB_OK;
     g_draw_id_calls   = 0U;
     g_id_refused      = false;
+    np_boot_floor_capture(NULL);                 /* REQ-FWHUB-140: no hand-over record, floor unknown */
     g_spi_asks = g_event_sets = g_sock_resets = g_pst_resets = 0U;
     g_event_bits = 0U;
 }
@@ -518,6 +521,84 @@ static void test_once_an_id_could_not_be_drawn_no_protocol_loads_until_a_restart
           "until restart: a boot that refused its records is still named first");
 }
 
+/* REQ-FWHUB-140: the image the bootloader handed over, as np_app_main.c captures it at boot. */
+static void boot_image(uint32_t image)
+{
+    np_boot_handoff_t h;
+    if (image == NP_BOOT_IMAGE_FLOOR_UNKNOWN) {
+        np_boot_handoff_seal(&h, NP_BOOT_HANDOFF_FLOOR_UNREADABLE, 0U, image);
+    } else {
+        np_boot_handoff_seal(&h, NP_BOOT_HANDOFF_FLOOR_READ, 7U, image);
+    }
+    np_boot_floor_capture(&h);
+}
+
+/* @verifies REQ-FWHUB-140#a */
+static void test_an_image_below_the_rollback_floor_runs_no_session(void)
+{
+    blob_t b;
+    blob_t1(&b, 1U, 60000U);
+
+    fresh();
+    boot_image(NP_BOOT_IMAGE_BELOW_FLOOR);
+    check(!np_boot_floor_admits_sessions(), "below floor: the captured status refuses sessions");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_FIRMWARE_BELOW_FLOOR,
+          "below floor: a good protocol is refused with FIRMWARE_BELOW_FLOOR (reason 58)");
+    expect_nothing_left_behind("below floor");
+    check(g_draw_id_calls == 0U && g_sock_resets == 0U && g_pst_resets == 0U && g_spi_asks == 0U,
+          "below floor: refused first, before the lease, any reset, an ID draw or anything asked of the safety MCU");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_FIRMWARE_BELOW_FLOOR,
+          "below floor: and again, every time: nothing the app sends changes it");
+
+    fresh();
+    boot_image(NP_BOOT_IMAGE_BELOW_FLOOR);
+    check(np_lease_claim() == NP_HUB_OK, "below floor: setup, the lease is held");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_FIRMWARE_BELOW_FLOOR,
+          "below floor: the refusal comes before the lease check");
+
+    fresh();
+    boot_image(NP_BOOT_IMAGE_BELOW_FLOOR);
+    g_admits_sessions = false;
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_BOOT_REFUSED,
+          "below floor: a boot that refused its records is still named first");
+    fresh();
+    boot_image(NP_BOOT_IMAGE_BELOW_FLOOR);
+    g_id_refused = true;
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_ERR_NO_SESSION_ID,
+          "below floor: and so is a session ID refusal that holds until restart");
+}
+
+/* @verifies REQ-FWHUB-140#b */
+static void test_an_image_at_or_above_the_floor_or_with_the_floor_unknown_runs(void)
+{
+    blob_t b;
+    blob_t1(&b, 1U, 60000U);
+
+    fresh();
+    boot_image(NP_BOOT_IMAGE_AT_OR_ABOVE);
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK, "at or above the floor: the protocol loads");
+
+    fresh();
+    boot_image(NP_BOOT_IMAGE_FLOOR_UNKNOWN);
+    check(np_boot_floor_image() == NP_BOOT_IMAGE_FLOOR_UNKNOWN && np_boot_floor_admits_sessions(),
+          "floor unknown: not below the floor");
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK,
+          "floor unknown (every unit while the RPMB key source is unbuilt): the protocol loads");
+
+    fresh();
+    check(np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK,
+          "no hand-over captured (the simulator, a debugger start): the protocol loads, as for an unknown floor");
+
+    /* A block that is not a sealed record of this format reads as unknown, never as below. */
+    fresh();
+    np_boot_handoff_t h;
+    np_boot_handoff_seal(&h, NP_BOOT_HANDOFF_FLOOR_READ, 7U, NP_BOOT_IMAGE_BELOW_FLOOR);
+    h.check ^= 1U;
+    np_boot_floor_capture(&h);
+    check(np_boot_floor_image() == NP_BOOT_IMAGE_FLOOR_UNKNOWN && np_runner_load(b.buf, b.len, &g_taken) == NP_HUB_OK,
+          "a torn record reads as floor unknown: the protocol loads");
+}
+
 /* @verifies REQ-FWHUB-03 */
 static void test_a_bad_signature_is_refused_and_releases_the_lease(void)
 {
@@ -858,10 +939,10 @@ static void test_every_refusal_np_runner_load_can_give_has_a_reason_the_apps_nam
 {
     /* The reasons the apps group into a cause of their own (common/npps-core/src/library.rs, helmet_cause).  A status that
      * np_runner_load() can return and that is not here would reach a person as "some other reason". */
-    static const int NAMED_REASONS[] = { 2, 4, 5, 6, 7, 8, 9, 13, 19, 20, 25, 27, 28, 29, 30, 31, 45, 51 };
+    static const int NAMED_REASONS[] = { 2, 4, 5, 6, 7, 8, 9, 13, 19, 20, 25, 27, 28, 29, 30, 31, 45, 51, 58 };
     fresh();
     blob_t b;
-    int seen[8]; unsigned n = 0U;
+    int seen[9]; unsigned n = 0U;
     np_upload_challenge_t none = { false, { 0 } };   /* REQ-FWHUB-97: no challenge outstanding at the take */
     blob_t1(&b, 1U, 60000U);
     seen[n++] = -(int)np_runner_load(b.buf, b.len, &none);
@@ -871,6 +952,8 @@ static void test_every_refusal_np_runner_load_can_give_has_a_reason_the_apps_nam
     fresh(); g_addr_rc = NP_HUB_ERR_BAD_ADDRESS; blob_t1(&b, 1U, 60000U);
     seen[n++] = -(int)np_runner_load(b.buf, b.len, &g_taken);
     fresh(); g_admits_sessions = false; blob_t1(&b, 1U, 60000U);
+    seen[n++] = -(int)np_runner_load(b.buf, b.len, &g_taken);
+    fresh(); boot_image(NP_BOOT_IMAGE_BELOW_FLOOR); blob_t1(&b, 1U, 60000U);   /* REQ-FWHUB-140 */
     seen[n++] = -(int)np_runner_load(b.buf, b.len, &g_taken);
     fresh(); blob_t2(&b, 1U, 60000U);
     seen[n++] = -(int)np_runner_load(b.buf, b.len, &g_taken);
@@ -1369,6 +1452,8 @@ int main(void)
     test_a_boot_that_refused_the_records_runs_no_session();
     test_a_protocol_whose_session_cannot_be_given_an_id_is_refused_at_load();
     test_once_an_id_could_not_be_drawn_no_protocol_loads_until_a_restart();
+    test_an_image_below_the_rollback_floor_runs_no_session();
+    test_an_image_at_or_above_the_floor_or_with_the_floor_unknown_runs();
     test_a_bad_signature_is_refused_and_releases_the_lease();
     test_a_malformed_blob_is_refused_and_releases_the_lease();
     test_a_t2_protocol_on_a_t1_unit_is_refused_f4_and_leaves_nothing();

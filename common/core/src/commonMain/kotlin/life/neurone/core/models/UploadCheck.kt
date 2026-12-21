@@ -167,6 +167,13 @@ enum class HelmetRefusalCause(val rule: String) {
     NO_SESSION_ID("no_session_id"),
 
     /**
+     * The helmet is running firmware older than its rollback floor, because no current image would start, so it refuses this
+     * protocol and every later one until a current image is installed (`NP_HUB_ERR_FIRMWARE_BELOW_FLOOR`, reason 58;
+     * `REQ-FWHUB-140`). Updating the helmet's firmware is what helps.
+     */
+    FIRMWARE_BELOW_FLOOR("firmware_below_floor"),
+
+    /**
      * A tDCS command carries a pad area other than this helmet's hardware profile's, so the app and the helmet's software hold
      * different copies of the profile (`NP_HUB_ERR_HW_PROFILE_MISMATCH`, reason 51; `REQ-FWHUB-106`). Updating both fixes it.
      */

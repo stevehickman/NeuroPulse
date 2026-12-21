@@ -243,6 +243,9 @@ fn every_reason_the_helmet_can_refuse_for_has_a_cause_a_screen_can_say() {
         // 53 is NP_HUB_ERR_NO_SESSION_ID: the helmet could not draw the ID that names a session's record, and refuses every
         // protocol until it restarts (REQ-FWHUB-124). Restarting it is what helps, so it has a cause of its own.
         (53, "no_session_id"),
+        // 58 is NP_HUB_ERR_FIRMWARE_BELOW_FLOOR: the helmet runs firmware below its rollback floor and refuses every protocol
+        // until a current image is installed (REQ-FWHUB-140). Updating the helmet is what helps, so it has a cause of its own.
+        (58, "firmware_below_floor"),
         // 30 is NP_HUB_ERR_PHOTIC_ZONE and 31 NP_HUB_ERR_BAD_ADDRESS: what the author must change, each with a cause of its own. 8 is
         // NP_HUB_ERR_CMD_TOO_MANY, which was `malformed` and is now `too_many_commands`.
         (30, "photic_zone"), (31, "bad_address"), (8, "too_many_commands"),

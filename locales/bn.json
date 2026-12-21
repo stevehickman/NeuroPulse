@@ -993,6 +993,7 @@
   "PROTOCOL_MENU_REFUSED_CERVICAL_BLOCK_TOO_SHORT": "A cervical stimulation block in this protocol is too short to hold its ramp-up and ramp-down, so the helmet did not accept it and the protocol was not started. Lengthen the block, then send the protocol again.",
   "PROTOCOL_MENU_REFUSED_CHALLENGE": "The helmet did not accept this protocol because it was not prepared for this upload: it may be a copy sent again. Send it again from the app, which prepares it afresh. Nothing will run.",
   "PROTOCOL_MENU_REFUSED_DAMAGED": "The protocol arrived damaged or incomplete. Send it again. Nothing will run.",
+  "PROTOCOL_MENU_REFUSED_FIRMWARE_BELOW_FLOOR": "The helmet is running older software than it should, because its current software would not start, so it will run no session until its software is updated. Update the helmet's software from this app, then send the protocol again. If the update does not help, the helmet needs service. Nothing will run.",
   "PROTOCOL_MENU_REFUSED_FORMAT_VERSION": "The helmet and this app use different protocol formats. Update the app or the helmet's software, then send the protocol again. Nothing will run.",
   "PROTOCOL_MENU_REFUSED_GENERIC": "The helmet did not accept this protocol. Nothing will run.",
   "PROTOCOL_MENU_REFUSED_HW_PROFILE_MISMATCH": "The helmet's software and this app hold different figures for this helmet, so the helmet did not accept the protocol. Update the app and the helmet's software, then send the protocol again. Nothing will run.",

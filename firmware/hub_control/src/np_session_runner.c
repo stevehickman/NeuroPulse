@@ -20,6 +20,7 @@
  */
 
 #include "np_session_runner.h"
+#include "np_boot_floor.h"
 #include "np_session_progress.h"
 #include "np_session_fitting.h"
 #include "np_ppx_policy.h"
@@ -929,6 +930,13 @@ np_hub_status_t np_runner_load(const uint8_t *proto_buf, size_t proto_len,
      * so none runs until a restart.  First as well, for the same reason. */
     if (np_log_session_id_refused()) {
         return NP_HUB_ERR_NO_SESSION_ID;
+    }
+    /* REQ-FWHUB-140 (OI-PRIV-32, the principal, 2026-12-20): the running image is below the firmware
+     * rollback floor (the bootloader booted it because no current bank would), so no session runs until a
+     * current image is installed.  First as well, so a refused protocol leaves nothing behind.  In addition
+     * to the safety MCU's gates, which do not read it. */
+    if (!np_boot_floor_admits_sessions()) {
+        return NP_HUB_ERR_FIRMWARE_BELOW_FLOOR;
     }
     /* REQ-FWHUB-03 (OI-FWHUB-17): claim the session lease BEFORE touching the
      * descriptor.  It is held from here until np_runner_run() has set the final

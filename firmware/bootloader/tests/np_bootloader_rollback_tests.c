@@ -775,17 +775,30 @@ static void test_rpmb_key_source_fails_closed_and_leaves_no_key(void)
  * the eMMC is not. */
 static void cable_pull(void) { power_cycle(); g_bank = NP_BANK_A; g_ota_pending = 0; g_attempts = 0U; }
 
-/* One normal boot as np_main.c does it: select, (verify,) hand over, and set
- * the register to the bank booted. */
+/* One normal boot as np_main.c does it, through the real np_ota_boot_run()
+ * (OI-PRIV-32: the order reads the floor, REQ-SW02-15 (g)): each try checks
+ * the header's signature, hands over and sets the register to the bank
+ * booted. Until the normal-boot floor this was a hand-written copy that
+ * selected, then fell back on a bad signature, and never read the floor. */
+static np_bank_t g_normal_booted;
+static np_status_t normal_try(np_bank_t bank)
+{
+    uint8_t sec[NP_EMMC_SECTOR_SIZE];
+    np_image_header_t h;
+    np_emmc_read(np_emmc_bank_lba(bank), sec, 1U);
+    memcpy(&h, sec, sizeof(h));
+    if (np_signature_verify(&h, NULL) != NP_OK) return NP_ERR_BAD_SIGNATURE;
+    (void)np_ota_boot_handover(bank, &h);
+    np_boot_selector_set_bank(bank);
+    g_normal_booted = bank;
+    return NP_OK;
+}
+
 static np_bank_t normal_boot(void)
 {
-    np_bank_t b = np_ota_boot_select_bank();
-    if (boot_bank(b) == NP_ERR_BAD_SIGNATURE) {      /* B-5: the other bank */
-        b = np_boot_selector_other_bank(b);
-        (void)boot_bank(b);
-    }
-    np_boot_selector_set_bank(b);
-    return b;
+    g_normal_booted = np_boot_selector_get_bank();   /* nothing booted: the register's bank, as before */
+    np_ota_boot_run(normal_try);
+    return g_normal_booted;
 }
 
 /* The full OTA, through the application path, of `version` into the bank

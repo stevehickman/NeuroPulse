@@ -95,6 +95,8 @@
 #include "np_app_cache.h"       /* np_app_cache_assert_state() */
 #include "np_app_dtcm.h"        /* np_app_dtcm_bss_clear() */
 #include "np_hub_types.h"       /* np_hub_control_app_main() */
+#include "np_boot_floor.h"      /* np_boot_floor_capture() (REQ-FWHUB-140) */
+#include "np_shared_constants.h" /* NP_BOOT_HANDOFF_ADDR */
 #include "np_platform_trap.h"
 #include "np_sw02_platform_hal.h" /* np_platform_clock_init() — declared once  */
 
@@ -168,6 +170,16 @@ int main(void)
      * correct at whatever frequency the part happens to be running.
      */
     np_app_dtcm_bss_clear();
+
+    /*
+     * REQ-FWHUB-140 (OI-PRIV-32, NP-PRIV-ANALYSIS-004): keep what the bootloader said about this image
+     * against the firmware rollback floor, from the hand-over block it wrote just before the jump
+     * (np_boot_handoff.h, NP_BOOT_HANDOFF_ADDR in its own OCRAM2 window, which this image never writes).
+     * Here, before anything else of the hub's runs, so no later code can see another value.  A RAM read;
+     * it needs no clock.  Only this device entry point calls it: the simulator and host tests read
+     * "floor unknown", which admits sessions as the principal ruled for an unread floor.
+     */
+    np_boot_floor_capture((const void *)(uintptr_t)NP_BOOT_HANDOFF_ADDR);
 
     /*
      * Bring the core clock to configCPU_CLOCK_HZ, then prove it got there.

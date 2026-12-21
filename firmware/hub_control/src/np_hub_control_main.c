@@ -79,6 +79,7 @@
 #include "np_pairing_table.h"   /* REQ-FWHUB-94: the secure channel's pairing table (OI-SIMFW-71) */
 #include "np_pairing_reset.h"   /* REQ-FWHUB-103: the physical pairing reset (a long hold of the rear toggle) */
 #include "np_status_led.h"      /* REQ-FWHUB-85/-85: the indicators and stealth mode (OI-PRIV-37) */
+#include "np_boot_floor.h"
 #include "np_ppx_config.h"      /* REQ-FWHUB-71: the detector's clinician switches */
 #include "np_cardiac_sens.h"    /* REQ-FWHUB-74: the cardiac cutoff's sensitivity */
 #include "np_factory_reset.h"   /* OI-NVRAM-17: interrupted-reset boot check */
@@ -731,6 +732,11 @@ void np_hub_control_app_main(void)
 
     np_status_led_bind(np_hal_status_led_set);   /* OI-HUB-MAIN-02: the LED HAL */
     np_status_led_init();                        /* IDLE, stealth off: stealth is RAM only (REQ-FWHUB-86 (f)) */
+    /* REQ-FWHUB-140 (OI-PRIV-32): an image below the rollback floor is a fault the person sees on the helmet,
+     * whatever stealth says, and it stays lit: no session starts to clear it (np_runner_load refuses them). */
+    if (!np_boot_floor_admits_sessions()) {
+        np_status_led_fault();
+    }
 
     /* Create FreeRTOS tasks. */
     BaseType_t ok;

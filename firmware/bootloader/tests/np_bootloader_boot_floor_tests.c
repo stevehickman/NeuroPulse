@@ -510,6 +510,39 @@ static void test_trial_and_its_rollback(void)
     SAY("the trial and its rollback, against the floor");
 }
 
+/* REQ-SW02-24 (c) under option C: after a trial is abandoned, the next cold  */
+/* boot runs the stable bank, unless the stable bank is below the floor and  */
+/* the abandoned candidate is signed at or above it; then the rule prefers   */
+/* the candidate (OI-PRIV-32 asks the principal whether that should stand).  */
+/* @verifies REQ-SW02-24#c */
+/* @verifies REQ-SW02-15#g */
+static void test_an_abandoned_candidate_at_the_next_cold_boot(void)
+{
+    reset_world();
+    put_bank(NP_BANK_A, 4U); put_bank(NP_BANK_B, 5U);
+    put_marker(NP_BANK_A, 1U);
+    set_floor(4U);
+    np_boot_selector_stage_ota(NP_BANK_B);
+    g_attempts = NP_BOOT_MAX_ATTEMPTS;
+    CHECK(boot() == NP_BANK_A, "the attempts run out: the stable A (at the floor) boots");
+    g_bank = NP_BANK_A; g_ota_pending = 0; g_attempts = 0U;      /* a cable pull */
+    CHECK(boot() == NP_BANK_A && handed_image() == NP_BOOT_IMAGE_AT_OR_ABOVE,
+          "the next cold boot runs A again, never the abandoned B");
+
+    reset_world();
+    put_bank(NP_BANK_A, 3U); put_bank(NP_BANK_B, 5U);
+    put_marker(NP_BANK_A, 1U);
+    set_floor(4U);                                               /* A was already a below-floor boot */
+    np_boot_selector_stage_ota(NP_BANK_B);
+    g_attempts = NP_BOOT_MAX_ATTEMPTS;
+    CHECK(boot() == NP_BANK_A && handed_image() == NP_BOOT_IMAGE_BELOW_FLOOR,
+          "stable A below the floor: the rollback boots A, reported below");
+    g_bank = NP_BANK_A; g_ota_pending = 0; g_attempts = 0U;
+    CHECK(boot() == NP_BANK_B && handed_image() == NP_BOOT_IMAGE_AT_OR_ABOVE,
+          "the next cold boot sets A aside for B, signed at or above the floor, with no trial left");
+    SAY("an abandoned candidate at the next cold boot");
+}
+
 /* @verifies REQ-SW02-15#h */
 static void test_the_handed_over_floor_is_the_highest_read(void)
 {
@@ -656,6 +689,7 @@ int main(void)
     test_fallback_against_the_floor();
     test_no_marker_selection_against_the_floor();
     test_trial_and_its_rollback();
+    test_an_abandoned_candidate_at_the_next_cold_boot();
     test_the_handed_over_floor_is_the_highest_read();
     test_handoff_record_format();
     test_exhaustive_against_the_rule();

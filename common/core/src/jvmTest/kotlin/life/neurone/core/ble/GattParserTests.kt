@@ -457,6 +457,7 @@ class GattParserTests {
         assertEquals(HelmetRefusalCause.NO_LAYOUT, cause(29))   // NP_HUB_ERR_NO_LAYOUT: its own cause, not a failed upload
         assertEquals(HelmetRefusalCause.HW_PROFILE_MISMATCH, cause(51))   // NP_HUB_ERR_HW_PROFILE_MISMATCH: update the app and the helmet
         assertEquals(HelmetRefusalCause.NO_SESSION_ID, cause(53))   // NP_HUB_ERR_NO_SESSION_ID: no session until the helmet restarts
+        assertEquals(HelmetRefusalCause.FIRMWARE_BELOW_FLOOR, cause(58))   // NP_HUB_ERR_FIRMWARE_BELOW_FLOOR: no session until a current image
         // A reason the table does not know is still a refusal the person is told about, and 0xFF is the hub's "no reason".
         assertEquals(HelmetRefusalCause.OTHER, cause(0xFF))
         assertEquals(HelmetRefusalCause.OTHER, cause(99))

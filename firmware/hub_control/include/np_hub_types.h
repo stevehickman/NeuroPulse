@@ -197,6 +197,11 @@ typedef enum {
     NP_HUB_ERR_CREDENTIAL           = -55,
     NP_HUB_ERR_LOCKOUT              = -56,
     NP_HUB_ERR_PROFILE_DORMANT      = -57,
+    /* REQ-FWHUB-140 (NP-FW-HUB-001 §5.1b; OI-PRIV-32 (NP-PRIV-ANALYSIS-004), the principal, 2026-12-20): the bootloader
+     * handed over an image below the firmware rollback floor, because no bank at or above it booted (np_boot_floor.h).
+     * np_runner_load() refuses every protocol with it, first, until a current image is installed and the helmet
+     * restarts.  A floor the bootloader could not read is not this refusal.  Reason 58 in the upload-check frame. */
+    NP_HUB_ERR_FIRMWARE_BELOW_FLOOR = -58,
 } np_hub_status_t;
 
 /* ═══════════════════════════════════════════════════════════════════════════════

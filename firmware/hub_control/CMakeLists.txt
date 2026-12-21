@@ -266,6 +266,7 @@ if(NP_BUILD_TESTS)
     add_executable(np_runner_load_tests
         tests/np_runner_load_tests.c
         src/np_session_runner.c
+        src/np_boot_floor.c           # REQ-FWHUB-140: sessions refused below the rollback floor
         src/np_session_lease.c
         src/np_ppx_policy.c
         src/np_ppx_detect.c           # np_ppx_wipe_signal at session end (REQ-FWHUB-84 (d))
@@ -300,6 +301,7 @@ if(NP_BUILD_TESTS)
     add_executable(np_runner_run_tests
         tests/np_runner_run_tests.c
         src/np_session_runner.c
+        src/np_boot_floor.c           # REQ-FWHUB-140: sessions refused below the rollback floor
         src/np_session_lease.c
         src/np_ppx_policy.c
         src/np_ppx_detect.c           # np_ppx_wipe_signal at session end (REQ-FWHUB-84 (d))
@@ -1021,6 +1023,7 @@ set(HUB_SOURCES
     src/np_pairing_table.c        # REQ-FWHUB-94..96: the OI-SIMFW-71 pairing table (the table only; no channel)
     src/np_pairing_reset.c        # REQ-FWHUB-103: the physical pairing reset (a long hold of the rear toggle)
     src/np_status_led.c           # REQ-FWHUB-85/-85: the status indicators and stealth mode (OI-PRIV-37)
+    src/np_boot_floor.c           # REQ-FWHUB-140: the image against the rollback floor (OI-PRIV-32)
     src/np_char_window.c          # REQ-FWHUB-99: CHAR_WINDOW, whether the characterisation window has ended (OI-NVRAM-26)
     src/np_ppx_config.c           # REQ-FWHUB-71: the detector's clinician switches
     src/np_cardiac_sens.c         # REQ-FWHUB-74: the cervical cutoff's sensitivity
