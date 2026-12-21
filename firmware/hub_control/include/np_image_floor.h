@@ -31,8 +31,8 @@
  * carries NP_BOOT_HANDOFF_FLAG_TRIAL_FAILED, the hub writes a fault record
  * with code 59 and refuses every protocol with NP_HUB_ERR_IMAGE_TRIAL_FAILED.
  * That image was never confirmed healthy; it runs so that an update can still
- * be installed, not to stimulate. (The refusal of sessions on it is this
- * build's reading of "reported as such"; it is listed for the principal.)
+ * be installed, not to stimulate. (The refusal of sessions on it was decided
+ * by the principal on 2026-12-21: "Refuse sessions".)
  *
  * "Unknown" admits sessions: an unreadable floor runs normally (Q2.1 (a)), and
  * a block the bootloader never wrote (no magic) means a bootloader that
