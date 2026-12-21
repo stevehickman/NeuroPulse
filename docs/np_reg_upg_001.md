@@ -4,7 +4,7 @@
 
 **Document:** NP-REG-UPG-001
 
-**Revision:** 17
+**Revision:** 18
 
 **Date:** 2026-12-20
 
@@ -725,11 +725,14 @@ which was not read. **Built (device seam).** `firmware/bootloader/include/np_rpm
 `np_rpmb_key_unbuilt.c`, which always fails and wipes the buffer, so every image stays refused until the key source is
 decided.
 
+**Built:** the RPMB MAC, HMAC-SHA256 in `no_std` [Rust](GLOSSARY.md#rust) from `common/npps-boot`, linked into the bootloader
+(`OI-SW02-01`, the principal, 2026-12-10).
+
 **Decided, not built** (the principal, 2026-12-20, the brief §8; `OI-SW02-01`): the key source (Q1 A, derived on the RT1062
 through the DCP from a TRNG secret the unit burns into SW_GP2, bound to the eMMC CID); who programs a blank part after
-manufacture (Q2: the station now, a signed service authorisation later); the language of the [KDF](GLOSSARY.md#kdf) and the RPMB MAC (`no_std`
-[Rust](GLOSSARY.md#rust) from `common/npps-core`, with the DCP register access in C). `np_rpmb_key_get` stays the failing
-stub until these are built.
+manufacture (Q2: the station now, a signed service authorisation later); the language of the [KDF](GLOSSARY.md#kdf) (`no_std`
+Rust from `common/npps-boot`, as the MAC, following `OI-SW02-01`; the DCP register access stays in C).
+`np_rpmb_key_get` stays the failing stub until these are built.
 
 **Built (2026-12-20): the bootloader alone reads and raises the floor**, which is what keeps the key from the application
 (the brief, §2.3, accepted by the principal on 2026-12-20; `REQ-SW02-15` (c) to (f), NP-SW-001). The application records a
@@ -737,8 +740,8 @@ confirmation and the bootloader raises the floor at the next boot, before it han
 copy of the floor; the bootloader wipes its RPMB key buffer before the jump. The DCP key-mux lock of option A, which keeps
 the hardware path to the key's secret from the application, belongs to the key-source build and is not built.
 
-**Not built, and not decided:** the three reference-manual checks option A needs, and who confirms them; the TRNG driver
-(`OI-SW02-03`) and a DCP and OCOTP driver; the signed service authorisation's key and its custody; the factory-side write
+**Not built, and not decided:** the three reference-manual checks option A needs, and who confirms them; a DCP and OCOTP driver (the TRNG driver is built:
+`OI-SW02-03`, closed 2026-12-03, `REQ-SW02-20`, `np_trng.c`); the signed service authorisation's key and its custody; the factory-side write
 of the first floor record in step 6 (the record format and the store are built, `REQ-SW02-16`,
 `np_rollback_rpmb_encode()`); the station, fixture and authorisation that let a unit enter the step; and secure boot and
 the debug-port lock (`OI-SEC-02`).
@@ -827,3 +830,4 @@ the debug-port lock (`OI-SEC-02`).
 | 15 | 2026-12-09 | NeurOne Systems Engineering | **§6.5: the sentence that the record's only EU position is the charger note now says that was so when §6.5 was written, and that since 2026-12-08 the EU/EEA is a T1 and a T2 market (`docs/reference/regulatory-strategy.md`; T1's device status there is OI-REGSTRAT-02). The two points raised for counsel are unchanged; no requirement changes.** |
 | 16 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 17 | 2026-12-20 | NeurOne Firmware Engineering | **§7.10: the principal's answers to the key-source brief recorded in a callout (Q1 A, Q2 (b) now and (a) later, Q3 follows OI-SW02-01, answered B in PR #1427; bootloader-only floor); the not-built list is split into what is decided and what is still open, and the Q2 sentence names the station first; the key source is still not built (OI-PRIV-32 (NP-PRIV-ANALYSIS-004)).** |
+| 18 | 2026-12-20 | NeurOne Firmware Engineering | **§7.10: Q3 (C or Rust for the key derivation) follows OI-SW02-01, which is answered: the RPMB MAC is no_std Rust from common/npps-boot (the principal, 2026-12-10).** |

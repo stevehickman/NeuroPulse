@@ -73,6 +73,7 @@ jobs:
         common/testdata/**
         !common/testdata/upload-stream-golden.json
         common/npps/**
+        common/npps-boot/**
         common/npps-core/**
         !common/npps-core/README.md
         common/npps-ffi/**

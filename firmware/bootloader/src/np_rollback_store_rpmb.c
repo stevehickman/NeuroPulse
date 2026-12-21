@@ -14,9 +14,10 @@
  * stale response, any result error, or a half-sector that is not exactly a
  * floor record. There is no floor-0 path, in any build.
  *
- * Today three of those seams are unbuilt in the device build and fail, so the
- * device still refuses every image until the key source, OI-SW02-01 (the MAC)
- * and OI-SW02-03 (the entropy source) are done.
+ * The MAC (no_std Rust from common/npps-boot, OI-SW02-01) and the entropy
+ * source (the TRNG, OI-SW02-03) are built. The key source is not: it fails in
+ * the device build, so the device still refuses every image until it is built
+ * (docs/human-input/oi-priv-32-rpmb-key-source.md).
  */
 #include "np_rollback_store.h"
 #include "np_rollback_rpmb.h"
