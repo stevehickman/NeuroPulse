@@ -277,7 +277,12 @@ Turning it off is the reverse edit; fragments already on `main` are still assign
   different `OI-SVC-10`): two insertions anchored on different lines both apply, so rule N passes both.
   `scripts/check-open-item-ids.ts` reads `pending-decisions.md` with every pending fragment's hunks applied and fails
   when two items carry one ID, on the PR that adds the second and on `main` (with `strict` off both can merge, and then
-  every run is red until it is fixed). An item is a line that opens with the ID (a checklist item or a table row). A
+  every run is red until it is fixed). On a pull request it also reads, through GitHub's API, the fragments every other
+  open pull request adds, and fails when one raises an ID this one raises (`--open-prs`): the page cannot see a PR that
+  has not merged. #1477 and #1478 each raised `OI-FWHUB-53` and merged 51 s apart (2026-12-15), and when that was
+  mended the next number free on `main` was already taken by open #1481. So before choosing a number, check `main`
+  and every open pull request: `bun scripts/check-open-item-ids.ts --open-prs` after `--convert-open` and a commit
+  does it from a branch. An item is a line that opens with the ID (a checklist item or a table row). A
   group label that opens with several IDs defines every one of them (`` `OI-PRES-01` to `OI-PRES-05` ``,
   `` `OI-UPG-01`, `-02`, `-04`…`-08` ``, `OI-FAULTMSG-02…04`), so `OI-PRES-03` raised again on a line of its own
   fails; an ID the label cites later in its text is not one of them. A word after the ID is not part of the key
