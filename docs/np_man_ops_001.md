@@ -4,7 +4,7 @@
 
 **Document:** NP-MAN-OPS-001
 
-**Revision:** 15
+**Revision:** 16
 
 **Date:** 2026-12-21
 
@@ -521,3 +521,4 @@ Copy this table into the deployment's change log at setup and after every change
 | 13 | 2026-12-15 | NeurOne Software Engineering | **§4 steps 1, 2 and 4 to 7, §5, §7: step 2 checks the tables against the data map and redoes the map on a throwaway stack when they differ; the probe inserts take materialized_views_ignore_errors; step 5 stops the relay before the self-check and grants np_check INSERT on the five tables; step 6 expects 202 then 200; step 7 states what the mutation keeps; the health check asks web directly. Appendix A (new): the record of the run of 2026-12-15 on a throwaway stack, with its deviations (OI-PRIV-56).** |
 | 14 | 2026-12-20 | NeurOne Software Engineering | **§1: a second chapter. §9 (new): the SHDR fleet database: what a deployment needs, the eight set-up steps, eleven checks, what they cannot show, the record and the maintenance (`REQ-SHDR-23`, `OI-PRIV-76` (b)). §8: two rows. Not yet exercised.** |
 | 15 | 2026-12-21 | NeurOne Software Engineering | **§10 (new): the SHDR fleet ingest edge and the ingest service: what a deployment needs, the set-up, five checks (the file check on a Caddy edge, the live probe of the deployed edge and every log on its path, the log retention of any other server, the ingest's start, and the month's batch measured at the deployment's size against `UC-244`), what they cannot show, the record and the maintenance (`OI-FLEET-01` (e), `REQ-SHDR-06` (d)). §1, §8: the chapter listed. Not yet exercised on a deployment.** |
+| 16 | 2026-12-21 | NeurOne Software Engineering | **§10: the log retention is chosen for the deployment with its reason (§10.1), set as `FLEET_LOG_KEEP` (§10.2 step 1) and recorded (§10.5); check 1 expects F1-F7; check 2 also fails on a log line for the probe upload; check 3 asks for no access-log line for an upload and the recorded retention, not 72 hours; a change of retention is recorded and rechecked (§10.6) (`OI-FLEET-01` (f), the user 2026-12-21).** |
