@@ -4,9 +4,9 @@
 
 **Document:** NP-SOUP-RUST-001
 
-**Revision:** 29
+**Revision:** 30
 
-**Date:** 2026-12-20
+**Date:** 2026-12-21
 
 **Status:** DRAFT
 
@@ -95,6 +95,23 @@ panic) cannot arise there: on `thumbv7em-none-eabihf` a panic aborts and cannot 
 the entry. §6.1b (`curve25519-dalek`, AVX-512 only) is not in this crate's tree. Read from the advisories and the crate's
 source; not tested by forcing a panic on the device.
 
+**The RPMB key derivation (`REQ-RPMBK-07`, `OI-PRIV-32` (NP-PRIV-ANALYSIS-004)).** The crate also holds the software
+construction of the RPMB key the principal chose on 2026-12-20 (key-source brief §8, Q1 A and Q3): [NIST](GLOSSARY.md#nist) [SP 800-108r1](GLOSSARY.md#nist-sp-800-108) §4.1
+counter mode with [CMAC](GLOSSARY.md#cmac) over AES-128 as the PRF (`src/kdf.rs`), the [AES](GLOSSARY.md#aes) block supplied by the caller (on the device, the
+DCP under the fused key, in C). It adds **two crates**, both MIT OR Apache-2.0 and with default features off:
+**`cmac` 0.7.2** (CMAC, [NIST SP 800-38B](GLOSSARY.md#nist-sp-800-38b); 0.7 is the line on the `cipher` 0.4 and `digest` 0.10 this lock already holds) and
+**`dbl` 0.3.2** (the doubling in GF(2^128) that CMAC's subkeys use). It also names `cipher` 0.4.4 (the block-cipher traits
+its adapter implements over the caller's block operation) and `zeroize` 1.9.1 (wipes the derived key on every error), both
+already in §5. **Test only:** `aes` 0.8.4 (already in §5), the software AES that stands in for the DCP. **Checked:** CMAC
+over the caller's block operation against [RFC 4493](GLOSSARY.md#rfc-4493)'s four examples; the counter-mode [KDF](GLOSSARY.md#kdf) against all 40 of NIST CAVP's KBKDF
+vectors for CMAC-AES-128 with a 32-bit counter before the fixed input (`tests/data/kbkdf_ctr_cmac_aes128_r32.rsp`); the whole
+derivation against one vector computed independently with pyca/cryptography 50.0.1 (`tests/rpmb_kdf.rs`). **Not checked
+here:** a RustSec or [OSV](GLOSSARY.md#osv) scan of `cmac` 0.7.2 and `dbl` 0.3.2; neither database could be reached from the session that added
+them (2026-12-20), and the `dependency-scan` workflow scans `common/Cargo.lock` on the [pull request](GLOSSARY.md#pull-request) that adds them. **On the
+device:** the device build does not link the derivation yet (`np_rpmb_key_get()` is still the failing stub). Linked by a
+probe on 2026-12-20 (arm-none-eabi-gcc 13.2.1, Rust 1.97.0, the `bootloader` profile), it adds 1,288 bytes of code and
+leaves the image's end, and so the 48 KiB budget, unchanged at 43,160 of 49,152 bytes, with no panic handler linked.
+
 ### 2a. The fleet gateway's own crates (Rev 19, `OI-PRIV-49`)
 
 `neurone-fleet-gateway` (`infra/fleet/gateway`) is server infrastructure with its own lock file (`infra/fleet/gateway/Cargo.lock`), not a member of the apps' tree, so nothing below ships in an app. It depends on the core by path and on `serde_json`, both above. **Since `OI-PRIV-49` ([the principal](GLOSSARY.md#the-principal), 2026-11-26: mutual [TLS](GLOSSARY.md#tls)) it also reaches the ingest over TLS 1.3 with a client certificate** (`REQ-SHDR-07` (j), `NP-INFRA-001` §3.3b), which is cryptographic work and so is [Rust](GLOSSARY.md#rust), once (`CLAUDE.md` §22); no TLS existed in the core to reuse.
@@ -153,9 +170,11 @@ targets: **69** crates. Generated with `cargo metadata --locked` on 2026-10-16 (
 | const-oid | 0.9.6 | Apache-2.0 OR MIT |
 | cpufeatures | 0.2.17 | MIT OR Apache-2.0 |
 | crypto-common | 0.1.7 | MIT OR Apache-2.0 |
+| cmac | 0.7.2 | MIT OR Apache-2.0 |
 | ctr | 0.9.2 | MIT OR Apache-2.0 |
 | curve25519-dalek | 4.1.3 | BSD-3-Clause |
 | curve25519-dalek-derive | 0.1.1 | MIT/Apache-2.0 |
+| dbl | 0.3.2 | MIT OR Apache-2.0 |
 | der | 0.7.10 | Apache-2.0 OR MIT |
 | digest | 0.10.7 | MIT OR Apache-2.0 |
 | ed25519 | 2.2.3 | Apache-2.0 OR MIT |
@@ -327,3 +346,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 27 | 2026-12-11 | NeurOne Software Engineering | **§4 (server crates): the study request delivery service (`infra/portal/delivery`) is a fourth server crate with its own lock file, adding `serde_json` only; its Oblivious HTTP and notice check are the core's, and its lock file holds a subset of the gateway's crates at the gateway's versions. `portal-infra-ci.yml` tests it with `--locked`. No third-party crate added.** |
 | 28 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 29 | 2026-12-20 | NeurOne Software Engineering | **§2b added: the first-party no_std crate neurone-npps-boot (the RPMB MAC, OI-SW02-01) uses hmac 0.12.1 and sha2 0.10.9 with default features off and adds no crate; this record's crates now ship in the hub bootloader (SW-02, Class B; NP-SW-001 §9.4), and §6.1a and §6.1b are read for that build. §2 and §4 amended to match.** |
+| 30 | 2026-12-21 | NeurOne Software Engineering | **§2b: the RPMB key derivation (REQ-RPMBK-07) joins neurone-npps-boot and adds cmac 0.7.2 and dbl 0.3.2 (MIT OR Apache-2.0, default features off); the vectors it is checked against and the size it adds; the RustSec/OSV scan of the two is left to the dependency-scan workflow. §5: the two crates join the inventory.** |
