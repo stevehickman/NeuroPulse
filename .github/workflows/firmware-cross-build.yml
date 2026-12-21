@@ -272,10 +272,11 @@ env:
   # 82 → 81: np_anon_tests removed with firmware/anon/ (NP-FW-ANON-001 OI-ANON-07; the engine runs in the app).
   # 81 → 82: np_shdr_record_tests (NP-FW-HUB-001 §6.12, OI-FLEET-02, REQ-FWHUB-125..127).
   # 82 → 83: np_profile_cmd_tests (NP-FW-HUB-001 §4.9, OI-PRIV-34 (NP-PRIV-ANALYSIS-004), REQ-FWHUB-139).
-  # 83 → 84: np_bootloader_ota_app_tests (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-15 (d)).
-  # 84 → 85: np_bootloader_boot_selector_tests (OI-NVRAM-32, REQ-SW02-24 (d)).
-  # 85 → 86: np_bootloader_bank_commit_cut_tests (OI-NVRAM-32, REQ-SW02-24, review of PR #1500).
-  NP_CLASS_B_TEST_COUNT: '86'
+  # 83 → 84: np_bootloader_rpmb_kdf_tests (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-07, REQ-SW02-23).
+  # 84 → 85: np_bootloader_ota_app_tests (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-15 (d)).
+  # 85 → 86: np_bootloader_boot_selector_tests (OI-NVRAM-32, REQ-SW02-24 (d)).
+  # 86 → 87: np_bootloader_bank_commit_cut_tests (OI-NVRAM-32, REQ-SW02-24, review of PR #1500).
+  NP_CLASS_B_TEST_COUNT: '87'
 
 # Cancel superseded runs when new commits land on the same PR. Only pull_request
 # runs are cancelled: a run on the default branch is never cancelled by a later merge.
@@ -490,6 +491,13 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y cmake ninja-build gcc
 
+      # np_bootloader_rpmb_kdf_tests links the host build of common/npps-boot
+      # (OI-PRIV-32, OI-SW02-01), so the host build needs cargo for the host target, at the pin.
+      - name: Install Rust (host target)
+        uses: ./.github/actions/setup-toolchain
+        with:
+          rust: 'true'
+
       - name: Configure (host test build)
         run: |
           cmake -B build/host-tests \
@@ -598,6 +606,13 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y cmake ninja-build gcc
+
+      # np_bootloader_rpmb_kdf_tests links the host build of common/npps-boot
+      # (OI-PRIV-32, OI-SW02-01), so the host build needs cargo for the host target, at the pin.
+      - name: Install Rust (host target)
+        uses: ./.github/actions/setup-toolchain
+        with:
+          rust: 'true'
 
       # The sanitizers must be shown to trip before a pass means anything: a
       # flag typo, a runtime option that downgrades a finding to a message, or a
