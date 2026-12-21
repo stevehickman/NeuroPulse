@@ -23,9 +23,11 @@
  *   np_ota_verify_scratch()            — the OTA app path and USB DFU (np_dfu.c)
  *   np_ota_handle_boot_verification()  — the bootloader's trial of a staged bank
  *
- * NOT enforced on the normal boot of an already-installed, already-confirmed
- * bank (np_main.c verify_bank_header). That bank passed this check when it was
- * installed. See docs/human-input/oi-priv-32-firmware-rollback-floor-and-dfu.md.
+ * The normal boot of an installed bank does not REFUSE a bank below the floor
+ * (it passed this check when it was installed): it PREFERS a bank at or above
+ * the floor and reports a boot below it in the hand-over (np_ota_boot_run,
+ * np_boot_handoff.h; REQ-SW02-15 (g), (h); the principal, 2026-12-20, option C
+ * of docs/human-input/oi-priv-32-normal-boot-floor.md).
  */
 #ifndef NP_ROLLBACK_H
 #define NP_ROLLBACK_H

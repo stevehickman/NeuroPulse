@@ -141,9 +141,10 @@ env:
   # 94 → 95: np_bootloader_ota_app_tests (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-15 (d)).
   # 95 → 96: np_bootloader_boot_selector_tests (OI-NVRAM-32, REQ-SW02-24 (d)).
   # 96 → 97: np_bootloader_bank_commit_cut_tests (OI-NVRAM-32, REQ-SW02-24, review of PR #1500).
-  NP_TOTAL_TEST_COUNT: '97'
+  # 97 → 98: np_bootloader_boot_floor_tests (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-15 (g), (h)).
+  NP_TOTAL_TEST_COUNT: '98'
   NP_SAFETY_TEST_COUNT: '11'
-  NP_CLASS_B_TEST_COUNT: '86'
+  NP_CLASS_B_TEST_COUNT: '87'
 
 jobs:
   host-tests-all:

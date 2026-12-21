@@ -1,6 +1,6 @@
 /*
  * NeurOne Hub Control Program — the running image against the rollback floor (REQ-FWHUB-140)
- * Document: NP-FW-HUB-001 §5.1b; NP-SW-001 REQ-SW02-15 (g), (h)
+ * Document: NP-FW-HUB-001 §5.2; NP-SW-001 REQ-SW02-15 (g), (h)
  * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
  * Open item: OI-PRIV-32 (NP-PRIV-ANALYSIS-004), GitHub #960
  *
