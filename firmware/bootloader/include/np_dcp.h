@@ -50,10 +50,10 @@
 
 #include <stdint.h>
 #include "np_types.h"
+#include "np_config.h"   /* NP_IOMUXC_GPR_BASE */
 
 /* ── Addresses (vendored MIMXRT1062.h) ───────────────────────────────────── */
 #define NP_DCP_BASE                 0x402FC000UL   /* DCP_BASE */
-#define NP_IOMUXC_GPR_BASE          0x400AC000UL   /* IOMUXC_GPR_BASE */
 #define NP_CCM_CCGR0                (0x400FC000UL + 0x68U)  /* CCM_BASE + CCGR0 */
 
 #define NP_DCP_CTRL                 (NP_DCP_BASE + 0x000U)
@@ -126,7 +126,7 @@ typedef struct {
 } np_dcp_ops_t;
 
 /* The device's ops (np_dcp.c); host tests pass their own. */
-extern const np_dcp_ops_t np_dcp_device_ops;
+const np_dcp_ops_t *np_dcp_device_ops(void);
 
 /* Clock on, reset, every status cleared, channel 0 enabled and no other, no
  * context switching (one packet, one channel). NP_ERR_GENERIC if the DCP does

@@ -43,7 +43,11 @@ static void dev_barrier(void *ctx)
 #endif
 }
 
-const np_dcp_ops_t np_dcp_device_ops = { dev_read, dev_write, dev_bus_addr, dev_barrier, NULL };
+const np_dcp_ops_t *np_dcp_device_ops(void)
+{
+    static const np_dcp_ops_t DCP_DEVICE_OPS = { dev_read, dev_write, dev_bus_addr, dev_barrier, NULL };
+    return &DCP_DEVICE_OPS;
+}
 
 /* ── Helpers ─────────────────────────────────────────────────────────────── */
 
