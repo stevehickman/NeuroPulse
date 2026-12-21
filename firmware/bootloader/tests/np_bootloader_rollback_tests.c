@@ -45,8 +45,8 @@
 #include "np_rollback.h"
 #include "np_rollback_store.h"
 #include "np_rpmb_key.h"
-#include "np_bank_commit.h"
 #endif
+#include "np_bank_commit.h"   /* NP_OTA_RECORD_LBA, both builds (OI-NVRAM-33) */
 #include "np_signature.h"
 #include "monocypher-ed25519.h"
 
@@ -266,11 +266,11 @@ static void reset_world(uint32_t floor)
     np_boot_handoff_seal(&g_handoff, NP_BOOT_HANDOFF_FLOOR_READ, floor);
 }
 
-/* Read the OTA state sector as raw bytes (the record, whatever its magic). */
+/* Read the running bank's OTA record primary as raw bytes (OI-NVRAM-33). */
 static void read_ota_sector(np_ota_state_t *r)
 {
     uint8_t sec[NP_EMMC_SECTOR_SIZE];
-    np_emmc_read(NP_CONFIG_LBA_START, sec, 1U);
+    np_emmc_read(NP_OTA_RECORD_LBA(np_emmc_bank_lba(g_bank), 0U), sec, 1U);   /* the running bank's record */
     memcpy(r, sec, sizeof(*r));
 }
 
@@ -541,7 +541,7 @@ static void test_application_supplied_numbers_are_ignored(void)
         uint8_t sec[NP_EMMC_SECTOR_SIZE];
         memset(sec, 0, sizeof sec);
         memcpy(sec, &r, sizeof r);
-        np_emmc_write(NP_CONFIG_LBA_START, sec, 1U);
+        np_emmc_write(NP_OTA_RECORD_LBA(np_emmc_bank_lba(g_bank), 0U), sec, 1U);
     }
     np_boot_handoff_seal(&g_handoff, NP_BOOT_HANDOFF_FLOOR_READ, 99U);
     CHECK(boot_bank(NP_BANK_B) == NP_OK && g_floor == 7U,
@@ -564,7 +564,7 @@ static void test_application_supplied_numbers_are_ignored(void)
         uint8_t sec[NP_EMMC_SECTOR_SIZE];
         memset(sec, 0, sizeof sec);
         memcpy(sec, &r, sizeof r);
-        np_emmc_write(NP_CONFIG_LBA_START, sec, 1U);
+        np_emmc_write(NP_OTA_RECORD_LBA(np_emmc_bank_lba(g_bank), 0U), sec, 1U);
     }
     CHECK(boot_bank(NP_BANK_B) == NP_OK && g_floor == 4U && g_raises == 0,
           "a confirmation for an image that is not the one booted raises nothing");
@@ -579,7 +579,7 @@ static void test_power_loss_between_confirmation_and_raise(void)
     g_bank = NP_BANK_B;
     (void)np_ota_confirm_boot();
     /* Power lost before any boot acted on it: the record is on the eMMC. */
-    CHECK(np_ota_confirmation_pending(), "the confirmation survives the power loss (it is in Config)");
+    CHECK(np_ota_confirmation_pending(), "the confirmation survives the power loss (it is in the bank's tail)");
     CHECK(boot_bank(NP_BANK_B) == NP_OK && g_floor == 7U, "the next boot of the confirmed bank raises the floor");
 
     /* Power lost after the raise but before the record was erased: the next
@@ -598,10 +598,15 @@ static void test_power_loss_between_confirmation_and_raise(void)
     g_bank = NP_BANK_B;
     (void)np_ota_confirm_boot();
     {
+        /* Torn while being written: the primary damaged, the mirror not yet
+         * written (still erased, as np_ota_write_bank() left it). */
         uint8_t sec[NP_EMMC_SECTOR_SIZE];
-        np_emmc_read(NP_CONFIG_LBA_START, sec, 1U);
+        uint32_t base = np_emmc_bank_lba(NP_BANK_B);
+        np_emmc_read(NP_OTA_RECORD_LBA(base, 0U), sec, 1U);
         sec[20] ^= 0x01U;
-        np_emmc_write(NP_CONFIG_LBA_START, sec, 1U);
+        np_emmc_write(NP_OTA_RECORD_LBA(base, 0U), sec, 1U);
+        memset(sec, 0, sizeof sec);
+        np_emmc_write(NP_OTA_RECORD_LBA(base, 1U), sec, 1U);
     }
     CHECK(boot_bank(NP_BANK_B) == NP_OK && g_floor == 4U && g_raises == 0,
           "a torn confirmation raises nothing; the floor stays where it was");
@@ -1176,15 +1181,21 @@ static void test_a_confirmation_for_an_unsigned_bank_commits_nothing(void)
 
 /* @verifies REQ-SW02-24#e */
 /* @verifies REQ-SW02-24#h */
+/* @verifies REQ-SW02-25#a */
 static void test_no_image_can_reach_the_marker_sector(void)
 {
     CHECK(1UL + (NP_FW_MAX_SIZE / NP_EMMC_SECTOR_SIZE) == NP_BANK_SIZE_LBA - NP_BANK_RESERVED_SECTORS &&
           (NP_FW_MAX_SIZE % NP_EMMC_SECTOR_SIZE) == 0U &&
-          NP_BANK_TRIAL_FAILED_LBA(0UL, NP_BANK_TRIAL_FAILED_COPIES - 1U) == 1UL + (NP_FW_MAX_SIZE / NP_EMMC_SECTOR_SIZE),
-          "header sector + the largest image end exactly at the lowest reserved sector (the trial-failed record's copy 1)");
-    CHECK(NP_BANK_TRIAL_FAILED_LBA(0UL, 0U) + 1UL == NP_BANK_COMMIT_LBA(0UL, NP_BANK_COMMIT_COPIES - 1U) &&
-          NP_BANK_COMMIT_LBA(0UL, 0U) == NP_BANK_SIZE_LBA - 1UL,
-          "the four reserved sectors are the bank's last four: two marker copies, then two trial-failed copies");
+          NP_OTA_RECORD_LBA(0UL, NP_OTA_RECORD_COPIES - 1U) == 1UL + (NP_FW_MAX_SIZE / NP_EMMC_SECTOR_SIZE),
+          "header sector + the largest image end exactly at the lowest reserved sector (the OTA record's mirror)");
+    /* The reserved sectors, from the end: two marker copies, two trial-failed
+     * copies, the OTA record's primary and mirror; no gap and no overlap. */
+    CHECK(NP_BANK_COMMIT_LBA(0UL, 0U) == NP_BANK_SIZE_LBA - 1UL &&
+          NP_BANK_TRIAL_FAILED_LBA(0UL, 0U) + 1UL == NP_BANK_COMMIT_LBA(0UL, NP_BANK_COMMIT_COPIES - 1U) &&
+          NP_OTA_RECORD_LBA(0UL, 0U) + 1UL == NP_BANK_TRIAL_FAILED_LBA(0UL, NP_BANK_TRIAL_FAILED_COPIES - 1U) &&
+          NP_OTA_RECORD_LBA(0UL, 1U) + 1UL == NP_OTA_RECORD_LBA(0UL, 0U) &&
+          NP_BANK_RESERVED_SECTORS == 6UL,
+          "the six reserved sectors are the bank's last six: markers, trial-failed record, OTA record");
 
     /* A correctly signed header one byte larger is refused before anything
      * reads or writes the bank. */
@@ -1201,6 +1212,147 @@ static void test_no_image_can_reach_the_marker_sector(void)
     le32(&msg[36], h.image_size);
     crypto_ed25519_sign(h.signature, g_sk, msg, sizeof msg);
     CHECK(np_signature_verify(&h, NULL) == NP_ERR_IMAGE_TOO_LARGE, "a signed image that would reach the marker is refused");
+}
+
+
+/* ── The OTA record's home (OI-NVRAM-33, REQ-SW02-25) ──────────────────────── */
+
+/* True if the fake eMMC has ever been written at `lba`. */
+static int sector_written(uint32_t lba) { return find_sector(lba) >= 0; }
+
+/* @verifies REQ-SW02-25#a */
+static void test_records_live_in_the_bank_tail_not_in_config(void)
+{
+    np_ota_state_t r;
+    reset_world(4U);
+    use_image(3U);
+    put_bank(NP_BANK_A, 4U);
+    use_image(11U);
+    stage_scratch(7U);
+    (void)np_ota_verify_scratch();
+    (void)np_ota_write_bank(NP_BANK_B);
+    CHECK(np_ota_stage_swap(NP_BANK_B) == NP_OK, "staged into B");
+    CHECK(np_ota_read_state(NP_BANK_B, &r) == NP_OK && r.target_bank == (uint8_t)NP_BANK_B,
+          "the staged-swap record is in the target bank's tail");
+    CHECK(np_ota_read_state(NP_BANK_A, &r) != NP_OK, "and not in the other bank's");
+    g_bank = NP_BANK_B;
+    (void)np_ota_confirm_boot();
+    CHECK(!sector_written(NP_CONFIG_LBA_START) && !sector_written(NP_CONFIG_LBA_START + 1U),
+          "nothing in the OTA flow writes Config's first sectors, which the Config filesystem owns");
+
+    /* The Config filesystem writes its superblock pair over Config +0/+1: the
+     * OTA records are untouched by it. */
+    uint8_t sb[NP_EMMC_SECTOR_SIZE];
+    memset(sb, 0x6C, sizeof sb);
+    np_emmc_write(NP_CONFIG_LBA_START, sb, 1U);
+    np_emmc_write(NP_CONFIG_LBA_START + 1U, sb, 1U);
+    CHECK(np_ota_confirmation_pending(), "a filesystem write to Config's first block leaves the confirmation intact");
+    CHECK(boot_bank(NP_BANK_B) == NP_OK && g_floor == 7U, "and the bootloader acts on it");
+    use_image(3U);
+}
+
+/* @verifies REQ-SW02-25#b */
+static void test_the_mirror_is_read_when_the_primary_is_not_a_record(void)
+{
+    uint8_t sec[NP_EMMC_SECTOR_SIZE];
+    reset_world(4U);
+    use_image(3U);
+    put_bank(NP_BANK_B, 7U);
+    g_bank = NP_BANK_B;
+    (void)np_ota_confirm_boot();
+    uint32_t base = np_emmc_bank_lba(NP_BANK_B);
+    np_emmc_read(NP_OTA_RECORD_LBA(base, 0U), sec, 1U);
+    sec[5] ^= 0x40U;                                 /* the primary no longer checks */
+    np_emmc_write(NP_OTA_RECORD_LBA(base, 0U), sec, 1U);
+    CHECK(np_ota_confirmation_pending(), "a damaged primary: the mirror is read");
+    CHECK(boot_bank(NP_BANK_B) == NP_OK && g_floor == 7U, "and the confirmation it holds is acted on");
+    use_image(3U);
+}
+
+/* A cut at every write of a confirmation, and of an erase: the record read
+ * afterwards is the old one or the new one, never another, and an erased
+ * record never comes back.
+ * @verifies REQ-SW02-25#b */
+static void test_a_cut_leaves_the_old_record_or_the_new_one(void)
+{
+    np_ota_state_t r;
+    int ok_write = 1, ok_erase = 1, cuts = 0;
+    for (uint32_t k = 1U; k <= 8U; k++) {
+        /* B holds a staged record (old); the application then confirms B (new). */
+        reset_world(4U);
+        use_image(11U);
+        put_bank(NP_BANK_B, 7U);
+        np_ota_state_t st; memset(&st, 0, sizeof st);
+        st.target_bank = (uint8_t)NP_BANK_B;
+        np_sha256(g_img, IMG_LEN, st.staged_sha256);
+        (void)np_ota_write_state(&st);
+        g_bank = NP_BANK_B;
+        g_writes = 0U; g_cut_at = k;
+        (void)np_ota_confirm_boot();
+        int reached = g_dead;
+        power_cycle();
+        int old_rec = np_ota_read_state(NP_BANK_B, &r) == NP_OK;
+        int new_rec = np_ota_read_confirmation(&r) == NP_OK && r.target_bank == (uint8_t)NP_BANK_B;
+        if (old_rec == new_rec) ok_write = 0;        /* exactly one of the two */
+        if (reached) cuts++;
+
+        if (!reached) break;
+    }
+    /* The bootloader erases a complete record, cut at each of its writes. */
+    for (uint32_t k = 1U; k <= 4U; k++) {
+        reset_world(4U);
+        use_image(11U);
+        put_bank(NP_BANK_B, 7U);
+        g_bank = NP_BANK_B;
+        (void)np_ota_confirm_boot();
+        g_writes = 0U; g_cut_at = k;
+        (void)np_ota_erase_state(NP_BANK_B);
+        int reached = g_dead;
+        power_cycle();
+        int still = np_ota_read_confirmation(&r) == NP_OK;
+        uint8_t p0[NP_EMMC_SECTOR_SIZE];
+        np_emmc_read(NP_OTA_RECORD_LBA(np_emmc_bank_lba(NP_BANK_B), 0U), p0, 1U);
+        int primary_touched = (p0[0] == 0U && p0[1] == 0U && p0[2] == 0U && p0[3] == 0U);
+        /* An erase that reached the primary must leave no record: a primary
+         * erased with the mirror still live would bring the record back. */
+        if (primary_touched && still) ok_erase = 0;
+        if (!reached) break;
+    }
+    CHECK(cuts > 0, "(the confirmation's write was cut at every step)");
+    CHECK(ok_write, "a cut while confirming leaves exactly the old staged record or the new confirmation");
+    CHECK(ok_erase, "a cut while erasing never leaves an erased primary with the record still readable");
+    use_image(3U);
+}
+
+/* @verifies REQ-SW02-25#c */
+static void test_a_record_goes_with_its_bank(void)
+{
+    np_ota_state_t r;
+    reset_world(4U);
+    use_image(3U);
+    put_bank(NP_BANK_A, 4U);
+    use_image(11U);
+    put_bank(NP_BANK_B, 7U);
+    g_bank = NP_BANK_B;
+    (void)np_ota_confirm_boot();                     /* B confirmed */
+    g_bank = NP_BANK_A;
+    (void)np_ota_confirm_boot();                     /* then A confirmed */
+    CHECK(np_ota_read_confirmation(&r) == NP_OK && r.target_bank == (uint8_t)NP_BANK_A,
+          "a newer confirmation clears the other bank's: one confirmation at a time");
+
+    /* Writing an image into a bank erases the record that named its old image. */
+    reset_world(4U);
+    use_image(3U);
+    put_bank(NP_BANK_A, 4U);
+    use_image(11U);
+    put_bank(NP_BANK_B, 7U);
+    g_bank = NP_BANK_B;
+    (void)np_ota_confirm_boot();
+    use_image(19U);
+    stage_scratch(9U);
+    (void)np_ota_write_bank(NP_BANK_B);
+    CHECK(!np_ota_confirmation_pending(), "rewriting bank B erases the confirmation of B's old image with it");
+    use_image(3U);
 }
 
 #endif /* !NP_OTA_APP_ONLY */
@@ -1244,6 +1396,10 @@ int main(void)
     test_power_cut_at_every_write_of_an_update();
     test_a_confirmation_for_an_unsigned_bank_commits_nothing();
     test_no_image_can_reach_the_marker_sector();
+    test_records_live_in_the_bank_tail_not_in_config();
+    test_the_mirror_is_read_when_the_primary_is_not_a_record();
+    test_a_cut_leaves_the_old_record_or_the_new_one();
+    test_a_record_goes_with_its_bank();
 #endif
     if (g_fail != 0) { printf("FAILED (%d)\n", g_fail); return 1; }
     printf("OK\n");

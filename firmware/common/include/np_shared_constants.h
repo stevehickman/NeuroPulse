@@ -25,9 +25,9 @@
 
 /* ── Bootloader ↔ application OTA contract ──────────────────────────────── */
 #define NP_OTA_STATE_MAGIC          0x4E504F54UL  /* "NPOT" */
-/* The application's step-9 confirmation, in the same Config sector as the  */
-/* staged-swap record; the bootloader raises the rollback floor from it at   */
-/* the next boot (OI-PRIV-32, REQ-SW02-15 (c); np_ota.h).                    */
+/* The application's step-9 confirmation, in the running bank's OTA record  */
+/* sectors (NP_OTA_RECORD_LBA, OI-NVRAM-33); the bootloader raises the      */
+/* rollback floor from it at the next boot (OI-PRIV-32, REQ-SW02-15 (c)).   */
 #define NP_OTA_CONFIRMED_MAGIC      0x4E504F43UL  /* "NPOC" */
 /* The block the bootloader hands the application at the jump: the floor it */
 /* read, advisory only (OI-PRIV-32, REQ-SW02-15 (e); np_boot_handoff.h).     */

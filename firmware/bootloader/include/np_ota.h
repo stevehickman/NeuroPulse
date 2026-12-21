@@ -12,13 +12,14 @@
  *          with sector-level SHA-256 readback verification
  *  Step 5  App calls np_ota_stage_swap(target_bank) → sets SNVS_LPGPR0 flags
  *          (refused while a step-9 confirmation still awaits the bootloader)
- *  Step 6  np_ota_stage_swap() also writes np_ota_state_t to Config partition
+ *  Step 6  np_ota_stage_swap() also writes np_ota_state_t into the target
+ *          bank's tail (OI-NVRAM-33)
  *  Step 7  App triggers system reset
  *  Step 8  Bootloader reads SNVS, verifies new bank, checks it against the
  *          floor it reads from the RPMB itself, boots if good; rolls back
  *          automatically after NP_BOOT_MAX_ATTEMPTS failures
  *  Step 9  App calls np_ota_confirm_boot(), which only RECORDS "confirmed" in
- *          Config (bank + header SHA-256, no version). At the next boot the
+ *          the running bank's tail (bank + header SHA-256, no version). At the next boot the
  *          bootloader raises the floor to the signed version of the bank it
  *          booted and re-authenticated, if that is the bank and image
  *          recorded, before it hands over (np_ota_boot_handover)
@@ -50,14 +51,15 @@ np_status_t np_ota_verify_scratch(void);
 /* Returns NP_ERR_EMMC_WRITE on any write failure.                           */
 np_status_t np_ota_write_bank(np_bank_t target);
 
-/* Step 5+6: Arm the SNVS swap flag and persist OTA state to Config.          */
+/* Step 5+6: Arm the SNVS swap flag and persist OTA state in the target bank. */
 /* After this call, the system should be reset immediately.                   */
 np_status_t np_ota_stage_swap(np_bank_t target);
 
 /* Step 9 (app side): Confirm that the booted OTA firmware is healthy.        */
-/* Writes the confirmation record (running bank + its header SHA-256) to      */
-/* Config, then clears OTA_PENDING in SNVS. Raises nothing: the bootloader    */
-/* raises the floor at the next boot. Idempotent.                            */
+/* Writes the confirmation record (running bank + its header SHA-256) into   */
+/* the running bank's tail, clears any older confirmation in the other bank, */
+/* then clears OTA_PENDING. Raises nothing: the bootloader raises the floor  */
+/* at the next boot. Idempotent.                                             */
 /* Must be called within NP_OTA_CONFIRM_TIMEOUT_S seconds of system reset.   */
 np_status_t np_ota_confirm_boot(void);
 
@@ -67,7 +69,7 @@ np_status_t np_ota_confirm_boot(void);
 /* Ed25519) and copy out its header. No floor check.                         */
 np_status_t np_ota_scratch_authenticate(np_image_header_t *out);
 
-/* Read the step-9 confirmation record, if one is in the OTA state sector.   */
+/* Read the step-9 confirmation record, from whichever bank holds one.       */
 np_status_t np_ota_read_confirmation(np_ota_state_t *record);
 bool        np_ota_confirmation_pending(void);
 
@@ -91,21 +93,25 @@ np_status_t np_ota_bl_settle_confirmation(void);
 np_status_t np_ota_bl_verify_scratch(void);
 
 /* Step 8+9 (bootloader side): Called by main boot flow when OTA_PENDING set. */
-/* Reads OTA state from Config, verifies the staged bank, handles rollback    */
+/* Reads the target bank's OTA state, verifies the staged bank, rolls back    */
 /* if attempt counter >= NP_BOOT_MAX_ATTEMPTS.                                */
 /* Returns NP_OK and sets *boot_bank if a valid bank was selected.            */
 /* Returns NP_ERR_MAX_ATTEMPTS after rollback is performed.                  */
 np_status_t np_ota_handle_boot_verification(np_bank_t *boot_bank);
 
-/* Read the persisted OTA state from the Config partition.                    */
-/* Returns NP_OK and fills *state, or error if state is absent/corrupt.       */
-np_status_t np_ota_read_state(np_ota_state_t *state);
+/* OTA records live in the tail of the bank they name (np_config.h,          */
+/* NP_OTA_RECORD_LBA; OI-NVRAM-33, REQ-SW02-25), not in Config, which the     */
+/* Config LittleFS instance owns whole.                                       */
 
-/* Write the OTA state record to the Config partition.                        */
+/* Read `bank`'s staged-swap record. NP_OK and *state, or an error if absent  */
+/* or corrupt (both copies).                                                  */
+np_status_t np_ota_read_state(np_bank_t bank, np_ota_state_t *state);
+
+/* Write the staged-swap record into the bank state->target_bank names.       */
 np_status_t np_ota_write_state(const np_ota_state_t *state);
 
-/* Erase the OTA state record from Config (called on rollback, and by the     */
-/* bootloader once it has acted on a confirmation).                          */
-np_status_t np_ota_erase_state(void);
+/* Erase `bank`'s OTA record, mirror first (called when a trial is abandoned, */
+/* and by the bootloader once it has acted on a confirmation).               */
+np_status_t np_ota_erase_state(np_bank_t bank);
 
 #endif /* NP_OTA_H */
