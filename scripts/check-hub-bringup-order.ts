@@ -312,6 +312,7 @@ if (process.argv.includes("--self-test")) {
     "np_log_backend_refuse",
     "np_session_count_load",
     "np_log_init",
+    "np_image_floor_set",
     "np_cvfs_init",
     "np_cons_init",
     "np_mod_reg_init",
@@ -387,7 +388,7 @@ if (process.argv.includes("--self-test")) {
       order: [
         "np_safety_spi_init", "np_layout_bind", "np_hub_pbm_cal_bridge_install", "np_factory_reset_boot_check", "np_factory_reset_boot_permits_data",
         "np_session_count_load", "np_cvfs_init", "np_cons_init", "np_mod_reg_init", "np_mod_reg_scan",
-        "np_log_backend_init", "np_log_backend_refuse", "np_log_init",
+        "np_log_backend_init", "np_log_backend_refuse", "np_log_init", "np_image_floor_set",
       ],
     })),
     1,
