@@ -4,7 +4,7 @@
 
 **Document:** NP-INFRA-001
 
-**Revision:** 25
+**Revision:** 26
 
 **Date:** 2026-12-21
 
@@ -187,7 +187,7 @@ The principal ruled on 2026-11-29 that linking SHDR to the warranty owner is all
    warranty project, its certificate pinned in the apps as §3.5 pins the relay's. Its edge writes **no client address and
    no request header** in any log, for the same reason §3.3a (1) gives: the address beside a token, or beside a name, adds
    a network location nothing needs. **A request to the registry's routes writes no access-log line, and how long the edge
-   keeps its logs is the operator's choice for each deployment, recorded with its reason** (Rev {NP-INFRA-001 to},
+   keeps its logs is the operator's choice for each deployment, recorded with its reason** (Rev 26,
    `REGISTRY_LOG_KEEP`, no default; `OI-FLEET-01` (f), the user 2026-12-21, as the fleet edge's in §3.3a item 3): a line per
    request kept when a person registered, ended a registration or followed an end link. Every other request is still logged.
    Two things differ from the fleet edge. A failed request to those routes leaves no line either, because the edge's
@@ -656,3 +656,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 23 | 2026-12-20 | NeurOne Software Engineering | **§3.4 item 5: the month's batch is written in parts of about 10,000 uploads, drawn by device at random and never by arrival, in the one transaction, a chunk of 128 uploads loaded at a time; a device in two parts is refused (`OI-FLEET-03`, `REQ-SHDR-14` (h)). The measurement is rerun: at 30,000 dockings the batch took 876 s (was 1,150), the service 0.09 GB (was 6.91) and the longest statement 59 s (was 254), flat as the month grows; the only statement that grows, the finish's delete, is about 0.26 ms an upload, so `UC-407`'s month runs about 2.4 hours with every statement inside the 600 s (`UC-244`, `UC-417`).** |
 | 24 | 2026-12-21 | NeurOne Software Engineering | **§3.3a: the reference edge is run in Caddy and probed as the gateway posts (`ci/test_fleet_edge_live.py`): only a gateway's certificate over TLS 1.3 is admitted, the ingest gets the token and no address, neither log holds the token or an address, other paths are 404. A deployment runs the same probe against its own edge, and the file check against its own Caddyfile, and records them in `NP-MAN-OPS-001` §10 (`OI-FLEET-01` (e), `REQ-SHDR-06` (d)).** |
 | 25 | 2026-12-21 | NeurOne Software Engineering | **§3.3a item 3: the ingest route writes no access-log line (`log_skip`), every other request is still logged and a failed upload stays in the runtime log; the retention is the operator's, set for each deployment with its reason (`FLEET_LOG_KEEP`), and the reference has no figure, so Caddy refuses it without one. The former 72 hours and one-week ceiling are retired (`UC-095`). The live check also shows the upload leaves no line, the other path leaves one, and Caddy refuses the file with no retention (`OI-FLEET-01` (f), the user 2026-12-21; `REQ-SHDR-06` (c)).** |
+| 26 | 2026-12-21 | NeurOne Software Engineering | **§3.3e (1): the registry edge's routes write no access-log line (`log_skip`), every other request is still logged, and the retention is the operator's, set for each deployment with its reason (`REGISTRY_LOG_KEEP`, no default); the former 72 hours and one-week ceiling are retired (`UC-095`). Unlike the fleet edge, a failed request to those routes leaves no line either, and a client hammering them leaves nothing at this public edge; the service's counts are not read yet (`OI-FLEET-01` (f), the user 2026-12-21; `REQ-WARR-17` (c)).** |
