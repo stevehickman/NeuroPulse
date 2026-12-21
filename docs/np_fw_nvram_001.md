@@ -4,7 +4,7 @@
 
 **Document:** NP-FW-NVRAM-001
 
-**Revision:** 46
+**Revision:** 47
 
 **Date:** 2026-12-21
 
@@ -446,7 +446,7 @@ academic for this study** — §4.2 wants exactly the append-structured, high-fr
 behaviour that clause describes, and it cannot be built until the clause is made true.
 **`OI-NVRAM-01`, blocking.**
 
-> **Rev {NP-FW-NVRAM-001 to} ({date}) — a third raw writer inside Config, found and moved (`OI-NVRAM-33`, closed;
+> **Rev 47 (2026-12-21) — a third raw writer inside Config, found and moved (`OI-NVRAM-33`, closed;
 > `REQ-SW02-25`, NP-SW-001).** The bootloader kept its OTA records (the staged swap, and since `OI-PRIV-32` the
 > application's confirmation) as raw sectors at Config +0 and +1, under a comment that LittleFS started at sector 8. It
 > does not: those two sectors are inside block 0, one of the superblock pair, for the reason (a) gives. The records now
@@ -2653,3 +2653,4 @@ factory-reset correctness question rather than a storage-layer one, and Rev 2 do
 | 44 | 2026-12-13 | NeurOne Software Engineering | **§13 OI-NVRAM-29: progress recorded. The session-file reader, the gaps of a file not read to its end or with no end record, and the History tab's dose card are built (NP-SW-001 REQ-SW03-80 to REQ-SW03-82; UC-350); still open: the adaptation event's declared length, the helmet-to-app path, per-person files, keeping the totals.** |
 | 45 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 46 | 2026-12-21 | NeurOne Firmware Engineering | **§3.4: the boot bank, a third LPGPR0 caller written against power-loss retention, is now carried in the eMMC (bank commit markers); LPGPR0 keeps only the OTA trial's state (OI-NVRAM-32, closed; REQ-SW02-24).** |
+| 47 | 2026-12-21 | NeurOne Firmware Engineering | **§3.3: a third raw writer inside Config (the bootloader's OTA records at Config +0/+1, inside the filesystem's superblock pair) found and moved to the firmware banks' tails; Config is the filesystem's alone again, as D-21 requires (OI-NVRAM-33, closed; REQ-SW02-25).** |
