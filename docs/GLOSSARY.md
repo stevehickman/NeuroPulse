@@ -546,9 +546,9 @@ Forms: `CORS` · Source: [Wikipedia: Cross-origin resource sharing](https://en.w
 
 ### Cortex-M
 
-**Arm Cortex-M.** Arm's family of 32-bit processor cores for microcontrollers. NeurOne's main processor has a Cortex-M7 core.
+**Arm Cortex-M.** Arm's family of 32-bit processor cores for microcontrollers. NeurOne's main processor, the STM32N657, has a Cortex-M55 core (the retired i.MX RT1062 had a Cortex-M7).
 
-Forms: `Cortex-M7`, `Cortex-M` · Source: [Wikipedia: ARM Cortex-M](https://en.wikipedia.org/wiki/ARM_Cortex-M)
+Forms: `Cortex-M55`, `Cortex-M7`, `Cortex-M` · Source: [Wikipedia: ARM Cortex-M](https://en.wikipedia.org/wiki/ARM_Cortex-M)
 
 ### Cortical Priming Stimulation
 
@@ -1392,7 +1392,7 @@ Forms: `hygiene sleeve` · Source: [NP-HW-NASAL-001 §6](np_hw_nasal_001.md#6-th
 
 ### i.MX RT1062
 
-**NXP i.MX RT1062.** A 600 MHz Arm Cortex-M7 crossover microcontroller of NXP's i.MX RT1060 family. It is NeurOne's main processor, running FreeRTOS.
+**NXP i.MX RT1062.** A 600 MHz Arm Cortex-M7 crossover microcontroller of NXP's i.MX RT1060 family. It was NeurOne's main processor until the principal replaced it with the STM32N657 on 2026-12-22; firmware and documents that still name it await the port (`OI-FWHUB-55`).
 
 Forms: `i.MX RT1062` · Source: [NXP i.MX RT1060 product page](https://www.nxp.com/products/i.MX-RT1060)
 
@@ -1736,7 +1736,7 @@ Forms: none (`MAC` also means a Bluetooth or network MAC address in these docume
 
 ### main processor
 
-**Main processor.** The NXP i.MX RT1062 (Cortex-M7, FreeRTOS) that runs SW-02, the Class B hub firmware: session orchestration, EEG signal processing and device management. It sends the safety MCU an SPI heartbeat every 200 ms and requests stimulation enables, but the safety MCU, not it, owns every enable line.
+**Main processor.** The STMicroelectronics STM32N657 (Cortex-M55, FreeRTOS; firmware port from the i.MX RT1062 pending) that runs SW-02, the Class B hub firmware: session orchestration, EEG signal processing and device management. It sends the safety MCU an SPI heartbeat every 200 ms and requests stimulation enables, but the safety MCU, not it, owns every enable line.
 
 Forms: `main processor`, `Main processor` · Source: [hardware-detail.md §4.1](reference/hardware-detail.md#41-processor-stack--detail)
 
@@ -1754,7 +1754,7 @@ Forms: `MCI` · Source: [Wikipedia: Mild cognitive impairment](https://en.wikipe
 
 ### MCU
 
-**Microcontroller unit.** A single-chip computer combining a processor core, memory and peripherals for embedded control. NeurOne has several: the main processor (i.MX RT1062), the safety MCU (STM32G071), and a small MCU on each hex tile.
+**Microcontroller unit.** A single-chip computer combining a processor core, memory and peripherals for embedded control. NeurOne has several: the main processor (STM32N657), the safety MCU (STM32G071), and a small MCU on each hex tile.
 
 Forms: `MCU`, `microcontroller` · Source: [Wikipedia: Microcontroller](https://en.wikipedia.org/wiki/Microcontroller)
 
@@ -2020,7 +2020,7 @@ Forms: `NVRAM` · Source: [Wikipedia: Non-volatile random-access memory](https:/
 
 ### NXP
 
-**NXP Semiconductors.** A Dutch semiconductor manufacturer. It makes NeurOne's main processor, the i.MX RT1062.
+**NXP Semiconductors.** A Dutch semiconductor manufacturer. It makes the i.MX RT1062, NeurOne's main processor until 2026-12-22.
 
 Forms: `NXP` · Source: [Wikipedia: NXP Semiconductors](https://en.wikipedia.org/wiki/NXP_Semiconductors)
 
@@ -2094,7 +2094,7 @@ Forms: `OTA`, `over-the-air` · Source: [Wikipedia: Over-the-air update](https:/
 
 ### OTG
 
-**USB On-The-Go.** A USB specification that lets one port act as either host or device. The i.MX RT1062's high-speed USB controller is an OTG (dual-role) controller.
+**USB On-The-Go.** A USB specification that lets one port act as either host or device. The STM32N657's high-speed USB controller is an OTG (dual-role) controller.
 
 Forms: `OTG` · Source: [Wikipedia: USB On-The-Go](https://en.wikipedia.org/wiki/USB_On-The-Go)
 
@@ -2801,6 +2801,12 @@ Forms: `stealth mode`, `Stealth mode` · Source: [hardware-detail.md §4.7](refe
 **STMicroelectronics STM32G071.** An Arm Cortex-M0+ microcontroller of ST's STM32G0 family. It is NeurOne's safety MCU, chosen over the STM32G031 for its larger SRAM.
 
 Forms: `STM32G071`, `STM32` · Source: [STMicroelectronics STM32G071x8/xB datasheet](https://www.st.com/resource/en/datasheet/stm32g071rb.pdf)
+
+### STM32N657
+
+**STMicroelectronics STM32N657.** An Arm Cortex-M55 microcontroller of ST's STM32N6 series, rated to 800 MHz and run at 600 MHz. It is NeurOne's main processor (the principal, 2026-12-22), replacing the i.MX RT1062, and its derived hardware unique key (DHUK) is the root of the RPMB key under `OI-PRIV-32`.
+
+Forms: `STM32N657` · Source: [STMicroelectronics STM32N6 series](https://www.st.com/en/microcontrollers-microprocessors/stm32n6-series.html)
 
 ### sTMS
 

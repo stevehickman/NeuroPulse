@@ -23,6 +23,7 @@ vendor/freertos/
 ├── kernel/                      tasks/list/queue/event_groups/timers/stream_buffer + include/
 ├── portable/
 │   ├── GCC/ARM_CM7/r0p1/        SHIPPED target port (port.c, portmacro.h)
+│   ├── GCC/ARM_CM55_NTZ/        STM32N657 port: compiled, not yet shipped (../stm32n6/README-NEURONE.md)
 │   ├── MemMang/heap_4.c         SHIPPED heap manager
 │   └── ThirdParty/GCC/Posix/    HOST-TEST-ONLY port (never in the device image)
 └── test/np_freertos_smoke_tests.c
