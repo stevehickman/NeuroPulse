@@ -1073,8 +1073,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.docnaming != 'false' }}
-    # `pull-requests: read` lets check-open-item-ids --open-prs and check-id-collisions --open-prs list the open pull
-    # requests and read what they add. Job-level `permissions:` replaces the workflow's, so contents is restated.
+    # `pull-requests: read` lets the --open-prs runs of check-open-item-ids, check-id-collisions and
+    # check-wavelength-register list the open pull requests and read what they add. Job-level `permissions:` replaces the workflow's, so contents is restated.
     permissions:
       contents: read
       pull-requests: read
@@ -1214,8 +1214,17 @@ jobs:
         run: bun scripts/check-wavelength-register.ts --self-test
 
       - name: The wavelength-rules register only ever gains rows
-        if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
+        if: ${{ github.event_name == 'merge_group' }}
         run: bun scripts/check-wavelength-register.ts
+
+      # On a pull request the same run also reads every other open pull request's register at its head and fails when
+      # one releases a version this one releases with a different set, or this one's set under another version (rule C):
+      # two pull requests that each append 1.1 otherwise both pass. It fails (exit 2) if GitHub cannot be read.
+      - name: The wavelength-rules register only ever gains rows, and no other open pull request takes its new version
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/check-wavelength-register.ts --open-prs
 
   section-refs:
     name: CLAUDE.md section citations resolve (repo-wide)

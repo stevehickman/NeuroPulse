@@ -23,9 +23,21 @@
  * Without a base (a push to `main`, a local run) it checks A only and says so. On a pull_request merge checkout the base
  * is HEAD^1, the tip of the branch the pull request merges into, so the comparison is exactly the pull request's change.
  *
+ *   C. (`--open-prs`, run on every pull request) no other open pull request releases one of this pull request's new
+ *      versions with a different set, or this pull request's new set under a different version. A and B see one tree,
+ *      so two pull requests in flight that each append `1.1` both pass and the second to merge meets the first's row
+ *      only then; and a renumbered release changes the shipped file's stated version and its test as well as the row.
+ *      A release is new when the base (as above, else the merge base with origin/main, or `--base`) does not have it;
+ *      each other open pull request's register is read at its head through GitHub's REST API (`gh api`), and only the
+ *      rows the base lacks are compared. One row in both (the same version and the same hash: a stacked pull request,
+ *      or the same set released twice alike) is noted, not failed, and so are two different new releases, which can
+ *      both merge only in version order. It fails on both pull requests alike and does not choose which keeps the
+ *      version. If GitHub cannot be read it fails (exit 2) rather than pass unread. It cannot see a pull request that
+ *      merged after this one's run: A sees that one, on the next run after main is merged in.
+ *
  * CI-Kind: gate
  * CI-Self-Test: bun scripts/check-wavelength-register.ts --self-test
- * CI-Scans: common/npps/wavelength-rules-register.json, as it is in the pull request and as it is at its base
+ * CI-Scans: common/npps/wavelength-rules-register.json, as it is in the pull request and as it is at its base, and with --open-prs as it is at the head of every other open pull request that changes it
  * CI-Scan-Paths: common/npps/wavelength-rules-register.json
  */
 import { execFileSync } from "child_process";
@@ -113,6 +125,62 @@ export function evaluate(root: string, base: string | null): Verdict {
   return { violations, rows: head.rows.length, baseRows, base: state };
 }
 
+/** An open pull request and its register's rows at its head (null: it does not change the register, or it cannot be read). */
+export type OpenPull = { number: number; title: string; rows: Row[] | null };
+export type PullReport = { collisions: string[]; notes: string[]; ours: number; theirs: number; pulls: number };
+
+const same = (a: Row, b: Row): boolean => a.version === b.version && a.hash === b.hash;
+/** The rows of `rows` that `base` does not have. */
+export const fresh = (base: Row[], rows: Row[]): Row[] => rows.filter((r) => !base.some((b) => same(b, r)));
+
+/** C: every new release of ours (`head` less `base`) whose version, or whose set, another open pull request releases differently. */
+export function openPullCollisions(base: Row[], head: Row[], pulls: OpenPull[]): PullReport {
+  const ours = fresh(base, head);
+  const rep: PullReport = { collisions: [], notes: [], ours: ours.length, theirs: 0, pulls: pulls.length };
+  for (const pr of pulls) {
+    if (pr.rows === null) continue;
+    const theirs = fresh(base, pr.rows);
+    rep.theirs += theirs.length;
+    const who = `open pull request #${pr.number} "${pr.title}"`;
+    for (const t of theirs) {
+      const v = ours.find((o) => o.version === t.version);
+      const h = ours.find((o) => o.hash === t.hash);
+      if (v && same(v, t)) { rep.notes.push(`${t.version} ${t.hash} is new here and in ${who} alike (a stacked pull request, or one set released twice alike): not a collision`); continue; }
+      if (v) rep.collisions.push(`C: version ${t.version} is released by this pull request as ${v.hash} and by ${who} as ${t.hash}: two open pull requests may not take one version`);
+      if (h) rep.collisions.push(`C: the set ${t.hash} is released by this pull request as ${h.version} and by ${who} as ${t.version}: one set is released once, under one version`);
+      if (!v && !h && ours.length > 0) rep.notes.push(`${who} also releases ${t.version}: both can merge only in version order, the lower first, and each changes the shipped set`);
+    }
+  }
+  if (rep.collisions.length > 0) rep.collisions.push("Give one pull request the next version free on main and in every open pull request, with its shipped file and test; which keeps the version is its owners' decision.");
+  return rep;
+}
+
+/** `gh api` over every page of `path`, one JSON value per line of `jq`'s output. Throws if gh fails. */
+function ghLines(path: string, jq: string): string[] {
+  const r = Bun.spawnSync(["gh", "api", "--paginate", path, "--jq", jq], { stdout: "pipe", stderr: "pipe" });
+  if (r.exitCode !== 0) throw new Error(`'gh api ${path}' failed: ${new TextDecoder().decode(r.stderr).trim().split("\n").pop()}`);
+  return new TextDecoder().decode(r.stdout).split("\n").filter((l) => l.trim() !== "");
+}
+
+/** Every open pull request of `repo` but `self` (or, with no number known, but the one whose branch is `branch`), with its register at its head if it changes it. */
+export function fetchOpenPulls(repo: string, self: number | null, branch: string | null): { pulls: OpenPull[]; unreadable: string[] } {
+  const list = ghLines(`repos/${repo}/pulls?state=open&per_page=100`, ".[] | {number, title, sha: .head.sha, ref: .head.ref}")
+    .map((l) => JSON.parse(l) as { number: number; title: string; sha: string; ref: string });
+  const pulls: OpenPull[] = [], unreadable: string[] = [];
+  for (const pr of list) {
+    if (self !== null ? pr.number === self : pr.ref === branch) continue;
+    const touches = ghLines(`repos/${repo}/pulls/${pr.number}/files?per_page=100`, `.[] | select(.filename == "${REGISTER}" and .status != "removed") | .filename`).length > 0;
+    let rows: Row[] | null = null;
+    if (touches) {
+      const b64 = ghLines(`repos/${repo}/contents/${REGISTER}?ref=${pr.sha}`, ".content").join("");
+      const p = parse(Buffer.from(b64, "base64").toString("utf8"));
+      if ("error" in p) unreadable.push(`#${pr.number}: its register ${p.error}`); else rows = p.rows;
+    }
+    pulls.push({ number: pr.number, title: pr.title, rows });
+  }
+  return { pulls, unreadable };
+}
+
 function selfTest(): void {
   let failures = 0;
   const check = (ok: boolean, name: string): void => { console.log(`${ok ? "PASS" : "FAIL"}: ${name}`); if (!ok) failures++; };
@@ -176,6 +244,25 @@ function selfTest(): void {
   })();
   check(codes(noBase) === "" && noBase.baseRows === null && noBase.base === "none", "with no base only well-formedness is checked, and the gate says it had no base");
 
+  // C: two open pull requests that each append a release.
+  const R12: Row = { version: "1.2", hash: h("f") };
+  const pr = (number: number, rows: Row[] | null): OpenPull => ({ number, title: `PR ${number}`, rows });
+  const mine = [R10, R11, R12];
+  const both = openPullCollisions([R10, R11], mine, [pr(7, [R10, R11, { version: "1.2", hash: h("9") }])]);
+  check(both.collisions.length === 2 && /^C: version 1\.2 is released by this pull request as f+ and by open pull request #7 "PR 7" as 9+/.test(both.collisions[0]!),
+    "C: another open pull request releasing the same version with a different set fails, naming it");
+  check(openPullCollisions([R10, R11], mine, [pr(8, [R10, R11, { version: "1.3", hash: R12.hash }])]).collisions.some((x) => /^C: the set f+ is released by this pull request as 1\.2 and by open pull request #8 "PR 8" as 1\.3/.test(x)),
+    "C: another open pull request releasing the same set under a different version fails");
+  const stacked = openPullCollisions([R10, R11], mine, [pr(9, [R10, R11, R12, R20])]);
+  check(stacked.collisions.length === 0 && stacked.notes.length === 2 && /not a collision/.test(stacked.notes[0]!) && /version order/.test(stacked.notes[1]!),
+    "C: the same row in both (a stacked pull request) is noted, and a different new release is noted, neither failed");
+  check(openPullCollisions([R10, R11, R12], mine, [pr(10, [R10, R11, R12])]).collisions.length === 0,
+    "C: a release the base already has is new on neither side");
+  check(openPullCollisions([R10, R11], [R10, R11], [pr(11, [R10, R11, R12])]).collisions.length === 0, "C: a pull request that releases nothing new collides with nothing");
+  check(openPullCollisions([R10, R11], mine, [pr(12, null)]).collisions.length === 0, "C: an open pull request that does not change the register is not compared");
+  check(openPullCollisions([R10], mine, [pr(13, [R10, R11])]).collisions.length === 0 && fresh([R10], mine).length === 2,
+    "C: an older base's row that both have is the same row, not a collision");
+
   if (failures > 0) { console.error(`\nFAILED (${failures})`); process.exit(1); }
   console.log("\nALL PASS");
 }
@@ -198,10 +285,12 @@ if (import.meta.main) {
   if (a.includes("--self-test")) selfTest();
   else {
     const root = process.cwd();
+    const open = a.includes("--open-prs");
     let base: string | null = flagValue(a, "--base") ?? null;
     if (base === null) {
       try { git(root, "rev-parse", "-q", "--verify", "HEAD^2"); base = "HEAD^1"; } catch { base = null; }   // a pull_request merge checkout
     }
+    if (base === null && open) { try { base = git(root, "merge-base", "HEAD", "origin/main").trim() || null; } catch { base = null; } }
     const v = evaluate(root, base);
     console.log(
       `scanned: ${v.rows} released set(s) in ${REGISTER}` +
@@ -215,5 +304,34 @@ if (import.meta.main) {
       process.exit(1);
     }
     console.log("The register is well formed and every released row is as it was released: PASS");
+    if (!open) process.exit(0);
+    const baseText = base === null ? null : show(root, base, REGISTER);
+    if (base === null) { console.error("::error::--open-prs: no base to find this pull request's new releases (give --base REF). Nothing was compared."); process.exit(2); }
+    const baseRows = baseText === null ? [] : (((p) => ("error" in p ? [] : p.rows))(parse(baseText)));
+    const headRows = (parse(readFileSync(join(root, REGISTER), "utf8")) as { rows: Row[] }).rows;
+    if (fresh(baseRows, headRows).length === 0) { console.log("open pull requests: this pull request releases no new set: nothing to compare: PASS"); process.exit(0); }
+    const tryGit = (...g: string[]): string | null => { try { return git(root, ...g).trim() || null; } catch { return null; } };
+    const repo = flagValue(a, "--repo") ?? process.env.GITHUB_REPOSITORY ??
+      /github\.com[:/]([^/]+\/[^/.]+?)(?:\.git)?$/.exec(tryGit("remote", "get-url", "origin") ?? "")?.[1] ?? null;
+    if (repo === null) { console.error("::error::--open-prs: no repository (give --repo owner/name). Nothing was compared."); process.exit(2); }
+    const prFlag = flagValue(a, "--pr");
+    let self: number | null = prFlag !== undefined ? Number(prFlag) : null;
+    if (self === null && process.env.GITHUB_EVENT_PATH) {
+      try { self = (JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8")) as { pull_request?: { number?: number } }).pull_request?.number ?? null; } catch { self = null; }
+    }
+    const branch = process.env.GITHUB_HEAD_REF || tryGit("rev-parse", "--abbrev-ref", "HEAD");
+    let got: { pulls: OpenPull[]; unreadable: string[] };
+    try { got = fetchOpenPulls(repo, self, branch); } catch (e) {
+      console.error(`::error::--open-prs: ${(e as Error).message}. The open pull requests were not read, so nothing was compared.`);
+      process.exit(2);
+    }
+    const rep = openPullCollisions(baseRows, headRows, got.pulls);
+    console.log(`open pull requests: ${rep.ours} new release(s) here compared with ${rep.theirs} new release(s) in ${got.pulls.filter((p) => p.rows !== null).length} of ${rep.pulls} other open pull request(s) of ${repo} that change the register`);
+    for (const n of [...got.unreadable.map((u) => `not compared: ${u}`), ...rep.notes]) console.log(`  note: ${n}`);
+    if (rep.collisions.length > 0) {
+      for (const c of rep.collisions) console.error(`::error::${c}`);
+      process.exit(1);
+    }
+    console.log("No other open pull request releases a new version or set of this one differently: PASS");
   }
 }
