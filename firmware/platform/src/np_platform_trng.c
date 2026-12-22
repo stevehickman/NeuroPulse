@@ -1,7 +1,11 @@
 /*
  * NeurOne SW-02 Platform Layer — the three TRNG seams (OI-RESET-04)
  * Document: NP-FW-EMMC-002 §A.3, §B.3 (R-8, R-9); NP-SW-001 REQ-SW02-20
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
+ *
+ * ON THE STM32N657 EVERY CALL HERE FAILS: the driver under np_trng.h is
+ * np_trng_unbuilt.c until one is written (NP-SW-CI-001 §4.16).  What follows
+ * describes the seams over a working driver.
  *
  * Every random byte the application draws comes from one driver, the
  * bootloader's np_trng.c, which np_platform compiles from its one source: the

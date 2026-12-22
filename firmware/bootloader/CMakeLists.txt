@@ -237,12 +237,12 @@ add_custom_command(TARGET np_bootloader POST_BUILD
 # Cortex-M55; this image is still the i.MX RT1062's and does not link it (it keeps
 # np_rpmb_key_unbuilt.c).  An OBJECT library, so the cross build compiles it for
 # its own core and nothing links it.  The bootloader's port (OI-FWHUB-55) moves
-# the source into BOOTLOADER_SOURCES and deletes this.  -mfpu=auto undoes the
-# toolchain file's Cortex-M7 -mfpu.
+# the source into BOOTLOADER_SOURCES and deletes this.  The flags are the main
+# processor's shared ones (cmake/arm-none-eabi.cmake), not this image's CPU_FLAGS.
 add_library(np_rpmb_key_n6_check OBJECT src/np_rpmb_key_n6.c)
 target_include_directories(np_rpmb_key_n6_check PRIVATE include)
 target_compile_options(np_rpmb_key_n6_check PRIVATE
-    -mcpu=cortex-m55 -mthumb -mfpu=auto -mfloat-abi=hard
+    ${NP_MAIN_CPU_FLAGS}
     -std=c11 -Wall -Wextra -Werror -O2 -ffreestanding -fno-builtin)
 
 endif() # CMAKE_CROSSCOMPILING

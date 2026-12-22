@@ -1,64 +1,52 @@
 # NeurOne SW-02 Application — CMake build
-# Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz), FreeRTOS
-# Document: NP-SW-CI-001 §4.8 (phase 8, closes OI-SWCI-21), NP-FW-HUB-001
+# Target: ST STM32N657 (Cortex-M55), Secure state, FreeRTOS
+# Document: NP-SW-CI-001 §4.8 (phase 8, closes OI-SWCI-21), §4.16, NP-FW-HUB-001
 #
-# Produces np_application.elf / .bin / .hex — the SW-02 image the bootloader
-# stages into OCRAM and jumps to.  Before this target existed the cross-build
+# Produces np_application.elf / .bin / .hex — the SW-02 image a boot loader copies
+# into RAM and jumps to.  Before this target existed the cross-build
 # archived thirteen static libraries and linked one ELF (the bootloader), so
 # nothing verified that SW-02 links at all.
 #
 # THE IMAGE IS NOT RUNNABLE.  Its platform layer is firmware/platform/, which
-# traps rather than driving hardware.  src/np_app_main.c says so in a string
-# inside the binary.
+# traps rather than driving hardware, and firmware/bootloader is still built for
+# the i.MX RT1062, so nothing in this tree can load it: the two images are for
+# different chips and cannot boot as a pair.  src/np_app_main.c says so in a
+# string inside the binary.
 
 cmake_minimum_required(VERSION 3.20)
 
-# ── Host test: the two linker scripts and np_config.h must agree ─────────────
-# Runs in the NP_BUILD_TESTS build, before the cross-compile guard, because it
-# needs no ARM toolchain — it reads two text files and includes one header.
+# ── Host tests: every address, clock and cache statement against its source ──
+# Before the cross-compile guard, because they need no ARM toolchain: they read
+# text files and first-party headers.
 if(NP_BUILD_TESTS)
+    set(NP_ST_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../vendor/stm32n6)
+
+    # The application script against ST's device header, and the bootloader
+    # script against np_config.h (the bootloader's include/).
     add_executable(np_app_link_agreement_tests
         tests/np_app_link_agreement_tests.c)
-    # The bootloader's include/ — for np_config.h, which since NP-SW-CI-001
-    # §4.10 is the THIRD declaration of the FlexRAM partition and the one the
-    # device is actually configured from.  Included rather than text-parsed:
-    # the other two copies are linker scripts and need the parser below, this
-    # one is C and the compiler reads it better than the parser would.
     target_include_directories(np_app_link_agreement_tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/../bootloader/include)
     target_compile_options(np_app_link_agreement_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g)
     target_compile_definitions(np_app_link_agreement_tests PRIVATE
         NP_BOOTLOADER_LD_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../bootloader/linker/bootloader_imxrt1062.ld"
-        NP_APPLICATION_LD_PATH="${CMAKE_CURRENT_SOURCE_DIR}/linker/app_imxrt1062.ld")
+        NP_APPLICATION_LD_PATH="${CMAKE_CURRENT_SOURCE_DIR}/linker/app_stm32n657.ld"
+        NP_ST_DEVICE_H_PATH="${NP_ST_DIR}/Include/stm32n657xx.h")
 
-    # ── Host test: the core clock the image assumes vs the one it is given ────
-    # NP-SW-CI-001 §4.12, OI-SWCI-41.  Includes FreeRTOSConfig.h and the vendored
-    # system_MIMXRT1062.h so the PREPROCESSOR resolves configCPU_CLOCK_HZ's two
-    # branches, rather than a text probe guessing which one the target build
-    # takes.  Needs no ARM toolchain: it is arithmetic over three headers plus a
-    # text probe of the boot path.
+    # The core clock the image assumes (NP-SW-CI-001 §4.11, OI-SWCI-41).
+    # FreeRTOSConfig.h is included so the PREPROCESSOR resolves
+    # configCPU_CLOCK_HZ's two branches as the target build does.
     add_executable(np_app_clock_agreement_tests
         tests/np_app_clock_agreement_tests.c)
     target_compile_options(np_app_clock_agreement_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g)
     target_include_directories(np_app_clock_agreement_tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/../hub_control/include
-        ${CMAKE_CURRENT_SOURCE_DIR}/../vendor/mcux_sdk/devices/MIMXRT1062)
+        ${CMAKE_CURRENT_SOURCE_DIR}/../hub_control/include)
     target_compile_definitions(np_app_clock_agreement_tests PRIVATE
         NP_APP_MAIN_C_PATH="${CMAKE_CURRENT_SOURCE_DIR}/src/np_app_main.c")
 
-    # ── Host test: the L1 cache state, as declared vs as established ─────────
-    # NP-SW-CI-001 §4.14, closes OI-SWCI-45.  Three files in the tree state
-    # what the caches do — np_app_cache.h, the vendored startup that actually
-    # enables one of them, and firmware/vendor/cmsis_core/VERSION — and until
-    # this target existed nothing compared them, which is how four NeurOne
-    # documents came to describe an L1 D-cache SystemInit() has never enabled.
-    #
-    # Needs no ARM toolchain: it includes one first-party header and text-probes
-    # three files.  It deliberately does NOT include the MCUX device header —
-    # SCB is a Cortex-M7 register block and there is none on the host; what the
-    # running part reports is checked on the part, by np_app_cache_assert_state().
+    # The L1 cache state, declared against established (§4.14, OI-SWCI-45).
     add_executable(np_app_cache_agreement_tests
         tests/np_app_cache_agreement_tests.c)
     target_compile_options(np_app_cache_agreement_tests PRIVATE
@@ -67,9 +55,19 @@ if(NP_BUILD_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/include)
     target_compile_definitions(np_app_cache_agreement_tests PRIVATE
         NP_APP_MAIN_C_PATH="${CMAKE_CURRENT_SOURCE_DIR}/src/np_app_main.c"
-        NP_MCUX_SYSTEM_C_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../vendor/mcux_sdk/devices/MIMXRT1062/system_MIMXRT1062.c"
-        NP_MCUX_STARTUP_S_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../vendor/mcux_sdk/devices/MIMXRT1062/gcc/startup_MIMXRT1062.S"
-        NP_CMSIS_VERSION_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../vendor/cmsis_core/VERSION")
+        NP_APP_CACHE_C_PATH="${CMAKE_CURRENT_SOURCE_DIR}/src/np_app_cache.c"
+        NP_ST_SYSTEM_C_PATH="${NP_ST_DIR}/Source/Templates/system_stm32n6xx_s.c"
+        NP_ST_STARTUP_S_PATH="${NP_ST_DIR}/Source/Templates/gcc/startup_stm32n657xx.s")
+
+    # The 600 MHz clock setup, on a model of the clock controller (§4.17).
+    add_executable(np_clock_n657_tests
+        tests/np_clock_n657_tests.c)
+    target_compile_options(np_clock_n657_tests PRIVATE
+        -std=c11 -Wall -Wextra -O0 -g)
+    target_include_directories(np_clock_n657_tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/../platform/include)
+    target_compile_definitions(np_clock_n657_tests PRIVATE
+        NP_APP_CMAKE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/CMakeLists.txt")
     return()
 endif()
 
@@ -77,41 +75,28 @@ if(NOT CMAKE_CROSSCOMPILING)
     return()
 endif()
 
-# ── Vendored MCUX SDK device layer (SOUP: firmware/vendor/mcux_sdk/VERSION) ───
-set(NP_MCUX_DEVICE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../vendor/mcux_sdk/devices/MIMXRT1062)
-set(NP_CMSIS_CORE_DIR  ${CMAKE_CURRENT_SOURCE_DIR}/../vendor/cmsis_core/Include)
-
-set(CPU_FLAGS
-    -mcpu=cortex-m7
-    -mthumb
-    -mfpu=fpv5-d16
-    -mfloat-abi=hard
-)
-
-# CPU_MIMXRT1062DVL6A selects the device branch in fsl_device_registers.h.  The
-# part number is the one CLAUDE.md §4.1 describes (i.MX RT1062, 600 MHz); the
-# package suffix has no effect on anything in the vendored subset, which is
-# register definitions and startup, but it has to be one of the recognised
-# macros or the header dispatches to #error.
-set(NP_MCUX_DEVICE_DEFINE CPU_MIMXRT1062DVL6A)
+# ── Vendored ST device layer (SOUP: firmware/vendor/stm32n6/VERSION) ─────────
+set(NP_STM32N6_DIR  ${CMAKE_CURRENT_SOURCE_DIR}/../vendor/stm32n6)
+set(NP_CMSIS6_DIR   ${CMAKE_CURRENT_SOURCE_DIR}/../vendor/cmsis6_core/Include)
 
 add_executable(np_application
     src/np_app_main.c
-    # DTCM-resident data (NP-SW-CI-001 §4.12, closes OI-SWCI-42): defines
-    # ucHeap in .dtcm_bss under configAPPLICATION_ALLOCATED_HEAP, and zeroes
-    # that region — the vendored startup zeroes only one bss span and is
-    # byte-exact, so a second region is first-party work by construction.
+    # The empty __libc_init_array() ST's startup file calls (§4.16).
+    src/np_app_startup.c
+    # DTCM-resident data (NP-SW-CI-001 §4.12, closes OI-SWCI-42): defines ucHeap
+    # in .dtcm_bss under configAPPLICATION_ALLOCATED_HEAP and clears that region,
+    # because ST's startup clears only one.
     src/np_app_dtcm.c
-    # The L1 cache state this image is built for (NP-SW-CI-001 §4.14, closes
-    # OI-SWCI-45): I-cache on, D-cache OFF.  Reads SCB->CCR at the top of
-    # main() and halts on disagreement — four NeurOne documents stated the
-    # D-cache the other way round, inheriting it from a vendored comment that
-    # contradicts its own code, because nothing compared the claim with the
-    # machine.
+    # The L1 cache state this image is built for (§4.14, closes OI-SWCI-45):
+    # I-cache on, D-cache OFF.  Halts at the top of main() if the D-cache is on.
     src/np_app_cache.c
-    ${NP_MCUX_DEVICE_DIR}/system_MIMXRT1062.c
-    ${NP_MCUX_DEVICE_DIR}/gcc/startup_MIMXRT1062.S
+    ${NP_STM32N6_DIR}/Source/Templates/system_stm32n6xx_s.c
+    ${NP_STM32N6_DIR}/Source/Templates/gcc/startup_stm32n657xx.s
 )
+
+# ST's file takes the crystal's frequency from HSE_VALUE and otherwise assumes one.
+set_source_files_properties(${NP_STM32N6_DIR}/Source/Templates/system_stm32n6xx_s.c
+    PROPERTIES COMPILE_OPTIONS "-include;np_board_clock.h")
 
 # CMake gives a cross-compiled executable no suffix, so without this the target
 # produces a file named `np_application` while every document calls it
@@ -136,14 +121,15 @@ target_include_directories(np_application PRIVATE
 # vendored headers' own diagnostics are suppressed — the same treatment
 # firmware/safety_mcu gives the CMSIS headers.
 target_include_directories(np_application SYSTEM PRIVATE
-    ${NP_MCUX_DEVICE_DIR}
-    ${NP_CMSIS_CORE_DIR}
+    ${NP_STM32N6_DIR}/Include
+    ${NP_STM32N6_DIR}/Include/Templates   # partition_stm32n657xx.h
+    ${NP_CMSIS6_DIR}
 )
 
-target_compile_definitions(np_application PRIVATE ${NP_MCUX_DEVICE_DEFINE})
+target_compile_definitions(np_application PRIVATE STM32N657xx)
 
 target_compile_options(np_application PRIVATE
-    ${CPU_FLAGS}
+    ${NP_MAIN_CPU_FLAGS}
     $<$<COMPILE_LANGUAGE:C>:-std=c11>
     -Wall
     -Wextra
@@ -154,24 +140,6 @@ target_compile_options(np_application PRIVATE
     -fno-common
     -ffreestanding
 )
-
-# ── Assembling the vendored startup ───────────────────────────────────────────
-#
-# __STARTUP_CLEAR_BSS   the C library startup normally zeroes .bss.  This image
-#                       does not run one, so the startup must.
-# __START=main          the default branch target is newlib's _start, which
-#                       expects a hosted environment (_sbrk, _write, _exit).
-#                       This image is -ffreestanding and takes its heap from
-#                       FreeRTOS heap_4, so it enters main() directly and
-#                       __libc_init_array never runs — which is correct here:
-#                       there are no C++ constructors and no .init_array
-#                       entries (the linker script keeps the sections so the
-#                       symbols resolve, and they come out empty).
-#
-# Both are switches the vendored file already tests for.  Neither is a patch, so
-# the copy under firmware/vendor/ stays byte-exact.
-set_source_files_properties(${NP_MCUX_DEVICE_DIR}/gcc/startup_MIMXRT1062.S
-    PROPERTIES COMPILE_OPTIONS "-D__STARTUP_CLEAR_BSS;-D__START=main")
 
 # ── Link ──────────────────────────────────────────────────────────────────────
 #
@@ -213,10 +181,10 @@ target_link_libraries(np_application PRIVATE
 )
 
 set(NP_APP_LINKER_SCRIPT
-    "${CMAKE_CURRENT_SOURCE_DIR}/linker/app_imxrt1062.ld")
+    "${CMAKE_CURRENT_SOURCE_DIR}/linker/app_stm32n657.ld")
 
 target_link_options(np_application PRIVATE
-    ${CPU_FLAGS}
+    ${NP_MAIN_CPU_FLAGS}
     -T ${NP_APP_LINKER_SCRIPT}
     -nostartfiles                   # the vendored startup is the entry, not crt0
     # No --specs=nosys.specs, and its absence is measured rather than assumed.

@@ -1,5 +1,6 @@
 # ARM GNU Toolchain file for NeurOne embedded firmware
-# Target: NXP i.MX RT1062 (Cortex-M7) — the SW-02 Class B build.
+# Target: ST STM32N657 (Cortex-M55) — the SW-02 Class B build.  The bootloader
+# uses this file too and overrides the CPU flags: it is still an i.MX RT1062 image.
 # The STM32G071 (Cortex-M0+) SW-01 Class C build uses cmake/stm32g071.cmake.
 
 set(CMAKE_SYSTEM_NAME Generic)
@@ -78,14 +79,15 @@ if(_np_arm_gcc_version VERSION_LESS NP_ARM_GCC_MIN_VERSION)
     endif()
 endif()
 
-# ── i.MX RT1062 CPU flags ─────────────────────────────────────────────────────
-# Cortex-M7 with the hardware double-precision FPU, Thumb-2, hard float ABI.
+# ── Main processor CPU flags ──────────────────────────────────────────────────
+# Cortex-M55 with MVE and the double-precision FPU (both selected by -mcpu),
+# Thumb-2, hard float ABI.
 #
 # Added 2026-09-01 (NP-SW-CI-001 §4.8, phase 8).  This block is the counterpart
 # of the STM32G071_CPU_FLAGS block in cmake/stm32g071.cmake and it was missing,
 # which was a real defect rather than an inconsistency of style.
 #
-# Every per-target CMakeLists in this project sets these same flags itself, so
+# At the time every per-target CMakeLists set these same flags itself, so
 # the omission was invisible — EXCEPT for the two libraries that deliberately
 # set no CPU flags of their own because they are shared between the Cortex-M7
 # and Cortex-M0+ builds: np_crypto (whose header says in as many words "the
@@ -102,21 +104,30 @@ endif()
 # first link that included both (np_application, phase 8) failed immediately
 # with `uses VFP register arguments, libnp_crypto.a(...) does not`.
 #
-# Duplication with the per-target flags is harmless — they are identical
-# strings — and is not tidied away here: doing so would touch every module's
-# CMakeLists for no behavioural gain, and a target that states its own ABI is
-# the safer thing to read.
-set(IMXRT1062_CPU_FLAGS
-    "-mcpu=cortex-m7"
+# NP_MAIN_CPU_FLAGS is the one place the main processor's CPU flags are written
+# (2026-12-22).  Every SW-02 module uses it by name.  Until then
+# fourteen modules repeated the flags as well, which was harmless while they were
+# identical strings; with the main processor changing, one missed copy would be
+# code built for the wrong core.  The bootloader keeps its own copy on purpose:
+# its register code is written for the RT1062 and is ported separately.
+set(_NP_MAIN_CPU_BASE_FLAGS
+    "-mcpu=cortex-m55"
     "-mthumb"
-    "-mfpu=fpv5-d16"
     "-mfloat-abi=hard"
 )
 
-string(JOIN " " _NP_IMXRT_CPU_FLAGS_STR ${IMXRT1062_CPU_FLAGS})
+# -mcmse: SW-02 runs in the Secure state.  It is not optional and its absence is
+# not always diagnosed: stm32n657xx.h gives a file built without it the
+# NON-SECURE address of every peripheral (RCC, GPIOx, ...), and such a file
+# compiles.  It is left out of the *_INIT flags below because the Cortex-M7
+# bootloader inherits those and the compiler refuses the pair; np_crypto and
+# np_ota_state, which have no flags but those, touch no peripheral.
+set(NP_MAIN_CPU_FLAGS ${_NP_MAIN_CPU_BASE_FLAGS} "-mcmse")
 
-set(CMAKE_C_FLAGS_INIT   "${_NP_IMXRT_CPU_FLAGS_STR}")
-set(CMAKE_ASM_FLAGS_INIT "${_NP_IMXRT_CPU_FLAGS_STR} -x assembler-with-cpp")
+string(JOIN " " _NP_MAIN_CPU_FLAGS_STR ${_NP_MAIN_CPU_BASE_FLAGS})
+
+set(CMAKE_C_FLAGS_INIT   "${_NP_MAIN_CPU_FLAGS_STR}")
+set(CMAKE_ASM_FLAGS_INIT "${_NP_MAIN_CPU_FLAGS_STR} -x assembler-with-cpp")
 
 # CMAKE_EXE_LINKER_FLAGS_INIT is deliberately NOT set here, unlike on the SW-01
 # side.  Both executable targets in this project already pass the CPU flags on

@@ -1,7 +1,7 @@
 /*
  * NeurOne SW-02 Platform HAL — single declaration point
  * Document: NP-SW-CI-001 §4.8 (phase 8, closes OI-SWCI-21)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * ── What this header is ─────────────────────────────────────────────────────
  *
@@ -192,34 +192,35 @@ extern "C" {
  * 122 → 121 on 2026-12-22 (OI-FWHUB-49; REQ-FWHUB-76): np_proto_hal_get_proto_pubkey()
  * is retired with NP_CFG_PROTO_PUB_KEY; the hub verifies a protocol against the paired
  * apps' protocol keys in its pairing table, so no platform seam reports a key.
+ *
+ * 121 → 122 on 2026-12-22 (NP-SW-CI-001 §4.16): np_fr_hal_warm_reset_flags(),
+ * declared in np_factory_reset_config.h: the word holding the factory reset's
+ * in-progress flag.  It was the RT1062's SNVS_LPGPR1, written by address, and that
+ * address belongs to another peripheral on the STM32N657.  The eMMC and TRNG seams
+ * keep their definitions (np_platform_emmc.c, np_platform_trng.c) but are no
+ * longer driven: under them np_emmc_unbuilt.c and np_trng_unbuilt.c return
+ * errors.  They are not traps, so this count does not include them.
+ *
+ * 122 → 121 on 2026-12-22 (NP-SW-CI-001 §4.17, REQ-SW02-26):
+ * np_platform_clock_init() is driven (np_platform_clock.c).
  */
 #define NP_SW02_PLATFORM_SYMBOL_COUNT   121
 
 /* ── Core clock (OI-SWCI-41) ──────────────────────────────────────────────────
  *
- * The first platform call the image makes, and the only seam here that the
- * startup path calls rather than a module.
+ * The first platform call the image makes.  Brings the core from whatever clock
+ * the boot loader left to 600 MHz, from the crystal (np_platform_clock.c,
+ * REQ-SW02-26).  Halts if any step fails, and today at its first: the board's core
+ * supply is not chosen (np_board_supply.h).
  *
- * The i.MX RT1062 comes out of the boot ROM on whatever clock the ROM left
- * running, and nothing in this repository moves it.  `SystemInit()` (vendored,
- * system_MIMXRT1062.c) disables the watchdogs, enables the I-cache and ASSIGNS
- * `SystemCoreClock = DEFAULT_SYSTEM_CLOCK`; assigning a variable is not
- * configuring a PLL.  The function that does configure them,
- * BOARD_BootClockRUN(), lives in the SDK's board files, which are not vendored
- * because no NeurOne board exists to configure for.
- *
- * That gap is not cosmetic.  configSYSTICK_CLOCK_HZ is configCPU_CLOCK_HZ in
- * the ARM_CM7 port, so the SysTick reload — and with it every tick, every
- * timeout, and the NP_SAFETY_HEARTBEAT_MS interval that keeps the safety MCU's
- * 1.5 s watchdog from firing — is computed from a number no code establishes.
- * If the real core clock is not configCPU_CLOCK_HZ, every one of those
- * intervals is wrong by the ratio between them, silently and everywhere.
+ * configSYSTICK_CLOCK_HZ is configCPU_CLOCK_HZ in the FreeRTOS port, so every
+ * tick, every timeout and the NP_SAFETY_HEARTBEAT_MS interval is computed from it,
+ * and a different core clock makes them all wrong by one ratio, silently.
  *
  * Returns the core clock in Hz that it established.  The caller checks that
- * figure against configCPU_CLOCK_HZ and against what the CCM registers
- * actually report (np_app_main.c); a driver here that brings the part up to
- * some other frequency must not be able to pass quietly.
- */
+ * figure against configCPU_CLOCK_HZ and against what the RCC registers actually
+ * report (np_app_main.c); a driver here that brings the part up to some other
+ * frequency must not be able to pass quietly. */
 extern uint32_t np_platform_clock_init(void);
 
 /* ── Status LED (OI-HUB-MAIN-02) ─────────────────────────────────────────────

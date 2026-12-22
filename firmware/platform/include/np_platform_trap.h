@@ -1,7 +1,7 @@
 /*
  * NeurOne SW-02 Platform Trap
  * Document: NP-SW-CI-001 §4.8 (phase 8, closes OI-SWCI-21)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * The single failure primitive for a SW-02 platform symbol that has no driver.
  *

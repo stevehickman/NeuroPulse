@@ -1,7 +1,11 @@
 /*
  * NeurOne SW-02 Platform Layer — the factory reset's eMMC seams (OI-RESET-01)
  * Document: NP-FW-EMMC-002 §B.3 (R-5, R-6, R-7, R-7a), NP-SW-001 REQ-SW02-13, -17, -18, -19, -21
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
+ *
+ * ON THE STM32N657 EVERY CALL HERE FAILS: the eMMC driver under np_emmc.h is
+ * np_emmc_unbuilt.c until one is written (NP-SW-CI-001 §4.16).  What follows
+ * describes the seams over a working driver.
  *
  * The first SW-02 platform seams that are drivers rather than traps.  They run
  * on the bootloader's eMMC driver (firmware/bootloader/src/np_emmc.c), which

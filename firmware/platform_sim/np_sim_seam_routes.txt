@@ -47,6 +47,7 @@ np_cvns_hal_impedance_measure_start         model          src/np_sim_cvns.c    
 np_cvns_hal_impedance_poll                  model          src/np_sim_cvns.c                    none          -
 np_cvns_hal_impedance_start                 model          src/np_sim_cvns.c                    none          -
 np_factory_reset_hal_write_config_defaults  firmware-host  ../factory_reset/src/np_factory_reset.c  none          -
+np_fr_hal_warm_reset_flags                  absent         -                                       none          none
 np_gatt_hal_notify                          infra          src/np_sim_gatt.c                    char-id       -
 np_gatt_hal_register                        infra          src/np_sim_gatt.c                    none          -
 np_hal_status_led_set                       infra          src/np_sim_hub.c                     none          -
@@ -128,7 +129,6 @@ np_pbm_hal_t2_sloreta_get_target            absent         -                    
 np_pbm_hal_t2_throttle_request              absent         -                                    none          OI-SIMFW-53
 np_pbm_hal_tia_gain_set                     unrouted       src/np_sim_unrouted.c                slot          OI-SIMFW-53
 np_pbm_hal_zone_announce                    unrouted       src/np_sim_unrouted.c                slot          OI-SIMFW-53
-np_platform_clock_init                      absent         -                                    none          OI-SIMFW-55
 np_proto_hal_get_device_serial              infra          src/np_sim_spike_link.c              none          -
 np_safety_hal_spi_transfer                  infra          src/np_sim_safety_link.c             none          -
 np_shdr_write_accel_char_record             absent         -                                    none          OI-SIMFW-52

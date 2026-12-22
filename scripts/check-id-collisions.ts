@@ -17,22 +17,27 @@
  *     trailing `(…)`:  `| **`REQ-FWTILE-03`** | text |`, `| RISK-25 | … |`, `| ~~`DI-USE-04`~~ | … |`;
  *   · or, for a requirement ID, req-trace's blockquote or paragraph form: `> **`REQ-NET-01`** — text`,
  *     `**REQ-X-01:** text`, `**Requirement HUB-REQ-C01:** text`;
- *   · or, for a risk ID, a heading that opens with it and a dash or colon, or ends with a dash and it (after any
- *     section number): `### 2.1 RISK-SHELL-03 — basis changed`, `## 13. Risk Register Entry — RISK-25`.
+ *   · or, for a risk ID or an FAI item, a heading that opens with it and a dash or colon, or ends with a dash and
+ *     it (after any section number): `### 2.1 RISK-SHELL-03 — basis changed`, `## 13. Risk Register Entry —
+ *     RISK-25`, `### 12.1 FAI-HD01 — sLORETA source localisation accuracy`.
  * An ID cited later in a row, in a heading in any other way (`### 10.1 RISK-15's severity`), or in prose, is not a
  * definition. `OI-…` and `UC-…` IDs are left to their own
  * gates, and the open-items page, the register, the decision log and the human-input index are not read.
  *
  * Keys. A requirement ID (req-trace's families: `REQ-<AREA>-<NN>`, `<PREFIX>-REQ-<ID>`, `DI-<CAT>-<NN>`,
- * `SWR-<AREA>-<NN>`) and a risk ID (`RISK-<NN>`, `RISK-<AREA>-<NN>`) are each one project-wide namespace, so
- * the key is the ID: NP-RISK-002 carried NP-RISK-001's `RISK-01`…`RISK-26` into NP-RISK-003 and NP-RISK-004
- * under the same IDs, and `RISK-25`'s register entry is in NP-FW-CVNS-001, so `RISK-27` added to two different
- * documents is one ID taken twice. Every other ID is numbered per document (many documents have a `D-01`), so
- * its key is the file and the ID.
+ * `SWR-<AREA>-<NN>`), a risk ID (`RISK-<NN>`, `RISK-<AREA>-<NN>`) and an FAI item (`FAI-<GROUP><NN>`, with or
+ * without a hyphen before the number: `FAI-HD01`, `FAI-TC04a`, `FAI-HUB-11`, `FAI-T2-01`) are each one
+ * project-wide namespace, so the key is the ID. NP-RISK-002 carried NP-RISK-001's `RISK-01`…`RISK-26` into
+ * NP-RISK-003 and NP-RISK-004 under the same IDs, and `RISK-25`'s register entry is in NP-FW-CVNS-001, so
+ * `RISK-27` added to two different documents is one ID taken twice. An FAI group lives in its owning document
+ * (NP-FAI-001 §3.1: `FAI-SM-` in NP-FW-PBM1064-001, `FAI-HD` in NP-FW-HD-001, …) and an item restated
+ * elsewhere keeps its ID (`FAI-IPX-02` in NP-FAI-001 and NP-QMS-DC-001), so `FAI-HD05` is one item wherever it
+ * is written. Every other ID is numbered per document (many documents have a `D-01`), so its key is the file
+ * and the ID.
  *
  * What it checks (`--open-prs`, run on every pull request). The keys this branch defines that its base does
- * not (the definitions on the lines its diff from the base adds: HEAD^1 on a pull_request merge checkout,
- * else the merge base with origin/main, or `--base`), against the keys each other open pull request's diff
+ * not (the definitions on the lines its diff from the base adds: HEAD^1 on CI's merge checkout, else the
+ * merge base with origin/main, or `--base`; a local merge commit's HEAD^1 is the branch itself, so never the base), against the keys each other open pull request's diff
  * adds (its patch, through GitHub's REST API with `gh api`; when GitHub gives no patch, the file at the pull
  * request's head), less every key the base already defines. A key in both fails. Not reported: a new row
  * for an ID the base already defines (a verification note, a restatement in another document, a row
@@ -72,10 +77,12 @@ const ANY_ID = String.raw`[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+[a-z]?`;
 /** The project's risk register, one namespace across NP-RISK-002/003/004 and the documents that add to it. */
 const RISK_ID = String.raw`RISK(?:-[A-Z][A-Z0-9]*)*-\d+[a-z]?`;
 /** Keyed by the ID alone, whatever document defines it. */
-const IS_PROJECT_WIDE = new RegExp(`^(?:${REQ_ID}|${RISK_ID})$`);
+/** An FAI item, `FAI-<GROUP><NN>` (NP-FAI-001 §3): the group may end in a digit, and the hyphen before the number is optional. */
+const FAI_ID = String.raw`FAI-[A-Z][A-Z0-9]*?(?:-[A-Z][A-Z0-9]*?)*-?\d+[a-z]?`;
+const IS_PROJECT_WIDE = new RegExp(`^(?:${REQ_ID}|${RISK_ID}|${FAI_ID})$`);
 /** A heading that names a risk as its subject: `### 2.1 RISK-X-03 — …`, `### RISK-27: …`, `## 13. … — RISK-25`. */
-const HEADING_DEF = new RegExp(String.raw`^#{1,6}\s+(?:[\d.]+\s+)?(?:\x60?(${RISK_ID})\x60?\s*[—–:]|.*\s[—–]\s*\x60?(${RISK_ID})\x60?\s*$)`);
-const FIRST_CELL = new RegExp(`^(${REQ_ID}|${ANY_ID})(?:\\s*\\([^)]*\\))?$`);
+const HEADING_DEF = new RegExp(String.raw`^#{1,6}\s+(?:[\d.]+\s+)?(?:\x60?(${RISK_ID}|${FAI_ID})\x60?\s*[—–:]|.*\s[—–]\s*\x60?(${RISK_ID}|${FAI_ID})\x60?\s*$)`);
+const FIRST_CELL = new RegExp(`^(${REQ_ID}|${FAI_ID}|${ANY_ID})(?:\\s*\\([^)]*\\))?$`);
 const QUOTE_DEF = new RegExp(String.raw`^>\s*\*\*\x60?(${REQ_ID})\x60?(?:\s*\([a-z ]+\))?:?\*{0,2}\s*[—–:-]?`);
 const PARA_DEF = new RegExp(String.raw`^\*\*(?:Requirement\s+)?\x60?(${REQ_ID})\x60?(?:\s*\([a-z ]+\))?:?\*\*`);
 /** Left to their own gates: check-open-item-ids.ts and check-unjustified-register.ts. */
@@ -218,6 +225,20 @@ export function fetchOpenPulls(repo: string, self: number | null, branch: string
 
 // ── Self-test ────────────────────────────────────────────────────────────────
 
+/**
+ * The ref this branch is compared with: `given` (`--base`); on CI (`GITHUB_ACTIONS`), a merge checkout's HEAD^1, which
+ * is the base branch on both the pull_request and the merge_group checkout; anywhere else, when `fallback`, the merge
+ * base with origin/main. A merge commit outside CI is the branch merging main, whose HEAD^1 is the branch itself: taken
+ * as the base, it counts everything main gained since as this branch's own, and an --open-prs run then reports
+ * collisions with open pull requests that are not there (#1511).
+ */
+export function chooseBase(root: string, given: string | null, env: Record<string, string | undefined>, fallback = true): string | null {
+  if (given !== null) return given;
+  const tryRev = (...a: string[]): string | null => { try { return git(root, ...a).trim() || null; } catch { return null; } };
+  if (env.GITHUB_ACTIONS === "true" && tryRev("rev-parse", "-q", "--verify", "HEAD^2") !== null) return "HEAD^1";
+  return fallback ? tryRev("merge-base", "HEAD", "origin/main") : null;
+}
+
 function selfTest(): void {
   let failures = 0;
   const check = (ok: boolean, msg: string): void => { if (!ok) { failures++; console.error(`FAIL: ${msg}`); } else console.log(`PASS: ${msg}`); };
@@ -244,6 +265,13 @@ function selfTest(): void {
   check(eq(ids("### 10.1 RISK-15's severity is lower", "## 9. RISK-03 Status Impact", "## 3. Disposition of RISK-01 … RISK-26", "## 11. The fault case, and what `RISK-26` names as its cause",
     "### 4.3 RISK-25 re-scored (Rev 5)", "### 2.1 REQ-FWHUB-139 — a heading", "## Notes — D-01"), [null, null, null, null, null, null, null]),
     "any other heading defines nothing, nor does a heading for any other ID");
+  check(eq(ids("| **FAI-M01** | Visual inspection | x |", "| FAI-TC04a | x |", "| FAI-SM-01 | x |", "| **FAI-HUB-11** | x |", "| FAI-T2-01 | x |",
+    "### 12.1 FAI-HD01 — sLORETA source localisation accuracy", "### FAI-CV01 — Cervical electrode placement"), ["FAI-M01", "FAI-TC04a", "FAI-SM-01", "FAI-HUB-11", "FAI-T2-01", "FAI-HD01", "FAI-CV01"]),
+    "an FAI item is defined by a table row or a heading, with or without a hyphen before its number");
+  check(eq(ids("| FAI-M01…M03, FAI-TC01…TC04 | No | x |", "> FAI-HD04 inspect the T2 cap", "### 4.2 Why FAI-HD01 is gated"), [null, null, null]) &&
+    keyOf("docs/np_fw_hd_001.md", "FAI-HD01") === "FAI-HD01" && keyOf("docs/np_fai_001.md", "FAI-SM-01") === "FAI-SM-01" &&
+    keyOf("docs/np_art_001.md", "NP-FAI-HUB-001") === "docs/np_art_001.md#NP-FAI-HUB-001",
+    "a list of FAI items, a blockquote and a citing heading define nothing; an FAI item's key is the ID, an NP-FAI serial's stays per document");
   check(defsIn("docs/status/unjustified-choices.md", ["| RISK-1 | x |"]).length === 0 && defsIn("docs/superseded/np_x_001.md", ["| REQ-A-01 | x |"]).length === 0 &&
     defsIn("scripts/x.md", ["| REQ-A-01 | x |"]).length === 0, "the register, superseded copies and files outside docs/ are not read");
   check(eq(addedLines("--- a/docs/x.md\n+++ b/docs/x.md\n@@ -1,0 +2,2 @@\n+| REQ-A-02 | x |\n+text\n-| REQ-A-01 | x |\n context"), ["| REQ-A-02 | x |", "text"]),
@@ -296,7 +324,31 @@ function selfTest(): void {
       "end to end: a branch and an open pull request that each add RISK-26 fail");
     check(collisions(at, branchDefs(r, "base"), [pr(20, def(r4, "RISK-27"))]).collisions.some((x) => x.startsWith("RISK-27: defined anew")),
       "end to end: a risk added by a heading here and by a table row in another risk document fails");
+    check(collisions(at, [def(fw, "FAI-HD05")], [pr(21, def("docs/np_qms_dc_001.md", "FAI-HD05"))]).collisions.length === 1,
+      "an FAI item new in two documents is one item taken twice, and fails");
   } finally { rmSync(r, { recursive: true, force: true }); }
+
+
+  // The base (#1511): a local merge of main into the branch is compared with the merge base, never with its own HEAD^1.
+  {
+    const r = mkdtempSync(join(tmpdir(), "id-coll-base-"));
+    try {
+      const g = (...a: string[]): string => git(r, ...a);
+      const id = ["-c", "user.name=t", "-c", "user.email=t@t"];
+      const c = (f: string): void => { writeFileSync(join(r, f), f); g("add", "-A"); g(...id, "commit", "-q", "-m", f); };
+      g("init", "-q", "-b", "main"); c("base");
+      g("checkout", "-q", "-b", "mainline"); c("main-moves"); g("update-ref", "refs/remotes/origin/main", "mainline");
+      g("checkout", "-q", "main"); c("branch-work");
+      g(...id, "merge", "-q", "--no-edit", "mainline");
+      const mb = g("merge-base", "HEAD", "origin/main").trim();
+      check(chooseBase(r, null, {}) === mb, "a local merge of main into the branch is compared with the merge base, not with HEAD^1 (the branch itself)");
+      check(chooseBase(r, null, { GITHUB_ACTIONS: "true" }) === "HEAD^1", "on CI a merge checkout (pull_request or merge_group) is compared with HEAD^1, the base branch");
+      check(chooseBase(r, "given", { GITHUB_ACTIONS: "true" }) === "given", "--base wins over both");
+      g("checkout", "-q", "--detach", "HEAD^1");
+      const before = g("merge-base", "HEAD", "origin/main").trim();
+      check(before !== mb && chooseBase(r, null, { GITHUB_ACTIONS: "true" }) === before, "on CI with no merge checkout (a push), the merge base with origin/main is used");
+    } finally { rmSync(r, { recursive: true, force: true }); }
+  }
 
   if (failures > 0) { console.error(`\nFAILED (${failures})`); process.exit(1); }
   console.log("\nALL PASS");
@@ -311,8 +363,7 @@ if (import.meta.main) {
     const tryGit = (...a: string[]): string | null => { try { return git(root, ...a).trim() || null; } catch { return null; } };
     const head = keysAt(root, "HEAD");
     console.log(`scanned: ${head.size} requirement and register ID definition key(s) under docs/ at HEAD`);
-    // A pull_request merge checkout (HEAD^2 exists) is compared with HEAD^1, as check-revision-fragments does.
-    const base = flag("--base") ?? (tryGit("rev-parse", "-q", "--verify", "HEAD^2") ? "HEAD^1" : tryGit("merge-base", "HEAD", "origin/main"));
+    const base = chooseBase(root, flag("--base"), process.env);
     const open = argv.includes("--open-prs");
     if (base === null) {
       if (open) { console.error("::error::--open-prs: no base to find this branch's new IDs (give --base REF). Nothing was compared."); process.exit(2); }

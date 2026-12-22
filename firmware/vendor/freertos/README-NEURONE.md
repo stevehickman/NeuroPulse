@@ -1,7 +1,7 @@
 # Vendored FreeRTOS-Kernel — NeurOne integration notes
 
 FreeRTOS-Kernel **V11.3.0** (FreeRTOS-LTS `202604.00-LTS`), the RTOS for the
-**SW-02 main processor** (NXP i.MX RT1062, Cortex-M7 @ 600 MHz). IEC 62304
+**SW-02 main processor** (ST STM32N657, Cortex-M55). IEC 62304
 Class B SOUP — the formal record is `VERSION` and NP-SW-001 §9.4.
 
 ## Why vendored (not a submodule)
@@ -22,8 +22,8 @@ vendor/freertos/
 ├── CMakeLists.txt               np_freertos (cross) + smoke test (host)
 ├── kernel/                      tasks/list/queue/event_groups/timers/stream_buffer + include/
 ├── portable/
-│   ├── GCC/ARM_CM7/r0p1/        SHIPPED target port (port.c, portmacro.h)
-│   ├── GCC/ARM_CM55_NTZ/        STM32N657 port: compiled, not yet shipped (../stm32n6/README-NEURONE.md)
+│   ├── GCC/ARM_CM7/r0p1/        i.MX RT1062 port, in no image since 2026-12-22
+│   ├── GCC/ARM_CM55_NTZ/        SHIPPED target port, STM32N657
 │   ├── MemMang/heap_4.c         SHIPPED heap manager
 │   └── ThirdParty/GCC/Posix/    HOST-TEST-ONLY port (never in the device image)
 └── test/np_freertos_smoke_tests.c
@@ -56,8 +56,8 @@ ctest --test-dir build/host-tests -R np_freertos_smoke_tests --output-on-failure
 `np_freertos` is wired into the cross build, but producing a runnable device
 image still needs the platform layer, which is separate from the kernel:
 
-1. NXP MCUXpresso SDK for MIMXRT1062 (CMSIS device header, clock init) added to
-   `NP_PLATFORM_INCLUDE_DIRS` (see the root `firmware/CMakeLists.txt`).
+1. The clock configuration (NP-SW-CI-001 §4.16.3). ST's device layer is vendored
+   and on `NP_PLATFORM_INCLUDE_DIRS`.
 2. Startup / vector table naming `SVC_Handler`, `PendSV_Handler`, `SysTick_Handler`
    (already aliased in `FreeRTOSConfig.h`).
 3. A linker script placing the FreeRTOS heap and task stacks in SRAM/LPSDR4, and
