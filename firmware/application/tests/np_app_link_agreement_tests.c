@@ -1,6 +1,6 @@
 /*
  * NeurOne SW-02 — Linker Script Agreement Host Tests
- * Document: NP-SW-CI-001 §4.8, §4.10, §4.12, §4.13, §4.16
+ * Document: NP-SW-CI-001 §4.8, §4.12, §4.13, §4.16, §4.18
  *
  * A GNU ld script cannot include a C header or another script, so a linker
  * script's addresses are always a second statement of something else.  Both
@@ -11,16 +11,15 @@
  *
  *   app_stm32n657.ld  against  firmware/vendor/stm32n6/Include/stm32n657xx.h
  *
- * ── The bootloader (still i.MX RT1062) ───────────────────────────────────────
+ * ── The bootloader (STM32N657) ───────────────────────────────────────────────
  *
- *   bootloader_imxrt1062.ld  against  np_config.h, which np_flexram.c programs
- *
- * ── The comparison that is missing, and what brings it back ─────────────────
- *
- * The boot loader copies the application to an address, and the application is
- * linked for an address.  Until 2026-12-22 this suite compared the two.  They are
- * now for different chips, so there is nothing to compare, and
- * test_bootloader_is_still_the_rt1062_one fails the moment that stops being true.
+ *   bootloader_stm32n657.ld  against  the application script: the bootloader
+ *                                     copies the application to an address, and
+ *                                     the application is linked for an address.
+ *                                     That duplication once shipped an
+ *                                     off-by-8-KiB (Defect C, §4.3)
+ *                            against  stm32n657xx.h, for the RAM it runs in
+ *   np_config.h, np_shared_constants.h  against  both scripts
  *
  * It does not prove where the linked ELF lands: the script's own ASSERTs and the
  * CI steps on the image do.
@@ -32,10 +31,10 @@
 #include <stdio.h>
 #include <string.h>
 
-/* The bootloader's hardware configuration — the SAME header
- * np_flexram_apply_partition() programs the RT1062 from.  It contributes only
- * #defines here; nothing in it is dereferenced.  NP-SW-CI-001 §4.10. */
+/* The bootloader's configuration.  It contributes only #defines here; nothing in
+ * it is dereferenced. */
 #include "np_config.h"
+#include "np_boot_handoff.h"
 #include "../../common/tests/np_ld_script_limits.h"
 
 #ifndef NP_BOOTLOADER_LD_PATH
@@ -247,25 +246,6 @@ static const char *region_attr(const ld_script_t *s, const char *region,
     return NULL;
 }
 
-static int region_value(const ld_script_t *s, const char *region,
-                        const char *attr, uint64_t *out)
-{
-    const char *rhs = region_attr(s, region, attr);
-    if (rhs == NULL) {
-        printf("FAIL [%s] no %s for region %s in %s\n",
-               __func__, attr, region, s->path);
-        g_fail_count++;
-        return -1;
-    }
-    if (parse_ld_number(rhs, out, NULL) != 0) {
-        printf("FAIL [%s] %s of %s in %s is not a numeric literal\n",
-               __func__, attr, region, s->path);
-        g_fail_count++;
-        return -1;
-    }
-    return 0;
-}
-
 /*
  * Read `#define <name> <number>` from ST's device header.  Read as text because
  * the header includes the Cortex-M55 core header, which no host compiler takes.
@@ -428,140 +408,85 @@ static void test_lpsdr4_is_homed_kept_and_asserted_empty(void)
 
 /* ── Tests: the two images ───────────────────────────────────────────────── */
 
-/*
- * A reminder that fails, not a property anyone wants.  The bootloader's RAM is
- * the RT1062's OCRAM, so it cannot load this application.  When its port moves it
- * to an STM32N657 address, this test fails: delete it and put back the
- * comparison it stands in for (NP-SW-CI-001 §4.16) —
- *   the bootloader's staging address == NP_APP_IMAGE_ORIGIN, and
- *   its staging size                 == NP_APP_IMAGE_LENGTH.
- * That duplication once shipped an off-by-8-KiB (Defect C, §4.3).
- */
+/* The bootloader copies the application to where it is linked, and copies no
+ * more than the application's region holds. */
 /* @verifies REQ-SW02-05 */
-static void test_bootloader_is_still_the_rt1062_one(void)
+static void test_staging_area_is_the_application_region(void)
 {
-    uint64_t boot_origin = 0U;
+    uint64_t start = 0U, size = 0U, origin = 0U, length = 0U;
 
-    if (region_value(&g_boot, "OCRAM", "ORIGIN", &boot_origin) != 0) return;
-    ASSERT(boot_origin == 0x20200000U,
-           "the bootloader is no longer linked for the i.MX RT1062: restore the "
-           "comparison of its staging area with the application's image region "
-           "and delete this test (NP-SW-CI-001 §4.16)");
+    if (ld_value(&g_boot, "_app_staging_start", &start) != 0) return;
+    if (ld_value(&g_boot, "_app_staging_size", &size) != 0) return;
+    if (ld_value(&g_app, "NP_APP_IMAGE_ORIGIN", &origin) != 0) return;
+    if (ld_value(&g_app, "NP_APP_IMAGE_LENGTH", &length) != 0) return;
+
+    ASSERT(start == origin,
+           "the bootloader does not copy the application to where it is linked");
+    ASSERT(size == length,
+           "the bootloader's largest image is not the application's region");
 }
 
-/* ── Tests: the bootloader ───────────────────────────────────────────────── */
-
-/*
- * The bootloader's own staging size must still be DERIVED, not a literal.  If
- * someone "simplifies" _app_staging_size to 440K, the test above keeps passing
- * and the derivation that makes the whole arrangement safe is gone.
- */
+/* The hand-over fills NP_APP_DTCM_SIZE bytes and refuses an image whose stack is
+ * outside them, so both must be the DTCM the application is linked for. */
 /* @verifies REQ-SW02-05 */
-static void test_bootloader_staging_size_is_still_derived(void)
+static void test_bootloader_knows_the_application_dtcm(void)
 {
-    const char *rhs = find_assignment(&g_boot, "_app_staging_size");
+    uint64_t origin = 0U, size = 0U;
 
-    ASSERT(rhs != NULL, "bootloader script has no _app_staging_size assignment");
-    if (rhs == NULL) return;
+    if (ld_value(&g_app, "NP_DTCM_ORIGIN", &origin) != 0) return;
+    if (ld_value(&g_app, "NP_DTCM_SIZE", &size) != 0) return;
 
-    uint64_t literal = 0U;
-    ASSERT(parse_ld_number(skip_ws(rhs), &literal, NULL) != 0,
-           "_app_staging_size is a literal again — it must stay derived from "
-           "LENGTH(OCRAM), _app_load_offset and _stack_size, which is the fix "
-           "Defect C received");
+    ASSERT((uint64_t)NP_APP_DTCM_BASE == origin && (uint64_t)NP_APP_DTCM_SIZE == size,
+           "np_config.h and the application script disagree about DTCM — part of "
+           "it would reach the application unwritten");
 }
 
-/* The header's counts are what the DEVICE gets.  Anything the two linker
- * scripts assert is checked against this, never against each other only —
- * otherwise the scripts could agree with one another and disagree with the
- * silicon, which is the state OI-SWCI-39 was raised about. */
+/* The first-stage space is the upper half of AXISRAM2 (UM3234 Figure 8, p. 23),
+ * and the image starts after the ROM's 1 KiB header. */
 /* @verifies REQ-SW02-05 */
-static void test_partition_is_self_consistent_in_the_header(void)
+static void test_first_stage_space_is_in_axisram2(void)
 {
-    ASSERT((uint64_t)NP_FLEXRAM_ITCM_BANKS + NP_FLEXRAM_DTCM_BANKS +
-               NP_FLEXRAM_OCRAM_BANKS == (uint64_t)NP_FLEXRAM_BANK_COUNT,
-           "np_config.h's FlexRAM bank counts do not sum to "
-           "NP_FLEXRAM_BANK_COUNT — part of the array would be unassigned");
+    uint64_t base = 0U, size = 0U, load = 0U, space = 0U, header = 0U;
 
-    ASSERT(NP_FLEXRAM_DTCM_BANKS > 0U,
-           "np_config.h assigns no DTCM banks — the application's .data and "
-           "MSP stack would have nowhere to live, and its Reset_Handler "
-           "touches both before its first C statement");
+    if (hdr_value("SRAM2_AXI_BASE_S", &base) != 0) return;
+    if (hdr_value("SRAM2_AXI_SIZE", &size) != 0) return;
+    if (ld_value(&g_boot, "NP_FSBL_LOAD_ADDR", &load) != 0) return;
+    if (ld_value(&g_boot, "NP_FSBL_SPACE_SIZE", &space) != 0) return;
+    if (ld_value(&g_boot, "NP_FSBL_HEADER_SIZE", &header) != 0) return;
 
-    ASSERT((uint64_t)NP_DTCM_SIZE ==
-               (uint64_t)NP_FLEXRAM_DTCM_BANKS * NP_FLEXRAM_BANK_SIZE,
-           "NP_DTCM_SIZE is not NP_FLEXRAM_DTCM_BANKS banks — the derived "
-           "size has been overridden with a literal");
+    ASSERT(load == base + 512U * 1024U, "the load address is not AXISRAM2 + 512 KiB");
+    ASSERT(space == 512U * 1024U && load + space == base + size,
+           "the first-stage space does not end where AXISRAM2 does");
+    ASSERT(header == 1024U, "the ROM's image header is 1 KiB (UM3234 Figure 8, p. 23)");
 
-    ASSERT((uint64_t)NP_ITCM_SIZE ==
-               (uint64_t)NP_FLEXRAM_ITCM_BANKS * NP_FLEXRAM_BANK_SIZE,
-           "NP_ITCM_SIZE is not NP_FLEXRAM_ITCM_BANKS banks");
+    const char *rhs = region_attr(&g_boot, "FSBL", "ORIGIN");
+    ASSERT(rhs != NULL && strncmp(rhs, "NP_FSBL_LOAD_ADDR + NP_FSBL_HEADER_SIZE", 39) == 0,
+           "the region is not written in terms of the constants checked here");
 }
 
-/*
- * The bootloader script's OCRAM region is the DEDICATED OCRAM2 array, and this
- * is the test that keeps that true.  OCRAM2 ends exactly where the FlexRAM
- * OCRAM aperture begins, so as long as the partition assigns FlexRAM zero OCRAM
- * banks, the region below is the whole of OCRAM and its LENGTH is exact.
- * Assign one bank and it silently stops being — the aperture goes live, the
- * "512 KiB" becomes a description of a prefix, and nothing else in the build
- * would notice.
- */
+/* The address the hub reads is in RAM the application never writes. */
 /* @verifies REQ-SW02-05 */
-static void test_bootloader_ocram_is_the_dedicated_ocram2(void)
+static void test_handover_block_is_the_end_of_the_first_stage_space(void)
 {
-    uint64_t boot_origin = 0U;
-    uint64_t boot_len    = 0U;
+    uint64_t load = 0U, space = 0U, slot = 0U, origin = 0U, length = 0U;
 
-    if (region_value(&g_boot, "OCRAM", "ORIGIN", &boot_origin) != 0) return;
-    if (region_value(&g_boot, "OCRAM", "LENGTH", &boot_len) != 0) return;
+    if (ld_value(&g_boot, "NP_FSBL_LOAD_ADDR", &load) != 0) return;
+    if (ld_value(&g_boot, "NP_FSBL_SPACE_SIZE", &space) != 0) return;
+    if (ld_value(&g_boot, "_handoff_size", &slot) != 0) return;
+    if (ld_value(&g_app, "NP_APP_IMAGE_ORIGIN", &origin) != 0) return;
+    if (ld_value(&g_app, "NP_APP_IMAGE_LENGTH", &length) != 0) return;
 
-    ASSERT(boot_origin == (uint64_t)NP_OCRAM_BASE,
-           "the bootloader script and np_config.h disagree about NP_OCRAM_BASE");
-    ASSERT(boot_len == (uint64_t)NP_OCRAM_SIZE,
-           "the bootloader script and np_config.h disagree about NP_OCRAM_SIZE");
-
-    ASSERT((uint64_t)NP_OCRAM_BASE + NP_OCRAM_SIZE ==
-               (uint64_t)NP_FLEXRAM_OCRAM_BASE,
-           "OCRAM2 does not end where the FlexRAM OCRAM aperture begins — the "
-           "adjacency the 'OCRAM2 is the only OCRAM' claim rests on is gone");
-
-    ASSERT(NP_FLEXRAM_OCRAM_BANKS == 0U,
-           "FlexRAM is assigning OCRAM banks again — the aperture at "
-           "NP_FLEXRAM_OCRAM_BASE is live and the bootloader script's OCRAM "
-           "region no longer describes the whole of OCRAM");
-}
-
-/* The linker script must state the partition the header states. */
-/* @verifies REQ-SW02-05 */
-static void test_bootloader_script_partition_agrees_with_the_header(void)
-{
-    struct { const char *name; uint64_t expected; } fields[] = {
-        { "NP_FLEXRAM_BANK_SIZE",   (uint64_t)NP_FLEXRAM_BANK_SIZE   },
-        { "NP_FLEXRAM_BANK_COUNT",  (uint64_t)NP_FLEXRAM_BANK_COUNT  },
-        { "NP_FLEXRAM_ITCM_BANKS",  (uint64_t)NP_FLEXRAM_ITCM_BANKS  },
-        { "NP_FLEXRAM_DTCM_BANKS",  (uint64_t)NP_FLEXRAM_DTCM_BANKS  },
-        { "NP_FLEXRAM_OCRAM_BANKS", (uint64_t)NP_FLEXRAM_OCRAM_BANKS },
-    };
-
-    for (size_t i = 0U; i < sizeof(fields) / sizeof(fields[0]); i++) {
-        uint64_t got = 0U;
-        if (ld_value(&g_boot, fields[i].name, &got) != 0) continue;
-        ASSERT(got == fields[i].expected,
-               "the bootloader linker script and np_config.h disagree about a "
-               "FlexRAM bank field");
-        if (got != fields[i].expected) {
-            printf("       %s: script %lu, np_config.h %lu\n",
-                   fields[i].name, (unsigned long)got,
-                   (unsigned long)fields[i].expected);
-        }
-    }
+    ASSERT(slot == NP_BOOT_HANDOFF_SLOT_SIZE, "the script's slot is not np_boot_handoff.h's");
+    ASSERT((uint64_t)NP_BOOT_HANDOFF_ADDR == load + space - slot,
+           "NP_BOOT_HANDOFF_ADDR is not the end of the first-stage space");
+    ASSERT((uint64_t)NP_BOOT_HANDOFF_ADDR >= origin + length,
+           "the hand-over block is inside the application's region");
 }
 
 int main(void)
 {
     printf("NeurOne SW-02 linker-script agreement tests "
-           "(NP-SW-CI-001 §4.8, §4.10, §4.12, §4.13, §4.16)\n");
+           "(NP-SW-CI-001 §4.8, §4.12, §4.13, §4.16, §4.18)\n");
 
     if (ld_load(&g_boot, NP_BOOTLOADER_LD_PATH) != 0 ||
         ld_load(&g_app,  NP_APPLICATION_LD_PATH) != 0) {
@@ -576,16 +501,14 @@ int main(void)
     test_script_provides_the_startup_symbols();
     test_lpsdr4_is_homed_kept_and_asserted_empty();
 
-    test_bootloader_is_still_the_rt1062_one();
-
-    test_bootloader_staging_size_is_still_derived();
-    test_partition_is_self_consistent_in_the_header();
-    test_bootloader_ocram_is_the_dedicated_ocram2();
-    test_bootloader_script_partition_agrees_with_the_header();
+    test_staging_area_is_the_application_region();
+    test_bootloader_knows_the_application_dtcm();
+    test_first_stage_space_is_in_axisram2();
+    test_handover_block_is_the_end_of_the_first_stage_space();
 
     if (g_fail_count == 0) {
-        printf("PASS — the application script agrees with ST's header, and the "
-               "bootloader script with np_config.h\n");
+        printf("PASS — the two linker scripts agree with ST's header, with each "
+               "other and with the constants the code uses\n");
     } else {
         printf("\n%d failure(s)\n", g_fail_count);
     }

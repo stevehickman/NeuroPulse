@@ -5,8 +5,7 @@
 and NP-SW-001 §9.4. Seven files and a licence; read `VERSION` before adding another.
 
 Linked into `np_application` (`firmware/application/CMakeLists.txt`). The
-bootloader is still built for the i.MX RT1062 and uses none of it
-(NP-SW-CI-001 §4.16).
+bootloader uses the headers, and has its own start-up (NP-SW-CI-001 §4.18).
 
 ## How to use it
 
@@ -49,6 +48,5 @@ called `non_secure` upstream whichever state it runs in).
 
 ## Not decided here
 
-The clock configuration, the HAL/LL subset and the bootloader's startup pair
-(`*_fsbl`) are not vendored: `VERSION` says why. The linker script is NeurOne's,
+The HAL/LL subset and ST's first-stage startup pair (`*_fsbl`) are not vendored: `VERSION` says why. The linker script is NeurOne's,
 `firmware/application/linker/app_stm32n657.ld`.

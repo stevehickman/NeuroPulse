@@ -6,7 +6,7 @@
  * end (np_emmc_rpmb.h). Message authentication is cryptographic under
  * CLAUDE.md §22, so it is written in Rust, once, in the shared core: the
  * device build links np_rpmb_hmac_sha256() from the no_std crate
- * common/npps-boot (feature c-abi, built for thumbv7em-none-eabihf by this
+ * common/npps-boot (feature c-abi, built for thumbv8m.main-none-eabihf by this
  * directory's CMakeLists.txt). The principal chose that on 2026-12-10
  * (OI-SW02-01, option B of
  * docs/human-input/oi-sw02-01-rpmb-mac-in-the-bootloader.md). The factory

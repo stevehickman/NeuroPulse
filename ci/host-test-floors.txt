@@ -45,7 +45,7 @@ np_accel_shdr_tests 333   # 335 -> 333 (OI-UINT16-01): the two `< UINT16_MAX` sa
 np_app_cache_agreement_tests 80
 np_app_clock_agreement_tests 77
 np_app_link_agreement_tests 185
-np_bootloader_app_image_tests 968
+np_bootloader_app_image_tests 1041  # raised from 968 (OI-FWHUB-55): the hand-over cases; measured 1046 with the local gcc 13 on 2026-12-22, 5 below until the CI runner measures it
 np_bootloader_dfu_block_tests 8
 np_bootloader_sanitize_tests 144
 np_bootloader_erase_range_tests 70

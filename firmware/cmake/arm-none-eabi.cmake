@@ -1,6 +1,6 @@
 # ARM GNU Toolchain file for NeurOne embedded firmware
-# Target: ST STM32N657 (Cortex-M55) — the SW-02 Class B build.  The bootloader
-# uses this file too and overrides the CPU flags: it is still an i.MX RT1062 image.
+# Target: ST STM32N657 (Cortex-M55) — the SW-02 Class B build, the
+# bootloader included.
 # The STM32G071 (Cortex-M0+) SW-01 Class C build uses cmake/stm32g071.cmake.
 
 set(CMAKE_SYSTEM_NAME Generic)
@@ -108,8 +108,7 @@ endif()
 # (2026-12-22).  Every SW-02 module uses it by name.  Until then
 # fourteen modules repeated the flags as well, which was harmless while they were
 # identical strings; with the main processor changing, one missed copy would be
-# code built for the wrong core.  The bootloader keeps its own copy on purpose:
-# its register code is written for the RT1062 and is ported separately.
+# code built for the wrong core.
 set(_NP_MAIN_CPU_BASE_FLAGS
     "-mcpu=cortex-m55"
     "-mthumb"
@@ -119,9 +118,7 @@ set(_NP_MAIN_CPU_BASE_FLAGS
 # -mcmse: SW-02 runs in the Secure state.  It is not optional and its absence is
 # not always diagnosed: stm32n657xx.h gives a file built without it the
 # NON-SECURE address of every peripheral (RCC, GPIOx, ...), and such a file
-# compiles.  It is left out of the *_INIT flags below because the Cortex-M7
-# bootloader inherits those and the compiler refuses the pair; np_crypto and
-# np_ota_state, which have no flags but those, touch no peripheral.
+# compiles.  It is left out of the *_INIT flags below; np_crypto and np_ota_state, which have no flags but those, touch no peripheral.
 set(NP_MAIN_CPU_FLAGS ${_NP_MAIN_CPU_BASE_FLAGS} "-mcmse")
 
 string(JOIN " " _NP_MAIN_CPU_FLAGS_STR ${_NP_MAIN_CPU_BASE_FLAGS})

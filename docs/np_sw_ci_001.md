@@ -2092,6 +2092,8 @@ OI-SWCI-05 asked whether `firmware/hrv_biofeedback` warranted host tests. It did
 
 [The principal](GLOSSARY.md#the-principal) changed the main processor from the [NXP](GLOSSARY.md#nxp) i.MX RT1062 to the ST [STM32N657](GLOSSARY.md#stm32n657) (Cortex-M55) on 2026-12-22. This is the first step of the firmware port (`OI-FWHUB-55`).
 
+> **Rev {NP-SW-CI-001 to} ({date}) — the bootloader is built for the STM32N657 too (§4.18).** The next paragraph and §4.16.2 are the record of what the first step left open.
+
 **`main` now links two images for two different chips.** `np_application.elf` is for the STM32N657. `np_bootloader.elf` is still for the i.MX RT1062, because nearly all of it is that part's registers. They cannot boot as a pair. Neither could run before this change either: the application's platform layer traps at its first call (§4.8).
 
 #### 4.16.1 What the application is built with
@@ -2119,6 +2121,8 @@ Measured on 2026-12-22 with arm-none-eabi-gcc 13.2.1: loadable image 119,912 B, 
 6. Set the core supply in `PWR_CR1` as early as it can and before it changes any clock, then read it back (RM0486 pp. 358, 387). It can be written only once after a power-on, so after a warm reset the bootloader must accept that it is already set. The value is a board decision (`OI-FWHUB-58`). **Bench check:** read `PWR_CR1` when the first-stage image starts, because ST's guide does not say whether the boot ROM writes it.
 7. Restore the comparison of its staging area with the application's image region. `test_bootloader_is_still_the_rt1062_one` fails when the bootloader's RAM moves, and says so. That duplication is the one that shipped Defect C (§4.3).
 
+*§4.18 does items 1 to 5 and 7. For item 6, the write and the read-back are built and refuse until the supply is chosen.*
+
 The boot ROM uses AXISRAM2 from `0x34100000`, and it loads the first-stage image into the same bank (ST UM3234 Rev 6, Figure 8, p. 23). The application's region ends at `0x340FFFFF`, below both.
 
 #### 4.16.3 The clock is chosen, and nothing sets it yet
@@ -2136,7 +2140,7 @@ After a cold boot the boot ROM hands over at 400 MHz, or at 64 MHz if a fuse tur
 | eMMC (`np_emmc_unbuilt.c`) | Every call returns `NP_ERR_EMMC_INIT`, so a factory reset fails and reports no erase |
 | Random numbers (`np_trng_unbuilt.c`) | Every call returns `NP_ERR_TRNG` and clears the buffer, so no key, salt or token is made |
 | The factory reset's in-progress flag (`np_fr_hal_warm_reset_flags()`) | Traps. It was written to `SNVS_LPGPR1` by address, and on this part that address belongs to something else |
-| The bootloader's hand-over block (`np_image_floor_handoff.c`) | Not read; reported as "below the floor", so sessions are refused (`REQ-SW02-24` (g)) |
+| The bootloader's hand-over block (`np_image_floor_handoff.c`) | Read again since §4.18, at its new address (`REQ-SW02-24` (g)) |
 
 The flag's replacement must be a register or RAM that keeps its value across a system reset. AXISRAM1, AXISRAM2 and AHBSRAM2 do not: the hardware erases them (RM0486 p. 291). Nothing else on the main processor relies on RAM keeping its contents across a reset. The bootloader keeps one such word, `SNVS_LPGPR0`.
 
@@ -2181,6 +2185,77 @@ Software cannot turn the detector off again (pp. 434, 497). If the bootloader tu
 - It has not run on the part. The model is written from the same manual pages as the code.
 - No wait-state setting for AXISRAM at these clocks was found in RM0486. That means "not found", not "none needed".
 - Drivers that take a clock from PLL1 must start after this step, because it stops PLL1.
+
+### 4.18 The bootloader is built for the STM32N657, and does not boot yet ({date})
+
+> **Rev {NP-SW-CI-001 to} ({date}) — `np_bootloader` links for the STM32N657.** This is pull request 1 of the bootloader port (`OI-FWHUB-55`). The image stops itself before it reads the eMMC, because the drivers and board facts it needs are missing (§4.18.4).
+
+#### 4.18.1 Memory
+
+| Region | Address | Holds |
+|---|---|---|
+| Boot ROM header | `0x34180000`, 1 KiB | Not in the image. ST's signing tool writes it in front of `np_bootloader.bin` (`OI-FWHUB-60`) |
+| Bootloader | `0x34180400` upward | Vector table, code, constants, `.data`, then `.bss` |
+| Stack | 8 KiB, below the hand-over block | Its lower end is in `MSPLIM`, so an overflow faults |
+| Hand-over block | `0x341FFFC0`, 64 bytes | What the hub reads at bring-up (`np_boot_handoff.h`) |
+| Application | `0x34064000`, 624 KiB | Copied here, verified here, run here |
+
+The first four are the 512 KiB first-stage image space, the upper half of AXISRAM2 (ST UM3234 Rev 6, Figure 8, p. 23). The guide also prints other addresses (Table 20, p. 22; Figure 4, p. 8), so the load address is one constant and a bench check.
+
+**There is no figure for the largest bootloader.** The RT1062's 48 KiB was that part's ROM load limit. Here the image, `.bss`, stack and hand-over block share the 512 KiB, and the link fails when they do not fit. Measured on 2026-12-22 with arm-none-eabi-gcc 13.2.1: image 27,232 B, `.bss` 4,648 B, 483,128 B free. `ld` prints about 100% for the region because the stack is at its top.
+
+#### 4.18.2 Start-up and hand-over
+
+Start-up (`np_boot_startup.c`) masks interrupts, sets the stack and its limit, gives access to the vector registers, clears `.bss`, sets the vector table, and turns the MPU and the D-cache off. The D-cache stays off for the bootloader's whole life. A fault causes a system reset.
+
+The hand-over (`np_main.c` `load_and_jump()`, `np_handover.c`) runs in this order. A step that fails stops it.
+
+1. Copy the image to `0x34064000`, hash it there and verify its signed header.
+2. Check its first two vectors: a stack pointer in the application's DTCM, and an entry address inside the image. This refuses a signed image that was built for another part or address.
+3. Finish the rollback-floor work and wipe the RPMB key.
+4. Record the bank being booted, and read it back.
+5. Wipe the dead stack. The RPMB key's seal goes here when the key source is linked (`OI-PRIV-117`).
+6. Write all 128 KiB of DTCM in whole words.
+7. Check that the D-cache is off. Turn the SAU off and check it. Turn off every interrupt and SysTick. Invalidate the I-cache.
+8. Clear the core and vector registers and the stack limit, then jump.
+
+#### 4.18.3 Defects found in the old code
+
+- **The stack wipe could corrupt its caller.** `wipe_dead_stack()` was C. The compiler saved `r4` below the stack pointer the loop had already read, so the loop cleared that copy, and the caller got `r4` back as 0. It is now assembly that saves nothing. Found in the disassembly of this build.
+- **`.bss` was never cleared.** Static state such as "the eMMC is initialised" started as whatever the RAM held.
+- **A fault re-entered the reset handler from the fault handler,** so the application would have been started at a priority where it takes no interrupt.
+
+#### 4.18.4 Fails closed until it is built
+
+| Missing | What the bootloader does now |
+|---|---|
+| The board's core supply (`OI-FWHUB-58`) | Halts first, and writes no supply setting (`np_boot_supply.c`) |
+| A store that survives a warm reset, for the OTA trial, the boot bank and the factory-reset flag | Halts before it reads a bank (`np_boot_selector_unbuilt.c`). Without it the application would confirm, or overwrite, the wrong bank |
+| eMMC (`np_emmc_unbuilt.c`, shared with the application) | Every call fails, so no bank is readable |
+| Random numbers (`np_trng_unbuilt.c`, shared) | Every call fails and clears the buffer |
+| RPMB key (`np_rpmb_key_unbuilt.c`) | Fails, so the rollback floor is unreadable and every OTA and DFU image is refused |
+| USB DFU (`np_dfu_unbuilt.c`, `OI-FWHUB-59`) | Refused, then halts. A helmet with two bad banks has no recovery path |
+
+A halted main processor sends no heartbeat, so the safety MCU keeps every stimulation enable line off (`CLAUDE.md` §4.2).
+
+The i.MX RT1062 sources these replace are in no image. They stay in the tree with their host tests until the port removes them.
+
+#### 4.18.5 What changed in the checks
+
+- `np_app_link_agreement_tests` compares the bootloader's staging area with the application's region again (Defect C, §4.3). It also compares the hand-over block's address, the DTCM the hand-over fills, and the first-stage space, each with its source.
+- `np_bootloader_app_image_tests` checks the vector rule and the order of the start-up and hand-over steps. The RT1062 tiling cases are gone.
+- The bootloader's FlexRAM step in CI is replaced by one on the linked image. It checks the staging area against the application's linker script, the first two vectors, the 32-byte length, and that no RT1062 register source is in the image.
+- Fourteen deliberate breaks of the code, the linker script and the constants were each caught by the host tests, and an RT1062 source added to the image was caught by the CI step.
+- The job keeps its name, "Bootloader (i.MX RT1062)", for the reason in §4.16.5.
+
+#### 4.18.6 Bench checks
+
+- The load address and the image header (`OI-FWHUB-60`).
+- `PWR_CR1` as the first-stage image starts (§4.16.2, item 6), and whether an external supply needs a wait after the write.
+- No TCM ECC error between the hand-over and the start of the scheduler.
+- The stack's high-water mark (UC-433).
+
+**Not verified here:** nothing has run on an STM32N657. The UM3234 and RM0486 figures were read by the session that holds those documents, not by the one that wrote this.
 
 ## 5. Specified workflows
 
