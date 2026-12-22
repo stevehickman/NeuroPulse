@@ -17,18 +17,23 @@
  *     trailing `(…)`:  `| **`REQ-FWTILE-03`** | text |`, `| RISK-25 | … |`, `| ~~`DI-USE-04`~~ | … |`;
  *   · or, for a requirement ID, req-trace's blockquote or paragraph form: `> **`REQ-NET-01`** — text`,
  *     `**REQ-X-01:** text`, `**Requirement HUB-REQ-C01:** text`;
- *   · or, for a risk ID, a heading that opens with it and a dash or colon, or ends with a dash and it (after any
- *     section number): `### 2.1 RISK-SHELL-03 — basis changed`, `## 13. Risk Register Entry — RISK-25`.
+ *   · or, for a risk ID or an FAI item, a heading that opens with it and a dash or colon, or ends with a dash and
+ *     it (after any section number): `### 2.1 RISK-SHELL-03 — basis changed`, `## 13. Risk Register Entry —
+ *     RISK-25`, `### 12.1 FAI-HD01 — sLORETA source localisation accuracy`.
  * An ID cited later in a row, in a heading in any other way (`### 10.1 RISK-15's severity`), or in prose, is not a
  * definition. `OI-…` and `UC-…` IDs are left to their own
  * gates, and the open-items page, the register, the decision log and the human-input index are not read.
  *
  * Keys. A requirement ID (req-trace's families: `REQ-<AREA>-<NN>`, `<PREFIX>-REQ-<ID>`, `DI-<CAT>-<NN>`,
- * `SWR-<AREA>-<NN>`) and a risk ID (`RISK-<NN>`, `RISK-<AREA>-<NN>`) are each one project-wide namespace, so
- * the key is the ID: NP-RISK-002 carried NP-RISK-001's `RISK-01`…`RISK-26` into NP-RISK-003 and NP-RISK-004
- * under the same IDs, and `RISK-25`'s register entry is in NP-FW-CVNS-001, so `RISK-27` added to two different
- * documents is one ID taken twice. Every other ID is numbered per document (many documents have a `D-01`), so
- * its key is the file and the ID.
+ * `SWR-<AREA>-<NN>`), a risk ID (`RISK-<NN>`, `RISK-<AREA>-<NN>`) and an FAI item (`FAI-<GROUP><NN>`, with or
+ * without a hyphen before the number: `FAI-HD01`, `FAI-TC04a`, `FAI-HUB-11`, `FAI-T2-01`) are each one
+ * project-wide namespace, so the key is the ID. NP-RISK-002 carried NP-RISK-001's `RISK-01`…`RISK-26` into
+ * NP-RISK-003 and NP-RISK-004 under the same IDs, and `RISK-25`'s register entry is in NP-FW-CVNS-001, so
+ * `RISK-27` added to two different documents is one ID taken twice. An FAI group lives in its owning document
+ * (NP-FAI-001 §3.1: `FAI-SM-` in NP-FW-PBM1064-001, `FAI-HD` in NP-FW-HD-001, …) and an item restated
+ * elsewhere keeps its ID (`FAI-IPX-02` in NP-FAI-001 and NP-QMS-DC-001), so `FAI-HD05` is one item wherever it
+ * is written. Every other ID is numbered per document (many documents have a `D-01`), so its key is the file
+ * and the ID.
  *
  * What it checks (`--open-prs`, run on every pull request). The keys this branch defines that its base does
  * not (the definitions on the lines its diff from the base adds: HEAD^1 on a pull_request merge checkout,
@@ -72,10 +77,12 @@ const ANY_ID = String.raw`[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+[a-z]?`;
 /** The project's risk register, one namespace across NP-RISK-002/003/004 and the documents that add to it. */
 const RISK_ID = String.raw`RISK(?:-[A-Z][A-Z0-9]*)*-\d+[a-z]?`;
 /** Keyed by the ID alone, whatever document defines it. */
-const IS_PROJECT_WIDE = new RegExp(`^(?:${REQ_ID}|${RISK_ID})$`);
+/** An FAI item, `FAI-<GROUP><NN>` (NP-FAI-001 §3): the group may end in a digit, and the hyphen before the number is optional. */
+const FAI_ID = String.raw`FAI-[A-Z][A-Z0-9]*?(?:-[A-Z][A-Z0-9]*?)*-?\d+[a-z]?`;
+const IS_PROJECT_WIDE = new RegExp(`^(?:${REQ_ID}|${RISK_ID}|${FAI_ID})$`);
 /** A heading that names a risk as its subject: `### 2.1 RISK-X-03 — …`, `### RISK-27: …`, `## 13. … — RISK-25`. */
-const HEADING_DEF = new RegExp(String.raw`^#{1,6}\s+(?:[\d.]+\s+)?(?:\x60?(${RISK_ID})\x60?\s*[—–:]|.*\s[—–]\s*\x60?(${RISK_ID})\x60?\s*$)`);
-const FIRST_CELL = new RegExp(`^(${REQ_ID}|${ANY_ID})(?:\\s*\\([^)]*\\))?$`);
+const HEADING_DEF = new RegExp(String.raw`^#{1,6}\s+(?:[\d.]+\s+)?(?:\x60?(${RISK_ID}|${FAI_ID})\x60?\s*[—–:]|.*\s[—–]\s*\x60?(${RISK_ID}|${FAI_ID})\x60?\s*$)`);
+const FIRST_CELL = new RegExp(`^(${REQ_ID}|${FAI_ID}|${ANY_ID})(?:\\s*\\([^)]*\\))?$`);
 const QUOTE_DEF = new RegExp(String.raw`^>\s*\*\*\x60?(${REQ_ID})\x60?(?:\s*\([a-z ]+\))?:?\*{0,2}\s*[—–:-]?`);
 const PARA_DEF = new RegExp(String.raw`^\*\*(?:Requirement\s+)?\x60?(${REQ_ID})\x60?(?:\s*\([a-z ]+\))?:?\*\*`);
 /** Left to their own gates: check-open-item-ids.ts and check-unjustified-register.ts. */
@@ -244,6 +251,13 @@ function selfTest(): void {
   check(eq(ids("### 10.1 RISK-15's severity is lower", "## 9. RISK-03 Status Impact", "## 3. Disposition of RISK-01 … RISK-26", "## 11. The fault case, and what `RISK-26` names as its cause",
     "### 4.3 RISK-25 re-scored (Rev 5)", "### 2.1 REQ-FWHUB-139 — a heading", "## Notes — D-01"), [null, null, null, null, null, null, null]),
     "any other heading defines nothing, nor does a heading for any other ID");
+  check(eq(ids("| **FAI-M01** | Visual inspection | x |", "| FAI-TC04a | x |", "| FAI-SM-01 | x |", "| **FAI-HUB-11** | x |", "| FAI-T2-01 | x |",
+    "### 12.1 FAI-HD01 — sLORETA source localisation accuracy", "### FAI-CV01 — Cervical electrode placement"), ["FAI-M01", "FAI-TC04a", "FAI-SM-01", "FAI-HUB-11", "FAI-T2-01", "FAI-HD01", "FAI-CV01"]),
+    "an FAI item is defined by a table row or a heading, with or without a hyphen before its number");
+  check(eq(ids("| FAI-M01…M03, FAI-TC01…TC04 | No | x |", "> FAI-HD04 inspect the T2 cap", "### 4.2 Why FAI-HD01 is gated"), [null, null, null]) &&
+    keyOf("docs/np_fw_hd_001.md", "FAI-HD01") === "FAI-HD01" && keyOf("docs/np_fai_001.md", "FAI-SM-01") === "FAI-SM-01" &&
+    keyOf("docs/np_art_001.md", "NP-FAI-HUB-001") === "docs/np_art_001.md#NP-FAI-HUB-001",
+    "a list of FAI items, a blockquote and a citing heading define nothing; an FAI item's key is the ID, an NP-FAI serial's stays per document");
   check(defsIn("docs/status/unjustified-choices.md", ["| RISK-1 | x |"]).length === 0 && defsIn("docs/superseded/np_x_001.md", ["| REQ-A-01 | x |"]).length === 0 &&
     defsIn("scripts/x.md", ["| REQ-A-01 | x |"]).length === 0, "the register, superseded copies and files outside docs/ are not read");
   check(eq(addedLines("--- a/docs/x.md\n+++ b/docs/x.md\n@@ -1,0 +2,2 @@\n+| REQ-A-02 | x |\n+text\n-| REQ-A-01 | x |\n context"), ["| REQ-A-02 | x |", "text"]),
@@ -296,6 +310,8 @@ function selfTest(): void {
       "end to end: a branch and an open pull request that each add RISK-26 fail");
     check(collisions(at, branchDefs(r, "base"), [pr(20, def(r4, "RISK-27"))]).collisions.some((x) => x.startsWith("RISK-27: defined anew")),
       "end to end: a risk added by a heading here and by a table row in another risk document fails");
+    check(collisions(at, [def(fw, "FAI-HD05")], [pr(21, def("docs/np_qms_dc_001.md", "FAI-HD05"))]).collisions.length === 1,
+      "an FAI item new in two documents is one item taken twice, and fails");
   } finally { rmSync(r, { recursive: true, force: true }); }
 
   if (failures > 0) { console.error(`\nFAILED (${failures})`); process.exit(1); }
