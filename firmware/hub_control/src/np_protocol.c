@@ -15,6 +15,8 @@
  *
  * OI-PROTO-01 (HAL stub): np_proto_hal_get_device_serial(buf, NP_GATT_DEVICE_SERIAL_LEN)
  *   Reads the device serial from Config partition.
+ * OI-PROTO-02 (closed by OI-FWHUB-49): np_proto_hal_get_proto_pubkey(buf, 32), the HAL stub for
+ *   the single protocol key described above.  Retired: the keys are the paired apps'.
  */
 
 #include "np_protocol.h"

@@ -2889,7 +2889,7 @@ timing) and `NP-SIM-FW-001` §31 (a line granted with no test aid; a protocol si
   `np_safety_spi_get_key_report` reads the MCU's key report (`REQ-FWHUB-109`).
 - *The safety MCU* (`np_proto_keys.c`, SW01-M12; `REQ-FWHUB-108`). Its own list of up to `NP_PROTO_KEY_CAPACITY` keys, in
   two 2 KB flash pages of its own (pages 60 and 61, `0x0801E000` to `0x0801EFFF`, below its NV pages; the image region shrinks
-  from 124 to 120 KB). Each page holds a whole snapshot, the CRC written last, so a power loss leaves the other page. A rising
+  from 124 to 120 KB). Each page holds a whole snapshot, the [CRC](GLOSSARY.md#crc) written last, so a power loss leaves the other page. A rising
   edge on its own action input, `np_hal_proto_key_action()`, opens a window of `NP_PROTO_KEY_ENROL_WINDOW_MS` (180 s, not
   derived, `UC-426`) that admits one key. REMOVE and CLEAR need no action. Every change is made only between sessions. The
   session-signature check looks up the signer the frame names and verifies once: an empty list is `NP_FAULT_SLOT_UNPROV`,
