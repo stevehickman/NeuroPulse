@@ -19,6 +19,12 @@
 
 ## Current revision
 
+**Rev 109 (2026-12-22) — §4.1: the STM32N657 is rated up to 800 MHz and run at 600 MHz (the principal, 2026-12-22). No other locked decision changed.**
+
+**What changed.** The Main line of §4.1 adds "run at 600 MHz"; `docs/reference/hardware-detail.md` §4.1 gives the datasheet's clock conditions, the variants that have SAES and the core supply current.
+
+**Why.** ST's datasheet DS14791 Rev 12 (Table 25, p. 140) rates the CPU at 600 MHz at VOS low and at 800 MHz only in overdrive at VOS high. Rev 108 stated the 800 MHz maximum alone, before the datasheet was read. The principal confirmed 600 MHz on 2026-12-22.
+
 **Rev 108 (2026-12-22) — §4.1: the main processor changes from the NXP i.MX RT1062 (Cortex-M7, 600 MHz) to the STMicroelectronics STM32N657 (Cortex-M55, up to 800 MHz), the principal, 2026-12-22. No other locked decision changed; the safety MCU (STM32G071) is unchanged.**
 
 **What changed.** The Main line of §4.1 names the STM32N657 and says the firmware is not yet ported (`OI-FWHUB-55`); `docs/reference/hardware-detail.md` §4.1 carries the sourced figures and keeps the RT1062's as history. The SRAM, external memory, CPU load, cost and power of the new part are not stated until sourced or measured (`OI-COST-11`, `OI-PWR-14`).
