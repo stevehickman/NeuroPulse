@@ -4,9 +4,9 @@
 
 **Document:** NP-SOUP-RUST-001
 
-**Revision:** 30
+**Revision:** 31
 
-**Date:** 2026-12-21
+**Date:** 2026-12-22
 
 **Status:** DRAFT
 
@@ -351,3 +351,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 28 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 29 | 2026-12-20 | NeurOne Software Engineering | **§2b added: the first-party no_std crate neurone-npps-boot (the RPMB MAC, OI-SW02-01) uses hmac 0.12.1 and sha2 0.10.9 with default features off and adds no crate; this record's crates now ship in the hub bootloader (SW-02, Class B; NP-SW-001 §9.4), and §6.1a and §6.1b are read for that build. §2 and §4 amended to match.** |
 | 30 | 2026-12-21 | NeurOne Software Engineering | **§2b: the RPMB key derivation (REQ-RPMBK-07) joins neurone-npps-boot and adds cmac 0.7.2 and dbl 0.3.2 (MIT OR Apache-2.0, default features off); the vectors it is checked against and the size it adds; the RustSec/OSV scan of the two is left to the dependency-scan workflow. §5: the two crates join the inventory.** |
+| 31 | 2026-12-22 | NeurOne Software Engineering | **§2, §7: `x25519-dalek` 2.0.1, already in the tree through `hpke`, is named directly by the core for the hub pairing's X25519 keys (no new crate, no version change); `spake2`, `hkdf`, `hmac`, `sha2`, `aes-gcm`, `zeroize` and `rand_core` gain a use in the hub pairing (`hub_pairing.rs`, `OI-SIMFW-71`); the hub pairing is marked prototype grade (the principal, 2026-11-13, design question 4), and `spake2`'s key schedule (draft-10, not RFC 9382) and its unwiped password are recorded.** |
