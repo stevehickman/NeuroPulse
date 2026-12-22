@@ -28,6 +28,14 @@ np_bank_t np_boot_selector_get_bank(void)
     return ((reg & NP_SNVS_BANK_MASK) == NP_SNVS_BANK_B) ? NP_BANK_B : NP_BANK_A;
 }
 
+void np_boot_selector_set_bank(np_bank_t bank)
+{
+    uint32_t reg = snvs_read();
+    reg &= ~NP_SNVS_BANK_MASK;
+    reg |= (bank == NP_BANK_B) ? NP_SNVS_BANK_B : NP_SNVS_BANK_A;
+    snvs_write(reg);
+}
+
 np_bank_t np_boot_selector_other_bank(np_bank_t bank)
 {
     return (bank == NP_BANK_A) ? NP_BANK_B : NP_BANK_A;

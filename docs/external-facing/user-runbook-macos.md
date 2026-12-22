@@ -2,9 +2,9 @@
 
 **Status:** DRAFT, working text for end users.
 
-**Audience:** warranty owners and users of a Mac with an Apple chip (not Intel) and macOS 14 or later. Installing the app is `install-guide.md`; this is what to do after it is on the Mac.
+**Audience:** [warranty owners](../GLOSSARY.md#warranty-owner) and users of a Mac with an Apple chip (not Intel) and macOS 14 or later. Installing the app is `install-guide.md`; this is what to do after it is on the Mac.
 
-**Where things stand.** The app is a **test build** that has not been signed by NeurOne and has not been run on every device it is meant for.
+**Where things stand.** The app is a **test build** that has not been signed by [NeurOne](../GLOSSARY.md#neurone) and has not been run on every device it is meant for.
 Any step below written as "expected" is general knowledge about a Mac, not something checked on a real one. If a step does not work as
 written, that is useful news: tell the person who gave you the build, in words, and never send health data.
 
@@ -16,14 +16,14 @@ written, that is useful news: tell the person who gave you the build, in words, 
 
 ## First start
 
-Open NeurOne from Applications. The first time it looks for a hub, macOS asks to allow **Bluetooth**; allow it. If you said no by mistake,
+Open NeurOne from Applications. The first time it looks for a hub, macOS asks to allow **[Bluetooth](../GLOSSARY.md#bluetooth)**; allow it. If you said no by mistake,
 turn it on in **System Settings → Privacy & Security → Bluetooth**.
 
 ## Using the app
 
 1. **Age gate.** The app asks first. Failing it blocks the rest.
 2. **Biometric release.** A screen says what NeurOne will never do. You can **decline**, and the app stays usable without it.
-3. **Research consent.** Two screens. Nothing is switched on for you: choosing every research area is **not** blanket consent,
+3. **Research consent.** Two screens. Nothing is switched on for you: choosing every research area is **not** [blanket consent](../GLOSSARY.md#blanket-consent),
    and you can say no to all of it. Withdrawing later stops only what you withdraw; withdrawing blanket consent stops all research.
 4. **The five tabs:** Session, History, Consumables, Privacy and Settings.
 5. **Connecting your hub** (needs a hub; the app works without one): Settings, device setup, **Connect Hub**. The app remembers the last hub and offers it again after a restart.

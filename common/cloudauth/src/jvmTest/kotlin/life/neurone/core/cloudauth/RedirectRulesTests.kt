@@ -21,11 +21,25 @@ class RedirectRulesTests {
         val d = RedirectPlatform.DESKTOP
         for (family in listOf(google, microsoft, dropbox)) {
             assertNull(RedirectRules.problem(d, family, "http://127.0.0.1:53682"))
-            assertNull(RedirectRules.problem(d, family, "http://localhost:9004/cb"))
+            assertNull(RedirectRules.problem(d, family, "http://127.0.0.1:9004/cb"))
             for (bad in listOf("https://127.0.0.1:53682", "http://127.0.0.1", "http://example.com:80/cb", "com.example.app:/cb", "http://[::1]:9004")) {
                 assertEquals(RedirectProblem.NEEDS_LOOPBACK, RedirectRules.problem(d, family, bad), "$family $bad")
             }
         }
+    }
+
+    // @verifies SWR-MG-25#a
+    @Test
+    fun aComputerTakesTheLiteralLoopbackAddressAndNotTheNameLocalhost() {
+        // RFC 8252 section 8.3: "the use of localhost is NOT RECOMMENDED". The listener binds 127.0.0.1 only, and the name is the host's to resolve.
+        for (family in listOf(google, microsoft, dropbox)) {
+            for (name in listOf("http://localhost:9004/cb", "http://LOCALHOST:9004", "http://localhost.:9004/cb", "http://127.0.0.2:9004/cb", "http://127.1:9004/cb")) {
+                assertEquals(RedirectProblem.NEEDS_LOOPBACK, RedirectRules.problem(RedirectPlatform.DESKTOP, family, name), "$family $name")
+            }
+        }
+        // A Google desktop client's public secret goes only with the literal loopback redirect (SWR-MG-19 (m)), so a localhost one sends none.
+        assertNull(OAuthClientConfig("id", "http://localhost:9004/cb", clientSecret = "desktop-secret").secretForTokenCalls)
+        assertEquals("desktop-secret", OAuthClientConfig("id", "http://127.0.0.1:9004/cb", clientSecret = "desktop-secret").secretForTokenCalls)
     }
 
     // @verifies SWR-MG-25#a

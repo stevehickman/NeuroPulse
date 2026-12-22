@@ -1,12 +1,12 @@
 # Principal and product sign-off for review: NP-ACC-PRIORITY-001, the accessory priority set
 
-**Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#344](https://github.com/stevehickman/NeuroPulse/issues/344)
 
-**From:** NeurOne Systems Engineering (`docs/np_acc_priority_001.md` Rev 6, GitHub #344; the row in `docs/status/pending-decisions.md` closes on this sign-off)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Systems Engineering (`docs/np_acc_priority_001.md` Rev 6, GitHub #344; the row in `docs/status/pending-decisions.md` closes on this sign-off)
 
-**To:** The principal and product (the document's Approved By line reads "pending principal + product review"). This item has no open-item ID of its own.
+**To:** [The principal](../GLOSSARY.md#the-principal) and product (the document's Approved By line reads "pending principal + product review"). This item has no open-item ID of its own.
 
 **Response needed:** a sign-off, a sign-off with changes, or a rejection of **`NP-ACC-PRIORITY-001` §3** (the criterion), plus an answer on the one flagged placement; name, role and date.
 
@@ -22,7 +22,7 @@ correctable one row at a time. Sign-off on the criterion (`NP-ACC-PRIORITY-001` 
 ## 2. What is known
 
 - `NP-ACC-PRIORITY-001` §3.1 states four tests applied **lexicographically, not weighted**: (1) capability class, one of C1 access, C2 binding relief, C3 continuity (split into blocking and degrading, §3.2), C4 envelope and C5 experience; then the tie-breaks (2) reach, (3) irreversibility of omission and (4) engineering cost to ship.
-- **No cost, COGS, BOM, margin or retail figure is an input** (`CLAUDE.md` §2.1: every figure is a floor; `OI-COST-10`).
+- **No cost, [COGS](../GLOSSARY.md#cogs), [BOM](../GLOSSARY.md#bom), margin or retail figure is an input** (`CLAUDE.md` §2.1: every figure is a floor; `OI-COST-10`).
 - **Dependencies are recorded in a Gate column, never ranked** (`NP-ACC-PRIORITY-001` §3.3), so the set does not re-rank when a trial slips. `NP-ACC-PRIORITY-001` §6 gives the four triggers for re-running the ranking and says a calendar is not one.
 - `NP-ACC-PRIORITY-001` §4 tests the criterion against its precedent (`NP-THERM-COOL-001` D-3, chiller above ice pack) and reproduces both its direction and its "low".
 - The set holds 19 items in 18 ranks (rank 18, the Apple Watch app, is retired in place as of Rev 5). Rank 1 is the 40 Hz mastoid vibrotactile pad and rank 2 the S3 prescription clip. HOPE was never an evidence gate for the pad (no tactile arm); what releases it is now `OI-ACC-10`, and the rank does not move on the answer.

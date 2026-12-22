@@ -24,7 +24,7 @@ shell), `CLAUDE.md` §4.2 (interlocks/thermal), §4.3 (EMF stack), §4.5 (power/
 | Item | Decision | Source |
 |------|----------|--------|
 | **Single inner transparent shield** | **ABANDONED.** Any socket can hold an electrode module, and electrodes must galvanically contact skin, which a continuous dielectric barrier physically blocks. The skull-facing "surface" is the aggregate of per-module sealed faces + inter-socket gap sealing + plugs/caps. | Principal, Q2 |
-| **Layer topology** | Skull→out: **L0** per-module sealed faces (user-swapped) → **L1** socket layer / inner bowl (user-separable, cluster levers on outer face) → **L2+L3** EMF stack + structural shell, bonded into one service-only outer bowl. | Principal, Q1 |
+| **Layer topology** | Skull→out: **L0** per-module sealed faces (user-swapped) → **L1** socket layer / inner bowl (user-separable, cluster levers on outer face) → **L2+L3** [EMF](GLOSSARY.md#emf) stack + structural shell, bonded into one service-only outer bowl. | Principal, Q1 |
 | **Geometry basis** | **Offset outward** from the scan-grounded inner datum (np_hex_zm_001 §3.4). No re-derivation of the inner surface. | Principal, Q4 |
 | **Ear cups** | **Separate rim-mounted subassembly.** Vault stack terminates at the ear boundary already excluded from the lattice. | Principal, Q3 |
 | **Reconciliation** | This stack **is** the committed two-nested-bowl shell (np_hex_zm_001 §5). Inner bowl = L1; outer bowl = L2+L3. No architectural conflict; this brief adds the L0 sealing detail and the full radial/material/MTBF treatment. | This doc |
@@ -32,13 +32,13 @@ shell), `CLAUDE.md` §4.2 (interlocks/thermal), §4.3 (EMF stack), §4.5 (power/
 
 **Governing environmental envelope (all layers):** split into two distinct envelopes in **NP-ENV-001**
 — a **survival/warranty (non-degradation)** envelope (**committed target −20/+60 °C**, qualified −30/+70,
-TARGETED pending qual per NP-ENV-001 §2.1; the former 60–110 °F / 0–100 % RH was mis-scoped as operating
+TARGETED pending qual per NP-ENV-001 §2.1; the former 60–110 °F / 0–100 % [RH](GLOSSARY.md#rh) was mis-scoped as operating
 and is re-designated survival) and
 **operating** envelopes that are per-modality → per-module → per-protocol (⊂ survival). The
-scalp-contact cap **42 °C** (IEC 60601) governs emitting zones during operation; repeated NIR flux
+scalp-contact cap **42 °C** ([IEC 60601](GLOSSARY.md#iec-60601)) governs emitting zones during operation; repeated [NIR](GLOSSARY.md#nir) flux
 660–1170 nm at the L0 faces;
 handling flex; food contact + cleaning agents; skin oils. Skin-contact elements meet
-ISO 10993-5/-10; L0 faces cleanable to a food-contact-grade proxy (21 CFR 177 /
+[ISO 10993-5](GLOSSARY.md#iso-10993-5)/-10; L0 faces cleanable to a food-contact-grade proxy ([21 CFR 177](GLOSSARY.md#21-cfr-177) /
 EU 10/2011).
 
 ---
@@ -47,7 +47,7 @@ EU 10/2011).
 
 The **innermost (scalp-facing) surface is the fixed datum**, taken directly from the
 LiDAR interior scan (np_hex_zm_001 §3.4): median curvature **R_m ≈ 87 mm**
-(κ = 0.0115 mm⁻¹), **rim→crown 157 mm**, tileable vault **~1370 cm²**, one adult SKU
+(κ = 0.0115 mm⁻¹), **rim→crown 157 mm**, tileable vault **~1370 cm²**, one adult [SKU](GLOSSARY.md#sku)
 **52–62 cm**, ~80-socket parity-alternating lattice. Every outward layer is a radial
 offset from this datum.
 
@@ -62,22 +62,22 @@ depth reduces the socket count.
 ## 2. PHASE 1 — Radial geometry stack-up
 
 Nominal radii, scalp datum → exterior. Tolerances are design-stage targets pending
-tooling DFM.
+tooling [DFM](GLOSSARY.md#dfm).
 
 | Station | Element | Radial (mm) | Tol | Note |
 |--------:|---------|------------:|-----|------|
 | **L0** | Scalp-contact datum (emitting/electrode face plane) | 0.0 | ref | The scan surface itself |
-| | Optical window (PDMS + SiO₂ interlayer) or electrode pad | 0.5–1.0 | — | Electrode pods travel ±12 mm on springs; nominal flush |
+| | Optical window ([PDMS](GLOSSARY.md#pdms) + [SiO₂](GLOSSARY.md#sio₂) interlayer) or electrode pad | 0.5–1.0 | — | Electrode pods travel ±12 mm on springs; nominal flush |
 | | **Sacrificial bezel land** (optical modules; proud of face, §5) | +1.0 | ±0.2 | Impact **and** thermal-decoupling function (NP-THERM-BEZEL-001); electrode-pod aperture is bezel-free |
-| **L1** | Module seated body depth (LED/PCB/driver + 20-pin FPC) | 12–16 | ±0.3 | Deepest for T1-C (on-module driver) / T2-D (laser + TEC) |
-| | Inner-bowl socket wall + FPC channel | 2.0–2.5 | ±0.2 | Non-magnetic polymer. **The fluxgate magnetometer bodies sit in this station, per `NP-HEX-ZM-001` §5.3(c)'s fluxgate-siting paragraph, which owns their siting.** That paragraph also records that **no magnetic keep-out envelope is specified**, and that the fit of a 3-axis part in 2.0–2.5 mm is **unverified** because no part is selected (`OI-EMCCAV-11`). **★ `CURV-1` (2026-09-21): the socket SEATING SURFACE and its contact-array datum carry the module's own compromise curvature, `R_m ≈ 87 mm`** — forced by interchangeability (one module curvature ⇒ one socket curvature), and load-bearing: across `REQ-SKT-01`'s ~18 mm array span the sagitta is **0.467 mm against `SH2-DRC-08`'s ≥0.30 mm wipe**. `NP-HEX-ZM-001` §3.1 |
+| **L1** | Module seated body depth ([LED](GLOSSARY.md#led)/PCB/driver + 20-pin [FPC](GLOSSARY.md#fpc)) | 12–16 | ±0.3 | Deepest for [T1-C](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) (on-module driver) / T2-D (laser + [TEC](GLOSSARY.md#tec)) |
+| | Inner-bowl socket wall + FPC channel | 2.0–2.5 | ±0.2 | Non-magnetic polymer. **The [fluxgate magnetometer](GLOSSARY.md#fluxgate-magnetometer) bodies sit in this station, per `NP-HEX-ZM-001` §5.3(c)'s fluxgate-siting paragraph, which owns their siting.** That paragraph also records that **no magnetic keep-out envelope is specified**, and that the fit of a 3-axis part in 2.0–2.5 mm is **unverified** because no part is selected (`OI-EMCCAV-11`). **★ `CURV-1` (2026-09-21): the socket SEATING SURFACE and its contact-array datum carry the module's own compromise curvature, `R_m ≈ 87 mm`** — forced by interchangeability (one module curvature ⇒ one socket curvature), and load-bearing: across `REQ-SKT-01`'s ~18 mm array span the sagitta is **0.467 mm against `SH2-DRC-08`'s ≥0.30 mm wipe**. `NP-HEX-ZM-001` §3.1 |
 | | Cluster-clamp + lever features (outer face) | 3.0–4.0 | ±0.3 | One actuator per 7-hex cluster, gap-facing |
 | | **L1 subtotal** | **~18–22** | | Module body dominates |
 | **Gap** | ~~Inter-bowl clamp travel~~ ~~+ blind-mate boss~~ ~~+ fluxgates~~ — **closed-state lever footprint + labyrinth lip ONLY** | 5–7 **— UNDER REVIEW, and the floor is now much lower** | ±0.5 | Where cluster clamps and the sensor/coil connector live. **⚠ CORRECTED 2026-09-20 by FLUSH-1 (`NP-HEX-ZM-001` §5.4a):** *travel* is **not** an assembled-state requirement — §5.2 reaches the levers *"by unclamping the bowls"*, so the throw is a bowls-OPEN volume. The 5–7 mm was never derived; what sets it is the **closed** lever footprint, the labyrinth lip, the fluxgates, and the boss — and the boss is a **standalone posterior-center feature** (§5.3c), so it constrains the gap **locally**, not across the vault. **Two further contributors have since left this list.** **`BOSS-1`** (principal, 2026-09-20, `NP-HEX-ZM-001` §5.3(c)) projects the blind-mate boss **OUTWARD** as a local emboss, so it no longer sets the Gap; and the **fluxgates were never in it** — they sit in the inner-bowl socket-wall station above, per **`NP-HEX-ZM-001` §5.3(c)**, the owning statement. **Resolved 2026-09-23 (`OI-EMCCAV-11`, GitHub #404):** `completed-decisions.md` §221's *"fluxgates sit there"* was wrong about the body, and the dated correction entry says so. A fluxgate **keep-out**, if EE ever sets one, is a **planform** exclusion. It can cap gap-pad coverage, but it cannot put the fluxgates back on this list, because only a radial obstruction sets the Gap. **The one way they could return:** a selected part that does not fit the 2.0–2.5 mm station and protrudes gap-ward would become a **local** contributor at its sites. **⚠ But a contributor was MISSING from this row all along:** `NP-DRV-SHELL-002` §4.1 puts the **18 cluster controller boards** on L1's **gap-facing** face, and they — not the lever — set the floor. From the package types that document names, the closed-state stack is **2.75–3.45 mm** (`NP-EMC-CAV-001` §8.7), so **what remains is the controller boards, the closed lever footprint and the labyrinth lip.** **At 0.0385 m²K/W per mm this is the largest unclaimed thermal lever in the set** (`NP-EMC-CAV-001` §8.5). Re-derive under `MECH-2` |
-| **L2** | ~~Carbon-loaded absorber foam (EMF L4)~~ **— STATION DELETED 2026-09-23** | ~~3.0~~ **0** | ~~±0.5~~ | **`REQ-CAV-04` taken (principal, GitHub #391).** Its justification (*cavity-resonance suppression*) was refuted by `NP-EMC-CAV-001` §6: `REQ-CAV-02` needs 26.2 dB over 420 MHz – 3 GHz, this station supplied 0.26 dB, and the wearer's head supplies 49.8 dB. **The 3 mm re-loft of the outer bowl is BINDING with the deletion** — the Pd liner and everything outboard move 3 mm inward together, so this station is **closed, not vacated** (vacated, it would fill with stagnant air, 54 % worse per mm: outward path 0.410 → 0.450; re-lofted, **0.335**). The Gap is unchanged and L1 does not move; the cluster clamp now reacts against rigid Pd/mu-metal/CFRP, and the clamp's tolerance stack drops **±1.30 → ±0.80** (`NP-EMC-CAV-001` §8.3). **Layer number L4 is retired and held — do not renumber the port filters.** Only documented return: `OI-EMCCAV-08` (`MECH-2`) — if the spring plungers cannot cover ±0.80, a thin electrically insulating, non-magnetic ceramic-filled pad (`REQ-CAV-03`) sized by that stack |
+| **L2** | ~~Carbon-loaded absorber foam (EMF L4)~~ **— STATION DELETED 2026-09-23** | ~~3.0~~ **0** | ~~±0.5~~ | **`REQ-CAV-04` taken (principal, GitHub #391).** Its justification (*cavity-resonance suppression*) was refuted by `NP-EMC-CAV-001` §6: `REQ-CAV-02` needs 26.2 [dB](GLOSSARY.md#db) over 420 MHz – 3 GHz, this station supplied 0.26 dB, and the wearer's head supplies 49.8 dB. **The 3 mm re-loft of the outer bowl is BINDING with the deletion** — the Pd liner and everything outboard move 3 mm inward together, so this station is **closed, not vacated** (vacated, it would fill with stagnant air, 54 % worse per mm: outward path 0.410 → 0.450; re-lofted, **0.335**). The Gap is unchanged and L1 does not move; the cluster clamp now reacts against rigid Pd/mu-metal/CFRP, and the clamp's tolerance stack drops **±1.30 → ±0.80** (`NP-EMC-CAV-001` §8.3). **Layer number L4 is retired and held — do not renumber the port filters.** Only documented return: `OI-EMCCAV-08` (`MECH-2`) — if the spring plungers cannot cover ±0.80, a thin electrically insulating, non-magnetic ceramic-filled pad (`REQ-CAV-03`) sized by that stack |
 | | Palladium-polyester (EMF L3) | 0.1 | — | Tarnish-immune RF liner |
-| | Mu-metal 0.2 mm + PETG laminate (EMF L2) | 0.5 | ±0.1 | ELF magnetic |
-| **L3** | CFRP structural shell + RF outer (EMF L1) | 2.5 | ±0.3 | Structural **and** 30–50 dB RF — one part serves both |
+| | Mu-metal 0.2 mm + [PETG](GLOSSARY.md#petg) laminate (EMF L2) | 0.5 | ±0.1 | ELF magnetic |
+| **L3** | [CFRP](GLOSSARY.md#cfrp) structural shell + RF outer (EMF L1) | 2.5 | ±0.3 | Structural **and** 30–50 dB RF — one part serves both |
 | | **L2+L3 subtotal (outer bowl)** | **~3** (was ~6 with the absorber) | | Coil formers add local thickness only |
 | | **TOTAL scalp → exterior** | **~27–32** (was ~30–35 before the 2026-09-23 Layer 4 deletion) | | Crown exterior ≈ 157 + 29 ≈ **186 mm** (was ≈ 189). **One local exception, plus the global re-loft now applied:** the Layer 4 deletion re-lofted the outer bowl **3 mm inward globally** (`NP-EMC-CAV-001` §8.2, taken 2026-09-23), while **`BOSS-1`** embosses it **outward locally at the occiput centreline** by the blind-mate mating depth. Different locations; they do not conflict. The emboss must stay inside the existing Boa-arch / neck-attach volume or it becomes a new exterior feature |
 
@@ -114,14 +114,14 @@ tooling DFM.
   > Rev 13.
 - **Ear boundary:** the vault stack ends at the lattice's ear cut-out; the ear-cup
   subassembly mounts to the L3 rim there (separate part family, its own seal).
-- **TMS window (T2):** the CFRP L3 is broken by a non-conductive CFRP window at the coil
-  site (prevents eddy-current field loss); local L2 mu-metal is routed around it.
-  > **2026-09-23: "(T2)" means T2 layups only.** `OI-TACSDRV-06` is decided: a T1 unit is never
+- **[TMS](GLOSSARY.md#tms) window ([T2](GLOSSARY.md#t2)):** the CFRP L3 is broken by a non-conductive CFRP window at the coil
+  site (prevents eddy-current field loss); local L2 [mu-metal](GLOSSARY.md#mu-metal) is routed around it.
+  > **2026-09-23: "(T2)" means T2 layups only.** `OI-TACSDRV-06` is decided: a [T1](GLOSSARY.md#t1) unit is never
   > converted to T2 (`NP-REG-UPG-001` Rev 2 §7.0, §7.4 (2)). **T1 outer bowls are laid up without the
-  > window, so L2 stays continuous, and every T2 bowl carries it, Pro Entry included.** Pro Entry →
-  > Pro Full therefore never needs a new bowl. This holds only if the window is a **layup choice**.
+  > window, so L2 stays continuous, and every T2 bowl carries it, [Pro Entry](GLOSSARY.md#pro-entry) included.** Pro Entry →
+  > [Pro Full](GLOSSARY.md#pro-full) therefore never needs a new bowl. This holds only if the window is a **layup choice**.
   > If it turns out to be a **mould feature**, every bowl has the geometry and the question returns to
-  > the principal. That is `OI-UPG-05`, time-boxed to **MECH-1**.
+  > [the principal](GLOSSARY.md#the-principal). That is `OI-UPG-05`, time-boxed to **MECH-1**.
 
 ---
 
@@ -137,25 +137,25 @@ to the pod perimeter.
 
 | L0 element | Hard constraints | Candidate materials | Lead recommendation |
 |-----------|------------------|---------------------|---------------------|
-| **Optical window** (T1-A/C, visual) | >90 % T at 660–1170 nm; impermeable; anti-fouling; withstand NIR flux + 42 °C + thermal cycle; flex; food/clean; ISO 10993; scratch | (a) PDMS + 75 nm SiO₂ interlayer + O₂-plasma (specced); (b) hard-coated polycarbonate; (c) COC/COP (Zeonor); (d) optical LSR | **PDMS (specced)** for scalp-contact anti-fouling where conformal contact matters; **COC** for the visual lens (clarity + low water uptake + autoclavable). PC only if cost forces it (NIR-yellowing risk). |
-| **Electrode face** (T1-B, T2) | Galvanic skin contact; low, stable half-cell potential; chloride-corrosion resistant; biocompatible; cleanable | Sintered **Ag/AgCl** (dual-rated, specced) with consumable hydrogel tip (T1) / wet gel (T2) | **Sintered Ag/AgCl**, hydrogel tip a consumable (already in model). Seal is at the **pod perimeter gasket**, not the contact. |
+| **Optical window** (T1-A/C, visual) | >90 % T at 660–1170 nm; impermeable; anti-fouling; withstand NIR flux + 42 °C + thermal cycle; flex; food/clean; [ISO 10993](GLOSSARY.md#iso-10993); scratch | (a) PDMS + 75 nm SiO₂ interlayer + O₂-plasma (specced); (b) hard-coated polycarbonate; (c) COC/COP (Zeonor); (d) optical LSR | **PDMS (specced)** for scalp-contact anti-fouling where conformal contact matters; **COC** for the visual lens (clarity + low water uptake + autoclavable). PC only if cost forces it (NIR-yellowing risk). |
+| **Electrode face** (T1-B, T2) | Galvanic skin contact; low, stable half-cell potential; chloride-corrosion resistant; biocompatible; cleanable | Sintered **Ag/AgCl** (dual-rated, specced) with consumable [hydrogel](GLOSSARY.md#hydrogel) tip (T1) / wet gel (T2) | **Sintered Ag/AgCl**, hydrogel tip a consumable (already in model). Seal is at the **pod perimeter gasket**, not the contact. |
 | **Inter-socket gap seal** | Block liquid/solid ingress into L1 around every module; compliant to module swap; cleanable; temp-stable; biocompatible | (a) **Per-socket LSR gasket co-molded to the socket rim**; (b) continuous perforated silicone "grommet sheet" | **Per-socket co-molded LSR land** (§4 trade). Matches the per-module swap model; isolates a leak to one socket. |
-| **Blanking plug** (empty/add-on sockets) | Same seal + retention as a live module; identifies socket as inactive; cleanable | Overmolded PC core + LSR seal face, opaque | **Overmolded PC/LSR plug** on the identical hex footprint — an empty socket seals exactly like a filled one. **Since 2026-12-09 it also asserts `SEAT#` as a tile does** (a `SEAT#` pad and a `PGND` pad joined through 1 kΩ, at a tile's pad positions; since 2026-12-09 these are a small PCB insert in the tile's hard-gold plating, overmoulded, the last-to-mate order coming from the socket's spring-pin heights (`NP-HW-HEXTILE-001` §7.3), `NP-DRV-SHELL-002` §6.2), because each cluster's 24 V switch conducts only when every socket reads seated (`NP-DRV-SHELL-002` REQ-SKT-02, `NP-RISK-004` RISK-SHELL-05). |
-| **Electrode fouling/hydration cap** | Protect Ag/AgCl when module uninstalled; hold hydration (WVTR <0.5 g/m²/day, existing spec); tethered (loss-proof) | Silicone hydration cap (existing part) | **Reuse the existing moisture-barrier silicone hydration cap**, tethered per the loss-prevention design principle. |
+| **Blanking plug** (empty/add-on sockets) | Same seal + retention as a live module; identifies socket as inactive; cleanable | Overmolded PC core + LSR seal face, opaque | **Overmolded PC/LSR plug** on the identical hex footprint — an empty socket seals exactly like a filled one. **Since 2026-12-09 it also asserts `SEAT#` as a tile does** (a `SEAT#` pad and a `PGND` pad joined through 1 kΩ, at a tile's pad positions; since 2026-12-09 these are a small [PCB](GLOSSARY.md#pcb) insert in the tile's hard-gold plating, overmoulded, the last-to-mate order coming from the socket's spring-pin heights (`NP-HW-HEXTILE-001` §7.3), `NP-DRV-SHELL-002` §6.2), because each cluster's 24 V switch conducts only when every socket reads seated (`NP-DRV-SHELL-002` REQ-SKT-02, `NP-RISK-004` RISK-SHELL-05). |
+| **Electrode fouling/hydration cap** | Protect Ag/AgCl when module uninstalled; hold hydration ([WVTR](GLOSSARY.md#wvtr) <0.5 g/m²/day, existing spec); tethered (loss-proof) | Silicone hydration cap (existing part) | **Reuse the existing moisture-barrier silicone hydration cap**, tethered per the loss-prevention design principle. |
 
 ### 3.2 L1 — socket layer / inner bowl (structural module carrier)
 
 | Constraint | Requirement | Why |
 |-----------|-------------|-----|
-| Dimensional stability | Hold ~80 sockets to 10-20 registration tolerance across 60–110 °F | REG-1; ±12 mm pod travel gives margin but the bowl may not creep |
-| Stiffness | React head-contact + Boa fit loads; carry cluster clamps + 4 latches | It is the structural backbone of the serviceable assembly |
-| **Non-magnetic / low-eddy** | No ferromagnetic or high-conductivity bulk | **Fluxgate magnetometers mount on L1** (np_hex_zm_001 §5.3c); a conductive/ferrous bowl would corrupt active cancellation |
+| Dimensional stability | Hold ~80 sockets to [10-20](GLOSSARY.md#10-20-system) registration tolerance across 60–110 °F | [REG-1](GLOSSARY.md#reg-1); ±12 mm pod travel gives margin but the bowl may not creep |
+| Stiffness | React head-contact + [Boa](GLOSSARY.md#boa) fit loads; carry cluster clamps + 4 latches | It is the structural backbone of the serviceable assembly |
+| **Non-magnetic / low-eddy** | No ferromagnetic or high-conductivity bulk | **Fluxgate magnetometers mount on L1** (np_hex_zm_001 §5.3c); a conductive/ferrous bowl would corrupt [active cancellation](GLOSSARY.md#helmholtz-cancellation) |
 | Heat egress | Conduct module heat outward toward the outer bowl / vents | 42 °C scalp cap; ~17–20 W standard over ~1000 cm² ≈ 0.02 W/cm² (modest); peaks 45–74 W are short-duty, supercap-buffered |
 | Not skin-contact | Biocompatibility not required (modules are the contact) | Simplifies material choice |
 
 **Candidates:** (a) **PA66-GF30** — stiff, cheap, ~120 °C service, complex-moldable;
-(b) **glass-filled PBT** — best dimensional stability + chemical resistance, slight cost
-premium; (c) PC-ABS — tough but lower stiffness/heat; (d) CFRP — **rejected here**
+(b) **glass-filled [PBT](GLOSSARY.md#pbt)** — best dimensional stability + chemical resistance, slight cost
+premium; (c) [PC-ABS](GLOSSARY.md#pcabs) — tough but lower stiffness/heat; (d) CFRP — **rejected here**
 (conductive → fluxgate interference; wrong bowl; unnecessary inside the Faraday envelope;
 cost). **Lead: glass-filled PBT** for socket-registration stability, **PA66-GF30** as the
 cost-down fallback. Add **boron-nitride-filled thermally-conductive polymer bosses** at
@@ -194,7 +194,7 @@ Complete inventory of load-bearing features across the stack (▲ = new/refined 
 **Serviceable core (L1 inner bowl)**
 - ~80 keyed socket bodies on the parity-alternating lattice
 - Cluster-clamp actuators, one per 7-hex "flower" (~4–12 clusters) on the outer face
-- Spring-decoupled electrode pods (80–120 g, ±12 mm, Shore 30A)
+- Spring-decoupled electrode pods (80–120 g, ±12 mm, [Shore](GLOSSARY.md#shore-hardness) 30A)
 - FPC addressing channels + per-socket power
 - Fluxgate magnetometer mounts
 
@@ -206,7 +206,7 @@ Complete inventory of load-bearing features across the stack (▲ = new/refined 
 
 **Outer bowl (L2+L3)**
 - CFRP structural shell + laminated mu-metal / Pd-polyester (absorber foam deleted 2026-09-23, `REQ-CAV-04`)
-- Helmholtz coil formers (fixed geometry — calibration depends on it)
+- [Helmholtz coil](GLOSSARY.md#helmholtz-coil) formers (fixed geometry — calibration depends on it)
 - Non-conductive CFRP TMS window (T2)
 - Ear-cup rim mount interface (separate subassembly)
 
@@ -244,26 +244,26 @@ modules contact skin (s = 0), which is harmless because they are the low-power m
 ## 6. PHASE 4 — MTBF vs. cost comparison
 
 > **FMEA-RECON done (2026-07-21) — see NP-FMEA-GEOM-001.** Reconciling these estimates against the
-> repo showed NP-FMEA-001 is **software-only** (SW-01 firmware) and hardware failure modes live in
+> repo showed NP-FMEA-001 is **software-only** ([SW-01](GLOSSARY.md#sw-01-sw-02-sw-03-sw-04) firmware) and hardware failure modes live in
 > NP-RISK-001, which had **no layer-stack entries** — so there was nothing to merge into. (That register was superseded 2026-08-11; layer-stack entries now belong in NP-RISK-004.) The
 > mechanical failure modes are now expressed in the NP-RM-001 S×P risk framework in
 > `docs/np_fmea_geom_001.md`, cross-referenced to existing RISK IDs and software backstops. Two
 > results feed back here: (1) a **new un-interlocked failure mode** — fan/vent degradation can push
-> heat scalp-ward while the junction NTC still reads safe (FMEA-G07-01, ties THERM-1 to a safety gap,
+> heat scalp-ward while the junction [NTC](GLOSSARY.md#ntc) still reads safe (FMEA-G07-01, ties THERM-1 to a safety gap,
 > OI-GEOM-FMEA-01); (2) **G06-01 = RISK-20** (CFRP slot-rim Ra, already OPEN/BLOCKING). The tables
-> below are retained for the **material trade rationale**; the authoritative risk view is the FMEA doc.
+> below are retained for the **material trade rationale**; the authoritative risk view is the [FMEA](GLOSSARY.md#fmea) doc.
 
-MTBF figures below are **design-stage estimates** (dominant-failure-mode reasoning, order-of-
+[MTBF](GLOSSARY.md#mtbf) figures below are **design-stage estimates** (dominant-failure-mode reasoning, order-of-
 magnitude); real MTBF/L10 numbers come from the reliability tests named in NP-FMEA-GEOM-001's
 "MTBF source" column, not from assertion. Cost is relative ($ lowest → $$$ highest), anchored to the
-existing BOM tables where possible.
+existing [BOM](GLOSSARY.md#bom) tables where possible.
 
 ### 6.1 L0 optical window
 
 | Option | Dominant failure mode | MTBF driver (est.) | Cost | Verdict |
 |--------|----------------------|--------------------|------|---------|
-| PDMS + SiO₂ interlayer (specced) | Bond peel under thermal cycling; surface scratch | Peel life gated by the 200-cycle IEC 60068-2-14 qual (BLOCKING); anti-fouling extends clean interval | $$ (plasma+sputter process) | **Lead for scalp contact.** Conformal + anti-fouling; qual is the gate. |
-| Hard-coated PC | NIR yellowing (years); coat craze | ~years to optical drift; UV/NIR dose dependent | $ | Cost-down only; monitor NIR aging. |
+| PDMS + SiO₂ interlayer (specced) | Bond peel under thermal cycling; surface scratch | Peel life gated by the 200-cycle [IEC 60068-2-14](GLOSSARY.md#iec-60068-2-14) qual (BLOCKING); anti-fouling extends clean interval | $$ (plasma+sputter process) | **Lead for scalp contact.** Conformal + anti-fouling; qual is the gate. |
+| Hard-coated PC | NIR yellowing (years); coat craze | ~years to optical drift; [UV](GLOSSARY.md#uv)/NIR dose dependent | $ | Cost-down only; monitor NIR aging. |
 | COC/COP | Brittle crack on point impact | High if bezel-protected (§5) | $$$ | **Lead for the visual lens** (clarity, low water uptake). |
 
 ### 6.2 L0 gap seal — per-socket gasket vs. grommet sheet
@@ -303,7 +303,7 @@ per-socket co-molded LSR seals + PC/LSR blanking plugs · glass-filled PBT socke
 cluster clamps + hard-gold BeCu bonds · CFRP outer bowl with the specced 4-layer stack** (Layer 4 absorber deleted 2026-09-23).
 This maximizes serviceability MTBF (failures isolated to swappable parts), holds REG-1
 registration, and preserves the permanent-shielding and non-magnetic-inner-bowl invariants,
-at a mechanical BOM consistent with the Home Standard $405 target (the CFRP outer bowl is
+at a mechanical BOM consistent with the [Home Standard](GLOSSARY.md#home-standard) $405 target (the CFRP outer bowl is
 the single biggest mechanical line; everything inboard is low-cost polymer + LSR).
 
 ---
@@ -324,10 +324,10 @@ the single biggest mechanical line; everything inboard is low-cost polymer + LSR
 
 ## 8. Open items / gates
 
-- **REG-1** — 10-20 registration must be fixed against shell CAD before socket positions
+- **REG-1** — 10-20 registration must be fixed against shell [CAD](GLOSSARY.md#cad) before socket positions
   (hence L1 tooling) lock. Inherited from np_hex_zm_001.
 - **PDMS-QUAL** — 200-cycle IEC 60068-2-14 thermal-cycle qualification of the PDMS–PI bond
-  is BLOCKING for the L0 optical window (CLAUDE.md §3 PBM).
+  is BLOCKING for the L0 optical window (CLAUDE.md §3 [PBM](GLOSSARY.md#pbm)).
 - **SEAL-1** — validate the per-socket LSR land against a full ingress test (IPX-class TBD)
   with modules seated, swapped, and blank-plugged.
 - **THERM-1** — *re-specified by NP-THERM-BEZEL-001.* Criterion is now a **module-face-temperature
@@ -336,12 +336,12 @@ the single biggest mechanical line; everything inboard is low-cost polymer + LSR
   as near-adiabatic; the junction may run to its 62 °C throttle independently. **THERM-1a first-pass
   analysis DONE (NP-THERM-CFD-R1-001, 1D + rough FD): Path A REJECTED, Path B1 (scalp-facing NTC at PD2)
   selected, provisional SR-FAN-03/04 constants published (NP-REQ-FANHEALTH-001 §4a).** Sub-gates:
-  THERM-1a — first-pass done; **verification-grade 2D-axisymmetric CFD (NP-THERM-CFD-001 §9 step 2)
+  THERM-1a — first-pass done; **verification-grade 2D-axisymmetric [CFD](GLOSSARY.md#cfd) (NP-THERM-CFD-001 §9 step 2)
   remains OPEN**; THERM-1b (scalp-phantom fan-stall bench) and THERM-1c (perfusion assumption) remain
   OPEN. Base thermal design: **BN-boss conductive export to an external heatsink adopted** (keeps the
   junction throttle-free at full flux without ventilating the shielded interior; NP-THERM-CFD-R1-001 §5).
 - **BEZEL-1** — *resolved by NP-THERM-BEZEL-001 (PASS with spec change).* Bezel does not degrade PBM
-  dose (<1 % geometric, no added Fresnel, closed-loop metered) or EEG contact (5–8 % of pod travel).
+  dose (<1 % geometric, no added Fresnel, closed-loop metered) or [EEG](GLOSSARY.md#eeg) contact (5–8 % of pod travel).
   Value set to **1.0 mm** on optical modules, electrode-pod aperture bezel-free. Remaining physical
   checks BEZEL-1a (comfort/fit 0.6 vs 1.0 mm) and BEZEL-1b (pod seating with offset) are OPEN.
 - **FMEA-RECON** — *done (NP-FMEA-GEOM-001).* Mechanical failure modes re-expressed in the NP-RM-001

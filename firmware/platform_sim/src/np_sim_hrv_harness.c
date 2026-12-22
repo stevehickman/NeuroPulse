@@ -37,6 +37,7 @@
  *                                  dual-biofeedback state with the HRV coherence given
  */
 #include "np_sim_bus.h"
+#include "np_sim_clock.h"
 #include "np_sim_pbm_harness.h"
 
 #include "np_hrv_session.h"
@@ -191,24 +192,30 @@ bool np_simh_hrv_line(const char *cmd, char *a, char *b, char *c, char *d, char 
         g_next_beat_ms = g_last_beat_ms + period_ms(bpm, rsa, drift, 0.0, 0.0);
         g_phase_set = true;
     }
-    for (unsigned long i = 0UL; i < ms; i++) {
-        np_sim_advance_ms(1U);
+    /* The heart and the brain are the world's, on the timeline (`now`); the sampling, the EEG frames and the HRV task are the hub's, on its
+     * clock (`hub`), which is also what the session is handed (REQ-SIMFW-22).  With the hub's domain exact the two are the same millisecond. */
+    const uint64_t t_end = np_sim_now_ms64() + (uint64_t)ms;     /* the run is `ms` timeline ms; each step one millisecond of the hub's clock */
+    const uint64_t h0 = np_sim_clock_ms64(NP_SIM_CLOCK_HUB);
+    for (uint64_t i = 0U; np_sim_now_ms64() < t_end; i++) {
+        const uint64_t h = h0 + i + 1U;
+        (void)np_sim_hub_advance_to(h);
         const uint32_t now = np_sim_now_ms();
+        const uint32_t hub = (uint32_t)h;
         while ((double)now >= g_next_beat_ms) {
             g_last_beat_ms = g_next_beat_ms;
             g_beats += 1.0;
             g_next_beat_ms += period_ms(bpm, rsa, drift, g_last_beat_ms, g_beats);
         }
-        if (now % PPG_PERIOD_MS == 0U) { np_hrv_session_push_ppg(s, (int32_t)ppg_sample((double)now), now); }
-        if (eeg && now % EEG_PERIOD_MS == 0U) {
+        if (hub % PPG_PERIOD_MS == 0U) { np_hrv_session_push_ppg(s, (int32_t)ppg_sample((double)now), hub); }
+        if (eeg && hub % EEG_PERIOD_MS == 0U) {
             float v[NP_EEG_CHANNELS];
             const double t = (double)now / 1000.0;
             for (unsigned ch = 0U; ch < NP_EEG_CHANNELS; ch++) {
                 v[ch] = (float)(alpha * sin(2.0 * M_PI * 10.0 * t) + theta * sin(2.0 * M_PI * 6.0 * t));
             }
-            np_hrv_session_push_eeg(s, v, now);
+            np_hrv_session_push_eeg(s, v, hub);
         }
-        if (now % TICK_PERIOD_MS == 0U) { np_hrv_session_tick(s, now); }
+        if (hub % TICK_PERIOD_MS == 0U) { np_hrv_session_tick(s, hub); }
     }
     emit_state(cmd);
     return true;

@@ -266,6 +266,7 @@ if(NP_BUILD_TESTS)
     add_executable(np_runner_load_tests
         tests/np_runner_load_tests.c
         src/np_session_runner.c
+        src/np_image_floor.c          # REQ-SW02-24 (g): the boot's image-below-the-floor state
         src/np_session_lease.c
         src/np_ppx_policy.c
         src/np_ppx_detect.c           # np_ppx_wipe_signal at session end (REQ-FWHUB-84 (d))
@@ -300,6 +301,7 @@ if(NP_BUILD_TESTS)
     add_executable(np_runner_run_tests
         tests/np_runner_run_tests.c
         src/np_session_runner.c
+        src/np_image_floor.c          # REQ-SW02-24 (g): the boot's image-below-the-floor state
         src/np_session_lease.c
         src/np_ppx_policy.c
         src/np_ppx_detect.c           # np_ppx_wipe_signal at session end (REQ-FWHUB-84 (d))
@@ -522,7 +524,9 @@ if(NP_BUILD_TESTS)
     # OI-SIMFW-31 / REQ-FWHUB-41: the cross-check's non-finite reading, built with
     # the device's floating-point flags (-O2 -ffast-math -fno-math-errno
     # -ffreestanding, as np_hub_control below) because those flags are what can
-    # fold isfinite() away.  The test source #errors if -ffinite-math-only is lost.
+    # fold isfinite() away, and a plain test on the float's bits with it (Apple
+    # clang).  It also tests np_float_is_finite (common/include/np_float_class.h)
+    # directly.  The test source #errors if -ffinite-math-only is lost.
     add_executable(np_stim_xcheck_nonfinite_tests
         tests/np_stim_xcheck_nonfinite_tests.c
         src/np_stim_xcheck.c
@@ -561,14 +565,25 @@ if(NP_BUILD_TESTS)
         # host model of the lower HAL.
         src/np_session_log.c
         src/np_adaptation_log.c
+        # REQ-FWHUB-122 (a): the ID the logger keeps for a session whose file
+        # failed reaches the cervical fault summary, both real.  The summary
+        # links the transport and the upload challenge, as in its own test.
+        src/np_cvns_fault_summary.c
+        src/np_transport.c
+        src/np_upload_challenge.c
     )
     target_include_directories(np_log_backend_tests PRIVATE
         include
         ${NP_BOOTLOADER_INCLUDE_DIR}   # np_config.h: partition sizes
         ../hrv_biofeedback/include     # np_log_hrv.h: the HRV session record (OI-HRV-03)
+        ${CMAKE_CURRENT_SOURCE_DIR}/../cervical_vns/include   # np_cvns_types.h, np_cvns_config.h
+        ${CMAKE_CURRENT_SOURCE_DIR}/../common/include
     )
     target_compile_options(np_log_backend_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
+    # REQ-SW03-80 (a), OI-NVRAM-29: the session file the app's reader walks, held to one layout with it.
+    target_compile_definitions(np_log_backend_tests PRIVATE
+        NP_SESSION_FILE_GOLDEN_JSON="${CMAKE_CURRENT_SOURCE_DIR}/../../common/testdata/session-file-golden.json")
 
     # OI-LFS-01: the vendored littlefs SOUP record, NeurOne's build-time
     # configuration of it, and the EMMC-FS-01 Config instance + mount-time
@@ -707,6 +722,7 @@ if(NP_BUILD_TESTS)
         src/np_transport.c
         src/np_upload_challenge.c     # REQ-FWHUB-97 (the GATT table serves it)
         ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/src/np_uhdr_export_receipts.c  # REQ-FWHUB-102 (k): cleared at disconnect
+        src/np_profile_open.c         # REQ-FWHUB-139 (e): closed at disconnect
     )
     target_include_directories(np_gatt_server_tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/include  # np_uhdr_export.h (REQ-FWHUB-102 (k))
@@ -746,6 +762,7 @@ if(NP_BUILD_TESTS)
         src/np_transport.c
         src/np_upload_challenge.c     # REQ-FWHUB-97 (the GATT table serves it)
         ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/src/np_uhdr_export_receipts.c  # REQ-FWHUB-102 (k): cleared at disconnect
+        src/np_profile_open.c         # REQ-FWHUB-139 (e): closed at disconnect
     )
     target_include_directories(np_consumables_tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/include  # np_uhdr_export.h (REQ-FWHUB-102 (k))
@@ -772,9 +789,12 @@ if(NP_BUILD_TESTS)
     target_include_directories(np_pairing_table_tests PRIVATE
         include
         $<TARGET_PROPERTY:np_littlefs,INTERFACE_INCLUDE_DIRECTORIES>
+        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/tests     # np_ed25519_small_order_vectors.h (REQ-FWHUB-94 (f), -96 (d))
     )
     target_compile_options(np_pairing_table_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
+    # np_pairing_table.c asks np_crypto whether an admin signing key is of small order (np_ed25519_pubkey_is_small_order).
+    target_link_libraries(np_pairing_table_tests PRIVATE np_crypto)
 
     # REQ-FWHUB-103 (NP-FW-HUB-001 §2.6): the physical pairing reset — a hold of the rear toggle that clears
     # the pairing table and nothing else.  Real: the hold detector and the pairing table.  Doubles: the
@@ -790,6 +810,7 @@ if(NP_BUILD_TESTS)
     )
     target_compile_options(np_pairing_reset_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
+    target_link_libraries(np_pairing_reset_tests PRIVATE np_crypto)   # np_pairing_table.c: the small-order check
 
     # REQ-FWHUB-102, REQ-FWHUB-101 (c) (NP-FW-HUB-001 §4.7, OI-PRIV-27): the factory-reset command's verifier, dispatch rule,
     # transport record and hand-off to the wipe, against the shared Rust core's golden blobs.  Real: the verifier, the
@@ -813,12 +834,88 @@ if(NP_BUILD_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/include
         ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/include
         ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/vendor/monocypher
+        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/tests     # np_ed25519_small_order_vectors.h (REQ-FWHUB-76 (b), -102 (o))
     )
     target_compile_definitions(np_reset_cmd_tests PRIVATE
         NP_RESET_GOLDEN_JSON="${CMAKE_CURRENT_SOURCE_DIR}/../../common/testdata/reset-blob-golden.json")
     target_compile_options(np_reset_cmd_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
     target_link_libraries(np_reset_cmd_tests PRIVATE np_crypto)
+
+    # REQ-FWHUB-110, REQ-FWHUB-111 (c) (NP-FW-HUB-001 §4.8, OI-PRIV-108): the new-token command's verifier, dispatch rule
+    # and the warranty token's replacement, against the shared Rust core's golden blobs.  Real: the verifier, the serial
+    # rule, the Ed25519 check (np_crypto's vendored Monocypher), the upload check, the mailbox and its challenge, the token
+    # module and the reset verifier (for the cross-kind refusals).  Doubles: the admin-key lookup, the Config store's
+    # replicated record (a model of its two copies), the TRNG, the HAL seams.
+    add_executable(np_token_cmd_tests
+        tests/np_token_cmd_tests.c
+        src/np_token_cmd.c
+        src/np_warranty_token.c
+        src/np_reset_cmd.c
+        src/np_protocol.c
+        src/np_proto_verify.c
+        src/np_session_lease.c
+        src/np_upload_check.c
+        src/np_transport.c
+        src/np_upload_challenge.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/src/np_uhdr_export_receipts.c
+    )
+    target_include_directories(np_token_cmd_tests PRIVATE
+        include
+        ${NP_SW02_PLATFORM_HAL_INCLUDE_DIRS}
+        ${CMAKE_CURRENT_SOURCE_DIR}/../factory_reset/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/vendor/monocypher
+        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/tests     # np_ed25519_small_order_vectors.h (REQ-FWHUB-76 (b))
+    )
+    target_include_directories(np_token_cmd_tests PRIVATE
+        $<TARGET_PROPERTY:np_littlefs,INTERFACE_INCLUDE_DIRECTORIES>   # np_cfg_store.h names lfs.h; nothing is linked
+    )
+    target_compile_definitions(np_token_cmd_tests PRIVATE
+        NP_TOKEN_GOLDEN_JSON="${CMAKE_CURRENT_SOURCE_DIR}/../../common/testdata/token-blob-golden.json")
+    target_compile_options(np_token_cmd_tests PRIVATE
+        -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
+    target_link_libraries(np_token_cmd_tests PRIVATE np_crypto)
+
+    # REQ-FWHUB-139 (NP-FW-HUB-001 §4.9, OI-PRIV-34 of NP-PRIV-ANALYSIS-004): the profile-unlock command, its verifier,
+    # the open profile and its link rule.  Real: the command, the open profile, the profile store and its unlock over
+    # their own NPTEST_HOST models (np_uhdr_profile.c, np_uhdr_key.c: models, not cryptography), the serial rule, the
+    # lease, the upload check, the mailbox and its challenge, and the reset and token verifiers (cross-kind refusals).
+    # Doubles: the serial and protocol-key seams, the GATT notify, and the seams only the other verifiers reach.
+    add_executable(np_profile_cmd_tests
+        tests/np_profile_cmd_tests.c
+        src/np_profile_cmd.c
+        src/np_profile_open.c
+        src/np_reset_cmd.c
+        src/np_token_cmd.c
+        src/np_warranty_token.c
+        src/np_protocol.c
+        src/np_proto_verify.c
+        src/np_session_lease.c
+        src/np_upload_check.c
+        src/np_transport.c
+        src/np_upload_challenge.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/src/np_uhdr_profile.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/src/np_uhdr_key.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/src/np_uhdr_export_receipts.c
+    )
+    target_include_directories(np_profile_cmd_tests PRIVATE
+        include
+        ${NP_SW02_PLATFORM_HAL_INCLUDE_DIRS}
+        ${CMAKE_CURRENT_SOURCE_DIR}/../factory_reset/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/vendor/monocypher
+    )
+    target_include_directories(np_profile_cmd_tests PRIVATE
+        $<TARGET_PROPERTY:np_littlefs,INTERFACE_INCLUDE_DIRECTORIES>   # np_cfg_store.h names lfs.h; nothing is linked
+    )
+    target_compile_definitions(np_profile_cmd_tests PRIVATE
+        NP_PROFILE_GOLDEN_JSON="${CMAKE_CURRENT_SOURCE_DIR}/../../common/testdata/profile-blob-golden.json")
+    target_compile_options(np_profile_cmd_tests PRIVATE
+        -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
+    target_link_libraries(np_profile_cmd_tests PRIVATE np_crypto)
 
     # REQ-FWHUB-93: the per-module running totals (Map 3, NP-FW-NVRAM-001 §8.5) —
     # presence and use with their time, faults per code, mates, dose, throttles,
@@ -846,6 +943,20 @@ if(NP_BUILD_TESTS)
     )
     target_include_directories(np_shdr_content_tests PRIVATE include)
     target_compile_options(np_shdr_content_tests PRIVATE
+        -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
+
+    # REQ-FWHUB-125, -126, -127 (NP-FW-HUB-001 §6.12, OI-FLEET-02): the SHDR fleet record's writer — the header,
+    # sections, rows and fields, the value encodings, the refusals, and the golden records the fleet ingest's tests
+    # read (common/testdata/shdr-record-golden.json; NP_SHDR_REGEN_GOLDEN=1 rewrites it).  Real: the encoder and the
+    # builder.  Doubles: np_log_session_count() and np_cons_read(), so no store is linked.
+    add_executable(np_shdr_record_tests
+        tests/np_shdr_record_tests.c
+        src/np_shdr_record.c
+    )
+    target_include_directories(np_shdr_record_tests PRIVATE include)
+    target_compile_definitions(np_shdr_record_tests PRIVATE
+        NP_SHDR_GOLDEN_JSON="${CMAKE_CURRENT_SOURCE_DIR}/../../common/testdata/shdr-record-golden.json")
+    target_compile_options(np_shdr_record_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST)
 
     # Hub ↔ cervical VNS library integration + cardiac-interlock config.
@@ -883,12 +994,17 @@ set(HUB_SOURCES
     src/np_module_registry.c
     src/np_protocol.c
     src/np_session_runner.c
+    src/np_image_floor.c          # REQ-SW02-24 (g): no session on an image below the rollback floor
+    src/np_image_floor_handoff.c  # REQ-SW02-24 (g): the bootloader's hand-over block (device only)
     src/np_session_lease.c
     src/np_session_log.c
     src/np_log_backend.c          # OI-LOG-01..04: session-log eMMC backing
     src/np_transport.c            # OI-HUB-MAIN-01: BLE/USB-C protocol transport
     src/np_upload_challenge.c     # REQ-FWHUB-97: the one-time upload challenge (OI-PRIV-31)
     src/np_reset_cmd.c            # REQ-FWHUB-102, REQ-FWHUB-101: the factory-reset command (OI-PRIV-27)
+    src/np_token_cmd.c            # REQ-FWHUB-110, REQ-FWHUB-111: the new-token command (OI-PRIV-108)
+    src/np_profile_cmd.c          # REQ-FWHUB-139: the profile-unlock command (OI-PRIV-34, NP-PRIV-ANALYSIS-004)
+    src/np_profile_open.c         # REQ-FWHUB-139 (d) to (f): the open profile
     src/np_adaptation_log.c
     src/np_safety_spi.c
     src/np_cvns_reenable.c        # OI-CVNS-HUB-01: CVNS re-enable manager
@@ -904,6 +1020,7 @@ set(HUB_SOURCES
     src/np_consumables.c          # OI-ACC-08: CONSUMABLE_STATUS session counts
     src/np_module_usage.c         # REQ-FWHUB-93: per-module running totals
     src/np_shdr_content.c         # REQ-FWHUB-98: the general-SHDR content gate (no state)
+    src/np_shdr_record.c          # REQ-FWHUB-125..127: the SHDR fleet record's wire format (OI-FLEET-02; nothing calls it yet)
     src/np_pause_limit.c          # SWR-SS-05: the owner's pause time limit
     src/np_pairing_table.c        # REQ-FWHUB-94..96: the OI-SIMFW-71 pairing table (the table only; no channel)
     src/np_pairing_reset.c        # REQ-FWHUB-103: the physical pairing reset (a long hold of the rear toggle)

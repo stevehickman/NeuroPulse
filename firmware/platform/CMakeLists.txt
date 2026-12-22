@@ -48,7 +48,6 @@ set(NP_PLATFORM_INCLUDES
     ${CMAKE_CURRENT_SOURCE_DIR}/../bootloader/include   # np_config.h, via np_log_backend.h
     ${CMAKE_CURRENT_SOURCE_DIR}/../shdr/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../pbm/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/../anon/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../factory_reset/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/include     # np_crypto.h, via np_uhdr_export.h

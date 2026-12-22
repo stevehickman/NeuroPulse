@@ -70,7 +70,9 @@ export function cellCount(line: string): number {
 const DELIM = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/;
 const isRow = (l: string) => l.trimStart().startsWith("|");
 
-function scan(text: string): string[] {
+/** The rows of `text` whose cell count differs from their table's header, as `<line>: <what>`. Exported for
+ *  check-revision-fragments.ts rule N, which runs it on an in-place page after applying the pending hunks. */
+export function scan(text: string): string[] {
   const L = text.split("\n");
   const out: string[] = [];
   let inFence = false;
@@ -100,7 +102,7 @@ function walk(dir: string, acc: string[] = []): string[] {
 // ── Self-test ────────────────────────────────────────────────────────────────
 // Drives the real entry point against fixture trees, in both directions, before
 // the checker is trusted (NP-CONV-001 §8).
-if (process.argv.includes("--self-test")) {
+if (import.meta.main && process.argv.includes("--self-test")) {
   const root = mkdtempSync(join(tmpdir(), "np-mdtables-"));
   const docs = join(root, "docs");
   const failures: string[] = [];
@@ -149,26 +151,29 @@ if (process.argv.includes("--self-test")) {
   process.exit(0);
 }
 
-let files: string[] = [];
-try { files = walk("docs"); } catch { /* reported below */ }
-if (files.length === 0) {
-  console.error("no Markdown files under docs/ — refusing to report an empty scan as a pass");
-  process.exit(1);
+// Imported (rule N of check-revision-fragments.ts), only scan() is wanted: the scan of docs/ runs as a script.
+if (import.meta.main) {
+  let files: string[] = [];
+  try { files = walk("docs"); } catch { /* reported below */ }
+  if (files.length === 0) {
+    console.error("no Markdown files under docs/ — refusing to report an empty scan as a pass");
+    process.exit(1);
+  }
+  const viol: string[] = [];
+  let tables = 0;
+  for (const f of files) {
+    const rel = relative(".", f);
+    if (EXEMPT.has(rel)) continue;
+    const text = readFileSync(f, "utf8");
+    tables += text.split("\n").filter((l) => DELIM.test(l)).length;
+    for (const v of scan(text)) viol.push(`${rel}:${v}`);
+  }
+  console.log(`scanned: ${files.length} Markdown files, ${tables} tables under docs/ (${EXEMPT.size} frozen file exempt)`);
+  console.log(`Every table row has its header's cell count:  ${viol.length ? "FAIL" : "PASS"}`);
+  viol.forEach((v) => console.log("   " + v));
+  if (viol.length) {
+    console.log("\nA short row renders with blank columns; cells past the header are dropped from the rendered page.");
+    console.log("Usually: a row inserted into the wrong table, two rows on one line, or text written past the last `|`.");
+  }
+  process.exit(viol.length ? 1 : 0);
 }
-const viol: string[] = [];
-let tables = 0;
-for (const f of files) {
-  const rel = relative(".", f);
-  if (EXEMPT.has(rel)) continue;
-  const text = readFileSync(f, "utf8");
-  tables += text.split("\n").filter((l) => DELIM.test(l)).length;
-  for (const v of scan(text)) viol.push(`${rel}:${v}`);
-}
-console.log(`scanned: ${files.length} Markdown files, ${tables} tables under docs/ (${EXEMPT.size} frozen file exempt)`);
-console.log(`Every table row has its header's cell count:  ${viol.length ? "FAIL" : "PASS"}`);
-viol.forEach((v) => console.log("   " + v));
-if (viol.length) {
-  console.log("\nA short row renders with blank columns; cells past the header are dropped from the rendered page.");
-  console.log("Usually: a row inserted into the wrong table, two rows on one line, or text written past the last `|`.");
-}
-process.exit(viol.length ? 1 : 0);

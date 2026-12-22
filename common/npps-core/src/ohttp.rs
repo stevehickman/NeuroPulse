@@ -50,7 +50,8 @@ const NK: usize = 16;
 const NN: usize = 12;
 /// A request is padded with zero bytes to a multiple of this (RFC 9292 §3.8 allows trailing zero padding).
 pub const PAD_TO: usize = 1024;
-const MAX_MESSAGE: usize = 1 << 20;
+/// The largest request sealed or opened, and the largest signed key list (`ohttp_key_list.rs`; `UC-097`).
+pub(crate) const MAX_MESSAGE: usize = 1 << 20;
 
 /// A "random" source that hands out the bytes the host supplied and refuses to invent more: the core has no entropy of its own.
 pub(crate) struct HostEntropy {
@@ -108,7 +109,7 @@ fn key_config(key_id: u8, public: &[u8]) -> Vec<u8> {
 
 /// (key id, the recipient's public key) of a configuration that names this module's KEM and offers its KDF and AEAD among
 /// the suites it lists (RFC 9458 §3.1: a configuration lists every suite the gateway accepts, and the RFC's own example lists two).
-fn parse_key_config(c: &[u8]) -> R<(u8, <Kem as KemTrait>::PublicKey)> {
+pub(crate) fn parse_key_config(c: &[u8]) -> R<(u8, <Kem as KemTrait>::PublicKey)> {
     let refuse = || "not a key configuration for the supported suite".to_string();
     if c.len() < 1 + 2 + 32 + 2 {
         return Err(refuse());
@@ -500,6 +501,27 @@ mod tests {
         let big = sealed(&config, &hex(&vec![0x41; 2000]));
         assert!(big["request"].as_str().unwrap().len() > a.len());
         assert_eq!((a.len() / 2 - 7 - 32 - 16) % PAD_TO, 0);
+    }
+
+    // @verifies REQ-SHDR-07#b
+    #[test]
+    fn the_longest_record_the_hub_writes_seals_to_one_bucket() {
+        // The longest of the hub's records (common/testdata/shdr-record-golden.json, which np_shdr_record_tests writes from
+        // the encoder), sealed as the app seals it (FleetConfig's authority, FleetOhttp.seal's headers, a token of the 64 hex
+        // the ingest takes), is one padding bucket on the wire: every upload the hub can write today is one length (UC-097).
+        let golden: Value = serde_json::from_str(
+            &std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../testdata/shdr-record-golden.json")).unwrap(),
+        )
+        .unwrap();
+        let longest = golden["records"].as_array().unwrap().iter().map(|r| r["hex"].as_str().unwrap()).max_by_key(|h| h.len()).unwrap();
+        let (config, _) = key();
+        let s = ask("ohttpSeal", json!({
+            "keyConfig": config, "method": "POST", "scheme": "https", "authority": "fleet.neurone.life", "path": "/v1/shdr",
+            "headers": [["X-NP-Device-Token", "f".repeat(64)], ["content-type", "application/octet-stream"]],
+            "body": longest, "entropy": bytes(32, 9),
+        }))
+        .unwrap();
+        assert_eq!(s["request"].as_str().unwrap().len() / 2 - 7 - 32 - 16, PAD_TO);
     }
 
     #[test]

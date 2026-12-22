@@ -1,22 +1,22 @@
 # Request to run a test: OI-UI-KMP-11 (GitHub #566), can a pre-generated file ID serve as an atomic claim on Google Drive?
 
-**Status:** DRAFT, not sent (no addressee named). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, not sent (no addressee named). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#566](https://github.com/stevehickman/NeuroPulse/issues/566)
 
-**From:** NeurOne Software Engineering (`OI-UI-KMP-11` M9; GitHub #566; `NP-SW-CLOUDSTORE-001` §7.4 and §7.6 item 5)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-UI-KMP-11` M9; GitHub #566; `NP-SW-CLOUDSTORE-001` §7.4 and §7.6 item 5)
 
 **To:** Whoever holds, or will open, the Google test account. **Unnamed:** who opens test accounts is Q3 of `oi-ui-kmp-11-cloud-storage-build-or-adopt.md`, which is open.
 
 **Response needed:** the filled results table of section 6, with the runner's name, role, the date of the run and the kind of Google Cloud project used.
 
-**Why now:** nothing is blocked. On 2026-11-11 the principal ruled that Google Drive stays backup-only for now (Q4 of the same request). This test is what would let that be looked at again.
+**Why now:** nothing is blocked. On 2026-11-11 [the principal](../GLOSSARY.md#the-principal) ruled that Google Drive stays backup-only for now (Q4 of the same request). This test is what would let that be looked at again.
 
 **This is a request to run a test. It is not a decision and it has not been run.** No Google account, project or client exists for it, and nothing in the repository may act as if any result below were known. **Never put a real token, client secret, account name or file content into this file or into what is sent back.**
 
 ## 1. The question
 
-Can two phones, each signed in to the same person's Google account through a **different OAuth client**, use one pre-generated Drive file ID so that exactly one of them succeeds in creating a claim file, and can the claim be released afterwards?
+Can two phones, each signed in to the same person's Google account through a **different [OAuth](../GLOSSARY.md#oauth) client**, use one pre-generated Drive file ID so that exactly one of them succeeds in creating a claim file, and can the claim be released afterwards?
 
 If yes, a migration claim on Google Drive might be designed. If no, Drive stays backup-only for good, and the design is not worth starting.
 
@@ -25,7 +25,7 @@ If yes, a migration claim on Google Drive might be designed. If no, Drive stays 
 Where each statement comes from is marked: **[page]** is a Google page read on 2026-11-11 (listed in section 8, with the page's own date); **[code]** is this repository; **[open]** is not stated on any page read.
 
 1. **[page]** A Drive file name "isn't necessarily unique within a folder", so a claim cannot be made by name. **[code]** That is why `GoogleDriveObjectStore.createIfAbsent` always throws.
-2. **[page]** An ID from `files.generateIds` "can be passed to the create or copy method through the id field", and "If the file is successfully created or copied, subsequent retries return a 409 Conflict HTTP status code response and duplicate files aren't created."
+2. **[page]** An ID from `files.generateIds` "can be passed to the create or copy method through the id field", and "If the file is successfully created or copied, subsequent retries return a 409 Conflict [HTTP](../GLOSSARY.md#http) status code response and duplicate files aren't created."
 3. **[open]** That sentence describes a **retry** of a create that succeeded. Whether a **different client** using the same ID is refused the same way is not stated (`NP-SW-CLOUDSTORE-001` §7.6 item 5).
 4. **[open]** Whether an ID can be used again after its file is deleted is not stated (the same item). A claim must be releasable.
 5. **[open] Whether two OAuth clients see the same application data folder.** The page says the folder "is only accessible by your app and its contents are hidden from the user and from other Google Drive apps". It does not say whether "your app" is one OAuth client, one Google Cloud project, or something else. **[code]** The apps register one client per platform, so the Android app and the iOS app are different clients. Android to iOS is the case that raised #566. **If client B cannot see client A's files, the idea is dead for that case, so this is tested first (E1).**
@@ -40,7 +40,7 @@ Where each statement comes from is marked: **[page]** is a Google page read on 2
 | Item | Detail |
 |------|--------|
 | A Google account | **A throwaway account made for this test. Never an account that holds anyone's real data.** |
-| A Google Cloud project | One project, with the Google Drive API enabled and an OAuth consent screen in testing mode with the throwaway account as a test user. (How the console labels these steps was not read; follow the console.) |
+| A Google Cloud project | One project, with the Google Drive [API](../GLOSSARY.md#api) enabled and an OAuth consent screen in testing mode with the throwaway account as a test user. (How the console labels these steps was not read; follow the console.) |
 | Two OAuth clients in that project | Call them **client A** and **client B**. "Desktop app" type is the simplest to get a token for by hand **[page]**. The real apps would use Android and iOS client types, which cannot be driven by hand; **whether the client type changes the result is [open]**, and is a limit of this test. |
 | A second run with two projects | If the first run passes E1, repeat E0, E1 and E4 with client B in a **different** project, because whether the two apps would share a project is a registration choice not yet made. |
 | Scope | **`https://www.googleapis.com/auth/drive.appdata` only.** Ask for nothing else, so the tokens cannot reach the account's ordinary files. |
@@ -70,11 +70,11 @@ Do this once for client A and once for client B, signed in as the throwaway acco
 
    The reply's `access_token` is `TOKEN_A` (or `TOKEN_B`) below. Keep it in a shell variable, not in a file.
 
-If Google refuses step 1 or 3 (for example because it wants a PKCE `code_challenge`, which this hand form leaves out and which was **not checked**), use the sample for a desktop app in one of Google's client libraries, which that page recommends, and note that in the results. Any way of getting a token for each client with only the `drive.appdata` scope serves.
+If Google refuses step 1 or 3 (for example because it wants a [PKCE](../GLOSSARY.md#pkce) `code_challenge`, which this hand form leaves out and which was **not checked**), use the sample for a desktop app in one of Google's client libraries, which that page recommends, and note that in the results. Any way of getting a token for each client with only the `drive.appdata` scope serves.
 
 ## 4. The steps
 
-Run them in order. Record the **exact** HTTP status and the whole JSON body of every reply that is not a plain success. In the commands, `TOKEN_A`, `TOKEN_B`, `ID1`, `ID2` and so on are placeholders. Add `-i` to a `curl` to see the status line.
+Run them in order. Record the **exact** HTTP status and the whole [JSON](../GLOSSARY.md#json) body of every reply that is not a plain success. In the commands, `TOKEN_A`, `TOKEN_B`, `ID1`, `ID2` and so on are placeholders. Add `-i` to a `curl` to see the status line.
 
 "Predicted" is filled in only where a page read says it. **"Not stated" means no page read says what happens, and the result is what the test is for.**
 
@@ -134,7 +134,7 @@ curl -s -i -X POST -H "Authorization: Bearer TOKEN_A" -H "Content-Type: applicat
 
 ### 4.6 Two creates at the same moment
 
-Put the IDs one per line in a file `ids.txt`, then (a POSIX shell; both tokens in variables):
+Put the IDs one per line in a file `ids.txt`, then (a [POSIX](../GLOSSARY.md#posix) shell; both tokens in variables):
 
 ```
 while read ID; do

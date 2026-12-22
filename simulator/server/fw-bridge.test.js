@@ -9,6 +9,10 @@ const assert = require('node:assert');
 const { FwBridge, BridgeError, messageToLines, eventToMessage, SAFETY_LINES } = require('./fw-bridge');
 const { EventEmitter } = require('node:events');
 
+// Site codes: a site's place in hardware version 1's tES site list (TES_SITES), as the firmware reads it (np_hw_profiles.h).
+const TES_SITES = require('../../hardware/profiles/hw-v1.json').constants.find((e) => e.name === 'TES_SITES').value;
+const SITE = Object.fromEntries(TES_SITES.map((names, code) => [names[0], code]));
+
 // @verifies REQ-SIMFW-12
 test('a client string is never placed in a command line', () => {
   const hostile = [
@@ -39,13 +43,20 @@ test('a client string is never placed in a stimulation command line', () => {
     { type: 'MODULE_FAIL', kind: 'stim_pair', pair: 0, op: 'stim_dac_set\nquit', code: -17, times: 1 },
     { type: 'MODULE_FAIL', kind: 'stim_pair', pair: 0, op: 'socket_pwm_set', code: -17, times: 1 },   // another kind's op
     { type: 'MODULE_FAIL', kind: 'stim_pair', pair: '0\nquit', op: 'stim_dac_set', code: -17, times: 1 },
-    { type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: '5\nquit' } },
+    { type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: '5\nquit', sites: [SITE.F3, SITE.F4] } },
+    { type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5 } },                             // no sites
+    { type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5, sites: [SITE.F3] } },
+    { type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5, sites: ['3\nquit', SITE.F4] } },
     { type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { reading: { op: 'stim_read_current\nquit', value: 5 } } },
     { type: 'MODULE_CLEAR', kind: 'stim_pair', pair: 128 },
-    { type: 'FW_COMMAND', cmd: 'bes', pair: 0, waveform: 0, freq_mhz: 10000, amp_ua: '500\nquit' },
-    { type: 'FW_COMMAND', cmd: 'bes', pair: 0, waveform: 0, freq_mhz: 70000, amp_ua: 500 },
-    { type: 'FW_COMMAND', cmd: 'tdcs', pair: 0, current_ua: 1000, polarity: 0, ramp_s: 30 },          // area missing
-    { type: 'FW_COMMAND', cmd: 'tdcs', pair: 0, current_ua: 1.5, polarity: 0, ramp_s: 30, area_mcm2: 1 },
+    { type: 'FW_COMMAND', cmd: 'bes', sites: [SITE.F3, SITE.F4], waveform: 0, freq_mhz: 10000, amp_ua: '500\nquit' },
+    { type: 'FW_COMMAND', cmd: 'bes', sites: [SITE.F3, SITE.F4], waveform: 0, freq_mhz: 70000, amp_ua: 500 },
+    { type: 'FW_COMMAND', cmd: 'bes', sites: [SITE.F3, SITE.F4, SITE.Fz], waveform: 0, freq_mhz: 10000, amp_ua: 500 },
+    { type: 'FW_COMMAND', cmd: 'bes', sites: '3 5', waveform: 0, freq_mhz: 10000, amp_ua: 500 },
+    { type: 'FW_COMMAND', cmd: 'tdcs', anode: SITE.F3, cathode: SITE.F4, current_ua: 1000, ramp_s: 30 },          // area missing
+    { type: 'FW_COMMAND', cmd: 'tdcs', anode: SITE.F3, cathode: SITE.F4, current_ua: 1.5, ramp_s: 30, area_mcm2: 1 },
+    { type: 'FW_COMMAND', cmd: 'tdcs', anode: '3\nquit', cathode: SITE.F4, current_ua: 1000, ramp_s: 30, area_mcm2: 25000 },
+    { type: 'FW_COMMAND', cmd: 'tdcs', anode: SITE.F3, current_ua: 1000, ramp_s: 30, area_mcm2: 25000 },          // cathode missing
     { type: 'FW_COMMAND', cmd: 'stim_stop', channel: 'bes\nquit' },
     { type: 'FW_COMMAND', cmd: 'stim_stop', channel: 'vns' },
     { type: 'FW_COMMAND', cmd: 'advance', ms: -1 },
@@ -58,16 +69,18 @@ test('a client string is never placed in a stimulation command line', () => {
 
 // @verifies REQ-SIMFW-12
 test('a valid stimulation message becomes exactly one well-formed line', () => {
-  assert.deepStrictEqual(messageToLines({ type: 'MODULE_SET', kind: 'stim_pair', pair: 1, patch: { add: 5 } }), ['stim_add 1 5']);
+  assert.deepStrictEqual(messageToLines({ type: 'MODULE_SET', kind: 'stim_pair', pair: 1, patch: { add: 5, sites: [SITE.P3, SITE.P4] } }),
+    [`stim_add 1 ${SITE.P3} ${SITE.P4} 5`]);
   assert.deepStrictEqual(messageToLines({ type: 'MODULE_FAIL', kind: 'stim_pair', pair: 1, op: 'stim_dc_ramp', code: -17, times: 2 }),
     ['fail 1 stim_dc_ramp -17 2']);
   assert.deepStrictEqual(messageToLines({ type: 'MODULE_SET', kind: 'stim_pair', pair: 1, patch: { reading: { op: 'stim_read_current', value: 900 } } }),
     ['reading 1 stim_read_current 900']);
   assert.deepStrictEqual(messageToLines({ type: 'MODULE_CLEAR', kind: 'stim_pair', pair: 1 }), ['stim_clear 1']);
-  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'bes', pair: 0, waveform: 0, freq_mhz: 10000, amp_ua: 500 }),
-    ['bes 0 0 10000 500']);
-  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'tdcs', pair: 0, current_ua: 1000, polarity: 0, ramp_s: 30, area_mcm2: 25000 }),
-    ['tdcs 0 1000 0 30 25000']);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'bes', sites: [SITE.F3, SITE.F4], waveform: 0, freq_mhz: 10000, amp_ua: 500 }),
+    [`bes ${SITE.F3} ${SITE.F4} 0 10000 500`]);
+  // The order is the polarity: F4 named first is the anode (NP-FW-HUB-001 REQ-FWHUB-133), and the line keeps it.
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'tdcs', anode: SITE.F4, cathode: SITE.F3, current_ua: 1000, ramp_s: 30, area_mcm2: 25000 }),
+    [`tdcs ${SITE.F4} ${SITE.F3} 1000 30 25000`]);
   assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'stim_stop', channel: 'tdcs' }), ['stim_stop tdcs']);
   assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'advance', ms: 15000 }), ['advance 15000']);
   assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'sample', channel: 'bes' }), ['sample bes']);
@@ -423,8 +436,10 @@ test('end to end: a tDCS ramp runs the real driver and an over-delivery on one p
   const seen = [];
   bridge.on('message', (m) => seen.push(m));
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  for (const p of [0, 1]) bridge.handle({ type: 'MODULE_SET', kind: 'stim_pair', pair: p, patch: { add: 5 } });
-  bridge.handle({ type: 'FW_COMMAND', cmd: 'tdcs', pair: 0, current_ua: 1000, polarity: 0, ramp_s: 30, area_mcm2: 25000 });
+  for (const [p, sites] of [[0, [SITE.F3, SITE.F4]], [1, [SITE.P3, SITE.P4]]]) {
+    bridge.handle({ type: 'MODULE_SET', kind: 'stim_pair', pair: p, patch: { add: 5, sites } });
+  }
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'tdcs', anode: SITE.F3, cathode: SITE.F4, current_ua: 1000, ramp_s: 30, area_mcm2: 25000 });
   bridge.handle({ type: 'FW_COMMAND', cmd: 'advance', ms: 15000 });
   bridge.handle({ type: 'FW_COMMAND', cmd: 'sample', channel: 'tdcs' });
   bridge.handle({ type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { reading: { op: 'stim_read_current', value: 1900 } } });
@@ -587,14 +602,14 @@ test('end to end: through the bridge the safety MCU grants a BES line, then the 
   assert.strictEqual(seen.filter((m) => m.type === 'SAFETY_STATE').length, 0, 'no safety state before an attach');
   send({ type: 'FW_COMMAND', cmd: 'safety_attach', seed: 7, tier: 1, uid: 9, hw_version: 1 });
   send({ type: 'FW_COMMAND', cmd: 'safety_imp', channel: 2, ohm: 5000 });
-  send({ type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5 } });
+  send({ type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5, sites: [SITE.F3, SITE.F4] } });
   send({ type: 'FW_COMMAND', cmd: 'safety_run', ms: 1000, state: 3 });
   send({ type: 'FW_COMMAND', cmd: 'safety_sig', which: 'good' });
   send({ type: 'FW_COMMAND', cmd: 'safety_run', ms: 400, state: 3 });
   // the declarations come after the session has started: the session-start reset wipes an earlier one (np_sim_safety_tests.c)
   send({ type: 'FW_COMMAND', cmd: 'safety_wave', channel: 5, class: 2, phase_us: 20000 });
   send({ type: 'FW_COMMAND', cmd: 'safety_limits', channel: 5, area_mcm2: 1000 });
-  send({ type: 'FW_COMMAND', cmd: 'bes', pair: 0, waveform: 0, freq_mhz: 10000, amp_ua: 500 });
+  send({ type: 'FW_COMMAND', cmd: 'bes', sites: [SITE.F3, SITE.F4], waveform: 0, freq_mhz: 10000, amp_ua: 500 });
   send({ type: 'FW_COMMAND', cmd: 'safety_run', ms: 1000, state: 3 });
   await wait(300);
   const states = () => seen.filter((m) => m.type === 'SAFETY_STATE').map((m) => m.event);
@@ -623,11 +638,11 @@ test('end to end: the withhold report says the BES line is held for its undeclar
   const states = () => seen.filter((m) => m.type === 'SAFETY_STATE').map((m) => m.event);
   send({ type: 'FW_COMMAND', cmd: 'safety_attach', seed: 7, tier: 1, uid: 9, hw_version: 1 });
   send({ type: 'FW_COMMAND', cmd: 'safety_imp', channel: 2, ohm: 5000 });
-  send({ type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5 } });
+  send({ type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5, sites: [SITE.F3, SITE.F4] } });
   send({ type: 'FW_COMMAND', cmd: 'safety_run', ms: 1000, state: 3 });
   send({ type: 'FW_COMMAND', cmd: 'safety_sig', which: 'good' });
   send({ type: 'FW_COMMAND', cmd: 'safety_run', ms: 400, state: 3 });
-  send({ type: 'FW_COMMAND', cmd: 'bes', pair: 0, waveform: 0, freq_mhz: 10000, amp_ua: 500 });
+  send({ type: 'FW_COMMAND', cmd: 'bes', sites: [SITE.F3, SITE.F4], waveform: 0, freq_mhz: 10000, amp_ua: 500 });
   send({ type: 'FW_COMMAND', cmd: 'safety_run', ms: 1000, state: 3 });
   await wait(300);
   const held = states().pop();
@@ -1281,4 +1296,135 @@ test('end to end: after a session the hub\'s status reports each partition as a 
   }
   assert.strictEqual(parts.get('uhdr').files, 1, 'the session left one UHDR file');
   assert.ok(parts.get('shdr').shdr_bytes > 0, 'and bytes in the SHDR log');
+});
+
+// @verifies REQ-SIMFW-12 REQ-SIMFW-22#d
+test('a clock scenario is a whitelisted name and a rate the client gives; none has a figure of its own', () => {
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread', num: 9, den: 10 }), ['clock_scenario lsi_spread 9 10']);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'hub_drift', num: 1000050, den: 1000000 }), ['clock_scenario hub_drift 1000050 1000000']);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'clock_exact' }), ['clock_exact']);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'clock_status' }), ['clock_status']);
+  const hostile = [
+    { type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread' },                       // no figure: none is built in
+    { type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread', num: 9 },
+    { type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread', num: 0, den: 10 },      // a stopped clock is not a rate
+    { type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread', num: 9, den: 0 },
+    { type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread', num: 9.5, den: 10 },
+    { type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread', num: 4294967296, den: 1 },
+    { type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread\nquit', num: 9, den: 10 },
+    { type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'tim2_drift', num: 9, den: 10 },
+  ];
+  for (const m of hostile) assert.throws(() => messageToLines(m), BridgeError, JSON.stringify(m).slice(0, 80));
+});
+
+// @verifies REQ-SIMFW-12 REQ-SIMFW-21#j,m
+test('a save is asked for by command; the id goes as checked hex, a delete by index, and no command names a directory', () => {
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'save_id', id: 'bench-7' }), ['save_id 62656e63682d37']);
+  for (const cmd of ['save', 'save_as', 'save_incremental', 'save_status', 'saved_list']) {
+    assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd }), [cmd]);
+  }
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'saved_delete', index: 3 }), ['saved_delete 3']);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'save_id', id: 'x'.repeat(228) }), [`save_id ${'78'.repeat(228)}`]);
+  const hostile = [
+    { type: 'FW_COMMAND', cmd: 'save_id', id: '' },
+    { type: 'FW_COMMAND', cmd: 'save_id', id: 'x'.repeat(229) },                  // no room for it and the time in a file name
+    { type: 'FW_COMMAND', cmd: 'save_id', id: '../up' },
+    { type: 'FW_COMMAND', cmd: 'save_id', id: 'a/b' },
+    { type: 'FW_COMMAND', cmd: 'save_id', id: 'bench\nquit' },
+    { type: 'FW_COMMAND', cmd: 'save_id', id: 'café' },
+    { type: 'FW_COMMAND', cmd: 'save_id', id: 7 },
+    { type: 'FW_COMMAND', cmd: 'save_id' },
+    { type: 'FW_COMMAND', cmd: 'saved_delete', index: -1 },
+    { type: 'FW_COMMAND', cmd: 'saved_delete', index: 'notes.npsim' },          // a copy is named by its place in the listing, never by a name
+    { type: 'FW_COMMAND', cmd: 'saved_delete' },
+    { type: 'FW_COMMAND', cmd: 'save_dir', dir: '/tmp' },                         // there is no such command
+    { type: 'FW_COMMAND', cmd: 'save_retention', retention: '1d' },
+  ];
+  for (const m of hostile) assert.throws(() => messageToLines(m), BridgeError, JSON.stringify(m).slice(0, 80));
+});
+
+// @verifies REQ-SIMFW-12 REQ-SIMFW-21#j,q
+test('a save, a save as or a save incremental may give its file a name, which goes as checked hex; nothing else of the name is passed', () => {
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'save', name: 'ABC' }), ['save 414243']);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'save_as', name: 'XYZ-007' }), ['save_as 58595a2d303037']);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'save_incremental', name: 'Run.npsim' }), ['save_incremental 52756e2e6e7073696d']);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'save_as', name: 'x'.repeat(249) }), [`save_as ${'78'.repeat(249)}`]);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'save_as', name: `${'x'.repeat(249)}.npsim` }),
+    [`save_as ${'78'.repeat(249)}2e6e7073696d`], 'the extension a person types is not counted against the name');
+  const hostile = [
+    { type: 'FW_COMMAND', cmd: 'save', name: '' },
+    { type: 'FW_COMMAND', cmd: 'save_as', name: 'x'.repeat(250) },                // no room for it and the extension in a file name
+    { type: 'FW_COMMAND', cmd: 'save_as', name: '.hidden' },
+    { type: 'FW_COMMAND', cmd: 'save_as', name: '-dash' },
+    { type: 'FW_COMMAND', cmd: 'save_as', name: '.npsim' },
+    { type: 'FW_COMMAND', cmd: 'save_incremental', name: '../up' },
+    { type: 'FW_COMMAND', cmd: 'save_incremental', name: 'a/b' },
+    { type: 'FW_COMMAND', cmd: 'save_incremental', name: 'with space' },
+    { type: 'FW_COMMAND', cmd: 'save_incremental', name: 'run\nquit' },
+    { type: 'FW_COMMAND', cmd: 'save_incremental', name: 'café' },
+    { type: 'FW_COMMAND', cmd: 'save', name: 7 },
+    { type: 'FW_COMMAND', cmd: 'save', name: null },
+  ];
+  for (const m of hostile) assert.throws(() => messageToLines(m), BridgeError, JSON.stringify(m).slice(0, 80));
+});
+
+// @verifies REQ-SIMFW-21#p,q
+test('end to end: a save names its file, a save as and a save incremental count on from it, and the list marks the increment', { skip: !BIN }, async () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const { spawn } = require('node:child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'np-sim-save-'));
+  const spawnFn = (bin, args, opts) => spawn(bin, args, { ...opts, env: { ...process.env, NP_SIM_SAVE_DIR: dir } });
+  const bridge = new FwBridge({ bin: BIN, spawnFn }).start();
+  const seen = [];
+  bridge.on('message', (m) => seen.push(m.event));
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'save_id', id: 'bench-7' });
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'save', name: 'ABC' });
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'save_as' });
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'save_incremental' });
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'saved_list' });
+  await wait(400);
+  bridge.stop();
+  await wait(100);
+  const wrote = seen.filter((e) => e.ev === 'save_state' && e.code === 0 && e.wrote).map((e) => [e.cmd, e.wrote]);
+  assert.deepStrictEqual(wrote, [['save', 'ABC.npsim'], ['save_as', 'ABC-001.npsim'], ['save_incremental', 'ABC-002.npsim']]);
+  assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['ABC-001.npsim', 'ABC-002.npsim', 'ABC.npsim']);
+  const last = seen.filter((e) => e.ev === 'save_state').pop();
+  assert.deepStrictEqual([last.open_name, last.next_name], ['ABC-001.npsim', 'ABC-003.npsim'], 'the save as file stays open; the next default counts on');
+  const listed = seen.filter((e) => e.ev === 'saved_copy').map((e) => [e.name, e.incremental]);
+  assert.deepStrictEqual(listed, [['ABC-001.npsim', false], ['ABC-002.npsim', true], ['ABC.npsim', false]], 'the list marks the increment');
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+// @verifies REQ-SIMFW-21#j REQ-SIMFW-22#b
+test('end to end: a save by command writes a copy named by the id to the directory set at launch, and a scenario moves one clock', { skip: !BIN }, async () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const { spawn } = require('node:child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'np-sim-save-'));
+  const spawnFn = (bin, args, opts) => spawn(bin, args, { ...opts, env: { ...process.env, NP_SIM_SAVE_DIR: dir } });
+  const bridge = new FwBridge({ bin: BIN, spawnFn }).start();
+  const seen = [];
+  bridge.on('message', (m) => seen.push(m.event));
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'save_id', id: 'bench-7' });
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'save' });
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread', num: 9, den: 10 });
+  await wait(400);
+  bridge.stop();
+  await wait(100);
+  const saved = seen.filter((e) => e.ev === 'save_state' && e.cmd === 'save');
+  assert.strictEqual(saved.length, 1);
+  assert.strictEqual(saved[0].code, 0, 'the save was made');
+  const files = fs.readdirSync(dir);
+  assert.strictEqual(files.length, 1, 'one file in the directory set at launch');
+  assert.match(files[0], /^bench-7-\d{8}T\d{6}\.\d{3}Z\.npsim$/, 'named by the id and the time');
+  const clock = seen.find((e) => e.ev === 'clock_state' && e.cmd === 'clock_scenario');
+  const lsi = clock.domains.find((d) => d.name === 'lsi');
+  assert.deepStrictEqual([lsi.scenario, lsi.num, lsi.den, lsi.exact], ['lsi_spread', 9, 10, false], 'the LSI runs at the rate given');
+  assert.ok(clock.domains.filter((d) => d.name !== 'lsi').every((d) => d.exact), 'and every other clock is exact');
+  fs.rmSync(dir, { recursive: true, force: true });
 });

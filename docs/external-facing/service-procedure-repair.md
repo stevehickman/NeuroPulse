@@ -1,42 +1,51 @@
 # Procedures: repair (tier B)
 
-**Status:** DRAFT, written on 2026-12-09 from the service network design and the documents named below, and **not yet reviewed by the service owner** (the principal, CEO). No partner has run it and no helmet hardware is committed, so every step describes the design, not a tested procedure. Where a figure, a tool or an acceptance limit is not defined anywhere, this document says so and sends the helmet on; it never supplies one. Until the service owner issues it, the *interim* routing in the tier document still applies.
+**Status:** DRAFT, written on 2026-12-09 from the service network design and the documents named below, and **not yet reviewed by the service owner** ([the principal](../GLOSSARY.md#the-principal), CEO). No partner has run it and no helmet hardware is committed, so every step describes the design, not a tested procedure. Where a figure, a tool or an acceptance limit is not defined anywhere, this document says so and sends the helmet on; it never supplies one. Until the service owner issues it, the *interim* routing in the tier document still applies.
 
 **For:** electronics repair technicians after tier B training (6 hours, then a 2-hour practical each year). Read `service-tier-b-electronics-repair.md` and `service-network-overview.md` first.
 
-**Rules that hold for every procedure here.** Work on an ESD-safe surface. Never read, copy, decrypt or ask for a person's data, backup, recovery code or passphrase. Never bypass a safety check, a placement check or a signature check. Never change or write the helmet's tier identity. Never force a part. **You do not tell a person a helmet is safe to use:** you report what you did and what you saw, and a helmet you cannot bring to a clean result goes to the Depot.
+**Rules that hold for every procedure here.** Work on an ESD-safe surface. Never read, copy, decrypt or ask for a person's data, backup, recovery code or passphrase. Never bypass a safety check, a placement check or a signature check. Never change or write the helmet's [tier identity](../GLOSSARY.md#tier-identity). Never force a part. **Use the person's own app only on their say-so and in their hands:** they open and unlock it, you look at the module and connection screens and nothing else, and you never ask for their passcode, recovery code or backup. No document yet says which app a technician uses to read a helmet's module report (`OI-SVC-09` review). **A person who tells you someone was hurt or felt unwell:** write nothing about it beyond the serial number, send the helmet to the Depot and report it to [NeurOne](../GLOSSARY.md#neurone) on the same business day, for a Home ([T1](../GLOSSARY.md#t1)) or a Pro ([T2](../GLOSSARY.md#t2)) unit alike, and do not give the helmet back to the person (`service-network-overview.md` rule 5). **You do not tell a person a helmet is safe to use:** you report what you did and what you saw, and a helmet you cannot bring to a clean result goes to the Depot.
 
 ## R1. Zone module replacement
 
-*Source: `zone-module-placement-guide.md`, `docs/reference/durability-maintenance.md` §7.1.*
+*Source: `zone-module-placement-guide.md`, `NP-HEX-ZM-001` §5.4a and §5.5 (the cluster clamp and the open-bowl swap). `docs/reference/durability-maintenance.md` §7.1 describes a per-module eject lever and a plug-in connector that the current design no longer has, so it is not used here.*
 
 1. Ask for the module's position and type, in the person's words, and what the app says (Setup, Zone Modules: sockets filled, and whether a seated module could not be identified).
-2. **Re-seat first.** Remove the module (the eject lever frees it with light force; a module that does not free without effort stops here: do not pry), look at the connector and the gasket for dirt or damage, and seat it again. A module fits **one way round**: if it will not seat, turn it, never push.
+2. **Re-seat first.** Open the helmet's bowls (the four corner latches): the cluster clamps are reached only that way, and no session can run while they are open. Release the module's cluster clamp. This loosens the whole cluster (three to seven modules), and each module lifts on its own spring; lift out the one you want. **A module that does not come free once the clamp is released stops here: do not pry, and send it to the Depot.** Look at the module's contact pads and its gasket for dirt or damage, and seat it again. A module fits **one way round**: if it will not seat, turn it, never push.
 3. Close the module's cluster clamp. A module counts as seated only when its cluster's clamp is closed.
 4. Wait for the app to report the module **identified**. If it is, go to step 7.
-5. **Swap in a module of the same type** (the type is the raised mark on its outward face: one bar base, two bars electrode, open U 1064 nm, closed square 1170 nm Pro only). Seat it as above.
-6. If the replacement is identified and the original is not, the original is faulty: tag it and keep it for NeurOne's findings report. If neither is identified in this socket, **stop: the fault is in the helmet, not the module.** Send it to the Depot.
-7. **Check:** the app lists the module as identified, the sockets-filled count is right, and the placement check passes for a protocol the person owns (a blocked start that names a module you did not touch is not your fault; a blocked start that names this module is).
-8. Do not run a session to prove it. Report the result.
+5. **Swap in a module of the same type**, as the person's protocol or the app names it. (The raised type marks, one bar base, two bars electrode, open U 1064 nm, closed square 1170 nm Pro only, are **designed and not built or in tooling** (`zone-module-placement-guide.md`), so do not rely on them; if you cannot tell the type, stop and send the helmet to the Depot.) Seat it as above. A replacement module comes **only from NeurOne, through the Depot**, in the same type as the one removed (the service owner, 2026-12-10). Whether the helmet accepts one it has not met is not defined.
+6. If the replacement is identified and the original is not, the original is faulty: tag it with the helmet's serial number and **send it to NeurOne, unless NeurOne instructs otherwise** (a replaced field-replaceable part always goes to NeurOne, ruled 2026-12-22, `OI-SVC-04`). If neither is identified in this socket, **stop: the fault is not shown to be in the module.** Send it to the Depot.
+7. **Check:** the app lists the module as identified and the sockets-filled count is right. **Do not start a protocol to test the placement check:** a start that is not blocked delivers stimulation. Tell the person that the helmet checks placement itself when they start a protocol, and that a blocked start naming this module should come back to you. (How a technician can see the placement check without starting a protocol is not defined: `OI-SVC-09` review.)
+8. Report what you did and saw. Do not say the helmet is safe to use.
 
-**Stop and send to the Depot:** a connector or gasket that is damaged, a socket that does not accept any module, a module that is cracked or whose lens is damaged, or any unit that is Pro (T2) and not a plain re-seat.
+**Stop and send to the Depot:** contact pads or a gasket that are damaged, a gasket that is torn, cut, flattened or lifting, a socket that does not accept any module, a module that is cracked or whose lens is damaged, a module that does not come free once its clamp is released, or **any Pro (T2) unit** (`service-tier-b-electronics-repair.md` and the intake procedure route every Pro unit to the Depot, so a Pro unit should not reach you).
 
-**Not defined yet:** extraction force limits, the gasket check beyond looking at it, and the replacement part numbers.
+**Decided by the service owner (2026-12-10):**
+- **No release or extraction force is stated.** The earlier per-module lever and its force limit were retired with that design. The rule is *release the clamp, lift the module, and stop without prying if it does not come free*.
+- **A gasket is judged by looking only.** The gasket is moulded onto the module and is not a separate part, so a worn gasket means a new module. You do not measure it and you never clear a gasket as good: any tear, cut, embedded debris, flattening or lifted edge sends the helmet to the Depot.
+- **Replacement modules come from NeurOne through the Depot only**, in the same type as the one removed.
+
+**Not defined yet:** the replacement part numbers. None exists until the module tooling is committed. Ask NeurOne.
+
+The module's connection to the helmet is a set of spring contact pads, not a connector, and its cycle rating has not yet been tested.
 
 ## R2. Recovery after a failed firmware update (USB recovery, "DFU")
 
 *Source: `docs/np_fw_hub_001.md` §2.5, `CLAUDE.md` §23.*
 
-**Read this first.** The recovery path accepts **only a signed firmware image from NeurOne**. Before any byte is written to a firmware bank it checks the image's signature and a version floor, and it refuses an older version than the helmet allows. The recovery path is not encrypted by a recorded exception, which is why it carries nothing else. **Today the device build refuses every recovery image** until its authenticated floor store is built, so this procedure cannot succeed on a real helmet yet; follow it as far as step 3 and route the helmet to the Depot.
+**Read this first.** The recovery path accepts **only a signed firmware image from NeurOne**. Before any byte is written to a firmware bank it checks the image's signature and a version floor, and it refuses an older version than the helmet allows. The recovery path is the one recorded exception to encrypted transfer (`CLAUDE.md` §23), granted on condition that it carries nothing but a signed firmware image. **This procedure cannot be run on a real helmet today, and you do not run it.** The device build refuses every recovery image until its authenticated floor store has its key (the [RPMB](../GLOSSARY.md#rpmb) key source, `OI-PRIV-32`), and **no recovery tool, no way to put a helmet that still starts into recovery, and no indication of recovery exist yet** (`OI-SVC-02`, ruled 2026-12-22). Recovery is reachable only when no firmware bank verifies. **Send the helmet to the Depot.**
 
-1. Confirm the failure from what the person saw (the helmet does not start up after an update, or an update will not finish). Do not try it with your own equipment.
-2. Get the recovery software and the image **only from NeurOne**. Never use an image from anywhere else, an edited image or an unsigned one.
-3. Connect the helmet by USB-C and start the recovery software. If the helmet is refused, or the software reports a signature or version failure, **stop**. Do not try another image and do not try an older one.
-4. If it is accepted, leave it undisturbed until the software reports done, then let the helmet start.
+When NeurOne issues the recovery tool ([USB DFU](../GLOSSARY.md#dfu) 1.1, download only, signed image only), the steps will be:
+
+1. Confirm the failure from what the person saw: the helmet does not start up after an update. Do not try it with your own equipment.
+2. Get the recovery tool and the image **only from NeurOne**. Never use an image from anywhere else, an edited image or an unsigned one.
+3. Connect the helmet by [USB-C](../GLOSSARY.md#usb-c) and start the tool. If the helmet is refused, or the tool reports a signature or version failure, **stop**. Do not try another image and do not try an older one.
+4. If it is accepted, leave it undisturbed until the tool reports done, then let the helmet start.
 5. **Check:** the helmet starts, the app connects, and the firmware version it reports is the one you loaded.
 6. If it does not start, or the version is not what you loaded, send it to the Depot.
 
-**Not defined yet:** the name and commands of the recovery software, what the helmet shows during recovery, and how long it takes. Ask NeurOne.
+**Not defined yet:** the tool's name, its commands and its distribution, what the helmet shows during recovery, and how long recovery takes. NeurOne states none of these until they are built and measured. Ask NeurOne.
 
 ## R3. Storage (eMMC) recovery
 
@@ -46,24 +55,26 @@
 
 1. Say so to the person first, plainly, and ask whether they have their own backup and recovery code. **Do not ask to see either.** If they have neither, tell them the data cannot be recovered by anyone; the swap can still go ahead if they agree.
 2. Confirm the fault from the helmet's own report. Do not read the chip to check it.
-3. Replace the storage chip using the eMMC adapter. **Not defined yet:** which unit carries the chip, how to reach it without exposing other parts, and how the new chip receives its firmware and partitions. Until NeurOne issues this, **send the helmet to the Depot.**
-4. Never image, copy or keep the old chip's contents. Return the old chip to the person or destroy it as NeurOne directs.
-5. After the swap the helmet is an empty install for the person: they restore from their own backup in the app.
+3. **Do not replace the storage chip. Send the helmet to the Depot.** A replacement chip has to be provisioned at a NeurOne fixture, and only the Depot has one, so a chip swapped in a shop would leave a helmet that refuses every firmware image. (NeurOne ruled this on 2026-12-20, `OI-SVC-03`.) How the Depot reaches the chip and what it provisions are not yet defined; they are not yours to do. The helmet's rollback floor is kept in the chip's protected area (`np_fw_hub_001.md` §2.5), and no one may reset it (`OI-SVC-09` review).
+4. Never image, copy or keep the old chip's contents, and do not remove the chip: the Depot takes it, and it is never returned to the person or kept.
+5. After the Depot's swap the helmet is an empty install for the person: they restore from their own backup in the app. The helmet's [warranty registration](../GLOSSARY.md#warranty-registration) is intended to continue across the swap; this is ruled but not built, so tell the person the Depot will confirm it.
 
-## R4. Impact inspection
+## R4. Impact: record and route
 
 *Source: `service-tier-b-electronics-repair.md`, `docs/reference/durability-maintenance.md` §7.2.*
 
-An inspection by you **routes the helmet. It does not clear it for use.**
+**You do not inspect a knocked helmet for clearance, and you never clear it for use.** Some impact damage cannot be seen from outside (the shielding, the goggle interlock, the sensors), and no test for it exists yet, so a look cannot support a return. You record and route (ruled 2026-12-22, `OI-SVC-04`).
 
-1. Ask what happened and when (equipment only: dropped from where, onto what, whether it was worn at the time need not be said).
-2. Look, without opening anything beyond what the issued checklist allows, at: the shell and the lens rims for cracks, the lenses for scratches and chips, every module for seating, the hub and its ports, the cables and their strain relief at both ends, and the cases.
-3. Power the helmet on only if nothing is cracked, loose or open. Check the app connects and reports no fault. Do not run a session.
-4. Write what you saw in plain words, with the serial number.
-5. **Send to the Depot** a cracked shell or lens, a loose or unseatable module, a damaged hub port, or any fault the helmet reports. Otherwise report "no visible damage and no reported fault" and return it with that wording, **not** "safe".
+1. Ask what happened and when, about the equipment only: dropped from where, onto what. **Do not ask whether it was being worn or whether anyone was hurt**; if the person says someone was hurt or felt unwell, follow the rule at the top of this document.
+2. Look at the outside only, and open nothing that is not tool-free by design (a module by its eject lever, an [accessory port](../GLOSSARY.md#accessory-port) cover, the [snap-on shade](../GLOSSARY.md#shade-system), the hub fan's quarter-turn fastener). Note every crack, chip, tear, gap, loose part or exposed part, in plain words. There is no cosmetic class: any such mark is recorded. **Do not power the helmet on to test it, and take no measurement.**
+3. Write what you saw, with the serial number.
+4. **Send to NeurOne only what is actually broken.** A damaged module, lens, cable or other detachable part is sent **alone**, not the helmet. A cracked shell, a damaged hub port or any broken part that does not detach sends the helmet. **A field-replaceable part you replace is sent to NeurOne too, unless NeurOne instructs otherwise.** **A consumable is a detachable part, but a replaced consumable is not returned to NeurOne unless a manufacturing defect is suspected** (ruled 2026-12-22; how a suspected defect is reported and shipped is not defined yet). **A Pro (T2) unit with any reported impact goes to the Depot, unseen.** (How this meets the rule to send only the broken part is not decided yet, `OI-SVC-04`.)
+5. If nothing is visibly broken, **the rest of the inspection, including power-up and diagnostics, still has to be run** (ruled 2026-12-22, `OI-SVC-04`). **Who runs it, what the diagnostics are and what passes are not defined yet, so do not power the helmet on yourself.** Say "no visible damage" with **not** "safe". Tell the person you cannot see inside the helmet and that this is not a clearance to use it. Ask NeurOne what to do with the helmet.
 
-**Not defined yet:** the checklist, any pass or fail limit, and what may be opened.
+**A detachable part is one that is user-swappable (a module, for example), optional, or connected through an interface such as [USB](../GLOSSARY.md#usb)** (ruled 2026-12-22, `OI-SVC-04`).
+
+**Not defined yet:** who runs the rest of the inspection on a knocked helmet with nothing visibly broken, its diagnostics and what passes; how a suspected manufacturing defect is reported; and how a Pro unit is handled.
 
 ## Records
 
-Date, serial, task, parts replaced, and any deviation. Nothing about the person's health, sessions or data. Repair findings (failure modes) go to NeurOne on its regular cycle. A safety-relevant finding on a Pro (T2) unit goes to NeurOne within two business days.
+Date, serial, task, parts replaced, and any deviation. Nothing about the person's health, sessions or data. Repair findings (failure modes) go to NeurOne on its regular cycle. A safety-relevant finding on a Home (T1) or a Pro (T2) unit, or a report that someone was hurt, goes to NeurOne support on the same business day, separately from the helmet, and the helmet is not given back to the person.

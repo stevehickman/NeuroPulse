@@ -4,9 +4,9 @@
 
 **Document:** NP-BIB-EMF-001
 
-**Revision:** 7
+**Revision:** 9
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** ACTIVE — literature review and claim-substantiation record; asserts no measurement
 
@@ -16,7 +16,7 @@
 
 **Approved By:** Pending — principal review required (§7 recommendations)
 
-**References:** CLAUDE.md §1, §4.3, §4.2; `docs/reference/hardware-detail.md` §4.3; `NP-HEX-ZM-001` §5.2, §5.3, §5.3.1; `NP-DRV-SHELL-002` §9.1–§9.6; `NP-HELMET-GEOM-001` §2, §3.2; `NP-ENV-OPRANGE-001` §2; `NP-THERM-COOL-001` §6.2; `NP-HW-EEGNET-001` §5.4; `NP-PWR-THERM-001` §11–§12; `NP-THERM-SINK-001` `RISK-SINK-03`, `OI-SINK-07`; `NP-THERM-COOL-001` §2, §6.3; `NP-DT-001` `DI-PERF-22`, `DI-REG-05`; `docs/reference/competitive-position.md`; `docs/reference/regulatory-strategy.md`; **`NP-EMC-CAV-001`**; WHO EHC 238; ICNIRP 2010; IEC 60601-1-2; IEC 61000-4-8; FTC Health Products Compliance Guidance
+**References:** [CLAUDE.md](../CLAUDE.md) §1, §4.3, §4.2; [`docs/reference/hardware-detail.md`](reference/hardware-detail.md) §4.3; [`NP-HEX-ZM-001`](np_hex_zm_001.md) §5.2, §5.3, §5.3.1; [`NP-DRV-SHELL-002`](np_drv_shell_002.md) §9.1–§9.6; [`NP-HELMET-GEOM-001`](np_helmet_geom_001.md) §2, §3.2; [`NP-ENV-OPRANGE-001`](np_env_oprange_001.md) §2; [`NP-THERM-COOL-001`](np_therm_cool_001.md) §6.2; [`NP-HW-EEGNET-001`](np_hw_eegnet_001.md) §5.4; [`NP-PWR-THERM-001`](np_pwr_therm_001.md) §11–§12; [`NP-THERM-SINK-001`](np_therm_sink_001.md) `RISK-SINK-03`, `OI-SINK-07`; [`NP-THERM-COOL-001`](np_therm_cool_001.md) §2, §6.3; [`NP-DT-001`](np_dt_001.md) `DI-PERF-22`, `DI-REG-05`; [`docs/reference/competitive-position.md`](reference/competitive-position.md); [`docs/reference/regulatory-strategy.md`](reference/regulatory-strategy.md); **[`NP-EMC-CAV-001`](np_emc_cav_001.md)**; [WHO EHC 238](https://www.who.int/publications/i/item/9789241572385); [ICNIRP 2010](https://www.icnirp.org/cms/upload/publications/ICNIRPLFgdl.pdf); [IEC 60601-1-2](https://webstore.iec.ch/en/publication/67554); [IEC 61000-4-8](https://webstore.iec.ch/en/publication/4229); FTC [Health Products Compliance Guidance](https://www.ftc.gov/business-guidance/resources/health-products-compliance-guidance)
 
 **Related Issues:** OI-BIBEMF-01…10; EMF-1; EMF-3; RISK-20; OI-THCOOL-04; OI-THCOOL-06; OI-THCOOL-15; OI-PWRTH-05; OI-SINK-01; OI-SINK-07
 
@@ -28,20 +28,20 @@
 
 ## 1. Why this document exists
 
-CLAUDE.md §1 lists *"5-layer EMF shielding + active Helmholtz cancellation (only consumer brain
+CLAUDE.md §1 lists *"5-layer [EMF](GLOSSARY.md#emf) shielding + active [Helmholtz cancellation](GLOSSARY.md#helmholtz-cancellation) (only consumer brain
 wearable with measured shielding)"* as a founding design principle, and `NP-PWR-BUDGET-001` §484 calls
 the shielding **"the product's primary technical claim."** Until this document, that claim had **no
 evidence record anywhere in the document set**:
 
 - `docs/reference/clinical.md` — zero mentions of EMF, shielding or electromagnetic. The evidence
   bibliography carries nothing.
-- `docs/reference/regulatory-strategy.md` — zero mentions. No FTC substantiation plan, and
-  **IEC 60601-1-2 is absent from its required-standards list** (§8), though `NP-REG-CVNS-001` §192
-  names it for the cervical VNS accessory.
+- `docs/reference/regulatory-strategy.md` — zero mentions. No [FTC](GLOSSARY.md#ftc) substantiation plan, and
+  **[IEC 60601-1-2](GLOSSARY.md#iec-60601-1-2) is absent from its required-standards list** (§8), though `NP-REG-CVNS-001` §192
+  names it for the [cervical VNS](GLOSSARY.md#tcvns) accessory.
 - `docs/reference/marketing-notes.md` — zero mentions, while `competitive-position.md` §176 carries a
   published-copy line asserting the claim.
-- `docs/np_cost_001.md` — **no BOM line for the stack at all**: no mu-metal, palladium, absorber,
-  fluxgate or Helmholtz entry.
+- `docs/np_cost_001.md` — **no [BOM](GLOSSARY.md#bom) line for the stack at all**: no [mu-metal](GLOSSARY.md#mu-metal), palladium, absorber,
+  [fluxgate](GLOSSARY.md#fluxgate-magnetometer) or Helmholtz entry.
 
 A claim that is the product's primary differentiator, cited in shipping marketing copy, with no
 bibliography, no substantiation plan and no cost line, is a gap of the same shape as `OI-DOC-01`.
@@ -49,7 +49,7 @@ This document closes the bibliography half. It does **not** close `EMF-1` — no
 none is asserted here.
 
 > **Scope boundary, stated once.** Everything below concerns whether shielding changes *outcomes* or
-> *signal quality*. Nothing here bears on whether the stack meets its dB targets — that is `EMF-1`,
+> *signal quality*. Nothing here bears on whether the stack meets its [dB](GLOSSARY.md#db) targets — that is `EMF-1`,
 > `EMF-3`, `RISK-20` and `OI-THCOOL-06`, all open, all bench items, none of which literature can
 > discharge.
 >
@@ -79,10 +79,10 @@ unsubstantiated health claim.
 | # | Claim form | Example wording | Evidence status |
 |---|---|---|---|
 | **C1** | **Performance** — the enclosure attenuates N dB | *"35–45 dB ELF magnetic, 40–60 dB RF"* | Supportable by bench measurement. **Not yet measured** (`EMF-1`). Literature is irrelevant to it. |
-| **C2** | **Signal quality** — shielding improves EEG recording | implied by the DRL bond and the §4.3 architecture | **Well supported for the electric/RF layers.** Not supported for the ELF-magnetic layer. §3. |
+| **C2** | **Signal quality** — shielding improves [EEG](GLOSSARY.md#eeg) recording | implied by the [DRL](GLOSSARY.md#drl) bond and the §4.3 architecture | **Well supported for the electric/RF layers.** Not supported for the ELF-magnetic layer. §3. |
 | **C3** | **Outcome / protection** — shielding makes therapy work better, or protects the wearer from ambient EMF | not currently written anywhere | **No supporting evidence on any modality. The directly adjacent literature is strongly negative.** §5, §6. |
 
-**C1 and C2 are the claims NeurOne can make. C3 is the one that must never be made.** §6 records why
+**C1 and C2 are the claims [NeurOne](GLOSSARY.md#neurone) can make. C3 is the one that must never be made.** §6 records why
 that is a legal exposure and not only a scientific one.
 
 ---
@@ -90,18 +90,18 @@ that is a legal exposure and not only a scientific one.
 ## 3. EEG and conductive shielding — the one place the literature supports us
 
 Shielded recording environments are standard clinical neurophysiology practice, and the documented
-aggressor is **mains capacitive coupling**: 50/60 Hz from power lines, fluorescent and LED lighting,
+aggressor is **mains capacitive coupling**: 50/60 Hz from power lines, fluorescent and [LED](GLOSSARY.md#led) lighting,
 and emissions from nearby electronics. Higher-order harmonics survive notch filtering and can saturate
-the ADC.
+the [ADC](GLOSSARY.md#adc).
 
 | Finding | Source |
 |---|---|
 | Faraday-cage recording room + metal circuit enclosure + common-mode guarding are the efficient methods for reducing EEG electromagnetic interference | Usakli 2010, *Improvement of EEG Signal Acquisition: An Electrical Aspect for State of the Art of Front End*, Comput Intell Neurosci — PMC2817545 |
-| Clinical EEG is recorded in shielded rooms; a Faraday cage is the principal fixture, to eliminate interfering **electric** fields | Springer, *Technical Requirements for Electroencephalography in the Operating Area* |
+| Clinical EEG is recorded in shielded rooms; a [Faraday cage](GLOSSARY.md#faraday-cage) is [the principal](GLOSSARY.md#the-principal) fixture, to eliminate interfering **electric** fields | Springer, *Technical Requirements for Electroencephalography in the Operating Area* |
 | Faraday cages cannot block static or slowly varying magnetic fields | ibid.; standard shielding theory |
 | Consumer/research dry-EEG precedent: Wearable Sensing DSI-24 and DSI-VR300 ship a Faraday cage plus common-mode follower, marketed as "active/passive shielding technology" | *Evaluation of consumer-grade wireless EEG systems for BCI applications*, PMC11502727 |
 
-**Consequence for our architecture.** Layers 1 (CFRP), 3 (Pd-polyester), 5 (port filters) and the
+**Consequence for our architecture.** Layers 1 ([CFRP](GLOSSARY.md#cfrp)), 3 (Pd-polyester), 5 (port filters) and the
 shell→DRL bond are doing work the literature recognises. This is the defensible technical core of the
 claim, and it should be the claim.
 
@@ -117,7 +117,7 @@ word "measured" is separately unearned until `EMF-1` runs. **`OI-BIBEMF-01`.**
 
 ### 4.1 Mu-metal is MEG technology
 
-Multi-layer mu-metal enclosures exist for **magnetoencephalography**, which measures magnetic fields
+Multi-layer mu-metal enclosures exist for **[magnetoencephalography](GLOSSARY.md#meg)**, which measures magnetic fields
 directly. OPM-MEG requires residual fields **< 1 nT** and gradients **< 1 nT/m**, and operates within a
 ± 5 nT dynamic range around a zero-field resonance.
 
@@ -132,9 +132,9 @@ directly. OPM-MEG requires residual fields **< 1 nT** and gradients **< 1 nT/m**
 
 | Quantity | Value | Source |
 |---|---|---|
-| Residential ELF magnetic field, average | **0.07 µT** (Europe) · **0.11 µT** (North America) | WHO EHC 238; WHO Fact Sheet 322 (2007) |
+| Residential ELF magnetic field, average | **0.07 µT** (Europe) · **0.11 µT** (North America) | [WHO EHC 238](GLOSSARY.md#who-ehc-238); [WHO](GLOSSARY.md#who) Fact Sheet 322 (2007) |
 | Urban outdoor public areas | 0.05–0.2 µT | WHO Fact Sheet 322 |
-| ICNIRP general-public reference level | **100 µT** | ICNIRP 2010 |
+| [ICNIRP](GLOSSARY.md#icnirp) general-public reference level | **100 µT** | [ICNIRP 2010](GLOSSARY.md#icnirp-2010) |
 | IARC 2B classification threshold (childhood leukaemia epidemiology) | time-averaged > 0.3–0.4 µT | WHO/IARC 2002 |
 | Exposure at which alpha changes are *reported* | **± 200 µT** pulsed | Cook et al. 2008, *Changes in human EEG alpha activity following exposure to two different pulsed magnetic field sequences*, Bioelectromagnetics — PMID 18663700 |
 | Exposure at which alpha modulation was **not** found | **1,800 µT**, 60 Hz | *Human exposure to a 60 Hz, 1800 µT magnetic field: a neuro-behavioral study* |
@@ -175,8 +175,8 @@ conductive shielding does not extend to it. It should be checked by EE before it
 
 ### 5.1 PBM (transcranial, intranasal, 1064 nm, 1170 nm deep)
 
-No published work was found on ambient EMF affecting photobiomodulation outcomes, and no mechanism is
-plausible: tPBM acts through NIR absorption at cytochrome c oxidase, with downstream ATP, ROS and NO
+No published work was found on ambient EMF affecting [photobiomodulation](GLOSSARY.md#pbm) outcomes, and no mechanism is
+plausible: [tPBM](GLOSSARY.md#tpbm) acts through [NIR](GLOSSARY.md#nir) absorption at [cytochrome c oxidase](GLOSSARY.md#cytochrome-c-oxidase), with downstream [ATP](GLOSSARY.md#atp), ROS and NO
 modulation (*Transcranial photobiomodulation: an emerging therapeutic method to enhance brain
 bioenergetics*, Nat Neuropsychopharmacology 2024). A 0.1 µT ELF field has no coupling to that pathway.
 
@@ -188,10 +188,10 @@ recording — `NP-DRV-SHELL-002` §9.6's finding, reached independently by the f
 
 ### 5.2 BES/tACS, tDCS, HD-tDCS, VNS, cervical VNS
 
-No literature on ambient EMF altering electrical-stimulation outcomes. The published EMI work is again
+No literature on ambient EMF altering electrical-stimulation outcomes. The published [EMI](GLOSSARY.md#emi) work is again
 about the **device as aggressor**, and its remedies are ours:
 
-- Combined tACS–rTMS interference is mitigated by **twisted lead geometry (20.06% reduction)** and
+- Combined [tACS](GLOSSARY.md#tacs)–[rTMS](GLOSSARY.md#rtms) interference is mitigated by **twisted lead geometry (20.06% reduction)** and
   **orthogonal coil alignment (up to 91.92% suppression)** — geometry and routing, not enclosure
   shielding (IOP, *Electromagnetic interference suppression in combined tACS-rTMS therapy*, 2025).
 - tACS artifacts in EEG/MEG arise from the stimulation current itself and spectrally overlap the
@@ -202,10 +202,10 @@ the therapeutic band cannot be filtered off the bus.
 
 ### 5.3 TMS
 
-Shielding is irrelevant to TMS efficacy — the coil delivers 0.1–0.5 T (`SPEC-TMS-01…05`), seven orders
+Shielding is irrelevant to [TMS](GLOSSARY.md#tms) efficacy — the coil delivers 0.1–0.5 T (`SPEC-TMS-01…05`), seven orders
 of magnitude above ambient. Note the **claim** consequence already recorded as `OI-PWRTH-05`: §4.2's
 interlock gates Helmholtz cancellation off 55 ms per pulse, so the active half is off for 55% of a
-10 Hz train, continuously above 18.2 Hz, and for the whole of every 50 Hz iTBS burst.
+10 Hz train, continuously above 18.2 Hz, and for the whole of every 50 Hz [iTBS](GLOSSARY.md#itbs) burst.
 
 ### 5.4 Neural audio entrainment · visual stimulation
 
@@ -244,7 +244,7 @@ fields (IEI-EMF), where the evidence is consistent and unfavourable.
 - [Health Products Compliance Guidance](https://www.ftc.gov/business-guidance/resources/health-products-compliance-guidance) (2022) sets the substantiation standard.
 
 The DTC neurotechnology literature separately flags consumer EEG as the segment that has *largely
-escaped scholarly and regulatory critique* while relying on neurofeedback evidence (Wexler & Thibault,
+escaped scholarly and regulatory critique* while relying on [neurofeedback](GLOSSARY.md#neurofeedback) evidence (Wexler & Thibault,
 *J Cogn Enhanc* 2019; Coates McCall et al., *Neuron* 2019).
 
 > **Binding conclusion.** A dB attenuation figure is a product-performance claim and is defensible once
@@ -264,7 +264,7 @@ escaped scholarly and regulatory critique* while relying on neurofeedback eviden
 ### 7.0 The audit cannot be completed, and that is the first finding
 
 **`docs/np_cost_001.md` contains no BOM line for any part of the shielding stack** — no mu-metal, no
-palladium, no absorber foam, no port filters, no fluxgates, no Helmholtz coils. A repo-wide search of
+palladium, no absorber foam, no port filters, no fluxgates, no [Helmholtz coils](GLOSSARY.md#helmholtz-coil). A repo-wide search of
 the cost model returns nothing on any of them.
 
 The only shielding figure anywhere in the cost record is `durability-maintenance.md` §30's **+$6/headset
@@ -273,8 +273,8 @@ of the stack.
 
 > **So for four of the five passive layers and the entire active subsystem, the cost side of
 > "cost must be justified by value" is unknown.** CLAUDE.md §2.1 already warns that every cost figure
-> is a floor excluding term **U**; the shielding stack is a *second* uncosted term, and unlike U it is
-> not flagged anywhere. Against four gross-margin-negative T1 configurations this is the single most
+> is a floor excluding [term **U**](GLOSSARY.md#term-u); the shielding stack is a *second* uncosted term, and unlike U it is
+> not flagged anywhere. Against four gross-margin-negative [T1](GLOSSARY.md#t1) configurations this is the single most
 > actionable gap in this document. **`OI-BIBEMF-07`, and it gates the honest version of this audit.**
 
 ### 7.1 Verdict table
@@ -284,8 +284,8 @@ of the stack.
 | **L1** CFRP outer, 30–50 dB RF | structural shell + RF | §3 supports RF for EEG | **none attributable** — it is the chassis | **Keep.** No shielding-attributable cost to justify |
 | **L2** mu-metal 0.2 mm, 15–25 dB ELF | ambient ELF magnetic | **§4 — not supported** for EEG or any modality | thermally ~0; architecturally high | **Keep, on other grounds.** §7.2 — its stated rationale is the wrong one |
 | **L3** Pd-polyester, 40–60 dB RF | RF + permanent claim | §3 supports RF for EEG | layer uncosted; **+$6 Pd premium** | **Keep the layer. Challenge the premium** — §7.4 |
-| **L4** carbon-loaded absorber foam | *"cavity-resonance suppression"* | **REFUTED** — 0.26 dB of the 26.2 dB `REQ-CAV-02` needs (`NP-EMC-CAV-001`) | 18 % of the outward path; **no tooling cut and nothing published**, so removal is a CAD edit | **DELETE — §7.3a. ✅ EXECUTED 2026-09-23** (`REQ-CAV-04` taken by the principal, GitHub #391). With the 3 mm bowl re-loft **binding** (without it, 0.450 vs 0.410; with it, 0.335). The audit's one removal; the stack is now **4-layer** and the L4 number is retired, not reused |
-| **L5** USB-C + port filters, 30–50 dB | conducted emissions | FCC Part 15 (`DI-REG-05`) | small, standard parts | **Keep.** Compliance-required |
+| **L4** carbon-loaded absorber foam | *"cavity-resonance suppression"* | **REFUTED** — 0.26 dB of the 26.2 dB `REQ-CAV-02` needs (`NP-EMC-CAV-001`) | 18 % of the outward path; **no tooling cut and nothing published**, so removal is a [CAD](GLOSSARY.md#cad) edit | **DELETE — §7.3a. ✅ EXECUTED 2026-09-23** (`REQ-CAV-04` taken by the principal, GitHub #391). With the 3 mm bowl re-loft **binding** (without it, 0.450 vs 0.410; with it, 0.335). The audit's one removal; the stack is now **4-layer** and the L4 number is retired, not reused |
+| **L5** [USB-C](GLOSSARY.md#usb-c) + port filters, 30–50 dB | conducted emissions | [FCC Part 15](GLOSSARY.md#fcc-part-15) (`DI-REG-05`) | small, standard parts | **Keep.** Compliance-required |
 | **Active** fluxgates + Helmholtz | ELF trim | ambient benefit unsupported (§4); holds L2 in place | high — `REQ-EMI-10` | **The real question — §7.6** |
 
 ### 7.2 Layer 2 — cannot be removed, and not for the reason it is documented
@@ -314,11 +314,12 @@ consolidates all shielding onto one unbroken outer bowl *specifically* because m
 butt-joints. `NP-HELMET-GEOM-001` §89 routes L2 around the TMS window. `NP-THERM-COOL-001` §6.2 and
 `OI-THCOOL-06` (~~BLOCKING~~ **CLOSED 2026-08-30** — see the §1 status correction; recommended for reopening against the collar by `OI-EMCCAV-10`) exist to protect its reluctance at the posterior boss.
 
-**(d) IEC 61000-4-8 may require it.** IEC 60601-1-2 incorporates power-frequency magnetic immunity
+**(d) [IEC 61000-4-8](GLOSSARY.md#iec-61000-4-8) may require it.** IEC 60601-1-2 incorporates power-frequency magnetic immunity
 (typically 30 A/m ≈ 37.7 µT — far above §4.2's 0.1 µT ambient). That is **device immunity**, not user
 protection, and with fluxgates and a µV front end inside the envelope it is plausibly load-bearing.
-`regulatory-strategy.md` §8 **omits IEC 60601-1-2 entirely**. L2 must not be deleted against a standards
-list that does not yet name the standard that may require it. **`OI-BIBEMF-04` gates any L2 removal.**
+`regulatory-strategy.md` §8 **omitted IEC 60601-1-2 entirely** until 2026-12-10, when `OI-BIBEMF-04`'s first
+half added it. L2 must not be deleted while it is unknown whether that standard's IEC 61000-4-8 test depends
+on it. **`OI-BIBEMF-04` gates any L2 removal.**
 
 **(e) The claim arithmetic moves.** L2 supplies 15–25 dB of the combined 35–45 dB ELF figure; removing
 it leaves the ELF half resting on an active loop that `OI-PWRTH-05` already records as off for most of a
@@ -326,7 +327,7 @@ TMS train. CLAUDE.md §1 and §4.3 would both need re-derivation against 663 cit
 `scripts/check-section-refs.ts`.
 
 > **The finding worth keeping:** L2 is held in place by the active-cancellation architecture, the
-> degraded-mode fallback and possibly EMC — **none of which is its documented rationale.**
+> degraded-mode fallback and possibly [EMC](GLOSSARY.md#emc) — **none of which is its documented rationale.**
 > `hardware-detail.md` §4.3 justifies it by the one benefit §4 cannot support and omits the three that
 > actually hold it. That is a documentation defect, and it is why the layer looked removable.
 
@@ -357,7 +358,7 @@ that."*
 
 **And the source it suppresses is undocumented.** `NP-HEX-ZM-001` §5.3a bounds the RF concern to the
 6 GHz Wi-Fi band and states *"the headset's own radios live in the hub, not here."* CLAUDE.md §1 and
-§4.1 make the same commitment — *zero RF at scalp*, *antennas in control hub NOT headset*. No document
+§4.1 make the same commitment — *zero RF at scalp*, *antennas in [control hub](GLOSSARY.md#control-hub) NOT headset*. No document
 identifies what excites a cavity resonance inside the envelope, at what frequency, with what Q, or what
 the consequence of not suppressing it would be.
 
@@ -404,8 +405,8 @@ corrections belong to this document rather than to that one.
 **Correction 1 — §7.3's search for the source failed because it was looking for a radio.** §7.3 is
 right that `NP-HEX-ZM-001` §5.3a bounds the RF concern to 6 GHz Wi-Fi and that the radios live in the
 hub. That is the correct bound for *ingress* and the wrong one for this question. §7.3's own caveat
-was the answer: `NP-DRV-SHELL-002` §3.2 puts **18 STM32G071 cluster controllers** on L1 inside the
-envelope, plus a 400 kHz I2C tree, 80 PWM LED drivers and the ADS1299 SPI bank — and §9.6 of that
+was the answer: `NP-DRV-SHELL-002` §3.2 puts **18 [STM32G071](GLOSSARY.md#stm32g071) cluster controllers** on L1 inside the
+envelope, plus a 400 kHz [I2C](GLOSSARY.md#i2c) tree, 80 [PWM](GLOSSARY.md#pwm) LED drivers and the ADS1299 [SPI](GLOSSARY.md#spi) bank — and §9.6 of that
 document already states the consequence in terms, *"A Faraday cage does not protect the EEG electrodes
 and fluxgates that share the enclosure with the source."* **The exciting source was named in the
 document set the whole time, one document away.** `REQ-EMI-04`'s prohibition on spread-spectrum PWM
@@ -467,11 +468,11 @@ for EEG signal quality, and this is the layer that provides it.
 The **premium** is a different question. `durability-maintenance.md` §30 justifies palladium over silver
 at **+$6/headset** on these grounds:
 
-> *"Silver tarnishes 12–18 months. Palladium tarnish-immune for device lifetime. Fleet SHDR verifies
+> *"Silver tarnishes 12–18 months. Palladium tarnish-immune for device lifetime. Fleet [SHDR](GLOSSARY.md#shdr) verifies
 > stable attenuation — **marketable, measurable claim**."*
 
 That is a **marketing rationale for an engineering premium**, and the engineering question behind it has
-not been asked anywhere: *does silver tarnish actually degrade RF shielding effectiveness at our
+not been asked anywhere: *does silver tarnish actually degrade RF [shielding effectiveness](GLOSSARY.md#shielding-effectiveness) at our
 frequencies?* Tarnish is a thin surface sulfide; RF current flows in the skin depth. Whether a sub-µm
 sulfide layer measurably moves shielding effectiveness at 0.8–6 GHz is an EE question with a real answer,
 and nobody in the document set has posed it.
@@ -486,12 +487,12 @@ premium buys a *claim* rather than a *capability* — which is the same error
 - **L1 (CFRP, 30–50 dB RF)** is the structural shell. `NP-HELMET-GEOM-001` §261 makes shell strength and
   weight depend on it. Its RF attenuation is a byproduct of a part the product needs anyway, so there is
   **no shielding-attributable cost to justify**.
-- **L5 (USB-C + accessory port filters, 30–50 dB)** is ordinary, cheap EMC practice and is required for
-  FCC Part 15 conducted emissions (`NP-DT-001` `DI-REG-05`, T1 **and** T2). Compliance-required cost.
+- **L5 (USB-C + [accessory port](GLOSSARY.md#accessory-port) filters, 30–50 dB)** is ordinary, cheap EMC practice and is required for
+  FCC Part 15 conducted emissions (`NP-DT-001` `DI-REG-05`, T1 **and** [T2](GLOSSARY.md#t2)). Compliance-required cost.
 
 ### 7.6 The cross-cutting finding — the stack is aperture-limited, not layer-limited
 
-Every open item against the shielding claim is about a **seam or a hole**, not about a layer:
+Every [open item](GLOSSARY.md#open-item) against the shielding claim is about a **seam or a hole**, not about a layer:
 
 | Item | What it is about | Status |
 |---|---|---|
@@ -541,7 +542,7 @@ re-magnetises the liner shifts the fluxgate DC offset with no recalibration trig
 | **OI-BIBEMF-01** | *"Only consumer brain wearable with measured shielding"* — resolve against research-grade dry-EEG products that ship Faraday shielding (§3). Both *"only consumer"* and *"measured"* need substantiation before publication | Marketing + Regulatory | Gates the §176 copy line |
 | **OI-BIBEMF-02** | EE to check §4.3's induction estimate. If ambient ELF coupling into the EEG loop is ~150× below `SH2-DRC-16`, record it — it is the quantitative basis for §7.2 | EE Lead | No |
 | **OI-BIBEMF-03** | No shielded-vs-unshielded outcome comparison exists in the literature for any modality. Decide whether NeurOne intends to generate one, or whether the claim stays permanently C1-only | Clinical + Principal | No |
-| **OI-BIBEMF-04** | **Add IEC 60601-1-2 to `regulatory-strategy.md` §8's required-standards list** and determine whether IEC 61000-4-8 magnetic immunity depends on Layer 2 | Regulatory + EE | **Gates any L2 removal** |
+| **OI-BIBEMF-04** | ~~**Add IEC 60601-1-2 to `regulatory-strategy.md` §8's required-standards list**~~ **First half done 2026-12-10: the T1 required-standards line names IEC 60601-1-2.** Still open: determine whether IEC 61000-4-8 magnetic immunity depends on Layer 2 | Regulatory + EE | **Gates any L2 removal** |
 | **OI-BIBEMF-05** | Principal question: is the active-cancellation subsystem (L2 + fluxgates + Helmholtz + `REQ-EMI-10`) earning its architectural cost, given it gates `OI-SINK-01`? §7.7 | Principal | No — interacts with a BLOCKING item |
 | **OI-BIBEMF-06** | No degaussing or remanence-drift procedure for the mu-metal liner; impact events do not trigger `REQ-EMI-11` recalibration. §7.8 | EE + ME | No |
 | **OI-BIBEMF-07** | **The shielding stack has no BOM line in `NP-COST-001`** — not mu-metal, palladium, absorber, filters, fluxgates or Helmholtz. The cost side of the standing principle is unevaluable for the whole stack. §7.0 | Systems + Cost | **Gates the per-layer audit** |
@@ -582,3 +583,5 @@ Stated explicitly, because a bibliography is easy to over-read:
 | 5 | 2026-09-20 | NeurOne Systems Engineering | **Status correction: `OI-THCOOL-06` was already CLOSED when Rev 1 called it open, and this document propagated that error.** Its owning document, `NP-THERM-COOL-001`, closed it **2026-08-30 by D-2** — it was BLOCKING only on the pneumatic loop's penetration of the posterior boss, and §6.9 put that loop out of scope. Rev 1's §1 scope note and §7.6's aperture table both carried it as open/BLOCKING, and `NP-EMC-CAV-001` inherited it through four revisions. **The owning document wins.** `EMF-1`, `EMF-3` and `RISK-20` are unaffected and remain open, so §7.6's aperture-limited finding stands on the other three. **The closure trigger is nonetheless too narrow, and reopening is recommended:** the measurement is *"bench-measure ELF magnetic leakage through a **mu-metal chimney collar at the posterior boss**"*, which is about a **formed collar**, not about what passes through it — and `NP-EMC-CAV-001` §8.6.3 now proposes embossing that boss **outward**, which needs exactly that number. Routed as `OI-EMCCAV-10`, time-boxed by `MECH-1`. **No locked section modified; no other status changed.** |
 | 6 | 2026-09-23 | NeurOne Systems Engineering | **The audit's one removal is executed.** The principal took `REQ-CAV-04` (GitHub #391): Layer 4 is deleted with the 3 mm outer-bowl re-loft binding, and CLAUDE.md §1 / §4.3 now read *4-layer* (Rev 51). §7.1's L4 row and §7.3 carry the decision; the L4 number is retired and held so no citation silently moves to the port filters. **No other layer's verdict changes** — L2 stays held by D1–D4, L3's premium question (§7.4) and the aperture finding (§7.6) are unaffected, and `OI-BIBEMF-01` still gates publication of any shielding line. **No measurement asserted.** |
 | 7 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 8 | 2026-12-10 | NeurOne Systems Engineering | **§7.2 (d) and §8 `OI-BIBEMF-04`: the first half is done, and `regulatory-strategy.md` §8's T1 required-standards line names IEC 60601-1-2. Still open: whether IEC 61000-4-8 magnetic immunity depends on Layer 2, and the item still gates any L2 removal.** No figure, layer or other open item changed. |
+| 9 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

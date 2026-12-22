@@ -117,8 +117,8 @@ static void test_a_tdcs_command_is_granted_after_its_declaration_and_meets_the_c
 {
     boot();
     np_sim_safety_set_impedance_ohm(1U, 5000U);
-    run("stim_add 0 5.0");
-    run("tdcs 0 2000 0 30 1000");                 /* 2 mA, a declared 1 cm2 electrode: a 150 mC session ceiling */
+    run("stim_add 0 3 5 5.0");
+    run("tdcs 3 5 2000 30 1000");                 /* 2 mA, a declared 1 cm2 electrode: a 150 mC session ceiling */
     sign_in();
     run("safety_wave 6 1 0");                     /* the runner's declaration, sent after the session starts */
     run("safety_limits 6 1000");
@@ -129,6 +129,38 @@ static void test_a_tdcs_command_is_granted_after_its_declaration_and_meets_the_c
     check((status() & STATUS_CHARGE) != 0U, "and the status says CHARGE");
     run("status");
     check(commanded("stim_pair:0"), "while the hub still commands the pair");
+}
+
+/* A stop withdraws the hub's request; the line is the safety MCU's, and it goes when the MCU next hears from the hub.  The pads carry
+ * current only while it is asserted (np_sim_stim.c), whatever the DC model still holds. */
+/* @verifies REQ-SIMFW-07 */
+static void test_a_withdrawn_tdcs_enable_cuts_the_pads_at_the_next_heartbeat(void)
+{
+    boot();
+    np_sim_safety_set_impedance_ohm(1U, 5000U);
+    run("stim_add 0 3 5 5.0");
+    run("tdcs 3 5 1000 30 25000");                /* 1 mA on a declared 25 cm2 pad: the DC session ceiling is an hour away */
+    sign_in();
+    run("safety_wave 6 1 0");
+    run("safety_limits 6 25000");
+    run("safety_run 30000 3");
+    run("sample tdcs");
+    check(np_sim_safety_line_enabled(LINE_TDCS) && field("\"ev\":\"stim_sample\"", "\"current_ua\":") == 1000.0,
+          "the tDCS line is asserted and the pads carry the 1000 uA the ramp reached");
+    run("stim_stop tdcs");
+    run("sample tdcs");
+    check(np_sim_safety_line_enabled(LINE_TDCS) && field("\"ev\":\"stim_sample\"", "\"current_ua\":") == 1000.0,
+          "a stop withdraws the request, not the line: until the MCU next hears from the hub the line is asserted and the pads carry the current");
+    run("safety_run 200 3");
+    check(!np_sim_safety_line_enabled(LINE_TDCS), "the next heartbeat carries the withdrawn request, and the MCU releases the line");
+    run("sample tdcs");
+    const double q = field("\"ev\":\"stim_sample\"", "\"charge_uc\":");
+    check(field("\"ev\":\"stim_sample\"", "\"current_ua\":") == 0.0,
+          "and no current reaches the pads, although the DC model is still on the ramp to zero the stop asked for");
+    run("safety_run 10000 3");
+    run("sample tdcs");
+    check(field("\"ev\":\"stim_sample\"", "\"current_ua\":") == 0.0 && field("\"ev\":\"stim_sample\"", "\"charge_uc\":") == q,
+          "nor any charge, 10 s on");
 }
 
 /* @verifies REQ-SIMFW-07 */
@@ -151,6 +183,7 @@ int main(void)
     in_child(test_a_tile_is_driven_only_while_its_line_is_asserted);
     in_child(test_a_hot_zone_releases_the_line_while_the_hub_still_commands_the_tile);
     in_child(test_a_tdcs_command_is_granted_after_its_declaration_and_meets_the_charge_ceiling);
+    in_child(test_a_withdrawn_tdcs_enable_cuts_the_pads_at_the_next_heartbeat);
     in_child(test_the_visual_line_follows_the_goggles);
     printf("%s (%d failure%s)\n", g_failures == 0 ? "ALL PASS" : "FAILED", g_failures, g_failures == 1 ? "" : "s");
     return g_failures == 0 ? 0 : 1;

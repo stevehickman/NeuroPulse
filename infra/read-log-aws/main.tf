@@ -351,12 +351,12 @@ resource "aws_cognito_user_pool" "analytics" {
   admin_create_user_config {
     allow_admin_create_user_only = true
   }
-  # The account reads every installation's timeline: two factors (NIST SP 800-63B, AAL2; the check of the citation is OI-PRIV-47).
+  # The account reads every installation's timeline: two distinct factors (NIST SP 800-63B-4, AAL2; checked 2026-12-10, OI-PRIV-47).
   mfa_configuration = "ON"
   software_token_mfa_configuration {
     enabled = true
   }
-  # NIST SP 800-63B's minimum for a password used with a second factor.
+  # NIST SP 800-63B-4, Password Verifiers: at least 8 characters for a password used only with a second factor, and no composition rules.
   password_policy {
     minimum_length                   = 8
     require_lowercase                = false

@@ -497,6 +497,34 @@ np_uhdr_status_t np_uhdr_profile_import(uint8_t slot, const np_uhdr_profile_expo
     return (st == NP_UHDR_OK) ? NP_UHDR_OK : NP_UHDR_ERR_CONFIG;
 }
 
+np_uhdr_status_t np_uhdr_profile_find(const uint8_t profile_id[NP_UHDR_PROFILE_ID_LEN],
+                                      uint8_t *slot_out)
+{
+    if (profile_id == NULL || slot_out == NULL) {
+        return NP_UHDR_ERR_INVALID;
+    }
+    bool unreadable = false;
+    for (uint8_t slot = 0U; slot < NP_UHDR_PROFILE_MAX; slot++) {
+        np_uhdr_profile_record_t r;
+        np_uhdr_status_t rc = np_uhdr_hal_profile_read(slot, &r);
+        if (rc == NP_UHDR_ERR_EMPTY) {
+            continue;
+        }
+        if (rc != NP_UHDR_OK || validate_record(&r) != NP_UHDR_OK) {
+            unreadable = true;
+            np_uhdr_secure_zero(&r, sizeof r);
+            continue;
+        }
+        bool match = memcmp(r.profile_id, profile_id, NP_UHDR_PROFILE_ID_LEN) == 0;
+        np_uhdr_secure_zero(&r, sizeof r);
+        if (match) {
+            *slot_out = slot;
+            return NP_UHDR_OK;
+        }
+    }
+    return unreadable ? NP_UHDR_ERR_CONFIG : NP_UHDR_ERR_EMPTY;
+}
+
 np_uhdr_status_t np_uhdr_profile_delete(uint8_t slot, np_uhdr_profile_ctx_t *ctx)
 {
     if (slot >= NP_UHDR_PROFILE_MAX) {

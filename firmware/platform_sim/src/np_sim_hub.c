@@ -31,6 +31,7 @@
 
 #include "np_factory_reset_test_hal.h"
 #include "np_log_backend.h"
+#include "np_image_floor.h"
 #include "np_session_lease.h"
 #include "np_session_progress.h"
 #include "np_session_runner.h"
@@ -58,6 +59,13 @@ void np_hal_status_led_set(np_led_state_t state)
 }
 
 bool np_sim_hub_booted(void) { return g_booted; }
+
+/* REQ-SW02-24 (g): the hub's bring-up asks what the bootloader handed over about
+ * the rollback floor (np_image_floor.h).  The twin has no bootloader and no
+ * hand-over block, so its image is never below the floor and every boot admits
+ * sessions as before; np_runner_load_tests covers the refusal. */
+bool np_image_floor_read_handoff(void) { return false; }
+bool np_image_trial_failed_read_handoff(void) { return false; }
 
 static const char *state_name(np_session_state_t s)
 {

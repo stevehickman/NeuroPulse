@@ -13,7 +13,11 @@
  *       (or BP2 if BP1 fails) into OCRAM2 at 0x20200000.  Bootloader_Reset
  *       handler is called.
  *
- *  B-2  Read SNVS_LPGPR0 to determine selected boot bank and OTA pending status.
+ *  B-2  Read SNVS_LPGPR0 for OTA pending status.  With an OTA trial pending
+ *       the candidate's bank is the register's; with none, the bank is the
+ *       last confirmed one, from the commit markers in the banks
+ *       (np_ota_boot_select_bank; OI-NVRAM-32), because the register does not
+ *       survive a power removal.
  *
  *  B-3  If OTA_PENDING is set: run np_ota_handle_boot_verification() which
  *       checks the attempt counter, verifies the candidate bank's Ed25519
@@ -199,6 +203,23 @@ static np_status_t verify_bank_header(np_bank_t bank)
 /* the stack it was running on.  Neither value is computed in C any more.       */
 /* NP-SW-CI-001 §4.3.                                                           */
 
+/* Zero the bootloader's stack below the current stack pointer: every byte of
+ * it is dead, and the RPMB MAC (and the key copies np_rollback_store_wipe()
+ * does not own) ran there.  noinline, so this function's own frame is below
+ * the caller's live frame and above everything it zeroes.  Device only; the
+ * key buffers the host tests can see are wiped by np_rollback_store_wipe(). */
+extern uint32_t _stack_base;   /* provided by linker script */
+__attribute__((noinline))
+static void wipe_dead_stack(void)
+{
+    uint32_t sp;
+    __asm volatile("mov %0, sp" : "=r"(sp));
+    volatile uint32_t *p = (volatile uint32_t *)(uintptr_t)&_stack_base;
+    while ((uintptr_t)p + sizeof(uint32_t) <= (uintptr_t)sp) {
+        *p++ = 0U;
+    }
+}
+
 static np_status_t load_and_jump(np_bank_t bank)
 {
     static uint8_t hdr_buf[NP_EMMC_SECTOR_SIZE];
@@ -235,6 +256,27 @@ static np_status_t load_and_jump(np_bank_t bank)
      * a bank whose header failed. */
     ret = np_app_image_verify_staged(&hdr, app_dest, np_app_max_image_size());
     if (ret != NP_OK) return ret;
+
+    /* OI-PRIV-32, REQ-SW02-15 (c)-(f): the bootloader alone raises the floor.
+     * `hdr` is now re-authenticated over the bytes that will execute, so its
+     * signed version is the one the floor may rise to, if the application
+     * confirmed this bank and image before the reset.  The same call writes
+     * the advisory floor into the hand-over block and wipes the RPMB key
+     * state.  Its result does not stop the boot: a failed raise leaves the
+     * floor where it was and is retried at the next boot (np_ota_boot.c). */
+    (void)np_ota_boot_handover(bank, &hdr);
+
+    /* OI-NVRAM-32, REQ-SW02-24 (d): the application reads the running bank
+     * from SNVS_LPGPR0 (np_ota_confirm_boot names it; OTA writes the OTHER
+     * one).  After a power removal or a fallback the register does not hold
+     * the bank being booted, and the application would confirm the wrong bank
+     * or overwrite the running one.  OTA_PENDING and the counter are kept. */
+    np_boot_selector_set_bank(bank);
+
+    /* ...and the MAC's working state on the bootloader's own stack.  The
+     * application never addresses OCRAM2 outside its staging area, but it
+     * can, so nothing derived from the RPMB key is left there for it. */
+    wipe_dead_stack();
 
     /* OI-SWCI-15, cache half.  The I-cache is on (SystemInit and possibly the
      * boot ROM enable it) and nothing establishes what it holds for the staging
@@ -326,20 +368,12 @@ void Bootloader_Reset(void)
     /* B-1: Zero the Scratch partition (power-loss safety) ──────────────── */
     zero_scratch_partition();
 
-    /* Anonymization reset recovery (NP-FW-EMMC-002 §D.6) ────────────────── */
-    /* If a research anonymization run was interrupted by a WARM reset, the  */
-    /* SNVS_LPGPR2 in-progress flag is still set.  A POWER LOSS clears it —  */
-    /* there is no VBAT rail (NP-FW-NVRAM-001 §3.4) — and that case is       */
-    /* covered by zero_scratch_partition() above, which runs on every boot.  */
-    /* The per-run AES key lived only in SRAM and is gone either way, so the */
-    /* staged Scratch ciphertext is already unreadable; erase Scratch anyway */
-    /* and clear the flag.                                                   */
-    /* This must run before the OTA_PENDING check so recovery is unconditional*/
-    /* with respect to the boot path taken below.                            */
-    if (NP_SNVS_LPGPR2 & NP_SNVS_ANON_IN_PROGRESS) {
-        np_emmc_erase(NP_SCRATCH_LBA_START, NP_SCRATCH_SIZE_LBA);
-        NP_SNVS_LPGPR2 &= ~NP_SNVS_ANON_IN_PROGRESS;
-    }
+    /* No anonymisation recovery step.  The SNVS_LPGPR2 in-progress check of */
+    /* NP-FW-EMMC-002 §D.6 went with firmware/anon/, the only code that set   */
+    /* the flag (NP-FW-ANON-001 OI-ANON-07): research anonymisation runs in   */
+    /* the app.  B-1 above still erases Scratch on every boot (EMMC-SCR-01),  */
+    /* for OTA staging.                                                       */
+
     /* Check for interrupted factory reset — re-run SANITIZE before completing boot */
     if (NP_SNVS_LPGPR1 & NP_SNVS_RESET_IN_PROGRESS) {
         /* A WARM reset (watchdog, software) interrupted factory reset R-4..R-9.
@@ -414,7 +448,10 @@ void Bootloader_Reset(void)
         }
 
         /* B-2: No OTA pending — normal boot ─────────────────────────────── */
-        boot_bank = np_boot_selector_get_bank();
+        /* The bank is the last confirmed one, read from the banks' commit     */
+        /* markers in the eMMC, not SNVS_LPGPR0, which a power removal resets */
+        /* to bank A (OI-NVRAM-32, REQ-SW02-24).                              */
+        boot_bank = np_ota_boot_select_bank();
 
         /* B-3: Verify selected bank signature */
         ret = verify_bank_header(boot_bank);

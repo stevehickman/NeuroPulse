@@ -22,7 +22,9 @@
 #                socket-index   0-based socket INDEX space (np_sw02_platform_hal.h: "socket_id is INDEX
 #                               space (0-based)"); the page's 1-based socket number is converted once, in
 #                               the page (NP-SIM-FW-001 §12), and never reaches this layer
-#                pair           the stimulation electrode pair, the firmware's own number, passed through
+#                site           a tES pad site: the site's code in the hardware profile's TES_SITES list
+#                               (np_hw_profiles.h), the firmware's own number, passed through; a
+#                               stimulation seam names the command's two sites, a tDCS anode first
 #                side           the side of a one-part module (ear clip, nasal probe), passed through
 #                slot           the firmware's slot number (the retired zone-slot PBM path and
 #                               firmware/pbm); no route exists, so the twin translates nothing
@@ -33,10 +35,6 @@
 #   item         for unrouted and absent rows, the open item under which the seam gets a route or its
 #                caller is linked; "none" where no item promises one (the reason is in §30); "-" otherwise
 #
-np_anon_hal_aes_ctr_crypt                   absent         -                                    none          OI-SIMFW-52
-np_anon_hal_emmc_read_scratch               absent         -                                    none          OI-SIMFW-52
-np_anon_hal_emmc_sanitize_scratch           absent         -                                    none          OI-SIMFW-52
-np_anon_hal_emmc_write_scratch              absent         -                                    none          OI-SIMFW-52
 np_config_read_accel_state                  absent         -                                    none          OI-SIMFW-52
 np_config_read_char_enrolment               unrouted       src/np_sim_unrouted.c                none          OI-SIMFW-52
 np_config_write_accel_state                 absent         -                                    none          OI-SIMFW-52
@@ -53,6 +51,8 @@ np_gatt_hal_notify                          infra          src/np_sim_gatt.c    
 np_gatt_hal_register                        infra          src/np_sim_gatt.c                    none          -
 np_hal_status_led_set                       infra          src/np_sim_hub.c                     none          -
 np_imu_read_gap_resultants                  absent         -                                    none          OI-SIMFW-52
+np_log_hal_count_read                       infra          src/np_sim_storage.c                 none          -
+np_log_hal_count_write                      infra          src/np_sim_storage.c                 none          -
 np_log_hal_part_append                      infra          src/np_sim_storage.c                 partition     -
 np_log_hal_part_close                       infra          src/np_sim_storage.c                 partition     -
 np_log_hal_part_open                        infra          src/np_sim_storage.c                 partition     -
@@ -86,13 +86,13 @@ np_mod_pbm_hal_pwm_set                      unrouted       src/np_sim_unrouted.c
 np_mod_pbm_hal_socket_ntc_read              model          src/np_sim_pbm.c                     socket-index  -
 np_mod_pbm_hal_socket_pwm_set               model          src/np_sim_pbm.c                     socket-index  -
 np_mod_pbm_hal_socket_selftest_pd1          unrouted       src/np_sim_unrouted.c                socket-index  none
-np_mod_stim_hal_dac_set                     model          src/np_sim_stim.c                    pair          -
-np_mod_stim_hal_dac_stop                    model          src/np_sim_stim.c                    pair          -
-np_mod_stim_hal_dc_ramp                     model          src/np_sim_stim.c                    pair          -
-np_mod_stim_hal_dc_set                      model          src/np_sim_stim.c                    pair          -
-np_mod_stim_hal_read_charge                 model          src/np_sim_stim.c                    pair          -
-np_mod_stim_hal_read_current                model          src/np_sim_stim.c                    pair          -
-np_mod_stim_hal_read_impedance              model          src/np_sim_stim.c                    pair          -
+np_mod_stim_hal_dac_set                     model          src/np_sim_stim.c                    site          -
+np_mod_stim_hal_dac_stop                    model          src/np_sim_stim.c                    site          -
+np_mod_stim_hal_dc_ramp                     model          src/np_sim_stim.c                    site          -
+np_mod_stim_hal_dc_set                      model          src/np_sim_stim.c                    site          -
+np_mod_stim_hal_read_charge                 model          src/np_sim_stim.c                    site          -
+np_mod_stim_hal_read_current                model          src/np_sim_stim.c                    site          -
+np_mod_stim_hal_read_impedance              model          src/np_sim_stim.c                    site          -
 np_mod_visual_hal_emdr_set                  model          src/np_sim_visual.c                  none          -
 np_mod_visual_hal_goggle_seated             model          src/np_sim_visual.c                  none          -
 np_mod_visual_hal_hall_irq_register         model          src/np_sim_visual.c                  none          -

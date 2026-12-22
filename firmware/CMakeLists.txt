@@ -51,7 +51,6 @@
 #                                 src/np_zone_announce.c and docs/superseded/np_fw_za_001.md.
 #   firmware/sloreta_hdtdcs/  — sLORETA-guided HD-tDCS (T2)
 #   firmware/cervical_vns/    — Cervical VNS main-processor side (T2)
-#   firmware/anon/            — Research anonymisation Scratch encryption
 #   firmware/edf/             — EDF+ privacy header writer/validator
 #   firmware/factory_reset/   — Device factory reset (eMMC SANITIZE + TRNG)
 #   firmware/uhdr_key/        — Two-layer UHDR key scheme (UKMD + WKMD)
@@ -70,12 +69,17 @@
 #   firmware/vendor/mcux_sdk/ — vendored MCUX SDK 2.16.0 MIMXRT1062 device
 #                                 layer SOUP (NP-SW-001 §9.4, OI-SWCI-20):
 #                                 device header, SystemInit, GCC startup.
-#   firmware/platform/        — the SW-02 platform layer.  93 symbols, every
-#                                 one a TRAP rather than a driver: it halts,
+#   firmware/platform/        — the SW-02 platform layer.  A TRAP for every
+#                                 seam the device does not drive yet: it halts,
 #                                 which stops the SPI heartbeat, which makes
-#                                 the safety MCU cut all stimulation.  Its
-#                                 purpose is to make the driver gap countable,
-#                                 not to stand in for drivers.
+#                                 the safety MCU cut all stimulation.  The
+#                                 count is NP_SW02_PLATFORM_SYMBOL_COUNT in
+#                                 np_sw02_platform_hal.h, asserted by
+#                                 cmake/np_platform_census.cmake; the driven
+#                                 seams (np_platform_emmc.c, np_platform_trng.c)
+#                                 are outside it.  Its purpose is to make the
+#                                 driver gap countable, not to stand in for
+#                                 drivers.
 #   firmware/application/     — np_application.elf, the SW-02 image the
 #                                 bootloader stages into OCRAM.  IT LINKS; IT
 #                                 DOES NOT RUN, and says so in a string inside
@@ -84,7 +88,6 @@
 # ── Host-test modules ─────────────────────────────────────────────────────────
 # Modules with NP_BUILD_TESTS host targets:
 #   firmware/crypto/          → np_crypto_tests (SHA-256/512, CRC-32, Ed25519)
-#   firmware/anon/            → np_anon_tests
 #   firmware/edf/             → np_edf_tests
 #   firmware/factory_reset/   → np_factory_reset_tests
 #   firmware/uhdr_key/        → np_uhdr_key_tests  (NP-FW-EMMC-002 §C)
@@ -108,6 +111,7 @@
 #                             → np_consumables_tests      (OI-ACC-08 CONSUMABLE_STATUS producer)
 #                             → np_module_usage_tests     (REQ-FWHUB-93 per-module running totals)
 #                             → np_shdr_content_tests     (REQ-FWHUB-98 general-SHDR content gate)
+#                             → np_shdr_record_tests      (REQ-FWHUB-125..127 the SHDR fleet record)
 #                             → np_pairing_table_tests    (REQ-FWHUB-94..96 the OI-SIMFW-71 pairing table)
 #                             → np_pairing_reset_tests    (REQ-FWHUB-103 the physical pairing reset)
 #                             → np_module_map_tests       (hex zone-module addressing/NVRAM map)
@@ -239,7 +243,6 @@ if(NP_BUILD_TESTS)
     enable_testing()
 
     add_subdirectory(crypto)
-    add_subdirectory(anon)
     add_subdirectory(edf)
     add_subdirectory(factory_reset)
     add_subdirectory(uhdr_key)     # NP-FW-EMMC-002 §C: two-layer UHDR key
@@ -273,10 +276,6 @@ if(NP_BUILD_TESTS)
 
     add_test(NAME np_crypto_tests
         COMMAND np_crypto_tests
-        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
-
-    add_test(NAME np_anon_tests
-        COMMAND np_anon_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     add_test(NAME np_edf_tests
@@ -616,6 +615,11 @@ if(NP_BUILD_TESTS)
         COMMAND np_shdr_content_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    # REQ-FWHUB-125..127: the SHDR fleet record's writer and its golden records (NP-FW-HUB-001 §6.12, OI-FLEET-02).
+    add_test(NAME np_shdr_record_tests
+        COMMAND np_shdr_record_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     # REQ-FWHUB-94, -95, -96 (NP-FW-HUB-001 §2.6, OI-SIMFW-71): the pairing table.
     add_test(NAME np_pairing_table_tests
         COMMAND np_pairing_table_tests
@@ -627,6 +631,14 @@ if(NP_BUILD_TESTS)
     # REQ-FWHUB-102, REQ-FWHUB-101 (c): the factory-reset command (NP-FW-HUB-001 §4.7, OI-PRIV-27).
     add_test(NAME np_reset_cmd_tests
         COMMAND np_reset_cmd_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    # REQ-FWHUB-110, REQ-FWHUB-111 (c): the new-token command (NP-FW-HUB-001 §4.8, OI-PRIV-108).
+    add_test(NAME np_token_cmd_tests
+        COMMAND np_token_cmd_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    # REQ-FWHUB-139: the profile-unlock command (NP-FW-HUB-001 §4.9, OI-PRIV-34 of NP-PRIV-ANALYSIS-004).
+    add_test(NAME np_profile_cmd_tests
+        COMMAND np_profile_cmd_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     add_test(NAME np_zone_notify_tests
@@ -708,6 +720,11 @@ if(NP_BUILD_TESTS)
         COMMAND np_bootloader_usdhc_clock_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-08.  The DCP block and key mux (np_dcp.h).
+    add_test(NAME np_bootloader_dcp_tests
+        COMMAND np_bootloader_dcp_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     # OI-RESET-04, REQ-SW02-20.  The TRNG: NXP's configuration, the read, and the
     # NIST SP 800-90B repetition count and adaptive proportion tests (np_trng.h).
     # Moves the Class B count 80 -> 81 and the repo total 91 -> 92.
@@ -715,11 +732,40 @@ if(NP_BUILD_TESTS)
         COMMAND np_bootloader_trng_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    # OI-NVRAM-32, REQ-SW02-24 (written in review of #1500).  Power cuts at
+    # every step of the bank commit.  Moves the Class B count 87 -> 88 and the
+    # repo total 98 -> 99.
+    add_test(NAME np_bootloader_bank_commit_cut_tests
+        COMMAND np_bootloader_bank_commit_cut_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-15 (d).  The application-side
+    # OTA code linked with no rollback-floor store: it links only while that
+    # code reads and raises no floor.  Moves the Class B count 84 -> 85 and the
+    # repo total 95 -> 96.
+    add_test(NAME np_bootloader_ota_app_tests
+        COMMAND np_bootloader_ota_app_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # OI-NVRAM-32, REQ-SW02-24 (d).  The SNVS_LPGPR0 boot selector's set_bank(),
+    # which the bootloader calls before the jump.  Moves the Class B count
+    # 86 -> 87 and the repo total 97 -> 98.
+    add_test(NAME np_bootloader_boot_selector_tests
+        COMMAND np_bootloader_boot_selector_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-16.  The rollback floor on the
     # eMMC's RPMB: frame protocol and store against a fake RPMB device.
     # Moves the Class B count 68 -> 69 and the repo total 79 -> 80.
     add_test(NAME np_bootloader_rpmb_tests
         COMMAND np_bootloader_rpmb_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-07; OI-SW02-01, REQ-SW02-23.  The RPMB key
+    # derivation's C entry and the C SHA-256 pinned to the shared core's, against the host
+    # build of common/npps-boot.  Moves the Class B count 83 -> 84 and the repo total 94 -> 95.
+    add_test(NAME np_bootloader_rpmb_kdf_tests
+        COMMAND np_bootloader_rpmb_kdf_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     # NP-SW-CI-001 phase 8, OI-SWCI-21.  The application linker script restates
@@ -779,7 +825,6 @@ add_subdirectory(hrv_biofeedback)
 add_subdirectory(pbm)
 add_subdirectory(cervical_vns)
 add_subdirectory(sloreta_hdtdcs)
-add_subdirectory(anon)
 add_subdirectory(edf)
 add_subdirectory(factory_reset)
 add_subdirectory(uhdr_key)

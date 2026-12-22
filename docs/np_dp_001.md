@@ -4,9 +4,9 @@
 
 **Document:** NP-DP-001
 
-**Revision:** 2
+**Revision:** 3
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** ACTIVE
 
@@ -34,7 +34,7 @@
 
 ## 1. Purpose
 
-This document defines the design and development plan for the NeurOne closed-loop multi-modal neuromodulation wearable platform. It establishes:
+This document defines the design and development plan for the [NeurOne](GLOSSARY.md#neurone) closed-loop multi-modal neuromodulation wearable platform. It establishes:
 
 - The phases and stages of design and development activity
 - Responsibilities and organisational interfaces for each phase
@@ -52,12 +52,12 @@ This plan covers design and development of:
 
 | Tier | Regulatory | Timeline from formation |
 |------|-----------|------------------------|
-| T1 — NeurOne Home | FDA general wellness (exempt) | Month 0 → Month 18 (target) |
-| T2 — NeurOne Pro | FDA 510(k) | Month 12 → Month 36–54 (target) |
+| [T1](GLOSSARY.md#t1) — NeurOne Home | [FDA](GLOSSARY.md#fda) general wellness (exempt) | Month 0 → Month 18 (target) |
+| [T2](GLOSSARY.md#t2) — NeurOne Pro | FDA [510(k)](GLOSSARY.md#510k) | Month 12 → Month 36–54 (target) |
 
 Both tiers share a single chassis, processor stack, and firmware platform. The T2 development phase (Phase 6) begins concurrently with T1 Phase 3 (Design Verification) to allow shared prototype infrastructure. The scope boundary between T1 and T2 is defined by the modality stack in CLAUDE.md §3 and §3b.
 
-**Excluded from scope:** Manufacturing process design (covered under design transfer, Section 11); post-market surveillance activities (governed by NP-PMS-001, planned Month 12); clinical investigation activities beyond first-in-human tolerability (governed separately under IRB protocols).
+**Excluded from scope:** Manufacturing process design (covered under design transfer, Section 11); post-market surveillance activities (governed by NP-PMS-001, planned Month 12); clinical investigation activities beyond first-in-human tolerability (governed separately under [IRB](GLOSSARY.md#irb) protocols).
 
 ---
 
@@ -66,17 +66,17 @@ Both tiers share a single chassis, processor stack, and firmware platform. The T
 | Document | Number | Notes |
 |----------|--------|-------|
 | Design controls procedure | NP-QMS-DC-001 | Defines design control process this plan implements |
-| QMS manual | NP-QMS-001 | Overarching quality system |
+| [QMS](GLOSSARY.md#qms) manual | NP-QMS-001 | Overarching quality system |
 | Engineering coordination checklist | NP-COORD-001 | Gate item checklists — G1 (15 items), G2 (14 items), G3 (6 items) |
-| Design history file index | NP-DHF-001 | Master DHF record index |
-| ISO 14971 risk management plan | NP-RM-001 | Risk management activities integrated with this plan |
-| IEC 62304 software development plan | NP-SW-001 | Software development activities integrated with this plan |
-| Design input/output traceability matrix | NP-DT-001 | Planned Month 6 — links all requirements to verification evidence |
-| Human factors engineering plan | NP-HFE-001 | Planned Month 9 — IEC 62366-1 / FDA HFE Guidance 2016 |
+| Design history file index | NP-DHF-001 | Master [DHF](GLOSSARY.md#dhf) record index |
+| [ISO 14971](GLOSSARY.md#iso-14971) risk management plan | NP-RM-001 | Risk management activities integrated with this plan |
+| [IEC 62304](GLOSSARY.md#iec-62304) software development plan | NP-SW-001 | Software development activities integrated with this plan |
+| [Design input](GLOSSARY.md#design-input)/output traceability matrix | NP-DT-001 | Planned Month 6 — links all requirements to verification evidence |
+| [Human factors engineering](GLOSSARY.md#hfe) plan | NP-HFE-001 | Planned Month 9 — [IEC 62366-1](GLOSSARY.md#iec-62366-1) / [FDA HFE Guidance](GLOSSARY.md#fda-hfe-guidance) 2016 |
 | Post-market surveillance plan | NP-PMS-001 | Planned Month 12 |
-| CAPA procedure | NP-QMS-CAPA-001 | Governs design problem resolution |
-| Design controls | 21 CFR §820.30 | Regulatory requirement |
-| Quality management systems | ISO 13485:2016 §7.3 | Regulatory requirement |
+| [CAPA](GLOSSARY.md#capa) procedure | NP-QMS-CAPA-001 | Governs design problem resolution |
+| Design controls | [21 CFR §820.30](GLOSSARY.md#21-cfr-82030) | Regulatory requirement |
+| Quality management systems | [ISO 13485:2016](GLOSSARY.md#iso-13485) §7.3 | Regulatory requirement |
 | Software lifecycle processes | IEC 62304:2006+AMD1:2015 | Software requirement |
 | Risk management for medical devices | ISO 14971:2019 | Risk management requirement |
 | Human factors engineering | IEC 62366-1:2015 | HFE requirement |
@@ -96,8 +96,8 @@ Both tiers share a single chassis, processor stack, and firmware platform. The T
 | Design transfer | Process by which the design is transformed into production specifications sufficient for routine manufacture. |
 | Gate review | A scheduled formal design review at which a defined checklist (NP-COORD-001) must be satisfied before the project proceeds to the next phase. |
 | DHF | Design History File — compilation of records describing the design history of a finished device (21 CFR §820.30(j)). Master index: NP-DHF-001. |
-| UHDR | User Health Data Record — user-owned biometric data; NeurOne never accesses. See CLAUDE.md §5. |
-| SHDR | System Health Data Record — device-condition telemetry; NeurOne-owned, never user-linked. See CLAUDE.md §5. |
+| [UHDR](GLOSSARY.md#uhdr) | User Health Data Record — user-owned biometric data; NeurOne never accesses. See CLAUDE.md §5. |
+| [SHDR](GLOSSARY.md#shdr) | System Health Data Record — device-condition telemetry; NeurOne-owned, never user-linked. See CLAUDE.md §5. |
 | T1 | NeurOne Home — 8-modality FDA-exempt wellness tier. |
 | T2 | NeurOne Pro — 11-modality FDA 510(k) medical device tier. |
 | Formation date | 2026-05-13 — date of QMS establishment and retroactive entry of all pre-formation design records under change control. Month 0 for all relative timelines in this document. |
@@ -106,19 +106,19 @@ Both tiers share a single chassis, processor stack, and firmware platform. The T
 
 ## 5. Product Overview
 
-NeurOne is a closed-loop multi-modal neuromodulation wearable platform consisting of a head-worn device and a control hub, sharing a single chassis, NXP i.MX RT1062 main processor, STM32G071 safety MCU, 8 GB eMMC storage, USB-C 3.2 Gen 1 primary connectivity, and BT 5.3 LE / Wi-Fi 6 wireless connectivity.
+NeurOne is a closed-loop multi-modal neuromodulation wearable platform consisting of a head-worn device and a [control hub](GLOSSARY.md#control-hub), sharing a single chassis, [NXP](GLOSSARY.md#nxp) [i.MX RT1062](GLOSSARY.md#imx-rt1062) [main processor](GLOSSARY.md#main-processor), [STM32G071](GLOSSARY.md#stm32g071) [safety MCU](GLOSSARY.md#safety-mcu), 8 GB [eMMC](GLOSSARY.md#emmc) storage, [USB-C](GLOSSARY.md#usb-c) 3.2 Gen 1 primary connectivity, and BT 5.3 LE / [Wi-Fi 6](GLOSSARY.md#wi-fi-6) wireless connectivity.
 
-The platform is designed for autonomous closed-loop operation without a smartphone. All therapeutic session protocols are cryptographically signed. The Safety MCU (STM32G071) owns all stimulation enable GPIO lines and maintains an independent hardware watchdog; an application crash cannot cause unsafe stimulation.
+The platform is designed for autonomous closed-loop operation without a smartphone. All therapeutic [session protocols](GLOSSARY.md#session-protocol) are cryptographically signed. The Safety MCU (STM32G071) owns all stimulation enable [GPIO](GLOSSARY.md#gpio) lines and maintains an independent hardware [watchdog](GLOSSARY.md#watchdog); an application crash cannot cause unsafe stimulation.
 
 Full product specification, locked design decisions, configurations, pricing, and modality stack are maintained in CLAUDE.md Rev 11 and referenced documents. This plan governs how those specifications are developed, verified, validated, and transferred to manufacturing.
 
 ### 5.1 Intended Use — T1
 
-The NeurOne Home is a general wellness wearable device intended for use by healthy adults (18+) to support wellbeing goals including relaxation, focus, sleep, and cognitive performance, using photobiomodulation, non-invasive brain stimulation, EEG-guided neurofeedback, vagus nerve stimulation, and audio/visual entrainment. It is not intended to diagnose, cure, treat, mitigate, or prevent any disease or medical condition.
+The NeurOne Home is a general wellness wearable device intended for use by healthy adults (18+) to support wellbeing goals including relaxation, focus, sleep, and cognitive performance, using [photobiomodulation](GLOSSARY.md#pbm), non-invasive brain stimulation, EEG-guided [neurofeedback](GLOSSARY.md#neurofeedback), [vagus nerve stimulation](GLOSSARY.md#vns), and audio/visual [entrainment](GLOSSARY.md#entrainment). It is not intended to diagnose, cure, treat, mitigate, or prevent any disease or medical condition.
 
 ### 5.2 Intended Use — T2
 
-The NeurOne Pro is intended for use by or under the supervision of licensed healthcare professionals as an adjunctive neuromodulation system for conditions including but not limited to depression, PTSD, migraine, cluster headache, and motor rehabilitation, incorporating transcranial magnetic stimulation, 21-channel qEEG, cervical transcutaneous vagus nerve stimulation, sLORETA-guided HD-tDCS, and deep photobiomodulation. Intended use will be formally defined per 21 CFR §814.20 at the Pre-Submission (Q-Sub) meeting planned Month 20.
+The NeurOne Pro is intended for use by or under the supervision of licensed healthcare professionals as an adjunctive neuromodulation system for conditions including but not limited to depression, [PTSD](GLOSSARY.md#ptsd), migraine, cluster headache, and motor rehabilitation, incorporating [transcranial magnetic stimulation](GLOSSARY.md#tms), 21-channel [qEEG](GLOSSARY.md#qeeg), cervical transcutaneous vagus nerve stimulation, sLORETA-guided [HD-tDCS](GLOSSARY.md#hd-tdcs), and deep photobiomodulation. Intended use will be formally defined per 21 [CFR](GLOSSARY.md#cfr) §814.20 at the Pre-Submission (Q-Sub) meeting planned Month 20.
 
 ### 5.3 Intended Users and Use Environments
 
@@ -138,10 +138,10 @@ The NeurOne design and development programme is structured in six phases. Phases
 | Phase | Name | Period (from formation) | Gate | Key deliverables |
 |-------|------|------------------------|------|-----------------|
 | 0 | Concept and pre-formation | Pre-Month 0 (complete) | — | CLAUDE.md Rev 1–10; design brief R1–R5; risk register RISK-01..25; all pre-formation NP-* specs |
-| 1 | System architecture | Month 0–6 | G1 | Tooling specs frozen; FPC layout frozen; safety architecture baselined; eMMC partition spec; all firmware module specs written |
-| 2 | Detailed design | Month 6–10 | G2 | All firmware written and unit-tested; PCB layouts complete; shell/lens/hub CAD released to supplier; supplier qualifications complete |
-| 3 | Design verification | Month 10–14 | G3 | All FAI bench tests complete; EMC pre-compliance; prototype system integration; software FAI complete |
-| 4 | Design validation | Month 14–18 | — | Human factors summative (T1); T1 first-in-human tolerability; IEC 60601 safety testing at notified lab |
+| 1 | System architecture | Month 0–6 | G1 | Tooling specs frozen; [FPC](GLOSSARY.md#fpc) layout frozen; safety architecture baselined; eMMC partition spec; all firmware module specs written |
+| 2 | Detailed design | Month 6–10 | G2 | All firmware written and unit-tested; [PCB](GLOSSARY.md#pcb) layouts complete; shell/lens/hub [CAD](GLOSSARY.md#cad) released to supplier; supplier qualifications complete |
+| 3 | Design verification | Month 10–14 | G3 | All [FAI](GLOSSARY.md#fai) bench tests complete; [EMC](GLOSSARY.md#emc) pre-compliance; prototype system integration; software FAI complete |
+| 4 | Design validation | Month 14–18 | — | Human factors summative (T1); T1 first-in-human tolerability; [IEC 60601](GLOSSARY.md#iec-60601) safety testing at notified lab |
 | 5 | Design transfer and T1 launch | Month 16–18 | — | Design transfer package; pilot production run; T1 commercial launch (target Month 18) |
 | 6 | T2 development | Month 12–36+ | G3-T2 | T2 prototype; TMS/tcVNS FAI; clinical seeding studies; 510(k) submission (Month 36+) |
 
@@ -160,13 +160,13 @@ The NeurOne design and development programme is structured in six phases. Phases
 - Safety architecture (Safety MCU ownership of stimulation GPIO)
 - UHDR/SHDR data separation framework
 - All tooling specifications (NP-TOOL-ZM-001, NP-TOOL-ZM-SM-001, NP-TOOL-SHELL-001, NP-TOOL-LENS-001)
-- FPC zone module specification (NP-HW-FPC-001 Rev 5)
+- FPC [zone module](GLOSSARY.md#zone-module) specification (NP-HW-FPC-001 Rev 5)
 - Hub PCB Rev B specification (NP-HW-HUB-001 Rev 2)
 - All firmware module specifications (NP-FW-EMMC-001, NP-FW-PBM1064-001, NP-FW-HD-001, NP-FW-CVNS-001, NP-FW-HRV-001, NP-FW-HUB-001, NP-FW-ZA-001)
 - Firmware source code: bootloader, zone_announce, hrv_biofeedback, sloreta_hdtdcs, cervical_vns, pbm, hub_control
 - QMS establishment (NP-QMS-001, NP-DHF-001, NP-QMS-DC-001, NP-RM-001, NP-SW-001, NP-QMS-CAPA-001)
-- Cervical VNS 510(k) pre-submission argument (NP-REG-CVNS-001)
-- eMMC partition architecture and dual-bank OTA bootloader firmware
+- [Cervical VNS](GLOSSARY.md#tcvns) 510(k) pre-submission argument (NP-REG-CVNS-001)
+- eMMC partition architecture and dual-bank [OTA](GLOSSARY.md#ota) bootloader firmware
 - iOS app development roadmap (NP-APP-ROADMAP-001)
 - Helmet simulator (NP-SIM-001 v0.1.0)
 
@@ -182,14 +182,14 @@ The NeurOne design and development programme is structured in six phases. Phases
 |----------|-------|--------|-----------|
 | Trademark clearance (US, EU, CA, AU) | CEO/Legal | Month 2 | docs/status/pending-decisions.md §13.1 BLOCKING |
 | 400 mW/cm² regulatory opinion letter (RISK-03) | External counsel | Month 2–3 | docs/status/pending-decisions.md §13.1 BLOCKING |
-| CFRP shell slot rim Ra ≤ 1.6 µm supplier confirmation (RISK-20) | Engineering Lead | Month 3 | docs/status/pending-decisions.md §13.1 BLOCKING |
-| PDMS CAT-C supplier selection + thermal cycling qualification start (RISK-04) | Engineering Lead | Month 3 | docs/status/pending-decisions.md §13.1 BLOCKING |
+| [CFRP](GLOSSARY.md#cfrp) shell slot rim Ra ≤ 1.6 µm supplier confirmation (RISK-20) | Engineering Lead | Month 3 | docs/status/pending-decisions.md §13.1 BLOCKING |
+| [PDMS](GLOSSARY.md#pdms) CAT-C supplier selection + thermal cycling qualification start (RISK-04) | Engineering Lead | Month 3 | docs/status/pending-decisions.md §13.1 BLOCKING |
 | Zone module mould design review (NP-TOOL-ZM-001 §5 checklist, all F-01–F-08) | ME Lead + supplier | Month 4 | NP-COORD-001 G1-05 |
-| LED emitter pulse current verification (660nm + 808nm at 120–180 mA) | EE Lead | Month 3 | docs/status/pending-decisions.md §13.4 |
+| [LED](GLOSSARY.md#led) emitter pulse current verification (660nm + 808nm at 120–180 mA) | EE Lead | Month 3 | docs/status/pending-decisions.md §13.4 |
 | ZONE_ID firmware debounce spec in firmware requirements | FW Lead | Month 2 | NP-COORD-001 |
-| Hub tooling design review (probe dock, anchor posts, Boa channel, fan) | ME Lead + supplier | Month 4 | docs/status/pending-decisions.md §13.4 |
-| Factory calibration procedure for InGaAs PD coefficients (OI-PBM-04) | FW Lead | Month 5 | NP-FW-PBM1064-001 |
-| Safety MCU unit-level FMEA for SW01-M01..M08 (IEC 62304 §7.1, Class C) | FW Lead | Month 5 | NP-SW-001 §11 |
+| Hub tooling design review (probe dock, anchor posts, [Boa](GLOSSARY.md#boa) channel, fan) | ME Lead + supplier | Month 4 | docs/status/pending-decisions.md §13.4 |
+| Factory calibration procedure for [InGaAs](GLOSSARY.md#ingaas) PD coefficients (OI-PBM-04) | FW Lead | Month 5 | NP-FW-PBM1064-001 |
+| Safety MCU unit-level [FMEA](GLOSSARY.md#fmea) for SW01-M01..M08 (IEC 62304 §7.1, Class C) | FW Lead | Month 5 | NP-SW-001 §11 |
 | G1 gate review | CEO + independent reviewer | Month 6 | NP-COORD-001 G1 |
 
 **Gate G1 exit criteria:** All 15 items in NP-COORD-001 G1 checklist verified and signed. All BLOCKING items above resolved. Gate review meeting minutes in DHF.
@@ -204,14 +204,14 @@ The NeurOne design and development programme is structured in six phases. Phases
 |----------|-------|--------|-----------|
 | Hub PCB Rev B Gerber build (OI-HUB-03) | EE Lead | Month 7 | NP-HW-HUB-001 Rev 2 |
 | InGaAs PD calibration bench setup (OI-PBM-04) | EE + FW Lead | Month 7 | NP-FW-PBM1064-001 |
-| Shell CAD release to supplier (EEG channel OI-09, anchor posts) | ME Lead | Month 7 | NP-TOOL-SHELL-001 |
+| Shell CAD release to supplier ([EEG](GLOSSARY.md#eeg) channel OI-09, anchor posts) | ME Lead | Month 7 | NP-TOOL-SHELL-001 |
 | Lens/goggle arm CAD sign-off (OI-10: rim guard tether clearance) | ME Lead | Month 7 | NP-TOOL-LENS-001 Rev 2 |
-| IEC 60068-2-14 200-cycle PDMS thermal cycling qualification (FAI-TC02) | Supplier + QE | Month 8 | NP-FAI-ZM-001 BLOCKING |
-| IPX4 qualification after 10 field swap cycles (FAI-IPX-02) | QE | Month 8 | NP-FAI-ZM-001 BLOCKING |
-| N42 magnet pocket ≥1 mm polymer wall verification (MR in NP-TOOL-LENS-001) | ME Lead | Month 7 | NP-TOOL-LENS-001 |
-| AgNW outer coating supplier qualification | ME + Procurement | Month 7 | NP-TOOL-LENS-001 P-01 |
-| All remaining firmware HAL stubs implemented (OI-ZA-01..04, OI-HRV-01..05, OI-PBM-01..08) | FW Lead | Month 8 | All FW specs |
-| eQMS platform selection and deployment | Quality Lead | Month 9 | docs/status/pending-decisions.md §13.4 |
+| [IEC 60068-2-14](GLOSSARY.md#iec-60068-2-14) 200-cycle PDMS thermal cycling qualification (FAI-TC02) | Supplier + QE | Month 8 | NP-FAI-ZM-001 BLOCKING |
+| [IPX4](GLOSSARY.md#ip-code) qualification after 10 field swap cycles (FAI-IPX-02) | QE | Month 8 | NP-FAI-ZM-001 BLOCKING |
+| [N42](GLOSSARY.md#neodymium-magnet) magnet pocket ≥1 mm polymer wall verification (MR in NP-TOOL-LENS-001) | ME Lead | Month 7 | NP-TOOL-LENS-001 |
+| [AgNW](GLOSSARY.md#agnw) outer coating supplier qualification | ME + Procurement | Month 7 | NP-TOOL-LENS-001 P-01 |
+| All remaining firmware [HAL](GLOSSARY.md#hal) stubs implemented (OI-ZA-01..04, OI-HRV-01..05, OI-PBM-01..08) | FW Lead | Month 8 | All FW specs |
+| [eQMS](GLOSSARY.md#eqms) platform selection and deployment | Quality Lead | Month 9 | docs/status/pending-decisions.md §13.4 |
 | Human factors engineering plan (NP-HFE-001) authoring | HFE Lead | Month 9 | IEC 62366-1 |
 | Design input/output traceability matrix (NP-DT-001) authoring | Quality Lead | Month 9 | 21 CFR §820.30 |
 | Formative HFE study — sliding eject lever with Parkinson's/post-stroke (n=5) | HFE Lead | Month 9 | NP-FAI-ZM-001 FAI-A15 |
@@ -229,17 +229,17 @@ The NeurOne design and development programme is structured in six phases. Phases
 | Activity | Owner | Target | Reference |
 |----------|-------|--------|-----------|
 | 1064nm optical bench tests (FAI-SM-04, FAI-SM-06, FAI-SM-07, FAI-SM-08) | EE Lead + QE | Month 11 | NP-FW-PBM1064-001 |
-| sLORETA HD-tDCS phantom bench (FAI-HD01, FAI-HD03, FAI-HD04) | FW Lead + QE | Month 12 | NP-FW-HD-001 |
+| [sLORETA](GLOSSARY.md#sloreta) HD-tDCS phantom bench (FAI-HD01, FAI-HD03, FAI-HD04) | FW Lead + QE | Month 12 | NP-FW-HD-001 |
 | Cervical VNS cardiac interlock timing bench (FAI-CV02) | FW Lead + QE | Month 12 | NP-FW-CVNS-001 |
 | Cervical VNS electrode placement phantom (FAI-CV01) | ME + QE | Month 12 | NP-FW-CVNS-001 |
 | Hub control system integration test (FAI-HUB-01..03) | FW Lead + QE | Month 12 | NP-FW-HUB-001 |
 | EEG signal quality verification (ADS1299 noise floor, calibration) | EE + QE | Month 12 | CLAUDE.md §3 |
 | Safety interlock full-stack test (all modality interlocks in §4.2) | FW Lead + Safety MCU | Month 12 | CLAUDE.md §4.2 |
-| EMC pre-compliance (FCC Part 15, IEC 61000 radiated/conducted) | EE Lead + test house | Month 13 | docs/reference/regulatory-strategy.md |
-| IEC 62471 photobiological hazard assessment (PBM + visual) | External lab | Month 13 | CLAUDE.md §3 |
-| IEC 60601-1 safety (electrical safety, thermal, mechanical) | External lab | Month 13 | docs/reference/regulatory-strategy.md |
-| IEC 62133 battery/cell safety | External lab | Month 13 | docs/reference/regulatory-strategy.md |
-| SBOM (NP-SBOM-001) authoring | FW Lead | Month 13 | docs/status/pending-decisions.md §13.4 |
+| EMC pre-compliance ([FCC Part 15](GLOSSARY.md#fcc-part-15), [IEC 61000](GLOSSARY.md#iec-61000) radiated/conducted) | EE Lead + test house | Month 13 | docs/reference/regulatory-strategy.md |
+| [IEC 62471](GLOSSARY.md#iec-62471) photobiological hazard assessment (PBM + visual) | External lab | Month 13 | CLAUDE.md §3 |
+| [IEC 60601-1](GLOSSARY.md#iec-60601-1) safety (electrical safety, thermal, mechanical) | External lab | Month 13 | docs/reference/regulatory-strategy.md |
+| [IEC 62133](GLOSSARY.md#iec-62133) battery/cell safety | External lab | Month 13 | docs/reference/regulatory-strategy.md |
+| [SBOM](GLOSSARY.md#sbom) (NP-SBOM-001) authoring | FW Lead | Month 13 | docs/status/pending-decisions.md §13.4 |
 | G3 gate review | CEO + Engineering + Quality Lead + Regulatory Lead | Month 14 | NP-COORD-001 G3 |
 
 **Gate G3 exit criteria:** All 6 items in NP-COORD-001 G3 checklist verified and signed. All FAI items for G3 modalities complete. Safety testing at accredited lab complete or formally scheduled. Gate review minutes in DHF. Design validation plan approved (NP-HFE-001 summative section).
@@ -255,11 +255,11 @@ The NeurOne design and development programme is structured in six phases. Phases
 | Summative human factors study (T1) — per NP-HFE-001 | HFE Lead | Month 15–16 | IEC 62366-1; FDA HFE 2016 |
 | T1 first-in-human tolerability — all T1 modalities (n=10 minimum) | Clinical Lead + IRB | Month 14–16 | NP-COORD-001 G3-05 |
 | Software validation (iOS/Android app, Class B) | App Lead + QA | Month 15–16 | NP-SW-001 |
-| Biocompatibility assessment (ISO 10993) — skin-contact materials | External lab | Month 14–15 | 21 CFR §820.30(g) |
+| Biocompatibility assessment ([ISO 10993](GLOSSARY.md#iso-10993)) — skin-contact materials | External lab | Month 14–15 | 21 CFR §820.30(g) |
 | Performance qualification — full T1 configuration at operating extremes | QE | Month 15–16 | All modality specs |
 | Residual risk evaluation (pre-launch) per ISO 14971 §8 | Quality Lead | Month 16 | NP-RM-001 |
 | Risk Management Report — T1 | Quality Lead | Month 16–17 | NP-RM-001 |
-| 21 CFR Part 11 / cybersecurity review | FW Lead + external | Month 16 | docs/reference/regulatory-strategy.md |
+| [21 CFR Part 11](GLOSSARY.md#21-cfr-part-11) / cybersecurity review | FW Lead + external | Month 16 | docs/reference/regulatory-strategy.md |
 
 **Phase 4 exit criteria:** All validation activities complete with objective evidence in DHF. Overall residual risk formally accepted. Risk Management Report signed. Summative HFE study report complete.
 
@@ -272,19 +272,19 @@ The NeurOne design and development programme is structured in six phases. Phases
 | Activity | Owner | Target | Reference |
 |----------|-------|--------|-----------|
 | Design transfer package (device master record — DMR) | Engineering + Quality | Month 16–17 | 21 CFR §820.30(h) |
-| Manufacturing process qualification (IQ/OQ/PQ) — first production line | Manufacturing + QE | Month 17 | 21 CFR §820.75 |
+| Manufacturing process qualification ([IQ/OQ/PQ](GLOSSARY.md#iq--oq--pq)) — first production line | Manufacturing + QE | Month 17 | 21 CFR §820.75 |
 | Pilot production run (n=25–50 units) — process capability confirmation | Manufacturing + QE | Month 17 | — |
 | Factory acceptance test (FAT) procedure sign-off | Quality Lead | Month 17 | — |
 | Post-market surveillance plan finalisation (NP-PMS-001) | Quality Lead | Month 17 | docs/status/pending-decisions.md §13.4 |
-| FTC claim substantiation review (all T1 marketing claims) | Regulatory + Legal | Month 17 | docs/reference/regulatory-strategy.md |
-| Product registration / UDI assignment | Regulatory Lead | Month 17–18 | 21 CFR §830 |
+| [FTC](GLOSSARY.md#ftc) claim substantiation review (all T1 marketing claims) | Regulatory + Legal | Month 17 | docs/reference/regulatory-strategy.md |
+| Product registration / [UDI](GLOSSARY.md#udi) assignment | Regulatory Lead | Month 17–18 | 21 CFR §830 |
 | T1 commercial launch | CEO | Month 18 | — |
 
 **Phase 5 exit criteria:** Design transfer complete and documented per 21 CFR §820.30(h). Pilot production units pass FAT. PMS plan approved. UDI assigned.
 
 ### 6.8 Phase 6 — T2 Development (Month 12–36+)
 
-**Objective:** Develop and validate T2-specific additions (TMS, 21-ch qEEG wet gel, 1170nm deep PBM, clinical tACS, sLORETA-guided HD-tDCS, cervical VNS accessory) on the shared T1 platform. Submit 510(k).
+**Objective:** Develop and validate T2-specific additions (TMS, 21-ch qEEG wet gel, 1170nm deep PBM, clinical [tACS](GLOSSARY.md#tacs), sLORETA-guided HD-tDCS, cervical VNS accessory) on the shared T1 platform. Submit 510(k).
 
 **Phase 6 runs concurrently with Phase 3 and beyond.** T2-specific design inputs, verification, and validation activities are governed by a separate T2 design and development plan addendum (NP-DP-001 Addendum T2, planned Month 12). The T2 programme is subject to the same gate structure as T1 but with an independent G3-T2 gate.
 
@@ -313,7 +313,7 @@ The NeurOne design and development programme is structured in six phases. Phases
 | CEO / Design Authority | Steve Hickman | Final design decision authority; interim Quality authority until Quality Lead hired | All phases |
 | Quality Lead | TBD (target hire Month 6) | QMS compliance; design review independence; DHF completeness | Phase 1 onward |
 | Engineering Lead (ME/EE) | TBD (target hire Month 3) | Mechanical and electronic design outputs; supplier management; tooling release | Phase 1 onward |
-| Firmware Lead | TBD (target hire Month 3) | SW-01 (Safety MCU) and SW-02 (main processor) firmware; firmware safety architecture; IEC 62304 Class C activities | Phase 1 onward |
+| Firmware Lead | TBD (target hire Month 3) | [SW-01](GLOSSARY.md#sw-01-sw-02-sw-03-sw-04) (Safety MCU) and SW-02 (main processor) firmware; firmware safety architecture; IEC 62304 Class C activities | Phase 1 onward |
 | Regulatory Lead | TBD (target hire Month 6); external counsel engaged for RISK-03 and NP-REG-CVNS-001 | Regulatory strategy; 510(k) preparation; standards compliance | Phase 2 onward |
 | HFE Lead | TBD (target hire Month 6) | NP-HFE-001; formative and summative studies; use error risk assessment | Phase 2 onward |
 | App Lead | TBD | SW-03 (iOS/Android app); NP-APP-ROADMAP-001 | Phase 2 onward |
@@ -329,7 +329,7 @@ The NeurOne design and development programme is structured in six phases. Phases
 | Engineering ↔ Regulatory | Regulatory input review of design outputs; regulatory opinion loop-back (RISK-03) | Monthly from Phase 1 |
 | Engineering ↔ Firmware | Shared FPC pinout, HAL interface specs; firmware requirements traceability (NP-DT-001) | Weekly from Phase 1 |
 | Engineering ↔ Suppliers | SUP qualification checklist (NP-PROC-SUP-001); supplier design reviews; FAI records | Per NP-PROC-SUP-001 |
-| Firmware ↔ Safety MCU | SPI heartbeat protocol; GPIO ownership map; IEC 62304 Class C/B interface spec | Defined in NP-SW-001 |
+| Firmware ↔ Safety MCU | [SPI](GLOSSARY.md#spi) heartbeat protocol; GPIO ownership map; IEC 62304 Class C/B interface spec | Defined in NP-SW-001 |
 | Clinical ↔ Engineering | User needs capture; first-in-human feedback to design inputs; HFE studies | Phase 3 onward |
 | NeurOne ↔ External counsel | Regulatory opinion letters; trademark clearance; FTC substantiation review | As needed; RISK-03 active |
 
@@ -379,7 +379,7 @@ Design outputs are the translated result of design inputs — specifications, dr
 | iOS/Android app | NP-APP-ROADMAP-001; app source (pending) |
 | Procurement specifications | NP-PROC-FPC-001, NP-PROC-FPC-1064-001, NP-PROC-SUP-001 |
 | Safety and risk documentation | NP-RM-001, RISK-01..25, NP-FAI-ZM-001 |
-| Session protocol language | NPPS Language Reference (docs/np_npps_ref_001.md) |
+| Session protocol language | [NPPS](GLOSSARY.md#npps) Language Reference (docs/np_npps_ref_001.md) |
 | Simulator | NP-SIM-001 v0.1.0 (simulator/) |
 | Regulatory submissions | NP-REG-CVNS-001; NP-REG-PBM1064-001 |
 
@@ -389,7 +389,7 @@ The following outputs are subject to formal approval before release to manufactu
 
 - Device master record (DMR) — design transfer deliverable, Phase 5
 - Acceptance criteria for each production inspection step
-- Labelling (including UDI, IFU, packaging)
+- Labelling (including UDI, [IFU](GLOSSARY.md#ifu), packaging)
 - Installation and service procedures
 
 ---
@@ -428,7 +428,7 @@ Design verification confirms that design outputs meet design inputs. Verificatio
 
 | Method | Applicability |
 |--------|--------------|
-| Analysis | Calculation-based verification (e.g. charge density, dose metering, power budgets) |
+| Analysis | Calculation-based verification (e.g. [charge density](GLOSSARY.md#charge-density), dose metering, power budgets) |
 | Inspection | Physical measurement against specification (e.g. Ra surface finish, LED pitch, wall thickness) |
 | Test | Bench or laboratory measurement (FAI items per NP-FAI-ZM-001, per-firmware spec FAI checklists) |
 | Similarity | Reference to verified predecessor design (not applicable for first-generation NeurOne) |
@@ -466,7 +466,7 @@ Design validation confirms the finished device conforms to user needs and intend
 | Summative HFE study | Representative users (T1 intended population, n=15 minimum); all critical and essential tasks per NP-HFE-001 | HFE Lead | Month 15–16 |
 | First-in-human tolerability | 10 healthy adults; all T1 modalities at intended parameters; safety monitoring; reported AEs | Clinical Lead + IRB | Month 14–16 |
 | Software validation — app | Clinical workflow scenarios; use error scenarios; per IEC 62304 Class B requirements | App Lead + QA | Month 15–16 |
-| Biocompatibility | ISO 10993-1 risk-based assessment; skin sensitisation and cytotoxicity for contact materials | External lab | Month 14–15 |
+| Biocompatibility | [ISO 10993-1](GLOSSARY.md#iso-10993-1) risk-based assessment; skin sensitisation and cytotoxicity for contact materials | External lab | Month 14–15 |
 | Simulated-use performance | Full T1 session at operating extremes (temperature, humidity, power bank, head size range) | QE | Month 15–16 |
 | Sterilisation/reprocessing validation | Cleaning protocol validation; PDMS and electrode material compatibility with cleaning agents | QE | Month 15 |
 
@@ -498,7 +498,7 @@ Design transfer is complete when:
 | Deliverable | Owner |
 |------------|-------|
 | Device master record (DMR) — specifications, drawings, labelling, procedures | Engineering + Quality |
-| Bill of materials (final, with approved supplier list) | Engineering + Procurement |
+| [Bill of materials](GLOSSARY.md#bom) (final, with approved supplier list) | Engineering + Procurement |
 | Manufacturing process specifications | Manufacturing |
 | Production test procedures and acceptance criteria | Quality |
 | Labelling — device, packaging, IFU | Regulatory + Engineering |
@@ -507,7 +507,7 @@ Design transfer is complete when:
 
 ### 13.3 Production ramp
 
-The production line is shared across T1 configurations (Core, Home Lite, Home Standard, Home Premium). Configuration differentiation is achieved through firmware SKU flags, charger selection, and module inclusion — not separate production lines. The DMR shall address all T1 configurations.
+The production line is shared across T1 configurations (Core, [Home Lite](GLOSSARY.md#home-lite), [Home Standard](GLOSSARY.md#home-standard), [Home Premium](GLOSSARY.md#home-premium)). Configuration differentiation is achieved through firmware [SKU](GLOSSARY.md#sku) flags, charger selection, and module inclusion — not separate production lines. The DMR shall address all T1 configurations.
 
 ---
 
@@ -551,7 +551,7 @@ Risk management activities are integrated throughout all design phases per NP-RM
 ### 15.2 Open risks
 
 At the date of this document, two risks remain open:
-- **RISK-03:** 400 mW/cm² irradiance regulatory opinion — BLOCKING for all public material. Scope extended to include 1064nm, aggregate irradiance, and T2 combined sessions (NP-REG-PBM1064-001 Rev 1). External counsel engaged. Target resolution: Month 2–3.
+- **RISK-03:** 400 mW/cm² [irradiance](GLOSSARY.md#irradiance) regulatory opinion — BLOCKING for all public material. Scope extended to include 1064nm, aggregate irradiance, and T2 combined sessions (NP-REG-PBM1064-001 Rev 1). External counsel engaged. Target resolution: Month 2–3.
 - **RISK-20:** CFRP shell slot rim Ra ≤ 1.6 µm — written supplier confirmation required. BLOCKING for tooling release. Target resolution: Month 3.
 
 RISK-25 (cervical VNS cardiac reflex) is mitigated at the software level (NP-FW-CVNS-001 Rev 1) but remains HARDWARE BENCH PENDING pending FAI-CV02 and FAI-CV03. Full RISK-25 closure is a G3-T2 gate requirement.
@@ -565,7 +565,7 @@ Software development is governed by NP-SW-001 (IEC 62304 Software Development Pl
 | Software item | Classification | Primary design phase | Gate |
 |--------------|---------------|---------------------|------|
 | SW-01: Safety MCU (STM32G071, bare-metal) | **Class C** | Phase 1–2 (firmware written Phase 0); FMEA Phase 1 | G3 |
-| SW-02: Main processor (i.MX RT1062, FreeRTOS) | **Class B** | Phase 1–2 (firmware written Phase 0); HAL stubs Phase 2 | G2 |
+| SW-02: Main processor (i.MX RT1062, [FreeRTOS](GLOSSARY.md#freertos)) | **Class B** | Phase 1–2 (firmware written Phase 0); HAL stubs Phase 2 | G2 |
 | SW-03: iOS/Android app | **Class B** | Phase 2–4; Watch sync app post-launch | G3/validation |
 
 All firmware source code is in the NeurOne GitHub repository and constitutes DHF design output records per NP-DHF-001 §5.
@@ -589,7 +589,7 @@ Selected design activities are outsourced to suppliers. All suppliers performing
 | PDMS optical window bonding | CAT-C (PDMS bonding) | SUP-C-08: IEC 60068-2-14 200-cycle qualification capability (BLOCKING); RISK-04 |
 | Zone module injection moulding | CAT-A (moulding) | SUP-M-07 qualification items; NP-TOOL-ZM-001 mould design review |
 | Lens tooling (AgNW, hard coat, PDMS diffuser) | CAT-A / specialist coating | AgNW supplier qualification (BLOCKING, NP-TOOL-LENS-001 P-01) |
-| IEC 60601-1 / IEC 62471 / EMC testing | Accredited test laboratory | ISO 17025 accreditation; NeurOne test plan approval |
+| IEC 60601-1 / IEC 62471 / EMC testing | Accredited test laboratory | [ISO 17025](GLOSSARY.md#isoiec-17025) accreditation; NeurOne test plan approval |
 | Regulatory counsel (RISK-03, NP-REG-CVNS-001) | External legal/regulatory | Engaged; scope per NP-REG-PBM1064-001 Rev 1 |
 
 Outsourced design activities do not reduce NeurOne's responsibility for device safety and compliance. All supplier design outputs are reviewed and approved by NeurOne before acceptance into the DHF.
@@ -604,13 +604,13 @@ Until the eQMS platform is deployed (target Month 9), document control is mainta
 
 - **GitHub repository** (`stevehickman/neurone`) — version-controlled storage for all `.md` and source code design outputs
 - **CLAUDE.md** — authoritative locked decisions record; revision tracked in git history
-- **NP-DHF-001** — master DHF index listing all documents with status, location, and revision
+- **NP-DHF-001** — master [DHF index](GLOSSARY.md#dhf-index) listing all documents with status, location, and revision
 - **Document numbering:** NP-[SYSTEM]-[SEQ]-[REV] scheme per NP-QMS-001. Revisions are sequential (Rev A, Rev 2, ...). Each revision requires a documented reason for change.
 - **Approval:** Until Quality Lead is hired, the CEO approves all design output documents. From Month 6, Quality Lead co-approves all documents with safety or regulatory impact.
 
 ### 18.2 eQMS transition (Month 9)
 
-On eQMS deployment, all existing controlled documents shall be migrated per a migration plan to be authored by the Quality Lead. The eQMS shall be validated for 21 CFR Part 11 compliance before formal reliance. Document control requirements in 21 CFR §820.40 shall be fully satisfied in the eQMS.
+On eQMS deployment, all existing [controlled documents](GLOSSARY.md#controlled-document) shall be migrated per a migration plan to be authored by the Quality Lead. The eQMS shall be validated for 21 CFR Part 11 compliance before formal reliance. Document control requirements in 21 CFR §820.40 shall be fully satisfied in the eQMS.
 
 ### 18.3 Document numbering for this plan
 
@@ -643,8 +643,8 @@ The following items from docs/status/pending-decisions.md §13.4 are unresolved 
 | NP-SBOM-001 (Software Bill of Materials) | Cybersecurity; 510(k) | Phase 3 (Month 13) |
 | VP Quality hire | QMS maturity | Phase 1 (Month 6) |
 | Partner optician network contract (S3 Rx programme) | T1 launch | Phase 2–5 |
-| SBIR Phase I application | Clinical evidence timeline | Month 3 |
-| SAB formation (Tsai first outreach) | Scientific credentialing | Month 3–6 |
+| [SBIR](GLOSSARY.md#sbir) Phase I application | Clinical evidence timeline | Month 3 |
+| [SAB](GLOSSARY.md#sab) formation (Tsai first outreach) | Scientific credentialing | Month 3–6 |
 | First researcher contacts (Rashidi-Ranjbar, Jog, Naeser) | Clinical trial seeding | Month 3 |
 | FAI-CV01/CV02/CV03 bench and clinical | G3-T2 full closure; T2 launch | Phase 6 (Month 18–22) |
 | NP-DP-001 Addendum T2 | T2 programme governance | Phase 3 start (Month 12) |
@@ -655,7 +655,7 @@ The following items from docs/status/pending-decisions.md §13.4 are unresolved 
 
 This plan is a living document. It shall be updated:
 
-1. At each gate review (G1, G2, G3) — revise milestones, close completed items, add new open items
+1. At each gate review (G1, G2, G3) — revise milestones, close completed items, add new [open items](GLOSSARY.md#open-item)
 2. When a significant design change is approved — revise affected phase activities
 3. When a key personnel hire is made — update Section 7 roles and approval authorities
 4. When the legal entity is incorporated — update entity name throughout and ratify under change control
@@ -671,3 +671,4 @@ Responsibility for maintaining this document: Quality Lead (from Month 6) or CEO
 |-----|------|--------|-------------|
 | 1 | 2026-05-17 | Steve Hickman | Initial release. Formalises design and development plan per 21 CFR §820.30(b) and ISO 13485:2016 §7.3.1. Incorporates all design decisions made during pre-formation concept phase (pre-2026-05-13). |
 | 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 3 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

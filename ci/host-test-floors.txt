@@ -41,7 +41,6 @@ np_thermal_interlock_tests 138
 np_tier_identity_nokey_tests 586
 np_tier_identity_tests 876
 np_accel_shdr_tests 333   # 335 -> 333 (OI-UINT16-01): the two `< UINT16_MAX` saturation guards on the bin and event counts were removed, so those two executed lines no longer exist; nothing else stopped running
-np_anon_tests 302
 np_app_cache_agreement_tests 84
 np_app_clock_agreement_tests 84
 np_app_link_agreement_tests 202
@@ -52,18 +51,26 @@ np_bootloader_erase_range_tests 70
 np_bootloader_emmc_proto_tests 228
 np_bootloader_usdhc_clock_tests 162
 np_bootloader_trng_tests 260
+np_bootloader_dcp_tests 257
 np_bootloader_flexram_tests 84
 np_bootloader_mem_tests 139
-np_bootloader_rollback_tests 1140
-np_bootloader_rpmb_tests 470
+np_bootloader_rollback_tests 2089
+np_bootloader_ota_app_tests 1088
+np_bootloader_boot_selector_tests 59
+np_bootloader_bank_commit_cut_tests 1886
+np_bootloader_rpmb_tests 498
+np_bootloader_rpmb_kdf_tests 120  # measured 125 with the local gcc 13 on 2026-12-20; 5 below until the CI runner measures it
 np_cfg_store_tests 2816
 np_chan_decl_tests 209
 np_consumables_tests 346
 np_module_usage_tests 408
 np_shdr_content_tests 124
+np_shdr_record_tests 678  # measured 699 with the local gcc 16 on 2026-12-11, whose build reads np_shdr_content_tests at its floor (124); 21 below until the CI runner measures it
 np_pairing_table_tests 444
 np_pairing_reset_tests 271
 np_reset_cmd_tests 1257  # measured 1277 with the local gcc 13 on 2026-11-29; 20 below until the CI runner measures it
+np_token_cmd_tests 1276  # measured 1317 with the local gcc 16 on 2026-12-09, which reads np_reset_cmd_tests 21 above gcc 13 (1298); 41 below until the CI runner measures it
+np_profile_cmd_tests 800  # measured 866 with the local gcc 16 on 2026-12-20, which reads np_token_cmd_tests 77 above this file's floor; 66 below until the CI runner measures it
 np_crypto_tests 700
 np_cvns_fai_tests 394
 np_cvns_fault_summary_tests 443

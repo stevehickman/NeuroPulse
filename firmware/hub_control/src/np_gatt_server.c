@@ -26,6 +26,7 @@
 #include "np_upload_check.h"
 #include "np_upload_challenge.h"
 #include "np_uhdr_export.h"       /* REQ-FWHUB-102 (k): the export receipts end with the link */
+#include "np_profile_open.h"      /* REQ-FWHUB-139 (e): the open profile ends with the link */
 #include "np_sw02_platform_hal.h"
 #include "np_warranty_token.h"
 
@@ -388,6 +389,9 @@ void np_gatt_on_disconnect(void)
     /* REQ-FWHUB-102 (k), NP-FW-HUB-001 4.7.4 "What the hub keeps": an export counts for a reset only on the link that
      * carried it, so the receipts end with the link. */
     np_uhdr_export_receipts_clear();
+    /* REQ-FWHUB-139 (e), NP-FW-HUB-001 4.9.5: a profile is open for the link that opened it, and no longer.  After
+     * np_transport_reset() above, so an open still waiting on its KDF finds the link ended and commits nothing. */
+    np_profile_open_close();
 }
 
 np_hub_status_t np_gatt_notify(uint16_t id, const uint8_t *data, size_t len)

@@ -1,10 +1,10 @@
 # Question for the principal: OI-PRIV-40 (NP-PRIV-ANALYSIS-004), may the fault-latch report carry the IMPEDANCE bit?
 
-**Status:** ANSWERED 2026-11-23 by the principal: option D, extended to every SHDR record derived from the in-session check (§8). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-23 by [the principal](../GLOSSARY.md#the-principal): option D, extended to every [SHDR](../GLOSSARY.md#shdr) record derived from the in-session check (§8). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#968](https://github.com/stevehickman/NeuroPulse/issues/968)
 
-**From:** NeurOne Firmware + Tooling (`OI-PRIV-40` (NP-PRIV-ANALYSIS-004) in `docs/status/pending-decisions.md`; firmware privacy review, Finding L2)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Firmware + Tooling (`OI-PRIV-40` (NP-PRIV-ANALYSIS-004) in `docs/status/pending-decisions.md`; firmware privacy review, Finding L2)
 
 **To:** the principal
 
@@ -12,9 +12,9 @@
 
 ## 1. The question
 
-The safety MCU's fault-latch report, `np_fault_latch_build_report()` (`firmware/safety_mcu/src/np_fault_latch.c:183-193`), is the one fixed-shape record any future hub-facing read of the latch must be built from. It reports three fields: `status`, `slot` and `count`. **`status` is the whole latched status byte**, so it carries `NP_SAFETY_STATUS_IMPEDANCE` (bit 3: "impedance check failed") whenever that bit was latched.
+The [safety MCU](../GLOSSARY.md#safety-mcu)'s [fault-latch](../GLOSSARY.md#fault-latch) report, `np_fault_latch_build_report()` (`firmware/safety_mcu/src/np_fault_latch.c:183-193`), is the one fixed-shape record any future hub-facing read of the latch must be built from. It reports three fields: `status`, `slot` and `count`. **`status` is the whole latched status byte**, so it carries `NP_SAFETY_STATUS_IMPEDANCE` (bit 3: "impedance check failed") whenever that bit was latched.
 
-`scripts/check-redaction-shape.ts` classes IMPEDANCE as **sensitive** (a tissue property; `CLAUDE.md` §5.1 routes raw VNS and EEG impedance to UHDR). The same byte also carries `NP_SAFETY_STATUS_CARDIAC`, whose disclosure was ruled under the locked "safety interlock log → SHDR" rule. IMPEDANCE has no such ruling.
+`scripts/check-redaction-shape.ts` classes IMPEDANCE as **sensitive** (a tissue property; `CLAUDE.md` §5.1 routes raw [VNS](../GLOSSARY.md#vns) and [EEG](../GLOSSARY.md#eeg) impedance to [UHDR](../GLOSSARY.md#uhdr)). The same byte also carries `NP_SAFETY_STATUS_CARDIAC`, whose disclosure was ruled under the locked "safety interlock log → SHDR" rule. IMPEDANCE has no such ruling.
 
 Plain form: **is "the electrode contact check failed on channel N" a fact about the device or about the person?**
 
@@ -23,8 +23,8 @@ Plain form: **is "the electrode contact check failed on channel N" a fact about 
 ### 2.1 Nothing writes the report to SHDR today
 
 - The report's only callers are the simulator (`firmware/platform_sim/src/np_sim_safety_hal.c:370`, `:483`), which uses it to model the latch surviving a warm reset, and the host test `firmware/safety_mcu/tests/np_fault_latch_privacy_tests.c`.
-- The comment above the builder says `count` "never leaves SRAM today" and that a future dedicated fault-latch SPI read command MUST be built from the report. No such command exists.
-- The 8-byte heartbeat reply frame (`np_safety_tx_frame_t`) carries `status` and `fault_slot` to the hub. That is a device-internal control path: the hub's cervical VNS driver must act on IMPEDANCE (`np_mod_cvns.c:503`). It is not an SHDR write, and nothing proposed here changes it.
+- The comment above the builder says `count` "never leaves [SRAM](../GLOSSARY.md#sram) today" and that a future dedicated fault-latch [SPI](../GLOSSARY.md#spi) read command MUST be built from the report. No such command exists.
+- The 8-byte heartbeat reply frame (`np_safety_tx_frame_t`) carries `status` and `fault_slot` to the hub. That is a device-internal control path: the hub's [cervical VNS](../GLOSSARY.md#tcvns) driver must act on IMPEDANCE (`np_mod_cvns.c:503`). It is not an SHDR write, and nothing proposed here changes it.
 
 So the finding as worded ("the whole fault-latch `status` byte, IMPEDANCE bit included, is reported") is correct about the report and about the gate's blindness, and **overstated about consequence: no IMPEDANCE bit reaches SHDR through this report today.** It would, unchanged, the day the read command is built.
 
@@ -44,7 +44,7 @@ The instruction for this item suggested masking IMPEDANCE in `status`. Read agai
 ### 2.4 Other routes to the same fact (not this item)
 
 - The hub writes `NP_CVNS_SHDR_EV_IMP_FAILED` and `IMP_TIMEOUT` to SHDR from `log_cvns_event()`. That is `OI-PRIV-28` (NP-PRIV-ANALYSIS-004), #956, and the gate lists it as a known violation.
-- The ruled `IMP_CROSSVAL` divergence flag (hub and MCU disagree) is SHDR and stays.
+- The ruled `IMP_CROSSVAL` divergence flag (hub and [MCU](../GLOSSARY.md#mcu) disagree) is SHDR and stays.
 
 ## 3. Questions
 
@@ -92,7 +92,7 @@ The instruction for this item suggested masking IMPEDANCE in `status`. Read agai
 - the cervical VNS session summary's impedance-pass flag (`np_cvns_shdr_summary_t.impedance_check_pass`; was SHDR under `OI-PRIV-23` and `NP-FW-CVNS-001` §8.2), and
 - the hub-versus-MCU divergence flag `NP_CVNS_SHDR_EV_IMP_CROSSVAL` (was SHDR under `OI-CVNS-HUB-11`).
 
-**"If we keep it at all."** The check stays. It is the contact-confirmation interlock of `CLAUDE.md` §4.2 (VNS: "Safety MCU reads impedance; holds if contacts not confirmed") and the tES enable gate (`NP-FMEA-001` FMEA-M05-07). Removing it would remove a safety control, which is an ISO 14971 decision (`CLAUDE.md` §18). The ruling changes where its **result** may go, not whether stimulation waits for it.
+**"If we keep it at all."** The check stays. It is the contact-confirmation interlock of `CLAUDE.md` §4.2 (VNS: "Safety MCU reads impedance; holds if contacts not confirmed") and the [tES](../GLOSSARY.md#tes) enable gate (`NP-FMEA-001` FMEA-M05-07). Removing it would remove a safety control, which is an [ISO 14971](../GLOSSARY.md#iso-14971) decision (`CLAUDE.md` §18). The ruling changes where its **result** may go, not whether stimulation waits for it.
 
 **What it changed:**
 - `data-architecture-detail.md` §5.1: a row for the in-session check, and the two earlier rows amended.

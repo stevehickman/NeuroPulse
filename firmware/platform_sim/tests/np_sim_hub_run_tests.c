@@ -16,6 +16,7 @@
  */
 #define NP_SIM_CAP_LONG   /* a session reports a state every 250 virtual ms and a hal event per driver call */
 #include "np_sim_bus.h"
+#include "np_sim_clock.h"
 #include "np_sim_kernel.h"
 #include "np_sim_pbm_harness.h"
 #include "np_sim_safety.h"
@@ -28,11 +29,13 @@
 #include "np_cfg_store.h"
 #include "np_lfs_instance.h"
 #include "np_lfs_log_instance.h"
+#include "np_log_backend.h"
 #include "np_hexmap_inventory.h"
 #include "np_module_usage.h"
 #include "np_module_map.h"
 #include "np_safety_spi.h"
 #include "np_session_count.h"
+#include "np_session_log.h"
 #include "np_uhdr_key.h"
 
 #include <stdio.h>
@@ -184,8 +187,8 @@ static void hardware(void)
     run("safety_tier 1 1");
     run("safety_attach");
     for (int ch = 0; ch < 4; ch++) { char c[32]; (void)snprintf(c, sizeof c, "safety_imp %d 5000", ch); run(c); }   /* every contact in contact */
-    run("stim_add 0 5");
-    run("stim_add 1 5");
+    run("stim_add 0 3 5 5");
+    run("stim_add 1 13 15 5");
 }
 
 static void hub_run_ms(unsigned ms)
@@ -278,7 +281,7 @@ static void test_a_pause_a_resume_and_a_stop_reach_the_runner_and_the_lease_is_r
     check(runner_is("running") && elapsed() > at_pause, "a resume was accepted and the session ran on");
     run("gatt_write 15 01");
     hub_run_ms(500);
-    check(runner_is("stopping"), "a stop moved the runner to stopping (modules ramp down for up to 5 s)");
+    check(runner_is("stopping"), "a stop moved the runner to stopping (its 5 s shutdown wait; every enable request was withdrawn first)");
     hub_run_ms(5500);
     check(runner_is("fault"), "then the runner ended in the state the device's runner gives any abort, a stop included (np_runner_run_tests.c pins it)");
     check(strstr(last_with("\"ev\":\"hub_led\""), "\"led\":\"idle\"") != NULL && count2("\"ev\":\"hub_led\"", "\"led\":\"fault\"") == 0,
@@ -478,44 +481,73 @@ static void test_each_partition_is_a_sparse_file_nobody_can_name_in_the_devices_
     }
 }
 
-/* @verifies REQ-SIMFW-25#b */
+/* A name that is not 32 hex digits lists as an all-zero ID; a drawn ID is never one repeated byte (REQ-FWHUB-121 (c)). */
+static bool id_is_drawn(const uint8_t id[NP_LOG_UHDR_SESSION_ID_LEN])
+{
+    for (unsigned i = 1U; i < NP_LOG_UHDR_SESSION_ID_LEN; i++) {
+        if (id[i] != id[0]) { return true; }
+    }
+    return false;
+}
+
+/* Where `id` is in a listing, or -1.  Files list in littlefs's directory order, which a random name does not tie to the
+ * order the sessions ran in. */
+static int index_of(uint8_t (*ids)[NP_LOG_UHDR_SESSION_ID_LEN], unsigned n, const uint8_t *id)
+{
+    for (unsigned i = 0U; i < n; i++) {
+        if (memcmp(ids[i], id, NP_LOG_UHDR_SESSION_ID_LEN) == 0) { return (int)i; }
+    }
+    return -1;
+}
+
+/* @verifies REQ-SIMFW-25#b REQ-FWHUB-121#a,e */
 static void test_a_sessions_records_are_in_the_partition_files_and_come_back_from_them(void)
 {
     run_a_short_session();
-    uint64_t counters[4];
+    uint8_t  ids[4][NP_LOG_UHDR_SESSION_ID_LEN];
     uint32_t sizes[4];
-    check(np_sim_storage_uhdr_sessions(counters, sizes, 4U) == 1U && sizes[0] > 0U, "the hub's logger left one UHDR session file with bytes in it");
+    check(np_sim_storage_uhdr_sessions(ids, sizes, 4U) == 1U && sizes[0] > 0U, "the hub's logger left one UHDR session file with bytes in it");
+    uint8_t held[NP_LOG_UHDR_SESSION_ID_LEN];
+    check(id_is_drawn(ids[0]) && np_log_session_uhdr_id(held) && memcmp(held, ids[0], sizeof held) == 0,
+          "the file is named, in 32 hex digits, by the random ID the logger drew for the session, not by the session count");
     uint32_t shdr = 0U;
     check(np_sim_storage_shdr_size(&shdr) && shdr > 0U, "and bytes in the one SHDR log file");
     uint8_t head[16];
     uint32_t got = 0U;
-    check(np_sim_storage_uhdr_read(counters[0], 0U, head, sizeof head, &got) && got == sizeof head, "the UHDR file's first bytes read back");
+    check(np_sim_storage_uhdr_read(ids[0], 0U, head, sizeof head, &got) && got == sizeof head, "the UHDR file's first bytes read back");
     const uint32_t uhdr_before = sizes[0], shdr_before = shdr;
     (void)np_log_hal_part_close(NP_LOG_PART_SHDR);
     check(np_sim_storage_remount_log(NP_SIM_STORE_UHDR) && np_sim_storage_remount_log(NP_SIM_STORE_SHDR),
           "both log instances unmount and mount again: littlefs's RAM state is gone");
     uint32_t after_u[4], after_s = 0U;
-    uint64_t after_c[4];
-    check(np_sim_storage_uhdr_sessions(after_c, after_u, 4U) == 1U && after_u[0] == uhdr_before && after_c[0] == counters[0] &&
+    uint8_t  after_ids[4][NP_LOG_UHDR_SESSION_ID_LEN];
+    check(np_sim_storage_uhdr_sessions(after_ids, after_u, 4U) == 1U && after_u[0] == uhdr_before &&
+          memcmp(after_ids[0], ids[0], NP_LOG_UHDR_SESSION_ID_LEN) == 0 &&
           np_sim_storage_shdr_size(&after_s) && after_s == shdr_before, "and the same files with the same sizes come back: what the hub logged is in the file");
 }
 
-/* @verifies REQ-SIMFW-25#b */
+/* @verifies REQ-SIMFW-25#b REQ-FWHUB-121#a */
 static void test_a_second_session_gets_its_own_uhdr_file_and_the_shdr_log_grows(void)
 {
     run_a_short_session();
-    uint64_t c1[4];
+    uint8_t  i1[4][NP_LOG_UHDR_SESSION_ID_LEN];
     uint32_t s1[4], shdr1 = 0U;
-    check(np_sim_storage_uhdr_sessions(c1, s1, 4U) == 1U && np_sim_storage_shdr_size(&shdr1), "one session so far");
+    check(np_sim_storage_uhdr_sessions(i1, s1, 4U) == 1U && np_sim_storage_shdr_size(&shdr1), "one session so far");
     upload(golden("visual"), 0);
     hub_run_ms(1500);
     check(runner_is("running"), "a second protocol was taken in after the first completed");
     run("gatt_write 15 01");
     hub_run_ms(7000);
-    uint64_t c2[4];
+    uint8_t  i2[4][NP_LOG_UHDR_SESSION_ID_LEN];
     uint32_t s2[4], shdr2 = 0U;
-    check(np_sim_storage_uhdr_sessions(c2, s2, 4U) == 2U, "the second session is a second UHDR file");
-    check(c2[0] == c1[0] && s2[0] == s1[0] && c2[1] != c2[0], "the first file is as it was: a closed session file is never written again, and the counters differ");
+    check(np_sim_storage_uhdr_sessions(i2, s2, 4U) == 2U, "the second session is a second UHDR file");
+    const int first  = index_of(i2, 2U, i1[0]);
+    const int second = (first == 0) ? 1 : 0;
+    check(first >= 0 && s2[first] == s1[0], "the first file is as it was: a closed session file is never written again");
+    uint8_t held[NP_LOG_UHDR_SESSION_ID_LEN];
+    check(first >= 0 && id_is_drawn(i2[second]) && memcmp(i2[second], i1[0], NP_LOG_UHDR_SESSION_ID_LEN) != 0 &&
+          np_log_session_uhdr_id(held) && memcmp(held, i2[second], sizeof held) == 0,
+          "the second file is named by a new random ID, the one the logger now holds");
     check(np_sim_storage_shdr_size(&shdr2) && shdr2 > shdr1, "the SHDR log, one file for the device, grew");
 }
 
@@ -536,6 +568,24 @@ static void test_the_session_count_and_the_module_map_are_kept_in_the_config_fil
     printf("  (module map blob read: code %d, %zu bytes)\n", (int)rr, len);
     check(rr == NP_HUB_OK && len > 0U && np_module_map_blob_verify(blob, len),
           "and reads back as a blob the module map's own check accepts");
+}
+
+/* @verifies REQ-FWHUB-123#e */
+static void test_the_session_counts_copy_is_kept_in_a_file_beside_the_shdr_log(void)
+{
+    run_a_short_session();
+    uint32_t copy = 99U;
+    check(np_log_backend_count_load(&copy) == NP_HUB_OK && copy == 1U,
+          "the twin saves the session count beside the SHDR log too: the copy holds 1 after one session");
+    uint32_t shdr_before = 0U;
+    check(np_sim_storage_shdr_size(&shdr_before) && shdr_before > 0U, "and the SHDR log file holds the session's records");
+    (void)np_log_hal_part_close(NP_LOG_PART_SHDR);
+    check(np_sim_storage_remount_log(NP_SIM_STORE_SHDR), "the SHDR log instance unmounts and mounts again: littlefs's RAM state is gone");
+    copy = 99U;
+    uint32_t shdr_after = 0U;
+    check(np_log_backend_count_load(&copy) == NP_HUB_OK && copy == 1U && np_sim_storage_shdr_size(&shdr_after) &&
+          shdr_after == shdr_before,
+          "and the copy comes back from its own file, the log file beside it unchanged");
 }
 
 /* @verifies REQ-SIMFW-25#d */
@@ -763,6 +813,33 @@ static void test_a_bad_command_is_refused_and_changes_nothing(void)
     check(np_uhdr_host_mount_count() == 0U, "and nothing was provisioned or mounted");
 }
 
+/* The hub's own tasks keep time on the hub's clock domain (NP-SIM-FW-001 §36).  Half the timeline's rate is a test input that makes the
+ * mechanism show, not a tolerance of the hub's oscillator (REQ-SIMFW-22 (d)). */
+/* @verifies REQ-SIMFW-22#b */
+static void test_the_hubs_own_tasks_keep_time_on_the_hubs_clock(void)
+{
+    hardware();
+    run("hub_boot");
+    hub_run_ms(1000);
+    np_sim_safety_info_t a, b;
+    np_sim_safety_info(&a);
+    const uint32_t h0 = np_sim_hub_now_ms();
+    hub_run_ms(2000);
+    np_sim_safety_info(&b);
+    const unsigned exact_beats = b.heartbeat_frames - a.heartbeat_frames;
+    check(np_sim_hub_now_ms() - h0 == 2000U, "with the hub's domain exact, 2000 timeline ms are 2000 of the hub's clock");
+    run("clock_scenario hub_drift 1 2");
+    np_sim_safety_info(&a);
+    const uint32_t h1 = np_sim_hub_now_ms();
+    hub_run_ms(2000);
+    np_sim_safety_info(&b);
+    const unsigned slow_beats = b.heartbeat_frames - a.heartbeat_frames;
+    printf("      heartbeats in 2000 timeline ms: %u exact, %u with the hub at half rate\n", exact_beats, slow_beats);
+    check(np_sim_hub_now_ms() - h1 == 1000U, "at half rate, 2000 timeline ms are 1000 of the hub's clock");
+    check(exact_beats >= 9U && exact_beats <= 11U, "the hub's own heartbeat task beats every 200 ms of its clock: about ten in 2000 ms");
+    check(slow_beats >= 4U && slow_beats <= 6U, "and at half rate about five in the same 2000 timeline ms: its delays are on its own clock");
+}
+
 int main(void)
 {
     if (golden("visual") == NULL) { printf("FAIL: the golden descriptors were not found\n"); return 1; }
@@ -781,6 +858,7 @@ int main(void)
     in_child(test_a_sessions_records_are_in_the_partition_files_and_come_back_from_them);
     in_child(test_a_second_session_gets_its_own_uhdr_file_and_the_shdr_log_grows);
     in_child(test_the_session_count_and_the_module_map_are_kept_in_the_config_file);
+    in_child(test_the_session_counts_copy_is_kept_in_a_file_beside_the_shdr_log);
     in_child(test_a_medium_that_cannot_be_made_refuses_the_boot);
     in_child(test_map3_rows_round_trip_and_a_damaged_header_is_refused_whole);
     in_child(test_a_socket_poll_stops_at_the_unrouted_register_tunnel_and_fails_closed);
@@ -790,6 +868,7 @@ int main(void)
     in_child(test_no_event_carries_a_key_and_the_record_never_holds_it_plain);
     in_child(test_a_bad_command_is_refused_and_changes_nothing);
     in_child(test_a_reset_blob_is_routed_to_its_own_verifier_by_its_magic);
+    in_child(test_the_hubs_own_tasks_keep_time_on_the_hubs_clock);
     if (g_failures == 0) { printf("ALL PASS (0 failures)\n"); return 0; }
     printf("%d FAILURES\n", g_failures);
     return 1;

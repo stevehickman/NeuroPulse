@@ -1,7 +1,7 @@
 //! The gateway against a fake ingest reached over mutual TLS, with a client played by the shared core (`REQ-SHDR-07`).
 
 
-use neurone_fleet_gateway::{serve, Config, IngestTls};
+use neurone_fleet_gateway::{serve, Config, GatewayKey, IngestTls};
 use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
 use serde_json::{json, Value};
@@ -204,18 +204,29 @@ struct Rig {
 }
 
 fn test_key() -> Value {
-    ask(json!({ "op": "ohttpGenerateKey", "seed": hex(&[6u8; 32]), "keyId": 1 })).unwrap()
+    key_with(6, 1)
+}
+
+/// A gateway key from `seed` with `key_id`, as `--generate` makes one.
+fn key_with(seed: u8, key_id: u8) -> Value {
+    ask(json!({ "op": "ohttpGenerateKey", "seed": hex(&[seed; 32]), "keyId": key_id })).unwrap()
+}
+
+fn gateway_key(key: &Value) -> GatewayKey {
+    GatewayKey { key_config_hex: key["keyConfig"].as_str().unwrap().into(), private_key_hex: key["privateKey"].as_str().unwrap().into() }
+}
+
+/// A gateway with the one key [`GatewayKey`] built from these two hex strings, for the tests of what `serve` refuses.
+fn one_key(key_config_hex: String, private_key_hex: &str) -> Config {
+    Config { keys: vec![GatewayKey { key_config_hex, private_key_hex: private_key_hex.into() }], key_list_file: None, ingest: "x:1".into(), ingest_tls: any_tls() }
 }
 
 /// A gateway in front of `ingest`, reaching it with `tls`.
 fn gateway(ingest: SocketAddr, tls: IngestTls) -> (SocketAddr, Arc<neurone_fleet_gateway::Counters>, String) {
     let key = test_key();
     let key_config = key["keyConfig"].as_str().unwrap().to_string();
-    let (gw, counters) = serve(
-        "127.0.0.1:0",
-        Config { key_config_hex: key_config.clone(), private_key_hex: key["privateKey"].as_str().unwrap().into(), ingest: ingest.to_string(), ingest_tls: tls },
-    )
-    .unwrap();
+    let (gw, counters) =
+        serve("127.0.0.1:0", Config { keys: vec![gateway_key(&key)], key_list_file: None, ingest: ingest.to_string(), ingest_tls: tls }).unwrap();
     (gw, counters, key_config)
 }
 
@@ -338,7 +349,7 @@ fn the_key_configuration_is_published_and_the_gateway_answers_health() {
 // @verifies REQ-SHDR-07#d
 #[test]
 fn the_gateway_refuses_to_start_on_a_key_that_is_not_hex() {
-    let bad = serve("127.0.0.1:0", Config { key_config_hex: "zz".into(), private_key_hex: "00".into(), ingest: "x:1".into(), ingest_tls: any_tls() });
+    let bad = serve("127.0.0.1:0", one_key("zz".into(), "00"));
     assert!(bad.is_err());
 }
 
@@ -347,10 +358,10 @@ fn the_gateway_refuses_to_start_on_a_key_that_is_not_hex() {
 fn the_gateway_refuses_to_start_on_a_key_configuration_its_16_bit_length_cannot_carry() {
     // 65536 bytes is 131072 hex digits: one byte past what the /ohttp-keys length prefix can say.
     let too_long = "00".repeat(65536);
-    let bad = serve("127.0.0.1:0", Config { key_config_hex: too_long, private_key_hex: "00".into(), ingest: "x:1".into(), ingest_tls: any_tls() });
+    let bad = serve("127.0.0.1:0", one_key(too_long, "00"));
     assert!(bad.is_err());
     let largest = "00".repeat(65535);
-    assert!(serve("127.0.0.1:0", Config { key_config_hex: largest, private_key_hex: "00".into(), ingest: "x:1".into(), ingest_tls: any_tls() }).is_ok());
+    assert!(serve("127.0.0.1:0", one_key(largest, "00")).is_ok());
 }
 
 // ── The hop to the ingest is mutual TLS (OI-PRIV-49; REQ-SHDR-07 (j)) ─────────────────────────────────────────────────────
@@ -430,4 +441,128 @@ fn the_tls_configuration_needs_a_ca_a_client_certificate_and_its_key() {
     assert!(!ok(&p.server_ca.pem, &p.client.cert, "", INGEST_NAME), "no client key");
     assert!(!ok(&p.server_ca.pem, &p.client.cert, &ca().client("x").key, INGEST_NAME), "a key that is not the certificate's");
     assert!(!ok(&p.server_ca.pem, &p.client.cert, &p.client.key, "not a name!"), "no usable ingest name");
+}
+
+// ── Several keys and the signed key list (NP-INFRA-001 §3.3c; REQ-SHDR-20) ─────────────────────────────────────────────────
+
+/// A directory of its own under the system's temporary directory, for files a test writes.
+fn scratch(name: &str) -> std::path::PathBuf {
+    let d = std::env::temp_dir().join(format!("np-gateway-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    d
+}
+
+// @verifies REQ-SHDR-20#e
+#[test]
+fn a_gateway_holding_two_keys_opens_a_request_sealed_to_either_and_refuses_a_key_it_does_not_hold() {
+    let p = pki();
+    let (ingest, seen) = tls_ingest(204, &p.server, &p.client_ca);
+    let (new, old, stranger) = (key_with(7, 2), key_with(6, 1), key_with(8, 3));
+    let (gw, counters) = serve(
+        "127.0.0.1:0",
+        Config { keys: vec![gateway_key(&new), gateway_key(&old)], key_list_file: None, ingest: ingest.to_string(), ingest_tls: gateway_tls(&p.server_ca.pem, &p.client, INGEST_NAME) },
+    )
+    .unwrap();
+    // The retiring key keeps working beside its successor, so a phone on either is answered.
+    assert_eq!(upload_through(gw, new["keyConfig"].as_str().unwrap()), 204);
+    assert_eq!(upload_through(gw, old["keyConfig"].as_str().unwrap()), 204);
+    assert_eq!(seen.lock().unwrap().len(), 2);
+    // A key id the gateway does not hold opens nothing and reaches nothing.
+    let r = Rig { gateway: gw, counters: Arc::default(), key_config: stranger["keyConfig"].as_str().unwrap().into(), ingest_seen: Arc::default() };
+    let sealed = seal(&r, "POST", "/v1/shdr", "t", json!([]));
+    assert_eq!(http(gw, "POST", "/gateway", Some("message/ohttp-req"), &unhex(sealed["request"].as_str().unwrap())).0, 400);
+    assert_eq!(seen.lock().unwrap().len(), 2);
+    assert_eq!(counters.refused.load(Ordering::Relaxed), 1);
+    // `/ohttp-keys` lists every key held, each behind its length, in the order configured.
+    let (status, _, body) = http(gw, "GET", "/ohttp-keys", None, b"");
+    assert_eq!(status, 200);
+    let (a, b) = (unhex(new["keyConfig"].as_str().unwrap()), unhex(old["keyConfig"].as_str().unwrap()));
+    let mut want = (a.len() as u16).to_be_bytes().to_vec();
+    want.extend(&a);
+    want.extend((b.len() as u16).to_be_bytes());
+    want.extend(&b);
+    assert_eq!(body, want);
+}
+
+// @verifies REQ-SHDR-20#e
+#[test]
+fn the_gateway_refuses_to_start_with_no_key_or_two_keys_of_one_id() {
+    let none = Config { keys: vec![], key_list_file: None, ingest: "x:1".into(), ingest_tls: any_tls() };
+    assert!(serve("127.0.0.1:0", none).is_err());
+    let twins = Config { keys: vec![gateway_key(&key_with(6, 1)), gateway_key(&key_with(7, 1))], key_list_file: None, ingest: "x:1".into(), ingest_tls: any_tls() };
+    assert!(serve("127.0.0.1:0", twins).is_err(), "a request names its key by the id alone");
+}
+
+// @verifies REQ-SHDR-20#e
+#[test]
+fn the_signed_list_is_served_at_keys_as_the_file_holds_it_and_read_again_each_time() {
+    let dir = scratch("keys");
+    let file = dir.join("key-list.bin");
+    std::fs::write(&file, b"first list").unwrap();
+    let cfg = |list: Option<std::path::PathBuf>| Config { keys: vec![gateway_key(&test_key())], key_list_file: list, ingest: "x:1".into(), ingest_tls: any_tls() };
+    let (gw, _) = serve("127.0.0.1:0", cfg(Some(file.clone()))).unwrap();
+    let (status, head, body) = http(gw, "GET", "/keys", None, b"");
+    assert_eq!((status, body.as_slice()), (200, b"first list".as_slice()));
+    assert!(head.to_ascii_lowercase().contains("cache-control: no-store"));
+    // A list signed again replaces the old one without a restart.
+    std::fs::write(&file, b"second list").unwrap();
+    assert_eq!(http(gw, "GET", "/keys", None, b"").2, b"second list");
+    assert_eq!(http(gw, "POST", "/keys", None, b"").0, 405);
+    // A list configured but unreadable is a 503, so a phone keeps what it has; none configured is a 404.
+    std::fs::remove_file(&file).unwrap();
+    assert_eq!(http(gw, "GET", "/keys", None, b"").0, 503);
+    let (bare, _) = serve("127.0.0.1:0", cfg(None)).unwrap();
+    assert_eq!(http(bare, "GET", "/keys", None, b"").0, 404);
+}
+
+/// Run the signing tool with `args`; its exit status and what it printed.
+fn keylist(args: &[&str]) -> (bool, String) {
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_neurone-fleet-keylist")).args(args).output().unwrap();
+    (out.status.success(), format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)))
+}
+
+// @verifies REQ-SHDR-20#f
+#[test]
+fn the_signing_tool_writes_only_a_list_that_verifies_and_the_core_opens_it() {
+    let dir = scratch("tool");
+    let path = |n: &str| dir.join(n).to_string_lossy().to_string();
+    let (new, old) = (key_with(7, 2)["keyConfig"].as_str().unwrap().to_string(), key_with(6, 1)["keyConfig"].as_str().unwrap().to_string());
+
+    // A seed file, readable by its owner only, and its public half.
+    let (ok, said) = keylist(&["generate", &path("seed")]);
+    assert!(ok, "{said}");
+    use std::os::unix::fs::PermissionsExt;
+    assert_eq!(std::fs::metadata(path("seed")).unwrap().permissions().mode() & 0o777, 0o600);
+    let (ok, public_key) = keylist(&["public", &path("seed")]);
+    assert!(ok);
+    let public_key = public_key.trim().to_string();
+    assert!(said.contains(&public_key), "generate printed the same public key");
+
+    // Signed with the seed: the core opens it and names the newest key first.
+    let (ok, said) = keylist(&["sign", &path("seed"), &path("list"), "--config", &new, "--config", &old, "--issued", "1800000000", "--valid-for", "86400"]);
+    assert!(ok, "{said}");
+    assert!(said.contains("issued=1800000000 notAfter=1800086400 keyIds=2,1"), "{said}");
+    let list = std::fs::read(path("list")).unwrap();
+    let opened = ask(json!({ "op": "ohttpKeyListOpen", "list": hex(&list), "publicKey": public_key, "now": 1_800_000_100u64 })).unwrap();
+    assert_eq!(opened["keyConfig"], new);
+    assert!(keylist(&["verify", &path("list"), &public_key]).0);
+    assert!(!keylist(&["sign", &path("seed"), &path("list"), "--config", &new]).0, "an existing list is never overwritten");
+    assert!(!keylist(&["sign", &path("seed"), &path("none"), "--issued", "1"]).0, "a list names at least one key");
+
+    // Signed elsewhere: the body, a signature made over it (here by the core, standing in for the hardware), and the join.
+    assert!(keylist(&["body", &path("body"), "--config", &new, "--issued", "1800000000"]).0);
+    let body = std::fs::read(path("body")).unwrap();
+    let seed_hex = std::fs::read_to_string(path("seed")).unwrap();
+    let seed: [u8; 32] = unhex(seed_hex.trim()).try_into().unwrap();
+    let not_after = u64::from_be_bytes(body[25..33].try_into().unwrap());
+    let reference = neurone_npps_core::ohttp_key_list::encode_key_list(&seed, 1_800_000_000, not_after, &[unhex(&new)]).unwrap();
+    assert_eq!(&reference[..reference.len() - 64], body.as_slice(), "the body is exactly what is signed");
+    std::fs::write(path("sig"), &reference[reference.len() - 64..]).unwrap();
+    let other_key = hex(&neurone_npps_core::ohttp_key_list::key_list_public_key(&[9u8; 32]));
+    assert!(!keylist(&["assemble", &path("body"), &path("sig"), &other_key, &path("wrong")]).0, "refused under another public key");
+    assert!(!std::path::Path::new(&path("wrong")).exists(), "and nothing written");
+    let (ok, said) = keylist(&["assemble", &path("body"), &path("sig"), &public_key, &path("joined")]);
+    assert!(ok, "{said}");
+    assert_eq!(std::fs::read(path("joined")).unwrap(), reference);
 }

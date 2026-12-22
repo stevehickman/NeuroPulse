@@ -58,6 +58,9 @@ if(NP_BUILD_TESTS)
         tests/np_crypto_tests.c
     )
     target_link_libraries(np_crypto_tests PRIVATE np_crypto)
+    # Monocypher's own headers, PRIVATE to np_crypto: the small-order test uses its decoder and its check as the oracle
+    # for np_ed25519_pubkey_is_small_order() and the forged signature (tests/np_ed25519_small_order_vectors.h).
+    target_include_directories(np_crypto_tests PRIVATE vendor/monocypher)
     target_compile_options(np_crypto_tests PRIVATE
         -Wall
         -Wextra

@@ -26,6 +26,7 @@
 #include "../include/np_transport.h"
 #include "../include/np_char_window.h"
 #include "np_uhdr_export.h"
+#include "../include/np_profile_open.h"
 #include "np_crypto.h"
 
 static int g_failures = 0;
@@ -47,7 +48,7 @@ static const np_gatt_char_t *g_reg_table;
 static size_t   g_reg_count;
 static int      g_registers;
 static uint16_t g_ntf_id;
-static uint8_t  g_ntf[64];
+static uint8_t  g_ntf[NP_GATT_VALUE_MAX];
 static size_t   g_ntf_len;
 static int      g_notifies;
 
@@ -775,15 +776,23 @@ static void test_reenable_confirm_write(void)
           "reenable: any value but 0x01 never reaches the manager");
 }
 
-/* @verifies REQ-FWHUB-56 */
+/* A session's UHDR ID as the logger draws it (REQ-FWHUB-121): n in the first byte, never one repeated byte. */
+static void fault_session_id(uint8_t n, uint8_t id[NP_CVFS_SESSION_ID_LEN])
+{
+    for (size_t i = 0U; i < NP_CVFS_SESSION_ID_LEN; i++) { id[i] = (uint8_t)(n + (uint8_t)(i * 11U)); }
+}
+
+/* @verifies REQ-FWHUB-56 REQ-FWHUB-122#e */
 static void test_fault_status_read_and_notify_agree(void)
 {
-    uint8_t rd[64];
+    uint8_t rd[NP_GATT_VALUE_MAX];
+    uint8_t id[NP_CVFS_SESSION_ID_LEN];
     size_t  len = 0U;
     reset_world();
 
     np_cvfs_set_user(0x01020304U);
-    (void)np_cvfs_record_fault(43U, NP_CVNS_FAULT_IMPEDANCE, NP_CVFS_SIDE_RIGHT);
+    fault_session_id(43U, id);
+    (void)np_cvfs_record_fault(id, NP_CVNS_FAULT_IMPEDANCE, NP_CVFS_SIDE_RIGHT);
     np_cvfs_poll(2U, true, 0x01U);
 
     check(g_notifies == 1 && g_ntf_id == NP_GATT_CVNS_FAULT_STATUS_ID &&
@@ -793,11 +802,26 @@ static void test_fault_status_read_and_notify_agree(void)
           len == g_ntf_len && memcmp(rd, g_ntf, len) == 0,
           "fault status: a READ returns the frame last notified");
     check(rd[0] == NP_CVFS_WIRE_VERSION && rd[1] == 2U && rd[2] == 1U && rd[3] == (0x01U | NP_CVFS_FLAG_REPORT_VALID) &&
-          rd[4] == 43U && rd[8] == (uint8_t)NP_CVNS_FAULT_IMPEDANCE && rd[9] == NP_CVFS_SIDE_RIGHT,
+          memcmp(&rd[4], id, NP_CVFS_SESSION_ID_LEN) == 0 &&
+          rd[4U + NP_CVFS_SESSION_ID_LEN] == (uint8_t)NP_CVNS_FAULT_IMPEDANCE &&
+          rd[5U + NP_CVFS_SESSION_ID_LEN] == NP_CVFS_SIDE_RIGHT,
           "fault status: the frame is the one the apps parse");
 
+    /* Four records, the most the frame carries: 84 bytes, which the server holds and sends whole (REQ-FWHUB-122 (e)). */
+    for (uint8_t n = 44U; n < 47U; n++) {
+        fault_session_id(n, id);
+        (void)np_cvfs_record_fault(id, NP_CVNS_FAULT_HR_CHANGE, 0U);
+    }
     np_cvfs_poll(2U, true, 0x01U);
-    check(g_notifies == 1, "fault status: an unchanged frame is not re-notified");
+    check(NP_GATT_VALUE_MAX >= NP_CVFS_FRAME_MAX && g_notifies == 2 && g_ntf_len == NP_CVFS_FRAME_MAX &&
+          g_ntf_len == 84U,
+          "fault status: a frame of four records, 84 bytes, is notified whole");
+    check(np_gatt_on_read(NP_GATT_CVNS_FAULT_STATUS_ID, 0U, rd, sizeof rd, &len) == NP_ATT_OK &&
+          len == NP_CVFS_FRAME_MAX && memcmp(rd, g_ntf, len) == 0 && rd[2] == 4U,
+          "fault status: and a READ returns all 84 bytes");
+
+    np_cvfs_poll(2U, true, 0x01U);
+    check(g_notifies == 2, "fault status: an unchanged frame is not re-notified");
 }
 
 
@@ -1825,6 +1849,29 @@ static void test_a_disconnect_ends_the_export_receipts(void)
           "receipts: the link went down, and with it every receipt (an export on an earlier link never counts)");
 }
 
+/* @verifies REQ-FWHUB-139#e */
+static void test_a_disconnect_closes_the_open_profile(void)
+{
+    reset_world();
+    /* Open a profile the way the command commits one: for a blob the mailbox lent on this link. */
+    const uint8_t frame[5] = { 1U, 0U, 0U, 0U, 0x55U };
+    const uint8_t *lent = NULL;
+    size_t lent_len = 0U;
+    np_uhdr_profile_ctx_t opened;
+    memset(&opened, 0, sizeof opened);
+    memset(opened.pk, 0x6B, sizeof opened.pk);
+    memset(opened.profile_id, 0x2D, sizeof opened.profile_id);
+    opened.open = true;
+    check(np_transport_feed(NP_TRANSPORT_SRC_BLE_ENCRYPTED, frame, sizeof frame) == NP_HUB_OK &&
+          np_transport_take(0U, &lent, &lent_len, NULL, NULL) == NP_HUB_OK &&
+          np_profile_open_commit(&opened) && np_profile_open_id(NULL),
+          "open profile: committed for the link that is up");
+    np_transport_release();
+    np_gatt_on_disconnect();
+    link_one_encrypted();
+    check(!np_profile_open_id(NULL), "open profile: the link went down, and with it the open profile");
+}
+
 int main(void)
 {
     test_the_link_starts_unencrypted_and_a_disconnect_returns_it_there();   /* first: nothing has reported a link yet */
@@ -1873,6 +1920,7 @@ int main(void)
     test_taking_any_blob_uses_the_challenge_up_and_a_disconnect_discards_it();
     test_an_upload_written_over_the_encrypted_link_is_recorded_as_such();
     test_a_disconnect_ends_the_export_receipts();
+    test_a_disconnect_closes_the_open_profile();
 
     if (g_failures != 0) {
         printf("\n%d FAILURE(S)\n", g_failures);

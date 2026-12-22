@@ -22,6 +22,24 @@ class RecordingArchiveTests {
 
     private fun sample(len: Int) = ByteArray(len) { (it * 31 % 251).toByte() }
 
+    // @verifies REQ-SW03-87#a
+    @Test fun aKeptKeyIsMadeFromFreshRandomBytesEachTimeAndSealsTheArchive() {
+        val first = BundleKeyDerivation.newKeptKey(SystemRandomSource)
+        val second = BundleKeyDerivation.newKeptKey(SystemRandomSource)
+        try {
+            val plain = sample(1000)
+            val sealed = RecordingArchive.seal(plain, first, ID, Counting())
+            val opened = RecordingArchive.open(sealed, first, ID)
+            assertIs<ArchiveOpened.Ok>(opened)
+            assertContentEquals(plain, opened.data)
+            val other = RecordingArchive.open(sealed, second, ID)
+            assertIs<ArchiveOpened.Refused>(other, "two keys made the same way are two keys")
+            assertEquals(ArchiveProblem.AUTHENTICATION_FAILED, other.problem)
+        } finally {
+            first.destroy(); second.destroy()
+        }
+    }
+
     // @verifies SWR-MG-03
     @Test fun aRecordingOfSeveralChunksRoundTripsAndANeighbouringSizeDoes() {
         val chunk = RecordingArchive.chunkBytes

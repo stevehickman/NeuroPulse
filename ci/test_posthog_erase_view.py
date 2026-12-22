@@ -33,8 +33,23 @@ spec.loader.exec_module(aev)
 
 TABLE = "posthog.sharded_events"
 VIEW = "posthog.np_erase_present_sharded_events"
+# As ClickHouse 26.9.5.2-posthog-c73aad4ad67d stored it on the live stack at the pin (2026-12-15, OI-PRIV-56): the parameter in
+# parentheses, the map key in parentheses, quotes escaped. The authored text never appears verbatim.
 GOOD_DDL = ("CREATE VIEW posthog.np_erase_present_sharded_events (`distinct_id` String) DEFINER = np_erase_definer "
-            "SQL SECURITY DEFINER AS SELECT DISTINCT distinct_id FROM posthog.sharded_events WHERE distinct_id IN {ids:Array(String)}")
+            "SQL SECURITY DEFINER AS SELECT DISTINCT distinct_id FROM posthog.sharded_events WHERE distinct_id IN ({ids:Array(String)})")
+TOPHOG = "posthog.sharded_tophog"
+TOPHOG_DDL = ("CREATE VIEW posthog.np_erase_present_sharded_tophog (`distinct_id` String) DEFINER = np_erase_definer "
+              "SQL SECURITY DEFINER AS SELECT DISTINCT key[\\'distinct_id\\'] AS distinct_id FROM posthog.sharded_tophog "
+              "WHERE (key[\\'distinct_id\\']) IN ({ids:Array(String)})")
+LIVE_TABLES = ("posthog.sharded_events", "posthog.sharded_events_json", "posthog.sharded_events_recent",
+               "posthog.sharded_events_json_recent", TOPHOG)
+
+
+def format_26_9(select: str) -> str:
+    """The SELECT as ClickHouse 26.9 prints it (formatQuerySingleLine, and the stored view): seen live, not guessed."""
+    select = select.replace("IN {ids:Array(String)}", "IN ({ids:Array(String)})")
+    select = select.replace("WHERE key['distinct_id'] IN", "WHERE (key['distinct_id']) IN")
+    return select.replace("'", "\\'")
 
 
 class Response:
@@ -83,9 +98,11 @@ class FakeClickHouse:
             self.grants.append(sql)
             return Response()
         if sql.startswith("CREATE OR REPLACE VIEW"):
-            m = re.match(r"CREATE OR REPLACE VIEW (\S+) \(distinct_id String\) (.*)$", sql)
-            self.views[m.group(1)] = f"CREATE VIEW {m.group(1)} (`distinct_id` String) {m.group(2)}"
+            m = re.match(r"CREATE OR REPLACE VIEW (\S+) \(distinct_id String\) (.* AS )(SELECT .*)$", sql)
+            self.views[m.group(1)] = f"CREATE VIEW {m.group(1)} (`distinct_id` String) {m.group(2)}{format_26_9(m.group(3))}"
             return Response()
+        if sql.startswith("SELECT formatQuerySingleLine"):
+            return Response(format_26_9(params["q"]) + "\n")
         if sql.startswith("SELECT host_ip"):
             return Response(self.hosts + "\n" if self.definer and params.get("u") == "np_erase_definer" else "")
         if sql.startswith("SHOW GRANTS FOR"):
@@ -167,7 +184,7 @@ class ErasureView(unittest.TestCase):
     def test_a_view_that_runs_as_its_caller_or_answers_more_is_named(self):
         for ddl in (GOOD_DDL.replace("SQL SECURITY DEFINER", "SQL SECURITY INVOKER"),
                     GOOD_DDL.replace("DEFINER = np_erase_definer", "DEFINER = default"),
-                    GOOD_DDL.replace(" WHERE distinct_id IN {ids:Array(String)}", ""),
+                    GOOD_DDL.replace(" WHERE distinct_id IN ({ids:Array(String)})", ""),
                     GOOD_DDL.replace("SELECT DISTINCT distinct_id", "SELECT DISTINCT distinct_id, properties")):
             code, err = run_with(FakeClickHouse(views={VIEW: ddl}))
             self.assertEqual(code, 1, ddl)
@@ -186,6 +203,36 @@ class ErasureView(unittest.TestCase):
     def test_the_view_is_named_after_its_table(self):
         self.assertEqual(aev.view_name(TABLE), VIEW)
 
+    # @verifies REQ-SW03-22#g
+    def test_the_check_reads_the_view_as_the_server_prints_it_not_as_it_was_authored(self):
+        self.assertNotIn(aev.view_select(TABLE), GOOD_DDL, "26.9 does not store the authored text")
+        self.assertEqual(run_with(FakeClickHouse())[0], 0)
+        loose = GOOD_DDL.replace("WHERE distinct_id IN ({ids:Array(String)})", "WHERE 1")
+        code, err = run_with(FakeClickHouse(views={VIEW: loose}))
+        self.assertEqual(code, 1)
+        self.assertIn("is not the narrow view", err)
+
+    # @verifies REQ-SW03-22#h
+    def test_the_five_tables_and_the_tophog_key(self):
+        self.assertEqual(aev.DEFAULT_TABLES, LIVE_TABLES)
+        self.assertEqual(aev.definer_grant(TOPHOG), f"GRANT SELECT(key) ON {TOPHOG} TO np_erase_definer")
+        for table in LIVE_TABLES[:-1]:
+            self.assertEqual(aev.definer_grant(table), f"GRANT SELECT(distinct_id) ON {table} TO np_erase_definer")
+        self.assertEqual(aev.view_select(TOPHOG), "SELECT DISTINCT key['distinct_id'] AS distinct_id FROM posthog.sharded_tophog "
+                                                  "WHERE key['distinct_id'] IN {ids:Array(String)}")
+
+    # @verifies REQ-SW03-22#h
+    def test_apply_on_all_five_tables_passes_the_check_and_a_tophog_view_on_the_wrong_column_is_named(self):
+        fake = FakeClickHouse(definer=False, grants=[], views={})
+        self.assertEqual(run_with(fake, apply=True, tables=LIVE_TABLES)[0], 0)
+        self.assertEqual(fake.views[aev.view_name(TOPHOG)], TOPHOG_DDL)
+        self.assertEqual(sorted(g for g in fake.grants), sorted(aev.definer_grant(t) for t in LIVE_TABLES))
+        wrong = dict(fake.views)
+        wrong[aev.view_name(TOPHOG)] = TOPHOG_DDL.replace("key[\\'distinct_id\\']", "distinct_id")
+        code, err = run_with(FakeClickHouse(grants=fake.grants, views=wrong), tables=LIVE_TABLES)
+        self.assertEqual(code, 1)
+        self.assertIn("np_erase_present_sharded_tophog is not the narrow view", err)
+
 
 def run_suite() -> int:
     result = unittest.TextTestRunner(stream=io.StringIO()).run(unittest.defaultTestLoader.loadTestsFromTestCase(ErasureView))
@@ -199,11 +246,18 @@ def self_test() -> int:
 
     Mutant 1: the check finds nothing wrong. Mutant 2: the view runs as its caller (the relay's user would then need the
     column). Mutant 3: the definer may log in from anywhere. Mutant 4: the check ignores rights beyond the one column.
+    Mutant 5: the check compares the authored text, which ClickHouse 26.9 never stores (OI-PRIV-56). Mutant 6: tophog's view
+    reads a distinct_id column it does not have.
     """
     problems = []
     if run_suite() != 0:
         problems.append("the suite is not green on the real script")
-    saved = aev.differences, aev.create_view_sql, aev.run
+    saved = aev.differences, aev.create_view_sql, aev.run, aev.ClickHouse.query, aev.ID_EXPRESSIONS
+    real_query = aev.ClickHouse.query
+
+    def authored_text(store, sql, **params):
+        return "" if sql.startswith("SELECT formatQuerySingleLine") else real_query(store, sql, **params)
+
     real_create, real_run, real_diff = aev.create_view_sql, aev.run, aev.differences
 
     def no_host_none_run(store, tables, apply, err=sys.stderr):
@@ -222,6 +276,8 @@ def self_test() -> int:
         ("the view runs as its caller", lambda: setattr(aev, "create_view_sql", lambda t: real_create(t).replace("SQL SECURITY DEFINER", "SQL SECURITY INVOKER"))),
         ("the definer may log in", lambda: setattr(aev, "run", no_host_none_run)),
         ("rights beyond the column are ignored", lambda: setattr(aev, "differences", ignores_extra_rights)),
+        ("the authored text is compared", lambda: setattr(aev.ClickHouse, "query", authored_text)),
+        ("tophog read by a distinct_id column", lambda: setattr(aev, "ID_EXPRESSIONS", {})),
     )
     for label, break_it in mutants:
         try:
@@ -229,7 +285,7 @@ def self_test() -> int:
             if run_suite() == 0:
                 problems.append(f"mutant '{label}' survived")
         finally:
-            aev.differences, aev.create_view_sql, aev.run = saved
+            aev.differences, aev.create_view_sql, aev.run, aev.ClickHouse.query, aev.ID_EXPRESSIONS = saved
     for p in problems:
         print("FAIL " + p, file=sys.stderr)
     print("SELF-TEST " + ("FAIL" if problems else "PASS — the suite goes red on each broken script"))
