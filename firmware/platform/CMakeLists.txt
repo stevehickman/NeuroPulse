@@ -93,6 +93,7 @@ find_program(NP_ARM_NM arm-none-eabi-nm REQUIRED)
 # which holds only traps.
 add_library(np_platform STATIC
     src/np_platform_trap.c
+    src/np_platform_clock.c                               # §4.17
     src/np_platform_emmc.c
     src/np_emmc_unbuilt.c
     src/np_platform_trng.c                                # OI-RESET-04

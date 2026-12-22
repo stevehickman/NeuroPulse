@@ -58,6 +58,16 @@ if(NP_BUILD_TESTS)
         NP_APP_CACHE_C_PATH="${CMAKE_CURRENT_SOURCE_DIR}/src/np_app_cache.c"
         NP_ST_SYSTEM_C_PATH="${NP_ST_DIR}/Source/Templates/system_stm32n6xx_s.c"
         NP_ST_STARTUP_S_PATH="${NP_ST_DIR}/Source/Templates/gcc/startup_stm32n657xx.s")
+
+    # The 600 MHz clock setup, on a model of the clock controller (§4.17).
+    add_executable(np_clock_n657_tests
+        tests/np_clock_n657_tests.c)
+    target_compile_options(np_clock_n657_tests PRIVATE
+        -std=c11 -Wall -Wextra -O0 -g)
+    target_include_directories(np_clock_n657_tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/../platform/include)
+    target_compile_definitions(np_clock_n657_tests PRIVATE
+        NP_APP_CMAKE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/CMakeLists.txt")
     return()
 endif()
 
@@ -83,6 +93,10 @@ add_executable(np_application
     ${NP_STM32N6_DIR}/Source/Templates/system_stm32n6xx_s.c
     ${NP_STM32N6_DIR}/Source/Templates/gcc/startup_stm32n657xx.s
 )
+
+# ST's file takes the crystal's frequency from HSE_VALUE and otherwise assumes one.
+set_source_files_properties(${NP_STM32N6_DIR}/Source/Templates/system_stm32n6xx_s.c
+    PROPERTIES COMPILE_OPTIONS "-include;np_board_clock.h")
 
 # CMake gives a cross-compiled executable no suffix, so without this the target
 # produces a file named `np_application` while every document calls it

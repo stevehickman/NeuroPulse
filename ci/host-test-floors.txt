@@ -129,3 +129,4 @@ np_session_pause_tests 117
 np_pause_limit_tests 142
 np_status_led_tests 181
 np_ramp_plan_tests 150
+np_clock_n657_tests 214
