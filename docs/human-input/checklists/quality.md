@@ -10,7 +10,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (16)
+## Not yet answered (17)
 
 - [ ] **`OI-FMEA-08`**, the charge cutoff and the [tDCS](../../GLOSSARY.md#tdcs) ramp: [oi-fmea-08-charge-cutoff-ramp.md](../oi-fmea-08-charge-cutoff-ramp.md). *DRAFT, not sent; recommends Q1 yes, Q2 B, Q3 (b). SAFETY-SENSITIVE.* Added 2026-12-10, after the snapshot. **Quality Lead.**
   - **Asked of you:** Q2, with the [safety MCU](../../GLOSSARY.md#safety-mcu) owner (A or B); Q3, the gap between what the validator counts and what the safety MCU counts: record it as a limit (a), close it in the shared core and the hub with no Class C change (b), or lower what the [MCU](../../GLOSSARY.md#mcu) counts (c)? And what the documents must then say (§6): `NP-SW-001` §5.1 and the stale 95 % lines in §6.2 and §8.2, `DI-SAFE-07`, `NP-FMEA-001` §3.3.
@@ -56,6 +56,9 @@ from each request's status line and the rulings recorded in it. Not a
   - **Lead:** the principal (service owner).
 - [ ] **`OI-ACC-12`**, the rating of `RISK-VIBPAD-01`, the pad's vestibular hazard: [oi-acc-12-risk-vibpad-01-rating.md](../oi-acc-12-risk-vibpad-01-rating.md). *SENT 2026-12-21 to Clinical and Safety on GitHub #31, for your approval.* Added 2026-12-21, after the snapshot. **Quality Lead.**
   - **Asked of you:** approve the rating once Clinical and Safety return it (`NP-RM-001` §8.2 item 3), and, if they find the per-device probability scale does not fit a per-session symptom (Q2), whether that is raised against `NP-RM-001`.
+  - **Raters:** Clinical and Safety.
+- [ ] **`OI-ACC-12`**, the rating of `RISK-VIBPAD-02`, the skin at the pad's contact: [oi-acc-12-risk-vibpad-02-rating.md](../oi-acc-12-risk-vibpad-02-rating.md). *SENT 2026-12-22 to Clinical and Safety on GitHub #31; for your approval.* Added 2026-12-22, after the snapshot. **Quality Lead.**
+  - **Asked of you:** approve the rating once Clinical and Safety return it (`NP-RM-001` §8.2 item 3).
   - **Raters:** Clinical and Safety.
 
 ## Partly answered: what is left for you (4)
