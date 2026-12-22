@@ -2277,13 +2277,13 @@ One driver serves both images (`firmware/bootloader/src/np_warm_store.c`, `REQ-S
 **A cleared store is a power loss.** A power loss and a confirmed tamper both clear the words, and while a tamper flag is set they read as 0 (pp. 3063, 3103). A 0 therefore never means "bank A":
 
 - **OTA trial.** With no magic there is no trial, and the last confirmed bank boots (`REQ-SW02-24`).
-- **Running bank.** The application learns that the bank is not known (`np_boot_selector_running_bank()`), and `np_ota_confirm_boot()` records nothing. Before, it would have confirmed bank A whichever bank was running. **Whoever writes the application's update path must choose the bank to overwrite with the same call.**
+- **Running bank.** The application learns that the bank is not known (`np_boot_selector_running_bank()`), and `np_ota_confirm_boot()` records nothing. Before, it would have confirmed bank A whichever bank was running. **Whoever writes the application's update path must choose the bank to overwrite with the same call.** It must also call `np_boot_selector_ready()` before the first of these calls and handle `false`: without write access a write is silently ignored. No application code calls them yet.
 - **Factory reset.** The durable marker in Config finds an interrupted reset without the flag (`NP-FW-EMMC-002` §B.4). `np_factory_reset_tests` clears the flag before every step from R-5 to R-10, once and then again during the resumed reset. The next boot either erases everything again or serves no data.
 
 **Bench checks**
 
 - Both words after a power-on, a watchdog reset, a software reset and a pin reset.
-- Whether the boot ROM uses backup registers 8 to 10. Its guide was not found to say so.
+- Whether the boot ROM uses backup registers 8 to 10. Its guide (ST UM3234 Rev 6) does not mention backup registers.
 - What the words and `TAMP_SR` read after a tamper, if tamper detection is ever turned on (`OI-SEC-05`).
 
 **Not verified here:** nothing has run on an STM32N657. The host tests run the real driver on a model of these rules, written from the same pages as the code.
