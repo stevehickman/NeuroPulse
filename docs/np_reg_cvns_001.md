@@ -132,7 +132,35 @@ Both predicates are Class II, 21 CFR 882.5800, Product Code GZF (non-invasive ne
 | Cardiac interlock added | Additional safety feature. Does not introduce new risks; reduces existing identified risk (baroreceptor reflex HR change). FDA precedent: additional safety monitoring in 510(k) devices is generally viewed favourably and does not break substantial equivalence. |
 | Variable frequency 1–25 Hz | gammaCore uses fixed 25 Hz. NeurOne range includes 25 Hz and extends to lower frequencies. At 25 Hz the devices are equivalent; the additional lower frequency range (1–24 Hz) is within the same stimulation modality. Per FDA guidance, expanded parameter range within the same intended use does not break substantial equivalence if the additional parameters do not create new risks. The lower frequencies (1–24 Hz) result in less vagal activation, not more — a conservative extension. |
 | Configurable pulse width 200–1000 µs | gammaCore fixed at 1 ms. NeurOne range includes 1000 µs and extends to shorter widths. Shorter pulse widths at the same current result in less charge per phase — more conservative. 1000 µs upper limit matches predicate exactly. |
-| Bilateral stimulation option | gammaCore: unilateral. Bilateral application of transcutaneous VNS is within the same stimulation modality. Clinical literature supports bilateral cervical VNS without evidence of increased adverse events at the NeurOne current range (≤ 2 mA). Q-Sub Question 2 below addresses this. |
+| Bilateral stimulation option | gammaCore: unilateral. Bilateral application of transcutaneous VNS is within the same stimulation modality. ~~Clinical literature supports bilateral cervical VNS without evidence of increased adverse events at the NeurOne current range (≤ 2 mA).~~ **Not supported as written, and awaiting the literature review of §5.1 (Rev {NP-REG-CVNS-001 to}).** The sentence named no work. The predicate's own migraine trial did stimulate both sides of the neck, but with the predicate's waveform and current, not NeurOne's (the note below this table). Q-Sub Question 2 below addresses this. |
+
+> **Rev {NP-REG-CVNS-001 to} ({date}) — what the predicate's trials report, read at the source.** Read on PubMed Central,
+> in the methods of the two trials that `docs/neuromod_neuro_protocols.md` §2 cites for the gammaCore indications:
+> - ACT1, the cluster headache trial: Silberstein et al., *Headache* 2016,
+>   [doi:10.1111/head.12896](https://doi.org/10.1111/head.12896), PMID 27593728;
+> - PRESTO, the migraine trial: Tassorelli et al., *Neurology* 2018,
+>   [doi:10.1212/WNL.0000000000005857](https://doi.org/10.1212/WNL.0000000000005857), PMID 29907608.
+>
+> Both describe the same device output. Neither matches this section's tables.
+> - **Waveform.** A 5 kHz sine-wave burst lasting 1 ms (five 200 µs cycles), repeated at 25 Hz. The predicate's "1 ms
+>   fixed" pulse width above is the burst's length, and the waveform is a sine burst, not the rectangular biphasic
+>   pulse of `NP-FW-CVNS-001` §7.1 (`OI-CVNS-17`).
+> - **Output.** 24 V peak voltage and 60 mA peak output current, with the amplitude adjusted by the user. The "0–24 mA"
+>   above reads the peak voltage as a current (`OI-REGSTRAT-03` (3)).
+> - **Side.** ACT1 stimulated the right side of the neck alone. PRESTO stimulated both sides, 120 s on each, and
+>   reported the treatment safe and well tolerated. So the predicate's clinical programme includes bilateral use, but
+>   with its own waveform and output. No checked source reports cervical stimulation, on one side or both, with
+>   rectangular pulses at ≤ 2 mA. The predicate column's "Unilateral" is not what its migraine trial did
+>   (`OI-CVNS-16`).
+> - **Placement.** The predicate is applied with its two contact surfaces on one side of the neck (ACT1's methods), and
+>   PRESTO's bilateral treatment was a stimulation on each side. NeurOne's bilateral configuration places one electrode
+>   over each carotid sheath (`NP-FW-CVNS-001` §9, FAI-CV01). Whether its drive then passes current between them,
+>   across the neck, is not specified (`NP-HW-CVNS-001` `OI-CVNSHW-02`), and neither trial did that.
+>
+> The 510(k) numbers cited for the predicate are other devices in FDA's database (`OI-REGSTRAT-03`), and the cleared
+> labelling was not read here. **The tables and the argument are not rewritten here.** The bilateral row and Q2's
+> position now read as awaiting the review (§5.1). The rest is for Regulatory and Clinical, under `OI-REGSTRAT-03`,
+> `OI-CVNS-16` and `OI-CVNS-17`.
 
 ### 3.3 Substantial equivalence argument
 
@@ -144,7 +172,7 @@ Both predicates are Class II, 21 CFR 882.5800, Product Code GZF (non-invasive ne
 
 2. **Same type of device:** Non-invasive transcutaneous electrical nerve stimulator applied to the cervical vagus nerve via skin-surface electrodes.
 
-3. **Same technology:** Biphasic charge-balanced electrical stimulation. The waveform topology is identical to the predicate; the difference is a more conservative current range.
+3. **Same technology:** Biphasic charge-balanced electrical stimulation. The waveform topology is identical to the predicate; the difference is a more conservative current range. **Not what the predicate's trials describe (Rev {NP-REG-CVNS-001 to}):** its output is a 5 kHz sine burst of 1 ms repeated at 25 Hz, not a rectangular pulse, and its peak current is 60 mA, not 24 mA (the note under §3.2's tables; `OI-CVNS-17`, `OI-REGSTRAT-03`).
 
 4. **No new safety questions from technological differences:** The lower maximum current, additional cardiac interlock, and variable frequency range within the predicate modality do not introduce new safety risks. Each difference is either equivalent to or more conservative than the cleared predicate.
 
@@ -160,7 +188,7 @@ Does FDA agree that the proposed intended use statement (§2.3) accurately mirro
 
 The gammaCore predicates cleared unilateral cervical stimulation. NeurOne proposes to offer bilateral stimulation as an option. Does FDA require a separate clinical study for the bilateral configuration, or is the bilateral use supported by the predicate's established safety and effectiveness at lower current levels (≤ 2 mA total per electrode pair)?
 
-*NeurOne position:* At 2 mA maximum per electrode, bilateral activation is within the [charge density](GLOSSARY.md#charge-density) and current ranges demonstrated safe in the gammaCore clinical programme. The bilateral configuration is a user convenience option, not a change in stimulation modality. We propose this can be addressed with a literature review and bench testing rather than a new clinical study.
+*NeurOne position:* ~~At 2 mA maximum per electrode, bilateral activation is within the [charge density](GLOSSARY.md#charge-density) and current ranges demonstrated safe in the gammaCore clinical programme.~~ **Not supported as written, and awaiting the literature review of §5.1 (Rev {NP-REG-CVNS-001 to}).** The programme's trials report no charge density. They stimulated with 5 kHz sine bursts at up to 60 mA peak, so their ranges are not NeurOne's to be within. Their bilateral use was one stimulation on each side of the neck in turn, and whether NeurOne's bilateral drive is that configuration is open (the note under §3.2's tables). The bilateral configuration is a user convenience option, not a change in stimulation modality. We propose this can be addressed with a literature review and bench testing rather than a new clinical study.
 
 ### Q3 — Cardiac interlock as additional safety control
 
@@ -192,7 +220,7 @@ The gammaCore clinical programme (K163334: n=150 cluster headache [RCT](GLOSSARY
 | Bench testing (FAI-CV02) | Cardiac interlock latency ≤ 100 ms (10 trials, oscilloscope) | PENDING — T2 prototype required |
 | Bench testing (FAI-CV01) | [Electrode impedance](GLOSSARY.md#electrode-impedance) verification (anatomical phantom) | PENDING — T2 prototype required |
 | Tolerability (FAI-CV03) | 3 healthy adults, minimum protocol ([IRB](GLOSSARY.md#irb) required) | PENDING — IRB + T2 prototype |
-| Literature review | Bilateral cervical VNS safety at ≤ 2 mA | Draft in progress |
+| Literature review | Bilateral cervical VNS safety at ≤ 2 mA | ~~Draft in progress~~ **Awaited: no draft is in the repository (checked {date}; Rev {NP-REG-CVNS-001 to}).** §3.2's bilateral row and Q2's position wait on it. It has to answer the note under §3.2's tables: the predicate's bilateral data are for its own waveform and output |
 
 ### 5.2 Evidence for expanded indications (post-launch)
 
