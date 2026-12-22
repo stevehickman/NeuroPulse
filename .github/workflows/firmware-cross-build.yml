@@ -821,11 +821,11 @@ jobs:
           bytes=$(wc -c < "$bin" | tr -d ' ')
           want "np_bootloader.bin modulo 32" "$(( bytes % 32 ))" 0
 
-          if grep -E 'np_bootloader\.dir/src/(np_emmc|np_trng|np_boot_selector|np_dfu|np_dcp|np_flexram)\.c\.obj' "$map"; then
+          if grep -E 'np_bootloader\.dir/src/(np_emmc|np_trng|np_dfu|np_dcp|np_flexram)\.c\.obj' "$map"; then
             echo "::error::a source written for the i.MX RT1062's registers is in the STM32N657 bootloader."
             exit 1
           fi
-          grep -q 'np_boot_selector_unbuilt\.c\.obj' "$map" || { echo "::error::the map does not name the image's objects, so the check above saw nothing."; exit 1; }
+          grep -q 'np_dfu_unbuilt\.c\.obj' "$map" || { echo "::error::the map does not name the image's objects, so the check above saw nothing."; exit 1; }
           printf 'ok: %d B image, %d B .bss, %d B of the first-stage space free\n' "$bytes" \
                  "$(( $(sym _bss_end) - $(sym _bss_start) ))" "$(( $(sym _stack_base) - $(sym _bss_end) ))"
 

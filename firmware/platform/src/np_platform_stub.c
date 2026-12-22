@@ -61,7 +61,6 @@
 #include "np_cvns_fault_summary.h" /* np_cvfs_hal_load/_save (2) */
 #include "np_gatt_server.h"      /* np_gatt_hal_*          (2) */
 #include "np_factory_reset.h"    /* np_factory_reset_hal_* (1) */
-#include "np_factory_reset_config.h" /* np_fr_hal_warm_reset_flags (1) */
 #include "np_log_backend.h"      /* np_log_hal_part_*, np_log_hal_count_* */
 #include "np_pbm_hal.h"          /* np_pbm_hal_*          (18) */
 #include "np_safety_spi.h"       /* np_safety_hal_spi_*    (1) */
@@ -772,13 +771,8 @@ void np_gatt_hal_notify(uint16_t id, const uint8_t *data, size_t len)
  * R-6's and R-7's since 2026-12-03 (OI-RESET-02, -03): src/np_platform_emmc.c,
  * on the bootloader's eMMC driver. */
 
-
-/* The word that survives a warm reset (np_factory_reset_config.h).  Was the
- * RT1062's SNVS_LPGPR1; no STM32N657 register is chosen yet. */
-volatile uint32_t *np_fr_hal_warm_reset_flags(void)
-{
-    NP_PLATFORM_TRAP();
-}
+/* np_fr_hal_warm_reset_flags() is driven since NP-SW-CI-001 §4.19:
+ * src/np_platform_warm.c. */
 
 np_reset_status_t np_factory_reset_hal_write_config_defaults(
     const uint8_t *trng_salt, const uint8_t *warranty_token)

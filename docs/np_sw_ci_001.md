@@ -2139,7 +2139,7 @@ After a cold boot the boot ROM hands over at 400 MHz, or at 64 MHz if a fuse tur
 |---|---|
 | eMMC (`np_emmc_unbuilt.c`) | Every call returns `NP_ERR_EMMC_INIT`, so a factory reset fails and reports no erase |
 | Random numbers (`np_trng_unbuilt.c`) | Every call returns `NP_ERR_TRNG` and clears the buffer, so no key, salt or token is made |
-| The factory reset's in-progress flag (`np_fr_hal_warm_reset_flags()`) | Traps. It was written to `SNVS_LPGPR1` by address, and on this part that address belongs to something else |
+| The factory reset's in-progress flag (`np_fr_hal_warm_reset_flags()`) | Driven since §4.19. Until then it trapped: it was written to `SNVS_LPGPR1` by address, and on this part that address belongs to something else |
 | The bootloader's hand-over block (`np_image_floor_handoff.c`) | Read again since §4.18, at its new address (`REQ-SW02-24` (g)) |
 
 The flag's replacement must be a register or RAM that keeps its value across a system reset. AXISRAM1, AXISRAM2 and AHBSRAM2 do not: the hardware erases them (RM0486 p. 291). Nothing else on the main processor relies on RAM keeping its contents across a reset. The bootloader keeps one such word, `SNVS_LPGPR0`.
@@ -2230,7 +2230,7 @@ The hand-over (`np_main.c` `load_and_jump()`, `np_handover.c`) runs in this orde
 | Missing | What the bootloader does now |
 |---|---|
 | The board's core supply (`OI-FWHUB-58`) | Halts first, and writes no supply setting (`np_boot_supply.c`) |
-| A store that survives a warm reset, for the OTA trial, the boot bank and the factory-reset flag | Halts before it reads a bank (`np_boot_selector_unbuilt.c`). Without it the application would confirm, or overwrite, the wrong bank |
+| A store that survives a warm reset, for the OTA trial, the boot bank and the factory-reset flag | **Built, §4.19.** The bootloader halts before it reads a bank only if the store cannot be written. Without it the application would confirm, or overwrite, the wrong bank |
 | eMMC (`np_emmc_unbuilt.c`, shared with the application) | Every call fails, so no bank is readable |
 | Random numbers (`np_trng_unbuilt.c`, shared) | Every call fails and clears the buffer |
 | RPMB key (`np_rpmb_key_unbuilt.c`) | Fails, so the rollback floor is unreadable and every OTA and DFU image is refused |
@@ -2257,6 +2257,36 @@ The i.MX RT1062 sources these replace are in no image. They stay in the tree wit
 - The stack's high-water mark (UC-433).
 
 **Not verified here:** nothing has run on an STM32N657. The UM3234 and RM0486 figures were read by the session that holds those documents, not by the one that wrote this.
+
+### 4.19 Two flags survive a warm reset ({date})
+
+> **Rev {NP-SW-CI-001 to} ({date}) — the OTA trial, the running bank and the factory-reset flag have a store.** The bootloader no longer halts for want of one. It still halts before the eMMC until the core supply is chosen (§4.18.4).
+
+| Word | Register | Holds | Written by |
+|---|---|---|---|
+| BOOT | `TAMP_BKP8R` | Trial pending, attempts, the bank, DFU request, and a magic (UC-435) | The bootloader, and the application when it stages or confirms an update |
+| RESET | `TAMP_BKP9R` | Bit 0: factory reset in progress | The application at R-3 and R-11, and the bootloader when it has erased everything again |
+| PROBE | `TAMP_BKP10R` | Nothing. It is written to prove that a write lands | Both, when they open the store |
+
+One driver serves both images (`firmware/bootloader/src/np_warm_store.c`, `REQ-SW02-28`).
+
+**Why the backup registers.** A system reset does not touch them (ST RM0486 Rev 5, p. 3103). The backup SRAM also survives, but it has ECC and needs initialising, and its size is not needed. Registers 0 to 7 stay free because they are the slots for a hardware boot key (p. 3066).
+
+**Opening the store.** Write access is lost at every system reset (`PWR_DBPCR`, p. 393). So each image turns on the bus clock, gives itself write access, checks that no tamper flag is set, and writes and reads back the probe word. If any step fails, the bootloader halts before it reads a bank, and the application halts.
+
+**A cleared store is a power loss.** A power loss and a confirmed tamper both clear the words, and while a tamper flag is set they read as 0 (pp. 3063, 3103). A 0 therefore never means "bank A":
+
+- **OTA trial.** With no magic there is no trial, and the last confirmed bank boots (`REQ-SW02-24`).
+- **Running bank.** The application learns that the bank is not known (`np_boot_selector_running_bank()`), and `np_ota_confirm_boot()` records nothing. Before, it would have confirmed bank A whichever bank was running. **Whoever writes the application's update path must choose the bank to overwrite with the same call.**
+- **Factory reset.** The durable marker in Config finds an interrupted reset without the flag (`NP-FW-EMMC-002` §B.4). `np_factory_reset_tests` clears the flag before every step from R-5 to R-10, once and then again during the resumed reset. The next boot either erases everything again or serves no data.
+
+**Bench checks**
+
+- Both words after a power-on, a watchdog reset, a software reset and a pin reset.
+- Whether the boot ROM uses backup registers 8 to 10. Its guide was not found to say so.
+- What the words and `TAMP_SR` read after a tamper, if tamper detection is ever turned on (`OI-SEC-05`).
+
+**Not verified here:** nothing has run on an STM32N657. The host tests run the real driver on a model of these rules, written from the same pages as the code.
 
 ## 5. Specified workflows
 

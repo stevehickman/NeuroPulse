@@ -240,7 +240,7 @@ void np_boot_main(void)
     /* B-1: Zero the Scratch partition (power-loss safety) ──────────────── */
     zero_scratch_partition();
 
-    /* No anonymisation recovery step.  The SNVS_LPGPR2 in-progress check of */
+    /* No anonymisation recovery step.  The in-progress check of            */
     /* NP-FW-EMMC-002 §D.6 went with firmware/anon/, the only code that set   */
     /* the flag (NP-FW-ANON-001 OI-ANON-07): research anonymisation runs in   */
     /* the app.  B-1 above still erases Scratch on every boot (EMMC-SCR-01),  */

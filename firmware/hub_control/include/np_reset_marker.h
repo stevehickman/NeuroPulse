@@ -4,7 +4,7 @@
  *           2026-09-26; OI-NVRAM-05), NP-FW-EMMC-002 Rev 4 §B.3–§B.4
  * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
  *
- * The headset has no VBAT rail, so SNVS_LPGPR1's reset_in_progress flag is
+ * The headset has no VBAT rail, so the warm-reset store's reset_in_progress flag is
  * cleared by exactly the event it was meant to detect: a power loss mid-reset.
  * This module is the flag's durable replacement for that case.  It keeps the
  * evidence that a reset started in the Config partition itself:
