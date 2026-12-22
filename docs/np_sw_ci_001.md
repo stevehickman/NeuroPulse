@@ -2115,7 +2115,8 @@ Measured on 2026-12-22 with arm-none-eabi-gcc 13.2.1: loadable image 119,912 B, 
 2. Hand over in the Secure state with the SAU disabled. ST's `SystemInit()` leaves `SAU->CTRL` as it finds it.
 3. Clean the D-cache and turn it off. The boot ROM uses it unless a fuse says otherwise (`OTP_WORD11` bit 0, RM0486 p. 235). `main()` halts if it is on, and does not turn it off itself: if it was on, part of the image may never have reached RAM (§4.14.5).
 4. Choose an address for the hand-over block (`NP_BOOT_HANDOFF_ADDR`).
-5. Restore the comparison of its staging area with the application's image region. `test_bootloader_is_still_the_rt1062_one` fails when the bootloader's RAM moves, and says so. That duplication is the one that shipped Defect C (§4.3).
+5. Write the whole 128 KiB of DTCM, in whole words, before the hand-over. DTCM has ECC and is not among the RAMs the hardware erases on reset (RM0486 Tables 33 and 34, p. 291), and a store narrower than a word reads the old word first. The application clears only `.dtcm_bss`. Its 8 KiB MSP stack is used before any code could clear it, and byte-sized locals are stored there. **Bench check:** no TCM ECC error is raised between the hand-over and the start of the scheduler.
+6. Restore the comparison of its staging area with the application's image region. `test_bootloader_is_still_the_rt1062_one` fails when the bootloader's RAM moves, and says so. That duplication is the one that shipped Defect C (§4.3).
 
 The boot ROM uses AXISRAM2 from `0x34100000`, and it loads the first-stage image into the same bank (ST UM3234 Rev 6, Figure 8, p. 23). The application's region ends at `0x340FFFFF`, below both.
 
