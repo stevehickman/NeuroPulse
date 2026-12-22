@@ -41,8 +41,8 @@
 #else
     /* 600 MHz (CLAUDE.md §4.1): the STM32N657's maximum without overdrive, at the
      * voltage setting it has after reset (ST DS14791 Rev 12, Table 25, p. 140).
-     * No code sets this clock yet.  main() halts unless the core clock, read
-     * back from the RCC, equals it (NP-SW-CI-001 §4.16.3). */
+     * np_platform_clock_init() sets it, and main() halts unless the core clock,
+     * read back from the RCC, equals it (NP-SW-CI-001 §4.17). */
     #define configCPU_CLOCK_HZ                      ( 600000000UL )
 #endif
 #define configTICK_RATE_HZ                          ( ( TickType_t ) 1000 )  /* 1 ms tick */

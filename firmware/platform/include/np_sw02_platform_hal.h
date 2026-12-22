@@ -201,35 +201,31 @@ extern "C" {
  * longer driven: under them np_emmc_unbuilt.c and np_trng_unbuilt.c return
  * errors.  They are not traps, so this count does not include them.
  *
- * 122 → 121 on 2026-12-22 (OI-FWHUB-55; REQ-SW02-27): np_fr_hal_warm_reset_flags()
+ * 122 → 121 on 2026-12-22 (NP-SW-CI-001 §4.17, REQ-SW02-26):
+ * np_platform_clock_init() is driven (np_platform_clock.c).
+ *
+ * 121 → 120 on 2026-12-22 (OI-FWHUB-55; REQ-SW02-27): np_fr_hal_warm_reset_flags()
  * is a driver, src/np_platform_warm_word.c, returning TAMP_BKP9R once the backup
  * domain is open.  The bootloader's boot word is TAMP_BKP8R, through the same
  * np_warm_word_n657.c.
  */
-#define NP_SW02_PLATFORM_SYMBOL_COUNT   121
+#define NP_SW02_PLATFORM_SYMBOL_COUNT   120
 
 /* ── Core clock (OI-SWCI-41) ──────────────────────────────────────────────────
  *
- * The first platform call the image makes, and the only seam here that the
- * startup path calls rather than a module.
+ * The first platform call the image makes.  Brings the core from whatever clock
+ * the boot loader left to 600 MHz, from the crystal (np_platform_clock.c,
+ * REQ-SW02-26).  Halts if any step fails, and today at its first: the board's core
+ * supply is not chosen (np_board_supply.h).
  *
- * The operating frequency is 600 MHz (CLAUDE.md §4.1), and nothing in this
- * repository sets it.  After a cold boot the boot ROM hands over at 400 MHz, or at
- * 64 MHz if a fuse turns its PLL off (ST UM3234 Rev 6, pp. 26-27).  ST's
- * SystemInit() does not touch the clock, and SystemCoreClock starts at HSI_VALUE
- * whatever the part is running at.
- *
- * That gap is not cosmetic.  configSYSTICK_CLOCK_HZ is configCPU_CLOCK_HZ in the
- * FreeRTOS port, so the SysTick reload, and with it every tick, every timeout and
- * the NP_SAFETY_HEARTBEAT_MS interval that keeps the safety MCU's 1.5 s watchdog
- * from firing, is computed from it.  If the core clock is different, every one of
- * those intervals is wrong by the ratio between them, silently and everywhere.
+ * configSYSTICK_CLOCK_HZ is configCPU_CLOCK_HZ in the FreeRTOS port, so every
+ * tick, every timeout and the NP_SAFETY_HEARTBEAT_MS interval is computed from it,
+ * and a different core clock makes them all wrong by one ratio, silently.
  *
  * Returns the core clock in Hz that it established.  The caller checks that
- * figure against configCPU_CLOCK_HZ and against what the RCC registers
- * actually report (np_app_main.c); a driver here that brings the part up to
- * some other frequency must not be able to pass quietly.
- */
+ * figure against configCPU_CLOCK_HZ and against what the RCC registers actually
+ * report (np_app_main.c); a driver here that brings the part up to some other
+ * frequency must not be able to pass quietly. */
 extern uint32_t np_platform_clock_init(void);
 
 /* ── Status LED (OI-HUB-MAIN-02) ─────────────────────────────────────────────

@@ -12,7 +12,8 @@
  * below), for two reasons:
  *
  *   1. Its platform layer is traps, not drivers (firmware/platform/).  The first
- *      platform call, np_platform_clock_init() in main(), halts the processor.
+ *      platform call, np_platform_clock_init() in main(), halts the processor at
+ *      its first step.
  *      A halted main processor stops the 200 ms SPI heartbeat, and the safety
  *      MCU's 1.5 s watchdog then cuts every stimulation enable line
  *      (CLAUDE.md §4.2).  That is the designed failure, not a tolerated one.
@@ -32,7 +33,8 @@
  *   main()
  *        → np_app_cache_init()        D-cache must be off; I-cache on
  *        → np_app_dtcm_bss_clear()    the region ST's startup does not clear
- *        → np_platform_clock_init()   TRAPS TODAY
+ *        → np_platform_clock_init()   600 MHz; TRAPS TODAY at its first step, the
+ *                                     core supply, which is not chosen
  *        → the core-clock check below
  *        → np_hub_control_app_main()  creates the tasks, never returns
  *
@@ -43,7 +45,7 @@
  * heartbeat included.  A core clock that differs does not fail.  It silently
  * rescales every timeout by the ratio between the two.
  *
- * configCPU_CLOCK_HZ is 600 MHz, and nothing in this tree sets it yet.  After a
+ * configCPU_CLOCK_HZ is 600 MHz, set by np_platform_clock_init().  After a
  * cold boot the boot ROM hands over at 400 MHz, or at 64 MHz if a fuse turns its
  * PLL off (ST UM3234 Rev 6, pp. 26-27); after a warm reset its guide does not
  * say.  So the check runs after the clock step, never before it, and reads the

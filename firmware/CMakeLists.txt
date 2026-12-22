@@ -779,7 +779,7 @@ if(NP_BUILD_TESTS)
 
     # OI-FWHUB-55, REQ-SW02-27.  The boot selector on the STM32N657's warm-reset
     # words, TAMP_BKP8R and _BKP9R, on a model of the backup domain.  Moves the
-    # Class B count 88 -> 89 and the repo total 100 -> 101.
+    # Class B count 89 -> 90 and the repo total 101 -> 102.
     add_test(NAME np_bootloader_warm_word_tests
         COMMAND np_bootloader_warm_word_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
@@ -823,6 +823,11 @@ if(NP_BUILD_TESTS)
     # Moves the Class B count 26 → 27 and the repo total 33 → 34.
     add_test(NAME np_app_cache_agreement_tests
         COMMAND np_app_cache_agreement_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # REQ-SW02-26.  The 600 MHz clock setup, on a model of the clock controller.
+    add_test(NAME np_clock_n657_tests
+        COMMAND np_clock_n657_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     add_test(NAME np_freertos_smoke_tests

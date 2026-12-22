@@ -1191,8 +1191,8 @@ jobs:
       # Requirement and register IDs (REQ-*, SWR-*, DI-*, RISK-*, FAI-*, …) are numbered in sequence too, and nothing on main
       # sees two definitions of one: req-trace files the second as a verification note of the first, so two pull requests
       # that each take REQ-X-NN both merge green. On a pull request this reads every other open pull request's diff and
-      # fails when one defines anew an ID this one defines anew (a requirement or risk ID across documents, any other ID
-      # within its document). It fails (exit 2) if GitHub cannot be read. On a push it only counts the definitions.
+      # fails when one defines anew an ID this one defines anew (a requirement, risk or FAI item ID across documents, any
+      # other ID within its document). It fails (exit 2) if GitHub cannot be read. On a push it only counts the definitions.
       - name: Guard self-test (prove the new-ID collision rule can fail)
         run: bun scripts/check-id-collisions.ts --self-test
 
