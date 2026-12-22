@@ -81,13 +81,6 @@ endif()
 set(NP_MCUX_DEVICE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../vendor/mcux_sdk/devices/MIMXRT1062)
 set(NP_CMSIS_CORE_DIR  ${CMAKE_CURRENT_SOURCE_DIR}/../vendor/cmsis_core/Include)
 
-set(CPU_FLAGS
-    -mcpu=cortex-m7
-    -mthumb
-    -mfpu=fpv5-d16
-    -mfloat-abi=hard
-)
-
 # CPU_MIMXRT1062DVL6A selects the device branch in fsl_device_registers.h.  The
 # part number is the one CLAUDE.md §4.1 describes (i.MX RT1062, 600 MHz); the
 # package suffix has no effect on anything in the vendored subset, which is
@@ -143,7 +136,7 @@ target_include_directories(np_application SYSTEM PRIVATE
 target_compile_definitions(np_application PRIVATE ${NP_MCUX_DEVICE_DEFINE})
 
 target_compile_options(np_application PRIVATE
-    ${CPU_FLAGS}
+    ${NP_MAIN_CPU_FLAGS}
     $<$<COMPILE_LANGUAGE:C>:-std=c11>
     -Wall
     -Wextra
@@ -216,7 +209,7 @@ set(NP_APP_LINKER_SCRIPT
     "${CMAKE_CURRENT_SOURCE_DIR}/linker/app_imxrt1062.ld")
 
 target_link_options(np_application PRIVATE
-    ${CPU_FLAGS}
+    ${NP_MAIN_CPU_FLAGS}
     -T ${NP_APP_LINKER_SCRIPT}
     -nostartfiles                   # the vendored startup is the entry, not crt0
     # No --specs=nosys.specs, and its absence is measured rather than assumed.

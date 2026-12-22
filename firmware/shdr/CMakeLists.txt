@@ -35,10 +35,7 @@ if(CMAKE_CROSSCOMPILING)
     )
 
     target_compile_options(np_accel_shdr PRIVATE
-        -mcpu=cortex-m7
-        -mthumb
-        -mfpu=fpv5-d16
-        -mfloat-abi=hard
+        ${NP_MAIN_CPU_FLAGS}
         -std=c11
         -Wall
         -Wextra
