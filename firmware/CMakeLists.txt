@@ -818,6 +818,11 @@ if(NP_BUILD_TESTS)
         COMMAND np_app_cache_agreement_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    # REQ-SW02-26.  The 600 MHz clock setup, on a model of the clock controller.
+    add_test(NAME np_clock_n657_tests
+        COMMAND np_clock_n657_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     add_test(NAME np_freertos_smoke_tests
         COMMAND np_freertos_smoke_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
