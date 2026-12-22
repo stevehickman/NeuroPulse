@@ -1,7 +1,7 @@
 # CLAUDE.md — NeurOne Design program
 **Project:** NeurOne — closed-loop multi-modal neuromodulation wearable platform
 
-**Revision:** 108 (current)
+**Revision:** 109 (current)
 
 **Status:** Pre-tooling design phase. No hardware committed yet. All decisions below are locked unless explicitly noted as pending.
 
@@ -192,7 +192,7 @@ evidence and open items are in `docs/reference/modality-stack.md`.
 ## 4. HARDWARE SPECIFICATIONS (all locked)
 
 ### 4.1 Processor stack
-- **Main:** STMicroelectronics STM32N657 (Cortex-M55, up to 800 MHz) · FreeRTOS · USB-HS OTG (the principal, 2026-12-22;
+- **Main:** STMicroelectronics STM32N657 (Cortex-M55, up to 800 MHz, run at 600 MHz) · FreeRTOS · USB-HS OTG (the principal, 2026-12-22;
   replaces the NXP i.MX RT1062, two of whose key-hardware facts NXP publishes only under NDA). **The firmware is not yet ported**
   (`OI-FWHUB-55`): code and documents that name the RT1062 describe the retired part until it is
 - **Safety MCU:** STM32G071 (**NOT G031**, whose 8 KB SRAM is too small for the EMF firmware) ·
