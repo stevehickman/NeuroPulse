@@ -28,7 +28,7 @@ rules every tier follows. **You do not repair anything.**
 
 1. **Take down the helmet's serial number and what the person says is wrong with the helmet**, in their own words. Ask only for what you
    need. If they say someone was hurt or felt unwell, do not write that down: follow step 5.
-2. **Ask whether it was dropped or knocked.** If yes, look at the outside only and follow the intake procedure: **send only the part that is broken** to the Depot, not the whole helmet; nothing visibly broken is not defined yet (`OI-SVC-04`), so give no clearance and ask NeurOne.
+2. **Ask whether it was dropped or knocked.** If yes, look at the outside only and follow the intake procedure: **send only the part that is broken** to the Depot, not the whole helmet; if nothing is visibly broken, the rest of the inspection, including power-up and diagnostics, still has to be run and who runs it is not defined yet (`OI-SVC-04`), so give no clearance and ask NeurOne.
 3. **Route by the problem:**
 
 | Problem | Route to |
