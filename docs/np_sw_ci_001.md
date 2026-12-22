@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 77
+**Revision:** 78
 
 **Date:** 2026-12-22
 
@@ -2153,7 +2153,7 @@ The flag's replacement must be a register or RAM that keeps its value across a s
 
 ### 4.17 The 600 MHz clock setup (2026-12-22)
 
-> **Rev {NP-SW-CI-001 to} ({date}) — `np_platform_clock_init()` is written.** It halts at its first step until the board's core supply is chosen (`OI-FWHUB-58`), so the image still does not run.
+> **Rev 78 (2026-12-22) — `np_platform_clock_init()` is written.** It halts at its first step until the board's core supply is chosen (`OI-FWHUB-58`), so the image still does not run.
 
 `np_platform_clock_init()` takes the CPU from whatever clock it finds to 600 MHz, AXI to 400 MHz, and AHB and APB to 200 MHz (`REQ-SW02-26`). The sequence is `firmware/platform/include/np_clock_n657.h`. It moves the CPU and buses to the internal oscillator, stops PLL1, starts the crystal and its failure detector, sets PLL1 to 1200 MHz, sets the dividers and bus prescalers, and switches back. Every wait is bounded, and a wait that runs out halts with its own label.
 
@@ -5217,3 +5217,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 75 | 2026-12-22 | NeurOne Software Engineering | **§5.0.2: the `check-id-collisions.ts` row reads "a requirement or risk ID across documents". `RISK-NN` and `RISK-<AREA>-NN` are one register: NP-RISK-002 carried NP-RISK-001's `RISK-01` to `RISK-26` into NP-RISK-003 and NP-RISK-004 under the same IDs, and `RISK-25`'s register entry is in NP-FW-CVNS-001. The gate keyed a risk ID by its document, so `RISK-27` added to NP-RISK-003 by one pull request and to NP-RISK-004 by another passed; it now keys it by the ID, and also reads a risk defined by a heading that opens with the ID and a dash, or ends with a dash and the ID (`## 13. Risk Register Entry — RISK-25`).** |
 | 76 | 2026-12-22 | NeurOne Firmware Engineering | **§4.16 added: `np_application` moves to the ST STM32N657 (the principal, 2026-12-22). Its memory map, what the ported boot loader must do, the 600 MHz clock and the check that it was reached, what fails closed until its driver is written, and what changed in the CI checks and coverage floors.** |
 | 77 | 2026-12-22 | NeurOne Software Engineering | **§5.0.2: the `check-id-collisions.ts` row reads "a requirement, risk or FAI item ID across documents". FAI items are numbered `FAI-<GROUP><NN>` (NP-FAI-001 §3), often with no hyphen before the number (`FAI-M01`, `FAI-TC04a`, `FAI-HD01`, `FAI-CV01`), and the gate's ID pattern needed one, so it saw none of the `FAI-M`, `FAI-TC`, `FAI-HD` or `FAI-CV` items: two pull requests that each added `FAI-HD05` passed. It now reads an FAI item in either form, from a table row or from a heading that opens with it and a dash (`### 12.1 FAI-HD01 — …`), and keys it by the ID: a group lives in its owning document and an item restated elsewhere keeps its ID (`FAI-IPX-02` in NP-FAI-001 and NP-QMS-DC-001).** |
+| 78 | 2026-12-22 | NeurOne Firmware Engineering | **§4.17 added: the 600 MHz clock setup from the crystal, how it was checked and what is not known. §4.16.2: the bootloader sets the core supply. OI-SWCI-41 updated: the configuration step is written and has not run on the part.** |

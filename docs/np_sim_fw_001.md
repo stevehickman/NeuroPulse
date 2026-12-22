@@ -4,7 +4,7 @@
 
 **Document:** NP-SIM-FW-001
 
-**Revision:** 91
+**Revision:** 92
 
 **Date:** 2026-12-22
 
@@ -1597,3 +1597,4 @@ A read of the reworked version, again without the author's conclusions, found no
 | 89 | 2026-12-09 | NeurOne Firmware Engineering | **The safety harness sends the protocol-key and session-signature frames through the hub's own senders; safety_root now enrols the key in the MCU's key list instead of programming the OTP root; new commands proto_pair, proto_unpair, proto_enrol, safety_signer, safety_key_action, safety_key, safety_enrol and safety_key_upset (OI-FWHUB-49). A paired app's protocol is granted with no test aid once the MCU has enrolled its key through its window.** |
 | 90 | 2026-12-22 | NeurOne Software Engineering | **§5 `REQ-SIMFW-40` to `REQ-SIMFW-42`; §7 `OI-SIMFW-71` and new `OI-SIMFW-81` to `OI-SIMFW-86`; new §38: the hub pairing (SPAKE2 on the printed code, 8 digits with trivial codes refused, the app checking the hub's proof first, the hub counting every attempt it answers in a store it keeps, from the stored value and before its reply exists, resetting the count when the code is proved (design §7) and refusing at ten, `UC-349`) and the key exchange (each side proving it holds the secret half of the X25519 key it sends, no low-order key or unset secret used, the app's entry handed to the hub's table as sent, and the table's answer sealed back, with the hub's key kept only when the table took the entry), built in `common/npps-core` only and prototype grade (design question 4); the module checked to build `no_std` for the hub's target; the findings of two independent reads and what changed (§38.5); the pairing's six questions for the principal raised as `OI-SIMFW-81` to `OI-SIMFW-86` (§7, and on the open-items page: which action resets the count after a lockout, whether the admin signs its Ed25519 key, the limit of ten, who commissions the independent review, conformance to RFC 9382, and the secrets not wiped), and the hub table's acceptance of small-order Ed25519 keys recorded as found outside this change (§38.2); the Noise crates checked for stage 3 (question 6: `snow` 0.10.3 and `clatter` 2.3.0 pass, `noise-protocol` fails), so the question does not return to the principal. No hub build, app flow or wire path runs it, and no payload is encrypted yet.** |
 | 91 | 2026-12-22 | NeurOne Firmware Engineering | **§30: the contract gains `np_fr_hal_warm_reset_flags`, `absent` in the twin (19 → 20), because the host build of the factory reset has its own word (NP-SW-CI-001 §4.16.4). No requirement changed.** |
+| 92 | 2026-12-22 | NeurOne Firmware Engineering | **§30: `np_platform_clock_init` leaves the contract because it is driven (absent 20 → 19). No requirement changed.** |

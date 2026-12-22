@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 305
+**Revision:** 306
 
 **Date:** 2026-12-22
 
@@ -1087,3 +1087,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 303 | 2026-12-22 | NeurOne Firmware Engineering | **§9.4 SOUP: two rows added, `cmsis-device-n6` 1.4.0 (`firmware/vendor/stm32n6/`) and CMSIS-Core(M) 6.1 from CMSIS_6 v6.2.0 (`firmware/vendor/cmsis6_core/`), and the FreeRTOS row names the `ARM_CM55_NTZ` port, for the main-processor change to the ST STM32N657 (the principal, 2026-12-22). No image links them yet; the RT1062 rows are unchanged. No requirement or classification changed.** |
 | 304 | 2026-12-22 | NeurOne Firmware Engineering | **The first use of "STM32N657" links to its glossary entry (NP-CONV-001 §4.5). No other change.** |
 | 305 | 2026-12-22 | NeurOne Firmware Engineering | **§9.4 SOUP: the STM32N657 device layer, the CMSIS 6 headers and FreeRTOS's `ARM_CM55_NTZ` port are linked into `np_application.elf`; the MCUXpresso, `core_cm7.h` and `ARM_CM7` parts are in no image. §5.2.2: `REQ-SW02-05` cites NP-SW-CI-001 §4.16. No requirement or classification changed.** |
+| 306 | 2026-12-22 | NeurOne Firmware Engineering | **§5.2.2: REQ-SW02-26 added, the main processor's clocks: the target from any starting clock, no limit exceeded on the way, a failed crystal that stops the heartbeat without relying on software, bounded waits, and no clock change before the core supply is declared and matches.** |
