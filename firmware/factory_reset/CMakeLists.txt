@@ -45,15 +45,8 @@ if(CMAKE_CROSSCOMPILING)
         PRIVATE ${NP_PLATFORM_INCLUDE_DIRS} ${CMAKE_CURRENT_SOURCE_DIR}/../bootloader/include
     )
 
-    set(CPU_FLAGS
-        -mcpu=cortex-m7
-        -mthumb
-        -mfpu=fpv5-d16
-        -mfloat-abi=hard
-    )
-
     target_compile_options(np_factory_reset PRIVATE
-        ${CPU_FLAGS}
+        ${NP_MAIN_CPU_FLAGS}
         -std=c11
         -Wall
         -Wextra

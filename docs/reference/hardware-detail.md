@@ -19,9 +19,30 @@
 > Relocated from CLAUDE.md §4.1 (Rev 62). CLAUDE.md §4.1 keeps the invariants: the part choices, the
 > [safety MCU](../GLOSSARY.md#safety-mcu) owning every stimulation enable line, and the separate [UHDR](../GLOSSARY.md#uhdr)/SHDR partitions.
 
-- **Main:** [NXP](../GLOSSARY.md#nxp) [i.MX RT1062](../GLOSSARY.md#imx-rt1062) · [Cortex-M7](../GLOSSARY.md#cortex-m) · 600 MHz · FPU + [DSP](../GLOSSARY.md#dsp) + SIMD · 1 MB on-chip [SRAM](../GLOSSARY.md#sram) + 32 MB
-  LPSDR4 · USB-HS [OTG](../GLOSSARY.md#otg) · FreeRTOS-Kernel V11.3.0 ([LTS](../GLOSSARY.md#lts) 202604.00, vendored `firmware/vendor/freertos/`)
-  · ~1.1% CPU at full load (98.9% headroom for future ML)
+- **Main:** STMicroelectronics [STM32N657](../GLOSSARY.md#stm32n657) · [Cortex-M55](../GLOSSARY.md#cortex-m) · up to 800 MHz, run at 600 MHz · USB-HS
+  [OTG](../GLOSSARY.md#otg) with its on-chip high-speed PHY (`USBPHYC`) · SDMMC1/SDMMC2 (the [eMMC](../GLOSSARY.md#emmc) host is assigned in the port) · SAES with a
+  derived hardware unique key (DHUK) · FreeRTOS-Kernel V11.3.0 ([LTS](../GLOSSARY.md#lts) 202604.00, vendored `firmware/vendor/freertos/`).
+  **Decided by [the principal](../GLOSSARY.md#the-principal) on 2026-12-22**, replacing the [NXP](../GLOSSARY.md#nxp) [i.MX RT1062](../GLOSSARY.md#imx-rt1062).
+  Sources: the core (`__CM55_REV`) and the peripherals, ST's public [CMSIS](../GLOSSARY.md#cmsis) device header `stm32n657xx.h`
+  (`cmsis-device-n6`) and N6 [HAL](../GLOSSARY.md#hal) `stm32n6xx_hal_cryp.h` (`CRYP_KEYSEL_HW`, *"derived hardware unique key
+  (DHUK 256-bit)"*); the key hardware, ST RM0486 Rev 5 (checked 2026-12-22, `docs/human-input/oi-priv-32-rpmb-key-source.md`
+  §10). **The clock:** the CPU maximum is 600 MHz at VOS low, and 800 MHz only in overdrive at VOS high (ST datasheet
+  DS14791 Rev 12, Table 25, p. 140). The firmware is designed for 600 MHz (the principal, 2026-12-22), so it needs no overdrive.
+  **The exact part:** only the STM32N655 and STM32N657 have SAES, which the [RPMB](../GLOSSARY.md#rpmb) key needs; the STM32N645 and STM32N647 have
+  none (DS14791 Tables 2–5, pp. 16–22). The package is not chosen, and some packages cannot use the eMMC (`OI-FWHUB-56`).
+  **Core supply current at 600 MHz** (VOS low, all peripherals enabled, code in [ITCM](../GLOSSARY.md#tcm), HSI, external SMPS): 143 mA typical,
+  176 mA maximum at a [junction temperature](../GLOSSARY.md#junction-temperature) of 25 °C, 789 mA maximum at 125 °C (DS14791 Table 34, p. 149). This is the core
+  supply only, not a chip total (`OI-PWR-14`).
+  **Not stated here until sourced or measured:** on-chip [SRAM](../GLOSSARY.md#sram), external memory, CPU load and headroom, [BOM](../GLOSSARY.md#bom) cost
+  (`OI-COST-11`, through `docs/np_cost_001.md`), chip-level power and thermal (`OI-PWR-14`). The firmware is not ported
+  (`OI-FWHUB-55`).
+  - **Why it changed.** `OI-PRIV-32`'s [RPMB](../GLOSSARY.md#rpmb) key source (option A) needs three hardware facts about the main processor. For the RT1062,
+    [NXP](../GLOSSARY.md#nxp)'s public manual gives one; the other two are only in the security reference manual (IMXRT1060SRM), under
+    NDA, which NXP would not release to the principal.
+    ST publishes the equivalent facts for the STM32N657 in its public reference manual, RM0486.
+  - **Retired figures (i.MX RT1062, for history only; none applies to the STM32N657):** Cortex-M7 · 600 MHz · FPU +
+    [DSP](../GLOSSARY.md#dsp) + SIMD · 1 MB on-chip [SRAM](../GLOSSARY.md#sram) + 32 MB LPSDR4 · ~1.1% CPU at full load (98.9% headroom
+    for future ML). The CPU-load figure was the RT1062's and is not carried over.
 - **Safety MCU:** [STM32G071](../GLOSSARY.md#stm32g071) (NOT G031: the G031 has only 8 KB SRAM, insufficient for the [EMF](../GLOSSARY.md#emf)
   firmware) · Cortex-M0+ · 64 MHz · 36 KB SRAM · 128 KB flash · bare-metal · +$0.45 [BOM](../GLOSSARY.md#bom)
 - **Storage:** 8 GB industrial [eMMC](../GLOSSARY.md#emmc) (SLC cache, 30,000+ P/E cycles) · [LittleFS](../GLOSSARY.md#littlefs) · firmware partition

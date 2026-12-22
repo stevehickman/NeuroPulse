@@ -48,15 +48,8 @@ if(CMAKE_CROSSCOMPILING)
         PRIVATE ${NP_PLATFORM_INCLUDE_DIRS}
     )
 
-    set(CPU_FLAGS
-        -mcpu=cortex-m7
-        -mthumb
-        -mfpu=fpv5-d16
-        -mfloat-abi=hard
-    )
-
     target_compile_options(np_uhdr_key PRIVATE
-        ${CPU_FLAGS}
+        ${NP_MAIN_CPU_FLAGS}
         -std=c11
         -Wall
         -Wextra

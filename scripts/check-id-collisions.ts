@@ -36,8 +36,8 @@
  * and the ID.
  *
  * What it checks (`--open-prs`, run on every pull request). The keys this branch defines that its base does
- * not (the definitions on the lines its diff from the base adds: HEAD^1 on a pull_request merge checkout,
- * else the merge base with origin/main, or `--base`), against the keys each other open pull request's diff
+ * not (the definitions on the lines its diff from the base adds: HEAD^1 on CI's merge checkout, else the
+ * merge base with origin/main, or `--base`; a local merge commit's HEAD^1 is the branch itself, so never the base), against the keys each other open pull request's diff
  * adds (its patch, through GitHub's REST API with `gh api`; when GitHub gives no patch, the file at the pull
  * request's head), less every key the base already defines. A key in both fails. Not reported: a new row
  * for an ID the base already defines (a verification note, a restatement in another document, a row
@@ -225,6 +225,20 @@ export function fetchOpenPulls(repo: string, self: number | null, branch: string
 
 // ── Self-test ────────────────────────────────────────────────────────────────
 
+/**
+ * The ref this branch is compared with: `given` (`--base`); on CI (`GITHUB_ACTIONS`), a merge checkout's HEAD^1, which
+ * is the base branch on both the pull_request and the merge_group checkout; anywhere else, when `fallback`, the merge
+ * base with origin/main. A merge commit outside CI is the branch merging main, whose HEAD^1 is the branch itself: taken
+ * as the base, it counts everything main gained since as this branch's own, and an --open-prs run then reports
+ * collisions with open pull requests that are not there (#1511).
+ */
+export function chooseBase(root: string, given: string | null, env: Record<string, string | undefined>, fallback = true): string | null {
+  if (given !== null) return given;
+  const tryRev = (...a: string[]): string | null => { try { return git(root, ...a).trim() || null; } catch { return null; } };
+  if (env.GITHUB_ACTIONS === "true" && tryRev("rev-parse", "-q", "--verify", "HEAD^2") !== null) return "HEAD^1";
+  return fallback ? tryRev("merge-base", "HEAD", "origin/main") : null;
+}
+
 function selfTest(): void {
   let failures = 0;
   const check = (ok: boolean, msg: string): void => { if (!ok) { failures++; console.error(`FAIL: ${msg}`); } else console.log(`PASS: ${msg}`); };
@@ -314,6 +328,28 @@ function selfTest(): void {
       "an FAI item new in two documents is one item taken twice, and fails");
   } finally { rmSync(r, { recursive: true, force: true }); }
 
+
+  // The base (#1511): a local merge of main into the branch is compared with the merge base, never with its own HEAD^1.
+  {
+    const r = mkdtempSync(join(tmpdir(), "id-coll-base-"));
+    try {
+      const g = (...a: string[]): string => git(r, ...a);
+      const id = ["-c", "user.name=t", "-c", "user.email=t@t"];
+      const c = (f: string): void => { writeFileSync(join(r, f), f); g("add", "-A"); g(...id, "commit", "-q", "-m", f); };
+      g("init", "-q", "-b", "main"); c("base");
+      g("checkout", "-q", "-b", "mainline"); c("main-moves"); g("update-ref", "refs/remotes/origin/main", "mainline");
+      g("checkout", "-q", "main"); c("branch-work");
+      g(...id, "merge", "-q", "--no-edit", "mainline");
+      const mb = g("merge-base", "HEAD", "origin/main").trim();
+      check(chooseBase(r, null, {}) === mb, "a local merge of main into the branch is compared with the merge base, not with HEAD^1 (the branch itself)");
+      check(chooseBase(r, null, { GITHUB_ACTIONS: "true" }) === "HEAD^1", "on CI a merge checkout (pull_request or merge_group) is compared with HEAD^1, the base branch");
+      check(chooseBase(r, "given", { GITHUB_ACTIONS: "true" }) === "given", "--base wins over both");
+      g("checkout", "-q", "--detach", "HEAD^1");
+      const before = g("merge-base", "HEAD", "origin/main").trim();
+      check(before !== mb && chooseBase(r, null, { GITHUB_ACTIONS: "true" }) === before, "on CI with no merge checkout (a push), the merge base with origin/main is used");
+    } finally { rmSync(r, { recursive: true, force: true }); }
+  }
+
   if (failures > 0) { console.error(`\nFAILED (${failures})`); process.exit(1); }
   console.log("\nALL PASS");
 }
@@ -327,8 +363,7 @@ if (import.meta.main) {
     const tryGit = (...a: string[]): string | null => { try { return git(root, ...a).trim() || null; } catch { return null; } };
     const head = keysAt(root, "HEAD");
     console.log(`scanned: ${head.size} requirement and register ID definition key(s) under docs/ at HEAD`);
-    // A pull_request merge checkout (HEAD^2 exists) is compared with HEAD^1, as check-revision-fragments does.
-    const base = flag("--base") ?? (tryGit("rev-parse", "-q", "--verify", "HEAD^2") ? "HEAD^1" : tryGit("merge-base", "HEAD", "origin/main"));
+    const base = chooseBase(root, flag("--base"), process.env);
     const open = argv.includes("--open-prs");
     if (base === null) {
       if (open) { console.error("::error::--open-prs: no base to find this branch's new IDs (give --base REF). Nothing was compared."); process.exit(2); }

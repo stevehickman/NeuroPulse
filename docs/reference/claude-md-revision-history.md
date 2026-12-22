@@ -19,6 +19,20 @@
 
 ## Current revision
 
+**Rev 109 (2026-12-22) — §4.1: the STM32N657 is rated up to 800 MHz and run at 600 MHz (the principal, 2026-12-22). No other locked decision changed.**
+
+**What changed.** The Main line of §4.1 adds "run at 600 MHz"; `docs/reference/hardware-detail.md` §4.1 gives the datasheet's clock conditions, the variants that have SAES and the core supply current.
+
+**Why.** ST's datasheet DS14791 Rev 12 (Table 25, p. 140) rates the CPU at 600 MHz at VOS low and at 800 MHz only in overdrive at VOS high. Rev 108 stated the 800 MHz maximum alone, before the datasheet was read. The principal confirmed 600 MHz on 2026-12-22.
+
+**Rev 108 (2026-12-22) — §4.1: the main processor changes from the NXP i.MX RT1062 (Cortex-M7, 600 MHz) to the STMicroelectronics STM32N657 (Cortex-M55, up to 800 MHz), the principal, 2026-12-22. No other locked decision changed; the safety MCU (STM32G071) is unchanged.**
+
+**What changed.** The Main line of §4.1 names the STM32N657 and says the firmware is not yet ported (`OI-FWHUB-55`); `docs/reference/hardware-detail.md` §4.1 carries the sourced figures and keeps the RT1062's as history. The SRAM, external memory, CPU load, cost and power of the new part are not stated until sourced or measured (`OI-COST-11`, `OI-PWR-14`).
+
+**Why.** `OI-PRIV-32` (NP-PRIV-ANALYSIS-004)'s RPMB key source (option A) needs three hardware facts about the main processor. For the RT1062, NXP's public manual gives one; the other two are only in the security reference manual IMXRT1060SRM, under NDA, which NXP would not release to the principal (no corporate structure). ST publishes the equivalent facts for the STM32N657 in its public reference manual RM0486: a derived hardware unique key (DHUK) no software reads, a hide protection level (HDPL) counter the bootloader raises before the application runs, and a return of that counter to 0 on a power-on, watchdog, software or lockup reset (firmware must not enter the chip's Standby mode, `OI-SEC-06`).
+
+**What it leaves.** About 230 files still name the RT1062 and describe the retired part until the port. RM0486 adds constraints that must be met before the key source is built: an invalid key falls back to a fixed value (`OI-SEC-03`), a board in development boot, or a part reopened to BSEC-open, may have no usable DHUK (`OI-SEC-04`), a tamper or an Epoch fuse changes the key for good (`OI-SEC-05`), the OEM bootloader's HDPL level needs a bench check (`OI-SEC-06`), and the eMMC RPMB key's write-once behaviour is unverified (`OI-SW02-05`).
+
 **Rev 107 (2026-12-15) — §16: a term's first use in a document links to its definition, a term used in more than one document has an entry in the one glossary (`docs/GLOSSARY.md`), and every reference the References field lists is a link (NP-CONV-001 §4.5). No other locked decision changed.**
 
 **Rev 106 (2026-12-09) — Document Map: an edit of the `docs/human-input/README.md` index goes in the PR's revision fragment as `## INPUT` hunks, written by `--convert-open`, and is applied when the PR merges. No locked decision changed.**

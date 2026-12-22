@@ -1077,15 +1077,8 @@ target_include_directories(np_hub_control
 )
 
 # ── Compiler flags ─────────────────────────────────────────────────────────────
-set(CPU_FLAGS
-    -mcpu=cortex-m7
-    -mthumb
-    -mfpu=fpv5-d16
-    -mfloat-abi=hard
-)
-
 target_compile_options(np_hub_control PRIVATE
-    ${CPU_FLAGS}
+    ${NP_MAIN_CPU_FLAGS}
     -std=c11
     -Wall
     -Wextra

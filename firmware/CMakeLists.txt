@@ -209,6 +209,14 @@ if(NOT NP_BUILD_TESTS AND NOT CMAKE_CROSSCOMPILING)
         "or build only host unit tests with -DNP_BUILD_TESTS=ON.")
 endif()
 
+# An unset variable expands to nothing, so a toolchain file that does not define
+# the main processor's flags would build every module for the compiler's default.
+if(CMAKE_CROSSCOMPILING AND NOT NP_MAIN_CPU_FLAGS)
+    message(FATAL_ERROR
+        "NP_MAIN_CPU_FLAGS is not set: configure with "
+        "-DCMAKE_TOOLCHAIN_FILE=${CMAKE_CURRENT_SOURCE_DIR}/cmake/arm-none-eabi.cmake")
+endif()
+
 # ── Platform include paths (MCUX SDK + FreeRTOS) ──────────────────────────────
 # Both SDKs are vendored in-tree under the NP-SW-CI-001 §9 decision:
 #   vendor/freertos/   FreeRTOS-Kernel V11.3.0   (SOUP: NP-SW-001 §9.4)
@@ -815,6 +823,7 @@ endif()
 
 add_subdirectory(crypto)
 add_subdirectory(vendor/freertos)   # np_freertos kernel library (SW-02 RTOS)
+add_subdirectory(vendor/stm32n6)    # STM32N657 device layer SOUP + CM55 port: compile check
 add_subdirectory(vendor/littlefs)   # np_littlefs storage library (SW-02 SOUP).
                                     # Built, and deliberately reaching no image:
                                     # the OI-LOG-05..07 seams that would call it
