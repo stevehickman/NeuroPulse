@@ -39,11 +39,11 @@
 #if defined( NP_FREERTOS_POSIX_HOST )
     #define configCPU_CLOCK_HZ                      ( 1000000000UL ) /* ignored by POSIX port */
 #else
-    /* PLACEHOLDER: the STM32N657's internal oscillator (HSI_VALUE in ST's
-     * system_stm32n6xx_s.c), not a chosen operating frequency.  main() halts
-     * unless the core clock, read back from the RCC, equals this
-     * (NP-SW-CI-001 §4.16).  The clock driver sets the real figure. */
-    #define configCPU_CLOCK_HZ                      ( 64000000UL )
+    /* 600 MHz (CLAUDE.md §4.1): the STM32N657's maximum without overdrive, at the
+     * voltage setting it has after reset (ST DS14791 Rev 12, Table 25, p. 140).
+     * No code sets this clock yet.  main() halts unless the core clock, read
+     * back from the RCC, equals it (NP-SW-CI-001 §4.16.3). */
+    #define configCPU_CLOCK_HZ                      ( 600000000UL )
 #endif
 #define configTICK_RATE_HZ                          ( ( TickType_t ) 1000 )  /* 1 ms tick */
 #define configTICK_TYPE_WIDTH_IN_BITS               TICK_TYPE_WIDTH_32_BITS

@@ -208,12 +208,11 @@ extern "C" {
  * The first platform call the image makes, and the only seam here that the
  * startup path calls rather than a module.
  *
- * The boot ROM may hand over on a PLL or on the internal oscillator
- * (OTP_WORD11 bit 1, RM0486 p. 235), and nothing in this repository moves the
- * clock.  ST's SystemInit() does not touch it, and SystemCoreClock starts at
- * HSI_VALUE whatever the part is running at.  The operating frequency is not
- * chosen: it needs the datasheet's limits and a voltage-scaling setting, so no
- * driver is written here.
+ * The operating frequency is 600 MHz (CLAUDE.md §4.1), and nothing in this
+ * repository sets it.  After a cold boot the boot ROM hands over at 400 MHz, or at
+ * 64 MHz if a fuse turns its PLL off (ST UM3234 Rev 6, pp. 26-27).  ST's
+ * SystemInit() does not touch the clock, and SystemCoreClock starts at HSI_VALUE
+ * whatever the part is running at.
  *
  * That gap is not cosmetic.  configSYSTICK_CLOCK_HZ is configCPU_CLOCK_HZ in the
  * FreeRTOS port, so the SysTick reload, and with it every tick, every timeout and

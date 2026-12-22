@@ -32,7 +32,7 @@ vendor/freertos/
 The application config and hooks are **not** here — they are first-party code in
 the hub control program:
 
-- `firmware/hub_control/include/FreeRTOSConfig.h` — kernel tuning (64 MHz placeholder, 1 ms
+- `firmware/hub_control/include/FreeRTOSConfig.h` — kernel tuning (600 MHz, 1 ms
   tick, priorities 1–5, heap_4 64 KiB, stack-overflow + malloc-failed hooks,
   `configASSERT` → `np_freertos_assert_failed`, Cortex-M NVIC priority setup, and
   handler aliases `SVC_Handler`/`PendSV_Handler`/`SysTick_Handler`).

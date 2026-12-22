@@ -2103,7 +2103,7 @@ OI-SWCI-05 asked whether `firmware/hrv_biofeedback` warranted host tests. It did
 | FreeRTOS port | `ARM_CM55_NTZ`, Secure state only | `ARM_CM7` |
 | Image, constants and `.bss` | AXISRAM1, `0x34064000`, 624 KiB | OCRAM2, 440 KiB |
 | `.data`, FreeRTOS heap, MSP stack | DTCM, `0x30000000`, 128 KiB | DTCM, 512 KiB |
-| Core clock the image assumes | 64 MHz, a placeholder (§4.16.3) | 600 MHz |
+| Core clock the image assumes | 600 MHz, not yet set by any code (§4.16.3) | 600 MHz |
 
 The addresses and sizes are ST's (`stm32n657xx.h`), and `np_app_link_agreement_tests` compares the linker script with that header. Both regions exist after reset with no register written: AXISRAM1 is enabled (RM0486 Rev 5 §10.4, p. 295) and 128 KiB is the DTCM size `SYSCFG_CM55TCMCR` resets to (p. 812). So the FlexRAM step the RT1062 needed (§4.10) has no equivalent here. The image starts above the 400 KiB FLEXRAM window, so enlarging a TCM later cannot take memory from under it (p. 293).
 
@@ -2117,11 +2117,13 @@ Measured on 2026-12-22 with arm-none-eabi-gcc 13.2.1: loadable image 119,912 B, 
 4. Choose an address for the hand-over block (`NP_BOOT_HANDOFF_ADDR`).
 5. Restore the comparison of its staging area with the application's image region. `test_bootloader_is_still_the_rt1062_one` fails when the bootloader's RAM moves, and says so. That duplication is the one that shipped Defect C (§4.3).
 
-The image header, the load address of the first-stage image and the RAM the boot ROM uses are not in RM0486. It refers to ST's UM3234 for them.
+The boot ROM uses AXISRAM2 from `0x34100000`, and it loads the first-stage image into the same bank (ST UM3234 Rev 6, Figure 8, p. 23). The application's region ends at `0x340FFFFF`, below both.
 
-#### 4.16.3 The clock is not chosen
+#### 4.16.3 The clock is chosen, and nothing sets it yet
 
-`configCPU_CLOCK_HZ` is 64 MHz, ST's `HSI_VALUE`, as a placeholder (UC-430). `np_platform_clock_init()` still traps, and `main()` still halts unless the RCC registers read back as that figure (§4.11). The boot ROM may hand over on a PLL (`OTP_WORD11` bit 1, p. 235), so the clock at entry is never assumed. ST initialises `SystemCoreClock` to the same 64 MHz, so the check would pass without looking if `SystemCoreClockUpdate()` were not called first. The host test holds that order.
+`configCPU_CLOCK_HZ` is 600 MHz (`CLAUDE.md` §4.1). That is the part's maximum without overdrive, at the core voltage it has after reset (ST DS14791 Rev 12, Table 25, p. 140). `np_platform_clock_init()` still traps, and `main()` still halts unless the RCC registers read back as 600 MHz (§4.11).
+
+After a cold boot the boot ROM hands over at 400 MHz, or at 64 MHz if a fuse turns its PLL off (ST UM3234 Rev 6, pp. 26-27). At 400 MHz a 200 ms heartbeat takes 300 ms, which the 1.5 s watchdog does not notice. That is why the clock is read back instead of assumed.
 
 #### 4.16.4 Fails closed until its driver is written
 
@@ -2141,9 +2143,9 @@ The flag's replacement must be a register or RAM that keeps its value across a s
 - **CI steps on the image.** The FlexRAM step is replaced by one that checks the initial stack pointer against the top of DTCM. The budgets keep their percentages (UC-238), of 624 KiB. The other steps are unchanged in what they check.
 - **The job keeps its name,** "Main firmware (i.MX RT1062, Class B)". It is a required-check context, and renaming it without the ruleset would un-gate the branch (§6.7.8).
 - **Coverage floors.** `np_app_link_agreement_tests` 202 → 185 and `np_app_cache_agreement_tests` 84 → 80: the removed cases compared the application with the RT1062's FlexRAM partition and with NXP's startup files, which it no longer uses.
-- **New guards, each shown to fail by breaking what it guards:** the image region, the DTCM size, the placeholder clock, the read-back order, the D-cache rule, an unported bootloader, a constructor in the image, and a register file built without `-mcmse`.
+- **New guards, each shown to fail by breaking what it guards:** the image region, the DTCM size, the core clock, the read-back order, the D-cache rule, an unported bootloader, a constructor in the image, and a register file built without `-mcmse`.
 
-**Not verified here:** nothing has run on an STM32N657. The RM0486 figures were read from the manual by the session that holds it and not by the one that wrote this.
+**Not verified here:** nothing has run on an STM32N657. The RM0486, UM3234 and DS14791 figures were read from ST's documents by the session that holds them and not by the one that wrote this.
 
 ## 5. Specified workflows
 

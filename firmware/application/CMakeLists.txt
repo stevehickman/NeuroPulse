@@ -44,8 +44,7 @@ if(NP_BUILD_TESTS)
     target_include_directories(np_app_clock_agreement_tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/../hub_control/include)
     target_compile_definitions(np_app_clock_agreement_tests PRIVATE
-        NP_APP_MAIN_C_PATH="${CMAKE_CURRENT_SOURCE_DIR}/src/np_app_main.c"
-        NP_ST_SYSTEM_C_PATH="${NP_ST_DIR}/Source/Templates/system_stm32n6xx_s.c")
+        NP_APP_MAIN_C_PATH="${CMAKE_CURRENT_SOURCE_DIR}/src/np_app_main.c")
 
     # The L1 cache state, declared against established (§4.14, OI-SWCI-45).
     add_executable(np_app_cache_agreement_tests

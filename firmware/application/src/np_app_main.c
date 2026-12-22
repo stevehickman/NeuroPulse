@@ -43,10 +43,11 @@
  * heartbeat included.  A core clock that differs does not fail.  It silently
  * rescales every timeout by the ratio between the two.
  *
- * configCPU_CLOCK_HZ is a PLACEHOLDER, the part's internal oscillator, until the
- * operating frequency is chosen.  The boot ROM may hand over on a PLL instead
- * (OTP_WORD11 bit 1, no_cpu_pll = 0, RM0486 p. 235), so the clock at entry is
- * read from the registers and never assumed.
+ * configCPU_CLOCK_HZ is 600 MHz, and nothing in this tree sets it yet.  After a
+ * cold boot the boot ROM hands over at 400 MHz, or at 64 MHz if a fuse turns its
+ * PLL off (ST UM3234 Rev 6, pp. 26-27); after a warm reset its guide does not
+ * say.  So the check runs after the clock step, never before it, and reads the
+ * registers.
  */
 
 #include <stdint.h>
@@ -91,10 +92,9 @@ int main(void)
 
     /*
      * Ask the silicon, not the driver: SystemCoreClockUpdate() computes the
-     * frequency from the RCC registers as they stand.  It must be called.
-     * SystemCoreClock starts at HSI_VALUE, which is also today's
-     * configCPU_CLOCK_HZ, so without the call the comparison below would pass
-     * having looked at nothing.
+     * frequency from the RCC registers as they stand.  Until it is called,
+     * SystemCoreClock is a constant from ST's file and says nothing about the
+     * part.
      *
      * Both figures are checked.  established_hz catches a driver that reports
      * the wrong frequency; SystemCoreClock catches one that did not reach it.

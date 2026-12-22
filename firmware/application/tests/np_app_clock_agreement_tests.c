@@ -4,8 +4,7 @@
  *
  * configCPU_CLOCK_HZ (FreeRTOSConfig.h) is the unit every FreeRTOS interval in
  * the image is measured in, because the port computes the SysTick reload from
- * it.  Today it is a PLACEHOLDER: HSI_VALUE, the internal oscillator as ST's
- * system_stm32n6xx_s.c gives it.  The operating frequency is not chosen.
+ * it.  It is 600 MHz (CLAUDE.md §4.1), and no code sets that clock yet.
  *
  * A core clock that differs does not fault, hang or assert.  It rescales every
  * tick, every timeout and the NP_SAFETY_HEARTBEAT_MS beat by one ratio, so
@@ -54,9 +53,6 @@ typedef uint32_t TickType_t;
 #ifndef NP_APP_MAIN_C_PATH
 #error "NP_APP_MAIN_C_PATH must be defined by the build"
 #endif
-#ifndef NP_ST_SYSTEM_C_PATH
-#error "NP_ST_SYSTEM_C_PATH must be defined by the build"
-#endif
 
 static int g_fail_count = 0;
 
@@ -71,31 +67,9 @@ static int g_fail_count = 0;
 /* SysTick's LOAD register is 24 bits wide on every Cortex-M. */
 #define SYSTICK_LOAD_MAX  0x00FFFFFFUL
 
-/* Read `#define <name> <decimal>UL` from ST's system file, where these are
- * private to the .c and so cannot be included. */
-static uint32_t st_define(const char *name)
-{
-    char          line[512];
-    char          key[64];
-    unsigned long v = 0UL;
-    FILE         *f = fopen(NP_ST_SYSTEM_C_PATH, "rb");
-
-    if (f == NULL) {
-        printf("FAIL [%s] cannot open %s\n", __func__, NP_ST_SYSTEM_C_PATH);
-        g_fail_count++;
-        return 0U;
-    }
-    while (fgets(line, (int)sizeof(line), f) != NULL) {
-        if (sscanf(line, " #define %63s %luUL", key, &v) == 2 && strcmp(key, name) == 0) {
-            fclose(f);
-            return (uint32_t)v;
-        }
-    }
-    fclose(f);
-    printf("FAIL [%s] ST's system file does not define %s\n", __func__, name);
-    g_fail_count++;
-    return 0U;
-}
+/* Clocks the part can really be found at, with where ST says so. */
+#define NP_TEST_ROM_HANDOVER_HZ  400000000UL  /* boot ROM default after a cold boot: UM3234 Rev 6, pp. 26-27 */
+#define NP_TEST_RATED_MAX_HZ     800000000UL  /* in overdrive: DS14791 Rev 12, Table 25, p. 140               */
 
 /* ── 1. The configuration this file computes against ─────────────────────── */
 /* @verifies REQ-SW02-05 */
@@ -105,10 +79,9 @@ static void test_declared_constants(void)
            "FreeRTOSConfig.h no longer selects a 32-bit tick; the TickType_t "
            "typedef at the top of this file is then wrong");
 
-    ASSERT(configCPU_CLOCK_HZ == st_define("HSI_VALUE"),
-           "configCPU_CLOCK_HZ is no longer ST's HSI_VALUE. If the operating "
-           "frequency has been chosen, replace this with the figure and its "
-           "source, and update NP-SW-CI-001 §4.16 with it");
+    ASSERT(configCPU_CLOCK_HZ == 600000000UL,
+           "configCPU_CLOCK_HZ is not the 600 MHz of CLAUDE.md §4.1. Above it the "
+           "part needs overdrive and a higher core voltage (DS14791 Table 25)");
 
     ASSERT(configTICK_RATE_HZ == 1000U,
            "configTICK_RATE_HZ moved; the arithmetic below assumes a 1 ms tick");
@@ -134,17 +107,15 @@ static uint64_t actual_us(uint32_t ms, uint32_t hz)
 }
 
 /* ── 3. A slower core: the heartbeat is late, and the watchdog does not see it ─
- * The example is the external oscillator at ST's default, 48 MHz. */
+ * The case is the one the part is in today: the clock the boot ROM leaves. */
 /* @verifies REQ-SW02-05 */
 static void test_slow_core_delays_the_heartbeat_silently(void)
 {
-    uint32_t hz = st_define("HSE_VALUE");
-    if (hz == 0U) return;
-
+    uint32_t hz   = NP_TEST_ROM_HANDOVER_HZ;
     uint64_t beat = actual_us(NP_SAFETY_HEARTBEAT_MS, hz);
 
     ASSERT(beat > (uint64_t)NP_SAFETY_HEARTBEAT_MS * 1000ULL,
-           "this test's premise has changed: HSE_VALUE is not below "
+           "this test's premise has changed: the boot ROM's clock is not below "
            "configCPU_CLOCK_HZ");
     ASSERT(beat < (uint64_t)NP_SAFETY_WATCHDOG_MS * 1000ULL,
            "this test's premise has changed: the late heartbeat now exceeds the "
@@ -155,21 +126,23 @@ static void test_slow_core_delays_the_heartbeat_silently(void)
 }
 
 /* ── 4. A faster core: the hub's waits end early, and nothing sees that either ─
- * The likelier case, because the boot ROM may hand over on a PLL.  The example is
- * twice the configured clock.  The safety MCU keeps its own time, so its lockout
- * holds; the hub's copy of it does not. */
+ * The case is a clock driver that reaches for the part's rated maximum.  The
+ * safety MCU keeps its own time, so its cardiac lockout holds; the hub's copy of
+ * it does not. */
 /* @verifies REQ-SW02-05 */
 static void test_fast_core_shortens_the_lockout_silently(void)
 {
-    uint32_t hz = 2U * (uint32_t)configCPU_CLOCK_HZ;
+    uint32_t hz      = NP_TEST_RATED_MAX_HZ;
+    uint64_t lockout = actual_us(NP_CARDIAC_LOCKOUT_MS, hz);
 
     ASSERT(actual_us(NP_SAFETY_HEARTBEAT_MS, hz) < (uint64_t)NP_SAFETY_WATCHDOG_MS * 1000ULL,
            "an early heartbeat tripped the watchdog, which it cannot do");
-    ASSERT(actual_us(NP_CARDIAC_LOCKOUT_MS, hz) == (uint64_t)NP_CARDIAC_LOCKOUT_MS * 500ULL,
-           "at twice the clock the hub's cardiac lockout is not half as long");
+    ASSERT(lockout < (uint64_t)NP_CARDIAC_LOCKOUT_MS * 1000ULL,
+           "this test's premise has changed: the rated maximum is not above "
+           "configCPU_CLOCK_HZ");
     printf("      core at %lu Hz: the hub's %u ms cardiac lockout ends after %llu ms\n",
            (unsigned long)hz, (unsigned)NP_CARDIAC_LOCKOUT_MS,
-           (unsigned long long)(actual_us(NP_CARDIAC_LOCKOUT_MS, hz) / 1000ULL));
+           (unsigned long long)(lockout / 1000ULL));
 }
 
 /* ── 5. The boot path still contains the check ───────────────────────────────
@@ -248,9 +221,9 @@ static void test_boot_path_verifies_the_clock(void)
            "configCPU_CLOCK_HZ; the established clock is unverified");
     ASSERT(measured != NULL && core_upd != NULL && core_upd < measured,
            "np_app_main.c does not compare SystemCoreClock with "
-           "configCPU_CLOCK_HZ after SystemCoreClockUpdate(). SystemCoreClock "
-           "starts at HSI_VALUE, which is configCPU_CLOCK_HZ today, so a "
-           "comparison before the update passes without looking at the part");
+           "configCPU_CLOCK_HZ after SystemCoreClockUpdate(). Before "
+           "that call SystemCoreClock is a constant from ST's file, not a "
+           "reading of the part");
     ASSERT(handover != NULL,
            "np_app_main.c no longer calls np_hub_control_app_main(); this probe "
            "is anchored to a boot path that no longer exists");
