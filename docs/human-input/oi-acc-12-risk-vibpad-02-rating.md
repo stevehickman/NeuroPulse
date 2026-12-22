@@ -1,6 +1,6 @@
 # Question for Clinical and Safety: OI-ACC-12, rating RISK-VIBPAD-02, the skin at the vibrotactile pad's contact
 
-**Status:** DRAFT, not sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+**Status:** SENT 2026-12-22 to Clinical and Safety, not named yet ([GitHub #31](https://github.com/stevehickman/NeuroPulse/issues/31#issuecomment-7933822361)), for the Quality Lead's approval. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#31](https://github.com/stevehickman/NeuroPulse/issues/31) (the pad's issue, which groups `OI-ACC-11`,
 `OI-ACC-12` and `OI-HLIM-15`)

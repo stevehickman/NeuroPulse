@@ -9,7 +9,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (24)
+## Not yet answered (25)
 
 - [ ] **`OI-CHARGE-06`**, the DC [charge ceiling](../../GLOSSARY.md#charge-ceiling): [oi-charge-06-dc-charge-ceiling.md](../oi-charge-06-dc-charge-ceiling.md). *SENT 2026-12-08 to Regulatory, with Clinical for Q2 (GitHub #386); the reviewers are not named yet.*
   - **Asked of you:** the [T2](../../GLOSSARY.md#t2) question, Q2: does the 150 mC/cm² ceiling apply to T2, in particular to [HD-tDCS](../../GLOSSARY.md#hd-tdcs) (it does not fit the 3.5 mm electrode as declared)?
@@ -79,6 +79,9 @@ from each request's status line and the rulings recorded in it. Not a
   - **With:** Safety on C7. C3 waits on Regulatory's Q-R1 Q3; C12 to C18 are `OI-ACC-14`, listed separately.
 - [ ] **`OI-ACC-12`**, the rating of `RISK-VIBPAD-01`, the pad's vestibular hazard: [oi-acc-12-risk-vibpad-01-rating.md](../oi-acc-12-risk-vibpad-01-rating.md). *SENT 2026-12-21 to Clinical and Safety on GitHub #31; not named yet.* Added 2026-12-21, after the snapshot.
   - **Asked of you (with Safety):** Q1 to Q4: which harms are rated (symptoms, and a fall), how the per-device probability scale reads for a per-session symptom, each row's severity, probability and result initial and residual, with the undiagnosed-asymmetry residual stated, and whether to rate now and re-rate after the study.
+  - **Approval:** the Quality Lead (`NP-RM-001` §8.2).
+- [ ] **`OI-ACC-12`**, the rating of `RISK-VIBPAD-02`, the skin at the pad's contact: [oi-acc-12-risk-vibpad-02-rating.md](../oi-acc-12-risk-vibpad-02-rating.md). *SENT 2026-12-22 to Clinical and Safety on GitHub #31; not named yet.* Added 2026-12-22, after the snapshot.
+  - **Asked of you (with Safety):** Q1 to Q4: which harms are rated (vibration and pressure, the material, heat), how the per-device probability scale reads for a per-session event (as `RISK-VIBPAD-01` Q2), each row's severity, probability and result initial and residual, whether to raise an [open item](../../GLOSSARY.md#open-item) for the face's [ISO 10993-1](../../GLOSSARY.md#iso-10993-1) evaluation, and whether to rate now and re-rate later.
   - **Approval:** the Quality Lead (`NP-RM-001` §8.2).
 
 ## Partly answered: what is left for you (4)
