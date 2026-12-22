@@ -815,6 +815,7 @@ endif()
 
 add_subdirectory(crypto)
 add_subdirectory(vendor/freertos)   # np_freertos kernel library (SW-02 RTOS)
+add_subdirectory(vendor/stm32n6)    # STM32N657 device layer SOUP + CM55 port: compile check
 add_subdirectory(vendor/littlefs)   # np_littlefs storage library (SW-02 SOUP).
                                     # Built, and deliberately reaching no image:
                                     # the OI-LOG-05..07 seams that would call it
