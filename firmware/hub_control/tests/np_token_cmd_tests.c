@@ -5,7 +5,7 @@
  * refusals), np_protocol.c (the serial rule), np_proto_verify.c (the vendored Ed25519 check, REQ-FWHUB-76),
  * np_session_lease.c, np_upload_check.c, np_transport.c and np_upload_challenge.c (the mailbox, its source record and the
  * challenge consumed at the take), and np_uhdr_export_receipts.c (the reset verifier's receipts).  Doubles: the admin-key
- * lookup (the pairing table has its own tests, REQ-FWHUB-96), the protocol key and serial HAL seams, the TRNG seam, the
+ * lookup (the pairing table has its own tests, REQ-FWHUB-96), the protocol keys, the serial HAL seam, the TRNG seam, the
  * GATT notify, the session count, the reset's profile list and wipe, and the Config store's replicated record.
  *
  * The store double is a model of np_cfg_store's REPLICATED policy as np_cfg_store.h states it and np_cfg_store_tests
@@ -147,8 +147,7 @@ static np_hub_status_t status_named(const char *s)
 
 static uint8_t         g_admin_key[32];
 static bool            g_admin_present;
-static uint8_t         g_proto_pub[32];
-static np_hub_status_t g_proto_pub_rc;
+static uint8_t         g_proto_pub[32];   /* a paired app's protocol key (OI-FWHUB-49) */
 static uint8_t         g_serial[32];
 static np_hub_status_t g_serial_rc;
 static uint8_t         g_challenge[16];
@@ -159,10 +158,21 @@ bool np_pairing_is_admin_signing_key(const uint8_t key[NP_PAIRING_KEY_LEN])
     return key != NULL && g_admin_present && memcmp(key, g_admin_key, 32) == 0;
 }
 
-np_hub_status_t np_proto_hal_get_proto_pubkey(uint8_t *pub_key_out)
+bool np_pairing_is_proto_key(const uint8_t key[NP_PAIRING_KEY_LEN])
 {
-    memcpy(pub_key_out, g_proto_pub, 32);
-    return g_proto_pub_rc;
+    return key != NULL && memcmp(key, g_proto_pub, 32) == 0;
+}
+
+/* np_protocol.c links in for its serial rule; a protocol's verification reads the paired apps' protocol keys
+ * (OI-FWHUB-49), here the one paired app's, g_proto_pub.  No test here verifies a protocol. */
+np_pairing_status_t np_pairing_proto_keys(uint8_t out[][NP_PAIRING_KEY_LEN], size_t cap, size_t *count)
+{
+    if (count == NULL) { return NP_PAIRING_ERR_INVALID_ARG; }
+    *count = 0U;
+    if (out == NULL || cap < 1U) { return NP_PAIRING_ERR_INVALID_ARG; }
+    memcpy(out[0], g_proto_pub, NP_PAIRING_KEY_LEN);
+    *count = 1U;
+    return NP_PAIRING_OK;
 }
 
 np_hub_status_t np_proto_hal_get_device_serial(uint8_t *buf, size_t len)
@@ -288,7 +298,6 @@ static void fixture(void)
     golden_bytes("owner_public", g_admin_key, 32);
     g_admin_present = true;
     memset(g_proto_pub, 0xA5, 32);
-    g_proto_pub_rc = NP_HUB_OK;
     golden_bytes("serial", g_serial, 32);
     g_serial_rc = NP_HUB_OK;
     golden_bytes("challenge", g_challenge, 16);
@@ -429,10 +438,7 @@ static void test_signer(void)
           "signer: no admin pairing, no new token (every device today)");
     fixture();
     memcpy(g_proto_pub, g_admin_key, 32);
-    check(handle(len) == NP_HUB_ERR_UNKNOWN_SIGNER, "signer: a signer_key equal to the protocol key is refused");
-    fixture();
-    g_proto_pub_rc = NP_HUB_ERR_GENERIC;
-    check(handle(len) == NP_HUB_ERR_UNKNOWN_SIGNER, "signer: a protocol key the helmet cannot read cannot be shown to differ");
+    check(handle(len) == NP_HUB_ERR_UNKNOWN_SIGNER, "signer: a signer_key that is a paired app's protocol key is refused");
     fixture();
     golden_bytes("stranger_public", g_admin_key, 32);
     check(handle(len) == NP_HUB_ERR_UNKNOWN_SIGNER, "signer: a re-paired admin's old key no longer signs a new token");

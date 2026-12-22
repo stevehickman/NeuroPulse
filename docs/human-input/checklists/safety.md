@@ -9,7 +9,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (24)
+## Not yet answered (25)
 
 - [ ] **`OI-CVNS-13`**, the nuisance cutoff rate: [oi-cvns-13-nuisance-cutoff-rate.md](../oi-cvns-13-nuisance-cutoff-rate.md). *DRAFT, not sent.* **Embedded safety team.**
   - **Asked of you:** question 2, measure the missed and split R-peak detection rates at `RPEAK_IN` on real A13 hardware.
@@ -68,6 +68,9 @@ from each request's status line and the rulings recorded in it. Not a
   - **Others:** the principal (Q6, Q7).
 - [ ] **`OI-ACC-12`**, the rating of `RISK-VIBPAD-01`, the pad's vestibular hazard: [oi-acc-12-risk-vibpad-01-rating.md](../oi-acc-12-risk-vibpad-01-rating.md). *SENT 2026-12-21 to Clinical and Safety on GitHub #31; not named yet.* Added 2026-12-21, after the snapshot. **Safety lead.**
   - **Asked of you (with Clinical):** Q1 to Q4, as for Clinical; an [ALARP](../../GLOSSARY.md#alarp) result names the options considered, a safety-MCU enable line for the pad among them (`OI-HLIM-15` Q3).
+  - **Approval:** the Quality Lead (`NP-RM-001` §8.2).
+- [ ] **`OI-ACC-12`**, the rating of `RISK-VIBPAD-02`, the skin at the pad's contact: [oi-acc-12-risk-vibpad-02-rating.md](../oi-acc-12-risk-vibpad-02-rating.md). *SENT 2026-12-22 to Clinical and Safety on GitHub #31; not named yet.* Added 2026-12-22, after the snapshot. **Safety lead.**
+  - **Asked of you (with Clinical):** Q1 to Q4, as for Clinical; for the heat row, whether the fault case (DC stuck on the coil) is rated as its own sequence and what counts as its control.
   - **Approval:** the Quality Lead (`NP-RM-001` §8.2).
 
 ## Partly answered: what is left for you (4)

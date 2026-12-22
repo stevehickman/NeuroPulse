@@ -67,15 +67,11 @@ np_hub_status_t np_token_cmd_verify(const uint8_t *buf, size_t len,
         return NP_HUB_ERR_TRANSPORT_REFUSED;
     }
 
-    /* Step 4: the warranty owner's key (the admin pairing's), and never the protocol key (4.8.2 point 2).  A protocol
-     * key the helmet cannot read cannot be shown to differ, so the blob is refused. */
+    /* Step 4: the warranty owner's key (the admin pairing's), and never a protocol key (4.8.2 point 2): the paired apps'
+     * (OI-FWHUB-49), as the reset command's step 4.  Both lookups read one table, so an untrusted table refuses at the
+     * first. */
     const uint8_t *signer = buf + NP_TOKEN_OFF_SIGNER;
-    if (!np_pairing_is_admin_signing_key(signer)) {
-        return NP_HUB_ERR_UNKNOWN_SIGNER;
-    }
-    uint8_t proto_pub[NP_TOKEN_KEY_LEN];
-    if (np_proto_hal_get_proto_pubkey(proto_pub) != NP_HUB_OK ||
-        memcmp(proto_pub, signer, NP_TOKEN_KEY_LEN) == 0) {
+    if (!np_pairing_is_admin_signing_key(signer) || np_pairing_is_proto_key(signer)) {
         return NP_HUB_ERR_UNKNOWN_SIGNER;
     }
 

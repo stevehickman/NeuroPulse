@@ -33,9 +33,10 @@ np_cardiac_interlock_tests 591
 np_charge_monitor_tests 518
 np_fault_latch_privacy_tests 107
 np_gpio_mgr_tests 402
-np_hal_platform_tests 862
+np_hal_platform_tests 399  # lowered from 862 (OI-FWHUB-49): np_session_sig.c no longer reads the OTP root, so its cases (and the Ed25519 verify they reached in np_crypto and Monocypher) moved to np_proto_keys_tests; the OTP driver reads stay here
 np_impedance_report_tests 268
 np_nv_state_tests 415
+np_proto_keys_tests 1319
 np_safety_spi_proto_tests 336  # lowered from 355: the hub-vs-safety enable-word mirror assertions were deleted, the two sides now share one definition (np_spi_wire_types.h)
 np_thermal_interlock_tests 138
 np_tier_identity_nokey_tests 586

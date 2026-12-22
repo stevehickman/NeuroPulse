@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-NVRAM-001
 
-**Revision:** 47
+**Revision:** 48
 
-**Date:** 2026-12-21
+**Date:** 2026-12-09
 
 **Status:** DRAFT — design study; not a release baseline. Every behaviour below is a proposed engineering commitment traced to a cited source. **No new part is proposed.** Rev 11 closes `OI-HEXMAP-01`: `np_hexmap_nvram_read/write` are bound to `npmp.bin` through `np_cfg_store` as first-party code, not platform seams, and `REQ-LFS-02` is a property of `np_module_map` itself, so a restored record answers nothing until the power-on poll confirms its UID (D-32, §4.2.1). Rev 10 closes `OI-NVRAM-18`: the hub decides that a mate happened, from its previous observation of the socket, and `U1` applies the increment at most once per power-up, so `mate_cycles_observed` no longer depends on a completed session (D-31, `NP-MOD-ID-001` §5.3.1). Rev 9 closes `OI-NVRAM-17`: the factory-reset boot check is called at bring-up before anything opens UHDR or SHDR or reads Config, and a result that does not permit them opens neither (§3.4.1). Rev 8 closes `OI-NVRAM-07`: the trajectory's axes are use, not time, SHDR already carries month-granular calendar age per module, and only sub-month cadence is missing, which no modelled mechanism needs; §7.4's fit must carry presence and calendar age beside exposure (D-30, §5.3.1). Rev 7 closes `OI-NVRAM-06`: the session an extraction interrupts is lost from Map 4 and not from the hub, so §7.4's model is unaffected if its exposure is hub-sourced (D-28), and §6.5 stops flagging that shortfall as a fault (D-29, §6.5.1). Rev 6 closes `OI-NVRAM-04`: nothing in this document needs the `SEAT#` pre-break window's duration, and the stagger dimension moves to the document whose own mechanism needs it (§4.3.1). Rev 5 gives the Config store a journal reader that steps by each row's own length, closing `OI-NVRAM-16` (§7.2.1). Rev 4 makes R-3 read its marker back before the first erase (§3.4.1). Rev 3 writes and falsifies the two CI checks §7.2 and §8.3 asked for, and corrects every claim that an SNVS flag survives power loss. Rev 2 resolves the store defects Rev 1 found (§3.3.1) so Map 3 can be built at all. See §11 (Decisions), §13 (Open items).
 
@@ -1138,7 +1138,7 @@ It cannot be used, for three independent reasons, any one of which is sufficient
 - **It is not on the Class C side.** `NP-HW-HUB-001` places `ALERT#` and `SEAT#` aggregation at the
   **cluster controller**, so the earliest tier that can observe it is Class B, arriving over the
   cluster bus.
-- **The window's duration is not derivable.** It is set by the pad-length stagger between group 3 and
+- **The window's duration is not derivable.** It is set by the stagger between group 3 and
   `SEAT#` divided by the extraction velocity of a human hand. `NP-HW-HEXTILE-001` §7.3 specifies the
   stagger's **order** and not one dimension of it; no document states an extraction-speed assumption.
   A design that commits inside an undimensioned window is a design with an invented constant in it.
@@ -2654,3 +2654,4 @@ factory-reset correctness question rather than a storage-layer one, and Rev 2 do
 | 45 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 46 | 2026-12-21 | NeurOne Firmware Engineering | **§3.4: the boot bank, a third LPGPR0 caller written against power-loss retention, is now carried in the eMMC (bank commit markers); LPGPR0 keeps only the OTA trial's state (OI-NVRAM-32, closed; REQ-SW02-24).** |
 | 47 | 2026-12-21 | NeurOne Firmware Engineering | **§3.3: a third raw writer inside Config (the bootloader's OTA records at Config +0/+1, inside the filesystem's superblock pair) found and moved to the firmware banks' tails; Config is the filesystem's alone again, as D-21 requires (OI-NVRAM-33, closed; REQ-SW02-25).** |
+| 48 | 2026-12-09 | NeurOne Systems Engineering | **§4.3.1: "pad-length stagger" corrected to "stagger"; NP-HW-HEXTILE-001 §7.3 now sets the order by spring-pin height (OI-HEXTILE-28). Group 3 keeps its meaning; nothing in this document changes.** |

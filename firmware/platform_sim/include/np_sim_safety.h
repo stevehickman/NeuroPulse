@@ -46,7 +46,8 @@ void np_sim_safety_silicon_erase(void);
 void np_sim_safety_power_on_reset(void);
 
 /* Programming the OTP the way manufacture does (REQ-UPG-02: no field route writes it).  The root key is derived from `seed` by
- * Monocypher; the sim keeps the seed so it can sign sessions.  A TEST key, never a production one (REQ-SIMFW-08). */
+ * Monocypher.  It no longer verifies protocols (OI-FWHUB-49): np_session_sig.c verifies with the MCU's enrolled protocol keys, and
+ * the root stays programmable only because the OTP driver still reads it.  A TEST key, never a production one (REQ-SIMFW-08). */
 void np_sim_safety_otp_program_root(const uint8_t seed[32], bool write_crc);
 void np_sim_safety_otp_corrupt_root_bit(void);
 void np_sim_safety_otp_program_tier(uint8_t tier, uint8_t hw_version);      /* signed by the test tier authority, bound to the UID */
@@ -57,8 +58,34 @@ void np_sim_safety_set_uid(const uint8_t uid[12]);
 bool np_sim_safety_attach(void);
 bool np_sim_safety_attached(void);
 
-/* Sign a session hash with the root seed programmed above (the app's part of the protocol).  False before a root is programmed. */
+/* The paired app's own protocol-signing key (OI-FWHUB-48: each paired app signs with its own key), derived from `seed` by
+ * Monocypher.  A TEST key (REQ-SIMFW-08).  np_sim_safety_sign_session signs a session hash with it (the app's part of the
+ * protocol), false before a signer is set; np_sim_safety_signer_pubkey gives its public key, all zero before one is set. */
+void np_sim_safety_set_signer(const uint8_t seed[32]);
+bool np_sim_safety_signer_pubkey(uint8_t pk[32]);
 bool np_sim_safety_sign_session(const uint8_t hash[32], uint8_t sig[64]);
+
+/* The physical action at the helmet that opens the MCU's protocol-key enrolment window (OI-FWHUB-49): held while `pressed`.  The
+ * MCU opens the window on the rising edge it sees in its own loop, so a press must last at least one iteration. */
+void np_sim_safety_proto_key_action(bool pressed);
+
+/* The MCU's key report, read from the reply it staged last (np_safety_key_report_t, window bytes 42..47).  false if the report's
+ * magic or checksum is wrong. */
+typedef struct {
+    bool    window_open;
+    bool    trusted;
+    uint8_t count;
+    uint8_t last_result;        /* NP_SAFETY_KEY_RESULT_* */
+} np_sim_safety_key_report_t;
+bool np_sim_safety_key_report(np_sim_safety_key_report_t *out);
+
+/* Before attach only: enrol the signer's key into the part's key pages with the MCU's own np_proto_keys.c, through its window, as
+ * an earlier pairing at the helmet would have left them (the compatibility name safety_root uses this).  false if attached, if no
+ * signer is set, or if the MCU's module refused the key. */
+bool np_sim_safety_preenrol_signer(void);
+
+/* An upset in the MCU's SRAM copy of its key list: one bit flipped, so the next lookup's CRC re-check fails (FMEA-M07-02). */
+void np_sim_safety_key_list_upset(void);
 
 /* Scenario-side inputs of the part's analogue and digital world.  Nothing here has a default that reads as a measurement: an
  * unset NTC reads as a count of 4095 (a cold, open sensor), an unset impedance channel as the HAL's open-circuit value. */
@@ -75,7 +102,7 @@ typedef enum {
     NP_SIM_SAFETY_FAULT_SPI_FLIP,           /* the next n heartbeat transfers arrive with byte `arg` XOR 0xFF */
     NP_SIM_SAFETY_FAULT_STALL,              /* the polling loop hangs (the independent watchdog's case) */
     NP_SIM_SAFETY_FAULT_SYSTICK_FREEZE,     /* SysTick stops; TIM2 keeps running (OI-FMEA-12 (b)) */
-    NP_SIM_SAFETY_FAULT_CMD_FLIP            /* the next n command frames (the 102-byte session signature) arrive with byte `arg` XOR 0xFF */
+    NP_SIM_SAFETY_FAULT_CMD_FLIP            /* the next n command frames (the 134-byte session signature) arrive with byte `arg` XOR 0xFF */
 } np_sim_safety_fault_t;
 void np_sim_safety_inject(np_sim_safety_fault_t what, uint32_t n, uint32_t arg);
 

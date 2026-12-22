@@ -20,6 +20,12 @@
 #define NP_ED25519_PUBKEY_SIZE      32U
 #define NP_ED25519_SIG_SIZE         64U
 
+/* ── Protocol-signing keys (OI-FWHUB-49; NP-FW-HUB-001 §7.3) ──────────────────
+ * The safety MCU's list holds one protocol key per paired app, so its capacity is the hub's
+ * pairing-table capacity, NP_PAIRING_CAPACITY (8; UC-232, not derived), which np_pairing_table.h
+ * asserts equal.  It moves when that does. */
+#define NP_PROTO_KEY_CAPACITY       8U
+
 /* ── CRC-32 (IEEE 802.3, reflected) ─────────────────────────────────────── */
 #define NP_CRC32_POLY               0xEDB88320UL
 
