@@ -162,7 +162,7 @@ typedef struct {
     bool hklock;    /* BSEC_LOCKR HKLOCK: the hardware key is locked out */
     uint32_t hdpl;  /* BSEC_HDPLSR, decoded to 0 to 3; an unknown encoding is a
                      * read error, not a level */
-    uint32_t next_hdpl_incr;    /* BSEC_NEXTHDPLCR INCR */
+    uint32_t next_hdpl_incr;    /* BSEC_NEXTHDPLCR INCR (NEXTLR in ST's header) */
     uint32_t epoch_sel;         /* BSEC_EPOCHSELCR (EPOCHSELR in ST's header):
                                  * which epoch SAES is given */
 } np_bsec_status_t;
