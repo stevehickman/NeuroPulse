@@ -2142,7 +2142,7 @@ The flag's replacement must be a register or RAM that keeps its value across a s
 
 - **CI steps on the image.** The FlexRAM step is replaced by one that checks the initial stack pointer against the top of DTCM. The budgets keep their percentages (UC-238), of 624 KiB. The other steps are unchanged in what they check.
 - **The job keeps its name,** "Main firmware (i.MX RT1062, Class B)". It is a required-check context, and renaming it without the ruleset would un-gate the branch (§6.7.8).
-- **Coverage floors.** `np_app_link_agreement_tests` 202 → 185 and `np_app_cache_agreement_tests` 84 → 80: the removed cases compared the application with the RT1062's FlexRAM partition and with NXP's startup files, which it no longer uses.
+- **Coverage floors.** `np_app_link_agreement_tests` 202 → 185, `np_app_cache_agreement_tests` 84 → 80 and `np_app_clock_agreement_tests` 84 → 77: the removed cases compared the application with the RT1062's FlexRAM partition and with NXP's startup files and default clock, which it no longer uses.
 - **New guards, each shown to fail by breaking what it guards:** the image region, the DTCM size, the core clock, the read-back order, the D-cache rule, an unported bootloader, a constructor in the image, and a register file built without `-mcmse`.
 
 **Not verified here:** nothing has run on an STM32N657. The RM0486, UM3234 and DS14791 figures were read from ST's documents by the session that holds them and not by the one that wrote this.
