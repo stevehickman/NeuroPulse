@@ -1,6 +1,6 @@
 # OI-SVC-04: the tier B impact-inspection checklist, and what the design does not yet establish
 
-**Status:** ANSWERED 2026-12-22 (Q1 to Q6, section 6; [the principal](../GLOSSARY.md#the-principal) accepted the recommendations with one amendment: send to [NeurOne](../GLOSSARY.md#neurone) only what is actually broken). Four consequences of the amendments are not decided (section 6). Written as DRAFT, not sent, on 2026-12-09.
+**Status:** ANSWERED 2026-12-22 (Q1 to Q6, section 6; [the principal](../GLOSSARY.md#the-principal) accepted the recommendations with two amendments: send to [NeurOne](../GLOSSARY.md#neurone) only what is actually broken, and send a replaced field-replaceable part to NeurOne). Four consequences of the amendments are not decided (section 6). Written as DRAFT, not sent, on 2026-12-09.
 
 **From:** a Claude Code session working for [the principal](../GLOSSARY.md#the-principal).
 
