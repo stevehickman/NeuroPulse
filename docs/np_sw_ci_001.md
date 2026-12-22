@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 76
+**Revision:** 77
 
 **Date:** 2026-12-22
 
@@ -5182,3 +5182,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 74 | 2026-12-22 | NeurOne Software Engineering | **§5.0.2: the `check-wavelength-register.ts` row adds its `--open-prs` run on a pull request. Rules A and B see one tree, so two pull requests in flight that each appended `1.1` to `common/npps/wavelength-rules-register.json` both passed, and the second met the first's row only after it merged; renumbering a release changes the shipped set's stated version and its test as well as the row. Rule C reads every other open pull request's register at its head and compares the releases neither base has: one version with two sets, or one set under two versions, fails; one row in both (a stacked pull request) and two different new releases are noted. It fails rather than passes when GitHub cannot be read.** |
 | 75 | 2026-12-22 | NeurOne Software Engineering | **§5.0.2: the `check-id-collisions.ts` row reads "a requirement or risk ID across documents". `RISK-NN` and `RISK-<AREA>-NN` are one register: NP-RISK-002 carried NP-RISK-001's `RISK-01` to `RISK-26` into NP-RISK-003 and NP-RISK-004 under the same IDs, and `RISK-25`'s register entry is in NP-FW-CVNS-001. The gate keyed a risk ID by its document, so `RISK-27` added to NP-RISK-003 by one pull request and to NP-RISK-004 by another passed; it now keys it by the ID, and also reads a risk defined by a heading that opens with the ID and a dash, or ends with a dash and the ID (`## 13. Risk Register Entry — RISK-25`).** |
 | 76 | 2026-12-22 | NeurOne Firmware Engineering | **§4.16 added: `np_application` moves to the ST STM32N657 (the principal, 2026-12-22). Its memory map, what the ported boot loader must do, the 600 MHz clock and the check that it was reached, what fails closed until its driver is written, and what changed in the CI checks and coverage floors.** |
+| 77 | 2026-12-22 | NeurOne Software Engineering | **§5.0.2: the `check-id-collisions.ts` row reads "a requirement, risk or FAI item ID across documents". FAI items are numbered `FAI-<GROUP><NN>` (NP-FAI-001 §3), often with no hyphen before the number (`FAI-M01`, `FAI-TC04a`, `FAI-HD01`, `FAI-CV01`), and the gate's ID pattern needed one, so it saw none of the `FAI-M`, `FAI-TC`, `FAI-HD` or `FAI-CV` items: two pull requests that each added `FAI-HD05` passed. It now reads an FAI item in either form, from a table row or from a heading that opens with it and a dash (`### 12.1 FAI-HD01 — …`), and keys it by the ID: a group lives in its owning document and an item restated elsewhere keeps its ID (`FAI-IPX-02` in NP-FAI-001 and NP-QMS-DC-001).** |
