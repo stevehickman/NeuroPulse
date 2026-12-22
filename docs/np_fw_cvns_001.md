@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-CVNS-001
 
-**Revision:** 30
+**Revision:** 31
 
-**Date:** 2026-12-15
+**Date:** 2026-12-22
 
 **Status:** BASELINED
 
@@ -559,7 +559,7 @@ uint32_t                  np_cvns_interlock_reenable_lockout_remaining_s(
 
 ### 7.1 Waveform specification
 
-Biphasic charge-balanced stimulation. ~~Identical waveform topology to the gammaCore predicate.~~ **Not the predicate's waveform (Rev {NP-FW-CVNS-001 to}):** the predicate's trials describe a 5 kHz sine burst of 1 ms, repeated at 25 Hz (`NP-REG-CVNS-001` §3.2, the note under its tables; `OI-CVNS-17`, §14.9). The waveform this section specifies:
+Biphasic charge-balanced stimulation. ~~Identical waveform topology to the gammaCore predicate.~~ **Not the predicate's waveform (Rev 31):** the predicate's trials describe a 5 kHz sine burst of 1 ms, repeated at 25 Hz (`NP-REG-CVNS-001` §3.2, the note under its tables; `OI-CVNS-17`, §14.9). The waveform this section specifies:
 
 | Phase | Duration | Polarity | Charge |
 |-------|----------|----------|--------|
@@ -896,7 +896,7 @@ Hardware FAI (CV01 bench, CV02 timing, CV03 clinical) PENDING — blocking for T
 | ~~OI-CVNS-14~~ | ~~(Rev 13) A plausible false rhythm on `RPEAK_IN` blinds the interlock.~~ **CLOSED 2026-10-04 (Rev 14), principal decision: build the ±5 BPM cross-check (candidate D), source the hub's PPG-derived heart rate, action cut and latch (§14.7).** Built and host-tested only. It closes a fault in the GPIO or timer path, not one in the hub's detector, and it adds nuisance trips that are not yet counted (OI-CVNS-15) | — | Closed |
 | **OI-CVNS-15** | **(Rev 14) The cross-check's constants are chosen, not derived, and its cost is unmeasured.** (a) ±5 BPM and the 3 s report staleness have no §18 derivation. (b) The false-trip rate on a moving, noisy heart rate is unmeasured, and `run_oi_cvns_13_sim.sh` was not extended. It adds trips on top of OI-CVNS-13's. (c) The hub's estimate comes from its own detector, so a detector that re-fires is seen identically by both sides; a separate PPG estimator would close it (§14.7). (d) FAI-CV02/-03 bench injection of `RPEAK_IN` now also needs a hub report source. (e) `NP-FMEA-001` FMEA-M05-10 is the Quality Lead's to re-score | Embedded safety team + Quality Lead + principal | Class C design freeze; FAI-CV03 |
 | **OI-CVNS-16** | **(Rev 28) No protocol chooses the side, so every cervical block runs on the right alone.** `.npps` `cervical_vns` has no side field (`NP-NPPS-REF-001` §4.14), and the compiler never wrote the descriptor's `side` byte, so it was 0, which is `NP_CVNS_SIDE_RIGHT` on this field; `np_mod_cvns_build_config()` maps it to `NP_CVNS_ELECTRODES_RIGHT` (unilateral right). The compiler now writes `CVNS_SIDE_RIGHT` explicitly, so the behaviour is stated and unchanged (`OI-CONV-10`). Nothing chose it: `REQ-CVNS-02` allows bilateral or unilateral operation, §2.1's placement row allows either side, and the FAI-CV01 bench procedure applies both electrodes. **To decide:** which sides a block may run on, whether the grammar gains a `side` field (and its default, if any), and whether the right side alone may run at all. The side of the neck stimulated is a clinical and regulatory choice (`NP-REG-CVNS-001`) that no document has made. `UC-269` | Clinical + Regulatory + FW | T2 clinical release |
-| **OI-CVNS-17** | **(Rev {NP-FW-CVNS-001 to}) The migraine protocol names a burst waveform that nothing can carry, so it would run as single 250 µs pulses.** `protocols/predefined/clinical-26-tcvns-migraine.npps` says "25Hz in 5kHz bursts" and cites the gammaCore predicate at Grade A. A `cervical_vns` block has no pulse-width or burst field (`NP-NPPS-REF-001` §4.14). The compiler writes a pulse width of 0, the hub takes 0 as 250 µs, and the library and §7.1 make one rectangular biphasic pulse per period. Neither the validator nor the hub refuses it. **To decide:** whether to build the burst, to describe the protocol as what it delivers, or to withdraw it, and what an absent pulse width means. What runs, what a burst would need, the hazard and the options are in §14.9. `UC-384` | Clinical + Regulatory; FW, HW and SW for a build | T2 clinical release |
+| **OI-CVNS-17** | **(Rev 31) The migraine protocol names a burst waveform that nothing can carry, so it would run as single 250 µs pulses.** `protocols/predefined/clinical-26-tcvns-migraine.npps` says "25Hz in 5kHz bursts" and cites the gammaCore predicate at Grade A. A `cervical_vns` block has no pulse-width or burst field (`NP-NPPS-REF-001` §4.14). The compiler writes a pulse width of 0, the hub takes 0 as 250 µs, and the library and §7.1 make one rectangular biphasic pulse per period. Neither the validator nor the hub refuses it. **To decide:** whether to build the burst, to describe the protocol as what it delivers, or to withdraw it, and what an absent pulse width means. What runs, what a burst would need, the hazard and the options are in §14.9. `UC-384` | Clinical + Regulatory; FW, HW and SW for a build | T2 clinical release |
 
 ### 14.1 OI-CVNS-08 — STM32G071 pin map
 
@@ -1248,9 +1248,9 @@ The cost concentrates at high heart rates and with missed beats, which already t
 
 **Owed, not done here.** (1) The Quality Lead and Risk re-score hazard 25-e (`NP-RM-001`) for a setting that raises the nuisance-cutoff rate; (2) FAI-CV02 and FAI-CV03 need a bench step at each level; (3) the [ARM](GLOSSARY.md#arm) build of the safety MCU (Class C change, `np_safety_main.c`, `np_cardiac_interlock.c`) and the silicon timing were not run where this was written; (4) the 14 and 13 BPM figures come from the cardiac validation when it exists. Tested in `np_cardiac_interlock_tests` (level boundaries, raise at once, lower held until `arm_reset`, an invalid level ignored; seven mutants caught), `np_cardiac_sens_tests`, `np_safety_spi_tests`, `np_mod_cvns_tests` and `np_gatt_server_tests`.
 
-### 14.9 OI-CVNS-17 — a burst waveform nothing can carry (Rev {NP-FW-CVNS-001 to})
+### 14.9 OI-CVNS-17 — a burst waveform nothing can carry (Rev 31)
 
-**What runs.** Checked on {date} by running, not only by reading. Line numbers are from that date.
+**What runs.** Checked on 2026-12-22 by running, not only by reading. Line numbers are from that date.
 - **The protocol.** `protocols/predefined/clinical-26-tcvns-migraine.npps:4` describes "25Hz in 5kHz bursts, 120s doses"
   for the gammaCore indications, at Grade A. Its block has two fields, `frequency: 25Hz` and `intensity: 1.5mA`
   (`:13-16`), for 2 min. The 1.5 mA cites no source.
@@ -1262,7 +1262,7 @@ The cost concentrates at high heart rates and with missed beats, which already t
 - **The hub.** Its limits (`firmware/hub_control/include/np_cmd_limits.h:208-221`) and `np_mod_cvns_build_config()`
   (`firmware/hub_control/modules/np_mod_cvns.c:246-274`, the default at `:258`) take a pulse width of 0 as 250 µs. Its
   host test passes "config: pw 0 → 250 µs default" (`firmware/hub_control/tests/np_mod_cvns_tests.c:357-358`, run on
-  {date}). The hub declares the same 250 µs to the safety MCU as the channel's phase
+  2026-12-22). The hub declares the same 250 µs to the safety MCU as the channel's phase
   (`firmware/hub_control/src/np_chan_decl.c:180-189`), and the validator's per-phase charge check uses it too
   (`VNS_DEFAULT_PULSE_WIDTH_SECONDS`, `common/npps-core/src/validate.rs:859`), so the charge checks match what would
   run.
@@ -1351,3 +1351,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 28 | 2026-12-09 | NeurOne Firmware Engineering | **§4.5 and §8.3: electrode_config is named (NP_CVNS_ELECTRODES_*), where it was numbered. §14: OI-CVNS-16 raised, no protocol chooses the cervical side, so every block runs on the right side of the neck alone (the descriptor's unwritten side byte, 0, is NP_CVNS_SIDE_RIGHT); the compiler now writes it explicitly, so the behaviour is stated and unchanged. UC-269.** |
 | 29 | 2026-12-13 | NeurOne Firmware Engineering | **§7.2: RAMP_DOWN is started only by the block's own timer. An external stop does not ramp: np_cvns_stim_stop() turns every output off and zeroes the current at once, and the module withdraws its enable request. The line had said an external stop started the ramp-down.** |
 | 30 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 31 | 2026-12-22 | NeurOne Firmware Engineering | **§7.1: the waveform is no longer called identical to the predicate's. §14 and §14.9: OI-CVNS-17 raised. The migraine protocol says 25 Hz in 5 kHz bursts, but no field, wire byte, hub path, library or driver carries a burst, so it would run as single 250 µs pulses, which neither the validator nor the hub refuses (UC-384).** |

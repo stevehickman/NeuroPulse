@@ -4,9 +4,9 @@
 
 **Document:** NP-REG-CVNS-001
 
-**Revision:** 7
+**Revision:** 8
 
-**Date:** 2026-12-15
+**Date:** 2026-12-22
 
 **Status:** BASELINED
 
@@ -132,9 +132,9 @@ Both predicates are Class II, 21 CFR 882.5800, Product Code GZF (non-invasive ne
 | Cardiac interlock added | Additional safety feature. Does not introduce new risks; reduces existing identified risk (baroreceptor reflex HR change). FDA precedent: additional safety monitoring in 510(k) devices is generally viewed favourably and does not break substantial equivalence. |
 | Variable frequency 1–25 Hz | gammaCore uses fixed 25 Hz. NeurOne range includes 25 Hz and extends to lower frequencies. At 25 Hz the devices are equivalent; the additional lower frequency range (1–24 Hz) is within the same stimulation modality. Per FDA guidance, expanded parameter range within the same intended use does not break substantial equivalence if the additional parameters do not create new risks. The lower frequencies (1–24 Hz) result in less vagal activation, not more — a conservative extension. |
 | Configurable pulse width 200–1000 µs | gammaCore fixed at 1 ms. NeurOne range includes 1000 µs and extends to shorter widths. Shorter pulse widths at the same current result in less charge per phase — more conservative. 1000 µs upper limit matches predicate exactly. |
-| Bilateral stimulation option | gammaCore: unilateral. Bilateral application of transcutaneous VNS is within the same stimulation modality. ~~Clinical literature supports bilateral cervical VNS without evidence of increased adverse events at the NeurOne current range (≤ 2 mA).~~ **Not supported as written, and awaiting the literature review of §5.1 (Rev {NP-REG-CVNS-001 to}).** The sentence named no work. The predicate's own migraine trial did stimulate both sides of the neck, but with the predicate's waveform and current, not NeurOne's (the note below this table). Q-Sub Question 2 below addresses this. |
+| Bilateral stimulation option | gammaCore: unilateral. Bilateral application of transcutaneous VNS is within the same stimulation modality. ~~Clinical literature supports bilateral cervical VNS without evidence of increased adverse events at the NeurOne current range (≤ 2 mA).~~ **Not supported as written, and awaiting the literature review of §5.1 (Rev 8).** The sentence named no work. The predicate's own migraine trial did stimulate both sides of the neck, but with the predicate's waveform and current, not NeurOne's (the note below this table). Q-Sub Question 2 below addresses this. |
 
-> **Rev {NP-REG-CVNS-001 to} ({date}) — what the predicate's trials report, read at the source.** Read on PubMed Central,
+> **Rev 8 (2026-12-22) — what the predicate's trials report, read at the source.** Read on PubMed Central,
 > in the methods of the two trials that `docs/neuromod_neuro_protocols.md` §2 cites for the gammaCore indications:
 > - ACT1, the cluster headache trial: Silberstein et al., *Headache* 2016,
 >   [doi:10.1111/head.12896](https://doi.org/10.1111/head.12896), PMID 27593728;
@@ -172,7 +172,7 @@ Both predicates are Class II, 21 CFR 882.5800, Product Code GZF (non-invasive ne
 
 2. **Same type of device:** Non-invasive transcutaneous electrical nerve stimulator applied to the cervical vagus nerve via skin-surface electrodes.
 
-3. **Same technology:** Biphasic charge-balanced electrical stimulation. The waveform topology is identical to the predicate; the difference is a more conservative current range. **Not what the predicate's trials describe (Rev {NP-REG-CVNS-001 to}):** its output is a 5 kHz sine burst of 1 ms repeated at 25 Hz, not a rectangular pulse, and its peak current is 60 mA, not 24 mA (the note under §3.2's tables; `OI-CVNS-17`, `OI-REGSTRAT-03`).
+3. **Same technology:** Biphasic charge-balanced electrical stimulation. The waveform topology is identical to the predicate; the difference is a more conservative current range. **Not what the predicate's trials describe (Rev 8):** its output is a 5 kHz sine burst of 1 ms repeated at 25 Hz, not a rectangular pulse, and its peak current is 60 mA, not 24 mA (the note under §3.2's tables; `OI-CVNS-17`, `OI-REGSTRAT-03`).
 
 4. **No new safety questions from technological differences:** The lower maximum current, additional cardiac interlock, and variable frequency range within the predicate modality do not introduce new safety risks. Each difference is either equivalent to or more conservative than the cleared predicate.
 
@@ -188,7 +188,7 @@ Does FDA agree that the proposed intended use statement (§2.3) accurately mirro
 
 The gammaCore predicates cleared unilateral cervical stimulation. NeurOne proposes to offer bilateral stimulation as an option. Does FDA require a separate clinical study for the bilateral configuration, or is the bilateral use supported by the predicate's established safety and effectiveness at lower current levels (≤ 2 mA total per electrode pair)?
 
-*NeurOne position:* ~~At 2 mA maximum per electrode, bilateral activation is within the [charge density](GLOSSARY.md#charge-density) and current ranges demonstrated safe in the gammaCore clinical programme.~~ **Not supported as written, and awaiting the literature review of §5.1 (Rev {NP-REG-CVNS-001 to}).** The programme's trials report no charge density. They stimulated with 5 kHz sine bursts at up to 60 mA peak, so their ranges are not NeurOne's to be within. Their bilateral use was one stimulation on each side of the neck in turn, and whether NeurOne's bilateral drive is that configuration is open (the note under §3.2's tables). The bilateral configuration is a user convenience option, not a change in stimulation modality. We propose this can be addressed with a literature review and bench testing rather than a new clinical study.
+*NeurOne position:* ~~At 2 mA maximum per electrode, bilateral activation is within the [charge density](GLOSSARY.md#charge-density) and current ranges demonstrated safe in the gammaCore clinical programme.~~ **Not supported as written, and awaiting the literature review of §5.1 (Rev 8).** The programme's trials report no charge density. They stimulated with 5 kHz sine bursts at up to 60 mA peak, so their ranges are not NeurOne's to be within. Their bilateral use was one stimulation on each side of the neck in turn, and whether NeurOne's bilateral drive is that configuration is open (the note under §3.2's tables). The bilateral configuration is a user convenience option, not a change in stimulation modality. We propose this can be addressed with a literature review and bench testing rather than a new clinical study.
 
 ### Q3 — Cardiac interlock as additional safety control
 
@@ -220,7 +220,7 @@ The gammaCore clinical programme (K163334: n=150 cluster headache [RCT](GLOSSARY
 | Bench testing (FAI-CV02) | Cardiac interlock latency ≤ 100 ms (10 trials, oscilloscope) | PENDING — T2 prototype required |
 | Bench testing (FAI-CV01) | [Electrode impedance](GLOSSARY.md#electrode-impedance) verification (anatomical phantom) | PENDING — T2 prototype required |
 | Tolerability (FAI-CV03) | 3 healthy adults, minimum protocol ([IRB](GLOSSARY.md#irb) required) | PENDING — IRB + T2 prototype |
-| Literature review | Bilateral cervical VNS safety at ≤ 2 mA | ~~Draft in progress~~ **Awaited: no draft is in the repository (checked {date}; Rev {NP-REG-CVNS-001 to}).** §3.2's bilateral row and Q2's position wait on it. It has to answer the note under §3.2's tables: the predicate's bilateral data are for its own waveform and output |
+| Literature review | Bilateral cervical VNS safety at ≤ 2 mA | ~~Draft in progress~~ **Awaited: no draft is in the repository (checked 2026-12-22; Rev 8).** §3.2's bilateral row and Q2's position wait on it. It has to answer the note under §3.2's tables: the predicate's bilateral data are for its own waveform and output |
 
 ### 5.2 Evidence for expanded indications (post-launch)
 
@@ -355,3 +355,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 5 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 7 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 8 | 2026-12-22 | NeurOne Systems Engineering | **§3.2, §3.3, §4 Q2 and §5.1: the bilateral row and Q2's position no longer read as supported, and wait on the literature review, of which no draft is in the repository. A note under §3.2's tables records what the predicate's ACT1 and PRESTO trials report at the source: a 5 kHz sine burst of 1 ms repeated at 25 Hz, at 24 V and 60 mA peak, on the right side alone in ACT1 and on both sides in PRESTO. The tables and the argument are not rewritten (OI-REGSTRAT-03, OI-CVNS-16, OI-CVNS-17).** |
