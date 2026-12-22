@@ -598,6 +598,7 @@ static void test_order_of_the_jump(void)
     static const char *const STEPS[] = {
         "fill_dtcm()",
         "if ((SCB->CCR & SCB_CCR_DC_Msk) != 0U)", "return NP_ERR_GENERIC;",
+        "if ((MPU->CTRL & MPU_CTRL_ENABLE_Msk) != 0U)", "return NP_ERR_GENERIC;",
         "SAU->CTRL = 0U",
         "if ((SAU->CTRL & (SAU_CTRL_ENABLE_Msk | SAU_CTRL_ALLNS_Msk)) != 0U)", "return NP_ERR_GENERIC;",
         "SysTick->CTRL = 0U", "NVIC->ICER[i]", "NVIC->ICPR[i]", "SCB->ICSR =",
@@ -617,7 +618,7 @@ static void test_order_of_the_jump(void)
 static void test_order_of_the_start(void)
 {
     static const char *const STEPS[] = {
-        "SCB->VTOR = (uint32_t)VECTORS", "MPU->CTRL = 0U", "SCB_DisableDCache()", "np_boot_main()",
+        "SCB->VTOR = (uint32_t)VECTORS", "MPU->CTRL = 0U", "__DSB()", "__ISB()", "SCB_DisableDCache()", "np_boot_main()",
     };
     if (load_source("np_boot_startup.c") != 0) return;
     IN_ORDER("void np_boot_start(void)", STEPS);

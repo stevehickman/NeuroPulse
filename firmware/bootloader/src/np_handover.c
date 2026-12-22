@@ -68,6 +68,12 @@ np_status_t np_handover_jump(const uint8_t *image)
         return NP_ERR_GENERIC;
     }
 
+    /* Off since np_boot_start() too.  On a locked part the ROM's settings forbid
+     * execution outside the bootloader, so the jump would fault. */
+    if ((MPU->CTRL & MPU_CTRL_ENABLE_Msk) != 0U) {
+        return NP_ERR_GENERIC;
+    }
+
     /* ST's SystemInit() leaves SAU->CTRL as it finds it.  0: SAU off, and with
      * ALLNS 0 all memory is Secure. */
     SAU->CTRL = 0U;

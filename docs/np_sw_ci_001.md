@@ -2206,7 +2206,7 @@ The first four are the 512 KiB first-stage image space, the upper half of AXISRA
 
 #### 4.18.2 Start-up and hand-over
 
-Start-up (`np_boot_startup.c`) masks interrupts, sets the stack and its limit, gives access to the vector registers, clears `.bss`, sets the vector table, and turns the MPU and the D-cache off. The D-cache stays off for the bootloader's whole life. A fault causes a system reset.
+Start-up (`np_boot_startup.c`) masks interrupts, sets the stack and its limit, gives access to the vector registers, clears `.bss`, sets the vector table, and turns the MPU and the D-cache off. **The MPU matters on production parts only:** on a locked part the boot ROM leaves it allowing execution only inside the bootloader (ST UM3234 Rev 6, Table 4 and p. 7), and on an unlocked one it does not. Left on, every development board would work and every production one could fault at the jump. The D-cache stays off for the bootloader's whole life. A fault causes a system reset.
 
 The hand-over (`np_main.c` `load_and_jump()`, `np_handover.c`) runs in this order. A step that fails stops it.
 
@@ -2216,7 +2216,7 @@ The hand-over (`np_main.c` `load_and_jump()`, `np_handover.c`) runs in this orde
 4. Record the bank being booted, and read it back.
 5. Wipe the dead stack. The RPMB key's seal goes here when the key source is linked (`OI-PRIV-117`).
 6. Write all 128 KiB of DTCM in whole words.
-7. Check that the D-cache is off. Turn the SAU off and check it. Turn off every interrupt and SysTick. Invalidate the I-cache.
+7. Check that the D-cache and the MPU are off. Turn the SAU off and check it. Turn off every interrupt and SysTick. Invalidate the I-cache.
 8. Clear the core and vector registers and the stack limit, then jump.
 
 #### 4.18.3 Defects found in the old code
@@ -2245,12 +2245,13 @@ The i.MX RT1062 sources these replace are in no image. They stay in the tree wit
 - `np_app_link_agreement_tests` compares the bootloader's staging area with the application's region again (Defect C, §4.3). It also compares the hand-over block's address, the DTCM the hand-over fills, and the first-stage space, each with its source.
 - `np_bootloader_app_image_tests` checks the vector rule and the order of the start-up and hand-over steps. The RT1062 tiling cases are gone.
 - The bootloader's FlexRAM step in CI is replaced by one on the linked image. It checks the staging area against the application's linker script, the first two vectors, the 32-byte length, and that no RT1062 register source is in the image.
-- Fourteen deliberate breaks of the code, the linker script and the constants were each caught by the host tests, and an RT1062 source added to the image was caught by the CI step.
+- Sixteen deliberate breaks of the code, the linker script and the constants were each caught by the host tests, and an RT1062 source added to the image was caught by the CI step.
 - The job keeps its name, "Bootloader (i.MX RT1062)", for the reason in §4.16.5.
 
 #### 4.18.6 Bench checks
 
 - The load address and the image header (`OI-FWHUB-60`).
+- **Repeat the hand-over on a locked part** (§4.18.2). A pass on an unlocked board does not cover it.
 - `PWR_CR1` as the first-stage image starts (§4.16.2, item 6), and whether an external supply needs a wait after the write.
 - No TCM ECC error between the hand-over and the start of the scheduler.
 - The stack's high-water mark (UC-433).

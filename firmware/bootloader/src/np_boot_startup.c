@@ -84,8 +84,11 @@ void np_boot_start(void)
 {
     SCB->VTOR = (uint32_t)VECTORS;
 
-    /* The ROM's MPU settings are not documented to us.  With the MPU off the
-     * default memory map applies, and internal RAM is writable and executable. */
+    /* On a locked part the ROM leaves the MPU allowing execution only in the
+     * region that holds this image (UM3234 Table 4 and p. 7), so the application
+     * could not run; on an unlocked development part it does not, so a board
+     * would not show it.  With the MPU off the default memory map applies, and
+     * internal RAM is writable and executable. */
     MPU->CTRL = 0U;
     __DSB();
     __ISB();
