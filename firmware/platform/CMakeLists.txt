@@ -56,20 +56,13 @@ set(NP_PLATFORM_INCLUDES
     ${CMAKE_CURRENT_SOURCE_DIR}/../common/include
 )
 
-set(NP_PLATFORM_CPU_FLAGS
-    -mcpu=cortex-m7
-    -mthumb
-    -mfpu=fpv5-d16
-    -mfloat-abi=hard
-)
-
 # -Wno-unused-parameter is deliberately ABSENT.  NP-SW-CI-001 §4.4.2 retired it
 # from the SW-01 platform layer on the reasoning that a silently ignored
 # argument in a stimulation seam is the diagnostic that matters most; a layer
 # made entirely of stubs is where the suppression is most tempting and least
 # affordable.  np_platform_stub.c casts every parameter to void explicitly.
 set(NP_PLATFORM_C_FLAGS
-    ${NP_PLATFORM_CPU_FLAGS}
+    ${NP_MAIN_CPU_FLAGS}
     -std=c11
     -Wall
     -Wextra

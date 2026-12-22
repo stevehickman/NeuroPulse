@@ -79,16 +79,9 @@ target_include_directories(np_freertos PUBLIC
     ${NP_FREERTOS_CONFIG_DIR}
 )
 
-set(NP_FREERTOS_CPU_FLAGS
-    -mcpu=cortex-m7
-    -mthumb
-    -mfpu=fpv5-d16
-    -mfloat-abi=hard
-)
-
 # Vendored SOUP: build clean but do NOT enforce -Werror on third-party sources.
 target_compile_options(np_freertos PRIVATE
-    ${NP_FREERTOS_CPU_FLAGS}
+    ${NP_MAIN_CPU_FLAGS}
     -std=c11
     -Wall
     -Wextra
@@ -98,4 +91,4 @@ target_compile_options(np_freertos PRIVATE
     -fno-common
     -ffreestanding
 )
-target_compile_options(np_freertos PUBLIC ${NP_FREERTOS_CPU_FLAGS})
+target_compile_options(np_freertos PUBLIC ${NP_MAIN_CPU_FLAGS})

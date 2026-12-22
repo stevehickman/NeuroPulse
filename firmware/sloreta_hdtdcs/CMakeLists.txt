@@ -52,10 +52,7 @@ target_include_directories(np_sloreta_hdtdcs
 # cross-compiled device build; a host compiler rejects -mcpu=cortex-m7 outright.
 if(CMAKE_CROSSCOMPILING)
     target_compile_options(np_sloreta_hdtdcs PRIVATE
-        -mcpu=cortex-m7
-        -mthumb
-        -mfpu=fpv5-d16
-        -mfloat-abi=hard
+        ${NP_MAIN_CPU_FLAGS}
         -std=c11
         -Wall
         -Wextra

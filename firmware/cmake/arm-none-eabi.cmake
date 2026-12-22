@@ -85,7 +85,7 @@ endif()
 # of the STM32G071_CPU_FLAGS block in cmake/stm32g071.cmake and it was missing,
 # which was a real defect rather than an inconsistency of style.
 #
-# Every per-target CMakeLists in this project sets these same flags itself, so
+# At the time every per-target CMakeLists set these same flags itself, so
 # the omission was invisible — EXCEPT for the two libraries that deliberately
 # set no CPU flags of their own because they are shared between the Cortex-M7
 # and Cortex-M0+ builds: np_crypto (whose header says in as many words "the
@@ -102,21 +102,23 @@ endif()
 # first link that included both (np_application, phase 8) failed immediately
 # with `uses VFP register arguments, libnp_crypto.a(...) does not`.
 #
-# Duplication with the per-target flags is harmless — they are identical
-# strings — and is not tidied away here: doing so would touch every module's
-# CMakeLists for no behavioural gain, and a target that states its own ABI is
-# the safer thing to read.
-set(IMXRT1062_CPU_FLAGS
+# NP_MAIN_CPU_FLAGS is the one place the main processor's CPU flags are written
+# (2026-12-22).  Every SW-02 module uses it by name.  Until then
+# fourteen modules repeated the flags as well, which was harmless while they were
+# identical strings; with the main processor changing, one missed copy would be
+# code built for the wrong core.  The bootloader keeps its own copy on purpose:
+# its register code is written for the RT1062 and is ported separately.
+set(NP_MAIN_CPU_FLAGS
     "-mcpu=cortex-m7"
     "-mthumb"
     "-mfpu=fpv5-d16"
     "-mfloat-abi=hard"
 )
 
-string(JOIN " " _NP_IMXRT_CPU_FLAGS_STR ${IMXRT1062_CPU_FLAGS})
+string(JOIN " " _NP_MAIN_CPU_FLAGS_STR ${NP_MAIN_CPU_FLAGS})
 
-set(CMAKE_C_FLAGS_INIT   "${_NP_IMXRT_CPU_FLAGS_STR}")
-set(CMAKE_ASM_FLAGS_INIT "${_NP_IMXRT_CPU_FLAGS_STR} -x assembler-with-cpp")
+set(CMAKE_C_FLAGS_INIT   "${_NP_MAIN_CPU_FLAGS_STR}")
+set(CMAKE_ASM_FLAGS_INIT "${_NP_MAIN_CPU_FLAGS_STR} -x assembler-with-cpp")
 
 # CMAKE_EXE_LINKER_FLAGS_INIT is deliberately NOT set here, unlike on the SW-01
 # side.  Both executable targets in this project already pass the CPU flags on

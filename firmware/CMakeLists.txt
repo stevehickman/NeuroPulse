@@ -209,6 +209,14 @@ if(NOT NP_BUILD_TESTS AND NOT CMAKE_CROSSCOMPILING)
         "or build only host unit tests with -DNP_BUILD_TESTS=ON.")
 endif()
 
+# An unset variable expands to nothing, so a toolchain file that does not define
+# the main processor's flags would build every module for the compiler's default.
+if(CMAKE_CROSSCOMPILING AND NOT NP_MAIN_CPU_FLAGS)
+    message(FATAL_ERROR
+        "NP_MAIN_CPU_FLAGS is not set: configure with "
+        "-DCMAKE_TOOLCHAIN_FILE=${CMAKE_CURRENT_SOURCE_DIR}/cmake/arm-none-eabi.cmake")
+endif()
+
 # ── Platform include paths (MCUX SDK + FreeRTOS) ──────────────────────────────
 # Both SDKs are vendored in-tree under the NP-SW-CI-001 §9 decision:
 #   vendor/freertos/   FreeRTOS-Kernel V11.3.0   (SOUP: NP-SW-001 §9.4)
