@@ -4,9 +4,9 @@
 
 **Document:** NP-SIM-FW-001
 
-**Revision:** 88
+**Revision:** 89
 
-**Date:** 2026-12-15
+**Date:** 2026-12-09
 
 **Status:** DRAFT
 
@@ -1429,3 +1429,4 @@ the file type, a non-POSIX host, and the container itself (D-2). Nothing here is
 | 86 | 2026-12-14 | NeurOne Software Engineering | **§3.1; §5 `REQ-SIMFW-21`, `REQ-SIMFW-22`; §7 `OI-SIMFW-04`, `OI-SIMFW-05`; §33; new §36 and §37: the hub, SYSCLK and LSI clock domains, a rate each, exact by default, and three named scenarios with no figure built in; saved copies of a run on request, with a pseudonymous id in the name, a configurable period, the list of expired copies and the offer to delete them, save and save as, each holding everything up to that point (part (n), as ruled again by the principal on 2026-12-12), save incremental, holding only what changed since the last of them (new part (p)), and the default name of each new file counted on from the prior one, which the person may edit (new part (q)), the container's fixed directory, the launcher and the twin's check that the directory is mapped; the choices made where the answers stopped ruled by the principal on 2026-12-11, 2026-12-12 and 2026-12-13; part (h), the session's length and encryption are not built.** |
 | 87 | 2026-12-14 | NeurOne Software Engineering | **§30: the split is what the check prints over the 122 contract seams (54, 15, 14, 20, 19). infra 13 → 15 (the session count's two copy seams, REQ-FWHUB-123), unrouted 13 → 14 (the characterisation enrolment read, since 2026-11-30), firmware-host 11 → 20 (nine seams of the UHDR key scheme's later files, never counted), and REQ-SIMFW-02 is unmet for 33 seams, not 46. Each row says what it read and since when the tree differed.** |
 | 88 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 89 | 2026-12-09 | NeurOne Firmware Engineering | **The safety harness sends the protocol-key and session-signature frames through the hub's own senders; safety_root now enrols the key in the MCU's key list instead of programming the OTP root; new commands proto_pair, proto_unpair, proto_enrol, safety_signer, safety_key_action, safety_key, safety_enrol and safety_key_upset (OI-FWHUB-49). A paired app's protocol is granted with no test aid once the MCU has enrolled its key through its window.** |
