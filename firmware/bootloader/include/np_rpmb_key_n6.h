@@ -5,15 +5,14 @@
  * NOT IN ANY IMAGE YET. np_bootloader is still the i.MX RT1062 build and keeps
  * np_rpmb_key_unbuilt.c, the stub that always fails (REQ-RPMBK-01 (a)). This
  * module is host-tested and compiled for the Cortex-M55; the bootloader's port
- * to the STM32N657 links it (OI-FWHUB-55, OI-PRIV-117) and owes the three things
+ * to the STM32N657 links it (OI-FWHUB-55, OI-PRIV-117) and owes the things
  * under "What the port adds" below.
  *
  * The principal moved the main processor from the i.MX RT1062 to the
  * STM32N657 on 2026-12-22. Option A's fused SW_GP2 secret and the DCP key mux
  * (np_dcp.h) belong to the RT1062. On the STM32N657 the key is derived inside
- * the secure AES engine (SAES) under its
- * derived hardware unique key (DHUK), which no software can read (RM0486
- * Rev 5 §48.4.17 p. 2339).
+ * the secure AES engine (SAES) under its derived hardware unique key (DHUK),
+ * which no software can read (RM0486 Rev 5 §48.4.17 p. 2339).
  *
  * ── The construction (REQ-RPMBK-07, unchanged) ─────────────────────────────
  *   K = KBKDF-CTR-CMAC-AES-128(DHUK; "NeurOne.RPMB.1" || 0x00 || masked CID || [256]_32)
@@ -69,6 +68,17 @@
  * it (reopened, or started in development boot) installs no image, and the host
  * tests cover the logic. Whether one is ever added is OI-SEC-04's.
  *
+ * ── What "closed" does NOT mean: the key is secret only on a LOCKED part ────
+ * BSEC-closed is not locked. A part in the CLOSED_UNLOCKED life cycle passes
+ * the closed check here, and its boot ROM runs a first-stage image even when
+ * authentication fails (ST UM3234 Rev 6 Table 3 p. 4, §5.1 p. 35). Anyone who
+ * can load an image into such a part can run their own code at this
+ * bootloader's level and derive this key; the seal does not help, because their
+ * code runs instead of ours. Only CLOSED_LOCKED_PROVD (Table 7 p. 9) stops it,
+ * so no unit ships before that lock is blown and read back (OI-SEC-02).
+ * An unlocked part is not refused here: bench work needs it, and no check in
+ * this code can stop an image that replaces it.
+ *
  * ── When the derived key no longer matches the eMMC (REQ-RPMBK-11) ─────────
  * A confirmed tamper physically clears the RHUK (§4.3.17 p. 213), and an
  * Epoch fuse bump invalidates every earlier DHUK (§4.3.8 p. 210). Either way
@@ -79,6 +89,8 @@
  * recovery is the service path of §7.10 (a return to a station, the
  * principal's Q2 (b)), which replaces the eMMC. If a cleared RHUK
  * reads as HVALID = 0 (bench check), it is refused here before any block runs.
+ * While a confirmed tamper is active the boot ROM does not start the bootloader
+ * at all (UM3234 p. 9).
  *
  * ── What the port adds ─────────────────────────────────────────────────────
  *   1. The register binding, np_rpmb_key_n6_ops_t below, on ST's vendored
@@ -89,6 +101,8 @@
  *   3. At the hand-over, after the last use of the key: wipe every copy of it
  *      (np_rollback_store_wipe(), then the dead stack), then
  *      np_rpmb_key_n6_seal(), and hand over only on NP_OK (REQ-RPMBK-09 (e)).
+ *   4. Room. Linking this and the Rust derivation into the RT1062 bootloader
+ *      put its image over the linker script's 48 KiB limit (CI, 2026-12-22).
  *
  * ── Bench checks the port owes, on a closed part ───────────────────────────
  *   - the HDPL at the bootloader's entry (above);
@@ -96,7 +110,11 @@
  *     its context, while ST's HAL comment calls the DHUK "256-bit";
  *   - that the same key comes back after power-on, watchdog and software
  *     resets, and a different one after the seal;
- *   - what HVALID and HKLOCK read after a tamper and in development boot.
+ *   - what HVALID and HKLOCK read after a tamper and in development boot;
+ *   - on a sacrificial part, that the DHUK is the same before and after the
+ *     CLOSED_LOCKED_PROVD fuses are blown. The manuals do not say. If it
+ *     changes, a unit keyed before the lock refuses every image for life, so
+ *     no station procedure is released until this is measured.
  */
 #ifndef NP_RPMB_KEY_N6_H
 #define NP_RPMB_KEY_N6_H
@@ -123,21 +141,36 @@
  *     CHMOD      ECB
  *     KMOD       normal key mode (not wrapped, not shared), KSHAREID unused
  *     operation  encryption
- *     access     secure and privileged, from the Cortex-M55 */
+ *     access     secure and privileged, from the Cortex-M55
+ * Two BSEC settings feed the DHUK as well, and the key source refuses unless
+ * they read as follows:
+ *     epoch      BSEC_EPOCHSELCR selects epoch NP_RPMB_KEY_EPOCH_SEL (§4.3.8 p. 210)
+ *     next level BSEC_NEXTHDPLCR INCR is 0 (§4.3.10 p. 211): with any other
+ *                value SAES derives for a level above the one the HDPL reads */
+
+/* The epoch the DHUK is derived with: epoch 0, the one the boot ROM always
+ * sets. It sets the other only when a fuse asks for it (OTP18[26]
+ * ns_epoch_enable, RM0486 Table 18 p. 240), so a key bound to that one would
+ * depend on a fuse nothing here needs. */
+#define NP_RPMB_KEY_EPOCH_SEL       0U
 
 /* One read of BSEC's status, decoded by the binding. */
 typedef struct {
-    bool closed;    /* BSEC_SR NVSTATE reads closed; any other value is false */
+    bool closed;    /* BSEC_SR NVSTATE reads closed; any other value is false.
+                     * True on a part that is NOT locked too (header) */
     bool hvalid;    /* BSEC_SR HVALID: the hardware key is valid */
     bool hklock;    /* BSEC_LOCKR HKLOCK: the hardware key is locked out */
     uint32_t hdpl;  /* BSEC_HDPLSR, decoded to 0 to 3; an unknown encoding is a
                      * read error, not a level */
+    uint32_t next_hdpl_incr;    /* BSEC_NEXTHDPLCR INCR */
+    uint32_t epoch_sel;         /* BSEC_EPOCHSELCR (EPOCHSELR in ST's header):
+                                 * which epoch SAES is given */
 } np_bsec_status_t;
 
 /* The register binding. Every function is required (a NULL one is refused).
  * NP_OK means the operation completed and its hardware status says so. */
 typedef struct {
-    /* BSEC_SR, BSEC_LOCKR, BSEC_HDPLSR. */
+    /* BSEC_SR, BSEC_LOCKR, BSEC_HDPLSR, BSEC_NEXTHDPLCR, BSEC_EPOCHSELCR. */
     np_status_t (*bsec_read)(void *ctx, np_bsec_status_t *out);
     /* BSEC_HDPLCR <- NP_BSEC_HDPLCR_INCR. */
     void        (*hdpl_increment)(void *ctx);
@@ -159,10 +192,12 @@ typedef struct {
 
 /* The RPMB key, derived under the DHUK. NP_OK only with all 32 bytes in `key`;
  * anything else is NP_ERR_ROLLBACK_STORE with `key` wiped, which is
- * np_rpmb_key_get()'s contract. SAES is reset on every path out that touched it.
+ * np_rpmb_key_get()'s contract. SAES is reset before the key is loaded (the boot
+ * ROM may have used it) and on every path out that touched it.
  * Refused: NULL ops or any NULL function, a BSEC read error, an HDPL other than
- * NP_RPMB_KEY_HDPL, a part not closed, HVALID = 0, HKLOCK = 1, an unreadable or
- * blank CID, a key that does not load, a key error (KEIF) or failure at any
+ * NP_RPMB_KEY_HDPL, a next-level increment other than 0, an epoch selection
+ * other than NP_RPMB_KEY_EPOCH_SEL, a part not closed, HVALID = 0, HKLOCK = 1, an
+ * unreadable or blank CID, a key that does not load, a key error (KEIF) or failure at any
  * block, and a BSEC status that changed during the derivation. The caller wipes
  * its copy. */
 np_status_t np_rpmb_key_n6_derive(const np_rpmb_key_n6_ops_t *ops, uint8_t key[32]);

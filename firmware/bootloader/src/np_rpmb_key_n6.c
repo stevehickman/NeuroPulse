@@ -46,7 +46,8 @@ static bool blank16(const uint8_t *b)
 static bool same_status(const np_bsec_status_t *a, const np_bsec_status_t *b)
 {
     return a->closed == b->closed && a->hvalid == b->hvalid &&
-           a->hklock == b->hklock && a->hdpl == b->hdpl;
+           a->hklock == b->hklock && a->hdpl == b->hdpl &&
+           a->next_hdpl_incr == b->next_hdpl_incr && a->epoch_sel == b->epoch_sel;
 }
 
 /* ── The AES-128 block np_rpmb_key_derive() calls ────────────────────────── */
@@ -79,10 +80,12 @@ np_status_t np_rpmb_key_n6_derive(const np_rpmb_key_n6_ops_t *o, uint8_t key[32]
 
     /* REQ-RPMBK-10 (a): on an open part, or with the hardware key invalid or
      * locked, SAES would use no key or a fixed default. REQ-RPMBK-09 (b): only
-     * at the key's own level. Refused before anything is loaded. */
+     * at the key's own level, and with the epoch and next level that give this
+     * key and no other. Refused before anything is loaded. */
     np_bsec_status_t before;
     if (o->bsec_read(o->ctx, &before) != NP_OK || !before.closed || !before.hvalid ||
-        before.hklock || before.hdpl != NP_RPMB_KEY_HDPL) {
+        before.hklock || before.hdpl != NP_RPMB_KEY_HDPL ||
+        before.next_hdpl_incr != 0U || before.epoch_sel != NP_RPMB_KEY_EPOCH_SEL) {
         return NP_ERR_ROLLBACK_STORE;
     }
 
@@ -94,6 +97,7 @@ np_status_t np_rpmb_key_n6_derive(const np_rpmb_key_n6_ops_t *o, uint8_t key[32]
     }
 
     np_status_t ret = NP_ERR_ROLLBACK_STORE;
+    o->saes_reset(o->ctx);          /* the boot ROM may have used SAES */
     if (o->saes_load_dhuk(o->ctx) == NP_OK && !o->saes_key_error(o->ctx)) {
         /* The callback only reads through the pointer. */
         ret = np_rpmb_key_derive(saes_block_cb, (void *)(uintptr_t)o, cid, key);

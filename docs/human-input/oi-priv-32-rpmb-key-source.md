@@ -269,8 +269,10 @@ with SAES under the DHUK as its AES-128. The reasons:
 
 ### 11.2 The order in the bootloader
 
-1. Read BSEC. Refuse unless the part is closed, `HVALID` is set, `HKLOCK` is clear and the level is the expected one.
-2. Read the eMMC's CID, load the DHUK and derive, checking the key-error flag after the load and after every block.
+1. Read BSEC. Refuse unless the part is closed, `HVALID` is set, `HKLOCK` is clear, the level is the expected one, the next-level increment is 0
+   (`BSEC_NEXTHDPLCR`, §4.3.10, p. 211) and the epoch selection is 0 (`BSEC_EPOCHSELCR`, §4.3.8, p. 210). The last two also feed the DHUK. Epoch 0 is
+   the one the boot ROM always sets; it sets the other only when a fuse asks for it (Table 18, p. 240).
+2. Read the eMMC's CID, reset SAES (the boot ROM may have used it), load the DHUK and derive, checking the key-error flag after the load and after every block.
 3. Reset SAES, read BSEC again and refuse if anything changed. The caller uses the key and wipes it.
 4. After the last use: wipe every copy, raise the level with `np_rpmb_key_n6_seal()`, which reads it back, and hand over only if it succeeded.
    The port adds this call (`REQ-RPMBK-09` (e)). RM0486 says system reset erases AXISRAM1 and 2 (Tables 33 and 34, p. 291); the wipe is still
@@ -288,9 +290,26 @@ level already keeps the RPMB key from it.
 - **A key that no longer matches (`OI-SEC-05`).** After a tamper or an Epoch fuse, the eMMC's answers no longer verify. The bootloader refuses every
   image and never sends a key-programming request (`REQ-RPMBK-11`). Recovery is the station's (Q2 (b)), with a new eMMC.
 
-### 11.4 Bench checks on a closed part, before release
+### 11.4 The key is secret only on a locked part
+
+**Condition of the design.** The code checks that the part is BSEC-closed. Closed is not locked. ST's boot ROM guide (UM3234 Rev 6, supplied by the
+principal and quoted by the coordinating session; not read here) says of the CLOSED_UNLOCKED life cycle that first-stage *"Authentication is not mandatory"* (Table 3, p. 4), and
+that when secure boot fails, *"CLOSED_UNLOCKED: The secure boot continues the process"* (§5.1, p. 35). So anyone who can load an image into an
+unlocked part can run their own bootloader at our level and derive the RPMB key. The seal does not help, because their code runs instead of ours, and
+no check in our bootloader can. Only CLOSED_LOCKED_PROVD stops it (OTP124 bit 20 = 1 and OTP18 = 0x1EF, Table 7, p. 9). **No unit ships until that
+lock is blown and read back**, which is part of `OI-SEC-02`.
+
+**The second source is limited.** SAES exists only on the STM32N655 and N657 (DS14791 Rev 12, same provenance), so the N645 and N647 cannot replace the part.
+
+### 11.5 Bench checks, before release
 
 - The level at the bootloader's entry (`OI-SEC-06`). The code expects 1 (`UC-430`) and refuses at any other.
 - That the DHUK works at a 128-bit key size: §48.4.17 lists the key size in its context, while ST's HAL comment calls the DHUK "256-bit".
 - That the same key returns after a power-on, watchdog and software reset, and a different one after the seal.
-- What `HVALID` and `HKLOCK` read after a tamper, and in development boot.
+- What `HVALID` and `HKLOCK` read after a tamper, and in development boot. While a confirmed tamper is active the boot ROM *"ends in an infinite loop"* (UM3234, p. 9),
+  so the bootloader does not run at all then.
+- **On a sacrificial part: is the DHUK the same before and after the CLOSED_LOCKED_PROVD fuses are blown?** The manuals do not say. `NP-REG-UPG-001` §7.10
+  keys the RPMB before the locks, so if the DHUK changes there, every unit keyed that way refuses every image for life. **This blocks the station procedure until measured.**
+
+**Found for the port:** linking the module and the Rust derivation into the RT1062 bootloader put its image over the linker script's 48 KiB limit (CI,
+2026-12-22), so the ported bootloader needs room for them.
