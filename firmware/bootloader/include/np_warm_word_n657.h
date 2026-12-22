@@ -18,7 +18,7 @@
  * keep their value across a watchdog or software reset and lose it on a power
  * removal, which is what both words need (np_warm_word.h).  ST's own manual
  * (RM0486) could not be read in this session; the claim is to be checked there and
- * on the bench (`OI-FWHUB-59`).
+ * on the bench (`OI-FWHUB-61`).
  *
  * The other candidate, the backup SRAM, is also cleared by a tamper (RM0486 Table 33,
  * p. 291), needs its own clock and power switch, and is 8 KiB for two words.
