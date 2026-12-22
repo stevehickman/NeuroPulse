@@ -12,18 +12,28 @@
  *     rest (30 SPI-slave zero bytes).
  *     OI-CHARGE-01 CLOSED — frame carries current_ua[14] enabling charge monitor.
  *
- *   Session signature command (102 bytes, once per session before enables):
- *     np_safety_spi_send_session_sig() → np_safety_hal_spi_transfer(len=102)
+ *   Session signature command (134 bytes, once per session before enables):
+ *     np_safety_spi_send_session_sig() → np_safety_hal_spi_transfer(len=134)
  *     Hub sends this BEFORE the heartbeat that first requests a non-zero
- *     enable mask.  Safety MCU reply during the 102-byte transfer is discarded
- *     by the hub; definitive result is NP_SAFETY_STATUS_SIG_PENDING bit in the
- *     subsequent heartbeat reply (cleared = verified, still set = rejected).
+ *     enable mask.  It names the signer (the paired app's protocol key the
+ *     hub verified the protocol with, OI-FWHUB-49), so the MCU checks the
+ *     signature against that key in its own enrolled list.  Safety MCU reply
+ *     during the 134-byte transfer is discarded by the hub; definitive result
+ *     is NP_SAFETY_STATUS_SIG_PENDING bit in the subsequent heartbeat reply
+ *     (cleared = verified, still set = rejected).
+ *
+ *   Protocol-key command (40 bytes, between sessions, OI-FWHUB-49):
+ *     np_safety_spi_send_proto_key() → np_safety_hal_spi_transfer(len=40)
+ *     ENROL, REMOVE or CLEAR one key in the MCU's own protocol-key list; the
+ *     outcome is the key report in a later heartbeat reply
+ *     (np_safety_spi_get_key_report).
  *
  * HAL stub OI-SAF-01: np_safety_hal_spi_transfer(tx, rx, len)
  *   Full-duplex SPI3 transfer; chip-select managed by HAL.
  *   STM32G071 is SPI slave, i.MX RT1062 is SPI master.
  *   len = NP_SAFETY_RX_EXT_FRAME_LEN (66) for heartbeat;
- *   len = NP_SAFETY_CMD_FRAME_LEN (102) for sig command.
+ *   len = NP_SAFETY_CMD_FRAME_LEN (134) for sig command;
+ *   len = NP_SAFETY_PROTO_KEY_FRAME_LEN (40) for the protocol-key command.
  *
  * OI-SW01-M07-01 CLOSED.
  * OI-CHARGE-01   CLOSED.
@@ -254,19 +264,24 @@ uint8_t np_safety_spi_get_status(void);
 uint32_t np_safety_spi_get_reply_count(void);
 
 /*
- * np_safety_spi_send_session_sig — deliver the session descriptor hash and
- * Ed25519 signature to the safety MCU via a 102-byte command frame.
+ * np_safety_spi_send_session_sig — deliver the signer's key, the session
+ * descriptor hash and the Ed25519 signature to the safety MCU via a 134-byte
+ * command frame.
  *
  * MUST be called after np_safety_spi_heartbeat() has been called with
  * session_state = NP_SESSION_RUNNING (so the safety MCU has seen the 0→1
  * session_active transition and set NP_SAFETY_STATUS_SIG_PENDING) and BEFORE
  * calling np_safety_spi_request_enable() with any non-zero channel mask.
  *
- * hash: 32-byte SHA-256 of the serialized session descriptor (signed portion).
- * sig:  64-byte Ed25519 signature from the app-signed protocol blob.  The app signs that digest, not the portion
- *       itself, so this one signature verifies at the hub and here (OI-FWHUB-48).
+ * signer: 32-byte Ed25519 public key of the paired app whose protocol key verified the protocol at the hub
+ *         (np_session_desc_t.signer_key, OI-FWHUB-49).  The MCU grants only if this key is in its own enrolled list and
+ *         the signature verifies against it: the hub names the key, it does not vouch for it.
+ * hash:   32-byte SHA-256 of the serialized session descriptor (signed portion).
+ * sig:    64-byte Ed25519 signature from the app-signed protocol blob.  The app signs that digest, not the portion
+ *         itself, so this one signature verifies at the hub and here (OI-FWHUB-48).
  *
  * Returns NP_HUB_OK if the SPI transfer completed successfully.
+ * Returns NP_HUB_ERR_INVALID_ARG, sending nothing, when any pointer is NULL.
  * Returns NP_HUB_ERR_TIMEOUT on SPI transfer failure.
  *
  * The MCU's SIG_PENDING bit confirms acceptance in the SECOND heartbeat reply after this call: the first was staged
@@ -274,8 +289,38 @@ uint32_t np_safety_spi_get_reply_count(void);
  * is still set then, the signature was rejected (hub should abort the session and not request enables).  The session
  * runner does this (np_session_runner.c, session_sig_handshake).
  */
-np_hub_status_t np_safety_spi_send_session_sig(const uint8_t *hash,
+np_hub_status_t np_safety_spi_send_session_sig(const uint8_t *signer,
+                                                const uint8_t *hash,
                                                 const uint8_t *sig);
+
+/*
+ * np_safety_spi_send_proto_key — change the safety MCU's own protocol-key list (np_safety_proto_key_cmd_t, OI-FWHUB-49).
+ *
+ * op:  NP_SAFETY_PROTO_KEY_OP_ENROL   add `key`; the MCU accepts it only while its enrolment window is open, which a
+ *                                     physical action it senses itself opens, never the hub (ruling of 2026-12-09)
+ *      NP_SAFETY_PROTO_KEY_OP_REMOVE  drop `key`
+ *      NP_SAFETY_PROTO_KEY_OP_CLEAR   drop every key; `key` is NULL (or all zero), and is sent as zero
+ * key: the 32-byte Ed25519 public key, non-zero for ENROL and REMOVE.
+ *
+ * Returns NP_HUB_ERR_INVALID_ARG, sending nothing, for an unknown op, a NULL or all-zero key with ENROL or REMOVE, or a
+ * non-zero key with CLEAR.  NP_HUB_ERR_TIMEOUT on SPI transfer failure.  NP_HUB_OK means only that the frame went: what
+ * the MCU did with it is the key report's last_result, in a heartbeat reply after it processed the frame.
+ *
+ * No production caller yet (OI-SIMFW-71): pairing stage 2 is not built.  When it is, np_pairing_add's caller sends ENROL
+ * with the new entry's protocol key (and REMOVE with the key a re-pairing replaced), np_pairing_remove's caller sends
+ * REMOVE, and np_pairing_clear_all's caller sends CLEAR.
+ */
+np_hub_status_t np_safety_spi_send_proto_key(uint8_t op, const uint8_t *key);
+
+/*
+ * np_safety_spi_get_key_report — the safety MCU's protocol-key report (np_safety_key_report_t, OI-FWHUB-49) from the
+ * latest heartbeat reply: `flags_out` NP_SAFETY_KEY_FLAG_* (WINDOW_OPEN, TRUSTED), `count_out` the keys it holds,
+ * `result_out` the outcome of its last protocol-key command (NP_SAFETY_KEY_RESULT_*).  Any output may be NULL.
+ * Returns false, and every output 0, when the last reply carried no valid report: its magic and its additive checksum
+ * over bytes [0..3] must hold, and its count must not exceed NP_PROTO_KEY_CAPACITY, so a stale or corrupt report is never
+ * read.  Public keys are counted, never reported; nothing here is about a person, and nothing is SHDR.
+ */
+bool np_safety_spi_get_key_report(uint8_t *flags_out, uint8_t *count_out, uint8_t *result_out);
 
 /*
  * np_safety_spi_get_cvns_impedance — OI-CVNS-HUB-11.  Return the safety MCU's
@@ -449,7 +494,8 @@ void np_safety_spi_get_channel_currents(uint32_t out_ua[]);
 
 /* OI-SAF-01: full-duplex SPI exchange.
  *   len = NP_SAFETY_RX_EXT_FRAME_LEN (66) → extended heartbeat exchange
- *   len = NP_SAFETY_CMD_FRAME_LEN (102)   → session sig command
+ *   len = NP_SAFETY_CMD_FRAME_LEN (134)   → session sig command
+ *   len = NP_SAFETY_PROTO_KEY_FRAME_LEN (40) → protocol-key command
  * Hub is SPI master; chip-select managed by HAL.                             */
 extern np_hub_status_t np_safety_hal_spi_transfer(const uint8_t *tx,
                                                    uint8_t       *rx,

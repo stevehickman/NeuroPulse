@@ -117,8 +117,11 @@ static void bad(const char *cmd, const char *why)
 
 /* A new part: the Config instance's file made and the instance formatted and mounted through the store.  The hub's own boot path
  * (np_hub_control_app_main) needs this bound before it reads the config store, as the device's board layer binds its block device first. */
+static bool g_storage_up;   /* np_sim_storage_up has bound and mounted the store */
+
 np_hub_status_t np_sim_storage_up(void)
 {
+    g_storage_up = false;
     memset(&g_cfg, 0, sizeof g_cfg);
     np_hub_status_t rc = np_lfs_config_apply(&g_cfg);
     if (rc != NP_HUB_OK) { return rc; }
@@ -138,8 +141,11 @@ np_hub_status_t np_sim_storage_up(void)
     }
     (void)np_gatt_on_connect();          /* the twin's one central */
     np_gatt_set_link_encrypted(true);   /* the twin's link is bonded, so encrypted (UC-139); a pairing that failed is OI-SIMFW-48 */
+    g_storage_up = true;
     return NP_HUB_OK;
 }
+
+bool np_sim_storage_is_up(void) { return g_storage_up; }
 
 void np_sim_gatt_mark_up(void) { g_up = true; }
 

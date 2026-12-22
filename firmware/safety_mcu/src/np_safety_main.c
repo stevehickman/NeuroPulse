@@ -23,6 +23,7 @@
  */
 
 #include "np_nv_state.h"
+#include "np_proto_keys.h"
 #include "np_safety_config.h"
 #include "np_safety_hal.h"
 #include "np_safety_protocol.h"
@@ -78,6 +79,7 @@ extern bool np_impedance_check_build_cvns_report(np_safety_imp_report_t *out);
 extern void np_session_sig_reset(np_safety_state_t *state);
 extern void np_session_sig_reenable(np_safety_state_t *state);
 extern np_safe_status_t np_session_sig_verify(np_safety_state_t *state,
+                                               const uint8_t *signer_key,
                                                const uint8_t *hash,
                                                const uint8_t *sig);
 extern void np_gpio_mgr_apply(const np_safety_state_t *state);
@@ -190,7 +192,7 @@ static void build_tx_checksum(np_safety_tx_frame_t *f)
     f->checksum = sum;
 }
 
-/* Verify checksum of a 102-byte session-sig command frame.
+/* Verify checksum of a 134-byte session-sig command frame.
  * Checksum covers bytes [0..NP_SAFETY_CMD_FRAME_LEN-3] (all except the 2
  * checksum bytes at the end).                                              */
 static bool cmd_checksum_ok(const np_safety_sig_cmd_t *c)
@@ -202,6 +204,19 @@ static bool cmd_checksum_ok(const np_safety_sig_cmd_t *c)
         sum += b[i];
     }
     return sum == c->checksum;
+}
+
+/* Verify a 40-byte protocol-key command frame (OI-FWHUB-49): checksum over
+ * bytes [0..37], and both reserved bytes zero. */
+static bool proto_key_checksum_ok(const np_safety_proto_key_cmd_t *c)
+{
+    uint16_t sum = 0U;
+    const uint8_t *b = (const uint8_t *)c;
+    uint8_t i;
+    for (i = 0U; i < (uint8_t)(NP_SAFETY_PROTO_KEY_FRAME_LEN - 2U); i++) {
+        sum = (uint16_t)(sum + b[i]);
+    }
+    return (sum == c->checksum) && (c->reserved[0] == 0U) && (c->reserved[1] == 0U);
 }
 
 /* Verify checksum of a 34-byte per-channel charge-limit command frame.
@@ -275,6 +290,7 @@ int main(void)
     np_thermal_interlock_init();
     np_cardiac_interlock_init();
     np_impedance_check_init();
+    np_proto_keys_init();      /* the enrolled protocol keys, read from their own flash pages */
     np_session_sig_init();
     np_tier_identity_init();   /* OTP tier record verified once; T1 unless proven T2 */
 
@@ -318,7 +334,12 @@ int main(void)
         bool live_frame  = false;   /* well formed AND sequence-accepted      */
         bool cvns_reenable_confirm = false;
 
-        /* ── Session signature command frame (102 bytes) ─────────────────── */
+        /* Protocol-key enrolment window (OI-FWHUB-49): a rising edge of the
+         * physical action, sensed on the MCU's own input, opens it; it closes
+         * on its timeout here or at the first key accepted. */
+        np_proto_keys_tick(np_hal_get_tick_ms(), np_hal_proto_key_action());
+
+        /* ── Session signature command frame (134 bytes) ─────────────────── */
         /* Hub sends this once per session BEFORE the first heartbeat that
          * requests a non-zero enable_mask.  The HAL buffers it separately
          * from the 38-byte heartbeat (distinguished by NSS transfer length). */
@@ -333,6 +354,7 @@ int main(void)
 
                 s_bad_cmd_count = 0U;  /* well-formed frame — reset corruption counter */
                 np_session_sig_verify(&s_state,
+                                      cmd.signer_key,
                                       cmd.session_hash,
                                       cmd.session_sig);
                 /* Result reflected in NP_SAFETY_STATUS_SIG_PENDING bit:
@@ -654,6 +676,15 @@ int main(void)
                 memcpy(&reply[NP_SAFETY_WITHHOLD_REPORT_OFFSET], &withhold_report,
                        sizeof(withhold_report));
             }
+            /* Key report (OI-FWHUB-49): the enrolment window, whether the key
+             * list is trusted, how many keys it holds, and the last command's
+             * outcome.  Keys are counted, never sent. */
+            {
+                np_safety_key_report_t key_report;
+                np_proto_keys_build_report(&key_report);
+                memcpy(&reply[NP_SAFETY_KEY_REPORT_OFFSET], &key_report,
+                       sizeof(key_report));
+            }
             np_hal_spi_send_reply(reply, (uint8_t)sizeof(reply));
         }
 
@@ -714,6 +745,24 @@ int main(void)
                         s_state.status    |= NP_SAFETY_STATUS_FAULT;
                     }
                 }
+            }
+        }
+
+        /* Protocol-key command (OI-FWHUB-49; NP-FW-HUB-001 §7.3).  Enrol, remove
+         * or clear one key in the MCU's own list.  np_proto_keys_command()
+         * refuses every op (BUSY) unless no session is active and nothing is
+         * granted, because a flash write stalls the core; it is placed after the
+         * GPIO apply and the reply for the same reason as the NV write above.
+         * A frame that fails its magic, type or checksum is dropped with no
+         * result, as a link error: the hub sees last_result unchanged. */
+        if (np_hal_spi_proto_key_ready()) {
+            np_safety_proto_key_cmd_t kcmd;
+            np_hal_spi_get_proto_key(&kcmd);
+            if (kcmd.cmd_magic[0] == NP_SAFETY_CMD_MAGIC_0 &&
+                kcmd.cmd_magic[1] == NP_SAFETY_CMD_MAGIC_1 &&
+                kcmd.cmd_type     == NP_SAFETY_CMD_PROTO_KEY &&
+                proto_key_checksum_ok(&kcmd)) {
+                (void)np_proto_keys_command(&s_state, kcmd.op, kcmd.key);
             }
         }
 

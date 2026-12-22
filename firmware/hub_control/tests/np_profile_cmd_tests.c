@@ -63,10 +63,22 @@ np_hub_status_t np_proto_hal_get_device_serial(uint8_t *buf, size_t len)
     return NP_HUB_OK;
 }
 
-np_hub_status_t np_proto_hal_get_proto_pubkey(uint8_t *pub_key_out)
+bool np_pairing_is_proto_key(const uint8_t key[NP_PAIRING_KEY_LEN])
 {
-    memset(pub_key_out, 0xA5, 32);
-    return NP_HUB_OK;
+    uint8_t proto_key[NP_PAIRING_KEY_LEN];
+    memset(proto_key, 0xA5, sizeof proto_key);
+    return key != NULL && memcmp(key, proto_key, sizeof proto_key) == 0;
+}
+
+/* np_protocol.c links in; no test here verifies a protocol (OI-FWHUB-49). */
+np_pairing_status_t np_pairing_proto_keys(uint8_t out[][NP_PAIRING_KEY_LEN], size_t cap, size_t *count)
+{
+    if (count == NULL) { return NP_PAIRING_ERR_INVALID_ARG; }
+    *count = 0U;
+    if (out == NULL || cap < 1U) { return NP_PAIRING_ERR_INVALID_ARG; }
+    memset(out[0], 0xA5, NP_PAIRING_KEY_LEN);
+    *count = 1U;
+    return NP_PAIRING_OK;
 }
 
 static uint8_t g_frame[NP_UPLOAD_CHECK_LEN];

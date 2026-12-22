@@ -36,6 +36,7 @@ C np_gpio_mgr_tests
 C np_hal_platform_tests
 C np_impedance_report_tests
 C np_nv_state_tests
+C np_proto_keys_tests
 C np_safety_spi_proto_tests
 C np_thermal_interlock_tests
 C np_tier_identity_nokey_tests

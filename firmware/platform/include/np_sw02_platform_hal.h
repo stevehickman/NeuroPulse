@@ -188,8 +188,12 @@ extern "C" {
  * NP-PRIV-ANALYSIS-004): np_log_hal_count_write() and _count_read(), declared
  * in np_log_backend.h: the session count's copy beside the SHDR log, which the
  * board's file layer will keep with the log itself (OI-LOG-05..07).
+ *
+ * 122 → 121 on 2026-12-22 (OI-FWHUB-49; REQ-FWHUB-76): np_proto_hal_get_proto_pubkey()
+ * is retired with NP_CFG_PROTO_PUB_KEY; the hub verifies a protocol against the paired
+ * apps' protocol keys in its pairing table, so no platform seam reports a key.
  */
-#define NP_SW02_PLATFORM_SYMBOL_COUNT   122
+#define NP_SW02_PLATFORM_SYMBOL_COUNT   121
 
 /* ── Core clock (OI-SWCI-41) ──────────────────────────────────────────────────
  *
@@ -240,13 +244,13 @@ extern void     np_hal_status_led_set(np_led_state_t state);        /* OI-HUB-MA
  * (OI-LFS-12, NP-SOUP-LFS-001 §13.13). */
 
 /* ── Protocol identity (np_protocol.c) ───────────────────────────────────────
- * The public key returned by np_proto_hal_get_proto_pubkey() is 32 bytes and
- * is what makes "headset rejects unsigned or corrupted protocols" (CLAUDE.md
- * §4.2) true.  A platform layer that returns a key of its own choosing defeats
- * the signature check completely, which is why this symbol in particular must
- * never be left to an unchecked declaration. */
+ * np_proto_hal_get_proto_pubkey() is RETIRED (OI-FWHUB-49): it read one Config
+ * key, NP_CFG_PROTO_PUB_KEY, that nothing defined.  A protocol is now verified
+ * against the protocol keys of the paired apps, which the pairing table holds
+ * (np_pairing_proto_keys(); NP-FW-HUB-001 §7.3), so no platform layer supplies
+ * the key that decides "headset rejects unsigned or corrupted protocols"
+ * (CLAUDE.md §4.2). */
 extern np_hub_status_t np_proto_hal_get_device_serial(uint8_t *buf, size_t len);
-extern np_hub_status_t np_proto_hal_get_proto_pubkey(uint8_t *pub_key_out); /* 32 bytes */
 
 /* ── PBM scalp tiles (np_mod_pbm.c) — OI-PBM-HAL-01..03 ──────────────────── */
 /* freq_mhz is the pulse frequency in millihertz (0 = CW).  A seam that cannot realise it returns an error and drives

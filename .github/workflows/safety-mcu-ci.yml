@@ -26,6 +26,7 @@ name: Safety MCU CI (STM32G071, Class C)
 #   np_tier_identity_tests        (SW01-M10 tier identity, OI-UPG-01)
 #   np_tier_identity_nokey_tests  (SW01-M10, all-zero shipped placeholder key)
 #   np_gpio_mgr_tests             (np_gpio_mgr.c + heartbeat-loss cutoff, OI-FMEA-11)
+#   np_proto_keys_tests           (SW01-M12 protocol-key list + session-signature gate, OI-FWHUB-49)
 #
 # Every other host test belongs to firmware-cross-build.yml; the halves are
 # disjoint.  This header states no arithmetic any more: it read "6 of the
@@ -95,7 +96,7 @@ env:
   # must select.  The count assertion is the point: a silently-shrinking test
   # selection is the OI-SWCI-09 failure mode, and `ctest` exits 0 on a subset
   # just as happily as on the whole suite.
-  NP_SAFETY_TESTS: '^np_(safety_spi_proto|charge_monitor|thermal_interlock|impedance_report|fault_latch_privacy|cardiac_interlock|hal_platform|nv_state|tier_identity|tier_identity_nokey|gpio_mgr)_tests$'
+  NP_SAFETY_TESTS: '^np_(safety_spi_proto|charge_monitor|thermal_interlock|impedance_report|fault_latch_privacy|cardiac_interlock|hal_platform|nv_state|tier_identity|tier_identity_nokey|gpio_mgr|proto_keys)_tests$'
   # The count lives here and in the assertion step — and NOT in the `host-tests`
   # job `name:`, which is what a required status check matches on.  The job used
   # to be called "Safety MCU host tests (6 targets)".  A required context is an
@@ -124,7 +125,11 @@ env:
   # NP-FMEA-001 OI-FMEA-11 moved this 10 → 11: np_gpio_mgr_tests, the first
   # host coverage of np_gpio_mgr.c (the only writer of the ten enable lines)
   # and of np_spi_watchdog_check()'s heartbeat-loss cutoff.
-  NP_SAFETY_TEST_COUNT: '11'
+  #
+  # OI-FWHUB-49 moved this 11 → 12: np_proto_keys_tests, the safety MCU's own
+  # list of enrolled protocol-signing keys and the session-signature gate that
+  # now verifies with it instead of the OTP root.
+  NP_SAFETY_TEST_COUNT: '12'
 
 # Cancel superseded runs when new commits land on the same PR. Only pull_request
 # runs are cancelled: a run on the default branch is never cancelled by a later merge.
