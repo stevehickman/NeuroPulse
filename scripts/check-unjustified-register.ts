@@ -33,8 +33,8 @@
  * R1 sees only this branch's tree, so two pull requests in flight can each take the next free number:
  * on 2026-12-20 open #1495 and #1499 both added UC-418, and whichever merges second leaves two rows
  * with one ID. The register is edited directly, not through revision fragments, so the IDs this
- * branch adds are those its register has and the base's does not (the base is HEAD^1 on a
- * pull_request merge checkout, else the merge base with origin/main, or --base). The IDs another open
+ * branch adds are those its register has and the base's does not (the base is HEAD^1 on CI's
+ * merge checkout, else the merge base with origin/main, or --base). The IDs another open
  * pull request adds are read from its change to the register through GitHub's REST API (`gh api`):
  * the IDs on the rows its patch adds less those on the rows it removes (so a row moved to the
  * "Justified or retired" table, or reworded, adds nothing), or, when GitHub gives no patch, the IDs in
@@ -270,9 +270,10 @@ export function openPrsOptions(root: string, argv: string[], env: Record<string,
   const tryGit = (...a: string[]): string | null => { try { return git(root, ...a).trim() || null; } catch { return null; } };
   const repo = flag("--repo") ?? env.GITHUB_REPOSITORY ??
     /github\.com[:/]([^/]+\/[^/.]+?)(?:\.git)?$/.exec(tryGit("remote", "get-url", "origin") ?? "")?.[1] ?? null;
-  // CI's pull_request merge checkout (HEAD^2 exists) is compared with HEAD^1, main as the run sees it. Anywhere else a
-  // merge commit is the branch merging main, whose HEAD^1 is the branch itself, so the merge base with origin/main is.
-  const prMerge = env.GITHUB_EVENT_NAME === "pull_request" && tryGit("rev-parse", "-q", "--verify", "HEAD^2") !== null;
+  // CI's merge checkout (HEAD^2 exists on pull_request and merge_group) is compared with HEAD^1, main as the run sees
+  // it. Anywhere else a merge commit is the branch merging main, whose HEAD^1 is the branch itself, so the merge base
+  // with origin/main is (check-open-item-ids, check-id-collisions and check-wavelength-register use the same rule).
+  const prMerge = env.GITHUB_ACTIONS === "true" && tryGit("rev-parse", "-q", "--verify", "HEAD^2") !== null;
   const base = flag("--base") ?? (prMerge ? "HEAD^1" : tryGit("merge-base", "HEAD", "origin/main"));
   let self: number | null = flag("--pr") !== null ? Number(flag("--pr")) : null;
   if (self === null && env.GITHUB_EVENT_PATH && existsSync(env.GITHUB_EVENT_PATH)) {
@@ -417,7 +418,7 @@ function selfTest(): number {
     t("a register that comes back with no content fails the read", (() => { try { fetchOpenPulls((p, j) => /contents/.test(p) ? [] : fake(p, j), "o/r", 1501, null); return false; } catch { return true; } })());
 
     // The base: a branch that merged main locally is compared with the merge base, not with its own HEAD^1 (which would
-    // count every ID main gained as this branch's); CI's pull_request merge checkout is compared with HEAD^1.
+    // count every ID main gained as this branch's); CI's merge checkout is compared with HEAD^1.
     git(repo, "update-ref", "refs/remotes/origin/main", "base");
     git(repo, "checkout", "-q", "-b", "mainline", "base");
     w([row("UC-417"), row("UC-418"), row("UC-420"), ""].join("\n")); c("main gains UC-420");
@@ -428,8 +429,8 @@ function selfTest(): number {
     const local = openPrsOptions(repo, [], {});
     t("a local merge of main into the branch is compared with the merge base, so main's new ID is not the branch's",
       local.base === mb && ![...ownIds(repo, local.base ?? "").ours].includes("UC-420"));
-    t("on CI, the pull_request merge checkout is compared with HEAD^1", openPrsOptions(repo, [], { GITHUB_EVENT_NAME: "pull_request" }).base === "HEAD^1");
-    t("--base wins over both", openPrsOptions(repo, ["--base", "base"], { GITHUB_EVENT_NAME: "pull_request" }).base === "base");
+    t("on CI, the merge checkout (pull_request or merge_group) is compared with HEAD^1", openPrsOptions(repo, [], { GITHUB_ACTIONS: "true" }).base === "HEAD^1");
+    t("--base wins over both", openPrsOptions(repo, ["--base", "base"], { GITHUB_ACTIONS: "true" }).base === "base");
     git(repo, "reset", "-q", "--hard", "HEAD^1");
 
     const out: string[] = [];
