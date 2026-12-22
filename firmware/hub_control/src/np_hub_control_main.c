@@ -67,6 +67,7 @@
 #include "np_session_log.h"
 #include "np_layout_bind.h"   /* REQ-FWHUB-64 */
 #include "np_pbm_cal_bridge.h" /* REQ-FWHUB-64: the PBM library asks the hub for valid addresses and module calibration */
+#include "np_image_floor.h"
 #include "np_log_backend.h"
 #include "np_session_count.h"   /* OI-LFS-12: persisted device session count */
 #include "np_transport.h"
@@ -83,6 +84,9 @@
 #include "np_cardiac_sens.h"    /* REQ-FWHUB-74: the cardiac cutoff's sensitivity */
 #include "np_factory_reset.h"   /* OI-NVRAM-17: interrupted-reset boot check */
 #include "np_reset_cmd.h"       /* REQ-FWHUB-102: the factory-reset command (OI-PRIV-27) */
+#include "np_profile_cmd.h"     /* REQ-FWHUB-139: the profile-unlock command (OI-PRIV-34) */
+#include "np_token_cmd.h"       /* REQ-FWHUB-110: the new-token command (OI-PRIV-108) */
+#include "np_warranty_token.h"  /* REQ-FWHUB-110 (g): the token's lock */
 #include "FreeRTOS.h"
 #include "task.h"
 #include "event_groups.h"
@@ -149,6 +153,21 @@ static bool log_in_isr(void)
  * it: its SHDR faults go through the queue, whose critical section only raises
  * BASEPRI for a few stores. */
 static SemaphoreHandle_t s_log_mutex;
+
+/* REQ-FWHUB-110 (g): the warranty token's lock (np_warranty_token.h).  Two tasks reach the token: the BLE host task
+ * reads it for WARRANTY_TOKEN, and task_protocol_rx replaces it on the new-token command.  A mutex of its own, not the
+ * Config store's, which the store takes inside every call the token module makes. */
+static SemaphoreHandle_t s_wtoken_mutex;
+
+static void wtoken_lock(void)
+{
+    (void)xSemaphoreTake(s_wtoken_mutex, portMAX_DELAY);
+}
+
+static void wtoken_unlock(void)
+{
+    (void)xSemaphoreGive(s_wtoken_mutex);
+}
 
 static void log_lock(void)
 {
@@ -415,6 +434,15 @@ static void task_protocol_rx(void *arg)
              * reaches the runner.  It publishes its own verdict and, on acceptance, wipes and reboots (R-3 to R-12);
              * if it returns, the lease it holds keeps every session out until the reboot. */
             (void)np_reset_cmd_handle(blob, blob_len, &taken, src);
+        } else if (np_token_cmd_is_token(blob, blob_len)) {
+            /* REQ-FWHUB-110 (a), NP-FW-HUB-001 4.8: the new-token blob ("NPHT") has a verifier of its own and never
+             * reaches the runner.  It replaces the warranty token only on acceptance, and publishes its verdict after
+             * the write. */
+            (void)np_token_cmd_handle(blob, blob_len, &taken, src);
+        } else if (np_profile_cmd_is_profile(blob, blob_len)) {
+            /* REQ-FWHUB-139 (a), NP-FW-HUB-001 4.9: the profile-unlock blob ("NPHU") has a verifier of its own and never
+             * reaches the runner.  It opens or closes the profile held for this link, and publishes its verdict after. */
+            (void)np_profile_cmd_handle(blob, blob_len, &taken, src);
         } else {
             /* Every other magic is the descriptor path's, which refuses all but "NPHP" first (4.7.2 point 1). */
             np_upload_check_result(np_runner_load(blob, blob_len, &taken));
@@ -622,14 +650,24 @@ void np_hub_control_app_main(void)
 
     /* OI-LFS-12: the device session count lives in the Config partition
      * (EMMC-SHDR-09), persisted by np_session_count through np_cfg_store.  An
-     * absent or unreadable record seeds 0 — safe, because the logger commits
-     * each new count before creating its file and steps past any file that
-     * already exists (np_session_log.h). */
+     * absent or unreadable record seeds 0, and np_log_init() then starts from
+     * the larger of it and the copy the logger keeps beside the SHDR log, so a
+     * lost record or a commit that failed before a restart brings no count
+     * back (REQ-FWHUB-123).  No file name steps the count on any more: it no
+     * longer names the UHDR file (REQ-FWHUB-121).  After np_log_backend_init()
+     * or _refuse() above, which the copy's read needs. */
     uint32_t session_count = 0U;
     (void)np_session_count_load(&session_count);
     np_log_init(session_count);
     np_log_set_count_commit(np_session_count_commit);
     np_log_set_isr_check(log_in_isr);   /* OI-FWHUB-14 */
+
+    /* REQ-SW02-24 (g) (docs/human-input/oi-priv-32-normal-boot-floor.md, Q2.2
+     * (b)): what the bootloader handed over about this image and the rollback
+     * floor.  After np_log_init(), so the fault record a boot below the floor
+     * writes carries the session count and is not in a buffer np_log_init()
+     * zeroes; before any task can load a protocol (np_image_floor.h). */
+    np_image_floor_set(np_image_floor_read_handoff(), np_image_trial_failed_read_handoff());
 
     /* NP-SW-FAULTMSG-001 §9.6: reload the cervical offline-fault summary and
      * the last-named user from the UHDR partition, which the backend has just
@@ -662,6 +700,11 @@ void np_hub_control_app_main(void)
     /* REQ-FWHUB-103: the physical pairing reset.  The rear toggle's pin is not named (its electrical function is not
      * established, NP-FW-HUB-001 §2.6), so the hub binds a toggle that never has a reading and nothing triggers it. */
     np_pairing_reset_init(&NP_REAR_TOGGLE_NONE);
+
+    /* REQ-FWHUB-110 (g): the token's lock goes in before the GATT service can serve a read of it. */
+    s_wtoken_mutex = xSemaphoreCreateMutex();
+    configASSERT(s_wtoken_mutex != NULL);
+    np_warranty_token_set_lock(wtoken_lock, wtoken_unlock);
 
     /* OI-WA-03 (#381): publish the GATT service.  After np_cvfs_init(), so the
      * first CVNS_FAULT_STATUS read serves the persisted summary rather than an

@@ -104,7 +104,7 @@ fn a_block_that_drives_no_electrode_or_lacks_a_parameter_has_no_axes() {
 const AUDIO: &str = r#"{ "binauralBeatsHz": 10, "carrierHz": 440, "volumeDb": 60, "eegAdaptive": false, "boneConductionPacer": false }"#;
 
 fn long_tacs(minutes: f64) -> Value {
-    protocol("bes_tacs", json!({ "frequencyHz": 10, "intensityMilliamps": 0.5, "waveform": "sine" }), json!({ "intervalOnSeconds": 0 }), (minutes * 60.0) as u32)
+    protocol("bes_tacs", json!({ "frequencyHz": 10, "intensityMilliamps": 0.5, "waveform": "sinusoidal" }), json!({ "intervalOnSeconds": 0 }), (minutes * 60.0) as u32)
 }
 
 fn issues_with(v: &Value, key: &str) -> Vec<Value> {
@@ -176,7 +176,7 @@ fn audio_is_outside_the_rule_its_level_ceiling_is_the_whole_control() {
     // Audio with another modality is a session of that modality too: the caution is carried on the block that is not audio.
     let mixed = json!({ "timingMode": { "type": "duration", "seconds": 3 * 3600 }, "modalities": [
         { "type": "audio_entrainment", "params": audio, "interval": { "intervalOnSeconds": 0 } },
-        { "type": "bes_tacs", "params": { "frequencyHz": 10, "intensityMilliamps": 0.5, "waveform": "sine" }, "interval": { "intervalOnSeconds": 0 } } ] });
+        { "type": "bes_tacs", "params": { "frequencyHz": 10, "intensityMilliamps": 0.5, "waveform": "sinusoidal" }, "interval": { "intervalOnSeconds": 0 } } ] });
     let blocks = evaluate(&mixed);
     let carrier = blocks.iter().find(|b| b.axes.iter().any(|a| a.id == "sessionDuration")).expect("the session-length axis is carried");
     assert_eq!((carrier.index, carrier.kind.as_str()), (1, "bes_tacs"));

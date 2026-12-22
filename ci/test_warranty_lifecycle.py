@@ -4,7 +4,8 @@ Warranty registry lifecycle tests, on a live PostgreSQL — OI-PRIV-54
 Requirements: REQ-WARR-05 (retention, and the sources of its periods, OI-PRIV-85),
 REQ-WARR-06 (erasure), REQ-WARR-07 (transfer); from OI-PRIV-101 (OI-PRIV-103):
 REQ-WARR-11 (ending a registration), REQ-WARR-09 (the safety-notice list),
-REQ-WARR-11 (the complaint route, OI-PRIV-86)
+REQ-WARR-11 (the complaint route, OI-PRIV-86); from OI-PRIV-109: REQ-WARR-13 (the owner key and
+the end receipt), REQ-WARR-14 (the end links), REQ-WARR-16 (the live tokens)
 (docs/reference/data-architecture-detail.md §5.7)
 
 The principal's ruling of 2026-11-30 on OI-PRIV-54 is carried by triggers and
@@ -38,6 +39,15 @@ checks one rule by what the tables hold afterwards.
                row shares a transaction or a physical position with the
                registration it came from; ending, transferring or erasing a
                registration leaves its row.
+  REQ-WARR-13  a live registration carries a 32-byte owner key, removed with the
+               identity and never written back; a signed end leaves the SHA-256
+               of its signature as a receipt that never changes (OI-PRIV-109).
+  REQ-WARR-14  one live end link per live registration, issued to the registered
+               email's registrations only, kept as a digest, valid to the end of
+               the next day; it ends its registration once; an expired link ends
+               nothing and the job removes it; a released registration's link goes.
+  REQ-WARR-16  the live tokens are the registrations neither ended, transferred nor
+               awaiting erasure, ascending.
   REQ-WARR-11  every claim gets its own complaint_ref without the caller giving one,
                and none may be empty or shared; a note is withdrawn only through
                np_warranty_note_withdraw(), only by its own role, which reads no note,
@@ -173,11 +183,13 @@ def tok(n: int) -> str:
 
 def reg(n: int, serial: str = "SN-1", market: str = "GB", expires: str = "2030-01-01",
         name: str = "'Owner'", email: str = "'owner@example.invalid'", contact: str = "TRUE",
-        address: str = "'1 Street'") -> str:
+        address: str = "'1 Street'", key: str | None = None) -> str:
+    # The owner's public key (REQ-WARR-13 (a)): any 32 bytes stand in for one here, a distinct value per token.
+    key = key if key is not None else f"decode('{n:02x}' || repeat('ee', 31), 'hex')"
     return (
         "INSERT INTO warranty_registrations (warranty_token, serial_number, device_model, registered_name, "
-        "registered_email, registered_address, market, warranty_expires, support_contact_ok) VALUES "
-        f"({tok(n)}, '{serial}', 'T1-HOME', {name}, {email}, {address}, '{market}', '{expires}', {contact});"
+        "registered_email, registered_address, owner_public_key, market, warranty_expires, support_contact_ok) VALUES "
+        f"({tok(n)}, '{serial}', 'T1-HOME', {name}, {email}, {address}, {key}, '{market}', '{expires}', {contact});"
     )
 
 
@@ -624,6 +636,117 @@ def test_only_the_correction_role_may_withdraw_and_it_reads_no_note():
 
 
 # ---------------------------------------------------------------------------
+# REQ-WARR-13, REQ-WARR-14, REQ-WARR-16 — what the registry service stores (OI-PRIV-109)
+# The service itself is tested live in infra/warranty/registry/tests/registry.rs.
+# ---------------------------------------------------------------------------
+
+def key_of(db: Database, n: int) -> str:
+    return db.one(f"SELECT coalesce(encode(owner_public_key, 'hex'), '-') FROM warranty_registrations WHERE warranty_token = {tok(n)};")
+
+
+# @verifies REQ-WARR-13#a
+def test_owner_key_is_required_while_the_identity_is():
+    with fresh() as db:
+        assert db.refuses(reg(1, key="NULL")), "a live registration was accepted with no owner key"
+        assert db.refuses(reg(1, key="decode(repeat('ee', 31), 'hex')")), "an owner key that is not 32 bytes was accepted"
+        db.run(reg(1))
+        assert key_of(db, 1) == "01" + "ee" * 31
+
+
+# @verifies REQ-WARR-13#b
+def test_owner_key_goes_with_the_identity():
+    with fresh() as db:
+        db.run(reg(1, serial="S1") + reg(2, serial="S2") + reg(3, serial="S3"))
+        db.run(f"SELECT np_warranty_end({tok(1)});")
+        assert key_of(db, 1) == "-", "the owner key outlived the end"
+        db.run(reg(4, serial="S2"))  # S2 changes hands
+        assert key_of(db, 2) == "-", "the previous owner's key outlived the transfer"
+        assert key_of(db, 4) != "-" and key_of(db, 3) != "-", "another registration lost its key"
+        assert db.refuses(f"UPDATE warranty_registrations SET owner_public_key = decode(repeat('aa', 32), 'hex') "
+                          f"WHERE warranty_token = {tok(1)};"), "an ended registration's key was written back"
+        held = db.one(claim(3, "IN_PROGRESS", "TRUE"))
+        db.run(f"SELECT np_warranty_end({tok(3)});")
+        assert key_of(db, 3) != "-", "the key went while a claim of the registration was held (it is part of the identity)"
+        db.run(f"UPDATE warranty_claims SET legal_hold = FALSE WHERE id = {held}; SELECT np_warranty_expire();")
+        assert key_of(db, 3) == "-", "the key was not removed with the identity once the hold ended"
+
+
+# @verifies REQ-WARR-13#e
+def test_a_signed_end_leaves_its_receipt_and_the_receipt_is_final():
+    with fresh() as db:
+        db.run(reg(1, serial="S1") + reg(2, serial="S2"))
+        receipt = "decode(repeat('5a', 32), 'hex')"
+        assert db.one(f"SELECT np_warranty_end_signed({tok(1)}, {receipt});") == "ended"
+        assert db.one(f"SELECT encode(end_receipt, 'hex') FROM warranty_registrations WHERE warranty_token = {tok(1)};") == "5a" * 32
+        assert key_of(db, 1) == "-" and identity_of(db, 1) == ["-", "-", "-"], "a signed end did not remove the identity"
+        assert db.one(f"SELECT np_warranty_end_signed({tok(1)}, decode(repeat('6b', 32), 'hex'));") == "ended"
+        assert db.one(f"SELECT encode(end_receipt, 'hex') FROM warranty_registrations WHERE warranty_token = {tok(1)};") == "5a" * 32, \
+            "a second end replaced the receipt of the first"
+        assert db.refuses(f"UPDATE warranty_registrations SET end_receipt = decode(repeat('6b', 32), 'hex') WHERE warranty_token = {tok(1)};"), \
+            "an end receipt was changed"
+        assert db.refuses(f"UPDATE warranty_registrations SET end_receipt = {receipt} WHERE warranty_token = {tok(2)};"), \
+            "a live registration took an end receipt"
+
+
+def link(n: int) -> str:
+    return f"decode('{n:02x}' || repeat('1c', 31), 'hex')"
+
+
+# @verifies REQ-WARR-14#b,c
+def test_one_live_end_link_per_live_registration():
+    with fresh() as db:
+        db.run(reg(1, serial="S1", email="'Owner@Example.invalid'") + reg(2, serial="S2", email="'owner@example.invalid'")
+               + reg(3, serial="S3", email="'other@example.invalid'"))
+        cands = {r[1] for r in db.run("SELECT encode(warranty_token, 'hex'), serial_number FROM np_warranty_end_link_candidates(' OWNER@example.invalid ');")}
+        assert cands == {"S1", "S2"}, f"the registrations a recovery request reaches: {sorted(cands)}"
+        assert db.one(f"SELECT np_warranty_end_link_put({tok(1)}, {link(1)});") == "t"
+        assert db.one(f"SELECT expires_on = CURRENT_DATE + 1 FROM warranty_end_links WHERE warranty_token = {tok(1)};") == "t", \
+            "a link does not expire at the end of the day after it was issued"
+        assert db.one(f"SELECT np_warranty_end_link_put({tok(1)}, {link(9)});") == "f", "a second live link was issued"
+        assert count(db, "warranty_end_links") == 1
+        cands = {r[0] for r in db.run("SELECT serial_number FROM np_warranty_end_link_candidates('owner@example.invalid');")}
+        assert cands == {"S2"}, "a registration with a live link is still a candidate"
+        # Only the digest is kept: the table holds the bytes passed, nothing derived from the token or the email.
+        assert db.one("SELECT encode(link_digest, 'hex') FROM warranty_end_links;") == "01" + "1c" * 31
+        db.run(f"SELECT np_warranty_end({tok(3)});")
+        assert db.one(f"SELECT np_warranty_end_link_put({tok(3)}, {link(3)});") == "f", "an ended registration was issued a link"
+
+
+# @verifies REQ-WARR-14#d,e
+def test_an_end_link_ends_once_and_expires():
+    with fresh() as db:
+        db.run(reg(1, serial="S1") + reg(2, serial="S2") + reg(3, serial="S3"))
+        db.run(f"SELECT np_warranty_end_link_put({tok(1)}, {link(1)}); SELECT np_warranty_end_link_put({tok(2)}, {link(2)});"
+               f"SELECT np_warranty_end_link_put({tok(3)}, {link(3)});")
+        assert db.one(f"SELECT np_warranty_end_link_follow({link(1)});") == "ended"
+        assert identity_of(db, 1) == ["-", "-", "-"] and key_of(db, 1) == "-", "following the link did not end the registration"
+        assert db.one(f"SELECT coalesce(np_warranty_end_link_follow({link(1)}), 'refused');") == "refused", "a link worked twice"
+        assert db.one(f"SELECT coalesce(np_warranty_end_link_follow({link(7)}), 'refused');") == "refused", "an unknown link worked"
+        # Link 2 runs out: it no longer ends anything, the job removes it, and a new one may be issued.
+        db.run(f"UPDATE warranty_end_links SET expires_on = CURRENT_DATE - 1 WHERE warranty_token = {tok(2)};")
+        assert db.one(f"SELECT coalesce(np_warranty_end_link_follow({link(2)}), 'refused');") == "refused", "an expired link worked"
+        assert identity_of(db, 2) != ["-", "-", "-"], "an expired link ended its registration"
+        db.run("SELECT np_warranty_expire();")
+        assert count(db, "warranty_end_links", f"warranty_token = {tok(2)}") == 0, "the job kept an expired link"
+        assert db.one(f"SELECT np_warranty_end_link_put({tok(2)}, {link(8)});") == "t", "no new link after the old one expired"
+        # A registration released another way (here, by the signed end) takes its live link with it.
+        db.run(f"SELECT np_warranty_end_signed({tok(3)}, decode(repeat('5a', 32), 'hex'));")
+        assert count(db, "warranty_end_links", f"warranty_token = {tok(3)}") == 0, "an ended registration kept its live link"
+
+
+# @verifies REQ-WARR-16#a
+def test_live_tokens_are_the_live_registrations_only():
+    with fresh() as db:
+        db.run(reg(5, serial="S5") + reg(1, serial="S1") + reg(2, serial="S2") + reg(3, serial="S3") + reg(4, serial="S4"))
+        db.run(f"SELECT np_warranty_end({tok(1)});")
+        db.run(reg(6, serial="S2"))                             # S2 changes hands: token 2 is no longer live, token 6 is
+        db.one(claim(3, "OPEN", "TRUE"))
+        db.run(f"SELECT np_warranty_erase({tok(3)});")          # erasure deferred by the hold: not live
+        live = [r[0] for r in db.run("SELECT encode(t, 'hex') FROM np_warranty_live_tokens() t;")]
+        assert live == [f"{n:064x}" for n in (4, 5, 6)], f"live tokens: {live}"
+
+
+# ---------------------------------------------------------------------------
 # Self-test: each test fails on a schema with its rule broken
 # ---------------------------------------------------------------------------
 
@@ -671,13 +794,13 @@ MUTANTS: list[tuple[str, list[tuple[str, str]]]] = [
      [("CREATE TRIGGER warranty_transfer AFTER INSERT ON warranty_registrations\n"
        "    FOR EACH ROW EXECUTE FUNCTION np_warranty_transfer();", "")]),
     ("test_transfer_removes_identity_unless_held",
-     [("       AND NOT EXISTS (SELECT 1 FROM warranty_claims c WHERE c.warranty_token = r.warranty_token AND c.legal_hold);\n$fn$;",
-       ";\n$fn$;")]),
+     [("       AND NOT EXISTS (SELECT 1 FROM warranty_claims c WHERE c.warranty_token = r.warranty_token AND c.legal_hold);\n    DELETE FROM warranty_end_links",
+       ";\n    DELETE FROM warranty_end_links")]),
     ("test_transferred_registration_kept_until_its_date",
      [("    PERFORM np_warranty_clear_released_identity();\n    RETURN NULL;",
        "    DELETE FROM warranty_registrations WHERE transferred_on IS NOT NULL;\n    RETURN NULL;")]),
     ("test_only_a_transferred_registration_may_lack_identity",
-     [("    CONSTRAINT identity_until_released CHECK (transferred_on IS NOT NULL OR ended_on IS NOT NULL OR (registered_name IS NOT NULL AND registered_email IS NOT NULL)),\n", "")]),
+     [("    CONSTRAINT identity_until_released CHECK (transferred_on IS NOT NULL OR ended_on IS NOT NULL OR (registered_name IS NOT NULL AND registered_email IS NOT NULL AND owner_public_key IS NOT NULL)),\n", "")]),
     # REQ-WARR-08: one mutant per protection.
     ("test_ending_removes_identity_at_once",
      [("     WHERE (r.transferred_on IS NOT NULL OR r.ended_on IS NOT NULL)", "     WHERE r.transferred_on IS NOT NULL")]),
@@ -686,13 +809,13 @@ MUTANTS: list[tuple[str, list[tuple[str, str]]]] = [
        "    FOR EACH ROW EXECUTE FUNCTION np_warranty_released_is_final();", "")]),
     ("test_ending_removes_identity_at_once",
      [("    CONSTRAINT no_contact_once_released CHECK ((transferred_on IS NULL AND ended_on IS NULL) OR NOT support_contact_ok)\n", ""),
-      ("identity_until_released CHECK (transferred_on IS NOT NULL OR ended_on IS NOT NULL OR (registered_name IS NOT NULL AND registered_email IS NOT NULL)),",
-       "identity_until_released CHECK (transferred_on IS NOT NULL OR ended_on IS NOT NULL OR (registered_name IS NOT NULL AND registered_email IS NOT NULL))")]),
+      ("identity_until_released CHECK (transferred_on IS NOT NULL OR ended_on IS NOT NULL OR (registered_name IS NOT NULL AND registered_email IS NOT NULL AND owner_public_key IS NOT NULL)),",
+       "identity_until_released CHECK (transferred_on IS NOT NULL OR ended_on IS NOT NULL OR (registered_name IS NOT NULL AND registered_email IS NOT NULL AND owner_public_key IS NOT NULL))")]),
     ("test_ending_removes_identity_at_once",
      [("        RAISE EXCEPTION 'no registration holds this warranty token';", "        RETURN 'ended';")]),
     ("test_ending_under_hold_defers_removal",
-     [("       AND NOT EXISTS (SELECT 1 FROM warranty_claims c WHERE c.warranty_token = r.warranty_token AND c.legal_hold);\n$fn$;",
-       ";\n$fn$;")]),
+     [("       AND NOT EXISTS (SELECT 1 FROM warranty_claims c WHERE c.warranty_token = r.warranty_token AND c.legal_hold);\n    DELETE FROM warranty_end_links",
+       ";\n    DELETE FROM warranty_end_links")]),
     ("test_ended_registration_kept_until_its_date",
      [("    PERFORM np_warranty_clear_released_identity();\n    IF EXISTS",
        "    DELETE FROM warranty_registrations WHERE warranty_token = p_token;\n    IF EXISTS")]),
@@ -743,6 +866,51 @@ MUTANTS: list[tuple[str, list[tuple[str, str]]]] = [
      [("GRANT EXECUTE ON FUNCTION np_warranty_note_withdraw(BIGINT) TO warranty_claim_notes_correction;",
        "GRANT EXECUTE ON FUNCTION np_warranty_note_withdraw(BIGINT) TO warranty_claim_notes_correction;\n"
        "GRANT SELECT ON warranty_claim_notes TO warranty_claim_notes_correction;")]),
+    # REQ-WARR-13, REQ-WARR-14, REQ-WARR-16 (OI-PRIV-109): one mutant per protection.
+    ("test_owner_key_is_required_while_the_identity_is",
+     [("registered_email IS NOT NULL AND owner_public_key IS NOT NULL)),", "registered_email IS NOT NULL)),")]),
+    ("test_owner_key_is_required_while_the_identity_is",
+     [("CHECK (owner_public_key IS NULL OR octet_length(owner_public_key) = 32)", "")]),
+    ("test_owner_key_goes_with_the_identity",
+     [(", owner_public_key = NULL\n", "\n")]),
+    ("test_owner_key_goes_with_the_identity",
+     [("         OR (OLD.owner_public_key IS NULL AND NEW.owner_public_key IS NOT NULL)) THEN", ") THEN")]),
+    ("test_a_signed_end_leaves_its_receipt_and_the_receipt_is_final",
+     [("end_receipt = COALESCE(end_receipt, p_receipt)", "end_receipt = p_receipt")]),
+    ("test_a_signed_end_leaves_its_receipt_and_the_receipt_is_final",
+     [("    IF OLD.end_receipt IS NOT NULL AND NEW.end_receipt IS DISTINCT FROM OLD.end_receipt THEN\n"
+       "        RAISE EXCEPTION 'an end receipt cannot be changed';\n    END IF;\n", "")]),
+    ("test_a_signed_end_leaves_its_receipt_and_the_receipt_is_final",
+     [("    CONSTRAINT receipt_only_when_ended CHECK (end_receipt IS NULL OR ended_on IS NOT NULL),\n", "")]),
+    ("test_one_live_end_link_per_live_registration",
+     [("    ON CONFLICT (warranty_token) DO NOTHING;", "    ON CONFLICT (warranty_token) DO UPDATE SET link_digest = EXCLUDED.link_digest;")]),
+    ("test_one_live_end_link_per_live_registration",
+     [("VALUES (p_digest, p_token, CURRENT_DATE + 1)", "VALUES (p_digest, p_token, CURRENT_DATE + 30)")]),
+    ("test_one_live_end_link_per_live_registration",
+     [("                    WHERE warranty_token = p_token AND ended_on IS NULL AND transferred_on IS NULL) THEN",
+       "                    WHERE warranty_token = p_token) THEN")]),
+    ("test_one_live_end_link_per_live_registration",
+     [("     WHERE lower(btrim(r.registered_email)) = lower(btrim(p_email))", "     WHERE r.registered_email = p_email")]),
+    ("test_an_end_link_ends_once_and_expires",
+     [("    DELETE FROM warranty_end_links WHERE link_digest = p_digest AND expires_on >= CURRENT_DATE\n",
+       "    SELECT warranty_token INTO t FROM warranty_end_links WHERE link_digest = p_digest;\n    RETURN np_warranty_end(t);\n"
+       "    DELETE FROM warranty_end_links WHERE link_digest = p_digest\n")]),
+    ("test_an_end_link_ends_once_and_expires",
+     [("    DELETE FROM warranty_end_links WHERE link_digest = p_digest AND expires_on >= CURRENT_DATE\n",
+       "    DELETE FROM warranty_end_links WHERE link_digest = p_digest\n")]),
+    ("test_an_end_link_ends_once_and_expires",
+     [("    DELETE FROM warranty_end_links WHERE expires_on < CURRENT_DATE;\n    -- Transferred", "    -- Transferred")]),
+    ("test_an_end_link_ends_once_and_expires",
+     [("    DELETE FROM warranty_end_links l\n     USING warranty_registrations r\n", "    SELECT FROM warranty_end_links l, warranty_registrations r\n")]),
+    ("test_live_tokens_are_the_live_registrations_only",
+     [("     WHERE ended_on IS NULL AND transferred_on IS NULL AND erasure_requested_on IS NULL\n     ORDER BY warranty_token;",
+       "     WHERE ended_on IS NULL AND erasure_requested_on IS NULL\n     ORDER BY warranty_token;")]),
+    ("test_live_tokens_are_the_live_registrations_only",
+     [("     WHERE ended_on IS NULL AND transferred_on IS NULL AND erasure_requested_on IS NULL\n     ORDER BY warranty_token;",
+       "     WHERE ended_on IS NULL AND transferred_on IS NULL\n     ORDER BY warranty_token;")]),
+    ("test_live_tokens_are_the_live_registrations_only",
+     [("     WHERE ended_on IS NULL AND transferred_on IS NULL AND erasure_requested_on IS NULL\n     ORDER BY warranty_token;",
+       "     WHERE ended_on IS NULL AND transferred_on IS NULL AND erasure_requested_on IS NULL\n     ORDER BY serial_number;")]),
 ]
 
 
@@ -820,7 +988,7 @@ def main() -> int:
     admin_url()  # fail now, not per test, when there is no server
     if args.self_test:
         return self_test()
-    print("NeurOne warranty registry lifecycle tests — OI-PRIV-54, OI-PRIV-103, OI-PRIV-86 (REQ-WARR-05 to REQ-WARR-09, REQ-WARR-11)")
+    print("NeurOne warranty registry lifecycle tests — OI-PRIV-54, OI-PRIV-103, OI-PRIV-86, OI-PRIV-109 (REQ-WARR-05 to REQ-WARR-09, REQ-WARR-11, REQ-WARR-13, REQ-WARR-14, REQ-WARR-16)")
     print(f"Schema: {SCHEMA_PATH}\n")
     all_tests = tests()
     failed = run_tests(all_tests)

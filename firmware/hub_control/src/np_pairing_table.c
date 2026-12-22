@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "np_cfg_store.h"
+#include "np_crypto.h"          /* np_ed25519_pubkey_is_small_order: the admin signing key and the protocol keys (REQ-FWHUB-94 (f), (g)) */
 
 _Static_assert(NP_PAIRING_RECORD_LEN == 780U, "the record layout in np_pairing_table.h");
 _Static_assert(NP_PAIRING_CAPACITY == NP_PROTO_KEY_CAPACITY,
@@ -101,7 +102,7 @@ static void encode(const table_t *t, uint8_t *rec)
     }
 }
 
-/* Every content check (REQ-FWHUB-94 (d), (f), (g)).  Anything this firmware would not have written is
+/* Every content check (REQ-FWHUB-94 (d), (f), (g), (h)).  Anything this firmware would not have written is
  * refused, a version-1 record included. */
 static bool decode(const uint8_t *rec, table_t *t)
 {
@@ -123,12 +124,12 @@ static bool decode(const uint8_t *rec, table_t *t)
             }
             continue;
         }
-        if (key_zero(x) || key_zero(pk)) {
-            return false;       /* every entry holds an app key and a protocol key */
+        if (key_zero(x) || np_ed25519_pubkey_is_small_order(pk)) {
+            return false;       /* every entry holds an app key and a protocol key; the all-zero key is of small order */
         }
         if (s[0] == (uint8_t)NP_PAIRING_ROLE_ADMIN) {
-            if (key_zero(ed) || key_eq_ct(ed, pk)) {
-                return false;   /* the protocol key is never the reset key */
+            if (np_ed25519_pubkey_is_small_order(ed) || key_eq_ct(ed, pk)) {
+                return false;   /* the all-zero key is one of small order; the protocol key is never the reset key */
             }
             admins++;
         } else if (s[0] == (uint8_t)NP_PAIRING_ROLE_USER) {
@@ -228,7 +229,7 @@ bool np_pairing_trusted(void)
 
 bool np_pairing_is_admin_signing_key(const uint8_t key[NP_PAIRING_KEY_LEN])
 {
-    if (key == NULL || !s_trusted || key_zero(key)) {
+    if (key == NULL || !s_trusted || np_ed25519_pubkey_is_small_order(key)) {
         return false;
     }
     const int a = find_admin(&s_t);
@@ -310,11 +311,12 @@ np_pairing_status_t np_pairing_add(np_pairing_role_t role,
                                    const uint8_t ed25519_pub[NP_PAIRING_KEY_LEN],
                                    const uint8_t proto_pub[NP_PAIRING_KEY_LEN])
 {
-    if (x25519_pub == NULL || key_zero(x25519_pub) || proto_pub == NULL || key_zero(proto_pub)) {
+    if (x25519_pub == NULL || key_zero(x25519_pub) || proto_pub == NULL
+        || np_ed25519_pubkey_is_small_order(proto_pub)) {
         return NP_PAIRING_ERR_INVALID_ARG;
     }
     if (role == NP_PAIRING_ROLE_ADMIN) {
-        if (ed25519_pub == NULL || key_zero(ed25519_pub) || key_eq_ct(ed25519_pub, proto_pub)) {
+        if (ed25519_pub == NULL || np_ed25519_pubkey_is_small_order(ed25519_pub) || key_eq_ct(ed25519_pub, proto_pub)) {
             return NP_PAIRING_ERR_INVALID_ARG;   /* a protocol key never signs a reset */
         }
     } else if (role == NP_PAIRING_ROLE_USER) {

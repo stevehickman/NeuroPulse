@@ -1,6 +1,6 @@
 # OI-ANALYTICS-03: keep PostHog's query archive at 3 days, or stop it altogether?
 
-**Status:** ANSWERED 2026-12-02 by the principal, in session: option B
+**Status:** ANSWERED 2026-12-02 by [the principal](../GLOSSARY.md#the-principal), in session: option B
 
 **From:** the OI-ANALYTICS-03 working session
 
@@ -11,7 +11,7 @@
 ## The question
 
 PostHog's own migrations add a query archive, a second copy of ClickHouse's query log, to the analytics store. Since PR #1192
-(2026-12-01) NeurOne's retention script limits each of its rows to 3 days, the same as the query log it copies. **Do we keep
+(2026-12-01) [NeurOne](../GLOSSARY.md#neurone)'s retention script limits each of its rows to 3 days, the same as the query log it copies. **Do we keep
 the archive at that bound (A), or also stop PostHog from filling it (B, recommended)?** `OI-ANALYTICS-03` and
 `NP-ANALYTICS-001` §7.6 record this as the one archive question still open.
 
@@ -20,7 +20,7 @@ the archive at that bound (A), or also stop PostHog from filling it (B, recommen
 - **What fills it.** PostHog's hobby migration `0378_hobby_query_log_archive_v3_one_layer` adds a materialized view,
   `posthog.ops_query_log_archive_v3_mv`, that copies every finished query from `system.query_log` into
   `posthog.sharded_query_log_archive_v3` (`posthog/clickhouse/query_log_archive.py`). It copies every query from every user,
-  including the erasure relay, NeurOne's operators and people using the PostHog UI.
+  including the erasure relay, NeurOne's operators and people using the PostHog [UI](../GLOSSARY.md#ui).
 - **It holds erased IDs.** ClickHouse fills query-parameter values into the logged query text
   (`src/Interpreters/executeQuery.cpp`, `ReplaceQueryParameterVisitor`). So every lookup and batch delete the erasure relay runs
   is logged with the IDs it names, and copied here (#1192).

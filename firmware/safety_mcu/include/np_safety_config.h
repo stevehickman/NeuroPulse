@@ -16,6 +16,10 @@
 
 #include <stdint.h>
 #include "../../common/include/np_shared_constants.h"
+/* NP_CHARGE_DC_LIMIT_MC_CM2, generated from common/npps/constants.json.  The
+ * header holds only the constants this build reads (scripts/sync-constants.ts,
+ * safetyMcu), so a change to any other constant is no change to Class C.    */
+#include "../../common/include/np_safety_mcu_constants.h"
 
 /* CMSIS device header — supplies GPIOA/GPIOB and the peripheral register maps
  * this file names below (SPI1, TIM2, ADC1).  Vendored SOUP: see
@@ -302,8 +306,8 @@
  *     PULSED stimulation (Shannon 1992; McCreery 1990).  Comparing it against
  *     a quantity integrated over a whole session is a category error, not a
  *     conservative choice: it gives a 35 cm² pad a 1.4 mC budget that 2 mA
- *     exhausts in 0.7 s — less than the 30 s ramp this firmware enforces as a
- *     MINIMUM.
+ *     exhausts in 0.7 s — less than the 30 s minimum ramp, which the hub,
+ *     not the safety MCU, enforces (REQ-FWHUB-78 (b)).
  *   - For the charge-balanced biphasic modalities (BES/tACS, VNS, cervical
  *     VNS, clinical tACS) net delivered charge is ~zero by construction, so a
  *     session integral of |I| is not a physical dose at all.  Per phase is the
@@ -333,8 +337,21 @@
  * The routine clinical protocol 2 mA × 20 min on a 35 cm² pad is 68.6 mC/cm²
  * and is therefore available, which at the retired 40-in-the-wrong-unit
  * ceiling it was not.  PROVISIONAL pending Regulatory sign-off — see
- * OI-CHARGE-06.                                                             */
-#define NP_CHARGE_DC_LIMIT_MC_CM2     150U   /* mC/cm² per session */
+ * OI-CHARGE-06.
+ *
+ * NP_CHARGE_DC_LIMIT_MC_CM2 (mC/cm² per session) is not defined here: it is
+ * TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2 in common/npps/constants.json, which
+ * scripts/sync-constants.ts writes into np_safety_mcu_constants.h (included
+ * above).  The apps' pre-flights and the main processor's HD-tDCS check read
+ * the same entry, so this build and theirs compile one figure.  Until
+ * 2026-12-12 it was written here by hand as 150U (the principal, that day).
+ *
+ * The assertion holds this build to 150: a change to the figure in the JSON
+ * stops the Class C build until this line is changed with it, so the ceiling
+ * still moves only by a Class C change.                                     */
+_Static_assert(NP_CHARGE_DC_LIMIT_MC_CM2 == 150U,
+               "the DC session ceiling in common/npps/constants.json is not "
+               "150 mC/cm2: changing it is a Class C change, made here too");
 
 /* Default electrode area for a channel that declares no geometry: 25 cm².
  * Unchanged, and still never what tDCS or HD-tDCS actually runs against —

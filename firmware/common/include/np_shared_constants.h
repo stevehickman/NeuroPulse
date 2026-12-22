@@ -31,6 +31,16 @@
 
 /* ── Bootloader ↔ application OTA contract ──────────────────────────────── */
 #define NP_OTA_STATE_MAGIC          0x4E504F54UL  /* "NPOT" */
+/* The application's step-9 confirmation, in the running bank's OTA record  */
+/* sectors (NP_OTA_RECORD_LBA, OI-NVRAM-33); the bootloader raises the      */
+/* rollback floor from it at the next boot (OI-PRIV-32, REQ-SW02-15 (c)).   */
+#define NP_OTA_CONFIRMED_MAGIC      0x4E504F43UL  /* "NPOC" */
+/* The block the bootloader hands the application at the jump: the floor it */
+/* read, advisory only (OI-PRIV-32, REQ-SW02-15 (e); np_boot_handoff.h).     */
+/* The address is the last 64 bytes of the bootloader's 64 KiB OCRAM2       */
+/* window; bootloader_imxrt1062.ld asserts it.                               */
+#define NP_BOOT_HANDOFF_ADDR        0x2020FFC0UL
+#define NP_BOOT_HANDOFF_MAGIC       0x4E50484FUL  /* "NPHO" */
 #define NP_BOOT_MAX_ATTEMPTS        3U
 
 /* ── i.MX RT1062 SNVS register block base ───────────────────────────────── */
@@ -41,11 +51,11 @@
 #define NP_SAFETY_WATCHDOG_MS       1500U  /* safety MCU watchdog; cutoff on expiry */
 
 /* ── tDCS ramp ──────────────────────────────────────────────────────────── */
-/* The hardware-enforced minimum tDCS ramp (CLAUDE.md §3: 30 s), the foundation of every bound derived from a ramp: the
+/* The minimum tDCS ramp (CLAUDE.md §3: 30 s; NP-DT-001 DI-SAFE-07), the foundation of every bound derived from a ramp: the
  * hub refuses a shorter authored ramp (np_cmd_limits.h), an HD-tDCS ramp may not be shorter (np_hd_config.h), and a session
- * must hold two ramps (np_hd_min_session_s).  It is FIXED because the figure is the specified hardware limit, not a tunable;
- * common/npps/constants.json TDCS_RAMP_SECONDS holds the same figure for the apps and scripts/check-hub-wire-format.ts holds
- * the two equal. */
+ * must hold two ramps (np_hd_min_session_s).  It is FIXED because the figure is the specified limit, not a tunable (it has
+ * no derivation, UC-057); the safety MCU does not enforce it (its slope check, OI-SIMFW-27 Q6 B, is not built).
+ * common/npps/constants.json TDCS_RAMP_SECONDS holds the same figure for the apps; check-hub-wire-format.ts holds them equal. */
 #define NP_TDCS_MIN_RAMP_S          30U
 
 /* ── EEG front end (ADS1299) ────────────────────────────────────────────── */

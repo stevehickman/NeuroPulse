@@ -1,10 +1,10 @@
 # Question for regulatory and legal review: OI-PRIV-27 (NP-PRIV-ANALYSIS-004), the biometric release's erasure wording
 
-**Status:** DRAFT, not sent. **The principal answered 2026-12-04 (§9): Q1 Draft 1b, Q2 the long text, Q3 approve Draft 3, Q4 for counsel.** It goes to counsel with those positions, and the release text to send is Draft 2b (§9). Addressee: regulatory and legal review (BIPA-specialised counsel, `NP-PRIV-REM-001`; `docs/reference/regulatory-strategy.md`); not yet named. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, not sent. **[The principal](../GLOSSARY.md#the-principal) answered 2026-12-04 (§9): Q1 Draft 1b, Q2 the long text, Q3 approve Draft 3, Q4 for counsel.** It goes to counsel with those positions, and the release text to send is Draft 2b (§9), confirmed by the principal on 2026-12-20. Addressee: regulatory and legal review (BIPA-specialised counsel, `NP-PRIV-REM-001`; `docs/reference/regulatory-strategy.md`); not yet named. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#955](https://github.com/stevehickman/NeuroPulse/issues/955)
 
-**From:** NeurOne Software Engineering (`OI-PRIV-27` (NP-PRIV-ANALYSIS-004) in `docs/status/pending-decisions.md`)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-PRIV-27` (NP-PRIV-ANALYSIS-004) in `docs/status/pending-decisions.md`)
 
 **To:** regulatory and legal review; the principal for Q2
 
@@ -16,20 +16,20 @@
 
 ## 1. Why this brief exists
 
-The principal ruled on 2026-11-24 that **the biometric (BIPA) consent text must change** (`docs/human-input/oi-priv-27-factory-reset-command.md` §11, Q3). The text told the person to "use factory reset for full erasure". Under the rulings that is wrong in three ways:
+The principal ruled on 2026-11-24 that **the biometric ([BIPA](../GLOSSARY.md#bipa)) consent text must change** (`docs/human-input/oi-priv-27-factory-reset-command.md` §11, Q3). The text told the person to "use factory reset for full erasure". Under the rulings that is wrong in three ways:
 
-- **A factory reset is per helmet, and only the warranty owner may start one** (`NP-FW-EMMC-002` §B.2, Rev 16). No user can, present or not.
+- **A factory reset is per helmet, and only the [warranty owner](../GLOSSARY.md#warranty-owner) may start one** (`NP-FW-EMMC-002` §B.2, Rev 16). No user can, present or not.
 - **A person's own erasure is deleting their profile** (`NP-FW-EMMC-002` §C.8.4).
 - **Neither is built.** No command reaches `np_factory_reset_execute()`, and nothing deletes a profile from the app (§5).
 
 ## 2. What changed since the ruling was briefed: the text it names no longer ships
 
-The ruling and the factory-reset brief name `locales/en.json` key `BIPA_STEP4_RELEASE_TEXT`. **That key was deleted on 2026-11-22 with the SwiftUI app** (#946, `OI-UI-KMP-05` PR B), because no remaining code referenced it (`docs/reference/localization.md` §17.1). The release the shared app shows now is a different, shorter text (§3.2). The factory-reset promise did not disappear with it. It moved:
+The ruling and the factory-reset brief name `locales/en.json` key `BIPA_STEP4_RELEASE_TEXT`. **That key was deleted on 2026-11-22 with the [SwiftUI](../GLOSSARY.md#swiftui) app** (#946, `OI-UI-KMP-05` PR B), because no remaining code referenced it (`docs/reference/localization.md` §17.1). The release the shared app shows now is a different, shorter text (§3.2). The factory-reset promise did not disappear with it. It moved:
 
 | Where | What it says now | Shown to the person? |
 |---|---|---|
-| The shipping release, `BipaConsentScreen` | "Retention: your recordings stay on your device until you delete them." It then points to the published policy | Yes, before the first EEG session |
-| The published policy (`NP-PRIV-NOTICE-001` §10; `NP-PRIV-REM-001` STEP-34, Step 2; neurone.life/biometric-policy) | Retained until "(1) you delete your data in the app, (2) you perform a factory reset, or (3) you request account deletion", then erased by eMMC SANITIZE | By reference, from the release |
+| The shipping release, `BipaConsentScreen` | "Retention: your recordings stay on your device until you delete them." It then points to the published policy | Yes, before the first [EEG](../GLOSSARY.md#eeg) session |
+| The published policy (`NP-PRIV-NOTICE-001` §10; `NP-PRIV-REM-001` STEP-34, Step 2; neurone.life/biometric-policy) | Retained until "(1) you delete your data in the app, (2) you perform a factory reset, or (3) you request account deletion", then erased by [eMMC](../GLOSSARY.md#emmc) SANITIZE | By reference, from the release |
 | The retired release `BIPA_STEP4_RELEASE_TEXT` | "until I request deletion or perform a factory reset … eMMC SANITIZE"; "use factory reset for full erasure" | No, deleted 2026-11-22 |
 
 So the ruling now bites on two texts: the shipping release's retention sentence, and the policy it incorporates. This brief drafts both, and also a corrected long form, in case review wants the long release back (Q2).
@@ -38,10 +38,10 @@ So the ruling now bites on two texts: the shipping release's retention sentence,
 
 ### 3.1 The retired long release (`BIPA_STEP4_RELEASE_TEXT`, deleted 2026-11-22, last in `220748e^`)
 
-> I authorize NeurOne Inc. to collect, store, and use my electroencephalogram (EEG) brainwave data — which constitutes biometric identifiers and biometric information under Illinois BIPA (740 ILCS 14), special-category personal data under GDPR Article 9, and consumer health data under Washington MHMD — for the purposes of session delivery, neurofeedback display, and closed-loop stimulation adaptation.
+> I authorize NeurOne Inc. to collect, store, and use my electroencephalogram (EEG) brainwave data — which constitutes biometric identifiers and biometric information under Illinois BIPA (740 [ILCS](../GLOSSARY.md#ilcs) 14), special-category personal data under [GDPR](../GLOSSARY.md#gdpr) Article 9, and consumer health data under Washington [MHMD](../GLOSSARY.md#mhmd) — for the purposes of session delivery, [neurofeedback](../GLOSSARY.md#neurofeedback) display, and closed-loop stimulation adaptation.
 >
 > I understand that:
-> • This data is encrypted with AES-256 and stored only on my NeurOne device
+> • This data is encrypted with [AES-256](../GLOSSARY.md#aes) and stored only on my NeurOne device
 > • NeurOne cannot access, read, or decrypt this data at any time
 > • The data is retained on my device until I request deletion or perform a factory reset, at which point it is permanently destroyed via hardware-level secure erase (eMMC SANITIZE), consistent with NeurOne's publicly available biometric data retention and destruction policy
 > • NeurOne will not sell, lease, trade, or otherwise profit from this data
@@ -67,7 +67,7 @@ The bold sentence is one key, `AGE_RETENTION_YOUR_RECORDINGS_STAY_ON_YOUR_DEVIC`
 
 ### 3.3 The published policy (`NP-PRIV-NOTICE-001` §10, the "Retention and destruction policy" bullet)
 
-> NeurOne collects brainwave (EEG) biometric data during sessions. It is stored only on your device, encrypted under a key NeurOne does not hold. It is retained until (1) you delete your data in the app, (2) you perform a factory reset, or (3) you request account deletion — after which it is permanently erased from the device using hardware-level secure erasure (eMMC SANITIZE, NIST SP 800-88). NeurOne never receives or retains a copy of your EEG biometric data. This policy is also published at neurone.life/biometric-policy.
+> NeurOne collects brainwave (EEG) biometric data during sessions. It is stored only on your device, encrypted under a key NeurOne does not hold. It is retained until (1) you delete your data in the app, (2) you perform a factory reset, or (3) you request account deletion — after which it is permanently erased from the device using hardware-level secure erasure (eMMC SANITIZE, [NIST SP 800-88](../GLOSSARY.md#nist-sp-800-88)). NeurOne never receives or retains a copy of your EEG biometric data. This policy is also published at neurone.life/biometric-policy.
 
 `NP-PRIV-REM-001` STEP-34, Step 2, holds the same content as the text required on the website.
 
@@ -104,7 +104,7 @@ The first paragraph, the two "NeurOne will not" bullets and the first two bullet
 | 3 | "until you delete them" (shipping text) removed | No path deletes a recording from the helmet today. The apps' erase ("Erase this computer's data", "Erase this browser's data") erases the app's own store and says it leaves the helmet's data alone | `locales/en.json` `SETTINGS_ERASE_DEVICE_*`, `SETTINGS_ERASE_LOCAL_BODY`; brief §2 |
 | 4 | The warranty owner's reset is stated, marked not available, with its consequence for every user and the export exception | It is what the ruling decided, and a person on a clinic's helmet needs to know someone else can erase their data | `NP-FW-EMMC-002` §B.2 Rev 16; brief §8, §11 |
 | 5 | "An export stays encrypted, and the warranty owner cannot read it" | The export carries sealed files and the recovery wrap only; the owner holds nothing that opens them | `NP-FW-EMMC-002` §C.8.4, `REQ-EMMC2-04`; brief §8 |
-| 6 | "eMMC SANITIZE" (and NIST SP 800-88) removed from the person's erasure | Profile deletion destroys the profile's key record and deletes its files (a cryptographic erase); it is not a SANITIZE. SANITIZE belongs to the reset (R-7a, `REQ-SW02-13`), is host-tested only, and its target HALs trap (`OI-RESET-01`). The JEDEC check and the NIST citation are open (`OI-PRIV-27` (c), (e)) | `NP-FW-EMMC-002` §B.3, §C.8.4; `pending-decisions.md` `OI-PRIV-27` |
+| 6 | "eMMC SANITIZE" (and NIST SP 800-88) removed from the person's erasure | Profile deletion destroys the profile's key record and deletes its files (a cryptographic erase); it is not a SANITIZE. SANITIZE belongs to the reset (R-7a, `REQ-SW02-13`), is host-tested only, and its target [HALs](../GLOSSARY.md#hal) trap (`OI-RESET-01`). The [JEDEC](../GLOSSARY.md#jedec) check and the [NIST](../GLOSSARY.md#nist) citation are open (`OI-PRIV-27` (c), (e)) | `NP-FW-EMMC-002` §B.3, §C.8.4; `pending-decisions.md` `OI-PRIV-27` |
 | 7 | "account deletion" removed from the policy | NeurOne has no account that holds EEG data, and no account-deletion path exists in the app | `grep` over `locales/en.json` and `app/NeurOneUI/` |
 | 8 | "device" becomes "helmet" in the retention sentences; the app's copy is named | Recordings are on the helmet and, after a Download, in the app; "device" did not say which, and the app's erase reaches only its own copy | `CLAUDE.md` §4.6; `SETTINGS_ERASE_DEVICE_BODY` |
 | 9 | The revocation path "Settings → Privacy → Manage EEG Data Consent" (Draft 2) becomes "the app's settings" | That path named the retired SwiftUI app's screens; the shared app's names differ (`AND_UI_BRAINWAVE_EEG_DATA_CONSENT`) | #946 |
@@ -116,7 +116,7 @@ The first paragraph, the two "NeurOne will not" bullets and the first two bullet
 Not changed by the drafts, because the ruling does not reach them; review should see them before approving any text.
 
 - **Neither erasure exists.** Until profile deletion is built, nothing the person does erases their data from the helmet. Until the reset command is built (with or after §C.8, brief §11 Q6), no one can.
-- **"Encrypted … with a key only you hold" (§3.2) is not true on a shared helmet today.** The helmet has one UHDR key, and whoever unlocks it reads every user's UHDR until per-person sealing is wired (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004); `NP-FW-EMMC-002` §C.8.6 and §C.8.7: built, no caller).
+- **"Encrypted … with a key only you hold" (§3.2) is not true on a shared helmet today.** The helmet has one [UHDR](../GLOSSARY.md#uhdr) key, and whoever unlocks it reads every user's UHDR until per-person sealing is wired (`OI-PRIV-34` (NP-PRIV-ANALYSIS-004); `NP-FW-EMMC-002` §C.8.6 and §C.8.7: built, no caller).
 - **"AES-256" (§3.1)** rests on a key the cryptography review has found is not an XTS-AES-256 key (`OI-PRIV-35` (NP-PRIV-ANALYSIS-004)).
 - **"Stored only on my NeurOne device" (§3.1, §3.3)** is not true after a download: the app holds a copy, and a person's own backups may hold another. Drafts 1 to 3 name the app's copy.
 - **The shipping release no longer names the statutes** (BIPA, GDPR Article 9, Washington MHMD), the closed-loop adaptation purpose, or the right to revoke. They went with `BIPA_STEP4_RELEASE_TEXT`. Only the limits were restored (`REQ-ONBOARD-03`). That is Q2.
@@ -136,7 +136,7 @@ Not changed by the drafts, because the ruling does not reach them; review should
 
 ## 8. What happens with the answers
 
-- The approved English goes into `locales/en.json` and then into all eleven locales through the translation workflow (`docs/reference/localization.md` §17.7), with the release keys marked `legal_review_required`. The policy paragraph is changed in `NP-PRIV-NOTICE-001` and `NP-PRIV-REM-001` through their revision fragments (`docs/revisions/README.md`), and on the website.
+- The approved English goes into `locales/en.json` and then into all eleven locales through the translation workflow (`docs/reference/localization.md` §17.7), with the release keys marked `legal_review_required`. The policy paragraph is changed in `NP-PRIV-NOTICE-001` and `NP-PRIV-REM-001` through their [revision fragments](../GLOSSARY.md#revision-fragment) (`docs/revisions/README.md`), and on the website.
 - The `OI-PRIV-27` (NP-PRIV-ANALYSIS-004) row's "the BIPA rewording" item closes with that change. The text is revisited when profile deletion or the reset command ships, so "not available yet" is removed only when it stops being true.
 
 ## 9. The principal's answers (2026-12-04)
@@ -148,7 +148,7 @@ Not changed by the drafts, because the ruling does not reach them; review should
 | Q3 | **Yes: Draft 3** is approved as the published policy, subject to counsel's review. | `NP-PRIV-NOTICE-001` §10, `NP-PRIV-REM-001` STEP-34 Step 2 and neurone.life/biometric-policy change after review. |
 | Q4 | **Not known: counsel decides** whether the policy needs a BIPA 15(a) retention schedule. | Q4 goes to counsel as a question to decide, not a view to give. |
 
-**Q1 and Q2 together.** Draft 2, the long release, has its own retention bullet and revocation paragraph, and both describe the designed erasures as "not available yet" (§4.2). That is the forward-looking form Q1 declined. This brief therefore reads the two answers together: **the long release restored, with its retention and revocation wording in Draft 1b's form.** That is Draft 2b below. If the principal meant Draft 2's wording as written, Draft 2 stands instead; that is the one point to confirm.
+**Q1 and Q2 together.** Draft 2, the long release, has its own retention bullet and revocation paragraph, and both describe the designed erasures as "not available yet" (§4.2). That is the forward-looking form Q1 declined. This brief therefore reads the two answers together: **the long release restored, with its retention and revocation wording in Draft 1b's form.** That is Draft 2b below. **Confirmed by the principal on 2026-12-20: Draft 2b is what was meant.** Draft 2's original wording (§4.2) is not sent.
 
 ### 9.1 Draft 2b: the long release, restored, in Draft 1b's form
 

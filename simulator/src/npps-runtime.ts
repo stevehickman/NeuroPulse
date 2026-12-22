@@ -21,6 +21,7 @@
  */
 
 import { parseNPPSFile, buildNamespace, validateNamespaceReferences } from '../../common/lib/nppsParser';
+import { hardwareProfile } from '../../common/lib/hardwareProfiles.generated';
 import { initNppsCore, nppsValidate } from '../../common/lib/nppsCore';
 import { coreEntry } from '../../common/lib/nppsSerializer';
 import { DEFAULT_WAVELENGTH_RULES, mapWavelength, parsePbmWavelength } from '../../common/lib/wavelengthRules';
@@ -62,6 +63,19 @@ export interface SimProtocol {
 // the loaded values through the ES live binding. They are EMPTY until
 // `loadLibrary()` resolves, so nothing may read them at module top level —
 // `loadLibrary()` is awaited in app.js before any consumer is constructed.
+
+/**
+ * The tES pad sites of the simulated helmet (hardware version 1), as its hardware profile lists them: a site's place in the
+ * list is the code the firmware's BES and tDCS commands carry (NP-FW-HUB-001 REQ-FWHUB-133), and each entry is the site's
+ * names, the first the one the record uses. Generated from hardware/profiles/hw-v1.json, never copied here.
+ */
+export const TES_SITES: readonly (readonly string[])[] = hardwareProfile(1).TES_SITES;
+
+/** The code of the site a label names, whatever its case, or -1. */
+export function tesSiteCode(label: string): number {
+  const want = label.trim().toUpperCase();
+  return TES_SITES.findIndex((names) => names.some((n) => n.toUpperCase() === want));
+}
 
 export let PROTOCOLS: Record<string, SimProtocol> = {};
 export let PROTOCOL_IDS: string[] = [];

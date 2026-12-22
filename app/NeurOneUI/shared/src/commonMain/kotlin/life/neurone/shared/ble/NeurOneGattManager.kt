@@ -7,7 +7,6 @@ import life.neurone.core.common.KeyValueStore
 import life.neurone.core.consumable.ConsumableResetQueue
 import life.neurone.core.models.ActiveUserTag
 import life.neurone.core.protocol.ProfileTagState
-import life.neurone.core.models.CervicalFaultLedger
 import life.neurone.core.models.CervicalFaultRecord
 import life.neurone.core.models.CervicalFaultStatus
 import life.neurone.core.models.CardiacSensitivity
@@ -62,9 +61,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 class NeurOneGattManager(
     private val central: BleCentral,
     private val scope: CoroutineScope,
-    /** Holds the per-user offline-fault acknowledgement point (CervicalFaultLedger). */
+    /** Holds each person's offline-fault ledger (CervicalFaultLedger): their session numbers and the faults they have read. */
     private val ledgerStore: KeyValueStore = InMemoryKeyValueStore(),
-    /** The presence lock when the host gates UHDR: the acknowledgement points and the queued consumable resets are sealed (`OI-PRIV-19`). Null on a host with no gate. */
+    /** The presence lock when the host gates UHDR: the fault ledgers and the queued consumable resets are sealed (`OI-PRIV-19`). Null on a host with no gate. */
     presenceLock: life.neurone.core.common.PresenceLock? = null,
     /** The held-change record of a gated host (`REQ-PRES-12` (a)): a reset or an acknowledgement made while locked survives the process. */
     heldChanges: life.neurone.core.common.HeldChanges? = null,
@@ -468,12 +467,12 @@ class NeurOneGattManager(
     /** Replacements not yet written to the hub (OI-ACC-08); persisted, flushed at connect. */
     private val consumableResets = ConsumableResetQueue(ledgerStore, presenceLock, onUnlocked = { flushConsumableResets() }, heldChanges = heldChanges)
 
-    /** One sealed value for every person's acknowledgement point; the cardiac faults are re-read against it when the lock opens. */
+    /** One sealed value for every person's fault ledger; the cardiac faults are re-read against it when the lock opens. */
     private val faultLedgers = life.neurone.core.models.CervicalFaultLedgerStore(ledgerStore, presenceLock, heldChanges = heldChanges) {
-        _cervicalFaultStatus.value?.let { _unacknowledgedCervicalFaults.value = cervicalFaultLedger.unacknowledged(it.records) }
+        rereadCervicalFaults()
     }
 
-    /** Seal the acknowledgement points an earlier build left in the clear under per-person keys, for [legacyTags] (`OI-PRIV-19` (3)). */
+    /** Remove the per-person keys an earlier build left in the clear, for [legacyTags]: each held a device count, which names no session now (`OI-PRIV-19` (3), `OI-PRIV-41` Q1). */
     fun migrateLegacyFaultLedgers(legacyTags: Collection<Long>) = faultLedgers.migrateLegacy(legacyTags)
 
     /** The person using the device: the active individual profile and how it is named to a helmet (`REQ-FAULTMSG-01`). */
@@ -508,10 +507,29 @@ class NeurOneGattManager(
             field = value
             sendActiveUserTag()
             // Offline faults are the active user's; re-read them against this user's ledger.
-            _cervicalFaultStatus.value?.let {
-                _unacknowledgedCervicalFaults.value = cervicalFaultLedger.unacknowledged(it.records)
-            }
+            rereadCervicalFaults()
         }
+
+    /** The profile whose tag [activeUserTag] is: set with the tag, cleared with it. */
+    private var namedProfileId: String? = null
+
+    /**
+     * Whose fault ledger the helmet's records are read against: the person whose tag is named on this link, by profile, so one
+     * person's numbering and reading follow them across helmets (`REQ-SW03-83`; `OI-PRIV-41` Q1). Null, the unnamed ledger,
+     * while no tag is named: the helmet's records are then whoever it last knew. A tag named without a profile (as the ledger
+     * tests name one) stands for its own person.
+     */
+    private val ledgerPerson: String?
+        get() {
+            val tag = activeUserTag ?: return null
+            return namedProfileId ?: "tag:$tag"
+        }
+
+    private fun rereadCervicalFaults() {
+        _cervicalFaultStatus.value?.let {
+            _unacknowledgedCervicalFaults.value = faultLedgers.ledgerFor(ledgerPerson).unacknowledged(it.records)
+        }
+    }
 
     /**
      * Work out the tag to name to this helmet ([ActiveUserTag.choose]) and name it if it changed. Run when the person, the
@@ -533,6 +551,7 @@ class NeurOneGattManager(
                 tag = ActiveUserTag.legacy(user.profileId) ?: return
             }
         }
+        namedProfileId = user.profileId
         activeUserTag = tag
     }
 
@@ -924,19 +943,24 @@ class NeurOneGattManager(
         _socketMap.value = _socketMap.value.applying(complete)
     }
 
-    /** Decodes CVNS_FAULT_STATUS; a malformed frame changes nothing. */
+    /**
+     * Decodes CVNS_FAULT_STATUS; a malformed frame changes nothing. Each session the frame names that this person's ledger does
+     * not hold is given the person's next number as it reaches the app (`REQ-SW03-83` (a)).
+     */
     fun applyCervicalFaultStatus(value: ByteArray) {
         val status = GattParser.parseCervicalFaultStatus(value) ?: return
         _cervicalFaultStatus.value = status
-        _unacknowledgedCervicalFaults.value = cervicalFaultLedger.unacknowledged(status.records)
+        // Numbered only while a person is named: the records are then that person's, not whoever the helmet last knew.
+        if (activeUserTag != null) faultLedgers.number(ledgerPerson, status.records)
+        rereadCervicalFaults()
         // A valid "nothing outstanding" is what lets a profile leave its old tag (REQ-FAULTMSG-01 (c)).
         recomputeActiveUserTag()
     }
 
-    /** The wearer has read the offline-fault summary. Moves this user's ledger past these records. */
+    /** The wearer has read the offline-fault summary. Marks these faults read in this user's ledger. */
     fun acknowledgeCervicalFaults() {
         val records = _cervicalFaultStatus.value?.records ?: return
-        cervicalFaultLedger = cervicalFaultLedger.acknowledge(records)
+        faultLedgers.acknowledge(ledgerPerson, records)
         _unacknowledgedCervicalFaults.value = emptyList()
     }
 
@@ -945,7 +969,7 @@ class NeurOneGattManager(
      * refuses a protocol containing cervical VNS.
      */
     val cervicalRestartBlocked: Boolean
-        get() = _cervicalFaultStatus.value?.let { cervicalFaultLedger.blocksCervicalRestart(it.records) } ?: false
+        get() = _cervicalFaultStatus.value?.let { faultLedgers.ledgerFor(ledgerPerson).blocksCervicalRestart(it.records) } ?: false
 
     /** Someone other than the active user has an outstanding cardiac cutoff. */
     val cervicalOutstandingForAnotherUser: Boolean
@@ -984,10 +1008,6 @@ class NeurOneGattManager(
         if (!consumableCharPresent || _connectionState.value != ConnectionState.CONNECTED || !_encryptedReadShown.value) return
         consumableResets.drain { central.write(UUID.fromString(GattUuidStrings.CONSUMABLE_STATUS_ID), it) }
     }
-
-    private var cervicalFaultLedger: CervicalFaultLedger
-        get() = faultLedgers.ledgerFor(activeUserTag)
-        set(value) = faultLedgers.set(activeUserTag, value)
 
     private fun sendActiveUserTag() {
         val tag = activeUserTag ?: return
@@ -1049,6 +1069,7 @@ class NeurOneGattManager(
         _hubIdentifier.value = null
         deviceSerial = null
         activeUserTag = null   // the next link may be another helmet, with another tag
+        namedProfileId = null
         _cervicalPadAlert.value = null
         _cervicalFaultStatus.value = null
         _unacknowledgedCervicalFaults.value = emptyList()

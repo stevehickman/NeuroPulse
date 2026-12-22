@@ -24,31 +24,31 @@ because electrode modules must galvanically contact skin.
 A concave stack, ~27–32 mm scalp-to-exterior (~30–35 before the 2026-09-23 Layer 4 deletion), where each module carries its own IP seal, the
 socket layer levers out from a permanently-shielded outer bowl, and the cheapest parts
 (bezels, gaskets, plugs) absorb all wear and impact — leaving the expensive modules and the
-never-opened EMF envelope untouched across the device lifetime.
+never-opened [EMF](GLOSSARY.md#emf) envelope untouched across the device lifetime.
 
 ## Out of scope
 - Re-deriving the inner surface (fixed to the scan datum, principal decision).
 - Ear-cup, intranasal, VNS-clip, goggle internal design (separate accessories).
 - Firmware/addressing (owned by np_hex_zm_001 / np_module_map).
-- Final FMEA numbers (owned by np_fmea_001).
+- Final [FMEA](GLOSSARY.md#fmea) numbers (owned by np_fmea_001).
 
 ## Principles
 1. Impermeability is per-module, not per-helmet.
-2. The inner bowl is non-magnetic (fluxgates live there).
-3. Shielding stays on one unbroken outer bowl (mu-metal continuity).
+2. The inner bowl is non-magnetic ([fluxgates](GLOSSARY.md#fluxgate-magnetometer) live there).
+3. Shielding stays on one unbroken outer bowl ([mu-metal](GLOSSARY.md#mu-metal) continuity).
 4. Cheap, replaceable parts take wear and impact before modules or shield.
 5. Offset outward from the concave datum — depth never costs socket count.
 
 ## Constraints
-- Ambient 60–110 °F, 0–100 % RH; scalp cap 42 °C (IEC 60601).
-- Signals to pass: 660–1170 nm optical, galvanic tES current, EEG biopotential, acoustic/bone.
-- ISO 10993-5/-10 skin contact; food-contact-grade cleanability at L0.
-- One adult SKU, 52–62 cm; ~80-socket lattice.
+- Ambient 60–110 °F, 0–100 % [RH](GLOSSARY.md#rh); scalp cap 42 °C ([IEC 60601](GLOSSARY.md#iec-60601)).
+- Signals to pass: 660–1170 nm optical, galvanic [tES](GLOSSARY.md#tes) current, [EEG](GLOSSARY.md#eeg) biopotential, acoustic/bone.
+- [ISO 10993-5](GLOSSARY.md#iso-10993-5)/-10 skin contact; food-contact-grade cleanability at L0.
+- One adult [SKU](GLOSSARY.md#sku), 52–62 cm; ~80-socket lattice.
 - RF residual slot ≤ 2.5 mm (6 GHz); shield-ground bond ≤ 50 mΩ.
-- Mechanical BOM consistent with the Home Standard $405 target.
+- Mechanical [BOM](GLOSSARY.md#bom) consistent with the [Home Standard](GLOSSARY.md#home-standard) $405 target.
 
 ## Goal
-Deliver locked geometry + material constraints + structural-element inventory + MTBF/cost
+Deliver locked geometry + material constraints + structural-element inventory + [MTBF](GLOSSARY.md#mtbf)/cost
 comparison for every layer, self-consistent with the committed two-bowl architecture.
 
 ## Criteria (ISC)
@@ -60,20 +60,20 @@ comparison for every layer, self-consistent with the committed two-bowl architec
 - **ISC-6** Impact strategy resolves "protect modules, sacrifice cheap part" without a shield. *(met — §5)*
 - **ISC-7** MTBF-vs-cost comparison per layer with a rolled-up recommendation. *(met — §6, estimates pending FMEA-RECON)*
 - **ISC-8** Every principal requirement traced to where it is met. *(met — §7)*
-- **ISC-9** REG-1, PDMS-QUAL, SEAL-1, THERM-1, BEZEL-1, FMEA-RECON gates named. *(met — §8; **BEZEL-1 resolved** PASS via NP-THERM-BEZEL-001; **THERM-1 re-specified** to a face-temp ceiling with sub-gates 1a/1b/1c open; others OPEN)*
+- **ISC-9** [REG-1](GLOSSARY.md#reg-1), PDMS-QUAL, SEAL-1, THERM-1, BEZEL-1, FMEA-RECON gates named. *(met — §8; **BEZEL-1 resolved** PASS via NP-THERM-BEZEL-001; **THERM-1 re-specified** to a face-temp ceiling with sub-gates 1a/1b/1c open; others OPEN)*
 - **ISC-10** THERM-1/BEZEL-1 coupling worked: standoff→dose/scalp/junction/pod-travel modelled, bezel value landed. *(met — NP-THERM-BEZEL-001)*
 - **ISC-11** FMEA-RECON: §6 mechanical failure modes re-expressed in the NP-RM-001 S×P framework, cross-referenced to RISK IDs + software backstops; new thermal-path gap surfaced. *(met — NP-FMEA-GEOM-001; OI-GEOM-FMEA-01/02/03 open)*
 
 ## Test strategy
 Analytical/geometry claims verified by construction against the scan constants; material
-claims by constraint match + existing qual (PDMS 200-cycle); the physical gates (§8) are
+claims by constraint match + existing qual ([PDMS](GLOSSARY.md#pdms) 200-cycle); the physical gates (§8) are
 bench/CFD/ingress tests owned downstream. This ISA is verified when ISC-1..9 are all met and
 the open gates are explicitly carried, not silently assumed closed.
 
 ## Features / decisions
 See brief §0 decision record and §2–§6. Load-bearing decisions: shield abandoned (per-module
-seal); per-socket LSR land over grommet sheet; glass-filled PBT inner bowl; cluster clamps
-over per-module levers; CFRP outer bowl as specced.
+seal); per-socket LSR land over grommet sheet; glass-filled [PBT](GLOSSARY.md#pbt) inner bowl; cluster clamps
+over per-module levers; [CFRP](GLOSSARY.md#cfrp) outer bowl as specced.
 
 ## Changelog
 - **2026-07-21 Rev 1** — first derivation; ISC-1..8 met, ISC-9 gates carried open.

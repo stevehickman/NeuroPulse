@@ -40,13 +40,13 @@ SW01-M11**?
 | Re-verification blast radius | **high** | M04 is the *certified junction-throttle/cutoff* — the scalp-burn interlock (FMEA-M04-01…04). Editing it re-opens that unit's Class C verification. |
 | Independent-backstop preservation | **high** | The reactive junction cutoff must stay independent of any predictive-gate bug. |
 | Single responsibility / cohesion | high | "Hold junction ≤ limit in real time" vs. "admit/deny + set ambient ceiling" are different responsibilities that merely share the word *temperature*. |
-| Consistency with the existing architecture | high | SW-01 is already a **family of independent interlock checkers** (M03 charge, M04 thermal, M05 cardiac, M06 impedance), each owning one concern and feeding M01/M08. |
+| Consistency with the existing architecture | high | [SW-01](GLOSSARY.md#sw-01-sw-02-sw-03-sw-04) is already a **family of independent interlock checkers** (M03 charge, M04 thermal, M05 cardiac, M06 impedance), each owning one concern and feeding M01/M08. |
 | Temporal character | med | M04 is a **reactive** 10 Hz control loop; the envelope gate is **predictive/admission** (baseline + coarse re-checks). |
-| New-module cost | low | A new unit adds a test spec, FMEA section, NP-SW-001 row, traceability — modest and one-time. |
+| New-module cost | low | A new unit adds a test spec, [FMEA](GLOSSARY.md#fmea) section, NP-SW-001 row, traceability — modest and one-time. |
 
 ## 3. Options
 
-**A — Extend SW01-M04.** *Pros:* shares the "thermal" topic and NTC HAL; one place composes the final
+**A — Extend SW01-M04.** *Pros:* shares the "thermal" topic and [NTC](GLOSSARY.md#ntc) [HAL](GLOSSARY.md#hal); one place composes the final
 thermal duty. *Cons:* pulls descriptor/POE parsing + table lookup + SR-FAN state into a unit whose current
 job is a clean sensor→throttle loop; **re-opens the certified junction interlock**; mixes a real-time loop
 with admission logic (more state, larger stack/MISRA surface); breaks the "one checker, one concern"
@@ -54,7 +54,7 @@ pattern.
 
 **B — New SW01-M11 "Operating-Envelope Admission Gate."** *Pros:* the envelope gate is *exactly* another
 member of the existing interlock-checker family (like M06 impedance — an independent check that feeds M01's
-enable and M08's fault latch); **freezes M04**, so the scalp-burn interlock is not re-verified; isolates
+enable and M08's [fault latch](GLOSSARY.md#fault-latch)); **freezes M04**, so the scalp-burn interlock is not re-verified; isolates
 predictive-gate failure modes from the reactive cutoff; single responsibility. *Cons:* one more Class C
 unit to spec/verify.
 
@@ -78,7 +78,7 @@ matches the architecture the whole Class C design already rests on.
 - **Ceiling path:** publish `envelope_ceiling` for the thermal duty arbiter (§5.1).
 
 **SW01-M04 — Thermal Interlock (unchanged responsibility):** junction-NTC real-time throttle (62 °C) /
-cutoff (65 °C). Owns the thermal PWM actuator.
+cutoff (65 °C). Owns the thermal [PWM](GLOSSARY.md#pwm) actuator.
 
 ### 5.1 Where the min() lands (single actuator authority)
 

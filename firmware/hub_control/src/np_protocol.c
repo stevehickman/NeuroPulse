@@ -13,7 +13,7 @@
  * verifies, so no protocol loads (fail closed): on a device that is every protocol until
  * pairing stage 2 is built (OI-SIMFW-71).
  *
- * HAL stub OI-PROTO-01: np_proto_hal_get_device_serial(buf, NP_GATT_DEVICE_SERIAL_LEN)
+ * OI-PROTO-01 (HAL stub): np_proto_hal_get_device_serial(buf, NP_GATT_DEVICE_SERIAL_LEN)
  *   Reads the device serial from Config partition.
  */
 
@@ -216,7 +216,7 @@ np_hub_status_t np_protocol_verify_and_parse(const uint8_t               *buf,
     const uint8_t *sig = buf + len - NP_HUB_PROTO_SIG_LEN;
     size_t         msg_len = len - NP_HUB_PROTO_SIG_LEN;
 
-    /* The keys a protocol may be signed with: the paired apps' protocol keys (REQ-FWHUB-76 (b), NP-FW-HUB-001 §7.3).  An
+    /* The keys a protocol may be signed with: the paired apps' protocol keys (REQ-FWHUB-76 (c), NP-FW-HUB-001 §7.3).  An
      * untrusted table or none paired verifies nothing (fail closed). */
     uint8_t keys[NP_PAIRING_CAPACITY][NP_PAIRING_KEY_LEN];
     size_t  key_count = 0U;

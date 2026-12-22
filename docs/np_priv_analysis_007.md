@@ -4,9 +4,9 @@
 
 **Document:** NP-PRIV-ANALYSIS-007
 
-**Revision:** 6
+**Revision:** 10
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -16,7 +16,7 @@
 
 **Approved By:** Pending — Privacy Lead review; dispositions in §6 are for the principal
 
-**References:** `CLAUDE.md` §5.1, §5.3, §6.0, §6.1, §6.2, §16, §22, §23; `NP-APP-PRESENCE-001` §3, §4; `NP-PRIV-ANALYSIS-002`; `NP-PRIV-AUDIT-001`; the reviews of the same day `NP-PRIV-ANALYSIS-004` (firmware), `-005` (CI gates and infrastructure) and `-006` (companion apps); `docs/status/pending-decisions.md` (the privacy review of `common/`, 2026-11-15: `OI-PRIV-01` to `OI-PRIV-20`; the privacy review of 2026-10-18: `OI-ANALYTICS-01`, `-02`, `OI-FLEET-01`, `OI-BACKUP-01`, `-02`, `OI-EDF-01`); `docs/reference/consent-engine.md` §6.4
+**References:** [`CLAUDE.md`](../CLAUDE.md) §5.1, §5.3, §6.0, §6.1, §6.2, §16, §22, §23; [`NP-APP-PRESENCE-001`](np_app_presence_001.md) §3, §4; [`NP-PRIV-ANALYSIS-002`](np_priv_analysis_002.md); [`NP-PRIV-AUDIT-001`](np_priv_audit_001.md); the reviews of the same day [`NP-PRIV-ANALYSIS-004`](np_priv_analysis_004.md) (firmware), `-005` (CI gates and infrastructure) and `-006` (companion apps); [`docs/status/pending-decisions.md`](status/pending-decisions.md) (the privacy review of [`common/`](../common/), 2026-11-15: `OI-PRIV-01` to `OI-PRIV-20`; the privacy review of 2026-10-18: `OI-ANALYTICS-01`, `-02`, `OI-FLEET-01`, `OI-BACKUP-01`, `-02`, `OI-EDF-01`); [`docs/reference/consent-engine.md`](reference/consent-engine.md) §6.4
 
 **Related Issues:** GitHub #565, #725, #886, #887, #888, #889, #903; `OI-PRIV-62` to `OI-PRIV-66` (raised by this document)
 
@@ -34,17 +34,17 @@
 
 **Target.** Every source directory under `common/` at commit `201b992` (2026-11-21): `core`, `npps-core`, `npps-ffi`, `npps-jni`, `cloudauth`, `cloudstore`, `btle-jni`, `lib`, `types`, `npps`. About 37,000 lines of non-test source. Tests were read only to understand intent. Where a finding depends on how a host wires the shared code, the host file under `app/NeurOneUI/` was read and is cited.
 
-**Method.** Four read-only passes, one per slice: (1) analytics, the SHDR (System Health Data Record) fleet upload, Oblivious HTTP, identity and the tier record; (2) consent, research, session history, models, consumables, set-up, OTA, BLE parsing and the protocol consent gate; (3) storage, the presence gate, keys, migration and the core boundary; (4) cloud sign-in, cloud stores, SigV4, the Bluetooth central and backup routes. Nothing was run, built or changed.
+**Method.** Four read-only passes, one per slice: (1) analytics, the [SHDR](GLOSSARY.md#shdr) (System Health Data Record) fleet upload, [Oblivious HTTP](GLOSSARY.md#ohttp), identity and the tier record; (2) consent, research, session history, models, consumables, set-up, [OTA](GLOSSARY.md#ota), [BLE](GLOSSARY.md#ble) parsing and the protocol consent gate; (3) storage, the [presence gate](GLOSSARY.md#presence-gate), keys, migration and the core boundary; (4) cloud sign-in, cloud stores, SigV4, the [Bluetooth](GLOSSARY.md#bluetooth) central and backup routes. Nothing was run, built or changed.
 
 **Status words.** As in `docs/status/pending-decisions.md`: **checked** means the cited lines were re-read by the session that wrote this document; **reported** means one pass reported it and nobody has re-read it, so confirm it before fixing. **Latent** means the code path exists but nothing reaches it today (for example, no host sets `OFFER_PRESENCE_GATE`, nothing calls `track`, no host stages an SHDR record).
 
 **Comparison.** Each finding carries one of: **NEW** (no existing item covers it); **GAP** (an existing item, open or closed, covers the area but not this defect); **TRACKED** (already open; re-confirmed only). The baseline is the open-items log, `NP-PRIV-AUDIT-001`, `NP-PRIV-ANALYSIS-002` and the open GitHub privacy issues. Three other reviews landed the same day: `NP-PRIV-ANALYSIS-004` (firmware, `OI-PRIV-21` to `-41`), `-005` (CI and infrastructure, `OI-PRIV-51` to `-58`; the simulator and infrastructure pass filed `OI-PRIV-42` to `-50`) and `-006` (the companion apps, `OI-PRIV-59` to `-61`). This document was compared with them before its items were raised: M3 is `OI-PRIV-59` and M13 is `OI-PRIV-41` (4), and both are recorded as TRACKED below.
 
-**Records.** UHDR is the User Health Data Record (the person's; never accessed by NeurOne) and SHDR the System Health Data Record (the device's condition; warranty-owner consent), per `CLAUDE.md` §5.1.
+**Records.** [UHDR](GLOSSARY.md#uhdr) is the User Health Data Record (the person's; never accessed by [NeurOne](GLOSSARY.md#neurone)) and SHDR the System Health Data Record (the device's condition; warranty-owner consent), per `CLAUDE.md` §5.1.
 
 ## 2. Summary
 
-The shared code's privacy architecture holds: the analytics allow-list is literal and fails closed, the warranty gates never reach `ConsentStore`, `admit()` checks in a sound order, storage is sealed with authenticated encryption under per-install and per-file keys, and cloud sign-in uses PKCE with `state` checked first. **No closed item was found reopened outright.**
+The shared code's privacy architecture holds: the analytics allow-list is literal and fails closed, the warranty gates never reach `ConsentStore`, `admit()` checks in a sound order, storage is sealed with [authenticated encryption](GLOSSARY.md#aead) under per-install and per-file keys, and cloud sign-in uses [PKCE](GLOSSARY.md#pkce) with `state` checked first. **No closed item was found reopened outright.**
 
 The review found **2 High, 13 Medium and 22 Low**; two of them (M3, M13) were also raised the same day by the companion-app and firmware reviews. Pure privacy failures (an authorised party learning more than was agreed) predominate over security failures. Six findings are gaps left behind by fixes recorded as closed (`OI-PRIV-03`, `-04`, `-06` three times, `-12` twice).
 
@@ -59,7 +59,7 @@ The review found **2 High, 13 Medium and 22 Low**; two of them (M3, M13) were al
 **Where:** `common/npps/migration-keys.json` (`perInstall` holds `np.presence.enabled` and `np.presence.passphrase-wrap`, so both are in `sealedAtRest`, and neither is in `deviceTier`); `common/core/.../common/ProtectedStorage.kt:78` (`val uhdrKeys = all - deviceKeys`); `common/core/.../common/TieredKeyValueStore.kt:39` (`uhdr.migrate()` at each unlock); `common/core/.../common/EncryptedKeyValueStore.kt:181-195` (`migrate` seals any plain string, boolean or integer under that tier's key).
 **Category:** Both.
 **Issue:** The first unlock seals the gate's own records under the gated key. On the desktop, `PassphraseGatedSecretKeyStore` reads `np.presence.passphrase-wrap` raw from the same `FileKeyValueStore` (`app/NeurOneUI/desktop/.../DesktopPlatformServices.kt:57`): after the first unlock the wrap record is sealed under the data key it wraps, `isEnabled` still answers true (`:76`), `readRecord` (`:137-140`) cannot parse `np-enc:1:…`, and every later unlock is `FAILED`. All UHDR is lost. On iOS, `IosGatedSecretKeyStore.isEnabled` is `NSUserDefaults.boolForKey("np.presence.enabled")` (`app/NeurOneUI/shared/src/iosMain/.../IosGatedSecretKeyStore.kt:73`) on the same defaults the key-value store uses (`IosPlatformServices.kt:29`); the sealed text reads as false, so the next launch opens ungated and H2 follows. `NP-APP-PRESENCE-001` §3 calls the wrap record "the plain host key … read before anyone is present", which the code does not honour. No test restarts the app after an unlock.
-**Reference:** `CLAUDE.md` §5.1 (protection only goes up; `REQ-PRES-09`); availability is a privacy property (GDPR Art. 32(1)(b)–(c)).
+**Reference:** `CLAUDE.md` §5.1 (protection only goes up; `REQ-PRES-09`); availability is a privacy property ([GDPR](GLOSSARY.md#gdpr) Art. 32(1)(b)–(c)).
 **Remediation:** List the gate's records as host-plain, outside `sealedAtRest`, or subtract them from `uhdrKeys` in `openGated`. Add a test that turns the gate on, unlocks, restarts and unlocks again, on each `GatedSecretKeyStore`.
 
 #### H2 — The ungated store does not fail closed over values sealed under the gated key · GAP (`OI-PRIV-03`) · checked · latent
@@ -67,7 +67,7 @@ The review found **2 High, 13 Medium and 22 Low**; two of them (M3, M13) were al
 **Where:** `app/NeurOneUI/shared/.../AppServices.kt:86, 95-103` (chooses `openGated` or `open` from `gated.isEnabled`); `common/core/.../common/ProtectedStorage.kt:95-104` (`openInternal`); `EncryptedKeyValueStore.kt:101-107`.
 **Category:** Security.
 **Issue:** `open()` builds an `EncryptedKeyValueStore` over the device-only key. A value sealed under the gated key does not open under it and reads as absent, and the next write re-seals that key under a key the device releases without the person. This is the downgrade `REQ-PRES-09` forbids. `OI-PRIV-03` fixed the `openGated` side only; the choice between the two paths rests on a flag that is easy to lose (H1).
-**Reference:** `CLAUDE.md` §5.1; OWASP Top 10 Privacy Risks P8 (insecure data storage); Defence in Depth.
+**Reference:** `CLAUDE.md` §5.1; [OWASP](GLOSSARY.md#owasp) Top 10 Privacy Risks P8 (insecure data storage); Defence in Depth.
 **Remediation:** In `open()`, if any protected value carries the sealed prefix and does not open under the device key, run `LOCKED` (memory only). Derive "the gate is on" from the existence of the wrap record or the gated key, not from a separate boolean.
 
 ### 3.2 Medium
@@ -79,14 +79,14 @@ The review found **2 High, 13 Medium and 22 Low**; two of them (M3, M13) were al
 **Issue:** `ShdrStaging` is one file, `shdr_staging.bin`, with no record of which helmet staged it. The warranty gate is checked against whichever helmet is connected when the upload signal arrives, then whatever is on disk is sent, so helmet A's record can leave under helmet B's owner's consent and token. `upload` reads the `@Volatile` `hubIdentifier` once for `isOpen` and again inside `deviceToken`, so the gate and the token can name different helmets. A revoke leaves the staged record in place, so a later grant sends records made before it.
 **Reference:** `CLAUDE.md` §6.0 (warranty-owner consent is per helmet); Purpose Creep.
 **Remediation:** Stage one file per salted hub hash, or have the hub write its identity into the blob and check it against the connected hub. Take one snapshot of the hub id for the gate, the token and the read. Delete that helmet's staged record on revoke.
-- **Status, 2026-11-22: fixed (`OI-PRIV-63` (1); `REQ-SHDR-08` (f), (g)).** One file per helmet, named by the warranty owner's store's salted hash (`shdr_staging-<key>.bin`); staged only while that helmet's owner consents and read only for it; `FleetUploader.uploadStaged` reads the helmet once for the gate, the token and the record; a revoke deletes the record. The old unbound `shdr_staging.bin` is deleted unread. The hub firmware has no staging convention of its own yet, so the binding is the app's.
+- **Status, 2026-11-22: fixed (`OI-PRIV-63` (1); `REQ-SHDR-08` (f), (g)).** One file per helmet, named by the [warranty owner](GLOSSARY.md#warranty-owner)'s store's salted hash (`shdr_staging-<key>.bin`); staged only while that helmet's owner consents and read only for it; `FleetUploader.uploadStaged` reads the helmet once for the gate, the token and the record; a revoke deletes the record. The old unbound `shdr_staging.bin` is deleted unread. The hub firmware has no staging convention of its own yet, so the binding is the app's.
 
 #### M2 — The interim fleet token is per phone per helmet · GAP (`OI-FLEET-01` (h)) · checked
 
 **Where:** `common/core/.../analytics/FleetUploader.kt:89-93`.
 **Category:** Pure privacy.
-**Issue:** `REQ-SHDR-05` stops one phone joining many helmets; it does not stop the reverse. A clinic helmet used with N patients' phones uploads under N tokens, so the fleet database can count a helmet's wearers and split its records by person. When the hub token arrives, any device field in the payload links the interim token to the helmet's lifetime record.
-**Reference:** `CLAUDE.md` §5.1 (SHDR is never user-linked); LINDDUN Linkability.
+**Issue:** `REQ-SHDR-05` stops one phone joining many helmets; it does not stop the reverse. A clinic helmet used with N patients' phones uploads under N tokens, so the [fleet database](GLOSSARY.md#fleet-database) can count a helmet's wearers and split its records by person. When the hub token arrives, any device field in the payload links the interim token to the helmet's lifetime record.
+**Reference:** `CLAUDE.md` §5.1 (SHDR is never user-linked); [LINDDUN](GLOSSARY.md#linddun) Linkability.
 **Remediation:** Upload nothing until the hub-provisioned token is present, or have the fleet service drop an interim token's history when the hub token for that helmet first appears.
 
 #### M3 — One consent store and one analytics identity per install, not per wearer · TRACKED (`OI-PRIV-59`, `NP-PRIV-ANALYSIS-006` F-03) · checked
@@ -111,7 +111,7 @@ The review found **2 High, 13 Medium and 22 Low**; two of them (M3, M13) were al
 **Where:** `common/core/.../consent/ConsentStore.kt:295` (`elements = newTier.uhdrElements - grant.approvedElements`); `common/core/.../models/ConsentModels.kt:151-158` (`ClinicianAccessExpansionRequest` carries only `toTier`).
 **Category:** Pure privacy.
 **Issue:** An initial grant is limited to its use cases; an expansion hands over every element of the new tier, including elements no use case needs. A request for the grant's own tier also counts as a widening.
-**Reference:** `CLAUDE.md` §6.1 (clinicians select use cases, never data elements); `REQ-CONSENT-15` (a); HIPAA Minimum Necessary.
+**Reference:** `CLAUDE.md` §6.1 (clinicians select use cases, never data elements); `REQ-CONSENT-15` (a); [HIPAA](GLOSSARY.md#hipaa) Minimum Necessary.
 **Remediation:** Put `useCaseIds` on the request; grant `minimumNecessaryElements(ids) ∩ toTier.uhdrElements − approved`; have `accessDifferential` show that set; append the ids to the grant. `NP-PRIV-ANALYSIS-006` F-08 found that the use-case tables list each tier's whole set; this is the code path, which ignores the use cases even where the tables are minimal.
 **Status, 2026-11-22: fixed (`OI-PRIV-64`; `REQ-CONSENT-15` (f)).** The request carries `useCaseIds`; `accessDifferential` takes the request and shows `minimumNecessaryElements(ids) ∩ toTier.uhdrElements − approved`, which is what approval applies; the ids join the grant. A request with no use case, one the tier does not offer, or a lower tier has no differential. The use-case tables are unchanged (F-08, `OI-CONSENT-08`).
 
@@ -128,9 +128,9 @@ The review found **2 High, 13 Medium and 22 Low**; two of them (M3, M13) were al
 
 **Where:** `common/core/.../consent/ConsentEngine.kt:189-191`.
 **Category:** Pure privacy (re-identification).
-**Issue:** `ELEMENTS_NO_EXTRACT_MAY_CARRY` holds EEG waveforms, the PPG optical signal and the HRV time series, on the reasoning that a recorded signal is one the person alone has. The same holds for `CLOSED_LOOP_EVENTS` (trigger sequences with session offsets), `EYE_STATE_LOGS`, per-zone `PBM_DOSE_LOGS` (the montage implies the indication) and `SESSION_TIMESTAMPS` sequences. A study may ask for any of them today. The risk depends on whether the extractor, not yet built (`OI-CONSENT-07`), sends series or aggregates.
+**Issue:** `ELEMENTS_NO_EXTRACT_MAY_CARRY` holds [EEG](GLOSSARY.md#eeg) waveforms, the [PPG](GLOSSARY.md#ppg) optical signal and the [HRV](GLOSSARY.md#hrv) time series, on the reasoning that a recorded signal is one the person alone has. The same holds for `CLOSED_LOOP_EVENTS` (trigger sequences with session offsets), `EYE_STATE_LOGS`, per-zone `PBM_DOSE_LOGS` (the montage implies the indication) and `SESSION_TIMESTAMPS` sequences. A study may ask for any of them today. The risk depends on whether the extractor, not yet built (`OI-CONSENT-07`), sends series or aggregates.
 **Reference:** `CLAUDE.md` §5.3; Re-identification via Join (Netflix Prize).
-**Remediation:** A ruling by the principal with a privacy adviser on these elements, or a required extractor output shape per element before any of them is admitted.
+**Remediation:** A ruling by [the principal](GLOSSARY.md#the-principal) with a privacy adviser on these elements, or a required extractor output shape per element before any of them is admitted.
 **Status, 2026-12-01: fixed in part (`OI-CONSENT-07` (a); `REQ-CONSENT-09` (h)).** `CLOSED_LOOP_EVENTS` and `EYE_STATE_LOGS` now join the refusal set, because `NP-FW-ANON-001` §3.2 already prohibited both and the app now refuses what the anonymisation engine would. Per-zone `PBM_DOSE_LOGS` and `SESSION_TIMESTAMPS` sequences remain for the ruling.
 
 #### M8 — The consent quarantine keeps an erased contact address for good · GAP (`REQ-CONSENT-23` (c)) · checked
@@ -164,19 +164,19 @@ The review found **2 High, 13 Medium and 22 Low**; two of them (M3, M13) were al
 **Category:** Pure privacy (consent integrity).
 **Issue:** The file says a withdrawal made while locked must survive, but `pending` is a `LinkedHashMap` and is lost when the process dies. On unlock each held write replaces the whole sealed value, and while locked `getString` returns the held value. The whole-value replace is `OI-PRIV-19`; the loss on process death is not recorded anywhere.
 **Reference:** `CLAUDE.md` §6.0.
-**Remediation:** Persist held writes, sealed to a public key whose private half is gated (the core has HPKE), and merge per item at unlock.
+**Remediation:** Persist held writes, sealed to a public key whose private half is gated (the core has [HPKE](GLOSSARY.md#hpke)), and merge per item at unlock.
 
 #### M12 — The passphrase wrap record can be attacked offline · partly `UC-087` · reported · latent
 
 **Where:** `common/core/.../common/PassphraseGatedSecretKeyStore.kt:196`.
 **Category:** Security.
-**Issue:** The Argon2id parameters and the wrapped data key sit in the plain host store; a copied file is protected by Argon2id and a 12-character minimum (`UC-087`, provisional) with no strength check.
+**Issue:** The [Argon2id](GLOSSARY.md#argon2) parameters and the wrapped data key sit in the plain host store; a copied file is protected by Argon2id and a 12-character minimum (`UC-087`, provisional) with no strength check.
 **Reference:** OWASP Password Storage Cheat Sheet; Defence in Depth.
 **Remediation:** Also wrap the record under the platform keystore key that `openGated` already requires, so a copied file is useless without the device.
 
 #### M13 — The Bluetooth scan requires a product-specific service UUID in advertisements · TRACKED (`OI-PRIV-41` (4)) · reported (firmware advertising not built)
 
-**Where:** `common/btle-jni/src/central.rs:277, 388`; the UUID base `4E455550-…` (ASCII "NEUP", `common/npps/constants.json:296`).
+**Where:** `common/btle-jni/src/central.rs:277, 388`; the [UUID](GLOSSARY.md#uuid) base `4E455550-…` (ASCII "NEUP", `common/npps/constants.json:296`).
 **Category:** Pure privacy.
 **Issue:** The scan filters on the NeurOne service, so the hub must put that UUID in every advertisement. Any passive scanner learns that someone nearby wears a neuromodulation device and, with a static address, can follow them.
 **Reference:** LINDDUN Detectability and Linkability; Bluetooth Core Specification LE Privacy (resolvable private addresses).
@@ -186,15 +186,15 @@ The review found **2 High, 13 Medium and 22 Low**; two of them (M3, M13) were al
 
 | # | Finding | Where | Category | Comparison |
 |---|---------|-------|----------|------------|
-| L1 | OneDrive free space fetches `/me/drive` with no `$select`; the reply includes the owner's name and id, against `SWR-MG-30` (c). Checked. | `common/cloudstore/.../OneDriveObjectStore.kt:176` | Pure privacy | NEW |
-| L2 | The Cloud Storage scope `devstorage.read_write` reaches every bucket the Google account can reach; Azure `user_impersonation` every storage account. Neither is documented as broad. Checked. | `common/cloudauth/.../CloudAuthTypes.kt:16, 22` | Security | NEW |
-| L3 | Sign-out deletes the credential, then revokes once; a failed revocation cannot be retried. Checked. | `common/cloudauth/.../CloudAuth.kt:487-510` | Security | GAP (`OI-PRIV-15` (4)) |
-| L4 | No HTTPS check in the platform transports, on `CloudKitConfig.baseUrl`, or when `webDavLogin` uses the stored address without re-parsing it. Reported. | `common/cloudstore/.../JdkHttpTransport.kt:25`; `CloudAuth.kt:266, 376` | Security | GAP (`OI-PRIV-15` (2)) |
-| L5 | A `localhost` redirect is accepted while the listener binds IPv4 only; RFC 8252 recommends the literal address. Checked. | `common/cloudauth/.../RedirectRules.kt:58`; `LoopbackAuthorizationLauncher.kt:52, 173` | Security | NEW |
+| L1 | OneDrive free space fetches `/me/drive` with no `$select`; the reply includes the owner's name and id, against `SWR-MG-30` (c). Checked. **Fixed 2026-12-11 (`OI-PRIV-15` (vi), `SWR-MG-30` (c)):** the call asks for `$select=quota` only. | `common/cloudstore/.../OneDriveObjectStore.kt:176` | Pure privacy | NEW |
+| L2 | The Cloud Storage scope `devstorage.read_write` reaches every bucket the Google account can reach; Azure `user_impersonation` every storage account. Neither is documented as broad. Checked. **Fixed 2026-12-11 (`OI-PRIV-15` (vii), `SWR-MG-30` (i)):** both are stated in `NP-SW-CLOUDSTORE-001` §4c.1 and §4c.19, and each card says how far its sign-in reaches and names the route to one bucket or one container. **Azure narrowed 2026-12-11 (`OI-PRIV-15` (vii), `SWR-MG-30` (j); the principal):** the sign-in names one storage account and asks for that account's own resource, so its access tokens reach that account only. The refresh token is not narrowed, and the scope has not been tried against Azure (`NP-SW-CLOUDSTORE-001` §4c.20). Google has no narrower scope. | `common/cloudauth/.../CloudAuthTypes.kt:16, 22` | Security | NEW |
+| L3 | Sign-out deletes the credential, then revokes once; a failed revocation cannot be retried. Checked. **Fixed 2026-12-11 (`OI-PRIV-15` (viii), `SWR-MG-30` (d)):** a revocation with no answer is kept, sealed with the credentials, and asked again at sign-out, before a sign-in, at launch, at the unlock and when the accounts screen opens. | `common/cloudauth/.../CloudAuth.kt:487-510` | Security | GAP (`OI-PRIV-15` (4)) |
+| L4 | No [HTTPS](GLOSSARY.md#https) check in the platform transports, on `CloudKitConfig.baseUrl`, or when `webDavLogin` uses the stored address without re-parsing it. Reported. **Fixed in part 2026-12-11 (`OI-PRIV-15` (ix), `SWR-MG-30` (h)):** the computer's transport sends `https` only, a CloudKit address that is not `https` is not set up, and `webDavLogin` parses the stored address again. The Android and iOS transports had no check of their own: Android refuses plain `http` by default at the app's target [API](GLOSSARY.md#api), and whether iOS does for an IP literal is not established. **Fixed 2026-12-11 (the principal):** the Android and iOS transports now send `https` only themselves, whatever their system allows (`NP-SW-CLOUDSTORE-001` §4c.20). | `common/cloudstore/.../JdkHttpTransport.kt:25`; `CloudAuth.kt:266, 376` | Security | GAP (`OI-PRIV-15` (2)) |
+| L5 | A `localhost` redirect is accepted while the listener binds [IPv4](GLOSSARY.md#ip-address) only; [RFC 8252](GLOSSARY.md#rfc-8252) recommends the literal address. Checked. **Fixed 2026-12-11 (`OI-PRIV-15` (x), `SWR-MG-25` (a)):** only `http://127.0.0.1:<port>` is accepted, by the rules and by the listener. | `common/cloudauth/.../RedirectRules.kt:58`; `LoopbackAuthorizationLauncher.kt:52, 173` | Security | NEW |
 | L6 | The hub-hash salt is stored in the same value as the hashes, so a reader of the value can brute-force a 48-bit address; the table is in the device tier. Checked. | `common/core/.../analytics/HubTokenTable.kt:67` | Security | GAP (`REQ-SHDR-05` (d)) |
-| L7 | `onboarding_step` still allows `consent_flow_step_N` and `consent_flow_complete`: the timeline `OI-PRIV-05` (2) removed from `screen_name`. Checked. | `common/npps/analytics-properties.json:53-54` | Pure privacy | GAP (`OI-PRIV-05`) |
-| L8 | The launch count is not reset on withdrawal, so a re-consented new id starts out "established". Reported. | `common/core/.../analytics/EngagementTier.kt` | Pure privacy | GAP (`OI-PRIV-05` (4)) |
-| L9 | `reset()` neither cancels nor joins in-flight captures, so an event can reach the vendor after the erase. Reported. | `common/core/.../analytics/PostHogAnalyticsBackend.kt:68-70` | Pure privacy | GAP (`OI-ANALYTICS-01`) |
+| L7 | `onboarding_step` still allows `consent_flow_step_N` and `consent_flow_complete`: the timeline `OI-PRIV-05` (2) removed from `screen_name`. Checked. **Fixed 2026-12-11 (`OI-PRIV-05` (f), `REQ-SW03-07`):** both values are dropped, and the property with them. | `common/npps/analytics-properties.json:53-54` | Pure privacy | GAP (`OI-PRIV-05`) |
+| L8 | The launch count is not reset on withdrawal, so a re-consented new id starts out "established". Reported. **Fixed 2026-12-11 (`OI-PRIV-05` (g), `REQ-SW03-25` (f)):** a withdrawal clears the count with the id. | `common/core/.../analytics/EngagementTier.kt` | Pure privacy | GAP (`OI-PRIV-05` (4)) |
+| L9 | `reset()` neither cancels nor joins in-flight captures, so an event can reach the vendor after the erase. Reported. **Fixed 2026-12-11 (`OI-ANALYTICS-01` (6), `REQ-SW03-19` (i)):** the backend keeps its captures; a withdrawal or an erase cancels them, and the relay is asked only once each has ended. | `common/core/.../analytics/PostHogAnalyticsBackend.kt:68-70` | Pure privacy | GAP (`OI-ANALYTICS-01`) |
 | L10 | Revoking a clinician grant deletes it, which loses the record of who had access; `CLAUDE.md` §5.1 says clinician access is audited. Checked. **Fixed 2026-11-22 (`OI-PRIV-64`, `REQ-CONSENT-26`):** a revoked grant is kept, inactive, with its day. | `common/core/.../consent/ConsentStore.kt:157-158` | Pure privacy | NEW |
 | L11 | `grantClinicianAccess` does not check scopes against the use cases and tier, silently replaces a grant with the same id, and has no expiry maximum. Checked. **Fixed 2026-11-22 (`OI-PRIV-64`, `REQ-CONSENT-15` (g), `REQ-CONSENT-26` (d)):** scopes and use cases are validated and a held id is refused; no expiry maximum, which would be an underived number. | `ConsentStore.kt:149-155` | Pure privacy | NEW |
 | L12 | The clinician-portal channel does not tie a verified request to the grant's clinician, and its refusals differ in shape after verification. Reported; latent. | `common/core/.../consent/ClinicianPortalChannel.kt:27, 91-94` | Both | NEW (the `OI-CONSENT-05` successors) |
@@ -217,7 +217,7 @@ The review found **2 High, 13 Medium and 22 Low**; two of them (M3, M13) were al
 | `OI-PRIV-05` (5) | Analytics reaches its host with no relay (option A decided, not built) |
 | `OI-FLEET-01` (a), (b), (h) | Relay operator, gateway key and the interim token |
 | ISC-54, `OI-EDF-01` | `shdr_staging.bin` is plain and, on iOS and the desktop, not excluded from backup |
-| `OI-SIMFW-62` | No payload encryption on USB-C CDC |
+| `OI-SIMFW-62` | No payload encryption on [USB-C CDC](GLOSSARY.md#usb-cdc) |
 | `SWR-MG-32` (h), `OI-UI-KMP-05` | Keys given as hex are still accepted |
 | `OI-PRIV-07` | The participation record is labelled SHDR; this pass adds that its `withdrawnAtDay` and `enrolledOnDay` duplicate the UHDR-class `studyWithdrawals` |
 | `OI-PRIV-08` (3) | Votes, intents and pledges are not gated on the portal opt-in |
@@ -231,16 +231,16 @@ The review found **2 High, 13 Medium and 22 Low**; two of them (M3, M13) were al
 ## 5. What looks good
 
 - **Analytics:** a literal allow-list for names, keys and values; refusals never repeat a value; error codes held above 255 so no fault slot passes; no device properties, no client timestamp, `$geoip_disable`; an erasure id dropped only on a 2xx.
-- **Fleet:** Oblivious HTTP per RFC 9458, padded, with the response secret used once and wiped; the warranty gates, the warranty-owner store and the enrolment gate never reference `ConsentStore` or `ResearchAnalyticsGate`; no helmet named means closed.
+- **Fleet:** Oblivious HTTP per [RFC 9458](GLOSSARY.md#rfc-9458), padded, with the response secret used once and wiped; the warranty gates, the warranty-owner store and the enrolment gate never reference `ConsentStore` or `ResearchAnalyticsGate`; no helmet named means closed.
 - **Consent:** `admit()` checks signature, floors, expiry, barred elements, record readability, withdrawal, L1 and L2/L3 in order; the complement is computed; suppression is the device's rule; withdrawal marks are the store's to write; the contact channel is typed and erased with L1.
 - **Session history:** day only, whole minutes, one decimal place, retention chosen by the person.
-- **Storage:** AES-256-GCM with the name as associated data; the Argon2id floor enforced on open; a key of its own per archive file; a bundle epoch; SPAKE2 pairing with per-direction keys; key handles in the core and a wiping allocator.
-- **Cloud:** PKCE with `state` checked before anything else; app-folder scopes for Drive, OneDrive and Dropbox; a credential vault that refuses an unsealed store; SigV4 in Rust.
+- **Storage:** AES-256-GCM with the name as associated data; the Argon2id floor enforced on open; a key of its own per archive file; a bundle epoch; [SPAKE2](GLOSSARY.md#spake2) pairing with per-direction keys; key handles in the core and a wiping allocator.
+- **Cloud:** PKCE with `state` checked before anything else; app-folder scopes for Drive, OneDrive and Dropbox; a credential vault that refuses an unsealed store; SigV4 in [Rust](GLOSSARY.md#rust).
 - **Bluetooth:** only error kinds are printed; a refused write is an event.
 
 ## 6. Disposition
 
-The findings that no open item held are raised in `docs/status/pending-decisions.md` as `OI-PRIV-62` to `OI-PRIV-66`. The others are added, dated and cited to this document, to the open item that already holds their subject.
+The findings that no [open item](GLOSSARY.md#open-item) held are raised in `docs/status/pending-decisions.md` as `OI-PRIV-62` to `OI-PRIV-66`. The others are added, dated and cited to this document, to the open item that already holds their subject.
 
 | Finding | Disposition |
 |---------|-------------|
@@ -290,3 +290,7 @@ About fifteen further Low items are in §3.3.
 | 4 | 2026-12-01 | NeurOne Software Engineering | **M7 fixed in part: the eye-state log and the closed-loop adaptation events join the app's research refusal set; per-zone PBM dose and session-timestamp sequences remain for the ruling (`OI-CONSENT-07` (a)).** |
 | 5 | 2026-12-01 | NeurOne Software Engineering | **§3.3 L17 ruled and fixed: a user's clear leaves the warranty owner's records (`OI-PRIV-63` (3)).** |
 | 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 7 | 2026-12-11 | NeurOne Software Engineering | **Findings L1 to L5 marked fixed on 2026-12-11 (L4 in part), each with the requirement its fix answers (`OI-PRIV-15` (vi) to (x)).** |
+| 8 | 2026-12-11 | NeurOne Software Engineering | **§3.3: findings L7, L8 and L9 are marked fixed (`OI-PRIV-05` (f) and (g); `OI-ANALYTICS-01` (6)).** |
+| 9 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 10 | 2026-12-15 | NeurOne Software Engineering | **Finding L2 notes the narrower Azure sign-in and what it leaves, and L4 is fixed in full: the Android and iOS transports send `https` only (`OI-PRIV-15` (vii), (ix)).** |

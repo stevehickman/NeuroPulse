@@ -446,7 +446,7 @@ describe('parameter block sizes match the firmware structs', () => {
     pbm_transcranial:   { size: 7,  slot: null, params: { zones: 'named', zoneRefs: ['All'], wavelength: '808nm', irradianceMWcm2: 202, frequencyHz: 40, dutyCyclePercent: 25 } },
     pbm_intranasal:     { size: 5,  slot: 9,    params: { wavelength: '660nm', irradianceMWcm2: 60, frequencyHz: 10, dutyCyclePercent: 25 } },
     eeg_neurofeedback:  { size: 5,  slot: 5,    params: { channels: 'all', band: 'alpha', closedLoopEnabled: false } },
-    bes_tacs:           { size: 7,  slot: 17,   params: { frequencyHz: 10, intensityMilliamps: 0.8, waveform: 'sinusoidal' } },
+    bes_tacs:           { size: 8,  slot: 17,   params: { frequencyHz: 10, intensityMilliamps: 0.8, waveform: 'sinusoidal' } },
     tdcs:               { size: 8,  slot: 18,   params: { intensityMilliamps: 1.5, electrodePairs: [['F3', 'F4']], rampSeconds: 30 } },
     vns_hrv:            { size: 14, slot: 8,    params: { frequencyHz: 20, intensityMilliamps: 1, hrvProtocol: 'standalone' } },
     audio_entrainment:  { size: 20, slot: 6,    params: { carrierHz: 200, binauralBeatsHz: 10, volumeDb: 65, boneConductionPacer: false, eegAdaptive: false } },

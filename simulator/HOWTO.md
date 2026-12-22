@@ -1078,7 +1078,7 @@ An accessory is drawn **only while it is in use**. Where it is drawn depends on 
 | Audio cups | mount to the headset arms (`NP-HW-AUDIO-001`) | **on the helmet** |
 | TMS coil | the helmet's coil site | **on the helmet** |
 | Mastoid haptic pad | on the headset | **on the helmet** |
-| tDCS / tACS electrodes | the 10-20 sites (pair 0 = F3-F4, 1 = P3-P4, 2 = Fz-Pz) | **on the helmet**, at the sites of the pairs in use: tDCS steady (anode amber, cathode blue), BES / tACS pulsing cyan |
+| tDCS / tACS electrodes | the 19 10-20 sites of the helmet's tES site list (`TES_SITES`, `hardware/profiles/hw-v1.json`); a pair of pads is placed at two sites, and a command names them by site code | **on the helmet**, at the sites of the pairs in use: tDCS steady (anode amber, cathode blue), BES / tACS pulsing cyan |
 | Auricular VNS clip | worn on the ear, cable to the hub accessory port | **its own window** |
 | Intranasal Y-probe | cable to the hub accessory port | **its own window** |
 | Cervical VNS pads | neck-worn, 4-conductor cable to the hub accessory port | **its own window** |

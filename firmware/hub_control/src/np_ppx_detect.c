@@ -184,7 +184,7 @@ void np_ppx_feed(const float *uv, uint16_t n_samples, uint8_t n_ch)
 }
 
 /* memset_explicit() is C23; the firmware is built -std=c11.  A volatile function pointer the compiler cannot prove dead keeps
- * the clear (firmware/uhdr_key, firmware/anon). */
+ * the clear (firmware/uhdr_key). */
 static void *(*const volatile np_ppx_memset_fn)(void *, int, size_t) = memset;
 
 void np_ppx_wipe_signal(void)

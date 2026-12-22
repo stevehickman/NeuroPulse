@@ -7,6 +7,8 @@ import life.neurone.core.protocol.BleTransfer
 import life.neurone.shared.ble.AdapterState
 import life.neurone.shared.ble.BleCentral
 import life.neurone.shared.ble.BleCentralListener
+import life.neurone.shared.ble.onReadResult
+import life.neurone.shared.ble.onWriteResult
 import platform.CoreBluetooth.CBCentralManager
 import platform.CoreBluetooth.CBCentralManagerDelegateProtocol
 import platform.CoreBluetooth.CBCharacteristic
@@ -18,6 +20,7 @@ import platform.CoreBluetooth.CBPeripheral
 import platform.CoreBluetooth.CBPeripheralDelegateProtocol
 import platform.CoreBluetooth.CBService
 import platform.CoreBluetooth.CBUUID
+import platform.Foundation.NSData
 import platform.Foundation.NSError
 import platform.Foundation.NSNumber
 import platform.darwin.NSObject
@@ -156,21 +159,39 @@ private class HubDelegate(private val owner: IosBleCentral) : NSObject(), CBCent
 
     @ObjCSignatureOverride
     override fun peripheral(peripheral: CBPeripheral, didUpdateValueForCharacteristic: CBCharacteristic, error: NSError?) {
-        val uuid = UUID.fromString(didUpdateValueForCharacteristic.UUID.UUIDString)
-        // A refused read (an encrypted-only characteristic on an unpaired link) is reported as a failure and never as a value:
-        // `value` still holds the last one, and passing it on would open the upload gate (OI-PRIV-17). The error's text is not kept.
-        if (error != null) {
-            owner.listener?.onCharacteristicReadFailed(uuid)
-            return
-        }
-        val data = didUpdateValueForCharacteristic.value ?: return
-        // A read and a notification arrive here alike, and the manager treats them alike.
-        owner.listener?.onCharacteristicChanged(uuid, data.toByteArray())
+        val c = didUpdateValueForCharacteristic
+        owner.listener?.onCoreBluetoothValue(c.UUID, c.value, c.isNotifying, error)
     }
 
     @ObjCSignatureOverride
     override fun peripheral(peripheral: CBPeripheral, didWriteValueForCharacteristic: CBCharacteristic, error: NSError?) {
-        // A write with response is answered once: an error is a refused write (OI-PRIV-17). Only the characteristic is reported.
-        if (error != null) owner.listener?.onCharacteristicWriteFailed(UUID.fromString(didWriteValueForCharacteristic.UUID.UUIDString))
+        owner.listener?.onCoreBluetoothWrite(didWriteValueForCharacteristic.UUID, error)
     }
+}
+
+// What the delegate does with CoreBluetooth's answer to a read or a write, apart from the delegate so the iOS tests can run it on
+// the platform's own types without a radio (OI-PRIV-17); a CBPeripheral cannot be made in a test. Both go through BleLinkResults,
+// where the rule every central shares is written once.
+
+/**
+ * The answer to a read, or a notification: CoreBluetooth delivers both through `didUpdateValueForCharacteristic`. An error is a
+ * refused read (an encrypted-only characteristic on an unpaired link), reported as a failure and never as a value: `value` still
+ * holds the last one, and passing it on would open the upload gate. The error's text is not kept. [notifying] is the
+ * characteristic's `isNotifying`. A value on a characteristic the app has not subscribed to can only answer a read, so it is
+ * reported as a read, which is what clears the pairing notice once the serial reads (`REQ-SW03-15`); on a subscribed one a read
+ * and a notification cannot be told apart, and the value is reported as a change, which the manager treats alike.
+ */
+internal fun BleCentralListener.onCoreBluetoothValue(uuid: CBUUID, value: NSData?, notifying: Boolean, error: NSError?) {
+    val id = UUID.fromString(uuid.UUIDString)
+    when {
+        error != null -> onReadResult(id, ByteArray(0), succeeded = false)
+        value == null -> Unit
+        notifying -> onCharacteristicChanged(id, value.toByteArray())
+        else -> onReadResult(id, value.toByteArray(), succeeded = true)
+    }
+}
+
+/** The answer to a write with response, given once: an error is a refused write. Only the characteristic is reported. */
+internal fun BleCentralListener.onCoreBluetoothWrite(uuid: CBUUID, error: NSError?) {
+    onWriteResult(UUID.fromString(uuid.UUIDString), succeeded = error == null)
 }

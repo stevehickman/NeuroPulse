@@ -56,8 +56,9 @@ class TreatmentConsentStore(
         /**
          * The version of the consent wording (`NP-IFU-001` IFU-34 to IFU-49, the `TREATMENT_CONSENT_*` locale keys). Raise it in the
          * change that alters what the screen says about any modality; every consent given to the old wording then asks again.
+         * 2: IFU-49, the vibrotactile pad, names its vestibular hazard (`RISK-VIBPAD-01`) in place of "no issues recorded yet".
          */
-        const val WORDING_VERSION = 1
+        const val WORDING_VERSION = 2
     }
 
     /** What the person decided. [modalities] holds `.npps` tokens; [all] covers every modality, those added later included. */
@@ -176,6 +177,17 @@ class TreatmentConsentStore(
     }
 
     private fun notifyChanged() = listeners.toList().forEach { it() }
+
+    /**
+     * Another profile was opened, or none (`REQ-SW03-47` (a), (b)): the newly open person's own decision is read, so one person's consent
+     * never lets another's protocol run, and with no profile open nothing reads as consented. Does nothing while locked.
+     */
+    fun personChanged() {
+        if (lock != null && !lock.isUnlocked) return
+        current = null
+        load()
+        notifyChanged()
+    }
 
     private fun writable(): Boolean = loaded && (lock == null || lock.isUnlocked)
 

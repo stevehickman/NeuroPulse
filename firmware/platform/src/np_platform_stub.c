@@ -57,12 +57,11 @@
  * checks them.  No split is stated here: NP_SW02_PLATFORM_SYMBOL_COUNT is the
  * one count, and the census asserts it (this line read "65" and "34" while the
  * constant was 101). */
-#include "np_anon_scratch.h"     /* np_anon_hal_*          (4) */
 #include "np_cvns_reenable.h"    /* np_cvns_hal_impedance_ (2) */
 #include "np_cvns_fault_summary.h" /* np_cvfs_hal_load/_save (2) */
 #include "np_gatt_server.h"      /* np_gatt_hal_*          (2) */
 #include "np_factory_reset.h"    /* np_factory_reset_hal_* (1) */
-#include "np_log_backend.h"      /* np_log_hal_part_*      (3) */
+#include "np_log_backend.h"      /* np_log_hal_part_*, np_log_hal_count_* */
 #include "np_pbm_hal.h"          /* np_pbm_hal_*          (18) */
 #include "np_safety_spi.h"       /* np_safety_hal_spi_*    (1) */
 #include "np_uhdr_key.h"         /* np_uhdr_hal_*         (10) */
@@ -415,56 +414,61 @@ void np_mod_eeg_hal_self_calibrate(void)
  * BES / tACS + tDCS drive
  * ──────────────────────────────────────────────────────────────────────────*/
 
-np_hub_status_t np_mod_stim_hal_dac_set(uint8_t pair, uint8_t waveform,
+np_hub_status_t np_mod_stim_hal_dac_set(uint8_t site_a, uint8_t site_b, uint8_t waveform,
                                         uint16_t freq_mhz, uint16_t amp_ua)
 {
-    (void)pair;
+    (void)site_a;
+    (void)site_b;
     (void)waveform;
     (void)freq_mhz;
     (void)amp_ua;
     NP_PLATFORM_TRAP();
 }
 
-np_hub_status_t np_mod_stim_hal_dac_stop(uint8_t pair)
+np_hub_status_t np_mod_stim_hal_dac_stop(uint8_t site_a, uint8_t site_b)
 {
-    (void)pair;
+    (void)site_a;
+    (void)site_b;
     NP_PLATFORM_TRAP();
 }
 
-np_hub_status_t np_mod_stim_hal_dc_set(uint8_t pair, uint16_t current_ua,
-                                       uint8_t polarity)
+np_hub_status_t np_mod_stim_hal_dc_set(uint8_t anode_site, uint8_t cathode_site,
+                                       uint16_t current_ua)
 {
-    (void)pair;
+    (void)anode_site;
+    (void)cathode_site;
     (void)current_ua;
-    (void)polarity;
     NP_PLATFORM_TRAP();
 }
 
-np_hub_status_t np_mod_stim_hal_dc_ramp(uint8_t pair, uint16_t target_ua,
-                                        uint8_t polarity, uint16_t ramp_s)
+np_hub_status_t np_mod_stim_hal_dc_ramp(uint8_t anode_site, uint8_t cathode_site,
+                                        uint16_t target_ua, uint16_t ramp_s)
 {
-    (void)pair;
+    (void)anode_site;
+    (void)cathode_site;
     (void)target_ua;
-    (void)polarity;
     (void)ramp_s;
     NP_PLATFORM_TRAP();
 }
 
-float np_mod_stim_hal_read_impedance(uint8_t pair)
+float np_mod_stim_hal_read_impedance(uint8_t site_a, uint8_t site_b)
 {
-    (void)pair;
+    (void)site_a;
+    (void)site_b;
     NP_PLATFORM_TRAP();
 }
 
-float np_mod_stim_hal_read_current(uint8_t pair)
+float np_mod_stim_hal_read_current(uint8_t site_a, uint8_t site_b)
 {
-    (void)pair;
+    (void)site_a;
+    (void)site_b;
     NP_PLATFORM_TRAP();
 }
 
-uint32_t np_mod_stim_hal_read_charge(uint8_t pair)
+uint32_t np_mod_stim_hal_read_charge(uint8_t site_a, uint8_t site_b)
 {
-    (void)pair;
+    (void)site_a;
+    (void)site_b;
     NP_PLATFORM_TRAP();
 }
 
@@ -715,52 +719,6 @@ np_accel_status_t np_config_write_accel_state(const np_accel_shdr_state_t *state
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
- * Research anonymisation Scratch (OI-ANON-AES-01..05) — np_anon_scratch.h
- * ──────────────────────────────────────────────────────────────────────────*/
-
-
-np_anon_status_t np_anon_hal_aes_ctr_crypt(const uint8_t *key,
-                                           const uint8_t *nonce,
-                                           uint32_t block_offset,
-                                           const uint8_t *in,
-                                           uint8_t *out,
-                                           size_t len)
-{
-    (void)key;
-    (void)nonce;
-    (void)block_offset;
-    (void)in;
-    (void)out;
-    (void)len;
-    NP_PLATFORM_TRAP();
-}
-
-np_anon_status_t np_anon_hal_emmc_write_scratch(uint32_t block_offset,
-                                                const uint8_t *data,
-                                                size_t len)
-{
-    (void)block_offset;
-    (void)data;
-    (void)len;
-    NP_PLATFORM_TRAP();
-}
-
-np_anon_status_t np_anon_hal_emmc_read_scratch(uint32_t block_offset,
-                                               uint8_t *data,
-                                               size_t len)
-{
-    (void)block_offset;
-    (void)data;
-    (void)len;
-    NP_PLATFORM_TRAP();
-}
-
-np_anon_status_t np_anon_hal_emmc_sanitize_scratch(void)
-{
-    NP_PLATFORM_TRAP();
-}
-
-/* ────────────────────────────────────────────────────────────────────────────
  * Cervical VNS re-enable impedance (OI-CVNS-HUB-02) — np_cvns_reenable.h
  * ──────────────────────────────────────────────────────────────────────────*/
 
@@ -846,10 +804,10 @@ np_reset_status_t np_factory_reset_hal_write_config_defaults(
  * Session-log partition backing (OI-LOG-05..07) — np_log_backend.h
  * ──────────────────────────────────────────────────────────────────────────*/
 
-np_hub_status_t np_log_hal_part_open(np_log_part_t part, uint64_t segment)
+np_hub_status_t np_log_hal_part_open(np_log_part_t part, const uint8_t *uhdr_session_id)
 {
     (void)part;
-    (void)segment;
+    (void)uhdr_session_id;
     NP_PLATFORM_TRAP();
 }
 
@@ -871,6 +829,22 @@ np_hub_status_t np_log_hal_part_append(np_log_part_t part,
 np_hub_status_t np_log_hal_part_sync(np_log_part_t part)
 {
     (void)part;
+    NP_PLATFORM_TRAP();
+}
+
+/* REQ-FWHUB-123: the session count's copy beside the SHDR log.  The board's
+ * file layer does not exist yet (OI-LOG-05..07), so these trap as the rest of
+ * it does.  A boot whose check refused SHDR never reaches them:
+ * np_log_backend_count_load() refuses first. */
+np_hub_status_t np_log_hal_count_write(const uint8_t buf[NP_LOG_COUNT_COPY_LEN])
+{
+    (void)buf;
+    NP_PLATFORM_TRAP();
+}
+
+np_hub_status_t np_log_hal_count_read(uint8_t buf[NP_LOG_COUNT_COPY_LEN])
+{
+    (void)buf;
     NP_PLATFORM_TRAP();
 }
 

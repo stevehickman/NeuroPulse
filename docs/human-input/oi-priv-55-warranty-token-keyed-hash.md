@@ -1,10 +1,10 @@
 # Question for the principal: OI-PRIV-55, the raw warranty token in both databases
 
-**Status:** ANSWERED 2026-11-29 by the principal (§9). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-29 by [the principal](../GLOSSARY.md#the-principal) (§9). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1113](https://github.com/stevehickman/NeuroPulse/issues/1113), a sub-issue of [#961](https://github.com/stevehickman/NeuroPulse/issues/961) (`OI-PRIV-33`), because option D is the same hub change as that brief's option B (§6).
 
-**From:** NeurOne Software Engineering (`OI-PRIV-55` in `docs/status/pending-decisions.md`; `docs/np_priv_analysis_005.md` F5)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-PRIV-55` in `docs/status/pending-decisions.md`; `docs/np_priv_analysis_005.md` F5)
 
 **To:** the principal (the Privacy Lead as second reader; Quality or Regulatory for Q2; Firmware and Infrastructure for the costs)
 
@@ -12,11 +12,11 @@
 
 ## 1. The question
 
-The warranty registry holds each owner's name, email and address beside the helmet's 256-bit warranty token
-(`ci/warranty/warranty_registration_schema.sql`). The fleet database (System Health Data Record, SHDR) is keyed on the same
+The warranty registry holds each owner's name, email and address beside the helmet's 256-bit [warranty token](../GLOSSARY.md#warranty-token)
+(`ci/warranty/warranty_registration_schema.sql`). The [fleet database](../GLOSSARY.md#fleet-database) ([System Health Data Record](../GLOSSARY.md#shdr), SHDR) is keyed on the same
 raw token in every table (`ci/shdr/shdr_fleet_schema.sql`, `devices.warranty_token` and the 22 tables that reference it). So
 anyone who can read both runs one equality join and has SHDR linked to a person, which is what `CLAUDE.md` §5.1 says SHDR
-never is. Three things stand in the way: separate cloud projects with no shared IAM role, a code-review checklist line, and a
+never is. Three things stand in the way: separate cloud projects with no shared [IAM](../GLOSSARY.md#iam) role, a code-review checklist line, and a
 static check of the two DDL files (`ci/test_warranty_nojoin.py`, `OI-EMMC2-06`). That is the documented design
 (`NP-FW-EMMC-002` §A.4 (3): "joining them is prohibited in production"). So this is a decision, not a defect.
 
@@ -26,7 +26,7 @@ to link the two?**
 - **Q1.** Which option in §5 (A to E)?
 - **Q2.** Must NeurOne be able to find the owner of a given fleet record, or a given owner's fleet record, **without the
   owner taking part** (no helmet in hand, no app attaching anything)? §4 lists every purpose found in the documents. This
-  is the question that decides between D and B or E. Quality or Regulatory should answer it for T2 (FDA correction and
+  is the question that decides between D and B or E. Quality or Regulatory should answer it for [T2](../GLOSSARY.md#t2) ([FDA](../GLOSSARY.md#fda) correction and
   removal, complaint handling).
 - **Q3.** `NP-FW-EMMC-002` §A.5 (2) promises "a CI test [that] attempts a cross-database join and confirms it fails with an
   authorisation error". No such test exists. `ci/test_warranty_nojoin.py` reads the two DDL files and connects to nothing.
@@ -37,21 +37,21 @@ to link the two?**
 
 | # | Place | What holds or sees the raw token | Source |
 |---|-------|----------------------------------|--------|
-| 1 | Hub, Config partition | Made by the TRNG on the first read of GATT 0x0010, stored replicated (`wtoken.rec`). Only a factory reset replaces it | `NP-FW-EMMC-002` §A.2, §A.3; `firmware/hub_control/src/np_warranty_token.c` |
+| 1 | Hub, Config partition | Made by the [TRNG](../GLOSSARY.md#trng) on the first read of [GATT](../GLOSSARY.md#gatt) 0x0010, stored replicated (`wtoken.rec`). Only a factory reset replaces it | `NP-FW-EMMC-002` §A.2, §A.3; `firmware/hub_control/src/np_warranty_token.c` |
 | 2 | Hub, GATT `WARRANTY_TOKEN` 0x0010 | Served to **any** paired phone on an encrypted link. Who it should go to is undecided | `OI-PRIV-33` (NP-PRIV-ANALYSIS-004), brief `oi-priv-33-warranty-token-release.md` |
 | 3 | App | Kept sealed per helmet, only for a helmet whose warranty consent is open on that install (`REQ-SHDR-08` (e)). Until the hub token ships, an **interim** token the app made for that helmet takes its place (`REQ-SHDR-05`). The interim token is never registered, so SHDR rows under it already join to no one | `common/core/.../analytics/FleetUploader.kt`, `FleetConfig.kt` (`X-NP-Device-Token`) |
-| 4 | Upload, phone to relay | Sealed inside Oblivious HTTP. The relay sees ciphertext and the phone's address | `REQ-SHDR-07` (b); `infra/fleet/relay/Caddyfile` |
-| 5 | Gateway | Opens the message and holds the token in memory. Forwards it as `X-NP-Device-Token` to the ingest **over plain HTTP** on the internal network | `infra/fleet/gateway/src/lib.rs` `forward()`, `FORWARDED_HEADERS`; `OI-PRIV-49` |
+| 4 | Upload, phone to relay | Sealed inside [Oblivious HTTP](../GLOSSARY.md#ohttp). The relay sees ciphertext and the phone's address | `REQ-SHDR-07` (b); `infra/fleet/relay/Caddyfile` |
+| 5 | Gateway | Opens the message and holds the token in memory. Forwards it as `X-NP-Device-Token` to the ingest **over plain [HTTP](../GLOSSARY.md#http)** on the internal network | `infra/fleet/gateway/src/lib.rs` `forward()`, `FORWARDED_HEADERS`; `OI-PRIV-49` |
 | 6 | Ingest edge | Receives it, logs no request header (`REQ-SHDR-06` (a)), passes it to the ingest service. The deployed edge is not in the repository | `infra/fleet/Caddyfile`; `OI-FLEET-01` (e) |
 | 7 | Ingest service, fleet database | Writes it as the primary key of `devices` and as a column of every other table. **The service does not authenticate it.** Any 64-hex value is accepted, and the gateway key ships in every app | `ci/shdr/shdr_fleet_schema.sql`; `oi-priv-33-warranty-token-release.md` §2.2 |
-| 8 | Registration API, warranty registry | The app sends the token. The registry stores it `UNIQUE` beside name, email, address and serial. **No registration API or flow exists yet** | `NP-FW-EMMC-002` §A.4; `OI-PRIV-20` (3); `OI-PRIV-54` |
+| 8 | Registration [API](../GLOSSARY.md#api), warranty registry | The app sends the token. The registry stores it `UNIQUE` beside name, email, address and serial. **No registration API or flow exists yet** | `NP-FW-EMMC-002` §A.4; `OI-PRIV-20` (3); `OI-PRIV-54` |
 | 9 | Warranty claims | `warranty_claims.warranty_token` references the registration | `ci/warranty/warranty_registration_schema.sql` |
 | 10 | Complaint records (PMS) | "device identification (warranty token …)" is a field of every complaint record. **This is a third store holding the raw token**, and F5 did not list it | `NP-PMS-001` §3.2 |
 | 11 | Factory reset or transfer | R-9 mints a new token. §A.6 says the old token's SHDR record is "archived … and flagged `device_transferred: true`". **Nothing sets that flag.** The fleet never learns that a token retired, and it could learn that only by linking the old token to the new one, which is the link the reset exists to break | `NP-FW-EMMC-002` §A.6, §B.3; `devices.device_transferred` |
 | 12 | Service network | No tier's workflow (`docs/reference/service-network.md` §8.1) looks a device up in the fleet. A Tier B or Depot unit in hand can be read over GATT, so it gives the raw token | §8.1; row 2 |
 
 **What no option here changes:** the module-UID self-join inside SHDR (`OI-EMMC2-08`). After a reset, or across a clinic's
-helmets, the same about 80 module UIDs re-link two fleet pseudonyms to each other. That links devices to devices, not to
+helmets, the same about 80 module [UIDs](../GLOSSARY.md#uid) re-link two fleet pseudonyms to each other. That links devices to devices, not to
 people, and it is independent of how the token is stored. One join this brief adds to that class: **a warranty claim with
 a returned tile** gives the depot the claimant's name and the tile's UID, and the UID finds the fleet rows with no token at
 all. Only the `OI-EMMC2-08` alternative (`module_ref = HMAC(device-local key, uid)`) closes that.
@@ -60,7 +60,7 @@ all. Only the `OI-EMMC2-08` alternative (`module_ref = HMAC(device-local key, ui
 
 | | Threat | A (today) | B, C2, E | D |
 |---|--------|:-:|:-:|:-:|
-| T1 | A copy of both databases (a breach of both, two backups, a careless export to an analyst) | **Joins** | Needs a key as well | Cannot join |
+| [T1](../GLOSSARY.md#t1) | A copy of both databases (a breach of both, two backups, a careless export to an analyst) | **Joins** | Needs a key as well | Cannot join |
 | T2 | An insider granted read on both projects | **Joins**, unlogged unless read auditing is added | Needs the key's service as well, one logged call per device | Cannot join |
 | T3 | NeurOne as an organisation, or a legal demand made to NeurOne | Joins | Joins, but only through the logged service | Can link only devices whose owner takes part, or whose helmet NeurOne has in hand |
 | T4 | Someone holding the helmet, or a phone paired with it | Has the token | Has the token | Can read both values from the hub until `OI-PRIV-33` A is built. That links one device, not the fleet |
@@ -73,12 +73,12 @@ all. Only the `OI-EMMC2-08` alternative (`module_ref = HMAC(device-local key, ui
 | Complaint investigation that uses fleet history | Owner → fleet | Yes. The complaint comes from the owner, and their app holds the helmet's fleet value | `NP-PMS-001` §3.1, §3.2 |
 | Warranty claim. **Whether fleet data may be used to judge a claim is stated nowhere.** For example, a `drop_detected` used to refuse a claim would turn SHDR against its owner | Owner → fleet | Yes, if it is allowed at all | Not found; part of Q2 |
 | Returned unit (Tier B, Depot) | Unit → fleet | The unit is in hand | Row 12 |
-| Field safety corrective action (FSCA) | Fleet → owners | Not if an individual must be reached. A cohort (model, hardware revision, module lot) can be told through the registry's own `device_model` and `serial_number`, by email, and through the app on every affected helmet | `NP-PMS-001` §5 step 3 |
+| [Field safety corrective action](../GLOSSARY.md#fsca) (FSCA) | Fleet → owners | Not if an individual must be reached. A cohort (model, hardware revision, module lot) can be told through the registry's own `device_model` and `serial_number`, by email, and through the app on every affected helmet | `NP-PMS-001` §5 step 3 |
 | Per-device predictive-maintenance results (§5.2 Phase 3 "personalisation") | Fleet → device | Yes. It is addressed to the device's fleet value, never to a person | `docs/reference/data-architecture-detail.md` §5.2 |
 | Setting `device_transferred` at a reset | Old token → retired | Yes. The owner's app holds the old value when the owner starts the reset (`OI-PRIV-27`) | Row 11 |
 
 Only the FSCA, and only if an individual owner must be reached from a fleet signal, needs NeurOne to link without the
-owner. **[assumed]** T1 is wellness-exempt. **[not checked]** Whether a T2 recall or correction under 21 CFR 806 needs
+owner. **[assumed]** T1 is wellness-exempt. **[not checked]** Whether a T2 recall or correction under [21 CFR 806](../GLOSSARY.md#21-cfr-part-806) needs
 per-owner reach beyond a registry cohort. If it does, the answer to Q2 is yes for T2.
 
 ## 5. Options
@@ -102,8 +102,8 @@ nothing in a copy of the data.
 
 ### 5.2 B: keyed hash at the gateway with a lookup service
 
-**Where the hash is made.** At the gateway, not the ingest edge. The gateway is NeurOne's own Rust
-(`infra/fleet/gateway`, `CLAUDE.md` §22) and already holds the token alone (§2 row 5). Caddy cannot compute an HMAC without
+**Where the hash is made.** At the gateway, not the ingest edge. The gateway is NeurOne's own [Rust](../GLOSSARY.md#rust)
+(`infra/fleet/gateway`, `CLAUDE.md` §22) and already holds the token alone (§2 row 5). Caddy cannot compute an [HMAC](../GLOSSARY.md#hmac) without
 a plugin. The gateway would replace `X-NP-Device-Token` with the reference before `forward()`, so neither the ingest, nor
 its logs, nor the plain-HTTP hop of `OI-PRIV-49` ever carries `t`. That hop would still carry records (`OI-PRIV-49` stays
 open), but they would be keyed by a value the registry does not hold.
@@ -178,7 +178,7 @@ helmet (T4). That links one device, not the fleet.
 
 ### 5.5 E: D plus an escrow
 
-At registration the app also sends `seal(f)`, HPKE to the lookup service's public key, through the same shared-core sealing
+At registration the app also sends `seal(f)`, [HPKE](../GLOSSARY.md#hpke) to the lookup service's public key, through the same shared-core sealing
 the fleet upload uses (`common/npps-core` `ohttp.rs` builds on HPKE). The registry stores `r` and `seal(f)` and can open
 neither. The lookup service opens one registration's `seal(f)` for a case, logged as in B. An FSCA that must reach
 individuals opens many: break-glass. **Its advantage over B:** the key is used only for lookups, not on every upload; the
@@ -236,8 +236,8 @@ If the answer is yes: E. B only if no firmware change can be made in time.**
 Given in the session that drafted this brief, after it was opened as PR #1114. Recorded in `NP-FW-EMMC-002` §A (the note
 before §A.6) and in the decisions log; `OI-PRIV-55` is closed.
 
-- **Q1: A.** Both databases keep the raw token. **Linking SHDR to the warranty owner is fine, and wanted:** NeurOne wants
-  to know whom to contact when the fleet predicts a warranty issue. The protected link is UHDR to the user, because health
+- **Q1: A.** Both databases keep the raw token. **Linking SHDR to the [warranty owner](../GLOSSARY.md#warranty-owner) is fine, and wanted:** NeurOne wants
+  to know whom to contact when the fleet predicts a warranty issue. The protected link is [UHDR](../GLOSSARY.md#uhdr) to the user, because health
   data is protected, and that link is untouched by this choice. The brief's §6 recommendation (D or E) assumed the opposite
   premise and is not taken.
 - **Q2: yes.** NeurOne may find the owner of a fleet record without the owner taking part, for warranty contact. This is

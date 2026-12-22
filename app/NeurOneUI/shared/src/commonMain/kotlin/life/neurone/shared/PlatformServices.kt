@@ -43,9 +43,10 @@ interface PlatformServices {
     val simulatedHub: Boolean get() = false
 
     /**
-     * Signs the session descriptor the hub will run (Ed25519 over its signed region, NP-FW-HUB-001 §4.4). The hub
-     * rejects an unsigned or corrupted protocol, so a host must supply one: the JDK's on the JVM targets, and the common
-     * `Ed25519ProtocolSigner` on iOS and the browser, where no synchronous platform signer exists.
+     * The signer of a run that cannot keep the installation's protocol-signing key: every run on a host with no [secretKeyStore] (the
+     * browser), and a run whose keystore cannot be used. Where the run's storage is sealed, the app signs with the installation's own
+     * key instead (`AppServices.protocolSigner`, `NP-FW-HUB-001` §7.3 item 1). Every host passes `Ed25519ProtocolSigner`, a key drawn
+     * once per process and never kept; the arithmetic is the Rust core's.
      */
     val protocolSigner: ProtocolSigner
 
@@ -83,11 +84,18 @@ interface PlatformServices {
 
     /**
      * An [HttpTransport][life.neurone.core.net.HttpTransport] that refuses any connection to [relayHost] whose leaf public key
-     * (SPKI SHA-256, `sha256/<base64>`) is not among [pins], for the SHDR fleet upload (`REQ-SHDR-04`, `REQ-SHDR-07`) and, with the
-     * firmware host's name and pins, for the firmware update (`DI-PERF-21`). Null where a
+     * (SPKI SHA-256, `sha256/<base64>`) is not among [pins], for the SHDR fleet upload (`REQ-SHDR-04`, `REQ-SHDR-07`). Null where a
      * host cannot pin (the browser) or has no fleet upload; the uploader is then not built.
      */
     fun fleetTransport(relayHost: String, pins: List<String>): life.neurone.core.net.HttpTransport? = null
+
+    /**
+     * The firmware this app release carries (`REQ-SW03-74`; the user's ruling B, 2026-12-10, `OI-OTA-01`): on Android and iOS, which
+     * are distributed through app stores, a [life.neurone.core.ota.BundledFirmwareSource] over the app's own bundle, so an update
+     * fetches nothing. Null on the desktop and in the browser, whose delivery is not settled; the update screen then says updates are
+     * unavailable, never "up to date".
+     */
+    val firmwareSource: life.neurone.core.ota.FirmwareUpdateProviding? get() = null
 
     /** Where the hub leaves the SHDR record to upload, or null on a host with no hub USB path. */
     val shdrStaging: life.neurone.core.analytics.ShdrStaging? get() = null
@@ -264,8 +272,19 @@ interface PlatformServices {
  * [label] names the place for the person, such as the folder; it is shown as given and is never a user's data.
  * [carriesRecordings] is whether the recordings in the UHDR folder may go beside the bundle: a cloud service keeps the bundle only,
  * because every object crosses the store's calls whole, in memory, and a recording is not small (SWR-MG-21).
+ * [id] names the place for the app from one run to the next: a chosen folder as the folder choice keeps it (`np.backup.folder`), else
+ * the label. The recordings a person deleted that a folder backup still holds are kept against it (`REQ-SW03-37` (b)).
+ * [showsWriteTimes] is whether the folder shows when each file was written, because the host cannot set a file's times there
+ * (Android's document-tree folders); the backup screen then says so (`REQ-SW03-29` (f), `OI-BACKUP-02`).
  */
-class MigrationPlace(val label: String, val store: ObjectStore, val route: RouteDescriptor, val carriesRecordings: Boolean = true)
+class MigrationPlace(
+    val label: String,
+    val store: ObjectStore,
+    val route: RouteDescriptor,
+    val carriesRecordings: Boolean = true,
+    val id: String = label,
+    val showsWriteTimes: Boolean = false,
+)
 
 /** The analytics backend until the production vendor is selected and its DPA executed (NP-PRIV-AUDIT-001 HIGH-1). */
 class NoOpAnalyticsBackend : AnalyticsBackend {

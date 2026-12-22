@@ -26,9 +26,11 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 
 pub const KEY_LEN: usize = 32;
-/// The plaintext of a staged upload is padded to a multiple of this many bytes, so the ciphertext's length says no
-/// more about the upload than the Oblivious HTTP relay already sees: the core pads every request to 1 KiB multiples
-/// (`NP-INFRA-001` §3.3b, `UC-097`). The figure is that one, not a new choice, and moves with it.
+/// The plaintext of a staged upload is padded to a multiple of this many bytes, the figure the core pads every Oblivious
+/// HTTP request to (`NP-INFRA-001` §3.3b, `UC-097`), not a new choice, and it moves with it. Every record the hub writes
+/// today is one bucket both there and here (`record::tests`), so a staged row's length says nothing the relay does not
+/// see. The staged text is JSON, longer than the record, so a record near a bucket's edge could stage to more buckets
+/// than it seals to.
 pub const PAD_TO: usize = 1024;
 
 /// As the gateway's `ask_with_secrets` (`infra/fleet/gateway/src/lib.rs`): the key goes to the core as bytes beside the

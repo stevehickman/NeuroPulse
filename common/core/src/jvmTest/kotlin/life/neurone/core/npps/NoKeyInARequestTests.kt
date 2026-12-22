@@ -183,6 +183,24 @@ class NoKeyInARequestTests {
         }) { uhdr -> listOf(hex(seed), hex(credentialSeed), hex(uhdr.k1), secret, token, hex(secret.encodeToByteArray())) }
     }
 
+    // @verifies REQ-SW03-73#b
+    @Test
+    fun theInstallationsSigningSeedAndTheDataKeyAreInNoRequestWhileTheKeyIsMadeKeptAndUsed() {
+        val dataKey = ByteArray(32) { (it * 11 + 5).toByte() }
+        val seed = ByteArray(32) { (it * 13 + 1).toByte() }
+        val secrets = InMemorySecretKeyStore().apply { store(dataKey) }
+        val host = InMemoryKeyValueStore()
+        val name = life.neurone.core.session.InstallationProtocolSigner.KEY
+        recording({
+            val sealing = EncryptedKeyValueStore(host, secrets, setOf(name), random)
+            val made = life.neurone.core.session.InstallationProtocolSigner(sealing, sealing, randomBytes = { seed.copyOf(it) })
+                .sign("a protocol".encodeToByteArray())
+            val nextRun = EncryptedKeyValueStore(host, secrets, setOf(name), random)
+            val kept = life.neurone.core.session.InstallationProtocolSigner(nextRun, nextRun).sign("a protocol".encodeToByteArray())
+            assertEquals(made.publicKeyFingerprint, kept.publicKeyFingerprint)
+        }) { listOf(hex(seed), hex(dataKey)) }
+    }
+
     // @verifies SWR-MG-32#g
     @Test
     fun anObliviousRequestsEntropyAndResponseSecretAreInNoRequestAndTheSecretIsGoneOnceTheAnswerIsOpenedOrGivenUp() {

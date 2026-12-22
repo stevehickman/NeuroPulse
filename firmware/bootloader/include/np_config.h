@@ -125,7 +125,15 @@
 
 /* ── SNVS Low Power General Purpose Register 0 ───────────────────────────── */
 /* Survives warm resets; holds boot bank flag and attempt counter.             */
+#ifdef NP_BOOT_SELECTOR_HOST_TEST
+/* Host tests of np_boot_selector.c (np_bootloader_boot_selector_tests): the */
+/* register is a RAM word the test defines, as np_factory_reset_config.h     */
+/* does for LPGPR1. The device build never sees this branch.                 */
+extern volatile uint32_t np_host_snvs_lpgpr0;
+#define NP_SNVS_LPGPR0          (np_host_snvs_lpgpr0)
+#else
 #define NP_SNVS_LPGPR0          (*(volatile uint32_t *)(NP_SNVS_BASE + 0x68U))
+#endif
 
 /* SNVS_LPGPR0 bit field layout:                                               */
 /*   [1:0]  BOOT_BANK      0=Bank A, 1=Bank B                                 */
@@ -154,14 +162,9 @@
 #define NP_SNVS_LPGPR1          (*(volatile uint32_t *)(NP_SNVS_BASE + 0x6CU))
 #define NP_SNVS_RESET_IN_PROGRESS  (1UL << 0U)
 
-/* ── SNVS_LPGPR2 — anonymization in-progress flag ────────────────────────── */
-/* Set while the research anonymization pipeline holds an encrypted extract in */
-/* the Scratch partition (NP-FW-EMMC-002 §D).  WARM-RESET ONLY, like LPGPR1.  */
-/* Power-loss recovery does not depend on it: zero_scratch_partition() erases */
-/* Scratch on EVERY boot (EMMC-SCR-01), and the per-run key was SRAM-only.    */
-/* The flag is redundant, not wrong (NP-FW-NVRAM-001 §3.4, OI-NVRAM-05).      */
-#define NP_SNVS_LPGPR2          (*(volatile uint32_t *)(NP_SNVS_BASE + 0x70U))
-#define NP_SNVS_ANON_IN_PROGRESS   (1UL << 0U)
+/* SNVS_LPGPR2 is unused.  It held the research anonymisation in-progress     */
+/* flag (NP-FW-EMMC-002 §D.6), removed with firmware/anon/ (NP-FW-ANON-001    */
+/* OI-ANON-07).                                                               */
 
 /* ── eMMC user-area partition map (512-byte LBA sectors) ─────────────────── */
 /* All offsets are from LBA 0 of the eMMC user area.                          */
@@ -204,7 +207,15 @@
 #define NP_IMAGE_MAGIC          0x4E504657UL    /* "NPFW"                      */
 #define NP_IMAGE_HEADER_SIZE    256U            /* Aligned to 256 bytes        */
 #define NP_FW_LOAD_ADDR         NP_OCRAM_BASE   /* OCRAM load target           */
-#define NP_FW_MAX_SIZE          (NP_BANK_SIZE_BYTES - NP_IMAGE_HEADER_SIZE)
+/* The image follows the header sector (sector 0) and may not reach the     */
+/* bank's last six sectors: the two copies of the bank's commit marker, the  */
+/* two copies of its trial-failed record and the two copies of its OTA       */
+/* record (np_bank_commit.h, NP_BANK_RESERVED_SECTORS; OI-NVRAM-32,          */
+/* REQ-SW02-24 (e), (h); OI-NVRAM-33, REQ-SW02-25 (a)). So at most           */
+/* NP_BANK_SIZE_LBA - 7 sectors.                                             */
+/* (It was NP_BANK_SIZE_BYTES - NP_IMAGE_HEADER_SIZE, which overran the bank  */
+/* by 256 bytes because the image starts at sector 1, not at byte 256.)       */
+#define NP_FW_MAX_SIZE          ((NP_BANK_SIZE_LBA - 7UL) * 512UL)
 
 /* ── Ed25519 public key (manufacturing root — provisioned at test) ────────── */
 /* 32-byte curve25519 public key embedded in bootloader at build time.        */

@@ -38,11 +38,27 @@ spec.loader.exec_module(rl)
 
 APPLICATION_USER = "posthog"
 # Every ClickHouse user a user file may define, and exactly the grants it may hold (NP-ANALYTICS-001 §7.6, §7.7).
+# The tables the erasure and the TTL reach, as a live stack at the pinned commit showed the app's events to land
+# (2026-12-15, OI-PRIV-56): the four event tables, and the tophog metrics, which keep the ID as a map key.
+ERASED = ("posthog.sharded_events", "posthog.sharded_events_json", "posthog.sharded_events_recent",
+          "posthog.sharded_events_json_recent", "posthog.sharded_tophog")
+ID_COLUMN = {"posthog.sharded_tophog": "key"}
 GRANTS = {
     # Since 2026-12-01 (OI-ANALYTICS-03 (5)) the relay reads through the narrow view, and holds no right on the table's columns.
-    "np_erase": {"GRANT ALTER DELETE ON posthog.sharded_events", "GRANT SELECT ON posthog.np_erase_present_sharded_events"},
+    # Since 2026-12-15 (OI-PRIV-56), on each of the five tables.
+    "np_erase": ({f"GRANT ALTER DELETE ON {t}" for t in ERASED}
+                 | {f"GRANT SELECT ON posthog.np_erase_present_{t.split('.')[1]}" for t in ERASED}),
+    # The TTL is set on the tables with none or a longer one, and only seen on those whose own TTL is already shorter (a
+    # bounded table: SHOW TABLES, so the user sees it in system.tables and nothing more).
     "np_retention": {"GRANT SELECT(database, name, create_table_query) ON system.tables",
                      "GRANT ALTER MODIFY TTL ON posthog.sharded_events",
+                     "GRANT ALTER MODIFY TTL ON posthog.sharded_events_json",
+                     "GRANT ALTER MODIFY TTL ON posthog.sharded_tophog",
+                     "GRANT ALTER MODIFY TTL ON posthog.ingestion_warnings_v2",
+                     "GRANT SHOW TABLES ON posthog.sharded_events_recent",
+                     "GRANT SHOW TABLES ON posthog.sharded_events_json_recent",
+                     "GRANT SHOW TABLES ON posthog.events_dead_letter_queue",
+                     "GRANT SHOW TABLES ON posthog.duplicate_events",
                      "GRANT ALTER MODIFY TTL ON posthog.sharded_query_log_archive_v3"},
     "np_readlog": {"GRANT SELECT(user, event_time_microseconds, tables, result_rows, normalized_query_hash, exception_code, "
                    "initial_address, query, type) ON system.query_log"},
@@ -52,7 +68,7 @@ GRANTS = {
         "GRANT CREATE USER, ALTER USER, DROP USER, SHOW USERS, CREATE ROLE, DROP ROLE, ROLE ADMIN ON *.*",
         "GRANT CREATE VIEW, DROP VIEW ON posthog.*",
         "GRANT SET DEFINER ON np_erase_definer",
-        "GRANT SELECT(distinct_id), INSERT ON posthog.sharded_events WITH GRANT OPTION",
+        *(f"GRANT SELECT({ID_COLUMN.get(t, 'distinct_id')}), INSERT ON {t} WITH GRANT OPTION" for t in ERASED),
         "GRANT OPTIMIZE ON posthog.sharded_events WITH GRANT OPTION",
         "GRANT SELECT ON system.tables WITH GRANT OPTION",
         "GRANT SELECT ON system.columns WITH GRANT OPTION",
@@ -66,6 +82,9 @@ GRANTS = {
 OPERATOR_ROLE_FILE = "np-operator-role.sql"
 OPERATOR_GRANTS = {
     "GRANT SELECT(distinct_id), INSERT ON posthog.sharded_events TO np_operator",
+    # Step 7 of NP-MAN-OPS-001 §4 counts the ID in every table the erasure reaches (OI-PRIV-56); the operator inserts only into
+    # the events table, and np_check's INSERT on the others comes straight from np_access_admin.
+    *(f"GRANT SELECT({ID_COLUMN.get(t, 'distinct_id')}) ON {t} TO np_operator" for t in ERASED[1:]),
     "GRANT OPTIMIZE ON posthog.sharded_events TO np_operator",
     "GRANT SELECT ON system.tables TO np_operator",
     "GRANT SELECT ON system.columns TO np_operator",
@@ -95,11 +114,23 @@ def operator_role_problems(sql: str, admin_grants: set) -> list:
         out.append(f"{OPERATOR_ROLE_FILE}: holds statements other than the role and its grants: {others}")
     if grants != OPERATOR_GRANTS:
         out.append(f"{OPERATOR_ROLE_FILE}: grants {sorted(grants)}, allowed exactly {sorted(OPERATOR_GRANTS)}")
-    held = {g.removesuffix(" WITH GRANT OPTION") for g in admin_grants if g.endswith(" WITH GRANT OPTION")}
+    held = set()
+    for g in admin_grants:
+        if g.endswith(" WITH GRANT OPTION"):
+            held |= privileges(g.removesuffix(" WITH GRANT OPTION"))
     for g in grants:
-        if g.removesuffix(" TO np_operator") not in held:
+        if not privileges(g.removesuffix(" TO np_operator")) <= held:
             out.append(f"{OPERATOR_ROLE_FILE}: np_access_admin does not hold '{g.removesuffix(' TO np_operator')}' with grant option")
     return out
+
+
+def privileges(grant: str) -> set:
+    """A grant as its single (privilege, object) pairs: 'GRANT SELECT(key), INSERT ON t' holds 'GRANT SELECT(key) ON t'. A column
+    list stays whole, so SELECT(a, b) covers neither SELECT(a) nor SELECT(a, c)."""
+    m = re.fullmatch(r"GRANT (.+) ON (\S+)", grant)
+    if not m:
+        return {(grant, "")}
+    return {(p.strip(), m.group(2)) for p in re.split(r",(?![^(]*\))", m.group(1))}
 # The routing the principal decided on 2026-11-24 (§7.7).
 IMMEDIATE = {"A1", "A2", "A4", "A8", "A9", "A11"}
 WEEK = {"A3", "A5", "A6", "A7", "A10"}

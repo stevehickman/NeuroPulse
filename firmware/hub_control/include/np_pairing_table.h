@@ -19,6 +19,8 @@
  *                re-pairing an app that presents the same key replaces its entry.
  *   ed25519_pub  the admin's Ed25519 signing public key, 32 bytes, sent inside the SPAKE2
  *                channel at pairing (§4.7.3).  It verifies the owner's factory-reset blob.
+ *                Never one of small order (np_crypto.h, np_ed25519_pubkey_is_small_order):
+ *                anyone can sign anything under such a key (REQ-FWHUB-94 (f)).
  *                All zero for a user, which signs no reset.
  *   proto_pub    the app's Ed25519 PROTOCOL-signing public key, 32 bytes, sent at pairing
  *                (NP-FW-HUB-001 §7.3; the principal, 2026-12-09, OI-FWHUB-48; built OI-FWHUB-49).
@@ -26,7 +28,7 @@
  *                protocol against these keys (np_protocol_verify_and_parse).  It is a separate
  *                key from the admin's reset key, so a key that signs protocols never signs a
  *                reset (the principal, 2026-12-09), and one key belongs to one app: a protocol
- *                key held by another entry is refused.
+ *                key held by another entry is refused.  Never one of small order, as above.
  *
  * ── The rules (§14 Q8) ───────────────────────────────────────────────────────
  *   - At most NP_PAIRING_CAPACITY entries; a full table refuses a new app.
@@ -35,7 +37,7 @@
  *   - Re-pairing an app replaces its entry, its role, its protocol key and, for the admin, its
  *     signing key, so a key that was replaced no longer matches (§4.7.3, §7.3).
  *   - Every entry holds a non-zero protocol key, distinct from the admin's reset key (whichever
- *     entry holds it) and from every other entry's protocol key (REQ-FWHUB-94 (f)).
+ *     entry holds it) and from every other entry's protocol key (REQ-FWHUB-94 (g)).
  *   - The admin may remove any entry; a user may remove only itself.
  *   - A physical reset clears all (np_pairing_clear_all(); which action calls it is not
  *     built, see NP-FW-HUB-001 §2.6).  A factory reset leaves no entry without a step of its
@@ -64,7 +66,7 @@
  *   [4..]    NP_PAIRING_CAPACITY slots of 97 bytes: role (1), x25519_pub (32),
  *            ed25519_pub (32), proto_pub (32).  Slots at and after `count` are all zero.
  * Version 1 (524 bytes, 65-byte slots with no protocol key) is refused like any unknown version,
- * leaving the table untrusted (REQ-FWHUB-94 (g)).  No device can hold one: no wire path has ever
+ * leaving the table untrusted (REQ-FWHUB-94 (h)).  No device can hold one: no wire path has ever
  * added an entry (pairing stage 2 is not built), so on a device the record was only ever absent.
  * The record holds public keys and roles: nothing about a person (CLAUDE.md §5.1), and no
  * secret, so it needs neither the UHDR partition nor zeroisation.
@@ -73,6 +75,8 @@
  * The table stores and compares public keys.  It hashes, signs, verifies and derives
  * nothing (CLAUDE.md §22 lists what cryptographic work is); the constant-time comparison
  * keeps the time of np_pairing_is_admin_signing_key() independent of where a key differs.
+ * Whether a signing key is of small order it asks np_crypto (np_ed25519_pubkey_is_small_order(),
+ * the list the safety MCU's and the protocol verifier use), and holds no list of its own.
  *
  * ── Concurrency ──────────────────────────────────────────────────────────────
  * Not reentrant.  Every call is made from one task: the one that runs the reset verifier
@@ -119,9 +123,10 @@ typedef struct {
 
 typedef enum {
     NP_PAIRING_OK = 0,
-    NP_PAIRING_ERR_INVALID_ARG,     /* NULL, an all-zero key, a role that is not user or admin,
-                                       a signing key for a user or none for the admin, or an
-                                       admin protocol key equal to its reset key */
+    NP_PAIRING_ERR_INVALID_ARG,     /* NULL, an all-zero X25519 key, a signing or protocol key of
+                                       small order (the all-zero key is one), a role that is not
+                                       user or admin, a signing key for a user or none for the
+                                       admin, or an admin protocol key equal to its reset key */
     NP_PAIRING_ERR_KEY_IN_USE,      /* the protocol key is another entry's (one key, one app), or is
                                        the admin's reset key, or a new admin reset key is an entry's
                                        protocol key (a protocol key never signs a reset) */
@@ -155,7 +160,8 @@ bool np_pairing_trusted(void);
 /*
  * The factory-reset verifier's check (NP-FW-HUB-001 §4.7.4 step 4): is `key` the Ed25519
  * signing key in the admin entry?  False when the table is untrusted, no admin is paired,
- * `key` is NULL, or `key` is all zero.  The comparison has no early exit.
+ * `key` is NULL, or `key` is of small order (the all-zero key among them; the table never
+ * holds one, REQ-FWHUB-96 (d)).  The comparison has no early exit.
  */
 bool np_pairing_is_admin_signing_key(const uint8_t key[NP_PAIRING_KEY_LEN]);
 
@@ -212,7 +218,8 @@ np_pairing_status_t np_pairing_clear_all(void);
  *
  * Add the app `x25519_pub` with `role`.  NP_PAIRING_ERR_UNTRUSTED also when the record read
  * just before the change does not hold the table in RAM.  `ed25519_pub` is the admin's signing key and must
- * be NULL for a user.  `proto_pub` is the app's protocol-signing key, required for every role; for
+ * be NULL for a user.  `proto_pub` is the app's protocol-signing key, required for every role.  Either
+ * key of small order is refused (NP_PAIRING_ERR_INVALID_ARG, REQ-FWHUB-94 (f), (g)).  For
  * the admin it must differ from `ed25519_pub` (NP_PAIRING_ERR_INVALID_ARG), and a protocol key
  * another entry holds is refused (NP_PAIRING_ERR_KEY_IN_USE).  An app already in the table (the
  * same X25519 key) is replaced in place: its role, signing key and protocol key are the new ones,

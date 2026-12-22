@@ -280,7 +280,7 @@ static bool all_bytes(const uint8_t *p, size_t n, uint8_t v)
 /* OI-FWHUB-49: the hub verifies a protocol against the protocol key of each paired app, in table order; the first key that
  * verifies is the signer, and its key is kept in the descriptor, for the safety MCU to check against its own enrolled list.
  * No paired app, an untrusted table, or no key that verifies refuses the protocol: there is no build-time key to fall back on. */
-/* @verifies REQ-FWHUB-76#b */
+/* @verifies REQ-FWHUB-76#c */
 static void test_verifies_against_the_paired_keys(void)
 {
     blob_t b;

@@ -8,8 +8,9 @@
  *  (c) NP_BOOT_MAX_ATTEMPTS exceeded and rollback bank also fails.
  *
  * Protocol: USB DFU 1.1 (USB class 0xFE, subclass 0x01).
- * The host DFU tool (neurone-dfu) authenticates via vendor command before
- * the device accepts any DFU_DNLOAD transfers.
+ * The device accepts any DFU_DNLOAD transfer and relies on the whole-image
+ * signature and rollback-floor check at the manifest step (np_dfu.c), before
+ * any bank write. There is no host authentication step (OI-SVC-02, 2026-12-22).
  *
  * DFU writes directly to the inactive bank (or Bank A if both are corrupt).
  * Every received block is SHA-256 verified on completion before the bootloader

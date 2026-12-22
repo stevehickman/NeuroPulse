@@ -66,6 +66,14 @@ fn resolve(i: &Value, en: &Value) -> Value {
 const ADDED: &[&str] = &[
     // Invisible Retinal Light Therapy is a hardware error until RISK-03 Q-13 clears it (REQ-NPPS-35 (c)); tests/photic_zone.rs holds it.
     "VALIDATE_MSG_VISUAL_STIMULATION_IRLT",
+    // A tdcs pair is checked against the helmet's tES sites since OI-NPPS-CLAMP-01 (d) (REQ-NPPS-65, -66, -68); the web
+    // validator never looked at the labels, so the golden's clinical-34 (F3-TP3) case has none. tests/tdcs_sites.rs holds them.
+    "VALIDATE_MSG_TDCS_ELECTRODEPAIRS_SITE",
+    "VALIDATE_MSG_TDCS_ELECTRODEPAIRS_SAME_SITE",
+    "VALIDATE_MSG_TDCS_ELECTRODEPAIRS_DRIVEN",
+    "VALIDATE_MSG_TDCS_ELECTRODEPAIRS_NONE",
+    "VALIDATE_MSG_TDCS_ELECTRODEPAIRS_SHAPE",
+    "VALIDATE_MSG_TDCS_ELECTRODEPAIRS_LIST",
     // The auricular VNS frequency check is now a floor only (OI-VNSCLIP-08); see `is_removed_vns_frequency`.
     "VALIDATE_MSG_VNS_HRV_FREQUENCYHZ",
     "VALIDATE_MSG_GENERAL_DURATION_3",
@@ -91,6 +99,16 @@ const ADDED: &[&str] = &[
     // REQ-NPPS-23 (a): the ranges of NP-NPPS-REF-001 §4 that have a documented reason (the breathing range).
     "VALIDATE_MSG_VNS_HRV_BREATHINGRATE",
     "VALIDATE_MSG_BES_TACS_INTENSITYMILLIAMPS_NEGATIVE",
+    // REQ-NPPS-70: an rTMS block's pulses against the time it runs; the web validator never compared them, so the golden's
+    // clinical-15 (1,200 pulses at 1 Hz in 15 minutes) has none. tests/tms_pulses_fit.rs holds it.
+    "VALIDATE_MSG_TMS_PULSES_TIME",
+    // REQ-NPPS-71: a length a composite sets that differs from one its contents set is a warning naming which holds
+    // (OI-NPPS-COMP-02); the web validator never compared a layer with its protocol, so the golden's composites, whose layers
+    // are shorter than their protocols, have none. tests/composite_length.rs holds them.
+    "VALIDATE_MSG_LAYER_SHORTER",
+    "VALIDATE_MSG_LAYER_LONGER",
+    "VALIDATE_MSG_LAYER_TAKES_OVER",
+    "VALIDATE_MSG_LAYER_TAKES_OVER_BEFORE_START",
 ];
 
 /// An issue the frozen web golden holds and the core no longer gives: the 2 mA auricular VNS hardware ceiling, replaced
@@ -123,6 +141,22 @@ fn is_removed_vns(issue: &Value) -> bool {
         && issue["parameterKey"] == "intensityMilliamps"
         && issue["limitSource"] == "hardware"
         && issue["message"].as_str().map_or(false, |m| m.starts_with("VNS intensity"))
+}
+
+/// Messages the frozen golden holds in a wording since corrected. The issue is still compared field by field; only its
+/// message is read in the current wording. The tDCS ramp error called the 30 s minimum "hardware-enforced", but the safety
+/// MCU does not enforce it (its slope check, OI-SIMFW-27 Q6 B, is not built): the validator, the compiler and the hub
+/// refuse a shorter ramp (NP-DT-001 DI-SAFE-07).
+const REWORDED: &[(&str, &str)] =
+    &[("tDCS ramp 5s is below the hardware-enforced minimum of 30s.", "tDCS ramp 5s is below the 30s minimum.")];
+
+/// The golden's issue, its message in the current wording (`REWORDED`).
+fn reworded(issue: &Value) -> Value {
+    let mut o = issue.clone();
+    if let Some((_, new)) = REWORDED.iter().find(|(old, _)| issue["message"] == *old) {
+        o["message"] = json!(new);
+    }
+    o
 }
 
 /// The old long-session advisory, as the web validator worded it.
@@ -207,7 +241,7 @@ fn every_case_gives_the_issues_the_web_validator_gave() {
             got["issues"].as_array().unwrap().iter().filter(|i| !is_added(i) && !is_area_dependent(i)).map(|i| resolve(i, &en)).collect();
         let covered = has_non_audio_block(&c["entry"]);
         let want: Vec<Value> =
-            c["expected"].as_array().unwrap().iter().filter(|i| !is_removed(i) && !is_area_dependent(i) && !(covered && is_long_session_advisory(i))).cloned().collect();
+            c["expected"].as_array().unwrap().iter().filter(|i| !is_removed(i) && !is_area_dependent(i) && !(covered && is_long_session_advisory(i))).map(reworded).collect();
         if issues != want {
             failures.push(format!("{}\n  core: {}\n  web:  {}", c["name"], Value::Array(issues), Value::Array(want)));
         }

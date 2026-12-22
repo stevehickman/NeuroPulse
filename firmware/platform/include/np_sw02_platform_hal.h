@@ -20,8 +20,8 @@
  *
  * It is not the whole SW-02 platform contract.  Further symbols are declared in
  * the module header that owns them and are already single-sourced there —
- * np_anon_hal_* (np_anon_scratch.h), np_cvns_hal_impedance_{start,poll}
- * (np_cvns_reenable.h), np_factory_reset_hal_* (np_factory_reset.h),
+ * np_cvns_hal_impedance_{start,poll} (np_cvns_reenable.h),
+ * np_factory_reset_hal_* (np_factory_reset.h),
  * np_log_hal_part_* (np_log_backend.h), np_pbm_hal_* (np_pbm_hal.h),
  * np_cvfs_hal_load/_save (np_cvns_fault_summary.h), np_gatt_hal_*
  * (np_gatt_server.h), np_safety_hal_spi_transfer (np_safety_spi.h),
@@ -177,11 +177,23 @@ extern "C" {
  * np_factory_reset_hal_zero_shdr() and _zero_config(), R-6 and R-7, are driven
  * in src/np_platform_emmc.c on np_emmc_zero().
  *
- * 124 → 123 on 2026-12-09 (OI-FWHUB-49; REQ-FWHUB-76): np_proto_hal_get_proto_pubkey()
+ * 124 → 120 on 2026-12-12 (NP-FW-ANON-001 OI-ANON-07): firmware/anon/ is
+ * removed, and with it its four trapped seams, np_anon_hal_aes_ctr_crypt(),
+ * _emmc_write_scratch(), _emmc_read_scratch() and _emmc_sanitize_scratch().
+ * Research anonymisation runs in the app (NP-FW-ANON-001 §1, §2); nothing on
+ * the hub calls them.  Its driven TRNG seam, np_anon_hal_trng_generate(),
+ * went too, outside this count.
+ *
+ * 120 → 122 on 2026-12-12 (NP-FW-HUB-001 REQ-FWHUB-123, OI-PRIV-41 point 9 of
+ * NP-PRIV-ANALYSIS-004): np_log_hal_count_write() and _count_read(), declared
+ * in np_log_backend.h: the session count's copy beside the SHDR log, which the
+ * board's file layer will keep with the log itself (OI-LOG-05..07).
+ *
+ * 122 → 121 on 2026-12-22 (OI-FWHUB-49; REQ-FWHUB-76): np_proto_hal_get_proto_pubkey()
  * is retired with NP_CFG_PROTO_PUB_KEY; the hub verifies a protocol against the paired
  * apps' protocol keys in its pairing table, so no platform seam reports a key.
  */
-#define NP_SW02_PLATFORM_SYMBOL_COUNT   123
+#define NP_SW02_PLATFORM_SYMBOL_COUNT   121
 
 /* ── Core clock (OI-SWCI-41) ──────────────────────────────────────────────────
  *
@@ -261,8 +273,9 @@ extern np_hub_status_t np_mod_pbm_hal_socket_pwm_set(uint16_t socket_id,
 
 /* The socket's NTC in °C, from the cluster frame (NP-HW-HUB-001 §9.2, §9.3).
  * NP_HUB_OK with *temp_c_out set, or an error with it untouched; a caller
- * treats an unreadable NTC as too hot.  OI-PBM-HAL-05 (np_mod_pbm.c pre-drive
- * check, np_pbm_socket_telem.c dose tick). */
+ * treats an unreadable NTC as too hot.
+ * OI-PBM-HAL-05 (np_mod_pbm.c pre-drive check, np_pbm_socket_telem.c dose
+ * tick). */
 extern np_hub_status_t np_mod_pbm_hal_socket_ntc_read(uint16_t socket_id,
                                                       float   *temp_c_out);
 
@@ -274,7 +287,7 @@ extern np_hub_status_t np_mod_pbm_hal_socket_ntc_read(uint16_t socket_id,
  * a dock the hub detects from hardware, never on a head (principal 2026-09-27)
  * — a path that does not exist yet (OI-FWHUB-20), so nothing calls it today
  * and the target implementation must not be reachable any other way.
- * OI-PBM-HAL-06. */
+ * OI-PBM-HAL-06 (the LED-emission maintenance test, NP-FW-HUB-001 §6.9). */
 extern np_hub_status_t np_mod_pbm_hal_socket_selftest_pd1(uint16_t  socket_id,
                                                           uint8_t   wl_idx,
                                                           uint16_t *counts_out);
@@ -311,20 +324,27 @@ extern void     np_mod_eeg_hal_self_calibrate(void);
  * any caller in-tree, so unlike its six siblings it does not appear as an
  * unresolved symbol at link; it is part of the contract regardless.
  *
- * `polarity` is np_mod_tdcs_params_t.polarity passed through unchanged
- * (np_hub_types.h): 0 = anode at pair-A, 1 = cathode at pair-A.  NOT defined
- * here, and open (OI-SIMFW-15): the sign np_mod_stim_hal_read_current carries
- * for DC, and what np_mod_stim_hal_read_charge totals. */
-extern np_hub_status_t np_mod_stim_hal_dac_set(uint8_t pair, uint8_t waveform,
+ * Every seam names the command's two pad sites, each a code of the hardware
+ * profile's TES_SITES for the helmet's hardware version (np_hw_profiles.h
+ * NP_HW_V<N>_TES_SITE_*), exactly as the command carries them (REQ-FWHUB-133,
+ * REQ-FWHUB-134).  For DC the first is the anode and the second the cathode,
+ * so there is no polarity argument: the direction of the current is the order
+ * the protocol wrote.  The hub has refused a code past the end of the list and
+ * two codes that are one site before any seam is called (REQ-FWHUB-135,
+ * REQ-FWHUB-136); routing a site to a pad lead is the HAL's (OI-MMSOCK-11:
+ * where the T1 pads connect is not specified).  NOT defined here, and open
+ * (OI-SIMFW-15): the sign np_mod_stim_hal_read_current carries for DC, and
+ * what np_mod_stim_hal_read_charge totals. */
+extern np_hub_status_t np_mod_stim_hal_dac_set(uint8_t site_a, uint8_t site_b, uint8_t waveform,
                                                uint16_t freq_mhz, uint16_t amp_ua);
-extern np_hub_status_t np_mod_stim_hal_dac_stop(uint8_t pair);
-extern np_hub_status_t np_mod_stim_hal_dc_set(uint8_t pair, uint16_t current_ua,
-                                              uint8_t polarity);
-extern np_hub_status_t np_mod_stim_hal_dc_ramp(uint8_t pair, uint16_t target_ua,
-                                               uint8_t polarity, uint16_t ramp_s);
-extern float    np_mod_stim_hal_read_impedance(uint8_t pair);
-extern float    np_mod_stim_hal_read_current(uint8_t pair);
-extern uint32_t np_mod_stim_hal_read_charge(uint8_t pair);
+extern np_hub_status_t np_mod_stim_hal_dac_stop(uint8_t site_a, uint8_t site_b);
+extern np_hub_status_t np_mod_stim_hal_dc_set(uint8_t anode_site, uint8_t cathode_site,
+                                              uint16_t current_ua);
+extern np_hub_status_t np_mod_stim_hal_dc_ramp(uint8_t anode_site, uint8_t cathode_site,
+                                               uint16_t target_ua, uint16_t ramp_s);
+extern float    np_mod_stim_hal_read_impedance(uint8_t site_a, uint8_t site_b);
+extern float    np_mod_stim_hal_read_current(uint8_t site_a, uint8_t site_b);
+extern uint32_t np_mod_stim_hal_read_charge(uint8_t site_a, uint8_t site_b);
 
 /* ── Auricular VNS + PPG/HRV (np_mod_vns.c) ─────────────────────────────── */
 extern float           np_mod_vns_hal_impedance_check(void);

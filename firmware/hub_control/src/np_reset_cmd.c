@@ -138,7 +138,7 @@ np_hub_status_t np_reset_cmd_verify(const uint8_t *buf, size_t len,
 
     /* Step 4: the warranty owner's key, and never a protocol key (4.7.2 point 2).  The protocol keys are the paired
      * apps' (NP-FW-HUB-001 §7.3, OI-FWHUB-49): a signer that is any of them is refused.  The table already refuses a
-     * protocol key equal to the admin's reset key (REQ-FWHUB-94 (f)), so this is the same rule checked where it is used.
+     * protocol key equal to the admin's reset key (REQ-FWHUB-94 (g)), so this is the same rule checked where it is used.
      * Both lookups read one table, so an untrusted table refuses at the first. */
     const uint8_t *signer = buf + NP_RESET_OFF_SIGNER;
     if (!np_pairing_is_admin_signing_key(signer) || np_pairing_is_proto_key(signer)) {
