@@ -6,7 +6,7 @@ author: NeurOne Firmware Engineering
 text: **§4.17 added: the 600 MHz clock setup from the crystal, how it was checked and what is not known. §4.16.2: the bootloader sets the core supply. OI-SWCI-41 updated: the configuration step is written and has not run on the part.**
 ## NP-SW-001
 author: NeurOne Firmware Engineering
-text: **§5.2.2: REQ-SW02-26 added, the main processor's clocks: the target from any starting clock, no limit exceeded on the way, a watched crystal, bounded waits, and no clock change before the core supply is declared and matches.**
+text: **§5.2.2: REQ-SW02-26 added, the main processor's clocks: the target from any starting clock, no limit exceeded on the way, a failed crystal that stops the heartbeat without relying on software, bounded waits, and no clock change before the core supply is declared and matches.**
 ## NP-SIM-FW-001
 author: NeurOne Firmware Engineering
 text: **§30: `np_platform_clock_init` leaves the contract because it is driven (absent 20 → 19). No requirement changed.**

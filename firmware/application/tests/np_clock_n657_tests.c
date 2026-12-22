@@ -250,7 +250,8 @@ static void test_crystal_is_watched_before_anything_uses_it(void)
     (void)run(&m);
     ASSERT(!m.pll_started_unwatched, "the PLL started before the crystal was watched");
     ASSERT((*R(&m, NP_RCC_HSECFGR) & NP_RCC_HSECSSBYP) == 0U,
-           "a dead crystal would be replaced by a slower clock without a word");
+           "with the bypass on, a failed crystal need not stop the CPU, so the halt "
+           "would depend on software");
     ASSERT((*R(&m, NP_RCC_HSECFGR) & NP_RCC_HSEBYP) == 0U,
            "the oscillator is bypassed, so a crystal would not start");
 }

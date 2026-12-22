@@ -107,10 +107,12 @@ uint32_t np_platform_clock_init(void)
 }
 
 /*
- * The one NMI this image enables is the crystal failing.  Every interval, the
- * safety heartbeat included, is then wrong, so halt: the heartbeat stops and the
- * safety MCU cuts every stimulation enable line (CLAUDE.md §4.2).  Replaces the
- * weak handler in ST's startup file, which also spins but records nothing.
+ * The one NMI this image enables is the crystal failing.  IT MAY NEVER RUN: the
+ * hardware also turns off the PLL the CPU runs from (RM0486 p. 438), so expect the
+ * CPU to stop.  Either way the heartbeat stops, and the safety MCU's watchdog cuts
+ * every stimulation enable line (CLAUDE.md §4.2); nothing relies on this handler.
+ * It is here in case the CPU keeps a clock, when every interval would be wrong.
+ * Replaces the weak handler in ST's startup file, which spins but records nothing.
  */
 void NMI_Handler(void);
 

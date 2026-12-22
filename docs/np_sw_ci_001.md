@@ -2161,7 +2161,16 @@ The flag's replacement must be a register or RAM that keeps its value across a s
 
 **The crystal is 48 MHz, provisionally** (UC-430). It is one constant, in `np_board_clock.h`. The PLL factors follow from it, and ST's `SystemCoreClockUpdate()` is built with the same constant. A crystal that cannot give these clocks exactly, or that USB cannot use, does not compile. **No register can show that the board carries a different crystal,** so its frequency must be measured on the bench.
 
-**If the crystal fails later,** the failure detector raises an [NMI](GLOSSARY.md#nmi), and the handler halts, so the safety MCU cuts stimulation. The detector's bypass stays off. With it on, the part would swap in a slower clock and say nothing (RM0486 p. 434). The failure must not be wired to a tamper event, which would clear the backup registers (p. 434).
+**If the crystal fails later, assume the CPU stops.** The hardware also turns off a PLL that runs from a failed crystal (RM0486 p. 438), and the CPU runs from that PLL. No automatic switch to the internal oscillator was found in the manual. That means "not found", not "excluded". So what protects the wearer is the heartbeat stopping: the safety MCU's 1.5 s watchdog then cuts every stimulation enable line, with no main-processor software involved. If the CPU does keep a clock, the failure detector raises an [NMI](GLOSSARY.md#nmi) that cannot be masked (pp. 434, 476), and the handler halts. If the CPU stops, the handler does not run and no label is recorded.
+
+The detector's bypass stays off for that reason. With it on, the PLL would relock on a slower clock, and the halt would depend on that and on the handler running (p. 434). The failure must not be wired to a tamper event, which would clear the backup registers (p. 434).
+
+Software cannot turn the detector off again (pp. 434, 497). If the bootloader turned it on, the setup stops the crystal with the detector still armed. The manual says the detector does not work while the crystal is off (p. 434), so no false failure is expected.
+
+**Bench checks**
+
+- Stop the crystal during stimulation. Measure the time until every enable line is off, and whether the NMI handler ran.
+- Run the clock setup with the detector already on, and see that no failure is raised.
 
 **The core supply is checked, never written, by the application.** The bootloader writes it (§4.16.2). The application halts if none is declared in `np_board_supply.h`, or if the part does not match.
 

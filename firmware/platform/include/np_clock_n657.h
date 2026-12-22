@@ -200,9 +200,11 @@ static inline np_clk_result_t np_clk_start_600mhz(const np_clk_ops_t *o)
         return NP_CLK_HSE_NOT_READY;
     }
 
-    /* 4. Watch the crystal from here on.  A failure raises an NMI, which halts
-     *    (np_platform_clock.c).  HSECSSBYP stays 0: with it set, a dead crystal is
-     *    replaced by a slower clock and nothing says so (RM0486 p. 434). */
+    /* 4. Watch the crystal from here on.  If it fails, the hardware turns PLL1 off
+     *    (RM0486 p. 438), so assume the CPU stops: the heartbeat stops with it and
+     *    the safety MCU cuts stimulation, with no software involved.  HSECSSBYP
+     *    stays 0 to keep it that way.  With it set, the PLL would relock on a slower
+     *    clock and the halt would depend on the NMI handler (p. 434). */
     np_clk_modify(o, NP_RCC_CIER, 0U, NP_RCC_HSECSSIE);
     np_clk_modify(o, NP_RCC_HSECFGR, 0U, NP_RCC_HSECSSON);
 
