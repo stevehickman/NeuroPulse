@@ -2086,6 +2086,68 @@ The audit it asks for finds no key or signature material to zeroise. The bootloa
 
 OI-SWCI-05 asked whether `firmware/hrv_biofeedback` warranted host tests. It did: `np_hrv_session_tests` found two defects no cross build could see (`NP-FW-HRV-001` Rev 2). A refused [taVNS](GLOSSARY.md#tavns) frequency left the previous session's enable callback, rate and current armed, and the session started anyway. The inspiration gate that callback sits behind could never open. The target is Class B, so `NP_CLASS_B_TEST_COUNT` moves 38 → 39 in `firmware-cross-build.yml` and `build-all.yml`, and `NP_TOTAL_TEST_COUNT` moves 49 → 50, re-derived with `ctest -N` (50 total, 39 outside `NP_SAFETY_TESTS`).
 
+### 4.16 The application moves to the STM32N657; the bootloader does not yet (2026-12-22)
+
+> **Rev {NP-SW-CI-001 to} ({date}) — `np_application` is built for the ST STM32N657.** §4.8 to §4.14 were written for the i.MX RT1062 and are kept as the record of how each check came to exist. For the application, this section says what each one is now. For the bootloader they still apply as written.
+
+[The principal](GLOSSARY.md#the-principal) changed the main processor from the [NXP](GLOSSARY.md#nxp) i.MX RT1062 to the ST [STM32N657](GLOSSARY.md#stm32n657) (Cortex-M55) on 2026-12-22. This is the first step of the firmware port (`OI-FWHUB-55`).
+
+**`main` now links two images for two different chips.** `np_application.elf` is for the STM32N657. `np_bootloader.elf` is still for the i.MX RT1062, because nearly all of it is that part's registers. They cannot boot as a pair. Neither could run before this change either: the application's platform layer traps at its first call (§4.8).
+
+#### 4.16.1 What the application is built with
+
+| | Now | Was |
+|---|---|---|
+| CPU flags | `-mcpu=cortex-m55 -mthumb -mfloat-abi=hard -mcmse`, written once, in `firmware/cmake/arm-none-eabi.cmake` | Cortex-M7 |
+| Device layer | `firmware/vendor/stm32n6/`, `firmware/vendor/cmsis6_core/` | `firmware/vendor/mcux_sdk/`, in no image now |
+| FreeRTOS port | `ARM_CM55_NTZ`, Secure state only | `ARM_CM7` |
+| Image, constants and `.bss` | AXISRAM1, `0x34064000`, 624 KiB | OCRAM2, 440 KiB |
+| `.data`, FreeRTOS heap, MSP stack | DTCM, `0x30000000`, 128 KiB | DTCM, 512 KiB |
+| Core clock the image assumes | 600 MHz, not yet set by any code (§4.16.3) | 600 MHz |
+
+The addresses and sizes are ST's (`stm32n657xx.h`), and `np_app_link_agreement_tests` compares the linker script with that header. Both regions exist after reset with no register written: AXISRAM1 is enabled (RM0486 Rev 5 §10.4, p. 295) and 128 KiB is the DTCM size `SYSCFG_CM55TCMCR` resets to (p. 812). So the FlexRAM step the RT1062 needed (§4.10) has no equivalent here. The image starts above the 400 KiB FLEXRAM window, so enlarging a TCM later cannot take memory from under it (p. 293).
+
+Measured on 2026-12-22 with arm-none-eabi-gcc 13.2.1: loadable image 119,912 B, AXISRAM1 use 322,616 B of 638,976 B, 0 undefined symbols.
+
+#### 4.16.2 What the boot loader must do, when it is ported
+
+1. Copy the image to `0x34064000` and jump through its vector table.
+2. Hand over in the Secure state with the SAU disabled. ST's `SystemInit()` leaves `SAU->CTRL` as it finds it.
+3. Clean the D-cache and turn it off. The boot ROM uses it unless a fuse says otherwise (`OTP_WORD11` bit 0, RM0486 p. 235). `main()` halts if it is on, and does not turn it off itself: if it was on, part of the image may never have reached RAM (§4.14.5).
+4. Choose an address for the hand-over block (`NP_BOOT_HANDOFF_ADDR`).
+5. Write the whole 128 KiB of DTCM, in whole words, before the hand-over. DTCM has ECC and is not among the RAMs the hardware erases on reset (RM0486 Tables 33 and 34, p. 291), and a store narrower than a word reads the old word first. The application clears only `.dtcm_bss`. Its 8 KiB MSP stack is used before any code could clear it, and byte-sized locals are stored there. **Bench check:** no TCM ECC error is raised between the hand-over and the start of the scheduler.
+6. Restore the comparison of its staging area with the application's image region. `test_bootloader_is_still_the_rt1062_one` fails when the bootloader's RAM moves, and says so. That duplication is the one that shipped Defect C (§4.3).
+
+The boot ROM uses AXISRAM2 from `0x34100000`, and it loads the first-stage image into the same bank (ST UM3234 Rev 6, Figure 8, p. 23). The application's region ends at `0x340FFFFF`, below both.
+
+#### 4.16.3 The clock is chosen, and nothing sets it yet
+
+`configCPU_CLOCK_HZ` is 600 MHz (`CLAUDE.md` §4.1). That is the part's maximum without overdrive, at the core voltage it has after reset (ST DS14791 Rev 12, Table 25, p. 140). `np_platform_clock_init()` still traps, and `main()` still halts unless the RCC registers read back as 600 MHz (§4.11).
+
+After a cold boot the boot ROM hands over at 400 MHz, or at 64 MHz if a fuse turns its PLL off (ST UM3234 Rev 6, pp. 26-27). At 400 MHz a 200 ms heartbeat takes 300 ms, which the 1.5 s watchdog does not notice. That is why the clock is read back instead of assumed.
+
+#### 4.16.4 Fails closed until its driver is written
+
+| Function | On the STM32N657 now |
+|---|---|
+| eMMC (`np_emmc_unbuilt.c`) | Every call returns `NP_ERR_EMMC_INIT`, so a factory reset fails and reports no erase |
+| Random numbers (`np_trng_unbuilt.c`) | Every call returns `NP_ERR_TRNG` and clears the buffer, so no key, salt or token is made |
+| The factory reset's in-progress flag (`np_fr_hal_warm_reset_flags()`) | Traps. It was written to `SNVS_LPGPR1` by address, and on this part that address belongs to something else |
+| The bootloader's hand-over block (`np_image_floor_handoff.c`) | Not read; reported as "below the floor", so sessions are refused (`REQ-SW02-24` (g)) |
+
+The flag's replacement must be a register or RAM that keeps its value across a system reset. AXISRAM1, AXISRAM2 and AHBSRAM2 do not: the hardware erases them (RM0486 p. 291). Nothing else on the main processor relies on RAM keeping its contents across a reset. The bootloader keeps one such word, `SNVS_LPGPR0`.
+
+**For driver code:** include `np_platform_device.h`, not ST's header. ST gives a file compiled without `-mcmse` the Non-secure address of every peripheral, and such a file compiles. `np_platform_device.h` refuses it.
+
+#### 4.16.5 What changed in the checks
+
+- **CI steps on the image.** The FlexRAM step is replaced by one that checks the initial stack pointer against the top of DTCM. The budgets keep their percentages (UC-238), of 624 KiB. The other steps are unchanged in what they check.
+- **The job keeps its name,** "Main firmware (i.MX RT1062, Class B)". It is a required-check context, and renaming it without the ruleset would un-gate the branch (§6.7.8).
+- **Coverage floors.** `np_app_link_agreement_tests` 202 → 185, `np_app_cache_agreement_tests` 84 → 80 and `np_app_clock_agreement_tests` 84 → 77: the removed cases compared the application with the RT1062's FlexRAM partition and with NXP's startup files and default clock, which it no longer uses.
+- **New guards, each shown to fail by breaking what it guards:** the image region, the DTCM size, the core clock, the read-back order, the D-cache rule, an unported bootloader, a constructor in the image, and a register file built without `-mcmse`.
+
+**Not verified here:** nothing has run on an STM32N657. The RM0486, UM3234 and DS14791 figures were read from ST's documents by the session that holds them and not by the one that wrote this.
+
 ## 5. Specified workflows
 
 **Two** scoped workflow files, not one, plus the unscoped `build-all.yml` backstop in §5.5 — three files in total. The Class C safety MCU gets its own workflow rather than a matrix leg — decision 2026-08-08, closing OI-SWCI-03.

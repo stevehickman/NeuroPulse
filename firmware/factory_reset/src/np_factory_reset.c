@@ -39,21 +39,21 @@ static void *np_fr_memset_explicit(void *dst, int ch, size_t len)
 #define memset_explicit np_fr_memset_explicit
 #endif
 
-/* ── SNVS_LPGPR1 flag helpers ─────────────────────────────────────────────── */
+/* ── Warm-reset flag helpers ──────────────────────────────────────────────── */
 
 static void np_fr_set_in_progress(void)
 {
-    NP_FR_SNVS_LPGPR1 |= NP_FR_RESET_IN_PROGRESS;   /* R-3 */
+    NP_FR_WARM_RESET_FLAGS |= NP_FR_RESET_IN_PROGRESS;   /* R-3 */
 }
 
 static void np_fr_clear_in_progress(void)
 {
-    NP_FR_SNVS_LPGPR1 &= ~NP_FR_RESET_IN_PROGRESS;  /* R-11 */
+    NP_FR_WARM_RESET_FLAGS &= ~NP_FR_RESET_IN_PROGRESS;  /* R-11 */
 }
 
 bool np_factory_reset_is_in_progress(void)
 {
-    return (NP_FR_SNVS_LPGPR1 & NP_FR_RESET_IN_PROGRESS) != 0UL;
+    return (NP_FR_WARM_RESET_FLAGS & NP_FR_RESET_IN_PROGRESS) != 0UL;
 }
 
 /* ── Bounded-retry wrapper for HAL operations ─────────────────────────────── */
@@ -169,7 +169,8 @@ static void np_fr_reboot(void)
 #ifdef NPTEST_HOST
     /* Host build: do not reboot the test process. */
 #else
-    /* ARMv7-M Application Interrupt and Reset Control Register (AIRCR).
+    /* Application Interrupt and Reset Control Register (AIRCR), at the same
+     * address and with the same key on ARMv7-M and ARMv8-M.
      * Write VECTKEY (0x05FA) | SYSRESETREQ to request a system reset. */
     volatile uint32_t *const AIRCR = (volatile uint32_t *)0xE000ED0CUL;
     __asm volatile("dsb" ::: "memory");

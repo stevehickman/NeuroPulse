@@ -1,54 +1,20 @@
 /*
  * NeurOne SW-02 — Core Clock Agreement Host Tests
- * Document: NP-SW-CI-001 §4.11 (OI-SWCI-41)
+ * Document: NP-SW-CI-001 §4.11 (OI-SWCI-41), §4.16
  *
- * ── What this suite is for ───────────────────────────────────────────────────
+ * configCPU_CLOCK_HZ (FreeRTOSConfig.h) is the unit every FreeRTOS interval in
+ * the image is measured in, because the port computes the SysTick reload from
+ * it.  It is 600 MHz (CLAUDE.md §4.1), and no code sets that clock yet.
  *
- * Two files in this tree own one fact — the frequency the i.MX RT1062 core runs
- * at — and they do not agree:
+ * A core clock that differs does not fault, hang or assert.  It rescales every
+ * tick, every timeout and the NP_SAFETY_HEARTBEAT_MS beat by one ratio, so
+ * nothing in the system has a correct interval to compare itself with.  This
+ * suite computes that rescaling, both ways, and shows that the safety MCU's
+ * watchdog does not catch it.  That is why np_app_main.c reads the clock back and
+ * halts, and the last test checks that it still does.
  *
- *   firmware/hub_control/include/FreeRTOSConfig.h
- *       configCPU_CLOCK_HZ = 600 MHz.  The ARM_CM7 port defines
- *       configSYSTICK_CLOCK_HZ as configCPU_CLOCK_HZ, so this number is the
- *       unit every FreeRTOS interval in the image is measured in.
- *
- *   firmware/vendor/mcux_sdk/devices/MIMXRT1062/system_MIMXRT1062.h
- *       DEFAULT_SYSTEM_CLOCK = 528 MHz.  This is what SystemInit() ASSIGNS to
- *       SystemCoreClock before any application code runs.
- *
- * Neither file establishes anything.  Assigning a variable does not configure a
- * PLL, and the function that would — BOARD_BootClockRUN() — lives in the SDK's
- * board files, which are not vendored because no NeurOne board exists to
- * configure for.  That is OI-SWCI-41, and the half of it that needs a board
- * stays open.
- *
- * ── What a disagreement would actually do ───────────────────────────────────
- *
- * Nothing at build time, and — this is the part that makes it dangerous —
- * nothing obviously wrong at run time either.  A core clock that is not
- * configCPU_CLOCK_HZ does not fault, hang or assert.  It rescales every tick,
- * every timeout and the NP_SAFETY_HEARTBEAT_MS beat by the ratio between the
- * two clocks, silently and uniformly, so nothing inside the system has a
- * correct interval to compare itself against.  This suite computes that
- * rescaling and asserts the resulting figures, so the consequence is a number
- * in the test output rather than a sentence in a document.
- *
- * The final case is the one worth reading: at the SDK's own default clock the
- * 200 ms heartbeat becomes 227 ms, and 227 ms is still comfortably inside the
- * safety MCU's 1.5 s watchdog.  The error therefore does NOT announce itself by
- * tripping the interlock that would otherwise catch it.  That is precisely why
- * np_app_main.c has to check the clock explicitly instead of trusting that a
- * wrong one would show up.
- *
- * ── What it does NOT prove ──────────────────────────────────────────────────
- *
- * That the part actually comes up at configCPU_CLOCK_HZ.  A host has no CCM and
- * no silicon.  That is a property of the running device and is asserted where
- * it can be: np_app_main.c calls np_platform_clock_init(), then
- * SystemCoreClockUpdate() — which recomputes SystemCoreClock from the CCM and
- * CCM_ANALOG dividers as they actually stand — and halts unless both agree with
- * configCPU_CLOCK_HZ.  Same division of labour, and the same reasoning, as
- * np_app_link_agreement_tests.
+ * It does not prove what the part runs at.  A host has no RCC; that is checked on
+ * the device, in main().
  *
  * Return convention: 0 = PASS, non-zero = failure count.
  */
@@ -83,7 +49,6 @@ typedef uint32_t TickType_t;
 
 #include "FreeRTOSConfig.h"       /* configCPU_CLOCK_HZ, configTICK_RATE_HZ    */
 #include "np_hub_config.h"        /* NP_SAFETY_HEARTBEAT_MS, _WATCHDOG_MS      */
-#include "system_MIMXRT1062.h"    /* DEFAULT_SYSTEM_CLOCK                      */
 
 #ifndef NP_APP_MAIN_C_PATH
 #error "NP_APP_MAIN_C_PATH must be defined by the build"
@@ -102,14 +67,11 @@ static int g_fail_count = 0;
 /* SysTick's LOAD register is 24 bits wide on every Cortex-M. */
 #define SYSTICK_LOAD_MAX  0x00FFFFFFUL
 
-/* ── 1. The configuration this file computes against ─────────────────────────
- *
- * Pins the two constants rather than reading them and shrugging.  Both are
- * numbers other things were decided against — the 600 MHz part number in
- * CLAUDE.md §4.1, the vendored SDK version in firmware/vendor/mcux_sdk/VERSION
- * — so either of them moving is a design event that should stop here and be
- * looked at, not a value this suite silently re-derives its expectations from.
- */
+/* Clocks the part can really be found at, with where ST says so. */
+#define NP_TEST_ROM_HANDOVER_HZ  400000000UL  /* boot ROM default after a cold boot: UM3234 Rev 6, pp. 26-27 */
+#define NP_TEST_RATED_MAX_HZ     800000000UL  /* in overdrive: DS14791 Rev 12, Table 25, p. 140               */
+
+/* ── 1. The configuration this file computes against ─────────────────────── */
 /* @verifies REQ-SW02-05 */
 static void test_declared_constants(void)
 {
@@ -118,122 +80,69 @@ static void test_declared_constants(void)
            "typedef at the top of this file is then wrong");
 
     ASSERT(configCPU_CLOCK_HZ == 600000000UL,
-           "configCPU_CLOCK_HZ moved. It is the unit every FreeRTOS interval "
-           "is measured in and the value np_app_main.c checks the silicon "
-           "against — update NP-SW-CI-001 §4.11 and this suite together");
+           "configCPU_CLOCK_HZ is not the 600 MHz of CLAUDE.md §4.1. Above it the "
+           "part needs overdrive and a higher core voltage (DS14791 Table 25)");
 
     ASSERT(configTICK_RATE_HZ == 1000U,
-           "configTICK_RATE_HZ moved; the tick and heartbeat arithmetic below "
-           "is stated in whole milliseconds on the assumption of a 1 ms tick");
-
-    ASSERT(DEFAULT_SYSTEM_CLOCK == 528000000UL,
-           "The vendored SDK's DEFAULT_SYSTEM_CLOCK moved. This is the clock "
-           "SystemInit() assigns before any application code runs, so it is "
-           "the figure the mis-timing cases below are computed from");
+           "configTICK_RATE_HZ moved; the arithmetic below assumes a 1 ms tick");
 }
 
-/* ── 2. SysTick can actually express the configured tick ─────────────────────
- *
- * A hardware limit, not a style rule.  The reload value is written to a 24-bit
- * register; a configuration that overflows it does not fail to build and does
- * not fail to run — the port writes the low 24 bits and the system ticks at a
- * frequency nobody chose.  At 600 MHz / 1 kHz there are 8 bits of headroom, but
- * the check is cheap and the failure it guards against is silent.
- */
+/* ── 2. SysTick can express the configured tick ──────────────────────────────
+ * The reload register is 24 bits.  A value that overflows it does not fail: the
+ * port writes the low bits and the system ticks at a rate nobody chose. */
 /* @verifies REQ-SW02-05 */
 static void test_systick_reload_is_representable(void)
 {
     ASSERT((configCPU_CLOCK_HZ % configTICK_RATE_HZ) == 0UL,
-           "configCPU_CLOCK_HZ is not an exact multiple of configTICK_RATE_HZ; "
-           "the integer division in the port would drop the remainder and the "
-           "tick would drift against wall-clock time forever");
-
-    uint32_t counts_per_tick = (uint32_t)(configCPU_CLOCK_HZ / configTICK_RATE_HZ);
-    uint32_t reload          = counts_per_tick - 1U;
-
-    ASSERT(counts_per_tick == 600000UL, "counts per tick is not 600,000");
-    ASSERT(reload == 599999UL,          "SysTick reload is not 599,999");
-    ASSERT(reload <= SYSTICK_LOAD_MAX,
-           "SysTick reload does not fit the 24-bit LOAD register; the port "
-           "would silently tick at the wrong rate");
+           "configCPU_CLOCK_HZ is not a multiple of configTICK_RATE_HZ; the "
+           "port drops the remainder and the tick drifts");
+    ASSERT((configCPU_CLOCK_HZ / configTICK_RATE_HZ) - 1UL <= SYSTICK_LOAD_MAX,
+           "the SysTick reload does not fit the 24-bit LOAD register");
 }
 
-/* ── 3. What the SDK's own default clock would do to every interval ──────────
- *
- * The image is linked with a reload computed from configCPU_CLOCK_HZ.  If the
- * part is running at DEFAULT_SYSTEM_CLOCK instead — which is the state
- * SystemInit() leaves SystemCoreClock claiming, and no code in this tree moves
- * the PLLs away from whatever the boot ROM left — then each of those reload
- * counts takes longer than the tick was specified to take, by exactly the ratio
- * between the two clocks.
- *
- * 600,000 counts at 528 MHz = 1,136,363 ns, against a specified 1,000,000 ns.
- * Every timeout in the system is 13.6% long, and nothing in the system knows.
- */
-/* @verifies REQ-SW02-05 */
-static void test_mistimed_tick_at_sdk_default_clock(void)
+/* What an interval of `ms` on the hub really lasts, in us, with the core at `hz`. */
+static uint64_t actual_us(uint32_t ms, uint32_t hz)
 {
-    uint64_t counts_per_tick = (uint64_t)configCPU_CLOCK_HZ / (uint64_t)configTICK_RATE_HZ;
-
-    uint64_t nominal_tick_ns = 1000000000ULL / (uint64_t)configTICK_RATE_HZ;
-    uint64_t actual_tick_ns  = (counts_per_tick * 1000000000ULL) / (uint64_t)DEFAULT_SYSTEM_CLOCK;
-
-    ASSERT(nominal_tick_ns == 1000000ULL, "nominal tick is not 1 ms");
-    ASSERT(actual_tick_ns == 1136363ULL,
-           "a tick at the SDK default clock is not 1,136,363 ns");
-    ASSERT(actual_tick_ns > nominal_tick_ns,
-           "the mis-timed tick is not longer than the specified one");
-
-    /* Stated as parts per million so the figure survives a change of clocks. */
-    uint64_t error_ppm = ((actual_tick_ns - nominal_tick_ns) * 1000000ULL) / nominal_tick_ns;
-    ASSERT(error_ppm == 136363ULL,
-           "the tick error is not 136,363 ppm (13.6%) at the SDK default clock");
-
-    printf("      tick: specified %llu ns, actual %llu ns at %lu Hz (+%llu ppm)\n",
-           (unsigned long long)nominal_tick_ns,
-           (unsigned long long)actual_tick_ns,
-           (unsigned long)DEFAULT_SYSTEM_CLOCK,
-           (unsigned long long)error_ppm);
+    return ((uint64_t)ms * 1000ULL * (uint64_t)configCPU_CLOCK_HZ) / (uint64_t)hz;
 }
 
-/* ── 4. The same error on the interval the safety MCU is watching ────────────
- *
- * This is the case the check in np_app_main.c exists for.
- *
- * task_safety_heartbeat waits pdMS_TO_TICKS(NP_SAFETY_HEARTBEAT_MS) between
- * beats, so its period is expressed purely in ticks and inherits the tick's
- * error exactly.  At the SDK default clock a 200 ms beat is sent every 227 ms.
- *
- * The assertion that matters is the last one: 227 ms is still far inside the
- * safety MCU's 1.5 s watchdog, so the mis-timing does not trip the interlock.
- * The system would run, indefinitely, with every interval in it wrong and every
- * independent check of those intervals satisfied.  A failure that the existing
- * safeguards cannot see is a failure that needs its own check, and that is the
- * argument for the one in main().
- */
+/* ── 3. A slower core: the heartbeat is late, and the watchdog does not see it ─
+ * The case is the one the part is in today: the clock the boot ROM leaves. */
 /* @verifies REQ-SW02-05 */
-static void test_mistimed_safety_heartbeat(void)
+static void test_slow_core_delays_the_heartbeat_silently(void)
 {
-    uint64_t counts_per_tick = (uint64_t)configCPU_CLOCK_HZ / (uint64_t)configTICK_RATE_HZ;
-    uint64_t beat_ticks      = (uint64_t)NP_SAFETY_HEARTBEAT_MS;  /* 1 ms tick */
+    uint32_t hz   = NP_TEST_ROM_HANDOVER_HZ;
+    uint64_t beat = actual_us(NP_SAFETY_HEARTBEAT_MS, hz);
 
-    uint64_t actual_beat_us =
-        (beat_ticks * counts_per_tick * 1000000ULL) / (uint64_t)DEFAULT_SYSTEM_CLOCK;
+    ASSERT(beat > (uint64_t)NP_SAFETY_HEARTBEAT_MS * 1000ULL,
+           "this test's premise has changed: the boot ROM's clock is not below "
+           "configCPU_CLOCK_HZ");
+    ASSERT(beat < (uint64_t)NP_SAFETY_WATCHDOG_MS * 1000ULL,
+           "this test's premise has changed: the late heartbeat now exceeds the "
+           "watchdog, so the error would announce itself");
+    printf("      core at %lu Hz: a %u ms heartbeat takes %llu us (watchdog %u ms, not tripped)\n",
+           (unsigned long)hz, (unsigned)NP_SAFETY_HEARTBEAT_MS,
+           (unsigned long long)beat, (unsigned)NP_SAFETY_WATCHDOG_MS);
+}
 
-    ASSERT(NP_SAFETY_HEARTBEAT_MS == 200U, "the heartbeat period is not 200 ms");
-    ASSERT(actual_beat_us == 227272ULL,
-           "a 200 ms heartbeat at the SDK default clock is not 227,272 us");
+/* ── 4. A faster core: the hub's waits end early, and nothing sees that either ─
+ * The case is a clock driver that reaches for the part's rated maximum.  The
+ * safety MCU keeps its own time, so its cardiac lockout holds; the hub's copy of
+ * it does not. */
+/* @verifies REQ-SW02-05 */
+static void test_fast_core_shortens_the_lockout_silently(void)
+{
+    uint32_t hz      = NP_TEST_RATED_MAX_HZ;
+    uint64_t lockout = actual_us(NP_CARDIAC_LOCKOUT_MS, hz);
 
-    ASSERT(actual_beat_us < ((uint64_t)NP_SAFETY_WATCHDOG_MS * 1000ULL),
-           "this test's premise has changed: the mis-timed heartbeat now "
-           "EXCEEDS the watchdog, so the error would announce itself");
-
-    printf("      heartbeat: specified %u ms, actual %llu us at %lu Hz "
-           "(watchdog %u ms — not tripped, so the error is silent)\n",
-           (unsigned)NP_SAFETY_HEARTBEAT_MS,
-           (unsigned long long)actual_beat_us,
-           (unsigned long)DEFAULT_SYSTEM_CLOCK,
-           (unsigned)NP_SAFETY_WATCHDOG_MS);
+    ASSERT(actual_us(NP_SAFETY_HEARTBEAT_MS, hz) < (uint64_t)NP_SAFETY_WATCHDOG_MS * 1000ULL,
+           "an early heartbeat tripped the watchdog, which it cannot do");
+    ASSERT(lockout < (uint64_t)NP_CARDIAC_LOCKOUT_MS * 1000ULL,
+           "this test's premise has changed: the rated maximum is not above "
+           "configCPU_CLOCK_HZ");
+    printf("      core at %lu Hz: the hub's %u ms cardiac lockout ends after %llu ms\n",
+           (unsigned long)hz, (unsigned)NP_CARDIAC_LOCKOUT_MS,
+           (unsigned long long)(lockout / 1000ULL));
 }
 
 /* ── 5. The boot path still contains the check ───────────────────────────────
@@ -297,6 +206,7 @@ static void test_boot_path_verifies_the_clock(void)
     const char *clock_init = strstr(code, "np_platform_clock_init(");
     const char *core_upd   = strstr(code, "SystemCoreClockUpdate(");
     const char *cfg_hz     = strstr(code, "configCPU_CLOCK_HZ");
+    const char *measured   = strstr(code, "SystemCoreClock != configCPU_CLOCK_HZ");
     const char *handover   = strstr(code, "np_hub_control_app_main(");
 
     ASSERT(clock_init != NULL,
@@ -305,10 +215,15 @@ static void test_boot_path_verifies_the_clock(void)
     ASSERT(core_upd != NULL,
            "np_app_main.c no longer calls SystemCoreClockUpdate() in code; the "
            "clock would be taken on the driver's word instead of read from the "
-           "CCM");
+           "RCC");
     ASSERT(cfg_hz != NULL,
            "np_app_main.c no longer compares anything against "
            "configCPU_CLOCK_HZ; the established clock is unverified");
+    ASSERT(measured != NULL && core_upd != NULL && core_upd < measured,
+           "np_app_main.c does not compare SystemCoreClock with "
+           "configCPU_CLOCK_HZ after SystemCoreClockUpdate(). Before "
+           "that call SystemCoreClock is a constant from ST's file, not a "
+           "reading of the part");
     ASSERT(handover != NULL,
            "np_app_main.c no longer calls np_hub_control_app_main(); this probe "
            "is anchored to a boot path that no longer exists");
@@ -325,12 +240,12 @@ static void test_boot_path_verifies_the_clock(void)
 
 int main(void)
 {
-    printf("np_app_clock_agreement_tests (NP-SW-CI-001 §4.11, OI-SWCI-41)\n");
+    printf("np_app_clock_agreement_tests (NP-SW-CI-001 §4.11, §4.16, OI-SWCI-41)\n");
 
     test_declared_constants();
     test_systick_reload_is_representable();
-    test_mistimed_tick_at_sdk_default_clock();
-    test_mistimed_safety_heartbeat();
+    test_slow_core_delays_the_heartbeat_silently();
+    test_fast_core_shortens_the_lockout_silently();
     test_boot_path_verifies_the_clock();
 
     if (g_fail_count == 0) {

@@ -2,7 +2,7 @@
  * FreeRTOSConfig.h — NeurOne Hub Control (SW-02, main processor)
  * Document: NP-FW-HUB-001, NP-SW-001 §9.4 (SOUP: FreeRTOS-Kernel V11.3.0)
  *
- * Target: NXP i.MX RT1062, Cortex-M7 @ 600 MHz, GCC/ARM_CM7/r0p1 port.
+ * Target: ST STM32N657, Cortex-M55, GCC/ARM_CM55_NTZ port.
  *
  * This is a NeurOne-authored application configuration — NOT vendored kernel
  * source. It is the single source of truth for kernel tuning on SW-02.
@@ -39,7 +39,11 @@
 #if defined( NP_FREERTOS_POSIX_HOST )
     #define configCPU_CLOCK_HZ                      ( 1000000000UL ) /* ignored by POSIX port */
 #else
-    #define configCPU_CLOCK_HZ                      ( 600000000UL )  /* i.MX RT1062 core clock */
+    /* 600 MHz (CLAUDE.md §4.1): the STM32N657's maximum without overdrive, at the
+     * voltage setting it has after reset (ST DS14791 Rev 12, Table 25, p. 140).
+     * No code sets this clock yet.  main() halts unless the core clock, read
+     * back from the RCC, equals it (NP-SW-CI-001 §4.16.3). */
+    #define configCPU_CLOCK_HZ                      ( 600000000UL )
 #endif
 #define configTICK_RATE_HZ                          ( ( TickType_t ) 1000 )  /* 1 ms tick */
 #define configTICK_TYPE_WIDTH_IN_BITS               TICK_TYPE_WIDTH_32_BITS
@@ -148,7 +152,16 @@ extern void np_freertos_assert_failed( const char * pcFile, unsigned long ulLine
 /* ── Cortex-M interrupt priority configuration (target only) ───────────────── */
 #if !defined( NP_FREERTOS_POSIX_HOST )
 
-    /* i.MX RT1062 NVIC implements 4 priority bits (__NVIC_PRIO_BITS = 4). */
+    /* The ARMv8-M port's switches (portable/GCC/ARM_CM55_NTZ).  SW-02 runs only
+     * in the Secure state, with no Non-secure image, so the port without
+     * TrustZone support is used and told so. */
+    #define configENABLE_TRUSTZONE                          0
+    #define configRUN_FREERTOS_SECURE_ONLY                  1
+    #define configENABLE_FPU                                1
+    #define configENABLE_MVE                                1
+    #define configENABLE_MPU                                0
+
+    /* STM32N657 NVIC implements 4 priority bits (__NVIC_PRIO_BITS = 4). */
     #define configPRIO_BITS                                 4
     #define configLIBRARY_LOWEST_INTERRUPT_PRIORITY         15
     #define configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY    2
@@ -158,7 +171,7 @@ extern void np_freertos_assert_failed( const char * pcFile, unsigned long ulLine
     #define configMAX_SYSCALL_INTERRUPT_PRIORITY \
         ( configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY << ( 8 - configPRIO_BITS ) )
 
-    /* Map the kernel handlers onto the CMSIS / i.MX RT1062 vector-table names,
+    /* Map the kernel handlers onto the CMSIS / STM32N657 vector-table names,
      * so the startup vector table needs no FreeRTOS-specific aliases. */
     #define vPortSVCHandler                                 SVC_Handler
     #define xPortPendSVHandler                              PendSV_Handler

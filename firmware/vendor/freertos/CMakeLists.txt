@@ -2,8 +2,8 @@
 # SOUP — see VERSION and README-NEURONE.md. Document: NP-SW-001 §9.4.
 #
 # Two build modes:
-#   - Cross (ARM_CM7): produces the np_freertos static library for the SW-02
-#     main-processor image (Cortex-M7 r0p1 port + heap_4).
+#   - Cross (ARM_CM55_NTZ): produces the np_freertos static library for the SW-02
+#     main-processor image (Cortex-M55 port + heap_4).
 #   - Host (-DNP_BUILD_TESTS=ON): builds np_freertos_smoke_tests, which compiles
 #     the SAME kernel sources against NeurOne's FreeRTOSConfig.h using the POSIX
 #     port and runs the scheduler natively (no ARM toolchain required).
@@ -64,18 +64,19 @@ if(NP_BUILD_TESTS)
     return()
 endif()
 
-# ── Cross build: Cortex-M7 static library ──────────────────────────────────────
+# ── Cross build: Cortex-M55 static library ──────────────────────────────────────
 add_library(np_freertos STATIC
     ${NP_FREERTOS_KERNEL_SRC}
-    ${NP_FREERTOS_DIR}/portable/GCC/ARM_CM7/r0p1/port.c
+    ${NP_FREERTOS_DIR}/portable/GCC/ARM_CM55_NTZ/non_secure/port.c
+    ${NP_FREERTOS_DIR}/portable/GCC/ARM_CM55_NTZ/non_secure/portasm.c
 )
 
-# Kernel headers, the ARM_CM7 port, and FreeRTOSConfig.h are exported so that any
+# Kernel headers, the port, and FreeRTOSConfig.h are exported so that any
 # consumer (np_hub_control and the other modules that include FreeRTOS.h) resolves
 # them via linkage to np_freertos.
 target_include_directories(np_freertos PUBLIC
     ${NP_FREERTOS_DIR}/kernel/include
-    ${NP_FREERTOS_DIR}/portable/GCC/ARM_CM7/r0p1
+    ${NP_FREERTOS_DIR}/portable/GCC/ARM_CM55_NTZ/non_secure
     ${NP_FREERTOS_CONFIG_DIR}
 )
 

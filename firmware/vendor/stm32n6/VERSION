@@ -43,7 +43,7 @@ Files vendored (byte-exact from tag v1.4.0, same paths as upstream):
                                               SystemCoreClockUpdate
   Source/Templates/gcc/startup_stm32n657xx.s — vector table + Reset_Handler
   LICENSE.md                                — Apache-2.0, repository root
-CMakeLists.txt and README-NEURONE.md are NeurOne-authored, not part of the SOUP.
+README-NEURONE.md is NeurOne-authored, not part of the SOUP.
 
 Byte-exactness was verified by two independent downloads — the codeload tarball
 of the tag and the per-file raw.githubusercontent.com URLs at the tag — and a
@@ -61,7 +61,7 @@ claim stays checkable without network access:
 Why each file is here — none is aspirational.  Each was established by deletion
 against a compile of system_stm32n6xx_s.c with arm-none-eabi-gcc 13.2.1
 (-mcpu=cortex-m55 -mthumb -mfloat-abi=hard -mcmse -DSTM32N657xx -std=c11
--Wall -Wextra; the cross build repeats it, CMakeLists.txt): with all files present it compiles with 0 warnings; removing
+-Wall -Wextra; np_application compiles the same file): with all files present it compiles with 0 warnings; removing
 any one header fails it.
   stm32n6xx.h             included by system_stm32n6xx_s.c line 58; turns the
                           STM32N657xx macro into a device header (line 87).
