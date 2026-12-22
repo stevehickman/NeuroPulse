@@ -28,13 +28,15 @@ rules every tier follows. **You do not repair anything.**
 
 1. **Take down the helmet's serial number and what the person says is wrong with the helmet**, in their own words. Ask only for what you
    need. If they say someone was hurt or felt unwell, do not write that down: follow step 5.
-2. **Ask whether it was dropped or knocked.** If yes, route to tier B (impact inspection) and say so.
+2. **Ask whether it was dropped or knocked.** If yes, look at the outside only and follow the intake procedure: **send only the part that is broken** to the Depot, not the whole helmet; nothing visibly broken is not defined yet (`OI-SVC-04`), so give no clearance and ask NeurOne.
 3. **Route by the problem:**
 
 | Problem | Route to |
 |---------|----------|
 | Prescription clip, lens, lens fit or lens damage | Tier A |
-| Module will not seat or is not identified; update will not complete; helmet will not start; storage fault; impact | Tier B |
+| Module will not seat or is not identified; update will not complete; helmet will not start | Tier B |
+| Storage fault | Depot (NeurOne mail-in) |
+| Impact: a broken detachable part | Depot: only that part (`OI-SVC-04`) |
 | Anything else, a Pro ([T2](../GLOSSARY.md#t2)) unit, or you are not sure | Depot (NeurOne mail-in) |
 
 4. **Tell the person what happens next**, who holds the helmet, and how they will be contacted. Remind them to keep their own backup and

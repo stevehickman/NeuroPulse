@@ -1,6 +1,6 @@
 # OI-SVC-04: the tier B impact-inspection checklist, and what the design does not yet establish
 
-**Status:** DRAFT, not sent.
+**Status:** ANSWERED 2026-12-22 (Q1 to Q6, section 6; [the principal](../GLOSSARY.md#the-principal) accepted the recommendations with one amendment: send to [NeurOne](../GLOSSARY.md#neurone) only what is actually broken). Four consequences of the amendments are not decided (section 6). Written as DRAFT, not sent, on 2026-12-09.
 
 **From:** a Claude Code session working for [the principal](../GLOSSARY.md#the-principal).
 
@@ -119,3 +119,25 @@ change. Until then R4 is unchanged and `OI-SVC-04` stays open.
 
 **When answered.** If Quality and the principal answer, the entry is recorded in `docs/status/completed-decisions.md`
 through a `## LOG` fragment, and the status line above is updated (`docs/human-input/README.md` rule 8).
+
+## 6. Rulings recorded
+
+**2026-12-22, [the principal](../GLOSSARY.md#the-principal):** accepted the recommendation on each of Q1 to Q6, **with one amendment:** *send to NeurOne only what is actually broken. If a module is damaged, send the module, not the helmet. The same for any detachable part: only the part that is damaged is sent.* **Second amendment, same day:** *if a part is field-replaceable, the replaced part is sent to NeurOne unless NeurOne instructs otherwise.* It follows the same rule as the first and applies to every field-replaceable part, not to impact cases alone (`service-procedure-repair.md` R1 step 6 used to say "keep it for NeurOne's findings report"). It does not change the `OI-SVC-03` rule that no one reads the old storage chip, which the Depot takes. Nothing is built, and the reasons recorded are the recommendations' own.
+
+| Question | Ruling | Reopens when |
+|---|---|---|
+| **Q1** does tier B inspect | **C: tier B and tier C record and route; no impact inspection for clearance now.** Tier B inspects only once U1 to U3 have a test or a visual sign. The "never says safe" rule stays. **Amended:** what is routed is only what is broken, not the whole helmet | A test or a visual sign exists for the EMF stack, the shell bond, the goggle interlock and the sensors |
+| **Q2** a cosmetic class | **A: no cosmetic class.** Any crack, chip, tear, gap, loose part or exposed part is recorded | A limit has a derivation (`CLAUDE.md` §18) |
+| **Q3** what a shop may open | **A:** only what is tool-free by design | Mechanical Engineering says a shop may reseat a gasket |
+| **Q4** R4 step 3 (power on) | **B: removed.** Tier B only looks | A risk file names the hazard the step controls |
+| **Q5** measurement at tier B | **A: none** | Quality names one measurement and derives its limit |
+| **Q6** a Pro (T2) unit | **A: any Pro unit with any reported impact goes to the Depot, unseen** | `OI-SVC-08` decides the safety-relevant wording |
+
+**Not decided, and raised by the amendments (for the principal and Quality):**
+
+1. **What counts as a detachable part.** The nearest list is the tool-free one in section 2 (a module, a lens, a cable, an accessory, the snap-on shade). Whether the hub, the fit parts and the audio cups are on it is not stated.
+2. **A knocked helmet with nothing visibly broken.** Q1 C sent every reported drop to the Depot. Under "send only what is broken" nothing is sent, and **the rest of a knocked helmet is then never inspected by NeurOne**, though sections 3 rows U1 to U3 say some damage cannot be seen. Quality has to accept that in writing (an [ISO 14971](../GLOSSARY.md#iso-14971) matter, `CLAUDE.md` §18) or say what happens to such a helmet.
+3. **How a replaced part reaches NeurOne.** For a part a shop replaces, the shop sends it. For a part an owner swaps alone (a zone module, a lens, the hub fan), who ships it, at whose cost and with what label is `OI-SVC-01` C1 and is not decided. Whether consumables (sleeves, tips, pads, foam) count as field-replaceable parts here is not stated; they are replaced on a measurement (`CLAUDE.md` §2.3), and this ruling is read as not covering them until the principal says so.
+4. **A Pro unit.** Q6 A sends the whole unit, unseen; the amendment sends only the broken part. Which governs a Pro unit whose only damage is a module is not stated.
+
+**What changed:** `service-procedure-repair.md` R4 (record and route, no power-on, no measurement, send only the broken part), `service-procedure-intake.md` steps 5 and 8, `service-tier-c-retail-triage.md` and `service-tier-b-electronics-repair.md`. The intake and tier C routing tables also named "storage fault" as a tier B route, which the `OI-SVC-03` ruling (the Depot only provisions a chip) had not reached; both now send it to the Depot. `OI-SVC-04` stays open for the three points above and for the tests that would reopen Q1.
