@@ -12,7 +12,7 @@
 | Recovery after a failed firmware update ([USB](../GLOSSARY.md#usb) recovery, "[DFU](../GLOSSARY.md#dfu)") | The helmet has two firmware banks and a USB recovery path |
 | Storage ([eMMC](../GLOSSARY.md#emmc)) recovery | **Without ever reading user data.** You route the helmet to the Depot; you do not swap the chip. See below |
 | Impact (record and route) | After a drop or knock: tier B does not inspect for clearance |
-| Magnetometer ([fluxgate](../GLOSSARY.md#fluxgate-magnetometer)) calibration | Expected every three to five years, triggered by the app's measurement and not by the calendar; uses a test coil |
+| Magnetometer ([fluxgate](../GLOSSARY.md#fluxgate-magnetometer)) calibration | **Depot only, for now** (ruled 2026-12-22, `OI-SVC-05`). A calendar-denominated service interval of three to five years, because the helmet cannot detect the drift itself; uses a test coil, which a tier B shop is not issued |
 
 ## What you do **not** do
 

@@ -1,6 +1,6 @@
 # Question for the principal: OI-SVC-05, can the fluxgate scale-factor calibration be specified yet, and should tier B keep the task?
 
-**Status:** DRAFT, not sent (2026-12-09). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-22 (Q1 to Q3, section 7; [the principal](../GLOSSARY.md#the-principal) accepted the recommendations). Written as DRAFT, not sent, on 2026-12-09. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1326](https://github.com/stevehickman/NeuroPulse/pull/1326) (the three draft service procedures; `OI-SVC-05` was raised from it)
 
@@ -93,6 +93,19 @@ Any bound that is chosen before its basis exists is a default. It goes in `docs/
 3. **The scale-factor accuracy target per axis, derived from the loop's error budget** (Systems).
 4. **Reword C2 and `durability-maintenance.md` §7.3 to match Q2** (Service; no design change).
 
-## 6. What this file does not do
+## 6. What this file does not do (as written 2026-12-09)
 
 It writes no figure, edits no procedure and changes no open item's text. `OI-SVC-05` stays open. Nothing in the repository may act as if Q1 to Q3 have been answered (README rule 4).
+
+## 7. Rulings recorded
+
+**2026-12-22, [the principal](../GLOSSARY.md#the-principal):** accepted the recommendation on each of Q1 to Q3. The reasons are the brief's findings. Nothing is built.
+
+| Question | Ruling | Reopens when |
+|---|---|---|
+| **Q1** who holds the task | **A: the Depot only, now.** Whether tier B ever does it is taken again once the Depot has a specification | The Depot has a specification, or a tier B shop is shown to be equippable (F7) |
+| **Q2** can the helmet detect drift | **A: it cannot.** The 3 to 5 year visit stays a calendar-denominated service interval (`commercial-model.md` §2.3). The geomagnetic comparison in `durability-maintenance.md` §7.3 is retired in place (struck through, not deleted) | A measurement, a threshold and a Trigger-column row exist for a comparison (F2) |
+| **Q3** the follow-up items | **Yes.** Three are raised as `OI-SVC-12` to `OI-SVC-14` (the scale-factor record and write authority; the shell transfer and the test field's remanence; the accuracy target). The fourth, rewording C2 and §7.3, is done with this ruling | |
+
+**What changed:** `service-procedure-calibration.md` (C2 and the table row), `service-tier-b-electronics-repair.md`, `service-network-overview.md`, and `durability-maintenance.md` §7.3. `OI-SVC-05` stays open for the specification and for whether tier B returns.
+

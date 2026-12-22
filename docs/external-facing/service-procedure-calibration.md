@@ -15,7 +15,7 @@
 | Temperature sensors | The hub compares them with its own at rest and flags a difference of 1.5 °C | Nothing |
 | Lens contacts | The app prompts a cleaning when the lens takes more than 3 seconds to change | Clean the contacts |
 | Audio mesh | The app detects fouling | Replace the snap-in mesh frame yourself |
-| Magnetometers ([fluxgate](../GLOSSARY.md#fluxgate-magnetometer)) | Zeroes at the start of each session and compares the field it reads with the local geomagnetic field | **See C2** |
+| Magnetometers ([fluxgate](../GLOSSARY.md#fluxgate-magnetometer)) | Zeroes at the start of each session. **It cannot detect scale-factor drift itself** (ruled 2026-12-22, `OI-SVC-05`) | **See C2** |
 
 A partner never "calibrates" anything in this table. A prompt in the app comes from a measurement, never from the calendar.
 
@@ -23,16 +23,16 @@ A partner never "calibrates" anything in this table. A prompt in the app comes f
 
 *Source: the same table (§7.3: scale-factor drift needs a Helmholtz test coil), `docs/reference/service-network.md` §8.1.*
 
-**Why it exists.** The magnetometers' zero is renewed every session, but their **scale factor** drifts, and only a test coil of known field can correct it. A drifting scale factor is expected to degrade the helmet's active magnetic cancellation (`CLAUDE.md` §4.3; no document says by how much). The design expects the need once every three to five years (`durability-maintenance.md` §7.3). That interval is an expectation, not a trigger: a prompt comes from a measurement. **No document yet defines the measurement that raises a magnetometer prompt in the app**, so until `OI-SVC-05` closes, a request comes from the Depot.
+**Why it exists.** The magnetometers' zero is renewed every session, but their **scale factor** drifts, and only a test coil of known field can correct it. A drifting scale factor is expected to degrade the helmet's active magnetic cancellation (`CLAUDE.md` §4.3; no document says by how much). The design expects a service visit once every three to five years (`durability-maintenance.md` §7.3). **The helmet cannot detect the drift itself, so there is no measurement and no app prompt for it:** the visit is a calendar-denominated service interval, which the prompt rule does not cover (`commercial-model.md` §2.3), and a request comes from the Depot.
 
-**Who.** The Depot does the precision calibration. A tier B shop does it only with the test coil and only when [NeurOne](../GLOSSARY.md#neurone) has issued the procedure to it. **Today it is not issued, so every magnetometer calibration goes to the Depot.**
+**Who.** **The Depot does the calibration, and only the Depot, for now** (ruled 2026-12-22, `OI-SVC-05`). Whether a tier B shop ever does it is taken again once the Depot has a specification. A tier B shop does not calibrate a magnetometer and is not issued a test coil.
 
 When the procedure is issued, it follows this shape, which this document cannot fill in:
 
-1. Confirm the request comes from the app's own prompt (once one is defined) or from the Depot, and note the helmet's serial number and firmware version.
-2. Place the helmet in the test coil as NeurOne specifies. **Not defined yet:** the coil, its field levels, the positioning and the ambient field limits.
+1. Confirm the request comes from the Depot, and note the helmet's serial number and firmware version.
+2. Place the helmet in the test coil as [NeurOne](../GLOSSARY.md#neurone) specifies. **Not defined yet:** the coil, its field levels, the positioning and the ambient field limits.
 3. Run the calibration with NeurOne's tool and let it write the new scale factors. **Not defined yet:** the tool and the acceptance limits. The tool's path to the helmet must itself be signed and encrypted (`CLAUDE.md` §4.2, §23) and unable to write the [tier identity](../GLOSSARY.md#tier-identity); no document shows that it is.
-4. Confirm the helmet reports the new calibration and that the app's magnetometer prompt has cleared.
+4. Confirm the helmet reports the new calibration.
 5. Record the date, serial, tool version and result. A failed or out-of-limit result goes to the Depot.
 
 **You never:** write or edit a calibration value by hand, calibrate against a field you have not measured, or sign off a result the tool did not accept.
