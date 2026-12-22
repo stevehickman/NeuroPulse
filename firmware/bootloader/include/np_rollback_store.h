@@ -27,8 +27,8 @@
  * The store has three seams. The nonce entropy (np_entropy.h, the TRNG,
  * OI-SW02-03) and the HMAC-SHA256 primitive (np_rpmb_mac.h, no_std Rust from
  * common/npps-boot, OI-SW02-01) are built. The RPMB key (np_rpmb_key.h) is
- * not: its device source fails, so the read fails and the device installs no
- * firmware update and no DFU image until the key source is built
+ * built but not bound to the device's registers: it fails there, so the read
+ * fails and the device installs no firmware update and no DFU image until it is
  * (docs/human-input/oi-priv-32-rpmb-key-source.md). np_bootloader_rollback_tests links a fake store;
  * np_bootloader_rpmb_tests runs the RPMB store against a fake RPMB device.
  */

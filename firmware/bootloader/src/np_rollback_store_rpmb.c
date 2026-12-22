@@ -15,8 +15,9 @@
  * floor record. There is no floor-0 path, in any build.
  *
  * The MAC (no_std Rust from common/npps-boot, OI-SW02-01) and the entropy
- * source (the TRNG, OI-SW02-03) are built. The key source is not: it fails in
- * the device build, so the device still refuses every image until it is built
+ * source (the TRNG, OI-SW02-03) are built. The key source (np_rpmb_key_n6.c) is
+ * not bound to the device's registers yet: it fails in the device build, so the
+ * device still refuses every image until it is
  * (docs/human-input/oi-priv-32-rpmb-key-source.md).
  */
 #include "np_rollback_store.h"

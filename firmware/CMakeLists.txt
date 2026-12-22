@@ -726,9 +726,10 @@ if(NP_BUILD_TESTS)
         COMMAND np_bootloader_usdhc_clock_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
-    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-08.  The DCP block and key mux (np_dcp.h).
-    add_test(NAME np_bootloader_dcp_tests
-        COMMAND np_bootloader_dcp_tests
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-01, -09 to -11.  The RPMB key source on
+    # the STM32N657 (np_rpmb_key_n6.h).  Replaces np_bootloader_dcp_tests; the counts do not move.
+    add_test(NAME np_bootloader_rpmb_key_tests
+        COMMAND np_bootloader_rpmb_key_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     # OI-RESET-04, REQ-SW02-20.  The TRNG: NXP's configuration, the read, and the

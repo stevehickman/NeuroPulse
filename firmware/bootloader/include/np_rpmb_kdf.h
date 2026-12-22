@@ -1,13 +1,13 @@
 /*
  * NeurOne Bootloader — RPMB key derivation, the software construction (OI-PRIV-32, NP-PRIV-ANALYSIS-004; REQ-RPMBK-07)
  *
- * The principal chose the RPMB key source on 2026-12-20
- * (docs/human-input/oi-priv-32-rpmb-key-source.md §8, Q1 A): a 128-bit TRNG
- * secret fused into the RT1062's SW_GP2, used only inside the DCP, and
- *   K = KDF(SW_GP2; "NeurOne.RPMB.1" || CID with PRV and CRC masked).
+ * The key source (docs/human-input/oi-priv-32-rpmb-key-source.md §8 Q1 A, §10, §11):
+ * a hidden key used only inside the STM32N657's secure AES engine, its derived
+ * hardware unique key (DHUK), and
+ *   K = KDF(DHUK; "NeurOne.RPMB.1" || CID with PRV and CRC masked).
  * Q3 puts the derivation's software in no_std Rust beside the RPMB MAC
  * (OI-SW02-01): np_rpmb_key_derive() is common/npps-boot (src/kdf.rs), linked
- * from the same static library as np_rpmb_hmac_sha256(). The DCP call that
+ * from the same static library as np_rpmb_hmac_sha256(). The SAES call that
  * encrypts one block under the hidden key is register access and stays in C:
  * the caller passes it as `aes128`.
  *
@@ -18,12 +18,8 @@
  * where the masked CID is the 16-byte CID, most significant byte first, with
  * byte 9 (PRV, CID[55:48]) and byte 15 (CRC, CID[7:1] and bit 0) zeroed.
  *
- * NOT CALLED BY THE DEVICE YET. np_rpmb_key_get() (np_rpmb_key.h) stays
- * np_rpmb_key_unbuilt.c, which fails, until three reference-manual points are
- * confirmed (the brief §8: the DCP key-mux lock holds until reset;
- * SW_GP2_RLOCK blocks every software read but leaves the DCP path; SW_GP2 is
- * not wanted by BEE) and the DCP driver exists. --gc-sections drops this
- * function from the image until then.
+ * Called by np_rpmb_key_n6.c, which supplies `aes128`. On the device that
+ * source has no register binding yet, so it refuses before calling this.
  */
 #ifndef NP_RPMB_KDF_H
 #define NP_RPMB_KDF_H
@@ -35,7 +31,7 @@
 
 /* One AES-128 encryption of the 16 bytes at `input` into the 16 bytes at
  * `output` (distinct buffers) under the caller's hidden key; 0 on success,
- * anything else on failure. On the device: the DCP with the OTP key selected. */
+ * anything else on failure. On the device: SAES under the DHUK. */
 typedef int32_t (*np_aes128_block_fn)(void *ctx, const uint8_t *input,
                                       uint8_t *output);
 

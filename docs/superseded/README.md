@@ -108,6 +108,14 @@ revision is referenced (`NP-CONV-001` §4.0.4). The serial stays live; only this
 |---|---|---|---|---|
 | `np_app_isa_001.md` | **NP-APP-ISA-001** | as written 2026-06-17 (146/164 ISCs) | the shared Compose app (`app/NeurOneUI`, `common/core`), specified by `NP-SW-001` | *Core iOS App ISA.* Moved here from `app/ios/ISA.md` on 2026-11-21 when the SwiftUI app was deleted (`OI-UI-KMP-05`, the principal's rulings of 2026-11-04 and 2026-11-21). Unedited apart from its supersession banner. The Swift sources it names are in git history. |
 
+### Retired firmware sources
+
+Source files are removed, not moved here: they stay in git history, and this table says where.
+
+| File | Last on `main` at | Replaced by | Note |
+|---|---|---|---|
+| `firmware/bootloader/src/np_dcp.c`, `firmware/bootloader/include/np_dcp.h`, `firmware/bootloader/tests/np_bootloader_dcp_tests.c` | `8a579765` (added by PR #1509) | `firmware/bootloader/src/np_rpmb_key_n6.c`, `firmware/bootloader/include/np_rpmb_key_n6.h` | The i.MX RT1062 DCP block and key-mux lock under the RPMB key derivation (`REQ-RPMBK-08`, retired in place). Never called on a device. Removed 2026-12-22 when the main processor became the STM32N657 (`OI-PRIV-117`, `OI-PRIV-32` (NP-PRIV-ANALYSIS-004)). |
+
 ## Former filenames
 
 Every file here was renamed to its serial on 2026-08-11 (`NP-CONV-001` §4.0). If you arrived with
