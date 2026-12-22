@@ -71,7 +71,9 @@ When NeurOne issues the recovery tool ([USB DFU](../GLOSSARY.md#dfu) 1.1, downlo
 4. **Send to NeurOne only what is actually broken.** A damaged module, lens, cable or other detachable part is sent **alone**, not the helmet. A cracked shell, a damaged hub port or any broken part that does not detach sends the helmet. **A field-replaceable part you replace is sent to NeurOne too, unless NeurOne instructs otherwise.** **A Pro (T2) unit with any reported impact goes to the Depot, unseen.** (How this meets the rule to send only the broken part is not decided yet, `OI-SVC-04`.)
 5. If nothing is visibly broken, **not defined yet** (`OI-SVC-04`): send nothing on the drop alone, and say "no visible damage" with **not** "safe". Tell the person you cannot see inside the helmet and that this is not a clearance to use it. Ask NeurOne.
 
-**Not defined yet:** which parts count as detachable, what happens to a knocked helmet with nothing visibly broken, and how a Pro unit is handled.
+**A detachable part is one that is user-swappable (a module, for example), optional, or connected through an interface such as [USB](../GLOSSARY.md#usb)** (ruled 2026-12-22, `OI-SVC-04`).
+
+**Not defined yet:** what happens to a knocked helmet with nothing visibly broken, and how a Pro unit is handled.
 
 ## Records
 
