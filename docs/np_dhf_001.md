@@ -4,9 +4,9 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 719
+**Revision:** 726
 
-**Date:** 2026-12-21
+**Date:** 2026-12-22
 
 **Status:** ACTIVE
 
@@ -92,10 +92,10 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 3 | 2026-12-15 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 719 | 2026-12-21 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 726 | 2026-12-22 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 5 | 2026-12-15 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | [ISO 14971](GLOSSARY.md#iso-14971) Risk Management Plan | 17 | 2026-12-15 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
-| NP-SW-001 | [IEC 62304](GLOSSARY.md#iec-62304) Software Development Plan | 301 | 2026-12-21 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
+| NP-SW-001 | [IEC 62304](GLOSSARY.md#iec-62304) Software Development Plan | 302 | 2026-12-21 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
 | NP-QMS-CAPA-001 | [Corrective and Preventive Action](GLOSSARY.md#capa) Procedure | 3 | 2026-12-15 | [np_qms_capa_001.md](./np_qms_capa_001.md) | ACTIVE | QMS |
 | NP-DP-001 | Design and Development Plan | 3 | 2026-12-15 | [np_dp_001.md](./np_dp_001.md) | ACTIVE | QMS |
 | NP-DT-001 | Design Input/Output Traceability Matrix | 18 | 2026-12-15 | [np_dt_001.md](./np_dt_001.md) | DRAFT | QMS |
@@ -159,9 +159,9 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-FW-HRV-001 | HRV [Biofeedback](GLOSSARY.md#biofeedback) Protocol Firmware Specification | 10 | 2026-12-15 | [np_fw_hrv_001.md](./np_fw_hrv_001.md) | BASELINED | SPEC-FW |
 | NP-FW-ZA-001 | Zone Module Bone Conduction Announcement Firmware | 1 | 2026-05-11 | [np_fw_za_001.md](./superseded/np_fw_za_001.md) | SUPERSEDED | SPEC-FW |
 | NP-FW-HD-001 | sLORETA-Guided [HD-tDCS](GLOSSARY.md#hd-tdcs) Firmware Specification | 16 | 2026-12-15 | [np_fw_hd_001.md](./np_fw_hd_001.md) | BASELINED | SPEC-FW |
-| NP-FW-CVNS-001 | Cervical VNS Safety Interlock Firmware Specification | 30 | 2026-12-15 | [np_fw_cvns_001.md](./np_fw_cvns_001.md) | BASELINED | SPEC-FW |
+| NP-FW-CVNS-001 | Cervical VNS Safety Interlock Firmware Specification | 31 | 2026-12-22 | [np_fw_cvns_001.md](./np_fw_cvns_001.md) | BASELINED | SPEC-FW |
 | NP-FW-PBM1064-001 | 1064nm Smart Zone Module Firmware Specification | 12 | 2026-12-15 | [np_fw_pbm1064_001.md](./np_fw_pbm1064_001.md) | BASELINED | SPEC-FW |
-| NP-FW-NVRAM-001 | Hub [NVRAM](GLOSSARY.md#nvram) [Hardware Abstraction Layer](GLOSSARY.md#hal) and the On-Helmet Module Record | 46 | 2026-12-21 | [np_fw_nvram_001.md](./np_fw_nvram_001.md) | DRAFT | SPEC-FW |
+| NP-FW-NVRAM-001 | Hub [NVRAM](GLOSSARY.md#nvram) [Hardware Abstraction Layer](GLOSSARY.md#hal) and the On-Helmet Module Record | 47 | 2026-12-21 | [np_fw_nvram_001.md](./np_fw_nvram_001.md) | DRAFT | SPEC-FW |
 | NP-FW-BENCH-001 | Head-Presence Gate and Bench / Service Mode | 8 | 2026-12-15 | [np_fw_bench_001.md](./np_fw_bench_001.md) | DRAFT | SPEC-FW |
 | NP-FW-HEXTILE-001 | Hex-Tile On-Module Driver Firmware Specification | 9 | 2026-12-15 | [np_fw_hextile_001.md](./np_fw_hextile_001.md) | DRAFT | SPEC-FW |
 | NP-FW-REQ-001 | Zone Module Firmware Requirements | 1 | 2026-05-10 | [np_fw_req_001.docx](./superseded/np_fw_req_001.docx) | SUPERSEDED by individual firmware specs | REQ |
@@ -247,11 +247,11 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
-| NP-REG-CVNS-001 | Cervical VNS 510(k) Pre-Submission (Q-Sub) Package | 7 | 2026-12-15 | [np_reg_cvns_001.md](./np_reg_cvns_001.md) | BASELINED | REG |
+| NP-REG-CVNS-001 | Cervical VNS 510(k) Pre-Submission (Q-Sub) Package | 8 | 2026-12-22 | [np_reg_cvns_001.md](./np_reg_cvns_001.md) | BASELINED | REG |
 | NP-SW-FAULTMSG-001 | Offline Fault Explanation | 9 | 2026-12-15 | [np_sw_faultmsg_001.md](./np_sw_faultmsg_001.md) | DRAFT | SPEC-FW |
 | NP-REG-PBM1064-001 | RISK-03 Regulatory Opinion — Scope Expansion Brief | 4 | 2026-12-15 | [np_reg_pbm1064_001.md](./np_reg_pbm1064_001.md) | DRAFT | REG |
 | NP-IFU-001 | [Instructions for Use](GLOSSARY.md#ifu) — Working Text | 21 | 2026-12-20 | [np_ifu_001.md](./np_ifu_001.md) | DRAFT | REG |
-| NP-REG-UPG-001 | T1 → T2 Upgrade Path — Analysis and Decision | 21 | 2026-12-21 | [np_reg_upg_001.md](./np_reg_upg_001.md) | DRAFT | REG |
+| NP-REG-UPG-001 | T1 → T2 Upgrade Path — Analysis and Decision | 22 | 2026-12-21 | [np_reg_upg_001.md](./np_reg_upg_001.md) | DRAFT | REG |
 
 **Note on NP-REG-PBM1064-001:** Rev 2 (2026-09-28) added scope item 5 (Q14–Q18) and left Q-13 reserved. A further revision is still required to add Q-13 covering [Invisible Retinal Light Therapy](GLOSSARY.md#irlt) (IRLT) (808-830nm bilateral retinal PBM during normal-looking wear) per NP-FW-EMMC-002 Rev 1 §F and NP-PRIV-REM-001 STEP-18. The IRLT firmware gate flag `NP_IRLT_REGULATORY_CLEARED` remains 0 until the Rev 2 opinion letter is received.
 
@@ -327,7 +327,7 @@ These controlled documents had **no master-index row** in §5.1–§5.14 when `O
 | NP-CONV-001 | NeurOne Naming and Notation Conventions | 17 | 2026-12-15 | [np_conv_001.md](./np_conv_001.md) | ACTIVE | QMS |
 | NP-HW-EEGNET-001 | [EEG](GLOSSARY.md#eeg) Electrode Net — Architecture, Sizing, and Interference Control | 13 | 2026-12-15 | [np_hw_eegnet_001.md](./np_hw_eegnet_001.md) | DRAFT | SPEC-HW |
 | NP-HW-FITOVER-001 | Fit-Over Goggle Assembly — Concept Specification (Deferred) | 5 | 2026-12-15 | [np_hw_fitover_001.md](./np_hw_fitover_001.md) | DRAFT | SPEC-HW |
-| NP-INFRA-001 | NeurOne Infrastructure Setup Guide | 25 | 2026-12-21 | [np_infra_001.md](./np_infra_001.md) | ACTIVE | APP |
+| NP-INFRA-001 | NeurOne Infrastructure Setup Guide | 26 | 2026-12-21 | [np_infra_001.md](./np_infra_001.md) | ACTIVE | APP |
 | NP-MAN-OPS-001 | NeurOne Operations Manual | 16 | 2026-12-21 | [np_man_ops_001.md](./np_man_ops_001.md) | DRAFT | APP |
 | NP-MOD-ID-001 | Module Identity, History Portability, and Fleet Characterisation Data Programme | 10 | 2026-12-15 | [np_mod_id_001.md](./np_mod_id_001.md) | DRAFT | SPEC-FW |
 | NP-OPT-PSF-001 | NP-OPT-PSF-001 — Transcranial PBM Optical [Point-Spread Function](GLOSSARY.md#psf) and Spatial Resolution Floor | 4 | 2026-12-15 | [np_opt_psf_001.md](./np_opt_psf_001.md) | ACTIVE | SPEC-HW |
@@ -346,7 +346,7 @@ These controlled documents had **no master-index row** in §5.1–§5.14 when `O
 | NP-SOUP-NATIVE-001 | Native App SOUP Inventory — Swift (iOS) and .NET (Windows) | 7 | 2026-12-15 | [np_soup_native_001.md](./np_soup_native_001.md) | DRAFT | APP |
 | NP-SOUP-SIM-001 | Simulator Page SOUP Inventory — Three.js and Fonts (Helmet Simulator) | 3 | 2026-12-15 | [np_soup_sim_001.md](./np_soup_sim_001.md) | DRAFT | APP |
 | NP-SOUP-RUST-001 | [Rust](GLOSSARY.md#rust) Crates SOUP Inventory — Shared NPPS Core (Companion Apps) | 30 | 2026-12-21 | [np_soup_rust_001.md](./np_soup_rust_001.md) | DRAFT | APP |
-| NP-SW-CI-001 | Firmware Cross-Compile Continuous Integration Plan | 69 | 2026-12-21 | [np_sw_ci_001.md](./np_sw_ci_001.md) | DRAFT | APP |
+| NP-SW-CI-001 | Firmware Cross-Compile Continuous Integration Plan | 73 | 2026-12-22 | [np_sw_ci_001.md](./np_sw_ci_001.md) | DRAFT | APP |
 | NP-SW-CLOUDSTORE-001 | Common Cloud Storage API — Provider Findings (Draft) | 40 | 2026-12-15 | [np_sw_cloudstore_001.md](./np_sw_cloudstore_001.md) | DRAFT | APP |
 | NP-SW-PORTAL-API-001 | Device-Facing Consent Channel — Study Descriptors and Clinician Portal | 10 | 2026-12-15 | [np_sw_portal_api_001.md](./np_sw_portal_api_001.md) | DRAFT | APP |
 | NP-THERM-COOL-001 | Cooling Architecture Options for the Sealed Cavity — Airflow, Liquid, Stored Coolth, and the Ambient Lever | 19 | 2026-12-15 | [np_therm_cool_001.md](./np_therm_cool_001.md) | DRAFT | SPEC-HW |

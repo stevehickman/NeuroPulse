@@ -115,8 +115,25 @@
 #define NP_BANK_TRIAL_FAILED_LBA(bank_lba, copy) \
     ((bank_lba) + NP_BANK_SIZE_LBA - 1UL - NP_BANK_COMMIT_COPIES - (uint32_t)(copy))
 
+/* ── The bank's OTA record (OI-NVRAM-33, REQ-SW02-25) ──────────────────────
+ * The staged-swap record that targets this bank, or the application's
+ * confirmation of this bank's image (np_ota.c, np_ota_state_t): a primary and
+ * a mirror, below the trial-failed record. WHERE, and why: these records were
+ * raw sectors at Config +0/+1, inside the Config LittleFS instance's
+ * superblock pair (EMMC-FS-01 makes that instance the whole partition), and
+ * the partition map is locked (EMMC-PT-03); the bank is the bootloader's raw
+ * space, and a record here goes with the image it names (np_ota_write_bank()
+ * erases the bank). Written primary then mirror, erased mirror then primary,
+ * read from the mirror when the primary is not a valid record. */
+#define NP_OTA_RECORD_COPIES  2U
+
+/* Copy 0 (primary) is the sector below the trial-failed record, copy 1 (the
+ * mirror) the one below that. */
+#define NP_OTA_RECORD_LBA(bank_lba, copy) \
+    ((bank_lba) + NP_BANK_SIZE_LBA - 1UL - NP_BANK_COMMIT_COPIES - NP_BANK_TRIAL_FAILED_COPIES - (uint32_t)(copy))
+
 /* Every sector at the end of a bank that no image may reach. */
-#define NP_BANK_RESERVED_SECTORS  (NP_BANK_COMMIT_COPIES + NP_BANK_TRIAL_FAILED_COPIES)
+#define NP_BANK_RESERVED_SECTORS  (NP_BANK_COMMIT_COPIES + NP_BANK_TRIAL_FAILED_COPIES + NP_OTA_RECORD_COPIES)
 
 /* Pure rule. `valid_x` says bank X has a valid marker of generation `gen_x`. */
 static inline np_bank_t np_bank_commit_choose(bool valid_a, uint32_t gen_a,

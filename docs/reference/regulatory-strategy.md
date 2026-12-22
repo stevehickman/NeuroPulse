@@ -83,7 +83,17 @@
 - **The warranty registry's retention periods are asked of counsel for all four markets** (`OI-PRIV-85`).
 
 ### T2 — United States: FDA 510(k)
-- Modular predicate: [TMS](../GLOSSARY.md#tms) (NeuroStar K083538, BrainsWay K122288) + tACS (Soterix K142485, Neuroelectrics K173185) + [taVNS](../GLOSSARY.md#tavns) (electroCore K163334, K173323)
+- Modular predicate: [TMS](../GLOSSARY.md#tms) (NeuroStar K083538, BrainsWay K122288) + tACS (Soterix K142485, Neuroelectrics K173185) + [cervical VNS](../GLOSSARY.md#tcvns) (electroCore gammaCore K163334, K173323)
+  - **Four of these six numbers are not the devices named** (`OI-REGSTRAT-03`). On accessdata.fda.gov (read
+    2026-12-21), K163334 is a hemodynamic monitor (LiDCO), K173323 a vascular closure clip (LeMaitre) and K173185 a
+    pedicle screw system (CTL Medical), and K142485 returns no record. Only the TMS pair is right. An applicant search of
+    FDA's 510(k) and De Novo data finds no tACS or tDCS device from Soterix or Neuroelectrics, so the tACS leg may need
+    another predicate, not a corrected number. The numbers are left as cited: which predicate or pathway replaces them is
+    Regulatory's, and one change then corrects every occurrence (`OI-REGSTRAT-03` (1) and (5)).
+  - **The third leg is cervical VNS, not [taVNS](../GLOSSARY.md#tavns)**, as this line said until 2026-12-21. FDA's
+    decision summary for gammaCore's De Novo grant, DEN150048, gives its intended use as non-invasive
+    [vagus nerve](../GLOSSARY.md#cn-x) stimulation "on the side of the neck". That is the T2 cervical accessory
+    (`NP-REG-CVNS-001`), not T1's auricular clip.
 - Timeline: 18–36 months from T1 launch, $2–5M budget (the 510(k) only; the EU/EEA, UK and Canadian routes are not in it)
 - **QMS ([21 CFR Part 820](../GLOSSARY.md#21-cfr-part-820) / ISO 13485:2016): ESTABLISHED at company formation 2026-05-13** — NP-QMS-001 Rev 1 (manual), NP-DHF-001 Rev 1 ([DHF index](../GLOSSARY.md#dhf-index)), NP-QMS-DC-001 Rev 1 (design controls), NP-RM-001 Rev 1 (risk management), NP-SW-001 Rev 1 ([IEC 62304](../GLOSSARY.md#iec-62304) SW plan), NP-QMS-CAPA-001 Rev 1 ([CAPA](../GLOSSARY.md#capa) procedure). All pre-formation design documents retroactively entered under change control. See Issue #33.
 - Pre-Submission (Q-Sub) meeting with FDA at ~Month 20: free, prevents filing on avoidable grounds
@@ -130,12 +140,12 @@ It is an engineering reading, not a regulatory opinion:
 | **(b) Service conversion** | Manufacturing, not servicing: **depot only**, never a Tier B partner. The 510(k) must cover converted units, and the conversion needs process validation. **Every T1 unit would need DHR-grade build history from day one**, whether or not it is ever converted. It must be a Pre-Submission question |
 | **(c) User-installed parts** | The user creates the medical device outside any manufacturing control. It cannot deliver T2 anyway: the tACS driver, the 21-channel ADS1299 bank, the T2 power path and the TMS window are factory-only |
 
-**Seven questions for counsel** (`NP-REG-UPG-001` §6.6) join the **existing RISK-03 engagement**
-(GitHub Issue #5), per `NP-REG-PBM1064-001` §1's single-engagement rule. That is `OI-UPG-02`. One of
-them reaches beyond the upgrade question: **EU MDR Annex XVI** may bring non-medical brain-stimulation
-equipment, and so T1, into MDR scope in the EU, and **Article 16** would make any partner that
-converts units the manufacturer. Since 2026-12-08 the EU/EEA is a T1 and a T2 market (above); T1's
-EU status turns on that question (`OI-REGSTRAT-02`).
+**Four questions for counsel** (Q1, Q2, Q6 and Q7 of `NP-REG-UPG-001` §6.6; Q3–Q5 were withdrawn when (a)
+was decided) join the **existing RISK-03 engagement** (GitHub Issue #5), per `NP-REG-PBM1064-001` §1's
+single-engagement rule. That is `OI-UPG-02`. One of them, Q6, reaches beyond the upgrade question: **EU MDR
+Annex XVI** may bring non-medical brain-stimulation equipment, and so T1, into MDR scope in the EU, and
+**Article 16** would make any partner that converts units the manufacturer. Since 2026-12-08 the EU/EEA is a
+T1 and a T2 market (above); T1's EU status turns on that question (`OI-REGSTRAT-02`).
 
 **Needed under every model:** a tier identity the device can check. T2-D tiles, the cervical VNS
 accessory and possibly the qEEG cap fit interfaces every T1 unit has, so physical absence does not

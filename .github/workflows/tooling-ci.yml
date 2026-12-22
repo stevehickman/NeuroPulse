@@ -220,6 +220,7 @@ jobs:
         scripts/check-rev-callouts.ts
         scripts/check-revision-fragments.ts
         scripts/check-open-item-ids.ts
+        scripts/check-id-collisions.ts
         scripts/check-wavelength-register.ts
         # The register of released wavelength-rules sets (NP-NPPS-REF-001 7a.1): the gate below holds it append-only.
         common/npps/wavelength-rules-register.json
@@ -1072,8 +1073,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.docnaming != 'false' }}
-    # `pull-requests: read` lets check-open-item-ids --open-prs list the open pull requests and read the fragments they
-    # add. Job-level `permissions:` replaces the workflow's, so contents is restated.
+    # `pull-requests: read` lets check-open-item-ids --open-prs and check-id-collisions --open-prs list the open pull
+    # requests and read what they add. Job-level `permissions:` replaces the workflow's, so contents is restated.
     permissions:
       contents: read
       pull-requests: read
@@ -1186,6 +1187,24 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bun scripts/check-open-item-ids.ts --open-prs
+
+      # Requirement and register IDs (REQ-*, SWR-*, DI-*, RISK-*, FAI-*, …) are numbered in sequence too, and nothing on main
+      # sees two definitions of one: req-trace files the second as a verification note of the first, so two pull requests
+      # that each take REQ-X-NN both merge green. On a pull request this reads every other open pull request's diff and
+      # fails when one defines anew an ID this one defines anew (a requirement ID across documents, any other ID within
+      # its document). It fails (exit 2) if GitHub cannot be read. On a push it only counts the definitions.
+      - name: Guard self-test (prove the new-ID collision rule can fail)
+        run: bun scripts/check-id-collisions.ts --self-test
+
+      - name: Requirement and register IDs are counted (a push reads no pull requests)
+        if: ${{ github.event_name != 'pull_request' }}
+        run: bun scripts/check-id-collisions.ts
+
+      - name: No other open pull request defines a new requirement or register ID this one defines
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/check-id-collisions.ts --open-prs
 
       # A released set of wavelength rules is never edited, removed or reordered: a session record names the rules it ran
       # under by their windows, and a reader recognises a release by its hash in this register (NP-NPPS-REF-001 7a.1,

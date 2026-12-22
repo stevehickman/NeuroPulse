@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 69
+**Revision:** 73
 
-**Date:** 2026-12-21
+**Date:** 2026-12-22
 
 **Status:** DRAFT
 
@@ -2189,6 +2189,7 @@ The guard checks the two correspondences §5.0 is built out of:
 | `scripts/check-rev-callouts.ts` | `tooling-ci.yml` `doc-naming` | Verify that a document's revision callouts name revisions it has, and name each one once. | `docs/**` |
 | `scripts/check-revision-fragments.ts` | `tooling-ci.yml` `doc-naming` | Verify that a pull request follows the revision scheme in force (`docs/revisions/policy.json`). | `docs/**` |
 | `scripts/check-open-item-ids.ts` | `tooling-ci.yml` `doc-naming` (`--open-prs` on a pull request) | Verify that no two open items on `docs/status/pending-decisions.md` carry the same ID, and, on a pull request, that no other open pull request raises an ID this one raises. | `docs/**` |
+| `scripts/check-id-collisions.ts` | `tooling-ci.yml` `doc-naming` (`--open-prs` on a pull request) | On a pull request, no other open pull request defines anew a requirement or register ID this one defines anew (a requirement ID across documents, any other ID within its document); on a push, count the definitions. | `docs/**` |
 | `scripts/check-wavelength-register.ts` | `tooling-ci.yml` `doc-naming` | A released set of wavelength rules is never changed. | `common/npps/wavelength-rules-register.json` |
 | `scripts/check-section-refs.ts` | `tooling-ci.yml` `section-refs` | Section references stay resolvable and machine-parseable. | `<tree>` |
 | `scripts/check-front-matter-lines.ts` | `tooling-ci.yml` `section-refs` | Every front-matter field starts on its own line, after a blank line. | `<tree>` |
@@ -2228,7 +2229,7 @@ The guard checks the two correspondences §5.0 is built out of:
 | `ci/test_warranty_nojoin.py` | `warranty-nojoin-ci.yml` `warranty-nojoin-gate` | Validates that the [warranty registration](GLOSSARY.md#warranty-registration) DB and the SHDR [fleet DB](GLOSSARY.md#fleet-database) are kept completely separate. | `ci/shdr/shdr_fleet_schema.sql ci/warranty/warranty_registration_schema.sql` |
 | `ci/test_warranty_schema.py` | `warranty-nojoin-ci.yml` `warranty-nojoin-gate` | Checks the warranty registry's own columns: it is the one database in the design that holds a name, an email and a postal address. | `ci/warranty/warranty_registration_schema.sql ci/test_warranty_nojoin.py` |
 | `ci/test_warranty_lifecycle.py` | `warranty-nojoin-ci.yml` `warranty-nojoin-gate` | Warranty registry lifecycle tests, on a live PostgreSQL: each rule its triggers and functions carry, checked by what the tables hold afterwards. | `ci/warranty/warranty_registration_schema.sql` |
-| `ci/test_warranty_registry_config.py` | `warranty-nojoin-ci.yml` `warranty-registry-edge` | The warranty registry's edge keeps no client address and no request header in any log. | `infra/warranty/Caddyfile` |
+| `ci/test_warranty_registry_config.py` | `warranty-nojoin-ci.yml` `warranty-registry-edge` | The warranty registry's edge keeps no client address and no request header in any log, writes no access-log line for the registry's routes, and keeps its logs for the operator's retention. | `infra/warranty/Caddyfile` |
 | `ci/test_fleet_ingest_config.py` | `fleet-infra-ci.yml` `fleet-ingest` | The SHDR fleet ingest edge keeps no source address and no device token in any log. | `infra/fleet/Caddyfile` |
 | `ci/test_fleet_relay_config.py` | `fleet-infra-ci.yml` `fleet-relay` | The [Oblivious HTTP](GLOSSARY.md#ohttp) relay's reference configuration keeps no log and passes no address on. | `infra/fleet/relay/Caddyfile` |
 | `ci/test_posthog_infra.py` | `posthog-infra-ci.yml` `posthog-infra` | The PostHog stack keeps its privacy configuration. | `infra/posthog/host infra/posthog/docker-compose.hobby.yml infra/posthog/docker-compose.pin.yml infra/posthog/docker-compose.neurone.yml infra/posthog/posthog-pin.json infra/posthog/reference infra/posthog/redpanda/.bootstrap.yaml infra/posthog/clickhouse/np-posthog-users.xml infra/posthog/clickhouse/np-retention-user.xml infra/posthog/caddy/Caddyfile infra/posthog/.env.example infra/posthog/clickhouse/np-erase-user.xml infra/posthog/clickhouse/np-privacy.xml` |
@@ -4370,7 +4371,8 @@ it for this workflow alone, and the condition that keeps it safe, are §6.23.
    turn on 2-Step Verification, and create an app password (Google Account → Security → App passwords). In the
    repository, Settings → Secrets and variables → Actions → New repository secret, add:
    `NP_ALERT_SMTP_USER` (the sending address), `NP_ALERT_SMTP_PASSWORD` (the app password), `NP_ALERT_TO` (the
-   owner's address). `NP_ALERT_SMTP_URL` is optional; unset, it is `smtp://smtp.gmail.com:587`.
+   owner's address). `NP_ALERT_SMTP_URL` is optional; unset, it is `smtp://smtp.gmail.com:587`. Enter the app
+   password as its 16 letters, without the spaces Google shows between its groups of four (§6.20.6).
 3. **A mail rule.** Match the subject `[NEURONE MAIN RED]`, or the sending address. Apple Mail: Mail → Settings →
    Rules → Add Rule, *Subject contains* `[NEURONE MAIN RED]`, actions *Set Color* (red), *Mark as Flagged*,
    *Play Sound*, *Send Notification*. A rule runs only on a Mac with Mail open; on an iPhone, add the sending address
@@ -4411,7 +4413,36 @@ it for this workflow alone, and the condition that keeps it safe, are §6.23.
 | 5. `--live` | One violation, `L5: strict_required_status_checks_policy is false, expected true`. **No `L2`**, so GitHub requires the new status, and **no `L3`**, so GitHub binds it to the App the other contexts are bound to: the status posted with `GITHUB_TOKEN` is attributed to GitHub Actions, which closes §6.20.4 item 5. This revision sets `status_checks.strict` to `false` in `ci/main-ruleset.json`, so the next run is expected to print `OK` |
 | 2. The sending account | **Done (the principal, reported 2026-11-25):** the mail secrets are set on the repository. ~~The sending account's secrets and the mail rule are the principal's, outside the repository~~ |
 | 3. A mail rule | **Done (the principal, reported 2026-11-25):** a rule in Apple Mail and the iPhone set-up (the sending address as a VIP, or the equivalent). ~~The mail rule is the principal's, outside the repository, and is not reported~~ |
-| 6. Observe | The first red run on `main` (one email, the status turning `failure` on pull requests behind `main`) is not yet observed |
+| 6. Observe | The first red run on `main` (one email, the status turning `failure` on pull requests behind `main`) is not yet observed. **2026-12-21:** no email has been sent; every attempt failed with `Login denied` (§6.20.6) |
+
+#### 6.20.6 No alert was ever sent: the SMTP login was refused (2026-11-25 to 2026-12-21)
+
+**What the runs show.** Every `alert` job that found a change of colour, 49 of them from the first on 2026-11-25
+(run 45637437824, `[NEURONE MAIN RED] Android CI (Gradle) failed on main`) to 2026-12-21 (run 50919669462), failed
+with `curl: (67) Login denied`: the server answered the SMTP login with a refusal. [TLS](GLOSSARY.md#tls) had been negotiated (`--ssl-reqd`
+passed) and the secrets were set (unset, the job fails with "not all set" instead). No run's log holds `sent:`; the
+183 runs between #1008 and 2026-11-25 found no change of colour. So no alert email has been sent since §6.20 was
+applied, and step 6 of §6.20.3 has never been observable.
+
+**The likely cause.** `main-health.ts` wrote the login to a netrc file as `machine <host> login <user> password
+<pass>`, unquoted. curl splits a netrc line at whitespace, and Google shows an app password as four groups of four
+letters with spaces between them. Measured with curl 8.5.0, the version on `ubuntu-latest`, against a local server
+that prints the credentials it receives: the unquoted line `password abcd efgh ijkl mnop` sends `abcd`; the quoted
+line sends `abcd efgh ijkl mnop`. The secret cannot be read back, so whether it holds spaces is not known. A wrong
+address in `NP_ALERT_SMTP_USER`, an app password revoked (Google revokes them when the account password changes or
+2-Step Verification is turned off), or the account password in place of an app password would fail the same way.
+
+**What this revision changes.** `main-health.ts` writes each netrc token quoted, with `\` and `"` escaped and tab,
+carriage return and newline written as escapes (`netrcLine`, `netrcToken`; curl reads quoted tokens from 7.84). A
+password with spaces now reaches the server as stored, and a newline in a secret can no longer start a second netrc
+entry. Three self-test cases hold the format, and a round trip through curl 8.5.0 delivered `abcd efgh ijkl mnop`,
+a password holding `"`, `\` and a tab, and a plain 16-letter password unchanged. Step 2 of §6.20.3 now says to enter
+the app password without its spaces, so the fix does not depend on Gmail accepting them.
+
+**Still open.** Whether this was the cause is shown only by the next change of colour on `main`, because the
+`alert` job runs only on one: a run that ends `sent:` closes it. If it still ends `Login denied`, the principal
+re-creates the app password and enters it again in `NP_ALERT_SMTP_PASSWORD` (step 2), and checks that
+`NP_ALERT_SMTP_USER` is the full sending address.
 
 ### 6.21 The five ruleset questions are answered (2026-11-24, `OI-SWCI-54`)
 
@@ -5082,3 +5113,7 @@ Revisions before the first row below were not recorded in a table in this docume
 | 67 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 68 | 2026-12-20 | NeurOne Software Engineering | **The gate table adds `scripts/check-conflict-markers.ts` (`tooling-ci.yml` `section-refs`, population `<tree>`): no tracked file holds a merge-conflict marker. A line starting with exactly seven of the same marker character (`<`, `>`, or the diff3 vertical bar) and then a space or the line's end fails, except inside a Markdown code fence or a binary file. Raised by #1482, whose unresolved conflict block in `NP-ACC-PRIORITY-001` §8 passed every other gate (#1490 removed it).** |
 | 69 | 2026-12-21 | NeurOne Software Engineering | **§5.0.2: `scripts/check-unjustified-register.ts` runs with `--open-prs` on a pull request in `tooling-ci.yml` `unjustified-register`, which now has `pull-requests: read`: it also fails when another open pull request adds a `UC-nnn` row ID to `docs/status/unjustified-choices.md` that this one adds (#1495 and #1499 each added `UC-418`, 2026-12-20), and fails rather than passes when GitHub cannot be read.** |
+| 70 | 2026-12-21 | NeurOne Software Engineering | **§5.0.2: `scripts/check-open-item-ids.ts` runs with `--open-prs` on a pull request in `tooling-ci.yml` `doc-naming`, which now has `pull-requests: read`: it also fails when another open pull request's fragment raises an open-item ID this one raises (#1477 and #1478 each raised `OI-FWHUB-53`; #1484 and #1481 each took `OI-FWHUB-54`), and fails rather than passes when GitHub cannot be read.** |
+| 71 | 2026-12-21 | NeurOne Software Engineering | **The register row of `ci/test_warranty_registry_config.py`: it also checks that the registry's routes write no access-log line and that the logs keep the operator's retention (W4, W9; `OI-FLEET-01` (f)).** |
+| 72 | 2026-12-22 | NeurOne Software Engineering | **New §6.20.6: every main-health alert from 2026-11-25 to 2026-12-21 (49) failed with `curl: (67) Login denied` and none was sent; the likely cause is the unquoted netrc line, which sends a password pasted with spaces only up to its first space (measured with curl 8.5.0). `scripts/main-health.ts` now quotes and escapes each netrc token (three self-test cases). §6.20.3 step 2 says to enter the app password without its spaces; §6.20.5 step 6 notes that no email has been sent. Open until a change of colour on `main` ends `sent:`.** |
+| 73 | 2026-12-22 | NeurOne Software Engineering | **§5.0.2: the gate table adds `scripts/check-id-collisions.ts` (`tooling-ci.yml` `doc-naming`, `--open-prs` on a pull request, population `docs/**`). req-trace files a second definition of a requirement ID as a verification note of the first, so two pull requests that each took the next `REQ-X-NN` both merged green; the gate compares the IDs this pull request defines anew with those every other open pull request's diff defines anew (a requirement ID across documents, a `RISK-NN` or other ID within its document), and fails rather than passes when GitHub cannot be read.** |

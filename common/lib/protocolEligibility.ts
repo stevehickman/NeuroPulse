@@ -1,6 +1,6 @@
 // Protocol eligibility against the fitted helmet.
 //
-// Answers two questions the configuration UI asks constantly:
+// Answers two questions a protocol menu has to ask:
 //
 //   1. Can this predefined protocol run on the helmet as currently fitted?
 //   2. If not, WHICH sockets are wrong and WHAT module does each one need?
@@ -9,9 +9,18 @@
 // is useless to someone holding a helmet and a box of modules, so every failure
 // carries the socket ids and the candidate part numbers that would fix them.
 //
+// Nothing outside the tests calls this file. Its one caller, the React web app's
+// helmet configuration screen, was retired with that app (OI-UI-KMP-05). The
+// Compose app's menu checks socket presence only (NPProtocolLibrary, NP-SW-001
+// SWR-TC-05 (c)). Whether this check is kept, ported or replaced is OI-HWFIT-01.
+//
 // Coverage policy: a zone with SOME of the required modules is offered, with a
 // coverage figure, not hidden. Hiding a zone whose modules the user can plainly
-// see fitted reads as a bug. Only ZERO coverage disqualifies.
+// see fitted reads as a bug. Only ZERO coverage disqualifies. This is the policy
+// NP-NPPS-REF-001 REQ-NPPS-19 states. The hub drives every named socket or none
+// (NP-FW-HUB-001 REQ-FWHUB-32), so such a zone cannot run as authored, and the
+// Compose menu greys a named PBM zone with an empty socket (SWR-TC-05 (c)).
+// Which of them stands is OI-HWFIT-01 question (c).
 
 import type {
   NPProtocolEntry,

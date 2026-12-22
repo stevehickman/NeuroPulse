@@ -10,11 +10,20 @@
  * store at all, so a call to one would not link. Every floor read and raise is
  * in np_ota_boot.c, which only the bootloader runs.
  *
- * OTA State on-device persistence:
- *   The np_ota_state_t structure is stored as a raw binary record in the
- *   Config/Calibration partition at a fixed sector offset (NP_OTA_STATE_SECTOR).
- *   It is not within LittleFS to allow bootloader access without a filesystem
- *   driver.  The record is 48 bytes, padded to one 512-byte sector.
+ * OTA records on-device persistence (OI-NVRAM-33):
+ *   The np_ota_state_t records (the staged swap "NPOT" and the application's
+ *   confirmation "NPOC") are raw sectors in the tail of the firmware bank they
+ *   name, below that bank's commit markers and trial-failed record
+ *   (np_bank_commit.h, NP_OTA_RECORD_LBA). They
+ *   were at Config LBA +0/+1, which the Config LittleFS instance owns
+ *   (EMMC-FS-01: 4,096 blocks of 4 KiB, the whole partition), so a record
+ *   write and a filesystem write would have corrupted each other. The bank
+ *   partitions are the bootloader's raw space; a record there is bound to the
+ *   image it names, and np_ota_write_bank() erases it with the bank.
+ *   Each record is a primary and a mirror sector: written primary then
+ *   mirror, erased mirror then primary, read from the primary unless it is
+ *   not a valid record, then from the mirror. A cut at any point leaves either
+ *   the old record or the new one, and never brings back an erased one.
  *
  * Scratch partition usage:
  *   The app downloads the firmware image into the Scratch partition sector by
@@ -30,13 +39,8 @@
 #include "np_signature.h"
 #include "np_config.h"
 #include "np_boot_handoff.h"
+#include "np_bank_commit.h"   /* NP_OTA_RECORD_LBA (OI-NVRAM-33) */
 #include <string.h>
-
-/* ── Config partition: OTA state record sector offset ─────────────────────── */
-/* Stored at the first sector of the Config partition to keep it outside      */
-/* LittleFS managed space (LittleFS starts at sector 8 of the Config part).  */
-#define NP_OTA_STATE_SECTOR     (NP_CONFIG_LBA_START + 0U)
-#define NP_OTA_STATE_ALT_SECTOR (NP_CONFIG_LBA_START + 1U)  /* mirror copy   */
 
 /* ── Scratch partition sector budget for OTA download ─────────────────────── */
 /* The image header occupies the first sector; firmware follows immediately.  */
@@ -70,39 +74,38 @@ static np_status_t read_image_block(uint32_t part_lba, uint32_t block_idx,
 
 /* ── OTA state persistence ────────────────────────────────────────────────── */
 
-/* Read the record in the OTA state sector if it carries `magic` and its CRC
- * holds. The sector holds one record at a time: a staged swap ("NPOT") from
- * staging until the trial ends, or a confirmation ("NPOC") from the
- * application's confirmation until the bootloader acts on it. */
-static np_status_t read_record(uint32_t magic, np_ota_state_t *state)
+/* `bank`'s record copy `copy` (0 primary, 1 mirror), if it is a valid record
+ * of either kind: a known magic, the CRC over bytes [0..39], and naming the
+ * bank it is stored in. */
+static bool read_copy(np_bank_t bank, uint32_t copy, np_ota_state_t *out)
 {
     static uint8_t sector_buf[NP_EMMC_SECTOR_SIZE];
-
-    np_status_t ret = np_emmc_switch_partition(NP_EMMC_USER_AREA);
-    if (ret != NP_OK) return ret;
-
-    ret = np_emmc_read(NP_OTA_STATE_SECTOR, sector_buf, 1U);
-    if (ret != NP_OK) return ret;
-
-    np_ota_state_t candidate;
-    memcpy(&candidate, sector_buf, sizeof(candidate));
-
-    if (candidate.magic != magic) {
-        return NP_ERR_GENERIC;
+    np_ota_state_t c;
+    if (np_emmc_switch_partition(NP_EMMC_USER_AREA) != NP_OK ||
+        np_emmc_read(NP_OTA_RECORD_LBA(np_emmc_bank_lba(bank), copy), sector_buf, 1U) != NP_OK) {
+        return false;
     }
+    memcpy(&c, sector_buf, sizeof(c));
+    if (c.magic != NP_OTA_STATE_MAGIC && c.magic != NP_OTA_CONFIRMED_MAGIC) return false;
+    if (np_crc32((const uint8_t *)&c, sizeof(c) - sizeof(c.crc32)) != c.crc32) return false;
+    if (c.target_bank != (uint8_t)bank) return false;
+    memcpy(out, &c, sizeof(*out));
+    return true;
+}
 
-    /* Verify CRC32 over bytes [0..39] */
-    uint32_t expected_crc = np_crc32((const uint8_t *)&candidate,
-                                      sizeof(candidate) - sizeof(candidate.crc32));
-    if (expected_crc != candidate.crc32) {
-        return NP_ERR_BAD_HEADER_CRC;
-    }
-
-    memcpy(state, &candidate, sizeof(*state));
+/* `bank`'s record if it carries `magic`: the primary when it is a valid record
+ * of either kind, else the mirror. A valid primary of the other kind is the
+ * record, and the mirror is not consulted. */
+static np_status_t read_record(np_bank_t bank, uint32_t magic, np_ota_state_t *state)
+{
+    np_ota_state_t c;
+    if (!read_copy(bank, 0U, &c) && !read_copy(bank, 1U, &c)) return NP_ERR_GENERIC;
+    if (c.magic != magic) return NP_ERR_GENERIC;
+    memcpy(state, &c, sizeof(*state));
     return NP_OK;
 }
 
-static np_status_t write_record(uint32_t magic, const np_ota_state_t *state)
+static np_status_t write_record(np_bank_t bank, uint32_t magic, const np_ota_state_t *state)
 {
     static uint8_t sector_buf[NP_EMMC_SECTOR_SIZE];
     memset(sector_buf, 0, sizeof(sector_buf));
@@ -110,34 +113,35 @@ static np_status_t write_record(uint32_t magic, const np_ota_state_t *state)
     np_ota_state_t record;
     memcpy(&record, state, sizeof(record));
     record.magic = magic;
+    record.target_bank = (uint8_t)bank;
     record.crc32 = np_crc32((const uint8_t *)&record,
                               sizeof(record) - sizeof(record.crc32));
-
     memcpy(sector_buf, &record, sizeof(record));
 
     np_status_t ret = np_emmc_switch_partition(NP_EMMC_USER_AREA);
-    if (ret != NP_OK) return ret;
-
-    /* Write primary and mirror */
-    ret = np_emmc_write_verify(NP_OTA_STATE_SECTOR, sector_buf, 1U);
-    if (ret != NP_OK) return ret;
-
-    return np_emmc_write_verify(NP_OTA_STATE_ALT_SECTOR, sector_buf, 1U);
+    uint32_t base = np_emmc_bank_lba(bank);
+    if (ret == NP_OK) ret = np_emmc_write_verify(NP_OTA_RECORD_LBA(base, 0U), sector_buf, 1U);
+    if (ret == NP_OK) ret = np_emmc_write_verify(NP_OTA_RECORD_LBA(base, 1U), sector_buf, 1U);
+    return ret;
 }
 
-np_status_t np_ota_read_state(np_ota_state_t *state)
+np_status_t np_ota_read_state(np_bank_t bank, np_ota_state_t *state)
 {
-    return read_record(NP_OTA_STATE_MAGIC, state);
+    return read_record(bank, NP_OTA_STATE_MAGIC, state);
 }
 
 np_status_t np_ota_write_state(const np_ota_state_t *state)
 {
-    return write_record(NP_OTA_STATE_MAGIC, state);
+    np_bank_t bank = (state->target_bank == (uint8_t)NP_BANK_B) ? NP_BANK_B : NP_BANK_A;
+    return write_record(bank, NP_OTA_STATE_MAGIC, state);
 }
 
+/* The confirmation, in whichever bank holds one. np_ota_confirm_boot() keeps
+ * it to one bank; were there two, bank A's is returned first. */
 np_status_t np_ota_read_confirmation(np_ota_state_t *record)
 {
-    return read_record(NP_OTA_CONFIRMED_MAGIC, record);
+    if (read_record(NP_BANK_A, NP_OTA_CONFIRMED_MAGIC, record) == NP_OK) return NP_OK;
+    return read_record(NP_BANK_B, NP_OTA_CONFIRMED_MAGIC, record);
 }
 
 bool np_ota_confirmation_pending(void)
@@ -146,18 +150,18 @@ bool np_ota_confirmation_pending(void)
     return np_ota_read_confirmation(&record) == NP_OK;
 }
 
-np_status_t np_ota_erase_state(void)
+np_status_t np_ota_erase_state(np_bank_t bank)
 {
     static uint8_t zero_sector[NP_EMMC_SECTOR_SIZE];
     memset(zero_sector, 0, sizeof(zero_sector));
+    uint32_t base = np_emmc_bank_lba(bank);
 
+    /* Mirror first: a cut between the two leaves the primary, i.e. the record
+     * as it was, never an erased primary with a live mirror behind it. */
     np_status_t ret = np_emmc_switch_partition(NP_EMMC_USER_AREA);
-    if (ret != NP_OK) return ret;
-
-    ret = np_emmc_write(NP_OTA_STATE_SECTOR, zero_sector, 1U);
-    if (ret != NP_OK) return ret;
-
-    return np_emmc_write(NP_OTA_STATE_ALT_SECTOR, zero_sector, 1U);
+    if (ret == NP_OK) ret = np_emmc_write(NP_OTA_RECORD_LBA(base, 1U), zero_sector, 1U);
+    if (ret == NP_OK) ret = np_emmc_write(NP_OTA_RECORD_LBA(base, 0U), zero_sector, 1U);
+    return ret;
 }
 
 /* ── Application-side OTA API ────────────────────────────────────────────── */
@@ -575,11 +579,10 @@ np_status_t np_ota_write_bank(np_bank_t target)
 /* Step 5+6: Arm swap flag in SNVS and persist OTA state record.              */
 np_status_t np_ota_stage_swap(np_bank_t target)
 {
-    /* A confirmation the bootloader has not yet acted on lives in the same */
-    /* sector as the record written below. Overwriting it would lose the    */
-    /* floor raise for the image now running, and a later stage could then  */
-    /* install an image older than it. Refused until the next boot acts on */
-    /* it (np_ota_boot_handover) (REQ-SW02-15 (c)).                         */
+    /* A confirmation the bootloader has not yet acted on must be acted on  */
+    /* first: staging now would let a later image older than the confirmed */
+    /* one be installed before the floor reaches it. Refused until the next */
+    /* boot acts on it (np_ota_boot_handover) (REQ-SW02-15 (c)).            */
     if (np_ota_confirmation_pending()) return NP_ERR_OTA_CONFIRM_PENDING;
 
     /* Read the header from the newly-written target bank to get image hash   */
@@ -596,7 +599,7 @@ np_status_t np_ota_stage_swap(np_bank_t target)
     memcpy(state.staged_sha256, hdr.image_sha256, NP_SHA256_SIZE);
     state.crc32 = np_crc32((const uint8_t *)&state, sizeof(state) - sizeof(state.crc32));
 
-    /* Write OTA state to Config partition */
+    /* Write the staged-swap record into the target bank (OI-NVRAM-33)       */
     ret = np_ota_write_state(&state);
     if (ret != NP_OK) return ret;
 
@@ -635,7 +638,14 @@ np_status_t np_ota_confirm_boot(void)
         memset(&record, 0, sizeof(record));
         record.target_bank = (uint8_t)running;
         memcpy(record.staged_sha256, hdr.image_sha256, NP_SHA256_SIZE);
-        ret = write_record(NP_OTA_CONFIRMED_MAGIC, &record);
+        ret = write_record(running, NP_OTA_CONFIRMED_MAGIC, &record);
+    }
+    /* One confirmation at a time: a confirmation still pending for the other
+     * bank speaks for an image that is not the one now running healthy. */
+    np_bank_t other = np_boot_selector_other_bank(running);
+    np_ota_state_t stale;
+    if (ret == NP_OK && read_record(other, NP_OTA_CONFIRMED_MAGIC, &stale) == NP_OK) {
+        ret = np_ota_erase_state(other);
     }
 
     np_boot_selector_confirm_boot();

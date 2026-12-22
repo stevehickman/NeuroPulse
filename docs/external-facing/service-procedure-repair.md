@@ -15,7 +15,7 @@
 3. Close the module's cluster clamp. A module counts as seated only when its cluster's clamp is closed.
 4. Wait for the app to report the module **identified**. If it is, go to step 7.
 5. **Swap in a module of the same type**, as the person's protocol or the app names it. (The raised type marks, one bar base, two bars electrode, open U 1064 nm, closed square 1170 nm Pro only, are **designed and not built or in tooling** (`zone-module-placement-guide.md`), so do not rely on them; if you cannot tell the type, stop and send the helmet to the Depot.) Seat it as above. A replacement module comes **only from NeurOne, through the Depot**, in the same type as the one removed (the service owner, 2026-12-10). Whether the helmet accepts one it has not met is not defined.
-6. If the replacement is identified and the original is not, the original is faulty: tag it and keep it for NeurOne's findings report. If neither is identified in this socket, **stop: the fault is not shown to be in the module.** Send it to the Depot.
+6. If the replacement is identified and the original is not, the original is faulty: tag it with the helmet's serial number and **send it to NeurOne, unless NeurOne instructs otherwise** (a replaced field-replaceable part always goes to NeurOne, ruled 2026-12-22, `OI-SVC-04`). If neither is identified in this socket, **stop: the fault is not shown to be in the module.** Send it to the Depot.
 7. **Check:** the app lists the module as identified and the sockets-filled count is right. **Do not start a protocol to test the placement check:** a start that is not blocked delivers stimulation. Tell the person that the helmet checks placement itself when they start a protocol, and that a blocked start naming this module should come back to you. (How a technician can see the placement check without starting a protocol is not defined: `OI-SVC-09` review.)
 8. Report what you did and saw. Do not say the helmet is safe to use.
 
@@ -34,16 +34,18 @@ The module's connection to the helmet is a set of spring contact pads, not a con
 
 *Source: `docs/np_fw_hub_001.md` §2.5, `CLAUDE.md` §23.*
 
-**Read this first.** The recovery path accepts **only a signed firmware image from NeurOne**. Before any byte is written to a firmware bank it checks the image's signature and a version floor, and it refuses an older version than the helmet allows. The recovery path is the one recorded exception to encrypted transfer (`CLAUDE.md` §23), granted on condition that it carries nothing but a signed firmware image. **Today the device build refuses every recovery image** until its authenticated floor store has its key (the [RPMB](../GLOSSARY.md#rpmb) key source, `OI-PRIV-32`), and no recovery software has been named or released, so this procedure cannot succeed on a real helmet yet: **send the helmet to the Depot.** The steps below are the shape of the procedure, not something to attempt.
+**Read this first.** The recovery path accepts **only a signed firmware image from NeurOne**. Before any byte is written to a firmware bank it checks the image's signature and a version floor, and it refuses an older version than the helmet allows. The recovery path is the one recorded exception to encrypted transfer (`CLAUDE.md` §23), granted on condition that it carries nothing but a signed firmware image. **This procedure cannot be run on a real helmet today, and you do not run it.** The device build refuses every recovery image until its authenticated floor store has its key (the [RPMB](../GLOSSARY.md#rpmb) key source, `OI-PRIV-32`), and **no recovery tool, no way to put a helmet that still starts into recovery, and no indication of recovery exist yet** (`OI-SVC-02`, ruled 2026-12-22). Recovery is reachable only when no firmware bank verifies. **Send the helmet to the Depot.**
 
-1. Confirm the failure from what the person saw (the helmet does not start up after an update, or an update will not finish). Do not try it with your own equipment.
-2. Get the recovery software and the image **only from NeurOne**. Never use an image from anywhere else, an edited image or an unsigned one.
-3. Connect the helmet by [USB-C](../GLOSSARY.md#usb-c) and start the recovery software. If the helmet is refused, or the software reports a signature or version failure, **stop**. Do not try another image and do not try an older one.
-4. If it is accepted, leave it undisturbed until the software reports done, then let the helmet start.
+When NeurOne issues the recovery tool ([USB DFU](../GLOSSARY.md#dfu) 1.1, download only, signed image only), the steps will be:
+
+1. Confirm the failure from what the person saw: the helmet does not start up after an update. Do not try it with your own equipment.
+2. Get the recovery tool and the image **only from NeurOne**. Never use an image from anywhere else, an edited image or an unsigned one.
+3. Connect the helmet by [USB-C](../GLOSSARY.md#usb-c) and start the tool. If the helmet is refused, or the tool reports a signature or version failure, **stop**. Do not try another image and do not try an older one.
+4. If it is accepted, leave it undisturbed until the tool reports done, then let the helmet start.
 5. **Check:** the helmet starts, the app connects, and the firmware version it reports is the one you loaded.
 6. If it does not start, or the version is not what you loaded, send it to the Depot.
 
-**Not defined yet:** the name and commands of the recovery software, what the helmet shows during recovery, and how long it takes. Ask NeurOne.
+**Not defined yet:** the tool's name, its commands and its distribution, what the helmet shows during recovery, and how long recovery takes. NeurOne states none of these until they are built and measured. Ask NeurOne.
 
 ## R3. Storage (eMMC) recovery
 
@@ -57,19 +59,21 @@ The module's connection to the helmet is a set of spring contact pads, not a con
 4. Never image, copy or keep the old chip's contents, and do not remove the chip: the Depot takes it, and it is never returned to the person or kept.
 5. After the Depot's swap the helmet is an empty install for the person: they restore from their own backup in the app. The helmet's [warranty registration](../GLOSSARY.md#warranty-registration) is intended to continue across the swap; this is ruled but not built, so tell the person the Depot will confirm it.
 
-## R4. Impact inspection
+## R4. Impact: record and route
 
 *Source: `service-tier-b-electronics-repair.md`, `docs/reference/durability-maintenance.md` §7.2.*
 
-An inspection by you **routes the helmet. It does not clear it for use.**
+**You do not inspect a knocked helmet for clearance, and you never clear it for use.** Some impact damage cannot be seen from outside (the shielding, the goggle interlock, the sensors), and no test for it exists yet, so a look cannot support a return. You record and route (ruled 2026-12-22, `OI-SVC-04`).
 
 1. Ask what happened and when, about the equipment only: dropped from where, onto what. **Do not ask whether it was being worn or whether anyone was hurt**; if the person says someone was hurt or felt unwell, follow the rule at the top of this document.
-2. Look, without opening anything beyond what the issued checklist allows, at: the shell and the lens rims for cracks, the lenses for scratches and chips, every module for seating, the hub and its ports, the cables and their strain relief at both ends, and the cases.
-3. Power the helmet on only if nothing is cracked, loose or open. Check the app connects and reports no fault. Do not run a session. (Powering on a dropped helmet is in no source document; the service owner decides whether the step stays, `OI-SVC-04`.)
-4. Write what you saw in plain words, with the serial number.
-5. **Send to the Depot** a cracked shell or lens, a loose or unseatable module, a damaged hub port, or any fault the helmet reports. Otherwise report "no visible damage and no reported fault" and return it with that wording, **not** "safe", and tell the person you cannot see inside the helmet and that this is not a clearance to use it.
+2. Look at the outside only, and open nothing that is not tool-free by design (a module by its eject lever, an [accessory port](../GLOSSARY.md#accessory-port) cover, the [snap-on shade](../GLOSSARY.md#shade-system), the hub fan's quarter-turn fastener). Note every crack, chip, tear, gap, loose part or exposed part, in plain words. There is no cosmetic class: any such mark is recorded. **Do not power the helmet on to test it, and take no measurement.**
+3. Write what you saw, with the serial number.
+4. **Send to NeurOne only what is actually broken.** A damaged module, lens, cable or other detachable part is sent **alone**, not the helmet. A cracked shell, a damaged hub port or any broken part that does not detach sends the helmet. **A field-replaceable part you replace is sent to NeurOne too, unless NeurOne instructs otherwise.** **A consumable is a detachable part, but a replaced consumable is not returned to NeurOne unless a manufacturing defect is suspected** (ruled 2026-12-22; how a suspected defect is reported and shipped is not defined yet). **A Pro (T2) unit with any reported impact goes to the Depot, unseen.** (How this meets the rule to send only the broken part is not decided yet, `OI-SVC-04`.)
+5. If nothing is visibly broken, **the rest of the inspection, including power-up and diagnostics, still has to be run** (ruled 2026-12-22, `OI-SVC-04`). **Who runs it, what the diagnostics are and what passes are not defined yet, so do not power the helmet on yourself.** Say "no visible damage" with **not** "safe". Tell the person you cannot see inside the helmet and that this is not a clearance to use it. Ask NeurOne what to do with the helmet.
 
-**Not defined yet:** the checklist, any pass or fail limit, and what may be opened.
+**A detachable part is one that is user-swappable (a module, for example), optional, or connected through an interface such as [USB](../GLOSSARY.md#usb)** (ruled 2026-12-22, `OI-SVC-04`).
+
+**Not defined yet:** who runs the rest of the inspection on a knocked helmet with nothing visibly broken, its diagnostics and what passes; how a suspected manufacturing defect is reported; and how a Pro unit is handled.
 
 ## Records
 

@@ -88,6 +88,29 @@ Recorded as given. Nothing is built, and no warranty document is written until c
 | **0c point 1, the transfer process** | **It must also cover a legal name change of the owner and a typo in the registration.** A typo that is never discovered can leave a registration that no one can prove or move, which is the same situation as an owner that no longer exists (a clinic that has closed), so the transfer process has to handle all three: a prior owner who cannot answer, an owner whose name has changed, and a registration entered wrongly. How each is verified is not designed (`OI-SVC-10`); it must not require the desk or the partner to learn a name from the registration (`CLAUDE.md` §5.1). |
 | **0c point 3, registering at the desk** | **The desk must get consent to register from the party who brings the helmet in, so a party must be bringing it, and the desk must know whether that party is able to give the consent** (the owner, or someone entitled to act for the owner; a clinic's patient or a courier is not the owner, `CLAUDE.md` §6.0). A helmet with no party present, or whose party cannot consent, is not registered at the desk. How the desk establishes that, and what it keeps, is not designed (`OI-SVC-10`). Consent is the owner's, per helmet (`REQ-SHDR-08`), and the desk never gives it for them. |
 
+### 0e. Ruling of 2026-12-22 (the principal): owner-swapped parts under warranty
+
+Recorded as given. It answers how a part an owner swaps alone (a zone module, a lens, the hub fan) reaches NeurOne (`OI-SVC-04` section 6, point 3) and bears on C1 and C4. Nothing is built.
+
+| Item | Ruling |
+|------|--------|
+| **The request** | An owner-swapped part can be replaced or returned to NeurOne under warranty for credit. **The owner requests a warranty replacement** from NeurOne. |
+| **The shipment** | **The replacement part is sent with a return shipping label for the defective part.** |
+| **The charge hold** | **The replacement part is shipped only after a charge hold is placed on the owner's account for the value of the replacement part.** |
+| **The release** | **The hold is dropped if NeurOne receives the damaged part within 3 weeks; otherwise the owner's account or credit card is charged.** |
+
+**Not decided, and raised by it (for the principal, counsel and the Privacy Lead):**
+
+1. **The amount.** The hold is "the value of the replacement part", which is a price for a part. A new price is not set before `OI-HEXTILE-06` (`OI-COST-10`, `CLAUDE.md` §2), so no amount is stated anywhere.
+2. **What NeurOne holds about payment.** An owner's account or card is personal data. SHDR is linked to the device and the [warranty token](../GLOSSARY.md#warranty-token) only, never to a user's identity (`CLAUDE.md` §5.1), and UHDR is never NeurOne's. So the card details are not kept in either; whether a payment processor holds them and what NeurOne sees is not designed. Registration today holds only the owner's contact (B1), so an "owner's account" that can be charged is new and is the Privacy Lead's to define.
+3. **Counsel per market** (A6): card holds and charges, and whether any market limits charging for a part that is returned late.
+4. **The 3 weeks.** The figure has no derivation and is registered (`docs/status/unjustified-choices.md`, UC-425).
+5. **A returned part that is not covered.** A damaged part is decided case by case at the Depot (A3 (a)). What happens to the hold when the part arrives in time but the claim is refused is not stated.
+6. **Who decides before it ships.** The Depot alone decides a claim (A4); the ruling reads as NeurOne deciding at the request and the hold covering the gap until the part returns. Confirm.
+7. **A Pro unit under contract** (C4: a contract counts as a warranty for the swap). Whether the hold applies to it is not stated.
+8. **"For credit"** is read as the release of the hold. Whether any other credit applies is not stated.
+9. **Consumables** are not covered by this: a replaced consumable is not returned unless a manufacturing defect is suspected (`OI-SVC-04`).
+
 ## 1. What is already settled, and what is only stated
 
 **Settled by the design, not reopened here:**
