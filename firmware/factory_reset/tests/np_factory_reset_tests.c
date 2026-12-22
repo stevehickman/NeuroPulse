@@ -166,12 +166,58 @@ static void test_r5_refuses_a_larger_or_unknown_group_and_stays_in_progress(void
           "the boot-time resume applies the same refusal");
 }
 
+/* ── A tamper at each step from R-3 to R-10 (OI-FWHUB-55, REQ-SW02-27 (d)) ──
+ * On the STM32N657 the flag is TAMP_BKP9R, and a confirmed tamper clears the
+ * backup registers while the reset runs on: the flag reads clear, the medium is as
+ * the step left it.  A warm reset then stops the reset (the next step is failed
+ * here to stop it at that point).  The boot must still complete it, from the
+ * durable marker (R-3 to R-7) or Config's missing filesystem (R-7 to R-10), and
+ * never come up looking finished with user data on the eMMC. */
+/* @verifies REQ-SW02-27#d */
+static void test_a_tamper_at_each_step_leaves_a_reset_the_boot_completes(void)
+{
+    static const struct { const char *after; int which; } step[] = {
+        { "R-3 (flag and marker)",  1 },
+        { "R-5 (UHDR erased)",      2 },
+        { "R-6 (SHDR zeroed)",      3 },
+        { "R-7 (Config zeroed)",    4 },
+        { "R-7a (SANITIZE)",        5 },
+        { "R-8 (salt drawn)",       6 },
+        { "R-9 (token drawn)",      7 },
+    };
+    for (unsigned i = 0U; i < sizeof(step) / sizeof(step[0]); i++) {
+        begin_case();
+        switch (step[i].which) {
+        case 1: np_fr_host_hal.fail_sanitize_uhdr  = -1; break;
+        case 2: np_fr_host_hal.fail_zero_shdr      = -1; break;
+        case 3: np_fr_host_hal.fail_zero_config    = -1; break;
+        case 4: np_fr_host_hal.fail_purge_unmapped = -1; break;
+        case 5: np_fr_host_hal.trng_fail_on_call   = 1;  break;
+        case 6: np_fr_host_hal.trng_fail_on_call   = 2;  break;
+        default: np_fr_host_hal.fail_write_config  = -1; break;   /* stopped in R-10 */
+        }
+        (void)np_factory_reset_execute();
+        np_fr_host_snvs_lpgpr1 = 0U;                  /* the tamper clears the word */
+        np_fr_host_hal_control_t medium = np_fr_host_hal;
+        np_fr_host_hal_reset();                       /* the warm reset            */
+        np_fr_host_hal.marker_state = medium.marker_state;
+
+        char name[160];
+        snprintf(name, sizeof(name), "tamper after %s: the flag reads clear", step[i].after);
+        check(np_factory_reset_is_in_progress() == false, name);
+        snprintf(name, sizeof(name), "tamper after %s: the boot check completes the reset", step[i].after);
+        check(np_factory_reset_boot_check() == NP_FR_BOOT_RESUMED &&
+              strcmp(np_fr_host_hal.trace, "USCPW") == 0, name);
+    }
+}
+
 int main(void)
 {
     test_purge_runs_after_the_last_erase_and_before_rederive();
     test_r5_erases_exactly_the_uhdr_range_when_whole_groups();
     test_r5_refuses_a_larger_or_unknown_group_and_stays_in_progress();
     test_purge_failure_keeps_the_reset_in_progress();
+    test_a_tamper_at_each_step_leaves_a_reset_the_boot_completes();
 
     /* ── Happy path ──────────────────────────────────────────────────────── */
 

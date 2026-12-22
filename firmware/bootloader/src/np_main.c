@@ -55,6 +55,7 @@
 #include "np_flexram.h"
 #include "np_emmc.h"
 #include "np_boot_selector.h"
+#include "np_warm_word.h"
 #include "np_signature.h"
 #include "np_ota.h"
 #include "np_dfu.h"
@@ -375,7 +376,7 @@ void Bootloader_Reset(void)
     /* for OTA staging.                                                       */
 
     /* Check for interrupted factory reset — re-run SANITIZE before completing boot */
-    if (NP_SNVS_LPGPR1 & NP_SNVS_RESET_IN_PROGRESS) {
+    if (np_warm_word_read(NP_WARM_WORD_FACTORY_RESET) & NP_SNVS_RESET_IN_PROGRESS) {
         /* A WARM reset (watchdog, software) interrupted factory reset R-4..R-9.
          * A POWER LOSS in the same window clears LPGPR1 and does not reach
          * this branch; the application's np_factory_reset_boot_check() finds
@@ -401,7 +402,8 @@ void Bootloader_Reset(void)
          * must never come up with user data half-erased after an interrupted
          * factory reset. */
         if (wipe == NP_OK) {
-            NP_SNVS_LPGPR1 &= ~NP_SNVS_RESET_IN_PROGRESS;
+            /* Bit 0 is the word's only field ([31:1] reserved, zero). */
+            (void)np_warm_word_write(NP_WARM_WORD_FACTORY_RESET, 0U);
         }
         /* Fall through — boot from active bank; app will detect factory state */
     }
@@ -420,7 +422,10 @@ void Bootloader_Reset(void)
             /* B-3: OTA candidate boot verification (steps 8–9 from spec) ─ */
             ret = np_ota_handle_boot_verification(&boot_bank);
 
-            if (ret == NP_ERR_MAX_ATTEMPTS) {
+            /* An attempt the boot word did not count runs no trial: boot_bank */
+            /* is the normal boot's choice, from the eMMC, and the candidate   */
+            /* is not tried as a fallback (REQ-SW02-27 (c)).                   */
+            if (ret == NP_ERR_MAX_ATTEMPTS || ret == NP_ERR_TRIAL_UNCOUNTED) {
                 /* Rolled back to stable bank — boot it */
                 ret = verify_bank_header(boot_bank);
                 if (ret == NP_OK) {

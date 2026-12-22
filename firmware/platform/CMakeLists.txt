@@ -97,6 +97,8 @@ add_library(np_platform STATIC
     src/np_emmc_unbuilt.c
     src/np_platform_trng.c                                # OI-RESET-04
     src/np_trng_unbuilt.c
+    src/np_platform_warm_word.c                           # OI-FWHUB-55, REQ-SW02-27
+    ${CMAKE_CURRENT_SOURCE_DIR}/../bootloader/src/np_warm_word_n657.c
     $<TARGET_OBJECTS:np_platform_stub_objs>
 )
 target_include_directories(np_platform PUBLIC  include

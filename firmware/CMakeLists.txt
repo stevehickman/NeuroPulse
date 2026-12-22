@@ -777,6 +777,13 @@ if(NP_BUILD_TESTS)
         COMMAND np_bootloader_boot_selector_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    # OI-FWHUB-55, REQ-SW02-27.  The boot selector on the STM32N657's warm-reset
+    # words, TAMP_BKP8R and _BKP9R, on a model of the backup domain.  Moves the
+    # Class B count 88 -> 89 and the repo total 100 -> 101.
+    add_test(NAME np_bootloader_warm_word_tests
+        COMMAND np_bootloader_warm_word_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-16.  The rollback floor on the
     # eMMC's RPMB: frame protocol and store against a fake RPMB device.
     # Moves the Class B count 68 -> 69 and the repo total 79 -> 80.

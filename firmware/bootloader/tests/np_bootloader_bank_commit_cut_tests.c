@@ -159,19 +159,20 @@ np_status_t np_emmc_erase(uint32_t lba, uint32_t count)
 static np_bank_t g_bank;
 static uint8_t   g_attempts;
 static int       g_ota_pending;
+static int       g_word_drops_writes;   /* REQ-SW02-27 (c): the word keeps nothing written */
 
 np_bank_t np_boot_selector_get_bank(void) { return g_bank; }
-void      np_boot_selector_set_bank(np_bank_t b) { if (!g_power_gone) g_bank = b; }
+void      np_boot_selector_set_bank(np_bank_t b) { if (!g_power_gone && !g_word_drops_writes) g_bank = b; }
 np_bank_t np_boot_selector_other_bank(np_bank_t b) { return (b == NP_BANK_A) ? NP_BANK_B : NP_BANK_A; }
 uint8_t   np_boot_selector_get_attempts(void) { return g_attempts; }
-void      np_boot_selector_inc_attempts(void) { g_attempts++; }
+bool      np_boot_selector_inc_attempts(void) { if (g_word_drops_writes) return false; g_attempts++; return true; }
 void      np_boot_selector_clear_ota_pending(void) { g_ota_pending = 0; g_attempts = 0U; }
 void      np_boot_selector_stage_ota(np_bank_t t) { g_bank = t; g_ota_pending = 1; g_attempts = 0U; }
 void      np_boot_selector_confirm_boot(void) { g_ota_pending = 0; g_attempts = 0U; }
 bool      np_boot_selector_ota_pending(void) { return g_ota_pending != 0; }
 bool      np_boot_selector_dfu_forced(void) { return false; }
 void      np_boot_selector_clear_dfu_forced(void) { }
-void      np_boot_selector_rollback(np_bank_t stable) { g_bank = stable; g_ota_pending = 0; g_attempts = 0U; }
+void      np_boot_selector_rollback(np_bank_t stable) { if (g_word_drops_writes) return; g_bank = stable; g_ota_pending = 0; g_attempts = 0U; }
 
 /* ── Fake hand-over block ─────────────────────────────────────────────────── */
 static np_boot_handoff_t g_handoff;
@@ -343,7 +344,7 @@ static void boot_flow(void)
     np_bank_t b;
     if (np_boot_selector_ota_pending()) {
         np_status_t ret = np_ota_handle_boot_verification(&b);
-        if (ret == NP_ERR_MAX_ATTEMPTS) { if (verify_bank(b) == NP_OK) (void)load(b); return; }
+        if (ret == NP_ERR_MAX_ATTEMPTS || ret == NP_ERR_TRIAL_UNCOUNTED) { if (verify_bank(b) == NP_OK) (void)load(b); return; }
         if (ret != NP_OK) {
             np_bank_t stable = np_boot_selector_get_bank();
             if (verify_bank(stable) == NP_OK) (void)load(stable);
@@ -364,6 +365,7 @@ static void power_cycle(void)
     g_bank = NP_BANK_A; g_attempts = 0U; g_ota_pending = 0;   /* SNVS reset */
     memset(&g_handoff, 0, sizeof(g_handoff));
     g_power_gone = 0; g_cut_at = -1; g_tear = 0; g_steps = 0;
+    g_word_drops_writes = 0;
 }
 
 static void reset_world(uint32_t floor)
@@ -839,6 +841,36 @@ static void trial_fails_with_the_stable_bank_below_the_floor(void)
     }
 }
 
+/* @verifies REQ-SW02-27#c */
+static void test_an_attempt_the_word_does_not_keep_runs_no_trial(void)
+{
+    installed_a(3U);
+    CHECK(app_stage(NP_BANK_B, 4U) == NP_OK, "staged to B");
+    g_word_drops_writes = 1;          /* the boot word keeps nothing written to it */
+    for (uint32_t i = 0U; i < NP_BOOT_MAX_ATTEMPTS + 2U; i++) {
+        CHECK(boot() == (int)NP_BANK_A, "the count does not read back: B is not run, the confirmed A boots");
+    }
+    CHECK(g_ota_pending && g_attempts == 0U, "(the word still says a trial is pending, at no attempts)");
+    {
+        uint8_t sec[NP_EMMC_SECTOR_SIZE];
+        int clean = 1;
+        for (uint32_t c = 0U; c < NP_BANK_TRIAL_FAILED_COPIES; c++) {
+            np_emmc_read(NP_BANK_TRIAL_FAILED_LBA(np_emmc_bank_lba(NP_BANK_B), c), sec, 1U);
+            for (uint32_t k = 0U; k < 4U; k++) if (sec[k] != 0xFFU) clean = 0;
+        }
+        CHECK(clean, "nothing is recorded against B, which has not failed");
+    }
+    CHECK(marker_bank() == (int)NP_BANK_A && g_floor == 3U, "nothing is committed or raised");
+
+    /* With A below the floor and B, staged, above it, B is still not run. */
+    g_floor = 4U;
+    CHECK(boot() == (int)NP_BANK_A && handed_over() == NP_BOOT_IMAGE_BELOW_FLOOR,
+          "A below the floor boots and is reported, rather than an uncounted B");
+
+    g_word_drops_writes = 0;          /* the word works again */
+    CHECK(boot() == (int)NP_BANK_B && g_attempts == 1U, "then B gets its trial, counted from 1");
+}
+
 /* @verifies REQ-SW02-24#h */
 static void test_a_failed_trial_is_never_preferred(void)
 {
@@ -1085,6 +1117,7 @@ int main(void)
     test_a_failed_marker_write();
     test_a_confirmation_below_the_floor_commits_nothing();
     test_trial_and_rollback();
+    test_an_attempt_the_word_does_not_keep_runs_no_trial();
     test_a_fallback_is_for_this_power_up_only();
     test_a_forged_or_lost_marker_does_not_boot_below_the_floor();
     test_only_a_bank_below_the_floor_boots_and_is_reported();

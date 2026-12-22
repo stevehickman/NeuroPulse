@@ -48,6 +48,7 @@ set(BOOTLOADER_SOURCES
     src/np_main.c
     src/np_emmc.c
     src/np_boot_selector.c
+    src/np_warm_word_snvs.c  # the warm-reset words on the RT1062; np_warm_word_n657.c when ported (REQ-SW02-27)
     src/np_signature.c
     src/np_ota.c        # OTA, application side: never reads or raises the floor (REQ-SW02-15 (d))
     src/np_ota_boot.c   # OTA, bootloader side: every floor read and raise (OI-PRIV-32)
@@ -386,16 +387,27 @@ if(NP_BUILD_TESTS)
     target_compile_options(np_bootloader_rollback_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g)
 
-    # OI-NVRAM-32, REQ-SW02-24 (d): the REAL np_boot_selector.c, with
-    # SNVS_LPGPR0 a RAM word the test defines (NP_BOOT_SELECTOR_HOST_TEST,
-    # np_config.h): set_bank() changes the bank and nothing else.
+    # OI-NVRAM-32, REQ-SW02-24 (d): the REAL np_boot_selector.c, with the boot
+    # word (SNVS_LPGPR0) a RAM word the test defines through np_warm_word.h:
+    # set_bank() changes the bank and nothing else.
     add_executable(np_bootloader_boot_selector_tests
         tests/np_bootloader_boot_selector_tests.c
         src/np_boot_selector.c
     )
     target_include_directories(np_bootloader_boot_selector_tests PRIVATE include)
     target_compile_options(np_bootloader_boot_selector_tests PRIVATE -std=c11 -Wall -Wextra -Werror -O0 -g)
-    target_compile_definitions(np_bootloader_boot_selector_tests PRIVATE NP_BOOT_SELECTOR_HOST_TEST)
+
+    # OI-FWHUB-55, REQ-SW02-27: the REAL np_boot_selector.c and the STM32N657's
+    # np_warm_word_n657.c on a model of the backup domain (TAMP backup registers,
+    # the RTCAPB clock and PWR_DBPCR) that a system reset, a tamper and a power
+    # removal act on as the part does.
+    add_executable(np_bootloader_warm_word_tests
+        tests/np_bootloader_warm_word_tests.c
+        src/np_boot_selector.c
+        src/np_warm_word_n657.c
+    )
+    target_include_directories(np_bootloader_warm_word_tests PRIVATE include)
+    target_compile_options(np_bootloader_warm_word_tests PRIVATE -std=c11 -Wall -Wextra -Werror -O0 -g)
 
     # OI-NVRAM-32, REQ-SW02-24 (review branch for #1500): a power cut at every
     # step of the bank commit, the confirmation and a bank rewrite.  The REAL

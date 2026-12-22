@@ -200,8 +200,13 @@ extern "C" {
  * keep their definitions (np_platform_emmc.c, np_platform_trng.c) but are no
  * longer driven: under them np_emmc_unbuilt.c and np_trng_unbuilt.c return
  * errors.  They are not traps, so this count does not include them.
+ *
+ * 122 → 121 on 2026-12-22 (OI-FWHUB-55; REQ-SW02-27): np_fr_hal_warm_reset_flags()
+ * is a driver, src/np_platform_warm_word.c, returning TAMP_BKP9R once the backup
+ * domain is open.  The bootloader's boot word is TAMP_BKP8R, through the same
+ * np_warm_word_n657.c.
  */
-#define NP_SW02_PLATFORM_SYMBOL_COUNT   122
+#define NP_SW02_PLATFORM_SYMBOL_COUNT   121
 
 /* ── Core clock (OI-SWCI-41) ──────────────────────────────────────────────────
  *

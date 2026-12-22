@@ -2,8 +2,8 @@
  * NeurOne Bootloader — the SNVS_LPGPR0 boot selector, host tests (OI-NVRAM-32)
  * Requirement: REQ-SW02-24 (d) (NP-SW-001 §5.2.2)
  *
- * Runs the REAL np_boot_selector.c against a RAM word standing in for
- * SNVS_LPGPR0 (NP_BOOT_SELECTOR_HOST_TEST, np_config.h). What it checks is the
+ * Runs the REAL np_boot_selector.c against a RAM word standing in for the boot
+ * word, SNVS_LPGPR0 (np_warm_word.h, defined below). What it checks is the
  * one new writer, np_boot_selector_set_bank(), which the bootloader calls just
  * before it jumps so that the bank the application reads is the bank booted.
  */
@@ -11,8 +11,17 @@
 #include <stdio.h>
 #include "np_config.h"
 #include "np_boot_selector.h"
+#include "np_warm_word.h"
 
-volatile uint32_t np_host_snvs_lpgpr0;
+static volatile uint32_t np_host_snvs_lpgpr0;
+
+uint32_t np_warm_word_read(np_warm_word_t w) { return (w == NP_WARM_WORD_BOOT) ? np_host_snvs_lpgpr0 : 0U; }
+bool     np_warm_word_write(np_warm_word_t w, uint32_t v)
+{
+    if (w != NP_WARM_WORD_BOOT) return false;
+    np_host_snvs_lpgpr0 = v;
+    return true;
+}
 
 static int g_fail;
 #define CHECK(c, m) do { if (c) { printf("PASS: %s\n", m); } else { printf("FAIL: %s (%s:%d)\n", m, __FILE__, __LINE__); g_fail++; } } while (0)

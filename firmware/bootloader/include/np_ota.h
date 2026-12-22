@@ -96,7 +96,10 @@ np_status_t np_ota_bl_verify_scratch(void);
 /* Reads the target bank's OTA state, verifies the staged bank, rolls back    */
 /* if attempt counter >= NP_BOOT_MAX_ATTEMPTS.                                */
 /* Returns NP_OK and sets *boot_bank if a valid bank was selected.            */
-/* Returns NP_ERR_MAX_ATTEMPTS after rollback is performed.                  */
+/* Returns NP_ERR_MAX_ATTEMPTS after rollback is performed, and                */
+/* NP_ERR_TRIAL_UNCOUNTED, having run nothing, when the attempt count does not */
+/* read back; *boot_bank is then the normal boot's choice, which the caller  */
+/* boots as after NP_ERR_MAX_ATTEMPTS (REQ-SW02-27 (c)).                     */
 np_status_t np_ota_handle_boot_verification(np_bank_t *boot_bank);
 
 /* OTA records live in the tail of the bank they name (np_config.h,          */

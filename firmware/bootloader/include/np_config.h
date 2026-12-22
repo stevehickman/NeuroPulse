@@ -124,18 +124,14 @@
 #define NP_GPR14_CFGDTCMSZ_MASK       (0xFUL << NP_GPR14_CFGDTCMSZ_SHIFT)
 
 /* ── SNVS Low Power General Purpose Register 0 ───────────────────────────── */
-/* Survives warm resets; holds boot bank flag and attempt counter.             */
-#ifdef NP_BOOT_SELECTOR_HOST_TEST
-/* Host tests of np_boot_selector.c (np_bootloader_boot_selector_tests): the */
-/* register is a RAM word the test defines, as np_factory_reset_config.h     */
-/* does for LPGPR1. The device build never sees this branch.                 */
-extern volatile uint32_t np_host_snvs_lpgpr0;
-#define NP_SNVS_LPGPR0          (np_host_snvs_lpgpr0)
-#else
-#define NP_SNVS_LPGPR0          (*(volatile uint32_t *)(NP_SNVS_BASE + 0x68U))
-#endif
+/* Survives warm resets; holds boot bank flag and attempt counter.  Reached   */
+/* only through np_warm_word.h (np_warm_word_snvs.c); on the STM32N657 the    */
+/* same word is TAMP_BKP8R (np_warm_word_n657.h), with the same layout.        */
+#define NP_SNVS_LPGPR0_OFF      0x68U
+#define NP_SNVS_LPGPR0          (*(volatile uint32_t *)(NP_SNVS_BASE + NP_SNVS_LPGPR0_OFF))
 
-/* SNVS_LPGPR0 bit field layout:                                               */
+/* The boot word's bit field layout (SNVS_LPGPR0 on the RT1062, TAMP_BKP8R on */
+/* the STM32N657; the NP_SNVS_ names are kept, being the layout's):            */
 /*   [1:0]  BOOT_BANK      0=Bank A, 1=Bank B                                 */
 /*   [7:2]  BOOT_ATTEMPTS  incremented each boot of OTA candidate (max 3)     */
 /*   [8]    OTA_PENDING    set by app before reset to trigger OTA swap verify  */
@@ -159,7 +155,9 @@ extern volatile uint32_t np_host_snvs_lpgpr0;
 /* by POWER LOSS clears the flag and is not detected HERE: the application's  */
 /* np_factory_reset_boot_check() detects it from the durable marker in Config */
 /* (NP-FW-NVRAM-001 §3.4.1 option A, OI-NVRAM-05).                            */
-#define NP_SNVS_LPGPR1          (*(volatile uint32_t *)(NP_SNVS_BASE + 0x6CU))
+/* Reached only through np_warm_word.h; on the STM32N657 it is TAMP_BKP9R.    */
+#define NP_SNVS_LPGPR1_OFF      0x6CU
+#define NP_SNVS_LPGPR1          (*(volatile uint32_t *)(NP_SNVS_BASE + NP_SNVS_LPGPR1_OFF))
 #define NP_SNVS_RESET_IN_PROGRESS  (1UL << 0U)
 
 /* SNVS_LPGPR2 is unused.  It held the research anonymisation in-progress     */

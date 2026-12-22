@@ -580,8 +580,16 @@ np_status_t np_ota_handle_boot_verification(np_bank_t *boot_bank)
         return NP_ERR_MAX_ATTEMPTS;
     }
 
-    /* Increment attempt counter */
-    np_boot_selector_inc_attempts();
+    /* Increment attempt counter.  A count the word did not keep is no count:  */
+    /* the candidate does not run, and the bank is the normal boot's, chosen  */
+    /* from the eMMC, which never picks a staged candidate (REQ-SW02-27 (c)). */
+    /* Nothing is recorded against the image, which has not failed; the       */
+    /* rollback is a best effort on a word that may drop it too.              */
+    if (!np_boot_selector_inc_attempts()) {
+        np_boot_selector_rollback(stable_bank);
+        *boot_bank = np_ota_boot_select_bank();
+        return NP_ERR_TRIAL_UNCOUNTED;
+    }
 
     /* Attempt to verify the OTA target bank */
     np_image_header_t hdr;

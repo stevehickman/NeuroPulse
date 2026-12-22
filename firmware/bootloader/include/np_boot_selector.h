@@ -1,6 +1,9 @@
 /*
- * NeurOne Bootloader — Boot Bank Selector (SNVS_LPGPR0)
- * Document: NP-FW-EMMC-001 Rev 1 §8.2
+ * NeurOne Bootloader — Boot Bank Selector (the warm-reset boot word)
+ * Document: NP-FW-EMMC-001 Rev 1 §8.2; NP-SW-001 REQ-SW02-27
+ *
+ * The word is SNVS_LPGPR0 on the i.MX RT1062 and TAMP_BKP8R on the STM32N657
+ * (np_warm_word.h).  Below, "SNVS_LPGPR0" names that word on either part.
  *
  * SNVS_LPGPR0 persists through warm resets ONLY: the headset has no battery
  * or VBAT, so a power removal resets it to bank A (NP-FW-NVRAM-001 §3.4). It
@@ -34,7 +37,9 @@ uint8_t     np_boot_selector_get_attempts(void);
 
 /* Increment the OTA boot-attempt counter. Called by bootloader on each       */
 /* boot of an OTA candidate that has not yet been confirmed by the app.       */
-void        np_boot_selector_inc_attempts(void);
+/* True only if the word reads back with the new count and OTA_PENDING still */
+/* set; on false the candidate must not run (REQ-SW02-27 (c)).                */
+bool        np_boot_selector_inc_attempts(void);
 
 /* Reset the attempt counter and OTA_PENDING flag.                            */
 /* Called after rollback decision is made.                                    */
