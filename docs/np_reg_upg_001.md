@@ -667,6 +667,14 @@ corrected, and no sampling plan is stated.
 >
 > The key source is still not built: `np_rpmb_key_get` stays the failing stub.
 
+> **Rev {NP-REG-UPG-001 to} ({date}) — the main processor is now the STM32N657, and the key source is re-based on it** (the principal, 2026-12-22; `CLAUDE.md` §4.1;
+> `docs/human-input/oi-priv-32-rpmb-key-source.md` §10). Two of the three RT1062 facts this section waits on are only in NXP's NDA
+> security reference manual, which NXP would not release; ST publishes the equivalent facts in RM0486. The key is to be derived with
+> SAES from the STM32N657's derived hardware unique key (DHUK), which no software reads, and the bootloader increments the hide
+> protection level (HDPL) before the application runs. No fuse is burned for the key, so the `SW_GP2` burn and locks, the DCP and
+> its key mux in this section, `REQ-RPMBK-08` included, are RT1062 history awaiting the port (`OI-PRIV-117`, `OI-FWHUB-55`).
+> Open before it is built: `OI-SEC-03` to `OI-SEC-06` and `OI-SW02-05`. Still not built: `np_rpmb_key_get` stays the failing stub.
+
 **Why it is here.** §7.9 is this programme's home for a production step until a manufacturing procedure exists, and the
 first brief suggested provisioning the [RPMB](GLOSSARY.md#rpmb) key *"in the same factory step that writes the tier identity record"*. The
 two share a station and a pass, and nothing else: the tier record is in the **safety MCU's** OTP (STM32G071, §7.7), and
