@@ -25,7 +25,7 @@ You need the partner app and your tier C training (2 hours, then 30 minutes onli
 | A safety-relevant complaint, or a report that someone was hurt or felt unwell, on **any** unit (Home or Pro) | Depot, and **tell [NeurOne](../GLOSSARY.md#neurone) support on the same business day**, separately from the helmet (section 4) |
 | A Pro (T2) unit, or you cannot tell whether it is Home or Pro | Depot (NeurOne mail-in) |
 | Prescription clip, lens, lens fit or lens damage | Tier A |
-| Dropped or knocked, and a **detachable part** (a module, a lens, a cable, an accessory) is broken | Depot: **send only the broken part**, not the helmet. A broken shell, hub or other part that does not detach: the helmet goes to the Depot |
+| Dropped or knocked, and a **detachable part** (one that is user-swappable, optional, or connected through an interface such as [USB](../GLOSSARY.md#usb): a module, a lens, a cable, an accessory) is broken | Depot: **send only the broken part**, not the helmet. A broken shell, hub or other part that does not detach: the helmet goes to the Depot |
 | Dropped or knocked, and **nothing is visibly broken** | **Not defined yet** (`OI-SVC-04`): write down what you see, send nothing on the drop alone, and tell the person you cannot clear the helmet for use. Ask NeurOne |
 | Module will not seat or is not identified; update will not complete; helmet will not start | Tier B |
 | Storage fault | Depot (a replacement chip is provisioned only at the Depot, `OI-SVC-03`) |
