@@ -1,6 +1,6 @@
 # OI-FWHUB-28: does the app's stop or pause need a latency bound, and from what?
 
-**Status:** DRAFT, not sent.
+**Status:** SENT 2026-12-22 to Risk, with Clinical/HFE and the [safety MCU](../GLOSSARY.md#safety-mcu)'s owner, on GitHub [#848](https://github.com/stevehickman/NeuroPulse/issues/848#issuecomment-7971929025); none of them is named yet. Not answered.
 
 **From:** a Claude Code session working for [the principal](../GLOSSARY.md#the-principal).
 
