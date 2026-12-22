@@ -1,6 +1,6 @@
 # Decision brief: OI-PRIV-32 (NP-PRIV-ANALYSIS-004): where each helmet's eMMC RPMB key comes from, who may program a blank RPMB, and whether the key code is C or Rust
 
-**Status:** ANSWERED 2026-12-20 by [the principal](../GLOSSARY.md#the-principal) (§8): **Q1 A** (derived on the device from a fused secret), **Q2 (b)** now and **(a)** once a field service network exists, **Q3** follows `OI-SW02-01` (answered B: `no_std` [Rust](../GLOSSARY.md#rust)), and the floor is read and raised by the bootloader alone (§2.3). **The three reference-manual points of Q1 are not confirmed (2026-12-21, §9):** the manual is behind [NXP](../GLOSSARY.md#nxp)'s sign-in, and SW_GP2 was found to be a [BEE](../GLOSSARY.md#bee) key source; the key source stays the failing stub. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-20 by [the principal](../GLOSSARY.md#the-principal) (§8): **Q1 A** (derived on the device from a fused secret), **Q2 (b)** now and **(a)** once a field service network exists, **Q3** follows `OI-SW02-01` (answered B: `no_std` [Rust](../GLOSSARY.md#rust)), and the floor is read and raised by the bootloader alone (§2.3). **The three reference-manual points of Q1 are not confirmed (2026-12-21, §9):** the manual is behind [NXP](../GLOSSARY.md#nxp)'s sign-in, and SW_GP2 was found to be a [BEE](../GLOSSARY.md#bee) key source; the key source stays the failing stub. **Re-based 2026-12-22 (§10):** NXP would not release IMXRT1060SRM, so the principal replaced the [main processor](../GLOSSARY.md#main-processor) with the STMicroelectronics [STM32N657](../GLOSSARY.md#stm32n657), and option A now derives the key from the STM32N657's derived hardware unique key (DHUK) with a hide-protection-level (HDPL) increment, from ST's public RM0486. §2.2, §8 and §9 are kept as history of the RT1062 basis. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#960](https://github.com/stevehickman/NeuroPulse/issues/960)
 
@@ -178,3 +178,80 @@ These are all NXP's own files, but none of them is the reference manual. The too
 **Firmware, or the electrical owner, with an NXP account:** read the sections named in §9.2 in IMXRT1060RM (the revision read, and its date), and, if NXP grants it, IMXRT1060SRM. For each point, send back the section and the sentence, and confirmed or not. For point 3, also record that `OI-SEC-02` (c) will not burn `BEE_KEYn_SEL` to SW-GP2, or raise it with the principal. Until all three come back, with point 1 allowed to fail as §8 says, the key source stays the failing stub. A reply for point 2 (b) may also come from NXP support or the errata, since the manual may not say.
 
 **Not decided by this section:** whether point 1 failing is accepted is already decided (§8, Q1). The BEE constraint of point 3 is for whoever answers `OI-SEC-02` (c).
+
+## 10. Option A re-based on the STM32N657 (the principal, 2026-12-22)
+
+**Decision (the principal, 2026-12-22):** the main processor changes from the NXP [i.MX RT1062](../GLOSSARY.md#imx-rt1062) to the **STMicroelectronics
+STM32N657** (Cortex-M55, up to 800 MHz). The [safety MCU](../GLOSSARY.md#safety-mcu) ([STM32G071](../GLOSSARY.md#stm32g071)) is unchanged. `CLAUDE.md` §4.1;
+`docs/reference/hardware-detail.md` §4.1. **Why:** option A needs three hardware facts about the RT1062 (§9). NXP's public
+manual settles one (§10.1); the other two are only in IMXRT1060SRM, under NDA, which NXP would not release to the
+principal (no corporate structure). ST publishes
+the equivalent facts for the STM32N657 in its public reference manual, RM0486. **The PDFs are copyrighted and are not in
+the repository;** the sentences below are quoted from them, with section and page. The quotations and
+page numbers were checked against the PDFs on 2026-12-22, by the session that recorded the evidence.
+
+**Q2, Q3 and §2.3 are unchanged.** Q1 stays option A (a key derived on the device that neither the factory nor NeurOne
+holds); only the hardware under it changes. **Nothing is built:** `np_rpmb_key_get()` stays the failing stub, and the
+firmware is not yet ported (`OI-FWHUB-55`).
+
+### 10.1 What the public i.MX RT1060 Reference Manual showed (history; IMXRT1060RM Rev. 4, 01/2026, checked 2026-12-22)
+
+The public manual was read on 2026-12-22, after §9 was written.
+
+| §9 point | Finding |
+|---|---|
+| **1. The key-mux lock holds until reset** | **Confirmed.** §11.3.11, `GPR10` field 20, p. 353: *"Lock DCP Key OCOTP/Key MUX selection bit. This is a sticky field, once set it cannot be cleared (only by reset)."* Field 4: *"DCP Key selection bit. 0 Select key from SNVS Master Key. 1 Select key from OCOTP (SW_GP2)."* |
+| **New: which reset clears it** | Table 21-3 (§21.3.4, p. 1267): IOMUXC is reset by POR but not by COLD reset; §21.3.4.2.2 (p. 1269): *"The sequence is similar to SRC_POR_B except the IOMUXC, SJC and debug are not reset."* COLD sources include the [watchdog](../GLOSSARY.md#watchdog) and software reset. **So after a watchdog reset the mux would stay locked to the SNVS key, and the bootloader could not derive the RPMB key until a power cycle.** |
+| **2 and 3 (`SW_GP2_RLOCK`, BEE)** | **Not checkable in the public manual.** §23.1 (p. 1311): *"Security-related fuses are shown as reserved here. For details, refer to the Security Reference Manual."* The SW_GP2 fuse words (`0x690`) and `BEE_KEYn_SEL` (`0x460[15:8]`) are "Reserved". |
+
+### 10.2 What ST RM0486 Rev 5 (STM32N645/647/655/657) says (checked 2026-12-22)
+
+| Need | RM0486 |
+|---|---|
+| **A key no software reads** | §48.4.17, p. 2339: *"DHUK, BHK and their XOR combination are not readable by any software (even secure)."* `KEYSEL[2:0]` = 0x1 selects the DHUK; p. 2338: *"the computed DHUK depends on the SAES usage (privilege, security, KMOD[1:0] / KSHAREID[1:0], CHMOD[2:0], CPU, and KEYSIZE context)."* §4.2, p. 201: the RHUK *"is never readable by any software"*. §4.3.15, p. 212: *"BSEC stores a root [HUK](../GLOSSARY.md#huk) that has been programmed by STMicroelectronics during the device manufacturing… obtained from the RNG peripheral… This key cannot be read or programmed by any secure application nor debugger."* |
+| **The bootloader alone can derive it (the RT1062's mux lock, replaced)** | §3.4, p. 184: *"The HDPL is represented with a monotonically increasing 2-bit counter register BSEC_HDPLSR (on the system reset), which does not wrap back to zero."* and *"the generated DHUK with a particular HDPL value cannot be re-generated during later temporal stages"*. The bootloader derives the RPMB key, then increments the HDPL before the application runs. |
+| **A power-on, pin, brownout, watchdog, software or lockup reset returns the level (the RT1062 watchdog problem, absent)** | §4.5.20, p. 226: `BSEC_HDPLSR` is *"Reset to 0xB4 [level 0] on bsec_hrst (hot reset)."* §4.3.3, p. 203: `bsec_hrst` *"is asserted while the Cortex-M is under reset"*. §14.5.2, pp. 417–418: system reset sources include `iwdg_out_rst`, `wwdg_out_rst`, `SFTRESET` (`SYSRESETREQ`) and `LCKRESET` (these on p. 418). So after a watchdog, software or lockup reset HDPL is back at 0 and the bootloader can derive the key again. **Exit from the chip's Standby mode is the exception: firmware must not enter Standby** (`OI-SEC-06`). §9.2, p. 289: *"In case of boot from a low-power mode (such as Standby mode with [SRAM](../GLOSSARY.md#sram) retention), the bootROM is not executed, and the CPU starts from the boot address defined in Section 16.1"*. Per p. 384, a WKUP pin or [RTC](../GLOSSARY.md#rtc) event restarts from `SYSCFG_INITSVTORCR`, while a pad or watchdog reset during Standby runs the boot ROM again. So a WKUP or RTC wake skips the boot ROM's authentication of the bootloader. The HDPL value on that path is unsettled: the exit is a system reset, but the application reset *"is not asserted when the system exits Standby mode"* (§14.5.2, p. 418), and that reset is what §14.5.7 (p. 419) says drives `bsec_rstn`. |
+| **`HKLOCK`, a possible second lock** | §4.5.10, p. 219: *"Once set, this bit is cleared only by BSEC cold or warm reset."* §4.3.3, p. 203 calls `bsec_rst` the *"warm system reset"*, asserted *"by other sources of system reset"*; §14.5.7, p. 419: *"a main reset (bsec_rstn) asserted when an app_rstn is asserted"*, *"a hot reset (bsec_hrstn) asserted when fuse_ok is low"*. Read together, a watchdog, software or lockup reset is a BSEC warm reset and clears `HKLOCK` too. The bootloader must find it clear before deriving; whether to set it after deriving is left to the key-source design. |
+| **The peripherals exist** | ST's public headers: `stm32n657xx.h` (`cmsis-device-n6`) has a [USB](../GLOSSARY.md#usb) [OTG](../GLOSSARY.md#otg) HS with `USBPHYC`, SDMMC1/SDMMC2, FMC and `SAES_CR_KEYSEL`; the N6 [HAL](../GLOSSARY.md#hal) (`stm32n6xx_hal_cryp.h`) defines `CRYP_KEYSEL_HW` = *"derived hardware unique key (DHUK 256-bit)"*. |
+
+**How option A works on the STM32N657 (design intent, not built).** At every boot the bootloader runs SAES with
+`KEYSEL` = DHUK, in a fixed context, over a fixed label and the eMMC CID (PRV and CRC masked), to derive the RPMB key; it
+then increments the HDPL so the application cannot derive the same DHUK, and wipes the key buffer before the jump. No
+fuse is burned for the key: the RHUK is ST's, generated on the part, so §8's factory TRNG burn and `SW_GP2` locks go.
+
+### 10.3 Constraints RM0486 adds, each an open item
+
+1. **An invalid key is silently replaced** (`OI-SEC-03`). §4.3.15, p. 213: *"When the key is invalid the SAES peripheral
+   uses a default fixed value."* The firmware must check `BSEC_SR` `HVALID` (and that `HKLOCK` is clear) and refuse,
+   fail closed, before deriving; a derivation under the fixed value would give every helmet the same RPMB key.
+2. **A development board may have no DHUK** (`OI-SEC-04`). Parts are bought closed: §3.2, p. 183: *"Devices are delivered to
+   customers in a BSEC-closed state, so the boot ROM execution is enforced."* The limit is development boot (same page):
+   *"If the DEV_BOOT pin is set, the boot ROM disables the access to secrets, and opens the debug to allow customer
+   development"*. The manual says "secrets" and does not name the DHUK, so a bench check decides whether it is lost there.
+   A part reopened to BSEC-open has none: Table 12 (§4.3.7, p. 208) calls the DHUK in SAES "Unusable" in that state.
+   Boards without it need a separate, clearly marked development key path that no production build can select.
+3. **The key can change for good** (`OI-SEC-05`). §4.3.17, p. 213: on a confirmed tamper *"RHUK information is physically
+   cleared to 0 & invalidated"*. §4.3.8, p. 210: blowing an Epoch fuse makes *"impossible the use of all keys derived from
+   the RHUK prior to that point"*. **Unverified** (recalled from JEDEC eMMC, not checked): the RPMB authentication key is
+   programmable once per eMMC, so a changed DHUK could leave the helmet permanently unable to update. Checked against the
+   eMMC standard and the chosen part's datasheet under `OI-SW02-05`.
+4. **Which level the OEM bootloader runs at** (`OI-SEC-06`). §3.4 calls HDPL 1 the *"Updatable root of trust (uRoT)"*;
+   §4.3.10, p. 210 says level 1 is ST-signed or ROM code and level 2 is *"the OEM signed code… second stage of the secure
+   boot"*. The two disagree; a bench check on a closed part decides at which level NeurOne's bootloader derives the key and
+   to which it increments. The HDPL value after a wake
+   from Standby is unsettled too; firmware must not enter Standby (§10.2).
+
+5. **The key is secret only on a locked part** (`OI-SEC-02`; ST UM3234 Rev 6, read 2026-12-22). In the `CLOSED_UNLOCKED` life
+   cycle the boot ROM checks the bootloader's signature, but a failed authentication *"continues the process"* (§5.1, p. 35),
+   so any image can run as the bootloader and derive the RPMB key. Only `CLOSED_LOCKED_PROVD` enforces it: OTP124 bit 20 = 1
+   and OTP18 = 0x1EF (Table 7, p. 9). **The lock is therefore a condition of shipping, not an optional hardening.**
+
+**A fact for the record, not a design change:** the STM32N657 has a fuse-backed bootloader version counter,
+`oem_fsbl_monotonic_counter`, in OTP20 (positions 1–32) and OTP21 (33–64) (RM0486 Table 18, p. 241). The rollback floor
+stays in the RPMB, as the principal decided. The boot ROM burns OTP20–21 up to the bootloader image's version, to at most 63,
+and only in the locked life cycles (UM3234 Rev 6 §5.3.4, p. 38), so the bootloader has at most 63 version steps over the
+product's life.
+
+**Superseded RT1062 work** (`OI-PRIV-117`): the DCP driver `firmware/bootloader/include/np_dcp.h` and the DCP code of PR
+#1509 (`REQ-RPMBK-08`), and the [CAAM](../GLOSSARY.md#caam) naming of `OI-PRIV-107`, are RT1062-specific and are replaced, not ported, when the
+key source is built on SAES.
