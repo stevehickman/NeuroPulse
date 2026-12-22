@@ -277,8 +277,8 @@ env:
   # 85 → 86: np_bootloader_dcp_tests (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-08).
   # 86 → 87: np_bootloader_boot_selector_tests (OI-NVRAM-32, REQ-SW02-24 (d)).
   # 87 → 88: np_bootloader_bank_commit_cut_tests (OI-NVRAM-32, REQ-SW02-24, review of PR #1500).
-  # 88, unchanged: np_bootloader_rpmb_key_tests (REQ-RPMBK-09 to -11) replaces np_bootloader_dcp_tests (OI-PRIV-32).
-  NP_CLASS_B_TEST_COUNT: '88'
+  # 88 → 89: np_bootloader_rpmb_key_tests (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-09, REQ-RPMBK-10).
+  NP_CLASS_B_TEST_COUNT: '89'
 
 # Cancel superseded runs when new commits land on the same PR. Only pull_request
 # runs are cancelled: a run on the default branch is never cancelled by a later merge.

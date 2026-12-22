@@ -726,10 +726,9 @@ if(NP_BUILD_TESTS)
         COMMAND np_bootloader_usdhc_clock_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
-    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-01, -09 to -11.  The RPMB key source on
-    # the STM32N657 (np_rpmb_key_n6.h).  Replaces np_bootloader_dcp_tests; the counts do not move.
-    add_test(NAME np_bootloader_rpmb_key_tests
-        COMMAND np_bootloader_rpmb_key_tests
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-08.  The DCP block and key mux (np_dcp.h).
+    add_test(NAME np_bootloader_dcp_tests
+        COMMAND np_bootloader_dcp_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     # OI-RESET-04, REQ-SW02-20.  The TRNG: NXP's configuration, the read, and the
@@ -773,6 +772,12 @@ if(NP_BUILD_TESTS)
     # build of common/npps-boot.  Moves the Class B count 83 -> 84 and the repo total 94 -> 95.
     add_test(NAME np_bootloader_rpmb_kdf_tests
         COMMAND np_bootloader_rpmb_kdf_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-09, REQ-RPMBK-10.  The STM32N657's RPMB
+    # key source (np_rpmb_key_n6.h).  Moves the Class B count 88 -> 89 and the repo total 100 -> 101.
+    add_test(NAME np_bootloader_rpmb_key_tests
+        COMMAND np_bootloader_rpmb_key_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     # NP-SW-CI-001 phase 8, OI-SWCI-21.  The application linker script restates

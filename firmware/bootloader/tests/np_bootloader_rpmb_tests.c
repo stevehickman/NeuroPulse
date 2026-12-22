@@ -341,7 +341,7 @@ static void test_wrong_key_refuses_every_image(void)
 
 /* The derived key changed under the unit (a tamper cleared the root key, or an
  * Epoch fuse was bumped): the eMMC still holds the old one. */
-/* @verifies REQ-RPMBK-12 */
+/* @verifies REQ-RPMBK-11 */
 static void test_key_that_no_longer_matches_is_refused_and_never_reprogrammed(void)
 {
     reset_world(5U);

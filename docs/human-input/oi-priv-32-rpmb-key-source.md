@@ -1,6 +1,6 @@
 # Decision brief: OI-PRIV-32 (NP-PRIV-ANALYSIS-004): where each helmet's eMMC RPMB key comes from, who may program a blank RPMB, and whether the key code is C or Rust
 
-**Status:** ANSWERED 2026-12-20 by [the principal](../GLOSSARY.md#the-principal) (§8): **Q1 A** (derived on the device from a fused secret), **Q2 (b)** now and **(a)** once a field service network exists, **Q3** follows `OI-SW02-01` (answered B: `no_std` [Rust](../GLOSSARY.md#rust)), and the floor is read and raised by the bootloader alone (§2.3). **The three reference-manual points of Q1 are not confirmed (2026-12-21, §9):** the manual is behind [NXP](../GLOSSARY.md#nxp)'s sign-in, and SW_GP2 was found to be a [BEE](../GLOSSARY.md#bee) key source; the key source stays the failing stub. **Re-based 2026-12-22 (§10):** NXP would not release IMXRT1060SRM, so the principal replaced the [main processor](../GLOSSARY.md#main-processor) with the STMicroelectronics [STM32N657](../GLOSSARY.md#stm32n657), and option A now derives the key from the STM32N657's derived hardware unique key (DHUK) with a hide-protection-level (HDPL) increment, from ST's public RM0486. §2.2, §8 and §9 are kept as history of the RT1062 basis. **Built for the STM32N657 and host-tested 2026-12-22, not bound to the device (§11).** Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-20 by [the principal](../GLOSSARY.md#the-principal) (§8): **Q1 A** (derived on the device from a fused secret), **Q2 (b)** now and **(a)** once a field service network exists, **Q3** follows `OI-SW02-01` (answered B: `no_std` [Rust](../GLOSSARY.md#rust)), and the floor is read and raised by the bootloader alone (§2.3). **The three reference-manual points of Q1 are not confirmed (2026-12-21, §9):** the manual is behind [NXP](../GLOSSARY.md#nxp)'s sign-in, and SW_GP2 was found to be a [BEE](../GLOSSARY.md#bee) key source; the key source stays the failing stub. **Re-based 2026-12-22 (§10):** NXP would not release IMXRT1060SRM, so the principal replaced the [main processor](../GLOSSARY.md#main-processor) with the STMicroelectronics [STM32N657](../GLOSSARY.md#stm32n657), and option A now derives the key from the STM32N657's derived hardware unique key (DHUK) with a hide-protection-level (HDPL) increment, from ST's public RM0486. §2.2, §8 and §9 are kept as history of the RT1062 basis. **Key source for the STM32N657 written and host-tested 2026-12-22, in no image yet (§11).** Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#960](https://github.com/stevehickman/NeuroPulse/issues/960)
 
@@ -249,12 +249,12 @@ stays in the RPMB, as the principal decided.
 #1509 (`REQ-RPMBK-08`), and the [CAAM](../GLOSSARY.md#caam) naming of `OI-PRIV-107`, are RT1062-specific and are replaced, not ported, when the
 key source is built on SAES.
 
-## 11. The key source built on the STM32N657 (2026-12-22; host-tested, not on a device)
+## 11. The key source written for the STM32N657 (2026-12-22; host-tested, in no image)
 
-**What exists.** `firmware/bootloader/src/np_rpmb_key_n6.c` replaces the failing stub (`np_rpmb_key_unbuilt.c`), and the
-requirements are `REQ-RPMBK-09` to `-12` (`NP-REG-UPG-001` §7.10). **What does not:** its register access. That waits on ST's
-headers, which the platform port brings (`OI-FWHUB-55`). Until then the device has no binding, `np_rpmb_key_get()` still fails, and the device
-still refuses every OTA and DFU image. RM0486 statements below are §10's; this section adds no new reading of the manual.
+**What exists.** `firmware/bootloader/src/np_rpmb_key_n6.c`, a module of its own, with its host tests and a compile check for the
+Cortex-M55. Its requirements are `REQ-RPMBK-09` to `-11` (`NP-REG-UPG-001` §7.10). **What does not change:** the bootloader is still the
+RT1062 build, with the failing stub and the DCP driver in place, so the device still refuses every OTA and DFU image. The bootloader's port
+swaps them (`OI-FWHUB-55`, `OI-PRIV-117`). RM0486 statements below are §10's, or were supplied the same way and carry their page.
 
 ### 11.1 Derive, or unwrap a stored key: derive
 
@@ -269,30 +269,28 @@ with SAES under the DHUK as its AES-128. The reasons:
 
 ### 11.2 The order in the bootloader
 
-1. Read BSEC. Refuse unless the level is the expected one, and, on a closed part, `HVALID` is set and `HKLOCK` is clear.
-2. Read the eMMC's CID, load the DHUK, derive, checking the key-error flag after the load and after every block.
+1. Read BSEC. Refuse unless the part is closed, `HVALID` is set, `HKLOCK` is clear and the level is the expected one.
+2. Read the eMMC's CID, load the DHUK and derive, checking the key-error flag after the load and after every block.
 3. Reset SAES, read BSEC again and refuse if anything changed. The caller uses the key and wipes it.
-4. After the last use, `np_rpmb_key_n6_seal()` resets SAES, raises the level and reads it back; the application then runs.
+4. After the last use: wipe every copy, raise the level with `np_rpmb_key_n6_seal()`, which reads it back, and hand over only if it succeeded.
+   The port adds this call (`REQ-RPMBK-09` (e)). RM0486 says system reset erases AXISRAM1 and 2 (Tables 33 and 34, p. 291); the wipe is still
+   explicit, because the application runs without a reset in between.
 
-Step 4 is written and tested but **not yet called at the hand-over**: with no register binding it fails, and a hand-over
-that required it would stop every boot. The binding's change adds the call (`REQ-RPMBK-09` (e)).
+**The seal does not set `HKLOCK` as well** (§10.2 leaves that to this design). Nothing quoted in §10.2 ties `HKLOCK` to a level, so it is taken to shut
+the hardware key off for everything until the next reset, and the application may need a key of its own under its own level's DHUK (`OI-PRIV-107`). The
+level already keeps the RPMB key from it.
 
-**The seal does not set `HKLOCK` as well** (§10.2 leaves that to this design). Nothing quoted in §10.2 ties `HKLOCK` to a level, so it is taken to shut the hardware key off at every level, and the application
-may need a key of its own under its own level's DHUK (`OI-PRIV-107`). The level already keeps the RPMB key from it.
+### 11.3 No development key path, and a key that no longer matches
 
-### 11.3 Development boards, and a key that no longer matches
-
-- **Development boards (`OI-SEC-04`, proposed for Firmware and Security to accept).** An open part derives the same way, but under a random 128-bit secret of
-  its own, and only in a build made with `NP_RPMB_DEV_KEY_PATH=1`. A closed part never reads that secret, in any build. Proposed home: a one-time-programmable word the unit writes
-  from its own random number generator; which word is not chosen (`UC-431`). An eMMC keyed on a development board does not work in a closed unit.
+- **A board without a DHUK is refused (`OI-SEC-04`).** Parts are delivered closed (§10.3 item 2), so a board normally has its DHUK, and the
+  host tests run the logic without one. A board that was reopened, or started in development boot, installs no image. A second key path would be a software-readable key that has to be
+  kept out of every production unit, for little gain. `OI-SEC-04` still decides whether one is ever added.
 - **A key that no longer matches (`OI-SEC-05`).** After a tamper or an Epoch fuse, the eMMC's answers no longer verify. The bootloader refuses every
-  image and never sends a key-programming request (`REQ-RPMBK-12`). Recovery is the station's (Q2 (b)), with a new eMMC.
+  image and never sends a key-programming request (`REQ-RPMBK-11`). Recovery is the station's (Q2 (b)), with a new eMMC.
 
-### 11.4 Still open
+### 11.4 Bench checks on a closed part, before release
 
-- **A factory-order conflict.** The DHUK works only once BSEC is closed, so the part must be closed **before** its RPMB is
-  keyed. `NP-REG-UPG-001` §7.10 applies every other lock last. When BSEC is closed is for `OI-SEC-02` and `OI-SEC-04`.
-- **Bench checks on a closed part, before release:** the level at the bootloader's entry (`OI-SEC-06`; the code expects 1, `UC-430`, and refuses at any other);
-  that the DHUK works at a 128-bit key size (§48.4.17 lists the key size in its context, while ST's HAL comment calls the DHUK "256-bit"); that the
-  same key returns after a power-on, watchdog and software reset and a different one after the seal; what `HVALID` reads after a tamper; and what the level reads after exit from Standby. If it does not return to 0 there, the key source refuses and the helmet takes no update until another reset.
-- **Retired:** the RT1062's DCP driver and `REQ-RPMBK-08` (`docs/superseded/README.md`).
+- The level at the bootloader's entry (`OI-SEC-06`). The code expects 1 (`UC-430`) and refuses at any other.
+- That the DHUK works at a 128-bit key size: §48.4.17 lists the key size in its context, while ST's HAL comment calls the DHUK "256-bit".
+- That the same key returns after a power-on, watchdog and software reset, and a different one after the seal.
+- What `HVALID` and `HKLOCK` read after a tamper, and in development boot.

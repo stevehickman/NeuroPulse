@@ -18,8 +18,9 @@
  * where the masked CID is the 16-byte CID, most significant byte first, with
  * byte 9 (PRV, CID[55:48]) and byte 15 (CRC, CID[7:1] and bit 0) zeroed.
  *
- * Called by np_rpmb_key_n6.c, which supplies `aes128`. On the device that
- * source has no register binding yet, so it refuses before calling this.
+ * Called by np_rpmb_key_n6.c, which supplies `aes128`. That module is in no image
+ * until the bootloader is ported to the STM32N657; np_rpmb_key_get() is still
+ * np_rpmb_key_unbuilt.c, which fails, and --gc-sections drops this function.
  */
 #ifndef NP_RPMB_KDF_H
 #define NP_RPMB_KDF_H

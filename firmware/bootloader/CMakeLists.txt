@@ -61,11 +61,10 @@ set(BOOTLOADER_SOURCES
     src/np_rollback_store_rpmb.c  # the floor in the RPMB (REQ-SW02-15, -16)
     src/np_trng.c                 # the TRNG and its health tests (REQ-SW02-20, OI-RESET-04)
     src/np_entropy_trng.c         # the RPMB nonce from it (OI-SW02-03)
-    src/np_rpmb_key_n6.c          # RPMB key source: STM32N657 SAES under the DHUK (REQ-RPMBK-09 to -12)
-    # One seam, unbound: the key source's registers, waiting on ST's vendored
-    # headers.  No binding, no key, so the floor is unreadable and every image
-    # is refused (fail closed) until it is bound:
-    src/np_rpmb_key_n6_unbound.c  # REQ-RPMBK-01 (a), docs/human-input/oi-priv-32-rpmb-key-source.md §11
+    src/np_dcp.c                  # DCP block and key mux for the RPMB key (REQ-RPMBK-08); not called yet
+    # One seam, unbuilt, failing so the floor is unreadable and every image is
+    # refused (fail closed) until it is built:
+    src/np_rpmb_key_unbuilt.c     # RPMB key source: decided (option A), not built (REQ-RPMBK-01, docs/human-input/oi-priv-32-rpmb-key-source.md)
     # The RPMB MAC (np_rpmb_hmac_sha256) is not a C source: it is no_std Rust
     # from common/npps-boot, linked below (OI-SW02-01, REQ-SW02-16 (e)).
 )
@@ -233,6 +232,19 @@ add_custom_command(TARGET np_bootloader POST_BUILD
     VERBATIM
 )
 
+# ── The STM32N657's RPMB key source: compile check ─────────────────────────
+# OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-09.  np_rpmb_key_n6.c is for the
+# Cortex-M55; this image is still the i.MX RT1062's and does not link it (it keeps
+# np_rpmb_key_unbuilt.c).  An OBJECT library, so the cross build compiles it for
+# its own core and nothing links it.  The bootloader's port (OI-FWHUB-55) moves
+# the source into BOOTLOADER_SOURCES and deletes this.  -mfpu=auto undoes the
+# toolchain file's Cortex-M7 -mfpu.
+add_library(np_rpmb_key_n6_check OBJECT src/np_rpmb_key_n6.c)
+target_include_directories(np_rpmb_key_n6_check PRIVATE include)
+target_compile_options(np_rpmb_key_n6_check PRIVATE
+    -mcpu=cortex-m55 -mthumb -mfpu=auto -mfloat-abi=hard
+    -std=c11 -Wall -Wextra -Werror -O2 -ffreestanding -fno-builtin)
+
 endif() # CMAKE_CROSSCOMPILING
 
 # ── Host test build (NOT cross-compiled) ───────────────────────────────────
@@ -327,6 +339,12 @@ if(NP_BUILD_TESTS)
     target_include_directories(np_bootloader_usdhc_clock_tests PRIVATE include)
     target_compile_options(np_bootloader_usdhc_clock_tests PRIVATE -std=c11 -Wall -Wextra -Werror -O0 -g)
 
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-08: the DCP block and key mux, the
+    # real np_dcp.c against a register model in the test (np_dcp.h).
+    add_executable(np_bootloader_dcp_tests tests/np_bootloader_dcp_tests.c src/np_dcp.c)
+    target_include_directories(np_bootloader_dcp_tests PRIVATE include)
+    target_compile_options(np_bootloader_dcp_tests PRIVATE -std=c11 -Wall -Wextra -Werror -O0 -g)
+
     # OI-RESET-04: the TRNG configuration, read and SP 800-90B health tests, pure (np_trng.h).
     add_executable(np_bootloader_trng_tests tests/np_bootloader_trng_tests.c)
     target_include_directories(np_bootloader_trng_tests PRIVATE include)
@@ -361,12 +379,15 @@ if(NP_BUILD_TESTS)
     # hand-over) and np_signature.c, against a sparse fake eMMC, a fake SNVS
     # selector, a fake hand-over block and a fake floor store that counts its
     # calls, defined in the test.  The test key is force-included as for
-    # np_bootloader_app_image_tests.
+    # np_bootloader_app_image_tests.  The device build's RPMB key source
+    # (np_rpmb_key_unbuilt.c, REQ-RPMBK-01) is linked as is: it must fail, and
+    # leave no key material behind.
     add_executable(np_bootloader_rollback_tests
         tests/np_bootloader_rollback_tests.c
         src/np_ota.c
         src/np_ota_boot.c
         src/np_rollback.c
+        src/np_rpmb_key_unbuilt.c
         src/np_signature.c
         ${NP_BL_MONOCYPHER_SOURCES}
     )
@@ -500,14 +521,12 @@ if(NP_BUILD_TESTS)
         target_link_libraries(np_bootloader_rpmb_kdf_tests PRIVATE pthread m)
     endif()
 
-    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-01 (a), REQ-RPMBK-09 to -11: the
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-09, REQ-RPMBK-10: the STM32N657's
     # RPMB key source.  The real np_rpmb_key_n6.c and the real Rust derivation
-    # against a fake BSEC and SAES, and the device build's missing binding
-    # (np_rpmb_key_n6_unbound.c) linked as is: it must fail and leave no key.
+    # against a fake BSEC and SAES.
     add_executable(np_bootloader_rpmb_key_tests
         tests/np_bootloader_rpmb_key_tests.c
         src/np_rpmb_key_n6.c
-        src/np_rpmb_key_n6_unbound.c
     )
     add_dependencies(np_bootloader_rpmb_key_tests np_bootloader_npps_boot_host)
     target_include_directories(np_bootloader_rpmb_key_tests PRIVATE include)

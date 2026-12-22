@@ -31,7 +31,8 @@
 //! puts it in `no_std` Rust beside the MAC): NIST SP 800-108r1 §4.1 counter mode with CMAC-AES-128 as the PRF, keyed by
 //! the STM32N657's derived hardware unique key (DHUK) inside its secure AES engine (SAES). The AES block operation is the
 //! caller's (a C callback), so the SAES access stays in C. The C symbol is `np_rpmb_key_derive`
-//! (`firmware/bootloader/include/np_rpmb_kdf.h`), called by `np_rpmb_key_n6.c`.
+//! (`firmware/bootloader/include/np_rpmb_kdf.h`), called by `np_rpmb_key_n6.c`, which is in no
+//! image until the bootloader's port; the device's `np_rpmb_key_get()` is still the failing stub.
 #![cfg_attr(target_os = "none", no_std)]
 #![forbid(unsafe_op_in_unsafe_fn)]
 
