@@ -428,7 +428,7 @@ jobs:
         run: cmake --build build/cross
 
   main-firmware-cross:
-    name: Main firmware cross-compile (i.MX RT1062, Class B)
+    name: Main firmware cross-compile (STM32N657, Class B)
     runs-on: ubuntu-latest
     # NOT `continue-on-error` as of phase 5 (NP-SW-CI-001 §6.6) — mirrors the
     # promotion of the same leg in firmware-cross-build.yml.  Defect D is closed

@@ -1,7 +1,7 @@
 /*
  * NeurOne SW-02 Platform Layer — trap definitions
  * Document: NP-SW-CI-001 §4.8 (phase 8, closes OI-SWCI-21)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * ── What this file is ───────────────────────────────────────────────────────
  *
@@ -61,6 +61,7 @@
 #include "np_cvns_fault_summary.h" /* np_cvfs_hal_load/_save (2) */
 #include "np_gatt_server.h"      /* np_gatt_hal_*          (2) */
 #include "np_factory_reset.h"    /* np_factory_reset_hal_* (1) */
+#include "np_factory_reset_config.h" /* np_fr_hal_warm_reset_flags (1) */
 #include "np_log_backend.h"      /* np_log_hal_part_*, np_log_hal_count_* */
 #include "np_pbm_hal.h"          /* np_pbm_hal_*          (18) */
 #include "np_safety_spi.h"       /* np_safety_hal_spi_*    (1) */
@@ -81,7 +82,7 @@
  * other seam is a peripheral the image cannot drive; this one is the clock that
  * every FreeRTOS interval is measured in, including the 200 ms heartbeat the
  * safety MCU's watchdog is waiting on.  A plausible return value here —
- * `return 600000000U;` — would be a lie the whole timing system is then built
+ * `return configCPU_CLOCK_HZ;` — would be a lie the whole timing system is then built
  * on, and it would look, in a diff, exactly like a driver that had run.
  * ──────────────────────────────────────────────────────────────────────────*/
 
@@ -791,6 +792,13 @@ void np_gatt_hal_notify(uint16_t id, const uint8_t *data, size_t len)
  * R-6's and R-7's since 2026-12-03 (OI-RESET-02, -03): src/np_platform_emmc.c,
  * on the bootloader's eMMC driver. */
 
+
+/* The word that survives a warm reset (np_factory_reset_config.h).  Was the
+ * RT1062's SNVS_LPGPR1; no STM32N657 register is chosen yet. */
+volatile uint32_t *np_fr_hal_warm_reset_flags(void)
+{
+    NP_PLATFORM_TRAP();
+}
 
 np_reset_status_t np_factory_reset_hal_write_config_defaults(
     const uint8_t *trng_salt, const uint8_t *warranty_token)

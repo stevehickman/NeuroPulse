@@ -5,6 +5,10 @@ processor** (NXP i.MX RT1062, Cortex-M7 @ 600 MHz). **IEC 62304 Class B SOUP.**
 Formal records: `VERSION` and NP-SW-001 §9.4. Vendored under the NP-SW-CI-001 §9
 decision; closes **OI-SWCI-20**.
 
+**In no image since 2026-12-22.** The application moved to the ST STM32N657
+(NP-SW-CI-001 §4.16), and `linker/app_imxrt1062.ld`, named below, went with it.
+Kept until the bootloader is ported.
+
 Six files and a licence. Read `VERSION` before adding a seventh.
 
 ## What is here, and what "device layer" means

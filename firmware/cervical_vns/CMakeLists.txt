@@ -25,10 +25,7 @@ set(CMAKE_C_EXTENSIONS OFF)
 # "unsupported option '-mcpu=' for target 'arm64-apple-darwin'".
 if(NOT NP_BUILD_TESTS)
     add_compile_options(
-        -mcpu=cortex-m7
-        -mfpu=fpv5-d16
-        -mfloat-abi=hard
-        -mthumb
+        ${NP_MAIN_CPU_FLAGS}
         -ffunction-sections
         -fdata-sections
         -Wall

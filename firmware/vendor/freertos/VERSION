@@ -3,17 +3,17 @@ Version:     V11.3.0
 Release:     FreeRTOS-LTS 202604.00-LTS
 Upstream:    https://github.com/FreeRTOS/FreeRTOS-LTS  (submodule FreeRTOS/FreeRTOS-Kernel @ V11.3.0)
 License:     MIT (see LICENSE.md)
-SW item:     SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+SW item:     SW-02 (main processor) — IEC 62304 Class B
 SOUP record: NP-SW-001 §9.4
 Vendored:    2026-07-11
 
 Vendored subset (byte-exact copy of the upstream V11.3.0 tag):
   kernel/tasks.c list.c queue.c event_groups.c timers.c stream_buffer.c
   kernel/include/*.h
-  portable/GCC/ARM_CM7/r0p1/{port.c,portmacro.h}     — SHIPPED target port
+  portable/GCC/ARM_CM7/r0p1/{port.c,portmacro.h}     — i.MX RT1062 port, in no image since 2026-12-22
   portable/GCC/ARM_CM55_NTZ/non_secure/{port.c,portasm.c,portasm.h,portmacro.h,portmacrocommon.h}
-                                                     — STM32N657 (Cortex-M55) port, added 2026-12-22;
-                                                       compiled in the cross build, NOT YET SHIPPED
+                                                     — SHIPPED target port, STM32N657 (Cortex-M55),
+                                                       added 2026-12-22
   portable/MemMang/heap_4.c                          — SHIPPED heap manager
   portable/ThirdParty/GCC/Posix/{port.c,portmacro.h,utils/*}  — HOST TEST ONLY
 

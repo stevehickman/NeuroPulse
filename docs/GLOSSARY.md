@@ -2804,7 +2804,7 @@ Forms: `STM32G071`, `STM32` · Source: [STMicroelectronics STM32G071x8/xB datash
 
 ### STM32N657
 
-**STMicroelectronics STM32N657.** An Arm Cortex-M55 microcontroller of ST's STM32N6 series, rated to 800 MHz and run at 600 MHz. It is NeurOne's main processor (the principal, 2026-12-22), replacing the i.MX RT1062, and its derived hardware unique key (DHUK) is the root of the RPMB key under `OI-PRIV-32`.
+**STMicroelectronics STM32N657.** An Arm Cortex-M55 microcontroller of ST's STM32N6 series, clocked at up to 800 MHz. It is NeurOne's main processor (the principal, 2026-12-22), replacing the i.MX RT1062, and its derived hardware unique key (DHUK) is the root of the RPMB key under `OI-PRIV-32`.
 
 Forms: `STM32N657` · Source: [STMicroelectronics STM32N6 series](https://www.st.com/en/microcontrollers-microprocessors/stm32n6-series.html)
 

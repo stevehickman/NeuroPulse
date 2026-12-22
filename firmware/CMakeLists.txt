@@ -3,7 +3,10 @@
 #           against this tree, closing OI-DOC-01), NP-FW-EMMC-001 Rev 1,
 #           NP-SW-001 Rev 1
 #
-# Aggregates all i.MX RT1062 (main processor) firmware modules.
+# Aggregates all main-processor (ST STM32N657) firmware modules, and the
+# bootloader, which is NOT ported yet and is still an i.MX RT1062 image: the two
+# images this project links are for different chips and cannot boot as a pair
+# (NP-SW-CI-001 §4.16).
 # The STM32G071 safety MCU has its own separate project in firmware/safety_mcu/.
 #
 # ── Build modes ──────────────────────────────────────────────────────────────
@@ -27,7 +30,7 @@
 #
 # ── Module inventory (NP-SW-001 Rev 1) ───────────────────────────────────────
 #
-# SW-02 (Class B) — i.MX RT1062 main processor firmware modules:
+# SW-02 (Class B) — main processor firmware modules:
 #   firmware/vendor/freertos/ — vendored FreeRTOS-Kernel V11.3.0 SOUP (SW-02 RTOS)
 #   firmware/vendor/littlefs/ — vendored littlefs v2.11.3 SOUP (SW-02 storage,
 #                                 NP-SW-001 §9.4, OI-LFS-01).  Pinned, built, and
@@ -39,6 +42,7 @@
 #                                 struct lfs_config contract, not against the
 #                                 eMMC behind it (OI-LFS-07).
 #   firmware/bootloader/      — dual-bank OTA bootloader, Ed25519, DFU
+#                                 (i.MX RT1062, not ported)
 #   firmware/hub_control/     — FreeRTOS hub control (module registry, session
 #                                 runner, session log, safety SPI heartbeat)
 #   firmware/pbm/      — 1064nm smart zone module detection + drive
@@ -66,9 +70,12 @@
 #
 # SW-02 (Class B) — the platform layer and the image that links it
 # (NP-SW-CI-001 §4.8, phase 8, closes OI-SWCI-21):
-#   firmware/vendor/mcux_sdk/ — vendored MCUX SDK 2.16.0 MIMXRT1062 device
-#                                 layer SOUP (NP-SW-001 §9.4, OI-SWCI-20):
-#                                 device header, SystemInit, GCC startup.
+#   firmware/vendor/stm32n6/  — vendored ST STM32N657 device layer SOUP
+#                                 (NP-SW-001 §9.4): device header, SystemInit,
+#                                 GCC startup; vendor/cmsis6_core/ beside it.
+#   firmware/vendor/mcux_sdk/ — the i.MX RT1062's device layer.  In no image
+#                                 since 2026-12-22; kept until the bootloader
+#                                 is ported.
 #   firmware/platform/        — the SW-02 platform layer.  A TRAP for every
 #                                 seam the device does not drive yet: it halts,
 #                                 which stops the SPI heartbeat, which makes
@@ -76,12 +83,13 @@
 #                                 count is NP_SW02_PLATFORM_SYMBOL_COUNT in
 #                                 np_sw02_platform_hal.h, asserted by
 #                                 cmake/np_platform_census.cmake; the driven
-#                                 seams (np_platform_emmc.c, np_platform_trng.c)
+#                                 seams (np_platform_emmc.c, np_platform_trng.c,
+#                                 today over drivers that fail every call)
 #                                 are outside it.  Its purpose is to make the
 #                                 driver gap countable, not to stand in for
 #                                 drivers.
 #   firmware/application/     — np_application.elf, the SW-02 image the
-#                                 bootloader stages into OCRAM.  IT LINKS; IT
+#                                 boot loader will copy into RAM.  IT LINKS; IT
 #                                 DOES NOT RUN, and says so in a string inside
 #                                 the binary.
 #
@@ -209,14 +217,23 @@ if(NOT NP_BUILD_TESTS AND NOT CMAKE_CROSSCOMPILING)
         "or build only host unit tests with -DNP_BUILD_TESTS=ON.")
 endif()
 
-# ── Platform include paths (MCUX SDK + FreeRTOS) ──────────────────────────────
+# An unset variable expands to nothing, so a toolchain file that does not define
+# the main processor's flags would build every module for the compiler's default.
+if(CMAKE_CROSSCOMPILING AND NOT NP_MAIN_CPU_FLAGS)
+    message(FATAL_ERROR
+        "NP_MAIN_CPU_FLAGS is not set: configure with "
+        "-DCMAKE_TOOLCHAIN_FILE=${CMAKE_CURRENT_SOURCE_DIR}/cmake/arm-none-eabi.cmake")
+endif()
+
+# ── Platform include paths (ST device layer + FreeRTOS) ──────────────────────────────
 # Both SDKs are vendored in-tree under the NP-SW-CI-001 §9 decision:
 #   vendor/freertos/   FreeRTOS-Kernel V11.3.0   (SOUP: NP-SW-001 §9.4)
-#   vendor/mcux_sdk/   MCUX SDK 2.16.0, MIMXRT1062 device layer
-#                                                (SOUP: NP-SW-001 §9.4, OI-SWCI-20)
-#   vendor/cmsis_core/ CMSIS-Core(M) 5.6.0 — core_cm7.h for SW-02
+#   vendor/stm32n6/    ST cmsis-device-n6 1.4.0  (SOUP: NP-SW-001 §9.4)
+#   vendor/cmsis6_core/ CMSIS-Core(M) 6.1 — core_cm55.h.  Never add
+#                      vendor/cmsis_core/ here: it is CMSIS 5, for SW-01, and
+#                      its headers have the same names.
 #
-# Until 2026-09-01 the MCUX entry was an empty stub with a "← append MCUX SDK
+# Until 2026-09-01 the device layer's entry was an empty stub with a "← append MCUX SDK
 # path" marker, and the reason it survived so long is worth keeping: the
 # cross-build had ZERO missing-header errors without it, because SW-02 was
 # stubbed rather than calling into a platform layer at all. A missing include
@@ -230,10 +247,10 @@ endif()
 if(CMAKE_CROSSCOMPILING)
     set(NP_PLATFORM_INCLUDE_DIRS
         ${CMAKE_CURRENT_SOURCE_DIR}/vendor/freertos/kernel/include
-        ${CMAKE_CURRENT_SOURCE_DIR}/vendor/freertos/portable/GCC/ARM_CM7/r0p1
+        ${CMAKE_CURRENT_SOURCE_DIR}/vendor/freertos/portable/GCC/ARM_CM55_NTZ/non_secure
         ${CMAKE_CURRENT_SOURCE_DIR}/hub_control/include   # FreeRTOSConfig.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/vendor/mcux_sdk/devices/MIMXRT1062
-        ${CMAKE_CURRENT_SOURCE_DIR}/vendor/cmsis_core/Include
+        ${CMAKE_CURRENT_SOURCE_DIR}/vendor/stm32n6/Include
+        ${CMAKE_CURRENT_SOURCE_DIR}/vendor/cmsis6_core/Include
         ${CMAKE_CURRENT_SOURCE_DIR}/platform/include      # np_sw02_platform_hal.h
     )
 endif()

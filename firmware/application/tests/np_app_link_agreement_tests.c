@@ -1,65 +1,29 @@
 /*
  * NeurOne SW-02 — Linker Script Agreement Host Tests
- * Document: NP-SW-CI-001 §4.8 (phase 8, closes OI-SWCI-21),
- *           NP-SW-CI-001 §4.10 (phase 9, closes OI-SWCI-39)
+ * Document: NP-SW-CI-001 §4.8, §4.10, §4.12, §4.13, §4.16
  *
- * ── What this suite is for ───────────────────────────────────────────────────
+ * A GNU ld script cannot include a C header or another script, so a linker
+ * script's addresses are always a second statement of something else.  Both
+ * copies link cleanly when they disagree, and the fault appears on the device.
+ * This suite is what fails instead.
  *
- * The bootloader reserves an application staging area in OCRAM and the
- * application image must be linked to sit exactly inside it.  Two files own
- * that one fact:
+ * ── The application (STM32N657) ──────────────────────────────────────────────
  *
- *   firmware/bootloader/linker/bootloader_imxrt1062.ld
- *       OCRAM ORIGIN/LENGTH, _app_load_offset, _stack_size,
- *       _app_staging_size = LENGTH(OCRAM) - _app_load_offset - _stack_size
+ *   app_stm32n657.ld  against  firmware/vendor/stm32n6/Include/stm32n657xx.h
  *
- *   firmware/application/linker/app_imxrt1062.ld
- *       NP_OCRAM_ORIGIN, NP_APP_LOAD_OFFSET, NP_APP_IMAGE_LENGTH
+ * ── The bootloader (still i.MX RT1062) ───────────────────────────────────────
  *
- * Since §4.10 there is a SECOND fact with the same shape and a third copy: the
- * FlexRAM partition.  bootloader_imxrt1062.ld declares NP_FLEXRAM_*_BANKS,
- * np_config.h declares the same counts for the code that writes IOMUXC_GPR17,
- * and app_imxrt1062.ld declares NP_FLEXRAM_DTCM_SIZE, which is what the
- * application's DTCM region is linked against.  This suite reads all three.
+ *   bootloader_imxrt1062.ld  against  np_config.h, which np_flexram.c programs
  *
- * A GNU ld script cannot include another one, so the second file has no way to
- * derive its numbers from the first.  The duplication is unavoidable; what is
- * avoidable is it being silent.
+ * ── The comparison that is missing, and what brings it back ─────────────────
  *
- * That is not a hypothetical.  Defect C (NP-SW-CI-001 §4.3) was this exact
- * shape — the staging size written once in the linker script and once in C —
- * and the C copy omitted the 8 KiB stack, so the bootloader accepted images
- * that overwrote the stack it was running on, after signature verification had
- * passed.  The lesson recorded there was not "never duplicate", which is not
- * always on offer.  It was: if you must duplicate, make something fail.
+ * The boot loader copies the application to an address, and the application is
+ * linked for an address.  Until 2026-12-22 this suite compared the two.  They are
+ * now for different chips, so there is nothing to compare, and
+ * test_bootloader_is_still_the_rt1062_one fails the moment that stops being true.
  *
- * ── What a disagreement would actually do ───────────────────────────────────
- *
- * Nothing at build time, which is the point.  Both scripts link cleanly on
- * their own.  The failure is at boot: np_app_image_size_check() would reject a
- * valid image (too small a reservation), or load_and_jump() would copy an image
- * over the bootloader's own stack (too large a one), or the application would
- * be linked for an address the bootloader never stages it at and would fault on
- * its first absolute reference.  None of those is visible in either file alone.
- *
- * The partition disagreement is worse in one specific way, which is why it is
- * checked here rather than left to the link: a DTCM region LARGER than the
- * banks np_flexram_apply_partition() actually assigns links cleanly on both
- * sides and produces an image that faults on its first access to memory that
- * does not exist.  Neither linker can see the C constant that decides it.
- *
- * ── What it does NOT prove ──────────────────────────────────────────────────
- *
- * That the linked np_application.elf actually lands where the script says.  A
- * host has no linker script and no ARM linker.  That is a property of the
- * artifact and is asserted by the script itself, at link time
- * (`ASSERT(__isr_vector_start == NP_APP_IMAGE_ORIGIN, ...)`), and is checkable
- * on the artifact:
- *
- *     arm-none-eabi-nm build/cross/application/np_application.elf | grep __isr_vector
- *
- * Same division of labour, and the same reasoning, as
- * np_bootloader_app_image_tests.
+ * It does not prove where the linked ELF lands: the script's own ASSERTs and the
+ * CI steps on the image do.
  *
  * Return convention: 0 = PASS, non-zero = failure count.
  */
@@ -69,12 +33,8 @@
 #include <string.h>
 
 /* The bootloader's hardware configuration — the SAME header
- * np_flexram_apply_partition() writes IOMUXC_GPR17/16/14 from.  Included, not
- * text-parsed: for the FlexRAM partition the third copy of the fact is C rather
- * than a linker script, and the compiler is a better reader of C than this
- * file's parser is.  It contributes only #defines here; nothing in it is
- * dereferenced, so the absolute peripheral addresses it names stay inert on a
- * host.  NP-SW-CI-001 §4.10. */
+ * np_flexram_apply_partition() programs the RT1062 from.  It contributes only
+ * #defines here; nothing in it is dereferenced.  NP-SW-CI-001 §4.10. */
 #include "np_config.h"
 #include "../../common/tests/np_ld_script_limits.h"
 
@@ -83,6 +43,9 @@
 #endif
 #ifndef NP_APPLICATION_LD_PATH
 #error "NP_APPLICATION_LD_PATH must be defined by the build"
+#endif
+#ifndef NP_ST_DEVICE_H_PATH
+#error "NP_ST_DEVICE_H_PATH must be defined by the build"
 #endif
 
 static int g_fail_count = 0;
@@ -303,106 +266,190 @@ static int region_value(const ld_script_t *s, const char *region,
     return 0;
 }
 
-/* ── Tests ───────────────────────────────────────────────────────────────── */
-
 /*
- * The application script's STAGING region must be expressed IN TERMS OF the
- * two constants this suite checks.  Without this, someone could satisfy every
- * numeric assertion below while the region line itself carried a literal, and
- * the constants would be decoration.
+ * Read `#define <name> <number>` from ST's device header.  Read as text because
+ * the header includes the Cortex-M55 core header, which no host compiler takes.
  */
-/* @verifies REQ-SW02-05 */
-static void test_app_region_uses_the_constants(void)
+static int hdr_value(const char *name, uint64_t *out)
 {
-    const char *origin = region_attr(&g_app, "STAGING", "ORIGIN");
-    const char *length = region_attr(&g_app, "STAGING", "LENGTH");
+    static char line[1024];
+    size_t      nlen = strlen(name);
+    FILE       *f = fopen(NP_ST_DEVICE_H_PATH, "rb");
 
-    ASSERT(origin != NULL && length != NULL,
-           "app script has no STAGING region with ORIGIN and LENGTH");
-    if (origin == NULL || length == NULL) return;
-
-    ASSERT(strncmp(origin, "NP_APP_IMAGE_ORIGIN", 19) == 0,
-           "STAGING ORIGIN is not NP_APP_IMAGE_ORIGIN — the checked constants "
-           "are not what places the image");
-    ASSERT(strncmp(length, "NP_APP_IMAGE_LENGTH", 19) == 0,
-           "STAGING LENGTH is not NP_APP_IMAGE_LENGTH — the checked constants "
-           "are not what bounds the image");
+    if (f == NULL) {
+        printf("FAIL [%s] cannot open %s\n", __func__, NP_ST_DEVICE_H_PATH);
+        g_fail_count++;
+        return -1;
+    }
+    while (fgets(line, (int)sizeof(line), f) != NULL) {
+        if (strncmp(line, "#define", 7) != 0) continue;
+        const char *p = skip_ws(line + 7);
+        if (strncmp(p, name, nlen) != 0 || is_ident_char(p[nlen])) continue;
+        fclose(f);
+        if (parse_ld_number(skip_ws(p + nlen), out, NULL) == 0) return 0;
+        printf("FAIL [%s] %s in stm32n657xx.h is not a number\n", __func__, name);
+        g_fail_count++;
+        return -1;
+    }
+    fclose(f);
+    printf("FAIL [%s] stm32n657xx.h does not define %s\n", __func__, name);
+    g_fail_count++;
+    return -1;
 }
 
+/* ── Tests: the application ──────────────────────────────────────────────── */
+
+/* The regions must be written in terms of the constants this suite checks.
+ * Otherwise every numeric check could pass while the MEMORY block carried a
+ * literal. */
 /* @verifies REQ-SW02-05 */
-static void test_ocram_base_agrees(void)
+static void test_app_regions_use_the_constants(void)
+{
+    struct { const char *region, *attr, *constant; } uses[] = {
+        { "AXISRAM1", "ORIGIN", "NP_APP_IMAGE_ORIGIN" },
+        { "AXISRAM1", "LENGTH", "NP_APP_IMAGE_LENGTH" },
+        { "DTCM",     "ORIGIN", "NP_DTCM_ORIGIN"      },
+        { "DTCM",     "LENGTH", "NP_DTCM_SIZE"        },
+    };
+
+    for (size_t i = 0U; i < sizeof(uses) / sizeof(uses[0]); i++) {
+        const char *rhs = region_attr(&g_app, uses[i].region, uses[i].attr);
+        size_t      n   = strlen(uses[i].constant);
+        ASSERT(rhs != NULL && strncmp(rhs, uses[i].constant, n) == 0 &&
+                   !is_ident_char(rhs[n]),
+               "a region of the application script is not written in terms of "
+               "the constant this suite checks");
+        if (rhs == NULL) printf("       %s %s\n", uses[i].region, uses[i].attr);
+    }
+}
+
+/*
+ * The image region is AXISRAM1 above the FLEXRAM window, exactly.  Lower, and
+ * enlarging a TCM would take memory from under the image; longer, and it would
+ * run into AXISRAM2, where nothing says who owns what yet.
+ */
+/* @verifies REQ-SW02-05 */
+static void test_image_region_is_axisram1_above_flexram(void)
+{
+    uint64_t base = 0U, size = 0U, flex = 0U, next = 0U, origin = 0U, length = 0U;
+
+    if (hdr_value("SRAM1_AXI_BASE_S", &base) != 0) return;
+    if (hdr_value("SRAM1_AXI_SIZE", &size) != 0) return;
+    if (hdr_value("FLEXRAM_SIZE", &flex) != 0) return;
+    if (hdr_value("SRAM2_AXI_BASE_S", &next) != 0) return;
+    if (ld_value(&g_app, "NP_APP_IMAGE_ORIGIN", &origin) != 0) return;
+    if (ld_value(&g_app, "NP_APP_IMAGE_LENGTH", &length) != 0) return;
+
+    ASSERT(origin == base + flex,
+           "NP_APP_IMAGE_ORIGIN is not SRAM1_AXI_BASE_S + FLEXRAM_SIZE");
+    ASSERT(length == size - flex,
+           "NP_APP_IMAGE_LENGTH is not SRAM1_AXI_SIZE - FLEXRAM_SIZE");
+    ASSERT(origin + length == next,
+           "the image region does not end where AXISRAM2 begins");
+    ASSERT((origin % 1024U) == 0U,
+           "the image base is not aligned to 1024 — SCB->VTOR ignores the low "
+           "bits, so interrupts would use the wrong table");
+}
+
+/*
+ * DTCM at its Secure alias and its reset size.  128 KiB needs no register write
+ * (SYSCFG_CM55TCMCR reset value, RM0486 p. 812); a larger region would link and
+ * then fault at the first access to memory that is not there.
+ */
+/* @verifies REQ-SW02-05 */
+static void test_dtcm_is_the_reset_size_at_the_secure_alias(void)
+{
+    uint64_t base = 0U, origin = 0U, size = 0U, stack = 0U;
+
+    if (hdr_value("DTCM_BASE_S", &base) != 0) return;
+    if (ld_value(&g_app, "NP_DTCM_ORIGIN", &origin) != 0) return;
+    if (ld_value(&g_app, "NP_DTCM_SIZE", &size) != 0) return;
+    if (ld_value(&g_app, "NP_APP_STACK_SIZE", &stack) != 0) return;
+
+    ASSERT(origin == base, "NP_DTCM_ORIGIN is not DTCM_BASE_S");
+    ASSERT(size == 128U * 1024U,
+           "NP_DTCM_SIZE is not the 128 KiB DTCM has after reset — a larger one "
+           "exists only if SYSCFG_CM55TCMCR was written, once per power-on, and "
+           "a reboot followed");
+    ASSERT(stack < size, "the MSP stack does not fit in DTCM");
+}
+
+/*
+ * .dtcm_bss is zero-initialised storage ST's startup does not clear.
+ * np_app_dtcm_bss_clear() clears it in whole words between two symbols, so both
+ * must exist and the script must assert their alignment.
+ */
+/* @verifies REQ-SW02-05 */
+static void test_dtcm_bss_has_bounds_for_the_clear_function(void)
+{
+    ASSERT(strstr(g_app.text, "__dtcm_bss_start__ = .") != NULL &&
+               strstr(g_app.text, "__dtcm_bss_end__ = .") != NULL,
+           "the application script does not bound .dtcm_bss");
+    ASSERT(strstr(g_app.text, "(__dtcm_bss_start__ % 8) == 0 && (__dtcm_bss_end__ % 8) == 0") != NULL,
+           "the application script does not assert .dtcm_bss's alignment — a "
+           "word loop could stop short of its end or run past it");
+    ASSERT(strstr(g_app.text, "__dtcm_bss_end__ <= _sstack") != NULL,
+           "the application script does not assert .dtcm_bss below the MSP "
+           "stack, which is placed by address and so never reported as an overlap");
+}
+
+/* The names ST's startup file reads.  A missing one fails the link; this says
+ * why they are there. */
+/* @verifies REQ-SW02-05 */
+static void test_script_provides_the_startup_symbols(void)
+{
+    static const char *const STARTUP_SYMBOLS[] = {
+        "_sstack", "_estack", "_sidata", "_sdata", "_edata", "_sbss", "_ebss",
+    };
+    for (size_t i = 0U; i < sizeof(STARTUP_SYMBOLS) / sizeof(STARTUP_SYMBOLS[0]); i++) {
+        ASSERT(find_assignment(&g_app, STARTUP_SYMBOLS[i]) != NULL,
+               "the application script does not define a symbol that "
+               "startup_stm32n657xx.s reads");
+    }
+    ASSERT(strstr(g_app.text, "SIZEOF(.preinit_array) + SIZEOF(.init_array) == 0") != NULL,
+           "the application script does not assert that the image has no "
+           "constructor — np_app_startup.c's __libc_init_array() runs none");
+}
+
+/*
+ * §4.13: .lpsdr4 has an output section, is KEPT, and is asserted empty.  Without
+ * the section it would be an orphan ld places silently; without KEEP() the
+ * ASSERT could fire only once the buffer was used.
+ */
+/* @verifies REQ-SW02-05 */
+static void test_lpsdr4_is_homed_kept_and_asserted_empty(void)
+{
+    ASSERT(strstr(g_app.text, "KEEP(*(.lpsdr4))") != NULL,
+           "the application script does not KEEP .lpsdr4");
+    ASSERT(strstr(g_app.text, "SIZEOF(.lpsdr4) == 0") != NULL,
+           "the application script does not ASSERT .lpsdr4 empty — this device "
+           "has no external RAM");
+}
+
+/* ── Tests: the two images ───────────────────────────────────────────────── */
+
+/*
+ * A reminder that fails, not a property anyone wants.  The bootloader's RAM is
+ * the RT1062's OCRAM, so it cannot load this application.  When its port moves it
+ * to an STM32N657 address, this test fails: delete it and put back the
+ * comparison it stands in for (NP-SW-CI-001 §4.16) —
+ *   the bootloader's staging address == NP_APP_IMAGE_ORIGIN, and
+ *   its staging size                 == NP_APP_IMAGE_LENGTH.
+ * That duplication once shipped an off-by-8-KiB (Defect C, §4.3).
+ */
+/* @verifies REQ-SW02-05 */
+static void test_bootloader_is_still_the_rt1062_one(void)
 {
     uint64_t boot_origin = 0U;
-    uint64_t app_origin  = 0U;
 
     if (region_value(&g_boot, "OCRAM", "ORIGIN", &boot_origin) != 0) return;
-    if (ld_value(&g_app, "NP_OCRAM_ORIGIN", &app_origin) != 0) return;
-
-    ASSERT(boot_origin == app_origin,
-           "the two scripts disagree about where OCRAM starts");
-    if (boot_origin != app_origin) {
-        printf("       bootloader ORIGIN(OCRAM) = 0x%08lx, "
-               "application NP_OCRAM_ORIGIN = 0x%08lx\n",
-               (unsigned long)boot_origin, (unsigned long)app_origin);
-    }
+    ASSERT(boot_origin == 0x20200000U,
+           "the bootloader is no longer linked for the i.MX RT1062: restore the "
+           "comparison of its staging area with the application's image region "
+           "and delete this test (NP-SW-CI-001 §4.16)");
 }
 
-/* @verifies REQ-SW02-05 */
-static void test_load_offset_agrees(void)
-{
-    uint64_t boot_off = 0U;
-    uint64_t app_off  = 0U;
-
-    if (ld_value(&g_boot, "_app_load_offset", &boot_off) != 0) return;
-    if (ld_value(&g_app, "NP_APP_LOAD_OFFSET", &app_off) != 0) return;
-
-    ASSERT(boot_off == app_off,
-           "the two scripts disagree about where staging begins — the image "
-           "would be linked for an address the bootloader does not stage it at");
-    if (boot_off != app_off) {
-        printf("       bootloader _app_load_offset = %lu, "
-               "application NP_APP_LOAD_OFFSET = %lu\n",
-               (unsigned long)boot_off, (unsigned long)app_off);
-    }
-}
-
-/*
- * The one that would have caught Defect C, in its new location: the
- * application's declared image length must equal the bootloader's DERIVED
- * staging size, recomputed here from the three terms the bootloader script
- * actually declares rather than read from the comment that explains them.
- */
-/* @verifies REQ-SW02-05 */
-static void test_image_length_equals_derived_staging_size(void)
-{
-    uint64_t ocram_len = 0U;
-    uint64_t load_off  = 0U;
-    uint64_t stack_sz  = 0U;
-    uint64_t app_len   = 0U;
-
-    if (region_value(&g_boot, "OCRAM", "LENGTH", &ocram_len) != 0) return;
-    if (ld_value(&g_boot, "_app_load_offset", &load_off) != 0) return;
-    if (ld_value(&g_boot, "_stack_size", &stack_sz) != 0) return;
-    if (ld_value(&g_app, "NP_APP_IMAGE_LENGTH", &app_len) != 0) return;
-
-    ASSERT(ocram_len > load_off + stack_sz,
-           "bootloader OCRAM cannot hold its own reservations");
-    if (ocram_len <= load_off + stack_sz) return;
-
-    uint64_t derived = ocram_len - load_off - stack_sz;
-
-    ASSERT(app_len == derived,
-           "application NP_APP_IMAGE_LENGTH does not equal the bootloader's "
-           "staging reservation — this is the Defect C shape (NP-SW-CI-001 "
-           "§4.3), one number owned by two files");
-    if (app_len != derived) {
-        printf("       bootloader: %lu (OCRAM) - %lu (offset) - %lu (stack) "
-               "= %lu\n       application NP_APP_IMAGE_LENGTH = %lu\n",
-               (unsigned long)ocram_len, (unsigned long)load_off,
-               (unsigned long)stack_sz, (unsigned long)derived,
-               (unsigned long)app_len);
-    }
-}
+/* ── Tests: the bootloader ───────────────────────────────────────────────── */
 
 /*
  * The bootloader's own staging size must still be DERIVED, not a literal.  If
@@ -423,17 +470,6 @@ static void test_bootloader_staging_size_is_still_derived(void)
            "LENGTH(OCRAM), _app_load_offset and _stack_size, which is the fix "
            "Defect C received");
 }
-
-/* ── FlexRAM partition (NP-SW-CI-001 §4.10, closes OI-SWCI-39) ─────────────────
- *
- * Three declarations of one decision, and none of the three can see the others:
- *
- *   bootloader_imxrt1062.ld   NP_FLEXRAM_{BANK_SIZE,BANK_COUNT,*_BANKS}
- *   np_config.h               the same, and what np_flexram_apply_partition()
- *                             actually writes to IOMUXC_GPR17/GPR14/GPR16
- *   app_imxrt1062.ld          NP_FLEXRAM_DTCM_SIZE — the DTCM region the
- *                             application's .data and MSP stack are linked into
- */
 
 /* The header's counts are what the DEVICE gets.  Anything the two linker
  * scripts assert is checked against this, never against each other only —
@@ -496,7 +532,7 @@ static void test_bootloader_ocram_is_the_dedicated_ocram2(void)
            "region no longer describes the whole of OCRAM");
 }
 
-/* Both linker scripts must state the partition the header states. */
+/* The linker script must state the partition the header states. */
 /* @verifies REQ-SW02-05 */
 static void test_bootloader_script_partition_agrees_with_the_header(void)
 {
@@ -522,177 +558,10 @@ static void test_bootloader_script_partition_agrees_with_the_header(void)
     }
 }
 
-/* @verifies REQ-SW02-05 */
-static void test_app_dtcm_matches_the_established_partition(void)
-{
-    uint64_t app_dtcm   = 0U;
-    uint64_t dtcm_origin = 0U;
-
-    if (ld_value(&g_app, "NP_FLEXRAM_DTCM_SIZE", &app_dtcm) != 0) return;
-
-    ASSERT(app_dtcm == (uint64_t)NP_DTCM_SIZE,
-           "the application is linked for a DTCM the partition does not "
-           "establish — a region larger than the banks assigned links cleanly "
-           "and faults on first access to memory that does not exist");
-    if (app_dtcm != (uint64_t)NP_DTCM_SIZE) {
-        printf("       app NP_FLEXRAM_DTCM_SIZE = %lu, "
-               "%u banks x %u B = %lu\n",
-               (unsigned long)app_dtcm, (unsigned)NP_FLEXRAM_DTCM_BANKS,
-               (unsigned)NP_FLEXRAM_BANK_SIZE, (unsigned long)NP_DTCM_SIZE);
-    }
-
-    if (region_value(&g_app, "DTCM", "ORIGIN", &dtcm_origin) != 0) return;
-    ASSERT(dtcm_origin == (uint64_t)NP_DTCM_BASE,
-           "the application's DTCM region does not start at NP_DTCM_BASE");
-
-    /* The MSP stack is pinned to the top of DTCM and must fit inside it. */
-    uint64_t stack = 0U;
-    if (ld_value(&g_app, "NP_APP_STACK_SIZE", &stack) != 0) return;
-    ASSERT(stack < app_dtcm,
-           "the application MSP stack does not fit inside DTCM");
-}
-
-/*
- * As for STAGING: the region line itself must be written in terms of the
- * checked constant.  Without this, every numeric assertion above can pass while
- * the MEMORY block carries a literal, and NP_FLEXRAM_DTCM_SIZE becomes
- * decoration that nothing links against.
- */
-/* @verifies REQ-SW02-05 */
-static void test_app_dtcm_region_uses_the_constant(void)
-{
-    const char *length = region_attr(&g_app, "DTCM", "LENGTH");
-
-    ASSERT(length != NULL, "app script has no DTCM region with a LENGTH");
-    if (length == NULL) return;
-
-    ASSERT(strncmp(length, "NP_FLEXRAM_DTCM_SIZE", 20) == 0,
-           "DTCM LENGTH is not NP_FLEXRAM_DTCM_SIZE — the checked constant is "
-           "not what bounds the region");
-}
-
-/* ── §4.12 (OI-SWCI-42): the DTCM guarantee ──────────────────────────────────
- *
- * NP_DTCM_GUARANTEED_SIZE is not a fourth statement of the partition, so it is
- * not checked for equality against a bank count.  It is the DTCM that exists
- * with NO register write — the default eFuse split, which is also the figure
- * the MCUX SDK's linker scripts declare as m_data.  Two things have to hold for
- * it to mean anything:
- *
- *   1. it must not exceed the DTCM the partition establishes.  A "guarantee"
- *      larger than the real region would admit data into memory that does not
- *      exist under EITHER partition, which is worse than having no guarantee;
- *   2. it must be the SDK's 128 KiB.  If someone raises it to buy headroom,
- *      the constant stops describing the default partition and silently starts
- *      describing a preference — and the assert in the linker script, which
- *      reads correct either way, would then be enforcing nothing.
- */
-/* @verifies REQ-SW02-05 */
-static void test_dtcm_guarantee_is_the_default_efuse_dtcm(void)
-{
-    uint64_t guaranteed = 0U;
-    uint64_t established = 0U;
-
-    if (ld_value(&g_app, "NP_DTCM_GUARANTEED_SIZE", &guaranteed) != 0) return;
-
-    ASSERT(guaranteed == 128U * 1024U,
-           "NP_DTCM_GUARANTEED_SIZE is not 128 KiB — it is supposed to be the "
-           "DTCM the DEFAULT eFuse partition provides (the MCUX SDK's m_data), "
-           "not a headroom figure someone chose");
-    if (guaranteed != 128U * 1024U) {
-        printf("       NP_DTCM_GUARANTEED_SIZE = %lu, expected %u\n",
-               (unsigned long)guaranteed, 128U * 1024U);
-    }
-
-    if (ld_value(&g_app, "NP_FLEXRAM_DTCM_SIZE", &established) != 0) return;
-    ASSERT(guaranteed <= established,
-           "NP_DTCM_GUARANTEED_SIZE exceeds the DTCM the partition establishes "
-           "— data inside the 'guarantee' would then be outside the region");
-}
-
-/*
- * The guarantee is only load-bearing if the link enforces it.  The bound is
- * written as an ASSERT in the linker script rather than as a MEMORY region, so
- * nothing but this test notices if it is deleted — a region overflow would not
- * be reported, because .dtcm_bss growing past 128 KiB is still inside the
- * established 512 KiB DTCM and links perfectly cleanly.
- *
- * That is exactly the failure this case exists for: the mistake would not be
- * visible on the bench either, because it would work on any board where the
- * partition took effect and fail only on one where it did not.
- */
-/* @verifies REQ-SW02-05 */
-static void test_dtcm_guarantee_is_enforced_by_an_assert(void)
-{
-    ASSERT(strstr(g_app.text, "__dtcm_bss_end__ <= ORIGIN(DTCM) + NP_DTCM_GUARANTEED_SIZE") != NULL,
-           "the application script does not ASSERT .dtcm_bss inside "
-           "NP_DTCM_GUARANTEED_SIZE — the constant would be decoration, and a "
-           "buffer moved past 128 KiB would link cleanly and exist only if the "
-           "partition took effect");
-}
-
-/*
- * .dtcm_bss is bss-class storage the vendored SDK startup does NOT zero: it
- * clears exactly __bss_start__..__bss_end__, and firmware/vendor/mcux_sdk/ is
- * byte-exact so it cannot be taught otherwise.  np_app_dtcm_bss_clear() is what
- * zeroes it, and it reads these two symbols.
- *
- * Checking the symbols exist is the half a host test can do — the link itself
- * catches a rename (ld reports the undefined symbol from the ASSERT expression,
- * verified by mutation 2026-09-03).  What this adds is the REASON, so a future
- * reader deleting the section does not have to rediscover that the startup
- * only zeroes one span.
- */
-/* @verifies REQ-SW02-05 */
-static void test_dtcm_bss_has_bounds_for_the_clear_function(void)
-{
-    ASSERT(strstr(g_app.text, "__dtcm_bss_start__ = .") != NULL,
-           "app script defines no __dtcm_bss_start__ — np_app_dtcm_bss_clear() "
-           "could not zero the region, and the vendored startup does not");
-    ASSERT(strstr(g_app.text, "__dtcm_bss_end__ = .") != NULL,
-           "app script defines no __dtcm_bss_end__");
-}
-
-/*
- * §4.12.2 / §4.13 — .lpsdr4 must have an output section, be KEPT, and be
- * asserted empty.
- *
- * The section is what stops it being an orphan; the assert is what stops the
- * section from becoming a quiet home for it.  Measured 2026-09-03: with
- * --gc-sections disabled, ld's orphan placement put .lpsdr4 at VMA 0x20000554,
- * inside DTCM, with an LMA nothing copies from.
- *
- * The KEEP() is the §4.13 half and it is not decoration.  §4.12.2 deliberately
- * left it out, correctly, because s_source_power still carried the attribute
- * and keeping the section would have fired the assert on a buffer nothing used.
- * The cost was the gate's TIMING: --gc-sections dropped the array, so the
- * ASSERT could only fire once the data became reachable — which is precisely
- * the condition under which the original defect stayed invisible.  §4.13 moved
- * s_source_power into .bss, so nothing places anything in .lpsdr4, so KEEP() is
- * free and the gate now fires when a buffer is ADDED rather than when one is
- * first USED.  Losing the KEEP() would silently restore the old timing without
- * failing anything, which is what this check is for.
- */
-/* @verifies REQ-SW02-05 */
-static void test_lpsdr4_is_homed_kept_and_asserted_empty(void)
-{
-    ASSERT(strstr(g_app.text, ".lpsdr4") != NULL,
-           "app script declares no .lpsdr4 output section — the section would "
-           "be an orphan and ld would place it silently, inside DTCM");
-    ASSERT(strstr(g_app.text, "KEEP(*(.lpsdr4))") != NULL,
-           "app script does not KEEP .lpsdr4 — without it --gc-sections drops "
-           "an unreachable .lpsdr4 buffer and the ASSERT below cannot fire "
-           "until the buffer is used, which is how the original defect hid");
-    ASSERT(strstr(g_app.text, "SIZEOF(.lpsdr4) == 0") != NULL,
-           "app script does not ASSERT .lpsdr4 empty — this device has no "
-           "external SDRAM, so anything landing there is in memory the image "
-           "does not have");
-}
-
 int main(void)
 {
     printf("NeurOne SW-02 linker-script agreement tests "
-           "(NP-SW-CI-001 §4.8, §4.10, §4.12, §4.13)\n");
+           "(NP-SW-CI-001 §4.8, §4.10, §4.12, §4.13, §4.16)\n");
 
     if (ld_load(&g_boot, NP_BOOTLOADER_LD_PATH) != 0 ||
         ld_load(&g_app,  NP_APPLICATION_LD_PATH) != 0) {
@@ -700,27 +569,23 @@ int main(void)
         return g_fail_count;
     }
 
-    test_app_region_uses_the_constants();
-    test_ocram_base_agrees();
-    test_load_offset_agrees();
-    test_image_length_equals_derived_staging_size();
-    test_bootloader_staging_size_is_still_derived();
+    test_app_regions_use_the_constants();
+    test_image_region_is_axisram1_above_flexram();
+    test_dtcm_is_the_reset_size_at_the_secure_alias();
+    test_dtcm_bss_has_bounds_for_the_clear_function();
+    test_script_provides_the_startup_symbols();
+    test_lpsdr4_is_homed_kept_and_asserted_empty();
 
-    /* §4.10 — the FlexRAM partition, across all three declarations. */
+    test_bootloader_is_still_the_rt1062_one();
+
+    test_bootloader_staging_size_is_still_derived();
     test_partition_is_self_consistent_in_the_header();
     test_bootloader_ocram_is_the_dedicated_ocram2();
     test_bootloader_script_partition_agrees_with_the_header();
-    test_app_dtcm_matches_the_established_partition();
-    test_app_dtcm_region_uses_the_constant();
-
-    /* §4.12 — DTCM residency: the guarantee, its enforcement, and .lpsdr4. */
-    test_dtcm_guarantee_is_the_default_efuse_dtcm();
-    test_dtcm_guarantee_is_enforced_by_an_assert();
-    test_dtcm_bss_has_bounds_for_the_clear_function();
-    test_lpsdr4_is_homed_kept_and_asserted_empty();
 
     if (g_fail_count == 0) {
-        printf("PASS — both linker scripts and np_config.h agree about the staging area, the FlexRAM partition and DTCM residency\n");
+        printf("PASS — the application script agrees with ST's header, and the "
+               "bootloader script with np_config.h\n");
     } else {
         printf("\n%d failure(s)\n", g_fail_count);
     }
