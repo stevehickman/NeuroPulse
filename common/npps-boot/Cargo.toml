@@ -7,7 +7,7 @@ publish = false
 
 [lib]
 name = "neurone_npps_boot"
-# staticlib: the bootloader links it (firmware/bootloader/CMakeLists.txt, thumbv8m.main-none-eabihf).
+# staticlib: the bootloader links it (firmware/bootloader/CMakeLists.txt, thumbv7em-none-eabihf).
 # rlib: neurone-npps-core depends on it, and this crate's own tests.
 crate-type = ["staticlib", "rlib"]
 
