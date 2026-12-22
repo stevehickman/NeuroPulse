@@ -1,6 +1,9 @@
 ## DHF
 author: NeurOne Firmware Engineering
-text: **CLAUDE.md Rev {CLAUDE.md from → to}: §4.1 states that the STM32N657 runs at 600 MHz. ST's datasheet and boot ROM guide are recorded in `hardware-detail.md` §4.1, the `OI-PRIV-32` (NP-PRIV-ANALYSIS-004) brief and the open items. No firmware changed.**
+text: **{NP-SW-001 from → to}: a glossary link only. CLAUDE.md Rev {CLAUDE.md from → to}: §4.1 states that the STM32N657 runs at 600 MHz. ST's datasheet and boot ROM guide are recorded in `hardware-detail.md` §4.1, the `OI-PRIV-32` (NP-PRIV-ANALYSIS-004) brief and the open items. No firmware changed.**
+## NP-SW-001
+author: NeurOne Firmware Engineering
+text: **The first use of "STM32N657" links to its glossary entry (NP-CONV-001 §4.5). No other change.**
 ## CLAUDE.md
 text: **Rev {CLAUDE.md to} ({date}) — §4.1: the STM32N657 is rated up to 800 MHz and run at 600 MHz (the principal, 2026-12-22). No other locked decision changed.**
 text: **What changed.** The Main line of §4.1 adds "run at 600 MHz"; `docs/reference/hardware-detail.md` §4.1 gives the datasheet's clock conditions, the variants that have SAES and the core supply current.
