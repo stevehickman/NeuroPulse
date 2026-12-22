@@ -211,7 +211,7 @@ mistakes. The device must stay safe when any of those happens.
 
 The helmet has two processors (`CLAUDE.md` §4.1, §4.2):
 
-- **[Main processor](GLOSSARY.md#main-processor)** ([i.MX RT1062](GLOSSARY.md#imx-rt1062), [FreeRTOS](GLOSSARY.md#freertos)): runs sessions, EEG, the closed loop and communications. [IEC 62304](GLOSSARY.md#iec-62304)
+- **[Main processor](GLOSSARY.md#main-processor)** ([STM32N657](GLOSSARY.md#stm32n657), firmware port pending; [FreeRTOS](GLOSSARY.md#freertos)): runs sessions, EEG, the closed loop and communications. [IEC 62304](GLOSSARY.md#iec-62304)
   **Class B**.
 - **[Safety MCU](GLOSSARY.md#safety-mcu)** ([STM32G071](GLOSSARY.md#stm32g071), bare metal): small, simple and separately certified at IEC 62304 **Class C**. It
   **physically owns every [GPIO](GLOSSARY.md#gpio) line that enables stimulation.**
@@ -391,7 +391,7 @@ is built.
 
 | Area | In one line | Owning detail |
 |------|-------------|---------------|
-| Processors | Main i.MX RT1062 (Class B) + safety STM32G071 (Class C) | `CLAUDE.md` §4.1 · `docs/reference/hardware-detail.md` |
+| Processors | Main STM32N657 (Class B; port from the [i.MX RT1062](GLOSSARY.md#imx-rt1062) pending, `OI-FWHUB-55`) + safety STM32G071 (Class C) | `CLAUDE.md` §4.1 · `docs/reference/hardware-detail.md` |
 | Storage | Industrial eMMC, [LittleFS](GLOSSARY.md#littlefs), write-protected firmware, separate UHDR and SHDR partitions | `docs/np_fw_emmc_002.md` · `docs/np_soup_lfs_001.md` |
 | Connectivity | USB-C default; [Bluetooth LE](GLOSSARY.md#ble) and Wi-Fi from the hub, never the headset | `CLAUDE.md` §4.1 |
 | Control hub | Cranial socket interface, [I2C](GLOSSARY.md#i2c) fan-out, PD front end | `docs/np_hw_hub_001.md` · `docs/np_fw_hub_001.md` |
