@@ -21,7 +21,7 @@ document with the procedures that tier follows.
 | The helmet will not start up after a firmware update, or will not update | B |
 | The storage fails, or a helmet that holds data will not start | B |
 | The helmet was dropped, or took an impact | B |
-| The magnetometers need calibrating | B (or the Depot) |
+| The magnetometers need calibrating | Depot (a tier B shop is not issued the test coil, `OI-SVC-05`) |
 | You are not sure, or you are at a retail desk | C, which routes you |
 | Anything A or B could not finish, or any **Pro** ([T2](../GLOSSARY.md#t2)) problem | Depot |
 
