@@ -49,7 +49,7 @@
  * level, and the application may need a key of its own under its
  * own level's DHUK (OI-PRIV-107), and the HDPL already keeps this one from it.
  *
- * ── The level the bootloader expects (BENCH CHECK, OI-SEC-06, UC-430) ──────
+ * ── The level the bootloader expects (BENCH CHECK, OI-SEC-06, UC-431) ──────
  * RM0486 §3.4 calls HDPL 1 the "updatable root of trust"; §4.3.10 p. 210
  * calls level 2 "the OEM signed code ... second stage of the secure boot".
  * Which one this bootloader runs at, as the boot ROM hands over, is not
@@ -124,7 +124,7 @@
 #include "np_types.h"
 
 /* The HDPL at which the bootloader derives the RPMB key, taken
- * from RM0486 §3.4 (level 1, "updatable root of trust"). PROVISIONAL (UC-430),
+ * from RM0486 §3.4 (level 1, "updatable root of trust"). PROVISIONAL (UC-431),
  * BENCH CHECK: §4.3.10 reads differently (header). */
 #define NP_RPMB_KEY_HDPL            1U
 #define NP_BSEC_HDPL_MAX            3U

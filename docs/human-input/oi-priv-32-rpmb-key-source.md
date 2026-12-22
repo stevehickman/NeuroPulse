@@ -305,7 +305,7 @@ on such a part someone else's bootloader runs instead of ours, at the same level
 
 ### 11.5 Bench checks, before release
 
-- The level at the bootloader's entry (`OI-SEC-06`). The code expects 1 (`UC-430`) and refuses at any other.
+- The level at the bootloader's entry (`OI-SEC-06`). The code expects 1 (`UC-431`) and refuses at any other.
 - That the DHUK works at a 128-bit key size: §48.4.17 lists the key size in its context, while ST's HAL comment calls the DHUK "256-bit".
 - That the same key returns after a power-on, watchdog and software reset, and a different one after the seal.
 - What `HVALID` and `HKLOCK` read after a tamper, and in development boot. While a confirmed tamper is active the boot ROM *"ends in an infinite loop"* (UM3234, p. 9),
