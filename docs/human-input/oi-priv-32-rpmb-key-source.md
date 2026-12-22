@@ -241,9 +241,16 @@ fuse is burned for the key: the RHUK is ST's, generated on the part, so §8's fa
    to which it increments. The HDPL value after a wake
    from Standby is unsettled too; firmware must not enter Standby (§10.2).
 
+5. **The key is secret only on a locked part** (`OI-SEC-02`; ST UM3234 Rev 6, read 2026-12-22). In the `CLOSED_UNLOCKED` life
+   cycle the boot ROM checks the bootloader's signature, but a failed authentication *"continues the process"* (§5.1, p. 35),
+   so any image can run as the bootloader and derive the RPMB key. Only `CLOSED_LOCKED_PROVD` enforces it: OTP124 bit 20 = 1
+   and OTP18 = 0x1EF (Table 7, p. 9). **The lock is therefore a condition of shipping, not an optional hardening.**
+
 **A fact for the record, not a design change:** the STM32N657 has a fuse-backed bootloader version counter,
 `oem_fsbl_monotonic_counter`, in OTP20 (positions 1–32) and OTP21 (33–64) (RM0486 Table 18, p. 241). The rollback floor
-stays in the RPMB, as the principal decided.
+stays in the RPMB, as the principal decided. The boot ROM burns OTP20–21 up to the bootloader image's version, to at most 63,
+and only in the locked life cycles (UM3234 Rev 6 §5.3.4, p. 38), so the bootloader has at most 63 version steps over the
+product's life.
 
 **Superseded RT1062 work** (`OI-PRIV-117`): the DCP driver `firmware/bootloader/include/np_dcp.h` and the DCP code of PR
 #1509 (`REQ-RPMBK-08`), and the [CAAM](../GLOSSARY.md#caam) naming of `OI-PRIV-107`, are RT1062-specific and are replaced, not ported, when the
