@@ -34,16 +34,18 @@ The module's connection to the helmet is a set of spring contact pads, not a con
 
 *Source: `docs/np_fw_hub_001.md` §2.5, `CLAUDE.md` §23.*
 
-**Read this first.** The recovery path accepts **only a signed firmware image from NeurOne**. Before any byte is written to a firmware bank it checks the image's signature and a version floor, and it refuses an older version than the helmet allows. The recovery path is the one recorded exception to encrypted transfer (`CLAUDE.md` §23), granted on condition that it carries nothing but a signed firmware image. **Today the device build refuses every recovery image** until its authenticated floor store has its key (the [RPMB](../GLOSSARY.md#rpmb) key source, `OI-PRIV-32`), and no recovery software has been named or released, so this procedure cannot succeed on a real helmet yet: **send the helmet to the Depot.** The steps below are the shape of the procedure, not something to attempt.
+**Read this first.** The recovery path accepts **only a signed firmware image from NeurOne**. Before any byte is written to a firmware bank it checks the image's signature and a version floor, and it refuses an older version than the helmet allows. The recovery path is the one recorded exception to encrypted transfer (`CLAUDE.md` §23), granted on condition that it carries nothing but a signed firmware image. **This procedure cannot be run on a real helmet today, and you do not run it.** The device build refuses every recovery image until its authenticated floor store has its key (the [RPMB](../GLOSSARY.md#rpmb) key source, `OI-PRIV-32`), and **no recovery tool, no way to put a helmet that still starts into recovery, and no indication of recovery exist yet** (`OI-SVC-02`, ruled 2026-12-22). Recovery is reachable only when no firmware bank verifies. **Send the helmet to the Depot.**
 
-1. Confirm the failure from what the person saw (the helmet does not start up after an update, or an update will not finish). Do not try it with your own equipment.
-2. Get the recovery software and the image **only from NeurOne**. Never use an image from anywhere else, an edited image or an unsigned one.
-3. Connect the helmet by [USB-C](../GLOSSARY.md#usb-c) and start the recovery software. If the helmet is refused, or the software reports a signature or version failure, **stop**. Do not try another image and do not try an older one.
-4. If it is accepted, leave it undisturbed until the software reports done, then let the helmet start.
+When NeurOne issues the recovery tool ([USB DFU](../GLOSSARY.md#dfu) 1.1, download only, signed image only), the steps will be:
+
+1. Confirm the failure from what the person saw: the helmet does not start up after an update. Do not try it with your own equipment.
+2. Get the recovery tool and the image **only from NeurOne**. Never use an image from anywhere else, an edited image or an unsigned one.
+3. Connect the helmet by [USB-C](../GLOSSARY.md#usb-c) and start the tool. If the helmet is refused, or the tool reports a signature or version failure, **stop**. Do not try another image and do not try an older one.
+4. If it is accepted, leave it undisturbed until the tool reports done, then let the helmet start.
 5. **Check:** the helmet starts, the app connects, and the firmware version it reports is the one you loaded.
 6. If it does not start, or the version is not what you loaded, send it to the Depot.
 
-**Not defined yet:** the name and commands of the recovery software, what the helmet shows during recovery, and how long it takes. Ask NeurOne.
+**Not defined yet:** the tool's name, its commands and its distribution, what the helmet shows during recovery, and how long recovery takes. NeurOne states none of these until they are built and measured. Ask NeurOne.
 
 ## R3. Storage (eMMC) recovery
 
