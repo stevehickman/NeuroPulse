@@ -1,6 +1,6 @@
 # OI-SVC-02: what the recovery tool, its steps, the helmet's indication and the time are, as built
 
-**Status:** DRAFT, 2026-12-09, not sent. Findings from reading the tree, plus the decisions they leave open. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`. Nothing here is a decision.
+**Status:** ANSWERED 2026-12-22 (Q1 to Q5, section 8; [the principal](../GLOSSARY.md#the-principal) accepted the recommendations). Findings from reading the tree, plus the decisions they left open. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`. Sections 1 to 7 are findings and questions, not decisions; the rulings are in section 8.
 
 **GitHub issue:** #1326 (the three draft service procedures).
 
@@ -57,3 +57,17 @@ Owner: Firmware + Software for 1 to 4; the principal for 5.
 ## 7. What I need back
 
 For each of 1 to 5: the ruling, a short rationale, conditions that would reopen it, and the reviewer's name, role and date.
+
+## 8. Rulings recorded
+
+**2026-12-22, [the principal](../GLOSSARY.md#the-principal):** accepted the recommendation on each of Q1 to Q5. No separate reason or reopening condition was given beyond those below; the reasons are the recommendations' own. Nothing is built.
+
+| Question | Ruling | Reason | Reopens when |
+|---|---|---|---|
+| **Q1** the tool | **Specify the requirement, not a product:** USB DFU 1.1, download only, signed image only. NeurOne supplies a small tool for shops, written in [Rust](../GLOSSARY.md#rust) under `CLAUDE.md` §22 and built on no copyleft library | The signature on the helmet is the protection; the host tool gives convenience, not safety | A shop needs a platform the tool does not cover, or the `OI-SIMFW-71` secure channel exists (`CLAUDE.md` §23) |
+| **Q2** the authentication step | **Delete the sentence in `np_dfu.h`.** The code never had that step, so deleting it lowers no protection that exists; a shared secret on a technician's PC would add little over the signature | §23: protection only goes up, and nothing is removed here | A requirement for host-side authentication is raised |
+| **Q3** entry for a helmet that still boots | **Neither a reset-button hold nor an app command, for now.** Recovery stays reachable only when no bank verifies | Each is a new way into a path that rewrites firmware, and no document names a part for the button. A failed update is the both-banks-fail case, which already reaches recovery | A real field need appears that the existing entry does not cover |
+| **Q4** indication and time | **R2 states neither.** The indication is defined when a hardware owner exists; the time is measured on silicon | No indication is driven and no time is measured; no figure is written from a reading of the code | A hardware owner is named, or a measurement exists |
+| **Q5** the 5-minute window and the halt | **Keep the halt** (a power cycle re-enters recovery if the entry condition holds). **A register row is added for the 5-minute figure** (`docs/status/unjustified-choices.md`, UC-424) | Halting fails closed. The figure has no derivation (`CLAUDE.md` §18, §19) | An owner derives or measures the window, or decides a halted helmet should retry |
+
+**What changed with this ruling:** `service-procedure-repair.md` R2 now says the procedure cannot be run on a real helmet and that no tool, entry or indication exists, as recommended in section 5; the `neurone-dfu` sentence is deleted from `firmware/bootloader/include/np_dfu.h` (a comment, no code). **Still open:** the tool itself, the RPMB key source (`OI-PRIV-32`) and the measurements. `OI-SVC-02` stays open until they exist.
