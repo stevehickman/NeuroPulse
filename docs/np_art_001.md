@@ -4,9 +4,9 @@
 
 **Document:** NP-ART-001
 
-**Revision:** 18
+**Revision:** 19
 
-**Date:** 2026-12-15
+**Date:** 2026-12-09
 
 **Status:** ACTIVE
 
@@ -326,3 +326,4 @@ worse than one with a stale section.
 | 16 | 2026-12-12 | NeurOne Systems Engineering | **§2.5 A19: the risk register cell names both held hazards, `RISK-VIBPAD-01` (vestibular) and `RISK-VIBPAD-02` (skin).** |
 | 17 | 2026-12-12 | NeurOne Systems Engineering | **§2.5 A18: the risk register cell points at `NP-RISK-002` §4.7 (`RISK-TESPAD-01`, unscored), where tDCS sessions run back to back are held because A18 has no specification. It is marked partial: the pad's own hazards have no entry (`OI-ART-11`).** |
 | 18 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 19 | 2026-12-09 | NeurOne Systems Engineering | **§2.5 A26: the blanking plug inherits the last-to-mate order from the socket's spring-pin heights (NP-HW-HEXTILE-001 §7.3, corrected), not from a pad stagger of its own.** |
