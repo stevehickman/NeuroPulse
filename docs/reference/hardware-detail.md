@@ -27,7 +27,7 @@
   (`cmsis-device-n6`) and N6 [HAL](../GLOSSARY.md#hal) `stm32n6xx_hal_cryp.h` (`CRYP_KEYSEL_HW`, *"derived hardware unique key
   (DHUK 256-bit)"*); the key hardware, ST RM0486 Rev 5 (checked 2026-12-22, `docs/human-input/oi-priv-32-rpmb-key-source.md`
   §10). **The clock:** the CPU maximum is 600 MHz at VOS low, and 800 MHz only in overdrive at VOS high (ST datasheet
-  DS14791 Rev 12, Table 25, p. 140). The firmware is designed for 600 MHz, so it needs no overdrive.
+  DS14791 Rev 12, Table 25, p. 140). The firmware is designed for 600 MHz (the principal, 2026-12-22), so it needs no overdrive.
   **The exact part:** only the STM32N655 and STM32N657 have SAES, which the [RPMB](../GLOSSARY.md#rpmb) key needs; the STM32N645 and STM32N647 have
   none (DS14791 Tables 2–5, pp. 16–22). The package is not chosen, and some packages cannot use the eMMC (`OI-FWHUB-56`).
   **Core supply current at 600 MHz** (VOS low, all peripherals enabled, code in [ITCM](../GLOSSARY.md#tcm), HSI, external SMPS): 143 mA typical,
