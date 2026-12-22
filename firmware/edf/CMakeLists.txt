@@ -1,5 +1,5 @@
 # NeurOne EDF+ Privacy Header Writer/Validator — CMake Build
-# Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz)
+# Target: ST STM32N657 (Cortex-M55, 600 MHz)
 # Document: NP-FW-EMMC-002 Rev 1 §E
 #
 # Static library linked into the main application.  Does NOT produce a
@@ -44,7 +44,7 @@ set(EDF_SOURCES
 
 # ── Library (cross-compiled) ─────────────────────────────────────────────────
 # Built only when cross-compiling — the host test build skips it because the
-# Cortex-M7 flags are invalid for a native compiler.
+# Cortex-M55 flags are invalid for a native compiler.
 if(CMAKE_CROSSCOMPILING)
     add_library(np_edf STATIC ${EDF_SOURCES})
 

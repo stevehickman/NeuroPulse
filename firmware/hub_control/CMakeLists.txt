@@ -1,5 +1,5 @@
 # NeurOne Hub Control Program — CMake Build
-# Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz), FreeRTOS
+# Target: ST STM32N657 (Cortex-M55, 600 MHz), FreeRTOS
 # Document: NP-FW-HUB-001 Rev 1
 #
 # Produces a static library (np_hub_control) linked into the main application
@@ -10,7 +10,7 @@
 #   - ARM GNU Toolchain (arm-none-eabi-gcc ≥ 12.3)
 #   - CMake ≥ 3.20
 #   - Parent project must provide:
-#       NP_PLATFORM_INCLUDE_DIRS  — MCUX SDK + FreeRTOS headers
+#       NP_PLATFORM_INCLUDE_DIRS  — ST device layer + FreeRTOS headers
 #       np_pbm             — PBM detection and drive libraries
 #       np_hrv_biofeedback        — HRV biofeedback session library
 #       np_zone_announce          — Zone module bone-conduction announcement
@@ -1097,7 +1097,7 @@ target_compile_options(np_hub_control PRIVATE
 # ── Dependencies ───────────────────────────────────────────────────────────────
 # np_hub_control depends on the other firmware libraries for existing module
 # infrastructure, and on the vendored FreeRTOS kernel (np_freertos) for the RTOS
-# and its headers.  The MCUX SDK HAL is still provided by the parent application
+# and its headers.  The platform layer is provided by the parent application
 # target (clock init, pin mux, peripheral drivers).
 target_link_libraries(np_hub_control
     PUBLIC

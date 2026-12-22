@@ -17,7 +17,7 @@
  * the reset complete and clear the flag).
  *
  * Full hardware verification (real eMMC SANITIZE timing, TRNG entropy, live
- * power-loss interruption) is bench work on the i.MX RT1062 target.
+ * power-loss interruption) is bench work on the STM32N657 target.
  */
 
 #include "np_factory_reset.h"

@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — the open profile (REQ-FWHUB-139 (d) to (f); OI-PRIV-34 of NP-PRIV-ANALYSIS-004)
  * Document: NP-FW-HUB-001 §4.9.5
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * See np_profile_open.h.
  */

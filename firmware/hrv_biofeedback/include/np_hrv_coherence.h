@@ -13,7 +13,7 @@
  *  6. Coherence score mapping and RMSSD computation.
  *
  * The FFT is a self-contained radix-2 DIT implementation (no external DSP lib).
- * All arithmetic uses float32 exploiting the i.MX RT1062 FPU.
+ * All arithmetic uses float32 exploiting the main processor's FPU.
  */
 
 #ifndef NP_HRV_COHERENCE_H

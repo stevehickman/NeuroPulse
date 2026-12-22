@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — the status indicators and stealth mode (REQ-FWHUB-85, REQ-FWHUB-86)
  * Document: NP-FW-HUB-001 §5.5a; CLAUDE.md §4.7; docs/reference/hardware-detail.md §4.7
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  * Open item: OI-PRIV-37 (NP-PRIV-ANALYSIS-004), GitHub #965.  The LED HAL itself is OI-HUB-MAIN-02.
  *
  * The one place that decides what the temple indicators show.  It keeps two facts:

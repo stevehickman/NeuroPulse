@@ -4,7 +4,7 @@
  *
  * configCPU_CLOCK_HZ (FreeRTOSConfig.h) is the unit every FreeRTOS interval in
  * the image is measured in, because the port computes the SysTick reload from
- * it.  It is 600 MHz (CLAUDE.md §4.1), and no code sets that clock yet.
+ * it.  It is 600 MHz (CLAUDE.md §4.1), set by np_platform_clock_init().
  *
  * A core clock that differs does not fault, hang or assert.  It rescales every
  * tick, every timeout and the NP_SAFETY_HEARTBEAT_MS beat by one ratio, so

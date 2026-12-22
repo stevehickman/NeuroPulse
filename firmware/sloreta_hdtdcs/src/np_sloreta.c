@@ -19,7 +19,7 @@
  *   3. Peak of P[] → target MNI coordinate.
  *
  * Cortex-M7 FPU throughput: 2447 voxels × 441 mults ≈ 1.1M flops;
- * at 600 MHz with FPU pipeline: < 20 ms.
+ * at 600 MHz with FPU pipeline: < 20 ms.  Not re-estimated for the Cortex-M55.
  *
  * Band power runs a SECOND accumulator over the same epochs (NP-FW-HD-001 §5.3):
  * one Hann-windowed 1024-point FFT per channel, from which a 21×21 cross-spectral

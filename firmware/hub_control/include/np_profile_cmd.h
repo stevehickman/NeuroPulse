@@ -2,7 +2,7 @@
  * NeurOne Hub Control Program — the profile-unlock command (REQ-FWHUB-139; OI-PRIV-34 of NP-PRIV-ANALYSIS-004)
  * Document: NP-FW-HUB-001 §4.9 (the profile blob, its verification and the open profile); NP-FW-EMMC-002 §C.8.2, §C.8.3,
  *           §C.8.6; docs/human-input/oi-priv-34-several-users-one-helmet.md §8, §10
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * The fourth blob kind on PROTOCOL_UPLOAD (0x0008).  It opens one person's profile on this helmet for the link it came
  * over, or closes it.  The app names the profile by its opaque id and sends the person's credential after the phone's
