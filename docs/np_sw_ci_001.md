@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 71
+**Revision:** 72
 
-**Date:** 2026-12-21
+**Date:** 2026-12-22
 
 **Status:** DRAFT
 
@@ -5114,3 +5114,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 69 | 2026-12-21 | NeurOne Software Engineering | **§5.0.2: `scripts/check-unjustified-register.ts` runs with `--open-prs` on a pull request in `tooling-ci.yml` `unjustified-register`, which now has `pull-requests: read`: it also fails when another open pull request adds a `UC-nnn` row ID to `docs/status/unjustified-choices.md` that this one adds (#1495 and #1499 each added `UC-418`, 2026-12-20), and fails rather than passes when GitHub cannot be read.** |
 | 70 | 2026-12-21 | NeurOne Software Engineering | **§5.0.2: `scripts/check-open-item-ids.ts` runs with `--open-prs` on a pull request in `tooling-ci.yml` `doc-naming`, which now has `pull-requests: read`: it also fails when another open pull request's fragment raises an open-item ID this one raises (#1477 and #1478 each raised `OI-FWHUB-53`; #1484 and #1481 each took `OI-FWHUB-54`), and fails rather than passes when GitHub cannot be read.** |
 | 71 | 2026-12-21 | NeurOne Software Engineering | **The register row of `ci/test_warranty_registry_config.py`: it also checks that the registry's routes write no access-log line and that the logs keep the operator's retention (W4, W9; `OI-FLEET-01` (f)).** |
+| 72 | 2026-12-22 | NeurOne Software Engineering | **New §6.20.6: every main-health alert from 2026-11-25 to 2026-12-21 (49) failed with `curl: (67) Login denied` and none was sent; the likely cause is the unquoted netrc line, which sends a password pasted with spaces only up to its first space (measured with curl 8.5.0). `scripts/main-health.ts` now quotes and escapes each netrc token (three self-test cases). §6.20.3 step 2 says to enter the app password without its spaces; §6.20.5 step 6 notes that no email has been sent. Open until a change of colour on `main` ends `sent:`.** |
