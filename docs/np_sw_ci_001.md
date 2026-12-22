@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 75
+**Revision:** 76
 
 **Date:** 2026-12-22
 
@@ -2088,7 +2088,7 @@ OI-SWCI-05 asked whether `firmware/hrv_biofeedback` warranted host tests. It did
 
 ### 4.16 The application moves to the STM32N657; the bootloader does not yet (2026-12-22)
 
-> **Rev {NP-SW-CI-001 to} ({date}) — `np_application` is built for the ST STM32N657.** §4.8 to §4.14 were written for the i.MX RT1062 and are kept as the record of how each check came to exist. For the application, this section says what each one is now. For the bootloader they still apply as written.
+> **Rev 76 (2026-12-22) — `np_application` is built for the ST STM32N657.** §4.8 to §4.14 were written for the i.MX RT1062 and are kept as the record of how each check came to exist. For the application, this section says what each one is now. For the bootloader they still apply as written.
 
 [The principal](GLOSSARY.md#the-principal) changed the main processor from the [NXP](GLOSSARY.md#nxp) i.MX RT1062 to the ST [STM32N657](GLOSSARY.md#stm32n657) (Cortex-M55) on 2026-12-22. This is the first step of the firmware port (`OI-FWHUB-55`).
 
@@ -5181,3 +5181,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 73 | 2026-12-22 | NeurOne Software Engineering | **§5.0.2: the gate table adds `scripts/check-id-collisions.ts` (`tooling-ci.yml` `doc-naming`, `--open-prs` on a pull request, population `docs/**`). req-trace files a second definition of a requirement ID as a verification note of the first, so two pull requests that each took the next `REQ-X-NN` both merged green; the gate compares the IDs this pull request defines anew with those every other open pull request's diff defines anew (a requirement ID across documents, a `RISK-NN` or other ID within its document), and fails rather than passes when GitHub cannot be read.** |
 | 74 | 2026-12-22 | NeurOne Software Engineering | **§5.0.2: the `check-wavelength-register.ts` row adds its `--open-prs` run on a pull request. Rules A and B see one tree, so two pull requests in flight that each appended `1.1` to `common/npps/wavelength-rules-register.json` both passed, and the second met the first's row only after it merged; renumbering a release changes the shipped set's stated version and its test as well as the row. Rule C reads every other open pull request's register at its head and compares the releases neither base has: one version with two sets, or one set under two versions, fails; one row in both (a stacked pull request) and two different new releases are noted. It fails rather than passes when GitHub cannot be read.** |
 | 75 | 2026-12-22 | NeurOne Software Engineering | **§5.0.2: the `check-id-collisions.ts` row reads "a requirement or risk ID across documents". `RISK-NN` and `RISK-<AREA>-NN` are one register: NP-RISK-002 carried NP-RISK-001's `RISK-01` to `RISK-26` into NP-RISK-003 and NP-RISK-004 under the same IDs, and `RISK-25`'s register entry is in NP-FW-CVNS-001. The gate keyed a risk ID by its document, so `RISK-27` added to NP-RISK-003 by one pull request and to NP-RISK-004 by another passed; it now keys it by the ID, and also reads a risk defined by a heading that opens with the ID and a dash, or ends with a dash and the ID (`## 13. Risk Register Entry — RISK-25`).** |
+| 76 | 2026-12-22 | NeurOne Firmware Engineering | **§4.16 added: `np_application` moves to the ST STM32N657 (the principal, 2026-12-22). Its memory map, what the ported boot loader must do, the 600 MHz clock and the check that it was reached, what fails closed until its driver is written, and what changed in the CI checks and coverage floors.** |
