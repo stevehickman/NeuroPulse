@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 302
+**Revision:** 303
 
-**Date:** 2026-12-21
+**Date:** 2026-12-22
 
 **Status:** ACTIVE
 
@@ -1083,3 +1083,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 300 | 2026-12-21 | NeurOne Firmware Engineering | **§5.2.2: REQ-SW02-24 added. With no OTA trial pending the bootloader boots the bank with the higher valid commit marker (two copies in the bank's last two sectors: the image's SHA-256 and a generation, written only by the bootloader from the application's confirmation, at or above the floor, before the floor is raised), not the bank SNVS_LPGPR0 names, which a power removal resets to A; it writes the booted bank into SNVS_LPGPR0 before the jump; NP_FW_MAX_SIZE keeps every image clear of the marker (OI-NVRAM-32).** |
 | 301 | 2026-12-21 | NeurOne Firmware Engineering | **§5.2.2 REQ-SW02-24: (f) added, option C of `docs/human-input/oi-priv-32-normal-boot-floor.md` (the principal, 2026-12-20): with a readable floor the normal boot sets aside the markers' choice when it is below the floor and the other bank is signed at or above it (never a candidate still awaiting its trial), never refuses a bank for being below the floor, and on every boot path reports an image handed over below the floor in the hand-over block (`NP_BOOT_HANDOFF_FLOOR_READ_BELOW`); an unreadable floor changes nothing (Q2.1 (a)). (g) added and built: on such a boot the hub writes one SHDR fault record and refuses every protocol with reason 58 until a restart on a current image (Q2.2 (b)); (b), (c), (e) reworded; (f) adds the hand-over's layout word and the selection's floor standing in for a failed second read; (h) added and built, the durable trial-failed record (the principal, 2026-12-21): written before the staged record is erased, two copies beside the markers bound to the image's SHA-256, never preferred while another bank verifies, the last resort flagged in the hand-over and refused sessions by the hub. SWR-UP-02: reasons 58 and 59 are the app's causes `image_below_floor` and `image_trial_failed`, each with its own string.** |
 | 302 | 2026-12-21 | NeurOne Firmware Engineering | **§5.2.2: REQ-SW02-25 added. The staged-swap record and the confirmation live in the tail of the bank whose image they name (primary and mirror), never in Config; written primary then mirror, erased mirror then primary, read from the mirror when the primary is not a record; taken only from the bank they name, erased with the bank's old image, one confirmation at a time (OI-NVRAM-33).** |
+| 303 | 2026-12-22 | NeurOne Firmware Engineering | **§9.4 SOUP: two rows added, `cmsis-device-n6` 1.4.0 (`firmware/vendor/stm32n6/`) and CMSIS-Core(M) 6.1 from CMSIS_6 v6.2.0 (`firmware/vendor/cmsis6_core/`), and the FreeRTOS row names the `ARM_CM55_NTZ` port, for the main-processor change to the ST STM32N657 (the principal, 2026-12-22). No image links them yet; the RT1062 rows are unchanged. No requirement or classification changed.** |
