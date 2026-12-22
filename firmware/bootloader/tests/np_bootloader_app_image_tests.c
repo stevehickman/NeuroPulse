@@ -613,6 +613,22 @@ static void test_order_of_the_jump(void)
            "use narrower stores or a memset");
 }
 
+/* T17 — nothing is written for an undeclared supply; the wait is bounded; the
+ * answer is what the part reads back. */
+/* @verifies REQ-SW02-27#e */
+static void test_order_of_the_supply(void)
+{
+    static const char *const STEPS[] = {
+        "if (board == NP_CORE_SUPPLY_SMPS)", "PWR->CR1 |= PWR_CR1_SDEN;",
+        "else if (board == NP_CORE_SUPPLY_EXTERNAL)", "PWR->CR1 &= ~PWR_CR1_SDEN;",
+        "else {", "return false;",
+        "PWR_VOSCR_ACTVOSRDY", "NP_BOOT_SUPPLY_MAX_POLLS", "return false;",
+        "return np_core_supply_ok(board, PWR->CR1)",
+    };
+    if (load_source("np_boot_supply.c") != 0) return;
+    IN_ORDER("bool np_boot_supply_set(void)", STEPS);
+}
+
 /* T16 — the D-cache is off, and the MPU, before any boot code runs. */
 /* @verifies REQ-SW02-27#b */
 static void test_order_of_the_start(void)
@@ -648,6 +664,7 @@ int main(void)
     test_no_store_stops_before_the_emmc();
     test_order_of_the_jump();
     test_order_of_the_start();
+    test_order_of_the_supply();
 
     if (g_fail_count == 0) {
         printf("PASS: all np_bootloader_app_image tests (staging %llu KiB at 0x%llX)\n",

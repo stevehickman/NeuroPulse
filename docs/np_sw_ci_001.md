@@ -2252,7 +2252,7 @@ The i.MX RT1062 sources these replace are in no image. They stay in the tree wit
 
 - The load address and the image header (`OI-FWHUB-60`).
 - **Repeat the hand-over on a locked part** (§4.18.2). A pass on an unlocked board does not cover it.
-- `PWR_CR1` as the first-stage image starts (§4.16.2, item 6), and whether an external supply needs a wait after the write.
+- `PWR_CR1` as the first-stage image starts (§4.16.2, item 6), and how long `PWR_VOSCR.ACTVOSRDY` takes to set after the write (UC-434).
 - No TCM ECC error between the hand-over and the start of the scheduler.
 - The stack's high-water mark (UC-433).
 
