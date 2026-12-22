@@ -26,7 +26,8 @@
   Sources: the core (`__CM55_REV`) and the peripherals, ST's public [CMSIS](../GLOSSARY.md#cmsis) device header `stm32n657xx.h`
   (`cmsis-device-n6`) and N6 [HAL](../GLOSSARY.md#hal) `stm32n6xx_hal_cryp.h` (`CRYP_KEYSEL_HW`, *"derived hardware unique key
   (DHUK 256-bit)"*); the key hardware, ST RM0486 Rev 5 (checked 2026-12-22, `docs/human-input/oi-priv-32-rpmb-key-source.md`
-  §10). **The clock is as the decision states it; it has not been checked against ST's datasheet (`OI-FWHUB-55`).**
+  §10). **The clock:** RM0486 Table 72, p. 447 lists `sys_cpu_ck` with a maximum of 800 MHz; the rated CPU maximum
+  and its conditions are a datasheet figure, not yet checked (`OI-FWHUB-55`).
   **Not stated here until sourced or measured:** on-chip [SRAM](../GLOSSARY.md#sram), external memory, CPU load and headroom, [BOM](../GLOSSARY.md#bom) cost
   (`OI-COST-11`, through `docs/np_cost_001.md`), power and thermal (`OI-PWR-14`). The firmware is not ported
   (`OI-FWHUB-55`).

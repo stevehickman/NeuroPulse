@@ -210,7 +210,7 @@ The public manual was read on 2026-12-22, after §9 was written.
 |---|---|
 | **A key no software reads** | §48.4.17, p. 2339: *"DHUK, BHK and their XOR combination are not readable by any software (even secure)."* `KEYSEL[2:0]` = 0x1 selects the DHUK; p. 2338: *"the computed DHUK depends on the SAES usage (privilege, security, KMOD[1:0] / KSHAREID[1:0], CHMOD[2:0], CPU, and KEYSIZE context)."* §4.2, p. 201: the RHUK *"is never readable by any software"*. §4.3.15, p. 212: *"BSEC stores a root [HUK](../GLOSSARY.md#huk) that has been programmed by STMicroelectronics during the device manufacturing… obtained from the RNG peripheral… This key cannot be read or programmed by any secure application nor debugger."* |
 | **The bootloader alone can derive it (the RT1062's mux lock, replaced)** | §3.4, p. 184: *"The HDPL is represented with a monotonically increasing 2-bit counter register BSEC_HDPLSR (on the system reset), which does not wrap back to zero."* and *"the generated DHUK with a particular HDPL value cannot be re-generated during later temporal stages"*. The bootloader derives the RPMB key, then increments the HDPL before the application runs. |
-| **A power-on, pin, brownout, watchdog, software or lockup reset returns the level (the RT1062 watchdog problem, absent)** | §4.5.20, p. 226: `BSEC_HDPLSR` is *"Reset to 0xB4 [level 0] on bsec_hrst (hot reset)."* §4.3.3, p. 203: `bsec_hrst` *"is asserted while the Cortex-M is under reset"*. §14.5.2, pp. 417–418: system reset sources include `iwdg_out_rst`, `wwdg_out_rst`, `SFTRESET` (`SYSRESETREQ`) and `LCKRESET` (these on p. 418). So after a watchdog, software or lockup reset HDPL is back at 0 and the bootloader can derive the key again. **Standby exit is not settled, and firmware must not rely on it** (`OI-SEC-06`): it is a system reset, but the application reset *"is not asserted when the system exits Standby mode"* (§14.5.2, p. 418), and that reset is what §14.5.7 (p. 419) says drives `bsec_rstn`. |
+| **A power-on, pin, brownout, watchdog, software or lockup reset returns the level (the RT1062 watchdog problem, absent)** | §4.5.20, p. 226: `BSEC_HDPLSR` is *"Reset to 0xB4 [level 0] on bsec_hrst (hot reset)."* §4.3.3, p. 203: `bsec_hrst` *"is asserted while the Cortex-M is under reset"*. §14.5.2, pp. 417–418: system reset sources include `iwdg_out_rst`, `wwdg_out_rst`, `SFTRESET` (`SYSRESETREQ`) and `LCKRESET` (these on p. 418). So after a watchdog, software or lockup reset HDPL is back at 0 and the bootloader can derive the key again. **Exit from the chip's Standby mode is the exception: firmware must not enter Standby** (`OI-SEC-06`). §9.2, p. 289: *"In case of boot from a low-power mode (such as Standby mode with [SRAM](../GLOSSARY.md#sram) retention), the bootROM is not executed, and the CPU starts from the boot address defined in Section 16.1"*. Per p. 384, a WKUP pin or [RTC](../GLOSSARY.md#rtc) event restarts from `SYSCFG_INITSVTORCR`, while a pad or watchdog reset during Standby runs the boot ROM again. So a WKUP or RTC wake skips the boot ROM's authentication of the bootloader. The HDPL value on that path is unsettled: the exit is a system reset, but the application reset *"is not asserted when the system exits Standby mode"* (§14.5.2, p. 418), and that reset is what §14.5.7 (p. 419) says drives `bsec_rstn`. |
 | **`HKLOCK`, a possible second lock** | §4.5.10, p. 219: *"Once set, this bit is cleared only by BSEC cold or warm reset."* §4.3.3, p. 203 calls `bsec_rst` the *"warm system reset"*, asserted *"by other sources of system reset"*; §14.5.7, p. 419: *"a main reset (bsec_rstn) asserted when an app_rstn is asserted"*, *"a hot reset (bsec_hrstn) asserted when fuse_ok is low"*. Read together, a watchdog, software or lockup reset is a BSEC warm reset and clears `HKLOCK` too. The bootloader must find it clear before deriving; whether to set it after deriving is left to the key-source design. |
 | **The peripherals exist** | ST's public headers: `stm32n657xx.h` (`cmsis-device-n6`) has a [USB](../GLOSSARY.md#usb) [OTG](../GLOSSARY.md#otg) HS with `USBPHYC`, SDMMC1/SDMMC2, FMC and `SAES_CR_KEYSEL`; the N6 [HAL](../GLOSSARY.md#hal) (`stm32n6xx_hal_cryp.h`) defines `CRYP_KEYSEL_HW` = *"derived hardware unique key (DHUK 256-bit)"*. |
 
@@ -224,9 +224,12 @@ fuse is burned for the key: the RHUK is ST's, generated on the part, so §8's fa
 1. **An invalid key is silently replaced** (`OI-SEC-03`). §4.3.15, p. 213: *"When the key is invalid the SAES peripheral
    uses a default fixed value."* The firmware must check `BSEC_SR` `HVALID` (and that `HKLOCK` is clear) and refuse,
    fail closed, before deriving; a derivation under the fixed value would give every helmet the same RPMB key.
-2. **No DHUK on an open part** (`OI-SEC-04`). Table 12 (§4.3.7, p. 208): the DHUK in SAES is "Unusable" in the BSEC-open state, and
-   usable ("Hardware unique") only when BSEC-closed. Development boards need a separate, clearly marked development key
-   path that no production build can select.
+2. **A development board may have no DHUK** (`OI-SEC-04`). Parts are bought closed: §3.2, p. 183: *"Devices are delivered to
+   customers in a BSEC-closed state, so the boot ROM execution is enforced."* The limit is development boot (same page):
+   *"If the DEV_BOOT pin is set, the boot ROM disables the access to secrets, and opens the debug to allow customer
+   development"*. The manual says "secrets" and does not name the DHUK, so a bench check decides whether it is lost there.
+   A part reopened to BSEC-open has none: Table 12 (§4.3.7, p. 208) calls the DHUK in SAES "Unusable" in that state.
+   Boards without it need a separate, clearly marked development key path that no production build can select.
 3. **The key can change for good** (`OI-SEC-05`). §4.3.17, p. 213: on a confirmed tamper *"RHUK information is physically
    cleared to 0 & invalidated"*. §4.3.8, p. 210: blowing an Epoch fuse makes *"impossible the use of all keys derived from
    the RHUK prior to that point"*. **Unverified** (recalled from JEDEC eMMC, not checked): the RPMB authentication key is
@@ -235,8 +238,12 @@ fuse is burned for the key: the RHUK is ST's, generated on the part, so §8's fa
 4. **Which level the OEM bootloader runs at** (`OI-SEC-06`). §3.4 calls HDPL 1 the *"Updatable root of trust (uRoT)"*;
    §4.3.10, p. 210 says level 1 is ST-signed or ROM code and level 2 is *"the OEM signed code… second stage of the secure
    boot"*. The two disagree; a bench check on a closed part decides at which level NeurOne's bootloader derives the key and
-   to which it increments. The same check measures whether HDPL returns to 0 on exit from
-   Standby, which the manual does not settle (§10.2).
+   to which it increments. The HDPL value after a wake
+   from Standby is unsettled too; firmware must not enter Standby (§10.2).
+
+**A fact for the record, not a design change:** the STM32N657 has a fuse-backed bootloader version counter,
+`oem_fsbl_monotonic_counter`, in OTP20 (positions 1–32) and OTP21 (33–64) (RM0486 Table 18, p. 241). The rollback floor
+stays in the RPMB, as the principal decided.
 
 **Superseded RT1062 work** (`OI-PRIV-117`): the DCP driver `firmware/bootloader/include/np_dcp.h` and the DCP code of PR
 #1509 (`REQ-RPMBK-08`), and the [CAAM](../GLOSSARY.md#caam) naming of `OI-PRIV-107`, are RT1062-specific and are replaced, not ported, when the
