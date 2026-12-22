@@ -297,16 +297,11 @@ level already keeps the RPMB key from it.
 - **A key that no longer matches (`OI-SEC-05`).** After a tamper or an Epoch fuse, the eMMC's answers no longer verify. The bootloader refuses every
   image and never sends a key-programming request (`REQ-RPMBK-11`). Recovery is the station's (Q2 (b)), with a new eMMC.
 
-### 11.4 The key is secret only on a locked part
+### 11.4 What the code cannot do about an unlocked part
 
-**Condition of the design.** The code checks that the part is BSEC-closed. Closed is not locked. ST's boot ROM guide (UM3234 Rev 6, supplied by the
-principal and quoted by the coordinating session; not read here) says of the CLOSED_UNLOCKED life cycle that first-stage *"Authentication is not mandatory"* (Table 3, p. 4), and
-that when secure boot fails, *"CLOSED_UNLOCKED: The secure boot continues the process"* (§5.1, p. 35). So anyone who can load an image into an
-unlocked part can run their own bootloader at our level and derive the RPMB key. The seal does not help, because their code runs instead of ours, and
-no check in our bootloader can. Only CLOSED_LOCKED_PROVD stops it (OTP124 bit 20 = 1 and OTP18 = 0x1EF, Table 7, p. 9). **No unit ships until that
-lock is blown and read back**, which is part of `OI-SEC-02`.
-
-**The second source is limited.** SAES exists only on the STM32N655 and N657 (DS14791 Rev 12, same provenance), so the N645 and N647 cannot replace the part.
+§10.3 item 5 is a condition of this design: the key is secret only on a locked part. The key source's own check does not cover it. It checks that the part is
+BSEC-closed, which a CLOSED_UNLOCKED part passes, and it does not refuse one, because bench work needs it. The seal does not help either:
+on such a part someone else's bootloader runs instead of ours, at the same level.
 
 ### 11.5 Bench checks, before release
 
