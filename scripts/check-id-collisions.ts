@@ -16,13 +16,18 @@
  *   · a table row whose first cell is an ID, after the bold, code and strike marks and an optional
  *     trailing `(…)`:  `| **`REQ-FWTILE-03`** | text |`, `| RISK-25 | … |`, `| ~~`DI-USE-04`~~ | … |`;
  *   · or, for a requirement ID, req-trace's blockquote or paragraph form: `> **`REQ-NET-01`** — text`,
- *     `**REQ-X-01:** text`, `**Requirement HUB-REQ-C01:** text`.
- * An ID cited later in a row, or in prose, is not a definition. `OI-…` and `UC-…` IDs are left to their own
+ *     `**REQ-X-01:** text`, `**Requirement HUB-REQ-C01:** text`;
+ *   · or, for a risk ID, a heading that opens with it and a dash or colon, or ends with a dash and it (after any
+ *     section number): `### 2.1 RISK-SHELL-03 — basis changed`, `## 13. Risk Register Entry — RISK-25`.
+ * An ID cited later in a row, in a heading in any other way (`### 10.1 RISK-15's severity`), or in prose, is not a
+ * definition. `OI-…` and `UC-…` IDs are left to their own
  * gates, and the open-items page, the register, the decision log and the human-input index are not read.
  *
  * Keys. A requirement ID (req-trace's families: `REQ-<AREA>-<NN>`, `<PREFIX>-REQ-<ID>`, `DI-<CAT>-<NN>`,
- * `SWR-<AREA>-<NN>`) is one project-wide namespace, so its key is the ID. Every other ID is numbered per
- * document (`RISK-25` is a different row in NP-RISK-002 and NP-RISK-004; many documents have a `D-01`), so
+ * `SWR-<AREA>-<NN>`) and a risk ID (`RISK-<NN>`, `RISK-<AREA>-<NN>`) are each one project-wide namespace, so
+ * the key is the ID: NP-RISK-002 carried NP-RISK-001's `RISK-01`…`RISK-26` into NP-RISK-003 and NP-RISK-004
+ * under the same IDs, and `RISK-25`'s register entry is in NP-FW-CVNS-001, so `RISK-27` added to two different
+ * documents is one ID taken twice. Every other ID is numbered per document (many documents have a `D-01`), so
  * its key is the file and the ID.
  *
  * What it checks (`--open-prs`, run on every pull request). The keys this branch defines that its base does
@@ -64,7 +69,12 @@ import { dirname, join } from "path";
 const REQ_ID = String.raw`(?:[A-Z][A-Z0-9]*-)?REQ-[A-Z0-9]+-\d+[a-z]?|[A-Z][A-Z0-9]*-REQ-[A-Z]\d+|DI-[A-Z]+-\d+[a-z]?|SWR-[A-Z]+-\d+`;
 /** Any other numbered ID: letters and digits in hyphenated segments, ending in a number. */
 const ANY_ID = String.raw`[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+[a-z]?`;
-const IS_REQ = new RegExp(`^(?:${REQ_ID})$`);
+/** The project's risk register, one namespace across NP-RISK-002/003/004 and the documents that add to it. */
+const RISK_ID = String.raw`RISK(?:-[A-Z][A-Z0-9]*)*-\d+[a-z]?`;
+/** Keyed by the ID alone, whatever document defines it. */
+const IS_PROJECT_WIDE = new RegExp(`^(?:${REQ_ID}|${RISK_ID})$`);
+/** A heading that names a risk as its subject: `### 2.1 RISK-X-03 — …`, `### RISK-27: …`, `## 13. … — RISK-25`. */
+const HEADING_DEF = new RegExp(String.raw`^#{1,6}\s+(?:[\d.]+\s+)?(?:\x60?(${RISK_ID})\x60?\s*[—–:]|.*\s[—–]\s*\x60?(${RISK_ID})\x60?\s*$)`);
 const FIRST_CELL = new RegExp(`^(${REQ_ID}|${ANY_ID})(?:\\s*\\([^)]*\\))?$`);
 const QUOTE_DEF = new RegExp(String.raw`^>\s*\*\*\x60?(${REQ_ID})\x60?(?:\s*\([a-z ]+\))?:?\*{0,2}\s*[—–:-]?`);
 const PARA_DEF = new RegExp(String.raw`^\*\*(?:Requirement\s+)?\x60?(${REQ_ID})\x60?(?:\s*\([a-z ]+\))?:?\*\*`);
@@ -91,12 +101,14 @@ function firstCell(line: string): string | null {
 /** The ID a line defines, or null. */
 export function definedId(line: string): string | null {
   const cell = firstCell(line);
-  const id = cell !== null ? FIRST_CELL.exec(cell)?.[1] ?? null : QUOTE_DEF.exec(line)?.[1] ?? PARA_DEF.exec(line)?.[1] ?? null;
+  const h = cell === null ? HEADING_DEF.exec(line) : null;
+  const id = cell !== null ? FIRST_CELL.exec(cell)?.[1] ?? null
+    : QUOTE_DEF.exec(line)?.[1] ?? PARA_DEF.exec(line)?.[1] ?? h?.[1] ?? h?.[2] ?? null;
   return id === null || OWN_GATE.test(id) ? null : id;
 }
 
-/** A definition's key: the ID for a requirement, the file and the ID for any other. */
-export const keyOf = (file: string, id: string): string => (IS_REQ.test(id) ? id : `${file}#${id}`);
+/** A definition's key: the ID for a requirement or a risk, the file and the ID for any other. */
+export const keyOf = (file: string, id: string): string => (IS_PROJECT_WIDE.test(id) ? id : `${file}#${id}`);
 
 export interface Def { key: string; id: string; file: string }
 
@@ -119,7 +131,7 @@ function git(root: string, ...args: string[]): string {
 /** Every key defined in `rev`'s tree under docs/ (read with git grep, so nothing is checked out). */
 export function keysAt(root: string, rev: string): Set<string> {
   let out = "";
-  try { out = git(root, "grep", "-I", "--no-color", "-E", String.raw`^(\||>|\*\*)`, rev, "--", "docs"); } catch (e) {
+  try { out = git(root, "grep", "-I", "--no-color", "-E", String.raw`^(\||>|\*\*|#)`, rev, "--", "docs"); } catch (e) {
     if ((e as { status?: number }).status === 1) return new Set();   // git grep: no line matched
     throw e;
   }
@@ -223,8 +235,15 @@ function selfTest(): void {
     [null, null, null, null, null, null, null]),
     "a citation, prose, a header, a cell with words after the ID and a revision row define nothing");
   check(eq(ids("| `OI-FWHUB-54` | x |", "| UC-423 | x |"), [null, null]), "OI and UC IDs are left to their own gates");
-  check(keyOf("docs/np_risk_002.md", "RISK-25") === "docs/np_risk_002.md#RISK-25" && keyOf("docs/np_fw_hub_001.md", "REQ-FWHUB-139") === "REQ-FWHUB-139",
-    "a requirement ID's key is the ID; any other ID's is its file and the ID");
+  check(keyOf("docs/np_risk_003.md", "D-01") === "docs/np_risk_003.md#D-01" && keyOf("docs/np_fw_hub_001.md", "REQ-FWHUB-139") === "REQ-FWHUB-139" &&
+    keyOf("docs/np_risk_004.md", "RISK-26") === "RISK-26" && keyOf("docs/np_risk_004.md", "RISK-SHELL-05") === "RISK-SHELL-05" && keyOf("docs/x.md", "NP-RISK-002") === "docs/x.md#NP-RISK-002",
+    "a requirement or risk ID's key is the ID; any other ID's (a document serial included) is its file and the ID");
+  check(eq(ids("## 13. Risk Register Entry — RISK-25", "### 2.1 RISK-SHELL-03 — basis changed", "#### (3) Found while scoping (2): the film must not cover the TMS window — `RISK-SINK-07`", "### `RISK-27`: a new hazard"),
+    ["RISK-25", "RISK-SHELL-03", "RISK-SINK-07", "RISK-27"]),
+    "a heading that opens with a risk ID and a dash or colon, or ends with a dash and one, defines it");
+  check(eq(ids("### 10.1 RISK-15's severity is lower", "## 9. RISK-03 Status Impact", "## 3. Disposition of RISK-01 … RISK-26", "## 11. The fault case, and what `RISK-26` names as its cause",
+    "### 4.3 RISK-25 re-scored (Rev 5)", "### 2.1 REQ-FWHUB-139 — a heading", "## Notes — D-01"), [null, null, null, null, null, null, null]),
+    "any other heading defines nothing, nor does a heading for any other ID");
   check(defsIn("docs/status/unjustified-choices.md", ["| RISK-1 | x |"]).length === 0 && defsIn("docs/superseded/np_x_001.md", ["| REQ-A-01 | x |"]).length === 0 &&
     defsIn("scripts/x.md", ["| REQ-A-01 | x |"]).length === 0, "the register, superseded copies and files outside docs/ are not read");
   check(eq(addedLines("--- a/docs/x.md\n+++ b/docs/x.md\n@@ -1,0 +2,2 @@\n+| REQ-A-02 | x |\n+text\n-| REQ-A-01 | x |\n context"), ["| REQ-A-02 | x |", "text"]),
@@ -241,9 +260,12 @@ function selfTest(): void {
   check(collisions(base, [def(fw, "REQ-LFS-03")], [pr(8, def(nv, "REQ-LFS-03"))]).collisions.length === 1,
     "a requirement ID is one namespace: defined anew in two documents, it fails");
   check(collisions(base, [def(fw, "REQ-FWHUB-139")], [pr(9, def(fw, "REQ-FWHUB-140"))]).collisions.length === 0, "another number passes");
-  check(collisions(base, [def(r2, "RISK-26")], [pr(10, def(r4, "RISK-26"))]).collisions.length === 0 &&
-    collisions(base, [def(r2, "RISK-26")], [pr(11, def(r2, "RISK-26"))]).collisions.length === 1,
-    "another ID is per document: RISK-26 new in two risk documents passes, new twice in one fails");
+  check(collisions(base, [def(r2, "D-07")], [pr(10, def(r4, "D-07"))]).collisions.length === 0 &&
+    collisions(base, [def(r2, "D-07")], [pr(11, def(r2, "D-07"))]).collisions.length === 1,
+    "another ID is per document: D-07 new in two documents passes, new twice in one fails");
+  check(collisions(base, [def(r2, "RISK-27")], [pr(18, def(r4, "RISK-27"))]).collisions.length === 1 &&
+    collisions(base, [def(r4, "RISK-25")], [pr(19, def(r2, "RISK-25"))]).collisions.length === 0,
+    "a risk ID is one register: RISK-27 new in two risk documents fails, and RISK-25 carried into another document (the base has it) is new on neither side");
   const known = collisions(base, [def(fw, "REQ-FWHUB-139")], [pr(12, def(fw, "REQ-FWHUB-138"), def(r2, "RISK-25"))]);
   check(known.collisions.length === 0 && known.theirs === 0 &&
     collisions(base, [def(fw, "REQ-FWHUB-138")], [pr(13, def(fw, "REQ-FWHUB-138"))]).collisions.length === 0,
@@ -259,19 +281,21 @@ function selfTest(): void {
     const c = (m: string): void => { git(r, "add", "-A"); git(r, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", m); };
     git(r, "init", "-q", "-b", "main");
     w(fw, "# Hub\n\n| ID | Text |\n|---|---|\n| **`REQ-FWHUB-138`** | old |\n");
-    w(r2, "| ID | Hazard |\n|---|---|\n| RISK-25 | old |\n");
+    w(r2, "| ID | Hazard |\n|---|---|\n| RISK-25 | old |\n\n## 4. Risk Register Entry — RISK-24\n");
     w("docs/status/unjustified-choices.md", "| UC-1 | x |\n");
     c("base");
     git(r, "tag", "base");
     w(fw, "# Hub\n\n| ID | Text |\n|---|---|\n| **`REQ-FWHUB-138`** | old |\n| **`REQ-FWHUB-139`** | new |\n\n| ID | Verified by |\n|---|---|\n| REQ-FWHUB-138 | test |\n\n> **`REQ-FWHUB-140`** — a quoted one\n");
-    w(r2, "| ID | Hazard |\n|---|---|\n| RISK-25 | old |\n| RISK-26 | new |\n");
+    w(r2, "| ID | Hazard |\n|---|---|\n| RISK-25 | old |\n| RISK-26 | new |\n| RISK-24 | its row, after its heading |\n\n## 4. Risk Register Entry — RISK-24\n\n## 5. Risk Register Entry — RISK-27\n\n### 5.1 RISK-25 — re-scored\n");
     c("branch");
     const at = keysAt(r, "base");
-    check(eq([...at].sort(), ["REQ-FWHUB-138", `${r2}#RISK-25`]), "the base's keys are read from its tree with git grep, the register left out");
+    check(eq([...at].sort(), ["REQ-FWHUB-138", "RISK-24", "RISK-25"]), "the base's keys are read from its tree with git grep, a heading's included and the register left out");
     const mine = branchDefs(r, "base").filter((d) => !at.has(d.key)).map((d) => d.key).sort();
-    check(eq(mine, ["REQ-FWHUB-139", "REQ-FWHUB-140", `${r2}#RISK-26`]), "the branch's new keys are its added definitions less the base's: the verification row is not new");
+    check(eq(mine, ["REQ-FWHUB-139", "REQ-FWHUB-140", "RISK-26", "RISK-27"]), "the branch's new keys are its added definitions less the base's: the verification row is not new");
     check(collisions(at, branchDefs(r, "base"), [pr(17, def(r2, "RISK-26"))]).collisions.some((x) => x.startsWith("RISK-26: defined anew")),
-      "end to end: a branch and an open pull request that each add RISK-26 to one risk document fail");
+      "end to end: a branch and an open pull request that each add RISK-26 fail");
+    check(collisions(at, branchDefs(r, "base"), [pr(20, def(r4, "RISK-27"))]).collisions.some((x) => x.startsWith("RISK-27: defined anew")),
+      "end to end: a risk added by a heading here and by a table row in another risk document fails");
   } finally { rmSync(r, { recursive: true, force: true }); }
 
   if (failures > 0) { console.error(`\nFAILED (${failures})`); process.exit(1); }
