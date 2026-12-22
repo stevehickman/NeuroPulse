@@ -92,8 +92,8 @@ static void model_write(uint32_t addr, uint32_t value)
     m.written |= 1UL << i;
 }
 
-static const np_warm_n657_bus_t g_bus = { model_read, model_write };
-const np_warm_n657_bus_t *np_warm_n657_bus(void) { return &g_bus; }
+static const np_warm_n657_bus_t MODEL_BUS = { model_read, model_write };
+const np_warm_n657_bus_t *np_warm_n657_bus(void) { return &MODEL_BUS; }
 
 /* ── Events ──────────────────────────────────────────────────────────────── */
 

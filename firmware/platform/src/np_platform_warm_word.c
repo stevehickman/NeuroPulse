@@ -51,11 +51,11 @@ static void bus_write(uint32_t addr, uint32_t value)
     *(volatile uint32_t *)(uintptr_t)addr = value;
 }
 
-static const np_warm_n657_bus_t s_bus = { bus_read, bus_write };
+static const np_warm_n657_bus_t NP_WARM_BUS = { bus_read, bus_write };
 
 const np_warm_n657_bus_t *np_warm_n657_bus(void)
 {
-    return &s_bus;
+    return &NP_WARM_BUS;
 }
 
 /* ── The factory reset's flag word ───────────────────────────────────────── */
@@ -68,7 +68,7 @@ const np_warm_n657_bus_t *np_warm_n657_bus(void)
  * either way (NP-FW-NVRAM-001 §3.4.1). */
 volatile uint32_t *np_fr_hal_warm_reset_flags(void)
 {
-    if (!np_warm_n657_open(&s_bus)) {
+    if (!np_warm_n657_open(&NP_WARM_BUS)) {
         NP_PLATFORM_TRAP();
     }
     return (volatile uint32_t *)(uintptr_t)np_warm_n657_addr(NP_WARM_WORD_FACTORY_RESET);
