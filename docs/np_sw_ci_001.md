@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 73
+**Revision:** 74
 
 **Date:** 2026-12-22
 
@@ -5117,3 +5117,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 71 | 2026-12-21 | NeurOne Software Engineering | **The register row of `ci/test_warranty_registry_config.py`: it also checks that the registry's routes write no access-log line and that the logs keep the operator's retention (W4, W9; `OI-FLEET-01` (f)).** |
 | 72 | 2026-12-22 | NeurOne Software Engineering | **New §6.20.6: every main-health alert from 2026-11-25 to 2026-12-21 (49) failed with `curl: (67) Login denied` and none was sent; the likely cause is the unquoted netrc line, which sends a password pasted with spaces only up to its first space (measured with curl 8.5.0). `scripts/main-health.ts` now quotes and escapes each netrc token (three self-test cases). §6.20.3 step 2 says to enter the app password without its spaces; §6.20.5 step 6 notes that no email has been sent. Open until a change of colour on `main` ends `sent:`.** |
 | 73 | 2026-12-22 | NeurOne Software Engineering | **§5.0.2: the gate table adds `scripts/check-id-collisions.ts` (`tooling-ci.yml` `doc-naming`, `--open-prs` on a pull request, population `docs/**`). req-trace files a second definition of a requirement ID as a verification note of the first, so two pull requests that each took the next `REQ-X-NN` both merged green; the gate compares the IDs this pull request defines anew with those every other open pull request's diff defines anew (a requirement ID across documents, a `RISK-NN` or other ID within its document), and fails rather than passes when GitHub cannot be read.** |
+| 74 | 2026-12-22 | NeurOne Software Engineering | **§5.0.2: the `check-wavelength-register.ts` row adds its `--open-prs` run on a pull request. Rules A and B see one tree, so two pull requests in flight that each appended `1.1` to `common/npps/wavelength-rules-register.json` both passed, and the second met the first's row only after it merged; renumbering a release changes the shipped set's stated version and its test as well as the row. Rule C reads every other open pull request's register at its head and compares the releases neither base has: one version with two sets, or one set under two versions, fails; one row in both (a stacked pull request) and two different new releases are noted. It fails rather than passes when GitHub cannot be read.** |
