@@ -68,48 +68,124 @@ void np_rollback_store_wipe(void)
     np_rpmb_wipe(s_key, sizeof(s_key));
 }
 
-static np_status_t op_read(const np_rpmb_ops_t *ops, const uint8_t key[32], void *arg)
+typedef struct {
+    uint32_t floor;
+    bool     has_image;
+    uint8_t  image[NP_ROLLBACK_RPMB_IMAGE_LEN];
+} record_t;
+
+static np_status_t op_read_record(const np_rpmb_ops_t *ops, const uint8_t key[32], void *arg)
 {
     uint8_t data[NP_RPMB_DATA_SIZE];
-    uint32_t *floor = (uint32_t *)arg;
+    record_t *rec = (record_t *)arg;
     if (np_rpmb_read_block(ops, key, NP_ROLLBACK_RPMB_ADDRESS, data) != NP_OK) {
         return NP_ERR_ROLLBACK_STORE;
     }
-    return np_rollback_rpmb_decode(data, floor) ? NP_OK : NP_ERR_ROLLBACK_STORE;
+    return np_rollback_rpmb_decode_image(data, &rec->floor, &rec->has_image, rec->image)
+           ? NP_OK : NP_ERR_ROLLBACK_STORE;
 }
 
-static np_status_t op_raise(const np_rpmb_ops_t *ops, const uint8_t key[32], void *arg)
+static bool same_image(const uint8_t *a, const uint8_t *b)
 {
-    const uint32_t wanted = *(const uint32_t *)arg;
-    uint8_t  data[NP_RPMB_DATA_SIZE];
-    uint32_t stored = 0U;
+    uint8_t diff = 0U;
+    for (uint32_t i = 0U; i < NP_ROLLBACK_RPMB_IMAGE_LEN; i++) {
+        diff |= (uint8_t)(a[i] ^ b[i]);
+    }
+    return diff == 0U;
+}
 
-    if (op_read(ops, key, &stored) != NP_OK) {
-        return NP_ERR_ROLLBACK_STORE;   /* no record: never written from here */
+/* Write `want` over the record, then read it back, authenticated, before
+ * reporting it.  Format 2 when it records an image, else format 1. */
+static np_status_t write_record(const np_rpmb_ops_t *ops, const uint8_t key[32], const record_t *want)
+{
+    uint8_t  data[NP_RPMB_DATA_SIZE];
+    record_t back;
+    if (want->has_image) {
+        np_rollback_rpmb_encode_image(want->floor, want->image, data);
+    } else {
+        np_rollback_rpmb_encode(want->floor, data);
     }
-    if (wanted <= stored) {
-        return NP_OK;                   /* the contract: never lowered */
-    }
-    np_rollback_rpmb_encode(wanted, data);
     if (np_rpmb_write_block(ops, key, NP_ROLLBACK_RPMB_ADDRESS, data) != NP_OK) {
         return NP_ERR_ROLLBACK_STORE;
     }
-    /* Read it back, authenticated, before reporting the raise. */
-    if (op_read(ops, key, &stored) != NP_OK || stored != wanted) {
+    if (op_read_record(ops, key, &back) != NP_OK || back.floor != want->floor ||
+        back.has_image != want->has_image ||
+        (want->has_image && !same_image(back.image, want->image))) {
         return NP_ERR_ROLLBACK_STORE;
     }
     return NP_OK;
 }
 
+static np_status_t op_raise(const np_rpmb_ops_t *ops, const uint8_t key[32], void *arg)
+{
+    const uint32_t wanted = *(const uint32_t *)arg;
+    record_t rec;
+
+    if (op_read_record(ops, key, &rec) != NP_OK) {
+        return NP_ERR_ROLLBACK_STORE;   /* no record: never written from here */
+    }
+    if (wanted <= rec.floor) {
+        return NP_OK;                   /* the contract: never lowered */
+    }
+    rec.floor = wanted;                 /* a recorded image is kept */
+    return write_record(ops, key, &rec);
+}
+
+typedef struct {
+    uint32_t       version;
+    const uint8_t *image;
+    np_status_t    verdict;             /* NP_ERR_ROLLBACK: below the floor */
+} commit_t;
+
+static np_status_t op_commit_image(const np_rpmb_ops_t *ops, const uint8_t key[32], void *arg)
+{
+    commit_t *c = (commit_t *)arg;
+    record_t rec;
+
+    if (op_read_record(ops, key, &rec) != NP_OK) {
+        return NP_ERR_ROLLBACK_STORE;   /* no record: never written from here */
+    }
+    if (c->version < rec.floor) {
+        c->verdict = NP_ERR_ROLLBACK;   /* never recorded, never lowered */
+        return NP_OK;
+    }
+    if (c->version == rec.floor && rec.has_image && same_image(rec.image, c->image)) {
+        return NP_OK;                   /* already so: no write */
+    }
+    rec.floor = c->version;
+    rec.has_image = true;
+    for (uint32_t i = 0U; i < NP_ROLLBACK_RPMB_IMAGE_LEN; i++) {
+        rec.image[i] = c->image[i];
+    }
+    return write_record(ops, key, &rec);
+}
+
 np_status_t np_rollback_store_read(uint32_t *floor)
 {
-    uint32_t value = 0U;
+    record_t rec;
     if (floor == NULL) {
         return NP_ERR_ROLLBACK_STORE;
     }
-    np_status_t ret = with_rpmb(op_read, &value);
+    np_status_t ret = with_rpmb(op_read_record, &rec);
     if (ret == NP_OK) {
-        *floor = value;                 /* written only on success */
+        *floor = rec.floor;             /* written only on success */
+    }
+    return ret;
+}
+
+np_status_t np_rollback_store_read_image(uint32_t *floor, bool *has_image, uint8_t image[32])
+{
+    record_t rec;
+    if (floor == NULL || has_image == NULL || image == NULL) {
+        return NP_ERR_ROLLBACK_STORE;
+    }
+    np_status_t ret = with_rpmb(op_read_record, &rec);
+    if (ret == NP_OK) {                 /* written only on success */
+        *floor = rec.floor;
+        *has_image = rec.has_image;
+        for (uint32_t i = 0U; i < NP_ROLLBACK_RPMB_IMAGE_LEN; i++) {
+            image[i] = rec.has_image ? rec.image[i] : 0U;
+        }
     }
     return ret;
 }
@@ -117,4 +193,14 @@ np_status_t np_rollback_store_read(uint32_t *floor)
 np_status_t np_rollback_store_raise(uint32_t floor)
 {
     return with_rpmb(op_raise, &floor);
+}
+
+np_status_t np_rollback_store_commit_image(uint32_t version, const uint8_t image[32])
+{
+    if (image == NULL) {
+        return NP_ERR_ROLLBACK_STORE;
+    }
+    commit_t c = { version, image, NP_OK };
+    np_status_t ret = with_rpmb(op_commit_image, &c);
+    return (ret == NP_OK) ? c.verdict : ret;
 }

@@ -3,7 +3,7 @@ author: NeurOne Firmware Engineering
 text: **{NP-SW-CI-001 from → to}, {NP-SW-001 from → to}: the STM32N657 eMMC driver no longer waits for a supply flag that ST's errata sheet says never sets; the board declares that the supply is up.**
 ## NP-SW-CI-001
 author: NeurOne Firmware Engineering
-text: **§4.20: the pins' supply is a condition the board declares, because the part cannot monitor it (ST ES0620 §2.2.29); ST's fixed output compensation is applied; the reason the clock source stays at its reset value; one bench check added.**
+text: **§4.20: the pins' supply is a condition the board declares, because the part cannot monitor it (ST ES0620 §2.2.29); ST's fixed output compensation is applied; the reason the clock source stays at its reset value; one bench check added. §4.22: the rows for §2.2.29, §2.2.20 and §2.2.19 say what the eMMC driver now does.**
 ## NP-SW-001
 author: NeurOne Firmware Engineering
 text: **§5.2.2: REQ-SW02-29 (a) requires the board to declare that a pin supply other than VDD is up before the part leaves reset.**

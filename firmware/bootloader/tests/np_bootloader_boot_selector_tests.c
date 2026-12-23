@@ -90,10 +90,10 @@ static void test_the_trial_survives_a_warm_reset(void)
     for (unsigned i = 1U; i <= NP_BOOT_MAX_ATTEMPTS; i++) {
         system_reset();
         CHECK(np_boot_selector_ready() && np_boot_selector_ota_pending(), "the trial is still pending");
-        np_boot_selector_inc_attempts();
+        (void)np_boot_selector_inc_attempts();
         CHECK(np_boot_selector_get_attempts() == i, "each boot of the candidate is counted");
     }
-    np_boot_selector_inc_attempts();
+    (void)np_boot_selector_inc_attempts();
     CHECK(np_boot_selector_get_attempts() == NP_BOOT_MAX_ATTEMPTS, "the count stops at the limit");
     CHECK(np_boot_selector_running_bank(&b) && b == NP_BANK_B, "the candidate's bank is kept");
 
@@ -124,7 +124,7 @@ static void test_a_cleared_store_is_a_power_loss(void)
         np_bank_t b;
         fresh();
         np_boot_selector_stage_ota(NP_BANK_B);
-        np_boot_selector_inc_attempts();
+        (void)np_boot_selector_inc_attempts();
         np_warm_store_write(NP_WARM_WORD_RESET, NP_WARM_RESET_IN_PROGRESS);
         if (t == 0) { power_loss(); (void)np_boot_selector_ready(); } else { tamper(); }
 
@@ -133,7 +133,7 @@ static void test_a_cleared_store_is_a_power_loss(void)
         CHECK(!np_boot_selector_reset_in_progress(), "no factory-reset flag: the durable marker decides");
         CHECK(!np_boot_selector_running_bank(&b), "the running bank is not known, not bank A");
 
-        np_boot_selector_inc_attempts();
+        (void)np_boot_selector_inc_attempts();
         np_boot_selector_confirm_boot();
         np_boot_selector_clear_ota_pending();
         np_boot_selector_clear_dfu_forced();
@@ -159,6 +159,27 @@ static void test_a_word_this_module_did_not_write_is_nothing(void)
 
 /* ── The hand-over's writer ───────────────────────────────────────────────── */
 
+/* @verifies REQ-SW02-28#e */
+static void test_an_attempt_is_counted_only_when_it_reads_back(void)
+{
+    fresh();
+    np_boot_selector_stage_ota(NP_BANK_B);
+    CHECK(np_boot_selector_inc_attempts() && np_boot_selector_get_attempts() == 1U,
+          "a write the store keeps: the attempt is counted");
+
+    g_stuck = true;                              /* opened at this boot, then refuses writes */
+    CHECK(!np_boot_selector_inc_attempts() && np_boot_selector_get_attempts() == 1U,
+          "a write the store drops after it opened: not counted, and reported");
+    g_stuck = false;
+
+    g_tamper = 1U;                               /* a tamper flag raised since the open */
+    CHECK(!np_boot_selector_inc_attempts(), "a tamper flag raised since the open: not counted");
+    g_tamper = 0U;
+
+    fresh();
+    CHECK(!np_boot_selector_inc_attempts(), "nothing known (no trial): nothing to count");
+}
+
 /* @verifies REQ-SW02-24#d */
 static void test_set_bank_writes_only_the_bank(void)
 {
@@ -169,7 +190,7 @@ static void test_set_bank_writes_only_the_bank(void)
 
     fresh();
     np_boot_selector_stage_ota(NP_BANK_B);
-    np_boot_selector_inc_attempts();
+    (void)np_boot_selector_inc_attempts();
     np_warm_store_write(NP_WARM_WORD_BOOT, np_warm_store_read(NP_WARM_WORD_BOOT) | (1UL << 16U));   /* DFU forced */
     np_boot_selector_set_bank(NP_BANK_A);
     CHECK(np_boot_selector_get_bank() == NP_BANK_A && np_boot_selector_ota_pending() &&
@@ -183,6 +204,7 @@ static void test_set_bank_writes_only_the_bank(void)
 
 int main(void)
 {
+    test_an_attempt_is_counted_only_when_it_reads_back();
     test_ready_only_when_a_word_can_be_written();
     test_the_trial_survives_a_warm_reset();
     test_the_reset_flag_is_its_own_word();

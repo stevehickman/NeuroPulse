@@ -182,6 +182,37 @@ static void stop_at(int step)
     }
 }
 
+/* R-3, the one step before R-5's that #1550's loop does not stop at: the flag is
+ * set, a tamper clears it, and a reset comes while the durable marker is being
+ * written.  R-4 does nothing (no session is running), so a stop "before R-5"
+ * already covers it. */
+/* @verifies REQ-SW02-28#d */
+static void test_a_tamper_at_r3_leaves_the_data_whole_or_the_reset_resumed(void)
+{
+    /* The marker never written: no reset ran, nothing was erased. */
+    begin_case();
+    np_fr_host_hal.fail_marker_write = -1;
+    (void)np_factory_reset_execute();
+    np_fr_host_snvs_lpgpr1 = 0U;                              /* the tamper */
+    np_fr_marker_state_t medium = np_fr_host_hal.marker_state;
+    np_fr_host_hal_reset();
+    np_fr_host_hal.marker_state = medium;
+    check(np_factory_reset_boot_check() == NP_FR_BOOT_NONE && np_fr_host_hal.trace_len == 0U,
+          "tamper at R-3, marker never written: nothing was erased and nothing is resumed");
+
+    /* The marker written, the reset stopped before R-5: resumed from the marker. */
+    begin_case();
+    np_fr_host_hal.fail_sanitize_uhdr = -1;
+    (void)np_factory_reset_execute();
+    np_fr_host_snvs_lpgpr1 = 0U;
+    medium = np_fr_host_hal.marker_state;
+    np_fr_host_hal_reset();
+    np_fr_host_hal.marker_state = medium;
+    check(medium == NP_FR_MARKER_PRESENT && np_factory_reset_boot_check() == NP_FR_BOOT_RESUMED &&
+          strcmp(np_fr_host_hal.trace, "USCPW") == 0,
+          "tamper after R-3's marker (R-4 does nothing): the next boot erases everything again");
+}
+
 /* @verifies REQ-SW02-28#d */
 static void test_a_tamper_never_makes_an_interrupted_reset_look_finished(void)
 {
@@ -222,6 +253,7 @@ static void test_a_tamper_never_makes_an_interrupted_reset_look_finished(void)
 
 int main(void)
 {
+    test_a_tamper_at_r3_leaves_the_data_whole_or_the_reset_resumed();
     test_a_tamper_never_makes_an_interrupted_reset_look_finished();
     test_purge_runs_after_the_last_erase_and_before_rederive();
     test_r5_erases_exactly_the_uhdr_range_when_whole_groups();

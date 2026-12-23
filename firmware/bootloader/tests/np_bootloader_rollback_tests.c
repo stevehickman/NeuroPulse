@@ -149,7 +149,7 @@ static int g_bank_unknown;   /* a tamper cleared the store (REQ-SW02-28 (c)) */
 bool      np_boot_selector_running_bank(np_bank_t *b) { if (g_bank_unknown) return false; *b = g_bank; return true; }
 np_bank_t np_boot_selector_other_bank(np_bank_t b) { return (b == NP_BANK_A) ? NP_BANK_B : NP_BANK_A; }
 uint8_t   np_boot_selector_get_attempts(void) { return g_attempts; }
-void      np_boot_selector_inc_attempts(void) { g_attempts++; }
+bool      np_boot_selector_inc_attempts(void) { g_attempts++; return true; }
 void      np_boot_selector_clear_ota_pending(void) { g_ota_pending = 0; g_attempts = 0U; }
 void      np_boot_selector_stage_ota(np_bank_t t) { g_bank = t; g_ota_pending = 1; g_attempts = 0U; }
 void      np_boot_selector_confirm_boot(void) { g_ota_pending = 0; g_attempts = 0U; }
@@ -190,6 +190,33 @@ np_status_t np_rollback_store_raise(uint32_t floor)
     if (!write_event(&torn) || torn) return NP_ERR_ROLLBACK_STORE;
     g_raises++;
     if (floor > g_floor) g_floor = floor;   /* the contract: never lowered */
+    return NP_OK;
+}
+
+static int      g_has_image;
+static uint8_t  g_image[32];
+
+np_status_t np_rollback_store_read_image(uint32_t *floor, bool *has_image, uint8_t image[32])
+{
+    np_status_t ret = np_rollback_store_read(floor);
+    if (ret != NP_OK) return ret;
+    *has_image = g_has_image != 0;
+    memcpy(image, g_image, 32U);
+    return NP_OK;
+}
+
+np_status_t np_rollback_store_commit_image(uint32_t version, const uint8_t image[32])
+{
+    int torn = 0;
+    g_last_use_call = ++g_calls;
+    if (!g_store_readable || g_raise_fails) return NP_ERR_ROLLBACK_STORE;
+    if (version < g_floor) return NP_ERR_ROLLBACK;
+    if (version == g_floor && g_has_image && memcmp(g_image, image, 32U) == 0) return NP_OK;
+    if (!write_event(&torn) || torn) return NP_ERR_ROLLBACK_STORE;
+    g_raises++;
+    g_floor = version;
+    g_has_image = 1;
+    memcpy(g_image, image, 32U);
     return NP_OK;
 }
 
@@ -260,6 +287,7 @@ static void reset_world(uint32_t floor)
 #ifndef NP_OTA_APP_ONLY
     g_floor = floor; g_store_readable = 1; g_raise_fails = 0;
     g_reads = 0; g_raises = 0; g_wipes = 0; g_calls = 0; g_last_wipe_call = 0; g_last_use_call = 0;
+    g_has_image = 0; memset(g_image, 0, sizeof(g_image));
 #endif
     /* What the bootloader would have handed over at the boot that led here. */
     np_boot_handoff_seal(&g_handoff, NP_BOOT_HANDOFF_FLOOR_READ, floor);

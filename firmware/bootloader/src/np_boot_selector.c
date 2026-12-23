@@ -90,14 +90,20 @@ uint8_t np_boot_selector_get_attempts(void)
     return (uint8_t)((fields() & BOOT_ATTEMPTS_MASK) >> BOOT_ATTEMPTS_SHIFT);
 }
 
-void np_boot_selector_inc_attempts(void)
+bool np_boot_selector_inc_attempts(void)
 {
     uint32_t attempts = np_boot_selector_get_attempts();
 
     /* Clamped so the field never overflows its 6 bits. */
-    if (known() && attempts < NP_BOOT_MAX_ATTEMPTS) {
-        write_fields((fields() & ~BOOT_ATTEMPTS_MASK) | ((attempts + 1U) << BOOT_ATTEMPTS_SHIFT));
+    if (!known() || attempts >= NP_BOOT_MAX_ATTEMPTS) {
+        return false;
     }
+    uint32_t want = (fields() & ~BOOT_ATTEMPTS_MASK) | ((attempts + 1U) << BOOT_ATTEMPTS_SHIFT);
+    write_fields(want);
+    /* Read back (REQ-SW02-28 (e)): the store opened at this boot, but a word can
+     * still refuse a write later (a tamper flag raised since).  A count it did
+     * not keep would let the candidate run again at the same count. */
+    return known() && fields() == want && (want & BOOT_OTA_PENDING) != 0U;
 }
 
 void np_boot_selector_clear_ota_pending(void)
