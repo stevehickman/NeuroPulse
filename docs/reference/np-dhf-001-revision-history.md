@@ -787,3 +787,8 @@ Moved verbatim from `docs/np_dhf_001.md` §9 at Rev 156 (`NP-QMS-DC-001` §8.2, 
 | 751 | 2026-12-23 | NeurOne EMC / Hardware Engineering | **1 → 2: `OI-EMCSMPS-04` is narrowed to the boot ROM; a CI gate now keeps `VSWRST` out of the firmware.** |
 | 752 | 2026-12-23 | NeurOne Firmware Engineering | **86 → 87, 314 → 315: the STM32N657 eMMC driver no longer waits for a supply flag that ST's errata sheet says never sets; the board declares that the supply is up.** |
 | 753 | 2026-12-23 | NeurOne Firmware Engineering | **26 → 27, 315 → 316, 87 → 88: the factory order removes all power after the main processor is locked, as ST's errata sheet requires, and the i.MX RT1062's FlexRAM code is removed (OI-SEC-02, OI-FWHUB-55, OI-FWHUB-57).** |
+| 754 | 2026-12-23 | NeurOne EMC / Hardware Engineering | **2 → 3: the questions for ST were sent on 2026-12-23, with one added on the converter's coil and capacitor selection field.** |
+| 755 | 2026-12-23 | NeurOne Firmware Engineering | **316 → 317, 88 → 89, 25 → 26: NXP's device layer for the i.MX RT1062 (MCUXpresso SDK 2.16.0) is removed; its SOUP row is retired in place (OI-FWHUB-55).** |
+| 756 | 2026-12-23 | NeurOne Firmware Engineering | **89 → 90: the STM32N657's silicon revision is provisionally X only.** |
+| 757 | 2026-12-23 | NeurOne Firmware Engineering | **317 → 318, 90 → 91: the i.MX RT1062's Cortex-M7 headers and FreeRTOS port are removed from the vendored components. The safety MCU's Class C subset of CMSIS-Core is unchanged (OI-FWHUB-55).** |
+| 758 | 2026-12-23 | NeurOne EMC / Hardware Engineering | **3 → 4: the first stage of the converter noise test no longer relies on TI's evaluation kit; the ADS1299's supply risk is raised as `OI-EEGNET-29`.** |

@@ -22,7 +22,6 @@ vendor/freertos/
 ├── CMakeLists.txt               np_freertos (cross) + smoke test (host)
 ├── kernel/                      tasks/list/queue/event_groups/timers/stream_buffer + include/
 ├── portable/
-│   ├── GCC/ARM_CM7/r0p1/        i.MX RT1062 port, in no image since 2026-12-22
 │   ├── GCC/ARM_CM55_NTZ/        SHIPPED target port, STM32N657
 │   ├── MemMang/heap_4.c         SHIPPED heap manager
 │   └── ThirdParty/GCC/Posix/    HOST-TEST-ONLY port (never in the device image)

@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 88
+**Revision:** 91
 
 **Date:** 2026-12-23
 
@@ -2104,8 +2104,8 @@ OI-SWCI-05 asked whether `firmware/hrv_biofeedback` warranted host tests. It did
 | | Now | Was |
 |---|---|---|
 | CPU flags | `-mcpu=cortex-m55 -mthumb -mfloat-abi=hard -mcmse`, written once, in `firmware/cmake/arm-none-eabi.cmake` | Cortex-M7 |
-| Device layer | `firmware/vendor/stm32n6/`, `firmware/vendor/cmsis6_core/` | `firmware/vendor/mcux_sdk/`, in no image now |
-| FreeRTOS port | `ARM_CM55_NTZ`, Secure state only | `ARM_CM7` |
+| Device layer | `firmware/vendor/stm32n6/`, `firmware/vendor/cmsis6_core/` | `firmware/vendor/mcux_sdk/`, removed 2026-12-23 |
+| FreeRTOS port | `ARM_CM55_NTZ`, Secure state only | `ARM_CM7`, removed 2026-12-23 |
 | Image, constants and `.bss` | AXISRAM1, `0x34064000`, 624 KiB | OCRAM2, 440 KiB |
 | `.data`, FreeRTOS heap, MSP stack | DTCM, `0x30000000`, 128 KiB | DTCM, 512 KiB |
 | Core clock the image assumes | 600 MHz, not yet set by any code (§4.16.3) | 600 MHz |
@@ -2387,7 +2387,7 @@ So a board that was reopened or started in development boot halts here. It could
 
 Source: ST ES0620 Rev 5 (August 2026), all of §2.1, §2.2 and §2.5, and the serial, timer, USB and power-delivery sections. Sections for parts of the chip NeurOne does not use were not read closely. `OI-FWHUB-72` tracks what is open.
 
-**It matters which silicon revision is bought.** ST lists revisions Z, B and X. "Z" below means the fault is in revision Z only.
+**It matters which silicon revision is bought.** The provisional choice is revision X only (the principal, 2026-12-23, `OI-FWHUB-56`). ST lists revisions Z, B and X. "Z" below means the fault is in revision Z only.
 
 | ES0620 | Fault | What it means here | State |
 |---|---|---|---|
@@ -5301,7 +5301,7 @@ enforces this today:** no check reads the workflow for it (`OI-SWCI-57` part 2).
 | The two linker scripts agree about the staging reservation | §4.8.3 | `np_app_link_agreement_tests` — parses both scripts, re-derives the bootloader's size from its three declared terms, and asserts the region line is written in terms of the checked constants. Falsified by six mutations, including the one that makes the constants decoration. |
 | Every SW-02 platform seam is accounted for, and none is a driver | §4.8.4 | `firmware/cmake/np_platform_census.cmake` in the build (equality against `NP_SW02_PLATFORM_SYMBOL_COUNT`), re-run independently by `firmware-cross-build.yml`. Falsified in both directions: mutating the constant fails; deleting one trap fails twice, at the census and at the link. |
 | The L1 cache state the SW-02 image assumes is the state it runs under | §4.14, phase 11; OI-SWCI-45 | **VERIFIED — three checks, one per failure mode.** `np_app_cache_agreement_tests` holds `np_app_cache.h`, the vendored `SystemInit()` and `firmware/vendor/cmsis_core/VERSION` against each other and probes the boot path's *code*; `firmware-cross-build.yml` step `Assert the SW-02 L1 cache state` censuses the linked image for D-cache maintenance in `SCB+0x25C..0x274`, with two positive controls so a blinded census fails rather than reassures; and on the device `np_app_cache_assert_state()` reads `SCB->CCR` as the first statement of `main()` and halts into the safety-MCU cutoff on either mismatch. Falsified in five directions (§4.14.7), including the one only the image census catches |
-| Vendored MCUX SDK is byte-exact from its named upstream tag | §9.3 obligation 2 | `firmware/vendor/mcux_sdk/VERSION` — per-file SHA-256, two independent downloads compared with `diff -r`. The five CMSIS files vendored at phase 4 were re-fetched and re-compared at the same time: all still identical, so the tag has not moved under the record. |
+| Vendored MCUX SDK is byte-exact from its named upstream tag | §9.3 obligation 2 | **Retired 2026-12-23: the component is removed.** As it stood: `firmware/vendor/mcux_sdk/VERSION` — per-file SHA-256, two independent downloads compared with `diff -r`. The five CMSIS files vendored at phase 4 were re-fetched and re-compared at the same time: all still identical, so the tag has not moved under the record. |
 | Every SW-02 library is built for Cortex-M7, hard float | §4.8.1 | The link itself: `--whole-archive` puts every SW-02 translation unit in the image, and ld rejects a float-ABI mismatch. This is what caught `np_crypto` and `np_ota_state` compiling as ARMv4T soft-float; `readelf -A` is the direct check. |
 
 ## 9. Vendoring decision (closes OI-SWCI-01)
@@ -5320,7 +5320,7 @@ A build that reaches the network is not reproducible, and a medical-device build
 | Monocypher 4.0.2 | `firmware/crypto/vendor/monocypher/` | `VERSION` (IEC 62304 §8.1.2 header, per-file provenance) | Class B + Class C |
 | **ARM CMSIS-Core(M) 5.6.0** (CMSIS_5 `5.9.0`) | `firmware/vendor/cmsis_core/` | `VERSION` + `README-NEURONE.md`; NP-SW-001 §9.4; **anomaly review NP-SOUP-CMSIS-001 §3** | **SW-01 Class C** |
 | **ST CMSIS-Device STM32G0 `v1.4.5`** | `firmware/vendor/cmsis_device_g0/` | `VERSION` + `README-NEURONE.md`; NP-SW-001 §9.4; **anomaly review NP-SOUP-CMSIS-001 §4** | **SW-01 Class C** |
-| **[NXP](GLOSSARY.md#nxp) MCUX SDK 2.16.0** — MIMXRT1062 device layer | `firmware/vendor/mcux_sdk/` | `VERSION` + `README-NEURONE.md`; NP-SW-001 §9.4; **no anomaly review — Class B, see below** | SW-02 Class B |
+| **[NXP](GLOSSARY.md#nxp) MCUX SDK 2.16.0** — MIMXRT1062 device layer | **Removed 2026-12-23** (was `firmware/vendor/mcux_sdk/`) | NP-SW-001 §9.4, retired row | was SW-02 Class B |
 | **littlefs `v2.11.3`** | `firmware/vendor/littlefs/` | `VERSION` + `README-NEURONE.md`; NP-SW-001 §9.4; **hazard analysis NP-SOUP-LFS-001 Rev 3**; **§7.1.2 evaluation performed — NP-SOUP-LFS-001 §11**; power-loss verification §12 | SW-02 Class B — **conditionally**, see NP-SOUP-LFS-001 §6.2 |
 
 The littlefs row was added 2026-09-14 (closing `OI-LFS-01`) and is the first row here that does
@@ -5347,6 +5347,8 @@ paid off exactly as intended: the power-loss injector is `firmware/hub_control/t
 NeurOne's own, and `np_lfs_powerloss_tests` is a NeurOne target — nothing in this row cites work
 somebody else ran.
 
+*The next four paragraphs are history: the MCUX component was removed on 2026-12-23 with the i.MX RT1062 (`OI-FWHUB-55`).*
+
 The MCUX row was added by phase 8 (2026-09-01, closing OI-SWCI-20) and is the first component
 vendored for SW-02 since FreeRTOS. Three things about it are worth reading off the table rather than
 discovering later.
@@ -5358,7 +5360,7 @@ check that makes it observable — `firmware/safety_mcu/` is a separate CMake pr
 file and include paths never mention MIMXRT1062 — and with the standing obligation that if the claim
 ever stops holding, the evaluation must exist before that change lands.
 
-**The CMSIS-Core row above now serves two SW items.** `MIMXRT1062.h` includes `core_cm7.h`, so the
+**The CMSIS-Core row above served two SW items until 2026-12-23, when its Cortex-M7 headers were removed.** `MIMXRT1062.h` includes `core_cm7.h`, so the
 Cortex-M7 core header and `cachel1_armv7.h` went into the existing `firmware/vendor/cmsis_core/`
 rather than into a second copy under the MCUX directory. The alternative was four byte-identical
 duplicates of the core-agnostic headers, and two copies of one component is worse than one component
@@ -5385,7 +5387,7 @@ The FreeRTOS record is the stronger template because it does two things the new 
 Vendoring is not just copying files in. Each SDK brought in under this decision needs:
 
 1. **A `VERSION` SOUP record** in the vendored directory, following the Monocypher header format — component, version, upstream URL, exact tag, license, SW item, IEC 62304 class, vendoring date.
-2. **A byte-exact subset from a named upstream tag**, with the "intentionally NOT vendored" list spelled out, per the FreeRTOS pattern. Vendor only what the build actually needs — the full MCUX SDK for MIMXRT1062 is large, and pulling all of it in would bloat the repository and widen the SOUP surface for no benefit.
+2. **A byte-exact subset from a named upstream tag**, with the "intentionally NOT vendored" list spelled out, per the FreeRTOS pattern. Vendor only what the build actually needs — a full vendor SDK is large, and pulling all of it in would bloat the repository and widen the SOUP surface for no benefit.
 3. **A SOUP entry in NP-SW-001**, alongside the existing §9.4 FreeRTOS entry.
 4. **A document-register entry** in `docs/status/document-register.md`.
 5. **For Class C components only: a recorded IEC 62304 §7.1.2 anomaly evaluation** — added 2026-08-09 when phase 4 made this concrete. §9.4 below already flagged the obligation; what phase 4 establishes is the *form*. It is a separate, versioned, attributable document (NP-SOUP-CMSIS-001 is the first), not a line in the `VERSION` file, because it must state its method and its residual limitations to be worth anything, and because it is bound to the pinned version rather than to the component — moving a tag voids the evaluation and requires a new revision. A `VERSION` record without a resolvable pointer to a current evaluation is an incomplete Class C SOUP record.
@@ -5467,3 +5469,6 @@ Revisions before the first row below were not recorded in a table in this docume
 | 86 | 2026-12-23 | NeurOne Firmware Engineering | **§4.22 added: ST ES0620 Rev 5 read against the port, the crystal's settling wait and how it was checked. §5.0.2: the declaration table gains `scripts/check-n657-errata.ts`, run by `tooling-ci.yml` `n657-errata`.** |
 | 87 | 2026-12-23 | NeurOne Firmware Engineering | **§4.20: the pins' supply is a condition the board declares, because the part cannot monitor it (ST ES0620 §2.2.29); ST's fixed output compensation is applied; the reason the clock source stays at its reset value; one bench check added. §4.22: the rows for §2.2.29, §2.2.20 and §2.2.19 say what the eMMC driver now does.** |
 | 88 | 2026-12-23 | NeurOne Firmware Engineering | **§4.10 is history: the i.MX RT1062's FlexRAM code, its test and the bootloader's linker script for that part are removed. The two rows that verified them are marked retired.** |
+| 89 | 2026-12-23 | NeurOne Firmware Engineering | **§4.16, §8, §9.2 and §9.3: the vendored MCUX SDK is removed. Its rows are marked retired and its paragraphs as history.** |
+| 90 | 2026-12-23 | NeurOne Firmware Engineering | **§4.22: the provisional choice of silicon revision, X only, is stated.** |
+| 91 | 2026-12-23 | NeurOne Firmware Engineering | **§4.16 and §9.2: the ARM_CM7 port and the Cortex-M7 headers are recorded as removed.** |

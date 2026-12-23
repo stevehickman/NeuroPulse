@@ -4,7 +4,7 @@
 
 **Document:** NP-EMC-SMPS-001
 
-**Revision:** 2
+**Revision:** 4
 
 **Date:** 2026-12-23
 
@@ -266,7 +266,7 @@ Only a linear regulator removes this source, at the cost in heat of §2.5.
 | | Stage 1 | Stage 2 |
 |---|---|---|
 | Processor | ST NUCLEO-N657X0-Q (STM32N657X0, both core supplies by solder bridge; UM3417 pp. 3, 20) | Hub PCB prototype, two assemblies: internal converter, and external core supply |
-| EEG converter | TI ADS1299EEG-FE (SLAU443B) | The ADS1299 bank at the posterior aggregation node |
+| EEG converter | A small test board of our own with the intended filters, once the EEG chip is confirmed (`OI-EEGNET-29`) | The ADS1299 bank at the posterior aggregation node |
 | Radio | None | The hub's radio, once chosen |
 | Answers | Does a harmonic alias when aligned; does light load produce low-frequency noise | `OI-FWHUB-58` (a), question 2 |
 
@@ -287,10 +287,15 @@ A wrong combination can destroy the board.
 
 ### 4.2 Set-up
 
+> **Rev 4 (2026-12-23) — Stage 1 no longer relies on TI's evaluation kit.** TI offers its software only for Windows XP and
+> Windows 7, and its motherboard serves only that software. The samples are read by a small program of our own that works with
+> any ADS1299 board (`hardware/bench/ads1299/`, tested against a simulated chip and not yet on hardware). Steps 1 and 2 of §4.4 need no
+> EEG converter, so they can run as soon as the two Nucleo boards arrive. What to buy: `PURCHASE-LIST.md` in that folder.
+
 - Feed both assemblies from the same bench supply. Power the ADS1299's analog side from the supply under test in Stage 2, and
   in Stage 1 run it **both** from its own linear supply and from the shared one, which separates the supply path from the
   others.
-- ADS1299: 500 samples per second, gain 24, as the firmware sets it (`np_mod_eeg.c`). Clock it from an external synthesiser
+- ADS1299: 500 samples per second (`CONFIG1` = 0x95, SBAS499C p. 46) and gain 24, the product's settings. Clock it from an external synthesiser
   on `CLK`, which the part accepts from 1.5 to 2.25 MHz (SBAS499C p. 8).
 - Record three input conditions: the internal short, a short at the board's input connector, and a resistor network in place
   of electrodes with the real cable. The first isolates the supply path; the others add the input path.
@@ -370,6 +375,8 @@ agrees to its use (§5), and then an external linear regulator.
 
 ## 5. Questions for ST
 
+Sent to ST's community forum on 2026-12-23. No answer had been read when this was written.
+
 1. The minimum and maximum switching frequency over temperature and supply, and the clock it comes from.
 2. Whether the converter skips pulses in Run mode at light load, and below what current.
 3. Whether `SDFPWMEN` (`PWR_CRCFG1`, RM0486 p. 408), which is described as a debug register, may be set in a product.
@@ -377,7 +384,8 @@ agrees to its use (§5), and then an external linear regulator.
    it, and it resets to 0. As printed, the current limit is off after reset.
 5. The rise and fall time of `VLXSMPS`.
 6. The smallest inductance and capacitance, after all tolerances, at which the converter is stable, and which coil value is
-   right, 0.9 or 1 µH.
+   right, 0.9 or 1 µH. Also what the values of `SEL_LC[1:0]` mean (`PWR_CRCFG1`, RM0486 p. 407, "External inductor/capacitor
+   selection for SD converter"; resets to 0), and whether it must match the fitted parts.
 7. Why the core current maxima of Tables 34 and 35 differ.
 
 ---
@@ -386,11 +394,11 @@ agrees to its use (§5), and then an external linear regulator.
 
 | ID | What is open | Owner |
 |---|---|---|
-| **`OI-EMCSMPS-01`** | **Select the coil and capacitors** against §2.4 from their makers' datasheets, and design the 1.8 V supply that feeds the converter. Send ST the questions of §5 | Electrical |
+| **`OI-EMCSMPS-01`** | **Select the coil and capacitors** against §2.4 from their makers' datasheets, and design the 1.8 V supply that feeds the converter. The questions of §5 were sent to ST on 2026-12-23; the answers bear on the coil, the capacitors and `SEL_LC` | Electrical |
 | **`OI-EMCSMPS-02`** | **Set the converter's share of the 5 µVpp EEG artifact budget.** `SH2-DRC-16` limits the total, and `NP-EMC-CAV-001` §5.1 allocates 1.0 µVpp of it to radio-frequency pickup. Nothing allocates a share to the core converter, the 1.8 V supply or the 24 V boost. Without one, row 6 of §4.6 has no pass figure | EMC, with Electrical |
 | **`OI-EMCSMPS-03`** | **Design the ADS1299's input and analog-supply filters for multiples of 1.024 MHz** (§3.2), and choose its clock source. The clock choice alone cannot avoid the alias while the converter's frequency tolerance is unknown | Electrical |
 | **`OI-EMCSMPS-04`** | **Find out whether ST's boot ROM ever sets `VSWRST`** (§2.6), which would drop the core voltage while the converter feeds the core. *The other half, keeping it out of our firmware, is done (2026-12-23): `scripts/check-n657-errata.ts` fails any source line that names it.* | Firmware |
-| **`OI-EMCSMPS-05`** | **Set the radio limits** (row 7 of §4.6) from the chosen radio's datasheet, and run §4: Stage 1 when the boards are bought, Stage 2 on the first hub prototype | Electrical, with EMC |
+| **`OI-EMCSMPS-05`** | **Set the radio limits** (row 7 of §4.6) from the chosen radio's datasheet, and run §4: Stage 1 steps 1 and 2 when the Nucleo boards are bought and the rest when the EEG test board exists, Stage 2 on the first hub prototype | Electrical, with EMC |
 
 `OI-FWHUB-58` (a) stays unconfirmed until `OI-EMCSMPS-01` closes and Stage 2 has been run and judged.
 
@@ -402,3 +410,5 @@ agrees to its use (§5), and then an external linear regulator.
 |-----|------|--------|--------|
 | 1 | 2026-12-23 | NeurOne EMC / Hardware Engineering | **Initial issue, for `OI-FWHUB-58` (a).** Checks ST's reference coil and capacitors on paper at 1,051 mA, ST's maximum with the internal converter, and gives selection criteria. Analyses the converter's noise against the EEG converter and the radios. Specifies the bench test. **Contains no measured data.** |
 | 2 | 2026-12-23 | NeurOne EMC / Hardware Engineering | **§2.6 and `OI-EMCSMPS-04`: a CI gate keeps `VSWRST` out of the firmware (NP-SW-CI-001 §4.22). What stays open is whether ST's boot ROM sets it.** |
+| 3 | 2026-12-23 | NeurOne EMC / Hardware Engineering | **§5 and `OI-EMCSMPS-01`: the questions were sent to ST on 2026-12-23. Question 6 also asks what `SEL_LC` means and whether it must match the fitted parts.** |
+| 4 | 2026-12-23 | NeurOne EMC / Hardware Engineering | **§4, §4.2 and `OI-EMCSMPS-05`: Stage 1 uses our own reader program and a test board of our own, not TI's evaluation kit, whose software is for Windows XP and Windows 7. Steps 1 and 2 need no EEG converter and can run first.** |
