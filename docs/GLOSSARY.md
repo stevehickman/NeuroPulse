@@ -3016,7 +3016,7 @@ Forms: `tPBM` · Source: [Wikipedia: Low-level laser therapy](https://en.wikiped
 
 ### TRNG
 
-**True random number generator.** A hardware source of randomness drawn from a physical noise process rather than an algorithm. The hub uses the i.MX RT1062 TRNG for the warranty token and session nonces; no NIST SP 800-90B entropy assessment of it exists yet (`OI-RESET-06`).
+**True random number generator.** A hardware source of randomness drawn from a physical noise process rather than an algorithm. The hub uses the STM32N657's for the warranty token, keys, salts and nonces; NeurOne holds no NIST SP 800-90B entropy assessment of it yet (`OI-RESET-06`).
 
 Forms: `TRNG` · Source: [Wikipedia: Hardware random number generator](https://en.wikipedia.org/wiki/Hardware_random_number_generator)
 
@@ -3980,7 +3980,7 @@ Forms: `SP 800-90A` · Source: [NIST SP 800-90A Rev. 1](https://csrc.nist.gov/pu
 
 ### NIST SP 800-90B
 
-**NIST SP 800-90B, Recommendation for the Entropy Sources Used for Random Bit Generation.** NIST's requirements and health tests for entropy sources. NeurOne draws the warranty token and other secrets from the i.MX RT1062 TRNG with SP 800-90B health tests.
+**NIST SP 800-90B, Recommendation for the Entropy Sources Used for Random Bit Generation.** NIST's requirements and health tests for entropy sources. NeurOne draws the warranty token and other secrets from the STM32N657's TRNG, whose hardware runs SP 800-90B health tests on its noise.
 
 Forms: `NIST SP 800-90B`, `SP 800-90B` · Source: [NIST SP 800-90B](https://csrc.nist.gov/pubs/sp/800/90/b/final)
 

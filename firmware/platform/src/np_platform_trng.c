@@ -3,21 +3,17 @@
  * Document: NP-FW-EMMC-002 §A.3, §B.3 (R-8, R-9); NP-SW-001 REQ-SW02-20
  * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
- * ON THE STM32N657 EVERY CALL HERE FAILS: the driver under np_trng.h is
- * np_trng_unbuilt.c until one is written (NP-SW-CI-001 §4.16).  What follows
- * describes the seams over a working driver.
- *
- * Every random byte the application draws comes from one driver, the
- * bootloader's np_trng.c, which np_platform compiles from its one source: the
- * peripheral's statistical checks with NXP's limits and the NIST SP 800-90B
- * §4.4 tests on every bit, a failure of either sticky until reset.  Each seam
+ * Every random byte the application draws comes from one driver,
+ * np_trng_n657.c, which the bootloader links too.  The noise is tested by the
+ * peripheral, and any failure is sticky until reset (np_rng_n657.h).  Each seam
  * maps a failure to its module's TRNG error, and its buffer is wiped by the
  * driver, so no seam can hand out partly drawn bytes.
  *
- * Known limit: the driver takes no lock (np_trng.c).  Today's callers do not
+ * Known limit: the driver takes no lock (np_trng.h).  Today's callers do not
  * overlap: the factory reset, warranty provisioning and the UHDR key scheme
- * each run from one task.  A caller that could run concurrently with another
- * needs a lock or a single owning task first.  (A fourth seam, the research
+ * each run from one task.  A caller that could run concurrently with another,
+ * or with a reset of the SAES engine, which draws from the same generator
+ * (OI-FWHUB-65), needs a lock or a single owning task first.  (A fourth seam, the research
  * anonymisation Scratch key, was removed with firmware/anon/: NP-FW-ANON-001
  * OI-ANON-07.)
  */

@@ -13,9 +13,8 @@
  *   - Any other return is an error; the RPMB module sends no request, and the
  *     floor store reports an unreadable floor (every image refused).
  *
- * The device build links np_entropy_trng.c, which reads the i.MX RT1062 TRNG
- * through np_trng.c with its health tests on (REQ-SW02-20; until 2026-12-03 it
- * linked np_entropy_unbuilt.c, which failed). Host tests link a fake.
+ * The device build links np_entropy_trng.c, which reads the STM32N657's random
+ * number generator through np_trng.h (REQ-SW02-20). Host tests link a fake.
  */
 #ifndef NP_ENTROPY_H
 #define NP_ENTROPY_H

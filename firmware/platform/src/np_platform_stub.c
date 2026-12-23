@@ -761,7 +761,7 @@ void np_gatt_hal_notify(uint16_t id, const uint8_t *data, size_t len)
 
 /* The four TRNG seams (warranty token, factory reset, UHDR key, anonymisation
  * scratch key) are drivers since 2026-12-03 (OI-RESET-04):
- * src/np_platform_trng.c, on the bootloader's TRNG driver. */
+ * src/np_platform_trng.c, on np_trng_n657.c. */
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Factory reset (R-07..R-10) — np_factory_reset.h

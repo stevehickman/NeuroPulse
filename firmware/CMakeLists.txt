@@ -82,8 +82,8 @@
 #                                 count is NP_SW02_PLATFORM_SYMBOL_COUNT in
 #                                 np_sw02_platform_hal.h, asserted by
 #                                 cmake/np_platform_census.cmake; the driven
-#                                 seams (np_platform_emmc.c, np_platform_trng.c,
-#                                 today over drivers that fail every call)
+#                                 seams (np_platform_emmc.c, today over a driver
+#                                 that fails every call, and np_platform_trng.c)
 #                                 are outside it.  Its purpose is to make the
 #                                 driver gap countable, not to stand in for
 #                                 drivers.
@@ -746,8 +746,8 @@ if(NP_BUILD_TESTS)
         COMMAND np_bootloader_dcp_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
-    # OI-RESET-04, REQ-SW02-20.  The TRNG: NXP's configuration, the read, and the
-    # NIST SP 800-90B repetition count and adaptive proportion tests (np_trng.h).
+    # OI-RESET-04, REQ-SW02-20.  The STM32N657's random number driver, on a model
+    # of the peripheral (np_rng_n657.h).
     # Moves the Class B count 80 -> 81 and the repo total 91 -> 92.
     add_test(NAME np_bootloader_trng_tests
         COMMAND np_bootloader_trng_tests
