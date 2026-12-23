@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 80
+**Revision:** 81
 
 **Date:** 2026-12-23
 
@@ -5326,3 +5326,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 78 | 2026-12-22 | NeurOne Firmware Engineering | **§4.17 added: the 600 MHz clock setup from the crystal, how it was checked and what is not known. §4.16.2: the bootloader sets the core supply. OI-SWCI-41 updated: the configuration step is written and has not run on the part.** |
 | 79 | 2026-12-23 | NeurOne Firmware Engineering | **§4.18 added: `np_bootloader` for the STM32N657. Its memory map and size limit, the start-up and hand-over order, three defects found in the old code, what fails closed until it is built, the changed checks and the bench checks. §4.16: which of the application's demands are met.** |
 | 80 | 2026-12-23 | NeurOne Firmware Engineering | **§4.19 added: the store for the two flags that survive a warm reset, why the backup registers, how it is opened, what a cleared store means, and the bench checks. §4.16.4 and §4.18.4: the store is built.** |
+| 81 | 2026-12-23 | NeurOne Firmware Engineering | **§4.16.4 and §4.18.4: the random number driver is written.** |

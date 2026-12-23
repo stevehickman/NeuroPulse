@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 61
+**Revision:** 62
 
-**Date:** 2026-12-22
+**Date:** 2026-12-23
 
 **Status:** ACTIVE
 
@@ -69,7 +69,7 @@ Generated at first device activation (first successful [USB-C](GLOSSARY.md#usb-c
 > the standard sets H from, and the driver has not run on silicon. The token is used as drawn, with no conditioning
 > function, and whether that holds once H is known is part of the same item.
 
-> **Rev {NP-FW-EMMC-002 to} ({date}) — the TRNG is the [STM32N657](GLOSSARY.md#stm32n657)'s, and its hardware tests the noise (`REQ-SW02-20`; `OI-FWHUB-55`).**
+> **Rev 62 (2026-12-23) — the TRNG is the [STM32N657](GLOSSARY.md#stm32n657)'s, and its hardware tests the noise (`REQ-SW02-20`; `OI-FWHUB-55`).**
 > This replaces the Rev 39 note above, which describes the retired i.MX RT1062. The driver is
 > `firmware/platform/src/np_trng_n657.c`, shared by the bootloader and the application.
 >
@@ -2291,6 +2291,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 59 | 2026-12-20 | **§C.8.9 (new): the app keeps each profile's phone salt (the user, 2026-12-20, OI-PRIV-34); the record's salt stays on the helmet; the kept salt is UHDR; a lost salt fails closed to the recovery code; REQ-EMMC2-11 and REQ-EMMC2-12 written with the shared core's phone stage, salt book and blob builder. REQ-EMMC2-08 now names the phone salt; §C.4 and §C.8.8 point at §C.8.9.** |
 | 60 | 2026-12-21 | **§C.8.10 (new): the patient salt card (the user, 2026-12-20, OI-PRIV-34, decisions 1 and 2): a printed QR code in Base45 carrying an entry per helmet, each sealed under a key the helmet's serial gives; matching without trying salts against the helmet; updates, custody, consent, a lost card, and one salt per patient not adopted, the fast tag accepted, and the card as UHDR outside a sealed store in the patient's custody, each the user's ruling of 2026-12-20 (REQ-PRES-09). REQ-EMMC2-13 to REQ-EMMC2-15 written; MAX_ENTRIES PROVISIONAL (UC-418). §C.8 and §C.8.9 point the C2 second-tablet consequence at the card.** |
 | 61 | 2026-12-22 | **§C.2: new note. The 256 KiB hub stage was sized from the i.MX RT1062's free DTCM, and that part is replaced; no figure changes. The work area does not fit in the STM32N657's DTCM at its 128 KiB reset size; where it goes, and whether the figure rises, is `OI-FWHUB-61`.** |
+| 62 | 2026-12-23 | **§A.3: the warranty token's random source is the STM32N657's. A note says what was lost with the i.MX RT1062's raw samples, what replaces it, and what is still open (`OI-RESET-06`).** |
 
 Open items created by this document:
 
