@@ -28,6 +28,7 @@
 #include "np_module_registry.h"
 #include "np_session_log.h"
 #include "np_cmd_limits.h"
+#include "../../common/include/np_shared_constants.h"   /* NP_EEG_SAMPLE_RATE_HZ */
 #include <string.h>
 
 #include "np_sw02_platform_hal.h"
@@ -43,11 +44,19 @@
 #define ADS_LOFF_STATN  0x13U
 #define ADS_GPIO     0x14U
 
-/* CONFIG1: DR = 500SPS (0x96), daisy-chain off */
-#define ADS_CONFIG1_500SPS  0x96U
-/* CONFIG2: internal test signal off */
-#define ADS_CONFIG2_INT_REF 0xD0U
-/* CONFIG3: internal reference enabled, bias enabled */
+/* CONFIG1 (TI SBAS499C p. 46): bits 7 and 4:3 fixed at 1 and 10b, daisy-chain mode, clock output off, DR in 2:0.
+ * The part converts at f_MOD / (64 << DR), f_MOD = f_CLK / 2.  DR 5 is 500 SPS at the nominal 2.048 MHz clock
+ * (p. 10).  The reset value, 0x96, is DR 6, 250 SPS: this driver wrote it until 2026-12-23 (REQ-FWEEG-02). */
+#define ADS_FCLK_NOMINAL_HZ 2048000U
+#define ADS_CONFIG1_DR      5U
+#define ADS_CONFIG1_FIXED   0x90U
+#define ADS_CONFIG1_RATE    (ADS_CONFIG1_FIXED | ADS_CONFIG1_DR)
+_Static_assert(ADS_FCLK_NOMINAL_HZ / 2U / (64U << ADS_CONFIG1_DR) == NP_EEG_SAMPLE_RATE_HZ,
+               "CONFIG1 sets a rate other than the one every EEG consumer assumes");
+/* CONFIG2 (p. 47): INT_CAL = 1, the test source is the internal one.  No channel is connected to it. */
+#define ADS_CONFIG2_INT_CAL 0xD0U
+/* CONFIG3 (p. 48): internal reference buffer on.  The bias (DRL) amplifier is OFF: PD_BIAS (bit 2) is 0, and
+ * BIASREF_INT (bit 3) = 0 takes its reference from the pin.  The right value depends on the board (OI-FWHUB-73). */
 #define ADS_CONFIG3_REFBUF  0xE0U
 /* CHnSET: normal input, PGA gain 24 */
 #define ADS_CHNSET_GAIN24   0x60U
@@ -89,8 +98,8 @@ np_hub_status_t np_mod_eeg_init(uint8_t slot)
     s_adaptive_out= 0U;
 
     /* Power-on reset sequence per ADS1299 datasheet. */
-    np_mod_eeg_hal_spi_write_reg(ADS_CONFIG1, ADS_CONFIG1_500SPS);
-    np_mod_eeg_hal_spi_write_reg(ADS_CONFIG2, ADS_CONFIG2_INT_REF);
+    np_mod_eeg_hal_spi_write_reg(ADS_CONFIG1, ADS_CONFIG1_RATE);
+    np_mod_eeg_hal_spi_write_reg(ADS_CONFIG2, ADS_CONFIG2_INT_CAL);
     np_mod_eeg_hal_spi_write_reg(ADS_CONFIG3, ADS_CONFIG3_REFBUF);
 
     /* Configure all channels: normal input, PGA 24× */
