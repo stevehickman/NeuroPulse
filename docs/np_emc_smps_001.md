@@ -266,7 +266,7 @@ Only a linear regulator removes this source, at the cost in heat of §2.5.
 | | Stage 1 | Stage 2 |
 |---|---|---|
 | Processor | ST NUCLEO-N657X0-Q (STM32N657X0, both core supplies by solder bridge; UM3417 pp. 3, 20) | Hub PCB prototype, two assemblies: internal converter, and external core supply |
-| EEG converter | TI ADS1299EEG-FE (SLAU443B) | The ADS1299 bank at the posterior aggregation node |
+| EEG converter | A small test board of our own with the intended filters, once the EEG chip is confirmed (`OI-EEGNET-29`) | The ADS1299 bank at the posterior aggregation node |
 | Radio | None | The hub's radio, once chosen |
 | Answers | Does a harmonic alias when aligned; does light load produce low-frequency noise | `OI-FWHUB-58` (a), question 2 |
 
@@ -286,6 +286,11 @@ A wrong combination can destroy the board.
 6. No person is connected to any part of this set-up. Inputs are shorted or driven from a resistor network.
 
 ### 4.2 Set-up
+
+> **Rev {NP-EMC-SMPS-001 to} ({date}) — Stage 1 no longer relies on TI's evaluation kit.** TI offers its software only for Windows XP and
+> Windows 7, and its motherboard serves only that software. The samples are read by a small program of our own that works with
+> any ADS1299 board (`hardware/bench/ads1299/`, tested against a simulated chip and not yet on hardware). Steps 1 and 2 of §4.4 need no
+> EEG converter, so they can run as soon as the two Nucleo boards arrive. What to buy: `PURCHASE-LIST.md` in that folder.
 
 - Feed both assemblies from the same bench supply. Power the ADS1299's analog side from the supply under test in Stage 2, and
   in Stage 1 run it **both** from its own linear supply and from the shared one, which separates the supply path from the
@@ -393,7 +398,7 @@ Sent to ST's community forum on 2026-12-23. No answer had been read when this wa
 | **`OI-EMCSMPS-02`** | **Set the converter's share of the 5 µVpp EEG artifact budget.** `SH2-DRC-16` limits the total, and `NP-EMC-CAV-001` §5.1 allocates 1.0 µVpp of it to radio-frequency pickup. Nothing allocates a share to the core converter, the 1.8 V supply or the 24 V boost. Without one, row 6 of §4.6 has no pass figure | EMC, with Electrical |
 | **`OI-EMCSMPS-03`** | **Design the ADS1299's input and analog-supply filters for multiples of 1.024 MHz** (§3.2), and choose its clock source. The clock choice alone cannot avoid the alias while the converter's frequency tolerance is unknown | Electrical |
 | **`OI-EMCSMPS-04`** | **Find out whether ST's boot ROM ever sets `VSWRST`** (§2.6), which would drop the core voltage while the converter feeds the core. *The other half, keeping it out of our firmware, is done (2026-12-23): `scripts/check-n657-errata.ts` fails any source line that names it.* | Firmware |
-| **`OI-EMCSMPS-05`** | **Set the radio limits** (row 7 of §4.6) from the chosen radio's datasheet, and run §4: Stage 1 when the boards are bought, Stage 2 on the first hub prototype | Electrical, with EMC |
+| **`OI-EMCSMPS-05`** | **Set the radio limits** (row 7 of §4.6) from the chosen radio's datasheet, and run §4: Stage 1 steps 1 and 2 when the Nucleo boards are bought and the rest when the EEG test board exists, Stage 2 on the first hub prototype | Electrical, with EMC |
 
 `OI-FWHUB-58` (a) stays unconfirmed until `OI-EMCSMPS-01` closes and Stage 2 has been run and judged.
 
