@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 307
+**Revision:** 308
 
 **Date:** 2026-12-23
 
@@ -1091,3 +1091,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 305 | 2026-12-22 | NeurOne Firmware Engineering | **§9.4 SOUP: the STM32N657 device layer, the CMSIS 6 headers and FreeRTOS's `ARM_CM55_NTZ` port are linked into `np_application.elf`; the MCUXpresso, `core_cm7.h` and `ARM_CM7` parts are in no image. §5.2.2: `REQ-SW02-05` cites NP-SW-CI-001 §4.16. No requirement or classification changed.** |
 | 306 | 2026-12-22 | NeurOne Firmware Engineering | **§5.2.2: REQ-SW02-26 added, the main processor's clocks: the target from any starting clock, no limit exceeded on the way, a failed crystal that stops the heartbeat without relying on software, bounded waits, and no clock change before the core supply is declared and matches.** |
 | 307 | 2026-12-23 | NeurOne Firmware Engineering | **§5.2.2: REQ-SW02-27 added, the state in which the bootloader may hand over to the application. REQ-SW02-05 cites NP-SW-CI-001 §4.18; REQ-SW02-06 notes that its FlexRAM sentence is the i.MX RT1062's. §9.4 SOUP: the STM32N657 device header, the CMSIS 6 headers and the RPMB MAC are compiled into the STM32N657 bootloader.** |
+| 308 | 2026-12-23 | NeurOne Firmware Engineering | **§5.2.2: REQ-SW02-28 added, the warm-reset store: used only once a write is proven, kept through a system reset, and never read as "bank A" or "no reset running" after it was cleared. REQ-SW02-24 (d) names the store instead of the i.MX RT1062's register.** |

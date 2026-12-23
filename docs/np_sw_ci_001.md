@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 79
+**Revision:** 80
 
 **Date:** 2026-12-23
 
@@ -2258,9 +2258,9 @@ The i.MX RT1062 sources these replace are in no image. They stay in the tree wit
 
 **Not verified here:** nothing has run on an STM32N657. The UM3234 and RM0486 figures were read by the session that holds those documents, not by the one that wrote this.
 
-### 4.19 Two flags survive a warm reset ({date})
+### 4.19 Two flags survive a warm reset (2026-12-23)
 
-> **Rev {NP-SW-CI-001 to} ({date}) — the OTA trial, the running bank and the factory-reset flag have a store.** The bootloader no longer halts for want of one. It still halts before the eMMC until the core supply is chosen (§4.18.4).
+> **Rev 80 (2026-12-23) — the OTA trial, the running bank and the factory-reset flag have a store.** The bootloader no longer halts for want of one. It still halts before the eMMC until the core supply is chosen (§4.18.4).
 
 | Word | Register | Holds | Written by |
 |---|---|---|---|
@@ -5325,3 +5325,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 77 | 2026-12-22 | NeurOne Software Engineering | **§5.0.2: the `check-id-collisions.ts` row reads "a requirement, risk or FAI item ID across documents". FAI items are numbered `FAI-<GROUP><NN>` (NP-FAI-001 §3), often with no hyphen before the number (`FAI-M01`, `FAI-TC04a`, `FAI-HD01`, `FAI-CV01`), and the gate's ID pattern needed one, so it saw none of the `FAI-M`, `FAI-TC`, `FAI-HD` or `FAI-CV` items: two pull requests that each added `FAI-HD05` passed. It now reads an FAI item in either form, from a table row or from a heading that opens with it and a dash (`### 12.1 FAI-HD01 — …`), and keys it by the ID: a group lives in its owning document and an item restated elsewhere keeps its ID (`FAI-IPX-02` in NP-FAI-001 and NP-QMS-DC-001).** |
 | 78 | 2026-12-22 | NeurOne Firmware Engineering | **§4.17 added: the 600 MHz clock setup from the crystal, how it was checked and what is not known. §4.16.2: the bootloader sets the core supply. OI-SWCI-41 updated: the configuration step is written and has not run on the part.** |
 | 79 | 2026-12-23 | NeurOne Firmware Engineering | **§4.18 added: `np_bootloader` for the STM32N657. Its memory map and size limit, the start-up and hand-over order, three defects found in the old code, what fails closed until it is built, the changed checks and the bench checks. §4.16: which of the application's demands are met.** |
+| 80 | 2026-12-23 | NeurOne Firmware Engineering | **§4.19 added: the store for the two flags that survive a warm reset, why the backup registers, how it is opened, what a cleared store means, and the bench checks. §4.16.4 and §4.18.4: the store is built.** |
