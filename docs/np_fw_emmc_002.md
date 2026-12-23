@@ -4,7 +4,7 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 62
+**Revision:** 63
 
 **Date:** 2026-12-23
 
@@ -598,7 +598,7 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 > no lock, so it is safe only while the factory reset is its one caller in the application; and none of it has run
 > on silicon (`FAI-RESET-01`).
 
-> **Rev {NP-FW-EMMC-002 to} ({date}): the eMMC driver is written for the STM32N657 (`OI-FWHUB-55`, `REQ-SW02-29`).**
+> **Rev 63 (2026-12-23): the eMMC driver is written for the STM32N657 (`OI-FWHUB-55`, `REQ-SW02-29`).**
 > Both images now use `firmware/platform/src/np_emmc_sdmmc.c`. Where this section names `np_emmc.c`,
 > `np_usdhc_clock.h` or USDHC2, it describes the i.MX RT1062's driver, which is deleted. The command sequences and the
 > reset steps have not changed. `np_emmc_init()` fails, so every step that needs the card fails and the reset stays in
@@ -2298,6 +2298,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 60 | 2026-12-21 | **§C.8.10 (new): the patient salt card (the user, 2026-12-20, OI-PRIV-34, decisions 1 and 2): a printed QR code in Base45 carrying an entry per helmet, each sealed under a key the helmet's serial gives; matching without trying salts against the helmet; updates, custody, consent, a lost card, and one salt per patient not adopted, the fast tag accepted, and the card as UHDR outside a sealed store in the patient's custody, each the user's ruling of 2026-12-20 (REQ-PRES-09). REQ-EMMC2-13 to REQ-EMMC2-15 written; MAX_ENTRIES PROVISIONAL (UC-418). §C.8 and §C.8.9 point the C2 second-tablet consequence at the card.** |
 | 61 | 2026-12-22 | **§C.2: new note. The 256 KiB hub stage was sized from the i.MX RT1062's free DTCM, and that part is replaced; no figure changes. The work area does not fit in the STM32N657's DTCM at its 128 KiB reset size; where it goes, and whether the figure rises, is `OI-FWHUB-61`.** |
 | 62 | 2026-12-23 | **§A.3: the warranty token's random source is the STM32N657's. A note says what was lost with the i.MX RT1062's raw samples, what replaces it, and what is still open (`OI-RESET-06`).** |
+| 63 | 2026-12-23 | **§B.3: a callout records that the driver under R-5 to R-7a is now the STM32N657's; no reset step changed.** |
 
 Open items created by this document:
 

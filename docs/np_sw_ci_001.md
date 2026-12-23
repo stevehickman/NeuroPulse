@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 81
+**Revision:** 82
 
 **Date:** 2026-12-23
 
@@ -785,7 +785,7 @@ Both are now visible as traps, which is the purpose of the census. Neither is fi
 Until 2026-12-01 every seam this layer owed was a trap. The factory reset's two R-5 seams,
 `np_factory_reset_hal_erase_group_sectors()` and `np_factory_reset_hal_erase_range()`, and R-7a's
 `np_factory_reset_hal_purge_unmapped()` are now drivers, in `firmware/platform/src/np_platform_emmc.c`.
-They run on the bootloader's eMMC driver, `firmware/bootloader/src/np_emmc.c` (deleted in Rev {NP-SW-CI-001 to}, §4.20), which `np_platform`
+They run on the bootloader's eMMC driver, `firmware/bootloader/src/np_emmc.c` (deleted in Rev 82, §4.20), which `np_platform`
 compiles from its one source with `NP_EMMC_WITHOUT_RPMB` (the [RPMB](GLOSSARY.md#rpmb) binding, and the key, [HMAC](GLOSSARY.md#hmac) and
 entropy seams behind it, are the bootloader's). The driver's sequences are host-tested in
 `np_emmc_proto.h`, `np_emmc_sanitize.h`, `np_emmc_erase_range.h` and `np_usdhc_clock.h`
@@ -2290,7 +2290,7 @@ One driver serves both images (`firmware/bootloader/src/np_warm_store.c`, `REQ-S
 
 ### 4.20 The eMMC driver for the STM32N657 (2026-12-23)
 
-> **Rev {NP-SW-CI-001 to} ({date}) — `np_emmc_sdmmc.c` replaces the stand-in, in both images.** It refuses to start until the board says how the eMMC is connected (`OI-FWHUB-62`), so neither image reads the card yet.
+> **Rev 82 (2026-12-23) — `np_emmc_sdmmc.c` replaces the stand-in, in both images.** It refuses to start until the board says how the eMMC is connected (`OI-FWHUB-62`), so neither image reads the card yet.
 
 The driver is `firmware/platform/src/np_emmc_sdmmc.c`, behind the unchanged `np_emmc.h` and `np_emmc_rpmb.h` (`REQ-SW02-29`). The bootloader and the application compile the same file. The i.MX RT1062's driver, its clock header and that header's test are deleted. The card's own command sequences were kept as they were (`np_emmc_proto.h`, `np_emmc_sanitize.h`, `np_emmc_erase_range.h`).
 
@@ -5412,3 +5412,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 79 | 2026-12-23 | NeurOne Firmware Engineering | **§4.18 added: `np_bootloader` for the STM32N657. Its memory map and size limit, the start-up and hand-over order, three defects found in the old code, what fails closed until it is built, the changed checks and the bench checks. §4.16: which of the application's demands are met.** |
 | 80 | 2026-12-23 | NeurOne Firmware Engineering | **§4.19 added: the store for the two flags that survive a warm reset, why the backup registers, how it is opened, what a cleared store means, and the bench checks. §4.16.4 and §4.18.4: the store is built.** |
 | 81 | 2026-12-23 | NeurOne Firmware Engineering | **§4.16.4 and §4.18.4: the random number driver is written.** |
+| 82 | 2026-12-23 | NeurOne Firmware Engineering | **§4.20 added: the STM32N657 eMMC driver, why the CPU moves the data, what happens after a failure, three defects of the old driver, how it was checked and what only a bench can show. §4.16.4 and §4.18.4: the driver is built and waits for the board.** |

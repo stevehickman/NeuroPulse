@@ -4,9 +4,9 @@
 
 **Document:** NP-DT-001
 
-**Revision:** 18
+**Revision:** 19
 
-**Date:** 2026-12-15
+**Date:** 2026-12-23
 
 **Status:** DRAFT
 
@@ -592,3 +592,4 @@ All changes must update the §10 revision history entry.
 | 16 | 2026-12-12 | NeurOne Software Engineering | **§4.3: DO-SW-08 (firmware/anon/) retired, removed with its tests under NP-FW-ANON-001 OI-ANON-07; DI-PERF-19 and DI-REG-11 no longer trace to it.** |
 | 17 | 2026-12-12 | NeurOne Software Engineering | **§5 DI-SAFE-07: the trace's FMEA entry points at FMEA-M01-06 (`NP-FMEA-001` §3.1, unscored, `OI-FMEA-15`), which analyses a step in tDCS current; it said no FMEA row analysed a ramp. No requirement changed.** |
 | 18 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 19 | 2026-12-23 | NeurOne Firmware Engineering | **DO-SW-01 names the STM32N657 eMMC driver in place of the deleted i.MX RT1062 one.** |
