@@ -791,3 +791,4 @@ Moved verbatim from `docs/np_dhf_001.md` §9 at Rev 156 (`NP-QMS-DC-001` §8.2, 
 | 755 | 2026-12-23 | NeurOne Firmware Engineering | **316 → 317, 88 → 89, 25 → 26: NXP's device layer for the i.MX RT1062 (MCUXpresso SDK 2.16.0) is removed; its SOUP row is retired in place (OI-FWHUB-55).** |
 | 756 | 2026-12-23 | NeurOne Firmware Engineering | **89 → 90: the STM32N657's silicon revision is provisionally X only.** |
 | 757 | 2026-12-23 | NeurOne Firmware Engineering | **317 → 318, 90 → 91: the i.MX RT1062's Cortex-M7 headers and FreeRTOS port are removed from the vendored components. The safety MCU's Class C subset of CMSIS-Core is unchanged (OI-FWHUB-55).** |
+| 758 | 2026-12-23 | NeurOne EMC / Hardware Engineering | **3 → 4: the first stage of the converter noise test no longer relies on TI's evaluation kit; the ADS1299's supply risk is raised as `OI-EEGNET-29`.** |
