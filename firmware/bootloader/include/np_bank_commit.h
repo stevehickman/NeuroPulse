@@ -4,7 +4,7 @@
  *
  * ── Why ─────────────────────────────────────────────────────────────────────
  *
- * The bank to boot was held only in SNVS_LPGPR0, and the headset has no
+ * The bank to boot was held only in the warm-reset store, and the headset has no
  * battery, coin cell or VBAT rail, so that register reads 0 (bank A) after
  * every cable pull (NP-FW-NVRAM-001 §3.4, D-4: "every durability property must
  * be carried in the eMMC record itself"). A unit whose confirmed release was in
