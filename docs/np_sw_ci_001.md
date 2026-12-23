@@ -2391,7 +2391,7 @@ Source: ST ES0620 Rev 5 (August 2026), all of §2.1, §2.2 and §2.5, and the se
 | §2.2.18, p. 10 | A reset through the `NRST` pin may not work and may need a full power cycle (Z and B) | Nothing says yet what drives `NRST`. ST's workaround runs once at start-up | **Open:** the schematic |
 | §2.2.9 to §2.2.13, pp. 8-9 | Secure boot: rollback protection error, a 32-bit limit on the version counter, no fallback to a second image (Z) | Secure boot is not configured yet (`OI-SEC-02`) | **Open:** avoid revision Z |
 | §2.2.17, p. 10 | Two security registers can be written only once per power-on, so provisioning needs a power cycle | A step in the factory procedure | **Open:** Manufacturing |
-| §2.2.20, p. 11 | The I/O compensation cell can distort output edges | ST gives a fixed setting. It matters for the fast eMMC lines. No code sets it | **Open:** the eMMC driver |
+| §2.2.20, p. 11 | The I/O compensation cell can distort output edges | ST gives a fixed setting. It matters for the fast eMMC lines. No code sets it | **Open:** the eMMC driver for the card's supply, the pin map for the others |
 | §2.2.19, p. 11 | The compensation registers of the I/O supplies are reachable only after the supply is marked valid | The order of the step above | **Open:** with it |
 | §2.2.5, p. 7 | The usual ID register does not tell the revisions apart (no workaround on Z; on B, read the boot ROM instead) | Firmware cannot take the revision from `DBGMCU_IDCODE` | Noted |
 | §2.2.4, p. 7 | Standby draws too much current (Z) | NeurOne does not use the chip's Standby (`OI-SEC-06`) | Noted |
