@@ -211,6 +211,13 @@ static void test_a_locked_foreign_configuration_is_removed(void)
     M.cr = NP_RNG_CR_RUNNING ^ NP_RNG_CR_CONFIG1(1U);   /* what a boot ROM might leave */
     CHECK(np_rng_start(&R) == NP_OK && M.cr == NP_RNG_CR_RUNNING && M.rcc_resets == 1U && M.breach == NULL,
           "the peripheral is reset first, so an earlier lock does not hold");
+    for (uint32_t bit = 26U; bit <= 27U; bit++) {
+        power_on();
+        M.enr = 1U; M.htcr = NP_RNG_HTCR_VALUE;
+        M.cr = NP_RNG_CR_RUNNING | (1UL << bit);
+        CHECK(np_rng_start(&R) == NP_OK && M.cr == NP_RNG_CR_RUNNING && M.rcc_resets == 1U,
+              "CONFIG1's top two bits, outside ST's mask, are not taken for ours");
+    }
     power_on();
     M.enr = 1U; M.cr = NP_RNG_CR_RUNNING; M.htcr = NP_RNG_HTCR_VALUE; M.nscr = 0x3FFFEU;
     CHECK(np_rng_start(&R) == NP_OK && M.rcc_resets == 1U && M.nscr == 0x3FFFFU,
@@ -222,7 +229,8 @@ static void test_a_configuration_that_does_not_read_back_is_refused(void)
 {
     static const uint32_t BITS[] = {
         NP_RNG_CR_CED, NP_RNG_CR_ARDIS, NP_RNG_CR_NISTC, NP_RNG_CR_CONFIG3(1U), NP_RNG_CR_CONFIG2(1U),
-        NP_RNG_CR_CLKDIV(1U), NP_RNG_CR_CONFIG1(1U), NP_RNG_CR_RNGEN, NP_RNG_CR_LOCK,
+        NP_RNG_CR_CLKDIV(1U), NP_RNG_CR_CONFIG1(1U), 1UL << 26, 1UL << 27,
+        NP_RNG_CR_RNGEN, NP_RNG_CR_LOCK,
     };
     for (size_t i = 0; i < sizeof(BITS) / sizeof(BITS[0]); i++) {
         power_on();

@@ -108,11 +108,13 @@ typedef enum { NP_RNG_BLOCK_RCC, NP_RNG_BLOCK_RNG } np_rng_block_t;
 #define NP_RNG_HTCR_VALUE    0xAAC7UL
 #define NP_RNG_NSCR_DEFAULT  0x3FFFFUL     /* never written: C asks for the reset value */
 
-/* What CR reads once started. */
+/* What CR reads once started.  CONFIG1 is compared over the manual's eight bits
+ * (27:20, pp. 2299-2300).  ST's header masks six, but Zephyr's device tree for
+ * this part sets bit 27 (0x08F00F00), which needs the wider field. */
 #define NP_RNG_CR_RUNNING    (NP_RNG_CR_CONFIG | NP_RNG_CR_RNGEN | NP_RNG_CR_LOCK)
 #define NP_RNG_CR_FIELDS     (NP_RNG_CR_RNGEN | NP_RNG_CR_IE | NP_RNG_CR_CED | NP_RNG_CR_ARDIS | \
                               NP_RNG_CR_CONFIG3(0xFU) | NP_RNG_CR_NISTC | NP_RNG_CR_CONFIG2(7U) | \
-                              NP_RNG_CR_CLKDIV(0xFU) | NP_RNG_CR_CONFIG1(0x3FU) | \
+                              NP_RNG_CR_CLKDIV(0xFU) | NP_RNG_CR_CONFIG1(0xFFU) | \
                               NP_RNG_CR_CONDRST | NP_RNG_CR_LOCK)
 
 #define NP_RNG_BLOCK_WORDS   4U            /* 128 bits per block (p. 2291) */
