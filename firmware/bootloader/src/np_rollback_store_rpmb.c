@@ -52,8 +52,8 @@ static np_status_t with_rpmb(rpmb_op_t op, void *arg)
     return (ret == NP_OK) ? NP_OK : NP_ERR_ROLLBACK_STORE;
 }
 
-/* The transport's frame buffers are wiped after every frame (np_emmc.c) and
- * the frames themselves carry MACs and nonces, not the key; the key copy is
+/* The transport keeps no copy of a frame (np_emmc_sdmmc.c), and the frames
+ * themselves carry MACs and nonces, not the key; the key copy is
  * the one buffer that matters. Wiped again here so the hand-over does not
  * depend on every path through with_rpmb() having run to its end. */
 #ifdef NP_ROLLBACK_STORE_HOST_TEST

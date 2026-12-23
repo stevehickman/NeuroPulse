@@ -1,5 +1,5 @@
 /*
- * NeurOne Bootloader — eMMC Interface (USDHC2)
+ * NeurOne Bootloader — eMMC Interface
  * Document: NP-FW-EMMC-001 Rev 1 §3, §8
  */
 
@@ -10,7 +10,8 @@
 
 /* ── Public API ───────────────────────────────────────────────────────────── */
 
-/* Initialize USDHC2 peripheral and enumerate the eMMC device.                */
+/* Start the controller and identify the eMMC.  Fails until the board declares */
+/* its connection (np_board_emmc.h).  A second call does nothing.             */
 /* Must be called once at boot before any read/write operations.              */
 np_status_t np_emmc_init(void);
 
@@ -18,7 +19,8 @@ np_status_t np_emmc_init(void);
 /*   part = NP_EMMC_BOOT_PART_1 | NP_EMMC_BOOT_PART_2 | NP_EMMC_USER_AREA   */
 np_status_t np_emmc_switch_partition(uint8_t part);
 
-/* Read `count` 512-byte sectors from `lba` into `buf`.                       */
+/* Read `count` 512-byte sectors from `lba` into `buf`.  On any error the      */
+/* whole buffer is cleared.                                                   */
 np_status_t np_emmc_read(uint32_t lba, void *buf, uint32_t count);
 
 /* Write `count` 512-byte sectors from `buf` to `lba`.                       */
@@ -47,6 +49,15 @@ np_status_t np_emmc_zero(uint32_t lba, uint32_t count);
 /* Read the 512-byte EXT_CSD register (CMD8) into ext_csd.  Fails with      */
 /* NP_ERR_EMMC_INIT before np_emmc_init() has succeeded.                     */
 np_status_t np_emmc_read_ext_csd(uint8_t *ext_csd);
+
+/* The card's 16-byte CID as identification read it (CMD2); no command is     */
+/* sent.  Most significant byte first: cid[0] is the manufacturer ID,         */
+/* CID[127:120], and cid[15] the CRC byte, CID[7:0].  The RPMB key is derived */
+/* from it, so a blank CID (all zeros or all ones), or one whose own CRC does */
+/* not match, is refused (NP_ERR_EMMC_READ).  NP_ERR_EMMC_INIT before          */
+/* np_emmc_init() has succeeded.                                              */
+/* On any error the buffer is cleared.                                        */
+np_status_t np_emmc_read_cid(uint8_t cid[16]);
 
 /* Return LBA start of the requested bank in the user area.                   */
 static inline uint32_t np_emmc_bank_lba(np_bank_t bank) {
