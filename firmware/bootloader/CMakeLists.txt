@@ -68,9 +68,8 @@ set(BOOTLOADER_SOURCES
     ../platform/src/np_trng_n657.c  # the random number driver (REQ-SW02-20)
     src/np_entropy_trng.c         # the RPMB nonce from it (OI-SW02-03)
     # Stand-ins that refuse, one for each driver not written for this part
-    # (NP-SW-CI-001 §4.18.4).  The i.MX RT1062 sources they replace (np_dfu.c,
-    # with np_flexram.c) are in no image, and are kept for their host tests until
-    # the port removes them.
+    # (NP-SW-CI-001 §4.18.4).  The i.MX RT1062's np_dfu.c is in no image and
+    # stays until USB recovery is written for this part (OI-FWHUB-59).
     src/np_dfu_unbuilt.c
     src/np_rpmb_key_n6.c          # the RPMB key: which key, when, what is refused (REQ-RPMBK-09, -10)
     src/np_rpmb_key_saes.c        # its registers, np_rpmb_key_get() and the seal (REQ-RPMBK-12)
@@ -284,25 +283,6 @@ if(NP_BUILD_TESTS)
     # limit it checks the predicate against is the one that actually ships.  The
     # path is passed in rather than discovered at runtime, because ctest runs the
     # binary from the build tree.
-    # ── FlexRAM partition encoding (NP-SW-CI-001 §4.10, OI-SWCI-39) ─────────
-    # NP_FLEXRAM_HOST_TEST drops np_flexram_apply_partition(), which is three
-    # stores to absolute peripheral addresses and means nothing on a host.  As
-    # with np_app_image.c above, it is deliberately NOT replaced with a host
-    # stand-in: a fake register file would let this suite pass while the real
-    # register layout was wrong, which is the one thing it exists to catch.
-    # What IS host-checkable — the GPR17 bank-config packing and the GPR14
-    # window size codes — is pure arithmetic and is where a silent error would
-    # actually live.
-    add_executable(np_bootloader_flexram_tests
-        tests/np_bootloader_flexram_tests.c
-        src/np_flexram.c
-    )
-    target_include_directories(np_bootloader_flexram_tests PRIVATE include)
-    target_compile_options(np_bootloader_flexram_tests PRIVATE
-        -std=c11 -Wall -Wextra -O0 -g)
-    target_compile_definitions(np_bootloader_flexram_tests PRIVATE
-        NP_FLEXRAM_HOST_TEST)
-
     # OI-UINT16-01: the DFU download length bound and the dTD token, both pure (np_dfu_block.h).
     add_executable(np_bootloader_dfu_block_tests tests/np_bootloader_dfu_block_tests.c)
     target_include_directories(np_bootloader_dfu_block_tests PRIVATE include)

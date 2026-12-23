@@ -19,8 +19,6 @@ name: Firmware Cross-Compile (ARM)
 #                              memset, NP-SW-CI-001 §4.2 — see the note below)
 #                            → np_bootloader_app_image_tests (OCRAM staging
 #                              limit + linker-script agreement, §4.3)
-#                            → np_bootloader_flexram_tests (FlexRAM bank-config
-#                              and TCM window encodings, §4.10)
 #   firmware/crypto          → np_crypto_tests   (SHA-256/512, CRC-32, Ed25519)
 #   firmware/edf             → np_edf_tests      (EDF+ privacy header)
 #   firmware/factory_reset   → np_factory_reset_tests (device reset)
@@ -82,15 +80,11 @@ name: Firmware Cross-Compile (ARM)
 # copy on each PR; build-all.yml diffs it against a real `ctest -N` weekly.
 #
 # ── Partial host-test coverage, and why it is partial ─────────────────────────
-# firmware/bootloader has THREE host test targets: np_bootloader_mem_tests
+# firmware/bootloader's first host test targets were np_bootloader_mem_tests
 # (phase 1, covering src/np_mem.c — the freestanding memcpy/memset the
-# bootloader must supply for itself under -nostdlib), np_bootloader_app_image_tests
+# bootloader must supply for itself under -nostdlib) and np_bootloader_app_image_tests
 # (phase 2, covering src/np_app_image.c — the OCRAM staging ceiling, checked
-# against the reservation parsed out of the linker script itself) and
-# np_bootloader_flexram_tests (phase 9, covering the pure half of
-# src/np_flexram.c — the GPR17 bank-config packing and the GPR14 TCM window
-# codes; the register stores themselves are compiled out on a host, for the
-# same reason np_app_image.c's linker-symbol readers are).  The remaining
+# against the reservation parsed out of the linker script itself).  The remaining
 # bootloader sources stay cross-compile-only on
 # purpose: they are device firmware (eMMC transport, USB DFU, vector-table
 # handoff) with no host-executable surface, so a host job could not run them
@@ -280,7 +274,8 @@ env:
   # 89 → 90: np_bootloader_rpmb_key_tests (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-09, REQ-RPMBK-10).
   # 90 → 90: np_emmc_sdmmc_tests replaces np_bootloader_usdhc_clock_tests (OI-FWHUB-55, REQ-SW02-29).
   # 90 → 89: np_bootloader_dcp_tests removed with the i.MX RT1062's key driver (OI-PRIV-117).
-  NP_CLASS_B_TEST_COUNT: '89'
+  # 89 → 88: np_bootloader_flexram_tests removed with the i.MX RT1062's memory partition (OI-FWHUB-55).
+  NP_CLASS_B_TEST_COUNT: '88'
 
 # Cancel superseded runs when new commits land on the same PR. Only pull_request
 # runs are cancelled: a run on the default branch is never cancelled by a later merge.
@@ -824,7 +819,7 @@ jobs:
           bytes=$(wc -c < "$bin" | tr -d ' ')
           want "np_bootloader.bin modulo 32" "$(( bytes % 32 ))" 0
 
-          if grep -E 'np_bootloader\.dir/src/(np_dfu|np_flexram)\.c\.obj' "$map"; then
+          if grep -E 'np_bootloader\.dir/src/np_dfu\.c\.obj' "$map"; then
             echo "::error::a source written for the i.MX RT1062's registers is in the STM32N657 bootloader."
             exit 1
           fi

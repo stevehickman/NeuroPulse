@@ -697,13 +697,6 @@ if(NP_BUILD_TESTS)
         COMMAND np_bootloader_app_image_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
-    # NP-SW-CI-001 phase 9, OI-SWCI-39.  The FlexRAM bank-config and TCM window
-    # encodings — the half of np_flexram.c that can be wrong without silicon.
-    # Moves the Class B count 24 → 25 and the repo total 31 → 32.
-    add_test(NAME np_bootloader_flexram_tests
-        COMMAND np_bootloader_flexram_tests
-        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
-
     # OI-UINT16-01.  The DFU download length bound and the dTD token (np_dfu_block.h).
     # Moves the Class B count 63 -> 64 and the repo total 74 -> 75.
     add_test(NAME np_bootloader_dfu_block_tests

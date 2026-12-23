@@ -52,7 +52,6 @@ np_bootloader_erase_range_tests 70
 np_bootloader_emmc_proto_tests 228
 np_emmc_sdmmc_tests 1092  # measured 1112 with the local gcc 13 on 2026-12-23; 20 below until the CI runner measures it
 np_bootloader_trng_tests 286  # raised from 260 (OI-FWHUB-55, REQ-SW02-20): measured 291 with the local gcc 13 on 2026-12-23, 5 below until the CI runner measures it
-np_bootloader_flexram_tests 84
 np_bootloader_mem_tests 139
 np_bootloader_rollback_tests 2082  # lowered from 2089 (OI-PRIV-117): the check on the failing key stub went with the stub; its cases are in np_bootloader_rpmb_key_tests. Measured 2087 with the local gcc 13 on 2026-12-23
 np_bootloader_ota_app_tests 1088
