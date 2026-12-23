@@ -4,7 +4,7 @@
 
 **Document:** NP-EMC-SMPS-001
 
-**Revision:** 1
+**Revision:** 2
 
 **Date:** 2026-12-23
 
@@ -147,7 +147,8 @@ is the cooler choice at both ends, but its loss at the hot extreme is not neglig
 ES0620 §2.2.15 (p. 9): with the internal converter in Run mode, a software reset of the backup domain (`VSWRST` in
 `RCC_BDCR`) makes the core voltage drop, and it does not recover when the reset is released. ST gives **no workaround**,
 and the table on p. 2 lists it for silicon revisions Z, B and X. NeurOne's firmware does not use `VSWRST` today (searched
-2026-12-23, vendor headers excluded). It must stay that way while the converter feeds the core (`OI-EMCSMPS-04`).
+2026-12-23, vendor headers excluded). A CI gate now holds that (`scripts/check-n657-errata.ts`,
+NP-SW-CI-001 §4.22). Whether ST's boot ROM ever sets it is open (`OI-EMCSMPS-04`).
 
 ### 2.7 What stays open until there is a schematic and a layout
 
@@ -388,7 +389,7 @@ agrees to its use (§5), and then an external linear regulator.
 | **`OI-EMCSMPS-01`** | **Select the coil and capacitors** against §2.4 from their makers' datasheets, and design the 1.8 V supply that feeds the converter. Send ST the questions of §5 | Electrical |
 | **`OI-EMCSMPS-02`** | **Set the converter's share of the 5 µVpp EEG artifact budget.** `SH2-DRC-16` limits the total, and `NP-EMC-CAV-001` §5.1 allocates 1.0 µVpp of it to radio-frequency pickup. Nothing allocates a share to the core converter, the 1.8 V supply or the 24 V boost. Without one, row 6 of §4.6 has no pass figure | EMC, with Electrical |
 | **`OI-EMCSMPS-03`** | **Design the ADS1299's input and analog-supply filters for multiples of 1.024 MHz** (§3.2), and choose its clock source. The clock choice alone cannot avoid the alias while the converter's frequency tolerance is unknown | Electrical |
-| **`OI-EMCSMPS-04`** | **Keep `VSWRST` out of the firmware while the converter feeds the core** (§2.6), by a check in the build, and find out whether ST's boot ROM ever sets it | Firmware |
+| **`OI-EMCSMPS-04`** | **Find out whether ST's boot ROM ever sets `VSWRST`** (§2.6), which would drop the core voltage while the converter feeds the core. *The other half, keeping it out of our firmware, is done (2026-12-23): `scripts/check-n657-errata.ts` fails any source line that names it.* | Firmware |
 | **`OI-EMCSMPS-05`** | **Set the radio limits** (row 7 of §4.6) from the chosen radio's datasheet, and run §4: Stage 1 when the boards are bought, Stage 2 on the first hub prototype | Electrical, with EMC |
 
 `OI-FWHUB-58` (a) stays unconfirmed until `OI-EMCSMPS-01` closes and Stage 2 has been run and judged.
@@ -400,3 +401,4 @@ agrees to its use (§5), and then an external linear regulator.
 | Rev | Date | Author | Change |
 |-----|------|--------|--------|
 | 1 | 2026-12-23 | NeurOne EMC / Hardware Engineering | **Initial issue, for `OI-FWHUB-58` (a).** Checks ST's reference coil and capacitors on paper at 1,051 mA, ST's maximum with the internal converter, and gives selection criteria. Analyses the converter's noise against the EEG converter and the radios. Specifies the bench test. **Contains no measured data.** |
+| 2 | 2026-12-23 | NeurOne EMC / Hardware Engineering | **§2.6 and `OI-EMCSMPS-04`: a CI gate keeps `VSWRST` out of the firmware (NP-SW-CI-001 §4.22). What stays open is whether ST's boot ROM sets it.** |

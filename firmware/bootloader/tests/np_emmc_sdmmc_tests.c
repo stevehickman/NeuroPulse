@@ -63,11 +63,12 @@ typedef enum {
 static struct {
     uint32_t rcc[0x1300U / 4U];
     uint32_t pwr[0x40U / 4U];
+    uint32_t syscfg[0x80U / 4U];
     uint32_t gpio[17][0x30U / 4U];
     uint32_t sd[0x84U / 4U];
     uint32_t ahb_hz;            /* what the AHB clock really is */
     uint32_t accesses;          /* to any register */
-    uint32_t dma_stuck, reset_stuck, clock_stuck, io_never_ready;
+    uint32_t dma_stuck, reset_stuck, clock_stuck;
     const char *breach;
 
     /* the controller */
@@ -338,6 +339,7 @@ void np_host_wr(uint32_t addr, uint32_t v)
             break;
         case NP_RCC_AHB5RSTCR: M.rcc[NP_RCC_AHB5RSTR / 4U] &= ~v; break;
         case NP_RCC_AHB5ENSR:  if (!M.clock_stuck) M.rcc[NP_RCC_AHB5ENR / 4U] |= v; break;
+        case NP_RCC_APB4ENSR2: M.rcc[NP_RCC_APB4ENR2 / 4U] |= v; break;
         case NP_RCC_AHB4ENSR:  M.rcc[NP_RCC_AHB4ENR / 4U] |= v; break;
         case NP_RCC_CCIPR8:
             if ((M.rcc[NP_RCC_AHB5RSTR / 4U] & sd_bit()) == 0U) breach("the clock source changed under a running controller");
@@ -350,8 +352,22 @@ void np_host_wr(uint32_t addr, uint32_t v)
         uint32_t *r = reg32(M.pwr, addr - NP_N6_PWR);
         if ((M.rcc[NP_RCC_AHB4ENR / 4U] & NP_RCC_PWR_BIT) == 0U) breach("PWR used with no clock");
         if ((v & 0x07000000U) != 0U) breach("the 1.8 V range set: this damages the part");
-        if ((v & 0x300U & ~((*r >> 8) & 0x300U)) != 0U) breach("a supply declared valid before it is ready");
-        *r = v | (M.io_never_ready ? 0U : (v & 3U) << 16);
+        /* The ready flags (bits 16 and 17) never set, whatever is asked: the part's
+         * monitoring of these supplies does not work (ES0620 Rev 5, §2.2.29, p. 14). */
+        *r = v & ~0x30000U;
+        return;
+    }
+    if (addr >= NP_N6_SYSCFG && addr < NP_N6_SYSCFG + sizeof M.syscfg) {
+        if ((M.rcc[NP_RCC_APB4ENR2 / 4U] & NP_RCC_SYSCFG_BIT) == 0U) breach("SYSCFG used with no clock");
+        /* A compensation register takes a write only once its supply is declared valid
+         * (ES0620 Rev 5, §2.2.19, p. 11). */
+        const uint32_t off = addr - NP_N6_SYSCFG;
+        const bool taken = off == NP_SYSCFG_VDDCCCR ||
+            (off == NP_SYSCFG_VDDIO4CCCR && (M.pwr[NP_PWR_SVMCR1 / 4U] & NP_PWR_VDDIO4SV) != 0U) ||
+            (off == NP_SYSCFG_VDDIO5CCCR && (M.pwr[NP_PWR_SVMCR2 / 4U] & NP_PWR_VDDIO5SV) != 0U) ||
+            (off == NP_SYSCFG_VDDIO2CCCR && (M.pwr[NP_PWR_SVMCR3 / 4U] & NP_PWR_VDDIO2SV) != 0U) ||
+            (off == NP_SYSCFG_VDDIO3CCCR && (M.pwr[NP_PWR_SVMCR3 / 4U] & NP_PWR_VDDIO3SV) != 0U);
+        if (taken) *reg32(M.syscfg, off) = v;
         return;
     }
     if (addr >= NP_N6_GPIOA && addr < NP_N6_GPIOA + 17U * 0x400U) {
@@ -421,6 +437,7 @@ static void set_pins(np_emmc_io_supply_t s)
         [NP_EMMC_IO_VDDIO5] = "C0C2C3C4C5E4" };
     memset(np_host_board.pins, 0, sizeof np_host_board.pins);
     np_host_board.io_supply = s;
+    np_host_board.io_supply_up_first = s != NP_EMMC_IO_VDD;
     np_host_board.width     = (s == NP_EMMC_IO_VDDIO5) ? 4U : 8U;
     for (unsigned i = 0U; i < strlen(PINS[s]) / 2U; i++)
         /* ':', ';' and '<' follow '9': pins 10, 11 and 12 */
@@ -491,7 +508,8 @@ static void test_nothing_is_touched_until_the_board_is_declared(void)
 static void test_an_incomplete_board_is_refused(void)
 {
     static const char *const WHAT[] = { "no controller", "no supply", "no width", "a width of 2", "a missing data pin",
-        "no port of that name", "pin 16", "function 16", "one pin used twice", "no such pull", "no such speed" };
+        "no port of that name", "pin 16", "function 16", "one pin used twice", "no such pull", "no such speed",
+        "a supply the board does not promise is up" };
     for (unsigned i = 0U; i < sizeof WHAT / sizeof WHAT[0]; i++) {
         power_on();
         np_board_emmc_t *b = &np_host_board;
@@ -506,7 +524,8 @@ static void test_an_incomplete_board_is_refused(void)
         case 7: b->pins[0].af = 16U; break;
         case 8: b->pins[1] = b->pins[0]; break;
         case 9: b->pins[2].pull = 2U; break;
-        default: b->pins[2].speed = 4U; break;
+        case 10: b->pins[2].speed = 4U; break;
+        default: b->io_supply_up_first = false; break;
         }
         CHECK(np_emmc_init() == NP_ERR_EMMC_INIT && M.accesses == 0U, WHAT[i]);
     }
@@ -569,17 +588,23 @@ static void test_start_up(void)
           M.gpio[2][0] == 0x02AAA008U, "port C's eight pins are the alternate function");
     CHECK(M.gpio[7][NP_GPIO_AFR0 / 4U] == 0x00000B00U && M.gpio[7][NP_GPIO_AFR0 / 4U + 1U] == 0xB0U &&
           M.gpio[7][0] == 0x80020U, "port H's two too");
-    CHECK(M.pwr[NP_PWR_SVMCR1 / 4U] == 0x10101U, "the pins' supply is declared valid");
+    CHECK(M.pwr[NP_PWR_SVMCR1 / 4U] == NP_PWR_VDDIO4SV, "the pins' supply is declared valid");
     uint32_t n = M.commands;
     CHECK(np_emmc_init() == NP_OK && M.commands == n, "a second call does nothing");
 
-    static const struct { np_emmc_io_supply_t s; uint32_t reg, bit; } SUP[] = {
-        { NP_EMMC_IO_VDD, NP_PWR_SVMCR1, 0U }, { NP_EMMC_IO_VDDIO2, NP_PWR_SVMCR3, 0x10101U },
-        { NP_EMMC_IO_VDDIO3, NP_PWR_SVMCR3, 0x20202U }, { NP_EMMC_IO_VDDIO5, NP_PWR_SVMCR2, 0x10101U } };
-    for (unsigned i = 0U; i < 4U; i++) {
+    static const struct { np_emmc_io_supply_t s; uint32_t reg, bit, cccr; } SUP[] = {
+        { NP_EMMC_IO_VDD, NP_PWR_SVMCR3, 0U, NP_SYSCFG_VDDCCCR },
+        { NP_EMMC_IO_VDDIO2, NP_PWR_SVMCR3, 0x100U, NP_SYSCFG_VDDIO2CCCR },
+        { NP_EMMC_IO_VDDIO3, NP_PWR_SVMCR3, 0x200U, NP_SYSCFG_VDDIO3CCCR },
+        { NP_EMMC_IO_VDDIO4, NP_PWR_SVMCR1, 0x100U, NP_SYSCFG_VDDIO4CCCR },
+        { NP_EMMC_IO_VDDIO5, NP_PWR_SVMCR2, 0x100U, NP_SYSCFG_VDDIO5CCCR } };
+    for (unsigned i = 0U; i < 5U; i++) {
         power_on();
         set_pins(SUP[i].s);
         CHECK(np_emmc_init() == NP_OK && M.breach == NULL && M.pwr[SUP[i].reg / 4U] == SUP[i].bit, "each supply sets its own bit");
+        for (uint32_t off = 0U; off < sizeof M.syscfg; off += 4U) {
+            CHECK(M.syscfg[off / 4U] == ((off == SUP[i].cccr) ? 0x287U : 0U), "and ST's fixed compensation, for that supply only");
+        }
     }
 }
 
@@ -603,9 +628,6 @@ static void test_start_up_fails_closed(void)
     CHECK(np_emmc_init() == NP_ERR_EMMC_INIT && M.commands == 0U, "a reset that does not take");
     power_on(); M.clock_stuck = 1U;
     CHECK(np_emmc_init() == NP_ERR_EMMC_INIT && M.commands == 0U, "a clock gate that does not open");
-    power_on(); M.io_never_ready = 1U;
-    CHECK(np_emmc_init() == NP_ERR_EMMC_INIT && M.commands == 0U && M.waited_ms == 100U && M.breach == NULL,
-          "a pin supply that never becomes ready, within a bound");
     static const struct { np_emmc_io_supply_t s; uint32_t reg, bit; } LOW[] = {
         { NP_EMMC_IO_VDD, NP_PWR_SVMCR3, 1U << 24 },
         { NP_EMMC_IO_VDDIO2, NP_PWR_SVMCR3, 1U << 25 }, { NP_EMMC_IO_VDDIO3, NP_PWR_SVMCR3, 1U << 26 },

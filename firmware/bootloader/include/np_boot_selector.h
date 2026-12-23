@@ -54,7 +54,9 @@ uint8_t     np_boot_selector_get_attempts(void);
 
 /* Increment the OTA boot-attempt counter. Called by bootloader on each       */
 /* boot of an OTA candidate that has not yet been confirmed by the app.       */
-void        np_boot_selector_inc_attempts(void);
+/* True only if the store then reads back the new count with the trial still   */
+/* pending (REQ-SW02-28 (e)); on false the candidate must not run.             */
+bool        np_boot_selector_inc_attempts(void);
 
 /* Reset the attempt counter and OTA_PENDING flag.                            */
 /* Called after rollback decision is made.                                    */

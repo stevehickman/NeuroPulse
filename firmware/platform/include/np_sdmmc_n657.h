@@ -32,18 +32,17 @@
 #define NP_RCC_SDMMC1SEL     (3UL << 0) /* 0: the AHB clock, RM0486 p. 540 */
 #define NP_RCC_SDMMC2SEL     (3UL << 4)
 
-/* PWR: each separate I/O supply has a monitor bit (VMEN), and at fixed distances from
- * it "ready" (RDY) and "software declares it valid" (SV).  RM0486 pp. 384, 395-399. */
+/* PWR: "software declares this I/O supply valid" (SV), RM0486 pp. 367-368 and
+ * 395-399.  The monitor and ready bits beside them are not used: on this part they do not work (ST ES0620
+ * Rev 5, §2.2.29, p. 14). */
 #define NP_RCC_PWR_BIT       (1UL << 18)    /* AHB4ENR */
 #define NP_PWR_SVMCR1        0x0034U
 #define NP_PWR_SVMCR2        0x0038U
 #define NP_PWR_SVMCR3        0x003CU
-#define NP_PWR_VDDIO4VMEN    (1UL << 0)     /* SVMCR1 */
-#define NP_PWR_VDDIO5VMEN    (1UL << 0)     /* SVMCR2 */
-#define NP_PWR_VDDIO2VMEN    (1UL << 0)     /* SVMCR3 */
-#define NP_PWR_VDDIO3VMEN    (1UL << 1)     /* SVMCR3 */
-#define NP_PWR_SV_SHIFT      8U
-#define NP_PWR_RDY_SHIFT     16U
+#define NP_PWR_VDDIO4SV      (1UL << 8)     /* SVMCR1 */
+#define NP_PWR_VDDIO5SV      (1UL << 8)     /* SVMCR2 */
+#define NP_PWR_VDDIO2SV      (1UL << 8)     /* SVMCR3 */
+#define NP_PWR_VDDIO3SV      (1UL << 9)     /* SVMCR3 */
 /* The 1.8 V range.  NEVER SET IT: with 3.3 V on the pins it damages the part (pp. 395,
  * 397). */
 #define NP_PWR_VDDIO4VRSEL   (1UL << 24)
@@ -51,6 +50,20 @@
 #define NP_PWR_VDDIO2VRSEL   (1UL << 25)
 #define NP_PWR_VDDIO3VRSEL   (1UL << 26)
 #define NP_PWR_VDDIOVRSEL    (1UL << 24)    /* SVMCR3: the pins on VDD */
+
+/* SYSCFG: the output compensation of each supply's pins.  The reset value and the
+ * automatic mode can put a clock's duty cycle out of specification, and ST gives this
+ * fixed code instead (ES0620 Rev 5, §2.2.20, p. 11). */
+#define NP_N6_SYSCFG         0x56008000UL
+#define NP_RCC_APB4ENR2      0x0278U
+#define NP_RCC_APB4ENSR2     0x0A78U
+#define NP_RCC_SYSCFG_BIT    (1UL << 0)
+#define NP_SYSCFG_VDDIO4CCCR 0x44U
+#define NP_SYSCFG_VDDIO5CCCR 0x4CU
+#define NP_SYSCFG_VDDIO2CCCR 0x54U
+#define NP_SYSCFG_VDDIO3CCCR 0x5CU
+#define NP_SYSCFG_VDDCCCR    0x64U
+#define NP_SYSCFG_CCCR_FIXED 0x287UL
 
 /* GPIO */
 #define NP_GPIO_MODER        0x00U
