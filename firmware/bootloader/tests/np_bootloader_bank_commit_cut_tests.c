@@ -655,6 +655,22 @@ static void test_an_attempt_the_store_does_not_count_runs_no_trial(void)
     CHECK(marker_bank() == (int)NP_BANK_A && g_floor == 3U, "nothing is committed or raised");
 }
 
+/* @verifies REQ-SW02-28#e */
+static void test_an_uncounted_attempt_with_no_other_signed_bank_takes_the_last_resort(void)
+{
+    /* The exception, deliberate: A's header destroyed, so the only signed bank
+     * is the staged candidate B, and the normal boot's last resort boots it. */
+    installed_a(3U);
+    CHECK(app_stage(NP_BANK_B, 4U) == NP_OK, "staged to B");
+    {
+        int i = alloc_sector(np_emmc_bank_lba(NP_BANK_A));
+        memset(g_disk[i].d, 0xFF, NP_EMMC_SECTOR_SIZE);   /* A holds no signed image */
+    }
+    g_count_dropped = 1;
+    CHECK(boot() == (int)NP_BANK_B,
+          "the count does not read back and A holds no signed image: B boots as the last resort, uncounted");
+}
+
 /* @verifies REQ-SW02-24#d */
 static void test_a_fallback_is_for_this_power_up_only(void)
 {
@@ -1111,6 +1127,7 @@ int main(void)
     test_a_confirmation_below_the_floor_commits_nothing();
     test_trial_and_rollback();
     test_an_attempt_the_store_does_not_count_runs_no_trial();
+    test_an_uncounted_attempt_with_no_other_signed_bank_takes_the_last_resort();
     test_a_fallback_is_for_this_power_up_only();
     test_a_forged_or_lost_marker_does_not_boot_below_the_floor();
     test_only_a_bank_below_the_floor_boots_and_is_reported();
