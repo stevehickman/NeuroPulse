@@ -198,8 +198,8 @@ extern "C" {
  * in-progress flag.  It was the RT1062's SNVS_LPGPR1, written by address, and that
  * address belongs to another peripheral on the STM32N657.  The eMMC and TRNG seams
  * keep their definitions (np_platform_emmc.c, np_platform_trng.c).  Under the
- * eMMC ones np_emmc_sdmmc.c refuses until the board is declared; the TRNG ones have their driver
- * (np_trng_n657.c).  They are not traps, so this count does not include them.
+ * eMMC ones np_emmc_sdmmc.c refuses until the board is declared; the TRNG ones have
+ * their driver (np_trng_n657.c).  They are not traps, so this count does not include them.
  *
  * 122 → 121 on 2026-12-22 (NP-SW-CI-001 §4.17, REQ-SW02-26):
  * np_platform_clock_init() is driven (np_platform_clock.c).
