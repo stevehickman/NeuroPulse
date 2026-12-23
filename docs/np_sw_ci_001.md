@@ -2105,7 +2105,7 @@ OI-SWCI-05 asked whether `firmware/hrv_biofeedback` warranted host tests. It did
 |---|---|---|
 | CPU flags | `-mcpu=cortex-m55 -mthumb -mfloat-abi=hard -mcmse`, written once, in `firmware/cmake/arm-none-eabi.cmake` | Cortex-M7 |
 | Device layer | `firmware/vendor/stm32n6/`, `firmware/vendor/cmsis6_core/` | `firmware/vendor/mcux_sdk/`, removed 2026-12-23 |
-| FreeRTOS port | `ARM_CM55_NTZ`, Secure state only | `ARM_CM7` |
+| FreeRTOS port | `ARM_CM55_NTZ`, Secure state only | `ARM_CM7`, removed {date} |
 | Image, constants and `.bss` | AXISRAM1, `0x34064000`, 624 KiB | OCRAM2, 440 KiB |
 | `.data`, FreeRTOS heap, MSP stack | DTCM, `0x30000000`, 128 KiB | DTCM, 512 KiB |
 | Core clock the image assumes | 600 MHz, not yet set by any code (§4.16.3) | 600 MHz |
@@ -5360,7 +5360,7 @@ check that makes it observable — `firmware/safety_mcu/` is a separate CMake pr
 file and include paths never mention MIMXRT1062 — and with the standing obligation that if the claim
 ever stops holding, the evaluation must exist before that change lands.
 
-**The CMSIS-Core row above now serves two SW items.** `MIMXRT1062.h` includes `core_cm7.h`, so the
+**The CMSIS-Core row above served two SW items until {date}, when its Cortex-M7 headers were removed.** `MIMXRT1062.h` includes `core_cm7.h`, so the
 Cortex-M7 core header and `cachel1_armv7.h` went into the existing `firmware/vendor/cmsis_core/`
 rather than into a second copy under the MCUX directory. The alternative was four byte-identical
 duplicates of the core-agnostic headers, and two copies of one component is worse than one component
