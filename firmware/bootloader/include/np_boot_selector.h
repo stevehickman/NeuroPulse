@@ -15,7 +15,23 @@
 
 #include "np_types.h"
 
+/* On the STM32N657 the store is not chosen yet: np_boot_selector_unbuilt.c is
+ * linked, np_boot_selector_ready() is false and the bootloader halts
+ * (NP-SW-CI-001 §4.18; OI-FWHUB-55). What this header says about SNVS_LPGPR0
+ * is the i.MX RT1062's, and np_boot_selector.c is in no image. */
+
 /* ── Public API ───────────────────────────────────────────────────────────── */
+
+/* False when this build has no store for these flags. The bootloader then     */
+/* halts before it reads a bank: it could not tell the application which bank  */
+/* it runs from, and the application would confirm or overwrite the wrong one. */
+bool        np_boot_selector_ready(void);
+
+/* Factory reset in progress, set by the application at R-3 and lost on a     */
+/* power removal; the durable marker in Config covers that case               */
+/* (NP-FW-NVRAM-001 §3.4.1).                                                  */
+bool        np_boot_selector_reset_in_progress(void);
+void        np_boot_selector_clear_reset_in_progress(void);
 
 /* Read current requested boot bank from SNVS_LPGPR0.                         */
 np_bank_t   np_boot_selector_get_bank(void);

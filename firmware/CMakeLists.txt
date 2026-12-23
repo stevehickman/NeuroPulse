@@ -3,10 +3,8 @@
 #           against this tree, closing OI-DOC-01), NP-FW-EMMC-001 Rev 1,
 #           NP-SW-001 Rev 1
 #
-# Aggregates all main-processor (ST STM32N657) firmware modules, and the
-# bootloader, which is NOT ported yet and is still an i.MX RT1062 image: the two
-# images this project links are for different chips and cannot boot as a pair
-# (NP-SW-CI-001 §4.16).
+# Aggregates all main-processor (ST STM32N657) firmware modules and the
+# bootloader (NP-SW-CI-001 §4.16, §4.18).
 # The STM32G071 safety MCU has its own separate project in firmware/safety_mcu/.
 #
 # ── Build modes ──────────────────────────────────────────────────────────────
@@ -42,7 +40,8 @@
 #                                 struct lfs_config contract, not against the
 #                                 eMMC behind it (OI-LFS-07).
 #   firmware/bootloader/      — dual-bank OTA bootloader, Ed25519, DFU
-#                                 (i.MX RT1062, not ported)
+#                                 (NP-SW-CI-001 §4.18: links, and refuses to
+#                                 boot until its drivers are written)
 #   firmware/hub_control/     — FreeRTOS hub control (module registry, session
 #                                 runner, session log, safety SPI heartbeat)
 #   firmware/pbm/      — 1064nm smart zone module detection + drive
@@ -74,8 +73,8 @@
 #                                 (NP-SW-001 §9.4): device header, SystemInit,
 #                                 GCC startup; vendor/cmsis6_core/ beside it.
 #   firmware/vendor/mcux_sdk/ — the i.MX RT1062's device layer.  In no image
-#                                 since 2026-12-22; kept until the bootloader
-#                                 is ported.
+#                                 since 2026-12-22; removed when the bootloader
+#                                 port ends (OI-FWHUB-55).
 #   firmware/platform/        — the SW-02 platform layer.  A TRAP for every
 #                                 seam the device does not drive yet: it halts,
 #                                 which stops the SPI heartbeat, which makes

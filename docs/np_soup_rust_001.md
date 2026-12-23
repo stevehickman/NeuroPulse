@@ -83,7 +83,8 @@ core's factory model (`rpmb_provision.rs`), because [the principal](GLOSSARY.md#
 2026-12-10 (`OI-SW02-01`, `CLAUDE.md` §22). It names two crates, both already listed in §2 and §5 at the same versions,
 so it adds no crate to the tree: **`hmac` 0.12.1 and `sha2` 0.10.9, each with default features off** (no `std`). On
 `thumbv7em-none-eabihf` the tree it links is `hmac`, `sha2`, `digest`, `block-buffer`, `crypto-common`,
-`generic-array`, `typenum`, `subtle` and `cfg-if` (`cargo tree --target thumbv7em-none-eabihf`, 2026-12-10;
+`generic-array`, `typenum`, `subtle` and `cfg-if` (`cargo tree --target thumbv7em-none-eabihf`, 2026-12-10; the
+bootloader builds for the [STM32N657](GLOSSARY.md#stm32n657)'s `thumbv8m.main-none-eabihf` since 2026-12-22, NP-SW-CI-001 §4.18, from the same lock file;
 `cpufeatures` is an x86 and aarch64 dependency only).
 
 **This is the first use of this record's crates on the helmet.** The bootloader ([SW-02](GLOSSARY.md#sw-01-sw-02-sw-03-sw-04), Class B) links the crate as a
@@ -94,7 +95,7 @@ HMAC-SHA-256 vectors (`common/npps-boot/tests/rpmb_mac.rs`), and the bootloader'
 no reachable panic.
 
 **The two accepted findings, read for the bootloader.** §6.1a (`block-buffer` 0.10.4, a buffer reused after a caught
-panic) cannot arise there: on `thumbv7em-none-eabihf` a panic aborts and cannot be caught, and no panic is reachable from
+panic) cannot arise there: on the bare-metal target a panic aborts and cannot be caught, and no panic is reachable from
 the entry. §6.1b (`curve25519-dalek`, AVX-512 only) is not in this crate's tree. Read from the advisories and the crate's
 source; not tested by forcing a panic on the device.
 

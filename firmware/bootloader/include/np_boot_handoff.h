@@ -22,14 +22,14 @@
  *
  * ── Where ───────────────────────────────────────────────────────────────────
  *
- * The last 64 bytes of the bootloader's 64 KiB window of OCRAM2, directly
- * below the application's staging area: 0x2020FFC0. The application is linked
- * into DTCM and the staging area (app_imxrt1062.ld) and never addresses the
- * bootloader's window, so nothing it runs overwrites the block before it reads
- * it. The bootloader linker script reserves the address as a NOLOAD section
- * and asserts it, so the bootloader can neither grow into it nor move it.
- * Why 64 bytes: the record is 24; the rest is spare for a later field, and a
- * 64-byte slot keeps it off the 2 KiB-aligned USB queue heads below it.
+ * The last 64 bytes of the STM32N657's first-stage image space: 0x341FFFC0, in
+ * AXISRAM2. The application is linked into AXISRAM1 and DTCM (app_stm32n657.ld)
+ * and never writes the bootloader's space, so nothing it runs overwrites the
+ * block before it reads it. The bootloader linker script reserves the address as
+ * a NOLOAD section and asserts it, so the bootloader can neither grow into it nor
+ * move it. The hardware erases AXISRAM2 on a system reset (RM0486 Rev 5 Table 34,
+ * p. 291), so a block from an earlier boot is never found there.
+ * Why 64 bytes: the record is 24, and the rest is spare for a later field.
  *
  * ── The record ──────────────────────────────────────────────────────────────
  *

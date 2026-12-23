@@ -697,6 +697,8 @@ jobs:
     # the check to "name (value)"), un-gates the branch SILENTLY: the required
     # context stops matching and nothing reports the mismatch. Change it only
     # together with the ruleset.
+    # The name is out of date for that reason: np_bootloader is built for the
+    # ST STM32N657 (NP-SW-CI-001 §4.18).
     runs-on: ubuntu-latest
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.relevant != 'false' }}
@@ -729,13 +731,13 @@ jobs:
         uses: ./.github/actions/trace-reads
 
       # Rust as well (OI-SW02-01): the RPMB MAC is no_std Rust from
-      # common/npps-boot, built for the Cortex-M7 by the bootloader's CMake.
+      # common/npps-boot, built for the Cortex-M55 by the bootloader's CMake.
       - name: Install ARM GNU toolchain
         uses: ./.github/actions/setup-toolchain
         with:
           arm-gcc: 'true'
           rust: 'true'
-          rust-targets: thumbv7em-none-eabihf
+          rust-targets: thumbv8m.main-none-eabihf
 
       # Pinned rather than `latest` so a toolchain change is a reviewable commit
       # and not an unexplained red build.  Must satisfy the
@@ -750,26 +752,9 @@ jobs:
                 -DCMAKE_BUILD_TYPE=Release \
                 firmware/bootloader
 
-      # EXPECTED TO PASS as of phase 3.  This step was the reporting-only leg's
-      # known failure through phases 0–2; both causes are now closed:
-      #   Defect B (§4.2, phase 1): 19 unresolved memcpy + 7 memset under the
-      #     deliberate -nostdlib -nostartfiles -nodefaultlibs.  Closed by
-      #     freestanding implementations in src/np_mem.c — 26 unresolved → 0.
-      #   Defect C (§4.3, phase 2): "OCRAM: 520 KB / 512 KB / 101.56%".  Linker
-      #     arithmetic, not code size.  Closed by deriving the staging
-      #     reservation from LENGTH(OCRAM) - _app_load_offset - _stack_size so
-      #     the figure is written down nowhere — 101.56% → 100.00%, rc=0.
-      #
-      # 100.00% is the pass condition, not a near miss: the bootloader, the
-      # staging area and the stack are specified to TILE OCRAM, and ld errors on
-      # overflow rather than on full allocation.  That number will not move with
-      # code size.  The code-size gate is a different mechanism — the linker
-      # script's ASSERT on the 48 KiB _bl_max_size, currently ~26 KB used.  This
-      # step being blocking protects both.
-      #
       # No separate size-checking step: the bootloader links with
-      # -Wl,--print-memory-usage and its linker script carries an ASSERT, so a
-      # region overflow fails the link and therefore the job.  The link failing
+      # -Wl,--print-memory-usage and its linker script carries an ASSERT, so an
+      # image that does not fit the first-stage space fails the link and therefore the job.  The link failing
       # IS the size test, and the linker is authoritative (§5.4).
       #
       # Not piped through `tail`/`grep`: `cmd | tail` reports tail's exit
@@ -804,44 +789,45 @@ jobs:
           echo "elf file size: ${bytes} bytes"
           [ "${bytes}" -gt 4096 ] || { echo "::error::np_bootloader.elf is ${bytes} bytes — implausibly small for the bootloader image."; exit 1; }
 
-      # NP-SW-CI-001 §4.10 (OI-SWCI-39).  The bootloader is the only code that
-      # runs before the application's Reset_Handler touches DTCM, so it is the
-      # only place the FlexRAM partition can be established — and it is
-      # established by ONE call, from ONE function, which --gc-sections is
-      # entitled to drop the moment anything stops referencing it.  The image
-      # would still link, still be under 48 KiB, and still boot; the
-      # application would then be linked for 512 KiB of DTCM the fuses had
-      # never been asked for.  Nothing else in this leg would notice, which is
-      # what makes it worth a step.
-      #
-      # Written to a file before grepping, for the reason the SW-02 leg's
-      # equivalent step records at length: `nm "$elf" | grep -q` under
-      # `set -o pipefail` fails on an image that DOES contain the symbol,
-      # because grep -q exits early and nm takes SIGPIPE.
-      - name: Assert the bootloader establishes the FlexRAM partition
+      # NP-SW-CI-001 §4.18.  What the host tests cannot see, on the linked image:
+      # the addresses C gets from the linker, the first words the boot ROM and the
+      # core read, and that no source written for the i.MX RT1062's registers is in
+      # the image.  Those files are still in the tree, their addresses belong to
+      # other peripherals on this part, and one line in CMakeLists.txt would link
+      # one.  Written to files before grepping: under `set -o pipefail`, `nm | grep
+      # -q` fails on an image that DOES hold the symbol (nm takes SIGPIPE).
+      - name: Assert the bootloader's image is the STM32N657's
         if: success()
         run: |
           set -euo pipefail
-          # Located the same way the step above locates it, rather than by a
-          # hardcoded path: this job configures firmware/bootloader as the
-          # source directory, so the ELF is at the root of build/cross and not
-          # under a bootloader/ subdirectory the way the SW-02 leg's is.
           elf=$(find build/cross -name 'np_bootloader.elf' -type f | head -1)
-          [ -n "$elf" ] || { echo "::error::np_bootloader.elf missing."; exit 1; }
+          bin=$(find build/cross -name 'np_bootloader.bin' -type f | head -1)
+          map=$(find build/cross -name 'np_bootloader.map' -type f | head -1)
+          for f in "$elf" "$bin" "$map"; do [ -n "$f" ] || { echo "::error::an np_bootloader artifact is missing."; exit 1; }; done
           arm-none-eabi-nm "$elf" > /tmp/np-bl-syms.txt
-          grep -qE '^[0-9a-f]+ [Tt] np_flexram_apply_partition$' /tmp/np-bl-syms.txt || {
-            echo "::error::np_flexram_apply_partition is not in the bootloader image — the FlexRAM partition would be left at whatever the eFuses say (OI-SWCI-39)."
-            exit 1; }
-          echo "ok: np_flexram_apply_partition is in the bootloader image"
-          # The three bank fields the linker script declares must be in the
-          # symbol table too, so the ASSERTs that check them actually ran on
-          # this artifact rather than on a script edited out of the build.
-          for sym in NP_FLEXRAM_ITCM_BANKS NP_FLEXRAM_DTCM_BANKS NP_FLEXRAM_OCRAM_BANKS; do
-            grep -qE "^[0-9a-f]+ A ${sym}\$" /tmp/np-bl-syms.txt || {
-              echo "::error::${sym} is not defined in the bootloader image — the linker script's partition ASSERTs did not run."
-              exit 1; }
-          done
-          echo "ok: the linker script's FlexRAM partition symbols are present"
+          sym() { local v; v=$(awk -v n="$1" '$3==n{print $1}' /tmp/np-bl-syms.txt); [ -n "$v" ] || { echo "::error::$1 is not in the image." >&2; exit 1; }; echo $(( 0x$v )); }
+          want() { [ "$2" -eq "$3" ] || { printf '::error::%s is 0x%X, expected 0x%X.\n' "$1" "$2" "$3"; exit 1; }; }
+
+          # The application's region, read from ITS linker script.
+          app() { sed -n "s/^$1 *= *\([0-9A-Fa-fx]*\)\(K\{0,1\}\);.*/\1 \2/p" firmware/application/linker/app_stm32n657.ld | { read -r n k; echo $(( n * ( ${#k} ? 1024 : 1 ) )); }; }
+          want _app_staging_start "$(sym _app_staging_start)" "$(app NP_APP_IMAGE_ORIGIN)"
+          want _app_staging_size  "$(sym _app_staging_size)"  "$(app NP_APP_IMAGE_LENGTH)"
+
+          # The image: vector 0 is the stack, vector 1 the entry (Thumb), and the
+          # length is a multiple of 32 bytes, which the boot ROM needs.
+          read -r sp entry < <(od -An -tu4 -N8 "$bin")
+          want "vector 0 (stack)" "$sp" "$(sym _stack_top)"
+          want "vector 1 (entry)" "$entry" "$(( $(sym Bootloader_Reset) + 1 ))"
+          bytes=$(wc -c < "$bin" | tr -d ' ')
+          want "np_bootloader.bin modulo 32" "$(( bytes % 32 ))" 0
+
+          if grep -E 'np_bootloader\.dir/src/(np_emmc|np_trng|np_boot_selector|np_dfu|np_dcp|np_flexram)\.c\.obj' "$map"; then
+            echo "::error::a source written for the i.MX RT1062's registers is in the STM32N657 bootloader."
+            exit 1
+          fi
+          grep -q 'np_boot_selector_unbuilt\.c\.obj' "$map" || { echo "::error::the map does not name the image's objects, so the check above saw nothing."; exit 1; }
+          printf 'ok: %d B image, %d B .bss, %d B of the first-stage space free\n' "$bytes" \
+                 "$(( $(sym _bss_end) - $(sym _bss_start) ))" "$(( $(sym _stack_base) - $(sym _bss_end) ))"
 
       # OI-SW02-01, REQ-SW02-16 (e).  The RPMB MAC must be the Rust one from
       # common/npps-boot, and no panic may be reachable from it: the crate's
@@ -936,7 +922,7 @@ jobs:
         with:
           arm-gcc: 'true'
           rust: 'true'
-          rust-targets: thumbv7em-none-eabihf  # the bootloader's RPMB MAC, common/npps-boot (OI-SW02-01)
+          rust-targets: thumbv8m.main-none-eabihf  # the bootloader's RPMB MAC, common/npps-boot (OI-SW02-01)
 
       - name: Record toolchain version
         run: arm-none-eabi-gcc --version
@@ -952,10 +938,8 @@ jobs:
       # arm-none-eabi-gcc 13.2.1: 96 targets, 0 errors, 0 warnings,
       # 15 static libraries, 2 executables, 0 unresolved symbols.
       #
-      # np_application is built for the ST STM32N657 since 2026-12-22, against
-      # firmware/vendor/stm32n6/.  np_bootloader, which this project also links,
-      # is still an i.MX RT1062 image: the two are for different chips and
-      # cannot boot as a pair (NP-SW-CI-001 §4.16).
+      # np_application and np_bootloader are built for the ST STM32N657 since
+      # 2026-12-22, against firmware/vendor/stm32n6/ (NP-SW-CI-001 §4.16, §4.18).
       #
       # NP_PLATFORM_INCLUDE_DIRS was an empty stub until phase 8.  What phase 5 measured about it stays true and
       # is worth keeping: the include path being empty caused ZERO

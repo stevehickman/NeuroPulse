@@ -4,7 +4,7 @@
  * NP-SW-001 REQ-SW02-16 (e), REQ-SW02-23)
  *
  * Links the host build of common/npps-boot (the same Rust source the device
- * build links for thumbv7em-none-eabihf), so the C declarations, the status
+ * build links for thumbv8m.main-none-eabihf), so the C declarations, the status
  * values and the C ABI are what is tested:
  *   - np_rpmb_key_derive() (np_rpmb_kdf.h): every refusal is
  *     NP_ERR_ROLLBACK_STORE and wipes the key. Its vectors (RFC 4493, NIST CAVP,
