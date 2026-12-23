@@ -1,6 +1,6 @@
 /*
  * NeurOne Bootloader — is this part locked, and did the boot ROM authenticate us?
- * Document: NP-SW-CI-001 §4.20; NP-SW-001 REQ-SW02-31; OI-SEC-02
+ * Document: NP-SW-CI-001 §4.21; NP-SW-001 REQ-SW02-31; OI-SEC-02
  *
  * The rule: on a locked part the bootloader goes on only if the boot ROM says it
  * authenticated this image.  On a part that is not locked the ROM runs an image
@@ -17,7 +17,7 @@
  * RM0486 Rev 5 p. 240).  That word is NOT shadowed (Table 17, p. 231): until
  * software reloads it, its register reads 0, which looks like an unlocked part.
  * So it is reloaded (p. 205) and then read once, because the read clears it
- * (p. 214).
+ * (p. 214), and all of that is done twice (below).
  *
  * Every doubt counts as locked: a reload that does not finish or reports an error,
  * a BSEC that has not initialised or does not read closed, and a secure_boot field
@@ -65,19 +65,25 @@ static inline bool np_boot_part_is_locked(const np_bsec_io_t *io)
         (io->rd(NP_BSEC_SR) >> NP_BSEC_SR_NVSTATE_SHIFT) != NP_BSEC_NVSTATE_CLOSED) {
         return true;
     }
-    io->wr(NP_BSEC_OTPCR, NP_BSEC_LOCK_WORD);
+    /* Twice.  The manual does not say how soon BUSY rises after the request, and a
+     * wait that ended before it rose would read the 0 of a word not yet loaded.
+     * The second pass comes after the first reload, whenever that ran. */
+    for (uint32_t pass = 0U; pass < 2U; pass++) {
+        io->wr(NP_BSEC_OTPCR, NP_BSEC_LOCK_WORD);
 
-    uint32_t status = io->rd(NP_BSEC_OTPSR);
-    for (uint32_t n = 0U; (status & NP_BSEC_OTPSR_BUSY) != 0U; n++) {
-        if (n >= NP_BSEC_MAX_POLLS) {
+        uint32_t status = io->rd(NP_BSEC_OTPSR);
+        for (uint32_t n = 0U; (status & NP_BSEC_OTPSR_BUSY) != 0U; n++) {
+            if (n >= NP_BSEC_MAX_POLLS) {
+                return true;
+            }
+            status = io->rd(NP_BSEC_OTPSR);
+        }
+        if ((status & NP_BSEC_OTPSR_ERRORS) != 0U ||
+            (io->rd(NP_BSEC_FVR18) & NP_BSEC_SECURE_BOOT) != 0U) {
             return true;
         }
-        status = io->rd(NP_BSEC_OTPSR);
     }
-    if ((status & NP_BSEC_OTPSR_ERRORS) != 0U) {
-        return true;
-    }
-    return (io->rd(NP_BSEC_FVR18) & NP_BSEC_SECURE_BOOT) != 0U;
+    return false;
 }
 
 /* May this bootloader go on, given what the ROM reported? */

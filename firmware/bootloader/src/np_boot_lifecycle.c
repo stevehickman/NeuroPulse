@@ -1,6 +1,6 @@
 /*
  * NeurOne Bootloader — is this part locked, and did the boot ROM authenticate us?
- * Document: NP-SW-CI-001 §4.20; NP-SW-001 REQ-SW02-31
+ * Document: NP-SW-CI-001 §4.21; NP-SW-001 REQ-SW02-31
  *
  * The rule and its sources: np_boot_lifecycle.h.  This file gives it the part's
  * registers and the ROM's boot context.

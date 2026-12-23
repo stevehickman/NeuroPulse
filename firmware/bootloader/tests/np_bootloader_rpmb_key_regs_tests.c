@@ -40,6 +40,7 @@ static struct {
     /* switches */
     bool     trng_fails, no_saes_clock, no_bsec_clock, cid_fails, never_idle, never_done;
     bool     load_invalid, cr_ignored, cr_wrong_keysize, incr_ignored, swapped, rng_dies_at_reset, en_always;
+    unsigned valid_late;             /* reads of SR before KEYVALID follows BUSY */
     unsigned resets, no_reset_at;    /* 1-based, 0: never */
     unsigned rng_error_at_block, rw_error_at_block, key_error_at_block;   /* 1-based, 0: never */
 } M;
@@ -98,7 +99,8 @@ uint32_t np_host_key_rd(np_key_reg_t r)
     case NP_KEY_REG_CR:        return saes ? M.cr : 0U;
     case NP_KEY_REG_SR:
         if (!saes) return 0U;
-        if (M.busy > 0U) { if (!M.never_idle) M.busy--; return 8U; }
+        if (M.busy > 0U) { if (!M.never_idle) M.busy--; return 8U | (M.keyvalid ? 0x80U : 0U); }
+        if (M.valid_late > 0U && M.keyvalid) { M.valid_late--; return M.sr_err; }
         return M.sr_err | (M.keyvalid ? 0x80U : 0U);
     case NP_KEY_REG_ISR:       return saes ? M.isr : 0U;
     case NP_KEY_REG_DOUTR:     return M.dout[M.nout++ % 4U];
@@ -200,6 +202,8 @@ static void test_a_good_part_gives_one_key(void)
     for (unsigned i = 0U; i < 32U; i++) set |= a[i];
     CHECK(set != 0U && M.dhuk_loads == 2U, "derived under the hidden key, loaded once for each");
     CHECK(M.key[0] == 0U && !M.keyvalid, "and nothing is left in the engine");
+    model_reset(); M.valid_late = 40U;
+    CHECK(np_rpmb_key_get(b) == NP_OK && memcmp(a, b, 32U) == 0, "a key that becomes valid some time after BUSY falls is waited for");
     CHECK(np_rpmb_key_get(NULL) != NP_OK, "a null buffer is an error, not a crash");
 }
 
@@ -279,22 +283,29 @@ static void test_the_seal_on_the_registers(void)
     CHECK(np_rpmb_key_seal() != NP_OK, "a raise that did not take is reported");
     model_reset(); M.no_bsec_clock = true;
     CHECK(np_rpmb_key_seal() != NP_OK, "so is a BSEC without its clock");
+    model_reset();
+    uint8_t key[32];
+    (void)np_rpmb_key_get(key);
+    M.key[0] = 0xD0000000U; M.keyvalid = true;            /* the hidden key is loaded... */
+    M.no_reset_at = M.resets + 1U;                        /* ...and the seal's reset does not take */
+    CHECK(np_rpmb_key_seal() != NP_OK, "a hidden key still in the engine is reported, though the level was raised");
     model_reset(); M.trng_fails = true;
     CHECK(np_rpmb_key_seal() == NP_OK, "a dead random generator does not stop the seal, or the boot with it");
 }
 
 /* ── The locked-part check ────────────────────────────────────────────────── */
 
-static struct { uint32_t sr, otpsr, word18, shadow, polls; int reads; bool stuck; uint32_t error; } L;
+static struct { uint32_t sr, otpsr, word18, shadow, polls; int reads; bool stuck, late; uint32_t error; } L;
 
 static uint32_t l_rd(uint32_t off)
 {
     if (off == NP_BSEC_SR) return L.sr;
     if (off == NP_BSEC_OTPSR) {
+        if (L.late) { L.late = false; return L.otpsr; }     /* BUSY has not risen yet */
         if (L.polls > 0U) { if (!L.stuck) L.polls--; return L.otpsr | 1U; }
         return L.otpsr;
     }
-    if (off == NP_BSEC_FVR18) { uint32_t v = L.shadow; L.shadow = 0U; L.reads++; return v; }
+    if (off == NP_BSEC_FVR18) { uint32_t v = (L.polls > 0U) ? 0U : L.shadow; if (L.polls == 0U) L.shadow = 0U; L.reads++; return v; }
     return 0U;
 }
 static void l_wr(uint32_t off, uint32_t v)
@@ -326,15 +337,16 @@ static void test_a_locked_part_needs_the_roms_word(void)
     ok = true;
     for (uint32_t auth = 0U; auth < 4U; auth++) {
         part(0x040001E0U);          /* other fields set, secure_boot clear */
-        ok = ok && np_boot_rom_auth_ok(&L_IO, auth) && L.reads == 1;
+        ok = ok && np_boot_rom_auth_ok(&L_IO, auth) && L.reads == 2;
     }
-    CHECK(ok, "not locked: goes on, with the fuse read once after a reload");
+    CHECK(ok, "not locked: goes on, after two reloads with one read each");
 }
 
 /* @verifies REQ-SW02-31#b */
 static void test_a_doubt_counts_as_locked(void)
 {
     part(0U); L.stuck = true;              CHECK(np_boot_part_is_locked(&L_IO) && L.reads == 0, "a reload that does not finish");
+    part(0x0FU); L.late = true;            CHECK(np_boot_part_is_locked(&L_IO), "a locked part whose BUSY rises late");
     part(0U); L.otpsr = 0U;                CHECK(np_boot_part_is_locked(&L_IO), "a BSEC that has not initialised");
     part(0U); L.sr = 0x16UL << 26;         CHECK(np_boot_part_is_locked(&L_IO), "an open part");
     part(0U); L.sr = 0U;                   CHECK(np_boot_part_is_locked(&L_IO), "a BSEC that reads 0");

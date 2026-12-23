@@ -139,6 +139,17 @@ static bool any_error(void)
            (rd(NP_KEY_REG_SR) & SR_ERRORS) != 0U;
 }
 
+/* A valid key may follow the end of BUSY and not come with it (p. 2315 step 6). */
+static bool wait_key_valid(void)
+{
+    for (uint32_t n = 0U; (rd(NP_KEY_REG_SR) & SR_KEYVALID) == 0U; n++) {
+        if (n >= NP_SAES_MAX_POLLS || any_error()) {
+            return false;
+        }
+    }
+    return true;
+}
+
 /* The clock controller's reset and not SAES's own IPRST: it also recovers the
  * engine from a tamper event, and clears whatever the boot ROM left (pp. 2308,
  * 2341). */
@@ -158,7 +169,7 @@ static void saes_reset(void *ctx)
  * read as set under a hardware key (p. 2339) and is not part of the context. */
 static np_status_t start_engine(uint32_t cr)
 {
-    if (!wait_idle() || any_error() || (rd(NP_KEY_REG_SR) & SR_KEYVALID) == 0U ||
+    if (!wait_idle() || !wait_key_valid() || any_error() ||
         (rd(NP_KEY_REG_CR) & ~CR_KEYPROT) != cr) {
         return NP_ERR_GENERIC;
     }
@@ -309,5 +320,11 @@ np_status_t np_rpmb_key_get(uint8_t key[32])
 
 np_status_t np_rpmb_key_seal(void)
 {
-    return clocks_on() ? np_rpmb_key_n6_seal(&OPS) : NP_ERR_GENERIC;
+    if (!clocks_on() || np_rpmb_key_n6_seal(&OPS) != NP_OK) {
+        return NP_ERR_GENERIC;
+    }
+    /* The seal reset SAES.  If that did not take, the hidden key is still loaded,
+     * and the application could use it whatever the level says now.  Only this
+     * flag counts here: a failed random draw leaves no key behind. */
+    return ((rd(NP_KEY_REG_SR) & SR_KEYVALID) == 0U) ? NP_OK : NP_ERR_GENERIC;
 }
