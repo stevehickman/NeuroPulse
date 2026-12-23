@@ -4,7 +4,7 @@
 
 **Document:** NP-EMC-SMPS-001
 
-**Revision:** 3
+**Revision:** 4
 
 **Date:** 2026-12-23
 
@@ -287,7 +287,7 @@ A wrong combination can destroy the board.
 
 ### 4.2 Set-up
 
-> **Rev {NP-EMC-SMPS-001 to} ({date}) — Stage 1 no longer relies on TI's evaluation kit.** TI offers its software only for Windows XP and
+> **Rev 4 (2026-12-23) — Stage 1 no longer relies on TI's evaluation kit.** TI offers its software only for Windows XP and
 > Windows 7, and its motherboard serves only that software. The samples are read by a small program of our own that works with
 > any ADS1299 board (`hardware/bench/ads1299/`, tested against a simulated chip and not yet on hardware). Steps 1 and 2 of §4.4 need no
 > EEG converter, so they can run as soon as the two Nucleo boards arrive. What to buy: `PURCHASE-LIST.md` in that folder.
@@ -411,3 +411,4 @@ Sent to ST's community forum on 2026-12-23. No answer had been read when this wa
 | 1 | 2026-12-23 | NeurOne EMC / Hardware Engineering | **Initial issue, for `OI-FWHUB-58` (a).** Checks ST's reference coil and capacitors on paper at 1,051 mA, ST's maximum with the internal converter, and gives selection criteria. Analyses the converter's noise against the EEG converter and the radios. Specifies the bench test. **Contains no measured data.** |
 | 2 | 2026-12-23 | NeurOne EMC / Hardware Engineering | **§2.6 and `OI-EMCSMPS-04`: a CI gate keeps `VSWRST` out of the firmware (NP-SW-CI-001 §4.22). What stays open is whether ST's boot ROM sets it.** |
 | 3 | 2026-12-23 | NeurOne EMC / Hardware Engineering | **§5 and `OI-EMCSMPS-01`: the questions were sent to ST on 2026-12-23. Question 6 also asks what `SEL_LC` means and whether it must match the fitted parts.** |
+| 4 | 2026-12-23 | NeurOne EMC / Hardware Engineering | **§4, §4.2 and `OI-EMCSMPS-05`: Stage 1 uses our own reader program and a test board of our own, not TI's evaluation kit, whose software is for Windows XP and Windows 7. Steps 1 and 2 need no EEG converter and can run first.** |
