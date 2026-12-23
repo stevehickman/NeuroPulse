@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 312
+**Revision:** 313
 
 **Date:** 2026-12-23
 
@@ -1098,3 +1098,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 310 | 2026-12-23 | NeurOne Firmware Engineering | **§5.2.2: REQ-SW02-29 added, the eMMC driver reports only what happened and starts only on a declared board. REQ-SW02-19 (a) and (b) restated for the STM32N657's clock and divider; the limits in (c) are unchanged.** |
 | 311 | 2026-12-23 | NeurOne Firmware Engineering | **§5.2.2: REQ-SW02-31 added. On a locked main processor the bootloader goes on only if the boot ROM authenticated it, and any doubt about the lock counts as locked.** |
 | 312 | 2026-12-23 | NeurOne Firmware Engineering | **§5.2.2: REQ-SW02-26 (f) added, nothing uses the crystal until it has had its settling time after the ready flag.** |
+| 313 | 2026-12-23 | NeurOne Firmware Engineering | **§5.2.2: REQ-SW02-24 (i) added (OI-PRIV-32, option D of docs/human-input/oi-priv-32-normal-boot-floor.md). The floor's RPMB record (format 2) names the last confirmed image's SHA-256, written in the same authenticated write as the floor; the normal boot prefers the bank holding that image over the markers unless a confirmation is pending or no bank holds it, when (f) decides.** |
