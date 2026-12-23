@@ -145,6 +145,7 @@ typedef enum {
     NP_CLK_PLL_NOT_OFF,
     NP_CLK_HSE_NOT_OFF,
     NP_CLK_HSE_NOT_READY,
+    NP_CLK_HSE_NOT_STEADY,
     NP_CLK_PLL_NOT_LOCKED,
     NP_CLK_NOT_ON_PLL,
 } np_clk_result_t;
@@ -154,6 +155,12 @@ typedef enum {
  * Table 50).  A poll takes at least one cycle, and the CPU is at 64 MHz by then,
  * so this is at least 31 ms. */
 #define NP_CLK_MAX_POLLS     2000000UL
+
+/* Polls that last at least the crystal's settling time.  A poll takes at least one
+ * cycle, and the internal oscillator the CPU runs from here is at most 67.2 MHz (64
+ * MHz + 5%, DS14791 Table 56), rounded up.  A real poll takes several cycles, so
+ * the wait is several times longer than asked. */
+#define NP_CLK_HSE_SETTLE_POLLS  (NP_BOARD_HSE_SETTLE_US * 68UL)
 
 static inline void np_clk_modify(const np_clk_ops_t *o, uint32_t reg, uint32_t clear, uint32_t set)
 {
@@ -199,6 +206,13 @@ static inline np_clk_result_t np_clk_start_600mhz(const np_clk_ops_t *o)
     if (!np_clk_wait(o, NP_RCC_SR, NP_RCC_HSE, NP_RCC_HSE)) {
         return NP_CLK_HSE_NOT_READY;
     }
+    /* Ready means the first cycles were seen, not a stable clock (ES0620 §2.2.24).
+     * Nothing uses the crystal until it has had time to settle. */
+    for (uint32_t i = 0U; i < NP_CLK_HSE_SETTLE_POLLS; i++) {
+        if ((o->rd(o->ctx, NP_RCC_SR) & NP_RCC_HSE) == 0U) {
+            return NP_CLK_HSE_NOT_STEADY;
+        }
+    }
 
     /* 4. Watch the crystal from here on.  If it fails, the hardware turns PLL1 off
      *    (RM0486 p. 438), so assume the CPU stops: the heartbeat stops with it and
@@ -231,7 +245,8 @@ static inline np_clk_result_t np_clk_start_600mhz(const np_clk_ops_t *o)
     np_clk_modify(o, NP_RCC_IC11CFGR, NP_RCC_IC_FIELDS, (NP_CLK_IC_AXI_DIV - 1UL) << NP_RCC_ICINT_POS);
     o->wr(o->ctx, NP_RCC_DIVENSR, NP_RCC_ICS);
 
-    /* 7. The bus prescalers BEFORE the buses speed up. */
+    /* 7. The bus prescalers BEFORE the buses speed up.  APB stays undivided: its
+     *    prescalers do not work on this part (ES0620 §2.2.1, p. 7). */
     np_clk_modify(o, NP_RCC_CFGR2, NP_RCC_HPRE_FIELD | NP_RCC_PPRE_FIELDS, NP_RCC_HPRE_DIV2);
 
     /* 8. Switch. */
