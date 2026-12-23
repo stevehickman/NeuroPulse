@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 309
+**Revision:** 310
 
 **Date:** 2026-12-23
 
@@ -1094,3 +1094,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 307 | 2026-12-23 | NeurOne Firmware Engineering | **§5.2.2: REQ-SW02-27 added, the state in which the bootloader may hand over to the application. REQ-SW02-05 cites NP-SW-CI-001 §4.18; REQ-SW02-06 notes that its FlexRAM sentence is the i.MX RT1062's. §9.4 SOUP: the STM32N657 device header, the CMSIS 6 headers and the RPMB MAC are compiled into the STM32N657 bootloader.** |
 | 308 | 2026-12-23 | NeurOne Firmware Engineering | **§5.2.2: REQ-SW02-28 added, the warm-reset store: used only once a write is proven, kept through a system reset, and never read as "bank A" or "no reset running" after it was cleared. REQ-SW02-24 (d) names the store instead of the i.MX RT1062's register.** |
 | 309 | 2026-12-23 | NeurOne Firmware Engineering | **§5.2.2: `REQ-SW02-20` re-based on the STM32N657. Its hardware runs the SP 800-90B tests, because software cannot read the raw noise. Software refuses a zero word, a repeated block, any error bit, a register that does not read back and a wait past its bound, and refuses everything after one failure.** |
+| 310 | 2026-12-23 | NeurOne Firmware Engineering | **§5.2.2: REQ-SW02-29 added, the eMMC driver reports only what happened and starts only on a declared board. REQ-SW02-19 (a) and (b) restated for the STM32N657's clock and divider; the limits in (c) are unchanged.** |
