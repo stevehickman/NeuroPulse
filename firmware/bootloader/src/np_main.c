@@ -300,7 +300,10 @@ void np_boot_main(uint32_t rom_context)
             /* B-3: OTA candidate boot verification (steps 8–9 from spec) ─ */
             ret = np_ota_handle_boot_verification(&boot_bank);
 
-            if (ret == NP_ERR_MAX_ATTEMPTS) {
+            /* An attempt the store did not count runs no trial: boot_bank is  */
+            /* the normal boot's choice, and the candidate is not tried as a  */
+            /* fallback (REQ-SW02-28 (e)).                                     */
+            if (ret == NP_ERR_MAX_ATTEMPTS || ret == NP_ERR_TRIAL_UNCOUNTED) {
                 /* Rolled back to stable bank — boot it */
                 ret = verify_bank_header(boot_bank);
                 if (ret == NP_OK) {

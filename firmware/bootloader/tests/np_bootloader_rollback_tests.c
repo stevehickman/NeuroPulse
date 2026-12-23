@@ -149,7 +149,7 @@ static int g_bank_unknown;   /* a tamper cleared the store (REQ-SW02-28 (c)) */
 bool      np_boot_selector_running_bank(np_bank_t *b) { if (g_bank_unknown) return false; *b = g_bank; return true; }
 np_bank_t np_boot_selector_other_bank(np_bank_t b) { return (b == NP_BANK_A) ? NP_BANK_B : NP_BANK_A; }
 uint8_t   np_boot_selector_get_attempts(void) { return g_attempts; }
-void      np_boot_selector_inc_attempts(void) { g_attempts++; }
+bool      np_boot_selector_inc_attempts(void) { g_attempts++; return true; }
 void      np_boot_selector_clear_ota_pending(void) { g_ota_pending = 0; g_attempts = 0U; }
 void      np_boot_selector_stage_ota(np_bank_t t) { g_bank = t; g_ota_pending = 1; g_attempts = 0U; }
 void      np_boot_selector_confirm_boot(void) { g_ota_pending = 0; g_attempts = 0U; }
