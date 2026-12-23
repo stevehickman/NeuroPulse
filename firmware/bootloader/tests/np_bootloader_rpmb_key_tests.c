@@ -278,6 +278,15 @@ static void test_key_error_or_failed_block_gives_no_key(void)
     fake_reset();
     memset(F.cid, 0xFF, 16U);
     CHECK(refuses() && F.dhuk_loads == 0, "a blank CID: refused, no key loaded");
+    fake_reset();
+    memset(F.cid, 0x00, 16U);
+    F.cid[15] = 0x01U;
+    CHECK(refuses() && F.dhuk_loads == 0, "blank but for the last byte's fixed bit: refused, no key loaded");
+    fake_reset();
+    memset(F.cid, 0xFF, 16U);
+    F.cid[15] = 0x01U;
+    F.cid[9] = 0x00U;
+    CHECK(refuses() && F.dhuk_loads == 0, "all ones but for PRV and CRC: refused, no key loaded");
 }
 
 /* @verifies REQ-RPMBK-10#c */

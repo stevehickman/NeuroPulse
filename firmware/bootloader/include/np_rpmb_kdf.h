@@ -36,8 +36,8 @@ typedef int32_t (*np_aes128_block_fn)(void *ctx, const uint8_t *input,
 
 /* The 32-byte RPMB key from the 16-byte CID at `cid`. NP_OK only with the key
  * in `key`. Anything else is NP_ERR_ROLLBACK_STORE: a null callback, CID or
- * key buffer, a CID of all zero or all one bits (what a failed register read
- * returns), or a failed block operation; the 32 bytes at `key` (when non-null)
+ * key buffer, a CID of all zero or all one bits outside its PRV and CRC bytes
+ * (what a failed register read returns), or a failed block operation; the 32 bytes at `key` (when non-null)
  * are then wiped (REQ-RPMBK-01 (a)). */
 np_status_t np_rpmb_key_derive(np_aes128_block_fn aes128, void *ctx,
                                const uint8_t cid[16], uint8_t key[32]);

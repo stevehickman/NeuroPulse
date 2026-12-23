@@ -82,7 +82,7 @@ pub enum KdfError {
     BlockFailed,
     /// More PRF iterations than a 32-bit counter can number (SP 800-108r1 §4.1 step 2), or an empty output.
     BadLength,
-    /// The CID is all zero or all one bits, which is what a failed register read returns, not a part's identity.
+    /// The CID is all zero or all one bits outside its PRV and CRC bytes, which is what a failed register read returns, not a part's identity.
     BlankCid,
 }
 
@@ -92,6 +92,13 @@ pub fn mask_cid(cid: &[u8; CID_LEN]) -> [u8; CID_LEN] {
     m[CID_PRV_BYTE] = 0;
     m[CID_CRC_BYTE] = 0;
     m
+}
+
+/// No identity: every byte the key depends on is zero, or every one is 0xFF. The two masked bytes do not count,
+/// because a failed read can leave a value there (the register's last bit is always 1).
+fn cid_is_blank(cid: &[u8; CID_LEN]) -> bool {
+    let filled = |v: u8| cid.iter().enumerate().all(|(i, &b)| i == CID_PRV_BYTE || i == CID_CRC_BYTE || b == v);
+    filled(0x00) || filled(0xFF)
 }
 
 /// The fixed input of the RPMB key: `"NeurOne.RPMB.1" ‖ 0x00 ‖ mask_cid(cid) ‖ [256]_32`.
@@ -151,7 +158,7 @@ pub fn cmac_aes128<B: Aes128Block>(aes: &B, parts: &[&[u8]]) -> Result<[u8; BLOC
 /// The 32-byte RPMB key from the eMMC's CID and the caller's hidden-key AES-128 (module header). On any error `key` is
 /// wiped and holds no key material (`REQ-RPMBK-01` (a)).
 pub fn rpmb_key_derive<B: Aes128Block>(aes: &B, cid: &[u8; CID_LEN], key: &mut [u8; RPMB_KEY_LEN]) -> Result<(), KdfError> {
-    if cid.iter().all(|&b| b == 0x00) || cid.iter().all(|&b| b == 0xFF) {
+    if cid_is_blank(cid) {
         key.zeroize();
         return Err(KdfError::BlankCid);
     }
