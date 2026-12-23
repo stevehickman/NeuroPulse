@@ -1,9 +1,11 @@
 # Purchase list: converter noise test, first stage
 
+> **ON HOLD: buy nothing on this list** (the principal, 2026-12-23). It is kept for when the hold is lifted.
+
 For [`NP-EMC-SMPS-001`](../../../docs/np_emc_smps_001.md) §4. Laboratory equipment, not product parts. **Prices are from search
 listings on 2026-12-23** and have not been checked on the sellers' pages. Nothing has been ordered.
 
-## A. Buy now
+## A. First, when the hold is lifted
 
 | Item | Qty | Price each | Why |
 |---|---:|---:|---|
@@ -20,7 +22,7 @@ damage the board, because the board lacks a connection ST recommends (UM3417 p. 
 **What this part answers alone:** the converter's real switching frequency, its spread and its light-load behaviour (§4.4 steps 1
 and 2). ST does not publish these, and they do not depend on the EEG chip.
 
-## B. Wait for the EEG chip decision (`OI-EEGNET-29`)
+## B. Then, after the EEG chip decision (`OI-EEGNET-29`)
 
 | Item | Qty | Note |
 |---|---:|---|
