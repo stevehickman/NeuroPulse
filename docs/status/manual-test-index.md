@@ -21,7 +21,7 @@ the only thing that keeps these from being forgotten.
 | **MT-05** | Cardiac interlock detection and cutoff latency (`FAI-CV02`) | [T2](../GLOSSARY.md#t2) hub, [cVNS](../GLOSSARY.md#tcvns) accessory, R-peak generator, oscilloscope | **No.** Hardware | `docs/np_fw_cvns_001.md` §9; `OI-FMEA-02` | Hardware bench |
 | **MT-06** | Watchdog cutoff latency to all enable nets | Safety-MCU hardware, oscilloscope | **No.** Hardware | `docs/np_fmea_001.md` `OI-FMEA-01` | Hardware bench |
 
-MT-05 to MT-29 are hardware or bench tests. None can run today: the project is pre-tooling and no hardware
+MT-05 to MT-30 are hardware or bench tests. None can run today: the project is pre-tooling and no hardware
 exists (`CLAUDE.md` header; `NP-SW-CI-001`). Their procedures, criteria and figures stay in the owner docs
 and are **not** repeated here. Where a row says "gated", the owner doc names the [open item](../GLOSSARY.md#open-item) that must close first.
 
@@ -50,6 +50,7 @@ and are **not** repeated here. Where a row says "gated", the owner doc names the
 | **MT-27** | [eMMC](../GLOSSARY.md#emmc) SANITIZE timing on the target part (`FAI-RESET-01`, `OI-EMMC2-03`) | Target eMMC with a 6.9 GiB [UHDR](../GLOSSARY.md#uhdr) partition, timer | `NP-FW-EMMC-002` | Not run; no hardware |
 | **MT-28** | Temporal-wing anchor boss: clip insert/remove cycling and entry surface (`FAI-TW-01`, `FAI-TW-02`) | Reference pad clip, force gauge, surface-roughness measurement | `NP-TOOL-SHELL-002` (`S2-F01`) | [PROVISIONAL](../GLOSSARY.md#provisional-placeholder-uncalibrated-unvalidated). Run only if HOPE Phase 3 is positive |
 | **MT-29** | Clinician consent revocation, end to end (`FAI-REVOKE-01`) | T2 clinical [API](../GLOSSARY.md#api), test patient and clinician accounts, [UI](../GLOSSARY.md#ui) screenshot review | `NP-PRIV-REM-001` STEP-23 | T2 pre-launch; waits on the API. Parts (a)–(d) are automatable; **part (e) is the manual part** |
+| **MT-30** | [EEG](../GLOSSARY.md#eeg) and radio noise with the [STM32N657](../GLOSSARY.md#stm32n657)'s core converter running, against an external supply | Stage 1: Nucleo-N657X0-Q and ADS1299EEG-FE boards, synthesiser, spectrum analyser. Stage 2: hub prototype in two assemblies | `NP-EMC-SMPS-001` §4 | DRAFT, never run, no data. Two pass limits are not set (`OI-EMCSMPS-02`, `-05`) |
 
 ## 2. Common step lists
 
@@ -151,7 +152,7 @@ recorded separately, and a cutoff time is never quoted without its detection tim
 **Not runnable (hardware).** Follow `NP-FMEA-001` `OI-FMEA-01`. Use CS-E and CS-D. The item names two
 nodes to be read, and the pass criterion is the item's.
 
-### MT-07 to MT-29. Hardware and bench tests
+### MT-07 to MT-30. Hardware and bench tests
 For each: CS-E, then the owner doc's procedure, then CS-F, then CS-D. Notes the owner docs make that change
 how you run them:
 
@@ -191,12 +192,14 @@ how you run them:
   `SH2-DRC-14` is the same <50 ms cutoff class as MT-06 but at the cluster rails, so it is not a duplicate.
 - **MT-14 to MT-17:** mechanical and materials first-article checks. `FAI-HUB-23` and `FAI-HUB-24` are
   rotating-fan and finger-probe safety checks. Run with the fan guard and a stop within reach.
+- **MT-30:** read `NP-EMC-SMPS-001` §4.1 first. A wrong core-supply assembly can destroy the board, and the Nucleo as sold does
+  not follow ST's own grounding warning. Stage 1 does not confirm the hub.
 
 ## 4. Coverage and gaps
 
 - **Not found:** any manual test in `app/android/ISA.md` (it has no `manual` rows), and any manual
   procedure for the Windows or web apps.
-- **Hardware rows are an index only.** MT-05 to MT-29 were taken from the owner docs' test tables and
+- **Hardware rows are an index only.** MT-05 to MT-30 were taken from the owner docs' test tables and
   headings, not from reading each procedure end to end. I read `FAI-CV01`, `CV02`, `CV03`, the `FAI-SM`,
   `FAI-T2` and `FAI-HD` tables, the `EMF-1` plan and the head of `NP-EMC-EMIRR-001`. I have since read `NP-FAI-001` §2.1 and §4–§5 in full and
   the `NP-FAI-HUB-001` item names and methods, but not every accept criterion.
