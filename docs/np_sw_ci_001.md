@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 81
+**Revision:** 84
 
 **Date:** 2026-12-23
 
@@ -785,7 +785,7 @@ Both are now visible as traps, which is the purpose of the census. Neither is fi
 Until 2026-12-01 every seam this layer owed was a trap. The factory reset's two R-5 seams,
 `np_factory_reset_hal_erase_group_sectors()` and `np_factory_reset_hal_erase_range()`, and R-7a's
 `np_factory_reset_hal_purge_unmapped()` are now drivers, in `firmware/platform/src/np_platform_emmc.c`.
-They run on the bootloader's eMMC driver, `firmware/bootloader/src/np_emmc.c`, which `np_platform`
+They run on the bootloader's eMMC driver, `firmware/bootloader/src/np_emmc.c` (deleted in Rev 82, §4.20), which `np_platform`
 compiles from its one source with `NP_EMMC_WITHOUT_RPMB` (the [RPMB](GLOSSARY.md#rpmb) binding, and the key, [HMAC](GLOSSARY.md#hmac) and
 entropy seams behind it, are the bootloader's). The driver's sequences are host-tested in
 `np_emmc_proto.h`, `np_emmc_sanitize.h`, `np_emmc_erase_range.h` and `np_usdhc_clock.h`
@@ -2137,7 +2137,7 @@ After a cold boot the boot ROM hands over at 400 MHz, or at 64 MHz if a fuse tur
 
 | Function | On the STM32N657 now |
 |---|---|
-| eMMC (`np_emmc_unbuilt.c`) | Every call returns `NP_ERR_EMMC_INIT`, so a factory reset fails and reports no erase |
+| eMMC (`np_emmc_sdmmc.c`, §4.20) | Built. Every call returns `NP_ERR_EMMC_INIT` until the board declares how the card is connected (`OI-FWHUB-62`), so a factory reset fails and reports no erase |
 | Random numbers | **Driver written** (`np_trng_n657.c`, `REQ-SW02-20`), and never run on the part. Until 2026-12-23 every call failed |
 | The factory reset's in-progress flag (`np_fr_hal_warm_reset_flags()`) | Driven since §4.19. Until then it trapped: it was written to `SNVS_LPGPR1` by address, and on this part that address belongs to something else |
 | The bootloader's hand-over block (`np_image_floor_handoff.c`) | Read again since §4.18, at its new address (`REQ-SW02-24` (g)) |
@@ -2231,9 +2231,9 @@ The hand-over (`np_main.c` `load_and_jump()`, `np_handover.c`) runs in this orde
 |---|---|
 | The board's core supply (`OI-FWHUB-58`) | Halts first, and writes no supply setting (`np_boot_supply.c`) |
 | A store that survives a warm reset, for the OTA trial, the boot bank and the factory-reset flag | **Built, §4.19.** The bootloader halts before it reads a bank only if the store cannot be written. Without it the application would confirm, or overwrite, the wrong bank |
-| eMMC (`np_emmc_unbuilt.c`, shared with the application) | Every call fails, so no bank is readable |
+| The eMMC's controller and pins (`OI-FWHUB-62`) | The driver is built (§4.20) and every call fails, so no bank is readable |
 | Random numbers (`np_trng_n657.c`, shared) | **Driver written** (`REQ-SW02-20`), and never run on the part. A failure clears the buffer and refuses every later call |
-| RPMB key (`np_rpmb_key_unbuilt.c`) | Fails, so the rollback floor is unreadable and every OTA and DFU image is refused |
+| RPMB key | **Built, §4.21.** It gives no key until the eMMC can be read, because it needs the eMMC's CID. So the rollback floor is unreadable and every OTA and DFU image is refused |
 | USB DFU (`np_dfu_unbuilt.c`, `OI-FWHUB-59`) | Refused, then halts. A helmet with two bad banks has no recovery path |
 
 A halted main processor sends no heartbeat, so the safety MCU keeps every stimulation enable line off (`CLAUDE.md` §4.2).
@@ -2287,6 +2287,91 @@ One driver serves both images (`firmware/bootloader/src/np_warm_store.c`, `REQ-S
 - What the words and `TAMP_SR` read after a tamper, if tamper detection is ever turned on (`OI-SEC-05`).
 
 **Not verified here:** nothing has run on an STM32N657. The host tests run the real driver on a model of these rules, written from the same pages as the code.
+
+### 4.20 The eMMC driver for the STM32N657 (2026-12-23)
+
+> **Rev 82 (2026-12-23) — `np_emmc_sdmmc.c` replaces the stand-in, in both images.** It refuses to start until the board says how the eMMC is connected (`OI-FWHUB-62`), so neither image reads the card yet.
+
+The driver is `firmware/platform/src/np_emmc_sdmmc.c`, behind the unchanged `np_emmc.h` and `np_emmc_rpmb.h` (`REQ-SW02-29`). The bootloader and the application compile the same file. The i.MX RT1062's driver, its clock header and that header's test are deleted. The card's own command sequences were kept as they were (`np_emmc_proto.h`, `np_emmc_sanitize.h`, `np_emmc_erase_range.h`).
+
+#### 4.20.1 Choices
+
+- **The CPU moves the data; the controller's [DMA](GLOSSARY.md#dma) is off.** The DMA is Non-secure after reset, and all the memory here is Secure (ST RM0486 Rev 5, pp. 252-256). It could not be assumed to reach a buffer in DTCM. It would also go wrong the day the D-cache is turned on (§4.14). The driver reads back that the DMA is off, and fails if it is not. The cost is CPU time during a transfer.
+- **Hardware flow control is on.** The controller stops the card's clock when its FIFO cannot keep up, so a task switch in the middle of a block loses nothing (ST RM0486 Rev 5, pp. 1399, 1401). The AHB clock must be at least half the card clock (Table 225, p. 1406), and it always is, because the card clock is divided from it.
+- **The clock source is the AHB clock.** It runs whenever the CPU does, and no other code has to set it up. The divider is worked out from the registers each time, because the bootloader runs on the boot ROM's clocks and the application on its own (`REQ-SW02-19`).
+- **The pins' supply is monitored, waited for, then connected** (p. 384). The driver never selects its 1.8 V range, which damages the part when the pins are at 3.3 V (pp. 395, 397), and refuses to start if something else has.
+- **At most 52 MHz, single data rate.** In the application that is 50 MHz.
+- **The card's ID is checked before it is given out.** The RPMB key is derived from it and programmed once (`REQ-RPMBK-07`). The ID carries its own CRC, so a wrong byte order or a damaged bit gives an error, never a wrong key (`np_emmc_read_cid()`). An ID of all zeros or all ones, which is what a failed register read gives, passes its own CRC, so it is refused by a rule of its own.
+- **More than one block goes in one command** (CMD23 with CMD18 or CMD25). The old driver sent one command per block.
+
+#### 4.20.2 What happens when something fails
+
+After a failed transfer the card may still be sending, or waiting for data. The driver resets the controller, starts the card again from CMD0, selects the same partition and returns the error. A read that failed clears its whole buffer. After a failed partition switch the user area is selected. If the restart fails too, every call fails until `np_emmc_init()` succeeds. So one bad block in one firmware bank does not stop the bootloader from trying the other.
+
+#### 4.20.3 Defects found in the old driver
+
+- **A partition switch would have left the helmet unable to start.** It wrote the whole of `PARTITION_CONFIG` and cleared the field that names the boot partition. The STM32N657's boot ROM reads the bootloader from that partition (ST UM3234 Rev 6, p. 16), and the card keeps the field without power. The new driver changes only the access bits.
+- **A data CRC error was ignored.** The list of errors the old driver looked for left that flag out, so a block damaged on the bus was taken as good.
+- **A plain write did not ask the card whether it had worked.** Only the zeroing step did (`REQ-SW02-21`). Now every write does.
+
+#### 4.20.4 How it was checked
+
+`np_emmc_sdmmc_tests` runs the device's own file on a model of the clock controller, the pins, the controller and the card. The model reports anything the part or the card forbids, such as a clock over the card's limit or a command to a busy card. Twelve kinds of fault are injected at every command of eight operations in turn, and at every command of the rollback-floor read. Thirty-three deliberate breaks of the code were each caught. The device build compares every register address and bit with ST's header.
+
+The controller's rules were checked against ST RM0486 Rev 5 by the session that holds it: flow control (pp. 1399, 1401), the FIFO and its flags (pp. 1398, 1444, 1455), the data timer and the end of a transfer (pp. 1396, 1400, 1439), responses (p. 1437), power-on (p. 1433), the gap between register writes (pp. 1436, 1438) and the pins' supplies (pp. 384, 395-399). Which pin is on which supply comes from the datasheet's pin table (ST DS14791 Rev 12, Table 18 and p. 112). RM0486 p. 395 differs from it on PH3 to PH8, and the datasheet's supply figure (p. 137) agrees with the pin table. The manual does not say in words that the end of a write waits for the card to stop being busy, so the driver asks the card (CMD13).
+
+#### 4.20.5 What only a bench can show
+
+- That it works at all: it has never run on the part, and the model was written from the same pages as the driver.
+- The pins, their electrical settings and their supply (`OI-FWHUB-62`), and the signal quality at 50 MHz.
+- What access settings the boot ROM leaves. After a reset, Secure and Non-secure code can both reach the controller (p. 254); closing it to Non-secure code is `OI-FWHUB-64`.
+- That the card's ID passes its CRC check on the real controller, compared with the ID read by another host. Do this before any RPMB key is programmed.
+- That a restart from CMD0 recovers a real card in the middle of a transfer.
+- That the card answers CMD8 while the RPMB is selected. If it does not, the rollback floor is unreadable and every update is refused.
+- How long the card takes to read, program and SANITIZE, against the bounds in UC-440, UC-252 and UC-202.
+- Whether the selected card needs a power class set for 8 lines at 52 MHz. The driver does not set one.
+
+### 4.21 The RPMB key, its seal, and the locked-part check (2026-12-23)
+
+> **Rev 84 (2026-12-23) — the bootloader derives the RPMB key on the STM32N657 and seals it before the application starts.** It gives no key yet, because the eMMC driver refuses to start until the board says how the eMMC is connected (`OI-FWHUB-62`).
+
+#### 4.21.1 The boot order
+
+1. **Is the part locked, and did the boot ROM authenticate this image?** (`np_boot_lifecycle.h`, `REQ-SW02-31`)
+2. The core supply, the warm-reset store and the eMMC, as before (§4.18, §4.19).
+3. The RPMB key is derived whenever the rollback floor is read or raised, and wiped after each use.
+4. At the hand-over: the last floor work, the wipe of the key and the dead stack, **the seal**, then the jump. A seal that does not read back, or a key still loaded in SAES after it, stops the hand-over (`REQ-RPMBK-09` (e)).
+
+#### 4.21.2 The locked-part check
+
+On a locked part the bootloader goes on only if the boot ROM reports that it authenticated the image (`authStatus` 2, ST UM3234 Rev 6, Table 23, p. 25). On an unlocked part the ROM runs an image that fails authentication (p. 35), so there is nothing to ask. **This check does not make a part secure.** The ROM does that, once the part is locked (`OI-SEC-02`).
+
+The lock is OTP word 18, which is not shadowed: its register reads 0 until software reloads it (ST RM0486 Rev 5, Table 17, p. 231; p. 205). A bare read would make every part look unlocked. The reload and the read are done twice, because the manual does not say how soon the busy flag rises. Any doubt counts as locked: a failed or unfinished reload, a BSEC that has not initialised or does not read closed, or a lock field with only some bits set.
+
+So a board that was reopened or started in development boot halts here. It could not derive the RPMB key either (`OI-SEC-04`).
+
+#### 4.21.3 The key
+
+`np_rpmb_key_saes.c` is the register code under `np_rpmb_key_n6.c` (`REQ-RPMBK-12`). Three points decide whether the key is right:
+
+- **The engine is tested first.** Before each derivation it must reproduce the AES-128 example of FIPS 197 under a software key. A wrong byte order would pass every other check and give a stable, wrong key, which could never be corrected on a keyed eMMC.
+- **The context is read back.** A write the engine ignored would give another key.
+- **The random number generator runs first,** because SAES draws from it after every reset (RM0486 p. 2308). An error in that draw, at the reset or at any block, gives no key.
+
+#### 4.21.4 What changed in the checks
+
+- `np_bootloader_rpmb_key_tests` also runs the register code and the locked-part rule on a model of the registers. Seventeen deliberate breaks were each caught.
+- `np_bootloader_app_image_tests` checks that the seal comes after the last wipe and before the jump, and that the locked-part check comes first.
+- A CI step fails an image that can derive the key and does not contain the seal.
+- The stub that always failed (`np_rpmb_key_unbuilt.c`) is gone, and its test with it.
+
+#### 4.21.5 Bench checks
+
+- `authStatus` reads 2 on a locked part, 52 bytes into the context at `0x34100000`.
+- OTP word 18 after a reload, on an unlocked and on a locked part.
+- The bootloader's checks in `np_rpmb_key_n6.h`. **The one that blocks the factory step:** whether the derived key is the same before and after the part is locked.
+
+**Not verified here:** nothing has run on an STM32N657. The figures were read by the session that holds ST's documents.
 
 ## 5. Specified workflows
 
@@ -2391,7 +2476,7 @@ The guard checks the two correspondences §5.0 is built out of:
 | `scripts/check-rev-callouts.ts` | `tooling-ci.yml` `doc-naming` | Verify that a document's revision callouts name revisions it has, and name each one once. | `docs/**` |
 | `scripts/check-revision-fragments.ts` | `tooling-ci.yml` `doc-naming` | Verify that a pull request follows the revision scheme in force (`docs/revisions/policy.json`). | `docs/**` |
 | `scripts/check-open-item-ids.ts` | `tooling-ci.yml` `doc-naming` (`--open-prs` on a pull request) | Verify that no two open items on `docs/status/pending-decisions.md` carry the same ID, and, on a pull request, that no other open pull request raises an ID this one raises. | `docs/**` |
-| `scripts/check-id-collisions.ts` | `tooling-ci.yml` `doc-naming` (`--open-prs` on a pull request) | On a pull request, no other open pull request defines anew a requirement or register ID this one defines anew (a requirement, risk or FAI item ID across documents, any other ID within its document); on a push, count the definitions. | `docs/**` |
+| `scripts/check-id-collisions.ts` | `tooling-ci.yml` `doc-naming` (`--open-prs` on a pull request) | On a pull request, no other open pull request defines anew a requirement or register ID this one defines anew (a requirement, risk, FAI item or HFE-R ID across documents, any other ID within its document); on a push, count the definitions. | `docs/**` |
 | `scripts/check-wavelength-register.ts` | `tooling-ci.yml` `doc-naming` (`--open-prs` on a pull request) | A released set of wavelength rules is never changed; on a pull request, no other open pull request releases one of its new versions with a different set, or its new set under another version. | `common/npps/wavelength-rules-register.json` |
 | `scripts/check-section-refs.ts` | `tooling-ci.yml` `section-refs` | Section references stay resolvable and machine-parseable. | `<tree>` |
 | `scripts/check-front-matter-lines.ts` | `tooling-ci.yml` `section-refs` | Every front-matter field starts on its own line, after a blank line. | `<tree>` |
@@ -5327,3 +5412,6 @@ Revisions before the first row below were not recorded in a table in this docume
 | 79 | 2026-12-23 | NeurOne Firmware Engineering | **§4.18 added: `np_bootloader` for the STM32N657. Its memory map and size limit, the start-up and hand-over order, three defects found in the old code, what fails closed until it is built, the changed checks and the bench checks. §4.16: which of the application's demands are met.** |
 | 80 | 2026-12-23 | NeurOne Firmware Engineering | **§4.19 added: the store for the two flags that survive a warm reset, why the backup registers, how it is opened, what a cleared store means, and the bench checks. §4.16.4 and §4.18.4: the store is built.** |
 | 81 | 2026-12-23 | NeurOne Firmware Engineering | **§4.16.4 and §4.18.4: the random number driver is written.** |
+| 82 | 2026-12-23 | NeurOne Firmware Engineering | **§4.20 added: the STM32N657 eMMC driver, why the CPU moves the data, what happens after a failure, three defects of the old driver, how it was checked and what only a bench can show. §4.16.4 and §4.18.4: the driver is built and waits for the board.** |
+| 83 | 2026-12-23 | NeurOne Software Engineering | **§5.0.2: the `check-id-collisions.ts` row reads "a requirement, risk, FAI item or HFE-R ID across documents". NP-HFE-002 §8 defines `HFE-R-01` to `HFE-R-17`, and other documents cite them bare (NP-HFE-001 names "HFE-R-01..15", NP-HW-EEGNET-001 `HFE-R-05`), so an `HFE-R` number is one ID wherever it is written. The gate compared it within its document only: `HFE-R-18` added to NP-HFE-001 by one pull request and to NP-HFE-002 by another passed. It now keys it by the ID, as it does a requirement, risk or FAI item.** |
+| 84 | 2026-12-23 | NeurOne Firmware Engineering | **§4.21 added: the bootloader's locked-part check, the RPMB key's register code and self-test, the seal at the hand-over, the changed checks and the bench checks. §4.18.4: the RPMB key is built.** |

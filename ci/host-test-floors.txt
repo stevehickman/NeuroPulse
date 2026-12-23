@@ -50,18 +50,18 @@ np_bootloader_dfu_block_tests 8
 np_bootloader_sanitize_tests 144
 np_bootloader_erase_range_tests 70
 np_bootloader_emmc_proto_tests 228
-np_bootloader_usdhc_clock_tests 162
+np_emmc_sdmmc_tests 1092  # measured 1112 with the local gcc 13 on 2026-12-23; 20 below until the CI runner measures it
 np_bootloader_trng_tests 286  # raised from 260 (OI-FWHUB-55, REQ-SW02-20): measured 291 with the local gcc 13 on 2026-12-23, 5 below until the CI runner measures it
 np_bootloader_dcp_tests 257
 np_bootloader_flexram_tests 84
 np_bootloader_mem_tests 139
-np_bootloader_rollback_tests 2089
+np_bootloader_rollback_tests 2082  # lowered from 2089 (OI-PRIV-117): the check on the failing key stub went with the stub; its cases are in np_bootloader_rpmb_key_tests. Measured 2087 with the local gcc 13 on 2026-12-23
 np_bootloader_ota_app_tests 1088
 np_bootloader_boot_selector_tests 182  # raised from 59 (OI-FWHUB-55, REQ-SW02-28): measured 187 with the local gcc 13 on 2026-12-22, 5 below until the CI runner measures it
 np_bootloader_bank_commit_cut_tests 1886
 np_bootloader_rpmb_tests 498
 np_bootloader_rpmb_kdf_tests 120  # measured 125 with the local gcc 13 on 2026-12-20; 5 below until the CI runner measures it
-np_bootloader_rpmb_key_tests 226  # measured 231 with the local gcc 13 on 2026-12-22; 5 below until the CI runner measures it
+np_bootloader_rpmb_key_tests 569  # raised from 226 (REQ-RPMBK-12, REQ-SW02-31): measured 574 with the local gcc 13 on 2026-12-23, 5 below until the CI runner measures it
 np_cfg_store_tests 2816
 np_chan_decl_tests 209
 np_consumables_tests 346

@@ -2586,6 +2586,12 @@ Forms: `SBOM`, `Software Bill of Materials` · Source: [CISA: Software Bill of M
 
 Forms: `SDK` · Source: [Wikipedia: Software development kit](https://en.wikipedia.org/wiki/Software_development_kit)
 
+### SDMMC
+
+**Secure Digital and MultiMediaCard interface.** The STM32 peripheral that drives SD cards and eMMC devices. On the STM32N657 it carries NeurOne's eMMC.
+
+Forms: `SDMMC` · Source: ST RM0486 (STM32N6 reference manual), p. 1373
+
 ### SDRAM
 
 **Synchronous dynamic random-access memory.** Clocked DRAM used as large external working memory. NeurOne documents record that the device has no external SDRAM and runs from on-chip RAM.
