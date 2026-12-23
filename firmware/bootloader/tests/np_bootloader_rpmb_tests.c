@@ -113,6 +113,7 @@ static uint16_t g_resp_type_xor;     /* corrupt the response type (re-MACed) */
 static uint16_t g_resp_addr_xor;     /* corrupt the response address (re-MACed) */
 static int      g_replay_write_result; /* answer a result read with the recorded copy */
 static int      g_drop_data;         /* move the counter, report OK, store nothing */
+static int      g_lose_result;       /* commit the write, then the power goes: no result frame */
 
 static void dev_mac(uint8_t f[NP_RPMB_FRAME_SIZE])
 {
@@ -169,6 +170,7 @@ static np_status_t dev_write_frame(void *ctx, const uint8_t f[NP_RPMB_FRAME_SIZE
         break;
     }
     case NP_RPMB_REQ_RESULT_READ:
+        if (g_lose_result) { g_dev.has_resp = 0; break; }
         dev_respond(f, NP_RPMB_RESP_DATA_WRITE, g_dev.write_result, g_dev.write_addr, 0);
         break;
     default:
@@ -217,7 +219,7 @@ static void reset_world(uint32_t floor)
     g_key_fails = g_entropy_fails = g_mac_fails = 0;
     g_force_result = 0U; g_record = g_replay = g_skip_commit = 0;
     g_resp_type_xor = g_resp_addr_xor = 0U;
-    g_replay_write_result = g_drop_data = 0;
+    g_replay_write_result = g_drop_data = g_lose_result = 0;
     g_part = NP_EMMC_USER_AREA;
 }
 
@@ -315,8 +317,8 @@ static void test_blank_rpmb_refuses_every_image(void)
     g_dev.blocks[NP_ROLLBACK_RPMB_ADDRESS][200] = 1U;
     CHECK(refuses_every_image(), "a half-sector that is not exactly a floor record refuses every image");
     reset_world(5U);
-    g_dev.blocks[NP_ROLLBACK_RPMB_ADDRESS][NP_ROLLBACK_RPMB_OFF_FORMAT + 1U] = 2U;
-    CHECK(refuses_every_image(), "a record of another format refuses every image");
+    g_dev.blocks[NP_ROLLBACK_RPMB_ADDRESS][NP_ROLLBACK_RPMB_OFF_FORMAT + 1U] = 3U;
+    CHECK(refuses_every_image(), "a record of another format (3) refuses every image");
 }
 
 /* @verifies REQ-SW02-16#b */
@@ -496,6 +498,114 @@ static void test_key_buffer_is_zero_after_use_and_after_the_handover_wipe(void)
     CHECK(key_buffer_is_zero(), "np_rollback_store_wipe(), called at the hand-over, leaves the key buffer zero");
 }
 
+/* ── Option D: the confirmed image, in the floor's record (REQ-SW02-24 (i)) ── */
+
+static void image_of(uint8_t tag, uint8_t img[32])
+{
+    for (int i = 0; i < 32; i++) img[i] = (uint8_t)(tag + i);
+}
+
+/* The device's record, decoded: 1 if it is exactly (floor, image), 0 otherwise. */
+static int dev_record_is(uint32_t floor, const uint8_t *img)
+{
+    uint32_t f = 0U;
+    bool has = false;
+    uint8_t got[32];
+    if (!np_rollback_rpmb_decode_image(g_dev.blocks[NP_ROLLBACK_RPMB_ADDRESS], &f, &has, got)) return 0;
+    if (f != floor) return 0;
+    if (img == NULL) return !has;
+    return has && memcmp(got, img, 32U) == 0;
+}
+
+/* @verifies REQ-SW02-24#i */
+static void test_the_confirmed_image_is_recorded_with_the_floor(void)
+{
+    uint8_t a[32], b[32], got[32];
+    uint32_t f = 0U;
+    bool has = true;
+    image_of(0x10U, a);
+    image_of(0x80U, b);
+
+    reset_world(5U);
+    CHECK(np_rollback_store_read_image(&f, &has, got) == NP_OK && f == 5U && !has,
+          "the factory's record (format 1) holds a floor and no image");
+    CHECK(np_rollback_commit_image(9U, a) == NP_OK && dev_record_is(9U, a) && g_dev.writes == 1,
+          "a confirmation raises the floor and records its image in one RPMB write");
+    CHECK(np_rpmb_get16(g_dev.blocks[NP_ROLLBACK_RPMB_ADDRESS], NP_ROLLBACK_RPMB_OFF_FORMAT) == 2U,
+          "(format 2)");
+    CHECK(np_rollback_store_read_image(&f, &has, got) == NP_OK && f == 9U && has && memcmp(got, a, 32U) == 0,
+          "and reads back, authenticated");
+    CHECK(np_rollback_store_read(&f) == NP_OK && f == 9U, "the floor alone reads from format 2 too");
+
+    CHECK(np_rollback_commit_image(9U, a) == NP_OK && g_dev.writes == 1,
+          "the same image again: nothing is written");
+    CHECK(np_rollback_commit_image(9U, b) == NP_OK && dev_record_is(9U, b) && g_dev.writes == 2,
+          "another image at the same version is recorded, the floor unchanged");
+    CHECK(np_rollback_commit_image(7U, a) == NP_ERR_ROLLBACK && dev_record_is(9U, b) && g_dev.writes == 2,
+          "an image below the floor is never recorded, and nothing is written");
+    CHECK(np_rollback_store_raise(12U) == NP_OK && dev_record_is(12U, b),
+          "raising the floor alone keeps the recorded image");
+    CHECK(np_rollback_commit(13U) == NP_OK && dev_record_is(13U, b), "(through np_rollback_commit too)");
+
+    reset_world(5U);
+    g_dev.key_programmed = 0;
+    CHECK(np_rollback_commit_image(9U, a) == NP_ERR_ROLLBACK_STORE && g_dev.writes == 0,
+          "a blank RPMB: nothing is recorded, and no first record is written");
+    reset_world(5U);
+    g_dev.key[0] ^= 1U;
+    CHECK(np_rollback_commit_image(9U, a) == NP_ERR_ROLLBACK_STORE && g_dev.writes == 0 && dev_record_is(5U, NULL),
+          "a key that does not authenticate: nothing is recorded");
+
+    reset_world(5U);
+    (void)np_rollback_commit_image(9U, a);
+    g_dev.blocks[NP_ROLLBACK_RPMB_ADDRESS][NP_ROLLBACK_RPMB_RECORD_LEN_IMAGE] = 1U;
+    CHECK(refuses_every_image(), "a format 2 record with a byte set past the image refuses every image");
+}
+
+/* @verifies REQ-SW02-24#i */
+static void test_a_blank_image_field_is_no_image(void)
+{
+    uint8_t blank[32], got[32];
+    uint32_t f = 0U;
+    bool has = true;
+    for (uint8_t fill = 0U; ; fill = 0xFFU) {
+        reset_world(5U);
+        memset(blank, fill, sizeof blank);
+        np_rollback_rpmb_encode_image(7U, blank, g_dev.blocks[NP_ROLLBACK_RPMB_ADDRESS]);
+        CHECK(np_rollback_store_read_image(&f, &has, got) == NP_OK && f == 7U && !has,
+              fill ? "format 2 with an all-0xFF image: no image recorded, floor 7" : "format 2 with an all-zero image: no image recorded, floor 7");
+        CHECK(np_rollback_admit(6U) == NP_ERR_ROLLBACK && np_rollback_admit(7U) == NP_OK, "and the floor is still honoured");
+        if (fill == 0xFFU) break;
+    }
+}
+
+/* @verifies REQ-SW02-24#i */
+static void test_a_cut_at_the_record_write_leaves_a_matching_pair(void)
+{
+    uint8_t a[32], b[32];
+    image_of(0x10U, a);
+    image_of(0x80U, b);
+
+    /* Before the device commits: the old floor with the old image. */
+    reset_world(5U);
+    (void)np_rollback_commit_image(5U, a);
+    g_skip_commit = 1;
+    CHECK(np_rollback_commit_image(9U, b) == NP_ERR_ROLLBACK_STORE && dev_record_is(5U, a),
+          "cut before the write commits: the old floor with the old image, and it is not reported done");
+    g_skip_commit = 0;
+    CHECK(np_rollback_commit_image(9U, b) == NP_OK && dev_record_is(9U, b), "and the next boot repeats it");
+
+    /* After the device commits, before its result is read. */
+    reset_world(5U);
+    (void)np_rollback_commit_image(5U, a);
+    g_lose_result = 1;
+    CHECK(np_rollback_commit_image(9U, b) == NP_ERR_ROLLBACK_STORE && dev_record_is(9U, b),
+          "cut after the write commits: the new floor with the new image, never one without the other");
+    g_lose_result = 0;
+    int w = g_dev.writes;
+    CHECK(np_rollback_commit_image(9U, b) == NP_OK && g_dev.writes == w, "and the next boot finds it done");
+}
+
 int main(void)
 {
     test_hmac_oracle_matches_rfc4231();
@@ -510,6 +620,9 @@ int main(void)
     test_any_result_error_refuses_every_image();
     test_missing_key_mac_or_entropy_refuses_every_image();
     test_key_buffer_is_zero_after_use_and_after_the_handover_wipe();
+    test_the_confirmed_image_is_recorded_with_the_floor();
+    test_a_cut_at_the_record_write_leaves_a_matching_pair();
+    test_a_blank_image_field_is_no_image();
     if (g_fail != 0) { printf("FAILED (%d)\n", g_fail); return 1; }
     printf("OK\n");
     return 0;

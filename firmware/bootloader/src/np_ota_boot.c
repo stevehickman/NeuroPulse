@@ -81,7 +81,8 @@
  * An unreadable floor changes nothing (Q2.1 (a)). The other bank is never
  * preferred while it is a candidate still waiting on its trial (the staged-swap
  * record names it), as choose_without_markers() also holds. Option D (the
- * confirmed hash in the RPMB) follows once the RPMB key source is built.
+ * confirmed image's hash in the RPMB floor record, REQ-SW02-24 (i)) comes
+ * first when the record can be read: see recorded_image() below.
  *
  * ── Key material (REQ-SW02-15 (f)) ──────────────────────────────────────────
  *
@@ -257,9 +258,23 @@ static conf_t classify_confirmation(np_bank_t *bank, np_image_header_t *hdr)
         !sha_equal(record.staged_sha256, hdr->image_sha256)) {
         return CONF_STALE;
     }
-    np_status_t a = np_rollback_admit(hdr->version);
-    if (a == NP_ERR_ROLLBACK) return CONF_STALE;      /* below the floor: never committed */
-    return (a == NP_OK) ? CONF_COMMITTABLE : CONF_UNDECIDED;
+    uint32_t floor = 0U;
+    bool     has_image = false;
+    uint8_t  image[NP_SHA256_SIZE];
+    if (np_rollback_store_read_image(&floor, &has_image, image) != NP_OK) {
+        return CONF_UNDECIDED;
+    }
+    if (!np_rollback_version_ok(hdr->version, floor)) {
+        return CONF_STALE;                            /* below the floor: never committed */
+    }
+    /* (i): at the floor's own version, another image than the recorded one is
+     * a second signed build of one version, which the release process does not
+     * make; the recorded build stays, and the record is discarded rather than
+     * kept pending (a forged one would otherwise block staging). */
+    if (has_image && hdr->version == floor && !sha_equal(hdr->image_sha256, image)) {
+        return CONF_STALE;
+    }
+    return CONF_COMMITTABLE;
 }
 
 /* The order that keeps "the floor never exceeds the bank a cold boot runs":
@@ -270,7 +285,7 @@ static np_status_t commit_raise_erase(np_bank_t bank, const np_image_header_t *h
 {
     np_status_t ret = commit_bank(bank, hdr);
     if (ret != NP_OK) return ret;                     /* no raise without the marker */
-    ret = np_rollback_commit(hdr->version);           /* never lowers */
+    ret = np_rollback_commit_image(hdr->version, hdr->image_sha256);  /* never lowers; (i) */
     if (ret != NP_OK) return ret;
     (void)np_ota_erase_state(bank);                   /* a failed erase repeats no-ops */
     return NP_OK;
@@ -378,8 +393,8 @@ static np_bank_t choose_without_markers(void)
  * or above it, the other bank is tried first; np_main.c's B-5 still falls back
  * to `chosen` if the other bank fails to load, and the hand-over then reports
  * the boot below the floor. A floor that cannot be read changes nothing
- * (Q2.1 (a)): the device build, whose RPMB key source is unbuilt, boots as
- * before. The other bank is never preferred while the staged-swap record names
+ * (Q2.1 (a)): the device build, whose RPMB key source refuses until the board
+ * declares the eMMC's connection (OI-FWHUB-62), boots as before. The other bank is never preferred while the staged-swap record names
  * it (a candidate whose trial has not run). Nothing is written here: a bank
  * set aside keeps its marker, so the preference is re-decided at every boot
  * from the floor and the headers. */
@@ -390,12 +405,43 @@ static np_bank_t choose_without_markers(void)
 static bool     s_sel_floor_known;
 static uint32_t s_sel_floor;
 
-static np_bank_t prefer_at_or_above_floor(np_bank_t chosen)
+/* Option D (REQ-SW02-24 (i); the principal, 2026-12-20, brief §6).  The RPMB
+ * record names the last confirmed image, and only the bootloader can write it,
+ * so a forged commit marker cannot outvote it: the bank holding that image,
+ * signed and not marked trial-failed, is booted.  Nothing is decided here
+ * when no bank holds it (it failed, or was overwritten), when the record
+ * names no image (the factory's format), or when a confirmation is pending,
+ * which the record has not caught up with yet (a cut between the marker and
+ * the RPMB write): option C then decides, as before. */
+static bool recorded_image(np_bank_t bank, const np_image_header_t *hdr, bool hdr_ok, uint32_t floor,
+                           bool has_image, const uint8_t image[NP_SHA256_SIZE])
+{
+    /* The record is written with a floor no higher than its image's version,
+     * but the floor can be raised alone (np_rollback_store_raise()): a recorded
+     * image below it is not preferred, and option C decides. */
+    return hdr_ok && has_image && sha_equal(hdr->image_sha256, image) &&
+           np_rollback_version_ok(hdr->version, floor) && !trial_failed(bank, hdr);
+}
+
+static np_bank_t prefer_at_or_above_floor(np_bank_t chosen, bool confirmation_pending)
 {
     np_image_header_t hc, ho;
     np_bank_t other = np_boot_selector_other_bank(chosen);
     bool hc_ok = bank_header_signed(chosen, &hc);
     bool ho_ok = bank_header_signed(other, &ho);
+
+    uint32_t floor = 0U;
+    bool     has_image = false;
+    uint8_t  image[NP_SHA256_SIZE];
+    bool     floor_ok = (np_rollback_store_read_image(&floor, &has_image, image) == NP_OK);
+    if (floor_ok) {
+        s_sel_floor_known = true;
+        s_sel_floor = floor;
+        if (!confirmation_pending) {
+            if (recorded_image(chosen, &hc, hc_ok, floor, has_image, image)) return chosen;
+            if (recorded_image(other, &ho, ho_ok, floor, has_image, image)) return other;
+        }
+    }
 
     /* (h): an image whose trial failed is never preferred while the other
      * bank verifies and is not itself set aside (the principal, 2026-12-21). */
@@ -404,12 +450,9 @@ static np_bank_t prefer_at_or_above_floor(np_bank_t chosen)
         np_image_header_t th = hc; hc = ho; ho = th;
     }
 
-    uint32_t floor = 0U;
-    if (np_rollback_store_read(&floor) != NP_OK) {
+    if (!floor_ok) {
         return chosen;   /* Q2.1 (a): an unreadable floor changes nothing */
     }
-    s_sel_floor_known = true;
-    s_sel_floor = floor;
     if (hc_ok && np_rollback_version_ok(hc.version, floor)) {
         return chosen;
     }
@@ -427,9 +470,11 @@ np_bank_t np_ota_boot_select_bank(void)
      * marker is written here; the floor rises at the hand-over of that bank. */
     np_bank_t cbank = NP_BANK_A;
     np_image_header_t chdr;
+    bool pending = false;
     switch (classify_confirmation(&cbank, &chdr)) {
-    case CONF_COMMITTABLE: (void)commit_bank(cbank, &chdr); break;  /* kept: retried */
+    case CONF_COMMITTABLE: (void)commit_bank(cbank, &chdr); pending = true; break;  /* kept: retried */
     case CONF_STALE:       (void)np_ota_erase_state(cbank); break;
+    case CONF_UNDECIDED:   pending = true; break;   /* not judged: the record must not outvote it */
     default:                                                break;
     }
 
@@ -438,7 +483,7 @@ np_bank_t np_ota_boot_select_bank(void)
     bool vb = bank_marker_gen(NP_BANK_B, &gb);
     np_bank_t chosen = (!va && !vb) ? choose_without_markers()
                                     : np_bank_commit_choose(va, ga, vb, gb, np_boot_selector_get_bank());
-    return prefer_at_or_above_floor(chosen);
+    return prefer_at_or_above_floor(chosen, pending);
 }
 
 /* Act on a pending confirmation at the hand-over of `bank`, whose header `hdr`
