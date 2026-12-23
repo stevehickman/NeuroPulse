@@ -4,7 +4,7 @@
 
 **Document:** NP-EMC-SMPS-001
 
-**Revision:** 2
+**Revision:** 3
 
 **Date:** 2026-12-23
 
@@ -405,3 +405,4 @@ Sent to ST's community forum on 2026-12-23. No answer had been read when this wa
 |-----|------|--------|--------|
 | 1 | 2026-12-23 | NeurOne EMC / Hardware Engineering | **Initial issue, for `OI-FWHUB-58` (a).** Checks ST's reference coil and capacitors on paper at 1,051 mA, ST's maximum with the internal converter, and gives selection criteria. Analyses the converter's noise against the EEG converter and the radios. Specifies the bench test. **Contains no measured data.** |
 | 2 | 2026-12-23 | NeurOne EMC / Hardware Engineering | **§2.6 and `OI-EMCSMPS-04`: a CI gate keeps `VSWRST` out of the firmware (NP-SW-CI-001 §4.22). What stays open is whether ST's boot ROM sets it.** |
+| 3 | 2026-12-23 | NeurOne EMC / Hardware Engineering | **§5 and `OI-EMCSMPS-01`: the questions were sent to ST on 2026-12-23. Question 6 also asks what `SEL_LC` means and whether it must match the fitted parts.** |
