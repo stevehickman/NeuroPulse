@@ -396,7 +396,21 @@ static void fill(uint8_t *p, uint32_t tag)
     for (uint32_t i = 0U; i < 512U; i++) p[i] = (uint8_t)(tag * 31U + i * 7U + (i >> 8) + 1U);
 }
 
-/* A made-up board: these pins are for the model and are nobody's design. */
+/* A made-up board: these pins are for the model and are nobody's design.  Ten pins on
+ * one supply (VDDIO5 has only six, so its board has four data lines). */
+static void set_pins(np_emmc_io_supply_t s)
+{
+    static const char *const PINS[] = {
+        [NP_EMMC_IO_VDD]    = "A0A1A2A3A4A5A6A7Q3Q4", [NP_EMMC_IO_VDDIO2] = "O0O5P0P1P2P3P4P5P8P9",
+        [NP_EMMC_IO_VDDIO3] = "N0N1N2N3N4N5N6N7N8N9", [NP_EMMC_IO_VDDIO4] = "C1C6C7C8C9H2H3H4H5H9",
+        [NP_EMMC_IO_VDDIO5] = "C0C2C3C4C5E4" };
+    memset(np_host_board.pins, 0, sizeof np_host_board.pins);
+    np_host_board.io_supply = s;
+    np_host_board.width     = (s == NP_EMMC_IO_VDDIO5) ? 4U : 8U;
+    for (unsigned i = 0U; i < strlen(PINS[s]) / 2U; i++)
+        np_host_board.pins[i] = (np_board_pin_t){ PINS[s][2U * i], (uint8_t)(PINS[s][2U * i + 1U] - '0'), 11U, 1U, 2U };
+}
+
 static void power_on(void)
 {
     memset(&M, 0, sizeof M);
@@ -412,10 +426,7 @@ static void power_on(void)
 
     memset(&np_host_board, 0, sizeof np_host_board);
     np_host_board.controller = NP_EMMC_CTRL_SDMMC2;
-    np_host_board.io_supply  = NP_EMMC_IO_VDDIO4;
-    np_host_board.width      = 8U;
-    for (uint8_t i = 0U; i < NP_EMMC_PIN_COUNT; i++)
-        np_host_board.pins[i] = (np_board_pin_t){ (i < 5U) ? 'C' : 'Q', (uint8_t)(i + 3U), 11U, 1U, 2U };
+    set_pins(NP_EMMC_IO_VDDIO4);
 
     s_ready = false; s_part = 0U; s_card_hz = 0U;
     memset(s_ext_csd, 0, sizeof s_ext_csd);
@@ -483,6 +494,38 @@ static void test_an_incomplete_board_is_refused(void)
     }
 }
 
+/* @verifies REQ-SW02-29#a */
+static void test_the_pins_must_be_on_the_declared_supply(void)
+{
+    /* RM0486 Rev 5, pp. 395-399, as bit masks per port; every other pin is on VDD. */
+    static const struct { char port; uint32_t v2, v3, v4, v5, unknown; } LIST[] = {
+        { 'A', 0U, 0U, 0U, 0U, 0U },      { 'B', 0U, 0U, 0U, 0U, 0x300U }, { 'C', 0U, 0U, 0x1FC2U, 0x3DU, 0U },
+        { 'D', 0U, 0U, 0U, 0U, 4U },      { 'E', 0U, 0U, 0U, 0x10U, 0U },  { 'F', 0U, 0U, 0U, 0U, 0U },
+        { 'G', 0U, 0U, 0U, 0U, 0U },      { 'H', 0U, 0U, 0x3FCU, 0U, 0U }, { 'N', 0U, 0x1FFFU, 0U, 0U, 0U },
+        { 'O', 0x3FU, 0U, 0U, 0U, 0U },   { 'P', 0xFFFFU, 0U, 0U, 0U, 0U }, { 'Q', 0U, 0U, 0U, 0U, 0U } };
+    for (unsigned i = 0U; i < sizeof LIST / sizeof LIST[0]; i++) {
+        for (uint8_t p = 0U; p < 16U; p++) {
+            const uint32_t b = 1UL << p;
+            np_emmc_io_supply_t want = (LIST[i].v2 & b) ? NP_EMMC_IO_VDDIO2 : (LIST[i].v3 & b) ? NP_EMMC_IO_VDDIO3 :
+                (LIST[i].v4 & b) ? NP_EMMC_IO_VDDIO4 : (LIST[i].v5 & b) ? NP_EMMC_IO_VDDIO5 :
+                (LIST[i].unknown & b) ? NP_EMMC_IO_NOT_CHOSEN : NP_EMMC_IO_VDD;
+            CHECK(np_board_pin_supply(LIST[i].port, p) == want, "the manual's list");
+        }
+    }
+    for (int s = NP_EMMC_IO_VDD; s <= NP_EMMC_IO_VDDIO5; s++) {
+        for (int other = NP_EMMC_IO_VDD; other <= NP_EMMC_IO_VDDIO5; other++) {
+            power_on();
+            set_pins((np_emmc_io_supply_t)s);
+            np_host_board.io_supply = (np_emmc_io_supply_t)other;
+            CHECK((np_emmc_init() == NP_OK) == (s == other) && (s == other || M.accesses == 0U),
+                  "pins on another supply are refused before a register is touched");
+        }
+    }
+    power_on();
+    np_host_board.pins[0] = (np_board_pin_t){ 'D', 2U, 11U, 1U, 2U };
+    CHECK(np_emmc_init() == NP_ERR_EMMC_INIT && M.accesses == 0U, "so is a pin whose supply is in doubt");
+}
+
 /* ── Start-up ────────────────────────────────────────────────────────────── */
 
 /* @verifies REQ-SW02-18#a,b REQ-SW02-19#c REQ-SW02-29#b */
@@ -504,8 +547,10 @@ static void test_start_up(void)
                   M.sd[NP_SDMMC_MASK / 4U] == 0U, "flow control on, DMA and interrupts off");
         }
     }
-    CHECK(M.gpio[2][NP_GPIO_AFR0 / 4U] == 0xBBBBB000U && M.gpio[2][0] == 0xAA80U, "port C's five pins are the alternate function");
-    CHECK(M.gpio[16][NP_GPIO_AFR0 / 4U + 1U] == 0x000BBBBBU && M.gpio[16][0] == 0x02AA0000U, "port Q's five too");
+    CHECK(M.gpio[2][NP_GPIO_AFR0 / 4U] == 0xBB0000B0U && M.gpio[2][NP_GPIO_AFR0 / 4U + 1U] == 0xBBU &&
+          M.gpio[2][0] == 0xAA008U, "port C's five pins are the alternate function");
+    CHECK(M.gpio[7][NP_GPIO_AFR0 / 4U] == 0x00BBBB00U && M.gpio[7][NP_GPIO_AFR0 / 4U + 1U] == 0xB0U &&
+          M.gpio[7][0] == 0x80AA0U, "port H's five too");
     CHECK(M.pwr[NP_PWR_SVMCR1 / 4U] == 0x10101U, "the pins' supply is declared valid");
     uint32_t n = M.commands;
     CHECK(np_emmc_init() == NP_OK && M.commands == n, "a second call does nothing");
@@ -515,7 +560,7 @@ static void test_start_up(void)
         { NP_EMMC_IO_VDDIO3, NP_PWR_SVMCR3, 0x20202U }, { NP_EMMC_IO_VDDIO5, NP_PWR_SVMCR2, 0x10101U } };
     for (unsigned i = 0U; i < 4U; i++) {
         power_on();
-        np_host_board.io_supply = SUP[i].s;
+        set_pins(SUP[i].s);
         CHECK(np_emmc_init() == NP_OK && M.breach == NULL && M.pwr[SUP[i].reg / 4U] == SUP[i].bit, "each supply sets its own bit");
     }
 }
@@ -547,7 +592,7 @@ static void test_start_up_fails_closed(void)
         { NP_EMMC_IO_VDDIO2, NP_PWR_SVMCR3, 1U << 25 }, { NP_EMMC_IO_VDDIO3, NP_PWR_SVMCR3, 1U << 26 },
         { NP_EMMC_IO_VDDIO4, NP_PWR_SVMCR1, 1U << 24 }, { NP_EMMC_IO_VDDIO5, NP_PWR_SVMCR2, 1U << 24 } };
     for (unsigned i = 0U; i < 4U; i++) {
-        power_on(); np_host_board.io_supply = LOW[i].s; M.pwr[LOW[i].reg / 4U] = LOW[i].bit;
+        power_on(); set_pins(LOW[i].s); M.pwr[LOW[i].reg / 4U] = LOW[i].bit;
         CHECK(np_emmc_init() == NP_ERR_EMMC_INIT && M.breach == NULL && M.pwr[LOW[i].reg / 4U] == LOW[i].bit,
               "a supply already in the 1.8 V range is refused, and nothing is written");
     }
@@ -921,6 +966,7 @@ int main(void)
 {
     test_nothing_is_touched_until_the_board_is_declared();
     test_an_incomplete_board_is_refused();
+    test_the_pins_must_be_on_the_declared_supply();
     test_start_up();
     test_a_slow_card_stays_at_26_mhz();
     test_start_up_fails_closed();

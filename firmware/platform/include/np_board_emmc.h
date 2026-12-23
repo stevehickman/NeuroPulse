@@ -61,6 +61,26 @@ static inline int np_board_port_index(char port)
     return ((port >= 'A' && port <= 'H') || (port >= 'N' && port <= 'Q')) ? (port - 'A') : -1;
 }
 
+/* The supply a pin is on (RM0486 Rev 5, pp. 395-399); a pin in none of the manual's lists
+ * is on the main supply.  PB8, PB9 and PD2 are "not chosen", so refused: ST's driver code
+ * puts them on VDDIO4 and the manual does not.  Settle them from the datasheet's pin
+ * table before using one (OI-FWHUB-62). */
+static inline np_emmc_io_supply_t np_board_pin_supply(char port, uint8_t pin)
+{
+    switch (port) {
+    case 'B': return (pin == 8U || pin == 9U) ? NP_EMMC_IO_NOT_CHOSEN : NP_EMMC_IO_VDD;
+    case 'C': return (pin == 1U || (pin >= 6U && pin <= 12U)) ? NP_EMMC_IO_VDDIO4
+                   : (pin <= 5U) ? NP_EMMC_IO_VDDIO5 : NP_EMMC_IO_VDD;
+    case 'D': return (pin == 2U) ? NP_EMMC_IO_NOT_CHOSEN : NP_EMMC_IO_VDD;
+    case 'E': return (pin == 4U) ? NP_EMMC_IO_VDDIO5 : NP_EMMC_IO_VDD;
+    case 'H': return (pin >= 2U && pin <= 9U) ? NP_EMMC_IO_VDDIO4 : NP_EMMC_IO_VDD;
+    case 'N': return (pin <= 12U) ? NP_EMMC_IO_VDDIO3 : NP_EMMC_IO_VDD;
+    case 'O': return (pin <= 5U) ? NP_EMMC_IO_VDDIO2 : NP_EMMC_IO_VDD;
+    case 'P': return NP_EMMC_IO_VDDIO2;
+    default:  return NP_EMMC_IO_VDD;
+    }
+}
+
 /* True only when everything the driver needs is declared and consistent. */
 static inline bool np_board_emmc_ok(const np_board_emmc_t *b)
 {
@@ -72,7 +92,8 @@ static inline bool np_board_emmc_ok(const np_board_emmc_t *b)
     for (unsigned i = 0U; i < (unsigned)NP_EMMC_PIN_D0 + b->width; i++) {
         const np_board_pin_t *p = &b->pins[i];
         if (np_board_port_index(p->port) < 0 || p->pin > 15U || p->af > 15U ||
-            p->pull > 1U || p->speed > 3U) {
+            p->pull > 1U || p->speed > 3U ||
+            np_board_pin_supply(p->port, p->pin) != b->io_supply) {
             return false;
         }
         for (unsigned j = 0U; j < i; j++) {
