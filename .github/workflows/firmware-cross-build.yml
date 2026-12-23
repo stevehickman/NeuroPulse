@@ -859,6 +859,15 @@ jobs:
             exit 1
           fi
           echo "ok: np_rpmb_hmac_sha256 is common/npps-boot's, and no panic is reachable"
+          # REQ-RPMBK-09 (e): an image that can derive the RPMB key must be able to
+          # close its level.  --gc-sections drops the seal once nothing calls it;
+          # np_bootloader_app_image_tests checks where it is called.
+          if grep -qE ' T np_rpmb_key_n6_derive$' /tmp/np-bl-mac-syms.txt; then
+            grep -qE ' T np_rpmb_key_n6_seal$' /tmp/np-bl-mac-syms.txt || {
+              echo "::error::the bootloader can derive the RPMB key and never seals it: the application could derive it too (REQ-RPMBK-09)."
+              exit 1; }
+            echo "ok: the RPMB key is derived here, and its seal is in the image"
+          fi
 
       - name: Upload map and logs on failure
         if: failure()

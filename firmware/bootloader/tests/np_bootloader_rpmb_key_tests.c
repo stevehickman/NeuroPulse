@@ -278,6 +278,15 @@ static void test_key_error_or_failed_block_gives_no_key(void)
     fake_reset();
     memset(F.cid, 0xFF, 16U);
     CHECK(refuses() && F.dhuk_loads == 0, "a blank CID: refused, no key loaded");
+    fake_reset();
+    memset(F.cid, 0x00, 16U);
+    F.cid[15] = 0x01U;
+    CHECK(refuses() && F.dhuk_loads == 0, "blank but for the last byte's fixed bit: refused, no key loaded");
+    fake_reset();
+    memset(F.cid, 0xFF, 16U);
+    F.cid[15] = 0x01U;
+    F.cid[9] = 0x00U;
+    CHECK(refuses() && F.dhuk_loads == 0, "all ones but for PRV and CRC: refused, no key loaded");
 }
 
 /* @verifies REQ-RPMBK-10#c */
@@ -293,6 +302,8 @@ static void test_status_changing_during_the_derivation_gives_no_key(void)
     CHECK(ok, "HVALID, the level, the next level or the epoch changing during the derivation: the key is discarded");
 }
 
+int np_rpmb_key_regs_tests(void);   /* np_bootloader_rpmb_key_regs_tests.c */
+
 int main(void)
 {
     test_closed_part_derives_under_the_dhuk();
@@ -302,6 +313,7 @@ int main(void)
     test_unusable_hardware_key_is_never_loaded();
     test_key_error_or_failed_block_gives_no_key();
     test_status_changing_during_the_derivation_gives_no_key();
+    g_fail += np_rpmb_key_regs_tests();
     printf("%s: %d failure(s)\n", g_fail ? "FAILED" : "OK", g_fail);
     return g_fail ? 1 : 0;
 }

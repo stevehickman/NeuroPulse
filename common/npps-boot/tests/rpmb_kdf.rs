@@ -13,7 +13,7 @@ use aes::Aes128;
 use neurone_npps_boot::{np_rpmb_key_derive, status};
 use neurone_npps_boot::kdf::{
     cmac_aes128, kbkdf_ctr_cmac, mask_cid, rpmb_fixed_input, rpmb_key_derive, Aes128Block, BlockFailed, KdfError,
-    BLOCK_LEN, CID_LEN, RPMB_KEY_LEN,
+    BLOCK_LEN, CID_CRC_BYTE, CID_LEN, CID_PRV_BYTE, RPMB_KEY_LEN,
 };
 use std::cell::Cell;
 use std::ffi::c_void;
@@ -146,7 +146,22 @@ fn a_blank_cid_is_refused_and_leaves_no_key() {
         assert_eq!(rpmb_key_derive(&aes, &[fill; CID_LEN], &mut key), Err(KdfError::BlankCid));
         assert_eq!(key, [0u8; RPMB_KEY_LEN], "CID of {fill:#04x}: the buffer is wiped");
     }
+    // Blank but for the bytes the key does not depend on: what a failed read leaves when the fixed last bit is set.
+    for (fill, prv, crc) in [(0x00u8, 0x00, 0x01), (0x00, 0x5A, 0xFF), (0xFF, 0xFF, 0x01), (0xFF, 0x00, 0x00)] {
+        let mut cid = [fill; CID_LEN];
+        cid[CID_PRV_BYTE] = prv;
+        cid[CID_CRC_BYTE] = crc;
+        let mut key = [0xA5u8; RPMB_KEY_LEN];
+        assert_eq!(rpmb_key_derive(&aes, &cid, &mut key), Err(KdfError::BlankCid));
+        assert_eq!(key, [0u8; RPMB_KEY_LEN]);
+    }
     assert_eq!(aes.calls.get(), 0, "the hidden key is never used for a blank CID");
+    // One bit of identity in any other byte is enough not to be blank.
+    for i in (0..CID_LEN).filter(|&i| i != CID_PRV_BYTE && i != CID_CRC_BYTE) {
+        let mut cid = [0u8; CID_LEN];
+        cid[i] = 0x01;
+        assert!(rpmb_key_derive(&aes, &cid, &mut [0u8; RPMB_KEY_LEN]).is_ok());
+    }
 }
 
 // @verifies REQ-RPMBK-07#d

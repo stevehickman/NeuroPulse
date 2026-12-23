@@ -14,10 +14,8 @@
  * stale response, any result error, or a half-sector that is not exactly a
  * floor record. There is no floor-0 path, in any build.
  *
- * The MAC (no_std Rust from common/npps-boot, OI-SW02-01) and the entropy
- * source (the TRNG, OI-SW02-03) are built. The key source is not: it fails in
- * the device build, so the device still refuses every image until it is built
- * (docs/human-input/oi-priv-32-rpmb-key-source.md).
+ * The key comes from np_rpmb_key_saes.c. Until the board declares the eMMC's
+ * pins (OI-FWHUB-62) it refuses, so the device refuses every image.
  */
 #include "np_rollback_store.h"
 #include "np_rollback_rpmb.h"

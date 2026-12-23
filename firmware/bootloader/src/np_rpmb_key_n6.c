@@ -1,10 +1,8 @@
 /*
  * NeurOne Bootloader — RPMB key source on the STM32N657: SAES under the DHUK (OI-PRIV-32, NP-PRIV-ANALYSIS-004; REQ-RPMBK-09 to -11)
  *
- * In no image yet: the bootloader keeps np_rpmb_key_unbuilt.c until the next
- * part of its port to the STM32N657. The design, its sources in RM0486, what the port adds
- * and what is unchecked: np_rpmb_key_n6.h. Every decision is here; the register
- * access is the port's (np_rpmb_key_n6_ops_t).
+ * The design, its sources in RM0486 and what is unchecked: np_rpmb_key_n6.h.
+ * Every decision is here; the register access is np_rpmb_key_saes.c's.
  *
  * The cryptography is not here (CLAUDE.md §22): np_rpmb_key_derive() is the
  * no_std Rust KBKDF of common/npps-boot (REQ-RPMBK-07). This file supplies its
@@ -32,11 +30,19 @@ static bool ops_complete(const np_rpmb_key_n6_ops_t *o)
            o->emmc_cid != NULL;
 }
 
-static bool blank16(const uint8_t *b)
+/* No identity in the bytes the key depends on.  PRV (byte 9) and CRC (byte 15) are
+ * masked out of the derivation, and a failed read can leave a value there. */
+#define CID_PRV_BYTE    9U
+#define CID_CRC_BYTE    15U
+
+static bool blank_cid(const uint8_t *b)
 {
     uint8_t or_all = 0U;
     uint8_t and_all = 0xFFU;
     for (size_t i = 0U; i < BLOCK_LEN; i++) {
+        if (i == CID_PRV_BYTE || i == CID_CRC_BYTE) {
+            continue;
+        }
         or_all |= b[i];
         and_all &= b[i];
     }
@@ -92,7 +98,7 @@ np_status_t np_rpmb_key_n6_derive(const np_rpmb_key_n6_ops_t *o, uint8_t key[32]
     /* np_rpmb_key_derive() refuses a blank CID too (REQ-RPMBK-07 (c)); here it
      * is refused before the key is loaded. */
     uint8_t cid[BLOCK_LEN];
-    if (o->emmc_cid(o->ctx, cid) != NP_OK || blank16(cid)) {
+    if (o->emmc_cid(o->ctx, cid) != NP_OK || blank_cid(cid)) {
         return NP_ERR_ROLLBACK_STORE;
     }
 

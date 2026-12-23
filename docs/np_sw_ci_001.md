@@ -2233,7 +2233,7 @@ The hand-over (`np_main.c` `load_and_jump()`, `np_handover.c`) runs in this orde
 | A store that survives a warm reset, for the OTA trial, the boot bank and the factory-reset flag | **Built, §4.19.** The bootloader halts before it reads a bank only if the store cannot be written. Without it the application would confirm, or overwrite, the wrong bank |
 | The eMMC's controller and pins (`OI-FWHUB-62`) | The driver is built (§4.20) and every call fails, so no bank is readable |
 | Random numbers (`np_trng_n657.c`, shared) | **Driver written** (`REQ-SW02-20`), and never run on the part. A failure clears the buffer and refuses every later call |
-| RPMB key (`np_rpmb_key_unbuilt.c`) | Fails, so the rollback floor is unreadable and every OTA and DFU image is refused |
+| RPMB key | **Built, §4.21.** It gives no key until the eMMC can be read, because it needs the eMMC's CID. So the rollback floor is unreadable and every OTA and DFU image is refused |
 | USB DFU (`np_dfu_unbuilt.c`, `OI-FWHUB-59`) | Refused, then halts. A helmet with two bad banks has no recovery path |
 
 A halted main processor sends no heartbeat, so the safety MCU keeps every stimulation enable line off (`CLAUDE.md` §4.2).
@@ -2330,6 +2330,48 @@ The controller's rules were checked against ST RM0486 Rev 5 by the session that 
 - That the card answers CMD8 while the RPMB is selected. If it does not, the rollback floor is unreadable and every update is refused.
 - How long the card takes to read, program and SANITIZE, against the bounds in UC-440, UC-252 and UC-202.
 - Whether the selected card needs a power class set for 8 lines at 52 MHz. The driver does not set one.
+
+### 4.21 The RPMB key, its seal, and the locked-part check ({date})
+
+> **Rev {NP-SW-CI-001 to} ({date}) — the bootloader derives the RPMB key on the STM32N657 and seals it before the application starts.** It gives no key yet, because the eMMC driver refuses to start until the board says how the eMMC is connected (`OI-FWHUB-62`).
+
+#### 4.21.1 The boot order
+
+1. **Is the part locked, and did the boot ROM authenticate this image?** (`np_boot_lifecycle.h`, `REQ-SW02-31`)
+2. The core supply, the warm-reset store and the eMMC, as before (§4.18, §4.19).
+3. The RPMB key is derived whenever the rollback floor is read or raised, and wiped after each use.
+4. At the hand-over: the last floor work, the wipe of the key and the dead stack, **the seal**, then the jump. A seal that does not read back, or a key still loaded in SAES after it, stops the hand-over (`REQ-RPMBK-09` (e)).
+
+#### 4.21.2 The locked-part check
+
+On a locked part the bootloader goes on only if the boot ROM reports that it authenticated the image (`authStatus` 2, ST UM3234 Rev 6, Table 23, p. 25). On an unlocked part the ROM runs an image that fails authentication (p. 35), so there is nothing to ask. **This check does not make a part secure.** The ROM does that, once the part is locked (`OI-SEC-02`).
+
+The lock is OTP word 18, which is not shadowed: its register reads 0 until software reloads it (ST RM0486 Rev 5, Table 17, p. 231; p. 205). A bare read would make every part look unlocked. The reload and the read are done twice, because the manual does not say how soon the busy flag rises. Any doubt counts as locked: a failed or unfinished reload, a BSEC that has not initialised or does not read closed, or a lock field with only some bits set.
+
+So a board that was reopened or started in development boot halts here. It could not derive the RPMB key either (`OI-SEC-04`).
+
+#### 4.21.3 The key
+
+`np_rpmb_key_saes.c` is the register code under `np_rpmb_key_n6.c` (`REQ-RPMBK-12`). Three points decide whether the key is right:
+
+- **The engine is tested first.** Before each derivation it must reproduce the AES-128 example of FIPS 197 under a software key. A wrong byte order would pass every other check and give a stable, wrong key, which could never be corrected on a keyed eMMC.
+- **The context is read back.** A write the engine ignored would give another key.
+- **The random number generator runs first,** because SAES draws from it after every reset (RM0486 p. 2308). An error in that draw, at the reset or at any block, gives no key.
+
+#### 4.21.4 What changed in the checks
+
+- `np_bootloader_rpmb_key_tests` also runs the register code and the locked-part rule on a model of the registers. Seventeen deliberate breaks were each caught.
+- `np_bootloader_app_image_tests` checks that the seal comes after the last wipe and before the jump, and that the locked-part check comes first.
+- A CI step fails an image that can derive the key and does not contain the seal.
+- The stub that always failed (`np_rpmb_key_unbuilt.c`) is gone, and its test with it.
+
+#### 4.21.5 Bench checks
+
+- `authStatus` reads 2 on a locked part, 52 bytes into the context at `0x34100000`.
+- OTP word 18 after a reload, on an unlocked and on a locked part.
+- The bootloader's checks in `np_rpmb_key_n6.h`. **The one that blocks the factory step:** whether the derived key is the same before and after the part is locked.
+
+**Not verified here:** nothing has run on an STM32N657. The figures were read by the session that holds ST's documents.
 
 ## 5. Specified workflows
 

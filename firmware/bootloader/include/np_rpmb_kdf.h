@@ -18,9 +18,7 @@
  * where the masked CID is the 16-byte CID, most significant byte first, with
  * byte 9 (PRV, CID[55:48]) and byte 15 (CRC, CID[7:1] and bit 0) zeroed.
  *
- * Called by np_rpmb_key_n6.c, which supplies `aes128`. That module is in no image
- * until the bootloader is ported to the STM32N657; np_rpmb_key_get() is still
- * np_rpmb_key_unbuilt.c, which fails, and --gc-sections drops this function.
+ * Called by np_rpmb_key_n6.c, which supplies `aes128`.
  */
 #ifndef NP_RPMB_KDF_H
 #define NP_RPMB_KDF_H
@@ -38,8 +36,8 @@ typedef int32_t (*np_aes128_block_fn)(void *ctx, const uint8_t *input,
 
 /* The 32-byte RPMB key from the 16-byte CID at `cid`. NP_OK only with the key
  * in `key`. Anything else is NP_ERR_ROLLBACK_STORE: a null callback, CID or
- * key buffer, a CID of all zero or all one bits (what a failed register read
- * returns), or a failed block operation; the 32 bytes at `key` (when non-null)
+ * key buffer, a CID of all zero or all one bits outside its PRV and CRC bytes
+ * (what a failed register read returns), or a failed block operation; the 32 bytes at `key` (when non-null)
  * are then wiped (REQ-RPMBK-01 (a)). */
 np_status_t np_rpmb_key_derive(np_aes128_block_fn aes128, void *ctx,
                                const uint8_t cid[16], uint8_t key[32]);
