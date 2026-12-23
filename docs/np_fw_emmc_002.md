@@ -717,6 +717,11 @@ Layer 2 — Master Key Wrapper Key (WKMD):
 > fall. The phone stage is not built, and its parameters reach the phone with the salt over the §23 channel
 > (`OI-SIMFW-71`).
 
+> **Rev {NP-FW-EMMC-002 to} ({date}) — the memory reason above for 256 KiB is the i.MX RT1062's, and that part is
+> replaced.** The figures of `REQ-EMMC2-08`, §C.3 and §C.4 do not change, and the hub's 256 KiB may not go down (CLAUDE.md
+> §5.1). On the STM32N657 the work area does not fit in DTCM, which the image uses at its reset size of 128 KiB (NP-SW-CI-001
+> §4.16.1). Where it goes, and whether the figure rises before the first device is provisioned, is `OI-FWHUB-61`. The target seam traps until then.
+
 | ID | Requirement | Traced to |
 |---|---|---|
 | `REQ-EMMC2-06` | The UHDR partition key is a full XTS-AES-256 key: (a) the UKMD is 64 bytes, K1 ‖ K2, all 64 drawn from the TRNG, wrapped and authenticated whole in the §C.3 record, recovered whole at unlock and handed whole to the mount; (b) a UKMD whose two halves are equal is never minted (provisioning refuses it) and never mounted (unlock refuses it and scrubs it). *Fails without it:* the partition is encrypted with XTS-AES-128, below the [AES-256](GLOSSARY.md#aes) that CLAUDE.md §5.1 states, or with the degenerate K1 = K2 construction. | `NP-FW-EMMC-001` §6.2 EMMC-UHDR-04, EMMC-UHDR-07; [IEEE Std 1619](GLOSSARY.md#ieee-std-1619); [NIST SP 800-38E](GLOSSARY.md#nist-sp-800-38e); [FIPS 140-3](GLOSSARY.md#fips-140-3) Implementation Guidance (XTS-AES requires Key1 ≠ Key2); CLAUDE.md §5.1 |
