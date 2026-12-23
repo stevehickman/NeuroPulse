@@ -62,7 +62,7 @@ static void test_init_writes_the_power_on_sequence(void)
     setup();
     run("eeg_init");
     check(result_code_is(0), "init: succeeds");
-    check(reg(1) == 0x96U && reg(2) == 0xD0U && reg(3) == 0xE0U, "init: CONFIG1..3 hold 500 SPS, test signal off, reference buffer on");
+    check(reg(1) == 0x95U && reg(2) == 0xD0U && reg(3) == 0xE0U, "init: CONFIG1..3 hold 500 SPS, internal test source, reference buffer on");
     bool all = true;
     for (unsigned ch = 0; ch < 8U; ch++) { if (reg(5U + ch) != 0x60U) { all = false; } }
     check(all, "init: all eight channels are normal input at PGA 24");
