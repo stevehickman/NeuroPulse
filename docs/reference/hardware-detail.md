@@ -30,7 +30,8 @@
   DS14791 Rev 12, Table 25, p. 140). The firmware is designed for 600 MHz (the principal, 2026-12-22), so it needs no overdrive.
   **The exact part:** only the STM32N655 and STM32N657 have SAES, which the [RPMB](../GLOSSARY.md#rpmb) key needs; the STM32N645 and STM32N647 have
   none (DS14791 Tables 2–5, pp. 16–22). The package is provisionally X0, VFBGA264
-  (the principal, 2026-12-23), not locked; some packages cannot use the eMMC (`OI-FWHUB-56`).
+  (the principal, 2026-12-23), not locked; some packages cannot use the eMMC (`OI-FWHUB-56`). The silicon revision is
+  provisionally X only (the principal, 2026-12-23); the part number does not show it, so the order must state it.
   **Core supply current at 600 MHz** (VOS low, all peripherals enabled, code in [ITCM](../GLOSSARY.md#tcm), HSI, external SMPS): 143 mA typical,
   176 mA maximum at a [junction temperature](../GLOSSARY.md#junction-temperature) of 25 °C, 789 mA maximum at 125 °C (DS14791 Table 34, p. 149). This is the core
   supply only, not a chip total (`OI-PWR-14`). With the part's internal converter the same case is 141.2 mA typical and

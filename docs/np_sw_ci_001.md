@@ -2387,7 +2387,7 @@ So a board that was reopened or started in development boot halts here. It could
 
 Source: ST ES0620 Rev 5 (August 2026), all of §2.1, §2.2 and §2.5, and the serial, timer, USB and power-delivery sections. Sections for parts of the chip NeurOne does not use were not read closely. `OI-FWHUB-72` tracks what is open.
 
-**It matters which silicon revision is bought.** ST lists revisions Z, B and X. "Z" below means the fault is in revision Z only.
+**It matters which silicon revision is bought.** The provisional choice is revision X only (the principal, 2026-12-23, `OI-FWHUB-56`). ST lists revisions Z, B and X. "Z" below means the fault is in revision Z only.
 
 | ES0620 | Fault | What it means here | State |
 |---|---|---|---|
