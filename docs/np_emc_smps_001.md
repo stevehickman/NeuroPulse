@@ -4,7 +4,7 @@
 
 **Document:** NP-EMC-SMPS-001
 
-**Revision:** 1
+**Revision:** 2
 
 **Date:** 2026-12-23
 
@@ -401,3 +401,4 @@ agrees to its use (§5), and then an external linear regulator.
 | Rev | Date | Author | Change |
 |-----|------|--------|--------|
 | 1 | 2026-12-23 | NeurOne EMC / Hardware Engineering | **Initial issue, for `OI-FWHUB-58` (a).** Checks ST's reference coil and capacitors on paper at 1,051 mA, ST's maximum with the internal converter, and gives selection criteria. Analyses the converter's noise against the EEG converter and the radios. Specifies the bench test. **Contains no measured data.** |
+| 2 | 2026-12-23 | NeurOne EMC / Hardware Engineering | **§2.6 and `OI-EMCSMPS-04`: a CI gate keeps `VSWRST` out of the firmware (NP-SW-CI-001 §4.22). What stays open is whether ST's boot ROM sets it.** |

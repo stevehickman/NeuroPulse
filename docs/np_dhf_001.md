@@ -4,7 +4,7 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 750
+**Revision:** 751
 
 **Date:** 2026-12-23
 
@@ -92,7 +92,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 3 | 2026-12-15 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 750 | 2026-12-23 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 751 | 2026-12-23 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 5 | 2026-12-15 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | [ISO 14971](GLOSSARY.md#iso-14971) Risk Management Plan | 17 | 2026-12-15 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
 | NP-SW-001 | [IEC 62304](GLOSSARY.md#iec-62304) Software Development Plan | 314 | 2026-12-23 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
@@ -221,7 +221,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | **NP-FAI-001** | First Article Inspection Programme | 5 | 2026-12-15 | [np_fai_001.md](./np_fai_001.md) | ACTIVE | FAI |
 | **NP-FAI-HUB-001** | Hub Enclosure — First Article Inspection Checklist | 5 | 2026-12-15 | [np_fai_hub_001.md](./np_fai_hub_001.md) | DRAFT | FAI |
 | **NP-EMC-EMIRR-001** | ADS1299 [EMI](GLOSSARY.md#emi) Rejection Ratio, 420 MHz – 3 GHz — Bench Test Procedure | 4 | 2026-12-15 | [np_emc_emirr_001.md](./np_emc_emirr_001.md) | DRAFT | FAI |
-| **NP-EMC-SMPS-001** | [STM32N657](GLOSSARY.md#stm32n657) Core Converter — External Parts, Noise Analysis and Bench Test Procedure | 1 | 2026-12-23 | [np_emc_smps_001.md](./np_emc_smps_001.md) | DRAFT | FAI |
+| **NP-EMC-SMPS-001** | [STM32N657](GLOSSARY.md#stm32n657) Core Converter — External Parts, Noise Analysis and Bench Test Procedure | 2 | 2026-12-23 | [np_emc_smps_001.md](./np_emc_smps_001.md) | DRAFT | FAI |
 | **NP-ART-001** | Manufactured Artifact Register and Documentation Readiness | 19 | 2026-12-09 | [np_art_001.md](./np_art_001.md) | ACTIVE | REQ |
 
 | **NP-COST-001** | Configuration Cost Model — Hex-Tile Re-derivation | 5 | 2026-12-15 | [np_cost_001.md](./np_cost_001.md) | ACTIVE | REQ |
