@@ -2,7 +2,7 @@
  * np_lfs_instance.h — EMMC-FS-01 Config-partition littlefs instance
  * Document: NP-SOUP-LFS-001 Rev 2 §7.3 (claim L-5), NP-FW-EMMC-001 EMMC-FS-01,
  *           NP-FW-NVRAM-001 Rev 2 §3.3.1, §4
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * First-party NeurOne code; not part of the vendored component.
  *
@@ -143,8 +143,8 @@
  * as the requirement rather than as a coincidence. */
 #define NP_LFS_FILE_BUFFER_SIZE     NP_LFS_CFG_CACHE_SIZE
 
-/* Total static RAM this instance costs, for the FlexRAM budget in
- * NP-SW-CI-001 §4.10: read cache + program cache + lookahead. */
+/* Total static RAM this instance costs, for the RAM budget in
+ * NP-SW-CI-001 §4.10 and §4.16: read cache + program cache + lookahead. */
 #define NP_LFS_STATIC_RAM_BYTES \
     (NP_LFS_CFG_CACHE_SIZE + NP_LFS_CFG_CACHE_SIZE + NP_LFS_CFG_LOOKAHEAD_SIZE)
 

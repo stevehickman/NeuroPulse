@@ -30,7 +30,7 @@
  *
  * HAL stub OI-SAF-01: np_safety_hal_spi_transfer(tx, rx, len)
  *   Full-duplex SPI3 transfer; chip-select managed by HAL.
- *   STM32G071 is SPI slave, i.MX RT1062 is SPI master.
+ *   STM32G071 is SPI slave, STM32N657 is SPI master.
  *   len = NP_SAFETY_RX_EXT_FRAME_LEN (66) for heartbeat;
  *   len = NP_SAFETY_CMD_FRAME_LEN (134) for sig command;
  *   len = NP_SAFETY_PROTO_KEY_FRAME_LEN (40) for the protocol-key command.

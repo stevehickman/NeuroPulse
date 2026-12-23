@@ -2,7 +2,7 @@
  * np_cfg_store.h — the Config-partition file store over littlefs
  * Document: NP-SOUP-LFS-001 Rev 4 §13 (OI-LFS-06, OI-LFS-08, OI-LFS-09,
  *           REQ-LFS-01 / OI-LFS-03), NP-FW-NVRAM-001 Rev 2 §3.3.1, §4
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * First-party NeurOne code; not part of the vendored component.
  *

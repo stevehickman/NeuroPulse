@@ -60,7 +60,7 @@ np_hub_status_t np_gatt_hal_register(const np_gatt_char_t *table, size_t count)
 }
 
 /* The warranty token is drawn from the TRNG at the first read and kept (np_warranty_token.c).  Here the draw is the host's entropy
- * (getrandom), which has none of the RT1062 TRNG's NIST SP 800-90B health tests: the token's value is random and kept, and nothing more is
+ * (getrandom), which has none of the NIST SP 800-90B health tests the device's TRNG needs: the token's value is random and kept, and nothing more is
  * claimed of it (UC-139). */
 np_hub_status_t np_warranty_hal_trng_generate(uint8_t *buf, size_t len)
 {

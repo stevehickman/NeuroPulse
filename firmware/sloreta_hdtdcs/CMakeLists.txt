@@ -1,5 +1,5 @@
 # NeurOne sLORETA-guided HD-tDCS — CMake Build
-# Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz)
+# Target: ST STM32N657 (Cortex-M55, 600 MHz)
 # Document: NP-FW-HD-001 Rev 1
 #
 # Static library linked into the main application.  Does NOT produce a
@@ -48,8 +48,8 @@ target_include_directories(np_sloreta_hdtdcs
 )
 
 # ── Compiler flags ─────────────────────────────────────────────────────────────
-# The Cortex-M7 and freestanding/section-GC flags are meaningful only for the
-# cross-compiled device build; a host compiler rejects -mcpu=cortex-m7 outright.
+# The Cortex-M55 and freestanding/section-GC flags are meaningful only for the
+# cross-compiled device build; a host compiler rejects -mcpu=cortex-m55 outright.
 if(CMAKE_CROSSCOMPILING)
     target_compile_options(np_sloreta_hdtdcs PRIVATE
         ${NP_MAIN_CPU_FLAGS}

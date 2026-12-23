@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 project(np_cervical_vns C)
 
 # ── Toolchain ────────────────────────────────────────────────────────────────── #
-# Cross-compile target: arm-none-eabi (NXP i.MX RT1062)                         #
+# Cross-compile target: arm-none-eabi (ST STM32N657)                            #
 # Host build for test: -DNP_BUILD_TESTS=ON (the repo-wide host-test switch)     #
 #                                                                               #
 # The toolchain is selected by the root project, which is the only scope where  #

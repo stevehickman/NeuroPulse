@@ -1,6 +1,6 @@
 /*
  * NeurOne Two-Layer UHDR Key Scheme — Public API and Platform HAL
- * Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz)
+ * Target: ST STM32N657 (Cortex-M55, 600 MHz)
  * Document: NP-FW-EMMC-002 Rev 1 §C
  *
  * Implements the two-layer key lifecycle:
@@ -177,7 +177,7 @@ extern np_uhdr_status_t np_uhdr_hal_argon2id(const uint8_t *credential,
 /*
  * OI-UHDRK-09: device-hardware binding (privacy review Finding 1).  Combine the
  * credential-derived intermediate key `ckey` with a device-fused,
- * non-extractable hardware key (i.MX RT1062 CAAM/OTPMK-derived HUK) into the
+ * non-extractable hardware key (the RT1062's CAAM HUK; none chosen yet for the STM32N657, OI-PRIV-107) into the
  * final NP_UHDR_WKMD_LEN-byte WKMD.  On target this MUST use a key that never
  * leaves the silicon and cannot be read by software, so that WKMD is
  * unreproducible off the originating device — defeating offline brute-force of

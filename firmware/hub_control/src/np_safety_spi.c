@@ -129,7 +129,7 @@ static uint16_t compute_checksum(const uint8_t *buf, size_t len)
 np_hub_status_t np_safety_spi_init(void)
 {
     /* OI-SAF-01: platform SPI peripheral initialization placeholder.
-     * The real implementation configures LPSPI3 on i.MX RT1062:
+     * The real implementation configures the STM32N657 SPI (LPSPI3 on the RT1062):
      *   - CPOL=0, CPHA=0, 8-bit, MSB first
      *   - Clock ≤ 10 MHz
      *   - GPIO_B0_04..08 driven LOW (GAIN_SEL[0..4], OI-PBM-HW-01)

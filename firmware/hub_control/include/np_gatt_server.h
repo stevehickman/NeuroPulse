@@ -2,7 +2,7 @@
  * NeurOne Hub Control Program — BLE GATT Server (OI-WA-03, GitHub #381)
  * Document: NP-APP-ROADMAP-001 §5 (the characteristic table);
  *           NP-SW-CI-001 §4.8 (the platform-layer pattern)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * The NeurOne custom service, as the hub publishes it: which characteristics
  * exist, what each allows, how long its value may be, and which hub function

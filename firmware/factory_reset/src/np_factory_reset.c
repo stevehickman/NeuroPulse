@@ -1,7 +1,7 @@
 /* Document: NP-FW-EMMC-002 Rev 1 §B */
 /*
  * NeurOne Device Factory Reset — Implementation
- * Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz)
+ * Target: ST STM32N657 (Cortex-M55, 600 MHz)
  *
  * 12-step sequence R-1..R-12 per NP-FW-EMMC-002 Rev 1 §B.3.  See
  * np_factory_reset.h for the step list and the power-loss-resume contract.
@@ -247,7 +247,7 @@ np_fr_boot_t np_factory_reset_boot_check(void)
     /* Read the marker FIRST, so Config's state is known whatever the flag
      * says.  Then decide.  Any one of three signs means a reset was running:
      *
-     *   SNVS flag     a warm reset interrupted R-3..R-11
+     *   warm flag     a warm reset interrupted R-3..R-11
      *   PRESENT       a power loss (or any reset) between R-3 and R-7
      *   NO_STORE      a power loss between R-7 and R-10's commit — or a
      *                 Config lost some other way, which is accepted (§3.4.1):

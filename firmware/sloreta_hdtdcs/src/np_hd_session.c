@@ -18,9 +18,9 @@
 
 /* ── Source power buffer ─────────────────────────────────────────────────────
  *
- * 2447 voxels x float32 = 9,788 B.  An ordinary static, so it lands in .bss
- * and the application linker script puts .bss in the bootloader's OCRAM2
- * staging reservation.
+ * 2447 voxels x float32 = 9,788 B.  An ordinary static, so it lands in .bss,
+ * which the application linker script puts in AXISRAM1 (NP-SW-CI-001 §4.16).
+ * The figures below are the i.MX RT1062 image's, as measured then.
  *
  * ── WHY IT IS NOT IN EXTERNAL SDRAM ANY MORE.  NP-SW-CI-001 §4.13 ────────────
  *
