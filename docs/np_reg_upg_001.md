@@ -4,9 +4,9 @@
 
 **Document:** NP-REG-UPG-001
 
-**Revision:** 23
+**Revision:** 24
 
-**Date:** 2026-12-22
+**Date:** 2026-12-23
 
 **Status:** DRAFT — **§7 DECIDED 2026-09-23 by the principal: (a) new unit, with module carry-over** (§7.0). §2–§6 are the Rev 1 analysis, unchanged except §6.6's question list. §7.4–§7.6 apply the decision. `OI-TACSDRV-06` is **CLOSED**.
 
@@ -761,7 +761,7 @@ of the first floor record in step 6 (the record format and the store are built, 
 `np_rollback_rpmb_encode()`); the station, fixture and authorisation that let a unit enter the step; and secure boot and
 the debug-port lock (`OI-SEC-02`).
 
-> **Rev {NP-REG-UPG-001 to} ({date}) — the RPMB key source for the STM32N657 is written and host-tested** (`REQ-RPMBK-09` to
+> **Rev 24 (2026-12-23) — the RPMB key source for the STM32N657 is written and host-tested** (`REQ-RPMBK-09` to
 > `-11`; the brief §11). It takes the place of the DCP path described above. The bootloader's port links it (`OI-FWHUB-55`); until then
 > `np_rpmb_key_get()` is the failing stub, the RT1062 code stays in the tree and in no image (`REQ-RPMBK-08`, `OI-PRIV-117`), and the device refuses every image.
 
@@ -867,3 +867,4 @@ the debug-port lock (`OI-SEC-02`).
 | 21 | 2026-12-21 | NeurOne Firmware Engineering | **§7.10: new REQ-RPMBK-08, the DCP primitive under the RPMB key derivation (one block under the OTP key; refuses and wipes on any fault, resetting the engine on a timeout; selects SW_GP2 only on an unlocked mux; locks back to the SNVS master key and reads it back); the not-built list now names only the OCOTP side. Built and host-tested, not called; the mux lock's persistence, the DCP's reach into OCRAM2 and SW_GP2's bit order are unchecked on silicon.** |
 | 22 | 2026-12-21 | NeurOne Firmware Engineering | **§7.10: the reference-manual checks option A needs were tried on 2026-12-21 and none is confirmed (IMXRT1060RM is behind NXP's sign-in); NXP's fuse map shows SW_GP2 is a BEE key source, so the field holds the RPMB secret only if neither BEE_KEYn_SEL fuse selects it (OI-SEC-02 (c)); check sheet in the key-source brief §9; nothing built (OI-PRIV-32 (NP-PRIV-ANALYSIS-004)).** |
 | 23 | 2026-12-22 | NeurOne Firmware Engineering | **§7.10: a callout records that the main processor is now the STM32N657 and the RPMB key is derived with SAES from its DHUK, the bootloader incrementing the HDPL before the application runs; the `SW_GP2` fuse burn, the DCP and `REQ-RPMBK-08` are RT1062 history awaiting the port (`OI-PRIV-117`, `OI-FWHUB-55`). Not built.** |
+| 24 | 2026-12-23 | NeurOne Firmware Engineering | **§7.10: REQ-RPMBK-09 to -11 added (the key derived in the STM32N657's SAES under the DHUK at one HDPL and sealed before the application; refusal of an unusable hardware key, with no fallback key; the key is secret only on a part locked to CLOSED_LOCKED_PROVD, and whether it survives that lock blocks the station procedure until measured; a key that no longer matches is never reprogrammed). REQ-RPMBK-07 generalised to a hidden hardware key; REQ-RPMBK-08 marked superseded, to be retired with the bootloader's port. The factory step burns no fuse for the key. Host-tested, in no image.** |
