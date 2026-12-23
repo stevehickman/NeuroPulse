@@ -2,8 +2,8 @@
 # Target: ST STM32N657 (Cortex-M55), Secure state
 # Document: NP-FW-EMMC-001 Rev 1 §8; NP-SW-CI-001 §4.18
 #
-# NOT RUNNABLE YET: the drivers it needs have stand-ins that refuse
-# (NP-SW-CI-001 §4.18.4), and the image carries no header for the boot ROM.
+# NOT RUNNABLE YET: the board's supply and eMMC pins are not declared, USB DFU
+# is a stand-in that refuses (NP-SW-CI-001 §4.18.4), and the image carries no header for the boot ROM.
 #
 # Prerequisites:
 #   - ARM GNU Toolchain (arm-none-eabi-gcc ≥ 12.3)
@@ -72,7 +72,9 @@ set(BOOTLOADER_SOURCES
     # with np_flexram.c and np_dcp.c) are in no image, and are kept for their host
     # tests until the port removes them.
     src/np_dfu_unbuilt.c
-    src/np_rpmb_key_unbuilt.c     # RPMB key source: decided (option A), not built (REQ-RPMBK-01, docs/human-input/oi-priv-32-rpmb-key-source.md)
+    src/np_rpmb_key_n6.c          # the RPMB key: which key, when, what is refused (REQ-RPMBK-09, -10)
+    src/np_rpmb_key_saes.c        # its registers, np_rpmb_key_get() and the seal (REQ-RPMBK-12)
+    src/np_boot_lifecycle.c       # a locked part needs the boot ROM's authentication (REQ-SW02-31)
     # The RPMB MAC (np_rpmb_hmac_sha256) is not a C source: it is no_std Rust
     # from common/npps-boot, linked below (OI-SW02-01, REQ-SW02-16 (e)).
 )
@@ -232,19 +234,6 @@ add_custom_command(TARGET np_bootloader POST_BUILD
     COMMENT "Generating np_bootloader.bin and np_bootloader.hex"
 )
 
-# ── The STM32N657's RPMB key source: compile check ─────────────────────────
-# OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-09.  This image is the STM32N657's
-# but does not link np_rpmb_key_n6.c yet: it keeps np_rpmb_key_unbuilt.c, whose
-# key is always refused, until the register binding and the seal at the hand-over
-# are written (OI-FWHUB-55).  An OBJECT library, so the cross build compiles the
-# source for its own core and nothing links it.  That change moves the source
-# into BOOTLOADER_SOURCES and deletes this.
-add_library(np_rpmb_key_n6_check OBJECT src/np_rpmb_key_n6.c)
-target_include_directories(np_rpmb_key_n6_check PRIVATE include)
-target_compile_options(np_rpmb_key_n6_check PRIVATE
-    ${NP_MAIN_CPU_FLAGS}
-    -std=c11 -Wall -Wextra -Werror -O2 -ffreestanding -fno-builtin)
-
 endif() # CMAKE_CROSSCOMPILING
 
 # ── Host test build (NOT cross-compiled) ───────────────────────────────────
@@ -388,15 +377,12 @@ if(NP_BUILD_TESTS)
     # hand-over) and np_signature.c, against a sparse fake eMMC, a fake warm-reset
     # store, a fake hand-over block and a fake floor store that counts its
     # calls, defined in the test.  The test key is force-included as for
-    # np_bootloader_app_image_tests.  The device build's RPMB key source
-    # (np_rpmb_key_unbuilt.c, REQ-RPMBK-01) is linked as is: it must fail, and
-    # leave no key material behind.
+    # np_bootloader_app_image_tests.
     add_executable(np_bootloader_rollback_tests
         tests/np_bootloader_rollback_tests.c
         src/np_ota.c
         src/np_ota_boot.c
         src/np_rollback.c
-        src/np_rpmb_key_unbuilt.c
         src/np_signature.c
         ${NP_BL_MONOCYPHER_SOURCES}
     )
@@ -533,11 +519,15 @@ if(NP_BUILD_TESTS)
 
     # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-09, REQ-RPMBK-10: the STM32N657's
     # RPMB key source.  The real np_rpmb_key_n6.c and the real Rust derivation
-    # against a fake BSEC and SAES.
+    # against a fake BSEC and SAES; and REQ-RPMBK-12, REQ-SW02-31: the real
+    # np_rpmb_key_saes.c on a model of the registers, and the locked-part rule.
     add_executable(np_bootloader_rpmb_key_tests
         tests/np_bootloader_rpmb_key_tests.c
+        tests/np_bootloader_rpmb_key_regs_tests.c
         src/np_rpmb_key_n6.c
+        src/np_rpmb_key_saes.c
     )
+    target_compile_definitions(np_bootloader_rpmb_key_tests PRIVATE NP_RPMB_KEY_HOST_TEST)
     add_dependencies(np_bootloader_rpmb_key_tests np_bootloader_npps_boot_host)
     target_include_directories(np_bootloader_rpmb_key_tests PRIVATE include)
     target_compile_options(np_bootloader_rpmb_key_tests PRIVATE

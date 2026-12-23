@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 81
+**Revision:** 84
 
 **Date:** 2026-12-23
 
@@ -785,7 +785,7 @@ Both are now visible as traps, which is the purpose of the census. Neither is fi
 Until 2026-12-01 every seam this layer owed was a trap. The factory reset's two R-5 seams,
 `np_factory_reset_hal_erase_group_sectors()` and `np_factory_reset_hal_erase_range()`, and R-7a's
 `np_factory_reset_hal_purge_unmapped()` are now drivers, in `firmware/platform/src/np_platform_emmc.c`.
-They run on the bootloader's eMMC driver, `firmware/bootloader/src/np_emmc.c` (deleted in Rev {NP-SW-CI-001 to}, §4.20), which `np_platform`
+They run on the bootloader's eMMC driver, `firmware/bootloader/src/np_emmc.c` (deleted in Rev 82, §4.20), which `np_platform`
 compiles from its one source with `NP_EMMC_WITHOUT_RPMB` (the [RPMB](GLOSSARY.md#rpmb) binding, and the key, [HMAC](GLOSSARY.md#hmac) and
 entropy seams behind it, are the bootloader's). The driver's sequences are host-tested in
 `np_emmc_proto.h`, `np_emmc_sanitize.h`, `np_emmc_erase_range.h` and `np_usdhc_clock.h`
@@ -2233,7 +2233,7 @@ The hand-over (`np_main.c` `load_and_jump()`, `np_handover.c`) runs in this orde
 | A store that survives a warm reset, for the OTA trial, the boot bank and the factory-reset flag | **Built, §4.19.** The bootloader halts before it reads a bank only if the store cannot be written. Without it the application would confirm, or overwrite, the wrong bank |
 | The eMMC's controller and pins (`OI-FWHUB-62`) | The driver is built (§4.20) and every call fails, so no bank is readable |
 | Random numbers (`np_trng_n657.c`, shared) | **Driver written** (`REQ-SW02-20`), and never run on the part. A failure clears the buffer and refuses every later call |
-| RPMB key (`np_rpmb_key_unbuilt.c`) | Fails, so the rollback floor is unreadable and every OTA and DFU image is refused |
+| RPMB key | **Built, §4.21.** It gives no key until the eMMC can be read, because it needs the eMMC's CID. So the rollback floor is unreadable and every OTA and DFU image is refused |
 | USB DFU (`np_dfu_unbuilt.c`, `OI-FWHUB-59`) | Refused, then halts. A helmet with two bad banks has no recovery path |
 
 A halted main processor sends no heartbeat, so the safety MCU keeps every stimulation enable line off (`CLAUDE.md` §4.2).
@@ -2290,7 +2290,7 @@ One driver serves both images (`firmware/bootloader/src/np_warm_store.c`, `REQ-S
 
 ### 4.20 The eMMC driver for the STM32N657 (2026-12-23)
 
-> **Rev {NP-SW-CI-001 to} ({date}) — `np_emmc_sdmmc.c` replaces the stand-in, in both images.** It refuses to start until the board says how the eMMC is connected (`OI-FWHUB-62`), so neither image reads the card yet.
+> **Rev 82 (2026-12-23) — `np_emmc_sdmmc.c` replaces the stand-in, in both images.** It refuses to start until the board says how the eMMC is connected (`OI-FWHUB-62`), so neither image reads the card yet.
 
 The driver is `firmware/platform/src/np_emmc_sdmmc.c`, behind the unchanged `np_emmc.h` and `np_emmc_rpmb.h` (`REQ-SW02-29`). The bootloader and the application compile the same file. The i.MX RT1062's driver, its clock header and that header's test are deleted. The card's own command sequences were kept as they were (`np_emmc_proto.h`, `np_emmc_sanitize.h`, `np_emmc_erase_range.h`).
 
@@ -2330,6 +2330,48 @@ The controller's rules were checked against ST RM0486 Rev 5 by the session that 
 - That the card answers CMD8 while the RPMB is selected. If it does not, the rollback floor is unreadable and every update is refused.
 - How long the card takes to read, program and SANITIZE, against the bounds in UC-440, UC-252 and UC-202.
 - Whether the selected card needs a power class set for 8 lines at 52 MHz. The driver does not set one.
+
+### 4.21 The RPMB key, its seal, and the locked-part check (2026-12-23)
+
+> **Rev 84 (2026-12-23) — the bootloader derives the RPMB key on the STM32N657 and seals it before the application starts.** It gives no key yet, because the eMMC driver refuses to start until the board says how the eMMC is connected (`OI-FWHUB-62`).
+
+#### 4.21.1 The boot order
+
+1. **Is the part locked, and did the boot ROM authenticate this image?** (`np_boot_lifecycle.h`, `REQ-SW02-31`)
+2. The core supply, the warm-reset store and the eMMC, as before (§4.18, §4.19).
+3. The RPMB key is derived whenever the rollback floor is read or raised, and wiped after each use.
+4. At the hand-over: the last floor work, the wipe of the key and the dead stack, **the seal**, then the jump. A seal that does not read back, or a key still loaded in SAES after it, stops the hand-over (`REQ-RPMBK-09` (e)).
+
+#### 4.21.2 The locked-part check
+
+On a locked part the bootloader goes on only if the boot ROM reports that it authenticated the image (`authStatus` 2, ST UM3234 Rev 6, Table 23, p. 25). On an unlocked part the ROM runs an image that fails authentication (p. 35), so there is nothing to ask. **This check does not make a part secure.** The ROM does that, once the part is locked (`OI-SEC-02`).
+
+The lock is OTP word 18, which is not shadowed: its register reads 0 until software reloads it (ST RM0486 Rev 5, Table 17, p. 231; p. 205). A bare read would make every part look unlocked. The reload and the read are done twice, because the manual does not say how soon the busy flag rises. Any doubt counts as locked: a failed or unfinished reload, a BSEC that has not initialised or does not read closed, or a lock field with only some bits set.
+
+So a board that was reopened or started in development boot halts here. It could not derive the RPMB key either (`OI-SEC-04`).
+
+#### 4.21.3 The key
+
+`np_rpmb_key_saes.c` is the register code under `np_rpmb_key_n6.c` (`REQ-RPMBK-12`). Three points decide whether the key is right:
+
+- **The engine is tested first.** Before each derivation it must reproduce the AES-128 example of FIPS 197 under a software key. A wrong byte order would pass every other check and give a stable, wrong key, which could never be corrected on a keyed eMMC.
+- **The context is read back.** A write the engine ignored would give another key.
+- **The random number generator runs first,** because SAES draws from it after every reset (RM0486 p. 2308). An error in that draw, at the reset or at any block, gives no key.
+
+#### 4.21.4 What changed in the checks
+
+- `np_bootloader_rpmb_key_tests` also runs the register code and the locked-part rule on a model of the registers. Seventeen deliberate breaks were each caught.
+- `np_bootloader_app_image_tests` checks that the seal comes after the last wipe and before the jump, and that the locked-part check comes first.
+- A CI step fails an image that can derive the key and does not contain the seal.
+- The stub that always failed (`np_rpmb_key_unbuilt.c`) is gone, and its test with it.
+
+#### 4.21.5 Bench checks
+
+- `authStatus` reads 2 on a locked part, 52 bytes into the context at `0x34100000`.
+- OTP word 18 after a reload, on an unlocked and on a locked part.
+- The bootloader's checks in `np_rpmb_key_n6.h`. **The one that blocks the factory step:** whether the derived key is the same before and after the part is locked.
+
+**Not verified here:** nothing has run on an STM32N657. The figures were read by the session that holds ST's documents.
 
 ## 5. Specified workflows
 
@@ -2434,7 +2476,7 @@ The guard checks the two correspondences §5.0 is built out of:
 | `scripts/check-rev-callouts.ts` | `tooling-ci.yml` `doc-naming` | Verify that a document's revision callouts name revisions it has, and name each one once. | `docs/**` |
 | `scripts/check-revision-fragments.ts` | `tooling-ci.yml` `doc-naming` | Verify that a pull request follows the revision scheme in force (`docs/revisions/policy.json`). | `docs/**` |
 | `scripts/check-open-item-ids.ts` | `tooling-ci.yml` `doc-naming` (`--open-prs` on a pull request) | Verify that no two open items on `docs/status/pending-decisions.md` carry the same ID, and, on a pull request, that no other open pull request raises an ID this one raises. | `docs/**` |
-| `scripts/check-id-collisions.ts` | `tooling-ci.yml` `doc-naming` (`--open-prs` on a pull request) | On a pull request, no other open pull request defines anew a requirement or register ID this one defines anew (a requirement, risk or FAI item ID across documents, any other ID within its document); on a push, count the definitions. | `docs/**` |
+| `scripts/check-id-collisions.ts` | `tooling-ci.yml` `doc-naming` (`--open-prs` on a pull request) | On a pull request, no other open pull request defines anew a requirement or register ID this one defines anew (a requirement, risk, FAI item or HFE-R ID across documents, any other ID within its document); on a push, count the definitions. | `docs/**` |
 | `scripts/check-wavelength-register.ts` | `tooling-ci.yml` `doc-naming` (`--open-prs` on a pull request) | A released set of wavelength rules is never changed; on a pull request, no other open pull request releases one of its new versions with a different set, or its new set under another version. | `common/npps/wavelength-rules-register.json` |
 | `scripts/check-section-refs.ts` | `tooling-ci.yml` `section-refs` | Section references stay resolvable and machine-parseable. | `<tree>` |
 | `scripts/check-front-matter-lines.ts` | `tooling-ci.yml` `section-refs` | Every front-matter field starts on its own line, after a blank line. | `<tree>` |
@@ -5370,3 +5412,6 @@ Revisions before the first row below were not recorded in a table in this docume
 | 79 | 2026-12-23 | NeurOne Firmware Engineering | **§4.18 added: `np_bootloader` for the STM32N657. Its memory map and size limit, the start-up and hand-over order, three defects found in the old code, what fails closed until it is built, the changed checks and the bench checks. §4.16: which of the application's demands are met.** |
 | 80 | 2026-12-23 | NeurOne Firmware Engineering | **§4.19 added: the store for the two flags that survive a warm reset, why the backup registers, how it is opened, what a cleared store means, and the bench checks. §4.16.4 and §4.18.4: the store is built.** |
 | 81 | 2026-12-23 | NeurOne Firmware Engineering | **§4.16.4 and §4.18.4: the random number driver is written.** |
+| 82 | 2026-12-23 | NeurOne Firmware Engineering | **§4.20 added: the STM32N657 eMMC driver, why the CPU moves the data, what happens after a failure, three defects of the old driver, how it was checked and what only a bench can show. §4.16.4 and §4.18.4: the driver is built and waits for the board.** |
+| 83 | 2026-12-23 | NeurOne Software Engineering | **§5.0.2: the `check-id-collisions.ts` row reads "a requirement, risk, FAI item or HFE-R ID across documents". NP-HFE-002 §8 defines `HFE-R-01` to `HFE-R-17`, and other documents cite them bare (NP-HFE-001 names "HFE-R-01..15", NP-HW-EEGNET-001 `HFE-R-05`), so an `HFE-R` number is one ID wherever it is written. The gate compared it within its document only: `HFE-R-18` added to NP-HFE-001 by one pull request and to NP-HFE-002 by another passed. It now keys it by the ID, as it does a requirement, risk or FAI item.** |
+| 84 | 2026-12-23 | NeurOne Firmware Engineering | **§4.21 added: the bootloader's locked-part check, the RPMB key's register code and self-test, the seal at the hand-over, the changed checks and the bench checks. §4.18.4: the RPMB key is built.** |

@@ -77,10 +77,10 @@ void Bootloader_Reset(void)
     );
 }
 
-/* Called by Bootloader_Reset alone.  The ROM passes the address of its boot
- * context in r0 (UM3234 p. 35); nothing reads it yet. */
+/* Called by Bootloader_Reset alone, with r0 as the ROM left it: the address of
+ * its boot context (UM3234 p. 35). */
 __attribute__((noreturn, used))
-void np_boot_start(void)
+void np_boot_start(uint32_t rom_context)
 {
     SCB->VTOR = (uint32_t)VECTORS;
 
@@ -98,5 +98,5 @@ void np_boot_start(void)
      * This cleans it first. */
     SCB_DisableDCache();
 
-    np_boot_main();
+    np_boot_main(rom_context);
 }

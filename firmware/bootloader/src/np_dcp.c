@@ -6,9 +6,8 @@
  * no interrupts, no context switching (so no CONTEXT buffer), no SRAM or
  * payload key, no hashing.
  *
- * Not called by the device yet: np_rpmb_key_get() stays np_rpmb_key_unbuilt.c
- * until the brief §8's reference-manual checks are confirmed. --gc-sections
- * drops these functions from the image until a caller exists.
+ * The retired i.MX RT1062's engine: in no image, and kept for its host test
+ * until it is removed (OI-PRIV-117).
  */
 #include <stdbool.h>
 #include <stddef.h>

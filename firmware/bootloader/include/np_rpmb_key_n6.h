@@ -2,11 +2,8 @@
  * NeurOne Bootloader — RPMB key source on the STM32N657: SAES under the DHUK (OI-PRIV-32, NP-PRIV-ANALYSIS-004; REQ-RPMBK-09 to -11)
  * Document: NP-REG-UPG-001 §7.10; docs/human-input/oi-priv-32-rpmb-key-source.md §10 (the manual), §11 (this)
  *
- * NOT IN ANY IMAGE YET. np_bootloader is the STM32N657's build and still keeps
- * np_rpmb_key_unbuilt.c, the stub that always fails (REQ-RPMBK-01 (a)). This
- * module is host-tested and compiled for the Cortex-M55; the next part of the
- * bootloader's port links it (OI-FWHUB-55, OI-PRIV-117) and owes the things
- * under "What the port adds" below.
+ * Every decision is here and in np_rpmb_key_n6.c. The registers, np_rpmb_key_get()
+ * and np_rpmb_key_seal() are np_rpmb_key_saes.c.
  *
  * The principal moved the main processor from the i.MX RT1062 to the
  * STM32N657 on 2026-12-22. Option A's fused SW_GP2 secret and the DCP key mux
@@ -92,20 +89,17 @@
  * While a confirmed tamper is active the boot ROM does not start the bootloader
  * at all (UM3234 p. 9).
  *
- * ── What the port adds ─────────────────────────────────────────────────────
- *   1. The register binding, np_rpmb_key_n6_ops_t below, on ST's vendored
- *      stm32n657xx.h. Register access only: every decision is in
- *      np_rpmb_key_n6.c.
- *   2. np_rpmb_key_get() (np_rpmb_key.h), one call to np_rpmb_key_n6_derive(),
- *      in place of np_rpmb_key_unbuilt.c.
- *   3. At the hand-over, after the last use of the key: wipe every copy of it
- *      (np_rollback_store_wipe(), then the dead stack), then
- *      np_rpmb_key_n6_seal(), and hand over only on NP_OK (REQ-RPMBK-09 (e)).
- *   4. Room: this and the Rust derivation must fit the bootloader's region in
- *      the STM32N657 linker script. They did not fit the RT1062 image's 48 KiB
- *      (CI, 2026-12-22), which that script replaced.
+ * ── What the register code owes this module ────────────────────────────────
+ *   - The random number generator runs before the first SAES reset, because SAES
+ *     draws from it after every reset: np_trng_start() first, and never stop,
+ *     reset or configure the generator (REQ-RPMBK-12). A failed draw (RNGEIF) at
+ *     the reset, the load or any block is an error.
+ *   - saes_reset() returns nothing, so a reset that failed is reported by the
+ *     next saes_load_dhuk().
+ *   - The hand-over wipes every copy of the key, then seals, and goes on only on
+ *     NP_OK (REQ-RPMBK-09 (e); np_main.c).
  *
- * ── Bench checks the port owes, on a closed part ───────────────────────────
+ * ── Bench checks owed, on a closed part ────────────────────────────────────
  *   - the HDPL at the bootloader's entry (above);
  *   - that the DHUK works with KEYSIZE = 128 bits: §48.4.17 lists KEYSIZE in
  *     its context, while ST's HAL comment calls the DHUK "256-bit";
