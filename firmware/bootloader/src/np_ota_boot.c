@@ -88,9 +88,8 @@
  * np_ota_boot_handover() ends with np_rollback_store_wipe(), which zeroes the
  * store's key buffer and the RPMB transport buffers, so the application finds
  * no RPMB key in the bootloader's RAM. np_main.c also zeroes the bootloader's
- * dead stack before the jump (the MAC's working state lives there). Locking the
- * hardware path to the key's secret (the DCP key-mux lock of option A in the
- * key-source brief) belongs to the key-source build, which is not built.
+ * dead stack before the jump (the MAC's working state lives there). Closing the
+ * hardware path to the key is np_rpmb_key_seal()'s, after that wipe.
  */
 #include "np_ota.h"
 #include "np_boot_selector.h"
