@@ -1,295 +1,398 @@
 /*
- * NeurOne Bootloader — TRNG configuration, read and health tests, host tests (OI-RESET-04, OI-SW02-03)
- * Document: NP-FW-EMMC-002 §A.3, NP-SW-001 REQ-SW02-20
+ * NeurOne — the random number driver on a model of the STM32N657's generator
+ * Document: NP-SW-001 REQ-SW02-20; NP-FW-EMMC-002 §A.3
  *
- * np_trng.c drives the i.MX RT1062 TRNG.  What it does with it is in
- * np_trng.h and is checked here against a model of the peripheral: the
- * register values (NXP MCUXpresso SDK 2.16.0 fsl_trng.c defaults), the
- * NIST SP 800-90B §4.4 cutoffs, recomputed from H and alpha, and what happens
- * when a block fails the peripheral's checks or the software tests.
+ * Runs the device's own code (np_rng_n657.h).  The model records a breach when
+ * the driver does something RM0486 forbids: a register access with the clock off,
+ * a configuration bit changed without CONDRST or while the generator runs, a
+ * write to a locked configuration, or a data read with no word ready.
+ *
+ * It does not prove the model is the part: both are written from the same pages.
+ * It says nothing about the quality of the random numbers (OI-RESET-06).
  */
-#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-#include "np_trng.h"
+#include "np_rng_n657.h"
 
 static int g_fail;
 #define CHECK(c, m) do { if (c) { printf("PASS: %s\n", m); } else { printf("FAIL: %s\n", m); g_fail++; } } while (0)
 
-/* ── A model of the peripheral ───────────────────────────────────────────── */
-typedef enum { SRC_RANDOM, SRC_ZEROS, SRC_PATTERN } src_t;
+#define SETTLE   3U     /* polls before a status bit follows */
+#define NEVER    0xFFFFFFFFU
+#define CONFIG_BITS (NP_RNG_CR_FIELDS & ~(NP_RNG_CR_RNGEN | NP_RNG_CR_IE | NP_RNG_CR_CONDRST | NP_RNG_CR_LOCK))
 
 typedef struct {
-    uint32_t reg[64];           /* by offset / 4 */
-    uint32_t ent[NP_TRNG_ENT_WORDS];
-    src_t    src;
-    uint32_t pattern;           /* SRC_PATTERN: bits repeated, period plen */
-    uint32_t plen;
-    uint32_t pbit;
-    uint64_t x;                 /* SRC_RANDOM state (splitmix64) */
-    int      err_next;          /* next block raises MCTL.ERR */
-    int      never_valid;
-    uint32_t blocks;            /* blocks generated */
-    uint32_t reads[256];
-    uint32_t nreads;
-    uint32_t writes[256][2];
-    uint32_t nwrites;
+    uint32_t enr, rstr;
+    uint32_t cr, sr, htcr, nscr;
+    uint32_t condrst_polls;
+    uint32_t drdy_polls;
+    uint64_t x;
+    uint32_t words;             /* read from DR since the model was made  */
+    uint32_t rcc_resets;
+    uint32_t configs;           /* writes with CONDRST set                */
+    const char *breach;
+    /* faults to inject */
+    uint32_t enr_stuck, rstr_stuck_low, rstr_stuck_high, condrst_stuck;
+    uint32_t cr_wrong;          /* bits flipped when CR is read back      */
+    uint32_t cr_drop;           /* bits a write to CR never sets          */
+    uint32_t htcr_wrong;
+    uint32_t dead_at;           /* no word is ever ready from this one on */
+    uint32_t zero_at;           /* this word reads 0                      */
+    uint32_t err_at;            /* these bits are set once word n has been */
+    uint32_t err_bits;          /*   reported ready, before it is read    */
+    uint32_t stuck_at;          /* from this word on, blocks repeat       */
+    uint32_t last[4];
 } model_t;
 
-static uint64_t splitmix(uint64_t *x)
+static model_t M;
+static np_rng_t R;
+
+static void breach(const char *w) { if (M.breach == NULL) { M.breach = w; printf("breach: %s\n", w); } }
+
+static uint32_t next_word(void)
 {
-    uint64_t z = (*x += 0x9E3779B97F4A7C15ULL);
+    uint64_t z = (M.x += 0x9E3779B97F4A7C15ULL);
     z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
     z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
-    return z ^ (z >> 31);
+    return (uint32_t)(z ^ (z >> 31)) | 1U;
 }
 
-static void gen_block(model_t *m)
+static void rng_reset(void)
 {
-    for (uint32_t i = 0; i < NP_TRNG_ENT_WORDS; i++) {
-        uint32_t w = 0;
-        if (m->src == SRC_RANDOM) {
-            w = (uint32_t)splitmix(&m->x);
-        } else if (m->src == SRC_PATTERN) {
-            for (uint32_t b = 0; b < 32; b++) {
-                w |= ((m->pattern >> m->pbit) & 1U) << b;
-                m->pbit = (m->pbit + 1U) % m->plen;
-            }
-        }
-        m->ent[i] = w;
-    }
-    m->blocks++;
-    m->reg[NP_TRNG_MCTL / 4] &= ~NP_TRNG_MCTL_ENT_VAL;
-    if (m->err_next) {
-        m->reg[NP_TRNG_MCTL / 4] |= NP_TRNG_MCTL_ERR;
-        m->err_next = 0;
-    } else if (!m->never_valid) {
-        m->reg[NP_TRNG_MCTL / 4] |= NP_TRNG_MCTL_ENT_VAL;
-    }
+    M.cr = 0x00800D00U; M.sr = 0U; M.htcr = 0x72ACU; M.nscr = 0x3FFFFU;
+    M.drdy_polls = 0U; M.condrst_polls = 0U;
 }
 
-static uint32_t m_read(void *ctx, uint32_t off)
+static uint32_t m_rd(void *ctx, np_rng_block_t block, uint32_t off)
 {
-    model_t *m = ctx;
-    if (m->nreads < 256) m->reads[m->nreads++] = off;
-    if (off >= NP_TRNG_ENT0 && off < NP_TRNG_ENT0 + 4U * NP_TRNG_ENT_WORDS) {
-        uint32_t i = (off - NP_TRNG_ENT0) / 4U;
-        uint32_t v = m->ent[i];
-        if (i == NP_TRNG_ENT_WORDS - 1U && (m->reg[NP_TRNG_MCTL / 4] & NP_TRNG_MCTL_PRGM) == 0U) {
-            gen_block(m);       /* reading ENT[15] starts the next block */
+    (void)ctx;
+    if (block == NP_RNG_BLOCK_RCC) {
+        if (off == NP_RNG_RCC_ENR)  return M.enr_stuck ? 0U : M.enr;
+        if (off == NP_RNG_RCC_RSTR) return M.rstr_stuck_low ? 0U : (M.rstr_stuck_high && M.rcc_resets) ? 1U : M.rstr;
+        breach("an RCC register the driver has no business reading");
+        return 0U;
+    }
+    if ((M.enr & 1U) == 0U) { breach("RNG read with its clock off"); return 0U; }
+    switch (off) {
+    case NP_RNG_CR:
+        if ((M.cr & NP_RNG_CR_CONDRST) == 0U && M.condrst_polls > 0U) {
+            if (!M.condrst_stuck) M.condrst_polls--;
+            return M.cr | NP_RNG_CR_CONDRST;
         }
+        return M.cr ^ M.cr_wrong;
+    case NP_RNG_HTCR: return M.htcr ^ M.htcr_wrong;
+    case NP_RNG_NSCR: return M.nscr;
+    case NP_RNG_SR:
+        if ((M.cr & NP_RNG_CR_RNGEN) != 0U && (M.sr & (NP_RNG_SR_SECS | NP_RNG_SR_CECS)) == 0U &&
+            M.words < M.dead_at && (M.sr & NP_RNG_SR_DRDY) == 0U && ++M.drdy_polls >= SETTLE) {
+            M.sr |= NP_RNG_SR_DRDY; M.drdy_polls = 0U;
+        }
+        if (M.words == M.err_at && (M.sr & NP_RNG_SR_DRDY) != 0U) {
+            uint32_t seen = M.sr;       /* the status read still looks good */
+            M.sr |= M.err_bits;
+            M.err_at = NEVER;
+            return seen;
+        }
+        return M.sr;
+    case NP_RNG_DR: {
+        if ((M.sr & NP_RNG_SR_DRDY) == 0U) breach("RNG_DR read with no word ready");
+        uint32_t i = M.words % 4U;
+        uint32_t v = (M.words >= M.stuck_at) ? M.last[i] : next_word();
+        M.last[i] = v;
+        if (M.words == M.zero_at) v = 0U;
+        M.words++;
+        if (M.words % 4U == 0U) M.sr &= ~NP_RNG_SR_DRDY;
         return v;
     }
-    return m->reg[off / 4];
+    default: breach("unknown RNG register"); return 0U;
+    }
 }
 
-static void m_write(void *ctx, uint32_t off, uint32_t v)
+static void m_wr(void *ctx, np_rng_block_t block, uint32_t off, uint32_t v)
 {
-    model_t *m = ctx;
-    if (m->nwrites < 256) { m->writes[m->nwrites][0] = off; m->writes[m->nwrites][1] = v; m->nwrites++; }
-    if (off == NP_TRNG_MCTL) {
-        uint32_t cur = m->reg[0];
-        if ((v & NP_TRNG_MCTL_ERR) != 0U) cur &= ~NP_TRNG_MCTL_ERR;       /* w1c */
-        cur = (cur & (NP_TRNG_MCTL_ERR | NP_TRNG_MCTL_ENT_VAL)) |
-              (v & ~(NP_TRNG_MCTL_ERR | NP_TRNG_MCTL_ENT_VAL | NP_TRNG_MCTL_RST_DEF));
-        m->reg[0] = cur;
+    (void)ctx;
+    if (block == NP_RNG_BLOCK_RCC) {
+        if (v != 1U) breach("an RCC write to another peripheral's bit");
+        if (off == NP_RNG_RCC_ENSR) M.enr |= 1U;
+        else if (off == NP_RNG_RCC_RSTSR) { M.rstr |= 1U; rng_reset(); }
+        else if (off == NP_RNG_RCC_RSTCR) { M.rstr &= ~1U; M.rcc_resets++; }
+        else breach("an RCC register the driver has no business writing");
         return;
     }
-    m->reg[off / 4] = v;
-}
-
-static void m_wait(void *ctx) { (void)ctx; }
-
-static model_t g_m;
-static const np_trng_ops_t OPS = { m_read, m_write, m_wait, &g_m };
-
-static void model_reset(src_t src)
-{
-    memset(&g_m, 0, sizeof(g_m));
-    g_m.src = src;
-    g_m.x = 0x0123456789ABCDEFULL;
-}
-
-static uint32_t reg_written(uint32_t off)
-{
-    for (uint32_t i = 0; i < g_m.nwrites; i++) {
-        if (g_m.writes[i][0] == off) return g_m.writes[i][1];
+    if ((M.enr & 1U) == 0U || (M.rstr & 1U) != 0U) { breach("RNG written with its clock off or in reset"); return; }
+    if (off == NP_RNG_HTCR) {
+        if ((M.cr & NP_RNG_CR_LOCK) != 0U || (M.cr & NP_RNG_CR_CONDRST) == 0U) breach("HTCR written without CONDRST, or locked");
+        M.htcr = v;
+    } else if (off == NP_RNG_CR) {
+        if (((v ^ M.cr) & CONFIG_BITS) != 0U) {
+            if ((M.cr & NP_RNG_CR_LOCK) != 0U) breach("a locked configuration written");
+            if ((v & NP_RNG_CR_CONDRST) == 0U) breach("configuration bits changed without CONDRST");
+            if ((M.cr & NP_RNG_CR_RNGEN) != 0U) breach("configuration changed while the generator runs");
+        }
+        if ((v & NP_RNG_CR_CONDRST) != 0U) { M.configs++; M.condrst_polls = SETTLE; }
+        M.cr = v & ~M.cr_drop;
+    } else {
+        breach("a write to a register the driver must leave alone");
     }
-    return 0xFFFFFFFFU;
+}
+
+static void image_start(void)   /* a new image: its statics are fresh, the part is not */
+{
+    memset(&R, 0, sizeof(R));
+    R.rd = m_rd; R.wr = m_wr;
+}
+
+static void power_on(void)
+{
+    memset(&M, 0, sizeof(M));
+    rng_reset();
+    M.x = 0x0123456789ABCDEFULL;
+    M.dead_at = M.zero_at = M.err_at = M.stuck_at = NEVER;
+    image_start();
+}
+
+static void heal(void)          /* the part recovers, with no reset */
+{
+    M.enr_stuck = M.rstr_stuck_low = M.rstr_stuck_high = M.condrst_stuck = 0U;
+    M.cr_wrong = M.cr_drop = M.htcr_wrong = 0U;
+    M.dead_at = M.zero_at = M.err_at = M.stuck_at = NEVER;
+    M.sr = 0U;
+}
+
+static bool all_zero(const uint8_t *p, size_t n)
+{
+    for (size_t i = 0; i < n; i++) if (p[i] != 0U) return false;
+    return true;
+}
+
+/* A 40-byte draw must fail, wipe, and stay failed after the fault is gone. */
+static void expect_latched_failure(const char *what)
+{
+    uint8_t buf[42];
+    char msg[160];
+    memset(buf, 0xA5, sizeof(buf));
+    np_status_t st = np_rng_get(&R, buf, 40U);
+    snprintf(msg, sizeof(msg), "%s: refused, NP_ERR_TRNG", what);
+    CHECK(st == NP_ERR_TRNG, msg);
+    snprintf(msg, sizeof(msg), "%s: the whole buffer is wiped, and nothing past it", what);
+    CHECK(all_zero(buf, 40U) && buf[40] == 0xA5U && buf[41] == 0xA5U, msg);
+    CHECK(M.breach == NULL, "no rule of the part broken");
+
+    heal();
+    uint32_t words = M.words;
+    memset(buf, 0xA5, sizeof(buf));
+    CHECK(np_rng_get(&R, buf, 40U) == NP_ERR_TRNG && all_zero(buf, 40U) && M.words == words,
+          "and refused for good, without a word drawn");
 }
 
 /* ── Configuration ───────────────────────────────────────────────────────── */
 
 /* @verifies REQ-SW02-20#a */
-static void test_configuration_is_nxps_defaults(void)
+static void test_configuration_c_is_what_the_part_runs(void)
 {
-    model_reset(SRC_RANDOM);
-    np_trng_configure(&OPS);
-    CHECK((g_m.writes[0][0] == NP_TRNG_MCTL) &&
-          ((g_m.writes[0][1] & (NP_TRNG_MCTL_PRGM | NP_TRNG_MCTL_ERR | NP_TRNG_MCTL_RST_DEF)) ==
-           (NP_TRNG_MCTL_PRGM | NP_TRNG_MCTL_ERR | NP_TRNG_MCTL_RST_DEF)),
-          "first write: program mode, errors cleared, registers reset to default");
-    CHECK(reg_written(NP_TRNG_SCMISC) == ((1U << 16) | 32U), "SCMISC: retry count 1, long run max 32");
-    CHECK(reg_written(NP_TRNG_SCML)   == (317U | (122U << 16)), "SCML: monobit max 317, range 122");
-    CHECK(reg_written(NP_TRNG_SCR1L)  == (107U | (80U << 16)), "SCR1L: 107, range 80");
-    CHECK(reg_written(NP_TRNG_SCR2L)  == (62U | (55U << 16)), "SCR2L: 62, range 55");
-    CHECK(reg_written(NP_TRNG_SCR3L)  == (39U | (39U << 16)), "SCR3L: 39, range 39");
-    CHECK(reg_written(NP_TRNG_SCR4L)  == (26U | (26U << 16)), "SCR4L: 26, range 26");
-    CHECK(reg_written(NP_TRNG_SCR5L)  == (18U | (18U << 16)), "SCR5L: 18, range 18");
-    CHECK(reg_written(NP_TRNG_SCR6PL) == (17U | (17U << 16)), "SCR6PL: 17, range 17");
-    CHECK(reg_written(NP_TRNG_PKRMAX) == 1600U && reg_written(NP_TRNG_PKRRNG) == 570U, "poker: max 1600, range 570");
-    CHECK(reg_written(NP_TRNG_FRQMAX) == 30000U && reg_written(NP_TRNG_FRQMIN) == 1600U, "frequency count 1600 to 30000");
-    CHECK(reg_written(NP_TRNG_SDCTL)  == ((3200U << 16) | 512U), "SDCTL: entropy delay 3200, sample size 512");
-    CHECK(reg_written(NP_TRNG_SBLIM)  == 63U, "SBLIM: sparse bit limit 63");
-    uint32_t mctl = g_m.reg[0];
-    CHECK((mctl & NP_TRNG_MCTL_PRGM) == 0U, "ends in run mode");
-    CHECK((mctl & NP_TRNG_MCTL_SAMP_MODE_MASK) == NP_TRNG_MCTL_SAMP_MODE_RAW, "raw sampling: the tests see noise samples");
-    CHECK((mctl & (NP_TRNG_MCTL_OSC_DIV_MASK | NP_TRNG_MCTL_FOR_SCLK)) == 0U, "ring oscillator, undivided");
-    CHECK(g_m.nreads >= 2 && g_m.reads[g_m.nreads - 2] == NP_TRNG_ENT0 + 60U && g_m.reads[g_m.nreads - 1] == NP_TRNG_ENT0,
-          "generation started by reading ENT[15], then the ENT[0] dummy read");
+    power_on();
+    CHECK(np_rng_start(&R) == NP_OK, "starts from power-on");
+    CHECK(M.cr == 0x80F10D84U, "CR: CONFIG1 0x0F, CLKDIV 1, CONFIG2 0, CONFIG3 0xD, NISTC 0, ARDIS 1, clock check on, running, locked");
+    CHECK(M.htcr == 0xAAC7U && M.nscr == 0x3FFFFU, "HTCR 0xAAC7, NSCR at its reset value");
+    CHECK(64U / (1U << NP_RNG_CLKDIV) <= 32U, "the noise is sampled at 32 MHz or less (Table 398, footnote 3)");
+    CHECK(M.breach == NULL, "no rule of the part broken");
+    CHECK(M.rcc_resets == 1U && M.configs == 1U, "reset once, configured once");
+    uint8_t b[4];
+    CHECK(np_rng_get(&R, b, 4U) == NP_OK && np_rng_get(&R, b, 4U) == NP_OK && M.configs == 1U,
+          "later calls do not configure again");
 }
 
-/* ── SP 800-90B §4.4 cutoffs ─────────────────────────────────────────────── */
-
-/* Least c with Pr(B >= c) <= 2^-20, B ~ Binomial(w, 2^-h), in log space. */
-static unsigned apt_cutoff(double h, unsigned w)
+/* @verifies REQ-SW02-20#a */
+static void test_a_locked_foreign_configuration_is_removed(void)
 {
-    double p = pow(2.0, -h), lp = log(p), lq = log1p(-p), alpha = pow(2.0, -20.0), tail = 0.0;
-    unsigned c = w + 1;
-    for (int k = (int)w; k >= 0; k--) {
-        double lt = lgamma(w + 1.0) - lgamma(k + 1.0) - lgamma(w - k + 1.0) + k * lp + (w - k) * lq;
-        double t = exp(lt);
-        if (tail + t > alpha) break;
-        tail += t;
-        c = (unsigned)k;
+    power_on();
+    M.enr = 1U;
+    M.cr = NP_RNG_CR_RUNNING ^ NP_RNG_CR_CONFIG1(1U);   /* what a boot ROM might leave */
+    CHECK(np_rng_start(&R) == NP_OK && M.cr == NP_RNG_CR_RUNNING && M.rcc_resets == 1U && M.breach == NULL,
+          "the peripheral is reset first, so an earlier lock does not hold");
+    power_on();
+    M.enr = 1U; M.cr = NP_RNG_CR_RUNNING; M.htcr = NP_RNG_HTCR_VALUE; M.nscr = 0x3FFFEU;
+    CHECK(np_rng_start(&R) == NP_OK && M.rcc_resets == 1U && M.nscr == 0x3FFFFU,
+          "one noise oscillator off is not configuration C either");
+}
+
+/* @verifies REQ-SW02-20#a */
+static void test_a_configuration_that_does_not_read_back_is_refused(void)
+{
+    static const uint32_t BITS[] = {
+        NP_RNG_CR_CED, NP_RNG_CR_ARDIS, NP_RNG_CR_NISTC, NP_RNG_CR_CONFIG3(1U), NP_RNG_CR_CONFIG2(1U),
+        NP_RNG_CR_CLKDIV(1U), NP_RNG_CR_CONFIG1(1U), NP_RNG_CR_RNGEN, NP_RNG_CR_LOCK,
+    };
+    for (size_t i = 0; i < sizeof(BITS) / sizeof(BITS[0]); i++) {
+        power_on();
+        M.cr_wrong = BITS[i];
+        expect_latched_failure("a CR bit that reads back wrong");
     }
-    return c;
+    power_on(); M.htcr_wrong = 1U;         expect_latched_failure("HTCR reads back wrong");
+    power_on(); M.cr_drop = NP_RNG_CR_LOCK; expect_latched_failure("the lock does not take");
+}
+
+/* ── Waits ───────────────────────────────────────────────────────────────── */
+
+/* @verifies REQ-SW02-20#c */
+static void test_every_wait_ends(void)
+{
+    power_on(); M.enr_stuck = 1U;       expect_latched_failure("the clock never comes on");
+    power_on(); M.rstr_stuck_low = 1U;  expect_latched_failure("the reset never takes");
+    power_on(); M.rstr_stuck_high = 1U; expect_latched_failure("the reset never ends");
+    power_on(); M.condrst_stuck = 1U;   expect_latched_failure("CONDRST never clears");
+    power_on(); M.dead_at = 0U;         expect_latched_failure("no first word, as after an internal fault");
+    power_on(); M.dead_at = 8U;         expect_latched_failure("words stop part way through a call");
+    CHECK(NP_RNG_MAX_POLLS == 2400000UL, "4 ms at one cycle a poll and 600 MHz");
+}
+
+/* ── Status ──────────────────────────────────────────────────────────────── */
+
+/* @verifies REQ-SW02-20#c */
+static void test_every_status_combination(void)
+{
+    static const uint32_t BIT[5] = { NP_RNG_SR_DRDY, NP_RNG_SR_CECS, NP_RNG_SR_SECS, NP_RNG_SR_CEIS, NP_RNG_SR_SEIS };
+    for (uint32_t c = 0; c < 32U; c++) {
+        uint32_t sr = 0U;
+        for (uint32_t b = 0; b < 5U; b++) if ((c >> b) & 1U) sr |= BIT[b];
+        power_on();
+        CHECK(np_rng_start(&R) == NP_OK, "started");
+        M.sr = sr;
+        if ((sr & ~NP_RNG_SR_DRDY) == 0U) {
+            uint8_t b[40];
+            CHECK(np_rng_get(&R, b, sizeof(b)) == NP_OK, "no error bit: output");
+        } else {
+            uint32_t words = M.words;
+            uint8_t b[1];
+            CHECK(np_rng_get(&R, b, 1U) == NP_ERR_TRNG && M.words == words, "an error bit: no word is even read");
+            M.sr = sr;
+            expect_latched_failure("an error bit, with or without a word ready");
+        }
+    }
+}
+
+/* @verifies REQ-SW02-20#c */
+static void test_an_error_between_the_status_and_the_data(void)
+{
+    static const uint32_t ERR[4] = { NP_RNG_SR_CECS, NP_RNG_SR_SECS, NP_RNG_SR_CEIS, NP_RNG_SR_SEIS };
+    /* 40 bytes take a comparison block and three blocks: 16 words. */
+    for (uint32_t e = 0; e < 4U; e++) {
+        for (uint32_t n = 0; n < 16U; n++) {
+            power_on();
+            M.err_at = n; M.err_bits = ERR[e];
+            uint8_t b[40];
+            CHECK(np_rng_get(&R, b, sizeof(b)) == NP_ERR_TRNG && all_zero(b, sizeof(b)) && M.words == n + 1U,
+                  "an error after the status read: refused, and no further word is read");
+            power_on();
+            M.err_at = n; M.err_bits = ERR[e];
+            expect_latched_failure("an error after the status read");
+        }
+    }
+}
+
+/* ── Data ────────────────────────────────────────────────────────────────── */
+
+/* @verifies REQ-SW02-20#c */
+static void test_a_zero_word_is_refused(void)
+{
+    for (uint32_t n = 0; n < 16U; n++) {
+        power_on(); M.zero_at = n;
+        expect_latched_failure("a word that reads 0");
+    }
 }
 
 /* @verifies REQ-SW02-20#b */
-static void test_cutoffs_follow_from_h_and_alpha(void)
+static void test_a_repeated_block_is_refused(void)
 {
-    double h = (double)NP_TRNG_H_NUM / (double)NP_TRNG_H_DEN;
-    CHECK(NP_TRNG_RCT_CUTOFF == 1U + (unsigned)ceil(20.0 / h), "RCT cutoff = 1 + ceil(20 / H) (§4.4.1)");
-    CHECK(apt_cutoff(h, NP_TRNG_APT_WINDOW) == NP_TRNG_APT_CUTOFF, "APT cutoff recomputed from H and alpha (§4.4.2)");
-    CHECK(apt_cutoff(0.2, 1024) == 941 && apt_cutoff(0.4, 1024) == 840 && apt_cutoff(0.6, 1024) == 748 &&
-          apt_cutoff(0.8, 1024) == 664 && apt_cutoff(1.0, 1024) == 589,
-          "the same computation reproduces §4.4.2 Table 2 (binary, W = 1024)");
-    CHECK(NP_TRNG_STARTUP_BLOCKS * NP_TRNG_ENT_WORDS * 32U >= 1024U, "start-up covers at least 1024 samples (§4.3 item 4)");
-}
-
-/* ── Read ────────────────────────────────────────────────────────────────── */
-
-/* @verifies REQ-SW02-20#b */
-static void test_startup_is_required_and_discarded(void)
-{
-    np_trng_health_t h = {0};
-    uint8_t buf[8];
-    model_reset(SRC_RANDOM);
-    np_trng_configure(&OPS);
-    CHECK(np_trng_read(&OPS, &h, buf, sizeof(buf), 10) == NP_ERR_TRNG, "no output before the start-up test");
-    uint32_t before = g_m.blocks;
-    CHECK(np_trng_startup(&OPS, &h, 10) == NP_OK, "start-up passes on a good source");
-    CHECK(g_m.blocks - before == NP_TRNG_STARTUP_BLOCKS, "start-up draws two blocks");
-    uint32_t next0 = g_m.ent[0];
-    CHECK(np_trng_read(&OPS, &h, buf, sizeof(buf), 10) == NP_OK, "then output is given");
-    uint32_t got0 = (uint32_t)buf[0] | ((uint32_t)buf[1] << 8) | ((uint32_t)buf[2] << 16) | ((uint32_t)buf[3] << 24);
-    CHECK(got0 == next0, "the output is the block after the start-up blocks, little-endian");
+    for (uint32_t n = 4U; n < 16U; n += 4U) {
+        power_on(); M.stuck_at = n;
+        expect_latched_failure("a block equal to the one before");
+    }
+    /* Stuck since before the call: only the comparison block can show it. */
+    uint8_t b[16];
+    power_on();
+    CHECK(np_rng_get(&R, b, 16U) == NP_OK, "healthy call");
+    M.stuck_at = M.words;
+    CHECK(np_rng_get(&R, b, 16U) == NP_ERR_TRNG && all_zero(b, 16U),
+          "a constant output is refused even for a one-block call");
 }
 
 /* @verifies REQ-SW02-20#d */
-static void test_no_output_is_kept_between_calls(void)
+static void test_nothing_is_kept_between_calls(void)
 {
-    np_trng_health_t h = {0};
-    uint8_t a[4], b[4];
-    model_reset(SRC_RANDOM);
-    np_trng_configure(&OPS);
-    (void)np_trng_startup(&OPS, &h, 10);
-    uint32_t before = g_m.blocks;
-    (void)np_trng_read(&OPS, &h, a, 4, 10);
-    (void)np_trng_read(&OPS, &h, b, 4, 10);
-    CHECK(g_m.blocks - before == 2U, "each call takes a fresh block; the rest of the last one is dropped");
-    CHECK(memcmp(a, b, 4) != 0, "two calls never return the same bytes from one block");
-    uint8_t big[100];
-    before = g_m.blocks;
-    CHECK(np_trng_read(&OPS, &h, big, sizeof(big), 10) == NP_OK && g_m.blocks - before == 2U,
-          "100 bytes take two 64-byte blocks");
+    uint8_t got[3][5], want[16];
+    power_on();
+    model_t before = M;
+    for (int c = 0; c < 3; c++) CHECK(np_rng_get(&R, got[c], 5U) == NP_OK, "a 5-byte draw");
+    CHECK(M.words == 24U, "each call reads two whole blocks: one to compare, one to use");
+    uint64_t x = before.x;
+    for (uint32_t c = 0; c < 3U; c++) {
+        M.x = x;
+        for (uint32_t i = 0; i < 4U; i++) (void)next_word();
+        for (uint32_t i = 0; i < 4U; i++) {
+            uint32_t w = next_word();
+            for (uint32_t b = 0; b < 4U; b++) want[4U * i + b] = (uint8_t)(w >> (8U * b));
+        }
+        x = M.x;
+        CHECK(memcmp(got[c], want, 5U) == 0, "its bytes are the second block's, never an earlier call's rest");
+    }
+    CHECK(M.breach == NULL, "no rule of the part broken");
 }
 
-/* @verifies REQ-SW02-20#c */
-static void test_stuck_source_fails_the_repetition_count_test(void)
+/* @verifies REQ-SW02-20#d */
+static void test_lengths(void)
 {
-    np_trng_health_t h = {0};
-    uint8_t buf[16];
-    model_reset(SRC_ZEROS);
-    np_trng_configure(&OPS);
-    CHECK(np_trng_startup(&OPS, &h, 10) == NP_ERR_TRNG && h.failed && h.rct_b == NP_TRNG_RCT_CUTOFF,
-          "a stuck source fails at the RCT cutoff, 41 equal samples");
-    model_reset(SRC_RANDOM);
-    np_trng_configure(&OPS);
-    memset(buf, 0xAA, sizeof(buf));
-    CHECK(np_trng_read(&OPS, &h, buf, sizeof(buf), 10) == NP_ERR_TRNG, "after a failure nothing is given, even from a good source");
-    CHECK(np_trng_startup(&OPS, &h, 10) == NP_ERR_TRNG, "and the start-up test cannot clear it: sticky until reset");
+    static const size_t LEN[] = { 1U, 3U, 4U, 15U, 16U, 17U, 32U, 100U };
+    for (size_t i = 0; i < sizeof(LEN) / sizeof(LEN[0]); i++) {
+        uint8_t b[104];
+        power_on();
+        memset(b, 0xA5, sizeof(b));
+        CHECK(np_rng_get(&R, b, LEN[i]) == NP_OK && b[LEN[i]] == 0xA5U &&
+              M.words == 4U * (1U + (uint32_t)((LEN[i] + 15U) / 16U)), "the length asked for, whole blocks, nothing past the end");
+    }
+    uint8_t b[1];
+    power_on();
+    CHECK(np_rng_get(&R, NULL, 4U) == NP_ERR_INVALID_ARG && np_rng_get(&R, b, 0U) == NP_ERR_INVALID_ARG && !R.failed,
+          "no buffer or no length: refused, and the generator is not blamed");
 }
 
-/* @verifies REQ-SW02-20#c */
-static void test_biased_source_fails_the_adaptive_proportion_test(void)
-{
-    np_trng_health_t h = {0};
-    /* 11110: four ones in five, so 819 of 1024 against a cutoff of 793, with
-     * no run longer than 4, far under the RCT cutoff. */
-    model_reset(SRC_PATTERN);
-    g_m.pattern = 0x0FU; g_m.plen = 5U;
-    np_trng_configure(&OPS);
-    CHECK(np_trng_startup(&OPS, &h, 10) == NP_ERR_TRNG && h.failed && h.rct_b < NP_TRNG_RCT_CUTOFF,
-          "a 4-in-5 bias fails the APT, not the RCT");
-    np_trng_health_t h2 = {0};
-    /* 1110: 768 of 1024, under 793: passes. */
-    model_reset(SRC_PATTERN);
-    g_m.pattern = 0x07U; g_m.plen = 4U;
-    np_trng_configure(&OPS);
-    CHECK(np_trng_startup(&OPS, &h2, 10) == NP_OK, "a 3-in-4 bias is under the cutoff at H = 1/2");
-}
+/* ── The bootloader, then the application ────────────────────────────────── */
 
 /* @verifies REQ-SW02-20#c */
-static void test_hardware_check_failure_is_refused_and_cleared(void)
+static void test_the_application_takes_over_what_the_bootloader_started(void)
 {
-    np_trng_health_t h = {0};
-    uint8_t buf[8];
-    model_reset(SRC_RANDOM);
-    np_trng_configure(&OPS);
-    (void)np_trng_startup(&OPS, &h, 10);
-    g_m.reg[0] |= NP_TRNG_MCTL_ERR;
-    g_m.reg[0] &= ~NP_TRNG_MCTL_ENT_VAL;
-    memset(buf, 0x55, sizeof(buf));
-    CHECK(np_trng_read(&OPS, &h, buf, sizeof(buf), 10) == NP_ERR_TRNG, "MCTL.ERR: the read fails");
-    static const uint8_t ZERO[8] = {0};
-    CHECK(memcmp(buf, ZERO, sizeof(buf)) == 0, "the buffer is wiped on failure");
-    CHECK((g_m.reg[0] & NP_TRNG_MCTL_ERR) == 0U, "ERR is cleared (write 1 to clear)");
-    CHECK(h.failed, "and the failure is sticky");
-}
+    uint8_t b[16];
+    power_on();
+    CHECK(np_rng_get(&R, b, 16U) == NP_OK, "bootloader draws");
+    image_start();
+    CHECK(np_rng_get(&R, b, 16U) == NP_OK && M.rcc_resets == 1U && M.configs == 1U && M.breach == NULL,
+          "the application uses the running generator and does not reset it");
 
-/* @verifies REQ-SW02-20#c */
-static void test_no_block_within_the_bound_is_a_timeout(void)
-{
-    np_trng_health_t h = {0};
-    model_reset(SRC_RANDOM);
-    g_m.never_valid = 1;
-    np_trng_configure(&OPS);
-    CHECK(np_trng_startup(&OPS, &h, 5) == NP_ERR_TIMEOUT, "no ENT_VAL within the bound: timeout");
+    static const uint32_t LEFT[] = { NP_RNG_SR_SEIS, NP_RNG_SR_CEIS, NP_RNG_SR_SECS | NP_RNG_SR_SEIS };
+    for (size_t i = 0; i < sizeof(LEFT) / sizeof(LEFT[0]); i++) {
+        power_on();
+        CHECK(np_rng_get(&R, b, 16U) == NP_OK, "bootloader draws");
+        M.sr = LEFT[i];         /* flagged before or during the hand-over */
+        image_start();
+        CHECK(np_rng_start(&R) == NP_ERR_TRNG && np_rng_get(&R, b, 16U) == NP_ERR_TRNG && M.rcc_resets == 1U,
+              "a fault the peripheral has flagged is not cleared by the change of image");
+    }
 }
 
 int main(void)
 {
-    test_configuration_is_nxps_defaults();
-    test_cutoffs_follow_from_h_and_alpha();
-    test_startup_is_required_and_discarded();
-    test_no_output_is_kept_between_calls();
-    test_stuck_source_fails_the_repetition_count_test();
-    test_biased_source_fails_the_adaptive_proportion_test();
-    test_hardware_check_failure_is_refused_and_cleared();
-    test_no_block_within_the_bound_is_a_timeout();
+    test_configuration_c_is_what_the_part_runs();
+    test_a_locked_foreign_configuration_is_removed();
+    test_a_configuration_that_does_not_read_back_is_refused();
+    test_every_wait_ends();
+    test_every_status_combination();
+    test_an_error_between_the_status_and_the_data();
+    test_a_zero_word_is_refused();
+    test_a_repeated_block_is_refused();
+    test_nothing_is_kept_between_calls();
+    test_lengths();
+    test_the_application_takes_over_what_the_bootloader_started();
     printf("%s: %d failure(s)\n", g_fail ? "FAILED" : "PASSED", g_fail);
     return g_fail ? 1 : 0;
 }

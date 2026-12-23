@@ -2138,7 +2138,7 @@ After a cold boot the boot ROM hands over at 400 MHz, or at 64 MHz if a fuse tur
 | Function | On the STM32N657 now |
 |---|---|
 | eMMC (`np_emmc_unbuilt.c`) | Every call returns `NP_ERR_EMMC_INIT`, so a factory reset fails and reports no erase |
-| Random numbers (`np_trng_unbuilt.c`) | Every call returns `NP_ERR_TRNG` and clears the buffer, so no key, salt or token is made |
+| Random numbers | **Driver written** (`np_trng_n657.c`, `REQ-SW02-20`), and never run on the part. Until 2026-12-23 every call failed |
 | The factory reset's in-progress flag (`np_fr_hal_warm_reset_flags()`) | Traps. It was written to `SNVS_LPGPR1` by address, and on this part that address belongs to something else |
 | The bootloader's hand-over block (`np_image_floor_handoff.c`) | Read again since §4.18, at its new address (`REQ-SW02-24` (g)) |
 
@@ -2232,7 +2232,7 @@ The hand-over (`np_main.c` `load_and_jump()`, `np_handover.c`) runs in this orde
 | The board's core supply (`OI-FWHUB-58`) | Halts first, and writes no supply setting (`np_boot_supply.c`) |
 | A store that survives a warm reset, for the OTA trial, the boot bank and the factory-reset flag | Halts before it reads a bank (`np_boot_selector_unbuilt.c`). Without it the application would confirm, or overwrite, the wrong bank |
 | eMMC (`np_emmc_unbuilt.c`, shared with the application) | Every call fails, so no bank is readable |
-| Random numbers (`np_trng_unbuilt.c`, shared) | Every call fails and clears the buffer |
+| Random numbers (`np_trng_n657.c`, shared) | **Driver written** (`REQ-SW02-20`), and never run on the part. A failure clears the buffer and refuses every later call |
 | RPMB key (`np_rpmb_key_unbuilt.c`) | Fails, so the rollback floor is unreadable and every OTA and DFU image is refused |
 | USB DFU (`np_dfu_unbuilt.c`, `OI-FWHUB-59`) | Refused, then halts. A helmet with two bad banks has no recovery path |
 
