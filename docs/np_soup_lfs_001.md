@@ -303,7 +303,7 @@ classification holds; and what must be done before any of those claims may be re
 
 | Artifact | Present? | Evidence |
 |---|---|---|
-| LittleFS source under `firmware/vendor/` | **No** | `firmware/vendor/` holds `cmsis_core`, `cmsis_device_g0`, `freertos`, `mcux_sdk` — four directories, no fifth |
+| LittleFS source under `firmware/vendor/` | **No** | At Rev 1, `firmware/vendor/` held `cmsis_core`, `cmsis_device_g0`, `freertos` and `mcux_sdk`, and no fifth directory. `littlefs` was vendored on 2026-09-14 (§2.1), and `mcux_sdk` was removed on {date} |
 | A `VERSION` SOUP record | **No** | — |
 | Any call into the library | **No** | `grep -rn "lfs_" firmware/` → 2 hits, both comments in `np_log_backend.h` |
 | A NeurOne test exercising it | **No** | `np_log_backend_tests.c` exercises the **staging and coalescing layer above** the HAL seam; the seam itself is host-modeled under `NPTEST_HOST` |

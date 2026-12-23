@@ -40,8 +40,8 @@
  *
  *   1. There is no part.  No BOM line, no schematic, no pinout, no timings — so
  *      a SEMC initialisation sequence written now would be invented register
- *      values for silicon nobody has run, which is the trade
- *      firmware/vendor/mcux_sdk/VERSION already refuses on the clock sequence.
+ *      values for silicon nobody has run.  Nothing here could
+ *      check them, so they are not guessed.
  *   2. The demand fits on-chip several times over.  This array plus the ~205 KB
  *      weight matrix NP_HD_WEIGHT_MATRIX_BYTES describes is 215,336 B.  The
  *      staging region had 312,716 B unallocated as measured on the phase-10
