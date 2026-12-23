@@ -165,7 +165,8 @@ bool      np_boot_selector_running_bank(np_bank_t *b) { *b = g_bank; return true
 void      np_boot_selector_set_bank(np_bank_t b) { if (!g_power_gone) g_bank = b; }
 np_bank_t np_boot_selector_other_bank(np_bank_t b) { return (b == NP_BANK_A) ? NP_BANK_B : NP_BANK_A; }
 uint8_t   np_boot_selector_get_attempts(void) { return g_attempts; }
-void      np_boot_selector_inc_attempts(void) { g_attempts++; }
+static int g_count_dropped;   /* REQ-SW02-28 (e): the store keeps no write after it opened */
+bool      np_boot_selector_inc_attempts(void) { if (g_count_dropped) return false; g_attempts++; return true; }
 void      np_boot_selector_clear_ota_pending(void) { g_ota_pending = 0; g_attempts = 0U; }
 void      np_boot_selector_stage_ota(np_bank_t t) { g_bank = t; g_ota_pending = 1; g_attempts = 0U; }
 void      np_boot_selector_confirm_boot(void) { g_ota_pending = 0; g_attempts = 0U; }
@@ -344,7 +345,7 @@ static void boot_flow(void)
     np_bank_t b;
     if (np_boot_selector_ota_pending()) {
         np_status_t ret = np_ota_handle_boot_verification(&b);
-        if (ret == NP_ERR_MAX_ATTEMPTS) { if (verify_bank(b) == NP_OK) (void)load(b); return; }
+        if (ret == NP_ERR_MAX_ATTEMPTS || ret == NP_ERR_TRIAL_UNCOUNTED) { if (verify_bank(b) == NP_OK) (void)load(b); return; }
         if (ret != NP_OK) {
             np_bank_t stable = np_boot_selector_get_bank();
             if (verify_bank(stable) == NP_OK) (void)load(stable);
@@ -365,6 +366,7 @@ static void power_cycle(void)
     g_bank = NP_BANK_A; g_attempts = 0U; g_ota_pending = 0;   /* SNVS reset */
     memset(&g_handoff, 0, sizeof(g_handoff));
     g_power_gone = 0; g_cut_at = -1; g_tear = 0; g_steps = 0;
+    g_count_dropped = 0;
 }
 
 static void reset_world(uint32_t floor)
@@ -629,6 +631,28 @@ static void test_trial_and_rollback(void)
     CHECK(marker_bank() == (int)NP_BANK_A && g_floor == 3U, "the rollback marks nothing and raises nothing");
     power_cycle();
     CHECK(boot() == (int)NP_BANK_A, "and the next power-up boots A");
+}
+
+/* @verifies REQ-SW02-28#e */
+static void test_an_attempt_the_store_does_not_count_runs_no_trial(void)
+{
+    installed_a(3U);
+    CHECK(app_stage(NP_BANK_B, 4U) == NP_OK, "staged to B");
+    g_count_dropped = 1;
+    for (uint32_t i = 0U; i < NP_BOOT_MAX_ATTEMPTS + 2U; i++) {
+        g_count_dropped = 1;
+        CHECK(boot() == (int)NP_BANK_A, "the count does not read back: B is not run, the confirmed A boots");
+    }
+    {
+        uint8_t sec[NP_EMMC_SECTOR_SIZE];
+        int clean = 1;
+        for (uint32_t c = 0U; c < NP_BANK_TRIAL_FAILED_COPIES; c++) {
+            np_emmc_read(NP_BANK_TRIAL_FAILED_LBA(np_emmc_bank_lba(NP_BANK_B), c), sec, 1U);
+            for (uint32_t k = 0U; k < 4U; k++) if (sec[k] != 0xFFU) clean = 0;
+        }
+        CHECK(clean, "nothing is recorded against B, which has not failed");
+    }
+    CHECK(marker_bank() == (int)NP_BANK_A && g_floor == 3U, "nothing is committed or raised");
 }
 
 /* @verifies REQ-SW02-24#d */
@@ -1086,6 +1110,7 @@ int main(void)
     test_a_failed_marker_write();
     test_a_confirmation_below_the_floor_commits_nothing();
     test_trial_and_rollback();
+    test_an_attempt_the_store_does_not_count_runs_no_trial();
     test_a_fallback_is_for_this_power_up_only();
     test_a_forged_or_lost_marker_does_not_boot_below_the_floor();
     test_only_a_bank_below_the_floor_boots_and_is_reported();

@@ -581,7 +581,16 @@ np_status_t np_ota_handle_boot_verification(np_bank_t *boot_bank)
     }
 
     /* Increment attempt counter */
-    np_boot_selector_inc_attempts();
+    if (!np_boot_selector_inc_attempts()) {
+        /* REQ-SW02-28 (e): an attempt the store did not count ends the trial.
+         * The candidate does not run and nothing is recorded against it (it has
+         * not failed); the bank is the normal boot's, from the eMMC, which never
+         * picks a staged candidate.  The rollback is a best effort on a store
+         * that may refuse it too. */
+        np_boot_selector_rollback(stable_bank);
+        *boot_bank = np_ota_boot_select_bank();
+        return NP_ERR_TRIAL_UNCOUNTED;
+    }
 
     /* Attempt to verify the OTA target bank */
     np_image_header_t hdr;
