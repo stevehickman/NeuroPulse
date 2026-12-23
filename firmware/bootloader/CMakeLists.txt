@@ -232,6 +232,19 @@ add_custom_command(TARGET np_bootloader POST_BUILD
     COMMENT "Generating np_bootloader.bin and np_bootloader.hex"
 )
 
+# ── The STM32N657's RPMB key source: compile check ─────────────────────────
+# OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-09.  This image is the STM32N657's
+# but does not link np_rpmb_key_n6.c yet: it keeps np_rpmb_key_unbuilt.c, whose
+# key is always refused, until the register binding and the seal at the hand-over
+# are written (OI-FWHUB-55).  An OBJECT library, so the cross build compiles the
+# source for its own core and nothing links it.  That change moves the source
+# into BOOTLOADER_SOURCES and deletes this.
+add_library(np_rpmb_key_n6_check OBJECT src/np_rpmb_key_n6.c)
+target_include_directories(np_rpmb_key_n6_check PRIVATE include)
+target_compile_options(np_rpmb_key_n6_check PRIVATE
+    ${NP_MAIN_CPU_FLAGS}
+    -std=c11 -Wall -Wextra -Werror -O2 -ffreestanding -fno-builtin)
+
 endif() # CMAKE_CROSSCOMPILING
 
 # ── Host test build (NOT cross-compiled) ───────────────────────────────────
@@ -508,5 +521,22 @@ if(NP_BUILD_TESTS)
         ${NP_BL_HOST_RUST_LIB} ${CMAKE_DL_LIBS})
     if(UNIX AND NOT APPLE)
         target_link_libraries(np_bootloader_rpmb_kdf_tests PRIVATE pthread m)
+    endif()
+
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-09, REQ-RPMBK-10: the STM32N657's
+    # RPMB key source.  The real np_rpmb_key_n6.c and the real Rust derivation
+    # against a fake BSEC and SAES.
+    add_executable(np_bootloader_rpmb_key_tests
+        tests/np_bootloader_rpmb_key_tests.c
+        src/np_rpmb_key_n6.c
+    )
+    add_dependencies(np_bootloader_rpmb_key_tests np_bootloader_npps_boot_host)
+    target_include_directories(np_bootloader_rpmb_key_tests PRIVATE include)
+    target_compile_options(np_bootloader_rpmb_key_tests PRIVATE
+        -std=c11 -Wall -Wextra -Werror -O0 -g)
+    target_link_libraries(np_bootloader_rpmb_key_tests PRIVATE
+        ${NP_BL_HOST_RUST_LIB} ${CMAKE_DL_LIBS})
+    if(UNIX AND NOT APPLE)
+        target_link_libraries(np_bootloader_rpmb_key_tests PRIVATE pthread m)
     endif()
 endif()

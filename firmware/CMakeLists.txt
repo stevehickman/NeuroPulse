@@ -790,6 +790,12 @@ if(NP_BUILD_TESTS)
         COMMAND np_bootloader_rpmb_kdf_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-09, REQ-RPMBK-10.  The STM32N657's RPMB
+    # key source (np_rpmb_key_n6.h).  Moves the Class B count 89 -> 90 and the repo total 101 -> 102.
+    add_test(NAME np_bootloader_rpmb_key_tests
+        COMMAND np_bootloader_rpmb_key_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     # NP-SW-CI-001 phase 8, OI-SWCI-21.  The application linker script restates
     # two numbers the bootloader linker script owns; a linker script cannot
     # include another, so this test is what makes the duplication safe.  Moves
