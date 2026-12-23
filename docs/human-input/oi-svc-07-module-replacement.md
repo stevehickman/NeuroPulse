@@ -59,8 +59,9 @@ Per question: the option, a short rationale, conditions that would reopen it, an
 
 ## 6. Principles recorded: what an owner opens, and what an owner does not (2026-12-23)
 
-**[The principal](../GLOSSARY.md#the-principal) ruled these as design principles for every part of the helmet and its accessories.** They carry no figure. Which part falls on which side is not decided here (`OI-SVC-15`).
+**[The principal](../GLOSSARY.md#the-principal) ruled these as design principles for every part of the helmet and its accessories.** They carry no figure. Which part falls on which side is not decided here (`OI-SVC-15`), and a part with no written reason to be owner-openable falls on the closed side.
 
+0. **The default is closed.** Unless there is a specific reason for the owner to open something, it is not easy to open. The default is to minimise the owner's ability to do inadvertent damage to their equipment. A part is owner-openable only because a reason is written down for it (the module swap is one: owners change modules as they switch protocols).
 1. **A part the owner should not open is not easy to open.** Otherwise someone eventually will.
 2. **A part the owner should open is easy to open,** so the owner does not break it opening it.
 3. **No tool that is easily lost.** Opening an owner-openable part does not depend on a loose, small or single-use tool.
