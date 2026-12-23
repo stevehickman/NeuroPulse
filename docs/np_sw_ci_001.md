@@ -2301,7 +2301,7 @@ The driver is `firmware/platform/src/np_emmc_sdmmc.c`, behind the unchanged `np_
 - **The clock source is the AHB clock.** It runs whenever the CPU does, and no other code has to set it up. The divider is worked out from the registers each time, because the bootloader runs on the boot ROM's clocks and the application on its own (`REQ-SW02-19`).
 - **The pins' supply is monitored, waited for, then connected** (p. 384). The driver never selects its 1.8 V range, which damages the part when the pins are at 3.3 V (pp. 395, 397), and refuses to start if something else has.
 - **At most 52 MHz, single data rate.** In the application that is 50 MHz.
-- **The card's ID is checked before it is given out.** The RPMB key is derived from it and programmed once (`REQ-RPMBK-07`). The ID carries its own CRC, so a wrong byte order or a damaged bit gives an error, never a wrong key (`np_emmc_read_cid()`).
+- **The card's ID is checked before it is given out.** The RPMB key is derived from it and programmed once (`REQ-RPMBK-07`). The ID carries its own CRC, so a wrong byte order or a damaged bit gives an error, never a wrong key (`np_emmc_read_cid()`). An ID of all zeros or all ones, which is what a failed register read gives, passes its own CRC, so it is refused by a rule of its own.
 - **More than one block goes in one command** (CMD23 with CMD18 or CMD25). The old driver sent one command per block.
 
 #### 4.20.2 What happens when something fails

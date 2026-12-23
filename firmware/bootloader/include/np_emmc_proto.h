@@ -135,15 +135,23 @@ static inline uint8_t np_emmc_crc7(const uint8_t *p, uint32_t n)
 
 /* The CID's 16 bytes, most significant first, from CMD2's four response words, also
  * most significant first.  False when the CID's CRC, CID[7:1], does not match: the
- * words or bytes are then in the wrong order, or damaged.  Bit 0 is always 1 in the
- * register, and a controller may drop it. */
+ * words or bytes are then in the wrong order, or damaged.  False too when the 15 bytes
+ * before the CRC are all 0x00 or all 0xFF, what a failed register read gives: those pass
+ * their own CRC.  Bit 0 is always 1 in the register, and a controller may drop it. */
 static inline bool np_emmc_cid_bytes(const uint32_t words[4], uint8_t cid[16])
 {
+    uint8_t all_or  = 0x00U;
+    uint8_t all_and = 0xFFU;
     for (uint32_t i = 0U; i < 16U; i++) {
         cid[i] = (uint8_t)(words[i / 4U] >> (24U - 8U * (i % 4U)));
     }
+    for (uint32_t i = 0U; i < 15U; i++) {
+        all_or  |= cid[i];
+        all_and &= cid[i];
+    }
     cid[15] |= 1U;
-    return cid[15] == (uint8_t)((np_emmc_crc7(cid, 15U) << 1U) | 1U);
+    return all_or != 0x00U && all_and != 0xFFU &&
+           cid[15] == (uint8_t)((np_emmc_crc7(cid, 15U) << 1U) | 1U);
 }
 
 /* ── The bus, as the sequences see it ────────────────────────────────────── */

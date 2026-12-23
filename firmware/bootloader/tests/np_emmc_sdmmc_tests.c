@@ -935,6 +935,21 @@ static void test_the_cid(void)
         z[3U - b / 32U] ^= 1UL << (b % 32U);
         CHECK(!np_emmc_cid_bytes(z, cid), "and any one wrong bit");
     }
+    /* A blank CID passes its own CRC (0 for zeros, 0x7F for ones), so it needs a rule. */
+    static const uint8_t ZEROS15[15] = { 0U };
+    uint8_t ones[15];
+    memset(ones, 0xFF, sizeof ones);
+    CHECK(np_emmc_crc7(ZEROS15, 15U) == 0U && np_emmc_crc7(ones, 15U) == 0x7FU, "the CRC cannot see a blank CID");
+    for (unsigned i = 0U; i < 4U; i++) {
+        const uint32_t v = (i < 2U) ? 0U : UINT32_MAX;
+        const uint32_t z[4] = { v, v, v, v ^ (i & 1U) };
+        CHECK(!np_emmc_cid_bytes(z, cid), "all zeros or all ones is no CID, whatever its last bit");
+        power_on();
+        memcpy(M.cid, z, sizeof M.cid);
+        CHECK(np_emmc_init() == NP_OK, "a blank CID does not stop the card");
+        memset(cid, 0xA5, sizeof cid);
+        CHECK(np_emmc_read_cid(cid) == NP_ERR_EMMC_READ && zeroed(cid, 16U), "and is never given out");
+    }
     power_on();
     M.cid[1] ^= 0x100U;
     CHECK(np_emmc_init() == NP_OK, "a damaged CID does not stop the card");
