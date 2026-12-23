@@ -75,14 +75,16 @@ const PROBE_OPS: [(&str, &str); 8] = [
     ("space", "MIGRATION_PROBE_OP_SPACE"),
 ];
 
-/// Every item a screen may name: the six a migration carries, the four it never moves and the three not yet sorted.
-const ITEMS: [(&str, &str); 13] = [
+/// Every item a screen may name: the six a migration carries, the four it never moves, the three not yet sorted and the one the
+/// warranty owner's own bundle carries (`REQ-SHDR-10` (p)).
+const ITEMS: [(&str, &str); 14] = [
     ("protocols", "MIGRATION_ITEM_PROTOCOLS"),
     ("sessionHistory", "MIGRATION_ITEM_SESSION_HISTORY"),
     ("consentGrants", "MIGRATION_ITEM_CONSENT_GRANTS"),
     ("withdrawalState", "MIGRATION_ITEM_WITHDRAWAL_STATE"),
     ("characterisationEnrolment", "MIGRATION_ITEM_CHARACTERISATION_ENROLMENT"),
     ("limitsProfiles", "MIGRATION_ITEM_LIMITS_PROFILES"),
+    ("warrantyOwnerRecords", "MIGRATION_ITEM_WARRANTY_OWNER_RECORDS"),
     ("researchDeviceToken", "MIGRATION_ITEM_RESEARCH_DEVICE_TOKEN"),
     ("warrantyConsentFlag", "MIGRATION_ITEM_WARRANTY_CONSENT_FLAG"),
     ("lastPairedHelmetId", "MIGRATION_ITEM_LAST_PAIRED_HELMET_ID"),

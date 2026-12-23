@@ -669,6 +669,7 @@
   "MIGRATION_ITEM_RESEARCH_DEVICE_TOKEN": "This phone's research device token",
   "MIGRATION_ITEM_SESSION_HISTORY": "Your session history",
   "MIGRATION_ITEM_WARRANTY_CONSENT_FLAG": "This phone's warranty consent",
+  "MIGRATION_ITEM_WARRANTY_OWNER_RECORDS": "The warranty owner's choices for each helmet: the fleet reports answer and the protocols the owner does not offer",
   "MIGRATION_ITEM_WITHDRAWAL_STATE": "Any consent you have withdrawn",
   "MIGRATION_LINK_CLEAR_BUTTON": "Clear this phone",
   "MIGRATION_LINK_CODE_BODY": "On the new phone choose Receive from another phone on this Wi-Fi, then type the code. The code stops working after a short time or a few wrong tries.",
