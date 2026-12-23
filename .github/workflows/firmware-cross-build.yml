@@ -278,6 +278,7 @@ env:
   # 86 → 87: np_bootloader_boot_selector_tests (OI-NVRAM-32, REQ-SW02-24 (d)).
   # 87 → 88: np_bootloader_bank_commit_cut_tests (OI-NVRAM-32, REQ-SW02-24, review of PR #1500).
   # 89 → 90: np_bootloader_rpmb_key_tests (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-09, REQ-RPMBK-10).
+  # 90 → 90: np_emmc_sdmmc_tests replaces np_bootloader_usdhc_clock_tests (OI-FWHUB-55, REQ-SW02-29).
   NP_CLASS_B_TEST_COUNT: '90'
 
 # Cancel superseded runs when new commits land on the same PR. Only pull_request
@@ -858,6 +859,15 @@ jobs:
             exit 1
           fi
           echo "ok: np_rpmb_hmac_sha256 is common/npps-boot's, and no panic is reachable"
+          # REQ-RPMBK-09 (e): an image that can derive the RPMB key must be able to
+          # close its level.  --gc-sections drops the seal once nothing calls it;
+          # np_bootloader_app_image_tests checks where it is called.
+          if grep -qE ' T np_rpmb_key_n6_derive$' /tmp/np-bl-mac-syms.txt; then
+            grep -qE ' T np_rpmb_key_n6_seal$' /tmp/np-bl-mac-syms.txt || {
+              echo "::error::the bootloader can derive the RPMB key and never seals it: the application could derive it too (REQ-RPMBK-09)."
+              exit 1; }
+            echo "ok: the RPMB key is derived here, and its seal is in the image"
+          fi
 
       - name: Upload map and logs on failure
         if: failure()

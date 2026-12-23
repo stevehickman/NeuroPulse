@@ -560,6 +560,7 @@ static void in_order(const char *from, const char *const *steps, size_t n)
 /* T13 — nothing of an image is trusted before it is verified where it lies, and
  * nothing of the RPMB key's working state outlives its last use. */
 /* @verifies REQ-SW02-27#a,c,d */
+/* @verifies REQ-RPMBK-09#e */
 static void test_order_from_the_copy_to_the_jump(void)
 {
     static const char *const STEPS[] = {
@@ -571,6 +572,7 @@ static void test_order_from_the_copy_to_the_jump(void)
         "np_boot_selector_set_bank(bank)",
         "if (np_boot_selector_get_bank() != bank) return NP_ERR_GENERIC;",
         "wipe_dead_stack()",
+        "if (np_rpmb_key_seal() != NP_OK) return NP_ERR_GENERIC;",
         "return np_handover_jump(app_dest)",
     };
     if (load_source("np_main.c") != 0) return;
@@ -580,15 +582,17 @@ static void test_order_from_the_copy_to_the_jump(void)
 /* T14 — the core supply is settled first, and with no store for the running bank
  * nothing is read or written. */
 /* @verifies REQ-SW02-27#c,e */
+/* @verifies REQ-SW02-31#a */
 static void test_no_store_stops_before_the_emmc(void)
 {
     static const char *const STEPS[] = {
+        "if (!np_boot_authorised(rom_context))", "goto halt;",
         "if (!np_boot_supply_set())", "goto halt;",
         "if (!np_boot_selector_ready())", "goto halt;", "np_emmc_init()", "zero_scratch_partition()",
         "np_dfu_enter()", "halt:",
     };
     if (load_source("np_main.c") != 0) return;
-    IN_ORDER("void np_boot_main(void)", STEPS);
+    IN_ORDER("void np_boot_main(uint32_t rom_context)", STEPS);
 }
 
 /* T15 — what the application may rely on (np_handover.h). */
@@ -634,10 +638,10 @@ static void test_order_of_the_supply(void)
 static void test_order_of_the_start(void)
 {
     static const char *const STEPS[] = {
-        "SCB->VTOR = (uint32_t)VECTORS", "MPU->CTRL = 0U", "__DSB()", "__ISB()", "SCB_DisableDCache()", "np_boot_main()",
+        "SCB->VTOR = (uint32_t)VECTORS", "MPU->CTRL = 0U", "__DSB()", "__ISB()", "SCB_DisableDCache()", "np_boot_main(rom_context)",
     };
     if (load_source("np_boot_startup.c") != 0) return;
-    IN_ORDER("void np_boot_start(void)", STEPS);
+    IN_ORDER("void np_boot_start(uint32_t rom_context)", STEPS);
 }
 
 int main(void)

@@ -32,7 +32,9 @@
  * `RISK-27` added to two different documents is one ID taken twice. An FAI group lives in its owning document
  * (NP-FAI-001 §3.1: `FAI-SM-` in NP-FW-PBM1064-001, `FAI-HD` in NP-FW-HD-001, …) and an item restated
  * elsewhere keeps its ID (`FAI-IPX-02` in NP-FAI-001 and NP-QMS-DC-001), so `FAI-HD05` is one item wherever it
- * is written. Every other ID is numbered per document (many documents have a `D-01`), so its key is the file
+ * is written. An HFE requirement (`HFE-R-<NN>`) is defined in NP-HFE-002 §8 and cited bare elsewhere (NP-HFE-001
+ * names "HFE-R-01..15", NP-HW-EEGNET-001 `HFE-R-05`), so it too is one ID wherever it is written. Every other ID
+ * is numbered per document (many documents have a `D-01`), so its key is the file
  * and the ID.
  *
  * What it checks (`--open-prs`, run on every pull request). The keys this branch defines that its base does
@@ -79,7 +81,9 @@ const RISK_ID = String.raw`RISK(?:-[A-Z][A-Z0-9]*)*-\d+[a-z]?`;
 /** Keyed by the ID alone, whatever document defines it. */
 /** An FAI item, `FAI-<GROUP><NN>` (NP-FAI-001 §3): the group may end in a digit, and the hyphen before the number is optional. */
 const FAI_ID = String.raw`FAI-[A-Z][A-Z0-9]*?(?:-[A-Z][A-Z0-9]*?)*-?\d+[a-z]?`;
-const IS_PROJECT_WIDE = new RegExp(`^(?:${REQ_ID}|${RISK_ID}|${FAI_ID})$`);
+/** An HFE requirement, `HFE-R-<NN>` (NP-HFE-002 §8). */
+const HFE_ID = String.raw`HFE-R-\d+[a-z]?`;
+const IS_PROJECT_WIDE = new RegExp(`^(?:${REQ_ID}|${RISK_ID}|${FAI_ID}|${HFE_ID})$`);
 /** A heading that names a risk as its subject: `### 2.1 RISK-X-03 — …`, `### RISK-27: …`, `## 13. … — RISK-25`. */
 const HEADING_DEF = new RegExp(String.raw`^#{1,6}\s+(?:[\d.]+\s+)?(?:\x60?(${RISK_ID}|${FAI_ID})\x60?\s*[—–:]|.*\s[—–]\s*\x60?(${RISK_ID}|${FAI_ID})\x60?\s*$)`);
 const FIRST_CELL = new RegExp(`^(${REQ_ID}|${FAI_ID}|${ANY_ID})(?:\\s*\\([^)]*\\))?$`);
@@ -326,6 +330,9 @@ function selfTest(): void {
       "end to end: a risk added by a heading here and by a table row in another risk document fails");
     check(collisions(at, [def(fw, "FAI-HD05")], [pr(21, def("docs/np_qms_dc_001.md", "FAI-HD05"))]).collisions.length === 1,
       "an FAI item new in two documents is one item taken twice, and fails");
+    check(keyOf("docs/np_hfe_002.md", "HFE-R-17") === "HFE-R-17" && eq(ids("| HFE-R-18 | a requirement | L1 | Formative |"), ["HFE-R-18"]) &&
+      collisions(at, [def("docs/np_hfe_002.md", "HFE-R-18")], [pr(22, def("docs/np_hfe_001.md", "HFE-R-18"))]).collisions.length === 1,
+      "an HFE requirement is read from its row, keyed by the ID, and new in two documents it fails");
   } finally { rmSync(r, { recursive: true, force: true }); }
 
 

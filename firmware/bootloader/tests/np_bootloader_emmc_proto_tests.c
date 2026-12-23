@@ -2,12 +2,12 @@
  * NeurOne — eMMC command protocol, host tests (OI-RESET-01)
  * Document: NP-FW-EMMC-002 §B.3; NP-SW-001 REQ-SW02-18
  *
- * np_emmc.c drives USDHC2 and cannot run on a host.  The sequences it runs are
+ * The driver is tested in np_emmc_sdmmc_tests.  The sequences it runs are
  * in np_emmc_proto.h, and here they are driven against a model of the device's
  * state machine (JEDEC JESD84-B51 Table 60): a command that is not legal in the
  * current state gets no response, as on the bus, so a sequence that skips a
  * state fails here the way it would on silicon.  This checks the protocol, not
- * the controller: USDHC2's registers, clocks and pins are bench work.
+ * the controller.
  */
 #include <stdint.h>
 #include <stdio.h>

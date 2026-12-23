@@ -29,8 +29,7 @@
  *
  * ── Why this is a module apart from the register driver ─────────────────────
  *
- * np_emmc.c drives USDHC2 registers and cannot run on a host (the SANITIZE
- * precedent, np_emmc_sanitize.h). Every decision a forged or replayed frame
+ * As in np_emmc_sanitize.h, the decisions are kept apart from the registers. Every decision a forged or replayed frame
  * would hide in — the MAC, the nonce, the counter, the result, the response
  * type, the address — is made here, against a two-function transport
  * (np_rpmb_ops_t). np_emmc_rpmb_ops() binds it to CMD23 / CMD25 / CMD18 on the
@@ -166,7 +165,7 @@ bool np_rpmb_ct_equal(const uint8_t *a, const uint8_t *b, size_t n);
 /* Overwrite n bytes in a way the compiler may not elide (key copies).       */
 void np_rpmb_wipe(void *p, size_t n);
 
-/* The real device's transport (np_emmc.c, USDHC2). Not built for host tests. */
+/* The real device's transport (np_emmc_sdmmc.c). It refuses to write the key. */
 const np_rpmb_ops_t *np_emmc_rpmb_ops(void);
 
 #endif /* NP_EMMC_RPMB_H */

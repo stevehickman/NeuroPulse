@@ -4,9 +4,9 @@
 
 **Document:** NP-DT-001
 
-**Revision:** 18
+**Revision:** 19
 
-**Date:** 2026-12-15
+**Date:** 2026-12-23
 
 **Status:** DRAFT
 
@@ -346,7 +346,7 @@ and its SHDR divergence flag (`OI-FMEA-07`) are the control that covers the diff
 
 | DO-ID | Type | Document / Artefact | Rev | Status | Scope |
 |-------|------|---------------------|-----|--------|-------|
-| DO-SW-01 | Source | firmware/bootloader/ — Dual-bank OTA bootloader: np_main.c, np_boot_selector.c, np_emmc.c (USDHC2), np_signature.c (Ed25519 self-contained [RFC 8032](GLOSSARY.md#rfc-8032)), np_ota.c (9-step), np_dfu.c (USB DFU 1.1) | — | Active | T1+T2 |
+| DO-SW-01 | Source | firmware/bootloader/ — Dual-bank OTA bootloader: np_main.c, np_boot_selector.c, ../platform/src/np_emmc_sdmmc.c (eMMC, [STM32N657](GLOSSARY.md#stm32n657) [SDMMC](GLOSSARY.md#sdmmc)), np_signature.c (Ed25519 self-contained [RFC 8032](GLOSSARY.md#rfc-8032)), np_ota.c (9-step), np_dfu.c (USB DFU 1.1) | — | Active | T1+T2 |
 | DO-SW-02 | Source | firmware/hrv_biofeedback/ — HRV biofeedback 6-module static library (np_hrv_ppg, np_hrv_coherence, np_hrv_pacer, np_hrv_tavns_sync, np_hrv_eeg_biofeedback, np_hrv_session) | — | Active | T1+T2 |
 | DO-SW-03 | Source | firmware/zone_announce/ — Zone detection + bone-conduction audio (np_zone_detect, np_zone_audio, np_zone_announce; LPADC1, SAI3 [I2S](GLOSSARY.md#i2s), eDMA ping-pong) | — | Active | T1+T2 |
 | DO-SW-04 | Source | firmware/sloreta_hdtdcs/ — sLORETA source imaging + HD-tDCS electrode selection and current distribution | — | Active | T2 |
@@ -592,3 +592,4 @@ All changes must update the §10 revision history entry.
 | 16 | 2026-12-12 | NeurOne Software Engineering | **§4.3: DO-SW-08 (firmware/anon/) retired, removed with its tests under NP-FW-ANON-001 OI-ANON-07; DI-PERF-19 and DI-REG-11 no longer trace to it.** |
 | 17 | 2026-12-12 | NeurOne Software Engineering | **§5 DI-SAFE-07: the trace's FMEA entry points at FMEA-M01-06 (`NP-FMEA-001` §3.1, unscored, `OI-FMEA-15`), which analyses a step in tDCS current; it said no FMEA row analysed a ramp. No requirement changed.** |
 | 18 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 19 | 2026-12-23 | NeurOne Firmware Engineering | **DO-SW-01 names the STM32N657 eMMC driver in place of the deleted i.MX RT1062 one.** |

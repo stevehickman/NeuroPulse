@@ -51,7 +51,7 @@ B np_bootloader_dfu_block_tests
 B np_bootloader_sanitize_tests
 B np_bootloader_erase_range_tests
 B np_bootloader_emmc_proto_tests
-B np_bootloader_usdhc_clock_tests
+B np_emmc_sdmmc_tests
 B np_bootloader_trng_tests
 B np_bootloader_dcp_tests
 B np_bootloader_flexram_tests
