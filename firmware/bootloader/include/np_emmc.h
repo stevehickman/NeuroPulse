@@ -48,6 +48,11 @@ np_status_t np_emmc_zero(uint32_t lba, uint32_t count);
 /* NP_ERR_EMMC_INIT before np_emmc_init() has succeeded.                     */
 np_status_t np_emmc_read_ext_csd(uint8_t *ext_csd);
 
+/* The card's 16-byte CID as the identification read it, most significant byte  */
+/* first: CID[127:120] in cid[0], the CRC byte in cid[15].  No command is sent. */
+/* NP_ERR_EMMC_INIT, with cid cleared, before np_emmc_init() has succeeded.   */
+np_status_t np_emmc_read_cid(uint8_t cid[16]);
+
 /* Return LBA start of the requested bank in the user area.                   */
 static inline uint32_t np_emmc_bank_lba(np_bank_t bank) {
     return (bank == NP_BANK_A) ? NP_BANK_A_LBA_START : NP_BANK_B_LBA_START;

@@ -1,10 +1,8 @@
 /*
  * NeurOne Bootloader — RPMB key source on the STM32N657: SAES under the DHUK (OI-PRIV-32, NP-PRIV-ANALYSIS-004; REQ-RPMBK-09 to -11)
  *
- * In no image yet: the bootloader keeps np_rpmb_key_unbuilt.c until the next
- * part of its port to the STM32N657. The design, its sources in RM0486, what the port adds
- * and what is unchecked: np_rpmb_key_n6.h. Every decision is here; the register
- * access is the port's (np_rpmb_key_n6_ops_t).
+ * The design, its sources in RM0486 and what is unchecked: np_rpmb_key_n6.h.
+ * Every decision is here; the register access is np_rpmb_key_saes.c's.
  *
  * The cryptography is not here (CLAUDE.md §22): np_rpmb_key_derive() is the
  * no_std Rust KBKDF of common/npps-boot (REQ-RPMBK-07). This file supplies its

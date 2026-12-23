@@ -348,4 +348,10 @@ static inline np_status_t np_trng_read(const np_trng_ops_t *o, np_trng_health_t 
  * wiped and gives nothing. */
 np_status_t np_trng_get(uint8_t *buf, size_t len);
 
+/* Start the generator without drawing from it.  For code that uses SAES, which
+ * draws random numbers in hardware after every SAES reset: call this first, then
+ * reset SAES.  Nothing else may configure, reset or stop the generator
+ * (REQ-RPMBK-12). */
+np_status_t np_trng_start(void);
+
 #endif /* NP_TRNG_H */

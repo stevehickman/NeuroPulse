@@ -62,6 +62,14 @@ np_status_t np_emmc_read_ext_csd(uint8_t *ext_csd)
     return NP_ERR_EMMC_INIT;
 }
 
+np_status_t np_emmc_read_cid(uint8_t cid[16])
+{
+    if (cid != NULL) {
+        memset(cid, 0, 16U);
+    }
+    return NP_ERR_EMMC_INIT;
+}
+
 np_status_t np_emmc_read(uint32_t lba, void *buf, uint32_t count)
 {
     (void)lba;

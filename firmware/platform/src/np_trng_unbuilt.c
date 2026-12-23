@@ -27,3 +27,10 @@ np_status_t np_trng_get(uint8_t *buf, size_t len)
     }
     return NP_ERR_TRNG;
 }
+
+/* Nothing starts, so nothing that needs the generator running, SAES included, may
+ * go on (np_rpmb_key_saes.c). */
+np_status_t np_trng_start(void)
+{
+    return NP_ERR_TRNG;
+}

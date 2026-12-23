@@ -57,7 +57,9 @@
 #include "np_boot_selector.h"
 #include "np_signature.h"
 #include "np_ota.h"
+#include "np_rpmb_key.h"
 #include "np_dfu.h"
+#include "np_boot_lifecycle.h"
 #include "np_boot_startup.h"
 #include "np_boot_supply.h"
 #include "np_handover.h"
@@ -205,9 +207,10 @@ static np_status_t load_and_jump(np_bank_t bank)
      * block, but it can, so nothing derived from the RPMB key is left there. */
     wipe_dead_stack();
 
-    /* PLACE OF THE RPMB KEY'S SEAL: when np_rpmb_key_unbuilt.c is replaced, the
-     * key's level is closed here, after its last use and every wipe, and the
-     * hand-over goes on only if that succeeded (OI-PRIV-32). */
+    /* REQ-RPMBK-09 (e): the key has had its last use and every copy is wiped.
+     * Close its level, so that the application cannot derive it, and hand over
+     * only if that took. */
+    if (np_rpmb_key_seal() != NP_OK) return NP_ERR_GENERIC;
 
     return np_handover_jump(app_dest);
 }
@@ -216,9 +219,15 @@ static np_status_t load_and_jump(np_bank_t bank)
 
 /* Called by np_boot_start() (np_boot_startup.c), with interrupts masked. */
 __attribute__((noreturn))
-void np_boot_main(void)
+void np_boot_main(uint32_t rom_context)
 {
-    /* First, before anything can change a clock.  Halts today: the board's core
+    /* Before anything is read from the eMMC: a locked part whose boot ROM did not
+     * authenticate this image goes no further (REQ-SW02-31). */
+    if (!np_boot_authorised(rom_context)) {
+        goto halt;
+    }
+
+    /* Before anything can change a clock.  Halts today: the board's core
      * supply is not chosen (OI-FWHUB-58). */
     if (!np_boot_supply_set()) {
         goto halt;
