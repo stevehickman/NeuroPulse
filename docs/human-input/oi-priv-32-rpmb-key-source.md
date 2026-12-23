@@ -259,9 +259,9 @@ key source is built on SAES.
 ## 11. The key source written for the STM32N657 (2026-12-22; host-tested, in no image)
 
 **What exists.** `firmware/bootloader/src/np_rpmb_key_n6.c`, a module of its own, with its host tests and a compile check for the
-Cortex-M55. Its requirements are `REQ-RPMBK-09` to `-11` (`NP-REG-UPG-001` §7.10). **What does not change:** the bootloader is still the
-RT1062 build, with the failing stub and the DCP driver in place, so the device still refuses every OTA and DFU image. The bootloader's port
-swaps them (`OI-FWHUB-55`, `OI-PRIV-117`). RM0486 statements below are §10's, or were supplied the same way and carry their page.
+Cortex-M55. Its requirements are `REQ-RPMBK-09` to `-11` (`NP-REG-UPG-001` §7.10). **What does not change:** the bootloader is built for
+the STM32N657 (#1547) but still links the failing stub, so the device still refuses every OTA and DFU image. The next part of its port links
+the module instead and removes the RT1062's DCP driver, which no image builds now (`OI-FWHUB-55`, `OI-PRIV-117`). RM0486 statements below are §10's, or were supplied the same way and carry their page.
 
 ### 11.1 Derive, or unwrap a stored key: derive
 

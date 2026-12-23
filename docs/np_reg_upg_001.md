@@ -763,7 +763,7 @@ the debug-port lock (`OI-SEC-02`).
 
 > **Rev {NP-REG-UPG-001 to} ({date}) — the RPMB key source for the STM32N657 is written and host-tested** (`REQ-RPMBK-09` to
 > `-11`; the brief §11). It takes the place of the DCP path described above. The bootloader's port links it (`OI-FWHUB-55`); until then
-> `np_rpmb_key_get()` is the failing stub, the RT1062 code stays (`REQ-RPMBK-08`, `OI-PRIV-117`), and the device refuses every image.
+> `np_rpmb_key_get()` is the failing stub, the RT1062 code stays in the tree and in no image (`REQ-RPMBK-08`, `OI-PRIV-117`), and the device refuses every image.
 
 > **Rev 19 (2026-12-21).** **The key derivation's construction is built and host-tested** (`REQ-RPMBK-07`). The
 > principal answered the key-source brief on 2026-12-20 (`docs/human-input/oi-priv-32-rpmb-key-source.md` §8): Q1 A, and Q3
