@@ -24,7 +24,8 @@
  *   [12..43] format 2: the SHA-256 of the last confirmed image (its header's
  *            image_sha256), which the normal boot runs (REQ-SW02-24 (i),
  *            option D of docs/human-input/oi-priv-32-normal-boot-floor.md);
- *            format 1: 0, no image recorded
+ *            format 1: 0, no image recorded (as is a format 2 field of all
+ *            0 or all 0xFF, which no image hashes to in practice)
  *   [44..255] 0
  *
  * Why the image is in the floor's record and not a record of its own: an RPMB
@@ -101,6 +102,18 @@ static inline bool np_rollback_rpmb_decode_image(const uint8_t data[NP_RPMB_DATA
     for (uint32_t i = end; i < NP_RPMB_DATA_SIZE; i++) {
         if (data[i] != 0U) {
             return false;
+        }
+    }
+    if (with_image) {
+        /* An image field of all 0 or all 0xFF is a blank, not a hash: no image
+         * recorded, the floor still honoured. */
+        uint8_t all_or = 0U, all_and = 0xFFU;
+        for (uint32_t i = 0U; i < NP_ROLLBACK_RPMB_IMAGE_LEN; i++) {
+            all_or  |= data[NP_ROLLBACK_RPMB_OFF_IMAGE + i];
+            all_and &= data[NP_ROLLBACK_RPMB_OFF_IMAGE + i];
+        }
+        if (all_or == 0U || all_and == 0xFFU) {
+            with_image = false;
         }
     }
     *floor = np_rpmb_get32(data, NP_ROLLBACK_RPMB_OFF_FLOOR);

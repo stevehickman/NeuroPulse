@@ -238,9 +238,12 @@ static void le32(uint8_t *p, uint32_t v)
     p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8U); p[2] = (uint8_t)(v >> 16U); p[3] = (uint8_t)(v >> 24U);
 }
 
+/* g_build: a second signed build of one version, with other bytes (REQ-SW02-24 (i)). */
+static uint32_t g_build;
+
 static void image_bytes(uint32_t version, uint8_t img[CUT_IMG_LEN])
 {
-    for (uint32_t i = 0U; i < CUT_IMG_LEN; i++) img[i] = (uint8_t)(i * 7U + 3U + version * 13U);
+    for (uint32_t i = 0U; i < CUT_IMG_LEN; i++) img[i] = (uint8_t)(i * 7U + 3U + version * 13U + g_build * 101U);
 }
 
 static void make_header(np_image_header_t *h, uint32_t version)
@@ -397,7 +400,7 @@ static void reset_world(uint32_t floor)
 {
     memset(g_disk, 0, sizeof(g_disk));
     g_floor = floor; g_raises = 0; g_store_unreadable = 0; g_store_reads_left = -1;
-    g_has_image = 0; memset(g_image, 0, sizeof(g_image));
+    g_has_image = 0; memset(g_image, 0, sizeof(g_image)); g_build = 0U;
     g_booted = -1; g_load_fails_bank = -1; g_fail_lba = 0xFFFFFFFFUL;
     power_cycle();
 }
@@ -921,6 +924,79 @@ static void test_a_failed_copy_of_the_recorded_image_is_not_preferred(void)
 }
 
 /* @verifies REQ-SW02-24#i */
+static void test_a_forged_confirmation_cannot_move_the_record(void)
+{
+    /* Below the floor: a confirmation naming A v3, with A's true hash. */
+    installed_b_over_a();
+    g_bank = NP_BANK_A;                              /* as if A were running */
+    CHECK(np_ota_confirm_boot() == NP_OK && np_ota_confirmation_pending(), "set-up: a confirmation names A v3");
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_B && record_names(4U) && g_floor == 4U,
+          "below the floor: B, the recorded image, boots and the record is unchanged");
+    CHECK(!np_ota_confirmation_pending(), "and the confirmation is discarded");
+
+    /* At the floor's version, another build: A holds a second signed v4. */
+    installed_b_over_a();
+    g_build = 1U;
+    put_bank(NP_BANK_A, 4U);
+    g_bank = NP_BANK_A;
+    CHECK(np_ota_confirm_boot() == NP_OK, "set-up: a confirmation names A, a second build of v4");
+    power_cycle();
+    int b = boot();
+    g_build = 0U;
+    CHECK(b == (int)NP_BANK_B && record_names(4U) && g_floor == 4U,
+          "at the floor's version with another hash: the recorded build boots and stays recorded");
+    CHECK(!np_ota_confirmation_pending(), "and the confirmation is discarded, so it cannot block staging");
+}
+
+/* @verifies REQ-SW02-24#i */
+static void test_a_confirmation_at_the_floor_records_its_image(void)
+{
+    /* The factory's record (no image) at floor 4, the factory image B v4. */
+    reset_world(4U);
+    put_bank(NP_BANK_B, 4U);
+    np_boot_selector_set_bank(NP_BANK_B);
+    CHECK(boot() == (int)NP_BANK_B && !g_has_image, "set-up: B v4 boots, no image recorded");
+    g_build = 1U;                                    /* a second build of v4, staged into A */
+    CHECK(app_stage(NP_BANK_A, 4U) == NP_OK, "a build at the floor's own version is admitted and staged");
+    CHECK(boot() == (int)NP_BANK_A && np_ota_confirm_boot() == NP_OK, "its trial runs and it is confirmed");
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_A && g_floor == 4U && record_names(4U),
+          "with no image recorded, it is recorded without the floor rising");
+    g_build = 0U;
+}
+
+/* @verifies REQ-SW02-24#i */
+static void test_a_replaced_recorded_bank_falls_back_and_is_repaired(void)
+{
+    installed_b_over_a();
+    g_bank = NP_BANK_A;                              /* running A after a fallback */
+    CHECK(app_stage(NP_BANK_B, 5U) == NP_OK, "set-up: an update to v5 overwrites B, the recorded bank");
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_A && handed_over() == NP_BOOT_IMAGE_BELOW_FLOOR,
+          "no bank holds the recorded image: option C decides, B v5 (staged) is set aside, A boots below");
+    CHECK(record_names(4U), "(the record still names B v4)");
+    g_bank = NP_BANK_A;
+    update_and_confirm(5U);
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_B && record_names(5U) && g_floor == 5U,
+          "the next confirmation repairs the record");
+}
+
+/* @verifies REQ-SW02-24#i */
+static void test_an_unreadable_record_writes_nothing(void)
+{
+    installed_b_over_a();
+    put_bank(NP_BANK_A, 5U);
+    forge_marker(NP_BANK_A, 1000U);
+    g_store_unreadable = 1;
+    int raises = g_raises;
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_A, "the RPMB cannot be read: the markers choose, as option C with no floor");
+    CHECK(g_raises == raises && record_names(4U), "and nothing is written to it");
+}
+
+/* @verifies REQ-SW02-24#i */
 static void test_the_recorded_image_failing_leaves_option_c(void)
 {
     installed_b_over_a();
@@ -1215,6 +1291,10 @@ int main(void)
     test_the_recorded_image_outvotes_a_forged_marker();
     test_a_failed_copy_of_the_recorded_image_is_not_preferred();
     test_the_recorded_image_failing_leaves_option_c();
+    test_a_forged_confirmation_cannot_move_the_record();
+    test_a_confirmation_at_the_floor_records_its_image();
+    test_a_replaced_recorded_bank_falls_back_and_is_repaired();
+    test_an_unreadable_record_writes_nothing();
     test_a_pending_confirmation_is_not_outvoted_by_the_record();
     test_an_abandoned_trial_keeps_the_record();
     test_a_failed_trial_is_never_preferred();

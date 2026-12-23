@@ -563,6 +563,23 @@ static void test_the_confirmed_image_is_recorded_with_the_floor(void)
 }
 
 /* @verifies REQ-SW02-24#i */
+static void test_a_blank_image_field_is_no_image(void)
+{
+    uint8_t blank[32], got[32];
+    uint32_t f = 0U;
+    bool has = true;
+    for (uint8_t fill = 0U; ; fill = 0xFFU) {
+        reset_world(5U);
+        memset(blank, fill, sizeof blank);
+        np_rollback_rpmb_encode_image(7U, blank, g_dev.blocks[NP_ROLLBACK_RPMB_ADDRESS]);
+        CHECK(np_rollback_store_read_image(&f, &has, got) == NP_OK && f == 7U && !has,
+              fill ? "format 2 with an all-0xFF image: no image recorded, floor 7" : "format 2 with an all-zero image: no image recorded, floor 7");
+        CHECK(np_rollback_admit(6U) == NP_ERR_ROLLBACK && np_rollback_admit(7U) == NP_OK, "and the floor is still honoured");
+        if (fill == 0xFFU) break;
+    }
+}
+
+/* @verifies REQ-SW02-24#i */
 static void test_a_cut_at_the_record_write_leaves_a_matching_pair(void)
 {
     uint8_t a[32], b[32];
@@ -605,6 +622,7 @@ int main(void)
     test_key_buffer_is_zero_after_use_and_after_the_handover_wipe();
     test_the_confirmed_image_is_recorded_with_the_floor();
     test_a_cut_at_the_record_write_leaves_a_matching_pair();
+    test_a_blank_image_field_is_no_image();
     if (g_fail != 0) { printf("FAILED (%d)\n", g_fail); return 1; }
     printf("OK\n");
     return 0;

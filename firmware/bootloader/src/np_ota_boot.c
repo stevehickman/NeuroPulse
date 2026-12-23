@@ -258,9 +258,23 @@ static conf_t classify_confirmation(np_bank_t *bank, np_image_header_t *hdr)
         !sha_equal(record.staged_sha256, hdr->image_sha256)) {
         return CONF_STALE;
     }
-    np_status_t a = np_rollback_admit(hdr->version);
-    if (a == NP_ERR_ROLLBACK) return CONF_STALE;      /* below the floor: never committed */
-    return (a == NP_OK) ? CONF_COMMITTABLE : CONF_UNDECIDED;
+    uint32_t floor = 0U;
+    bool     has_image = false;
+    uint8_t  image[NP_SHA256_SIZE];
+    if (np_rollback_store_read_image(&floor, &has_image, image) != NP_OK) {
+        return CONF_UNDECIDED;
+    }
+    if (!np_rollback_version_ok(hdr->version, floor)) {
+        return CONF_STALE;                            /* below the floor: never committed */
+    }
+    /* (i): at the floor's own version, another image than the recorded one is
+     * a second signed build of one version, which the release process does not
+     * make; the recorded build stays, and the record is discarded rather than
+     * kept pending (a forged one would otherwise block staging). */
+    if (has_image && hdr->version == floor && !sha_equal(hdr->image_sha256, image)) {
+        return CONF_STALE;
+    }
+    return CONF_COMMITTABLE;
 }
 
 /* The order that keeps "the floor never exceeds the bank a cold boot runs":
