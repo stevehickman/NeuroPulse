@@ -56,3 +56,19 @@ Per question: the option, a short rationale, conditions that would reopen it, an
 - **Whether tier B may open the bowls.** The clamp is reached only with the bowls open, so R1 now says to open them. Wearers do the same (the placement guide), and the scope of what a tier B shop may open is `OI-SVC-04`.
 - **The corrected §7.1 table.** `docs/reference/durability-maintenance.md` §7.1 is a locked table; correcting its three stale rows is a locked-decision change for its owner, raised as `OI-SVC-11` (first numbered `OI-SVC-10`, a number #1340 also took for another item; renumbered 2026-12-10) and not edited here.
 - **A register row.** No figure was chosen, so no row is added (`CLAUDE.md` §19). The missing release-force figure is carried by `OI-SHELL2-03(b)` and `OI-RISK4-03`, and the gasket section by `OI-HEXTILE-01`.
+
+## 6. Principles recorded: what an owner opens, and what an owner does not (2026-12-23)
+
+**[The principal](../GLOSSARY.md#the-principal) ruled these as design principles for every part of the helmet and its accessories.** They carry no figure. Which part falls on which side is not decided here (`OI-SVC-15`).
+
+1. **A part the owner should not open is not easy to open.** Otherwise someone eventually will.
+2. **A part the owner should open is easy to open,** so the owner does not break it opening it.
+3. **No tool that is easily lost.** Opening an owner-openable part does not depend on a loose, small or single-use tool.
+4. **Latches latch.** A latch does not open by accident.
+5. **No lever arm catches** on a sleeve or on another part of the helmet.
+6. **If an owner needs a tool, it is a standard tool** (a screwdriver, a hex key) **or NeurOne supplies it.** A unique or uncommon tool is avoided wherever possible.
+
+**What this settles in this brief.** The bowls are opened by the wearer for a module swap (the placement guide, `NP-HEX-ZM-001` §5.5), so by principle 2 they are an owner-openable part. R1's "open the bowls" step is therefore consistent with the design intent, and the corner latches and cluster clamp lever must meet principles 4 and 5. It does not settle whether a tier B shop is wider than an owner (section 5, first bullet), or whether the four corner latches are tool-free today: no document says.
+
+**What it does not settle.** Which parts are owner-openable and which are not (the storage, the safety electronics and the shielding are the likely second group); what makes the second group hard to open; and whether the present latch and clamp designs meet principles 3 to 5. Those are `OI-SVC-15`, owned by Hardware and Mechanical Engineering. No design is changed by this ruling.
+
