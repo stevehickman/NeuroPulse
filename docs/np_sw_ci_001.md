@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 78
+**Revision:** 79
 
-**Date:** 2026-12-22
+**Date:** 2026-12-23
 
 **Status:** DRAFT
 
@@ -2092,7 +2092,7 @@ OI-SWCI-05 asked whether `firmware/hrv_biofeedback` warranted host tests. It did
 
 [The principal](GLOSSARY.md#the-principal) changed the main processor from the [NXP](GLOSSARY.md#nxp) i.MX RT1062 to the ST [STM32N657](GLOSSARY.md#stm32n657) (Cortex-M55) on 2026-12-22. This is the first step of the firmware port (`OI-FWHUB-55`).
 
-> **Rev {NP-SW-CI-001 to} ({date}) — the bootloader is built for the STM32N657 too (§4.18).** The next paragraph and §4.16.2 are the record of what the first step left open.
+> **Rev 79 (2026-12-23) — the bootloader is built for the STM32N657 too (§4.18).** The next paragraph and §4.16.2 are the record of what the first step left open.
 
 **`main` now links two images for two different chips.** `np_application.elf` is for the STM32N657. `np_bootloader.elf` is still for the i.MX RT1062, because nearly all of it is that part's registers. They cannot boot as a pair. Neither could run before this change either: the application's platform layer traps at its first call (§4.8).
 
@@ -2186,9 +2186,9 @@ Software cannot turn the detector off again (pp. 434, 497). If the bootloader tu
 - No wait-state setting for AXISRAM at these clocks was found in RM0486. That means "not found", not "none needed".
 - Drivers that take a clock from PLL1 must start after this step, because it stops PLL1.
 
-### 4.18 The bootloader is built for the STM32N657, and does not boot yet ({date})
+### 4.18 The bootloader is built for the STM32N657, and does not boot yet (2026-12-23)
 
-> **Rev {NP-SW-CI-001 to} ({date}) — `np_bootloader` links for the STM32N657.** This is pull request 1 of the bootloader port (`OI-FWHUB-55`). The image stops itself before it reads the eMMC, because the drivers and board facts it needs are missing (§4.18.4).
+> **Rev 79 (2026-12-23) — `np_bootloader` links for the STM32N657.** This is pull request 1 of the bootloader port (`OI-FWHUB-55`). The image stops itself before it reads the eMMC, because the drivers and board facts it needs are missing (§4.18.4).
 
 #### 4.18.1 Memory
 
@@ -5294,3 +5294,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 76 | 2026-12-22 | NeurOne Firmware Engineering | **§4.16 added: `np_application` moves to the ST STM32N657 (the principal, 2026-12-22). Its memory map, what the ported boot loader must do, the 600 MHz clock and the check that it was reached, what fails closed until its driver is written, and what changed in the CI checks and coverage floors.** |
 | 77 | 2026-12-22 | NeurOne Software Engineering | **§5.0.2: the `check-id-collisions.ts` row reads "a requirement, risk or FAI item ID across documents". FAI items are numbered `FAI-<GROUP><NN>` (NP-FAI-001 §3), often with no hyphen before the number (`FAI-M01`, `FAI-TC04a`, `FAI-HD01`, `FAI-CV01`), and the gate's ID pattern needed one, so it saw none of the `FAI-M`, `FAI-TC`, `FAI-HD` or `FAI-CV` items: two pull requests that each added `FAI-HD05` passed. It now reads an FAI item in either form, from a table row or from a heading that opens with it and a dash (`### 12.1 FAI-HD01 — …`), and keys it by the ID: a group lives in its owning document and an item restated elsewhere keeps its ID (`FAI-IPX-02` in NP-FAI-001 and NP-QMS-DC-001).** |
 | 78 | 2026-12-22 | NeurOne Firmware Engineering | **§4.17 added: the 600 MHz clock setup from the crystal, how it was checked and what is not known. §4.16.2: the bootloader sets the core supply. OI-SWCI-41 updated: the configuration step is written and has not run on the part.** |
+| 79 | 2026-12-23 | NeurOne Firmware Engineering | **§4.18 added: `np_bootloader` for the STM32N657. Its memory map and size limit, the start-up and hand-over order, three defects found in the old code, what fails closed until it is built, the changed checks and the bench checks. §4.16: which of the application's demands are met.** |
