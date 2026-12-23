@@ -54,6 +54,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
     val unreadCervicalFaults by gatt.unacknowledgedCervicalFaults.collectAsState()
     val cardiacWarningAcknowledged by gatt.cardiacWarningAcknowledged.collectAsState()
     val pairingRequired by gatt.pairingRequired.collectAsState()
+    val adapterState by gatt.adapterState.collectAsState()
 
     val edf = services.edfDownload
     val fileTransfer = services.platform.rememberFileTransfer()
@@ -272,6 +273,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
         SessionScreen(
             connectionState = connectionState,
             pairingRequired = pairingRequired,
+            bluetoothNotAllowed = adapterState == life.neurone.shared.ble.AdapterState.UNAUTHORIZED,
             onForgetHub = if (canForgetHub) ({ gatt.forgetHub(); hubForgotten++ }) else null,
             session = session,
             finishedContent = if (edf != null && shouldShowSessionDownload(session.status, session.epoch)) {

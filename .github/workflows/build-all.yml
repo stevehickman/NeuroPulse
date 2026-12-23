@@ -49,7 +49,7 @@ permissions:
   contents: read
 
 env:
-  NP_SAFETY_TESTS: '^np_(safety_spi_proto|charge_monitor|thermal_interlock|impedance_report|fault_latch_privacy|cardiac_interlock|hal_platform|nv_state|tier_identity|tier_identity_nokey|gpio_mgr)_tests$'
+  NP_SAFETY_TESTS: '^np_(safety_spi_proto|charge_monitor|thermal_interlock|impedance_report|fault_latch_privacy|cardiac_interlock|hal_platform|nv_state|tier_identity|tier_identity_nokey|gpio_mgr|proto_keys)_tests$'
   # ⚠ NP_TOTAL_TEST_COUNT read '30' from phase 8 until phase 9, while the repo
   # actually had 31 targets (7 + 24).  Phase 8 added np_app_link_agreement_tests
   # and updated firmware-cross-build.yml's NP_CLASS_B_TEST_COUNT and
@@ -134,9 +134,19 @@ env:
   # 89 → 90: np_pairing_reset_tests (NP-FW-HUB-001 §2.6, OI-SIMFW-71, REQ-FWHUB-103).
   # 90 → 91: np_bootloader_usdhc_clock_tests (OI-RESET-01, REQ-SW02-19).
   # 91 → 92: np_bootloader_trng_tests (OI-RESET-04, REQ-SW02-20).
-  NP_TOTAL_TEST_COUNT: '92'
-  NP_SAFETY_TEST_COUNT: '11'
-  NP_CLASS_B_TEST_COUNT: '81'
+  # 92 → 93: np_token_cmd_tests (NP-FW-HUB-001 §4.8, OI-PRIV-108, REQ-FWHUB-110, REQ-FWHUB-111).
+  # 93 → 92: np_anon_tests removed with firmware/anon/ (NP-FW-ANON-001 OI-ANON-07; the engine runs in the app).
+  # 92 → 93: np_shdr_record_tests (NP-FW-HUB-001 §6.12, OI-FLEET-02, REQ-FWHUB-125..127).
+  # 93 → 94: np_profile_cmd_tests (NP-FW-HUB-001 §4.9, OI-PRIV-34 (NP-PRIV-ANALYSIS-004), REQ-FWHUB-139).
+  # 94 → 95: np_bootloader_rpmb_kdf_tests (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-07, REQ-SW02-23).
+  # 95 → 96: np_bootloader_ota_app_tests (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-15 (d)).
+  # 96 → 97: np_bootloader_dcp_tests (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-08).
+  # 97 → 98: np_bootloader_boot_selector_tests (OI-NVRAM-32, REQ-SW02-24 (d)).
+  # 98 → 99: np_bootloader_bank_commit_cut_tests (OI-NVRAM-32, REQ-SW02-24, review of PR #1500).
+  # 99 → 100: np_proto_keys_tests, a Class C target (NP-FW-HUB-001 §7.3, OI-FWHUB-49).
+  NP_TOTAL_TEST_COUNT: '101'
+  NP_SAFETY_TEST_COUNT: '12'
+  NP_CLASS_B_TEST_COUNT: '89'
 
 jobs:
   host-tests-all:
@@ -150,6 +160,13 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y cmake ninja-build gcc
+
+      # np_bootloader_rpmb_kdf_tests links the host build of common/npps-boot
+      # (OI-PRIV-32, OI-SW02-01), so the host build needs cargo for the host target, at the pin.
+      - name: Install Rust (host target)
+        uses: ./.github/actions/setup-toolchain
+        with:
+          rust: 'true'
 
       - name: Configure (host test build)
         run: |
@@ -287,6 +304,7 @@ jobs:
         android-ci.yml
         firmware-cross-build.yml
         fleet-infra-ci.yml
+        portal-infra-ci.yml
         posthog-infra-ci.yml
         safety-mcu-ci.yml
         shdr-schema-ci.yml
@@ -392,6 +410,8 @@ jobs:
         uses: ./.github/actions/setup-toolchain
         with:
           arm-gcc: 'true'
+          rust: 'true'
+          rust-targets: thumbv8m.main-none-eabihf  # the bootloader's RPMB MAC, common/npps-boot (OI-SW02-01)
       - name: Record toolchain version
         run: arm-none-eabi-gcc --version
       - name: Configure
@@ -400,15 +420,14 @@ jobs:
                 -DCMAKE_TOOLCHAIN_FILE=${{ github.workspace }}/firmware/cmake/arm-none-eabi.cmake \
                 -DCMAKE_BUILD_TYPE=Release \
                 firmware/bootloader
-      # EXPECTED TO PASS as of phase 3 — Defects B (§4.2) and C (§4.3) closed in
-      # phases 1 and 2.  OCRAM reports exactly 100.00% by design (the regions
-      # tile it); the code-size gate is the linker ASSERT on 48 KiB, not this
-      # percentage.  See §6.2, §6.3, §6.4.
+      # The size gate is the linker script's ASSERT, not the percentage ld prints:
+      # that counts to the top of the region, where the stack is, so it always
+      # reads about 100 % (NP-SW-CI-001 §4.18).
       - name: Build
         run: cmake --build build/cross
 
   main-firmware-cross:
-    name: Main firmware cross-compile (i.MX RT1062, Class B)
+    name: Main firmware cross-compile (STM32N657, Class B)
     runs-on: ubuntu-latest
     # NOT `continue-on-error` as of phase 5 (NP-SW-CI-001 §6.6) — mirrors the
     # promotion of the same leg in firmware-cross-build.yml.  Defect D is closed
@@ -428,6 +447,8 @@ jobs:
         uses: ./.github/actions/setup-toolchain
         with:
           arm-gcc: 'true'
+          rust: 'true'
+          rust-targets: thumbv8m.main-none-eabihf  # the bootloader's RPMB MAC, common/npps-boot (OI-SW02-01)
       - name: Record toolchain version
         run: arm-none-eabi-gcc --version
       - name: Configure

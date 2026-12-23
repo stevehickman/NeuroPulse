@@ -20,6 +20,10 @@
  *                      verifier (np_reset_cmd_handle, REQ-FWHUB-102) and every other blob to np_runner_load; report the verdict
  *   proto_serial <hex> set the TEST device serial the replay guard compares with (32 bytes; 0x5a in every byte by default, UC-137)
  *   proto_boot admit|refuse  the boot decision: whether the device's config partition mounted and sessions are admitted
+ *   proto_pair         pair the TEST app, whose protocol key is the TEST key (the default; the stand-in for pairing stage 2, OI-SIMFW-71)
+ *   proto_unpair       clear the pairing table and keep the TEST app unpaired, so a protocol it signs is refused (OI-FWHUB-49)
+ *   proto_enrol        the hub sends the safety MCU an ENROL of the TEST app's protocol key through its own np_safety_spi_send_proto_key, as
+ *                      the end of pairing stage 2 will (OI-SIMFW-71, not built); the MCU takes it only in a window its own action opened
  *
  * The signing key is a TEST key whose seed is below (REQ-SIMFW-08); signing for the real service stays in Rust (CLAUDE.md §22) and is not
  * on this route (OI-SIMFW-41).  Nothing here is verification evidence (REQ-SIMFW-06).
@@ -36,19 +40,27 @@
 #include "np_session_runner.h"
 #include "np_transport.h"
 #include "np_reset_cmd.h"
+#include "np_pairing_table.h"
+#include "np_token_cmd.h"
+#include "np_profile_cmd.h"
+#include "np_profile_open.h"
 
 #include "FreeRTOS.h"
 #include "event_groups.h"
 #include "np_upload_check.h"
 
 #include "monocypher-ed25519.h"
+#include "np_crypto.h"      /* np_sha256: the service signs the SHA-256 of the signed portion (OI-FWHUB-48) */
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-/* The TEST protocol signing key's seed: 0xC0 + index, so it is not the safety harness's TEST root key (seed 7) or its tier authority
- * (0xA0 + index).  A choice, in unjustified-choices.md. */
+/* The TEST protocol signing key's seed: 0xC0 + index, not the tier authority (0xA0 + index).  A choice, in unjustified-choices.md.
+ * The hub verifies a protocol against the protocol keys of its paired apps (np_pairing_proto_keys, OI-FWHUB-49), and pairing stage 2,
+ * which would add an app's entry, is not built (OI-SIMFW-71).  So the sim's hub pairs one TEST app whose protocol key is this key
+ * (test_app_ensure below), standing in for stage 2.  A scenario in which the safety MCU must accept the hub's signature enrols this
+ * same key in the MCU's own list, through the window its physical action opens (OI-FWHUB-48). */
 #define PROTO_SEED_BASE 0xC0U
 
 static uint8_t g_sk[64];
@@ -68,6 +80,42 @@ void np_sim_proto_pubkey(uint8_t pub[32])
 {
     key_init();
     memcpy(pub, g_pk, 32);
+}
+
+/* The TEST app's X25519 key: any non-zero constant (the table refuses an all-zero one).  The sim runs no key agreement with it
+ * (OI-SIMFW-71); it only names the entry. */
+static const uint8_t TEST_APP_X25519[NP_PAIRING_KEY_LEN] = {
+    0xD0, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F,
+    0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D, 0x1E, 0x1F,
+};
+
+/* Whether the sim's hub holds the TEST app paired.  On by default, so a scenario that signs with proto_sign is granted as it was
+ * before the hub verified against the table; proto_unpair turns it off, to show a protocol from an unpaired app refused. */
+static bool g_test_app_wanted = true;
+
+/* Pairs the TEST app (USER role, protocol key = the TEST key) unless it is paired already: the stand-in for pairing stage 2.
+ * Idempotent, and run before each pre-boot load and once after hub_boot, because a storage bring-up formats Config new and a
+ * factory reset erases it.  Before boot nothing may have bound the store, so the first call binds it (np_sim_storage_up, as
+ * gatt_init would). */
+static np_pairing_status_t test_app_ensure(void)
+{
+    if (!g_test_app_wanted) { return NP_PAIRING_OK; }
+    key_init();
+    if (!np_sim_hub_booted() && !np_sim_storage_is_up()) {
+        if (np_sim_storage_up() != NP_HUB_OK) { return NP_PAIRING_ERR_STORE; }
+    }
+    np_pairing_status_t st = np_pairing_load();   /* what Config holds now */
+    if (st != NP_PAIRING_OK) { return st; }
+    if (np_pairing_is_proto_key(g_pk)) { return NP_PAIRING_OK; }
+    return np_pairing_add(NP_PAIRING_ROLE_USER, TEST_APP_X25519, NULL, g_pk);
+}
+
+void np_sim_proto_hub_booted(void)
+{
+    np_pairing_status_t st = test_app_ensure();
+    if (st != NP_PAIRING_OK) {
+        np_sim_emit("{\"ev\":\"sim_note\",\"what\":\"the TEST app could not be paired (%d): every protocol is refused\"}", (int)st);
+    }
 }
 
 /* Without hub_boot the harness is the hub's protocol task, and the runner is given an event group of the kernel model (np_sim_kernel.c); what
@@ -150,7 +198,9 @@ bool np_simh_proto_line(const char *cmd, char *a)
         if (n < (int)(sizeof(np_proto_header_t) + NP_HUB_PROTO_SIG_LEN)) { bad(cmd, "needs the blob as hex, header and signature slot included"); return true; }
         key_init();
         size_t msg_len = (size_t)n - NP_HUB_PROTO_SIG_LEN;
-        crypto_ed25519_sign(&g_buf[msg_len], g_sk, g_buf, msg_len);
+        uint8_t digest[32];
+        np_sha256(g_buf, (uint32_t)msg_len, digest);           /* the app signs the digest, which the hub and the safety MCU both check */
+        crypto_ed25519_sign(&g_buf[msg_len], g_sk, digest, sizeof digest);
         char *hex = malloc((size_t)n * 2U + 1U);
         if (hex == NULL) { bad(cmd, "out of memory"); return true; }
         for (int i = 0; i < n; i++) { (void)snprintf(&hex[2 * i], 3U, "%02x", g_buf[i]); }
@@ -173,6 +223,28 @@ bool np_simh_proto_line(const char *cmd, char *a)
         memcpy(g_serial, tmp, sizeof g_serial);
         g_serial_set = true;
         np_sim_emit("{\"ev\":\"result\",\"cmd\":\"proto_serial\",\"code\":0}");
+        return true;
+    }
+    if (strcmp(cmd, "proto_pair") == 0 || strcmp(cmd, "proto_unpair") == 0) {
+        /* The TEST app paired (the default) or not.  proto_unpair clears the table, as a pairing reset does (np_pairing_clear_all),
+         * so a protocol signed with the TEST key is then refused (NP_HUB_ERR_BAD_SIGNATURE). */
+        const bool pair = (strcmp(cmd, "proto_pair") == 0);
+        g_test_app_wanted = pair;
+        np_pairing_status_t st;
+        if (pair) {
+            st = test_app_ensure();
+        } else {
+            st = np_pairing_clear_all();
+        }
+        np_sim_emit("{\"ev\":\"result\",\"cmd\":\"%s\",\"code\":%d,\"paired\":%s}", cmd, (int)st,
+                    np_pairing_is_proto_key(g_pk) ? "true" : "false");
+        return true;
+    }
+    if (strcmp(cmd, "proto_enrol") == 0) {
+        /* What the end of pairing stage 2 will do once the app's protocol key is in the table (OI-FWHUB-49): tell the safety MCU.
+         * The MCU decides; the hub's sender only frames the command, and the outcome is in the MCU's key report. */
+        const np_hub_status_t st = np_safety_spi_send_proto_key(NP_SAFETY_PROTO_KEY_OP_ENROL, g_pk);
+        np_sim_emit("{\"ev\":\"result\",\"cmd\":\"proto_enrol\",\"code\":%d}", (int)st);
         return true;
     }
     if (strcmp(cmd, "proto_boot") == 0) {
@@ -213,7 +285,28 @@ bool np_simh_proto_line(const char *cmd, char *a)
                         (int)v, (unsigned)len, v == NP_HUB_OK ? "true" : "false");
             return true;
         }
+        if (np_token_cmd_is_token(blob, len)) {
+            /* REQ-FWHUB-110 (a): the new-token blob, routed by its magic as task_protocol_rx routes it.  Its handler replaces the
+             * warranty token on acceptance and publishes the verdict after the write. */
+            np_hub_status_t v = np_token_cmd_handle(blob, len, &taken, src);
+            np_upload_challenge_wipe(&taken);
+            np_transport_release();
+            np_sim_emit("{\"ev\":\"result\",\"cmd\":\"proto_pump\",\"code\":%d,\"blob\":true,\"len\":%u,\"kind\":\"token\",\"replaced\":%s}",
+                        (int)v, (unsigned)len, v == NP_HUB_OK ? "true" : "false");
+            return true;
+        }
+        if (np_profile_cmd_is_profile(blob, len)) {
+            /* REQ-FWHUB-139 (a): the profile-unlock blob, routed by its magic as task_protocol_rx routes it.  It opens or
+             * closes the profile held for the link and publishes the verdict; the credential is zeroed with the blob. */
+            np_hub_status_t v = np_profile_cmd_handle(blob, len, &taken, src);
+            np_upload_challenge_wipe(&taken);
+            np_transport_release();
+            np_sim_emit("{\"ev\":\"result\",\"cmd\":\"proto_pump\",\"code\":%d,\"blob\":true,\"len\":%u,\"kind\":\"profile\",\"open\":%s}",
+                        (int)v, (unsigned)len, np_profile_open_id(NULL) ? "true" : "false");
+            return true;
+        }
         np_runner_init_once();
+        (void)test_app_ensure();   /* the stand-in for pairing stage 2; a failure leaves the TEST key unpaired, and the load refuses */
         np_hub_status_t v = np_runner_load(blob, len, &taken);
         np_session_desc_t desc;
         memset(&desc, 0, sizeof desc);

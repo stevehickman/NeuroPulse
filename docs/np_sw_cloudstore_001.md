@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-CLOUDSTORE-001
 
-**Revision:** 37
+**Revision:** 40
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** DRAFT
 
@@ -16,7 +16,7 @@
 
 **Approved By:** — (new document, DRAFT, not approved)
 
-**References:** CLAUDE.md §5.1, §17, §18, §19, §20, §22 · `docs/np_sw_001.md` §6.3.7 (`SWR-MG-07`, `SWR-MG-10`, `SWR-MG-11`, `SWR-MG-12`) · `common/npps-core/src/object_route.rs` · `docs/np_soup_btle_001.md` (SOUP record precedent)
+**References:** [CLAUDE.md](../CLAUDE.md) §5.1, §17, §18, §19, §20, §22 · [`docs/np_sw_001.md`](np_sw_001.md) §6.3.7 (`SWR-MG-07`, `SWR-MG-10`, `SWR-MG-11`, `SWR-MG-12`) · [`common/npps-core/src/object_route.rs`](../common/npps-core/src/object_route.rs) · [`docs/np_soup_btle_001.md`](np_soup_btle_001.md) (SOUP record precedent)
 
 **Related Issues:** GitHub #566, #565; `OI-UI-KMP-11` (M9, M10, M11, M12), `OI-UI-KMP-10` (`docs/status/pending-decisions.md`)
 
@@ -36,9 +36,9 @@
 
 #566 asks for a decision record: the supported providers, the common interface, the per-provider mapping against the
 storage an individual has, a verified conditional-write result for each, the build-or-adopt decision, a contract-test
-plan, and SOUP records for anything adopted. **§2 to §6 hold the research and the build notes, in the order they were
+plan, and [SOUP](GLOSSARY.md#soup) records for anything adopted. **§2 to §6 hold the research and the build notes, in the order they were
 written. §7 is the consolidated decision record** (added 2026-11-11): it says what is decided, what is recommended, and
-what waits on the principal. Build or adopt was decided on 2026-11-11 (§7.7). The document stays DRAFT, and it adopts no
+what waits on [the principal](GLOSSARY.md#the-principal). Build or adopt was decided on 2026-11-11 (§7.7). The document stays DRAFT, and it adopts no
 library.
 
 **How the evidence is graded.** Rev 1 rested on search excerpts. **Rev 2 (2026-10-27) reads the provider pages first-hand**
@@ -56,7 +56,7 @@ behaviour, and the contract tests (two simultaneous claim writes) are still owed
 
 ## 2. The interface already in the repository
 
-The common API is, in effect, written. `common/npps-core/src/object_route.rs` defines six object calls on named
+The common [API](GLOSSARY.md#api) is, in effect, written. `common/npps-core/src/object_route.rs` defines six object calls on named
 objects; a provider implements only these (`SWR-MG-11`):
 
 | Call | Meaning |
@@ -106,7 +106,7 @@ provider is implemented in any of them.**
    Drive's own reference says a name "isn't necessarily unique within a folder", so "get by name" is a query and "create if
    absent by name" has no native form (**confirmed**, §3.2). A client-chosen file ID might serve; whether a repeated create
    is refused is **not stated** on the pages read. This is the largest risk to the consumer-account mappings.
-5. **Where the adapters live.** Four driver languages are named; CLAUDE.md §20 says the UI is written once in Compose
+5. **Where the adapters live.** Four driver languages are named; CLAUDE.md §20 says the [UI](GLOSSARY.md#ui) is written once in Compose
    Multiplatform. Whether provider adapters are written once in shared Kotlin or once per platform is unstated, and it drives
    the cost of keeping up that #566 asks about.
 6. **`objectCreate` has two outcomes and the providers have more.** The core's `{created}` is true or false, and any call may
@@ -124,10 +124,10 @@ Every row was read on 2026-10-27 unless marked otherwise. Page dates are the pag
 
 | Provider (storage) | Conditional create | Consistency | Grade |
 |--------------------|--------------------|-------------|-------|
-| **AWS** S3 | `If-None-Match: *` on PutObject, CopyObject and CompleteMultipartUpload; needs `s3:PutObject`. No object of that key: 200. An existing object: **412 Precondition Failed**. Of several conditional writes to one key, the first to finish succeeds and the rest get 412. **409 Conflict** is also possible if a concurrent delete completes before the conditional write (a PutObject may be retried; a CompleteMultipartUpload must restart from CreateMultipartUpload). In a versioned bucket only the current version counts, and a delete marker counts as absent. `If-Match` (ETag) gives compare-and-swap. Page: "Conditional writes" (page date not shown in the text). | "Strong read-after-write consistency for PUT and DELETE requests of objects … in all AWS Regions", for new objects, overwrites and deletes; updates to a single key are atomic. LIST consistency is **Excerpt** only (the 2020-12-01 announcement), not on the pages read. The pages do not say in so many words that conditional writes are covered. | Read |
-| **Azure** Blob Storage | "Conditional headers" page (last updated 2025-11-25): `If-None-Match` takes an ETag or the wildcard `*`; "Specify the wildcard character (*) to perform the operation only if the resource doesn't exist, and fail the operation if it does exist." Failure is **412 Precondition Failed**. The Put Blob page (last updated 2026-01-20) says Put Blob supports conditional headers. The page also lists conditions on the blob for "version 2025-11-05 and later". | **Not found** on the pages read. The redundancy page notes that with geo-replication the secondary region "is typically behind the primary", so reads must be pinned to the primary. The Put Blob, error-code, versioning and OAuth pages (read 2026-10-27, Put Blob last updated 2026-01-20) add: a successful Put Blob is **201**; the error `BlobAlreadyExists` is **409 Conflict**, while the conditional-headers page says a failed condition is **412**, and **the documentation does not say which status `If-None-Match: *` on an existing blob returns** (the adapter reads both); OAuth needs the resource `https://storage.azure.com/` and a service version of 2017-11-09 or later; a single Put Blob is at most 5,000 MiB in recent versions (413 above that). | Read |
+| **[AWS](GLOSSARY.md#aws)** S3 | `If-None-Match: *` on PutObject, CopyObject and CompleteMultipartUpload; needs `s3:PutObject`. No object of that key: 200. An existing object: **412 Precondition Failed**. Of several conditional writes to one key, the first to finish succeeds and the rest get 412. **409 Conflict** is also possible if a concurrent delete completes before the conditional write (a PutObject may be retried; a CompleteMultipartUpload must restart from CreateMultipartUpload). In a versioned bucket only the current version counts, and a delete marker counts as absent. `If-Match` (ETag) gives compare-and-swap. Page: "Conditional writes" (page date not shown in the text). | "Strong read-after-write consistency for PUT and DELETE requests of objects … in all AWS Regions", for new objects, overwrites and deletes; updates to a single key are atomic. LIST consistency is **Excerpt** only (the 2020-12-01 announcement), not on the pages read. The pages do not say in so many words that conditional writes are covered. | Read |
+| **Azure** Blob Storage | "Conditional headers" page (last updated 2025-11-25): `If-None-Match` takes an ETag or the wildcard `*`; "Specify the wildcard character (*) to perform the operation only if the resource doesn't exist, and fail the operation if it does exist." Failure is **412 Precondition Failed**. The Put Blob page (last updated 2026-01-20) says Put Blob supports conditional headers. The page also lists conditions on the blob for "version 2025-11-05 and later". | **Not found** on the pages read. The redundancy page notes that with geo-replication the secondary region "is typically behind the primary", so reads must be pinned to the primary. The Put Blob, error-code, versioning and [OAuth](GLOSSARY.md#oauth) pages (read 2026-10-27, Put Blob last updated 2026-01-20) add: a successful Put Blob is **201**; the error `BlobAlreadyExists` is **409 Conflict**, while the conditional-headers page says a failed condition is **412**, and **the documentation does not say which status `If-None-Match: *` on an existing blob returns** (the adapter reads both); OAuth needs the resource `https://storage.azure.com/` (or the storage account's own, which reaches that account only, §4c.20) and a service version of 2017-11-09 or later; a single Put Blob is at most 5,000 MiB in recent versions (413 above that). | Read |
 | **Google Cloud** Storage | "Request preconditions" page (last updated 2026-10-22): `ifGenerationMatch=0` "only proceeds if no object with the specified name exists in the bucket or if there are only noncurrent versions"; "if there is a live version … the request fails with a status code of 412 Precondition Failed". The 0 value is for writing object data only. | "Strong global consistency" for object read-after-write, read-after-delete and object listing; a written object is "immediately available for reading … as soon as you receive a success response" (consistency page, last updated 2026-10-22). | Read |
-| **Oracle Cloud** Object Storage | The Python SDK reference for `put_object`: `if_none_match` "The only valid value is '*', which indicates that the request should fail if the resource already exists". `if_match` also exists. **The failure status code and the behaviour under concurrent writers are not stated** on the page read. The OCI API reference page itself is a script-built page and could not be read as text. | "STRONG CONSISTENCY: When a read request is made, Object Storage always serves the most recent copy of the data that was written to the system" (service overview). | Read (SDK reference, not the API reference) |
+| **Oracle Cloud** Object Storage | The Python [SDK](GLOSSARY.md#sdk) reference for `put_object`: `if_none_match` "The only valid value is '*', which indicates that the request should fail if the resource already exists". `if_match` also exists. **The failure status code and the behaviour under concurrent writers are not stated** on the page read. The OCI API reference page itself is a script-built page and could not be read as text. | "STRONG CONSISTENCY: When a read request is made, Object Storage always serves the most recent copy of the data that was written to the system" (service overview). | Read (SDK reference, not the API reference) |
 | **Apple** CloudKit | **Native:** `ifServerRecordUnchanged` compares the record change tag; if the server record has a newer tag the save is not made and an error is reported (Apple documentation page, 2026 copyright). That a new record whose ID is already in use is refused is **not stated** on that page. **CloudKit Web Services** (Documentation Archive): operation type `create` is documented as "Create a new record. This operation fails if a record with the same record name already exists", the only documented create-if-absent in the CloudKit pages read. `forceUpdate`, `forceReplace` and `forceDelete` ignore conflicts. | **Not found.** | Read; native create-if-absent **Unverified** |
 
 Secondary sources (OVHcloud and CoreWeave S3-compatible documentation) describe the same 412 pattern. They say nothing
@@ -163,7 +163,7 @@ statement.
 Services reference (Documentation Archive) says CloudKit web services and CloudKit JS let an app reach its CloudKit
 databases from the web. **How the private database is reached from a non-Apple native app, what sign-in it needs, and
 whether the archive page is current were not examined.** The Apple route stays open for Android until that is read. The
-other four providers are plain HTTPS services reachable from any target.
+other four providers are plain [HTTPS](GLOSSARY.md#https) services reachable from any target.
 
 ## 4. What this suggests (not decided)
 
@@ -172,7 +172,7 @@ other four providers are plain HTTPS services reachable from any target.
    supporting consumer accounts.
 2. The four infrastructure object stores each document a create-if-absent (S3 `If-None-Match: *`, Blob `If-None-Match: *`,
    Cloud Storage `ifGenerationMatch=0`, OCI `if_none_match`), and S3, Cloud Storage and OCI document strong consistency.
-   Azure's consistency and OCI's failure code and concurrency behaviour are the open items.
+   Azure's consistency and OCI's failure code and concurrency behaviour are the [open items](GLOSSARY.md#open-item).
 3. The consumer routes differ. OneDrive has a documented `fail` conflict behaviour, with the drawbacks in Gap 6 and an app
    folder the user can alter. CloudKit documents `create` only in its web-services form. Google Drive has no documented
    create-if-absent by name, so it depends on a client-chosen ID that nothing read confirms.
@@ -191,9 +191,9 @@ From the issue and from the standing rules (`CLAUDE.md` §22; `NP-SOUP-KOTLIN-00
 
 1. It exposes the **conditional create**. The issue: "a library that does not expose the conditional write is not enough".
 2. It runs on **every app target**: Android, iOS, desktop and web (`CLAUDE.md` §20).
-3. Its licence does not oblige NeurOne's code to be copyleft (§22; §2a rule 5).
-4. It is not a pre-release (§2a rule 2), and it is not used for cryptographic work that §22 gives to the Rust core.
-5. It would need a SOUP record (IEC 62304), and it covers providers the app offers.
+3. Its licence does not oblige [NeurOne](GLOSSARY.md#neurone)'s code to be copyleft (§22; §2a rule 5).
+4. It is not a pre-release (§2a rule 2), and it is not used for cryptographic work that §22 gives to the [Rust](GLOSSARY.md#rust) core.
+5. It would need a SOUP record ([IEC 62304](GLOSSARY.md#iec-62304)), and it covers providers the app offers.
 
 ### 4a.2 Candidates
 
@@ -202,15 +202,15 @@ be reached, so capability rows come from source, not from a documentation page.
 
 | Candidate | Licence and version | Conditional create | Providers of the five | Targets and maturity |
 |-----------|--------------------|--------------------|-----------------------|----------------------|
-| **Apache OpenDAL** (Rust) | Apache-2.0; `opendal` 0.59.5, 2026-10-18; pre-1.0 | `write_with_if_not_exists` is **true** for S3, Google Cloud Storage and Azure Blob (source). **OneDrive: `if_match` only, no create-if-absent flag.** **Google Drive: neither flag.** | S3, Cloud Storage, Blob, OneDrive (no create-if-absent), Drive (none). **No OCI or iCloud/CloudKit service seen** in the README. OCI through its S3-compatible endpoint is untested. | Rust core. Swift binding is "WIP … unreleased … not suitable for production use" (its README). A Java binding is published. Web not examined. |
-| **`object_store`** (Rust, Apache Arrow) | MIT or Apache-2.0; 0.14.2, 2026-09-15 | `PutMode::Create`: "an atomic write operation, returning `Error::AlreadyExists`"; `PutMode::Update(version)` for compare-and-swap (source). | S3, Azure Blob, Cloud Storage (and generic HTTP, local files). Nothing for OCI, OneDrive, Drive or CloudKit. | Rust. Its README: the `aws`, `azure`, `gcp` and `http` features are **not supported on `wasm32-unknown-unknown`**; each bundles a `reqwest` transport. |
-| **Apache jclouds** (Java) | Apache-2.0; `master` is `2.7.1-SNAPSHOT` (release status not checked) | **None exposed:** `PutOptions` carries multipart and executor options only (source). | Not examined further. | JVM only: no iOS and no web. **Fails tests 1 and 2.** |
+| **Apache [OpenDAL](GLOSSARY.md#opendal)** (Rust) | Apache-2.0; `opendal` 0.59.5, 2026-10-18; pre-1.0 | `write_with_if_not_exists` is **true** for S3, [Google Cloud Storage](GLOSSARY.md#gcs) and Azure Blob (source). **OneDrive: `if_match` only, no create-if-absent flag.** **Google Drive: neither flag.** | S3, Cloud Storage, Blob, OneDrive (no create-if-absent), Drive (none). **No OCI or iCloud/CloudKit service seen** in the README. OCI through its S3-compatible endpoint is untested. | Rust core. Swift binding is "WIP … unreleased … not suitable for production use" (its README). A Java binding is published. Web not examined. |
+| **`object_store`** (Rust, Apache Arrow) | MIT or Apache-2.0; 0.14.2, 2026-09-15 | `PutMode::Create`: "an atomic write operation, returning `Error::AlreadyExists`"; `PutMode::Update(version)` for compare-and-swap (source). | S3, Azure Blob, Cloud Storage (and generic [HTTP](GLOSSARY.md#http), local files). Nothing for OCI, OneDrive, Drive or CloudKit. | Rust. Its README: the `aws`, `azure`, `gcp` and `http` features are **not supported on `wasm32-unknown-unknown`**; each bundles a `reqwest` transport. |
+| **Apache jclouds** (Java) | Apache-2.0; `master` is `2.7.1-SNAPSHOT` (release status not checked) | **None exposed:** `PutOptions` carries multipart and executor options only (source). | Not examined further. | [JVM](GLOSSARY.md#jvm) only: no iOS and no web. **Fails tests 1 and 2.** |
 | **rclone** (Go) | MIT | `--immutable` is "existing files will never be updated"; a transfer-level rule, **not shown to be a server-arbitrated create-if-absent**. | Backends for OneDrive, Drive and iCloud exist (iCloud setup needs the user's Apple ID password and 2FA; app-specific passwords not accepted). OCI not confirmed. | Go. `librclone` (the embedding route) is marked experimental in its README. Needs a Go runtime and cgo. |
 | **Vendor SDKs**, one per provider | Not checked per SDK. | Each SDK exposes its provider's own precondition, but five SDKs are five stacks. | The AWS SDK for Kotlin README lists JVM, Android and GraalVM targets, **not iOS or web**. The Azure, Google, OCI, Graph and CloudKit SDKs were not examined. | Mixed; per provider. |
 | **Build thin adapters** | NeurOne's own code | Written to the provider's documented form (§3.1, §3.2), behind the six existing calls. | All five. | Each target's driver (`ObjectStore`). |
 
 `NP-SOUP-KOTLIN-001` §2 lists no cross-platform HTTP client: `ktor-network` is sockets only and `okhttp` is the Android
-app's SHDR upload. A thin adapter in Kotlin therefore also needs an HTTP client, which would itself be SOUP.
+app's [SHDR](GLOSSARY.md#shdr) upload. A thin adapter in Kotlin therefore also needs an HTTP client, which would itself be SOUP.
 
 ### 4a.3 What the evidence supports
 
@@ -266,13 +266,13 @@ For scale, the repository's own `neurone-npps-core` has **54** crates in its nor
 1. **Both configurations pull a C cryptography library.** `aws-lc-rs` 1.18.2 and `aws-lc-sys` 0.46.0 (through `rustls`) are in
    both trees, with `hmac`, `sha1`/`sha2` and `md-5` additionally in `od`. The repository has none of this today. This meets
    `CLAUDE.md` §22 head-on ("not taken from a platform or third-party library"), though the core already depends on the
-   RustCrypto crates. **Whether a TLS transport counts as the "cryptographic" work §22 means is for the principal.**
+   RustCrypto crates. **Whether a [TLS](GLOSSARY.md#tls) transport counts as the "cryptographic" work §22 means is for the principal.**
 2. **`opendal` with Azure carries RUSTSEC-2023-0071** (`rsa` 0.9.10, "Marvin Attack: potential key recovery through timing
    sidechannels", **no fixed upgrade available**), through `reqsign-azure-storage` and `opendal-service-azblob`. Whether the
    Azure path the app would use ever performs an RSA private-key operation was not examined. The `object_store` build
    has no advisory.
 3. **Neither full configuration builds for iOS or Android on this host.** `cargo check` for `aarch64-apple-ios` and
-   `aarch64-linux-android` stops in `aws-lc-sys`'s build script, because the Apple SDK and the Android NDK are not installed
+   `aarch64-linux-android` stops in `aws-lc-sys`'s build script, because the Apple SDK and the Android [NDK](GLOSSARY.md#ndk) are not installed
    here. **That is not evidence the build is impossible with them.** It does show a C toolchain per mobile target is needed.
 4. **Web.** `od` with the transport fails on `wasm32-unknown-unknown` at `getrandom`; `os` fails on Tokio and `aws-lc-rs`
    (its README says the same). Part of that is the probe's own Tokio features, so these two are **inconclusive for OpenDAL**
@@ -307,14 +307,14 @@ For scale, the repository's own `neurone-npps-core` has **54** crates in its nor
    calls for (§3.1), turns a 412 into a distinct error, and needs nothing from the host but the transport, so no TLS stack
    has to join the Rust core. **What it does not show:** that S3 or any provider answers as the stand-in does (the stand-in
    is mine, and its serialising lock is why exactly one concurrent create won, not S3's arbitration); that the 409 and
-   indeterminate cases of Gap 6 are handled; that the transport can be implemented by Kotlin or Swift across the C ABI
+   indeterminate cases of Gap 6 are handled; that the transport can be implemented by Kotlin or Swift across the C [ABI](GLOSSARY.md#abi)
    (a callback into a platform HTTP stack was not built); or the web target (the probe's Tokio entry point was not checked
    for `wasm32`). The stand-in needed a `LastModified` and `ETag` in its list reply before OpenDAL would parse it, so a real
    adapter must reproduce provider replies fully.
 
 **Still not measured:** the app-size effect on a device (iOS, Android, web); a run against any provider; a platform
 (Kotlin or Swift) implementation of the transport behind the C ABI; the licences and targets of the Azure, Google, OCI, Graph and CloudKit SDKs; and whether
-OCI's S3-compatible endpoint honours `If-None-Match: *` (OCI's "Amazon S3 Compatibility API" page, read 2026-10-27, says
+OCI's S3-compatible endpoint honours `If-None-Match: *` (OCI's "[Amazon S3](GLOSSARY.md#amazon-s3) Compatibility API" page, read 2026-10-27, says
 nothing about conditional writes either way).
 
 **AWS SDK for Kotlin.** Its targets page (read 2026-10-27) lists JVM, Android (API 24+) and GraalVM; no iOS and no web. Its
@@ -341,16 +341,16 @@ and it is tested only against a stand-in for the provider (below), so it verifie
 |------|-------|-----------|
 | The interface | `life.neurone.core.migration.ObjectStore`, moved to `common/cloudstore` | The six calls: `get`, `put`, `createIfAbsent`, `delete`, `list`, `freeSpace`. A call that cannot be done throws. |
 | The library | `life.neurone.core.cloud` in the Gradle module `:cloudstore` at **`common/cloudstore`** (`CLAUDE.md` §20) | `CloudStoreException`, `AccessToken` (the host's OAuth bearer token), percent-encoding, and one adapter per provider. |
-| The first adapter | `GcsObjectStore` | Google Cloud Storage JSON API: `ifGenerationMatch=0` for the claim (§3.1), 412 is "not created", 404 is "absent". |
+| The first adapter | `GcsObjectStore` | Google Cloud Storage [JSON](GLOSSARY.md#json) API: `ifGenerationMatch=0` for the claim (§3.1), 412 is "not created", 404 is "absent". |
 | The third adapter | `S3ObjectStore` | Amazon S3 (virtual-hosted, or path-style and a custom endpoint for S3-compatible stores) signed with **AWS Signature Version 4 by the Rust core**: `PutObject` with a *signed* `If-None-Match: *` for the claim; **412 is "not created", a 409 throws** (neither created nor existing), 404 is "absent", ListObjectsV2 paged by continuation token. The payload goes as `UNSIGNED-PAYLOAD`, which Amazon documents for S3 over HTTPS. Credentials are the person's own, handed in per call (`AwsCredentialsProvider`), with an optional session token. |
 | The signer | `AwsSigV4` (interface, `common/cloudstore`); `NppsAwsSigV4` (`:core`); `sigv4.rs` (`common/npps-core`) | The HMAC-SHA-256 chain is cryptographic, so it is the core's and reached by the same JSON entry as the other core operations; `common/` cannot call `:core`, hence the interface. The core has no clock: the host supplies the time as `YYYYMMDDTHHMMSSZ`. |
-| The second adapter | `AzureBlobObjectStore` | Azure Blob Storage REST API with an Entra OAuth bearer token: Put Blob with `If-None-Match: *` for the claim; **412, or 409 with error code `BlobAlreadyExists`, is "not created"** (the documentation does not say which, §3.1); 404 is "absent"; the XML listing is read with entity decoding and `NextMarker` paging. **No Shared Key** (an HMAC of the request, which `CLAUDE.md` §22 gives to the Rust core, and the account's master key) **and no SAS.** |
-| The fourth adapter | `OneDriveObjectStore` | The OneDrive **app folder** (`special/approot`, scope `Files.ReadWrite.AppFolder`) through Microsoft Graph, bearer token from the host. Writes are an upload session in ranges of 10 MiB (any multiple of 320 KiB under 60 MiB), sent **without** an `Authorization` header; the claim uses `conflictBehavior: fail`, and **409 `nameAlreadyExists` at creation or at the last range is "exists"**; any other 409, and every other status, throws. A read follows the 302 to the pre-authenticated URL itself (`HttpTransport` follows no redirects). Names OneDrive refuses (and `%`, control characters, leading/trailing space or period) are stored as `%XX` so the folder stays flat (Gap 4); folders in the app folder are skipped; list is paged by `@odata.nextLink` and filtered by prefix on the client. Delete moves the file to the **recycle bin**, where the ciphertext stays until the person empties it. The simple upload (`PUT .../content`, 250 MB limit) is not used. Reserved names (`CON`, `.lock`, `_vti_`, `desktop.ini`, `~$`) are not handled. An empty object throws. |
+| The second adapter | `AzureBlobObjectStore` | Azure Blob Storage REST API with an Entra OAuth bearer token: Put Blob with `If-None-Match: *` for the claim; **412, or 409 with error code `BlobAlreadyExists`, is "not created"** (the documentation does not say which, §3.1); 404 is "absent"; the XML listing is read with entity decoding and `NextMarker` paging. **No Shared Key** (an [HMAC](GLOSSARY.md#hmac) of the request, which `CLAUDE.md` §22 gives to the Rust core, and the account's master key) **and no SAS.** |
+| The fourth adapter | `OneDriveObjectStore` | The OneDrive **app folder** (`special/approot`, scope `Files.ReadWrite.AppFolder`) through Microsoft Graph, bearer token from the host. Writes are an upload session in ranges of 10 MiB (any multiple of 320 KiB under 60 MiB), sent **without** an `Authorization` header; the claim uses `conflictBehavior: fail`, and **409 `nameAlreadyExists` at creation or at the last range is "exists"**; any other 409, and every other status, throws. A read follows the 302 to the pre-authenticated [URL](GLOSSARY.md#url) itself (`HttpTransport` follows no redirects). Names OneDrive refuses (and `%`, control characters, leading/trailing space or period) are stored as `%XX` so the folder stays flat (Gap 4); folders in the app folder are skipped; list is paged by `@odata.nextLink` and filtered by prefix on the client. Delete moves the file to the **recycle bin**, where the ciphertext stays until the person empties it. The simple upload (`PUT .../content`, 250 MB limit) is not used. Reserved names (`CON`, `.lock`, `_vti_`, `desktop.ini`, `~$`) are not handled. An empty object throws. |
 | The fifth adapter | `CloudKitObjectStore` | A CloudKit container's database (private by default) through **CloudKit Web Services** with the container's API token and the person's web authentication token (`CloudKitCredentials`; the host does the Apple sign-in redirect). One record per object, type `NpObject`, one **Asset** field `data`; a write is `assets/upload`, a POST of the bytes, then `records/modify`. **Create-if-absent is `create`** (`EXISTS` on the entry or the request is "exists"); put is `forceReplace`, delete `forceDelete`; read is `records/lookup` then the `downloadURL` without credentials; list is `records/query` with `recordName BEGINS_WITH` paged by `continuationMarker`. Over 15,000,000 bytes (Apple's "15 MB" asset ceiling, read as decimal) or empty throws (Gap 1). Names are percent-encoded, with a leading `_` escaped. `freeSpace` is unknown. Server-to-server keys (ECDSA, public database only) are not supported. |
 | The sixth adapter | `GoogleDriveObjectStore` | The Google Drive **application data folder** (`spaces=appDataFolder`, scope `drive.appdata`) through Drive API v3, bearer token from the host. **`createIfAbsent` always throws** `CloudStoreException` and sends nothing: Drive's `name` "isn't necessarily unique within a folder", `files.generateIds` makes server-side IDs (so two phones cannot derive one ID), and the pages show no create precondition; a list-create-list imitation can answer `true` twice, which `SWR-MG-07` forbids. The account check (`SWR-MG-12`) fails at its create step and Drive stays on offer for the UHDR-only backup (`SWR-MG-10`). Name to file is a query; with duplicate names a read takes the newest by `modifiedTime`, a write updates the newest, a delete removes all. Every write is a **resumable upload** (POST to create with `parents: ["appDataFolder"]`, PATCH to update; ranges a multiple of 256 KiB, 8 MiB default, 308 until the last; no `Authorization` on the range requests, as in Google's example). List reads the whole folder and filters on the client (`name contains` is a whole-word match). Delete is permanent (app-folder files cannot be trashed). `freeSpace` is `storageQuota.limit - usage`, null when unlimited. An empty object throws. |
 | The Swift CloudKit adapter | `CloudKitObjectStore` (`app/ios/NeurOne/Session/CloudKitObjectStore.swift`) | The Swift app's own `ObjectStore` (hex strings) over the **native** CloudKit private database. Same records as Kotlin's web-services adapter (type `NpObject`, Asset field `data`, same percent-encoded record names), so either reads what the other wrote. A thin `CloudKitRecords` seam holds the five calls and `CKDatabaseRecords` implements it on `CKDatabase` (`modifyRecords`, `record(for:)`, `records(matching:)`), so the store's rules are tested without an iCloud account. **Claim:** `modifyRecords` with `savePolicy: .ifServerRecordUnchanged`, `serverRecordChanged` read as "exists" (UC-111); put uses `.allKeys` ("doesn't compare record change tags", overwrites); `unknownItem` is absent. Any other error throws. `freeSpace` is unknown. The app needs the iCloud capability and container; none is added here and no screen constructs the store. |
 | The contract suite | `ObjectStoreContract` (`:cloudstore` `jvmTest`) | Seven tests every `ObjectStore` meets. A new adapter is added by subclassing it with its store; the Azure adapter runs it twice, once with a stand-in that refuses with 409 and once with 412. |
-| The HTTP seam | `life.neurone.core.net.HttpTransport`, moved to `common/cloudstore` | Already implemented by OkHttp (Android), the JDK client (desktop) and NSURLSession (iOS). **No new library and no new SOUP.** |
+| The HTTP seam | `life.neurone.core.net.HttpTransport`, moved to `common/cloudstore` | Already implemented by OkHttp (Android), the [JDK](GLOSSARY.md#jdk) client (desktop) and NSURLSession (iOS). **No new library and no new SOUP.** |
 
 **Why this is thin and reusable.** An adapter is one class over `HttpTransport` and an `AccessToken`; it holds no sign-in, no
 signing and no state. The same class runs on every target that has a transport. The contract suite is what makes a new
@@ -365,7 +365,7 @@ absent-versus-error rules run unchanged against it.
   Providers' extra cases (S3's 409, OneDrive's late conflict) are thrown, not retried, until a decision says otherwise.
 - **Gap 2 (sign-in vs other failure).** `CloudStoreException.status` carries the HTTP status (401 for a refused token), so a host
   can tell a sign-in failure from the rest, and `CloudAuthException` (§4c) is a `CloudStoreException` with status 401 for a sign-in that is needed, so the same handling covers both. The core's probe still sees one `failed`; passing the reason through is not done.
-- **Gap 5 (where adapters live).** In `common/cloudstore`, a Kotlin Multiplatform module (JVM, wasmJs, iOS arm64 and simulator)
+- **Gap 5 (where adapters live).** In `common/cloudstore`, a [Kotlin Multiplatform](GLOSSARY.md#kotlin-multiplatform) module (JVM, wasmJs, iOS arm64 and simulator)
   that `:core` depends on, so the Android app and the shared Compose app reach it and neither app's tree holds it. The package names
   are unchanged (`life.neurone.core.*`), so no caller changed. The Swift and C# apps have their own driver interfaces and would
   need their own adapters. **Swift: the native CloudKit adapter is written** (Rev 13); the other providers have none in Swift (the Swift app could reach them through the iOS build of this module, which is not wired), and C# and TypeScript have none.
@@ -377,7 +377,7 @@ absent-versus-error rules run unchanged against it.
 
 `HttpRequest.method` was honoured as GET or POST only by the OkHttp and JDK transports (the iOS one already passed the method
 through). Both now pass any method through, with no body for GET and HEAD, because the object stores need DELETE. The GET and
-POST paths behave as before. **These two transport edits are not covered by a test.** The moved module's 12 tests and 99 of `:core`'s migration, analytics and OTA tests passed after the move (2026-10-27); the iOS, wasmJs and Android-app builds were not run.
+POST paths behave as before. **These two transport edits are not covered by a test.** The moved module's 12 tests and 99 of `:core`'s migration, analytics and [OTA](GLOSSARY.md#ota) tests passed after the move (2026-10-27); the iOS, wasmJs and Android-app builds were not run.
 
 ### 4b.4 What is not done
 
@@ -386,8 +386,8 @@ POST paths behave as before. **These two transport edits are not covered by a te
   test suite run against each provider" (`SWR-MG-11`); that part, declared as `SWR-MG-11#contract`, has **no test**.
 - **No run against Azure.** `FakeAzureBlob` is written from Microsoft's REST reference (Put Blob 201, Get Blob 404, Delete
   Blob 202, List Blobs XML with `NextMarker`); it is not Azure. Not covered: which of 412 and 409 a real account answers
-  for `If-None-Match: *` on an existing blob (both are read as "exists"), Entra token acquisition for the resource
-  `https://storage.azure.com/`, Shared Key and SAS, and blobs larger than the documented single-call maximum of 5,000 MiB
+  for `If-None-Match: *` on an existing blob (both are read as "exists"), Entra token acquisition for the storage account's own
+  resource (`https://<account>.blob.core.windows.net`, §4c.20; `https://storage.azure.com/` until 2026-12-11), Shared Key and SAS, and blobs larger than the documented single-call maximum of 5,000 MiB
   (a larger body is a 413, which the adapter throws; this is Gap 1 for Azure).
 - **No run against S3.** `FakeS3` is written from Amazon's API reference (PutObject 200, `If-None-Match: *` on an existing key 412,
   GetObject 404, DeleteObject 204, ListObjectsV2 XML with a continuation token); it checks that the condition and every `x-amz-*`
@@ -414,28 +414,28 @@ POST paths behave as before. **These two transport edits are not covered by a te
 
 | Provider | Sign-in | What is kept | Refresh | Sign-out |
 |----------|---------|--------------|---------|----------|
-| Google (Drive, Cloud Storage) | Authorization code + PKCE (S256), system browser; one grant per service (installed apps have no incremental grant); no identity scope is requested | Access token and expiry, refresh token | Refresh-token grant; refusal (`invalid_grant`) means sign in again | Revoke call, then delete |
-| Microsoft (OneDrive, Azure Blob) | Same flow; tenant `consumers` for OneDrive (`Files.ReadWrite.AppFolder offline_access`), `organizations` for Azure (`https://storage.azure.com/user_impersonation offline_access`) | Same | The refresh token is **rotated** on each refresh and the new one replaces the old | Delete only (no revoke call used) |
+| Google (Drive, Cloud Storage) | Authorization code + [PKCE](GLOSSARY.md#pkce) (S256), system browser; one grant per service (installed apps have no incremental grant); no identity scope is requested. Drive asks for its app folder only (`drive.appdata`). **Cloud Storage asks for `devstorage.read_write`, which reaches every bucket in every project the Google account can reach, an employer's included: Google has no scope for one bucket** (§4c.19) | Access token and expiry, refresh token | Refresh-token grant; refusal (`invalid_grant`) means sign in again | Delete, then the revoke call; one with no answer is kept sealed and asked again (§4c.19) |
+| Microsoft (OneDrive, Azure Blob) | Same flow; tenant `consumers` for OneDrive (`Files.ReadWrite.AppFolder offline_access`, the app folder only), `organizations` for Azure. **Azure asks for one storage account, which the person names before the browser opens** (`https://<account>.blob.core.windows.net/user_impersonation offline_access`): its tokens are for that account only, and within it reach every container the person's Azure roles allow; there is no scope for one container (§4c.20). Until 2026-12-11 it asked for `https://storage.azure.com/`, which reaches every storage account (§4c.19) | Same; for Azure, the storage account's name too | The refresh token is **rotated** on each refresh and the new one replaces the old | Delete only (no revoke call used) |
 | Apple (CloudKit Web Services) | The container's sign-in page, reached through the 421 reply's `redirectURL`; the callback carries `ckWebAuthToken`, and no `state` or PKCE: a sign-in runs only where the callback is bound to its request (§4c.17) | The token, as received (a `+` stays a `+`) | A token serves one round trip; the service returns a new one and `cloudKitTokenSink` stores it | Delete only |
 | AWS (S3) | None: `addAwsKeys` takes the person's keys, checked for blanks, whitespace and control characters | Key id, secret, optional session token and expiry | Temporary keys expire; no refresh | Delete only |
 
 **Storage.** All credentials are one JSON value under `np.cloud.accounts` in the app's protected storage, sealed at rest (`SWR-MG-16`). **The vault cannot be built over a store that would keep it in the clear** (`SWR-MG-19` (l), `OI-PRIV-14`, 2026-11-18): `CredentialStore` has no public constructor, and `CredentialStore.over(ProtectedStorage)` answers a vault only when that storage seals the key (`SEALED`) or holds it in memory for the run (`LOCKED`), and null otherwise (§4c.7). The key is `perInstall` in `common/npps/migration-keys.json`: a credential belongs to an install and never moves in a migration (`SWR-MG-01`). A stored value that cannot be read fails with `STORE_UNREADABLE` and is never overwritten. `check-migration-keys.ts` now scans `common/cloudauth`, or the entry would read as stale.
 
-**Seams.** `AuthorizationLauncher` (open this URL in the system browser, return the redirect URL) is the one thing each platform implements. `CloudAuthConfig` carries the client identifiers and redirect URIs; none is in the source, and an unconfigured provider fails with `NOT_CONFIGURED` naming it. SHA-256 and random bytes are the Rust core's (`CLAUDE.md` §22). A launcher may also be told what this request's answer looks like (`SelectiveAuthorizationLauncher`), so an address that is the redirect but lacks the `state` that was sent does not end the wait; `ExternalBrowserLauncher` and `LoopbackAuthorizationLauncher` are such. Refresh is serialised: any number of callers make one request.
+**Seams.** `AuthorizationLauncher` (open this URL in the system browser, return the redirect URL) is the one thing each platform implements. `CloudAuthConfig` carries the client identifiers and redirect [URIs](GLOSSARY.md#uri); none is in the source, and an unconfigured provider fails with `NOT_CONFIGURED` naming it. [SHA-256](GLOSSARY.md#sha-256) and random bytes are the Rust core's (`CLAUDE.md` §22). A launcher may also be told what this request's answer looks like (`SelectiveAuthorizationLauncher`), so an address that is the redirect but lacks the `state` that was sent does not end the wait; `ExternalBrowserLauncher` and `LoopbackAuthorizationLauncher` are such. Refresh is serialised: any number of callers make one request.
 
-**Errors.** `CloudAuthException` extends `CloudStoreException`; `SIGN_IN_REQUIRED` carries status 401, and `CloudAuth.needsSignIn(e)` is true for it and for a 401 or CloudKit 421 from an adapter. A refresh that gets **no answer** is `NETWORK` and does not mark the account as signed out. Tokens are never put in a message. On a browser redirect `state` is checked before anything else in the address is read, so an address without this request's `state` is `STATE_MISMATCH` whatever `error` it carries, and the provider's `error` text is never quoted: the message names one of eight fixed kinds (RFC 6749 §4.1.2.1), `OTHER` for anything else (`OI-PRIV-13`).
+**Errors.** `CloudAuthException` extends `CloudStoreException`; `SIGN_IN_REQUIRED` carries status 401, and `CloudAuth.needsSignIn(e)` is true for it and for a 401 or CloudKit 421 from an adapter. A refresh that gets **no answer** is `NETWORK` and does not mark the account as signed out. Tokens are never put in a message. On a browser redirect `state` is checked before anything else in the address is read, so an address without this request's `state` is `STATE_MISMATCH` whatever `error` it carries, and the provider's `error` text is never quoted: the message names one of eight fixed kinds ([RFC 6749](GLOSSARY.md#rfc-6749) §4.1.2.1), `OTHER` for anything else (`OI-PRIV-13`).
 
 ### 4c.2 What is not done
 
 - **No screen, no caller.** Nothing in an app constructs `CloudAuth`. The Android (§4c.3), iOS (§4c.4) and desktop (§4c.5) launchers are written; the web launcher (§4c.6) opens the sign-in but cannot finish it, as is the provider-picker UI with its strings (`CLAUDE.md` §17).
 - **No client registration.** A Google, Microsoft and CloudKit client must be registered by the owner, with a redirect URI each platform can receive (a custom scheme or loopback address); store review and Google's verification for the `drive.appdata` scope are not examined.
-- **No run against a provider.** The fakes are written from the providers' pages. Not known: Microsoft's and Google's exact refusal codes beyond `invalid_grant`, `interaction_required`, `consent_required` and `login_required`; where in a CloudKit reply the rotated token arrives; what a consumer Microsoft account does with `scope` on refresh. The PKCE challenge is checked against RFC 7636 Appendix B.
+- **No run against a provider.** The fakes are written from the providers' pages. Not known: Microsoft's and Google's exact refusal codes beyond `invalid_grant`, `interaction_required`, `consent_required` and `login_required`; where in a CloudKit reply the rotated token arrives; what a consumer Microsoft account does with `scope` on refresh. The PKCE challenge is checked against [RFC 7636](GLOSSARY.md#rfc-7636) Appendix B.
 - **Oracle Cloud** has no sign-in here and no adapter.
 - Three constants have no derivation (UC-112, UC-113, UC-114).
 
 ### 4c.3 The Android launcher
 
-`ExternalBrowserLauncher` (`common/cloudauth`) is the logic that any host with "open the browser, get an address back from the system" shares: it opens the address through a function the host gives it, waits, and takes only an address that is the registered redirect (the same scheme, host and path, followed by nothing, `/`, `?` or `#`). The Android parts are thin: `AndroidBrowser.open` (an `ACTION_VIEW` intent for an `https` address, so the person's own browser and not a web view, RFC 8252), `NeurOneApplication.browserLauncher`, and `MainActivity`, which reports the intent that returns (`onCreate`, `onNewIntent`) and its own `onPause` and `onResume`. **The browser cannot say it was closed**, so an app that comes back to the front without an answer cancels the sign-in; this relies on Android delivering the redirect before `onResume`, and a pause that is not the browser (a system dialog) cancels it too.
+`ExternalBrowserLauncher` (`common/cloudauth`) is the logic that any host with "open the browser, get an address back from the system" shares: it opens the address through a function the host gives it, waits, and takes only an address that is the registered redirect (the same scheme, host and path, followed by nothing, `/`, `?` or `#`). The Android parts are thin: `AndroidBrowser.open` (an `ACTION_VIEW` intent for an `https` address, so the person's own browser and not a web view, [RFC 8252](GLOSSARY.md#rfc-8252)), `NeurOneApplication.browserLauncher`, and `MainActivity`, which reports the intent that returns (`onCreate`, `onNewIntent`) and its own `onPause` and `onResume`. **The browser cannot say it was closed**, so an app that comes back to the front without an answer cancels the sign-in; this relies on Android delivering the redirect before `onResume`, and a pause that is not the browser (a system dialog) cancels it too.
 
 The redirect scheme is a build input: `manifestPlaceholders["cloudAuthRedirectScheme"]`, from `-PcloudAuthRedirectScheme=` and defaulting to `life.neurone.app.oauth`. **A custom scheme can be claimed by another app, and any app or page can send an address to it**; nothing here trusts the answer for that reason. For Google, Microsoft and Dropbox `state` and the PKCE verifier decide it (§4c.1), and an address without this request's `state` is not taken, so it does not end the sign-in. **That is not true of CloudKit**, whose callback carries the token itself with no `state` and nothing to redeem (an earlier revision of this paragraph said `state` and the verifier decided every answer); CloudKit is therefore not offered on Android (§4c.17). Whether a provider accepts that scheme for an Android client is a registration question (Google's Android clients expect a scheme derived from the client ID; Microsoft's want the redirect registered in the portal): the scheme and the registrations have to agree, and neither exists yet. If a provider needs a different scheme from another, the manifest needs a second filter, which this change does not add.
 
@@ -451,24 +451,24 @@ Tested: the two `WebSessionRulesTests` on the JVM. **Not compiled and not run:**
 
 ### 4c.5 The desktop launcher
 
-`LoopbackAuthorizationLauncher` (`common/cloudauth`, JVM) is the loopback redirect of RFC 8252 section 7.3: the browser is sent to the provider and the provider sends it back to `http://127.0.0.1:<port>/...`, where a listener bound to `127.0.0.1` only is waiting for as long as the sign-in waits. The browser is opened after the listener is up. It answers only a `GET` for the redirect's path whose `Host` is the loopback address and port, so a page that points its own name at this address is refused (DNS rebinding); the browser's request for an icon and anything else gets an error and the wait carries on. A request for the redirect's path that does not carry the `state` `CloudAuth` sent gets an error too and the wait carries on: any page open in the person's browser can make it request that path, and before `OI-PRIV-13` the first such request ended the sign-in. The first request that is the answer is handed back whole (a code, or `error=access_denied`) for `CloudAuth` to decide. A request head over 8 KiB is refused (UC-114). Cancelling the wait closes the listener and every connection. What the browser is shown afterwards is the host's text (`donePage`), empty by default, because it is text the person reads (`CLAUDE.md` §17).
+`LoopbackAuthorizationLauncher` (`common/cloudauth`, JVM) is the loopback redirect of RFC 8252 section 7.3: the browser is sent to the provider and the provider sends it back to `http://127.0.0.1:<port>/...`, where a listener bound to `127.0.0.1` only is waiting for as long as the sign-in waits. The browser is opened after the listener is up. It answers only a `GET` for the redirect's path whose `Host` is the loopback address and port, so a page that points its own name at this address is refused ([DNS](GLOSSARY.md#dns) rebinding); the browser's request for an icon and anything else gets an error and the wait carries on. A request for the redirect's path that does not carry the `state` `CloudAuth` sent gets an error too and the wait carries on: any page open in the person's browser can make it request that path, and before `OI-PRIV-13` the first such request ended the sign-in. The first request that is the answer is handed back whole (a code, or `error=access_denied`) for `CloudAuth` to decide. A request head over 8 KiB is refused (UC-114). Cancelling the wait closes the listener and every connection. What the browser is shown afterwards is the host's text (`donePage`), empty by default, because it is text the person reads (`CLAUDE.md` §17).
 
 **The port is the one in the registered redirect**, so it must be free: a port in use fails the sign-in with a reason and nothing opens. A provider that accepts any loopback port would let a free one be chosen, but `CloudAuth` sends one redirect address in both the sign-in and the token request, and they have to agree; choosing a port per sign-in would need `CloudAuth` to take the address from the launcher. Not done. Google's desktop clients and Microsoft's public clients accept a loopback address; whether each accepts the chosen fixed port as registered is part of the registrations, which do not exist.
 
 `DesktopBrowser` (`:desktop`) opens the sign-in page with `open` (macOS), `rundll32 url.dll,FileProtocolHandler` (Windows) or `xdg-open` (Linux and the rest), as an argument list and never through a shell, for an `https` address only. `DesktopBrowser.launcher(donePage)` puts the two together; nothing calls it yet.
 
-Tested: seven tests of the listener on the JVM with real sockets on `127.0.0.1` (the answer and the page, the refused requests, the oversized request, a busy port, a browser that will not open, cancellation) and two of the commands. **Not run:** on macOS or Windows, with a real browser, or against a provider; a firewall that prompts for a listener is untested; `xdg-open` with no desktop (a server, a container) fails and is reported as the browser not opening. The `:desktop:test` run here skipped the Bluetooth JNI build, which needs system libraries this session lacks.
+Tested: seven tests of the listener on the JVM with real sockets on `127.0.0.1` (the answer and the page, the refused requests, the oversized request, a busy port, a browser that will not open, cancellation) and two of the commands. **Not run:** on macOS or Windows, with a real browser, or against a provider; a firewall that prompts for a listener is untested; `xdg-open` with no desktop (a server, a container) fails and is reported as the browser not opening. The `:desktop:test` run here skipped the [Bluetooth](GLOSSARY.md#bluetooth) [JNI](GLOSSARY.md#jni) build, which needs system libraries this session lacks.
 
 ### 4c.6 The web launcher
 
-`WebAuthorizationLauncher` (`:web`, `wasmJsMain`) opens the provider's page in a small window of the person's own browser (`window.open`). The provider sends that window back to `oauth-callback.html`, a page of the app's own origin with one script and a Content-Security-Policy of its own (`default-src 'none'; script-src 'self'`). The script posts its address to the app's page over a `BroadcastChannel`, takes the answer out of its history and closes the window; the wait ends when `ExternalBrowserLauncher` takes an address that is the registered redirect. A `BroadcastChannel` and not `window.opener`, because a provider's page may set `Cross-Origin-Opener-Policy`, which severs the opener, and the channel reaches only pages of the same origin. A redirect of the whole page is not possible: the web app keeps nothing in the browser (`REQ-SW03-18` (b)), so the sign-in's own state would be lost.
+`WebAuthorizationLauncher` (`:web`, `wasmJsMain`) opens the provider's page in a small window of the person's own browser (`window.open`). The provider sends that window back to `oauth-callback.html`, a page of the app's own origin with one script and a [Content-Security-Policy](GLOSSARY.md#csp) of its own (`default-src 'none'; script-src 'self'`). The script posts its address to the app's page over a `BroadcastChannel`, takes the answer out of its history and closes the window; the wait ends when `ExternalBrowserLauncher` takes an address that is the registered redirect. A `BroadcastChannel` and not `window.opener`, because a provider's page may set `Cross-Origin-Opener-Policy`, which severs the opener, and the channel reaches only pages of the same origin. A redirect of the whole page is not possible: the web app keeps nothing in the browser (`REQ-SW03-18` (b)), so the sign-in's own state would be lost.
 
 Limits of the launcher itself. A browser opens a window only for a script started by a click, for a few seconds afterwards: a sign-in must start from the person's tap, and CloudKit's, which asks the network first, may be refused (reported, not retried). A closed window is not noticed, because `window.closed` can read true at once after a provider sets that policy; the screen's `cancel()` or the coroutine's cancellation ends the wait. The window keeps its opener, because `noopener` makes `window.open` return null and a blocked window could not then be told. The registered redirect must be `<origin>/oauth-callback.html` of the page that asks.
 
 **A web sign-in cannot complete yet, for three reasons that are outside the launcher.**
 1. **The web app has no HTTP transport** (`PlatformServices.httpTransport` is null there), so `CloudAuth` and the adapters have nothing to send a request with.
 2. **The page's Content-Security-Policy is `connect-src 'self'`** (privacy review Finding 1), which refuses the providers' token and storage hosts. Widening it is a decision for that review, not a detail of this change; it was not touched.
-3. **Google.** The page read for this (Google's guide for client-side web applications) describes the *implicit* flow, which `CloudAuth` does not implement, and nothing read says a browser app may redeem an authorization code with PKCE and no client secret. Treat Google on the web as unresolved. **Microsoft** documents the route (a redirect address registered with the `spa` type makes the token endpoint answer cross-origin requests, and it refuses a client secret from a browser), so Microsoft is the provider the web could serve first. CORS on the storage endpoints (Graph, Azure Blob, S3, Drive, GCS, CloudKit) was not examined.
+3. **Google.** The page read for this (Google's guide for client-side web applications) describes the *implicit* flow, which `CloudAuth` does not implement, and nothing read says a browser app may redeem an authorization code with PKCE and no client secret. Treat Google on the web as unresolved. **Microsoft** documents the route (a redirect address registered with the `spa` type makes the token endpoint answer cross-origin requests, and it refuses a client secret from a browser), so Microsoft is the provider the web could serve first. [CORS](GLOSSARY.md#cors) on the storage endpoints (Graph, Azure Blob, S3, Drive, GCS, CloudKit) was not examined.
 
 Credentials on the web would be held in memory only, as everything else is (the page's `KeyValueStore` is not persisted), so a reload signs the person out.
 
@@ -478,7 +478,7 @@ Checked: `:web:compileKotlinWasmJs` builds it. The callback page and the channel
 
 **What is wired.** `PlatformServices.authorizationLauncher` is a new member (null by default). Android supplies `NeurOneApplication.browserLauncher`, iOS `IosAuthorizationLauncher`, the computer `DesktopBrowser.launcher()` and the browser `WebAuthorizationLauncher`. `AppServices.cloudAuth` is a `CloudAuth` over the host's `httpTransport` and launcher, with the `CredentialStore` the app's protected storage allows, where `np.cloud.accounts` is a sealed key (`SWR-MG-16`) and a per-install one (`SWR-MG-01`); it is **null** on a host without a transport or a launcher, and on a run with nowhere protected to keep the credentials (below). **The browser therefore has none**, because it has no transport (§4c.6). A test (`CloudAuthWiringTest`) checks that the credentials are not readable in the host's raw store.
 
-**Where the credentials may be kept, by storage state (`SWR-MG-19` (l), `OI-PRIV-14`, 2026-11-18).** Before this, `CredentialStore` took any `KeyValueStore`, and a comment said it must be the protected one. On a run in the `UNSEALED` state that store is the host's own, so refresh tokens, the AWS secret, the WebDAV password and an Azure signature would have been plain on disk. **Which hosts can run `UNSEALED` with a sign-in wired:** the computer, when `DesktopSecretKeyStore.create()` finds no working credential tool (a Linux session with no Secret Service or no `secret-tool`, for example); Android and iOS, on a first launch where the platform keystore cannot be asked and nothing is sealed yet; and any host whose build lacks the core binding that lists the sealed keys. The browser is also `UNSEALED` but has no transport, so it never had a sign-in. No registration exists, so no shipped build has signed anyone in, and no plain vault is known to exist.
+**Where the credentials may be kept, by storage state (`SWR-MG-19` (l), `OI-PRIV-14`, 2026-11-18).** Before this, `CredentialStore` took any `KeyValueStore`, and a comment said it must be the protected one. On a run in the `UNSEALED` state that store is the host's own, so refresh tokens, the AWS secret, the [WebDAV](GLOSSARY.md#webdav) password and an Azure signature would have been plain on disk. **Which hosts can run `UNSEALED` with a sign-in wired:** the computer, when `DesktopSecretKeyStore.create()` finds no working credential tool (a Linux session with no Secret Service or no `secret-tool`, for example); Android and iOS, on a first launch where the platform keystore cannot be asked and nothing is sealed yet; and any host whose build lacks the core binding that lists the sealed keys. The browser is also `UNSEALED` but has no transport, so it never had a sign-in. No registration exists, so no shipped build has signed anyone in, and no plain vault is known to exist.
 
 | Storage state | The vault | What the person sees |
 |---|---|---|
@@ -512,7 +512,7 @@ On the last row a credential document found in the clear in the host's store is 
 
 **What a cloud place is.** `CloudStores.storeFor` gives the account's adapter from `:cloudstore`; the credential is `CloudAuth`'s lazy one, so every call asks for a token and gets a fresh one, and a store built when a screen opened is good an hour later. A refused sign-in comes back as a 401, which the flow reports as "route unavailable".
 
-**It carries a backup and nothing else.** `CloudStores.routeFor` promises **no exclusive create** for every service: a migration relies on one (`SWR-MG-07`) and none has been checked against a real account (`SWR-MG-11` (contract) has no test), so the core withholds a cloud place from a migration and the screen says the place keeps the health-data backup only. Google Drive could not promise one in any case. The recordings in the UHDR folder are **not** sent: every object crosses the store's calls whole, in memory, as hex, which is wrong for a recording (Gap 1, §2.2), so `MigrationPlace.carriesRecordings` is false for a cloud place and the backup and the restore both skip them.
+**It carries a backup and nothing else.** `CloudStores.routeFor` promises **no exclusive create** for every service: a migration relies on one (`SWR-MG-07`) and none has been checked against a real account (`SWR-MG-11` (contract) has no test), so the core withholds a cloud place from a migration and the screen says the place keeps the health-data backup only. Google Drive could not promise one in any case. The recordings in the [UHDR](GLOSSARY.md#uhdr) folder are **not** sent: every object crosses the store's calls whole, in memory, as hex, which is wrong for a recording (Gap 1, §2.2), so `MigrationPlace.carriesRecordings` is false for a cloud place and the backup and the restore both skip them.
 
 **Choice and sign-in.** Signing out of the chosen account returns the backup to this device and drops the choice. A sign-in the provider ended does **not**: the place stays cloud, its calls fail with the sign-in status, and the row says to sign in again under Settings. Falling back to this device without a word would keep a backup where the person did not choose. An account whose sign-in was ended cannot be newly chosen.
 
@@ -522,9 +522,9 @@ On the last row a credential document found in the clear in the host's store is 
 
 ### 4c.10 Bucket and container backup places
 
-**What is added.** Amazon S3, Google Cloud Storage and Azure Blob are chosen on the same row as the others (§4c.9). Choosing one opens a form: S3 asks for a bucket and a region, Google Cloud Storage for a bucket, Azure for a storage account and a container. Nothing is chosen until Save, and Save is enabled only when every field has text. `CloudBackupModel.choose(accountId, values)` returns false, and changes nothing, for an account that is gone, one whose sign-in was ended, or a name `CloudStores.target` refuses.
+**What is added.** Amazon S3, Google Cloud Storage and Azure Blob are chosen on the same row as the others (§4c.9). Choosing one opens a form: S3 asks for a bucket and a region, Google Cloud Storage for a bucket, Azure for a container (the sign-in names its storage account, §4c.20; an access signature's place asks for both, §4c.14). Nothing is chosen until Save, and Save is enabled only when every field has text. `CloudBackupModel.choose(accountId, values)` returns false, and changes nothing, for an account that is gone, one whose sign-in was ended, or a name `CloudStores.target` refuses.
 
-**Why the names are checked.** A storage account becomes part of a host name (`<account>.blob.core.windows.net`), an S3 bucket usually does too, and a bucket or container goes into a path. A name with a dot, a slash, a question mark or an at-sign would change where a signed request goes. `TargetField` holds one pattern per kind (S3 bucket 3 to 63 of lowercase letters, digits, dots and hyphens; Google bucket up to 222 with underscores; S3 region such as `eu-west-2`; Azure account 3 to 24 lowercase letters and digits; Azure container 3 to 63 of lowercase letters, digits and single hyphens), and `storeFor` re-checks them, so a target built by hand is refused too. The patterns are this code's reading of the providers' rules, **not re-read against their pages**; the provider refuses a name that matches and does not exist.
+**Why the names are checked.** A storage account becomes part of a host name (`<account>.blob.core.windows.net`), an S3 bucket usually does too, and a bucket or container goes into a path. A name with a dot, a slash, a question mark or an at-sign would change where a signed request goes. `TargetField` holds one pattern per kind (S3 bucket 3 to 63 of lowercase letters, digits, dots and hyphens; Google bucket up to 222 with underscores; S3 region such as `eu-west-2`; Azure account 3 to 24 lowercase letters and digits; Azure container 3 to 63 of lowercase letters, digits and single hyphens), and `storeFor` re-checks them, so a target built by hand is refused too. The patterns are this code's reading of the providers' rules, **not re-read against their pages**, except the Azure storage account's, which Microsoft's *Storage account overview* confirms (3 to 24 characters, numbers and lowercase letters only; read 2026-12-11, §4c.20); the provider refuses a name that matches and does not exist.
 
 **What is built.** `GcsObjectStore`, `AzureBlobObjectStore` and `S3ObjectStore` for the named place, with the account's lazy token (or its AWS keys, signed by the Rust core through `NppsAwsSigV4`, the time from the host clock). A dotted S3 bucket is addressed by path because its name does not match the virtual-hosted TLS name. The name is kept as a JSON object of field to value under `np.backup.cloud-target`, per install, never moved in a migration, sealed with the other keys. If it is lost or unreadable the choice is dropped and the backup returns to this device.
 
@@ -534,7 +534,7 @@ On the last row a credential document found in the clear in the host's store is 
 
 **Tests.** `CloudStoresTests` (6): the fields and the names refused, each store going to the named bucket or container with the right credential and the S3 signature, a dotted bucket, a store refused without a valid target. `CloudBackupTest` (7): the choice made only with a valid name and remembered, a lost name dropping the choice, the S3 place. `CloudBackupRowTest` (4): the form, Save disabled until typed, a refused name shown, a valid one chosen. One test found a real defect while writing it: the name was read before its decoder was initialised, so a remembered name always came back empty.
 
-**Not done.** No adapter has run against a real account. Only S3 can be signed in to today, because no OAuth provider is registered. The patterns are not checked against the providers. Amazon's China regions use another host and are not supported. S3-compatible stores (another endpoint) are not offered. Nothing ran on a device.
+**Not done.** No adapter has run against a real account. Only S3 can be signed in to today, because no OAuth provider is registered. The patterns, except the Azure storage account's, are not checked against the providers. Amazon's China regions use another host and are not supported. S3-compatible stores (another endpoint) are not offered. Nothing ran on a device.
 
 ### 4c.11 Dropbox
 
@@ -556,11 +556,11 @@ On the last row a credential document found in the clear in the host's store is 
 
 **What is added.** `WebDavObjectStore` in `:cloudstore` (files in a folder `neurone-backup` under a collection the person gives), `AccountFamily.WEBDAV` and `CloudService.WEBDAV`, `CloudAuth.addWebDavLogin` and `webDavLogin`, `WebDavAddress`, a WebDAV login form on the cloud accounts screen and a button on the backup row. It is a backup place like Google Drive (§4c.9): nothing to type when it is chosen, no exclusive create promised, no recordings. There is no provider to register: the login is typed, as Amazon keys are, so **it can complete today**.
 
-**Read, not recalled.** The standards were read on 2026-10-28 (Dropbox's API definition was read the same day, §4c.11, after a first version written from memory): RFC 4918 (WebDAV; `PROPFIND` needs a `Depth` header and answers 207; `PUT` into a missing collection is 409; `MKCOL` is 201, or 405 on a mapped URL, or 409 for a missing parent; a deleted resource is then 404), RFC 7231 §4.3.4 (a `PUT` that creates answers 201, one that replaces 200 or 204), RFC 7232 §3.2 and §5 (`If-None-Match: *` makes the request conditional on there being no current representation and a false condition means the method is not performed, answered 412), RFC 4331 (`DAV:quota-available-bytes`, which a server may omit) and RFC 7617 (Basic credentials: UTF-8, no colon in the user name, no control character; its own example is a test).
+**Read, not recalled.** The standards were read on 2026-10-28 (Dropbox's API definition was read the same day, §4c.11, after a first version written from memory): [RFC 4918](GLOSSARY.md#rfc-4918) (WebDAV; `PROPFIND` needs a `Depth` header and answers 207; `PUT` into a missing collection is 409; `MKCOL` is 201, or 405 on a mapped URL, or 409 for a missing parent; a deleted resource is then 404), [RFC 7231](GLOSSARY.md#rfc-7231) §4.3.4 (a `PUT` that creates answers 201, one that replaces 200 or 204), [RFC 7232](GLOSSARY.md#rfc-7232) §3.2 and §5 (`If-None-Match: *` makes the request conditional on there being no current representation and a false condition means the method is not performed, answered 412), [RFC 4331](GLOSSARY.md#rfc-4331) (`DAV:quota-available-bytes`, which a server may omit) and [RFC 7617](GLOSSARY.md#rfc-7617) (Basic credentials: UTF-8, no colon in the user name, no control character; its own example is a test).
 
 **Create-if-absent.** `PUT` with `If-None-Match: *`: 201 is created, 412 is exists. **A 200 or 204 means the server replaced a file despite the condition**, which may have destroyed another writer\'s claim, so the store throws instead of answering. Whether a server evaluates the condition atomically against concurrent writers is not something the standards say.
 
-**The address.** The password goes with every call, so the address must be `https`. `WebDavAddress.parse` refuses anything that could send a request somewhere other than the address typed (a user name in the address, a query or fragment, an IPv6 literal, a `.` or `..` segment also written percent-encoded, an encoded slash, a malformed `%`). The character sets are the author\'s (UC-117). A self-signed certificate fails the connection: the transport verifies certificates and there is no way to trust one.
+**The address.** The password goes with every call, so the address must be `https`. `WebDavAddress.parse` refuses anything that could send a request somewhere other than the address typed (a user name in the address, a query or fragment, an [IPv6](GLOSSARY.md#ip-address) literal, a `.` or `..` segment also written percent-encoded, an encoded slash, a malformed `%`). The character sets are the author\'s (UC-117). A self-signed certificate fails the connection: the transport verifies certificates and there is no way to trust one.
 
 **Reading the answer.** A small tolerant reader of the 207 reply (`DavXml`) matches `response`, `href`, `collection` and `quota-available-bytes` whatever namespace prefix the server uses, expands only the five predefined entities and numeric references, and never builds a document or looks at a DOCTYPE or an external entity.
 
@@ -589,7 +589,7 @@ Each platform is its own build with its own values, because the providers regist
 **Which redirect each platform can receive** (`RedirectRules`, SWR-MG-25):
 
 - **A computer** receives `http://127.0.0.1:<port>`, the port being free when the person signs in. Google: create a **Desktop app** client (its page: "Set the application type to Desktop app"). Microsoft (redirect page, read): `http` is supported only for localhost; the port is ignored when matching a localhost address, so do not register two that differ only by port; `127.0.0.1` is preferred to `localhost`, and the portal's text box will not take an `http` loopback address, so it is added in the application manifest's `replyUrlsWithType`. Dropbox: register the address in the app's settings (**not read**).
-- **Android** receives a custom scheme (`cloudAuthRedirectScheme`, default `life.neurone.app.oauth`) or an `https` App Link (`cloudAuthRedirectHost`, `cloudAuthRedirectPath`, default host `oauth.invalid`, which RFC 6761 reserves so it never resolves). **Google needs the App Link**: its installed-app page says "Custom URI schemes are no longer supported on Android and Chrome apps". An App Link needs a domain the owner controls and a `/.well-known/assetlinks.json` on it naming this app and its signing certificate, which Android checks before it hands the link over (Android's documentation, **not read here**). One `pathPrefix` serves all three providers, so register `https://<host><path>/google`, `.../microsoft` and `.../dropbox` if that suits. The build fails when a registered redirect begins with neither the scheme nor the App Link, with a message that says so.
+- **Android** receives a custom scheme (`cloudAuthRedirectScheme`, default `life.neurone.app.oauth`) or an `https` App Link (`cloudAuthRedirectHost`, `cloudAuthRedirectPath`, default host `oauth.invalid`, which [RFC 6761](GLOSSARY.md#rfc-6761) reserves so it never resolves). **Google needs the App Link**: its installed-app page says "Custom URI schemes are no longer supported on Android and Chrome apps". An App Link needs a domain the owner controls and a `/.well-known/assetlinks.json` on it naming this app and its signing certificate, which Android checks before it hands the link over (Android's documentation, **not read here**). One `pathPrefix` serves all three providers, so register `https://<host><path>/google`, `.../microsoft` and `.../dropbox` if that suits. The build fails when a registered redirect begins with neither the scheme nor the App Link, with a message that says so.
 - **iOS** receives a custom scheme only (`ASWebAuthenticationSession` here watches a scheme; `https` is refused). Nothing is added to `Info.plist`. Google's iOS client type uses the reverse client ID (`com.googleusercontent.apps.<id>:/...`), but the installed-app page also says custom schemes are no longer supported, so **whether Google accepts it for this flow is unconfirmed**. For Microsoft, its page says iOS apps that implement the OAuth protocols directly use the **Mobile and desktop applications** platform; whether it accepts a custom scheme there is **not stated on the page read** (it lists only `https` and loopback `http` as supported schemes).
 - **The web** has no HTTP transport, so no sign-in (§4c.6).
 
@@ -672,7 +672,7 @@ Whether Microsoft and Dropbox take one registration for all three builds or need
 - **A server property.** wsgidav does not arbitrate racing `If-None-Match: *` creates: two of 24 won. This is a server, not the adapter, and it is what the WebDAV route's "no exclusive create promised" (§4c.12) is for; the live class sets `arbitratesRacingCreates = false` and checks only that some create won and the stored bytes are one writer's whole.
 - **What passed.** Against Azurite, all seven tests with the SAS (including exactly one of 24 racing creates winning, a create over an existing blob refused, listing and delete); the same run with a changed signature fails, so the test does reach the server. Against moto, all seven, including the conditional create and the race.
 
-**What it does not show.** These are emulators and open-source servers, not Azure, Amazon or a Nextcloud. Azurite and moto do not stand for the real services' limits, latency, consistency or error bodies. **moto does not check the request signature by default**, so the S3 run shows the requests, paging and conditional create work, not that Amazon's signature check accepts ours (the signer is checked against Amazon's published examples, `sigv4.rs`). The Entra-token path of the Azure adapter and Google Cloud Storage's `x-goog-if-generation-match` condition (§4c.15) were not run, because no local server stands in for them. A MinIO binary was not used. Nothing ran on a device.
+**What it does not show.** These are emulators and open-source servers, not Azure, Amazon or a Nextcloud. Azurite and moto do not stand for the real services' limits, latency, consistency or error bodies. **moto does not check the request signature by default**, so the S3 run shows the requests, paging and conditional create work, not that Amazon's signature check accepts ours (the signer is checked against Amazon's published examples, `sigv4.rs`). The Entra-token path of the Azure adapter and Google Cloud Storage's `x-goog-if-generation-match` condition (§4c.15) were not run, because no local server stands in for them. A [MinIO](GLOSSARY.md#minio) binary was not used. Nothing ran on a device.
 
 **To repeat it.** Start the server, set the variables, and run `./gradlew :cloudstore:cleanJvmTest :cloudstore:jvmTest --tests '*Live*'` (and `:cloudauth:jvmTest --tests '*LiveS3*'`). Gradle does not treat an environment variable as an input, so clean the test task first or a cached result is reused.
 
@@ -724,7 +724,7 @@ the person to choose a short expiry and that the signature cannot be cancelled f
 
 - No provider was contacted, so every "refused" above is this code's refusal of a stand-in's reply.
 - `se` is read in the forms Microsoft's "Formatting DateTime values" page lists (a date alone, or a date and time with or without seconds, with `Z`, an offset or nothing); anything else is refused, not misread.
-- `OkHttpTransportTest` was written with no Android SDK in the session and not run then; **it ran on 2026-11-19** (CI job "Gradle unit tests (:core + :app)", `:app:testDebugUnitTest`, passed on the head of #891). The iOS transport (`IosHttpTransport`) has no test of the contract line: it answers a malformed address with no answer and writes no log, by reading. The web app has no transport.
+- `OkHttpTransportTest` was written with no Android SDK in the session and not run then; **it ran on 2026-11-19** (CI job "Gradle unit tests (:core + :app)", `:app:testDebugUnitTest`, passed on the head of #891). The iOS transport (`IosHttpTransport`) has no test of the contract line: it answers a malformed address with no answer and writes no log, by reading. **Since §4c.19 (2026-12-11) it has one** (`IosHttpTransportTest`). The web app has no transport.
 - The transport check sees the console and `java.util.logging`. It cannot see another logging library or a file.
 - An erase in a **locked** run works on the raw store and cannot read the credentials, so it revokes nothing and has nothing to tell the person.
 - Google's wording suggests that revoking one grant ends the others of the same Google account and project (a person signed in to both Google Drive and Google Cloud Storage). That account would then ask for sign-in again. Not tested against Google.
@@ -732,6 +732,140 @@ the person to choose a short expiry and that the signature cannot be cancelled f
 - Three new strings and two reworded ones are English in all eleven locales until translated.
 
 **Tests.** `:cloudauth`: `AzureSasAuthTests` (2 new, 1 rewritten), `CloudRevocationTests` (8), `PlainHttpTransportTests` (1). `:cloudstore`: `ServerUrlTests` (6), `LiveEndpointsTests` (2), `LiveJdkTransportTests` (1), one in `DropboxObjectStoreTests`. `:desktop` and `:app`: one each in the transport tests. `:shared`: two in `CloudAccountsModelTest`, one in `EraseDeviceTest`.
+
+### 4c.19 The rest of `OI-PRIV-15`: findings L1 to L5 and the iOS transport (2026-12-11)
+
+`NP-PRIV-ANALYSIS-007` (2026-11-21) added five findings, L1 to L5, to `OI-PRIV-15` as its points (vi) to (x), and point (ii) asked for a
+test of the iOS transport. Each finding was checked against the code first, and all five were as reported. `SWR-MG-30` gains parts (h) and
+(i), its parts (c) and (d) say more, and `SWR-MG-25` (a) and `SWR-MG-19` (h) now name `127.0.0.1` only. **No provider was contacted:** the
+tests run against stand-ins, and the pages below were read on 2026-12-10.
+
+| # | Finding, as verified in the code | What the page says (read 2026-12-10) | What changed |
+|---|---|---|---|
+| (vi) L1 | `OneDriveObjectStore.freeSpace` fetched `/me/drive` with no `$select`, and the reply carries the drive's `owner` (a display name and an id). **Confirmed.** | Graph *Get drive* (2026-05-06): "These methods support the `$select` query parameter to shape the response"; its sample reply holds `id`, `driveType`, `owner` and `quota`. The *drive* resource (2026-04-18): `owner` is "The user account that owns the drive". | The call asks for `$select=quota` only. The stand-in answers a request with no `$select` with the whole resource, owner included, and the test fails if one is made. |
+| (vii) L2 | Google Cloud Storage asks for `devstorage.read_write` and Azure for `https://storage.azure.com/user_impersonation`, and neither the document nor the screen said how far they reach. **Confirmed.** | Google's Cloud Storage OAuth scopes page (undated): the read-write scope "Allows access to read and change data", and every scope listed is for the account, none for one bucket. Microsoft's *Authorize access to blobs using Microsoft Entra ID* (2026-05-09): what a signed-in person reaches is decided by their Azure roles, assigned anywhere from one container up to a management group. | Stated in §4c.1 and on the two cards, before the person signs in and while they are signed in: the sign-in reaches every bucket in every project the Google account can reach (an employer's included), or every storage account the work or school account can reach. Each card names the route that reaches one only: an HMAC key of a service account that can reach one bucket, typed in as Amazon S3 keys with the endpoint `storage.googleapis.com` (§4c.15), or a container's access signature (§4c.14). Two new strings, English in all eleven locales until translated. |
+| (viii) L3 | `signOut` and `signOutAll` deleted the credential and then asked the provider once, so a revocation that got no answer was never asked again and the grant stayed live. **Confirmed.** | Google's installed-app page: a revocation answers 200, and "Revocation removes all OAuth 2.0 scopes previously granted to a project". Dropbox `auth.stone`: `token/revoke` is authorized by the access token it ends. [RFC 9110](GLOSSARY.md#rfc-9110) §15.5.9 (408) and [RFC 6585](GLOSSARY.md#rfc-6585) §4 (429) are answers that say to try again. | A **pending revocation**, described below. |
+| (ix) L4 | `JdkHttpTransport` defaulted to `httpsOnly = false` and sent `http`; `CloudKitConfig.baseUrl` was never checked, and the CloudKit calls carry `ckAPIToken` in their query; `webDavLogin` used the stored address without checking it again. **Confirmed.** | Not a provider question (`CLAUDE.md` §23). | `JdkHttpTransport` sends `https` only and has no switch; the shared contract check runs against an internal variant that also reaches a literal loopback address (`127.x.y.z`, `::1`), never a name, for tests only (`SWR-MG-30` (f)). A CloudKit container whose address is not `https://` and a host reads as not set up and sends nothing, and the build fails when its configuration names one. `webDavLogin` runs `WebDavAddress.parse` again at every call; a stored address that fails reads as needing sign-in, and the failure names neither the address nor the password. |
+| (x) L5 | A `localhost` redirect was accepted by `RedirectRules` and by the listener, which binds the IPv4 loopback address only. **Confirmed.** | RFC 8252 §7.3 writes loopback redirects with the IP literal (`http://127.0.0.1:{port}/{path}`); §8.3: "the use of localhost is NOT RECOMMENDED". | Only `http://127.0.0.1:<port>` is a computer's redirect: `localhost`, `[::1]` and every other `127.x` address are refused, and so is a request whose `Host` is not `127.0.0.1:<port>`. The build's check of the Google desktop registration takes the same address only. |
+| (ii) | `IosHttpTransport` had no test of the contract line (`SWR-MG-30` (e)). | Not a provider question. | `IosHttpTransportTest` (`iosTest`; `kotlin-ios-ci` runs it on a simulator, and it passed on an iOS 27.2 simulator here on 2026-12-11): an address `NSURL` refuses, a scheme the session has no protocol for, and a loopback port nothing listens on (over `https` and over `http`) are each no answer and no exception, and nothing written to the standard output or error holds the address or the header that carried a marker. |
+
+**The pending revocation** (`SWR-MG-30` (d)). It holds what a revocation needs and nothing else: for Google the refresh token, or the
+access token and its expiry when there is no refresh token; for Dropbox all three, because its revoke call is authorized by an access
+token, refreshed when the kept one has expired. Microsoft and Apple have no revoke call used here, and typed keys (Amazon, WebDAV, an
+Azure signature) have nothing at a provider to end, so they keep none.
+
+- **Sealed, and never lost between two saves.** It is a list in the same document as the credentials (`np.cloud.accounts`), written in the
+  same save that removes the account or replaces its tokens, so no crash can leave the account gone and the grant unrecorded. Every other
+  save of the document keeps it.
+- **Asked again** after a sign-out's own attempt, before any OAuth sign-in opens the browser, at every launch, at the unlock on an install
+  with the [presence gate](GLOSSARY.md#presence-gate) on (a locked launch cannot read the sealed document, so it sends nothing), and when the accounts screen opens.
+  The triggers are events, not a clock: no retry interval and no attempt limit is set, because neither would have a derivation (§19).
+- **Dropped** on 200, or on a refusal: any 4xx but 408 and 429, which says the token is already dead. **Kept** on no answer, 408, 429, a
+  5xx, or any other status. Dropbox's refresh refused is a refusal; a refresh that got no answer keeps the record.
+- **A Google record waits while a Google grant is live.** Google's revocation "removes all OAuth 2.0 scopes previously granted to a
+  project", so asking about an old Google Drive grant could end the person's current Google Cloud Storage grant, or the new grant that
+  replaced it. It goes with the next Google sign-out, or once no live Google grant is held. A Dropbox record never waits.
+- **An erase asks once about every pending record and keeps none,** whatever the answers (`SWR-MG-17`: an erase leaves nothing the app
+  kept). The person is told, as before, when access may remain.
+- **One pass at a time.** A sign-out, a replacing sign-in, an erase and a retry take the same lock, so no record is asked about twice at
+  once, and an unreadable store sends nothing and is not replaced.
+
+**Register (§19): no new constant, so no row.** The statuses are the RFCs'; the 15-second connect timeout of the computer's transport was
+there before and is unchanged.
+
+**What a pass does not show, and what is left** (`OI-PRIV-15`):
+
+- No provider was contacted, so every answer above is a stand-in's.
+- The Google wait rule rests on Google's wording; whether a revocation of one Google grant ends another of the same account is still not
+  tested against Google (`OI-PRIV-15` (iv)).
+- On a run that holds the credentials in memory (`LOCKED`, §4c.1), a pending revocation made during the run goes when the app closes.
+- Microsoft's page also names each storage account's own resource (`https://<account-name>.blob.core.windows.net`) besides
+  `https://storage.azure.com/`. This was left as a question for the principal, who chose on 2026-12-11 to pursue it: the Azure sign-in now
+  asks for one storage account (§4c.20).
+- Apple's App Transport Security pages are drawn by a script and could not be read, so whether iOS refuses plain `http` to an IP literal
+  by default is not established, and Android's refusal from target API 28 is the platform's rule. The principal asked on 2026-12-11 for a
+  check of their own: `IosHttpTransport` and `OkHttpTransport` now send `https` only whatever their system allows (§4c.20).
+- The iOS check sees the standard output and error, not the system's unified log.
+- Two new strings are English in all eleven locales until translated.
+
+**Tests.** `:cloudauth`: `PendingRevocationTests` (10), `PlainHttpBelowTheAdaptersTests` (2), one new in `RedirectRulesTests`, and three
+changed in `LoopbackAuthorizationLauncherTests`, one of which now sends an over-long request of exactly the listener's limit (a longer one
+left bytes unread, and the reset that closing then sends could drop the 431 before it was read, on macOS). `:cloudstore`: one in
+`OneDriveObjectStoreTests`. `:desktop`: `JdkHttpTransportHttpsOnlyTest` (2). `:shared`: `PendingRevocationWiringTest` (2), one in
+`CloudAccountsModelTest`, two in `CloudAccountsScreenTest`, and `IosHttpTransportTest` (1, iOS simulator).
+
+### 4c.20 Azure Blob for one storage account, and `https` only in every app transport (`OI-PRIV-15` (vii), (ix); 2026-12-11)
+
+The [pull request](GLOSSARY.md#pull-request) for §4c.19 asked the principal two questions, and the principal answered both on 2026-12-11: pursue the narrower
+Azure sign-in, and give the iOS and Android transports their own `https`-only check. `SWR-MG-30` gains part (j), and its parts (h) and (i)
+change. **No provider was contacted**, and the pages below were read on 2026-12-11 (the date beside each is the page's own).
+
+**What Microsoft's pages say about one storage account.**
+
+| Page | What it says | What it decides here |
+|---|---|---|
+| [Authorize access to blobs using Microsoft Entra ID](https://learn.microsoft.com/en-us/azure/storage/blobs/authorize-access-azure-active-directory) (2026-05-09) | A token may be asked for one of two resources. `https://<account-name>.blob.core.windows.net` gives a token "for authorizing requests to the specified account and service only". `https://storage.azure.com/` gives one for any storage account. | The sign-in asks for the first. |
+| [BlobAudience](https://learn.microsoft.com/en-us/dotnet/api/azure.storage.blobs.models.blobaudience) (2026-11-23) | Microsoft's own client library has the same two audiences: the default, `https://storage.azure.com`, for any storage account, and an account audience for one account and service only. | The two resources are the ones Microsoft's own library uses. |
+| [Scopes and permissions](https://learn.microsoft.com/en-us/entra/identity-platform/scopes-oidc) (2026-12-05) | A scope is the resource's identifier with the permission appended to it. A `/.default` scope cannot be combined with named permissions in one request. | The scope is `https://<account>.blob.core.windows.net/user_impersonation`, with `offline_access` beside it as before. |
+| [Storage account overview](https://learn.microsoft.com/en-us/azure/storage/common/storage-account-overview) (2026-10-16) | A name is 3 to 24 characters, numbers and lowercase letters only; the Blob endpoint is `https://<storage-account>.blob.core.windows.net`. | The existing pattern (`TargetField.STORAGE_ACCOUNT`) is now read on the page. |
+| [Refresh tokens](https://learn.microsoft.com/en-us/entra/identity-platform/refresh-tokens) (2026-12-10) | A refresh token is bound to the user and the client, and is not tied to a resource; it can get access tokens for any resource the client is permitted. | **The narrowing covers the access tokens, not the refresh token** (below). |
+
+**What is built.**
+
+- **The person names the storage account before the browser opens.** The Azure card's Sign in opens a field for it, and its own Sign in
+  is enabled only for a name of Microsoft's form. A name is never changed to fit: one in capitals is refused, not lowered. `CloudAuth.signIn`
+  checks the name again and refuses anything else, and a name given for any other service, before it opens anything or sends anything.
+- **The sign-in, its token exchange and every refresh ask for that account only**
+  (`CloudAuth.azureScope`): `https://<account>.blob.core.windows.net/user_impersonation offline_access`. Nothing asks for
+  `https://storage.azure.com/` any more.
+- **The name is kept with the account,** sealed in `np.cloud.accounts` like the rest (`perInstall`, never moved in a migration), and shown on
+  the card. Signing in again starts from it, and the person may give another.
+- **The backup place asks for the container only,** and the store goes to the sign-in's account whatever a kept place names. A place kept
+  from before also names a storage account; that name is not read.
+- **A sign-in kept from before names no account, and is never used.** It reads as needing sign-in, and its token is neither sent nor
+  refreshed. The backup row says the account must be signed in again, and signing in again asks for the name. So does a stored name that
+  is not one. Microsoft has no revoke call used here, so, as for any Microsoft sign-in replaced, the person is told the earlier one may still
+  work (`SWR-MG-30` (d)).
+
+**What is not established.**
+
+- **The scope string has not been tried against Azure.** No page read shows `https://<account>.blob.core.windows.net/user_impersonation`.
+  It is the documented scope format applied to the documented resource. Whether Microsoft Entra issues a token for it to this public client,
+  and what the consent page shows, is known only when a sign-in runs against a real tenant. If Entra refuses it, nothing is kept: a refusal
+  sent back to the app reads as a sign-in that did not finish, and an error Entra shows on its own page ends when the person closes it,
+  which the app treats as any closed sign-in, saying nothing. **It never falls back to the scope that reaches every storage account.**
+- **No page read says Azure Storage refuses a token issued for another account.** That is what holds the narrowing in place. It is the
+  documented meaning of "the specified account and service only", not something measured.
+- **The refresh token is not narrowed.** It is bound to the person and the app, not to a resource, so the one kept could get a token for any
+  storage account the person can reach. The app asks for no other, and the refresh token stays sealed at rest (`SWR-MG-16`). Anyone who took
+  it from the vault would not be limited to one account.
+- **Within the account, every container the person's roles allow.** One container only is still an access signature (§4c.14), which is
+  why the card still names that route.
+
+**`https` only in the iOS and Android transports.** `OkHttpTransport` (Android) and `IosHttpTransport` (iOS) now refuse any scheme but
+`https`, as `JdkHttpTransport` does (§4c.19 (ix)). The refusal comes before they connect or look up a name, so a refused request is
+null and nothing is sent. What the system would allow no longer decides it: not Android's cleartext refusal from target API 28, which a
+network security configuration can change, and not App Transport Security, which an `Info.plist` key can.
+
+- Android's transport has the same internal test variant as the computer's: plain `http` to a loopback literal only. The test for "is it a
+  loopback literal" is now one function in `common/cloudstore` (`isLoopbackLiteral`), used by both transports. It is stricter than the
+  computer's former copy: it also refuses `127.1`, `127.0.0.01` and other spellings some parsers read as a loopback address and others as a
+  name to look up. iOS has no variant; its contract check needs no plain listener.
+- Both JVM transports run one set of checks, `HttpsOnlyChecks` (`common/cloudstore` tests, beside `HttpTransportChecks`). A plain listener on
+  127.0.0.1 counts what reaches it, so a refusal is shown by nothing arriving. The iOS test uses a socket listener on 127.0.0.1. Its
+  control, the same request over `https`, does connect, so a plain request that had been sent would have been seen.
+- **Each test fails without its check.** With the check taken out for one run on 2026-12-11, the Android test's plain requests were
+  answered. On an iOS 27.2 simulator all three plain requests reached the listener (`http://127.0.0.1`, the same in capitals, and
+  `http://localhost`). Nothing else in the test process refused them. That process is not the app and has none of its App Transport
+  Security settings, so this shows the test can fail. It does not show what App Transport Security does for the app.
+
+**Register (§19): no new constant, so no row.** The storage account rule is Microsoft's, cited above, and the scope's format is
+Microsoft's.
+
+**Tests.** `:cloudauth`: `AzureOneAccountSignInTests` (5), with one test in `CloudAuthTests` and two in `CloudStoresTests` changed for the
+named account and the container-only place. `:cloudstore`: `LoopbackLiteralTests` (1). `:desktop`: `JdkHttpTransportHttpsOnlyTest` (2, now the shared checks).
+`:app`: `OkHttpTransportHttpsOnlyTest` (2). `:shared`: one new test each in `CloudAccountsModelTest`, `CloudAccountsScreenTest` and
+`IosHttpTransportTest` (iOS simulator). Three new strings and one changed are English in all eleven locales until translated.
 
 ## 5. To close #566
 
@@ -1127,3 +1261,6 @@ Revisions before the first row below were not recorded in a table in this docume
 | 35 | 2026-11-19 | NeurOne Software Engineering | **§4c.18: `OkHttpTransportTest` is no longer listed as not run; it passed in CI on 2026-11-19 (`:app:testDebugUnitTest`, head of #891). No requirement and no code changed.** |
 | 36 | 2026-11-20 | NeurOne Software Engineering | **§4c.13.1: from-memory statements about the Google Desktop-app client secret and the CloudKit API token replaced with quotes from Google's two OAuth pages and Apple's CloudKit Web Services page, read 2026-11-15 and re-checked 2026-11-20; RFC 8252 §8.5 stays cited from memory; Apple's page is stated not to say the token is embedded in client code or whether it alone reaches the private database.** |
 | 37 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 38 | 2026-12-11 | NeurOne Software Engineering | **§4c.1 states how far the Google Cloud Storage and Azure scopes reach. New §4c.19, the rest of `OI-PRIV-15`: findings L1 to L5 of `NP-PRIV-ANALYSIS-007` and the iOS transport test, with the pages read on 2026-12-10, the pending revocation, and what is left. No provider was contacted.** |
+| 39 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 40 | 2026-12-15 | NeurOne Software Engineering | **§4c.1 and §4c.10: the Azure sign-in asks for the one storage account the person names, and its backup place for the container only. New §4c.20, with the Microsoft pages read on 2026-12-11: what the one-account scope narrows and what it does not (the refresh token), that it has not been tried against Azure, and the `https`-only check in the Android and iOS transports, each test failing with its check taken out. The two questions left in §4c.19 are marked answered (`OI-PRIV-15` (vii), (ix), (xi)).** |

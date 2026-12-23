@@ -1,7 +1,7 @@
 /*
  * NeurOne Zone Module Announcement — Configuration Constants
  * Document: NP-FW-ZA-001 Rev 1 §3
- * Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz)
+ * Target: ST STM32N657 (Cortex-M55, 600 MHz)
  *
  * This header defines all compile-time constants for the zone module
  * insertion detection and bone conduction announcement subsystem.
@@ -25,7 +25,7 @@
 
 /* ── LPADC hardware ─────────────────────────────────────────────────────────── */
 
-/* i.MX RT1062 LPADC1 base address and channel for ZONE_ID (pin 18 of FPC ZIF). */
+/* i.MX RT1062 LPADC1, NOT PORTED and used by nothing: ZONE_ID (pin 18, FPC ZIF). */
 #define NP_ZA_LPADC_BASE            0x40050000UL   /* LPADC1                     */
 #define NP_ZA_LPADC_CHANNEL         12U            /* single-ended, side A       */
 #define NP_ZA_ADC_MAX               ((1U << NP_ZONE_ID_ADC_BITS) - 1U)  /* 2^bits - 1 */

@@ -332,6 +332,26 @@ const REASON_EXPORT_UNCONFIRMED: u64 = 49;
 /// Therapy while the helmet's firmware has it switched off, until the regulatory opinion clears it. The author can remove the IRLT
 /// setting, so it has a cause of its own, `irlt_not_cleared` (`PROTOCOL_MENU_REFUSED_IRLT_NOT_CLEARED`).
 const REASON_IRLT_NOT_CLEARED: u64 = 50;
+/// `NP_HUB_ERR_HW_PROFILE_MISMATCH` (REQ-FWHUB-106; the principal, 2026-12-09): a tDCS command carries a pad area other than the
+/// helmet's hardware profile's, so the app compiled against another copy of the profile than the helmet's software holds. Nothing
+/// in the protocol fixes it (the area is not a protocol field); updating the app and the helmet does, so it has a cause of its own,
+/// `hw_profile_mismatch` (`PROTOCOL_MENU_REFUSED_HW_PROFILE_MISMATCH`).
+const REASON_HW_PROFILE_MISMATCH: u64 = 51;
+/// `NP_HUB_ERR_NO_SESSION_ID` (REQ-FWHUB-124; `OI-PRIV-41` point 10 (NP-PRIV-ANALYSIS-004), the principal, 2026-12-12): the helmet
+/// could not draw the random ID that names a session's record, so it refuses the protocol and every later one until it restarts.
+/// Nothing in the protocol fixes it and sending it again does not help; restarting the helmet does, so it has a cause of its own,
+/// `no_session_id` (`PROTOCOL_MENU_REFUSED_NO_SESSION_ID`).
+const REASON_NO_SESSION_ID: u64 = 53;
+/// `NP_HUB_ERR_IMAGE_BELOW_FLOOR` (REQ-SW02-24 (g); `OI-PRIV-32` (NP-PRIV-ANALYSIS-004), the principal, 2026-12-20, Q2.2 (b) of
+/// `docs/human-input/oi-priv-32-normal-boot-floor.md`): the helmet's bootloader could start only an image older than the rollback
+/// floor, so the helmet runs no session until a current image is installed. Nothing in the protocol fixes it, and restarting does
+/// not either; updating the helmet's software does, so it has a cause of its own, `image_below_floor`
+/// (`PROTOCOL_MENU_REFUSED_IMAGE_BELOW_FLOOR`).
+const REASON_IMAGE_BELOW_FLOOR: u64 = 58;
+/// `NP_HUB_ERR_IMAGE_TRIAL_FAILED` (REQ-SW02-24 (h); the principal, 2026-12-21): the helmet runs an update whose trial failed,
+/// because no other version of its software would start, and runs no session on it. Updating the helmet's software is what
+/// helps, so it has a cause of its own, `image_trial_failed` (`PROTOCOL_MENU_REFUSED_IMAGE_TRIAL_FAILED`).
+const REASON_IMAGE_TRIAL_FAILED: u64 = 59;
 /// `NP_HUB_ERR_CMD_TOO_MANY`: more commands than the helmet can hold. The author can shorten the protocol or split it, so it has a
 /// cause of its own, `too_many_commands`, and no longer shares `malformed` with a descriptor the app built wrongly.
 const REASON_CMD_TOO_MANY: u64 = 8;
@@ -381,6 +401,10 @@ fn helmet_cause(req: &Value) -> R<Value> {
         13 => "session_active", // NP_HUB_ERR_SESSION_ACTIVE
         25 => "boot_refused",   // NP_HUB_ERR_BOOT_REFUSED
         REASON_NO_LAYOUT => "no_layout", // NP_HUB_ERR_NO_LAYOUT: the helmet does not know its own hardware version's sockets
+        REASON_HW_PROFILE_MISMATCH => "hw_profile_mismatch", // NP_HUB_ERR_HW_PROFILE_MISMATCH: app and helmet hold different profiles
+        REASON_NO_SESSION_ID => "no_session_id", // NP_HUB_ERR_NO_SESSION_ID: no session until the helmet restarts
+        REASON_IMAGE_BELOW_FLOOR => "image_below_floor", // NP_HUB_ERR_IMAGE_BELOW_FLOOR: no session until its software is updated
+        REASON_IMAGE_TRIAL_FAILED => "image_trial_failed", // NP_HUB_ERR_IMAGE_TRIAL_FAILED: the last-resort image; update the helmet
         _ => "other",
     });
     let final_report = matches!(req["status"].as_str(), Some("accepted" | "refused"));

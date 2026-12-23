@@ -43,7 +43,17 @@
  *  E. LIMITS (REQ-FWHUB-78): the limits the hub refuses at (np_cmd_limits.h)
  *     that restate a value of common/npps/constants.json are that value, in
  *     the wire's unit. The hub does not take the JSON at build time, so
- *     without this a change to either side is silent.
+ *     without this a change to either side is silent. The cervical library's
+ *     two ramps (np_cvns_config.h) are held the same way: the hub refuses a
+ *     cervical block no longer than both (REQ-FWHUB-78 (k)), and the compiler
+ *     refuses it first from the shared copies (REQ-NPPS-61).
+ *  F. ENUMERATED VALUES (NP-CONV-001 §6.1, OI-CONV-10): every value the
+ *     compiler writes into an enumerated parameter field is a named constant
+ *     (`const VNS_SIDE_LEFT: u8 = 0;`), and it equals the firmware constant of
+ *     the same name with NP_ in front (np_hub_config.h, or np_hrv_types.h's
+ *     np_hrv_protocol_t for HRV_PROTO_*). A compiler constant with no firmware
+ *     name is a violation too. The HRV protocol byte was written as one set of
+ *     numbers and read as another until 2026-12-09, unseen by A to E.
  *
  * ── Direction of authority ───────────────────────────────────────────────────
  *
@@ -54,7 +64,7 @@
  * CI-Kind: gate
  * CI-Self-Test: bun scripts/check-hub-wire-format.ts --self-test
  * CI-Scans: NP-FW-HUB-001 §4's wire format against np_hub_config.h, np_hub_types.h and the Rust NPPS core's compiled output
- * CI-Scan-Paths: docs/np_fw_hub_001.md firmware/hub_control/include/** common/npps-core/** common/npps/constants.json common/lib/** scripts/check-hub-wire-format.ts
+ * CI-Scan-Paths: docs/np_fw_hub_001.md firmware/hub_control/include/** firmware/hrv_biofeedback/include/np_hrv_types.h firmware/cervical_vns/include/np_cvns_config.h common/npps-core/** common/npps/constants.json common/lib/** scripts/check-hub-wire-format.ts
  * CI-Self-Test-Reads-Tree: its fixtures are the real §4, headers and compiler source with one perturbation each, and the real compiler's output with one byte tampered — the compiler is RUN, and a hand-written fixture compiler would only test itself
  */
 
@@ -87,6 +97,16 @@ const COMPILER = "common/npps-core/src/compiler.rs";
 const LIMITS = "firmware/hub_control/include/np_cmd_limits.h";
 const SHARED = "firmware/common/include/np_shared_constants.h";
 const CONSTANTS = "common/npps/constants.json";
+const HRV_TYPES = "firmware/hrv_biofeedback/include/np_hrv_types.h";
+/** The cervical VNS library's fixed figures: the ramps a cervical block must outlast (REQ-FWHUB-78 (k)). */
+const CVNS_CONFIG = "firmware/cervical_vns/include/np_cvns_config.h";
+/** F: the compiler constants that are values of an enumerated parameter field, by name prefix. */
+const ENUM_PREFIXES = [
+  // A tES site code is not a compiler constant: it is a place in the hardware profile's TES_SITES, generated into both ends
+  // (np_hw_profiles.h, the core's profile), so the TES_PAIR_ and TDCS_ANODE_ codes it replaced are gone (REQ-FWHUB-133).
+  "PBM_CH_", "INS_SIDE_", "EEG_NOTCH_", "EEG_REF_", "EEG_ADAPT_", "QEEG_REF_", "BES_WAVE_", "VNS_SIDE_", "HRV_PROTO_", "AUDIO_MODE_", "VISUAL_MODE_", "VISUAL_WL_", "VISUAL_SHADE_", "CVNS_SIDE_",
+  "TMS_PROTO_", "STIM_TARGET_", "CLIN_TACS_WAVE_", "HD_MONTAGE_", "VIBRO_SYNC_",
+];
 /** A hub limit that restates a shared constant: the firmware macro, the JSON constant, and the factor from the JSON's unit to the wire's. */
 const SHARED_LIMITS: [string, string, number, string?][] = [
   ["NP_BES_FREQ_MHZ_MIN", "BES_TACS_MIN_HZ", 1000],
@@ -98,6 +118,10 @@ const SHARED_LIMITS: [string, string, number, string?][] = [
   ["NP_AUDIO_MAX_TONE_HZ", "AUDIO_MAX_TONE_HZ", 1, CONFIG],
   // The tDCS ramp every ramp-derived bound rests on lives in the shared header (np_cmd_limits.h and np_hd_config.h read it).
   ["NP_TDCS_MIN_RAMP_S", "TDCS_RAMP_SECONDS", 1, SHARED],
+  // The cervical library's ramps: a block no longer than both is refused by the hub at upload and by the compiler before
+  // signing (REQ-FWHUB-78 (k), REQ-NPPS-61), so the compiler's copies must be the library's.
+  ["NP_CVNS_RAMP_UP_S", "CERVICAL_VNS_RAMP_UP_SECONDS", 1, CVNS_CONFIG],
+  ["NP_CVNS_RAMP_DOWN_S", "CERVICAL_VNS_RAMP_DOWN_SECONDS", 1, CVNS_CONFIG],
 ];
 /** What runs it: the web wrapper over the WebAssembly build. Always the real tree's, since the self-test cannot rebuild Rust. */
 const RUNNER = "common/lib/hubCompiler.ts";
@@ -127,8 +151,10 @@ function parseDefines(src: string): Map<string, number> {
     const v = raw.get(name);
     if (v === undefined || depth > 8) return undefined;
     const lit = /^\(?\s*(0[xX][0-9a-fA-F]+|\d+)[uUlL]*\s*\)?$/.exec(v);
+    const shift = /^\(\s*(\d+)[uU]?\s*<<\s*(\d+)[uU]?\s*\)$/.exec(v);
     let n: number | undefined;
     if (lit) n = Number(lit[1]);
+    else if (shift) n = Number(shift[1]) << Number(shift[2]);
     else if (/^\w+$/.test(v)) n = resolveOne(v, depth + 1);
     if (n !== undefined) out.set(name, n);
     return n;
@@ -279,7 +305,9 @@ const FIXTURES: { label: string; type: string; params: object }[] = [
   { label: "audio_entrainment", type: "audio_entrainment", params: { carrierHz: 200, binauralBeatsHz: 10, volumeDb: 65, boneConductionPacer: false, eegAdaptive: false } },
   { label: "visual_stimulation", type: "visual_stimulation", params: { mode: "binocular", frequencyHz: 10, emdrCadenceHz: 1, enableIrlt: false } },
   { label: "qeeg_21ch", type: "qeeg_21ch", params: { montage: "standard_1020", reference: "linked_ear", sloretaEnabled: true } },
-  { label: "tms", type: "tms", params: { tmsProtocol: "rTMS", target: "DLPFC_L", frequencyHz: 10, intensityPercentMT: 110, pulseCount: 3000 } },
+  // 300 pulses at 10 Hz take 30 s, inside the 60 s session: the compiler refuses an rTMS block whose pulses do not fit the
+  // time it runs (REQ-NPPS-70), and 3,000 did not.
+  { label: "tms", type: "tms", params: { tmsProtocol: "rTMS", target: "DLPFC_L", frequencyHz: 10, intensityPercentMT: 110, pulseCount: 300 } },
   { label: "pbm_deep_1170nm", type: "pbm_deep_1170nm", params: { intensityMWcm2: 500, frequencyHz: 40, dutyCyclePercent: 25 } },
   { label: "clinical_tacs", type: "clinical_tacs", params: { frequencyHz: 10, intensityMilliamps: 2, waveform: "sinusoidal", channelCount: 21 } },
   { label: "hd_tdcs", type: "hd_tdcs", params: { target: "DLPFC_L", montage: "ring_4x1", intensityMilliamps: 2 } },
@@ -567,8 +595,9 @@ export async function audit(root: string, tamper?: Tamper): Promise<{ violations
     for (const g of groups) for (const k of g.constants ?? []) shared.set(k.name, k.value);
     const configDefs = parseDefines(read(root, CONFIG));
     const sharedDefs = parseDefines(read(root, SHARED));
+    const cvnsDefs = parseDefines(read(root, CVNS_CONFIG));
     for (const [macro, name, factor, file] of SHARED_LIMITS) {
-      const fwVal = (file === CONFIG ? configDefs : file === SHARED ? sharedDefs : limitDefs).get(macro);
+      const fwVal = (file === CONFIG ? configDefs : file === SHARED ? sharedDefs : file === CVNS_CONFIG ? cvnsDefs : limitDefs).get(macro);
       const json = shared.get(name);
       if (fwVal === undefined) { v.push(`${file ?? LIMITS}: ${macro} did not parse`); continue; }
       if (typeof json !== "number") { v.push(`${CONSTANTS}: ${name} is not a number`); continue; }
@@ -580,6 +609,25 @@ export async function audit(root: string, tamper?: Tamper): Promise<{ violations
     v.push(`cannot read the hub limits or the shared constants: ${(e as Error).message}`);
   }
 
+  // F. The enumerated values the compiler writes, against the firmware's names for them.
+  try {
+    const hrv = parseEnum(read(root, HRV_TYPES), "np_hrv_protocol_t");
+    if (!hrv) v.push(`${HRV_TYPES}: np_hrv_protocol_t did not parse`);
+    let seen = 0;
+    for (const [name, val] of cc) {
+      if (!ENUM_PREFIXES.some((p) => name.startsWith(p))) continue;
+      seen++;
+      const fwName = `NP_${name}`;
+      const f = name.startsWith("HRV_PROTO_") ? hrv?.get(fwName) : fw(fwName);
+      const where = name.startsWith("HRV_PROTO_") ? HRV_TYPES : CONFIG;
+      if (f === undefined) v.push(`${COMPILER}: ${name} has no firmware ${fwName} in ${where}: an enumerated value the firmware does not name (NP-CONV-001 §6.1)`);
+      else if (f !== val) v.push(`${COMPILER}: ${name} = ${val}, firmware ${fwName} = ${f}: the compiler writes one value and the hub reads another (REQ-FWHUB-08)`);
+    }
+    if (seen === 0) v.push(`${COMPILER}: no enumerated-value constant found (F would check nothing)`);
+  } catch (e) {
+    v.push(`cannot read the enumerated values: ${(e as Error).message}`);
+  }
+
   return { violations: v, scanned: spec.rows.length };
 }
 
@@ -589,7 +637,7 @@ export async function audit(root: string, tamper?: Tamper): Promise<{ violations
 // each, and must pass on the unperturbed copy.
 if (process.argv.includes("--self-test")) {
   const box = mkdtempSync(join(tmpdir(), "np-wirefmt-"));
-  const FILES = [DOC, CONFIG, TYPES, WIRE, COMPILER, LIMITS, SHARED, CONSTANTS];
+  const FILES = [DOC, CONFIG, TYPES, WIRE, COMPILER, LIMITS, SHARED, CONSTANTS, HRV_TYPES, CVNS_CONFIG];
   let n = 0;
   const build = (edit?: { file: string; from: string | RegExp; to: string }): string => {
     const root = join(box, `t${n++}`);
@@ -640,11 +688,19 @@ if (process.argv.includes("--self-test")) {
     ["limits: the shared audio tone bound moved", { file: CONSTANTS, from: /("name": "AUDIO_MAX_TONE_HZ",\s*"value": )1000\.0/, to: "$1" + "1200.0" }, "NP_AUDIO_MAX_TONE_HZ is 1000"],
     ["limits: the shared tDCS ramp moved", { file: CONSTANTS, from: /("name": "TDCS_RAMP_SECONDS",\s*"value": )30/, to: "$1" + "45" }, "NP_TDCS_MIN_RAMP_S is 30"],
     ["limits: the hub's tDCS ceiling moved", { file: LIMITS, from: "#define STIM_MAX_AMP_TDCS_UA  2000U", to: "#define STIM_MAX_AMP_TDCS_UA  2500U" }, "STIM_MAX_AMP_TDCS_UA is 2500"],
+    ["limits: the cervical library's ramp-up moved", { file: CVNS_CONFIG, from: /(#define NP_CVNS_RAMP_UP_S\s+)10u/, to: "$1" + "12u" }, "NP_CVNS_RAMP_UP_S is 12"],
+    ["limits: the shared cervical ramp-down moved", { file: CONSTANTS, from: /("name": "CERVICAL_VNS_RAMP_DOWN_SECONDS",\s*"value": )5/, to: "$1" + "6" }, "NP_CVNS_RAMP_DOWN_S is 5"],
     // COMPILER corner, the Rust source, read statically.
     ["compiler: version constant stale", { file: COMPILER, from: "const VERSION: u16 = 4;", to: "const VERSION: u16 = 5;" }, "VERSION = 5"],
     ["compiler: challenge offset constant wrong", { file: COMPILER, from: "pub const UPLOAD_CHALLENGE_OFFSET: usize = 107;", to: "pub const UPLOAD_CHALLENGE_OFFSET: usize = 106;" }, "UPLOAD_CHALLENGE_OFFSET = 106"],
     ["compiler: a slot constant wrong", { file: COMPILER, from: "const SLOT_TMS: u32 = 12;", to: "const SLOT_TMS: u32 = 13;" }, "SLOT_TMS = 13"],
     ["compiler: target kinds swapped", { file: COMPILER, from: "const TARGET_SOCKET_MASK: u8 = 0x01;", to: "const TARGET_SOCKET_MASK: u8 = 0x02;" }, "TARGET_SOCKET_MASK = 2"],
+    // F: the enumerated values, at each end.
+    ["compiler: an HRV protocol numbered as before 2026-12-09", { file: COMPILER, from: "const HRV_PROTO_PBM: u8 = 3;", to: "const HRV_PROTO_PBM: u8 = 1;" }, "HRV_PROTO_PBM = 1"],
+    ["compiler: a side with no firmware name", { file: COMPILER, from: "const VNS_SIDE_LEFT: u8 = 0;", to: "const VNS_SIDE_LEFT: u8 = 0;\nconst VNS_SIDE_BOTH: u8 = 2;" }, "VNS_SIDE_BOTH has no firmware"],
+    ["firmware: a side renumbered", { file: CONFIG, from: "#define NP_CVNS_SIDE_RIGHT          0U", to: "#define NP_CVNS_SIDE_RIGHT          2U" }, "CVNS_SIDE_RIGHT = 0, firmware NP_CVNS_SIDE_RIGHT = 2"],
+    ["firmware: a bit value moved", { file: CONFIG, from: "#define NP_VIBRO_SYNC_VISUAL        (1U << 1)", to: "#define NP_VIBRO_SYNC_VISUAL        (1U << 2)" }, "VIBRO_SYNC_VISUAL = 2, firmware NP_VIBRO_SYNC_VISUAL = 4"],
+    ["firmware: the HRV library renumbered", { file: HRV_TYPES, from: "NP_HRV_PROTO_TAVNS_SYNC    = 1", to: "NP_HRV_PROTO_TAVNS_SYNC    = 7" }, "HRV_PROTO_TAVNS_SYNC = 1"],
   ];
   for (const [label, edit, needle] of cases) await expect(label, build(edit), needle);
 

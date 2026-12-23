@@ -129,6 +129,10 @@ class HubDescriptorCompilerTests {
         check("eegAll", def(600, mod(NPModalityParams.EegNeurofeedback(NPEEGNeurofeedbackParams()))))
         check("eegCustom", def(600, mod(NPModalityParams.EegNeurofeedback(NPEEGNeurofeedbackParams(
             channels = NPEEGNeurofeedbackParams.ChannelSelection.CUSTOM, customChannels = listOf("Fp1", "P4"), closedLoopEnabled = false)))))
+        check("eegFront", def(600, mod(NPModalityParams.EegNeurofeedback(NPEEGNeurofeedbackParams(
+            channels = NPEEGNeurofeedbackParams.ChannelSelection.FRONT)))))
+        check("eegCentral", def(600, mod(NPModalityParams.EegNeurofeedback(NPEEGNeurofeedbackParams(
+            channels = NPEEGNeurofeedbackParams.ChannelSelection.CENTRAL)))))
         check("bes", def(600, mod(NPModalityParams.BesTacs(NPBESTacsParams(frequencyHz = 10.0, intensityMilliamps = 0.8)))))
         check("tdcs", def(600, mod(NPModalityParams.Tdcs(NPTDCSParams(
             intensityMilliamps = 1.0, electrodePairs = listOf(listOf("P3", "P4")))))))
@@ -164,13 +168,15 @@ class HubDescriptorCompilerTests {
         mod(NPModalityParams.Tdcs(NPTDCSParams(intensityMilliamps = 1.0, electrodePairs = listOf(listOf("F3", "F4")),
             rampSeconds = 45)), NPIntervalConfig(0, 0, null, startOffsetSeconds = 30))))
 
-    // @verifies REQ-FWHUB-08 DI-SAFE-06
-    @Test fun signatureCoversTheRawRegionAndLandsInTheLast64Bytes() {
+    // @verifies REQ-FWHUB-08 DI-SAFE-06 REQ-FWHUB-18
+    @Test fun signatureCoversTheSha256OfTheSignedRegionAndLandsInTheLast64Bytes() {
         var seen: ByteArray? = null
         val c = HubDescriptorCompiler({ m -> seen = m; SignatureResult(ByteArray(64) { 7 }, "fp") }, { 1L }, { ByteArray(it) })
         val d = c.compile(def(600, pbm("808nm", 100.0)))
-        assertEquals(d.blob.size - 64, seen!!.size)
-        assertContentEquals(seen, d.blob.copyOfRange(0, d.blob.size - 64))
+        // The message signed is the SHA-256 of every byte but the signature slot: the digest the hub and the safety MCU
+        // both verify against (OI-FWHUB-48), not the region itself.
+        assertEquals(32, seen!!.size)
+        assertContentEquals(java.security.MessageDigest.getInstance("SHA-256").digest(d.blob.copyOfRange(0, d.blob.size - 64)), seen)
         assertTrue(d.blob.takeLast(64).all { it == 7.toByte() })
         assertEquals("fp", d.publicKeyFingerprint)
     }
@@ -195,8 +201,9 @@ class HubDescriptorCompilerTests {
         // The stamp is inside the signed region the signature covers.
         var seen: ByteArray? = null
         val c = HubDescriptorCompiler({ m -> seen = m; SignatureResult(ByteArray(64), "fp") }, { 1L }, { ByteArray(it) })
-        c.compile(d, hardwareVersion = 1)
-        assertEquals(1, seen!![64].toInt())
+        val signed = c.compile(d, hardwareVersion = 1)
+        assertEquals(1, signed.blob[64].toInt())
+        assertContentEquals(java.security.MessageDigest.getInstance("SHA-256").digest(signed.blob.copyOfRange(0, signed.blob.size - 64)), seen)
         // A version a helmet cannot have is refused, not clamped.
         assertFailsWith<IllegalArgumentException> { compiler.build(d, null, null, hardwareVersion = 0) }
         assertFailsWith<IllegalArgumentException> { compiler.build(d, null, null, hardwareVersion = 16) }

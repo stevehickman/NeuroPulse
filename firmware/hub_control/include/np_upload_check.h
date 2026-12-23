@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — upload check (SWR-UP-01, OI-UI-KMP-10 U1)
  * Document: NP-SW-001 §6.3 (SWR-UP-01, SWR-UP-03); NP-FW-HUB-001 §4
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * After every protocol upload the app has to know whether the helmet holds the protocol it sent.
  * The app takes a hash of the exact bytes it sent; the hub hashes the buffer it received, BEFORE

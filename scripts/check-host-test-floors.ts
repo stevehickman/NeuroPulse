@@ -7,7 +7,7 @@
  * CI-Self-Test: bun scripts/check-host-test-floors.ts --self-test
  * CI-Scan-Probe: external — needs a --coverage host-test build, which only the host-test jobs configure
  * CI-Scans: every CMake host-test target of the selected class, run alone on a --coverage build, against ci/host-test-floors.txt
- * CI-Scan-Paths: firmware/safety_mcu/** firmware/crypto/** firmware/common/** firmware/CMakeLists.txt firmware/bootloader/** firmware/hub_control/** firmware/vendor/** firmware/ota/** firmware/zone_announce/** firmware/hrv_biofeedback/** firmware/pbm/** firmware/cervical_vns/** firmware/sloreta_hdtdcs/** firmware/anon/** firmware/edf/** firmware/factory_reset/** firmware/uhdr_key/** firmware/shdr/** firmware/platform/** firmware/application/** ci/host-test-floors.txt scripts/check-host-test-floors.ts
+ * CI-Scan-Paths: firmware/safety_mcu/** firmware/crypto/** firmware/common/** firmware/CMakeLists.txt firmware/bootloader/** firmware/hub_control/** firmware/vendor/** firmware/ota/** firmware/zone_announce/** firmware/hrv_biofeedback/** firmware/pbm/** firmware/cervical_vns/** firmware/sloreta_hdtdcs/** firmware/edf/** firmware/factory_reset/** firmware/uhdr_key/** firmware/shdr/** firmware/platform/** firmware/application/** ci/host-test-floors.txt scripts/check-host-test-floors.ts
  *
  * Why this exists. ci/host-test-partition.txt catches a target renamed,
  * swapped or moved between halves. It cannot catch EROSION INSIDE a target: a

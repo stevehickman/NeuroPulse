@@ -14,7 +14,8 @@
   the delete needs no column right. A grant on the view is valid before the view exists; until apply_erase_view.py has applied the view
   the relay's check fails and the app keeps the ID (REQ-SW03-22 (b)). The password comes from the container's environment
   (ERASE_CLICKHOUSE_PASSWORD, set in .env). The table and view names must match ERASE_TABLES and the schema of the PostHog
-  commit pinned in posthog-pin.json.
+  commit pinned in posthog-pin.json: since 2026-12-15 (OI-PRIV-56) the five tables an event of the app's shape reaches, found on
+  a live stack at the pin (NP-ANALYTICS-001 §7.6), one ALTER DELETE and one view each.
 
   WHO MAY CONNECT (OI-PRIV-50): the relay's container only, by its compose service name, never an address range. ClickHouse
   resolves a <host> name when a client connects and admits the client only if its address is one the name resolves to; in a
@@ -35,6 +36,14 @@
       <grants>
         <query>GRANT ALTER DELETE ON posthog.sharded_events</query>
         <query>GRANT SELECT ON posthog.np_erase_present_sharded_events</query>
+        <query>GRANT ALTER DELETE ON posthog.sharded_events_json</query>
+        <query>GRANT SELECT ON posthog.np_erase_present_sharded_events_json</query>
+        <query>GRANT ALTER DELETE ON posthog.sharded_events_recent</query>
+        <query>GRANT SELECT ON posthog.np_erase_present_sharded_events_recent</query>
+        <query>GRANT ALTER DELETE ON posthog.sharded_events_json_recent</query>
+        <query>GRANT SELECT ON posthog.np_erase_present_sharded_events_json_recent</query>
+        <query>GRANT ALTER DELETE ON posthog.sharded_tophog</query>
+        <query>GRANT SELECT ON posthog.np_erase_present_sharded_tophog</query>
       </grants>
     </np_erase>
   </users>

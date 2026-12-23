@@ -77,7 +77,7 @@ typedef struct {
  *   NP_MOD_AUDIO        0x00 = beat_mhz (audio beat / binaural frequency mHz)
  *   NP_MOD_BES_TACS     0x00 = freq_mhz (BES/tACS stimulus frequency mHz)
  *                        0x01 = amplitude_ua (BES/tACS amplitude µA)
- *   NP_MOD_VNS_HRV      0x00 = hrv_proto (HRV protocol variant: 0=VNS, 1=+HRV, 2=RSA, 3=dual)
+ *   NP_MOD_VNS_HRV      0x00 = hrv_proto (the HRV protocol, NP_HRV_PROTO_*: standalone, taVNS sync, EEG dual, PBM)
  *                        0x01 = freq_mhz (VNS stimulus frequency)
  *   NP_MOD_PBM_BASE /
  *   NP_MOD_PBM_SMART    0x00 = freq_code (PBM pulse frequency preset)

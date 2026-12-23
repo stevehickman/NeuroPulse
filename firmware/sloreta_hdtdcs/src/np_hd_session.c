@@ -18,9 +18,9 @@
 
 /* ── Source power buffer ─────────────────────────────────────────────────────
  *
- * 2447 voxels x float32 = 9,788 B.  An ordinary static, so it lands in .bss
- * and the application linker script puts .bss in the bootloader's OCRAM2
- * staging reservation.
+ * 2447 voxels x float32 = 9,788 B.  An ordinary static, so it lands in .bss,
+ * which the application linker script puts in AXISRAM1 (NP-SW-CI-001 §4.16).
+ * The figures below are the i.MX RT1062 image's, as measured then.
  *
  * ── WHY IT IS NOT IN EXTERNAL SDRAM ANY MORE.  NP-SW-CI-001 §4.13 ────────────
  *
@@ -112,15 +112,33 @@ static void wipe_session_signals(np_hd_session_t *sess)
     np_hd_memset_fn(s_source_power, 0, sizeof s_source_power);
 }
 
-/* ── Safety MCU response forwarding ─────────────────────────────────────────── */
-
+/* ── Safety MCU reply ─────────────────────────────────────────────────────────────
+ *
+ * A reply reaches a session through np_hd_session_safety_mcu_response(), which hands it to
+ * np_hd_stim_safety_mcu_response() once.  The stim module applies it (the impedance result, the grant, or the FAULT a
+ * refusal sets) and then calls the callback np_hd_session_check_impedance() installed, this one, which records the
+ * session's part of it and returns.  A refusal needs nothing here: it is the stim module's FAULT, which
+ * np_hd_session_tick() aborts on.
+ *
+ * This callback used to hand the reply back to np_hd_session_safety_mcu_response(), which handed it to the stim module
+ * again, which called this again: every reply to a session recursed until the stack overflowed (OI-HD-08,
+ * NP-FW-HD-001 §7.3).
+ */
 static void stim_safety_cb(np_hd_stim_ctx_t *stim_ctx,
                              bool              granted,
                              const float       impedance_kohm[])
 {
-    (void)stim_ctx;
-    /* Forward to session — session holds both stim and sloreta contexts.        */
-    np_hd_session_safety_mcu_response(&s_session_pool, granted, impedance_kohm);
+    (void)granted;
+    np_hd_session_t *sess = &s_session_pool;
+    if (stim_ctx != &sess->stim || !impedance_kohm) {
+        return;
+    }
+    /* Record impedance in UHDR only: the in-session check measures
+     * through the wearer (data-architecture-detail.md §5.1). */
+    /* The stim module's mean, over the montage's own electrodes (n_elec).  This used to average all
+     * NP_HD_RING_ELECTRODE_COUNT entries, three of which the 2-electrode montage does not use. */
+    sess->record.mean_impedance_kohm  = stim_ctx->mean_impedance_kohm;
+    sess->display.mean_impedance_kohm = stim_ctx->mean_impedance_kohm;
 }
 
 /* ── Platform HAL stubs ──────────────────────────────────────────────────────── */
@@ -391,19 +409,8 @@ void np_hd_session_safety_mcu_response(np_hd_session_t *sess,
     if (!sess) {
         return;
     }
+    /* Once: the stim module applies the reply and calls stim_safety_cb(), which records the session's part. */
     np_hd_stim_safety_mcu_response(&sess->stim, granted, impedance_kohm);
-
-    if (impedance_kohm) {
-        /* Record impedance in UHDR only: the in-session check measures
-         * through the wearer (data-architecture-detail.md §5.1). */
-        float mean = 0.0f;
-        for (uint8_t i = 0U; i < NP_HD_RING_ELECTRODE_COUNT; i++) {
-            mean += impedance_kohm[i];
-        }
-        mean /= (float)NP_HD_RING_ELECTRODE_COUNT;
-        sess->record.mean_impedance_kohm = mean;
-        sess->display.mean_impedance_kohm = mean;
-    }
 }
 
 /* ── Main tick ───────────────────────────────────────────────────────────────── */
@@ -461,7 +468,10 @@ void np_hd_session_tick(np_hd_session_t *sess, uint32_t now_ms)
             sess->allocated = false;
 
         } else if (sp == NP_HD_STIM_FAULT) {
-            np_hd_session_abort(sess, NP_HD_ERR_SAFETY_REJECTED, now_ms);
+            /* The stim module's reason: a charge trip or a refused enable.  A FAULT with none recorded still aborts,
+             * and never with NP_HD_OK, which the record would read as a normal end. */
+            np_hd_status_t why = sess->stim.fault;
+            np_hd_session_abort(sess, (why != NP_HD_OK) ? why : NP_HD_ERR_SAFETY_REJECTED, now_ms);
         }
 
         /* Safety timeout: abort if stimulation stalls for > 5 s. */
@@ -486,8 +496,16 @@ void np_hd_session_abort(np_hd_session_t *sess,
     platform_ads1299_stop();
 
     sess->record.abort_reason     = (uint8_t)(-(int8_t)reason);
+    /* Stimulation time on the clock a completed session uses, the stimulation stage's start, and only when current
+     * could flow: the stage reached and the enable granted.  It used to count from whichever stage was current, so a
+     * session aborted during EEG acquisition recorded stimulation it never had. */
     sess->record.stim_duration_s  =
-        (uint32_t)((now_ms - sess->stage_start_ms) / 1000U);
+        (sess->stage == NP_HD_STAGE_STIMULATION && sess->stim.safety_mcu_granted)
+            ? (uint32_t)((now_ms - sess->stage_start_ms) / 1000U) : 0U;
+    /* The charge delivered before the abort, as a completed session records it (REQ-FWHD-02 (b), NP-FW-HD-001 §8.2):
+     * the anode's count, which np_hd_stim_stop() keeps.  It is counted to the last tick, so an abort between ticks
+     * leaves out at most one tick period of the current that tick set.  Zero for a session that never stimulated. */
+    sess->record.total_charge_ua_s = np_hd_stim_anode_charge_ua_s(&sess->stim);
 
     sess->stage = NP_HD_STAGE_ABORTED;
     if (sess->end_cb) {

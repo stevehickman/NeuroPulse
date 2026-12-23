@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — session progress (SWR-SS-07, OI-UI-KMP-09 R6)
  * Document: NP-SW-001 §6.3 (SWR-SS-07)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * SESSION_PROGRESS (READ/NOTIFY, 22 bytes, little-endian) tells the app where a session is, so a person
  * can decide whether to pause or stop it:

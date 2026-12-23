@@ -59,6 +59,33 @@
   "DASHBOARD_STOP_PREAPPROVING_MESSAGE": {
     "legal_review_required": true
   },
+  "EEG_RECORDINGS_BACKUP_CLEAR": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_LOCKED": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_NOT_IN_USE": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_NOT_REACHED": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_PENDING": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_PENDING_BUTTON": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_REMOVED": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_REMOVE_ALL_BUTTON": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_TITLE": {
+    "legal_review_required": true
+  },
   "EEG_RECORDINGS_DELETED": {
     "legal_review_required": true
   },
@@ -90,6 +117,9 @@
     "legal_review_required": true
   },
   "EEG_REVOKED_TITLE": {
+    "legal_review_required": true
+  },
+  "GENERAL_CONSENT_BASELINE": {
     "legal_review_required": true
   },
   "MODALITY_AUDIO_ENTRAINMENT_NAME": {
@@ -169,6 +199,9 @@
   "RESEARCH_ANALYTICS_CONSENT_TITLE": {
     "legal_review_required": true
   },
+  "SALT_CARD_ISSUE_CONSENT": {
+    "legal_review_required": true
+  },
   "SETUP_INSTR_SAFETY": {
     "legal_review_required": true
   },
@@ -233,6 +266,12 @@
     "legal_review_required": true
   },
   "TREATMENT_CONSENT_NEEDED_BODY": {
+    "legal_review_required": true
+  },
+  "WARRANTY_FLEET_BODY": {
+    "legal_review_required": true
+  },
+  "WARRANTY_FLEET_NOTICE_BODY": {
     "legal_review_required": true
   }
 }

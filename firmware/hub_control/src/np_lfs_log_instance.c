@@ -1,7 +1,7 @@
 /*
  * np_lfs_log_instance.c — the UHDR and SHDR littlefs instances (OI-LFS-05)
  * Document: NP-SOUP-LFS-001 Rev 4 §13.1, NP-FW-EMMC-001 EMMC-FS-01
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * See np_lfs_log_instance.h for every value's source, and for the one value
  * that departs from EMMC-FS-01 and why.

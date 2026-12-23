@@ -1,23 +1,23 @@
 # Clinical and regulatory question for review: OI-IFU-07, who must not use NeurOne Home, and what the warnings say
 
-**Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#849](https://github.com/stevehickman/NeuroPulse/issues/849)
 
-**From:** NeurOne Systems Engineering (`OI-IFU-07` and `IFU-33` in `docs/np_ifu_001.md`)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Systems Engineering (`OI-IFU-07` and `IFU-33` in `docs/np_ifu_001.md`)
 
 **To:** Clinical adviser and Regulatory lead (names to be assigned; the item's owner column reads "Clinical + Regulatory")
 
 **Response needed:** for each of the five questions in section 4, a ruling or the list to use, a short rationale, conditions that would reopen it, and the reviewer's name, role and date.
 
-**Why now:** `IFU-19…22` tell a user how to use the goggles, the electrical modalities, the audio cups and the intranasal probe, and they are not issued until the warnings exist. The only T1 list in the repository is five lines in a risk plan. Nobody with clinical standing has reviewed it, and it says nothing per modality.
+**Why now:** `IFU-19…22` tell a user how to use the goggles, the electrical modalities, the audio cups and the intranasal probe, and they are not issued until the warnings exist. The only [T1](../GLOSSARY.md#t1) list in the repository is five lines in a risk plan. Nobody with clinical standing has reviewed it, and it says nothing per modality.
 
 ## 1. The question
 
 Is the T1 "not intended for" list complete and right, and what else must a lay user of NeurOne Home be told
 before using each modality?
 
-Plain form: the headset delivers red and near-infrared light to the scalp and the eyes, flashing light, weak
+Plain form: the headset delivers red and [near-infrared](../GLOSSARY.md#nir) light to the scalp and the eyes, flashing light, weak
 electrical currents through the scalp and the ear, and sound through the ear and the bone behind it. A person
 who should not have one of those has to be told so before they use it. We have a short list and no clinical
 review of it.
@@ -28,14 +28,14 @@ review of it.
 - Intended users are adults aged 18 and over, for wellness (focus, relaxation, sleep, general cognitive function),
   at home, without clinical training.
 - **Not intended for:** diagnosis, treatment or monitoring of any medical condition; users under 18; users with
-  active implanted electronic devices; users with known seizure disorders ("photoparoxysmal EEG detection required
+  active implanted electronic devices; users with known seizure disorders ("[photoparoxysmal](../GLOSSARY.md#photoparoxysmal-response) [EEG](../GLOSSARY.md#eeg) detection required
   before visual stimulation use"); users who are pregnant.
 - `NP-RM-001` §9 (risk-control hierarchy) lists the implanted-cardiac-device warning as an *information for safety*
-  control, "level 3 (supplementary only)": the last and weakest control in ISO 14971.
+  control, "level 3 (supplementary only)": the last and weakest control in [ISO 14971](../GLOSSARY.md#iso-14971).
 - Severity examples in `NP-RM-001` §4.1 include transient seizure from photostimulation (S3), sustained seizure and
-  permanent hearing damage (S4), and temporary tinnitus from bone conduction (S2).
+  permanent hearing damage (S4), and temporary tinnitus from [bone conduction](../GLOSSARY.md#bone-conduction) (S2).
 
-**The cervical list, for comparison** (`NP-REG-CVNS-001` §7.2, T2, proposed): active implanted electronic device
+**The cervical list, for comparison** (`NP-REG-CVNS-001` §7.2, [T2](../GLOSSARY.md#t2), proposed): active implanted electronic device
 (pacemaker, implanted defibrillator, cochlear implant, drug pump), carotid artery disease, cervical vagotomy,
 pregnancy (precautionary), under 18.
 
@@ -43,12 +43,12 @@ pregnancy (precautionary), under 18.
 
 | Modality | Delivers | Device-side controls that exist |
 |---|---|---|
-| PBM scalp and intranasal | Red (660 nm) and near-infrared (808–830 nm, 1064 nm optional) light on the scalp and in the nostrils | Weighted-sum average ceiling, 400 mW/cm² peak, 42 °C limit; NTC throttle. The ceilings are unverified (`OI-BIBPBM-01`, `-03`); no skin-type term exists (`OI-BIBPBM-04`), and darker skin showed about three times the heating risk in the literature (`NP-BIB-PBMIRR-001` §4) |
-| Visual | 108 micro-LEDs per lens, photic driving 0.5–100 Hz, EMDR alternation; Invisible Retinal Light Therapy (IRLT) invisible near-infrared on the retina during normal wear | IEC 62471 limit at 50 % of the exempt-group threshold; three hardware layers (proximity sensor, lift sensor, current limit); photoparoxysmal halt in under 200 ms from the Oz electrode, with a clinician unlock to re-enable 3–30 Hz; IRLT off by default, separate consent, and gated off in firmware until the opinion letter arrives |
-| EEG neurofeedback | Nothing delivered; records scalp signals | Skin contact only |
-| BES / tACS | 0.5–40 Hz, up to 1 mA, biphasic, scalp electrodes | 40 µC/cm² per phase, enforced in hardware; per-electrode impedance monitoring |
-| tDCS | 0.1–2 mA direct current, up to 3 electrode pairs | 150 mC/cm² per session (provisional, `OI-CHARGE-05`/`-06`), 30 s ramp, in hardware |
-| Auricular VNS | Biphasic current to the ear, up to 40 mA as a stop-gap, no frequency ceiling | 40 µC/cm² per phase; contact confirmation; the 40 mA is not a sensory, heating or cardiac limit (`OI-VNSCLIP-09`) |
+| [PBM](../GLOSSARY.md#pbm) scalp and intranasal | Red (660 nm) and near-infrared (808–830 nm, 1064 nm optional) light on the scalp and in the nostrils | Weighted-sum average ceiling, 400 mW/cm² peak, 42 °C limit; [NTC](../GLOSSARY.md#ntc) throttle. The ceilings are unverified (`OI-BIBPBM-01`, `-03`); no skin-type term exists (`OI-BIBPBM-04`), and darker skin showed about three times the heating risk in the literature (`NP-BIB-PBMIRR-001` §4) |
+| Visual | 108 [micro-LEDs](../GLOSSARY.md#micro-led) per lens, photic driving 0.5–100 Hz, [EMDR](../GLOSSARY.md#emdr) alternation; [Invisible Retinal Light Therapy](../GLOSSARY.md#irlt) (IRLT) invisible near-infrared on the retina during normal wear | [IEC 62471](../GLOSSARY.md#iec-62471) limit at 50 % of the exempt-group threshold; three hardware layers (proximity sensor, lift sensor, current limit); photoparoxysmal halt in under 200 ms from the [Oz](../GLOSSARY.md#oz) electrode, with a clinician unlock to re-enable 3–30 Hz; IRLT off by default, separate consent, and gated off in firmware until the opinion letter arrives |
+| EEG [neurofeedback](../GLOSSARY.md#neurofeedback) | Nothing delivered; records scalp signals | Skin contact only |
+| [BES](../GLOSSARY.md#bes) / [tACS](../GLOSSARY.md#tacs) | 0.5–40 Hz, up to 1 mA, biphasic, scalp electrodes | 40 µC/cm² per phase, enforced in hardware; per-electrode impedance monitoring |
+| [tDCS](../GLOSSARY.md#tdcs) | 0.1–2 mA direct current, up to 3 electrode pairs | 150 mC/cm² per session (provisional, `OI-CHARGE-05`/`-06`), 30 s ramp, in hardware |
+| [Auricular VNS](../GLOSSARY.md#tavns) | Biphasic current to the ear, up to 40 mA as a stop-gap, no frequency ceiling | 40 µC/cm² per phase; contact confirmation; the 40 mA is not a sensory, heating or cardiac limit (`OI-VNSCLIP-09`) |
 | Audio | Binaural beats, isochronic tones, noise through over-ear drivers and bone conduction | **No safe level is set in any controlled document** |
 
 **What is not known.** Whether the list above is complete for these exposures. Nothing in the repository covers:

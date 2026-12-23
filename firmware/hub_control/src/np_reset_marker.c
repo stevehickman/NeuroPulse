@@ -1,7 +1,7 @@
 /*
  * np_reset_marker.c — the durable factory-reset marker in the Config partition
  * Document: NP-FW-NVRAM-001 Rev 3 §3.4.1 (option A; OI-NVRAM-05)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * See np_reset_marker.h.
  */

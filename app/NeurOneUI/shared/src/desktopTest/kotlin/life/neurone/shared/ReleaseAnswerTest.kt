@@ -51,7 +51,7 @@ class ReleaseAnswerTest {
 
     /** The app, past the age gate, on the release screen. */
     private fun androidx.compose.ui.test.ComposeUiTest.showRelease(kv: InMemoryKeyValueStore) {
-        kv.putBoolean(PersistedKeys.AGE_CONFIRMED_KEY, true)
+        kv.forThePerson { putBoolean(PersistedKeys.AGE_CONFIRMED_KEY, true) }
         val services = app(kv)
         setContent {
             strings = used.associateWith { stringResource(it) }
@@ -77,11 +77,11 @@ class ReleaseAnswerTest {
     fun acceptingRecordsTheScreenAsShownAndAccepted() = runComposeUiTest {
         val kv = InMemoryKeyValueStore()
         showRelease(kv)
-        assertFalse(kv.getBoolean(OnboardingKeys.BIPA_SHOWN))
+        assertFalse(kv.person().getBoolean(OnboardingKeys.BIPA_SHOWN))
         onNode(isToggleable()).performClick()
         onNodeWithText(text(Res.string.age_agree_and_continue)).performClick()
-        assertTrue(kv.getBoolean(OnboardingKeys.BIPA_SHOWN), "shown")
-        assertTrue(kv.getBoolean(OnboardingKeys.BIPA_ACCEPTED), "accepted")
+        assertTrue(kv.person().getBoolean(OnboardingKeys.BIPA_SHOWN), "shown")
+        assertTrue(kv.person().getBoolean(OnboardingKeys.BIPA_ACCEPTED), "accepted")
         // The next screen is the research consent, so the decline callback did not also fire.
         onNodeWithText(text(Res.string.consent_research_participation)).assertExists()
     }
@@ -92,7 +92,7 @@ class ReleaseAnswerTest {
         val kv = InMemoryKeyValueStore()
         showRelease(kv)
         onNodeWithText(text(Res.string.bipa_step4_decline_button)).performClick()
-        assertTrue(kv.getBoolean(OnboardingKeys.BIPA_SHOWN), "shown")
-        assertFalse(kv.getBoolean(OnboardingKeys.BIPA_ACCEPTED), "not accepted")
+        assertTrue(kv.person().getBoolean(OnboardingKeys.BIPA_SHOWN), "shown")
+        assertFalse(kv.person().getBoolean(OnboardingKeys.BIPA_ACCEPTED), "not accepted")
     }
 }

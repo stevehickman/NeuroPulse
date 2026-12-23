@@ -1,5 +1,5 @@
 # NeurOne SW-02 Platform Layer — CMake build
-# Target: NXP i.MX RT1062 (Cortex-M7)
+# Target: ST STM32N657 (Cortex-M55)
 # Document: NP-SW-CI-001 §4.8 (phase 8, closes OI-SWCI-21)
 #
 # Produces np_platform, the static library that resolves every SW-02 platform
@@ -48,7 +48,6 @@ set(NP_PLATFORM_INCLUDES
     ${CMAKE_CURRENT_SOURCE_DIR}/../bootloader/include   # np_config.h, via np_log_backend.h
     ${CMAKE_CURRENT_SOURCE_DIR}/../shdr/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../pbm/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/../anon/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../factory_reset/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../uhdr_key/include
     ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/include     # np_crypto.h, via np_uhdr_export.h
@@ -57,20 +56,13 @@ set(NP_PLATFORM_INCLUDES
     ${CMAKE_CURRENT_SOURCE_DIR}/../common/include
 )
 
-set(NP_PLATFORM_CPU_FLAGS
-    -mcpu=cortex-m7
-    -mthumb
-    -mfpu=fpv5-d16
-    -mfloat-abi=hard
-)
-
 # -Wno-unused-parameter is deliberately ABSENT.  NP-SW-CI-001 §4.4.2 retired it
 # from the SW-01 platform layer on the reasoning that a silently ignored
 # argument in a stimulation seam is the diagnostic that matters most; a layer
 # made entirely of stubs is where the suppression is most tempting and least
 # affordable.  np_platform_stub.c casts every parameter to void explicitly.
 set(NP_PLATFORM_C_FLAGS
-    ${NP_PLATFORM_CPU_FLAGS}
+    ${NP_MAIN_CPU_FLAGS}
     -std=c11
     -Wall
     -Wextra
@@ -92,23 +84,31 @@ target_compile_options(np_platform_stub_objs PRIVATE ${NP_PLATFORM_C_FLAGS})
 
 find_program(NP_ARM_NM arm-none-eabi-nm REQUIRED)
 
-# The driven seams (OI-RESET-01).  src/np_platform_emmc.c defines the factory
-# reset's R-5 and R-7a seams on the bootloader's eMMC driver, compiled here
-# from its one source rather than copied; NP_EMMC_WITHOUT_RPMB leaves out its
-# RPMB binding, which is the bootloader's.  Neither file is in the census: it
-# counts np_platform_stub.c alone, which holds only traps.
+# The seams with a definition above a driver (OI-RESET-01, OI-RESET-04).
+# np_platform_emmc.c and np_platform_trng.c call np_emmc.h and np_trng.h.  The
+# drivers behind those headers are the bootloader's, for the i.MX RT1062's
+# registers, so on the STM32N657 np_*_unbuilt.c stands in for each and fails every
+# call (NP-SW-CI-001 §4.16).  A driver session replaces the _unbuilt file and
+# nothing above it.  None is in the census: it counts np_platform_stub.c alone,
+# which holds only traps.
 add_library(np_platform STATIC
     src/np_platform_trap.c
+    src/np_platform_clock.c                               # §4.17
     src/np_platform_emmc.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/../bootloader/src/np_emmc.c
+    src/np_emmc_unbuilt.c
     src/np_platform_trng.c                                # OI-RESET-04
-    ${CMAKE_CURRENT_SOURCE_DIR}/../bootloader/src/np_trng.c
+    src/np_trng_unbuilt.c
     $<TARGET_OBJECTS:np_platform_stub_objs>
 )
 target_include_directories(np_platform PUBLIC  include
                                        PRIVATE ${NP_PLATFORM_INCLUDES})
 target_compile_options(np_platform PRIVATE ${NP_PLATFORM_C_FLAGS})
-target_compile_definitions(np_platform PRIVATE NP_EMMC_WITHOUT_RPMB)
+# For the drivers: np_platform_device.h and ST's headers under it.  SYSTEM, so
+# their own diagnostics do not meet -Werror.
+target_compile_definitions(np_platform PRIVATE STM32N657xx)
+target_include_directories(np_platform SYSTEM PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../vendor/stm32n6/Include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../vendor/cmsis6_core/Include)
 
 # The census hangs off np_platform rather than np_platform_stub_objs because
 # CMake does not allow POST_BUILD on an OBJECT library.  It still counts the

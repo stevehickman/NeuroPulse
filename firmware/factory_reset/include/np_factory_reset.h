@@ -1,7 +1,7 @@
 /* Document: NP-FW-EMMC-002 Rev 1 §B */
 /*
  * NeurOne Device Factory Reset — Public API and Platform HAL
- * Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz)
+ * Target: ST STM32N657 (Cortex-M55, 600 MHz)
  *
  * Implements the 12-step device factory reset procedure (R-1..R-12) from
  * NP-FW-EMMC-002 Rev 1 §B.3:
@@ -9,7 +9,7 @@
  *   R-1  Caller has already verified signed FACTORY_RESET command (Ed25519).
  *   R-2  Verify command authenticity (module stub: accept; real validation at
  *        hub layer before np_factory_reset_execute() is called).
- *   R-3  Set SNVS_LPGPR1 bit 0 (reset_in_progress — survives warm reset),
+ *   R-3  Set warm-reset flag bit 0 (reset_in_progress — survives warm reset),
  *        then write the durable marker to Config (survives power loss).  If
  *        the marker cannot be written the reset does not start: the flag is
  *        cleared and NP_RESET_ERR_MARKER returned with nothing erased.
@@ -31,17 +31,17 @@
  *   R-8  Generate new 32-byte TRNG salt.
  *   R-9  Generate new 32-byte warranty token.
  *   R-10 Write new TRNG salt + warranty token + factory defaults to Config.
- *   R-11 Clear SNVS_LPGPR1 bit 0 (reset_in_progress = 0).
+ *   R-11 Clear warm-reset flag bit 0 (reset_in_progress = 0).
  *   R-12 Reboot (no-op in host builds; NVIC_SystemReset() in real firmware).
  *
- * Interrupted-reset resilience: if the bootloader finds LPGPR1 bit 0 set on
+ * Interrupted-reset resilience: if the bootloader finds that flag set on
  * boot, a reset was interrupted between R-3 and R-11 by a WARM reset.  The
  * bootloader (or this module via np_factory_reset_resume_after_powerloss())
  * re-runs R-5..R-10 before completing boot.  Those steps are idempotent:
  * re-SANITIZing an already-erased partition and re-deriving salt/token leaves
  * the device in the same clean factory state.
  *
- * Power loss is covered by the durable marker, not by LPGPR1.  LPGPR1 has no
+ * Power loss is covered by the durable marker, not by the flag.  Its word has no
  * VBAT supply and is cleared by a power removal (NP-FW-NVRAM-001 §3.4), so
  * NP-FW-NVRAM-001 §3.4.1 option A (principal decision 2026-09-26,
  * OI-NVRAM-05) adds a marker that lives in the Config partition itself:
@@ -53,7 +53,7 @@
  *
  * np_factory_reset_boot_check() reads that state at bring-up, BEFORE UHDR or
  * SHDR is mounted, and completes the reset when any of the three says one was
- * running: the SNVS flag (warm reset), a marker, or a Config with no
+ * running: the flag (warm reset), a marker, or a Config with no
  * filesystem.  The last rule also fires on a Config lost for any other reason.
  * That is accepted, not overlooked (§3.4.1): ukmd.rec lives in Config, so UHDR
  * is already unreadable without it, and the reset mints a new warranty token.
@@ -91,17 +91,17 @@
 np_reset_status_t np_factory_reset_execute(void);
 
 /*
- * Returns true if SNVS_LPGPR1 bit 0 (reset_in_progress) is set, indicating a
+ * Returns true if warm-reset flag bit 0 (reset_in_progress) is set, indicating a
  * factory reset is in progress or was interrupted by a warm reset.  false does
  * NOT mean no reset was interrupted: a power loss clears the flag (OI-NVRAM-05).
- * Safe to call on any platform; reads the SNVS register only.
+ * Safe to call on any platform; reads the flag word only.
  */
 bool np_factory_reset_is_in_progress(void);
 
 /*
  * Boot-time check for an interrupted factory reset (OI-NVRAM-05, option A).
  * Call at bring-up after nothing but the bootloader has run, and BEFORE UHDR
- * or SHDR is mounted.  Reads the SNVS flag and the durable marker
+ * or SHDR is mounted.  Reads the warm-reset flag and the durable marker
  * (np_factory_reset_hal_marker_state()); if either says a reset was running,
  * or Config holds no filesystem, re-runs R-5..R-10 and clears the flag.
  *

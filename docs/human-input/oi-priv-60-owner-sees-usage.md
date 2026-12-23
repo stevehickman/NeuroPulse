@@ -1,12 +1,12 @@
 # Question for the principal: OI-PRIV-60 (2), may a clinic that owns a helmet see which protocols its wearers have run?
 
-**Status:** ANSWERED 2026-11-30 by the principal: **Q1 A** (never on the owner page), accepting the recommendation; Q2 does not apply. Recorded in `NP-SW-001` `SWR-WO-01`, `docs/status/completed-decisions.md` and `OI-PRIV-60` (closed). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-30 by [the principal](../GLOSSARY.md#the-principal): **Q1 A** (never on the owner page), accepting the recommendation; Q2 does not apply. Recorded in `NP-SW-001` `SWR-WO-01`, `docs/status/completed-decisions.md` and `OI-PRIV-60` (closed). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 > **Answer, 2026-11-30 (the principal):** "Q1: A - accept recommendation." The rationale is the recommendation's (§5): what a clinic would want from a "used" marker is already reachable per patient, with that patient's consent, through the `adherence_monitoring` clinician use case (`CLAUDE.md` §6.1), and a second path on the owner page would be weaker and would undo `SWR-WO-02`'s reason for keeping the used flag anonymous. No condition to reopen it was given. Sections 1 to 7 below are the brief as it was answered and are not edited.
 
 **GitHub issue:** [#1115](https://github.com/stevehickman/NeuroPulse/issues/1115)
 
-**From:** NeurOne Software Engineering (`OI-PRIV-60` part (2) in `docs/status/pending-decisions.md`; `NP-PRIV-ANALYSIS-006` F-04). Drafted 2026-11-25 with the repair of part (1) (#1067); evidence with file and line, the cost of each option and the GitHub issue added 2026-11-29. The questions and the recommendation are unchanged.
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-PRIV-60` part (2) in `docs/status/pending-decisions.md`; `NP-PRIV-ANALYSIS-006` F-04). Drafted 2026-11-25 with the repair of part (1) (#1067); evidence with file and line, the cost of each option and the GitHub issue added 2026-11-29. The questions and the recommendation are unchanged.
 
 **To:** the principal, with the Privacy Lead
 
@@ -15,7 +15,7 @@
 ## 1. The question
 
 The Helmet owner page used to mark each protocol family "used". Which protocols a person has run says something about
-that person, so it is User Health Data Record (UHDR) data (`CLAUDE.md` §5.1). The warranty owner is not assumed to be
+that person, so it is [User Health Data Record](../GLOSSARY.md#uhdr) (UHDR) data (`CLAUDE.md` §5.1). The [warranty owner](../GLOSSARY.md#warranty-owner) is not assumed to be
 the wearer and may be a clinic (`CLAUDE.md` §6.0).
 
 Plain form: **should the owner of a helmet, a clinic for example, ever see on the owner page which protocols have been
@@ -67,7 +67,7 @@ person's and dated.
   Not checked against any clinic's workflow.
 - That no regulatory or service reason needs the owner to see usage. None was found in
   `docs/reference/service-network.md` or `docs/reference/durability-maintenance.md`. Wear on the helmet would be helmet
-  data (SHDR) read from the helmet, not the protocol library's flag.
+  data ([SHDR](../GLOSSARY.md#shdr)) read from the helmet, not the protocol library's flag.
 
 ## 3. Who is affected
 
@@ -114,7 +114,7 @@ used flag anonymous.
 
 - **A:** `OI-PRIV-60` closes. `SWR-WO-01` already says the owner page shows nothing about which protocols anyone has
   run; the ruling is cited there and logged in `docs/status/completed-decisions.md`. Nothing else changes.
-- **B or C:** a new open item for a per-wearer usage record (which depends on `OI-PRIV-59`: per-profile state); a change
+- **B or C:** a new [open item](../GLOSSARY.md#open-item) for a per-wearer usage record (which depends on `OI-PRIV-59`: per-profile state); a change
   to `SWR-WO-02`; a consent record, under `CLAUDE.md` §6.1 and `OI-CONSENT-08`, and its requirement row (§18) before
   anything is shown; for C, the minimum group size and its derivation.
 

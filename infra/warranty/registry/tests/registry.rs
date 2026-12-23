@@ -1,0 +1,462 @@
+//! The warranty registry service against a real PostgreSQL loaded with `ci/warranty/warranty_registration_schema.sql`
+//! (`REQ-WARR-12` to `REQ-WARR-16`; `OI-PRIV-109`).
+//!
+//! Each test starts its own throwaway cluster from the PostgreSQL binaries on PATH or under
+//! `/usr/lib/postgresql/<v>/bin`, listening on a Unix socket in its own directory only, as the fleet ingest's tests do.
+//! `initdb` refuses to run as root, so as root the server runs as the `postgres` user. One market's periods are a test
+//! fixture (the shipped schema has none, `OI-PRIV-85`), and the warranty term is a test fixture too (`OI-PRIV-110`).
+
+use neurone_infra_pg::{Pg, PgConfig};
+use neurone_npps_core::warranty_registry::{decode_live_tokens, public_key, sign_end};
+use neurone_warranty_registry::{serve, Answer, Exporter, Mailer, Registry, UndefinedTerms, WarrantyTerms};
+use serde_json::{json, Map, Value};
+use std::io::{Read, Write};
+use std::net::TcpStream;
+use std::path::PathBuf;
+use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+
+const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../..");
+const EXPORT_SEED: [u8; 32] = [0x42; 32];
+
+fn bin(name: &str) -> PathBuf {
+    if let Some(p) = std::env::var_os("PATH").and_then(|path| std::env::split_paths(&path).map(|d| d.join(name)).find(|p| p.exists())) {
+        return p;
+    }
+    let mut versions: Vec<PathBuf> = std::fs::read_dir("/usr/lib/postgresql").expect("no PostgreSQL installed").flatten().map(|e| e.path()).collect();
+    versions.sort();
+    versions.last().map(|v| v.join("bin").join(name)).filter(|p| p.exists()).unwrap_or_else(|| panic!("{name} not found"))
+}
+
+fn is_root() -> bool {
+    Command::new("id").arg("-u").output().map(|o| String::from_utf8_lossy(&o.stdout).trim() == "0").unwrap_or(false)
+}
+
+static NEXT: AtomicUsize = AtomicUsize::new(0);
+
+struct Cluster {
+    dir: PathBuf,
+    root: bool,
+}
+
+impl Cluster {
+    fn run(&self, program: PathBuf, args: &[&str]) -> std::process::Output {
+        let mut cmd = if self.root {
+            let mut c = Command::new("runuser");
+            c.args(["-u", "postgres", "--"]).arg(&program);
+            c
+        } else {
+            Command::new(&program)
+        };
+        cmd.args(args).env("LC_ALL", "C").env("LANG", "C").output().expect("could not run a PostgreSQL binary")
+    }
+
+    fn start() -> Cluster {
+        let dir = std::env::temp_dir().join(format!("np-registry-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let root = is_root();
+        if root {
+            assert!(Command::new("chown").args(["postgres", dir.to_str().unwrap()]).status().unwrap().success());
+        }
+        let c = Cluster { dir, root };
+        let data = format!("{}/data", c.dir.display());
+        let out = c.run(bin("initdb"), &["-D", &data, "-U", "np", "--auth=trust"]);
+        assert!(out.status.success(), "initdb: {}", String::from_utf8_lossy(&out.stderr));
+        let mut f = std::fs::OpenOptions::new().append(true).open(format!("{data}/postgresql.conf")).unwrap();
+        writeln!(f, "\nlisten_addresses = ''\nunix_socket_directories = '{}'", c.dir.display()).unwrap();
+        let out = c.run(bin("pg_ctl"), &["-D", &data, "-l", &format!("{}/pg.log", c.dir.display()), "-w", "start"]);
+        assert!(out.status.success(), "pg_ctl start: {}", String::from_utf8_lossy(&out.stderr));
+        let out = Command::new(bin("createdb")).args(["-h", c.sock(), "-U", "np", "warranty"]).output().unwrap();
+        assert!(out.status.success(), "createdb: {}", String::from_utf8_lossy(&out.stderr));
+        let path = format!("{ROOT}/ci/warranty/warranty_registration_schema.sql");
+        let out = Command::new(bin("psql")).args(["-h", c.sock(), "-U", "np", "-d", "warranty", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-f", &path]).output().unwrap();
+        assert!(out.status.success(), "{path}: {}", String::from_utf8_lossy(&out.stderr));
+        c.sql()
+            .exec(
+                "INSERT INTO warranty_retention_policy (market, registration_months_after_expiry, note_days_after_resolution, \
+                 registration_period_source, note_period_source, contact_floor_source, confirmed_by, confirmed_on) \
+                 VALUES ('GB', 24, 30, 'test fixture', 'test fixture', 'test fixture: none', 'test fixture counsel', '2026-12-01')",
+                &[],
+            )
+            .unwrap();
+        c
+    }
+
+    fn sock(&self) -> &str {
+        self.dir.to_str().unwrap()
+    }
+
+    fn config(&self) -> PgConfig {
+        PgConfig { host: self.sock().into(), port: 5432, user: "np".into(), dbname: "warranty".into() }
+    }
+
+    fn sql(&self) -> Pg {
+        Pg::connect(&self.config()).expect("connect")
+    }
+
+    fn one(&self, q: &str, p: &[Option<&str>]) -> Option<String> {
+        self.sql().query(q, p).unwrap().into_iter().next().and_then(|r| r.into_iter().next()).flatten()
+    }
+
+    fn export_path(&self) -> PathBuf {
+        self.dir.join("live-tokens.bin")
+    }
+}
+
+impl Drop for Cluster {
+    fn drop(&mut self) {
+        self.run(bin("pg_ctl"), &["-D", &format!("{}/data", self.dir.display()), "-m", "immediate", "stop"]);
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+/// A test term: every model and tier has a two-year warranty. The real terms are `OI-PRIV-110`'s.
+struct TwoYears;
+impl WarrantyTerms for TwoYears {
+    fn months(&self, _model: &str, _tier: &str) -> Option<u32> {
+        Some(24)
+    }
+}
+
+/// A mail sender that keeps what it was asked to send, and can be told to fail.
+#[derive(Default)]
+struct Outbox {
+    sent: Mutex<Vec<(String, String, String)>>,
+    fail: Mutex<bool>,
+}
+struct OutboxMailer(Arc<Outbox>);
+impl Mailer for OutboxMailer {
+    fn send_end_link(&self, to: &str, serial: &str, _model: &str, link_hex: &str) -> Result<(), String> {
+        if *self.0.fail.lock().unwrap() {
+            return Err("the test mailer is failing".into());
+        }
+        self.0.sent.lock().unwrap().push((to.into(), serial.into(), link_hex.into()));
+        Ok(())
+    }
+}
+
+fn registry(c: &Cluster) -> (Registry, Arc<Outbox>) {
+    let outbox = Arc::new(Outbox::default());
+    let exporter = Exporter { path: c.export_path(), seed: EXPORT_SEED };
+    let r = Registry::start(c.config(), Box::new(TwoYears), Some(Box::new(OutboxMailer(outbox.clone()))), Some(exporter)).unwrap();
+    (r, outbox)
+}
+
+fn token(n: u8) -> [u8; 32] {
+    [n; 32]
+}
+
+fn hex(b: &[u8]) -> String {
+    b.iter().map(|x| format!("{x:02x}")).collect()
+}
+
+fn owner_seed(n: u8) -> [u8; 32] {
+    [0x10 + n; 32]
+}
+
+fn body(n: u8, serial: &str) -> Map<String, Value> {
+    let v = json!({
+        "token": hex(&token(n)), "serial": serial, "model": "NP-T1-HOME-STD", "tier": "STANDARD", "name": "A. Owner",
+        "email": format!("owner{n}@example.invalid"), "address": "1 Street", "market": "GB", "purchaseDate": "2026-11-01",
+        "retailer": "A shop", "supportContact": false, "ownerPublicKey": hex(&public_key(&owner_seed(n))),
+    });
+    v.as_object().unwrap().clone()
+}
+
+fn with(mut o: Map<String, Value>, k: &str, v: Value) -> Map<String, Value> {
+    if v.is_null() {
+        o.remove(k);
+    } else {
+        o.insert(k.into(), v);
+    }
+    o
+}
+
+fn refusal(a: &Answer) -> (u16, String) {
+    match a {
+        Answer::Json(s, v) => (*s, v["refusal"].as_str().unwrap_or("").to_string()),
+        Answer::Silence => (0, "silence".into()),
+    }
+}
+
+fn end_body(n: u8, seed: [u8; 32]) -> Map<String, Value> {
+    json!({ "token": hex(&token(n)), "signature": hex(&sign_end(&seed, &token(n))) }).as_object().unwrap().clone()
+}
+
+fn identity(c: &Cluster, n: u8) -> String {
+    c.one(
+        "SELECT coalesce(registered_name, '-') || coalesce(registered_email, '-') || coalesce(encode(owner_public_key, 'hex'), '-') \
+         FROM warranty_registrations WHERE warranty_token = $1::bytea",
+        &[Some(&format!("\\x{}", hex(&token(n))))],
+    )
+    .unwrap()
+}
+
+// @verifies REQ-WARR-12#a
+#[test]
+fn a_registration_is_stored_with_its_key_and_computed_expiry_and_answered_registered() {
+    let c = Cluster::start();
+    let (r, _) = registry(&c);
+    assert_eq!(r.register(&body(1, "SN-1")), Answer::Json(200, json!({ "result": "registered" })));
+    let row = c
+        .one(
+            "SELECT serial_number || '|' || warranty_expires || '|' || support_contact_ok || '|' || encode(owner_public_key, 'hex') \
+             FROM warranty_registrations",
+            &[],
+        )
+        .unwrap();
+    assert_eq!(row, format!("SN-1|2028-11-01|false|{}", hex(&public_key(&owner_seed(1)))), "the purchase date plus the term");
+    // Contact is opt-in: an absent choice is no; a ticked one is kept.
+    r.register(&with(with(body(2, "SN-2"), "supportContact", Value::Bool(true)), "purchaseDate", Value::Null));
+    assert_eq!(
+        c.one("SELECT support_contact_ok::text FROM warranty_registrations WHERE serial_number = 'SN-2'", &[]).as_deref(),
+        Some("true")
+    );
+    assert_eq!(
+        c.one("SELECT (warranty_expires = CURRENT_DATE + interval '24 months')::text FROM warranty_registrations WHERE serial_number = 'SN-2'", &[])
+            .as_deref(),
+        Some("true"),
+        "with no purchase date the term runs from the day of registration"
+    );
+}
+
+// @verifies REQ-WARR-12#b,c,d
+#[test]
+fn a_registration_is_refused_for_a_registered_or_ended_token_or_a_market_with_no_period() {
+    let c = Cluster::start();
+    let (r, _) = registry(&c);
+    r.register(&body(1, "SN-1"));
+    // The same token again, under any identity: refused, and the first registration is untouched.
+    assert_eq!(refusal(&r.register(&with(body(1, "SN-9"), "name", json!("Someone Else")))), (409, "token_registered".into()));
+    assert_eq!(c.one("SELECT count(*)::text FROM warranty_registrations", &[]).as_deref(), Some("1"));
+    // A transferred registration's token is not live either, and is not taken again.
+    r.register(&body(2, "SN-1"));
+    assert_eq!(refusal(&r.register(&body(1, "SN-1"))), (409, "token_registered".into()));
+    // An ended registration's token stays ended (REQ-WARR-08): one token per registration.
+    assert_eq!(r.end(&end_body(2, owner_seed(2))), Answer::Json(200, json!({ "result": "ended" })));
+    assert_eq!(refusal(&r.register(&body(2, "SN-1"))), (409, "registration_ended".into()));
+    // A market with no period stores nothing.
+    assert_eq!(refusal(&r.register(&with(body(3, "SN-3"), "market", json!("FR")))), (422, "market_unsupported".into()));
+    assert_eq!(c.one("SELECT count(*)::text FROM warranty_registrations WHERE serial_number = 'SN-3'", &[]).as_deref(), Some("0"));
+}
+
+// @verifies REQ-WARR-12#e
+#[test]
+fn a_malformed_missing_or_unknown_field_is_refused_by_name_and_stores_nothing() {
+    let c = Cluster::start();
+    let (r, _) = registry(&c);
+    let cases: Vec<(&str, Map<String, Value>)> = vec![
+        ("token", with(body(1, "SN-1"), "token", json!("AB".repeat(32)))),
+        ("serial", with(body(1, "SN-1"), "serial", Value::Null)),
+        ("serial", with(body(1, "SN-1"), "serial", json!("SN 1"))),
+        ("tier", with(body(1, "SN-1"), "tier", json!("GOLD"))),
+        ("name", with(body(1, "SN-1"), "name", json!("   "))),
+        ("email", with(body(1, "SN-1"), "email", json!("not-an-address"))),
+        ("market", with(body(1, "SN-1"), "market", json!("gb"))),
+        ("purchaseDate", with(body(1, "SN-1"), "purchaseDate", json!("01/11/2026"))),
+        ("purchaseDate", with(body(1, "SN-1"), "purchaseDate", json!("2026-02-30"))),
+        ("purchaseDate", with(body(1, "SN-1"), "purchaseDate", json!("2999-01-01"))),
+        ("supportContact", with(body(1, "SN-1"), "supportContact", json!("yes"))),
+        ("ownerPublicKey", with(body(1, "SN-1"), "ownerPublicKey", Value::Null)),
+        ("ownerPublicKey", with(body(1, "SN-1"), "ownerPublicKey", json!(format!("02{}", "00".repeat(31))))),
+        ("dateOfBirth", with(body(1, "SN-1"), "dateOfBirth", json!("1970-01-01"))),
+    ];
+    for (field, b) in cases {
+        assert_eq!(r.register(&b), Answer::Json(400, json!({ "refusal": "malformed", "field": field })), "field {field}");
+    }
+    assert_eq!(c.one("SELECT count(*)::text FROM warranty_registrations", &[]).as_deref(), Some("0"));
+}
+
+// @verifies REQ-WARR-12#f
+#[test]
+fn with_no_warranty_term_every_registration_is_refused_and_nothing_is_stored() {
+    let c = Cluster::start();
+    let r = Registry::start(c.config(), Box::new(UndefinedTerms), None, None).unwrap();
+    assert_eq!(refusal(&r.register(&body(1, "SN-1"))), (422, "no_warranty_term".into()));
+    assert_eq!(c.one("SELECT count(*)::text FROM warranty_registrations", &[]).as_deref(), Some("0"));
+}
+
+// @verifies REQ-WARR-13#c,d
+#[test]
+fn an_end_is_made_only_on_the_owners_signature_and_every_other_end_gets_one_refusal() {
+    let c = Cluster::start();
+    let (r, _) = registry(&c);
+    r.register(&body(1, "SN-1"));
+    r.register(&body(2, "SN-2"));
+    let refused = Answer::Json(403, json!({ "refusal": "end_not_verified" }));
+    // Another owner's key, a signature for another token, a bent signature, and a token nobody registered: all alike.
+    assert_eq!(r.end(&end_body(1, owner_seed(2))), refused);
+    let mut other_token = end_body(1, owner_seed(1));
+    other_token.insert("signature".into(), json!(hex(&sign_end(&owner_seed(1), &token(2)))));
+    assert_eq!(r.end(&other_token), refused);
+    let mut bent = end_body(1, owner_seed(1));
+    let s = bent["signature"].as_str().unwrap().to_string();
+    bent.insert("signature".into(), json!(format!("{}{}", if s.starts_with('0') { "1" } else { "0" }, &s[1..])));
+    assert_eq!(r.end(&bent), refused);
+    assert_eq!(r.end(&end_body(9, owner_seed(9))), refused, "a token with no registration is refused like a bad signature");
+    assert!(identity(&c, 1).contains("A. Owner"), "a refused end changed the registration");
+    // The owner's own signature ends it, and only it.
+    assert_eq!(r.end(&end_body(1, owner_seed(1))), Answer::Json(200, json!({ "result": "ended" })));
+    assert_eq!(identity(&c, 1), "---", "the end left the name, email or key");
+    assert!(identity(&c, 2).contains("A. Owner"));
+    // A signature field that is not one is malformed, not a refusal of the end.
+    let short = with(end_body(2, owner_seed(2)), "signature", json!("00"));
+    assert_eq!(r.end(&short), Answer::Json(400, json!({ "refusal": "malformed", "field": "signature" })));
+}
+
+// @verifies REQ-WARR-13#e
+#[test]
+fn a_resent_end_is_answered_ended_after_the_key_has_gone_and_another_is_not() {
+    let c = Cluster::start();
+    let (r, _) = registry(&c);
+    r.register(&body(1, "SN-1"));
+    assert_eq!(r.end(&end_body(1, owner_seed(1))), Answer::Json(200, json!({ "result": "ended" })));
+    // The answer was lost; the app sends the same signed end again.
+    assert_eq!(r.end(&end_body(1, owner_seed(1))), Answer::Json(200, json!({ "result": "ended" })));
+    // Another key's end is still refused, though the registration has ended.
+    assert_eq!(r.end(&end_body(1, owner_seed(2))), Answer::Json(403, json!({ "refusal": "end_not_verified" })));
+}
+
+// @verifies REQ-WARR-14#a,b
+#[test]
+fn a_recovery_request_sends_one_link_per_live_registration_and_answers_alike() {
+    let c = Cluster::start();
+    let (r, outbox) = registry(&c);
+    r.register(&body(1, "SN-1"));
+    r.register(&with(body(2, "SN-2"), "email", json!("Owner1@Example.invalid")));
+    let sent_if = Answer::Json(202, json!({ "result": "sent_if_registered" }));
+    let ask = |email: &str| r.request_link(json!({ "email": email }).as_object().unwrap());
+    assert_eq!(ask("nobody@example.invalid"), sent_if, "an unregistered email is answered as a registered one is");
+    assert!(outbox.sent.lock().unwrap().is_empty());
+    assert_eq!(ask(" owner1@example.invalid "), sent_if);
+    let sent: Vec<_> = outbox.sent.lock().unwrap().clone();
+    let mut serials: Vec<&str> = sent.iter().map(|s| s.1.as_str()).collect();
+    serials.sort();
+    assert_eq!(serials, ["SN-1", "SN-2"], "one link per registration holding the email");
+    assert!(sent.iter().all(|s| s.0 == "owner1@example.invalid"), "a link went somewhere other than the registered email");
+    assert_ne!(sent[0].2, sent[1].2);
+    // The registry keeps the digest, never the link.
+    assert_eq!(c.one("SELECT count(*)::text FROM warranty_end_links WHERE encode(link_digest, 'hex') = $1", &[Some(&sent[0].2)]).as_deref(), Some("0"));
+    // Asking again sends nothing while the links are live.
+    assert_eq!(ask("owner1@example.invalid"), sent_if);
+    assert_eq!(outbox.sent.lock().unwrap().len(), 2);
+    // A link that could not be sent is removed, so the owner may ask again at once.
+    r.register(&body(3, "SN-3"));
+    *outbox.fail.lock().unwrap() = true;
+    assert_eq!(ask("owner3@example.invalid"), sent_if);
+    assert_eq!(c.one("SELECT count(*)::text FROM warranty_end_links", &[]).as_deref(), Some("2"));
+    *outbox.fail.lock().unwrap() = false;
+    ask("owner3@example.invalid");
+    assert_eq!(outbox.sent.lock().unwrap().len(), 3);
+    // With no mail sender, the request is unavailable whatever the email, before any lookup.
+    let bare = Registry::start(c.config(), Box::new(TwoYears), None, None).unwrap();
+    assert_eq!(refusal(&bare.request_link(json!({ "email": "owner1@example.invalid" }).as_object().unwrap())), (503, "unavailable".into()));
+}
+
+// @verifies REQ-WARR-14#d
+#[test]
+fn a_link_ends_its_registration_once_and_any_other_link_is_refused_alike() {
+    let c = Cluster::start();
+    let (r, outbox) = registry(&c);
+    r.register(&body(1, "SN-1"));
+    r.request_link(json!({ "email": "owner1@example.invalid" }).as_object().unwrap());
+    let link = outbox.sent.lock().unwrap()[0].2.clone();
+    let follow = |l: &str| r.follow_link(json!({ "link": l }).as_object().unwrap());
+    let refused = Answer::Json(403, json!({ "refusal": "link_not_valid" }));
+    assert_eq!(follow(&"ab".repeat(32)), refused, "an unknown link");
+    assert_eq!(follow(&link), Answer::Json(200, json!({ "result": "ended" })));
+    assert_eq!(identity(&c, 1), "---");
+    assert_eq!(follow(&link), refused, "a link worked twice");
+}
+
+// @verifies REQ-WARR-15#a
+#[test]
+fn a_request_carrying_only_a_token_gets_no_byte_in_answer() {
+    let c = Cluster::start();
+    let (r, _) = registry(&c);
+    r.register(&body(1, "SN-1"));
+    let addr = serve("127.0.0.1:0", Arc::new(r)).unwrap();
+    let send = |path: &str, headers: &str, body: &[u8]| -> Vec<u8> {
+        let mut s = TcpStream::connect(addr).unwrap();
+        let head = format!("POST {path} HTTP/1.1\r\nHost: x\r\n{headers}Content-Length: {}\r\n\r\n", body.len());
+        s.write_all(head.as_bytes()).unwrap();
+        s.write_all(body).unwrap();
+        let mut out = vec![];
+        let _ = s.read_to_end(&mut out);
+        out
+    };
+    let json_type = "Content-Type: application/json\r\n";
+    let t = hex(&token(1));
+    for path in ["/v1/registrations", "/v1/registrations/end", "/v1/end-links", "/v1/end-links/follow", "/v1/anything"] {
+        assert!(send(path, json_type, json!({ "token": t }).to_string().as_bytes()).is_empty(), "{path}: a token-only body was answered");
+        assert!(send(path, "", t.as_bytes()).is_empty(), "{path}: a bare token was answered");
+        assert!(send(path, json_type, format!("\"{}\"", t.to_uppercase()).as_bytes()).is_empty(), "{path}: a quoted token was answered");
+        assert!(send(path, "", &token(1)).is_empty(), "{path}: 32 raw bytes were answered");
+        assert!(send(path, &format!("X-NP-Device-Token: {t}\r\n"), b"").is_empty(), "{path}: the fleet's token header was answered");
+    }
+    // A registered token and one nobody registered are treated the same: nothing either way.
+    assert!(send("/v1/registrations/end", json_type, json!({ "token": hex(&token(7)) }).to_string().as_bytes()).is_empty());
+    // Control: a request that is more than a token is answered.
+    let answered = send("/v1/registrations/end", json_type, json!({ "token": t, "signature": "00" }).to_string().as_bytes());
+    assert!(String::from_utf8_lossy(&answered).starts_with("HTTP/1.1 400"), "{}", String::from_utf8_lossy(&answered));
+    assert!(identity(&c, 1).contains("A. Owner"), "a token-only request changed the registration");
+}
+
+// @verifies REQ-WARR-12#a
+#[test]
+fn the_http_routes_answer_json_and_refuse_other_routes_and_types() {
+    let c = Cluster::start();
+    let (r, _) = registry(&c);
+    let addr = serve("127.0.0.1:0", Arc::new(r)).unwrap();
+    let send = |method: &str, path: &str, ctype: &str, body: &str| -> String {
+        let mut s = TcpStream::connect(addr).unwrap();
+        let head = format!("{method} {path} HTTP/1.1\r\nHost: x\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\n\r\n{body}", body.len());
+        s.write_all(head.as_bytes()).unwrap();
+        let mut out = String::new();
+        let _ = s.read_to_string(&mut out);
+        out
+    };
+    let b = Value::Object(body(1, "SN-1")).to_string();
+    let ok = send("POST", "/v1/registrations", "application/json; charset=utf-8", &b);
+    assert!(ok.starts_with("HTTP/1.1 200") && ok.ends_with(r#"{"result":"registered"}"#), "{ok}");
+    assert!(ok.contains("Cache-Control: no-store"));
+    assert!(send("POST", "/v1/registrations", "text/plain", &b).starts_with("HTTP/1.1 415"));
+    assert!(send("GET", "/v1/registrations", "application/json", "").starts_with("HTTP/1.1 405"));
+    assert!(send("POST", "/v1/registrations?token=x", "application/json", &b).starts_with("HTTP/1.1 404"), "a query string is no route");
+    assert!(send("POST", "/v1/other", "application/json", &b).starts_with("HTTP/1.1 404"));
+}
+
+// @verifies REQ-WARR-16#a,b,c
+#[test]
+fn every_accepted_registration_and_end_writes_the_signed_list_of_live_tokens() {
+    let c = Cluster::start();
+    let (r, outbox) = registry(&c);
+    let read = || decode_live_tokens(&public_key(&EXPORT_SEED), &std::fs::read(c.export_path()).unwrap()).unwrap();
+    r.register(&body(3, "SN-3"));
+    assert_eq!(read().tokens, vec![token(3)]);
+    r.register(&body(1, "SN-1"));
+    r.register(&body(2, "SN-2"));
+    assert_eq!(read().tokens, vec![token(1), token(2), token(3)], "ascending, whatever the order of registration");
+    r.end(&end_body(2, owner_seed(2)));
+    assert_eq!(read().tokens, vec![token(1), token(3)], "an end did not take its token off the list");
+    r.request_link(json!({ "email": "owner3@example.invalid" }).as_object().unwrap());
+    let link = outbox.sent.lock().unwrap()[0].2.clone();
+    r.follow_link(json!({ "link": link }).as_object().unwrap());
+    assert_eq!(read().tokens, vec![token(1)], "an end by link did not take its token off the list");
+    r.register(&body(4, "SN-1"));
+    assert_eq!(read().tokens, vec![token(4)], "a transfer left the previous owner's token on the list");
+    // A refused request changes nothing, and the list carries nothing but the form, the time, the count and the tokens.
+    let before = std::fs::read(c.export_path()).unwrap();
+    r.register(&body(4, "SN-1"));
+    assert_eq!(std::fs::read(c.export_path()).unwrap().len(), before.len());
+    assert_eq!(before.len(), "NP-LIVE-TOKENS-V1\n".len() + 8 + 4 + 32 + 64);
+    let issued = read().issued;
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+    assert!(issued <= now && now - issued < 60, "the list's time is when it was made");
+    // The timer's export writes the same list.
+    assert_eq!(r.export(), Ok(1));
+    // Under any other key, the list does not open.
+    assert!(decode_live_tokens(&public_key(&[1; 32]), &std::fs::read(c.export_path()).unwrap()).is_err());
+}

@@ -1,10 +1,10 @@
 # Safety request: OI-PRIV-29 (NP-PRIV-ANALYSIS-004) (does naming an active-user tag over BLE get round a cardiac hold?)
 
-**Status:** Q2 ANSWERED 2026-11-23 by the principal (section 6). Q1 DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** Q2 ANSWERED 2026-11-23 by [the principal](../GLOSSARY.md#the-principal) (section 6). Q1 DRAFT, not sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#957](https://github.com/stevehickman/NeuroPulse/issues/957)
 
-**From:** NeurOne Software + Firmware (`OI-PRIV-29` (NP-PRIV-ANALYSIS-004), Finding M2 of `docs/np_priv_analysis_004.md`)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software + Firmware (`OI-PRIV-29` (NP-PRIV-ANALYSIS-004), Finding M2 of `docs/np_priv_analysis_004.md`)
 
 **To:** the embedded safety team and the Quality Lead, for `NP-RISK-002` hazard 25-c; the principal if the answer reopens the per-user scope decision of 2026-09-22. No names are assigned.
 
@@ -14,20 +14,20 @@
 
 ## 1. The two questions
 
-1. **Q1.** Hazard 25-c ("the blocked person selects another profile and is not blocked", S5 × P2 = ALARP) is
-   scored on control C6: switching needs a deliberate act **past two warnings in the app**. The safety MCU
+1. **Q1.** Hazard 25-c ("the blocked person selects another profile and is not blocked", S5 × P2 = [ALARP](../GLOSSARY.md#alarp)) is
+   scored on control C6: switching needs a deliberate act **past two warnings in the app**. The [safety MCU](../GLOSSARY.md#safety-mcu)
    itself accepts any tag that reaches it between sessions. Does 25-c's rating still hold when the tag can be
-   written by **any** central on an encrypted BLE link, not only by the NeurOne app that shows the warnings?
+   written by **any** central on an encrypted [BLE](../GLOSSARY.md#ble) link, not only by the NeurOne app that shows the warnings?
 2. **Q2.** The privacy repair changes every person's tag once (section 3). Is the migration rule there, "move
    to the new tag only when the helmet reports that nobody on it has an outstanding cutoff", an acceptable
    control against releasing a hold during the change?
 
 ## 2. What the code does today (checked 2026-11-21)
 
-- **Who chooses the tag.** The apps send the first four bytes of the profile UUID. One implementation
-  serves every app (`common/core/.../CervicalFaultStatus.kt` `ActiveUserTag`); the SwiftUI iOS app, which
+- **Who chooses the tag.** The apps send the first four bytes of the profile [UUID](../GLOSSARY.md#uuid). One implementation
+  serves every app (`common/core/.../CervicalFaultStatus.kt` `ActiveUserTag`); the [SwiftUI](../GLOSSARY.md#swiftui) iOS app, which
   derived it the same way, was retired in #946.
-- **What the hub accepts.** GATT `ACTIVE_USER` (0x0016) takes any 4-byte value except 0 and `0xFFFFFFFF`
+- **What the hub accepts.** [GATT](../GLOSSARY.md#gatt) `ACTIVE_USER` (0x0016) takes any 4-byte value except 0 and `0xFFFFFFFF`
   (`firmware/hub_control/src/np_cvns_fault_summary.c` `np_cvfs_on_active_user_write`). The characteristic needs an
   encrypted link. Nothing ties the value to the app or to a profile.
 - **What the safety MCU does with it.** Between sessions (nothing granted, no NV write owed) it records the new tag
@@ -36,10 +36,10 @@
   `np_cardiac_interlock_user_changed`). `np_nv_cardiac_blocked(u)` (`np_nv_state.c`) is true for `u` only if `u`
   has an outstanding cutoff, or an unattributable one is outstanding. **A tag that has never been named is not
   blocked.** The previous tag's hold stays in flash and returns if that tag is named again.
-- **So:** a central that writes a fresh tag between sessions gets a cervical VNS line the MCU will grant for a
+- **So:** a central that writes a fresh tag between sessions gets a [cervical VNS](../GLOSSARY.md#tcvns) line the [MCU](../GLOSSARY.md#mcu) will grant for a
   person who is held under their own tag. The app's two warnings (the blanket "someone on this device has an
   outstanding cutoff" confirmation, §9.1 item 5 of `NP-SW-FAULTMSG-001`) are not in that path. Running cervical
-  VNS also needs a signed protocol uploaded; whether a central other than the app can do that is outside this
+  [VNS](../GLOSSARY.md#vns) also needs a signed protocol uploaded; whether a central other than the app can do that is outside this
   item and is assumed possible for the question.
 - **This is by design for profile switching** (the principal, 2026-09-22: a cutoff is held for the person who
   triggered it and nobody else; a device-wide block was rejected). The question is only whether C6, which lives in
@@ -105,3 +105,14 @@ and a cutoff held under the new one does not apply to it. The same profile on tw
 and the blanket warning still shows on both.
 
 **Q1 is still open.**
+
+## 7. The write binding (2026-12-09)
+
+The user chose to specify option D's binding now and enforce it with the secure channel: once the `OI-SIMFW-71` session
+exists, the hub accepts an `ACTIVE_USER` write only from a paired app inside an authenticated session, and refuses it on
+any other link (`NP-FW-HUB-001` `REQ-FWHUB-107`). It cannot be enforced today: pairing, the handshake and the record layer
+are not built, and the hub's protocol key is still a platform stub (`OI-PROTO-02`), so no app identity exists on the hub
+to bind to. Until the session is built, any central that has encrypted the link can still name any tag.
+
+This does not answer Q1. The binding stops a central that is not a paired app; it does not stop a paired app (or a
+modified one) from naming a fresh tag, which is what 25-c's control C6 has to cover. **Q1 is still open.**

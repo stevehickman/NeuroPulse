@@ -2,7 +2,7 @@
  * NeurOne Hub Control Program — the general-SHDR content gate (REQ-FWHUB-98)
  * Document: NP-FW-HUB-001 §6.11.1; NP-FW-NVRAM-001 §8.5, D-39, D-42;
  *           docs/reference/data-architecture-detail.md REQ-SHDR-12 (d)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * WHY THE HELMET DECIDES.  The warranty owner agrees to general SHDR consent at
  * a content level: the version of the general content set they said yes to
@@ -99,7 +99,7 @@ typedef enum {
     NP_SC_MU_THROTTLE_COUNT,
     NP_SC_MU_CH_ON_S,
     NP_SC_MU_CH_SESSIONS,
-    NP_SC_TEMP_BANDS,                    /* not built (OI-NVRAM-24) */
+    NP_SC_TEMP_BANDS,                    /* built, gate shut (OI-NVRAM-24): nothing stored or reported */
     NP_SC_MODID_EMITTER_ON_SECONDS,      /* NP-MOD-ID-001 §7.2 */
     NP_SC_MODID_THERMAL_SECONDS_OVER,
     NP_SC_MODID_THROTTLE_EVENT_COUNT,

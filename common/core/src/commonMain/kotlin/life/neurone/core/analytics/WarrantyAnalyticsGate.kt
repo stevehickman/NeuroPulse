@@ -8,13 +8,16 @@ package life.neurone.core.analytics
  * (CLAUDE.md §6.0). So every question here names a helmet, and consent recorded for one helmet opens nothing for another. With no
  * helmet named (none is connected) the gate is closed and nothing can be granted.
  *
+ * The screens' gate, over the whole record. The SHDR upload asks the same questions of a [FleetUploadGate], which opens the consent only
+ * (`REQ-SHDR-10` (l)); this class is never given to the uploader in the app.
+ *
  * Warranty consent is entirely separate from user research consent:
  *  - Revoking user research consent has no effect on SHDR uploads.
  *  - Revoking warranty consent has no effect on research participation.
  *  - This class must never reference ResearchAnalyticsGate or ConsentStore,
  *    and must never share a persistence key with them.
  */
-class WarrantyAnalyticsGate(private val records: WarrantyOwnerStore) {
+class WarrantyAnalyticsGate(private val records: WarrantyOwnerStore) : FleetConsentView {
 
     companion object {
         /** Distinct from PersistedKeys.RESEARCH_ANALYTICS_KEY by design. */
@@ -22,7 +25,7 @@ class WarrantyAnalyticsGate(private val records: WarrantyOwnerStore) {
     }
 
     /** True only when this helmet's warranty owner has consented on this install. */
-    fun isOpen(hub: String?): Boolean = hub != null && records.record(hub)?.fleetConsent == true
+    override fun isOpen(hub: String?): Boolean = hub != null && records.record(hub)?.fleetConsent == true
 
     /**
      * True once the owner has answered the reports question for this helmet, yes or no; false when they have never been asked. A
@@ -71,13 +74,13 @@ class WarrantyAnalyticsGate(private val records: WarrantyOwnerStore) {
      * The SHDR record staged for this helmet, only while this helmet's owner has consented; `null` otherwise. The helmet is the
      * one the caller names, once, so the consent and the record are this one helmet's (`REQ-SHDR-08` (f)).
      */
-    fun stagedRecord(hub: String?): ByteArray? = if (hub != null && isOpen(hub)) records.staged(hub) else null
+    override fun stagedRecord(hub: String?): ByteArray? = if (hub != null && isOpen(hub)) records.staged(hub) else null
 
     /** Stage a record for this helmet. Refused (false) unless this helmet's owner has consented: nothing waits to be sent unasked. */
-    fun stage(hub: String?, record: ByteArray): Boolean = hub != null && isOpen(hub) && records.stage(hub, record)
+    override fun stage(hub: String?, record: ByteArray): Boolean = hub != null && isOpen(hub) && records.stage(hub, record)
 
     /** Delete this helmet's staged record, once the fleet service has taken it. */
-    fun clearStaged(hub: String?) {
+    override fun clearStaged(hub: String?) {
         if (hub != null) records.clearStaged(hub)
     }
 
@@ -86,7 +89,7 @@ class WarrantyAnalyticsGate(private val records: WarrantyOwnerStore) {
      * §A.4). The previous owner's fleet consent, enrolment, epoch and programme, and the helmet's staged record, are forgotten, so
      * the helmet reads as never asked and its new owner decides afresh. Every other helmet is untouched.
      */
-    fun endCustody(hub: String?) {
+    override fun endCustody(hub: String?) {
         if (hub != null) records.forget(hub)
     }
 }

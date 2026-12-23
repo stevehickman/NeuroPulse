@@ -114,7 +114,7 @@ class OtaManager(
         link.connectionState.onEach { if (it == ConnectionState.CONNECTED) checkForUpdates() }.launchIn(scope)
     }
 
-    /** ISC-107. A manifest that cannot be fetched is not an error to show on every reconnect: it only marks updates unavailable. */
+    /** ISC-107. A manifest that cannot be read (this app release carries no firmware) is not an error to show on every reconnect: it only marks updates unavailable. */
     fun checkForUpdates() {
         checking?.cancel()
         checking = scope.launch { refreshManifest() }

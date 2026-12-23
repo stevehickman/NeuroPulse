@@ -429,7 +429,7 @@ class GattParserTests {
         assertEquals(false, UploadVerdict.of(null).helmetNotReady)
     }
 
-    // @verifies SWR-UP-02 REQ-FWHUB-102#n
+    // @verifies SWR-UP-02 REQ-FWHUB-102#n REQ-SW02-24#g REQ-SW02-24#h
     @Test
     fun everyReasonTheHelmetCanRefuseAProtocolForHasACauseAScreenCanSay() {
         fun cause(reason: Int) = UploadVerdict.of(GattParser.parseUploadCheck(uploadFrame(2, reason, ByteArray(32)))).refusalCause
@@ -455,6 +455,10 @@ class GattParserTests {
         assertEquals(HelmetRefusalCause.SESSION_ACTIVE, cause(13))
         assertEquals(HelmetRefusalCause.BOOT_REFUSED, cause(25))
         assertEquals(HelmetRefusalCause.NO_LAYOUT, cause(29))   // NP_HUB_ERR_NO_LAYOUT: its own cause, not a failed upload
+        assertEquals(HelmetRefusalCause.HW_PROFILE_MISMATCH, cause(51))   // NP_HUB_ERR_HW_PROFILE_MISMATCH: update the app and the helmet
+        assertEquals(HelmetRefusalCause.NO_SESSION_ID, cause(53))   // NP_HUB_ERR_NO_SESSION_ID: no session until the helmet restarts
+        assertEquals(HelmetRefusalCause.IMAGE_BELOW_FLOOR, cause(58))   // NP_HUB_ERR_IMAGE_BELOW_FLOOR: no session until it is updated
+        assertEquals(HelmetRefusalCause.IMAGE_TRIAL_FAILED, cause(59))   // NP_HUB_ERR_IMAGE_TRIAL_FAILED: the last-resort image
         // A reason the table does not know is still a refusal the person is told about, and 0xFF is the hub's "no reason".
         assertEquals(HelmetRefusalCause.OTHER, cause(0xFF))
         assertEquals(HelmetRefusalCause.OTHER, cause(99))

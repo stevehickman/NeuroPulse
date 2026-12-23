@@ -30,21 +30,26 @@ object NPHardwareLimits {
     // tDCS (consumer: Cortical Priming Stimulation)
     const val TDCS_MIN_MILLIAMPS: Double = 0.1
     const val TDCS_MAX_MILLIAMPS: Double = 2.0
-    // Per electrode, divided by the pad area of the target helmet's hardware profile (TES_PAD_AREA_CM2,
-    // hardware/profiles/hw-v<N>.json). The compiler writes that area into the signed session descriptor
-    // and the safety MCU derives its charge limit from it, so the app and the enforcer divide by one
-    // transmitted number (OI-CHARGE-04). The area was authored per protocol from 2026-09-09 until the
-    // hardware profiles: a pad is a part of the product, not a protocol choice (OI-CHARGE-07).
-    // OI-CHARGE-05 (a)(d) 2026-09-15: RENAMED AND RE-SOURCED. This used to be `tdcsMaxChargeDensityUCcm2:
-    // 40.0`, a misnomer that concealed a 1000× divergence — `I(mA) × t(s) / A(cm²)` is mC/cm², so the
-    // clients enforced 40 mC/cm² while the safety MCU enforced 40 µC/cm². The name now states the unit AND
-    // the period, because both were ambiguous and each hid a different defect: the unit hid the 1000×, and
-    // the missing period hid that a per-phase pulsed figure was being applied to a DC session dose. 150
-    // mC/cm² per session per electrode, derived rather than asserted (the old 40 had no source anywhere in
-    // the tree — the citation chain was circular). Bounds the conventional large-pad human tDCS envelope:
-    // the most-exposed large RCT protocol in docs/tdcs_database_full.csv is Brunoni ELECT-TDCS 2013/2017
-    // at 2 mA × 30 min on 25 cm² = 144 mC/cm². Margin check: 35× below Liebetanz 2009's measured rat
-    // epicranial DC lesion threshold of 5,240 mC/cm². Full derivation: NP-DT-001 DI-SAFE-01.
+    // The DC ceiling: tDCS and HD-tDCS (CLAUDE.md §3). Generated into np_safety_mcu_constants.h as
+    // NP_CHARGE_DC_LIMIT_MC_CM2, the one figure the safety MCU's charge monitor (np_charge_monitor.c, IEC
+    // 62304 Class C) and the Class B HD-tDCS session check (np_hd_stim.c, NP-FW-HD-001 §7.4) both compile;
+    // the safety MCU wrote its own 150 by hand until 2026-12-12 (the principal). np_safety_config.h holds
+    // the Class C build to 150, so a change here is a Class C change too. Per electrode, divided by the
+    // pad area of the target helmet's hardware profile (TES_PAD_AREA_CM2, hardware/profiles/hw-v<N>.json).
+    // The compiler writes that area into the signed session descriptor and the safety MCU derives its
+    // charge limit from it, so the app and the enforcer divide by one transmitted number (OI-CHARGE-04).
+    // The area was authored per protocol from 2026-09-09 until the hardware profiles: a pad is a part of
+    // the product, not a protocol choice (OI-CHARGE-07). OI-CHARGE-05 (a)(d) 2026-09-15: RENAMED AND
+    // RE-SOURCED. This used to be `tdcsMaxChargeDensityUCcm2: 40.0`, a misnomer that concealed a 1000×
+    // divergence — `I(mA) × t(s) / A(cm²)` is mC/cm², so the clients enforced 40 mC/cm² while the safety
+    // MCU enforced 40 µC/cm². The name now states the unit AND the period, because both were ambiguous and
+    // each hid a different defect: the unit hid the 1000×, and the missing period hid that a per-phase
+    // pulsed figure was being applied to a DC session dose. 150 mC/cm² per session per electrode, derived
+    // rather than asserted (the old 40 had no source anywhere in the tree — the citation chain was
+    // circular). Bounds the conventional large-pad human tDCS envelope: the most-exposed large RCT
+    // protocol in docs/tdcs_database_full.csv is Brunoni ELECT-TDCS 2013/2017 at 2 mA × 30 min on 25 cm² =
+    // 144 mC/cm². Margin check: 35× below Liebetanz 2009's measured rat epicranial DC lesion threshold of
+    // 5,240 mC/cm². Full derivation: NP-DT-001 DI-SAFE-01.
     const val TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2: Double = 150.0
     // Per-PHASE ceiling for the charge-balanced biphasic modalities — BES/tACS, VNS, cervical VNS,
     // clinical tACS (OI-CHARGE-05 (b)). 40 µC/cm² is a real and correct figure in this form (Shannon 1992
@@ -56,9 +61,18 @@ object NPHardwareLimits {
     // np_session_runner.c both default to 250 µs. The pre-flight must use the same number or it validates
     // a different waveform than the one that runs.
     const val VNS_DEFAULT_PULSE_WIDTH_SECONDS: Double = 0.00025
-    // hardware-enforced minimum ramp
+    // minimum tDCS ramp (CLAUDE.md §3); the validator and the hub refuse a shorter one
     const val TDCS_RAMP_SECONDS: Int = 30
+    // The pairs the language allows a tdcs block (CLAUDE.md §3). What the helmet drives is the hardware
+    // profile's TDCS_DRIVEN_PAIRS, one on every version so far, and a block naming more than that is
+    // refused (NP-NPPS-REF-001 REQ-NPPS-68).
     const val TDCS_MAX_ELECTRODE_PAIRS: Int = 3
+    // The scalp sites a T1 tES pad can be placed at, each the list of its 10-20 names; a site's code on
+    // the wire is its place in the list. A hardware design constant (OI-HWPROF-01 (3)): its value is the
+    // hardware profiles' (hardware/profiles/hw-v<N>.json, where its reasons are), filled in while every
+    // profile agrees on it. The compiler and the validator read it per version, from the profile of the
+    // helmet they compile or check for.
+    val TES_SITES: List<List<String>> = listOf(listOf("Fp1"), listOf("Fp2"), listOf("F7"), listOf("F3"), listOf("Fz"), listOf("F4"), listOf("F8"), listOf("T7", "T3"), listOf("C3"), listOf("Cz"), listOf("C4"), listOf("T8", "T4"), listOf("P7", "T5"), listOf("P3"), listOf("Pz"), listOf("P4"), listOf("P8", "T6"), listOf("O1"), listOf("O2"))
     // Auricular VNS current ceiling, 40 mA. NOT a clinical or sensory limit and not traced to a standard:
     // it is the strictest current the safety MCU's 40 µC/cm² per-phase charge limit already permits at any
     // allowed pulse width. I_max = 40 µC/cm² × A / PW = 40 µC/cm² × 0.5 cm² ÷ 500 µs = 40 mA, at the
@@ -86,6 +100,17 @@ object NPHardwareLimits {
     // The upper end of the range above: the predicate's fixed 25 Hz. Same reason, same cost of change (see
     // CERVICAL_VNS_MIN_HZ).
     const val CERVICAL_VNS_MAX_HZ: Double = 25.0
+    // The cervical VNS library's ramp-up, seconds: every cervical block ramps the current up for this long
+    // (NP_CVNS_RAMP_UP_S, firmware/cervical_vns/include/np_cvns_config.h; NP-FW-CVNS-001 section 3). FIXED
+    // because the library fixes it: no protocol field states a ramp, and the descriptor's ramp field is
+    // not read (np_hub_types.h). Held equal to the firmware's by scripts/check-hub-wire-format.ts. It is
+    // here so the compiler can refuse, before signing, the cervical block the hub refuses at upload for
+    // being no longer than the two ramps (cervical_vns_ramps_s; REQ-FWHUB-78 (k), OI-NPPS-CLAMP-01 (h)).
+    // NO DERIVATION: the library gives only 'comfort and vagal adaptation' (register row UC-057).
+    const val CERVICAL_VNS_RAMP_UP_SECONDS: Int = 10
+    // The cervical VNS library's ramp-down, seconds (NP_CVNS_RAMP_DOWN_S, np_cvns_config.h). Same
+    // standing, same gate and same use as CERVICAL_VNS_RAMP_UP_SECONDS; no derivation (UC-057).
+    const val CERVICAL_VNS_RAMP_DOWN_SECONDS: Int = 5
     // Authored auricular VNS pulse width, µs. ASSUMED (UC-071): the range the published taVNS studies span
     // (Matsuoka 2025 Table 3b, 50–500 µs), not a derived or standard limit. The charge ceiling (40 µC/cm²
     // per phase) is what bounds the dose; this bounds the encoding to what has been studied. 0 on the wire
@@ -143,9 +168,12 @@ object NPHardwareLimits {
     const val HD_TDCS_MAX_MILLIAMPS_PER_ELECTRODE: Double = 2.0
     // Bikson lab 3.5mm electrode safety limit
     const val HD_TDCS_MAX_CURRENT_DENSITY_A_M2: Double = 6.0
-    // Per-phase ceiling on the HD electrode (µC/cm²); Class B np_hd_stim.c aborts at 95% of it. Same
-    // quantity as pulsedMaxPhaseChargeDensityUCcm2, kept separate because the T2 software abort is a
-    // distinct control from the Class C interlock.
+    // Per-phase ceiling on the HD electrode (µC/cm²), for the charge-balanced waveforms the 3.5 mm cap
+    // electrodes carry (clinical tACS, NP-HW-TCAP-001 §4.2); the same quantity as
+    // PULSED_MAX_PHASE_CHARGE_DENSITY_UC_CM2. It is NOT the HD-tDCS ceiling: HD-tDCS is DC, so its ceiling
+    // is TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2, per session (CLAUDE.md §3). Class B np_hd_stim.c compared
+    // its session charge with this per-phase figure, in coulombs, until 2026-12-12 (NP-FW-HD-001 §7.4); it
+    // now uses the session ceiling, and nothing reads this one.
     const val HD_TDCS_MAX_CHARGE_DENSITY_UC_CM2: Double = 40.0
     // Cervical VNS (T2 accessory, cardiac interlock always active)
     const val CERVICAL_VNS_MAX_MILLIAMPS: Double = 2.0
@@ -488,14 +516,21 @@ object ConsentLimits {
 // The CVNS_FAULT_STATUS frame (NP-SW-FAULTMSG-001): a 4-byte header then up to MAX_WIRE_RECORDS records of RECORD_LEN
 // bytes. The hub writes it and the apps parse it.
 object CvfsWire {
-    // Byte 0 of the frame. Version 2 adds FLAG_REPORT_VALID to byte 3 (OI-PRIV-29, NP-PRIV-ANALYSIS-004);
-    // version 1, where a flags byte of 0 could mean either 'nothing outstanding' or 'no valid report', was
-    // never deployed and is refused.
-    const val WIRE_VERSION: Int = 2
+    // Byte 0 of the frame. Version 3 names each record's session by the random 128-bit ID of its UHDR
+    // file, where version 2 carried the device session counter, which joined a disclosed record to the
+    // helmet's SHDR history (OI-PRIV-41 Q1, the principal, 2026-11-23; REQ-FWHUB-122). Version 2 added
+    // FLAG_REPORT_VALID to byte 3 (OI-PRIV-29, NP-PRIV-ANALYSIS-004). Neither 1 nor 2 was deployed, and
+    // both are refused.
+    const val WIRE_VERSION: Int = 3
     // Header bytes before the first record.
     const val HEADER_LEN: Int = 4
-    // Bytes in one fault record.
-    const val RECORD_LEN: Int = 8
+    // Bytes in one fault record: the session ID (SESSION_ID_LEN), the fault kind, the pad side mask and
+    // two reserved bytes.
+    const val RECORD_LEN: Int = 20
+    // Bytes of the session ID that opens each record: the random 128-bit name the helmet draws for the
+    // session's UHDR file (REQ-FWHUB-121). It joins to nothing; the app numbers the person's sessions
+    // itself (REQ-SW03-83).
+    const val SESSION_ID_LEN: Int = 16
     // Most records one frame carries.
     const val MAX_WIRE_RECORDS: Int = 4
     // Byte 3, bit 7: the flags below it come from a safety-MCU report the hub validated (magic and

@@ -107,7 +107,7 @@ fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier
         Spacer(Modifier.height(8.dp))
         Text(stringResource(Res.string.warranty_owner_intro), style = MaterialTheme.typography.bodyMedium)
         if (first) {
-            // Shown first for a helmet whose owner has not been asked (`REQ-SHDR-10` (n)); leaving the page answers nothing.
+            // Shown first for a helmet whose owner has not been asked (`REQ-SHDR-10` (o)); leaving the page answers nothing.
             Spacer(Modifier.height(8.dp))
             Text(stringResource(Res.string.warranty_owner_first_intro), style = MaterialTheme.typography.bodyMedium)
         }

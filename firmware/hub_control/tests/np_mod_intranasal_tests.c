@@ -90,8 +90,8 @@ static void reset(void)
 {
     g_auth = true;
     g_contact = true;
-    g_side_on[0] = g_side_on[1] = false;
-    g_duty[0] = g_duty[1] = 0U;
+    g_side_on[NP_INS_HAL_LEFT] = g_side_on[NP_INS_HAL_RIGHT] = false;
+    g_duty[NP_INS_HAL_LEFT] = g_duty[NP_INS_HAL_RIGHT] = 0U;
     g_set_calls = 0;
     g_fail_on_call = 0;
     g_req_mask = 0U;
@@ -113,15 +113,15 @@ static void test_a_failure_on_the_second_side_stops_the_first(void)
 {
     reset();
     g_fail_on_call = 2;                           /* bilateral: left is written, right fails */
-    np_hub_status_t rc = drive(0U, 20U);
+    np_hub_status_t rc = drive(NP_INS_SIDE_BILATERAL, 20U);
     check(rc == NP_HUB_ERR_MOD_FAULT, "second side fails: the command reports the module fault");
-    check(!g_side_on[0] && !g_side_on[1], "second side fails: the left side that was written is stopped, nothing emits");
+    check(!g_side_on[NP_INS_HAL_LEFT] && !g_side_on[NP_INS_HAL_RIGHT], "second side fails: the left side that was written is stopped, nothing emits");
     check(!enable_requested(), "second side fails: no enable is requested");
 
-    check(np_mod_intranasal_control(SLOT, NULL, 0U) == NP_HUB_OK && !g_side_on[0] && !g_side_on[1],
+    check(np_mod_intranasal_control(SLOT, NULL, 0U) == NP_HUB_OK && !g_side_on[NP_INS_HAL_LEFT] && !g_side_on[NP_INS_HAL_RIGHT],
           "second side fails: a stop afterwards is a harmless no-op");
     g_fail_on_call = 0;
-    check(drive(0U, 20U) == NP_HUB_OK && g_side_on[0] && g_side_on[1] && enable_requested(),
+    check(drive(NP_INS_SIDE_BILATERAL, 20U) == NP_HUB_OK && g_side_on[NP_INS_HAL_LEFT] && g_side_on[NP_INS_HAL_RIGHT] && enable_requested(),
           "second side fails: the driver is idle and a good command afterwards drives both sides");
 }
 
@@ -130,8 +130,8 @@ static void test_a_failure_on_the_first_side_leaves_nothing_emitting(void)
 {
     reset();
     g_fail_on_call = 1;
-    check(drive(0U, 20U) == NP_HUB_ERR_MOD_FAULT, "first side fails: the command reports the module fault");
-    check(!g_side_on[0] && !g_side_on[1] && !enable_requested(), "first side fails: nothing emits and no enable is requested");
+    check(drive(NP_INS_SIDE_BILATERAL, 20U) == NP_HUB_ERR_MOD_FAULT, "first side fails: the command reports the module fault");
+    check(!g_side_on[NP_INS_HAL_LEFT] && !g_side_on[NP_INS_HAL_RIGHT] && !enable_requested(), "first side fails: nothing emits and no enable is requested");
 }
 
 /* @verifies REQ-NASAL-15 */
@@ -139,18 +139,18 @@ static void test_a_failing_single_side_command_leaves_nothing_emitting(void)
 {
     reset();
     g_fail_on_call = 1;
-    check(drive(2U, 20U) == NP_HUB_ERR_MOD_FAULT, "right only fails: the command reports the module fault");
-    check(!g_side_on[0] && !g_side_on[1] && !enable_requested(), "right only fails: nothing emits and no enable is requested");
+    check(drive(NP_INS_SIDE_RIGHT, 20U) == NP_HUB_ERR_MOD_FAULT, "right only fails: the command reports the module fault");
+    check(!g_side_on[NP_INS_HAL_LEFT] && !g_side_on[NP_INS_HAL_RIGHT] && !enable_requested(), "right only fails: nothing emits and no enable is requested");
 }
 
 /* @verifies REQ-NASAL-15 */
 static void test_a_failed_command_also_stops_a_running_one(void)
 {
     reset();
-    check(drive(0U, 20U) == NP_HUB_OK && g_side_on[0] && g_side_on[1] && enable_requested(), "running: a bilateral command is driving");
+    check(drive(NP_INS_SIDE_BILATERAL, 20U) == NP_HUB_OK && g_side_on[NP_INS_HAL_LEFT] && g_side_on[NP_INS_HAL_RIGHT] && enable_requested(), "running: a bilateral command is driving");
     g_fail_on_call = g_set_calls + 2;             /* the next command's second write fails */
-    check(drive(0U, 10U) == NP_HUB_ERR_MOD_FAULT, "running: the next command fails on its second side");
-    check(!g_side_on[0] && !g_side_on[1] && !enable_requested(),
+    check(drive(NP_INS_SIDE_BILATERAL, 10U) == NP_HUB_ERR_MOD_FAULT, "running: the next command fails on its second side");
+    check(!g_side_on[NP_INS_HAL_LEFT] && !g_side_on[NP_INS_HAL_RIGHT] && !enable_requested(),
           "running: both sides are stopped and the enable is withdrawn (a half-replaced command is not left running)");
 }
 
@@ -158,10 +158,10 @@ static void test_a_failed_command_also_stops_a_running_one(void)
 static void test_a_fully_applied_command_still_drives(void)
 {
     reset();
-    check(drive(1U, 20U) == NP_HUB_OK && g_side_on[0] && !g_side_on[1] && enable_requested(), "applied: 1 drives the left only");
+    check(drive(NP_INS_SIDE_LEFT, 20U) == NP_HUB_OK && g_side_on[NP_INS_HAL_LEFT] && !g_side_on[NP_INS_HAL_RIGHT] && enable_requested(), "applied: left drives the left only");
     (void)np_mod_intranasal_control(SLOT, NULL, 0U);
-    check(!g_side_on[0] && !enable_requested(), "applied: stop drops the side and the enable");
-    check(drive(2U, 20U) == NP_HUB_OK && !g_side_on[0] && g_side_on[1], "applied: 2 drives the right only");
+    check(!g_side_on[NP_INS_HAL_LEFT] && !enable_requested(), "applied: stop drops the side and the enable");
+    check(drive(NP_INS_SIDE_RIGHT, 20U) == NP_HUB_OK && !g_side_on[NP_INS_HAL_LEFT] && g_side_on[NP_INS_HAL_RIGHT], "applied: right drives the right only");
 }
 
 /* @verifies REQ-FWHUB-93#j */
@@ -169,27 +169,27 @@ static void test_the_driver_reports_which_of_its_four_channels_it_lit(void)
 {
     reset();
     check(np_mod_intranasal_lit_channels() == 0U, "channels: nothing is lit after init");
-    check(drive(0U, 20U) == NP_HUB_OK && np_mod_intranasal_lit_channels() == 0x0FU,
+    check(drive(NP_INS_SIDE_BILATERAL, 20U) == NP_HUB_OK && np_mod_intranasal_lit_channels() == 0x0FU,
           "channels: bilateral at both wavelengths lights all four (left 660, left 808, right 660, right 808)");
 
     np_mod_intranasal_params_t p;
     memset(&p, 0, sizeof p);
-    p.side = 2U; p.freq_code = 40U; p.duty = 20U; p.cur_660 = 60U; p.cur_808 = 0U;
+    p.side = NP_INS_SIDE_RIGHT; p.freq_code = 40U; p.duty = 20U; p.cur_660 = 60U; p.cur_808 = 0U;
     check(np_mod_intranasal_control(SLOT, &p, (uint16_t)sizeof p) == NP_HUB_OK && np_mod_intranasal_lit_channels() == 0x07U,
           "channels: a right-only command at 660 nm changes the right side only; the left keeps what it drove");
-    p.side = 1U; p.cur_660 = 60U; p.cur_808 = 70U; p.duty = 0U;
+    p.side = NP_INS_SIDE_LEFT; p.cur_660 = 60U; p.cur_808 = 70U; p.duty = 0U;
     check(np_mod_intranasal_control(SLOT, &p, (uint16_t)sizeof p) == NP_HUB_OK && np_mod_intranasal_lit_channels() == 0x04U,
           "channels: a duty of zero lights nothing on its side");
 
     g_fail_on_call = g_set_calls + 2;
-    check(drive(0U, 20U) == NP_HUB_ERR_MOD_FAULT && np_mod_intranasal_lit_channels() == 0U,
+    check(drive(NP_INS_SIDE_BILATERAL, 20U) == NP_HUB_ERR_MOD_FAULT && np_mod_intranasal_lit_channels() == 0U,
           "channels: a command that fails and stops both sides leaves nothing lit");
     g_fail_on_call = 0;
-    (void)drive(0U, 20U);
+    (void)drive(NP_INS_SIDE_BILATERAL, 20U);
     (void)np_mod_intranasal_control(SLOT, NULL, 0U);
     check(np_mod_intranasal_lit_channels() == 0U, "channels: a stop leaves nothing lit");
-    (void)drive(0U, 20U);
-    check(drive(0U, 0x40U) == NP_HUB_ERR_INVALID_ARG && np_mod_intranasal_lit_channels() == 0x0FU,
+    (void)drive(NP_INS_SIDE_BILATERAL, 20U);
+    check(drive(NP_INS_SIDE_BILATERAL, 0x40U) == NP_HUB_ERR_INVALID_ARG && np_mod_intranasal_lit_channels() == 0x0FU,
           "channels: a refused command leaves the lit channels as they were");
 }
 
@@ -198,12 +198,12 @@ static void test_the_driver_reports_which_of_its_four_channels_it_lit(void)
 static void test_a_duty_above_the_ceiling_is_refused_and_starts_nothing(void)
 {
     reset();
-    check(drive(0U, 0x33U) == NP_HUB_ERR_INVALID_ARG, "duty: one code above the ceiling is refused");
-    check(g_set_calls == 0 && !g_side_on[0] && !g_side_on[1] && !enable_requested(),
+    check(drive(NP_INS_SIDE_BILATERAL, 0x33U) == NP_HUB_ERR_INVALID_ARG, "duty: one code above the ceiling is refused");
+    check(g_set_calls == 0 && !g_side_on[NP_INS_HAL_LEFT] && !g_side_on[NP_INS_HAL_RIGHT] && !enable_requested(),
           "duty: neither side was written and no enable was requested");
-    check(drive(0U, 200U) == NP_HUB_ERR_INVALID_ARG && g_set_calls == 0, "duty: 200 is refused, not written as 0x32");
+    check(drive(NP_INS_SIDE_BILATERAL, 200U) == NP_HUB_ERR_INVALID_ARG && g_set_calls == 0, "duty: 200 is refused, not written as 0x32");
 
-    check(drive(0U, 0x32U) == NP_HUB_OK && g_duty[0] == 0x32U && g_duty[1] == 0x32U && enable_requested(),
+    check(drive(NP_INS_SIDE_BILATERAL, 0x32U) == NP_HUB_OK && g_duty[NP_INS_HAL_LEFT] == 0x32U && g_duty[NP_INS_HAL_RIGHT] == 0x32U && enable_requested(),
           "duty: exactly the ceiling is accepted and reaches the emitters as authored");
 }
 
@@ -211,10 +211,10 @@ static void test_a_duty_above_the_ceiling_is_refused_and_starts_nothing(void)
 static void test_a_refused_duty_leaves_a_running_command_as_it_was(void)
 {
     reset();
-    check(drive(0U, 20U) == NP_HUB_OK && g_side_on[0] && g_side_on[1], "running: a bilateral command at duty 20 is driving");
+    check(drive(NP_INS_SIDE_BILATERAL, 20U) == NP_HUB_OK && g_side_on[NP_INS_HAL_LEFT] && g_side_on[NP_INS_HAL_RIGHT], "running: a bilateral command at duty 20 is driving");
     const int calls = g_set_calls;
-    check(drive(0U, 0x40U) == NP_HUB_ERR_INVALID_ARG, "running: a later command above the ceiling is refused");
-    check(g_set_calls == calls && g_side_on[0] && g_side_on[1] && g_duty[0] == 20U && g_duty[1] == 20U && enable_requested(),
+    check(drive(NP_INS_SIDE_BILATERAL, 0x40U) == NP_HUB_ERR_INVALID_ARG, "running: a later command above the ceiling is refused");
+    check(g_set_calls == calls && g_side_on[NP_INS_HAL_LEFT] && g_side_on[NP_INS_HAL_RIGHT] && g_duty[NP_INS_HAL_LEFT] == 20U && g_duty[NP_INS_HAL_RIGHT] == 20U && enable_requested(),
           "running: nothing was written, so the command already emitting is exactly as it was, enable included");
 }
 
@@ -224,8 +224,8 @@ static void test_an_unauthenticated_sleeve_is_refused_as_its_own_status(void)
     reset();
     g_auth = false;
     (void)np_mod_intranasal_init(SLOT);        /* init reads the sleeve once (OI-SIMFW-21 point 1) */
-    check(drive(0U, 20U) == NP_HUB_ERR_SLEEVE_NOT_AUTH, "sleeve: an unauthenticated sleeve is refused as its own status, not -10");
-    check(!g_side_on[0] && !g_side_on[1] && !enable_requested() && g_set_calls == 0, "sleeve: nothing is driven and no enable is requested");
+    check(drive(NP_INS_SIDE_BILATERAL, 20U) == NP_HUB_ERR_SLEEVE_NOT_AUTH, "sleeve: an unauthenticated sleeve is refused as its own status, not -10");
+    check(!g_side_on[NP_INS_HAL_LEFT] && !g_side_on[NP_INS_HAL_RIGHT] && !enable_requested() && g_set_calls == 0, "sleeve: nothing is driven and no enable is requested");
 }
 
 /* An unauthenticated sleeve on a seated probe is logged to SHDR as a failure, once per insertion.  detect() is the only

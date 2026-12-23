@@ -1,6 +1,8 @@
 /*
  * NeurOne Bootloader — Hardware Configuration
- * Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz)
+ * Target: ST STM32N657.  Parts of this file still describe the i.MX RT1062, and
+ * each says so: their only users are sources in no image, kept until the port
+ * removes them (OI-FWHUB-55; NP-SW-CI-001 §4.18).
  * Document: NP-FW-EMMC-001 Rev 1 §8.1
  *
  * All eMMC partition offsets are LBA-addressed (512-byte sectors).
@@ -13,7 +15,15 @@
 #include <stdint.h>
 #include "../../common/include/np_shared_constants.h"
 
-/* ── i.MX RT1062 SRAM layout ──────────────────────────────────────────────── */
+/* ── The application's stack and data RAM (STM32N657) ─────────────────────── */
+/* DTCM at its Secure alias and its size after reset (RM0486 Rev 5 p. 812).    */
+/* The hand-over writes all of it, and an image whose stack is elsewhere is    */
+/* refused.  Restates app_stm32n657.ld; np_app_link_agreement_tests holds the  */
+/* two equal.                                                                  */
+#define NP_APP_DTCM_BASE        0x30000000UL
+#define NP_APP_DTCM_SIZE        (128UL * 1024UL)
+
+/* ── i.MX RT1062, in no image: SRAM layout ──────────────────────────────────────── */
 /* Bootloader executes from OCRAM loaded by ROM.                               */
 /*                                                                             */
 /* This is OCRAM2 — the DEDICATED 512 KiB block at 0x20200000.  It is not part */
@@ -31,7 +41,7 @@
 /* the next image the bootloader stages.  Every OCRAM2 byte is owned by        */
 /* bootloader_imxrt1062.ld; scratch storage is eMMC (NP_SCRATCH_LBA_* below).  */
 
-/* ── i.MX RT1062 FlexRAM partition (NP-SW-CI-001 §4.10, closes OI-SWCI-39) ─── */
+/* ── i.MX RT1062, in no image: FlexRAM partition (NP-SW-CI-001 §4.10, closes OI-SWCI-39) ─── */
 /*                                                                             */
 /* FlexRAM is a SEPARATE 512 KiB array from OCRAM2 above: 16 banks of 32 KiB   */
 /* (FSL_FEATURE_FLEXRAM_INTERNAL_RAM_TOTAL_BANK_NUMBERS = 16,                  */
@@ -123,9 +133,17 @@
 #define NP_GPR14_CFGDTCMSZ_SHIFT      20U
 #define NP_GPR14_CFGDTCMSZ_MASK       (0xFUL << NP_GPR14_CFGDTCMSZ_SHIFT)
 
-/* ── SNVS Low Power General Purpose Register 0 ───────────────────────────── */
+/* ── i.MX RT1062, in no image: SNVS Low Power General Purpose Register 0 ─── */
 /* Survives warm resets; holds boot bank flag and attempt counter.             */
+#ifdef NP_BOOT_SELECTOR_HOST_TEST
+/* Host tests of np_boot_selector.c (np_bootloader_boot_selector_tests): the */
+/* register is a RAM word the test defines, as np_factory_reset_config.h     */
+/* does for LPGPR1. The device build never sees this branch.                 */
+extern volatile uint32_t np_host_snvs_lpgpr0;
+#define NP_SNVS_LPGPR0          (np_host_snvs_lpgpr0)
+#else
 #define NP_SNVS_LPGPR0          (*(volatile uint32_t *)(NP_SNVS_BASE + 0x68U))
+#endif
 
 /* SNVS_LPGPR0 bit field layout:                                               */
 /*   [1:0]  BOOT_BANK      0=Bank A, 1=Bank B                                 */
@@ -142,7 +160,7 @@
 #define NP_SNVS_OTA_PENDING     (1UL << 8U)
 #define NP_SNVS_DFU_FORCED      (1UL << 16U)
 
-/* ── SNVS_LPGPR1 — factory reset in-progress flag ────────────────────────── */
+/* ── i.MX RT1062, in no image: SNVS_LPGPR1, factory reset in progress ────── */
 /* Set at factory-reset step R-3, cleared at R-11 (NP-FW-EMMC-002 §B).        */
 /* WARM-RESET ONLY.  The headset has no battery, coin cell or VBAT rail, so   */
 /* the SNVS low-power domain loses this register on a power removal           */
@@ -154,14 +172,9 @@
 #define NP_SNVS_LPGPR1          (*(volatile uint32_t *)(NP_SNVS_BASE + 0x6CU))
 #define NP_SNVS_RESET_IN_PROGRESS  (1UL << 0U)
 
-/* ── SNVS_LPGPR2 — anonymization in-progress flag ────────────────────────── */
-/* Set while the research anonymization pipeline holds an encrypted extract in */
-/* the Scratch partition (NP-FW-EMMC-002 §D).  WARM-RESET ONLY, like LPGPR1.  */
-/* Power-loss recovery does not depend on it: zero_scratch_partition() erases */
-/* Scratch on EVERY boot (EMMC-SCR-01), and the per-run key was SRAM-only.    */
-/* The flag is redundant, not wrong (NP-FW-NVRAM-001 §3.4, OI-NVRAM-05).      */
-#define NP_SNVS_LPGPR2          (*(volatile uint32_t *)(NP_SNVS_BASE + 0x70U))
-#define NP_SNVS_ANON_IN_PROGRESS   (1UL << 0U)
+/* SNVS_LPGPR2 is unused.  It held the research anonymisation in-progress     */
+/* flag (NP-FW-EMMC-002 §D.6), removed with firmware/anon/ (NP-FW-ANON-001    */
+/* OI-ANON-07).                                                               */
 
 /* ── eMMC user-area partition map (512-byte LBA sectors) ─────────────────── */
 /* All offsets are from LBA 0 of the eMMC user area.                          */
@@ -203,23 +216,30 @@
 /* Firmware vector table + code follows at offset NP_IMAGE_HEADER_SIZE.       */
 #define NP_IMAGE_MAGIC          0x4E504657UL    /* "NPFW"                      */
 #define NP_IMAGE_HEADER_SIZE    256U            /* Aligned to 256 bytes        */
-#define NP_FW_LOAD_ADDR         NP_OCRAM_BASE   /* OCRAM load target           */
-#define NP_FW_MAX_SIZE          (NP_BANK_SIZE_BYTES - NP_IMAGE_HEADER_SIZE)
+/* The image follows the header sector (sector 0) and may not reach the     */
+/* bank's last six sectors: the two copies of the bank's commit marker, the  */
+/* two copies of its trial-failed record and the two copies of its OTA       */
+/* record (np_bank_commit.h, NP_BANK_RESERVED_SECTORS; OI-NVRAM-32,          */
+/* REQ-SW02-24 (e), (h); OI-NVRAM-33, REQ-SW02-25 (a)). So at most           */
+/* NP_BANK_SIZE_LBA - 7 sectors.                                             */
+/* (It was NP_BANK_SIZE_BYTES - NP_IMAGE_HEADER_SIZE, which overran the bank  */
+/* by 256 bytes because the image starts at sector 1, not at byte 256.)       */
+#define NP_FW_MAX_SIZE          ((NP_BANK_SIZE_LBA - 7UL) * 512UL)
 
 /* ── Ed25519 public key (manufacturing root — provisioned at test) ────────── */
 /* 32-byte curve25519 public key embedded in bootloader at build time.        */
 /* Replace with production key before tooling sign-off.                       */
 /* Key/signature/digest sizes: NP_ED25519_PUBKEY_SIZE, NP_ED25519_SIG_SIZE,    */
 /* NP_SHA256_SIZE, NP_SHA512_SIZE in np_shared_constants.h.                   */
-/* ── USDHC peripheral (eMMC on USDHC2) ──────────────────────────────────── */
-#define NP_USDHC2_BASE          0x402C4000UL
+/* ── eMMC ───────────────────────────────────────────────────────────────── */
+#define NP_USDHC2_BASE          0x402C4000UL    /* i.MX RT1062, in no image    */
 #define NP_EMMC_SECTOR_SIZE     512U
 #define NP_EMMC_BOOT_PART_1     1U              /* EXTCSD[179] value for BP1  */
 #define NP_EMMC_BOOT_PART_2     2U              /* EXTCSD[179] value for BP2  */
 #define NP_EMMC_USER_AREA       0U              /* EXTCSD[179] value for UDA  */
 
-/* ── USB OTG1 (USB-C DFU recovery) ──────────────────────────────────────── */
-#define NP_USB1_BASE            0x402E0000UL
+/* ── USB (USB-C DFU recovery) ──────────────────────────────────────── */
+#define NP_USB1_BASE            0x402E0000UL    /* i.MX RT1062, in no image    */
 #define NP_DFU_VENDOR_ID        0x3A9BU         /* NeurOne USB VID          */
 #define NP_DFU_PRODUCT_ID       0x0001U         /* Bootloader DFU PID          */
 #define NP_DFU_TRANSFER_SIZE    4096U           /* wTransferSize bytes         */

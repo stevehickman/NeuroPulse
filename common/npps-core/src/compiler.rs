@@ -72,6 +72,69 @@ const MOD_VIBROTACTILE: u8 = 0x10;
 const FLAG_T2_TIER: u8 = 1;
 const FLAG_AUTONOMOUS: u8 = 1 << 1;
 
+// The values of the enumerated parameter fields, named rather than numbered (NP-CONV-001 section 6.1, OI-CONV-10). Each is the
+// firmware's constant of the same name with NP_ in front (np_hub_config.h; the HRV protocols are np_hrv_types.h's
+// np_hrv_protocol_t), and scripts/check-hub-wire-format.ts holds the two equal. There is one set per field: the same number
+// means different things in different fields (side 0 is bilateral on the intranasal probe, left on the auricular clip and
+// right on the cervical accessory). Bit values are written as literals, which the gate reads.
+const PBM_CH_1064: u8 = 0x04;
+const INS_SIDE_BILATERAL: u8 = 0;
+// The notch the compiler writes is always the mains the helmet measures where it is used: a protocol does not know where
+// it will run, and the helmet runs with no device connected (the principal, 2026-12-09, OI-NPPS-EEG-01).
+const EEG_NOTCH_MAINS: u8 = 3;
+const EEG_REF_LINKED_EAR: u8 = 0;
+const EEG_REF_CSD: u8 = 1;
+const EEG_ADAPT_NONE: u8 = 0;
+const EEG_ADAPT_PBM_FREQ: u8 = 0x01;
+const EEG_ADAPT_AUDIO_FREQ: u8 = 0x02;
+const QEEG_REF_LINKED_EAR: u8 = 0;
+const QEEG_REF_CZ: u8 = 1;
+const QEEG_REF_AVERAGE: u8 = 2;
+const BES_WAVE_SINE: u8 = 0;
+const BES_WAVE_BIPHASIC_SQUARE: u8 = 1;
+/// The two sites BES/tACS is delivered between. The language gives a `bes_tacs` block no site field, so every BES block
+/// has had one montage: F3 and F4, the sites the three-pair code's 0 named, which the compiler always wrote. The wire now
+/// names the two sites (`REQ-FWHUB-133`), and the compiler writes these, unchanged (`REQ-NPPS-69`). A way for a block
+/// to choose its sites is `OI-NPPS-TES-03`. Nothing derives the montage (`UC-396`).
+const BES_SITES: (&str, &str) = ("F3", "F4");
+const VNS_SIDE_LEFT: u8 = 0;
+const VNS_SIDE_RIGHT: u8 = 1;
+const VNS_SIDE_BILATERAL: u8 = 2;
+const HRV_PROTO_STANDALONE: u8 = 0;
+const HRV_PROTO_TAVNS_SYNC: u8 = 1;
+const HRV_PROTO_EEG_DUAL: u8 = 2;
+const HRV_PROTO_PBM: u8 = 3;
+const AUDIO_MODE_BINAURAL: u8 = 0;
+const AUDIO_MODE_ISOCHRONIC: u8 = 1;
+const AUDIO_MODE_PINK_NOISE: u8 = 2;
+const AUDIO_MODE_BROWN_NOISE: u8 = 3;
+const AUDIO_MODE_OFF: u8 = 4;
+const VISUAL_MODE_PHOTIC: u8 = 0;
+const VISUAL_MODE_EMDR: u8 = 1;
+const VISUAL_MODE_RETINAL_PBM: u8 = 2;
+const VISUAL_WL_BOTH: u8 = 2;
+const VISUAL_SHADE_NONE: u8 = 0;
+const VISUAL_SHADE_S1_OPAQUE: u8 = 1;
+const CVNS_SIDE_RIGHT: u8 = 0;
+const TMS_PROTO_RTMS: u8 = 0;
+const TMS_PROTO_TBS: u8 = 1;
+const TMS_PROTO_ITBS: u8 = 2;
+const STIM_TARGET_DLPFC_L: u8 = 0;
+const STIM_TARGET_DLPFC_R: u8 = 1;
+const STIM_TARGET_VLPFC_L: u8 = 2;
+const STIM_TARGET_ACC: u8 = 3;
+const STIM_TARGET_MPFC: u8 = 4;
+const STIM_TARGET_M1_L: u8 = 5;
+const STIM_TARGET_M1_R: u8 = 6;
+const CLIN_TACS_WAVE_SINE: u8 = 0;
+const CLIN_TACS_WAVE_BIPHASIC_SQUARE: u8 = 1;
+const CLIN_TACS_WAVE_TRIANGLE: u8 = 2;
+const HD_MONTAGE_RING_4X1: u8 = 0;
+const HD_MONTAGE_BILATERAL_4X1: u8 = 1;
+const HD_MONTAGE_STANDARD_2EL: u8 = 2;
+const VIBRO_SYNC_AUDIO: u8 = 0x01;
+const VIBRO_SYNC_VISUAL: u8 = 0x02;
+
 /// Full-scale irradiance of a channel, mW/cm² (NP-HW-HEXTILE-001 §4.3; register rows UC-064, UC-065). The figures are the
 /// target helmet's hardware profile's (`hardware/profiles/hw-v<N>.json`), shared with the web's `pbmDrive.ts`
 /// (OI-NPPS-ABS-02): this file holds none.
@@ -146,6 +209,10 @@ pub struct Compiled {
     /// The wavelength-rules stamp written into the header (`SWR-HV-03`): the set the compiler used, as its release when
     /// the hash is in the register and otherwise as an owner set over the newest release.
     pub rules_stamp: Stamp,
+    /// What the author is reminded of, each a message as the validator gives one (`{key, args}`). A composite returns one
+    /// for each length it sets that differs from one its contents set, and says which holds (`REQ-NPPS-71`,
+    /// `composite::length_mismatches`); a protocol returns none.
+    pub warnings: Vec<Value>,
 }
 
 /// The wavelength-rules stamp a descriptor carries (`SWR-HV-03`, `NP-FW-HUB-001` §4.2). The app reads it from a stored
@@ -185,6 +252,20 @@ struct Encoded {
 fn f(v: &Value, k: &str) -> f64 {
     v[k].as_f64().unwrap_or(f64::NAN)
 }
+/// An enumerated field's value, or the field table's default when the JSON leaves it out (an absent field takes its
+/// default, as the parser gives it; REQ-NPPS-49). The value itself was checked against the table's list in `encode`.
+fn choice<'a>(v: &'a Value, ty: &str, k: &str) -> &'a str {
+    if let Some(x) = v.get(k).and_then(Value::as_str) {
+        return x;
+    }
+    crate::table::table()
+        .modality(ty)
+        .and_then(|m| m["fields"].as_array())
+        .and_then(|fs| fs.iter().find(|f| f["json"] == k))
+        .and_then(|f| f["default"].as_str())
+        .unwrap_or("")
+}
+
 fn s<'a>(v: &'a Value, k: &str) -> &'a str {
     v[k].as_str().unwrap_or("")
 }
@@ -512,6 +593,11 @@ pub fn compile_protocol(proto: &Value, opts: &CompileOptions) -> R<Compiled> {
             is_t2 = true;
         }
         let generated = build_commands(ty, &m["params"], &m["interval"], session_ms, default_repeats, opts)?;
+        // REQ-NPPS-70: an rTMS block whose pulses do not fit the time it runs is refused here as well as in the validator,
+        // because this is the last place before the descriptor is signed.
+        if let Some(o) = rtms_overfull(proto, m) {
+            return Err(o.refusal(block + 1));
+        }
         for mut c in generated {
             c.block = block;
             cmds.push(c);
@@ -602,7 +688,9 @@ fn finish(cmds: Vec<Cmd>, session_len_ms: f64, is_t2: bool, opts: &CompileOption
         }
         blob[28..28 + serial.len()].copy_from_slice(serial);
     }
-    blob[60..64].copy_from_slice(&wire_ms(session_len_ms, "The session length")?.to_le_bytes());
+    let session_wire_ms = wire_ms(session_len_ms, "The session length")?;
+    cvns_block_lengths(&cmds, &times, session_wire_ms)?;
+    blob[60..64].copy_from_slice(&session_wire_ms.to_le_bytes());
     // The helmet hardware version, then three reserved bytes that stay zero (SWR-HV-08, NP-FW-HUB-001 §4.2).
     blob[64] = opts.hardware_version;
     // The wavelength-rules stamp, inside the signed region, and not in the protocol's content hash (`SWR-HV-01`).
@@ -627,17 +715,79 @@ fn finish(cmds: Vec<Cmd>, session_len_ms: f64, is_t2: bool, opts: &CompileOption
         blob[off..off + c.params.len()].copy_from_slice(&c.params);
         off += c.params.len();
     }
-    Ok(Compiled { blob, is_t2, cmd_count: cmds.len(), rules_stamp })
+    Ok(Compiled { blob, is_t2, cmd_count: cmds.len(), rules_stamp, warnings: Vec::new() })
+}
+
+/// The time the cervical VNS library's two ramps take, in seconds: every cervical block ramps up and then down
+/// (`NP_CVNS_RAMP_UP_S`, `NP_CVNS_RAMP_DOWN_S`), so a block whose whole seconds are no more than this never holds the
+/// authored level, and the hub refuses it at upload (`NP_HUB_ERR_CVNS_BLOCK_TOO_SHORT`, `REQ-FWHUB-78` (k)). A function of
+/// the two ramps, never a figure written beside them (`CLAUDE.md` §18): it moves when either ramp moves. The ramps are fixed
+/// because the library fixes them (`CERVICAL_VNS_RAMP_UP_SECONDS` in `common/npps/constants.json`).
+pub fn cervical_vns_ramps_s(ramp_up_s: f64, ramp_down_s: f64) -> f64 {
+    ramp_up_s + ramp_down_s
+}
+
+/// The longest cervical VNS block the library can represent, in seconds: its length field is 16 bits
+/// (`np_cvns_session_config_t.duration_s`), so a longer block is refused at upload (`NP_HUB_ERR_CVNS_BLOCK_TOO_LONG`,
+/// `REQ-FWHUB-78` (k)). The width of a field, not a limit.
+const CVNS_BLOCK_MAX_S: u64 = u16::MAX as u64;
+
+/// Each cervical VNS block's length as the hub measures it at upload (`np_cmd_limits_admit`), from the times the descriptor
+/// carries: the command's own duration, or, when that is 0, the rest of the session (`np_cmd_authored_ms`), in whole seconds
+/// rounded up (`np_cvns_block_s`). A block the cervical library cannot represent is refused here, before signing, never
+/// lengthened or cut to fit (`OI-NPPS-CLAMP-01` (h), `REQ-NPPS-61`).
+fn cvns_block_lengths(cmds: &[Cmd], times: &[(u32, u32)], session_ms: u32) -> R<()> {
+    let (up, down) = (hw::CERVICAL_VNS_RAMP_UP_SECONDS, hw::CERVICAL_VNS_RAMP_DOWN_SECONDS);
+    let ramps_s = cervical_vns_ramps_s(up, down);
+    for (c, &(start, duration)) in cmds.iter().zip(times) {
+        if c.mod_type != MOD_CVNS || c.params.is_empty() {
+            continue;
+        }
+        let authored_ms = if duration != 0 { duration } else { session_ms.saturating_sub(start) };
+        let block_s = u64::from(authored_ms).div_ceil(1000);
+        let n = c.block + 1;
+        if block_s as f64 <= ramps_s {
+            return Err(format!(
+                "Block {n} (cervical_vns) runs {block_s} s, and the cervical VNS library ramps up for {} s and down for {} s in every block, so a block must be longer than {} s to reach the authored level. The protocol is refused, not lengthened to fit; the helmet would refuse it at upload (cervical_block_too_short).",
+                num_string(up),
+                num_string(down),
+                num_string(ramps_s)
+            ));
+        }
+        if block_s > CVNS_BLOCK_MAX_S {
+            return Err(format!(
+                "Block {n} (cervical_vns) runs {block_s} s, longer than the {CVNS_BLOCK_MAX_S} s the cervical VNS library's 16-bit length field carries. The protocol is refused, not cut to fit; the helmet would refuse it at upload (cervical_block_too_long)."
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Compile a composite (`OI-NPPS-COMP-01`): its layers are laid on one timeline by `composite::plan`, and the descriptor
 /// is built from that plan exactly as it is for a protocol (zone gate, PBM tile rule, command limit, signature slot).
 /// `members` maps a protocol name to its definition. Two blocks of one modality type that overlap in time and come from
 /// different layers are refused, except transcranial PBM on sockets that share none; nothing is summed, taken as a
-/// maximum or reduced to fit (`CLAUDE.md` §3).
+/// maximum or reduced to fit (`CLAUDE.md` §3). A length the composite sets that differs from one its contents set is not
+/// refused: the outer one holds, and the descriptor comes back with a warning for each (`REQ-NPPS-71`).
 pub fn compile_composite(composite: &Value, members: &serde_json::Map<String, Value>, opts: &CompileOptions) -> R<Compiled> {
     profile(opts)?;
+    // REQ-NPPS-71: precedence for length runs from the outside in, so a layer's length holds over its protocol's and, under
+    // override, a later layer's start holds over an earlier layer's block (the principal, 2026-12-14, OI-NPPS-COMP-02,
+    // which reverses the refusal ruled for TMS on 2026-12-13, OI-NPPS-TMS-02). The plan applies it; each difference is
+    // returned as a warning, from the function the validator reports it from.
+    let warnings: Vec<Value> = crate::composite::length_mismatches(composite, members)?.iter().map(crate::validate::length_warning).collect();
     let def = crate::composite::plan(composite, members)?;
+    // REQ-NPPS-70: an rTMS block's pulses must fit the time it runs, which in a composite is the time the plan gives it (cut
+    // at its layer's end or where a later layer takes it over, or run on to its layer's end), measured as its commands are
+    // built (`block_run_ms`). It is refused here as well as by the validator, because this is the last place before the
+    // descriptor is signed.
+    for m in def["modalities"].as_array().into_iter().flatten() {
+        if let Some(o) = rtms_overfull(&def, m) {
+            let layer = m["layer"].as_u64().unwrap_or(0) as usize;
+            let name = composite["layers"][layer]["protocolName"].as_str().unwrap_or("");
+            return Err(format!("Layer {} (\"{name}\"): {}", layer + 1, o.refusal(m["index"].as_u64().unwrap_or(0) as usize + 1)));
+        }
+    }
     let session_ms = js_round(f(&def["timingMode"], "seconds") * 1000.0);
     let mods = def["modalities"].as_array().cloned().unwrap_or_default();
     let mut cmds: Vec<Cmd> = Vec::new();
@@ -692,7 +842,7 @@ pub fn compile_composite(composite: &Value, members: &serde_json::Map<String, Va
         return Err("Composite produces no commands — no enabled modalities".into());
     }
     cmds.sort_by(|a, b| a.start_ms.partial_cmp(&b.start_ms).unwrap_or(std::cmp::Ordering::Equal));
-    finish(cmds, session_ms, is_t2, opts)
+    finish(cmds, session_ms, is_t2, opts).map(|c| Compiled { warnings, ..c })
 }
 
 // ── parallel PBM blocks on one tile ──────────────────────────────────────────
@@ -820,14 +970,7 @@ fn build_commands(ty: &str, p: &Value, interval: &Value, session_ms: f64, defaul
 
 fn build_commands_to(ty: &str, p: &Value, interval: &Value, session_ms: f64, default_repeats: Option<f64>, opts: &CompileOptions) -> R<Vec<Cmd>> {
     let enc = encode(ty, p, opts)?;
-    let offset_ms = js_round(interval["startOffsetSeconds"].as_f64().unwrap_or(0.0) * 1000.0);
-    if session_ms > 0.0 && offset_ms >= session_ms {
-        return Err(format!(
-            "A block starts at {}s, at or after the session's end ({}s). It would never run; remove it or lengthen the session.",
-            num_string(offset_ms / 1000.0),
-            num_string(session_ms / 1000.0)
-        ));
-    }
+    let windows = block_windows(interval, session_ms, default_repeats)?;
     let mk = |start: f64, dur: f64, params: Vec<u8>| Cmd {
         block: 0,
         mod_type: enc.mod_type,
@@ -836,9 +979,36 @@ fn build_commands_to(ty: &str, p: &Value, interval: &Value, session_ms: f64, def
         duration_ms: dur,
         params,
     };
+    let mut out = Vec::new();
+    for (start, dur) in windows {
+        out.push(mk(start, dur, enc.params.clone()));
+        if dur == 0.0 {
+            continue; // no interval: the block runs until the session ends, and has no stop of its own
+        }
+        let stop = start + dur;
+        if session_ms == 0.0 || stop < session_ms {
+            out.push(mk(stop, 0.0, vec![]));
+        }
+    }
+    Ok(out)
+}
+
+/// One block's drive windows on the session clock, `(start, duration)` in ms, before any composite cut: one per on-interval,
+/// or a single window of duration 0 (run until the session ends) for a block with no interval. `session_ms` 0 is an
+/// interval-count session, which has no end of its own. The compiler builds its commands from these, and `session_run_ms`
+/// measures a session from them, so the validator and the compiler cannot disagree on how long a session runs.
+fn block_windows(interval: &Value, session_ms: f64, default_repeats: Option<f64>) -> R<Vec<(f64, f64)>> {
+    let offset_ms = js_round(interval["startOffsetSeconds"].as_f64().unwrap_or(0.0) * 1000.0);
+    if session_ms > 0.0 && offset_ms >= session_ms {
+        return Err(format!(
+            "A block starts at {}s, at or after the session's end ({}s). It would never run; remove it or lengthen the session.",
+            num_string(offset_ms / 1000.0),
+            num_string(session_ms / 1000.0)
+        ));
+    }
     let on_s = f(interval, "intervalOnSeconds");
     if on_s == 0.0 {
-        return Ok(vec![mk(offset_ms, 0.0, enc.params.clone())]);
+        return Ok(vec![(offset_ms, 0.0)]);
     }
     let on_ms = on_s * 1000.0;
     let off_ms = f(interval, "intervalOffSeconds") * 1000.0;
@@ -856,18 +1026,150 @@ fn build_commands_to(ty: &str, p: &Value, interval: &Value, session_ms: f64, def
         if session_ms > 0.0 && start >= session_ms {
             break;
         }
-        out.push(mk(start, on_ms, enc.params.clone()));
-        let stop = start + on_ms;
-        if session_ms == 0.0 || stop < session_ms {
-            out.push(mk(stop, 0.0, vec![]));
-        }
-        if out.len() > CMD_MAX + 2 {
-            // The caller refuses past CMD_MAX; stop expanding so an unbounded repeat cannot run away.
+        out.push((start, on_ms));
+        if out.len() > CMD_MAX {
+            // Each window is at least one command and the caller refuses past CMD_MAX; stop expanding so an unbounded
+            // repeat cannot run away.
             break;
         }
         i += 1.0;
     }
     Ok(out)
+}
+
+/// How long a protocol's session runs, in ms, as the descriptor will carry it: a duration protocol's stated length, or, for
+/// an `interval_count` protocol, the end of its last command (as `compile_protocol` computes it). `None` when the compiler
+/// would sign no finite length: a duration of zero or less, a count that is not a whole number of 1 or more, a block start
+/// it refuses, or an enabled block that never stops; it refuses each of those with its own message. A composite is not
+/// measured here: its layers are checked one by one.
+pub fn session_run_ms(proto: &Value) -> Option<f64> {
+    let timing = &proto["timingMode"];
+    if timing["type"] == "duration" {
+        let ms = f(timing, "seconds") * 1000.0;
+        return (ms > 0.0).then_some(ms);
+    }
+    let n = f(timing, "count");
+    if !(n >= 1.0) || n.fract() != 0.0 {
+        return None;
+    }
+    let mut end = 0.0_f64;
+    for m in proto["modalities"].as_array()?.iter().filter(|m| m["enabled"] != false) {
+        for (start, dur) in block_windows(&m["interval"], 0.0, Some(n)).ok()? {
+            if dur == 0.0 {
+                return None;
+            }
+            end = end.max(start + dur);
+        }
+    }
+    (end > 0.0).then_some(end)
+}
+
+/// How long one block of a protocol drives, in ms: its drive windows (`block_windows`, from which the compiler builds its
+/// commands), each cut at the session's end, where a window with no interval of its own runs from its start to that end.
+/// The session's end is `session_run_ms`'s, so the validator and the compiler measure a block alike. `None` when the session
+/// has no finite length or the compiler refuses the block's start; each is refused with its own message. A block of a
+/// composite's plan states where the plan ends it (`endOffsetSeconds`, `composite::plan`), and `build_commands` builds it as
+/// if the session ended there, so it is measured to there: the time it runs in the composite, not in its own protocol.
+pub fn block_run_ms(proto: &Value, interval: &Value) -> Option<f64> {
+    let mut session_ms = session_run_ms(proto)?;
+    if let Some(end_s) = interval["endOffsetSeconds"].as_f64() {
+        session_ms = session_ms.min(js_round(end_s * 1000.0));
+    }
+    let timing = &proto["timingMode"];
+    // As `compile_protocol` places them: a duration session bounds the windows by its length, and an interval-count
+    // session repeats each block's cycle `count` times.
+    let (bound_ms, default_repeats) = if timing["type"] == "duration" { (session_ms, None) } else { (0.0, Some(f(timing, "count"))) };
+    let windows = block_windows(interval, bound_ms, default_repeats).ok()?;
+    Some(
+        windows
+            .iter()
+            .map(|&(start, dur)| {
+                let left = (session_ms - start).max(0.0);
+                if dur == 0.0 { left } else { dur.min(left) }
+            })
+            .sum(),
+    )
+}
+
+/// Where one block of a protocol stops, in ms from the protocol's start: the end of its last drive window
+/// (`block_windows`), cut at the session's end in a duration protocol, where a window with no interval of its own runs to
+/// that end. An interval-count protocol has no end of its own to cut at, so the block's windows give it, and the block is
+/// measured alone: another block that never stops does not hide this one's end. `None` when the block has no end of its
+/// own (a window with no interval in an interval-count protocol), the session has no finite length, or the compiler
+/// refuses the block's start. A composite runs its layer's protocol as if it lasted the layer's length and asks this where
+/// each block then stops (`REQ-NPPS-71`, `composite::length_mismatches`).
+pub fn block_end_ms(proto: &Value, interval: &Value) -> Option<f64> {
+    let timing = &proto["timingMode"];
+    if timing["type"] == "duration" {
+        let session_ms = session_run_ms(proto)?;
+        let windows = block_windows(interval, session_ms, None).ok()?;
+        return windows.iter().map(|&(start, dur)| if dur == 0.0 { session_ms } else { (start + dur).min(session_ms) }).reduce(f64::max);
+    }
+    let n = f(timing, "count");
+    if !(n >= 1.0) || n.fract() != 0.0 {
+        return None;
+    }
+    let windows = block_windows(interval, 0.0, Some(n)).ok()?;
+    if windows.iter().any(|&(_, dur)| dur == 0.0) {
+        return None;
+    }
+    windows.iter().map(|&(start, dur)| start + dur).reduce(f64::max)
+}
+
+/// An `rTMS` block whose pulses do not fit the time it runs (`REQ-NPPS-70`), with what a refusal names.
+pub struct RtmsOverfull {
+    /// The block's `pulseCount`.
+    pub pulses: f64,
+    /// Its frequency as the descriptor carries it, in whole mHz (`encode_tms`).
+    pub mhz: f64,
+    /// How long the pulses take at that frequency, in ms.
+    pub need_ms: f64,
+    /// How long the block runs, in ms (`block_run_ms`).
+    pub run_ms: f64,
+    /// The most pulses that fit.
+    pub fit: f64,
+}
+
+impl RtmsOverfull {
+    /// The two times in whole seconds, the time needed rounded up and the time available down, so the two never read the
+    /// same in a refusal.
+    pub fn shown_seconds(&self) -> (f64, f64) {
+        ((self.need_ms / 1000.0 - 1e-9).ceil(), (self.run_ms / 1000.0 + 1e-9).floor())
+    }
+
+    /// The compiler's refusal of the block, block `number` (from 1) of its protocol.
+    pub fn refusal(&self, number: usize) -> String {
+        let (need, run) = self.shown_seconds();
+        format!(
+            "Block {number} (tms): {} pulses at {} Hz take {} s, but the block runs for {} s: at most {} fit. The protocol is refused, not cut short; lengthen the session or lower the pulse count.",
+            num_string(self.pulses),
+            num_string(self.mhz / 1000.0),
+            num_string(need),
+            num_string(run),
+            num_string(self.fit)
+        )
+    }
+}
+
+/// Whether one block of a protocol is an `rTMS` block whose pulses do not fit the time it runs (`REQ-NPPS-70`). At f Hz one
+/// pulse takes one period, 1/f s, so N pulses take N/f s however they are grouped into trains, and a block that runs for less
+/// cannot deliver what it states: it is refused, never cut short. The protocol is the one the compiler writes, the field
+/// table's default (rTMS) when the block states none, and the time is `block_run_ms`'s, so the validator, which reports it,
+/// and the compiler, which refuses it, measure a block alike. Exactly at the bound is inside it; the 1 ns is floating-point
+/// noise, not a margin. Theta burst is not checked: how many pulses a burst holds and how bursts are spaced is in no field
+/// (OI-HLIM-18). `None` too for a frequency, count or timing the compiler refuses with its own message.
+pub fn rtms_overfull(proto: &Value, block: &Value) -> Option<RtmsOverfull> {
+    let p = &block["params"];
+    if block["type"] != "tms" || choice(p, "tms", "tmsProtocol") != "rTMS" {
+        return None;
+    }
+    let (mhz, pulses) = (js_round(f(p, "frequencyHz") * 1000.0), f(p, "pulseCount"));
+    let run_ms = block_run_ms(proto, &block["interval"])?;
+    if !(mhz > 0.0) || !pulses.is_finite() {
+        return None;
+    }
+    let need_ms = pulses * 1_000_000.0 / mhz;
+    (need_ms > run_ms + 1e-6).then(|| RtmsOverfull { pulses, mhz, need_ms, run_ms, fit: (mhz * run_ms / 1_000_000.0 + 1e-9).floor() })
 }
 
 // ── parameter encoding ───────────────────────────────────────────────────────
@@ -877,16 +1179,21 @@ fn slot(mod_type: u8, slot: u32, params: Vec<u8>) -> Encoded {
 }
 
 fn encode(ty: &str, p: &Value, opts: &CompileOptions) -> R<Encoded> {
+    // A protocol reaches the compiler as JSON as well as through the parser (the apps build it from their models), so the
+    // enumerated fields are checked here too, against the same list (REQ-NPPS-49 (b)).
+    if let Some(msg) = crate::table::table().enum_refusal_in(ty, p) {
+        return Err(msg);
+    }
     match ty {
         "pbm_transcranial" => encode_pbm_transcranial(p, opts),
         "pbm_intranasal" => encode_pbm_intranasal(p, opts),
-        "eeg_neurofeedback" => Ok(encode_eeg(p)),
-        "bes_tacs" => encode_bes(p),
+        "eeg_neurofeedback" => encode_eeg(p),
+        "bes_tacs" => encode_bes(p, opts),
         "tdcs" => encode_tdcs(p, opts),
         "vns_hrv" => encode_vns(p),
         "audio_entrainment" => encode_audio(p, opts),
         "visual_stimulation" => encode_visual(p),
-        "qeeg_21ch" => Ok(encode_qeeg(p)),
+        "qeeg_21ch" => encode_qeeg(p),
         "tms" => encode_tms(p),
         "pbm_deep_1170nm" => encode_deep(p),
         "clinical_tacs" => encode_clinical_tacs(p, profile(opts)?),
@@ -944,7 +1251,7 @@ fn encode_pbm_transcranial(p: &Value, opts: &CompileOptions) -> R<Encoded> {
     Ok(match ch {
         Channel::Led660 => Encoded { mod_type: MOD_PBM_BASE, target, params: [&mhz[..], &[duty, cur, 0]].concat() },
         Channel::Led808 => Encoded { mod_type: MOD_PBM_BASE, target, params: [&mhz[..], &[duty, 0, cur]].concat() },
-        Channel::Led1064 => Encoded { mod_type: MOD_PBM_SMART, target, params: [&mhz[..], &[duty, 0, 0, cur, 0x04]].concat() },
+        Channel::Led1064 => Encoded { mod_type: MOD_PBM_SMART, target, params: [&mhz[..], &[duty, 0, 0, cur, PBM_CH_1064]].concat() },
     })
 }
 
@@ -959,57 +1266,109 @@ fn encode_pbm_intranasal(p: &Value, opts: &CompileOptions) -> R<Encoded> {
     Ok(slot(
         MOD_INTRANASAL,
         SLOT_INTRANASAL,
-        vec![0x00, fc, duty, if ch == Channel::Led660 { cur } else { 0 }, if ch == Channel::Led808 { cur } else { 0 }],
+        vec![INS_SIDE_BILATERAL, fc, duty, if ch == Channel::Led660 { cur } else { 0 }, if ch == Channel::Led808 { cur } else { 0 }],
     ))
 }
 
-fn encode_eeg(p: &Value) -> Encoded {
-    let mut mask: u32 = match s(p, "channels") {
-        "front" => 0x03,
-        "central" => 0x3C,
-        _ => 0xFF,
-    };
-    if s(p, "channels") == "custom" {
-        if let Some(list) = p["customChannels"].as_array() {
-            let labels = ["Fp1", "Fp2", "F3", "F4", "C3", "C4", "P3", "P4"];
-            mask = list.iter().fold(0u32, |m, ch| {
-                match labels.iter().position(|l| Some(*l) == ch.as_str()) {
-                    Some(i) => m | (1 << i),
-                    None => m,
-                }
-            });
-        }
-    }
-    let adaptive = if b(p, "closedLoopEnabled") { 0x03 } else { 0x00 };
-    slot(MOD_EEG, SLOT_EEG, vec![mask as u8, 6, 2, 0, adaptive])
+/// The 8-channel headset's electrodes in channel-mask bit order (`np_mod_eeg_params_t.channel_mask`, `np_hub_types.h`).
+const EEG_LABELS: [&str; 8] = ["Fp1", "Fp2", "F3", "F4", "C3", "C4", "P3", "P4"];
+
+/// The channel-mask bits of the headset electrodes whose 10-20 region letters are one of `regions`. The groups follow the
+/// 10-20 system's region letters (Fp frontopolar, F frontal, C central, P parietal: Jasper 1958; ACNS Guideline 2, 2016),
+/// so a group reads the electrodes its name says and no others (`REQ-NPPS-50`). The letters are matched whole: `F` is not
+/// `Fp`, so the frontal group names both.
+fn eeg_region_mask(regions: &[&str]) -> u32 {
+    EEG_LABELS.iter().enumerate().fold(0, |m, (i, label)| {
+        let letters = label.trim_end_matches(|c: char| c.is_ascii_digit());
+        if regions.contains(&letters) { m | 1 << i } else { m }
+    })
 }
 
-fn encode_bes(p: &Value) -> R<Encoded> {
+fn encode_eeg(p: &Value) -> R<Encoded> {
+    let channels = choice(p, "eeg_neurofeedback", "channels");
+    let mut mask: u32 = match channels {
+        "all" | "custom" => 0xFF,
+        // Fp1 Fp2 F3 F4. Until 2026-12-09 this was Fp1 Fp2 only, and `central` was F3 F4 C3 C4: three
+        // definitions (this compiler, the reference and the first app model) disagreed and none had a source.
+        "front" => eeg_region_mask(&["Fp", "F"]),
+        // C3 C4.
+        "central" => eeg_region_mask(&["C"]),
+        other => return Err(format!("EEG neurofeedback: channels '{other}' has no electrode group. The protocol is refused, not given all eight.")),
+    };
+    if channels == "custom" {
+        let labels = EEG_LABELS;
+        // `custom` reads the electrodes custom_channels names and no others. With none named it used to read all eight.
+        let list = match p["customChannels"].as_array() {
+            Some(list) if !list.is_empty() => list,
+            _ => {
+                return Err(format!(
+                    "EEG neurofeedback: channels 'custom' names no electrodes: give custom_channels from {}. The protocol is refused, not given all eight.",
+                    labels.join(", ")
+                ))
+            }
+        };
+        let mut m = 0u32;
+        // A label the 8-channel headset does not have is refused; it used to be dropped from the mask without a word.
+        for ch in list {
+            match labels.iter().position(|l| Some(*l) == ch.as_str()) {
+                Some(i) => m |= 1 << i,
+                None => {
+                    return Err(format!(
+                        "EEG neurofeedback: custom channel {ch} is not one of the headset's electrodes ({}). The protocol is refused, not run without it.",
+                        labels.join(", ")
+                    ))
+                }
+            }
+        }
+        mask = m;
+    }
+    let adaptive = if b(p, "closedLoopEnabled") { EEG_ADAPT_PBM_FREQ | EEG_ADAPT_AUDIO_FREQ } else { EEG_ADAPT_NONE };
+    // The reference changes the signal fed back, so it is the author's (absent is linked ear); a name the hub has no value
+    // for is refused, never given one.
+    let reference = match p.get("reference").and_then(Value::as_str) {
+        None | Some("linked_ear") => EEG_REF_LINKED_EAR,
+        Some("csd") => EEG_REF_CSD,
+        Some(other) => {
+            return Err(format!(
+                "EEG neurofeedback: reference '{other}' is not linked_ear or csd. The protocol is refused, not given a reference."
+            ))
+        }
+    };
+    // Gain 6 is the ADS1299's own PGA code for 24x (a vendor register value, which keeps its number).
+    Ok(slot(MOD_EEG, SLOT_EEG, vec![mask as u8, 6, EEG_NOTCH_MAINS, reference, adaptive]))
+}
+
+fn encode_bes(p: &Value, opts: &CompileOptions) -> R<Encoded> {
     let freq_mhz = scaled(p, "frequencyHz", "BES/tACS", 1000.0, 65535.0, "Hz")?;
     let amp_ua = scaled(p, "intensityMilliamps", "BES/tACS", 1000.0, 1000.0, "mA")?;
-    let wf = if s(p, "waveform") == "square" { 1 } else { 0 };
-    let mut buf = vec![0u8; 7];
-    put16(&mut buf, 1, freq_mhz, "BES/tACS frequencyHz")?;
-    put16(&mut buf, 3, amp_ua, "BES/tACS intensityMilliamps")?;
-    buf[5] = wf;
+    let wf = match choice(p, "bes_tacs", "waveform") {
+        "sinusoidal" => BES_WAVE_SINE,
+        "square" => BES_WAVE_BIPHASIC_SQUARE,
+        // The language has a triangular waveform and the BES driver does not: it used to be written as a sine.
+        other => {
+            return Err(format!(
+                "BES/tACS: waveform '{other}' cannot be delivered: the hub's BES driver has a sine and a biphasic square only. The protocol is refused, not run as a sine."
+            ))
+        }
+    };
+    // The sites are the target helmet's TES_SITES codes. A profile without F3 or F4 cannot deliver the one montage BES
+    // has, so the protocol is refused there rather than given other sites.
+    let hw_profile = profile(opts)?;
+    let site = |label: &str| {
+        crate::tes_sites::site_code(hw_profile, label).ok_or_else(|| {
+            format!(
+                "BES/tACS: hardware version {} has no tES site {label}, and a bes_tacs block is delivered between {} and {} (the language gives it no site field). The protocol is refused.",
+                opts.hardware_version, BES_SITES.0, BES_SITES.1
+            )
+        })
+    };
+    let mut buf = vec![0u8; 8];
+    buf[0] = site(BES_SITES.0)?;
+    buf[1] = site(BES_SITES.1)?;
+    put16(&mut buf, 2, freq_mhz, "BES/tACS frequencyHz")?;
+    put16(&mut buf, 4, amp_ua, "BES/tACS intensityMilliamps")?;
+    buf[6] = wf;
     Ok(slot(MOD_BES_TACS, SLOT_BES_TACS, buf))
-}
-
-fn resolve_electrode_pair(p: &Value) -> u8 {
-    let pair = p["electrodePairs"].get(0).and_then(Value::as_array);
-    let Some(pair) = pair else { return 0 };
-    let a = pair.first().and_then(Value::as_str).unwrap_or("").to_uppercase();
-    let bb = pair.get(1).and_then(Value::as_str).unwrap_or("").to_uppercase();
-    let is = |x: &str, y: &str| (a == x && bb == y) || (a == y && bb == x);
-    if is("F3", "F4") {
-        0
-    } else if is("P3", "P4") {
-        1
-    } else if is("FZ", "PZ") {
-        2
-    } else {
-        0
-    }
 }
 
 fn encode_tdcs(p: &Value, opts: &CompileOptions) -> R<Encoded> {
@@ -1042,10 +1401,27 @@ fn encode_tdcs(p: &Value, opts: &CompileOptions) -> R<Encoded> {
         ));
     }
     let ramp = carried(p, "rampSeconds", "tDCS", 1.0, 65535.0, "s")?;
+    // The montage is the author's: each label a site of the target helmet's profile, the first of a pair the anode
+    // (REQ-NPPS-65 to REQ-NPPS-68). A label that is not a site, a pair at one site, or more pairs than the helmet drives
+    // is refused by name. The three-pair code this replaces wrote every pair but P3-P4 and Fz-Pz as F3-F4, anode first,
+    // whatever the author had written.
+    let hw_profile = profile(opts)?;
+    let (pairs, problems) = crate::tes_sites::check_pairs(hw_profile, &p["electrodePairs"]);
+    if let Some(first) = problems.first() {
+        return Err(crate::tes_sites::describe(first, hw_profile, opts.hardware_version));
+    }
+    // A tDCS command carries one anode and one cathode. check_pairs has refused more than the profile drives; a profile
+    // that drove more would need a descriptor that can carry them, which this one cannot (OI-NPPS-TES-01).
+    let [pair] = pairs[..] else {
+        return Err(format!(
+            "tDCS: the descriptor's tDCS command carries one anode-cathode pair and the protocol names {}. The protocol is refused.",
+            pairs.len()
+        ));
+    };
     let mut buf = vec![0u8; 8];
-    buf[0] = resolve_electrode_pair(p);
-    put16(&mut buf, 1, cur_ua, "tDCS intensityMilliamps")?;
-    buf[3] = 0;
+    buf[0] = pair.anode;
+    buf[1] = pair.cathode;
+    put16(&mut buf, 2, cur_ua, "tDCS intensityMilliamps")?;
     put16(&mut buf, 4, ramp, "tDCS rampSeconds")?;
     put16(&mut buf, 6, area, "tDCS pad area")?;
     Ok(slot(MOD_TDCS, SLOT_TDCS, buf))
@@ -1070,9 +1446,9 @@ fn encode_vns(p: &Value) -> R<Encoded> {
         return Err("VNS: burst_seconds needs trigger: movement_cue; a continuous block has no bursts. The protocol is refused, not reshaped.".into());
     }
     let side = match p["side"].as_str().unwrap_or("left") {
-        "left" => 0,
-        "right" => 1,
-        "bilateral" => 2,
+        "left" => VNS_SIDE_LEFT,
+        "right" => VNS_SIDE_RIGHT,
+        "bilateral" => VNS_SIDE_BILATERAL,
         other => return Err(format!("VNS: side '{other}' is not left, right or bilateral.")),
     };
     // 0 on the wire is the firmware's default (250 µs); an authored width travels as written, inside the studied range.
@@ -1102,11 +1478,21 @@ fn encode_vns(p: &Value) -> R<Encoded> {
             num_string(effective_pw_us)
         ));
     }
-    let proto = match s(p, "hrvProtocol") {
-        "combined_pbm" => 1,
-        "tavns_sync" => 2,
-        "eeg_biofeedback" => 3,
-        _ => 0,
+    // The hub hands this byte to the HRV library as it stands, so it is the library's np_hrv_protocol_t (np_hrv_types.h
+    // NP_HRV_PROTO_*). It was written as combined_pbm 1, tavns_sync 2 and eeg_biofeedback 3, which the library runs as taVNS
+    // sync, EEG dual and PBM: every protocol but standalone reached the library as another one (OI-CONV-10). An unknown value used to be
+    // written as standalone; it is refused, as the visual mode is (REQ-NPPS-35 (b)). Absent is standalone, the field's
+    // default (fields.json).
+    let proto = match p["hrvProtocol"].as_str().unwrap_or("standalone") {
+        "standalone" => HRV_PROTO_STANDALONE,
+        "tavns_sync" => HRV_PROTO_TAVNS_SYNC,
+        "eeg_biofeedback" => HRV_PROTO_EEG_DUAL,
+        "combined_pbm" => HRV_PROTO_PBM,
+        other => {
+            return Err(format!(
+                "VNS: hrv_protocol '{other}' is not standalone, tavns_sync, eeg_biofeedback or combined_pbm. The protocol is refused, not given a protocol."
+            ))
+        }
     };
     let mut buf = vec![0u8; 14];
     buf[0] = side;
@@ -1122,14 +1508,14 @@ fn encode_vns(p: &Value) -> R<Encoded> {
 fn encode_audio(p: &Value, opts: &CompileOptions) -> R<Encoded> {
     // The beat and the carrier travel as authored. A beat above 65.535 Hz or a carrier above 65535 Hz used to be capped
     // at the field's largest value, and a missing carrier became 65535 Hz; each is refused (REQ-NPPS-33 (a)).
-    let mut mode = 4u8;
+    let mut mode = AUDIO_MODE_OFF;
     let mut beat_mhz = 0.0;
     let mut shape = crate::pulse_shape::Wire { duty_ppm: 0, curve: 0, ramp_unit: 0, ramp: 0 };
     if p["binauralBeatsHz"].as_f64().is_some() {
-        mode = 0;
+        mode = AUDIO_MODE_BINAURAL;
         beat_mhz = carried(p, "binauralBeatsHz", "Audio", 1000.0, u32::MAX as f64, "Hz")?;
     } else if p["isochronicTonesHz"].as_f64().is_some() {
-        mode = 1;
+        mode = AUDIO_MODE_ISOCHRONIC;
         beat_mhz = carried(p, "isochronicTonesHz", "Audio", 1000.0, u32::MAX as f64, "Hz")?;
         // A pulse rate of zero is no pulse (the principal, 2026-11-24, OI-NPPS-AUDIO-01); a binaural beat of 0 is allowed.
         if beat_mhz <= 0.0 {
@@ -1155,15 +1541,15 @@ fn encode_audio(p: &Value, opts: &CompileOptions) -> R<Encoded> {
             return Err(format!("Audio: the edge ramp of pulse shape \"{name}\" is longer than half its on-time at {} Hz. The protocol is refused, not shortened to fit.", num_string(beat_mhz / 1000.0)));
         }
     } else if s(p, "noiseType") == "pink" {
-        mode = 2;
+        mode = AUDIO_MODE_PINK_NOISE;
     } else if s(p, "noiseType") == "brown" {
-        mode = 3;
+        mode = AUDIO_MODE_BROWN_NOISE;
     }
     let vol = db_to_level_half_db(f(p, "volumeDb"))?;
     let carrier = carried(p, "carrierHz", "Audio", 1.0, 65535.0, "Hz")?;
     // REQ-AUDIO-25: every tone the planar path produces is checked, the carrier and, for a binaural or isochronic
     // command, the carrier plus the beat or pulse rate. A noise command produces no tone. Refused, never clamped.
-    if mode <= 1 {
+    if mode == AUDIO_MODE_BINAURAL || mode == AUDIO_MODE_ISOCHRONIC {
         let highest = carrier.max(carrier + beat_mhz / 1000.0);
         if highest > AUDIO_MAX_TONE_HZ + EPS {
             return Err(format!(
@@ -1192,8 +1578,9 @@ fn encode_visual(p: &Value) -> R<Encoded> {
     // Invisible Retinal Light Therapy (IRLT; invisible 808-830 nm retinal light during normal-looking wear) is refused
     // until RISK-03 Q-13 clears it (REQ-NPPS-35; the principal, 2026-11-30). The hub compiles IRLT out while
     // NP_IRLT_REGULATORY_CLEARED is 0 (NP-FW-HUB-001 REQ-FWHUB-22), so no descriptor can deliver it: `irlt` used to go out
-    // as mode 3, which the hub runs as combined photic + EMDR (steady 660 and 808 nm at 50 % duty with the alternation),
-    // and the reference's mapping, mode 2, is a retinal PBM session at 50 % duty, five times IRLT's 10 %, outside the IRLT
+    // as the hub's combined photic and EMDR mode, which ran as steady 660 and 808 nm at 50 % duty with the alternation
+    // and which the hub now refuses (NP-FW-HUB-001 REQ-FWHUB-78 (m), OI-FWHUB-46), and the reference's mapping, retinal
+    // PBM with the IRLT flag, is a retinal PBM session at 50 % duty, five times IRLT's 10 %, outside the IRLT
     // gate. Either is a stimulus nobody authored, so the block is refused, not reshaped into one of them.
     let mode_name = s(p, "mode");
     if mode_name == "irlt" || b(p, "enableIrlt") {
@@ -1203,9 +1590,9 @@ fn encode_visual(p: &Value) -> R<Encoded> {
         ));
     }
     let mode = match mode_name {
-        "binocular" => 0u8,
-        "emdr" => 1,
-        "retinal_pbm" => 2,
+        "binocular" => VISUAL_MODE_PHOTIC,
+        "emdr" => VISUAL_MODE_EMDR,
+        "retinal_pbm" => VISUAL_MODE_RETINAL_PBM,
         // A missing or unknown mode used to be written as 0, photic driving; it is refused (REQ-NPPS-35 (b)).
         other => {
             return Err(format!(
@@ -1218,44 +1605,52 @@ fn encode_visual(p: &Value) -> R<Encoded> {
     // 100 Hz is the validator's VISUAL_MAX_HZ; 25.5 Hz is the width of the cadence byte (0.1 Hz per step).
     let freq = scaled(p, "frequencyHz", "Visual", 1.0, hw::VISUAL_MAX_HZ, "Hz")?;
     let emdr = carried(p, "emdrCadenceHz", "Visual", 10.0, 255.0, "Hz")?;
-    let shade = (mode == 0) as u8;
+    let shade = if mode == VISUAL_MODE_PHOTIC { VISUAL_SHADE_S1_OPAQUE } else { VISUAL_SHADE_NONE };
     // The IRLT byte is 0: a block that asks for IRLT was refused above.
-    Ok(slot(MOD_VISUAL, SLOT_VISUAL, vec![mode, freq as u8, 50, 0x02, 0xFF, 0x0F, emdr as u8, 0, shade]))
+    Ok(slot(MOD_VISUAL, SLOT_VISUAL, vec![mode, freq as u8, 50, VISUAL_WL_BOTH, 0xFF, 0x0F, emdr as u8, 0, shade]))
 }
 
-fn encode_qeeg(p: &Value) -> Encoded {
-    let reference = match s(p, "reference") {
-        "cz" => 1,
-        "average" => 2,
-        _ => 0,
+fn encode_qeeg(p: &Value) -> R<Encoded> {
+    // Absent is linked ear; a name the hub has no value for is refused, where it used to become linked ear.
+    let reference = match p.get("reference").and_then(Value::as_str) {
+        None | Some("linked_ear") => QEEG_REF_LINKED_EAR,
+        Some("cz") => QEEG_REF_CZ,
+        Some("average") => QEEG_REF_AVERAGE,
+        Some(other) => {
+            return Err(format!(
+                "qEEG: reference '{other}' is not linked_ear, cz or average. The protocol is refused, not given a reference."
+            ))
+        }
     };
     let mut buf = vec![0u8; 8];
     buf[0..4].copy_from_slice(&0x1F_FFFFu32.to_le_bytes());
-    buf[4] = 6;
-    buf[5] = 2;
+    buf[4] = 6; // the ADS1299 PGA code for 24x, a vendor register value
+    buf[5] = EEG_NOTCH_MAINS;
     buf[6] = reference;
     buf[7] = b(p, "sloretaEnabled") as u8;
-    slot(MOD_QEEG_21CH, SLOT_QEEG, buf)
+    Ok(slot(MOD_QEEG_21CH, SLOT_QEEG, buf))
 }
 
-fn target_index(t: &str) -> u8 {
-    match t {
-        "DLPFC_L" => 0,
-        "DLPFC_R" => 1,
-        "VLPFC_L" => 2,
-        "ACC" => 3,
-        "MPFC" => 4,
-        "M1_L" => 5,
-        "M1_R" => 6,
-        _ => 0,
-    }
+fn target_index(ty: &str, t: &str) -> R<u8> {
+    Ok(match t {
+        "DLPFC_L" => STIM_TARGET_DLPFC_L,
+        "DLPFC_R" => STIM_TARGET_DLPFC_R,
+        "VLPFC_L" => STIM_TARGET_VLPFC_L,
+        "ACC" => STIM_TARGET_ACC,
+        "MPFC" => STIM_TARGET_MPFC,
+        "M1_L" => STIM_TARGET_M1_L,
+        "M1_R" => STIM_TARGET_M1_R,
+        // Every listed target is above; anything else was refused in `encode`. It used to be written as DLPFC_L.
+        other => return Err(format!("{ty}: target '{other}' has no stimulation target. The protocol is refused, not given DLPFC_L.")),
+    })
 }
 
 fn encode_tms(p: &Value) -> R<Encoded> {
-    let proto = match s(p, "tmsProtocol") {
-        "TBS" => 1,
-        "iTBS" => 2,
-        _ => 0,
+    let proto = match choice(p, "tms", "tmsProtocol") {
+        "rTMS" => TMS_PROTO_RTMS,
+        "TBS" => TMS_PROTO_TBS,
+        "iTBS" => TMS_PROTO_ITBS,
+        other => return Err(format!("TMS: tms_protocol '{other}' is not rTMS, TBS or iTBS. The protocol is refused, not run as rTMS.")),
     };
     // The frequency, pulse count and inter-train interval travel as authored. Each used to be capped at 65535 (so a
     // missing frequency or pulse count became 65535), and a frequency under 0.1 Hz was raised to 0.1 Hz for the
@@ -1270,7 +1665,10 @@ fn encode_tms(p: &Value) -> R<Encoded> {
             num_string(pulses)
         ));
     }
-    let tbs = s(p, "tmsProtocol") != "rTMS";
+    // The timing follows the protocol the block runs, as the protocol byte does: a block that states none runs the field
+    // table's default, rTMS (NP-NPPS-REF-001 §4.10). The timing read the field itself, so such a block was written with the
+    // rTMS byte and theta-burst timing, a 200 ms interval and a 50 Hz burst (REQ-NPPS-49 (c)).
+    let tbs = proto != TMS_PROTO_RTMS;
     let inter = if tbs {
         200.0
     } else {
@@ -1287,7 +1685,7 @@ fn encode_tms(p: &Value) -> R<Encoded> {
     // pulse_count is 32 bits (OI-UINT16-01), so the inter-train interval and the burst frequency follow it.
     let mut buf = vec![0u8; 14];
     buf[0] = proto;
-    buf[1] = target_index(s(p, "target"));
+    buf[1] = target_index("tms", choice(p, "tms", "target"))?;
     put32(&mut buf, 2, freq_mhz, "TMS frequencyHz")?;
     buf[6] = intensity as u8;
     put32(&mut buf, 7, pulses, "TMS pulseCount")?;
@@ -1311,10 +1709,12 @@ fn encode_deep(p: &Value) -> R<Encoded> {
 fn encode_clinical_tacs(p: &Value, hw_profile: &HardwareProfile) -> R<Encoded> {
     let freq_mhz = scaled(p, "frequencyHz", "Clinical tACS", 1000.0, u32::MAX as f64, "Hz")?;
     let amp_ua = scaled(p, "intensityMilliamps", "Clinical tACS", 1000.0, 4000.0, "mA")?;
-    let wf = match s(p, "waveform") {
-        "sinusoidal" => 0,
-        "square" => 1,
-        _ => 2,
+    let wf = match choice(p, "clinical_tacs", "waveform") {
+        "sinusoidal" => CLIN_TACS_WAVE_SINE,
+        "square" => CLIN_TACS_WAVE_BIPHASIC_SQUARE,
+        "triangular" => CLIN_TACS_WAVE_TRIANGLE,
+        // Anything else, absence included, used to be written as a triangle.
+        other => return Err(format!("Clinical tACS: waveform '{other}' is not sinusoidal, square or triangular. The protocol is refused, not run as a triangle.")),
     };
     let n = required(p, "channelCount", "Clinical tACS")?;
     let n = js_round(n);
@@ -1340,14 +1740,15 @@ fn encode_clinical_tacs(p: &Value, hw_profile: &HardwareProfile) -> R<Encoded> {
 }
 
 fn encode_hd_tdcs(p: &Value) -> R<Encoded> {
-    let montage = match s(p, "montage") {
-        "bilateral_4x1" => 1,
-        "standard_2_electrode" => 2,
-        _ => 0,
+    let montage = match choice(p, "hd_tdcs", "montage") {
+        "ring_4x1" => HD_MONTAGE_RING_4X1,
+        "bilateral_4x1" => HD_MONTAGE_BILATERAL_4X1,
+        "standard_2_electrode" => HD_MONTAGE_STANDARD_2EL,
+        other => return Err(format!("HD-tDCS: montage '{other}' is not ring_4x1, bilateral_4x1 or standard_2_electrode. The protocol is refused, not run as a 4x1 ring.")),
     };
     let cur = scaled(p, "intensityMilliamps", "HD-tDCS", 1000.0, 2000.0, "mA")?;
     let mut buf = vec![0u8; 6];
-    buf[0] = target_index(s(p, "target"));
+    buf[0] = target_index("hd_tdcs", choice(p, "hd_tdcs", "target"))?;
     buf[1] = montage;
     put16(&mut buf, 2, cur, "HD-tDCS intensityMilliamps")?;
     put16(&mut buf, 4, 30.0, "HD-tDCS ramp")?;
@@ -1355,11 +1756,24 @@ fn encode_hd_tdcs(p: &Value) -> R<Encoded> {
 }
 
 fn encode_cvns(p: &Value) -> R<Encoded> {
-    // 25 Hz is an economic bound: the 510(k) rests on equivalence to the predicate's fixed 25 Hz (NP-REG-CVNS-001 section 3.2); a
-    // higher frequency would need a new equivalence analysis. See CERVICAL_VNS_MIN_HZ in constants.json for the cost of change.
-    let freq_mhz = scaled(p, "frequencyHz", "Cervical VNS", 1000.0, 25000.0, "Hz")?;
+    // 1–25 Hz is an economic bound: the 510(k) rests on equivalence to the predicate's fixed 25 Hz (NP-REG-CVNS-001 section 3.2); a
+    // frequency outside it would need a new equivalence analysis. See CERVICAL_VNS_MIN_HZ in constants.json for the cost of change.
+    // The floor is refused here by name and not left to the validator: a definition built in an editor never passes the
+    // validator, and the hub refuses below it at upload, after signing (np_cmd_limits_check, NP_CVNS_FREQ_HZ_MIN;
+    // OI-NPPS-CLAMP-01 (e), REQ-NPPS-60).
+    let hz = required(p, "frequencyHz", "Cervical VNS")?;
+    if hz < hw::CERVICAL_VNS_MIN_HZ {
+        return Err(format!(
+            "Cervical VNS: frequencyHz {} Hz is below the {} Hz minimum (CERVICAL_VNS_MIN_HZ). The protocol is refused, not raised to fit.",
+            num_string(hz),
+            num_string(hw::CERVICAL_VNS_MIN_HZ)
+        ));
+    }
+    let freq_mhz = scaled(p, "frequencyHz", "Cervical VNS", 1000.0, hw::CERVICAL_VNS_MAX_HZ * 1000.0, "Hz")?;
     let amp_ua = scaled(p, "intensityMilliamps", "Cervical VNS", 1000.0, 2000.0, "mA")?;
     let mut buf = vec![0u8; 10];
+    // The grammar has no side field, so every cervical block runs on the right alone (OI-CVNS-16).
+    buf[0] = CVNS_SIDE_RIGHT;
     put16(&mut buf, 1, freq_mhz, "Cervical VNS frequencyHz")?;
     put16(&mut buf, 3, amp_ua, "Cervical VNS intensityMilliamps")?;
     put16(&mut buf, 5, 0.0, "Cervical VNS pulse width")?;
@@ -1377,7 +1791,7 @@ fn encode_vibro(p: &Value) -> R<Encoded> {
         ));
     }
     let gain = js_round((g - 0.6) / 0.6 * f64::from(0x7Fu8));
-    let sync = (b(p, "syncToAudio") as u8) | ((b(p, "syncToVisual") as u8) << 1);
+    let sync = (if b(p, "syncToAudio") { VIBRO_SYNC_AUDIO } else { 0 }) | (if b(p, "syncToVisual") { VIBRO_SYNC_VISUAL } else { 0 });
     let mut buf = vec![0u8; 4];
     buf[0] = uint(gain, f64::from(0x7Fu8), "Vibrotactile intensityG")? as u8;
     buf[1] = sync;

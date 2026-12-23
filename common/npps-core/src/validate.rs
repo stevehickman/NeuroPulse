@@ -132,18 +132,17 @@ fn fmt_hz(hz: f64) -> String {
     format!("{} Hz", num_string(hz))
 }
 
-fn is_continuous(interval: &Value) -> bool {
-    interval["intervalOnSeconds"].as_f64().unwrap_or(0.0) == 0.0 && interval["intervalOffSeconds"].as_f64().unwrap_or(0.0) == 0.0
-}
-
-/// A configured `maxSessionDurationSeconds` against one on-interval (a continuous block has no interval to
-/// exceed). `message` is the modality's own key, which names the modality in its wording.
-fn session_duration(out: &mut Issues, kind: &str, l: &Value, interval: &Value, message: &str) {
-    let Some(max) = lim(l, "maxSessionDurationSeconds") else { return };
-    let on = interval["intervalOnSeconds"].as_f64().unwrap_or(0.0);
-    if !is_continuous(interval) && on > max {
-        out.push(Sev::Error, Some(kind), "sessionDuration", "VALIDATE_PARAM_SESSION_DURATION", s(fmt_seconds(on)), s(fmt_seconds(max)),
-            "@maxSessionDurationSeconds", msg(message, vec![s(fmt_seconds(on)), s(fmt_seconds(max))]));
+/// A configured `maxSessionDurationSeconds` against the run time of the whole session the compiler would sign
+/// (`compiler::session_run_ms`: a duration protocol's length, or an interval-count protocol's computed end). It was compared
+/// with one on-interval, so a continuous block was never checked and a block of short bursts passed in a session of any
+/// length (`OI-HLIM-16` (1), `REQ-NPPS-62`). Exactly at the limit is inside it. Not checked when the session has no finite
+/// length (`session_s` is `None`); the compiler refuses that with its own message. `message` is the modality's own key, which
+/// names the modality in its wording.
+fn session_duration(out: &mut Issues, kind: &str, l: &Value, session_s: Option<f64>, message: &str) {
+    let (Some(max), Some(t)) = (lim(l, "maxSessionDurationSeconds"), session_s) else { return };
+    if t > max {
+        out.push(Sev::Error, Some(kind), "sessionDuration", "VALIDATE_PARAM_SESSION_DURATION", s(fmt_seconds(t)), s(fmt_seconds(max)),
+            "@maxSessionDurationSeconds", msg(message, vec![s(fmt_seconds(t)), s(fmt_seconds(max))]));
     }
 }
 
@@ -215,7 +214,39 @@ fn required_parameters(kind: &str) -> &'static [(&'static str, &'static str)] {
     }
 }
 
-fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limits: &Value, profile: &HardwareProfile, out: &mut Issues) {
+/// A tdcs block's electrode pairs against the target helmet's sites, each problem reported with the reason the compiler
+/// would refuse it (`REQ-NPPS-65` to `REQ-NPPS-68`; the reading is `tes_sites::check_pairs`, the compiler's own).
+/// `over_language_limit`: the block already has the language's "more than three pairs" error, so the helmet's lower
+/// count is not reported again.
+fn electrode_pairs(out: &mut Issues, p: &Value, profile: &HardwareProfile, over_language_limit: bool) {
+    use crate::tes_sites::{check_pairs, site_names, PairProblem};
+    let k = Some("tdcs");
+    let field = "electrodePairs";
+    let name = "VALIDATE_PARAM_ELECTRODE_PAIRS";
+    let pairs_value = &p[field];
+    for problem in check_pairs(profile, pairs_value).1 {
+        match problem {
+            PairProblem::NotAList => out.push(Sev::Error, k, field, name, s(pairs_value.to_string()), s(r#"[["F3", "Fp2"]]"#),
+                "hardware", msg("VALIDATE_MSG_TDCS_ELECTRODEPAIRS_LIST", vec![])),
+            PairProblem::NoPair => out.push(Sev::Error, k, field, name, s("0"), s("1"), "hardware",
+                msg("VALIDATE_MSG_TDCS_ELECTRODEPAIRS_NONE", vec![])),
+            PairProblem::MoreThanDriven { count, driven } if !over_language_limit => out.push(Sev::Error, k, field, name,
+                s(count.to_string()), s(format!("≤{driven}")), "hardware",
+                msg("VALIDATE_MSG_TDCS_ELECTRODEPAIRS_DRIVEN", vec![n(count as f64), n(driven as f64)])),
+            PairProblem::MoreThanDriven { .. } => {}
+            PairProblem::Shape { index } => out.push(Sev::Error, k, field, name, s(p[field][index].to_string()),
+                s(r#"["F3", "Fp2"]"#), "hardware", msg("VALIDATE_MSG_TDCS_ELECTRODEPAIRS_SHAPE", vec![n((index + 1) as f64)])),
+            PairProblem::UnknownSite { index, label } => out.push(Sev::Error, k, field, name, s(label.clone()),
+                s(site_names(profile)), "hardware",
+                msg("VALIDATE_MSG_TDCS_ELECTRODEPAIRS_SITE", vec![n((index + 1) as f64), s(label), s(site_names(profile))])),
+            PairProblem::SameSite { index, anode, cathode } => out.push(Sev::Error, k, field, name,
+                s(format!("{anode}, {cathode}")), s("≠"), "hardware",
+                msg("VALIDATE_MSG_TDCS_ELECTRODEPAIRS_SAME_SITE", vec![n((index + 1) as f64), s(anode), s(cathode)])),
+        }
+    }
+}
+
+fn modality(kind: &str, p: &Value, session_s: Option<f64>, duration: Option<f64>, limits: &Value, profile: &HardwareProfile, out: &mut Issues) {
     use Sev::{Error, Warning};
     let k = Some(kind);
     for (key, name) in required_parameters(kind) {
@@ -285,7 +316,7 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                 out.push(Error, k, "irradianceMWcm2", "VALIDATE_PARAM_IRRADIANCE", s(format!("{} mW/cm²", num_string(irr))),
                     s(format!("{} mW/cm²", num_string(m))), "@maxIrradianceMWcm2", msg("VALIDATE_MSG_PBM_INTRANASAL_IRRADIANCE", vec![n(irr), n(m)]));
             }
-            session_duration(out, kind, l, interval, "VALIDATE_MSG_GENERAL_SESSIONDURATION_8");
+            session_duration(out, kind, l, session_s, "VALIDATE_MSG_GENERAL_SESSIONDURATION_8");
         }
         "eeg_neurofeedback" => {
             let l = &limits["eegNeurofeedback"];
@@ -330,7 +361,7 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                 out.push(Error, k, "frequencyHz", "VALIDATE_PARAM_FREQUENCY", s(format!("{} Hz", num_string(freq))),
                     s(format!("≥{} Hz", num_string(m))), "@minFrequencyHz", msg("VALIDATE_MSG_BES_TACS_FREQUENCYHZ_3", vec![n(freq), n(m)]));
             }
-            session_duration(out, kind, l, interval, "VALIDATE_MSG_GENERAL_SESSIONDURATION_7");
+            session_duration(out, kind, l, session_s, "VALIDATE_MSG_GENERAL_SESSIONDURATION_7");
         }
         "tdcs" => {
             let l = &limits["tdcs"];
@@ -347,6 +378,7 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                     s(format!("≤{}", num_string(hw::TDCS_MAX_ELECTRODE_PAIRS))), "hardware",
                     msg("VALIDATE_MSG_TDCS_ELECTRODEPAIRS", vec![n(pairs), n(hw::TDCS_MAX_ELECTRODE_PAIRS)]));
             }
+            electrode_pairs(out, p, profile, pairs > hw::TDCS_MAX_ELECTRODE_PAIRS);
             if ramp < hw::TDCS_RAMP_SECONDS {
                 out.push(Error, k, "rampSeconds", "VALIDATE_PARAM_RAMP_TIME", s(format!("{}s", num_string(ramp))),
                     s(format!("{}s", num_string(hw::TDCS_RAMP_SECONDS))), "hardware",
@@ -363,7 +395,7 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                 out.push(Error, k, "intensityMilliamps", "VALIDATE_PARAM_INTENSITY", s(format!("{} mA", num_string(ma))),
                     s(format!("{} mA", num_string(m))), "@maxIntensityMilliamps", msg("VALIDATE_MSG_TDCS_INTENSITYMILLIAMPS_2", vec![n(ma), n(m)]));
             }
-            session_duration(out, kind, l, interval, "VALIDATE_MSG_GENERAL_SESSIONDURATION_6");
+            session_duration(out, kind, l, session_s, "VALIDATE_MSG_GENERAL_SESSIONDURATION_6");
         }
         "vns_hrv" => {
             let l = &limits["vnsHrv"];
@@ -389,7 +421,7 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                 out.push(Error, k, "frequencyHz", "VALIDATE_PARAM_FREQUENCY", s(format!("{} Hz", num_string(freq))),
                     s(format!("{} Hz", num_string(m))), "@maxFrequencyHz", msg("VALIDATE_MSG_VNS_HRV_FREQUENCYHZ_2", vec![n(freq), n(m)]));
             }
-            session_duration(out, kind, l, interval, "VALIDATE_MSG_GENERAL_SESSIONDURATION_5");
+            session_duration(out, kind, l, session_s, "VALIDATE_MSG_GENERAL_SESSIONDURATION_5");
             let proto = p["hrvProtocol"].as_str().unwrap_or("");
             if l["allowedProtocols"].is_array() && !includes(&l["allowedProtocols"], proto) {
                 out.push(Error, k, "hrvProtocol", "VALIDATE_PARAM_HRV_PROTOCOL", s(proto), s(join(&l["allowedProtocols"], "/")), "@allowedProtocols",
@@ -456,8 +488,9 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
             // Photoparoxysmal zone (REQ-NPPS-14 (g); OI-NPPS-PHOTIC-01, the principal, 2026-11-30; edges OI-FWHUB-37 and
             // OI-FWHUB-38). The helmet refuses a protocol that drives the goggles photically inside the zone, at upload
             // (REQ-FWHUB-66) and again at the drive (REQ-FWHUB-65), so the validator gives the same rule as a hardware
-            // error, never a warning: photic modes only (`binocular` and `irlt`, hub modes 0 and 3; EMDR and retinal PBM
-            // do not drive at this frequency, and EMDR's alternation is checked below), and the frequency rounded to whole
+            // error, never a warning: photic modes only (`binocular`, the hub's photic driving, and `irlt`, which the compiler refuses but
+            // which is counted here so this check does not rest on that refusal; EMDR and retinal PBM do not drive at this
+            // frequency, and EMDR's alternation is checked below), and the frequency rounded to whole
             // hertz as the compiler encodes it (`encode_visual`).
             let photic = matches!(p["mode"].as_str(), Some("binocular") | Some("irlt"));
             let whole = js_round(freq);
@@ -571,7 +604,7 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                     s(format!("{}%", num_string(hw::PBM_DUTY_CYCLE_MAX_PERCENT))), "hardware",
                     msg("VALIDATE_MSG_PBM_DEEP_1170NM_DUTYCYCLEPERCENT", vec![n(duty), n(hw::PBM_DUTY_CYCLE_MAX_PERCENT)]));
             }
-            session_duration(out, kind, l, interval, "VALIDATE_MSG_GENERAL_SESSIONDURATION_4");
+            session_duration(out, kind, l, session_s, "VALIDATE_MSG_GENERAL_SESSIONDURATION_4");
         }
         "clinical_tacs" => {
             let l = &limits["clinicalTacs"];
@@ -594,7 +627,7 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                 out.push(Error, k, "intensityMilliamps", "VALIDATE_PARAM_INTENSITY", s(format!("{} mA", num_string(ma))),
                     s(format!("{} mA", num_string(m))), "@maxIntensityMilliamps", msg("VALIDATE_MSG_CLINICAL_TACS_INTENSITYMILLIAMPS_2", vec![n(ma), n(m)]));
             }
-            session_duration(out, kind, l, interval, "VALIDATE_MSG_GENERAL_SESSIONDURATION_3");
+            session_duration(out, kind, l, session_s, "VALIDATE_MSG_GENERAL_SESSIONDURATION_3");
         }
         "hd_tdcs" => {
             let l = &limits["hdTdcs"];
@@ -608,7 +641,7 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                 out.push(Error, k, "intensityMilliamps", "VALIDATE_PARAM_INTENSITY", s(format!("{} mA", num_string(ma))),
                     s(format!("{} mA", num_string(m))), "@maxIntensityMilliamps", msg("VALIDATE_MSG_HD_TDCS_INTENSITYMILLIAMPS_2", vec![n(ma), n(m)]));
             }
-            session_duration(out, kind, l, interval, "VALIDATE_MSG_GENERAL_SESSIONDURATION_2");
+            session_duration(out, kind, l, session_s, "VALIDATE_MSG_GENERAL_SESSIONDURATION_2");
             let montage = p["montage"].as_str().unwrap_or("");
             if l["allowedMontages"].is_array() && !includes(&l["allowedMontages"], montage) {
                 out.push(Error, k, "montage", "VALIDATE_PARAM_MONTAGE", s(montage), s(join(&l["allowedMontages"], "/")), "@allowedMontages",
@@ -634,7 +667,7 @@ fn modality(kind: &str, p: &Value, interval: &Value, duration: Option<f64>, limi
                     s(format!("{}–{}", fmt_hz(hw::CERVICAL_VNS_MIN_HZ), fmt_hz(hw::CERVICAL_VNS_MAX_HZ))), "hardware",
                     msg("VALIDATE_MSG_GENERAL_FREQUENCYHZ_2", vec![s(fmt_hz(freq)), n(hw::CERVICAL_VNS_MIN_HZ), n(hw::CERVICAL_VNS_MAX_HZ)]));
             }
-            session_duration(out, kind, l, interval, "VALIDATE_MSG_GENERAL_SESSIONDURATION");
+            session_duration(out, kind, l, session_s, "VALIDATE_MSG_GENERAL_SESSIONDURATION");
             // Always say so: the interlock is the safety MCU's and no limit set can lift it.
             out.push(Warning, k, "cardiacInterlock", "VALIDATE_PARAM_CARDIAC_INTERLOCK", msg("VALIDATE_ACTUAL_ALWAYS_ON", vec![]),
                 msg("VALIDATE_LIMIT_NON_OVERRIDABLE", vec![]), "hardware", msg("VALIDATE_MSG_GENERAL_CARDIACINTERLOCK", vec![]));
@@ -755,6 +788,8 @@ fn protocol(def: &Value, limits: &Value, ctx: &Context) -> Vec<Value> {
 
     let timing = &def["timingMode"];
     let duration = if timing["type"] == "duration" { timing["seconds"].as_f64() } else { None };
+    // The run time of the whole session, as the compiler will carry it (interval-count sessions included).
+    let session_s = crate::compiler::session_run_ms(def).map(|ms| ms / 1000.0);
     if let Some(dur) = duration {
         if dur <= 0.0 {
             // A zero or negative duration is nonsensical (ISC-47): an error, where a short one is only a warning.
@@ -840,6 +875,16 @@ fn protocol(def: &Value, limits: &Value, ctx: &Context) -> Vec<Value> {
         }
     }
 
+    // An rTMS block's pulses against the time it runs (REQ-NPPS-70), measured as the compiler measures it (`rtms_overfull`,
+    // which says why and how), and refused by the compiler too. A frequency or count the descriptor cannot carry is refused by
+    // the compiler with its own message.
+    for m in &enabled {
+        let Some(o) = crate::compiler::rtms_overfull(def, m) else { continue };
+        let (need, run) = o.shown_seconds();
+        out.push(Error, Some("tms"), "pulseCount", "VALIDATE_PARAM_PULSES", s(num_string(o.pulses)), s(num_string(o.fit)), "hardware",
+            msg("VALIDATE_MSG_TMS_PULSES_TIME", vec![n(o.pulses), n(o.mhz / 1000.0), s(fmt_seconds(need)), s(fmt_seconds(run)), n(o.fit)]));
+    }
+
     // The zone model (docs/reference/safety-zones.md): an axis in its caution band is a warning the author must
     // acknowledge before the compiler will sign it, and an axis past a danger boundary is an error. The danger on charge
     // per phase and on session charge is reported above as the hardware ceiling it is, so it is not repeated.
@@ -882,7 +927,7 @@ fn protocol(def: &Value, limits: &Value, ctx: &Context) -> Vec<Value> {
         if kind == "audio_entrainment" {
             pulse_shape_reference(&mut out, &kind, &m["params"], ctx.pulse_shapes);
         }
-        modality(&kind, &m["params"], &m["interval"], duration, limits, ctx.profile, &mut out);
+        modality(&kind, &m["params"], session_s, duration, limits, ctx.profile, &mut out);
     }
     // A configured limit is attributed to a tier now that the modality it belongs to is known.
     for i in &mut out.0 {
@@ -907,7 +952,7 @@ pub fn no_profile_issues(version: u8) -> Vec<Value> {
 }
 
 pub fn validate_entry(entry: &Value, limits: &Value, all_protocols: Option<&[Value]>, ctx: &Context) -> Vec<Value> {
-    use Sev::Error;
+    use Sev::{Error, Warning};
     if entry["kind"] == "single" {
         return protocol(&entry["protocol"], limits, ctx);
     }
@@ -920,6 +965,19 @@ pub fn validate_entry(entry: &Value, limits: &Value, all_protocols: Option<&[Val
     if layers.is_empty() {
         out.push(Error, None, "layers", "VALIDATE_PARAM_LAYERS", s("0"), s("≥1"), "hardware", msg("VALIDATE_MSG_GENERAL_LAYERS", vec![]));
     }
+    // The composite's members, when the caller offers the library, and the plan the compiler builds from them. A composite the
+    // plan cannot place is refused by the compiler with its own message, and nothing below is measured on a plan.
+    let members: Option<Map<String, Value>> = all_protocols.map(|all| {
+        let mut members = Map::new();
+        for layer in &layers {
+            let name = layer["protocolName"].as_str().unwrap_or("");
+            if let Some(p) = all.iter().find(|p| p["kind"] == "single" && p["protocol"]["name"].as_str() == Some(name)) {
+                members.entry(name.to_string()).or_insert_with(|| p["protocol"].clone());
+            }
+        }
+        members
+    });
+    let planned = members.as_ref().and_then(|m| crate::composite::plan(c, m).ok());
     for layer in &layers {
         let name = layer["protocolName"].as_str().unwrap_or("");
         let found = all_protocols.and_then(|all| all.iter().find(|p| p["kind"] == "single" && p["protocol"]["name"].as_str() == Some(name)));
@@ -927,7 +985,25 @@ pub fn validate_entry(entry: &Value, limits: &Value, all_protocols: Option<&[Val
             (None, Some(_)) => out.push(Error, None, "layer_ref", "VALIDATE_PARAM_LAYER_REFERENCE", s(name), s("Known protocol"), "hardware",
                 msg("VALIDATE_MSG_GENERAL_LAYER_REF", vec![s(name)])),
             (Some(p), _) => {
-                for mut i in protocol(&p["protocol"], limits, ctx) {
+                // A layer runs its protocol as if it lasted the layer's length (REQ-NPPS-71 (a)). A layer longer than a
+                // protocol timed by duration runs it longer than authored, so the protocol is checked at the layer's length,
+                // against the limits and zones a session that long meets; a shorter layer's protocol is checked as
+                // authored, which can only over-state what the layer delivers.
+                let own = (p["protocol"]["timingMode"]["type"] == "duration").then(|| p["protocol"]["timingMode"]["seconds"].as_f64()).flatten();
+                let as_run = match (layer["durationSeconds"].as_f64(), own) {
+                    (Some(d), Some(o)) if d > o => {
+                        let mut longer = p["protocol"].clone();
+                        longer["timingMode"]["seconds"] = json!(d);
+                        longer
+                    }
+                    _ => p["protocol"].clone(),
+                };
+                for mut i in protocol(&as_run, limits, ctx) {
+                    // REQ-NPPS-70 in a composite is measured in the time the plan gives a block (below), as the compiler
+                    // measures it, not in the block's own protocol: the layer's length holds over the protocol's.
+                    if planned.is_some() && i["message"]["key"] == "VALIDATE_MSG_TMS_PULSES_TIME" {
+                        continue;
+                    }
                     let inner = i["message"].take();
                     i["message"] = msg("VALIDATE_LAYER_PREFIX", vec![s(name), inner]);
                     out.0.push(i);
@@ -941,5 +1017,49 @@ pub fn validate_entry(entry: &Value, limits: &Value, all_protocols: Option<&[Val
                 msg("VALIDATE_MSG_GENERAL_LAYER_INTENSITY_SCALE", vec![s(name), n(scale)]));
         }
     }
+    let Some(members) = members else { return out.0 };
+    // REQ-NPPS-71: a length the composite sets that differs from one its contents set is a warning, never a refusal, and
+    // names both and which holds (the principal, 2026-12-14, OI-NPPS-COMP-02). The compiler returns the same warnings, from
+    // the same function (`composite::length_mismatches`), so the two cannot disagree.
+    for m in crate::composite::length_mismatches(c, &members).unwrap_or_default() {
+        match &m {
+            crate::composite::Mismatch::Layer { layer_s, protocol_s, .. } => out.push(Warning, None, "layer_duration", "VALIDATE_PARAM_LAYER",
+                s(fmt_seconds(*layer_s)), s(fmt_seconds(*protocol_s)), "hardware", length_warning(&m)),
+            crate::composite::Mismatch::Override { ty, at_s, stops_s, .. } => out.push(Warning, Some(ty), "layer_override", "VALIDATE_PARAM_LAYER",
+                s(fmt_seconds(*at_s)), s(fmt_seconds(*stops_s)), "hardware", length_warning(&m)),
+        }
+    }
+    // REQ-NPPS-70 in the time the plan gives each block, as the compiler measures it (`compiler::compile_composite`): an rTMS
+    // block its layer cuts short may no longer fit its pulses, and one its layer runs on may fit them now.
+    for m in planned.iter().flat_map(|def| def["modalities"].as_array().into_iter().flatten()) {
+        let Some(o) = planned.as_ref().and_then(|def| crate::compiler::rtms_overfull(def, m)) else { continue };
+        let name = layers.get(m["layer"].as_u64().unwrap_or(0) as usize).and_then(|l| l["protocolName"].as_str()).unwrap_or("");
+        let (need, run) = o.shown_seconds();
+        let inner = msg("VALIDATE_MSG_TMS_PULSES_TIME", vec![n(o.pulses), n(o.mhz / 1000.0), s(fmt_seconds(need)), s(fmt_seconds(run)), n(o.fit)]);
+        out.push(Error, Some("tms"), "pulseCount", "VALIDATE_PARAM_PULSES", s(num_string(o.pulses)), s(num_string(o.fit)), "hardware",
+            msg("VALIDATE_LAYER_PREFIX", vec![s(name), inner]));
+    }
     out.0
+}
+
+/// The warning for a length a composite sets that differs from one its contents set (`REQ-NPPS-71`): both lengths, and
+/// which holds. The validator reports it and the compiler returns it with the descriptor (`compiler::Compiled::warnings`).
+pub fn length_warning(m: &crate::composite::Mismatch) -> Value {
+    match m {
+        crate::composite::Mismatch::Layer { layer, name, layer_s, protocol_s } => msg(
+            if layer_s < protocol_s { "VALIDATE_MSG_LAYER_SHORTER" } else { "VALIDATE_MSG_LAYER_LONGER" },
+            vec![n(*layer as f64), s(name), s(fmt_seconds(*layer_s)), s(fmt_seconds(*protocol_s))],
+        ),
+        crate::composite::Mismatch::Override { layer, name, index, ty, by, by_name, at_s, start_s, stops_s } => {
+            let kind = msg(&modality_name_key(ty), vec![]);
+            let (block, layer) = (n((index + 1) as f64), n(*layer as f64));
+            if start_s >= at_s {
+                msg("VALIDATE_MSG_LAYER_TAKES_OVER_BEFORE_START",
+                    vec![n(*by as f64), s(by_name), kind, s(fmt_seconds(*at_s)), block, layer, s(name), s(fmt_seconds(*start_s))])
+            } else {
+                msg("VALIDATE_MSG_LAYER_TAKES_OVER",
+                    vec![n(*by as f64), s(by_name), kind, s(fmt_seconds(*at_s)), block, layer, s(name), s(fmt_seconds(*stops_s))])
+            }
+        }
+    }
 }

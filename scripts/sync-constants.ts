@@ -11,6 +11,9 @@
  *   - common/npps-ffi/include/neurone_npps_status.h                              (the C ABI's return codes)
  *   - firmware/common/include/np_app_wire_constants.h                            (the hub firmware: GATT ids and sizes, and the
  *                                                                                constants marked `firmware`, such as the photic zone)
+ *   - firmware/common/include/np_safety_mcu_constants.h                          (the firmware constants marked `safetyMcu` too,
+ *                                                                                and only those: the one generated header the
+ *                                                                                safety MCU, IEC 62304 Class C, compiles)
  *
  * and, from hardware/profiles/hw-v<N>.json (the hardware design constants of each helmet hardware version, which no
  * protocol states and the compiler looks up by the target helmet's version):
@@ -42,8 +45,35 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, mkdtempSync, mkdi
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-const rootAt = process.argv.indexOf('--root');
-const ROOT = rootAt > 0 ? process.argv[rootAt + 1] : join(import.meta.dir, '..');
+/** Refuses any argument this script does not take (exit 2): an ignored flag is a silent wrong run (`--chek` would
+ *  regenerate the outputs where a check was meant). A `valued` flag takes the next argument as its value; a `prefixed` one is `--name=<dir>`. */
+function refuseUnknownArgs(flags: readonly string[], valued: readonly string[] = [], prefixed: readonly string[] = []): void {
+  const args = process.argv.slice(2);
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i]!;
+    if (valued.includes(a)) { i++; continue; }
+    if (flags.includes(a) || prefixed.some((p) => a.startsWith(p))) continue;
+    const takes = [...flags, ...valued.map((v) => `${v} <value>`), ...prefixed.map((p) => `${p}<dir>`)];
+    console.error(`unknown argument ${a}; this script takes ${takes.length ? takes.join(", ") : "no arguments"}`);
+    process.exit(2);
+  }
+}
+refuseUnknownArgs(["--check", "--self-test"], ["--root"]);
+
+/** The value after `flag`, or undefined when `flag` is absent. A flag with no value, or followed by another flag, is a
+ *  usage error (exit 2): a flag is never taken as a value, so `--root --check` cannot read a tree named `--check`. */
+function flagValue(args: readonly string[], flag: string): string | undefined {
+  const i = args.indexOf(flag);
+  if (i < 0) return undefined;
+  const v = args[i + 1];
+  if (v === undefined || v.startsWith("-")) {
+    console.error(`${flag} needs a value${v === undefined ? "" : `, not the flag ${v}`}`);
+    process.exit(2);
+  }
+  return v;
+}
+
+const ROOT = flagValue(process.argv, '--root') ?? join(import.meta.dir, '..');
 const SOURCE = 'common/npps/constants.json';
 
 // ─── Self-test ─────────────────────────────────────────────────────────────────
@@ -83,12 +113,18 @@ if (import.meta.main && process.argv.includes('--self-test')) {
     ['a profile constant given a value in constants.json is refused', r => json(r, SOURCE, j => { const c = entryOf(j, 'CVNS_ELECTRODE_COUNT'); delete c.fromProfile; c.value = 2; }), 'both a profile constant and a value'],
     ['a profile with no socket map is refused', v2(() => {}, false), 'are not those with a socket map'],
     ['a socket map with no profile is refused', r => writeFileSync(join(r, 'hardware/np_socket_map_v3.json'), '{}'), 'are not those with a socket map'],
+    // A site list: its code is a place in the list, so two versions that order it differently are two wires.
+    ['a site list two versions disagree on is refused', v2(p => { profileOf(p, 'TES_SITES').value.reverse(); }), 'TES_SITES differs between hardware versions'],
+    ['a site list naming one label twice, in any case, is refused', r => json(r, 'hardware/profiles/hw-v1.json', j => { profileOf(j, 'TES_SITES').value.push(['FZ']); }), 'TES_SITES names FZ twice'],
+    ['a site list entry with no name is refused', r => json(r, 'hardware/profiles/hw-v1.json', j => { profileOf(j, 'TES_SITES').value.push([]); }), "TES_SITES has an entry that is not a list of a site's names"],
+    // The safety MCU's header holds firmware constants only: one marked safetyMcu and not firmware would have no C name.
+    ['a safetyMcu constant not marked firmware is refused', r => json(r, SOURCE, j => { delete entryOf(j, 'TDCS_MAX_SESSION_CHARGE_DENSITY_MC_CM2').firmware; }), 'mark it firmware too'],
   ];
   const failures: string[] = [];
   for (const [label, edit, needle] of cases) {
     const run = Bun.spawnSync(['bun', import.meta.path, '--root', fixture(edit), '--check']);
     const out = run.stderr.toString() + run.stdout.toString();
-    const ruleFired = /differs between|states no value|no profile in|both a profile constant|not those with a socket map/.test(out);
+    const ruleFired = /differs between|states no value|no profile in|both a profile constant|not those with a socket map|names .* twice|not a list of a site|mark it firmware too/.test(out);
     const ok = out.includes(needle) && (needle !== 'stale' || !ruleFired);
     if (!ok) failures.push(`${label}: expected "${needle}", got: ${out.trim().split('\n')[0]}`);
   }
@@ -99,7 +135,7 @@ if (import.meta.main && process.argv.includes('--self-test')) {
 }
 
 type Target = 'ts' | 'kotlin' | 'c' | 'rust';
-interface Constant { name: string; value: number | string; fromProfile?: boolean; int?: boolean; hex?: number; types?: Partial<Record<Target, string>>; cName?: string; firmware?: boolean; hub?: boolean; required?: boolean; note?: string }
+interface Constant { name: string; value: number | string | SiteList; fromProfile?: boolean; int?: boolean; hex?: number; types?: Partial<Record<Target, string>>; cName?: string; firmware?: boolean; safetyMcu?: boolean; hub?: boolean; required?: boolean; note?: string }
 interface Group { name: string; rust?: string; cPrefix?: string; uuidBase?: string; hexWidth?: number; firmwareHeader?: boolean; targets: Target[]; intTypes?: Partial<Record<Target, string>>; note?: string; constants: Constant[] }
 const groups = (JSON.parse(readFileSync(join(ROOT, SOURCE), 'utf8')) as { groups: Group[] }).groups;
 
@@ -110,7 +146,26 @@ const UPPER_SNAKE = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/;
 // One file per helmet hardware version. Every profile defines the same constants in the same order, so a new version
 // cannot leave one out; common/npps-core/build.rs holds the Rust side to the same rule.
 const PROFILE_DIR = 'hardware/profiles';
-interface ProfileConstant { name: string; value: number; part?: string; modalities?: string[]; note?: string }
+/** A site list (TES_SITES): one entry per site, each the site's names, the first the one the record uses. A site's code is its
+ *  place in the list, so a list is checked here as the wire needs it: at least one site and at most 255 (a code is one byte),
+ *  each with at least one name, and no name twice whatever its case (the compiler matches a label to a site without regard to
+ *  case, so two names that differ only in case would be one label for two sites). common/npps-core/build.rs checks the same. */
+type SiteList = string[][];
+interface ProfileConstant { name: string; value: number | SiteList; part?: string; modalities?: string[]; note?: string }
+const isSiteList = (v: unknown): v is SiteList => Array.isArray(v);
+function siteListProblem(v: unknown): string | null {
+  if (!Array.isArray(v) || v.length < 1 || v.length > 255) return 'must list 1 to 255 sites';
+  const seen = new Set<string>();
+  for (const site of v) {
+    if (!Array.isArray(site) || site.length < 1) return 'has an entry that is not a list of a site\'s names';
+    for (const n of site) {
+      if (typeof n !== 'string' || n.trim() === '' || n.trim() !== n) return `has an empty, padded or non-string name ${JSON.stringify(n)}`;
+      if (seen.has(n.toUpperCase())) return `names ${n} twice`;
+      seen.add(n.toUpperCase());
+    }
+  }
+  return null;
+}
 interface Profile { hardwareVersion: number; status?: string; constants: ProfileConstant[] }
 const profiles: Profile[] = readdirSync(join(ROOT, PROFILE_DIR)).filter(n => n.endsWith('.json')).sort().map(n => {
   const p = JSON.parse(readFileSync(join(ROOT, PROFILE_DIR, n), 'utf8')) as Profile;
@@ -119,7 +174,12 @@ const profiles: Profile[] = readdirSync(join(ROOT, PROFILE_DIR)).filter(n => n.e
   if (n !== `hw-v${v}.json`) fail(`${PROFILE_DIR}/${n}: a profile is named for its version (hw-v${v}.json)`);
   for (const c of p.constants) {
     if (!UPPER_SNAKE.test(c.name)) fail(`${n}: ${c.name} is not UPPER_SNAKE_CASE`);
-    if (typeof c.value !== 'number' || !Number.isFinite(c.value) || c.value <= 0) fail(`${n}: ${c.name} must be a positive number`);
+    if (isSiteList(c.value)) {
+      const problem = siteListProblem(c.value);
+      if (problem) fail(`${n}: ${c.name} ${problem}`);
+      continue;
+    }
+    if (typeof c.value !== 'number' || !Number.isFinite(c.value) || c.value <= 0) fail(`${n}: ${c.name} must be a positive number or a site list`);
   }
   return p;
 }).sort((a, b) => a.hardwareVersion - b.hardwareVersion);
@@ -128,6 +188,9 @@ if (!profiles.length) fail(`${PROFILE_DIR} holds no profile`);
   const names = profiles[0].constants.map(c => c.name).join(',');
   for (const p of profiles) {
     if (p.constants.map(c => c.name).join(',') !== names) fail(`hw-v${p.hardwareVersion}.json: every profile defines the same constants, in the same order, as hw-v${profiles[0].hardwareVersion}.json`);
+    p.constants.forEach((c, i) => {
+      if (isSiteList(c.value) !== isSiteList(profiles[0].constants[i].value)) fail(`hw-v${p.hardwareVersion}.json: ${c.name} is a site list in one profile and a number in another`);
+    });
   }
   for (let i = 1; i < profiles.length; i++) if (profiles[i].hardwareVersion === profiles[i - 1].hardwareVersion) fail(`hardware version ${profiles[i].hardwareVersion} has two profiles`);
   // A hardware design constant lives in the profile only. A target that cannot ask which version it is for (an array
@@ -143,7 +206,7 @@ if (!profiles.length) fail(`${PROFILE_DIR} holds no profile`);
     if ((c as { value?: unknown }).value !== undefined) fail(`${g.name}.${c.name}: a fromProfile entry states no value; the profiles do`);
     if (!profileNames.has(c.name)) fail(`${g.name}.${c.name}: fromProfile, but no profile in ${PROFILE_DIR} defines it`);
     const values = profiles.map(p => p.constants.find(k => k.name === c.name)!.value);
-    if (new Set(values).size > 1) {
+    if (new Set(values.map(v => JSON.stringify(v))).size > 1) {
       fail(`${c.name} differs between hardware versions (${profiles.map((p, i) => `v${p.hardwareVersion}: ${values[i]}`).join(', ')}), but ${SOURCE} gives its ${g.targets.join(', ')} targets one value. Make the code that reads it take the helmet's version first, then drop the fromProfile entry.`);
     }
     c.value = values[0];
@@ -178,6 +241,10 @@ if (!profiles.length) fail(`${PROFILE_DIR} holds no profile`);
       if (!c.cName || !UPPER_SNAKE.test(c.cName)) fail(`${g.name}.${c.name}: a firmware constant names its C macro in an UPPER_SNAKE_CASE cName`);
       if (typeof c.value !== 'number' || !Number.isInteger(c.value) || c.value < 0) fail(`${g.name}.${c.name}: a firmware constant is a non-negative whole number, and is ${c.value}`);
     }
+    // `safetyMcu` puts a firmware constant in np_safety_mcu_constants.h instead: the one generated header the safety MCU
+    // (IEC 62304 Class C) compiles, which holds what that build reads and nothing else, so a change to any other constant
+    // changes nothing it compiles (the principal, 2026-12-12).
+    if (c.safetyMcu && !c.firmware) fail(`${g.name}.${c.name}: safetyMcu names the header of a firmware constant; mark it firmware too`);
   }
 }
 
@@ -186,9 +253,10 @@ function fail(msg: string): never {
   process.exit(1);
 }
 
-/** A numeric literal every target accepts: a whole-number Double keeps its `.0`. */
+/** A numeric literal every target accepts: a whole-number Double keeps its `.0`. A site list is TypeScript's nested array
+ *  literal; Kotlin writes its own (kotlinLiteral). */
 function literal(c: Constant, g?: Group): string {
-  if (typeof c.value === 'string') return JSON.stringify(c.value);
+  if (typeof c.value === 'string' || isSiteList(c.value)) return JSON.stringify(c.value);
   const width = c.hex ?? g?.hexWidth;
   if (c.int && width) return `0x${(c.value as number).toString(16).toUpperCase().padStart(width, '0')}`;
   if (c.int) return String(c.value);
@@ -199,6 +267,7 @@ function literal(c: Constant, g?: Group): string {
 function type(g: Group, target: Target, c: Constant): string {
   const defaults: Partial<Record<Target, [string, string]>> = { kotlin: ['Int', 'Double'] };
   if (typeof c.value === 'string') return { kotlin: 'String' }[target as 'kotlin'];
+  if (isSiteList(c.value)) return { kotlin: 'List<List<String>>' }[target as 'kotlin'];
   const [whole, fraction] = defaults[target]!;
   return c.int ? (c.types?.[target] ?? g.intTypes?.[target] ?? whole) : fraction;
 }
@@ -264,7 +333,10 @@ function ts(): string {
 
 function kotlin(): string {
   const body = forTarget('kotlin').map(g => {
-    const rows = g.constants.map(c => `${comment(c.note, '//', '    ', 100)}    const val ${c.name}: ${type(g, 'kotlin', c)} = ${literal(c, g)}`).join('\n');
+    // A site list is not a compile-time constant in Kotlin, so it is a `val` of nested lists.
+    const kotlinLiteral = (c: Constant) => isSiteList(c.value)
+      ? `listOf(${c.value.map(site => `listOf(${site.map(n => JSON.stringify(n)).join(', ')})`).join(', ')})` : literal(c, g);
+    const rows = g.constants.map(c => `${comment(c.note, '//', '    ', 100)}    ${isSiteList(c.value) ? 'val' : 'const val'} ${c.name}: ${type(g, 'kotlin', c)} = ${kotlinLiteral(c)}`).join('\n');
     return `${comment(g.note, '//', '', 118)}object ${g.name} {\n${rows}\n}\n${uuidTable(g, 'kotlin')}`;
   }).join('\n');
   return `package life.neurone.core.protocol\n\n// ${BANNER}\n\n${body}`;
@@ -292,10 +364,21 @@ function cGatt(): string {
   const bytes = g.uuidBase!.replace(/-/g, '').match(/../g)!.reverse().map(b => `0x${b}u`);
   const ids = g.constants.filter(k => k.hub).map(k => `${cComment(k.note)}#define ${g.cPrefix}${k.name} ${literal(k, g)}u\n`).join('');
   const sizes = forTarget('c').filter(x => x.firmwareHeader).map(x => x.constants.map(k => `${cComment(k.note)}#define ${k.cName ?? `${x.cPrefix}${k.name}`} ${literal(k, x)}U\n`).join('')).join('');
-  const single = groups.filter(x => !x.targets.includes('c')).flatMap(x => x.constants.filter(k => k.firmware))
+  const single = groups.filter(x => !x.targets.includes('c')).flatMap(x => x.constants.filter(k => k.firmware && !k.safetyMcu))
     .map(k => `${cComment(`${k.name} in ${SOURCE}: ${k.note ?? ''}`)}#define ${k.cName} ${k.value}U\n`).join('');
   const base = `${cComment(`${g.uuidBase}, least-significant byte first. The id of a characteristic replaces the two bytes at NP_GATT_UUID_ID_OFFSET.`)}#define NP_GATT_UUID_BASE_INIT { ${bytes.join(', ')} }\n#define NP_GATT_UUID_ID_OFFSET 10\n`;
   return `/* ${BANNER} */\n#ifndef NP_APP_WIRE_CONSTANTS_H\n#define NP_APP_WIRE_CONSTANTS_H\n\n${base}\n${ids}\n${sizes}${single ? `\n${single}` : ''}\n#endif /* NP_APP_WIRE_CONSTANTS_H */\n`;
+}
+
+/** The firmware constants marked `safetyMcu`, and nothing else. The safety MCU (IEC 62304 Class C) compiles this header,
+ *  so a change to any other constant changes nothing its build reads; the main processor includes it where it holds a
+ *  figure the safety MCU also holds, so the two processors compile one number. A macro's comment names its constant and
+ *  copies no note, so rewording a note is not a change to the Class C build either. */
+function cSafety(): string {
+  const defs = groups.filter(x => !x.targets.includes('c')).flatMap(x => x.constants.filter(k => k.firmware && k.safetyMcu))
+    .map(k => `/* ${k.name} in ${SOURCE}. */\n#define ${k.cName} ${k.value}U\n`).join('');
+  const intro = cComment(`The constants ${SOURCE} marks safetyMcu, and only those. The safety MCU (IEC 62304 Class C) compiles this header, so a change to any other constant changes nothing its build reads, and the main processor includes it where it holds a figure the safety MCU also holds. The notes are in the JSON and are not copied here.`);
+  return `/* ${BANNER} */\n#ifndef NP_SAFETY_MCU_CONSTANTS_H\n#define NP_SAFETY_MCU_CONSTANTS_H\n\n${intro}\n${defs}\n#endif /* NP_SAFETY_MCU_CONSTANTS_H */\n`;
 }
 
 // ─── Control bounds (common/npps/bounds.json) ────────────────────────────────
@@ -448,7 +531,7 @@ const BOUNDS_BANNER = `GENERATED by scripts/sync-constants.ts from ${BOUNDS_SOUR
 /** The profiles as a table keyed by hardware version, and the one lookup that refuses a version with none. */
 function profilesTs(): string {
   const first = profiles[0];
-  const fields = first.constants.map(c => `${comment(c.note, '//', '  ', 110)}  readonly ${c.name}: number;`).join('\n');
+  const fields = first.constants.map(c => `${comment(c.note, '//', '  ', 110)}  readonly ${c.name}: ${isSiteList(c.value) ? 'readonly (readonly string[])[]' : 'number'};`).join('\n');
   const rows = profiles.map(p => `  ${p.hardwareVersion}: {\n    hardwareVersion: ${p.hardwareVersion},\n${p.constants.map(c => `    ${c.name}: ${literal({ name: c.name, value: c.value })},`).join('\n')}\n  },`).join('\n');
   return `// GENERATED by scripts/sync-constants.ts from ${PROFILE_DIR}/hw-v<N>.json. DO NOT EDIT: change the JSON and re-run it.
 
@@ -483,30 +566,48 @@ export function hardwareProfile(version: number): NPHardwareProfile {
 function profilesC(): string {
   const areas = profiles[0].constants.filter(k => k.name.endsWith('_AREA_CM2'));
   if (!areas.length) fail(`${PROFILE_DIR}: no *_AREA_CM2 constant, so the firmware has no electrode area to declare`);
+  // A site list (TES_SITES) reaches the firmware as its length, the first code past the end, and one macro per site naming
+  // its code, for the hub's tests and the simulator; the hub stores and renders no name (CLAUDE.md §17).
+  const siteLists = profiles[0].constants.filter(k => isSiteList(k.value));
+  const sitePrefix = (k: ProfileConstant) => k.name.replace(/_SITES$/, '_SITE');
   const mcm2 = (k: ProfileConstant, v: number): number => {
     const m = Math.floor(v * 1000 + 1e-9);
     if (m < 1 || m > 0xFFFF) fail(`${k.name} = ${v} cm² is ${m} milli-cm², outside the safety MCU's u16 area field (1 to 65535; 0 means "not declared")`);
     return m;
   };
   const field = (k: ProfileConstant) => k.name.replace(/_CM2$/, '_MCM2').toLowerCase();
+  const siteMacros = (version: number, k: ProfileConstant): string => {
+    const sites = k.value as SiteList;
+    const seen = new Set<string>();
+    const lines = sites.map((names, code) => {
+      const macro = `NP_HW_V${version}_${sitePrefix(k)}_${names[0].toUpperCase().replace(/[^A-Z0-9]/g, '_')}`;
+      if (seen.has(macro)) fail(`hw-v${version}.json: ${k.name} gives two sites the macro ${macro}`);
+      seen.add(macro);
+      return `#define ${macro} ${code}U   /* ${names.join(', ')} */\n`;
+    }).join('');
+    return `#define NP_HW_V${version}_${sitePrefix(k)}_COUNT ${sites.length}U\n${lines}`;
+  };
   const macros = profiles.map(p => {
     const lines = p.constants.filter(k => areas.some(a => a.name === k.name)).map(k =>
-      `#define NP_HW_V${p.hardwareVersion}_${k.name} ${Number.isInteger(k.value) ? k.value.toFixed(1) : String(k.value)}f\n` +
-      `#define NP_HW_V${p.hardwareVersion}_${k.name.replace(/_CM2$/, '_MCM2')} ${mcm2(k, k.value)}U\n`).join('');
-    return `/* Hardware version ${p.hardwareVersion} (${PROFILE_DIR}/hw-v${p.hardwareVersion}.json${p.status ? `, ${p.status}` : ''}). */\n${lines}`;
+      `#define NP_HW_V${p.hardwareVersion}_${k.name} ${Number.isInteger(k.value) ? (k.value as number).toFixed(1) : String(k.value)}f\n` +
+      `#define NP_HW_V${p.hardwareVersion}_${k.name.replace(/_CM2$/, '_MCM2')} ${mcm2(k, k.value as number)}U\n`).join('');
+    const sites = p.constants.filter(k => siteLists.some(l => l.name === k.name)).map(k => siteMacros(p.hardwareVersion, k)).join('');
+    return `/* Hardware version ${p.hardwareVersion} (${PROFILE_DIR}/hw-v${p.hardwareVersion}.json${p.status ? `, ${p.status}` : ''}). */\n${lines}${sites}`;
   }).join('\n');
-  const fields = areas.map(k => `${cComment(k.note).replace(/^/gm, '    ').replace(/^    $/gm, '')}    uint16_t ${field(k)};\n`).join('');
-  const rows = profiles.map(p => `        { ${p.hardwareVersion}U, ${areas.map(a => `NP_HW_V${p.hardwareVersion}_${a.name.replace(/_CM2$/, '_MCM2')}`).join(', ')} },\n`).join('');
+  const fields = areas.map(k => `${cComment(k.note).replace(/^/gm, '    ').replace(/^    $/gm, '')}    uint16_t ${field(k)};\n`).join('') +
+    siteLists.map(k => `${cComment(`The number of sites in ${k.name}: a site code is valid below it. ${k.note ?? ''}`).replace(/^/gm, '    ').replace(/^    $/gm, '')}    uint8_t  ${sitePrefix(k).toLowerCase()}_count;\n`).join('');
+  const rows = profiles.map(p => `        { ${p.hardwareVersion}U, ${[...areas.map(a => `NP_HW_V${p.hardwareVersion}_${a.name.replace(/_CM2$/, '_MCM2')}`), ...siteLists.map(k => `NP_HW_V${p.hardwareVersion}_${sitePrefix(k)}_COUNT`)].join(', ')} },\n`).join('');
   return `/* GENERATED by scripts/sync-constants.ts from ${PROFILE_DIR}/hw-v<N>.json. DO NOT EDIT: change the JSON and re-run it. */
 #ifndef NP_HW_PROFILES_H
 #define NP_HW_PROFILES_H
 
 /*
- * The electrode areas of each helmet hardware version (OI-HWPROF-01 (1)). A hardware design constant changes only when the
- * hardware does, so it lives in the version's profile and nowhere else: the apps compile against the same file, and this
- * header is written from it, so the area the hub declares to the safety MCU for a fixed pad is the area the app validated
- * against. The hub looks a profile up by the version a descriptor was compiled for, which load has already held equal to
- * the helmet's (SWR-HV-08); a version with no profile is refused at load and runs nothing.
+ * The electrode areas and the tES pad sites of each helmet hardware version (OI-HWPROF-01 (1)). A hardware design constant
+ * changes only when the hardware does, so it lives in the version's profile and nowhere else: the apps compile against the
+ * same file, and this header is written from it, so the area the hub declares to the safety MCU for a fixed pad is the area
+ * the app validated against, and a site code the hub reads is a site the app compiled. The hub looks a profile up by the
+ * version a descriptor was compiled for, which load has already held equal to the helmet's (SWR-HV-08); a version with no
+ * profile is refused at load and runs nothing.
  *
  * Milli-cm² figures are FLOORED: a smaller declared area is a smaller charge budget, so the floor is the strict direction.
  */
@@ -546,6 +647,7 @@ const OUTPUTS: Array<[string, string]> = [
   ['common/core/src/commonMain/kotlin/life/neurone/core/protocol/NppsConstants.generated.kt', kotlin()],
   ['common/npps-ffi/include/neurone_npps_status.h', c()],
   ['firmware/common/include/np_app_wire_constants.h', cGatt()],
+  ['firmware/common/include/np_safety_mcu_constants.h', cSafety()],
   ['common/lib/bounds.generated.ts', boundsTs()],
   ['common/core/src/commonMain/kotlin/life/neurone/core/protocol/NppsBounds.generated.kt', boundsKotlin()],
 ];

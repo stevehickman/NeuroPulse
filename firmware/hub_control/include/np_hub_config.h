@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — Configuration Constants
  * Document: NP-FW-HUB-001 Rev 1
- * Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz), FreeRTOS
+ * Target: ST STM32N657 (Cortex-M55, 600 MHz), FreeRTOS
  */
 
 #ifndef NP_HUB_CONFIG_H
@@ -14,6 +14,14 @@
  * as NP_HUB_PROTO_MAGIC is (a little-endian uint32 at offset 0), and differs from it in the last letter, so each
  * verifier refuses the other's blob as BAD_MAGIC first (4.7.2).  Its layout and version are np_reset_cmd.h's. */
 #define NP_HUB_RESET_MAGIC          0x4E504852UL
+/* "NPHT" — the new-token blob, the third blob kind on PROTOCOL_UPLOAD (NP-FW-HUB-001 4.8.1, REQ-FWHUB-110; OI-PRIV-108).
+ * Encoded as the other two are, and differs from each in the last letter; each verifier refuses the others' blobs as
+ * BAD_MAGIC first (4.8.2).  Its layout and version are np_token_cmd.h's. */
+#define NP_HUB_TOKEN_MAGIC          0x4E504854UL
+/* "NPHU" — the profile-unlock blob, the fourth blob kind on PROTOCOL_UPLOAD (NP-FW-HUB-001 4.9.1, REQ-FWHUB-139;
+ * OI-PRIV-34 (NP-PRIV-ANALYSIS-004)).  Encoded as the others are, and differs from each in the last letter; each verifier
+ * refuses the others' blobs as BAD_MAGIC first (4.9.2).  Its layout and version are np_profile_cmd.h's. */
+#define NP_HUB_PROFILE_MAGIC        0x4E504855UL
 /* 4.  v4 adds the 16-byte one-time upload challenge to the end of the header (REQ-FWHUB-97, OI-PRIV-31; the principal,
  * 2026-11-23, option A, built on the principal's instruction of 2026-11-29), which lengthens it from 107 to 123 bytes.
  * A v3 blob is refused as BAD_VERSION; no descriptor has shipped (NP-FW-HUB-001 4.5, REQ-FWHUB-10).
@@ -174,6 +182,129 @@
 #define NP_AUDIO_SHAPE_RAMP_PPM            1U   /* shape_ramp is in parts per million of the period */
 #define NP_AUDIO_SHAPE_DUTY_PPM_MAX        1000000U
 
+/* The modes, named by what each does (the user, 2026-12-08; NP-CONV-001 §6.1).  The number is the wire's value of the
+ * mode byte and nothing else: no comment, test or document names a mode by it, because a number says nothing about what
+ * it names and the same number means different things in different fields (audio 1 is isochronic here and binaural in
+ * the simulator's audio model; "Mode 3" was both the Autonomous operating mode and the goggles' combined mode). */
+
+/* np_mod_audio_params_t.mode */
+#define NP_AUDIO_MODE_BINAURAL      0U   /* a tone in each ear, the two differing by beat_mhz */
+#define NP_AUDIO_MODE_ISOCHRONIC    1U   /* one carrier gated at beat_mhz in the stated pulse shape */
+#define NP_AUDIO_MODE_PINK_NOISE    2U
+#define NP_AUDIO_MODE_BROWN_NOISE   3U
+#define NP_AUDIO_MODE_OFF           4U
+
+/* np_mod_audio_hal_set_noise(type, ...) */
+#define NP_AUDIO_NOISE_PINK         0U
+#define NP_AUDIO_NOISE_BROWN        1U
+
+/* np_mod_visual_params_t.mode.  Only photic driving, EMDR and retinal PBM are accepted (REQ-FWHUB-78 (m)). */
+#define NP_VISUAL_MODE_PHOTIC       0U   /* both lenses flash together at freq_hz */
+#define NP_VISUAL_MODE_EMDR         1U   /* the left and right lenses alternate at emdr_cadence_dhz */
+#define NP_VISUAL_MODE_RETINAL_PBM  2U   /* steady 808 nm, no flashing and no alternation */
+#define NP_VISUAL_MODE_COMBINED     3U   /* combined photic and EMDR: no defined light, refused (OI-FWHUB-46) */
+
+/* ── The values of the other enumerated command fields (np_hub_types.h; NP-CONV-001 §6.1, OI-CONV-10) ──────────────
+ * Code compares a field against these, never against a bare number, and a comment or a test message names the value.
+ * There is one set per field.  The same number means different things in different fields: side 0 is bilateral on
+ * the intranasal probe, left on the auricular clip and right on the cervical accessory, and ref_mode 1 is CSD on the
+ * 8-channel headset and Cz on the 21-channel cap.  So two fields share a set only when they share one encoding (the
+ * two notch fields, the two electrode_pair fields, the two target fields).  The numbers are the wire's and are
+ * unchanged; common/npps-core/src/compiler.rs writes the same numbers. */
+
+/* np_mod_pbm_smart_params_t.ch_mask: one bit per LED channel; a bit above NP_PBM_CH_ALL is refused */
+#define NP_PBM_CH_660               (1U << 0)
+#define NP_PBM_CH_808               (1U << 1)
+#define NP_PBM_CH_1064              (1U << 2)
+#define NP_PBM_CH_ALL               (NP_PBM_CH_660 | NP_PBM_CH_808 | NP_PBM_CH_1064)
+
+/* np_mod_intranasal_params_t.side */
+#define NP_INS_SIDE_BILATERAL       0U
+#define NP_INS_SIDE_LEFT            1U
+#define NP_INS_SIDE_RIGHT           2U
+
+/* np_mod_eeg_params_t.notch and np_mod_qeeg_21ch_params_t.notch: the mains notch filter.  NP_EEG_NOTCH_MAINS asks the
+ * helmet to notch the mains where it is used: it measures the line frequency at the session's start and notches 50 Hz
+ * or 60 Hz, or neither when neither shows (the principal, 2026-12-09, OI-NPPS-EEG-01).  It is the only value the
+ * compiler writes, because a protocol does not know where it will run and the helmet runs with no device connected
+ * (CLAUDE.md §4.6).  The measurement is not built (OI-FWHUB-52): until it is, the driver stores this value as it
+ * stores the others, and configures no filter from any of them.  The three fixed values stay for the bench.  Any
+ * value above NP_EEG_NOTCH_MAINS is not one the wire names, and is refused at load and at dispatch (REQ-FWHUB-120). */
+#define NP_EEG_NOTCH_NONE           0U
+#define NP_EEG_NOTCH_50HZ           1U
+#define NP_EEG_NOTCH_60HZ           2U
+#define NP_EEG_NOTCH_MAINS          3U   /* measured by the helmet at the session's start */
+
+/* np_mod_eeg_params_t.ref_mode: the 8-channel headset's reference, as the protocol authored it (.npps
+ * eeg_neurofeedback `reference`, linked ear unless stated).  No driver reads it yet (np_mod_eeg.c ignores the field). */
+#define NP_EEG_REF_LINKED_EAR       0U   /* A1 and A2 linked */
+#define NP_EEG_REF_CSD              1U   /* current source density */
+
+/* np_mod_qeeg_21ch_params_t.ref_mode: the 21-channel cap's reference.  A different field, with its own encoding. */
+#define NP_QEEG_REF_LINKED_EAR      0U   /* A1 and A2 linked */
+#define NP_QEEG_REF_CZ              1U
+#define NP_QEEG_REF_AVERAGE         2U
+
+/* np_mod_eeg_params_t.adaptive_out: which outputs follow the EEG, one bit each */
+#define NP_EEG_ADAPT_NONE           0U
+#define NP_EEG_ADAPT_PBM_FREQ       (1U << 0)
+#define NP_EEG_ADAPT_AUDIO_FREQ     (1U << 1)
+
+/* np_mod_bes_tacs_params_t.site_a and site_b, np_mod_tdcs_params_t.anode_site and cathode_site: a site code, the site's
+ * place in the hardware profile's TES_SITES for the descriptor's version (NP_HW_V<N>_TES_SITE_*, np_hw_profiles.h).  No
+ * code is defined here: the codes are the profile's, one list per hardware version.  The three-pair code (F3-F4, P3-P4,
+ * Fz-Pz) and the polarity byte it needed are gone; the order of the two sites is the polarity (REQ-FWHUB-133). */
+
+/* np_mod_bes_tacs_params_t.waveform */
+#define NP_BES_WAVE_SINE            0U
+#define NP_BES_WAVE_BIPHASIC_SQUARE 1U
+
+/* np_mod_vns_hrv_params_t.side: the auricular clip */
+#define NP_VNS_SIDE_LEFT            0U
+#define NP_VNS_SIDE_RIGHT           1U
+#define NP_VNS_SIDE_BILATERAL       2U
+
+/* np_mod_vns_hrv_params_t.hrv_proto is an np_hrv_protocol_t, handed to the HRV library as it stands: its values are
+ * NP_HRV_PROTO_* (firmware/hrv_biofeedback/include/np_hrv_types.h), and no second set is defined here. */
+
+/* np_mod_visual_params_t.wl_select: the lens LEDs' wavelength */
+#define NP_VISUAL_WL_660            0U
+#define NP_VISUAL_WL_808            1U
+#define NP_VISUAL_WL_BOTH           2U
+
+/* np_mod_visual_params_t.shade_req */
+#define NP_VISUAL_SHADE_NONE        0U
+#define NP_VISUAL_SHADE_S1_OPAQUE   1U
+
+/* np_mod_cvns_params_t.side: the cervical accessory.  Not the library's electrode_config, which numbers the same
+ * three choices differently (NP_CVNS_ELECTRODES_*, np_cvns_types.h); np_mod_cvns_build_config() maps one to the other. */
+#define NP_CVNS_SIDE_RIGHT          0U
+#define NP_CVNS_SIDE_LEFT           1U
+#define NP_CVNS_SIDE_BILATERAL      2U
+
+/* np_mod_tms_params_t.protocol */
+#define NP_TMS_PROTO_RTMS           0U   /* repetitive TMS */
+#define NP_TMS_PROTO_TBS            1U   /* theta burst */
+#define NP_TMS_PROTO_ITBS           2U   /* intermittent theta burst */
+
+/* np_mod_tms_params_t.target and np_mod_hd_tdcs_params_t.target: the cortical target */
+#define NP_STIM_TARGET_DLPFC_L      0U
+#define NP_STIM_TARGET_DLPFC_R      1U
+#define NP_STIM_TARGET_VLPFC_L      2U
+#define NP_STIM_TARGET_ACC          3U
+#define NP_STIM_TARGET_MPFC         4U
+#define NP_STIM_TARGET_M1_L         5U
+#define NP_STIM_TARGET_M1_R         6U
+
+/* np_mod_clin_tacs_params_t.waveform */
+#define NP_CLIN_TACS_WAVE_SINE            0U
+#define NP_CLIN_TACS_WAVE_BIPHASIC_SQUARE 1U
+#define NP_CLIN_TACS_WAVE_TRIANGLE        2U
+
+/* np_mod_vibrotactile_params_t.sync_flags: one bit each */
+#define NP_VIBRO_SYNC_AUDIO         (1U << 0)
+#define NP_VIBRO_SYNC_VISUAL        (1U << 1)
+
 /* HD-tDCS electrode geometry for the charge-limit command (OI-CHARGE-02): the
  * 3.5mm Ag/AgCl sintered electrode, 0.0962 cm².  OI-HWPROF-01 (1): no longer a
  * constant here.  It is HD_TDCS_ELECTRODE_AREA_CM2 in the hardware profile of
@@ -315,6 +446,20 @@
 #define NP_STIM_XCHECK_FLOOR_UA         100U  /* µA absolute floor — PLACEHOLDER */
 #define NP_STIM_XCHECK_CONSECUTIVE      3U    /* snapshots (1 s apart) — PLACEHOLDER */
 
+/* After a stop the cross-check holds the previous level this long and no longer (np_stim_xcheck_cut()): until the safety
+ * MCU takes the line away.  A stop withdraws the channel's enable request, and
+ *   - the withdrawn request goes out on the next heartbeat, at most NP_SAFETY_HEARTBEAT_MS later: the heartbeat task sends
+ *     the requested mask on every beat, at that period (np_hub_control_main.c, vTaskDelayUntil);
+ *   - the MCU drops the line within NP_SAFETY_CUTOFF_MS of that beat.  It polls for a beat and checks its watchdog in the
+ *     same loop pass and writes every enable line at that pass's end (np_safety_main.c, np_gpio_mgr_apply), so the cutoff
+ *     bound CLAUDE.md §4.2 and NP-DT-001 DI-SAFE-02 set for a watchdog expiry holds for a withdrawn request too.  The bound
+ *     is specified, not measured (NP-FMEA-001 OI-FMEA-01 measures it on the bench).
+ * The hold is derived, so it moves with either figure.  Once the line is off the bound is the commanded zero.  What the
+ * read-back may show after that (the output falling to zero, the sense path settling) has no derivation or measurement, so
+ * no allowance is made for it: OI-FMEA-09 (5). */
+#define NP_SAFETY_CUTOFF_MS             50U
+#define NP_STIM_XCHECK_CUT_HOLD_MS      (NP_SAFETY_HEARTBEAT_MS + NP_SAFETY_CUTOFF_MS)
+
 /* SHDR event code for np_log_shdr_fault(): delivered stimulation current
  * exceeded commanded on this slot.  A flag only: no current, no magnitude, no
  * timestamp (the logger discards session_ms for every caller).  Distinct from
@@ -372,15 +517,15 @@
 #error "np_app_wire_constants.h must define the photic zone edges: run bun scripts/sync-constants.ts"
 #endif
 
-/* Photic driving in the zone: visual modes 0 (photic) and 3 (combined) drive at freq_hz, in whole hertz.  Evaluates its
- * arguments more than once.  Mode 3 is refused at load and at dispatch since 2026-12-08 (REQ-FWHUB-78 (m), OI-FWHUB-46);
- * it stays in this macro and the next so the zone refusal does not rest on that one. */
+/* Photic driving in the zone: photic driving and the combined mode drive at freq_hz, in whole hertz.  Evaluates its
+ * arguments more than once.  The combined mode is refused at load and at dispatch since 2026-12-08 (REQ-FWHUB-78 (m),
+ * OI-FWHUB-46); it stays in this macro and the next so the zone refusal does not rest on that one. */
 #define NP_VISUAL_PPX_PHOTIC_ZONE(mode, hz)                                           \
-    ((((mode) == 0U) || ((mode) == 3U)) &&                                            \
+    ((((mode) == NP_VISUAL_MODE_PHOTIC) || ((mode) == NP_VISUAL_MODE_COMBINED)) &&    \
      ((hz) >= NP_VISUAL_PPX_RISK_MIN_HZ) && ((hz) <= NP_VISUAL_PPX_RISK_MAX_HZ))
 
-/* EMDR alternation in the zone (REQ-FWHUB-65 (b), the principal, 2026-12-07, OI-FWHUB-41): visual modes 1 (EMDR) and 3
- * (combined) alternate the left and right lenses at emdr_cadence_dhz, in tenths of a hertz, one full left-right cycle per
+/* EMDR alternation in the zone (REQ-FWHUB-65 (b), the principal, 2026-12-07, OI-FWHUB-41): EMDR and the combined mode
+ * alternate the left and right lenses at emdr_cadence_dhz, in tenths of a hertz, one full left-right cycle per
  * period.  Each lens flashes once a cycle and each eye's flash reaches both hemispheres, so the rate counted is the flash
  * rate across the whole field, two flashes a cycle: 2 x cadence, here in tenths of a hertz.  It is in the zone when it is
  * from NP_VISUAL_PPX_RISK_MIN_HZ to NP_VISUAL_PPX_RISK_MAX_HZ inclusive, so a cadence of 0.5 Hz (one flash a second
@@ -388,13 +533,13 @@
  * once. */
 #define NP_VISUAL_EMDR_FIELD_DHZ(cadence_dhz)  (2U * (uint32_t)(cadence_dhz))
 #define NP_VISUAL_PPX_EMDR_ZONE(mode, cadence_dhz)                                    \
-    ((((mode) == 1U) || ((mode) == 3U)) &&                                            \
+    ((((mode) == NP_VISUAL_MODE_EMDR) || ((mode) == NP_VISUAL_MODE_COMBINED)) &&      \
      (NP_VISUAL_EMDR_FIELD_DHZ(cadence_dhz) >= 10U * (uint32_t)NP_VISUAL_PPX_RISK_MIN_HZ) && \
      (NP_VISUAL_EMDR_FIELD_DHZ(cadence_dhz) <= 10U * (uint32_t)NP_VISUAL_PPX_RISK_MAX_HZ))
 
 /* The rule itself, used by the load check (np_protocol_photic_admit, REQ-FWHUB-66) and by the goggles at dispatch
- * (np_mod_visual_control, REQ-FWHUB-65): a goggles command is in the zone when it drives photically there (modes 0 and 3)
- * or alternates there (modes 1 and 3).  Retinal PBM (2) neither flashes at freq_hz nor alternates; how its duty is
+ * (np_mod_visual_control, REQ-FWHUB-65): a goggles command is in the zone when it drives photically there (photic driving
+ * and the combined mode) or alternates there (EMDR and the combined mode).  Retinal PBM neither flashes at freq_hz nor alternates; how its duty is
  * dimmed is OI-FWHUB-45.  Evaluates its arguments more than once. */
 #define NP_VISUAL_PPX_ZONE(mode, hz, cadence_dhz)                                     \
     (NP_VISUAL_PPX_PHOTIC_ZONE((mode), (hz)) || NP_VISUAL_PPX_EMDR_ZONE((mode), (cadence_dhz)))

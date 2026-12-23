@@ -112,6 +112,16 @@ class GattConnectionTest {
         assertFalse(manager.bluetoothUnavailable.value)
     }
 
+    // @verifies REQ-SW03-46#b
+    @Test fun the_manager_keeps_the_adapter_state_the_central_last_reported() = runTest {
+        val manager = NeurOneGattManager(FakeCentral(AdapterState.UNAUTHORIZED), TestScope(testScheduler))
+        assertEquals(AdapterState.UNAUTHORIZED, manager.adapterState.value, "the state at start")
+        manager.onAdapterStateChanged(AdapterState.ON)
+        assertEquals(AdapterState.ON, manager.adapterState.value)
+        manager.onAdapterStateChanged(AdapterState.OFF)
+        assertEquals(AdapterState.OFF, manager.adapterState.value)
+    }
+
     // @verifies REQ-SW03-16
     @Test fun the_characteristics_are_resolved_only_when_every_required_one_is_present() = runTest {
         val manager = NeurOneGattManager(FakeCentral(AdapterState.ON), TestScope(testScheduler))
@@ -247,9 +257,10 @@ class GattConnectionTest {
         assertFalse(GattUuidStrings.CVNS_PAD_STATUS_ID in GattUuidStrings.REQUIRED_IDS)
     }
 
-    /** [version, state, 1, 0] + one record [counter 7, kind, 0 sides, 0, 0] (the Swift test's frame). */
+    /** [version 3, state, 1, valid report] + one record [a 16-byte session ID, kind, 0 sides, 0, 0] (REQ-SW03-84). */
     private fun oneFault(kind: Int, state: Int = 0) =
-        byteArrayOf(0x02, state.toByte(), 0x01, 0x80.toByte(), 0x07, 0x00, 0x00, 0x00, kind.toByte(), 0x00, 0x00, 0x00)
+        byteArrayOf(0x03, state.toByte(), 0x01, 0x80.toByte()) + ByteArray(16) { (7 + 11 * it).toByte() } +
+            byteArrayOf(kind.toByte(), 0x00, 0x00, 0x00)
 
     // @verifies REQ-SW03-03
     @Test fun an_unread_cardiac_cutoff_blocks_a_cervical_restart_until_it_is_acknowledged_and_is_explained_once() = runTest {
@@ -273,7 +284,7 @@ class GattConnectionTest {
         val m = NeurOneGattManager(FakeCentral(AdapterState.ON), TestScope(testScheduler))
         m.onDeviceFound("hub")
         m.onConnected("hub")
-        m.applyCervicalFaultStatus(byteArrayOf(0x02, 0x00, 0x01, 0x80.toByte()))   // says one record, carries none
+        m.applyCervicalFaultStatus(byteArrayOf(0x03, 0x00, 0x01, 0x80.toByte()))   // says one record, carries none
         assertNull(m.cervicalFaultStatus.value)
 
         m.applyCervicalFaultStatus(oneFault(kind = 2, state = 2))
@@ -305,7 +316,7 @@ class GattConnectionTest {
         val m = NeurOneGattManager(FakeCentral(AdapterState.ON), TestScope(testScheduler))
         m.onDeviceFound("hub")
         m.onConnected("hub")
-        m.applyCervicalFaultStatus(byteArrayOf(0x02, 0x00, 0x00, 0x82.toByte()))
+        m.applyCervicalFaultStatus(byteArrayOf(0x03, 0x00, 0x00, 0x82.toByte()))
         assertTrue(m.cervicalOutstandingForAnotherUser)
         assertFalse(m.cardiacWarningAcknowledged.value)
         m.acknowledgeCardiacWarning()

@@ -18,9 +18,10 @@
 /*
  * np_protocol_verify_and_parse
  *
- * Verifies the Ed25519 signature over buf[0 .. len - NP_HUB_PROTO_SIG_LEN - 1]
+ * Verifies the Ed25519 signature over the SHA-256 of buf[0 .. len - NP_HUB_PROTO_SIG_LEN - 1] (the signed portion)
  * using the device's stored protocol public key, then parses the header and
- * command list into *desc_out.
+ * command list into *desc_out, keeping that digest and the signature in desc_out->sig_hash and desc_out->signature
+ * for the safety MCU's own check at session start (REQ-FWHUB-18, OI-FWHUB-48).
  *
  * Also validates:
  *   - magic word and version
@@ -170,8 +171,8 @@ np_hub_status_t np_protocol_hw_version_admit(const np_session_desc_t *desc,
  * np_protocol_photic_admit — REQ-FWHUB-66 (OI-FWHUB-29), the load-time half of REQ-FWHUB-65.
  *
  * Refuses a descriptor that has a visual-goggles command (NP_MOD_VISUAL) whose parameter block drives photically
- * (mode 0 or 3) at a whole-hertz frequency from NP_VISUAL_PPX_RISK_MIN_HZ to NP_VISUAL_PPX_RISK_MAX_HZ, or alternates
- * (mode 1 or 3) at an EMDR cadence whose flash rate across the field, two flashes a cycle, is in that range (cadence
+ * (photic driving or the combined mode) at a whole-hertz frequency from NP_VISUAL_PPX_RISK_MIN_HZ to NP_VISUAL_PPX_RISK_MAX_HZ, or alternates
+ * (EMDR or the combined mode) at an EMDR cadence whose flash rate across the field, two flashes a cycle, is in that range (cadence
  * 0.5 Hz and above; the principal, 2026-12-07, OI-FWHUB-41), with NP_HUB_ERR_PHOTIC_ZONE.  A command with a short parameter block (a stop) names no frequency and is not checked here;
  * the goggles refuse it at dispatch if it is not a stop.  The rule is NP_VISUAL_PPX_ZONE, the one the goggles use.
  *

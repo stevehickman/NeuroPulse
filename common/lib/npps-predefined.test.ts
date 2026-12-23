@@ -169,6 +169,9 @@ describe('predefined NPPS library', () => {
       // REQ-FWHUB-65 (b)); its 1 Hz cadence is two flashes a second. The principal left the protocol as authored and refused,
       // shown red, over removing its visual block or lowering its cadence (2026-12-07, OI-FWHUB-41).
       'PTSD EMDR Support: emdrCadenceHz = 1 Hz (limit Under 0.5 Hz (hardware))',
+      // TP3 is not one of hardware version 1's tES sites, so the pair is refused by name and never placed elsewhere
+      // (REQ-NPPS-65). The protocol stays as authored until Clinical settles its montage (OI-NPPS-TES-02).
+      'tDCS — Schizophrenia (hallucinations): electrodePairs = TP3 (limit Fp1, Fp2, F7, F3, Fz, F4, F8, T7, C3, Cz, C4, T8, P7, P3, Pz, P4, P8, O1, O2 (hardware))',
     ];
 
     const failures: string[] = [];
@@ -225,12 +228,12 @@ describe('predefined NPPS library', () => {
   // offered as runnable and refused by the helmet until their visual blocks were removed (the principal, 2026-11-26,
   // OI-NPPS-LIMITS-01), because the validator then gave the zone as a warning. It is a hardware error now (REQ-NPPS-14 (g),
   // OI-NPPS-PHOTIC-01), so the hardware-validation test above also catches it; this one states the hub's rule on its own,
-  // from the shared constants, so the library is held to the helmet even if the validator drifts: modes 0 (`binocular`)
-  // and 3 (`irlt`), the frequency rounded to whole hertz as the compiler encodes it. Composites need no check of their
+  // from the shared constants, so the library is held to the helmet even if the validator drifts: `binocular` (photic
+  // driving) and `irlt` (counted though the compiler refuses it), the frequency rounded to whole hertz as the compiler encodes it. Composites need no check of their
   // own: a layer names a single protocol checked here.
   // @verifies REQ-NPPS-18
   it('no shipped protocol drives the goggles photically inside the zone the helmet refuses', () => {
-    const PHOTIC_MODES = new Set(['binocular', 'irlt']);   // hub modes 0 and 3 (compiler.rs encode_visual)
+    const PHOTIC_MODES = new Set(['binocular', 'irlt']);   // the modes that drive photically (compiler.rs encode_visual)
     const inZone = (hz: number) => {
       const whole = Math.round(hz);
       return whole >= hw.VISUAL_HIGH_RISK_MIN_HZ && whole <= hw.VISUAL_HIGH_RISK_MAX_HZ;

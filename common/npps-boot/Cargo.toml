@@ -1,0 +1,33 @@
+[package]
+name = "neurone-npps-boot"
+version = "0.1.0"
+edition = "2021"
+description = "The no_std part of the shared core that the hub bootloader links: the RPMB frame MAC (HMAC-SHA256). One implementation, used by the bootloader through its C ABI and by neurone-npps-core's factory model. OI-SW02-01."
+publish = false
+
+[lib]
+name = "neurone_npps_boot"
+# staticlib: the bootloader links it (firmware/bootloader/CMakeLists.txt, thumbv7em-none-eabihf).
+# rlib: neurone-npps-core depends on it, and this crate's own tests.
+crate-type = ["staticlib", "rlib"]
+
+[features]
+# The C symbol np_rpmb_hmac_sha256, for the bootloader only. Off by default, so the core's app libraries (which
+# depend on this crate as an rlib) export no bootloader symbol.
+c-abi = []
+
+# Default features off: no crate may ask for std, because the bootloader has none. hmac, sha2, cipher and zeroize are
+# already in common/Cargo.lock through neurone-npps-core (NP-SOUP-RUST-001 §2); cmac and its dbl are the only crates the
+# RPMB key derivation adds (§2b). cmac 0.7 is the line on the cipher 0.4 and digest 0.10 the lock already holds.
+[dependencies]
+hmac = { version = "0.12", default-features = false }
+sha2 = { version = "0.10", default-features = false }
+# The RPMB key derivation (src/kdf.rs, OI-PRIV-32, REQ-RPMBK-07): CMAC, the block-cipher traits its adapter implements
+# over the caller's AES block, and the wipe of the derived key on every error.
+cmac = { version = "0.7", default-features = false }
+cipher = { version = "0.4", default-features = false }
+zeroize = { version = "1", default-features = false }
+
+[dev-dependencies]
+# A software AES-128 stands in for the DCP's hidden-key block operation in tests/rpmb_kdf.rs. In the lock through aes-gcm.
+aes = "0.8"

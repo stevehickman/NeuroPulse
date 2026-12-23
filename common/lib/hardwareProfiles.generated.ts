@@ -18,6 +18,32 @@ export interface NPHardwareProfile {
   // same figure. clinical_tacs is listed because the validator and the zone model have always used this pad area
   // for it; the T2 cap electrode it actually drives through is OI-TCAP's, not settled here.
   readonly TES_PAD_AREA_CM2: number;
+  // The scalp sites a T1 tES pad (NP-ART-001 A18) can be placed at. Each site is the list of its 10-20 names, the
+  // first the one this record uses; a site's code on the wire is its place in this list, from 0
+  // (np_mod_tdcs_params_t anode_site and cathode_site, np_mod_bes_tacs_params_t site_a and site_b, NP-FW-HUB-001
+  // §4.6), so a change to the order is a change to the wire. The list is the 19 scalp electrode positions of the
+  // international 10-20 system (Klem, Lüders, Jasper and Elger 1999, PMID 10590970), front to back and left to
+  // right. T7, T8, P7 and P8 are the names the ACNS nomenclature gives T3, T4, T5 and T6, the same four positions
+  // (American Electroencephalographic Society 1991; ACNS Guideline 2, 2016), so each pair of names is one site,
+  // and a pair of electrodes that names both is one site twice. The earlobe positions A1 and A2 are not listed: a
+  // 25 cm² pad does not fit on an earlobe. Nor is any position outside the 10-20 set (TP3, FC3, Oz and the like),
+  // which the language does not name (NP-NPPS-REF-001 §4.5: electrode_pairs are 10-20 labels). The set is the
+  // principal's ruling (2026-12-11: the 19 sites, T3 to T6 accepted as older names). A ruling is not a derivation:
+  // P-1 (NP-FW-MMSOCK-001, 2026-09-23) puts T1 tDCS and BES/tACS on pads outside the lattice, and no document yet
+  // says where those pads can be placed or where their leads connect (OI-MMSOCK-11, OI-ART-11), so which of these
+  // sites a pad can physically reach is not derived from the pad hardware (UC-395). The compiler and the validator
+  // refuse a label no site has, and two names of one site in one pair; the hub refuses a code past the end of this
+  // list (np_hw_profiles.h, generated from this file).
+  readonly TES_SITES: readonly (readonly string[])[];
+  // Electrode pairs the T1 tDCS output drives at once: one (the principal, 2026-12-11: one pair is driven, and a
+  // protocol naming more is refused by name). The hub has one tDCS channel (np_mod_stim.c; the safety MCU's
+  // NP_SAFETY_CH_TDCS, one current and one pad area), and a tDCS command names one anode site and one cathode site
+  // (np_mod_tdcs_params_t), so no version may state more until the wire carries more. The language allows three
+  // (TDCS_MAX_ELECTRODE_PAIRS, CLAUDE.md §3); how a second or third pair would be delivered (separate current
+  // sources, or one source shared, and how the charge ceiling is then counted) is in no hardware document
+  // (OI-NPPS-TES-01). The compiler and the validator refuse a tdcs block naming more pairs than this, or none, by
+  // name.
+  readonly TDCS_DRIVEN_PAIRS: number;
   // Auricular VNS clip pad area, cm². PROVISIONAL and unmeasured (UC-006). The hub firmware reads it from
   // np_hw_profiles.h, generated from this file.
   readonly VNS_ELECTRODE_AREA_CM2: number;
@@ -59,6 +85,8 @@ export const NPHardwareProfiles: Readonly<Record<number, NPHardwareProfile>> = {
   1: {
     hardwareVersion: 1,
     TES_PAD_AREA_CM2: 25.0,
+    TES_SITES: [["Fp1"],["Fp2"],["F7"],["F3"],["Fz"],["F4"],["F8"],["T7","T3"],["C3"],["Cz"],["C4"],["T8","T4"],["P7","T5"],["P3"],["Pz"],["P4"],["P8","T6"],["O1"],["O2"]],
+    TDCS_DRIVEN_PAIRS: 1.0,
     VNS_ELECTRODE_AREA_CM2: 0.5,
     CERVICAL_VNS_ELECTRODE_AREA_CM2: 2.0,
     HD_TDCS_ELECTRODE_AREA_CM2: 0.0962,

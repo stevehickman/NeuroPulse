@@ -57,10 +57,15 @@
         android:theme="@style/Theme.NeurOne"
         android:supportsRtl="true">
 
+        <!-- adjustResize: the window does not pan for the keyboard; it reports the keyboard as an inset, and the shared screens make room for
+             it (keyboardInsets in app/NeurOneUI/shared, NeurOneApp.kt). Left unset, the system pans a Compose window: the bottom of a screen
+             (its last controls) stays behind the keyboard, out of reach until the keyboard is closed, and the top goes under the status bar.
+             Panning while the shared screens make room would move them twice. -->
         <activity
             android:name=".ui.MainActivity"
             android:exported="true"
-            android:launchMode="singleTask">
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

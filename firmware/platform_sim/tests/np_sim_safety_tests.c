@@ -14,6 +14,7 @@
  * here is not verification evidence (REQ-SIMFW-06).
  */
 #include "np_sim_bus.h"
+#include "np_sim_clock.h"
 #include "np_sim_pbm_harness.h"
 #include "np_sim_safety.h"
 #include "np_sim_test_util.h"
@@ -83,13 +84,15 @@ static void say(const char *fmt, unsigned a, unsigned b)
     printf("\n");
 }
 
-/* A fresh MCU: the OTP root key programmed (a test seed), a tier record if asked, then attached. */
-static void boot(bool root, unsigned tier)
+/* A fresh MCU: the paired app's TEST signing key, a tier record if asked, then attached.  With `paired`, the app's key is enrolled
+ * the way pairing at the helmet enrols it (OI-FWHUB-49): the physical action pressed, the key sent, the action released.  A
+ * power-cycled MCU on the same silicon already holds the key from its last pairing, and is not paired again. */
+static void boot(bool paired, unsigned tier)
 {
     np_sim_set_sink(capture);
     np_sim_use_real_clock();
     np_simh_init();
-    if (root) { run("safety_root 7"); }
+    run("safety_signer 7");
     if (tier != 0U) {
         run("safety_uid 9");
         char l[32];
@@ -97,6 +100,15 @@ static void boot(bool root, unsigned tier)
         run(l);
     }
     run("safety_attach");
+    np_sim_safety_key_report_t k;
+    if (paired && np_sim_safety_key_report(&k) && k.count == 0U) { run("safety_enrol"); }
+}
+
+static np_sim_safety_key_report_t keys(void)
+{
+    np_sim_safety_key_report_t k;
+    (void)np_sim_safety_key_report(&k);
+    return k;
 }
 
 /* A session as the hub starts it: a running heartbeat, the signature once the MCU has seen the session begin, then a beat. */
@@ -130,7 +142,6 @@ static void test_the_link_reports_absence_until_the_mcu_is_attached(void)
     const np_hub_status_t rc = np_safety_spi_heartbeat(NP_SESSION_IDLE, 0U, NULL, 0U);
     check(rc == NP_HUB_ERR_TIMEOUT, "before attach: a heartbeat times out, as a missing MCU does");
     check(count("\"symbol\":\"np_safety_hal_spi_transfer\"") >= 1, "and the event says the link is unrouted");
-    run("safety_root 7");
     run("safety_attach");
     check(strcmp(np_sim_safety_label(), "in_loop") == 0, "after attach: the label says in_loop");
     check(np_sim_safety_attached(), "after attach: the MCU is attached");
@@ -182,7 +193,7 @@ static void test_a_bad_signature_is_a_cutoff(void)
 }
 
 /* @verifies REQ-SIMFW-14#b */
-static void test_an_unprovisioned_otp_refuses_every_session(void)
+static void test_an_mcu_with_no_enrolled_key_refuses_every_session(void)
 {
     boot(false, 0U);
     run("safety_run 1000 3");
@@ -191,26 +202,22 @@ static void test_an_unprovisioned_otp_refuses_every_session(void)
     run("safety_run 600 3");
     np_sim_safety_info_t i;
     np_sim_safety_info(&i);
-    check(i.last_reply_fault_slot == 0xFEU, "erased OTP: the fault slot says unprovisioned (0xFE)");
+    check(i.last_reply_fault_slot == 0xFEU, "no key enrolled: the fault slot says unprovisioned (0xFE)");
     check(granted() == 0U, "and nothing is granted");
 }
 
 /* @verifies REQ-SIMFW-14#b */
-static void test_a_root_key_that_fails_its_crc_refuses_every_session(void)
+static void test_a_key_list_that_fails_its_crc_refuses_every_session(void)
 {
-    np_sim_set_sink(capture);
-    np_sim_use_real_clock();
-    np_simh_init();
-    run("safety_root 7");
-    run("safety_root_corrupt");
-    run("safety_attach");
+    boot(true, 0U);
+    run("safety_key_upset");                                /* one bit of the MCU's SRAM copy of its key list flipped */
     run("safety_run 1000 3");
     run("safety_sig good");
     np_safety_spi_request_enable(EN_PBM);
     run("safety_run 600 3");
     np_sim_safety_info_t i;
     np_sim_safety_info(&i);
-    check(i.last_reply_fault_slot == 0xF8U, "a programmed key that no longer matches its CRC: the fault slot says so (0xF8), not unprovisioned");
+    check(i.last_reply_fault_slot == 0xF8U, "a key list that no longer matches its CRC: the fault slot says so (0xF8), not unprovisioned");
     check(granted() == 0U, "and nothing is granted");
 }
 
@@ -1237,6 +1244,66 @@ static void test_a_pulsed_channel_declared_with_no_phase_is_never_cut(void)
     check(!np_sim_safety_line_enabled(LINE_BES) && (status() & STATUS_CHARGE) != 0U, "a later frame that declares 20 ms makes the same current 1310 uC per phase: cut");
 }
 
+/* ── The protocol-key list: enrolment at the helmet, and only the enrolled key verifies (OI-FWHUB-49) ── */
+
+/* @verifies REQ-SIMFW-14#b */
+static void test_a_key_is_enrolled_only_while_the_action_holds_the_window_open(void)
+{
+    boot(false, 0U);
+    run("safety_key enrol");                                /* the hub sends the app's key with no action at the helmet */
+    check(keys().count == 0U && keys().last_result == 2U, "no action: the key is refused (NO_WINDOW) and the list stays empty");
+    run("safety_enrol");                                    /* press, enrol, release */
+    check(keys().count == 1U && keys().last_result == 1U && !keys().window_open,
+          "with the action: one key enrolled, and the window closed behind it");
+    run("safety_signer 8");
+    run("safety_key enrol");
+    check(keys().count == 1U && keys().last_result == 2U, "a second app's key needs a new action");
+    run("safety_signer 7");
+    np_safety_spi_request_enable(EN_PBM);
+    start_session();
+    check(np_sim_safety_line_enabled(LINE_PBM), "and the enrolled app's signed session is granted");
+}
+
+/* @verifies REQ-SIMFW-14#b */
+static void test_a_signature_by_a_key_the_mcu_never_enrolled_is_a_signature_failure(void)
+{
+    boot(true, 0U);
+    run("safety_signer 8");                                 /* an app the MCU never saw paired signs, and the hub names its key */
+    np_safety_spi_request_enable(EN_PBM);
+    run("safety_run 1000 3");
+    run("safety_sig good");
+    run("safety_run 600 3");
+    np_sim_safety_info_t i;
+    np_sim_safety_info(&i);
+    check(i.last_reply_fault_slot == 0xFDU && (status() & STATUS_CUTOFF) != 0U, "an unenrolled signer: SIG_FAIL (0xFD) and CUTOFF");
+    check(granted() == 0U && !np_sim_safety_line_enabled(LINE_PBM), "and nothing is granted");
+}
+
+/* @verifies REQ-SIMFW-14#b */
+static void test_a_removed_key_no_longer_verifies(void)
+{
+    boot(true, 0U);
+    run("safety_key remove");                               /* the hub unpairs the app: no action needed */
+    check(keys().count == 0U && keys().last_result == 1U, "remove: the key is gone with no action at the helmet");
+    np_safety_spi_request_enable(EN_PBM);
+    start_session();
+    np_sim_safety_info_t i;
+    np_sim_safety_info(&i);
+    check(i.last_reply_fault_slot == 0xFEU && granted() == 0U, "and the next session is refused: no key enrolled (0xFE)");
+}
+
+/* @verifies REQ-SIMFW-14#b */
+static void test_key_changes_are_refused_during_a_session(void)
+{
+    boot(true, 0U);
+    np_safety_spi_request_enable(EN_PBM);
+    start_session();
+    check(np_sim_safety_line_enabled(LINE_PBM), "a granted session");
+    run("safety_key clear");
+    check(keys().count == 1U && keys().last_result == 5U, "a clear during the session is refused (BUSY): the key stays");
+    check(np_sim_safety_line_enabled(LINE_PBM), "and the session runs on");
+}
+
 /* ── A tier record that does not verify ── */
 
 static void a_tier_record_that_fails(unsigned reason)
@@ -1258,7 +1325,7 @@ static void test_a_tier_record_of_an_unknown_format_leaves_the_unit_t1(void)
     np_sim_set_sink(capture);
     np_sim_use_real_clock();
     np_simh_init();
-    run("safety_root 7");
+    run("safety_signer 7");
     run("safety_uid 9");
     run("safety_tier 3 1");                                 /* tier code 3: not a record this image knows */
     a_tier_record_that_fails(3U);
@@ -1270,11 +1337,174 @@ static void test_a_tier_record_signed_for_another_unit_leaves_the_unit_t1(void)
     np_sim_set_sink(capture);
     np_sim_use_real_clock();
     np_simh_init();
-    run("safety_root 7");
+    run("safety_signer 7");
     run("safety_uid 9");
     run("safety_tier 2 1");                                 /* a genuine T2 record for unit 9 ... */
     run("safety_uid 10");                                   /* ... in the OTP of unit 10 */
     a_tier_record_that_fails(4U);
+}
+
+/* ── The clock domains (NP-SIM-FW-001 §36, REQ-SIMFW-22) ──
+ *
+ * The rates below are test inputs that make each mechanism show, chosen as plain fractions.  None is a tolerance of the hub's oscillator, of
+ * SYSCLK or of the LSI, and nothing here may be read as one (part (d)). */
+
+static uint64_t dom(np_sim_clock_t d) { return np_sim_clock_ms64(d); }
+
+/* @verifies REQ-SIMFW-22#c */
+static void test_with_every_domain_exact_each_reads_the_one_timeline(void)
+{
+    boot(true, 0U);
+    bool same = true, tim2 = true;
+    for (unsigned step = 0U; step < 6U; step++) {
+        const uint64_t t = np_sim_now_ms64();
+        same = same && dom(NP_SIM_CLOCK_HUB) == t && dom(NP_SIM_CLOCK_SYSCLK) == t && dom(NP_SIM_CLOCK_LSI) == t;
+        tim2 = tim2 && np_sim_clock_us(NP_SIM_CLOCK_SYSCLK) == t * 1000U;
+        np_sim_advance_ms(137U);
+    }
+    check(np_sim_clock_exact(NP_SIM_CLOCK_HUB) && np_sim_clock_exact(NP_SIM_CLOCK_SYSCLK) && np_sim_clock_exact(NP_SIM_CLOCK_LSI),
+          "a new run has every domain exact: no domain has a rate until a scenario gives it one");
+    check(same, "the hub's clock, SYSCLK and the LSI each read the timeline's millisecond, as the one counter did");
+    check(tim2, "and TIM2's microsecond count is the timeline's, so the safety MCU's timers read what they always read");
+}
+
+/* @verifies REQ-SIMFW-22#b,c */
+static void test_a_domain_runs_at_its_own_rate_and_stays_continuous_when_the_rate_changes(void)
+{
+    np_sim_set_sink(capture);
+    np_sim_use_real_clock();
+    np_simh_init();
+    check(np_sim_clock_set_rate(NP_SIM_CLOCK_LSI, 3U, 4U), "the LSI is given three quarters of the timeline's rate");
+    const uint64_t l0 = dom(NP_SIM_CLOCK_LSI), s0 = dom(NP_SIM_CLOCK_SYSCLK), h0 = dom(NP_SIM_CLOCK_HUB);
+    np_sim_advance_ms(1000U);
+    check(dom(NP_SIM_CLOCK_LSI) - l0 == 750U, "1000 timeline ms are 750 of the LSI's");
+    check(dom(NP_SIM_CLOCK_SYSCLK) - s0 == 1000U && dom(NP_SIM_CLOCK_HUB) - h0 == 1000U, "and the other two domains are untouched: each is its own");
+    check(np_sim_clock_set_rate(NP_SIM_CLOCK_LSI, 1U, 1U), "the LSI back to exact");
+    const uint64_t l1 = dom(NP_SIM_CLOCK_LSI);
+    check(l1 == l0 + 750U, "its reading does not jump when the rate changes");
+    np_sim_advance_ms(10U);
+    check(dom(NP_SIM_CLOCK_LSI) == l1 + 10U, "and from there it runs at the timeline's rate");
+    check(!np_sim_clock_set_rate(NP_SIM_CLOCK_LSI, 0U, 1U) && !np_sim_clock_set_rate(NP_SIM_CLOCK_LSI, 1U, 0U) &&
+          !np_sim_clock_set_rate(NP_SIM_CLOCK_COUNT, 1U, 1U), "a zero numerator or denominator, or a domain that does not exist, is refused");
+    check(np_sim_clock_set_rate(NP_SIM_CLOCK_SYSCLK, 3U, 4U), "SYSCLK at three quarters");
+    const uint64_t c0 = np_sim_clock_us(NP_SIM_CLOCK_SYSCLK);
+    np_sim_advance_ms(400U);
+    check(np_sim_clock_us(NP_SIM_CLOCK_SYSCLK) - c0 == 300000U, "TIM2 counts 300,000 us in 400 timeline ms");
+    check(np_sim_clock_ms64(NP_SIM_CLOCK_SYSCLK) == np_sim_clock_us(NP_SIM_CLOCK_SYSCLK) / 1000U,
+          "and SysTick is the same count in milliseconds: their ratio is exact at any rate");
+    check(np_sim_clock_set_rate(NP_SIM_CLOCK_HUB, 5U, 4U), "the hub's clock at five quarters");
+    const uint64_t now = np_sim_now_ms64();
+    check(np_sim_clock_timeline_at(NP_SIM_CLOCK_HUB, dom(NP_SIM_CLOCK_HUB) + 500U) == now + 400U,
+          "500 ms of a hub running at five quarters fall 400 timeline ms from now");
+    check(np_sim_clock_timeline_at(NP_SIM_CLOCK_HUB, dom(NP_SIM_CLOCK_HUB)) == now, "and a reading the domain has already reached is now");
+}
+
+/* The loop hangs while `line` is driven; the independent watchdog resets the MCU when the LSI has counted its nominal timeout. */
+static void stall_with_the_lsi_at(const char *scenario, unsigned quiet_ms, unsigned more_ms, const char *quiet_what, const char *reset_what)
+{
+    boot(true, 0U);
+    start_session();
+    np_safety_spi_request_enable(EN_PBM);
+    run("safety_run 400 3");
+    check(np_sim_safety_line_enabled(LINE_PBM), "granted and driven before the loop hangs");
+    run(scenario);
+    check(count("\"ev\":\"clock_state\"") >= 1, "the scenario runs with the figure given");
+    run("safety_fault stall 1");
+    np_sim_advance_ms(quiet_ms);
+    np_sim_safety_info_t i;
+    np_sim_safety_info(&i);
+    check(!i.held_in_reset && i.iwdg_resets == 0U, quiet_what);
+    np_sim_advance_ms(more_ms);
+    np_sim_safety_info(&i);
+    check(i.held_in_reset && i.iwdg_resets == 1U && !np_sim_safety_line_enabled(LINE_PBM), reset_what);
+}
+
+/* @verifies REQ-SIMFW-22#b */
+static void test_an_lsi_slower_than_nominal_lengthens_the_independent_watchdog(void)
+{
+    stall_with_the_lsi_at("clock_scenario lsi_spread 9 10", 1100U, 20U,
+                          "1100 timeline ms into the hang the LSI has counted 990 ms: the watchdog, nominally 1000, has not expired",
+                          "it expires once the LSI has counted 1000, about 1112 timeline ms in, and the reset holds every enable disabled");
+}
+
+/* @verifies REQ-SIMFW-22#b */
+static void test_an_lsi_faster_than_nominal_shortens_the_independent_watchdog(void)
+{
+    stall_with_the_lsi_at("clock_scenario lsi_spread 5 4", 790U, 20U,
+                          "790 timeline ms into the hang the LSI has counted 987 ms: not yet",
+                          "it expires 800 timeline ms in, when the LSI has counted 1000");
+}
+
+/* @verifies REQ-SIMFW-22#b */
+static void test_a_slow_sysclk_stretches_the_heartbeat_watchdog_and_the_tick_check_cannot_see_it(void)
+{
+    boot(true, 0U);
+    start_session();
+    np_safety_spi_request_enable(EN_PBM);
+    run("safety_run 400 3");
+    run("clock_scenario sysclk_drift 3 4");
+    run("safety_run 1000 3");
+    check(np_sim_safety_line_enabled(LINE_PBM), "with heartbeats still arriving, a slow SYSCLK changes nothing");
+    uint32_t cut_ms = 0U;
+    for (uint32_t ms = 1U; ms <= 4000U; ms++) {
+        np_sim_advance_ms(1U);
+        if (!np_sim_safety_line_enabled(LINE_PBM)) { cut_ms = ms; break; }
+    }
+    say("the line was cut %u ms after the last heartbeat period ended, SYSCLK at %u quarters", cut_ms, 3U);
+    /* The last beat went out 200 ms before the run ended; 1500 SysTick ms at three quarters are 2000 timeline ms. */
+    check(cut_ms >= 1700U && cut_ms <= 1900U,
+          "the heartbeat watchdog cuts 1500 SysTick ms after the last beat, which at three quarters is 2000 timeline ms: 500 late");
+    np_sim_safety_info_t i;
+    np_sim_safety_info(&i);
+    check((i.last_reply_status & STATUS_WATCHDOG) != 0U && i.last_reply_fault_slot != 0xF9U,
+          "it is the heartbeat watchdog that cut, and the tick check never fired: SysTick and TIM2 slowed alike (FMEA-M02-02)");
+}
+
+/* @verifies REQ-SIMFW-22#b */
+static void test_a_fast_hub_beats_more_often_against_the_mcus_clocks(void)
+{
+    boot(true, 0U);
+    np_sim_safety_info_t a, b;
+    np_sim_safety_info(&a);
+    run("safety_run 1000 0");
+    np_sim_safety_info(&b);
+    const unsigned exact = b.heartbeat_frames - a.heartbeat_frames;
+    run("clock_scenario hub_drift 5 4");
+    np_sim_safety_info(&a);
+    run("safety_run 1000 0");
+    np_sim_safety_info(&b);
+    const unsigned fast = b.heartbeat_frames - a.heartbeat_frames;
+    say("heartbeats in 1000 timeline ms: %u with the hub exact, %u at five quarters", exact, fast);
+    check(exact == 5U, "an exact hub beats at 0, 200, 400, 600 and 800 ms of the run: five");
+    check(fast == 7U, "a hub at five quarters beats every 160 timeline ms: seven in the same run");
+}
+
+/* @verifies REQ-SIMFW-22#d */
+static void test_no_clock_scenario_runs_without_a_figure_from_whoever_runs_it(void)
+{
+    np_sim_set_sink(capture);
+    np_sim_use_real_clock();
+    np_simh_init();
+    const int errors0 = count("\"ev\":\"error\"");
+    run("clock_scenario lsi_spread");
+    check(count("\"ev\":\"error\"") == errors0 + 1 && np_sim_clock_exact(NP_SIM_CLOCK_LSI),
+          "a scenario named with no figure is refused: it does not run at a default of its own");
+    run("clock_scenario sysclk_drift 0 1");
+    run("clock_scenario hub_drift 1 0");
+    run("clock_scenario lsi_drift 1 2");
+    run("clock_scenario lsi_spread -5 4");
+    check(count("\"ev\":\"error\"") == errors0 + 5 && count("\"ev\":\"clock_state\"") == 0,
+          "a zero, a domain no scenario names, and a negative figure are each refused");
+    check(np_sim_clock_exact(NP_SIM_CLOCK_HUB) && np_sim_clock_exact(NP_SIM_CLOCK_SYSCLK) && np_sim_clock_exact(NP_SIM_CLOCK_LSI),
+          "and nothing changed");
+    run("clock_scenario lsi_spread 59 64");
+    uint32_t num = 0U, den = 0U;
+    np_sim_clock_rate(NP_SIM_CLOCK_LSI, &num, &den);
+    check(num == 59U && den == 64U && strstr(last_with("\"ev\":\"clock_state\""), "\"name\":\"lsi\",\"scenario\":\"lsi_spread\",\"num\":59,\"den\":64") != NULL,
+          "the figure given is the figure that runs, exactly, and the state event says so");
+    run("clock_exact");
+    check(np_sim_clock_exact(NP_SIM_CLOCK_LSI) && strstr(last_with("\"ev\":\"clock_state\""), "\"exact\":false") == NULL,
+          "clock_exact puts every domain back to exact");
 }
 
 int main(void)
@@ -1283,8 +1513,12 @@ int main(void)
     in_child(test_the_mcu_boots_with_every_enable_disabled);
     in_child(test_a_signed_session_is_granted_and_an_unsigned_one_is_not);
     in_child(test_a_bad_signature_is_a_cutoff);
-    in_child(test_an_unprovisioned_otp_refuses_every_session);
-    in_child(test_a_root_key_that_fails_its_crc_refuses_every_session);
+    in_child(test_an_mcu_with_no_enrolled_key_refuses_every_session);
+    in_child(test_a_key_list_that_fails_its_crc_refuses_every_session);
+    alone(test_a_key_is_enrolled_only_while_the_action_holds_the_window_open);
+    alone(test_a_signature_by_a_key_the_mcu_never_enrolled_is_a_signature_failure);
+    alone(test_a_removed_key_no_longer_verifies);
+    alone(test_key_changes_are_refused_during_a_session);
     in_child(test_losing_the_heartbeat_cuts_every_line_at_the_watchdog_timeout);
     in_child(test_a_hung_loop_leaves_the_enables_until_the_independent_watchdog_expires);
     in_child(test_the_dc_charge_ceiling_cuts_the_channel);
@@ -1328,6 +1562,13 @@ int main(void)
     alone(test_a_pulsed_channel_declared_with_no_phase_is_never_cut);
     alone(test_a_tier_record_of_an_unknown_format_leaves_the_unit_t1);
     alone(test_a_tier_record_signed_for_another_unit_leaves_the_unit_t1);
+    alone(test_with_every_domain_exact_each_reads_the_one_timeline);
+    alone(test_a_domain_runs_at_its_own_rate_and_stays_continuous_when_the_rate_changes);
+    alone(test_an_lsi_slower_than_nominal_lengthens_the_independent_watchdog);
+    alone(test_an_lsi_faster_than_nominal_shortens_the_independent_watchdog);
+    alone(test_a_slow_sysclk_stretches_the_heartbeat_watchdog_and_the_tick_check_cannot_see_it);
+    alone(test_a_fast_hub_beats_more_often_against_the_mcus_clocks);
+    alone(test_no_clock_scenario_runs_without_a_figure_from_whoever_runs_it);
     printf("%s (%d failure%s)\n", g_failures == 0 ? "ALL PASS" : "FAILED", g_failures, g_failures == 1 ? "" : "s");
     return g_failures == 0 ? 0 : 1;
 }

@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — coordinated ramp-up (SWR-SS-05, SWR-SS-07)
  * Document: NP-SW-001 §6.3
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * Two modalities ramp up: tDCS (30 s or longer, set by the protocol, shorter when a ramp-down is reversed part way)
  * and cervical VNS (the library's fixed ramp, after its impedance and cardiac-baseline checks).  When a session

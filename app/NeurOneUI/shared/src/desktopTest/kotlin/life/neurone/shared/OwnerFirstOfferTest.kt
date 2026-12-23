@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 class OwnerFirstOfferTest {
     private fun gate() = WarrantyAnalyticsGate(WarrantyOwnerStore(InMemoryKeyValueStore()))
 
-    // @verifies REQ-SHDR-10#n
+    // @verifies REQ-SHDR-10#o
     @Test
     fun aHelmetWhoseOwnerWasNeverAskedIsOfferedTheOwnerPageOncePerRun() {
         val offer = OwnerFirstOffer(gate())
@@ -21,13 +21,13 @@ class OwnerFirstOfferTest {
         assertTrue(offer.due("hub-b"), "another helmet is its own question")
     }
 
-    // @verifies REQ-SHDR-10#n
+    // @verifies REQ-SHDR-10#o
     @Test
     fun noHelmetIsNeverOffered() {
         assertFalse(OwnerFirstOffer(gate()).due(null))
     }
 
-    // @verifies REQ-SHDR-10#n
+    // @verifies REQ-SHDR-10#o
     @Test
     fun anOwnerWhoAnsweredYesOrNoIsNotOfferedTheFirstPageAgain() {
         val g = gate()
@@ -39,7 +39,7 @@ class OwnerFirstOfferTest {
         assertFalse(offer.due("hub-no"), "said stop is an answer")
     }
 
-    // @verifies REQ-SHDR-10#n
+    // @verifies REQ-SHDR-10#o
     @Test
     fun beingOfferedThePageAnswersNothingSoNeverAskedStaysDistinctFromSaidStop() {
         val g = gate()

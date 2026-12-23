@@ -281,7 +281,7 @@ class NPNamespaceTests {
 
 /**
  * Visual delivery modes. `retinal_pbm` is implemented by every runtime and the
- * firmware (mode 2), but NP-NPPS-REF-001 §4.8 omitted it until Rev 11, and both
+ * firmware, but NP-NPPS-REF-001 §4.8 omitted it until Rev 11, and both
  * mobile enums carried a camelCase rawValue the parser could not read back.
  */
 class NPVisualModeTests {

@@ -1,16 +1,16 @@
 # Principal decision for review: OI-UI-KMP-10 (H3), a versioning scheme for the wavelength rules
 
-**Status:** ANSWERED 2026-11-13 by the principal, in chat: all eight questions are ruled (**Rulings so far**, below; the live record is `OI-WRV-01`). Not built. *Was:* DRAFT, ready to send; not yet sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-13 by [the principal](../GLOSSARY.md#the-principal), in chat: all eight questions are ruled (**Rulings so far**, below; the live record is `OI-WRV-01`). Slices 1 to 5 are built (2026-11-13 and -14, #876, `dd6395165`); the app notice, the `SWR-HV-03` requirement rows and the move of `np.wavelength-rules.user` to the owner profile's migration remain (`OI-WRV-01`). *Was:* DRAFT, ready to send; not yet sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#564](https://github.com/stevehickman/NeuroPulse/issues/564)
 
-**From:** NeurOne Software Engineering (`OI-UI-KMP-10` open question (3) in `docs/status/pending-decisions.md`; GitHub #564)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-UI-KMP-10` open question (3) in `docs/status/pending-decisions.md`; GitHub #564)
 
 **To:** the principal
 
 **Response needed:** a ruling on each of Q1 to Q8 (§8), with a short rationale, any condition that would reopen it, and the date.
 
-**Rulings so far (the principal, in chat, 2026-11-13):** Q1 option D, Q2 yes, Q3 yes, Q4 yes, Q5 a 0.1 pm grid (this document was first written for 1 pm; the form, windows and vectors of §4.8 and §5 are recomputed for 0.1 pm, and the hashes differ from the 1 pm ones), Q6 the staged option, Q7 edited rules travel with the warranty owner (first answered as "with the user", corrected the same day: the rules belong to the warranty owner, so a clinic's set covers all its patients). Q8 confirmed in three parts (the definition is owner configuration, neither UHDR nor SHDR; the stamp in the session record is UHDR; NeurOne never receives the definition). All eight are ruled; the live record is `OI-WRV-01` in `docs/status/pending-decisions.md`. **The rest is a proposal.** §4 to §7 are a proposal. No code, firmware or controlled document acts on it: the session
+**Rulings so far (the principal, in chat, 2026-11-13):** Q1 option D, Q2 yes, Q3 yes, Q4 yes, Q5 a 0.1 pm grid (this document was first written for 1 pm; the form, windows and vectors of §4.8 and §5 are recomputed for 0.1 pm, and the hashes differ from the 1 pm ones), Q6 the staged option, Q7 edited rules travel with the [warranty owner](../GLOSSARY.md#warranty-owner) (first answered as "with the user", corrected the same day: the rules belong to the warranty owner, so a clinic's set covers all its patients). Q8 confirmed in three parts (the definition is owner configuration, neither [UHDR](../GLOSSARY.md#uhdr) nor [SHDR](../GLOSSARY.md#shdr); the stamp in the session record is UHDR; NeurOne never receives the definition). All eight are ruled; the live record is `OI-WRV-01` in `docs/status/pending-decisions.md`. **The rest is a proposal.** §4 to §7 are a proposal. No code, firmware or controlled document acts on it: the session
 record still carries no rules version (`SWR-HV-02`, `np_session_fitting.h`), and nothing computes one.
 
 ## 1. The question
@@ -46,7 +46,7 @@ It has to be settled before the shipped rules are first changed. No change is pl
   says so in its header and leaves the field out.
 - **The helmet never sees the rules.** The app compiles a requested wavelength to a channel, and the helmet receives
   the channel. So the helmet can only record a rules version that the upload states.
-- The shipped defaults exist as six hand-kept copies (the `.npps` file, Rust, TypeScript, Kotlin, Swift, C#). Drift
+- The shipped defaults exist as six hand-kept copies (the `.npps` file, [Rust](../GLOSSARY.md#rust), TypeScript, Kotlin, Swift, C#). Drift
   tests compare the `.npps` file with the TypeScript and Kotlin copies. No test was found that compares it with the
   Rust copy, which is the one the compiler falls back to.
 
@@ -192,7 +192,7 @@ years ago, with no lookup and no dependence on a store that may be gone.
 
 ### 5.1 Form
 
-The hashed bytes are the domain line, then one JSON object, UTF-8, with no whitespace and no trailing newline:
+The hashed bytes are the domain line, then one [JSON](../GLOSSARY.md#json) object, UTF-8, with no whitespace and no trailing newline:
 
 ```
 NeurOne.WavelengthRules.1\n{"channels":[C660,C808,C1064]}
@@ -205,7 +205,7 @@ NeurOne.WavelengthRules.1\n{"channels":[C660,C808,C1064]}
 - A value is the wavelength in whole counts of 0.1 pm (a field named `_pm_x10`), as a decimal integer with no sign, no leading zero, no point and no
   exponent. 808 nm is `8080000`; 632.8 nm is `6328000`.
 - A channel with no rule keeps its `element` and has `null` for the other three.
-- The digest is SHA-256, written as 64 lowercase hex digits.
+- The digest is [SHA-256](../GLOSSARY.md#sha-256), written as 64 lowercase hex digits.
 
 This follows the protocol content hash (`identity.rs`): a domain prefix, sorted keys, no whitespace, SHA-256. It
 differs in one way. It holds integers only, so the result does not depend on how a library prints a floating-point
@@ -304,7 +304,7 @@ Nothing below is started.
 6. **Requirements** (`NP-SW-001` §6.3): `SWR-HV-02` gains the definition of "the version", and new rows cover the
    stamp in the descriptor, the stale-descriptor notice and the register. Each to `CLAUDE.md` §18's standard.
 7. **Apps:** show the stamp in history, and the notice of §4.6. Every platform reaches the core for the hash.
-8. **Unjustified-choices register** (`CLAUDE.md` §19): the 0.1 pm resolution has no derivation (`UC-175`) and needs a row when it
+8. **[Unjustified-choices register](../GLOSSARY.md#unjustified-choice)** (`CLAUDE.md` §19): the 0.1 pm resolution has no derivation (`UC-175`) and needs a row when it
    enters a controlled document or code.
 
 ## 8. What the principal needs to answer

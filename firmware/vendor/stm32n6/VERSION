@@ -1,0 +1,139 @@
+# ST STM32N6 CMSIS device layer (STM32N657) SOUP Record — IEC 62304 §8.1.2
+
+Component:   STM32CubeN6 CMSIS Device MCU Component (cmsis_device_n6) —
+             STM32N657 device layer (CMSIS device header, secure-state
+             SystemInit, TrustZone partition template, GCC startup)
+Version:     1.4.0
+Source:      https://github.com/STMicroelectronics/cmsis-device-n6/tree/v1.4.0
+Tag:         v1.4.0  (tag object 1dc528e5, commit 81fe2fe8)
+License:     Apache-2.0  (each file defers to the component's LICENSE file;
+                          LICENSE.md, copied from the same tag, is the Apache
+                          License 2.0 text)
+SW item:     SW-02 (main processor)
+IEC 62304:   Class B
+Vendored:    2026-12-22
+SOUP record: NP-SW-001 §9.4
+Vendoring decision: NP-SW-CI-001 §9 (vendor in-tree, never fetch at build time),
+             obligations §9.3.  Main-processor change from the NXP i.MX RT1062
+             to the ST STM32N657 (Cortex-M55): the principal, 2026-12-22.
+
+Companion components.  stm32n657xx.h line 281 includes core_cm55.h, which is
+vendored at firmware/vendor/cmsis6_core/ (CMSIS-Core(M) from CMSIS_6 v6.2.0, the
+CMSIS release STM32CubeN6 v1.4.0 pairs with this component in its release notes:
+"CMSIS V6.2.0" beside "STM32N6xx CMSIS V1.4.0").  ST's README states the CMSIS
+Core and CMSIS Device versions must be a consistent set; that pairing is it.
+
+Class note — why there is no §7.1.2 anomaly evaluation here.  As for
+firmware/vendor/mcux_sdk/VERSION: NP-SW-CI-001 §9.3 obligation 5 attaches the
+recorded anomaly-list evaluation to Class C components only.  This component is
+reachable from SW-02 (Class B) alone: firmware/safety_mcu/ (SW-01, STM32G071) is a
+separate CMake project with a separate toolchain file whose include path never
+names firmware/vendor/stm32n6/.  The STM32G0 device layer SW-01 uses is a
+different ST component (firmware/vendor/cmsis_device_g0/).  If a change ever makes
+a file here reachable from SW-01, obligation 5 applies and this record is
+incomplete until the evaluation exists.
+
+Files vendored (byte-exact from tag v1.4.0, same paths as upstream):
+  Include/stm32n6xx.h                       — device-family dispatch header
+  Include/stm32n657xx.h                     — STM32N657 peripheral access layer
+  Include/system_stm32n6xx.h                — SystemInit/SystemCoreClock decls
+  Include/partition_stm32n6xx.h             — partition-header dispatch
+  Include/Templates/partition_stm32n657xx.h — SAU / secure-attribute template
+  Source/Templates/system_stm32n6xx_s.c     — secure-application SystemInit,
+                                              SystemCoreClockUpdate
+  Source/Templates/gcc/startup_stm32n657xx.s — vector table + Reset_Handler
+  LICENSE.md                                — Apache-2.0, repository root
+README-NEURONE.md is NeurOne-authored, not part of the SOUP.
+
+Byte-exactness was verified by two independent downloads — the codeload tarball
+of the tag and the per-file raw.githubusercontent.com URLs at the tag — and a
+byte comparison (`cmp`) of every file: all identical.  SHA-256, recorded so the
+claim stays checkable without network access:
+  d34dc59f4cc80a17832e628d6fb80f0993cf901047c88524db230011b2bae62d  Include/stm32n6xx.h
+  559792ea50e7253ddb386bd77267e475c7f5ecbccfc917adeea9398ef3aaa689  Include/stm32n657xx.h
+  6bd8c976c5759e929ab7817156400ca362f35a6e0240cb6a34cbf88322962be0  Include/system_stm32n6xx.h
+  e7c490340cd309c6659a1aab6d762917a9429a520aab20e8a21c2ac335c0f4fa  Include/partition_stm32n6xx.h
+  d88911824c4c3e3070a32975ffb52eac2e14b2fb8b27bcb499084a049b81a295  Include/Templates/partition_stm32n657xx.h
+  f87dfc315a0dacbc75341b243ccddb2d3c593e7b2face1af6b9975bed7ee1165  Source/Templates/system_stm32n6xx_s.c
+  c28f588313240869c889c3663d74325998a364df1eb460f1c1c53a525173c7e0  Source/Templates/gcc/startup_stm32n657xx.s
+  43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1  LICENSE.md
+
+Why each file is here — none is aspirational.  Each was established by deletion
+against a compile of system_stm32n6xx_s.c with arm-none-eabi-gcc 13.2.1
+(-mcpu=cortex-m55 -mthumb -mfloat-abi=hard -mcmse -DSTM32N657xx -std=c11
+-Wall -Wextra; np_application compiles the same file): with all files present it compiles with 0 warnings; removing
+any one header fails it.
+  stm32n6xx.h             included by system_stm32n6xx_s.c line 58; turns the
+                          STM32N657xx macro into a device header (line 87).
+  stm32n657xx.h           included by stm32n6xx.h line 87 under STM32N657xx, the
+                          one branch NeurOne takes.
+  system_stm32n6xx.h      included by stm32n657xx.h line 282; declares
+                          SystemInit(), which the startup file calls.
+  partition_stm32n6xx.h   included unconditionally by system_stm32n6xx_s.c
+                          line 59 (SystemInit calls TZ_SAU_Setup()).
+  partition_stm32n657xx.h included by partition_stm32n6xx.h line 46.  Upstream
+                          keeps it under Include/Templates/ because ST expects a
+                          project to copy and edit it.  Vendored unedited.  As
+                          shipped it assigns every interrupt to the Secure state
+                          (NVIC->ITNS[0..6] = 0) and configures no SAU region;
+                          with SAU_INIT_CTRL 0 it does NOT write SAU->CTRL, so
+                          the SAU stays as the previous boot stage left it.  An
+                          edit, if one is ever made, is a first-party copy
+                          outside this directory, not a change to this file.
+  system_stm32n6xx_s.c    defines SystemInit() for an application running in the
+                          Secure state after a first-stage boot loader: SAU
+                          setup, VTOR, SYSCFG->INITSVTORCR, FPU access.  Chosen
+                          over the two sibling templates on stated grounds:
+                          system_stm32n6xx_fsbl.c is for the image the boot ROM
+                          loads (that is the bootloader's, which has its own
+                          start-up and calls no SystemInit()); system_stm32n6xx_ns.c is for
+                          a Non-secure image, and SW-02 has no Secure/Non-secure
+                          split.  Requires -mcmse, which defines
+                          CPU_IN_SECURE_STATE in stm32n657xx.h (SCB_NS is used at
+                          line 203); without it the file does not compile.
+  gcc/startup_stm32n657xx.s  vector table (g_pfnVectors) + Reset_Handler.  Word 0
+                          is the initial SP and word 1 the reset handler, which
+                          is what a boot loader jumps through.  Its symbol
+                          contract with the linker script — _sstack (MSPLIM),
+                          _estack, _sidata/_sdata/_edata, _sbss/_ebss — and its
+                          call to __libc_init_array are recorded in
+                          README-NEURONE.md; the linker script is NeurOne's.
+  LICENSE.md              the licence every file above defers to.
+
+Intentionally NOT vendored — named so a later reader does not read the omissions
+as oversight:
+  Include/stm32n645xx.h, stm32n647xx.h, stm32n655xx.h and their partition
+  templates           other parts.  stm32n6xx.h names them only in #elif
+                      branches the STM32N657xx build never takes.
+  Source/Templates/system_stm32n6xx_fsbl.c, gcc/startup_stm32n657xx_fsbl.s
+                      the first-stage boot loader pair.  NeurOne's bootloader
+                      does not use it: firmware/bootloader/src/np_boot_startup.c
+                      sets the state it needs (NP-SW-CI-001 §4.18).
+  Source/Templates/system_stm32n6xx_ns.c
+                      Non-secure application; SW-02 has no Non-secure image.
+  Source/Templates/gcc/linker/*.ld and every other ST linker script
+                      NOT vendored, as a decision.  ST's scripts place the image
+                      for ST's boot flows (XIP from external flash, or a load
+                      into AXISRAM by the boot ROM); NeurOne's bootloader stages
+                      its application from an eMMC bank, so the application's
+                      script is NeurOne-authored and its agreement with the
+                      bootloader is a test, not a comment (the precedent is
+                      firmware/vendor/mcux_sdk/VERSION).
+  Source/Templates/arm/**, iar/**
+                      other toolchains; NeurOne builds SW-02 with
+                      arm-none-eabi-gcc only (firmware/cmake/arm-none-eabi.cmake).
+  stm32n6xx_hal.h and the STM32N6 HAL/LL (stm32n6xx-hal-driver)
+                      stm32n6xx.h line 208 includes it only under
+                      USE_HAL_DRIVER, which NeurOne does not define.  The
+                      peripheral drivers that would call the HAL are not
+                      written; the subset they need is vendored with them, under
+                      the same obligations, rather than guessed now.
+  _htmresc/**, Release_Notes.*, README.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md,
+  SECURITY.md, .github/**
+                      documentation and repository metadata.
+
+Standing obligation.  Moving the pinned tag is a reviewable commit, not a
+refresh: re-verify byte exactness, update the SHA-256 list, and re-check that the
+line numbers above still name the right lines.  A tag move here is a tag move of
+firmware/vendor/cmsis6_core/ too, unless ST's release notes pair the new device
+release with the same CMSIS release.

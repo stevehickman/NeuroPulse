@@ -284,8 +284,8 @@ describe('the shipped library', () => {
   const CW_REFUSED = /duty cycle 100% exceeds firmware maximum of 25%/;
   const REFUSED: Record<string, RegExp> = {
     'PBM — Autism (pediatric, 40Hz)': /No emitter channel delivers 850nm/,  // §7 says 850 nm; the 808 window ends at 840
-    // Invisible Retinal Light Therapy (IRLT) is refused until RISK-03 Q-13 clears it (REQ-NPPS-35; the principal, 2026-11-30). It used to compile to mode 3,
-    // combined photic + EMDR, which the helmet ran as steady visible red and 808 nm light with the alternation.
+    // Invisible Retinal Light Therapy (IRLT) is refused until RISK-03 Q-13 clears it (REQ-NPPS-35; the principal, 2026-11-30). It used to compile to
+    // the combined photic and EMDR mode, which the helmet ran as steady visible red and 808 nm light with the alternation.
     'Retinal Health': /IRLT.* is refused until the RISK-03 Q-13 regulatory opinion clears it/,
     // Continuous wave: 100 % duty, above the 25 % duty limit (interim, OI-HEXTILE-31). Until REQ-NPPS-33 the compiler
     // wrote each of these with duty register 0x32 (25 %) and signed it; the validator already refused them
@@ -302,6 +302,10 @@ describe('the shipped library', () => {
     'PBM — Anxiety (Wang 2023, high-irradiance)': CW_REFUSED,
     'PBM — TBI (chronic) + Intranasal (Naeser 2011/2014)': CW_REFUSED,
     'PBM — Stroke (chronic rehab)': CW_REFUSED,
+    // TP3 is a 10-10 position, not one of hardware version 1's tES sites (TES_SITES). The three-pair code wrote this pair
+    // as F3-F4; it is refused by name now, never placed at another site, and the montage is Clinical's to settle
+    // (REQ-NPPS-65, OI-NPPS-TES-02).
+    'tDCS — Schizophrenia (hallucinations)': /'TP3' is not a tES site of hardware version 1/,
   };
 
   // Shipped protocols that sit in the zone model's caution band (docs/reference/safety-zones.md, placeholder

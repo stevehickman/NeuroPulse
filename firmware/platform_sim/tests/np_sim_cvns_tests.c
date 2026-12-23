@@ -395,7 +395,7 @@ static void test_a_module_answers_only_for_itself(void)
     setup();
     run("audio_add 8");
     run("fail 0 cvns_imp_measure_start -17 1");
-    run("audio 0 200 10000 40 0 0");
+    run_audio(NP_AUDIO_MODE_BINAURAL, "200 10000 40 0 0");
     check(np_sim_find(NP_SIM_KIND_AUDIO, 0)->driven, "isolation: a fault armed on the accessory does not touch the audio path");
     run("cvns 2 10000 1000 250 10 1");
     run("cvns_mcu 0 0");

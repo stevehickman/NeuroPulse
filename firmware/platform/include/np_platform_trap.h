@@ -1,7 +1,7 @@
 /*
  * NeurOne SW-02 Platform Trap
  * Document: NP-SW-CI-001 §4.8 (phase 8, closes OI-SWCI-21)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * The single failure primitive for a SW-02 platform symbol that has no driver.
  *
@@ -13,9 +13,9 @@
  * the failure hidden instead of avoided.  A stub that answers plausibly is
  * indistinguishable at the call site from a driver that is wrong, and several
  * of these seams gate stimulation: np_mod_visual_hal_goggle_seated() returning
- * "seated", np_mod_vns_hal_impedance_check() returning a passing value, or
- * np_proto_hal_get_proto_pubkey() returning a zero key each converts a missing
- * driver into a defeated interlock.
+ * "seated", or np_mod_vns_hal_impedance_check() returning a passing value, each
+ * converts a missing driver into a defeated interlock.  (A third example, a
+ * protocol-key read returning a zero key, went with its seam: OI-FWHUB-49.)
  *
  * So every stub traps, and the trap is the designed safe state rather than an
  * improvised one.  np_platform_unimplemented() masks interrupts and spins,

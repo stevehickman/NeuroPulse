@@ -36,6 +36,7 @@
 #include "np_stim_xcheck.h"
 #include "np_session_log.h"
 #include "np_log_backend.h"   /* OI-NVRAM-19: np_log_backend_admits_sessions() */
+#include "np_image_floor.h"   /* REQ-SW02-24 (g), (h): np_image_floor_admit() */
 #include "np_layout_bind.h"   /* REQ-FWHUB-64: np_layout_admit() */
 #include "np_cmd_limits.h"    /* REQ-FWHUB-78: np_cmd_limits_admit() */
 #include "np_safety_spi.h"
@@ -551,6 +552,67 @@ static void loop_wait(uint32_t ms, EventBits_t extra)
     (void)xEventGroupWaitBits(s_events, NP_RUNNER_STOP_BITS | extra, pdFALSE, pdFALSE, pdMS_TO_TICKS(ms));
 }
 
+/* ── The session signature handed to the safety MCU (REQ-FWHUB-18, NP-FW-HUB-001 §7.3, OI-FWHUB-48) ─────────────────
+ * The MCU grants no line until it has verified the descriptor's signature over the SHA-256 of the signed portion, which
+ * the app signs and np_protocol_verify_and_parse checked and kept (desc.sig_hash, desc.signature).  The order is
+ * required: the MCU marks a session start (SIG_PENDING) on the first heartbeat that carries RUNNING, and resets the
+ * channel declarations at the same moment, so the signature and the declarations go after it and every enable request
+ * after the verdict.
+ *
+ * The counts are derived, not chosen.  The MCU stages each reply for the NEXT heartbeat transfer (np_hal_spi_send_reply),
+ * and one heartbeat may be in flight when the runner reads the count, so:
+ *   - by the third reply after the state turned RUNNING the MCU has processed a RUNNING beat: the first may be the
+ *     in-flight one carrying the old state, the second was staged before the MCU saw RUNNING, the third after it;
+ *   - its verdict on the signature is in the second reply after the frame: the first was staged before the frame.
+ * Each wait is bounded by the MCU's own watchdog (NP_SAFETY_WATCHDOG_MS): replies that have not come in that time mean
+ * the link is down, and the MCU has cut every line itself. */
+#define NP_SIG_REPLIES_TO_SEE_START 3U
+#define NP_SIG_REPLIES_TO_VERDICT   2U
+
+/* Waits until `n` replies have come after `base`.  False if a stop was posted (the loop acts on it) or the MCU's
+ * watchdog time passed (*timed_out). */
+static bool await_replies(uint32_t base, uint32_t n, bool *timed_out)
+{
+    uint32_t waited_ms = 0U;
+    *timed_out = false;
+    while ((uint32_t)(np_safety_spi_get_reply_count() - base) < n) {
+        if ((xEventGroupGetBits(s_events) & NP_RUNNER_STOP_BITS) != 0U) { return false; }
+        if (waited_ms >= NP_SAFETY_WATCHDOG_MS) { *timed_out = true; return false; }
+        loop_wait(NP_SAFETY_HEARTBEAT_MS, 0U);
+        waited_ms += NP_SAFETY_HEARTBEAT_MS;
+    }
+    return true;
+}
+
+/* True when the MCU has verified the signature.  On any other outcome the session is aborted (or a stop is already
+ * posted) and nothing has been declared or requested. */
+static bool session_sig_handshake(void)
+{
+    bool timed_out = false;
+    if (!await_replies(np_safety_spi_get_reply_count(), NP_SIG_REPLIES_TO_SEE_START, &timed_out)) {
+        if (timed_out) { np_runner_abort(NP_ABORT_WATCHDOG); }
+        return false;
+    }
+    if ((np_safety_spi_get_status() & NP_SAFETY_STATUS_SIG_PENDING) == 0U) {
+        /* The MCU did not mark this session's start, so it would take no signature: fail closed. */
+        np_runner_abort(NP_ABORT_SAFETY_MCU);
+        return false;
+    }
+    if (np_safety_spi_send_session_sig(s_ctx.desc.signer_key, s_ctx.desc.sig_hash, s_ctx.desc.signature) != NP_HUB_OK) {
+        np_runner_abort(NP_ABORT_SAFETY_MCU);
+        return false;
+    }
+    if (!await_replies(np_safety_spi_get_reply_count(), NP_SIG_REPLIES_TO_VERDICT, &timed_out)) {
+        if (timed_out) { np_runner_abort(NP_ABORT_WATCHDOG); }
+        return false;
+    }
+    if ((np_safety_spi_get_status() & NP_SAFETY_STATUS_SIG_PENDING) != 0U) {
+        np_runner_abort(NP_ABORT_SAFETY_MCU);   /* refused: §7.3, "abort the session and request no enables" */
+        return false;
+    }
+    return true;
+}
+
 /* A gate loop wakes at the cervical VNS tick while that module is up, else at the runner tick. */
 static uint32_t gate_sleep_ms(void)
 {
@@ -863,6 +925,22 @@ np_hub_status_t np_runner_load(const uint8_t *proto_buf, size_t proto_len,
     if (!np_log_backend_admits_sessions()) {
         return NP_HUB_ERR_BOOT_REFUSED;
     }
+    /* REQ-FWHUB-124 (c) (OI-PRIV-41 point 10, the principal, 2026-12-12): a
+     * session was refused since boot because its UHDR ID could not be drawn,
+     * so none runs until a restart.  First as well, for the same reason. */
+    if (np_log_session_id_refused()) {
+        return NP_HUB_ERR_NO_SESSION_ID;
+    }
+    /* REQ-SW02-24 (g) (docs/human-input/oi-priv-32-normal-boot-floor.md, Q2.2
+     * (b), the principal, 2026-12-20): the bootloader handed over an image below
+     * the rollback floor, so no stimulation session runs until a current image
+     * is installed.  First as well, before the lease or the descriptor. */
+    {
+        np_hub_status_t img = np_image_floor_admit();   /* REQ-SW02-24 (h) too: a failed trial's image */
+        if (img != NP_HUB_OK) {
+            return img;
+        }
+    }
     /* REQ-FWHUB-03 (OI-FWHUB-17): claim the session lease BEFORE touching the
      * descriptor.  It is held from here until np_runner_run() has set the final
      * state, so it also covers the gap between this load and the run, which the
@@ -938,6 +1016,18 @@ np_hub_status_t np_runner_load(const uint8_t *proto_buf, size_t proto_len,
         return rc;
     }
 
+    /* REQ-FWHUB-106 (the principal, 2026-12-09): the tDCS pad area a signed descriptor carries is the profile's, as the
+     * shared core compiles it (REQ-NPPS-05); REQ-FWHUB-135: every tES site code it carries is one of the profile's sites
+     * (REQ-NPPS-65).  One that carries another figure or another site was built against another copy of the profile, so
+     * it is refused whole rather than enforced at its own figure or driven at a site nobody chose. */
+    rc = np_chan_decl_check_profile(&s_ctx.desc);
+    if (rc != NP_HUB_OK) {
+        memset(&s_ctx.desc, 0, sizeof(s_ctx.desc));
+        s_ctx.state = NP_SESSION_IDLE;
+        np_lease_release();
+        return rc;
+    }
+
     /* REQ-FWHUB-64: every socket address the protocol names must be one this helmet has.  Checked against the
      * bound layout, so after the admission above, and a protocol that names one that is not is refused whole
      * as an invalid address, not trimmed and not counted. */
@@ -986,6 +1076,19 @@ np_hub_status_t np_runner_load(const uint8_t *proto_buf, size_t proto_len,
         return rc;
     }
 
+    /* REQ-FWHUB-124 (a): the session's UHDR ID is drawn now, the last check, so
+     * a session that cannot be named is refused here, where the person is told
+     * why (reason 53 in the upload-check frame), and nothing is started.  It is
+     * never run without the ID that names its record.  np_log_session_start()
+     * takes the ID; a protocol refused before this point drew none. */
+    rc = np_log_session_draw_id();
+    if (rc != NP_HUB_OK) {
+        memset(&s_ctx.desc, 0, sizeof(s_ctx.desc));
+        s_ctx.state = NP_SESSION_IDLE;
+        np_lease_release();
+        return rc;
+    }
+
     /* Initialize stop-tracking to "no stop pending". */
     for (uint8_t i = 0U; i < NP_HUB_SLOT_MAX; i++) {
         s_ctx.stop_at_ms[i] = 0U;
@@ -1009,6 +1112,28 @@ static volatile bool s_early_stop;
 void np_runner_note_early_stop(void)
 {
     s_early_stop = true;
+}
+
+/* REQ-FWHUB-124 (b): a session that reached its start without a UHDR ID (np_runner_load() drew one, but it named a file
+ * in use and no fresh draw named a free one) ends here, before the safety MCU is asked for anything: no signature, declaration or
+ * enable, no command, and no record, since np_log_session_start() wrote none.  What every session end does still
+ * happens: the outputs are dropped, the protocol and records are wiped (REQ-FWHUB-84), the app is shown the fault state
+ * (SWR-SS-07), the hold is cleared and the lease released.  The status lights the fault indicator. */
+static np_hub_status_t refuse_unnamed_session(np_hub_status_t rc)
+{
+    np_session_clock_close(&s_ctx.clock, clock_now_ms());
+    np_safety_spi_disable_all();
+    taskENTER_CRITICAL();
+    wipe_session_plaintext();
+    taskEXIT_CRITICAL();
+    np_ppx_wipe_signal();
+    s_ctx.elapsed_ms = 0U;
+    s_ctx.state = NP_SESSION_FAULT;
+    np_progress_notify();
+    s_pending_cause = NP_HOLD_NONE;
+    set_hold(NP_HOLD_NONE);
+    np_lease_release();
+    return rc;
 }
 
 np_hub_status_t np_runner_run(void)
@@ -1039,7 +1164,10 @@ np_hub_status_t np_runner_run(void)
     s_ctx.uhdr.mods_active_mask= 0U;
     s_ctx.uhdr.abort_reason    = (uint8_t)NP_ABORT_NONE;
 
-    np_log_session_start(&s_ctx.uhdr);
+    const np_hub_status_t named = np_log_session_start(&s_ctx.uhdr);
+    if (named != NP_HUB_OK) {
+        return refuse_unnamed_session(named);
+    }
 
     /* SWR-HV-02, SWR-HV-03: what is actually fitted, the helmet hardware version, and the wavelength rules this
      * descriptor was compiled under, written on the helmet so the record states the hardware that carried the
@@ -1058,6 +1186,13 @@ np_hub_status_t np_runner_run(void)
      * session.  Before any dispatch, so every commanded level is this one's. */
     np_stim_xcheck_reset();
 
+    /* REQ-FWHUB-18: the safety MCU verifies the signature before anything is declared or requested.  The handshake takes
+     * a few heartbeats, so the session clock starts again after it: no command is late by the time it took. */
+    const bool signature_verified = session_sig_handshake();
+    if (signature_verified) {
+        np_session_clock_start(&s_ctx.clock, clock_now_ms());
+    }
+
     /* ── OI-CHARGE-02 / -04 / OI-MMSOCK-02: deliver electrode geometry ──────── */
     /* The scan itself is np_chan_decl_build() (src/np_chan_decl.c), extracted so
      * it is host-tested; what follows is its rationale, unchanged.             */
@@ -1070,11 +1205,12 @@ np_hub_status_t np_runner_run(void)
      *
      *   CLIN_STIM (OI-CHARGE-02) — HD-tDCS ring/bilateral 4×1 montages use the
      *     3.5mm electrodes, a fixed area the montage code implies (3.84µC).
-     *   TDCS (OI-CHARGE-04) — T1 tDCS pad area is NOT implied by anything the
-     *     descriptor otherwise carries: electrode_pair names 10-20 sites, not
-     *     pad sizes.  It is authored per protocol and travels in the signed
-     *     descriptor as np_mod_tdcs_params_t.electrode_area_mcm2, so the app
-     *     pre-flight and this enforcer divide by the same declared number.
+     *   TDCS (OI-CHARGE-04) — T1 tDCS pad area travels in the signed descriptor
+     *     as np_mod_tdcs_params_t.electrode_area_mcm2.  It is the hardware
+     *     profile's TES_PAD_AREA_CM2, compiled in by the shared core
+     *     (REQ-NPPS-05), and load has held it equal to this firmware's profile
+     *     (REQ-FWHUB-106), so the app pre-flight and this enforcer divide by
+     *     the same number.
      *
      * A tDCS command that declares NO area (0) deliberately leaves
      * area_mcm2[TDCS] at 0 — "keep default" to the MCU — while still arming
@@ -1085,7 +1221,7 @@ np_hub_status_t np_runner_run(void)
      * With several tDCS commands the SMALLEST declared area wins: the limit is
      * per-channel and the accumulator is shared across the session, so the
      * tightest declared geometry is the only conservative choice.            */
-    {
+    if (signature_verified) {   /* after the MCU's session-start reset, which would wipe them (OI-SIMFW-74) */
         np_chan_decl_t decl;
         np_chan_decl_build(&s_ctx.desc, &decl);
 
@@ -1292,7 +1428,8 @@ np_hub_status_t np_runner_run(void)
     const uint32_t total_ms = elapsed_ms_now();
     np_safety_spi_disable_all();
 
-    /* Send stop to all active modules (they handle ramp-down internally). */
+    /* Send stop to all active modules.  Every enable request was withdrawn just above, so the next heartbeat takes every
+     * line away whatever a module's stop asks of its hardware: a tDCS stop is a cut, not a ramp (np_mod_stim.c). */
     for (uint8_t slot = 0U; slot < NP_HUB_SLOT_MAX; slot++) {
         np_mod_entry_t *mod = np_mod_reg_get(slot);
         if (mod != NULL && mod->control != NULL) {
@@ -1301,7 +1438,7 @@ np_hub_status_t np_runner_run(void)
     }
     np_sock_disp_stop_all();
 
-    /* Wait up to NP_RUNNER_SHUTDOWN_MS for modules to complete ramp-down. */
+    /* Wait NP_RUNNER_SHUTDOWN_MS.  No line is held on through it for a ramp-down: every enable request went first. */
     vTaskDelay(pdMS_TO_TICKS(NP_RUNNER_SHUTDOWN_MS));
 
     /* Flush all active stops */

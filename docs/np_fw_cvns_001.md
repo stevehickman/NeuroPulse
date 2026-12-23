@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-CVNS-001
 
-**Revision:** 27
+**Revision:** 31
 
-**Date:** 2026-12-06
+**Date:** 2026-12-22
 
 **Status:** BASELINED
 
@@ -16,7 +16,7 @@
 
 **Approved By:** Steve Hickman, CEO
 
-**References:** CLAUDE.md §3 T2 additions (cervical VNS accessory); NP-HW-CVNS-001 Rev 1 (the A14 hardware specification, from 2026-09-20)
+**References:** [CLAUDE.md](../CLAUDE.md) §3 T2 additions (cervical VNS accessory); [NP-HW-CVNS-001](np_hw_cvns_001.md) Rev 1 (the A14 hardware specification, from 2026-09-20)
 
 **Related Issues:** GitHub Issue #24; GitHub Issue #343 (§9 FAI serial disposition); GitHub Issue #332 (A14 hardware specification — issued 2026-09-20 as NP-HW-CVNS-001)
 
@@ -104,7 +104,7 @@ No requirement, threshold or implementation changed. Ratings approved by the Qua
   - It is held for the user who triggered it, and nobody else.
 - **§4.5 carries `fault_reason`.** `cutoff_occurred` is set only for a heart-rate change, and `cutoff_hr_at_event_bpm` is now written (`OI-FAULTMSG-02`). Before, every interlock fault set `cutoff_occurred`, so a lost R-peak signal read as a cardiac cutoff.
 
-§13 is updated to match. No threshold, latency, lockout duration or SHDR field changed.
+§13 is updated to match. No threshold, latency, lockout duration or [SHDR](GLOSSARY.md#shdr) field changed.
 
 **Rev 5 (2026-09-20): §9's note said no A14 hardware specification exists; one does now, and the conclusion it supported is unchanged.** GitHub #332 issued **`NP-HW-CVNS-001` Rev 1**, the mechanical and electrical specification for the electrode assembly, cable and connector. `NP-FAI-CVNS-001` remains unwritable and remains a named absence in `NP-ART-001` §3.2 — `NP-FAI-001` §2 F1 requires `BASELINED` or `ACTIVE` and that document is DRAFT — so **only the stated reason changes**, from *absence* to *maturity* (`NP-FAI-001` §2.2, and OI-FAI-07 re-scoped rather than closed). §9's header note and §10's Rev 4 note are updated to say so. **`NP-HW-CVNS-001` `REQ-CVNS-12` records that FAI-CV01's placement, impedance and open-detection criteria are A14's acceptance criteria carried by a firmware test procedure, and that the artifact checklist inherits them when F1 is met — nothing moves out of §9, which stays the test specification and the record of file.** **No constant, limit, criterion, item number, test procedure or firmware behaviour changed. IEC 62304 SW-01 Class C / SW-02 Class B: no code, no interface and no verification is affected.**
 
@@ -112,28 +112,28 @@ No requirement, threshold or implementation changed. Ratings approved by the Qua
 
 **Rev 3 (2026-08-12): §8.2 contradicted itself on the cutoff time offset; resolved to UHDR.** This document classified *Time-of-cutoff offset (s after stim onset)* as **UHDR — user biology**, and then two rows later routed the *Safety MCU fault log (offset, reason, no HR)* to **SHDR** — where §5.6's `np_cvns_fault_log_entry_t` carried that same quantity as `cutoff_offset_ms`, at **finer** resolution than the UHDR original. One datum, two partitions, the SHDR copy the more revealing of the two.
 
-Resolved in favour of UHDR, which is both the conservative reading (CLAUDE.md §5.1: when in doubt → UHDR) and the substantively correct one: for `reason = HR_CHANGE` the offset is the latency from stimulation onset to the wearer's heart rate deviating past `NP_CARDIAC_HR_DELTA_BPM` — an **autonomic response latency**, a measurement of the person. The UHDR session record (§4.5) already carries it as `cutoff_time_offset_s`, so nothing is lost. `cutoff_offset_ms` is removed from the SHDR record (`firmware/cervical_vns/include/np_cvns_types.h`; struct 12 → 8 bytes), **unconditionally** — zeroing it only for the cardiac reason would have recreated the oracle retired from the fault latch the same day, and would leak doubly here because `reason` is in the same record. `reason` is retained: the fault *kind* is the deliberate, already-published SHDR channel (`fault_log.fault_type = 'CVNS_HR_CUTOFF'`). The struct had no producer and no consumer, so no data path or stored record was affected. §8.2, §11 and the stale §11 cross-reference (NP-FW-EMMC-001 "Rev 1 §12, 27 elements") updated; the element is now carried explicitly in NP-FW-EMMC-001 Rev 2 §12, which was silent on it — the silence is why the contradiction survived two revisions. IEC 62304 SW-01 Class C / SW-02 Class B: record-shape change only, no interlock behaviour altered.
+Resolved in favour of [UHDR](GLOSSARY.md#uhdr), which is both the conservative reading (CLAUDE.md §5.1: when in doubt → UHDR) and the substantively correct one: for `reason = HR_CHANGE` the offset is the latency from stimulation onset to the wearer's [heart rate](GLOSSARY.md#heart-rate) deviating past `NP_CARDIAC_HR_DELTA_BPM` — an **autonomic response latency**, a measurement of the person. The UHDR session record (§4.5) already carries it as `cutoff_time_offset_s`, so nothing is lost. `cutoff_offset_ms` is removed from the SHDR record (`firmware/cervical_vns/include/np_cvns_types.h`; struct 12 → 8 bytes), **unconditionally** — zeroing it only for the cardiac reason would have recreated the oracle retired from the [fault latch](GLOSSARY.md#fault-latch) the same day, and would leak doubly here because `reason` is in the same record. `reason` is retained: the fault *kind* is the deliberate, already-published SHDR channel (`fault_log.fault_type = 'CVNS_HR_CUTOFF'`). The struct had no producer and no consumer, so no data path or stored record was affected. §8.2, §11 and the stale §11 cross-reference (NP-FW-EMMC-001 "Rev 1 §12, 27 elements") updated; the element is now carried explicitly in NP-FW-EMMC-001 Rev 2 §12, which was silent on it — the silence is why the contradiction survived two revisions. [IEC 62304](GLOSSARY.md#iec-62304) [SW-01](GLOSSARY.md#sw-01-sw-02-sw-03-sw-04) Class C / SW-02 Class B: record-shape change only, no interlock behaviour altered.
 
 *Revision numbering note:* revisions are positive integers per NP-CONV-001 Rev 6 §4.1; the change note below is headed "Rev B", which is this document's Rev 2 under the published letter→integer mapping (B ≡ 2).
 
 **Rev B (2026-08-05):** Reconciles §5 (safety MCU, Class C) with the firmware it specifies. Rev 1 §5 described the safety MCU using the **main processor's** constants and behaviours — the root cause of most of the divergences below — and specified one operation the firmware cannot perform.
 
 *Corrected outright (documentation errors; no firmware behaviour changed):*
-- **§5.3 constants.** Rev 1 cited `NP_CVNS_RR_WINDOW_SIZE` (20) and `NP_CVNS_BASELINE_BEATS_MIN` (5) as the safety MCU's. Both live in `firmware/cervical_vns/include/np_cvns_config.h` — the **main-processor** module specified in §6 of this same document. The safety MCU has its own header and its own values (`NP_CARDIAC_BASELINE_BEATS` = 8, `NP_RR_BUF_SIZE` = 8). §5.3 now names the safety MCU's own constants and states explicitly that the two sides compute baselines independently and cross-validate at ±5 BPM — which is the *reason* they are separate implementations.
-- **§5.3 step 2 R-R validity window.** The 300–2000 ms discard rule is main-processor behaviour; the safety MCU applies no such filter. Marked as not implemented on the MCU side and escalated (OI-CVNS-11).
+- **§5.3 constants.** Rev 1 cited `NP_CVNS_RR_WINDOW_SIZE` (20) and `NP_CVNS_BASELINE_BEATS_MIN` (5) as the [safety MCU](GLOSSARY.md#safety-mcu)'s. Both live in `firmware/cervical_vns/include/np_cvns_config.h` — the **main-processor** module specified in §6 of this same document. The safety MCU has its own header and its own values (`NP_CARDIAC_BASELINE_BEATS` = 8, `NP_RR_BUF_SIZE` = 8). §5.3 now names the safety MCU's own constants and states explicitly that the two sides compute baselines independently and cross-validate at ±5 BPM — which is the *reason* they are separate implementations.
+- **§5.3 step 2 R-R validity window.** The 300–2000 ms discard rule is main-processor behaviour; the safety MCU applies no such filter. Marked as not implemented on the [MCU](GLOSSARY.md#mcu) side and escalated (OI-CVNS-11).
 - **§5.4.2a dual-enable cutoff.** Rev 1 instructed asserting `CVNS_ENABLE_L` **and** `CVNS_ENABLE_R`. The firmware has a single CVNS enable (`NP_EN_CVNS`); the two-line assertion is unimplementable as written. §5.4.2a now describes the cutoff the firmware actually performs, and the enable-line count is escalated (OI-CVNS-09).
-- **§5.4.3 conservative hold.** The "fewer than 3 valid intervals → warning flag → 10 s → soft cutoff" behaviour is the main processor's (`NP_CVNS_DATA_LOSS_TIMEOUT_S`). The safety MCU's hold is different and stricter: it will not arm at all until 8 intervals have accumulated, and it has no soft-cutoff timer. Corrected to describe the MCU.
+- **§5.4.3 conservative hold.** The "fewer than 3 valid intervals → warning flag → 10 s → soft cutoff" behaviour is the [main processor](GLOSSARY.md#main-processor)'s (`NP_CVNS_DATA_LOSS_TIMEOUT_S`). The safety MCU's hold is different and stricter: it will not arm at all until 8 intervals have accumulated, and it has no soft-cutoff timer. Corrected to describe the MCU.
 - **§5.1 pin map.** Marked **unverified** rather than corrected in either direction — see OI-CVNS-08. Rev 1's map is retained verbatim as the claim under dispute; it is no longer presented as the requirement.
 
-*Escalated, deliberately NOT resolved here* — each is a design or clinical decision, not a documentation defect: **OI-CVNS-08** (STM32G071 pin map), **OI-CVNS-09** (single vs dual CVNS enable line), **OI-CVNS-10** (baseline window 5 vs 8), **OI-CVNS-11** (R-R validity filtering on the MCU). Each carries two candidate resolutions, the evidence for each, and what would settle it. No number in either the doc or the firmware was changed to make the other side agree.
+*Escalated, deliberately NOT resolved here* — each is a design or clinical decision, not a documentation defect: **OI-CVNS-08** ([STM32G071](GLOSSARY.md#stm32g071) pin map), **OI-CVNS-09** (single vs dual CVNS enable line), **OI-CVNS-10** (baseline window 5 vs 8), **OI-CVNS-11** (R-R validity filtering on the MCU). Each carries two candidate resolutions, the evidence for each, and what would settle it. No number in either the doc or the firmware was changed to make the other side agree.
 
-*Verification added:* `firmware/safety_mcu/tests/np_cardiac_interlock_tests.c` — the first host-test coverage of the Class C cardiac interlock. Rev 1's only "cardiac interlock" suite (`np_cvns_fai_tests`, registered as NP-FAI-CVNS-001) exercises the **main-processor** module on the other side of the SPI boundary and asserts on main-processor constants; it never touched the unit that owns the enable GPIO. The new suite pins current behaviour, including the constants under OI-CVNS-10, so any later change surfaces as a reviewed failing assertion rather than a silent edit.
+*Verification added:* `firmware/safety_mcu/tests/np_cardiac_interlock_tests.c` — the first host-test coverage of the Class C cardiac interlock. Rev 1's only "cardiac interlock" suite (`np_cvns_fai_tests`, registered as NP-FAI-CVNS-001) exercises the **main-processor** module on the other side of the [SPI](GLOSSARY.md#spi) boundary and asserts on main-processor constants; it never touched the unit that owns the enable [GPIO](GLOSSARY.md#gpio). The new suite pins current behaviour, including the constants under OI-CVNS-10, so any later change surfaces as a reviewed failing assertion rather than a silent edit.
 
 ---
 
 ## 1. Scope
 
-This document specifies the firmware implementation of the NeurOne cervical VNS (tcVNS) T2 accessory safety interlock. The accessory stimulates the cervical vagus trunk via transcutaneous gel electrodes placed over the carotid sheath. Because the current path runs near the carotid artery and vagus nerve trunk, a dedicated cardiac safety interlock in the STM32G071 safety MCU owns stimulation enable and monitors cardiac rhythm in real time.
+This document specifies the firmware implementation of the [NeurOne](GLOSSARY.md#neurone) [cervical VNS](GLOSSARY.md#tcvns) (tcVNS) [T2](GLOSSARY.md#t2) accessory safety interlock. The accessory stimulates the cervical vagus trunk via transcutaneous gel electrodes placed over the carotid sheath. Because the current path runs near the carotid artery and [vagus nerve](GLOSSARY.md#cn-x) trunk, a dedicated cardiac safety interlock in the STM32G071 safety MCU owns stimulation enable and monitors cardiac rhythm in real time.
 
 Modules covered:
 
@@ -145,7 +145,7 @@ Modules covered:
 
 **Safety MCU bare-metal behavior** is specified in §5 below; the C implementation of the safety MCU firmware is separate (IEC 62304 Class C, ~500 lines bare-metal on STM32G071, certified independently).
 
-**Not in scope:** auricular taVNS (handled by HRV biofeedback firmware, NP-FW-HRV-001 Rev 1); hub accessory port electrical driver.
+**Not in scope:** auricular [taVNS](GLOSSARY.md#tavns) (handled by [HRV](GLOSSARY.md#hrv) [biofeedback](GLOSSARY.md#biofeedback) firmware, NP-FW-HRV-001 Rev 1); [hub accessory port](GLOSSARY.md#accessory-port) electrical driver.
 
 ---
 
@@ -157,10 +157,10 @@ Modules covered:
 |------|--------|
 | Target anatomy | Cervical vagus nerve trunk, stimulated transcutaneously via skin overlying the carotid sheath |
 | Electrode placement | Bilateral or unilateral gel electrodes; left or right lateral neck |
-| Stimulation modality | Biphasic charge-balanced electrical stimulation |
-| Indication (T2 target) | Cluster headache, migraine, depression, PTSD, post-stroke rehabilitation |
-| FDA predicate | electroCore gammaCore K163334 (cluster headache, 2016) and K173323 (migraine, 2017) |
-| Regulatory pathway | 510(k); substantial equivalence to gammaCore predicates (see NP-REG-CVNS-001 Rev 1) |
+| Stimulation modality | Biphasic [charge-balanced](GLOSSARY.md#charge-balanced-biphasic) electrical stimulation |
+| Indication (T2 target) | Cluster headache, migraine, depression, [PTSD](GLOSSARY.md#ptsd), post-stroke rehabilitation |
+| [FDA](GLOSSARY.md#fda) predicate | electroCore gammaCore K163334 (cluster headache, 2016) and K173323 (migraine, 2017) |
+| Regulatory pathway | [510(k)](GLOSSARY.md#510k); substantial equivalence to gammaCore predicates (see NP-REG-CVNS-001 Rev 1) |
 
 ### 2.2 Rationale for safety MCU ownership
 
@@ -168,7 +168,7 @@ The carotid sheath contains the common carotid artery, internal jugular vein, an
 - Baroreceptor reflex (carotid sinus → HR and blood pressure changes)
 - Direct vagal efferent activity (cardiac rate, AV conduction)
 
-The safety MCU (STM32G071, bare-metal, IEC 62304 Class C) must own the cervical VNS enable GPIO independently of the main processor. An app crash, main processor fault, or SPI communication loss must result in stimulation cutoff within the watchdog interval (1.5 s), but the cardiac interlock cutoff must occur within 100 ms of detecting a qualifying HR change — this is faster than the SPI heartbeat period and is therefore implemented by the safety MCU independently using a dedicated R-peak GPIO signal from the main processor.
+The safety MCU (STM32G071, bare-metal, IEC 62304 Class C) must own the cervical VNS enable GPIO independently of the main processor. An app crash, main processor fault, or SPI communication loss must result in stimulation cutoff within the [watchdog](GLOSSARY.md#watchdog) interval (1.5 s), but the cardiac interlock cutoff must occur within 100 ms of detecting a qualifying HR change — this is faster than the SPI heartbeat period and is therefore implemented by the safety MCU independently using a dedicated R-peak GPIO signal from the main processor.
 
 ---
 
@@ -183,7 +183,7 @@ The safety MCU (STM32G071, bare-metal, IEC 62304 Class C) must own the cervical 
 | `NP_CVNS_CURRENT_UA_MAX` | 2000 | Maximum current: 2 mA (CLAUDE.md §3 T2 spec) |
 | `NP_CVNS_PULSE_WIDTH_US_MIN` | 200 | Minimum pulse width (µs) |
 | `NP_CVNS_PULSE_WIDTH_US_MAX` | 1000 | Maximum pulse width (µs) |
-| ~~`NP_CVNS_SESSION_MIN_S`~~ | ~~60~~ | **RETIRED (Rev 19, 2026-11-11; the principal).** Was: minimum session duration (s). Removed from `np_cvns_config.h`. No stated basis beyond the "60–120 s" of `NP-REG-CVNS-001` §3.2 |
+| ~~`NP_CVNS_SESSION_MIN_S`~~ | ~~60~~ | **RETIRED (Rev 19, 2026-11-11; [the principal](GLOSSARY.md#the-principal)).** Was: minimum session duration (s). Removed from `np_cvns_config.h`. No stated basis beyond the "60–120 s" of `NP-REG-CVNS-001` §3.2 |
 | ~~`NP_CVNS_SESSION_MAX_S`~~ | ~~120~~ | **RETIRED (Rev 19, 2026-11-11; the principal: "move the limit to the protocol definition and the hardcode be retired with a risk-file entry").** Was: maximum session duration (s), "gammaCore protocol: 2 min". It had no documented health or safety source. The session's length is the protocol's: the hub gives the library the length the signed descriptor authored (`NP-FW-HUB-001` `REQ-FWHUB-78` (k)). `np_cvns_stim_init()` still refuses a configuration with no length (0) and one no longer than `NP_CVNS_RAMP_UP_S` + `NP_CVNS_RAMP_DOWN_S`, which has no active time; neither is a health limit. Risk: `NP-RISK-002` hazard 25-f, evaluation pending |
 
 ### 3.2 Electrode and contact
@@ -191,7 +191,7 @@ The safety MCU (STM32G071, bare-metal, IEC 62304 Class C) must own the cervical 
 | Constant | Value | Description |
 |----------|-------|-------------|
 | `NP_CVNS_ELECTRODE_COUNT` | 2 | Bilateral electrode assembly |
-| `NP_CVNS_IMPEDANCE_MAX_KOHM` | 5.0 | Cervical gel electrode impedance limit (kΩ) |
+| `NP_CVNS_IMPEDANCE_MAX_KOHM` | 5.0 | Cervical gel [electrode impedance](GLOSSARY.md#electrode-impedance) limit (kΩ) |
 | `NP_CVNS_IMPEDANCE_CHECK_FREQ_HZ` | 1000 | AC impedance check frequency (1 kHz) |
 
 ### 3.3 Ramp timing
@@ -210,7 +210,7 @@ The safety MCU (STM32G071, bare-metal, IEC 62304 Class C) must own the cervical 
 | `NP_CVNS_CARDIAC_POLL_MS` | 5 | Safety MCU cardiac polling interval (200 Hz) |
 | `NP_CVNS_CUTOFF_LATENCY_MAX_MS` | 100 | FAI-CV02 pass criterion: GPIO low within 100 ms of detection |
 | `NP_CVNS_BASELINE_BEATS_MIN` | 5 | Minimum beats to establish stable baseline before enable |
-| `NP_CVNS_RR_WINDOW_SIZE` | 20 | Rolling R-R interval buffer depth (samples) |
+| `NP_CVNS_RR_WINDOW_SIZE` | 20 | Rolling [R-R interval](GLOSSARY.md#r-r-interval) buffer depth (samples) |
 | `NP_RR_MAX_MS` | 2000 | Maximum valid R-R interval (≈30 BPM) |
 | `NP_RR_MIN_MS` | 300 | Minimum valid R-R interval (≈200 BPM) |
 | `NP_CVNS_RPEAK_DEBOUNCE_US` | 30 | R-peak GPIO edge debounce (µs) |
@@ -223,7 +223,7 @@ The safety MCU (STM32G071, bare-metal, IEC 62304 Class C) must own the cervical 
 
 After any cardiac interlock cutoff, re-enabling requires **all three** of:
 1. Lockout period elapsed (`NP_CVNS_REENABLE_LOCKOUT_S`)
-2. Explicit app confirmation command over signed session protocol
+2. Explicit app confirmation command over signed [session protocol](GLOSSARY.md#session-protocol)
 3. Repeat impedance check (both electrodes must pass) and cardiac baseline re-established
 
 ---
@@ -305,7 +305,7 @@ typedef struct {
     uint16_t stim_freq_hz;           /* programmed frequency                    */
     uint16_t stim_current_ua;        /* programmed current at end of ramp       */
     uint16_t stim_pulse_width_us;    /* pulse width                             */
-    uint8_t  electrode_config;       /* 0=bilateral, 1=unilateral left, 2=right */
+    uint8_t  electrode_config;       /* NP_CVNS_ELECTRODES_*: bilateral, left or right */
     uint8_t  cutoff_occurred;        /* 1 if cardiac interlock fired            */
     uint16_t cutoff_hr_baseline_bpm; /* baseline HR at session start (× 10)    */
     uint16_t cutoff_hr_at_event_bpm; /* HR at cutoff moment (× 10)             */
@@ -330,7 +330,7 @@ Before Rev 6, every interlock fault set `cutoff_occurred`, and the event HR was 
 
 > **Rev 24 (the principal, 2026-11-23, `OI-PRIV-22` (NP-PRIV-ANALYSIS-004)): there is no SHDR session summary.** A safety interlock that trips on a reading of the wearer is UHDR (`data-architecture-detail.md` §5.1). The three flags of Rev 21 (impedance check passed, cutoff occurred, fault reason) were each such a trip, or could carry one (`HR_CHANGE`, `IMPEDANCE`), so the struct `np_cvns_shdr_summary_t`, its write hook and its `_Static_assert` are removed. All three facts stay in the UHDR session record (§4.5). SHDR learns only that a session or channel stopped early, for any cause, from the hub's session-end record (`NP-FW-HUB-001` §6.1, `REQ-FWHUB-89` (c)). Rev 21 had removed the kΩ values, parameters and duration the summary carried before that (`OI-PRIV-23`).
 
-> **`REQ-CVNS-15`** — **Nothing of a cervical VNS session is written to SHDR.** (a) The library defines no SHDR record and calls no SHDR sink. (b) The impedance values and the pass or fail of the check, the stimulation parameters, the duration, whether a cutoff occurred and the fault reason are in the UHDR session record (§4.5). *Fails without it:* the fleet database, keyed to the warranty token, which on a personally owned unit is the wearer, records that this person had a cardiac event or a failed skin-contact check, or their stimulation dose. NeurOne may never hold UHDR. *Traced to:* `CLAUDE.md` §5.1 (the defining test); `data-architecture-detail.md` §5.1 (the safety-interlock line and the cervical VNS summary row); §8.2 of this document. *Verified by:* (a) `scripts/check-redaction-shape.ts`, which names no writer in this library; (b) `firmware/cervical_vns/tests/np_cvns_fai_tests.c`.
+> **`REQ-CVNS-15`** — **Nothing of a cervical VNS session is written to SHDR.** (a) The library defines no SHDR record and calls no SHDR sink. (b) The impedance values and the pass or fail of the check, the stimulation parameters, the duration, whether a cutoff occurred and the fault reason are in the UHDR session record (§4.5). *Fails without it:* the [fleet database](GLOSSARY.md#fleet-database), keyed to the [warranty token](GLOSSARY.md#warranty-token), which on a personally owned unit is the wearer, records that this person had a cardiac event or a failed skin-contact check, or their stimulation dose. NeurOne may never hold UHDR. *Traced to:* `CLAUDE.md` §5.1 (the defining test); `data-architecture-detail.md` §5.1 (the safety-interlock line and the cervical VNS summary row); §8.2 of this document. *Verified by:* (a) `scripts/check-redaction-shape.ts`, which names no writer in this library; (b) `firmware/cervical_vns/tests/np_cvns_fai_tests.c`.
 
 **UHDR/SHDR boundary:** HR time series, baseline HR, cutoff HR, all cardiovascular signal data, **and the bare fact that a cutoff occurred** are UHDR. Until Rev 24 the bare fact was SHDR, as a "device safety event"; the principal's ruling moved it, because the event is the wearer's heart rate tripping the interlock. The impedance pass flag was ruled UHDR the same day under `OI-PRIV-40` (NP-PRIV-ANALYSIS-004): the in-session check measures through the wearer.
 
@@ -342,18 +342,18 @@ This section specifies the STM32G071 safety MCU bare-metal behavior. The C imple
 
 ### 5.1 Hardware interfaces
 
-> **⚠ UNVERIFIED — do not build to this table.** Every row below disagrees with `firmware/safety_mcu/include/np_safety_config.h`, and there is no schematic in this repository to settle which is intended (`hardware/` holds only `np_socket_map_v1.json` and `np_helmet_surface.json`). The table is retained verbatim as Rev 1's claim, not as the requirement. **Tracked as OI-CVNS-08 (pin map) and OI-CVNS-09 (enable-line count); both are BLOCKING on PCB layout (gate G1).** `np_safety_config.h` itself carries the caveat "GPIO bank assignments are provisional pending PCB layout (G1 gate)", so neither side is currently authoritative.
+> **⚠ UNVERIFIED — do not build to this table.** Every row below disagrees with `firmware/safety_mcu/include/np_safety_config.h`, and there is no schematic in this repository to settle which is intended (`hardware/` holds only `np_socket_map_v1.json` and `np_helmet_surface.json`). The table is retained verbatim as Rev 1's claim, not as the requirement. **Tracked as OI-CVNS-08 (pin map) and OI-CVNS-09 (enable-line count); both are BLOCKING on [PCB](GLOSSARY.md#pcb) layout (gate G1).** `np_safety_config.h` itself carries the caveat "GPIO bank assignments are provisional pending PCB layout (G1 gate)", so neither side is currently authoritative.
 
 | Signal | Direction | STM32G071 pin (Rev A claim) | In-tree firmware | Description |
 |--------|-----------|------------------------------|------------------|-------------|
 | `CVNS_ENABLE_L` | Output | PA5 | *no such line* | Active-low cervical VNS enable GPIO — left electrode driver |
 | `CVNS_ENABLE_R` | Output | PA6 | *no such line* | Active-low cervical VNS enable GPIO — right electrode driver |
-| — | Output | — | **`NP_EN_CVNS` on PB5** | The single active-low CVNS enable the firmware actually owns |
+| — | Output | — | **`NP_EN_CVNS` on PB5** | The single [active-low](GLOSSARY.md#active-low-signal) CVNS enable the firmware actually owns |
 | `RPEAK_IN` | Input | PB0 | **PA8** (`NP_RPEAK_IN_PIN`) | R-peak pulse from main processor (rising edge, 5 ms) |
 | `SPI1_SCK/MOSI/MISO/NSS` | SPI slave | PA1–PA4 | **PA5/PA6/PA7 + PA4 NSS** per the header comment at `np_safety_config.h:24` | SPI interface to main processor |
 | `HEARTBEAT_WATCHDOG` | Input | PA7 | *no such pin* — the heartbeat is **in-band on SPI** (`NP_SAFETY_WATCHDOG_MS` = 1500) | SPI heartbeat; 1.5 s timeout → force cutoff |
 
-Note that PB0 in the firmware is `NP_EN_BES_PIN`, the BES stimulation **enable output** — so Rev 1's map places a cardiac *input* on a stimulation *output*. That single row is sufficient reason not to treat this table as buildable.
+Note that PB0 in the firmware is `NP_EN_BES_PIN`, the [BES](GLOSSARY.md#bes) stimulation **enable output** — so Rev 1's map places a cardiac *input* on a stimulation *output*. That single row is sufficient reason not to treat this table as buildable.
 
 ### 5.2 R-peak GPIO protocol
 
@@ -403,11 +403,11 @@ Before stimulation is enabled:
 
 Host-test coverage: `firmware/safety_mcu/tests/np_cardiac_interlock_tests.c` (`np_cardiac_interlock_tests`).
 
-> **Re-arm after a session fault (principal, 2026-11-06; `OI-SIMFW-23`).** A session fault keeps the interlock in FAULT, whatever the fault kind. The DISABLE is still sent. The baseline is invalidated and re-forms from fresh PPG, which the driver keeps feeding while the session is FAULT. The 30 s lockout runs from the tick that saw the fault. `np_cvns_session_request_reenable` needs the lockout, the app confirmation and the fresh baseline, and calls `np_cvns_interlock_rearm`. **A re-enable is permission to start a new session (option 2, for now).** On success the faulted session ends (stage IDLE), the interlock returns to IDLE, and nothing is sent to the safety MCU and nothing is enabled. The person then starts a new session, which runs the impedance check, baseline and enable request in full. A deliberate stop clears the latch. **Possible later, not made (stop keeps the latch):** because a stop clears the latch, a person can stop a faulted session and start a new one at once, skipping the 30 s lockout; only the fresh-baseline requirement still applies. The pre-fix code had the same gap. Keeping the latch through a stop would make the re-enable the only way to a new session. This is deliberately not changed until actual use shows whether it matters. **Possible later (option 1, not decided):** resume the same session after a re-arm, returning to the baseline, ramp-up and delivery stages and carrying the elapsed stimulation time as suspend/resume does. It is to be reconsidered after the behaviour is seen in practice. Any such change reopens this paragraph, and the hub-global re-enable manager's three gates (`np_cvns_reenable`) would have to agree with the library's before the enable bit reasserts.
+> **Re-arm after a session fault (principal, 2026-11-06; `OI-SIMFW-23`).** A session fault keeps the interlock in FAULT, whatever the fault kind. The DISABLE is still sent. The baseline is invalidated and re-forms from fresh [PPG](GLOSSARY.md#ppg), which the driver keeps feeding while the session is FAULT. The 30 s lockout runs from the tick that saw the fault. `np_cvns_session_request_reenable` needs the lockout, the app confirmation and the fresh baseline, and calls `np_cvns_interlock_rearm`. **A re-enable is permission to start a new session (option 2, for now).** On success the faulted session ends (stage IDLE), the interlock returns to IDLE, and nothing is sent to the safety MCU and nothing is enabled. The person then starts a new session, which runs the impedance check, baseline and enable request in full. A deliberate stop clears the latch. **Possible later, not made (stop keeps the latch):** because a stop clears the latch, a person can stop a faulted session and start a new one at once, skipping the 30 s lockout; only the fresh-baseline requirement still applies. The pre-fix code had the same gap. Keeping the latch through a stop would make the re-enable the only way to a new session. This is deliberately not changed until actual use shows whether it matters. **Possible later (option 1, not decided):** resume the same session after a re-arm, returning to the baseline, ramp-up and delivery stages and carrying the elapsed stimulation time as suspend/resume does. It is to be reconsidered after the behaviour is seen in practice. Any such change reopens this paragraph, and the hub-global re-enable manager's three gates (`np_cvns_reenable`) would have to agree with the library's before the enable bit reasserts.
 
 ### 5.4 Cardiac interlock monitoring loop
 
-While cervical VNS is requested, the safety MCU runs this check on **every main-loop iteration** (`np_cardiac_interlock_tick()`). *Rev 8 correction: Rev 1 described a 200 Hz TIM6 ISR, and there is none. The cutoff lands within one main-loop iteration, and bench latency against the 100 ms specification is FAI-CV02.*
+While cervical VNS is requested, the safety MCU runs this check on **every main-loop iteration** (`np_cardiac_interlock_tick()`). *Rev 8 correction: Rev 1 described a 200 Hz TIM6 [ISR](GLOSSARY.md#isr), and there is none. The cutoff lands within one main-loop iteration, and bench latency against the 100 ms specification is FAI-CV02.*
 
 **Per iteration:**
 
@@ -429,9 +429,9 @@ While cervical VNS is requested, the safety MCU runs this check on **every main-
 
 #### 5.4.1 Persistence and per-user scope (Rev 6)
 
-The step 2c lockout used to be RAM state, and the fault latch is cleared by a power-on reset. The headset has no battery (CLAUDE.md §4.5), so in Autonomous operation an unplug and re-plug restarted cervical stimulation with no app confirmation (`NP-SW-FAULTMSG-001` F1). Module SW01-M09 (`np_nv_state.c`) closes this. The design and its rationale are in `NP-SW-FAULTMSG-001` §9.
+The step 2c lockout used to be RAM state, and the fault latch is cleared by a power-on reset. The headset has no battery (CLAUDE.md §4.5), so in [Autonomous operation](GLOSSARY.md#autonomous) an unplug and re-plug restarted cervical stimulation with no app confirmation (`NP-SW-FAULTMSG-001` F1). Module SW01-M09 (`np_nv_state.c`) closes this. The design and its rationale are in `NP-SW-FAULTMSG-001` §9.
 
-- **Active user.** The app names the person using the device with an opaque tag, derived from the profile's random UUID. The hub forwards it (`NP_SAFETY_CMD_ACTIVE_USER`, 10-byte frame) only while no session is running. The safety MCU accepts it only when nothing is granted. The same person is assumed until the app names someone else.
+- **Active user.** The app names the person using the device with an opaque tag, derived from the profile's random [UUID](GLOSSARY.md#uuid). The hub forwards it (`NP_SAFETY_CMD_ACTIVE_USER`, 10-byte frame) only while no session is running. The safety MCU accepts it only when nothing is granted. The same person is assumed until the app names someone else.
 - **Record.** A cutoff is recorded against the active user.
   - A cutoff recorded before any user is named is unattributable and blocks everyone.
   - The completed re-enable (§5.5: lockout expired, app confirmation, repeat impedance) clears the confirming user's entry and every unattributable one.
@@ -476,7 +476,7 @@ typedef struct {
 } np_cvns_fault_log_entry_t;
 ```
 
-**No HR values in the fault log** — those are in the UHDR session record (user biology, biometric-derived AES key).
+**No HR values in the fault log** — those are in the UHDR session record (user biology, biometric-derived [AES](GLOSSARY.md#aes) key).
 
 **No event timing in the fault log either (Rev 3, 2026-08-12).** Rev 2 carried a `uint32_t cutoff_offset_ms` ("ms after stim enable when cutoff occurred") in this SHDR record while §8.2 classified the very same quantity — *Time-of-cutoff offset (s after stim onset)* — as **UHDR, user biology**, two rows above routing this record to SHDR. Both could not be right, and the UHDR row is the correct one:
 
@@ -503,7 +503,7 @@ The main processor side of the interlock:
 
 ### 6.2 R-peak detection
 
-Pan-Tompkins-derived bandpass detection on the PPG signal from the VNS accessory PPG sensor (808–830 nm, co-located in the clip mount):
+Pan-Tompkins-derived bandpass detection on the PPG signal from the [VNS](GLOSSARY.md#vns) accessory PPG sensor (808–830 nm, co-located in the clip mount):
 
 1. Bandpass FIR: 0.5–40 Hz (eliminates motion artefact and high-frequency noise).
 2. Differentiate: first difference of filtered signal.
@@ -559,7 +559,7 @@ uint32_t                  np_cvns_interlock_reenable_lockout_remaining_s(
 
 ### 7.1 Waveform specification
 
-Biphasic charge-balanced stimulation, identical waveform topology to the gammaCore predicate:
+Biphasic charge-balanced stimulation. ~~Identical waveform topology to the gammaCore predicate.~~ **Not the predicate's waveform (Rev 31):** the predicate's trials describe a 5 kHz sine burst of 1 ms, repeated at 25 Hz (`NP-REG-CVNS-001` §3.2, the note under its tables; `OI-CVNS-17`, §14.9). The waveform this section specifies:
 
 | Phase | Duration | Polarity | Charge |
 |-------|----------|----------|--------|
@@ -568,7 +568,7 @@ Biphasic charge-balanced stimulation, identical waveform topology to the gammaCo
 | Charge-recovery phase | `pulse_width_us` | Anodic | −q |
 | Inter-stimulus interval | 1/freq_hz − 2×pulse_width_us − 200µs | Zero | 0 |
 
-Charge balance is hardware-enforced: the driver circuit integrates charge delivery and terminates the recovery phase when cumulative charge returns to zero (within ±1 µC tolerance). The safety MCU independently monitors the integrated charge via a dedicated current-sense ADC channel.
+Charge balance is hardware-enforced: the driver circuit integrates charge delivery and terminates the recovery phase when cumulative charge returns to zero (within ±1 µC tolerance). The safety MCU independently monitors the integrated charge via a dedicated current-sense [ADC](GLOSSARY.md#adc) channel.
 
 ### 7.2 Ramp state machine
 
@@ -580,7 +580,7 @@ IDLE → RAMP_UP → ACTIVE → RAMP_DOWN → DONE
 
 - **RAMP_UP**: current increases linearly from 0 to `target_current_ua` over `NP_CVNS_RAMP_UP_S` (10 s). Step size: `target_ua / (ramp_s × tick_rate_hz)`.
 - **ACTIVE**: steady-state stimulation at `target_current_ua` until session duration elapsed or external stop.
-- **RAMP_DOWN**: current decreases linearly over `NP_CVNS_RAMP_DOWN_S` (5 s). Initiated by session timer or by external stop request.
+- **RAMP_DOWN**: current decreases linearly over `NP_CVNS_RAMP_DOWN_S` (5 s). Initiated only by the block's own timer (`active_end_ms`). *(Rev 29)* **An external stop does not ramp:** `np_cvns_session_stop()` calls `np_cvns_stim_stop()`, which turns every output off and sets the current to zero at once, from any phase, and the module withdraws its enable request (`cvns_drop_enable()`), so the safety MCU takes the line away at its next heartbeat. Until this revision this line said an external stop started the ramp-down, and the module's stop comment called it a graceful ramp-down.
 - **FAULT**: entered immediately on cardiac interlock cutoff or safety MCU rejection; current set to zero atomically.
 
 ### 7.3 Tick rate
@@ -667,11 +667,11 @@ typedef struct {
     uint16_t current_ua;           /* 0–2000 µA                                 */
     uint16_t pulse_width_us;       /* 200–1000 µs                               */
     uint16_t duration_s;           /* the protocol's authored length (Rev 19; was 60–120 s) */
-    uint8_t  electrode_config;     /* 0=bilateral, 1=unilateral_L, 2=unilateral_R */
+    uint8_t  electrode_config;     /* NP_CVNS_ELECTRODES_*: bilateral, unilateral left or unilateral right */
 } np_cvns_session_config_t;
 ```
 
-Sessions are delivered via cryptographically signed protocol from the app (same CSPRNG signing mechanism as all other NeurOne modalities).
+Sessions are delivered via cryptographically signed protocol from the app (same [CSPRNG](GLOSSARY.md#csprng) signing mechanism as all other NeurOne modalities).
 
 ### 8.4 API summary
 
@@ -695,7 +695,7 @@ np_cvns_stage_t np_cvns_session_stage(const np_cvns_session_ctx_t *ctx);
 
 ## 9. FAI Test Specification
 
-> **This section is the test specification for FAI-CV01…CV03, and there is no separate FAI
+> **This section is the test specification for FAI-CV01…CV03, and there is no separate [FAI](GLOSSARY.md#fai)
 > checklist document.** The A14 *artifact* FAI checklist is named `NP-FAI-CVNS-001` by
 > `NP-ART-001` §3.2 and **has never been written**. **Updated at Rev 5:** through Rev 4 the reason
 > given was that *no mechanical or electrical specification exists for the electrode assembly,
@@ -718,7 +718,7 @@ np_cvns_stage_t np_cvns_session_stage(const np_cvns_session_ctx_t *ctx);
 - Safety MCU impedance measurement activated.
 
 **Procedure:**
-1. Apply both bilateral gel electrodes per IFU (skin overlying left and right carotid sheath, 2 cm inferior to angle of jaw).
+1. Apply both bilateral gel electrodes per [IFU](GLOSSARY.md#ifu) (skin overlying left and right carotid sheath, 2 cm inferior to angle of jaw).
 2. Apply moderate pressure (equivalent to 2N) and measure impedance at 1 kHz AC.
 3. Verify both electrodes register ≤ 5 kΩ.
 4. Remove left electrode; verify system detects single-electrode failure (impedance > limit or open circuit).
@@ -768,13 +768,13 @@ np_cvns_stage_t np_cvns_session_stage(const np_cvns_session_ctx_t *ctx);
 
 ### FAI-CV03 — Tolerability in 3 healthy adults
 
-**Category:** Clinical (IRB approval required before execution).
+**Category:** Clinical ([IRB](GLOSSARY.md#irb) approval required before execution).
 
 **Setup:**
 - 3 healthy adult volunteers (screened; exclusion: cardiac arrhythmia, carotid stenosis, implanted stimulator, pregnancy).
 - NeurOne T2 system with cervical VNS accessory.
 - Attending clinician and emergency equipment present.
-- ECG monitoring throughout (12-lead or 3-lead continuous).
+- [ECG](GLOSSARY.md#ecg) monitoring throughout (12-lead or 3-lead continuous).
 
 **Procedure:**
 1. Apply bilateral gel electrodes per IFU. Confirm impedance CV01-A criterion met.
@@ -799,7 +799,7 @@ np_cvns_stage_t np_cvns_session_stage(const np_cvns_session_ctx_t *ctx);
 |------|---------|
 | `include/np_cvns_config.h` | All configuration constants |
 | `include/np_cvns_types.h` | All shared type definitions |
-| `include/np_cvns_interlock.h` | Cardiac interlock API |
+| `include/np_cvns_interlock.h` | Cardiac interlock [API](GLOSSARY.md#api) |
 | `include/np_cvns_stim.h` | Stimulation delivery API |
 | `include/np_cvns_session.h` | Session management API |
 | `src/np_cvns_interlock.c` | R-peak detection, baseline, SPI exchange, state machine |
@@ -870,7 +870,7 @@ Hardware FAI (CV01 bench, CV02 timing, CV03 clinical) PENDING — blocking for T
 | Risk (unmitigated) | S5 × P3 = **UNACCEPTABLE** |
 | Mitigation | Safety MCU TIM6 ISR fires every 5 ms; cardiac interlock GPIO cutoff < 5.1 ms from detection trigger. ~~Baseline cross-validation blocks enable if main processor and safety MCU disagree.~~ *(Rev 9: never built, §5.3 step 5. **The detector itself misses most qualifying changes at resting rates, OI-CVNS-12 and `NP-RISK-002` OI-RISK2-08.** The TIM6 wording is Rev 1's; §5.4 records that there is no TIM6 ISR.)* *(Rev 10: the detector is redesigned and detects every simulated qualifying change down to a 40 BPM endpoint (§14.5.1). It now false-trips more often (OI-CVNS-13). Not re-scored here.)* *(Rev 12: re-scored in `NP-RISK-002` §4.3.5. The residual is unchanged, and nuisance cutoffs are scored as hazard 25-e.)* 30 s re-enable lockout. Re-enable requires explicit app confirmation. **(Rev 6)** The cutoff persists in safety-MCU flash across power loss, per user, failing closed (§5.4.1). It withholds cervical VNS only. gammaCore predicate demonstrated equivalent interlock concept safe in K163334/K173323. |
 | Residual probability | **P2 — Remote** now, because no control is yet verified on hardware; **P1** target after FAI-CV02, silicon verification of §5.4.1, `OI-CVNS-11` and `OI-CVNSHW-03` (`NP-RISK-002` §4.3). *(Rev 12: and `NP-RISK-002` OI-RISK2-09, the clinical adequacy of the §4.2 detection requirement)* |
-| Residual risk | **S5 × P2 = ALARP** (target S5 × P1, still ALARP). ALARP justification: `NP-RISK-002` §4.3.4. *Before 2026-09-23 this read "Low", which the `NP-RM-001` matrix cannot produce at S5* |
+| Residual risk | **S5 × P2 = [ALARP](GLOSSARY.md#alarp)** (target S5 × P1, still ALARP). ALARP justification: `NP-RISK-002` §4.3.4. *Before 2026-09-23 this read "Low", which the `NP-RM-001` matrix cannot produce at S5* |
 | Verification | FAI-CV02: measured cutoff latency ≤ 100 ms from detection, and detection ≤ 18 s, for a rise and a fall (10 trials each; Rev 10) |
 | Status | **ALARP — re-scored 2026-09-23, approved by the Quality Lead (interim: Steve Hickman, CEO) 2026-09-23**; **re-scored again with C1 as redesigned and approved 2026-10-01 (`NP-RISK-002` Rev 12 §4.3.5), with the rating unchanged**; verification pending (FAI-CV02, silicon) |
 
@@ -880,9 +880,9 @@ Hardware FAI (CV01 bench, CV02 timing, CV03 clinical) PENDING — blocking for T
 
 | ID | Description | Owner | Blocking |
 |----|-------------|-------|---------|
-| OI-CVNS-01 | Platform HAL stubs (`np_platform_cvns_rpeak_gpio_pulse`, `np_platform_cvns_spi_transfer`) must be implemented before integration testing | FW team | Integration test |
+| OI-CVNS-01 | Platform [HAL](GLOSSARY.md#hal) stubs (`np_platform_cvns_rpeak_gpio_pulse`, `np_platform_cvns_spi_transfer`) must be implemented before integration testing | FW team | Integration test |
 | OI-CVNS-02 | Safety MCU bare-metal firmware (STM32G071, IEC 62304 Class C) must be authored and certified separately | Embedded safety team | T2 clinical release |
-| OI-CVNS-03 | UHDR session record commit to eMMC must call AES-256-XTS write with biometric-derived key | FW/Storage team | UHDR compliance |
+| OI-CVNS-03 | UHDR session record commit to [eMMC](GLOSSARY.md#emmc) must call AES-256-XTS write with biometric-derived key | FW/Storage team | UHDR compliance |
 | OI-CVNS-04 | ~~SHDR session summary write must call SHDR storage API after each session.~~ **Closed, nothing to write (Rev 24; the principal, 2026-11-23, `OI-PRIV-22` (NP-PRIV-ANALYSIS-004)):** the cervical VNS session writes nothing to SHDR (§4.6, `REQ-CVNS-15`). Was: wire the three-flag summary of Rev 21 | FW team | — |
 | OI-CVNS-05 | IRB approval required before FAI-CV03 tolerability study can be executed | Regulatory/Clinical team | T2 clinical release |
 | OI-CVNS-06 | FAI-CV02 hardware bench (R-peak signal generator, oscilloscope) must be completed on T2 prototype | HW team | Full G3-08 closure |
@@ -895,6 +895,8 @@ Hardware FAI (CV01 bench, CV02 timing, CV03 clinical) PENDING — blocking for T
 | **OI-CVNS-13** | **The lagged comparison false-trips more than the refresh did.** In simulation, at 100 BPM with 50 ms R-R SD and 1 % artefacts, 75 % of 120 s sessions trip (Rev 9 rule: 36 %). The simulation's jitter is white noise, which is pessimistic for real HRV. The real rate is unmeasured, and so is its clinical cost (30 s lockout + app confirmation per trip) (§14.6). **(Rev 11, principal 2026-10-01)** Analysed through the hub stage. The largest cause below 60 BPM was the hub's pulse gate, not the rule, and that is fixed (§6.2 step 7). Median, longer-window and persistence levers are rejected. **Open for the residual:** missed and split detections, which need measured A13 detection rates and a clinical acceptable nuisance rate | Embedded safety team + Clinical | T2 clinical release; FAI-CV03 |
 | ~~OI-CVNS-14~~ | ~~(Rev 13) A plausible false rhythm on `RPEAK_IN` blinds the interlock.~~ **CLOSED 2026-10-04 (Rev 14), principal decision: build the ±5 BPM cross-check (candidate D), source the hub's PPG-derived heart rate, action cut and latch (§14.7).** Built and host-tested only. It closes a fault in the GPIO or timer path, not one in the hub's detector, and it adds nuisance trips that are not yet counted (OI-CVNS-15) | — | Closed |
 | **OI-CVNS-15** | **(Rev 14) The cross-check's constants are chosen, not derived, and its cost is unmeasured.** (a) ±5 BPM and the 3 s report staleness have no §18 derivation. (b) The false-trip rate on a moving, noisy heart rate is unmeasured, and `run_oi_cvns_13_sim.sh` was not extended. It adds trips on top of OI-CVNS-13's. (c) The hub's estimate comes from its own detector, so a detector that re-fires is seen identically by both sides; a separate PPG estimator would close it (§14.7). (d) FAI-CV02/-03 bench injection of `RPEAK_IN` now also needs a hub report source. (e) `NP-FMEA-001` FMEA-M05-10 is the Quality Lead's to re-score | Embedded safety team + Quality Lead + principal | Class C design freeze; FAI-CV03 |
+| **OI-CVNS-16** | **(Rev 28) No protocol chooses the side, so every cervical block runs on the right alone.** `.npps` `cervical_vns` has no side field (`NP-NPPS-REF-001` §4.14), and the compiler never wrote the descriptor's `side` byte, so it was 0, which is `NP_CVNS_SIDE_RIGHT` on this field; `np_mod_cvns_build_config()` maps it to `NP_CVNS_ELECTRODES_RIGHT` (unilateral right). The compiler now writes `CVNS_SIDE_RIGHT` explicitly, so the behaviour is stated and unchanged (`OI-CONV-10`). Nothing chose it: `REQ-CVNS-02` allows bilateral or unilateral operation, §2.1's placement row allows either side, and the FAI-CV01 bench procedure applies both electrodes. **To decide:** which sides a block may run on, whether the grammar gains a `side` field (and its default, if any), and whether the right side alone may run at all. The side of the neck stimulated is a clinical and regulatory choice (`NP-REG-CVNS-001`) that no document has made. `UC-269` | Clinical + Regulatory + FW | T2 clinical release |
+| **OI-CVNS-17** | **(Rev 31) The migraine protocol names a burst waveform that nothing can carry, so it would run as single 250 µs pulses.** `protocols/predefined/clinical-26-tcvns-migraine.npps` says "25Hz in 5kHz bursts" and cites the gammaCore predicate at Grade A. A `cervical_vns` block has no pulse-width or burst field (`NP-NPPS-REF-001` §4.14). The compiler writes a pulse width of 0, the hub takes 0 as 250 µs, and the library and §7.1 make one rectangular biphasic pulse per period. Neither the validator nor the hub refuses it. **To decide:** whether to build the burst, to describe the protocol as what it delivers, or to withdraw it, and what an absent pulse width means. What runs, what a burst would need, the hazard and the options are in §14.9. `UC-384` | Clinical + Regulatory; FW, HW and SW for a build | T2 clinical release |
 
 ### 14.1 OI-CVNS-08 — STM32G071 pin map
 
@@ -902,7 +904,7 @@ Rev A §5.1 and `firmware/safety_mcu/include/np_safety_config.h` disagree on **e
 
 This is not a typo. Rev 1 puts the cardiac *input* `RPEAK_IN` on PB0, which the header assigns to `NP_EN_BES_PIN`, a stimulation *output*. That single row means Rev 1's map cannot be adopted wholesale, whatever is decided about the rest.
 
-**Updated 2026-08-05 after NP-HW-HUB-001 §7.2 landed (PR #247).** The PA-bank picture changed materially and *in Rev 1's favour*. The five per-zone PBM enables were retired for one `NP_EN_PBM_CRANIAL` on PA0, **releasing PA1–PA3 and resolving the PA4 double-assignment** (PA4 was claimed by both `NP_EN_PBM_ZONE4_PIN` and the SPI1 NSS comment; it is now SPI1 NSS only — see the header's own note and NP-HW-HEXTILE-001 OI-HEXTILE-13(c)). Consequences for this open item:
+**Updated 2026-08-05 after NP-HW-HUB-001 §7.2 landed (PR #247).** The PA-bank picture changed materially and *in Rev 1's favour*. The five per-zone [PBM](GLOSSARY.md#pbm) enables were retired for one `NP_EN_PBM_CRANIAL` on PA0, **releasing PA1–PA3 and resolving the PA4 double-assignment** (PA4 was claimed by both `NP_EN_PBM_ZONE4_PIN` and the SPI1 NSS comment; it is now SPI1 NSS only — see the header's own note and NP-HW-HEXTILE-001 OI-HEXTILE-13(c)). Consequences for this [open item](GLOSSARY.md#open-item):
 
 - Rev 1's "SPI1 on PA1–PA4" is **no longer blocked** — PA1–PA3 are free and PA4 is already NSS. The remaining disagreement is only *which* of the freed pins carry SCK/MOSI/MISO, not whether they exist.
 - Rev 1's `CVNS_ENABLE_L`/`_R` on PA5/PA6 and `HEARTBEAT_WATCHDOG` on PA7 are consistent with that placement — the whole PA-bank half of Rev 1's map is now internally coherent as a board, which it was not before.
@@ -930,7 +932,7 @@ Rev A §5.1 specified `CVNS_ENABLE_L` and `CVNS_ENABLE_R`; §5.4.2a instructed a
 | **A — one enable line is sufficient.** The hazard (RISK-25) is a baroreceptor reflex from stimulation near the carotid sheath; cutting all cervical stimulation addresses it. | Simplest thing that mitigates the stated hazard; one line, one failure mode, less Class C surface. `NP_CVNS_ELECTRODE_COUNT` = 2 describes a bilateral *assembly*, not two independent current paths. | Loses the ability to drop one electrode on a unilateral fault (e.g. the per-electrode impedance divergence already tracked as OI-CVNS-HUB-11 has no per-electrode remedy). |
 | **B — per-electrode enables are required.** Restore two lines. | §5.2/§7 contemplate bilateral or unilateral montages; a unilateral electrode fault currently has only an all-or-nothing response. | No hazard in RISK-25 is currently shown to need per-electrode granularity; adding a second Class C enable line costs certification surface for an unquantified benefit. |
 
-**What would settle it:** a hazard-analysis pass against the gammaCore 510(k) predicate (K163334 cluster headache, K173323 migraine) asking specifically whether the predicate's cleared interlock acts per-electrode or on the whole cervical channel, plus an FMEA line for "one electrode faults, the other continues". This is a clinical/regulatory determination and belongs with Regulatory/Clinical, not with firmware. Feed the result into RISK-25 before the T2 510(k) submission.
+**What would settle it:** a hazard-analysis pass against the gammaCore 510(k) predicate (K163334 cluster headache, K173323 migraine) asking specifically whether the predicate's cleared interlock acts per-electrode or on the whole cervical channel, plus an [FMEA](GLOSSARY.md#fmea) line for "one electrode faults, the other continues". This is a clinical/regulatory determination and belongs with Regulatory/Clinical, not with firmware. Feed the result into RISK-25 before the T2 510(k) submission.
 
 ### 14.3 OI-CVNS-10 — cardiac baseline window, 8 vs 5
 
@@ -938,7 +940,7 @@ The safety MCU arms on 8 intervals (`NP_CARDIAC_BASELINE_BEATS`, ring buffer `NP
 
 | Candidate | Evidence for | Evidence against |
 |-----------|--------------|------------------|
-| **A — the difference is deliberate.** The two sides are independent implementations that cross-validate at ±5 BPM; identical windows would make them correlated and weaken the check. Slower arming on the Class C side is the conservative direction. | The independence rationale is real and is now stated in §5.3. A longer window is more noise-tolerant, which matters more on the side with no validity filter (OI-CVNS-11). | Nothing in the DHF, this document, or the code comments says it was chosen. Nobody has written down the intent. |
+| **A — the difference is deliberate.** The two sides are independent implementations that cross-validate at ±5 BPM; identical windows would make them correlated and weaken the check. Slower arming on the Class C side is the conservative direction. | The independence rationale is real and is now stated in §5.3. A longer window is more noise-tolerant, which matters more on the side with no validity filter (OI-CVNS-11). | Nothing in the [DHF](GLOSSARY.md#dhf), this document, or the code comments says it was chosen. Nobody has written down the intent. |
 | **B — the difference is accidental.** One side was written first and the other drifted. | The MCU's 8 equals its ring-buffer depth exactly, which reads more like "use the whole buffer" than like a tuned clinical parameter. | Even if accidental, 8 may still be the right value — accidental origin is not an argument for changing it. |
 
 **What would settle it:** a Class C design rationale entry stating the intended arming latency for each side and the noise assumptions behind it, reviewed against the ±5 BPM cross-validation tolerance (a longer MCU window means the two baselines are computed over different physiological spans, which itself affects how often the ±5 BPM check trips spuriously — that interaction is currently unanalysed).
@@ -1142,7 +1144,7 @@ False trips per 120 s session, 8-interval rule as built, white R-R jitter, artef
 
 The split columns are the same for both hubs. With no artefacts, no session trips except at 100 BPM with 50 ms SD (10.7 %). So §14.5.1's 50 BPM row (≤ 2 %) held only for raw detections. Through the hub as built, it was 61–94 % whenever detections were missed.
 
-**Correlated heart-rate variability.** RSA modulates R-R by ±5–15 %, with 10 ms of white jitter on top. At 0.25 Hz (spontaneous breathing), no session trips at 50, 70 or 100 BPM. At 0.1 Hz (paced breathing near the resonance frequency), none trip at 50 or 70 BPM. At 100 BPM, ±10 % trips 27 % and ±15 % trips 100 %. A 0.1 Hz swing is slow enough to pass through the 8-interval mean, and it is a real heart-rate change of about 20–30 BPM. Whether a cervical session would ever run with paced breathing at 100 BPM is a clinical question. It is recorded here because the platform's T1 HRV biofeedback (CLAUDE.md §3 ⑥) teaches exactly that breathing.
+**Correlated heart-rate variability.** RSA modulates R-R by ±5–15 %, with 10 ms of white jitter on top. At 0.25 Hz (spontaneous breathing), no session trips at 50, 70 or 100 BPM. At 0.1 Hz (paced breathing near the resonance frequency), none trip at 50 or 70 BPM. At 100 BPM, ±10 % trips 27 % and ±15 % trips 100 %. A 0.1 Hz swing is slow enough to pass through the 8-interval mean, and it is a real heart-rate change of about 20–30 BPM. Whether a cervical session would ever run with paced breathing at 100 BPM is a clinical question. It is recorded here because the platform's [T1](GLOSSARY.md#t1) HRV biofeedback (CLAUDE.md §3 ⑥) teaches exactly that breathing.
 
 **Decided (principal, 2026-10-01): the hub pulses long intervals.** §6.2 step 7 now pulses every peak ≥ 300 ms after the last detected peak, with no upper bound, and buffers only 300–2000 ms intervals for its own baseline. The bold cells above are the result.
 
@@ -1222,7 +1224,7 @@ No requirement figure is set here, because step 2 has not set a rate for one to 
 
 ### 14.8 Cardiac cutoff sensitivity (`REQ-CVNS-14`; `OI-FWHUB-33`)
 
-**The rule.** The principal asked (2026-11-08) for the sensitivity setting of `REQ-FWHUB-68` to be built for the cardiac cutoff as well. The same floor rule applies: **level 0 is the validated 15 BPM of `REQ-CVNS-09` and nothing is less sensitive**; levels above it only lower the step that cuts (level 1: 14 BPM, level 2: 13 BPM; `NP_CARDIAC_HR_DELTA_L1_BPM`, `_L2_BPM`, PROVISIONAL, `UC-126`). Nothing else moves: the 8-interval mean, the 18 s history, the strict `>`, the 40 BPM end condition, the 30 s lockout and `NP_CARDIAC_BLOCK_MASK` are as at level 0. At level 0 the interlock behaves exactly as before.
+**The rule.** The principal asked (2026-11-08) for the sensitivity setting of `REQ-FWHUB-68` to be built for the cardiac cutoff as well. The same floor rule applies: **level 0 is the validated 15 BPM of `REQ-CVNS-09` and nothing is less sensitive**; levels above it only lower the step that cuts (level 1: 14 BPM, level 2: 13 BPM; `NP_CARDIAC_HR_DELTA_L1_BPM`, `_L2_BPM`, [PROVISIONAL](GLOSSARY.md#provisional-placeholder-uncalibrated-unvalidated), `UC-126`). Nothing else moves: the 8-interval mean, the 18 s history, the strict `>`, the 40 BPM end condition, the 30 s lockout and `NP_CARDIAC_BLOCK_MASK` are as at level 0. At level 0 the interlock behaves exactly as before.
 
 **Where it lives.** The owner's level is a hub setting (`np_cardiac_sens.c`, `CARDIAC_SENSITIVITY` 0x0021, encrypted link only; see `NP-FW-HUB-001` `REQ-FWHUB-74`). The hub sends it to the safety MCU in the 12-byte HR report that it already sends every second during CVNS: the formerly reserved 16-bit word (`cardiac_sens`) carries the level. No new frame, no new length. The MCU keeps two values: the level the hub last asked for and the level in force. **A higher level takes effect at once, even in a running session. A lower level is held and adopted only at `np_cardiac_interlock_arm_reset()`**, which is the start of a CVNS request, so no setting can make a running session less protected. A level above `NP_SAFETY_CARDIAC_SENS_MAX` (2) is ignored. The unit resets to level 0 at init, so power-on is the validated setting until the hub says otherwise.
 
@@ -1244,7 +1246,88 @@ No requirement figure is set here, because step 2 has not set a rate for one to 
 
 The cost concentrates at high heart rates and with missed beats, which already trip at level 0: a level above 0 makes a nuisance cutoff more frequent for the person who chooses it (hazard 25-e, `OI-CVNS-13`), and the setting is the owner's to make. Real R-R data is not white jitter, so the rates on a person are unknown.
 
-**Owed, not done here.** (1) The Quality Lead and Risk re-score hazard 25-e (`NP-RM-001`) for a setting that raises the nuisance-cutoff rate; (2) FAI-CV02 and FAI-CV03 need a bench step at each level; (3) the ARM build of the safety MCU (Class C change, `np_safety_main.c`, `np_cardiac_interlock.c`) and the silicon timing were not run where this was written; (4) the 14 and 13 BPM figures come from the cardiac validation when it exists. Tested in `np_cardiac_interlock_tests` (level boundaries, raise at once, lower held until `arm_reset`, an invalid level ignored; seven mutants caught), `np_cardiac_sens_tests`, `np_safety_spi_tests`, `np_mod_cvns_tests` and `np_gatt_server_tests`.
+**Owed, not done here.** (1) The Quality Lead and Risk re-score hazard 25-e (`NP-RM-001`) for a setting that raises the nuisance-cutoff rate; (2) FAI-CV02 and FAI-CV03 need a bench step at each level; (3) the [ARM](GLOSSARY.md#arm) build of the safety MCU (Class C change, `np_safety_main.c`, `np_cardiac_interlock.c`) and the silicon timing were not run where this was written; (4) the 14 and 13 BPM figures come from the cardiac validation when it exists. Tested in `np_cardiac_interlock_tests` (level boundaries, raise at once, lower held until `arm_reset`, an invalid level ignored; seven mutants caught), `np_cardiac_sens_tests`, `np_safety_spi_tests`, `np_mod_cvns_tests` and `np_gatt_server_tests`.
+
+### 14.9 OI-CVNS-17 — a burst waveform nothing can carry (Rev 31)
+
+**What runs.** Checked on 2026-12-22 by running, not only by reading. Line numbers are from that date.
+- **The protocol.** `protocols/predefined/clinical-26-tcvns-migraine.npps:4` describes "25Hz in 5kHz bursts, 120s doses"
+  for the gammaCore indications, at Grade A. Its block has two fields, `frequency: 25Hz` and `intensity: 1.5mA`
+  (`:13-16`), for 2 min. The 1.5 mA cites no source.
+- **The compiler.** The core compiles the protocol, and its cervical parameter block is
+  `00 a8 61 dc 05 00 00 0a 00 01`: the right side (`OI-CVNS-16`), 25,000 mHz, 1,500 µA, a pulse width of 0, a ramp of
+  10 (unused) and a baseline request. The probe that printed it was not committed. `encode_cvns` writes the 0 at
+  `common/npps-core/src/compiler.rs:1779`, because the language has no pulse-width or burst field
+  (`NP-NPPS-REF-001` §4.14).
+- **The hub.** Its limits (`firmware/hub_control/include/np_cmd_limits.h:208-221`) and `np_mod_cvns_build_config()`
+  (`firmware/hub_control/modules/np_mod_cvns.c:246-274`, the default at `:258`) take a pulse width of 0 as 250 µs. Its
+  host test passes "config: pw 0 → 250 µs default" (`firmware/hub_control/tests/np_mod_cvns_tests.c:357-358`, run on
+  2026-12-22). The hub declares the same 250 µs to the safety MCU as the channel's phase
+  (`firmware/hub_control/src/np_chan_decl.c:180-189`), and the validator's per-phase charge check uses it too
+  (`VNS_DEFAULT_PULSE_WIDTH_SECONDS`, `common/npps-core/src/validate.rs:859`), so the charge checks match what would
+  run.
+- **The library.** `np_cvns_session_config_t` (`firmware/cervical_vns/include/np_cvns_types.h:84-91`) carries a
+  frequency, a current, a pulse width, a length and an electrode configuration. §7.1 makes one rectangular biphasic
+  pulse per period. `np_cvns_stim.c` passes only the current and the electrode configuration to the platform, whose
+  hooks are stubs (`OI-CVNS-01`).
+- **Nothing refuses it.** 25 Hz, 1.5 mA and 250 µs are inside every range the validator, the compiler and the hub check.
+
+So the person would receive biphasic rectangular pulses of 250 µs per phase, at 25 Hz and 1.5 mA, on the right side of
+the neck, for 120 s, the library's ramps included.
+
+**What the protocol names.** The predicate's trials describe a 5 kHz sine burst lasting 1 ms, repeated at 25 Hz, at up
+to 24 V and 60 mA peak, with the amplitude adjusted by the user (`NP-REG-CVNS-001` §3.2, the note under its tables).
+The protocol database records the same burst, at an intensity "to tolerance" (`docs/neuromod_neuro_protocols.md:122`,
+`:137`, `:189`).
+
+**What a burst would need.** None of this is designed here.
+1. **The language.** Fields for the burst in `NP-NPPS-REF-001` §4.14 and `common/npps/fields.json`: the carrier's
+   frequency and shape, its cycles or length per burst, and the burst rate, which today's `frequency` would become. The
+   validator and each editor read them, and their messages take locale keys (`CLAUDE.md` §17).
+2. **The wire.** `np_mod_cvns_params_t` (`firmware/hub_control/include/np_hub_types.h:547-555`) is 10 bytes with no
+   burst field. New fields change its length, `encode_cvns`, the goldens and the wire-format gate
+   (`scripts/check-hub-wire-format.ts`).
+3. **The hub.** Its limits, `np_mod_cvns_build_config()`, and the phase it declares to the safety MCU. A 5 kHz sine's
+   phase is a 100 µs half-cycle and its class is sinusoidal, not a pulse (`np_chan_decl.c`). How the safety MCU's charge
+   monitor counts the phases of a burst is a Class C question (`firmware/safety_mcu/src/np_charge_monitor.c`), not
+   answered here.
+4. **The library.** A burst field in `np_cvns_session_config_t`, a waveform in §7.1, and the platform hooks that drive
+   it.
+5. **The hardware.** `REQ-CVNS-03` (a rectangular biphasic pulse with a 100 µs inter-phase gap) and `REQ-CVNS-04`
+   (pulse width 200–1000 µs) exclude it. A 5 kHz cycle's half-phase is 100 µs, under the 200 µs floor, and a sine output
+   needs a current source that can follow it. The drive topology is open (`NP-HW-CVNS-001` `OI-CVNSHW-02`).
+6. **The current.** The predicate's peak output is 60 mA, and NeurOne's ceiling is 2 mA (`UC-384`). A burst at 2 mA or
+   less would still not be the predicate's dose.
+
+**The hazard (latent).** If the protocol ran, a person treating a migraine or cluster headache attack would get a
+stimulus other than the one the protocol names. Its description claims the predicate's waveform and Grade A evidence,
+and that evidence is for another stimulus. The delivered train has no cited evidence for these indications. The risk is
+an ineffective acute treatment and, with it, a delay of effective treatment, caused by misleading information (the
+trial the protocol cites for migraine asked its participants to wait 120 min before rescue medication). No hazard in
+`NP-RISK-002` covers it: RISK-25 is the cardiac reflex. It is not an overdose. 1.5 mA for 250 µs is 0.375 µC per phase,
+about 0.19 µC/cm² on the provisional 2 cm² pad (`UC-006`), far under the 40 µC/cm² ceiling. **Nothing runs it today:**
+cervical VNS is T2, and every unit is T1 until `OI-UPG-08`.
+
+**Options.**
+- **A. Build the burst** across the six layers above, once Clinical names the waveform and current to deliver and
+  Regulatory says what the comparison needs.
+  - *Cost:* a language and wire change, a hardware requirement change (`REQ-CVNS-03`, `REQ-CVNS-04`), and a Class C
+    review of the charge monitor.
+- **B. Keep the rectangular pulse, and describe the protocol as what it delivers.** Remove "5kHz bursts", the predicate
+  claim and "Grade A" from `clinical-26`, and say what evidence the delivered train has. `NP-REG-CVNS-001`'s waveform
+  comparison is rewritten to match (`OI-REGSTRAT-03`).
+  - *Cost:* the protocol loses its predicate and its evidence grade, and Clinical may decide it should not ship.
+- **C. Withdraw `clinical-26` from the predefined protocols** until A or B is done.
+  - *Cost:* the T2 menu has no cervical protocol. Nothing runs it today anyway.
+- **D. Leave it as it is, recorded here,** on condition that no T2 unit ships before A, B or C.
+  - *Cost:* nothing now. The T2 release gate has to carry the condition.
+
+Whichever is taken, the 250 µs default is decided with it: it is given a source, or the protocol must state a pulse
+width and an absent one is refused (`UC-384`). The language already refuses a visual block with no mode rather than
+give it one (`REQ-NPPS-35` (b)).
+
+**Closes when:** Clinical and Regulatory have chosen, the protocol's description matches what runs or the protocol is
+withdrawn, and `NP-REG-CVNS-001`'s waveform comparison agrees.
 
 ## Revision history
 
@@ -1265,3 +1348,7 @@ Revisions before the first row below were not recorded in a table in this docume
 | 25 | 2026-11-25 | NeurOne Firmware Engineering | **§8.2: the accessory's wear (sessions present and used, their time, faults per code) reaches SHDR as the hub's per-module running totals, never a per-session record (the principal, 2026-11-24, REQ-FWHUB-93).** |
 | 26 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 27 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 28 | 2026-12-09 | NeurOne Firmware Engineering | **§4.5 and §8.3: electrode_config is named (NP_CVNS_ELECTRODES_*), where it was numbered. §14: OI-CVNS-16 raised, no protocol chooses the cervical side, so every block runs on the right side of the neck alone (the descriptor's unwritten side byte, 0, is NP_CVNS_SIDE_RIGHT); the compiler now writes it explicitly, so the behaviour is stated and unchanged. UC-269.** |
+| 29 | 2026-12-13 | NeurOne Firmware Engineering | **§7.2: RAMP_DOWN is started only by the block's own timer. An external stop does not ramp: np_cvns_stim_stop() turns every output off and zeroes the current at once, and the module withdraws its enable request. The line had said an external stop started the ramp-down.** |
+| 30 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 31 | 2026-12-22 | NeurOne Firmware Engineering | **§7.1: the waveform is no longer called identical to the predicate's. §14 and §14.9: OI-CVNS-17 raised. The migraine protocol says 25 Hz in 5 kHz bursts, but no field, wire byte, hub path, library or driver carries a burst, so it would run as single 250 µs pulses, which neither the validator nor the hub refuses (UC-384).** |

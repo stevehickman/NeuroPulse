@@ -22,10 +22,33 @@ static inline void snvs_write(uint32_t val)
 
 /* ── Public API ───────────────────────────────────────────────────────────── */
 
+bool np_boot_selector_ready(void)
+{
+    return true;
+}
+
+bool np_boot_selector_reset_in_progress(void)
+{
+    return (NP_SNVS_LPGPR1 & NP_SNVS_RESET_IN_PROGRESS) != 0U;
+}
+
+void np_boot_selector_clear_reset_in_progress(void)
+{
+    NP_SNVS_LPGPR1 &= ~NP_SNVS_RESET_IN_PROGRESS;
+}
+
 np_bank_t np_boot_selector_get_bank(void)
 {
     uint32_t reg = snvs_read();
     return ((reg & NP_SNVS_BANK_MASK) == NP_SNVS_BANK_B) ? NP_BANK_B : NP_BANK_A;
+}
+
+void np_boot_selector_set_bank(np_bank_t bank)
+{
+    uint32_t reg = snvs_read();
+    reg &= ~NP_SNVS_BANK_MASK;
+    reg |= (bank == NP_BANK_B) ? NP_SNVS_BANK_B : NP_SNVS_BANK_A;
+    snvs_write(reg);
 }
 
 np_bank_t np_boot_selector_other_bank(np_bank_t bank)

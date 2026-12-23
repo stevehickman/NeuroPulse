@@ -1,5 +1,6 @@
 //! The ingest service against a real PostgreSQL: sealed staging that survives a crash and holds no plaintext, the
-//! month's batch, key destruction, the HTTP path, and the start-up settings check (`REQ-SHDR-14`, `REQ-SHDR-15`).
+//! month's batch, key destruction, the HTTP path, the start-up settings check (`REQ-SHDR-14`, `REQ-SHDR-15`), and the
+//! records the hub's writer produced, read and written into their rows (`REQ-SHDR-21`, `REQ-SHDR-22`).
 //!
 //! Each test starts its own throwaway cluster from the PostgreSQL binaries on PATH or under
 //! `/usr/lib/postgresql/<v>/bin`, listening on a Unix socket in its own directory only. `initdb` refuses to run as
@@ -7,7 +8,10 @@
 //! (`deploy/postgresql.conf`) are appended to every cluster's configuration unless a test says otherwise.
 
 use neurone_fleet_ingest::pg::{Pg, PgConfig};
-use neurone_fleet_ingest::{serve, Ingest, RecordParser, Refusal, UndefinedFormat};
+use neurone_fleet_ingest::live_tokens::{LiveTokenGate, MAX_AGE};
+use neurone_fleet_ingest::record::ShdrRecord;
+use neurone_fleet_ingest::{serve, Ingest, RecordParser, Refusal};
+use neurone_npps_core::warranty_registry::{encode_live_tokens, public_key};
 use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::net::TcpStream;
@@ -119,12 +123,29 @@ impl Drop for Cluster {
     }
 }
 
-/// A test parser: the record is the rows as JSON text. The real format is `OI-FLEET-02`.
+/// A test parser: the record is the rows as JSON text, so a test can send any rows. The service runs [`ShdrRecord`].
 struct JsonRecord;
 impl RecordParser for JsonRecord {
     fn parse(&self, record: &[u8]) -> Result<Value, Refusal> {
         serde_json::from_slice(record).map_err(|_| Refusal::Malformed)
     }
+}
+
+/// The records the hub's writer produced (`firmware/hub_control/tests/np_shdr_record_tests.c`), each with the rows it
+/// was written from.
+fn golden() -> Vec<(String, Vec<u8>, Value)> {
+    let text = std::fs::read_to_string(format!("{ROOT}/common/testdata/shdr-record-golden.json")).unwrap();
+    let file: Value = serde_json::from_str(&text).unwrap();
+    file["records"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| {
+            let hex = r["hex"].as_str().unwrap();
+            let bytes = (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect();
+            (r["name"].as_str().unwrap().to_string(), bytes, r["rows"].clone())
+        })
+        .collect()
 }
 
 fn token(n: u64) -> String {
@@ -185,6 +206,31 @@ fn staged_uploads_survive_a_crash_and_are_written_by_their_month_batch() {
     assert_eq!(one(&mut pg, "SELECT count(*) FROM np_stage.sealed"), "0");
     assert_eq!(one(&mut pg, "SELECT string_agg(month::text, ',') FROM np_stage.batches"), MONTH);
     assert!(!Path::new(&format!("{keys}/2026-10.key")).exists(), "the month's key outlived its batch");
+}
+
+// @verifies REQ-SHDR-14#h
+#[test]
+fn a_month_in_several_parts_is_one_transaction_and_merges_each_device_once() {
+    let c = Cluster::start(REFERENCE_CONF);
+    // Seven uploads to a part and three to a device: two devices a part, so twelve devices make six parts, and a
+    // device's three uploads are merged in one part whatever order they were staged in.
+    let ingest = Ingest::start(c.config("np"), Box::new(JsonRecord), &c.keys()).unwrap().with_part_uploads(7);
+    for round in [2i64, 0, 1] {
+        for n in 0..12 {
+            assert_eq!(ingest.stage(&token(n), &body(&upload(10 + round)), Some(MONTH)), 200);
+        }
+    }
+    let written = ingest.flush().unwrap();
+    assert_eq!(written.len(), 1);
+    assert_eq!((written[0].uploads, written[0].parts), (36, 6), "every upload, in parts of whole devices");
+    let mut pg = c.sql();
+    assert_eq!(one(&mut pg, "SELECT count(*) || ',' || min(session_count) || ',' || max(session_count) FROM devices"), "12,12,12",
+               "each device takes its newest upload's counters");
+    assert_eq!(one(&mut pg, "SELECT count(*) FROM hub_thermal_telemetry"), "36");
+    assert_eq!(one(&mut pg, "SELECT count(DISTINCT xmin::text) FROM (SELECT xmin FROM devices UNION ALL SELECT xmin FROM hub_thermal_telemetry \
+                              UNION ALL SELECT xmin FROM power_telemetry UNION ALL SELECT xmin FROM np_stage.batches) x"), "1",
+               "the parts are one transaction");
+    assert_eq!(one(&mut pg, "SELECT count(*) FROM np_stage.sealed"), "0");
 }
 
 // @verifies REQ-SHDR-14#e
@@ -258,10 +304,54 @@ fn the_http_path_answers_only_what_it_has_kept() {
     let mut pg = c.sql();
     assert_eq!(one(&mut pg, "SELECT count(*) FROM np_stage.sealed"), "2", "only the two accepted uploads are staged");
 
-    let undefined = Arc::new(Ingest::start(c.config("np"), Box::new(UndefinedFormat), &c.keys()).unwrap());
-    let addr = serve("127.0.0.1:0", undefined).unwrap();
-    assert_eq!(post(addr, Some(&token(5)), "application/octet-stream", &ok), 503, "the format is not defined: the phone must keep the record");
+    // The service's parser: a record of a format it does not read is kept by the phone (503), one that is not a record
+    // is refused (400), and neither is staged.
+    let real = Arc::new(Ingest::start(c.config("np"), Box::new(ShdrRecord), &c.keys()).unwrap());
+    let addr = serve("127.0.0.1:0", real).unwrap();
+    let mut later = golden()[0].1.clone();
+    later[4] = 2;
+    assert_eq!(post(addr, Some(&token(5)), "application/octet-stream", &later), 503, "a later format: the phone must keep the record");
+    assert_eq!(post(addr, Some(&token(5)), "application/octet-stream", &ok), 400, "JSON is not a record");
     assert_eq!(one(&mut pg, "SELECT count(*) FROM np_stage.sealed"), "2");
+}
+
+// @verifies REQ-SHDR-21#c,d REQ-SHDR-22#a
+#[test]
+fn the_records_the_hub_wrote_are_staged_and_written_into_their_rows() {
+    let c = Cluster::start(REFERENCE_CONF);
+    let ingest = Ingest::start(c.config("np"), Box::new(ShdrRecord), &c.keys()).unwrap();
+    let records = golden();
+    assert!(records.len() >= 4);
+    for (n, (name, bytes, _)) in records.iter().enumerate() {
+        assert_eq!(ingest.stage(&token(n as u64 + 1), bytes, Some(MONTH)), 200, "{name}");
+    }
+    // A record the hub's writer could not have written: the tables refuse it (a required column left out), so 400.
+    let mut short = records[0].1.clone();
+    short[6] = 1; // one section: the devices row alone
+    let devices_end = 8 + 3 + 1 + (2 + 14) + (2 + 1) + (1 + 3) + (2 + 3) + (1 + 4) + (1 + 4);
+    short.truncate(devices_end);
+    assert_eq!(ingest.stage(&token(90), &short, Some(MONTH)), 200, "the control: the devices row alone is a record");
+    let mut no_model = short.clone();
+    no_model[11] = 5; // five fields: drop device_model
+    no_model.drain(12..12 + 2 + 14);
+    assert_eq!(ingest.stage(&token(91), &no_model, Some(MONTH)), 400, "a devices row without its required model");
+    assert_eq!(ingest.stage(&token(92), &records[0].1[..records[0].1.len() - 1], Some(MONTH)), 400, "a record cut short");
+    ingest.flush().unwrap();
+
+    let mut pg = c.sql();
+    for (n, (name, _, rows)) in records.iter().enumerate() {
+        let t = token(n as u64 + 1);
+        let device = one(&mut pg, &format!(
+            "SELECT row_to_json(d)::text FROM (SELECT device_model, hw_revision, manufacture_date::text AS manufacture_date, factory_id, \
+             session_count, usb_c_insertion_count FROM devices WHERE warranty_token = '\\x{t}'::bytea) d"));
+        assert_eq!(serde_json::from_str::<Value>(&device).unwrap(), rows["devices"][0], "{name}: the devices row");
+        let consumables = one(&mut pg, &format!(
+            "SELECT COALESCE((SELECT row_to_json(x)::text FROM (SELECT electrode_tip_sessions, vns_pad_sessions, intranasal_sleeve_uses, \
+             audio_cup_sessions FROM consumable_counts WHERE warranty_token = '\\x{t}'::bytea) x), 'null')"));
+        let want = rows.get("consumable_counts").map(|c| c[0].clone()).unwrap_or(Value::Null);
+        assert_eq!(serde_json::from_str::<Value>(&consumables).unwrap(), want, "{name}: the consumable counts, or none");
+    }
+    assert_eq!(one(&mut pg, &format!("SELECT count(*) FROM devices WHERE warranty_token = '\\x{}'::bytea", token(91))), "0");
 }
 
 // @verifies REQ-SHDR-15#d
@@ -360,4 +450,116 @@ fn the_reference_roles_let_the_ingest_run_and_keep_readers_out_of_staging() {
     assert_eq!(one(&mut pg, "SELECT count(*) FROM devices"), "1");
     assert_eq!(one(&mut pg, "SELECT has_schema_privilege('np_shdr_reader', 'np_stage', 'USAGE')::text"), "false");
     assert_eq!(one(&mut pg, "SELECT has_table_privilege('np_shdr_reader', 'public.devices', 'SELECT')::text"), "true");
+}
+
+// ── The registry's live-token list (REQ-SHDR-16, OI-PRIV-109) ────────────────────────────────────────────────────────
+
+const EXPORT_SEED: [u8; 32] = [0x42; 32];
+
+fn token_bytes(n: u64) -> [u8; 32] {
+    let t = token(n);
+    let v: Vec<u8> = (0..64).step_by(2).map(|i| u8::from_str_radix(&t[i..i + 2], 16).unwrap()).collect();
+    v.try_into().unwrap()
+}
+
+fn unix_now() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs()
+}
+
+/// Writes a list as the registry would, and moves the file's time forward so the gate sees a change.
+fn write_list(path: &Path, seed: &[u8; 32], issued: u64, live: &[u64]) {
+    let tokens: Vec<[u8; 32]> = live.iter().map(|n| token_bytes(*n)).collect();
+    let previous = std::fs::metadata(path).and_then(|m| m.modified()).ok();
+    std::fs::write(path, encode_live_tokens(seed, issued, &tokens)).unwrap();
+    if let Some(p) = previous {
+        let f = std::fs::File::options().write(true).open(path).unwrap();
+        f.set_modified(p + std::time::Duration::from_secs(1)).unwrap();
+    }
+}
+
+// @verifies REQ-SHDR-16#a,b,c
+#[test]
+fn only_a_token_on_a_current_list_is_staged_and_another_is_answered_gone() {
+    let c = Cluster::start(REFERENCE_CONF);
+    let list = c.dir.join("live-tokens.bin");
+    let gate = LiveTokenGate::new(&list, public_key(&EXPORT_SEED));
+    let ingest = Ingest::start(c.config("np"), Box::new(JsonRecord), &c.keys()).unwrap().with_live_tokens(gate);
+    let mut pg = c.sql();
+    // No list yet: whether a token is live is unknown, so the phone is told to keep the record.
+    assert_eq!(ingest.stage(&token(1), &body(&upload(1)), Some(MONTH)), 503);
+    write_list(&list, &EXPORT_SEED, unix_now(), &[1, 2]);
+    assert_eq!(ingest.stage(&token(1), &body(&upload(1)), Some(MONTH)), 200);
+    assert_eq!(ingest.stage(&token(3), &body(&upload(1)), Some(MONTH)), 410, "a token not on the list was not answered gone");
+    assert_eq!(one(&mut pg, "SELECT count(*) FROM np_stage.sealed"), "1", "a refused upload was stored");
+    // Token 2's registration ends: the next list leaves it out, and its next upload is gone.
+    write_list(&list, &EXPORT_SEED, unix_now() + 1, &[1]);
+    assert_eq!(ingest.stage(&token(2), &body(&upload(1)), Some(MONTH)), 410);
+    // An older list replayed into the file does not bring it back.
+    write_list(&list, &EXPORT_SEED, unix_now() - 100, &[1, 2]);
+    assert_eq!(ingest.stage(&token(2), &body(&upload(1)), Some(MONTH)), 410, "an older list replaced a newer one");
+    // A list that is not the registry's is not taken: the held list stands.
+    write_list(&list, &[7; 32], unix_now() + 2, &[1, 2, 3]);
+    assert_eq!(ingest.stage(&token(3), &body(&upload(1)), Some(MONTH)), 410, "a list signed by another key was taken");
+    assert_eq!(ingest.counters.not_live.load(std::sync::atomic::Ordering::Relaxed), 4, "every gone answer is counted");
+}
+
+// @verifies REQ-SHDR-16#c
+#[test]
+fn a_stale_or_unreadable_list_keeps_every_record_and_drops_none() {
+    let c = Cluster::start(REFERENCE_CONF);
+    let list = c.dir.join("live-tokens.bin");
+    let ingest = Ingest::start(c.config("np"), Box::new(JsonRecord), &c.keys()).unwrap().with_live_tokens(LiveTokenGate::new(&list, public_key(&EXPORT_SEED)));
+    write_list(&list, &EXPORT_SEED, unix_now() - MAX_AGE.as_secs() - 60, &[1]);
+    assert_eq!(ingest.stage(&token(1), &body(&upload(1)), Some(MONTH)), 503, "a list past its age admitted a token");
+    assert_eq!(ingest.stage(&token(2), &body(&upload(1)), Some(MONTH)), 503, "a list past its age dropped a token");
+    // A file that is not a list at all, with nothing held: unknown, never gone.
+    let c2 = Cluster::start(REFERENCE_CONF);
+    let junk = c2.dir.join("live-tokens.bin");
+    std::fs::write(&junk, b"not a list").unwrap();
+    let ingest2 = Ingest::start(c2.config("np"), Box::new(JsonRecord), &c2.keys()).unwrap().with_live_tokens(LiveTokenGate::new(&junk, public_key(&EXPORT_SEED)));
+    assert_eq!(ingest2.stage(&token(1), &body(&upload(1)), Some(MONTH)), 503);
+}
+
+// @verifies REQ-SHDR-16#b
+#[test]
+fn the_gone_answer_reaches_the_gateway_over_http() {
+    let c = Cluster::start(REFERENCE_CONF);
+    let list = c.dir.join("live-tokens.bin");
+    write_list(&list, &EXPORT_SEED, unix_now(), &[1]);
+    let ingest = Arc::new(Ingest::start(c.config("np"), Box::new(ShdrRecord), &c.keys()).unwrap().with_live_tokens(LiveTokenGate::new(&list, public_key(&EXPORT_SEED))));
+    let addr = serve("127.0.0.1:0", ingest).unwrap();
+    let post = |t: &str| -> String {
+        let mut s = TcpStream::connect(addr).unwrap();
+        let head = format!("POST /v1/shdr HTTP/1.1\r\nHost: x\r\nContent-Type: application/octet-stream\r\nX-NP-Device-Token: {t}\r\nContent-Length: 1\r\n\r\nx");
+        s.write_all(head.as_bytes()).unwrap();
+        let mut out = String::new();
+        let _ = s.read_to_string(&mut out);
+        out
+    };
+    assert!(post(&token(2)).starts_with("HTTP/1.1 410"), "an unlisted token over HTTP");
+    // Control: a listed token reaches the parser, which refuses a body that is not a record.
+    assert!(post(&token(1)).starts_with("HTTP/1.1 400"));
+}
+
+// @verifies REQ-SHDR-16#d
+#[test]
+fn the_service_refuses_to_start_without_the_live_token_list_configured() {
+    let dir = std::env::temp_dir().join(format!("np-ingest-nolist-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let run = |envs: &[(&str, &str)]| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_neurone-fleet-ingest"));
+        c.env_clear().env("NP_INGEST_KEY_DIR", &dir).env("NP_PG_HOST", dir.join("no-server").to_str().unwrap());
+        for (k, v) in envs {
+            c.env(k, v);
+        }
+        c.output().unwrap()
+    };
+    let out = run(&[]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("NP_LIVE_TOKENS_FILE is not set"));
+    let out = run(&[("NP_LIVE_TOKENS_FILE", "/nonexistent")]);
+    assert!(String::from_utf8_lossy(&out.stderr).contains("NP_LIVE_TOKENS_KEY_HEX is not set"));
+    let out = run(&[("NP_LIVE_TOKENS_FILE", "/nonexistent"), ("NP_LIVE_TOKENS_KEY_HEX", "abcd")]);
+    assert!(String::from_utf8_lossy(&out.stderr).contains("not 32 bytes"));
+    let _ = std::fs::remove_dir_all(&dir);
 }

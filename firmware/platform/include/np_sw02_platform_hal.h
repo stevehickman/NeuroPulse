@@ -1,7 +1,7 @@
 /*
  * NeurOne SW-02 Platform HAL — single declaration point
  * Document: NP-SW-CI-001 §4.8 (phase 8, closes OI-SWCI-21)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * ── What this header is ─────────────────────────────────────────────────────
  *
@@ -20,8 +20,8 @@
  *
  * It is not the whole SW-02 platform contract.  Further symbols are declared in
  * the module header that owns them and are already single-sourced there —
- * np_anon_hal_* (np_anon_scratch.h), np_cvns_hal_impedance_{start,poll}
- * (np_cvns_reenable.h), np_factory_reset_hal_* (np_factory_reset.h),
+ * np_cvns_hal_impedance_{start,poll} (np_cvns_reenable.h),
+ * np_factory_reset_hal_* (np_factory_reset.h),
  * np_log_hal_part_* (np_log_backend.h), np_pbm_hal_* (np_pbm_hal.h),
  * np_cvfs_hal_load/_save (np_cvns_fault_summary.h), np_gatt_hal_*
  * (np_gatt_server.h), np_safety_hal_spi_transfer (np_safety_spi.h),
@@ -176,34 +176,51 @@ extern "C" {
  * 126 → 124 on 2026-12-03 (OI-RESET-02, OI-RESET-03; REQ-SW02-21):
  * np_factory_reset_hal_zero_shdr() and _zero_config(), R-6 and R-7, are driven
  * in src/np_platform_emmc.c on np_emmc_zero().
+ *
+ * 124 → 120 on 2026-12-12 (NP-FW-ANON-001 OI-ANON-07): firmware/anon/ is
+ * removed, and with it its four trapped seams, np_anon_hal_aes_ctr_crypt(),
+ * _emmc_write_scratch(), _emmc_read_scratch() and _emmc_sanitize_scratch().
+ * Research anonymisation runs in the app (NP-FW-ANON-001 §1, §2); nothing on
+ * the hub calls them.  Its driven TRNG seam, np_anon_hal_trng_generate(),
+ * went too, outside this count.
+ *
+ * 120 → 122 on 2026-12-12 (NP-FW-HUB-001 REQ-FWHUB-123, OI-PRIV-41 point 9 of
+ * NP-PRIV-ANALYSIS-004): np_log_hal_count_write() and _count_read(), declared
+ * in np_log_backend.h: the session count's copy beside the SHDR log, which the
+ * board's file layer will keep with the log itself (OI-LOG-05..07).
+ *
+ * 122 → 121 on 2026-12-22 (OI-FWHUB-49; REQ-FWHUB-76): np_proto_hal_get_proto_pubkey()
+ * is retired with NP_CFG_PROTO_PUB_KEY; the hub verifies a protocol against the paired
+ * apps' protocol keys in its pairing table, so no platform seam reports a key.
+ *
+ * 121 → 122 on 2026-12-22 (NP-SW-CI-001 §4.16): np_fr_hal_warm_reset_flags(),
+ * declared in np_factory_reset_config.h: the word holding the factory reset's
+ * in-progress flag.  It was the RT1062's SNVS_LPGPR1, written by address, and that
+ * address belongs to another peripheral on the STM32N657.  The eMMC and TRNG seams
+ * keep their definitions (np_platform_emmc.c, np_platform_trng.c) but are no
+ * longer driven: under them np_emmc_unbuilt.c and np_trng_unbuilt.c return
+ * errors.  They are not traps, so this count does not include them.
+ *
+ * 122 → 121 on 2026-12-22 (NP-SW-CI-001 §4.17, REQ-SW02-26):
+ * np_platform_clock_init() is driven (np_platform_clock.c).
  */
-#define NP_SW02_PLATFORM_SYMBOL_COUNT   124
+#define NP_SW02_PLATFORM_SYMBOL_COUNT   121
 
 /* ── Core clock (OI-SWCI-41) ──────────────────────────────────────────────────
  *
- * The first platform call the image makes, and the only seam here that the
- * startup path calls rather than a module.
+ * The first platform call the image makes.  Brings the core from whatever clock
+ * the boot loader left to 600 MHz, from the crystal (np_platform_clock.c,
+ * REQ-SW02-26).  Halts if any step fails, and today at its first: the board's core
+ * supply is not chosen (np_board_supply.h).
  *
- * The i.MX RT1062 comes out of the boot ROM on whatever clock the ROM left
- * running, and nothing in this repository moves it.  `SystemInit()` (vendored,
- * system_MIMXRT1062.c) disables the watchdogs, enables the I-cache and ASSIGNS
- * `SystemCoreClock = DEFAULT_SYSTEM_CLOCK`; assigning a variable is not
- * configuring a PLL.  The function that does configure them,
- * BOARD_BootClockRUN(), lives in the SDK's board files, which are not vendored
- * because no NeurOne board exists to configure for.
- *
- * That gap is not cosmetic.  configSYSTICK_CLOCK_HZ is configCPU_CLOCK_HZ in
- * the ARM_CM7 port, so the SysTick reload — and with it every tick, every
- * timeout, and the NP_SAFETY_HEARTBEAT_MS interval that keeps the safety MCU's
- * 1.5 s watchdog from firing — is computed from a number no code establishes.
- * If the real core clock is not configCPU_CLOCK_HZ, every one of those
- * intervals is wrong by the ratio between them, silently and everywhere.
+ * configSYSTICK_CLOCK_HZ is configCPU_CLOCK_HZ in the FreeRTOS port, so every
+ * tick, every timeout and the NP_SAFETY_HEARTBEAT_MS interval is computed from it,
+ * and a different core clock makes them all wrong by one ratio, silently.
  *
  * Returns the core clock in Hz that it established.  The caller checks that
- * figure against configCPU_CLOCK_HZ and against what the CCM registers
- * actually report (np_app_main.c); a driver here that brings the part up to
- * some other frequency must not be able to pass quietly.
- */
+ * figure against configCPU_CLOCK_HZ and against what the RCC registers actually
+ * report (np_app_main.c); a driver here that brings the part up to some other
+ * frequency must not be able to pass quietly. */
 extern uint32_t np_platform_clock_init(void);
 
 /* ── Status LED (OI-HUB-MAIN-02) ─────────────────────────────────────────────
@@ -228,13 +245,13 @@ extern void     np_hal_status_led_set(np_led_state_t state);        /* OI-HUB-MA
  * (OI-LFS-12, NP-SOUP-LFS-001 §13.13). */
 
 /* ── Protocol identity (np_protocol.c) ───────────────────────────────────────
- * The public key returned by np_proto_hal_get_proto_pubkey() is 32 bytes and
- * is what makes "headset rejects unsigned or corrupted protocols" (CLAUDE.md
- * §4.2) true.  A platform layer that returns a key of its own choosing defeats
- * the signature check completely, which is why this symbol in particular must
- * never be left to an unchecked declaration. */
+ * np_proto_hal_get_proto_pubkey() is RETIRED (OI-FWHUB-49): it read one Config
+ * key, NP_CFG_PROTO_PUB_KEY, that nothing defined.  A protocol is now verified
+ * against the protocol keys of the paired apps, which the pairing table holds
+ * (np_pairing_proto_keys(); NP-FW-HUB-001 §7.3), so no platform layer supplies
+ * the key that decides "headset rejects unsigned or corrupted protocols"
+ * (CLAUDE.md §4.2). */
 extern np_hub_status_t np_proto_hal_get_device_serial(uint8_t *buf, size_t len);
-extern np_hub_status_t np_proto_hal_get_proto_pubkey(uint8_t *pub_key_out); /* 32 bytes */
 
 /* ── PBM scalp tiles (np_mod_pbm.c) — OI-PBM-HAL-01..03 ──────────────────── */
 /* freq_mhz is the pulse frequency in millihertz (0 = CW).  A seam that cannot realise it returns an error and drives
@@ -257,8 +274,9 @@ extern np_hub_status_t np_mod_pbm_hal_socket_pwm_set(uint16_t socket_id,
 
 /* The socket's NTC in °C, from the cluster frame (NP-HW-HUB-001 §9.2, §9.3).
  * NP_HUB_OK with *temp_c_out set, or an error with it untouched; a caller
- * treats an unreadable NTC as too hot.  OI-PBM-HAL-05 (np_mod_pbm.c pre-drive
- * check, np_pbm_socket_telem.c dose tick). */
+ * treats an unreadable NTC as too hot.
+ * OI-PBM-HAL-05 (np_mod_pbm.c pre-drive check, np_pbm_socket_telem.c dose
+ * tick). */
 extern np_hub_status_t np_mod_pbm_hal_socket_ntc_read(uint16_t socket_id,
                                                       float   *temp_c_out);
 
@@ -270,12 +288,16 @@ extern np_hub_status_t np_mod_pbm_hal_socket_ntc_read(uint16_t socket_id,
  * a dock the hub detects from hardware, never on a head (principal 2026-09-27)
  * — a path that does not exist yet (OI-FWHUB-20), so nothing calls it today
  * and the target implementation must not be reachable any other way.
- * OI-PBM-HAL-06. */
+ * OI-PBM-HAL-06 (the LED-emission maintenance test, NP-FW-HUB-001 §6.9). */
 extern np_hub_status_t np_mod_pbm_hal_socket_selftest_pd1(uint16_t  socket_id,
                                                           uint8_t   wl_idx,
                                                           uint16_t *counts_out);
 
 /* ── PBM intranasal (np_mod_intranasal.c) ───────────────────────────────── */
+/* The HAL's `side` is one nostril, never both: not the command's np_mod_intranasal_params_t.side, which numbers
+ * bilateral, left and right differently (NP_INS_SIDE_*; NP-CONV-001 §6.1). */
+#define NP_INS_HAL_LEFT   0U
+#define NP_INS_HAL_RIGHT  1U
 extern bool            np_mod_ins_hal_auth_check(void);
 extern bool            np_mod_ins_hal_pd_contact(void);
 extern np_hub_status_t np_mod_ins_hal_pwm_set(uint8_t side,
@@ -303,20 +325,27 @@ extern void     np_mod_eeg_hal_self_calibrate(void);
  * any caller in-tree, so unlike its six siblings it does not appear as an
  * unresolved symbol at link; it is part of the contract regardless.
  *
- * `polarity` is np_mod_tdcs_params_t.polarity passed through unchanged
- * (np_hub_types.h): 0 = anode at pair-A, 1 = cathode at pair-A.  NOT defined
- * here, and open (OI-SIMFW-15): the sign np_mod_stim_hal_read_current carries
- * for DC, and what np_mod_stim_hal_read_charge totals. */
-extern np_hub_status_t np_mod_stim_hal_dac_set(uint8_t pair, uint8_t waveform,
+ * Every seam names the command's two pad sites, each a code of the hardware
+ * profile's TES_SITES for the helmet's hardware version (np_hw_profiles.h
+ * NP_HW_V<N>_TES_SITE_*), exactly as the command carries them (REQ-FWHUB-133,
+ * REQ-FWHUB-134).  For DC the first is the anode and the second the cathode,
+ * so there is no polarity argument: the direction of the current is the order
+ * the protocol wrote.  The hub has refused a code past the end of the list and
+ * two codes that are one site before any seam is called (REQ-FWHUB-135,
+ * REQ-FWHUB-136); routing a site to a pad lead is the HAL's (OI-MMSOCK-11:
+ * where the T1 pads connect is not specified).  NOT defined here, and open
+ * (OI-SIMFW-15): the sign np_mod_stim_hal_read_current carries for DC, and
+ * what np_mod_stim_hal_read_charge totals. */
+extern np_hub_status_t np_mod_stim_hal_dac_set(uint8_t site_a, uint8_t site_b, uint8_t waveform,
                                                uint16_t freq_mhz, uint16_t amp_ua);
-extern np_hub_status_t np_mod_stim_hal_dac_stop(uint8_t pair);
-extern np_hub_status_t np_mod_stim_hal_dc_set(uint8_t pair, uint16_t current_ua,
-                                              uint8_t polarity);
-extern np_hub_status_t np_mod_stim_hal_dc_ramp(uint8_t pair, uint16_t target_ua,
-                                               uint8_t polarity, uint16_t ramp_s);
-extern float    np_mod_stim_hal_read_impedance(uint8_t pair);
-extern float    np_mod_stim_hal_read_current(uint8_t pair);
-extern uint32_t np_mod_stim_hal_read_charge(uint8_t pair);
+extern np_hub_status_t np_mod_stim_hal_dac_stop(uint8_t site_a, uint8_t site_b);
+extern np_hub_status_t np_mod_stim_hal_dc_set(uint8_t anode_site, uint8_t cathode_site,
+                                              uint16_t current_ua);
+extern np_hub_status_t np_mod_stim_hal_dc_ramp(uint8_t anode_site, uint8_t cathode_site,
+                                               uint16_t target_ua, uint16_t ramp_s);
+extern float    np_mod_stim_hal_read_impedance(uint8_t site_a, uint8_t site_b);
+extern float    np_mod_stim_hal_read_current(uint8_t site_a, uint8_t site_b);
+extern uint32_t np_mod_stim_hal_read_charge(uint8_t site_a, uint8_t site_b);
 
 /* ── Auricular VNS + PPG/HRV (np_mod_vns.c) ─────────────────────────────── */
 extern float           np_mod_vns_hal_impedance_check(void);
@@ -359,31 +388,31 @@ extern float np_mod_audio_hal_mesh_impedance(void);
  * frequency, or whose EMDR alternation counted across the field, is in the photic zone (REQ-FWHUB-65), but it sees only
  * those two numbers.  A device HAL that made light flicker any other way would drive the zone with no detector armed, so
  * every implementation of these calls is bound by the following:
- *   (a) A duty is realised as LED current, or as switching at NP_VISUAL_HAL_MIN_SWITCH_HZ or more, synchronised to the
- *       drive so that every drive period, and every EMDR flash, carries the same light.  It is never realised as switching
- *       below that rate.  The rate is IEEE 1789-2015's no-observable-effect boundary for full-depth modulation
- *       (modulation % <= 0.0333 x f, so 100 % at about 3,000 Hz), chosen over its low-risk boundary of 1,250 Hz (0.08 x f)
- *       because the goggles put the source at the eye of a wearer no photoparoxysmal detector watches (OI-FWHUB-29; the
- *       principal, 2026-12-08).  Both lines are read from secondary sources; OI-FWHUB-47 checks them against the standard.  The zone's upper edge is a seizure-risk edge, not a
- *       comfort limit, so switching just above it is not enough.  The synchronisation is what stops a beat between the
- *       switching and the drive, which could fall in the zone, from making the light of successive periods differ.
+ *   (a) A duty is realised as LED current, never as switching (the principal, 2026-12-09, OI-FWHUB-47).  Within a drive
+ *       period and an EMDR flash the light is steady at the level the duty sets; the only modulation is the drive's own
+ *       freq_hz and cadence, which the hub has judged.  Switching at any rate was ruled out, not just switching in the
+ *       zone: the phantom array (flicker made visible by eye movements) was seen with full-depth PWM at every rate tested
+ *       up to 11 kHz, with group-mean thresholds of 4 to 10 kHz (Kang et al. 2023, Sci Rep 13:11576; Brown et al. 2019,
+ *       Light Res Technol 52:371), and the observers who saw it reported more visual discomfort.  With the source most
+ *       like a goggle LED (a 1 arc-minute LED at 10,000 cd/m2 against a dark surround), individual observers saw it up to
+ *       12.4 kHz, and Brown et al. predict it visible up to about 18 kHz for a 58-degree saccade.  The 1,250 Hz and then
+ *       3,000 Hz switching floor this replaces (IEEE 1789-2015's lines) guarded the seizure hazard but not that one.
  *   (b) An EMDR flash lights the drive's zones, wavelength and duty, as np_mod_visual_hal_emdr_set() receives them; each
  *       lens flashes the zones of the mask that are its own.  Which bits are whose is not stated yet (OI-FWHUB-35).
  *   (c) cadence_dhz is one full left-right cycle per period: each lens flashes once a cycle, the field twice.
  *   (d) np_mod_visual_hal_mpe_check() judges the drive it is given, the whole of what the calls that follow will emit.
- * No mode receives both calls: mode 3 (combined photic and EMDR), whose light was never defined, is refused before any
+ * No mode receives both calls: the combined photic and EMDR mode, whose light was never defined, is refused before any
  * HAL call (REQ-FWHUB-78 (m); the principal, 2026-12-08, OI-FWHUB-46). */
-#define NP_VISUAL_HAL_MIN_SWITCH_HZ 3000U
 
 /* The whole drive one np_mod_visual_control() call commands, exactly as the calls that follow pass it on: the MPE check
  * judges this, and nothing else is emitted (REQ-FWHUB-105 (d)). */
 typedef struct {
-    uint8_t  mode;             /* 0 photic, 1 EMDR, 2 retinal PBM; nothing else reaches the HAL */
+    uint8_t  mode;             /* NP_VISUAL_MODE_PHOTIC, _EMDR or _RETINAL_PBM; nothing else reaches the HAL */
     uint16_t zone_mask;        /* the descriptor's twelve bits, unchanged (REQ-FWHUB-78 (l)) */
     uint8_t  wl_sel;           /* 0 = 660 nm, 1 = 808 nm, 2 = both; retinal PBM is always 1 */
-    uint8_t  freq_hz;          /* the photic drive; 0 = no photic switching (modes 1 and 2) */
+    uint8_t  freq_hz;          /* the photic drive; 0 = no photic switching (EMDR and retinal PBM) */
     uint8_t  duty_pct;         /* realised as (a) above */
-    uint8_t  emdr_cadence_dhz; /* 0 = no alternation (modes 0 and 2) */
+    uint8_t  emdr_cadence_dhz; /* 0 = no alternation (photic driving and retinal PBM) */
     uint8_t  irlt_enable;      /* 1 adds 808 nm CW at 10 % on the mask; always 0 while IRLT is compiled out (REQ-FWHUB-22) */
 } np_mod_visual_drive_t;
 

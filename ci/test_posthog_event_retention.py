@@ -5,14 +5,16 @@ The fake keeps one table's DDL and answers the two queries the script makes. The
 differs must exit 1 and be named, a table that silently keeps its old TTL must fail the read-back, anything unreadable must count
 as not met (exit 2), and a value above the telemetry policy's 30 days must say so. The same holds for PostHog's query archive
 (REQ-SW03-34 (f)), whose row TTL must also follow np-privacy.xml's query_log TTL, and whose text columns' own TTLs must never be
-read as the row TTL.
+read as the row TTL. Since 2026-12-15 (OI-PRIV-56, REQ-SW03-34 (h)) also the tables a live stack showed the app's events to
+reach: the TTL is set on those with none or a longer one, and those whose own TTL is shorter are only read, never changed, and
+must stay at or under the retention (PostHog writes their TTLs in weeks as well as days).
 
 Run: python3 ci/test_posthog_event_retention.py [--self-test]
 
 CI-Kind: gate
 CI-Self-Test: python3 ci/test_posthog_event_retention.py --self-test
 CI-Scans: the event-retention script's behaviour against a fake ClickHouse (a differing, ignored, unreadable or out-of-range retention must not read as met), for the events table and PostHog's query archive, and that the archive's default follows np-privacy.xml's query_log TTL
-CI-Scan-Paths: infra/posthog/apply_event_retention.py infra/posthog/clickhouse/np-privacy.xml
+CI-Scan-Paths: infra/posthog/apply_event_retention.py infra/posthog/clickhouse/np-privacy.xml infra/posthog/clickhouse/np-retention-user.xml
 CI-Self-Test-Reads-Tree: the mutants are made by patching the real apply_event_retention.py module that the suite imports from infra/posthog
 """
 # @verifies-file REQ-SW03-34
@@ -34,6 +36,43 @@ aer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(aer)
 
 TABLE = "posthog.sharded_events"
+# The tables a live stack at the pinned commit showed the app's events to reach, or to reach on a warning, a failure or a
+# duplicate (2026-12-15, OI-PRIV-56; NP-ANALYTICS-001 §7.6). Written out here, not read from the script, so a script that drops
+# one fails. The bounded tables' TTLs are PostHog's own, as the live stack printed them.
+SET_TABLES = ("posthog.sharded_events", "posthog.sharded_events_json", "posthog.sharded_tophog", "posthog.ingestion_warnings_v2")
+POSTHOG_TTLS = {
+    "posthog.sharded_events_recent": "toDate(inserted_at) + toIntervalDay(9)",
+    "posthog.sharded_events_json_recent": "toDate(inserted_at) + toIntervalDay(9)",
+    "posthog.events_dead_letter_queue": "toDate(_timestamp) + toIntervalWeek(4)",
+    "posthog.duplicate_events": "inserted_at + toIntervalDay(7)",
+}
+
+
+class FakeBounded:
+    """The bounded tables alone, each with the TTL in `ttls` (None: no TTL; absent: not in system.tables). Every ALTER is kept."""
+
+    def __init__(self, ttls=None):
+        self.ttls = dict(POSTHOG_TTLS if ttls is None else ttls)
+        self.alters = []
+
+    def __call__(self, request, timeout=None):
+        args = urllib.parse.parse_qs(urllib.parse.urlparse(request.full_url).query)
+        query = args["query"][0]
+        if query.startswith("ALTER"):
+            self.alters.append(query)
+            return Response()
+        table = f"{args['param_db'][0]}.{args['param_t'][0]}"
+        if table not in self.ttls:
+            return Response("")
+        ttl = f"\nTTL {self.ttls[table]}" if self.ttls[table] else ""
+        return Response(f"CREATE TABLE {table} (`uuid` UUID, `x` String TTL toDate(_timestamp) + toIntervalDay(400))\n"
+                        f"ENGINE = ReplicatedReplacingMergeTree\nORDER BY uuid{ttl}\nSETTINGS index_granularity = 512")
+
+
+def run_bounded(fake, days=30, apply=False, tables=tuple(POSTHOG_TTLS)):
+    err = io.StringIO()
+    with unittest.mock.patch("sys.stdout", io.StringIO()):
+        return aer.run_bounded(store(fake), list(tables), days, apply, err=err), err.getvalue()
 
 
 class Response:
@@ -278,6 +317,56 @@ class Retention(unittest.TestCase):
         code, _ = main_with({"RETENTION_CLICKHOUSE_PASSWORD": "secret", "ARCHIVE_RETENTION_DAYS": "45"}, FakeClickHouse(30))
         self.assertEqual(code, 2)
 
+    # ── the tables (OI-PRIV-56) ───────────────────────────────────────────────────────────────────────────────────────
+
+    # @verifies REQ-SW03-34#h
+    def test_the_ttl_is_set_on_every_table_the_live_stack_showed_without_a_shorter_one(self):
+        self.assertEqual(aer.DEFAULT_TABLES, SET_TABLES)
+        self.assertEqual(aer.BOUNDED_TABLES, tuple(POSTHOG_TTLS))
+        grants = {q.text.strip() for q in ET.parse(ROOT / "infra/posthog/clickhouse/np-retention-user.xml").getroot().iter("query")}
+        for table in SET_TABLES:
+            self.assertIn(f"GRANT ALTER MODIFY TTL ON {table}", grants)
+        for table in POSTHOG_TTLS:
+            self.assertIn(f"GRANT SHOW TABLES ON {table}", grants)
+            self.assertNotIn(f"GRANT ALTER MODIFY TTL ON {table}", grants, "a bounded table is never changed")
+
+    # @verifies REQ-SW03-34#h
+    def test_posthogs_own_shorter_ttls_are_met_weeks_included_and_apply_changes_none(self):
+        fake = FakeBounded()
+        self.assertEqual(run_bounded(fake, apply=True), (0, ""))
+        self.assertEqual(fake.alters, [])
+        self.assertEqual(aer.current_days(store(fake), "posthog.events_dead_letter_queue", aer.BOUND_TTL_IN_DDL), 28)
+        self.assertEqual(aer.current_days(store(fake), "posthog.duplicate_events", aer.BOUND_TTL_IN_DDL), 7)
+
+    # @verifies REQ-SW03-34#h
+    def test_a_bounded_table_with_no_ttl_or_a_longer_one_is_named(self):
+        for ttl, said in ((None, "none"), ("toDate(_timestamp) + toIntervalWeek(5)", "35 days"),
+                          ("toDate(inserted_at) + toIntervalDay(31)", "31 days")):
+            ttls = dict(POSTHOG_TTLS, **{"posthog.events_dead_letter_queue": ttl})
+            code, err = run_bounded(FakeBounded(ttls))
+            self.assertEqual(code, 1, ttl)
+            self.assertIn(f"posthog.events_dead_letter_queue: PostHog's TTL is {said}, required at most 30 days", err)
+        self.assertEqual(run_bounded(FakeBounded(), days=7)[0], 1, "9 days and 4 weeks exceed a 7-day retention")
+
+    # @verifies REQ-SW03-34#h
+    def test_a_bounded_table_that_is_missing_is_never_met(self):
+        ttls = {k: v for k, v in POSTHOG_TTLS.items() if k != "posthog.duplicate_events"}
+        with self.assertRaises(aer.RetentionError):
+            run_bounded(FakeBounded(ttls))
+
+    # @verifies REQ-SW03-34#h
+    def test_every_run_checks_the_bounded_tables_too(self):
+        class Both(FakeClickHouse):
+            def __call__(self, request, timeout=None):
+                args = urllib.parse.parse_qs(urllib.parse.urlparse(request.full_url).query)
+                t = args.get("param_t", [""])[0]
+                if not args["query"][0].startswith("ALTER") and f"posthog.{t}" in POSTHOG_TTLS:
+                    return FakeBounded(dict(POSTHOG_TTLS, **{"posthog.duplicate_events": None}))(request, timeout)
+                return super().__call__(request, timeout)
+
+        code, _ = main_with({"RETENTION_CLICKHOUSE_PASSWORD": "secret"}, Both(30))
+        self.assertEqual(code, 1, "the set tables at 30 days must not hide a bounded table with no TTL")
+
     def test_a_password_is_required_and_a_clear_text_remote_url_is_refused(self):
         self.assertEqual(aer.main(["--url", "http://localhost:8123", "--check"]), 2)
         with self.assertRaises(aer.RetentionError):
@@ -297,6 +386,8 @@ def self_test() -> int:
     Mutant 4: the refusal of PostHog's application user is dropped (OI-PRIV-47: the script would read as PostHog in any log).
     Mutant 5: the archive check always passes. Mutant 6: the row TTL is searched for in the whole DDL, column TTLs included.
     Mutant 7: the archive's default drifts from the query log's TTL.
+    Mutant 8: the TTL is set on the events table alone (OI-PRIV-56). Mutant 9: the bounded check always passes.
+    Mutant 10: a TTL in weeks is not read. Mutant 11: --apply sets the TTL on the bounded tables too.
     """
     problems = []
     if run_suite() != 0:
@@ -365,6 +456,32 @@ def self_test() -> int:
             problems.append("mutant 7 (the archive default drifts from query_log's TTL) was not caught")
     finally:
         aer.ARCHIVE_DEFAULT_DAYS = real_default
+    for label, name, value in (
+            ("mutant 8 (the events table alone)", "DEFAULT_TABLES", ("posthog.sharded_events",)),
+            ("mutant 9 (the bounded check always passes)", "run_bounded", lambda *a, **k: 0),
+            ("mutant 10 (weeks not read)", "BOUND_TTL_IN_DDL",
+             re.compile(r"\bTTL\s+(?:toDate(?:Time)?\()?\s*\w+\s*\)?\s*\+\s*toInterval(Day)\((\d+)\)"))):
+        real = getattr(aer, name)
+        try:
+            setattr(aer, name, value)
+            if run_suite() == 0:
+                problems.append(f"{label} was not caught")
+        finally:
+            setattr(aer, name, real)
+    real_bounded = aer.run_bounded
+
+    def changes_bounded(store, tables, days, apply, err=None):
+        if apply:
+            for t in tables:
+                store.query(f"ALTER TABLE {t} MODIFY TTL {aer.ttl_expression(days)}")
+        return real_bounded(store, tables, days, apply, err)
+
+    try:
+        aer.run_bounded = changes_bounded
+        if run_suite() == 0:
+            problems.append("mutant 11 (--apply changes a bounded table) was not caught")
+    finally:
+        aer.run_bounded = real_bounded
     for p in problems:
         print("FAIL self-test: " + p, file=sys.stderr)
     print("SELF-TEST " + ("FAIL" if problems else "PASS — the suite goes red on each broken script"))

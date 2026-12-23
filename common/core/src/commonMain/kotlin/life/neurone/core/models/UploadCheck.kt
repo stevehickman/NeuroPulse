@@ -160,6 +160,30 @@ enum class HelmetRefusalCause(val rule: String) {
     /** The helmet's software holds no socket layout for this helmet's hardware version (`NP_HUB_ERR_NO_LAYOUT`, reason 29). */
     NO_LAYOUT("no_layout"),
 
+    /**
+     * The helmet could not draw the random ID that names a session's record, so it refuses this protocol and every later one
+     * until it restarts (`NP_HUB_ERR_NO_SESSION_ID`, reason 53; `REQ-FWHUB-124`). Restarting the helmet is what helps.
+     */
+    NO_SESSION_ID("no_session_id"),
+
+    /**
+     * The helmet could start only a version of its software older than one it has confirmed, so it runs no session until its
+     * software is updated (`NP_HUB_ERR_IMAGE_BELOW_FLOOR`, reason 58; `REQ-SW02-24` (g)). Updating the helmet is what helps.
+     */
+    IMAGE_BELOW_FLOOR("image_below_floor"),
+
+    /**
+     * The helmet is running an update whose start-up trial failed, because no other version of its software would start, and
+     * runs no session on it (`NP_HUB_ERR_IMAGE_TRIAL_FAILED`, reason 59; `REQ-SW02-24` (h)). Updating the helmet is what helps.
+     */
+    IMAGE_TRIAL_FAILED("image_trial_failed"),
+
+    /**
+     * A tDCS command carries a pad area other than this helmet's hardware profile's, so the app and the helmet's software hold
+     * different copies of the profile (`NP_HUB_ERR_HW_PROFILE_MISMATCH`, reason 51; `REQ-FWHUB-106`). Updating both fixes it.
+     */
+    HW_PROFILE_MISMATCH("hw_profile_mismatch"),
+
     /** The protocol drives the goggles photically at 1 to 65 Hz, which the helmet refuses until its Oz detector exists (`NP_HUB_ERR_PHOTIC_ZONE`, reason 30). */
     PHOTIC_ZONE("photic_zone"),
 
