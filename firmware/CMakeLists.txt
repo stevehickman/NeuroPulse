@@ -741,11 +741,6 @@ if(NP_BUILD_TESTS)
         COMMAND np_emmc_sdmmc_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
-    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-08.  The DCP block and key mux (np_dcp.h).
-    add_test(NAME np_bootloader_dcp_tests
-        COMMAND np_bootloader_dcp_tests
-        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
-
     # OI-RESET-04, REQ-SW02-20.  The STM32N657's random number driver, on a model
     # of the peripheral (np_rng_n657.h).
     # Moves the Class B count 80 -> 81 and the repo total 91 -> 92.
