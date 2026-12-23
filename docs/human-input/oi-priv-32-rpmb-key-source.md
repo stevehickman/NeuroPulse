@@ -1,6 +1,6 @@
 # Decision brief: OI-PRIV-32 (NP-PRIV-ANALYSIS-004): where each helmet's eMMC RPMB key comes from, who may program a blank RPMB, and whether the key code is C or Rust
 
-**Status:** ANSWERED 2026-12-20 by [the principal](../GLOSSARY.md#the-principal) (§8): **Q1 A** (derived on the device from a fused secret), **Q2 (b)** now and **(a)** once a field service network exists, **Q3** follows `OI-SW02-01` (answered B: `no_std` [Rust](../GLOSSARY.md#rust)), and the floor is read and raised by the bootloader alone (§2.3). **The three reference-manual points of Q1 are not confirmed (2026-12-21, §9):** the manual is behind [NXP](../GLOSSARY.md#nxp)'s sign-in, and SW_GP2 was found to be a [BEE](../GLOSSARY.md#bee) key source; the key source stays the failing stub. **Re-based 2026-12-22 (§10):** NXP would not release IMXRT1060SRM, so the principal replaced the [main processor](../GLOSSARY.md#main-processor) with the STMicroelectronics [STM32N657](../GLOSSARY.md#stm32n657), and option A now derives the key from the STM32N657's derived hardware unique key (DHUK) with a hide-protection-level (HDPL) increment, from ST's public RM0486. §2.2, §8 and §9 are kept as history of the RT1062 basis. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-20 by [the principal](../GLOSSARY.md#the-principal) (§8): **Q1 A** (derived on the device from a fused secret), **Q2 (b)** now and **(a)** once a field service network exists, **Q3** follows `OI-SW02-01` (answered B: `no_std` [Rust](../GLOSSARY.md#rust)), and the floor is read and raised by the bootloader alone (§2.3). **The three reference-manual points of Q1 are not confirmed (2026-12-21, §9):** the manual is behind [NXP](../GLOSSARY.md#nxp)'s sign-in, and SW_GP2 was found to be a [BEE](../GLOSSARY.md#bee) key source; the key source stays the failing stub. **Re-based 2026-12-22 (§10):** NXP would not release IMXRT1060SRM, so the principal replaced the [main processor](../GLOSSARY.md#main-processor) with the STMicroelectronics [STM32N657](../GLOSSARY.md#stm32n657), and option A now derives the key from the STM32N657's derived hardware unique key (DHUK) with a hide-protection-level (HDPL) increment, from ST's public RM0486. §2.2, §8 and §9 are kept as history of the RT1062 basis. **Key source for the STM32N657 written and host-tested 2026-12-22, in no image yet (§11).** Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#960](https://github.com/stevehickman/NeuroPulse/issues/960)
 
@@ -191,8 +191,8 @@ the repository;** the sentences below are quoted from them, with section and pag
 page numbers were checked against the PDFs on 2026-12-22, by the session that recorded the evidence.
 
 **Q2, Q3 and §2.3 are unchanged.** Q1 stays option A (a key derived on the device that neither the factory nor NeurOne
-holds); only the hardware under it changes. **Nothing is built:** `np_rpmb_key_get()` stays the failing stub, and the
-firmware is not yet ported (`OI-FWHUB-55`).
+holds); only the hardware under it changes. The firmware is not yet ported (`OI-FWHUB-55`);
+what is built of the key source is §11.
 
 ### 10.1 What the public i.MX RT1060 Reference Manual showed (history; IMXRT1060RM Rev. 4, 01/2026, checked 2026-12-22)
 
@@ -214,7 +214,7 @@ The public manual was read on 2026-12-22, after §9 was written.
 | **`HKLOCK`, a possible second lock** | §4.5.10, p. 219: *"Once set, this bit is cleared only by BSEC cold or warm reset."* §4.3.3, p. 203 calls `bsec_rst` the *"warm system reset"*, asserted *"by other sources of system reset"*; §14.5.7, p. 419: *"a main reset (bsec_rstn) asserted when an app_rstn is asserted"*, *"a hot reset (bsec_hrstn) asserted when fuse_ok is low"*. Read together, a watchdog, software or lockup reset is a BSEC warm reset and clears `HKLOCK` too. The bootloader must find it clear before deriving; whether to set it after deriving is left to the key-source design. |
 | **The peripherals exist** | ST's public headers: `stm32n657xx.h` (`cmsis-device-n6`) has a [USB](../GLOSSARY.md#usb) [OTG](../GLOSSARY.md#otg) HS with `USBPHYC`, SDMMC1/SDMMC2, FMC and `SAES_CR_KEYSEL`; the N6 [HAL](../GLOSSARY.md#hal) (`stm32n6xx_hal_cryp.h`) defines `CRYP_KEYSEL_HW` = *"derived hardware unique key (DHUK 256-bit)"*. |
 
-**How option A works on the STM32N657 (design intent, not built).** At every boot the bootloader runs SAES with
+**How option A works on the STM32N657 (design intent; built form in §11).** At every boot the bootloader runs SAES with
 `KEYSEL` = DHUK, in a fixed context, over a fixed label and the eMMC CID (PRV and CRC masked), to derive the RPMB key; it
 then increments the HDPL so the application cannot derive the same DHUK, and wipes the key buffer before the jump. No
 fuse is burned for the key: the RHUK is ST's, generated on the part, so §8's factory TRNG burn and `SW_GP2` locks go.
@@ -255,3 +255,63 @@ product's life.
 **Superseded RT1062 work** (`OI-PRIV-117`): the DCP driver `firmware/bootloader/include/np_dcp.h` and the DCP code of PR
 #1509 (`REQ-RPMBK-08`), and the [CAAM](../GLOSSARY.md#caam) naming of `OI-PRIV-107`, are RT1062-specific and are replaced, not ported, when the
 key source is built on SAES.
+
+## 11. The key source written for the STM32N657 (2026-12-22; host-tested, in no image)
+
+**What exists.** `firmware/bootloader/src/np_rpmb_key_n6.c`, a module of its own, with its host tests and a compile check for the
+Cortex-M55. Its requirements are `REQ-RPMBK-09` to `-11` (`NP-REG-UPG-001` §7.10). **What does not change:** the bootloader is built for
+the STM32N657 (#1547) but still links the failing stub, so the device still refuses every OTA and DFU image. The next part of its port links
+the module instead and removes the RT1062's DCP driver, which no image builds now (`OI-FWHUB-55`, `OI-PRIV-117`). RM0486 statements below are §10's, or were supplied the same way and carry their page.
+
+### 11.1 Derive, or unwrap a stored key: derive
+
+The manual offers two ways to use the DHUK: encrypt a fixed input with it (§48.4.17), or keep a key wrapped under it
+(wrapped-key mode, §48.4.14, p. 2330). **The key source derives.** The RPMB key is `REQ-RPMBK-07`'s construction, unchanged,
+with SAES under the DHUK as its AES-128. The reasons:
+
+- **The key has to reach RAM.** The RPMB MAC is HMAC-SHA256 in software (`OI-SW02-01`), so a key that wrapped-key mode leaves inside SAES
+  cannot be used for it.
+- **Nothing is stored.** A wrapped key needs a home that a factory reset does not erase, and Config is erased (§3, option C).
+- **The construction and its test vectors stay as they are.** Its strength stays 128 bits, as §3 option A gave.
+
+### 11.2 The order in the bootloader
+
+1. Read BSEC. Refuse unless the part is closed, `HVALID` is set, `HKLOCK` is clear, the level is the expected one, the next-level increment is 0
+   (`BSEC_NEXTHDPLCR`, §4.3.10, p. 211) and the epoch selection is 0 (`BSEC_EPOCHSELCR`, §4.3.8, p. 210). The last two also feed the DHUK. Epoch 0 is
+   the one the boot ROM always sets; it sets the other only when a fuse asks for it (Table 18, p. 240).
+2. Read the eMMC's CID, reset SAES (the boot ROM may have used it), load the DHUK and derive, checking the key-error flag after the load and after every block.
+3. Reset SAES, read BSEC again and refuse if anything changed. The caller uses the key and wipes it.
+4. After the last use: wipe every copy, raise the level with `np_rpmb_key_n6_seal()`, which reads it back, and hand over only if it succeeded.
+   The port adds this call (`REQ-RPMBK-09` (e)). RM0486 says system reset erases AXISRAM1 and 2 (Tables 33 and 34, p. 291); the wipe is still
+   explicit, because the application runs without a reset in between.
+
+**The seal does not set `HKLOCK` as well** (§10.2 leaves that to this design). Nothing quoted in §10.2 ties `HKLOCK` to a level, so it is taken to shut
+the hardware key off for everything until the next reset, and the application may need a key of its own under its own level's DHUK (`OI-PRIV-107`). The
+level already keeps the RPMB key from it.
+
+### 11.3 No development key path, and a key that no longer matches
+
+- **A board without a DHUK is refused (`OI-SEC-04`).** Parts are delivered closed (§10.3 item 2), so a board normally has its DHUK, and the
+  host tests run the logic without one. A board that was reopened, or started in development boot, installs no image. A second key path would be a software-readable key that has to be
+  kept out of every production unit, for little gain. `OI-SEC-04` still decides whether one is ever added.
+- **A key that no longer matches (`OI-SEC-05`).** After a tamper or an Epoch fuse, the eMMC's answers no longer verify. The bootloader refuses every
+  image and never sends a key-programming request (`REQ-RPMBK-11`). Recovery is the station's (Q2 (b)), with a new eMMC.
+
+### 11.4 What the code cannot do about an unlocked part
+
+§10.3 item 5 is a condition of this design: the key is secret only on a locked part. The key source's own check does not cover it. It checks that the part is
+BSEC-closed, which a CLOSED_UNLOCKED part passes, and it does not refuse one, because bench work needs it. The seal does not help either:
+on such a part someone else's bootloader runs instead of ours, at the same level.
+
+### 11.5 Bench checks, before release
+
+- The level at the bootloader's entry (`OI-SEC-06`). The code expects 1 (`UC-431`) and refuses at any other.
+- That the DHUK works at a 128-bit key size: §48.4.17 lists the key size in its context, while ST's HAL comment calls the DHUK "256-bit".
+- That the same key returns after a power-on, watchdog and software reset, and a different one after the seal.
+- What `HVALID` and `HKLOCK` read after a tamper, and in development boot. While a confirmed tamper is active the boot ROM *"ends in an infinite loop"* (UM3234, p. 9),
+  so the bootloader does not run at all then.
+- **On a sacrificial part: is the DHUK the same before and after the CLOSED_LOCKED_PROVD fuses are blown?** The manuals do not say. `NP-REG-UPG-001` §7.10
+  keys the RPMB before the locks, so if the DHUK changes there, every unit keyed that way refuses every image for life. **This blocks the station procedure until measured.**
+
+**Found for the port:** linking the module and the Rust derivation into the RT1062 bootloader put its image over the linker script's 48 KiB limit (CI,
+2026-12-22), so the ported bootloader needs room for them. The STM32N657 linker script (#1547) has since replaced that limit.

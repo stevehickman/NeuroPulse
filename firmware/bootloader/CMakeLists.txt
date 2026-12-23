@@ -64,13 +64,13 @@ set(BOOTLOADER_SOURCES
     src/np_rollback.c   # anti-rollback floor check (REQ-SW02-15, OI-PRIV-32)
     src/np_rpmb.c       # eMMC RPMB frame protocol (REQ-SW02-16, OI-PRIV-32)
     src/np_rollback_store_rpmb.c  # the floor in the RPMB (REQ-SW02-15, -16)
+    ../platform/src/np_trng_n657.c  # the random number driver (REQ-SW02-20)
     src/np_entropy_trng.c         # the RPMB nonce from it (OI-SW02-03)
     # Stand-ins that refuse, one for each driver not written for this part
     # (NP-SW-CI-001 §4.18.4).  The i.MX RT1062 sources they replace (np_emmc.c,
-    # np_trng.c, np_dfu.c, with np_flexram.c and np_dcp.c) are
+    # np_dfu.c, with np_flexram.c and np_dcp.c) are
     # in no image, and are kept for their host tests until the port removes them.
     ../platform/src/np_emmc_unbuilt.c
-    ../platform/src/np_trng_unbuilt.c
     src/np_dfu_unbuilt.c
     src/np_rpmb_key_unbuilt.c     # RPMB key source: decided (option A), not built (REQ-RPMBK-01, docs/human-input/oi-priv-32-rpmb-key-source.md)
     # The RPMB MAC (np_rpmb_hmac_sha256) is not a C source: it is no_std Rust
@@ -232,6 +232,19 @@ add_custom_command(TARGET np_bootloader POST_BUILD
     COMMENT "Generating np_bootloader.bin and np_bootloader.hex"
 )
 
+# ── The STM32N657's RPMB key source: compile check ─────────────────────────
+# OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-09.  This image is the STM32N657's
+# but does not link np_rpmb_key_n6.c yet: it keeps np_rpmb_key_unbuilt.c, whose
+# key is always refused, until the register binding and the seal at the hand-over
+# are written (OI-FWHUB-55).  An OBJECT library, so the cross build compiles the
+# source for its own core and nothing links it.  That change moves the source
+# into BOOTLOADER_SOURCES and deletes this.
+add_library(np_rpmb_key_n6_check OBJECT src/np_rpmb_key_n6.c)
+target_include_directories(np_rpmb_key_n6_check PRIVATE include)
+target_compile_options(np_rpmb_key_n6_check PRIVATE
+    ${NP_MAIN_CPU_FLAGS}
+    -std=c11 -Wall -Wextra -Werror -O2 -ffreestanding -fno-builtin)
+
 endif() # CMAKE_CROSSCOMPILING
 
 # ── Host test build (NOT cross-compiled) ───────────────────────────────────
@@ -332,11 +345,12 @@ if(NP_BUILD_TESTS)
     target_include_directories(np_bootloader_dcp_tests PRIVATE include)
     target_compile_options(np_bootloader_dcp_tests PRIVATE -std=c11 -Wall -Wextra -Werror -O0 -g)
 
-    # OI-RESET-04: the TRNG configuration, read and SP 800-90B health tests, pure (np_trng.h).
+    # OI-RESET-04, REQ-SW02-20: the random number driver on a model of the
+    # STM32N657's generator (platform/include/np_rng_n657.h).
     add_executable(np_bootloader_trng_tests tests/np_bootloader_trng_tests.c)
-    target_include_directories(np_bootloader_trng_tests PRIVATE include)
+    target_include_directories(np_bootloader_trng_tests PRIVATE include
+        ${CMAKE_CURRENT_SOURCE_DIR}/../platform/include)
     target_compile_options(np_bootloader_trng_tests PRIVATE -std=c11 -Wall -Wextra -Werror -O0 -g)
-    target_link_libraries(np_bootloader_trng_tests PRIVATE m)
 
     # OI-SWCI-15 adds np_signature.c (which the post-copy gate calls) and
     # Monocypher, which is both np_signature.c's verifier and the test's signer.
@@ -508,5 +522,22 @@ if(NP_BUILD_TESTS)
         ${NP_BL_HOST_RUST_LIB} ${CMAKE_DL_LIBS})
     if(UNIX AND NOT APPLE)
         target_link_libraries(np_bootloader_rpmb_kdf_tests PRIVATE pthread m)
+    endif()
+
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-09, REQ-RPMBK-10: the STM32N657's
+    # RPMB key source.  The real np_rpmb_key_n6.c and the real Rust derivation
+    # against a fake BSEC and SAES.
+    add_executable(np_bootloader_rpmb_key_tests
+        tests/np_bootloader_rpmb_key_tests.c
+        src/np_rpmb_key_n6.c
+    )
+    add_dependencies(np_bootloader_rpmb_key_tests np_bootloader_npps_boot_host)
+    target_include_directories(np_bootloader_rpmb_key_tests PRIVATE include)
+    target_compile_options(np_bootloader_rpmb_key_tests PRIVATE
+        -std=c11 -Wall -Wextra -Werror -O0 -g)
+    target_link_libraries(np_bootloader_rpmb_key_tests PRIVATE
+        ${NP_BL_HOST_RUST_LIB} ${CMAKE_DL_LIBS})
+    if(UNIX AND NOT APPLE)
+        target_link_libraries(np_bootloader_rpmb_key_tests PRIVATE pthread m)
     endif()
 endif()
