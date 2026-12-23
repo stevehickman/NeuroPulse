@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 80
+**Revision:** 81
 
 **Date:** 2026-12-23
 
@@ -2138,7 +2138,7 @@ After a cold boot the boot ROM hands over at 400 MHz, or at 64 MHz if a fuse tur
 | Function | On the STM32N657 now |
 |---|---|
 | eMMC (`np_emmc_unbuilt.c`) | Every call returns `NP_ERR_EMMC_INIT`, so a factory reset fails and reports no erase |
-| Random numbers (`np_trng_unbuilt.c`) | Every call returns `NP_ERR_TRNG` and clears the buffer, so no key, salt or token is made |
+| Random numbers | **Driver written** (`np_trng_n657.c`, `REQ-SW02-20`), and never run on the part. Until 2026-12-23 every call failed |
 | The factory reset's in-progress flag (`np_fr_hal_warm_reset_flags()`) | Driven since §4.19. Until then it trapped: it was written to `SNVS_LPGPR1` by address, and on this part that address belongs to something else |
 | The bootloader's hand-over block (`np_image_floor_handoff.c`) | Read again since §4.18, at its new address (`REQ-SW02-24` (g)) |
 
@@ -2232,8 +2232,8 @@ The hand-over (`np_main.c` `load_and_jump()`, `np_handover.c`) runs in this orde
 | The board's core supply (`OI-FWHUB-58`) | Halts first, and writes no supply setting (`np_boot_supply.c`) |
 | A store that survives a warm reset, for the OTA trial, the boot bank and the factory-reset flag | **Built, §4.19.** The bootloader halts before it reads a bank only if the store cannot be written. Without it the application would confirm, or overwrite, the wrong bank |
 | eMMC (`np_emmc_unbuilt.c`, shared with the application) | Every call fails, so no bank is readable |
-| Random numbers (`np_trng_unbuilt.c`, shared) | Every call fails and clears the buffer |
-| RPMB key | **Built, §4.21.** It still gives no key, because it needs the eMMC's CID and the random number generator. So the rollback floor is unreadable and every OTA and DFU image is refused |
+| Random numbers (`np_trng_n657.c`, shared) | **Driver written** (`REQ-SW02-20`), and never run on the part. A failure clears the buffer and refuses every later call |
+| RPMB key | **Built, §4.21.** It still gives no key, because it needs the eMMC's CID. So the rollback floor is unreadable and every OTA and DFU image is refused |
 | USB DFU (`np_dfu_unbuilt.c`, `OI-FWHUB-59`) | Refused, then halts. A helmet with two bad banks has no recovery path |
 
 A halted main processor sends no heartbeat, so the safety MCU keeps every stimulation enable line off (`CLAUDE.md` §4.2).
@@ -2290,7 +2290,7 @@ One driver serves both images (`firmware/bootloader/src/np_warm_store.c`, `REQ-S
 
 ### 4.21 The RPMB key, its seal, and the locked-part check ({date})
 
-> **Rev {NP-SW-CI-001 to} ({date}) — the bootloader derives the RPMB key on the STM32N657 and seals it before the application starts.** It gives no key yet, because the eMMC and random-number drivers under it are stand-ins that refuse.
+> **Rev {NP-SW-CI-001 to} ({date}) — the bootloader derives the RPMB key on the STM32N657 and seals it before the application starts.** It gives no key yet, because the eMMC driver under it is a stand-in that refuses.
 
 #### 4.21.1 The boot order
 
@@ -5368,3 +5368,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 78 | 2026-12-22 | NeurOne Firmware Engineering | **§4.17 added: the 600 MHz clock setup from the crystal, how it was checked and what is not known. §4.16.2: the bootloader sets the core supply. OI-SWCI-41 updated: the configuration step is written and has not run on the part.** |
 | 79 | 2026-12-23 | NeurOne Firmware Engineering | **§4.18 added: `np_bootloader` for the STM32N657. Its memory map and size limit, the start-up and hand-over order, three defects found in the old code, what fails closed until it is built, the changed checks and the bench checks. §4.16: which of the application's demands are met.** |
 | 80 | 2026-12-23 | NeurOne Firmware Engineering | **§4.19 added: the store for the two flags that survive a warm reset, why the backup registers, how it is opened, what a cleared store means, and the bench checks. §4.16.4 and §4.18.4: the store is built.** |
+| 81 | 2026-12-23 | NeurOne Firmware Engineering | **§4.16.4 and §4.18.4: the random number driver is written.** |

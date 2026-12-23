@@ -14,8 +14,8 @@
  * stale response, any result error, or a half-sector that is not exactly a
  * floor record. There is no floor-0 path, in any build.
  *
- * The key comes from np_rpmb_key_saes.c. Until the eMMC and random-number drivers
- * are linked it refuses, so the device refuses every image.
+ * The key comes from np_rpmb_key_saes.c. Until the eMMC driver is linked
+ * it refuses, so the device refuses every image.
  */
 #include "np_rollback_store.h"
 #include "np_rollback_rpmb.h"

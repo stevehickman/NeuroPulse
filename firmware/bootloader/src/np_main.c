@@ -5,8 +5,7 @@
  * Target: ST STM32N657 (NP-SW-CI-001 §4.18)
  *
  * NOT RUNNABLE YET, and it stops itself: the board's core supply is not
- * declared, and the warm-reset store, the eMMC, the
- * random numbers, the RPMB key and USB DFU have stand-ins that refuse
+ * declared, and the eMMC and USB DFU have stand-ins that refuse
  * (NP-SW-CI-001 §4.18.4).  np_boot_main() halts at the first.
  *
  * Boot sequence (B-1 through B-9 from spec):
