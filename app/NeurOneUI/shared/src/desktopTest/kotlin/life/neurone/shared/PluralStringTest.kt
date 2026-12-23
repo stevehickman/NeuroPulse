@@ -8,7 +8,7 @@ import life.neurone.shared.ui.pluralString
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** A count picks the singular or the plural text, from the same keys the SwiftUI app reads (`REQ-SW03-09`). */
+/** A count picks the singular or the plural text, from the same keys every platform reads (`REQ-SW03-09`). */
 @OptIn(ExperimentalTestApi::class)
 class PluralStringTest {
 

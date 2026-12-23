@@ -1,62 +1,11 @@
 {
-  "AGE_GATE_CONTINUE": {
-    "legal_review_required": true
-  },
   "AGE_GATE_DECLARATION": {
-    "legal_review_required": true
-  },
-  "AGE_GATE_SUBTITLE": {
-    "legal_review_required": true
-  },
-  "AGE_GATE_TITLE": {
     "legal_review_required": true
   },
   "AGE_GATE_UNDER_16": {
     "legal_review_required": true
   },
-  "AGE_GATE_WHY_BODY": {
-    "legal_review_required": true
-  },
-  "AGE_GATE_WHY_TITLE": {
-    "legal_review_required": true
-  },
-  "BIPA_CONTINUE_BUTTON": {
-    "legal_review_required": true
-  },
-  "BIPA_STEP1_BODY_1": {
-    "legal_review_required": true
-  },
-  "BIPA_STEP1_BODY_2": {
-    "legal_review_required": true
-  },
-  "BIPA_STEP1_CARD": {
-    "legal_review_required": true
-  },
-  "BIPA_STEP1_NAV_TITLE": {
-    "legal_review_required": true
-  },
-  "BIPA_STEP1_TITLE": {
-    "legal_review_required": true
-  },
-  "BIPA_STEP2_BODY": {
-    "legal_review_required": true
-  },
-  "BIPA_STEP2_BULLET_1": {
-    "legal_review_required": true
-  },
-  "BIPA_STEP2_BULLET_2": {
-    "legal_review_required": true
-  },
-  "BIPA_STEP2_BULLET_3": {
-    "legal_review_required": true
-  },
-  "BIPA_STEP2_NAV_TITLE": {
-    "legal_review_required": true
-  },
-  "BIPA_STEP2_TITLE": {
-    "legal_review_required": true
-  },
-  "BIPA_STEP3_BODY": {
+  "AGE_WITHDRAWING_THIS_RELEASE_STOPS_NEW_RECORDINGS": {
     "legal_review_required": true
   },
   "BIPA_STEP3_LIMITS_HEADING": {
@@ -68,43 +17,10 @@
   "BIPA_STEP3_LIMIT_2": {
     "legal_review_required": true
   },
-  "BIPA_STEP3_NAV_TITLE": {
-    "legal_review_required": true
-  },
-  "BIPA_STEP3_PURPOSE_1": {
-    "legal_review_required": true
-  },
-  "BIPA_STEP3_PURPOSE_2": {
-    "legal_review_required": true
-  },
-  "BIPA_STEP3_PURPOSE_3": {
-    "legal_review_required": true
-  },
-  "BIPA_STEP3_PURPOSE_HEADING": {
-    "legal_review_required": true
-  },
-  "BIPA_STEP3_TITLE": {
-    "legal_review_required": true
-  },
-  "BIPA_STEP4_AUTHORIZE_BUTTON": {
-    "legal_review_required": true
-  },
-  "BIPA_STEP4_CHECKBOX_LABEL": {
-    "legal_review_required": true
-  },
   "BIPA_STEP4_DECLINE_BUTTON": {
     "legal_review_required": true
   },
-  "BIPA_STEP4_INTRO": {
-    "legal_review_required": true
-  },
-  "BIPA_STEP4_NAV_TITLE": {
-    "legal_review_required": true
-  },
-  "BIPA_STEP4_RELEASE_TEXT": {
-    "legal_review_required": true
-  },
-  "BIPA_STEP4_TITLE": {
+  "CLOUD_ACCOUNTS_BEFORE_REMOVAL": {
     "legal_review_required": true
   },
   "CLOUD_SERVICE_AWS_S3": {
@@ -137,28 +53,73 @@
   "CONSENT_IRREVERSIBILITY_NOTICE": {
     "legal_review_required": true
   },
-  "CONSENT_L2_BODY": {
-    "legal_review_required": true
-  },
-  "CONSENT_S1_BODY": {
-    "legal_review_required": true
-  },
-  "CONSENT_S1_NONCOERCION": {
-    "legal_review_required": true
-  },
-  "CONSENT_S2_BLANKET_BODY": {
-    "legal_review_required": true
-  },
-  "CONSENT_S2_BLANKET_CAPTION": {
-    "legal_review_required": true
-  },
   "CONSENT_S2_BLANKET_TOGGLE": {
     "legal_review_required": true
   },
-  "CONSENT_S2_SELECT_ALL_NOTE": {
+  "DASHBOARD_STOP_PREAPPROVING_MESSAGE": {
     "legal_review_required": true
   },
-  "DASHBOARD_STOP_PREAPPROVING_MESSAGE": {
+  "EEG_RECORDINGS_BACKUP_CLEAR": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_LOCKED": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_NOT_IN_USE": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_NOT_REACHED": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_PENDING": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_PENDING_BUTTON": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_REMOVED": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_REMOVE_ALL_BUTTON": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_BACKUP_TITLE": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_DELETED": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_DELETE_BUTTON": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_DELETE_CONFIRM": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_DELETE_CONFIRM_BUTTON": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_DELETE_FAILED": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_DELETE_TITLE": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_HEADING": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_NONE": {
+    "legal_review_required": true
+  },
+  "EEG_RECORDINGS_SUMMARY": {
+    "legal_review_required": true
+  },
+  "EEG_REVOKED_BODY": {
+    "legal_review_required": true
+  },
+  "EEG_REVOKED_TITLE": {
+    "legal_review_required": true
+  },
+  "GENERAL_CONSENT_BASELINE": {
     "legal_review_required": true
   },
   "MODALITY_AUDIO_ENTRAINMENT_NAME": {
@@ -218,56 +179,99 @@
     "legal_review_required": true
   },
   "OTA_UPDATES_UNAVAILABLE": "Firmware updates cannot be checked right now.",
+  "PROTOCOL_MENU_REFUSED_SERIAL_UNKNOWN": "This helmet could not confirm which helmet it is, so it did not accept the protocol. Restart the helmet and send the protocol again. If it happens again, the helmet needs service. Nothing will run.",
   "PROTOCOL_MENU_UPLOAD_UNMATCHED": "The helmet's answer was for a different protocol, so this one may not have reached it. Send it again.",
   "REGULATORY_FOOTER": {
     "legal_review_required": true
   },
-  "SETUP_ERROR_SAFETY_ACK_REQUIRED": {
+  "RESEARCH_ANALYTICS_BEFORE_REMOVAL": {
+    "legal_review_required": true
+  },
+  "RESEARCH_ANALYTICS_BEFORE_REMOVAL_OR_ERASE": {
+    "legal_review_required": true
+  },
+  "RESEARCH_ANALYTICS_CONSENT_BODY": {
+    "legal_review_required": true
+  },
+  "RESEARCH_ANALYTICS_CONSENT_CONFIRM": {
+    "legal_review_required": true
+  },
+  "RESEARCH_ANALYTICS_CONSENT_TITLE": {
+    "legal_review_required": true
+  },
+  "SALT_CARD_ISSUE_CONSENT": {
     "legal_review_required": true
   },
   "SETUP_INSTR_SAFETY": {
     "legal_review_required": true
   },
-  "SETUP_SAFETY_ACK_A11Y_LABEL": {
-    "legal_review_required": true
-  },
-  "SETUP_SAFETY_ACK_CHECKED": {
-    "legal_review_required": true
-  },
-  "SETUP_SAFETY_ACK_TEXT": {
-    "legal_review_required": true
-  },
-  "SETUP_SAFETY_ACK_UNCHECKED": {
-    "legal_review_required": true
-  },
-  "SETUP_SAFETY_CARD_TITLE": {
-    "legal_review_required": true
-  },
-  "SETUP_SAFETY_CONTRAIN_1": {
-    "legal_review_required": true
-  },
-  "SETUP_SAFETY_CONTRAIN_2": {
-    "legal_review_required": true
-  },
-  "SETUP_SAFETY_CONTRAIN_3": {
-    "legal_review_required": true
-  },
-  "SETUP_SAFETY_CONTRAIN_4": {
-    "legal_review_required": true
-  },
-  "SETUP_SAFETY_CONTRAIN_5": {
-    "legal_review_required": true
-  },
-  "SETUP_SAFETY_CONTRAIN_6": {
-    "legal_review_required": true
-  },
   "SETUP_TITLE_SAFETY": {
     "legal_review_required": true
   },
-  "UNDER16_FOOTER": {
+  "TREATMENT_CONSENT_ALL": {
     "legal_review_required": true
   },
-  "UNDER16_INTRO": {
+  "TREATMENT_CONSENT_ALL_HINT": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_GENERAL_ISSUES": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_INTRO": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_AUDIO_ENTRAINMENT": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_BES_TACS": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_CERVICAL_VNS": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_CLINICAL_TACS": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_EEG_NEUROFEEDBACK": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_HD_TDCS": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_PBM_DEEP_1170NM": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_PBM_INTRANASAL": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_PBM_TRANSCRANIAL": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_QEEG_21CH": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_TDCS": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_TMS": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_VIBROTACTILE_40HZ": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_VISUAL_STIMULATION": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_ISSUES_VNS_HRV": {
+    "legal_review_required": true
+  },
+  "TREATMENT_CONSENT_NEEDED_BODY": {
+    "legal_review_required": true
+  },
+  "WARRANTY_FLEET_BODY": {
+    "legal_review_required": true
+  },
+  "WARRANTY_FLEET_NOTICE_BODY": {
     "legal_review_required": true
   }
 }

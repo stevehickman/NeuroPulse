@@ -1,0 +1,61 @@
+<!--
+  NeurOne PostHog — where PostHog's own ClickHouse users may connect from
+  NP-ANALYTICS-001 §2, §7.6 (OI-ANALYTICS-03 (4))
+  Path: /etc/clickhouse-server/users.d/np-posthog-users.xml
+
+  PostHog's users.xml (reference/docker/clickhouse/users.xml, at the pinned commit) defines `default` with an EMPTY password and
+  access management, and `api`, `app`, `dict_reader` and `signals` with the fixed passwords of PostHog's .env.services, every one
+  admitted from ::/0. On that layout any container that can reach ClickHouse can read every table as `default`, which made the
+  erasure relay's narrow `np_erase` user (np-erase-user.xml, OI-PRIV-50) pointless: the relay's container, which faces the
+  internet through Caddy, could have connected as `default` instead.
+
+  This file replaces each user's <networks> with the subnet of analytics-internal (ANALYTICS_INTERNAL_SUBNET, set on the
+  ClickHouse service from the same .env value the compose file gives the network) and loopback (`docker compose exec clickhouse
+  clickhouse-client`, which needs a shell on the host). Every PostHog service is on analytics-internal; Caddy and the erasure
+  relay are not (docker-compose.neurone.yml), so their addresses are outside it. The passwords are left as PostHog sets them: the
+  services that use them are PostHog's own, and the boundary is the network.
+
+  ci/test_posthog_infra.py P15 fails if a user in PostHog's users.xml is missing here, if any entry admits more than the subnet and
+  loopback, if the variable is not the network's subnet, or if ClickHouse does not mount this file into users.d.
+  NOT YET EXERCISED AGAINST A REAL STACK: that ClickHouse applies `replace` and `from_env` here as documented is confirmed by
+  NP-MAN-OPS-001 §4 step 1 (a connection as `default` from the relay's container must be refused).
+-->
+<clickhouse>
+  <users>
+    <default>
+      <networks replace="replace">
+        <ip from_env="ANALYTICS_INTERNAL_SUBNET"/>
+        <ip>127.0.0.1</ip>
+        <ip>::1</ip>
+      </networks>
+    </default>
+    <api>
+      <networks replace="replace">
+        <ip from_env="ANALYTICS_INTERNAL_SUBNET"/>
+        <ip>127.0.0.1</ip>
+        <ip>::1</ip>
+      </networks>
+    </api>
+    <app>
+      <networks replace="replace">
+        <ip from_env="ANALYTICS_INTERNAL_SUBNET"/>
+        <ip>127.0.0.1</ip>
+        <ip>::1</ip>
+      </networks>
+    </app>
+    <dict_reader>
+      <networks replace="replace">
+        <ip from_env="ANALYTICS_INTERNAL_SUBNET"/>
+        <ip>127.0.0.1</ip>
+        <ip>::1</ip>
+      </networks>
+    </dict_reader>
+    <signals>
+      <networks replace="replace">
+        <ip from_env="ANALYTICS_INTERNAL_SUBNET"/>
+        <ip>127.0.0.1</ip>
+        <ip>::1</ip>
+      </networks>
+    </signals>
+  </users>
+</clickhouse>

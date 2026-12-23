@@ -39,7 +39,7 @@ import org.jetbrains.compose.resources.stringResource
 import life.neurone.shared.resources.Res
 import life.neurone.shared.resources.*
 
-// Port of iOS ConsumableView. Lists all four consumables with sessions-remaining, a low/
+// Port of ConsumableView from the retired SwiftUI app. Lists all four consumables with sessions-remaining, a low/
 // blocking badge, an order link, and snooze/replaced actions. Fed by the core
 // ConsumableTracker (measurement-triggered per CLAUDE.md §5.2). Counts are SHDR-class.
 

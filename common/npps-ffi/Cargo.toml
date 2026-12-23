@@ -2,17 +2,13 @@
 name = "neurone-npps-ffi"
 version = "0.1.0"
 edition = "2021"
-description = "C ABI of neurone-npps-core for Swift (iOS) and C# (Windows). Marshalling only: the contract is neurone_npps_core::api. OI-NPPS-CORE-01."
+description = "C ABI of neurone-npps-core, reached through Kotlin/Native cinterop on iOS. Marshalling only: the contract is neurone_npps_core::api. OI-NPPS-CORE-01."
 publish = false
 
 [lib]
 name = "neurone_npps_ffi"
 # staticlib for iOS (an XCFramework slice), cdylib for Windows (P/Invoke), rlib for this crate's own tests.
 crate-type = ["staticlib", "cdylib", "rlib"]
-
-[features]
-# Passes `refuse-hex-keys` to the core (SWR-MG-32 (h)). Off by default.
-refuse-hex-keys = ["neurone-npps-core/refuse-hex-keys"]
 
 [dependencies]
 neurone-npps-core = { path = "../npps-core" }

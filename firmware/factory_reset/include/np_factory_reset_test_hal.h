@@ -38,9 +38,21 @@
  *   times, never in an unbounded loop).
  */
 typedef struct {
-    int      fail_sanitize_uhdr;
+    int      fail_sanitize_uhdr;    /* R-5's erase seam (np_factory_reset_hal_erase_range) */
+
+    /* R-5's group seam (OI-PRIV-27 (g)): the erase group it reports, in
+     * sectors (0 = the default, 1 MiB); erase_group_unknown reports 0, the
+     * "unknown" answer; fail_erase_group makes the EXT_CSD read fail.  The
+     * erase seam records the range it was asked for. */
+    uint32_t erase_group_sectors;
+    bool     erase_group_unknown;
+    bool     fail_erase_group;
+    uint32_t calls_erase_group;
+    uint32_t erase_lba;
+    uint32_t erase_count;
     int      fail_zero_shdr;
     int      fail_zero_config;
+    int      fail_purge_unmapped;
     int      fail_write_config;
     int      trng_fail_on_call;
     int      fail_marker_write;
@@ -57,16 +69,18 @@ typedef struct {
     bool     marker_write_not_durable;
 
     /* Order of medium-touching steps, one letter each: M marker write,
-     * U UHDR sanitize, S SHDR zero, C Config zero, W Config defaults write.
+     * U UHDR erase, S SHDR zero, C Config zero, P eMMC SANITIZE (R-7a),
+     * W Config defaults write.
      * Lets a test assert the marker precedes the first erase. */
     char     trace[64];
     uint32_t trace_len;
 
     uint32_t calls_marker_write;
     uint32_t calls_marker_state;
-    uint32_t calls_sanitize_uhdr;
+    uint32_t calls_sanitize_uhdr;   /* R-5's erase seam (np_factory_reset_hal_erase_range) */
     uint32_t calls_zero_shdr;
     uint32_t calls_zero_config;
+    uint32_t calls_purge_unmapped;
     uint32_t calls_write_config;
     uint32_t calls_trng;
 } np_fr_host_hal_control_t;

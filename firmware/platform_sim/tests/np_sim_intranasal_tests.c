@@ -169,7 +169,7 @@ static void test_a_module_answers_only_for_itself(void)
     setup();
     run("audio_add 8");
     run("fail 0 ins_pwm_set -17 1");
-    run("audio 0 200 10000 40 0 0");
+    run_audio(NP_AUDIO_MODE_BINAURAL, "200 10000 40 0 0");
     check(np_sim_find(NP_SIM_KIND_AUDIO, 0)->driven, "isolation: a fault armed on the probe does not touch the audio path");
     run("ins 0 40 20 60 70");
     check(!result_code_is(0), "isolation: and the probe sees its own armed fault");

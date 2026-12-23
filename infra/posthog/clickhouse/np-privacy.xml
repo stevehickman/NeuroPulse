@@ -1,112 +1,122 @@
 <!--
   NeurOne PostHog — ClickHouse Privacy Configuration
-  NP-ANALYTICS-001 Rev A
+  NP-ANALYTICS-001 §7.6
   Path: /etc/clickhouse-server/config.d/np-privacy.xml
 
-  This file is merged with ClickHouse's default config at startup.
-  It applies short TTLs to ClickHouse's own system logs and minimizes
-  the amount of query/operational data retained on disk.
+  Merged over PostHog's config.xml and its config.d files at startup (see the system-log block below for the order). It sends
+  ClickHouse's own server log to the console (and so to the host's journald, where its age is bounded), bounds its system
+  logs, and minimizes the query and operational data kept on disk.
 
-  Note: TTLs on PostHog's analytics event tables (the sharded_events,
-  person, etc. tables) are managed by PostHog's own Django migrations.
-  Set the user-facing retention period in the PostHog UI, not here.
-  See docs/np_analytics_001.md §3.4.
+  The 30-day retention of the analytics event tables is not here: apply_event_retention.py sets it as a TTL on the events table
+  (NP-ANALYTICS-001 §7.1).
 -->
 <clickhouse>
 
   <!--
-    Query log: ClickHouse logs every SQL statement by default.
-    PostHog queries may embed event property values in WHERE clauses,
-    meaning raw query text could contain analytics data.
-    We retain query logs for 3 days (enough for debugging) then purge.
+    Server log (OI-PRIV-46; NP-ANALYTICS-001 §7.6). PostHog's config.xml at the pinned commit (reference/docker/clickhouse/
+    config.xml) writes clickhouse-server.log and clickhouse-server.err.log as files inside the container, at warning, three
+    files of 100M each; the stock image's own config.xml logs at trace, which records every query's text, an erase
+    mutation's distinct_id included. ClickHouse's file logger has no age option (src/Loggers/Loggers.cpp sets no purgeAge),
+    so a file log can keep a line past the 30 days of NP-APP-TELEMETRY-001 §5 on a quiet stack.
+    So there is no file log: both files are removed, and the server logs to its console only, which is the container's
+    output. That goes to the host's journald with every other service's (docker-compose.neurone.yml, x-logging), and the
+    host's journald drop-in deletes it within 30 days (host/journald-np-analytics.conf, NP-MAN-OPS-001 §4). The level
+    stays warning: a failed query is still logged at error with its text, so a failed erase batch's IDs can reach the
+    journal, where the same 30 days bound them. errorlog_level is set because its default, notice, would raise the
+    server's level; console_log_level is set so the console cannot be louder than the level.
+    ci/test_posthog_infra.py P13 fails without this block.
+  -->
+  <logger>
+    <level>warning</level>
+    <errorlog_level>warning</errorlog_level>
+    <console_log_level>warning</console_log_level>
+    <console>1</console>
+    <log remove="1"/>
+    <errorlog remove="1"/>
+  </logger>
+
+  <!--
+    ── ClickHouse's system logs (OI-ANALYTICS-03 (4); NP-ANALYTICS-001 §7.6) ──────────────────────────────────────────────
+    This file merges last of the config.d files (after PostHog's default.xml and hobby.xml, in name order) over PostHog's own
+    config.xml (copies of all three at the pinned commit: reference/docker/clickhouse/). PostHog's config.xml turns on the query,
+    query-thread, query-view, text, metric, asynchronous-metric, OpenTelemetry-span, crash, session and backup logs; its
+    hobby.xml removes six of them. Defining a log here turns it back ON whatever an earlier file removed, which is what this file
+    did until 2026-11-30 for the query-thread, text and metric logs. So the rule here is:
+
+      ON, each with a TTL of at most the 30 days of NP-APP-TELEMETRY-001 §5 and rows deleted at that age:
+        query_log    PostHog reads it, and its query_log_archive copies it (see below). 3 days.
+        session_log  logins and their source addresses inside the compose networks. 3 days.
+        crash_log    stack traces, no row data. 30 days.
+        backup_log   PostHog's own 5-day setting, inherited unchanged.
+      OFF (remove="1"), whether or not an earlier file or ClickHouse's own defaults would turn it on: every other system log
+      ClickHouse 24 to 26 knows. A name this ClickHouse does not know is harmless here: nothing reads it.
+
+    The TTL figures have no derivation; only the 30-day bound has one (UC-235). ci/test_posthog_infra.py P16 merges the four files
+    as ClickHouse does and fails on any log that is on and not in the list above, on a TTL longer than 30 days, and on
+    ttl_only_drop_parts.
+
+    query_log (and session_log, backup_log): PostHog's config.xml sets ttl_only_drop_parts=1 with monthly partitions, so a TTL drops a part only once every row
+    in it has expired, and a row could outlive its TTL by up to a month. It is set to 0 here, so expired rows are deleted when
+    parts merge. Until 2026-11-30 this block also set log_queries_min_query_duration_ms; that is a per-user setting, not a
+    system-log one, and ClickHouse ignored it here, so every query has always been logged.
+
+    query_log_archive: PostHog's hobby migration 0378 adds a materialized view that copies every finished query from
+    system.query_log into posthog.sharded_query_log_archive_v3 (read through posthog.query_log_archive), clears its text after
+    three months and keeps the rest of each row with no limit. Passing an ID as a query parameter does NOT keep it out of the
+    text: ClickHouse fills parameters into the query before logging it (src/Interpreters/executeQuery.cpp,
+    ReplaceQueryParameterVisitor, in 23.12 and in master), so every lookup and delete of the erasure relay is logged, and
+    archived, with its IDs. That table's row TTL is not set here: apply_event_retention.py sets and checks it, at this file's
+    query_log TTL (3 days), and the daily drift check reads it back (REQ-SW03-34 (f), NP-ANALYTICS-001 §7.6). Since 2026-12-02
+    the archive is stopped as well (the principal's decision; REQ-SW03-34 (g)): stop_query_archive.py drops the view and empties
+    the table, and the TTL stays as the backstop if a PostHog migration builds the view again.
   -->
   <query_log>
-    <database>system</database>
-    <table>query_log</table>
     <ttl>event_date + INTERVAL 3 DAY DELETE</ttl>
+    <ttl_only_drop_parts>0</ttl_only_drop_parts>
     <flush_interval_milliseconds>7500</flush_interval_milliseconds>
-    <!-- Only log queries that took longer than 1 second to reduce volume -->
-    <log_queries_min_query_duration_ms>1000</log_queries_min_query_duration_ms>
   </query_log>
 
-  <!--
-    Query thread log: per-thread execution breakdown for slow queries.
-    Same privacy concern as query_log. Short TTL.
-  -->
-  <query_thread_log>
+  <session_log>
     <database>system</database>
-    <table>query_thread_log</table>
+    <table>session_log</table>
     <ttl>event_date + INTERVAL 3 DAY DELETE</ttl>
-    <flush_interval_milliseconds>7500</flush_interval_milliseconds>
-  </query_thread_log>
+    <ttl_only_drop_parts>0</ttl_only_drop_parts>
+  </session_log>
 
-  <!--
-    Text log: server-level info/warning/error messages.
-    Not user data, but minimize retention. Level "warning" filters
-    out chatty INFO lines while preserving errors for debugging.
-  -->
-  <text_log>
-    <database>system</database>
-    <table>text_log</table>
-    <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
-    <level>warning</level>
-  </text_log>
+  <!-- PostHog's 5-day TTL is kept; its ttl_only_drop_parts=1 is not, for the reason given for query_log. -->
+  <backup_log>
+    <ttl_only_drop_parts>0</ttl_only_drop_parts>
+  </backup_log>
 
-  <!--
-    Trace log: function call traces — debug-level only. Disable entirely.
-    Traces can contain query fragments and are not needed in production.
-  -->
-  <trace_log remove="1"/>
-
-  <!--
-    Metric log: system resource metrics (CPU, memory, disk).
-    Not user data. Retain 14 days for capacity planning.
-    Collect every 60 seconds (default is 1 second — too granular).
-  -->
-  <metric_log>
-    <database>system</database>
-    <table>metric_log</table>
-    <ttl>event_date + INTERVAL 14 DAY DELETE</ttl>
-    <collect_interval_milliseconds>60000</collect_interval_milliseconds>
-  </metric_log>
-
-  <!--
-    Part log: tracks MergeTree data part operations (merges, mutations).
-    Useful for diagnosing storage issues. Not user data. 7-day retention.
-  -->
-  <part_log>
-    <database>system</database>
-    <table>part_log</table>
-    <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
-    <flush_interval_milliseconds>7500</flush_interval_milliseconds>
-  </part_log>
-
-  <!--
-    Crash log: exception backtraces on server crashes. 30-day retention.
-    Not user data; needed for incident investigation.
-  -->
   <crash_log>
     <database>system</database>
     <table>crash_log</table>
     <ttl>event_date + INTERVAL 30 DAY DELETE</ttl>
   </crash_log>
 
-  <!--
-    Asynchronous insert log: tracks async insert operations.
-    Not applicable to our PostHog setup (PostHog uses synchronous inserts
-    via Kafka), but disable retention accumulation if present.
-  -->
+  <query_thread_log remove="1"/>
+  <query_views_log remove="1"/>
+  <text_log remove="1"/>
+  <metric_log remove="1"/>
+  <asynchronous_metric_log remove="1"/>
+  <trace_log remove="1"/>
+  <part_log remove="1"/>
+  <opentelemetry_span_log remove="1"/>
   <asynchronous_insert_log remove="1"/>
-
-  <!--
-    Session log: tracks client connection sessions. Short retention.
-    Not user analytics data, but contains connection metadata.
-  -->
-  <session_log>
-    <database>system</database>
-    <table>session_log</table>
-    <ttl>event_date + INTERVAL 3 DAY DELETE</ttl>
-  </session_log>
+  <processors_profile_log remove="1"/>
+  <query_metric_log remove="1"/>
+  <error_log remove="1"/>
+  <latency_log remove="1"/>
+  <zookeeper_log remove="1"/>
+  <filesystem_cache_log remove="1"/>
+  <filesystem_read_prefetches_log remove="1"/>
+  <blob_storage_log remove="1"/>
+  <s3queue_log remove="1"/>
+  <azure_queue_log remove="1"/>
+  <transactions_info_log remove="1"/>
+  <background_schedule_pool_log remove="1"/>
+  <iceberg_metadata_log remove="1"/>
+  <delta_lake_metadata_log remove="1"/>
 
   <!--
     Network: listen on all interfaces so Docker internal networking works.
@@ -119,12 +129,10 @@
   <tcp_port>9000</tcp_port>
 
   <!--
-    Query execution limits.
-    Prevents runaway queries from blocking analytics or consuming
-    excessive resources during development.
+    Until 2026-11-30 this file also set max_execution_time and max_memory_usage here. Both are per-user (profile) settings, so
+    at this level ClickHouse ignored them; PostHog's users.xml sets its own per profile. Removed rather than kept as a limit that
+    never applied.
   -->
-  <max_execution_time>300</max_execution_time>
-  <max_memory_usage>4294967296</max_memory_usage>  <!-- 4 GB max per query -->
 
   <!--
     Disable sending anonymous usage statistics to ClickHouse, Inc.

@@ -78,8 +78,8 @@ export function kotlin(elements: Element[]): string {
  * UHDR data elements (per NP-FW-EMMC-001 §12).
  *
  * [wireName] is the **identity**, for the reason given on [ResearchCategory]: a signed study
- * descriptor names its requested elements by it, and the signature covers those names. It matches
- * iOS \`UHDRElement.rawValue\`, which is that platform's persisted Codable value, so the two agree
+ * descriptor names its requested elements by it, and the signature covers those names. It matched
+ * \`UHDRElement.rawValue\` of the retired SwiftUI app, which was that app's persisted Codable value, so the two agreed
  * on what a descriptor says by construction rather than by coincidence —
  * \`StudyDescriptorCanonicalForm\` is where that agreement is used and tested.
  */
@@ -127,7 +127,22 @@ function selfTest(): void {
   console.log(`sync-uhdr-elements self-test: ${cases.length + 1} cases, all correct.`);
 }
 
+/** Refuses any argument this script does not take (exit 2): an ignored flag is a silent wrong run (`--chek` would
+ *  regenerate the outputs where a check was meant). A `valued` flag takes the next argument as its value; a `prefixed` one is `--name=<dir>`. */
+function refuseUnknownArgs(flags: readonly string[], valued: readonly string[] = [], prefixed: readonly string[] = []): void {
+  const args = process.argv.slice(2);
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i]!;
+    if (valued.includes(a)) { i++; continue; }
+    if (flags.includes(a) || prefixed.some((p) => a.startsWith(p))) continue;
+    const takes = [...flags, ...valued.map((v) => `${v} <value>`), ...prefixed.map((p) => `${p}<dir>`)];
+    console.error(`unknown argument ${a}; this script takes ${takes.length ? takes.join(", ") : "no arguments"}`);
+    process.exit(2);
+  }
+}
+
 if (import.meta.main) {
+  refuseUnknownArgs(["--check", "--self-test"]);
   if (process.argv.includes('--self-test')) { selfTest(); process.exit(0); }
   const { elements, problems } = load();
   if (problems.length) {

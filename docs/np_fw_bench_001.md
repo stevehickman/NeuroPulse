@@ -1,18 +1,31 @@
 # Head-Presence Gate and Bench / Service Mode
 
 **Project:** NeurOne
+
 **Document:** NP-FW-BENCH-001
-**Revision:** 5
-**Date:** 2026-09-27
+
+**Revision:** 8
+
+**Date:** 2026-12-15
+
 **Status:** DRAFT — design study; not a release baseline. Every behaviour below is a proposed engineering commitment traced to a cited source; **no threshold in this document is measured, and the two the gate needs do not exist anywhere in the document set** (§4.4, `OI-BENCH-01`). See §11 (Decisions) and §12 (Open Items).
+
 **Effective Date:** —
+
 **Author:** NeurOne Firmware + Safety Engineering
+
 **Approved By:** — (pending design review)
-**References:** CLAUDE.md §3 (modality stack), §4 (hardware, safety architecture, status indicators), §5 (UHDR/SHDR), §6 (consent subjects); `NP-SW-001` Rev 3 §3 (SW-01/SW-02/SW-03 classification); `NP-HW-HEXTILE-001` Rev 8 §7.2–7.3 (19-position socket, `SEAT#`, contact sequencing); `NP-HW-HUB-001` Rev 6 (cluster-controller fan-out; `ALERT#`/`SEAT#` aggregation); `NP-DRV-SHELL-002` Rev 4 §3.3a, §5.1.3a (analog front end on the cluster controller); `NP-RISK-003` Rev 1 (RISK-14 dual photodiode); `NP-RISK-004` Rev 2 (RISK-SHELL-01, RISK-18); `NP-FAI-001` Rev 1 §3, §5; `NP-FW-EMMC-002` Rev 2 §G, §H (record-denominated windows; SHDR aggregation limit); `NP-FW-PBM1064-001` Rev 4 (PD1/PD2 dose metering); `NP-NPPS-REF-001` Rev 14 §4.1 (`zones`); `NP-HEX-ZM-001` Rev 3 §4a (`check_placement`, gate SW-1); `NP-HFE-002` Rev 2 §7.5; `NP-CONV-001` Rev 6 §4, §6, §8; `firmware/safety_mcu/` (SW-01); `firmware/hub_control/` (SW-02); `ci/shdr/shdr_fleet_schema.sql`
+
+**References:** [CLAUDE.md](../CLAUDE.md) §3 (modality stack), §4 (hardware, safety architecture, status indicators), §5 (UHDR/SHDR), §6 (consent subjects); [`NP-SW-001`](np_sw_001.md) Rev 3 §3 (SW-01/SW-02/SW-03 classification); [`NP-HW-HEXTILE-001`](np_hw_hextile_001.md) Rev 8 §7.2–7.3 (19-position socket, `SEAT#`, contact sequencing); [`NP-HW-HUB-001`](np_hw_hub_001.md) Rev 6 (cluster-controller fan-out; `ALERT#`/`SEAT#` aggregation); [`NP-DRV-SHELL-002`](np_drv_shell_002.md) Rev 4 §3.3a, §5.1.3a (analog front end on the cluster controller); [`NP-RISK-003`](np_risk_003.md) Rev 1 (RISK-14 dual photodiode); [`NP-RISK-004`](np_risk_004.md) Rev 2 (RISK-SHELL-01, RISK-18); [`NP-FAI-001`](np_fai_001.md) Rev 1 §3, §5; [`NP-FW-EMMC-002`](np_fw_emmc_002.md) Rev 2 §G, §H (record-denominated windows; SHDR aggregation limit); [`NP-FW-PBM1064-001`](np_fw_pbm1064_001.md) Rev 4 (PD1/PD2 dose metering); [`NP-NPPS-REF-001`](np_npps_ref_001.md) Rev 14 §4.1 (`zones`); [`NP-HEX-ZM-001`](np_hex_zm_001.md) Rev 3 §4a (`check_placement`, gate SW-1); [`NP-HFE-002`](np_hfe_002.md) Rev 2 §7.5; [`NP-CONV-001`](np_conv_001.md) Rev 6 §4, §6, §8; [`firmware/safety_mcu/`](../firmware/safety_mcu/) (SW-01); [`firmware/hub_control/`](../firmware/hub_control/) (SW-02); [`ci/shdr/shdr_fleet_schema.sql`](../ci/shdr/shdr_fleet_schema.sql)
+
 **Related Issues:** GitHub #445
+
 **Gate:** — (no programme gate; the gate this document specifies is a *session* precondition, not an `NP-COORD-001` milestone)
+
 **IEC 62304 Class:** **SW-02 Class B** — both the head-presence gate and its bypass. The classification is argued in §5, and the argument turns on the gate never being the sole barrier for any hazard in the tree. **No SW-01 (Class C) source file changes, and no bit is added to any Class C wire format.**
+
 **Supersedes:** None — new document.
+
 **Parent Document:** `NP-SW-001`
 
 ---
@@ -28,14 +41,14 @@
 > **Three things asserted as established context did not survive checking, and the design changes
 > because of them.**
 >
-> 1. **The safety MCU cannot read either candidate head-presence sensor.** Its impedance analog
+> 1. **The [safety MCU](GLOSSARY.md#safety-mcu) cannot read either candidate head-presence sensor.** Its impedance analog
 >    front end has exactly four channels — `VNS_HRV`, `tDCS`, `BES_TACS`, `CVNS`
 >    (`firmware/safety_mcu/src/np_impedance_check.c`, `k_imp_slot` / `k_imp_en_bit`;
 >    `firmware/safety_mcu/include/np_safety_config.h`, `NP_IMP0_ADC_CH`…`NP_IMP3_ADC_CH`) — and none
->    of them is a cranial EEG electrode. EEG electrode impedance is read by the **hub** through the
+>    of them is a cranial [EEG](GLOSSARY.md#eeg) electrode. EEG [electrode impedance](GLOSSARY.md#electrode-impedance) is read by the **hub** through the
 >    ADS1299 (`firmware/hub_control/modules/np_mod_eeg.c:57`,
 >    `np_mod_eeg_hal_read_impedance()`), and PD2 photocurrent leaves the socket on pin 14 (`PD2_K`)
->    into the **cluster controller's** TIA/mux/ADC (`NP-HW-HEXTILE-001` §7.2;
+>    into the **cluster controller's** [TIA](GLOSSARY.md#tia)/mux/ADC (`NP-HW-HEXTILE-001` §7.2;
 >    `NP-DRV-SHELL-002` §3.3a). **Both sensors are on the Class B side of the boundary.** That fact,
 >    not a preference, is what decides §5.
 > 2. **`SEAT#` has no firmware consumer, and the safety MCU has no `SEAT#` input.**
@@ -49,15 +62,15 @@
 >    `zones: clinician_selected` is *targeting* — the operator picks sockets over the lesion margin
 >    before the run, on a patient who is wearing the helmet (`NP-NPPS-REF-001` §4.1;
 >    `protocols/predefined/clinical-09-pbm-stroke-rehab.npps`). `07-vascular-baseline` is a
->    *therapeutic* maintenance session — *"Use as a maintenance or recovery session"*, 30 min CW PBM
->    plus VNS and EEG, worn. Neither needs bench mode; §9 says what each does need instead.
+>    *therapeutic* maintenance session — *"Use as a maintenance or recovery session"*, 30 min [CW](GLOSSARY.md#cw) [PBM](GLOSSARY.md#pbm)
+>    plus [VNS](GLOSSARY.md#vns) and EEG, worn. Neither needs bench mode; §9 says what each does need instead.
 >
 > **One finding falsifies the obvious first guess at the gate's threshold.** `NP-FAI-001` §5
 > FAI-IPX-01 accepts an assembled headset, **not on a head**, at *"All EEG channels < 10 kΩ after
 > test"*. Whatever hydration state that item assumes, it asserts on the record that an off-head
 > headset can read below 10 kΩ. **10 kΩ therefore cannot be reused as the head-present threshold**,
-> and `NP_IMPEDANCE_MAX_OHM` (also 10 kΩ) is a tES contact limit for 25 cm² pads read through an
-> explicitly **UNCALIBRATED** reference leg (`np_safety_config.h`, `NP_IMP_SENSE_R_OHM`,
+> and `NP_IMPEDANCE_MAX_OHM` (also 10 kΩ) is a [tES](GLOSSARY.md#tes) contact limit for 25 cm² pads read through an
+> explicitly **[UNCALIBRATED](GLOSSARY.md#provisional-placeholder-uncalibrated-unvalidated)** reference leg (`np_safety_config.h`, `NP_IMP_SENSE_R_OHM`,
 > `OI-SWCI-34`). The gate's two numbers are not derivable from anything in this repository. They are
 > `OI-BENCH-01`, and they are blocking.
 
@@ -71,9 +84,9 @@ of interlocks the bypass may never touch and the structural means by which it ca
 interaction with the first-article programme, with operator-targeted protocols, and with `SEAT#`.
 
 **Out of scope:** the sensor hardware itself (no new part is proposed — §4.1); the `NP-CFG-UI-001`
-socket-selection UI, which is cited by `NP-NPPS-REF-001` §4.1 and §12 and **exists nowhere in the
+socket-selection [UI](GLOSSARY.md#ui), which is cited by `NP-NPPS-REF-001` §4.1 and §12 and **exists nowhere in the
 document set or in `NP-DHF-001`** (`OI-BENCH-07`); the commercial service network
-(`docs/reference/service-network.md`); and any change to SW-01 source.
+(`docs/reference/service-network.md`); and any change to [SW-01](GLOSSARY.md#sw-01-sw-02-sw-03-sw-04) source.
 
 **Nothing in this document is implemented.** No code changed with its release.
 
@@ -87,7 +100,7 @@ one.
 - **The bench population is not marginal.** `NP-FAI-001` §3's checklist structure puts *"Functional
   test — the artifact doing its job in a complete system"* at item 6 of every artifact checklist,
   and `NP-ART-001` records fifteen manufactured artifacts. Bring-up, service (`Tier B` partner
-  visits) and FAI all put a complete, powered, unworn helmet in front of an operator who needs it to
+  visits) and [FAI](GLOSSARY.md#fai) all put a complete, powered, unworn helmet in front of an operator who needs it to
   emit.
 - **The improvised bypass is always the wrong shape.** The improvisations available without a design
   are a build flag, a commented-out check, or a debug protocol — all three of which are invisible to
@@ -105,7 +118,7 @@ passes.
 
 The gate answers exactly one question — *is tissue in contact with the applied parts?* — and it
 answers it to prevent one class of outcome: therapeutic energy delivered into something that is not
-the intended target. It is **not** a proxy for correct fit (that is the Boa dial, the forehead bridge
+the intended target. It is **not** a proxy for correct fit (that is the [Boa](GLOSSARY.md#boa) dial, the forehead bridge
 and `NP-HW-EEGNET-001`'s registration model), **not** a proxy for the right person, and **not** a
 proxy for consent.
 
@@ -123,14 +136,14 @@ pre-start gate.
 
 | Candidate | Where it is read | What it actually measures | Verdict |
 |---|---|---|---|
-| **EEG electrode contact impedance** | Hub, ADS1299 — `np_mod_eeg_hal_read_impedance(ch)` (`np_mod_eeg.c:57`, `OI-EEG-05`) | AC impedance between a semi-dry hydrogel tip and whatever it touches, at ≤8 cranial sites (Fp1/2, F3/4, C3/4, P3/4 — CLAUDE.md §3 modality 3) | **PRIMARY.** Active measurement; present in every shipped configuration including Core; already taken at session start, since the ADS1299 internal-reference self-calibration runs *"at every session start"* (CLAUDE.md §3) |
-| **PD2 scalp-facing photodiode** | Cluster-controller TIA/ADC via socket pin 14 `PD2_K` (`NP-HW-HEXTILE-001` §7.2); `NP_ELEM_PD_BACK` in `np_module_map.h:230` | Backscattered **tissue** optical power — RISK-14 Option B, `NP-RISK-003` | **IN-SESSION CORROBORATOR ONLY** — see §4.2 for why it cannot be a pre-start gate |
-| **tES contact impedance** | **Safety MCU**, `np_impedance_check.c`, 1 kHz / 50 ms, reject above `NP_IMPEDANCE_MAX_OHM` | Contact at the VNS clip, tDCS/BES pads, cervical pads | **ALREADY A CLASS C GATE, UNCHANGED.** Not part of the head-presence gate — it is upstream of it and stricter (§7 item 3) |
-| **IR proximity (940 nm) + Hall, at the lens** | Hub — `np_mod_visual_hal_ir_eye_open()`, `np_mod_visual_hal_goggle_seated()` (`np_mod_visual.c`, `OI-VIS-03`/`-04`) | Eye-open, and goggle seating on the headset | **ALREADY A PER-MODALITY GATE, UNCHANGED.** Lens-only. The Hall predicate was semantically ambiguous in-tree until Rev 3 — see the note below |
+| **EEG electrode contact impedance** | Hub, ADS1299 — `np_mod_eeg_hal_read_impedance(ch)` (`np_mod_eeg.c:57`, `OI-EEG-05`) | AC impedance between a [semi-dry](GLOSSARY.md#semi-dry-electrode) [hydrogel](GLOSSARY.md#hydrogel) tip and whatever it touches, at ≤8 cranial sites (Fp1/2, F3/4, C3/4, P3/4 — CLAUDE.md §3 modality 3) | **PRIMARY.** Active measurement; present in every shipped configuration including Core; already taken at session start, since the ADS1299 internal-reference self-calibration runs *"at every session start"* (CLAUDE.md §3) |
+| **PD2 scalp-facing [photodiode](GLOSSARY.md#photodiode)** | Cluster-controller TIA/ADC via socket pin 14 `PD2_K` (`NP-HW-HEXTILE-001` §7.2); `NP_ELEM_PD_BACK` in `np_module_map.h:230` | Backscattered **tissue** optical power — RISK-14 Option B, `NP-RISK-003` | **IN-SESSION CORROBORATOR ONLY** — see §4.2 for why it cannot be a pre-start gate |
+| **tES contact impedance** | **Safety MCU**, `np_impedance_check.c`, 1 kHz / 50 ms, reject above `NP_IMPEDANCE_MAX_OHM` | Contact at the VNS clip, [tDCS](GLOSSARY.md#tdcs)/BES pads, cervical pads | **ALREADY A CLASS C GATE, UNCHANGED.** Not part of the head-presence gate — it is upstream of it and stricter (§7 item 3) |
+| **[IR proximity](GLOSSARY.md#ir-proximity-sensor) (940 nm) + Hall, at the lens** | Hub — `np_mod_visual_hal_ir_eye_open()`, `np_mod_visual_hal_goggle_seated()` (`np_mod_visual.c`, `OI-VIS-03`/`-04`) | Eye-open, and goggle seating on the headset | **ALREADY A PER-MODALITY GATE, UNCHANGED.** Lens-only. The Hall predicate was semantically ambiguous in-tree until Rev 3 — see the note below |
 
 > **A naming defect in the visual interlock, recorded because the head-presence gate must not repeat
 > it.** `np_mod_visual.c` used `np_mod_visual_hal_hall_lifted()` for three different propositions
-> within one file: its HAL comment at `OI-VIS-04` read *"goggles off head"*, its detect path read
+> within one file: its [HAL](GLOSSARY.md#hal) comment at `OI-VIS-04` read *"goggles off head"*, its detect path read
 > *"magnet present → goggles seated"*, and its control path commented *"goggles must be on head"*.
 > *Goggles seated on the headset* and *headset on a head* are different physical facts, and one
 > predicate cannot be both. The head-presence predicate specified below is named for what it
@@ -150,7 +163,7 @@ pre-start gate.
 > read those. `OI-BENCH-12`.
 
 **No new sensor is proposed.** That is a finding, not an economy: the pre-hex cost work already
-records the InGaAs photodiode pair as the dominant recoverable BOM term (CLAUDE.md §2.1 note 3,
+records the [InGaAs](GLOSSARY.md#ingaas) photodiode pair as the dominant recoverable [BOM](GLOSSARY.md#bom) term (CLAUDE.md §2.1 note 3,
 `NP-COST-001` §6), so a design that needed a *further* presence sensor would be arguing against a
 live cost decision, `OI-HEXTILE-06`.
 
@@ -164,7 +177,7 @@ Three ways out were considered:
 
 | Option | Description | Disposition |
 |---|---|---|
-| **(a) Sub-therapeutic probe pulse** | Drive emitters briefly at a level below any dose-relevant irradiance, read PD2, then decide | **Rejected as the general answer.** It still emits into an unverified target, it needs an irradiance floor nobody has set, and it is *unavailable in the Core configuration*, which has no emitters at all (CLAUDE.md §2.1: Core is EEG only). A gate that does not exist in one shipped configuration is not the gate |
+| **(a) Sub-therapeutic probe pulse** | Drive emitters briefly at a level below any dose-relevant [irradiance](GLOSSARY.md#irradiance), read PD2, then decide | **Rejected as the general answer.** It still emits into an unverified target, it needs an irradiance floor nobody has set, and it is *unavailable in the Core configuration*, which has no emitters at all (CLAUDE.md §2.1: Core is EEG only). A gate that does not exist in one shipped configuration is not the gate |
 | **(b) Borrow the 940 nm IR proximity emitters** | Already fitted, already an active emitter/detector pair, no circularity | **Rejected for the cranial case.** They are in the lens (`np_mod_visual.c`), not on the scalp-facing lattice. Retained where they already are |
 | **(c) Do not use PD2 as a pre-start gate at all** | Impedance decides at start; PD2 corroborates during the session, sampled from the therapeutic emission already running | **ADOPTED — D-2** |
 
@@ -192,7 +205,7 @@ Six properties, each with its reason:
 4. **Fail-closed.** No reading, HAL error, non-finite value, ADS1299 ID mismatch
    (`np_mod_eeg.c:78` already refuses on `(id & 0x1F) != 0x1E`) → `HEAD_PRESENT` is **false** → the
    session is refused. This follows the direction `np_safety_config.h` already states for the tES
-   AFE: *"errors report an impedance above `NP_IMPEDANCE_MAX_OHM`, refusing the enable"*, a direction
+   [AFE](GLOSSARY.md#afe): *"errors report an impedance above `NP_IMPEDANCE_MAX_OHM`, refusing the enable"*, a direction
    that holds *"regardless of calibration"*.
 5. **Continuous, not one-shot.** Evaluated at start and throughout. See §10 for what loss does.
 6. **The gate is never switched off.** Bench mode suspends the gate's **veto on session start**; it
@@ -242,15 +255,15 @@ fouling/aging discriminator rather than the gate.
 
 ## 5. Ownership and IEC 62304 class
 
-> **The head-presence gate and its bypass are both SW-02, IEC 62304 Class B. Neither is Class C.**
+> **The head-presence gate and its bypass are both SW-02, [IEC 62304](GLOSSARY.md#iec-62304) Class B. Neither is Class C.**
 
 The argument has three legs; the first alone is close to dispositive.
 
 **(i) The Class C tier physically cannot see the sensors.** Enumerated in the banner above: the
 safety MCU's four impedance channels are the tES channels, the ADS1299 is on the hub, and `PD2_K`
 terminates at the cluster controller. Making the gate Class C means routing a new sensor into the
-Class C boundary and allocating a new input on an MCU whose GPIO and ADC map is already fully spoken
-for and itself provisional (`np_safety_config.h`: PA0 cranial enable, PA1–PA3/PB10–PB12 NTC,
+Class C boundary and allocating a new input on an [MCU](GLOSSARY.md#mcu) whose [GPIO](GLOSSARY.md#gpio) and [ADC](GLOSSARY.md#adc) map is already fully spoken
+for and itself provisional (`np_safety_config.h`: PA0 cranial enable, PA1–PA3/PB10–PB12 [NTC](GLOSSARY.md#ntc),
 PA4–PA7 SPI1, PA8 R-peak, PB0–PB8 the nine remaining enables; `OI-SWCI-28`). That cost has to be
 earned by the hazard.
 
@@ -259,16 +272,16 @@ still holds, unchanged and independently:
 
 | Barrier | Tier | Evidence |
 |---|---|---|
-| 62 °C junction thermal cutoff, 5 cranial sense domains + hub | **C** | `np_thermal_interlock.c`; `NP_NTC_CUTOFF_DEG_C`. Reads junction temperature; indifferent to whether a head is present |
-| Commanded-charge ceilings — **150 mC/cm² per session** (DC channels) and **40 µC/cm² per phase** (charge-balanced channels), each per electrode | **C** | `np_charge_monitor.c`; `NP_CHARGE_DC_LIMIT_MC_CM2` / `NP_CHARGE_PHASE_LIMIT_UC_CM2`; plus the `OI-CHARGE-03`/`-04` fail-safe geometry gates and the `OI-CHARGE-05` fail-closed waveform-declaration gate. **Was inert until 2026-09-15** — the hub passed no commanded current, so nothing accumulated (`OI-CHARGE-05` (c)); the "never bypassable" claim below dates from before that was found. |
+| 62 °C junction thermal cutoff, 5 cranial sense domains + hub | **C** | `np_thermal_interlock.c`; `NP_NTC_CUTOFF_DEG_C`. Reads [junction temperature](GLOSSARY.md#junction-temperature); indifferent to whether a head is present |
+| Commanded-charge ceilings — **150 mC/cm² per session** (DC channels) and **40 µC/cm² per phase** ([charge-balanced](GLOSSARY.md#charge-balanced-biphasic) channels), each per electrode | **C** | `np_charge_monitor.c`; `NP_CHARGE_DC_LIMIT_MC_CM2` / `NP_CHARGE_PHASE_LIMIT_UC_CM2`; plus the `OI-CHARGE-03`/`-04` fail-safe geometry gates and the `OI-CHARGE-05` fail-closed waveform-declaration gate. **Was inert until 2026-09-15** — the hub passed no commanded current, so nothing accumulated (`OI-CHARGE-05` (c)); the "never bypassable" claim below dates from before that was found. |
 | tES contact confirmation | **C** | `np_impedance_check.c` — and see §7 item 3: it makes tES *unrunnable* on a bare bench |
-| IEC 62471 MPE ceiling, hardware current limit | **C** | CLAUDE.md §4.2 interlock table |
-| Session-descriptor Ed25519 signature | **C** | `np_session_sig.c`; `NP_SAFETY_STATUS_SIG_PENDING` blocks `granted_mask` |
-| 200 ms heartbeat / 1.5 s watchdog, cutoff < 50 ms | **C** | `np_spi_watchdog.c` |
-| Cervical VNS cardiac interlock | **C** | `np_cardiac_interlock.c` |
-| Fault latch with warm-reset persistence | **C** | `np_fault_latch.c` |
-| Hall goggle-lift cutoff, IR eye-open | **B** | `np_mod_visual.c` |
-| Photoparoxysmal halt at Oz, < 200 ms | **B** | `np_mod_visual_ppx_halt()` |
+| [IEC 62471](GLOSSARY.md#iec-62471) [MPE](GLOSSARY.md#mpe) ceiling, hardware current limit | **C** | CLAUDE.md §4.2 interlock table |
+| Session-descriptor [Ed25519](GLOSSARY.md#ed25519) signature | **C** | `np_session_sig.c`; `NP_SAFETY_STATUS_SIG_PENDING` blocks `granted_mask` |
+| 200 ms heartbeat / 1.5 s [watchdog](GLOSSARY.md#watchdog), cutoff < 50 ms | **C** | `np_spi_watchdog.c` |
+| [Cervical VNS](GLOSSARY.md#tcvns) cardiac interlock | **C** | `np_cardiac_interlock.c` |
+| [Fault latch](GLOSSARY.md#fault-latch) with warm-reset persistence | **C** | `np_fault_latch.c` |
+| Hall goggle-lift cutoff, [IR](GLOSSARY.md#ir) eye-open | **B** | `np_mod_visual.c` |
+| Photoparoxysmal halt at [Oz](GLOSSARY.md#oz), < 200 ms | **B** | `np_mod_visual_ppx_halt()` |
 
 The residual hazard of running unworn is optical and thermal exposure of *whatever is in front of
 the emitters*, bounded by the 62 °C and 62471 limits above — with **one exception**, the lens, whose
@@ -278,7 +291,7 @@ into a scope restriction rather than a class escalation.
 
 **(iii) The Class C tier must not learn that a bypass exists.** `NP-SW-001` §3.2's Class B
 justification for SW-02 rests on SW-01 being an *independent* backstop. A bypass bit crossing the
-SPI link would make SW-01's behaviour a function of a SW-02 policy decision, which is precisely the
+[SPI](GLOSSARY.md#spi) link would make SW-01's behaviour a function of a SW-02 policy decision, which is precisely the
 independence the classification is built on. So the rule is stated as a prohibition with a
 mechanical check behind it (§7.2), not as a convention.
 
@@ -294,7 +307,7 @@ must be re-derived. Nothing in the current modality stack (CLAUDE.md §3) has th
 |---|---|---|---|---|
 | **Build-time flag** | zero | n/a — it is not a secret, it is a *build* | **No** | **REJECTED for any shipped device** |
 | **Physical action no wearer would perform** | near zero | **Yes** — a forum post describes it perfectly, and once described it is free | Yes | **REJECTED as sole factor; RETAINED as second factor** |
-| **Signed service credential** | reuses existing Ed25519 + OTP root | **No** — publish the whole scheme and a user still cannot mint one | Yes | **ADOPTED as primary — D-5** |
+| **Signed service credential** | reuses existing Ed25519 + [OTP](GLOSSARY.md#otp) root | **No** — publish the whole scheme and a user still cannot mint one | Yes | **ADOPTED as primary — D-5** |
 | **Time-boxed session** | — | — | — | Not an entry mechanism at all; it is *scope*. Combined with the above |
 
 **Why a build-time flag is not acceptable for a shipped device, plainly.** It produces two firmware
@@ -302,7 +315,7 @@ images that the fleet cannot distinguish: `ci/shdr/shdr_fleet_schema.sql`'s `fir
 records a version, not a build configuration, so a device shipped with the bypass compiled in is
 indistinguishable in telemetry from one without. It generates no entry event, so §8's annunciation
 and audit requirements have nothing to fire on. And it cannot be revoked after the unit leaves the
-building. The repository does contain a compile-time gate — `NP_MODE_F_REGULATORY_CLEARED` in
+building. The repository does contain a compile-time gate — `NP_IRLT_REGULATORY_CLEARED` in
 `np_mod_visual.c` — and it is the *inverse* case: it **removes** capability from the shipped build
 pending clearance. A flag that **adds** a bypass in the field is not the same pattern wearing a
 different sign. A build-time flag remains legitimate for an engineering image that is never shipped,
@@ -322,7 +335,7 @@ Each clause earns its place:
   8032 §5.1.7 (`firmware/crypto`, `np_crypto`). No new primitive, no new key format.
 - **Verified on the hub, not the safety MCU.** Per §5(iii). The hub therefore needs its own
   service-authority public key, and **where that key lives and how it is provisioned is not
-  answerable from anything on file** — the OTP that holds the existing root is on the STM32G071.
+  answerable from anything on file** — the OTP that holds the existing root is on the [STM32G071](GLOSSARY.md#stm32g071).
   `OI-BENCH-03`, blocking.
 - **Device-bound, so it is non-transferable.** The credential covers the device's identifier, so a
   credential shared on a forum authorises somebody else's helmet and nothing of the reader's.
@@ -330,12 +343,12 @@ Each clause earns its place:
   the credential's holder already had physical access to.
 - **The window is denominated in ticks and sessions, never in wall-clock time.** This is not a
   preference; it is forced by the same fact `NP-FW-EMMC-002` §H had to design around. The device has
-  no battery, no coin cell and no `VBAT` rail — CLAUDE.md §4.5 is USB-C powered throughout, with
-  Mode 3 running from a power bank — so the RT1062's SNVS RTC has no backup domain and wall time is
+  no battery, no coin cell and no `VBAT` rail — CLAUDE.md §4.5 is [USB-C](GLOSSARY.md#usb-c) powered throughout, with
+  Autonomous running from a power bank — so the RT1062's [SNVS](GLOSSARY.md#snvs) [RTC](GLOSSARY.md#rtc) has no backup domain and wall time is
   re-supplied by the phone. A calendar expiry would be **both losable and settable backwards**
   (completed-decisions, 2026-08-12). The window is therefore `np_hal_get_tick_ms()` elapsed since
   redemption, plus a session budget, plus a per-session duration cap.
-- **RAM only.** Bench state is never written to the eMMC and never survives reset. This makes "does
+- **RAM only.** Bench state is never written to the [eMMC](GLOSSARY.md#emmc) and never survives reset. This makes "does
   not persist" a structural property rather than a policy, and it means the recovery from any
   confusion about a device's state is *unplug it*.
 - **Plus a held physical assertion**, as a second factor. It cannot be performed accidentally by a
@@ -360,13 +373,13 @@ is *never* rather than *not yet*.
 | # | Interlock | Tier | Why never |
 |---|---|---|---|
 | 1 | **62 °C junction thermal cutoff** | C | The hazard is thermal injury to whatever is in contact — on a bench that is an operator's hand. Bench conditions are also the *less* favourable ones: `RISK-26` already records a scalp-face-over-limit path with the junction NTC nominal, in an assembly whose outward thermal resistance is dominated by a stagnant inter-bowl gap (`NP-RISK-004`; `NP-THERM-CFD-C2-001` §7) |
-| 2 | **Commanded-charge ceilings** — 150 mC/cm² per session (DC) / 40 µC/cm² per phase (charge-balanced) | C | Charge accumulates on commanded current, not on a load hypothesis. The `OI-CHARGE-03`/`-04` geometry gates stay armed too, or a bench HD-tDCS run accrues at the permissive 25 cm² default; and the `OI-CHARGE-05` waveform declaration must be sent, or the bench harness gets no electrical channel granted at all |
+| 2 | **Commanded-charge ceilings** — 150 mC/cm² per session (DC) / 40 µC/cm² per phase (charge-balanced) | C | Charge accumulates on commanded current, not on a load hypothesis. The `OI-CHARGE-03`/`-04` geometry gates stay armed too, or a bench [HD-tDCS](GLOSSARY.md#hd-tdcs) run accrues at the permissive 25 cm² default; and the `OI-CHARGE-05` waveform declaration must be sent, or the bench harness gets no electrical channel granted at all |
 | 3 | **tES contact confirmation** (`NP_IMPEDANCE_MAX_OHM`) | C | **Consequence stated deliberately: tES cannot run on a bare bench, and that is correct.** A bench rig has no tissue load; bypassing this would drive 2–4 mA into an unknown impedance. Bench verification of tES uses a resistive phantom, which passes the *real* gate and therefore needs no bypass at all |
 | 4 | **IEC 62471 MPE ceiling, IR eye-open, Hall goggle-lift** | C (current limit) + B | The ocular case is the one hazard whose remaining protections are themselves presence-conditioned, so they degrade exactly where bench mode operates. Hence item 5 |
 | 5 | **The visual modality is excluded from bench mode entirely** | — | Bench mode never enables `NP_SAFETY_EN_VISUAL`. Firmware cannot verify that a lens is in a light-tight fixture, so it must not assume one. **D-6** |
 | 6 | **Photoparoxysmal halt at Oz** | B | Not bypassable — and independently, it is **vacuous off-head**: it is computed from an EEG channel that has no signal without a scalp. A protection that cannot fire is a second reason item 5 holds |
 | 7 | **Session-descriptor Ed25519 signature** | C | If bench mode became an unsigned-protocol path it would be a larger hole than the one it was opened for. A bench protocol is signed like any other |
-| 8 | **200 ms heartbeat / 1.5 s watchdog** | C | Nothing about a bench makes a hung main processor safe |
+| 8 | **200 ms heartbeat / 1.5 s watchdog** | C | Nothing about a bench makes a hung [main processor](GLOSSARY.md#main-processor) safe |
 | 9 | **Cervical VNS cardiac interlock** | C | Follows from item 3 — CVNS cannot pass its own impedance gate on a bench |
 | 10 | **Module-swap stop (`SEAT#`)** | B (as specified) | §8 |
 | 11 | **`np_module_map_check_placement()`** | B | §8 |
@@ -389,7 +402,7 @@ an **absence of a wire**:
 **This is checkable mechanically, and per `NP-CONV-001` §8 it should be.** The required check is:
 *no bench-mode identifier appears anywhere under `firmware/safety_mcu/`, and no new bit is allocated
 in `session_status`.* **(Rev 2: `session_status` is now fully allocated.** Bits 3 and 4 are the tDCS and
-BES/tACS geometry gates, and bits 5–7 carry the heartbeat sequence counter, `NP_SESSION_STATUS_SEQ_*`,
+[BES](GLOSSARY.md#bes)/tACS geometry gates, and bits 5–7 carry the heartbeat sequence counter, `NP_SESSION_STATUS_SEQ_*`,
 from `NP-FMEA-001` OI-FMEA-12 (a). The counter is not a predicate: the hub advances it on every frame
 whatever its state, so it cannot carry bench mode. The check's second clause therefore compares against
 the allocation as of Rev 2, not the "three allocated" of Rev 1, and with no spare bit a bench predicate
@@ -404,7 +417,7 @@ change under `firmware/`. It has two clauses:
   `service_mode`/`_auth`/`_cred`/`_key`/`_window` and their `svc_` forms, `head_presen*`, `Z_HP`,
   `T_HP`) may appear in the SW-01 build. The scan covers `firmware/safety_mcu/`, `firmware/common/`
   and `firmware/cmake/stm32g071.cmake`. Comments and string literals are stripped first, because the
-  Class C tree legitimately says "bench test" in prose ten times. CMake keeps its quoted strings,
+  Class C tree legitimately says "bench test" in prose ten times. [CMake](GLOSSARY.md#cmake) keeps its quoted strings,
   because a quoted `-DNP_BENCH_…` is live. `firmware/common/` is in scope because it is compiled into
   SW-01 and defines `np_safety_rx_ext_frame_t`. Head presence is included as well as bench mode
   because §5 (i) places the gate in SW-02 too.
@@ -435,7 +448,7 @@ size assertions is what sees one. Neither clause alone closes the boundary.
 positioned at the mechanical extreme so it is the **last to mate and first to break**
 (`NP-HW-HEXTILE-001` §7.2, §7.3; `NP-DRV-SHELL-002` §5.1.3a; the *"pin 16"* in HEXTILE's table is
 the Rev 2 column, not the current position). It exists to catch a **partially** seated tile that
-answers I2C while `PD1_K` sits at elevated contact resistance and returns a silent dose under-read —
+answers [I2C](GLOSSARY.md#i2c) while `PD1_K` sits at elevated contact resistance and returns a silent dose under-read —
 `RISK-SHELL-01`, HIGH, `NP-RISK-004` §2.
 
 Two things the brief stated as settled are not on file:
@@ -485,7 +498,7 @@ mode":
 | Item | Needs bench mode? | Why |
 |---|---|---|
 | FAI-M01…M03, FAI-TC01…TC04, TC04a, TC06 | **No** | Coupon peel, thermal chamber, spectrophotometer, document review. No device is powered |
-| FAI-TC05 | **No** | Method is explicitly *"Bench supply + tile"* — 3 complete tiles, 500 LED cycles, PD1 monitored. A tile on a bench supply is not a helmet running a protocol; nothing in the session path is involved |
+| FAI-TC05 | **No** | Method is explicitly *"Bench supply + tile"* — 3 complete tiles, 500 [LED](GLOSSARY.md#led) cycles, PD1 monitored. A tile on a bench supply is not a helmet running a protocol; nothing in the session path is involved |
 | FAI-IPX-01 / IPX-02 | **No — and it constrains the gate.** | The accept criterion is a *measurement*, *"All EEG channels < 10 kΩ"*, not a stimulation run. As §4.4 records, that same criterion is what falsifies reusing 10 kΩ as `Z_HP` |
 | FAI-IPX-03 / IPX-04 / IPX-05 | **No** | Visual, dimensional, damp-heat, calculation |
 | **Checklist §6 — functional test** (`NP-FAI-001` §3: *"the artifact doing its job in a complete system"*) | **YES** | This is the whole bench-mode population inside the FAI programme, and it is one section of each per-artifact checklist |
@@ -516,7 +529,7 @@ here so `NP-CFG-UI-001` inherits it.
 It is a *therapeutic* maintenance session — *"Continuous-wave PBM for cerebrovascular support …
 Use as a maintenance or recovery session"*, 30 min, `zones: ["All"]`, plus 1 Hz VNS and closed-loop
 alpha EEG. It is worn by a person. The device-maintenance concept in this programme is the
-measurement-triggered reminder engine and the predictive-maintenance telemetry (CLAUDE.md §5.2), not
+[measurement-triggered](GLOSSARY.md#measurement-triggered) [reminder engine](GLOSSARY.md#reminder-engine) and the predictive-maintenance telemetry (CLAUDE.md §5.2), not
 a protocol.
 
 The genuine device-maintenance activity that *does* approach the gate is a **self-test that drives
@@ -543,7 +556,7 @@ CLAUDE.md §4.7 gives three device states — green power LED breathing at idle,
 *"pulse rate mirrors session frequency"*, and a red blink for fault — and firmware implements exactly
 those three (`np_hub_control_main.c:55`, `NP_LED_IDLE` / `NP_LED_SESSION` / `NP_LED_FAULT`).
 
-> **Bench mode gets a fourth, visually distinct state, and stealth mode does not suppress it. D-8.**
+> **Bench mode gets a fourth, visually distinct state, and [stealth mode](GLOSSARY.md#stealth-mode) does not suppress it. D-8.**
 
 The stealth-mode precedent decides this. CLAUDE.md §4.7 makes safety faults override stealth, and the
 reason that rule is right is that the annunciation protects **someone other than the person who set
@@ -564,11 +577,11 @@ This is the part of the design most likely to be got wrong, so it is stated as t
 reasons.
 
 **(a) A bench-mode entry is SHDR-eligible.** It is a device event with no wearer *by construction* —
-the state asserts that no head is present. It falls under the locked *"safety interlock log → SHDR"*
-boundary resolution (CLAUDE.md §5.1), and its consent subject is the **warranty owner**, which for a
+the state asserts that no head is present. It falls under the locked *"safety interlock log → [SHDR](GLOSSARY.md#shdr)"*
+boundary resolution (CLAUDE.md §5.1), and its consent subject is the **[warranty owner](GLOSSARY.md#warranty-owner)**, which for a
 serviced device is the correct party (CLAUDE.md §6.0).
 
-**(b) A session run in bench mode still produces a UHDR session record.** CLAUDE.md §5.1 places
+**(b) A session run in bench mode still produces a [UHDR](GLOSSARY.md#uhdr) session record.** CLAUDE.md §5.1 places
 session timestamps, protocol parameters, closed-loop adaptation events and PBM dose in UHDR. The
 runtime circumstance does not reclassify them, and it must not, because a classification that
 *depends on* a runtime predicate is a bypass for the boundary itself: *"run it in bench mode and the
@@ -641,7 +654,7 @@ duration cap so "runs to completion" cannot be unbounded, and the window is chec
 | **D-3** | **PD2 is never a veto.** Contact-good with backscatter-low is the fouling signature the PD1/PD2 ratio already discriminates, not an absent head |
 | **D-4** | **Bench mode suspends the gate's veto on session start; it never stops the gate being evaluated.** Suspending a decision, not blinding a sensor |
 | **D-5** | **Entry is an Ed25519-signed, device-bound service credential, redeemed while a physical service assertion is held**, granting a window denominated in monotonic ticks and session count, held in RAM only. A build-time flag is rejected for any shipped device |
-| **D-6** | **The visual modality is excluded from bench mode.** `NP_SAFETY_EN_VISUAL` is never enabled in bench mode; the ocular protections are themselves presence-conditioned and the photoparoxysmal halt is vacuous off-head |
+| **D-6** | **The visual modality is excluded from bench mode.** `NP_SAFETY_EN_VISUAL` is never enabled in bench mode; the ocular protections are themselves presence-conditioned and the [photoparoxysmal](GLOSSARY.md#photoparoxysmal-response) halt is vacuous off-head |
 | **D-7** | **Bench mode does not relax `SEAT#` or `check_placement()`.** Missing modules are a protocol-authoring question; partially-seated modules are a defect, and bench testing is where they are introduced |
 | **D-8** | **Bench mode has a fourth LED state that stealth mode does not suppress**, on the same reasoning that makes safety faults override stealth |
 | **D-9** | **A session run in bench mode is UHDR exactly as any other session is.** Only the *entry event* is SHDR, and it is an upserted per-device counter, not an append-per-event row |
@@ -672,14 +685,14 @@ duration cap so "runs to completion" cannot be unbounded, and the window is chec
 | **OI-BENCH-02** | Debounce for the head-presence gate must be decided **jointly with `OI-HEXTILE-08`**, which holds the `SEAT#` debounce requirement re-scoped from `ZONE_ID`. Two presence-like signals debounced by different rules on the same session-start path is how `RISK-18` recurs | FW | The gate shipping |
 | **OI-BENCH-03** | **Where does the hub's service-authority public key live, and how is it provisioned?** The existing Ed25519 root is in OTP on the STM32G071 (`np_hal_otp_read_pubkey`), which is the wrong side of the boundary — §5(iii) forbids relaying the bypass decision to SW-01. No hub-side key store is specified anywhere | FW + Security | **Bench mode shipping** |
 | **OI-BENCH-04** | **CLOSED 2026-09-26 (Rev 3, GitHub #445).** ~~Write and falsify the CI check that no bench-mode identifier appears under `firmware/safety_mcu/` and that `session_status` gains no bit.~~ Written as `scripts/check-bench-boundary.ts` and run by `tooling-ci.yml` `bench-boundary`. It is falsified in both directions by its self-test and against the real tree (§7.2). Its scope is wider than the item asked: `firmware/common/`, the G071 toolchain file and head-presence identifiers are included, and field width is checked as well as defines | FW + CI | — |
-| **OI-BENCH-05** | Bench-mode LED pattern — must be structurally distinct from a session pulse (which mirrors session frequency across 0.5–100 Hz), not merely a different rate, and must survive stealth mode. Belongs with `NP-HFE-002` | HFE | Annunciation |
+| **OI-BENCH-05** | Bench-mode LED pattern — must be structurally distinct from a session pulse (which mirrors session frequency across 0.5–100 Hz), not merely a different rate, and must survive stealth mode. Belongs with `NP-HFE-002` | [HFE](GLOSSARY.md#hfe) | Annunciation |
 | **OI-BENCH-06** | **The module-swap stop's owning tier is unstated.** `SEAT#` has no firmware consumer, the safety MCU has no input for it, and `NP-HW-HUB-001` aggregates it at the cluster controller (Class B). Whether the stop should be Class C is a real question this document does not answer. Contradicts the framing under which bench mode was scoped | Safety + EE | Module-swap stop shipping |
 | **OI-BENCH-07** | **`NP-CFG-UI-001` does not exist.** It is cited twice by `NP-NPPS-REF-001` as the owner of operator socket selection, and `clinical-09` is unrunnable without it. It must also carry the selection-persists-across-doff/don requirement from §9.2 | App + Clinical | `clinical-09` operability (not this study) |
 | **OI-BENCH-08** | **CLOSED 2026-09-26 (Rev 3, GitHub #445).** ~~`np_mod_visual_hal_hall_lifted()` is documented as "goggles off head", used as "magnet present → goggles seated", and commented "goggles must be on head". Decide which it measures and rename it.~~ It measures **goggle seating on the headset** and nothing about a head. It is renamed `np_mod_visual_hal_goggle_seated()`, positive sense, so `false` on fault refuses emission. No call site changes behaviour (§4.1 note). The physical referent is still unspecified, which is `OI-BENCH-12` | FW | — |
 | ~~**OI-BENCH-09**~~ | **CLOSED 2026-09-27 (Rev 4) by principal decision (`NP-FW-HUB-001` Rev 16 §6.9, D-37).** An emitting self-test **counts as a protocol**. It runs as a signed maintenance session, through the normal session path and every interlock in §7.1, and **not in bench mode**. The warranty owner starts it from the app. Its start condition is **a dock the hub detects from hardware, never a head** (Rev 5; Rev 4 also allowed the head-presence gate). The dock physically excludes a head, so the test measures only the dock, and the gate's veto is lifted only by a fixture the hub sees, never by a credential or a claim. Non-emitting self-tests (probe, calibration source, NTC plausible) need no session and run anywhere. Their results are device verdicts, classified the same on head and off (D-9). *Was:* Does an emitting **self-test** — e.g. exercising the PD1/PD2 fouling-vs-aging discriminator — count as a protocol for gating purposes? If it does, every such self-test needs bench mode; if it does not, it needs its own bounded exemption | FW | — |
 | **OI-BENCH-10** | **Configuration assumption, stated rather than assumed:** every shipped configuration includes EEG electrodes (CLAUDE.md §2.1 — Core is 4-ch EEG, every other row includes 8-ch or 21-ch). If a PBM-only build is ever configured it has **no pre-start presence sensor at all**, and D-2 would have to be reopened | Systems | Any PBM-only configuration |
 | **OI-BENCH-11** | No field anywhere distinguishes an engineering firmware image from a shipped one — `firmware_history` records a version string only. `RISK-BENCH-09` has no detection, only a prohibition | FW + Quality | Fleet build provenance |
-| **OI-BENCH-12** | **Where is the goggle Hall element, and what magnet actuates it?** Raised by closing `OI-BENCH-08` (Rev 3). No document places either. `NP-TOOL-LENS-001` Rev 2 places only the six N42 shade-retention magnets per lens rim (F-03/F-04), and a Hall element within range of those reads **shade attached**, not goggles lowered. That fault is permissive whenever a shade is on. The element needs a stated position and a dedicated actuating magnet, with a separation from the F-03 pockets derived like F-05's ≥ 8 mm. Only then does `np_mod_visual_hal_goggle_seated()` have a physical referent | ME + EE | The Hall driver (`OI-VIS-04`) |
+| **OI-BENCH-12** | **Where is the goggle Hall element, and what magnet actuates it?** Raised by closing `OI-BENCH-08` (Rev 3). No document places either. `NP-TOOL-LENS-001` Rev 2 places only the six [N42](GLOSSARY.md#neodymium-magnet) shade-retention magnets per lens rim (F-03/F-04), and a Hall element within range of those reads **shade attached**, not goggles lowered. That fault is permissive whenever a shade is on. The element needs a stated position and a dedicated actuating magnet, with a separation from the F-03 pockets derived like F-05's ≥ 8 mm. Only then does `np_mod_visual_hal_goggle_seated()` have a physical referent | ME + EE | The Hall driver (`OI-VIS-04`) |
 
 ---
 
@@ -710,7 +723,7 @@ in the tree, and (iii) the bypass never crosses the SPI link, so SW-01's behavio
 and out of bench mode. That last property is what makes the never-bypassable list structural rather
 than asserted: the restriction is an absence of a wire, and it is mechanically checkable.
 
-**Open items.** Twelve raised, ten open. `OI-BENCH-04` (the CI check that keeps the bypass out of the
+**[Open items](GLOSSARY.md#open-item).** Twelve raised, ten open. `OI-BENCH-04` (the CI check that keeps the bypass out of the
 Class C tier) and `OI-BENCH-08` (the Hall predicate's meaning) closed at Rev 3, and `OI-BENCH-12` (the
 Hall element and magnet are unplaced) was raised in closing the second. Two are blocking:
 `OI-BENCH-01` (the gate's thresholds are not derivable) and `OI-BENCH-03` (no hub-side
@@ -727,3 +740,6 @@ service-authority key store exists).
 | 3 | 2026-09-26 | NeurOne Firmware + Safety Engineering | **`OI-BENCH-04` and `OI-BENCH-08` closed; `OI-BENCH-12` raised (GitHub #445).** (1) The §7.2 check is written as `scripts/check-bench-boundary.ts` and run by `tooling-ci.yml` `bench-boundary`. It is falsified in both directions by a hermetic self-test (11 fail cases, 2 pass cases) and against the real tree. `RISK-BENCH-02` moves to MITIGATED. (2) The Hall predicate measures goggle seating on the headset. `np_mod_visual_hal_hall_lifted()` is renamed `np_mod_visual_hal_goggle_seated()` with positive sense, so a faulted driver's `false` refuses emission, and telemetry `hall_state` becomes `goggle_seated`. Call-site polarity was already consistent, so no behaviour changes. (3) No document places the Hall element or its magnet, and the only placed magnets are the shade-retention N42s (`OI-BENCH-12`). SW-02 source changed in `np_mod_visual.c`, `np_hub_types.h` and the platform seam header, stub and trap comment. **No SW-01 file changed.** |
 | 2 | 2026-09-25 | NeurOne Firmware + Safety Engineering | §7.2 annotated: `session_status` bits 5–7 are now the heartbeat sequence counter (`NP-FMEA-001` OI-FMEA-12 (a), `NP-FW-HUB-001` Rev 11 §7.1), and bits 3–4 were already allocated. The counter carries no hub state, so §7.2's structural argument stands; the specified check's baseline moves to the Rev 2 allocation. No design change. |
 | 1 | 2026-08-26 | NeurOne Firmware + Safety Engineering | Initial release. Specifies the head-presence gate (D-1…D-4) and its bench/service bypass (D-5…D-9) against the principal decision of 2026-08-26. **Corrects three claims in its own scoping brief:** the safety MCU can read neither candidate head-presence sensor (its impedance AFE covers only the four tES channels; the ADS1299 and the PD2 TIA are both hub-side), which is what decides the Class B classification; `SEAT#` has no firmware consumer and no safety-MCU input, so the module-swap stop is specified today as Class B and not as an enable-line drop (`OI-BENCH-06`); and neither `clinical-09` nor `07-vascular-baseline` is a bench workflow — the first needs the absent `NP-CFG-UI-001` (`OI-BENCH-07`), the second is a therapeutic session. **Falsifies the obvious threshold:** `NP-FAI-001` FAI-IPX-01 accepts an off-head headset at *"All EEG channels < 10 kΩ"*, so 10 kΩ cannot be reused as `Z_HP`; the gate's thresholds are not derivable from this repository (`OI-BENCH-01`, blocking). Applies `OI-EMMC2-11`'s row-set-aggregation lesson to the bench-mode audit record, and `NP-FW-EMMC-002` §H's record-denominated-window precedent to the credential's expiry. No code changed. |
+| 6 | 2026-12-01 | NeurOne Systems Engineering | **Its identifiers and NPPS tokens follow (`mode_f` → `irlt`, `enable_mode_f` → `enable_irlt`, `NP_MODE_F_*` → `NP_IRLT_*`); the operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 7 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 8 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

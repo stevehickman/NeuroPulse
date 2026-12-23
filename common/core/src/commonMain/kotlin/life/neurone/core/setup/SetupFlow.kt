@@ -4,7 +4,7 @@ import life.neurone.core.common.KeyValueStore
 import life.neurone.core.models.ZoneModuleConfiguration
 import life.neurone.core.protocol.PersistedKeys
 
-// Port of the state-machine core of iOS HardwareSetupManager (the pure, testable part —
+// Port of the state-machine core of the HardwareSetupManager of the retired SwiftUI app (the pure, testable part —
 // GATT-async confirmation stays in the :app ViewModel). Guides first-session hardware setup:
 // BLE pairing → fit → pods → zone modules → impedance → ADS1299 cal → hydration caps →
 // safety acknowledgement → first protocol → complete. Hardware-gated steps require hub
@@ -106,7 +106,7 @@ class SetupFlow(private val store: KeyValueStore) {
     }
 
     /**
-     * Evaluate the zone-module step. Port of iOS `HardwareSetupManager.confirmZoneModules`.
+     * Evaluate the zone-module step. Port of `HardwareSetupManager.confirmZoneModules` from the retired SwiftUI app.
      *
      * A build is a configuration choice (NP-HEX-ZM-001 §4a), so there is no expected module
      * count to check against. The step passes when no socket is faulted and at least one is

@@ -57,7 +57,7 @@
           "frequencyHz": 40,
           "mode": "binocular",
           "emdrCadenceHz": 1,
-          "enableModeF": false
+          "enableIrlt": false
         },
         "interval": {
           "intervalOnSeconds": 60,

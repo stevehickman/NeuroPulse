@@ -1,5 +1,5 @@
 # NeurOne SHDR accelerometer processing — CMake build
-# Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz)
+# Target: ST STM32N657 (Cortex-M55, 600 MHz)
 # Document: NP-FW-EMMC-002 Rev 2 §G (standing rule) and §H (characterisation
 #           programme).  NP-PRIV-REM-001 STEP-10.
 #
@@ -22,6 +22,7 @@ project(np_accel_shdr C)
 
 set(SHDR_SOURCES
     src/np_accel_shdr.c
+    src/np_accel_char_window.c    # the record CRC and when the window has ended (OI-NVRAM-26)
 )
 
 # ── Cross-compiled static library (target firmware) ───────────────────────────
@@ -34,10 +35,7 @@ if(CMAKE_CROSSCOMPILING)
     )
 
     target_compile_options(np_accel_shdr PRIVATE
-        -mcpu=cortex-m7
-        -mthumb
-        -mfpu=fpv5-d16
-        -mfloat-abi=hard
+        ${NP_MAIN_CPU_FLAGS}
         -std=c11
         -Wall
         -Wextra
@@ -60,6 +58,7 @@ if(NP_BUILD_TESTS)
     add_executable(np_accel_shdr_tests
         tests/np_accel_shdr_tests.c
         src/np_accel_shdr.c
+        src/np_accel_char_window.c
     )
     target_include_directories(np_accel_shdr_tests PRIVATE include)
     target_compile_options(np_accel_shdr_tests PRIVATE

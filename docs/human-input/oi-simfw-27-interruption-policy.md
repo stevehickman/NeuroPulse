@@ -1,18 +1,24 @@
 # OI-SIMFW-27 — a proposed interruption policy: outage length, flapping, ramps, and what is logged and delivered
 
-**Status:** ANSWERED 2026-11-10 by the principal, all eight questions: **Q1 A, Q2 A, Q3 C, Q4 A, Q5 A, Q6 B, Q7 A (widened), Q8 C** (recorded in §4 and in `docs/status/completed-decisions.md`). **The safety MCU owner's review is pending**, and every parameter value is still open. Not yet sent to the safety MCU's owner; the owner may still object to any answer. **Q9 (§8) added 2026-11-11, not answered.** **From:** NeurOne Software Engineering (drafted with the principal's direction, 2026-11-09).
+**Status:** PARTLY ANSWERED 2026-11-10 by [the principal](../GLOSSARY.md#the-principal), all eight original questions: **Q1 A, Q2 A, Q3 C, Q4 A, Q5 A, Q6 B, Q7 A (widened), Q8 C** (recorded in §4 and in `docs/status/completed-decisions.md`). **The [safety MCU](../GLOSSARY.md#safety-mcu) owner's review is pending**, and every parameter value is still open. Not yet sent to the safety MCU's owner; the owner may still object to any answer. **Q9 (§8) added 2026-11-11, not answered.** **Premise corrected 2026-12-12:** PR-4 said a stop ramps [tDCS](../GLOSSARY.md#tdcs) to zero over 30 s. It does not: a stop cuts tDCS at once, as an abort or a panic does, and only a pause ramps it down. No question or option changed.
+
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (drafted with the principal's direction, 2026-11-09).
+
 **GitHub issue:** [#826](https://github.com/stevehickman/NeuroPulse/issues/826)
-**To:** the safety MCU's owner (not yet named), with Risk and Clinical/HFE where marked. **Owning item:** `OI-SIMFW-27`
+
+**To:** the safety MCU's owner (not yet named), with Risk and Clinical/HFE where marked.
+
+**Owning item:** `OI-SIMFW-27`
 (`docs/np_sim_fw_001.md` §23); touches `OI-SIMFW-41` only where noted.
 
-**This is a proposal, not a decision and not a design input.** Nothing in the repo may act as if it were accepted
+**This is a proposal, not a decision and not a [design input](../GLOSSARY.md#design-input).** Nothing in the repo may act as if it were accepted
 (`docs/human-input/README.md` rule 4). The requirement IDs below (`PR-1` …) are placeholders; real IDs are assigned
 when it is accepted and written to its owning file. Every number is a named parameter, because no number here has a
 derivation (CLAUDE.md §18, §19): each parameter says what must be derived and who may set it.
 
 ## 1. What this is for
 
-Today a heartbeat loss longer than the watchdog timeout cuts every line, and the first live beat after it grants them again.
+Today a heartbeat loss longer than the [watchdog](../GLOSSARY.md#watchdog) timeout cuts every line, and the first live beat after it grants them again.
 Nothing latches, nothing is reported in the reply, and a ramp is not told about it (`OI-SIMFW-27`). The same shape recurs:
 any uncommanded interruption (a withheld grant, a contact that chatters, a link that drops, a reset) either restarts
 quietly or latches, depending on which module happened to be written first. The principal asked for one policy:
@@ -27,13 +33,13 @@ quietly or latches, depending on which module happened to be written first. The 
 | Term | Meaning | Where it is today |
 |---|---|---|
 | **Heartbeat period** | 200 ms: how often the hub sends a heartbeat (the "kick") | `NP_SAFETY_HEARTBEAT_MS`, `firmware/common/include/np_shared_constants.h` |
-| **Watchdog timeout** | 1500 ms: the longest the MCU waits after the last *accepted* beat before it cuts. Industry usage calls this the watchdog period or timeout: the time allowed between services before the watchdog acts. **This repo's code and the header say "timeout"; "period" there means the heartbeat period.** This draft uses *timeout* only, and `REQ-SIMFW-16` and one simulator comment say "watchdog period" for the 1.5 s and are being corrected to match | `NP_SAFETY_WATCHDOG_MS`; `np_spi_watchdog.c` |
-| **Independent watchdog (IWDG)** | A separate hardware timer, nominal 1000 ms, that resets the MCU if its own loop hangs. Not the heartbeat watchdog | `NP_SAFETY_IWDG_TIMEOUT_MS` |
+| **Watchdog timeout** | 1500 ms: the longest the [MCU](../GLOSSARY.md#mcu) waits after the last *accepted* beat before it cuts. Industry usage calls this the watchdog period or timeout: the time allowed between services before the watchdog acts. **This repo's code and the header say "timeout"; "period" there means the heartbeat period.** This draft uses *timeout* only, and `REQ-SIMFW-16` and one simulator comment say "watchdog period" for the 1.5 s and are being corrected to match | `NP_SAFETY_WATCHDOG_MS`; `np_spi_watchdog.c` |
+| **[Independent watchdog](../GLOSSARY.md#iwdg) (IWDG)** | A separate hardware timer, nominal 1000 ms, that resets the MCU if its own loop hangs. Not the heartbeat watchdog | `NP_SAFETY_IWDG_TIMEOUT_MS` |
 | **Accepted beat** | A well-formed heartbeat that passed the sequence gate (the first two beats after a reset or a restarted run are not accepted, so up to 400 ms) | `np_spi_watchdog_seq_accept` |
 | **Interruption** | Delivery on a line stops, or its level falls, for a reason the person did not command: a heartbeat outage, a withheld or withdrawn grant (contact, thermal, charge, cardiac), a link loss, a reset or brown-out. A pause, a stop and a protocol step are commanded and are *not* interruptions | new |
 | **Outage length** | From the last accepted beat to the next accepted beat, **measured by the same check that detects the loss** (`np_spi_watchdog_check`), so detection and measurement cannot disagree. It includes the 1500 ms before the loss is even recognised and up to 400 ms after the link returns | new |
 | **How a watchdog duration is measured** | Two usual ways. **(a) A hardware down-counter** on a clock independent of what it supervises: timeout = (reload + 1) × prescaler ÷ clock frequency, reloaded by each service (a kick). **(b) A software timestamp comparison**: the time of the last *accepted* service is stored, and every loop `elapsed = now − last` is computed with **unsigned subtraction** (safe across the millisecond counter's wrap, about 49 days) and compared with the timeout, **every loop and not only when a frame arrives**, so a silent link still expires. The heartbeat watchdog is (b); the IWDG is (a). Either way the measuring clock must not depend on what it supervises: the MCU cross-checks SysTick against the independent TIM2 timer and latches `NP_FAULT_SLOT_TICK` on a disagreement | `np_spi_watchdog.c` (`np_spi_watchdog_check`, `np_spi_watchdog_tick_liveness`); `NP_SAFETY_TICK_*` |
-| **A duration is a range, not a point** | Each measured duration carries a **tolerance**: the oscillator's spread (the IWDG's 32 kHz oscillator is 29.5 to 34 kHz, so a nominal 1000 ms is about 941 to 1085 ms) and, for a loop-checked timeout, up to **one loop iteration** of detection delay, because the cut happens between the timeout and the timeout plus the iteration. This MCU's worst iteration includes a 40 ms flash page erase and an Ed25519 verify, and has not been measured on silicon (`OI-SWCI-49`). **`T_resume`, `T_lockout` and `W` below are stated with their tolerance, and a bound that must hold is checked at the worst end of that range** | `NP_SAFETY_IWDG_TIMEOUT_MS` comment |
+| **A duration is a range, not a point** | Each measured duration carries a **tolerance**: the oscillator's spread (the IWDG's 32 kHz oscillator is 29.5 to 34 kHz, so a nominal 1000 ms is about 941 to 1085 ms) and, for a loop-checked timeout, up to **one loop iteration** of detection delay, because the cut happens between the timeout and the timeout plus the iteration. This MCU's worst iteration includes a 40 ms flash page erase and an [Ed25519](../GLOSSARY.md#ed25519) verify, and has not been measured on silicon (`OI-SWCI-49`). **`T_resume`, `T_lockout` and `W` below are stated with their tolerance, and a bound that must hold is checked at the worst end of that range** | `NP_SAFETY_IWDG_TIMEOUT_MS` comment |
 | **Timeout against kick period** | A timeout should exceed the kick period plus jitter plus the worst loop time. Here 1500 ms against 200 ms is 7.5 times, so about seven consecutive beats can be missed before the cut | `NP_SAFETY_HEARTBEAT_MS`, `NP_SAFETY_WATCHDOG_MS` |
 | **Flapping** | Interruptions of one line recurring faster than the person could treat them as separate events (§4) | new |
 
@@ -55,8 +61,8 @@ latches a session for no reason. *Traces to:* the principal (2026-11-09); the ca
 
 Every latch this policy creates (a long outage, flapping) is released only by: **the lockout `T_lockout` elapsing, then the app's
 confirmation, then a repeat of the contact check for the electrical lines, with the hub agreeing afresh.** The lockout restarts
-at power-on, because there is no RTC and no battery, so the time since the cutoff is unknown and is treated as just happened.
-The latch is persisted across a power cycle in **a new device-scoped, per-line non-volatile store that shares the log, commit and compaction code of `np_nv_state` (Q8 C, chosen by the principal 2026-11-10)**: a `LATCH(line)` record that only the release path clears, and the boot-reset counter of PR-3 with its quiet-run clear. It is a separate instance from the per-user cervical VNS cutoff log, so a fault in one cannot withhold lines the other governs. Releasing a latch clears it in this store and, where the line is the cervical VNS, in the per-user log too, in one step, so the two cannot disagree.
+at power-on, because there is no [RTC](../GLOSSARY.md#rtc) and no battery, so the time since the cutoff is unknown and is treated as just happened.
+The latch is persisted across a power cycle in **a new device-scoped, per-line non-volatile store that shares the log, commit and compaction code of `np_nv_state` (Q8 C, chosen by the principal 2026-11-10)**: a `LATCH(line)` record that only the release path clears, and the boot-reset counter of PR-3 with its quiet-run clear. It is a separate instance from the per-user [cervical VNS](../GLOSSARY.md#tcvns) cutoff log, so a fault in one cannot withhold lines the other governs. Releasing a latch clears it in this store and, where the line is the cervical VNS, in the per-user log too, in one step, so the two cannot disagree.
 Existing latches (`FAULT`, `THERMAL`, `CHARGE`, `CARDIAC`, signature) are not changed by this policy.
 
 *Fails without it:* two latches that release differently teach the person, and the next change, two rules.
@@ -72,7 +78,7 @@ stimulus stopping and starting, not a list of causes.
 **"The cardiac approach", as the principal confirmed it (2026-11-09):** the cardiac interlock has no count-in-window; its first event latches.
 So what is shared is the **latch and release path** (PR-2) and the **fail-closed handling of an unknown time**, not a counter.
 This fixes how PR-2 and PR-3 are read; it does not answer Q4.
-If the owner wants the cardiac interlock itself to count, that is a separate decision about a `REQ-CVNS-09` behaviour that was presented to FDA.
+If the owner wants the cardiac interlock itself to count, that is a separate decision about a `REQ-CVNS-09` behaviour that was presented to [FDA](../GLOSSARY.md#fda).
 
 **Across a reset (option C of Q3, chosen by the principal 2026-11-09):** the window's start is not known across a reset (no RTC), and a window that restarted empty
 on every boot would never trip on a reset loop (a brown-out loop, a loose connector that cuts power, a watchdog-reset loop), because each boot would start at a count of 1.
@@ -80,12 +86,13 @@ So in-run interruptions are counted in RAM, and **each unexpected reset is also 
 At boot the persisted count is added to the RAM count **as if no time had passed** (the fail-closed rule of the cardiac interlock). It is **cleared once the line has run for `W` without an interruption**, using uptime since boot, which is known, so a device left unplugged does not latch on a stale count.
 The reset cause must be readable on the part; if it is not, this option falls back to counting every boot (a stricter reading). *(Not checked on the hardware.)*
 
-*Fails without it:* a loose USB-C connector dropping out for 1 s ten times a minute never reaches `T_resume`, yet stimulation cycles on and off.
+*Fails without it:* a loose [USB-C](../GLOSSARY.md#usb-c) connector dropping out for 1 s ten times a minute never reaches `T_resume`, yet stimulation cycles on and off.
 
 ### PR-4 — one rule for a ramp interrupted by any cause
 
 Today two modules ramp (tDCS, at the protocol's slope and at least 30 s; cervical VNS, 10 s up and 5 s down) and they are interrupted
-in several ways: a pause (ramp down at the slope, then a resume that reverses it from where it got), a stop (tDCS ramps to zero over 30 s), an abort or panic (cuts at once),
+in several ways: a pause (ramp down at the slope, then a resume that reverses it from where it got), a stop, an abort or a panic (each cuts at once: a tDCS stop asks
+the hardware for a 30 s ramp to zero but withdraws the enable request in the same call, so the safety MCU takes the line away at the next heartbeat, `np_mod_stim_control`),
 a withheld or withdrawn grant, a heartbeat outage, a reset. The rule, for all of them:
 
 > **The level a resume starts from is the level the delivery actually has at that instant. The ramp rises from there at the
@@ -103,7 +110,7 @@ No path may resume at a level the person was last at while the hardware has been
   - on a breach, **cuts the line and latches it by PR-2** (the release path of the cardiac interlock), logs it by PR-5 and reports it in the reply's fault slot.
   What it can and cannot do, from the code (not run): it gates enable lines only, so it **detects and cuts, it cannot shape a ramp**; and it checks the current the heartbeat *commands*, **not the current delivered**, at heartbeat resolution (200 ms). A hub that reports a smooth ramp but delivers a step is not seen until `OI-FMEA-09` provides a real delivered-current read; **when it does, this check must use that read** (recorded here so the upgrade is not forgotten).
   *Candidate derivation for `S_max` of the tDCS line, for the owner to confirm:* CLAUDE.md §3 states a 30 s ramp and a 2 mA ceiling, which bound the slope at 2000 uA ÷ 30 s, about 67 uA per second at the maximum current, and tighter for a smaller declared target. The cervical VNS 10 s up and 5 s down are driver settings in `np_cvns_config.h`, not an external limit, so its `S_max` has no derivation yet and is a row in `docs/status/unjustified-choices.md` until it has one.
-  *Fails without it:* a hub whose ramp state is wrong (the hazard above) steps the current and nothing independent stops it. *Costs:* new Class C code and a new hazard control, with its own `NP-FMEA-001` rows, scenarios and IEC 62304 Class C evidence, and a limit set too tight latches sessions that were fine.
+  *Fails without it:* a hub whose ramp state is wrong (the hazard above) steps the current and nothing independent stops it. *Costs:* new Class C code and a new hazard control, with its own `NP-FMEA-001` rows, scenarios and [IEC 62304](../GLOSSARY.md#iec-62304) Class C evidence, and a limit set too tight latches sessions that were fine.
 
 *Fails without it:* a step from zero to the commanded current, which the 30 s tDCS ramp exists to prevent.
 *Traces to:* the tDCS 30 s ramp (CLAUDE.md §3); `SWR-SS-05`; the pause ruling of 2026-10-13.
@@ -118,8 +125,8 @@ No path may resume at a level the person was last at while the hardware has been
   An explanation says **what is happening, why in plain terms, and what comes next** (it will resume, or it needs the person's action). The reply carries a **reason code**; the app owns the words, because firmware renders no text (CLAUDE.md §17), so each new reason is a key in all eleven locales.
   **Not delivered:** a loss shorter than the watchdog timeout (the line never dropped), a hold or interruption shorter than `T_notice` that nothing the person could feel changed, and rejected frames the sequence gate absorbed. The existing ramp report (`np_ramp_report_t`: phase, percent, time left) already carries the held and pre-check phases, so (c) adds a reason, not a new channel.
 - A latch is both logged and delivered. The reply to the hub carries a sticky "interruption since last read" flag and the last outage length, so a short interruption is visible to the hub even when it is not shown to the person. This closes the second half of `OI-SIMFW-27` (no reply reported the cut).
-- **Data class:** an interruption is a *device condition* (SHDR) by the §5.1 test, and the cause field must be carried in the **same uniform shape for every cause**, so a cardiac cause is not revealed by a different record layout (§5.1 rule 2, `scripts/check-redaction-shape.ts`). The cardiac cause is carried as `np_fault_latch.c` carries it today. When in doubt, UHDR.
-- **The explanation is on-device and for the person; the SHDR record stays uniform.** Telling the person why is not a disclosure to NeuroOne. What leaves the device is the uniform SHDR record only, with the warranty owner's consent (§6.0).
+- **Data class:** an interruption is a *device condition* ([SHDR](../GLOSSARY.md#shdr)) by the §5.1 test, and the cause field must be carried in the **same uniform shape for every cause**, so a cardiac cause is not revealed by a different record layout (§5.1 rule 2, `scripts/check-redaction-shape.ts`). The cardiac cause is carried as `np_fault_latch.c` carries it today. When in doubt, [UHDR](../GLOSSARY.md#uhdr).
+- **The explanation is on-device and for the person; the SHDR record stays uniform.** Telling the person why is not a disclosure to NeuroOne. What leaves the device is the uniform SHDR record only, with the [warranty owner](../GLOSSARY.md#warranty-owner)'s consent (§6.0).
 
 *Fails without it:* a log that omits flapping cannot show why a session latched; a notification for every absorbed glitch teaches the person to ignore the one that matters. A stimulus that stops or a ramp that stalls with no explanation reads as a broken device.
 
@@ -127,7 +134,7 @@ No path may resume at a level the person was last at while the hardware has been
 
 | Parameter | Meaning | Constraint | Who may set it | Derivation needed |
 |---|---|---|---|---|
-| `T_resume` | longest outage that may restart | **at least the watchdog timeout (1500 ms) at its worst-case tolerance**, and at most a factory maximum `T_resume_max` | factory (OTP or signed record), then only **shorter**, never longer | the longest interruption a session tolerates; for tDCS and cervical VNS, from the clinical side |
+| `T_resume` | longest outage that may restart | **at least the watchdog timeout (1500 ms) at its worst-case tolerance**, and at most a factory maximum `T_resume_max` | factory ([OTP](../GLOSSARY.md#otp) or signed record), then only **shorter**, never longer | the longest interruption a session tolerates; for tDCS and cervical VNS, from the clinical side |
 | `T_lockout` | lockout before a latch can be released | at least the cardiac 30 s | as `T_resume` | follows the cardiac derivation, or its own |
 | `N`, `W` | flapping count and window | `N` at least 2 | as `T_resume` | the rate at which a person stops treating interruptions as separate |
 | `S_max` (per ramping line) | largest allowed rise of the commanded current per unit time after a grant | tDCS: no more than the slope the §3 ramp bounds; cervical VNS: not yet derived | as `T_resume` (only tighter) | tDCS from CLAUDE.md §3 as above; cervical VNS from the clinical side
@@ -158,7 +165,7 @@ Each chosen number is a row in `docs/status/unjustified-choices.md` until derive
 
 ## 6. What to send back
 
-For each of Q1 to Q8: the option chosen, a short rationale (CLAUDE.md §18 wants a derivation, not a restatement), the derivation or the open item that will supply each parameter in PR-6, any condition that would reopen the ruling, and your name, role and date.
+For each of Q1 to Q8: the option chosen, a short rationale (CLAUDE.md §18 wants a derivation, not a restatement), the derivation or the [open item](../GLOSSARY.md#open-item) that will supply each parameter in PR-6, any condition that would reopen the ruling, and your name, role and date.
 
 ## 7. What follows once it is answered
 
@@ -172,7 +179,7 @@ Found while working GitHub #826 (a Claude Code session working for the principal
 
 | Input | Text |
 |---|---|
-| `DI-SAFE-02` | "SPI heartbeat watchdog: safety MCU receives 200 ms heartbeat; 1.5 s timeout without heartbeat → all stimulation GPIO cutoff ≤50 ms; **fault latch requires explicit clear**" |
+| `DI-SAFE-02` | "[SPI](../GLOSSARY.md#spi) heartbeat watchdog: safety MCU receives 200 ms heartbeat; 1.5 s timeout without heartbeat → all stimulation [GPIO](../GLOSSARY.md#gpio) cutoff ≤50 ms; **[fault latch](../GLOSSARY.md#fault-latch) requires explicit clear**" |
 | `DI-SAFE-09` | "Fault latch: **any safety cutoff latches the fault state**; explicit app confirmation + repeat impedance check required to re-enable" |
 
 Read as written, they require every heartbeat-loss cut to latch until an explicit clear. That is Q1's option B. The

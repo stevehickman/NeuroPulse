@@ -1,6 +1,6 @@
 package life.neurone.core.models
 
-// Port of iOS ZoneModuleInfo.swift (app/ios/NeurOne/Models/ZoneModuleInfo.swift).
+// Ported from the ZoneModuleInfo of the retired SwiftUI app, OI-UI-KMP-05.
 //
 // Zone module state — socket-keyed, variable length, split static from dynamic.
 //

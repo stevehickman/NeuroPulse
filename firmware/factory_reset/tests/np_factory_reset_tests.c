@@ -17,11 +17,12 @@
  * the reset complete and clear the flag).
  *
  * Full hardware verification (real eMMC SANITIZE timing, TRNG entropy, live
- * power-loss interruption) is bench work on the i.MX RT1062 target.
+ * power-loss interruption) is bench work on the STM32N657 target.
  */
 
 #include "np_factory_reset.h"
 #include "np_factory_reset_test_hal.h"
+#include "np_config.h"                  /* NP_UHDR_LBA_START, NP_UHDR_SIZE_LBA */
 
 #include <stdint.h>
 #include <stdio.h>
@@ -51,8 +52,214 @@ static void begin_case(void)
     np_fr_host_hal_reset();
 }
 
+/* ── R-7a eMMC SANITIZE (OI-PRIV-27, NP-PRIV-ANALYSIS-004 H7) ────────────────── */
+
+/* @verifies REQ-SW02-13#b */
+static void test_purge_runs_after_the_last_erase_and_before_rederive(void)
+{
+    begin_case();
+    check(np_factory_reset_execute() == NP_RESET_OK &&
+          strcmp(np_fr_host_hal.trace, "MUSCPW") == 0,
+          "R-7a SANITIZE follows the UHDR, SHDR and Config erases and precedes R-10 (MUSCPW)");
+    check(np_fr_host_hal.calls_purge_unmapped == 1U, "the purge runs once on a clean reset");
+
+    begin_case();
+    np_fr_host_hal.marker_state = NP_FR_MARKER_PRESENT;   /* power cut mid-reset */
+    check(np_factory_reset_boot_check() == NP_FR_BOOT_RESUMED &&
+          strcmp(np_fr_host_hal.trace, "USCPW") == 0,
+          "the boot-check resume purges too, in the same place (USCPW)");
+
+    begin_case();
+    np_fr_host_snvs_lpgpr1 = NP_FR_RESET_IN_PROGRESS;
+    np_factory_reset_resume_after_powerloss();
+    check(strcmp(np_fr_host_hal.trace, "USCPW") == 0,
+          "resume_after_powerloss purges too (USCPW)");
+
+    begin_case();
+    np_fr_host_hal.fail_zero_config = -1;
+    (void)np_factory_reset_execute();
+    check(np_fr_host_hal.calls_purge_unmapped == 0U,
+          "no purge is reported for erases that did not all happen");
+}
+
+/* @verifies REQ-SW02-13#c */
+static void test_purge_failure_keeps_the_reset_in_progress(void)
+{
+    begin_case();
+    np_fr_host_hal.fail_purge_unmapped = -1;
+    check(np_factory_reset_execute() == NP_RESET_ERR_SANITIZE,
+          "execute returns ERR_SANITIZE when R-7a fails");
+    check(np_factory_reset_is_in_progress() == true,
+          "flag STAYS SET when R-7a (SANITIZE) fails");
+    check(np_fr_host_hal.calls_purge_unmapped == NP_FR_HAL_MAX_RETRIES,
+          "R-7a bounded retry: called exactly NP_FR_HAL_MAX_RETRIES times");
+    check(np_fr_host_hal.calls_trng == 0U && np_fr_host_hal.calls_write_config == 0U,
+          "no new salt or token is minted, and nothing is written, after a failed purge");
+
+    begin_case();
+    np_fr_host_hal.marker_state = NP_FR_MARKER_PRESENT;
+    np_fr_host_hal.fail_purge_unmapped = -1;
+    check(np_factory_reset_boot_check() == NP_FR_BOOT_RESUME_FAILED &&
+          np_factory_reset_boot_permits_data(NP_FR_BOOT_RESUME_FAILED) == false,
+          "a purge that fails at boot: RESUME_FAILED, and UHDR/SHDR are not mounted");
+    check(np_factory_reset_is_in_progress() == true, "and the next boot retries");
+
+    begin_case();
+    np_fr_host_hal.fail_purge_unmapped = (int)NP_FR_HAL_MAX_RETRIES - 1;   /* transient */
+    check(np_factory_reset_execute() == NP_RESET_OK &&
+          np_factory_reset_is_in_progress() == false,
+          "a transient purge fault inside the retry budget lets the reset complete");
+}
+
+/* ── R-5 erase: whole erase groups only (OI-PRIV-27 (g), NP-PRIV-ANALYSIS-004) ── */
+
+/* @verifies REQ-SW02-17#d */
+static void test_r5_erases_exactly_the_uhdr_range_when_whole_groups(void)
+{
+    begin_case();
+    check(np_factory_reset_execute() == NP_RESET_OK,
+          "with a 1 MiB erase group the reset completes");
+    check(np_fr_host_hal.erase_lba == NP_UHDR_LBA_START &&
+          np_fr_host_hal.erase_count == NP_UHDR_SIZE_LBA,
+          "R-5 asks the platform to erase exactly the UHDR partition, nothing rounded");
+    check(np_fr_host_hal.calls_erase_group == 1U && np_fr_host_hal.calls_sanitize_uhdr == 1U,
+          "the group is read before the one erase");
+
+    begin_case();
+    np_fr_host_hal.erase_group_sectors = 1024U;   /* 512 KiB */
+    check(np_factory_reset_execute() == NP_RESET_OK,
+          "a 512 KiB group (HC_ERASE_GRP_SIZE 1) also erases UHDR whole");
+}
+
+/* @verifies REQ-SW02-17#d */
+static void test_r5_refuses_a_larger_or_unknown_group_and_stays_in_progress(void)
+{
+    begin_case();
+    np_fr_host_hal.erase_group_sectors = 4096U;   /* 2 MiB: UHDR starts at 789 MiB, odd */
+    check(np_factory_reset_execute() == NP_RESET_ERR_SANITIZE,
+          "a 2 MiB group: R-5 fails rather than erase into SHDR");
+    check(np_fr_host_hal.calls_sanitize_uhdr == 0U,
+          "the platform is never asked to erase an unaligned range");
+    check(np_factory_reset_is_in_progress() == true,
+          "the reset stays in progress, so the next boot retries");
+    check(np_fr_host_hal.calls_purge_unmapped == 0U && np_fr_host_hal.calls_trng == 0U,
+          "nothing after R-5 runs: no purge reported, no salt or token minted");
+
+    begin_case();
+    np_fr_host_hal.erase_group_unknown = true;    /* ERASE_GROUP_DEF clear or HC size 0 */
+    check(np_factory_reset_execute() == NP_RESET_ERR_SANITIZE &&
+          np_fr_host_hal.calls_sanitize_uhdr == 0U,
+          "an unknown group refuses the erase");
+
+    begin_case();
+    np_fr_host_hal.fail_erase_group = true;       /* EXT_CSD unreadable */
+    check(np_factory_reset_execute() == NP_RESET_ERR_SANITIZE &&
+          np_fr_host_hal.calls_sanitize_uhdr == 0U &&
+          np_fr_host_hal.calls_erase_group == NP_FR_HAL_MAX_RETRIES,
+          "an unreadable group is retried within the budget, then refused, never assumed");
+
+    begin_case();
+    np_fr_host_hal.marker_state = NP_FR_MARKER_PRESENT;
+    np_fr_host_hal.erase_group_sectors = 4096U;
+    check(np_factory_reset_boot_check() == NP_FR_BOOT_RESUME_FAILED &&
+          np_fr_host_hal.calls_sanitize_uhdr == 0U,
+          "the boot-time resume applies the same refusal");
+}
+
+/* ── A tamper at every step (REQ-SW02-28 (d)) ─────────────────────────────── */
+/* A confirmed tamper clears the flag and leaves the eMMC alone, with or without a
+ * reset at the same moment.  `step` is the first one that does not happen. */
+static void stop_at(int step)
+{
+    switch (step) {
+    case 0: np_fr_host_hal.fail_sanitize_uhdr  = -1; break;   /* R-5  */
+    case 1: np_fr_host_hal.fail_zero_shdr      = -1; break;   /* R-6  */
+    case 2: np_fr_host_hal.fail_zero_config    = -1; break;   /* R-7  */
+    case 3: np_fr_host_hal.fail_purge_unmapped = -1; break;   /* R-7a */
+    case 4: np_fr_host_hal.trng_fail_on_call   = 1;  break;   /* R-8  */
+    case 5: np_fr_host_hal.trng_fail_on_call   = 2;  break;   /* R-9  */
+    default: np_fr_host_hal.fail_write_config  = -1; break;   /* R-10 */
+    }
+}
+
+/* R-3, the one step before R-5's that #1550's loop does not stop at: the flag is
+ * set, a tamper clears it, and a reset comes while the durable marker is being
+ * written.  R-4 does nothing (no session is running), so a stop "before R-5"
+ * already covers it. */
+/* @verifies REQ-SW02-28#d */
+static void test_a_tamper_at_r3_leaves_the_data_whole_or_the_reset_resumed(void)
+{
+    /* The marker never written: no reset ran, nothing was erased. */
+    begin_case();
+    np_fr_host_hal.fail_marker_write = -1;
+    (void)np_factory_reset_execute();
+    np_fr_host_snvs_lpgpr1 = 0U;                              /* the tamper */
+    np_fr_marker_state_t medium = np_fr_host_hal.marker_state;
+    np_fr_host_hal_reset();
+    np_fr_host_hal.marker_state = medium;
+    check(np_factory_reset_boot_check() == NP_FR_BOOT_NONE && np_fr_host_hal.trace_len == 0U,
+          "tamper at R-3, marker never written: nothing was erased and nothing is resumed");
+
+    /* The marker written, the reset stopped before R-5: resumed from the marker. */
+    begin_case();
+    np_fr_host_hal.fail_sanitize_uhdr = -1;
+    (void)np_factory_reset_execute();
+    np_fr_host_snvs_lpgpr1 = 0U;
+    medium = np_fr_host_hal.marker_state;
+    np_fr_host_hal_reset();
+    np_fr_host_hal.marker_state = medium;
+    check(medium == NP_FR_MARKER_PRESENT && np_factory_reset_boot_check() == NP_FR_BOOT_RESUMED &&
+          strcmp(np_fr_host_hal.trace, "USCPW") == 0,
+          "tamper after R-3's marker (R-4 does nothing): the next boot erases everything again");
+}
+
+/* @verifies REQ-SW02-28#d */
+static void test_a_tamper_never_makes_an_interrupted_reset_look_finished(void)
+{
+    char name[160];
+    for (int step = 0; step <= 6; step++) {
+        begin_case();
+        stop_at(step);
+        (void)np_factory_reset_execute();
+        np_fr_host_snvs_lpgpr1 = 0U;                          /* the tamper */
+        np_fr_marker_state_t medium = np_fr_host_hal.marker_state;
+        np_fr_host_hal_reset();                               /* the next boot */
+        np_fr_host_hal.marker_state = medium;
+        np_fr_boot_t boot = np_factory_reset_boot_check();
+        snprintf(name, sizeof(name), "tamper before step %d: the next boot erases everything again", step);
+        check(boot == NP_FR_BOOT_RESUMED && strcmp(np_fr_host_hal.trace, "USCPW") == 0, name);
+
+        /* The same, and the resumed reset is stopped and tampered with too. */
+        begin_case();
+        stop_at(step);
+        (void)np_factory_reset_execute();
+        medium = np_fr_host_hal.marker_state;
+        for (int again = 0; again <= 6; again++) {
+            np_fr_host_snvs_lpgpr1 = 0U;
+            np_fr_host_hal_reset();
+            np_fr_host_hal.marker_state = medium;
+            stop_at(again);
+            boot = np_factory_reset_boot_check();
+            snprintf(name, sizeof(name), "tamper before step %d, then before step %d: no data is served", step, again);
+            check(!np_factory_reset_boot_permits_data(boot), name);
+            medium = np_fr_host_hal.marker_state;
+        }
+        np_fr_host_snvs_lpgpr1 = 0U;
+        np_fr_host_hal_reset();
+        np_fr_host_hal.marker_state = medium;
+        check(np_factory_reset_boot_check() == NP_FR_BOOT_RESUMED, "and an undisturbed boot completes it");
+    }
+}
+
 int main(void)
 {
+    test_a_tamper_at_r3_leaves_the_data_whole_or_the_reset_resumed();
+    test_a_tamper_never_makes_an_interrupted_reset_look_finished();
+    test_purge_runs_after_the_last_erase_and_before_rederive();
+    test_r5_erases_exactly_the_uhdr_range_when_whole_groups();
+    test_r5_refuses_a_larger_or_unknown_group_and_stays_in_progress();
+    test_purge_failure_keeps_the_reset_in_progress();
+
     /* ── Happy path ──────────────────────────────────────────────────────── */
 
     /* 1: SNVS read does not crash and reports "not in progress" initially. */
@@ -171,8 +378,8 @@ int main(void)
      * sequence leaves Config with no marker. */
     begin_case();
     check(np_factory_reset_execute() == NP_RESET_OK, "execute with marker returns OK");
-    check(strcmp(np_fr_host_hal.trace, "MUSCW") == 0,
-          "R-3 marker precedes R-5/R-6/R-7 erases and R-10 write (trace MUSCW)");
+    check(strcmp(np_fr_host_hal.trace, "MUSCPW") == 0,
+          "R-3 marker precedes R-5/R-6/R-7 erases, R-7a purge and R-10 write (trace MUSCPW)");
     check(np_fr_host_hal.marker_state == NP_FR_MARKER_ABSENT,
           "a completed reset leaves no marker");
 
@@ -257,9 +464,9 @@ int main(void)
                      "power cut after %s: boot check completes the reset", cut[i].after);
             check(np_factory_reset_boot_check() == NP_FR_BOOT_RESUMED, name);
             snprintf(name, sizeof(name),
-                     "power cut after %s: resume re-runs R-5..R-10 (trace USCW)",
+                     "power cut after %s: resume re-runs R-5..R-10 (trace USCPW)",
                      cut[i].after);
-            check(strcmp(np_fr_host_hal.trace, "USCW") == 0, name);
+            check(strcmp(np_fr_host_hal.trace, "USCPW") == 0, name);
             check(np_fr_host_hal.marker_state == NP_FR_MARKER_ABSENT &&
                   np_factory_reset_is_in_progress() == false,
                   "resumed reset leaves no marker and no flag");
@@ -280,7 +487,7 @@ int main(void)
     begin_case();
     np_fr_host_hal.marker_state = NP_FR_MARKER_NO_STORE;
     check(np_factory_reset_boot_check() == NP_FR_BOOT_RESUMED &&
-          strcmp(np_fr_host_hal.trace, "USCW") == 0,
+          strcmp(np_fr_host_hal.trace, "USCPW") == 0,
           "Config with no filesystem: the whole R-5..R-10 re-runs");
 
     begin_case();

@@ -6,7 +6,7 @@
 //! zone replaced by the sockets it resolves to for the protocol's hardware version.
 //!
 //! **What it leaves out, because the compiler's inputs are not in the canonical form at all:** the device serial,
-//! the wavelength rules and their version, the Mode 3 flag, the acknowledged cautions, the session id and the
+//! the wavelength rules and their version, the Autonomous flag, the acknowledged cautions, the session id and the
 //! compile time. The family id, the used flag, the name, id, description, author, tags, release version, references
 //! and conditions are metadata the compiler never reads, so they are not in it either. `SWR-WO-03`: the used flag
 //! cannot change a hash. `SWR-FM-01`: nor can the family id.

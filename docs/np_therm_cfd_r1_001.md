@@ -1,11 +1,14 @@
 # NP-THERM-CFD-R1-001 — THERM-1a First-Pass Analysis Results (C2 / C3 / C6) + BN-Boss Conductive-Export Study
 
 **Program:** NeurOne chassis / thermal
+
 **Status:** DRAFT — design study; **1D closed-form + rough non-verification-grade axisymmetric FD.** Advances
 THERM-1a but does **not** close it: the verification-grade 2D-axisymmetric CFD (NP-THERM-CFD-001 §9
 step 2 — mesh-independence < 0.2 °C, contact conductances, curved geometry) and the THERM-1b
 scalp-phantom bench remain OPEN. Numbers are directional; multi-°C margins are robust to the modelling.
+
 **Parent:** NP-THERM-CFD-001 (BC spec, case matrix) · NP-THERM-CFD-C2-001 (C2 run card).
+
 **Extended by:** NP-THERM-CFD-N1-001 Rev 1 (N-tile, non-adiabatic, on the real 80-socket lattice —
 `OI-PWR-01`). **Two things it establishes about this document, and both change how it should be read:**
 (i) the single periodic cell with adiabatic side walls is the **N = ∞** boundary condition, not the
@@ -20,12 +23,15 @@ Layer 4 absorber in the outward path. That station is **deleted** (`REQ-CAV-04`,
 re-lofted 3 mm, so the current outward path is **0.335**, not 0.41. **No figure below is rewritten**: they are
 the calibration anchor every downstream model reproduces, and re-running them moves the face −0.01 to −0.03 K
 (`check-thermal-multitile.ts` §2c) — each is a conservative bound on the current design. See the note at §2.
+
 **Feeds:** NP-REQ-FANHEALTH-001 (SR-FAN-03/04 path selection + constants) · NP-FMEA-GEOM-001
 (FMEA-G07-01) · NP-ENV-OPRANGE-001 (PBM high-temp bound) · a candidate base-thermal design input.
+
 **Method:** 1D radial resistance network (per NP-THERM-CFD-C2-001 §7) + cell-centred finite-volume
 axisymmetric (r,z) conjugate-heat + Pennes-perfusion solver, SOR to ≤ 1e-6 residual. Pessimistic
 low-k outward property set (NP-THERM-CFD-C2-001 §3). Single periodic hex cell (40 mm f2f → 21 mm
 area-equiv radius), adiabatic side walls. **Not** mesh-independence-verified.
+
 **Date:** 2026-07-22
 
 ---
@@ -35,7 +41,7 @@ area-equiv radius), adiabatic side walls. **Not** mesh-independence-verified.
 - **C2 (Path-A admissibility): NO-GO — decisively.** The 62 °C junction throttle does **not** bound the
   scalp-facing face ≤ 42 °C under the worst fault. Confirmed 1D and 2D. **Path B interlock required.**
 - **C3 (fan-off safe-duty ceiling):** at worst-case ambient the safe LED-plane flux is ~4.5 mW/cm² —
-  single-digit % of any config's rated flux. Operationally: **PBM must halt (or trickle) on fan loss,**
+  single-digit % of any config's rated flux. Operationally: **[PBM](GLOSSARY.md#pbm) must halt (or trickle) on fan loss,**
   and the ceiling shrinks toward zero as ambient rises to the 43.3 °C envelope edge.
 - **C6 (transient):** τ_face is **tens of minutes**; t₄₂ after fan loss is **minutes**. SR-FAN-04's
   ≤ 10 s nominal response target has a 2+ order-of-magnitude margin. The binding parameter is the
@@ -92,20 +98,20 @@ to ≈ 42.2 °C, so the outward path carries almost nothing. Safe LED-plane sour
 
 ## 4. C6 — τ_face and t₄₂ (1D transient)
 
-Lumped swing mass (14 mm PBT body 28.2 + PDMS 1.4 + partial scalp ~11 ≈ **30–40 kJ/m²·K**) against
+Lumped swing mass (14 mm [PBT](GLOSSARY.md#pbt) body 28.2 + [PDMS](GLOSSARY.md#pdms) 1.4 + partial scalp ~11 ≈ **30–40 kJ/m²·K**) against
 R_in ∥ R_out(off) ≈ 0.087 m²K/W → **τ_face ≈ 35–45 min** (order tens of minutes; corroborated by raw
 diffusion time L²/α ≈ 22 min through the 14 mm low-k PBT). Steady face rise on fan loss depends on the
 still-unpinned fan-airflow model (see §6): **~0.6 °C** if the fan cools only the outer shell,
 **up to ~6 °C** (t₄₂ ≈ 16 min) if the fan ventilates the inter-bowl gap. Either way t₄₂ is **minutes.**
 
 **SR-FAN-04 constant:** T_resp ≤ 10 s nominal is met with a 2+ order-of-magnitude margin; τ_face and t₄₂
-per config to be finalised by the verification-grade CFD. Thermal response speed is **not** the hard
+per config to be finalised by the verification-grade [CFD](GLOSSARY.md#cfd). Thermal response speed is **not** the hard
 constraint — the steady ceiling (§3) governs.
 
 ## 5. BN-boss conductive-export study (proposed alternative to ventilating the cavity)
 
-**Motivation:** ventilating the inter-bowl cavity to lower the outward resistance would breach the EMF
-shield and the sealed interior (apertures through mu-metal + RF liners), the product's differentiators.
+**Motivation:** ventilating the inter-bowl cavity to lower the outward resistance would breach the [EMF](GLOSSARY.md#emf)
+shield and the sealed interior (apertures through [mu-metal](GLOSSARY.md#mu-metal) + RF liners), the product's differentiators.
 Alternative tested: a solid conductive via down the boss centreline to an **external** fan-cooled
 heatsink, **cavity left stagnant** (interior never ventilated). Flux-driven FD, copper via (r 4 mm,
 k 400), **perfect sink** (via end pinned at ambient — the best any fan-cooled heatsink can do).
@@ -147,7 +153,7 @@ k 400), **perfect sink** (via end pinned at ambient — the best any fan-cooled 
   (54 < 62 °C) at full T2-peak, **cavity stagnant → shield/IP moat intact.** Recommended as the base
   thermal (C4/junction) design over cavity ventilation.
 - **It does not clear face ≤ 42 °C at worst-case ambient,** for two compounding reasons: (a) the face
-  sits ~1.6 mm from the LED plane (1 mm PDMS + 0.6 mm gap) and tracks the junction to within ~1 °C —
+  sits ~1.6 mm from the [LED](GLOSSARY.md#led) plane (1 mm PDMS + 0.6 mm gap) and tracks the junction to within ~1 °C —
   ~240 W/m² leaks straight to scalp, removed by perfusion but leaving the tissue hot; (b) a passive path
   cannot reject below the ambient it dumps to, and **ambient 43.3 °C already exceeds the 42 °C limit** —
   even a zero-resistance sink leaves junction (and face) above 42 °C. Same wall as §3.
@@ -160,7 +166,7 @@ k 400), **perfect sink** (via end pinned at ambient — the best any fan-cooled 
 ## 6. Decision logic (feeds NP-REQ-FANHEALTH-001 and NP-ENV-OPRANGE-001)
 
 1. **Path A is dead** (junction throttle alone), confirmed with and without the export via → **commit
-   Path B.** Recommend **Path B1 (direct scalp-facing NTC)**: the junction is not a timely or sufficient
+   Path B.** Recommend **Path B1 (direct scalp-facing [NTC](GLOSSARY.md#ntc))**: the junction is not a timely or sufficient
    proxy for the face under fan-off (§2), and adding the via does not change that.
 2. **SR-FAN-03** (fan-off safe-duty ceiling) = §3 — halt/trickle, ambient-scaled config constants.
 3. **SR-FAN-04** (response time) = §4 — ≤ 10 s trivially satisfied; τ_face/t₄₂ per config from the CFD.
@@ -178,9 +184,9 @@ k 400), **perfect sink** (via end pinned at ambient — the best any fan-cooled 
 | OI-R1-01 | Verification-grade 2D-axisymmetric CFD (NP-THERM-CFD-001 §9 step 2): mesh independence < 0.2 °C, realistic contact conductances, curved geometry, C2a/C2b/C3/C4/C6 | Thermal |
 | OI-R1-02 | THERM-1b scalp-phantom fan-stall bench — correlate before any result is verification-grade | Thermal + ME |
 | OI-R1-03 | Pin the fan-airflow path (does the fan ventilate the inter-bowl gap or only cool the outer shell?) — swings C4 and C6; the conductive-export architecture makes it moot for the junction but it must be documented | ME + Thermal |
-| OI-R1-04 | Replace literature property placeholders (PBT / BN / foam / CFRP k; PDMS measured) and the fan-nominal convection coefficient with datasheet/measured values | Thermal + EE |
+| OI-R1-04 | Replace literature property placeholders (PBT / BN / foam / [CFRP](GLOSSARY.md#cfrp) k; PDMS measured) and the fan-nominal convection coefficient with datasheet/measured values | Thermal + EE |
 | **OI-R1-06** | **The §5.1 flux labels do not reproduce §5.1's own temperatures.** `NP-THERM-CFD-N1-001` §2.3 rebuilds this document's resistance network and recovers all four published temperatures to ≤ 0.45 K and all three export fractions to ≤ 0.8 pp from a single calibration point — but the heat flux that produces them is a constant **0.649 × (range 0.646–0.676)** of the flux the §5.1 table names. That ratio is `1 − 0.339`, sitting inside `NP-THERM-CFD-001` §4's η_wp band of 0.30–0.45, so the natural reading is that **η_wp was applied a second time to a §4 figure that is already `q_heat = P_elec(1 − η_wp)`**. **It is non-conservative and it is load-bearing:** driven at the labelled flux, the T1-std 25 °C row gives face 32.8 °C rather than 30.7 °C, cutting the margin from **11.3 K to 9.2 K** — and 11.3 K is the exact figure `NP-PWR-BUDGET-001` §3.2 divides to bracket 4–8 tiles. Raised, not corrected: a downstream study may not silently rewrite this document's inputs. Tracked as `OI-N1-01` | Thermal |
-| OI-R1-05 | Register outcomes under change control. **DONE 2026-07-22 (DHF Rev 22):** Path B1 + SR-FAN-03/04 constants → NP-REQ-FANHEALTH-001 §4a; FMEA-G07-01 closure path → NP-FMEA-GEOM-001 (feeder); THERM-1a gate → NP-HELMET-GEOM-001 §8; BN-boss export adopted → completed-decisions.md. **Remaining:** NP-RISK-001 `.docx` RISK-2x line (register Rev 2→C, owner-signed); BN-boss export → NP-DT-001 design input; accept SR-FAN-01…06 into NP-SW-001. | Quality |
+| OI-R1-05 | Register outcomes under change control. **DONE 2026-07-22 ([DHF](GLOSSARY.md#dhf) Rev 22):** Path B1 + SR-FAN-03/04 constants → NP-REQ-FANHEALTH-001 §4a; FMEA-G07-01 closure path → NP-FMEA-GEOM-001 (feeder); THERM-1a gate → NP-HELMET-GEOM-001 §8; BN-boss export adopted → completed-decisions.md. **Remaining:** NP-RISK-001 `.docx` RISK-2x line (register Rev 2→C, owner-signed); BN-boss export → NP-DT-001 [design input](GLOSSARY.md#design-input); accept SR-FAN-01…06 into NP-SW-001. | Quality |
 
 ## 8. Assumptions / limits
 

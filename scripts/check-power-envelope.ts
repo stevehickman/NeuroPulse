@@ -558,7 +558,7 @@ function reportOptions() {
   const opts: [string, string, string][] = [
     ["(a) shared rail, one inlet", `240 W EPR covers ${f0(need)} W`,
       "feasible NOW; was not, when the requirement was unbounded"],
-    ["(b) mains-tethered", "unbounded", "NeurOne owns IEC 60601-1 isolation; costs Mode 3 device-wide"],
+    ["(b) mains-tethered", "unbounded", "NeurOne owns IEC 60601-1 isolation; costs Autonomous device-wide"],
     ["(c) second PD sink on the hub", `2 x 100 W = 200 W`,
       `${((200 / need - 1) * 100).toFixed(0)} % margin; OI-PWR-12 EMF bench inside the shielded assembly`],
     ["(d) inlet on the TMS driver", `${f0(need)} W where the load is`,
@@ -567,8 +567,8 @@ function reportOptions() {
   for (const [n, cap, note] of opts) console.log(`  ${n.padEnd(30)} ${cap.padEnd(24)} ${note}`);
   console.log();
   console.log(`  (c) WAS the lead candidate and its whole case was scoping: it "scopes the`);
-  console.log(`  Mode 3 loss to the modality that forces it". With ${f0(need)} W in hand that case`);
-  console.log(`  evaporates — no power bank sources ${f0(need)} W, so TMS is outside Mode 3 by`);
+  console.log(`  Autonomous loss to the modality that forces it". With ${f0(need)} W in hand that case`);
+  console.log(`  evaporates — no power bank sources ${f0(need)} W, so TMS is outside Autonomous by`);
   console.log(`  arithmetic whatever the inlet count is. What (c) still costs is real:`);
   console.log(`  OI-PWR-12 puts a 5 A switched aggressor inside the assembly whose MEASURED`);
   console.log(`  shielding is the product's primary claim.`);

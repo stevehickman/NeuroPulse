@@ -51,7 +51,7 @@ const SAFETY_GEOM = new Set(['clin_stim', 'tdcs', 'bes']);                // the
 const SAFETY_PROGRAMMING = new Set(['safety_attach', 'safety_root_corrupt']);
 const SAFETY_CHANNELS = 14;                                   // NP_SAFETY_MAX_CHANNELS
 const SAFETY_MAX_RUN_MS = 60000;                              // one blocking harness call; unjustified-choices.md UC-127
-const PROTO_BLOB_MAX_BYTES = 6187;                            // NP_HUB_PROTO_BLOB_MAX (np_hub_types.h): 64 commands, the header and the signature
+const PROTO_BLOB_MAX_BYTES = 6203;                            // NP_HUB_PROTO_BLOB_MAX (np_hub_types.h): 64 commands, the header and the signature
 const STIM_CHANNELS = new Set(['bes', 'tdcs']);                       // the driver's two slots
 const MAX_SOCKET = 127;                                       // NP_SIM_MAX_MODULES - 1
 const MAX_SOCKETS_PER_COMMAND = 128;                          // the 7-bit socket-address domain (NP_HEXMAP_MAX_SOCKETS)
@@ -244,7 +244,11 @@ function audioCommandLines(msg) {
   switch (msg.cmd) {
     case 'audio':
       return [`audio ${int(msg.mode, 0, 255, 'mode')} ${int(msg.carrier_hz, 0, 65535, 'carrier_hz')} ${int(msg.beat_mhz, 0, 4294967295, 'beat_mhz')} ` +
-              `${int(msg.level_half_db, 0, 255, 'level_half_db')} ${int(msg.bone, 0, 255, 'bone')} ${int(msg.adaptive, 0, 255, 'adaptive')}`];
+              `${int(msg.level_half_db, 0, 255, 'level_half_db')} ${int(msg.bone, 0, 255, 'bone')} ${int(msg.adaptive, 0, 255, 'adaptive')}` +
+              // The isochronic pulse shape (OI-AUDIOHW-19): all four figures or none, each a whole number in its wire width.
+              (msg.shape_duty_ppm === undefined ? '' :
+                ` ${int(msg.shape_duty_ppm, 0, 4294967295, 'shape_duty_ppm')} ${int(msg.shape_curve, 0, 255, 'shape_curve')} ` +
+                `${int(msg.shape_ramp_unit, 0, 255, 'shape_ramp_unit')} ${int(msg.shape_ramp, 0, 4294967295, 'shape_ramp')}`)];
     case 'audio_eeg_freq':
       return [`audio_eeg_freq ${int(msg.freq_mhz, 0, 4294967295, 'freq_mhz')}`];
     case 'audio_init': case 'audio_detect': case 'audio_stop': case 'audio_shutdown': case 'audio_sample':
@@ -309,7 +313,7 @@ function visCommandLines(msg) {
   switch (msg.cmd) {
     case 'vis':
       return [`vis ${u8(msg.mode, 'mode')} ${u8(msg.freq_hz, 'freq_hz')} ${u8(msg.duty_pct, 'duty_pct')} ${u8(msg.wl, 'wl')} ` +
-              `${u8(msg.zone_lo, 'zone_lo')} ${u8(msg.zone_hi, 'zone_hi')} ${u8(msg.emdr_mhz, 'emdr_mhz')} ${u8(msg.mode_f, 'mode_f')} ${u8(msg.shade, 'shade')}`];
+              `${u8(msg.zone_lo, 'zone_lo')} ${u8(msg.zone_hi, 'zone_hi')} ${u8(msg.emdr_mhz, 'emdr_mhz')} ${u8(msg.irlt, 'irlt')} ${u8(msg.shade, 'shade')}`];
     case 'vis_init': case 'vis_detect': case 'vis_stop': case 'vis_shutdown': case 'vis_sample': case 'vis_lift':
     case 'vis_lift_silent': case 'vis_lift_during_command': case 'vis_lower': case 'vis_ppx':
       return [msg.cmd];                       // a member of the whitelist, never the client's string
@@ -602,6 +606,63 @@ function safetyCommandLines(msg) {
   }
 }
 
+/**
+ * FW_COMMANDs for the clock domains (NP-SIM-FW-001 §36, REQ-SIMFW-22 (b) to (d)).  A scenario is a whitelisted name and a rate num/den, two
+ * integers the person running it supplies: no scenario has a figure built in, so a scenario with no figure is refused here as in the twin.
+ */
+const CLOCK_SCENARIOS = new Set(['hub_drift', 'sysclk_drift', 'lsi_spread']);   // np_sim_clock.c
+
+function clockCommandLines(msg) {
+  switch (msg.cmd) {
+    case 'clock_scenario':
+      if (typeof msg.name !== 'string' || !CLOCK_SCENARIOS.has(msg.name)) throw new BridgeError(`name must be one of ${[...CLOCK_SCENARIOS].join(', ')}`);
+      return [`clock_scenario ${msg.name} ${int(msg.num, 1, 4294967295, 'num')} ${int(msg.den, 1, 4294967295, 'den')}`];
+    case 'clock_exact': case 'clock_status':
+      return [msg.cmd];                       // a member of the whitelist, never the client's string
+    default:
+      return null;
+  }
+}
+
+/**
+ * FW_COMMANDs for saved copies of a run (NP-SIM-FW-001 §37, REQ-SIMFW-21 (j), (p), (q)).  The pseudonymous id and the name a person gives a
+ * file are the only text a client sends, and each goes as the hex of its bytes after it is checked against the characters a file name may
+ * hold; the save directory and the retention period are launch settings, and no command names a path (part (m)).  A delete names a copy by
+ * its index in the twin's last listing.
+ */
+// np_sim_save.h NP_SIM_SAVE_ID_MAX: 255 (a file name) - 6 (".npsim") - 1 ("-") - 20 (the time), accepted by the principal 2026-12-13; the
+// characters valid_id takes
+const SAVE_ID = /^[A-Za-z0-9_-]{1,228}$/;
+// np_sim_save.h NP_SIM_SAVE_STEM_MAX: 255 - 6 (".npsim"); the characters given_stem takes, and neither "." nor "-" first
+const SAVE_STEM = /^(?![.-])[A-Za-z0-9._-]{1,249}$/;
+const SAVE_EXT = '.npsim';
+
+/** The name a person gave the file a save starts, as hex after the command; none, the default (np_sim_save.c given_stem). */
+function saveName(name) {
+  if (name === undefined) return '';
+  if (typeof name !== 'string') throw new BridgeError('name must be a string');
+  const stem = name.length > SAVE_EXT.length && name.endsWith(SAVE_EXT) ? name.slice(0, -SAVE_EXT.length) : name;
+  if (!SAVE_STEM.test(stem)) throw new BridgeError('name must be 1..249 of A-Z a-z 0-9 . _ -, not starting with . or -, then .npsim if given');
+  return ` ${Buffer.from(name, 'ascii').toString('hex')}`;
+}
+
+function saveCommandLines(msg) {
+  switch (msg.cmd) {
+    case 'save_id':
+      if (typeof msg.id !== 'string' || !SAVE_ID.test(msg.id)) throw new BridgeError('id must be 1..228 of A-Z a-z 0-9 _ -');
+      return [`save_id ${Buffer.from(msg.id, 'ascii').toString('hex')}`];
+    case 'save': return [`save${saveName(msg.name)}`];          // a member of the whitelist, never the client's string
+    case 'save_as': return [`save_as${saveName(msg.name)}`];
+    case 'save_incremental': return [`save_incremental${saveName(msg.name)}`];
+    case 'save_status': case 'saved_list':
+      return [msg.cmd];
+    case 'saved_delete':
+      return [`saved_delete ${int(msg.index, 0, 4294967295, 'index')}`];
+    default:
+      return null;
+  }
+}
+
 function stimChannel(v) {
   if (typeof v !== 'string' || !STIM_CHANNELS.has(v)) {
     throw new BridgeError(`channel must be one of ${[...STIM_CHANNELS].join(', ')}`);
@@ -609,7 +670,13 @@ function stimChannel(v) {
   return v;
 }
 
-/** The stimulation DAC's messages: an electrode pair in place of a socket (NP-SIM-FW-001 REQ-SIMFW-13). */
+/** Two site codes (hardware version 1's TES_SITES, np_hw_profiles.h), as a list of two integers. */
+function sitePair(v, what) {
+  if (!Array.isArray(v) || v.length !== 2) throw new BridgeError(`${what} must be a list of two site codes`);
+  return v.map((x) => int(x, 0, 255, what));
+}
+
+/** The stimulation DAC's messages: a pair of pads, placed at two sites, in place of a socket (NP-SIM-FW-001 REQ-SIMFW-13). */
 function stimModuleLines(msg) {
   const p = int(msg.pair, 0, MAX_SOCKET, 'pair');
   switch (msg.type) {
@@ -618,7 +685,10 @@ function stimModuleLines(msg) {
         throw new BridgeError('MODULE_SET needs a patch object');
       }
       const lines = [];
-      if ('add' in msg.patch) lines.push(`stim_add ${p} ${num(msg.patch.add, 0, 100000, 'add (impedance_kohm)')}`);
+      if ('add' in msg.patch) {
+        const [a, b] = sitePair(msg.patch.sites, 'sites');
+        lines.push(`stim_add ${p} ${a} ${b} ${num(msg.patch.add, 0, 100000, 'add (impedance_kohm)')}`);
+      }
       if ('present' in msg.patch) {
         if (typeof msg.patch.present !== 'boolean') throw new BridgeError('present must be a boolean');
         lines.push(`${msg.patch.present ? 'stim_present' : 'stim_absent'} ${p}`);
@@ -644,9 +714,10 @@ function stimCommandLines(msg) {
   const u16 = (v, what) => int(v, 0, 65535, what);
   switch (msg.cmd) {
     case 'bes':
-      return [`bes ${int(msg.pair, 0, 255, 'pair')} ${int(msg.waveform, 0, 255, 'waveform')} ${u16(msg.freq_mhz, 'freq_mhz')} ${u16(msg.amp_ua, 'amp_ua')}`];
+      return [`bes ${sitePair(msg.sites, 'sites').join(' ')} ${int(msg.waveform, 0, 255, 'waveform')} ${u16(msg.freq_mhz, 'freq_mhz')} ${u16(msg.amp_ua, 'amp_ua')}`];
     case 'tdcs':
-      return [`tdcs ${int(msg.pair, 0, 255, 'pair')} ${u16(msg.current_ua, 'current_ua')} ${int(msg.polarity, 0, 255, 'polarity')} ${u16(msg.ramp_s, 'ramp_s')} ${u16(msg.area_mcm2, 'area_mcm2')}`];
+      // The order is the polarity: the first site is the anode (NP-FW-HUB-001 REQ-FWHUB-133).
+      return [`tdcs ${int(msg.anode, 0, 255, 'anode')} ${int(msg.cathode, 0, 255, 'cathode')} ${u16(msg.current_ua, 'current_ua')} ${u16(msg.ramp_s, 'ramp_s')} ${u16(msg.area_mcm2, 'area_mcm2')}`];
     case 'stim_stop':
       return [`stim_stop ${stimChannel(msg.channel)}`];
     case 'stim_shutdown':
@@ -685,7 +756,7 @@ function messageToLines(msg) {
   if (msg.kind === 'intranasal') return insModuleLines(msg);
   if (msg.kind === 'cvns') return cvnsModuleLines(msg);
   if (msg.type === 'FW_COMMAND') {
-    const stim = stimCommandLines(msg) ?? eegCommandLines(msg) ?? vnsCommandLines(msg) ?? audioCommandLines(msg) ?? visCommandLines(msg) ?? insCommandLines(msg) ?? cvnsCommandLines(msg) ?? safetyCommandLines(msg) ?? hubCommandLines(msg) ?? protoCommandLines(msg) ?? gattCommandLines(msg);
+    const stim = stimCommandLines(msg) ?? eegCommandLines(msg) ?? vnsCommandLines(msg) ?? audioCommandLines(msg) ?? visCommandLines(msg) ?? insCommandLines(msg) ?? cvnsCommandLines(msg) ?? safetyCommandLines(msg) ?? hubCommandLines(msg) ?? protoCommandLines(msg) ?? gattCommandLines(msg) ?? clockCommandLines(msg) ?? saveCommandLines(msg);
     if (stim !== null) return stim;
   }
   switch (msg.type) {

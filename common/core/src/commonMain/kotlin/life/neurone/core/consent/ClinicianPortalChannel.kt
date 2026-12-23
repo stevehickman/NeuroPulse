@@ -4,7 +4,7 @@ import life.neurone.core.platform.todayIso
 import life.neurone.core.models.ClinicianAccessExpansionRequest
 
 // The clinician-portal channel — CLAUDE.md §6.1, NP-SW-PORTAL-API-001 §4(c).
-// Peer of iOS `Consent/ClinicianPortalChannel.swift`; see that file's header for the argument.
+// Was the peer of `Consent/ClinicianPortalChannel.swift` in the retired SwiftUI app (OI-UI-KMP-05).
 
 /**
  * Whether a portal-supplied request is the clinician it claims to be.
@@ -91,7 +91,7 @@ class ClinicianPortalSync(
         val grant = store.clinicianGrants.firstOrNull { it.id == request.grantId }
             ?: return ClinicianRequestAdmission.RefusedUnknownGrant
 
-        ConsentEngine.accessDifferential(grant, request.toTier, todayIso())
+        ConsentEngine.accessDifferential(grant, request, todayIso())
             ?: return ClinicianRequestAdmission.RefusedNotAnExpansion
 
         store.addExpansionRequest(request)

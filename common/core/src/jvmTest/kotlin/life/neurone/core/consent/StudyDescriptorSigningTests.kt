@@ -61,8 +61,8 @@ class StudyDescriptorSigningTests {
     // ── The canonical form itself ────────────────────────────────────────────
 
     /**
-     * The exact bytes, spelled out. This is the contract iOS's
-     * `StudyDescriptorCanonicalForm.bytes(for:)` has to reproduce character for character, and
+     * The exact bytes, spelled out. This is the contract the retired SwiftUI app's
+     * `StudyDescriptorCanonicalForm.bytes(for:)` had to reproduce character for character, and
      * describing it in prose on both sides is how two implementations drift.
      */
     // @verifies REQ-CONSENT-10#d
@@ -232,7 +232,7 @@ class StudyDescriptorSigningTests {
     /**
      * The wire names are the identity a signature covers, so they are pinned here. Changing one
      * invalidates every descriptor already issued, which should be a decision and not a rename.
-     * They match iOS `UHDRElement.rawValue` / `ResearchCategory.rawValue` exactly.
+     * They match `UHDRElement.rawValue` / `ResearchCategory.rawValue` of the retired SwiftUI app exactly.
      */
     // @verifies REQ-CONSENT-09
     @Test

@@ -3,15 +3,23 @@ package life.neurone.shared.ble
 import life.neurone.core.common.UUID
 import life.neurone.core.protocol.BleTransfer
 
-// BLE central abstraction — port of iOS BLECentral.swift. Decouples
+// BLE central abstraction — port of BLECentral.swift from the retired SwiftUI app. Decouples
 // NeurOneGattManager from every platform Bluetooth API (android.bluetooth, CoreBluetooth, Web Bluetooth) so connection logic is
-// unit-testable without hardware (parity with the iOS BLECentralManager
+// unit-testable without hardware (parity with the BLECentralManager of the retired SwiftUI app
 // protocol + MockBLECentral pattern).
 
 enum class AdapterState { UNKNOWN, OFF, UNAUTHORIZED, ON }
 
 enum class ConnectionState { DISCONNECTED, SCANNING, CONNECTING, CONNECTED }
 
+/**
+ * What a central reports. **Every call comes on the app's main thread** (the thread of the app scope's dispatcher), one at a time,
+ * in the order the platform reported the events (`REQ-SW03-85`). The listener is `NeurOneGattManager`, which, like every store it
+ * writes, is used from that thread only and holds no lock: a call from another thread would run its read-modify-writes alongside a
+ * screen's. A central whose platform reports elsewhere moves the call there: Android asks for its GATT callbacks on the main
+ * looper, and the desktop's event thread posts each event to the main thread. CoreBluetooth (a manager made with no queue) and
+ * the browser report on it already.
+ */
 interface BleCentralListener {
     fun onAdapterStateChanged(state: AdapterState)
     fun onDeviceFound(deviceId: String)

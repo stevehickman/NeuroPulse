@@ -56,6 +56,11 @@ set(NP_SIM_PBM_FIRMWARE
     # the app's upload path: the transport that reassembles the framed bytes and the upload check that hashes them (OI-SIMFW-38)
     ../hub_control/src/np_transport.c   # built WITHOUT -DNPTEST_HOST (below): the device's own FreeRTOS semaphore branch, over the twin's kernel (np_sim_kernel.c)
     ../hub_control/src/np_upload_check.c
+    ../hub_control/src/np_upload_challenge.c   # REQ-FWHUB-97: the one-time upload challenge, read over GATT, consumed at the take
+    ../hub_control/src/np_reset_cmd.c          # REQ-FWHUB-102: the factory-reset command, routed by magic from the same mailbox
+    ../hub_control/src/np_token_cmd.c          # REQ-FWHUB-110: the new-token command, routed by magic from the same mailbox
+    ../hub_control/src/np_profile_cmd.c        # REQ-FWHUB-139: the profile-unlock command (OI-PRIV-34)
+    ../hub_control/src/np_profile_open.c       # REQ-FWHUB-139 (d) to (f): the open profile
     ../hub_control/src/np_proto_verify.c
     ../hub_control/src/np_pbm_power_gov.c
     ../hub_control/src/np_safety_spi.c
@@ -92,6 +97,7 @@ set(NP_SIM_PBM_FIRMWARE
     ../hub_control/src/np_ramp_plan.c
     # the session runner and what it alone needs (OI-SIMFW-43): the lease, the pause rule, the channel declaration
     ../hub_control/src/np_session_runner.c
+    ../hub_control/src/np_image_floor.c         # REQ-SW02-24 (g): no session on an image below the floor (the twin's boot reports none)
     ../hub_control/src/np_session_lease.c
     ../hub_control/src/np_session_pause.c
     ../hub_control/src/np_chan_decl.c
@@ -101,18 +107,24 @@ set(NP_SIM_PBM_FIRMWARE
     # the hub's GATT server (np_gatt_server.c) and the producers its table names (OI-SIMFW-38: the app reaches the hub over GATT)
     ../hub_control/src/np_gatt_server.c
     ../hub_control/src/np_consumables.c
+    ../hub_control/src/np_module_usage.c         # REQ-FWHUB-93: the per-module running totals the runner and the fault logger feed
     ../hub_control/src/np_cardiac_sens.c
+    ../hub_control/src/np_work_env.c             # REQ-FWHUB-100: the working-environment record the runner and the heartbeat feed
     ../hub_control/src/np_pause_limit.c
+    ../hub_control/src/np_status_led.c          # the indicators and stealth mode the GATT table and the hub's main loop name
+    ../hub_control/src/np_char_window.c         # CHAR_WINDOW, the GATT table names it (REQ-FWHUB-99); its enrolment read is unrouted (np_sim_unrouted.c)
+    ../shdr/src/np_accel_char_window.c          # the decision np_char_window.c reports; pure, no seam
     ../hub_control/src/np_ppx_config.c
     ../hub_control/src/np_session_stop.c
     ../hub_control/src/np_warranty_token.c
+    ../hub_control/src/np_pairing_table.c
+    ../hub_control/src/np_pairing_reset.c        # REQ-FWHUB-103: task_protocol_rx polls it; the sim binds no toggle, so it never clears
     # the storage they keep their settings in: the store over LittleFS, in the device's own Config-instance geometry (np_sim_gatt.c)
     ../hub_control/src/np_cfg_store.c
     ../hub_control/src/np_lfs_instance.c
     ../hub_control/src/np_log_backend.c         # the boot admission flag np_runner_load reads (np_log_backend_init / _refuse); built WITHOUT -DNPTEST_HOST (below): its file layer is np_sim_storage.c
     ../hub_control/src/np_lfs_log_instance.c    # the UHDR and SHDR littlefs instances' geometry (OI-SIMFW-51)
     ../hub_control/src/np_hexmap_nvram.c        # the module-map blob on the Config partition
-    ../hub_control/src/np_map3_record.c         # Map 3's record format (nothing in the tree calls it yet)
     ../hub_control/src/np_hexmap_inventory.c    # the socket inventory reader (calls the smart-module register tunnel, unrouted)
     # the hub's own task set and boot path (OI-SIMFW-45, OI-SIMFW-50): the five tasks and np_hub_control_app_main, the freertos hooks, the module
     # registry np_runner_run dispatches through, the session log and count, the photic roles, and the factory-reset boot check np_hub_control_app_main calls
@@ -125,6 +137,12 @@ set(NP_SIM_PBM_FIRMWARE
     ../hub_control/src/np_adaptation_log.c     # np_session_log.c flushes the adaptation ring
     ../hub_control/src/np_pbm_cal_bridge.c     # np_hub_control_app_main installs it before any session
     ../factory_reset/src/np_factory_reset.c     # built with -DNPTEST_HOST: its own host model of the marker and the wipe steps (np_reset_marker.c defines the same seams on the device, so it is not linked)
+    ../uhdr_key/src/np_uhdr_export_receipts.c   # REQ-FWHUB-102 (k): the export receipts, cleared at disconnect
+    # REQ-FWHUB-102 (i): the profile list a reset is checked against.  Built with -DNPTEST_HOST: the profile store's and the profile files'
+    # own host models (a RAM slot table and RAM files), so the simulated helmet holds no profile until something creates one
+    ../uhdr_key/src/np_uhdr_profile.c
+    ../uhdr_key/src/np_uhdr_seal.c
+    ../uhdr_key/src/np_uhdr_export.c
     ../uhdr_key/src/np_uhdr_key.c               # built with -DNPTEST_HOST: its own host model of the TRNG, KDF, AEAD, Config record and mount, NOT cryptography (np_sim_uhdr_key.c, OI-SIMFW-52)
     ../pbm/src/np_pbm_detect.c
     ../pbm/src/np_pbm_drive.c
@@ -164,6 +182,7 @@ set(NP_SIM_SAFETY_FIRMWARE
     ../safety_mcu/src/np_cardiac_interlock.c
     ../safety_mcu/src/np_impedance_check.c
     ../safety_mcu/src/np_session_sig.c
+    ../safety_mcu/src/np_proto_keys.c
     ../safety_mcu/src/np_fault_latch.c
     ../safety_mcu/src/np_nv_state.c
     ../safety_mcu/src/np_tier_identity.c
@@ -179,6 +198,8 @@ foreach(f ${NP_SIM_SAFETY_FIRMWARE})
         COMPILE_OPTIONS "-std=gnu11;-include;${NP_SIM_SAFETY_PORTS};-Wno-unused-parameter")
 endforeach()
 set_property(SOURCE ../safety_mcu/src/np_tier_identity.c APPEND PROPERTY COMPILE_OPTIONS "-include;${NP_SIM_SAFETY_TIERKEY}")
+# np_proto_keys.c's RAM-upset hook (safety_key_upset, FMEA-M07-02): the same host-test define np_proto_keys_tests builds with.
+set_property(SOURCE ../safety_mcu/src/np_proto_keys.c APPEND PROPERTY COMPILE_DEFINITIONS "NP_PROTO_KEYS_HOST_TEST")
 set_source_files_properties(src/np_sim_safety_hal.c PROPERTIES
     INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/../safety_mcu/include;${CMAKE_CURRENT_SOURCE_DIR}/../crypto/include;${CMAKE_CURRENT_SOURCE_DIR}/../crypto/vendor/monocypher;${CMAKE_CURRENT_SOURCE_DIR}/../common/include;${CMAKE_CURRENT_SOURCE_DIR}/src"
     COMPILE_OPTIONS "-include;${NP_SIM_SAFETY_PORTS}")
@@ -189,6 +210,10 @@ set_source_files_properties(src/np_sim_proto.c PROPERTIES
 
 # np_log_backend.c names the bootloader's partition sizes (np_config.h).
 set_source_files_properties(../hub_control/src/np_log_backend.c ../hub_control/src/np_lfs_log_instance.c PROPERTIES
+    INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/../bootloader/include")
+# np_factory_reset.c checks R-5's UHDR range against the erase group with the bootloader's
+# np_emmc_erase_range.h and partition map (OI-PRIV-27 (g)).
+set_source_files_properties(../factory_reset/src/np_factory_reset.c PROPERTIES
     INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/../bootloader/include")
 # np_log_backend.c's host branch (NPTEST_HOST) is a RAM model of the file layer and its test hooks; the twin's file layer is np_sim_storage.c,
 # over the partitions' files, so this one file is built without the flag (as np_transport.c is).
@@ -201,6 +226,10 @@ set_source_files_properties(../hub_control/src/np_proto_verify.c PROPERTIES
 add_library(np_sim_pbm STATIC
     src/np_sim_bus.c
     src/np_sim_kernel.c               # the hub's task layer on a virtual clock (OI-SIMFW-45, OI-SIMFW-50)
+    src/np_sim_clock.c                # the clock domains derived from the one timeline (OI-SIMFW-04, REQ-SIMFW-22)
+    src/np_sim_clock_harness.c        # their named scenarios: hub_drift, sysclk_drift, lsi_spread
+    src/np_sim_save.c                 # saved copies of a run, on request (OI-SIMFW-05, REQ-SIMFW-21 (c) to (o))
+    src/np_sim_save_harness.c         # their commands, and the launch settings
     src/np_sim_log_wrap.c             # fw_log events for the logger calls, then the device's own logger
     src/np_sim_hub.c                  # hub_boot, hub_run, hub_status: the hub's own boot path and task set
     src/np_sim_port_shim.c            # xPortIsInsideInterrupt, which the POSIX port lacks (OI-SIMFW-03)
@@ -290,9 +319,17 @@ target_link_libraries(np_sim_hub_run_tests PRIVATE np_sim_pbm)
 target_compile_options(np_sim_hub_run_tests PRIVATE -std=gnu11 -Wall -Wextra -O0 -g)
 # The app compiler's own golden descriptors: one file in common/testdata, read by every consumer (CLAUDE.md §20), never copied here.
 target_compile_definitions(np_sim_hub_run_tests PRIVATE NP_SIM_GOLDEN_JSON="${CMAKE_CURRENT_SOURCE_DIR}/../../common/testdata/hub-descriptor-golden.json")
+# The shared Rust core's factory-reset blob vectors (REQ-FWHUB-101 (c)), read here as the hub's own tests read them.
+target_compile_definitions(np_sim_hub_run_tests PRIVATE NP_SIM_RESET_GOLDEN_JSON="${CMAKE_CURRENT_SOURCE_DIR}/../../common/testdata/reset-blob-golden.json")
 add_executable(np_sim_hrv_tests tests/np_sim_hrv_tests.c)
 target_link_libraries(np_sim_hrv_tests PRIVATE np_sim_pbm)
 target_compile_options(np_sim_hrv_tests PRIVATE -std=gnu11 -Wall -Wextra -O0 -g)
+# Saved copies of a run (OI-SIMFW-05, REQ-SIMFW-21): the launch checks run the spike itself, so the suite names it.
+add_executable(np_sim_save_tests tests/np_sim_save_tests.c)
+target_link_libraries(np_sim_save_tests PRIVATE np_sim_pbm)
+target_compile_options(np_sim_save_tests PRIVATE -std=gnu11 -Wall -Wextra -O0 -g)
+target_compile_definitions(np_sim_save_tests PRIVATE NP_SIM_SPIKE_BIN="$<TARGET_FILE:np_sim_pbm_spike>")
+add_dependencies(np_sim_save_tests np_sim_pbm_spike)
 add_custom_target(np_sim_run_tests
     COMMAND np_sim_pbm_tests
     COMMAND np_sim_stim_tests
@@ -307,5 +344,6 @@ add_custom_target(np_sim_run_tests
     COMMAND np_sim_hub_safety_tests
     COMMAND np_sim_hub_run_tests
     COMMAND np_sim_hrv_tests
-    DEPENDS np_sim_pbm_tests np_sim_stim_tests np_sim_eeg_tests np_sim_vns_tests np_sim_audio_tests np_sim_visual_tests np_sim_intranasal_tests np_sim_stubs_tests np_sim_cvns_tests np_sim_safety_tests np_sim_hub_safety_tests np_sim_hub_run_tests np_sim_hrv_tests
+    COMMAND np_sim_save_tests
+    DEPENDS np_sim_save_tests np_sim_pbm_tests np_sim_stim_tests np_sim_eeg_tests np_sim_vns_tests np_sim_audio_tests np_sim_visual_tests np_sim_intranasal_tests np_sim_stubs_tests np_sim_cvns_tests np_sim_safety_tests np_sim_hub_safety_tests np_sim_hub_run_tests np_sim_hrv_tests
     COMMENT "Running the simulator scenario tests")

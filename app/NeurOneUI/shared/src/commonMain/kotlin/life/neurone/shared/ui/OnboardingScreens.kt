@@ -28,11 +28,11 @@ import life.neurone.shared.resources.Res
 import life.neurone.shared.resources.*
 
 /**
- * Minimum age gate — parity with iOS AgeGateView.swift (NP-PRIV-001 Rev B
+ * Minimum age gate — parity with AgeGateView.swift of the retired SwiftUI app (NP-PRIV-001 Rev B
  * MEDIUM-03). Must appear before ANY screen that collects or displays
  * personal data. Checkbox is never pre-ticked; Continue is disabled until
  * checked. OI-PA-01 (legal counsel confirmation of the 16-year threshold)
- * remains open, shared with iOS.
+ * remains open.
  */
 @Composable
 fun AgeGateScreen(onConfirmed: () -> Unit) {
@@ -70,9 +70,9 @@ fun AgeGateScreen(onConfirmed: () -> Unit) {
 }
 
 /**
- * Shown when a user indicates they are under 16 — parity with iOS Under16View. NeurOne
+ * Shown when a user indicates they are under 16 — parity with Under16View of the retired SwiftUI app. NeurOne
  * onboarding does not proceed for under-16 users; the age threshold (OI-PA-01) is pending
- * legal confirmation, shared with iOS.
+ * legal confirmation.
  */
 @Composable
 fun Under16Screen(onBack: () -> Unit) {
@@ -94,12 +94,12 @@ fun Under16Screen(onBack: () -> Unit) {
 }
 
 /**
- * Biometric data written release — parity with iOS BIPA consent flow
+ * Biometric data written release — parity with the BIPA consent flow of the retired SwiftUI app
  * (NP-PRIV-001 Rev B HIGH-01). Shown to ALL users regardless of location
  * (OI-PA-03 resolution: locale gate removed). EEG neurofeedback and
  * closed-loop adaptive stimulation stay disabled until accepted.
  *
- * The person must answer: there is no skip, and declining is as explicit as agreeing (iOS ISC-88). A decline leaves the
+ * The person must answer: there is no skip, and declining is as explicit as agreeing (ISC-88 of the retired SwiftUI app). A decline leaves the
  * app usable without EEG, and the release can be given later from Settings.
  */
 @Composable
@@ -117,6 +117,7 @@ fun BipaConsentScreen(onAccepted: () -> Unit, onDeclined: () -> Unit) {
                 stringResource(Res.string.age_biometric_information_your_recordings_are_en) +
                 stringResource(Res.string.age_only_you_hold_neurone_cannot_read_them_ever) +
                 stringResource(Res.string.age_retention_your_recordings_stay_on_your_devic) +
+                stringResource(Res.string.age_withdrawing_this_release_stops_new_recordings) +
                 stringResource(Res.string.age_neurone_s_biometric_data_retention_and_destr) +
                 stringResource(Res.string.age_neurone_life_biometric_policy) +
                 stringResource(Res.string.age_by_continuing_you_provide_written_release_fo) +

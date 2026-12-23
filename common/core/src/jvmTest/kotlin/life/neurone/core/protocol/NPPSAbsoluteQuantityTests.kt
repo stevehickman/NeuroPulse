@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 
 /**
  * NP-NPPS-REF-001 Rev 18 §4.1b, §4.7: PBM irradiance and audio level are absolute, and every
- * PBM wavelength is its own block. Mirrors app/web/src/lib/npps.test.ts and the shared
+ * PBM wavelength is its own block. Mirrors common/lib/npps.test.ts and the shared
  * fixtures in npps/fixtures (the five error_* files and absolute_quantities).
  */
 class NPPSAbsoluteQuantityTests {
@@ -147,11 +147,11 @@ class NPPSAbsoluteQuantityTests {
         // The wire carries a drive register, which the hub cannot read back as a percentage.
         val blob = compiler.compile(def.copy(modalities = def.modalities.take(1))).blob
         // The block is freq_mhz (32-bit little-endian: 20 Hz is 20000 = 0x4E20), duty, cur_a, cur_b (OI-PBMTILE-01).
-        val params = blob.copyOfRange(107 + 14 + 16, 107 + 14 + 16 + 7)
+        val params = blob.copyOfRange(123 + 14 + 16, 123 + 14 + 16 + 7)
         assertEquals(listOf<Byte>(0x20, 0x4E, 0, 0, 50, 0, 158.toByte()), params.toList())
         // Audio: 70 dB SPL is the absolute level, 2 × dB = 140 on the wire (REQ-AUDIO-20).
         val audio = compiler.compile(def.copy(modalities = def.modalities.drop(2))).blob
-        assertEquals(140.toByte(), audio[107 + 14 + 7])
+        assertEquals(140.toByte(), audio[123 + 14 + 7])
 
         val bad = NPProtocolDefinition(
             name = "bad",

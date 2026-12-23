@@ -1,17 +1,22 @@
 # NP-THERM-CFD-C2-001 — Case C2 Go/No-Go Run Card (Path-A admissibility)
 
 **Program:** NeurOne chassis / thermal
+
 **Status:** DRAFT run card — fully-pinned parameters for the single worst-fault case that decides
 whether NP-REQ-FANHEALTH-001 **Path A** (existing junction throttle suffices) is admissible. Runnable
 as a 1D hand-calc first, then a 2D-axisymmetric conjugate-heat confirm.
-**Parent:** NP-THERM-CFD-001 (case matrix, §6 row C2) · **Feeds:** OI-FAN-01a decision gate.
+
+**Parent:** NP-THERM-CFD-001 (case matrix, §6 row C2)
+
+**Feeds:** OI-FAN-01a decision gate.
+
 **Date:** 2026-07-21
 
 ---
 
 ## 1. The question, and the elegant formulation
 
-**Question:** with the fan fully stopped (worst fault), does holding the LED **junction** at its
+**Question:** with the fan fully stopped (worst fault), does holding the [LED](GLOSSARY.md#led) **junction** at its
 throttle temperature keep the **scalp-facing surface ≤ 42 °C**? If yes → Path A (no new interlock).
 If no → Path B interlock required, and the full matrix sizes it.
 
@@ -23,7 +28,7 @@ junction ≤ T guarantee face ≤ 42 °C?". Two sub-runs:
 - **C2a — junction Dirichlet T_j = 62 °C** (throttle setpoint, sustained regulated point) — the realistic pass condition.
 - **C2b — junction Dirichlet T_j = 65 °C** (cutoff threshold, hottest sustained-before-cutoff) — the conservative robustness check.
 
-A fixed-flux cross-check (T2-peak heat at the LED plane, η_wp = 0.15–0.25 for the 1170 nm laser + TEC)
+A fixed-flux cross-check (T2-peak heat at the LED plane, η_wp = 0.15–0.25 for the 1170 nm laser + [TEC](GLOSSARY.md#tec))
 is optional to visualize the junction rise, but the go/no-go is taken from C2a/C2b.
 
 ---
@@ -34,18 +39,18 @@ is optional to visualize the junction rise, but the go/no-go is taken from C2a/C
 |---|---|---|
 | deep tissue BC | — | 37 °C Dirichlet at gray base |
 | gray matter | tissue | 20 mm (truncated) |
-| CSF | tissue | 2 mm |
+| [CSF](GLOSSARY.md#csf) | tissue | 2 mm |
 | skull | tissue | 7 mm |
 | scalp | tissue | 6 mm |
 | **bezel gap** | air (conduction) | **0.6 mm** ← C2 worst (thin = max coupling) |
-| optical window | PDMS | 1.0 mm |
+| optical window | [PDMS](GLOSSARY.md#pdms) | 1.0 mm |
 | **LED / junction plane** | Dirichlet source | T_j = 62 / 65 °C |
-| module body + BN boss | glass-filled PBT / BN | 14 mm |
+| module body + BN boss | glass-filled [PBT](GLOSSARY.md#pbt) / BN | 14 mm |
 | socket wall | glass-filled PBT | 2.5 mm |
 | inter-bowl gap | air (conduction) | 6 mm |
 | absorber foam | foam | 3 mm |
-| Pd-poly + mu-metal | — | 0.1 + 0.2 mm |
-| CFRP shell (outer face) | CFRP | 2.5 mm |
+| Pd-poly + [mu-metal](GLOSSARY.md#mu-metal) | — | 0.1 + 0.2 mm |
+| [CFRP](GLOSSARY.md#cfrp) shell (outer face) | CFRP | 2.5 mm |
 
 Hexagon 40 mm flat-to-flat; lateral walls adiabatic-symmetry (periodic vault).
 
@@ -88,7 +93,7 @@ Hexagon 40 mm flat-to-flat; lateral walls adiabatic-symmetry (periodic vault).
 | Result | Verdict | Action |
 |--------|---------|--------|
 | T_face **and** T_scalp_surf ≤ 42 °C at **T_j = 65 °C** (C2b) | **GO — Path A admissible** | Junction throttle alone protects scalp; add only SR-FAN-05 monitoring (Class B). Still confirm with the fan-nominal peak case C4. |
-| T_face **or** T_scalp_surf > 42 °C at **T_j = 62 °C** (C2a) | **NO-GO — Path B required** | Commit the interlock; run C3 (safe-duty ceiling) + C6 (τ_face) to size SR-FAN-03/04. Recommend Path B1 (scalp NTC). |
+| T_face **or** T_scalp_surf > 42 °C at **T_j = 62 °C** (C2a) | **NO-GO — Path B required** | Commit the interlock; run C3 (safe-duty ceiling) + C6 (τ_face) to size SR-FAN-03/04. Recommend Path B1 (scalp [NTC](GLOSSARY.md#ntc)). |
 | Between (pass 62, fail 65) | **MARGINAL** | Treat as NO-GO for a Class C burn hazard; document the thin margin. |
 
 ---
@@ -96,7 +101,7 @@ Hexagon 40 mm flat-to-flat; lateral walls adiabatic-symmetry (periodic vault).
 ## 7. 1D pre-check (do this first — hours, not days)
 
 A 1D radial resistance network (per unit area, m²K/W) gives the expected answer and a validation target
-for the CFD. Junction pinned at 62 °C; heat splits to the 37 °C perfused core (inward) and the 43.3 °C
+for the [CFD](GLOSSARY.md#cfd). Junction pinned at 62 °C; heat splits to the 37 °C perfused core (inward) and the 43.3 °C
 fan-off ambient (outward).
 
 **Inward** (junction→core): window 0.005 + gap(0.6 mm) 0.023 + scalp/core(low perf) ≈ 0.080 → **≈ 0.108**

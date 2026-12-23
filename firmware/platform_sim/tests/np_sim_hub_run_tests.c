@@ -8,7 +8,7 @@
  * and a resume reach the runner through the hub's own GATT handlers, as the app's writes do.
  *
  * What the scenarios play, because the device's own code does not: the contact impedances and the modules (hardware), and the session
- * signature step (`safety_sig`: np_safety_spi_send_session_sig has no caller in hub_control/, OI-SIMFW-74).
+ * signature step, which the hub's runner now sends itself (REQ-FWHUB-18; `safety_sig` remains a test aid).
  *
  * What these tests are, and are not.  The kernel is the twin's model of the calls the hub makes, a task is never preempted between kernel
  * calls, and time is a virtual clock (UC-124); a pass is NOT verification evidence (REQ-SIMFW-06).  Each scenario runs in a forked child
@@ -16,6 +16,7 @@
  */
 #define NP_SIM_CAP_LONG   /* a session reports a state every 250 virtual ms and a hal event per driver call */
 #include "np_sim_bus.h"
+#include "np_sim_clock.h"
 #include "np_sim_kernel.h"
 #include "np_sim_pbm_harness.h"
 #include "np_sim_safety.h"
@@ -28,11 +29,13 @@
 #include "np_cfg_store.h"
 #include "np_lfs_instance.h"
 #include "np_lfs_log_instance.h"
+#include "np_log_backend.h"
 #include "np_hexmap_inventory.h"
-#include "np_map3_record.h"
+#include "np_module_usage.h"
 #include "np_module_map.h"
 #include "np_safety_spi.h"
 #include "np_session_count.h"
+#include "np_session_log.h"
 #include "np_uhdr_key.h"
 
 #include <stdio.h>
@@ -115,6 +118,18 @@ static void upload(const char *unsigned_hex, int flip_a_bit)
 {
     char *cmd = malloc(strlen(unsigned_hex) + 16U);
     (void)snprintf(cmd, strlen(unsigned_hex) + 16U, "proto_sign %s", unsigned_hex);
+    /* The app stamps the DEVICE_SERIAL it read at link into the header (bytes 28 to 59) before signing; the goldens carry none, and the
+     * hub's replay guard fails closed (REQ-FWHUB-90), so stamp the TEST device's serial (0x5a in every byte, np_sim_proto.c). */
+    if (strlen(unsigned_hex) >= 120U) {
+        for (size_t i = 0U; i < 64U; i += 2U) { cmd[11U + 56U + i] = '5'; cmd[11U + 56U + i + 1U] = 'a'; }
+    }
+    /* REQ-FWHUB-97 (f): the app reads the one-time upload challenge (UPLOAD_CHALLENGE, 36) on the link right before it signs, and stamps it
+     * into the header's last 16 bytes (107 to 122); the goldens carry none.  The hub's own GATT server answers the read. */
+    g_cap_n = 0;
+    runl("gatt_read 36 0");
+    const char *rd = strstr(last_with("\"ev\":\"gatt_read\""), "\"hex\":\"");
+    if (rd != NULL && strlen(rd + 7) >= 32U && strlen(unsigned_hex) >= 246U) { memcpy(cmd + 11U + 214U, rd + 7, 32U); }
+    else { printf("FAIL: the hub gave no upload challenge\n"); g_failures++; }
     g_cap_n = 0;
     runl(cmd);
     free(cmd);
@@ -167,13 +182,13 @@ static void hardware(void)
     np_sim_set_sink(capture);
     np_sim_use_real_clock();
     np_simh_init();
-    run("safety_root 7");
+    run("safety_root 0xC0");   /* the TEST protocol key, so the MCU accepts the signature the hub sends (OI-FWHUB-48 part 3 is open) */
     run("safety_uid 9");
     run("safety_tier 1 1");
     run("safety_attach");
     for (int ch = 0; ch < 4; ch++) { char c[32]; (void)snprintf(c, sizeof c, "safety_imp %d 5000", ch); run(c); }   /* every contact in contact */
-    run("stim_add 0 5");
-    run("stim_add 1 5");
+    run("stim_add 0 3 5 5");
+    run("stim_add 1 13 15 5");
 }
 
 static void hub_run_ms(unsigned ms)
@@ -239,7 +254,10 @@ static void test_a_loaded_protocol_starts_a_session_that_the_runner_steps(void)
     check(runner_is("running"), "np_runner_run started: the runner is running");
     check(strstr(last_with("\"ev\":\"hub_led\""), "\"led\":\"session\"") != NULL, "and the status LED says session");
     check((active_mask() & (1U << NP_MOD_VISUAL)) != 0U, "the runner's own progress frame names the visual command active");
-    check(elapsed() > 1000.0 && elapsed() <= 1500.0, "elapsed session time is the runner's own, on the virtual clock");
+    /* The session clock starts when the MCU has verified the signature (REQ-FWHUB-18): at least five heartbeats after the run began
+     * (three to see the session start, two for the verdict), so no command is late by the handshake's length. */
+    check(elapsed() > 0.0 && elapsed() <= 1500.0 - 4.0 * NP_SAFETY_HEARTBEAT_MS,
+          "elapsed session time is the runner's own, on the virtual clock, from the signature's verdict");
     printf("  (elapsed %.0f ms after 1500 virtual ms)\n", elapsed());
     check(count2("\"id\":\"visual:0\"", "\"op\":\"vis_led_set\"") >= 1, "the hub's visual driver commanded the goggles through the seam");
     const double before = elapsed();
@@ -263,10 +281,11 @@ static void test_a_pause_a_resume_and_a_stop_reach_the_runner_and_the_lease_is_r
     check(runner_is("running") && elapsed() > at_pause, "a resume was accepted and the session ran on");
     run("gatt_write 15 01");
     hub_run_ms(500);
-    check(runner_is("stopping"), "a stop moved the runner to stopping (modules ramp down for up to 5 s)");
+    check(runner_is("stopping"), "a stop moved the runner to stopping (its 5 s shutdown wait; every enable request was withdrawn first)");
     hub_run_ms(5500);
-    check(runner_is("fault") && strstr(last_with("\"ev\":\"hub_led\""), "\"led\":\"fault\"") != NULL,
-          "then the runner ended in the state the device's runner gives any abort, a stop included (np_runner_run_tests.c pins it), and the LED followed");
+    check(runner_is("fault"), "then the runner ended in the state the device's runner gives any abort, a stop included (np_runner_run_tests.c pins it)");
+    check(strstr(last_with("\"ev\":\"hub_led\""), "\"led\":\"idle\"") != NULL && count2("\"ev\":\"hub_led\"", "\"led\":\"fault\"") == 0,
+          "but a stop is not a fault: the LED went back to idle and never showed red (REQ-FWHUB-85, OI-PRIV-37)");
     check(active_mask() == 0U, "nothing is active");
     /* The lease: a second protocol is taken in only because np_runner_run released it. */
     upload(golden("visual"), 0);
@@ -281,7 +300,7 @@ static void test_a_session_that_reaches_its_length_completes_and_releases_the_le
 {
     start_visual(4000U);
     check(runner_is("running"), "a 4 s protocol is running at 1.5 s");
-    hub_run_ms(8000);   /* 2.5 s more to its length, then the runner's own 5 s shutdown wait */
+    hub_run_ms(9000);   /* the signature handshake (about 1 s), 2.5 s more to its length, then the runner's own 5 s shutdown wait */
     check(runner_is("complete"), "it ran to its length and the runner reports complete");
     check(strstr(last_with("\"ev\":\"hub_led\""), "\"led\":\"idle\"") != NULL, "and the LED went back to idle");
     check(elapsed() >= 3990.0 && elapsed() <= 4010.0, "the length it reports is the length it ran, on the virtual clock");
@@ -336,16 +355,15 @@ static void test_a_boot_that_refused_data_refuses_every_protocol(void)
 }
 
 /* @verifies REQ-SIMFW-23#f */
-static void test_the_safety_mcu_gates_the_module_the_hub_commands(void)
+/* @verifies REQ-FWHUB-18 */
+static void test_the_safety_mcu_grants_the_line_on_the_signature_the_hub_sends_itself(void)
 {
     start_visual(0U);
     check(count2("\"id\":\"visual:0\"", "\"op\":\"vis_led_set\"") >= 1, "the hub commanded the goggles");
     check((np_safety_spi_get_requested_mask() & 0x100U) != 0U, "and its driver requested the visual enable");
-    check(!np_sim_safety_line_enabled(LINE_VIS) && (np_safety_spi_get_granted_mask() & 0x100U) == 0U,
-          "the safety MCU grants nothing before the session signature: the line is not asserted while the hub commands");
-    run("safety_sig good");
-    hub_run_ms(2000);
-    check(np_sim_safety_line_enabled(LINE_VIS) && (np_safety_spi_get_granted_mask() & 0x100U) != 0U, "a verified signature: the MCU grants the line and asserts it");
+    check(np_sim_safety_line_enabled(LINE_VIS) && (np_safety_spi_get_granted_mask() & 0x100U) != 0U,
+          "with no test aid: the hub's runner sent the descriptor's own signature, the MCU verified it and asserted the line (OI-SIMFW-74)");
+    check((np_safety_spi_get_status() & 0x80U) == 0U, "and SIG_PENDING is clear");
     run("safety_sig bad");
     hub_run_ms(1000);
     check(!np_sim_safety_line_enabled(LINE_VIS) && (np_safety_spi_get_status() & 0x01U) != 0U,
@@ -354,20 +372,105 @@ static void test_the_safety_mcu_gates_the_module_the_hub_commands(void)
 }
 
 /* @verifies REQ-SIMFW-23#f */
-static void test_an_electrical_line_without_declarations_is_withheld_while_the_hub_commands_it(void)
+/* @verifies REQ-FWHUB-18 */
+static void test_a_protocol_signed_with_another_key_is_refused_by_the_safety_mcu(void)
+{
+    /* hardware(), but with an MCU whose OTP root is not the key that signed the protocol (OTP is written once, so not after it). */
+    np_sim_set_sink(capture);
+    np_sim_use_real_clock();
+    np_simh_init();
+    run("safety_root 7");
+    run("safety_uid 9");
+    run("safety_tier 1 1");
+    run("safety_attach");
+    for (int ch = 0; ch < 4; ch++) { char c[32]; (void)snprintf(c, sizeof c, "safety_imp %d 5000", ch); run(c); }
+    run("vis_add 1 1 1");
+    run("hub_boot");
+    upload(golden("visual"), 0);
+    hub_run_ms(3000);
+    check(!np_sim_safety_line_enabled(LINE_VIS) && (np_safety_spi_get_granted_mask() & 0x100U) == 0U,
+          "the hub accepted the protocol, the MCU did not: no line is granted");
+    check(!runner_is("running"), "and the runner did not keep running a session the MCU refused");
+}
+
+/* hardware(), but the safety MCU's own key list is empty: no earlier pairing left a key in it, and no test aid puts one there. */
+static void hardware_with_no_enrolled_key(void)
+{
+    np_sim_set_sink(capture);
+    np_sim_use_real_clock();
+    np_simh_init();
+    run("safety_uid 9");
+    run("safety_tier 1 1");
+    run("safety_attach");
+    for (int ch = 0; ch < 4; ch++) { char c[32]; (void)snprintf(c, sizeof c, "safety_imp %d 5000", ch); run(c); }
+    run("vis_add 1 1 1");
+    run("hub_boot");
+}
+
+/* @verifies REQ-FWHUB-108#b */
+/* @verifies REQ-FWHUB-108#e */
+static void test_a_key_enrolled_through_the_mcu_window_lets_the_paired_app_run_a_protocol(void)
+{
+    hardware_with_no_enrolled_key();
+    uint8_t flags = 0U, count = 0U, result = 0U;
+    run("safety_key_action 1");                     /* the person at the helmet: the MCU senses it on its own input */
+    hub_run_ms(200);
+    run("safety_key_action 0");
+    run("proto_enrol");                             /* the end of pairing: the hub tells the MCU, through its own sender */
+    hub_run_ms(1000);
+    check(np_safety_spi_get_key_report(&flags, &count, &result) && count == 1U && result == NP_SAFETY_KEY_RESULT_OK &&
+          (flags & NP_SAFETY_KEY_FLAG_WINDOW_OPEN) == 0U,
+          "the MCU took the paired app's key in the window its action opened, and the window closed at that key");
+    upload(golden("visual"), 0);
+    hub_run_ms(3000);
+    check(np_sim_safety_line_enabled(LINE_VIS) && (np_safety_spi_get_granted_mask() & 0x100U) != 0U && runner_is("running"),
+          "with no test aid: the hub verified against the paired app's key, the MCU against the key it enrolled, and the line is granted");
+}
+
+/* @verifies REQ-FWHUB-108#b */
+/* @verifies REQ-FWHUB-108#e */
+static void test_with_no_action_at_the_helmet_the_mcu_takes_no_key_and_grants_nothing(void)
+{
+    hardware_with_no_enrolled_key();
+    uint8_t flags = 0U, count = 0U, result = 0U;
+    run("proto_enrol");                             /* the hub asks, but nobody acted at the helmet */
+    hub_run_ms(1000);
+    check(np_safety_spi_get_key_report(&flags, &count, &result) && count == 0U && result == NP_SAFETY_KEY_RESULT_NO_WINDOW,
+          "the MCU refused the key: no window was open");
+    upload(golden("visual"), 0);
+    hub_run_ms(3000);
+    check(!np_sim_safety_line_enabled(LINE_VIS) && (np_safety_spi_get_granted_mask() & 0x100U) == 0U,
+          "the hub accepted the paired app's protocol, but the MCU holds no key for it: no line is granted");
+    check(!runner_is("running"), "and the runner did not keep running a session the MCU refused");
+}
+
+/* @verifies REQ-FWHUB-76#c */
+static void test_a_protocol_from_an_unpaired_app_is_refused_by_the_hub(void)
+{
+    hardware();
+    run("vis_add 1 1 1");
+    run("hub_boot");
+    run("proto_unpair");
+    upload(golden("visual"), 0);
+    hub_run_ms(1500);
+    int st, why;
+    check_frame(&st, &why);
+    check(st == 2 && why == -(int)NP_HUB_ERR_BAD_SIGNATURE,
+          "the app's key is in no pairing entry: the hub refused its protocol as BAD_SIGNATURE, though the MCU still holds the key");
+    check(runner_is("idle") && !np_sim_safety_line_enabled(LINE_VIS), "and nothing started");
+}
+
+/* @verifies REQ-SIMFW-23#f */
+static void test_an_electrical_line_is_granted_once_its_declarations_follow_the_session_start(void)
 {
     hardware();
     run("hub_boot");
     upload(golden("tdcs"), 0);
-    hub_run_ms(1500);
-    run("safety_sig good");
-    hub_run_ms(2500);
+    hub_run_ms(4000);
     run("safety_status");
     check(runner_is("running") && count2("\"id\":\"stim_pair:1\"", "\"op\":\"stim_dc_ramp\"") >= 1, "the hub's tDCS driver commanded the pair (a ramp)");
-    check((np_safety_spi_get_requested_mask() & 0x40U) != 0U && (np_safety_spi_get_granted_mask() & 0x40U) == 0U && !np_sim_safety_line_enabled(2),
-          "the hub requested the tDCS line and the MCU withheld it: no line, a status of OK, no fault");
-    check(field("\"ev\":\"safety_state\"", "\"withhold_decl\":") == 64.0,
-          "the withhold report names the declaration gate (why the declarations did not survive to a grant was not traced, OI-SIMFW-74)");
+    check((np_safety_spi_get_granted_mask() & 0x40U) != 0U && np_sim_safety_line_enabled(2),
+          "the declarations now go after the MCU's session-start reset, so the MCU grants the tDCS line (OI-SIMFW-74)");
 }
 
 /* @verifies REQ-SIMFW-23#c */
@@ -445,44 +548,73 @@ static void test_each_partition_is_a_sparse_file_nobody_can_name_in_the_devices_
     }
 }
 
-/* @verifies REQ-SIMFW-25#b */
+/* A name that is not 32 hex digits lists as an all-zero ID; a drawn ID is never one repeated byte (REQ-FWHUB-121 (c)). */
+static bool id_is_drawn(const uint8_t id[NP_LOG_UHDR_SESSION_ID_LEN])
+{
+    for (unsigned i = 1U; i < NP_LOG_UHDR_SESSION_ID_LEN; i++) {
+        if (id[i] != id[0]) { return true; }
+    }
+    return false;
+}
+
+/* Where `id` is in a listing, or -1.  Files list in littlefs's directory order, which a random name does not tie to the
+ * order the sessions ran in. */
+static int index_of(uint8_t (*ids)[NP_LOG_UHDR_SESSION_ID_LEN], unsigned n, const uint8_t *id)
+{
+    for (unsigned i = 0U; i < n; i++) {
+        if (memcmp(ids[i], id, NP_LOG_UHDR_SESSION_ID_LEN) == 0) { return (int)i; }
+    }
+    return -1;
+}
+
+/* @verifies REQ-SIMFW-25#b REQ-FWHUB-121#a,e */
 static void test_a_sessions_records_are_in_the_partition_files_and_come_back_from_them(void)
 {
     run_a_short_session();
-    uint64_t counters[4];
+    uint8_t  ids[4][NP_LOG_UHDR_SESSION_ID_LEN];
     uint32_t sizes[4];
-    check(np_sim_storage_uhdr_sessions(counters, sizes, 4U) == 1U && sizes[0] > 0U, "the hub's logger left one UHDR session file with bytes in it");
+    check(np_sim_storage_uhdr_sessions(ids, sizes, 4U) == 1U && sizes[0] > 0U, "the hub's logger left one UHDR session file with bytes in it");
+    uint8_t held[NP_LOG_UHDR_SESSION_ID_LEN];
+    check(id_is_drawn(ids[0]) && np_log_session_uhdr_id(held) && memcmp(held, ids[0], sizeof held) == 0,
+          "the file is named, in 32 hex digits, by the random ID the logger drew for the session, not by the session count");
     uint32_t shdr = 0U;
     check(np_sim_storage_shdr_size(&shdr) && shdr > 0U, "and bytes in the one SHDR log file");
     uint8_t head[16];
     uint32_t got = 0U;
-    check(np_sim_storage_uhdr_read(counters[0], 0U, head, sizeof head, &got) && got == sizeof head, "the UHDR file's first bytes read back");
+    check(np_sim_storage_uhdr_read(ids[0], 0U, head, sizeof head, &got) && got == sizeof head, "the UHDR file's first bytes read back");
     const uint32_t uhdr_before = sizes[0], shdr_before = shdr;
     (void)np_log_hal_part_close(NP_LOG_PART_SHDR);
     check(np_sim_storage_remount_log(NP_SIM_STORE_UHDR) && np_sim_storage_remount_log(NP_SIM_STORE_SHDR),
           "both log instances unmount and mount again: littlefs's RAM state is gone");
     uint32_t after_u[4], after_s = 0U;
-    uint64_t after_c[4];
-    check(np_sim_storage_uhdr_sessions(after_c, after_u, 4U) == 1U && after_u[0] == uhdr_before && after_c[0] == counters[0] &&
+    uint8_t  after_ids[4][NP_LOG_UHDR_SESSION_ID_LEN];
+    check(np_sim_storage_uhdr_sessions(after_ids, after_u, 4U) == 1U && after_u[0] == uhdr_before &&
+          memcmp(after_ids[0], ids[0], NP_LOG_UHDR_SESSION_ID_LEN) == 0 &&
           np_sim_storage_shdr_size(&after_s) && after_s == shdr_before, "and the same files with the same sizes come back: what the hub logged is in the file");
 }
 
-/* @verifies REQ-SIMFW-25#b */
+/* @verifies REQ-SIMFW-25#b REQ-FWHUB-121#a */
 static void test_a_second_session_gets_its_own_uhdr_file_and_the_shdr_log_grows(void)
 {
     run_a_short_session();
-    uint64_t c1[4];
+    uint8_t  i1[4][NP_LOG_UHDR_SESSION_ID_LEN];
     uint32_t s1[4], shdr1 = 0U;
-    check(np_sim_storage_uhdr_sessions(c1, s1, 4U) == 1U && np_sim_storage_shdr_size(&shdr1), "one session so far");
+    check(np_sim_storage_uhdr_sessions(i1, s1, 4U) == 1U && np_sim_storage_shdr_size(&shdr1), "one session so far");
     upload(golden("visual"), 0);
     hub_run_ms(1500);
     check(runner_is("running"), "a second protocol was taken in after the first completed");
     run("gatt_write 15 01");
     hub_run_ms(7000);
-    uint64_t c2[4];
+    uint8_t  i2[4][NP_LOG_UHDR_SESSION_ID_LEN];
     uint32_t s2[4], shdr2 = 0U;
-    check(np_sim_storage_uhdr_sessions(c2, s2, 4U) == 2U, "the second session is a second UHDR file");
-    check(c2[0] == c1[0] && s2[0] == s1[0] && c2[1] != c2[0], "the first file is as it was: a closed session file is never written again, and the counters differ");
+    check(np_sim_storage_uhdr_sessions(i2, s2, 4U) == 2U, "the second session is a second UHDR file");
+    const int first  = index_of(i2, 2U, i1[0]);
+    const int second = (first == 0) ? 1 : 0;
+    check(first >= 0 && s2[first] == s1[0], "the first file is as it was: a closed session file is never written again");
+    uint8_t held[NP_LOG_UHDR_SESSION_ID_LEN];
+    check(first >= 0 && id_is_drawn(i2[second]) && memcmp(i2[second], i1[0], NP_LOG_UHDR_SESSION_ID_LEN) != 0 &&
+          np_log_session_uhdr_id(held) && memcmp(held, i2[second], sizeof held) == 0,
+          "the second file is named by a new random ID, the one the logger now holds");
     check(np_sim_storage_shdr_size(&shdr2) && shdr2 > shdr1, "the SHDR log, one file for the device, grew");
 }
 
@@ -505,6 +637,24 @@ static void test_the_session_count_and_the_module_map_are_kept_in_the_config_fil
           "and reads back as a blob the module map's own check accepts");
 }
 
+/* @verifies REQ-FWHUB-123#e */
+static void test_the_session_counts_copy_is_kept_in_a_file_beside_the_shdr_log(void)
+{
+    run_a_short_session();
+    uint32_t copy = 99U;
+    check(np_log_backend_count_load(&copy) == NP_HUB_OK && copy == 1U,
+          "the twin saves the session count beside the SHDR log too: the copy holds 1 after one session");
+    uint32_t shdr_before = 0U;
+    check(np_sim_storage_shdr_size(&shdr_before) && shdr_before > 0U, "and the SHDR log file holds the session's records");
+    (void)np_log_hal_part_close(NP_LOG_PART_SHDR);
+    check(np_sim_storage_remount_log(NP_SIM_STORE_SHDR), "the SHDR log instance unmounts and mounts again: littlefs's RAM state is gone");
+    copy = 99U;
+    uint32_t shdr_after = 0U;
+    check(np_log_backend_count_load(&copy) == NP_HUB_OK && copy == 1U && np_sim_storage_shdr_size(&shdr_after) &&
+          shdr_after == shdr_before,
+          "and the copy comes back from its own file, the log file beside it unchanged");
+}
+
 /* @verifies REQ-SIMFW-25#d */
 static void test_a_medium_that_cannot_be_made_refuses_the_boot(void)
 {
@@ -516,33 +666,30 @@ static void test_a_medium_that_cannot_be_made_refuses_the_boot(void)
     check(strstr(last_with("\"ev\":\"error\""), "not running") != NULL, "and no hub runs");
 }
 
-static bool count_row(const np_map3_row_t *row, void *ctx) { (void)row; (*(unsigned *)ctx)++; return true; }
-
 /* @verifies REQ-SIMFW-25#e */
-static void test_map3_rows_round_trip_and_a_damaged_row_ends_the_valid_prefix(void)
+static void test_map3_rows_round_trip_and_a_damaged_header_is_refused_whole(void)
 {
-    uint8_t journal[3U * NP_MAP3_ROW_BYTES];
+    /* Map 3 is the per-module running-total record (NP-FW-NVRAM-001 §8.5); its
+     * integrity is the store's envelope, so the codec's own refusal is of a header
+     * it cannot read, and it refuses the record whole. */
+    static uint8_t rec[NP_MU_TILE_TABLE_BYTES];
+    np_mu_row_t in[3];
+    memset(in, 0, sizeof in);
     for (unsigned i = 0U; i < 3U; i++) {
-        np_map3_rec_t r;
-        memset(&r, 0, sizeof r);
-        r.uid[0] = 0xA5U;
-        r.seq = i + 1U;
-        r.ordinal = i;
-        r.session_count = 1U;
-        r.dose_accum = 1000U * (i + 1U);
-        check(np_map3_encode(&r, &journal[i * NP_MAP3_ROW_BYTES], NP_MAP3_ROW_BYTES) == NP_MAP3_ROW_BYTES, "a row encodes to the row length");
+        uint8_t uid[NP_MU_ID_LEN] = { 0xA5U, (uint8_t)i, 0, 0, 0, 0, 0, 0 };
+        in[i].key = np_mu_key_uid(uid);
+        in[i].sessions_present = i + 1U;
+        in[i].ch_on_s[2] = 1000U * (i + 1U);            /* a per-channel total (OI-NVRAM-23) */
     }
-    np_map3_scan_t sc;
-    unsigned seen = 0U;
-    np_map3_scan(journal, sizeof journal, count_row, &seen, &sc);
-    check(seen == 3U && sc.rows == 3U && sc.end == NP_MAP3_END_CLEAN, "three rows scan back, and the scan ends clean");
-    journal[NP_MAP3_ROW_BYTES + 5U] ^= 0x01U;           /* a bit of the second row */
-    seen = 0U;
-    np_map3_scan(journal, sizeof journal, count_row, &seen, &sc);
-    check(seen == 1U && sc.end == NP_MAP3_END_BAD_CRC, "a damaged second row ends the valid prefix at the first: nothing after it is trusted");
-    seen = 0U;
-    np_map3_scan(journal, NP_MAP3_ROW_BYTES - 4U, count_row, &seen, &sc);
-    check(seen == 0U && sc.end == NP_MAP3_END_TORN, "a journal cut short in its first row is a torn tail");
+    np_mu_encode(NP_MU_TABLE_TILES, in, 3U, rec);
+    np_mu_row_t out[NP_MU_MAX_ROWS];
+    size_t n = 0U;
+    check(np_mu_decode(NP_MU_TABLE_TILES, rec, out, NP_MU_MAX_ROWS, &n) && n == 3U && out[2].ch_on_s[2] == 3000U
+          && out[1].sessions_present == 2U, "three module rows decode back, every total intact");
+    rec[1] = 1U;                                        /* a row length no version has */
+    n = 0U;
+    check(!np_mu_decode(NP_MU_TABLE_TILES, rec, out, NP_MU_MAX_ROWS, &n) && n == 0U,
+          "a damaged header is refused whole: nothing is misread");
 }
 
 /* @verifies REQ-SIMFW-25#e */
@@ -645,6 +792,81 @@ static void test_no_event_carries_a_key_and_the_record_never_holds_it_plain(void
     check(leaked == 0, "no event carries any four bytes of the key, in hex");
 }
 
+/* The shared Rust core's golden reset blob, by its vector name (common/testdata/reset-blob-golden.json, REQ-FWHUB-101 (c)). */
+static char g_reset_hex[4096];
+static const char *reset_golden(const char *name)
+{
+    static char buf[1 << 16];
+    FILE *f = fopen(NP_SIM_RESET_GOLDEN_JSON, "r");
+    if (f == NULL) { return NULL; }
+    const size_t n = fread(buf, 1U, sizeof buf - 1U, f);
+    fclose(f);
+    buf[n] = '\0';
+    char key[64];
+    (void)snprintf(key, sizeof key, "\"%s\": {", name);
+    const char *at = strstr(buf, key);
+    if (at == NULL || (at = strstr(at, "\"hex\": \"")) == NULL) { return NULL; }
+    at += strlen("\"hex\": \"");
+    const char *end = strchr(at, '"');
+    if (end == NULL || (size_t)(end - at) >= sizeof g_reset_hex) { return NULL; }
+    memcpy(g_reset_hex, at, (size_t)(end - at));
+    g_reset_hex[end - at] = '\0';
+    return g_reset_hex;
+}
+
+/* Write a framed blob to PROTOCOL_UPLOAD (8) over the GATT server, as the owner's app would, in writes of at most 200 bytes. */
+static void gatt_upload(const char *hex)
+{
+    const size_t nbytes = strlen(hex) / 2U;
+    char *stream = malloc(strlen(hex) + 9U);
+    (void)snprintf(stream, strlen(hex) + 9U, "%02x%02x0000%s", (unsigned)(nbytes & 0xFFU), (unsigned)((nbytes >> 8) & 0xFFU), hex);
+    const size_t total = strlen(stream);
+    for (size_t i = 0U; i < total; i += 400U) {
+        char w[512];
+        const size_t take = (total - i) < 400U ? (total - i) : 400U;
+        (void)snprintf(w, sizeof w, "gatt_write 8 %.*s", (int)take, stream + i);
+        runl(w);
+    }
+    free(stream);
+}
+
+/* @verifies REQ-FWHUB-102#a,c */
+static void test_a_reset_blob_is_routed_to_its_own_verifier_by_its_magic(void)
+{
+    hardware();
+    run("hub_boot");
+    const char *valid = reset_golden("valid");
+    check(valid != NULL, "the shared core's golden reset blob is there");
+    if (valid == NULL) { return; }
+    char *hex = strdup(valid);
+    g_cap_n = 0;
+    runl("gatt_read 36 0");
+    gatt_upload(hex);
+    hub_run_ms(200);
+    int st, why;
+    check_frame(&st, &why);
+    check(st == 2 && why == 47, "over encrypted BLE the device's own task_protocol_rx sends NPHR to the reset verifier, which refuses it at "
+                                "step 4: no admin pairing exists (UNKNOWN_SIGNER, reason 47), not the descriptor path's BAD_MAGIC (4)");
+    check(runner_is("idle"), "nothing reached the runner");
+    g_cap_n = 0;
+    {
+        const size_t nbytes = strlen(hex) / 2U;
+        char *stream = malloc(strlen(hex) + 9U);
+        (void)snprintf(stream, strlen(hex) + 9U, "%02x%02x0000%s", (unsigned)(nbytes & 0xFFU), (unsigned)((nbytes >> 8) & 0xFFU), hex);
+        const size_t total = strlen(stream);
+        for (size_t i = 0U; i < total; i += 40U) {   /* proto_feed: the CDC path, 20 bytes a read */
+            char w[96];
+            (void)snprintf(w, sizeof w, "proto_feed %.*s", (int)((total - i) < 40U ? (total - i) : 40U), stream + i);
+            runl(w);
+        }
+        free(stream);
+    }
+    hub_run_ms(200);
+    check_frame(&st, &why);
+    check(st == 2 && why == 46, "the same blob over CDC is refused at step 3 (TRANSPORT_REFUSED, reason 46)");
+    free(hex);
+}
+
 /* @verifies REQ-SIMFW-26#e */
 static void test_a_bad_command_is_refused_and_changes_nothing(void)
 {
@@ -658,6 +880,33 @@ static void test_a_bad_command_is_refused_and_changes_nothing(void)
     check(np_uhdr_host_mount_count() == 0U, "and nothing was provisioned or mounted");
 }
 
+/* The hub's own tasks keep time on the hub's clock domain (NP-SIM-FW-001 §36).  Half the timeline's rate is a test input that makes the
+ * mechanism show, not a tolerance of the hub's oscillator (REQ-SIMFW-22 (d)). */
+/* @verifies REQ-SIMFW-22#b */
+static void test_the_hubs_own_tasks_keep_time_on_the_hubs_clock(void)
+{
+    hardware();
+    run("hub_boot");
+    hub_run_ms(1000);
+    np_sim_safety_info_t a, b;
+    np_sim_safety_info(&a);
+    const uint32_t h0 = np_sim_hub_now_ms();
+    hub_run_ms(2000);
+    np_sim_safety_info(&b);
+    const unsigned exact_beats = b.heartbeat_frames - a.heartbeat_frames;
+    check(np_sim_hub_now_ms() - h0 == 2000U, "with the hub's domain exact, 2000 timeline ms are 2000 of the hub's clock");
+    run("clock_scenario hub_drift 1 2");
+    np_sim_safety_info(&a);
+    const uint32_t h1 = np_sim_hub_now_ms();
+    hub_run_ms(2000);
+    np_sim_safety_info(&b);
+    const unsigned slow_beats = b.heartbeat_frames - a.heartbeat_frames;
+    printf("      heartbeats in 2000 timeline ms: %u exact, %u with the hub at half rate\n", exact_beats, slow_beats);
+    check(np_sim_hub_now_ms() - h1 == 1000U, "at half rate, 2000 timeline ms are 1000 of the hub's clock");
+    check(exact_beats >= 9U && exact_beats <= 11U, "the hub's own heartbeat task beats every 200 ms of its clock: about ten in 2000 ms");
+    check(slow_beats >= 4U && slow_beats <= 6U, "and at half rate about five in the same 2000 timeline ms: its delays are on its own clock");
+}
+
 int main(void)
 {
     if (golden("visual") == NULL) { printf("FAIL: the golden descriptors were not found\n"); return 1; }
@@ -668,21 +917,28 @@ int main(void)
     in_child(test_a_second_protocol_is_refused_while_a_session_holds_the_lease);
     in_child(test_a_protocol_with_a_bad_signature_starts_nothing);
     in_child(test_a_boot_that_refused_data_refuses_every_protocol);
-    in_child(test_the_safety_mcu_gates_the_module_the_hub_commands);
-    in_child(test_an_electrical_line_without_declarations_is_withheld_while_the_hub_commands_it);
+    in_child(test_the_safety_mcu_grants_the_line_on_the_signature_the_hub_sends_itself);
+    in_child(test_a_protocol_signed_with_another_key_is_refused_by_the_safety_mcu);
+    in_child(test_a_key_enrolled_through_the_mcu_window_lets_the_paired_app_run_a_protocol);
+    in_child(test_with_no_action_at_the_helmet_the_mcu_takes_no_key_and_grants_nothing);
+    in_child(test_a_protocol_from_an_unpaired_app_is_refused_by_the_hub);
+    in_child(test_an_electrical_line_is_granted_once_its_declarations_follow_the_session_start);
     in_child(test_a_run_repeats_exactly);
     in_child(test_each_partition_is_a_sparse_file_nobody_can_name_in_the_devices_geometry);
     in_child(test_a_sessions_records_are_in_the_partition_files_and_come_back_from_them);
     in_child(test_a_second_session_gets_its_own_uhdr_file_and_the_shdr_log_grows);
     in_child(test_the_session_count_and_the_module_map_are_kept_in_the_config_file);
+    in_child(test_the_session_counts_copy_is_kept_in_a_file_beside_the_shdr_log);
     in_child(test_a_medium_that_cannot_be_made_refuses_the_boot);
-    in_child(test_map3_rows_round_trip_and_a_damaged_row_ends_the_valid_prefix);
+    in_child(test_map3_rows_round_trip_and_a_damaged_header_is_refused_whole);
     in_child(test_a_socket_poll_stops_at_the_unrouted_register_tunnel_and_fails_closed);
     in_child(test_the_key_lifecycle_runs_from_the_devices_own_source_on_synthetic_credentials);
     in_child(test_a_wrong_credential_is_refused_and_mounts_nothing);
     in_child(test_a_changed_credential_wraps_the_same_key_again);
     in_child(test_no_event_carries_a_key_and_the_record_never_holds_it_plain);
     in_child(test_a_bad_command_is_refused_and_changes_nothing);
+    in_child(test_a_reset_blob_is_routed_to_its_own_verifier_by_its_magic);
+    in_child(test_the_hubs_own_tasks_keep_time_on_the_hubs_clock);
     if (g_failures == 0) { printf("ALL PASS (0 failures)\n"); return 0; }
     printf("%d FAILURES\n", g_failures);
     return 1;

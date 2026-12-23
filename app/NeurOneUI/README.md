@@ -43,6 +43,19 @@ gradle :app:assembleDebug                        # Android (SDK + NDK)
 xcodegen generate --spec app/NeurOneUI/iosApp/project.yml   # iOS (Xcode)
 ```
 
+## Install it and run it on a device
+
+`BUILDING.md` (for developers) says how to produce an installable build per platform: the CI artifact name or one Gradle or Xcode
+command, the hosting requirements of the browser build, and what iOS needs from an Apple account. **Installing** a build is a
+different job, for warranty owners and users: `docs/external-facing/install-guide.md` (the unsigned-installer steps for Gatekeeper and
+SmartScreen are there). The device-run runbooks (`OI-UI-KMP-06`, for testers) are in `docs/external-facing/`:
+[shared steps](../../docs/external-facing/oi-ui-kmp-06-device-run-common.md) ·
+[Android](../../docs/external-facing/oi-ui-kmp-06-device-run-android.md) ·
+[iOS](../../docs/external-facing/oi-ui-kmp-06-device-run-ios.md) ·
+[macOS](../../docs/external-facing/oi-ui-kmp-06-device-run-macos.md) ·
+[Windows](../../docs/external-facing/oi-ui-kmp-06-device-run-windows.md) ·
+[browser](../../docs/external-facing/oi-ui-kmp-06-device-run-web.md). None has been run on a device yet.
+
 ## What is shared today, and what is not
 
 **Every screen is shared, and identical on every platform:** the onboarding gates (age gate → biometric release →
@@ -66,18 +79,20 @@ What is left is not screens but wiring on some targets, below, and retiring the 
 - `OI-UI-KMP-08` — plurals. Compose Multiplatform 1.7 has no plural resources, so `sync-locales --compose-res`
   writes each family as flat `_one` / `_other` strings and `pluralString` picks one. That is right while every
   locale's text is English; real Arabic or Russian plural forms need a category rule there.
-- `OI-UI-KMP-02` — packaging built in CI on macOS arm64 and Windows x64 (2026-10-08); no installed app has been launched yet. `:desktop:stageNativeLibs` copies the host build of the NPPS
+- `OI-UI-KMP-02` — closed: an installed app loads both native libraries on macOS arm64 and Windows x64. `:desktop:stageNativeLibs` copies the host build of the NPPS
   and Bluetooth JNI libraries into the app resources for its OS and architecture, and `NativeLibrary` loads them from there;
-  `desktop-package.yml` builds the installers on macOS arm64 (Apple Silicon) and Windows x64 runners.
+  `desktop-package.yml` builds the installers on macOS arm64 (Apple Silicon) and Windows x64 runners, installs each and runs the
+  installed launcher with `--check-native` (`NativeSelfCheck.kt`). The installed app's protocol menu and hub link, checked by a person,
+  are `OI-UI-KMP-06`; signing and notarisation are `OI-UI-KMP-12`.
 - `OI-UI-KMP-03` — Bluetooth. Android is wired. The browser uses Web Bluetooth (`WebBleCentral`, verified against a
   mocked `navigator.bluetooth`, not a real hub), iOS uses CoreBluetooth (`IosBleCentral`, unbuilt), and macOS /
   Windows use btleplug through JNI (`DesktopBleCentral` over `common/btle-jni`; built and tested on Linux only,
   no radio run). Desktop remembers the last hub and raises `pairingRequired` on a refused serial read; whether Windows pairs on its own is unverified, and the SOUP anomaly evaluation (`NP-SOUP-BTLE-001`) is open; see the open item.
 - `OI-UI-KMP-04` — Ed25519 study-descriptor verification exists on the JVM only; other targets answer
   "cannot check", so every study descriptor is refused there (the shipped default everywhere, `OI-CONSENT-07`).
-- `OI-UI-KMP-05` — the existing SwiftUI app (`app/ios`), React app (`app/web`) and the Windows project are
-  untouched, and `:shared` now covers every screen they have; retiring each waits on its production path (BLE,
-  storage, signing) being wired in the shared build. macOS is the desktop app.
+- `OI-UI-KMP-05` — the platform UIs are retired: the SwiftUI app (`app/ios`), the Windows project (`app/windows`) and the React app's UI
+  (`app/web`) are deleted, and `:shared` is the only UI. The shared TypeScript the React app also held (the hub-descriptor wrapper
+  and its tests) lives in `common/lib`, run from the repository root. macOS and Windows are the desktop app; the browser is `:web`.
 - `OI-UI-KMP-06` — iOS and desktop packaging are unbuilt here (no Xcode, DMG/MSI
   tooling or browser); `android-ci.yml` and a macOS runner are the first real builds.
   `kotlin-ios-ci.yml` compiles the Kotlin iOS targets, links the framework, runs the iOS simulator tests of `:core` and

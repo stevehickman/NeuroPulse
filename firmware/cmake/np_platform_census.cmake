@@ -68,5 +68,5 @@ if(NOT _count EQUAL EXPECTED)
 endif()
 
 message(STATUS
-    "SW-02 platform census: ${_count} seams trapped, 0 driven "
+    "SW-02 platform census: ${_count} seams trapped; driven seams are defined outside np_platform_stub.c and not counted "
     "(NP-SW-CI-001 §4.8)")

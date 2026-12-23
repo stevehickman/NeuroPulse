@@ -3,15 +3,33 @@
 # privacy review Finding 6. The fleet endpoint receives a permanent 256-bit device token (X-NP-Device-Token) over a
 # connection whose source address the server sees. A log that holds both lets whoever reads it place a device on a household,
 # clinic or employer network, which is the link CLAUDE.md §5.1 says SHDR never has (SHDR is linked to the device, never to a
-# place or a person). So the edge keeps neither the address nor the token in any log, passes neither on, and keeps what it does
-# log for a short time.
+# place or a person). So the edge keeps neither the address nor the token in any log, passes neither on, writes no line for
+# an upload, and keeps what it does log only as long as the operator has chosen and recorded.
 #
 # The address still reaches this proxy (TCP needs it). The rule is that it is written nowhere and handed on to nothing: the
-# access log below drops it, the upstream never gets it (header_up), and error logs, which Caddy writes with the address, go to
-# the default logger configured here with the same filter.
+# access log below drops it and every request header, the upstream never gets it (header_up), and error logs, which Caddy
+# writes with the address, go to the default logger configured here with the same filter.
 #
-# Run, with FLEET_HOST set (a parse-time {$VAR}, because a site address cannot use the runtime {env.VAR}).
-#   FLEET_HOST=fleet.neurone.internal FLEET_UPSTREAM=ingest:8080 caddy run --config infra/fleet/Caddyfile
+# Only the Oblivious HTTP gateway posts here (NP-INFRA-001 §3.3b), and it does so over mutual TLS (OI-PRIV-49, the principal
+# 2026-11-26; REQ-SHDR-07 (j)): the record and its permanent token never cross the internal network in the clear, and a client
+# without a certificate the fleet's internal CA issued to a gateway is refused at the handshake, before any request is read.
+#
+# An upload leaves no line in the access log (log_skip on the ingest route, OI-FLEET-01 (f), the user 2026-12-21): a line
+# per upload kept its arrival time and its size, which follows the record's length, the order and length the monthly batch
+# and the padding hide (REQ-SHDR-14, REQ-SHDR-07 (b)). Every other request is still logged, because a request to another
+# path comes only from a holder of a gateway certificate probing the edge, which is what an access log is kept to show; a
+# failed upload is still in the runtime log as an error.
+#
+# How long the logs are kept is the operator's choice, made for each deployment and recorded with its reason
+# (FLEET_LOG_KEEP, a duration Caddy rounds up to whole days; NP-MAN-OPS-001 §10). There is no default: Caddy refuses this
+# file with it unset.
+#
+# Run, with FLEET_HOST set (a parse-time {$VAR}, because a site address cannot use the runtime {env.VAR}), the edge's own
+# certificate and key (issued by the internal CA for FLEET_HOST), the CA that issues gateway client certificates, and the
+# retention.
+#   FLEET_HOST=fleet.neurone.internal FLEET_UPSTREAM=ingest:8080 \
+#   FLEET_TLS_CERT=/etc/np/fleet.crt FLEET_TLS_KEY=/etc/np/fleet.key FLEET_CLIENT_CA=/etc/np/gateway-ca.crt \
+#   FLEET_LOG_KEEP=72h caddy run --config infra/fleet/Caddyfile
 #
 # Check it: python3 ci/test_fleet_ingest_config.py   (CI: fleet-infra-ci.yml)
 
@@ -19,7 +37,10 @@
 	# Error and runtime logs carry the client's address too, so they get the same filter and the same retention.
 	log default {
 		output file /var/log/caddy/runtime.log {
-			roll_keep_for 72h
+			# Rolled at 1 MiB as well as by age: roll_keep_for deletes rolled files only, so without a size the active file
+			# would keep every line until Caddy's default 100 MiB (OI-FLEET-01 (f), privacy review of infra/ Finding I4).
+			roll_size 1MiB
+			roll_keep_for {$FLEET_LOG_KEEP}
 		}
 		format filter {
 			wrap json
@@ -27,21 +48,43 @@
 				request>remote_ip delete
 				request>remote_port delete
 				request>client_ip delete
-				request>headers>X-Forwarded-For delete
-				request>headers>X-Np-Device-Token delete
+				# Every request header, not a list of known ones: the device token, X-Forwarded-For, X-Real-Ip,
+				# Forwarded, Via and whatever else a proxy on the way adds (OI-PRIV-51, REQ-SHDR-06 (a)).
+				request>headers delete
 			}
 		}
 	}
 }
 
 {$FLEET_HOST} {
+	# Mutual TLS 1.3 only: the edge's certificate from the internal CA, and a client certificate from the gateway CA required
+	# and verified (REQ-SHDR-07 (j); ci/test_fleet_ingest_config.py F6).
+	tls {$FLEET_TLS_CERT} {$FLEET_TLS_KEY} {
+		protocols tls1.3
+		client_auth {
+			mode require_and_verify
+			trust_pool file {$FLEET_CLIENT_CA}
+		}
+	}
+
 	# Only the SHDR ingest route is served.
 	@ingest path /v1/shdr
 	handle @ingest {
+		# No access-log line for an upload (above; ci/test_fleet_ingest_config.py F7, ci/test_fleet_edge_live.py E3).
+		log_skip
 		reverse_proxy {$FLEET_UPSTREAM} {
-			# Do not hand the client's address to the ingest service: it would write it beside the token.
+			# Do not hand the client's address to the ingest service: it would write it beside the token. Caddy forwards every
+			# header it does not set itself, so each header a proxy on the way can put the address in is removed
+			# (OI-PRIV-51, REQ-SHDR-06 (b)).
 			header_up -X-Forwarded-For
 			header_up -X-Real-IP
+			header_up -Forwarded
+			header_up -True-Client-IP
+			header_up -CF-Connecting-IP
+			header_up -X-Client-IP
+			header_up -X-Cluster-Client-IP
+			header_up -Fastly-Client-IP
+			header_up -Via
 		}
 	}
 	handle {
@@ -50,8 +93,11 @@
 
 	log {
 		output file /var/log/caddy/access.log {
-			# Short retention for what is logged at all (the figure is provisional: OI-FLEET-01, UC-095).
-			roll_keep_for 72h
+			# The operator's retention (above). The active file is rolled at 1 MiB, the smallest size Caddy rolls at (it counts
+			# whole megabytes), so it holds at most that much; how old its oldest line is then depends on how busy the edge is,
+			# not on a figure (UC-335).
+			roll_size 1MiB
+			roll_keep_for {$FLEET_LOG_KEEP}
 		}
 		format filter {
 			wrap json
@@ -59,8 +105,9 @@
 				request>remote_ip delete
 				request>remote_port delete
 				request>client_ip delete
-				request>headers>X-Forwarded-For delete
-				request>headers>X-Np-Device-Token delete
+				# Every request header, not a list of known ones: the device token, X-Forwarded-For, X-Real-Ip,
+				# Forwarded, Via and whatever else a proxy on the way adds (OI-PRIV-51, REQ-SHDR-06 (a)).
+				request>headers delete
 			}
 		}
 	}

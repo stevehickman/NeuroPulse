@@ -1,9 +1,13 @@
 # Question for Safety and the principal: OI-PRIV-25 (NP-PRIV-ANALYSIS-004), what a factory reset does to the safety MCU's cardiac-cutoff log
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, not sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+
 **GitHub issue:** [#953](https://github.com/stevehickman/NeuroPulse/issues/953)
-**From:** NeurOne Firmware Engineering (`OI-PRIV-25` (NP-PRIV-ANALYSIS-004) in `docs/status/pending-decisions.md`; firmware privacy review `docs/np_priv_analysis_004.md`, Finding H5)
-**To:** Safety (the RISK-25 owner and the Quality Lead, who re-scores under `NP-RM-001` §8.2) and the principal
+
+**From:** [NeurOne](../GLOSSARY.md#neurone) Firmware Engineering (`OI-PRIV-25` (NP-PRIV-ANALYSIS-004) in `docs/status/pending-decisions.md`; firmware privacy review `docs/np_priv_analysis_004.md`, Finding H5)
+
+**To:** Safety (the RISK-25 owner and the Quality Lead, who re-scores under `NP-RM-001` §8.2) and [the principal](../GLOSSARY.md#the-principal)
+
 **Response needed:** an option for Q1; yes or no on Q2; an option for Q3; a short rationale (CLAUDE.md §18); anything that would reopen it; your name, role and the date.
 
 > **ID note.** `docs/status/pending-decisions.md` holds two rows called `OI-PRIV-25`. This brief is the
@@ -12,7 +16,7 @@
 
 ## 1. The question
 
-The safety MCU keeps a per-user record of outstanding cervical VNS cardiac cutoffs in its own flash
+The [safety MCU](../GLOSSARY.md#safety-mcu) keeps a per-user record of outstanding [cervical VNS](../GLOSSARY.md#tcvns) cardiac cutoffs in its own flash
 (`NP-SW-FAULTMSG-001` P1, `OI-FAULTMSG-01`, principal decision 2026-09-22). That record is RISK-25 control
 **C4**: the 30 s lockout, app confirmation and repeat impedance check (`REQ-CVNS-09`, C3) survive a power
 loss (`NP-RISK-002` §4.2, §4.3.2). Persisting the cutoff was right, and nothing here proposes weakening it.
@@ -27,7 +31,7 @@ Plain form: **when a device is factory reset, what must the safety MCU forget, a
 
 ### 2.1 What the record holds
 
-`firmware/safety_mcu/src/np_nv_state.c` (SW01-M09, IEC 62304 Class C) is an append-only log of 64-bit
+`firmware/safety_mcu/src/np_nv_state.c` (SW01-M09, [IEC 62304](../GLOSSARY.md#iec-62304) Class C) is an append-only log of 64-bit
 records on flash pages 62–63 (`0x0801F000`, 4 KB, reserved as `NVST` in
 `firmware/safety_mcu/startup/stm32g071_flash.ld`).
 
@@ -48,25 +52,25 @@ records on flash pages 62–63 (`0x0801F000`, 4 KB, reserved as `NVST` in
   and erases the full one (`:420-425`). So the readable event history is the records since the last
   compaction (at most one 256-slot page). The finding's "lifetime" is true of `seq`, not of the event list.
   This refines H5. It does not overturn it.
-- **The tag is stable and cross-device.** It is the first four bytes of the app profile's random UUID
+- **The tag is stable and cross-device.** It is the first four bytes of the app profile's random [UUID](../GLOSSARY.md#uuid)
   (`np_sw_faultmsg_001.md` §9.2), the same on every helmet that profile uses. The wire header's "a random
   32-bit value" is wrong. That is `OI-PRIV-29` (NP-PRIV-ANALYSIS-004, M2), not this item.
 
 ### 2.2 Factory reset never reaches it
 
-- `firmware/factory_reset/` runs on the i.MX RT1062. Its steps R-1 to R-12
-  (`include/np_factory_reset.h`) sanitize UHDR, zero SHDR and Config, mint a new salt and warranty token,
+- `firmware/factory_reset/` runs on the [i.MX RT1062](../GLOSSARY.md#imx-rt1062). Its steps R-1 to R-12
+  (`include/np_factory_reset.h`) sanitize [UHDR](../GLOSSARY.md#uhdr), zero [SHDR](../GLOSSARY.md#shdr) and Config, mint a new salt and [warranty token](../GLOSSARY.md#warranty-token),
   and reboot. **No step addresses the safety MCU**, and nothing in `firmware/factory_reset/` names it.
 - The safety MCU writes the log from two places only: the cardiac interlock's SET/CLR
-  (`np_safety_main.c:672`) and the active-user command (`np_safety_main.c:706`). **No SPI command clears
+  (`np_safety_main.c:672`) and the active-user command (`np_safety_main.c:706`). **No [SPI](../GLOSSARY.md#spi) command clears
   the log or erases pages 62–63.**
 - Two documents forbid an update path from erasing those pages: `np_sw_faultmsg_001.md:293` and
-  `np_fw_cvns_001.md:445`. RISK-25 hazard **25-b** scores that erasure S5 × P1, ALARP, on the control
+  `np_fw_cvns_001.md:445`. RISK-25 hazard **25-b** scores that erasure S5 × P1, [ALARP](../GLOSSARY.md#alarp), on the control
   "no such path exists; the linker reserves the pages", with its test owed by `OI-RISK2-07`.
 
 ### 2.3 What the next owner inherits (in-band, no tools needed)
 
-This is the larger half of the finding, and RDP does nothing about it.
+This is the larger half of the finding, and [RDP](../GLOSSARY.md#rdp) does nothing about it.
 
 - `view_clr()` (`np_nv_state.c:150-155`) clears the confirming user's tag, the unspecified entry and ANY.
   **It never clears another tag.** A new owner's profiles have new random tags, so an earlier owner's
@@ -91,14 +95,14 @@ STM32CubeProgrammer, option-byte and flashing scripts.
 | Where | Finding |
 |---|---|
 | `firmware/safety_mcu/` | **No RDP or option-byte setup.** The only hit is `FLASH_SR_WRPERR` as an error bit in `platform/np_hal_nv.c:41`. The linker script reserves pages 62–63 and sets no protection. |
-| Scripts and manufacturing tooling | **None exists.** No programming script, option-byte file or fixture configuration for the STM32G071 anywhere. |
+| Scripts and manufacturing tooling | **None exists.** No programming script, option-byte file or fixture configuration for the [STM32G071](../GLOSSARY.md#stm32g071) anywhere. |
 | `NP-REG-UPG-001` §7.9 step 7 | "Lock the debug port (read-out protection) only after step 6 passes … **its exact setting for the part is not established here.**" |
-| `NP-REG-UPG-001` §9, `OI-UPG-08` (iv) | "Debug-port lock: set RDP so no external interface can program the OTP window afterwards." The level (1 or 2) is not decided. |
+| `NP-REG-UPG-001` §9, `OI-UPG-08` (iv) | "Debug-port lock: set RDP so no external interface can program the [OTP](../GLOSSARY.md#otp) window afterwards." The level (1 or 2) is not decided. |
 | `docs/human-input/oi-upg-08-factory-step-scoping.md` item 4 | Lists the exact RDP setting as one of the decisions still needed. |
-| `np_fmea_001.md` OI-FMEA-03 | Once said "PCROP active". OI-FMEA-03 closed by putting the key in OTP. No PCROP configuration exists in the tree. |
+| `np_fmea_001.md` OI-FMEA-03 | Once said "[PCROP](../GLOSSARY.md#pcrop) active". OI-FMEA-03 closed by putting the key in OTP. No PCROP configuration exists in the tree. |
 
 **So: RDP is required in principle for production (`OI-UPG-08` (iv)), but neither Level 1 nor Level 2 is
-specified, and nothing applies it.** Until it is set, pages 62–63 are readable over SWD by anyone with
+specified, and nothing applies it.** Until it is set, pages 62–63 are readable over [SWD](../GLOSSARY.md#swd) by anyone with
 the board.
 
 What each level would do for this item (STM32G0 family behaviour; the exact behaviour of the part is
@@ -182,7 +186,7 @@ What each level would do for this item (STM32G0 family behaviour; the exact beha
     fault-injection tests and adding wear tests.
 
 - **C. Accept and document.** No firmware change. `data-architecture-detail.md` §5.1 and
-  `NP-SW-FAULTMSG-001` §9 record that the log survives a factory reset and holds tags and order; the IFU
+  `NP-SW-FAULTMSG-001` §9 record that the log survives a factory reset and holds tags and order; the [IFU](../GLOSSARY.md#ifu)
   and the reset screen say so; the protection is RDP alone.
   - *RISK-25:* no change to C1–C9 as written. **But the residual is not zero for safety either:** after a
     handover, the blanket warning and the "is this your profile?" prompt fire at every connection and before
@@ -238,8 +242,8 @@ Nothing below is done until the ruling is recorded.
 
 - It changed no firmware. Cutoff persistence (`OI-FAULTMSG-01` P1) is untouched.
 - It did not decide the RDP level. That is `OI-UPG-08` (iv).
-- It did not take up the tag's stability across helmets, or writing another person's tag over BLE. Those
+- It did not take up the tag's stability across helmets, or writing another person's tag over [BLE](../GLOSSARY.md#ble). Those
   are `OI-PRIV-29` (NP-PRIV-ANALYSIS-004, M2). If `OI-PRIV-29` makes the tag per (profile, helmet), the
   tags in this log stop linking one person across devices, but they still survive a reset.
-- It did not check whether the hub's own cervical fault records (`np_cvns_fault_summary.c`, GATT 0x0014)
+- It did not check whether the hub's own cervical fault records (`np_cvns_fault_summary.c`, [GATT](../GLOSSARY.md#gatt) 0x0014)
   survive a factory reset. They are on the hub, which R-5 to R-7 do reach. That is outside this item.

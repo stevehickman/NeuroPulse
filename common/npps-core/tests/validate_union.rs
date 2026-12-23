@@ -150,31 +150,48 @@ fn a_pbm_session_dose_over_the_configured_ceiling_is_an_error() {
     assert_eq!(find(&cw, "VALIDATE_MSG_PBM_SESSION_DOSE")["message"]["args"], json!(["25.0", "20.0"]));
 }
 
-// @verifies REQ-NPPS-04
+// @verifies REQ-NPPS-62
 #[test]
-fn a_session_duration_limit_is_checked_against_the_on_interval_of_each_modality() {
-    let interval = json!({ "intervalOnSeconds": 600, "intervalOffSeconds": 60 });
+fn a_session_duration_limit_is_checked_against_the_whole_session_of_each_modality() {
+    // OI-HLIM-16 (1): it was compared with one on-interval, so a continuous block was never checked and short bursts passed
+    // in a session of any length. It is the run time of the whole session the compiler would sign.
     let cases = [
         ("pbm_intranasal", json!({ "wavelength": "660nm", "irradianceMWcm2": 5, "frequencyHz": 10, "dutyCyclePercent": 10 }), "pbmIntranasal", "VALIDATE_MSG_GENERAL_SESSIONDURATION_8"),
         ("bes_tacs", json!({ "frequencyHz": 10, "intensityMilliamps": 0.5, "waveform": "square" }), "besTacs", "VALIDATE_MSG_GENERAL_SESSIONDURATION_7"),
-        ("tdcs", json!({ "intensityMilliamps": 1, "electrodePairs": [["a", "b"]], "rampSeconds": 30, "electrodeAreaCm2": 25 }), "tdcs", "VALIDATE_MSG_GENERAL_SESSIONDURATION_6"),
+        ("tdcs", json!({ "intensityMilliamps": 1, "electrodePairs": [["a", "b"]], "rampSeconds": 30 }), "tdcs", "VALIDATE_MSG_GENERAL_SESSIONDURATION_6"),
         ("vns_hrv", json!({ "frequencyHz": 10, "intensityMilliamps": 1, "hrvProtocol": "standalone", "resonanceBreathingRate": 6 }), "vnsHrv", "VALIDATE_MSG_GENERAL_SESSIONDURATION_5"),
         ("pbm_deep_1170nm", json!({ "intensityMWcm2": 100, "frequencyHz": 40, "dutyCyclePercent": 25 }), "pbmDeep1170nm", "VALIDATE_MSG_GENERAL_SESSIONDURATION_4"),
         ("clinical_tacs", json!({ "frequencyHz": 10, "intensityMilliamps": 1, "channelCount": 4, "waveform": "square" }), "clinicalTacs", "VALIDATE_MSG_GENERAL_SESSIONDURATION_3"),
         ("hd_tdcs", json!({ "target": "dlpfc", "montage": "ring4", "intensityMilliamps": 1 }), "hdTdcs", "VALIDATE_MSG_GENERAL_SESSIONDURATION_2"),
         ("cervical_vns", json!({ "frequencyHz": 10, "intensityMilliamps": 1 }), "cervicalVns", "VALIDATE_MSG_GENERAL_SESSIONDURATION"),
     ];
+    let bursts = json!({ "intervalOnSeconds": 120, "intervalOffSeconds": 60 });
     for (kind, params, prop, key) in cases {
         let limits = json!({ "level": "helmet", prop: { "maxSessionDurationSeconds": 300 } });
-        let i = run(proto(1200.0, vec![block(kind, params.clone(), interval.clone())]), limits.clone(), json!({}));
-        let d = find(&i, key);
-        assert_eq!(d["message"]["args"], json!(["10m", "5m"]), "{kind}");
-        assert_eq!(d["limitSource"], "helmet", "{kind}: attributed to the level the limits resolved at");
-        // A continuous block has no interval to exceed, and one inside the limit is fine.
+        // A continuous block in a 20-minute session: the session is what is limited.
         let cont = run(proto(1200.0, vec![block(kind, params.clone(), CONT())]), limits.clone(), json!({}));
-        assert!(!keys(&cont).contains(&key.to_string()), "{kind}: continuous");
-        let ok = run(proto(1200.0, vec![block(kind, params, json!({ "intervalOnSeconds": 120, "intervalOffSeconds": 60 }))]), limits, json!({}));
-        assert!(!keys(&ok).contains(&key.to_string()), "{kind}: inside");
+        let d = find(&cont, key);
+        assert_eq!(d["message"]["args"], json!(["20m", "5m"]), "{kind}: continuous");
+        assert_eq!(d["limitSource"], "helmet", "{kind}: attributed to the level the limits resolved at");
+        assert_eq!(d["severity"], "error", "{kind}");
+        // Bursts shorter than the limit, in a session longer than it, are over it too.
+        let short = run(proto(1200.0, vec![block(kind, params.clone(), bursts.clone())]), limits.clone(), json!({}));
+        assert_eq!(find(&short, key)["message"]["args"], json!(["20m", "5m"]), "{kind}: bursts");
+        // Exactly at the limit is inside it.
+        let at = run(proto(300.0, vec![block(kind, params.clone(), CONT())]), limits.clone(), json!({}));
+        assert!(!keys(&at).contains(&key.to_string()), "{kind}: at the limit");
+        // An interval_count session is measured to the end of its last on-interval: 3 cycles of 120 s on and 60 s off end
+        // at 480 s; one cycle ends at 120 s.
+        let counted = |count: f64| {
+            let def = json!({ "name": "P", "timingMode": { "type": "interval_count", "count": count },
+                              "modalities": [block(kind, params.clone(), bursts.clone())] });
+            run(def, limits.clone(), json!({}))
+        };
+        assert_eq!(find(&counted(3.0), key)["message"]["args"], json!(["8m", "5m"]), "{kind}: interval_count");
+        assert!(!keys(&counted(1.0)).contains(&key.to_string()), "{kind}: one cycle is inside");
+        // No limit set, nothing checked.
+        let none = run(proto(1200.0, vec![block(kind, params, CONT())]), json!({}), json!({}));
+        assert!(!keys(&none).contains(&key.to_string()), "{kind}: no limit");
     }
 }
 
@@ -280,4 +297,21 @@ fn a_planar_tone_above_1000_hz_is_a_validation_error_before_the_compiler_refuses
     assert!(tone(&audio(990.0, ("binauralBeatsHz", 10.0))).is_none());
     assert!(tone(&audio(960.0, ("isochronicTonesHz", 40.0))).is_none());
     assert!(tone(&audio(5000.0, ("noiseType", 0.0))).is_none());
+}
+
+// @verifies REQ-NPPS-33#a
+#[test]
+fn an_isochronic_rate_of_zero_is_a_validation_error_and_a_binaural_beat_of_zero_is_not() {
+    // The principal, 2026-11-24 (OI-NPPS-AUDIO-01).
+    let audio = |field: &str, rate: f64| {
+        let mut p = json!({ "carrierHz": 440, "volumeDb": 60, "eegAdaptive": false, "boneConductionPacer": false });
+        p[field] = json!(rate);
+        run(proto(600.0, vec![block("audio_entrainment", p, CONT())]), json!({}), json!({}))
+    };
+    let zero = |i: &[Value]| i.iter().find(|x| x["message"]["key"] == "VALIDATE_MSG_AUDIO_ENTRAINMENT_ISOCHRONICTONESHZ_2").cloned();
+    let issue = zero(&audio("isochronicTonesHz", 0.0)).expect("an isochronic rate of 0 Hz must be an error");
+    assert_eq!(issue["severity"], "error");
+    assert_eq!(issue["parameterKey"], "isochronicTonesHz");
+    assert!(zero(&audio("isochronicTonesHz", 0.001)).is_none());
+    assert!(zero(&audio("binauralBeatsHz", 0.0)).is_none());
 }

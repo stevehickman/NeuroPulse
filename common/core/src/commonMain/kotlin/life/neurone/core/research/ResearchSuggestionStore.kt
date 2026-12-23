@@ -1,6 +1,7 @@
 package life.neurone.core.research
 
 import life.neurone.core.platform.todayIso
+import life.neurone.core.common.HeldChanges
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.PresenceLock
 import life.neurone.core.common.PresenceState
@@ -10,8 +11,8 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import life.neurone.core.common.UUID
 
-// Port of iOS ResearchSuggestionStore. Local suggestion state + optimistic vote/intent/pledge
-// updates; backend sync is a T1 stub. Persists via KeyValueStore (parallel of iOS UserDefaults
+// Port of ResearchSuggestionStore from the retired SwiftUI app. Local suggestion state + optimistic vote/intent/pledge
+// updates; backend sync is a T1 stub. Persists via KeyValueStore (parallel of the UserDefaults of the retired SwiftUI app
 // + a Keychain device token). Pure-JVM, so the vote/pledge accounting is unit-testable.
 class ResearchSuggestionStore(
     private val store: KeyValueStore,
@@ -28,8 +29,15 @@ class ResearchSuggestionStore(
      * suggestion while locked and reads them again at each unlock (`REQ-PRES-01` (d), `OI-PRIV-19`). Used from one thread.
      */
     private val lock: PresenceLock? = null,
+    /**
+     * The held-change record of a gated host (`REQ-PRES-12` (a)), or null. The blanking of the author tokens that a withdrawal made
+     * while locked leaves for the unlock is written there, so it survives the process; blanking twice changes nothing.
+     */
+    private val heldChanges: HeldChanges? = null,
 ) {
     companion object {
+        /** This store's name in the held-change record. */
+        const val HELD_STORE = "researchSuggestions"
         const val TOKEN_KEY = "np.research.device-token"
     }
 
@@ -48,6 +56,9 @@ class ResearchSuggestionStore(
     /** Whether the author tokens on the stored suggestions must be blanked at the next unlock (a withdrawal made while locked). */
     private var blankTokensAtUnlock = false
 
+    /** Whether the person's token must be removed at the next unlock: forgotten while locked, when whose it is was not known. */
+    private var forgetTokenAtUnlock = false
+
     init {
         if (lock == null || lock.isUnlocked) {
             load()
@@ -60,10 +71,17 @@ class ResearchSuggestionStore(
             } else {
                 load()
                 loaded = true
-                if (blankTokensAtUnlock) {
+                val ops = heldChanges?.takeFor(HELD_STORE).orEmpty().map { it.op }
+                if (forgetTokenAtUnlock || "forgetToken" in ops) {
+                    forgetTokenAtUnlock = false
+                    store.remove(TOKEN_KEY)
+                }
+                val recorded = "blankTokens" in ops
+                if (blankTokensAtUnlock || recorded) {
                     blankTokensAtUnlock = false
                     blankTokens()
                 }
+                if (lock?.isUnlocked == true) heldChanges?.done(HELD_STORE)
             }
         }
     }
@@ -125,18 +143,32 @@ class ResearchSuggestionStore(
      * for them and cannot join them to each other or to anything newer.
      */
     fun forgetAuthorToken() {
-        store.remove(TOKEN_KEY) // a removal acts at once, locked or not (`REQ-PRES-01` (b))
+        try {
+            store.remove(TOKEN_KEY) // a removal acts at once, locked or not (`REQ-PRES-01` (b))
+        } catch (e: SecretKeyUnavailableException) {
+            // The token is the open person's (`REQ-SW03-47` (a)), and whose profile is open is not known while locked: it goes at the
+            // unlock, before any new one can be made (an opt-in is refused while locked).
+            if (lock == null) throw e
+            forgetTokenAtUnlock = true
+            heldChanges?.hold(HELD_STORE, "forgetToken")
+        }
         if (!loaded) {
             // The suggestions cannot be read to blank their tokens, so it is done at the unlock, on what is read then.
             blankTokensAtUnlock = true
+            heldChanges?.hold(HELD_STORE, "blankTokens")
             return
         }
         blankTokens()
     }
 
+    /**
+     * Blank every author token but the one the device holds now. After a withdrawal there is none, so every token goes; a blanking
+     * replayed from the held-change record after a later opt-in leaves the new token on what was written under it (`REQ-PRES-12` (a)).
+     */
     private fun blankTokens() {
-        if (suggestions.any { it.authorDeviceToken.isNotEmpty() }) {
-            suggestions = suggestions.map { it.copy(authorDeviceToken = "") }
+        val current = store.getString(TOKEN_KEY)
+        if (suggestions.any { it.authorDeviceToken.isNotEmpty() && it.authorDeviceToken != current }) {
+            suggestions = suggestions.map { if (it.authorDeviceToken == current) it else it.copy(authorDeviceToken = "") }
             save()
         }
     }
@@ -151,6 +183,17 @@ class ResearchSuggestionStore(
     }
 
     // MARK: Persistence
+
+    /**
+     * Another profile was opened, or none (`REQ-SW03-47` (a)): the newly open person's suggestions, votes and pledges are read in place
+     * of the last person's, and their own token joins what they submit. Does nothing while locked.
+     */
+    fun personChanged() {
+        if (lock != null && !lock.isUnlocked) return
+        suggestions = emptyList()
+        load()
+        loaded = true
+    }
 
     private fun load() {
         val blob = store.getString(PersistedKeys.RESEARCH_SUGGESTIONS_KEY) ?: return

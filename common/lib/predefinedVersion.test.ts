@@ -24,9 +24,9 @@ describe('predefined protocol release version', () => {
 
   // @verifies SWR-PL-05
   it('ships every predefined protocol and composite at 1.0, because no release has been done', () => {
-    // The population is the protocols and composites: the three 00- files are not in it (zones and conditions state no version, and the rules' version is the rules' release, not a protocol's).
+    // The population is the protocols and composites: the four 00- files are not in it (zones, conditions and pulse shapes state no version, and the rules' version is the rules' release, not a protocol's).
     expect(stated.length).toBeGreaterThan(70);
-    expect(files.length - stated.length).toBe(3);
+    expect(files.length - stated.length).toBe(4);
     const off = stated.filter(x => x.v !== '1.0').map(x => `${x.f} is ${x.v}`);
     expect(off).toEqual([]);
   });

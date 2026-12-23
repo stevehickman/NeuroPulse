@@ -18,6 +18,7 @@ import platform.Foundation.NSURLSessionAuthChallengePerformDefaultHandling
 import platform.Foundation.NSURLSessionAuthChallengeUseCredential
 import platform.Foundation.credentialForTrust
 import platform.Foundation.dataWithContentsOfFile
+import platform.Foundation.writeToFile
 import platform.Foundation.serverTrust
 import platform.Security.SecCertificateCopyKey
 import platform.Security.SecKeyCopyExternalRepresentation
@@ -46,10 +47,18 @@ import kotlin.coroutines.resume
 /**
  * iOS's [HttpTransport]: an ephemeral `NSURLSession` (no cookies, no cache, no credential storage) that refuses redirects. A request
  * that is not answered (no network, a timeout, a certificate that did not verify) gives null.
+ *
+ * **It sends `https` only** (`SWR-MG-30` (h), `OI-PRIV-15` (ix)). An address of any other scheme, plain `http` included, gives null and
+ * the session is never handed it, so no connection is opened and no name is looked up. App Transport Security may refuse some of it too,
+ * but which plain addresses it lets through (an IP literal, a local name) is the system's rule and an `Info.plist` key can change it: the
+ * transport keeps the rule itself, as the desktop's and Android's do.
  */
 @OptIn(ExperimentalForeignApi::class)
 class IosHttpTransport(
-    /** When set, a connection to this host is refused unless its leaf public key (SPKI SHA-256, `sha256/<base64>`) is among [pins]. */
+    /**
+     * When set, the session talks to this host only: a connection is refused unless its leaf public key (SPKI SHA-256,
+     * `sha256/<base64>`) is among [pins], and a server-trust challenge from any other host is refused.
+     */
     private val pinnedHost: String? = null,
     private val pins: Set<String> = emptySet(),
 ) : HttpTransport {
@@ -71,16 +80,11 @@ class IosHttpTransport(
         ) {
             val space = didReceiveChallenge.protectionSpace
             val trust = space.serverTrust
-            if (pinnedHost == null || space.host != pinnedHost || space.authenticationMethod != NSURLAuthenticationMethodServerTrust || trust == null) {
-                completionHandler(NSURLSessionAuthChallengePerformDefaultHandling, null)
-                return
-            }
-            // The operating system's trust evaluation first, then the pin on the leaf's public key.
-            val trusted = SecTrustEvaluateWithError(trust, null) && leafSpkiPin(trust) in pins
-            if (trusted) {
-                completionHandler(NSURLSessionAuthChallengeUseCredential, NSURLCredential.credentialForTrust(trust))
-            } else {
-                completionHandler(NSURLSessionAuthChallengeCancelAuthenticationChallenge, null)
+            val answer = pinnedChallengeAnswer(pinnedHost, pins, space.host, space.authenticationMethod, trust)
+            when {
+                answer == PinnedChallengeAnswer.ACCEPT && trust != null -> completionHandler(NSURLSessionAuthChallengeUseCredential, NSURLCredential.credentialForTrust(trust))
+                answer == PinnedChallengeAnswer.SYSTEM -> completionHandler(NSURLSessionAuthChallengePerformDefaultHandling, null)
+                else -> completionHandler(NSURLSessionAuthChallengeCancelAuthenticationChallenge, null)
             }
         }
     }
@@ -99,7 +103,8 @@ class IosHttpTransport(
 
     override suspend fun post(request: HttpRequest): HttpResponse? = suspendCancellableCoroutine { cont ->
         val url = NSURL.URLWithString(request.url)
-        if (url == null) {
+        // The scheme is compared without regard to case (RFC 3986 §3.1).
+        if (url == null || url.scheme?.lowercase() != "https") {
             cont.resume(null)
             return@suspendCancellableCoroutine
         }
@@ -126,13 +131,38 @@ class IosHttpTransport(
     }
 }
 
+/** What [IosHttpTransport]'s delegate does with an authentication challenge. */
+internal enum class PinnedChallengeAnswer {
+    /** An unpinned transport, or a challenge that is not about the server's certificate: the system's own handling. */
+    SYSTEM,
+
+    /** The pinned host, its chain verified and its leaf's key is pinned: the connection goes ahead. */
+    ACCEPT,
+
+    /** A pinned session's server-trust challenge that is not ACCEPT, whatever the reason: the connection is cancelled. */
+    REFUSE,
+}
+
+/**
+ * The delegate's decision, apart from `NSURLSession` so a test can make it (`REQ-SHDR-04`). A pinned session never leaves a
+ * server-trust challenge to the system: it talks to [pinnedHost] only (redirects are refused), so a challenge from any other host,
+ * or one with no trust to evaluate, is refused rather than left unpinned. For [pinnedHost] (compared as DNS does, without regard to
+ * case): the operating system's trust evaluation first, then the pin on the leaf's public key.
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal fun pinnedChallengeAnswer(pinnedHost: String?, pins: Set<String>, host: String, authenticationMethod: String, trust: SecTrustRef?): PinnedChallengeAnswer {
+    if (pinnedHost == null || authenticationMethod != NSURLAuthenticationMethodServerTrust) return PinnedChallengeAnswer.SYSTEM
+    if (trust == null || !host.equals(pinnedHost, ignoreCase = true)) return PinnedChallengeAnswer.REFUSE
+    return if (SecTrustEvaluateWithError(trust, null) && leafSpkiPin(trust) in pins) PinnedChallengeAnswer.ACCEPT else PinnedChallengeAnswer.REFUSE
+}
+
 /**
  * `sha256/<base64>` of the leaf certificate's SubjectPublicKeyInfo, or null if its key type is not one of the four a fleet certificate
  * may use (RSA 2048 or 4096, ECDSA P-256 or P-384). The system gives the raw key; the fixed DER header that precedes it in an SPKI
  * is added here, chosen by the key's size (the same headers the Swift app's pinning used). The hash is the Rust core's.
  */
 @OptIn(ExperimentalForeignApi::class, kotlin.io.encoding.ExperimentalEncodingApi::class)
-private fun leafSpkiPin(trust: SecTrustRef): String? {
+internal fun leafSpkiPin(trust: SecTrustRef): String? {
     val certificate = SecTrustGetCertificateAtIndex(trust, 0) ?: return null
     val key = SecCertificateCopyKey(certificate) ?: return null
     try {
@@ -160,17 +190,35 @@ private fun spkiHeader(raw: ByteArray): ByteArray? = when {
     else -> null
 }
 
-/** The SHDR record the hub leaves for the app: a file in the app's Documents folder (the same convention the Swift app reads). */
+/**
+ * The hub's SHDR records, one file per helmet in the app's Application Support folder (`shdr_staging-<key>.bin`, REQ-SHDR-08 (f);
+ * `OI-EDF-01` Q1: Documents shows in the Files app, and nothing needs the person to see these), as
+ * `FileShdrStaging` keeps them on the JVM. The key is the warranty owner's store's salted hash for the helmet. The one unbound
+ * `shdr_staging.bin` an earlier version read names no helmet and is deleted unread.
+ */
 @OptIn(ExperimentalForeignApi::class)
-class IosShdrStaging(private val path: String) : life.neurone.core.analytics.ShdrStaging {
-    override fun read(): ByteArray? {
-        // Transient device telemetry, not user data that needs to survive a restore: kept out of iCloud and device backups, as the Swift app did.
-        NSURL.fileURLWithPath(path).setResourceValue(true, forKey = NSURLIsExcludedFromBackupKey, error = null)
-        return NSData.dataWithContentsOfFile(path)?.toByteArray()
+class IosShdrStaging(private val folder: String) : life.neurone.core.analytics.ShdrStaging {
+    init {
+        platform.Foundation.NSFileManager.defaultManager.removeItemAtPath("$folder/shdr_staging.bin", error = null)
     }
 
-    override fun clear() {
-        platform.Foundation.NSFileManager.defaultManager.removeItemAtPath(path, error = null)
+    private fun pathFor(helmetKey: String): String {
+        require(helmetKey.matches(life.neurone.core.analytics.ShdrStaging.HELMET_KEY)) { "not a helmet key" }
+        return "$folder/shdr_staging-$helmetKey.bin"
+    }
+
+    override fun read(helmetKey: String): ByteArray? = NSData.dataWithContentsOfFile(pathFor(helmetKey))?.toByteArray()
+
+    override fun stage(helmetKey: String, record: ByteArray) {
+        val path = pathFor(helmetKey)
+        // Atomic, so a reader never sees half a record.
+        check(record.toNSData().writeToFile(path, atomically = true)) { "the staged record could not be written" }
+        // Transient device telemetry, not user data that needs to survive a restore: kept out of iCloud and device backups, as the Swift app did.
+        NSURL.fileURLWithPath(path).setResourceValue(true, forKey = NSURLIsExcludedFromBackupKey, error = null)
+    }
+
+    override fun clear(helmetKey: String) {
+        platform.Foundation.NSFileManager.defaultManager.removeItemAtPath(pathFor(helmetKey), error = null)
     }
 }
 

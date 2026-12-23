@@ -2,7 +2,7 @@
  * NeurOne Hub Control Program — Warranty Token (OI-WA-03)
  * Document: NP-FW-EMMC-002 §A.2, §A.3, §A.6; NP-APP-ROADMAP-001 §5
  *           (warrantyToken 4E455550-0010-…, READ 32 B)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * The 256-bit TRNG value that is the only link between a device's SHDR uploads
  * and its warranty registration (§A.1: a foreign key into the registration
@@ -15,8 +15,11 @@
  *   - Persisted in the Config partition as NP_CFG_FILE_WARRANTY_TOKEN, a
  *     REPLICATED np_cfg_store record: two enveloped copies in two metadata
  *     pairs, so one lost entry does not lose it.
- *   - Replaced only by a factory reset (§A.6 / §B.3 R-9, R-10 —
- *     np_factory_reset_hal_write_config_defaults()).
+ *   - Replaced by a factory reset (§A.6 / §B.3 R-9, R-10 —
+ *     np_factory_reset_hal_write_config_defaults()), and otherwise only by the
+ *     admin-signed new-token command (§A.4a (3); NP-FW-HUB-001 4.8,
+ *     np_token_cmd.c, REQ-FWHUB-110): np_warranty_token_replace(), which
+ *     replaces a READABLE token that the command names, and nothing else.
  *
  * ── The one rule that matters: never regenerate over a token you could not read
  * A token is created ONLY when the store reports it absent — neither copy
@@ -33,9 +36,16 @@
  * the device session count at generation, per §A.2.
  *
  * ── Concurrency ─────────────────────────────────────────────────────────────
- * Single caller: the BLE host task, through np_gatt_server's READ handler.
+ * Two callers on two tasks: the BLE host task, through np_gatt_server's READ
+ * handler (np_warranty_token_get), and task_protocol_rx, through the new-token
+ * command (np_warranty_token_replace, REQ-FWHUB-110 (g)).  Each holds the lock
+ * np_warranty_token_set_lock() installs across its whole read, draw and write,
+ * so a read never sees a token half replaced, and a replacement never acts on a
+ * token a concurrent first read is provisioning.  The lock is its own mutex, not
+ * the Config store's: the store takes its own inside every call.  Before it is
+ * installed (and on host, unless a test installs one) there is no lock.
  * Provisioning blocks on a TRNG draw and one Config write, once per device
- * life.  Pure C, host-testable (np_gatt_server_tests).
+ * life.  Pure C, host-testable (np_gatt_server_tests, np_token_cmd_tests).
  */
 
 #ifndef NP_WARRANTY_TOKEN_H
@@ -71,15 +81,43 @@
  */
 np_hub_status_t np_warranty_token_get(uint8_t out[NP_WARRANTY_TOKEN_LEN]);
 
+/*
+ * np_warranty_token_replace — the new-token command's replacement (NP-FW-HUB-001 4.8.4 steps 8 to 10, 4.8.5;
+ * NP-FW-EMMC-002 §A.4a (3); REQ-FWHUB-110 (e) to (h)).  Called only by np_token_cmd.c, after the blob's signature,
+ * serial and challenge have been verified.  Under the lock, in this order:
+ *   1. read the stored record.  Absent: NP_HUB_ERR_TOKEN_MISMATCH (no token to replace; nothing is provisioned).  Not
+ *      readable, or refused: that status (STORE_IO / STORE_INTEGRITY), and nothing is written (§A.3: a token that
+ *      cannot be read is never overwritten, not even by this command).
+ *   2. the stored token equals `old_token`, by a comparison with no early exit; otherwise NP_HUB_ERR_TOKEN_MISMATCH.
+ *   3. draw a new token from the TRNG.  A failed draw, one whose bytes are all the same, or one equal to the old token:
+ *      NP_HUB_ERR_GENERIC, and nothing is written.
+ *   4. write the new record (the token, the session count, zero reserved bytes) as NP_CFG_FILE_WARRANTY_TOKEN, the
+ *      only record written.  On NP_HUB_OK the new token is what every later read returns, and `new_out` (if not NULL)
+ *      holds it.
+ *   5. a write that fails returns its status after writing the old record
+ *      back once, and drops the RAM copy, so the next read answers from the store.  The store's replicated write is not
+ *      a transaction across its two copies (np_cfg_store.h): a write that failed after copy A landed leaves the new token
+ *      readable, and the write back is what returns the old one.  If the write back fails too, the store keeps
+ *      whichever copy is newer, and a read reports it; the RAM copy never holds a token the store does not.
+ * `old_token` NULL: NP_HUB_ERR_INVALID_ARG.
+ */
+np_hub_status_t np_warranty_token_replace(const uint8_t old_token[NP_WARRANTY_TOKEN_LEN],
+                                          uint8_t new_out[NP_WARRANTY_TOKEN_LEN]);
+
+/* The lock both entry points hold (above, "Concurrency").  Install once at bring-up, before any task runs; NULL, NULL
+ * removes it (host tests). */
+typedef void (*np_warranty_lock_fn)(void);
+void np_warranty_token_set_lock(np_warranty_lock_fn lock, np_warranty_lock_fn unlock);
+
 /* Forget the RAM copy, as a reboot does.  Host tests only need it; the target
  * reboots after a factory reset (§B.3 R-12). */
 void np_warranty_token_reset_cache(void);
 
 /* ── Platform seam ───────────────────────────────────────────────────────────
- * Fill `buf` with `len` bytes from the i.MX RT1062 TRNG, with the NIST
- * SP 800-90B health tests §A.3 requires.  NP_HUB_OK only if every byte came
- * from a healthy source.  Trap-defined in firmware/platform/src/
- * np_platform_stub.c until the RNGB driver exists (OI-UHDRK-01's silicon). */
+ * Fill `buf` with `len` bytes from the main processor's TRNG, whose hardware
+ * runs the NIST SP 800-90B health tests §A.3 requires.  NP_HUB_OK only if every byte came
+ * from a healthy source.  Driven by firmware/platform/src/np_platform_trng.c
+ * on np_trng.h (REQ-SW02-20). */
 extern np_hub_status_t np_warranty_hal_trng_generate(uint8_t *buf, size_t len);
 
 #endif /* NP_WARRANTY_TOKEN_H */

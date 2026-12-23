@@ -37,20 +37,20 @@ import { OVERHEAD_W_MAX } from "./pbm-model";
  *  From hardware/np_pbm_model.json (OI-PWRSRC-13). */
 const OVERHEAD_W = OVERHEAD_W_MAX;
 
-type Source = { id: string; label: string; envelopeW: number; mode3: boolean };
+type Source = { id: string; label: string; envelopeW: number; autonomous: boolean };
 
 /** Candidate sources. Envelope is what the source delivers to the helmet inlet,
  *  before OVERHEAD_W. USB-C figures are PD 3.x fixed contracts; the mains figures
  *  are the two bracketing points NP-PWRSRC-001 §3 costs. */
 const SOURCES: Source[] = [
-  { id: "R-10", label: "R-10 today (45–50 W, 45 W brick)", envelopeW: 48, mode3: true },
-  { id: "PD-65", label: "USB-C PD 65 W (20 V/3.25 A)", envelopeW: 65, mode3: true },
-  { id: "PD-100", label: "USB-C PD 100 W (20 V/5 A)", envelopeW: 100, mode3: true },
-  { id: "PD-140", label: "USB-C PD 140 W EPR (28 V/5 A)", envelopeW: 140, mode3: true },
-  { id: "PD-240", label: "USB-C PD 240 W EPR (48 V/5 A)", envelopeW: 240, mode3: true },
-  { id: "PD-240x2", label: "2 x USB-C PD 240 W EPR", envelopeW: 480, mode3: true },
-  { id: "MAINS-500", label: "Mains base station, 500 W DC out", envelopeW: 500, mode3: false },
-  { id: "MAINS-1800", label: "Mains base station, 1,800 W DC out", envelopeW: 1800, mode3: false },
+  { id: "R-10", label: "R-10 today (45–50 W, 45 W brick)", envelopeW: 48, autonomous: true },
+  { id: "PD-65", label: "USB-C PD 65 W (20 V/3.25 A)", envelopeW: 65, autonomous: true },
+  { id: "PD-100", label: "USB-C PD 100 W (20 V/5 A)", envelopeW: 100, autonomous: true },
+  { id: "PD-140", label: "USB-C PD 140 W EPR (28 V/5 A)", envelopeW: 140, autonomous: true },
+  { id: "PD-240", label: "USB-C PD 240 W EPR (48 V/5 A)", envelopeW: 240, autonomous: true },
+  { id: "PD-240x2", label: "2 x USB-C PD 240 W EPR", envelopeW: 480, autonomous: true },
+  { id: "MAINS-500", label: "Mains base station, 500 W DC out", envelopeW: 500, autonomous: false },
+  { id: "MAINS-1800", label: "Mains base station, 1,800 W DC out", envelopeW: 1800, autonomous: false },
 ];
 
 /** Per-tile draw under the *other* reading of OI-SESPWR-03: where a protocol sets
@@ -88,7 +88,7 @@ console.log(
 // ── 2. coverage per source, both readings ────────────────────────────────────
 console.log(
   "source".padEnd(38) + "to emit".padStart(9) + "CW rdg".padStart(9) +
-    "duty rdg".padStart(10) + "Mode 3".padStart(9),
+    "duty rdg".padStart(10) + "Autonomous".padStart(11),
 );
 console.log("-".repeat(75));
 for (const s of SOURCES) {
@@ -100,7 +100,7 @@ for (const s of SOURCES) {
       `${Math.round(avail)} W`.padStart(9) +
       `${cw}/${rows.length}`.padStart(9) +
       `${du}/${rows.length}`.padStart(10) +
-      (s.mode3 ? "yes" : "no").padStart(9),
+      (s.autonomous ? "yes" : "no").padStart(11),
   );
 }
 console.log(

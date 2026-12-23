@@ -59,6 +59,8 @@ fn opts<'a>(c: &'a Ctx, with_clinician: bool) -> CompileOptions<'a> {
         session_uuid: c.uuid,
         hardware_version: 1,
         acknowledged_cautions: &[],
+        upload_challenge: None,
+        pulse_shapes: None,
     }
 }
 
@@ -82,6 +84,36 @@ fn every_definition_compiles_to_the_web_compilers_bytes() {
         }
     }
     assert!(failures.is_empty(), "{} divergence(s):\n{}", failures.len(), failures.join("\n"));
+}
+
+// @verifies REQ-FWHUB-97#f
+#[test]
+fn the_upload_challenge_is_written_whole_into_the_signed_header_and_a_challenge_of_another_length_is_refused() {
+    let req = |challenge: Option<&str>| {
+        let mut r = serde_json::json!({
+            "def": { "timingMode": { "type": "duration", "seconds": 600 },
+                     "modalities": [{ "type": "eeg_neurofeedback", "enabled": true, "interval": { "intervalOnSeconds": 0 },
+                                     "params": { "channels": "all", "band": "alpha", "closedLoopEnabled": false } }] },
+            "nowUnix": 1, "sessionUuidHex": "00112233445566778899aabbccddeeff",
+        });
+        if let Some(c) = challenge {
+            r["uploadChallengeHex"] = serde_json::Value::String(c.into());
+        }
+        neurone_npps_core::api::compile_json(&r.to_string())
+    };
+    let challenge = "c3c4c5c6c7c8c9cacbcccdcecfd0d1d2";
+    let blob = req(Some(challenge)).expect("compiles");
+    // The header's last 16 bytes (107..123), before the commands and inside the region the signature covers.
+    assert_eq!(hex(&blob[107..123]), challenge, "the challenge read from the hub is in the header, whole");
+    assert_eq!(u16::from_le_bytes([blob[4], blob[5]]), 4, "the descriptor is version 4");
+    assert!(blob.len() > 123 + 64, "the commands and the signature slot follow it");
+    // Without one, zeros: a descriptor no hub accepts (the hub holds no all-zero challenge, REQ-FWHUB-97 (a)).
+    assert_eq!(&req(None).expect("compiles")[107..123], &[0u8; 16]);
+    // A challenge of another length is refused, never cut or padded to fit.
+    for bad in ["c3c4c5c6c7c8c9cacbcccdcecfd0d1", "c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3", ""] {
+        let e = req(Some(bad)).expect_err("a challenge that is not 16 bytes is refused");
+        assert!(e.contains("16 bytes") || e.contains("hex"), "{e}");
+    }
 }
 
 // @verifies REQ-NPPS-12
@@ -115,7 +147,7 @@ fn every_refusal_reads_as_the_web_compilers_does() {
 
 // @verifies REQ-FWHUB-08
 #[test]
-fn autonomous_sets_only_the_mode_3_flag() {
+fn autonomous_sets_only_the_autonomous_flag() {
     let cases = data("hub-descriptor-cases.json");
     let c = ctx(&cases);
     let case = &cases["cases"]["bes"];
@@ -140,13 +172,19 @@ fn the_descriptor_states_the_hardware_version_it_was_compiled_for() {
     // reserved bytes stay zero.
     let b = compile_protocol(case, &opts(&c, true)).unwrap().blob;
     assert_eq!(&b[64..68], &[1, 0, 0, 0]);
-    // Another version is stamped as given, and the rest of the header does not move.
-    let mut o = opts(&c, true);
-    o.hardware_version = 3;
-    let b3 = compile_protocol(case, &o).unwrap().blob;
-    assert_eq!(&b3[64..68], &[3, 0, 0, 0]);
-    assert_eq!(&b[..64], &b3[..64]);
-    assert_eq!(&b[68..], &b3[68..]);
+    // The stamp names the hardware profile the descriptor was built from, so a version with no profile is not stamped
+    // onto figures of another layout: it is refused. Every version that has a profile compiles and is stamped as given.
+    for v in 2u8..=15 {
+        let mut o = opts(&c, true);
+        o.hardware_version = v;
+        match neurone_npps_core::constants::hardware_profile::for_version(v) {
+            Some(_) => assert_eq!(&compile_protocol(case, &o).unwrap().blob[64..68], &[v, 0, 0, 0]),
+            None => {
+                let e = compile_protocol(case, &o).err().unwrap_or_else(|| panic!("version {v} has no profile and compiled"));
+                assert!(e.contains(&format!("no hardware profile for hardware version {v}")), "{v}: {e}");
+            }
+        }
+    }
 }
 
 // @verifies SWR-HV-08
@@ -161,7 +199,4 @@ fn a_hardware_version_a_helmet_cannot_have_is_refused_not_clamped() {
         let e = compile_protocol(case, &o).err().unwrap_or_else(|| panic!("{bad} compiled"));
         assert!(e.contains("hardware version"), "{bad}: {e}");
     }
-    let mut o = opts(&c, true);
-    o.hardware_version = 15;
-    assert!(compile_protocol(case, &o).is_ok());
 }

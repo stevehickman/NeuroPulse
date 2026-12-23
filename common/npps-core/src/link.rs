@@ -294,7 +294,7 @@ fn strip(st: &mut Value, fields: &[&str]) {
 }
 
 fn seal(st: &mut Value, msg: &Value) -> R<Vec<u8>> {
-    let body = msg.to_string().into_bytes();
+    let body = crate::migration::json_text(msg).into_bytes();
     let c = &st["ctx"];
     if c.is_null() {
         return Ok(framed(&body));
@@ -733,7 +733,7 @@ fn serve_next(mut st: Value) -> R<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::migration::migration_json;
+    use crate::secret_io::test_support::migration_json;
 
     const CODE: &str = "12345678";
 

@@ -38,10 +38,11 @@ import life.neurone.core.models.ResearchContact
 import life.neurone.core.models.ResearchCategory
 import life.neurone.core.models.ResearchConsentState
 import org.jetbrains.compose.resources.stringResource
+import life.neurone.shared.KeepOffScreenCapture
 import life.neurone.shared.resources.Res
 import life.neurone.shared.resources.*
 
-// Port of iOS ConsentOnboardingView — the a priori research-consent flow (CLAUDE.md §6.2).
+// Port of ConsentOnboardingView from the retired SwiftUI app — the a priori research-consent flow (CLAUDE.md §6.2).
 //
 // LAYERS ARE NOT SCREENS. The four consent layers are unchanged; since Rev 37 they are
 // presented across two screens:
@@ -54,7 +55,7 @@ import life.neurone.shared.resources.*
 // the nine categories and deliberately does NOT touch the blanket toggle (§6.2.3).
 //
 // All optional — every device function works without research consent. On finish the built
-// ResearchConsentState is persisted via ConsentStore.updateResearchConsent, which is also
+// ResearchConsentState is persisted via ConsentStore.updateResearchConsent (Skip persists nothing), which is also
 // where a blanket true→false transition triggers the research-analytics teardown (§6.2.5).
 
 private const val SCREEN_COUNT = 2
@@ -65,6 +66,8 @@ fun ConsentOnboardingScreen(
     onComplete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Kept out of screenshots, screen recording and the app switcher while on show (REQ-SW03-36 (b)).
+    KeepOffScreenCapture()
     var step by remember { mutableIntStateOf(0) }
     // Seed from committed state: this screen is re-entrant as Research Preferences, so
     // starting blank would silently clear every prior consent decision on Finish.
@@ -94,8 +97,9 @@ fun ConsentOnboardingScreen(
         Spacer(Modifier.height(24.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = {
-                // Skip the rest — persist whatever has been chosen so far (may be none).
-                store.updateResearchConsent(state)
+                // Skip records nothing: a toggle turned on and then skipped is not a decision the person made
+                // (`REQ-CONSENT-27`, NP-PRIV-ANALYSIS-006 F-10). The stored state stays as it was when the screen opened,
+                // so a first run stays "never asked" and Research Preferences keeps the earlier choices.
                 onComplete()
             }) { Text(stringResource(Res.string.consent_skip_button)) }
             Spacer(Modifier.weight(1f))
@@ -190,7 +194,7 @@ private fun ScreenWhatYouGetBack(
             supportingText = if (unusable) ({ Text(stringResource(Res.string.consent_l1_contact_invalid)) }) else null,
             isError = unusable,
             singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().bringErrorIntoView(unusable),
         )
         Spacer(Modifier.height(12.dp))
         Text(stringResource(Res.string.consent_how_often_at_most), style = MaterialTheme.typography.bodyMedium)

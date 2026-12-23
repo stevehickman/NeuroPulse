@@ -11,6 +11,8 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import life.neurone.core.common.HeldChange
+import life.neurone.core.common.HeldChanges
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.PresenceLock
 import life.neurone.core.common.PresenceState
@@ -32,9 +34,17 @@ class NPWavelengthRulesStore(
      * `OI-PRIV-19`). Used from one thread.
      */
     private val lock: PresenceLock? = null,
+    /**
+     * The held-change record of a gated host (`REQ-PRES-12` (a)), or null. A channel set or reset while locked is written there, and
+     * kept in memory only when it cannot be. Each sets or drops one channel's window, so applying the same list twice changes nothing.
+     */
+    private val heldChanges: HeldChanges? = null,
 ) {
 
     companion object {
+        /** This store's name in the held-change record. */
+        const val HELD_STORE = "wavelengthRules"
+
         const val USER_KEY = "np.wavelength-rules.user"
         private val json = Json { ignoreUnknownKeys = true }
     }
@@ -65,9 +75,12 @@ class NPWavelengthRulesStore(
             } else {
                 load()
                 loaded = true
+                // What was written to the held-change record first: anything in memory was held after the record filled.
+                heldChanges?.takeFor(HELD_STORE)?.forEach(::replay)
                 val operations = held.toList()
                 held.clear()
                 operations.forEach { it() }
+                if (lock?.isUnlocked == true) heldChanges?.done(HELD_STORE)
             }
         }
     }
@@ -84,11 +97,33 @@ class NPWavelengthRulesStore(
             ?.copy(level = "user")
     }
 
-    /** Hold [op] for the next unlock if the override cannot be read now. True if it was held, and the caller then does nothing more. */
-    private fun deferred(op: () -> Unit): Boolean {
+    /**
+     * Hold the change [name] with [args] for the next unlock if the override cannot be read now: in the held-change record when it
+     * takes it, else as [op] in memory. True if it was held, and the caller then does nothing more.
+     */
+    private fun deferred(name: String, args: JsonObject, op: () -> Unit): Boolean {
         if (loaded) return false
-        held += op
+        if (heldChanges?.hold(HELD_STORE, name, args) != true) held += op
         return true
+    }
+
+    /** Apply a change read back from the held-change record. One that does not read is dropped, as a window that does not validate is. */
+    private fun replay(change: HeldChange) {
+        runCatching {
+            val element = change.args["element"]?.jsonPrimitive?.contentOrNull?.let { NPPBMChannelElement.fromRaw(it) }
+            when (change.op) {
+                "setChannel" -> setChannel(
+                    NPWavelengthChannelRule(
+                        element = element ?: return,
+                        nominalNm = change.args["nominalNm"]!!.jsonPrimitive.doubleOrNull!!,
+                        minNm = change.args["minNm"]!!.jsonPrimitive.doubleOrNull!!,
+                        maxNm = change.args["maxNm"]!!.jsonPrimitive.doubleOrNull!!,
+                    ),
+                )
+                "resetChannel" -> resetChannel(element)
+                else -> Unit
+            }
+        }
     }
 
     /** What eligibility and the compiler use: the defaults with the user's channels on top. */
@@ -108,7 +143,10 @@ class NPWavelengthRulesStore(
     /** Replace one channel's window in the override. Returns the problems with the result, and saves nothing if there are any. */
     fun setChannel(rule: NPWavelengthChannelRule): List<String> {
         // Held and checked at the unlock, on the override read then: a window that does not validate is dropped there, as it is here.
-        if (deferred { setChannel(rule) }) return emptyList()
+        val args = buildJsonObject {
+            put("element", rule.element.rawValue); put("nominalNm", rule.nominalNm); put("minNm", rule.minNm); put("maxNm", rule.maxNm)
+        }
+        if (deferred("setChannel", args) { setChannel(rule) }) return emptyList()
         val current = userRules ?: NPWavelengthRules(name = "My wavelength rules", level = "user", channels = emptyList())
         val next = current.copy(channels = current.channels.filter { it.element != rule.element } + rule)
         val errors = NPWavelengthRulesEngine.validate(next)
@@ -120,7 +158,7 @@ class NPWavelengthRulesStore(
 
     /** Drop the override for one channel, or for all channels. */
     fun resetChannel(element: NPPBMChannelElement? = null) {
-        if (deferred { resetChannel(element) }) return
+        if (deferred("resetChannel", buildJsonObject { element?.let { put("element", it.rawValue) } }) { resetChannel(element) }) return
         val user = userRules ?: return
         val channels = if (element == null) emptyList() else user.channels.filter { it.element != element }
         userRules = if (channels.isEmpty()) null else user.copy(channels = channels)

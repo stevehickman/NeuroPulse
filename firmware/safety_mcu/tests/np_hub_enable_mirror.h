@@ -8,9 +8,8 @@
 
 #include <stdint.h>
 
-extern const uint16_t               NP_HUB_BES_AREA_MCM2;
-extern const uint16_t               NP_HUB_VNS_AREA_MCM2;
-extern const uint16_t               NP_HUB_CVNS_AREA_MCM2;
+/* The smallest and largest fixed-part electrode area of every hardware profile, milli-cm². */
+void np_hub_fixed_area_range(uint16_t *min_out, uint16_t *max_out);
 extern const uint16_t               NP_HUB_EN_AUDIO;
 
 #endif /* NP_HUB_ENABLE_MIRROR_H */

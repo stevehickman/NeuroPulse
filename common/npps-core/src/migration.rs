@@ -58,7 +58,9 @@ pub(crate) fn keys_of(item: &str) -> Vec<String> {
     key_map()["carried"][item].as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect()
 }
 
-/// Every key in every list: what the old phone forgets when it clears (`SWR-MG-09`).
+/// Every key of a user's or the install's, in every list but the warranty owner's: what the old phone forgets when a user's move
+/// clears it (`SWR-MG-09`). The warranty owner's keys ([`warranty_owner`]) are not in it: a user's move has no effect on the
+/// owner's records (the principal, 2026-11-30, `OI-PRIV-63`); an erase forgets them too ([`erase_keys`]).
 pub(crate) fn all_keys() -> Vec<String> {
     let m = key_map();
     let mut v: Vec<String> = m["carried"].as_object().into_iter().flat_map(|o| o.values()).chain(["consent", "perInstall", "unsorted"].iter().map(|k| &m[*k]))
@@ -68,6 +70,41 @@ pub(crate) fn all_keys() -> Vec<String> {
     v.dedup();
     v
 }
+
+/// `REQ-SHDR-10`: the warranty owner's keys, which belong to no user (`CLAUDE.md` §6.0). A host seals them under the owner's own key,
+/// in neither user tier, so the user's clear, which destroys the user's data key, leaves them readable (the principal, 2026-11-30,
+/// `OI-PRIV-63`). They are carried by no user's bundle and forgotten by no user's clear; an erase forgets them ([`erase_keys`]).
+pub(crate) fn warranty_owner() -> Vec<String> {
+    let mut v: Vec<String> = key_map()["warrantyOwner"].as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect();
+    v.sort();
+    v.dedup();
+    v
+}
+
+/// `REQ-SW03-47` (a) (the user, 2026-12-09, `OI-PRIV-59`): the keys kept per individual profile on an install that holds several
+/// people. Each stays in its own user list (carried, consent, per-install or unsorted), so whether it moves and how it is sealed are
+/// unchanged; what differs is its value, a map by profile id under the same fixed key, which the shared core's per-profile view reads
+/// and writes for the open profile only. Never a warranty owner's key (`REQ-SHDR-10` (e)) and never a host-plain one.
+pub(crate) fn per_person() -> Vec<String> {
+    let mut v: Vec<String> = key_map()["perPerson"].as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect();
+    v.sort();
+    v.dedup();
+    v
+}
+
+/// `SWR-MG-17`: what an erase forgets, which is everything the app keeps: every key of [`all_keys`] and the warranty owner's.
+pub(crate) fn erase_keys() -> Vec<String> {
+    let mut v = all_keys();
+    v.extend(warranty_owner());
+    v.sort();
+    v.dedup();
+    v
+}
+
+/// The file-name prefix of the warranty owner's staged SHDR records, one file per helmet (`REQ-SHDR-08` (f); the JVM and iOS
+/// stagings name a file `shdr_staging-<helmet key>.bin`). A user's clear leaves these files; an erase overwrites and deletes them
+/// with every other file (the principal, 2026-11-30, `OI-PRIV-63`).
+pub(crate) const OWNER_FILE_PREFIX: &str = "shdr_staging-";
 
 /// `SWR-MG-06`: the keys whose values a host seals at rest, so that destroying the data key makes them unreadable. It is every key
 /// the apps store: every key of every item a migration carries, the consent keys, **the per-install keys and the keys not yet
@@ -80,22 +117,73 @@ pub(crate) fn all_keys() -> Vec<String> {
 /// helmet and the research device token tie a person to a device. Nothing shows that any of them is free of that, and `CLAUDE.md`
 /// §5.1 says what to do then. They never move in a migration (that is `perInstall`'s meaning); sealing is about what is left on
 /// the disk. The list is computed here so every platform seals the same keys, and a key moved out of `unsorted` into a list that
-/// is not sealed has to be taken out of this one on purpose.
+/// is not sealed has to be taken out of this one on purpose. The warranty owner's keys are not in it either: they are sealed too,
+/// under the owner's own key ([`warranty_owner`]), never under a user's.
+///
+/// **The one exception is `hostPlain`** (`OI-PRIV-62`, `REQ-PRES-11`): the presence gate's own records (whether the gate is on, and
+/// the passphrase wrap of the gated data key). The host reads them before anyone is present, so they cannot be sealed under the
+/// gated key, and sealing them under it destroyed the gate on its first use (the wrap sealed under the key it wraps). The flag says only
+/// that the person chose the gate; the wrap seals itself, under the passphrase and the device key (`REQ-PRES-10`). They stay `perInstall` so a clear forgets them.
 pub(crate) fn sealed_at_rest() -> Vec<String> {
-    all_keys()
+    let plain = host_plain();
+    all_keys().into_iter().filter(|k| !plain.contains(k)).collect()
+}
+
+/// `REQ-PRES-11`: the per-install keys the tiered stores never seal and that are in neither tier (the presence gate's own records;
+/// the passphrase record seals itself under the device key, `REQ-PRES-10`).
+pub(crate) fn host_plain() -> Vec<String> {
+    let mut v: Vec<String> = key_map()["hostPlain"].as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect();
+    v.sort();
+    v.dedup();
+    v
 }
 
 /// `NP-APP-PRESENCE-001` §4 (`REQ-PRES-05`): the keys that stay readable while the person's presence has not been established, so that
 /// reminders, the fleet upload and the hub reconnect work locked. **Every other sealed key is UHDR and is gated.** The list is in the
 /// key file next to the sorting, so the apps read one list; it is a subset of the sorted keys, and a key joins it only by a ruling that
-/// shows it says nothing about the person (`CLAUDE.md` §5.1). **The three it holds are a proposal awaiting the Privacy Lead
-/// (`OI-PRES-01`).**
+/// shows it says nothing about the person (`CLAUDE.md` §5.1). **It holds three keys: the principal accepted three on 2026-10-21
+/// (`OI-PRES-01`) and added two on 2026-11-21; `np.warranty.consent-granted`, one of the three, left it on 2026-11-22 when no host
+/// read it any longer (`OI-PRIV-66` (3)), and `np.shdr.device-token` left it on 2026-11-30 for the warranty owner's own key
+/// ([`warranty_owner`], `OI-PRIV-63`).** A key in the file that [`DEVICE_TIER_RULINGS`] does not name is left out, so it stays
+/// gated: adding a key to the file alone moves nothing (NP-PRIV-ANALYSIS-007 L18, `OI-PRIV-66`).
 pub(crate) fn device_tier() -> Vec<String> {
-    let mut v: Vec<String> = key_map()["deviceTier"].as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect();
+    device_tier_of(&key_map())
+}
+
+/// [`device_tier`] over a given key file.
+fn device_tier_of(map: &Value) -> Vec<String> {
+    let mut v: Vec<String> = map["deviceTier"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .filter(|k| DEVICE_TIER_RULINGS.iter().any(|(ruled, _)| ruled == k))
+        .map(String::from)
+        .collect();
     v.sort();
     v.dedup();
     v
 }
+
+/// Every key allowed in the device tier, with the ruling that moved it there. A key in this tier is readable while the app is locked
+/// and is moved off the presence key at the next unlock, which lowers the protection it had: that is the principal's decision under
+/// `REQ-PRES-09` and is never made as a detail. A new entry needs a ruling recorded in `NP-APP-PRESENCE-001` §4 first, and its
+/// citation here. Removing a key (back to UHDR) only raises protection and needs no ruling.
+pub(crate) const DEVICE_TIER_RULINGS: [(&str, &str); 4] = [
+    ("ble.last-hub-id", "the principal, 2026-10-21 (OI-PRES-01; NP-APP-PRESENCE-001 §4)"),
+    (
+        "np.analytics.distinct-id",
+        "the principal, 2026-11-21 (NP-APP-PRESENCE-001 §4, history row 13; recorded under REQ-PRES-09)",
+    ),
+    (
+        "np.analytics.pending-erasures",
+        "the principal, 2026-11-21 (NP-APP-PRESENCE-001 §4, history row 13; recorded under REQ-PRES-09)",
+    ),
+    (
+        "np.presence.held-cursor",
+        "the principal, 2026-12-04 (OI-PRIV-62 (5); NP-APP-PRESENCE-001 §4; REQ-PRES-12 (a))",
+    ),
+];
 
 const MIGRATE_ITEMS: [&str; 4] = ["protocols", "sessionHistory", "withdrawalState", "limitsProfiles"];
 const UHDR_ITEMS: [&str; 2] = ["sessionHistory", "withdrawalState"];
@@ -190,8 +278,20 @@ const WITHDRAWAL_BY_ID: [&str; 2] = ["categoryWithdrawals", "studyWithdrawals"];
 /// a time is null only when that decision was never withdrawn, so "never asked" and "said stop" stay apart. A time is a
 /// withdrawal mark, a day and that decision's count in one fixed form (`2026-03-01#000001`), which orders as text. The app switches off whatever the merged state
 /// withdraws that the phone had not: a restore can only reduce what a phone is consented to.
+///
+/// **One state per person** (`REQ-SW03-47` (a); the user, 2026-12-09, `OI-PRIV-59`): an install holds several people, and each
+/// person's withdrawals are their own, so the item is `{"profiles": {id: state}}` and two are merged profile by profile
+/// ([`merge_by_profile`]). A state with no `profiles` is one from before profiles existed.
 fn merge_withdrawal(req: &Value) -> R<Value> {
     let (local, incoming) = (&req["local"], &req["incoming"]);
+    if local.get("profiles").is_some() || incoming.get("profiles").is_some() {
+        return Ok(merge_by_profile(local, incoming));
+    }
+    Ok(merge_one(local, incoming))
+}
+
+/// [`merge_withdrawal`] for one person's state (or a state from before profiles).
+fn merge_one(local: &Value, incoming: &Value) -> Value {
     let mut out = Map::new();
     for key in WITHDRAWAL_TIMES {
         out.insert(key.into(), json!(later(local[key].as_str(), incoming[key].as_str())));
@@ -210,7 +310,35 @@ fn merge_withdrawal(req: &Value) -> R<Value> {
         }
         out.insert(key.into(), json!(merged));
     }
-    Ok(Value::Object(out))
+    Value::Object(out)
+}
+
+/// Whether a merged state withdraws nothing: every time null and no id withdrawn.
+fn withdraws_nothing(state: &Value) -> bool {
+    WITHDRAWAL_TIMES.iter().all(|k| state[*k].is_null())
+        && WITHDRAWAL_BY_ID.iter().all(|k| state[*k].as_object().is_none_or(|o| o.is_empty()))
+}
+
+/// `REQ-SW03-47` (a), (f): two per-person withdrawal items merged person by person, by profile id. Every person `local` names is
+/// kept, since the app's read of the item names every profile the install holds; a person only `incoming` names is kept when their
+/// merged state withdraws something, which is when the install comes to hold their record. So the merged value reads back as
+/// written (`SWR-MG-08`). A side with no `profiles` is a state from before profiles existed: it belongs to no one profile, so, as
+/// on the upgrade that introduced profiles, it is applied to every profile the two sides name; it reaches no one when they name none.
+fn merge_by_profile(local: &Value, incoming: &Value) -> Value {
+    let ids: std::collections::BTreeSet<&String> =
+        [local, incoming].iter().filter_map(|side| side["profiles"].as_object()).flat_map(|o| o.keys()).collect();
+    let shared: Vec<&Value> = [local, incoming].into_iter().filter(|side| side.get("profiles").is_none() && side.is_object()).collect();
+    let mut out = Map::new();
+    for id in ids {
+        let mut state = merge_one(&local["profiles"][id], &incoming["profiles"][id]);
+        for before_profiles in &shared {
+            state = merge_one(&state, before_profiles);
+        }
+        if local["profiles"].get(id.as_str()).is_some() || !withdraws_nothing(&state) {
+            out.insert(id.clone(), state);
+        }
+    }
+    json!({ "profiles": out })
 }
 
 /// `SWR-MG-04`: what a restore changes on a phone that already holds withdrawals. Every platform asks the core instead of
@@ -266,7 +394,8 @@ fn offer_routes(req: &Value) -> R<Value> {
     for r in routes {
         let id = r["id"].as_str().unwrap_or("");
         let atomic = r["atomicClaim"].as_bool().unwrap_or(false);
-        let paired = r["authenticatedPairing"].as_bool().unwrap_or(true);
+        // Fail closed: a direct route whose host did not say it is paired is not paired (NP-PRIV-ANALYSIS-007 L19, `OI-PRIV-66`).
+        let paired = r["authenticatedPairing"].as_bool().unwrap_or(false);
         if kind == "migrate" && !atomic {
             withheld.push(json!({ "id": id, "reason": "no_atomic_claim" }));
         } else if r["direct"].as_bool().unwrap_or(false) && !paired {
@@ -294,12 +423,19 @@ fn claim_decision(req: &Value) -> R<Value> {
     if token.is_empty() || hash.is_empty() {
         return Err("a claim carries a token and a bundle hash".into());
     }
+    let tag = req["claimTag"].as_str().filter(|t| !t.is_empty()).ok_or("a claim carries a tag")?;
     let claim = &req["existingClaim"];
     if claim.is_null() {
         return Ok(json!({ "action": "write_claim" }));
     }
-    // A claim that is ours (written, then the restore was resumed) stands; anyone else's refuses.
-    if claim["token"].as_str() == Some(token) && claim["bundleHash"].as_str() == Some(hash) {
+    // OI-PRIV-02 (option A): a marker is a claim only when it is for this bundle and carries the tag a holder of the bundle
+    // key makes. Any other marker was planted, is refused with its own reason and is never touched.
+    let genuine = claim["bundleHash"].as_str() == Some(hash) && same_tag(claim["tag"].as_str().unwrap_or(""), tag);
+    if !genuine {
+        return Ok(json!({ "action": "refuse_unauthentic" }));
+    }
+    // A claim that is ours (written, then the restore was resumed) stands; another phone's refuses.
+    if claim["token"].as_str() == Some(token) {
         return Ok(json!({ "action": "already_ours" }));
     }
     Ok(json!({ "action": "refuse_claimed" }))
@@ -311,7 +447,11 @@ fn claim_decision(req: &Value) -> R<Value> {
 fn claim_readback(req: &Value) -> R<Value> {
     let (token, hash) = (req["token"].as_str().unwrap_or(""), req["bundleHash"].as_str().unwrap_or(""));
     let back = &req["readBack"];
-    let owned = !back.is_null() && back["token"].as_str() == Some(token) && back["bundleHash"].as_str() == Some(hash);
+    let tag = req["claimTag"].as_str().unwrap_or("");
+    let owned = !back.is_null()
+        && back["token"].as_str() == Some(token)
+        && back["bundleHash"].as_str() == Some(hash)
+        && same_tag(back["tag"].as_str().unwrap_or(""), tag);
     Ok(json!({ "owned": owned, "reason": if back.is_null() { "not_read_back" } else if owned { "ours" } else { "someone_elses" } }))
 }
 
@@ -331,6 +471,26 @@ fn confirmation_tag(req: &Value) -> R<Value> {
     let hash = req["bundleHash"].as_str().filter(|h| !h.is_empty()).ok_or("bundleHash is required")?;
     let mut mac_key = zeroize::Zeroizing::new([0u8; 32]);
     Hkdf::<Sha256>::new(None, &key).expand(CONFIRMATION_LABEL, &mut *mac_key).map_err(|_| "key derivation failed".to_string())?;
+    let mut m = <Hmac<Sha256> as Mac>::new_from_slice(&*mac_key).map_err(|_| "bad key".to_string())?;
+    m.update(hash.as_bytes());
+    Ok(json!({ "tag": hex(&m.finalize().into_bytes()) }))
+}
+
+/// `SWR-MG-07`: the label under which the claim key is derived from the bundle key (`OI-PRIV-02`).
+const CLAIM_LABEL: &[u8] = b"np-migration-claim-v1";
+
+/// `SWR-MG-07`: the tag a claim carries: HMAC-SHA-256 over the bundle hash under an HKDF-SHA-256 key from the bundle key with
+/// its own label. Only a phone that holds the bundle key can make it, so a marker planted by anyone else has none. It is
+/// published at the location and is not a secret; it is per bundle, not per token, so the restoring phone can check a
+/// marker without keeping the key past the step that opened the bundle.
+fn claim_tag(req: &Value) -> R<Value> {
+    let key = crate::secret_io::secret(req, "key", &["bundle"])?;
+    if key.len() != KEY_LEN {
+        return Err(format!("the key is {KEY_LEN} bytes"));
+    }
+    let hash = req["bundleHash"].as_str().filter(|h| !h.is_empty()).ok_or("bundleHash is required")?;
+    let mut mac_key = zeroize::Zeroizing::new([0u8; 32]);
+    Hkdf::<Sha256>::new(None, &key).expand(CLAIM_LABEL, &mut *mac_key).map_err(|_| "key derivation failed".to_string())?;
     let mut m = <Hmac<Sha256> as Mac>::new_from_slice(&*mac_key).map_err(|_| "bad key".to_string())?;
     m.update(hash.as_bytes());
     Ok(json!({ "tag": hex(&m.finalize().into_bytes()) }))
@@ -527,7 +687,7 @@ fn seal_bundle(req: &Value) -> R<Value> {
     aad.extend_from_slice(MAGIC);
     aad.extend_from_slice(&(header.len() as u32).to_be_bytes());
     aad.extend_from_slice(&header);
-    let plain = json!({ "epoch": epoch, "items": items }).to_string().into_bytes();
+    let plain = json_text(&json!({ "epoch": epoch, "items": items })).into_bytes();
     let ct = cipher(req)?
         .encrypt(Nonce::from_slice(&nonce), Payload { msg: &plain, aad: &aad })
         .map_err(|_| "encryption failed".to_string())?;
@@ -585,17 +745,31 @@ fn open_bundle(req: &Value) -> R<Value> {
     Ok(json!({ "ok": true, "kind": kind, "formatVersion": checked["formatVersion"], "epoch": epoch, "items": items, "bundleHash": bundle_hash(&bundle) }))
 }
 
+/// A JSON value as text, written through the heap.
+///
+/// Not `Value::to_string()`: from `serde_json` 1.0.155 the display of a `Value` collects its output in a 128-byte array on the
+/// stack, and the wiping allocator (`wipe_alloc`) never sees the stack, so the last bytes written outlive the call. For a
+/// value that carries a secret or a person's data (an answer, a bundle, a link message) that is a copy left in the module's
+/// memory (`SWR-MG-28` (g); `common/lib/nppsCoreWipe.test.ts` finds it). `serde_json::to_string` writes into a heap buffer
+/// that grows by reallocation, which the allocator wipes as it releases each block.
+pub(crate) fn json_text(v: &Value) -> String {
+    serde_json::to_string(v).expect("a JSON value is always text")
+}
+
 pub fn migration_json(request: &str) -> Result<String, String> {
     let req: Value = serde_json::from_str(request).map_err(|e| format!("bad migration request: {e}"))?;
     let op = req["op"].as_str().ok_or("op is required")?;
     let out = if op == "flow" { crate::migration_flow::flow(&req)? } else { dispatch(op, &req)? };
     let _: &Map<String, Value> = out.as_object().ok_or("a migration answer is an object")?;
-    Ok(out.to_string())
+    Ok(json_text(&out))
 }
 
 /// One operation by name, for `migration_json` and for the flows (`migration_flow`), which ask the same rules in order.
 pub(crate) fn dispatch(op: &str, req: &Value) -> R<Value> {
     if let Some(answer) = bundle_key::op(op, req) {
+        return answer;
+    }
+    if let Some(answer) = crate::active_user_tag::op(op, req) {
         return answer;
     }
     migration_op(op, req)
@@ -608,6 +782,13 @@ fn migration_op(op: &str, req: &Value) -> R<Value> {
             let mut m = key_map();
             m["sealedAtRest"] = json!(sealed_at_rest());
             m["deviceTier"] = json!(device_tier());
+            m["hostPlain"] = json!(host_plain());
+            m["warrantyOwner"] = json!(warranty_owner());
+            m["perPerson"] = json!(per_person());
+            m["ownerFilePrefix"] = json!(OWNER_FILE_PREFIX);
+            // The key an interrupted clear keeps its progress under (`SWR-MG-08`), so a host can tell values sealed under a key the
+            // clear destroyed from values sealed under a key that still guards them (`OI-PRIV-62`, `REQ-PRES-11` (b)).
+            m["clearProgressKey"] = json!(crate::migration_flow::CLEAR_PROGRESS_KEY);
             m
         }
         "readHeader" => read_header(req)?,
@@ -620,6 +801,7 @@ fn migration_op(op: &str, req: &Value) -> R<Value> {
         "claimReadback" => claim_readback(req)?,
         "clearDecision" => clear_decision(req)?,
         "confirmationTag" => confirmation_tag(req)?,
+        "claimTag" => claim_tag(req)?,
         "clearPlan" => clear_plan(req)?,
         "probeResult" => probe_result(req)?,
         "objectNames" => crate::object_route::names(),
@@ -634,8 +816,17 @@ fn migration_op(op: &str, req: &Value) -> R<Value> {
                 .or_else(|| crate::archive::op(other, req))
                 .or_else(|| crate::analytics::op(other, req))
                 .or_else(|| crate::ohttp::op(other, req))
+                .or_else(|| crate::ohttp_key_list::op(other, req))
+                .or_else(|| crate::held::op(other, req))
+                .or_else(|| crate::mailbox::op(other, req))
                 .or_else(|| crate::sigv4::op(other, req))
+                .or_else(|| crate::shape_trust::op(other, req))
+                .or_else(|| crate::qr::op(other, req))
                 .or_else(|| crate::primitives::op(other, req))
+                .or_else(|| crate::current_device::op(other, req))
+                .or_else(|| crate::warranty_registry::op(other, req))
+                .or_else(|| crate::profile_credential::op(other, req))
+                .or_else(|| crate::salt_card::op(other, req))
                 .unwrap_or_else(|| Err(format!("unknown migration operation '{other}'")))
         }
     })
@@ -644,6 +835,7 @@ fn migration_op(op: &str, req: &Value) -> R<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::secret_io::test_support::migration_json;
     use std::collections::HashMap;
     use std::sync::{Arc, Mutex};
     use std::thread;
@@ -670,14 +862,16 @@ mod tests {
     }
 
     // One restore, as the app would run it: decide, write conditionally, read back, decide again.
+    const TAG: &str = "aa";
+
     fn try_claim(store: &Store, token: &str, hash: &str) -> bool {
         let existing = store.get("claim").unwrap_or(Value::Null);
-        let d = ask(json!({"op":"claimDecision","kind":"migrate","route":{"atomicClaim":true},"token":token,"bundleHash":hash,"existingClaim":existing}));
+        let d = ask(json!({"op":"claimDecision","kind":"migrate","route":{"atomicClaim":true},"token":token,"bundleHash":hash,"claimTag":TAG,"existingClaim":existing}));
         if d["action"] != "write_claim" {
             return d["action"] == "already_ours";
         }
-        store.create_if_absent("claim", json!({"token":token,"bundleHash":hash}));
-        ask(json!({"op":"claimReadback","token":token,"bundleHash":hash,"readBack":store.get("claim").unwrap_or(Value::Null)}))["owned"] == true
+        store.create_if_absent("claim", json!({"token":token,"bundleHash":hash,"tag":TAG}));
+        ask(json!({"op":"claimReadback","token":token,"bundleHash":hash,"claimTag":TAG,"readBack":store.get("claim").unwrap_or(Value::Null)}))["owned"] == true
     }
 
     // @verifies SWR-MG-07
@@ -712,20 +906,50 @@ mod tests {
     // @verifies SWR-MG-07
     #[test]
     fn a_uhdr_bundle_is_not_claimed_and_a_route_without_an_atomic_claim_is_not_used_to_migrate() {
-        let r = ask(json!({"op":"claimDecision","kind":"uhdr","route":{"atomicClaim":false},"token":"t","bundleHash":"h","existingClaim":null}));
+        let r = ask(json!({"op":"claimDecision","kind":"uhdr","route":{"atomicClaim":false},"token":"t","bundleHash":"h","claimTag":TAG,"existingClaim":null}));
         assert_eq!(r["action"], "no_claim_needed");
-        let r = ask(json!({"op":"claimDecision","kind":"migrate","route":{"atomicClaim":false},"token":"t","bundleHash":"h","existingClaim":null}));
+        let r = ask(json!({"op":"claimDecision","kind":"migrate","route":{"atomicClaim":false},"token":"t","bundleHash":"h","claimTag":TAG,"existingClaim":null}));
         assert_eq!(r["action"], "route_not_offered");
     }
 
     // @verifies SWR-MG-07
     #[test]
     fn a_claim_written_but_not_read_back_is_not_owned() {
-        let r = ask(json!({"op":"claimReadback","token":"t","bundleHash":"h","readBack":null}));
+        let r = ask(json!({"op":"claimReadback","token":"t","bundleHash":"h","claimTag":TAG,"readBack":null}));
         assert_eq!(r["owned"], false);
         assert_eq!(r["reason"], "not_read_back");
-        let r = ask(json!({"op":"claimReadback","token":"t","bundleHash":"h","readBack":{"token":"u","bundleHash":"h"}}));
+        let r = ask(json!({"op":"claimReadback","token":"t","bundleHash":"h","claimTag":TAG,"readBack":{"token":"u","bundleHash":"h","tag":TAG}}));
         assert_eq!(r["owned"], false);
+    }
+
+    // @verifies SWR-MG-07
+    #[test]
+    fn a_marker_with_no_tag_a_wrong_tag_or_another_bundle_is_refused_as_unauthentic_and_a_genuine_other_claim_as_claimed() {
+        let d = |claim: Value| ask(json!({"op":"claimDecision","kind":"migrate","route":{"atomicClaim":true},"token":"t","bundleHash":"h","claimTag":TAG,"existingClaim":claim}))["action"].clone();
+        assert_eq!(d(json!({"token":"x","bundleHash":"h"})), "refuse_unauthentic", "no tag");
+        assert_eq!(d(json!({"token":"x","bundleHash":"h","tag":"bb"})), "refuse_unauthentic", "wrong tag");
+        assert_eq!(d(json!({"token":"t","bundleHash":"h","tag":"bb"})), "refuse_unauthentic", "our token is no proof");
+        assert_eq!(d(json!({"token":"x","bundleHash":"g","tag":TAG})), "refuse_unauthentic", "another bundle");
+        assert_eq!(d(json!({"token":"x","bundleHash":"h","tag":TAG})), "refuse_claimed", "another phone with the key");
+        assert_eq!(d(json!({"token":"t","bundleHash":"h","tag":TAG})), "already_ours");
+        assert!(migration_json(&json!({"op":"claimDecision","kind":"migrate","route":{"atomicClaim":true},"token":"t","bundleHash":"h","existingClaim":null}).to_string()).is_err(), "no tag, no claim");
+    }
+
+    // @verifies SWR-MG-07
+    #[test]
+    fn the_claim_tag_needs_the_bundle_key_and_is_bound_to_the_bundle_and_apart_from_the_confirmation_tag() {
+        let tag = |op: &str, key: &str, hash: &str| ask(json!({"op":op,"key":key,"bundleHash":hash}))["tag"].as_str().unwrap().to_string();
+        let (k1, k2) = (hex(&[0x11; 32]), hex(&[0x12; 32]));
+        let t = tag("claimTag", &k1, "h");
+        assert_eq!(t, tag("claimTag", &k1, "h"));
+        assert_ne!(t, tag("claimTag", &k2, "h"));
+        assert_ne!(t, tag("claimTag", &k1, "g"));
+        assert_ne!(t, tag("confirmationTag", &k1, "h"), "a confirmation tag is no claim tag");
+        let mut mk = [0u8; 32];
+        hkdf::Hkdf::<sha2::Sha256>::new(None, &[0x11; 32]).expand(b"np-migration-claim-v1", &mut mk).unwrap();
+        let mut m = <Hmac<Sha256> as Mac>::new_from_slice(&mk).unwrap();
+        m.update(b"h");
+        assert_eq!(t, hex(&m.finalize().into_bytes()));
     }
 
     // @verifies SWR-MG-08
@@ -764,7 +988,6 @@ mod tests {
 
     // @verifies SWR-MG-08
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn the_confirmation_tag_needs_the_bundle_key_and_is_bound_to_the_bundle() {
         let tag = |key: &str, hash: &str| ask(json!({"op":"confirmationTag","key":key,"bundleHash":hash}))["tag"].as_str().unwrap().to_string();
         let (k1, k2) = ("11".repeat(32), "12".repeat(32));
@@ -828,6 +1051,21 @@ mod tests {
             assert!(inv["perInstall"].to_string().contains(never));
         }
         assert!(inv["unsorted"].to_string().contains("consumableCounters"), "unsorted items are named, not moved or dropped");
+    }
+
+    // @verifies REQ-SW03-73#c
+    #[test]
+    fn the_installations_signing_key_is_sealed_and_never_carried_or_unlocked() {
+        const KEY: &str = "np.protocol.signing-key";
+        let per_install: Vec<String> =
+            key_map()["perInstall"].as_array().unwrap().iter().map(|k| k.as_str().unwrap().to_string()).collect();
+        assert!(per_install.iter().any(|k| k == KEY), "the installation's key belongs to the install, not to a user's data");
+        for item in MIGRATE_ITEMS {
+            assert!(!keys_of(item).iter().any(|k| k == KEY), "no bundle item carries the installation's key ({item})");
+        }
+        assert!(sealed_at_rest().iter().any(|k| k == KEY), "its record is sealed at rest");
+        assert!(!device_tier().iter().any(|k| k == KEY), "it is in no tier readable while the app is locked");
+        assert!(all_keys().iter().any(|k| k == KEY) && erase_keys().iter().any(|k| k == KEY), "a clear and an erase forget it");
     }
 
     // @verifies SWR-MG-03
@@ -928,6 +1166,26 @@ mod tests {
         assert_eq!(b["offered"], json!(["cloudA", "folder"]), "no pairing still withholds a direct link");
     }
 
+    // @verifies SWR-MG-10
+    #[test]
+    fn a_direct_route_that_does_not_say_it_is_paired_is_withheld() {
+        let routes = json!([
+            {"id":"unstated","atomicClaim":true,"direct":true},
+            {"id":"notBool","atomicClaim":true,"direct":true,"authenticatedPairing":"yes"},
+            {"id":"paired","atomicClaim":true,"direct":true,"authenticatedPairing":true},
+            {"id":"cloud","atomicClaim":true}
+        ]);
+        for kind in ["migrate", "uhdr"] {
+            let r = ask(json!({"op":"offerRoutes","kind":kind,"routes":routes}));
+            assert_eq!(r["offered"], json!(["paired", "cloud"]), "{kind}");
+            assert_eq!(
+                r["withheld"],
+                json!([{"id":"unstated","reason":"no_authenticated_pairing"},{"id":"notBool","reason":"no_authenticated_pairing"}]),
+                "{kind}"
+            );
+        }
+    }
+
     // @verifies SWR-MG-12
     #[test]
     fn the_probe_yields_one_of_three_results_and_names_the_failed_operation() {
@@ -961,7 +1219,6 @@ mod tests {
 
     // @verifies SWR-MG-02
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_sealed_bundle_opens_with_the_key_and_returns_what_was_sealed() {
         let items = json!({"sessionHistory":[{"id":1}],"withdrawalState":{"blanketConsentWithdrawnAt":"2026-10-01#000001"}});
         let b = sealed("uhdr", items.clone());
@@ -973,7 +1230,6 @@ mod tests {
 
     // @verifies SWR-MG-02
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn the_bundle_is_unreadable_without_the_key_and_its_plaintext_is_not_in_it() {
         let b = sealed("uhdr", json!({"sessionHistory":["a-very-distinctive-session-note"]}));
         let bytes = unhex(b["bundle"].as_str().unwrap(), "bundle").unwrap();
@@ -986,7 +1242,6 @@ mod tests {
 
     // @verifies SWR-MG-02
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn an_edited_bundle_is_refused_and_a_relabelled_kind_does_not_authenticate() {
         let b = sealed("uhdr", json!({"sessionHistory":[]}));
         let mut bytes = unhex(b["bundle"].as_str().unwrap(), "bundle").unwrap();
@@ -1008,7 +1263,6 @@ mod tests {
 
     // @verifies SWR-MG-05
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn the_kind_and_version_are_readable_before_restore_with_no_key() {
         for kind in ["uhdr", "migrate"] {
             let b = sealed(kind, json!({}));
@@ -1054,7 +1308,6 @@ mod tests {
 
     // @verifies SWR-MG-29#b
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_bundle_carries_its_epoch_inside_the_seal_and_not_in_the_clear() {
         let b = sealed_at(41, json!({"sessionHistory":[]}));
         assert_eq!(b["epoch"], 41);
@@ -1080,7 +1333,6 @@ mod tests {
 
     // @verifies SWR-MG-29#c
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_phone_that_has_seen_a_later_epoch_refuses_an_older_bundle_whole() {
         let old = sealed_at(3, json!({"sessionHistory":["from-before-the-withdrawal"]}));
         // A phone that sealed or opened epoch 5 is handed the bundle of epoch 3 by the backup location.
@@ -1101,7 +1353,6 @@ mod tests {
 
     // @verifies SWR-MG-29#d
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_phone_that_has_seen_nothing_opens_an_old_bundle_and_the_epoch_does_not_stop_it() {
         // The limit of the epoch, pinned so nobody reads more into it: with nothing seen, an old bundle is as good as the
         // newest. A new phone, a fresh install and a phone after an erase all hold 0.
@@ -1114,7 +1365,6 @@ mod tests {
     // @verifies SWR-MG-05
     // @verifies SWR-MG-29#b
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn the_format_version_stays_1_and_a_body_with_no_epoch_does_not_open() {
         // No version bump (the principal, 2026-11-19): no bundle from before the epoch should exist.
         let b = sealed_at(1, json!({}));
@@ -1134,7 +1384,6 @@ mod tests {
 
     // @verifies SWR-MG-03
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_bundle_cannot_carry_what_its_kind_omits_or_what_belongs_to_the_install() {
         for (kind, item) in [("uhdr","protocols"),("uhdr","limitsProfiles"),("uhdr","consentGrants"),("migrate","consentGrants"),("migrate","researchDeviceToken"),("migrate","lastPairedHelmetId")] {
             let r = migration_json(&json!({"op":"sealBundle","epoch":1,"kind":kind,"key":KEY,"nonce":NONCE,"items":{item:[]},"kdf":kdf("passphrase")}).to_string());
@@ -1154,7 +1403,6 @@ mod tests {
 
     // @verifies SWR-MG-02
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_recovery_code_round_trips_through_its_text_and_survives_eye_and_case_errors() {
         let bytes: Vec<u8> = (0u8..32).map(|i| i.wrapping_mul(37).wrapping_add(11)).collect();
         let code = ask(json!({"op":"encodeRecoveryCode","bytes":hex(&bytes)}))["code"].as_str().unwrap().to_string();
@@ -1170,7 +1418,6 @@ mod tests {
 
     // @verifies SWR-MG-02
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_mistyped_recovery_code_is_a_typing_error_and_not_a_wrong_key() {
         let bytes = vec![7u8; 32];
         let code = ask(json!({"op":"encodeRecoveryCode","bytes":hex(&bytes)}))["code"].as_str().unwrap().to_string();
@@ -1185,7 +1432,6 @@ mod tests {
 
     // @verifies SWR-MG-02
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn two_texts_never_name_one_code_because_the_padding_bits_are_zero() {
         let bytes = vec![0u8; 32];
         let code = ask(json!({"op":"encodeRecoveryCode","bytes":hex(&bytes)}))["code"].as_str().unwrap().replace('-', "");
@@ -1198,7 +1444,6 @@ mod tests {
 
     // @verifies SWR-MG-02
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn a_passphrase_is_normalised_and_must_be_long_enough() {
         // NFKC: the full-width form and the plain form are one secret, so another phone's keyboard gives the same key.
         let plain = ask(json!({"op":"passphraseSecret","passphrase":"correct horse battery"}));
@@ -1218,7 +1463,6 @@ mod tests {
 
     // @verifies SWR-MG-05
     #[test]
-    #[cfg_attr(feature = "refuse-hex-keys", ignore = "uses a secret as hex text, the form SWR-MG-32 (h) refuses")]
     fn the_header_names_how_the_key_was_made_before_any_key_exists() {
         for method in ["recoveryCode", "passphrase"] {
             let b = ask(json!({"op":"sealBundle","epoch":1,"kind":"uhdr","key":KEY,"nonce":NONCE,"items":{},"kdf":kdf(method)}));
@@ -1281,6 +1525,32 @@ mod tests {
         }
     }
 
+    // @verifies REQ-PRES-05
+    #[test]
+    fn every_device_tier_key_in_the_key_file_has_a_ruling_and_every_ruling_a_key() {
+        let in_file: Vec<String> =
+            key_map()["deviceTier"].as_array().unwrap().iter().map(|k| k.as_str().unwrap().to_string()).collect();
+        for k in &in_file {
+            assert!(
+                DEVICE_TIER_RULINGS.iter().any(|(ruled, _)| ruled == k),
+                "{k} is in deviceTier in migration-keys.json with no ruling in DEVICE_TIER_RULINGS (REQ-PRES-05, REQ-PRES-09)"
+            );
+        }
+        for (ruled, why) in DEVICE_TIER_RULINGS {
+            assert!(in_file.iter().any(|k| k == ruled), "{ruled} has a ruling and is not in deviceTier: remove the stale entry");
+            assert!(why.starts_with("the principal, "), "{ruled}: the ruling names who decided it and when");
+        }
+        assert_eq!(device_tier().len(), in_file.len(), "the tier is exactly the ruled keys in the file");
+    }
+
+    // @verifies REQ-PRES-05
+    #[test]
+    fn a_key_with_no_ruling_is_not_in_the_device_tier() {
+        // A key added to the file alone stays gated.
+        let file = json!({ "deviceTier": ["ble.last-hub-id", "np.session.history", "np.consent.research"] });
+        assert_eq!(device_tier_of(&file), ["ble.last-hub-id"]);
+    }
+
     // @verifies SWR-MG-06
     // @verifies SWR-MG-16#a
     #[test]
@@ -1295,12 +1565,134 @@ mod tests {
         for k in m["carried"].as_object().unwrap().values().flat_map(|a| a.as_array().unwrap()) {
             assert!(sealed.contains(&k.as_str().unwrap().to_string()), "carried key {k}");
         }
-        for k in list("consent").into_iter().chain(list("perInstall")).chain(list("unsorted")) {
+        for k in list("consent").into_iter().chain(list("perInstall")).chain(list("unsorted")).filter(|k| !list("hostPlain").contains(k)) {
             assert!(sealed.contains(&k), "consent, per-install or unsorted key {k}");
         }
-        assert_eq!(sealed.len(), all_keys().len(), "every key the apps store is sealed, so none is left in the clear by omission");
+        let plain = list("hostPlain");
+        assert_eq!(sealed.len() + plain.len(), all_keys().len(), "every key the apps store is sealed except the gate's own records, so none is left in the clear by omission");
         assert!(sealed.contains(&"np.cvns.fault-ledger.last-acknowledged-session".to_string()), "the cardiac fault acknowledgement");
         assert!(sealed.contains(&"np.onboarding.bipa-accepted".to_string()), "the biometric-privacy consent record");
         assert!(sealed.iter().all(|k| all_keys().contains(k)), "every sealed key is a sorted key");
+    }
+
+    // @verifies REQ-PRES-11#a
+    #[test]
+    fn the_gates_own_records_are_host_plain_per_install_and_nothing_else() {
+        let m = ask(json!({"op":"itemKeys"}));
+        let list = |name: &str| -> Vec<String> { m[name].as_array().unwrap().iter().map(|k| k.as_str().unwrap().to_string()).collect() };
+        let (plain, sealed, per_install, tier) = (list("hostPlain"), list("sealedAtRest"), list("perInstall"), list("deviceTier"));
+        assert_eq!(plain, ["np.presence.enabled", "np.presence.held-changes", "np.presence.passphrase-wrap"], "the gate's three records and nothing else");
+        for k in &plain {
+            assert!(per_install.contains(k), "{k} is per-install, so a clear still forgets it");
+            assert!(!sealed.contains(k), "{k} is never sealed by the stores: the host reads it before anyone is present");
+            assert!(!tier.contains(k), "{k} is in no tier");
+        }
+        assert_eq!(m["clearProgressKey"], json!("np.migration.clear-progress"));
+    }
+
+    // @verifies REQ-SHDR-10#e
+    // @verifies REQ-SW03-48#c
+    #[test]
+    fn the_warranty_owners_keys_are_in_no_user_list_no_user_tier_and_no_users_clear() {
+        let m = ask(json!({"op":"itemKeys"}));
+        let list = |name: &str| -> Vec<String> { m[name].as_array().unwrap().iter().map(|k| k.as_str().unwrap().to_string()).collect() };
+        let owner = list("warrantyOwner");
+        assert_eq!(
+            owner,
+            ["np.shdr.device-token", "np.warranty-owner.decisions", "np.warranty-owner.records", "np.warranty-owner.role"],
+            "the owner's consent and other decisions, the token kept under the owner's consent, and the install's role record (OI-PRIV-89)"
+        );
+        for k in &owner {
+            assert!(!all_keys().contains(k), "{k}: a user's clear forgets nothing of the owner's (OI-PRIV-63)");
+            assert!(erase_keys().contains(k), "{k}: an erase forgets everything the app keeps (SWR-MG-17)");
+            assert!(!list("sealedAtRest").contains(k), "{k} is sealed under the owner's key, not a user's");
+            assert!(!list("deviceTier").contains(k), "{k} is in no user tier");
+            assert!(!list("perInstall").contains(k) && !list("consent").contains(k) && !list("unsorted").contains(k));
+        }
+        assert_eq!(m["ownerFilePrefix"], json!("shdr_staging-"));
+    }
+
+    // @verifies REQ-SW03-47#a
+    #[test]
+    fn the_per_person_keys_are_the_users_state_the_ruling_lists_and_no_owners_or_host_plain_key() {
+        let m = ask(json!({"op":"itemKeys"}));
+        let list = |name: &str| -> Vec<String> { m[name].as_array().unwrap().iter().map(|k| k.as_str().unwrap().to_string()).collect() };
+        let per_person = list("perPerson");
+        // Q6 as drawn (brief §2.2): research consent and its records, treatment consent, the release, the age declaration and the
+        // onboarding answers given with them, the history, the analytics identity and its gate, and the portal token and suggestions;
+        // and the withdrawals made while locked that wait for the person they were said to be (REQ-SW03-47 (g), the user, 2026-12-13).
+        assert_eq!(
+            per_person,
+            [
+                "np.analytics.distinct-id", "np.analytics.launch-count", "np.consent.clinician-expansions", "np.consent.clinician-grants",
+                "np.consent.clinician-views", "np.consent.held-withdrawals", "np.consent.quarantine", "np.consent.research",
+                "np.consent.research-analytics-withdrawn",
+                "np.consent.study-invitations", "np.consent.study-participations", "np.consent.study-withdrawals", "np.consent.treatment",
+                "np.onboarding.age-confirmed", "np.onboarding.bipa-accepted", "np.onboarding.bipa-shown", "np.onboarding.consent-shown",
+                "np.research.consent-granted", "np.research.device-token", "np.research.suggestions", "np.session.history",
+                "np.session.history-quarantine", "np.session.history-retention",
+            ]
+        );
+        for k in &per_person {
+            assert!(all_keys().contains(k), "{k}: a per-person key stays in a user list, so whether it moves is unchanged");
+            assert!(list("sealedAtRest").contains(k), "{k}: a per-person value is sealed like the list it is in");
+            assert!(!list("warrantyOwner").contains(k), "{k}: the owner's records stay under the owner's own key (REQ-SHDR-10 (e))");
+            assert!(!list("hostPlain").contains(k), "{k}: a person's state is never kept in the clear");
+        }
+        for per_install in ["np.presence.enabled", "np.backup.folder", "np.backup.cloud-account", "ble.last-hub-id", "np.install.checked"] {
+            assert!(!per_person.contains(&per_install.to_string()), "{per_install} stays per install");
+        }
+    }
+
+    // @verifies REQ-SW03-47#a
+    #[test]
+    fn withdrawals_merge_person_by_person_and_one_persons_never_reach_another() {
+        let local = json!({"profiles": {
+            "ann": {"blanketConsentWithdrawnAt": "2026-03-01#000001", "studyWithdrawals": {"s1": "2026-02-01#000001"}, "categoryWithdrawals": {}},
+        }});
+        let incoming = json!({"profiles": {
+            "ann": {"blanketConsentWithdrawnAt": "2026-01-01#000001", "studyWithdrawals": {"s2": "2026-02-02#000001"}, "categoryWithdrawals": {}},
+            "bo": {"contactConsentWithdrawnAt": "2026-04-01#000001", "studyWithdrawals": {}, "categoryWithdrawals": {"PTSD": "2026-04-02#000001"}},
+        }});
+        let m = ask(json!({"op":"mergeWithdrawal","local":local,"incoming":incoming}));
+        let ann = &m["profiles"]["ann"];
+        assert_eq!(ann["blanketConsentWithdrawnAt"], "2026-03-01#000001", "the later of a person's own two stands");
+        assert_eq!(ann["studyWithdrawals"], json!({"s1":"2026-02-01#000001","s2":"2026-02-02#000001"}));
+        assert!(ann["contactConsentWithdrawnAt"].is_null(), "another person's withdrawal is not this person's");
+        assert!(ann["categoryWithdrawals"].as_object().unwrap().is_empty());
+        let bo = &m["profiles"]["bo"];
+        assert_eq!(bo["contactConsentWithdrawnAt"], "2026-04-01#000001");
+        assert!(bo["blanketConsentWithdrawnAt"].is_null(), "never asked stays null for the person who never said stop");
+        assert!(bo["studyWithdrawals"].as_object().unwrap().is_empty());
+        assert_eq!(m.as_object().unwrap().len(), 1, "nothing is kept outside the people: {m}");
+    }
+
+    // @verifies REQ-SW03-47#f
+    #[test]
+    fn a_withdrawal_state_from_before_profiles_reaches_every_profile_named_and_no_one_when_none_is() {
+        let before_profiles = json!({"blanketConsentWithdrawnAt": "2026-02-01#000001", "studyWithdrawals": {"s9": "2026-02-03#000001"}});
+        let people = json!({"profiles": {"ann": {}, "bo": {"resultsOptInWithdrawnAt": "2026-05-01#000001"}}});
+        let m = ask(json!({"op":"mergeWithdrawal","local":people,"incoming":before_profiles}));
+        for id in ["ann", "bo"] {
+            assert_eq!(m["profiles"][id]["blanketConsentWithdrawnAt"], "2026-02-01#000001", "{id}: {m}");
+            assert_eq!(m["profiles"][id]["studyWithdrawals"]["s9"], "2026-02-03#000001", "{id}: {m}");
+        }
+        assert_eq!(m["profiles"]["bo"]["resultsOptInWithdrawnAt"], "2026-05-01#000001");
+        let nobody = ask(json!({"op":"mergeWithdrawal","local":{"profiles":{}},"incoming":before_profiles}));
+        assert_eq!(nobody, json!({"profiles": {}}), "with no profile named it reaches no one");
+    }
+
+    // @verifies SWR-MG-08
+    #[test]
+    fn every_person_the_install_names_is_kept_and_one_only_the_bundle_names_only_when_they_withdraw_something() {
+        let m = ask(json!({"op":"mergeWithdrawal","local":{"profiles":{"ann":{}}},"incoming":{"profiles":{"bo":{"studyWithdrawals":{}},"cy":{"studyWithdrawals":{"s1":"2026-02-01#000001"}}}}}));
+        let people: Vec<&String> = m["profiles"].as_object().unwrap().keys().collect();
+        assert_eq!(people, ["ann", "cy"], "the install reads back every profile it holds, and a record for whoever it now holds one for: {m}");
+        assert!(withdraws_nothing(&m["profiles"]["ann"]), "a person the install names is kept in the merged form, withdrawing nothing: {m}");
+        assert_eq!(m["profiles"]["ann"], ask(json!({"op":"mergeWithdrawal","local":{},"incoming":{}})), "as the app reads it back");
+        // A state with no profiles on either side merges as before.
+        let legacy = ask(json!({"op":"mergeWithdrawal","local":{},"incoming":{"blanketConsentWithdrawnAt":"2026-03-01#000001"}}));
+        assert_eq!(legacy["blanketConsentWithdrawnAt"], "2026-03-01#000001");
+        assert!(legacy.get("profiles").is_none());
     }
 }

@@ -1,5 +1,5 @@
 # NeurOne HRV Biofeedback — CMake Build
-# Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz)
+# Target: ST STM32N657 (Cortex-M55, 600 MHz)
 # Document: NP-FW-HRV-001 Rev 1
 #
 # This module is compiled as a static library linked into the main application.
@@ -71,15 +71,8 @@ target_include_directories(np_hrv_biofeedback
 )
 
 # ── Compiler flags ─────────────────────────────────────────────────────────────
-set(CPU_FLAGS
-    -mcpu=cortex-m7
-    -mthumb
-    -mfpu=fpv5-d16
-    -mfloat-abi=hard
-)
-
 target_compile_options(np_hrv_biofeedback PRIVATE
-    ${CPU_FLAGS}
+    ${NP_MAIN_CPU_FLAGS}
     -std=c11
     -Wall
     -Wextra

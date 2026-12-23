@@ -1,8 +1,16 @@
 # OI-PRIV-02: what should a restore do with a claim marker that no phone holding the backup's key made?
 
-**Status:** DRAFT, not sent. **From:** a Claude Code session working for the principal (2026-11-15). **To:** the principal.
+**Status:** ANSWERED 2026-11-21 by [the principal](../GLOSSARY.md#the-principal): option A (2026-11-20); release control on the restore screen and removal of an earlier bundle's marker by a new migration backup (2026-11-21); the residual race accepted. Recorded in `docs/status/completed-decisions.md`.
+
+**From:** a Claude Code session working for the principal (2026-11-15).
+
+**To:** the principal.
+
 **GitHub issue:** [#886](https://github.com/stevehickman/NeuroPulse/issues/886)
-**Owning item:** `OI-PRIV-02` (`docs/status/pending-decisions.md`). **Requirement:** `SWR-MG-07` (`docs/np_sw_001.md` §6.3).
+
+**Owning item:** `OI-PRIV-02` (`docs/status/pending-decisions.md`).
+
+**Requirement:** `SWR-MG-07` (`docs/np_sw_001.md` §6.3).
 Related: `OI-PRIV-01` (closed, the keyed confirmation, PR #885), `OI-PRIV-09`, `OI-UI-KMP-11` and GitHub #566 (which routes
 may carry a migration).
 
@@ -14,7 +22,7 @@ A restore of a migration bundle first writes a claim marker `{token, bundleHash}
 create-if-absent write, so of two phones restoring at once exactly one proceeds (`SWR-MG-07`). A restore that finds a
 marker that is not its own refuses with reason `claimed` ("This backup has already been claimed by another phone").
 
-Nothing in the marker shows who wrote it. The bundle hash is SHA-256 of ciphertext the location already holds and the
+Nothing in the marker shows who wrote it. The bundle hash is [SHA-256](../GLOSSARY.md#sha-256) of ciphertext the location already holds and the
 token is any text. **Anyone who can write to the location can plant a marker, and the restore then refuses and tells the
 person something untrue.** No data is lost or disclosed; the restore is blocked until the marker is removed.
 
@@ -24,7 +32,7 @@ the claim. **What should the restore do when the marker carries no valid tag?** 
 
 | Option | What the restore does | What it costs |
 |---|---|---|
-| **A. Tag and refuse, with its own reason** | The claim becomes `{token, bundleHash, tag}`. A marker with no tag or a wrong tag, or one for another bundle, refuses with a new reason (`claim_unauthentic`) and a message that says a marker is in the way that no phone holding this backup made. The marker is not touched. Release stays the person's explicit act. | Rust core only: `claimTag`, the two decisions, the flow. One reason code, one string in eleven locales (English in all until verified, `OI-I18N-04`), one row in `migration_text.rs`. The four cross-language tests that assert the claim's shape. `SWR-MG-07`'s text gains the tag and the reason; its atomic rule is unchanged. **The restore is still blocked**; what changes is that the person is told the truth and can release knowing no other phone took the backup. |
+| **A. Tag and refuse, with its own reason** | The claim becomes `{token, bundleHash, tag}`. A marker with no tag or a wrong tag, or one for another bundle, refuses with a new reason (`claim_unauthentic`) and a message that says a marker is in the way that no phone holding this backup made. The marker is not touched. Release stays the person's explicit act. | [Rust](../GLOSSARY.md#rust) core only: `claimTag`, the two decisions, the flow. One reason code, one string in eleven locales (English in all until verified, `OI-I18N-04`), one row in `migration_text.rs`. The four cross-language tests that assert the claim's shape. `SWR-MG-07`'s text gains the tag and the reason; its atomic rule is unchanged. **The restore is still blocked**; what changes is that the person is told the truth and can release knowing no other phone took the backup. |
 | **B. Tag and replace** | As A for the tag. On an unauthentic marker the restore deletes it, creates its own and reads back. | As A, less the new reason, plus a change to the atomic rule: a delete by name cannot say "only if it is still the marker I read", so two restores can each delete the other's claim and both proceed (§3). Closing that needs a conditional delete, which is not one of the six object calls and which a folder does not have. `SWR-MG-07` says a claim is released only by an explicit user action; B needs that sentence to except a marker that is not a claim. |
 | **D. Name the claim object from the key, and tag it** (not in the item as raised; found while writing this) | The claim object's name ends in a value only a key holder can compute, so a marker planted under any other name is never met. Create-if-absent is unchanged and nothing is deleted, so there is no race. Once one genuine claim has been written its name is visible, so a later plant at that name is still possible and is refused as in A. | As A, plus: the route's claim calls take a name, which changes the `BackupRoute` role in Kotlin, TypeScript, Swift and C#, so it is not a core-only change; a release has to find the object by listing the prefix; the direct link's serving phone must accept the new names. A marker left by an earlier bundle stops blocking a new one (§2, finding 2), which is a behaviour change to state in `SWR-MG-07`. |
 | **C. Accept the gap** | Nothing changes. | The untrue message stays. The entry closes with the reason recorded, to be reopened if a route whose operator is not the person is offered for migration. |
@@ -88,7 +96,7 @@ is an accidental path: a stale or damaged marker (finding 2) and a person restor
 1. **The option** (A, B, C or D), and for D whether it waits for #566 Q3.
 2. **If A or D: how the person releases.** (a) a release control on the restore screen, shown with the refusal, after the
    passphrase has opened the bundle; (b) the message only, and the person removes the file themselves; (c) something
-   else. (a) is UI work outside the core and would also serve a genuine `claimed`.
+   else. (a) is [UI](../GLOSSARY.md#ui) work outside the core and would also serve a genuine `claimed`.
 3. **A marker for another bundle (finding 2):** the same refusal as an unauthentic one, or should a new migration backup
    to a place remove the earlier bundle's marker when it replaces the bundle?
 4. A short reason for each (`CLAUDE.md` §18 wants one where `SWR-MG-07` changes), anything that would reopen it, and

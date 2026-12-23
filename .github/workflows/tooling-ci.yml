@@ -15,8 +15,8 @@ name: Tooling CI (scripts, doc naming, simulator, python, consent, redaction)
 #   scripts/*.py                 2   document generators
 #   generate_privacy_report.py   1
 #
-# The sharp end is `scripts/`. web-ci.yml runs with `working-directory: app/web`
-# and that tsconfig is `"include": ["src"]`, so scripts/ has never been
+# The sharp end is `scripts/`. web-ci.yml type-checks common/ with common/tsconfig.json (formerly app/web's,
+# before the React app was retired, OI-UI-KMP-05), whose `"include"` never reached scripts/, so scripts/ was not
 # type-checked by anything. The scripts that appear in web-ci's relevance list
 # are covered only in the sense that they are EXECUTED as steps; the six that
 # are not executed had no build, no check, no type-check. Two of those six are
@@ -106,7 +106,18 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The merge queue (NP-SW-CI-001 §6.19). This workflow holds a required context, and a required context that does
+  # not report on the queue's merge-group commit holds every queued pull request forever. scripts/check-ci-scope.ts
+  # (correspondence C) fails the tree if this trigger is missing from a workflow that holds one.
+  merge_group:
   workflow_dispatch:
+    inputs:
+      # Set by build-all.yml each week (NP-SW-CI-001 §6.22.9): every job records the tracked files it
+      # reads, and the last job compares them with the relevance lists. Off for every other run.
+      trace_reads:
+        description: Record the files each job reads and compare them with the relevance lists
+        type: boolean
+        default: false
 
 # Least privilege. Required for actions/checkout, which hard-fails without it
 # once the repository is private. Matches every other workflow in the repo.
@@ -116,7 +127,8 @@ permissions:
 # Cancel superseded runs when new commits land on the same PR. Only pull_request
 # runs are cancelled: a run on the default branch is never cancelled by a later merge.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  # A traced dispatch (§6.22.9) has its own group, so it never cancels a pending push run on main.
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}${{ inputs.trace_reads && '-trace' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -146,11 +158,15 @@ jobs:
       lfscallers: ${{ steps.scope.outputs.lfscallers }}
       benchboundary: ${{ steps.scope.outputs.benchboundary }}
       map2shdr: ${{ steps.scope.outputs.map2shdr }}
+      finitevolatile: ${{ steps.scope.outputs.finitevolatile }}
+      n657errata: ${{ steps.scope.outputs.n657errata }}
       pbmmodel: ${{ steps.scope.outputs.pbmmodel }}
       sharedplace: ${{ steps.scope.outputs.sharedplace }}
       migrationkeys: ${{ steps.scope.outputs.migrationkeys }}
+      analyticstrack: ${{ steps.scope.outputs.analyticstrack }}
       toolchainpins: ${{ steps.scope.outputs.toolchainpins }}
       releasepins: ${{ steps.scope.outputs.releasepins }}
+      userdocs: ${{ steps.scope.outputs.userdocs }}
       unjustified: ${{ steps.scope.outputs.unjustified }}
       reqtrace: ${{ steps.scope.outputs.reqtrace }}
     env:
@@ -186,6 +202,8 @@ jobs:
       # cmake. Note it does NOT read docs/ — it never opens a document.
       NP_SCOPE_CISCOPE: |
         .github/workflows/**
+        # check-relevance-reads.ts runs the real tracer in its self-test (NP-SW-CI-001 §6.22.9).
+        .github/actions/trace-reads/**
         firmware/**
         scripts/**
         ci/**
@@ -200,12 +218,17 @@ jobs:
         scripts/check-doc-filenames.ts
         scripts/check-dhf-index.ts
         scripts/check-md-tables.ts
+        scripts/check-rev-callouts.ts
         scripts/check-revision-fragments.ts
+        scripts/check-open-item-ids.ts
+        scripts/check-id-collisions.ts
         scripts/check-wavelength-register.ts
         # The register of released wavelength-rules sets (NP-NPPS-REF-001 7a.1): the gate below holds it append-only.
         common/npps/wavelength-rules-register.json
         scripts/assign-revisions.ts
         scripts/revision-lib.ts
+        # check-revision-fragments rule L: a change to CLAUDE.md needs its `## CLAUDE.md` fragment section.
+        CLAUDE.md
         .github/workflows/tooling-ci.yml
         .github/toolchain.json
         .github/actions/setup-toolchain/**
@@ -220,6 +243,13 @@ jobs:
       NP_SCOPE_PYTHON: |
         editscripts/**
         generate_privacy_report.py
+        # The ADS1299 bench reader and its tests (NP-EMC-SMPS-001 §4.2).
+        hardware/bench/ads1299/analyse.py
+        hardware/bench/ads1299/frames.py
+        hardware/bench/ads1299/main.py
+        hardware/bench/ads1299/reader.py
+        hardware/bench/ads1299/record.py
+        hardware/bench/ads1299/test_reader.py
         # scripts/ carries create_np_db_005.py and create_tool_shell_001.py.
         # The matcher supports `prefix/**` and exact paths only — no `*.py`
         # glob — so the directory is listed and the job compiles what it finds.
@@ -232,7 +262,6 @@ jobs:
       # against is the DELETION of a caller in a view file. A guard that cannot
       # see the edit that breaks it is not a guard.
       NP_SCOPE_CONSENT: |
-        app/ios/**
         app/android/**
         common/core/**
         app/NeurOneUI/**
@@ -252,13 +281,15 @@ jobs:
         .github/toolchain.json
         .github/actions/setup-toolchain/**
       # The T2 cap map gate reads BOTH sides of the correspondence it checks —
-      # NP-HW-TCAP-001 §3 under docs/, and three firmware tables — so both
-      # directories are in scope. Listing only firmware/** would be the exact
-      # defect OI-SWCI-08 names: the edit most likely to break this gate is a
-      # revision to the document, and a guard that cannot see the edit that
-      # breaks it is not a guard.
+      # NP-HW-TCAP-001 §3, and three firmware tables — so both are in scope.
+      # Leaving the document out would be the exact defect OI-SWCI-08 names:
+      # the edit most likely to break this gate is a revision to the document,
+      # and a guard that cannot see the edit that breaks it is not a guard.
+      # The document, not docs/**: the gate opens that one file under docs/
+      # (DOC in the script), so any other documentation PR (a runbook, a status
+      # log) no longer runs it.
       NP_SCOPE_TCAPMAP: |
-        docs/**
+        docs/np_hw_tcap_001.md
         firmware/**
         scripts/check-tcap-map.ts
         .github/workflows/tooling-ci.yml
@@ -270,9 +301,13 @@ jobs:
       NP_SCOPE_WIREFMT: |
         docs/np_fw_hub_001.md
         firmware/hub_control/include/**
-        app/web/src/lib/**
+        # Section F diffs the compiler's HRV protocol values against the library's np_hrv_protocol_t.
+        firmware/hrv_biofeedback/include/np_hrv_types.h
+        # Section E holds the compiler's cervical ramps to the cervical library's (REQ-NPPS-61).
+        firmware/cervical_vns/include/np_cvns_config.h
         common/lib/**
         # The compiler is the Rust core, built to WebAssembly and run by the gate.
+        common/npps-boot/**
         common/npps-core/**
         common/npps-ffi/**
         common/npps/**
@@ -298,12 +333,14 @@ jobs:
       # The locale-string gate (CLAUDE.md §17). Three different edits break it,
       # so all three trees are listed: a literal added to a covered app file,
       # a key added to or removed from locales/, and a locale reference
-      # appearing under firmware/ (which the gate forbids outright).
+      # appearing under firmware/ (which the gate forbids outright). tutorial/
+      # is its fourth tree: its JavaScript and its own tutorial/locales/ (rule 6).
       NP_SCOPE_LOCALESTRINGS: |
         app/**
         common/**
         locales/**
         firmware/**
+        tutorial/**
         scripts/check-locale-strings.ts
         scripts/sync-locales.ts
         .github/workflows/tooling-ci.yml
@@ -336,7 +373,6 @@ jobs:
       # exactly, not docs/**, because it is the only one the gate opens.
       NP_SCOPE_CONSUMABLES: |
         docs/reference/commercial-model.md
-        app/ios/**
         app/android/**
         common/core/**
         firmware/**
@@ -346,9 +382,9 @@ jobs:
         .github/actions/setup-toolchain/**
       # The littlefs caller-rules gate (NP-SOUP-LFS-001 Rev 4 §13: OI-LFS-03's
       # REQ-LFS-01 check and OI-LFS-06's one-handle check). The edit that breaks
-      # it is a littlefs call added anywhere in firmware/, a Config file added
-      # or re-policied in np_cfg_store.c, or a journal read appearing in a
-      # limit consumer — any firmware tree, so firmware/** rather than
+      # it is a littlefs call added anywhere in firmware/, or a Config file
+      # added or re-policied in np_cfg_store.c (a tail-additive file is refused
+      # since OI-NVRAM-21) — any firmware tree, so firmware/** rather than
       # hub_control/**. It opens no document.
       NP_SCOPE_LFSCALLERS: |
         firmware/**
@@ -379,6 +415,58 @@ jobs:
         firmware/**
         ci/shdr/shdr_fleet_schema.sql
         scripts/check-map2-shdr-boundary.ts
+        .github/workflows/tooling-ci.yml
+        .github/toolchain.json
+        .github/actions/setup-toolchain/**
+      # The finite-volatile gate (NP-SIM-FW-001 OI-SIMFW-31) reads one header, the one that defines
+      # np_float_is_finite, and checks its source text. A call site that stops using the function is outside
+      # it, and so is what a compiler makes of the function: no compiler on the runner folds the plain bit test,
+      # which is why the source is checked instead (the gate's header gives the versions).
+      NP_SCOPE_FINITEVOLATILE: |
+        firmware/common/include/np_float_class.h
+        scripts/check-finite-volatile.ts
+        .github/workflows/tooling-ci.yml
+        .github/toolchain.json
+        .github/actions/setup-toolchain/**
+      # The STM32N657 errata gate (NP-SW-CI-001 §4.22, OI-FWHUB-72) reads every main-processor source and
+      # imports the comment stripper of check-finite-volatile.ts. The directories are listed one by one: host
+      # tests, the simulator, the safety MCU and vendored code are not scanned. The gate fails on a source
+      # directory missing from its own copy of this list.
+      NP_SCOPE_N657ERRATA: |
+        firmware/application/include/**
+        firmware/application/src/**
+        firmware/bootloader/include/**
+        firmware/bootloader/src/**
+        firmware/cervical_vns/include/**
+        firmware/cervical_vns/src/**
+        firmware/common/include/**
+        firmware/crypto/include/**
+        firmware/crypto/src/**
+        firmware/edf/include/**
+        firmware/edf/src/**
+        firmware/factory_reset/include/**
+        firmware/factory_reset/src/**
+        firmware/hrv_biofeedback/include/**
+        firmware/hrv_biofeedback/src/**
+        firmware/hub_control/include/**
+        firmware/hub_control/modules/**
+        firmware/hub_control/src/**
+        firmware/ota/include/**
+        firmware/ota/src/**
+        firmware/pbm/include/**
+        firmware/pbm/src/**
+        firmware/platform/include/**
+        firmware/platform/src/**
+        firmware/shdr/include/**
+        firmware/shdr/src/**
+        firmware/sloreta_hdtdcs/include/**
+        firmware/sloreta_hdtdcs/src/**
+        firmware/uhdr_key/include/**
+        firmware/uhdr_key/src/**
+        firmware/zone_announce/include/**
+        firmware/zone_announce/src/**
+        scripts/check-n657-errata.ts
+        scripts/check-finite-volatile.ts
         .github/workflows/tooling-ci.yml
         .github/toolchain.json
         .github/actions/setup-toolchain/**
@@ -416,6 +504,16 @@ jobs:
         .github/workflows/tooling-ci.yml
         .github/toolchain.json
         .github/actions/setup-toolchain/**
+      # The analytics track-caller gate (REQ-SW03-63, OI-PRIV-05 (c) and (e)). The edit that breaks it is a call to `track`
+      # added in any app or in the shared code, or a §7 term or property name changed in common/npps/analytics-properties.json,
+      # so app/** and common/**. It opens no document.
+      NP_SCOPE_ANALYTICSTRACK: |
+        app/**
+        common/**
+        scripts/check-analytics-track-callers.ts
+        .github/workflows/tooling-ci.yml
+        .github/toolchain.json
+        .github/actions/setup-toolchain/**
       # The toolchain-pin gate. It reads every workflow, the setup-toolchain action and the pins file, so the edit that
       # breaks it is any of those: a workflow that hardcodes a macOS image or a version, or a floating pin.
       NP_SCOPE_TOOLCHAINPINS: |
@@ -423,15 +521,24 @@ jobs:
         .github/actions/**
         .github/toolchain.json
         scripts/check-toolchain-pins.ts
-      # The release-pin gate (privacy review Finding 9). It reads the two SHDR uploaders that hold the SPKI pin
-      # lists, and the two build files that call it with --release: the edit that breaks it is a pin list, the gate
+      # The release-pin gate (privacy review Finding 9). It reads the SHDR uploader that holds the SPKI pin
+      # lists, and the build file that call it with --release: the edit that breaks it is a pin list, the gate
       # or the build wiring.
       NP_SCOPE_RELEASEPINS: |
-        app/ios/NeurOne/Data/SHDRUploader.swift
         common/core/src/commonMain/kotlin/life/neurone/core/analytics/FleetConfig.kt
-        app/ios/project.yml
         app/android/app/build.gradle.kts
         scripts/check-release-pins.ts
+        .github/workflows/tooling-ci.yml
+        .github/toolchain.json
+        .github/actions/setup-toolchain/**
+      # The user documents every package ships (NP-SW-CI-001 §6.22.10). The Android, iOS and desktop builds copy them unchanged
+      # and no longer start on a change to one; each of their lists names them as `# copied:`, checked by this job.
+      NP_SCOPE_USERDOCS: |
+        docs/external-facing/**
+        docs/np_npps_ref_001.md
+        docs/np_ifu_001.md
+        docs/np_priv_notice_001.md
+        scripts/stage-user-docs.ts
         .github/workflows/tooling-ci.yml
         .github/toolchain.json
         .github/actions/setup-toolchain/**
@@ -508,11 +615,15 @@ jobs:
           printf '%s\n' "$NP_SCOPE_LFSCALLERS" > scope.lfscallers.paths
           printf '%s\n' "$NP_SCOPE_BENCHBOUNDARY" > scope.benchboundary.paths
           printf '%s\n' "$NP_SCOPE_MAP2SHDR" > scope.map2shdr.paths
+          printf '%s\n' "$NP_SCOPE_FINITEVOLATILE" > scope.finitevolatile.paths
+          printf '%s\n' "$NP_SCOPE_N657ERRATA" > scope.n657errata.paths
           printf '%s\n' "$NP_SCOPE_PBMMODEL" > scope.pbmmodel.paths
           printf '%s\n' "$NP_SCOPE_SHAREDPLACE" > scope.sharedplace.paths
           printf '%s\n' "$NP_SCOPE_MIGRATIONKEYS" > scope.migrationkeys.paths
+          printf '%s\n' "$NP_SCOPE_ANALYTICSTRACK" > scope.analyticstrack.paths
           printf '%s\n' "$NP_SCOPE_TOOLCHAINPINS" > scope.toolchainpins.paths
           printf '%s\n' "$NP_SCOPE_RELEASEPINS" > scope.releasepins.paths
+          printf '%s\n' "$NP_SCOPE_USERDOCS" > scope.userdocs.paths
           printf '%s\n' "$NP_SCOPE_UNJUSTIFIED" > scope.unjustified.paths
           printf '%s\n' "$NP_SCOPE_REQTRACE" > scope.reqtrace.paths
 
@@ -522,7 +633,7 @@ jobs:
       - name: Every relevance pattern still resolves in the tree
         run: |
           set -euo pipefail
-          for f in scope.scripts.paths scope.gatecov.paths scope.ciscope.paths scope.docnaming.paths scope.simulator.paths scope.python.paths scope.consent.paths scope.redaction.paths scope.seamdecls.paths scope.localestrings.paths scope.tcapmap.paths scope.wirefmt.paths scope.bringup.paths scope.consumables.paths scope.lfscallers.paths scope.benchboundary.paths scope.map2shdr.paths scope.pbmmodel.paths scope.sharedplace.paths scope.migrationkeys.paths scope.releasepins.paths scope.unjustified.paths scope.reqtrace.paths scope.toolchainpins.paths; do
+          for f in scope.scripts.paths scope.gatecov.paths scope.ciscope.paths scope.docnaming.paths scope.simulator.paths scope.python.paths scope.consent.paths scope.redaction.paths scope.seamdecls.paths scope.localestrings.paths scope.tcapmap.paths scope.wirefmt.paths scope.bringup.paths scope.consumables.paths scope.lfscallers.paths scope.benchboundary.paths scope.map2shdr.paths scope.finitevolatile.paths scope.n657errata.paths scope.pbmmodel.paths scope.sharedplace.paths scope.migrationkeys.paths scope.analyticstrack.paths scope.releasepins.paths scope.unjustified.paths scope.reqtrace.paths scope.toolchainpins.paths scope.userdocs.paths; do
             echo "--- $f"
             scripts/ci-changed-scope.sh --check-tree "$f"
           done
@@ -574,22 +685,24 @@ jobs:
           assert scope.docnaming.paths true  scripts/check-doc-filenames.ts
           assert scope.docnaming.paths true  scripts/check-dhf-index.ts
           assert scope.docnaming.paths true  scripts/check-md-tables.ts
+          assert scope.docnaming.paths true  scripts/check-rev-callouts.ts
           assert scope.docnaming.paths true  scripts/check-wavelength-register.ts
           assert scope.docnaming.paths true  common/npps/wavelength-rules-register.json
-          assert scope.docnaming.paths false app/web/src/main.ts
+          assert scope.docnaming.paths false vitest.config.mts
           assert scope.simulator.paths true  simulator/server/index.js
           assert scope.simulator.paths true  simulator/js/ui.js
-          assert scope.simulator.paths false app/web/src/main.ts
+          assert scope.simulator.paths false vitest.config.mts
           assert scope.python.paths    true  editscripts/fix_risk_table.py
           assert scope.python.paths    true  generate_privacy_report.py
-          assert scope.python.paths    false app/web/src/main.ts
-          assert scope.consent.paths   true  app/ios/NeurOne/Consent/ConsentStore.swift
-          assert scope.consent.paths   true  app/ios/NeurOne/Views/ConsentDashboardView.swift
+          assert scope.python.paths    true  hardware/bench/ads1299/reader.py
+          assert scope.python.paths    false hardware/bench/ads1299/README.md
+          assert scope.python.paths    false vitest.config.mts
+          assert scope.consent.paths   true  common/core/src/commonMain/kotlin/life/neurone/core/consent/ConsentStore.kt
           assert scope.consent.paths   true  app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/ConsentDashboardScreen.kt
           assert scope.consent.paths   false simulator/js/ui.js
           assert scope.redaction.paths true  firmware/safety_mcu/src/np_fault_latch.c
           assert scope.redaction.paths true  firmware/hub_control/include/np_hub_config.h
-          assert scope.redaction.paths false app/web/src/main.ts
+          assert scope.redaction.paths false vitest.config.mts
           # The T2 cap map gate. Both halves of its population are asserted
           # because the gate compares them to each other: a list that saw only
           # one side would let the other drift silently, which is the failure
@@ -597,12 +710,15 @@ jobs:
           assert scope.tcapmap.paths   true  docs/np_hw_tcap_001.md
           assert scope.tcapmap.paths   true  firmware/sloreta_hdtdcs/src/np_hd_montage.c
           assert scope.tcapmap.paths   true  firmware/hub_control/include/np_hub_types.h
-          assert scope.tcapmap.paths   false app/web/src/main.ts
+          assert scope.tcapmap.paths   false vitest.config.mts
+          # Only its own document under docs/: a different document does not run it.
+          assert scope.tcapmap.paths   false docs/human-input/oi-pres-07-ios-device-run.md
+          assert scope.tcapmap.paths   false docs/np_hw_tacsdrv_001.md
           # The wire-format gate: one case per corner, and the compiler's
           # runtime import, because the gate executes it.
           assert scope.wirefmt.paths   true  docs/np_fw_hub_001.md
           assert scope.wirefmt.paths   true  firmware/hub_control/include/np_hub_types.h
-          assert scope.wirefmt.paths   true  app/web/src/lib/hubCompiler.ts
+          assert scope.wirefmt.paths   true  common/lib/hubCompiler.ts
           assert scope.wirefmt.paths   true  common/lib/socketMap.generated.ts
           assert scope.wirefmt.paths   false firmware/safety_mcu/src/np_safety_main.c
 
@@ -619,16 +735,15 @@ jobs:
           assert scope.seamdecls.paths true  firmware/application/src/np_app_main.c
           assert scope.seamdecls.paths true  firmware/platform/include/np_sw02_platform_hal.h
           assert scope.seamdecls.paths true  firmware/safety_mcu/include/np_safety_hal.h
-          assert scope.seamdecls.paths false app/web/src/main.ts
+          assert scope.seamdecls.paths false vitest.config.mts
           # The consumable-trigger gate. The document and both enums are the two
           # sides it compares; a firmware file is the edit that flips a declared
           # absence; any other document is outside what it opens.
           assert scope.consumables.paths true  docs/reference/commercial-model.md
-          assert scope.consumables.paths true  app/ios/NeurOne/Models/ConsumableInventory.swift
           assert scope.consumables.paths true  common/core/src/commonMain/kotlin/life/neurone/core/consumable/ConsumableModels.kt
           assert scope.consumables.paths true  firmware/hub_control/src/np_session_log.c
           assert scope.consumables.paths false docs/reference/modality-stack.md
-          assert scope.consumables.paths false app/web/src/main.ts
+          assert scope.consumables.paths false vitest.config.mts
           # The littlefs caller-rules gate. The store is the file it parses; a
           # limit consumer in another tree is where R6 bites; a document is
           # outside what it opens.
@@ -636,7 +751,7 @@ jobs:
           assert scope.lfscallers.paths true  firmware/pbm/src/np_pbm_drive.c
           assert scope.lfscallers.paths true  scripts/check-lfs-caller-rules.ts
           assert scope.lfscallers.paths false docs/np_soup_lfs_001.md
-          assert scope.lfscallers.paths false app/web/src/main.ts
+          assert scope.lfscallers.paths false vitest.config.mts
           # The bench-boundary gate. A safety-MCU source is where a bypass would
           # land; the G071 toolchain file is where a build flag would; the hub
           # config declares two session_status bits; a document is outside it.
@@ -646,19 +761,39 @@ jobs:
           assert scope.benchboundary.paths true  firmware/hub_control/include/np_hub_config.h
           assert scope.benchboundary.paths true  scripts/check-bench-boundary.ts
           assert scope.benchboundary.paths false docs/np_fw_bench_001.md
-          assert scope.benchboundary.paths false app/web/src/main.ts
+          assert scope.benchboundary.paths false vitest.config.mts
 
           # The Map 2 / SHDR boundary gate. An app source is where a Map 2
           # reader would land, a firmware SHDR source is where an upload field
           # is first named, and the schema is the upload's field list; a
           # document is outside it.
-          assert scope.map2shdr.paths true  app/ios/NeurOne/Data/SHDRUploader.swift
-          assert scope.map2shdr.paths true  app/web/src/main.ts
+          assert scope.map2shdr.paths true  common/core/src/commonMain/kotlin/life/neurone/core/analytics/FleetUploader.kt
+          assert scope.map2shdr.paths true  app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/SessionScreen.kt
           assert scope.map2shdr.paths true  firmware/shdr/src/np_accel_shdr.c
           assert scope.map2shdr.paths true  ci/shdr/shdr_fleet_schema.sql
           assert scope.map2shdr.paths true  scripts/check-map2-shdr-boundary.ts
           assert scope.map2shdr.paths false docs/np_fw_nvram_001.md
           assert scope.map2shdr.paths false ci/test_shdr_schema.py
+
+          # The finite-volatile gate. The header that defines np_float_is_finite is in; its callers, the
+          # header's neighbours and the documents that describe it are not.
+          assert scope.finitevolatile.paths true  firmware/common/include/np_float_class.h
+          assert scope.finitevolatile.paths true  scripts/check-finite-volatile.ts
+          assert scope.finitevolatile.paths false firmware/hub_control/src/np_stim_xcheck.c
+          assert scope.finitevolatile.paths false firmware/common/include/np_shared_constants.h
+          assert scope.finitevolatile.paths false docs/np_fw_hub_001.md
+
+          # The STM32N657 errata gate: any main-processor source is in, and the comment stripper it imports.
+          # Host tests, the safety MCU and vendored code are not.
+          assert scope.n657errata.paths true  firmware/platform/include/np_clock_n657.h
+          assert scope.n657errata.paths true  firmware/hub_control/modules/np_mod_eeg.c
+          assert scope.n657errata.paths true  firmware/bootloader/src/np_main.c
+          assert scope.n657errata.paths true  scripts/check-n657-errata.ts
+          assert scope.n657errata.paths true  scripts/check-finite-volatile.ts
+          assert scope.n657errata.paths false firmware/application/tests/np_clock_n657_tests.c
+          assert scope.n657errata.paths false firmware/safety_mcu/src/np_safety_main.c
+          assert scope.n657errata.paths false firmware/vendor/stm32n6/Include/stm32n657xx.h
+          assert scope.n657errata.paths false docs/np_sw_ci_001.md
 
           # The PBM model gate. The source, the emitted header and any script
           # are in; the rest of the hub's headers and the documents are not.
@@ -668,20 +803,30 @@ jobs:
           assert scope.pbmmodel.paths false firmware/hub_control/include/np_hub_config.h
           assert scope.pbmmodel.paths false hardware/np_socket_map_v1.json
           assert scope.pbmmodel.paths false docs/np_pwrsrc_001.md
-          assert scope.sharedplace.paths true  app/ios/NeurOne/Session/HubDescriptorCompiler.swift
+          assert scope.sharedplace.paths true  common/core/src/commonMain/kotlin/life/neurone/core/session/HubDescriptorCompiler.kt
           assert scope.sharedplace.paths true  common/testdata/hub-descriptor-golden.json
           assert scope.sharedplace.paths true  common/lib/nppsParser.ts
           assert scope.sharedplace.paths true  simulator/src/npps-runtime.ts
           assert scope.sharedplace.paths false docs/np_art_001.md
 
           # The migration key gate. A key can be added in any app, so every app's tree reaches it; the list is the other half.
-          assert scope.migrationkeys.paths true  app/ios/NeurOne/Data/UHDRBackupScheduler.swift
+          assert scope.migrationkeys.paths true  common/core/src/commonMain/kotlin/life/neurone/core/migration/MigrationFlow.kt
           assert scope.migrationkeys.paths true  common/core/src/commonMain/kotlin/life/neurone/core/consent/ConsentStore.kt
-          assert scope.migrationkeys.paths true  app/windows/NeurOne/Protocol/NppsCore.cs
+          assert scope.migrationkeys.paths true  common/core/src/commonMain/kotlin/life/neurone/core/migration/MigrationItems.kt
           assert scope.migrationkeys.paths true  common/npps/migration-keys.json
           assert scope.migrationkeys.paths true  common/npps-core/src/migration_flow.rs
           assert scope.migrationkeys.paths false docs/np_art_001.md
           assert scope.migrationkeys.paths false firmware/hub_control/src/np_session_log.c
+
+          # The analytics track-caller gate. A caller can be added in any app or in the shared core, and the policy file holds
+          # the §7 terms; the telemetry policy itself and firmware are outside what it opens.
+          assert scope.analyticstrack.paths true  common/core/src/commonMain/kotlin/life/neurone/core/analytics/ResearchAnalyticsGate.kt
+          assert scope.analyticstrack.paths true  app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/AppServices.kt
+          assert scope.analyticstrack.paths true  app/NeurOneUI/iosApp/NeurOneUI/NeurOneUIApp.swift
+          assert scope.analyticstrack.paths true  common/npps/analytics-properties.json
+          assert scope.analyticstrack.paths true  scripts/check-analytics-track-callers.ts
+          assert scope.analyticstrack.paths false docs/np_app_telemetry_001.md
+          assert scope.analyticstrack.paths false firmware/hub_control/src/np_session_log.c
 
           # The toolchain-pin gate. Any workflow, the action and the pins file are in; a document is not.
           assert scope.toolchainpins.paths true  .github/workflows/android-ci.yml
@@ -692,12 +837,18 @@ jobs:
           assert scope.toolchainpins.paths false firmware/hub_control/src/np_session_log.c
 
           # The release-pin gate. The two uploaders that hold the pins and the two build files that call it are in.
-          assert scope.releasepins.paths true  app/ios/NeurOne/Data/SHDRUploader.swift
           assert scope.releasepins.paths true  common/core/src/commonMain/kotlin/life/neurone/core/analytics/FleetConfig.kt
-          assert scope.releasepins.paths true  app/ios/project.yml
           assert scope.releasepins.paths true  app/android/app/build.gradle.kts
-          assert scope.releasepins.paths false app/ios/NeurOne/Data/SessionStore.swift
+          assert scope.releasepins.paths false common/core/src/commonMain/kotlin/life/neurone/core/session/SessionHistoryStore.kt
           assert scope.releasepins.paths false docs/np_art_001.md
+
+          # The user documents: the README, a linked controlled document and the staging script are in; a controlled
+          # document the README does not link is not, and neither is app code.
+          assert scope.userdocs.paths true  docs/external-facing/README.md
+          assert scope.userdocs.paths true  docs/np_npps_ref_001.md
+          assert scope.userdocs.paths true  scripts/stage-user-docs.ts
+          assert scope.userdocs.paths false docs/np_art_001.md
+          assert scope.userdocs.paths false app/android/app/build.gradle.kts
 
           # The unjustified-choices register gate. The register, a firmware
           # header that carries a marker, the hardware JSON, an app source and
@@ -707,7 +858,7 @@ jobs:
           assert scope.unjustified.paths true  firmware/hub_control/include/np_hub_config.h
           assert scope.unjustified.paths true  hardware/np_pbm_model.json
           assert scope.unjustified.paths true  scripts/check-unjustified-register.ts
-          assert scope.unjustified.paths true  app/ios/NeurOne/Models/ConsumableInventory.swift
+          assert scope.unjustified.paths true  common/core/src/commonMain/kotlin/life/neurone/core/consumable/ConsumableModels.kt
           assert scope.unjustified.paths false locales/en.json
 
           # The traceability gate: a requirements document, a test file, the
@@ -724,7 +875,7 @@ jobs:
         id: diff
         env:
           NP_EVENT: ${{ github.event_name }}
-          NP_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          NP_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.event.before }}
           NP_HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           NP_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           NP_REF: ${{ github.ref }}
@@ -756,9 +907,14 @@ jobs:
           base=$(scripts/ci-changed-scope.sh --resolve-base tooling-ci.yml "$merge_base" \
                    "$NP_EVENT" "$NP_HEAD" "$NP_HEAD_BRANCH" "$NP_DEFAULT_BRANCH" "$NP_HEAD_REPO" "$NP_REPO")
           git diff --name-only "${base}" "${NP_HEAD}" > changed.txt
+          # What the branch itself changes (§6.22): files only `main` brought in since the
+          # last green head are not the branch's, and do not make it relevant alone.
+          scripts/ci-changed-scope.sh --branch-files "$NP_EVENT" "$merge_base" "$base" "$NP_HEAD" > branch.txt
           echo "unknown_base=false" >> "$GITHUB_OUTPUT"
           echo "--- changed files (base ${base}) ---"
           cat changed.txt
+          echo "--- files the branch itself changes (merge base ${merge_base}) ---"
+          cat branch.txt
 
       - name: Relevance
         id: scope
@@ -768,7 +924,7 @@ jobs:
             if [ "${{ steps.diff.outputs.unknown_base }}" = "true" ]; then
               relevant=true
             else
-              relevant=$(scripts/ci-changed-scope.sh --relevant "$2" changed.txt)
+              relevant=$(scripts/ci-changed-scope.sh --relevant "$2" changed.txt branch.txt)
             fi
             echo "$1=${relevant}" | tee -a "$GITHUB_OUTPUT"
           }
@@ -789,11 +945,15 @@ jobs:
           emit lfscallers scope.lfscallers.paths
           emit benchboundary scope.benchboundary.paths
           emit map2shdr  scope.map2shdr.paths
+          emit finitevolatile scope.finitevolatile.paths
+          emit n657errata scope.n657errata.paths
           emit pbmmodel  scope.pbmmodel.paths
           emit sharedplace scope.sharedplace.paths
           emit migrationkeys scope.migrationkeys.paths
+          emit analyticstrack scope.analyticstrack.paths
           emit toolchainpins scope.toolchainpins.paths
           emit releasepins scope.releasepins.paths
+          emit userdocs  scope.userdocs.paths
           emit unjustified scope.unjustified.paths
           emit reqtrace  scope.reqtrace.paths
 
@@ -805,6 +965,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -831,6 +994,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -840,9 +1006,9 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      # tsconfig.scripts.json exists because app/web/tsconfig.json structurally
-      # cannot cover this: web-ci runs tsc from app/web and that config is
-      # `"include": ["src"]`.
+      # tsconfig.scripts.json exists because common/tsconfig.json structurally
+      # cannot cover this: web-ci runs tsc with it and its `"include"` is common/ and the
+      # simulator runtime only.
       - name: TypeScript type-check (scripts/)
         run: bun x tsc -p tsconfig.scripts.json
 
@@ -860,6 +1026,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -902,6 +1071,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -926,6 +1098,15 @@ jobs:
       - name: Relevance lists cover the build graph and every gate's population
         run: bun scripts/check-ci-scope.ts
 
+      # NP-SW-CI-001 §6.22.9 (OI-SWCI-56). The comparison of each list with the files its jobs read runs
+      # on build-all.yml's weekly traced dispatch; what a pull request can break is the wiring that makes
+      # that comparison possible, so the wiring is checked here, offline, after the falsification.
+      - name: Relevance-read check self-test (prove each finding and wiring rule can fail)
+        run: bun scripts/check-relevance-reads.ts --self-test
+
+      - name: Every workflow with a relevance list is traced on dispatch, or exempt with a reason
+        run: bun scripts/check-relevance-reads.ts
+
       # OI-SWCI-54 (NP-SW-CI-001 §6.17). The protection on main is a GitHub setting, so no
       # pull request shows an edit to it. ci/main-ruleset.json and ci/required-checks.txt
       # state what it is expected to be; this step proves that expected state is itself a
@@ -939,18 +1120,41 @@ jobs:
       - name: The expected protection of main is a protection
         run: bun scripts/check-main-ruleset.ts
 
+      # OI-SWCI-54 Q1 option B (NP-SW-CI-001 §6.21). The detection for what the revision App may push to
+      # main is build-all.yml's, weekly; its decisions are proven here, on the pull request that changes them.
+      - name: Main-pushes audit self-test (prove each way a direct push can be wrong is caught)
+        run: bun scripts/check-main-pushes.ts --self-test
+
+      - name: The App's bypass has its audit (build-all.yml still runs it, on a schedule)
+        run: bun scripts/check-main-pushes.ts
+
+      # NP-SW-CI-001 §6.20. main-health.yml runs scripts/main-health.ts from the default branch only (it posts a required
+      # status, so a pull request must not be able to change what decides its own), which means a change to the script
+      # is first exercised after it merges. Its decisions are proven here, on the pull request that changes them.
+      - name: Main-health decisions (red, transitions, the merge hold, the alert email)
+        run: bun scripts/main-health.ts --self-test
+
   doc-naming:
     name: document filenames match their serials (NP-CONV-001 §4.0)
     runs-on: ubuntu-latest
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.docnaming != 'false' }}
+    # `pull-requests: read` lets the --open-prs runs of check-open-item-ids, check-id-collisions and
+    # check-wavelength-register list the open pull requests and read what they add. Job-level `permissions:` replaces the workflow's, so contents is restated.
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           # Two commits: on a pull_request run HEAD is the merge of the PR into its base, and the revision-scheme guard
-          # below compares HEAD with HEAD^1 (the base tip), which is exactly the PR's own change.
+          # below compares HEAD with HEAD^1 (the base tip), which is exactly the PR's own change. A merge_group run with
+          # the queue's MERGE method has the same shape (NP-SW-CI-001 §6.19).
           fetch-depth: 2
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -996,11 +1200,28 @@ jobs:
       - name: Every Markdown table row in docs/ has its header's cell count
         run: bun scripts/check-md-tables.ts
 
+      # A revision callout's number is how a reader finds its history row. NP-NPPS-REF-001 carried two callouts numbered
+      # Rev 38 with different dates, which the assigner produced by resolving two other PRs' tokens at once (fixed in
+      # #1109), and no gate read callouts. One revision has one date, so a number with two dates names two revisions
+      # (rule A). A callout above the document's revision is a number guessed on a branch instead of a `{SERIAL to}`
+      # token (rule B; check-revision-fragments.ts rule O catches every hand-written number a PR adds). A document listed
+      # in docs/revisions/policy.json notePerRevision has a note for every revision from 2 (rule C; rule P of
+      # check-revision-fragments.ts makes each PR add its own): NP-NPPS-REF-001 took Rev 65, 67 and 68 without one
+      # within a day of the #1266 backfill. Same population (docs/**), so the same job.
+      - name: Guard self-test (prove the callout-number rules can fail)
+        run: bun scripts/check-rev-callouts.ts --self-test
+
+      - name: Each callout names a revision its document has, each number one revision, and listed documents note every revision
+        run: bun scripts/check-rev-callouts.ts
+
       # Revision numbers are assigned when a change merges, not by its author
       # (docs/revisions/README.md; the decision: docs/human-input/np-qms-dc-001-revision-assignment.md).
       # In mode `hand`, the mode the repository ships in, the guard reads fragments only. In mode `assign-at-merge` it holds
-      # a PR to the scheme. Only for pull requests: on `main` the assign-revisions workflow's own commits change exactly
-      # what the guard forbids a PR to change.
+      # a PR to the scheme. Only for pull requests and the merge queue: on `main` the assign-revisions workflow's own
+      # commits change exactly what the guard forbids a PR to change. In the queue (NP-SW-CI-001 §6.19) HEAD is the
+      # merge-group commit, HEAD^1 the main it lands on plus the pull requests queued ahead, so rule N dry-runs their
+      # fragments before this one's: the re-check a branch that must be up to date used to give. That needs the queue's
+      # merge method to be MERGE; with squash or rebase there is no HEAD^2 and the guard reads fragments only.
       - name: Guard self-test (prove the revision-scheme rules can fail)
         run: bun scripts/check-revision-fragments.ts --self-test
 
@@ -1008,8 +1229,48 @@ jobs:
         run: bun scripts/assign-revisions.ts --self-test
 
       - name: A pull request follows the revision scheme in force
-        if: ${{ github.event_name == 'pull_request' }}
+        if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
         run: bun scripts/check-revision-fragments.ts
+
+      # An open item is cited by its ID, so two items with one ID make every citation ambiguous. #1340 and #1342 each
+      # raised a different OI-SVC-10 as an `## OPEN` insertion and both merged, and the workflow's second application of
+      # #1338's fragment (5595c4fd) left OI-SVC-01 to OI-SVC-09 on the page twice; nothing read the page. The page is read
+      # with every pending fragment's hunks applied, so the PR that adds the second ID fails, and it runs on `main` too:
+      # with `strict` off (NP-SW-CI-001 §6.20) the two can both merge, and then every run is red until one is renumbered.
+      - name: Guard self-test (prove the duplicate open-item ID rule can fail)
+        run: bun scripts/check-open-item-ids.ts --self-test
+
+      - name: No two open items carry one ID, with every pending fragment applied
+        if: ${{ github.event_name != 'pull_request' }}
+        run: bun scripts/check-open-item-ids.ts
+
+      # The page cannot see a pull request that has not merged, and every duplicate so far was two in flight: #1477 and
+      # #1478 each raised OI-FWHUB-53 and merged 51 s apart (2026-12-15), and when that was mended the next number free on
+      # main was already taken by open #1481. On a pull request the same step also reads the fragments every other open
+      # pull request adds, and fails when one raises an ID this one raises. It fails (exit 2) if GitHub cannot be read.
+      - name: No two open items carry one ID, with every pending fragment applied and every open pull request read
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/check-open-item-ids.ts --open-prs
+
+      # Requirement and register IDs (REQ-*, SWR-*, DI-*, RISK-*, FAI-*, …) are numbered in sequence too, and nothing on main
+      # sees two definitions of one: req-trace files the second as a verification note of the first, so two pull requests
+      # that each take REQ-X-NN both merge green. On a pull request this reads every other open pull request's diff and
+      # fails when one defines anew an ID this one defines anew (a requirement, risk, FAI item or HFE-R ID across documents,
+      # any other ID within its document). It fails (exit 2) if GitHub cannot be read. On a push it only counts the definitions.
+      - name: Guard self-test (prove the new-ID collision rule can fail)
+        run: bun scripts/check-id-collisions.ts --self-test
+
+      - name: Requirement and register IDs are counted (a push reads no pull requests)
+        if: ${{ github.event_name != 'pull_request' }}
+        run: bun scripts/check-id-collisions.ts
+
+      - name: No other open pull request defines a new requirement or register ID this one defines
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/check-id-collisions.ts --open-prs
 
       # A released set of wavelength rules is never edited, removed or reordered: a session record names the rules it ran
       # under by their windows, and a reader recognises a release by its hash in this register (NP-NPPS-REF-001 7a.1,
@@ -1019,8 +1280,17 @@ jobs:
         run: bun scripts/check-wavelength-register.ts --self-test
 
       - name: The wavelength-rules register only ever gains rows
-        if: ${{ github.event_name == 'pull_request' }}
+        if: ${{ github.event_name == 'merge_group' }}
         run: bun scripts/check-wavelength-register.ts
+
+      # On a pull request the same run also reads every other open pull request's register at its head and fails when
+      # one releases a version this one releases with a different set, or this one's set under another version (rule C):
+      # two pull requests that each append 1.1 otherwise both pass. It fails (exit 2) if GitHub cannot be read.
+      - name: The wavelength-rules register only ever gains rows, and no other open pull request takes its new version
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/check-wavelength-register.ts --open-prs
 
   section-refs:
     name: CLAUDE.md section citations resolve (repo-wide)
@@ -1029,7 +1299,7 @@ jobs:
     # and the reason is the rule the other two guards were just fixed against.
     #
     # check-section-refs.ts walks from the repository ROOT, skipping only build
-    # and vendor directories, and reads every `.md .c .h .ts .tsx .swift .js
+    # and vendor directories, and reads every `.md .c .h .ts .tsx .js
     # .npps .kt .cs .yml` it finds. Its declared population IS the tracked tree.
     # Any enumerated list is therefore narrower than what it scans, which is
     # precisely the defect fixed above in two other places — and it had already
@@ -1051,6 +1321,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # Two commits: on a pull_request run HEAD is the merge of the PR into its base, and the open-item reference
+          # guard below compares its baseline with HEAD^1's (the base tip), so the list can only shrink.
+          fetch-depth: 2
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       # No `bun install`: the checker walks the tree with node builtins.
       - name: Set up Bun
@@ -1075,6 +1352,45 @@ jobs:
       - name: Section refs resolve and use the canonical form
         run: bun scripts/check-section-refs.ts
 
+      # Markdown joins consecutive lines into one paragraph, so front-matter
+      # fields written one per line with no blank line between render run
+      # together on one line. 263 files did, and read correctly in the raw file
+      # (docs/FRONT_MATTER_TEMPLATES.md rules 6 and 7). Its population is every
+      # .md file in the tree, the same as this job's, so it rides this job.
+      - name: Guard self-test (prove the front-matter line rules can fail)
+        run: bun scripts/check-front-matter-lines.ts --self-test
+
+      - name: Every front-matter field starts on its own line, after a blank line
+        run: bun scripts/check-front-matter-lines.ts
+
+      # A term's first use in a document links to its definition, and every reference the References field lists is a
+      # link (NP-CONV-001 §4.5, the principal, 2026-12-13). The population is every document under docs/ and the one
+      # glossary they link, docs/GLOSSARY.md, so it rides this job with the other repo-wide document rules.
+      - name: Guard self-test (prove the term-link rules can fail)
+        run: bun scripts/check-term-links.ts --self-test
+
+      - name: A term's first use and every listed reference is a link
+        run: bun scripts/check-term-links.ts
+
+      # #1482 merged with an unresolved conflict block in docs/np_acc_priority_001.md, and every other gate passed:
+      # a duplicated table row is still a table row. Nothing read the marker lines until a person did (#1490).
+      # The population is every tracked file, so it rides this job with the other repo-wide rules.
+      - name: Guard self-test (prove the conflict-marker rule can fail)
+        run: bun scripts/check-conflict-markers.ts --self-test
+
+      - name: No tracked file holds a merge-conflict marker
+        run: bun scripts/check-conflict-markers.ts
+
+      # An open item is cited by its ID, and NP-CONV-001 §6 keeps every ID's row for good. Nothing checked that a cited
+      # ID had one: NP-HW-HEXTILE-001 Rev 6 (#279) dropped the rows of OI-HEXTILE-18 and -19 and both stayed cited for
+      # four months. Code, tests, locales and registers cite IDs as well as documents, so the population is the tree and
+      # the guard rides this job. The IDs undefined when it was added are in ci/open-item-refs-baseline.txt (OI-CONV-11).
+      - name: Guard self-test (prove the open-item reference rules can fail)
+        run: bun scripts/check-open-item-refs.ts --self-test
+
+      - name: Every cited open-item ID is defined somewhere, and the baseline only shrinks
+        run: bun scripts/check-open-item-refs.ts
+
   simulator-syntax:
     name: simulator/ parses (ESM + CJS)
     runs-on: ubuntu-latest
@@ -1083,6 +1399,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       # The checker's own assertions run before it is trusted, for the same
       # reason the matcher's do. This one is not theoretical: the obvious form of
@@ -1104,6 +1423,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Python
         uses: ./.github/actions/setup-toolchain
@@ -1124,7 +1446,13 @@ jobs:
           python -m compileall -q \
             editscripts \
             scripts \
+            hardware/bench/ads1299 \
             generate_privacy_report.py
+
+      # Standard library only, against a simulated chip. The board itself runs MicroPython, which is not
+      # installed here; README.md in that folder says how to run the board's half under it.
+      - name: ADS1299 bench reader tests
+        run: python hardware/bench/ads1299/test_reader.py
 
   consent-reachability:
     name: consent methods are reachable (CLAUDE.md Rev 37)
@@ -1134,6 +1462,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1154,12 +1485,20 @@ jobs:
 
   redaction-shape:
     name: reporting paths cannot leak a sensitive predicate (§5.1)
+    # ⚠ This string is a required-status-check CONTEXT (NP-SW-CI-001 §6.7.8).
+    # Renaming it, or adding a `strategy: matrix:` to this job (which renames
+    # the check to "name (value)"), un-gates the branch SILENTLY: the required
+    # context stops matching and nothing reports the mismatch. Change it only
+    # together with the ruleset.
     runs-on: ubuntu-latest
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.redaction != 'false' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1182,6 +1521,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1204,6 +1546,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1220,6 +1565,57 @@ jobs:
       - name: No file names Map 2 and SHDR together, and no SHDR name marks a sync
         run: bun scripts/check-map2-shdr-boundary.ts
 
+  finite-volatile:
+    name: np_float_is_finite reads the float's bits through a volatile (NP-SIM-FW-001 OI-SIMFW-31)
+    runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.finitevolatile != 'false' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-toolchain
+        with:
+          bun: 'true'
+
+      - name: Guard self-test (prove a dropped, unread or commented-out volatile fails, and the shipped shape does not)
+        run: bun scripts/check-finite-volatile.ts --self-test
+
+      # The hub, PBM and HRV code is built with -ffast-math, under which a compiler may fold a plain test of a
+      # float's exponent bits to `true`. LLVM 22 and later do; the runner's clang 18 and gcc 13 do not, so no
+      # build here can show the fold, and this step reads the source instead. It cannot see the compiled code.
+      - name: The finiteness test reads the float's bits through a volatile, and every return uses it
+        run: bun scripts/check-finite-volatile.ts
+
+  n657-errata:
+    name: no source sets a clock field ST's errata sheet forbids (NP-SW-CI-001 §4.22, OI-FWHUB-72)
+    runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.n657errata != 'false' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-toolchain
+        with:
+          bun: 'true'
+
+      - name: Guard self-test (prove each forbidden field fails, and a reviewed line passes only as written)
+        run: bun scripts/check-n657-errata.ts --self-test
+
+      # A boot ROM clock selector left off its default can stop the part from booting after a reset, and a
+      # backup-domain reset can take the core voltage away. Neither shows in a host test or a build.
+      - name: No main-processor source moves those fields
+        run: bun scripts/check-n657-errata.ts
+
   pbm-model:
     name: PBM power/thermal constants have one source, emitted to C (NP-PWRSRC-001 OI-PWRSRC-13)
     runs-on: ubuntu-latest
@@ -1228,6 +1624,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1247,9 +1646,20 @@ jobs:
     runs-on: ubuntu-latest
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.unjustified != 'false' }}
+    # `pull-requests: read` lets check-unjustified-register --open-prs list the open pull requests and read their
+    # changes to the register. Job-level `permissions:` replaces the workflow's, so contents is restated.
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # --open-prs compares the register with the pull request's base, HEAD^1 on the merge checkout.
+          fetch-depth: 2
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1264,7 +1674,18 @@ jobs:
       # A list of unjustified choices kept by reading goes stale exactly when a
       # new PROVISIONAL constant lands without a row. This makes that fail.
       - name: Every PROVISIONAL / PLACEHOLDER marker is named, and every cited ID and path exists
+        if: ${{ github.event_name != 'pull_request' }}
         run: bun scripts/check-unjustified-register.ts
+
+      # The register's own check cannot see a pull request that has not merged: on 2026-12-20 open #1495 and #1499
+      # both added UC-418, and whichever merges second leaves two rows with one ID. On a pull request the same step
+      # also reads every other open pull request's change to the register, and fails when one adds a UC ID this one
+      # adds (R6). It fails (exit 2) if GitHub cannot be read.
+      - name: Every PROVISIONAL / PLACEHOLDER marker is named, every cited ID and path exists, and no open pull request adds a UC ID this one adds
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/check-unjustified-register.ts --open-prs
 
   req-trace:
     name: every test names the requirement it verifies (scripts/req-trace.ts)
@@ -1274,6 +1695,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1312,6 +1736,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1340,6 +1767,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1375,6 +1805,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1404,6 +1837,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1460,6 +1896,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1490,6 +1929,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1516,6 +1958,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1524,13 +1969,13 @@ jobs:
 
       # No `bun install`: the checker reads source text with node builtins.
 
-      - name: Guard self-test (prove R1–R6 can fail and the vacuity paths refuse)
+      - name: Guard self-test (prove R1–R4 and R7 can fail and the vacuity paths refuse)
         run: bun scripts/check-lfs-caller-rules.ts --self-test
 
       # NP-SOUP-LFS-001 found that littlefs is Class B on SW-02 because of
       # caller policy, not because of littlefs (§6.2, §11). np_cfg_store makes
       # each rule a property of its API; this makes going around the API — a
-      # second opener, a rename, a journal read in a limit consumer — fail CI.
+      # second opener, a rename, a tail-additive Config file — fail CI.
       # REQ-LFS-01 (OI-LFS-03) and one-handle-per-file (OI-LFS-06).
       - name: littlefs caller rules and REQ-LFS-01
         run: bun scripts/check-lfs-caller-rules.ts
@@ -1543,6 +1988,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1559,6 +2007,33 @@ jobs:
       - name: Every stored key is in one list of common/npps/migration-keys.json
         run: bun scripts/check-migration-keys.ts
 
+  analytics-track-callers:
+    name: no analytics event before the sealed relay, and no §7 term at a call site (REQ-SW03-63)
+    runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.analyticstrack != 'false' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-toolchain
+        with:
+          bun: 'true'
+
+      # No `bun install`: the checker reads source text with node builtins.
+
+      - name: Gate self-test (prove a caller on each platform, a §7 term at a call site and a stale exemption can fail)
+        run: bun scripts/check-analytics-track-callers.ts --self-test
+
+      # The principal ruled on 2026-11-20 that no analytics event ships before the relay (OI-PRIV-05 (c)). That held only
+      # because nothing called `track`; this fails the first caller until OI-PRIV-05's two conditions are met.
+      - name: No call to the analytics track outside the tests, and none naming a §7 term
+        run: bun scripts/check-analytics-track-callers.ts
+
   release-pins:
     name: a release build cannot ship the placeholder fleet certificate pins (REQ-SHDR-04)
     runs-on: ubuntu-latest
@@ -1567,6 +2042,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1591,6 +2069,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
 
       - name: Set up Bun
         uses: ./.github/actions/setup-toolchain
@@ -1614,3 +2095,65 @@ jobs:
 
       - name: Every firmware constant is defined once and named in UPPER_SNAKE_CASE
         run: bun scripts/check-firmware-constants.ts
+
+  # NP-SW-CI-001 §6.22.10. The Android, iOS and desktop builds copy the user documents into their packages unchanged and no
+  # longer start on a change to one alone; this is the copy they would have made, checked in seconds on Linux. A change to
+  # the staging script or to a build file still starts them, and each checks the documents are inside what it built.
+  user-docs:
+    name: every user document stages into the packages (scripts/stage-user-docs.ts)
+    runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.userdocs != 'false' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-toolchain
+        with:
+          bun: 'true'
+
+      # No `bun install`: the script copies files with node builtins.
+
+      - name: Every document the README links exists and is readable
+        run: bun scripts/stage-user-docs.ts --check
+
+      - name: The documents stage as every package carries them
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/user-docs-stage"
+          bun scripts/stage-user-docs.ts --out "$out"
+          d="$out/user-docs"
+          test -f "$d/MANIFEST.txt"
+          test -f "$d/docs/external-facing/install-guide.md"
+          # Every controlled document the README links is staged under its own name, where the packages look for it.
+          for f in $(grep -o '](\.\./np_[a-z0-9_]*\.md)' docs/external-facing/README.md | sed 's|](\.\./||; s|)$||' | sort -u); do
+            test -f "$d/docs/$f" || { echo "::error::docs/external-facing/README.md links ../$f, which was not staged"; exit 1; }
+          done
+          echo "staged $(find "$d" -type f | wc -l) file(s)"
+
+  # NP-SW-CI-001 §6.22.9 (OI-SWCI-56). Only on a traced dispatch: reads back from each job's log the tracked
+  # files it opened, and fails if a job read a file its relevance list does not match, or a list matches a
+  # file no job gated on it read. Needs every job, so it runs after their logs exist.
+  relevance-reads:
+    name: Relevance lists match the files read (§6.22.9)
+    runs-on: ubuntu-latest
+    needs: [changes, toolchain-pins, scripts-check, gate-coverage, ci-scope, doc-naming, section-refs, simulator-syntax, python-syntax, consent-reachability, redaction-shape, bench-boundary, map2-shdr-boundary, finite-volatile, n657-errata, pbm-model, unjustified-register, req-trace, tcap-map, hub-wire-format, hub-bringup-order, locale-strings, seam-decls, consumable-triggers, lfs-caller-rules, migration-keys, analytics-track-callers, release-pins, shared-placement, user-docs]
+    if: ${{ !cancelled() && inputs.trace_reads }}
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Bun
+        uses: ./.github/actions/setup-toolchain
+        with:
+          bun: 'true'
+      - name: Compare each relevance list with the files its jobs read
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NP_NEEDS: ${{ toJSON(needs) }}
+        run: bun scripts/check-relevance-reads.ts --workflow .github/workflows/tooling-ci.yml --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"

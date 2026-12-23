@@ -4,7 +4,7 @@
 //! tests watch through that observer and not through an allocator of their own.
 
 use neurone_npps_core::wipe_alloc::observe_releases;
-use neurone_npps_ffi::{npps_alloc, npps_free, npps_migration_json};
+use neurone_npps_ffi::{npps_alloc, npps_free, npps_migration_json, npps_migration_secret_json};
 use std::ptr;
 use std::sync::atomic::{AtomicU8, AtomicUsize, Ordering};
 use std::sync::Mutex;
@@ -88,14 +88,19 @@ fn every_block_released_while_a_request_with_a_passphrase_is_answered_is_zeros()
 #[test]
 fn an_answer_that_carries_a_key_is_zero_when_npps_free_releases_it() {
     let _one = one();
-    // `deriveUhdrKey` answers with a key, as hex in JSON: the kind of buffer the finding is about.
-    let request = format!(r#"{{"op":"deriveUhdrKey","seed":"{}","salt":"{}"}}"#, "07".repeat(32), "09".repeat(32));
-    let (mut out, mut len) = (ptr::null_mut(), 0usize);
-    let code = unsafe { npps_migration_json(request.as_ptr(), request.len(), &mut out, &mut len) };
+    // `deriveUhdrKey` answers with a key. Through the entry point a key goes by (`SWR-MG-32` (a)) it is a buffer beside the
+    // answer, the kind of buffer the finding is about, and the buffer `npps_free` is given is wiped when it is released.
+    let request = format!(r#"{{"op":"deriveUhdrKey","seed":{{"$secret":0}},"salt":"{}"}}"#, "09".repeat(32));
+    let mut secrets = 32u32.to_be_bytes().to_vec();
+    secrets.extend_from_slice(&[7u8; 32]);
+    let (mut out, mut len, mut beside, mut beside_len) = (ptr::null_mut(), 0usize, ptr::null_mut(), 0usize);
+    let code = unsafe { npps_migration_secret_json(request.as_ptr(), request.len(), secrets.as_ptr(), secrets.len(), &mut out, &mut len, &mut beside, &mut beside_len) };
     assert_eq!(code, 0);
     let answer = unsafe { std::slice::from_raw_parts(out, len) }.to_vec();
-    assert!(String::from_utf8(answer).unwrap().contains(r#""key":""#), "the answer holds a key");
-    assert!(wiped_at_release(out, || unsafe { npps_free(out, len) }));
+    assert!(String::from_utf8(answer).unwrap().contains(r#""key":{"$secret":0}"#), "the answer names the key");
+    assert!(beside_len > 4, "the key is beside the answer");
+    assert!(wiped_at_release(beside, || unsafe { npps_free(beside, beside_len) }));
+    unsafe { npps_free(out, len) };
 }
 
 // @verifies SWR-MG-28#a

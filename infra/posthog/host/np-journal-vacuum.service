@@ -1,0 +1,10 @@
+# NeurOne analytics host: rotate the journal and delete what is older than journald's MaxRetentionSec (OI-PRIV-46).
+# Started by np-journal-vacuum.timer; see journald-np-analytics.conf for why both exist and how the age is derived.
+# Install as /etc/systemd/system/np-journal-vacuum.service (NP-MAN-OPS-001 §3 step 0).
+[Unit]
+Description=NeurOne analytics: rotate and delete journal entries past the 30-day bound
+
+[Service]
+Type=oneshot
+# The same age as MaxRetentionSec in journald-np-analytics.conf; P10 fails if the two differ.
+ExecStart=/usr/bin/journalctl --rotate --vacuum-time=29d

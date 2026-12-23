@@ -1,27 +1,70 @@
 # LittleFS SOUP Record and Hazard Analysis — Hub Storage (SW-02, Class B)
 
 **Project:** NeurOne
+
 **Document:** NP-SOUP-LFS-001
-**Revision:** 17
-**Date:** 2026-11-21
+
+**Revision:** 26
+
+**Date:** 2026-12-23
+
 **Status:** DRAFT — the hazard analysis (§4–§6) is complete and does not depend on a version. **Rev 15 records `REQ-LFS-02` as met: `npmp.bin` now has its writer, and `np_module_map` refuses to answer from a restored record until the poll confirms its UID (`NP-FW-NVRAM-001` Rev 11 D-32, §13.18.4).** **Rev 14 closes `OI-LFS-13` (§13.18): the defect's one new failure class is a rollback of an acknowledged write to valid older content, which no integrity check sees. §6.1's Class B stands, bounded on the emission path by the power-on poll, now `REQ-LFS-02`. §5.3 is amended, and `RISK-LFS-09` is raised for the non-emission instances.** **Rev 13 builds `OI-LFS-13`'s prevention (§13.17): caller rule R7 fails any `lfs_file_opencfg()` config without static storage, falsified against the pre-#472 store, and a sanitized Class B host-test leg runs in CI. `OI-LFS-13` is left with its consequence analysis only.** **Rev 12 raises and closes `OI-LFS-14` (§13.16): every sweep verifier checked atomicity but never durability, so a rollback past a flush that had returned passed. Each verifier now requires what the mutation was told was durable. The RMW evidence goes from 1 catch of 2 exposed tears to 8 of 8, and `L-1`'s durable half is asserted for the first time.** **Rev 11 raises `OI-LFS-13` (§13.15): the Config store handed littlefs a file config on its own stack, so every close read a dead frame as the file's attribute list. The code is fixed (#472). What stays open is whether the tags it could have written are a failure class §6.2 names, how the caller rules stop it recurring, and a sanitizer re-run of §13's evidence.** **Rev 10 closes `OI-LFS-04` (§13.14): Safety + Hardware Engineering chose options A and B together — a fixed-reference regulating stage and a hardware gate-duty limit on each tile channel, `REQ-TDRV-01`/`-02` — so that once built, per-tile optical output is bounded by hardware no stored value can move.** **Rev 9 closes `OI-LFS-12` (§13.13): the device session count is persisted in the Config partition as a replicated record, committed before each session's UHDR file is created.** **Rev 8 narrows the last two items (§13.11, §13.12): `OI-LFS-07` gets its host-decidable half — `erase()` may be a no-op on the eMMC, shown by sweep — and a silicon bring-up protocol with pass criteria; `OI-LFS-04` gets an answer — there is no Class C bound on per-tile drive magnitude — and the options that would create one, for Safety + EE to choose.** **Rev 7 closes `OI-LFS-11` (§13.10): UHDR logs are one file per session, as `EMMC-UHDR-12`/`-13` specify, so no file approaches littlefs's 2 GiB `file_max`; SHDR stays one file because its whole partition is 512 MiB.** **Rev 6 closes `OI-LFS-10` and applies `ECR-EMMC-002` (§13.9): the Config instance takes `EMMC-FS-01`'s remaining values, and `NP-FW-EMMC-001` Rev 3 now prints `read_size`/`prog_size` 512 in all three columns — so all three littlefs instances match their specification exactly.** **Rev 5 decides the first half of `OI-LFS-10`: the Config instance moves to `read_size`/`prog_size` 512, the XTS data unit, and `cache_size` follows to 512 (§13.8); `RISK-LFS-08` closed.** **Rev 4 builds the caller rules §11 asked for and closes five items (§13): `OI-LFS-03`, `-05`, `-06`, `-08`, `-09`.** The Config store (`np_cfg_store`) makes each rule a property of its API, a CI gate makes going around it fail, the UHDR/SHDR instances have parameters and a validator, and upstream #1205 is reproduced on `v2.11.3` and shown not to reach a caller. It also finds that `EMMC-FS-01` states every parameter Rev 2 said it did not, and that a `prog_size` below the 512-byte XTS unit loses committed data — which is the Config instance as built (`OI-LFS-10`). `OI-LFS-07` (the eMMC) and `OI-LFS-04` (Safety + EE) stay open. **Rev 3 closed `OI-LFS-02`: the IEC 62304 §7.1.2 anomaly evaluation is performed (§11) and the NeurOne power-loss injection test against `L-1…L-4` is written, run and falsified in both directions (§12).** `L-1…L-4` may now be relied on **against the `struct lfs_config` contract** — which is what they were stated against — and not against the eMMC beneath it, which no host test can reach and which is raised as `OI-LFS-07`. Rev 2 closed `OI-LFS-01` (littlefs `v2.11.3` pinned and vendored at `firmware/vendor/littlefs/`); Rev 1 performed the hazard analysis.
+
 **Effective Date:** —
+
 **Author:** NeurOne Firmware Engineering
+
 **Approved By:** — (DRAFT, not approved)
-**References:** `NP-SW-001` Rev 6 §9.4 (SOUP register — this record replaces its LittleFS row, and its second Class B SOUP note carries this document's conclusion); `NP-SOUP-CMSIS-001` Rev 1 (method precedent); `NP-FW-EMMC-001` Rev 2 `EMMC-FS-01` (instance parameters), `EMMC-CFG-01/-02` (Config contents and write whitelist), `EMMC-HW-01` (endurance); `NP-FW-EMMC-002` Rev 2 §C (UHDR mount); `NP-FW-NVRAM-001` Rev 2 §3.3, §4 (power-loss atomicity), §9 (Class B argument); `NP-FW-HUB-001` Rev 1 §6.5 (log durability model); `NP-CONV-001` Rev 6 §8 (a check must be falsified before it is trusted); `firmware/hub_control/include/np_log_backend.h`
+
+**References:** [`NP-SW-001`](np_sw_001.md) Rev 6 §9.4 (SOUP register — this record replaces its LittleFS row, and its second Class B SOUP note carries this document's conclusion); [`NP-SOUP-CMSIS-001`](np_soup_cmsis_001.md) Rev 1 (method precedent); [`NP-FW-EMMC-001`](np_fw_emmc_001.docx) Rev 2 `EMMC-FS-01` (instance parameters), `EMMC-CFG-01/-02` (Config contents and write whitelist), `EMMC-HW-01` (endurance); [`NP-FW-EMMC-002`](np_fw_emmc_002.md) Rev 2 §C (UHDR mount); [`NP-FW-NVRAM-001`](np_fw_nvram_001.md) Rev 2 §3.3, §4 (power-loss atomicity), §9 (Class B argument); [`NP-FW-HUB-001`](np_fw_hub_001.md) Rev 1 §6.5 (log durability model); [`NP-CONV-001`](np_conv_001.md) Rev 6 §8 (a check must be falsified before it is trusted); [`firmware/hub_control/include/np_log_backend.h`](../firmware/hub_control/include/np_log_backend.h)
+
 **Related Issues:** #339 (`OI-NVRAM-12`), #75 (`NP-SBOM-001` — T2 510(k) cybersecurity submission), #382 (Rev 4 — `OI-LFS-03…09`), #340 (the UHDR key and scratch HAL the store will back)
+
 **Gate:** G2
+
 **IEC 62304 Class:** SW-02 Class B
+
 **Supersedes:** None — new document. It replaces the single verification cell that `NP-SW-001` §9.4 previously carried for this component.
+
 **Pinned version:** littlefs **v2.11.3** (tag commit `6cb4e86540eca0d9ba62500a298385c9d863c8be`), vendored at `firmware/vendor/littlefs/` with per-file SHA-256 — `firmware/vendor/littlefs/VERSION` is the SOUP record proper, and this document is its hazard analysis.
+
 **Review Cadence:** On any change to the pinned version, on first integration, and at G2. §11 is re-run in full on any tag change — a §7.1.2 evaluation is a statement about one version and carries forward to no other.
 
 ---
 
+> **Rev 19 (2026-11-26) — `OI-LFS-15`: caller rule R8 keeps every emission-limit consumer from
+> reading a `REPLICATED` record. `REQ-LFS-01`'s scope stays open.**
+>
+> Map 3's running totals would be a real hazard path if a limit consumer used one as a bound: a rolled-back, stale
+> or lost replica gives a smaller total, and no integrity check sees an older valid copy (§13.18, E4). None does
+> today: `np_session_runner.c` only feeds Map 3. **`check-lfs-caller-rules.ts` R8 now enforces that:** a listed
+> emission-limit consumer never calls `np_cfg_store_replicated_read()`, names a `REPLICATED` file id only to write
+> it, and uses an owner module's API only as listed for it, as a writer or as a reader with the reason the value
+> bounds no emission (§13.5). It is keyed on the policy and the owner, not on any record's layout. **`REQ-LFS-01`
+> is unchanged.** Whether to widen it to every policy but `REBUILD`, and what to do about the photoparoxysmal
+> override (a `REPLICATED` owner setting that lifts a refusal once evidence is raised, pushed to its consumer
+> where R8 cannot see), are Firmware's and Risk's: `docs/human-input/oi-lfs-15-replicated-records-and-emission.md`.
+
+> **Rev 18 (2026-11-26) — `OI-NVRAM-21`: the Config store has no tail-additive file. `L-4` is retired, R4
+> narrowed, R5 and R6 retired, and `OI-LFS-15` raised.**
+>
+> The store's one tail-additive file was the per-session Map 3 journal `map3.jrn`. It was never written: Map 3 has
+> been one upserted, `REPLICATED` record since `NP-FW-NVRAM-001` Rev 18 (`OI-NVRAM-20`). `NP_CFG_FILE_MAP3`, the
+> `TAIL_ADDITIVE` policy and the journal API (`np_cfg_store_journal_append()`, `_read()`, `_read_rows()`) are
+> removed, with the tests that existed only for them. **`L-4` is retired in place (§3):** nothing requires a torn
+> journal write to cost one record when there is no journal. **`REQ-LFS-01` is unchanged and now holds by
+> construction:** no Config file is kept under the policy it forbids a limit in. `check-lfs-caller-rules.ts` R4
+> admits only `REBUILD` and `REPLICATED`, so a tail-additive file cannot return without a decision recorded here
+> first; R5 (who may read a journal) and R6 (no limit consumer names the journal) had nothing left to check and are
+> retired (§13.5). The two Config sweeps that used the journal only as a workload, the 512-byte RMW case behind
+> `OI-LFS-10` and the no-op erase, keep their coverage through the store's replicated write (§13.8, §13.11).
+> **What this leaves open:** R6 never named Map 3's record after it became `REPLICATED`, and nothing forbids a limit
+> consumer to read it. Whether `REQ-LFS-01`'s guard should reach it is **`OI-LFS-15`** (§9).
+
 > **⚠ REV 15 (2026-09-28) — `REQ-LFS-02` met (§13.18.4).** `OI-HEXMAP-01` is closed
 > (`NP-FW-NVRAM-001` Rev 11). `npmp.bin`'s writer is `np_hexmap_nvram.c` over `np_cfg_store`, and the
 > rule this document asked its boot integration to keep is kept by `np_module_map` itself. A restored
-> record answers none of the six inventory readers until `apply_poll()` sees the same UID in that
+> record answers none of the six inventory readers until `apply_poll()` sees the same [UID](GLOSSARY.md#uid) in that
 > socket in this boot. So the emission-path bound §13.18.2 relies on no longer depends on call order.
 > §6.1's Class B argument is unchanged. `RISK-LFS-02`'s stale-path control is now in code and tested.
 
@@ -32,7 +75,7 @@
 > when it has one, E4 yields the same module's earlier calibration, provided the power-on poll runs
 > first: **`REQ-LFS-02`**, which binds `OI-HEXMAP-01`. §5.3 now says step 2 handles *wrong* and the
 > poll handles *stale*. **`RISK-LFS-09`** raised: the reset marker's R-3→R-5 reliance, now **mitigated**
-> because R-3 reads the marker back before R-5, and the warranty token re-provisioning.
+> because R-3 reads the marker back before R-5, and the [warranty token](GLOSSARY.md#warranty-token) re-provisioning.
 
 ---
 
@@ -65,9 +108,9 @@
 
 > **⚠ REV 10 (2026-09-24) — `OI-LFS-04` CLOSED: options A and B together (§13.14).** Safety +
 > Hardware Engineering decided both §13.12 bounds: each tile channel's on-current regulated to a
-> fixed hardware reference that caps irradiance at 400 mW/cm² (`REQ-TDRV-01`), and a gate-path
+> fixed hardware reference that caps [irradiance](GLOSSARY.md#irradiance) at 400 mW/cm² (`REQ-TDRV-01`), and a gate-path
 > limit holding conduction to ≤ 50 % of any window of ≥ 250 ms, which caps the average at the
-> 200 mW/cm² CW ceiling with no emitter data (`REQ-TDRV-02`). `OI-NVRAM-10` closes with it.
+> 200 mW/cm² [CW](GLOSSARY.md#cw) ceiling with no emitter data (`REQ-TDRV-02`). `OI-NVRAM-10` closes with it.
 > **Decided, not built:** until the tile exists the thermal cut is still the only non-firmware bound.
 > Implementation is `NP-HW-HEXTILE-001` `OI-HEXTILE-24`, and four consequences for the record are
 > `OI-HEXTILE-25`. **The only item still open in this document is `OI-LFS-07` (silicon).**
@@ -76,7 +119,7 @@
 
 > **⚠ REV 9 (2026-09-24) — `OI-LFS-12` CLOSED (§13.13).** The device session count is a Config file
 > (`NP_CFG_FILE_SESSION_COUNT`, `REPLICATED`), committed at each session start *before* that session's
-> UHDR file is created, and read at boot. The platform seam that was supposed to supply it
+> [UHDR](GLOSSARY.md#uhdr) file is created, and read at boot. The platform seam that was supposed to supply it
 > (`np_hal_get_device_session_count()`) is retired. **The items still open in this document are
 > `OI-LFS-07` (silicon) and `OI-LFS-04` (a Safety + EE choice).**
 
@@ -84,19 +127,19 @@
 
 > **⚠ REV 8 (2026-09-24) — `OI-LFS-07` and `OI-LFS-04` narrowed, not closed (§13.11, §13.12).**
 > Both need things this repository cannot supply — silicon, and a hardware decision. What changed is
-> that each now says exactly what is left. **`OI-LFS-07`:** NeurOne's `erase()` on the eMMC is a
+> that each now says exactly what is left. **`OI-LFS-07`:** [NeurOne](GLOSSARY.md#neurone)'s `erase()` on the [eMMC](GLOSSARY.md#emmc) is a
 > **no-op** (littlefs: *"the state of an erased block is undefined"*; swept on the host with an erase
 > that never touches the medium, 0 violations); `block_cycles` stays as specified; and
 > `HW-LFS-01…05` are the bring-up tests, with pass criteria. **`OI-LFS-04`:** the answer to *"is
-> there a Class C bound on per-tile drive current independent of Map 1?"* is **no** — the safety MCU
-> owns the PBM enable line and its thermal cut, nothing else; and the tile's drive stage is specified
+> there a Class C bound on per-tile drive current independent of Map 1?"* is **no** — the [safety MCU](GLOSSARY.md#safety-mcu)
+> owns the [PBM](GLOSSARY.md#pbm) enable line and its thermal cut, nothing else; and the tile's drive stage is specified
 > two incompatible ways (`OI-HEXTILE-23`).
 
 ---
 
 > **⚠ REV 7 (2026-09-24) — `OI-LFS-11` CLOSED (§13.10).** The log backend's *"the append-mode log
 > file"* per partition becomes one UHDR file per session, created exclusively under
-> `/uhdr/sessions/<count>`; SHDR keeps its single file. **The open items remaining in this document
+> `/uhdr/sessions/<count>`; [SHDR](GLOSSARY.md#shdr) keeps its single file. **The [open items](GLOSSARY.md#open-item) remaining in this document
 > are `OI-LFS-07` (hardware) and `OI-LFS-04` (Safety + EE), plus `OI-LFS-12`, raised here** — the
 > device session count is not persisted (`EMMC-SHDR-09`), which the logger now survives but does not
 > fix.
@@ -112,7 +155,7 @@
 
 ---
 
-> **⚠ REV 5 (2026-09-24) — the Config instance moves to 512-byte programs (§13.8).** The principal
+> **⚠ REV 5 (2026-09-24) — the Config instance moves to 512-byte programs (§13.8).** [The principal](GLOSSARY.md#the-principal)
 > decided `OI-LFS-10`'s hazard half: `read_size`/`prog_size` 512, `cache_size` 512 (forced by
 > `lfs_init()`, and `EMMC-FS-01`'s own value). Rev 4's first warning below — *"the Config instance
 > has a specific reason not to survive its medium"* — is **resolved, not refuted**: that reason is
@@ -127,7 +170,7 @@
 >
 > | | Rev 3 | Rev 4 | Where |
 > |---|---|---|---|
-> | What stops the applicable anomalies | caller rules that do not exist | **`np_cfg_store` — each rule a property of its API; #1205 reproduced and stopped** | §13.2–§13.4 |
+> | What stops the applicable anomalies | caller rules that do not exist | **`np_cfg_store` — each rule a property of its [API](GLOSSARY.md#api); #1205 reproduced and stopped** | §13.2–§13.4 |
 > | `REQ-LFS-01` | remembered | **enforced in CI (`check-lfs-caller-rules.ts`, R4–R6)** | §13.5 |
 > | One handle per file | true by accident | **a registry, and a gate that forbids going around it** | §13.3 |
 > | Log instances (`L-1`, `L-2`) | no parameters | **`EMMC-FS-01`'s, one deviation, swept on the real 1,767,168-block geometry** | §13.1 |
@@ -136,7 +179,7 @@
 > **Two things a reader must not take from Rev 4.**
 >
 > **First: the Config instance has a specific reason not to survive its medium.** A 256-byte program
-> into a 512-byte XTS unit is a read-modify-write of bytes littlefs already committed; the §13.1.3
+> into a 512-byte [XTS](GLOSSARY.md#xts) unit is a read-modify-write of bytes littlefs already committed; the §13.1.3
 > sweep loses a durable Map 3 record under that model. §12's and §13's Config results still hold
 > against the `lfs_config` contract, which is all they ever claimed — but `OI-LFS-10` must be decided
 > before they are cited against an encrypted partition.
@@ -182,7 +225,7 @@
 > | | Rev 1 | Rev 2 | Cause |
 > |---|---|---|---|
 > | Version | *"none — not integrated"* | **v2.11.3**, pinned and vendored | `OI-LFS-01` performed |
-> | Source in tree | none | `firmware/vendor/littlefs/`, 5 files, per-file SHA-256 | ditto |
+> | Source in tree | none | `firmware/vendor/littlefs/`, 5 files, per-file [SHA-256](GLOSSARY.md#sha-256) | ditto |
 > | Configuration | unrecorded | recorded and **tested** (§7.4) | `§7.3` performed |
 > | §7.1.2 evaluation | not performable | **performable, and still not performed** | `OI-LFS-02` |
 > | Any reliance on `L-1…L-4` | blocked | **still blocked** | `OI-LFS-02` |
@@ -201,14 +244,14 @@
 
 > **⚠ READ FIRST — the finding that reorders this document (Rev 1, retained).**
 >
-> `NP-SW-001` §9.4 has carried LittleFS as an SW-02 Class B SOUP item since Rev 1, with version
+> `NP-SW-001` §9.4 has carried [LittleFS](GLOSSARY.md#littlefs) as an [SW-02](GLOSSARY.md#sw-01-sw-02-sw-03-sw-04) Class B [SOUP](GLOSSARY.md#soup) item since Rev 1, with version
 > *"2.x"* and the verification *"Power-loss testing per LittleFS test suite."* `OI-NVRAM-12` raised it
 > as the only Class B SOUP item that is neither vendored, version-pinned nor anomaly-evaluated.
 >
 > **It is worse than unmanaged: LittleFS is not in the tree at all.**
 >
 > `grep -rn "lfs_" firmware/` returns **two hits, both comments** — `np_log_backend.h:79` and `:83`,
-> naming `lfs_file_write` and `lfs_file_sync` as what the `OI-LOG-06/07` HAL seams will eventually
+> naming `lfs_file_write` and `lfs_file_sync` as what the `OI-LOG-06/07` [HAL](GLOSSARY.md#hal) seams will eventually
 > call. There is no LittleFS source anywhere in the repository, nothing links it, and nothing calls
 > it. It is **nominated** SOUP, not integrated SOUP.
 >
@@ -223,7 +266,7 @@
 >    SOUP verification entry must record what *NeurOne* did; citing someone else's test suite is
 >    citing the existence of diligence, not performing it.
 > 2. **The §7.1.2 anomaly evaluation cannot be performed yet, and saying so is the honest output.**
->    IEC 62304 §7.1.2 evaluates the published anomaly list *for the version in use*. `2.x` is not a
+>    [IEC 62304](GLOSSARY.md#iec-62304) §7.1.2 evaluates the published anomaly list *for the version in use*. `2.x` is not a
 >    version; it is a major-version family spanning years of releases. Recording a conclusion against
 >    it would be the same failure as `OI-DOC-01` — a record that resolves to nothing. §7 names the
 >    blocking action.
@@ -239,13 +282,13 @@
 
 | | |
 |---|---|
-| Component | LittleFS — a power-loss-resilient filesystem for microcontrollers |
+| Component | LittleFS — a power-loss-resilient filesystem for [microcontrollers](GLOSSARY.md#mcu) |
 | Upstream | `littlefs-project/littlefs` |
 | Version in use | **v2.11.3** — pinned and vendored 2026-09-14, `firmware/vendor/littlefs/` (§2.1). Rev 1 read *"none — not integrated"* |
 | Version proposed for pinning | ~~a named upstream release tag, selected at integration (§7.1)~~ — **selected: `v2.11.3`** (§7.4) |
-| SW item | SW-02 (hub control program, main processor) |
+| SW item | SW-02 (hub control program, [main processor](GLOSSARY.md#main-processor)) |
 | Safety class | Class B |
-| Reachable from SW-01 (Class C)? | **No.** The safety MCU is a separate CMake project with its own toolchain file; it has no eMMC interface and no storage of its own beyond its internal flash |
+| Reachable from SW-01 (Class C)? | **No.** The safety MCU is a separate [CMake](GLOSSARY.md#cmake) project with its own toolchain file; it has no eMMC interface and no storage of its own beyond its internal flash |
 
 **In scope:** what NeurOne's specifications require of this component; what is actually integrated
 today; the hazard analysis of every claim that rests on it; the conditions under which the Class B
@@ -260,7 +303,7 @@ classification holds; and what must be done before any of those claims may be re
 
 | Artifact | Present? | Evidence |
 |---|---|---|
-| LittleFS source under `firmware/vendor/` | **No** | `firmware/vendor/` holds `cmsis_core`, `cmsis_device_g0`, `freertos`, `mcux_sdk` — four directories, no fifth |
+| LittleFS source under `firmware/vendor/` | **No** | At Rev 1, `firmware/vendor/` held `cmsis_core`, `cmsis_device_g0`, `freertos` and `mcux_sdk`, and no fifth directory. `littlefs` was vendored on 2026-09-14 (§2.1), and `mcux_sdk` was removed on 2026-12-23 |
 | A `VERSION` SOUP record | **No** | — |
 | Any call into the library | **No** | `grep -rn "lfs_" firmware/` → 2 hits, both comments in `np_log_backend.h` |
 | A NeurOne test exercising it | **No** | `np_log_backend_tests.c` exercises the **staging and coalescing layer above** the HAL seam; the seam itself is host-modeled under `NPTEST_HOST` |
@@ -314,7 +357,7 @@ the abstract.
 | L-1 | A flush commits the exact buffered tail and issues a block-device sync; at most the records appended since the last flush are lost on power loss | `NP-FW-HUB-001` §6.5 | `lfs_file_sync` is durable, and a torn append does not damage previously synced bytes |
 | L-2 | The log file is append-mode, so a flush never rewrites a previously committed byte | `NP-FW-HUB-001` §6.5 | append does not rewrite earlier file content |
 | L-3 | A write never destroys the live inventory record before its replacement is durable | `NP-FW-NVRAM-001` §4.2, §14 | atomic file replace, or copy-on-write commit ordering |
-| L-4 | A torn Map 3 write costs one record, not all of them | `NP-FW-NVRAM-001` §4.2, §14 | per-record self-checking survives a partial program; the filesystem does not lose the whole file |
+| ~~L-4~~ | ~~A torn Map 3 write costs one record, not all of them~~ **Retired (Rev 18, `OI-NVRAM-21`).** It was required by the per-session Map 3 journal (`NP-FW-NVRAM-001` §4.2(b), D-5), which was never written and is removed. Map 3 is a `REPLICATED` record, replaced whole (`L-3`) in two enveloped copies, and no Config file is tail-additive | `NP-FW-NVRAM-001` §4.2, §14 | per-record self-checking survives a partial program; the filesystem does not lose the whole file |
 | L-5 | Config's instance is `block_size` 4,096, `block_count` 4,096, `prog_size` 256, `file_max` 65,536 | `NP-FW-EMMC-001` `EMMC-FS-01` | configurability, and that these are the operative bounds |
 | L-6 | Wear is levelled across the partition within the 30,000 P/E budget | `EMMC-HW-01`, `NP-FW-NVRAM-001` §3.5 | dynamic wear levelling |
 | L-7 | Bytes are encrypted at rest without the filesystem seeing keys | `NP-FW-EMMC-002` §C, `NP-FW-HUB-001` §6.5 | operates over a block device; is agnostic to XTS below it |
@@ -329,7 +372,7 @@ what has been *shown*:
 |---|---|---|
 | `L-1`, `L-2` | **Exercised.** 90 interrupted runs, 0 violations, against the `lfs_config` contract | §12.2, §12.3 |
 | `L-3` | **Exercised.** 198 interrupted runs, 0 violations — and the safe ordering is a *caller* obligation, not a property of the component | §12.2 |
-| `L-4` | **Exercised.** 168 interrupted runs, 0 violations | §12.2 |
+| ~~`L-4`~~ | **Exercised.** 168 interrupted runs, 0 violations. *Retired Rev 18 (`OI-NVRAM-21`); the sweep was removed with the journal, and §12.2 keeps its result as the record* | §12.2 |
 | `L-5` | Enforced at mount and tested | §7.4, `np_lfs_config_validate()` |
 | `L-6` | Configuration only — `block_cycles` 500 is set and checked by value. **Wear levelling itself is not measured by anything**, and on a managed-flash medium it may not mean what the claim assumes (`OI-LFS-07`) | §7.4 |
 | `L-7` | Unexercised. The XTS layer is `NP-FW-EMMC-002` §C's and nothing joins the two yet | — |
@@ -373,7 +416,7 @@ silently-wrong value can influence an emission.
 
 ### 5.1 Session log — UHDR and SHDR records
 
-Written by `np_log_backend.c`; read by the app on Mode 4 download and by nothing on the device.
+Written by `np_log_backend.c`; read by the app on Download and by nothing on the device.
 
 **A filesystem anomaly here loses or corrupts records. It cannot influence an emission**, because
 nothing in the stimulation path reads the log back. `NP-FW-HUB-001` §6.5 already bounds the loss to
@@ -409,7 +452,7 @@ So the path exists: *filesystem anomaly → silently-wrong stored range → wron
 Three things stand between it and a hazardous situation, and they must be stated in order because
 only the first is a property of this component:
 
-1. **A CRC over the whole blob.** `blob(n) = HDR(8) + n × 175 + CRC(4)`. A corrupted blob fails its
+1. **A [CRC](GLOSSARY.md#crc) over the whole blob.** `blob(n) = HDR(8) + n × 175 + CRC(4)`. A corrupted blob fails its
    CRC.
 2. **Reject-and-rebuild.** On CRC failure `np_module_map` **discards the blob entirely** and
    re-enumerates from the sockets. This is the claim `NP-FW-NVRAM-001` §9 turns its Class B argument
@@ -473,6 +516,16 @@ file is which.** The rule that falls out is a requirement, not an observation:
 
 `OI-LFS-03` asks for the CI check that makes `REQ-LFS-01` observable rather than remembered.
 
+> **Rev 18 (`OI-NVRAM-21`).** The Map 3 journal this section reasons from was never written. Map 3 is one
+> upserted record of running totals, kept `REPLICATED` (`NP-FW-NVRAM-001` §3.3.1.6, D-35), and the store has no
+> tail-additive policy left. `REQ-LFS-01` stands as written and holds by construction: `check-lfs-caller-rules.ts`
+> R4 admits only `REBUILD` and `REPLICATED`. The sentence above, that Map 3 "must never become the source of a
+> limit", is still true of Map 3, but no gate enforces it for the record Map 3 now is: **`OI-LFS-15`**.
+>
+> **Rev 19 (`OI-LFS-15`).** A gate now enforces it: R8 keeps every listed emission-limit consumer
+> from reading any `REPLICATED` record, Map 3's included, and lets `np_session_runner.c` keep writing the totals
+> (§13.5). `REQ-LFS-01`'s text is not widened here; that is Firmware's decision, still open on `OI-LFS-15`.
+
 ### 6.3 What the old verification cell was worth
 
 *"Power-loss testing per LittleFS test suite"* asserts that an upstream project tests its own code.
@@ -499,8 +552,8 @@ following the `firmware/vendor/cmsis_core/VERSION` pattern.
 been read, in a document whose purpose is to record that the anomaly list was read, would reproduce
 `OI-DOC-01` in the file written to close its sibling. `OI-LFS-01`.
 
-The second reason it blocks: **#75 (`NP-SBOM-001`) needs a version.** An SBOM entry reading `2.x` is
-not an SBOM entry, and the T2 510(k) cybersecurity submission consumes it.
+The second reason it blocks: **#75 (`NP-SBOM-001`) needs a version.** An [SBOM](GLOSSARY.md#sbom) entry reading `2.x` is
+not an SBOM entry, and the [T2](GLOSSARY.md#t2) [510(k)](GLOSSARY.md#510k) cybersecurity submission consumes it.
 
 > **Rev 2: performed, and the Rev 1 reasoning above is *outweighed*, not refuted** (`NP-CONV-001`
 > §7). It remains true that a pinned tag with an unread anomaly list is not a discharged §7.1.2. What
@@ -534,7 +587,7 @@ indistinguishable from a test that does not run. `OI-LFS-02`.
 
 ### 7.3 Configuration is part of the SOUP record *(Rev 1; performed at Rev 2 — see §7.4)*
 
-The vendored subset and its configuration must be recorded together, as the FreeRTOS row does. At
+The vendored subset and its configuration must be recorded together, as the [FreeRTOS](GLOSSARY.md#freertos) row does. At
 minimum: static allocation (no `malloc` on a device whose heap is a fixed 64 KiB FreeRTOS pool),
 `block_cycles` set explicitly rather than defaulted (it governs wear levelling, which is L-6), and
 the `EMMC-FS-01` instance parameters (L-5) asserted at mount rather than assumed.
@@ -576,7 +629,7 @@ discharged without anything having been run.
 | `EMMC-FS-01` parameters asserted at mount | `np_lfs_config_validate()`, plus eight `_Static_assert`s | `np_lfs_instance.c` |
 
 Two further decisions the §7.3 list did not anticipate. **Assertions stay on** (`LFS_ASSERT`
-retargeted to a handler that halts the main processor, so the safety MCU's 1.5 s watchdog cuts all
+retargeted to a handler that halts the main processor, so the safety MCU's 1.5 s [watchdog](GLOSSARY.md#watchdog) cuts all
 stimulation — the `np_freertos_assert_failed` discipline): `lfs_init()`'s configuration checks *are*
 assertions, and a Class B filesystem compiled with its own invariants off converts a
 misconfiguration from a halt into undefined behaviour over stored values other code trusts. And
@@ -639,7 +692,7 @@ of the component is recorded, compiled and tested; that `L-5` is enforced rather
 | `RISK-LFS-07` | **A Config file disappears silently and no integrity check fires** — upstream #1210's orphaned `INLINE` tag, whose data carries a valid CRC. The worst instance is `ukmd.rec`: its loss makes that user's UHDR permanently unmountable, with no NeurOne-held second copy (`NP-FW-NVRAM-001` §3.3.1.1). Not an emission path; a total loss of the user's own property | **Medium** | `OI-LFS-08` — bound the Config directory's create/delete churn, and give `ukmd.rec` a durability story that does not depend on one filesystem entry. ~~Nothing mitigates it today~~ **Rev 4 (§13.4):** the store never removes or renames, so churn is one create per file for the partition's life; `ukmd.rec` is two enveloped copies in two metadata pairs, repaired from its twin on first use | **Reduced** — #1210 was not reproduced, so the mitigation is shown bounding the trigger and replicating the victim, not preventing the defect. Both copies lost remains possible and is reported as an absence |
 | `RISK-LFS-05` | The log partitions are mounted with parameters nobody chose — a `block_count` three orders of magnitude larger than Config's, against a `lookahead_size` sized for Config | Medium | ~~`OI-LFS-05`~~ — **Rev 4:** `np_lfs_log_instance` applies and validates `EMMC-FS-01`'s UHDR/SHDR columns (with `ECR-EMMC-002`'s deviation), and `L-1`/`L-2` are swept on the real geometry (§13.1) | **Closed 2026-09-24** |
 | `RISK-LFS-08` | **A program smaller than the XTS data unit tears committed data.** The encryption layer must read-modify-write the whole 512-byte unit, so a power loss damages bytes littlefs has already synced — breaking the property `L-1…L-4` rest on from below the contract | Medium | Log instances: `prog_size` 512, validated and `_Static_assert`ed (§13.1.3, `ECR-EMMC-002`). ~~**Config instance: not mitigated** — built at 256 per `EMMC-FS-01`, shown to lose a durable Map 3 record under the RMW model~~ **Rev 5: Config instance moved to 512** (§13.8), `_Static_assert`ed and pinned by `np_lfs_config_tests` | **Closed 2026-09-24 (Rev 5)** — the Config instance is at 512 too (§13.8), and the sweep that found the Config loss now passes on the instance as built |
-| `RISK-LFS-09` | **An acknowledged Config write is rolled back, at the next fetch of its metadata pair, to that file's previous valid content** (§13.18, E4), and no integrity check fires. The worst instance acts irreversibly on the acknowledgement: the reset marker written at R-3 reads absent after a power loss once R-5 has sanitized UHDR, so the device boots half-reset. SHDR, the warranty token and Config are kept, and a new owner inherits the previous warranty owner's identity (CLAUDE.md §6.0). **That instance is now mitigated: R-3 reads the marker back and does not start R-5 unless it reads PRESENT (Rev 14).** Others: a warranty token re-provisioned (SHDR identity changes), the session count and consumable counts regressing (prompts delayed), and Map 3 records lost. **Not an emission path**: the emission instance is `RISK-LFS-02`, bounded by `REQ-LFS-02` | Medium *(proposed — for the Quality Lead to rate)* | the #472 mechanism: fixed, and recurrence blocked by R7 (§13.17). The RMW route: `prog_size` 512 (`OI-LFS-10`). Replicated files survive one rolled-back pair (the newer generation wins). **R-3's read-back** (`np_factory_reset.c`, `NP-FW-NVRAM-001` Rev 4 §3.4.1, `NP-FW-EMMC-002` Rev 5 §B.3): the reset starts only on a marker that reads PRESENT from a fresh mount, falsified in both suites | **Open** on `OI-LFS-07`: a medium that breaks the `lfs_config` contract can produce E4, and no host test reaches it. The reset-marker instance is mitigated by the read-back; once verified, nothing writes Config before R-7. What remains is the warranty token, the counts and Map 3 |
+| `RISK-LFS-09` | **An acknowledged Config write is rolled back, at the next fetch of its metadata pair, to that file's previous valid content** (§13.18, E4), and no integrity check fires. The worst instance acts irreversibly on the acknowledgement: the reset marker written at R-3 reads absent after a power loss once R-5 has sanitized UHDR, so the device boots half-reset. SHDR, the warranty token and Config are kept, and a new owner inherits the previous [warranty owner](GLOSSARY.md#warranty-owner)'s identity (CLAUDE.md §6.0). **That instance is now mitigated: R-3 reads the marker back and does not start R-5 unless it reads PRESENT (Rev 14).** Others: a warranty token re-provisioned (SHDR identity changes), the session count and consumable counts regressing (prompts delayed), and Map 3 records lost. **Not an emission path**: the emission instance is `RISK-LFS-02`, bounded by `REQ-LFS-02` | Medium *(proposed — for the Quality Lead to rate)* | the #472 mechanism: fixed, and recurrence blocked by R7 (§13.17). The RMW route: `prog_size` 512 (`OI-LFS-10`). Replicated files survive one rolled-back pair (the newer generation wins). **R-3's read-back** (`np_factory_reset.c`, `NP-FW-NVRAM-001` Rev 4 §3.4.1, `NP-FW-EMMC-002` Rev 5 §B.3): the reset starts only on a marker that reads PRESENT from a fresh mount, falsified in both suites | **Open** on `OI-LFS-07`: a medium that breaks the `lfs_config` contract can produce E4, and no host test reaches it. The reset-marker instance is mitigated by the read-back; once verified, nothing writes Config before R-7. What remains is the warranty token, the counts and Map 3 |
 
 ---
 
@@ -653,13 +706,14 @@ of the component is recorded, compiled and tested; that `L-5` is enforced rather
 | ~~`OI-LFS-08`~~ | **✅ CLOSED 2026-09-24 (Rev 4, §13.4).** Bound the Config directory's create/delete churn, and stop `ukmd.rec` depending on one filesystem entry (upstream #1210). **Done:** `np_cfg_store` never removes or renames — replacement is an in-place `O_TRUNC` rewrite, re-swept for `L-3` (186 runs, 0 violations) — so the partition sees one create per file for its life and zero deletes; `ukmd.rec` is two enveloped copies in two directories (two metadata pairs), repaired from its twin on first use. **Not shown:** #1210 did not reproduce on `v2.11.3` in 3,000 churn cycles, so the store is shown bounding the trigger and replicating the victim, not preventing the defect. `RISK-LFS-07` reduced | — (closed) | — |
 | ~~`OI-LFS-09`~~ | **✅ CLOSED 2026-09-24 (Rev 4, §13.2).** Validate stored values by content on every read. **Done:** `np_cfg_store` has no unverified read and no `stat` — a content check is mandatory on every read; a read error is an absence, never retried, and forces a remount before the next operation. **#1205 reproduced on `v2.11.3`** through raw littlefs and shown not to reach a store caller; hand-falsifying the remount found a second path (a failed read of the root metadata pair poisons littlefs's own cache) that is now a test, and the store's own test found a defect in it (a failed remount stuck) that is fixed | — (closed) | — |
 | ~~`OI-LFS-03`~~ | **✅ CLOSED 2026-09-24 (Rev 4, §13.5).** The CI check for `REQ-LFS-01`: `scripts/check-lfs-caller-rules.ts`, run by `tooling-ci.yml` after its own 21-case `--self-test`. R4 pins the tail-additive Config files to exactly Map 3's journal; R5 allows the journal reader only from listed callers, each with why it reads history (none yet); R6 forbids every emission-limit consumer from naming the journal at all. In the API, each file's policy decides which call may touch it. **Reach:** textual — a value handed through a helper is not followed, which is why every `JOURNAL_READERS` entry must carry its reason | — (closed) | — |
-| ~~`OI-LFS-04`~~ | **✅ CLOSED 2026-09-24 (Rev 10, §13.14) — decided: options A and B together** (Safety + Hardware Engineering). `REQ-TDRV-01`: CH_A/CH_B on-current regulated to a fixed hardware reference, sized so the worst case is ≤ 400 mW/cm². `REQ-TDRV-02`: a gate-path limit holds conduction ≤ 50 % over any window ≥ 250 ms, so average ≤ 200 mW/cm² (the CW ceiling) with no emitter data. `OI-NVRAM-10` closes with it; `OI-HEXTILE-23` decided (regulated). Implementation `OI-HEXTILE-24`; consequences (the 150 mA design point is 0.75 % over; CW becomes PWM; the firmware's 25 % clamp makes CW 200 unreachable today; `CUR` spans 0–180 mA) `OI-HEXTILE-25`. **Decided, not built** — the thermal cut remains the only non-firmware bound in any built design. *Rev 8 text:* `OI-NVRAM-10` — is there a Class C bound on per-tile emitter drive current independent of Map 1's ranges? Carried here because §5.3's third barrier is a thermal limit standing in for an optical one, and this document is where that now has a named consequence **Rev 8 (§13.12): answered — no.** The safety MCU owns the cranial and 1170 nm PBM enable lines and cuts them on over-temperature; it has no per-tile magnitude bound. The tile's on-current is set by hardware (bus voltage, string `V_f`, sense resistor — `NP-HW-HEXTILE-001` §6.2), not by Map 1, but nothing regulates it; Map 1 bounds drive only through firmware (duty/intensity codes). So an out-of-range Map 1 entry reaches average irradiance through Class B firmware, with the 62 °C cut as the only Class C backstop — `OI-NVRAM-10`'s residual, confirmed. The drive stage itself is specified inconsistently (`OI-HEXTILE-23`). Options in §13.12; the choice is Safety + EE's | — (closed) | — |
+| ~~`OI-LFS-04`~~ | **✅ CLOSED 2026-09-24 (Rev 10, §13.14) — decided: options A and B together** (Safety + Hardware Engineering). `REQ-TDRV-01`: CH_A/CH_B on-current regulated to a fixed hardware reference, sized so the worst case is ≤ 400 mW/cm². `REQ-TDRV-02`: a gate-path limit holds conduction ≤ 50 % over any window ≥ 250 ms, so average ≤ 200 mW/cm² (the CW ceiling) with no emitter data. `OI-NVRAM-10` closes with it; `OI-HEXTILE-23` decided (regulated). Implementation `OI-HEXTILE-24`; consequences (the 150 mA design point is 0.75 % over; CW becomes [PWM](GLOSSARY.md#pwm); the firmware's 25 % clamp makes CW 200 unreachable today; `CUR` spans 0–180 mA) `OI-HEXTILE-25`. **Decided, not built** — the thermal cut remains the only non-firmware bound in any built design. *Rev 8 text:* `OI-NVRAM-10` — is there a Class C bound on per-tile emitter drive current independent of Map 1's ranges? Carried here because §5.3's third barrier is a thermal limit standing in for an optical one, and this document is where that now has a named consequence **Rev 8 (§13.12): answered — no.** The safety MCU owns the cranial and 1170 nm PBM enable lines and cuts them on over-temperature; it has no per-tile magnitude bound. The tile's on-current is set by hardware (bus voltage, string `V_f`, sense resistor — `NP-HW-HEXTILE-001` §6.2), not by Map 1, but nothing regulates it; Map 1 bounds drive only through firmware (duty/intensity codes). So an out-of-range Map 1 entry reaches average irradiance through Class B firmware, with the 62 °C cut as the only Class C backstop — `OI-NVRAM-10`'s residual, confirmed. The drive stage itself is specified inconsistently (`OI-HEXTILE-23`). Options in §13.12; the choice is Safety + EE's | — (closed) | — |
 | ~~`OI-LFS-05`~~ | **✅ CLOSED 2026-09-24 (Rev 4, §13.1).** The UHDR and SHDR instances' parameters. **The premise was wrong: `EMMC-FS-01` has UHDR and SHDR columns** (and states every Config value Rev 2 said it did not — `OI-LFS-10`). Decided: `EMMC-FS-01`'s values with **one deviation, `read_size`/`prog_size` 512** (`ECR-EMMC-002`: a smaller program is a read-modify-write of committed bytes under the 512-byte XTS unit, shown by sweep). `lookahead_size` kept at the specified 512/256 under CLAUDE.md §18 — full coverage would cost 237 KiB of on-chip RAM against an unmeasured stall — with its traversal cost measured in reads and its time added to `OI-LFS-07`. `np_lfs_log_instance` applies and validates them; `L-1`/`L-2` swept on the real 1,767,168- and 131,072-block geometry (132 runs, 0 violations). **Does not build the UHDR file glue** — that is `OI-LOG-05..07`, so `OI-FAULTMSG-03` narrows rather than unblocks. `RISK-LFS-05` closed | — (closed) | — |
 | ~~`OI-LFS-06`~~ | **✅ CLOSED 2026-09-24 (Rev 4, §13.3).** One open handle per file, made checkable. Every Config handle comes from `cfg_open()`, which keeps a registry and refuses a second (`NP_HUB_ERR_STORE_BUSY`), tested; the gate's R1/R2 forbid littlefs calls outside the listed callers, `lfs_file_open()` anywhere, and `lfs_file_opencfg()` anywhere but inside `cfg_open()`. The log instances' future glue must be added to the gate's `LFS_CALLERS` with its reason | — (closed) | — |
 | ~~`OI-LFS-10`~~ | **✅ CLOSED 2026-09-24 (Rev 5 §13.8, Rev 6 §13.9).** The Config instance disagreed with `EMMC-FS-01` on five fields, and its `prog_size` 256 lost committed data under the 512-byte XTS read-modify-write. **Decided by the principal in two steps:** `read_size`/`prog_size` 512 with `cache_size` 512 (Rev 5); then `EMMC-FS-01`'s `lookahead_size` 64, `block_cycles` 200, `name_max` 64, `attr_max` 256 and `metadata_max` 4,096 (Rev 6). `ECR-EMMC-002` applied: `NP-FW-EMMC-001` Rev 3 prints 512 in all three columns. The Config instance now equals the specification exactly. `RISK-LFS-08` closed | — (closed) | — |
 | ~~`OI-LFS-11`~~ | **✅ CLOSED 2026-09-24 (Rev 7, §13.10).** The log backend's one append file per partition could not pass littlefs's 2 GiB `file_max` on the 6,903 MiB UHDR partition. **Decided:** the layout `NP-FW-EMMC-001` already specified — UHDR one file per session (`EMMC-UHDR-12`/`-13`, `/uhdr/sessions/<count>`), created exclusively, opened at session start and closed at session end; SHDR one file, which cannot reach `file_max` because its partition is 512 MiB. A single session file is capped at `file_max` (≈49 h at 12 kB/s) and fails that session closed. New seam `np_log_hal_part_close()` | — (closed) | — |
 | ~~`OI-LFS-12`~~ | **✅ CLOSED 2026-09-24 (Rev 9, §13.13).** The device session count was incremented at session start but never persisted. **Done:** it is a Config file kept `REPLICATED` by `np_cfg_store` (`np_session_count`), committed at session start before the session's UHDR file is created, and loaded at boot. `np_hal_get_device_session_count()` retired (census 99 → 98); the cervical fault summary now records the current session's count | — (closed) | — |
-| ~~`OI-LFS-13`~~ | **✅ CLOSED 2026-09-27 (Rev 14, §13.18). A caller broke littlefs's file-config lifetime rule** (raised Rev 11, §13.15): `cfg_open()` passed `lfs_file_opencfg()` a stack config, read at every close and dirty sync. Code fixed #472; (2) prevention: R7 and a sanitized CI leg (Rev 13, §13.17); (3) evidence re-run under ASan + UBSan (Rev 12, §13.16). **(1) consequence, answered in §13.18:** the forged tags can reach only USERATTR, GLOBALS and CRC-class types, never name, struct, splice or tail. The new failure class is **E4, rollback of an acknowledged write** to that file's previous valid content, which no integrity check sees. §6.1's Class B stands: the emission-path file (`npmp.bin`) has no writer yet, and once written, E4 gives only the same module's earlier record, given the power-on poll, now **`REQ-LFS-02`**. §5.3 amended. Non-emission instances (reset marker half-reset, warranty token re-provisioned, counts regressing) raised as **`RISK-LFS-09`**. Exposure: none — no target build ran the store | — (closed) | — |
+| ~~`OI-LFS-13`~~ | **✅ CLOSED 2026-09-27 (Rev 14, §13.18). A caller broke littlefs's file-config lifetime rule** (raised Rev 11, §13.15): `cfg_open()` passed `lfs_file_opencfg()` a stack config, read at every close and dirty sync. Code fixed #472; (2) prevention: R7 and a sanitized CI leg (Rev 13, §13.17); (3) evidence re-run under [ASan](GLOSSARY.md#asan) + [UBSan](GLOSSARY.md#ubsan) (Rev 12, §13.16). **(1) consequence, answered in §13.18:** the forged tags can reach only USERATTR, GLOBALS and CRC-class types, never name, struct, splice or tail. The new failure class is **E4, rollback of an acknowledged write** to that file's previous valid content, which no integrity check sees. §6.1's Class B stands: the emission-path file (`npmp.bin`) has no writer yet, and once written, E4 gives only the same module's earlier record, given the power-on poll, now **`REQ-LFS-02`**. §5.3 amended. Non-emission instances (reset marker half-reset, warranty token re-provisioned, counts regressing) raised as **`RISK-LFS-09`**. Exposure: none — no target build ran the store | — (closed) | — |
+| **`OI-LFS-15`** | **Does `REQ-LFS-01`'s guard reach Map 3's record?** (raised 2026-11-26, Rev 18, from `OI-NVRAM-21`.) `REQ-LFS-01` forbids a limit under a *tail-additive* policy, and R6 of `check-lfs-caller-rules.ts` kept every emission-limit consumer from naming the journal. Map 3 has been the `REPLICATED` record `NP_CFG_FILE_MODULE_USAGE` since `OI-NVRAM-20`, R6 never named it, and with the journal removed R6 is retired. Every `REPLICATED` row in `np_cfg_store.c` says in a comment that it bounds no emission (`REQ-LFS-01`), but only a comment says so. §6.2's argument needs every emission-bounding value to be in the `REBUILD` cache, whatever the other policy is called. Decide: widen `REQ-LFS-01` to "no value that bounds an emission is stored under any policy but `REBUILD`" and give it a gate that does not fail on a writer (`np_session_runner.c`, a listed limit consumer, commits the totals at session end), or record why the comments are enough. **Closes when** `REQ-LFS-01`'s scope is decided and the gate matches it. **Rev 19: the gate is built, the scope is not decided.** R8 (§13.5) keeps every listed emission-limit consumer from reading a `REPLICATED` record and allows the [session runner](GLOSSARY.md#session-runner)'s writes; the two reads it lists (the pause limit, the cardiac cutoff sensitivity) carry why they bound no emission. Left: Q1, whether to widen `REQ-LFS-01` (R8 would be its gate unchanged), and Q2, the [photoparoxysmal](GLOSSARY.md#photoparoxysmal-response) override, a `REPLICATED` owner setting that lifts the 1 to 65 Hz refusal once evidence is BENCH and that R8 cannot see, because its owner pushes it to `np_ppx_policy`. Brief: `docs/human-input/oi-lfs-15-replicated-records-and-emission.md` | Firmware (this document's owner); Risk for the override | Nothing today: no limit consumer reads a `REPLICATED` record as a limit (R8), and the override lifts nothing while the evidence level is NONE. Raising that level is blocked on Q2 |
 | ~~`OI-LFS-14`~~ | **✅ RAISED AND CLOSED 2026-09-27 (Rev 12, §13.16).** Every sweep verifier checked atomicity, never durability: a cut had to leave *a* consistent state, not the one already acknowledged, so a rollback past a flush that had returned passed, and `L-1`'s durable half was never asserted. **Done:** a durability floor in every verifier in §12, §13.1 and the store suite (flushes, appends, rename, replace, replicated write, count commit, reset marker); 16 flushes instead of 4 in the §13.1 log workload; `rmw_exposed` in the tear model, required > 0 before a loss is required. RMW sweeps: 8 caught of 8 exposed (was 1 of 2); every control 0 under the floor. Falsified both ways | — (closed) | — |
 
 ---
@@ -690,6 +744,15 @@ of the component is recorded, compiled and tested; that `L-5` is enforced rather
 | 1 | 2026-09-13 | NeurOne Firmware Engineering | **Initial release — brings LittleFS under SOUP management and performs the hazard analysis `OI-NVRAM-12` requires (Issue #339).** Replaces `NP-SW-001` §9.4's single cell (*"2.x"* / *"Power-loss testing per LittleFS test suite"*). **Principal finding: LittleFS is not unmanaged, it is absent** — `grep -rn "lfs_" firmware/` returns two hits, both comments in `np_log_backend.h` naming the `OI-LOG-06/07` seams, so every power-loss atomicity guarantee in `NP-FW-NVRAM-001` §4, `EMMC-FS-01` and `NP-FW-HUB-001` §6.5 rests on a component with no source, no version and no NeurOne test. **Second finding, and the one that outlives integration: the Class B classification is not a property of LittleFS but of `np_module_map`'s reject-and-rebuild policy** — every integrity failure becomes an *empty* inventory rather than a *wrong* one — and `NP-FW-NVRAM-001` §7.2 specifies Map 3 to need the opposite, tail-additive policy for independently correct reasons. `REQ-LFS-01` is the rule that keeps both decisions safe: no value that bounds an emission may be stored under a tail-additive policy. **The §7.1.2 anomaly evaluation is deliberately not performed** — it evaluates the list for the version in use and none is in use; recording a conclusion against *"2.x"* would reproduce `OI-DOC-01` inside the document written to close its sibling. Four risk rows, four open items, two of which supersede the halves of `OI-NVRAM-12`. Feeds #75 (`NP-SBOM-001`). |
 | 16 | 2026-11-11 | NeurOne Firmware Engineering | **One sentence on the PBM duty path: np_pbm_drive_set_duty holds every mode to 25 % by refusing above it, where it clamped (NP-FW-HUB-001 REQ-FWHUB-78). The bound and the analysis are unchanged.** |
 | 17 | 2026-11-21 | NeurOne Firmware Engineering | **§13 (inline records): Map 3's records are 64 bytes, not 32, after `NP-FW-NVRAM-001` D-34; they still sit under the 256 B `inline_max`.** |
+| 18 | 2026-11-26 | NeurOne Firmware Engineering | **OI-NVRAM-21: the Config store has no tail-additive file. New top callout; claim L-4 retired in place (§3); §6.2 note that REQ-LFS-01 now holds by construction; §13.5 R4 narrowed to REBUILD and REPLICATED only, R5 and R6 retired; §12.2, §13.6 S8, §13.8, §13.11, HW-LFS-02 and §13.18.2 annotated (the two Config sweeps that used the journal as a workload now use the store's replicated write); OI-LFS-15 raised (does REQ-LFS-01's guard reach Map 3's REPLICATED record).** |
+| 19 | 2026-11-26 | NeurOne Firmware Engineering | **OI-LFS-15: check-lfs-caller-rules.ts R8 added (§13.5). A listed emission-limit consumer never calls np_cfg_store_replicated_read(), names a REPLICATED file id only to write it, and uses an owner module's API only as listed (a writer, or a reader with why it bounds no emission). Keyed on the policy and the owner. LIMIT_CONSUMERS restored from R6 and widened to every hub module and the two stimulation libraries; 46-case self-test. New top callout, §6.2 note, §9 row narrowed, §13.18.2 annotated. REQ-LFS-01 unchanged; Q1 (widen it) and Q2 (the photoparoxysmal override, a REPLICATED owner setting R8 cannot see) left open, brief in docs/human-input/.** |
+| 20 | 2026-11-30 | NeurOne Firmware Engineering | **OI-LFS-15: the photoparoxysmal override lifts the 1 to 60 Hz refusal (was 3 to 60, OI-FWHUB-38). Text only; the question is unchanged.** |
+| 21 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 22 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 23 | 2026-12-07 | NeurOne Firmware Engineering | **§9 OI-LFS-15: the photoparoxysmal override lifts the 1 to 65 Hz refusal (was 1 to 60, OI-FWHUB-40). Text only; the question is unchanged.** |
+| 24 | 2026-12-14 | NeurOne Firmware Engineering | **§13.10 layout table: the UHDR session file is named by the session's random 128-bit ID as 32 hex digits, within the log instance's `name_max` of 255 (`NP-FW-HUB-001` `REQ-FWHUB-121`, `OI-PRIV-41` Q1). §13.10 layout table and narrative, §13.13 and §13.18.2: no file name steps the session count any more; the SHDR partition holds the count's copy, `/shdr.cnt`, beside its log, and bring-up starts from the larger of it and `sesscnt.rec` (`NP-FW-HUB-001` `REQ-FWHUB-123`).** |
+| 25 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 26 | 2026-12-23 | NeurOne Firmware Engineering | **§2: the row on `firmware/vendor/` states what the directory held at Rev 1, and what has changed since.** |
 
 ---
 
@@ -735,7 +798,7 @@ Performed 2026-09-14 against the pinned tag:
      so that a later reviewer re-running this evaluation does not read an empty result as a clean
      one, which is exactly the failure shape the old verification cell had.
 
-**Limitations, stated rather than left implicit — and they are larger here than for CMSIS.**
+**Limitations, stated rather than left implicit — and they are larger here than for [CMSIS](GLOSSARY.md#cmsis).**
 
 - A tracker is not an errata list. It mixes defects with questions, porting problems, enhancement
   requests and discussions, and nobody curates it into "anomalies in version X".
@@ -759,7 +822,7 @@ on the narrow-vendoring decision, as at `NP-SOUP-CMSIS-001` §3.1.
 |---|---|---|---|
 | **#1210** — *compact produces orphan `INLINE` tag without corresponding `NAME` tag, resulting in silent data loss* | open, **no fix**, reported against v2.4.0 and v2.9.3; the reporter states the filter sub-traverse logic is unchanged across versions, so `v2.11.3` is **not excluded** | metadata compaction; inline files | **APPLICABLE — the most serious item found, and it is not an emission path.** The trigger is repeated create/delete of a lower-id file in one metadata pair, whose `SPLICE` tags accumulate between another file's `NAME` and `INLINE` tags until the `NAME` falls outside the compaction range. The Config partition has exactly that shape: `npmp.bin` is replaced through a temp file and a rename (create/delete churn), Map 3's journal and `ukmd.rec` sit beside it, and at `cache_size` 256 both Map 3's 32 B records and `ukmd.rec`'s 192 B are **inline**. **The loss is silent**: the orphan's CRC is valid, so §5.3's blob CRC never sees it and reject-and-rebuild never fires — what disappears is a whole file, not a wrong value. Ranked by consequence: (a) **`ukmd.rec` lost ⇒ that user's UHDR is permanently unmountable**, with no NeurOne-held second copy (`NP-FW-NVRAM-001` §3.3.1.1) — a total loss of the user's own property, and the worst outcome in this table; (b) Map 3's journal lost ⇒ history loss, and `REQ-LFS-01` guarantees no value bounding an emission was in it; (c) `npmp.bin` lost ⇒ an **empty** inventory, which is §5.3's safe direction. **No path to an emission.** The mitigation is a caller rule and it does not exist yet: `OI-LFS-08` |
 | **#1205** — *rcache contains invalid data after a read error, causing incorrect data returned by `lfs_read()`* | open, no fix | the read path | **APPLICABLE, and it is the one item that lands squarely on §5.3's path.** `lfs_bd_read()` updates the cache's block/offset/size on an error return but leaves the stale buffer, so a later read can return wrong bytes **reporting success**. The precondition is a block-device read error, which an eMMC produces on an uncorrectable ECC failure — reachable, not theoretical. What stops it is, again, not the component: every NeurOne consumer of a stored value checks it at the point of use — blob CRC → reject-and-rebuild, Map 3 per-record CRC, `ukmd.rec`'s AES-256-GCM tag — so a silently wrong value becomes an integrity failure, and §5.3 step 2 turns every integrity failure into an **absence**. That holds **only if the check is repeated on every read rather than performed once at mount**, and only if a failed read is not retried through the same cache. `OI-LFS-09` |
-| **#1086** — *assertion after continuous metadata block relocation during deletion* (`LFS_ASSERT(lfs_tag_size(lfs->gstate.tag) > 0 \|\| orphans >= 0)`) | open, **"needs fix"**, v2.8 | delete + relocate | **APPLICABLE, loud, and fail-safe by NeurOne's configuration.** `LFS_ASSERT` is retargeted to `np_lfs_assert_failed()`, which halts the main processor; the SPI heartbeat stops; the STM32G071 cuts all stimulation within <50 ms with hardware the main processor does not own (`CLAUDE.md` §4.2). The cost is a lost session and an unclean shutdown, not an unsafe emission. **It is also the second time `np_lfs_config.h` decision 2 pays**: with `LFS_NO_ASSERT` this would have been undefined behaviour over metadata instead of a halt |
+| **#1086** — *assertion after continuous metadata block relocation during deletion* (`LFS_ASSERT(lfs_tag_size(lfs->gstate.tag) > 0 \|\| orphans >= 0)`) | open, **"needs fix"**, v2.8 | delete + relocate | **APPLICABLE, loud, and fail-safe by NeurOne's configuration.** `LFS_ASSERT` is retargeted to `np_lfs_assert_failed()`, which halts the main processor; the [SPI](GLOSSARY.md#spi) heartbeat stops; the [STM32G071](GLOSSARY.md#stm32g071) cuts all stimulation within <50 ms with hardware the main processor does not own (`CLAUDE.md` §4.2). The cost is a lost session and an unclean shutdown, not an unsafe emission. **It is also the second time `np_lfs_config.h` decision 2 pays**: with `LFS_NO_ASSERT` this would have been undefined behaviour over metadata instead of a halt |
 | **#1211** — *littlefs stuck during write operation* after a power-loss-interrupted write | open, undiagnosed, **no version**, possibly a port defect | post-power-loss recovery | **Cannot be excluded — and it is the failure §12 structurally cannot see.** A hang is not a wrong value; a sweep that cuts and re-runs would not distinguish one from a slow run. On NeurOne it is fail-safe for #1086's reason (the heartbeat stops), and it is carried into `OI-LFS-07`'s hardware work, where a hang is directly observable |
 | **#1174** — *after adding content to a file multiple times, the file content is incorrect* | open, **"needs investigation"**, v2.7.0 | the append path — `L-2` | **Not dismissible, and its configuration is NeurOne's exactly**: `prog_size` 256, `block_size` 4,096, `cache_size` 256. Reported on v2.7.0, i.e. before `488e84bb`, and plausibly that same multiple-write-handle defect — but **upstream has not said so**, and assuming it would be assuming in NeurOne's favour. §12's `L-1`/`L-2` sweep exercises the same shape at `v2.11.3` (repeated append + flush, file spanning blocks) across 90 interrupted runs and found no size or content anomaly. Carried as a **residual** (§11.5), not as a cleared item |
 | **#1164** — *what is the file state upon power down?* | open, documentation | `L-1`'s own wording | **A specification finding, not a defect, and it changes what the glue must do.** The reported behaviour is that a file created and written but never synced **exists after a power loss and is empty**. So **the presence of a file is not evidence that its contents are durable**, and `lfs_stat()` is not a durability check. `ukmd.rec`, `npmp.bin` and Map 3's journal must be validated by **content**. Folded into `OI-LFS-09` |
@@ -767,8 +830,8 @@ on the narrow-vendoring decision, as at `NP-SOUP-CMSIS-001` §3.1.
 | **#1201** — *`lfs_fs_gc` null dereference when called before mounting* | open | `lfs_fs_gc` | Not applicable: NeurOne calls no garbage collection. Recorded because `compact_thresh` is left at 0 and a later performance change is the kind of thing that reaches for `lfs_fs_gc` — the constraint is *after* mount, never before |
 | **#1213** — *invalid pointer dereference in `lfs_dir_commitattr` via `lfs_migrate`* | open | `lfs_migrate` | Not applicable. `LFS_MIGRATE` is not defined and neither is `LFS_MULTIVERSION`; NeurOne writes the pinned library's own on-disk version (2.1) and reads no foreign media (`np_lfs_config.h`, *"Deliberately NOT defined"*) |
 | **#1207** — *custom attribute changes won't trigger a metadata commit unless file data is written* | open | custom attrs | Not applicable. No instance uses custom attributes; `lfs_file_opencfg()` is used for its **buffer**, which `LFS_NO_MALLOC` makes mandatory, with `attr_count` 0 |
-| **#1214** — *strange code in `lfs_ctz_traverse` triggering `clang-analyzer-security.ArrayBound`* | open | static analysis | Not a behavioural claim. Vendored SOUP is exempt from NeurOne's static-analysis and MISRA scans with documented origin (IEC 62304 §8.1.2; the Monocypher and `mpu_armv7.h` precedents, `NP-SOUP-CMSIS-001` §3.2) |
-| **#1203** — *littlefs reports "Bad block at 0x0" on EEPROM (write == read correctly)* | open | bad-block detection | Adjacent to #1083 rather than separate: the reporter's medium is an EEPROM with no erase semantics. It belongs to the "littlefs on a medium that is not raw flash" family, which is `OI-LFS-07`'s subject |
+| **#1214** — *strange code in `lfs_ctz_traverse` triggering `clang-analyzer-security.ArrayBound`* | open | static analysis | Not a behavioural claim. Vendored SOUP is exempt from NeurOne's static-analysis and [MISRA](GLOSSARY.md#misra-c) scans with documented origin (IEC 62304 §8.1.2; the Monocypher and `mpu_armv7.h` precedents, `NP-SOUP-CMSIS-001` §3.2) |
+| **#1203** — *littlefs reports "Bad block at 0x0" on [EEPROM](GLOSSARY.md#eeprom) (write == read correctly)* | open | bad-block detection | Adjacent to #1083 rather than separate: the reporter's medium is an EEPROM with no erase semantics. It belongs to the "littlefs on a medium that is not raw flash" family, which is `OI-LFS-07`'s subject |
 | **#1083** — *eMMC questions*: what `erase()` should do on a device with 384 KiB erase groups, whether `block_cycles` should be 0 when the FTL levels wear itself, whether "reliable write" removes the need for power-loss monitoring | open, **no maintainer answer** | the premise of every claim in §3 | **The finding that outlives this evaluation, and it is not a defect in littlefs.** littlefs's guarantees are stated against raw program/erase semantics; NeurOne's medium is **managed** flash behind an XTS layer. Nothing on either side of that boundary is specified: NeurOne has not decided what its `erase()` does, and `block_cycles` 500 (claim `L-6`) is a wear-levelling decision taken above a device that levels wear itself. `OI-LFS-07` |
 
 ### 11.4 What the table actually says
@@ -893,7 +956,7 @@ byte-identical pre-state, and each attempt is followed by a remount and a full v
 |---|---|---|---|---|
 | `L-1`, `L-2` | A 160-record session log (5,120 B — it spans blocks, so the append goes through the ctz skip list rather than living inline in one metadata pair), extended by two flushed batches of 32 | 30 | **90** | **0** |
 | `L-3` | The 14,012-byte `"NPMP"` blob — §5.3's own arithmetic, `HDR(8) + 80 × 175 + CRC(4)` — replaced by write-temp, sync, close, rename | 66 | **198** | **0** |
-| `L-4` | A 200-record Map 3 journal extended tail-additively, one flush per record (`NP-FW-NVRAM-001` §4.2 D-5) | 56 | **168** | **0** |
+| `L-4` | A 200-record Map 3 journal extended tail-additively, one flush per record (`NP-FW-NVRAM-001` §4.2 D-5). *Removed from `np_lfs_powerloss_tests` at Rev 18 with the journal and its truncate-and-rebuild falsification (`OI-NVRAM-21`); the row is the record of what was swept* | 56 | **168** | **0** |
 
 Aggregate across the whole suite, falsification runs included: **74,333 programs, 6,870 erases,
 5,946 syncs, 232,921 reads, 1,377 cuts**, in 1.3 s.
@@ -1006,7 +1069,7 @@ is the extent they were written at.
 
 **Nothing here is integrated, and that has not changed.** The block device over the XTS-mounted
 partition is still `OI-LOG-05..07`; `np_cfg_store` and the log instances compile into
-`np_hub_control` under the ARM toolchain and no code path in the image calls them, so the link drops
+`np_hub_control` under the [ARM](GLOSSARY.md#arm) toolchain and no code path in the image calls them, so the link drops
 them. What moved is that the rules the glue must obey now exist as code that is tested, rather than
 as sentences in §11.5.
 
@@ -1079,7 +1142,7 @@ real FTL might tear more gently, which is exactly the thing only `OI-LFS-07` can
 on the `ECR-EMMC-001` pattern. Clause `EMMC-FS-01`, rows `read_size` and `prog_size`, UHDR and SHDR
 columns: replace *"256 bytes"* with *"512 bytes (= the XTS data unit, EMMC-UHDR-05; a smaller
 program forces a read-modify-write of a unit whose other half littlefs has already committed)"*.
-The Config column is `OI-LFS-10`'s decision and is deliberately not in this ECR.
+The Config column is `OI-LFS-10`'s decision and is deliberately not in this [ECR](GLOSSARY.md#ecr).
 
 Enforced three ways: `np_lfs_log_config_validate()` refuses 256; a `_Static_assert` requires
 `prog_size` to be a whole number of 512-byte units; and the test above fails if the RMW model ever
@@ -1090,7 +1153,7 @@ stops producing the violation, which would leave the deviation with no evidence 
 The specified windows cover 4,096 blocks (UHDR, 16 MiB) and 2,048 (SHDR, 8 MiB). Each time one is
 used up, `lfs_alloc_scan()` traverses **the whole filesystem** — cost proportional to blocks in use —
 and the writer waits. Full coverage would move every traversal to mount, at **220,896 B + 16,384 B**
-of static RAM on a processor with no external SDRAM (`NP-SW-CI-001` §4.13, `OI-SWCI-46`). What fails
+of static RAM on a processor with no external [SDRAM](GLOSSARY.md#sdram) (`NP-SW-CI-001` §4.13, `OI-SWCI-46`). What fails
 if the window stays small is a stall of the session logger whose **duration** is per-read eMMC
 latency × blocks in use — a property of silicon. CLAUDE.md §18: a constraint needs a failure it
 prevents, and this one's size is unmeasured. So the specified value stands, and the **count** is
@@ -1099,7 +1162,7 @@ measured instead:
 | UHDR geometry, 16,384 blocks (64 MiB) in use | |
 |---|---|
 | Reads in one full traversal | **8,292** (≈ 0.5 per block in use) |
-| A 6,144-block (24 MiB, ~30 min of EEG) session, unprimed | **2** traversals, worst single write 10,319 reads |
+| A 6,144-block (24 MiB, ~30 min of [EEG](GLOSSARY.md#eeg)) session, unprimed | **2** traversals, worst single write 10,319 reads |
 | The same session after `np_lfs_log_prime_allocator()` at mount | **1** traversal |
 
 Extrapolated, a near-full UHDR partition costs on the order of **880,000 reads per traversal**, one
@@ -1173,7 +1236,7 @@ there would mean a file was lost and re-made.
 **`ukmd.rec`.** Two copies, `ra/ukmd.rec` and `rb/ukmd.rec`, in two **directories** — two chains of
 metadata pairs, because #1210 acts on one pair while compacting it, and two names in one directory
 would share the pair. Each copy is an envelope (magic, generation, length, CRC-32), because the store
-must tell a good copy from a bad one **without the user's key** — `ukmd.rec`'s own GCM tag is still
+must tell a good copy from a bad one **without the user's key** — `ukmd.rec`'s own [GCM](GLOSSARY.md#gcm) tag is still
 checked by `np_uhdr_key` at every unlock. Written A then B; read picks the valid copy with the higher
 generation and **repairs the twin on first use**. Tested: copy A's entry deleted outright (#1210's
 consequence, applied directly) → served from B, A restored; B's content damaged → served from A, B
@@ -1193,7 +1256,9 @@ unrecoverable file no longer resting on one entry. A later reproduction belongs 
 Two halves. **In the API:** every Config file has one row in `s_files[]` with a policy
 (`REBUILD`, `TAIL_ADDITIVE`, `REPLICATED`), and the policy decides which call may touch it — the
 rebuild-cache reader refuses the journal, the journal reader refuses a rebuild cache, and nothing
-appends to a rebuild cache. **In CI:** `scripts/check-lfs-caller-rules.ts`, on the
+appends to a rebuild cache. *(Rev 18, `OI-NVRAM-21`: `TAIL_ADDITIVE`, its one file and the journal API
+are removed. Two policies remain, and `np_cfg_store_tests` case 1 requires every file to be under one of
+them.)* **In CI:** `scripts/check-lfs-caller-rules.ts`, on the
 `warranty-nojoin-ci.yml` pattern — its self-test runs before it, proving each rule rejects and each
 vacuity path refuses (21 cases):
 
@@ -1202,13 +1267,41 @@ vacuity path refuses (21 cases):
 | R1 | only listed files call littlefs; everything else goes through the store | `OI-LFS-06`, `-09` |
 | R2 | no `lfs_file_open()`; `lfs_file_opencfg()` exactly once, inside `cfg_open()` | `OI-LFS-06` |
 | R3 | no `lfs_remove` / `lfs_rename` / `lfs_stat` in the Config store | `OI-LFS-08`, `-09` |
-| R4 | the `TAIL_ADDITIVE` rows are exactly `NP_CFG_FILE_MAP3`; every file has a row | `REQ-LFS-01` |
-| R5 | `np_cfg_store_journal_read()` is called only from `JOURNAL_READERS`, each with why it reads history (none yet — Map 3 has no consumer) | `REQ-LFS-01` |
-| R6 | no emission-limit consumer names the journal — its id, its API or its path — and every listed consumer exists | `REQ-LFS-01` |
+| R4 | every file has a row, and every row's policy is `REBUILD` or `REPLICATED`: no Config file is tail-additive. *Narrowed at Rev 18 (`OI-NVRAM-21`); was: the `TAIL_ADDITIVE` rows are exactly `NP_CFG_FILE_MAP3`* | `REQ-LFS-01` |
+| ~~R5~~ | ~~`np_cfg_store_journal_read()` is called only from `JOURNAL_READERS`, each with why it reads history (none yet — Map 3 has no consumer)~~ **Retired Rev 18 (`OI-NVRAM-21`):** both journal readers are removed, and R4 admits no policy a reader could read | `REQ-LFS-01` |
+| ~~R6~~ | ~~no emission-limit consumer names the journal — its id, its API or its path — and every listed consumer exists~~ **Retired Rev 18 (`OI-NVRAM-21`):** the journal's id, API and path no longer exist, and R4 forbids its policy. Whether Map 3's `REPLICATED` record needs such a guard is `OI-LFS-15` | `REQ-LFS-01` |
+| R8 | **an emission-limit consumer feeds a `REPLICATED` record and never reads one** (Rev 19). (a) It never calls `np_cfg_store_replicated_read()`, and names a file id whose row is `REPLICATED` only as the first argument of `np_cfg_store_replicated_write()`. (b) Each name it uses from an owner module's header is listed for it in `REPLICATED_API_USES`, as `write` (it feeds the record, or is a pure helper over the caller's own values) or as `read` with why the value bounds no emission. An owner is any firmware file outside the consumers that calls `np_cfg_store_replicated_read()` or `_write()`; its API is its same-named header. An entry nothing uses fails, and so does a `LIMIT_CONSUMERS` entry that names nothing. Keyed on the policy and the owner, not on a record's layout | `REQ-LFS-01`, `OI-LFS-15` |
 
 **Its reach, stated narrowly:** textual, like its siblings. It sees a direct call and a direct name,
 not a value handed through a helper — which is why a `JOURNAL_READERS` entry must carry its reason:
 the gate forces the question where a reader is added, the one place a text check can ask it.
+*(Rev 18: with R5 and R6 retired, R4 reads the policy each row names and nothing else. Its self-test
+proves it refuses a tail-additive row, the removed `map3.jrn` coming back, and a policy nobody admitted
+under any name, and accepts a new `REPLICATED` file: 28 cases in all.)*
+
+**R8 (Rev 19, `OI-LFS-15`).** Map 3 became the `REPLICATED` record `NP_CFG_FILE_MODULE_USAGE`, which R6
+never named, and every `REPLICATED` row in `np_cfg_store.c` says in a comment that it bounds no emission. §6.2 needs
+that to be true: a `REPLICATED` record survives one lost copy, but E4 (§13.18) and a stale replica both give an
+older valid copy, so a running total used as a bound would be met late or never, and no integrity check fires. R8
+holds the emission-limit consumers to it. Its population is R6's `LIMIT_CONSUMERS`, widened from two hub modules to
+every hub module (`firmware/hub_control/modules/`) and the two stimulation libraries (`firmware/cervical_vns/`,
+`firmware/sloreta_hdtdcs/`). At this revision it finds 8 owner modules over 9 `REPLICATED` records, and lists 14
+uses in two consumers. `np_session_runner.c` has 13: Map 3's and the consumables' writers, and one read, the pause
+limit, which is taken with every enable withdrawn and whose expiry ends a session that is emitting nothing.
+`np_mod_cvns.c` has one read, the cardiac cutoff sensitivity, relayed to the safety MCU, where level 0 is the
+validated cutoff and no level is less sensitive. **Its reach:** the names a consumer uses, called or taken as a
+pointer, and an owner's `extern` objects. It does not follow a value an owner pushes into another module, and it does not follow a value relayed through
+a file outside the list. `np_ppx_config.c` sets the photoparoxysmal override in `np_ppx_policy` that way. That, and
+whether `REQ-LFS-01` is widened to every policy but `REBUILD`, stay open on `OI-LFS-15`
+(`docs/human-input/oi-lfs-15-replicated-records-and-emission.md`). **Self-test (46 cases):** it rejects a limit
+consumer reading Map 3's totals through `np_mu_snapshot()`, the same read taken as a function pointer, an owner's
+`extern` object, `np_cfg_store_replicated_read()`, a `REPLICATED` id handed to another reader, a writer used by a
+consumer it is not listed for, a reader of a new owner found by its store calls, an owner with no header, a stale
+entry and a missing consumer. It accepts the session runner's writes and a direct `np_cfg_store_replicated_write()`,
+and accepts the `REBUILD` cache read by `np_hexmap_nvram.c` until that row is made `REPLICATED`, when the same read
+fails. It refuses to pass when `REPLICATED` rows exist and no owner does. Falsified by hand: with the listed-use
+check made to allow every name, 6 cases fail; with the direct-read check removed, 1 fails. Against a copy of the tree
+with `np_mu_snapshot()` added to `np_session_runner.c`, the gate exits 1 at that line.
 
 ### 13.6 Falsification record — `NP-CONV-001` §8
 
@@ -1225,7 +1318,7 @@ pass again after each:
 | S5 | Replica repair disabled | **Caught** — six assertions |
 | S6 | Only copy A ever written | **Caught** — the suite aborts on a littlefs assertion |
 | S7 | Replica generation ignored (always A) | **Caught** |
-| S8 | Journal appended with `O_TRUNC` | **Caught** — `L-4` sweep fails at every cut |
+| S8 | Journal appended with `O_TRUNC` | **Caught** — `L-4` sweep fails at every cut. *(Rev 18: the journal and its sweep are removed, `OI-NVRAM-21`)* |
 | S9 | A failed remount left unmounted (the defect §13.2 found) | **Caught** |
 | Q1 | RMW tear model disabled in the block device | **Caught** — both "256 must fail" cases fail |
 | Q2 | Log validator skips the limits | **Caught** |
@@ -1282,7 +1375,7 @@ not edited):
 |---|---|---|
 | §12 `np_lfs_powerloss_tests` — `L-1`/`L-2`, `L-3`, `L-4` | 60 + 117 + 108 = **285** interrupted runs | **0 violations**; all three unsafe orderings still caught (343, 111, 54 violations) |
 | §13 `np_cfg_store_tests` — in-place replace, journal, replicated write | 105 + 111 + 12 = **228** | **0 violations**; both falsifications still caught |
-| Config journal through the store under a **512-byte RMW unit** | 87 | **0** — this case expected a loss at Rev 4, and found one |
+| Config journal through the store under a **512-byte RMW unit** | 87 | **0** — this case expected a loss at Rev 4, and found one. *(Rev 18, `OI-NVRAM-21`: the journal is removed, and the case now sweeps the store's replicated write of a small inline record, 102 runs, 0 violations; the 256-byte evidence case beside it is unchanged)* |
 | Config geometry at **256** under the same RMW unit (raw littlefs — the store now refuses 256) | 123 | **1** — required; keeps the evidence for the decision live |
 
 Op counts fell by roughly a third at 512 — fewer, larger programs — which is why the attempt counts
@@ -1344,8 +1437,8 @@ UHDR partition, so the log would have stopped with two thirds of the partition f
 
 | Partition | Layout | Why |
 |---|---|---|
-| UHDR | **one file per session**, `/uhdr/sessions/<count>` with the count zero-padded to 20 digits (`EMMC-UHDR-12`, `-13`) | a session cannot approach 2 GiB (≈49 h at the EEG rate), and a per-session file is the unit `EMMC-UHDR-12`'s record format, the backup manifest and `EMMC-WE-01`'s *"max file size in /uhdr/sessions/"* telemetry already assume |
-| SHDR | **one file**, unchanged | the whole partition is 512 MiB, so no file on it can reach `file_max`; `EMMC-SHDR-08`'s per-category directories are a separate matter the logger does not yet split by |
+| UHDR | **one file per session**, `/uhdr/sessions/<count>` with the count zero-padded to 20 digits (`EMMC-UHDR-12`, `-13`); since Rev 24, `/uhdr/sessions/<id>`, the session's random 128-bit ID as 32 hex digits, which joins to nothing in SHDR (`NP-FW-HUB-001` `REQ-FWHUB-121`, `OI-PRIV-41` Q1); 32 characters is within the log instance's `name_max` of 255 | a session cannot approach 2 GiB (≈49 h at the EEG rate), and a per-session file is the unit `EMMC-UHDR-12`'s record format, the backup manifest and `EMMC-WE-01`'s *"max file size in /uhdr/sessions/"* telemetry already assume |
+| SHDR | **one file**, unchanged; since Rev 24, with the session count's copy beside it, `/shdr.cnt`, 4 bytes replaced whole at each session start (`NP-FW-HUB-001` `REQ-FWHUB-123`) | the whole partition is 512 MiB, so no file on it can reach `file_max`; `EMMC-SHDR-08`'s per-category directories are a separate matter the logger does not yet split by |
 
 **What changed in the code.**
 
@@ -1363,7 +1456,10 @@ UHDR partition, so the log would have stopped with two thirds of the partition f
   file it names; `np_log_session_end()` writes the end records, drains, and closes. **The count is not
   persisted anywhere** (`OI-LFS-12`), so after a reboot it can repeat. The logger steps past any count
   whose file exists — up to `NP_LOG_SESSION_PROBE_MAX` (1,024) — so counts stay unique and monotonic
-  and no session is lost to a stale count.
+  and no session is lost to a stale count. *(Rev 24: no longer. The file is named by the session's random
+  ID, and a name that exists gets a fresh draw where the count was stepped past, so no file steps the
+  count (`NP-FW-HUB-001` `REQ-FWHUB-121`). The count is kept from repeating by a second copy beside the SHDR log; bring-up
+  starts from the larger of it and the Config record (`REQ-FWHUB-123`).)*
 - Lower HAL: `np_log_hal_part_open(part, segment)` (UHDR: exclusive create of the session file; SHDR:
   the single file) and a new seam, `np_log_hal_part_close(part)` — SW-02 platform census **98 → 99**,
   which the cross-build asserts.
@@ -1397,7 +1493,7 @@ fails when the mode is switched off. With it set:
 | Sweep | Runs | Violations |
 |---|---|---|
 | SHDR `L-1`/`L-2`, real geometry, no-op erase | 66 | **0** |
-| Config `L-4` through `np_cfg_store`, no-op erase | 84 | **0** |
+| Config `L-4` through `np_cfg_store`, no-op erase | 84 | **0** *(Rev 18: now the store's replicated write, 102 runs, 0, `OI-NVRAM-21`)* |
 
 So NeurOne's block-device glue implements `erase()` as `return 0;` — no `CMD35/36/38`, which also
 removes upstream #1083's erase-group question (384 KiB groups against 4 KiB blocks) entirely. A
@@ -1416,7 +1512,7 @@ need silicon.** The bring-up protocol:
 | ID | Test | Method | Pass criterion |
 |---|---|---|---|
 | **HW-LFS-01** | **Tear granularity** | Write known patterns to consecutive 512-byte units (XTS on, and once with XTS bypassed to separate the layers); cut eMMC `VCC` with a GPIO-driven load switch at random offsets inside `CMD24`/`CMD25`; after power-up classify every unit as old / new / mixed / damaged-but-not-in-flight. ≥ 1,000 cuts | **No unit other than the one in flight is ever damaged.** If one is, §13.1.3's RMW model is optimistic for this part: enable eMMC reliable write (`EXT_CSD` `WR_REL_SET`) and repeat |
-| **HW-LFS-02** | **Power-loss sweeps on the real stack** | The §12/§13 scenarios — log append (`L-1`/`L-2`), in-place replace (`L-3`), journal (`L-4`), replicated `ukmd.rec`, per-session file open/close — run on target over the real XTS block device with `erase()` a no-op, power cut at random times by the same load switch. The host verifiers, compiled for target. ≥ 1,000 cuts per scenario | **0 violations, 0 mount failures, 0 hangs** (a hang = no SPI heartbeat within 5 s of power-up — upstream #1211's symptom, which only hardware can observe). With 0 failures in 1,000 cuts the per-cut failure probability is below 0.3 % at 95 % confidence (rule of three); a failure anywhere is a finding, not a retry |
+| **HW-LFS-02** | **Power-loss sweeps on the real stack** | The §12/§13 scenarios — log append (`L-1`/`L-2`), in-place replace (`L-3`), ~~journal (`L-4`)~~ (retired Rev 18, `OI-NVRAM-21`), replicated `ukmd.rec`, per-session file open/close — run on target over the real XTS block device with `erase()` a no-op, power cut at random times by the same load switch. The host verifiers, compiled for target. ≥ 1,000 cuts per scenario | **0 violations, 0 mount failures, 0 hangs** (a hang = no SPI heartbeat within 5 s of power-up — upstream #1211's symptom, which only hardware can observe). With 0 failures in 1,000 cuts the per-cut failure probability is below 0.3 % at 95 % confidence (rule of three); a failure anywhere is a finding, not a retry |
 | **HW-LFS-03** | **Mount after interrupted format and interrupted repair** | Cut during `np_cfg_store_format()` and during a replicated-record repair | Mount succeeds or reports cleanly; `ukmd.rec` never lost while one copy was valid before the cut |
 | **HW-LFS-04** | **Allocator traversal time** | UHDR filled to 25 %, 50 % and 90 %; time `np_lfs_log_prime_allocator()` at mount and one traversal forced mid-session (§13.1.4 measured ≈ 0.5 reads per block in use) | A mid-session traversal completes inside the session logger's buffering headroom at the EEG rate; if not, `lookahead_size` (§13.1.4) or the logger's buffering is revisited **with this measurement** |
 | **HW-LFS-05** | **Write amplification** | `EMMC-WE-03`'s WAF over a 100-session endurance run, with `EXT_CSD` life estimates before and after | WAF ≤ 3× (`EMMC-WE-03`'s fault threshold); the expected 1.1–1.5× is recorded against it |
@@ -1438,7 +1534,7 @@ per-tile current sense, no per-tile magnitude limit, and no wire-format field th
 
 **What sets the current.** `NP-HW-HEXTILE-001` §6.2 specifies the on-module driver as the tile MCU's
 PWM switching a low-side N-FET, with a series sense resistor per channel — inherited from
-`NP-HW-FPC-001` §6.2, whose text is explicit: *"the FETs switch LED current via series sense
+`NP-HW-FPC-001` §6.2, whose text is explicit: *"the [FETs](GLOSSARY.md#fet) switch [LED](GLOSSARY.md#led) current via series sense
 resistors"*, with over-current **detected by the tile firmware** reading that resistor (220 mA). In
 that topology the magnitude while the FET is on is set by **hardware** — bus voltage, the string's
 forward voltage, the resistor — and **not by Map 1**; Map 1's ranges reach the emitters only through
@@ -1448,7 +1544,7 @@ firmware, as duty or intensity codes. So:
 |---|---|---|
 | Peak current while on | the string's I–V curve against 24 V and the sense resistor — **unregulated**; forward voltage falls ~2 mV/°C per emitter, so a hot string draws more | hardware, uncontrolled |
 | Average irradiance (duty) | hub firmware (≤ 25 % duty, the power governor) and the tile firmware | Class B |
-| Over-current | tile firmware ADC threshold | Class B (tile) |
+| Over-current | tile firmware [ADC](GLOSSARY.md#adc) threshold | Class B (tile) |
 | Everything, eventually | the safety MCU's thermal cut of the enable line | **Class C — the only one** |
 
 An out-of-range or substituted Map 1 entry therefore reaches **average** irradiance through Class B
@@ -1462,7 +1558,7 @@ as **constant-current** with a **dropout** below which *"control falls out of re
 claims the 150 mA full-drive point lands on the 400 mW/cm² ceiling *"so the array cannot be commanded
 past its own optical limit even before firmware intervenes."* Both require a regulating element — an
 amplifier or regulator holding the sense-resistor voltage to a reference. §6.2's parts list has none
-(U2 is the photodiode TIA), and its sense-resistor row cites *"value set by string current, §6.3"*,
+(U2 is the [photodiode](GLOSSARY.md#photodiode) [TIA](GLOSSARY.md#tia)), and its sense-resistor row cites *"value set by string current, §6.3"*,
 where §6.3 is the rigidizer fit. **Either the stage regulates and its regulator is missing from the
 specification, or it is switched and §4.3.1's hardware-ceiling claim does not hold.** Raised as
 `NP-HW-HEXTILE-001` **`OI-HEXTILE-23`**.
@@ -1493,8 +1589,8 @@ past existing files, and SHDR records could carry a count that jumped.
 |---|---|
 | `NP_CFG_FILE_SESSION_COUNT` | a new Config file, **`REPLICATED`** — two enveloped copies in two metadata pairs, the higher generation winning — because the count must never go backwards and must survive one lost entry. It bounds nothing, so `REQ-LFS-01` does not reach it; the gate's R4 sees its row |
 | `np_session_count` | `np_session_count_load()` / `_commit()`: 4 bytes, little-endian, through `np_cfg_store_replicated_*`. Absent (a new device) or unreadable seeds **0** |
-| `np_session_log` | `np_log_set_count_commit(fn)`: at each session start the new count is **committed, then** the session's UHDR file is created. A power loss between the two costs an unused count — a gap, never a reused one. A failed commit does not stop the session; the step-past (§13.10) remains the backstop |
-| bring-up | `np_session_count_load()` seeds `np_log_init()`; `np_session_count_commit` is registered as the hook |
+| `np_session_log` | `np_log_set_count_commit(fn)`: at each session start the new count is **committed, then** the session's UHDR file is created. A power loss between the two costs an unused count — a gap, never a reused one. A failed commit does not stop the session; the step-past (§13.10) remains the backstop. *(Rev 24: the step-past is gone with the count-named file (`REQ-FWHUB-121`). The backstop is the count's copy beside the SHDR log, saved after the commit, and a failed save of either is recorded in SHDR, `0x89` `COUNT_UNSAVED` (`REQ-FWHUB-123`).)* |
+| bring-up | `np_session_count_load()` seeds `np_log_init()`; `np_session_count_commit` is registered as the hook. *(Rev 24: `np_log_init()` starts from the larger of the seed and the copy, so a lost record or a commit that failed before a restart brings no count back, `REQ-FWHUB-123`.)* |
 | cervical fault summary | `np_mod_cvns` records `np_log_session_count()` — the current session — instead of the boot-time seam value, which had stamped every fault of a boot with the same number |
 | platform | `np_hal_get_device_session_count()` (`OI-HUB-MAIN-03`) **retired**: the count is first-party data in a first-party store, not a driver. SW-02 census **99 → 98**, asserted by the cross-build |
 
@@ -1506,7 +1602,9 @@ no stepping. **Falsified:** creating the file before committing fails the order 
 writes nothing fails five assertions.
 
 **What remains.** Losing **both** copies of the record resets the seed to 0; the step-past then keeps
-UHDR files unique, but SHDR counts would restart. That is the same exposure every replicated record
+UHDR files unique, but SHDR counts would restart. *(Rev 24: UHDR file names no longer depend on the count
+(`REQ-FWHUB-121`), and the count restarts only if the copy beside the SHDR log, on another partition,
+is lost too (`REQ-FWHUB-123`).)* That is the same exposure every replicated record
 has, and it is observable (the `repairs` and `integrity_fails` counters in `np_cfg_store_stats`).
 Nothing here is integrated until the Config block device exists (`OI-LOG-05..07`).
 
@@ -1587,7 +1685,7 @@ selected, and the thermal cut is still the only non-firmware bound in any built 
 hardware, outside IEC 62304 classification. They add to the safety MCU's thermal cut of the enable
 line and do not replace it.
 
-**Scope.** Per-tile channels only: T1-A and T1-C, CH_A and CH_B. The T2 1,170 nm laser and the
+**Scope.** Per-tile channels only: [T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) and T1-C, CH_A and CH_B. The T2 1,170 nm laser and the
 intranasal probe have their own drive stages and are not reached by this decision.
 
 `OI-LFS-04` **CLOSED** (decided). `OI-NVRAM-10` closes with it.
@@ -1813,9 +1911,9 @@ acknowledgement. The analysis is per file, and is against the writers that exist
 | File | Writer in the tree | E4 gives | Emission path? | Result |
 |---|---|---|---|---|
 | `npmp.bin` (REBUILD) | **none** — `np_hexmap_nvram_write()` is an unimplemented extern (`OI-HEXMAP-01`) | when written: the same device's earlier blob | **yes — the only one** | bounded by the power-on poll, **`REQ-LFS-02`** below |
-| `map3.jrn` (TAIL_ADDITIVE) | none | acknowledged records lost | no — `REQ-LFS-01`, enforced by R4–R6 | history loss. `L-4`'s bound is broken from above, not below. `RISK-LFS-09` |
+| `map3.jrn` (TAIL_ADDITIVE) | none | acknowledged records lost | no — `REQ-LFS-01`, enforced by R4–R6 | history loss. `L-4`'s bound is broken from above, not below. `RISK-LFS-09`. *(Rev 18: the file is removed, never written, `OI-NVRAM-21`. Map 3 is `modusage.rec`, `REPLICATED`, so E4 gives the previous session end's totals, like the other replicated rows; whether it is guarded from limit consumers is `OI-LFS-15`; Rev 19: it is, by R8, §13.5)* |
 | `ukmd.rec` (REPLICATED) | none in `firmware/` yet | two pairs, and the newer generation wins (`np_cfg_store.c:681`). One pair rolled back is **repaired** from the other; both rolled back gives the old envelope | no | the same as a power loss before the write. §5.1's `RISK-LFS-07` covers its absence |
-| `sesscnt.rec` (REPLICATED) | `np_session_count.c` | the count repeats | no (`REQ-LFS-01`, §13.13) | the logger steps past an existing session file (§13.10). **SHDR's only time-like reference can repeat**: `RISK-LFS-09` |
+| `sesscnt.rec` (REPLICATED) | `np_session_count.c` | the count repeats | no (`REQ-LFS-01`, §13.13) | the logger steps past an existing session file (§13.10). **SHDR's only time-like reference can repeat**: `RISK-LFS-09`. *(Rev 24: no file steps the count now (`REQ-FWHUB-121`). Bring-up starts from the larger of this record and the count's copy beside the SHDR log, so E4 here gives a count that does not repeat unless the copy is rolled back too (`REQ-FWHUB-123`).)* |
 | consumables (REPLICATED) | `np_consumables.c` | per-kind session counts go back | no | exposure-count prompts (CLAUDE.md §2.3) are **delayed**, by up to every increment since the last durable write. Under systematic E4 they never fire. `RISK-LFS-09` |
 | warranty token (REPLICATED) | `np_warranty_token.c` | if the first provisioning is rolled back in both copies, the next boot finds **no token and provisions a new one** (`np_warranty_token.c:81`) | no | the device's SHDR identity changes. Under systematic E4 it changes **every boot**, which breaks the warranty-owner link that SHDR consent rests on (CLAUDE.md §6.0). `RISK-LFS-09` |
 | reset marker (REPLICATED) | `np_reset_marker.c` | a marker acknowledged at R-3 reads **absent** after a power loss in R-5…R-7 | no | **the one case where acting on the acknowledgement is irreversible.** R-5 sanitizes UHDR on the strength of the marker, and R-6/R-7 have not run. The device boots half-reset: UHDR gone as intended, and SHDR, the warranty token and Config kept. A new owner's device then carries the previous warranty owner's identity. That defeats `OI-NVRAM-05`'s reason for the marker. **Mitigated in Rev 14: R-3 reads the marker back and refuses to start R-5 unless it reads PRESENT.** `RISK-LFS-09` |

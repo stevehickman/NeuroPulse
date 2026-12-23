@@ -31,6 +31,7 @@
 
 #include "np_factory_reset_test_hal.h"
 #include "np_log_backend.h"
+#include "np_image_floor.h"
 #include "np_session_lease.h"
 #include "np_session_progress.h"
 #include "np_session_runner.h"
@@ -49,7 +50,7 @@ volatile uint32_t np_fr_host_snvs_lpgpr1 = 0U;
 static np_led_state_t g_led = NP_LED_IDLE;
 static bool           g_booted;
 
-static const char *led_name(np_led_state_t s) { return s == NP_LED_SESSION ? "session" : s == NP_LED_FAULT ? "fault" : "idle"; }
+static const char *led_name(np_led_state_t s) { return s == NP_LED_SESSION ? "session" : s == NP_LED_FAULT ? "fault" : s == NP_LED_OFF ? "off" : "idle"; }
 
 void np_hal_status_led_set(np_led_state_t state)
 {
@@ -58,6 +59,13 @@ void np_hal_status_led_set(np_led_state_t state)
 }
 
 bool np_sim_hub_booted(void) { return g_booted; }
+
+/* REQ-SW02-24 (g): the hub's bring-up asks what the bootloader handed over about
+ * the rollback floor (np_image_floor.h).  The twin has no bootloader and no
+ * hand-over block, so its image is never below the floor and every boot admits
+ * sessions as before; np_runner_load_tests covers the refusal. */
+bool np_image_floor_read_handoff(void) { return false; }
+bool np_image_trial_failed_read_handoff(void) { return false; }
 
 static const char *state_name(np_session_state_t s)
 {
@@ -145,7 +153,7 @@ bool np_simh_hub_line(const char *cmd, char *a)
         if (rc != NP_HUB_OK) { result(cmd, (int)rc); return true; }
         np_fr_host_hal.marker_state = refuse ? NP_FR_MARKER_UNKNOWN : NP_FR_MARKER_ABSENT;   /* the host model of the Config marker the boot check reads */
         g_booted = np_sim_kernel_boot(np_hub_control_app_main);
-        if (g_booted) { np_sim_gatt_mark_up(); }
+        if (g_booted) { np_sim_gatt_mark_up(); np_sim_proto_hub_booted(); }   /* the TEST app paired, standing in for pairing stage 2 */
         np_sim_emit("{\"ev\":\"result\",\"cmd\":\"hub_boot\",\"code\":%d,\"booted\":%s,\"admits\":%s,\"tasks\":%u}", g_booted ? 0 : -1,
                     g_booted ? "true" : "false", np_log_backend_admits_sessions() ? "true" : "false", np_sim_kernel_task_count());
         return true;

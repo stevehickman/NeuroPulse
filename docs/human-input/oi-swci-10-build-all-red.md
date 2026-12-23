@@ -1,8 +1,13 @@
 # How is a red `build-all` heard?
 
-**Status:** DRAFT, not sent. **From:** a Claude Code session working on GitHub #446. **To:** the principal
+**Status:** ANSWERED 2026-11-22: option C, an email to the repository owner (`NP-SW-CI-001` §6.20). Kept as the record of the question.
+
+**From:** a Claude Code session working on GitHub #446.
+
+**To:** [the principal](../GLOSSARY.md#the-principal)
+(repository owner). [Open item](../GLOSSARY.md#open-item): `OI-SWCI-10` (`docs/np_sw_ci_001.md` §7), open since 2026-08-08.
+
 **GitHub issue:** [#446](https://github.com/stevehickman/NeuroPulse/issues/446)
-(repository owner). Open item: `OI-SWCI-10` (`docs/np_sw_ci_001.md` §7), open since 2026-08-08.
 
 ## 1. The question
 
@@ -21,7 +26,7 @@ seen only by someone who looks. **How should a red run reach a person?** Pick on
 ## 2. What is known
 
 - The one recorded unseen failure was copy drift between workflow files (`NP-SW-CI-001` §4.10.7). That now
-  fails on the pull request (`check-ci-scope.ts` correspondence E), so `build-all` is left catching what no
+  fails on the [pull request](../GLOSSARY.md#pull-request) (`check-ci-scope.ts` correspondence E), so `build-all` is left catching what no
   pull request changes: a runner image, a toolchain, and, since `NP-SW-CI-001` §6.17, the ruleset on `main`.
 - The new `main-ruleset-live` job in `build-all.yml` is only as loud as this answer. A required context removed
   in the settings page would turn that job red and nothing else.

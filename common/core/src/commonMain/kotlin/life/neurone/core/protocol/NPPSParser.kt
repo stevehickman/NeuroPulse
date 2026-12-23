@@ -63,6 +63,7 @@ object NPPSParser {
         }
         for (z in parsed["zones"]!!.jsonArray) out.add(NPProtocolEntry.Zone(zoneOf(z.jsonObject)))
         for (c in parsed["conditions"]!!.jsonArray) out.add(NPProtocolEntry.Condition(conditionOf(c.jsonObject)))
+        for (s in (parsed["pulseShapes"] as? JsonArray).orEmpty()) out.add(NPProtocolEntry.PulseShape(pulseShapeOf(s.jsonObject)))
         for (l in parsed["limits"]!!.jsonArray) out.add(NPProtocolEntry.Limits(limitsOf(l.jsonObject)))
         return out
     }
@@ -109,6 +110,8 @@ object NPPSParser {
             conditions = p.strList("conditions") ?: emptyList(),
             references = referencesOf(p),
             familyId = p.optStr("familyId"),
+            sessionsPerWeek = p.optDbl("sessionsPerWeek"),
+            courseWeeks = p.optDbl("courseWeeks"),
         )
     }
 
@@ -151,8 +154,21 @@ object NPPSParser {
         )
     }
 
-    private inline fun <reified E : Enum<E>> byName(raw: String?, default: E): E =
-        enumValues<E>().firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: default
+    // Enumerated fields (REQ-NPPS-49). The core has already refused any value its field table does not list,
+    // so a value reaches here spelled as the table spells it, or not at all. Absent takes the model's default.
+    // Present but with no model value is refused, never defaulted: a protocol is run as authored or not at all,
+    // and a default here would run a different one without saying so.
+    private inline fun <reified E : Enum<E>> JsonObject.optEnum(k: String, spell: (E) -> String): E? {
+        val raw = optStr(k) ?: return null
+        return enumValues<E>().firstOrNull { spell(it) == raw }
+            ?: throw NPPSError("$k '$raw' has no value in this app's protocol model. The protocol is refused, not given a default.", 0)
+    }
+
+    private inline fun <reified E : Enum<E>> JsonObject.enumOr(k: String, default: E, spell: (E) -> String): E =
+        optEnum(k, spell) ?: default
+
+    /** The field table's spelling of a model value whose name it matches (`ALPHA_THETA` is `alpha_theta`). */
+    private fun <E : Enum<E>> tableName(e: E): String = e.name.lowercase()
 
     private fun paramsOf(type: String, p: JsonObject): NPModalityParams = when (type) {
         "pbm_transcranial" -> NPModalityParams.PbmTranscranial(NPPBMTranscranialParams(
@@ -170,33 +186,40 @@ object NPPSParser {
             dutyCyclePercent = p.int("dutyCyclePercent", 50),
         ))
         "eeg_neurofeedback" -> NPModalityParams.EegNeurofeedback(NPEEGNeurofeedbackParams(
-            channels = byName(p.optStr("channels"), NPEEGNeurofeedbackParams.ChannelSelection.ALL),
+            channels = p.enumOr("channels", NPEEGNeurofeedbackParams.ChannelSelection.ALL) { tableName(it) },
             customChannels = p.strList("customChannels"),
-            band = byName(p.optStr("band"), NPEEGNeurofeedbackParams.EEGBand.ALPHA),
+            band = p.enumOr("band", NPEEGNeurofeedbackParams.EEGBand.ALPHA) { tableName(it) },
             closedLoopEnabled = p.bool("closedLoopEnabled", true),
+            reference = p.enumOr("reference", NPEEGNeurofeedbackParams.Reference.LINKED_EAR) { it.rawValue },
         ))
         "bes_tacs" -> NPModalityParams.BesTacs(NPBESTacsParams(
             frequencyHz = p.dbl("frequencyHz", 40.0),
             intensityMilliamps = p.dbl("intensityMilliamps", 0.5),
-            waveform = byName(p.optStr("waveform"), NPBESTacsParams.Waveform.SINUSOIDAL),
+            waveform = p.enumOr("waveform", NPBESTacsParams.Waveform.SINUSOIDAL) { it.rawValue },
         ))
         "tdcs" -> NPModalityParams.Tdcs(NPTDCSParams(
             intensityMilliamps = p.dbl("intensityMilliamps", 1.0),
             electrodePairs = (p["electrodePairs"] as? JsonArray)?.map { pair -> pair.jsonArray.map { it.jsonPrimitive.content } }
                 ?: listOf(listOf("Fp1", "Fp2")),
             rampSeconds = p.int("rampSeconds", 30),
-            electrodeAreaCm2 = p.dbl("electrodeAreaCm2", NPHardwareLimits.TDCS_DEFAULT_ELECTRODE_AREA_CM2),
         ))
         "vns_hrv" -> NPModalityParams.VnsHRV(NPVNSHRVParams(
             frequencyHz = p.dbl("frequencyHz", 25.0),
             intensityMilliamps = p.dbl("intensityMilliamps", 0.5),
-            hrvProtocol = byName(p.optStr("hrvProtocol"), NPVNSHRVParams.HRVProtocol.STANDALONE),
+            hrvProtocol = p.enumOr("hrvProtocol", NPVNSHRVParams.HRVProtocol.STANDALONE) { tableName(it) },
             resonanceBreathingRate = p.dbl("resonanceBreathingRate", 6.0),
+            side = p.optEnum<NPVNSHRVParams.Side>("side") { it.rawValue },
+            pulseWidthUs = p.optDbl("pulseWidthUs"),
+            trigger = p.optEnum<NPVNSHRVParams.Trigger>("trigger") { it.rawValue },
+            burstSeconds = p.optDbl("burstSeconds"),
         ))
         "audio_entrainment" -> NPModalityParams.AudioEntrainment(NPAudioEntrainmentParams(
             binauralBeatsHz = p.optDbl("binauralBeatsHz"),
             isochronicTonesHz = p.optDbl("isochronicTonesHz"),
-            noiseType = p.optStr("noiseType")?.let { n -> NPAudioEntrainmentParams.NoiseType.entries.firstOrNull { it.rawValue == n } },
+            shape = p.optStr("shape"),
+            shapeHash = p.optStr("shapeHash"),
+            // `none` is the table's word for no noise, which this model holds as null.
+            noiseType = if (p.optStr("noiseType") == "none") null else p.optEnum<NPAudioEntrainmentParams.NoiseType>("noiseType") { it.rawValue },
             carrierHz = p.dbl("carrierHz", 200.0),
             volumeDb = p.dbl("volumeDb", 75.0),
             eegAdaptive = p.bool("eegAdaptive", true),
@@ -204,24 +227,20 @@ object NPPSParser {
         ))
         "visual_stimulation" -> NPModalityParams.VisualStimulation(NPVisualStimParams(
             frequencyHz = p.dbl("frequencyHz", 40.0),
-            mode = NPVisualStimParams.VisualMode.entries.firstOrNull { it.rawValue == p.optStr("mode") }
-                ?: NPVisualStimParams.VisualMode.BINOCULAR,
+            mode = p.enumOr("mode", NPVisualStimParams.VisualMode.BINOCULAR) { it.rawValue },
             emdrCadenceHz = p.dbl("emdrCadenceHz", 1.0),
-            enableModeF = p.bool("enableModeF", false),
+            enableIrlt = p.bool("enableIrlt", false),
         ))
         "qeeg_21ch" -> NPModalityParams.Qeeg21ch(NPqEEG21chParams(
-            montage = NPqEEG21chParams.Montage.entries.firstOrNull { it.rawValue == p.optStr("montage") }
-                ?: NPqEEG21chParams.Montage.STANDARD_1020,
+            montage = p.enumOr("montage", NPqEEG21chParams.Montage.STANDARD_1020) { it.rawValue },
             sloretaEnabled = p.bool("sloretaEnabled", true),
-            reference = NPqEEG21chParams.Reference.entries.firstOrNull { it.rawValue == p.optStr("reference") }
-                ?: NPqEEG21chParams.Reference.LINKED_EAR,
+            reference = p.enumOr("reference", NPqEEG21chParams.Reference.LINKED_EAR) { it.rawValue },
         ))
         "tms" -> NPModalityParams.Tms(NPTMSParams(
-            tmsProtocol = NPTMSParams.TMSProtocol.entries.firstOrNull { it.rawValue == p.optStr("tmsProtocol") }
-                ?: NPTMSParams.TMSProtocol.RTMS,
+            tmsProtocol = p.enumOr("tmsProtocol", NPTMSParams.TMSProtocol.RTMS) { it.rawValue },
             frequencyHz = p.dbl("frequencyHz", 10.0),
             intensityPercentMT = p.int("intensityPercentMT", 110),
-            target = NPTMSParams.TMSTarget.fromRawValue(p.str("target")) ?: NPTMSParams.TMSTarget.DLPFC_L,
+            target = p.enumOr("target", NPTMSParams.TMSTarget.DLPFC_L) { it.rawValue },
             pulseCount = p.int("pulseCount", 3000),
         ))
         "pbm_deep_1170nm" -> NPModalityParams.PbmDeep1170nm(NPDeepPBM1170Params(
@@ -233,12 +252,11 @@ object NPPSParser {
             frequencyHz = p.dbl("frequencyHz", 40.0),
             intensityMilliamps = p.dbl("intensityMilliamps", 2.0),
             channelCount = p.int("channelCount", 8),
-            waveform = byName(p.optStr("waveform"), NPBESTacsParams.Waveform.SINUSOIDAL),
+            waveform = p.enumOr("waveform", NPBESTacsParams.Waveform.SINUSOIDAL) { it.rawValue },
         ))
         "hd_tdcs" -> NPModalityParams.HdTdcs(NPHDTdcsParams(
-            target = NPTMSParams.TMSTarget.fromRawValue(p.str("target")) ?: NPTMSParams.TMSTarget.DLPFC_L,
-            montage = NPHDTdcsParams.Montage.entries.firstOrNull { it.rawValue == p.optStr("montage") }
-                ?: NPHDTdcsParams.Montage.RING_4X1,
+            target = p.enumOr("target", NPTMSParams.TMSTarget.DLPFC_L) { it.rawValue },
+            montage = p.enumOr("montage", NPHDTdcsParams.Montage.RING_4X1) { it.rawValue },
             intensityMilliamps = p.dbl("intensityMilliamps", 1.5),
         ))
         "cervical_vns" -> NPModalityParams.CervicalVns(NPCervicalVnsParams(
@@ -263,6 +281,20 @@ object NPPSParser {
         types = z.strList("types"),
         excludeTypes = z.bool("excludeTypes", false),
         isPredefined = z.bool("isPredefined", false),
+    )
+
+    private fun pulseShapeOf(s: JsonObject) = NPPulseShapeDefinition(
+        name = s.str("name"),
+        dutyPercent = s.dbl("dutyPercent", 0.0),
+        rampMs = s.optDbl("rampMs"),
+        rampPercent = s.optDbl("rampPercent"),
+        curve = s.str("curve", "raised_cosine"),
+        id = s.optStr("id"),
+        description = s.optStr("description"),
+        author = s.optStr("author"),
+        source = s.optStr("source"),
+        creatorKey = s.optStr("creatorKey"),
+        signature = s.optStr("signature"),
     )
 
     private fun conditionOf(c: JsonObject) = NPConditionDefinition(

@@ -160,8 +160,38 @@ enum class HelmetRefusalCause(val rule: String) {
     /** The helmet's software holds no socket layout for this helmet's hardware version (`NP_HUB_ERR_NO_LAYOUT`, reason 29). */
     NO_LAYOUT("no_layout"),
 
-    /** The protocol drives the goggles photically at 3 to 30 Hz, which the helmet refuses until its Oz detector exists (`NP_HUB_ERR_PHOTIC_ZONE`, reason 30). */
+    /**
+     * The helmet could not draw the random ID that names a session's record, so it refuses this protocol and every later one
+     * until it restarts (`NP_HUB_ERR_NO_SESSION_ID`, reason 53; `REQ-FWHUB-124`). Restarting the helmet is what helps.
+     */
+    NO_SESSION_ID("no_session_id"),
+
+    /**
+     * The helmet could start only a version of its software older than one it has confirmed, so it runs no session until its
+     * software is updated (`NP_HUB_ERR_IMAGE_BELOW_FLOOR`, reason 58; `REQ-SW02-24` (g)). Updating the helmet is what helps.
+     */
+    IMAGE_BELOW_FLOOR("image_below_floor"),
+
+    /**
+     * The helmet is running an update whose start-up trial failed, because no other version of its software would start, and
+     * runs no session on it (`NP_HUB_ERR_IMAGE_TRIAL_FAILED`, reason 59; `REQ-SW02-24` (h)). Updating the helmet is what helps.
+     */
+    IMAGE_TRIAL_FAILED("image_trial_failed"),
+
+    /**
+     * A tDCS command carries a pad area other than this helmet's hardware profile's, so the app and the helmet's software hold
+     * different copies of the profile (`NP_HUB_ERR_HW_PROFILE_MISMATCH`, reason 51; `REQ-FWHUB-106`). Updating both fixes it.
+     */
+    HW_PROFILE_MISMATCH("hw_profile_mismatch"),
+
+    /** The protocol drives the goggles photically at 1 to 65 Hz, which the helmet refuses until its Oz detector exists (`NP_HUB_ERR_PHOTIC_ZONE`, reason 30). */
     PHOTIC_ZONE("photic_zone"),
+
+    /**
+     * The protocol asks the goggles for Invisible Retinal Light Therapy, which the helmet's firmware has switched off until it is
+     * cleared for use (`NP_HUB_ERR_IRLT_NOT_CLEARED`, reason 50; `REQ-FWHUB-22` (b)).
+     */
+    IRLT_NOT_CLEARED("irlt_not_cleared"),
 
     /** The protocol names a socket this helmet does not have (`NP_HUB_ERR_BAD_ADDRESS`, reason 31). */
     BAD_ADDRESS("bad_address"),
@@ -186,6 +216,43 @@ enum class HelmetRefusalCause(val rule: String) {
      * `REQ-FWHUB-78` (k)). A structural check, not a limit.
      */
     CERVICAL_BLOCK_TOO_LONG("cervical_block_too_long"),
+
+    /**
+     * The helmet cannot read its own device serial, or reads it as all zero, so it cannot show the protocol was made for it
+     * (`NP_HUB_ERR_SERIAL_UNKNOWN`, reason 44; `REQ-FWHUB-90` (b), (c)). Not [WRONG_DEVICE]: sending again does not help.
+     */
+    SERIAL_UNKNOWN("serial_unknown"),
+
+    /**
+     * The protocol does not carry the one-time upload challenge the helmet issued for this upload: a copy sent again, or one
+     * signed before the last upload (`NP_HUB_ERR_CHALLENGE`, reason 45; `REQ-FWHUB-97` (d)). Sending it again from the app
+     * helps, because the app reads a fresh challenge and signs the protocol afresh.
+     */
+    CHALLENGE("challenge"),
+
+    /**
+     * A factory reset was refused because it did not arrive over a secure Bluetooth connection (`NP_HUB_ERR_TRANSPORT_REFUSED`,
+     * reason 46; `REQ-FWHUB-102` (c)). Nothing was erased.
+     */
+    TRANSPORT_REFUSED("transport_refused"),
+
+    /**
+     * A factory reset was refused because it was not signed by the key of the app paired as the helmet's owner
+     * (`NP_HUB_ERR_UNKNOWN_SIGNER`, reason 47; `REQ-FWHUB-102` (d)). Nothing was erased.
+     */
+    UNKNOWN_SIGNER("unknown_signer"),
+
+    /**
+     * A factory reset was refused because its list of profiles is not the helmet's (`NP_HUB_ERR_PROFILE_SET`, reason 48;
+     * `REQ-FWHUB-102` (i)). Nothing was erased.
+     */
+    PROFILE_SET("profile_set"),
+
+    /**
+     * A factory reset was refused because an export it names was not completed on this link (`NP_HUB_ERR_EXPORT_UNCONFIRMED`,
+     * reason 49; `REQ-FWHUB-102` (j)). Nothing was erased.
+     */
+    EXPORT_UNCONFIRMED("export_unconfirmed"),
     OTHER("other"),
 
     /** Not a refusal: the helmet's final answer is for other bytes than the ones just sent (`UploadVerdict.causeFor`). */

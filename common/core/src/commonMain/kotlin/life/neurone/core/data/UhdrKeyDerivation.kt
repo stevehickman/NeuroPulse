@@ -6,9 +6,9 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import life.neurone.core.npps.NppsCore
 
-// UHDR key derivation — platform-independent core of the iOS UHDRKeyManager.
+// UHDR key derivation — platform-independent core of the UHDRKeyManager of the retired SwiftUI app.
 // Parameters are locked per NP-FW-EMMC-001 Rev A §6 / RFC 9106 and must match
-// the iOS app and hub firmware exactly:
+// the retired SwiftUI app and the hub firmware exactly:
 // Argon2id, m=65536 KiB, t=4, p=1, 64-byte output → K1+K2 for AES-256-XTS.
 //
 // The Argon2 primitive is the shared Rust core's (`bundle_key.rs`, `derive_uhdr_key`, the same `argon2` crate that makes the
@@ -37,7 +37,7 @@ class UhdrKey(bytes: ByteArray) {
         return material
     }
 
-    /** Best-effort zeroization (parallel of the iOS bzero-in-deinit). */
+    /** Best-effort zeroization (parallel of the bzero-in-deinit in the retired SwiftUI app). */
     fun destroy() {
         material.fill(0)
         destroyed = true

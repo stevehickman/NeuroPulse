@@ -1,6 +1,6 @@
 package life.neurone.core.consumable
 
-// Consumable kinds and session-count thresholds. Port of iOS
+// Consumable kinds and session-count thresholds. Port of the retired SwiftUI app's
 // ConsumableInventory.swift. Each sessionLimit must equal the threshold in the Trigger cell of
 // docs/reference/commercial-model.md §2.3 — scripts/check-consumable-triggers.ts enforces it.
 // Session counts come from the hub CONSUMABLE_STATUS GATT characteristic
@@ -36,7 +36,7 @@ enum class ConsumableKind(val rawValue: Int) {
 
     // Remind when this many sessions remain in the current consumable unit.
     // Intranasal is single-use: alert only when at/past limit, not before
-    // (iOS lowThreshold bug fix, NP-PRIV-ANALYSIS-003 session — preserved).
+    // (the lowThreshold bug fix in the retired SwiftUI app, NP-PRIV-ANALYSIS-003 session — preserved).
     val lowThreshold: Int
         get() = when (this) {
             INTRANASAL_SLEEVES -> 0

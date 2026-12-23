@@ -1,18 +1,22 @@
 # Question for the principal: OI-PRIV-04, whose consent an SHDR upload rests on when one phone meets several helmets
 
-**Status:** ANSWERED 2026-11-20 by the principal: **Q1 yes (A), Q2 A, Q3 yes to both (A), Q4 a wider ruling than the options offered.** Recorded in `CLAUDE.md` §6.0 (Rev 84), `docs/reference/data-architecture-detail.md` (`REQ-SHDR-08` to `-10`), `NP-SW-001` `SWR-MG-01` and `docs/status/completed-decisions.md`. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-20 by [the principal](../GLOSSARY.md#the-principal): **Q1 yes (A), Q2 A, Q3 yes to both (A), Q4 a wider ruling than the options offered.** Recorded in `CLAUDE.md` §6.0 (Rev 84), `docs/reference/data-architecture-detail.md` (`REQ-SHDR-08` to `-10`), `NP-SW-001` `SWR-MG-01` and `docs/status/completed-decisions.md`. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
-> **Answer, 2026-11-20 (the principal):** Q1: yes. Q2: A. Q3: yes to both. Q4: helmet health data and study enrolment are not related to users and should not move with user data. The warranty owner should have a separate store. The app, on all platforms, should have a separate page for all warranty-owner information collection, consents included, and it should be the first page seen when a new helmet is being registered. That data is tracked by warranty owner, backup and restore included. Automated backups can take warranty-owner and user data at the same time, and the data is not commingled, though it may be stored on the same media. Backup, restore and transfer to a new device of either is independent of the other: warranty-owner data can go to a separate location, be restored to a different device and run on a different schedule. In a clinic this is obvious, because there are several users per helmet and the warranty owner might never use it. At home the warranty owner is likely also a user, so both may be backed up, restored and transferred in parallel.
+> **Answer, 2026-11-20 (the principal):** Q1: yes. Q2: A. Q3: yes to both. Q4: helmet health data and study enrolment are not related to users and should not move with user data. The [warranty owner](../GLOSSARY.md#warranty-owner) should have a separate store. The app, on all platforms, should have a separate page for all warranty-owner information collection, consents included, and it should be the first page seen when a new helmet is being registered. That data is tracked by warranty owner, backup and restore included. Automated backups can take warranty-owner and user data at the same time, and the data is not commingled, though it may be stored on the same media. Backup, restore and transfer to a new device of either is independent of the other: warranty-owner data can go to a separate location, be restored to a different device and run on a different schedule. In a clinic this is obvious, because there are several users per helmet and the warranty owner might never use it. At home the warranty owner is likely also a user, so both may be backed up, restored and transferred in parallel.
 >
 > Q4 goes further than option A. What is built is in `REQ-SHDR-10`; what the ruling asks for beyond it is `OI-PRIV-20`. §4 to §6 below are the brief as it was sent and are not edited.
+
 **GitHub issue:** [#888](https://github.com/stevehickman/NeuroPulse/issues/888)
-**From:** NeurOne Software Engineering (`OI-PRIV-04` in `docs/status/pending-decisions.md`; privacy review of `common/`, 2026-11-15, Findings 3 and 4; raised in GitHub #885)
+
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-PRIV-04` in `docs/status/pending-decisions.md`; privacy review of `common/`, 2026-11-15, Findings 3 and 4; raised in GitHub #885)
+
 **To:** the principal
+
 **Response needed:** an option for each of Q1 to Q4, a short rationale, anything that would reopen it, and the date.
 
 ## 1. The question
 
-`CLAUDE.md` §6.0 says the consent subject for System Health Data Record (SHDR) uploads is the warranty owner of the device. The app records that consent once per phone, and uploads for whichever helmet is connected. So the consent of one helmet's owner sends another helmet's record.
+`CLAUDE.md` §6.0 says the consent subject for [System Health Data Record](../GLOSSARY.md#shdr) (SHDR) uploads is the warranty owner of the device. The app records that consent once per phone, and uploads for whichever helmet is connected. So the consent of one helmet's owner sends another helmet's record.
 
 Plain form: should warranty consent be recorded per helmet? If so, what becomes of the consent already recorded, and of the characterisation enrolment that hangs from it?
 
@@ -28,16 +32,16 @@ All of this was read in the code on 2026-11-16.
 
 The rule this breaks is not CHAR-4. CHAR-4 is non-coercion (`NP-FW-EMMC-002` §H.6). The rules are: the opt-in is separate, affirmative, granular and revocable (`NP-FW-EMMC-002` §H), and enrolment does not survive a change of custody (`NP-MOD-ID-001` §A.4). `clearForDeviceTransfer()` exists for §A.4 and nothing calls it.
 
-**Point 3, confirmed.** In `common/npps/migration-keys.json` the three `np.characterisation.*` keys are under `carried`, and `np.warranty.consent-granted` is under `perInstall`. The Rust core agrees (`common/npps-core/src/migration.rs`), and it also lists `characterisationEnrolment` among the items of the nightly UHDR (User Health Data Record) backup. `SWR-MG-01` (`NP-SW-001`) states this on purpose: enrolment moves, the warranty flag does not. So a new phone receives an enrolment with no warranty consent under it, and the first warranty grant on that phone opens the extended collection.
+**Point 3, confirmed.** In `common/npps/migration-keys.json` the three `np.characterisation.*` keys are under `carried`, and `np.warranty.consent-granted` is under `perInstall`. The [Rust](../GLOSSARY.md#rust) core agrees (`common/npps-core/src/migration.rs`), and it also lists `characterisationEnrolment` among the items of the nightly [UHDR](../GLOSSARY.md#uhdr) (User Health Data Record) backup. `SWR-MG-01` (`NP-SW-001`) states this on purpose: enrolment moves, the warranty flag does not. So a new phone receives an enrolment with no warranty consent under it, and the first warranty grant on that phone opens the extended collection.
 
-**The iOS Swift twins have the same shape.** `app/ios/NeurOne/Analytics/WarrantyAnalyticsGate.swift` is one boolean. `CharacterisationEnrolmentGate.swift` is the same conjunction, and its `revoke` twin removes only the warranty key. `SHDRUploader.uploadIfConsented` checks the one boolean and then takes a per-helmet token from the Keychain.
+**The iOS Swift twins have the same shape.** `app/ios/NeurOne/Analytics/WarrantyAnalyticsGate.swift` is one boolean. `CharacterisationEnrolmentGate.swift` is the same conjunction, and its `revoke` twin removes only the warranty key. `SHDRUploader.uploadIfConsented` checks the one boolean and then takes a per-helmet token from the [Keychain](../GLOSSARY.md#keychain).
 
 **How much of this is live.**
 - Nothing uploads today. `FleetConfig.GATEWAY_KEY_CONFIG_HEX` is empty and the uploader sends nothing without it. No unit has shipped (`CLAUDE.md`: pre-tooling).
 - The enrolment gate has no screen and no caller on any platform. Nothing reads `isOpen` outside its own tests. Point 2 and point 3 are defects waiting for the first caller.
 - So every option below can be taken before any owner's consent has been used for an upload.
 
-**What a helmet is called.** `HubTokenTable` keys each helmet's token by SHA-256 of a per-install salt and the helmet's identifier, so the Bluetooth address is not stored. The salt never leaves the install, so a value keyed this way cannot be carried to another phone. On iOS the identifier is already a per-phone value.
+**What a helmet is called.** `HubTokenTable` keys each helmet's token by [SHA-256](../GLOSSARY.md#sha-256) of a per-install salt and the helmet's identifier, so the [Bluetooth](../GLOSSARY.md#bluetooth) address is not stored. The salt never leaves the install, so a value keyed this way cannot be carried to another phone. On iOS the identifier is already a per-phone value.
 
 **Assumed, not established.**
 - That consent stays in the app. The consent is kept on the phone, so a helmet whose owner consented on one phone does not upload through another. That is true today and stays true under every option here. Keeping the consent on the helmet would fix it and is listed as Q1 option C.
@@ -80,7 +84,7 @@ A and "ask again" may show a one-time notice that the setting is now per helmet.
 
 **Q4. Does enrolment stop being carried to a new phone and in the UHDR backup?**
 
-- **A. Yes: per install, never carried, not in the backup (recommended).** It matches the issue #569 ruling in `SWR-MG-01` that a grant is stated afresh on each device. It is also forced by Q1 A and Q3 A: a value keyed by a per-install salt cannot be read on another phone. And it removes the warranty owner's decision from the wearer's health-data backup, which holds two consent subjects in one file today. Cost: `SWR-MG-01` changes (a controlled document, so a revision fragment), the Rust core's item lists change, and the migration tests in four languages; a bundle made before the change still holds the item and a restore must ignore it. An owner who moves phones enrols again.
+- **A. Yes: per install, never carried, not in the backup (recommended).** It matches the issue #569 ruling in `SWR-MG-01` that a grant is stated afresh on each device. It is also forced by Q1 A and Q3 A: a value keyed by a per-install salt cannot be read on another phone. And it removes the warranty owner's decision from the wearer's health-data backup, which holds two consent subjects in one file today. Cost: `SWR-MG-01` changes (a controlled document, so a [revision fragment](../GLOSSARY.md#revision-fragment)), the Rust core's item lists change, and the migration tests in four languages; a bundle made before the change still holds the item and a restore must ignore it. An owner who moves phones enrols again.
 - **B. Keep it carried.** Cost: point 3 stays, and it cannot be combined with Q3 A.
 - **C. Carry only a withdrawal.** As the consent adapter does for research (`SWR-MG-04`), move "withdrawn" and never "enrolled". Cost: a new adapter for a state that A already leaves safe, since a phone with no record is not enrolled.
 

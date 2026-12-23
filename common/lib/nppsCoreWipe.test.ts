@@ -3,7 +3,7 @@
  * given back to the system, so a request left in a released buffer is readable for the life of the page.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { initNppsCore, nppsMigration, wrapNppsCoreForTest, type CoreExports } from './nppsCore';
+import { initNppsCore, nppsMigration, nppsMigrationSecret, wrapNppsCoreForTest, type CoreExports } from './nppsCore';
 
 /** What each released buffer held at the moment it was released. */
 interface Release { ptr: number; len: number; bytes: Uint8Array }
@@ -40,16 +40,21 @@ describe('the web binding and the memory a request passed through', () => {
   it('zeroes the request it copied into the module before releasing it', async () => {
     await initNppsCore();
     const seen = watchReleases();
-    const passphrase = 'a passphrase nobody else should read';
-    const r = nppsMigration({ op: 'passphraseSecret', passphrase });
-    expect(r.ok).toBe(true);
-    // The request is the buffer whose length is the request's UTF-8 length plus one.
-    const requestLength = new TextEncoder().encode(JSON.stringify({ op: 'passphraseSecret', passphrase })).length + 1;
-    const request = seen.filter((f) => f.len === requestLength);
-    expect(request).toHaveLength(1);
-    expect(request[0].bytes.every((b) => b === 0)).toBe(true);
-    // The answer was not the binding's to wipe before reading it; it held the secret until the core's npps_free wiped it.
-    const answer = seen.find((f) => new TextDecoder().decode(f.bytes).includes('"secret"'));
+    const passphrase = new TextEncoder().encode('a passphrase nobody else should read');
+    const request = { op: 'passphraseSecret', passphrase: { $secret: 0 } };
+    const r = nppsMigrationSecret(request, [passphrase]);
+    expect(r.answer.ok).toBe(true);
+    // The request is the buffer whose length is the request's UTF-8 length plus one; the secrets beside it are the framed
+    // length plus one. Both are the binding's copies, and both are zero when released.
+    const requestLength = new TextEncoder().encode(JSON.stringify(request)).length + 1;
+    const copies = seen.filter((f) => f.len === requestLength);
+    expect(copies).toHaveLength(1);
+    expect(copies[0].bytes.every((b) => b === 0)).toBe(true);
+    const secrets = seen.filter((f) => f.len === 4 + passphrase.length + 1);
+    expect(secrets).toHaveLength(1);
+    expect(secrets[0].bytes.every((b) => b === 0)).toBe(true);
+    // The answer's secret was not the binding's to wipe before reading it; it held the secret until the core's npps_free wiped it.
+    const answer = seen.find((f) => new TextDecoder().decode(f.bytes).includes('a passphrase nobody else should read'));
     expect(answer).toBeDefined();
   });
 
@@ -57,14 +62,14 @@ describe('the web binding and the memory a request passed through', () => {
   it('leaves an answer that carried a key zeroed in the module once it is released', async () => {
     await initNppsCore();
     const seen = watchReleases();
-    const r = nppsMigration({ op: 'passphraseSecret', passphrase: 'a passphrase nobody else should read' });
-    const answer = seen.find((f) => new TextDecoder().decode(f.bytes).includes(r.secret));
+    const r = nppsMigrationSecret({ op: 'passphraseSecret', passphrase: { $secret: 0 } }, [new TextEncoder().encode('a passphrase nobody else should read')]);
+    const secret = new TextDecoder().decode(r.secrets[0]);
+    const answer = seen.find((f) => new TextDecoder().decode(f.bytes).includes(secret));
     expect(answer).toBeDefined();
     // The allocator may reuse the first bytes of a released block for its own bookkeeping; the secret itself is gone.
     const memory = watchedMemory();
     const after = new TextDecoder().decode(memory.slice(answer!.ptr, answer!.ptr + answer!.len));
-    expect(after).not.toContain(r.secret.slice(0, 16));
-    expect(after).not.toContain('"secret"');
+    expect(after).not.toContain(secret.slice(0, 16));
   });
 
   // @verifies SWR-MG-28#b
@@ -112,16 +117,19 @@ describe('the whole of the module\'s memory after a call that carried a secret',
     const key = 'd34c917e02b865fa1da730c95be4862f790abd43e1589c27f63a84cd126fb055';
     const value = 'MARKER-plaintext-55aa';
 
-    const secret = nppsMigration({ op: 'passphraseSecret', passphrase }).secret as string;
+    const enc = new TextEncoder();
+    const kept = nppsMigrationSecret({ op: 'passphraseSecret', passphrase: { $secret: 0 } }, [enc.encode(passphrase)]);
+    const secret = new TextDecoder().decode(kept.secrets[0]);
     expect(copiesInMemory(memory!, passphrase)).toBe(0);
     expect(copiesInMemory(memory!, secret)).toBe(0);
 
-    const sealed = nppsMigration({ op: 'sealValue', key, nonce: 'a0a1a2a3a4a5a6a7a8a9aaab', name: 'np.n', value }).sealed as string;
+    const keyBytes = Uint8Array.from(key.match(/../g)!.map((b) => parseInt(b, 16)));
+    const sealed = nppsMigrationSecret({ op: 'sealValue', key: { $secret: 0 }, nonce: 'a0a1a2a3a4a5a6a7a8a9aaab', name: 'np.n', value }, [keyBytes]).answer.sealed as string;
     expect(copiesInMemory(memory!, key)).toBe(0);
     expect(copiesInMemory(memory!, key.slice(0, 16))).toBe(0);   // nor the front of it, as a buffer that grew would leave
     expect(copiesInMemory(memory!, value)).toBe(0);
 
-    expect(nppsMigration({ op: 'openValue', key, name: 'np.n', sealed }).value).toBe(value);
+    expect(nppsMigrationSecret({ op: 'openValue', key: { $secret: 0 }, name: 'np.n', sealed }, [keyBytes]).answer.value).toBe(value);
     expect(copiesInMemory(memory!, key)).toBe(0);
     expect(copiesInMemory(memory!, value)).toBe(0);
     // The search itself works: text the module keeps for good (a refusal it can give) is found.

@@ -5,18 +5,19 @@ edition = "2021"
 description = "The Oblivious HTTP gateway in front of the SHDR fleet ingest (NP-INFRA-001 §3.3b, OI-FLEET-01 (1))."
 publish = false
 
-[features]
-# Builds the core so that it refuses a key given as hex text (SWR-MG-32 (h)); the gateway itself sends none. Off by default.
-refuse-hex-keys = ["neurone-npps-core/refuse-hex-keys"]
-
 [dependencies]
 neurone-npps-core = { path = "../../../common/npps-core" }
 serde_json = "1"
+# TLS 1.3 with a client certificate to the ingest (OI-PRIV-49, the principal 2026-11-26: mutual TLS; REQ-SHDR-07 (j)). The `ring`
+# provider, not rustls's default `aws-lc-rs` (which needs CMake and carries OpenSSL-licensed code); no TLS 1.2, no logging.
+rustls = { version = "0.23.46", default-features = false, features = ["ring", "std"] }
 
 [dev-dependencies]
 # An independent implementation (Mozilla's, with the RustCrypto-based `rust-hpke` backend), used only by tests/interop.rs to show
 # that what the shared core seals another implementation opens, and the reverse (REQ-SHDR-07).
 ohttp = { version = "0.7", default-features = false, features = ["client", "server", "rust-hpke"] }
+# Makes the test CA and the certificates the TLS tests use (tests/gateway.rs, REQ-SHDR-07 (j)); never shipped.
+rcgen = { version = "0.14.10", default-features = false, features = ["ring", "pem"] }
 
 # Its own workspace root: this is server infrastructure, built and shipped on its own, not a member of the apps' workspace.
 [workspace]

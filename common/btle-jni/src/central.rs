@@ -42,9 +42,6 @@ pub enum Command {
 
 /// Ordinals match `life.neurone.shared.ble.AdapterState`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-// btleplug reports no "unauthorized" (a denied macOS permission reads as Unknown), but the code is
-// part of the Kotlin enum's ordinals, so it stays.
-#[allow(dead_code)]
 pub enum AdapterCode {
     Unknown = 0,
     Off = 1,
@@ -249,19 +246,22 @@ impl Actor {
 
     /// Opens the first adapter if there is none yet, and reports its power state.
     async fn poll_adapter(&mut self, force: bool, stream: &mut Option<Pin<Box<dyn Stream<Item = CentralEvent> + Send>>>) {
+        let mut refused = None;
         if self.adapter.is_none() {
-            self.adapter = open_adapter().await;
-            if let Some(adapter) = &self.adapter {
-                *stream = adapter.events().await.ok();
+            match open_adapter().await {
+                Ok(adapter) => {
+                    *stream = adapter.events().await.ok();
+                    self.adapter = Some(adapter);
+                }
+                Err(code) => refused = Some(code),
             }
         }
         let state = match &self.adapter {
-            // A machine with no usable adapter is the same to the wearer as Bluetooth being off.
-            None => AdapterCode::Off,
+            None => refused.unwrap_or(AdapterCode::Off),
             Some(adapter) => match adapter.adapter_state().await {
                 Ok(CentralState::PoweredOn) => AdapterCode::On,
                 Ok(CentralState::PoweredOff) => AdapterCode::Off,
-                _ => AdapterCode::Unknown,
+                _ => unknown_state(),
             },
         };
         self.set_state(state, force);
@@ -410,9 +410,48 @@ async fn next_event(
     }
 }
 
-async fn open_adapter() -> Option<Adapter> {
-    let manager = Manager::new().await.ok()?;
-    manager.adapters().await.ok()?.into_iter().next()
+/// The first adapter, or what its absence means to the wearer.
+async fn open_adapter() -> Result<Adapter, AdapterCode> {
+    let manager = Manager::new().await.map_err(|e| open_failure(&e))?;
+    let adapters = manager.adapters().await.map_err(|e| open_failure(&e))?;
+    adapters.into_iter().next().ok_or(AdapterCode::Off)
+}
+
+/// A refused Bluetooth permission is Unauthorized: on macOS btleplug refuses to open the adapter when the permission was
+/// denied before the app started (`Error::PermissionDenied`). Any other failure (no adapter, no Bluetooth service) is the same
+/// to the wearer as Bluetooth being off.
+pub fn open_failure(e: &btleplug::Error) -> AdapterCode {
+    match e {
+        btleplug::Error::PermissionDenied => AdapterCode::Unauthorized,
+        _ => AdapterCode::Off,
+    }
+}
+
+/// btleplug reports CoreBluetooth's `unauthorized` (the permission refused at the prompt, after the adapter opened) as
+/// Unknown, the same as a radio still starting; the permission itself tells them apart.
+#[cfg(target_vendor = "apple")]
+fn unknown_state() -> AdapterCode {
+    use objc2_core_bluetooth::{CBManager, CBManagerAuthorization};
+    // SAFETY: a class property read with no arguments; CoreBluetooth answers it from any thread.
+    let authorization: CBManagerAuthorization = unsafe { CBManager::authorization_class() };
+    authorization_code(authorization.0)
+}
+
+#[cfg(not(target_vendor = "apple"))]
+fn unknown_state() -> AdapterCode {
+    AdapterCode::Unknown
+}
+
+/// `CBManagerAuthorization`'s raw values: NotDetermined 0, Restricted 1, Denied 2, AllowedAlways 3. Restricted (a device policy)
+/// and Denied (the person said no) both leave the app without Bluetooth until the setting changes.
+pub const AUTHORIZATION_RESTRICTED: isize = 1;
+pub const AUTHORIZATION_DENIED: isize = 2;
+
+pub fn authorization_code(raw: isize) -> AdapterCode {
+    match raw {
+        AUTHORIZATION_RESTRICTED | AUTHORIZATION_DENIED => AdapterCode::Unauthorized,
+        _ => AdapterCode::Unknown,
+    }
 }
 
 /// Runs GATT operations one at a time, in the order they were queued.
@@ -561,6 +600,15 @@ mod tests {
             }
             assert!(!line.contains("{e}") && !line.contains("{e:?}") && !line.contains("{:?}\", e"), "line {}: {line}", n + 1);
         }
+    }
+
+    // The raw values `authorization_code` reads (tests/adapter_state.rs) are CoreBluetooth's own, checked against the binding where
+    // it compiles. Inline, so it is outside req-trace's scan; the tagged tests are in tests/adapter_state.rs.
+    #[cfg(target_vendor = "apple")]
+    #[test]
+    fn the_authorization_values_are_corebluetooths() {
+        use objc2_core_bluetooth::CBManagerAuthorization as A;
+        assert_eq!([A::NotDetermined.0, A::Restricted.0, A::Denied.0, A::AllowedAlways.0], [0, AUTHORIZATION_RESTRICTED, AUTHORIZATION_DENIED, 3]);
     }
 
     #[test]

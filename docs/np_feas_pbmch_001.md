@@ -1,18 +1,31 @@
 # Independent 660 nm / 808 nm PBM Channel Control — Costed Design Study
 
 **Project:** NeurOne
+
 **Document:** NP-FEAS-PBMCH-001
-**Revision:** 4
-**Date:** 2026-09-29
+
+**Revision:** 6
+
+**Date:** 2026-12-15
+
 **Status:** DRAFT — exploratory; costed feasibility study. Creates no locked decision and no design input. Feeds a go/no-go on making CH_A (660 nm) and CH_B (808 nm) independently commandable end to end.
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (pending design review)
-**References:** NP-HW-HEXTILE-001 Rev 8 (§4.2 wavelength allocation, §4.3 irradiance, §6.2 driver topology, §6.4 driver BOM, §6.5 firmware boundary, §7.2 pinout, §8.1 VLED rail, §9 concurrency, D-3/D-5/D-6, OI-HEXTILE-02/06/07/09/20/21); NP-DRV-SHELL-002 Rev 4 (§5.1.4 pin table, §5.1.5 `VLED+` count, REQ-SKT-01, REQ-EMI-06/07); NP-HW-HUB-001 Rev 6; NP-FW-PBM1064-001 Rev 4 (§5.1 register map, §6.2 dose computation, §6.4 aggregate ceiling, §6.5 per-wavelength dose limits); NP-NPPS-REF-001 Rev 14 (§1.6, §4.1, Revs 5/8/12 divergence record); NP-SES-PWR-001 Rev 1; NP-PWR-BUDGET-001 Rev 3; NP-COST-001 Rev 2 (§6, §8, OI-COST-10); NP-OPT-PSF-001 Rev 1; NP-CONV-001 Rev 6; `docs/pbm_neuro_protocols.md`; `docs/status/pending-decisions.md`; CLAUDE.md §3 (modalities 1–2), §4.2, §4.5
+
+**References:** [NP-HW-HEXTILE-001](np_hw_hextile_001.md) Rev 8 (§4.2 wavelength allocation, §4.3 irradiance, §6.2 driver topology, §6.4 driver BOM, §6.5 firmware boundary, §7.2 pinout, §8.1 VLED rail, §9 concurrency, D-3/D-5/D-6, OI-HEXTILE-02/06/07/09/20/21); [NP-DRV-SHELL-002](np_drv_shell_002.md) Rev 4 (§5.1.4 pin table, §5.1.5 `VLED+` count, REQ-SKT-01, REQ-EMI-06/07); [NP-HW-HUB-001](np_hw_hub_001.md) Rev 6; [NP-FW-PBM1064-001](np_fw_pbm1064_001.md) Rev 4 (§5.1 register map, §6.2 dose computation, §6.4 aggregate ceiling, §6.5 per-wavelength dose limits); [NP-NPPS-REF-001](np_npps_ref_001.md) Rev 14 (§1.6, §4.1, Revs 5/8/12 divergence record); [NP-SES-PWR-001](np_ses_pwr_001.md) Rev 1; [NP-PWR-BUDGET-001](np_pwr_budget_001.md) Rev 3; [NP-COST-001](np_cost_001.md) Rev 2 (§6, §8, OI-COST-10); [NP-OPT-PSF-001](np_opt_psf_001.md) Rev 1; [NP-CONV-001](np_conv_001.md) Rev 6; [`docs/pbm_neuro_protocols.md`](pbm_neuro_protocols.md); [`docs/status/pending-decisions.md`](status/pending-decisions.md); [CLAUDE.md](../CLAUDE.md) §3 (modalities 1–2), §4.2, §4.5
+
 **Related Issues:** RISK-03 (GitHub Issue #5) — the irradiance-ceiling regulatory opinion this study's §8 depends on and does not have
+
 **Gate:** — (no gate of its own; §4 finds this study does **not** touch REG-1, MECH-2 or socket tooling)
+
 **IEC 62304 Class:** — (study document). The change it costs would land **SW-02 Class B**; §8 states the one construction that would move it to Class C and recommends against it.
+
 **Supersedes:** None — first issue
+
 **Parent Document:** NP-HW-HEXTILE-001
 
 ---
@@ -22,7 +35,7 @@
 > **⚠ READ FIRST — the headline result, and the premise correction that produces it.**
 >
 > **The question was expected to be a hardware question. It is not.** Every layer below the
-> language is already per-channel: the tile carries a separate FET and a separate sense resistor
+> language is already per-channel: the tile carries a separate [FET](GLOSSARY.md#fet) and a separate sense resistor
 > per channel (`NP-HW-HEXTILE-001` §6.2), the two channels sit on **series strings of different
 > length** so a shared current sink was never architecturally available (§8.1), the on-module
 > register map has independent `CUR_A`/`CUR_B`, `DUTY_A`/`DUTY_B` and `PWM_FREQ_A`/`PWM_FREQ_B`
@@ -31,9 +44,9 @@
 >
 > **The collapse is one line of TypeScript.** `app/web/src/lib/hubCompiler.ts:557` writes
 > `new Uint8Array([fc, duty, cur, cur])` — the *same* register value into both channels — because
-> NPPS has one `intensity` field per PBM block and no per-channel form.
+> [NPPS](GLOSSARY.md#npps) has one `intensity` field per [PBM](GLOSSARY.md#pbm) block and no per-channel form.
 >
-> **BOM delta: $0.00 per tile. Contact delta: 0 positions. Wire-format delta: 0 bytes.** The cost
+> **[BOM](GLOSSARY.md#bom) delta: $0.00 per tile. Contact delta: 0 positions. Wire-format delta: 0 bytes.** The cost
 > is language, five runtimes, per-channel dose accounting, and a per-channel restatement of R-5.
 > **Estimated 12–19 engineering days for the recommended option**, with two caveats that are not
 > engineering days: §8's R-5 restatement is blocked on an opinion nobody has commissioned, and
@@ -41,7 +54,7 @@
 > `OI-HEXTILE-02` selects an emitter.
 >
 > **What it buys, measured not asserted (§7).** Eight shipped clinical protocols are authored
-> against trials that used a **single NIR wavelength** and currently deliver 660 nm alongside at
+> against trials that used a **single [NIR](GLOSSARY.md#nir) wavelength** and currently deliver 660 nm alongside at
 > the same commanded intensity. That unwanted channel is **exactly 50.0 % of emitted optical
 > power** and **56.8 % of tile electrical power**. In two of the eight it alone delivers
 > **≥60 J/cm²** — at or over R-7's entire per-session 660 nm dose limit. Turning it off returns
@@ -65,17 +78,17 @@ recommendation.
 
 - **CH_C (1064 nm) is not re-opened.** It already has independent control on both the wire
   (`ch_mask`, `cur_c`) and in the language (`wavelength: "1064nm"`). Its problem is a 9× emitter
-  irradiance wall, `OI-HEXTILE-21`, which no control change touches (§9.3).
+  [irradiance](GLOSSARY.md#irradiance) wall, `OI-HEXTILE-21`, which no control change touches (§9.3).
 - **No number here sets a price, a contact count or a tooling feature.** §4 finds this change is
   contact-neutral, which is the one result that could have made it tooling-blocking.
 - **This document changes no code, no protocol and no other specification.** Its outputs are the
-  options table in §10, the decisions in §11 and the open items in §12.
+  options table in §10, the decisions in §11 and the [open items](GLOSSARY.md#open-item) in §12.
 
 ---
 
 ## 2. The premise, verified against primary sources
 
-An earlier statement in this repository said the T1-A tile *"drives 660 nm and 808 nm from one
+An earlier statement in this repository said the [T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) tile *"drives 660 nm and 808 nm from one
 current register."* **That is wrong.** It has been corrected in the protocol files that carried it
 (they now say the constraint is *"in the LANGUAGE AND COMPILER, not the wire"*), and this section
 re-establishes the real picture from primary sources rather than inheriting either version.
@@ -85,7 +98,7 @@ re-establishes the real picture from primary sources rather than inheriting eith
 | # | Layer | Evidence | Per-channel? |
 |---|---|---|---|
 | 1 | **Emitter strings** | `NP-HW-HEXTILE-001` §8.1: *"11 series 660 nm emitters (11 × 2.10 = 23.1 V) or 14 series 808 nm (14 × 1.60 = 22.4 V)"*; worked example *"CH_A 44 = 4 strings × 11; CH_B 42 = 3 × 14"* | **Yes — necessarily.** Different V_f, different string length, different string count. One sink cannot regulate both |
-| 2 | **Driver topology** | §6.2 table: **Q1–Q3 low-side N-MOSFET *per channel*; R1–R3 current sense *per channel*;** U1 is an *"I2C slave MCU, **3× PWM**, ADC"*. *"T1-A fits the identical assembly with Q3, R3, and the CH_C string omitted"* → T1-A has Q1/R1 and Q2/R2 | **Yes** |
+| 2 | **Driver topology** | §6.2 table: **Q1–Q3 low-side N-MOSFET *per channel*; R1–R3 current sense *per channel*;** U1 is an *"[I2C](GLOSSARY.md#i2c) slave [MCU](GLOSSARY.md#mcu), **3× [PWM](GLOSSARY.md#pwm)**, [ADC](GLOSSARY.md#adc)"*. *"T1-A fits the identical assembly with Q3, R3, and the CH_C string omitted"* → T1-A has Q1/R1 and Q2/R2 | **Yes** |
 | 3 | **On-module register map** | `NP-FW-PBM1064-001` §5.1: `0x02 CUR_A`, `0x03 CUR_B`, `0x05 PWM_FREQ_A`, `0x06 PWM_FREQ_B`, `0x08 DUTY_A`, `0x09 DUTY_B`, `0x01 CH_ENABLE` bit0/bit1 | **Yes** — and on *three* axes, not one: amplitude, duty and PWM frequency are all independently addressable per channel |
 | 4 | **Hub wire structs** | `np_hub_types.h:207-208` `uint8_t cur_a; /* 660nm */` `uint8_t cur_b; /* 808nm */`; `:216-219` smart adds `cur_c` + `ch_mask`; `:228-229` intranasal `cur_660`/`cur_808` | **Yes** |
 | 5 | **Documented architecture** | `docs/ABBREVIATIONS.md` (NP-FW-PBM1064-001 entry): *"ATtiny402 I2C slave + Infineon IRLML6344 N-FETs for **independent channel drive** (660nm CH_A, 808nm CH_B, 1064nm CH_C)"* | **Yes** |
@@ -161,11 +174,11 @@ There is no "shared sink" variant to migrate from.
 | **Total** | **$0.00** | **$0.00** | **$0.00** | **$0.00** |
 
 For scale, the line this delta is *not*: §6.4 puts driver + metering at **$11.53/tile**, of which
-**~$10.00 is the two InGaAs photodiodes** — *"at 80 populated sockets this is ~$920 per headset."*
+**~$10.00 is the two [InGaAs](GLOSSARY.md#ingaas) [photodiodes](GLOSSARY.md#photodiode)** — *"at 80 populated sockets this is ~$920 per headset."*
 
 ### 3.3 Why a zero BOM delta still matters commercially
 
-`NP-COST-001` finds **every T1 configuration is gross-margin negative** — Home Standard at
+`NP-COST-001` finds **every [T1](GLOSSARY.md#t1) configuration is gross-margin negative** — [Home Standard](GLOSSARY.md#home-standard) at
 $897–959 BOM against $849 retail, **−41 % to −51 %** — and §6 of that document runs
 `OI-HEXTILE-06`'s three options and concludes **none of them, alone or combined, restores a
 positive T1 margin.** `OI-COST-10` makes `OI-HEXTILE-06` a precondition on setting any retail
@@ -223,7 +236,7 @@ What crosses the socket after D-3 is a **DC bus**, not a drive:
 | Pin | Signal | What it carries | Sensitive to per-channel control? |
 |---|---|---|---|
 | 1–3 | `VLED` ×3 | 24 V bus, **shared by both channels** (D-6, §8.1) | **No** — one rail feeds both strings whatever the per-channel setpoints are |
-| 4–6 | `PGND` ×3 | LED return, paired 1:1 with `VLED` for REQ-EMI-06 broadside cancellation | **No** |
+| 4–6 | `PGND` ×3 | [LED](GLOSSARY.md#led) return, paired 1:1 with `VLED` for REQ-EMI-06 broadside cancellation | **No** |
 | 9–10 | `SDA`/`SCL` | I2C, 400 kHz — **carries the commands** | **No** — `CUR_A` and `CUR_B` are two register writes on a bus that already exists |
 | 11 | `SYNC` | broadcast pulse-phase reference (REQ-EMI-03) | **No** — see §4.3 |
 | 12 | `ALERT#` | wired-OR fault/thermal | No |
@@ -242,7 +255,7 @@ expressible. **The count derivation is untouched in the direction that matters.*
 
 **Finding (F-2): independent per-channel control adds zero socket positions and does not perturb
 the D-5 / D-6 / §5.1.5 derivation chain. It does not gate socket tooling and need not be sequenced
-against MECH-2 or REG-1.**
+against [MECH-2](GLOSSARY.md#mech-2) or [REG-1](GLOSSARY.md#reg-1).**
 
 This is worth stating explicitly because the *opposite* is true of the thing this change is often
 confused with. `OI-HEXTILE-20` **does** move the contact count: whether R-5's 600 mW/cm² aggregate
@@ -254,7 +267,7 @@ resolves the same way with or without this study's change.
 ### 4.3 One thing to verify rather than assume — `SYNC` and per-channel phase
 
 `NP-DRV-SHELL-002` **REQ-EMI-03** requires PBM pulse phase to be deterministic and phase-locked to
-the EEG/fluxgate sample frame, and **REQ-EMI-04** prohibits dithered PWM *"precisely so the artifact
+the [EEG](GLOSSARY.md#eeg)/fluxgate sample frame, and **REQ-EMI-04** prohibits dithered PWM *"precisely so the artifact
 stays a subtractable known line."* Pin 11 `SYNC` is one broadcast reference.
 
 The register map already allows `PWM_FREQ_A ≠ PWM_FREQ_B` and `DUTY_A ≠ DUTY_B`, so **two
@@ -264,7 +277,7 @@ already be commanded into today** — it is not created by this change. But this
 
 **This study does not assert that per-channel phase is EMI-safe.** The subtractable-artifact
 argument is written for one line; whether it survives two at different frequencies is a question for
-the EMI owner. **The recommended language (§6) deliberately does not expose per-channel frequency
+the [EMI](GLOSSARY.md#emi) owner. **The recommended language (§6) deliberately does not expose per-channel frequency
 or duty** — only per-channel *intensity* — which keeps both channels on one `freq_code` and one
 `duty` byte and leaves REQ-EMI-03/04 exactly as they are. Recorded as **OI-PBMCH-02**.
 
@@ -277,7 +290,7 @@ or duty** — only per-channel *intensity* — which keeps both channels on one 
 | Reading | Change | Cost |
 |---|---|---|
 | **"Off" = `cur_a = 0`** | **None.** `np_mod_pbm_base_params_t` already carries both registers; the compiler writes two different bytes instead of two identical ones | **0 bytes, 0 firmware LOC** |
-| **"Off" must be enable-gated** | Add `ch_mask` to the base struct (4 → 5 bytes), and a `CH_ENABLE` write to `np_mod_pbm_hal_pwm_set()` | Struct + HAL signature + one hub call site + the smart/base length discriminator at `np_mod_pbm.c:181,215`. **~1–2 days.** Note `np_mod_pbm_control()` selects the struct **by length** (`len >= sizeof(...)`), so growing the base struct to 5 bytes is safe only while the smart struct stays 6 — verify, do not assume |
+| **"Off" must be enable-gated** | Add `ch_mask` to the base struct (4 → 5 bytes), and a `CH_ENABLE` write to `np_mod_pbm_hal_pwm_set()` | Struct + [HAL](GLOSSARY.md#hal) signature + one hub call site + the smart/base length discriminator at `np_mod_pbm.c:181,215`. **~1–2 days.** Note `np_mod_pbm_control()` selects the struct **by length** (`len >= sizeof(...)`), so growing the base struct to 5 bytes is safe only while the smart struct stays 6 — verify, do not assume |
 
 **Recommendation: take the no-change reading in phase 1**, and route the semantics question to
 `OI-HEXTILE-07` (**OI-PBMCH-01**) rather than pre-emptively growing a Class B wire struct against an
@@ -348,7 +361,7 @@ Both already exist per channel and both improve under this change:
 
 - **`NP-FW-PBM1064-001` §6.5** — 660 nm 60 J/cm², 808 nm 60 J/cm², 1064 nm 36 J/cm²; on limit,
   *"channel disabled via I2C `CH_ENABLE` write … Session continues for remaining channels."* Already
-  per-channel. **Note this is a smart-module path** — the base tile has no `CH_ENABLE` (§3.4), so
+  per-channel. **Note this is a [smart-module](GLOSSARY.md#smart-module) path** — the base tile has no `CH_ENABLE` (§3.4), so
   the per-channel disable that §6.5 describes has **no implementation on T1-A**. That is a
   pre-existing gap this study surfaces, not one it creates (**OI-PBMCH-03**).
 - **§6.4** — aggregate throttle cascade CH_C → CH_B → CH_A, *"a proportional reduction in duty."*
@@ -506,7 +519,7 @@ Windows a `wavelength: "1064nm"` protocol compiles today to the same session con
 of five runtimes.
 
 **Consequence for this change: adding `"808nm"` to the enum does nothing on iOS or Windows unless
-the field is carried into the session protocol.** That is a pre-existing divergence of exactly the
+the field is carried into the [session protocol](GLOSSARY.md#session-protocol).** That is a pre-existing divergence of exactly the
 Rev 11/12 class, it is larger than the change this study costs, and it is **not** included in the
 7–12 days above. Recorded as **OI-PBMCH-04**. Whether it is fixed here or separately is a
 sequencing decision; what must not happen is shipping the enum on web only and believing the
@@ -537,7 +550,7 @@ into the web line above.
 **Class B, and it should stay there.** The reasoning is the same one the absolute-irradiance work
 records and it holds identically here:
 
-- **The safety MCU owns the stimulation enable GPIO** (CLAUDE.md §4.2) and gates all cranial PBM
+- **The [safety MCU](GLOSSARY.md#safety-mcu) owns the stimulation enable [GPIO](GLOSSARY.md#gpio)** (CLAUDE.md §4.2) and gates all cranial PBM
   with **one Class C policy bit**, `NP_SAFETY_EN_PBM_CRANIAL`
   (`firmware/safety_mcu/include/np_safety_protocol.h:97`), fanned out to 18 per-cluster Class B
   availability gates (`NP-HW-HEXTILE-001` D-8).
@@ -547,7 +560,7 @@ records and it holds identically here:
   `NP_PBM1064_AGGREGATE_IRRADIANCE_MW_CM2` in `firmware/pbm_1064nm/`.
 - **The credible harm from a per-channel command error is thermal**, and the mitigation is the
   Class C 62 °C junction throttle, which **measures the outcome** rather than trusting the commanded
-  input and does not consult any of the software this change touches. IEC 62304 §4.3 permits
+  input and does not consult any of the software this change touches. [IEC 62304](GLOSSARY.md#iec-62304) §4.3 permits
   classification at the lower level exactly on that structure.
 - **A per-channel change can only reduce commanded optical power**, never increase it: both channels
   at full drive is already expressible today.
@@ -560,7 +573,7 @@ both at once mixes a Class B language change with a Class C addition in one chan
 
 **One Class B item that must be right:** §5.2's D-a. A dose model that reports non-zero dose for a
 disabled channel is a Class B correctness defect with a UHDR-visible output (dose per zone is a
-CLAUDE.md §5.1 UHDR element). It is not a safety function — the 62 °C interlock still backstops —
+CLAUDE.md §5.1 [UHDR](GLOSSARY.md#uhdr) element). It is not a safety function — the 62 °C interlock still backstops —
 but it is the item design review should look at hardest.
 
 ### 8.2 How R-5 would need restating — and the ground under it
@@ -605,8 +618,8 @@ cites it as an unmerged finding, not as published record:
 | `NP-REG-PBM1064-001` §4 | the brief **to** counsel. **Asks** about 600; does not answer it |
 | `NP-RM-001` RISK-03 | *"not yet obtained"* |
 
-**The chain terminates in a request that was never sent.** No IEC 62471 derivation, no FDA position,
-no ICNIRP limit appears anywhere in it; 600 is exactly half of 3 × 400 with no derivation recorded,
+**The chain terminates in a request that was never sent.** No [IEC 62471](GLOSSARY.md#iec-62471) derivation, no [FDA](GLOSSARY.md#fda) position,
+no [ICNIRP](GLOSSARY.md#icnirp) limit appears anywhere in it; 600 is exactly half of 3 × 400 with no derivation recorded,
 and `NP-REG-PBM1064-001` Q4 asks counsel whether it should stay, **rise to 1,200**, or **fall** to
 secure IEC 62471 Exempt Group classification.
 
@@ -684,8 +697,8 @@ holds for any parts that get chosen.
 |---|---|---|---|---|---|---|---|
 | clinical-01 Alzheimer's (Chun) | 808 | 74.4 | 40 Hz | 2.64 | 187.2 | 49.5 | 82 % |
 | clinical-01 Alzheimer's (Woźniak) | 850 | 30.0 | 40 Hz | 1.06 | 75.5 | 36.3 | 60 % |
-| clinical-02 MCI (Papi) | 850 | 70.7 | 40 Hz | 2.51 | 92.7 | 42.7 | 71 % |
-| clinical-04 Depression (Cassano) | 823 | 8.9 | CW | 1.26 | 46.7 | **64.6** | **108 %** |
+| clinical-02 [MCI](GLOSSARY.md#mci) (Papi) | 850 | 70.7 | 40 Hz | 2.51 | 92.7 | 42.7 | 71 % |
+| clinical-04 Depression (Cassano) | 823 | 8.9 | [CW](GLOSSARY.md#cw) | 1.26 | 46.7 | **64.6** | **108 %** |
 | clinical-04 Depression (Schiffer) | 810 | 62.0 | 10 Hz | 2.20 | 81.3 | **60.0** | **100 %** |
 | clinical-05 Anxiety (Maiello) | 830 | 7.4 | CW | 1.05 | 38.8 | 35.8 | 60 % |
 | clinical-05 Anxiety (Wang) | 820 | 77.0 | 10 Hz | 2.73 | 101.0 | 32.6 | 54 % |
@@ -904,7 +917,7 @@ Append-only per `NP-CONV-001` §6.
 | **OI-PBMCH-01** | **What does a current setpoint of zero mean at the emitter?** `np_mod_pbm_base_params_t` has no `ch_mask`, so on a base tile `cur_a = 0` is the only expression of "off". Whether that produces zero emission depends on FET leakage and the string's minimum usable drive, both of which are part properties. `OI-HEXTILE-07` must state the semantics explicitly rather than leaving them to §5.1's encoding table. **If "off" must be provably off, the base struct needs a `ch_mask` byte — the only wire-format change this study identifies** **Rev 3 (2026-09-28): firmware half answered by `NP-FW-HEXTILE-001` §5.3 (`REQ-FWTILE-02`).** On the tile, `CUR` = 0 holds the channel's gate at its non-conducting level: the gate is never driven. It is not a request to regulate to 0 mA. So on a base tile *"660 nm off"* and *"660 nm at 0 %"* are one firmware state, which §6.2's option (b) needed stated. **Still open, the hardware half:** whether an undriven gate emits nothing is the FET's off-state leakage into the selected emitter, and no emitter is selected. That half decides whether the `ch_mask` byte is needed | EE (hardware half); firmware half closed | **sequence after `OI-HEXTILE-02`** |
 | **OI-PBMCH-02** | **Is per-channel PWM phase EMI-safe?** The register map already permits `PWM_FREQ_A ≠ PWM_FREQ_B` and `DUTY_A ≠ DUTY_B`, so two independently-phased PBM lines inside the Faraday envelope is already commandable — but `NP-DRV-SHELL-002` REQ-EMI-03/04's subtractable-artifact argument is written for **one** line, and pin 11 `SYNC` is **one** broadcast reference. The recommended language (option b) exposes only per-channel *intensity* and keeps one `freq_code` and one `duty` byte, so this is **not** opened by D-3 — but it must be answered before any per-channel duty or frequency form is added (Option 2) | EMI + EE | Option 2 only; not blocking Option 1 |
 | **OI-PBMCH-03** | 🟡 **ACTUATOR BUILT 2026-09-26 (Rev 2, GitHub #436); TRIGGER OPEN.** `np_mod_pbm_socket_disable_channel()` (`firmware/hub_control/modules/np_mod_pbm.c`) is §6.5's per-channel disable on the socket path: on a base tile it rewrites the latched channel at setpoint 0 and leaves the other at its commanded current; on a smart tile it clears the `CH_ENABLE` bit. The latch is session-scoped: it survives re-drive and stop, and only `np_sock_disp_reset()` at session load clears it. Host test: `np_mod_pbm_chlatch_tests`. **Still open:** nothing calls it, because the socket path meters no dose (`OI-FWHUB-10`). Its base-tile "off" is nominal zero, not proven zero, until `OI-PBMCH-01` is answered. *Was:* **`NP-FW-PBM1064-001` §6.5's per-channel dose shutdown has no implementation on T1-A.** §6.5 says *"channel disabled via I2C `CH_ENABLE` write … Session continues for remaining channels"*, but the base-tile path (`np_mod_pbm.c:215-225` → `np_mod_pbm_hal_pwm_set`) has no `CH_ENABLE` to write. **Pre-existing, surfaced not created by this study**, and §9.2 shows it is live: two protocols already deliver ≥60 J/cm² on the channel that cannot be individually shut down. Overlaps `OI-PBMCH-01` | Firmware | Independent of this change; **should be fixed regardless of the option chosen** |
-| **OI-PBMCH-04** | ✅ **CLOSED 2026-09-26 (Rev 2, GitHub #436).** iOS `PBMTranscranialConfig`, Windows `PbmTranscranialConfig` and Android `ModalityConfig.PbmTranscranial` now carry the NPPS `wavelength` token verbatim into the signed session JSON. **Android dropped it too**, which this row missed. Windows maps the enum without a fallback, so an unmapped member refuses to compile. Tests: iOS `testWireProtocolCarriesTheWavelength`, Android `fromDefinitionCarriesTheWavelength`. This closes the carry-through only; D-3's new enum members remain unbuilt. *Was:* **`wavelength` never reaches the wire on iOS or Windows.** Both session builders drop the field entirely (`NPSessionProtocol+FromDefinition.swift:26-32`, `SessionProtocolCompiler.cs:42-53`), so a `"1064nm"` protocol compiles to the same config as a `"660_808nm"` one **today**. Adding enum members changes nothing on those two platforms until the field is carried through. Same defect class as `NP-NPPS-REF-001` Rev 11's round-trip failures. **Not included in §7.2's 7–12 days** | App (iOS + Windows) | **Must be resolved for the change to have any effect on two of five runtimes.** Sequence with, or explicitly before, D-3 |
+| **OI-PBMCH-04** | ✅ **CLOSED 2026-09-26 (Rev 2, GitHub #436).** iOS `PBMTranscranialConfig`, Windows `PbmTranscranialConfig` and Android `ModalityConfig.PbmTranscranial` now carry the NPPS `wavelength` token verbatim into the signed session [JSON](GLOSSARY.md#json). **Android dropped it too**, which this row missed. Windows maps the enum without a fallback, so an unmapped member refuses to compile. Tests: iOS `testWireProtocolCarriesTheWavelength`, Android `fromDefinitionCarriesTheWavelength`. This closes the carry-through only; D-3's new enum members remain unbuilt. *Was:* **`wavelength` never reaches the wire on iOS or Windows.** Both session builders drop the field entirely (`NPSessionProtocol+FromDefinition.swift:26-32`, `SessionProtocolCompiler.cs:42-53`), so a `"1064nm"` protocol compiles to the same config as a `"660_808nm"` one **today**. Adding enum members changes nothing on those two platforms until the field is carried through. Same defect class as `NP-NPPS-REF-001` Rev 11's round-trip failures. **Not included in §7.2's 7–12 days** | App (iOS + Windows) | **Must be resolved for the change to have any effect on two of five runtimes.** Sequence with, or explicitly before, D-3 |
 | **OI-PBMCH-05** | **A power governor must take per-channel drive as an input.** `OI-HEXTILE-09` requires the governor be denominated in watts with per-tile drive as an input. Once channels are independently commandable, "per-tile drive" is per-channel, and a governor billing 808-only protocols at the dual-channel rate would reject sessions that fit (§9.3: Cassano 82 W → 36 W). Not blocking, but the governor must be written knowing this | Firmware + app | `OI-HEXTILE-09`; sequence after `OI-SESPWR-03` |
 | **OI-PBMCH-06** | ✅ **CLOSED 2026-09-26 (Rev 2, GitHub #436).** `clinical-01-pbm-alzheimers-wozniak`, `clinical-02-pbm-mci` and `clinical-07-pbm-autism` now carry the NIR-only fidelity-gap annotation, with §9.2's modelled 660 nm dose for each. `clinical-07` also carries a pediatric caution. No protocol parameter changed. *Was:* **Three shipped protocols carry the fidelity gap without the annotation, and one is pediatric.** `clinical-01-pbm-alzheimers-wozniak` (850 nm), `clinical-02-pbm-mci` (850 nm) and `clinical-07-pbm-autism` (850 nm, pediatric) are as affected as the five that carry the note, and are not marked. §9.1 finds the affected set is **eight, not six**. **This study modifies no protocol**; the annotation gap is recorded here so the set is correct wherever it is next acted on. Note `clinical-07`'s §7 evidence calls for *"conservative dosing and tolerability titration"* | Protocol authoring | Protocol library; not tooling-blocking |
 | **OI-PBMCH-07** | **R-5's restatement (D-7) is stable, but R-5's *value* is not.** §8.3 traces both R-4 and R-5 to firmware constants marked *"pending RISK-03 regulatory opinion"*, and RISK-03 has never been commissioned; `NP-REG-PBM1064-001` Q4 asks counsel whether 600 should stay, rise to 1,200, or fall for IEC 62471 Exempt Group. D-7 changes **what the sum ranges over**, which holds at any value — but it must not be presented as settling R-5. **The fullest statement of this chain is `docs/status/pending-decisions.md` §13.1a** (merged to `main` in #288, after this study's base of `b69d28b` — this row was written while it was still unmerged). It cited R-5 to `NP-HW-HEXTILE-001` §5; the requirements table R-1…R-12 is **§2**, and §5 is the photodiode section. That correction is not this study's to make and is not made here; it is carried separately on `claude/risk03-citation-fix` | CEO / Regulatory Counsel | RISK-03 (Issue #5). **Extend the existing engagement — do not open a second one** (`NP-REG-PBM1064-001` §2) |
@@ -935,3 +948,5 @@ Append-only per `NP-CONV-001` §6.
 | 2 | 2026-09-26 | NeurOne Systems Engineering + Firmware | **GitHub #436: the three items that could be done now.** **`OI-PBMCH-04` closed:** `wavelength` reaches the session JSON on iOS, Windows and Android. Android was also affected, which Rev 1 missed. **`OI-PBMCH-06` closed:** the three unannotated single-NIR protocols carry the fidelity-gap note, and `clinical-07` (pediatric) also carries a caution. **`OI-PBMCH-03` actuator built:** a session-scoped per-channel disable latch on the socket path (setpoint 0 on base tiles, `CH_ENABLE` on smart tiles), with host test `np_mod_pbm_chlatch_tests`. Its trigger waits on `OI-FWHUB-10`. **Left open, each on its stated dependency:** `OI-PBMCH-01` / `OI-HEXTILE-07` (after `OI-HEXTILE-02`), `-02` (Option 2 only), `-05` (after `OI-SESPWR-03`) and `-07` (RISK-03 counsel). The study's findings and recommendation are unchanged |
 | 3 | 2026-09-28 | NeurOne Firmware Engineering | **`OI-PBMCH-01`'s firmware half answered by `NP-FW-HEXTILE-001` Rev 1 §5.3.** `CUR` = 0 holds the gate off on the tile, so a zero setpoint is a firmware "off", not a regulate-to-zero request. The hardware half (FET leakage into an unselected emitter, and so whether a `ch_mask` byte is needed) stays open after `OI-HEXTILE-02`. The row's owner and blocking cells are updated. No finding or recommendation of the study changes |
 | 4 | 2026-09-29 | NeurOne Firmware Engineering | **The language change is made** (`NP-NPPS-REF-001` Rev 17): one stated wavelength per block, user-editable wavelength rules, and `start` for series. It generalises §6.1 option (b), and separate blocks supply option (a)'s per-channel magnitude. §6.1's defaulting hazard is closed by refusal. Banner only; no finding changed |
+| 5 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 6 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

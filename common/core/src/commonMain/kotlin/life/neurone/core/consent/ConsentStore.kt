@@ -1,8 +1,11 @@
 package life.neurone.core.consent
 
+import life.neurone.core.platform.nowIso
 import life.neurone.core.platform.todayIso
 import life.neurone.core.analytics.ResearchAnalyticsGate
 import life.neurone.core.research.ResearchSuggestionStore
+import life.neurone.core.common.HeldChange
+import life.neurone.core.common.HeldChanges
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.PresenceLock
 import life.neurone.core.common.PresenceState
@@ -22,9 +25,15 @@ import life.neurone.core.models.StudyDescriptorAdmission
 import life.neurone.core.models.StudyDescriptorVerifier
 import life.neurone.core.models.StudyInvitation
 import life.neurone.core.models.StudyParticipationRecord
+import life.neurone.core.models.UHDRElement
 import life.neurone.core.npps.NppsCore
 import life.neurone.core.protocol.PersistedKeys
 import life.neurone.core.common.UUID
+import life.neurone.core.data.RandomSource
+import life.neurone.core.data.SystemRandomSource
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -33,6 +42,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -41,7 +52,7 @@ import kotlinx.serialization.json.put
 
 /**
  * Persisted consent state — clinician grants, research consent, study
- * participation audit trail. Port of iOS ConsentStore.swift.
+ * participation audit trail. Port of ConsentStore.swift from the retired SwiftUI app.
  *
  * TWO CONSENT SUBJECTS (CLAUDE.md §6.0 — never conflated):
  *  - Warranty owner — SHDR fleet telemetry consent, held by WarrantyAnalyticsGate
@@ -81,13 +92,73 @@ class ConsentStore(
      * here is: the lock listener and the operations below do not interleave.
      */
     private val lock: PresenceLock? = null,
+    /**
+     * The held-change record of a gated host (`REQ-PRES-12` (a)), or null. A change this store holds while locked is written there
+     * as well, so it survives the end of the process; at the next unlock it comes back through [replay]. Null keeps the change in
+     * memory only, as before; so does a record that is full or not made yet.
+     */
+    private val heldChanges: HeldChanges? = null,
+    /**
+     * The profile open now and every profile the install holds (`REQ-SW03-47`); null and empty where the host keeps one person. On an
+     * install of several people a withdrawal held while locked waits at the unlock for the person to say whose it was (the user,
+     * 2026-12-13, `OI-PRIV-59`).
+     */
+    private val openProfileId: () -> String? = { null },
+    private val profileIds: () -> List<String> = { emptyList() },
+    /** Another person's own state, where a withdrawal said to be theirs waits until their profile is opened; null where there is none. */
+    private val stateOf: ((String) -> KeyValueStore)? = null,
+    /** The reminder posted, while locked, for a week before a held withdrawal's erasure window ends; null where the host has none. */
+    private val alerts: HeldWithdrawalAlerts? = null,
 ) {
     companion object {
+        /** This store's name in the held-change record. */
+        const val HELD_STORE = "consent"
+
+        /**
+         * Withdrawals held while locked and said, at the unlock, to be this person's while another person's profile was open: they are
+         * made when this person's profile is next opened (the user, 2026-12-13, `OI-PRIV-59`). Per person (`REQ-SW03-47` (a)).
+         */
+        const val HELD_WITHDRAWALS_KEY = "np.consent.held-withdrawals"
+
+        /**
+         * The changes held while locked that are a person saying stop: whose they were is asked at the unlock on an install of several
+         * people. The rest (a clinician's request that arrived, a view the lock closed, a question) are made at the unlock as before.
+         */
+        val WITHDRAWAL_OPS = setOf(
+            "withdrawBlanketResearchConsent", "withdrawCategory", "withdrawFromStudy", "revokeResearchAnalytics", "forgetPortalIdentity",
+            "revokeClinicianAccess", "declineInvitation", "denyExpansion",
+        )
+
+        /** The day a withdrawal held while locked was asked for: its erasure clock starts then (the user, 2026-12-13). */
+        private const val REQUESTED_ON = "requestedOn"
+
+        /** The reminder a withdrawal held while locked is under. */
+        private const val ALERT = "alert"
+
+        /**
+         * The reminders of the withdrawals waiting in [person]'s own state, and the earliest day one of them asked for research analytics
+         * to stop: the profile is being removed, which queues the person's ID itself, so its clock keeps that day and the reminders go.
+         */
+        fun heldInState(person: KeyValueStore): Pair<List<String>, String?> {
+            val held = runCatching {
+                Json.parseToJsonElement(person.getString(HELD_WITHDRAWALS_KEY) ?: return emptyList<String>() to null).jsonArray
+                    .map { it.jsonObject }
+            }.getOrDefault(emptyList())
+            val alerts = held.mapNotNull { it["args"]?.jsonObject?.get(ALERT)?.jsonPrimitive?.content }.distinct()
+            val requestedOn = held.filter { it["op"]?.jsonPrimitive?.content == "revokeResearchAnalytics" }
+                .mapNotNull { it["args"]?.jsonObject?.get(REQUESTED_ON)?.jsonPrimitive?.content }.minOrNull()
+            return alerts to requestedOn
+        }
+
         const val GRANTS_KEY = "np.consent.clinician-grants"
         const val RESEARCH_KEY = "np.consent.research"
         const val EXPANSIONS_KEY = "np.consent.clinician-expansions"
+        /** The person's record of each clinician live view (`REQ-CONSENT-29` (d)). UHDR, sealed with the rest of this store. */
+        const val CLINICIAN_VIEWS_KEY = "np.consent.clinician-views"
         const val INVITATIONS_KEY = "np.consent.study-invitations"
         const val STUDY_WITHDRAWALS_KEY = "np.consent.study-withdrawals"
+        /** The mark of the last time research analytics was turned off after being on (`REQ-CONSENT-28` (b)); per install, as the analytics ID is. */
+        const val RESEARCH_ANALYTICS_WITHDRAWN_KEY = "np.consent.research-analytics-withdrawn"
 
         /** Stored records that could not be read, as found (`REQ-CONSENT-20`). Never moved in a migration. */
         const val QUARANTINE_KEY = "np.consent.quarantine"
@@ -103,6 +174,12 @@ class ConsentStore(
 
         /** [day] is a real calendar day written "yyyy-MM-dd", the only form that orders as text. */
         fun isIsoDay(day: String): Boolean = ConsentEngine.isIsoDay(day)
+
+        /**
+         * A `contactMethod` or `contactChannel` key and its string value, in plain or escaped JSON text: group 1 is everything up
+         * to the value's opening quote, which is kept, and the value is dropped. Used only on text that no longer parses.
+         */
+        private val CONTACT_IN_TEXT = Regex("""(contact(?:Method|Channel)\\*"\s*:\s*\\*")[^"\\]*""")
     }
 
     var clinicianGrants: List<ClinicianConsentGrant> = emptyList()
@@ -115,8 +192,8 @@ class ConsentStore(
         private set
 
     /**
-     * Studies the user withdrew from, and when (a [WithdrawalMark]). UHDR-class and kept apart from [studyParticipations], which
-     * is SHDR-class. A withdrawal stays here for good, so a restore or a re-presented descriptor cannot put the user back in
+     * Studies the user withdrew from, and when (a [WithdrawalMark]). UHDR-class like [studyParticipations] (`OI-PRIV-07`: the whole
+     * audit trail is UHDR) and kept apart from it. A withdrawal stays here for good, so a restore or a re-presented descriptor cannot put the user back in
      * a study they left (`SWR-MG-04`).
      */
     var studyWithdrawals: Map<String, String> = emptyMap()
@@ -130,8 +207,16 @@ class ConsentStore(
         private set
 
     /**
+     * Every clinician live view, oldest first (`REQ-CONSENT-29` (d), `docs/reference/consent-engine.md` §6.5). Kept for good, as a
+     * revoked grant is: it is the person's record of who watched which elements, and when.
+     */
+    var clinicianViews: List<ClinicianViewRecord> = emptyList()
+        private set
+
+    /**
      * Stored consent records that could not be read, kept as they were found (`REQ-CONSENT-20`). Kept for good:
-     * a later version of the app may be able to read what this one could not.
+     * a later version of the app may be able to read what this one could not. The one exception is the L1 contact method,
+     * which is blanked in every one when L1 is off (`REQ-CONSENT-23` c), because nothing ever reads it out of one.
      */
     var quarantinedBlobs: List<QuarantinedConsentBlob> = emptyList()
         private set
@@ -161,21 +246,93 @@ class ConsentStore(
      * shared (a grant, an approval, an acceptance, a study descriptor), or that commits a whole state built on what a locked screen
      * could not show, is refused while locked instead of being held.
      */
-    private val held = mutableListOf<() -> Unit>()
+    private val held = mutableListOf<Held>()
+
+    /** A change held while locked, as [replay] runs it; [durable] when it is in the held-change record, not in memory only. */
+    private class Held(val op: String, val args: JsonObject, val durable: Boolean = false)
+
+    /** Withdrawals held while locked that wait for the person to say whose they were. Their slots are emptied once they are placed. */
+    private var awaiting: List<Held> = emptyList()
+
+    private val _askWhoseWithdrawals = MutableStateFlow(false)
+
+    /**
+     * True while the app should ask whose the withdrawals made while locked were (the user, 2026-12-13, `OI-PRIV-59`): from the unlock
+     * until the person answers, or says they do not know. Research analytics collects nothing for anyone while any waits.
+     */
+    val askWhoseWithdrawals: StateFlow<Boolean> = _askWhoseWithdrawals.asStateFlow()
+
+    /** This locked spell's reminder: made at the first withdrawal held, so every withdrawal of one spell shares it. */
+    private var lockAlert: String? = null
+    private var lockAlertPosted = false
 
     init {
         if (lock == null || lock.isUnlocked) {
             load()
             loaded = true
         }
-        lock?.onStateChanged { state -> if (state == PresenceState.LOCKED) forget() else reload() }
+        lock?.onStateChanged { state ->
+            if (state == PresenceState.LOCKED) {
+                forget()
+                // The question cannot be answered while locked; the next unlock asks it again. Another profile opened while it is
+                // asked leaves it asked (`personChanged` forgets the last person's state, not the question).
+                _askWhoseWithdrawals.value = false
+            } else {
+                reload()
+            }
+        }
     }
 
-    /** Hold [op] for the next unlock if the store cannot be read now. True if it was held, and the caller then does nothing more. */
-    private fun deferred(op: () -> Unit): Boolean {
+    /**
+     * Hold [op] for the next unlock if the store cannot be read now. True if it was held, and the caller then does nothing more. It is
+     * written to the held-change record as [name] with [args] when it can be (`REQ-PRES-12` (a)), and kept in memory only otherwise.
+     * Either way [replay] maps [name] back to the operation, which must give the same result if it runs twice.
+     */
+    private fun deferred(name: String, args: JsonObject = JsonObject(emptyMap())): Boolean {
         if (loaded) return false
-        held += op
+        val stamped = if (name in WITHDRAWAL_OPS) stamped(name, args) else args
+        if (heldChanges?.hold(HELD_STORE, name, stamped) != true) held += Held(name, stamped)
         return true
+    }
+
+    /**
+     * A withdrawal held while locked carries the day it was asked for, from which its erasure window counts, and this spell's reminder
+     * (the user, 2026-12-13). The reminder is posted with the first held analytics withdrawal, the one whose erasure waits for an
+     * unlock, dated a week before that window ends ([HeldWithdrawalAlerts.AFTER_DAYS]); it may show from now on that a request waits
+     * (the user's ruling, 2026-12-13, `REQ-PRES-12`).
+     */
+    private fun stamped(name: String, args: JsonObject): JsonObject {
+        val alert = lockAlert ?: "held-withdrawal-${UUID.randomUUID()}".also { lockAlert = it }
+        if (name == "revokeResearchAnalytics" && !lockAlertPosted) {
+            lockAlertPosted = true
+            alerts?.schedule(alert, HeldWithdrawalAlerts.AFTER_DAYS)
+        }
+        return JsonObject(args + mapOf(REQUESTED_ON to JsonPrimitive(today()), ALERT to JsonPrimitive(alert)))
+    }
+
+    private fun args(vararg pairs: Pair<String, String>): JsonObject = buildJsonObject { pairs.forEach { (k, v) -> put(k, v) } }
+
+    /** Apply a change read back from the held-change record, by the name [deferred] wrote it under. An unknown name is dropped. */
+    private fun replay(change: HeldChange) = replay(change.op, change.args)
+
+    private fun replay(op: String, a: JsonObject) {
+        fun str(key: String) = a[key]!!.jsonPrimitive.content
+        when (op) {
+            "revokeClinicianAccess" -> revokeClinicianAccess(str("grantId"))
+            "endClinicianView" -> endClinicianView(str("recordId"), str("endedAt"))
+            "markClinicianMailboxClosed" -> markClinicianMailboxClosed(str("grantId"))
+            "addExpansionRequest" -> addExpansionRequest(json.decodeFromJsonElement(ClinicianAccessExpansionRequest.serializer(), a["request"]!!))
+            "denyExpansion" -> denyExpansion(str("requestId"))
+            "askQuestionAboutExpansion" -> askQuestionAboutExpansion(str("requestId"))
+            "withdrawBlanketResearchConsent" -> withdrawBlanketResearchConsent()
+            "withdrawCategory" -> ResearchCategory.entries.firstOrNull { it.name == str("category") }?.let { setCategoryConsent(it, false) }
+            "applyWithdrawals" -> applyWithdrawals(a["value"]!!)
+            "declineInvitation" -> declineInvitation(str("studyId"))
+            "askQuestionAboutInvitation" -> askQuestionAboutInvitation(str("studyId"))
+            "withdrawFromStudy" -> withdrawFromStudy(str("studyId"))
+            "forgetPortalIdentity" -> forgetPortalIdentity()
+            "revokeResearchAnalytics" -> revokeResearchAnalytics(a[REQUESTED_ON]?.jsonPrimitive?.content)
+        }
     }
 
     /** The lock closed: nothing of the person's consent stays decrypted in this store. */
@@ -186,6 +343,7 @@ class ConsentStore(
         pendingInvitations = emptyList()
         studyWithdrawals = emptyMap()
         expansionRequests = emptyList()
+        clinicianViews = emptyList()
         quarantinedBlobs = emptyList()
         loaded = false
     }
@@ -194,9 +352,97 @@ class ConsentStore(
     private fun reload() {
         load()
         loaded = true
-        val operations = held.toList()
+        lockAlert = null
+        lockAlertPosted = false
+        // What was written to the held-change record first: anything in memory was held after the record filled, so it came later.
+        // Withdrawals that waited at an earlier unlock are in the record still, or in memory if the record was full.
+        val changes = heldChanges?.takeFor(HELD_STORE).orEmpty().map { Held(it.op, it.args, durable = true) } +
+            awaiting.filterNot { it.durable } + held
         held.clear()
-        operations.forEach { it() }
+        val (withdrawals, others) = changes.partition { it.op in WITHDRAWAL_OPS }
+        others.forEach(::run)
+        if (withdrawals.isNotEmpty() && profileIds().size > 1) {
+            // Whose they were is asked first (the user, 2026-12-13): their slots are emptied only once they are placed, so an app that
+            // ends before the answer asks again at the next unlock. Nothing is collected for research analytics meanwhile.
+            awaiting = withdrawals
+            _askWhoseWithdrawals.value = true
+            researchAnalyticsGate.awaitingPerson = true
+        } else {
+            awaiting = emptyList()
+            researchAnalyticsGate.awaitingPerson = false
+            withdrawals.forEach(::run)
+            // Each operation wrote what it changed; only now are its slots emptied.
+            heldChanges?.done(HELD_STORE)
+            made(withdrawals)
+        }
+        makeOwnHeld()
+    }
+
+    /**
+     * Say whose the withdrawals held while locked were (the user, 2026-12-13, `OI-PRIV-59`). The open person's are made now. Another
+     * person's are kept in that person's own state ([HELD_WITHDRAWALS_KEY]) and made when their profile is next opened; their reminder
+     * stays until then. Research analytics may collect again for the open person once nothing waits.
+     */
+    fun attributeHeldWithdrawals(profileId: String) {
+        if (!writable() || awaiting.isEmpty()) return
+        val batch = awaiting
+        val theirsNow = profileId == openProfileId()
+        if (!theirsNow) {
+            val theirs = stateOf?.invoke(profileId) ?: return
+            theirs.putString(HELD_WITHDRAWALS_KEY, encodeHeld(decodeHeld(theirs.getString(HELD_WITHDRAWALS_KEY)) + batch))
+        } else {
+            batch.forEach(::run)
+        }
+        awaiting = emptyList()
+        heldChanges?.done(HELD_STORE)
+        if (theirsNow) made(batch)
+        _askWhoseWithdrawals.value = false
+        researchAnalyticsGate.awaitingPerson = false
+        researchAnalyticsGate.configure()
+    }
+
+    /**
+     * The person who unlocked does not know whose the withdrawals were: they keep waiting, and the app asks again at the next unlock.
+     * Research analytics stays stopped for everyone until someone answers, and the reminder stays posted.
+     */
+    fun askLaterAboutHeldWithdrawals() {
+        _askWhoseWithdrawals.value = false
+    }
+
+    /** Make the withdrawals that were said, while another profile was open, to be the open person's. */
+    private fun makeOwnHeld() {
+        val mine = decodeHeld(store.getString(HELD_WITHDRAWALS_KEY))
+        if (mine.isEmpty()) return
+        mine.forEach(::run)
+        store.remove(HELD_WITHDRAWALS_KEY)
+        made(mine)
+    }
+
+    /** Withdraw the reminders of withdrawals that are now made. */
+    private fun made(batch: List<Held>) {
+        batch.mapNotNull { it.args[ALERT]?.jsonPrimitive?.content }.distinct().forEach { alerts?.cancel(it) }
+    }
+
+    private fun run(change: Held) = replay(change.op, change.args)
+
+    private fun encodeHeld(items: List<Held>): String =
+        buildJsonArray { items.forEach { h -> add(buildJsonObject { put("op", h.op); put("args", h.args) }) } }.toString()
+
+    private fun decodeHeld(text: String?): List<Held> = if (text == null) emptyList() else runCatching {
+        json.parseToJsonElement(text).jsonArray.map { e -> e.jsonObject.let { Held(it["op"]!!.jsonPrimitive.content, it["args"]!!.jsonObject) } }
+    }.getOrDefault(emptyList())
+
+    /**
+     * Another profile was opened, or none (`REQ-SW03-47` (a), (b)): the store reads the newly open person's consent in place of the
+     * last person's, so one person's grants and withdrawals are never shown or applied as another's. Nothing is replayed here: a change
+     * held while locked was applied at the unlock, to the profile open then. Does nothing while locked, when nothing is held in memory.
+     */
+    fun personChanged() {
+        if (!writable()) return
+        forget()
+        load()
+        loaded = true
+        makeOwnHeld()
     }
 
     /** Whether a write can reach the store now. */
@@ -205,25 +451,171 @@ class ConsentStore(
     // ── Clinician consent ────────────────────────────────────────────────
 
     /**
-     * Record a grant. Refused, and false returned, unless the grant is time-limited (§5.1, `REQ-CONSENT-18`):
-     * it carries an expiry that is a real day and has not passed.
+     * Record a grant. Refused, and false returned, unless:
+     *  - it is time-limited (§5.1, `REQ-CONSENT-18`): it carries an expiry that is a real day and has not passed;
+     *  - it is built from use cases its tier offers, and its scopes reach only what they need ([ConsentEngine.isWellFormedNewGrant],
+     *    `REQ-CONSENT-15` (g));
+     *  - no grant with its id is held, revoked ones included. A grant used to replace one with the same id silently, which
+     *    could rewrite the record of a revoked grant or widen a live one with no differential shown (`OI-PRIV-64`).
+     *
+     * No longest expiry is enforced: a maximum would be a number with no derivation (`CLAUDE.md` §18), so how long is the
+     * person's decision, as the form already makes it.
      */
     fun grantClinicianAccess(grant: ClinicianConsentGrant): Boolean {
         if (!loaded) return false // widens what is shared: not while the person is not present
         val expiry = grant.expiresAtDay
         if (expiry == null || !isIsoDay(expiry) || !grant.isInForce(todayIso())) return false
-        clinicianGrants = clinicianGrants.filterNot { it.id == grant.id } + grant
+        if (!ConsentEngine.isWellFormedNewGrant(grant)) return false
+        if (clinicianGrants.any { it.id == grant.id }) return false
+        clinicianGrants = clinicianGrants + grant
         save()
         return true
     }
 
+    /**
+     * Revoke a grant. It is kept, inactive and marked with the day, as the record of who had access, to what and when
+     * (§5.1: clinician access is audited and revocable; `OI-PRIV-64`). [ClinicianConsentGrant.isInForce] is false for it, so
+     * it reaches nothing and cannot be widened. Revoking one already revoked changes nothing, so the first day stands.
+     */
     fun revokeClinicianAccess(grantId: String) {
-        if (deferred { revokeClinicianAccess(grantId) }) return
-        clinicianGrants = clinicianGrants.filterNot { it.id == grantId }
+        if (deferred("revokeClinicianAccess", args("grantId" to grantId))) return
+        val day = todayIso()
+        clinicianGrants = clinicianGrants.map {
+            if (it.id == grantId && it.revokedOnDay == null) it.copy(isActive = false, revokedOnDay = day) else it
+        }
         // An outstanding request to widen a grant that no longer exists is a notification the user
         // can only answer wrongly, so it goes with the grant. Decided requests stay: they are the
         // record of what was asked and answered.
         expansionRequests = expansionRequests.filterNot { it.grantId == grantId && it.isPending }
+        save()
+    }
+
+    // ── Clinician live view (§6.5, `REQ-CONSENT-29`) ─────────────────────
+
+    /**
+     * Open a clinician live view under [grantId] and record it, returning the record's id; null, and nothing recorded, when no view
+     * may open: the person is not present (the store cannot be read, `REQ-CONSENT-29` (b)), there is no such grant, it is not in
+     * force on [day], or it reaches none of the values the helmet's link gives ([ClinicianLiveView.visibleValues]). The record
+     * keeps the elements the view could show when it opened.
+     */
+    fun startClinicianView(grantId: String, day: String = today(), now: String = nowIso()): String? {
+        if (!loaded) return null // a view shows UHDR: not while the person is not present
+        val grant = clinicianGrants.firstOrNull { it.id == grantId } ?: return null
+        val values = ClinicianLiveView.visibleValues(grant, day)
+        if (values.isEmpty()) return null
+        val record = ClinicianViewRecord(
+            id = UUID.randomUUID().toString(),
+            grantId = grantId,
+            elements = values.map { it.element }.toSet(),
+            startedAt = now,
+        )
+        clinicianViews = clinicianViews + record
+        save()
+        return record.id
+    }
+
+    /**
+     * Record the end of the view [recordId] at [endedAt]. Ending one already ended changes nothing, so the first end stands. While
+     * the person is not present the end is held with its time and written at the next unlock, so a view the lock closed is recorded
+     * as ending when it did.
+     */
+    fun endClinicianView(recordId: String, endedAt: String = nowIso()) {
+        if (deferred("endClinicianView", args("recordId" to recordId, "endedAt" to endedAt))) return
+        if (clinicianViews.none { it.id == recordId && it.endedAt == null }) return
+        clinicianViews = clinicianViews.map { if (it.id == recordId && it.endedAt == null) it.copy(endedAt = endedAt) else it }
+        save()
+    }
+
+    // ── T2 sealed mailbox (`NP-API-001` §3.0; `REQ-CONSENT-30` to `REQ-CONSENT-32`) ─────────────
+
+    /**
+     * Give the grant [grantId] its mailbox from the clinician's code [offer], scanned in the room, and return where its reply waits
+     * (the handshake id); null, and nothing recorded, when the person is not present, there is no such grant, it is not in force
+     * today, it already has a mailbox, or [offer] is not a clinician's code (`REQ-CONSENT-31` (b), (c)). The reply sealed to the
+     * clinician is kept in the mailbox until the host reports it delivered ([clinicianMailboxReplyDelivered]).
+     */
+    fun attachClinicianMailbox(grantId: String, offer: String, random: RandomSource = SystemRandomSource): String? {
+        if (!loaded) return null // makes keys for UHDR to be sealed under: not while the person is not present
+        val grant = clinicianGrants.firstOrNull { it.id == grantId } ?: return null
+        if (grant.mailbox != null || !grant.isInForce(today())) return null
+        val expiry = grant.expiresAtDay ?: return null
+        val mailbox = ClinicianMailbox.open(offer, expiry, random) ?: return null
+        clinicianGrants = clinicianGrants.map { if (it.id == grantId) it.copy(mailbox = mailbox) else it }
+        save()
+        return mailbox.handshakeId
+    }
+
+    /** The reply of [grantId]'s mailbox reached the server: it is not kept any longer. */
+    fun clinicianMailboxReplyDelivered(grantId: String) {
+        if (!loaded) return
+        clinicianGrants = clinicianGrants.map { g ->
+            val m = g.mailbox
+            if (g.id == grantId && m != null && m.pendingReply != null) g.copy(mailbox = m.copy(pendingReply = null)) else g
+        }
+        save()
+    }
+
+    /**
+     * Seal the next message to the clinician of [grantId] from [backlog], and count it; null when nothing may be sealed: the person
+     * is not present, the grant is not in force today (revoked or past its expiry), or it has no open mailbox (`REQ-CONSENT-32`
+     * (d)). What goes in is the host's to choose under the §2.3 gate (`NP-API-001` §2.3); as much as fits goes in, and the rest
+     * waits for the next message.
+     */
+    fun sealClinicianMessage(grantId: String, backlog: ByteArray, random: RandomSource = SystemRandomSource): SealedMailboxMessage? {
+        if (!loaded) return null
+        val grant = clinicianGrants.firstOrNull { it.id == grantId } ?: return null
+        val mailbox = grant.mailbox?.takeUnless { it.isClosed } ?: return null
+        if (!grant.isInForce(today())) return null
+        val sealed = ClinicianMailbox.seal(mailbox, backlog, random)
+        clinicianGrants = clinicianGrants.map { if (it.id == grantId) it.copy(mailbox = mailbox.copy(nextSequence = mailbox.nextSequence + 1)) else it }
+        save()
+        return sealed
+    }
+
+    /**
+     * Open a message from the clinician of [grantId]; null when the person is not present, the grant is not in force, it has no open
+     * mailbox, the message is not one sealed to it and signed by the key scanned in the room, or its number is not later than the
+     * last one opened, so a message replayed or held back is refused (`REQ-CONSENT-32` (b), (d)).
+     */
+    fun openClinicianMessage(grantId: String, sealed: String): OpenedMailboxMessage? {
+        if (!loaded) return null
+        val grant = clinicianGrants.firstOrNull { it.id == grantId } ?: return null
+        val mailbox = grant.mailbox?.takeUnless { it.isClosed } ?: return null
+        if (!grant.isInForce(today())) return null
+        val opened = ClinicianMailbox.open(mailbox, sealed) ?: return null
+        if (opened.sequence <= mailbox.lastReceivedSequence) return null
+        clinicianGrants = clinicianGrants.map { if (it.id == grantId) it.copy(mailbox = mailbox.copy(lastReceivedSequence = opened.sequence)) else it }
+        save()
+        return opened
+    }
+
+    /**
+     * The mailboxes whose queues the host must delete: those of grants revoked or past their expiry whose queues are still open
+     * (`REQ-CONSENT-32` (e)). Empty while the person is not present.
+     */
+    fun clinicianMailboxesToClose(): List<MailboxClosing> {
+        if (!loaded) return emptyList()
+        val day = today()
+        return clinicianGrants.mapNotNull { g ->
+            val m = g.mailbox ?: return@mapNotNull null
+            if (m.isClosed || g.isInForce(day)) null
+            else MailboxClosing(g.id, m.toClinicianQueue, m.toPersonQueue, m.toClinicianCapability, m.toPersonCapability)
+        }
+    }
+
+    /**
+     * The host deleted the queues of [grantId]: the mailbox is marked closed with the day, and its seed, its capabilities and any
+     * reply still waiting are erased, so nothing can be sealed or opened under it again (`REQ-CONSENT-32` (e)). Refused for a grant
+     * still in force. While the person is not present it is held and written at the next unlock; closing twice changes nothing.
+     */
+    fun markClinicianMailboxClosed(grantId: String) {
+        if (deferred("markClinicianMailboxClosed", args("grantId" to grantId))) return
+        val day = today()
+        val grant = clinicianGrants.firstOrNull { it.id == grantId } ?: return
+        val m = grant.mailbox ?: return
+        if (m.isClosed || grant.isInForce(day)) return
+        val closed = m.copy(seed = "", toClinicianCapability = "", toPersonCapability = "", pendingReply = null, closedOnDay = day)
+        clinicianGrants = clinicianGrants.map { if (it.id == grantId) it.copy(mailbox = closed) else it }
         save()
     }
 
@@ -249,7 +641,7 @@ class ConsentStore(
      * are left alone, because they are history rather than an inbox.
      */
     fun addExpansionRequest(request: ClinicianAccessExpansionRequest) {
-        if (deferred { addExpansionRequest(request) }) return
+        if (deferred("addExpansionRequest", buildJsonObject { put("request", json.encodeToJsonElement(ClinicianAccessExpansionRequest.serializer(), request)) })) return
         expansionRequests =
             expansionRequests.filterNot { it.grantId == request.grantId && it.isPending } + request
         save()
@@ -270,9 +662,10 @@ class ConsentStore(
         // this tier, since the request was raised. Approving what the differential document no
         // longer describes would apply a change the user was not shown.
         val grant = clinicianGrants.firstOrNull { it.id == request.grantId } ?: return
-        // The differential is also null for a grant that is no longer in force (`REQ-CONSENT-18`).
+        // The differential is also null for a grant that is no longer in force (`REQ-CONSENT-18`). What it says is added
+        // is what is applied: the use cases' elements within the tier, never the tier's whole set (`REQ-CONSENT-15` f).
         val today = todayIso()
-        if (ConsentEngine.accessDifferential(grant, request.toTier, today) == null) return
+        val differential = ConsentEngine.accessDifferential(grant, request, today) ?: return
 
         expansionRequests = expansionRequests.map {
             if (it.id == requestId) {
@@ -289,6 +682,8 @@ class ConsentStore(
         expandClinicianAccess(
             grantId = request.grantId,
             newTier = request.toTier,
+            elements = differential.newlyVisibleElements,
+            useCaseIds = differential.useCaseIds,
             includePriorData = includePriorData,
             decidedOnDay = today,
         )
@@ -299,7 +694,7 @@ class ConsentStore(
      * the clinician may raise a fresh request.
      */
     fun denyExpansion(requestId: String) {
-        if (deferred { denyExpansion(requestId) }) return
+        if (deferred("denyExpansion", args("requestId" to requestId))) return
         expansionRequests = expansionRequests.map {
             if (it.id == requestId && it.isPending) {
                 it.copy(
@@ -323,7 +718,7 @@ class ConsentStore(
      * plainly rather than implying a message was sent.
      */
     fun askQuestionAboutExpansion(requestId: String) {
-        if (deferred { askQuestionAboutExpansion(requestId) }) return
+        if (deferred("askQuestionAboutExpansion", args("requestId" to requestId))) return
         expansionRequests = expansionRequests.map {
             if (it.id == requestId && it.isPending) {
                 it.copy(
@@ -347,10 +742,15 @@ class ConsentStore(
      * the tier alone, so the retroactive answer survives in the record. The tier still moves — it
      * is what the subscription and the price are keyed to — but it is no longer the only thing
      * deciding what the clinician can see.
+     *
+     * [elements] are the differential's newly visible set, derived from the request's use cases ([ConsentEngine.accessDifferential]);
+     * the use cases join the grant's own, so the grant can still be explained in the words it was widened in (§6.1).
      */
     private fun expandClinicianAccess(
         grantId: String,
         newTier: ClinicianUseCaseTier,
+        elements: Set<UHDRElement>,
+        useCaseIds: Set<String>,
         includePriorData: Boolean,
         decidedOnDay: String,
     ) {
@@ -360,11 +760,12 @@ class ConsentStore(
             } else {
                 grant.copy(
                     accessScopes = grant.effectiveScopes + ClinicianAccessScope(
-                        elements = newTier.uhdrElements - grant.approvedElements,
+                        elements = elements - grant.approvedElements,
                         effectiveFromDay = decidedOnDay,
                         includesPriorData = includePriorData,
                     ),
                     tier = newTier,
+                    useCaseIds = (grant.useCaseIds.orEmpty() + useCaseIds).distinct().sorted(),
                 )
             }
         }
@@ -379,7 +780,7 @@ class ConsentStore(
      * This is the single ingestion point for every UI-driven research-consent change, so the
      * blanket→analytics coupling is enforced here and not only in the explicitly-named
      * [withdrawBlanketResearchConsent]. Android already routed its dashboard toggle to that
-     * method, but iOS did not, and merging L2 and L3 onto one commit-at-the-end screen
+     * method, but the retired SwiftUI app did not, and merging L2 and L3 onto one commit-at-the-end screen
      * (CLAUDE.md §6.2) makes the commit path the ordinary way blanket consent is revoked on
      * both platforms. The guard belongs where the state enters the store.
      *
@@ -393,27 +794,43 @@ class ConsentStore(
         // through the operations below.
         if (!loaded) return
         val wasBlanketGranted = researchConsent.blanketConsentGranted
-        val isWithdrawal = wasBlanketGranted && !state.blanketConsentGranted
+        // While the stored record is unreadable the device cannot know blanket consent was never granted, so a commit with it
+        // off may be the person saying stop. It gets what withdrawBlanketResearchConsent gives the same state (`REQ-CONSENT-20`
+        // c, `OI-PRIV-64`): research analytics and the portal token go at once, because a removal costs the person nothing
+        // they cannot turn on again. The withdrawal itself is recorded only when the commit consents to no category: a
+        // recorded blanket withdrawal outranks the L2 ticks (`REQ-CONSENT-04` e), so marking one would bar the very scope the
+        // person chose in the same step. Whether that commit is also "saying stop" is the open ruling on `OI-PRIV-64`.
+        val mayHaveBeenGranted = !wasBlanketGranted && consentRecordUnreadable && !state.blanketConsentGranted
+        val recordsMayHaveBeenGranted = mayHaveBeenGranted && state.categoryConsents.none { it.value }
+        val isWithdrawal = (wasBlanketGranted && !state.blanketConsentGranted) || recordsMayHaveBeenGranted
 
         // blanketConsentWithdrawnOnDay is the store's to set, never the screen's. The UI commits a
         // whole state and cannot see the transition this method is built around; carrying the
         // committed value through would let a stale screen erase the record of the user having
         // said stop, which is the one thing §6.0 needs to survive.
         val before = researchConsent
-        researchConsent = withTimes(researchConsent, withContact(researchConsent, state)).copy(
+        val next = withTimes(researchConsent, withContact(researchConsent, state))
+        researchConsent = next.copy(
             blanketConsentWithdrawnOnDay = if (isWithdrawal) {
                 todayIso()
             } else {
                 researchConsent.blanketConsentWithdrawnOnDay
             },
+            blanketConsentWithdrawnAt = if (recordsMayHaveBeenGranted) {
+                WithdrawalMark.next(researchConsent.blanketConsentWithdrawnAt, today())
+            } else {
+                next.blanketConsentWithdrawnAt
+            },
         )
+        // The address goes from every copy the store holds when L1 is off, quarantined records included (`REQ-CONSENT-23` c).
+        if (!researchConsent.contactConsentGranted) scrubQuarantinedContact()
         // A commit from the consent UI is the person deciding, so it is what ends a quarantine.
         markRedecided()
         withdrawUncoveredParticipations()
         save()
-        portalIdentityAfter(before)
+        if (mayHaveBeenGranted) forgetPortalIdentity() else portalIdentityAfter(before)
 
-        if (isWithdrawal) {
+        if (isWithdrawal || mayHaveBeenGranted) {
             revokeResearchAnalytics()
         }
     }
@@ -434,7 +851,7 @@ class ConsentStore(
             // is written on the sealed state at the unlock, where "was it granted" can be read (`REQ-PRES-01` (b)).
             revokeResearchAnalytics()
             forgetPortalIdentity()
-            held += { withdrawBlanketResearchConsent() }
+            deferred("withdrawBlanketResearchConsent")
             return
         }
         // Guarded on the transition, like updateResearchConsent: calling this when blanket consent
@@ -481,23 +898,66 @@ class ConsentStore(
      * store take the token off the suggestions it holds.
      */
     private fun forgetPortalIdentity() {
-        store.remove(ResearchSuggestionStore.TOKEN_KEY)
+        try {
+            store.remove(ResearchSuggestionStore.TOKEN_KEY)
+        } catch (e: SecretKeyUnavailableException) {
+            // The token is the open person's (`REQ-SW03-47` (a)), and whose profile is open is not known while the presence gate is
+            // locked, so it is removed at the unlock. Nothing can read or use it before then. The portal store is told then too, by the
+            // replay, so it takes the token off the suggestions of the person whose withdrawal it was.
+            if (!deferred("forgetPortalIdentity")) throw e
+            return
+        }
         onPortalIdentityWithdrawn()
+    }
+
+    /** Whether research analytics is on: the person turned it on and has not turned it off since (`REQ-CONSENT-28`). */
+    val researchAnalyticsGranted: Boolean get() = store.getBoolean(PersistedKeys.RESEARCH_ANALYTICS_KEY)
+
+    /**
+     * The mark of the last time research analytics was turned off after being on (a day and a count, `WithdrawalMark`), or null
+     * if it never was. Only the store writes it, so "never asked" (null) and "said stop" stay distinguishable (`REQ-CONSENT-28` (b),
+     * `REQ-CONSENT-04`). It is kept when analytics is turned on again, as the other withdrawal marks are.
+     */
+    val researchAnalyticsWithdrawnAt: String? get() = store.getString(RESEARCH_ANALYTICS_WITHDRAWN_KEY)
+
+    /**
+     * Turn research analytics on, after the person has read what it sends and confirmed (`REQ-CONSENT-28` (a)); the screen shows
+     * the disclosure, the store records the decision and opens the gate. The one place outside onboarding that opens it.
+     */
+    fun grantResearchAnalytics() {
+        store.putBoolean(PersistedKeys.RESEARCH_ANALYTICS_KEY, true)
+        researchAnalyticsGate.configure()
     }
 
     /**
      * Revoke research analytics — clears the research analytics gate key and
      * tears down the SDK so it cannot collect passively after withdrawal.
      * Does NOT affect WarrantyAnalyticsGate or SHDR fleet uploads.
+     *
+     * Turning off analytics that was on records the day (`REQ-CONSENT-28` (b)); a revoke of analytics that was never on records
+     * nothing, so a blanket withdrawal by someone who never turned analytics on does not read as "said stop" to analytics.
      */
-    fun revokeResearchAnalytics() {
-        store.remove(PersistedKeys.RESEARCH_ANALYTICS_KEY)
-        researchAnalyticsGate.reset()
+    fun revokeResearchAnalytics(requestedOn: String? = null) {
+        val unheld = try {
+            if (store.getBoolean(PersistedKeys.RESEARCH_ANALYTICS_KEY)) {
+                store.putString(RESEARCH_ANALYTICS_WITHDRAWN_KEY, WithdrawalMark.next(store.getString(RESEARCH_ANALYTICS_WITHDRAWN_KEY), today()))
+            }
+            store.remove(PersistedKeys.RESEARCH_ANALYTICS_KEY)
+            null
+        } catch (e: SecretKeyUnavailableException) {
+            // The choice is the open person's (`REQ-SW03-47` (a)), and whose profile is open is not known while the presence gate is
+            // locked. The gate reads closed until the unlock, and the teardown below acts now; the removal, with its withdrawal mark
+            // and the queueing of the person's analytics ID, is made at the unlock, before the gate can open again.
+            e.takeUnless { deferred("revokeResearchAnalytics") }
+        }
+        // A withdrawal held while locked brings the day it was asked for, from which the erasure window counts (the user, 2026-12-13).
+        researchAnalyticsGate.reset(requestedOn)
+        unheld?.let { throw it }
     }
 
     fun setCategoryConsent(category: ResearchCategory, granted: Boolean) {
         if (!loaded) {
-            if (!granted) held += { setCategoryConsent(category, false) } // a withdrawal is held; a grant is not made locked
+            if (!granted) deferred("withdrawCategory", args("category" to category.name)) // a withdrawal is held; a grant is not made locked
             return
         }
         researchConsent = withTimes(
@@ -539,7 +999,8 @@ class ConsentStore(
         }
         pendingInvitations = pendingInvitations.map {
             if (it.studyId in stopped && it.isOpen && it.posture == StudyInvitation.Posture.ENGAGEMENT_NOTIFICATION) {
-                it.copy(decision = StudyInvitation.StudyDecision.Declined(today))
+                // A stop the person's withdrawal caused is a withdrawal, not a decline (§6.2, `REQ-CONSENT-11` c).
+                it.copy(decision = StudyInvitation.StudyDecision.Withdrawn(today))
             } else {
                 it
             }
@@ -550,6 +1011,48 @@ class ConsentStore(
     private fun categoriesOf(studyId: String): List<ResearchCategory>? =
         pendingInvitations.firstOrNull { it.studyId == studyId }?.researchCategories
 
+    /**
+     * Cut down a closed study invitation and a decided expansion request to what is still read (`REQ-CONSENT-43`, the
+     * principal's ruling on `OI-PRIV-64` Q2, 2026-12-11). True if anything changed. Run when the record is read and before
+     * every write.
+     *
+     * - An invitation that is closed, whose descriptor has expired, and in whose study no participation is active keeps only
+     *   its study id, its posture and its decision ([StudyInvitation.reduced]). [hasDecided] reads no more than that, and
+     *   [categoriesOf] is read only for an active participation. One with no expiry day (stored before descriptors carried
+     *   one) is never cut down, because nothing shows that its descriptor expired.
+     * - A decided expansion request is kept while its grant's record is kept, active or revoked (`REQ-CONSENT-26`), as that
+     *   grant's audit record. One whose grant's record is gone is removed. A pending request is not touched.
+     *
+     * No period is set. Each condition is an event, and a period would be a number with no derivation (`CLAUDE.md` §18).
+     * Neither part runs on what could not be read. While a research record is unreadable, the participations in memory are
+     * defaults, so an active participation would not be seen. While a grant list, or the quarantine list itself, is
+     * quarantined, a grant missing from the list in memory may be held in it.
+     */
+    private fun trimClosedRecords(): Boolean {
+        var changed = false
+        if (!consentRecordUnreadable) {
+            val today = todayIso()
+            val active = studyParticipations.filter { it.isActive }.map { it.studyId }.toSet()
+            val kept = pendingInvitations.map {
+                val expired = it.expiresOnDay != null && !ConsentEngine.notExpired(it.expiresOnDay, today)
+                if (!it.isOpen && expired && it.studyId !in active) it.reduced() else it
+            }
+            if (kept != pendingInvitations) {
+                pendingInvitations = kept
+                changed = true
+            }
+        }
+        if (quarantinedBlobs.none { it.key == GRANTS_KEY || it.key == QUARANTINE_KEY }) {
+            val grantIds = clinicianGrants.map { it.id }.toSet()
+            val kept = expansionRequests.filter { it.isPending || it.grantId in grantIds }
+            if (kept.size != expansionRequests.size) {
+                expansionRequests = kept
+                changed = true
+            }
+        }
+        return changed
+    }
+
     /** The person has committed a research-consent decision, which ends a quarantine (`REQ-CONSENT-20`). */
     private fun markRedecided() {
         if (!consentRecordUnreadable) return
@@ -557,6 +1060,34 @@ class ConsentStore(
         quarantinedBlobs = quarantinedBlobs.map {
             if (it.redecidedOnDay == null && it.key in RESEARCH_RECORD_KEYS) it.copy(redecidedOnDay = today) else it
         }
+    }
+
+    /**
+     * Erase the L1 contact method from every quarantined research record (`REQ-CONSENT-23` c, `OI-PRIV-64`).
+     *
+     * A quarantined record is kept as found so its withdrawal marks are never lost (`REQ-CONSENT-20` a), but a contact method
+     * is never read out of one (`REQ-CONSENT-20` e), so the copy it holds serves nothing once L1 is off. Only the method and its
+     * channel are blanked; every other byte, withdrawal marks included, stays as found. A record that still parses as JSON
+     * loses the two fields; one that does not (truncated, or itself a quarantine list holding records as escaped text) has
+     * the value after each `contactMethod` key blanked in place. What cannot be scrubbed: an address in a record so damaged
+     * that its `contactMethod` key is no longer legible, and the tail of a free-text method written before `REQ-CONSENT-23`
+     * that contains a quotation mark.
+     */
+    private fun scrubQuarantinedContact() {
+        val scrubbed = quarantinedBlobs.map { q ->
+            if (q.key != RESEARCH_KEY && q.key != QUARANTINE_KEY) q else q.copy(blob = withoutContact(q.blob))
+        }
+        if (scrubbed == quarantinedBlobs) return
+        quarantinedBlobs = scrubbed
+        saveQuarantine()
+    }
+
+    private fun withoutContact(blob: String): String {
+        val obj = parsed(blob)
+        if (obj != null && (obj.containsKey("contactMethod") || obj.containsKey("contactChannel"))) {
+            return json.encodeToString(JsonObject.serializer(), JsonObject(obj - "contactMethod" - "contactChannel"))
+        }
+        return CONTACT_IN_TEXT.replace(blob) { m -> m.groupValues[1] }
     }
 
     /**
@@ -622,7 +1153,7 @@ class ConsentStore(
      * grant on.
      */
     fun applyWithdrawals(value: JsonElement) {
-        if (deferred { applyWithdrawals(value) }) return
+        if (deferred("applyWithdrawals", buildJsonObject { put("value", value) })) return
         // Only well-formed marks are taken from a bundle. Anything else would be stored as received and would
         // order against real marks by accident of its text (`REQ-CONSENT-24` a).
         val incoming = buildJsonObject {
@@ -679,6 +1210,8 @@ class ConsentStore(
             .filterKeys { it in studyNames }
             .mapValues { it.value.jsonPrimitive.content }
         studyWithdrawals = studyWithdrawals + studies
+        // A restored L1 withdrawal erases the address from quarantined records too (`REQ-CONSENT-23` c).
+        if (contact != null) scrubQuarantinedContact()
         studyParticipations = studyParticipations.map {
             val t = studies[it.studyId]
             if (t != null && it.isActive) it.copy(withdrawnAtDay = WithdrawalMark.dayOf(t)) else it
@@ -794,18 +1327,19 @@ class ConsentStore(
      * to withdraw.
      */
     fun declineInvitation(studyId: String) {
-        if (deferred { declineInvitation(studyId) }) return
+        if (deferred("declineInvitation", args("studyId" to studyId))) return
         val invitation = pendingInvitations.firstOrNull { it.studyId == studyId } ?: return
         if (!invitation.isOpen) return
 
+        // An L3 user's opt-out is a withdrawal from a study they were in, not a decline (§6.2, `REQ-CONSENT-11` c).
+        val day = todayIso()
+        val decision = if (invitation.posture == StudyInvitation.Posture.ENGAGEMENT_NOTIFICATION) {
+            StudyInvitation.StudyDecision.Withdrawn(day)
+        } else {
+            StudyInvitation.StudyDecision.Declined(day)
+        }
         pendingInvitations = pendingInvitations.map {
-            if (it.studyId == studyId) {
-                it.copy(
-                    decision = StudyInvitation.StudyDecision.Declined(todayIso()),
-                )
-            } else {
-                it
-            }
+            if (it.studyId == studyId) it.copy(decision = decision) else it
         }
         if (invitation.posture == StudyInvitation.Posture.ENGAGEMENT_NOTIFICATION) {
             withdrawFromStudy(studyId)
@@ -824,7 +1358,7 @@ class ConsentStore(
      * sent.
      */
     fun askQuestionAboutInvitation(studyId: String) {
-        if (deferred { askQuestionAboutInvitation(studyId) }) return
+        if (deferred("askQuestionAboutInvitation", args("studyId" to studyId))) return
         val invitation = pendingInvitations.firstOrNull { it.studyId == studyId } ?: return
         if (invitation.posture != StudyInvitation.Posture.CONSENT_REQUEST || !invitation.isOpen) return
 
@@ -842,7 +1376,7 @@ class ConsentStore(
         save()
     }
 
-    // ── Participation audit (SHDR-class) ─────────────────────────────────
+    // ── Participation audit (UHDR-class, OI-PRIV-07) ─────────────────────────────────
 
     /**
      * Append the §5.3 audit-trail record for a study the device has joined.
@@ -867,7 +1401,7 @@ class ConsentStore(
 
     /** Per-study withdrawal — stops that study only; research analytics unaffected. */
     fun withdrawFromStudy(studyId: String) {
-        if (deferred { withdrawFromStudy(studyId) }) return
+        if (deferred("withdrawFromStudy", args("studyId" to studyId))) return
         if (studyParticipations.any { it.studyId == studyId && it.isActive }) {
             studyWithdrawals = studyWithdrawals + (studyId to WithdrawalMark.next(studyWithdrawals[studyId], today()))
         }
@@ -967,6 +1501,8 @@ class ConsentStore(
         // user can dismiss by backgrounding the app is not one.
         read(EXPANSIONS_KEY) { json.decodeFromString(ListSerializer(ClinicianAccessExpansionRequest.serializer()), it) }
             ?.let { expansionRequests = it }
+        read(CLINICIAN_VIEWS_KEY) { json.decodeFromString(ListSerializer(ClinicianViewRecord.serializer()), it) }
+            ?.let { clinicianViews = it }
         // Invitations persist for the same reason expansion requests do, and for one more: §6.3
         // step 4 gives the user two business days for an answer to a question, which an inbox
         // emptied by the next app launch cannot hold. While they were in-memory only, an accepted
@@ -979,12 +1515,16 @@ class ConsentStore(
         // transmission, and a participation left active by a withdrawal that should have stopped it.
         studyParticipations = storedParticipations.map { it.normalised() }
         withdrawUncoveredParticipations()
-        if (studyParticipations != storedParticipations) save()
+        // A closed record nothing reads any longer is cut down now, not at the next change (`REQ-CONSENT-43`): a descriptor
+        // expires with no event of its own.
+        val trimmed = trimClosedRecords()
+        if (studyParticipations != storedParticipations || trimmed) save()
     }
 
     private fun save() {
         // The lock closed under a running operation: nothing is written, and the lock's own listener drops what is held in memory.
         if (!writable()) return
+        trimClosedRecords()
         try {
             saveAll()
         } catch (e: SecretKeyUnavailableException) {
@@ -1022,6 +1562,10 @@ class ConsentStore(
         store.putString(
             INVITATIONS_KEY,
             json.encodeToString(ListSerializer(StudyInvitation.serializer()), pendingInvitations),
+        )
+        store.putString(
+            CLINICIAN_VIEWS_KEY,
+            json.encodeToString(ListSerializer(ClinicianViewRecord.serializer()), clinicianViews),
         )
         if (quarantinedBlobs.isNotEmpty()) saveQuarantine()
     }

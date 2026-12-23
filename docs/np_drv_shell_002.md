@@ -1,18 +1,31 @@
 # Shell Socket Interconnect Architecture
 
 **Project:** NeurOne
+
 **Document:** NP-DRV-SHELL-002
-**Revision:** 5
-**Date:** 2026-09-25
+
+**Revision:** 13
+
+**Date:** 2026-12-09
+
 **Status:** DRAFT
+
 **Effective Date:** —
+
 **Author:** NeurOne Mechanical + Hardware Engineering
+
 **Approved By:** — (unapproved; see §1.2)
-**References:** NP-HEX-ZM-001 Rev 1 (§3.4 lattice, §4a taxonomy/SMART-1, §5 two-bowl shell + cluster clamps, §7 open items); NP-HELMET-GEOM-001 Rev 1 (§0 L0–L3 layer topology, §2 radial stack-up, §3.2 L1 material constraints); **NP-HW-HUB-001 Rev 5** (§3.1 cluster-controller tier, §5 three-tier I2C, §7.4 interface contract, §7.5 synthesis, §8.1 controller BOM, §8.3 STM32G071 selection, OI-HUB-C07/C15/C17/C18/C19); **NP-HW-HEXTILE-001 Rev 3** (D-3 on-module driver, D-4 on-module TIA — **not adopted**, D-5 **19-position** socket, D-6 24 V rail, D-7 32-segment I2C, §7.1–7.2 socket interface, §8.2.1 cluster derivation, §8.2.2 connector options, §8.4.1 enable class split, OI-HEXTILE-13/14); **NP-THERM-BEZEL-001 Rev 1** (§4.5 bezel height); **NP-THERM-CFD-C2-001 Rev 1** (§7 inter-bowl stagnant-air resistance); NP-HW-FPC-001 Rev 5 (superseded — dual-PD, TIA saturation analysis); NP-DRV-SHELL-001 Rev 2 (superseded — bend-radius basis, EEG separation); NP-OPT-PSF-001 Rev 1; CLAUDE.md §3, §4.1–4.5, §5.1; IPC-2223D; IEC 60068-2-21
+
+**References:** [NP-HEX-ZM-001](np_hex_zm_001.md) Rev 1 (§3.4 lattice, §4a taxonomy/SMART-1, §5 two-bowl shell + cluster clamps, §7 open items); [NP-HELMET-GEOM-001](np_helmet_geom_001.md) Rev 1 (§0 L0–L3 layer topology, §2 radial stack-up, §3.2 L1 material constraints); **[NP-HW-HUB-001](np_hw_hub_001.md) Rev 5** (§3.1 cluster-controller tier, §5 three-tier I2C, §7.4 interface contract, §7.5 synthesis, §8.1 controller BOM, §8.3 STM32G071 selection, OI-HUB-C07/C15/C17/C18/C19); **[NP-HW-HEXTILE-001](np_hw_hextile_001.md) Rev 3** (D-3 on-module driver, D-4 on-module TIA — **not adopted**, D-5 **19-position** socket, D-6 24 V rail, D-7 32-segment I2C, §7.1–7.2 socket interface, §8.2.1 cluster derivation, §8.2.2 connector options, §8.4.1 enable class split, OI-HEXTILE-13/14); **[NP-THERM-BEZEL-001](np_therm_bezel_001.md) Rev 1** (§4.5 bezel height); **[NP-THERM-CFD-C2-001](np_therm_cfd_c2_001.md) Rev 1** (§7 inter-bowl stagnant-air resistance); [NP-HW-FPC-001](superseded/np_hw_fpc_001.md) Rev 5 (superseded — dual-PD, TIA saturation analysis); [NP-DRV-SHELL-001](superseded/np_drv_shell_001.docx) Rev 2 (superseded — bend-radius basis, EEG separation); [NP-OPT-PSF-001](np_opt_psf_001.md) Rev 1; [CLAUDE.md](../CLAUDE.md) §3, §4.1–4.5, §5.1; [IPC-2223D](https://webstore.ansi.org/standards/ipc/ipc2223d2016); [IEC 60068-2-21](https://webstore.iec.ch/en/publication/59705)
+
 **Related Issues:** —
+
 **Gate:** NP-COORD-001 G2 (pre-tooling) — this document is an input to shell tooling release
+
 **IEC 62304 Class:** N/A (hardware architecture; safety-MCU firmware implications flagged, not specified here)
+
 **Supersedes:** NP-DRV-SHELL-001 Rev 2 (architecture replaced, not revised — see §1.2)
+
 **Parent Document:** None
 
 ---
@@ -106,15 +119,23 @@
 > rather than advisory, and the clamp-plate load — despite two more contacts — lands *below* Rev 1's,
 > because the 18-cluster partition caps a plate at 6 tiles rather than 7 (§5.1.6).
 
+> **P-1 and P-6 ([the principal](GLOSSARY.md#the-principal), 2026-09-23, `NP-FW-MMSOCK-001` §7.2; written in by `OI-MMSOCK-12`)
+> change the electrode half of this document.** The count is now **20**: the [T1-B](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) carries two
+> electrodes, and the second, recording-only one is `ELEC_REC`, under the shared `ELEC_SHLD`
+> (§5.1.4). The per-cluster electrode mux takes two inputs per socket (§3.5). [T1](GLOSSARY.md#t1) [tES](GLOSSARY.md#tes) through the
+> lattice is [tACS](GLOSSARY.md#tacs) only, on `ELEC`, where its pod fits the per-phase ceiling; T1 [tDCS](GLOSSARY.md#tdcs) runs on pads
+> outside the lattice (P-1). The change lands on both tiers (`REQ-UPG-03`). The 20th pad's position
+> (SH2-DRC-05a) and the clamp force at 20 (`OI-SHELL2-03` (b)) are open.
+
 ---
 
 > **⚠ DRAFT — NOT A TOOLING BASELINE.** The socket lattice this document routes to is itself
-> **PROVISIONAL** (NP-HEX-ZM-001 §3.4: the ~80-socket v1 lattice is stamped provisional pending
-> gates **REG-1** and **ACT-1**). An interconnect cannot be more certain than its lattice. What is
+> **[PROVISIONAL](GLOSSARY.md#provisional-placeholder-uncalibrated-unvalidated)** (NP-HEX-ZM-001 §3.4: the ~80-socket v1 lattice is stamped provisional pending
+> gates **[REG-1](GLOSSARY.md#reg-1)** and **[ACT-1](GLOSSARY.md#act-1)**). An interconnect cannot be more certain than its lattice. What is
 > stable here is the **architecture** — the five-network split, the cluster as the aggregation
-> boundary, and the Hub PCB interface contract — all of which are deliberately expressed in terms
+> boundary, and the Hub [PCB](GLOSSARY.md#pcb) interface contract — all of which are deliberately expressed in terms
 > of *topology* (clusters of ≤8 sockets) rather than *lattice counts*, so a REG-1 re-cut changes
-> how many clusters are populated and nothing else. Numeric BOM and force figures are engineering
+> how many clusters are populated and nothing else. Numeric [BOM](GLOSSARY.md#bom) and force figures are engineering
 > estimates requiring EE/ME Lead confirmation and are marked as such throughout.
 
 ---
@@ -123,26 +144,26 @@
 
 ### 1.1 What this document replaces
 
-`NP-DRV-SHELL-001 Rev 2` specified the routing path for **five** discrete zone-module FPC
-bundles: each large (66 × 78 mm) zone module carried a 20-pin FPC tail from its fixed
+`NP-DRV-SHELL-001 Rev 2` specified the routing path for **five** discrete zone-module [FPC](GLOSSARY.md#fpc)
+bundles: each large (66 × 78 mm) [zone module](GLOSSARY.md#zone-module) carried a 20-pin FPC tail from its fixed
 shell-exterior slot, through a dedicated molded channel in the shell interior, to one of five
-Hirose FH34S ZIF receptacles on the Hub PCB. It covered bend radius (§3), shell channel geometry
+Hirose FH34S [ZIF](GLOSSARY.md#zif) receptacles on the Hub PCB. It covered bend radius (§3), shell channel geometry
 (§4), multi-FPC bundle management (§2.3), EEG-cable-to-FPC separation (§2.4), and a 23-item
 design-review checklist (§5).
 
 `NP-HEX-ZM-001` retired that architecture. There is no "Zone 1..5" any more — there is a
 universal 40 mm hex tile populating a lattice of **~80 sockets** across the L1 inner bowl. The
 retired document's supersession note states the gap plainly: *"no document yet specifies FPC/cable
-routing, bend radius, or channel geometry for the ~80-socket hex-tile lattice."* This document
+routing, bend radius, or channel geometry for the ~80-socket [hex-tile lattice](GLOSSARY.md#tile-socket)."* This document
 closes that gap.
 
 It also absorbs three residuals that were left explicitly unowned:
 
 | Residual | Source | Where addressed here |
 |---|---|---|
-| **SMART-1** — every socket must be I2C/TIA-capable; Hub PCB I2C fan-out for 30–80 sockets "not yet designed" | NP-HEX-ZM-001 §4a, §7 | §3.4, §5, §7 |
+| **SMART-1** — every socket must be [I2C](GLOSSARY.md#i2c)/TIA-capable; Hub PCB I2C fan-out for 30–80 sockets "not yet designed" | NP-HEX-ZM-001 §4a, §7 | §3.4, §5, §7 |
 | **OI-HUB-SOCKET-01** — per-socket safety enable (today `NP_SAFETY_EN_PBM_ZONE_0..4`) | NP-HEX-ZM-001 §7 | §6 |
-| **OI-HEXMAP-02** — module `inventory_fn` (how a module reports UID + elements) | NP-HEX-ZM-001 §7 | §5.4 |
+| **OI-HEXMAP-02** — module `inventory_fn` (how a module reports [UID](GLOSSARY.md#uid) + elements) | NP-HEX-ZM-001 §7 | §5.4 |
 
 ### 1.2 Why a new document number rather than `NP-DRV-SHELL-001 Rev 3`
 
@@ -155,23 +176,23 @@ The repo already distinguishes these two cases and this document follows the exi
   when it replaced the model in `NP-TOOL-ZM-001`, rather than revising it.
 
 Nothing in NP-DRV-SHELL-001's routing architecture is inherited: the five slots, the five bundles,
-the five hub connectors, the per-zone channels, the per-zone DRC items and the per-zone open items
+the five hub connectors, the per-zone channels, the per-zone DRC items and the per-zone [open items](GLOSSARY.md#open-item)
 are all retired outright. Only two *architecture-independent* things carry over, and they are
-re-derived here rather than inherited — the IPC-2223D bend-radius basis (§8) and the EEG artifact
-threshold (§9). A new number therefore keeps `NP-DRV-SHELL-001` cleanly SUPERSEDED in the DHF
+re-derived here rather than inherited — the [IPC-2223D](GLOSSARY.md#ipc-2223) bend-radius basis (§8) and the [EEG](GLOSSARY.md#eeg) artifact
+threshold (§9). A new number therefore keeps `NP-DRV-SHELL-001` cleanly SUPERSEDED in the [DHF](GLOSSARY.md#dhf)
 instead of reviving a retired record.
 
 **Status is DRAFT, not BASELINED**, because REG-1 and ACT-1 are open (see the banner above). This
-document is releasable as a design input to Hub PCB Rev C and to shell tooling scoping; it is not
+document is releasable as a [design input](GLOSSARY.md#design-input) to Hub PCB Rev C and to shell tooling scoping; it is not
 releasable as a tooling baseline.
 
 ### 1.3 Out of scope
 
-Shell CAD geometry and molded channel dimensions (successor to NP-TOOL-SHELL-001, authored when
+Shell [CAD](GLOSSARY.md#cad) geometry and molded channel dimensions (successor to NP-TOOL-SHELL-001, authored when
 the lattice locks); the Hub PCB Rev C schematic itself (§7 states the interface contract the Hub PCB
 Rev C task must meet, not its internals); module-side FPC artwork and pinout for T1-A/B/C (the gap named
 in NP-HW-FPC-001's supersession note — §5.1 sizes the socket contact count but releases no
-artwork); bus-driver firmware; and any change to the lattice, active surface or 10-20 registration,
+artwork); bus-driver firmware; and any change to the lattice, active surface or [10-20](GLOSSARY.md#10-20-system) registration,
 which belong to REG-1/ACT-1/ACT-2.
 
 ---
@@ -197,12 +218,12 @@ plates. **Rejected.**
 
 **Option 2 — a single monolithic rigid-flex backplane spanning the whole L1 inner bowl.**
 Electrically attractive (one part, one crossing) and mechanically hostile. L1 is a *compound
-doubly-curved* bowl, so a single backplane must either be formed 3D (very high NRE for a low-volume
+doubly-curved* bowl, so a single backplane must either be formed 3D (very high [NRE](GLOSSARY.md#nre) for a low-volume
 part) or be a large flat-ish sheet that fights the curvature and pushes the module body depth past
 the 18–22 mm L1 subtotal budgeted in NP-HELMET-GEOM-001 §2. Worse, it makes the entire socket layer
 a **single non-repairable part**: one damaged socket condemns the whole bowl. It also maximizes the
 conductive area on L1, which is the layer NP-HELMET-GEOM-001 §3.2 constrains to *non-magnetic,
-low-eddy* precisely because the fluxgate magnetometers mount there. **Rejected as the primary
+low-eddy* precisely because the [fluxgate magnetometers](GLOSSARY.md#fluxgate-magnetometer) mount there. **Rejected as the primary
 structure** — though §4 keeps its one genuinely good idea, a laminated (not harnessed) conductor
 path.
 
@@ -223,13 +244,13 @@ into three distance classes:
 
 | Class | Signals | Tolerates distance? |
 |---|---|---|
-| Quasi-DC power | LED rail, logic rail, returns | **Yes** — bounded by IR drop and loop area, both engineerable |
+| Quasi-DC power | [LED](GLOSSARY.md#led) rail, logic rail, returns | **Yes** — bounded by [IR](GLOSSARY.md#ir) drop and loop area, both engineerable |
 | Digital | UID/command I2C, sample sync, fault alert | **Yes** — 400 kHz over ≤300 mm is unremarkable |
-| High-impedance analog | PD1/PD2 photocurrent (14–72 µA), NTC, EEG electrode potential (sub-µV) | **No** — susceptibility scales with run length in exactly the band the therapy occupies |
+| High-impedance analog | PD1/PD2 photocurrent (14–72 µA), [NTC](GLOSSARY.md#ntc), EEG electrode potential (sub-µV) | **No** — susceptibility scales with run length in exactly the band the therapy occupies |
 
 The retired architecture sent **all three** classes down one bundle to the Hub PCB, because with
 five modules it could. That inherited choice — *"the Hub PCB is where module signals are
-conditioned"* — is what makes SMART-1's residual look unaffordable: it implies ~80 TIA front ends,
+conditioned"* — is what makes SMART-1's residual look unaffordable: it implies ~80 [TIA](GLOSSARY.md#tia) front ends,
 ~160 high-impedance analog channels crossing the shell, and ~80 DG2788A gain switches on one board.
 
 Retire the choice and the problem stops scaling with socket count. If high-impedance analog is
@@ -237,12 +258,12 @@ converted within **≤50 mm** of the tile, the only things that travel are power
 conversion point must be close to every tile, must already exist mechanically, and must have a
 bounded fan-in. The cluster is all three.
 
-**Cost consequence:** analog front ends scale with **cluster count (18)**, not socket count (~80)
+**Cost consequence:** [analog front ends](GLOSSARY.md#afe) scale with **cluster count (18)**, not socket count (~80)
 — the same order of magnitude as the five the architecture replaced. *(Rev A said ~12; §3.1
 corrects the count. The argument is unaffected — 18 is still an order of magnitude below 80.)*
 
 > **Terminology, Rev 2.** Rev 1 called this board the **cluster carrier**. It is now a **cluster
-> controller** (§3.2) because it hosts an MCU. Both names appear in this document and in
+> controller** (§3.2) because it hosts an [MCU](GLOSSARY.md#mcu). Both names appear in this document and in
 > `NP-HW-HUB-001`; they denote the same physical board, and "carrier" is retained where the sense is
 > mechanical (what carries the sockets and laminates into L1) rather than electrical.
 
@@ -282,9 +303,9 @@ coils and sensors to the layer each one's physics wanted.
 |---|---|---|---|---|
 | **N1** | Power distribution | `VLED+` / `PGND`, `V3V3` / `DGND` | Broadside-coupled **tree** from the posterior aggregation node (PAN); never a ring (§9.4) | Cluster carrier local switch |
 | **N2** | Control | `SDA`, `SCL`, `SYNC`, `ALERT#` | Two-level segmented I2C tree (§3.4) + broadcast sync | Per-socket I2C device |
-| **N3** | Local sense | `PD1`, `PD2`, `NTC` | Point-to-point, **≤50 mm**, tile → cluster carrier | Cluster ADC — **never leaves the cluster** |
+| **N3** | Local sense | `PD1`, `PD2`, `NTC` | Point-to-point, **≤50 mm**, tile → cluster carrier | Cluster [ADC](GLOSSARY.md#adc) — **never leaves the cluster** |
 | **N4** | Electrode | EEG record lanes, tES drive lanes | Per-cluster mux onto **N shared guarded lanes** (§3.5) | ADS1299 bank at the PAN |
-| **N5** | Safety enable | `SAFE_EN[n]`, one per cluster | Star, direct from the Safety MCU | Cluster PDN hard gate (§6) |
+| **N5** | Safety enable | `SAFE_EN[n]`, one per cluster | Star, direct from the [Safety MCU](GLOSSARY.md#safety-mcu) | Cluster PDN hard gate (§6) |
 
 ### 3.1 Cluster definition (topological, not lattice-bound)
 
@@ -326,18 +347,20 @@ around it.
 **⚠ Rev 1 specified this board as passive — explicitly "no MCU". It is now an active controller.**
 Principal direction, 2026-08-11: where Rev 1 and `NP-HW-HUB-001` Rev 3 disagree on the cluster tier,
 HUB-001's analysis prevails. Rev 3 §3.1 and §8.3 specify a distributed **cluster-controller** tier
-with one **STM32G071 in UFQFPN32** per board.
+with one **[STM32G071](GLOSSARY.md#stm32g071) in UFQFPN32** per board.
 
 | Function | Part class | Qty per controller | Note |
 |---|---|---|---|
 | **Cluster MCU** | **STM32G071, UFQFPN32** | **1** | **NEW in Rev 2.** I2C slave to the hub, I2C master to the PCA9548A, 12-bit ADC, timers. Rationale §3.2a; part choice HUB-001 §8.3 |
-| Socket contacts | spring-contact array | ≤8 × **19** (§5.1) | Seated by the §5.4a clamp plunger. **19, not 18** — two staggered rows, REQ-SKT-01 |
+| Socket contacts | spring-contact array | ≤8 × **20** (§5.1) | Seated by the §5.4a clamp plunger. **Three free heights** set the mating order (`NP-HW-HEXTILE-001` §7.3, 2026-12-09); the height gaps wait on `OI-SHELL2-12` (`OI-HEXTILE-28`). **20** (19 until P-6, `OI-MMSOCK-12`) — two staggered rows, REQ-SKT-01 |
 | I2C segment switch | **PCA9548A** 8-channel | 1 | Exact fit at capacity 8. Per-socket isolation — resolves the shared-0x30 collision |
 | **PD current mux** | **16:1 (2 × TMUX1308 class)** | **1 set** | PD1 + PD2 of ≤8 sockets into one TIA. Rev 1 said "mux" without sizing it |
 | PD front end | **one shared switched-gain TIA (DG2788A + zero-drift op-amp)** | 1 | Per-*cluster*, per-sample gain — not per socket (§3.3) |
 | **NTC mux + ADC** | **8:1 mux → cluster-MCU ADC** | **1** | Rev 1 folded this into "TIA + mux + ADC"; it is a separate chain |
-| Electrode mux | low-leakage analog mux | 1 | Record/stim path select (§3.5) |
-| Cluster power gate | high-side load switch, **24 V-rated** | 1 | Gated by `SAFE_EN[n]` (§6). Part class changed by the rail decision (§5.4) |
+| Electrode mux | low-leakage analog mux | 1 (part count open) | **Two inputs per socket since P-6, ≤16:** record/stim path select on the `ELEC` inputs, record only on the `ELEC_REC` inputs (§3.5) |
+| Cluster power gate | high-side load switch, **24 V-rated** | 1 | Gated by `SAFE_EN[n]` AND `PBM_CRANIAL_PERMIT` AND the filtered `ALL_SEATED` (§6, §6.2). Part class changed by the rail decision (§5.4) |
+| **All-seated gate** *(2026-12-09, §6.2)* | 8-input NOR class (74HC4078 class) + 3-input AND class; `SEAT#` pull-ups; RC + bypass diode | 1 + 1; 8 pull-ups; 1 RC | REQ-SKT-02 to REQ-SKT-04. Values and parts open (`OI-SHELL2-15`) |
+| **Gate self-test** *(2026-12-09, §6.2)* | series diodes, one per `SEAT#` input | 8 | Test output and read-back on 2 cluster MCU pins (REQ-SKT-05) |
 | Local bulk decoupling | ceramic + polymer bulk | — | Sized for edges/carrier only (§9.2) |
 
 > **★ DECIDED 2026-09-21 (principal direction) — PCB-1: the cluster controller board is
@@ -352,7 +375,7 @@ with one **STM32G071 in UFQFPN32** per board.
 >
 > **Why not thinner.** 0.60 mm is achievable but constrains dielectric and copper-weight options on a
 > 4-layer stack-up, and the board carries a **24 V rail at up to the whole vault feed** (§5.4).
-> **0.60 is not selected without a fab DFM review** — the remaining 0.20 mm is worth
+> **0.60 is not selected without a fab [DFM](GLOSSARY.md#dfm) review** — the remaining 0.20 mm is worth
 > ~0.008 m²K/W and is not worth buying blind.
 >
 > **What it decides elsewhere.** This board sits on L1's **gap-facing** face (§4.1), so its thickness
@@ -371,7 +394,7 @@ with one **STM32G071 in UFQFPN32** per board.
 >
 > | | Why the PAN-facing edge |
 > |---|---|
-> | **Plate structure** — the reason it was asked | §5.4a caps the cluster at 7 tiles because an 8th raises **plate-mode deflection ×3.07**, *"the one that matters"*, against a plate already carrying **34.2–57.0 N** over 19 contacts (§5.1.5). At the **edge** the bending moment is minimal, so `PLATE-1`'s pocket costs nearly nothing; at the centroid it costs the most. **Where the board falls into the inter-tile gap, no pocket is needed at all.** |
+> | **Plate structure** — the reason it was asked | §5.4a caps the cluster at 7 tiles because an 8th raises **plate-mode deflection ×3.07**, *"the one that matters"*, against a plate already carrying **34.2–57.0 N** over 19 contacts (§5.1.5; 36.0–60.0 N at P-6's 20, §5.1.6). At the **edge** the bending moment is minimal, so `PLATE-1`'s pocket costs nearly nothing; at the centroid it costs the most. **Where the board falls into the inter-tile gap, no pocket is needed at all.** |
 > | **Tail length** | All **18** tails converge on the PAN at the occiput centreline (§4.2). PAN-facing siting is the **shortest run for every cluster** — less rigid-flex, lower cost, fewer bend-radius constraints (§8.3). |
 > | **Loop area — `REQ-EMI-06`** | N1 is a **tree from the PAN** (§3.1, never a ring per `REQ-EMI-09`), and §9.3 computes loop area **over a 200 mm cluster feed**. Loop area is **linear in feed length**, so shortening the feed shortens the loop by the same fraction. That is margin on the **≤25 mm²** limit §9.5 calls mandatory rather than a refinement — and margin on the self-field §9.5 must subtract. |
 > | **`SYM-1`** | Siting on **the cluster's own mirror axis** keeps the six self-symmetric midline clusters self-symmetric and lets the six lateral mirror pairs mirror by construction. `SYM-1` is preserved **without an exception clause**. |
@@ -394,7 +417,7 @@ with one **STM32G071 in UFQFPN32** per board.
 > *"It fails on LED drive. T1-A base tiles (the majority population) carry no on-module driver;
 > their LED current comes from the hub. Eighty sockets × two channels of 120–180 mA drive cannot be
 > star-routed any more than the analog can. Once the LED drive stage has to distribute — and it
-> does, unavoidably — the distributed board needs PWM generation, per-socket current setpoints, and
+> does, unavoidably — the distributed board needs [PWM](GLOSSARY.md#pwm) generation, per-socket current setpoints, and
 > per-socket NTC thermal response. That is a microcontroller's job."*
 
 **That premise is false, and it was falsified after Rev 3 was written.** `NP-HW-HEXTILE-001`
@@ -423,7 +446,7 @@ Two corollaries worth stating plainly:
   the AFE moved on-module, the surviving board would be a PCA9548A, an electrode mux and a power
   gate — and Rev 1's "no MCU" model would have been correct. The two decisions are one decision;
   §3.3a treats them as one.
-- **The tier stays IEC 62304 Class B.** Adding an MCU does not move the safety boundary: `SAFE_EN[n]`
+- **The tier stays [IEC 62304](GLOSSARY.md#iec-62304) Class B.** Adding an MCU does not move the safety boundary: `SAFE_EN[n]`
   remains Safety-MCU-sourced and gates the high-side switch in hardware (§6), so no cluster-MCU
   firmware state can produce emission from a de-energized cluster. This is HUB-REQ-C02 and
   HUB-001 §7.3, and it is what keeps the new firmware unit out of Class C.
@@ -431,13 +454,13 @@ Two corollaries worth stating plainly:
 ### 3.3 What moving the TIA to the cluster resolves
 
 `NP-HW-HUB-001 Rev 2` §3 puts one Vishay DG2788A per zone slot on the Hub PCB, switching TIA
-feedback between 47 kΩ (silicon PD) and 22 kΩ (InGaAs PD), because InGaAs responsivity at 1064 nm
+feedback between 47 kΩ (silicon PD) and 22 kΩ ([InGaAs](GLOSSARY.md#ingaas) PD), because InGaAs responsivity at 1064 nm
 is ~2× silicon and saturates the 3.3 V rail otherwise. That analysis is physics and survives
 unchanged. What does not survive is its *placement*.
 
 Per-cluster placement changes three things:
 
-1. **Gain selection stops being a GPIO problem.** Rev 2 needed one `GAIN_SEL[n]` line per slot.
+1. **Gain selection stops being a [GPIO](GLOSSARY.md#gpio) problem.** Rev 2 needed one `GAIN_SEL[n]` line per slot.
    With the TIA at the cluster, gain is a register write to the cluster's own front end over the
    existing I2C — **zero new hub GPIO**, at any socket count.
 2. **The high-impedance node shrinks from ~200 mm to ≤50 mm**, which is the actual reason to do
@@ -490,8 +513,8 @@ pays for the last of them.
 
 ### 3.4 Control network — the tree, and why the Rev 1 tree cannot reach 18
 
-All modules of a given type present the same I2C address (the retired smart module was factory-burned
-to 0x30, and a base-tile UID EEPROM likewise has a fixed address), so isolation, not addressing, is
+All modules of a given type present the same I2C address (the retired [smart module](GLOSSARY.md#smart-module) was factory-burned
+to 0x30, and a base-tile UID [EEPROM](GLOSSARY.md#eeprom) likewise has a fixed address), so isolation, not addressing, is
 the constraint. The tree is:
 
 **⚠ Rev 1's tree tops out at 16 clusters and there are 18.** Rev 1 specified:
@@ -552,7 +575,7 @@ per-PCA9548A-channel pull-ups are needed for socket FPC stub capacitance, is **O
 
 This is the hardest constraint in the redesign and it is treated in full in §9.1. The sizing rule:
 
-> The electrode network is sized by the **EEG/tES channel count** (8 for T1, ~21 scalp for T2), not
+> The electrode network is sized by the **EEG/tES channel count** (8 for T1, ~21 scalp for [T2](GLOSSARY.md#t2)), not
 > by socket count. Any socket may host a T1-B tile, but only 8 (T1) / ~21 (T2) are ever
 > *simultaneously* electrode-active, because that is the montage.
 
@@ -560,6 +583,25 @@ Each cluster carrier muxes its own sockets' electrode contacts onto the shared g
 lanes run on L1's scalp-facing face under a DRL-driven guard to the ADS1299 bank at the PAN. This
 preserves the ADS1299 choice locked in CLAUDE.md §3 modality 3 and keeps electrode analog off the
 parting plane entirely.
+
+**Mux width: two electrode inputs per socket since P-6** (the principal, 2026-09-23,
+`NP-FW-MMSOCK-001` §3.8, §7.2; written in by `OI-MMSOCK-12`). Each T1-B carries `ELEC` (dual-rated)
+and `ELEC_REC` (recording-only), so each cluster's electrode mux takes **two inputs per socket: up
+to 16 on the controller's 8 contact sites (§3.2), 12 at the 18-cluster partition's 6-tile maximum**.
+The two inputs are not alike:
+
+| Input | Per cluster | Routes to | Gated by |
+|---|---|---|---|
+| `ELEC` (§5.1.4 contact 13) | ≤8 | an ADS1299 lane **or** a tES driver channel: the record/stim path select. At T1 the tES is tACS only, where the pod fits the per-phase ceiling (P-1) | `SAFE_EN[n]` and the all-seated gate on the stim path (§6, §6.1) |
+| `ELEC_REC` (contact 16) | ≤8 | an ADS1299 lane, **and nothing else** | nothing: recording delivers nothing |
+
+**`ELEC_REC` has no path to a tES driver at all, not a path that is switched off.** That is what
+P-6's "recording-only" means. It is also why the second electrode adds no charge-monitor channel to
+the safety MCU and no Class C frame change (`NP-FW-MMSOCK-001` §3.8). **The lane count does not
+change.** It is set by the montage's channel count (8 T1, ~21 T2). A second electrode per socket adds
+mux inputs, not simultaneously active channels. Not chosen here: the mux part, its part count, and
+its Ron and leakage, which SH2-DRC-27 still bounds. §10.1's BOM row is not re-priced (EE Lead,
+`OI-SHELL2-05`).
 
 ---
 
@@ -580,7 +622,7 @@ parting plane entirely.
 > module-face ceiling ~45.5 °C). The competing **2.5 mm was never derived** — it appears in
 > NP-HEX-ZM-001 §3.1 only as a table column header, and `NP-HW-HEXTILE-001` §3 adopted it as the
 > conservative-for-irradiance choice while flagging the conflict as **OI-HEXTILE-01**. Resolving to
-> 1.0 mm raises the active field area 14.5 % and improves every irradiance figure in that document;
+> 1.0 mm raises the active field area 14.5 % and improves every [irradiance](GLOSSARY.md#irradiance) figure in that document;
 > it does not invalidate any conclusion there, by its own §3 note.
 
 The L1 laminate wall itself separates N1 from N4. This *reproduces the retired design's mechanism —
@@ -607,7 +649,7 @@ residual slot must stay ≤ λ/20 at 6 GHz ≈ 2.5 mm. Adding a **second** cross
 interconnect would be a second aperture to defend. So the module interconnect **shares the existing
 posterior-centre blind-mate boss**.
 
-But sharing an aperture must not become sharing a *return*. The Helmholtz coils are the actuator of
+But sharing an aperture must not become sharing a *return*. The [Helmholtz coils](GLOSSARY.md#helmholtz-coil) are the actuator of
 a cancellation loop whose sensor (the fluxgates) sits on L1; if the coil-driver return current and
 the LED bus return current share an impedance at the boss, the actuator modulates its own sensor's
 reference. The loop closes and the controller chases a field it is itself creating — nulling at the
@@ -687,9 +729,9 @@ it is silent. **`SEAT#` is adopted.** It is tied to `PGND` on the module through
 the mechanical extreme of the pad pattern so it is the **last** contact to mate (HEXTILE §7.3).
 
 **(b) `SYNC` — Rev 1 is right, and HEXTILE has an unowned gap here.**
-D-5 has no phase-reference contact. But **REQ-EMI-03** requires bus traffic and PBM pulse phase to
+D-5 has no phase-reference contact. But **REQ-EMI-03** requires bus traffic and [PBM](GLOSSARY.md#pbm) pulse phase to
 be *deterministic and phase-locked to the EEG/fluxgate sample frame*, with sense-quiet windows —
-and **REQ-EMI-04** prohibits the usual EMC escape (dithered PWM) precisely so the artifact stays a
+and **REQ-EMI-04** prohibits the usual [EMC](GLOSSARY.md#emc) escape (dithered PWM) precisely so the artifact stays a
 subtractable known line. A broadcast phase reference over I2C carries arbitration and
 segment-switch jitter and cannot serve that. `NP-HW-HUB-001` **OI-HUB-C05** independently records
 the same hole from the other end — *"T1-C PWM phase sync routing from the on-module ATtiny402 to the
@@ -731,10 +773,11 @@ pinout revision on a pre-tooling interface, which is what §1.3 already scopes.
 | 10 | `PD2_K` | 1 | N3 | Survives |
 | 11 | `NTC` | 1 | N3 | Survives. 42 °C/62 °C interlock chain |
 | 12 | `AGND` | 1 | N3 | Sense return — **separate from `PGND`**, star-referenced at the controller |
-| 13 | `ELEC` | 1 | N4 | Agreed. Dual-rated: EEG record **and** tES drive |
-| 14 | `ELEC_SHLD` | 1 | N4 | DRL-driven shield for contact 13. **Renamed from Rev 1's `GUARD` — §5.1.7** |
+| 13 | `ELEC` | 1 | N4 | Agreed. Dual-rated: EEG record **and** tES drive. At T1 the tES is tACS only, where the pod fits the per-phase ceiling; T1 tDCS runs on pads outside the lattice (P-1) |
+| 14 | `ELEC_SHLD` | 1 | N4 | DRL-driven shield for contacts 13 **and 16**, shared (P-6). **Renamed from Rev 1's `GUARD` — §5.1.7** |
 | 15 | `SEAT#` | **1** | — | **Adopted from D-5** — §5.1.3(a). Last to mate |
-| | **Total** | **19** | | |
+| 16 | `ELEC_REC` | **1** | N4 | **P-6** (the principal, 2026-09-23; written in by `OI-MMSOCK-12`). The T1-B's recording-only second electrode; routed to an ADS1299 lane and nothing else (§3.5). Pad position open — SH2-DRC-05a, `NP-HW-HEXTILE-001` HT-DRC-22 |
+| | **Total** | **20** *(19 until P-6)* | | |
 
 > **19 is the closed count.** Rev 1's 18, HEXTILE D-5's 16, and `NP-HW-HUB-001` §7.5.2's 14–15 are
 > all superseded. **`NP-HW-HEXTILE-001` §7.1–7.2 has been co-revised — Rev 3 (2026-08-11) adopts
@@ -743,6 +786,14 @@ pinout revision on a pre-tooling interface, which is what §1.3 already scopes.
 > ≤50 mΩ / ≥500-cycle specs and §7.3 mating sequence all carried over unchanged, with `DGND` promoted
 > into the first mating group and the N3 sense lines added to the third. HEXTILE **HT-DRC-23** exists
 > to keep the two in step. **OI-SHELL2-09(i) closes.**
+
+> **P-6 reopened the count once, by one: 20** (the principal, 2026-09-23, `NP-FW-MMSOCK-001` §7.2;
+> written in by `OI-MMSOCK-12`). Contact 16, `ELEC_REC`, is the T1-B's recording-only electrode. It
+> shares contact 14's shield, so P-6 costs one contact, not two. `NP-HW-HEXTILE-001` §7.2 numbers it
+> pin 20, which keeps `SEAT#` at pin 19, and the two tables still agree pin for pin and name for name
+> (HT-DRC-23, SH2-DRC-05b). It lands on both tiers (`NP-REG-UPG-001` `REQ-UPG-03`). **Open:** the
+> 20th pad's position (SH2-DRC-05a, `NP-HW-HEXTILE-001` HT-DRC-22) and the clamp force at 20
+> (`OI-SHELL2-03` (b)). After socket tooling (`OI-SHELL2-09(i)`) the count is permanent.
 
 **No `ZONE_ID` contact.** SMART-1 retired the resistor ladder; identity is a UID read over I2C.
 
@@ -788,7 +839,8 @@ current *imbalance* sensitivity, which 2-way does not.
 **Cons of 4+4:** eight contacts on power alone out of a ~19-contact interface, on a mechanism whose
 accessibility requirement is stated and whose electrical requirement is met at 2.
 
-**Decision: 3+3, giving a 19-contact interface.** Three preserves ~2× derating *under
+**Decision: 3+3, giving a 19-contact interface** *(20 since P-6 added `ELEC_REC`, §5.1.4; the
+`VLED+` rule below is unaffected)*. Three preserves ~2× derating *under
 single-contact loss* — the failure case that decides this — at half the contact cost of going to
 four. It is not a compromise for its own sake: **the binding quantity is the degraded-case margin,
 and 3 is the smallest count that keeps it.** Stated as a rule so it survives future trimming:
@@ -825,7 +877,8 @@ realistic single-contact fault, the rule — not the number — is what governs 
 > | 16 (D-5) | 4.8–8.0 N | 28.8–48.0 N | *33.6–56.0 N* |
 > | 17 (2+2 variant) | 5.1–8.5 N | 30.6–51.0 N | *35.7–59.5 N* |
 > | 18 (Rev A) | 5.4–9.0 N | 32.4–54.0 N | *37.8–63.0 N* |
-> | **19 ★ ADOPTED (3+3)** | **5.7–9.5 N** | **34.2–57.0 N** | *39.9–66.5 N* |
+> | 19 (3+3, adopted until P-6) | 5.7–9.5 N | 34.2–57.0 N | *39.9–66.5 N* |
+> | **20 ★ P-6 (3+3 + `ELEC_REC`)** | **6.0–10.0 N** | **36.0–60.0 N** | *42.0–70.0 N* |
 >
 > **Two things this table makes visible, and they pull in opposite directions.**
 >
@@ -841,10 +894,14 @@ realistic single-contact fault, the rule — not the number — is what governs 
 > by the partition correction — net, the clamp actuator sees *less* load than Rev 1 specified, not
 > more.
 >
+> **(3) P-6's 20 (`OI-MMSOCK-12`) adds 0.3–0.5 N per module and 1.8–3.0 N per 6-tile plate.** At
+> 36.0–60.0 N it is still below Rev 1's 37.8–63.0 N, so (2) still holds. Whether it is
+> one-handed-achievable is the open question below, now asked at 20 (`OI-SHELL2-03` (b)).
+>
 > **OI-SHELL2-03's target must still be restated.** Its "dropping 18 → 12 would cut plate load by a
 > third" was written against a 7-tile plate and a count that is now 19. The residual accessibility
-> question is unchanged in kind — whether 34–57 N is one-handed-achievable through the §5.4a
-> over-centre actuator for a user at Parkinson's H&Y II–III — and it belongs to MECH-2 and the HFE
+> question is unchanged in kind — whether 34–57 N (36–60 N at P-6's 20) is one-handed-achievable through the §5.4a
+> over-centre actuator for a user at Parkinson's H&Y II–III — and it belongs to [MECH-2](GLOSSARY.md#mech-2) and the [HFE](GLOSSARY.md#hfe)
 > formative, not to contact arithmetic.
 
 **Pad geometry consequence — now a requirement, not a suggestion.** D-5 fixes 2.00 mm pitch and
@@ -853,11 +910,15 @@ notes `16 × 2.0 = 32 mm across a 40 mm tile; fits with margin`. **At 19 the sin
 tapers into the hex corners exactly where §7.1's ±0.4 mm lateral blind-mate tolerance is hardest to
 hold over a doubly-curved cluster.
 
-> **REQ-SKT-01 (new): the 19-contact pad array is laid out as two staggered rows**, nominally
-> 9 + 10 at 2.00 mm pitch (~18 mm span), not a single row. This keeps the array inside the tile
-> inradius rather than the circumradius, leaves room for §7.1's required mis-key asymmetry, and
-> keeps `SEAT#` at a genuine mechanical extreme so §7.3's last-to-mate sequencing is real. Verified
-> by **SH2-DRC-05a**.
+> **REQ-SKT-01 (new): the socket's pad array is laid out as two staggered rows**, nominally
+> 9 + 10 at 2.00 mm pitch (~18 mm span) for the 19 contacts it was written for, not a single row.
+> This keeps the array inside the tile inradius rather than the circumradius, leaves room for §7.1's
+> required mis-key asymmetry, and keeps `SEAT#` at a genuine mechanical extreme so §7.3's
+> last-to-mate sequencing is real. Verified by **SH2-DRC-05a**. **At P-6's 20 contacts
+> (`OI-MMSOCK-12`) the rows stay two, and the split (10 + 10 or 9 + 11) and the 20th pad's position
+> are open in CAD** (`NP-HW-HEXTILE-001` HT-DRC-22). A 10 + 10 staggered array centred on the tile is
+> symmetric under a 180° rotation, so it would have to take its mis-key asymmetry from the pad
+> pattern or an off-centre array (`NP-HW-HEXTILE-001` §7.1).
 >
 > **★ `CURV-1` (principal direction, 2026-09-21, `NP-HEX-ZM-001` §3.1) — the array's datum is
 > CURVED, at the module's own compromise radius `R_m ≈ 87 mm`.** The module is a **median-curved**
@@ -940,7 +1001,7 @@ figures below are `z(ρ)` at `R_m = 87 mm`, checkable in one line.
 > The minimal version keeps two rows and moves one pin, so it is cheap to take. **What it spends,
 > and why "only improves" is not quite true:** an outboard pad at ρ = 18 sits 2.0 mm inside the
 > 20.0 mm inradius — inside the per-tile perimeter gasket's ingress path, against `SH2-DRC-11`
-> (IPX4 after 10 swap cycles) and `FAI-IPX-05`'s per-tile seam budget. **Radius is the dial:** ρ = 15
+> ([IPX4](GLOSSARY.md#ip-code) after 10 swap cycles) and `FAI-IPX-05`'s per-tile seam budget. **Radius is the dial:** ρ = 15
 > still buys 1.66× at 5.0 mm of gasket standoff. It also **routes one net across the socket floor**
 > to the perimeter, and it makes the outboard pad carry the mis-key on its own if the core is C2-symmetric.
 >
@@ -976,7 +1037,7 @@ figures below are `z(ρ)` at `R_m = 87 mm`, checkable in one line.
 > **★ `ALT-SKT-D` — net-to-position assignment. This one IS free, and it is the answer to "is there
 > an arrangement that only improves things?".** **Which net lands at which position in the array is
 > specified nowhere.** `REQ-SKT-01` gives the outline; `SH2-DRC-05a` checks span, mis-key and
-> `SEAT#`'s extreme; `NP-HW-HEXTILE-001` §7.3 orders mating by **pad-length stagger in Z**, not by
+> `SEAT#`'s extreme; `NP-HW-HEXTILE-001` §7.3 orders mating by **spring-pin height in Z** *(it said "pad-length stagger" until 2026-12-09, which orders nothing at a compression contact; `OI-HEXTILE-28`)*, not by
 > position in XY; and the §7.2 pin table is a *numbering*. **So the XY assignment is an unallocated
 > degree of freedom** — stating it costs nothing, changes no count, span, force, sequencing or
 > outline, and cannot make anything worse.
@@ -992,6 +1053,7 @@ figures below are `z(ρ)` at `R_m = 87 mm`, checkable in one line.
 > | **Intolerant → give them the CENTRE** | `PD1_K`, `PD2_K`, `AGND` | 14–72 µA photocurrent across a spring contact; drift is a **dose-metering error term**, the cost §7.2 accepted when `OI-HUB-C17c` kept the TIA on the cluster controller. `SH2-DRC-09`'s wear mode lands here |
 > | | `NTC` | 42 °C / 62 °C interlock chain (R-9) |
 > | | `ELEC`, `ELEC_SHLD` | µV EEG recording **and** tES current on one conductor; keep the shield adjacent |
+> | | `ELEC_REC` *(P-6)* | µV EEG recording only. Its exact position, and whether `ELEC_SHLD` sits between it and `ELEC`, is open (`NP-HW-HEXTILE-001` HT-DRC-22) |
 > | **Fixed by function** | `SEAT#` | An extreme, by §5.1.3(a) — that is the whole mechanism |
 >
 > **Rule of record: position by tolerance to contact-resistance drift, not by pin number.** The
@@ -1007,7 +1069,7 @@ figures below are `z(ρ)` at `R_m = 87 mm`, checkable in one line.
 > for, and it is free.
 >
 > **Verification:** folded into `SH2-DRC-05a`. **`SH2-DRC-05b`'s pin-for-pin diff is what keeps this
-> from decaying** — the assignment lives in two controlled documents and a divergence would read as
+> from decaying** — the assignment lives in two [controlled documents](GLOSSARY.md#controlled-document) and a divergence would read as
 > agreement, which is the §5.1.7 failure mode.
 
 #### 5.1.7 Signal naming — one name per conductor (decided 2026-08-11)
@@ -1033,10 +1095,10 @@ cosmetic at all:
 
 | Conductor | Names in use | **Adopted** | Why |
 |---|---|---|---|
-| Socket pin 19 — partial-seating detect | `SEAT_N` | **`SEAT#`** | **`_N` already means *cardinality* in this codebase, not active-low.** `firmware/hub_control/tests/np_module_map_tests.c` defines `PBM_TILE_N` and `EEG_TILE_N` as `sizeof(x)/sizeof(x[0])` — so `SEAT_N` reads as *"number of seats"* to anyone who has read the module map. That is a live ambiguity in the same class as the `GUARD` / guard-plane collision above, not a style difference |
+| Socket pin 19 — partial-seating detect | `SEAT_N` | **`SEAT#`** | **`_N` already means *cardinality* in this codebase, not [active-low](GLOSSARY.md#active-low-signal).** `firmware/hub_control/tests/np_module_map_tests.c` defines `PBM_TILE_N` and `EEG_TILE_N` as `sizeof(x)/sizeof(x[0])` — so `SEAT_N` reads as *"number of seats"* to anyone who has read the module map. That is a live ambiguity in the same class as the `GUARD` / guard-plane collision above, not a style difference |
 | Socket pin 13 / 17 — dual-rated electrode | `ELEC` (HEXTILE §7.2, SHELL-002 §5.1.4) · `ELEC_SIG` (HUB-001 §113/§124) | **`ELEC`** | Two reasons. **Ownership:** the socket interface is defined by the two pin tables; `NP-HW-HUB-001` §7.4 explicitly *adopts* SHELL-002's contract, so it is the consumer — two normative pin tables do not change to match one banner's prose. **Accuracy:** this pin is dual-rated to carry **tES stimulation current** (≤2 mA T1 / ≤4 mA T2), not only a recording signal. `_SIG` biases the reader toward the recording role, which is the half that is *not* safety-relevant. `ELEC` / `ELEC_SHLD` is asymmetric and costs nothing |
 
-> **Rule of record — now programme-wide, in `NP-CONV-001` §1.1: every active-low NeurOne signal name
+> **Rule of record — now programme-wide, in `NP-CONV-001` §1.1: every active-low [NeurOne](GLOSSARY.md#neurone) signal name
 > terminates with `#`.** Not `_N` (cardinality), not `_L`/`_R` (Left/Right — `NP-FW-CVNS-001` §5.1),
 > not `_B` (channel B), not `_LOW` (threshold), and not a leading `/` (EDA path separator).
 > `NP-CONV-001` §1.2 records each with the evidence that took it.
@@ -1137,7 +1199,7 @@ addressed neither. **OI-SHELL2-01 closes.**
 
 1. **The 24 V rail is a BOOST, not a buck, and it is new hardware.** CLAUDE.md §4.5 negotiates at
    most 20 V and Standard T1 runs from 15 V/2 A, so the vault rail sits *above* the input in normal
-   operation. It must be regulated independently of what PD negotiated — Mode 3 runs from any power
+   operation. It must be regulated independently of what PD negotiated — Autonomous runs from any power
    bank. `NP-HW-HUB-001` §7.4 sizes it (15–20 V in → 24 V out, ~35 W, ~1.46 A) and **OI-HUB-C19**
    sites it on the **Hub PCB (provisional, principal 2026-07-30)**: magnetics stay outside the
    shielded envelope away from the fluxgates, the ~1.8 W conversion loss lands on the fan-served
@@ -1145,7 +1207,7 @@ addressed neither. **OI-SHELL2-01 closes.**
    the parting-plane boss** (~1.46 A at 24 V vs ~1.75 A at 15–20 V if sited at the PAN), which
    directly helps §9.3. **HUB-REQ-C04** binds: boost control-loop bandwidth ≫40 Hz, so LED duty
    modulation stays in the *current* domain and never becomes 2–40 Hz **rail-voltage** ripple —
-   which would be in-band at the entrainment frequencies and could masquerade as an EEG entrainment
+   which would be in-band at the [entrainment](GLOSSARY.md#entrainment) frequencies and could masquerade as an EEG entrainment
    response.
 2. **The 2-contact `VLED+` budget and the 12 V assumption were mutually inconsistent, and adopting
    24 V is what repairs it.** `NP-HW-HUB-001` §7.5.5 makes the point this document should have made
@@ -1176,7 +1238,7 @@ confirmation.
 CLAUDE.md §4.2 is unambiguous: the Safety MCU **physically owns all stimulation enable GPIO**, so
 that an app or main-processor fault cannot cause unsafe stimulation. Today that is
 `NP_SAFETY_EN_PBM_ZONE_0..4` — five enables for five zone slots. Eighty sockets cannot each have a
-Safety MCU GPIO, and routing enable authority over the I2C bus would put the main processor in the
+Safety MCU GPIO, and routing enable authority over the I2C bus would put the [main processor](GLOSSARY.md#main-processor) in the
 path, destroying the property the architecture exists to guarantee.
 
 **Decision (Rev 3): hardware enable at cluster granularity for *availability*, under IEC 62304
@@ -1199,7 +1261,7 @@ enable at socket granularity.**
 > **⚠ Class attaches to software, not to gates.** IEC 62304 classifies **software items**. The 18
 > per-cluster high-side switches are **hardware risk control measures** and carry no 62304 class;
 > the column above states the class of the software that *commands* each tier. The Class C row is
-> the safety-MCU software (SW-01); the per-cluster row is hub software (SW-02). **No item is
+> the safety-MCU software ([SW-01](GLOSSARY.md#sw-01-sw-02-sw-03-sw-04)); the per-cluster row is hub software (SW-02). **No item is
 > downgraded from C to B** — Rev 2 stated no class for these gates at all. Corrected form at
 > `NP-HW-HUB-001` §7.2.1. **The per-cluster gates are not load-bearing for any Class C hazard**:
 > the Class C broadcast line is the risk control, and removing all 18 gates would not defeat it.
@@ -1259,7 +1321,7 @@ Consequences and rationale:
   of `SAFE_EN[n]`. See the RISK-SHELL-03 note above and `NP-RISK-004` §2.1.)** Nothing here is
   changed pending that. No module
   firmware state, no stuck I2C transaction and no main-processor hang can produce emission from a
-  de-energized cluster. This preserves the <50 ms all-stimulation cutoff on watchdog expiry
+  de-energized cluster. This preserves the <50 ms all-stimulation cutoff on [watchdog](GLOSSARY.md#watchdog) expiry
   (CLAUDE.md §4.2) because the cut is a rail cut, not a message.
 - **`ALERT#` is wire-OR per cluster**, so a module fault reaches the Safety MCU without a bus
   transaction.
@@ -1282,6 +1344,121 @@ Consequences and rationale:
   carrier's record/stim selector must be gated by `SAFE_EN[n]` as well, so the ≤2 mA (T1) / ≤4 mA
   (T2) drive path cannot be established on a de-energized cluster. The commanded-charge-density
   limit remains where CLAUDE.md §4.2 puts it — in the Safety MCU, not here.
+
+### 6.1 An open socket is never powered — REQ-SKT-02 (2026-12-09, the principal, `NP-TOOL-SHELL-002` OI-TSHELL2-10)
+
+**The hazard.** The sockets face the scalp, and their spring pins (§5.1, springs on the socket) put
+`VLED+` (24 V) beside `PGND` at 2.00 mm pitch. A socket left open (blanking plug lost or not fitted)
+in a powered cluster exposes them to skin and sweat during a session. No current limit in the design
+bounds that current. That is `NP-FMEA-GEOM-001` FMEA-G03-02 and `NP-RISK-004` RISK-SHELL-05, rated
+S3 × P3 = [ALARP](GLOSSARY.md#alarp). Nothing in the design detected an omitted plug, because a plug has no UID and the
+inventory poll reads it as an empty socket.
+
+> **REQ-SKT-02: each cluster's 24 V high-side load switch conducts only when every socket position
+> of that cluster reads `SEAT#` asserted.** The condition is formed in hardware on the cluster
+> controller board and is a third input to the load switch's enable, in series with
+> `PBM_CRANIAL_PERMIT` AND `SAFE_EN[n]` (SH2-DRC-13). No software, on the cluster MCU or the hub,
+> is in the path, and no software can override it. **The record/stim selector of the tES interlock
+> above takes the same combined enable**, so an open socket cannot be given a drive path either.
+> **Socket positions a cluster does not populate** (a cluster has up to 7 tiles, and the controller
+> has 8 contact sites) are tied asserted on the controller board, never left to float. **Every module
+> that occupies a socket asserts `SEAT#`**: a tile does already (pin 19, 1 kΩ to `PGND` on the module,
+> `NP-HW-HEXTILE-001` §7.2). **So does the blanking plug**: it carries the same `SEAT#` pad and a
+> `PGND` pad, joined through the same 1 kΩ, at the same positions as a tile (`NP-ART-001` A26).
+> **What fails if it is not met:** an open socket carries 24 V against the scalp during a session.
+> **Traces to:** the hazard control for FMEA-G03-02 / RISK-SHELL-05 (`NP-RISK-004` §2.4). Verified by
+> **SH2-DRC-29**.
+
+**Why hardware, and why at the cluster switch.** The per-cluster switch already exists (§3.2), so the
+control adds a gate input, not 80 switches. A firmware rule refusing `SAFE_EN[n]` would put an S3
+hazard behind Class B hub software, which a main-processor or bus fault can defeat (the table above).
+A hardware term carries no IEC 62304 class and survives both. A current limit on the cluster feed was
+weighed and rejected: it has to pass the LED load of seven tiles, so it cannot bound a current
+through skin. The full ALARP analysis is `NP-RISK-004` §2.4.
+
+**What it costs, stated so it is not mistaken for a defect.**
+- **One open or part-seated socket darkens its cluster**, up to seven tiles. That is the intended
+  direction: the remedy is to fit the plug. Because `SEAT#` mates last and breaks first
+  (`NP-HW-HEXTILE-001` §7.3), lifting a tile mid-session cuts the cluster before the supply contacts
+  part. **It also hardens `RISK-SHELL-01`**: a part-seated tile now gets no `VLED`, not just a flag.
+- **A `SEAT#` false negative now costs a cluster, not a socket** (`NP-RISK-004` RISK-18, an
+  availability hazard). `OI-HEXTILE-08`'s debounce requirement has to be met on the gate's input
+  too, in hardware.
+- **`VCC_3V3` stays live on an open socket.** REQ-SKT-02 removes 24 V, not 3.3 V. Whether 3.3 V
+  beside ground needs a control of its own is part of the residual Safety confirms (`NP-RISK-004`
+  §2.4 (4)).
+
+**How it is built is §6.2** (`OI-SHELL2-15`, narrowed 2026-12-09).
+
+### 6.2 How REQ-SKT-02 is built — REQ-SKT-03 to REQ-SKT-05 (2026-12-09, the principal, `OI-SHELL2-15`)
+
+Four choices were open under `OI-SHELL2-15`. The principal decided all four on 2026-12-09. Values,
+parts and placement remain open (`OI-SHELL2-15`, narrowed).
+
+> **REQ-SKT-03: the gate is digital, two logic gates per cluster.** (1) Each of the controller's
+> eight `SEAT#` inputs has a pull-up to `VCC_3V3` on the controller board, so an open socket reads
+> high. **Until now no document gave `SEAT#` a receiving side at all.** (2) One 8-input NOR-class
+> gate (74HC4078 class) forms `ALL_SEATED`, high only when all eight read low. (3) A 3-input AND-class
+> gate combines `ALL_SEATED` (after REQ-SKT-04's filter), `PBM_CRANIAL_PERMIT` and `SAFE_EN[n]` into
+> the one enable that drives the 24 V load switch and the tES record/stim selector.
+> **The pull-up is a derived bound, not a figure:** a seated module's 1 kΩ (`R_seat`) must pull the
+> input below the gate's maximum low-level input voltage, so `R_pu > R_seat × (VCC_3V3 / V_IL,max − 1)`,
+> taken at the worst-case resistor tolerances and supply. The bound moves with `R_seat` and with the
+> part chosen. EE sets the value above it. **What fails if it is not met:** a seated tile reads open
+> and its cluster never powers (availability, RISK-18), or, if the bound is broken the other way by a
+> part change, an open socket could read seated. **Traces to:** REQ-SKT-02. Verified by
+> **SH2-DRC-30**.
+
+> **REQ-SKT-04: an open reading cuts at once; power returns slowly.** The filter is asymmetric and
+> sits on `ALL_SEATED`, one per cluster, not one per socket. **Seated → open adds no delay:** a
+> bypass diode discharges the filter, so the cut is as fast as the gates and the load switch. The
+> break-first stagger of `SEAT#` (`NP-HW-HEXTILE-001` §7.3) is the only time margin before the
+> supply pins part, and its length is not yet dimensioned (`OI-HEXTILE-28`). A filter must not spend
+> it. **Open → seated restores power only after `SEAT#` has read seated without a break for a
+> hold-off time** (an RC). Contact chatter therefore costs a briefly dark cluster, never a delayed
+> cut. **The hold-off time has no value yet;** when EE sets one, it enters
+> `docs/status/unjustified-choices.md` unless it is derived (CLAUDE.md §19). **What fails if it is
+> not met:** a symmetric filter delays the cut past the stagger margin and 24 V reaches an exposed
+> pin; no filter makes a chattering contact flicker the cluster mid-session. **Traces to:**
+> REQ-SKT-02; RISK-18. Verified by **SH2-DRC-29** (cut not lengthened) and **SH2-DRC-30**.
+
+> **REQ-SKT-05: the gate is tested at every power-up, and the result is reported per cluster.** A gate
+> stuck at "seated" is a latent fault: nothing shows it until a socket is open, and then the hazard
+> is back. (1) The cluster MCU has a **test output** that drives every `SEAT#` input toward
+> "open" through a series diode per input. **The diodes allow it only to remove power, never to add
+> it**: a stuck or runaway test output can darken the cluster, never enable it. It must lift an input
+> that a seated module holds low through 1 kΩ above the gate's minimum high-level input voltage,
+> after the diode drop: a derived bound on the drive and any series resistance, worked like
+> REQ-SKT-03's. (2) It has a
+> **read-back input** on `ALL_SEATED`, taken before the filter. (3) After each power-up, once `ALL_SEATED`
+> first reads high and before the hub first asserts `SAFE_EN[n]`, the MCU asserts the test output
+> and checks that `ALL_SEATED` falls, then releases it and checks that it returns. (4) It reports the result to the hub over I2C, and **the hub does not assert
+> `SAFE_EN[n]` for a cluster whose test failed or was not reported**. The app reports that cluster as
+> needing service. (5) During a session, the read-back lets the app name a dark cluster as having an
+> open or part-seated socket, and list the cluster's sockets with no module as the place to look.
+> **Per-socket reading is deferred:** the MCU's spare pins are budgeted nowhere, and naming the exact
+> socket is availability, not safety. Two MCU pins, test and read-back. **What the test does not
+> see:** one input stuck at "seated" while the others work, and a pull-up failed open on an empty
+> socket (a floating input). Both are inside `NP-RISK-004` RISK-SHELL-05's residual (§2.4 (4)).
+> **Class:** the test can only withhold power, so a fault in its software leaves the hardware control
+> in place and at worst leaves a latent fault unseen. It is written as IEC 62304 Class B (hub and
+> cluster MCU, `NP-HW-HUB-001` §7.2.1), and Safety confirms that class with the residual. **What fails
+> if it is not met:** a gate stuck at "seated" goes unseen until an open socket carries 24 V.
+> **Traces to:** REQ-SKT-02; [IEC 60601-1](GLOSSARY.md#iec-60601-1) single-fault condition (a protective measure whose failure is
+> latent). Verified by **SH2-DRC-31**. **Not built:** no cluster MCU or hub firmware does this yet.
+
+**The blanking plug's conductive element (decided 2026-12-09, `NP-ART-001` A26):** a small rigid PCB
+insert with two pads in the tile's own plating (hard gold ≥0.8 µm over nickel, `NP-HW-HEXTILE-001`
+§7.1) and a 1 kΩ resistor, overmoulded into the PC/LSR plug. The pads sit at a tile's `SEAT#` and
+`PGND` positions. **The plug inherits the tile's last-to-mate order from the socket's spring-pin
+heights** (`NP-HW-HEXTILE-001` §7.3, corrected 2026-12-09: the order is set by pin height, not pad length),
+so its pads are flat like a tile's, and a part-seated plug
+reads open, as a part-seated tile does. The plug therefore has the tile's thresholds and wear
+behaviour, and REQ-SKT-03's bound needs no second case.
+
+**What these add to the controller board** (§3.2): eight pull-ups, eight test diodes, two logic
+gates, one RC and diode, and two MCU pins. They are not costed (`OI-SHELL2-05`), and the board
+already competes with the clamp boss for the PAN-facing gap (BOARD-1).
 
 ---
 
@@ -1308,13 +1485,13 @@ breaks the tree (§3.4) breaks the connector count. **Both are replaced.**
 | `SYNC` driver | 1 | 1 | Broadcast, phase-locked to the EEG sample frame (§9.5) |
 | `ALERT#` input | 1 per cluster, wire-OR | 1 per cluster, wire-OR | Or one wire-OR aggregate with I2C interrogation |
 | PDN feed | *rated at the vault ceiling* | **24 V boost stage**, ~35 W / ~1.46 A | New Hub PCB Rev C hardware — §5.4, OI-HUB-C19 |
-| ADS1299 bank interface | SPI | SPI | The bank sits at the **PAN on L1**, not on the Hub PCB (§3.5) |
+| ADS1299 bank interface | [SPI](GLOSSARY.md#spi) | SPI | The bank sits at the **PAN on L1**, not on the Hub PCB (§3.5) |
 
 **Why 20 rather than widening the tail.** Adding *tails* is the cheap axis and adding *conductors*
 is the expensive one — §7.3 records that a single extra conductor costs **16 hub pins** (now 18–20),
 because it is paid on every tail. Two extra connector positions cost 24 pins once. This asymmetry is
 exactly why `NP-HW-HEXTILE-001` §8.2.2 recommends option 1 and rejects option 7 (pairing clusters
-onto shared tails), which would also break "board + clamp + sockets as a single FRU".
+onto shared tails), which would also break "board + clamp + sockets as a single [FRU](GLOSSARY.md#fru)".
 
 ### 7.1a The conditional that makes the connector count REG-1-proof — condition now satisfied
 
@@ -1366,7 +1543,7 @@ Do not pre-empt it by provisioning 11.
 |---|---|
 | ~80 × DG2788A TIA gain switches | TIA and its gain select moved to the cluster controllers (§3.3) — **18 DG2788A, one per cluster**, and gain is a cluster-MCU GPIO, not a hub signal |
 | ~160 high-impedance analog channels crossing the shell | N3 terminates on the cluster controller and never leaves it |
-| ~80 `GAIN_SEL` GPIO | Zero. There is no `GAIN_SEL` line from the i.MX RT1062 at all |
+| ~80 `GAIN_SEL` GPIO | Zero. There is no `GAIN_SEL` line from the [i.MX RT1062](GLOSSARY.md#imx-rt1062) at all |
 | Cascaded multi-stage muxing for 80 sockets | **One hub-side tier suffices** — 4 × LPI2C × PCA9548A = 32 segments, 18 used (§3.4). *(Rev A said "two levels, 8 × ≤2 × ≤8 = 128"; that tree tops out at 16 clusters — see §3.4.)* |
 | 80 ZIF receptacles | **18 (20 provisioned)** |
 
@@ -1460,7 +1637,7 @@ be reflected in the service-network tiering (`docs/reference/service-network.md`
 The retired requirement was ≥15 mm PBM-to-EEG separation, verified in CAD (DRC-18a) with a
 prototype oscilloscope check that injected EEG artifact stays **< 5 µVpp** (DRC-18c). It was met by
 a geometric trick: *"Zone module FPCs (scalp-side) and EEG cables (outer-side) are on opposite sides
-of the CFRP shell wall,"* achieving 18–22 mm and closing DRC-18 **without a barrier**.
+of the [CFRP](GLOSSARY.md#cfrp) shell wall,"* achieving 18–22 mm and closing DRC-18 **without a barrier**.
 
 **That trick is unavailable.** EEG electrodes now live *inside* T1-B hex tiles (NP-HEX-ZM-001 §4a),
 on the same L1 carrier as PBM drive current, at a distance set by the 40 mm tile — not by the shell
@@ -1528,13 +1705,13 @@ refinement.
 
 | ID | Prohibition | Reason |
 |---|---|---|
-| **REQ-EMI-08** | **The shell, the shield stack, the mu-metal, and any DRL-driven structure may NOT serve as an LED or tES current return path.** | CLAUDE.md §4.3 bonds the shell to the EEG DRL output — it is a *driven shield*. Returning therapeutic-band current through it injects that current directly into the EEG reference. This is the single most consequential rule in this document. |
+| **REQ-EMI-08** | **The shell, the shield stack, the [mu-metal](GLOSSARY.md#mu-metal), and any DRL-driven structure may NOT serve as an LED or tES current return path.** | CLAUDE.md §4.3 bonds the shell to the EEG [DRL](GLOSSARY.md#drl) output — it is a *driven shield*. Returning therapeutic-band current through it injects that current directly into the EEG reference. This is the single most consequential rule in this document. |
 | **REQ-EMI-09** | **The N1 power distribution may NOT form a closed ring around L1.** Topology is a tree from the PAN. | A ring is a literal loop antenna at bowl scale and a ground loop; it would defeat REQ-EMI-06 no matter how well each segment is coupled. |
 
 ### 9.5 The fluxgate interaction — deterministic, not dithered
 
 NP-HEX-ZM-001 §5.3.1 reason 3 kept the Helmholtz coils *off* L1 because *"the inner carrier holds
-the EEG electrodes, tES drivers, and their µV-sensitive FPC leads. A dB/dt source millimetres away
+the EEG electrodes, tES drivers, and their µV-sensitive FPC leads. A [dB](GLOSSARY.md#db)/dt source millimetres away
 injects its drive current and switching harmonics … straight into the recording it exists to
 protect."* The N1 bus is a dB/dt source on L1. The rationale that justified the coil/sensor split
 does not automatically survive it, and this document must not quietly weaken it.
@@ -1562,9 +1739,9 @@ mechanical seam and not an aperture through the shield. This interconnect adds *
 it shares the existing posterior boss (§4.3). The external RF claim (≥40–60 dB RF, ≥35–45 dB ELF
 magnetic) is therefore unchanged in mechanism.
 
-What *is* new is an **internal** emitter inside the envelope. A Faraday cage does not protect the
+What *is* new is an **internal** emitter inside the envelope. A [Faraday cage](GLOSSARY.md#faraday-cage) does not protect the
 EEG electrodes and fluxgates that share the enclosure with the source — which is why §9.1–9.5 are
-requirements on the bus itself rather than on the shield. **EMF-1**'s acceptance criterion
+requirements on the bus itself rather than on the shield. **[EMF-1](GLOSSARY.md#emf-1)**'s acceptance criterion
 (prototype two-layer attenuation ≥ single-shell baseline) is necessary but **not sufficient** for
 this document; **SH2-DRC-16/17** add the internal measurements it does not cover.
 
@@ -1594,7 +1771,7 @@ the same **$114.12** that `NP-HW-HEXTILE-001`'s Rev 2 banner records — the two
 | Zero-drift TIA op-amp (MCP6V51 / OPA378 class) | 18 | $0.60 | $10.80 |
 | Vishay DG2788A gain switch | 18 | $0.20 | $3.60 |
 | Rf 47 kΩ + 22.1 kΩ, 0.1 %, ≤25 ppm/°C | 36 | $0.02 | $0.72 |
-| Pull-ups, address straps, decoupling, ESD | ~400 | — | $2.70 |
+| Pull-ups, address straps, decoupling, [ESD](GLOSSARY.md#esd) | ~400 | — | $2.70 |
 | Cluster PCB (small 4-layer + rigid-flex tail) | 18 | $1.80 | $32.40 |
 | **Controller-tier subtotal** | | | **$114.12** |
 
@@ -1604,7 +1781,7 @@ the same **$114.12** that `NP-HW-HEXTILE-001`'s Rev 2 banner records — the two
 |---|---|---|---|---|
 | Low-leakage electrode mux (N4) | 18 | $0.60–1.20 | $11–22 | Record/stim select |
 | High-side load switch, **24 V-rated** | 18 | $0.35–0.50 | $6–9 | Part class changed by §5.4 |
-| Socket spring-contact array | 80 | $0.40–0.80 | $32–64 | **19 contacts each**, two staggered rows (§5.1, REQ-SKT-01) |
+| Socket spring-contact array | 80 | $0.40–0.80 | $32–64 | **19 contacts each when priced**; 20 since P-6 (§5.1.4), **not re-priced here** (EE Lead, `OI-SHELL2-05`); two staggered rows (§5.1, REQ-SKT-01) |
 | Cluster tail flex + PAN | 1 set | $8–14 | $8–14 | Laminated into L1, 18 tails |
 | Blind-mate boss contact set | 1 | $3–6 | $3–6 | 20 tail groups, segregated returns |
 | Hub-side: 4 × PCA9548A + PCA9615 pair | 1 set | — | $4.60 | D-7 tree + differential link |
@@ -1630,14 +1807,14 @@ Three honest observations, the second of which is new and unflattering:
 
 > **Not in this table, and much larger than it:** `NP-HW-HEXTILE-001` §6.4 puts on-module driver +
 > metering at **~$11.53/tile ≈ $920/headset** at 80 populated sockets, of which **~$10/tile is two
-> InGaAs photodiodes**. That is ~4× everything above and is orthogonal to this document — it is
+> InGaAs [photodiodes](GLOSSARY.md#photodiode)**. That is ~4× everything above and is orthogonal to this document — it is
 > **OI-HEXTILE-06** (PD population), and it should be decided jointly with OI-HEXTILE-09.
 
 ### 10.2 Manufacturing impact
 
 | Change | Consequence |
 |---|---|
-| **L1 becomes an electro-mechanical assembly**, not a molded part | New supplier category — rigid-flex lamination into a molded carrier. Add to `NP-PROC-SUP-001` as a new CAT (alongside CAT-A moulding / CAT-B CFRP / CAT-C PDMS). **OI-SHELL2-04** |
+| **L1 becomes an electro-mechanical assembly**, not a molded part | New supplier category — rigid-flex lamination into a molded carrier. Add to `NP-PROC-SUP-001` as a new CAT (alongside CAT-A moulding / CAT-B CFRP / CAT-C [PDMS](GLOSSARY.md#pdms)). **OI-SHELL2-04** |
 | **Module tails eliminated** | The T1-A/B/C tile is a sealed body with a back-face pad array. No FPC tail artwork, no ZIF, no stiffener, no per-module bend qualification |
 | **80 × IPX4 socket seams** | NP-HEX-ZM-001 §6 already flags the per-tile seam-length budget; a compression contact array under a co-molded LSR land (NP-HELMET-GEOM-001 §3.1) is compatible, but the contact array is a new ingress path to qualify. **SH2-DRC-11** |
 | **Cluster-level rework** | A failed socket is a carrier swap (7 sockets), not a bowl scrap. Improves yield economics and field service |
@@ -1665,7 +1842,7 @@ through the module body and the scalp — the same 42 °C applied-part envelope 
 programme is defending. Rev 1's §4.1 line that gap-facing components are *"out of the scalp thermal
 path"* is **not established** and should not be relied on.
 
-**This document does not size it** — it has no CFD and no per-board power figure. It raises it:
+**This document does not size it** — it has no [CFD](GLOSSARY.md#cfd) and no per-board power figure. It raises it:
 **OI-SHELL2-11**, cross-referenced to the THERM-1a CFD (`NP-THERM-CFD-001` case matrix, of which
 C2 is one row). Two things the CFD case needs that do not exist yet: a measured or budgeted
 per-controller dissipation, and a case with the source on the **gap-facing** side of L1 rather than
@@ -1684,22 +1861,22 @@ pass/fail with supporting evidence.
 | SH2-DRC-01 | Cluster partition of the lattice covers every socket exactly once, ≤8 per cluster | Generated from `sync-socket-map.ts` | 100 % coverage, no socket in two clusters | FW/ME |
 | SH2-DRC-02 | Cluster count within the D-7 segment budget and the provisioned connector positions at the final lattice *(Rev A read "≤16 (8 branches × 2)" — that ceiling is retired with the Rev 1 tree, §3.4)* | Count | **≤32 segments and ≤20 connector positions**; 18 at the v1 lattice | ME/EE |
 | SH2-DRC-02a | Cluster partition satisfies **CLUSTER-1 + SYM-1 + CONTIG-1** — mirror-symmetric, flower/partial-flower only, zero pendant petals | Generated from `sync-socket-map.ts` vs `np_hextile_cluster_map.svg` | Matches the 18-cluster partition; re-derive on any REG-1 re-cut | ME/FW |
-| SH2-DRC-02b | Worst-case **single-cluster** feed sized at the vault ceiling, not at 1/18 of it (§5.4) | Schematic + firmware budget review | Cluster feed ≥ ~1.46 A; global governor present (OI-HEXTILE-09) | EE/FW |
+| SH2-DRC-02b | Worst-case **single-cluster** feed sized at the vault ceiling, not at 1/18 of it (§5.4) | Schematic + firmware budget review | Cluster feed ≥ ~1.46 A; a global power governor present and **denominated in watts against the negotiated PD contract, never in a tile count** (`NP-HW-HEXTILE-001` `OI-HEXTILE-09`, as scoped at its Rev 7). *(Rev 10: this read "global governor present", with no unit.)* | EE/FW |
 | SH2-DRC-03 | Every cluster carrier ≤50 mm from its furthest socket (N3 run length) | CAD measurement | ≤50 mm | ME |
 | SH2-DRC-04 | Cluster tail static bend radius at every formed bend | CAD measurement | ≥12.5 mm (REQ-BR2-01) | ME |
 | SH2-DRC-05 | No bend within 5 mm of any rigid-flex transition, stiffener, boss or carrier edge | CAD | REQ-BR2-03 | ME |
 | SH2-DRC-05b | Socket pin table matches `NP-HW-HEXTILE-001` §7.2 pin for pin **and name for name** | Mechanical diff of the two tables, not a review | Identical; zero signals differing only in spelling (§5.1.7) | EE |
-| SH2-DRC-05a | **19-contact pad array is two staggered rows** and fits inside the tile inradius with mis-key asymmetry and `SEAT#` at a mechanical extreme (**REQ-SKT-01**, §5.1.6). **Also: net-to-position assignment follows §5.1.6a `ALT-SKT-D`** — redundant and digital nets at the array ends, singleton sense nets (`PD1_K`, `PD2_K`, `AGND`, `NTC`, `ELEC`) mid-array, `VLED`/`PGND` broadside pairs contiguous | CAD | Span ≤20 mm; ±0.4 mm lateral blind-mate tolerance held across a full cluster; no singleton sense net at an end position | ME/EE |
+| SH2-DRC-05a | **20-contact pad array** *(19 until P-6, `OI-MMSOCK-12`)* **is two staggered rows** and fits inside the tile inradius with mis-key asymmetry and `SEAT#` at a mechanical extreme (**REQ-SKT-01**, §5.1.6). The row split and the 20th pad's position are chosen here, in CAD, and are open. **Also: net-to-position assignment follows §5.1.6a `ALT-SKT-D`** — redundant and digital nets at the array ends, singleton sense nets (`PD1_K`, `PD2_K`, `AGND`, `NTC`, `ELEC`, `ELEC_REC`) mid-array, `VLED`/`PGND` broadside pairs contiguous. **Also (2026-12-09, `NP-HW-HEXTILE-001` §7.3): each socket pin's free height is in its mating group (group 1 tallest, group 3 middle, group 4 `SEAT#` shortest), with each gap above `Δz_max` and the sum within the usable deflection** | CAD | Span ≤20 mm; ±0.4 mm lateral blind-mate tolerance held across a full cluster; no singleton sense net at an end position; pin heights meet §7.3's bound once `OI-SHELL2-12` gives `d_usable` | ME/EE |
 | SH2-DRC-06 | No formed bend under a clamp plate footprint or a socket | CAD | REQ-BR2-05 | ME |
 | SH2-DRC-07 | Zero dynamic-flex paths in the module interconnect | Design review | Set is empty (REQ-BR2-02) | ME |
 | SH2-DRC-08 | Socket contact force, wipe distance, **usable working deflection** and mating cycle rating. **Run on a CURVED pair per `CURV-1`** — flat coupons do not test this interface | Bench | ≥1,000 cycles, wipe ≥0.3 mm; **working deflection range REPORTED, not assumed** — it is the quantity a height error actually spends, and no document states it (`OI-SHELL2-12`) | ME/EE |
 | SH2-DRC-09 | Contact plating hard gold ≥0.5 µm both halves; fretting resistance | Coupon | Contact R drift <20 % over cycle life | EE |
 | SH2-DRC-10 | Cluster clamp plate load with final contact count vs one-handed input force — **restate against a 6-tile plate, not 7** (§5.1.6) | Bench + HFE | RISK-22 intent met with §5.4a actuator | ME/HFE |
-| SH2-DRC-10a | **The adopted 3 `VLED+` deliver the ≥2× degraded-case margin §5.1.5's rule asserts.** *(Re-pointed: this no longer selects between 2/3/4 — 3 is decided. It verifies the rule on real contacts.)* | Bench: force one contact to elevated R, measure current share + local ΔT | Survivor ≤0.5 A (≥2× vs ≥1.0 A rating); no thermal runaway over cycle life | EE/ME |
+| SH2-DRC-10a | **The adopted 3 `VLED+` deliver the ≥2× degraded-case margin §5.1.5's rule asserts.** *(Re-pointed: this no longer selects between 2/3/4 — 3 is decided. It verifies the rule on real contacts.)* | Bench: force one contact to elevated R, measure current share + local ΔT | Survivor ≤0.5 A (≥2× vs ≥1.0 A rating); no [thermal runaway](GLOSSARY.md#thermal-runaway) over cycle life | EE/ME |
 | SH2-DRC-10b | `SEAT#` asserts only when every other contact is home; a partially-seated tile that answers I2C is detected (§5.1.3a) | Bench: partial insertion sweep with PD readback | No plausible-but-wrong dose reading at any insertion depth | EE/FW |
 | SH2-DRC-11 | IPX4 maintained at the socket contact array after 10 swap cycles | Test | IPX4 (RISK-16 precedent) | ME |
 | SH2-DRC-12 | `SAFE_EN[n]` gates the cluster LED rail and the tES record/stim selector | Schematic + bench | No emission with `SAFE_EN[n]` low, any bus state | EE/Safety |
-| SH2-DRC-13 | **Restated Rev 5 (2026-09-25).** `SAFE_EN[n]` and `PBM_CRANIAL_PERMIT` both read **LOW (disabled)** while undriven and through the power-on reset of whichever tier drives them. Each cluster's load switch conducts only when both are HIGH (`NP-HW-HUB-001` HUB-REQ-C06). *Rev 4 read: "`SAFE_EN[n]` defaults LOW at Safety-MCU power-on reset". It named the wrong commander, because HUB-REQ-C05 has the **hub** drive `SAFE_EN[n]`* | Schematic review + BSP review | Both nets LOW before any modality task starts; pull-downs present at every receiver; the AND is realised in hardware | EE/Safety + FW |
+| SH2-DRC-13 | **Restated Rev 5 (2026-09-25).** `SAFE_EN[n]` and `PBM_CRANIAL_PERMIT` both read **LOW (disabled)** while undriven and through the power-on reset of whichever tier drives them. Each cluster's load switch conducts only when both are HIGH (`NP-HW-HUB-001` HUB-REQ-C06). *Rev 4 read: "`SAFE_EN[n]` defaults LOW at Safety-MCU power-on reset". It named the wrong commander, because HUB-REQ-C05 has the **hub** drive `SAFE_EN[n]`* | Schematic review + [BSP](GLOSSARY.md#bsp) review | Both nets LOW before any modality task starts; pull-downs present at every receiver; the AND is realised in hardware | EE/Safety + FW |
 | SH2-DRC-14 | Watchdog expiry removes all cluster rails <50 ms | Bench | <50 ms (CLAUDE.md §4.2) | EE/Safety |
 | SH2-DRC-15 | `VLED+`/`PGND` broadside overlap and loop area per cluster feed | CAD/stackup | ≤25 mm², dielectric ≤0.2 mm (REQ-EMI-06) | EE |
 | SH2-DRC-16 | **EEG artifact with all LEDs at full PWM load** (retained from retired DRC-18c) | Oscilloscope, prototype | **<5 µVpp**, all frequencies | EE |
@@ -1713,8 +1890,11 @@ pass/fail with supporting evidence.
 | SH2-DRC-24 | Cancellation recalibration fires on `np_module_map` rebuild | Bench | REQ-EMI-11 | FW |
 | SH2-DRC-25 | No conductive addition to L1 beyond the qualified budget | Stackup review | REQ-EMI-10 | EE/ME |
 | SH2-DRC-26 | Vault PBM ceiling enforced twice (firmware budget + PAN feed rating) | Bench | ≤ CLAUDE.md §4.5 envelope | EE/FW |
-| SH2-DRC-27 | Electrode mux leakage and Ron mismatch impact on EEG CMRR | Bench | Leakage <1 nA; CMRR within ADS1299 spec | EE |
+| SH2-DRC-27 | Electrode mux leakage and Ron mismatch impact on EEG [CMRR](GLOSSARY.md#cmrr) | Bench | Leakage <1 nA; CMRR within ADS1299 spec | EE |
 | SH2-DRC-28 | Broadcast-write and addressed-read modes verified with a full cluster set | Bench | Whole-vault stop in one transaction | FW |
+| SH2-DRC-29 | **An open socket is never powered (REQ-SKT-02, §6.1).** The cluster load switch conducts only when every socket position reads `SEAT#` asserted; unpopulated positions are tied asserted; the tES record/stim selector takes the same enable | Schematic review, then bench: a full cluster with tiles and blanking plugs, each socket in turn left open, part-seated, and lifted mid-session, with `PBM_CRANIAL_PERMIT` and `SAFE_EN[n]` both HIGH | `VLED+` absent at every socket of the cluster whenever any socket is open or part-seated, with no firmware running on the cluster MCU or the hub; a full set of tiles and plugs powers the cluster | EE + Safety |
+| SH2-DRC-30 | **The all-seated gate's circuit (REQ-SKT-03, REQ-SKT-04, §6.2).** Pull-up on every `SEAT#` input above `R_seat × (VCC_3V3 / V_IL,max − 1)` at worst-case tolerances; 8-input NOR into a 3-input AND with `PBM_CRANIAL_PERMIT` and `SAFE_EN[n]`; filter on `ALL_SEATED` with a bypass diode on the open edge | Schematic review against the chosen parts' datasheets; bench: `SEAT#` chatter injected on a seated socket, and a tile and a plug each seated through a worst-case contact resistance | A seated tile and a seated plug each read seated; chatter shorter than the hold-off never restores power early; the open edge's cut time equals the unfiltered gate's | EE |
+| SH2-DRC-31 | **The gate's power-up self-test (REQ-SKT-05, §6.2).** The test output lifts every input above `V_IH,min` against a seated module's 1 kΩ, through its diode; it can only remove power | Bench: gate output forced stuck at "seated" (fault injection), test output held asserted, test output left floating; firmware host test of the hub's refusal once the firmware exists | A stuck gate fails the test and the hub never asserts `SAFE_EN[n]` for that cluster; a held or floating test output never powers the cluster | EE + FW + Safety |
 
 *(33 items at Rev 2; 28 at Rev 1; the retired document carried 23.)*
 
@@ -1724,20 +1904,21 @@ pass/fail with supporting evidence.
 
 | ID | Description | Owner | Blocking |
 |---|---|---|---|
-| ~~OI-SHELL2-01~~ | **✅ CLOSED 2026-08-11 — N1 bus rail is 24 V.** Rev 1 assumed 12 V as an explicit estimate against this item. `OI-HUB-C17b` **ADOPTED** `NP-HW-HEXTILE-001` **D-6**, derived twice (contact current 1.04 A/tile; series-string length keeping linear overhead ≤7 %) plus a third argument from `NP-HW-HUB-001` §7.5.5 that Rev 1's own 2-contact `VLED+` budget had **zero derating at 12 V and ~2× at 24 V** — i.e. Rev 1's contact count and its rail were mutually inconsistent. **20 V PD-native was considered and rejected**: Mode 3 runs from any PD source and Standard T1 from 15 V, so the rail must be regulated independently of what PD negotiated, which puts a conversion stage back regardless. Propagated at §5.4, §5.1.5, §7.1, §9.3, §10.1. **Residual, tracked as OI-HUB-C19, not here:** sizing and siting the 15–20 V → 24 V boost (provisionally the Hub PCB) and verifying HUB-REQ-C04 | — (closed) | — |
+| ~~OI-SHELL2-01~~ | **✅ CLOSED 2026-08-11 — N1 bus rail is 24 V.** Rev 1 assumed 12 V as an explicit estimate against this item. `OI-HUB-C17b` **ADOPTED** `NP-HW-HEXTILE-001` **D-6**, derived twice (contact current 1.04 A/tile; series-string length keeping linear overhead ≤7 %) plus a third argument from `NP-HW-HUB-001` §7.5.5 that Rev 1's own 2-contact `VLED+` budget had **zero derating at 12 V and ~2× at 24 V** — i.e. Rev 1's contact count and its rail were mutually inconsistent. **20 V PD-native was considered and rejected**: Autonomous runs from any PD source and Standard T1 from 15 V, so the rail must be regulated independently of what PD negotiated, which puts a conversion stage back regardless. Propagated at §5.4, §5.1.5, §7.1, §9.3, §10.1. **Residual, tracked as OI-HUB-C19, not here:** sizing and siting the 15–20 V → 24 V boost (provisionally the Hub PCB) and verifying HUB-REQ-C04 | — (closed) | — |
 | OI-SHELL2-02 | **Boss contact-group segregation and independent returns** (§4.3). Cheap now, expensive after MECH-1 tools the posterior boss. **Rev 2 changed the input, not the requirement: the boss now carries 20 tail groups rather than 16** (§7.1), and if §7.1a's broadcast enable is adopted the {N2/N5} group loses its per-cluster star leg and becomes a trunk — **which changes the segregation layout, not just its size**. Still time-boxed, and now additionally **gated on OI-HUB-C07** for the group structure | EE + ME Lead | **MECH-1 — time-boxed;** input from OI-HUB-C07 |
-| OI-SHELL2-03 | Close the contact-count ↔ clamp-input-force coupling (§5.1) jointly with MECH-2 and the §5.4a HFE formative. **Rev 2 re-based it, and the count half is now CLOSED.** (a) **The socket contact count is 19 and is decided** (§5.1.4): `SEAT#` adopted from D-5, `SYNC`/`DGND` retained, 2 reserved dropped, N3 retained, and **`VLED+`/`PGND` = 3+3 by principal decision 2026-08-11** under §5.1.5's rule — *loss of any one contact must still leave ≥2× derating*. Rev 1's 18, D-5's 16 and **`NP-HW-HUB-001` §7.5.2's 14–15 (void — they assumed D-4 deletes N3, and §3.3a keeps N3)** are all superseded. (b) **What remains is the force question only**, and it is a human-factors one: is **34.2–57.0 N** on a 6-tile plate one-handed-achievable through the §5.4a over-centre actuator at Parkinson's H&Y II–III? Note the count increase is **more than paid for by the partition correction** — 19 contacts on a 6-tile plate is *below* Rev 1's 18 on a 7-tile plate (§5.1.6). (c) OI-SHELL2-03's original target ("18 → 12 cuts plate load by a third") was written against a 7-tile plate and must be restated. (d) **REQ-SKT-01 is now binding, not conditional** — a 19-contact single row spans 38 mm and is not viable at 2.00 mm pitch on a 40 mm hex; two staggered rows, verified by **SH2-DRC-05a**. **SH2-DRC-10a is re-pointed** from selecting 2/3/4 to verifying that 3 delivers the asserted margin | ME + HFE + EE | MECH-2; RISK-22 accessibility; **SH2-DRC-05a**, **SH2-DRC-10a** |
+| OI-SHELL2-03 | **P-6 (the principal, 2026-09-23; written in by `OI-MMSOCK-12`) moved the count to 20, so (a) now reads 20 and (b) asks about 36.0–60.0 N on a 6-tile plate. (b) stays OPEN for ME and HFE.** `ELEC_REC`, the T1-B's recording-only electrode, shares contact 14's shield (§5.1.4). (d)'s two-row array stands at 20, with the split and the 20th pad's position open (SH2-DRC-05a). Close the contact-count ↔ clamp-input-force coupling (§5.1) jointly with MECH-2 and the §5.4a HFE formative. **Rev 2 re-based it, and the count half is now CLOSED.** (a) **The socket contact count is 19 and is decided** (§5.1.4): `SEAT#` adopted from D-5, `SYNC`/`DGND` retained, 2 reserved dropped, N3 retained, and **`VLED+`/`PGND` = 3+3 by principal decision 2026-08-11** under §5.1.5's rule — *loss of any one contact must still leave ≥2× derating*. Rev 1's 18, D-5's 16 and **`NP-HW-HUB-001` §7.5.2's 14–15 (void — they assumed D-4 deletes N3, and §3.3a keeps N3)** are all superseded. (b) **What remains is the force question only**, and it is a human-factors one: is **34.2–57.0 N** on a 6-tile plate one-handed-achievable through the §5.4a over-centre actuator at Parkinson's H&Y II–III? Note the count increase is **more than paid for by the partition correction** — 19 contacts on a 6-tile plate is *below* Rev 1's 18 on a 7-tile plate (§5.1.6). (c) OI-SHELL2-03's original target ("18 → 12 cuts plate load by a third") was written against a 7-tile plate and must be restated. (d) **REQ-SKT-01 is now binding, not conditional** — a 19-contact single row spans 38 mm and is not viable at 2.00 mm pitch on a 40 mm hex; two staggered rows, verified by **SH2-DRC-05a**. **SH2-DRC-10a is re-pointed** from selecting 2/3/4 to verifying that 3 delivers the asserted margin | ME + HFE + EE | MECH-2; RISK-22 accessibility; **SH2-DRC-05a**, **SH2-DRC-10a** |
 | OI-SHELL2-04 | Add a rigid-flex-into-molded-carrier supplier category to NP-PROC-SUP-001. **Rev 2 widened the scope:** the board is no longer passive, so the category must cover MCU placement, firmware load, board-level functional test and IEC 62304 Class B software traceability on an assembly laminated into a molded part (§10.2) | Procurement + Quality | L1 sourcing; SW item registration |
 | OI-SHELL2-05 | Confirm §10.1 BOM estimates against quotations. **Also reconcile the per-tile power allocation**: this document's ≤3 W sustained share vs `NP-HW-HEXTILE-001` §9.2's 6.25 W duty-cycled average (25.0 W instantaneous). They answer different questions and are nowhere reconciled; N1 conductor sizing depends on which binds (§5.4) | EE Lead | Costed BOM; N1 conductor sizing |
 | OI-SHELL2-06 | Bus dwell-time budget: worst-case addressed-read sweep of all sockets vs closed-loop adaptation cadence | FW | Session timing |
 | OI-SHELL2-07 | Set the fluxgate self-field budget the N1 bus must stay within (SH2-DRC-17 pass criterion) | EE Lead | EMF-1/EMF-2 sign-off |
 | OI-SHELL2-08 | Reflect cluster-level repair in the service-network tiering | Service | `docs/reference/service-network.md` |
-| OI-SHELL2-09 | **Controlled-document updates this architecture implies but does not make:** NP-HEX-ZM-001 §5.3.1/§5.4a (bus on L1 vs reasons 3–4), NP-HELMET-GEOM-001 §2 (L1 module depth assumes a "20-pin FPC"; tiles now have no tail) and §3.2, and a new FMEA entry for the §4.3 shared-return failure alongside FMEA-G07-01. **Rev 2 added three:** (i) ~~**`NP-HW-HEXTILE-001` §7.1–7.2 (D-5)**~~ — **✅ DONE 2026-08-11, HEXTILE Rev 3.** The 16-position count and pin table are superseded by §5.1.4's 19; the 2.00 mm pitch, spring-on-socket choice, ≥0.8 µm hard-gold plating, ≤50 mΩ / ≥500-cycle specs and §7.3 mating sequence carried over unchanged, and REQ-SKT-01's two-row array is reflected there. HEXTILE Rev 3 also raises **OI-HEXTILE-15** (its §5.3/§6 still read as though D-4 holds — module BOM, not tooling-blocking) and **OI-HEXTILE-16** (`GUARD` vs `ELEC_SHLD`, one conductor two names — pick one before Hub PCB Rev C release). (ii) ~~`NP-HW-HUB-001` §7.4 (12/16 → 18/20 connectors)~~ — **✅ DONE 2026-08-16, HUB-001 Rev 5**, which closes **OI-HEXTILE-14**: §7.4 now reads 18 populated / 20 provisioned, 216/240 pins and 4 × PCA9548A on LPI2C1–4, and the re-size reached four places this item had not named — §6.3 (18 DG2788A, not 10), §5.2 (the `ceil(n/8)` mux rate **and** a 16-controller tier-1 ceiling that 18 actually breaks), §8.2/§8.5 (18 boards; 216 parting-plane conductors, so the headline is ~4.1× not 8.8×) and HUB-DRC-C02. **Still open there:** §3.2 (LED-drive rationale, per OI-HUB-C15), §7.5.2 (14–15 figures void), §7.5.3 (passive-carrier model), and the §5.2 tier-1 *topology* rewrite — **the signal-naming portion is COMPLETE (2026-08-11): `ELEC`/`ELEC_SHLD` in §7.5.2, `ALERT#` and `SEAT#` in §125, and `ELEC_SIG` → `ELEC` in §113/§124 all aligned per §5.1.7. OI-HEXTILE-16 and OI-HEXTILE-17 both closed; no naming residual remains in this document set**. (iii) `NP-HEX-ZM-001` §5.4a MECH-2 (prices the flower at 12 boards / $76.08; actual 18 / $114.12) | Quality | DHF consistency; **(i) blocks socket tooling** |
+| OI-SHELL2-09 | **Controlled-document updates this architecture implies but does not make:** NP-HEX-ZM-001 §5.3.1/§5.4a (bus on L1 vs reasons 3–4), NP-HELMET-GEOM-001 §2 (L1 module depth assumes a "20-pin FPC"; tiles now have no tail) and §3.2, and a new [FMEA](GLOSSARY.md#fmea) entry for the §4.3 shared-return failure alongside FMEA-G07-01. **Rev 2 added three:** (i) ~~**`NP-HW-HEXTILE-001` §7.1–7.2 (D-5)**~~ — **✅ DONE 2026-08-11, HEXTILE Rev 3.** The 16-position count and pin table are superseded by §5.1.4's 19; the 2.00 mm pitch, spring-on-socket choice, ≥0.8 µm hard-gold plating, ≤50 mΩ / ≥500-cycle specs and §7.3 mating sequence carried over unchanged, and REQ-SKT-01's two-row array is reflected there. HEXTILE Rev 3 also raises **OI-HEXTILE-15** (its §5.3/§6 still read as though D-4 holds — module BOM, not tooling-blocking) and **OI-HEXTILE-16** (`GUARD` vs `ELEC_SHLD`, one conductor two names — pick one before Hub PCB Rev C release). (ii) ~~`NP-HW-HUB-001` §7.4 (12/16 → 18/20 connectors)~~ — **✅ DONE 2026-08-16, HUB-001 Rev 5**, which closes **OI-HEXTILE-14**: §7.4 now reads 18 populated / 20 provisioned, 216/240 pins and 4 × PCA9548A on LPI2C1–4, and the re-size reached four places this item had not named — §6.3 (18 DG2788A, not 10), §5.2 (the `ceil(n/8)` mux rate **and** a 16-controller tier-1 ceiling that 18 actually breaks), §8.2/§8.5 (18 boards; 216 parting-plane conductors, so the headline is ~4.1× not 8.8×) and HUB-DRC-C02. **Still open there:** §3.2 (LED-drive rationale, per OI-HUB-C15), §7.5.2 (14–15 figures void), §7.5.3 (passive-carrier model), and the §5.2 tier-1 *topology* rewrite — **the signal-naming portion is COMPLETE (2026-08-11): `ELEC`/`ELEC_SHLD` in §7.5.2, `ALERT#` and `SEAT#` in §125, and `ELEC_SIG` → `ELEC` in §113/§124 all aligned per §5.1.7. OI-HEXTILE-16 and OI-HEXTILE-17 both closed; no naming residual remains in this document set**. (iii) `NP-HEX-ZM-001` §5.4a MECH-2 (prices the flower at 12 boards / $76.08; actual 18 / $114.12) | Quality | DHF consistency; **(i) blocks socket tooling** |
 | OI-SHELL2-10 | Decide whether the ADS1299 bank sits at the PAN (assumed) or the Hub PCB; moves an SPI interface across the boss. `NP-HW-HUB-001` §7.4 response 3 **accepts the PAN** as the better placement; the item stays open only for the Hub PCB Rev C schematic to confirm | EE Lead | Hub PCB Rev C |
 | **OI-SHELL2-11** | **NEW — inter-bowl thermal load from 18 active cluster controllers (§10.3).** Rev 1's passive carrier dissipated essentially nothing and raised no thermal question. Eighteen boards each carrying an STM32G071, a zero-drift TIA op-amp, three mux banks and an I2C switch dissipate **continuously** (emitters are duty-cycled; this is not) into the inter-bowl gap, which `NP-THERM-CFD-C2-001` §7 characterises as **stagnant air at 0.231 m²K/W — ~59 % of the entire outward resistance path** (total outward ≈ 0.393 vs inward ≈ 0.108 m²K/W). That analysis already concluded the outward path is **~4× more resistive than the inward path to the perfused scalp**, which is why Path A was NO-GO and Path B1 committed. Heat added on the gap-facing side of L1 therefore sits *behind* the dominant outward resistance, and §4.1's claim that gap-facing components are "out of the scalp thermal path" is **not established**. **Two inputs do not exist yet:** a budgeted per-controller dissipation figure, and a CFD case placing the source on the **gap-facing side of L1** rather than at the LED junction plane. **This is the thermal load that moved sides when OI-HUB-C17c resolved against D-4** (§3.3a) — D-4 would have put this silicon on the tile instead, which is the question C17c's *other*, still-open half asks. The two must be assessed as one budget, not separately | Thermal + EE Lead | **THERM-1a CFD** (`NP-THERM-CFD-001` case matrix); interacts with **OI-HUB-C17c**, SR-FAN-01…06, OI-FAN-01a |
 | **OI-SHELL2-12** | **NEW — `SH2-DRC-08` specifies no working DEFLECTION range, and that is the quantity a height error actually spends.** The DRC gives contact force (0.3–0.5 N), wipe (≥0.3 mm) and cycles (≥1,000). `CURV-1` and §5.1.6a both had to compare a sagitta against the **wipe** figure — 0.471 mm vs 0.30 mm — because wipe is the only published *length* at this contact. **Wipe is a proxy and is being used past its warrant:** it is a sliding distance during mating, not the usable compression window, and the two are related only through beam geometry that is also unspecified (§5.1.6a notes beam ORIENTATION is likewise nowhere stated). Until the window is a number, no array-topology decision here can be closed on evidence — `ALT-SKT-A`'s trigger is written against it. **Report it from the `SH2-DRC-08` bench, on a curved pair; do not back-derive it from the wipe spec.** | ME/EE | `SH2-DRC-08`; gates `ALT-SKT-A` |
 | **OI-SHELL2-13** | **NEW — `SEAT#` is a SINGLE-POINT detector and `SH2-DRC-10b` asks it a whole-interface question.** §5.1.3(a) places `SEAT#` at a mechanical extreme so it mates last, and `SH2-DRC-10b` requires *"no plausible-but-wrong dose reading at any insertion depth"*. One point sees lift **at itself**: a tilt about an axis through `SEAT#` lifts the core while `SEAT#` reads home, and the §5.4a plunger permits tilt in any direction. **This is a hole in the CURRENT arrangement, not one created by any §5.1.6a alternative** — `ALT-SKT-B` moves the point without closing it. Closing it properly costs contacts (three extremes 120° apart, or a two-pad sense loop across a diameter), and contact count is the one budget §5.1.5 and RISK-22 have already closed. **So either `SH2-DRC-10b`'s criterion is narrowed to the tilt directions one point can see, or the count is reopened with §5.1.5's rule.** Do not let the bench close it by testing only the favourable direction. | ME/EE/FW | `SH2-DRC-10b`; couples to `OI-SHELL2-03` |
 | **OI-SHELL2-14** | **NEW — are arc / non-rectangular spring-pin fields available in this class at all?** §5.1.6a's `ALT-SKT-C` is the only topology that drives height variation to **exactly zero**, and its viability turns on a supplier question nobody has asked: spring-pin blocks at this size are supplied as **rectangular grids**, and `NP-HW-HEXTILE-001` §7.1 deliberately puts the springs in the socket to keep the module a passive gold pad. A 19-pin arc is a custom pin field on the wearing half. **Ask this before costing anything else in §5.1.6a** — a "no" closes `ALT-SKT-C` outright and a "yes" makes it the leading candidate, and either answer is cheap to get. Fold into `OI-SHELL2-05`'s quotation round. | EE/Supply | `ALT-SKT-C`; `OI-SHELL2-05` |
+| **OI-SHELL2-15** | **NARROWED 2026-12-09 (the principal) — implement REQ-SKT-02 (§6.1).** Raised the same day by `NP-TOOL-SHELL-002` OI-TSHELL2-10. **Decided (§6.2):** (a) the gate is an 8-input NOR (74HC4078 class) into a 3-input AND with `PBM_CRANIAL_PERMIT` and `SAFE_EN[n]`, with a pull-up on each `SEAT#` (REQ-SKT-03); (b) the cluster MCU tests the gate at every power-up through one diode-coupled test output and one read-back, the hub withholds `SAFE_EN[n]` from a cluster that fails, and the app is told per cluster, per-socket reading deferred (REQ-SKT-05); (c) the filter cuts with no added delay and restores only after a hold-off (REQ-SKT-04); (d) the blanking plug's element is an overmoulded PCB insert with hard-gold pads and 1 kΩ, `SEAT#` keeping the tile's last-to-mate stagger (`NP-ART-001` A26). **Still open:** (1) the pull-up value above REQ-SKT-03's bound, the test drive against REQ-SKT-05's, and the parts; (2) the hold-off time (into `docs/status/unjustified-choices.md` unless derived); (3) placement on the 0.80 mm board against the clamp boss (BOARD-1) and the two MCU pins in a pin budget no document holds; (4) the cluster MCU and hub firmware for REQ-SKT-05, not built; (5) a specification for the plug and its insert (none exists, `NP-ART-001` A26); (6) cost (`OI-SHELL2-05`). Original text: implement REQ-SKT-02: the gate's logic part and placement, `SEAT#` routing to the cluster MCU, debounce (`OI-HEXTILE-08`, RISK-18), and the plug's conductive element | EE Lead + ME + FW | SH2-DRC-29 to SH2-DRC-31; cluster controller schematic; blanking plug design |
 
 ---
 
@@ -1775,7 +1956,7 @@ pass/fail with supporting evidence.
 - **Firmware addressing and protocol wire format:**
   `firmware/hub_control/include/np_module_map.h`, `src/np_protocol.c`
 - **CLAUDE.md:** §3 (modality stack), §4.1 (processor stack), §4.2 (safety architecture),
-  §4.3 (EMF shielding), §4.5 (power), §5.1 (SHDR classification of module UID)
+  §4.3 ([EMF](GLOSSARY.md#emf) shielding), §4.5 (power), §5.1 ([SHDR](GLOSSARY.md#shdr) classification of module UID)
 
 ---
 
@@ -1787,3 +1968,11 @@ pass/fail with supporting evidence.
 | **3** | **2026-08-16** | NeurOne Mechanical + Hardware Engineering | **Editorial only — no design decision, count or figure changed.** Rev 2 had already adopted `NP-HW-HEXTILE-001` §8.2.2 in full (18 clusters, 20 provisioned connector positions, D-7's 32-segment tree), so this document was not the open half of **OI-HEXTILE-14**; `NP-HW-HUB-001` was, and closes it at its **Rev 5** (2026-08-16). **OI-SHELL2-09(ii) updated** to record that the §7.4 connector half is done, and to name the four further places the re-size reached that the item had not listed (HUB-001 §6.3, §5.2, §8.2/§8.5, HUB-DRC-C02) alongside what remains open there. **Two revision-label defects from `NP-CONV-001` Rev 3's letter → integer sweep are fixed:** (1) the **Hub PCB keeps its letter** per `NP-CONV-001` §4.2, but §7's subsections had been converted to *"What Rev 3 must provide"* while §7's own title read *"Hub PCB Rev C interface contract"* — and because this file separately cites `NP-HW-HUB-001` **Rev 3** as a document, "Rev 3" had two referents; §7.1/§7.2/§7.3 and the §2 topology diagram now say **Hub PCB Rev C** explicitly; (2) this document's **own** revision was still written `Rev B` in nine places after its header moved to integers (§5.3 conductor table, §5.4 rail table, §9.2 self-field row, §7.1 contract column, OI-SHELL2-03/04/09/13 and the head banner) — all now **Rev 2** — and peer citations carrying letters are given integer revisions (`NP-HW-HUB-001 Rev C` → **Rev 5**, `NP-HW-HEXTILE-001 Rev B` → **Rev 2**). **OI-HUB-C07 / `OI-HEXTILE-13` remains undecided** and §7.1a is still recorded as conditional, not adopted. Status remains DRAFT pending REG-1/ACT-1. |
 | **2** | **2026-08-11** | NeurOne Mechanical + Hardware Engineering | **Five Rev 1 positions replaced, each stated with what it was and why it changed (banner at head of file).** (1) **Cluster carrier → cluster controller** — adds an STM32G071 UFQFPN32, PCA9548A, 16:1 PD current mux, one shared switched-gain TIA (DG2788A), 8:1 NTC mux + ADC, 24 V power gate (principal direction 2026-08-11; NP-HW-HUB-001 Rev 3 §3.1/§8.3 prevails). **HUB-001 §3.2's LED-drive justification is explicitly NOT carried forward** — HEXTILE D-3 fitted an on-module driver to every tile type and made it irreversible, and OI-HUB-C15 already directs its removal; the surviving justification is scanning/sequencing the retained TIA + PD mux + NTC mux + ADC (§3.2a). Records that this **effectively resolves OI-HUB-C17c against D-4** — the conservative side of C17c's ADC-drift worry (FAI-SM-06), with C17c's on-tile-dissipation half untouched and still open (§3.3a). (2) **N1 rail 12 V → 24 V** per OI-HUB-C17b / D-6; vault bus current ~2.9 A → **~1.46 A**, I²R quartered, N1 conductor sizing and gate part class re-rated, `VLED+` derating 1.0× → ~2×, §9.3 self-field figures halved; **OI-SHELL2-01 CLOSED**; boost siting noted as OI-HUB-C19 (Hub PCB, provisional). Finds the worst-case **cluster feed is the whole vault budget**, not 1/18 of it. (3) **12 clusters → 18** under CLUSTER-1 + SYM-1 + CONTIG-1, provably minimal; Rev 1's `8 branches × ≤2 = 16` I2C tree **cannot reach 18** and is replaced by D-7's 32-segment tree; connector positions **16 → 20**, tails 12 → 18, interface pins 144 → 216 (OI-HEXTILE-14, §8.2.2 option 1 + 3). §7.1a records option 4 — broadcast cranial enable → 11-conductor tail and a multi-drop trunk — as **conditional on OI-HUB-C07, not decided**. (4) **Bezel 1.0 mm** where it binds (principal direction; NP-THERM-BEZEL-001 §4.5 is the only calculated value). (5) **Socket contact budget reconciled against NP-HW-HEXTILE-001 §7.1–7.2 (D-5) and CLOSED at 19**: `SEAT#` adopted from D-5 (a partially-seated tile answering I2C while `PD1_K` sits at elevated resistance produces a silent dose under-read), `SYNC` retained (REQ-EMI-03 needs a deterministic phase reference; OI-HUB-C05 is its consumer), `DGND` retained (REQ-EMI-07 requires `PGND` to be LED return *only* for §9.3's broadside pair to cancel), 2 reserved dropped, N3 retained → 17; then **`VLED+`/`PGND` = 3+3 by principal decision 2026-08-11** under the stated rule *loss of any one contact must still leave ≥2× derating* (2 leaves the survivor at exactly the rating, into the fretting→resistance→heating runaway SH2-DRC-09 bounds; 4 spends eight contacts against RISK-22) → **19**. Rev 1's 18, D-5's 16 and **HUB-001 §7.5.2's 14–15 (voided — conditional on D-4 deleting N3)** all superseded. New **REQ-SKT-01**: the array is **two staggered rows** (a 19-contact single row spans 38 mm and is not viable at 2.00 mm pitch on a 40 mm hex) — binding, not advisory. Despite two more contacts the 6-tile plate load (34.2–57.0 N) lands *below* Rev 1's 7-tile figure, because the 18-cluster partition caps a plate at 6. **`NP-HW-HEXTILE-001` §7.1–7.2 must be co-revised (OI-SHELL2-09(i) — blocks socket tooling).** New **OI-SHELL2-11** — inter-bowl thermal load from 18 active boards into NP-THERM-CFD-C2-001 §7's stagnant air (0.231 m²K/W, ~59 % of the outward path). BOM restated $125–216 → **$175–225**. DRC grows 28 → 33 items (adds SH2-DRC-02a/02b/05a/10a/10b); 11 open items (1 closed, 5 re-scoped, 1 new). Status remains DRAFT pending REG-1/ACT-1. |
 | 1 | 2026-07-29 | NeurOne Mechanical + Hardware Engineering | Initial release. Replaces the retired 5-slot FPC routing architecture of NP-DRV-SHELL-001 Rev 2 with a cluster-carrier interconnect for the ~80-socket hex lattice. Five-network split (N1–N5); cluster as electrical aggregation boundary; two-level I2C tree reaching exactly `NP_HEXMAP_MAX_SOCKETS = 128`; TIA/AFE relocated from Hub PCB to cluster carriers; per-cluster hardware safety enable; Hub PCB Rev C interface contract (12 connectors × 12 pins, 16 positions provisioned); zero dynamic-flex paths; ≥15 mm EEG separation shown unachievable and replaced by four mechanisms retaining the <5 µVpp threshold; 28-item design review checklist; 10 open items. Status DRAFT pending REG-1/ACT-1. |
+| 6 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 7 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 8 | 2026-12-09 | NeurOne Systems Engineering | **New §6.1 REQ-SKT-02 (the principal, NP-TOOL-SHELL-002 OI-TSHELL2-10): each cluster's 24 V load switch, and the tES record/stim selector, conduct only when every socket position reads SEAT# asserted, formed in hardware in series with PBM_CRANIAL_PERMIT and SAFE_EN[n]; unpopulated positions tied asserted; the blanking plug asserts SEAT# through 1 kΩ like a tile. §11: SH2-DRC-29 verifies it. §12: OI-SHELL2-15 raised to build it (gate part and placement, SEAT# routing to the cluster MCU, debounce, the plug's conductive element).** |
+| 9 | 2026-12-09 | NeurOne Systems Engineering | **New §6.2 (the principal, OI-SHELL2-15): REQ-SKT-03 the gate (SEAT# pull-ups to a derived bound, 8-input NOR, 3-input AND with PBM_CRANIAL_PERMIT and SAFE_EN[n]); REQ-SKT-04 the asymmetric filter (no added delay on the open edge, hold-off on restore); REQ-SKT-05 the power-up self-test (diode-coupled test drive that can only remove power, read-back, hub withholds SAFE_EN[n] on failure, per-cluster report); the plug's overmoulded PCB insert. §3.2: two rows added. §11: SH2-DRC-30, SH2-DRC-31. §12: OI-SHELL2-15 narrowed.** |
+| 10 | 2026-12-11 | NeurOne Systems Engineering | **§11 SH2-DRC-02b: the pass condition requires a global power governor denominated in watts against the negotiated PD contract, never in a tile count, as `NP-HW-HEXTILE-001` `OI-HEXTILE-09` scoped it at its Rev 7; it read "global governor present", with no unit.** |
+| 11 | 2026-12-11 | NeurOne Systems Engineering | **§5.1.4: 20 contacts (P-6, OI-MMSOCK-12), contact 16 ELEC_REC under the shared ELEC_SHLD. §3.5: the electrode mux takes two inputs per socket, up to 16, and ELEC_REC has no tES path. §3.2, §5.1.5, §5.1.6 (36.0–60.0 N per 6-tile plate), REQ-SKT-01, ALT-SKT-D, SH2-DRC-05a and OI-SHELL2-03 follow; §10.1 marked as priced at 19 and not re-priced. Pad position and clamp force open.** |
+| 12 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 13 | 2026-12-09 | NeurOne Systems Engineering | **§3.2: socket contacts in three free heights. §5.1.6a: NP-HW-HEXTILE-001 §7.3 orders mating by pin height, not pad length. §6.2: the blanking plug inherits the last-to-mate order from the socket's pin heights. §11: SH2-DRC-05a also checks each pin's free height against §7.3's bound (NP-HW-HEXTILE-001 OI-HEXTILE-28).** |

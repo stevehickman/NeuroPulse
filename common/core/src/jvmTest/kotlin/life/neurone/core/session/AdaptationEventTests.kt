@@ -6,7 +6,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Port of the iOS AdaptTrigger/AdaptationEvent assertions. */
+/** Port of the AdaptTrigger/AdaptationEvent assertions of the retired SwiftUI app. */
 class AdaptationEventTests {
 
     // @verifies REQ-FWHUB-15

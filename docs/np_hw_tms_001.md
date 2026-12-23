@@ -1,24 +1,37 @@
 # TMS Focal Figure-8 Coil Applicator (T2) — Hardware Specification
 
 **Project:** NeurOne
+
 **Document:** NP-HW-TMS-001
-**Revision:** 1
-**Date:** 2026-09-20
+
+**Revision:** 3
+
+**Date:** 2026-12-15
+
 **Status:** DRAFT — **requirements-grade, and gated. Two BLOCKING items (`OI-PWRTH-01`, `OI-PWR-02`) sit upstream of every mechanical value this document would otherwise set; §5 says why writing them now would be writing them twice.**
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (new document)
-**References:** CLAUDE.md §3 T2 additions (focal figure-8 TMS), §4.2 (TMS interlock row), §4.3 (non-conductive CFRP window at the coil site; active Helmholtz cancellation), §4.4 (fit system), §4.5 (power); NP-PWR-THERM-001 Rev 1 §7 (field vs threshold), **§8 (`SPEC-TMS-01…05`)**, §8.3 (topology), §8.4 (the thermal wall), §8.5 (cancellation duty), §11, §13, §15 (`RISK-PWRTH-01`, `RISK-PWRTH-03`), §16 (`OI-PWRTH-01…09`); NP-PWR-BUDGET-001 §4.1, §4.2 (`OI-PWR-02`, `OI-PWR-03`); NP-THERM-SINK-001 (`SPEC-SINK-01`, `SPEC-SINK-04`, `OI-SINK-01`); NP-ART-001 Rev 3 §2.4 A15, §3.2, OI-ART-04; NP-FAI-001 Rev 3 §2 (F1–F4); NP-RISK-002 Rev 3; NP-CONV-001 Rev 6 §4, §5, §6; `docs/neuromod_neuro_protocols.md` (rTMS and iTBS protocol shapes); `firmware/hub_control/include/np_hub_config.h` (`NP_SAFETY_EN_TMS`)
+
+**References:** [CLAUDE.md](../CLAUDE.md) §3 T2 additions (focal figure-8 TMS), §4.2 (TMS interlock row), §4.3 (non-conductive CFRP window at the coil site; active Helmholtz cancellation), §4.4 (fit system), §4.5 (power); [NP-PWR-THERM-001](np_pwr_therm_001.md) Rev 1 §7 (field vs threshold), **§8 (`SPEC-TMS-01…05`)**, §8.3 (topology), §8.4 (the thermal wall), §8.5 (cancellation duty), §11, §13, §15 (`RISK-PWRTH-01`, `RISK-PWRTH-03`), §16 (`OI-PWRTH-01…09`); [NP-PWR-BUDGET-001](np_pwr_budget_001.md) §4.1, §4.2 (`OI-PWR-02`, `OI-PWR-03`); [NP-THERM-SINK-001](np_therm_sink_001.md) (`SPEC-SINK-01`, `SPEC-SINK-04`, `OI-SINK-01`); [NP-ART-001](np_art_001.md) Rev 3 §2.4 A15, §3.2, OI-ART-04; [NP-FAI-001](np_fai_001.md) Rev 3 §2 (F1–F4); [NP-RISK-002](np_risk_002.md) Rev 3; [NP-CONV-001](np_conv_001.md) Rev 6 §4, §5, §6; [`docs/neuromod_neuro_protocols.md`](neuromod_neuro_protocols.md) (rTMS and iTBS protocol shapes); [`firmware/hub_control/include/np_hub_config.h`](../firmware/hub_control/include/np_hub_config.h) (`NP_SAFETY_EN_TMS`)
+
 **Related Issues:** GitHub Issue #332 (OI-ART-04 — A15 has no owning document); GitHub Issue #336 (the power/thermal group that produced `SPEC-TMS`); GitHub Issue #73 (T2 prototype)
+
 **Gate:** **`OI-PWR-02` (BLOCKING) and `OI-PWRTH-01` (BLOCKING).** This document is A15's entry in the artifact register and a requirements frame; it is **not** a release, and §5.1 states the sequencing.
+
 **IEC 62304 Class:** N/A (hardware specification). The coil sits behind the Class C enable `NP_SAFETY_EN_TMS` and inside the Class C cancellation-gating interlock (`CLAUDE.md` §4.2).
+
 **Supersedes:** None — first issue. It ends the state `NP-ART-001` §2.4 records as *"concept only"*, and gives `SPEC-TMS-01…05` an owning artifact document rather than leaving an electrical specification lodged in a power-and-thermal study.
+
 **Parent Document:** None
 
 ---
 
 > **Why this document exists.** A15's governing specification in `NP-ART-001` §2.4 was *"CLAUDE.md
-> §3 T2 additions"* plus, since 2026-09-15, `SPEC-TMS-01…05` in **`NP-PWR-THERM-001` §8** — a
+> §3 [T2](GLOSSARY.md#t2) additions"* plus, since 2026-09-15, `SPEC-TMS-01…05` in **`NP-PWR-THERM-001` §8** — a
 > coil's electrical specification living inside a power-and-thermal study, *"but **not** a
 > mechanical envelope, a thermal path or a released owning document."* `OI-ART-04` asked for the
 > owning document, and asked for it to be written **against** `OI-PWRTH-01` and `OI-PWRTH-09`.
@@ -52,7 +65,7 @@
 
 **Out of scope:** the field-versus-threshold question itself (`OI-PWR-02`, `NP-PWR-BUDGET-001`
 §4.2 and `NP-PWR-THERM-001` §7 own it); the coil's thermal solution (`OI-PWRTH-01`); the hub's
-supply architecture (`NP-PWR-THERM-001` §11, PWRTH-D-7); and TMS protocol content
+supply architecture (`NP-PWR-THERM-001` §11, PWRTH-D-7); and [TMS](GLOSSARY.md#tms) protocol content
 (`docs/neuromod_neuro_protocols.md`).
 
 ---
@@ -61,18 +74,18 @@ supply architecture (`NP-PWR-THERM-001` §11, PWRTH-D-7); and TMS protocol conte
 
 **A15 is a head-applied pulsed-magnetic applicator, and how much of the system it contains is
 undecided** — `OI-PWRTH-07` asks whether the applicator is passive or active, i.e. whether the
-28 µF / 1,600 V bank and its driver sit in the applicator or off it. That single open item changes
+28 µF / 1,600 V bank and its driver sit in the applicator or off it. That single [open item](GLOSSARY.md#open-item) changes
 A15's mass, its thermal problem, its cable and its hazard set, so the table below marks location
 rather than assuming it.
 
 | Sub-part | What `SPEC-TMS` or the record gives | Location | Status |
 |---|---|---|---|
 | **A15.1 — coil winding** | Figure-8, **2 wings in series**, wing mean radius **25 mm**, **10 turns/wing**, 6 × 1.5 mm (9 mm²) copper strip; L = 18.2 µH, R_ac = 11.7 mΩ, Q = 69 | In the applicator | **`SPEC-TMS-01`**, design-study grade, geometry chosen by the study (`OI-PWRTH-09`) |
-| **A15.2 — coil housing, potting and applicator body** | Nothing. The **200 g / ≈100 J/K** figure in §8.4's adiabatic budget is an *assumption of that calculation*, explicitly first-order | In the applicator | **Unspecified** |
+| **A15.2 — coil housing, [potting](GLOSSARY.md#potting) and applicator body** | Nothing. The **200 g / ≈100 J/K** figure in §8.4's adiabatic budget is an *assumption of that calculation*, explicitly first-order | In the applicator | **Unspecified** |
 | **A15.3 — thermal path** | **None exists.** 33 W of winding dissipation, a 42 °C applied-part limit, and a non-conductive window beneath that forecloses a metallic spreader | In the applicator | **`OI-PWRTH-01`, BLOCKING** |
 | **A15.4 — energy store** | **28 µF at 1,600 V**, biphasic with bank recovery | **Undecided** — `OI-PWRTH-07` | **`SPEC-TMS-02`** |
 | **A15.5 — pulse driver and charger** | 169 W average recharge at 10 Hz biphasic-recovered; 176 W with device overhead | **Undecided** — `OI-PWRTH-07`; `NP-PWR-THERM-001` §11 sites the inlet *"on the TMS driver where the bank and the 33 W already are"* | **`SPEC-TMS-04`** |
-| **A15.6 — positioning and retention** | Nothing. The coil must be held at a scalp site over the `CLAUDE.md` §4.3 **non-conductive CFRP window** | On/against the headset | **Unspecified** |
+| **A15.6 — positioning and retention** | Nothing. The coil must be held at a scalp site over the `CLAUDE.md` §4.3 **non-conductive [CFRP](GLOSSARY.md#cfrp) window** | On/against the headset | **Unspecified** |
 | **A15.7 — cable / interconnect** | Nothing. Carries either kilovolt pulse energy or low-voltage supply, depending on `OI-PWRTH-07` | — | **Unspecified** |
 
 > **`REQ-TMS-01`** — A15's mass, thermal problem and cable class are **determined by
@@ -91,10 +104,10 @@ requirement that gets approximated.
 |---|---|---|
 | **REQ-TMS-02** | Coil: figure-8, 2 wings in series, wing mean radius 25 mm, 10 turns/wing, 9 mm² copper strip; **L = 18.2 µH**, Q = 69, 0.251 mT per ampere of coil current (10 turns) at the wing centre *(corrected 2026-09-25, GitHub #394: this read "0.251 mT per amp-turn". μ₀/2a at a = 25 mm is 0.0251 mT per amp-turn, so 0.251 mT is per **ampere** of coil current over 10 turns — the reading `I_peak` = 1,989 A for 0.5 T depends on. No figure changes)* | `SPEC-TMS-01` |
 | **REQ-TMS-03** | Energy store: **28 µF at 1,600 V**, **biphasic with bank recovery** | `SPEC-TMS-02` |
-| **REQ-TMS-04** | Pulse: series-LC ring **T = 142 µs** biphasic (~71 µs monophasic); **I_peak = 1,989 A**; dB/dt = 22.1 kT/s at the design point | `SPEC-TMS-03` |
+| **REQ-TMS-04** | Pulse: series-LC ring **T = 142 µs** biphasic (~71 µs monophasic); **I_peak = 1,989 A**; [dB](GLOSSARY.md#db)/dt = 22.1 kT/s at the design point | `SPEC-TMS-03` |
 | **REQ-TMS-05** | Supply: **169 W** average recharge at 10 Hz / 0.5 T / biphasic-recovered; **176 W** with device overhead; 423 W monophasic | `SPEC-TMS-04` |
 | **REQ-TMS-06** | Design point **0.5 T** — the **top** of `CLAUDE.md` §3's 0.1–0.5 T range. *"0.1–0.5 T is an adjustment range whose bottom is not an operating point"* | `SPEC-TMS-05` |
-| **REQ-TMS-07** | Biphasic-with-recovery is **specified, not preferred**: the monophasic figure is 430 W of device draw and **no USB-C PD class delivers it** (240 W EPR is the top of the standard) | `NP-PWR-THERM-001` §8.3 |
+| **REQ-TMS-07** | Biphasic-with-recovery is **specified, not preferred**: the monophasic figure is 430 W of device draw and **no [USB-C PD](GLOSSARY.md#usb-pd) class delivers it** (240 W [EPR](GLOSSARY.md#epr) is the top of the standard) | `NP-PWR-THERM-001` §8.3 |
 | **REQ-TMS-08** | The coil site sits over a **non-conductive CFRP window** in the shell — which is what forecloses the obvious metallic heat spreader | `CLAUDE.md` §4.3; `NP-PWR-THERM-001` §8.4 |
 
 ### 3.1 The status of these figures, stated rather than assumed
@@ -116,7 +129,7 @@ not one ME specified** (`RISK-PWRTH-03`, `OI-PWRTH-09`).
 
 | Parameter | Value | Source |
 |---|---|---|
-| Safety enable | `NP_SAFETY_EN_TMS` = bit 11 — *"gates TMS coil; EMF cancellation gated off per `NP-FW-HUB-001` §4.2"* | `np_hub_config.h` |
+| Safety enable | `NP_SAFETY_EN_TMS` = bit 11 — *"gates TMS coil; [EMF cancellation](GLOSSARY.md#helmholtz-cancellation) gated off per `NP-FW-HUB-001` §4.2"* | `np_hub_config.h` |
 | Cancellation gate | Helmholtz cancellation off **5 ms before** each pulse, **50 ms hold** after | `CLAUDE.md` §4.2 |
 | Shell provision | Non-conductive CFRP window at the coil site | `CLAUDE.md` §4.3; artifact **A6** |
 | Supply | 176 W sustained during a train, within a single 240 W EPR contract | `SPEC-TMS-04`; `NP-PWR-THERM-001` §11 |
@@ -125,10 +138,10 @@ not one ME specified** (`RISK-PWRTH-03`, `OI-PWRTH-09`).
 
 `NP-PWR-THERM-001` §8.5 derives it from `CLAUDE.md` §4.2 alone: 5 ms + 50 ms is **55 ms per pulse**,
 so at 10 Hz active cancellation is **off for 55 % of the train**, above **18.2 Hz** it is off
-**continuously**, and iTBS's 50 Hz intra-burst rate means it is off for the whole of every burst.
+**continuously**, and [iTBS](GLOSSARY.md#itbs)'s 50 Hz intra-burst rate means it is off for the whole of every burst.
 
 Nothing about that is a safety finding — the interlock gates cancellation off *because* the
-Helmholtz coils must not fight the pulse. It is a **claim** finding, already raised as
+[Helmholtz coils](GLOSSARY.md#helmholtz-coil) must not fight the pulse. It is a **claim** finding, already raised as
 `OI-PWRTH-05` and routed to `docs/reference/competitive-position.md` and
 `docs/reference/regulatory-strategy.md`. It is restated here because **A15 is the artifact whose
 presence causes it**, and an artifact document that omitted it would let the next reader rediscover
@@ -143,7 +156,7 @@ it from scratch.
 | Gate | Question | Why A15's mechanical design waits on it |
 |---|---|---|
 | **`OI-PWR-02`** — BLOCKING | Does this coil deliver a therapeutic field? `NP-PWR-THERM-001` §7: **17 %** of a clinical figure-8's maximum cortical field, **4.1× short** of 120 % RMT, the shortfall being depth falloff of a 25 mm wing. Closing it by field alone needs **2.06 T → 613 J → 2,886 W** | The two answers are **17× apart in supply**. A 176 W applicator and a 2,886 W applicator are not the same part, do not share a thermal solution, a cable, a mass or a retention scheme, and only one of them is a head-worn accessory at all |
-| **`OI-PWRTH-01`** — BLOCKING | Where does 33 W go? Adiabatic headroom to the 42 °C applied-part limit is **1,700 J**, giving **516 admissible pulses**; a standard 3,000-pulse rTMS protocol needs **9,888 J** (**5.8×**) and even iTBS's 600 pulses needs 1,978 J (**1.2×**). No cooling path is specified anywhere, and `CLAUDE.md` §4.3's non-conductive window forecloses a metallic spreader | The resolution — active cooling, a duty-cycle-aware thermal model, or a firmware pulse-count/train-gap governor — **sets the housing**. §8.4 is explicit that *"no plausible refinement of the thermal mass closes that"*, so this is not a tolerance question |
+| **`OI-PWRTH-01`** — BLOCKING | Where does 33 W go? Adiabatic headroom to the 42 °C applied-part limit is **1,700 J**, giving **516 admissible pulses**; a standard 3,000-pulse [rTMS](GLOSSARY.md#rtms) protocol needs **9,888 J** (**5.8×**) and even iTBS's 600 pulses needs 1,978 J (**1.2×**). No cooling path is specified anywhere, and `CLAUDE.md` §4.3's non-conductive window forecloses a metallic spreader | The resolution — active cooling, a duty-cycle-aware thermal model, or a firmware pulse-count/train-gap governor — **sets the housing**. §8.4 is explicit that *"no plausible refinement of the thermal mass closes that"*, so this is not a tolerance question |
 
 > **`REQ-TMS-10`** — **No mechanical envelope, mass, retention scheme or thermal solution is
 > specified in this revision, and that is a decision.** `NP-FAI-001` §2's principle — *"a criterion
@@ -157,7 +170,7 @@ it from scratch.
 first-order, and it is the only mass figure attached to A15 anywhere.
 
 > **`REQ-TMS-11`** — 200 g is **not a mass budget**. Whatever mass ME returns loads the
-> `CLAUDE.md` §4.4 fit system (1 adult SKU, 52–62 cm, Boa occipital dial, spring-decoupled pods)
+> `CLAUDE.md` §4.4 fit system (1 adult [SKU](GLOSSARY.md#sku), 52–62 cm, [Boa](GLOSSARY.md#boa) occipital dial, spring-decoupled pods)
 > at a site the fit system was not characterised against, and a change in coil mass **changes the
 > §8.4 thermal bound in the same direction** — a lighter coil has less thermal mass and fewer
 > admissible pulses. Mass is therefore a **coupled** variable between ME and Thermal, not an ME
@@ -167,7 +180,7 @@ first-order, and it is the only mass figure attached to A15 anywhere.
 
 ## 6. Three requirement classes absent from the record
 
-Each is a class of requirement that a TMS applicator normally carries and that **no NeurOne document
+Each is a class of requirement that a TMS applicator normally carries and that **no [NeurOne](GLOSSARY.md#neurone) document
 states**. They are recorded, not invented.
 
 ### 6.1 There is no acoustic requirement
@@ -190,8 +203,8 @@ The §4.2 row reads, in full:
 |---|---|---|
 | TMS | **Coil protection** | EMF cancellation gated off 5 ms before pulse, 50 ms hold |
 
-Every other stimulation row in that table names a **patient-facing** control — photoparoxysmal
-halt, commanded-charge ceiling, MPE limit, 42 °C throttle, contact confirmation, cardiac cutoff.
+Every other stimulation row in that table names a **patient-facing** control — [photoparoxysmal](GLOSSARY.md#photoparoxysmal-response)
+halt, commanded-charge ceiling, [MPE](GLOSSARY.md#mpe) limit, 42 °C throttle, contact confirmation, cardiac cutoff.
 **The TMS row names a control on the equipment.** There is a Class C enable (`NP_SAFETY_EN_TMS`),
 so the modality can be cut off; what does not exist anywhere is a statement of **what conditions
 must cut it off** — no dose or train limit, no inter-train interval floor, no cumulative-pulse
@@ -199,7 +212,7 @@ bound, no contraindication interlock.
 
 > **`OI-TMS-03`** — Specify A15's patient-facing safety controls and their source, and add the row
 > to `CLAUDE.md` §4.2. Published rTMS safety practice is the obvious starting point and naming which
-> standard or guideline binds is a **Clinical + Regulatory** decision with 510(k) surface — it is
+> standard or guideline binds is a **Clinical + Regulatory** decision with [510(k)](GLOSSARY.md#510k) surface — it is
 > not derivable from this document set, which is why nothing is proposed here. Note that the
 > thermal bound in §5.1 already imposes a **pulse-count** limit (516 adiabatic) for an entirely
 > different reason; the two must not be confused, and a governor built for the thermal reason must
@@ -213,7 +226,7 @@ bank, no creepage/clearance statement, no single-fault analysis for the switch, 
 coordination for the applicator cable if `OI-PWRTH-07` puts the bank off-applicator.
 
 `CLAUDE.md` §4.5's power section and `NP-PWRSRC-001` are written for a USB-C PD device. A kilovolt
-energy store is a different electrical-safety regime, and **IEC 60601-1's requirements for it have
+energy store is a different electrical-safety regime, and **[IEC 60601-1](GLOSSARY.md#iec-60601-1)'s requirements for it have
 not been examined anywhere in the set**. **`OI-TMS-04`.**
 
 ---
@@ -233,7 +246,7 @@ geometry is the study's, not ME's), which are the only hazard rows the artifact 
 | Electric shock from the 1,600 V energy store | No energy-store safety case exists (§6.3) |
 | Mispositioning over the wrong cortical target | No positioning or retention scheme exists (A15.6) |
 | Mass and centre-of-mass load on the fit system | Coupled to the thermal bound (`REQ-TMS-11`) |
-| Eddy-current field loss or heating if the window is not the specified non-conductive CFRP | `REQ-TMS-08`; the window is artifact **A6**'s feature and A6's own FAI is blocked on `MECH-1`, `EMF-1`, `EMF-3`, `RISK-20` |
+| Eddy-current field loss or heating if the window is not the specified non-conductive CFRP | `REQ-TMS-08`; the window is artifact **A6**'s feature and A6's own [FAI](GLOSSARY.md#fai) is blocked on `MECH-1`, `EMF-1`, `EMF-3`, `RISK-20` |
 | Interaction with implanted or ferromagnetic material | Standard TMS contraindication territory; no screening requirement exists in the set |
 
 ---
@@ -303,3 +316,5 @@ geometry is the study's, not ME's), which are the only hazard rows the artifact 
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 1 | 2026-09-20 | NeurOne Systems Engineering | Initial release, against GitHub #332 / `NP-ART-001` OI-ART-04, written — as that item requires — **against `OI-PWRTH-01` and `OI-PWRTH-09`**. **Gives artifact A15 an owning document for the first time** and re-seats `SPEC-TMS-01…05` as adopted requirements (§3) rather than leaving a coil's electrical specification lodged inside a power-and-thermal study, with their **design-study status and re-derivability stated** (`REQ-TMS-09`). **§5.1 states the sequencing explicitly and sets no mechanical value**: `OI-PWR-02` (BLOCKING) leaves two candidate supply answers **17× apart**, and `OI-PWRTH-01` (BLOCKING) leaves 33 W with no path and **516 admissible pulses against a 3,000-pulse protocol** — a placeholder envelope would be consumed immediately by the item that asks ME for the real one. **Three absent requirement classes are recorded (§6):** no acoustic requirement or hearing-protection provision for the coil click, and none to inherit (`OI-TMS-02`); **`CLAUDE.md` §4.2's TMS row is titled *Coil protection* and names no patient-facing control** — no dose, train, interval or contraindication limit exists anywhere in the set (`OI-TMS-03`); and **no safety case exists for a 28 µF / 1,600 V energy store on a head-worn device** (`OI-TMS-04`). §5.2 records that coil mass is **coupled** — lighter means fewer admissible pulses — so it is not an ME output (`OI-TMS-01`). §7 notes A15 has no risk register entry of any kind, and that `RISK-PWRTH-01`/`-03` sit in `NP-PWR-THERM-001` §15, a thermal study, rather than a per-artifact register. §8.1: **`NP-FAI-TMS-001` still cannot be written**, and A15 is the furthest of the five from F1 for a programme reason, not a documentation one. **No engineering value is set, no figure in `SPEC-TMS` is changed, no locked decision moves.** Raises OI-TMS-01…06. |
+| 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 3 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

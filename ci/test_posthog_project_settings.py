@@ -193,6 +193,12 @@ class ProjectSettings(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("https", err)
 
+    def test_plain_http_is_allowed_to_a_compose_service_name_only(self):
+        self.assertEqual(aps.project_url("http://web:8000", "1"), "http://web:8000/api/projects/1/")
+        for host in ("http://analytics.example.org", "http://10.0.0.5:8000", "http://web.lan:8000"):
+            with self.assertRaises(aps.SettingsError, msg=host):
+                aps.project_url(host, "1")
+
     def test_the_host_and_project_id_must_be_well_formed(self):
         for host in ("analytics.example.org", "ftp://analytics.example.org", "https://"):
             self.assertEqual(run_cli(host, ["--check"])[0], 2, host)

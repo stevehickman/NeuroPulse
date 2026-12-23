@@ -1,0 +1,15 @@
+# NeurOne PostHog — Redpanda cluster properties set when the cluster is first formed
+# NP-ANALYTICS-001 §7.6 (OI-ANALYTICS-03 (4)). Mounted at /etc/redpanda/.bootstrap.yaml by docker-compose.neurone.yml.
+#
+# PostHog's hobby file sets KAFKA_LOG_RETENTION_MS / _HOURS (one hour) on its `kafka` service, but that service runs Redpanda,
+# which does not read those variables (they belong to the Bitnami Kafka image the old layout ran). Its topics are created with no
+# retention of their own (kafka-init), so Redpanda's cluster default applies: as far as known, seven days. Every event the app
+# sends, with its pseudonymous ID, would then sit in the broker for a week, untouched by the erasure relay.
+#
+# log_retention_ms: 24 hours, the figure the old layout's Kafka used. No derivation: chosen so the plugin and ingestion services
+# can fall well behind without losing events, while a withdrawn person's events leave the broker within a day (UC-237).
+#
+# Redpanda reads this file only when the cluster is first formed: a stack whose Redpanda data volume already exists keeps its
+# old value, so set it there with `rpk cluster config set log_retention_ms 86400000`. ci/test_posthog_infra.py P17 checks this
+# file and its mount; NP-MAN-OPS-001 §4 step 1 reads the value back from the running broker (not yet run).
+log_retention_ms: 86400000

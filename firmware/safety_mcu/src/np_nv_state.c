@@ -8,7 +8,7 @@
  * After a cervical VNS cardiac cutoff, re-enable needs the 30 s lockout, app
  * confirmation and a repeat impedance check.  That state used to live only in
  * RAM, and the headset has no battery (CLAUDE.md §4.5): unplugging the power
- * bank erased the cutoff, and in Mode 3 a new session could enable cervical
+ * bank erased the cutoff, and in Autonomous operation a new session could enable cervical
  * stimulation with no confirmation at all.  This module keeps it in flash.
  *
  * PER-USER SCOPE (principal, 2026-09-22)

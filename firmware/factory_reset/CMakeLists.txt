@@ -1,5 +1,5 @@
 # NeurOne Device Factory Reset — CMake Build
-# Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz)
+# Target: ST STM32N657 (Cortex-M55, 600 MHz)
 # Document: NP-FW-EMMC-002 Rev 1 §B
 #
 # Static library linked into the main application.  Does NOT produce a
@@ -37,20 +37,16 @@ set(FR_SOURCES
 if(CMAKE_CROSSCOMPILING)
     add_library(np_factory_reset STATIC ${FR_SOURCES})
 
+    # ../bootloader/include: np_config.h (the partition map) and
+    # np_emmc_erase_range.h (the erase-group check R-5 applies), as
+    # hub_control already includes it (OI-PRIV-27 (g)).
     target_include_directories(np_factory_reset
         PUBLIC  include
-        PRIVATE ${NP_PLATFORM_INCLUDE_DIRS}
-    )
-
-    set(CPU_FLAGS
-        -mcpu=cortex-m7
-        -mthumb
-        -mfpu=fpv5-d16
-        -mfloat-abi=hard
+        PRIVATE ${NP_PLATFORM_INCLUDE_DIRS} ${CMAKE_CURRENT_SOURCE_DIR}/../bootloader/include
     )
 
     target_compile_options(np_factory_reset PRIVATE
-        ${CPU_FLAGS}
+        ${NP_MAIN_CPU_FLAGS}
         -std=c11
         -Wall
         -Wextra
@@ -66,15 +62,15 @@ endif()
 
 # ── Host smoke test (host, not cross-compiled) ─────────────────────────────────
 # Builds a host-executable that runs np_factory_reset_is_in_progress() (and the
-# rest of the R-5..R-10 logic) against the host-backed SNVS word and no-op HAL
-# stubs, confirming the SNVS read path does not crash on the host.  Real
-# hardware verification is i.MX RT1062 bench work.
+# rest of the R-5..R-10 logic) against the host-backed flag word and no-op HAL
+# stubs, confirming the flag read path does not crash on the host.  Real
+# hardware verification is STM32N657 bench work.
 if(NP_BUILD_TESTS)
     add_executable(np_factory_reset_tests
         tests/np_factory_reset_tests.c
         src/np_factory_reset.c
     )
-    target_include_directories(np_factory_reset_tests PRIVATE include)
+    target_include_directories(np_factory_reset_tests PRIVATE include ../bootloader/include)
     target_compile_options(np_factory_reset_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g -DNPTEST_HOST
     )

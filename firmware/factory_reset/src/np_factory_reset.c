@@ -1,7 +1,7 @@
 /* Document: NP-FW-EMMC-002 Rev 1 §B */
 /*
  * NeurOne Device Factory Reset — Implementation
- * Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz)
+ * Target: ST STM32N657 (Cortex-M55, 600 MHz)
  *
  * 12-step sequence R-1..R-12 per NP-FW-EMMC-002 Rev 1 §B.3.  See
  * np_factory_reset.h for the step list and the power-loss-resume contract.
@@ -11,6 +11,7 @@
  */
 
 #include "np_factory_reset.h"
+#include "np_emmc_erase_range.h"   /* bootloader/include: the erase-group check */
 
 #include <string.h>
 
@@ -38,21 +39,21 @@ static void *np_fr_memset_explicit(void *dst, int ch, size_t len)
 #define memset_explicit np_fr_memset_explicit
 #endif
 
-/* ── SNVS_LPGPR1 flag helpers ─────────────────────────────────────────────── */
+/* ── Warm-reset flag helpers ──────────────────────────────────────────────── */
 
 static void np_fr_set_in_progress(void)
 {
-    NP_FR_SNVS_LPGPR1 |= NP_FR_RESET_IN_PROGRESS;   /* R-3 */
+    NP_FR_WARM_RESET_FLAGS |= NP_FR_RESET_IN_PROGRESS;   /* R-3 */
 }
 
 static void np_fr_clear_in_progress(void)
 {
-    NP_FR_SNVS_LPGPR1 &= ~NP_FR_RESET_IN_PROGRESS;  /* R-11 */
+    NP_FR_WARM_RESET_FLAGS &= ~NP_FR_RESET_IN_PROGRESS;  /* R-11 */
 }
 
 bool np_factory_reset_is_in_progress(void)
 {
-    return (NP_FR_SNVS_LPGPR1 & NP_FR_RESET_IN_PROGRESS) != 0UL;
+    return (NP_FR_WARM_RESET_FLAGS & NP_FR_RESET_IN_PROGRESS) != 0UL;
 }
 
 /* ── Bounded-retry wrapper for HAL operations ─────────────────────────────── */
@@ -71,6 +72,23 @@ static np_reset_status_t np_fr_retry(np_reset_status_t (*op)(void))
     return st;
 }
 
+/* ── R-5: erase UHDR, whole erase groups only (OI-PRIV-27 (g)) ─────────────── */
+/* The platform reports the group and erases; the decision is here, so it is
+ * host-tested and no transport can skip it (np_factory_reset.h, REQ-SW02-17
+ * (d)).  An unknown group or a range that is not whole groups is refused
+ * before the platform is asked to erase anything. */
+static np_reset_status_t np_fr_erase_uhdr(void)
+{
+    uint32_t group = 0U;
+    if (np_factory_reset_hal_erase_group_sectors(&group) != NP_RESET_OK) {
+        return NP_RESET_ERR_SANITIZE;
+    }
+    if (np_emmc_erase_range_check(NP_UHDR_LBA_START, NP_UHDR_SIZE_LBA, group) != NP_OK) {
+        return NP_RESET_ERR_SANITIZE;
+    }
+    return np_factory_reset_hal_erase_range(NP_UHDR_LBA_START, NP_UHDR_SIZE_LBA);
+}
+
 /* ── R-5..R-10: idempotent data-wipe + re-derivation core ─────────────────── */
 /* Shared by np_factory_reset_execute() (forward path) and
  * np_factory_reset_resume_after_powerloss() (recovery path).  Every step here
@@ -83,8 +101,9 @@ static np_reset_status_t np_fr_wipe_and_rederive(void)
 {
     np_reset_status_t st;
 
-    /* R-5: SANITIZE UHDR (NIST SP 800-88 Purge). */
-    st = np_fr_retry(np_factory_reset_hal_sanitize_uhdr);
+    /* R-5: erase UHDR, which unmaps it, in whole erase groups only.  The
+     * purge is R-7a. */
+    st = np_fr_retry(np_fr_erase_uhdr);
     if (st != NP_RESET_OK) {
         return NP_RESET_ERR_SANITIZE;
     }
@@ -97,6 +116,16 @@ static np_reset_status_t np_fr_wipe_and_rederive(void)
 
     /* R-7: Zero Config. */
     st = np_fr_retry(np_factory_reset_hal_zero_config);
+    if (st != NP_RESET_OK) {
+        return NP_RESET_ERR_SANITIZE;
+    }
+
+    /* R-7a: eMMC SANITIZE (NIST SP 800-88 Purge).  It purges every unmapped
+     * block, so it runs after the last erase or overwrite it must take with
+     * it (R-5..R-7), and before R-10 writes anything new (OI-PRIV-27,
+     * NP-PRIV-ANALYSIS-004 H7).  A purge that fails stops the reset here,
+     * with the flag set, like every step before it. */
+    st = np_fr_retry(np_factory_reset_hal_purge_unmapped);
     if (st != NP_RESET_OK) {
         return NP_RESET_ERR_SANITIZE;
     }
@@ -140,7 +169,8 @@ static void np_fr_reboot(void)
 #ifdef NPTEST_HOST
     /* Host build: do not reboot the test process. */
 #else
-    /* ARMv7-M Application Interrupt and Reset Control Register (AIRCR).
+    /* Application Interrupt and Reset Control Register (AIRCR), at the same
+     * address and with the same key on ARMv7-M and ARMv8-M.
      * Write VECTKEY (0x05FA) | SYSRESETREQ to request a system reset. */
     volatile uint32_t *const AIRCR = (volatile uint32_t *)0xE000ED0CUL;
     __asm volatile("dsb" ::: "memory");
@@ -217,7 +247,7 @@ np_fr_boot_t np_factory_reset_boot_check(void)
     /* Read the marker FIRST, so Config's state is known whatever the flag
      * says.  Then decide.  Any one of three signs means a reset was running:
      *
-     *   SNVS flag     a warm reset interrupted R-3..R-11
+     *   warm flag     a warm reset interrupted R-3..R-11
      *   PRESENT       a power loss (or any reset) between R-3 and R-7
      *   NO_STORE      a power loss between R-7 and R-10's commit — or a
      *                 Config lost some other way, which is accepted (§3.4.1):
@@ -328,8 +358,26 @@ np_fr_marker_state_t np_factory_reset_hal_marker_state(void)
     return np_fr_host_hal.marker_state;
 }
 
-np_reset_status_t np_factory_reset_hal_sanitize_uhdr(void)   /* OI-RESET-01 */
+np_reset_status_t np_factory_reset_hal_erase_group_sectors(uint32_t *group_sectors) /* OI-RESET-01 */
 {
+    np_fr_host_hal.calls_erase_group++;
+    if (group_sectors == NULL) {
+        return NP_RESET_ERR_SANITIZE;
+    }
+    if (np_fr_host_hal.fail_erase_group) {
+        return NP_RESET_ERR_SANITIZE;
+    }
+    /* Default: a 1 MiB group (HC_ERASE_GRP_SIZE 2); a test sets another. */
+    *group_sectors = np_fr_host_hal.erase_group_unknown ? 0U
+                   : (np_fr_host_hal.erase_group_sectors != 0U ? np_fr_host_hal.erase_group_sectors
+                                                               : 2048U);
+    return NP_RESET_OK;
+}
+
+np_reset_status_t np_factory_reset_hal_erase_range(uint32_t lba, uint32_t count) /* OI-RESET-01 */
+{
+    np_fr_host_hal.erase_lba   = lba;
+    np_fr_host_hal.erase_count = count;
     np_reset_status_t st = np_fr_host_step(&np_fr_host_hal.fail_sanitize_uhdr,
                                            &np_fr_host_hal.calls_sanitize_uhdr,
                                            NP_RESET_ERR_SANITIZE);
@@ -359,6 +407,17 @@ np_reset_status_t np_factory_reset_hal_zero_config(void)     /* OI-RESET-03 */
         /* R-7 erases the partition the marker lives in. */
         np_fr_host_trace('C');
         np_fr_host_hal.marker_state = NP_FR_MARKER_NO_STORE;
+    }
+    return st;
+}
+
+np_reset_status_t np_factory_reset_hal_purge_unmapped(void)   /* OI-PRIV-27 */
+{
+    np_reset_status_t st = np_fr_host_step(&np_fr_host_hal.fail_purge_unmapped,
+                                           &np_fr_host_hal.calls_purge_unmapped,
+                                           NP_RESET_ERR_SANITIZE);
+    if (st == NP_RESET_OK) {
+        np_fr_host_trace('P');
     }
     return st;
 }

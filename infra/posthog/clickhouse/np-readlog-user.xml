@@ -1,0 +1,29 @@
+<!--
+  NeurOne PostHog — ClickHouse user for the read-log forwarder
+  NP-ANALYTICS-001 §7.7 and §7.8 (OI-PRIV-47, REQ-SW03-42 (b))
+  Path: /etc/clickhouse-server/users.d/np-readlog-user.xml
+
+  read_log_forwarder.py reads ClickHouse's own query log, after the last row it sent, to record every direct read of the store.
+  This user may read the columns it uses from system.query_log and nothing else: no analytics table, no other system table, no
+  write. The `query` column is read so the forwarder can classify a query (an access change, an export, a filter on one
+  installation's ID); the forwarder keeps the classification and drops the text (read_log.from_query_log). Whoever holds this
+  password can read recent query text, which may include the values queries were run with: the price of classifying queries
+  without keeping their text.
+
+  docker-compose.neurone.yml mounts this file into the clickhouse service's users.d, and that service refuses to start without
+  READLOG_CLICKHOUSE_PASSWORD, as it does for the other users: an unset from_env password would be an empty one.
+  Only the forwarder's container is admitted (networks), as np_erase admits only the relay (OI-PRIV-50).
+-->
+<clickhouse>
+  <users>
+    <np_readlog>
+      <password from_env="READLOG_CLICKHOUSE_PASSWORD"/>
+      <networks><host>read-log-forwarder</host></networks>
+      <profile>default</profile>
+      <quota>default</quota>
+      <grants>
+        <query>GRANT SELECT(user, event_time_microseconds, tables, result_rows, normalized_query_hash, exception_code, initial_address, query, type) ON system.query_log</query>
+      </grants>
+    </np_readlog>
+  </users>
+</clickhouse>

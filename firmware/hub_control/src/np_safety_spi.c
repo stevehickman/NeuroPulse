@@ -13,6 +13,13 @@
 static volatile uint16_t s_requested_mask = 0U;
 static volatile uint16_t s_granted_mask   = 0U;
 static volatile uint8_t  s_mcu_status     = NP_SAFETY_STATUS_OK;
+/* Set when the safety MCU takes away a grant the hub still requests: a channel
+ * that was enabled stops without the hub having asked.  Whatever the cause
+ * (cardiac, contact, charge ceiling, tier, a bad reply), the latch is the same
+ * one bit, so it says that a channel stopped and never why (REQ-FWHUB-89 (c);
+ * the principal's ruling on OI-PRIV-22 (NP-PRIV-ANALYSIS-004), 2026-11-23).
+ * Read and cleared by np_safety_spi_take_grant_withdrawn().                  */
+static volatile bool     s_grant_withdrawn = false;
 /* OI-CHARGE-03: set true by the session runner while a small-electrode modality
  * (HD-tDCS ring/bilateral) is in the session.  Every heartbeat then carries
  * NP_SESSION_STATUS_GEOM_REQUIRED so the safety MCU keeps CLIN_STIM blocked
@@ -63,6 +70,14 @@ static volatile uint16_t s_withhold_decl_decided = 0U;
 static volatile uint16_t s_withhold_geom_decided = 0U;
 static volatile bool     s_withhold_valid = false;
 
+/* Protocol-key report (np_safety_key_report_t, OI-FWHUB-49): the MCU's key list,
+ * per beat like the withhold report: a frame that does not carry a valid report
+ * drops it to invalid.  Public keys are counted, never reported; never SHDR. */
+static volatile uint8_t  s_key_flags  = 0U;
+static volatile uint8_t  s_key_count  = 0U;
+static volatile uint8_t  s_key_result = 0U;
+static volatile bool     s_key_valid  = false;
+
 /* ── Per-channel commanded current (OI-CHARGE-01 hub half, OI-CHARGE-05 (c)) ──
  *
  * Published by the modality modules as they apply each command, consumed by the
@@ -87,6 +102,9 @@ static volatile uint32_t s_channel_ua[NP_SAFETY_MAX_CHANNELS];   /* 32 bits: no 
  * carried in session_status bits 5–7.  Advanced on every heartbeat built,
  * whether or not its transfer succeeds, so a retry is never a repeat. */
 static uint8_t s_beat_seq = 0U;
+/* Well-formed heartbeat replies received since boot, so a caller can tell a reply staged after an event from one staged
+ * before it (np_safety_spi_get_reply_count; REQ-FWHUB-18, OI-FWHUB-48).  Wraps; callers compare differences. */
+static volatile uint32_t s_reply_count = 0U;
 
 /* s_requested_mask is protected by the FreeRTOS task-level critical section
  * (taskENTER_CRITICAL / taskEXIT_CRITICAL).  These functions are called from
@@ -111,7 +129,7 @@ static uint16_t compute_checksum(const uint8_t *buf, size_t len)
 np_hub_status_t np_safety_spi_init(void)
 {
     /* OI-SAF-01: platform SPI peripheral initialization placeholder.
-     * The real implementation configures LPSPI3 on i.MX RT1062:
+     * The real implementation configures the STM32N657 SPI (LPSPI3 on the RT1062):
      *   - CPOL=0, CPHA=0, 8-bit, MSB first
      *   - Clock ≤ 10 MHz
      *   - GPIO_B0_04..08 driven LOW (GAIN_SEL[0..4], OI-PBM-HW-01)
@@ -119,6 +137,7 @@ np_hub_status_t np_safety_spi_init(void)
     s_requested_mask = 0U;
     s_granted_mask   = 0U;
     s_mcu_status     = NP_SAFETY_STATUS_OK;
+    s_grant_withdrawn = false;
     s_geom_required  = false;
     s_geom_required_tdcs = false;
     s_geom_required_bes  = false;
@@ -128,6 +147,10 @@ np_hub_status_t np_safety_spi_init(void)
     s_tier_reason    = NP_TIER_REASON_OK;
     s_tier_refused   = false;
     s_hw_version     = NP_HW_VERSION_DEFAULT;   /* SWR-HV-07: no report yet reads as 1 */
+    s_key_valid      = false;
+    s_key_flags      = 0U;
+    s_key_count      = 0U;
+    s_key_result     = 0U;
     for (uint8_t e = 0U; e < NP_SAFETY_IMP_CVNS_ELECTRODES; e++) {
         s_cvns_imp_kohm[e] = 0.0f;
     }
@@ -245,6 +268,36 @@ static void parse_withhold_report(const uint8_t *rx_raw)
     s_withhold_valid = true;
 }
 
+static void key_report_invalid(void)
+{
+    s_key_valid  = false;
+    s_key_flags  = 0U;
+    s_key_count  = 0U;
+    s_key_result = 0U;
+}
+
+/*
+ * parse_key_report — the safety MCU's protocol-key report (np_safety_key_report_t,
+ * OI-FWHUB-49) from window bytes [42..47].  Magic and the additive checksum of
+ * bytes [0..3] are validated, and a count above the list's capacity is
+ * inconsistent; a bad report marks it invalid for this beat.
+ */
+static void parse_key_report(const uint8_t *rx_raw)
+{
+    np_safety_key_report_t rep;
+    memcpy(&rep, rx_raw + NP_SAFETY_KEY_REPORT_OFFSET, sizeof(rep));
+    const uint16_t sum = compute_checksum((const uint8_t *)&rep, NP_SAFETY_KEY_REPORT_LEN - 2U);
+    if ((rep.magic != NP_SAFETY_KEY_REPORT_MAGIC) || (rep.checksum != sum) ||
+        (rep.count > NP_PROTO_KEY_CAPACITY)) {
+        key_report_invalid();
+        return;
+    }
+    s_key_flags  = rep.flags;
+    s_key_count  = rep.count;
+    s_key_result = rep.last_result;
+    s_key_valid  = true;
+}
+
 np_hub_status_t np_safety_spi_heartbeat(np_session_state_t  session_state,
                                           uint16_t            requested_enable_mask,
                                           const uint32_t     *current_ua,
@@ -321,11 +374,15 @@ np_hub_status_t np_safety_spi_heartbeat(np_session_state_t  session_state,
      * Zero s_granted_mask so callers do not act on a stale grant.          */
     uint16_t expected = compute_checksum((const uint8_t *)&mcu_reply, 6U);
     if (mcu_reply.checksum != expected) {
+        if ((s_granted_mask & s_requested_mask) != 0U) {
+            s_grant_withdrawn = true;   /* a granted, still-requested channel loses its grant */
+        }
         s_granted_mask   = 0U;
         s_mcu_status     = NP_SAFETY_STATUS_FAULT;
         s_cvns_imp_valid = false;   /* OI-CVNS-HUB-11: distrust a corrupt frame's tail */
         s_nv_valid       = false;
         s_tier_refused   = false;   /* tier itself is kept: it cannot change */
+        key_report_invalid();       /* OI-FWHUB-49: nothing read from a corrupt frame */
         return NP_HUB_ERR_SAFETY_FAULT;
     }
 
@@ -336,10 +393,16 @@ np_hub_status_t np_safety_spi_heartbeat(np_session_state_t  session_state,
     parse_nv_report(rx_raw);
     parse_tier_report(rx_raw);
     parse_withhold_report(rx_raw);
+    parse_key_report(rx_raw);
 
-    s_granted_mask = (uint16_t)((uint16_t)mcu_reply.granted_lo |
-                                 ((uint16_t)mcu_reply.granted_hi << 8));
+    const uint16_t new_granted = (uint16_t)((uint16_t)mcu_reply.granted_lo |
+                                            ((uint16_t)mcu_reply.granted_hi << 8));
+    if ((s_granted_mask & s_requested_mask & (uint16_t)~new_granted) != 0U) {
+        s_grant_withdrawn = true;       /* the MCU withdrew a grant the hub still requests */
+    }
+    s_granted_mask = new_granted;
     s_mcu_status   = mcu_reply.status;
+    s_reply_count++;
 
     if (mcu_reply.status & (NP_SAFETY_STATUS_FAULT | NP_SAFETY_STATUS_CUTOFF)) {
         return NP_HUB_ERR_SAFETY_FAULT;
@@ -348,7 +411,13 @@ np_hub_status_t np_safety_spi_heartbeat(np_session_state_t  session_state,
     return NP_HUB_OK;
 }
 
-np_hub_status_t np_safety_spi_send_session_sig(const uint8_t *hash,
+uint32_t np_safety_spi_get_reply_count(void)
+{
+    return s_reply_count;
+}
+
+np_hub_status_t np_safety_spi_send_session_sig(const uint8_t *signer,
+                                                const uint8_t *hash,
                                                 const uint8_t *sig)
 {
     np_safety_sig_cmd_t cmd;
@@ -356,11 +425,15 @@ np_hub_status_t np_safety_spi_send_session_sig(const uint8_t *hash,
      * The definitive result is the SIG_PENDING bit in the next heartbeat reply. */
     uint8_t rx_dummy[NP_SAFETY_CMD_FRAME_LEN];
 
+    if ((signer == NULL) || (hash == NULL) || (sig == NULL)) {
+        return NP_HUB_ERR_INVALID_ARG;
+    }
     memset(&cmd, 0, sizeof(cmd));
     cmd.cmd_magic[0] = NP_SAFETY_CMD_MAGIC_0;
     cmd.cmd_magic[1] = NP_SAFETY_CMD_MAGIC_1;
     cmd.cmd_type     = NP_SAFETY_CMD_SESSION_SIG;
     cmd.reserved     = 0U;
+    memcpy(cmd.signer_key,   signer, NP_ED25519_PUBKEY_SIZE);   /* OI-FWHUB-49: which enrolled key signed */
     memcpy(cmd.session_hash, hash, NP_SESSION_HASH_LEN);
     memcpy(cmd.session_sig,  sig,  NP_ED25519_SIG_SIZE);
     cmd.checksum = compute_checksum((const uint8_t *)&cmd,
@@ -551,6 +624,15 @@ uint16_t np_safety_spi_get_requested_mask(void)
     return s_requested_mask;
 }
 
+bool np_safety_spi_take_grant_withdrawn(void)
+{
+    taskENTER_CRITICAL();
+    const bool was = s_grant_withdrawn;
+    s_grant_withdrawn = false;
+    taskEXIT_CRITICAL();
+    return was;
+}
+
 uint8_t np_safety_spi_get_status(void)
 {
     return s_mcu_status;
@@ -602,6 +684,61 @@ bool np_safety_spi_get_withhold_report(uint16_t *decl_mask_out, uint16_t *geom_m
     }
     if (geom_decided_out != NULL) {
         *geom_decided_out = valid ? s_withhold_geom_decided : 0U;
+    }
+    return valid;
+}
+
+static bool key_is_zero(const uint8_t *key)
+{
+    uint8_t acc = 0U;
+    for (size_t i = 0U; i < NP_ED25519_PUBKEY_SIZE; i++) {
+        acc |= key[i];
+    }
+    return acc == 0U;
+}
+
+np_hub_status_t np_safety_spi_send_proto_key(uint8_t op, const uint8_t *key)
+{
+    np_safety_proto_key_cmd_t cmd;
+    uint8_t rx_dummy[NP_SAFETY_PROTO_KEY_FRAME_LEN];   /* the outcome is the key report, not this transfer's reply */
+
+    memset(&cmd, 0, sizeof(cmd));
+    if ((op == NP_SAFETY_PROTO_KEY_OP_ENROL) || (op == NP_SAFETY_PROTO_KEY_OP_REMOVE)) {
+        if ((key == NULL) || key_is_zero(key)) {
+            return NP_HUB_ERR_INVALID_ARG;
+        }
+        memcpy(cmd.key, key, NP_ED25519_PUBKEY_SIZE);
+    } else if (op == NP_SAFETY_PROTO_KEY_OP_CLEAR) {
+        if ((key != NULL) && !key_is_zero(key)) {
+            return NP_HUB_ERR_INVALID_ARG;   /* CLEAR names no key; the MCU would refuse it as INVALID */
+        }
+    } else {
+        return NP_HUB_ERR_INVALID_ARG;
+    }
+    cmd.cmd_magic[0] = NP_SAFETY_CMD_MAGIC_0;
+    cmd.cmd_magic[1] = NP_SAFETY_CMD_MAGIC_1;
+    cmd.cmd_type     = NP_SAFETY_CMD_PROTO_KEY;
+    cmd.op           = op;
+    cmd.checksum     = compute_checksum((const uint8_t *)&cmd, NP_SAFETY_PROTO_KEY_FRAME_LEN - 2U);
+
+    if (np_safety_hal_spi_transfer((const uint8_t *)&cmd, rx_dummy,
+                                   NP_SAFETY_PROTO_KEY_FRAME_LEN) != NP_HUB_OK) {
+        return NP_HUB_ERR_TIMEOUT;
+    }
+    return NP_HUB_OK;
+}
+
+bool np_safety_spi_get_key_report(uint8_t *flags_out, uint8_t *count_out, uint8_t *result_out)
+{
+    const bool valid = s_key_valid;
+    if (flags_out != NULL) {
+        *flags_out = valid ? s_key_flags : 0U;
+    }
+    if (count_out != NULL) {
+        *count_out = valid ? s_key_count : 0U;
+    }
+    if (result_out != NULL) {
+        *result_out = valid ? s_key_result : 0U;
     }
     return valid;
 }

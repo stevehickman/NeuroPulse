@@ -13,7 +13,7 @@
  *
  * A pass proves the kernel + our configuration + our application hooks build and
  * the scheduler runs on the host. It is NOT a substitute for on-target bring-up
- * (ARM_CM7 port + startup + linker script), which requires the ARM toolchain.
+ * (ARM_CM55_NTZ port + startup + linker script), which requires the ARM toolchain.
  */
 
 #include "FreeRTOS.h"

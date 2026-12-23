@@ -1,8 +1,15 @@
 # OI-SIMFW-35: after a compaction that lost its COMMIT, is withholding cervical VNS from everyone intended?
 
-**Status:** DRAFT, not sent. **From:** a Claude Code session working for the principal (2026-11-11). **To:** the safety
+**Status:** DRAFT, not sent.
+
+**From:** a Claude Code session working for [the principal](../GLOSSARY.md#the-principal) (2026-11-11).
+
+**To:** the safety
+[MCU](../GLOSSARY.md#mcu)'s owner (not yet named), with Risk and Clinical/HFE for §2 Q2.
+
 **GitHub issue:** [#826](https://github.com/stevehickman/NeuroPulse/issues/826)
-MCU's owner (not yet named), with Risk and Clinical/HFE for §2 Q2. **Owning item:** `OI-SIMFW-35`
+
+**Owning item:** `OI-SIMFW-35`
 (`docs/np_sim_fw_001.md` §22). Related: `OI-SIMFW-27` (Q8: the new latch store shares this code), `OI-FMEA-10`,
 `OI-RISK2-07`, GitHub #826, #467.
 
@@ -10,7 +17,7 @@ MCU's owner (not yet named), with Risk and Clinical/HFE for §2 Q2. **Owning ite
 
 ## 1. What happens today
 
-`np_nv_state.c` keeps the per-user cervical VNS cardiac cutoff in two flash pages. When the live page fills, the whole
+`np_nv_state.c` keeps the per-user [cervical VNS](../GLOSSARY.md#tcvns) cardiac cutoff in two flash pages. When the live page fills, the whole
 state is written to the other page as RESET … COMMIT, and the full page is erased afterwards. If power is lost before
 the COMMIT is written, the next boot finds an uncommitted snapshot beside the old page. It merges the snapshot's records
 on top of the old state and sets `NP_SAFETY_USER_ANY`, which withholds cervical VNS from every user. In the simulator
@@ -48,7 +55,7 @@ cutoff easier to lose.
 the blanket warning, and never says which user. A person blocked by `ANY` after a power loss has had no cardiac event.
 Whether the app's message for that case should differ from the message after a real cutoff is a wording question for
 the app (CLAUDE.md §17), and it must not reveal whether anyone on the device had a cardiac event (§5.1 rule 2: the
-message must not depend on that). Not asked of the safety MCU's owner.
+message must not depend on that). Not asked of the [safety MCU](../GLOSSARY.md#safety-mcu)'s owner.
 
 ## 3. What is known, and what is not
 

@@ -5,7 +5,7 @@
 // protocols: those are fetched from protocols/predefined/ when the simulator
 // loads, per NP-NPPS-REF-001 §1.6 (No build-time cache of protocol content).
 // Regenerate with: bun scripts/build-simulator-runtime.ts
-// sources-sha256: 2d9381138e783b435153013b3aba6cdbc2b49bf04c7f178358dfcef3c26e5e5f
+// sources-sha256: d45e2fb6ca6a6460369e6467b963a1c79cd12a50f612f7f5b73151ecff02f766
 // common/lib/constants.generated.ts
 var NppsStatus = {
   OK: 0,
@@ -26,12 +26,18 @@ var instance = null;
 function instantiate(module) {
   return new WebAssembly.Instance(module, {}).exports;
 }
-async function initNppsCore() {
+var loading = null;
+function initNppsCore() {
   if (instance)
-    return;
-  const nodeFs = nodeFileSystem();
-  const module = nodeFs ? new WebAssembly.Module(nodeFs.readFileSync(nodeFilePath())) : await WebAssembly.compileStreaming(fetch(WASM_URL));
-  instance = instantiate(module);
+    return Promise.resolve();
+  loading ??= (async () => {
+    const nodeFs = nodeFileSystem();
+    const module = nodeFs ? new WebAssembly.Module(nodeFs.readFileSync(nodeFilePath())) : await WebAssembly.compileStreaming(fetch(WASM_URL));
+    instance ??= instantiate(module);
+  })().finally(() => {
+    loading = null;
+  });
+  return loading;
 }
 function nodeFileSystem() {
   const proc = globalThis.process;
@@ -152,7 +158,8 @@ function parseNPPSFile(text) {
     entries: entriesOf(parsed, new Date().toISOString()),
     zones: parsed.zones,
     conditions: parsed.conditions,
-    wavelengthRules: parsed.wavelengthRules
+    wavelengthRules: parsed.wavelengthRules,
+    pulseShapes: parsed.pulseShapes
   };
 }
 function coreEntry(e) {
@@ -167,7 +174,7 @@ function coreEntry(e) {
   };
 }
 function buildNamespace(files) {
-  const ns = nppsNamespace(files.map((f) => ({ entries: f.entries.map(coreEntry), zones: f.zones, conditions: f.conditions })));
+  const ns = nppsNamespace(files.map((f) => ({ entries: f.entries.map(coreEntry), zones: f.zones, conditions: f.conditions, pulseShapes: f.pulseShapes ?? [] })));
   const original = (lists, name) => {
     for (const list of lists) {
       const found = list.find((d) => d.name === name);
@@ -178,19 +185,46 @@ function buildNamespace(files) {
   };
   const zoneLists = files.map((f) => f.zones);
   const conditionLists = files.map((f) => f.conditions);
+  const shapeLists = files.map((f) => f.pulseShapes ?? []);
   return {
     namespace: {
       entries: files.flatMap((f) => f.entries),
       zones: new Map(ns.zones.map((z) => [z.name, original(zoneLists, z.name) ?? z])),
-      conditions: new Map(ns.conditions.map((c) => [c.name, original(conditionLists, c.name) ?? c]))
+      conditions: new Map(ns.conditions.map((c) => [c.name, original(conditionLists, c.name) ?? c])),
+      pulseShapes: new Map(ns.pulseShapes.map((s) => [s.name, original(shapeLists, s.name) ?? s]))
     },
     errors: ns.errors
   };
 }
 function validateNamespaceReferences(ns) {
   return nppsNamespace([
-    { entries: ns.entries.map(coreEntry), zones: [...ns.zones.values()], conditions: [...ns.conditions.values()] }
+    { entries: ns.entries.map(coreEntry), zones: [...ns.zones.values()], conditions: [...ns.conditions.values()], pulseShapes: [...ns.pulseShapes.values()] }
   ]).referenceErrors;
+}
+
+// common/lib/hardwareProfiles.generated.ts
+var NPHardwareProfiles = {
+  1: {
+    hardwareVersion: 1,
+    TES_PAD_AREA_CM2: 25,
+    TES_SITES: [["Fp1"], ["Fp2"], ["F7"], ["F3"], ["Fz"], ["F4"], ["F8"], ["T7", "T3"], ["C3"], ["Cz"], ["C4"], ["T8", "T4"], ["P7", "T5"], ["P3"], ["Pz"], ["P4"], ["P8", "T6"], ["O1"], ["O2"]],
+    TDCS_DRIVEN_PAIRS: 1,
+    VNS_ELECTRODE_AREA_CM2: 0.5,
+    CERVICAL_VNS_ELECTRODE_AREA_CM2: 2,
+    HD_TDCS_ELECTRODE_AREA_CM2: 0.0962,
+    PBM_FULL_SCALE_660_MW_CM2: 403,
+    PBM_FULL_SCALE_808_MW_CM2: 403,
+    PBM_FULL_SCALE_1064_MW_CM2: 28,
+    INTRANASAL_FULL_SCALE_MW_CM2: 100,
+    CLINICAL_TACS_MAX_CHANNELS: 21,
+    CVNS_ELECTRODE_COUNT: 2
+  }
+};
+function hardwareProfile(version) {
+  const p = NPHardwareProfiles[version];
+  if (!p)
+    throw new Error(`There is no hardware profile for hardware version ${version} (hardware/profiles/hw-v${version}.json).`);
+  return p;
 }
 
 // common/lib/nppsSerializer.ts
@@ -262,6 +296,11 @@ var T2_ONLY_MODALITY_TYPES = new Set([
   "hd_tdcs",
   "cervical_vns"
 ]);
+var TES_SITES = hardwareProfile(1).TES_SITES;
+function tesSiteCode(label) {
+  const want = label.trim().toUpperCase();
+  return TES_SITES.findIndex((names) => names.some((n) => n.toUpperCase() === want));
+}
 var PROTOCOLS = {};
 var PROTOCOL_IDS = [];
 var ZONES = [];
@@ -435,6 +474,7 @@ async function loadLibrary(baseUrl = DEFAULT_BASE_URL) {
   const names = [
     ...manifest.zones ?? [],
     ...manifest.conditions ?? [],
+    ...manifest.pulse_shapes ?? [],
     ...manifest.protocols ?? [],
     ...manifest.composites ?? []
   ];
@@ -464,8 +504,10 @@ export {
   LOAD_REPORT,
   PROTOCOLS,
   PROTOCOL_IDS,
+  TES_SITES,
   ZONES,
   buildLibrary,
   buildModalities,
-  loadLibrary
+  loadLibrary,
+  tesSiteCode
 };

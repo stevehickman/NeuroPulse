@@ -162,7 +162,9 @@ class NppsCoreTests {
         for ((rel, items) in files) for (item in items.jsonArray) {
             n++
             // The frozen web output stated hardware_version: N on every protocol and composite; only a zone does now (SWR-HV-05).
-            assertEquals(item.jsonObject["text"]!!.jsonPrimitive.content.replace(Regex("(?m)^ {4}hardware_version: \\d+\n"), ""), NppsCore.serialize(listOf(item.jsonObject["item"]!!.jsonObject)), rel)
+            // It also stated electrode_area_cm2: N in every tdcs block; the pad area is the hardware profile's now and is never written.
+            assertEquals(item.jsonObject["text"]!!.jsonPrimitive.content.replace(Regex("(?m)^ {4}hardware_version: \\d+\n"), "")
+                .replace(Regex("(?m)^ {8}electrode_area_cm2: [\\d.]+\n"), ""), NppsCore.serialize(listOf(item.jsonObject["item"]!!.jsonObject)), rel)
         }
         assertTrue(n > 100)
     }

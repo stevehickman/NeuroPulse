@@ -44,11 +44,19 @@
  *    ci/required-checks.txt lists the exact strings the `Safety` ruleset
  *    requires. Each must be the `name:` of exactly one job in a PR-triggered,
  *    un-`paths:`-filtered workflow, with no `strategy:`; none may name a job
- *    that never runs on pull_request (build-all.yml). Every job carrying the
+ *    that never runs on pull_request (build-all.yml). Each must also be in a
+ *    workflow triggered by merge_group: in the merge queue a required context
+ *    that does not report on the merge-group commit holds every queued PR
+ *    forever (NP-SW-CI-001 §6.19). Every job carrying the
  *    in-file "required-status-check CONTEXT" warning must be listed, and every
  *    listed job must carry it. A rename that used to un-gate the branch with no
  *    error anywhere now fails here. The LIVE ruleset is not read — CI holds no
  *    admin token — so manifest ↔ ruleset stays a runbook step (§6.7.8).
+ *
+ *    ci/required-statuses.txt lists contexts a workflow POSTS as a commit status
+ *    (NP-SW-CI-001 §6.20). Each must be the NP_STATUS_CONTEXT of exactly one
+ *    workflow that runs on pull_request or pull_request_target, and every
+ *    workflow that declares one must be listed.
  *
  * D. Every relevance list covers its own workflow file (OI-SWCI-25). A
  *    workflow edit is the change most likely to break that workflow.
@@ -62,6 +70,14 @@
  *    the second OI-SWCI-37 instance — must equal the manifest's count.
  *    ci/host-test-floors.txt must name exactly the manifest's targets; the
  *    floors themselves are measured weekly by scripts/check-host-test-floors.ts.
+ *
+ * F. The main-health watch lists (NP-SW-CI-001 §6.20). The workflow that
+ *    declares NP_GATE_WORKFLOWS names, under `workflow_run: workflows:`, every
+ *    workflow that runs on main (a push to main, or a schedule) by the `name:`
+ *    GitHub reads, and nothing else: a workflow left out turns red with no
+ *    email, and a name that matches nothing is a watch that never fires.
+ *    NP_GATE_WORKFLOWS names exactly the files that hold a context in
+ *    ci/required-checks.txt: a file left out turns red without holding merging.
  *
  * ── Where it is deliberately weaker than it could be ─────────────────────────
  *
@@ -111,6 +127,12 @@ function cleanList(block: string): string[] {
 
 function assertShape(p: string, where: string): void {
   if (p === TREE) return;
+  // A leading `!` excludes (NP-SW-CI-001 §6.22); what follows it is one of the two shapes.
+  if (p.startsWith("!")) {
+    const q = p.slice(1);
+    if (q === "" || q === TREE || q.startsWith("!")) throw new Error(`${where}: malformed exclusion '${p}'`);
+    return assertShape(q, where);
+  }
   if (p.endsWith("/**")) return;
   if (/[*?[\]!]/.test(p)) {
     throw new Error(`${where}: unsupported pattern shape '${p}' (only 'prefix/**', an exact path, or ${TREE})`);
@@ -129,8 +151,21 @@ function entryCovers(entry: string, target: string): boolean {
   return !target.endsWith("/**") && entry === target;
 }
 
-const listCovers = (list: string[], target: string): boolean =>
-  list.some((e) => entryCovers(e, target));
+/** Does `!`-stripped exclusion `ex` remove any file `target` denotes? */
+function exclusionOverlaps(ex: string, target: string): boolean {
+  if (target === TREE) return true;
+  const exPrefix = ex.endsWith("/**") ? ex.slice(0, -2) : null;
+  const tPrefix = target.endsWith("/**") ? target.slice(0, -2) : null;
+  if (exPrefix !== null && tPrefix !== null) return tPrefix.startsWith(exPrefix) || exPrefix.startsWith(tPrefix);
+  if (exPrefix !== null) return target.startsWith(exPrefix);
+  if (tPrefix !== null) return ex.startsWith(tPrefix);
+  return ex === target;
+}
+
+/** A list covers a target when a plain entry covers it and no `!` entry removes any part of it (§6.22). */
+export const listCovers = (list: string[], target: string): boolean =>
+  list.some((e) => !e.startsWith("!") && entryCovers(e, target)) &&
+  !list.some((e) => e.startsWith("!") && exclusionOverlaps(e.slice(1), target));
 
 // ── Workflow model ───────────────────────────────────────────────────────────
 //
@@ -139,7 +174,7 @@ const listCovers = (list: string[], target: string): boolean =>
 // exercise for a shape this regular. Anything it cannot parse throws rather
 // than being skipped.
 
-type Job = {
+export type Job = {
   wf: string;
   id: string;
   /** The job's own `name:` — the check context GitHub reports. null = none (the id is used). */
@@ -156,9 +191,19 @@ type Job = {
   outputs: Map<string, string[]>;
 };
 
-type Workflow = {
+export type Workflow = {
   file: string;
   prTriggered: boolean;
+  /** `on: merge_group` — the merge queue's run (NP-SW-CI-001 §6.19). */
+  mgTriggered: boolean;
+  /** `on: pull_request_target` (NP-SW-CI-001 §6.20). */
+  prtTriggered: boolean;
+  /** Runs on main: a push that includes main, or a schedule (correspondence F). */
+  onMain: boolean;
+  /** The `name:` as GitHub reads it (YAML: quotes removed, a ` #` comment dropped), or null. */
+  name: string | null;
+  /** `on: workflow_run: workflows:` — the workflow names it is triggered by. */
+  workflowRun: string[];
   /** Workflow-level `pull_request: paths:` — applies to every job in the file. */
   prPaths: string[] | null;
   /** Top-level `env:` scalars (NP_SAFETY_TESTS and the test counts live here). */
@@ -210,11 +255,23 @@ function runCommands(lines: string[]): string[] {
   return joined;
 }
 
-function parseWorkflow(file: string, text: string): Workflow {
+/** A YAML scalar as a parser reads it: quotes removed, and a plain scalar ended at ` #` (a comment). */
+function yamlScalar(raw: string): string {
+  const t = raw.trim();
+  const q = /^(['"])(.*)\1(\s+#.*)?$/.exec(t);
+  if (q) return q[2]!;
+  return t.replace(/\s+#.*$/, "").trim();
+}
+
+export function parseWorkflow(file: string, text: string): Workflow {
   const lines = text.split("\n");
 
   // ── on: ─────────────────────────────────────────────────────────────────
   let prTriggered = false;
+  let mgTriggered = false;
+  let prtTriggered = false;
+  let onMain = false;
+  const workflowRun: string[] = [];
   let prPaths: string[] | null = null;
   const onIdx = lines.findIndex((l) => /^on:\s*$/.test(l));
   if (onIdx >= 0) {
@@ -242,6 +299,39 @@ function parseWorkflow(file: string, text: string): Workflow {
         }
       }
       if (/^  pull_request:\s*\S/.test(l)) prTriggered = true;
+      if (/^  merge_group:/.test(l)) mgTriggered = true;
+      if (/^  pull_request_target:/.test(l)) prtTriggered = true;
+      if (/^  schedule:/.test(l)) onMain = true;
+      if (/^  (push|workflow_run):\s*$/.test(l)) {
+        const block: string[] = [];
+        for (let j = i + 1; j < lines.length; j++) {
+          const k = lines[j]!;
+          if (k.trim() === "" || /^\s*#/.test(k)) continue;
+          if (k.search(/\S/) <= 2) break;
+          block.push(k);
+        }
+        /** The values of `key:` in this block, inline `[a, b]` or as a `- x` list below it. */
+        const values = (key: string): string[] | null => {
+          const at = block.findIndex((k) => new RegExp(`^\\s+${key}:`).test(k));
+          if (at < 0) return null;
+          const inline = /:\s*\[(.*)\]\s*$/.exec(block[at]!);
+          if (inline) return inline[1]!.split(",").map((v) => yamlScalar(v)).filter(Boolean);
+          const out: string[] = [];
+          const ind = block[at]!.search(/\S/);
+          for (let m = at + 1; m < block.length; m++) {
+            const item = /^\s*-\s*(.+)$/.exec(block[m]!);
+            if (!item || block[m]!.search(/\S/) < ind) break;
+            out.push(yamlScalar(item[1]!));
+          }
+          return out;
+        };
+        if (/push/.test(l)) {
+          const branches = values("branches");
+          if (branches ? branches.includes("main") : values("tags") === null) onMain = true;
+        } else {
+          workflowRun.push(...(values("workflows") ?? []));
+        }
+      }
     }
   }
 
@@ -297,7 +387,7 @@ function parseWorkflow(file: string, text: string): Workflow {
         const e = new RegExp(`^emit\\s+([a-z0-9_]+)\\s+${SCOPE_FILE}\\s*$`).exec(cmd);
         if (e) bind(e[1]!, e[2]!);
         const d = new RegExp(
-          `^([a-z0-9_]+)=\\$\\(scripts/ci-changed-scope\\.sh\\s+--relevant\\s+${SCOPE_FILE}\\s+changed\\.txt\\)`,
+          `^([a-z0-9_]+)=\\$\\(scripts/ci-changed-scope\\.sh\\s+--relevant\\s+${SCOPE_FILE}\\s+changed\\.txt(?:\\s+branch\\.txt)?\\)`,
         ).exec(cmd);
         if (d) bind(d[1]!, d[2]!);
       }
@@ -324,7 +414,9 @@ function parseWorkflow(file: string, text: string): Workflow {
   const nestedPartitionEnv = lines
     .filter((l) => /^ {3,}(NP_SAFETY_TESTS|NP_[A-Z_]+_TEST_COUNT):/.test(l))
     .map((l) => l.trim().split(":")[0]!);
-  return { file, prTriggered, prPaths, env, nestedPartitionEnv, jobs };
+  const nameLine = lines.find((l) => /^name:/.test(l));
+  const name = nameLine ? yamlScalar(nameLine.replace(/^name:/, "")) : null;
+  return { file, prTriggered, mgTriggered, prtTriggered, onMain, name, workflowRun, prPaths, env, nestedPartitionEnv, jobs };
 }
 
 /**
@@ -335,7 +427,7 @@ function parseWorkflow(file: string, text: string): Workflow {
  * BOTH, so coverage is the conjunction: a target is covered only if every
  * filter covers it.
  */
-function filtersFor(wf: Workflow, job: Job): string[][] {
+export function filtersFor(wf: Workflow, job: Job): string[][] {
   const out: string[][] = [];
   if (wf.prPaths) out.push(wf.prPaths);
   const refs = [...job.ifExpr.matchAll(/needs\.([A-Za-z0-9_-]+)\.outputs\.([A-Za-z0-9_]+)/g)];
@@ -556,6 +648,7 @@ function invokes(cmd: string, gate: string): boolean {
 // ── Checked-in manifests (correspondences C and E) ───────────────────────────
 
 const REQUIRED_CHECKS = "ci/required-checks.txt";
+const REQUIRED_STATUSES = "ci/required-statuses.txt";
 const TEST_PARTITION = "ci/host-test-partition.txt";
 const TEST_FLOORS = "ci/host-test-floors.txt";
 
@@ -762,6 +855,13 @@ function audit(root: string): Report {
             `filter — on an out-of-scope PR it never reports, and the PR waits forever (§6.7.1)`,
         );
       }
+      if (!w.mgTriggered) {
+        violations.push(
+          `C: '${ctx}' (${where}) is required, but ${w.file} has no merge_group: trigger — in the merge ` +
+            `queue the context never reports on the merge-group commit, and every queued PR waits ` +
+            `forever (NP-SW-CI-001 §6.19)`,
+        );
+      }
       if (j.hasStrategy) {
         violations.push(
           `C: '${ctx}' (${where}) is required, but the job has a strategy: — a matrix reports as ` +
@@ -784,6 +884,51 @@ function audit(root: string): Report {
         );
       }
     }
+  }
+
+  // ── C, continued: required commit statuses (NP-SW-CI-001 §6.20) ─────────
+  const statuses = readManifest(root, REQUIRED_STATUSES);
+  const posters = workflows.filter((w) => w.env.has("NP_STATUS_CONTEXT"));
+  if (statuses !== null) {
+    for (const d of dupes(statuses)) violations.push(`C: ${REQUIRED_STATUSES} lists '${d}' more than once`);
+    for (const ctx of new Set(statuses)) {
+      if ((required ?? []).includes(ctx)) violations.push(`C: '${ctx}' is in both ${REQUIRED_CHECKS} and ${REQUIRED_STATUSES} — it is a job or a posted status, not both`);
+      const by = posters.filter((w) => w.env.get("NP_STATUS_CONTEXT") === ctx);
+      if (by.length !== 1) {
+        violations.push(by.length === 0
+          ? `C: '${ctx}' is a required status, but no workflow posts it (no NP_STATUS_CONTEXT equals it) — every PR waits forever for it`
+          : `C: '${ctx}' is posted by ${by.map((w) => w.file).join(", ")} — either one satisfies the requirement, so it gates neither`);
+        continue;
+      }
+      const w = by[0]!;
+      contexts.set(ctx, `${w.file} (posted status)`);
+      if (!(w.prtTriggered || (w.prTriggered && !w.prPaths))) {
+        violations.push(`C: '${ctx}' is posted by ${w.file}, which runs on neither pull_request nor pull_request_target — a new PR never gets it and waits forever`);
+      }
+    }
+  }
+  for (const w of posters) {
+    if (!(statuses ?? []).includes(w.env.get("NP_STATUS_CONTEXT")!)) {
+      violations.push(`C: ${w.file} posts the status '${w.env.get("NP_STATUS_CONTEXT")}', which ${REQUIRED_STATUSES} does not list — either the workflow is stale or the manifest is`);
+    }
+  }
+
+  // ── F. the main-health watch lists (NP-SW-CI-001 §6.20) ─────────────────
+  for (const mh of workflows.filter((w) => w.env.has("NP_GATE_WORKFLOWS"))) {
+    const onMain = workflows.filter((w) => w !== mh && w.onMain);
+    const names = new Set(onMain.map((w) => w.name ?? w.file));
+    for (const w of onMain) {
+      if (!mh.workflowRun.includes(w.name ?? w.file)) {
+        violations.push(`F: ${w.file} ('${w.name}') runs on main, but ${mh.file} does not watch it — a red run there sends no email`);
+      }
+    }
+    for (const n of mh.workflowRun) {
+      if (!names.has(n)) violations.push(`F: ${mh.file} watches '${n}', which is the name of no workflow that runs on main — that watch never fires`);
+    }
+    const gate = new Set(mh.env.get("NP_GATE_WORKFLOWS")!.split(/\s+/).filter(Boolean));
+    const holders = new Set([...contexts.values()].filter((v) => !v.endsWith("(posted status)")).map((v) => v.split(":")[0]!));
+    for (const f of holders) if (!gate.has(f)) violations.push(`F: ${f} holds a required context but is not in ${mh.file} NP_GATE_WORKFLOWS — a red run there does not hold merging`);
+    for (const f of gate) if (!holders.has(f)) violations.push(`F: ${mh.file} NP_GATE_WORKFLOWS names ${f}, which holds no required context — a red run there would hold merging that nothing required can release`);
   }
 
   // ── D. every relevance list re-runs on an edit to its own workflow (OI-SWCI-25)
@@ -939,7 +1084,7 @@ function audit(root: string): Report {
 // therefore reported on production state while claiming to report on fixtures.
 // Every case below runs audit() against a fixture root and nothing else, which
 // is what makes `bun check-ci-scope.ts --self-test` pass from outside the repo.
-if (process.argv.includes("--self-test")) {
+if (import.meta.main && process.argv.includes("--self-test")) {
   const box = mkdtempSync(join(tmpdir(), "np-ciscope-"));
   const build = (files: Record<string, string>): string => {
     const root = mkdtempSync(join(box, "t-"));
@@ -1037,6 +1182,41 @@ if (process.argv.includes("--self-test")) {
       }),
     }),
     null,
+  );
+  // §6.22 exclusions: removing a file the build does not read passes; removing part of a module it builds is caught.
+  expect(
+    "an exclusion outside every built module passes",
+    build({
+      "firmware/CMakeLists.txt": ROOT_CMAKE(["alpha"]),
+      "firmware/alpha/CMakeLists.txt": MODULE,
+      "firmware/notes/x.md": "x\n",
+      ".github/workflows/w.yml": WF({
+        list: ["firmware/**", "!firmware/notes/**"],
+        gatedRuns: [CONFIGURE],
+      }),
+    }),
+    null,
+  );
+  expect(
+    "an exclusion inside a built module is caught",
+    build({
+      "firmware/CMakeLists.txt": ROOT_CMAKE(["alpha"]),
+      "firmware/alpha/CMakeLists.txt": MODULE,
+      ".github/workflows/w.yml": WF({
+        list: ["firmware/**", "!firmware/alpha/src/**"],
+        gatedRuns: [CONFIGURE],
+      }),
+    }),
+    "firmware/alpha/** is in the CMake build graph",
+  );
+  expectThrow(
+    "a malformed exclusion is a hard error",
+    build({
+      "firmware/CMakeLists.txt": ROOT_CMAKE(["alpha"]),
+      "firmware/alpha/CMakeLists.txt": MODULE,
+      ".github/workflows/w.yml": WF({ list: ["firmware/**", "!firmware/*.c"], gatedRuns: [CONFIGURE] }),
+    }),
+    "unsupported pattern shape",
   );
   // THE defect OI-SWCI-08 was raised for: add_subdirectory() lands, paths: does not.
   expect(
@@ -1298,13 +1478,16 @@ if (process.argv.includes("--self-test")) {
   /** A workflow of named jobs, in the firmware workflows' shape. */
   const NAMED = (opts: {
     pr?: boolean;
+    /** `false` drops the merge_group: trigger — only §6.19's own case wants this. */
+    mg?: boolean;
     prPaths?: string[];
     jobs: { id: string; name?: string; marker?: boolean; matrix?: boolean }[];
   }) => {
     const on = opts.prPaths
       ? `on:\n  pull_request:\n    paths:\n${opts.prPaths.map((p) => `      - '${p}'`).join("\n")}\n`
       : `on:\n${opts.pr === false ? "  schedule:\n    - cron: '0 0 * * 0'\n" : "  push:\n  pull_request:\n"}`;
-    return `name: t\n${on}jobs:\n` + opts.jobs.map((j) =>
+    const mg = opts.mg === false || opts.pr === false ? "" : "  merge_group:\n";
+    return `name: t\n${on}${mg}jobs:\n` + opts.jobs.map((j) =>
       `  ${j.id}:\n` +
       (j.name ? `    name: ${j.name}\n` : "") +
       (j.marker ? MARK : "") +
@@ -1323,6 +1506,48 @@ if (process.argv.includes("--self-test")) {
       ] }),
     }),
     null,
+  );
+  // §6.20: a required commit status, and the main-health watch lists (F).
+  {
+    const JOB = NAMED({ jobs: [{ id: "changes", name: "Class C scope", marker: true }] }); // `name: t`, push + pull_request
+    const MH = (o: { watch?: string[]; gate?: string; ctx?: string; prt?: boolean } = {}) =>
+      `name: Main health\non:\n  workflow_run:\n    workflows:\n` +
+      (o.watch ?? ["t"]).map((w) => `      - ${w}\n`).join("") +
+      `    types: [completed]\n` + (o.prt === false ? "" : `  pull_request_target:\n    types: [opened]\n`) +
+      `env:\n  NP_STATUS_CONTEXT: '${o.ctx ?? "main is green"}'\n  NP_GATE_WORKFLOWS: '${o.gate ?? "s.yml"}'\n` +
+      `jobs:\n  post:\n    runs-on: ubuntu-latest\n    steps:\n      - run: true\n`;
+    const tree = (mh: string, extra: Record<string, string> = {}) => build({
+      "ci/required-checks.txt": REQ("Class C scope"),
+      "ci/required-statuses.txt": "# s\nmain is green\n",
+      ".github/workflows/s.yml": JOB,
+      ".github/workflows/mh.yml": mh,
+      ...extra,
+    });
+    expect("a posted required status and complete watch lists pass", tree(MH()), null);
+    expect("a required status no workflow posts is caught", tree(MH({ ctx: "main is fine" })), "no workflow posts it");
+    expect("a status poster with no pull-request trigger is caught", tree(MH({ prt: false })), "runs on neither pull_request nor pull_request_target");
+    expect("a workflow on main the watch list leaves out is caught",
+      tree(MH(), { ".github/workflows/w.yml": "name: Weekly\non:\n  schedule:\n    - cron: '0 0 * * 0'\njobs:\n  a:\n    runs-on: x\n    steps:\n      - run: true\n" }),
+      "does not watch it");
+    expect("a watched name that matches no workflow is caught", tree(MH({ watch: ["t", "Gone"] })), "that watch never fires");
+    // YAML ends a plain scalar at ` #`: the name GitHub reads is the one compared.
+    expect("a name with a ` #` comment is read as GitHub reads it",
+      tree(MH({ watch: ["t", "Watch (x, GitHub"] }), { ".github/workflows/c.yml": "name: Watch (x, GitHub #689)\non:\n  schedule:\n    - cron: '0 0 * * 0'\njobs:\n  a:\n    runs-on: x\n    steps:\n      - run: true\n" }),
+      null);
+    expect("a required-context workflow missing from the gate list is caught", tree(MH({ gate: "" })), "is not in mh.yml NP_GATE_WORKFLOWS");
+    expect("a gate-list file that holds nothing required is caught", tree(MH({ gate: "s.yml w.yml" })), "holds no required context");
+    expect("a push that excludes main is not on main",
+      tree(MH(), { ".github/workflows/r.yml": "name: Release\non:\n  push:\n    tags: ['v*']\njobs:\n  a:\n    runs-on: x\n    steps:\n      - run: true\n" }),
+      null);
+  }
+  // §6.19: the merge queue runs merge_group, not pull_request.
+  expect(
+    "a required context in a workflow with no merge_group: trigger is caught",
+    build({
+      "ci/required-checks.txt": REQ("Class C scope"),
+      ".github/workflows/s.yml": NAMED({ mg: false, jobs: [{ id: "changes", name: "Class C scope", marker: true }] }),
+    }),
+    "has no merge_group: trigger",
   );
   // THE OI-SWCI-26 defect: a job renamed (here, a count put back in its name).
   expect(
@@ -1547,7 +1772,8 @@ if (process.argv.includes("--self-test")) {
   console.log("  45 case(s): all five correspondences proven to fire and proven NOT to over-fire —");
   console.log("  A/B: the union rule, the weekly-backstop exclusion, the NP_BUILD_TESTS/cross split,");
   console.log("  prefix coverage in both directions, <tree>, and two unparseable shapes;");
-  console.log("  C: rename, matrix, non-PR (build-all), paths:-filtered, duplicate, marker both ways;");
+  console.log("  C: rename, matrix, non-PR (build-all), no merge_group, paths:-filtered, duplicate, marker both ways, posted status;");
+  console.log("  F: watch list complete both ways, ` #` in a name, gate list both ways, a tag-only push;");
   console.log("  D: own workflow omitted, exact self-entry, another workflow's file;");
   console.log("  E: rename under unchanged counts, regex drift, class mismatch, stale count copies, a copy hidden below top level,");
   console.log("     a target with no floor, a floor with no target, a malformed floor");
@@ -1556,72 +1782,76 @@ if (process.argv.includes("--self-test")) {
 }
 
 // ── Production run ───────────────────────────────────────────────────────────
+//
+// Only when run, not when imported: check-relevance-reads.ts reuses the workflow model below.
+if (import.meta.main) {
 
-const ROOT = join(import.meta.dir, "..");
-const { violations, workflows, builds, gates, moduleOwners, gateOwners, contexts, partition } = audit(ROOT);
+  const ROOT = join(import.meta.dir, "..");
+  const { violations, workflows, builds, gates, moduleOwners, gateOwners, contexts, partition } = audit(ROOT);
 
-const prWorkflows = workflows.filter((w) => w.prTriggered);
-const prJobs = prWorkflows.reduce((n, w) => n + w.jobs.length, 0);
+  const prWorkflows = workflows.filter((w) => w.prTriggered);
+  const prJobs = prWorkflows.reduce((n, w) => n + w.jobs.length, 0);
 
-// A guard that finds nothing to check is the failure it exists to prevent.
-if (prJobs === 0 || gates.length === 0) {
-  console.error(
-    "check-ci-scope: found no PR-triggered jobs or no gates at all — refusing to pass vacuously.",
-  );
-  process.exit(2);
-}
-// C and E are silent on a tree with no manifest and no marker. In THIS tree
-// all three exist, and losing any must fail rather than quietly switch the
-// correspondence off.
-for (const rel of [REQUIRED_CHECKS, TEST_PARTITION, TEST_FLOORS]) {
-  if (!existsSync(join(ROOT, rel))) {
-    console.error(`check-ci-scope: ${rel} is missing — refusing to pass with its correspondence switched off.`);
+  // A guard that finds nothing to check is the failure it exists to prevent.
+  if (prJobs === 0 || gates.length === 0) {
+    console.error(
+      "check-ci-scope: found no PR-triggered jobs or no gates at all — refusing to pass vacuously.",
+    );
     process.exit(2);
   }
-}
+  // C and E are silent on a tree with no manifest and no marker. In THIS tree
+  // all three exist, and losing any must fail rather than quietly switch the
+  // correspondence off.
+  for (const rel of [REQUIRED_CHECKS, TEST_PARTITION, TEST_FLOORS]) {
+    if (!existsSync(join(ROOT, rel))) {
+      console.error(`check-ci-scope: ${rel} is missing — refusing to pass with its correspondence switched off.`);
+      process.exit(2);
+    }
+  }
 
-console.log(
-  `scanned: ${prJobs} PR-triggered job(s) in ${prWorkflows.length} workflow(s) · ` +
-    `${builds.length} cmake configure(s) · ${moduleOwners.size} build-graph target(s) · ` +
-    `${gates.length} gate(s)`,
-);
-console.log(
-  `  (${workflows.length - prWorkflows.length} workflow(s) do not trigger on pull_request and ` +
-    `neither require nor provide coverage)`,
-);
-
-console.log("\nA — CMake build graph → the PR-triggered job(s) that gate it:");
-for (const [target, owners] of [...moduleOwners].sort()) {
-  console.log(`  ${target.padEnd(42)} ${[...new Set(owners)].join(", ")}`);
-}
-console.log("\nB — CI-Scan-Paths → the PR-triggered job(s) that gate it:");
-for (const [key, owners] of [...gateOwners].sort()) {
-  console.log(`  ${key.padEnd(58)} ${[...new Set(owners)].join(", ")}`);
-}
-
-console.log(`\nC — required status-check contexts (${REQUIRED_CHECKS}) → the one job that reports each:`);
-for (const [ctx, where] of contexts) console.log(`  ${ctx.padEnd(48)} ${where}`);
-console.log(`\nD — every relevance list in a PR-triggered workflow covers its own workflow file`);
-if (partition) {
   console.log(
-    `\nE — host-test partition (${TEST_PARTITION}): ${partition.c} Class C + ${partition.b} Class B = ` +
-      `${partition.c + partition.b}; NP_SAFETY_TESTS identical in ${partition.regexCopies.join(", ")}; ` +
-      `counts agree in ${partition.countCopies.join(", ")}; every target has a floor in ${TEST_FLOORS}`,
+    `scanned: ${prJobs} PR-triggered job(s) in ${prWorkflows.length} workflow(s) · ` +
+      `${builds.length} cmake configure(s) · ${moduleOwners.size} build-graph target(s) · ` +
+      `${gates.length} gate(s)`,
   );
-}
+  console.log(
+    `  (${workflows.length - prWorkflows.length} workflow(s) do not trigger on pull_request and ` +
+      `neither require nor provide coverage)`,
+  );
 
-if (violations.length) {
-  console.error(`\n${violations.length} scope-drift violation(s):\n`);
-  for (const v of violations) console.error("  " + v);
-  console.error(
-    "\nNP-SW-CI-001 §5.0: a gate's relevance list must cover the population its CI-Scans\n" +
-      "declares, and a module in the build graph must be in scope for a job that builds it.\n" +
-      "Widen the list, or move the gate to a job whose list is its population.",
+  console.log("\nA — CMake build graph → the PR-triggered job(s) that gate it:");
+  for (const [target, owners] of [...moduleOwners].sort()) {
+    console.log(`  ${target.padEnd(42)} ${[...new Set(owners)].join(", ")}`);
+  }
+  console.log("\nB — CI-Scan-Paths → the PR-triggered job(s) that gate it:");
+  for (const [key, owners] of [...gateOwners].sort()) {
+    console.log(`  ${key.padEnd(58)} ${[...new Set(owners)].join(", ")}`);
+  }
+
+  console.log(`\nC — required status-check contexts (${REQUIRED_CHECKS}) → the one job that reports each:`);
+  for (const [ctx, where] of contexts) console.log(`  ${ctx.padEnd(48)} ${where}`);
+  console.log(`\nD — every relevance list in a PR-triggered workflow covers its own workflow file`);
+  if (partition) {
+    console.log(
+      `\nE — host-test partition (${TEST_PARTITION}): ${partition.c} Class C + ${partition.b} Class B = ` +
+        `${partition.c + partition.b}; NP_SAFETY_TESTS identical in ${partition.regexCopies.join(", ")}; ` +
+        `counts agree in ${partition.countCopies.join(", ")}; every target has a floor in ${TEST_FLOORS}`,
+    );
+  }
+
+  if (violations.length) {
+    console.error(`\n${violations.length} scope-drift violation(s):\n`);
+    for (const v of violations) console.error("  " + v);
+    console.error(
+      "\nNP-SW-CI-001 §5.0: a gate's relevance list must cover the population its CI-Scans\n" +
+        "declares, and a module in the build graph must be in scope for a job that builds it.\n" +
+        "Widen the list, or move the gate to a job whose list is its population.",
+    );
+    process.exit(1);
+  }
+  console.log(
+    "\nEvery build-graph module and every declared scan population is gated; every required\n" +
+      "context names one reportable job; the host-test partition agrees everywhere it is written. PASS",
   );
-  process.exit(1);
+  process.exit(0);
 }
-console.log(
-  "\nEvery build-graph module and every declared scan population is gated; every required\n" +
-    "context names one reportable job; the host-test partition agrees everywhere it is written. PASS",
-);
-process.exit(0);

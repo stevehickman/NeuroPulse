@@ -40,7 +40,7 @@ import org.jetbrains.compose.resources.stringResource
 import life.neurone.shared.resources.Res
 import life.neurone.shared.resources.*
 
-// Port of iOS OTAView — the hub's firmware version, the update the distribution host offers, and the progress of an update
+// Port of OTAView from the retired SwiftUI app — the hub's firmware version, the update the distribution host offers, and the progress of an update
 // (DI-PERF-21). ISC-108: the installed and the available version together. ISC-113: the signing key's fingerprint is shown before
 // the person confirms. The safety MCU's firmware is its own button and its own confirmation.
 
@@ -210,6 +210,7 @@ private fun Progress(session: OtaSession, phase: OtaPhase, percent: Int, onAbort
 
 private fun errorText(error: OtaError): StringResource = when (error) {
     OtaError.NotConnected -> Res.string.ota_error_not_connected
+    OtaError.NotPaired -> Res.string.hub_not_paired_nothing_sent
     OtaError.ImageLoadFailed -> Res.string.ota_error_image_load
     OtaError.SignatureInvalid -> Res.string.ota_error_signature
     OtaError.WrongImageKind -> Res.string.ota_error_wrong_image
@@ -223,7 +224,7 @@ private fun errorText(error: OtaError): StringResource = when (error) {
 private fun errorArgs(error: OtaError): Array<Any> =
     if (error is OtaError.HubRejected) arrayOf("0x" + error.code.toString(16).uppercase().padStart(4, '0')) else emptyArray()
 
-// Same OTA_PHASE_* keys iOS `OTAPhase.description` uses.
+// The OTA_PHASE_* keys, as `OTAPhase.description` in the retired SwiftUI app used them.
 private fun phaseLabel(phase: OtaPhase): StringResource = when (phase) {
     OtaPhase.IDLE -> Res.string.ota_phase_idle
     OtaPhase.PREPARING -> Res.string.ota_phase_preparing

@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.20)
 project(np_cervical_vns C)
 
 # ── Toolchain ────────────────────────────────────────────────────────────────── #
-# Cross-compile target: arm-none-eabi (NXP i.MX RT1062)                         #
+# Cross-compile target: arm-none-eabi (ST STM32N657)                            #
 # Host build for test: -DNP_BUILD_TESTS=ON (the repo-wide host-test switch)     #
 #                                                                               #
 # The toolchain is selected by the root project, which is the only scope where  #
@@ -25,10 +25,7 @@ set(CMAKE_C_EXTENSIONS OFF)
 # "unsupported option '-mcpu=' for target 'arm64-apple-darwin'".
 if(NOT NP_BUILD_TESTS)
     add_compile_options(
-        -mcpu=cortex-m7
-        -mfpu=fpv5-d16
-        -mfloat-abi=hard
-        -mthumb
+        ${NP_MAIN_CPU_FLAGS}
         -ffunction-sections
         -fdata-sections
         -Wall

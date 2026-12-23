@@ -72,7 +72,13 @@ class MemoryOnlyKeysKeyValueStore(
          * SWR-MG-16); the browser has no keystore, and `localStorage` is readable in the clear by every script on the page and every
          * extension, so it holds none of them. That is the session history, the consent state, the saved protocols and limits, the
          * research enrolment, the onboarding records (age, biometric-privacy consent) and the per-install keys. Using the core's one
-         * list means a key added to it is covered here without a second edit.
+         * list means a key added to it is covered here without a second edit. **The presence gate's own records (`hostPlain`), which no
+         * host seals (`REQ-PRES-11` (a)), are kept in memory here as well**: the browser has no gate and never writes them, and leaving
+         * them out would only let a stray write reach `localStorage` (`OI-PRIV-62`). **So are the warranty owner's records
+         * (`warrantyOwner`)**: sealed at rest elsewhere under the owner's own key, which the browser does not have, they are in neither
+         * of the other two lists since they got a list of their own (`OI-PRIV-63`, #1196, 2026-12-02), and from then until
+         * `OI-UI-KMP-05` (5) the browser wrote them to `localStorage` in the clear, the withdrawn families and shapes among them
+         * (`REQ-NPPS-43` (b)).
          *
          * **The page forgets all of it on a reload**: the person answers the onboarding screens again, and keeps their protocols and
          * limits through the backup file the browser can make and read (REQ-SW03-18 (b)). A consent withdrawal is not remembered
@@ -80,7 +86,9 @@ class MemoryOnlyKeysKeyValueStore(
          * the browser has no analytics vendor, no clinician channel and a study-descriptor verifier that refuses everything
          * (`OI-CONSENT-07`). A browser flow that could start one has to settle this first.
          */
-        fun browserKeys(): Set<String> =
-            NppsCore.migration(buildJsonObject { put("op", "itemKeys") })["sealedAtRest"]!!.jsonArray.map { it.jsonPrimitive.content }.toSet()
+        fun browserKeys(): Set<String> {
+            val lists = NppsCore.migration(buildJsonObject { put("op", "itemKeys") })
+            return listOf("sealedAtRest", "hostPlain", "warrantyOwner").flatMap { name -> lists[name]!!.jsonArray.map { it.jsonPrimitive.content } }.toSet()
+        }
     }
 }

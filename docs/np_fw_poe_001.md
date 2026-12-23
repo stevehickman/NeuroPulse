@@ -1,17 +1,21 @@
 # NP-FW-POE-001 — Protocol Operating-Envelope Encoding
 
 **Program:** NeurOne firmware / thermal-safety
+
 **Status:** DRAFT design (OI-OPR-05). Defines how a protocol's operating envelope + derate curve is
 encoded in the signed session descriptor so the Class C Safety MCU (SW-01) and the app (SW-03) read the
 **same** numbers — while guaranteeing a bad/absent envelope cannot widen safety.
+
 **Sources:** NP-ENV-OPRANGE-001 (the envelope numbers, and §1's derate semantics), NP-THERM-COOL-001
 §7.4 / D-4 (the efficacy-floor clamp this revision encodes), NP-THERM-COOL-001 §7.5 (the hysteresis
 sizing §6.1 encodes), NP-PWR-BUDGET-001 §3.4 (the floor itself), NP-ENV-001 §4 (hybrid gate),
 NP-HEX-ZM-001 §4/§4b
 (NP Hub Protocol v2, required module map, `(socket:element)` addressing), NP-FMEA-001 §3.4/§3.7 (SW01-M04
 thermal, SW01-M07 signature verify), NP-REQ-FANHEALTH-001 (SR-FAN ceiling), NP-SW-001 §6.2.
+
 **IEC 62304 Class:** SW-01 enforcement = **C**; SW-02 derate + SW-03 compute/display = **B**. The
 efficacy-floor refusal added at `poe_version` 0x02 is **B**, deliberately — see §1.1.
+
 **Date:** 2026-09-08 (§4 step 4 corrected — the cross-class latch assertion withdrawn, `OI-POE-09`
 raised; §1.1 + `poe_version` 0x02 added 2026-09-03 — the efficacy-floor clamp, closing `OI-THCOOL-17`;
 §6.1 added 2026-09-02 — hysteresis on the hard edges, closing `OI-THCOOL-16`; was 2026-07-21)
@@ -20,20 +24,20 @@ raised; §1.1 + `poe_version` 0x02 added 2026-09-03 — the efficacy-floor clamp
 
 ## 1. The load-bearing safety property (state it first)
 
-> **Safety does not depend on the descriptor's envelope being present or correct.** The Safety MCU holds
+> **Safety does not depend on the descriptor's envelope being present or correct.** The [Safety MCU](GLOSSARY.md#safety-mcu) holds
 > its **own** authoritative per-modality envelope table (Class C config, sourced from THERM-1a) and knows
-> which heat-generating modalities are active (it owns their enable GPIO and reads their NTCs). It computes
+> which heat-generating modalities are active (it owns their enable [GPIO](GLOSSARY.md#gpio) and reads their [NTCs](GLOSSARY.md#ntc)). It computes
 > the HARD duty clamp itself. The descriptor's encoded envelope is used to (a) drive the app's SOFT
-> range/warnings, (b) let the session runner derate *smoothly ahead* of the MCU clamp, and (c) provide a
+> range/warnings, (b) let the [session runner](GLOSSARY.md#session-runner) derate *smoothly ahead* of the [MCU](GLOSSARY.md#mcu) clamp, and (c) provide a
 > signed, audited record — **but it can only ever make the session more restrictive, never less.**
 
-So the encoding is for **consistency and UX**, not for delegating safety. This mirrors the existing rule
+So the encoding is for **consistency and [UX](GLOSSARY.md#ux)**, not for delegating safety. This mirrors the existing rule
 that a signed descriptor may request *less* than the MCU's hardware limits (40 µC/cm², 42 °C/62 °C) but
 never more.
 
 ## 1.1 The second bound, and why it is Class B rather than Class C
 
-`NP-THERM-COOL-001` D-4 (2026-09-02) added an **efficacy-floor clamp** beneath the thermal block: a PBM
+`NP-THERM-COOL-001` D-4 (2026-09-02) added an **efficacy-floor clamp** beneath the thermal block: a [PBM](GLOSSARY.md#pbm)
 session is **refused** once the derated duty would put delivered dose below `NP-PWR-BUDGET-001` §3.4's
 **10 J/cm²**, rather than being derated further toward zero. Because the floor binds on delivered dose,
 the refusal temperature is **per-protocol** — 33.8 / 34.2 / 34.6 °C for a 40 / 60 / 120 J/cm² protocol —
@@ -43,7 +47,7 @@ which is why the descriptor now carries the protocol's dose (§3).
 >
 > 1. **It is not a safety bound.** A sub-threshold PBM session is *ineffective*, not hazardous. By
 >    `NP-ENV-001` §4's own class rule that makes it an **Efficacy**-class bound, and Efficacy-class
->    bounds are not enforced in SW-01.
+>    bounds are not enforced in [SW-01](GLOSSARY.md#sw-01-sw-02-sw-03-sw-04).
 > 2. **It would enlarge the Class C boundary for nothing.** The floor is a clinical input that will
 >    move — `NP-ENV-OPRANGE-001` `OI-OPR-07` already questions whether it is one number or a
 >    per-modality table. Siting it in SW-01 makes every revision of a literature figure a change to
@@ -58,7 +62,7 @@ which is why the descriptor now carries the protocol's dose (§3).
 > warning, and that default is wrong for this one bound: the user cannot distinguish a null session
 > from a real one, so "run it anyway" would be a choice made without the information that would inform
 > it. It is a **non-dismissible Class B refusal**, enforced in **SW-02** (session runner) with **SW-03**
-> presenting it. SW-02 runs on the main processor, so **Mode 3 autonomy is covered with no app
+> presenting it. SW-02 runs on the [main processor](GLOSSARY.md#main-processor), so **[Autonomous operation](GLOSSARY.md#autonomous) is covered with no app
 > present** (§8).
 
 ## 2. Source of truth and the two consumers
@@ -97,7 +101,7 @@ the length field + signature (FMEA-M07-04 pattern). Little-endian.
 | `binding_module` | u8 | module/modality id that set the binding bound (display: "limited by 1170 nm laser") |
 | `t_low_block_dC` | i16 | cold hard block, °C ×10 (e.g. +50 = +5.0 °C) |
 | `t_low_soft_dC` | i16 | cold soft-warn threshold, °C ×10 (efficacy) |
-| **`dose_full_dJ`** | u16 | **NEW 0x02.** The protocol's nominal full-dose PBM delivery, J/cm² ×10, at 100 % duty over its own declared length. **0 = not dose-bearing** (no PBM module activated — an EEG-only or tES protocol), which clears bit5 and disables the floor clamp entirely |
+| **`dose_full_dJ`** | u16 | **NEW 0x02.** The protocol's nominal full-dose PBM delivery, J/cm² ×10, at 100 % duty over its own declared length. **0 = not dose-bearing** (no PBM module activated — an EEG-only or [tES](GLOSSARY.md#tes) protocol), which clears bit5 and disables the floor clamp entirely |
 | **`duty_floor_pct`** | u8 | **NEW 0x02.** The duty at which `dose_full_dJ` reaches the efficacy floor: `ceil(100 × floor_dJ / dose_full_dJ)`, clamped to 1…100; **0 when `dose_full_dJ` = 0**. Carried rather than left implicit so the descriptor is self-contained and auditable when the floor itself is revised (`OI-OPR-07`) — but **SW-02 recomputes it and takes the larger of the two**, so a descriptor cannot loosen its own floor |
 | `n_points` | u8 | high-side derate breakpoints, ≥2 |
 | `points[n]` | {i16 temp_dC, u8 duty_pct} | monotonic ↑ temp, monotonic ↓ duty; [0]=full-dose knee (duty 100), [n-1]=block (duty 0) |
@@ -120,7 +124,7 @@ the user and different `OI-THCOOL-16` hysteresis. **The floor never widens anyth
 refuse at or below the temperature at which `points` already reaches 0 %. With bit5 clear the clamp is
 absent and behaviour is exactly `poe_version` 0x01.
 
-**Worked example — full multi-modal protocol (binding = 1170 TEC), 60 J/cm² over 20 min:**
+**Worked example — full multi-modal protocol (binding = 1170 [TEC](GLOSSARY.md#tec)), 60 J/cm² over 20 min:**
 `table_version=7`, `flags=LOW_HARD|HIGH_HARD|FAN_REQUIRED|HUMIDITY_NA|HAS_EFFICACY_FLOOR`,
 `binding_module=T2-D`, `t_low_block=+50 (+5.0 °C)`, `dose_full_dJ=600`, `duty_floor_pct=17`,
 `points=[(+300,100),(+350,0)]` → ≤ +30 °C full dose, +30→+35 linear derate, **refused above
@@ -157,7 +161,7 @@ envelope is unaffected. **This is the field that keeps the clamp confined to PBM
 5. **SW-02 session runner (Class B):** scale commanded duty by `POE_clamp(ambient)` so the device derates
    smoothly; the MCU clamp is the backstop, rarely reached. **Session length is unchanged by the derate**
    — the runner must not extend a session to recover dose (`NP-THERM-COOL-001` §7.4.2: extension puts a
-   20-minute protocol past `NP-PWRSRC-001` §5.5's 40 CEM43 line at 34.5 °C).
+   20-minute protocol past `NP-PWRSRC-001` §5.5's 40 [CEM43](GLOSSARY.md#cem43) line at 34.5 °C).
 6. **SW-01 real-time backstop (existing):** junction NTC 62 °C throttle / 65 °C cutoff + SR-FAN face-temp
    protection run continuously — the reactive guarantee beneath the predictive POE admission/derate.
 
@@ -175,7 +179,7 @@ owns both; the POE just keeps the reactive layer from having to fire.
 - **HYST_clamp** — the §6.1 hard-edge hysteresis, `{0 %, 100 %}`. It can only pull the result down, so it
   composes here without changing anything else about the rule.
 - POE claims a *wider* range than TABLE at any ambient → TABLE wins by the min(); a `NP_POE_WIDER_THAN_TABLE`
-  SHDR flag is raised and the app is told to refresh.
+  [SHDR](GLOSSARY.md#shdr) flag is raised and the app is told to refresh.
 - **The `min()` is for clamps, not for margins.** Δ and `t_dwell` are *margins*: larger is stricter, so
   they compose by `max()` and are kept out of the descriptor entirely (§6.1). Putting a margin through
   this `min()` would invert its guarantee.
@@ -209,7 +213,7 @@ it is continuous, and ambient noise moves duty by a few percent, which is not a 
 room's own thermostat differential is 0.5–1.0 °C so anything finer sits inside the room's oscillation;
 and the band is charged to the user as a 20–60 min wait, which caps it. **The junction interlock's 7 °C
 band (`NP_NTC_CUTOFF_DEG_C` 62 / `NP_NTC_REARM_DEG_C` 55) is not the precedent to copy** — that is a
-reactive fault latch where over-cutting is free, this is an admission gate where the band is a lock-out.
+reactive [fault latch](GLOSSARY.md#fault-latch) where over-cutting is free, this is an admission gate where the band is a lock-out.
 
 **The rule.** Let `T_block_eff = min(TABLE_block, POE_block)` for the protocol being admitted — the same
 `min()` as §5, so the anchor is already the restrictive one, and it **is** per-protocol: `OI-THCOOL-17`
@@ -265,11 +269,11 @@ block, and the descriptor format is unchanged**, because:
 - **No new SHDR field.** The existing `NP_POE_OUT_OF_RANGE` reason covers the denial; distinguishing the
   margined test from the plain one is diagnostic only, and a new field would need a
   `docs/reference/data-architecture-detail.md` §5.1 boundary resolution first.
-- **No new indicator, and Mode 3 is unaffected.** The latch is SW-01 state, so §8's guarantee holds
+- **No new indicator, and Autonomous is unaffected.** The latch is SW-01 state, so §8's guarantee holds
   unchanged with no app present.
   **Ownership on the efficacy-floor edge is open (`OI-POE-09`):** this sentence was written when
   every hard edge was Class C, and `OI-THCOOL-17` has since put the floor refusal in SW-02 at
-  Class B. Mode 3 is unaffected either way — SW-02 also runs with no app present.
+  Class B. Autonomous is unaffected either way — SW-02 also runs with no app present.
 
 **App display (SW-03, Class B).** While the latch is set the app shows the **re-arm** temperature, not
 the block temperature — "available again at 34.0 °C", not "blocked above 35.0 °C". Showing the block
@@ -282,18 +286,18 @@ number when re-entry needs a degree less is what makes a correctly-working devic
 - **Skew (app newer or older) →** MCU **ignores POE numbers**, uses TABLE_clamp only (authoritative,
   stricter-or-equal), raises `NP_POE_TABLE_SKEW`; app prompts a table refresh so it can recompute/display
   correctly. Safety is never affected by skew.
-- Table updates ride the **controlled SW-01 update path** (explicit user confirm, not automatic OTA —
+- Table updates ride the **controlled SW-01 update path** (explicit user confirm, not automatic [OTA](GLOSSARY.md#ota) —
   NP-SW-001 §7.2), because the table is Class C config. THERM-1a refinements bump the version.
 
-## 8. Autonomous Mode 3 (no phone)
+## 8. Autonomous (no phone)
 
 Pre-loaded signed protocol carries its POE; the MCU enforces from its own table + POE + SR-FAN with no app
 present. Soft warnings simply aren't displayed (no app), but every HARD bound holds. ✓
 
-**The efficacy-floor refusal holds in Mode 3 too**, and this is the reason it was sited in SW-02 rather
+**The efficacy-floor refusal holds in Autonomous operation too**, and this is the reason it was sited in SW-02 rather
 than SW-03: the session runner is on the main processor and runs with no phone attached, so an
-autonomous session in a 34.5 °C room is refused exactly as a connected one is. What Mode 3 loses is only
-the *explanation* — `OI-THCOOL-18`'s wording problem becomes an LED and a stored reason code, which is
+autonomous session in a 34.5 °C room is refused exactly as a connected one is. What Autonomous loses is only
+the *explanation* — `OI-THCOOL-18`'s wording problem becomes an [LED](GLOSSARY.md#led) and a stored reason code, which is
 a worse place to deliver "a higher-dose protocol may still run" than a screen. Worth resolving with
 `OI-THCOOL-18` rather than after it.
 
@@ -309,7 +313,7 @@ a worse place to deliver "a higher-dose protocol may still run" than a screen. W
 | Ambient dithers on a hard edge | start/deny/start chatter; a device that looks broken | S1 | §6.1 latch: Δ = 1.0 °C margined re-admission + `t_dwell`; **no automatic re-entry path exists** (mid-session crossing terminates, never pauses) | S1×P1 |
 | Latch cleared by power cycle | user re-enters within the band | S1 | bounded by construction — re-entry is only possible between `T_block_eff − Δ` and `T_block_eff`, where the plain test already passes; **the safety bound is never crossed** | S1×P1 |
 | Hysteresis erased by a supplied Δ = 0 | edge chatters again | S1 | Δ is Class C table config, not descriptor-carried; if ever moved, it enters as `max()` (§6.1) | S1×P1 |
-| `dose_full_dJ` overstated (bad tooling or tamper) | floor set too low; a sub-threshold session is admitted — the D-4 failure mode re-entering through the descriptor | S1 (efficacy, not safety — thermal bounds unreachable, §1.1) | SW-02 recomputes `duty_floor_pct` and takes the larger; `OI-POE-07` consistency check against commanded irradiance × duty × length | S1×P2 |
+| `dose_full_dJ` overstated (bad tooling or tamper) | floor set too low; a sub-threshold session is admitted — the D-4 failure mode re-entering through the descriptor | S1 (efficacy, not safety — thermal bounds unreachable, §1.1) | SW-02 recomputes `duty_floor_pct` and takes the larger; `OI-POE-07` consistency check against commanded [irradiance](GLOSSARY.md#irradiance) × duty × length | S1×P2 |
 | `dose_full_dJ` understated | session refused earlier than necessary | S1 | same check; fails toward refusal, which is the safe direction for this bound | S1×P1 |
 | bit5 clear on a PBM protocol (0x01 descriptor, or a stale app) | no floor clamp; behaviour reverts to `poe_version` 0x01 | S1 | accepted by design — thermal safety unaffected; app refresh prompt on version skew (§7) | S1×P1 |
 | Ambient crosses the floor edge **mid-session** | session already admitted; refusal condition now true | S1 | **Answered by §6.1** — a §6 re-read that crosses an edge **terminates** the session and sets the latch; it never pauses, because a resumed session would be a split, partially-dosed one whose report overstates delivered dose. The session record reports the dose actually delivered, which for this bound is the whole point | S1×P1 |
@@ -322,8 +326,8 @@ a worse place to deliver "a higher-dose protocol may still run" than a screen. W
 | MCU table + `min()` clamp + fail-safe | SW-01 (**C**), new SW01-M11 (NP-FW-M09-ARCH-001; numbered SW01-M09 until 2026-09-26) | unit: interpolation, min-logic, skew fallback, absent-POE fallback, no-ambient fail-safe; 100 % branch |
 | Session-runner derate | SW-02 (B) | integration: ambient sweep → smooth derate → MCU backstop only at edge |
 | §6.1 hysteresis latch | SW-01 (**C**) | unit: set on ambient denial; margined test while set; cleared only after `t_dwell` below `T_block_eff − Δ`; latch never admits above `T_block_eff`. Integration: dither ambient ±0.5 °C across the edge → exactly one transition; mid-session crossing **terminates** and does not resume |
-| Efficacy-floor refusal | SW-02 (**B**), SW-03 presents | unit: `duty_floor_pct` recompute + max(); refusal at the per-protocol edge for 40/60/120 J/cm²; bit5-clear and `dose_full_dJ`=0 both bypass; **negative test that no floor path can raise `effective_duty`**; Mode 3 (no app) still refuses |
-| System | — | run protocol as ambient rises → derate → block; inject skew → MCU authoritative; Mode 3 (no app) → HARD holds |
+| Efficacy-floor refusal | SW-02 (**B**), SW-03 presents | unit: `duty_floor_pct` recompute + max(); refusal at the per-protocol edge for 40/60/120 J/cm²; bit5-clear and `dose_full_dJ`=0 both bypass; **negative test that no floor path can raise `effective_duty`**; Autonomous (no app) still refuses |
+| System | — | run protocol as ambient rises → derate → block; inject skew → MCU authoritative; Autonomous (no app) → HARD holds |
 
 ## 11. Open items
 
@@ -337,7 +341,7 @@ a worse place to deliver "a higher-dose protocol may still run" than a screen. W
 | OI-POE-06 | **Ambient sense path resolution and `t_dwell` (§6.1), inherited from `OI-ENV-05`.** The POE block encodes temperatures in 0.1 °C (`i16` dC) but the shipped `adc_to_celsius()` returns whole degrees, so **1.0 °C is the finest band the sense path can currently express**. Fix the ambient source (dedicated NTC vs hub NTC proxy — the MCU config has no ambient channel today), then set `t_dwell` (60 s dedicated; ≥ 5τ_hub as proxy) and decide whether a sub-1 °C band is wanted enough to specify the path at 0.1 °C. Not blocking: the rule holds at Δ = 1.0 °C and the proxy error is fail-safe | FW + Thermal |
 | OI-POE-07 | **Nothing checks `dose_full_dJ` against what the protocol actually commands.** The field is signed, so it is not forgeable by a third party, but it is *asserted* by the authoring tool rather than derived from the command stream — and an overstated value silently disables the clamp for the protocol that most needs it. Specify the consistency check against commanded irradiance × duty × declared length, **where it runs** (app sign-time, SW-02 admission, or both), and what an inconsistency does. Paired with `NP-THERM-COOL-001` `OI-THCOOL-19` | FW + App |
 | OI-POE-08 | **The floor value itself has no home in this encoding.** `duty_floor_pct` is carried and SW-02 recomputes it — but from *what*? 10 J/cm² is inherited from `NP-PWR-BUDGET-001` §3.4 and is currently a constant with no version, no owner and no provisioning path, while the operating-envelope table it sits beside has all three. If `OI-OPR-07` makes the floor per-modality it needs to ride the same versioned artifact as the table (`OI-POE-03`), or app and runner will disagree about a number neither of them owns | FW + Thermal |
-| OI-POE-09 | ~~**Who holds the hysteresis latch on the efficacy-floor edge, and is Δ = 1.0 °C the right band for it?**~~ **CLOSED 2026-09-15 by `NP-PWR-THERM-001` §10 (PWRTH-D-5, PWRTH-D-6).** **(a) Ownership — TWO INDEPENDENT LATCHES, one per IEC 62304 class.** The shared-latch option buys §6.1's *"one boolean and one timer"* property and pays for it by making a **certified** object writable from an **efficacy** computation; `NP-THERM-COOL-001` §7.4.4's own argument for siting the clamp in SW-02 is that an efficacy computation inside the Class C boundary re-opens that boundary every time `NP-PWR-BUDGET-001` §3.4's floor is revised, and a *write* into Class C state is the same coupling through a narrower aperture, not an escape from it. Cost is exactly two booleans and two timers, bounded and known. **What replaces the withdrawn Rev 10 claim, stated so it is not assumed a second time:** *a floor refusal sets the **SW-02 efficacy latch**, a distinct object from the §6.1 Class C hysteresis latch; the two never write to each other; admission requires **both** to be clear, and the composition is at the admission test, not in either latch's state* — which is §5's existing `min()` shape and introduces no new composition semantics. **(b) Sizing — the band is chosen in DOSE: `Δ = max(1.0 °C, 50/D °C)`** for a protocol of full dose `D` J/cm², i.e. **re-admit only at ≥ 2.0× the efficacy floor**, composed by `max()` exactly as §6.1 requires margins to enter. A pure dose rule is **unimplementable above 50 J/cm²** — `OI-POE-06` records that `adc_to_celsius()` returns whole degrees, so 0.42 °C would silently become 1.0 °C with nobody having chosen it — and the `max()` is what makes the rule chosen where the sense path can express the choice and safe where it cannot. Changes behaviour **only for protocols at or below 50 J/cm²** (40 J/cm² re-arms at 32.5 °C rather than 32.8 °C — *more* conservative), touches no Class C state, and cannot widen any thermal bound because +35 °C is not SW-02's to move (§1). **`OI-POE-06` is not closed by this and becomes slightly more valuable: at a 0.1 °C ambient path the dose rule binds unaided at every dose and the `max()` goes inert** | FW + Thermal. **CLOSED** |
+| OI-POE-09 | ~~**Who holds the hysteresis latch on the efficacy-floor edge, and is Δ = 1.0 °C the right band for it?**~~ **CLOSED 2026-09-15 by `NP-PWR-THERM-001` §10 (PWRTH-D-5, PWRTH-D-6).** **(a) Ownership — TWO INDEPENDENT LATCHES, one per [IEC 62304](GLOSSARY.md#iec-62304) class.** The shared-latch option buys §6.1's *"one boolean and one timer"* property and pays for it by making a **certified** object writable from an **efficacy** computation; `NP-THERM-COOL-001` §7.4.4's own argument for siting the clamp in SW-02 is that an efficacy computation inside the Class C boundary re-opens that boundary every time `NP-PWR-BUDGET-001` §3.4's floor is revised, and a *write* into Class C state is the same coupling through a narrower aperture, not an escape from it. Cost is exactly two booleans and two timers, bounded and known. **What replaces the withdrawn Rev 10 claim, stated so it is not assumed a second time:** *a floor refusal sets the **SW-02 efficacy latch**, a distinct object from the §6.1 Class C hysteresis latch; the two never write to each other; admission requires **both** to be clear, and the composition is at the admission test, not in either latch's state* — which is §5's existing `min()` shape and introduces no new composition semantics. **(b) Sizing — the band is chosen in DOSE: `Δ = max(1.0 °C, 50/D °C)`** for a protocol of full dose `D` J/cm², i.e. **re-admit only at ≥ 2.0× the efficacy floor**, composed by `max()` exactly as §6.1 requires margins to enter. A pure dose rule is **unimplementable above 50 J/cm²** — `OI-POE-06` records that `adc_to_celsius()` returns whole degrees, so 0.42 °C would silently become 1.0 °C with nobody having chosen it — and the `max()` is what makes the rule chosen where the sense path can express the choice and safe where it cannot. Changes behaviour **only for protocols at or below 50 J/cm²** (40 J/cm² re-arms at 32.5 °C rather than 32.8 °C — *more* conservative), touches no Class C state, and cannot widen any thermal bound because +35 °C is not SW-02's to move (§1). **`OI-POE-06` is not closed by this and becomes slightly more valuable: at a 0.1 °C ambient path the dose rule binds unaided at every dose and the `max()` goes inert** | FW + Thermal. **CLOSED** |
 
 ## 12. Cross-references
 

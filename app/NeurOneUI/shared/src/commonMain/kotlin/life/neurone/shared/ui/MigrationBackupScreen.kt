@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -31,10 +30,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import life.neurone.shared.KeepOffScreenCapture
 import life.neurone.shared.AppServices
 import life.neurone.shared.MigrationPlace
 import life.neurone.shared.migration.BackupKind
@@ -55,6 +56,9 @@ import org.jetbrains.compose.resources.stringResource
 // says what the chosen kind leaves out BEFORE the backup is made. It decides nothing: which items a kind carries, what a
 // secret must be and what ends a backup are the shared core's, and every word it shows for them is a locale key the core names.
 
+/** The recovery code as the backup and the direct move show it, for a test to find. */
+const val RECOVERY_CODE_TAG = "recovery_code"
+
 @Composable
 fun MigrationBackupScreen(
     app: AppServices,
@@ -65,6 +69,8 @@ fun MigrationBackupScreen(
     /** With [linkPlace]: what the person does once the backup is made, which is to be shown the code. */
     onBackedUp: (() -> Unit)? = null,
 ) {
+    // Kept out of screenshots, screen recording and the app switcher while on show (REQ-SW03-36 (b)).
+    KeepOffScreenCapture()
     val transfer = app.platform.rememberFileTransfer()
     val hostPlace by app.backupPlace.collectAsState()
     val portable = remember(transfer, hostPlace == null) {
@@ -75,7 +81,7 @@ fun MigrationBackupScreen(
     val unattended = portable == null && linkPlace == null && place != null
     val model = remember(place) {
         MigrationBackupModel(
-            place, app.keyValueStore, app.migrationItems,
+            place, app.installStore, app.migrationItems,
             scheduled = if (unattended) app.scheduledBackup else null,
             // A folder can hold the recordings beside the bundle; a saved file or a direct move holds the bundle alone.
             waveforms = if (unattended) app.waveformBackup else null,
@@ -100,6 +106,11 @@ fun MigrationBackupScreen(
         if (place != null && portable == null && linkPlace == null) {
             Spacer(Modifier.height(4.dp))
             Text(stringResource(Res.string.migration_backup_place, place.label), style = MaterialTheme.typography.bodySmall)
+            // A folder whose files show when they were written (Android's folder dialog) is said before any backup is made, so the person
+            // chooses the place knowing it (`REQ-SW03-29` (f); the principal, 2026-12-11, `OI-BACKUP-02` A).
+            if (place.showsWriteTimes) {
+                Text(stringResource(Res.string.migration_backup_folder_shows_times), style = MaterialTheme.typography.bodySmall)
+            }
             BackupFolderRow(app)
             storage?.let { StorageCheckNote(it) }
             AutomaticBackupStatus(app)
@@ -135,15 +146,7 @@ fun MigrationBackupScreen(
             is BackupStep.ChooseMethod -> {
                 Text(stringResource(Res.string.migration_backup_method_title), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(12.dp))
-                if (unattended && s.preview.kind == BackupKind.UHDR) {
-                    var keep by remember { mutableStateOf(model.keepAutomatic) }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = keep, onCheckedChange = { keep = it; model.keepAutomatic = it })
-                        Text(stringResource(Res.string.migration_backup_auto_option))
-                    }
-                    Text(stringResource(Res.string.migration_backup_auto_option_note), style = MaterialTheme.typography.bodySmall)
-                    Spacer(Modifier.height(12.dp))
-                }
+                if (unattended && s.preview.kind == BackupKind.UHDR) AutomaticBackupChoice(model)
                 Button(onClick = { model.useRecoveryCode() }) { Text(stringResource(Res.string.migration_backup_method_code)) }
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(onClick = { model.usePassphrase() }) {
@@ -155,15 +158,15 @@ fun MigrationBackupScreen(
                 Text(stringResource(Res.string.migration_backup_code_title), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(Res.string.migration_backup_code_body), style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.height(12.dp))
+                // Not selectable (REQ-SW03-36 (a)): a copy would put the code, which with the backup opens all UHDR, in clipboard
+                // history and clipboard sync. The person writes it down.
                 Card(Modifier.fillMaxWidth()) {
-                    SelectionContainer {
-                        Text(
-                            s.code,
-                            modifier = Modifier.padding(16.dp),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontFamily = FontFamily.Monospace,
-                        )
-                    }
+                    Text(
+                        s.code,
+                        modifier = Modifier.padding(16.dp).testTag(RECOVERY_CODE_TAG),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontFamily = FontFamily.Monospace,
+                    )
                 }
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -199,7 +202,10 @@ fun MigrationBackupScreen(
                 ItemList(Res.string.migration_backup_carried_title, s.written)
                 ItemList(Res.string.migration_backup_left_out_title, s.omitted)
                 when (val w = s.waveforms) {
-                    is WaveformBackupResult.Done -> Text(stringResource(Res.string.migration_backup_waveforms_done, w.total, w.written))
+                    is WaveformBackupResult.Done -> {
+                        Text(stringResource(Res.string.migration_backup_waveforms_done, w.total, w.written))
+                        if (w.removed > 0) Text(stringResource(Res.string.migration_backup_waveforms_removed, w.removed))
+                    }
                     WaveformBackupResult.Failed -> Text(stringResource(Res.string.migration_backup_waveforms_failed), color = MaterialTheme.colorScheme.error)
                     WaveformBackupResult.NothingToBackUp, null -> {}
                 }
@@ -276,6 +282,27 @@ internal fun ItemList(title: StringResource, codes: List<String>) {
 internal fun words(group: MessageGroup, code: String): String {
     val res = MigrationBackupModel.messageKey(group, code)?.let(::migrationText)
     return if (res != null) stringResource(res) else code
+}
+
+/**
+ * The choice to keep backing up, for a health-data backup into a place the app can write unattended. Offered only where the run keeps the
+ * code or passphrase sealed; elsewhere the screen says why it is not (`SWR-MG-13` (e)), and the backup itself is still made.
+ */
+@Composable
+internal fun AutomaticBackupChoice(model: MigrationBackupModel) {
+    if (!model.automaticAvailable) {
+        // The storage is not sealed on this run, so the code or passphrase would be kept in the clear.
+        Text(stringResource(Res.string.migration_backup_auto_unavailable_unsealed), style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(12.dp))
+        return
+    }
+    var keep by remember { mutableStateOf(model.keepAutomatic) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(checked = keep, onCheckedChange = { keep = it; model.keepAutomatic = it })
+        Text(stringResource(Res.string.migration_backup_auto_option))
+    }
+    Text(stringResource(Res.string.migration_backup_auto_option_note), style = MaterialTheme.typography.bodySmall)
+    Spacer(Modifier.height(12.dp))
 }
 
 /** Whether the automatic backup is on and when it last ran, with the way to turn it off. Draws nothing when it is off. */

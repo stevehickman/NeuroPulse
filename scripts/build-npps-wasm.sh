@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Builds the shared NPPS core's C ABI (common/npps-ffi, OI-NPPS-CORE-01) as WebAssembly for the web
-# app: app/web/src/generated/neurone_npps.wasm, a git-ignored build output that
-# app/web/src/lib/nppsCore.ts loads.
+# Builds the shared NPPS core's C ABI (common/npps-ffi, OI-NPPS-CORE-01) as WebAssembly for the
+# browser, the simulator and the test runner: common/generated/neurone_npps.wasm, a git-ignored build output that
+# common/lib/nppsCore.ts loads.
 #
 #   scripts/build-npps-wasm.sh
 #
@@ -20,7 +20,8 @@ if ! command -v cargo >/dev/null 2>&1; then
   exit 1
 fi
 
-if [ -f "$out" ] && [ -z "$(find "$common/npps-core" "$common/npps-ffi" "$common/npps/fields.json" \
+if [ -f "$out" ] && [ -z "$(find "$common/npps-core" "$common/npps-ffi" "$common/npps/fields.json" "$common/npps/constants.json" \
+      "$root/hardware/profiles" "$root/hardware/np_socket_map_v1.json" \
       "$common/Cargo.toml" "$common/Cargo.lock" "$root/scripts/build-npps-wasm.sh" \
       -type f -not -path '*/target/*' -newer "$out" 2>/dev/null | head -n 1)" ]; then
   echo "neurone_npps.wasm is up to date"

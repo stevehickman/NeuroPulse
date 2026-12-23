@@ -1,0 +1,16 @@
+# NeurOne analytics host: run np-journal-vacuum.service once a day (OI-PRIV-46).
+# The period is NP_VACUUM_PERIOD in journald-np-analytics.conf's derivation: MaxRetentionSec = 30 days - this period. The
+# period has no derivation of its own (UC-236): shorter keeps logs longer before the bound, longer keeps them less long.
+# Persistent=true runs a missed day's vacuum at the next boot, so a host that was off does not skip one.
+# Install as /etc/systemd/system/np-journal-vacuum.timer, then `systemctl enable --now np-journal-vacuum.timer`.
+[Unit]
+Description=Daily journal vacuum for the NeurOne analytics host
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+# The default AccuracySec of one minute would let a run start up to a minute late, past the derived bound.
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

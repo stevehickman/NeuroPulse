@@ -73,6 +73,7 @@ this group died with that decision.
 | `np_tool_zm_sm_001.md` | **NP-TOOL-ZM-SM-001** | A | `NP-TOOL-HEXTILE-001` | Smart-module mould variant of a mould family that no longer exists. Its F-SM-03 mechanical key was **confirmed unnecessary** — SMART-1 makes every socket I2C/TIA-capable, so there is no wrong socket to key against. |
 | `np_fw_za_001.md` | **NP-FW-ZA-001** | A | `firmware/hub_control/np_module_map.*`; `firmware/zone_announce/np_zone_notify.h` | Detection mechanism (ZONE_ID resistor ladder on FPC pin 18) fully retired. The audio/debounce implementation in `firmware/zone_announce/` is still live code and still builds; only its trigger changed. |
 | `np_tool_shell_001.docx` | **NP-TOOL-SHELL-001** | 3 | `NP-TOOL-SHELL-002` (Rev 1, 2026-09-25) | *Shell Tooling Specification*, written 2026-05-10 for the five-zone-slot shell. Kept out of this directory until 2026-09-25 because it was the headset shell's only tooling specification (see *What is deliberately not here*, below). Moved when `NP-TOOL-SHELL-002` took that role (GitHub #331, `OI-ART-01`). F-01 and F-03 were retired at Rev 2, F-02 at Rev 3 (`OI-ART-07`), and **F-04 is carried unchanged as `NP-TOOL-SHELL-002` S2-F01**. Its §3/§5 anchor-post pattern, boss-root radius, IPX4-at-boss-base and draft floors are carried in the successor's §6. Its checklist IDs SH-15…SH-21 map to TS2-01…07. |
+| `np_clin_001.docx` | **NP-CLIN-001** | A (Rev 1) | `NP-CLIN-001` Rev 2 in Markdown (`docs/np_clin_001.md`) | *Clinical Evidence & Trials Strategy*, the Word issue of Rev 1 (May 2026). Carried into Markdown on 2026-11-25 for `OI-CLIN-01`, because revision numbers are assigned at merge and the assigner numbers only Markdown. Its 40 Hz text is wrong after HOPE Phase 3 ("Very Strong (40Hz AD)", "results mid-2026", "replicates this protocol"). Retained as the record of what Rev 1 said. |
 
 ### Design brief lineage
 
@@ -100,6 +101,12 @@ revision is referenced (`NP-CONV-001` §4.0.4). The serial stays live; only this
 | File | Document | Rev as written | Replaced by | Note |
 |---|---|---|---|---|
 | `np_coord_001.docx` | **NP-COORD-001** | A.10 (= Rev 11, `NP-COORD-001` Rev 12 §6) | `np_coord_001.md` (Rev 12, 2026-09-25) | *Zone Module FPC Engineering Coordination Checklist.* Moved here on 2026-09-25 (GitHub #394, `OI-ART-02`) when Rev 12 re-issued the serial as a gate-definition document. Its §6 is the only copy of the Rev 1–11 revision history. Every one of its item IDs is dispositioned in Rev 12 §4, so `G1-nn`/`G2-nn`/`G3-nn` citations still resolve. |
+
+### A retired application
+
+| File | Document | Rev as written | Replaced by | Note |
+|---|---|---|---|---|
+| `np_app_isa_001.md` | **NP-APP-ISA-001** | as written 2026-06-17 (146/164 ISCs) | the shared Compose app (`app/NeurOneUI`, `common/core`), specified by `NP-SW-001` | *Core iOS App ISA.* Moved here from `app/ios/ISA.md` on 2026-11-21 when the SwiftUI app was deleted (`OI-UI-KMP-05`, the principal's rulings of 2026-11-04 and 2026-11-21). Unedited apart from its supersession banner. The Swift sources it names are in git history. |
 
 ## Former filenames
 

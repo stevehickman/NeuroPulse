@@ -524,7 +524,7 @@ coord_table(doc, [
      "the full dose metering claim end-to-end. "
      "Algorithm inputs: session measurement, NTC temperature (stable LED condition), "
      "factory baseline, time-series trend from SHDR. "
-     "Algorithm must run on-device (Mode 3 autonomous — no cloud required).",
+     "Algorithm must run on-device (Autonomous — no cloud required).",
      "Algorithm specification document: inputs, outputs, decision thresholds, "
      "SHDR storage format for trend data. Reviewed by Systems Eng and HW EE. "
      "Implemented in prototype firmware before FAI.",

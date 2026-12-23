@@ -8,9 +8,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Zone resolution and socket numbering: ports of the iOS `NPSocketMaskTests` cases that name a zone, the lattice and the numbering
- * base. The byte-level mask is the Rust core's (`hub-descriptor-golden.json` pins it against the web encoder in
- * `HubDescriptorCompilerTests`), so what is checked here is which sockets a target resolves to.
+ * Zone resolution and socket numbering: ports of the `NPSocketMaskTests` cases (retired SwiftUI app, OI-UI-KMP-05) that name
+ * a zone, the lattice and the numbering base. The byte-level mask is the Rust core's (`hub-descriptor-golden.json` pins it
+ * against the web encoder in `HubDescriptorCompilerTests`), so what is checked here is which sockets a target resolves to.
  */
 class NPZoneResolutionTests {
 

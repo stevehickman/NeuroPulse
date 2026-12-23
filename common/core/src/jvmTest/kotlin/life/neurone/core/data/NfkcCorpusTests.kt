@@ -14,15 +14,25 @@ import kotlin.test.assertTrue
 
 /**
  * The passphrase normalisation through the JNI binding: the corpus of known NFKC answers (app/NeurOneShared/TestData/nfkc-corpus.json)
- * the Rust core, Swift, C# and the web run too. Kotlin's strings are UTF-16 and JNI hands them over as modified UTF-8, so the
+ * the Rust core, Swift, C# and the web run too. Kotlin's strings are UTF-16 and the passphrase is encoded to UTF-8 bytes before it goes beside the request, so the
  * cases outside the BMP are the ones this proves (SWR-MG-02, NP-SOUP-RUST-001).
  */
 class NfkcCorpusTests {
     private val corpus: JsonObject =
         Json.parseToJsonElement(javaClass.getResourceAsStream("/nfkc-corpus.json")!!.bufferedReader().readText()).jsonObject
 
-    private fun secret(passphrase: String): JsonObject =
-        NppsCore.migration(buildJsonObject { put("op", "passphraseSecret"); put("passphrase", passphrase) })
+    /** The passphrase goes beside the request as UTF-8 bytes (`SWR-MG-32`; as text it is refused), and the secret it stands for is read back as hex. */
+    private fun secret(passphrase: String): JsonObject {
+        val r = NppsCore.migrationSecret(
+            buildJsonObject { put("op", "passphraseSecret"); put("passphrase", NppsCore.secretRef(0)) },
+            listOf(passphrase.encodeToByteArray()),
+        )
+        val stood = r.secrets.firstOrNull()?.joinToString("") { "%02x".format(it) }
+        return buildJsonObject {
+            r.answer.forEach { (k, v) -> if (k != "secret") put(k, v) }
+            if (stood != null) put("secret", stood)
+        }
+    }
 
     private fun hexOf(text: String): String = text.encodeToByteArray().joinToString("") { "%02x".format(it) }
 

@@ -48,11 +48,11 @@ import life.neurone.core.protocol.NPZoneRegistry
 import life.neurone.core.setup.SetupFlow
 import life.neurone.core.setup.SetupStep
 
-// Port of iOS SetupView / HardwareSetupManager wizard. Drives the tested core SetupFlow
+// Port of the SetupView / HardwareSetupManager wizard of the retired SwiftUI app. Drives the tested core SetupFlow
 // state machine (BLE → fit → pods → zone modules → impedance → ADS1299 cal → hydration →
 // safety ack → protocol → complete). Hardware-confirmation steps require a connected hub;
 // the safety step cannot be bypassed. Impedance/ADS1299 steps send calibration commands.
-// Titles and instructions share the iOS keys (SETUP_TITLE_* / SETUP_INSTR_*).
+// Titles and instructions share the keys of the retired SwiftUI app (SETUP_TITLE_* / SETUP_INSTR_*).
 
 @Composable
 fun SetupWizardScreen(
@@ -135,7 +135,7 @@ fun SetupWizardScreen(
 }
 
 /**
- * Live socket list for the zone-module step. Port of iOS `ZoneModuleStatusGrid`: renders the
+ * Live socket list for the zone-module step. Port of `ZoneModuleStatusGrid` from the retired SwiftUI app: renders the
  * sockets the hub reports, not a fixed five-slot grid (NP-HEX-ZM-001 §3.4).
  *
  * Insertion confirmation goes through the platform screen reader, as on iOS
@@ -232,6 +232,7 @@ private fun spokenConfirmation(socket: ZoneModuleStatus): String {
 @Composable
 private fun SetupError.text(): String = when (this) {
     SetupError.NotConnected -> stringResource(Res.string.setup_error_not_connected)
+    SetupError.NotPaired -> stringResource(Res.string.hub_not_paired_nothing_sent)
     SetupError.Timeout -> stringResource(Res.string.setup_error_timeout)
     SetupError.CalibrationFailed -> stringResource(Res.string.setup_error_calibration_failed)
     is SetupError.ImpedanceFailed -> stringResource(

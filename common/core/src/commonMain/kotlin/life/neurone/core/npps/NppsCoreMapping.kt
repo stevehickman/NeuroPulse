@@ -4,6 +4,7 @@ import life.neurone.core.protocol.NPAudioEntrainmentParams
 import life.neurone.core.protocol.NPBESTacsParams
 import life.neurone.core.protocol.NPCompositeProtocol
 import life.neurone.core.protocol.NPConditionDefinition
+import life.neurone.core.protocol.NPPulseShapeDefinition
 import life.neurone.core.protocol.NPLimitsSet
 import life.neurone.core.protocol.NPProtocolEntry
 import life.neurone.core.protocol.NPProtocolReference
@@ -86,6 +87,7 @@ private fun NPModalityParams.toJsonParams(): Pair<String, JsonObject> = when (th
         params.customChannels?.let { c -> putJsonArray("customChannels") { c.forEach { add(JsonPrimitive(it)) } } }
         put("band", params.band.wire())
         put("closedLoopEnabled", params.closedLoopEnabled)
+        put("reference", params.reference.rawValue)
     }
     is NPModalityParams.BesTacs -> "bes_tacs" to buildJsonObject {
         put("frequencyHz", params.frequencyHz)
@@ -98,17 +100,22 @@ private fun NPModalityParams.toJsonParams(): Pair<String, JsonObject> = when (th
             params.electrodePairs.forEach { p -> add(buildJsonArray { p.forEach { add(JsonPrimitive(it)) } }) }
         })
         put("rampSeconds", params.rampSeconds)
-        put("electrodeAreaCm2", params.electrodeAreaCm2)
     }
     is NPModalityParams.VnsHRV -> "vns_hrv" to buildJsonObject {
         put("frequencyHz", params.frequencyHz)
         put("intensityMilliamps", params.intensityMilliamps)
         put("hrvProtocol", params.hrvProtocol.wire())
         put("resonanceBreathingRate", params.resonanceBreathingRate)
+        params.side?.let { put("side", it.rawValue) }
+        params.pulseWidthUs?.let { put("pulseWidthUs", it) }
+        params.trigger?.let { put("trigger", it.rawValue) }
+        params.burstSeconds?.let { put("burstSeconds", it) }
     }
     is NPModalityParams.AudioEntrainment -> "audio_entrainment" to buildJsonObject {
         params.binauralBeatsHz?.let { put("binauralBeatsHz", it) }
         params.isochronicTonesHz?.let { put("isochronicTonesHz", it) }
+        params.shape?.let { put("shape", it) }
+        params.shapeHash?.let { put("shapeHash", it) }
         params.noiseType?.let { put("noiseType", it.rawValue) }
         put("carrierHz", params.carrierHz)
         put("volumeDb", params.volumeDb)
@@ -119,7 +126,7 @@ private fun NPModalityParams.toJsonParams(): Pair<String, JsonObject> = when (th
         put("frequencyHz", params.frequencyHz)
         put("mode", params.mode.rawValue)
         put("emdrCadenceHz", params.emdrCadenceHz)
-        put("enableModeF", params.enableModeF)
+        put("enableIrlt", params.enableIrlt)
     }
     is NPModalityParams.Qeeg21ch -> "qeeg_21ch" to buildJsonObject {
         put("montage", params.montage.rawValue)
@@ -244,6 +251,20 @@ private fun NPConditionDefinition.toNppsCoreJson(): JsonObject = buildJsonObject
     description?.let { put("description", it) }
 }
 
+internal fun NPPulseShapeDefinition.toNppsCoreJson(): JsonObject = buildJsonObject {
+    put("name", name)
+    put("dutyPercent", dutyPercent)
+    rampMs?.let { put("rampMs", it) }
+    rampPercent?.let { put("rampPercent", it) }
+    put("curve", curve)
+    id?.let { put("id", it) }
+    description?.let { put("description", it) }
+    author?.let { put("author", it) }
+    source?.let { put("source", it) }
+    creatorKey?.let { put("creatorKey", it) }
+    signature?.let { put("signature", it) }
+}
+
 private fun NPLimitsSet.toNppsCoreJson(): JsonObject = buildJsonObject {
     put("name", name)
     put("description", description)
@@ -293,6 +314,10 @@ internal fun NPProtocolDefinition.toNppsCoreFullJson(): JsonObject {
     val body = toNppsCoreJson()
     return buildJsonObject {
         header(id, name, description, author, version, tags, isReadOnly, conditions, references, familyId)
+        // The course (NP-NPPS-REF-001 §3): written only when stated, and as authored, so the validator judges it
+        // (REQ-NPPS-49 (d)). A composite has no course of its own.
+        sessionsPerWeek?.let { put("sessionsPerWeek", it) }
+        courseWeeks?.let { put("courseWeeks", it) }
         for ((k, v) in body) put(k, v)
     }
 }
@@ -303,6 +328,7 @@ internal fun NPProtocolEntry.toNppsCoreItem(): JsonObject = when (this) {
     is NPProtocolEntry.Composite -> buildJsonObject { put("kind", "composite"); put("composite", composite.toNppsCoreJson()) }
     is NPProtocolEntry.Zone -> buildJsonObject { put("kind", "zone"); put("zone", zone.toNppsCoreJson()) }
     is NPProtocolEntry.Condition -> buildJsonObject { put("kind", "condition"); put("condition", condition.toNppsCoreJson()) }
+    is NPProtocolEntry.PulseShape -> buildJsonObject { put("kind", "pulseShape"); put("pulseShape", shape.toNppsCoreJson()) }
     is NPProtocolEntry.Limits -> buildJsonObject { put("kind", "limits"); put("limits", limits.toNppsCoreJson()) }
 }
 

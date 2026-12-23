@@ -1,25 +1,38 @@
 # Cervical VNS Accessory — Electrode Assembly, Cable and Connector Hardware Specification
 
 **Project:** NeurOne
+
 **Document:** NP-HW-CVNS-001
-**Revision:** 5
-**Date:** 2026-11-11
+
+**Revision:** 8
+
+**Date:** 2026-12-15
+
 **Status:** DRAFT — **requirements-grade. The electrode assembly is undimensioned and its area is a PROVISIONAL firmware constant; §8 names each absence rather than supplying a value.**
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (new document)
-**References:** CLAUDE.md §3 T2 additions (cervical VNS accessory), §4.2 (cardiac rhythm interlock), §3 hard-limits table (40 µC/cm² per phase); `docs/reference/modality-stack.md` (cervical VNS bullet); NP-FW-CVNS-001 Rev 5 §3, §5, §6.2, §7.1, §9 (FAI-CV01…CV03), §13 (RISK-25), §14 (OI-CVNS-08…11); NP-REG-CVNS-001 Rev 1 §2.4 (device description), §3.2 (predicate comparison); NP-FW-HUB-001 Rev 1 §8.8 (`np_mod_cvns.c`); NP-HW-VNSCLIP-001 Rev 1 (A13 — the PPG source this accessory's interlock depends on); NP-DT-001 §3.2.1 DI-SAFE-01a; NP-SW-001 Rev 8 §5.1 SW01-M03; NP-RISK-002 Rev 3 §3 RISK-25, §4; NP-ART-001 Rev 3 §2.4 A14, §3.2, OI-ART-04; NP-FAI-001 Rev 3 §2, §2.1.1, OI-FAI-07; NP-CONV-001 Rev 6 §4, §5, §6; `firmware/hub_control/include/np_hub_config.h` (`NP_CVNS_ELECTRODE_AREA_MCM2`); electroCore gammaCore K163334, K173323
+
+**References:** [CLAUDE.md](../CLAUDE.md) §3 T2 additions (cervical VNS accessory), §4.2 (cardiac rhythm interlock), §3 hard-limits table (40 µC/cm² per phase); [`docs/reference/modality-stack.md`](reference/modality-stack.md) (cervical VNS bullet); [NP-FW-CVNS-001](np_fw_cvns_001.md) Rev 5 §3, §5, §6.2, §7.1, §9 (FAI-CV01…CV03), §13 (RISK-25), §14 (OI-CVNS-08…11); [NP-REG-CVNS-001](np_reg_cvns_001.md) Rev 1 §2.4 (device description), §3.2 (predicate comparison); [NP-FW-HUB-001](np_fw_hub_001.md) Rev 1 §8.8 (`np_mod_cvns.c`); [NP-HW-VNSCLIP-001](np_hw_vnsclip_001.md) Rev 1 (A13 — the PPG source this accessory's interlock depends on); [NP-DT-001](np_dt_001.md) §3.2.1 DI-SAFE-01a; [NP-SW-001](np_sw_001.md) Rev 8 §5.1 SW01-M03; [NP-RISK-002](np_risk_002.md) Rev 3 §3 RISK-25, §4; [NP-ART-001](np_art_001.md) Rev 3 §2.4 A14, §3.2, OI-ART-04; [NP-FAI-001](np_fai_001.md) Rev 3 §2, §2.1.1, OI-FAI-07; [NP-CONV-001](np_conv_001.md) Rev 6 §4, §5, §6; [`firmware/hub_control/include/np_hub_config.h`](../firmware/hub_control/include/np_hub_config.h) (`NP_CVNS_ELECTRODE_AREA_MCM2`); electroCore gammaCore K163334, K173323
+
 **Related Issues:** GitHub Issue #332 (A14 hardware specification — this document is that specification); GitHub Issue #24 (cervical VNS regulatory half); `OI-CHARGE-07`
+
 **Gate:** NP-COORD-001 G3-08 (the gate `NP-FW-CVNS-001` closes for the firmware half); G2 for the artifact
+
 **IEC 62304 Class:** N/A (hardware specification). It supplies the electrode area the **Class C** charge monitor divides by (§5.3) and the electrode assembly the **Class C** cardiac interlock protects.
+
 **Supersedes:** None — first issue. It ends the state `NP-ART-001` §2.4 records as *"firmware + regulatory specified"* with the hardware absent, and it is the document `NP-FAI-001` §2.1.1 and OI-FAI-07 name as the missing precondition for `NP-FAI-CVNS-001`.
+
 **Parent Document:** None
 
 ---
 
 > **Why this document exists.** A14 is the best-documented artifact in the programme along two axes
 > and undocumented along the third. It has a **BASELINED firmware specification**
-> (`NP-FW-CVNS-001` Rev 5: constants, interlock state machine, SPI command set, three FAI test
+> (`NP-FW-CVNS-001` Rev 5: constants, interlock state machine, [SPI](GLOSSARY.md#spi) command set, three [FAI](GLOSSARY.md#fai) test
 > procedures) and a **regulatory submission strategy** (`NP-REG-CVNS-001`: gammaCore predicate,
 > comparison table, Q-Sub questions). **The electrode assembly, the cable and the connector — the
 > things that are manufactured — have never been specified.** That absence is cited by name in four
@@ -32,8 +45,8 @@
 > differently-owned absence (§8.1). No constant, limit, criterion or clinical claim moves.
 >
 > **The finding is §5.2: the cardiac interlock's R-peak source is a different artifact.** The
-> control that distinguishes NeurOne from its own 510(k) predicate takes its heartbeat from the
-> **auricular clip's PPG sensor** (A13, `NP-HW-VNSCLIP-001`) — a T1 accessory whose skin contact is
+> control that distinguishes [NeurOne](GLOSSARY.md#neurone) from its own [510(k)](GLOSSARY.md#510k) predicate takes its heartbeat from the
+> **auricular clip's [PPG](GLOSSARY.md#ppg) sensor** (A13, `NP-HW-VNSCLIP-001`) — a [T1](GLOSSARY.md#t1) accessory whose skin contact is
 > made through a consumable pad with a 20–40 session life. No document states that A14's safety
 > case has a dependency on A13 being worn and working.
 
@@ -67,18 +80,18 @@ stated.
 
 | Sub-part | What the record says | Status |
 |---|---|---|
-| **A14.1 — neck module housing** | *"Shore 30A silicone over-moulded unit; bilateral gel electrode assembly"* | Durometer and process named. **No geometry, no retention method, no mass** |
+| **A14.1 — neck module housing** | *"[Shore](GLOSSARY.md#shore-hardness) 30A silicone over-moulded unit; bilateral gel electrode assembly"* | Durometer and process named. **No geometry, no retention method, no mass** |
 | **A14.2 — electrode contacts (×2)** | `NP_CVNS_ELECTRODE_COUNT` = 2, bilateral or unilateral use; applied over the carotid sheath **2 cm inferior to the angle of the jaw** (FAI-CV01) | Placement defined by an FAI procedure. **No electrode material, geometry or measured area** (§5.3) |
-| **A14.3 — gel pads (consumable)** | Self-adhesive hydrogel, 5-pack; performance guaranteed for one application, reuse permitted while `REQ-CVNS-06` passes (§6) | Commercially defined. **No formulation, adhesion or impedance specification** |
-| **A14.4 — cable** | *"4-conductor shielded cable to NeurOne hub accessory port"* | **Conductor count and shielding are fixed** — the only accessory in the set whose cable construction is stated (§4.2). Pin assignment is not |
+| **A14.3 — gel pads (consumable)** | Self-adhesive [hydrogel](GLOSSARY.md#hydrogel), 5-pack; performance guaranteed for one application, reuse permitted while `REQ-CVNS-06` passes (§6) | Commercially defined. **No formulation, adhesion or impedance specification** |
+| **A14.4 — cable** | *"4-conductor shielded cable to NeurOne [hub accessory port](GLOSSARY.md#accessory-port)"* | **Conductor count and shielding are fixed** — the only accessory in the set whose cable construction is stated (§4.2). Pin assignment is not |
 | **A14.5 — connector** | Hub accessory port | Not selected. The shared accessory-connector gap |
-| **A14.6 — current source and sense** | *"Stimulation current generated by NeurOne Pro (T2) hub; safety MCU owns enable GPIO"* | **The driver is not in the accessory** — A14 carries no active electronics of record (§4.3) |
+| **A14.6 — current source and sense** | *"Stimulation current generated by [NeurOne Pro](GLOSSARY.md#t2) (T2) hub; [safety MCU](GLOSSARY.md#safety-mcu) owns enable [GPIO](GLOSSARY.md#gpio)"* | **The driver is not in the accessory** — A14 carries no active electronics of record (§4.3) |
 
 > **`REQ-CVNS-01`** — A14 is a **passive applicator**: electrodes, over-mould, cable, connector. All
 > current generation, charge balancing, impedance measurement and enable ownership are hub-side
 > (`NP-REG-CVNS-001` §2.4; `NP-FW-CVNS-001` §7.1). Any proposal to site electronics in the neck
 > module is a change to the safety architecture, not a packaging choice, because the safety MCU's
-> enable GPIO and its current-sense ADC channel both assume the hub-side path.
+> enable GPIO and its current-sense [ADC](GLOSSARY.md#adc) channel both assume the hub-side path.
 
 ---
 
@@ -92,16 +105,16 @@ re-running that argument.
 | ID | Requirement | Source | Predicate-coupled? |
 |---|---|---|---|
 | **REQ-CVNS-02** | Two electrodes, bilateral or unilateral operation | `NP-FW-CVNS-001` §3.2; `NP-REG-CVNS-001` §3.2 | Bilateral is a **difference** from the predicate and is argued as one |
-| **REQ-CVNS-03** | Biphasic charge-balanced, **cathodic-first**, 100 µs inter-phase gap; charge balance **hardware-enforced** to ±1 µC, independently monitored by the safety MCU via a current-sense ADC | `NP-FW-CVNS-001` §7.1 | **Yes** — waveform topology matches the predicate |
-| **REQ-CVNS-04** | 1–25 Hz · ≤ 2 mA · pulse width 200–1000 µs · ~~session 60–120 s~~ **(the session part is RETIRED in place, Rev 5, 2026-11-11, by the principal: "move the limit to the protocol definition and the hardcode be retired with a risk-file entry". Why: the bound had no documented health or safety source, only the gammaCore equivalence figure of `NP-REG-CVNS-001` §3.2, and a hardcoded maximum needs one. The length of a cervical block is now the one the signed protocol authors (`NP-FW-HUB-001` `REQ-FWHUB-78` (k)); `NP_CVNS_SESSION_MIN_S` and `NP_CVNS_SESSION_MAX_S` are removed from the firmware. Risk entry: `NP-RISK-002` hazard 25-f, evaluation pending Quality and Safety. Register: `UC-145`, retired. The frequency, current and pulse-width parts are unchanged.)** | `NP-FW-CVNS-001` §3.1 | **Yes** — every bound is argued in `NP-REG-CVNS-001` §3.2 as equal to or more conservative than gammaCore *(for the three parts that remain; the session row of that table no longer describes a hardware bound)* |
+| **REQ-CVNS-03** | Biphasic [charge-balanced](GLOSSARY.md#charge-balanced-biphasic), **cathodic-first**, 100 µs inter-phase gap; charge balance **hardware-enforced** to ±1 µC, independently monitored by the safety MCU via a current-sense ADC | `NP-FW-CVNS-001` §7.1 | **Yes** — waveform topology matches the predicate |
+| **REQ-CVNS-04** | 1–25 Hz · ≤ 2 mA · pulse width 200–1000 µs · ~~session 60–120 s~~ **(the session part is RETIRED in place, Rev 5, 2026-11-11, by [the principal](GLOSSARY.md#the-principal): "move the limit to the protocol definition and the hardcode be retired with a risk-file entry". Why: the bound had no documented health or safety source, only the gammaCore equivalence figure of `NP-REG-CVNS-001` §3.2, and a hardcoded maximum needs one. The length of a cervical block is now the one the signed protocol authors (`NP-FW-HUB-001` `REQ-FWHUB-78` (k)); `NP_CVNS_SESSION_MIN_S` and `NP_CVNS_SESSION_MAX_S` are removed from the firmware. Risk entry: `NP-RISK-002` hazard 25-f, evaluation pending Quality and Safety. Register: `UC-145`, retired. The frequency, current and pulse-width parts are unchanged.)** | `NP-FW-CVNS-001` §3.1 | **Yes** — every bound is argued in `NP-REG-CVNS-001` §3.2 as equal to or more conservative than gammaCore *(for the three parts that remain; the session row of that table no longer describes a hardware bound)* |
 | **REQ-CVNS-05** | Per-phase commanded-charge ceiling **40 µC/cm²** against the declared electrode area | `CLAUDE.md` §3, §4.2; `NP-DT-001` DI-SAFE-01a | No |
-| **REQ-CVNS-06** | Electrode contact impedance **≤ 5.0 kΩ** measured at **1 kHz AC**, per electrode, before enable | `NP-FW-CVNS-001` §3.2 | No |
+| **REQ-CVNS-06** | Electrode [contact impedance](GLOSSARY.md#electrode-impedance) **≤ 5.0 kΩ** measured at **1 kHz AC**, per electrode, before enable | `NP-FW-CVNS-001` §3.2 | No |
 | **REQ-CVNS-07** | Placement over the carotid sheath, **2 cm inferior to the angle of the jaw**; a 5 cm superior misplacement must read **> 5 kΩ** and block enable | `NP-FW-CVNS-001` §9 FAI-CV01 | No — but it is the accept criterion the FAI is written to |
 | **REQ-CVNS-08** | Single-electrode removal must present as an open circuit or out-of-range impedance **within 500 ms** | `NP-FW-CVNS-001` §9 FAI-CV01-B | No |
-| **REQ-CVNS-09** | Cardiac interlock: HR change **> 15 BPM within 5 s**, ending at ≥ 40 BPM → **detected ≤ 18 s from onset** → enable GPIO low **< 100 ms from detection**; 30 s lockout, app confirmation and repeat impedance before re-enable. *(Rev 3: read "→ enable GPIO low < 100 ms", with no detection bound; CLAUDE.md Rev 61)* | `CLAUDE.md` §4.2; `NP-FW-CVNS-001` §3.4, §3.5, §5.3 (Rev 10) | **Yes** — presented to FDA as a safety enhancement over the predicate |
+| **REQ-CVNS-09** | Cardiac interlock: [HR](GLOSSARY.md#heart-rate) change **> 15 BPM within 5 s**, ending at ≥ 40 BPM → **detected ≤ 18 s from onset** → enable GPIO low **< 100 ms from detection**; 30 s lockout, app confirmation and repeat impedance before re-enable. *(Rev 3: read "→ enable GPIO low < 100 ms", with no detection bound; CLAUDE.md Rev 61)* | `CLAUDE.md` §4.2; `NP-FW-CVNS-001` §3.4, §3.5, §5.3 (Rev 10) | **Yes** — presented to [FDA](GLOSSARY.md#fda) as a safety enhancement over the predicate |
 | **REQ-CVNS-10** | Ramp up 10 s, ramp down 5 s | `NP-FW-CVNS-001` §3.3 | No |
 | **REQ-CVNS-11** | Shore 30A silicone over-mould; 4-conductor **shielded** cable | `NP-REG-CVNS-001` §2.4 | No |
-| **REQ-CVNS-14** | The owner may make the cardiac interlock **more** sensitive than `REQ-CVNS-09` and never less: level 0 is the 15 BPM of `REQ-CVNS-09` unchanged, level 1 is 14 BPM and level 2 is 13 BPM (PROVISIONAL, `UC-126`). A higher level acts at once; a lower one is held until the next CVNS request. *Fails without it:* one threshold serves every wearer. *Traced to:* the principal (2026-11-08); `REQ-FWHUB-68`; `REQ-FWHUB-74` | `NP-FW-CVNS-001` §14.8 | No — `REQ-CVNS-09` as presented to FDA is the level-0 behaviour and is not changed |
+| **REQ-CVNS-14** | The owner may make the cardiac interlock **more** sensitive than `REQ-CVNS-09` and never less: level 0 is the 15 BPM of `REQ-CVNS-09` unchanged, level 1 is 14 BPM and level 2 is 13 BPM ([PROVISIONAL](GLOSSARY.md#provisional-placeholder-uncalibrated-unvalidated), `UC-126`). A higher level acts at once; a lower one is held until the next CVNS request. *Fails without it:* one threshold serves every wearer. *Traced to:* the principal (2026-11-08); `REQ-FWHUB-68`; `REQ-FWHUB-74` | `NP-FW-CVNS-001` §14.8 | No — `REQ-CVNS-09` as presented to FDA is the level-0 behaviour and is not changed |
 
 > **`REQ-CVNS-12`** — `REQ-CVNS-07` and `REQ-CVNS-08` are **hardware acceptance criteria written as
 > firmware test steps.** FAI-CV01 inspects the *electrode assembly* — placement geometry, contact
@@ -119,10 +132,10 @@ re-running that argument.
 | Parameter | Value | Source |
 |---|---|---|
 | Hub slot | 10, `NP_MOD_CVNS` = `0x0A`, detected on the accessory port (T2) | `np_hub_config.h`; `NP-FW-HUB-001` §8.8 |
-| Safety enable | `NP_SAFETY_EN_CVNS` = bit 10, requested **only** after impedance → cardiac baseline → MCU grant | `NP-FW-HUB-001` §8.8 |
+| Safety enable | `NP_SAFETY_EN_CVNS` = bit 10, requested **only** after impedance → cardiac baseline → [MCU](GLOSSARY.md#mcu) grant | `NP-FW-HUB-001` §8.8 |
 | Declared electrode area | `NP_CVNS_ELECTRODE_AREA_MCM2` = **2000** (2 cm²), **PROVISIONAL — NOT MEASURED** | `np_hub_config.h`; `OI-CHARGE-07` |
-| Impedance cross-validation | Hub measurement vs safety-MCU measurement; divergence beyond `NP_CVNS_IMPEDANCE_CROSSVAL_KOHM` emits `NP_CVNS_SHDR_EV_IMP_CROSSVAL` — **a flag, no kΩ values** | `NP-FW-HUB-001` §8.8 |
-| R-peak path | Main processor PPG → Pan-Tompkins → 5 ms pulse on the MCU's R-peak input | `NP-FW-CVNS-001` §5.2, §6.2 |
+| Impedance cross-validation | Hub measurement vs safety-MCU measurement; divergence beyond `NP_CVNS_IMPEDANCE_CROSSVAL_KOHM` faults the session before delivery and [SHDR](GLOSSARY.md#shdr) records it only as a safety-MCU refusal (Rev 6: the flag `0xC7` it wrote is retired, because the in-session impedance check is [UHDR](GLOSSARY.md#uhdr), the principal, 2026-11-23, `OI-PRIV-40` (NP-PRIV-ANALYSIS-004); `REQ-FWHUB-92`) | `NP-FW-HUB-001` §8.8 |
+| R-peak path | [Main processor](GLOSSARY.md#main-processor) PPG → Pan-Tompkins → 5 ms pulse on the MCU's R-peak input | `NP-FW-CVNS-001` §5.2, §6.2 |
 
 ### 4.2 The cable — four conductors, no pin-out
 
@@ -171,14 +184,14 @@ BASELINED, and **none of it is restated or modified here.**
 ### 5.2 The interlock's heartbeat comes from another artifact — finding
 
 `NP-FW-CVNS-001` §6.2 states the R-peak source exactly: *"Pan-Tompkins-derived bandpass detection on
-the PPG signal from the **VNS accessory PPG sensor** (808–830 nm, co-located in the clip mount)."*
-That sensor is **A13**, the auricular VNS/HRV clip (`NP-HW-VNSCLIP-001` §2, A13.3).
+the PPG signal from the **[VNS](GLOSSARY.md#vns) accessory PPG sensor** (808–830 nm, co-located in the clip mount)."*
+That sensor is **A13**, the [auricular VNS](GLOSSARY.md#tavns)/HRV clip (`NP-HW-VNSCLIP-001` §2, A13.3).
 
 So the cardiac interlock — the control that mitigates RISK-25, and the *"key safety differentiator
 from predicate"* in `NP-REG-CVNS-001` §2.4 — has a **cross-artifact dependency that no document
 states**:
 
-1. **A14's safety case requires A13 to be worn** during every cervical VNS session. Nothing in
+1. **A14's safety case requires A13 to be worn** during every [cervical VNS](GLOSSARY.md#tcvns) session. Nothing in
    `NP-REG-CVNS-001`'s device description says the accessory requires a second accessory.
 2. **A13's skin contact is made through a consumable** with a 20–40 session life whose degradation
    mechanism is electrochemical attack by *auricular* VNS current (`NP-HW-VNSCLIP-001` §6). A pad
@@ -191,7 +204,7 @@ states**:
    validity filter** of its own.
 
 > **`OI-CVNSHW-03`** — State A13-worn-and-functioning as an explicit **precondition of A14's safety
-> case**, in `NP-REG-CVNS-001`'s device description, in RISK-25's control set, and in the IFU — or
+> case**, in `NP-REG-CVNS-001`'s device description, in RISK-25's control set, and in the [IFU](GLOSSARY.md#ifu) — or
 > give A14 its own cardiac sensing. This document does not choose between them: the first is a
 > documentation and regulatory act, the second is a hardware addition to a 510(k)-track accessory.
 > **The cross-artifact dependency itself is not a defect** — sharing a sensor is a reasonable
@@ -270,7 +283,7 @@ Inputs a per-artifact register for A14 would hold, beyond RISK-25:
 | Single-electrode detachment mid-session | Detected within 500 ms (`REQ-CVNS-08`); the hazard is the 500 ms, and the current distribution during it |
 | Skin irritation, burns or sensitisation under a hydrogel on the neck, **including on repeat application** | No pad specification exists (§6); reuse is permitted (§6, Rev 2), so the biocompatibility basis must cover it (`OI-CVNSHW-07`) |
 | Cable entrapment or tension at the neck | A neck-worn tethered accessory; no strain relief or breakaway specified |
-| Reuse of a pad past its working life | Permitted by decision (§6, Rev 2); a failing pad is refused pre-enable (`REQ-CVNS-06`) and caught mid-session (`REQ-CVNS-08`). Charge density is not at stake at any passing impedance (§6). The app names the failing pad's side (`OI-ACC-07`); a wrong electrode-to-side mapping would send the wearer to the wrong pad (`OI-CVNSHW-01`) |
+| Reuse of a pad past its working life | Permitted by decision (§6, Rev 2); a failing pad is refused pre-enable (`REQ-CVNS-06`) and caught mid-session (`REQ-CVNS-08`). [Charge density](GLOSSARY.md#charge-density) is not at stake at any passing impedance (§6). The app names the failing pad's side (`OI-ACC-07`); a wrong electrode-to-side mapping would send the wearer to the wrong pad (`OI-CVNSHW-01`) |
 
 ---
 
@@ -312,11 +325,11 @@ after the dash is what this document changes.
 | ID | Description | Owner | Blocking |
 |---|---|---|---|
 | **OI-CVNSHW-01** | Assign the four cable conductors and confirm the assignment supports per-electrode 1 kHz impedance measurement and 500 ms single-electrode open detection. A change to the count is regulatory-visible (`NP-REG-CVNS-001` §2.4). The assignment also fixes which side of the neck each electrode's pad is on in a bilateral montage — the side the hub reports to the app in `CVNS_PAD_STATUS` (`OI-ACC-07`) | EE | A14 tooling; 510(k) device description |
-| **OI-CVNSHW-02** | **Decide the drive topology — one source with a side selector, or two independent sources.** `OI-CVNS-09`'s single-vs-dual enable line follows from it, not the reverse, and each topology has a distinct Class C failure mode (§4.3) | EE + Safety | `OI-CVNS-09`; PCB layout (G1) |
+| **OI-CVNSHW-02** | **Decide the drive topology — one source with a side selector, or two independent sources.** `OI-CVNS-09`'s single-vs-dual enable line follows from it, not the reverse, and each topology has a distinct Class C failure mode (§4.3) | EE + Safety | `OI-CVNS-09`; [PCB](GLOSSARY.md#pcb) layout (G1) |
 | **OI-CVNSHW-03** | **State A13-worn-and-functioning as an explicit precondition of A14's safety case**, in `NP-REG-CVNS-001`'s device description, RISK-25's control set and the IFU — or give A14 its own cardiac sensing (§5.2). The dependency is reasonable; leaving it unwritten is not | Systems + Regulatory + Quality | RISK-25 control integrity; 510(k) |
 | **OI-CVNSHW-04** | Specify and measure the electrode/pad wetted contact area with a tolerance, so `NP_CVNS_ELECTRODE_AREA_MCM2` stops being PROVISIONAL. Closes `OI-CHARGE-07`'s cervical limb. Note the area that matters is the **pad's**, and the pad is unspecified | ME + Clinical | `OI-CHARGE-07`; Class C safety argument |
 | **OI-CVNSHW-05** | ~~No row in `docs/reference/commercial-model.md` §2.3; single use unenforced~~ **CLOSED 2026-09-22 (principal).** Row added under `OI-ACC-03`. *"Single-use"* is a performance guarantee, not a reuse prohibition; single use is **not enforced**, because a failing pad is detected by `REQ-CVNS-06` / `REQ-CVNS-08` (§6). Repeat-application skin hazard → `OI-CVNSHW-07`; telling the wearer which pad location failed → `OI-ACC-07` (app side done) | **CLOSED** — was Product + Quality | — |
-| **OI-CVNSHW-06** | Specify neck module geometry, retention, mass and the neck-size range served | ME + HFE | A14 tooling; hazard analysis |
+| **OI-CVNSHW-06** | Specify neck module geometry, retention, mass and the neck-size range served | ME + [HFE](GLOSSARY.md#hfe) | A14 tooling; hazard analysis |
 | **OI-CVNSHW-07** | Specify gel pad formulation, adhesion, shelf life and biocompatibility basis (hydrogel on neck skin, **including repeat application** — reuse is permitted, §6 Rev 2) | ME + Quality | Hazard analysis; 510(k) biocompatibility |
 | **OI-CVNSHW-08** | Select connector and strain relief. Worth deciding **once** across A11, A12, A13 and A14 | EE + ME | A14 tooling |
 
@@ -335,7 +348,7 @@ after the dash is what this document changes.
 - **The artifact this one depends on for R-peaks:** `docs/np_hw_vnsclip_001.md`
 - **FAI issue conditions and OI-FAI-07:** `docs/np_fai_001.md` §2, §2.1.1
 - **RISK-25:** `docs/np_risk_002.md` §3, §4
-- **Charge ceiling derivation:** `docs/np_dt_001.md` §3.2.1 DI-SAFE-01a
+- **[Charge ceiling](GLOSSARY.md#charge-ceiling) derivation:** `docs/np_dt_001.md` §3.2.1 DI-SAFE-01a
 
 ---
 
@@ -348,3 +361,6 @@ after the dash is what this document changes.
 | 3 | 2026-10-01 | NeurOne Firmware Engineering | **`REQ-CVNS-09` follows CLAUDE.md Rev 61 §4.2: detection and cutoff are stated separately** (`NP-FW-CVNS-001` Rev 10, OI-CVNS-12 closed by principal decision). The row gains its detection bound (≤ 18 s from onset, final rate ≥ 40 BPM), and its 100 ms is measured from detection. Before, the row gave no detection bound, and read literally, its 100 ms could not be met by an 8-interval mean. **No hardware requirement changed.** |
 | 4 | 2026-11-08 | NeurOne Firmware Engineering | **`REQ-CVNS-14` added: the owner may make the cardiac interlock more sensitive and never less.** `REQ-CVNS-09` as presented to FDA is the level-0 behaviour and is not changed. |
 | 5 | 2026-11-11 | NeurOne Firmware Engineering | **§3 REQ-CVNS-04: the session part (60-120 s) is retired in place by the principal's decision of 2026-11-11, because it had no documented health or safety source, only a gammaCore equivalence figure. The length of a cervical block is the one the signed protocol authors. The frequency, current and pulse-width parts are unchanged.** |
+| 6 | 2026-11-24 | NeurOne Firmware Engineering | **§4.1 (impedance cross-validation row): a divergence faults the session and SHDR records it only as a safety-MCU refusal; the former flag 0xC7 is retired (OI-PRIV-40 (NP-PRIV-ANALYSIS-004), REQ-FWHUB-92).** |
+| 7 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 8 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

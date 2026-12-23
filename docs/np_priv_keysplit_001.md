@@ -1,32 +1,45 @@
 # Analytics Gate Architecture — Design Spec
 
 **Project:** NeurOne
+
 **Document:** NP-PRIV-KEYSPLIT-001
-**Revision:** 1
-**Date:** 2026-06-16
+
+**Revision:** 3
+
+**Date:** 2026-12-15
+
 **Status:** ACTIVE
+
 **Effective Date:** 2026-06-16
+
 **Author:** Steve Hickman (CEO, interim Quality authority)
+
 **Approved By:** Steve Hickman, CEO
-**References:** NP-PRIV-ANALYSIS-002 findings (PR #112)
+
+**References:** [NP-PRIV-ANALYSIS-002](np_priv_analysis_002.md) findings (PR [#112](https://github.com/stevehickman/NeuroPulse/issues/112))
+
 **Related Issues:** —
+
 **Gate:** —
+
 **IEC 62304 Class:** —
+
 **Supersedes:** Stale draft (original 2026-06-05)
+
 **Parent Document:** NP-PRIV-ANALYSIS-002
 
 ---
 
 ## Overview
 
-NeurOne uses two distinct analytics gates, each controlling a different data flow and each
+[NeurOne](GLOSSARY.md#neurone) uses two distinct analytics gates, each controlling a different data flow and each
 tied to a different consent subject. The ambiguous term "analytics consent" has been eliminated
 and replaced with precise terms throughout all code and docs.
 
 | Gate | Swift type | Consent subject | Data controlled | UserDefaults key |
 |------|-----------|----------------|----------------|-----------------|
-| Research analytics | `ResearchAnalyticsGate` | Device user (the person wearing the device) | PostHog SDK / app-level event tracking | `np.research.consent-granted` |
-| Warranty analytics | `WarrantyAnalyticsGate` | Warranty owner (entity that registered the device — may be a clinic, NOT the user) | SHDR fleet telemetry (`SHDRUploader`) | `np.warranty.consent-granted` |
+| Research analytics | `ResearchAnalyticsGate` | Device user (the person wearing the device) | PostHog [SDK](GLOSSARY.md#sdk) / app-level event tracking | `np.research.consent-granted` |
+| Warranty analytics | `WarrantyAnalyticsGate` | [Warranty owner](GLOSSARY.md#warranty-owner) (entity that registered the device — may be a clinic, NOT the user) | [SHDR](GLOSSARY.md#shdr) fleet telemetry (`SHDRUploader`) | `np.warranty.consent-granted` |
 
 The two gates are **code-structurally independent**. `ResearchAnalyticsGate` and `WarrantyAnalyticsGate`
 have no shared state. `SHDRUploader` has no reference to `ConsentStore` or `ResearchAnalyticsGate`.
@@ -134,3 +147,12 @@ This was WRONG. The authoritative design (CLAUDE.md §6.0) is:
 The regression identified in code review 2026-06-16 restored this coupling.
 The test `testWithdrawBlanketConsentDoesNotRevokeAnalytics` (which asserted the wrong behavior)
 has been replaced with `testWithdrawBlanketResearchConsentRevokesResearchAnalytics`.
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 2 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 3 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

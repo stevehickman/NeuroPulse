@@ -48,14 +48,23 @@ function instantiate(module: WebAssembly.Module): CoreExports {
   return new WebAssembly.Instance(module, {}).exports as unknown as CoreExports;
 }
 
-/** Load the core. Await this once at startup in a browser; Node loads it on first use without it. */
-export async function initNppsCore(): Promise<void> {
-  if (instance) return;
-  const nodeFs = nodeFileSystem();
-  const module = nodeFs
-    ? new WebAssembly.Module(nodeFs.readFileSync(nodeFilePath()))
-    : await WebAssembly.compileStreaming(fetch(WASM_URL));
-  instance = instantiate(module);
+let loading: Promise<void> | null = null;
+
+/**
+ * Load the core. Await this once at startup in a browser; Node loads it on first use without it. Callers
+ * that arrive while it is loading share the one load; a load that fails is not remembered, so the next call
+ * tries again.
+ */
+export function initNppsCore(): Promise<void> {
+  if (instance) return Promise.resolve();
+  loading ??= (async () => {
+    const nodeFs = nodeFileSystem();
+    const module = nodeFs
+      ? new WebAssembly.Module(nodeFs.readFileSync(nodeFilePath()))
+      : await WebAssembly.compileStreaming(fetch(WASM_URL));
+    instance ??= instantiate(module);
+  })().finally(() => { loading = null; });
+  return loading;
 }
 
 function nodeFileSystem(): { readFileSync(path: string): Uint8Array<ArrayBuffer> } | null {
@@ -217,6 +226,14 @@ export function nppsValidate(request: {
   allProtocols?: readonly object[] | null;
   /** Where each configured limit came from (`nppsResolveLimits(...).sources`); a limit with no entry takes the set's level. */
   limitSources?: object | null;
+  /** The pulse shapes the protocol may name (the shipped ones and the person's): a shape it names that none of them defines is an error (`REQ-NPPS-36` (e)). */
+  pulseShapes?: readonly object[] | null;
+  /**
+   * The hardware version of the helmet the entry is checked for (1 to 15, SWR-HV-08; 1 when absent, SWR-HV-07): its hardware
+   * profile gives the pad areas the charge checks divide by (`REQ-NPPS-05`). A version this build has no profile for is one
+   * error issue (`VALIDATE_MSG_NO_HARDWARE_PROFILE`), the entry invalid; one outside 1 to 15 throws.
+   */
+  hardwareVersion?: number;
 }): NppsValidation {
   return JSON.parse(new TextDecoder().decode(call('npps_validate_json', JSON.stringify(request))));
 }
@@ -239,7 +256,7 @@ export function nppsResolveLimits(tiers: { global?: object | null; helmet?: obje
 /**
  * A protocol's identity (neurone_npps_core::api::content_hash_json, SWR-HV-01): 64 lowercase hex digits. The request is
  * `{def, hardwareVersion, zonesByVersion, clinicianSockets}` (or `zones` for one layout), the same zone and socket
- * inputs as a compile; the serial, rules, Mode 3 flag and cautions are not inputs.
+ * inputs as a compile; the serial, rules, Autonomous flag and cautions are not inputs.
  */
 export function nppsContentHash(request: object): string {
   return new TextDecoder().decode(call('npps_content_hash_json', JSON.stringify(request)));
@@ -260,12 +277,12 @@ export interface NppsParsed {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   entries: Array<{ kind: 'single'; protocol: any } | { kind: 'composite'; composite: any }>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  zones: any[]; conditions: any[]; wavelengthRules: any[]; limits: any[];
+  zones: any[]; conditions: any[]; wavelengthRules: any[]; limits: any[]; pulseShapes: any[];
 }
 
 export interface NppsNamespace {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  entries: any[]; zones: any[]; conditions: any[]; errors: string[]; referenceErrors: string[];
+  entries: any[]; zones: any[]; conditions: any[]; pulseShapes: any[]; errors: string[]; referenceErrors: string[];
 }
 
 /**

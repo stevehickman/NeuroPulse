@@ -20,8 +20,8 @@
  * HAL stubs:
  *   OI-AUDIO-01: np_mod_audio_hal_codec_init()
  *   OI-AUDIO-02: np_mod_audio_hal_set_binaural(carrier_hz, beat_mhz, level_half_db)
- *   OI-AUDIO-03: np_mod_audio_hal_set_isochronic(freq_hz, level_half_db)
- *   OI-AUDIO-04: np_mod_audio_hal_set_noise(type, level_half_db)  — 0=pink, 1=brown
+ *   OI-AUDIO-03: np_mod_audio_hal_set_isochronic(carrier_hz, rate_mhz, shape, level_half_db)
+ *   OI-AUDIO-04: np_mod_audio_hal_set_noise(type, level_half_db)  — NP_AUDIO_NOISE_PINK or _BROWN
  *   OI-AUDIO-05: np_mod_audio_hal_stop_planar()
  *   OI-AUDIO-06: np_mod_audio_hal_bone_set(freq_hz, level_half_db) — bone conduction
  *   OI-AUDIO-07: np_mod_audio_hal_bone_stop()
@@ -34,8 +34,6 @@
 #include <string.h>
 
 #include "np_sw02_platform_hal.h"
-
-#define NP_AUDIO_MODE_BINAURAL  0U   /* np_mod_audio_params_t.mode */
 
 /* ── State ───────────────────────────────────────────────────────────────────── */
 
@@ -57,7 +55,7 @@ void np_mod_audio_set_eeg_dominant_freq(uint32_t freq_mhz)
 {
     if (!s_state.active || !s_state.eeg_adaptive) { return; }
     /* NP-FW-HUB-001 §8.5: EEG-adaptive mode retunes the BINAURAL beat.  Only a running binaural command
-     * (mode 0) is retuned; an isochronic, noise or off command is left as commanded (OI-SIMFW-19,
+     * is retuned; an isochronic, noise or off command is left as commanded (OI-SIMFW-19,
      * REQ-AUDIO-18). */
     if (s_state.mode != NP_AUDIO_MODE_BINAURAL) { return; }
     /* A frequency that cannot be a beat (0) or that would put carrier plus beat above the planar tone bound
@@ -122,6 +120,13 @@ np_hub_status_t np_mod_audio_control(uint8_t slot, const void *params, uint16_t 
         return NP_HUB_ERR_INVALID_ARG;
     }
 
+    /* An isochronic command with a rate of 0 is no pulse at all, so it is refused as the validator and the compiler
+     * refuse it (the principal, 2026-11-24, OI-NPPS-AUDIO-01; REQ-AUDIO-27), before any state changes or output.  A
+     * binaural beat of 0 is a steady tone and plays. */
+    if (p->mode == NP_AUDIO_MODE_ISOCHRONIC && p->beat_mhz == 0U) {
+        return NP_HUB_ERR_INVALID_ARG;
+    }
+
     s_state.mode         = p->mode;
     s_state.carrier_hz   = p->carrier_hz;
     s_state.beat_mhz     = p->beat_mhz;
@@ -129,17 +134,21 @@ np_hub_status_t np_mod_audio_control(uint8_t slot, const void *params, uint16_t 
     s_state.eeg_adaptive = (p->eeg_adaptive != 0U);
 
     switch (p->mode) {
-    case 0: /* binaural */
+    case NP_AUDIO_MODE_BINAURAL:
         np_mod_audio_hal_set_binaural(p->carrier_hz, p->beat_mhz, p->level_half_db);
         break;
-    case 1: /* isochronic */
-        np_mod_audio_hal_set_isochronic(p->carrier_hz, p->level_half_db);
+    case NP_AUDIO_MODE_ISOCHRONIC:
+    {
+        const np_audio_pulse_shape_t shape = { .duty_ppm = p->shape_duty_ppm, .curve = p->shape_curve,
+                                               .ramp_unit = p->shape_ramp_unit, .ramp = p->shape_ramp };
+        np_mod_audio_hal_set_isochronic(p->carrier_hz, p->beat_mhz, &shape, p->level_half_db);
+    }
         break;
-    case 2: /* pink noise */
-        np_mod_audio_hal_set_noise(0U, p->level_half_db);
+    case NP_AUDIO_MODE_PINK_NOISE:
+        np_mod_audio_hal_set_noise(NP_AUDIO_NOISE_PINK, p->level_half_db);
         break;
-    case 3: /* brown noise */
-        np_mod_audio_hal_set_noise(1U, p->level_half_db);
+    case NP_AUDIO_MODE_BROWN_NOISE:
+        np_mod_audio_hal_set_noise(NP_AUDIO_NOISE_BROWN, p->level_half_db);
         break;
     default:
         np_mod_audio_hal_stop_planar();

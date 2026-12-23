@@ -1,0 +1,11 @@
+date: 2026-12-23
+## DHF
+author: NeurOne EMC / Hardware Engineering
+text: **{NP-EMC-SMPS-001 from → to}: the first stage of the converter noise test no longer relies on TI's evaluation kit; the ADS1299's supply risk is raised as `OI-EEGNET-29`.**
+## NP-EMC-SMPS-001
+author: NeurOne EMC / Hardware Engineering
+text: **§4, §4.2 and `OI-EMCSMPS-05`: Stage 1 uses our own reader program and a test board of our own, not TI's evaluation kit, whose software is for Windows XP and Windows 7. Steps 1 and 2 need no EEG converter and can run first.**
+## OPEN OI-EEGNET-29
+after: 5046e083ef34a5e2 1
+before: bad205233e57b4bc 1
+text: - [ ] **`OI-EEGNET-29` (raised 2026-12-23, the principal's concern while planning the converter noise test; `CLAUDE.md` §3 modality ③; `docs/reference/modality-stack.md` §3; `NP-EMC-SMPS-001` §4.2; `OI-EMCSMPS-03`) — the whole EEG path depends on one chip from one maker, the TI ADS1299, and nothing on file says how long it will be made.** **Signs of risk:** the part dates from 2012 (SBAS499C), and TI's evaluation kit for it has software for Windows XP and Windows 7 only. The principal reads that as a sign that TI sees few new designs and may cancel the part. **Signs against:** TI's product page lists it as active (read 2026-12-23), and other companies sell EEG boards built on it. Neither settles it. **To do before the EEG hardware is locked:** (1) ask TI in writing for the part's status, its expected production life and its discontinuation notice period; (2) look for an alternative that meets the EEG requirements (eight channels sampled together, 24 bits, input noise, 500 samples per second), and say what a change would cost in the EEG driver, the impedance check and the filters. One vendor, GXSC, markets a GX1299 as a hardware and software replacement; its claims, its datasheet and its supply are not checked. TI's ADS1298 is a relative, not a second source; (3) decide: keep the ADS1299 with a stated stock or last-purchase plan, change it, or lay out the board so that either fits. **Until (1) and (2) are answered,** no test board is built around the ADS1299 (`hardware/bench/ads1299/PURCHASE-LIST.md`). Owner: Electrical, with Purchasing; the principal for (3). Not started.

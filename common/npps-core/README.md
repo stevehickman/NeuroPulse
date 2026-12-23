@@ -1,6 +1,11 @@
 # neurone-npps-core — one NPPS implementation for every runtime
 
-**Open item:** `OI-NPPS-CORE-01` (`docs/status/pending-decisions.md`). **Status:** v0; every app's parser, serializer, validator and hub-descriptor compiler (Android, iOS, Windows, web) and the simulator run on it (the Windows and iOS bindings are written and unrun here: no .NET or Xcode).
+**Open items:** `OI-NPPS-CORE-01` is closed: every app and the simulator parse and compile through the core, and the hand-written ports are
+deleted. What the faithful port carried over and nothing has tightened yet is `OI-NPPS-CORE-02` (`docs/status/pending-decisions.md`).
+
+**Status:** every app's parser, serializer, validator and hub-descriptor compiler and the simulator run on it. The apps are one Compose app
+(`app/NeurOneUI`), which reaches the core through JNI on Android and the desktop, the C ABI on iOS and WebAssembly in the browser; the
+simulator uses the WebAssembly build. The Swift and C# bindings were deleted with the retired iOS and Windows apps.
 
 NPPS had five hand-written parsers and four hand-written hub-descriptor compilers (web, simulator bundle,
 iOS, Android, Windows). Each port drifted: the iOS tDCS parser read one field of four, iOS and Android read
@@ -59,14 +64,8 @@ parser (`NPPSParser`) still reads `.npps` itself.
 in `include/neurone_npps.h` (hand-maintained, with a `module.modulemap` for Swift). `tests/ffi.rs` runs the
 shipped library, the corpus and the 22 golden descriptors through those functions, and
 `tests/c/run.sh` compiles a real C program against the header and the static library; both run in
-`web-ci.yml`. For iOS, `scripts/build-npps-xcframework.sh` builds a static XCFramework (device arm64;
-simulator arm64 + x86_64) into `app/ios/Frameworks/` (git-ignored); `app/ios/project.yml`'s `preGenCommand`
-runs it before XcodeGen reads the tree and the app links it. `NppsCore.swift` marshals; `NppsCoreTests`
-pushes the same goldens through it. **The XCFramework build, the Xcode linking and the Swift code could
-only be written, not run, in the authoring environment (no Xcode, no Apple Rust targets): iOS CI is their
-first execution.** **iOS now compiles through the core:** `HubDescriptorCompiler.swift` maps the iOS models to the core's shape
-(`NppsCoreMapping.swift`), calls `NppsCore.compile` and signs; the Swift encoders are deleted. `NPPSParser` is
-still the Swift port. Because the app's compiler now depends on the XCFramework, a build without it fails to link.
+`web-ci.yml`. The SwiftUI app and its XCFramework script (`scripts/build-npps-xcframework.sh`) were retired
+(OI-UI-KMP-05, in git history): the shared iOS host reaches the core through Gradle cinterop over `../npps-ffi`.
 
 ## Serializer and validator
 
@@ -98,7 +97,7 @@ a per-field `limitSources` map names (iOS's `NPLimitSourceMap`); the web said `g
   built to `wasm32` for the web and the simulator (`scripts/build-npps-wasm.sh`, `common/lib/nppsCore.ts`).
   **iOS and Windows cannot be built or tested from this environment** (their CI is the first execution).
   Every app's parser and compiler call their binding. `common/lib/nppsParser.ts` and
-  `app/web/src/lib/hubCompiler.ts` are thin wrappers now, so the web parser and compiler are no longer an
+  `common/lib/hubCompiler.ts` are thin wrappers now, so the web parser and compiler are no longer an
   independent reference: the goldens are the core's own output, and the wire layout is held by
   `scripts/check-hub-wire-format.ts` reading `compiler.rs` and decoding the core's output at the firmware's
   offsets.
@@ -117,8 +116,9 @@ level, and the refusal messages are the web parser's. The Android and iOS tests 
 ## Behaviour carried over unchanged, and why
 
 The port is faithful, quirks included, so the differential test can pass and a later change is a visible
-diff. Recorded under `OI-NPPS-CORE-01`: an unknown field is dropped silently; a field of the wrong type
-falls back to its default; `zones: clinician_selected` keeps the default `zoneRefs`.
+diff. Recorded under `OI-NPPS-CORE-01` and, since it closed, `OI-NPPS-CORE-02`: a plain string, bool, pair or optional-number field
+of the wrong type falls back to its default or is left out; `zones: clinician_selected` keeps the default `zoneRefs`. An unknown field
+is no longer dropped: it is refused (`REQ-NPPS-24`), and so is a value outside an enumerated field's list (`REQ-NPPS-49`).
 
 ## Running it
 

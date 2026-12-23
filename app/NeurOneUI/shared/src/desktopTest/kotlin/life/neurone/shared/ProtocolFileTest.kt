@@ -51,7 +51,7 @@ class ProtocolFileTest {
         strings = used.associateWith { stringResource(it) }
         ProtocolMenuScreen(
             library = library, consentGranted = true, eegUnavailableMessage = "", limits = NPLimitsSet(name = "none"),
-            onSelect = {}, onBack = {}, fileTransfer = transfer,
+            unconsented = { emptyList() }, onSelect = {}, onBack = {}, fileTransfer = transfer,
         )
     }
 

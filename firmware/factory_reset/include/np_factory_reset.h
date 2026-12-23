@@ -1,7 +1,7 @@
 /* Document: NP-FW-EMMC-002 Rev 1 §B */
 /*
  * NeurOne Device Factory Reset — Public API and Platform HAL
- * Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz)
+ * Target: ST STM32N657 (Cortex-M55, 600 MHz)
  *
  * Implements the 12-step device factory reset procedure (R-1..R-12) from
  * NP-FW-EMMC-002 Rev 1 §B.3:
@@ -9,7 +9,7 @@
  *   R-1  Caller has already verified signed FACTORY_RESET command (Ed25519).
  *   R-2  Verify command authenticity (module stub: accept; real validation at
  *        hub layer before np_factory_reset_execute() is called).
- *   R-3  Set SNVS_LPGPR1 bit 0 (reset_in_progress — survives warm reset),
+ *   R-3  Set warm-reset flag bit 0 (reset_in_progress — survives warm reset),
  *        then write the durable marker to Config (survives power loss).  If
  *        the marker cannot be written the reset does not start: the flag is
  *        cleared and NP_RESET_ERR_MARKER returned with nothing erased.
@@ -18,23 +18,30 @@
  *        acknowledged write the medium did not keep is refused the same way,
  *        before R-5 purges anything (NP-SOUP-LFS-001 §13.18, RISK-LFS-09).
  *   R-4  Suspend sessions (no-op: only called when no session is active).
- *   R-5  eMMC SANITIZE on UHDR partition (NIST SP 800-88 "Purge").
+ *   R-5  Erase the UHDR partition (unmaps it; not by itself a purge).
  *   R-6  Zero SHDR partition.
  *   R-7  Zero Config partition.
+ *   R-7a eMMC SANITIZE (NIST SP 800-88 "Purge"): CMD6 SWITCH to EXT_CSD[165]
+ *        SANITIZE_START.  It purges every unmapped block of the device, so it
+ *        runs after R-5..R-7 and takes with it the UHDR blocks R-5 erased and
+ *        the stale copies R-6 and R-7 left in wear-levelled blocks (the
+ *        wrapped UKMD in Config among them).  Added by OI-PRIV-27
+ *        (NP-PRIV-ANALYSIS-004 H7): R-5 was specified as "SANITIZE (CMD38)",
+ *        a command that does not start SANITIZE, and nothing purged Config.
  *   R-8  Generate new 32-byte TRNG salt.
  *   R-9  Generate new 32-byte warranty token.
  *   R-10 Write new TRNG salt + warranty token + factory defaults to Config.
- *   R-11 Clear SNVS_LPGPR1 bit 0 (reset_in_progress = 0).
+ *   R-11 Clear warm-reset flag bit 0 (reset_in_progress = 0).
  *   R-12 Reboot (no-op in host builds; NVIC_SystemReset() in real firmware).
  *
- * Interrupted-reset resilience: if the bootloader finds LPGPR1 bit 0 set on
+ * Interrupted-reset resilience: if the bootloader finds that flag set on
  * boot, a reset was interrupted between R-3 and R-11 by a WARM reset.  The
  * bootloader (or this module via np_factory_reset_resume_after_powerloss())
  * re-runs R-5..R-10 before completing boot.  Those steps are idempotent:
  * re-SANITIZing an already-erased partition and re-deriving salt/token leaves
  * the device in the same clean factory state.
  *
- * Power loss is covered by the durable marker, not by LPGPR1.  LPGPR1 has no
+ * Power loss is covered by the durable marker, not by the flag.  Its word has no
  * VBAT supply and is cleared by a power removal (NP-FW-NVRAM-001 §3.4), so
  * NP-FW-NVRAM-001 §3.4.1 option A (principal decision 2026-09-26,
  * OI-NVRAM-05) adds a marker that lives in the Config partition itself:
@@ -46,7 +53,7 @@
  *
  * np_factory_reset_boot_check() reads that state at bring-up, BEFORE UHDR or
  * SHDR is mounted, and completes the reset when any of the three says one was
- * running: the SNVS flag (warm reset), a marker, or a Config with no
+ * running: the flag (warm reset), a marker, or a Config with no
  * filesystem.  The last rule also fires on a Config lost for any other reason.
  * That is accepted, not overlooked (§3.4.1): ukmd.rec lives in Config, so UHDR
  * is already unreadable without it, and the reset mints a new warranty token.
@@ -84,17 +91,17 @@
 np_reset_status_t np_factory_reset_execute(void);
 
 /*
- * Returns true if SNVS_LPGPR1 bit 0 (reset_in_progress) is set, indicating a
+ * Returns true if warm-reset flag bit 0 (reset_in_progress) is set, indicating a
  * factory reset is in progress or was interrupted by a warm reset.  false does
  * NOT mean no reset was interrupted: a power loss clears the flag (OI-NVRAM-05).
- * Safe to call on any platform; reads the SNVS register only.
+ * Safe to call on any platform; reads the flag word only.
  */
 bool np_factory_reset_is_in_progress(void);
 
 /*
  * Boot-time check for an interrupted factory reset (OI-NVRAM-05, option A).
  * Call at bring-up after nothing but the bootloader has run, and BEFORE UHDR
- * or SHDR is mounted.  Reads the SNVS flag and the durable marker
+ * or SHDR is mounted.  Reads the warm-reset flag and the durable marker
  * (np_factory_reset_hal_marker_state()); if either says a reset was running,
  * or Config holds no filesystem, re-runs R-5..R-10 and clears the flag.
  *
@@ -132,11 +139,32 @@ void np_factory_reset_resume_after_powerloss(void);
 /* ── Platform HAL (implemented by the platform/board layer) ──────────────── */
 /* In NPTEST_HOST builds these are provided as no-op stubs in the .c file.    */
 
+/* R-5 is two platform seams and a decision this module makes (OI-PRIV-27 (g),
+ * NP-PRIV-ANALYSIS-004; REQ-SW02-17 (d)).  An eMMC ERASE acts on whole erase
+ * groups and rounds its addresses down to a group boundary (JEDEC JESD84-B51
+ * §6.6.9), so an unaligned range would also erase the partition before it.
+ * The platform only reports the group size and erases what it is told; this
+ * module checks the UHDR range against the group (np_emmc_erase_range.h, the
+ * same check the bootloader applies) and asks for the erase only when the
+ * range is whole groups.  Otherwise R-5 fails and the reset stays in progress.
+ * The decision is in portable, host-tested code, so no transport can skip it.
+ *
+ * OI-RESET-01 — platform HAL stub.
+ * Report the device's erase group in 512-byte sectors in *group_sectors: read
+ * EXT_CSD and give np_emmc_erase_group_sectors() of it (HC_ERASE_GRP_SIZE
+ * x 512 KiB with ERASE_GROUP_DEF [175] bit 0 set, else 0 for "unknown",
+ * JESD84-B51 §7.4.44 and §7.4.72).  Returns NP_RESET_OK when EXT_CSD was
+ * read, whatever the group; NP_RESET_ERR_SANITIZE when it could not be. */
+extern np_reset_status_t np_factory_reset_hal_erase_group_sectors(uint32_t *group_sectors);
+
 /* OI-RESET-01 — platform HAL stub.
- * R-5: eMMC SANITIZE on the UHDR partition (NIST SP 800-88 "Purge").  On
- * target this issues the eMMC SANITIZE command scoped to the UHDR LBA range.
- * Returns NP_RESET_OK on success, NP_RESET_ERR_SANITIZE on failure. */
-extern np_reset_status_t np_factory_reset_hal_sanitize_uhdr(void);
+ * ERASE exactly [lba, lba + count) (CMD35, CMD36, CMD38 argument 0), which
+ * unmaps it; eMMC SANITIZE cannot be scoped to an LBA range, so the purge is
+ * R-7a.  Called only with a range this module has checked is whole erase
+ * groups.  Never TRIM's or DISCARD's argument (JESD84-B51 §6.6.12).  Returns
+ * NP_RESET_OK once the card is back in TRAN with no error bit,
+ * NP_RESET_ERR_SANITIZE otherwise. */
+extern np_reset_status_t np_factory_reset_hal_erase_range(uint32_t lba, uint32_t count);
 
 /* OI-RESET-02 — platform HAL stub.
  * R-6: Zero the SHDR partition.  Returns NP_RESET_OK / NP_RESET_ERR_SANITIZE. */
@@ -146,6 +174,17 @@ extern np_reset_status_t np_factory_reset_hal_zero_shdr(void);
  * R-7: Zero the Config/Calibration partition.  Returns NP_RESET_OK /
  * NP_RESET_ERR_SANITIZE. */
 extern np_reset_status_t np_factory_reset_hal_zero_config(void);
+
+/* OI-PRIV-27 (NP-PRIV-ANALYSIS-004 H7), on the OI-RESET-01 target HAL — platform HAL stub.
+ * R-7a: eMMC SANITIZE.  CMD6 SWITCH writing 1 to EXT_CSD[165] SANITIZE_START,
+ * then CMD13 polling until the card is back in TRAN, ready for data, with no
+ * error bit; never CMD38 and never a plain erase.  It must fail, not fall
+ * back, when the part does not advertise SANITIZE (EXT_CSD[231] bit 6), when
+ * the card reports an error, or when it does not finish within its bound.
+ * The sequence is firmware/bootloader/include/np_emmc_sanitize.h
+ * (np_emmc_sanitize_run()), which the target implementation binds to the
+ * application's eMMC transport.  Returns NP_RESET_OK / NP_RESET_ERR_SANITIZE. */
+extern np_reset_status_t np_factory_reset_hal_purge_unmapped(void);
 
 /* OI-RESET-04 — platform HAL stub.
  * R-8/R-9: Fill buf[0..len-1] with hardware TRNG bytes.  buf must be non-NULL

@@ -4,10 +4,11 @@
  *
  * Source of truth: locales/*.json (flat key-value per BCP 47 locale) — the ONLY
  * copy of any user-facing string that is committed to the repository.
- * Build outputs (all three are generated at build time and git-ignored):
- *   - Apple:   app/NeurOneShared/Resources/Localizable.xcstrings (String Catalog)
+ * Build outputs (all are generated at build time and git-ignored):
  *   - Web:     common/generated/locales/*.json (copy; the web app and the simulator bundle both import it)
  *   - Android: <buildDir>/generated/res/locales/values-<qualifier>/strings.xml
+ *   - Tutorial: tutorial/generated/locales.js, from the tutorial's OWN locale files, with --tutorial only
+ *     (see TUTORIAL_LOCALES_DIR)
  *
  * Pass --verify-untracked to assert that no output is committed (CI).
  *
@@ -16,7 +17,7 @@
  * A generated file under version control is a second source of truth whether or
  * not anyone means it to be, and this tree has already paid for that: 26 keys
  * once existed only in the committed String Catalog, 18 of them referenced by
- * iOS source, and the NP-HFE-002 rewording of two setup strings was applied to
+ * the source of the retired SwiftUI app, and the NP-HFE-002 rewording of two setup strings was applied to
  * the catalogue alone — regenerating would have reverted live copy to
  * describing retired hardware. A `--check` job caught staleness after the fact;
  * it could not stop the edit from being made in the wrong file, because the
@@ -70,25 +71,37 @@ import { readFileSync, writeFileSync, readdirSync, mkdirSync, existsSync } from 
 import { execFileSync } from "child_process";
 import { join, basename, dirname, resolve } from "path";
 
+/** Refuses any argument this script does not take (exit 2): an ignored flag is a silent wrong run (`--chek` would
+ *  regenerate the outputs where a check was meant). A `valued` flag takes the next argument as its value; a `prefixed` one is `--name=<dir>`. */
+function refuseUnknownArgs(flags: readonly string[], valued: readonly string[] = [], prefixed: readonly string[] = []): void {
+  const args = process.argv.slice(2);
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i]!;
+    if (valued.includes(a)) { i++; continue; }
+    if (flags.includes(a) || prefixed.some((p) => a.startsWith(p))) continue;
+    const takes = [...flags, ...valued.map((v) => `${v} <value>`), ...prefixed.map((p) => `${p}<dir>`)];
+    console.error(`unknown argument ${a}; this script takes ${takes.length ? takes.join(", ") : "no arguments"}`);
+    process.exit(2);
+  }
+}
+refuseUnknownArgs(["--tutorial", "--verify-untracked"], [], ["--android-res=", "--compose-res="]);
+
 const ROOT = join(import.meta.dir, "..");
 const LOCALES_DIR = join(ROOT, "locales");
 
 /**
- * The iOS catalogue is written into the source tree because the .xcodeproj
- * carries a file reference to that exact path; Xcode resolves it at project
- * load, before any build phase has run. It is git-ignored, and the run-script
- * phase regenerates it ahead of the Resources phase that consumes it.
+ * The codebase tutorial keeps its strings in tutorial/locales/<bcp47>.json, one file per app locale, and NOT in
+ * locales/*.json. It follows the same rule (code carries keys, text lives in a locale file), but its text is a
+ * learning aid that changes as the architecture does: it is not a controlled document, it needs no legal or
+ * regulatory review, and it never ships in an app, so it stays out of the apps' files, their translation ledger
+ * and their bundles. A browser cannot fetch() JSON from file://, so the page reads one generated classic script.
  *
- * Since Issue #189 the .xcodeproj is generated from app/ios/project.yml rather
- * than committed, which makes this generator's ordering load-bearing one step
- * earlier: XcodeGen builds the project from what is on disk, so it must run
- * AFTER this script or the catalogue is in no project at all — and XcodeGen
- * also reads the project's knownRegions out of this very file. project.yml's
- * preGenCommand and ios-ci.yml's explicit step both enforce that order.
- *
- * The iOS project bundles this file by path, so moving it breaks that project.
+ * It is written only by `bun scripts/sync-locales.ts --tutorial`, and that run writes nothing else. The app builds
+ * (Vite, Gradle) run this script without the flag, so they never read tutorial/ and a tutorial edit never touches
+ * an app build or its CI relevance list.
  */
-const XCSTRINGS_OUT = join(ROOT, "app", "NeurOneShared", "Resources", "Localizable.xcstrings");
+const TUTORIAL_LOCALES_DIR = join(ROOT, "tutorial", "locales");
+const TUTORIAL_OUT = join(ROOT, "tutorial", "generated", "locales.js");
 
 /**
  * The web copies go to a directory that is entirely generated — not alongside
@@ -110,9 +123,18 @@ const ANDROID_RES_DEFAULT = join(
   ROOT, "app", "android", "app", "build", "generated", "res", "locales",
 );
 
+/** The directory of a `--name=<dir>` flag, or null when it is absent. An empty value is a usage error (exit 2): it would
+ *  resolve to the working directory and write the resources there. */
+function dirFlag(name: string): string | null {
+  const flag = process.argv.find((a) => a.startsWith(`${name}=`));
+  if (flag === undefined) return null;
+  const dir = flag.slice(name.length + 1);
+  if (dir === "" || dir.startsWith("-")) { console.error(`${name}= needs a directory, got "${dir}"`); process.exit(2); }
+  return resolve(dir);
+}
+
 function androidResOut(): string {
-  const flag = process.argv.find((a) => a.startsWith("--android-res="));
-  return flag ? resolve(flag.slice("--android-res=".length)) : ANDROID_RES_DEFAULT;
+  return dirFlag("--android-res") ?? ANDROID_RES_DEFAULT;
 }
 
 /**
@@ -120,8 +142,7 @@ function androidResOut(): string {
  * Gradle build passes with --compose-res=<dir>. Omitted, nothing is written for them.
  */
 function composeResOut(): string | null {
-  const flag = process.argv.find((a) => a.startsWith("--compose-res="));
-  return flag ? resolve(flag.slice("--compose-res=".length)) : null;
+  return dirFlag("--compose-res");
 }
 
 const SOURCE_LANGUAGE = "en";
@@ -136,7 +157,7 @@ interface LocaleData {
 
 /**
  * The sort is load-bearing, not cosmetic. Map iteration order is insertion
- * order, and generateXCStrings writes each entry's `localizations` in that
+ * order, and the generators write each entry's `localizations` in that
  * order — so an unsorted readdirSync leaks the filesystem's directory order
  * into the generated JSON. That makes the output differ between machines
  * (APFS yielded "bn, ru, en, ..."; the Linux CI runner yields another order)
@@ -160,6 +181,32 @@ function loadLocales(): Map<string, LocaleData> {
     locales.set(locale, data);
   }
   return locales;
+}
+
+/**
+ * The tutorial's locales, if the tree has them: the same locale codes as the apps, each carrying exactly the keys of
+ * the tutorial's en.json (check-locale-strings.ts holds the same rule; failing here keeps a broken page from building).
+ */
+function tutorialOutputs(appLocales: Map<string, LocaleData>): Array<[string, string]> {
+  if (!existsSync(TUTORIAL_LOCALES_DIR)) return [];
+  const codes = readdirSync(TUTORIAL_LOCALES_DIR).filter((f) => f.endsWith(".json")).map((f) => basename(f, ".json")).sort();
+  const want = [...appLocales.keys()].sort();
+  if (codes.join() !== want.join()) {
+    console.error(`tutorial/locales must hold the app locales exactly (${want.join(", ")}); it holds ${codes.join(", ")}`);
+    process.exit(1);
+  }
+  const all: Record<string, LocaleData> = {};
+  for (const code of codes) all[code] = JSON.parse(readFileSync(join(TUTORIAL_LOCALES_DIR, `${code}.json`), "utf-8"));
+  const keys = Object.keys(all[SOURCE_LANGUAGE]!).sort().join("\n");
+  for (const code of codes) {
+    if (Object.keys(all[code]!).sort().join("\n") !== keys) {
+      console.error(`tutorial/locales/${code}.json does not carry exactly the keys of tutorial/locales/en.json`);
+      process.exit(1);
+    }
+  }
+  return [[TUTORIAL_OUT,
+    "/* Generated by scripts/sync-locales.ts from tutorial/locales/*.json. Do not edit; edit those files and rerun it. */\n" +
+    `window.TUTORIAL_LOCALES = ${JSON.stringify(all)};\n`]];
 }
 
 function validateLocales(locales: Map<string, LocaleData>): void {
@@ -203,123 +250,12 @@ function validateLocales(locales: Map<string, LocaleData>): void {
   }
 }
 
-// --- Apple .xcstrings generator ---
-
-interface XCStringUnit {
-  state: string;
-  value: string;
-}
-
-interface XCLocalization {
-  stringUnit: XCStringUnit;
-}
-
-interface XCStringEntry {
-  extractionState?: string;
-  localizations: Record<string, XCLocalization>;
-}
-
-interface XCStringsFile {
-  sourceLanguage: string;
-  strings: Record<string, XCStringEntry>;
-  version: string;
-}
-
 function isPluralSuffix(key: string): boolean {
   return /_(?:ZERO|ONE|TWO|FEW|MANY|OTHER)$/.test(key);
 }
 
-/**
- * Translation state for one string in one locale. See the header for why this
- * is derived from the values rather than stored. `sourceValue` is the en text
- * after the same Apple transform has been applied, so the comparison is between
- * like and like.
- */
-function deriveState(locale: string, value: string, sourceValue: string | undefined): string {
-  if (locale === SOURCE_LANGUAGE) return "translated";
-  return value === sourceValue ? "needs_review" : "translated";
-}
-
-function generateXCStrings(locales: Map<string, LocaleData>): XCStringsFile {
-  const en = locales.get(SOURCE_LANGUAGE)!;
-  const strings: Record<string, XCStringEntry> = {};
-
-  const processedPluralBases = new Set<string>();
-
-  for (const key of Object.keys(en).sort()) {
-    if (isPluralSuffix(key)) {
-      const base = key.replace(/_(?:ZERO|ONE|TWO|FEW|MANY|OTHER)$/, "");
-      if (processedPluralBases.has(base)) continue;
-      processedPluralBases.add(base);
-
-      const localizations: Record<string, any> = {};
-      for (const [locale, data] of locales) {
-        const variations: Record<string, { stringUnit: XCStringUnit }> = {};
-        for (const suffix of ["zero", "one", "two", "few", "many", "other"]) {
-          const suffixKey = `${base}_${suffix.toUpperCase()}`;
-          if (data[suffixKey]) {
-            // Compared per plural category: a locale counts as translated for a
-            // category only if that category's text differs from the English.
-            const value = canonicalToApplePlural(data[suffixKey]);
-            const sourceValue =
-              en[suffixKey] === undefined ? undefined : canonicalToApplePlural(en[suffixKey]);
-            variations[suffix] = {
-              stringUnit: { state: deriveState(locale, value, sourceValue), value },
-            };
-          }
-        }
-        if (Object.keys(variations).length > 0) {
-          localizations[locale] = {
-            variations: { plural: variations },
-          };
-        }
-      }
-      strings[base] = {
-        extractionState: "manual",
-        localizations,
-      };
-      continue;
-    }
-
-    const localizations: Record<string, XCLocalization> = {};
-    const sourceValue = canonicalToApple(en[key]);
-    for (const [locale, data] of locales) {
-      if (data[key] !== undefined) {
-        const value = canonicalToApple(data[key]);
-        localizations[locale] = {
-          stringUnit: { state: deriveState(locale, value, sourceValue), value },
-        };
-      }
-    }
-    strings[key] = { extractionState: "manual", localizations };
-  }
-
-  return { sourceLanguage: SOURCE_LANGUAGE, strings, version: "1.0" };
-}
-
-/**
- * A value with no placeholder is read with String(localized:) and never goes
- * through String(format:), so a literal `%` in it must stay a literal `%`. One
- * WITH a placeholder is a format string, so every literal `%` has to be escaped
- * — `{0}%` for a percentage is the common case, and an unescaped trailing `%`
- * makes the whole conversion undefined.
- */
-const hasPlaceholder = (value: string): boolean => /\{\d+\}/.test(value);
 const escapePercent = (value: string): string => value.replace(/%/g, "%%");
-
-/** `{0}` → `%1$@`. Apple positional specifiers are 1-based, not 0-based. */
-function canonicalToApple(value: string): string {
-  if (!hasPlaceholder(value)) return value;
-  return escapePercent(value).replace(/\{(\d+)\}/g, (_m, n) => `%${Number(n) + 1}$@`);
-}
-
-/** As above, but `{0}` is the count, so it takes the numeric specifier. */
-function canonicalToApplePlural(value: string): string {
-  if (!hasPlaceholder(value)) return value;
-  return escapePercent(value)
-    .replace(/\{0\}/, "%1$lld")
-    .replace(/\{(\d+)\}/g, (_m, n) => `%${Number(n) + 1}$@`);
-}
+const hasPlaceholder = (value: string): boolean => /\{\d+\}/.test(value);
 
 // --- Web locale copy ---
 
@@ -547,6 +483,7 @@ function generateComposeXml(locales: Map<string, LocaleData>, composeOut: string
 const GENERATED_PATHSPECS = [
   "app/NeurOneShared/Resources/Localizable.xcstrings",
   "common/generated/",
+  "tutorial/generated/",
   "app/web/src/generated/", // pre-common/ location
   "app/android/app/build/",
   // Legacy output locations — retired 2026-09-08, still forbidden.
@@ -598,6 +535,17 @@ function main(): void {
     return;
   }
 
+  if (process.argv.includes("--tutorial")) {
+    const out = tutorialOutputs(loadLocales());
+    if (!out.length) { console.error("sync-locales --tutorial: tutorial/locales/ does not exist"); process.exit(1); }
+    mkdirSync(dirname(TUTORIAL_OUT), { recursive: true });
+    const [path, content] = out[0]!;
+    const same = existsSync(path) && readFileSync(path, "utf-8") === content;
+    if (!same) writeFileSync(path, content, "utf-8");
+    console.log(`sync-locales --tutorial: ${same ? "up to date" : "wrote"} ${path.slice(ROOT.length + 1)}`);
+    return;
+  }
+
   const resOut = androidResOut();
   const composeOut = composeResOut();
   const locales = loadLocales();
@@ -606,14 +554,12 @@ function main(): void {
   const keyCount = Object.keys(locales.get(SOURCE_LANGUAGE)!).length;
 
   const outputs: Array<[string, string]> = [
-    [XCSTRINGS_OUT, JSON.stringify(generateXCStrings(locales), null, 2) + "\n"],
     ...webOutputs(locales),
     ...generateAndroidXml(locales, resOut),
     ...(composeOut ? generateComposeXml(locales, composeOut) : []),
   ];
 
   for (const dir of [
-    dirname(XCSTRINGS_OUT),
     WEB_LOCALES_OUT,
     ...[...locales.keys()].map((l) => join(resOut, androidValuesDir(l))),
     ...(composeOut ? [...locales.keys()].map((l) => join(composeOut, composeValuesDir(l))) : []),

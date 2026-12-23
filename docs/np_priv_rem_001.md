@@ -1,18 +1,31 @@
 # Privacy Remediation Master Plan
 
-**Project:** NeurOne  
-**Document:** NP-PRIV-REM-001  
-**Revision:** 5
-**Date:** 2026-09-14  
-**Status:** ACTIVE  
-**Effective Date:** 2026-08-12  
-**Author:** Quality Lead (interim: Steve Hickman, CEO)  
-**Approved By:** Steve Hickman, CEO  
-**References:** NP-SEC-BR-001, NP-PROC-POA-001, NP-APP-TELEMETRY-001 Rev 2, NP-FW-EMMC-002 Rev 2 (§G, §H), NP-MOD-ID-001 Rev 1 §7, NP-FW-ANON-001 Rev 1 §9, NP-FAI-001 Rev 2 §1, §2.1  
-**Related Issues:** GitHub Issue #343 (STEP-24 document field)  
-**Gate:** —  
-**IEC 62304 Class:** —  
-**Supersedes:** NP-PRIV-REM-001 Rev 4  
+**Project:** NeurOne
+
+**Document:** NP-PRIV-REM-001
+
+**Revision:** 14
+
+**Date:** 2026-12-15
+
+**Status:** ACTIVE
+
+**Effective Date:** 2026-08-12
+
+**Author:** Quality Lead (interim: Steve Hickman, CEO)
+
+**Approved By:** Steve Hickman, CEO
+
+**References:** [NP-SEC-BR-001](np_sec_br_001.md), [NP-PROC-POA-001](np_proc_poa_001.md), [NP-APP-TELEMETRY-001](np_app_telemetry_001.md) Rev 2, [NP-FW-EMMC-002](np_fw_emmc_002.md) Rev 2 (§G, §H), [NP-MOD-ID-001](np_mod_id_001.md) Rev 1 §7, [NP-FW-ANON-001](np_fw_anon_001.md) Rev 1 §9, [NP-FAI-001](np_fai_001.md) Rev 2 §1, §2.1
+
+**Related Issues:** GitHub Issue #343 (STEP-24 document field)
+
+**Gate:** —
+
+**IEC 62304 Class:** —
+
+**Supersedes:** NP-PRIV-REM-001 Rev 4
+
 **Change Summary (Rev 5, 2026-09-14):** **STEP-24's `Document:` field only.** It named `NP-FAI-ANON-001`, a serial that had never been written and that should not be: anonymisation ships as firmware, and an FAI is an inspection of a manufactured first article (`NP-FAI-001` §1; `NP-ART-001` §1). The record of file is `NP-FW-ANON-001` §9, which already specifies FAI-ANON-01…09, and the field now says so — matching how STEP-22 and STEP-23 name their own verification tests. **No deliverable, criterion, trigger, target milestone, performer, authority or external-party entry changed in any step, and no step was added, removed, re-scoped or re-sequenced.** GitHub #343.
 
 **Change Summary (Rev 4, 2026-08-16):** STEP-36 Step 1 clarified only: the age gate remains the first screen of the *overall* onboarding consent chain (age gate → biometric/BIPA disclosure → research consent), which is unaffected by the research-consent flow going from four screens to two with the reciprocity screen first (CLAUDE.md Rev 37 §6.2). No remediation step was added, removed, re-scoped or re-sequenced. Rev 2 — Three new steps added (STEP-31, STEP-32, STEP-33) from NP-PRIV-001 Rev 2 delta findings: HIPAA Expert Determination certification pathway, adaptive stimulation right-to-explanation, and session_sequence coarsening. NP-APP-TELEMETRY-001 updated to Rev 2 (session_sequence → engagement_tier). NP-FW-EMMC-002 §G added. Capability matrix rows added for STEP-31 through STEP-33. Direct remediations section updated.  
@@ -20,6 +33,7 @@
 **Change Summary (Rev 3, 2026-08-12):** **STEP-10 rewritten.** It previously read *"Option C on-device processing / Status: OPEN — spec complete, implementation pending"*, which understated the problem: Option C was not a pending step but a destination with no road to it, because the on-device processing it names is defined by two thresholds that §G.3 forbids anyone from ever validating. Principal decision 2026-08-12 opens NP-FW-EMMC-002 §H — a time-boxed, opt-in, warranty-owner-consented characterisation window collecting a coarsened per-gap impact histogram, purpose-bound to predictive-maintenance training, expiring fail-closed in firmware on a record budget rather than a calendar (this device has no clock that survives a disconnect). `firmware/shdr/` authored, SHDR schema Rev E, CHAR-01 CI gate with a self-revoking exemption falsified in both directions. G1 (Month 6) target UNCHANGED. Four open items now gate closure: OI-EMMC2-09/10/11/12. **Rev 2 change summary retained below.**
 
 **Change Summary (Rev 2, 2026-06-03):** Three new steps added
+
 **Parent Analysis:** NP-PRIV-001 Rev 1 + Rev 2 delta (Privacy Analysis and Repair — 2026-06-02 / 2026-06-03)
 
 ---
@@ -29,7 +43,7 @@
 This document translates every finding in NP-PRIV-001 Rev 1 into a tracked remediation programme. It serves four functions:
 
 1. **Option selection** — where NP-PRIV-001 presented multiple remediation paths, this document selects the most thorough option and records the rationale.
-2. **Master calendar** — all remediation steps are integrated into a single milestone-linked schedule, cross-referenced to the NeurOne design timeline in NP-DP-001.
+2. **Master calendar** — all remediation steps are integrated into a single milestone-linked schedule, cross-referenced to the [NeurOne](GLOSSARY.md#neurone) design timeline in NP-DP-001.
 3. **Capability matrix** — each step identifies the performer role, minimum authority level, whether the step can be automated, and whether an external party is required.
 4. **Authority submission guide** — for every step that requires a submission to a regulatory body, certification authority, or app platform, this document specifies the authority, submission format, content requirements, and prerequisites.
 
@@ -43,15 +57,15 @@ The following table records the chosen option for every finding that presented a
 
 | Finding | Options in NP-PRIV-001 | Selected option | Rationale |
 |---|---|---|---|
-| SHDR impact-event data | A (binary flag), B (UHDR + derived SHDR metric), C (on-device only, binary alert to SHDR) | **C** | Raw accelerometer series never leaves the device; the binary alert gives NeurOne the maintenance signal it needs. Cost: ~1 sprint firmware work. No hardware change. |
+| [SHDR](GLOSSARY.md#shdr) impact-event data | A (binary flag), B ([UHDR](GLOSSARY.md#uhdr) + derived SHDR metric), C (on-device only, binary alert to SHDR) | **C** | Raw accelerometer series never leaves the device; the binary alert gives NeurOne the maintenance signal it needs. Cost: ~1 sprint firmware work. No hardware change. |
 | UHDR key lifecycle — biometric revocation | Single-layer re-encrypt vs. two-layer key scheme (master key wrapper) | **Two-layer master key scheme** | Biometric change re-encrypts only the 32-byte wrapper, not 6.9 GB UHDR. Faster, safer, no data loss risk. |
-| UHDR key lifecycle — device transfer | Soft reset vs. full factory reset (SANITIZE + SHDR wipe + warranty token clear + new TRNG salt) | **Full factory reset** | Soft reset leaves ciphertext on eMMC. SANITIZE removes all residual data per NIST SP 800-88 and satisfies GDPR Art. 17 and HIPAA §164.310(d)(1). |
+| UHDR key lifecycle — device transfer | Soft reset vs. full factory reset (SANITIZE + SHDR wipe + [warranty token](GLOSSARY.md#warranty-token) clear + new [TRNG](GLOSSARY.md#trng) salt) | **Full factory reset** | Soft reset leaves ciphertext on [eMMC](GLOSSARY.md#emmc). SANITIZE removes all residual data per [NIST SP 800-88](GLOSSARY.md#nist-sp-800-88) and satisfies [GDPR](GLOSSARY.md#gdpr) Art. 17 and [HIPAA](GLOSSARY.md#hipaa) §164.310(d)(1). |
 | Scratch partition anonymisation | Encrypt alone vs. encrypt + atomic design vs. encrypt + atomic + post-run SANITIZE | **All three combined** | Defence in depth. Each layer addresses a different attack window. Marginal engineering cost is low given the atomic design must be implemented anyway. |
-| EU transfer mechanism | DPF self-certification vs. SCCs vs. EU data residency | **DPF + EU data residency for T2 clinical data** | DPF covers all consumer SHDR and warranty flows (fastest path, lowest cost). EU data residency for T2 clinical cloud eliminates the transfer question for the most sensitive data class and is a competitive differentiator with EU clinical buyers. |
+| EU transfer mechanism | [DPF](GLOSSARY.md#dpf) self-certification vs. SCCs vs. EU data residency | **DPF + EU data residency for [T2](GLOSSARY.md#t2) clinical data** | DPF covers all consumer SHDR and warranty flows (fastest path, lowest cost). EU data residency for T2 clinical cloud eliminates the transfer question for the most sensitive data class and is a competitive differentiator with EU clinical buyers. |
 | Clinician access revocation | At next billing cycle vs. immediate API-level token invalidation | **Immediate invalidation** | GDPR Art. 7(3) requires withdrawal to be as easy and immediate as granting consent. Billing dispute is handled separately from access rights. |
 | HealthKit data residency | Document existing Apple policy vs. add binding engineering constraint prohibiting transmission | **Binding spec constraint** | Policy documents can be overridden by future feature requests. A spec constraint in NP-APP-ROADMAP-001 requires a formal design change order and legal review before any HealthKit transmission is ever proposed. |
-| Mode F consent | General session consent assumed to cover vs. separate explicit consent + default-off + ambient indicator | **Separate explicit consent + default-off + ambient indicator + IEC 62471 cumulative dose calculation** | Retinal NIR PBM during apparent non-session wear is the highest-sensitivity consent gap in the product. Default-off is Cavoukian Principle 2 applied. Ambient indicator satisfies IEC 62471 awareness requirement. |
-| FHIR R4 scope | Ad-hoc field selection vs. formal ImplementationGuide | **Formal ImplementationGuide (NP-INT-FHIR-001)** | An IG is machine-validatable; ad-hoc selection drifts. IG creates a versioned, auditable specification that feeds 510(k) software documentation. |
+| [Invisible Retinal Light Therapy](GLOSSARY.md#irlt) (IRLT) consent | General session consent assumed to cover vs. separate explicit consent + default-off + ambient indicator | **Separate explicit consent + default-off + ambient indicator + [IEC 62471](GLOSSARY.md#iec-62471) cumulative dose calculation** | Retinal [NIR](GLOSSARY.md#nir) [PBM](GLOSSARY.md#pbm) during apparent non-session wear is the highest-sensitivity consent gap in the product. Default-off is Cavoukian Principle 2 applied. Ambient indicator satisfies IEC 62471 awareness requirement. |
+| [FHIR](GLOSSARY.md#fhir) R4 scope | Ad-hoc field selection vs. formal ImplementationGuide | **Formal ImplementationGuide (NP-INT-FHIR-001)** | An IG is machine-validatable; ad-hoc selection drifts. IG creates a versioned, auditable specification that feeds [510(k)](GLOSSARY.md#510k) software documentation. |
 
 ---
 
@@ -59,7 +73,7 @@ The following table records the chosen option for every finding that presented a
 
 ### Calendar conventions
 
-- **Milestone references** are from NP-DP-001 (G1 = Month 6, G2 = Month 10, G3 = Month 14, T1 Launch = Month 18). Month 0 = May 2026 (company formation date 2026-05-13).
+- **Milestone references** are from NP-DP-001 (G1 = Month 6, G2 = Month 10, G3 = Month 14, [T1](GLOSSARY.md#t1) Launch = Month 18). Month 0 = May 2026 (company formation date 2026-05-13).
 - Calendar dates use formation-relative months. Absolute dates: Month 1 = June 2026, Month 6 = November 2026, Month 10 = March 2027, Month 18 = November 2027.
 - **TRIGGER** identifies what event causes the step to activate, distinct from the milestone target. A step may be triggered before its milestone if the trigger condition occurs earlier.
 - **STATUS** values: OPEN · IN PROGRESS · COMPLETE · BLOCKED (with blocker named).
@@ -69,7 +83,7 @@ The following table records the chosen option for every finding that presented a
 
 ### Phase 0 — Immediate (by 2026-06-16, two weeks from analysis)
 
-These steps must be complete before any external engagement (beta users, warranty registration, researcher outreach, investor demos that include a live device).
+These steps must be complete before any external engagement (beta users, [warranty registration](GLOSSARY.md#warranty-registration), researcher outreach, investor demos that include a live device).
 
 ---
 
@@ -81,7 +95,7 @@ These steps must be complete before any external engagement (beta users, warrant
 **Deliverable:** Firmware spec section defining: (a) opaque 256-bit TRNG warranty token as the only device-to-person linkage in SHDR; (b) warranty database join prohibition in production; (c) SHDR boundary test procedure.  
 **Performer:** Firmware architect + Privacy Lead (interim: CEO)  
 **Authority required:** CEO sign-off on SHDR boundary test procedure.  
-**Automation:** The no-join rule can be enforced by database-level permissions (warranty DB and SHDR fleet DB never in the same DB instance, no cross-DB foreign keys). Automated test: attempt a join query in CI; confirm it fails.  
+**Automation:** The no-join rule can be enforced by database-level permissions (warranty DB and SHDR [fleet DB](GLOSSARY.md#fleet-database) never in the same DB instance, no cross-DB foreign keys). Automated test: attempt a join query in CI; confirm it fails.  
 **External party:** No.
 
 ---
@@ -91,8 +105,8 @@ These steps must be complete before any external engagement (beta users, warrant
 **Finding:** HIGH-03 (UHDR key lifecycle — device transfer)  
 **Trigger:** Before device serial numbers are assigned or any device is shipped outside the company.  
 **Status:** DIRECT REMEDIATION COMPLETE → `docs/np_fw_emmc_002.md`  
-**Deliverable:** Spec for user-initiated factory reset: (a) eMMC SANITIZE on UHDR partition; (b) SHDR reset to fresh device-ID-only state, session counter zeroed; (c) warranty token cleared from Config partition; (d) new Argon2id salt generated via TRNG; (e) UHDR master key wrapper deleted; (f) app UI flow with explicit "this will erase all your data" confirmation requiring two-step acknowledgement.  
-**Performer:** Firmware engineer + UX designer  
+**Deliverable:** Spec for user-initiated factory reset: (a) eMMC SANITIZE on UHDR partition; (b) SHDR reset to fresh device-ID-only state, session counter zeroed; (c) warranty token cleared from Config partition; (d) new [Argon2id](GLOSSARY.md#argon2) salt generated via TRNG; (e) UHDR master key wrapper deleted; (f) app [UI](GLOSSARY.md#ui) flow with explicit "this will erase all your data" confirmation requiring two-step acknowledgement.  
+**Performer:** Firmware engineer + [UX](GLOSSARY.md#ux) designer  
 **Authority required:** UX copy requires legal review for GDPR Art. 17 compliance.  
 **Automation:** Factory reset can be initiated via app; the hardware operations (SANITIZE, TRNG reseed) are fully automatable in firmware.  
 **External party:** No.
@@ -104,7 +118,7 @@ These steps must be complete before any external engagement (beta users, warrant
 **Finding:** HIGH-03 (UHDR key lifecycle — biometric revocation)  
 **Trigger:** Before any UHDR is written to production firmware; must precede eMMC firmware implementation.  
 **Status:** DIRECT REMEDIATION COMPLETE → `docs/np_fw_emmc_002.md`  
-**Deliverable:** Spec for two-layer key architecture: (a) UHDR master key (32-byte random, generated at first boot by TRNG); (b) master key stored in Config partition encrypted with Argon2id-derived key (biometric/PIN); (c) biometric change triggers master key re-wrap only — UHDR partition ciphertext unchanged; (d) PIN always available as fallback; (e) master key zeroed from SRAM immediately after use.  
+**Deliverable:** Spec for two-layer key architecture: (a) UHDR master key (32-byte random, generated at first boot by TRNG); (b) master key stored in Config partition encrypted with Argon2id-derived key (biometric/PIN); (c) biometric change triggers master key re-wrap only — UHDR partition ciphertext unchanged; (d) PIN always available as fallback; (e) master key zeroed from [SRAM](GLOSSARY.md#sram) immediately after use.  
 **Performer:** Firmware architect + cryptography reviewer  
 **Authority required:** Cryptography reviewer must be qualified (either internal senior engineer or external specialist engaged for review session).  
 **Automation:** Key re-wrap on biometric change is app-triggered, fully automatable.  
@@ -115,7 +129,7 @@ These steps must be complete before any external engagement (beta users, warrant
 #### STEP-04 — Firmware spec: Scratch partition encryption for research anonymisation
 **Document:** NP-FW-EMMC-002 Rev 1  
 **Finding:** MEDIUM-04 (Research Scratch partition anonymisation window)  
-**Trigger:** Before research anonymisation code is written; must precede first study descriptor deployment.  
+**Trigger:** Before research anonymisation code is written; must precede first [study descriptor](GLOSSARY.md#study-descriptor) deployment.  
 **Status:** DIRECT REMEDIATION COMPLETE → `docs/np_fw_emmc_002.md`  
 **Deliverable:** Spec for: (a) one-time session key K_scratch = AES-256-CTR(TRNG_256, session_nonce) derived before each anonymisation task; (b) K_scratch stored in on-chip SRAM only, zeroed with memset_explicit on completion or reset; (c) atomic pipeline design — partial runs discard all output; (d) eMMC SANITIZE on Scratch blocks after verified extract is written.  
 **Performer:** Firmware engineer  
@@ -127,9 +141,9 @@ These steps must be complete before any external engagement (beta users, warrant
 
 #### STEP-05 — Firmware spec: EDF+ header policy
 **Document:** NP-FW-EMMC-002 Rev 1  
-**Finding:** MEDIUM-05 (EDF+ patient header field handling)  
-**Trigger:** Before EDF+ writer code is written; must precede any EEG session recording implementation.  
-**Status:** DIRECT REMEDIATION COMPLETE → `docs/np_fw_emmc_002.md`  
+**Finding:** MEDIUM-05 ([EDF+](GLOSSARY.md#edf) patient header field handling)  
+**Trigger:** Before EDF+ writer code is written; must precede any [EEG](GLOSSARY.md#eeg) session recording implementation.  
+**Status:** DIRECT REMEDIATION COMPLETE → `docs/np_fw_emmc_002.md` — **reopened in part 2026-11-21 (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004), GitHub #954):** the research-pipeline gate checked identity fields only, and passed exact dates, the recording ID and a device code that links extracts (`CLAUDE.md` §5.3). The research header and its gate are now `NP-FW-EMMC-002` §E.5 (`REQ-SW02-12`). **Closed again 2026-12-01 (`OI-PRIV-26` closed):** no EDF+ file enters a research extract (`REQ-CONSENT-09` (h), `NP-FW-ANON-001` §3.2), so the remainder (the per-signal records, the annotation channel and a pipeline caller) is not needed; the research header and the gate stay as a fail-closed control (`NP-FW-EMMC-002` §E.5).  
 **Deliverable:** NeurOne EDF+ header policy: patient code = 16-char opaque UHDR token; sex = 'X'; birthdate = 'X'; patient name = 'X'; start date preserved; hospital code = 'NeurOne'; technician = 'X'; equipment = 'NeurOne_v[FW_VER]'. Plus: header validation step in research anonymisation pipeline that fails-closed if identity fields contain non-'X' values.  
 **Performer:** Firmware engineer  
 **Authority required:** None.  
@@ -138,16 +152,16 @@ These steps must be complete before any external engagement (beta users, warrant
 
 ---
 
-#### STEP-06 — Mode F: default-off + separate consent + ambient indicator spec
+#### STEP-06 — IRLT: default-off + separate consent + ambient indicator spec
 **Document:** docs/status/completed-decisions.md (locked decision), NP-FW-EMMC-002 Rev 1 §F  
-**Finding:** HIGH-04 (Mode F autonomous retinal PBM — consent capture undefined)  
-**Trigger:** Before any app UI or firmware code references Mode F as an enabled feature.  
+**Finding:** HIGH-04 (IRLT autonomous retinal PBM — consent capture undefined)  
+**Trigger:** Before any app UI or firmware code references IRLT as an enabled feature.  
 **Status:** DIRECT REMEDIATION COMPLETE → CLAUDE.md updated; `docs/np_fw_emmc_002.md §F`  
-**Deliverable:** Locked decisions: (a) Mode F is default-off; (b) Mode F requires a separately named, separately consented feature toggle in app onboarding; (c) when Mode F is active, the right temple amber LED breathes a distinct triple-pulse pattern (3 short pulses, 2s pause, repeat) distinct from the normal in-session pulse; (d) IEC 62471 cumulative daily retinal dose is calculated across all Mode F wear time per calendar day, not just per session; (e) Mode F is not available in T1 unless RISK-03 regulatory opinion letter explicitly covers 808-830nm bilateral retinal PBM in Mode F operating conditions.  
+**Deliverable:** Locked decisions: (a) IRLT is default-off; (b) ~~IRLT requires a separately named, separately consented feature toggle in app onboarding~~ (retired 2026-12-03, [the principal](GLOSSARY.md#the-principal): until counsel directs otherwise, IRLT is covered by the one consent to treatment, `NP-SW-001` `SWR-TC-01` (e); STEP-18's Q-13 (c) asks counsel whether a separate consent is needed); (c) when IRLT is active, the right temple amber [LED](GLOSSARY.md#led) breathes a distinct triple-pulse pattern (3 short pulses, 2s pause, repeat) distinct from the normal in-session pulse; (d) IEC 62471 cumulative daily retinal dose is calculated across all IRLT wear time per calendar day, not just per session; (e) IRLT is not available in T1 unless RISK-03 regulatory opinion letter explicitly covers 808-830nm bilateral retinal PBM in IRLT operating conditions.  
 **Performer:** Firmware engineer + UX designer + regulatory counsel  
-**Authority required:** Regulatory counsel sign-off required before Mode F is enabled in any shipping firmware (same RISK-03 engagement).  
+**Authority required:** Regulatory counsel sign-off required before IRLT is enabled in any shipping firmware (same RISK-03 engagement).  
 **Automation:** Default-off is a firmware constant. Ambient indicator is a firmware state machine. Both automatable.  
-**External party:** Regulatory counsel (existing RISK-03 engagement — add Mode F as Q-13 to the scope expansion brief NP-REG-PBM1064-001).
+**External party:** Regulatory counsel (existing RISK-03 engagement — add IRLT as Q-13 to the scope expansion brief NP-REG-PBM1064-001).
 
 ---
 
@@ -156,7 +170,7 @@ These steps must be complete before any external engagement (beta users, warrant
 **Finding:** CRITICAL-02 (No documented breach detection or response plan)  
 **Trigger:** Before any personal data (warranty registrant, SHDR fleet upload, clinical data) is held by NeurOne on any server.  
 **Status:** DIRECT REMEDIATION COMPLETE → `docs/np_sec_br_001.md`  
-**Deliverable:** Complete breach response plan covering: detection signals; severity tiers; escalation chain; containment procedures; regulatory notification requirements (HIPAA, FTC HBNR, GDPR Art. 33, US state laws); user notification templates; forensic log retention; annual rehearsal procedure.  
+**Deliverable:** Complete breach response plan covering: detection signals; severity tiers; escalation chain; containment procedures; regulatory notification requirements (HIPAA, [FTC](GLOSSARY.md#ftc) [HBNR](GLOSSARY.md#hbnr), GDPR Art. 33, US state laws); user notification templates; forensic log retention; annual rehearsal procedure.  
 **Performer:** CEO (interim Quality Lead) + Legal counsel  
 **Authority required:** CEO approval. Legal counsel must review notification templates and regulatory triggers for jurisdiction accuracy.  
 **Automation:** Detection signals (anomalous SHDR upload volumes, unusual admin access) should be automated alerts in the fleet monitoring system. The response procedures are human-executed.  
@@ -169,7 +183,7 @@ These steps must be complete before any external engagement (beta users, warrant
 **Finding:** HIGH-06 (POA document upload is an unspecified high-risk data flow)  
 **Trigger:** Before the POA upload feature is included in any app build, even internal.  
 **Status:** DIRECT REMEDIATION COMPLETE → `docs/np_proc_poa_001.md`  
-**Deliverable:** Complete POA procedure covering: encrypted upload via signed URL; restricted-access vault (access list ≤3 named reviewers); audit log of every access; 30-day document deletion after review; structured review output schema; annual re-verification workflow; capacity restoration procedure.  
+**Deliverable:** Complete POA procedure covering: encrypted upload via signed [URL](GLOSSARY.md#url); restricted-access vault (access list ≤3 named reviewers); audit log of every access; 30-day document deletion after review; structured review output schema; annual re-verification workflow; capacity restoration procedure.  
 **Performer:** CEO + Legal counsel + IT/Infrastructure  
 **Authority required:** CEO approval. Legal counsel must confirm the POA review scope and jurisdiction-flagging criteria.  
 **Automation:** Signed URL generation, document deletion at day 30, and annual re-verification prompts are automatable.  
@@ -180,11 +194,11 @@ These steps must be complete before any external engagement (beta users, warrant
 #### STEP-09 — App Telemetry Policy: NP-APP-TELEMETRY-001
 **Document:** NP-APP-TELEMETRY-001 Rev 1  
 **Finding:** LOW-01 (App telemetry and crash reporting scope unspecified)  
-**Trigger:** Before any analytics or crash reporting SDK is added to the iOS or Android codebase.  
+**Trigger:** Before any analytics or crash reporting [SDK](GLOSSARY.md#sdk) is added to the iOS or Android codebase.  
 **Status:** DIRECT REMEDIATION COMPLETE → `docs/np_app_telemetry_001.md`  
 **Deliverable:** App telemetry policy covering: approved analytics vendor slot (TBD — DPA required); approved crash reporter slot (TBD — redacted payload mode required); prohibited event properties; permitted event properties; SDK initialisation gate; crash reporter configuration; annual review cadence.  
 **Performer:** iOS/Android engineering lead + Privacy Lead (interim: CEO)  
-**Authority required:** CEO approval. Vendor selection requires legal review of DPA and BAA.  
+**Authority required:** CEO approval. Vendor selection requires legal review of DPA and [BAA](GLOSSARY.md#baa).  
 **Automation:** SDK initialisation gate (post-consent-flow only) is enforced in the app build. The prohibition on health-inferrable event properties can be partially automated via a custom linting rule or an event schema registry that rejects prohibited property names.  
 **External party:** Selected analytics vendor and crash reporter vendor (DPA/BAA required from each).
 
@@ -221,7 +235,7 @@ The window closes by itself. It is denominated in **records**, not calendar time
 1. **Create `firmware/shdr/np_accel_shdr.h`** with the struct and function declarations from NP-FW-EMMC-002 §G.2 and §G.6.
 
 2. **Create `firmware/shdr/np_accel_shdr.c`** implementing `np_accel_shdr_process_session_gap()`:
-   - Read raw 3-axis accelerometer data from the LSM6DSO (or equivalent IMU on the final BOM)
+   - Read raw 3-axis accelerometer data from the LSM6DSO (or equivalent IMU on the final [BOM](GLOSSARY.md#bom))
    - Compute peak resultant g-force: `g_peak = sqrt(ax² + ay² + az²)`
    - Apply threshold: `drop_detected = (g_peak > NP_ACCEL_DROP_THRESHOLD_G)`
    - Update rolling drop counter (ring buffer of last 7 days of `drop_detected` events)
@@ -233,7 +247,7 @@ The window closes by itself. It is denominated in **records**, not calendar time
 
 4. **SHDR fleet DB schema migration:** Before any SHDR data is written to the fleet DB, apply the schema migration adding `drop_detected BOOLEAN` and `maintenance_alert BOOLEAN` columns. Run CI schema test `ci/test_shdr_schema.py` (OI-EMMC2-07) against the migration before deploying. The test must pass — no prohibited column patterns.
 
-5. **CAPA trigger:** This is a design change (data element reclassification). Initiate a change order per NP-QMS-DC-001. Document the reclassification rationale: "Raw accelerometer series reclassified from SHDR to NEVER-WRITTEN due to motor-health inference risk identified in NP-PRIV-001 Rev 1."
+5. **[CAPA](GLOSSARY.md#capa) trigger:** This is a design change (data element reclassification). Initiate a change order per NP-QMS-DC-001. Document the reclassification rationale: "Raw accelerometer series reclassified from SHDR to NEVER-WRITTEN due to motor-health inference risk identified in NP-PRIV-001 Rev 1."
 
 **Performer:** Firmware engineer + data architect (DB schema migration)  
 **Authority required:** CEO sign-off on design change order (NP-QMS-DC-001).  
@@ -243,15 +257,15 @@ The window closes by itself. It is denominated in **records**, not calendar time
 ---
 
 #### STEP-11 — Research anonymisation: l-diversity + differential privacy spec
-**Document:** NP-FW-ANON-001 Rev 1 (COMPLETE — authored 2026-06-03); firmware/anon/ (to implement)  
-**Finding:** HIGH-02 (k-anonymity alone is insufficient)  
+**Document:** NP-FW-ANON-001 Rev 1 (COMPLETE — authored 2026-06-03); `common/npps-core` (to implement; the engine runs in the app, the user, 2026-12-11, NP-FW-ANON-001 §1; it was `firmware/anon/` until then)  
+**Finding:** HIGH-02 ([k-anonymity](GLOSSARY.md#k-anonymity) alone is insufficient)  
 **Trigger:** Before the research anonymisation engine is implemented; must precede first study descriptor deployment.  
 **Target milestone:** G1 (Month 6)  
 **Status:** OPEN — spec complete (NP-FW-ANON-001 Rev 1), implementation pending  
 
 **Detailed implementation instructions:**
 
-1. **Read NP-FW-ANON-001 Rev 1** (`docs/np_fw_anon_001.md`) in full before beginning implementation. The spec is complete and covers all module interfaces, data structures, algorithms, and FAI requirements.
+1. **Read NP-FW-ANON-001 Rev 1** (`docs/np_fw_anon_001.md`) in full before beginning implementation. The spec is complete and covers all module interfaces, data structures, algorithms, and [FAI](GLOSSARY.md#fai) requirements.
 
 2. **Create firmware/anon/ directory** with four modules:
    - `np_anon_kgroup.h/c` — k-anonymity grouping and l-diversity check (§5 of spec)
@@ -259,20 +273,25 @@ The window closes by itself. It is denominated in **records**, not calendar time
    - `np_anon_session.h/c` — main pipeline orchestration (§2 of spec)
    - `np_anon_output.h/c` — output formatting, signing, queue management (§7 of spec)
 
+   **Superseded 2026-12-11:** the engine is one [Rust](GLOSSARY.md#rust) module in `common/npps-core`, reached by every app
+   (NP-FW-ANON-001 §1, §2; `CLAUDE.md` §22). The four parts are the same, and the noise takes its random bytes from the
+   app, not the TRNG (§6.4). The hub's `firmware/anon/` was removed with its tests under NP-FW-ANON-001 `OI-ANON-07`
+   (closed, NP-PRIV-REM-001 Rev 13, 2026-12-12).
+
 3. **Engage external DP reviewer** before implementing §6 (Laplace mechanism). Required sign-off on:
-   - ε=1.0 total privacy budget is sufficient for the intended use (EEG spectral features + HRV aggregates)
-   - Δ values per element in NP-FW-ANON-001 §3.2 are correct (especially HRV RMSSD Δ=200ms)
+   - ε=1.0 total privacy budget is sufficient for the intended use (EEG spectral features + [HRV](GLOSSARY.md#hrv) aggregates)
+   - Δ values per element in NP-FW-ANON-001 §3.2 are correct (especially HRV [RMSSD](GLOSSARY.md#rmssd) Δ=200ms)
    - The FAI-ANON-09 adversarial re-identification test methodology
    - Budget: $5,000–15,000. Firms: Privacy Analytics (IQVIA), Tumult Labs, or academic collaborator with DP publications.
 
-4. **Open items to resolve before first firmware build:** OI-ANON-01 through OI-ANON-05 in NP-FW-ANON-001 §10. Most critical: OI-ANON-03 (output encryption scheme) and OI-ANON-04 (age_decile collection in app onboarding).
+4. **[Open items](GLOSSARY.md#open-item) to resolve before first firmware build:** OI-ANON-01 through OI-ANON-05 in NP-FW-ANON-001 §10. Most critical: OI-ANON-03 (output encryption scheme) and OI-ANON-04 (age_decile collection in app onboarding).
 
 5. **FAI execution:** All FAI-ANON-01 through FAI-ANON-09 must pass before any study descriptor is deployed to a real device. FAI-ANON-09 (adversarial re-identification) requires the external DP reviewer.
 
-**Performer:** Firmware engineer (DSP/signal processing background preferred) + external DP reviewer  
+**Performer:** Software engineer for the Rust core (a firmware engineer until 2026-12-11) + external DP reviewer  
 **Authority required:** External DP reviewer sign-off required. Quality Lead sign-off on full FAI report.  
 **Automation:** FAI-ANON-01 through FAI-ANON-08 are fully automatable as CI tests. FAI-ANON-09 requires human reviewer.  
-**External party:** External DP reviewer (OI-ANON-01). Also feeds into IRB protocol (STEP-20) and Expert Determination certification (STEP-31).
+**External party:** External DP reviewer (OI-ANON-01). Also feeds into [IRB](GLOSSARY.md#irb) protocol (STEP-20) and Expert Determination certification (STEP-31).
 
 ---
 
@@ -358,7 +377,7 @@ The window closes by itself. It is denominated in **records**, not calendar time
 #### STEP-14 — FHIR ImplementationGuide: NP-INT-FHIR-001
 **Document:** NP-INT-FHIR-001 Rev 1 (COMPLETE — authored 2026-06-03); IG package publication and CI integration pending  
 **Finding:** MEDIUM-01 (FHIR R4 minimum population not bounded)  
-**Trigger:** Before any T2 EHR integration code is written.  
+**Trigger:** Before any T2 [EHR](GLOSSARY.md#ehr) integration code is written.  
 **Target milestone:** G1 (Month 6) gate item NP-COORD-001 G3-09  
 **Status:** OPEN — spec complete (NP-INT-FHIR-001 Rev 1), IG package publication and CI integration pending  
 
@@ -367,10 +386,10 @@ The window closes by itself. It is denominated in **records**, not calendar time
 1. **Review NP-INT-FHIR-001 Rev 1** (`docs/np_int_fhir_001.md`) with the T2 clinical engineering team before any EHR integration code is written.
 
 2. **Resolve open items** (NP-INT-FHIR-001 §10, OI-FHIR-01 through OI-FHIR-05) before the IG package is published:
-   - OI-FHIR-01 (LOINC mapping): Engage a clinical informatics specialist to confirm the NP-EEG-* local codes are appropriate given no standard LOINC codes exist for quantitative EEG spectral features. Budget: $2,000–5,000 for a single clinical informatics review session.
-   - OI-FHIR-05 (Procedure code): Confirm SNOMED CT `229070002` (Biofeedback therapy) is the best code, or identify a more precise code for TMS/tDCS.
+   - OI-FHIR-01 ([LOINC](GLOSSARY.md#loinc) mapping): Engage a clinical informatics specialist to confirm the NP-EEG-* local codes are appropriate given no standard LOINC codes exist for [quantitative EEG](GLOSSARY.md#qeeg) spectral features. Budget: $2,000–5,000 for a single clinical informatics review session.
+   - OI-FHIR-05 (Procedure code): Confirm [SNOMED CT](GLOSSARY.md#snomed-ct) `229070002` ([Biofeedback](GLOSSARY.md#biofeedback) therapy) is the best code, or identify a more precise code for [TMS](GLOSSARY.md#tms)/tDCS.
 
-3. **Build the IG package** using the HL7 FHIR IG Publisher (https://github.com/HL7/fhir-ig-publisher):
+3. **Build the IG package** using the [HL7](GLOSSARY.md#hl7) FHIR IG Publisher (https://github.com/HL7/fhir-ig-publisher):
    - Author StructureDefinition resources for NP-Patient, NP-Observation, NP-DiagnosticReport, NP-Procedure
    - Run `java -jar publisher.jar -ig ig.ini` to generate the full IG package
    - The generated package is the authoritative machine-validatable specification
@@ -397,7 +416,7 @@ The window closes by itself. It is denominated in **records**, not calendar time
 
 #### STEP-15 — Scripting API specification: NP-API-001
 **Document:** NP-API-001  
-**Finding:** MEDIUM-02 (scripting API data access scope undefined)  
+**Finding:** MEDIUM-02 (scripting [API](GLOSSARY.md#api) data access scope undefined)  
 **Trigger:** Before T2 scripting API is designed or any API schema is committed.  
 **Target milestone:** G1 (Month 6)  
 **Status:** OPEN  
@@ -437,13 +456,13 @@ The window closes by itself. It is denominated in **records**, not calendar time
 
 ---
 
-#### STEP-18 — Mode F: add Q-13 to RISK-03 regulatory counsel scope
+#### STEP-18 — IRLT: add Q-13 to RISK-03 regulatory counsel scope
 **Document:** NP-REG-PBM1064-001 Rev 2 (update to existing counsel engagement brief)  
-**Finding:** HIGH-04 (Mode F retinal PBM consent and safety)  
+**Finding:** HIGH-04 (IRLT retinal PBM consent and safety)  
 **Trigger:** When RISK-03 regulatory counsel engagement is initiated or next time counsel is contacted.  
 **Target milestone:** Month 3 (RISK-03 is already a pre-existing blocking item)  
 **Status:** OPEN — dependent on RISK-03 counsel engagement initiation.  
-**Deliverable:** Updated NP-REG-PBM1064-001 Rev 2 adding Q-13: "For Mode F (continuous 808–830nm bilateral retinal PBM during normal-looking wear, ≤[X] mW/cm², ≤[Y] min/day cumulative): (a) IEC 62471 group classification for this operating mode; (b) whether the cumulative daily dose calculation method differs from peak pulsed session calculation; (c) whether Mode F requires separate user consent disclosure distinct from session-based PBM consent; (d) FDA general wellness pathway applicability for continuous ambient retinal exposure."  
+**Deliverable:** Updated NP-REG-PBM1064-001 Rev 2 adding Q-13: "For IRLT (continuous 808–830nm bilateral retinal PBM during normal-looking wear, ≤[X] mW/cm², ≤[Y] min/day cumulative): (a) IEC 62471 group classification for this operating mode; (b) whether the cumulative daily dose calculation method differs from peak pulsed session calculation; (c) whether IRLT requires separate user consent disclosure distinct from session-based PBM consent; (d) [FDA](GLOSSARY.md#fda) general wellness pathway applicability for continuous ambient retinal exposure."  
 **Performer:** Regulatory counsel (external, existing RISK-03 engagement)  
 **Authority required:** CEO instruction to counsel to expand scope.  
 **Automation:** No.  
@@ -459,9 +478,9 @@ The window closes by itself. It is denominated in **records**, not calendar time
 **Document:** NP-ARCH-CLOUD-001 Rev 1 (new architecture document)  
 **Finding:** LOW-03 (EU cross-border data transfer mechanism)  
 **Trigger:** When T2 clinical cloud infrastructure vendor is selected.  
-**Target milestone:** Month 9 (eQMS platform selection is already a Month 9 item — cloud architecture decision should be concurrent)  
+**Target milestone:** Month 9 ([eQMS](GLOSSARY.md#eqms) platform selection is already a Month 9 item — cloud architecture decision should be concurrent)  
 **Status:** OPEN  
-**Deliverable:** Architecture decision record NP-ARCH-CLOUD-001 specifying: (a) EU clinical data (T2 UHDR-derived clinical records, FHIR resources, multi-patient dashboard data) hosted in an EEA cloud region (AWS eu-west-1/3, GCP europe-west1, or Azure northeurope); (b) SHDR fleet data and warranty tokens may remain in US region with DPF coverage; (c) cross-region replication of clinical data is prohibited; (d) EU customer contracts reference EU data residency as a service commitment; (e) T2 SLA documentation reflects EEA-region hosting.  
+**Deliverable:** Architecture decision record NP-ARCH-CLOUD-001 specifying: (a) EU clinical data (T2 UHDR-derived clinical records, FHIR resources, multi-patient dashboard data) hosted in an EEA cloud region ([AWS](GLOSSARY.md#aws) eu-west-1/3, GCP europe-west1, or Azure northeurope); (b) SHDR fleet data and warranty tokens may remain in US region with DPF coverage; (c) cross-region replication of clinical data is prohibited; (d) EU customer contracts reference EU data residency as a service commitment; (e) T2 SLA documentation reflects EEA-region hosting.  
 **Performer:** Infrastructure architect + Legal counsel  
 **Authority required:** CEO decision on cloud vendor selection. EU privacy counsel to validate that EEA hosting eliminates (rather than merely reduces) the Chapter V transfer obligation for the hosted data.  
 **Automation:** Cloud region enforcement is automatable via IaC (Terraform region constraints, AWS SCPs, GCP org policies).  
@@ -471,7 +490,7 @@ The window closes by itself. It is denominated in **records**, not calendar time
 
 #### STEP-20 — IRB protocol for research consent architecture validation
 **Document:** NP-IRB-001 (new IRB protocol document)  
-**Finding:** HIGH-02 (research anonymisation); §6.3 research suggestion portal  
+**Finding:** HIGH-02 (research anonymisation); §6.3 [research suggestion portal](GLOSSARY.md#research-suggestion-portal)  
 **Trigger:** Before the first study descriptor is sent to any device; before any patient is invited to participate in a NeurOne-facilitated study (even observational).  
 **Target milestone:** Month 9  
 **Status:** OPEN  
@@ -482,22 +501,22 @@ The preferred IRB path is through a university collaborator who already has a fu
 
 **Step 1 — Initial outreach to Neda Rashidi-Ranjbar (neda.rashidi-ranjbar@unityhealth.to):**
 - Email subject: "NeurOne — Research Collaboration Opportunity: EEG + HRV + PBM Platform Study"
-- Content: Brief description of NeurOne (wearable multi-modal neuromodulation); reference her 2025 MCI PBM RCT; propose a pilot study using NeurOne as the platform; offer device loan + data access + co-authorship
-- Attach: NP-CLIN-001 clinical evidence summary (2-page executive summary from `docs/np_clin_001.docx`)
-- Goal of call: confirm interest; identify whether she can serve as PI or co-PI on a NeurOne IRB protocol; discuss her REB (Research Ethics Board — Canadian equivalent of IRB) process at Unity Health Toronto
+- Content: Brief description of NeurOne (wearable multi-modal neuromodulation); reference her 2025 [MCI](GLOSSARY.md#mci) PBM [RCT](GLOSSARY.md#rct); propose a pilot study using NeurOne as the platform; offer device loan + data access + co-authorship
+- Attach: NP-CLIN-001 clinical evidence summary (2-page executive summary from `docs/np_clin_001.md`)
+- Goal of call: confirm interest; identify whether she can serve as PI or co-PI on a NeurOne IRB protocol; discuss her [REB](GLOSSARY.md#reb) (Research Ethics Board — Canadian equivalent of IRB) process at Unity Health Toronto
 
 **Step 2 — If Rashidi-Ranjbar agrees, prepare REB/IRB protocol:**
 - Unity Health Toronto uses the Unity Health REB (not a central IRB)
 - NP-FW-ANON-001 is the primary technical document to attach — it describes the anonymisation architecture in detail
 - Protocol content (per §4.4 of this document): title, PI, institution, study design (observational, retrospective, prospective), subject selection (NeurOne T1 users who opt in to research), data sources (NeurOne on-device anonymised extracts), anonymisation methods (reference NP-FW-ANON-001), consent mechanism (in-app a priori consent per CLAUDE.md §6.2), data security (NP-FW-EMMC-001), risks and benefits, consent withdrawal procedure
-- **Exemption determination application:** Given the on-device anonymisation (no identifiable data leaving the device), file for an exemption determination under US 45 CFR §46.104(d)(4) (secondary research with de-identified data) in addition to Canadian REB review. The same protocol serves both.
+- **Exemption determination application:** Given the on-device anonymisation (no identifiable data leaving the device), file for an exemption determination under US 45 [CFR](GLOSSARY.md#cfr) §46.104(d)(4) (secondary research with [de-identified](GLOSSARY.md#de-identification) data) in addition to Canadian REB review. The same protocol serves both.
 
 **Step 3 — Parallel path if Rashidi-Ranjbar is not available:**
-- Contact Mayank Jog at UCLA (mjog@mednet.ucla.edu) — K99/R00 NIH grant aligned to HD-tDCS protocols, familiar with device research
+- Contact Mayank Jog at UCLA (mjog@mednet.ucla.edu) — K99/R00 [NIH](GLOSSARY.md#nih) grant aligned to [HD-tDCS](GLOSSARY.md#hd-tdcs) protocols, familiar with device research
 - Alternative: submit to WCG IRB (https://www.wcgirb.com) or Advarra IRB (https://www.advarra.com) as a single-site sponsor-investigator study with CEO as PI
 - WCG/Advarra cost: $3,000–8,000 for initial review; CEO obtains CITI human subjects training certification first (free at https://about.citiprogram.org, ~4 hours)
 
-**Step 4 — OHRP Federalwide Assurance (FWA):**
+**Step 4 — [OHRP](GLOSSARY.md#ohrp) Federalwide Assurance (FWA):**
 - If NeurOne is the sponsor-investigator (not using a university), file an FWA with OHRP at https://ohrp.cit.nih.gov/efile
 - Required for studies subject to US federal regulations
 - Free to file; annual update required
@@ -516,7 +535,7 @@ The preferred IRB path is through a university collaborator who already has a fu
 **Trigger:** When iOS and Android app source code reaches feature-complete state for a major version.  
 **Target milestone:** Month 9 (before first external beta)  
 **Status:** OPEN  
-**Deliverable:** Privacy-focused code review of iOS and Android app covering: third-party SDK list (confirmed against NP-APP-TELEMETRY-001 approved list); analytics event names (confirmed against prohibited property list); storage usage (no PII in UserDefaults/localStorage/unencrypted storage); HealthKit permission usage (confirmed against approved list); network calls (all to known domains, none to undisclosed third parties). Findings documented as NP-PRIV-AUDIT-001 with PASS/FAIL per criterion.  
+**Deliverable:** Privacy-focused code review of iOS and Android app covering: third-party SDK list (confirmed against NP-APP-TELEMETRY-001 approved list); analytics event names (confirmed against prohibited property list); storage usage (no [PII](GLOSSARY.md#pii) in UserDefaults/localStorage/unencrypted storage); HealthKit permission usage (confirmed against approved list); network calls (all to known domains, none to undisclosed third parties). Findings documented as NP-PRIV-AUDIT-001 with PASS/FAIL per criterion.  
 **Performer:** Privacy-qualified engineer (not the original code author — independence required for audit validity)  
 **Authority required:** Quality Lead sign-off on audit report. CEO review of any FAIL findings.  
 **Automation:** Some checks are automatable: SDK list can be generated from Xcode dependency graph; network calls can be captured in a test harness; HealthKit permission list can be extracted from Info.plist. Automated checks are a supplement to, not a replacement for, manual code review.  
@@ -557,12 +576,12 @@ The preferred IRB path is through a university collaborator who already has a fu
 ---
 
 #### STEP-24 — Research anonymisation verification: l-diversity + DP test suite
-**Document:** `NP-FW-ANON-001` Rev 1 §9 (FAI-ANON-01…09) — the record of file. **No new FAI document, corrected at Rev 5:** this step named `NP-FAI-ANON-001`, which had never been written and could not be, because an FAI inspects a manufactured first article and `NP-FAI-001` §1 excludes software verification while `NP-ART-001` §1 excludes firmware modules from the artifact register. STEP-22 and STEP-23 already name their verification tests without inventing a serial (`FAI-ACCEL-01`, `FAI-REVOKE-01`); this step was the outlier. Verification is IEC 62304 under `NP-SW-001`, executed by `firmware/anon/tests/` plus the external DP review below (GitHub #343, `NP-FAI-001` §2.1).  
+**Document:** `NP-FW-ANON-001` Rev 1 §9 (FAI-ANON-01…09) — the record of file. **No new FAI document, corrected at Rev 5:** this step named `NP-FAI-ANON-001`, which had never been written and could not be, because an FAI inspects a manufactured first article and `NP-FAI-001` §1 excludes software verification while `NP-ART-001` §1 excludes firmware modules from the artifact register. STEP-22 and STEP-23 already name their verification tests without inventing a serial (`FAI-ACCEL-01`, `FAI-REVOKE-01`); this step was the outlier. Verification is [IEC 62304](GLOSSARY.md#iec-62304) under `NP-SW-001`, executed by `firmware/anon/tests/` plus the external DP review below (GitHub #343, `NP-FAI-001` §2.1).  
 **Finding:** HIGH-02 (research anonymisation)  
 **Trigger:** When NP-FW-ANON-001 anonymisation engine is implemented.  
 **Target milestone:** G3 (Month 14) for software PASS; hardware/data bench can be concurrent with T2 prototype  
 **Status:** OPEN — dependent on STEP-11 implementation  
-**Deliverable:** FAI test suite covering: (a) l-diversity: generate 1,000 synthetic UHDR datasets with known sensitive attribute distributions; confirm anonymised extracts achieve l≥3 in all 1,000 cases; (b) differential privacy: apply statistical disclosure limitation test — confirm ε ≤ 1.0 per NIST SP 800-226; (c) adversarial re-identification attempt: attempt to re-identify a known synthetic individual using only the anonymised extract plus a simulated background-knowledge dataset; (d) raw EEG prohibition: confirm no raw EEG waveform appears in any extract. All criteria PASS required before first real study descriptor deployment.  
+**Deliverable:** FAI test suite covering: (a) l-diversity: generate 1,000 synthetic UHDR datasets with known sensitive attribute distributions; confirm anonymised extracts achieve l≥3 in all 1,000 cases; (b) differential privacy: apply statistical disclosure limitation test — confirm ε ≤ 1.0 per [NIST SP 800-226](GLOSSARY.md#nist-sp-800-226); (c) adversarial re-identification attempt: attempt to re-identify a known synthetic individual using only the anonymised extract plus a simulated background-knowledge dataset; (d) raw EEG prohibition: confirm no raw EEG waveform appears in any extract. All criteria PASS required before first real study descriptor deployment.  
 **Performer:** Privacy engineer + external DP reviewer  
 **Authority required:** External DP reviewer sign-off on ε calibration. Quality Lead sign-off on full FAI report.  
 **Automation:** Test suite items (a)–(d) are automatable as software tests. External reviewer validation is human.  
@@ -594,7 +613,7 @@ The preferred IRB path is through a university collaborator who already has a fu
 **Trigger:** When T2 scripting API reaches feature-complete state, before any clinical customer is given API access.  
 **Target milestone:** T1 Launch (Month 18) for audit initiation; T2 pre-launch for remediation completion  
 **Status:** OPEN  
-**Deliverable:** Independent API security audit covering: OWASP API Security Top 10; object-level authorisation (every patient-record endpoint); bulk enumeration protection; rate limit effectiveness; key management; audit log completeness. Findings documented in NP-SEC-PENTEST-002. All Critical and High findings remediated before any clinical API key is issued.  
+**Deliverable:** Independent API security audit covering: [OWASP](GLOSSARY.md#owasp) API Security Top 10; object-level authorisation (every patient-record endpoint); bulk enumeration protection; rate limit effectiveness; key management; audit log completeness. Findings documented in NP-SEC-PENTEST-002. All Critical and High findings remediated before any clinical API key is issued.  
 **Performer:** External API security auditor  
 **Authority required:** CEO sign-off on audit scope and remediation plan.  
 **Automation:** OWASP API Security scanner can automate initial discovery; manual review required for authorisation logic.  
@@ -608,7 +627,7 @@ The preferred IRB path is through a university collaborator who already has a fu
 **Trigger:** Annual — first exercise must be completed before T1 launch. Subsequent exercises: within 12 months of the previous.  
 **Target milestone:** Month 18 (T1 launch) for first exercise; annually thereafter  
 **Status:** OPEN  
-**Deliverable:** 60-minute tabletop exercise: present a simulated breach scenario (e.g. SHDR fleet database unauthorised access); walk through NP-SEC-BR-001 escalation chain, notification triggers, template completion; identify gaps; update NP-SEC-BR-001 if gaps found. Exercise record (date, attendees, scenario, gaps identified, updates made) added to DHF.  
+**Deliverable:** 60-minute tabletop exercise: present a simulated breach scenario (e.g. SHDR fleet database unauthorised access); walk through NP-SEC-BR-001 escalation chain, notification triggers, template completion; identify gaps; update NP-SEC-BR-001 if gaps found. Exercise record (date, attendees, scenario, gaps identified, updates made) added to [DHF](GLOSSARY.md#dhf).  
 **Performer:** CEO + legal counsel + all roles named in NP-SEC-BR-001 escalation chain  
 **Authority required:** CEO convenes. Legal counsel validates notification trigger decisions.  
 **Automation:** No — the exercise must be conducted as a live discussion.  
@@ -629,7 +648,7 @@ The preferred IRB path is through a university collaborator who already has a fu
 **Deliverable:** (a) IaC configuration (Terraform or equivalent) with EEA region constraints enforced for all T2 clinical data resources; (b) test confirming no clinical data writes to non-EEA regions; (c) EU customer service agreement updated to reflect EEA data residency commitment; (d) NP-ARCH-CLOUD-001 Rev 2 updated with implemented configuration.  
 **Performer:** Infrastructure engineer  
 **Authority required:** CEO sign-off on service agreement updates.  
-**Automation:** Fully automatable via IaC. Cross-region writes can be blocked at the cloud IAM/policy level.  
+**Automation:** Fully automatable via IaC. Cross-region writes can be blocked at the cloud [IAM](GLOSSARY.md#iam)/policy level.  
 **External party:** Cloud infrastructure vendor. EU privacy counsel to confirm EEA residency satisfies the Chapter V obligation.
 
 ---
@@ -657,7 +676,7 @@ The preferred IRB path is through a university collaborator who already has a fu
 **Deliverable:** Review of: (a) all OPEN items in this calendar (confirm still applicable or close with justification); (b) new privacy risks from product changes, new modalities, or new data flows in the previous 12 months; (c) regulatory changes (new US state privacy laws, GDPR guidance updates, FDA digital health guidance); (d) threat model update (new attack vectors, new adversary capabilities); (e) findings documented in NP-PRIV-REVIEW-001; (f) this document updated to Rev 2 with any new steps.  
 **Performer:** Privacy Lead (by Month 6, a dedicated role should exist; interim: CEO) + Legal counsel  
 **Authority required:** Quality Lead sign-off. CEO review of any new Critical or High findings.  
-**Automation:** Regulatory change monitoring can be automated (RSS feeds for FR, EDPB, FTC; services like Radar/OneTrust regulatory intelligence). Human judgment required for applicability assessment.  
+**Automation:** Regulatory change monitoring can be automated (RSS feeds for FR, [EDPB](GLOSSARY.md#edpb), FTC; services like Radar/OneTrust regulatory intelligence). Human judgment required for applicability assessment.  
 **External party:** Optional: annual privacy counsel engagement for regulatory change assessment.
 
 ---
@@ -674,10 +693,10 @@ The preferred IRB path is through a university collaborator who already has a fu
 **Status:** OPEN  
 **Deliverable:** (a) Named certifier (individual or specialist firm) under a standing engagement agreement; (b) NP-ANON-CERT document template finalised (see NP-PRIV-001 Rev 2 for required content: expert qualifications, methods, data elements reviewed, risk assessment, signed certification); (c) NP-ANON-CERT added to DHF planned document types; (d) STEP-32 procedure incorporated into the study deployment gate checklist.  
 **Performer:** CEO + clinical research coordinator  
-**Authority required:** CEO sign-off on certifier engagement. Quality Lead confirms NP-ANON-CERT template meets HHS Guidance on De-identification (2012) requirements.  
+**Authority required:** CEO sign-off on certifier engagement. Quality Lead confirms NP-ANON-CERT template meets [HHS](GLOSSARY.md#hhs) Guidance on De-identification (2012) requirements.  
 **Automation:** No — certification is a human expert judgment per 45 CFR §164.514(b)(1).  
 **External party:** Yes — qualified biostatistician or specialist firm (WCG, Advarra, Privacy Analytics/IQVIA, or university collaborator biostatistician). Budget: $1,500–5,000 per study certification.  
-**Reference:** 45 CFR §164.514(b)(1); HHS Guidance Regarding Methods for De-identification of Protected Health Information (2012)
+**Reference:** 45 CFR §164.514(b)(1); HHS Guidance Regarding Methods for De-identification of [Protected Health Information](GLOSSARY.md#phi) (2012)
 
 ---
 
@@ -698,14 +717,14 @@ The preferred IRB path is through a university collaborator who already has a fu
 #### STEP-33 — Adaptive stimulation transparency: firmware log + app UI + privacy notice
 **Document:** firmware/hub_control/include/np_adaptation_log.h (existing header); NP-APP-ROADMAP-001; NP-API-001 (T2 clinical report); app privacy notice  
 **Finding:** NP-PRIV-001 Rev 2 MEDIUM-05 (right to explanation for adaptive stimulation)  
-**Trigger:** Before NP-FW-HUB-001 session runner is implemented; before the iOS/Android session-results screen UI is designed.  
+**Trigger:** Before NP-FW-HUB-001 [session runner](GLOSSARY.md#session-runner) is implemented; before the iOS/Android session-results screen UI is designed.  
 **Target milestone:** G2 (Month 10) for firmware struct; G3 (Month 14) for T2 clinical report in NP-API-001  
 **Status:** OPEN  
 **Deliverable:**  
 (a) `np_adaptation_event_t` struct and `np_adapt_trigger_t` enum added to hub_control firmware (see NP-PRIV-001 Rev 2 for full C struct definition) — logged to UHDR for every adaptive event during a session;  
 (b) Session History "Adaptive Adjustments" card added to iOS/Android app UI spec (NP-APP-ROADMAP-001) — displays plain-language adaptive events from the trigger enum; maximum 5 shown; "view all" for longer sessions;  
 (c) Plain-language trigger enum mapping (firmware code → user-facing copy) maintained in the app codebase and extended whenever new adaptive triggers are added;  
-(d) T2 clinical adaptation report schema added to NP-API-001 — JSON format with session_offset_ms, trigger, feature_percentile, param_id, value_before, value_after, confidence_pct; accessible to Full Clinical and Assess tier clinicians;  
+(d) T2 clinical adaptation report schema added to NP-API-001 — [JSON](GLOSSARY.md#json) format with session_offset_ms, trigger, feature_percentile, param_id, value_before, value_after, confidence_pct; accessible to Full Clinical and Assess tier clinicians;  
 (e) GDPR Art. 13(2)(f) disclosure added to app privacy notice under "Automated processing" — plain-language description of adaptive algorithm logic and user's right to view session adjustment summaries.  
 **Performer:** Firmware engineer (struct + enum); iOS/Android engineer (UI card + trigger mapping); Privacy Lead (GDPR Art. 13(2)(f) copy); API engineer (T2 clinical report schema)  
 **Authority required:** Privacy Lead sign-off on consumer-facing plain-language trigger copy before any build ships with the Adaptive Adjustments card.  
@@ -719,7 +738,7 @@ The preferred IRB path is through a university collaborator who already has a fu
 ---
 
 #### STEP-34 — BIPA compliance programme (biometric written release — applied to ALL users)
-**Document:** NP-REG-BIPA-001 Rev 1 (new); NP-APP-ROADMAP-001 §9.3 (BIPA release screen)  
+**Document:** NP-REG-BIPA-001 Rev 1 (new); NP-APP-ROADMAP-001 §9.3 ([BIPA](GLOSSARY.md#bipa) release screen)  
 **Finding:** NP-PRIV-001 HIGH-01 (EEG data is biometric under BIPA)  
 **Universalization note (2026-07-10):** Per NeurOne's most-privacy-protecting-globally principle, the BIPA *user protection* — the biometric written-release screen and the public retention/destruction policy — is applied to EVERY user, not gated to Illinois residents. Illinois/BIPA is the WHY; the control is global. The written-release screen (iOS `BIPADisclosureView`, Android `BipaConsentScreen`) and website policy are the shipping deliverables and are complete/universal. The BIPA legal opinion below **confirms scope and possession analysis; it does NOT gate shipping the protection.**  
 **Trigger:** Protection ships to all users unconditionally (done). The legal opinion is desired before commercial launch to confirm scope — it does not gate device activation, and it is decoupled from the user-facing control.  
@@ -730,7 +749,7 @@ The preferred IRB path is through a university collaborator who already has a fu
 **Step 1 — Engage BIPA-specialised counsel (Week 1–2):**
 - Identify and engage outside counsel with Illinois BIPA experience. Recommended firms: Seyfarth Shaw (Chicago BIPA practice), Littler Mendelson, Orrick BIPA team. Budget: $15,000–25,000 for opinion + consent review.
 - Provide counsel with: CLAUDE.md §3 EEG modality spec; NP-FW-EMMC-001 UHDR architecture; description of data flows (EEG collected on device, encrypted on-device, NeurOne cannot decrypt).
-- Request a written legal opinion addressing: (a) whether NeurOne "collects" or "possesses" biometric information under BIPA 740 ILCS 14/10; (b) whether the UHDR encryption architecture (NeurOne cannot decrypt) provides a "possession" defence; (c) required elements of the written release; (d) required destruction policy; (e) whether T2 clinical operations change the analysis (HIPAA vs. BIPA overlap).
+- Request a written legal opinion addressing: (a) whether NeurOne "collects" or "possesses" biometric information under BIPA 740 [ILCS](GLOSSARY.md#ilcs) 14/10; (b) whether the UHDR encryption architecture (NeurOne cannot decrypt) provides a "possession" defence; (c) required elements of the written release; (d) required destruction policy; (e) whether T2 clinical operations change the analysis (HIPAA vs. BIPA overlap).
 
 **Step 2 — Publish biometric retention and destruction policy on website (for ALL users, before commercial launch):**
 - Content required (BIPA 740 ILCS 14/15(a)): "NeurOne collects brainwave (EEG) biometric data during sessions. This data is stored only on your device, encrypted under a key that NeurOne does not hold. NeurOne retains EEG biometric data until: (1) you delete your data in the app; (2) you perform a factory reset; or (3) you request account deletion. Upon any of these events, EEG data is permanently erased from the device using hardware-level secure erasure (eMMC SANITIZE)."
@@ -755,8 +774,8 @@ The preferred IRB path is through a university collaborator who already has a fu
 
 #### STEP-35 — Washington My Health My Data Act (MHMD) — protections applied to ALL users
 **Document:** NP-REG-MHMD-001 Rev 1 (new)  
-**Finding:** NP-PRIV-001 HIGH-02 (Washington MHMD applies to SHDR behavioral patterns)  
-**Universalization note (2026-07-10):** Per NeurOne's most-privacy-protecting-globally principle, the MHMD *user protections* on SHDR behavioral data (consumable counts, session counts) are applied to EVERY user, not gated to Washington activations. Washington/MHMD is the WHY; the controls are global: (1) **no-sale** of SHDR behavioral data (and all user data) — universal, stated unconditionally in NP-PRIV-NOTICE-001 §11; (2) **standalone authorization** — the warranty-owner authorization for SHDR uploads is separate and distinct from any HIPAA consent and is obtained from every warranty owner. The WA counsel analysis below **confirms scope (the "consumer health data" classification); it does NOT gate shipping these protections.**  
+**Finding:** NP-PRIV-001 HIGH-02 (Washington [MHMD](GLOSSARY.md#mhmd) applies to SHDR behavioral patterns)  
+**Universalization note (2026-07-10):** Per NeurOne's most-privacy-protecting-globally principle, the MHMD *user protections* on SHDR behavioral data (consumable counts, session counts) are applied to EVERY user, not gated to Washington activations. Washington/MHMD is the WHY; the controls are global: (1) **no-sale** of SHDR behavioral data (and all user data) — universal, stated unconditionally in NP-PRIV-NOTICE-001 §11; (2) **standalone authorization** — the warranty-owner authorization for SHDR uploads is separate and distinct from any HIPAA consent and is obtained from every [warranty owner](GLOSSARY.md#warranty-owner). The WA counsel analysis below **confirms scope (the "consumer health data" classification); it does NOT gate shipping these protections.**  
 **Trigger:** No-sale + standalone warranty authorization apply to all users unconditionally (done). Counsel analysis is desired before commercial launch to confirm classification scope — it does not gate device activation.  
 **Target milestone:** No-sale + standalone auth: UNIVERSAL. Counsel analysis: Month 2.  
 **Status:** Protections UNIVERSAL; counsel scope analysis OPEN (does not gate)  
@@ -764,7 +783,7 @@ The preferred IRB path is through a university collaborator who already has a fu
 
 **Step 1 — Washington privacy counsel analysis (Week 1–2):**
 - Engage Washington-qualified privacy counsel. The MHMD is enforced by the Washington AG and has a private right of action — it is more aggressive than HIPAA in this respect.
-- Brief counsel on: SHDR contents (consumable session counts, device session count, NTC profiles, LED output ratios); warranty token architecture; how the device is sold in WA (consumer direct or through a clinic).
+- Brief counsel on: SHDR contents (consumable session counts, device session count, [NTC](GLOSSARY.md#ntc) profiles, LED output ratios); warranty token architecture; how the device is sold in WA (consumer direct or through a clinic).
 - Request analysis of: (a) whether SHDR consumable session counts constitute "consumer health data" under RCW 70.372.010(2) (behavioral data that could identify health-seeking); (b) whether the warranty token + SHDR upload constitutes "collection" under MHMD; (c) what the standalone authorization requirement looks like in practice; (d) whether suppressing consumable session counts from WA users' SHDR solves the problem.
 
 **Step 2 — SHDR handling decision (applied to ALL users, not WA-gated):**
@@ -799,7 +818,7 @@ The preferred IRB path is through a university collaborator who already has a fu
 - Add the minimum age declaration checkbox as the first screen of the consent flow, per NP-APP-ROADMAP-001 §9.2.
   - *"The consent flow" here means the whole onboarding chain — age gate → biometric/BIPA disclosure → research consent — not the research-consent screens alone. CLAUDE.md Rev 37 §6.2 reordered the research-consent screens so that the reciprocity screen (L4 + L1) comes first among them; the age gate still precedes all of it. The two orderings are about different sequences and do not conflict. Verified against the onboarding chain in `app/ios/NeurOne/NeurOneApp.swift` (`presentNextOnboardingStep()`), which gates on `ageConfirmed` before anything else.*
 - Text: "I confirm I am 16 years of age or older." (Not pre-ticked. Required to proceed.)
-- Legal counsel confirms 16 is correct (OI-PA-01). Expected outcome: yes — covers COPPA (13), most EU GDPR member states (16), BIPA (adults-only for written release), UK Children's Code (18 for some data types, but NeurOne's use is therapeutic not commercial).
+- Legal counsel confirms 16 is correct (OI-PA-01). Expected outcome: yes — covers [COPPA](GLOSSARY.md#coppa) (13), most EU GDPR member states (16), BIPA (adults-only for written release), UK Children's Code (18 for some data types, but NeurOne's use is therapeutic not commercial).
 - The age declaration is stored in UHDR as a consent record: `age_declaration_accepted: bool` + `age_declaration_date: week_ordinal` (no precise timestamp).
 
 **Step 2 — Privacy notice update:**
@@ -834,7 +853,7 @@ The preferred IRB path is through a university collaborator who already has a fu
 |---|---|---|---|
 | P1 | Privacy policy updated to: (a) reference DPF participation; (b) list types of personal data covered; (c) state the purpose for which data is collected; (d) describe how to contact NeurOne with privacy inquiries; (e) list the DPF independent dispute resolution provider; (f) state that NeurOne is subject to the FTC's investigatory and enforcement powers | 15 CFR §7037.2; DPF Principles §II | Legal counsel |
 | P2 | Independent recourse mechanism selected and contracted | DPF Principles §III.11; DPF Annex I | CEO + Legal counsel |
-| P3 | Internal compliance mechanism established (human resources data policy, if employees' EU personal data is processed) | DPF HR Data Principles | CEO |
+| P3 | Internal compliance mechanism established (human resources data policy, if employees' EU personal data is processed) | DPF [HR](GLOSSARY.md#heart-rate) Data Principles | CEO |
 | P4 | List of US third parties to whom NeurOne transfers EU personal data, confirmed as having privacy obligations at least equivalent to DPF | DPF Principles §III.9 | Privacy Lead |
 | P5 | Verification method selected: self-assessment or third-party assessment | DPF Principles §III.7 | CEO |
 
@@ -911,7 +930,7 @@ Online form at dataprivacyframework.gov/s/join-the-framework. Required fields:
 ### 4.4 Institutional Review Board (IRB) Protocol Submission
 
 **Authority:** Accredited IRB (recommended: WCG IRB, Advarra, or university IRB of first research collaborator)  
-**Reference:** 45 CFR Part 46 (Common Rule); 21 CFR Part 56 (FDA IRB regulations, applicable if any study involves an investigational device); OHRP IRB registration requirements  
+**Reference:** [45 CFR Part 46](GLOSSARY.md#45-cfr-46) ([Common Rule](GLOSSARY.md#common-rule)); [21 CFR Part 56](GLOSSARY.md#21-cfr-part-56) (FDA IRB regulations, applicable if any study involves an investigational device); OHRP IRB registration requirements  
 **Governing law:** Federal Policy for the Protection of Human Subjects (Common Rule), revised 2018  
 
 **Prerequisites:**
@@ -971,9 +990,9 @@ Online form at dataprivacyframework.gov/s/join-the-framework. Required fields:
 ### 4.6 FTC Health Breach Notification Rule (Triggered)
 
 **Authority:** Federal Trade Commission  
-**Reference:** 16 CFR Part 318; FTC HBNR (amended 2024)  
+**Reference:** [16 CFR Part 318](GLOSSARY.md#16-cfr-part-318); FTC HBNR (amended 2024)  
 **Notification portal:** https://www.ftc.gov/databreaches  
-**Trigger:** Discovery of a breach of security of unsecured PHR identifiable health information in NeurOne's T1 personal health record (PHR) application or related services  
+**Trigger:** Discovery of a breach of security of unsecured [PHR](GLOSSARY.md#phr) identifiable health information in NeurOne's T1 personal health record (PHR) application or related services  
 
 **Applicability:** FTC HBNR applies to vendors of PHRs and PHR-related entities that are not HIPAA-covered. T1 NeurOne Home, as a consumer wellness device and app that is not itself a covered entity, falls under HBNR rather than HIPAA for its consumer-facing operations.
 
@@ -991,7 +1010,7 @@ Online form at dataprivacyframework.gov/s/join-the-framework. Required fields:
 
 ### 4.7 GDPR Art. 33 Supervisory Authority Notification (Triggered)
 
-**Authority:** Lead EU supervisory authority (pre-EU-establishment: DPA of each member state in which EU data subjects affected by the breach reside)  
+**Authority:** Lead EU [supervisory authority](GLOSSARY.md#supervisory-authority) (pre-EU-establishment: DPA of each member state in which EU data subjects affected by the breach reside)  
 **Reference:** GDPR Art. 33; EDPB Guidelines 9/2022 on personal data breach notification under the GDPR  
 **Timing:** Without undue delay and no later than **72 hours** after becoming aware of the breach (Art. 33(1))  
 **Phased notification:** If complete information is not available within 72 hours, file initial notification and supplement. Document reason for delay.  
@@ -1017,7 +1036,7 @@ Online form at dataprivacyframework.gov/s/join-the-framework. Required fields:
 **Key timing deadlines:**
 - 30 days: Florida, Colorado, Delaware, Montana, New Mexico, Washington, and others
 - 45 days: North Carolina, Ohio, Connecticut (under revised law)
-- 60 days: California (CCPA §1798.82 for medical information), New York, others
+- 60 days: California ([CCPA](GLOSSARY.md#ccpa) §1798.82 for medical information), New York, others
 - 72 hours: Hawaii (most restrictive US state law)
 - "Expedient" / "reasonable time" (30–60 days in practice): majority of remaining states
 
@@ -1035,7 +1054,7 @@ The following documents were authored as part of this remediation programme.
 
 | Document | Document number | File | Steps addressed |
 |---|---|---|---|
-| Firmware spec: warranty token, factory reset, two-layer key, Scratch encryption, EDF+ headers, Mode F spec | NP-FW-EMMC-002 Rev 1 | `docs/np_fw_emmc_002.md` | STEP-01 through STEP-06 |
+| Firmware spec: warranty token, factory reset, two-layer key, Scratch encryption, EDF+ headers, IRLT spec | NP-FW-EMMC-002 Rev 1 | `docs/np_fw_emmc_002.md` | STEP-01 through STEP-06 |
 | Breach Response Plan | NP-SEC-BR-001 Rev 1 | `docs/np_sec_br_001.md` | STEP-07 |
 | POA Upload Procedure | NP-PROC-POA-001 Rev 1 | `docs/np_proc_poa_001.md` | STEP-08 |
 | App Telemetry Policy | NP-APP-TELEMETRY-001 Rev 1 | `docs/np_app_telemetry_001.md` | STEP-09 |
@@ -1073,7 +1092,7 @@ docs/status/pending-decisions.md §13.4 updates applied in Session 2:
 | STEP-08 | CEO + Legal + IT | CEO approval | Yes | Yes | No | No | Partial (deletion job) | Yes (counsel) |
 | STEP-09 | Engineering lead + Privacy Lead | CEO approval | Partial | Yes | No | No | Partial (linting) | Yes (vendor DPA) |
 | STEP-10 | Firmware engineer + data architect | CEO sign-off (design change) | No | Yes | No | No | Yes | No |
-| STEP-11 | Firmware + privacy engineer | Qualified DP reviewer | No | Yes | No | No | Yes (test suite) | Yes (DP reviewer) |
+| STEP-11 | Software (Rust core) + privacy engineer | Qualified DP reviewer | No | Yes | No | No | Yes (test suite) | Yes (DP reviewer) |
 | STEP-12 | CEO + EU privacy counsel | CEO certification | Yes | No | No | Yes | Partial (annual alert) | Yes (counsel, IIDRP) |
 | STEP-13 | Healthcare legal counsel | CEO execution | Yes | No | No | Partial | Partial (e-sig) | Yes (counsel) |
 | STEP-14 | Clinical informatics + Privacy | Privacy Lead sign-off | No | Yes | Partial | No | Yes (CI validation) | Optional (HL7 consultant) |
@@ -1108,3 +1127,19 @@ This document is under change control per NP-QMS-DC-001. Revisions required when
 - A STEP target milestone is changed
 
 Minor status updates (OPEN → IN PROGRESS → COMPLETE) may be made as minor revisions. New STEPS and changes to §4 authority requirements require a full revision cycle with CEO approval.
+
+## Revision history
+
+Revisions before the first row below were not recorded in a table in this document.
+
+| Rev | Date | Author | Description |
+|---|---|---|---|
+| 6 | 2026-11-21 | NeurOne Quality | **STEP-05 marked reopened in part: the research gate passed exact dates, the recording ID and a linking code; the repair is NP-FW-EMMC-002 §E.5 and the remainder is in OI-PRIV-26 (NP-PRIV-ANALYSIS-004) (GitHub #954).** |
+| 7 | 2026-11-25 | Quality Lead (interim: Steve Hickman, CEO) | **NP-CLIN-001's executive summary cited at docs/np_clin_001.md, its Markdown issue, in place of the Word file now in docs/superseded/.** |
+| 8 | 2026-12-01 | NeurOne Quality | **STEP-05 closed again: the remainder reopened on 2026-11-21 is not needed, because no EDF+ file enters a research extract (`OI-PRIV-26` (NP-PRIV-ANALYSIS-004) closed).** |
+| 9 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 10 | 2026-12-03 | NeurOne Privacy | **STEP-06 (b), the separate IRLT consent toggle, retired (the principal, 2026-12-03): covered by the one consent to treatment until counsel directs otherwise; STEP-18's Q-13 (c) asks counsel whether a separate consent is needed.** |
+| 11 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 12 | 2026-12-12 | NeurOne Software Engineering | **STEP-11: the engine is implemented in `common/npps-core`, not `firmware/anon/`, and the performer is a software engineer for the Rust core (the user, 2026-12-11; `NP-FW-ANON-001` §1, §2). The step's tasks, its reviewer and its gate are unchanged.** |
+| 13 | 2026-12-12 | NeurOne Software Engineering | **STEP-11: the hub's firmware/anon/ is removed (NP-FW-ANON-001 OI-ANON-07 closed), no longer only retired; the step's tasks are unchanged.** |
+| 14 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

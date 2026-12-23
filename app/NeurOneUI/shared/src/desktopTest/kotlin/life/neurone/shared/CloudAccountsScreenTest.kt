@@ -7,10 +7,12 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import kotlinx.coroutines.CoroutineScope
@@ -26,19 +28,22 @@ import life.neurone.core.net.HttpTransport
 import life.neurone.core.session.Ed25519ProtocolSigner
 import life.neurone.shared.ble.UnavailableBleCentral
 import life.neurone.shared.resources.*
+import life.neurone.shared.ui.CLOUD_BEFORE_REMOVAL_TAG
 import life.neurone.shared.ui.CloudAccountsScreen
 import life.neurone.shared.ui.SettingsScreen
 import org.jetbrains.compose.resources.stringResource
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** The cloud accounts screen drives the model: what it offers follows the build's registrations, and a sign-in shows its outcome in words (SWR-MG-20). */
 @OptIn(ExperimentalTestApi::class)
 class CloudAccountsScreenTest {
     private var shown = 0
+    private val opened = mutableListOf<String>()
 
-    private fun app(config: CloudAuthConfig, withCloud: Boolean = true) = AppServices(
+    private fun app(config: CloudAuthConfig, withCloud: Boolean = true, phone: Boolean = false) = AppServices(
         platform = object : PlatformServices {
             override val keyValueStore = InMemoryKeyValueStore()
             override val bleCentral = UnavailableBleCentral()
@@ -53,15 +58,53 @@ class CloudAccountsScreenTest {
             override val authorizationLauncher: AuthorizationLauncher? = if (!withCloud) null else object : AuthorizationLauncher {
                 override suspend fun authorize(authorizationUrl: String, redirectUri: String): String {
                     shown++
+                    opened += authorizationUrl
                     return "$redirectUri?code=c&state=${Regex("[?&]state=([^&]+)").find(authorizationUrl)!!.groupValues[1]}"
                 }
             }
+            override val removalRunsNoCode = phone
             @Composable
             override fun rememberBleConnectAction(): () -> Unit = {}
         },
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         cloudAuthConfig = config,
     )
+
+    private fun androidx.compose.ui.test.ComposeUiTest.signInAndOut(phone: Boolean): Pair<Boolean, Boolean> {
+        var signIn = ""
+        var signOut = ""
+        var signedInNotice = ""
+        var signedOutNotice = ""
+        setContent {
+            signIn = stringResource(Res.string.cloud_button_sign_in)
+            signOut = stringResource(Res.string.cloud_button_sign_out)
+            signedInNotice = stringResource(Res.string.cloud_notice_signed_in, stringResource(Res.string.cloud_service_google_drive))
+            signedOutNotice = stringResource(Res.string.cloud_notice_signed_out, stringResource(Res.string.cloud_service_google_drive))
+            CloudAccountsScreen(app(CloudAuthConfig(google = OAuthClientConfig("g", "http://127.0.0.1:53682")), phone = phone), onDone = {})
+        }
+        waitForIdle()
+        val notice = { onAllNodesWithTag(CLOUD_BEFORE_REMOVAL_TAG).fetchSemanticsNodes().isNotEmpty() }
+        assertFalse(notice(), "no account kept: nothing to sign out of")
+        onAllNodesWithText(signIn)[0].performClick()
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText(signedInNotice).fetchSemanticsNodes().isNotEmpty() }
+        val whileSignedIn = notice()
+        onNodeWithText(signOut).performClick()
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText(signedOutNotice).fetchSemanticsNodes().isNotEmpty() }
+        return whileSignedIn to notice()
+    }
+
+    // @verifies SWR-MG-30#g
+    @Test fun on_a_phone_a_kept_account_says_to_sign_out_before_removing_the_app() = runComposeUiTest {
+        val (whileSignedIn, afterSignOut) = signInAndOut(phone = true)
+        assertTrue(whileSignedIn, "removing a phone app revokes nothing, so the person is told to sign out first")
+        assertFalse(afterSignOut, "signed out, there is no access left to warn about")
+    }
+
+    // @verifies SWR-MG-30#g
+    @Test fun on_a_computer_no_removal_notice_is_shown() = runComposeUiTest {
+        val (whileSignedIn, _) = signInAndOut(phone = false)
+        assertFalse(whileSignedIn, "a computer offers its own erase, and its removal leaves the data folder")
+    }
 
     // @verifies SWR-MG-20#a
     @Test fun a_provider_the_build_is_not_registered_for_says_so_and_offers_no_sign_in() = runComposeUiTest {
@@ -76,6 +119,68 @@ class CloudAccountsScreenTest {
         // Microsoft's two services, iCloud and Dropbox are not registered; Google's two are.
         assertEquals(4, onAllNodesWithText(notConfigured).fetchSemanticsNodes().size)
         assertEquals(2, onAllNodesWithText(signIn).fetchSemanticsNodes().size)
+    }
+
+    /** How many times each of the two whole-account notes is on the screen, for a build registered as [config]. */
+    private fun androidx.compose.ui.test.ComposeUiTest.scopeNotes(config: CloudAuthConfig): Pair<Int, Int> {
+        var storage = ""
+        var azure = ""
+        setContent {
+            storage = stringResource(Res.string.cloud_scope_note_google_cloud_storage, stringResource(Res.string.cloud_service_aws_s3))
+            azure = stringResource(Res.string.cloud_scope_note_azure_blob, stringResource(Res.string.cloud_service_azure_blob_sas))
+            CloudAccountsScreen(app(config), onDone = {})
+        }
+        waitForIdle()
+        return onAllNodesWithText(storage).fetchSemanticsNodes().size to onAllNodesWithText(azure).fetchSemanticsNodes().size
+    }
+
+    // @verifies SWR-MG-30#i
+    @Test fun the_cloud_storage_card_says_its_sign_in_reaches_every_bucket_and_names_the_route_to_one() = runComposeUiTest {
+        val (storage, azure) = scopeNotes(CloudAuthConfig(google = OAuthClientConfig("g", "http://127.0.0.1:53682")))
+        assertEquals(1, storage, "before any sign-in, on the Google Cloud Storage card only (Google Drive's scope is its app folder)")
+        assertEquals(0, azure, "Azure is not set up in this build, so there is nothing to sign in to and nothing to warn of")
+    }
+
+    // @verifies SWR-MG-30#i
+    @Test fun the_azure_card_says_its_sign_in_reaches_the_named_storage_account_and_names_the_route_to_one_container() = runComposeUiTest {
+        val config = CloudAuthConfig(microsoft = life.neurone.core.cloudauth.MicrosoftClientConfig("m", "app.test.oauth:/redirect"))
+        val (storage, azure) = scopeNotes(config)
+        assertEquals(1, azure, "on the Azure Blob Storage card only (OneDrive's scope is its app folder)")
+        assertEquals(0, storage)
+    }
+
+    // @verifies SWR-MG-30#j
+    @Test fun the_azure_card_asks_for_one_storage_account_before_the_browser_opens_and_shows_it_once_signed_in() = runComposeUiTest {
+        var signIn = ""
+        var signedIn = ""
+        var named = ""
+        setContent {
+            signIn = stringResource(Res.string.cloud_button_sign_in)
+            signedIn = stringResource(Res.string.cloud_notice_signed_in, stringResource(Res.string.cloud_service_azure_blob))
+            named = stringResource(Res.string.cloud_azure_account_signed_in, "myaccount")
+            CloudAccountsScreen(app(CloudAuthConfig(microsoft = life.neurone.core.cloudauth.MicrosoftClientConfig("m", "app.test.oauth:/redirect"))), onDone = {})
+        }
+        waitForIdle()
+        assertEquals(2, onAllNodesWithText(signIn).fetchSemanticsNodes().size, "OneDrive, then Azure Blob Storage")
+        onAllNodesWithText(signIn)[1].performScrollTo().performClick()
+        waitForIdle()
+        assertEquals(0, shown, "the card asks for the name first: no browser yet")
+        val field = onAllNodes(hasSetTextAction())
+        assertEquals(1, field.fetchSemanticsNodes().size, "one field, the storage account")
+        assertEquals(2, onAllNodesWithText(signIn).fetchSemanticsNodes().size, "the form's Sign in takes the place of the card's")
+        val formSignIn = onAllNodesWithText(signIn)[1]
+        formSignIn.performScrollTo().assertIsNotEnabled()
+        field[0].performScrollTo().performTextInput("MyAccount")
+        formSignIn.performScrollTo().assertIsNotEnabled() // capitals are refused, not lowered
+        field[0].performTextClearance()
+        field[0].performTextInput("myaccount")
+        formSignIn.performScrollTo().assertIsEnabled().performClick()
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithText(signedIn).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(1, shown)
+        val scope = java.net.URLDecoder.decode(Regex("[?&]scope=([^&]+)").find(opened.single())!!.groupValues[1], Charsets.UTF_8)
+        assertEquals("https://myaccount.blob.core.windows.net/user_impersonation offline_access", scope)
+        onNodeWithText(named).performScrollTo().assertExists()
+        assertTrue(onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty(), "the form is gone")
     }
 
     // @verifies SWR-MG-20#b

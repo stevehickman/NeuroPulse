@@ -1,18 +1,31 @@
 # Auricular VNS / HRV Clip — Hardware Specification
 
 **Project:** NeurOne
+
 **Document:** NP-HW-VNSCLIP-001
-**Revision:** 4
-**Date:** 2026-11-09
+
+**Revision:** 7
+
+**Date:** 2026-12-15
+
 **Status:** DRAFT — **requirements-grade. The clip's electrode area is a PROVISIONAL firmware constant and its geometry is unspecified; §8 names each absence rather than supplying a value.**
+
 **Effective Date:** —
+
 **Author:** NeurOne Systems Engineering
+
 **Approved By:** — (new document)
-**References:** CLAUDE.md §3 modality ⑥ (VNS + HRV + HRV biofeedback), §3 T2 additions (21-ch qEEG linked-ear reference), §3 hard-limits table (VNS auricular; the 40 µC/cm² per-phase ceiling), §4.2 (VNS contact confirmation), §2.3 (consumables), §5.1 (UHDR/SHDR); `docs/reference/modality-stack.md` (modality 6 detail); `docs/reference/commercial-model.md` §2.3 (VNS clip pads row); NP-FW-HRV-001 Rev 1 §3.5, §5.2 (taVNS constants and interlocks); NP-FW-HUB-001 Rev 1 §8.4 (`np_mod_vns.c`); NP-HW-EEGNET-001 Rev 7 (EEG reference architecture); NP-DT-001 §3.2.1 DI-SAFE-01a (per-phase charge ceiling derivation); NP-SW-001 Rev 8 §5.1 SW01-M03 (charge monitor); NP-ART-001 Rev 3 §2.4 A13, §3.2, §4, OI-ART-04; NP-FAI-001 Rev 3 §2 (F1–F4); NP-RISK-002 Rev 3 §4, OI-RISK2-02; NP-CONV-001 Rev 6 §4, §5, §6; `firmware/hub_control/modules/np_mod_vns.c`; `firmware/hub_control/include/np_hub_config.h` (`NP_VNS_ELECTRODE_AREA_MCM2`)
+
+**References:** [CLAUDE.md](../CLAUDE.md) §3 modality ⑥ (VNS + HRV + HRV biofeedback), §3 T2 additions (21-ch qEEG linked-ear reference), §3 hard-limits table (VNS auricular; the 40 µC/cm² per-phase ceiling), §4.2 (VNS contact confirmation), §2.3 (consumables), §5.1 (UHDR/SHDR); [`docs/reference/modality-stack.md`](reference/modality-stack.md) (modality 6 detail); [`docs/reference/commercial-model.md`](reference/commercial-model.md) §2.3 (VNS clip pads row); [NP-FW-HRV-001](np_fw_hrv_001.md) Rev 1 §3.5, §5.2 (taVNS constants and interlocks); [NP-FW-HUB-001](np_fw_hub_001.md) Rev 1 §8.4 (`np_mod_vns.c`); [NP-HW-EEGNET-001](np_hw_eegnet_001.md) Rev 7 (EEG reference architecture); [NP-DT-001](np_dt_001.md) §3.2.1 DI-SAFE-01a (per-phase charge ceiling derivation); [NP-SW-001](np_sw_001.md) Rev 8 §5.1 SW01-M03 (charge monitor); [NP-ART-001](np_art_001.md) Rev 3 §2.4 A13, §3.2, §4, OI-ART-04; [NP-FAI-001](np_fai_001.md) Rev 3 §2 (F1–F4); [NP-RISK-002](np_risk_002.md) Rev 3 §4, OI-RISK2-02; [NP-CONV-001](np_conv_001.md) Rev 6 §4, §5, §6; [`firmware/hub_control/modules/np_mod_vns.c`](../firmware/hub_control/modules/np_mod_vns.c); [`firmware/hub_control/include/np_hub_config.h`](../firmware/hub_control/include/np_hub_config.h) (`NP_VNS_ELECTRODE_AREA_MCM2`)
+
 **Related Issues:** GitHub Issue #332 (OI-ART-04 — A13 hardware has no owning document); `OI-CHARGE-07` (the clip pad area is an unmeasured firmware constant)
+
 **Gate:** NP-COORD-001 G2 (pre-tooling) — A13's entry in the G2 completeness check, not a release of it
+
 **IEC 62304 Class:** N/A (hardware specification). It supplies a value the Class C charge monitor divides by (§5.2) and constrains SW-02 Class B code (`np_mod_vns.c`, `firmware/hrv_biofeedback/`).
+
 **Supersedes:** None — first issue. It ends the state `NP-ART-001` §2.4 records as *"firmware specified, hardware not"*: `NP-FW-HRV-001` remains the firmware specification and stops being the only document A13 has.
+
 **Parent Document:** None
 
 ---
@@ -26,15 +39,15 @@
 > **Two findings are new here.**
 >
 > - **§5.2 — the Class C per-phase charge interlock divides by a number that has never been
->   measured.** `NP_VNS_ELECTRODE_AREA_MCM2` = 0.5 cm² is marked *PROVISIONAL* in
+>   measured.** `NP_VNS_ELECTRODE_AREA_MCM2` = 0.5 cm² is marked *[PROVISIONAL](GLOSSARY.md#provisional-placeholder-uncalibrated-unvalidated)* in
 >   `np_hub_config.h`, and `OI-CHARGE-07` records it as one of three areas that *"are firmware
 >   constants that have never been measured."* **The reason it is legitimately a firmware constant
 >   at all is that it is a fixed product part** — and a fixed product part is exactly the thing a
 >   hardware specification is supposed to state. This document is where the measurement lands, and
 >   until it does, the safety argument has a hardware input with no hardware source.
-> - **§4.3 — a consumable sits in the T2 EEG reference path.** The clip's contact pads carry the
->   **A1/A2 linked-ear reference** for the 21-channel qEEG normative montage, and the same pads are
->   a **consumable that degrades electrochemically from VNS current** (20–40 sessions). The
+> - **§4.3 — a consumable sits in the [T2](GLOSSARY.md#t2) [EEG](GLOSSARY.md#eeg) reference path.** The clip's contact pads carry the
+>   **A1/A2 linked-ear reference** for the 21-channel [qEEG](GLOSSARY.md#qeeg) normative montage, and the same pads are
+>   a **consumable that degrades electrochemically from [VNS](GLOSSARY.md#vns) current** (20–40 sessions). The
 >   programme's clinical reference electrode and its stimulation electrode are the same worn part,
 >   and no document says so.
 
@@ -50,11 +63,11 @@
 | §3 | The requirements the record already binds |
 | §4 | Interfaces — electrical, the 6-conductor cable, and the dual-rating of the pads |
 | §5 | Safety: contact confirmation, and the unmeasured area the charge interlock divides by |
-| §6 | The hydrogel pad consumable and its trigger under `CLAUDE.md` §2.3 |
+| §6 | The [hydrogel](GLOSSARY.md#hydrogel) pad consumable and its trigger under `CLAUDE.md` §2.3 |
 | §7 | Hazard-analysis inputs for `OI-RISK2-02` |
 
-**Out of scope:** the four HRV biofeedback protocols and their algorithms (`NP-FW-HRV-001`); the
-hub's stimulation and PPG analog front ends (artifact A9, `NP-HW-HUB-001`); the cervical VNS
+**Out of scope:** the four [HRV](GLOSSARY.md#hrv) [biofeedback](GLOSSARY.md#biofeedback) protocols and their algorithms (`NP-FW-HRV-001`); the
+hub's stimulation and [PPG](GLOSSARY.md#ppg) [analog front ends](GLOSSARY.md#afe) (artifact A9, `NP-HW-HUB-001`); the [cervical VNS](GLOSSARY.md#tcvns)
 accessory, which is a **different artifact** (A14, `NP-HW-CVNS-001`) with a different nerve target,
 a different electrode and a cardiac interlock this one does not have.
 
@@ -63,21 +76,21 @@ a different electrode and a cardiac interlock this one does not have.
 ## 2. The artifact
 
 **A13 is a bilateral ear-worn clip performing three functions on one part**: transcutaneous
-auricular VNS, PPG heart-rate sensing, and EEG reference contact.
+[auricular VNS](GLOSSARY.md#tavns), PPG heart-rate sensing, and EEG reference contact.
 
 | Sub-part | What it is | Status of the record |
 |---|---|---|
 | **A13.1 — clip body** | Spring clip to the auricle, one per ear | Nothing. No geometry, no clamping force, no size range across ear anatomy |
-| **A13.2 — stimulation contacts** | Target: **auricular branch of CN X**; carry the pad (A13.5) | Target named. No contact geometry, **no area of record outside a PROVISIONAL firmware constant** (§5.2) |
+| **A13.2 — stimulation contacts** | Target: **auricular branch of [CN X](GLOSSARY.md#cn-x)**; carry the pad (A13.5) | Target named. No contact geometry, **no area of record outside a PROVISIONAL firmware constant** (§5.2) |
 | **A13.3 — PPG optics** | **808–830 nm** emitter + detector in the same clip | Wavelength band only. No emitter, no detector, no optical geometry |
 | **A13.4 — A1/A2 EEG reference tap** | The clip contact pads doubling as the linked-ear reference | **Dual-rated by decision** (§4.3), with no separate conductor or pad of its own |
-| **A13.5 — PDMS hydrogel pad (consumable)** | 2-pack, 20–40 sessions | Interval, price and mechanism stated; **material formulation, area and adhesion are not** |
+| **A13.5 — [PDMS](GLOSSARY.md#pdms) hydrogel pad (consumable)** | 2-pack, 20–40 sessions | Interval, price and mechanism stated; **material formulation, area and adhesion are not** |
 | **A13.6 — cable and connector** | **6-pin**, of which **2 conductors were spare and are now A1/A2** | The one interface fact the record actually fixes (§4.2) |
 
 > **`REQ-VNSC-01`** — A13 performs three functions on one mechanical part, and they have different
 > failure consequences: a degraded pad *under-stimulates* (a therapy issue), *corrupts the EEG
-> reference* (a measurement issue, T1 and T2) and *changes the electrode area the charge interlock
-> assumes* (a safety-argument issue). A specification, tooling item or FAI that addresses only the
+> reference* (a measurement issue, [T1](GLOSSARY.md#t1) and T2) and *changes the electrode area the charge interlock
+> assumes* (a safety-argument issue). A specification, tooling item or [FAI](GLOSSARY.md#fai) that addresses only the
 > stimulation duty addresses one of three.
 
 ### 2.1 Which configurations ship it
@@ -93,12 +106,12 @@ qEEG's A1/A2 linked-ear reference (`CLAUDE.md` §3 T2 additions). Per-configurat
 | ID | Requirement | Source |
 |---|---|---|
 | **REQ-VNSC-02** | Stimulation target is the **auricular branch of CN X**; the clip is worn on the auricle | `CLAUDE.md` §3 modality ⑥ |
-| **REQ-VNSC-03** | ~~**1–25 Hz**~~ is RETIRED in place (Rev 76, 2026-10-29, `OI-VNSCLIP-08`, the principal): an equivalence bound carried over from the cervical predicate (`NP-REG-CVNS-001` §3), with no derivation. The 1 Hz floor is RETIRED in place too (Rev 77, 2026-10-30; `UC-118`): any positive frequency is accepted, and 0 Hz (DC) is refused. What remains is **≤ 40 mA**, **biphasic charge-balanced**. The former ~~**≤ 2 mA**~~ is RETIRED in place (Rev 67, 2026-10-08). The 40 mA is a stop-gap (Rev 68) derived from `REQ-VNSC-04`: 40 µC/cm² × 0.5 cm² (provisional) ÷ 500 µs (longest authored pulse width). It is not a sensory, heating or cardiac limit. Whether any ceiling is needed is GitHub #554 and #559 (`OI-VNSCLIP-09`) | `CLAUDE.md` §3 hard-limits table; `NP_VNS_MAX_CURRENT_UA` = 40000; `VNS_MAX_MILLIAMPS` note in `common/npps/constants.json` |
-| **REQ-VNSC-04** | Per-phase commanded-charge ceiling **40 µC/cm²**, enforced by the safety MCU against the **declared electrode area** | `CLAUDE.md` §3, §4.2; `NP-DT-001` DI-SAFE-01a; `NP-SW-001` §5.1 SW01-M03 |
+| **REQ-VNSC-03** | ~~**1–25 Hz**~~ is RETIRED in place (Rev 76, 2026-10-29, `OI-VNSCLIP-08`, [the principal](GLOSSARY.md#the-principal)): an equivalence bound carried over from the cervical predicate (`NP-REG-CVNS-001` §3), with no derivation. The 1 Hz floor is RETIRED in place too (Rev 77, 2026-10-30; `UC-118`): any positive frequency is accepted, and 0 Hz (DC) is refused. What remains is **≤ 40 mA**, **biphasic [charge-balanced](GLOSSARY.md#charge-balanced-biphasic)**. The former ~~**≤ 2 mA**~~ is RETIRED in place (Rev 67, 2026-10-08). The 40 mA is a stop-gap (Rev 68) derived from `REQ-VNSC-04`: 40 µC/cm² × 0.5 cm² (provisional) ÷ 500 µs (longest authored pulse width). It is not a sensory, heating or cardiac limit. Whether any ceiling is needed is GitHub #554 and #559 (`OI-VNSCLIP-09`) | `CLAUDE.md` §3 hard-limits table; `NP_VNS_MAX_CURRENT_UA` = 40000; `VNS_MAX_MILLIAMPS` note in `common/npps/constants.json` |
+| **REQ-VNSC-04** | Per-phase commanded-charge ceiling **40 µC/cm²**, enforced by the [safety MCU](GLOSSARY.md#safety-mcu) against the **declared electrode area** | `CLAUDE.md` §3, §4.2; `NP-DT-001` DI-SAFE-01a; `NP-SW-001` §5.1 SW01-M03 |
 | **REQ-VNSC-05** | **PPG HRV at 808–830 nm in the same clip** | `docs/reference/modality-stack.md` modality 6 |
 | **REQ-VNSC-06** | **A1/A2 EEG references on the clip contact pads**, using **2 spare conductors in the existing 6-pin cable** | `docs/reference/modality-stack.md` modality 6 |
 | **REQ-VNSC-07** | **Force contact confirmation** — impedance must fall within **[500 Ω, 5000 Ω]** before an enable is requested (**a non-finite reading, NaN or infinity, is not within it and is refused**: a range test written as `< min \|\| > max` is false for NaN and would enable; `OI-SIMFW-17`), and the **safety MCU independently holds** the enable if contacts are unconfirmed | `CLAUDE.md` §4.2; `NP-FW-HUB-001` §8.4 |
-| **REQ-VNSC-08** | Safety-MCU veto is independent of the hub check: `np_tavns_enable_cb_t` requests, the MCU checks clip impedance itself, and a negative response forces disable | `NP-FW-HRV-001` §5.2 |
+| **REQ-VNSC-08** | Safety-MCU veto is independent of the hub check: `np_tavns_enable_cb_t` requests, the [MCU](GLOSSARY.md#mcu) checks clip impedance itself, and a negative response forces disable | `NP-FW-HRV-001` §5.2 |
 | **REQ-VNSC-09** | **PDMS hydrogel pads**, replaceable, 20–40 sessions | `docs/reference/modality-stack.md`; `docs/reference/commercial-model.md` §2.3 |
 | **REQ-VNSC-10** | The clip supports **RSA-synchronised stimulation** — the gate opens on inspiration and closes on expiration, with a **6 s failsafe** — so its stimulation is gated at the breath, not only at the session | `NP-FW-HRV-001` §5.1, §5.2 |
 | **REQ-VNSC-14** | **A refused start leaves nothing running, and a lost stop is not forgotten** (`OI-SIMFW-18`). (a) A start command the driver refuses after it began (the stimulator write fails) stops everything that command started: the PPG, the A1/A2 EEG reference routing and the HRV session; the stimulator is told to stop; no enable is requested. (b) A stimulator stop that fails is reported to the caller (`NP_HUB_ERR_MOD_FAULT`), and the safety enable is withdrawn, the published current cleared and the PPG, session and routing stopped regardless. (c) The failed stop is attempted again by the next stop and by the next start, and a start is refused, starting nothing, while the stop is still lost. (d) An accepted command and a clean stop are unchanged. **What fails if not met:** a refused command leaves the ear lit and the reference pads wired to the EEG, and a stimulator that did not stop is driving a person with the hub believing it is idle. **Traceable to:** `CLAUDE.md` §4.2 (the safety MCU owns the enable; the hub must not leave stimulation it cannot account for), `REQ-VNSC-07`; the retry policy is `UC-129` | `NP-FW-HUB-001` §8.4; `np_mod_vns_tests` |
@@ -116,7 +129,7 @@ qEEG's A1/A2 linked-ear reference (`CLAUDE.md` §3 T2 additions). Per-configurat
 | Contact window | `[VNS_CONTACT_MIN_OHM, VNS_CONTACT_MAX_OHM]` = **[500 Ω, 5000 Ω]** | `NP-FW-HUB-001` §8.4 |
 | Safety enable | `NP_SAFETY_EN_VNS_HRV` = bit 7 | `np_hub_config.h` |
 | Declared electrode area | `NP_VNS_ELECTRODE_AREA_MCM2` = **500** (0.5 cm²), **PROVISIONAL — NOT MEASURED** | `np_hub_config.h`; `OI-CHARGE-07` |
-| HAL | `OI-VNS-01…10` — impedance check, stim set/stop, PPG start/stop, **A1/A2 EEG reference routing** (`np_mod_vns_hal_eeg_ref_route`), RMSSD, coherence, HR, ms tick | `np_mod_vns.c` |
+| [HAL](GLOSSARY.md#hal) | `OI-VNS-01…10` — impedance check, stim set/stop, PPG start/stop, **A1/A2 EEG reference routing** (`np_mod_vns_hal_eeg_ref_route`), [RMSSD](GLOSSARY.md#rmssd), coherence, [HR](GLOSSARY.md#heart-rate), ms tick | `np_mod_vns.c` |
 
 > **`REQ-VNSC-11`** — `pulse_width_us` is a **`uint8_t`**, so the wire format cannot express a phase
 > longer than 255 µs. **No document states a pulse-width range for auricular VNS** — the 200–1000 µs
@@ -128,7 +141,7 @@ qEEG's A1/A2 linked-ear reference (`CLAUDE.md` §3 T2 additions). Per-configurat
 ### 4.2 The cable is the one fixed interface
 
 *"A1/A2 EEG references on clip contact pads (**2 spare conductors in existing 6-pin cable**, +$15
-BOM)"* — `docs/reference/modality-stack.md`.
+[BOM](GLOSSARY.md#bom))"* — `docs/reference/modality-stack.md`.
 
 > **`REQ-VNSC-12`** — The clip cable is **6 conductors**, and after the A1/A2 decision it has
 > **zero spares**. Any future function added to the clip — a temperature sensor, a second PPG
@@ -191,7 +204,7 @@ area is a firmware constant:
 ```
 
 `OI-CHARGE-07` records why a fixed product part's area may legitimately live in firmware — the user
-cannot substitute it, unlike a tDCS pad, so it is a device property rather than a protocol-authoring
+cannot substitute it, unlike a [tDCS](GLOSSARY.md#tdcs) pad, so it is a device property rather than a protocol-authoring
 fact — and records that it **has never been measured**. The fail-safe direction is asserted rather
 than trusted: `np_safety_spi_proto_tests.c` pins the constant non-zero and no larger than the
 permissive default, so it may be revised **down** freely and **up** only against a measurement.
@@ -217,7 +230,7 @@ at 90 %.
   (`NP-FW-HRV-001` §3.4 pacer protocols run at 4–7 breaths/min for minutes at a time). No force
   range, and no pressure-necrosis consideration, exists (**`OI-VNSCLIP-03`**).
 - **PPG optical output.** 808–830 nm into the ear at an unstated radiant power. The programme's
-  optical ceilings are stated for the scalp, for deep PBM and for the retina; **a PPG emitter in
+  optical ceilings are stated for the scalp, for deep [PBM](GLOSSARY.md#pbm) and for the retina; **a PPG emitter in
   the ear falls under none of them**, the same class of gap `NP-HW-NASAL-001` §5.2 records for the
   nasal mucosa (**`OI-VNSCLIP-05`**).
 
@@ -299,10 +312,10 @@ corrected in `NP-ART-001` Rev 3.
 |---|---|---|---|
 | **OI-VNSCLIP-01** | **A consumable sits in the T2 EEG reference path (§4.3).** The A1/A2 linked-ear normative reference is on the same pads the VNS current electrochemically degrades, only the stimulation duty has a trigger, and the `[500 Ω, 5000 Ω]` contact window cannot detect a pad that is a poor µV-scale reference. Decide whether the reference stays on these pads; if it does, give the pad an EEG-grade criterion and extend the consumable trigger to cover both duties | Clinical + EE | T2 qEEG measurement quality; consumable trigger |
 | **OI-VNSCLIP-02** | **Specify and measure the clip pad's wetted contact area**, with a tolerance, so `NP_VNS_ELECTRODE_AREA_MCM2` stops being PROVISIONAL. This is the hardware half of `OI-CHARGE-07` for this channel, and the Class C per-phase interlock divides by it. Note the test harness permits revision **down** but not **up** without a measurement — and up is the plausible direction | ME + Clinical | `OI-CHARGE-07`; Class C safety argument |
-| **OI-VNSCLIP-03** | Specify clip geometry, clamping force range and the ear-size range served. Worn on cartilage for whole sessions with no force of record | ME + HFE | Hazard analysis; A13 tooling |
+| **OI-VNSCLIP-03** | Specify clip geometry, clamping force range and the ear-size range served. Worn on cartilage for whole sessions with no force of record | ME + [HFE](GLOSSARY.md#hfe) | Hazard analysis; A13 tooling |
 | **OI-VNSCLIP-04** | **Specify the auricular pulse-width range.** None exists; the wire field was widened to 16 bits (NP-NPPS-REF-001 Rev 19) and an assumed 50–500 µs authored range stands in (`UC-071`), where it was 255 µs by field width; the 200–1000 µs figure in the record belongs to cervical VNS, a different artifact. Confirm or change the bound deliberately | Clinical + FW | Protocol authoring; charge-per-phase computation |
 | **OI-VNSCLIP-05** | Select the PPG emitter and detector and state an optical output ceiling for an 808–830 nm source at the ear. The programme's optical ceilings cover scalp, deep PBM and retina, and this site falls under none of them | EE + Clinical | Hazard analysis |
-| **OI-VNSCLIP-06** | Select connector and strain relief for the 6-conductor clip cable. Worth deciding **once** across A11, A12, A13 and A14 | EE + ME | A13 tooling |
+| **OI-VNSCLIP-06** | Select connector and strain relief for the 6-conductor clip cable. Worth deciding **once** across A11, A12, A13 and A14. **The connector must also give the hub a presence signal a wearer cannot produce** (loop-back pins, a magnet and Hall element, a detect switch or an ID chip in the hub-side plug; Rev 5): the hub now detects the clip by its [contact impedance](GLOSSARY.md#electrode-impedance), which reads only through a person, and that presence reaches [SHDR](GLOSSARY.md#shdr) (`OI-PRIV-84`) | EE + ME | A13 tooling |
 | **OI-VNSCLIP-07** | Specify the PDMS hydrogel pad — formulation, adhesion, shelf life, biocompatibility basis — and characterise its electrochemical life, which is what turns *20–40 sessions* from a stated range into a threshold with provenance (`CLAUDE.md` §2.3 Rev 48) | ME + Quality | Consumable threshold provenance; hazard analysis |
 
 ---
@@ -311,7 +324,7 @@ corrected in `NP-ART-001` Rev 3.
 
 - **Artifact register row:** `docs/np_art_001.md` §2.4 (A13), §3.2
 - **Firmware specification (the other half of A13's record):** `docs/np_fw_hrv_001.md`; `docs/np_fw_hub_001.md` §8.4
-- **Charge ceiling derivation:** `docs/np_dt_001.md` §3.2.1 DI-SAFE-01a; `docs/np_sw_001.md` §5.1
+- **[Charge ceiling](GLOSSARY.md#charge-ceiling) derivation:** `docs/np_dt_001.md` §3.2.1 DI-SAFE-01a; `docs/np_sw_001.md` §5.1
 - **The unmeasured-area item this document must close:** `OI-CHARGE-07`, `docs/status/pending-decisions.md`
 - **FAI issue conditions:** `docs/np_fai_001.md` §2
 - **Risk gap this unblocks:** `docs/np_risk_002.md` §4, OI-RISK2-02
@@ -327,3 +340,6 @@ corrected in `NP-ART-001` Rev 3.
 | 2 | 2026-11-08 | NeurOne Firmware Engineering | **REQ-VNSC-07 clarified: a non-finite reading is not within [500, 5000] ohm and is refused (OI-SIMFW-17).** No figure changes. |
 | 3 | 2026-11-09 | NeurOne Firmware Engineering | **New REQ-VNSC-14: a refused start leaves nothing running, and a lost stop is reported and retried (OI-SIMFW-18).** No figure changes. |
 | 4 | 2026-11-09 | NeurOne Firmware Engineering | **`REQ-VNSC-14`: the register citation reads `UC-129`; no requirement text or figure changed.** |
+| 5 | 2026-11-29 | NeurOne Systems Engineering | **§9: `OI-VNSCLIP-06` widened: the connector must also give the hub a presence signal a wearer cannot produce, since the hub detects the clip by its contact impedance and that presence reaches SHDR in the per-module totals (`OI-PRIV-84`).** |
+| 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 7 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

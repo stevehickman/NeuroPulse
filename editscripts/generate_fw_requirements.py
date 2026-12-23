@@ -154,7 +154,7 @@ for cond, text, enable in alert_data:
     row.cells[1].text = text
     row.cells[2].text = enable
 add_normal(doc, 'FW-AUD-01 (MANDATORY): Alert audio shall play through bone conduction transducer at the default session volume (user-configurable, default 60% of maximum). Alert shall not be suppressed by stealth mode (CLAUDE.md §4.7 — safety faults always fire).')
-add_normal(doc, 'FW-AUD-02 (MANDATORY): Alert text shall be synthesised using the on-device TTS engine (scope: app firmware team). Alert audio files shall be pre-rendered and stored in firmware flash to ensure availability in Mode 3 Autonomous (no phone or cloud required).')
+add_normal(doc, 'FW-AUD-02 (MANDATORY): Alert text shall be synthesised using the on-device TTS engine (scope: app firmware team). Alert audio files shall be pre-rendered and stored in firmware flash to ensure availability in Autonomous operation (no phone or cloud required).')
 
 add_heading(doc, '3.6  App Diagnostic Integration', level=2)
 add_normal(doc, 'FW-APP-01 (MANDATORY): Contact-fault FAULT and wrong-module FAULT shall produce distinct diagnostic codes visible in the NeurOne app. The app shall display a specific diagnostic message matching the audio alert — not a generic error. Diagnostic codes:')

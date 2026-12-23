@@ -19,7 +19,6 @@ protocol "ADHD Focus" {
     tdcs {
         intensity: 1.5mA
         electrode_pairs: [["F3", "Fp2"]]
-        electrode_area_cm2: 35        # OI-CHARGE-04: standard sponge pad, enforced by the safety MCU
         ramp: 30s  # hardware-enforced
         interval_on: 20m
         interval_off: 20m
@@ -49,6 +48,8 @@ protocol "ADHD Focus" {
 
     audio_entrainment {
         isochronic_hz: 20Hz
+        shape: "Sine wave"  # unjustified: the library's first shape, chosen without a source (UC-249)
+        shape_hash: "be41535aa12616afda2800ae1ee9324dc3134f65d0dd2260e29e70332be29217"
         noise: none
         carrier_hz: 440Hz
         volume: 67.5dB  # provisional dB SPL (UC-066)

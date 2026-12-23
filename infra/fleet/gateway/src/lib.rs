@@ -7,15 +7,29 @@
 //!
 //! It keeps nothing: no log line is written per request, no address, token or body is stored, and the only thing it ever prints
 //! is a count at shutdown. The sealing is the shared core's (`neurone_npps_core::ohttp`, `CLAUDE.md` §22); this file is HTTP
-//! plumbing around it, on the standard library alone.
+//! plumbing around it.
+//!
+//! **The hop to the ingest is mutual TLS** (`OI-PRIV-49`, the principal 2026-11-26; `REQ-SHDR-07` (j)). The opened record and
+//! its permanent device token are the whole fleet database as it is written, so they do not cross the internal network in the
+//! clear: the gateway speaks TLS 1.3 only (`rustls`, `ring` provider), trusts only the CA it is given (no public roots), checks
+//! the ingest's certificate against the name it is given, and presents its own certificate so the ingest can refuse anything
+//! that is not a gateway. There is no plain fallback: a handshake that fails is a sealed 502 and the record is not sent.
+//!
+//! **It holds one or more keys** (`NP-INFRA-001` §3.3c, `REQ-SHDR-20` (e)) and opens a request with the key whose `key_id` the
+//! request names (RFC 9458 §4.3), so a retiring key keeps working while phones move to its successor. Which key a phone uses
+//! comes from NeurOne's signed key list, which this serves at `GET /keys` and the relay carries; the list is signed offline
+//! (`neurone-fleet-keylist`), never here.
 //!
 //! | route | |
 //! |---|---|
-//! | `POST /gateway` with `Content-Type: message/ohttp-req` | `200 message/ohttp-res` (the ingest's status is *inside* it), or `400` when the message does not open |
-//! | `GET /ohttp-keys` | `200 application/ohttp-keys`: the key configuration, length-prefixed |
+//! | `POST /gateway` with `Content-Type: message/ohttp-req` | `200 message/ohttp-res` (the ingest's status is *inside* it), or `400` when the message names no key held here or does not open |
+//! | `GET /ohttp-keys` | `200 application/ohttp-keys`: every key configuration held, each length-prefixed, in the order configured |
+//! | `GET /keys` | `200`: the signed key list, the file's bytes as they are; `404` when none is configured, `503` when it cannot be read |
 //! | `GET /healthz` | `200` |
 
 use neurone_npps_core::api::migration_secret_json;
+use rustls::pki_types::pem::PemObject;
+use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName};
 use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
@@ -35,11 +49,81 @@ const MAX_HEAD: usize = 8 * 1024;
 const MAX_BODY: usize = 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(10);
 
-pub struct Config {
+/// One of the gateway's keys: its configuration and its private key, hex. The configuration's first byte is the key's
+/// `key_id`, which a sealed request names (RFC 9458 §3.1, §4.3).
+#[derive(Clone)]
+pub struct GatewayKey {
     pub key_config_hex: String,
     pub private_key_hex: String,
-    /// `host:port` of the ingest service, plain HTTP on the internal network.
+}
+
+pub struct Config {
+    /// Every key the gateway opens requests with, newest first (`REQ-SHDR-20` (e)): at least one, and no two with one `key_id`.
+    pub keys: Vec<GatewayKey>,
+    /// The signed key list served at `GET /keys` (`NP-INFRA-001` §3.3c). Read at each request, so a list signed again replaces
+    /// the old one without a restart. `None` answers 404.
+    pub key_list_file: Option<std::path::PathBuf>,
+    /// `host:port` of the ingest service on the internal network, reached over [`IngestTls`].
     pub ingest: String,
+    pub ingest_tls: IngestTls,
+}
+
+/// A key as `serve` checked it: its `key_id`, and its configuration as bytes for `/ohttp-keys`.
+struct HeldKey {
+    id: u8,
+    config: Vec<u8>,
+    key: GatewayKey,
+}
+
+struct Gateway {
+    keys: Vec<HeldKey>,
+    key_list_file: Option<std::path::PathBuf>,
+    ingest: String,
+    ingest_tls: IngestTls,
+}
+
+/// How the gateway reaches the ingest: mutual TLS 1.3 against one private CA (`REQ-SHDR-07` (j)).
+#[derive(Clone)]
+pub struct IngestTls {
+    config: Arc<rustls::ClientConfig>,
+    server_name: ServerName<'static>,
+}
+
+impl IngestTls {
+    /// From PEM text: the CA that issues the ingest's certificate (the only root trusted), the gateway's own certificate chain
+    /// and private key (presented to the ingest), and the name the ingest's certificate must carry, which is also sent as
+    /// `Host`. Any part missing or unreadable is an error: there is no configuration without a client certificate.
+    pub fn from_pem(ca_pem: &[u8], chain_pem: &[u8], key_pem: &[u8], server_name: &str) -> Result<Self, String> {
+        let mut roots = rustls::RootCertStore::empty();
+        for cert in CertificateDer::pem_slice_iter(ca_pem) {
+            roots.add(cert.map_err(|e| format!("the ingest CA: {e}"))?).map_err(|e| format!("the ingest CA: {e}"))?;
+        }
+        if roots.is_empty() {
+            return Err("the ingest CA file holds no certificate".into());
+        }
+        let chain: Vec<CertificateDer<'static>> =
+            CertificateDer::pem_slice_iter(chain_pem).collect::<Result<_, _>>().map_err(|e| format!("the gateway certificate: {e}"))?;
+        if chain.is_empty() {
+            return Err("the gateway certificate file holds no certificate".into());
+        }
+        let key = PrivateKeyDer::from_pem_slice(key_pem).map_err(|e| format!("the gateway private key: {e}"))?;
+        let name = ServerName::try_from(server_name.to_string()).map_err(|e| format!("the ingest name: {e}"))?;
+        let config = rustls::ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
+            .with_protocol_versions(&[&rustls::version::TLS13])
+            .map_err(|e| e.to_string())?
+            .with_root_certificates(roots)
+            .with_client_auth_cert(chain, key)
+            .map_err(|e| format!("the gateway certificate and key: {e}"))?;
+        Ok(IngestTls { config: Arc::new(config), server_name: name })
+    }
+
+    fn host(&self) -> String {
+        match &self.server_name {
+            ServerName::DnsName(d) => d.as_ref().to_string(),
+            ServerName::IpAddress(ip) => std::net::IpAddr::from(*ip).to_string(),
+            _ => String::new(),
+        }
+    }
 }
 
 #[derive(Default)]
@@ -50,8 +134,8 @@ pub struct Counters {
 }
 
 /// As [`ask`], with the request's secrets beside it as bytes and the answer's secrets beside the answer (`SWR-MG-32` (a)):
-/// the gateway's private key and the response secret are never text, so it keeps working in a core built to refuse a key
-/// given as hex (`refuse-hex-keys`, `SWR-MG-32` (h)). The secrets are bytes in a buffer this overwrites; no table slot is
+/// the gateway's private key and the response secret are never text, because the core refuses a key given as hex
+/// (`SWR-MG-32` (h)). The secrets are bytes in a buffer this overwrites; no table slot is
 /// used, so a gateway answering many requests at once is not bounded by the table's cap (`UC-197`).
 pub fn ask_with_secrets(request: Value, secrets: &[&[u8]]) -> Result<(Value, Vec<Vec<u8>>), String> {
     let mut framed: Vec<u8> = vec![];
@@ -163,14 +247,24 @@ fn reply(stream: &mut TcpStream, status: u16, content_type: &str, body: &[u8]) {
 
 // ── Forwarding to the ingest ────────────────────────────────────────────────────────────────────────────────────────
 
-/// POST the opened record to the ingest and return its status (502 when it could not be reached). No header the sender chose
-/// beyond [`FORWARDED_HEADERS`] is passed on, and no address: the ingest sees this gateway.
-fn forward(ingest: &str, headers: &[(String, String)], body: &[u8]) -> u16 {
+/// POST the opened record to the ingest over mutual TLS and return its status (502 when it could not be reached, or the
+/// handshake failed: a wrong CA, a wrong name, a refused client certificate, a peer that does not speak TLS). No header the
+/// sender chose beyond [`FORWARDED_HEADERS`] is passed on, and no address: the ingest sees this gateway. Nothing is written
+/// before the handshake completes, so a failed one sends no part of the record.
+fn forward(ingest: &str, tls: &IngestTls, headers: &[(String, String)], body: &[u8]) -> u16 {
     let Some(addr) = ingest.to_socket_addrs().ok().and_then(|mut a| a.next()) else { return 502 };
-    let Ok(mut s) = TcpStream::connect_timeout(&addr, TIMEOUT) else { return 502 };
-    let _ = s.set_read_timeout(Some(TIMEOUT));
-    let _ = s.set_write_timeout(Some(TIMEOUT));
-    let mut req = format!("POST {ALLOWED_PATH} HTTP/1.1\r\nHost: {ingest}\r\nConnection: close\r\nContent-Length: {}\r\n", body.len());
+    let Ok(tcp) = TcpStream::connect_timeout(&addr, TIMEOUT) else { return 502 };
+    let _ = tcp.set_read_timeout(Some(TIMEOUT));
+    let _ = tcp.set_write_timeout(Some(TIMEOUT));
+    let Ok(conn) = rustls::ClientConnection::new(tls.config.clone(), tls.server_name.clone()) else { return 502 };
+    let mut s = rustls::StreamOwned::new(conn, tcp);
+    // Finish the handshake first, so the record is never queued behind one that may fail.
+    while s.conn.is_handshaking() {
+        if s.conn.complete_io(&mut s.sock).is_err() {
+            return 502;
+        }
+    }
+    let mut req = format!("POST {ALLOWED_PATH} HTTP/1.1\r\nHost: {}\r\nConnection: close\r\nContent-Length: {}\r\n", tls.host(), body.len());
     for (k, v) in headers {
         if FORWARDED_HEADERS.contains(&k.as_str()) && !v.contains(['\r', '\n']) {
             req.push_str(&format!("{k}: {v}\r\n"));
@@ -179,9 +273,10 @@ fn forward(ingest: &str, headers: &[(String, String)], body: &[u8]) -> u16 {
     req.push_str("\r\n");
     let mut message = req.into_bytes();
     message.extend_from_slice(body);
-    if s.write_all(&message).is_err() {
+    if s.write_all(&message).and_then(|_| s.flush()).is_err() {
         return 502;
     }
+    // A peer that closes without close_notify ends the read with an error; whatever arrived before it is kept.
     let mut answer = Vec::new();
     let _ = (&mut s).take(16 * 1024).read_to_end(&mut answer);
     std::str::from_utf8(&answer[..answer.len().min(64)])
@@ -193,7 +288,7 @@ fn forward(ingest: &str, headers: &[(String, String)], body: &[u8]) -> u16 {
 
 // ── The gateway ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-fn handle(mut stream: TcpStream, cfg: &Config, counters: &Counters) {
+fn handle(mut stream: TcpStream, cfg: &Gateway, counters: &Counters) {
     let _ = stream.set_read_timeout(Some(TIMEOUT));
     let _ = stream.set_write_timeout(Some(TIMEOUT));
     let (head, body) = match read_request(&mut stream) {
@@ -203,18 +298,26 @@ fn handle(mut stream: TcpStream, cfg: &Config, counters: &Counters) {
     match (head.method.as_str(), head.path.as_str()) {
         ("GET", "/healthz") => reply(&mut stream, 200, "text/plain", b"ok"),
         ("GET", "/ohttp-keys") => {
-            let config: Vec<u8> = (0..cfg.key_config_hex.len() / 2)
-                .map(|i| u8::from_str_radix(&cfg.key_config_hex[2 * i..2 * i + 2], 16).unwrap_or(0))
-                .collect();
-            // The length prefix is 16 bits. `serve` refuses a longer configuration at start, so this does not fail; if it ever
-            // did, it would be answered 500, never sent with a wrapped length.
-            let Ok(len) = u16::try_from(config.len()) else {
-                return reply(&mut stream, 500, "text/plain", b"");
-            };
-            let mut out = len.to_be_bytes().to_vec();
-            out.extend(config);
+            let mut out = Vec::new();
+            for k in &cfg.keys {
+                // The length prefix is 16 bits. `serve` refuses a longer configuration at start, so this does not fail; if it
+                // ever did, it would be answered 500, never sent with a wrapped length.
+                let Ok(len) = u16::try_from(k.config.len()) else {
+                    return reply(&mut stream, 500, "text/plain", b"");
+                };
+                out.extend(len.to_be_bytes());
+                out.extend(&k.config);
+            }
             reply(&mut stream, 200, "application/ohttp-keys", &out)
         }
+        ("GET", "/keys") => match &cfg.key_list_file {
+            // The list is signed and the phone verifies it, so it is served as it is; this checks nothing in it.
+            Some(path) => match std::fs::read(path) {
+                Ok(list) => reply(&mut stream, 200, "application/octet-stream", &list),
+                Err(_) => reply(&mut stream, 503, "text/plain", b""),
+            },
+            None => reply(&mut stream, 404, "text/plain", b""),
+        },
         ("POST", "/gateway") => {
             if head.content_type.as_deref() != Some("message/ohttp-req") {
                 counters.refused.fetch_add(1, Ordering::Relaxed);
@@ -223,9 +326,14 @@ fn handle(mut stream: TcpStream, cfg: &Config, counters: &Counters) {
             if head.content_length.is_none() {
                 return reply(&mut stream, 411, "text/plain", b"");
             }
-            let mut private_key = unhex(&cfg.private_key_hex);
+            // The request's first byte is the key_id it was sealed to (RFC 9458 §4.3); a key not held here opens nothing.
+            let Some(held) = body.first().and_then(|id| cfg.keys.iter().find(|k| k.id == *id)) else {
+                counters.refused.fetch_add(1, Ordering::Relaxed);
+                return reply(&mut stream, 400, "text/plain", b"");
+            };
+            let mut private_key = unhex(&held.key.private_key_hex);
             let opened = ask_with_secrets(
-                json!({ "op": "ohttpGatewayOpen", "keyConfig": cfg.key_config_hex, "privateKey": { "$secret": 0 }, "request": hex(&body) }),
+                json!({ "op": "ohttpGatewayOpen", "keyConfig": held.key.key_config_hex, "privateKey": { "$secret": 0 }, "request": hex(&body) }),
                 &[&private_key],
             );
             private_key.fill(0);
@@ -244,7 +352,7 @@ fn handle(mut stream: TcpStream, cfg: &Config, counters: &Counters) {
                     .unwrap_or_default();
                 let record: Vec<u8> = o["body"].as_str().unwrap_or("").as_bytes().chunks(2)
                     .map(|c| u8::from_str_radix(std::str::from_utf8(c).unwrap_or("0"), 16).unwrap_or(0)).collect();
-                let s = forward(&cfg.ingest, &headers, &record);
+                let s = forward(&cfg.ingest, &cfg.ingest_tls, &headers, &record);
                 if (200..300).contains(&s) {
                     counters.forwarded.fetch_add(1, Ordering::Relaxed);
                 } else {
@@ -272,25 +380,38 @@ fn handle(mut stream: TcpStream, cfg: &Config, counters: &Counters) {
                 None => reply(&mut stream, 400, "text/plain", b""),
             }
         }
-        (_, "/gateway") | (_, "/ohttp-keys") | (_, "/healthz") => reply(&mut stream, 405, "text/plain", b""),
+        (_, "/gateway") | (_, "/ohttp-keys") | (_, "/keys") | (_, "/healthz") => reply(&mut stream, 405, "text/plain", b""),
         _ => reply(&mut stream, 404, "text/plain", b""),
     }
 }
 
 /// Bind and serve on a background thread per connection. Returns the bound address (for port 0) and the counters.
 pub fn serve(listen: &str, cfg: Config) -> std::io::Result<(SocketAddr, Arc<Counters>)> {
+    let invalid = |m: &str| std::io::Error::new(std::io::ErrorKind::InvalidInput, m.to_string());
     let hex_ok = |t: &str| !t.is_empty() && t.len() % 2 == 0 && t.bytes().all(|b| b.is_ascii_hexdigit());
-    if !hex_ok(&cfg.key_config_hex) || !hex_ok(&cfg.private_key_hex) {
-        return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "the key configuration and private key must be hex"));
+    if cfg.keys.is_empty() {
+        return Err(invalid("the gateway needs at least one key"));
     }
-    // `/ohttp-keys` sends the configuration behind a 16-bit length (RFC 9458 §3), so it can be at most 65535 bytes: refuse a
-    // longer one now rather than send a prefix that wrapped (OI-UINT16-01).
-    if cfg.key_config_hex.len() / 2 > usize::from(u16::MAX) {
-        return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "the key configuration is longer than 65535 bytes"));
+    let mut keys: Vec<HeldKey> = Vec::with_capacity(cfg.keys.len());
+    for key in cfg.keys {
+        if !hex_ok(&key.key_config_hex) || !hex_ok(&key.private_key_hex) {
+            return Err(invalid("the key configuration and private key must be hex"));
+        }
+        let config = unhex(&key.key_config_hex);
+        // `/ohttp-keys` sends each configuration behind a 16-bit length (RFC 9458 §3), so it can be at most 65535 bytes:
+        // refuse a longer one now rather than send a prefix that wrapped (OI-UINT16-01).
+        if config.len() > usize::from(u16::MAX) {
+            return Err(invalid("the key configuration is longer than 65535 bytes"));
+        }
+        // A request names its key by the first byte alone, so two keys with one id would leave the gateway guessing.
+        if keys.iter().any(|k| k.id == config[0]) {
+            return Err(invalid("two keys have the same key_id"));
+        }
+        keys.push(HeldKey { id: config[0], config, key });
     }
     let listener = TcpListener::bind(listen)?;
     let addr = listener.local_addr()?;
-    let cfg = Arc::new(cfg);
+    let cfg = Arc::new(Gateway { keys, key_list_file: cfg.key_list_file, ingest: cfg.ingest, ingest_tls: cfg.ingest_tls });
     let counters = Arc::new(Counters::default());
     let c = counters.clone();
     thread::spawn(move || {

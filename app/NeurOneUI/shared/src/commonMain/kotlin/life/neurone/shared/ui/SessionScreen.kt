@@ -53,7 +53,7 @@ import life.neurone.core.models.SessionProgress
 import life.neurone.core.models.SessionState
 import life.neurone.core.models.SessionStatus
 
-// Port of iOS SessionView (app/ios/NeurOne/Views/SessionView.swift), Mode 1 display.
+// Ported from the SessionView of the retired SwiftUI app, OI-UI-KMP-05; Connected display.
 // Pure renderer of (connectionState, session): connection banner, status card, live
 // metrics (coherence, RMSSD, impedance N/8), breathing pacer, protocol picker entry,
 // and a stop control with confirmation. Live data flows once an Android BleCentral is
@@ -71,6 +71,8 @@ fun SessionScreen(
     progress: SessionProgress? = null,
     onPause: () -> Unit = {},
     onResume: () -> Unit = {},
+    // False while the helmet's detector holds the session: its only second step is Stop (REQ-FWHUB-67, REQ-FWHUB-69).
+    resumeOffered: Boolean = true,
     cervicalPadAlert: CervicalPadStatus? = null,
     onAcknowledgeCervicalPadAlert: () -> Unit = {},
     cervicalFaultStatus: CervicalFaultStatus? = null,
@@ -84,11 +86,21 @@ fun SessionScreen(
     pairingRequired: Boolean = false,
     /** Null when the platform remembers no hub to forget. */
     onForgetHub: (() -> Unit)? = null,
+    /**
+     * The app is not allowed to use Bluetooth (`AdapterState.UNAUTHORIZED`): while no hub is connected the screen asks for the
+     * permission instead of asking for Bluetooth to be turned on (`REQ-SW03-46` (b)).
+     */
+    bluetoothNotAllowed: Boolean = false,
     /** The phone's own HRV (SDNN, ms) for this session, read-only and for display only; null where the host has none. */
-    /** Shown under a finished session: the offer to download its recording (Mode 4), or nothing where the host keeps none. */
+    /** Shown under a finished session: the offer to download its recording (Download), or nothing where the host keeps none. */
     finishedContent: (@Composable () -> Unit)? = null,
-    /** Opens the protocol menu to program a protocol for Mode 3 (no phone needed); null hides the offer (first-run setup not finished). */
+    /** Opens the protocol menu to program a protocol for Autonomous (no phone needed); null hides the offer (first-run setup not finished). */
     onProgramAutonomous: (() -> Unit)? = null,
+    /**
+     * Opens the in-room clinician live view (`REQ-CONSENT-29`); null hides the offer, which the host does when no grant of the person's
+     * would show anything live.
+     */
+    onShowClinician: (() -> Unit)? = null,
 ) {
     var showStopConfirm by remember { mutableStateOf(false) }
     // The controls follow the helmet's state (SWR-SS-05): a paused session is still a session in progress.
@@ -124,13 +136,19 @@ fun SessionScreen(
                 if (progress != null) {
                     ProgressCard(progress)
                     Spacer(Modifier.height(16.dp))
-                    SessionControls(progress, onPause = onPause, onResume = onResume)
+                    SessionControls(progress, onPause = onPause, onResume = onResume, resumeOffered = resumeOffered)
                     Spacer(Modifier.height(16.dp))
                 }
                 LiveMetricsGrid(session)
                 Spacer(Modifier.height(16.dp))
                 BreathingPacer(session.pacerPhase, session.pacerElapsedPercent)
                 Spacer(Modifier.height(16.dp))
+                if (onShowClinician != null) {
+                    OutlinedButton(onClick = onShowClinician, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(Res.string.clinician_view_open_button))
+                    }
+                    Spacer(Modifier.height(16.dp))
+                }
                 Button(
                     onClick = { showStopConfirm = true },
                     modifier = Modifier.fillMaxWidth(),
@@ -150,7 +168,7 @@ fun SessionScreen(
                 }
             }
         } else {
-            Text(stringResource(Res.string.ble_enable_bluetooth))
+            Text(stringResource(if (bluetoothNotAllowed) Res.string.ble_permission_needed else Res.string.ble_enable_bluetooth))
             Spacer(Modifier.height(12.dp))
             val connecting = connectionState == ConnectionState.SCANNING ||
                 connectionState == ConnectionState.CONNECTING
@@ -267,8 +285,8 @@ private fun cervicalFaultMessage(fault: CervicalFaultRecord): String = when (fau
 /**
  * Shown while the hub is waiting for the wearer to confirm resuming cervical stimulation after
  * a cardiac cutoff. Confirming sends the confirmation the hub requires (REQ-CVNS-09); the hub
- * then re-checks the pads, and only then does the safety MCU clear the cutoff. Mirrors iOS
- * CervicalResumeCard.
+ * then re-checks the pads, and only then does the safety MCU clear the cutoff. Mirrors the
+ * CervicalResumeCard of the retired SwiftUI app.
  */
 @Composable
 private fun CervicalResumeCard(onConfirm: () -> Boolean) {
@@ -328,7 +346,7 @@ private fun cervicalPadMessage(status: CervicalPadStatus): String? = when (statu
  * is on the left of the screen. Each side is labelled in words as well, so the diagram never
  * depends on the reader guessing the view. One pad marker per side; a side lights when the hub
  * reports a failing pad there. The pads sit on the neck module, not in a helmet socket.
- * Mirrors iOS NeckPadDiagram. Decorative for TalkBack — the message names the side in words.
+ * Mirrors NeckPadDiagram of the retired SwiftUI app. Decorative for TalkBack — the message names the side in words.
  */
 @Composable
 private fun NeckPadDiagram(failingSides: Set<CervicalPadStatus.NeckSide>) {
@@ -451,7 +469,7 @@ private fun ProgressCard(progress: SessionProgress) {
  * where the helmet's own checks allow it.
  */
 @Composable
-private fun SessionControls(progress: SessionProgress, onPause: () -> Unit, onResume: () -> Unit) {
+private fun SessionControls(progress: SessionProgress, onPause: () -> Unit, onResume: () -> Unit, resumeOffered: Boolean) {
     val rampNote = when (progress.rampPhase) {
         RampPhase.DOWN -> stringResource(Res.string.session_ramp_down)
         RampPhase.HELD -> stringResource(Res.string.session_ramp_held)
@@ -473,11 +491,13 @@ private fun SessionControls(progress: SessionProgress, onPause: () -> Unit, onRe
                 Spacer(Modifier.height(8.dp))
             }
             if (progress.isPaused) {
-                OutlinedButton(onClick = onResume, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(Res.string.session_resume_button))
+                if (resumeOffered) {
+                    OutlinedButton(onClick = onResume, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(Res.string.session_resume_button))
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(stringResource(Res.string.session_resume_note), style = MaterialTheme.typography.bodySmall)
                 }
-                Spacer(Modifier.height(4.dp))
-                Text(stringResource(Res.string.session_resume_note), style = MaterialTheme.typography.bodySmall)
             } else {
                 OutlinedButton(
                     onClick = onPause,
@@ -568,7 +588,7 @@ internal fun PairingRequiredCard() {
     }
 }
 
-/** Mode 3 (`CLAUDE.md` §4.6): the offer to store a protocol on the hub so it runs from any USB-C power bank with no phone. */
+/** Autonomous (`CLAUDE.md` §4.6): the offer to store a protocol on the hub so it runs from any USB-C power bank with no phone. */
 @Composable
 private fun AutonomousModeCard(onChoose: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth()) {

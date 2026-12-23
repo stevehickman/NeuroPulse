@@ -37,7 +37,6 @@ protocol "All T1 Modalities" {
         intensity: 1.5mA
         electrode_pairs: [["Fp1", "P3"]]
         ramp: 30s
-        electrode_area_cm2: 35
     }
 
     vns_hrv {
@@ -60,6 +59,6 @@ protocol "All T1 Modalities" {
         frequency: 40Hz
         mode: binocular
         emdr_cadence: 1Hz
-        enable_mode_f: false
+        enable_irlt: false
     }
 }

@@ -42,12 +42,25 @@ class IosBackgroundBackupScheduler : BackgroundBackupScheduler {
 }
 
 /**
- * The one [AppServices] of this process. The system may launch the app only to run the backup, with no window, so the services cannot
- * belong to the view controller: the view controller and the background task both take them from here, and the app is built once.
+ * The one [AppServices] of this process at a time. The system may launch the app only to run the backup, with no window, so the services
+ * cannot belong to the view controller: the view controller and the background task both take them from here, and the app is built once
+ * per run. The person's erase replaces the run in place (SWR-MG-17 (d)), because an iOS app is not to quit itself: [services] is then
+ * the fresh one, and the view controller follows [restartable].
  */
 object IosApp {
     private val scope: CoroutineScope = createAppScope()
-    val services: AppServices by lazy { AppServices(IosPlatformServices(), scope) }
+
+    private val platform: IosPlatformServices by lazy { IosPlatformServices(restartAfterErase = { done -> restartable.restart(done) }) }
+
+    val restartable: RestartableAppServices by lazy {
+        // Before any store is opened or key read: a reinstall's leftover Keychain items are deleted first (`SWR-MG-36`, `OI-PRIV-78` Q2). Once per
+        // process: a restart after the person's erase builds the next run without it, since the erase has already removed the items.
+        purgeLeftoverKeychainItems()
+        RestartableAppServices(scope) { runScope -> AppServices(platform, runScope) }
+    }
+
+    /** The current run; read it each time, since an erase replaces it. */
+    val services: AppServices get() = restartable.current.value
 
     internal fun launch(block: suspend () -> Unit) = scope.launch { block() }
 }

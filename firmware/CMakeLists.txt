@@ -3,7 +3,8 @@
 #           against this tree, closing OI-DOC-01), NP-FW-EMMC-001 Rev 1,
 #           NP-SW-001 Rev 1
 #
-# Aggregates all i.MX RT1062 (main processor) firmware modules.
+# Aggregates all main-processor (ST STM32N657) firmware modules and the
+# bootloader (NP-SW-CI-001 §4.16, §4.18).
 # The STM32G071 safety MCU has its own separate project in firmware/safety_mcu/.
 #
 # ── Build modes ──────────────────────────────────────────────────────────────
@@ -27,7 +28,7 @@
 #
 # ── Module inventory (NP-SW-001 Rev 1) ───────────────────────────────────────
 #
-# SW-02 (Class B) — i.MX RT1062 main processor firmware modules:
+# SW-02 (Class B) — main processor firmware modules:
 #   firmware/vendor/freertos/ — vendored FreeRTOS-Kernel V11.3.0 SOUP (SW-02 RTOS)
 #   firmware/vendor/littlefs/ — vendored littlefs v2.11.3 SOUP (SW-02 storage,
 #                                 NP-SW-001 §9.4, OI-LFS-01).  Pinned, built, and
@@ -39,6 +40,8 @@
 #                                 struct lfs_config contract, not against the
 #                                 eMMC behind it (OI-LFS-07).
 #   firmware/bootloader/      — dual-bank OTA bootloader, Ed25519, DFU
+#                                 (NP-SW-CI-001 §4.18: links, and refuses to
+#                                 boot until its drivers are written)
 #   firmware/hub_control/     — FreeRTOS hub control (module registry, session
 #                                 runner, session log, safety SPI heartbeat)
 #   firmware/pbm/      — 1064nm smart zone module detection + drive
@@ -51,7 +54,6 @@
 #                                 src/np_zone_announce.c and docs/superseded/np_fw_za_001.md.
 #   firmware/sloreta_hdtdcs/  — sLORETA-guided HD-tDCS (T2)
 #   firmware/cervical_vns/    — Cervical VNS main-processor side (T2)
-#   firmware/anon/            — Research anonymisation Scratch encryption
 #   firmware/edf/             — EDF+ privacy header writer/validator
 #   firmware/factory_reset/   — Device factory reset (eMMC SANITIZE + TRNG)
 #   firmware/uhdr_key/        — Two-layer UHDR key scheme (UKMD + WKMD)
@@ -67,27 +69,35 @@
 #
 # SW-02 (Class B) — the platform layer and the image that links it
 # (NP-SW-CI-001 §4.8, phase 8, closes OI-SWCI-21):
-#   firmware/vendor/mcux_sdk/ — vendored MCUX SDK 2.16.0 MIMXRT1062 device
-#                                 layer SOUP (NP-SW-001 §9.4, OI-SWCI-20):
-#                                 device header, SystemInit, GCC startup.
-#   firmware/platform/        — the SW-02 platform layer.  93 symbols, every
-#                                 one a TRAP rather than a driver: it halts,
+#   firmware/vendor/stm32n6/  — vendored ST STM32N657 device layer SOUP
+#                                 (NP-SW-001 §9.4): device header, SystemInit,
+#                                 GCC startup; vendor/cmsis6_core/ beside it.
+#   firmware/platform/        — the SW-02 platform layer.  A TRAP for every
+#                                 seam the device does not drive yet: it halts,
 #                                 which stops the SPI heartbeat, which makes
-#                                 the safety MCU cut all stimulation.  Its
-#                                 purpose is to make the driver gap countable,
-#                                 not to stand in for drivers.
+#                                 the safety MCU cut all stimulation.  The
+#                                 count is NP_SW02_PLATFORM_SYMBOL_COUNT in
+#                                 np_sw02_platform_hal.h, asserted by
+#                                 cmake/np_platform_census.cmake; the driven
+#                                 seams (np_platform_emmc.c, today over a driver
+#                                 that fails every call, and np_platform_trng.c)
+#                                 are outside it.  Its purpose is to make the
+#                                 driver gap countable, not to stand in for
+#                                 drivers.
 #   firmware/application/     — np_application.elf, the SW-02 image the
-#                                 bootloader stages into OCRAM.  IT LINKS; IT
+#                                 boot loader will copy into RAM.  IT LINKS; IT
 #                                 DOES NOT RUN, and says so in a string inside
 #                                 the binary.
 #
 # ── Host-test modules ─────────────────────────────────────────────────────────
 # Modules with NP_BUILD_TESTS host targets:
 #   firmware/crypto/          → np_crypto_tests (SHA-256/512, CRC-32, Ed25519)
-#   firmware/anon/            → np_anon_tests
 #   firmware/edf/             → np_edf_tests
 #   firmware/factory_reset/   → np_factory_reset_tests
 #   firmware/uhdr_key/        → np_uhdr_key_tests  (NP-FW-EMMC-002 §C)
+#                             → np_uhdr_profile_tests (NP-FW-EMMC-002 §C.8)
+#                             → np_uhdr_seal_tests (NP-FW-EMMC-002 §C.8.7)
+#                             → np_uhdr_export_tests (NP-FW-EMMC-002 §C.8.8)
 #   firmware/shdr/            → np_accel_shdr_tests (NP-FW-EMMC-002 §G/§H)
 #   firmware/ota/             → np_ota_tests  (OTA state CRC + rollback logic)
 #   firmware/safety_mcu/      → np_safety_spi_proto_tests (OI-SW01-M07-01)
@@ -103,7 +113,11 @@
 #                             → np_cvns_fault_summary_tests (NP-SW-FAULTMSG-001 §9.6)
 #                             → np_gatt_server_tests      (OI-WA-03 GATT server + warranty token)
 #                             → np_consumables_tests      (OI-ACC-08 CONSUMABLE_STATUS producer)
-#                             → np_map3_record_tests      (OI-NVRAM-08 Map 3 journal version rule)
+#                             → np_module_usage_tests     (REQ-FWHUB-93 per-module running totals)
+#                             → np_shdr_content_tests     (REQ-FWHUB-98 general-SHDR content gate)
+#                             → np_shdr_record_tests      (REQ-FWHUB-125..127 the SHDR fleet record)
+#                             → np_pairing_table_tests    (REQ-FWHUB-94..96 the OI-SIMFW-71 pairing table)
+#                             → np_pairing_reset_tests    (REQ-FWHUB-103 the physical pairing reset)
 #                             → np_module_map_tests       (hex zone-module addressing/NVRAM map)
 #                             → np_socket_layouts_tests   (REQ-FWHUB-64: socket table by hardware version)
 #                             → np_hexmap_inventory_tests (OI-HEXMAP-02 tile UID + inventory)
@@ -112,6 +126,7 @@
 #                             → np_mod_eeg_tests          (OI-SIMFW-16 EEG lost stop reported and retried)
 #                             → np_mod_vns_tests          (OI-SIMFW-17 VNS contact confirmation, non-finite impedance)
 #                             → np_mod_audio_tests        (OI-SIMFW-19 audio volume range, EEG-adaptive mode gate)
+#                             → np_audio_synth_tests      (REQ-AUDIO-29 isochronic synthesis)
 #                             → np_mod_intranasal_tests   (OI-SIMFW-21 intranasal partial failure fails closed)
 #                             → np_mod_vns_tests         (OI-SIMFW-17 VNS contact confirmation, non-finite impedance)
 #                             → np_mod_visual_tests       (OI-FWHUB-26 goggle Hall edge interrupt)
@@ -198,14 +213,23 @@ if(NOT NP_BUILD_TESTS AND NOT CMAKE_CROSSCOMPILING)
         "or build only host unit tests with -DNP_BUILD_TESTS=ON.")
 endif()
 
-# ── Platform include paths (MCUX SDK + FreeRTOS) ──────────────────────────────
+# An unset variable expands to nothing, so a toolchain file that does not define
+# the main processor's flags would build every module for the compiler's default.
+if(CMAKE_CROSSCOMPILING AND NOT NP_MAIN_CPU_FLAGS)
+    message(FATAL_ERROR
+        "NP_MAIN_CPU_FLAGS is not set: configure with "
+        "-DCMAKE_TOOLCHAIN_FILE=${CMAKE_CURRENT_SOURCE_DIR}/cmake/arm-none-eabi.cmake")
+endif()
+
+# ── Platform include paths (ST device layer + FreeRTOS) ──────────────────────────────
 # Both SDKs are vendored in-tree under the NP-SW-CI-001 §9 decision:
 #   vendor/freertos/   FreeRTOS-Kernel V11.3.0   (SOUP: NP-SW-001 §9.4)
-#   vendor/mcux_sdk/   MCUX SDK 2.16.0, MIMXRT1062 device layer
-#                                                (SOUP: NP-SW-001 §9.4, OI-SWCI-20)
-#   vendor/cmsis_core/ CMSIS-Core(M) 5.6.0 — core_cm7.h for SW-02
+#   vendor/stm32n6/    ST cmsis-device-n6 1.4.0  (SOUP: NP-SW-001 §9.4)
+#   vendor/cmsis6_core/ CMSIS-Core(M) 6.1 — core_cm55.h.  Never add
+#                      vendor/cmsis_core/ here: it is CMSIS 5, for SW-01, and
+#                      its headers have the same names.
 #
-# Until 2026-09-01 the MCUX entry was an empty stub with a "← append MCUX SDK
+# Until 2026-09-01 the device layer's entry was an empty stub with a "← append MCUX SDK
 # path" marker, and the reason it survived so long is worth keeping: the
 # cross-build had ZERO missing-header errors without it, because SW-02 was
 # stubbed rather than calling into a platform layer at all. A missing include
@@ -219,10 +243,10 @@ endif()
 if(CMAKE_CROSSCOMPILING)
     set(NP_PLATFORM_INCLUDE_DIRS
         ${CMAKE_CURRENT_SOURCE_DIR}/vendor/freertos/kernel/include
-        ${CMAKE_CURRENT_SOURCE_DIR}/vendor/freertos/portable/GCC/ARM_CM7/r0p1
+        ${CMAKE_CURRENT_SOURCE_DIR}/vendor/freertos/portable/GCC/ARM_CM55_NTZ/non_secure
         ${CMAKE_CURRENT_SOURCE_DIR}/hub_control/include   # FreeRTOSConfig.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/vendor/mcux_sdk/devices/MIMXRT1062
-        ${CMAKE_CURRENT_SOURCE_DIR}/vendor/cmsis_core/Include
+        ${CMAKE_CURRENT_SOURCE_DIR}/vendor/stm32n6/Include
+        ${CMAKE_CURRENT_SOURCE_DIR}/vendor/cmsis6_core/Include
         ${CMAKE_CURRENT_SOURCE_DIR}/platform/include      # np_sw02_platform_hal.h
     )
 endif()
@@ -232,7 +256,6 @@ if(NP_BUILD_TESTS)
     enable_testing()
 
     add_subdirectory(crypto)
-    add_subdirectory(anon)
     add_subdirectory(edf)
     add_subdirectory(factory_reset)
     add_subdirectory(uhdr_key)     # NP-FW-EMMC-002 §C: two-layer UHDR key
@@ -268,10 +291,6 @@ if(NP_BUILD_TESTS)
         COMMAND np_crypto_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
-    add_test(NAME np_anon_tests
-        COMMAND np_anon_tests
-        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
-
     add_test(NAME np_edf_tests
         COMMAND np_edf_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
@@ -282,6 +301,18 @@ if(NP_BUILD_TESTS)
 
     add_test(NAME np_uhdr_key_tests
         COMMAND np_uhdr_key_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    add_test(NAME np_uhdr_profile_tests
+        COMMAND np_uhdr_profile_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    add_test(NAME np_uhdr_seal_tests
+        COMMAND np_uhdr_seal_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    add_test(NAME np_uhdr_export_tests
+        COMMAND np_uhdr_export_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     add_test(NAME np_accel_shdr_tests
@@ -345,6 +376,12 @@ if(NP_BUILD_TESTS)
         COMMAND np_gpio_mgr_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    # Twelfth Class C target — SW01-M12 protocol-key list (NP-FW-HUB-001 §7.3,
+    # OI-FWHUB-49).  Class C count 11 → 12.
+    add_test(NAME np_proto_keys_tests
+        COMMAND np_proto_keys_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     add_test(NAME np_cvns_reenable_tests
         COMMAND np_cvns_reenable_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
@@ -369,6 +406,11 @@ if(NP_BUILD_TESTS)
 
     add_test(NAME np_pause_limit_tests
         COMMAND np_pause_limit_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # REQ-FWHUB-85, REQ-FWHUB-86 (OI-PRIV-37): the status indicators and stealth mode.
+    add_test(NAME np_status_led_tests
+        COMMAND np_status_led_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     # SWR-HV-02: the hardware fitting frame written at each session start.
@@ -431,6 +473,11 @@ if(NP_BUILD_TESTS)
         COMMAND np_cardiac_sens_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    # REQ-FWHUB-100: the working-environment record (NP-FW-NVRAM-001 §8.5.1).
+    add_test(NAME np_work_env_tests
+        COMMAND np_work_env_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     add_test(NAME np_session_hold_tests
         COMMAND np_session_hold_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
@@ -466,6 +513,11 @@ if(NP_BUILD_TESTS)
     # OI-SIMFW-19 / REQ-AUDIO-19, REQ-AUDIO-18: the audio driver's level ceiling and adaptive-mode gate.
     add_test(NAME np_mod_audio_tests
         COMMAND np_mod_audio_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # REQ-AUDIO-29: the isochronic synthesis, a carrier gated at a pulse rate.
+    add_test(NAME np_audio_synth_tests
+        COMMAND np_audio_synth_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     add_test(NAME np_mod_visual_tests
@@ -572,10 +624,40 @@ if(NP_BUILD_TESTS)
         COMMAND np_consumables_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
-    # OI-NVRAM-08 (#444): a Map 3 journal written under version n loses no
-    # record when read under n+1, falsified against four rule-breaking readers.
-    add_test(NAME np_map3_record_tests
-        COMMAND np_map3_record_tests
+    # REQ-FWHUB-93: the per-module running totals.
+    add_test(NAME np_module_usage_tests
+        COMMAND np_module_usage_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # REQ-FWHUB-98: the general-SHDR content gate.
+    add_test(NAME np_shdr_content_tests
+        COMMAND np_shdr_content_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # REQ-FWHUB-125..127: the SHDR fleet record's writer and its golden records (NP-FW-HUB-001 §6.12, OI-FLEET-02).
+    add_test(NAME np_shdr_record_tests
+        COMMAND np_shdr_record_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # REQ-FWHUB-94, -95, -96 (NP-FW-HUB-001 §2.6, OI-SIMFW-71): the pairing table.
+    add_test(NAME np_pairing_table_tests
+        COMMAND np_pairing_table_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    # REQ-FWHUB-103 (NP-FW-HUB-001 §2.6): the physical pairing reset.
+    add_test(NAME np_pairing_reset_tests
+        COMMAND np_pairing_reset_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    # REQ-FWHUB-102, REQ-FWHUB-101 (c): the factory-reset command (NP-FW-HUB-001 §4.7, OI-PRIV-27).
+    add_test(NAME np_reset_cmd_tests
+        COMMAND np_reset_cmd_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    # REQ-FWHUB-110, REQ-FWHUB-111 (c): the new-token command (NP-FW-HUB-001 §4.8, OI-PRIV-108).
+    add_test(NAME np_token_cmd_tests
+        COMMAND np_token_cmd_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    # REQ-FWHUB-139: the profile-unlock command (NP-FW-HUB-001 §4.9, OI-PRIV-34 of NP-PRIV-ANALYSIS-004).
+    add_test(NAME np_profile_cmd_tests
+        COMMAND np_profile_cmd_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     add_test(NAME np_zone_notify_tests
@@ -612,13 +694,6 @@ if(NP_BUILD_TESTS)
         COMMAND np_bootloader_app_image_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
-    # NP-SW-CI-001 phase 9, OI-SWCI-39.  The FlexRAM bank-config and TCM window
-    # encodings — the half of np_flexram.c that can be wrong without silicon.
-    # Moves the Class B count 24 → 25 and the repo total 31 → 32.
-    add_test(NAME np_bootloader_flexram_tests
-        COMMAND np_bootloader_flexram_tests
-        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
-
     # OI-UINT16-01.  The DFU download length bound and the dTD token (np_dfu_block.h).
     # Moves the Class B count 63 -> 64 and the repo total 74 -> 75.
     add_test(NAME np_bootloader_dfu_block_tests
@@ -629,6 +704,80 @@ if(NP_BUILD_TESTS)
     # both install verify paths.  Moves the Class B count 64 -> 65 and the repo total 75 -> 76.
     add_test(NAME np_bootloader_rollback_tests
         COMMAND np_bootloader_rollback_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # OI-PRIV-27 (NP-PRIV-ANALYSIS-004 H7).  The eMMC SANITIZE sequence (np_emmc_sanitize.h).
+    # Moves the Class B count 65 -> 66 and the repo total 76 -> 77.
+    add_test(NAME np_bootloader_sanitize_tests
+        COMMAND np_bootloader_sanitize_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # OI-PRIV-27 (g) (NP-PRIV-ANALYSIS-004), REQ-SW02-17.  The eMMC erase range check
+    # (np_emmc_erase_range.h).  Moves the Class B count 71 -> 72 and the repo total 82 -> 83.
+    add_test(NAME np_bootloader_erase_range_tests
+        COMMAND np_bootloader_erase_range_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # OI-RESET-01, REQ-SW02-18.  The eMMC command protocol: identification, CMD6 with
+    # its status check, and erase (np_emmc_proto.h).  Moves the Class B count 77 -> 78
+    # and the repo total 88 -> 89.
+    add_test(NAME np_bootloader_emmc_proto_tests
+        COMMAND np_bootloader_emmc_proto_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # OI-FWHUB-55, REQ-SW02-29, -19.  The STM32N657 eMMC driver on a model of its
+    # registers and card.  Replaces np_bootloader_usdhc_clock_tests: counts unchanged.
+    add_test(NAME np_emmc_sdmmc_tests
+        COMMAND np_emmc_sdmmc_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # OI-RESET-04, REQ-SW02-20.  The STM32N657's random number driver, on a model
+    # of the peripheral (np_rng_n657.h).
+    # Moves the Class B count 80 -> 81 and the repo total 91 -> 92.
+    add_test(NAME np_bootloader_trng_tests
+        COMMAND np_bootloader_trng_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # OI-NVRAM-32, REQ-SW02-24 (written in review of #1500).  Power cuts at
+    # every step of the bank commit.  Moves the Class B count 87 -> 88 and the
+    # repo total 98 -> 99.
+    add_test(NAME np_bootloader_bank_commit_cut_tests
+        COMMAND np_bootloader_bank_commit_cut_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-15 (d).  The application-side
+    # OTA code linked with no rollback-floor store: it links only while that
+    # code reads and raises no floor.  Moves the Class B count 84 -> 85 and the
+    # repo total 95 -> 96.
+    add_test(NAME np_bootloader_ota_app_tests
+        COMMAND np_bootloader_ota_app_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # OI-NVRAM-32, REQ-SW02-24 (d).  REQ-SW02-28.  The boot selector's set_bank(),
+    # which the bootloader calls before the jump.  Moves the Class B count
+    # 86 -> 87 and the repo total 97 -> 98.
+    add_test(NAME np_bootloader_boot_selector_tests
+        COMMAND np_bootloader_boot_selector_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-16.  The rollback floor on the
+    # eMMC's RPMB: frame protocol and store against a fake RPMB device.
+    # Moves the Class B count 68 -> 69 and the repo total 79 -> 80.
+    add_test(NAME np_bootloader_rpmb_tests
+        COMMAND np_bootloader_rpmb_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-07; OI-SW02-01, REQ-SW02-23.  The RPMB key
+    # derivation's C entry and the C SHA-256 pinned to the shared core's, against the host
+    # build of common/npps-boot.  Moves the Class B count 83 -> 84 and the repo total 94 -> 95.
+    add_test(NAME np_bootloader_rpmb_kdf_tests
+        COMMAND np_bootloader_rpmb_kdf_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-09, REQ-RPMBK-10.  The STM32N657's RPMB
+    # key source (np_rpmb_key_n6.h).  Moves the Class B count 89 -> 90 and the repo total 101 -> 102.
+    add_test(NAME np_bootloader_rpmb_key_tests
+        COMMAND np_bootloader_rpmb_key_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     # NP-SW-CI-001 phase 8, OI-SWCI-21.  The application linker script restates
@@ -658,6 +807,11 @@ if(NP_BUILD_TESTS)
         COMMAND np_app_cache_agreement_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
+    # REQ-SW02-26.  The 600 MHz clock setup, on a model of the clock controller.
+    add_test(NAME np_clock_n657_tests
+        COMMAND np_clock_n657_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
     add_test(NAME np_freertos_smoke_tests
         COMMAND np_freertos_smoke_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
@@ -672,6 +826,7 @@ endif()
 
 add_subdirectory(crypto)
 add_subdirectory(vendor/freertos)   # np_freertos kernel library (SW-02 RTOS)
+add_subdirectory(vendor/stm32n6)    # STM32N657 device layer SOUP + CM55 port: compile check
 add_subdirectory(vendor/littlefs)   # np_littlefs storage library (SW-02 SOUP).
                                     # Built, and deliberately reaching no image:
                                     # the OI-LOG-05..07 seams that would call it
@@ -688,7 +843,6 @@ add_subdirectory(hrv_biofeedback)
 add_subdirectory(pbm)
 add_subdirectory(cervical_vns)
 add_subdirectory(sloreta_hdtdcs)
-add_subdirectory(anon)
 add_subdirectory(edf)
 add_subdirectory(factory_reset)
 add_subdirectory(uhdr_key)

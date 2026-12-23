@@ -1,10 +1,15 @@
 # Principal decision for review: OI-PWRSRC-15, the charger policy is keyed to configuration and the power study keys it to protocol set
 
-**Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+
 **GitHub issue:** [#442](https://github.com/stevehickman/NeuroPulse/issues/442)
-**From:** NeurOne Systems Engineering (`OI-PWRSRC-15` and decision D-12 in `docs/np_pwrsrc_001.md` §14; related D-6 and D-9)
-**To:** The principal (the item's owner column reads "Principal"; D-6 is "principal / safety")
+
+**From:** [NeurOne](../GLOSSARY.md#neurone) Systems Engineering (`OI-PWRSRC-15` and decision D-12 in `docs/np_pwrsrc_001.md` §14; related D-6 and D-9)
+
+**To:** [The principal](../GLOSSARY.md#the-principal) (the item's owner column reads "Principal"; D-6 is "principal / safety")
+
 **Response needed:** a ruling on each question in section 3, a short rationale, conditions that would reopen it, name, role and date.
+
 **Why now:** nothing is blocked. `CLAUDE.md` §2.2 is **locked and has not been changed**; this item asks whether it should change.
 
 ## 1. The question
@@ -17,7 +22,7 @@ key, or become a **configuration floor plus a protocol-set choice**?
 
 From `NP-PWRSRC-001` §14 (a study; its figures are model outputs):
 
-- A Core buyer runs no PBM, so nothing above 15 W matters for them. A Home Standard buyer's library spans **13 W to 1,775 W, a 137x range inside one configuration** (the document says 123x elsewhere in the same text; the sender has not reconciled them).
+- A Core buyer runs no [PBM](../GLOSSARY.md#pbm), so nothing above 15 W matters for them. A [Home Standard](../GLOSSARY.md#home-standard) buyer's library spans **13 W to 1,775 W, a 137x range inside one configuration** (the document says 123x elsewhere in the same text; the sender has not reconciled them).
 - What §2.2 would become: a **floor** keyed to configuration (the device must always run its fitted hardware, which is what §2.2 already is) plus a **choice** keyed to the protocol set.
 - Auto-include by serial number survives for configuration upgrades. It has no trigger for a protocol choice, because deciding to run a protocol is not a serial event.
 - The upfront upgrade as an intent signal inverts: it works today because the buyer does not know what it unlocks. The study finds a 65 W source unlocks **zero** protocols, so selling it as a protocol unlock would be false. Its value as a T2-intent signal is unaffected.
@@ -33,9 +38,9 @@ From `NP-PWRSRC-001` §14 (a study; its figures are model outputs):
 - **B. Yes. Adopt the two keys.** Cost: a locked section changes, so `CLAUDE.md` Rev bump, the commercial model, the upgrade logic and the app copy follow, and no price may be set before `OI-HEXTILE-06`.
 - **C. Not yet.** Wait for `OI-PWRSRC-16`, since its answer changes which constraints are legal rather than architectural.
 
-**Q2 (principal / safety, D-6). Is the arbitration in hardware decision taken?** D-6 proposes that the safety MCU gains three small Class C elements: a latched `PWR_ADEQUATE`, a time-at-limit counter and the entitlement check. The sender found no logged ruling on it in `docs/status/completed-decisions.md`. If it was decided, where? If not, it is the safety-MCU change that `OI-PWRSRC-11` (hub hold-up) also depends on.
+**Q2 (principal / safety, D-6). Is the arbitration in hardware decision taken?** D-6 proposes that the [safety MCU](../GLOSSARY.md#safety-mcu) gains three small Class C elements: a latched `PWR_ADEQUATE`, a time-at-limit counter and the entitlement check. The sender found no logged ruling on it in `docs/status/completed-decisions.md`. If it was decided, where? If not, it is the safety-MCU change that `OI-PWRSRC-11` (hub hold-up) also depends on.
 
-**Q3 (principal, D-9). Is the device-bound signed entitlement decided as the mechanism for the failure class that power cannot gate?** `NP-PWRSRC-001` §6.7 argues it wins on five of seven axes. The sender found no logged ruling. It overlaps the signed tier identity of `REQ-UPG-02`, which is **not in force** (`OI-UPG-08`).
+**Q3 (principal, D-9). Is the device-bound signed entitlement decided as the mechanism for the failure class that power cannot gate?** `NP-PWRSRC-001` §6.7 argues it wins on five of seven axes. The sender found no logged ruling. It overlaps the signed [tier identity](../GLOSSARY.md#tier-identity) of `REQ-UPG-02`, which is **not in force** (`OI-UPG-08`).
 
 The sender assumes none of these answers.
 

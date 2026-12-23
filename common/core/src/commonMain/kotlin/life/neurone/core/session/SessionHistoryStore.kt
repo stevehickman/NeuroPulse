@@ -1,9 +1,12 @@
 package life.neurone.core.session
 
+import life.neurone.core.common.HeldChange
+import life.neurone.core.common.HeldChanges
 import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.PresenceLock
 import life.neurone.core.common.PresenceState
 import life.neurone.core.common.SecretKeyUnavailableException
+import life.neurone.core.profile.ProfileScopedKeyValueStore
 import life.neurone.core.protocol.PersistedKeys
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,11 +20,19 @@ import kotlinx.datetime.todayIn
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.floatOrNull
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import kotlin.math.floor
 import kotlin.math.round
 
-// Local, display-only record of completed sessions. Port of iOS
+// Local, display-only record of completed sessions. Port of the retired SwiftUI app's
 // SessionHistoryStore.swift.
 //
 // PRIVACY (UHDR boundary): this store NEVER persists raw EEG/HRV waveform
@@ -129,10 +140,30 @@ class SessionHistoryStore(
     private val lock: PresenceLock? = null,
     /** Today's date on the device, by which a session's age is counted for [retention]. Injected so the rule is testable. */
     private val today: () -> LocalDate = { Clock.System.todayIn(TimeZone.currentSystemDefault()) },
+    /**
+     * The held-change record of a gated host (`REQ-PRES-12` (a)), or null. A session that finishes while locked is written there as
+     * well as kept in memory, so it is not lost if the process ends before the next unlock. Null, a full record or a session too large
+     * for a slot keeps it in memory only, as before.
+     */
+    private val heldChanges: HeldChanges? = null,
+    /**
+     * Whether a profile is open (`REQ-SW03-47` (b)): with none open, a finished session is recorded to no one, since nobody's history is
+     * open to take it. Asked only while the history can be read: while locked, whose profile is open is not known and the session waits
+     * for the unlock as before. True by default, for an install without profiles in view.
+     */
+    private val hasPerson: () -> Boolean = { true },
 ) {
     companion object {
+        /** This store's name in the held-change record. */
+        const val HELD_STORE = "sessionHistory"
+
         // Companion-scoped so it exists before the instance init block runs
         // (a body-declared val would still be null during init { load() }).
+        /** The history and what goes with it, kept per person (`REQ-SW03-47` (a)). */
+        private val HISTORY_KEYS = listOf(
+            PersistedKeys.SESSION_HISTORY_KEY, PersistedKeys.SESSION_HISTORY_RETENTION_KEY, PersistedKeys.SESSION_HISTORY_QUARANTINE_KEY,
+        )
+
         private val newestFirst = Comparator<SessionRecord> { a, b ->
             if (a.sessionDay != b.sessionDay) {
                 b.sessionDay.compareTo(a.sessionDay)
@@ -182,6 +213,9 @@ class SessionHistoryStore(
     /** Sessions that finished while the history could not be read, oldest first. They join it at the next unlock, in this order. */
     private val waiting = mutableListOf<CompletedSessionSummary>()
 
+    /** A clear asked for while locked, when whose history it is was not known (`REQ-SW03-47` (a)): made when the person's history is read. */
+    private var clearWhenRead = false
+
     init {
         if (lock == null || lock.isUnlocked) load()
         lock?.onStateChanged { state -> if (state == PresenceState.LOCKED) forget() else reload() }
@@ -192,8 +226,11 @@ class SessionHistoryStore(
      * in memory and is added to the sealed history at the next unlock, so it neither replaces that history nor is lost.
      */
     fun record(session: CompletedSessionSummary) {
+        // REQ-SW03-47 (b): no profile is open, so the session is no one's to record.
+        if (loaded && !hasPerson()) return
         if (!loaded) {
-            waiting += session
+            // Written to the held-change record when it can be, and then not kept in memory too: the unlock reads it back from there.
+            if (heldChanges?.hold(HELD_STORE, "record", encode(session)) != true) waiting += session
             return
         }
         append(session)
@@ -226,13 +263,38 @@ class SessionHistoryStore(
 
     /**
      * Destroy the history. It works locked: a removal discloses nothing and needs no presence (`REQ-PRES-01` (b)), and a session
-     * that was waiting to join the history is dropped with it.
+     * that was waiting to join the history is dropped with it. On an install that holds several people the history is the open
+     * person's (`REQ-SW03-47` (a)), and whose profile is open is not known while locked: the clear is then held, and made on the
+     * history of the person who opens at the unlock before anything that finished after it is added.
      */
     fun clearHistory() {
         records = emptyList()
         nextInsertionIndex = 0
         waiting.clear()
+        // A session already written to the held-change record goes with the history too: the unlock must not bring it back.
+        heldChanges?.void(HELD_STORE)
+        try {
+            removeHistory()
+        } catch (e: SecretKeyUnavailableException) {
+            if (lock == null) throw e
+            clearWhenRead = true
+            heldChanges?.hold(HELD_STORE, "clear", JsonObject(emptyMap()))
+        }
+    }
+
+    private fun removeHistory() {
         store.remove(PersistedKeys.SESSION_HISTORY_KEY)
+        // A history kept because it could not be read is part of the history, and goes with it.
+        store.remove(PersistedKeys.SESSION_HISTORY_QUARANTINE_KEY)
+    }
+
+    /** Make a clear held while locked on the history just read, before anything that finished after it joins the history. */
+    private fun clearIfHeld(changes: List<HeldChange>) {
+        if (!clearWhenRead && changes.none { it.op == "clear" }) return
+        clearWhenRead = false
+        records = emptyList()
+        nextInsertionIndex = 0
+        removeHistory()
     }
 
     // ── Presence ─────────────────────────────────────────────────────────
@@ -246,6 +308,75 @@ class SessionHistoryStore(
         reload()
     }
 
+    /**
+     * Another profile was opened, or none (`REQ-SW03-47` (a)): the newly open person's history is read in place of the last person's,
+     * so no one sees another's sessions. Does nothing while locked.
+     */
+    fun personChanged() {
+        if (lock != null && !lock.isUnlocked) return
+        forget()
+        load()
+        if (loaded && hasPerson()) clearIfHeld(emptyList())
+    }
+
+    // ── The history from before profiles (REQ-SW03-47 (f)) ──────────────
+
+    private val view: ProfileScopedKeyValueStore? get() = store as? ProfileScopedKeyValueStore
+
+    /**
+     * Whether a history from before profiles is kept apart from every profile (`REQ-SW03-47` (f)): an install that held more than one
+     * profile, or none, when profiles came in keeps it until the person who unlocks the install gives it to a profile or deletes it. False
+     * while locked.
+     */
+    fun hasKeptApart(): Boolean {
+        val v = view ?: return false
+        if (lock != null && !lock.isUnlocked) return false
+        return HISTORY_KEYS.any { v.keptApart(it) != null }
+    }
+
+    /** How many sessions the history kept apart holds; null when it cannot be read (it is then kept whole, unread, see [adoptKeptApart]). */
+    fun keptApartCount(): Int? {
+        val text = view?.takeIf { lock == null || lock.isUnlocked }?.keptApart(PersistedKeys.SESSION_HISTORY_KEY) ?: return 0
+        return runCatching { json.decodeFromString(ListSerializer(SessionRecord.serializer()), text).size }.getOrNull()
+    }
+
+    /**
+     * Give the history kept apart to the open profile (`REQ-SW03-47` (f)): its sessions join that person's history, after theirs on each
+     * day, and then nothing is kept apart. A kept history that cannot be read joins the person's quarantine as found (`REQ-SW03-35`), as
+     * do the texts it had quarantined; the retention it had is not taken, the person's own stands. False, changing nothing, with no profile
+     * open or while the history cannot be read.
+     */
+    fun adoptKeptApart(): Boolean {
+        val v = view ?: return false
+        if (!loaded || !hasPerson() || (lock != null && !lock.isUnlocked)) return false
+        v.keptApart(PersistedKeys.SESSION_HISTORY_KEY)?.let { text ->
+            val kept = runCatching { json.decodeFromString(ListSerializer(SessionRecord.serializer()), text).map(::asShown) }.getOrNull()
+            if (kept == null) {
+                if (!quarantine(text)) return false
+            } else {
+                // Oldest first, so each keeps its order within its day after this person's own sessions of that day.
+                val adopted = kept.filter { r -> records.none { it.id == r.id } }.sortedWith(newestFirst).reversed()
+                    .map { r -> r.copy(insertionIndex = nextInsertionIndex).also { nextInsertionIndex += 1 } }
+                records = withinRetention((records + adopted).sortedWith(newestFirst), _retention.value)
+                if (!persist()) return false
+            }
+        }
+        v.keptApart(PersistedKeys.SESSION_HISTORY_QUARANTINE_KEY)?.let { text ->
+            val texts = runCatching { json.decodeFromString(ListSerializer(String.serializer()), text) }.getOrElse { listOf(text) }
+            if (!texts.all { quarantine(it) }) return false
+        }
+        HISTORY_KEYS.forEach { v.forgetKeptApart(it) }
+        return true
+    }
+
+    /** Delete the history kept apart (`REQ-SW03-47` (f)), every profile's own history untouched. False while it cannot be read. */
+    fun deleteKeptApart(): Boolean {
+        val v = view ?: return false
+        if (lock != null && !lock.isUnlocked) return false
+        HISTORY_KEYS.forEach { v.forgetKeptApart(it) }
+        return true
+    }
+
     /** The lock closed: nothing of the person's history stays decrypted in this store. */
     private fun forget() {
         records = emptyList()
@@ -257,15 +388,54 @@ class SessionHistoryStore(
     /** The lock opened: read the sealed history, then add what finished while it was closed and write the two together. */
     private fun reload() {
         load()
-        if (!loaded || waiting.isEmpty()) return
-        val joining = waiting.toList()
-        joining.forEach(::append)
-        if (persist()) waiting.clear() else forget()
+        if (!loaded) return
+        // From the held-change record first, by the id each was written under: a replay after a process that ended before the record
+        // was emptied finds the session already there and adds nothing (`REQ-PRES-12` (a)). Then what was kept in memory only.
+        if (!hasPerson()) {
+            // REQ-SW03-47 (b): the unlock opened no profile, so what finished while locked is recorded to no one. A clear held while
+            // locked waits, in memory, for the person who opens a profile in this run.
+            if (heldChanges?.takeFor(HELD_STORE).orEmpty().any { it.op == "clear" }) clearWhenRead = true
+            waiting.clear()
+            heldChanges?.done(HELD_STORE)
+            return
+        }
+        val changes = heldChanges?.takeFor(HELD_STORE).orEmpty()
+        // A clear made while locked comes first: what it voided is not read back, and what finished after it is added below.
+        clearIfHeld(changes)
+        val recorded = changes.mapNotNull { c -> decode(c)?.let { c.id to it } }
+            .filter { (id, _) -> records.none { it.id == id } }
+        if (recorded.isEmpty() && waiting.isEmpty()) { heldChanges?.done(HELD_STORE); return }
+        recorded.forEach { (id, session) -> append(session, id) }
+        waiting.toList().forEach { append(it) }
+        // The record's slots are emptied only once the history that holds their sessions is written.
+        if (persist()) { waiting.clear(); heldChanges?.done(HELD_STORE) } else forget()
     }
 
-    private fun append(session: CompletedSessionSummary) {
+    /** A finished session as the held-change record keeps it: what the history stores of it, and nothing it does not. */
+    private fun encode(session: CompletedSessionSummary): JsonObject = buildJsonObject {
+        put("protocolName", session.protocolName)
+        put("completedAt", session.completedAt.toString())
+        put("durationSeconds", session.durationSeconds)
+        session.averageCoherenceScore?.let { put("averageCoherenceScore", it) }
+        session.rmssdMilliseconds?.let { put("rmssdMilliseconds", it) }
+        put("impedancePassCount", session.impedancePassCount)
+    }
+
+    private fun decode(change: HeldChange): CompletedSessionSummary? = if (change.op != "record") null else runCatching {
+        val a = change.args
+        CompletedSessionSummary(
+            protocolName = a["protocolName"]!!.jsonPrimitive.content,
+            completedAt = LocalDate.parse(a["completedAt"]!!.jsonPrimitive.content),
+            durationSeconds = a["durationSeconds"]!!.jsonPrimitive.int,
+            averageCoherenceScore = a["averageCoherenceScore"]?.jsonPrimitive?.floatOrNull,
+            rmssdMilliseconds = a["rmssdMilliseconds"]?.jsonPrimitive?.intOrNull,
+            impedancePassCount = a["impedancePassCount"]!!.jsonPrimitive.int,
+        )
+    }.getOrNull()
+
+    private fun append(session: CompletedSessionSummary, id: String = life.neurone.core.common.UUID.randomUUID().toString()) {
         val new = SessionRecord(
-            id = life.neurone.core.common.UUID.randomUUID().toString(),
+            id = id,
             protocolName = session.protocolName,
             sessionDay = session.completedAt.toString(), // ISO yyyy-MM-dd
             insertionIndex = nextInsertionIndex,
@@ -291,11 +461,14 @@ class SessionHistoryStore(
     private fun load() {
         if (lock != null && !lock.isUnlocked) return
         val blob = store.getString(PersistedKeys.SESSION_HISTORY_KEY)
-        // Corrupt blob is non-fatal — start clean rather than crash on launch.
-        records = if (blob == null) emptyList() else runCatching {
+        // A history that cannot be read starts the list clean rather than crash on launch, but its text is kept first: the next
+        // write replaces the record, and without the copy that write would destroy the person's sealed history (`REQ-SW03-35`).
+        val decoded = if (blob == null) emptyList() else runCatching {
             json.decodeFromString(ListSerializer(SessionRecord.serializer()), blob)
                 .map(::asShown).sortedWith(newestFirst)
-        }.getOrDefault(emptyList())
+        }.getOrNull()
+        if (decoded == null && blob != null && !quarantine(blob)) return
+        records = decoded ?: emptyList()
         nextInsertionIndex = (records.maxOfOrNull { it.insertionIndex } ?: -1) + 1
         _retention.value = HistoryRetention.parse(store.getString(PersistedKeys.SESSION_HISTORY_RETENTION_KEY))
         loaded = true
@@ -304,6 +477,28 @@ class SessionHistoryStore(
         if (kept.size != records.size) {
             records = kept
             persist()
+        }
+    }
+
+    /**
+     * Keep [blob], a stored history that could not be read, under [PersistedKeys.SESSION_HISTORY_QUARANTINE_KEY] as found, before
+     * anything can write over it (`REQ-SW03-35`; NP-PRIV-ANALYSIS-007 L16, `OI-PRIV-66`). The quarantine is a list of texts, each
+     * kept once; a quarantine that itself cannot be read is kept as its first entry rather than replaced. False when the write could
+     * not be made, and then the history is not treated as read, so nothing is written over it either.
+     */
+    private fun quarantine(blob: String): Boolean {
+        val texts = ListSerializer(String.serializer())
+        val existing = store.getString(PersistedKeys.SESSION_HISTORY_QUARANTINE_KEY)
+        val kept = when (existing) {
+            null -> emptyList()
+            else -> runCatching { json.decodeFromString(texts, existing) }.getOrElse { listOf(existing) }
+        }
+        if (blob in kept) return true
+        return try {
+            store.putString(PersistedKeys.SESSION_HISTORY_QUARANTINE_KEY, json.encodeToString(texts, kept + blob))
+            true
+        } catch (e: SecretKeyUnavailableException) {
+            false
         }
     }
 

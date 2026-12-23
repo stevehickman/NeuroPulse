@@ -36,7 +36,7 @@ import org.jetbrains.compose.resources.stringResource
 import life.neurone.shared.resources.Res
 import life.neurone.shared.resources.*
 
-// Port of iOS ProtocolEditorView (metadata form). Quick name/description/tags/duration edit
+// Port of ProtocolEditorView from the retired SwiftUI app (metadata form). Quick name/description/tags/duration edit
 // for a single user protocol; deep per-modality parameter editing is done in the script editor
 // (ModalityEditorView's full widget set is a separate follow-up). Modalities are preserved.
 
@@ -129,7 +129,7 @@ fun ProtocolEditorScreen(
                 isError = durationRefused,
                 supportingText = if (durationRefused) { { Text(stringResource(Res.string.validate_msg_general_duration_3)) } } else null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().bringErrorIntoView(durationRefused),
             )
         }
 

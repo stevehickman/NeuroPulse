@@ -33,14 +33,23 @@ import kotlin.coroutines.cancellation.CancellationException
 //
 // What the backup folder shows: files named by random ids, no recording's name, no time (the Swift app's rule, UHDRBackupFormat); and
 // the number of files and their sizes, which say roughly how many sessions and how long (OI-BACKUP-01 item 1, a decision still open).
+//
+// A recording the person deletes on this device goes from the set too (REQ-SW03-37 (b); OI-PRIV-80 (2), the principal, 2026-12-11:
+// a deletion reaches every folder backup the app can open). The index drops its entry and its file goes with the other orphans: at
+// once where the app keeps the set's key ([removeDeleted]), otherwise at the next backup or restore that opens the set, from the sealed
+// list of what was deleted ([DeletedRecordings]). Until then no restore puts one back. A set the app cannot open can still be emptied
+// whole, at the person's choice ([removeAll]), because removing every file needs no key.
 
 /** How a backup of the recordings ended. */
 sealed interface WaveformBackupResult {
     /** There are no recordings and never were a backup of any. Nothing is written. */
     data object NothingToBackUp : WaveformBackupResult
 
-    /** [written] recordings were sealed this time; [total] are in the backup now. */
-    class Done(val written: Int, val total: Int) : WaveformBackupResult
+    /**
+     * [written] recordings were sealed this time; [total] are in the backup now; [removed] are recordings the person deleted on this
+     * device, removed from the backup by this run (`REQ-SW03-37` (b)).
+     */
+    class Done(val written: Int, val total: Int, val removed: Int = 0) : WaveformBackupResult
 
     /** The backup folder or the recordings could not be written or read; what was sealed before the stop is kept. */
     data object Failed : WaveformBackupResult
@@ -51,8 +60,11 @@ sealed interface WaveformRestoreResult {
     /** The backup has no recordings. */
     data object NoneInBackup : WaveformRestoreResult
 
-    /** [restored] were put back, [alreadyHere] were left alone because the app already holds that recording, [unreadable] could not be restored. */
-    class Done(val restored: Int, val alreadyHere: Int, val unreadable: Int) : WaveformRestoreResult
+    /**
+     * [restored] were put back, [alreadyHere] were left alone because the app already holds that recording, [unreadable] could not be
+     * restored, and [withheld] were not put back because the person deleted them on this device (`REQ-SW03-37` (b)).
+     */
+    class Done(val restored: Int, val alreadyHere: Int, val unreadable: Int, val withheld: Int = 0) : WaveformRestoreResult
 
     /** The code or passphrase does not open the recordings' index. */
     data object WrongSecret : WaveformRestoreResult
@@ -60,9 +72,26 @@ sealed interface WaveformRestoreResult {
     data object Failed : WaveformRestoreResult
 }
 
+/** How removing the recordings the person deleted from the backup in one place ended (`REQ-SW03-37` (b)). */
+sealed interface WaveformRemoval {
+    /** The place holds no set of recordings, so none of the deleted ones. */
+    data object NoneInBackup : WaveformRemoval
+
+    /** The set holds none of them now: [removed] went this time (none when it held none of them, or after [WaveformBackup.removeAll], every file). */
+    class Removed(val removed: Int) : WaveformRemoval
+
+    /** The set is locked under a code or passphrase this phone does not keep, so the app cannot tell which file is which. Nothing was removed. */
+    data object Locked : WaveformRemoval
+
+    /** The place could not be read or written now (a drive that is not plugged in, a folder grant the person revoked). Nothing is known to be removed. */
+    data object Unreachable : WaveformRemoval
+}
+
 class WaveformBackup(
     private val folder: UhdrFolder,
     private val random: RandomSource = SystemRandomSource,
+    /** The recordings the person deleted that a backup may still hold; null where nothing records them (a test of the set alone). */
+    private val deleted: DeletedRecordings? = null,
 ) {
     private class Opened(val kdf: JsonObject, val key: BundleKey, val entries: MutableMap<String, String>)
 
@@ -71,14 +100,32 @@ class WaveformBackup(
      * from the last starts a new set, because the old files cannot be opened with the new secret; the old ones are removed. The secret is
      * the caller's to destroy.
      */
-    suspend fun backUp(place: MigrationPlace, method: BundleKeyMethod, secret: BundleSecret): WaveformBackupResult = try {
+    suspend fun backUp(place: MigrationPlace, method: BundleKeyMethod, secret: BundleSecret): WaveformBackupResult =
+        backUp(place, SecretBackupKey(method, secret))
+
+    /**
+     * As above, under [key]: the person's secret, or the key the automatic backup keeps sealed (`OI-PRIV-65` (2)). A kept key opens
+     * only a set made under its own salt, so a set made under another starts again under that salt.
+     */
+    suspend fun backUp(place: MigrationPlace, key: BackupKey): WaveformBackupResult = try {
         val sources = folder.store.list(SOURCE_PREFIX).filter { it.endsWith(SOURCE_SUFFIX) }
-        val earlier = openIndex(place, secret)
+        // A recording this device holds again is not deleted any more; every other one the person deleted is kept out of the set.
+        deleted?.heldAgain(sources)
+        val gone = deleted?.names().orEmpty()
+        val earlier = openIndex(place, key)
         if (earlier == null && sources.isEmpty()) {
+            // Nothing to seal, and no set this key opens. A place that holds no set holds none of the deleted recordings either.
+            if (gone.isNotEmpty() && place.store.list(ARCHIVE_PREFIX).isEmpty()) deleted?.done(place.id)
             WaveformBackupResult.NothingToBackUp
         } else {
-            val set = earlier ?: newSet(method, secret)
+            val set = earlier ?: newSet(key) ?: return WaveformBackupResult.Failed
             try {
+                // The index drops the deleted recordings before anything else is written, so no later failure leaves one named in it.
+                val removed = set.entries.keys.filter { it in gone }
+                if (removed.isNotEmpty()) {
+                    removed.forEach { set.entries.remove(it) }
+                    writeIndex(place, set)
+                }
                 val held = place.store.list(ARCHIVE_PREFIX).toSet()
                 var written = 0
                 for (name in sources) {
@@ -91,8 +138,10 @@ class WaveformBackup(
                     written++
                 }
                 if (earlier == null && written == 0) writeIndex(place, set)
+                // Their files go with the other orphans. The set now holds none of them: an old set this key could not open was replaced.
                 removeOrphans(place, set)
-                WaveformBackupResult.Done(written, set.entries.size)
+                deleted?.done(place.id)
+                WaveformBackupResult.Done(written, set.entries.size, removed.size)
             } finally {
                 set.key.destroy()
             }
@@ -103,10 +152,15 @@ class WaveformBackup(
         WaveformBackupResult.Failed
     }
 
-    /** Put the recordings of the backup in [place] back in the app's UHDR folder, under [secret]. A recording the app already holds is left alone. */
+    /**
+     * Put the recordings of the backup in [place] back in the app's UHDR folder, under [secret]. A recording the app already holds is left
+     * alone. A recording the person deleted on this device is never put back: the secret opens the set, so it is removed from it now, and
+     * if the place will not take the change it is still left out (`REQ-SW03-37` (b)).
+     */
     suspend fun restore(place: MigrationPlace, secret: BundleSecret): WaveformRestoreResult = try {
         val bytes = place.store.get(INDEX_NAME)
         if (bytes == null) {
+            if (deleted != null && place.id in deleted.folders() && place.store.list(ARCHIVE_PREFIX).isEmpty()) deleted.done(place.id)
             WaveformRestoreResult.NoneInBackup
         } else {
             val kdf = RecordingArchive.readKdf(bytes)
@@ -118,7 +172,11 @@ class WaveformBackup(
                     when (val opened = RecordingArchive.open(bytes, key, INDEX_ID)) {
                         is ArchiveOpened.Refused ->
                             if (opened.problem == ArchiveProblem.AUTHENTICATION_FAILED) WaveformRestoreResult.WrongSecret else WaveformRestoreResult.Failed
-                        is ArchiveOpened.Ok -> putBack(place, key, entriesOf(opened.data))
+                        is ArchiveOpened.Ok -> {
+                            val entries = entriesOf(opened.data)
+                            val gone = withoutDeleted(place, Opened(kdf, key, entries.toMutableMap()))
+                            putBack(place, key, entries - gone, gone.size)
+                        }
                     }
                 } finally {
                     key.destroy()
@@ -131,7 +189,85 @@ class WaveformBackup(
         WaveformRestoreResult.Failed
     }
 
-    private suspend fun putBack(place: MigrationPlace, key: BundleKey, entries: Map<String, String>): WaveformRestoreResult {
+    /**
+     * Remove from the set in [place] every recording the person deleted ([DeletedRecordings]), opening it with [key] (the automatic
+     * backup's kept key, or null where none is kept), and say how it ended. A set no key here opens is left as it is: the app cannot tell
+     * which file is which, and the person removes all of it or opens it with its code or passphrase at a backup or restore.
+     */
+    suspend fun removeDeleted(place: MigrationPlace, key: BackupKey?): WaveformRemoval = try {
+        if (place.store.get(INDEX_NAME) == null) {
+            // A set with no index cannot be read either; a place with no file of a set holds none of them.
+            if (place.store.list(ARCHIVE_PREFIX).isEmpty()) {
+                deleted?.done(place.id)
+                WaveformRemoval.NoneInBackup
+            } else {
+                WaveformRemoval.Locked
+            }
+        } else {
+            val set = key?.let { openIndex(place, it) }
+            if (set == null) {
+                WaveformRemoval.Locked
+            } else {
+                try {
+                    val deletedNames = deleted?.names().orEmpty()
+                    val gone = set.entries.keys.filter { it in deletedNames }
+                    gone.forEach { set.entries.remove(it) }
+                    if (gone.isNotEmpty()) writeIndex(place, set)
+                    removeOrphans(place, set)
+                    deleted?.done(place.id)
+                    WaveformRemoval.Removed(gone.size)
+                } finally {
+                    set.key.destroy()
+                }
+            }
+        }
+    } catch (ex: CancellationException) {
+        throw ex
+    } catch (ex: Exception) {
+        WaveformRemoval.Unreachable
+    }
+
+    /**
+     * Remove every recording of the backup in [place], its index first: the person's choice for a set this phone has no key to, which
+     * may hold recordings that were never on this device. The bundle beside it is left alone; it holds no recording.
+     */
+    suspend fun removeAll(place: MigrationPlace): WaveformRemoval = try {
+        val files = place.store.list(ARCHIVE_PREFIX)
+        // The index goes first, so a stop part-way leaves files no index names, which no restore opens.
+        if (INDEX_NAME in files) place.store.delete(INDEX_NAME)
+        for (name in files) if (name != INDEX_NAME) place.store.delete(name)
+        deleted?.done(place.id)
+        if (files.isEmpty()) WaveformRemoval.NoneInBackup else WaveformRemoval.Removed(files.count { it != INDEX_NAME })
+    } catch (ex: CancellationException) {
+        throw ex
+    } catch (ex: Exception) {
+        WaveformRemoval.Unreachable
+    }
+
+    /**
+     * The recordings in [set] the person deleted on this device, removed from it in [place] where the place takes the change; they are
+     * left out of the restore either way. A recording the app holds again is no longer deleted.
+     */
+    private suspend fun withoutDeleted(place: MigrationPlace, set: Opened): Set<String> {
+        val deleted = deleted ?: return emptySet()
+        deleted.heldAgain(folder.store.list(SOURCE_PREFIX).filter { isRecordingName(it) })
+        val deletedNames = deleted.names()
+        val gone = set.entries.keys.filter { it in deletedNames }.toSet()
+        if (gone.isEmpty() && place.id !in deleted.folders()) return gone
+        try {
+            gone.forEach { set.entries.remove(it) }
+            if (gone.isNotEmpty()) writeIndex(place, set)
+            removeOrphans(place, set)
+            deleted.done(place.id)
+        } catch (ex: CancellationException) {
+            throw ex
+        } catch (ex: Exception) {
+            // A place that will not take the change (read-only, gone part-way) keeps them listed; the next run that opens the set tries again.
+        }
+        return gone
+    }
+
+    private suspend fun putBack(place: MigrationPlace, key: BundleKey, entries: Map<String, String>, withheld: Int): WaveformRestoreResult {
         var restored = 0
         var here = 0
         var unreadable = 0
@@ -148,21 +284,21 @@ class WaveformBackup(
                 unreadable++
             }
         }
-        return WaveformRestoreResult.Done(restored, here, unreadable)
+        return WaveformRestoreResult.Done(restored, here, unreadable, withheld)
     }
 
-    private suspend fun openIndex(place: MigrationPlace, secret: BundleSecret): Opened? {
+    private suspend fun openIndex(place: MigrationPlace, source: BackupKey): Opened? {
         val bytes = place.store.get(INDEX_NAME) ?: return null
         val kdf = RecordingArchive.readKdf(bytes) ?: return null
-        val key = runCatching { BundleKeyDerivation.deriveKey(secret, kdf) }.getOrNull() ?: return null
+        val key = source.keyFor(kdf) ?: return null
         val opened = RecordingArchive.open(bytes, key, INDEX_ID)
         if (opened !is ArchiveOpened.Ok) { key.destroy(); return null }
         return Opened(kdf, key, entriesOf(opened.data).toMutableMap())
     }
 
-    private fun newSet(method: BundleKeyMethod, secret: BundleSecret): Opened {
-        val kdf = BundleKeyDerivation.newKdf(method, random)
-        return Opened(kdf, BundleKeyDerivation.deriveKey(secret, kdf), mutableMapOf())
+    private fun newSet(source: BackupKey): Opened? {
+        val kdf = source.newKdf(random)
+        return source.keyFor(kdf)?.let { Opened(kdf, it, mutableMapOf()) }
     }
 
     private suspend fun writeIndex(place: MigrationPlace, set: Opened) {

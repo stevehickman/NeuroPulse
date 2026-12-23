@@ -132,8 +132,8 @@ describe("pluralKey()", () => {
   // @verifies REQ-SW03-09
   it("tPlural renders the count through the selected member", async () => {
     const { tPlural } = await import("./i18n");
-    expect(tPlural("SCRIPT_LINE_COUNT", 1)).toBe("1 line");
-    expect(tPlural("SCRIPT_LINE_COUNT", 3)).toBe("3 lines");
+    expect(tPlural("ZONES_SOCKET_COUNT", 1)).toBe("1 socket");
+    expect(tPlural("ZONES_SOCKET_COUNT", 3)).toBe("3 sockets");
   });
 });
 

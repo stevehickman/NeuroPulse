@@ -1,11 +1,13 @@
 package life.neurone.shared.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -52,7 +54,13 @@ fun PresenceGate(services: AppServices, content: @Composable () -> Unit) {
     val foreground by services.platform.appInForeground.collectAsState()
     LaunchedEffect(foreground) { if (foreground) lock.onForeground() else lock.onBackground() }
     val state by lock.state.collectAsState()
-    if (state == PresenceState.UNLOCKED) content() else UnlockScreen(lock)
+    // The unlock screen has no bottom bar, so it keeps clear of the bottom of the safe area, and of the keyboard while the passphrase is
+    // typed, itself (the app's root keeps the rest).
+    if (state == PresenceState.UNLOCKED) {
+        content()
+    } else {
+        Box(Modifier.windowInsetsPadding(bottomInsets(services.platform))) { UnlockScreen(lock) }
+    }
 }
 
 /**
@@ -89,6 +97,10 @@ internal fun UnlockScreen(lock: PresenceLock) {
         Text(stringResource(Res.string.presence_unlock_title), style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(12.dp))
         Text(stringResource(Res.string.presence_unlock_body), style = MaterialTheme.typography.bodyLarge)
+        // Shown every time, whether or not anything is held, so the screen never shows that something happened while it was locked
+        // (`REQ-PRES-12` (c), `CLAUDE.md` §5.1 rule 2). It goes when held changes are kept on disk (`REQ-PRES-12` (a), (b)).
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(Res.string.presence_unlock_held_notice), style = MaterialTheme.typography.bodyMedium)
         if (usesPassphrase) {
             Spacer(Modifier.height(12.dp))
             Text(stringResource(Res.string.presence_passphrase_notice), style = MaterialTheme.typography.bodyMedium)

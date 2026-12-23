@@ -1,8 +1,13 @@
 # OI-FWHUB-35: two commanded fields the hub reshapes, with no stated range to refuse at
 
-**Status:** ANSWERED 2026-11-11 by the principal for Q1 (the reserved bits) and Q2 (the block length); still open: what the twelve mask bits mean per eye (findings below, DRAFT), and the unused `ramp_s` and `baseline_req`. *Was:* DRAFT, not sent. **From:** a Claude Code session working for the principal. **To:** FW Hub + Software (Q1);
-**GitHub issue:** [#845](https://github.com/stevehickman/NeuroPulse/issues/845)
+**Status:** PARTLY ANSWERED 2026-11-11 by [the principal](../GLOSSARY.md#the-principal) for Q1 (the reserved bits) and Q2 (the block length); still open: what the twelve mask bits mean per eye (findings below, DRAFT), the unused `ramp_s` and `baseline_req`, and Q3, the goggles' drive channels (added 2026-11-29, DRAFT, not sent, for EE; **the count answered 2026-12-09 by the principal: option C, 24**; the rest of Q3 still open). *Was:* DRAFT, not sent.
+
+**From:** a Claude Code session working for the principal.
+
+**To:** FW Hub + Software (Q1);
 Clinical with FW Hub (Q2). No addressee is named.
+
+**GitHub issue:** [#845](https://github.com/stevehickman/NeuroPulse/issues/845)
 
 The principal's rule (2026-11-11): no silent clamping anywhere. A value outside a limit is refused, never reshaped
 (`CLAUDE.md` §3; `NP-FW-HUB-001` `REQ-FWHUB-78`). Two places in the hub still change what a signed command says.
@@ -35,7 +40,7 @@ nothing is reshaped. It is not acted on.
 ## Q2. Cervical VNS: is there a longest block, and what happens to the fields the driver does not use?
 
 `np_mod_cvns_build_config()` (`firmware/hub_control/modules/np_mod_cvns.c`) sets the library's `duration_s` to
-`NP_CVNS_SESSION_MAX_S` (120 s) for every command. The session runner normally stops the driver at the end of the
+`NP_CVNS_SESSION_MAX_S` (120 s) for every command. The [session runner](../GLOSSARY.md#session-runner) normally stops the driver at the end of the
 block. If the block is longer than the stimulation the library allows, the library ramps down by itself 120 s after
 stimulation starts, and the rest of the block delivers nothing. The person is not told. The same function ignores
 the descriptor's `ramp_s` (the library ramps at its fixed `NP_CVNS_RAMP_UP_S`) and `baseline_req` (the cardiac
@@ -55,7 +60,7 @@ What is known:
 |---|---|---|
 | **A. A stated maximum block length, refused before signing and at upload** | `NP-NPPS-REF-001` gives `cervical_vns` a maximum duration (120 s, or 120 s plus the pre-checks), the validator and `np_cmd_limits_admit()` refuse a longer block | A new limit, which needs its source (the predicate device's 2 minute dose is the obvious one). A longer authored block becomes an error |
 | **B. Repeat doses** | A longer block is delivered as 120 s doses with a stated gap | A dosing decision for Clinical, and new driver behaviour |
-| **C. Leave it, and say so** | The IFU and the app state that a cervical block delivers at most 120 s | The truncation stays silent at the helmet |
+| **C. Leave it, and say so** | The [IFU](../GLOSSARY.md#ifu) and the app state that a cervical block delivers at most 120 s | The truncation stays silent at the helmet |
 
 For `ramp_s` and `baseline_req`: should the hub refuse a descriptor whose `ramp_s` is not the library's ramp and
 whose `baseline_req` is 0, since it will not do what they say? **Leaning: yes**, for the same reason as Q1, once
@@ -100,11 +105,11 @@ inference" is neither.
 
 | # | Source | What it says | Kind |
 |---|---|---|---|
-| 1 | `CLAUDE.md` §3 item 8; `docs/reference/modality-stack.md` line 90; `docs/np_dt_001.md` `DI-PERF-16` (line 142); `docs/np_hw_fitover_001.md` lines 114 and 131; `docs/np_fw_hub_001.md` §8.6 | 108 micro-LEDs per lens, **6 zones per eye** | stated |
+| 1 | `CLAUDE.md` §3 item 8; `docs/reference/modality-stack.md` line 90; `docs/np_dt_001.md` `DI-PERF-16` (line 142); `docs/np_hw_fitover_001.md` lines 114 and 131; `docs/np_fw_hub_001.md` §8.6 | 108 [micro-LEDs](../GLOSSARY.md#micro-led) per lens, **6 zones per eye** | stated |
 | 2 | `firmware/hub_control/include/np_hub_types.h`, `np_mod_visual_params_t`, as it read before this change | `zone_mask_lo`: "zones 0–7 (lo byte of **12-bit per-eye** zone mask)"; `zone_mask_hi`: "zones 8–11 (hi nibble)". So twelve zones, numbered 0 to 11, called per-eye | stated, and it disagrees with row 1: twelve zones per eye is not six |
 | 3 | `firmware/hub_control/modules/np_mod_visual.c` (`np_mod_visual_control`) | Builds one 12-bit number and passes it to `np_mod_visual_hal_led_set(zone_mask, wl, freq, duty)`. There is no eye argument and no second mask | implied by code: one mask serves both lenses, either shared or split |
-| 4 | `firmware/platform/include/np_sw02_platform_hal.h` line 292; `firmware/platform/src/np_platform_stub.c` line 594 | The HAL takes a `uint16_t zone_mask`. The device implementation is a stub that ignores it. No LED driver, bus address or per-lens register is named anywhere | implied by code: the mapping to hardware is not written |
-| 5 | `np_mod_visual.c` and the HAL: EMDR is `np_mod_visual_hal_emdr_set(rate)` | Left/right alternation is a separate call that takes only a rate. The mask is not how the eyes are alternated | implied by code: the mask does not need an eye half to do EMDR |
+| 4 | `firmware/platform/include/np_sw02_platform_hal.h` line 292; `firmware/platform/src/np_platform_stub.c` line 594 | The [HAL](../GLOSSARY.md#hal) takes a `uint16_t zone_mask`. The device implementation is a stub that ignores it. No [LED](../GLOSSARY.md#led) driver, bus address or per-lens register is named anywhere | implied by code: the mapping to hardware is not written |
+| 5 | `np_mod_visual.c` and the HAL: [EMDR](../GLOSSARY.md#emdr) is `np_mod_visual_hal_emdr_set(rate)` | Left/right alternation is a separate call that takes only a rate. The mask is not how the eyes are alternated | implied by code: the mask does not need an eye half to do EMDR |
 | 6 | `common/npps-core/src/compiler.rs`, `encode_visual` | Always writes `0xFF, 0x0F`: all twelve bits set. `common/npps/fields.json` gives `visual_stimulation` no zone or eye field, so a protocol cannot choose zones | implied by code: "everything on" needs all twelve bits, in the core's view |
 | 7 | `simulator/js/safety.js` line 238; `simulator/server/fw-bridge.test.js` lines 164 to 174 and 520; `firmware/platform_sim/tests/np_sim_visual_tests.c` (`vis 0 2 50 0 63 0 …`) | The simulator's scenarios drive the goggles with `zone_lo` = 63 (`0b111111`) and `zone_hi` = 0: six bits, as if six bits were all the zones. One retinal case uses 7 | implied by code, and it disagrees with row 6: six bits for "all", not twelve |
 | 8 | `firmware/platform_sim/src/np_sim_visual.c` | The simulated goggles store the number and call themselves emitting if it is not zero. They model no zones and no lenses | implied by code: no model to learn from |
@@ -141,6 +146,45 @@ nothing, and the same rule that now refuses the upper nibble would then refuse t
 every protocol the core signs. That is a reason to settle the meaning before narrowing the mask further, and it
 is why this change stops at the twelve bits the definition names.
 
+## Q3. Goggles: how many drive channels, and what does each one switch? (added 2026-11-29, DRAFT, not sent)
+
+**To:** EE (the goggles' electrical design), then FW Hub + Software (the wire definition). No addressee is named.
+**Why it is asked:** `NP-FW-NVRAM-001` `OI-NVRAM-31`. The principal ruled that emitter wear is counted per drive
+channel (2026-11-26). The hub counts each tile's three channels and the intranasal probe's four, and counts the goggles'
+drive per port only, because nothing says what their drive channels are.
+
+**What the documents fix:** 108 micro-LEDs per lens, two wavelengths (660 nm and 808–830 nm), six zones per eye, two
+lenses (`CLAUDE.md` §3 item 8, `docs/reference/modality-stack.md`, `NP-DT-001` `DI-PERF-16`, `NP-HW-FITOVER-001` §4.2,
+`NP-TOOL-LENS-001`). **What none of them says:** which LED driver the goggles use, how its outputs are wired to zones,
+lenses and wavelengths, and which of those are switched independently. No goggles electrical specification exists.
+
+**Why settling the twelve bits is not enough.** Even with the six-zones-times-two-eyes reading of the mask, the lens
+carries two wavelengths and the command chooses between them with `wl_select` (660, 808 or both). That is what a
+protocol can ask for; it does not say whether a zone's 660 nm and 808 nm LEDs are on separate driver outputs.
+
+| Option | Drive channels | What it means for the count |
+|---|---|---|
+| A | 6: one per zone, both lenses together | Six slots a port row |
+| B | 12: one per zone per lens, wavelengths together | Twelve slots |
+| C | 24: one per zone per lens per wavelength | Twenty-four slots, which is every slot a port row has (4 + 20 spare) |
+| D | Something else (per-LED, or a different grouping) | Above 24 needs a new row version of the ports' record |
+
+**Leaning:** none. These are the readings that fit the documents, not a recommendation; the answer is a hardware fact.
+
+**Answered in part, 2026-12-09 (the principal): option C, 24 drive channels, one per zone per lens per wavelength.**
+Recorded in `NP-FW-HUB-001` `OI-FWHUB-35` (k) and `NP-FW-NVRAM-001` `OI-NVRAM-31`. It is the smallest grouping that
+realises every command the descriptor can express (the mask names each zone of each eye; `wl_select` picks 660 nm,
+808 nm or both), and it fills the ports' row exactly. Still asked of EE: the rest of what is listed below. The driver
+must dim by LED current, never by switching (`REQ-FWHUB-105` (a), the principal, 2026-12-09, `OI-FWHUB-47`). A
+shortlist, as background and not a choice, is in `OI-FWHUB-35` (k): TI LP5853 (24 channels; whether its full
+brightness is continuous is not stated), TI LP5569 (9 channels, three needed), [NXP](../GLOSSARY.md#nxp) PCA9957 (24 channels, a fully-on
+state with no [PWM](../GLOSSARY.md#pwm); its datasheet not yet read); TI TLC5947 excluded (PWM only). At nine micro-LEDs a channel, their
+drive current decides which parts can carry a channel.
+
+**What to send back:** the driver part or topology, a table of its outputs against zone, lens and wavelength, the
+bit-to-output map the firmware should use (or who fixes it), and the reviewer's name, role and date. Recorded in
+`NP-FW-HUB-001` `OI-FWHUB-35` (k) and `NP-FW-NVRAM-001` `OI-NVRAM-31` before any code changes.
+
 ## Background found 2026-11-11 (lead)
 
 These are the lead's findings, recorded as given. They are not decisions.
@@ -156,7 +200,7 @@ These are the lead's findings, recorded as given. They are not decisions.
   both eyes together or something else is not stated, and is itself a question.
 - No file says why the bits are masked rather than refused.
 
-**(b) Cervical VNS.**
+**(b) [Cervical VNS](../GLOSSARY.md#tcvns).**
 - `NP_CVNS_SESSION_MAX_S` is "2 min gammaCore protocol" in `np_cvns_config.h`. Its only basis in the repository is
   the gammaCore equivalence argument.
 - The driver sets every cervical command's duration to this maximum (`np_mod_cvns.c`), so a longer authored block

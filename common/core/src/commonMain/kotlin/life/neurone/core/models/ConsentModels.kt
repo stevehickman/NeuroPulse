@@ -2,7 +2,7 @@ package life.neurone.core.models
 
 import kotlinx.serialization.Serializable
 
-// Clinical consent engine types — CLAUDE.md §6. Port of iOS ConsentModels.swift.
+// Clinical consent engine types — CLAUDE.md §6. Port of ConsentModels.swift from the retired SwiftUI app.
 // Use cases map to minimum necessary UHDR elements; users select use cases,
 // not data elements.
 
@@ -34,6 +34,41 @@ data class ClinicianAccessScope(
     val includesPriorData: Boolean,
 )
 
+/**
+ * A clinician grant's half of the T2 sealed mailbox (`NP-API-001` §3.0; `REQ-CONSENT-30` to `REQ-CONSENT-32`). Made on the device
+ * where the grant is made, when the person scans the clinician's code, and kept with the grant in the person's sealed consent
+ * store. Every value is hex. **[seed] is the grant's private key material**: it reaches the core only as a secret beside a
+ * request (`SWR-MG-32`), as the creator seed does, and it and the two capabilities are erased when the queues close.
+ */
+@Serializable
+data class GrantMailbox(
+    /** 32 random bytes the grant's two keys are derived from (`mailbox.rs`). Empty once closed. */
+    val seed: String,
+    /** The clinician's keys, from the code scanned in the room. */
+    val clinicianSealPublicKey: String,
+    val clinicianSignPublicKey: String,
+    /** Where the reply waits for the clinician's tool, derived from the code's nonce. */
+    val handshakeId: String,
+    /** The reply, sealed to the clinician, until the host reports it delivered; then null. */
+    val pendingReply: String?,
+    /** The two queues: the person's messages go to [toClinicianQueue], the clinician's come on [toPersonQueue]. */
+    val toClinicianQueue: String,
+    val toPersonQueue: String,
+    /** The person's bearer secrets for the two queues; the server holds only their hashes. Empty once closed. */
+    val toClinicianCapability: String,
+    val toPersonCapability: String,
+    /** The number the next message the person sends will carry. */
+    val nextSequence: Long = 0,
+    /** The number of the last message from the clinician that was opened, or -1 if none; an older or repeated one is refused. */
+    val lastReceivedSequence: Long = -1,
+    /** The day the host reported both queues deleted ("yyyy-MM-dd"), or null while they are open. */
+    val closedOnDay: String? = null,
+) {
+    val isClosed: Boolean get() = closedOnDay != null
+
+    override fun toString(): String = "GrantMailbox(<redacted>)"
+}
+
 @Serializable
 data class ClinicianConsentGrant(
     val id: String,
@@ -48,6 +83,12 @@ data class ClinicianConsentGrant(
      */
     val expiresAtDay: String? = null,
     val isActive: Boolean = true,
+    /**
+     * The day the person revoked this grant ("yyyy-MM-dd"), or null if they have not. A revoked grant is kept, inactive,
+     * as the record of who had access, to what and from when to when (§5.1: clinician access is audited; `OI-PRIV-64`).
+     * Revoking used to delete the grant, and the record went with it.
+     */
+    val revokedOnDay: String? = null,
     /**
      * The access decisions this grant is made of, newest last. Null because a grant written
      * before the §6.1 expansion workflow existed has none; null is "never went through the
@@ -69,7 +110,14 @@ data class ClinicianConsentGrant(
      * convention [accessScopes] uses.
      */
     val useCaseIds: List<String>? = null,
+    /**
+     * The grant's half of the T2 sealed mailbox (`NP-API-001` §3.0), or null until the person has scanned the clinician's code
+     * in the room (`REQ-CONSENT-31`). It stays on the device where the grant was made: grants are never carried (issue #569).
+     */
+    val mailbox: GrantMailbox? = null,
 ) {
+    override fun toString(): String = "ClinicianConsentGrant(<redacted>)"
+
     /**
      * Whether the clinician may see anything under this grant on [today] ("yyyy-MM-dd"): it is active, it has an
      * expiry, and that day has not passed. The expiry day itself is the last day in force, which is what
@@ -155,6 +203,13 @@ data class ClinicianAccessExpansionRequest(
     val toTier: ClinicianUseCaseTier,
     val requestedAtDay: String,
     val decision: ExpansionDecision? = null,
+    /**
+     * The use cases the clinician asks to add ([life.neurone.core.consent.ConsentEngine] library IDs). An expansion is
+     * derived from them exactly as a grant is (§6.1: clinicians select use cases, never data elements; `REQ-CONSENT-15`
+     * (f)): it adds what they need, within [toTier], and nothing else. [toTier] is the ceiling and the subscription, never
+     * the set of elements granted. Null or empty is a request that names no use case, and it widens nothing.
+     */
+    val useCaseIds: List<String>? = null,
 ) {
     /**
      * The two §6.1 decisions are kept apart in the record, not merged into one Boolean:
@@ -327,6 +382,8 @@ data class ResearchConsentState(
     val suggestionPortalOptInWithdrawnAt: String? = null,
     val categoryWithdrawnAt: Map<ResearchCategory, String> = emptyMap(),
 ) {
+    override fun toString(): String = "ResearchConsentState(<redacted>)"
+
     val hasAnyResearchConsent: Boolean
         get() = contactConsentGranted || blanketConsentGranted ||
             categoryConsents.values.any { it }
@@ -396,8 +453,8 @@ enum class ResearchCategory(val wireName: String) {
  * enrolment, as that day and 0 bytes, which recorded a transmission that had not happened (`OI-PRIV-06` point 4).
  * No extractor exists yet (`OI-CONSENT-07`), so today every record has [transmittedAtDay] null.
  *
- * [enrolledOnDay] and [withdrawnAtDay] are not in §5.3's list: they are the person's decisions about a study.
- * Nothing uploads this record today, and whether any of it may leave the device as SHDR is `OI-PRIV-07`.
+ * The whole record is UHDR (`OI-PRIV-07`, the principal, 2026-11-20): it names a study and holds the person's
+ * enrolment and withdrawal decisions. It stays on the device under the person's key and never goes to SHDR.
  */
 @Serializable
 data class StudyParticipationRecord(
@@ -417,6 +474,8 @@ data class StudyParticipationRecord(
      */
     val withdrawnAtDay: String? = null,
 ) {
+    override fun toString(): String = "StudyParticipationRecord(<redacted>)"
+
     val isActive: Boolean get() = withdrawnAtDay == null
 
     /**
@@ -618,27 +677,43 @@ sealed interface StudyDescriptorAdmission {
 /**
  * A study as the user sees it — derived from a verified [StudyDescriptor], never received
  * ready-made.
+ *
+ * **A closed invitation is cut down ([reduced])** once its descriptor has expired and no active participation needs its
+ * categories: only [studyId], [posture] and [decision], which carries its day, are kept (`REQ-CONSENT-43` (a), the
+ * principal's ruling on `OI-PRIV-64` Q2, 2026-12-11). Every other field then holds its default, which the store does not
+ * write. The defaults exist for that record alone: [life.neurone.core.consent.ConsentEngine.invitation] sets every field
+ * of an invitation it derives.
  */
 @Serializable
 data class StudyInvitation(
     val studyId: String,
-    val studyTitle: String,
-    val researchCategories: List<ResearchCategory>,
-    val approvedElements: Set<UHDRElement>,
+    val studyTitle: String = "",
+    val researchCategories: List<ResearchCategory> = emptyList(),
+    val approvedElements: Set<UHDRElement> = emptySet(),
     /**
      * SHA-256 of the signed descriptor this was derived from (§5.3 audit trail). Carried onto the
      * participation record on acceptance, which used to record the literal string `"pending"`
      * because there was no descriptor to hash.
      */
-    val descriptorHash: String,
-    val kAnonymity: Int,
-    val dateRoundingDays: Int,
+    val descriptorHash: String = "",
+    val kAnonymity: Int = 0,
+    val dateRoundingDays: Int = 0,
     val posture: Posture,
-    val receivedOnDay: String,
-    /** The descriptor's expiry day. Null only on an invitation stored before descriptors carried one. */
+    val receivedOnDay: String = "",
+    /** The descriptor's expiry day. Null on an invitation stored before descriptors carried one, and on a [reduced] one. */
     val expiresOnDay: String? = null,
     val decision: StudyDecision? = null,
 ) {
+    override fun toString(): String = "StudyInvitation(<redacted>)"
+
+    /**
+     * This invitation as a closed one is kept once its descriptor has expired and no active participation needs its
+     * categories: the study id, the posture, and the decision with its day (`REQ-CONSENT-43` (a)). That is all
+     * `ConsentStore.hasDecided` reads, so the study is still never presented again. The title, the categories, the
+     * elements, the descriptor hash, the anonymisation floors, and the days it was received and expires on all go.
+     */
+    fun reduced(): StudyInvitation = StudyInvitation(studyId = studyId, posture = posture, decision = decision)
+
     /**
      * **Which question the device is putting to the user, and what silence means.**
      *
@@ -670,6 +745,14 @@ data class StudyInvitation(
 
         @Serializable
         data class Declined(val decidedOnDay: String) : StudyDecision
+
+        /**
+         * The person stopped a study they were in: they opted out of an engagement notification, or a consent withdrawal
+         * stopped the participation it no longer covered. §6.2 makes an L3 user's opt-out a withdrawal, not a decline, and
+         * the record keeps the two apart (`REQ-CONSENT-11` (c), `OI-PRIV-64`).
+         */
+        @Serializable
+        data class Withdrawn(val decidedOnDay: String) : StudyDecision
 
         @Serializable
         data class QuestionSent(val sentOnDay: String) : StudyDecision

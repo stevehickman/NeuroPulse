@@ -36,7 +36,7 @@ import org.jetbrains.compose.resources.stringResource
 import life.neurone.shared.resources.Res
 import life.neurone.shared.resources.*
 
-// Port of iOS ResearchSuggestionPortalView (CLAUDE.md §6.3): community research ideas with
+// Port of ResearchSuggestionPortalView from the retired SwiftUI app (CLAUDE.md §6.3): community research ideas with
 // vote (function 1), participation intent (function 2), and pledge (function 3, intent only —
 // no charge). Backend sync is a T1 stub; state is local. Reachable from the Privacy tab.
 

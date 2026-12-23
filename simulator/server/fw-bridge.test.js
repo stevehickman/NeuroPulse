@@ -9,6 +9,10 @@ const assert = require('node:assert');
 const { FwBridge, BridgeError, messageToLines, eventToMessage, SAFETY_LINES } = require('./fw-bridge');
 const { EventEmitter } = require('node:events');
 
+// Site codes: a site's place in hardware version 1's tES site list (TES_SITES), as the firmware reads it (np_hw_profiles.h).
+const TES_SITES = require('../../hardware/profiles/hw-v1.json').constants.find((e) => e.name === 'TES_SITES').value;
+const SITE = Object.fromEntries(TES_SITES.map((names, code) => [names[0], code]));
+
 // @verifies REQ-SIMFW-12
 test('a client string is never placed in a command line', () => {
   const hostile = [
@@ -39,13 +43,20 @@ test('a client string is never placed in a stimulation command line', () => {
     { type: 'MODULE_FAIL', kind: 'stim_pair', pair: 0, op: 'stim_dac_set\nquit', code: -17, times: 1 },
     { type: 'MODULE_FAIL', kind: 'stim_pair', pair: 0, op: 'socket_pwm_set', code: -17, times: 1 },   // another kind's op
     { type: 'MODULE_FAIL', kind: 'stim_pair', pair: '0\nquit', op: 'stim_dac_set', code: -17, times: 1 },
-    { type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: '5\nquit' } },
+    { type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: '5\nquit', sites: [SITE.F3, SITE.F4] } },
+    { type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5 } },                             // no sites
+    { type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5, sites: [SITE.F3] } },
+    { type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5, sites: ['3\nquit', SITE.F4] } },
     { type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { reading: { op: 'stim_read_current\nquit', value: 5 } } },
     { type: 'MODULE_CLEAR', kind: 'stim_pair', pair: 128 },
-    { type: 'FW_COMMAND', cmd: 'bes', pair: 0, waveform: 0, freq_mhz: 10000, amp_ua: '500\nquit' },
-    { type: 'FW_COMMAND', cmd: 'bes', pair: 0, waveform: 0, freq_mhz: 70000, amp_ua: 500 },
-    { type: 'FW_COMMAND', cmd: 'tdcs', pair: 0, current_ua: 1000, polarity: 0, ramp_s: 30 },          // area missing
-    { type: 'FW_COMMAND', cmd: 'tdcs', pair: 0, current_ua: 1.5, polarity: 0, ramp_s: 30, area_mcm2: 1 },
+    { type: 'FW_COMMAND', cmd: 'bes', sites: [SITE.F3, SITE.F4], waveform: 0, freq_mhz: 10000, amp_ua: '500\nquit' },
+    { type: 'FW_COMMAND', cmd: 'bes', sites: [SITE.F3, SITE.F4], waveform: 0, freq_mhz: 70000, amp_ua: 500 },
+    { type: 'FW_COMMAND', cmd: 'bes', sites: [SITE.F3, SITE.F4, SITE.Fz], waveform: 0, freq_mhz: 10000, amp_ua: 500 },
+    { type: 'FW_COMMAND', cmd: 'bes', sites: '3 5', waveform: 0, freq_mhz: 10000, amp_ua: 500 },
+    { type: 'FW_COMMAND', cmd: 'tdcs', anode: SITE.F3, cathode: SITE.F4, current_ua: 1000, ramp_s: 30 },          // area missing
+    { type: 'FW_COMMAND', cmd: 'tdcs', anode: SITE.F3, cathode: SITE.F4, current_ua: 1.5, ramp_s: 30, area_mcm2: 1 },
+    { type: 'FW_COMMAND', cmd: 'tdcs', anode: '3\nquit', cathode: SITE.F4, current_ua: 1000, ramp_s: 30, area_mcm2: 25000 },
+    { type: 'FW_COMMAND', cmd: 'tdcs', anode: SITE.F3, current_ua: 1000, ramp_s: 30, area_mcm2: 25000 },          // cathode missing
     { type: 'FW_COMMAND', cmd: 'stim_stop', channel: 'bes\nquit' },
     { type: 'FW_COMMAND', cmd: 'stim_stop', channel: 'vns' },
     { type: 'FW_COMMAND', cmd: 'advance', ms: -1 },
@@ -58,16 +69,18 @@ test('a client string is never placed in a stimulation command line', () => {
 
 // @verifies REQ-SIMFW-12
 test('a valid stimulation message becomes exactly one well-formed line', () => {
-  assert.deepStrictEqual(messageToLines({ type: 'MODULE_SET', kind: 'stim_pair', pair: 1, patch: { add: 5 } }), ['stim_add 1 5']);
+  assert.deepStrictEqual(messageToLines({ type: 'MODULE_SET', kind: 'stim_pair', pair: 1, patch: { add: 5, sites: [SITE.P3, SITE.P4] } }),
+    [`stim_add 1 ${SITE.P3} ${SITE.P4} 5`]);
   assert.deepStrictEqual(messageToLines({ type: 'MODULE_FAIL', kind: 'stim_pair', pair: 1, op: 'stim_dc_ramp', code: -17, times: 2 }),
     ['fail 1 stim_dc_ramp -17 2']);
   assert.deepStrictEqual(messageToLines({ type: 'MODULE_SET', kind: 'stim_pair', pair: 1, patch: { reading: { op: 'stim_read_current', value: 900 } } }),
     ['reading 1 stim_read_current 900']);
   assert.deepStrictEqual(messageToLines({ type: 'MODULE_CLEAR', kind: 'stim_pair', pair: 1 }), ['stim_clear 1']);
-  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'bes', pair: 0, waveform: 0, freq_mhz: 10000, amp_ua: 500 }),
-    ['bes 0 0 10000 500']);
-  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'tdcs', pair: 0, current_ua: 1000, polarity: 0, ramp_s: 30, area_mcm2: 25000 }),
-    ['tdcs 0 1000 0 30 25000']);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'bes', sites: [SITE.F3, SITE.F4], waveform: 0, freq_mhz: 10000, amp_ua: 500 }),
+    [`bes ${SITE.F3} ${SITE.F4} 0 10000 500`]);
+  // The order is the polarity: F4 named first is the anode (NP-FW-HUB-001 REQ-FWHUB-133), and the line keeps it.
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'tdcs', anode: SITE.F4, cathode: SITE.F3, current_ua: 1000, ramp_s: 30, area_mcm2: 25000 }),
+    [`tdcs ${SITE.F4} ${SITE.F3} 1000 30 25000`]);
   assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'stim_stop', channel: 'tdcs' }), ['stim_stop tdcs']);
   assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'advance', ms: 15000 }), ['advance 15000']);
   assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'sample', channel: 'bes' }), ['sample bes']);
@@ -162,8 +175,8 @@ test('a client string is never placed in a goggle command line, and a valid one 
     { type: 'MODULE_SET', kind: 'visual', patch: { add: { seated: 1, eye_open: true, mpe_ok: true } } },
     { type: 'MODULE_SET', kind: 'visual', patch: { sensor: { name: 'seated\nquit', value: true } } },
     { type: 'MODULE_SET', kind: 'visual', patch: { sensor: { name: 'mpe', value: 'true' } } },
-    { type: 'FW_COMMAND', cmd: 'vis', mode: 0, freq_hz: 10, duty_pct: 50, wl: 0, zone_lo: 63, zone_hi: 0, emdr_mhz: 0, mode_f: 0 },
-    { type: 'FW_COMMAND', cmd: 'vis', mode: 0, freq_hz: 256, duty_pct: 50, wl: 0, zone_lo: 63, zone_hi: 0, emdr_mhz: 0, mode_f: 0, shade: 0 },
+    { type: 'FW_COMMAND', cmd: 'vis', mode: 0, freq_hz: 10, duty_pct: 50, wl: 0, zone_lo: 63, zone_hi: 0, emdr_mhz: 0, irlt: 0 },
+    { type: 'FW_COMMAND', cmd: 'vis', mode: 0, freq_hz: 256, duty_pct: 50, wl: 0, zone_lo: 63, zone_hi: 0, emdr_mhz: 0, irlt: 0, shade: 0 },
     { type: 'FW_COMMAND', cmd: 'vis_lift\nquit' },
   ];
   for (const m of hostile) {
@@ -172,7 +185,7 @@ test('a client string is never placed in a goggle command line, and a valid one 
   assert.deepStrictEqual(messageToLines({ type: 'MODULE_SET', kind: 'visual', patch: { add: { seated: true, eye_open: true, mpe_ok: true } } }), ['vis_add 1 1 1']);
   assert.deepStrictEqual(messageToLines({ type: 'MODULE_SET', kind: 'visual', patch: { sensor: { name: 'mpe', value: false } } }), ['vis_sensor mpe 0']);
   assert.deepStrictEqual(messageToLines({ type: 'MODULE_FAIL', kind: 'visual', op: 'vis_led_stop', code: -17, times: 1 }), ['fail 0 vis_led_stop -17 1']);
-  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'vis', mode: 0, freq_hz: 10, duty_pct: 50, wl: 0, zone_lo: 63, zone_hi: 0, emdr_mhz: 0, mode_f: 0, shade: 0 }),
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'vis', mode: 0, freq_hz: 10, duty_pct: 50, wl: 0, zone_lo: 63, zone_hi: 0, emdr_mhz: 0, irlt: 0, shade: 0 }),
     ['vis 0 10 50 0 63 0 0 0 0']);
   assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'vis_lift' }), ['vis_lift']);
   assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'vis_ppx' }), ['vis_ppx']);
@@ -423,8 +436,10 @@ test('end to end: a tDCS ramp runs the real driver and an over-delivery on one p
   const seen = [];
   bridge.on('message', (m) => seen.push(m));
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  for (const p of [0, 1]) bridge.handle({ type: 'MODULE_SET', kind: 'stim_pair', pair: p, patch: { add: 5 } });
-  bridge.handle({ type: 'FW_COMMAND', cmd: 'tdcs', pair: 0, current_ua: 1000, polarity: 0, ramp_s: 30, area_mcm2: 25000 });
+  for (const [p, sites] of [[0, [SITE.F3, SITE.F4]], [1, [SITE.P3, SITE.P4]]]) {
+    bridge.handle({ type: 'MODULE_SET', kind: 'stim_pair', pair: p, patch: { add: 5, sites } });
+  }
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'tdcs', anode: SITE.F3, cathode: SITE.F4, current_ua: 1000, ramp_s: 30, area_mcm2: 25000 });
   bridge.handle({ type: 'FW_COMMAND', cmd: 'advance', ms: 15000 });
   bridge.handle({ type: 'FW_COMMAND', cmd: 'sample', channel: 'tdcs' });
   bridge.handle({ type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { reading: { op: 'stim_read_current', value: 1900 } } });
@@ -507,7 +522,7 @@ test('end to end: the real audio driver plays, adapts to an EEG band, and a lost
   assert.strictEqual(results.find((r) => r.cmd === 'audio_eeg_freq').beat_mhz, 10000, 'the beat follows the dominant frequency');
   const stop = results.find((r) => r.cmd === 'audio_stop');
   assert.strictEqual(stop.code, 0, 'the driver reports the stop done');
-  assert.strictEqual(stop.mode, 1, 'while the planar drivers still play');
+  assert.strictEqual(stop.mode, 'binaural', 'while the planar drivers still play');   // the simulator reports the mode by name (NP-CONV-001 §6.1)
 });
 
 // @verifies REQ-SIMFW-11
@@ -518,7 +533,9 @@ test('end to end: the real goggle driver emits, and the Hall edge cuts it throug
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   bridge.handle({ type: 'MODULE_SET', kind: 'visual', patch: { add: { seated: true, eye_open: true, mpe_ok: true } } });
   bridge.handle({ type: 'FW_COMMAND', cmd: 'vis_init' });
-  bridge.handle({ type: 'FW_COMMAND', cmd: 'vis', mode: 0, freq_hz: 2, duty_pct: 50, wl: 0, zone_lo: 63, zone_hi: 0, emdr_mhz: 0, mode_f: 0, shade: 0 });
+  // 66 Hz: outside the 1 to 65 Hz photic refusal (REQ-FWHUB-65; it was 2 Hz until the lower edge moved to 1, OI-FWHUB-38,
+  // and 61 Hz until the upper edge moved to 65, OI-FWHUB-40).
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'vis', mode: 0, freq_hz: 66, duty_pct: 50, wl: 0, zone_lo: 63, zone_hi: 0, emdr_mhz: 0, irlt: 0, shade: 0 });
   bridge.handle({ type: 'FW_COMMAND', cmd: 'vis_lift' });
   await wait(500);
   bridge.stop();
@@ -585,14 +602,14 @@ test('end to end: through the bridge the safety MCU grants a BES line, then the 
   assert.strictEqual(seen.filter((m) => m.type === 'SAFETY_STATE').length, 0, 'no safety state before an attach');
   send({ type: 'FW_COMMAND', cmd: 'safety_attach', seed: 7, tier: 1, uid: 9, hw_version: 1 });
   send({ type: 'FW_COMMAND', cmd: 'safety_imp', channel: 2, ohm: 5000 });
-  send({ type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5 } });
+  send({ type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5, sites: [SITE.F3, SITE.F4] } });
   send({ type: 'FW_COMMAND', cmd: 'safety_run', ms: 1000, state: 3 });
   send({ type: 'FW_COMMAND', cmd: 'safety_sig', which: 'good' });
   send({ type: 'FW_COMMAND', cmd: 'safety_run', ms: 400, state: 3 });
   // the declarations come after the session has started: the session-start reset wipes an earlier one (np_sim_safety_tests.c)
   send({ type: 'FW_COMMAND', cmd: 'safety_wave', channel: 5, class: 2, phase_us: 20000 });
   send({ type: 'FW_COMMAND', cmd: 'safety_limits', channel: 5, area_mcm2: 1000 });
-  send({ type: 'FW_COMMAND', cmd: 'bes', pair: 0, waveform: 0, freq_mhz: 10000, amp_ua: 500 });
+  send({ type: 'FW_COMMAND', cmd: 'bes', sites: [SITE.F3, SITE.F4], waveform: 0, freq_mhz: 10000, amp_ua: 500 });
   send({ type: 'FW_COMMAND', cmd: 'safety_run', ms: 1000, state: 3 });
   await wait(300);
   const states = () => seen.filter((m) => m.type === 'SAFETY_STATE').map((m) => m.event);
@@ -621,11 +638,11 @@ test('end to end: the withhold report says the BES line is held for its undeclar
   const states = () => seen.filter((m) => m.type === 'SAFETY_STATE').map((m) => m.event);
   send({ type: 'FW_COMMAND', cmd: 'safety_attach', seed: 7, tier: 1, uid: 9, hw_version: 1 });
   send({ type: 'FW_COMMAND', cmd: 'safety_imp', channel: 2, ohm: 5000 });
-  send({ type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5 } });
+  send({ type: 'MODULE_SET', kind: 'stim_pair', pair: 0, patch: { add: 5, sites: [SITE.F3, SITE.F4] } });
   send({ type: 'FW_COMMAND', cmd: 'safety_run', ms: 1000, state: 3 });
   send({ type: 'FW_COMMAND', cmd: 'safety_sig', which: 'good' });
   send({ type: 'FW_COMMAND', cmd: 'safety_run', ms: 400, state: 3 });
-  send({ type: 'FW_COMMAND', cmd: 'bes', pair: 0, waveform: 0, freq_mhz: 10000, amp_ua: 500 });
+  send({ type: 'FW_COMMAND', cmd: 'bes', sites: [SITE.F3, SITE.F4], waveform: 0, freq_mhz: 10000, amp_ua: 500 });
   send({ type: 'FW_COMMAND', cmd: 'safety_run', ms: 1000, state: 3 });
   await wait(300);
   const held = states().pop();
@@ -651,8 +668,20 @@ test('end to end: the withhold report says the BES line is held for its undeclar
 // ── the app's protocol upload, over the hub's own transport (NP-SIM-FW-001 §26, REQ-SIMFW-17) ──────────────────────────────────
 
 const nodeCrypto = require('node:crypto');
-const GOLDEN = require('../../common/testdata/hub-descriptor-golden.json');   // the app compiler's own output: header, commands, zeroed signature slot
+const GOLDEN_UNSTAMPED = require('../../common/testdata/hub-descriptor-golden.json');   // the app compiler's own output: header, commands, zeroed signature slot, no device serial
+// The TEST device serial the twin reports (np_sim_proto.c, UC-137): 0x5a in every byte.  The app reads DEVICE_SERIAL at link and stamps it into
+// the header (bytes 28 to 59) before signing; the goldens are compiled with none, so they are stamped here as the app would.  The hub's guard
+// fails closed (REQ-FWHUB-90): a serial-less (all-zero) descriptor is refused by any helmet.
+const TEST_SERIAL = '5a'.repeat(32);
+const forDevice = (hex) => hex.slice(0, 56) + TEST_SERIAL + hex.slice(120);
+const GOLDEN = Object.fromEntries(Object.entries(GOLDEN_UNSTAMPED).map(([k, v]) => [k, forDevice(v)]));
 const framed = (blob) => Buffer.concat([Buffer.from(new Uint32Array([blob.length]).buffer), blob]);   // a 4-byte little-endian length, then the blob
+// The one-time upload challenge (REQ-FWHUB-97): the app reads UPLOAD_CHALLENGE (0x0024, 36) on the link right before it signs each upload and
+// stamps it into the header's last 16 bytes (107 to 122).  The goldens are compiled with none (zeros), so a test stamps the one the twin issued.
+const UPLOAD_CHALLENGE_ID = 36;
+const withChallenge = (hex, challengeHex) => hex.slice(0, 214) + challengeHex + hex.slice(246);
+/** The challenge the twin answered to the latest UPLOAD_CHALLENGE read in `seen`, as hex (32 characters), or undefined. */
+const lastChallenge = (seen) => (seen.filter((m) => m.type === 'GATT_EVENT' && m.event.ev === 'gatt_read' && m.event.id === UPLOAD_CHALLENGE_ID && m.event.att === 0).pop() || {}).event?.hex;
 
 // @verifies REQ-SIMFW-17#a
 test('the bridge relays a protocol upload as validated hex and nothing else', () => {
@@ -666,15 +695,15 @@ test('the bridge relays a protocol upload as validated hex and nothing else', ()
     { type: 'FW_COMMAND', cmd: 'proto_feed', hex: '' },
     { type: 'FW_COMMAND', cmd: 'proto_feed', hex: 12 },
     { type: 'FW_COMMAND', cmd: 'proto_feed' },
-    { type: 'FW_COMMAND', cmd: 'proto_feed', hex: '00'.repeat(6192) },           // more than one whole frame
-    { type: 'FW_COMMAND', cmd: 'proto_sign', hex: '00'.repeat(6188) },           // more than one whole blob
+    { type: 'FW_COMMAND', cmd: 'proto_feed', hex: '00'.repeat(6208) },           // more than one whole frame
+    { type: 'FW_COMMAND', cmd: 'proto_sign', hex: '00'.repeat(6204) },           // more than one whole blob
     { type: 'FW_COMMAND', cmd: 'proto_sign', hex: ['00'] },
   ];
   for (const m of hostile) assert.throws(() => messageToLines(m), BridgeError, JSON.stringify(m).slice(0, 80));
 });
 
 /** Runs one upload through the real firmware process: sign, feed in `chunk`-byte writes, pump; returns what the firmware reported. */
-async function upload(blobHex, { chunk = 20, mutate = (b) => b, extra = [], before = [] } = {}) {
+async function upload(blobHex, { chunk = 20, mutate = (b) => b, extra = [], before = [], challenge = true } = {}) {
   const bridge = new FwBridge({ bin: BIN }).start();
   const seen = [];
   bridge.on('message', (m) => seen.push(m));
@@ -685,6 +714,12 @@ async function upload(blobHex, { chunk = 20, mutate = (b) => b, extra = [], befo
   // reported encrypted at gatt_init.  Without it the notification is dropped, as it is on a hub with nobody entitled to receive it.
   bridge.handle({ type: 'FW_COMMAND', cmd: 'gatt_init' });
   await wait(300);
+  // As the app does: read the one-time upload challenge, and stamp it into the header before the signing service signs (REQ-FWHUB-97 (f)).
+  if (challenge) {
+    bridge.handle({ type: 'FW_COMMAND', cmd: 'gatt_read', id: UPLOAD_CHALLENGE_ID });
+    await wait(200);
+    blobHex = withChallenge(blobHex, lastChallenge(seen));
+  }
   bridge.handle({ type: 'FW_COMMAND', cmd: 'proto_sign', hex: blobHex });
   await wait(300);
   const signed = seen.find((m) => m.type === 'FW_LOG' && m.event.ev === 'proto_signed').event;
@@ -773,6 +808,41 @@ test('end to end: the device-serial replay guard is live: a protocol for another
   assert.deepStrictEqual([Buffer.from(other.frame, 'hex')[0], Buffer.from(other.frame, 'hex')[1]], [2, 7], 'REFUSED, reason 7');
 });
 
+// @verifies REQ-FWHUB-90#c
+test('end to end: the replay guard fails closed: a helmet whose serial is all zero refuses even a serial-less protocol as serial unknown, and a serial-less protocol is refused by a provisioned one', { skip: !BIN }, async () => {
+  const blank = await upload(GOLDEN_UNSTAMPED.pbm660, { before: [{ type: 'FW_COMMAND', cmd: 'proto_serial', hex: '00'.repeat(32) }, ...MCU] });
+  assert.strictEqual(blank.pump.code, -44, 'an unprovisioned (all-zero) helmet is NP_HUB_ERR_SERIAL_UNKNOWN, not a match for an all-zero header');
+  assert.strictEqual(blank.pump.loaded, false);
+  assert.deepStrictEqual([Buffer.from(blank.frame, 'hex')[0], Buffer.from(blank.frame, 'hex')[1]], [2, 44], 'REFUSED, reason 44');
+  const serialLess = await upload(GOLDEN_UNSTAMPED.pbm660, { before: MCU });
+  assert.strictEqual(serialLess.pump.code, -7, 'a protocol compiled without the device serial is refused by the TEST device');
+  assert.strictEqual(serialLess.pump.loaded, false);
+});
+
+// @verifies REQ-FWHUB-97#c,d
+test('end to end: the one-time upload challenge is used up by the take, so the same signed bytes sent again are refused as reason 45, and a fresh challenge is accepted', { skip: !BIN }, async () => {
+  // Without a read, no challenge is outstanding and the hub refuses the descriptor (NP_HUB_ERR_CHALLENGE, reason 45), after the signature and the serial.
+  const none = await upload(GOLDEN.pbm660, { before: MCU, challenge: false });
+  assert.strictEqual(none.pump.code, -45, 'no challenge read: NP_HUB_ERR_CHALLENGE');
+  assert.strictEqual(none.pump.loaded, false);
+  assert.deepStrictEqual([Buffer.from(none.frame, 'hex')[0], Buffer.from(none.frame, 'hex')[1]], [2, 45], 'REFUSED, reason 45');
+  // One process: the first upload carries the challenge and is refused for another reason (the boot admits no session); the take used the
+  // challenge all the same, so the same bytes sent again are refused for the challenge; a new read and a new signature are accepted.
+  const r = await gattPhases([
+    () => [...UPLOAD_MCU, { cmd: 'proto_boot', mode: 'refuse' }, { cmd: 'gatt_init' }, { cmd: 'gatt_read', id: UPLOAD_CHALLENGE_ID }],
+    (log, seen) => [{ cmd: 'proto_sign', hex: withChallenge(GOLDEN.pbm660, lastChallenge(seen)) }],
+    (log) => {
+      const bytes = framed(Buffer.from(log.filter((e) => e.ev === 'proto_signed').pop().hex, 'hex')).toString('hex');
+      return [{ cmd: 'proto_feed', hex: bytes }, { cmd: 'proto_pump' }, { cmd: 'proto_boot', mode: 'admit' }, { cmd: 'proto_feed', hex: bytes }, { cmd: 'proto_pump' },
+        { cmd: 'gatt_read', id: UPLOAD_CHALLENGE_ID }];
+    },
+    (log, seen) => [{ cmd: 'proto_sign', hex: withChallenge(GOLDEN.pbm660, lastChallenge(seen)) }],
+    (log) => [{ cmd: 'proto_feed', hex: framed(Buffer.from(log.filter((e) => e.ev === 'proto_signed').pop().hex, 'hex')).toString('hex') }, { cmd: 'proto_pump' }],
+  ]);
+  const pumps = r.log.filter((e) => e.ev === 'result' && e.cmd === 'proto_pump').map((e) => e.code);
+  assert.deepStrictEqual(pumps, [-25, -45, 0], 'BOOT_REFUSED (the challenge was used at the take), then CHALLENGE for the same bytes again, then OK with a fresh challenge');
+});
+
 // @verifies REQ-SIMFW-17#e
 test('end to end: a boot that did not admit sessions refuses every protocol, as the device does today (OI-NVRAM-19)', { skip: !BIN }, async () => {
   const r = await upload(GOLDEN.pbm660, { before: [{ type: 'FW_COMMAND', cmd: 'proto_boot', mode: 'refuse' }, ...MCU] });
@@ -788,10 +858,14 @@ test('end to end: a protocol that was loaded holds the session lease, so a secon
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   for (const e of MCU) bridge.handle(e);
   await wait(400);
-  bridge.handle({ type: 'FW_COMMAND', cmd: 'proto_sign', hex: GOLDEN.pbm660 });
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'gatt_init' });
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'gatt_read', id: UPLOAD_CHALLENGE_ID });
+  await wait(300);
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'proto_sign', hex: withChallenge(GOLDEN.pbm660, lastChallenge(seen)) });
   await wait(300);
   const signed = seen.find((m) => m.type === 'FW_LOG' && m.event.ev === 'proto_signed').event;
   const bytes = framed(Buffer.from(signed.hex, 'hex')).toString('hex');
+  // The second is the same bytes: the session lease refuses it before its (now used) challenge is looked at.
   for (let i = 0; i < 2; i++) {
     bridge.handle({ type: 'FW_COMMAND', cmd: 'proto_feed', hex: bytes });
     bridge.handle({ type: 'FW_COMMAND', cmd: 'proto_pump' });
@@ -911,16 +985,21 @@ const UPLOAD_STREAM = require('../../common/testdata/upload-stream-golden.json')
 
 /** Two phases against one firmware process, so the second can use what the first reported (a signed blob). Returns the GATT_EVENTs and the logged events. */
 async function gattTwoPhase(phase1, build) {
+  return gattPhases([() => phase1, build]);
+}
+
+/** Phases against one firmware process: each is given the logged events and every message so far, and returns the next messages. */
+async function gattPhases(phases) {
   const bridge = new FwBridge({ bin: BIN }).start();
   const seen = [];
   bridge.on('message', (m) => seen.push(m));
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await wait(300);
-  for (const m of phase1) bridge.handle({ type: 'FW_COMMAND', ...m });
-  await wait(900);
-  const log1 = seen.filter((m) => m.type === 'FW_LOG').map((m) => m.event);
-  for (const m of build(log1)) bridge.handle({ type: 'FW_COMMAND', ...m });
-  await wait(900);
+  for (const phase of phases) {
+    const log = seen.filter((m) => m.type === 'FW_LOG').map((m) => m.event);
+    for (const m of phase(log, seen)) bridge.handle({ type: 'FW_COMMAND', ...m });
+    await wait(900);
+  }
   bridge.stop();
   const events = seen.filter((m) => m.type === 'GATT_EVENT').map((m) => m.event);
   const log = seen.filter((m) => m.type === 'FW_LOG').map((m) => m.event);
@@ -962,14 +1041,17 @@ test('end to end: a protocol the TEST key signed, written to 0x0008 at the chunk
   for (const size of UPLOAD_STREAM.write_sizes) {
     const chunks = size === 512 ? c.chunks : c.chunks_by_write_size[String(size)];
     const sizes = chunks.map((h) => h.length / 2);
-    const r = await gattTwoPhase([...UPLOAD_MCU, { cmd: 'gatt_init' }, { cmd: 'proto_sign', hex: GOLDEN.pbm660 }], (log) => {
+    const r = await gattPhases([
+      () => [...UPLOAD_MCU, { cmd: 'gatt_init' }, { cmd: 'gatt_read', id: UPLOAD_CHALLENGE_ID }],
+      (log, seen) => [{ cmd: 'proto_sign', hex: withChallenge(GOLDEN.pbm660, lastChallenge(seen)) }],
+      (log) => {
       const signed = Buffer.from(log.find((e) => e.ev === 'proto_signed').hex, 'hex');
       assert.strictEqual(signed.length, c.blob.length / 2, 'signing fills the signature slot and changes no length, so the write boundaries are the chunker\'s');
       const stream = framed(signed);
       let off = 0;
       const writes = sizes.map((n) => { const hex = stream.subarray(off, off + n).toString('hex'); off += n; return { cmd: 'gatt_write', id: 8, hex }; });
       return [...writes, { cmd: 'proto_pump' }];
-    });
+    }]);
     assert.ok(r.writes.length === chunks.length && r.writes.every((w) => w.att === 0), `every write is accepted at a write size of ${size}`);
     assert.strictEqual(r.pump.code, 0, `NP_HUB_OK at ${size}: the upload through GATT is accepted as the one through the transport directly was`);
     assert.deepStrictEqual([Buffer.from(r.frame, 'hex')[0], Buffer.from(r.frame, 'hex')[1]], [1, 0], `ACCEPTED, no reason, at ${size}`);
@@ -1023,6 +1105,42 @@ test('end to end: with the link not encrypted the hub refuses to carry data (ATT
   assert.strictEqual(w[2].att, 0, 'the same upload on an encrypted link is accepted');
   assert.strictEqual(rd[3].att, 0, 'and the upload check is read');
   assert.strictEqual(rd[4].att, 0x0f, 'after a disconnect the link is unencrypted again until the stack says otherwise');
+});
+
+// @verifies REQ-FWHUB-81#f
+test('end to end: unencrypted, a stop or panic with no session answers OK, as it would with one, and a pause needs the key; encrypted, the stop is refused (OI-PRIV-72)', { skip: !BIN }, async () => {
+  const r = await gattTwoPhase([{ cmd: 'gatt_init' }], () => [
+    { cmd: 'gatt_link', encrypted: false },
+    { cmd: 'gatt_write', id: 15, hex: '01' },              // SESSION_STOP, no session running
+    { cmd: 'gatt_write', id: 26, hex: '01' },              // pause: needs an encrypted link, like its resume
+    { cmd: 'gatt_write', id: 26, hex: '03' },              // panic
+    { cmd: 'gatt_write', id: 15, hex: '00' },              // malformed: refused, the same in every state
+    { cmd: 'gatt_link', encrypted: true },
+    { cmd: 'gatt_write', id: 15, hex: '01' },              // the paired app gets the exact answer
+  ]);
+  const w = r.events.filter((e) => e.ev === 'gatt_write');
+  assert.deepStrictEqual(w.slice(0, 3).map((e) => e.att), [0, 0x0f, 0], 'unencrypted: stop and panic answer OK with no session to act on; a pause is refused for want of encryption');
+  assert.strictEqual(w[3].att, 0x80, 'a malformed stop is refused');
+  assert.strictEqual(w[4].att, 0x80, 'encrypted: a stop with no session is refused, so the paired app is not told it worked');
+});
+
+// @verifies REQ-FWHUB-81#e
+test('end to end: a pause or a resume on a link that is not encrypted is refused (ATT 0x0F) while a panic is not; encrypted, neither is refused for encryption (OI-PRIV-24 (NP-PRIV-ANALYSIS-004))', { skip: !BIN }, async () => {
+  const r = await gattTwoPhase([{ cmd: 'gatt_init' }], () => [
+    { cmd: 'gatt_link', encrypted: false },
+    { cmd: 'gatt_write', id: 26, hex: '02' },              // SESSION_PAUSE resume: restarts stimulation, so it needs the key
+    { cmd: 'gatt_write', id: 26, hex: '01' },              // pause: the pair of resume, so it needs the key too
+    { cmd: 'gatt_write', id: 26, hex: '03' },              // panic: open, on purpose
+    { cmd: 'gatt_link', encrypted: true },
+    { cmd: 'gatt_write', id: 26, hex: '02' },
+    { cmd: 'gatt_write', id: 26, hex: '01' },
+  ]);
+  const w = r.events.filter((e) => e.ev === 'gatt_write');
+  assert.strictEqual(w[0].att, 0x0f, 'a resume on an unencrypted link is refused: insufficient encryption');
+  assert.strictEqual(w[1].att, 0x0f, 'so is a pause, its pair');
+  assert.notStrictEqual(w[2].att, 0x0f, 'nor is a panic');
+  assert.notStrictEqual(w[3].att, 0x0f, 'on an encrypted link a resume is not refused for encryption');
+  assert.notStrictEqual(w[4].att, 0x0f, 'nor a pause');
 });
 
 // ── the hub's own tasks running a session (NP-SIM-FW-001 §31, REQ-SIMFW-23) ─────────────────────────────────────────────────────────
@@ -1091,12 +1209,16 @@ async function hubSession(unsignedHex, steps, { modules = [], boot = { cmd: 'hub
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const send = (m) => bridge.handle({ type: 'FW_COMMAND', ...m });
   await wait(300);
-  send({ cmd: 'safety_attach', seed: 7, tier: 1, uid: 9, hw_version: 1 });
+  // The MCU's root is the TEST protocol key (seed 0xC0), so it accepts the signature the hub's runner hands it (REQ-FWHUB-18; OI-FWHUB-48 part 3).
+  send({ cmd: 'safety_attach', seed: 0xC0, tier: 1, uid: 9, hw_version: 1 });
   for (let ch = 0; ch < 4; ch++) send({ cmd: 'safety_imp', channel: ch, ohm: 5000 });
   for (const m of modules) bridge.handle(m);
   send(boot);
   await wait(500);
-  send({ cmd: 'proto_sign', hex: unsignedHex });
+  // The app reads the one-time upload challenge on the link and stamps it before the signing service signs (REQ-FWHUB-97 (f)).
+  send({ cmd: 'gatt_read', id: UPLOAD_CHALLENGE_ID });
+  await wait(200);
+  send({ cmd: 'proto_sign', hex: withChallenge(unsignedHex, lastChallenge(seen)) });
   await wait(300);
   const signed = seen.find((m) => m.type === 'FW_LOG' && m.event.ev === 'proto_signed').event;
   const bytes = framed(Buffer.from(signed.hex, 'hex'));
@@ -1137,7 +1259,9 @@ test('end to end: a signed golden protocol written to the hub over GATT starts a
   assert.ok(paused.length >= 2 && paused.every((h) => h.elapsed_ms === paused[0].elapsed_ms), 'session time stood still while paused');
   assert.ok(r.log.some((e) => e.ev === 'hal' && e.id === 'visual:0' && e.op === 'vis_led_set'), 'the hub\'s own visual driver commanded the goggles');
   assert.ok(r.gatt.filter((e) => e.ev === 'gatt_notify' && e.id === 25).length >= 2, 'the runner notified SESSION_PROGRESS on GATT, as to the app');
-  assert.strictEqual(r.hub[r.hub.length - 1].led, 'fault', 'a stop ends as the device\'s runner ends any abort');
+  assert.strictEqual(r.hub[r.hub.length - 1].runner, 'fault', 'a stop ends in the state the device\'s runner gives any abort');
+  assert.ok(r.hub[r.hub.length - 1].led === 'idle' && !r.hub.some((h) => h.led === 'fault'),
+    'but a stop is not a fault: the LED goes back to idle and never shows red (REQ-FWHUB-85, OI-PRIV-37)');
   assert.ok(r.safety.length > 0 && r.safety[r.safety.length - 1].safety_mcu === 'in_loop', 'the safety MCU is in the loop for the run');
 });
 
@@ -1172,4 +1296,135 @@ test('end to end: after a session the hub\'s status reports each partition as a 
   }
   assert.strictEqual(parts.get('uhdr').files, 1, 'the session left one UHDR file');
   assert.ok(parts.get('shdr').shdr_bytes > 0, 'and bytes in the SHDR log');
+});
+
+// @verifies REQ-SIMFW-12 REQ-SIMFW-22#d
+test('a clock scenario is a whitelisted name and a rate the client gives; none has a figure of its own', () => {
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread', num: 9, den: 10 }), ['clock_scenario lsi_spread 9 10']);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'hub_drift', num: 1000050, den: 1000000 }), ['clock_scenario hub_drift 1000050 1000000']);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'clock_exact' }), ['clock_exact']);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'clock_status' }), ['clock_status']);
+  const hostile = [
+    { type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread' },                       // no figure: none is built in
+    { type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread', num: 9 },
+    { type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread', num: 0, den: 10 },      // a stopped clock is not a rate
+    { type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread', num: 9, den: 0 },
+    { type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread', num: 9.5, den: 10 },
+    { type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread', num: 4294967296, den: 1 },
+    { type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread\nquit', num: 9, den: 10 },
+    { type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'tim2_drift', num: 9, den: 10 },
+  ];
+  for (const m of hostile) assert.throws(() => messageToLines(m), BridgeError, JSON.stringify(m).slice(0, 80));
+});
+
+// @verifies REQ-SIMFW-12 REQ-SIMFW-21#j,m
+test('a save is asked for by command; the id goes as checked hex, a delete by index, and no command names a directory', () => {
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'save_id', id: 'bench-7' }), ['save_id 62656e63682d37']);
+  for (const cmd of ['save', 'save_as', 'save_incremental', 'save_status', 'saved_list']) {
+    assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd }), [cmd]);
+  }
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'saved_delete', index: 3 }), ['saved_delete 3']);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'save_id', id: 'x'.repeat(228) }), [`save_id ${'78'.repeat(228)}`]);
+  const hostile = [
+    { type: 'FW_COMMAND', cmd: 'save_id', id: '' },
+    { type: 'FW_COMMAND', cmd: 'save_id', id: 'x'.repeat(229) },                  // no room for it and the time in a file name
+    { type: 'FW_COMMAND', cmd: 'save_id', id: '../up' },
+    { type: 'FW_COMMAND', cmd: 'save_id', id: 'a/b' },
+    { type: 'FW_COMMAND', cmd: 'save_id', id: 'bench\nquit' },
+    { type: 'FW_COMMAND', cmd: 'save_id', id: 'café' },
+    { type: 'FW_COMMAND', cmd: 'save_id', id: 7 },
+    { type: 'FW_COMMAND', cmd: 'save_id' },
+    { type: 'FW_COMMAND', cmd: 'saved_delete', index: -1 },
+    { type: 'FW_COMMAND', cmd: 'saved_delete', index: 'notes.npsim' },          // a copy is named by its place in the listing, never by a name
+    { type: 'FW_COMMAND', cmd: 'saved_delete' },
+    { type: 'FW_COMMAND', cmd: 'save_dir', dir: '/tmp' },                         // there is no such command
+    { type: 'FW_COMMAND', cmd: 'save_retention', retention: '1d' },
+  ];
+  for (const m of hostile) assert.throws(() => messageToLines(m), BridgeError, JSON.stringify(m).slice(0, 80));
+});
+
+// @verifies REQ-SIMFW-12 REQ-SIMFW-21#j,q
+test('a save, a save as or a save incremental may give its file a name, which goes as checked hex; nothing else of the name is passed', () => {
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'save', name: 'ABC' }), ['save 414243']);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'save_as', name: 'XYZ-007' }), ['save_as 58595a2d303037']);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'save_incremental', name: 'Run.npsim' }), ['save_incremental 52756e2e6e7073696d']);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'save_as', name: 'x'.repeat(249) }), [`save_as ${'78'.repeat(249)}`]);
+  assert.deepStrictEqual(messageToLines({ type: 'FW_COMMAND', cmd: 'save_as', name: `${'x'.repeat(249)}.npsim` }),
+    [`save_as ${'78'.repeat(249)}2e6e7073696d`], 'the extension a person types is not counted against the name');
+  const hostile = [
+    { type: 'FW_COMMAND', cmd: 'save', name: '' },
+    { type: 'FW_COMMAND', cmd: 'save_as', name: 'x'.repeat(250) },                // no room for it and the extension in a file name
+    { type: 'FW_COMMAND', cmd: 'save_as', name: '.hidden' },
+    { type: 'FW_COMMAND', cmd: 'save_as', name: '-dash' },
+    { type: 'FW_COMMAND', cmd: 'save_as', name: '.npsim' },
+    { type: 'FW_COMMAND', cmd: 'save_incremental', name: '../up' },
+    { type: 'FW_COMMAND', cmd: 'save_incremental', name: 'a/b' },
+    { type: 'FW_COMMAND', cmd: 'save_incremental', name: 'with space' },
+    { type: 'FW_COMMAND', cmd: 'save_incremental', name: 'run\nquit' },
+    { type: 'FW_COMMAND', cmd: 'save_incremental', name: 'café' },
+    { type: 'FW_COMMAND', cmd: 'save', name: 7 },
+    { type: 'FW_COMMAND', cmd: 'save', name: null },
+  ];
+  for (const m of hostile) assert.throws(() => messageToLines(m), BridgeError, JSON.stringify(m).slice(0, 80));
+});
+
+// @verifies REQ-SIMFW-21#p,q
+test('end to end: a save names its file, a save as and a save incremental count on from it, and the list marks the increment', { skip: !BIN }, async () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const { spawn } = require('node:child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'np-sim-save-'));
+  const spawnFn = (bin, args, opts) => spawn(bin, args, { ...opts, env: { ...process.env, NP_SIM_SAVE_DIR: dir } });
+  const bridge = new FwBridge({ bin: BIN, spawnFn }).start();
+  const seen = [];
+  bridge.on('message', (m) => seen.push(m.event));
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'save_id', id: 'bench-7' });
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'save', name: 'ABC' });
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'save_as' });
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'save_incremental' });
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'saved_list' });
+  await wait(400);
+  bridge.stop();
+  await wait(100);
+  const wrote = seen.filter((e) => e.ev === 'save_state' && e.code === 0 && e.wrote).map((e) => [e.cmd, e.wrote]);
+  assert.deepStrictEqual(wrote, [['save', 'ABC.npsim'], ['save_as', 'ABC-001.npsim'], ['save_incremental', 'ABC-002.npsim']]);
+  assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['ABC-001.npsim', 'ABC-002.npsim', 'ABC.npsim']);
+  const last = seen.filter((e) => e.ev === 'save_state').pop();
+  assert.deepStrictEqual([last.open_name, last.next_name], ['ABC-001.npsim', 'ABC-003.npsim'], 'the save as file stays open; the next default counts on');
+  const listed = seen.filter((e) => e.ev === 'saved_copy').map((e) => [e.name, e.incremental]);
+  assert.deepStrictEqual(listed, [['ABC-001.npsim', false], ['ABC-002.npsim', true], ['ABC.npsim', false]], 'the list marks the increment');
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+// @verifies REQ-SIMFW-21#j REQ-SIMFW-22#b
+test('end to end: a save by command writes a copy named by the id to the directory set at launch, and a scenario moves one clock', { skip: !BIN }, async () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const { spawn } = require('node:child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'np-sim-save-'));
+  const spawnFn = (bin, args, opts) => spawn(bin, args, { ...opts, env: { ...process.env, NP_SIM_SAVE_DIR: dir } });
+  const bridge = new FwBridge({ bin: BIN, spawnFn }).start();
+  const seen = [];
+  bridge.on('message', (m) => seen.push(m.event));
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'save_id', id: 'bench-7' });
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'save' });
+  bridge.handle({ type: 'FW_COMMAND', cmd: 'clock_scenario', name: 'lsi_spread', num: 9, den: 10 });
+  await wait(400);
+  bridge.stop();
+  await wait(100);
+  const saved = seen.filter((e) => e.ev === 'save_state' && e.cmd === 'save');
+  assert.strictEqual(saved.length, 1);
+  assert.strictEqual(saved[0].code, 0, 'the save was made');
+  const files = fs.readdirSync(dir);
+  assert.strictEqual(files.length, 1, 'one file in the directory set at launch');
+  assert.match(files[0], /^bench-7-\d{8}T\d{6}\.\d{3}Z\.npsim$/, 'named by the id and the time');
+  const clock = seen.find((e) => e.ev === 'clock_state' && e.cmd === 'clock_scenario');
+  const lsi = clock.domains.find((d) => d.name === 'lsi');
+  assert.deepStrictEqual([lsi.scenario, lsi.num, lsi.den, lsi.exact], ['lsi_spread', 9, 10, false], 'the LSI runs at the rate given');
+  assert.ok(clock.domains.filter((d) => d.name !== 'lsi').every((d) => d.exact), 'and every other clock is exact');
+  fs.rmSync(dir, { recursive: true, force: true });
 });

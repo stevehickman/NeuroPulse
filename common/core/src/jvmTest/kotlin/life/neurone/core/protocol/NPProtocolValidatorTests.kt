@@ -2,11 +2,12 @@ package life.neurone.core.protocol
 
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Port of iOS NPProtocolValidatorTests. Verifies the safety guards Android was missing:
+ * Port of NPProtocolValidatorTests from the retired SwiftUI app. Verifies the safety guards Android was missing:
  * hardware current ceilings (tDCS 2 mA, BES 1 mA), tDCS DC per-session charge density
  * (150 mC/cm², OI-CHARGE-05), per-phase charge density for the charge-balanced modalities
  * (40 µC/cm², OI-CHARGE-05 b), zero-duration rejection, PBM session-dose limit, and
@@ -64,8 +65,10 @@ class NPProtocolValidatorTests {
     }
 
     // ─── tDCS charge density (OI-CHARGE-04) ──────────────────────────────────
-    // Density is I(mA) × t(s) / A(cm²) for ONE electrode, where A is declared by the
-    // protocol and carried to the safety MCU in the signed descriptor. Until 2026-09-09
+    // Density is I(mA) × t(s) / A(cm²) for ONE electrode, where A is the pad area of the
+    // target helmet's hardware profile (TES_PAD_AREA_CM2; 25 cm² on version 1), which the
+    // compiler writes into the signed descriptor for the safety MCU. A protocol states no
+    // area. From 2026-09-09 the protocol declared it (OI-CHARGE-04); until then
     // this divided by TDCS_DEFAULT_ELECTRODE_AREA_CM2 × the count of every electrode in
     // the montage — a 35 cm² assumption the enforcer never saw, summed into 70 cm² for a
     // single pair against the MCU's 25. Two errors compounding to 2.8× permissive, so a
@@ -74,7 +77,7 @@ class NPProtocolValidatorTests {
     // @verifies REQ-NPPS-14#a
     @Test
     fun chargeDensityOverLimitRejected() {
-        // 2.0 mA × 3600s / 35 cm² (ONE electrode) = 205.7 mC/cm² — over 150.
+        // 2.0 mA × 3600s / 25 cm² (ONE electrode) = 288 mC/cm² — over 150.
         val tdcs = NPTDCSParams(intensityMilliamps = 2.0, electrodePairs = listOf(listOf("Fp1", "P3")))
         val result = hardwareOnlyValidator().validate(protocolWith(NPModalityParams.Tdcs(tdcs), durationSeconds = 60 * 60))
         assertTrue(
@@ -86,15 +89,13 @@ class NPProtocolValidatorTests {
     // @verifies REQ-NPPS-14#a
     @Test
     fun chargeDensityBorderlineValid() {
-        // Just under the ceiling: 1.4 mA × 3749s / 35 cm² = 149.96 mC/cm².
-        // This was 2.0 mA at the 20-minute default and passed only under the summed-area
-        // model (34.3 mC/cm² across 70 cm²); per electrode that protocol is 68.6 mC/cm².
+        // Just under the ceiling: 1.0 mA × 3749s / 25 cm² = 149.96 mC/cm², on hardware version 1's
+        // pad (TES_PAD_AREA_CM2, hardware/profiles/hw-v1.json; the protocol states no area).
         // OI-CHARGE-05 moved the ceiling (40 → 150 mC/cm², now with a derivation behind
         // it) and made the comparison inclusive, because the safety MCU trips at >=.
         val tdcs = NPTDCSParams(
-            intensityMilliamps = 1.4,
+            intensityMilliamps = 1.0,
             electrodePairs = listOf(listOf("Fp1", "P3")),
-            electrodeAreaCm2 = 35.0,
         )
         val result = hardwareOnlyValidator().validate(
             protocolWith(NPModalityParams.Tdcs(tdcs), durationSeconds = 3749))
@@ -105,11 +106,10 @@ class NPProtocolValidatorTests {
     // @verifies REQ-NPPS-14#a
     @Test
     fun aDoseWellOverTheCeilingIsRejected() {
-        // 2.0 mA x 3600 s / 35 cm^2 = 205.7 mC/cm^2: over 150, must be rejected.
+        // 2.0 mA x 3600 s / 25 cm^2 = 288 mC/cm^2: over 150, must be rejected.
         val tdcs = NPTDCSParams(
             intensityMilliamps = 2.0,
             electrodePairs = listOf(listOf("Fp1", "P3")),
-            electrodeAreaCm2 = 35.0,
         )
         assertTrue(
             hardwareOnlyValidator().validate(protocolWith(NPModalityParams.Tdcs(tdcs), durationSeconds = 3600))
@@ -121,11 +121,10 @@ class NPProtocolValidatorTests {
     // @verifies REQ-NPPS-14#a
     @Test
     fun chargeDensityAtCeilingRejected() {
-        // 1.4 mA × 3750s / 35 cm² = exactly 150.0 mC/cm².
+        // 1.0 mA × 3750s / 25 cm² = exactly 150.0 mC/cm².
         val tdcs = NPTDCSParams(
-            intensityMilliamps = 1.4,
+            intensityMilliamps = 1.0,
             electrodePairs = listOf(listOf("Fp1", "P3")),
-            electrodeAreaCm2 = 35.0,
         )
         assertTrue(
             hardwareOnlyValidator().validate(
@@ -143,33 +142,32 @@ class NPProtocolValidatorTests {
     // @verifies REQ-NPPS-18
     @Test
     fun routineTwoMilliampTwentyMinuteProtocolAccepted() {
-        // 2 mA × 1200s / 35 cm² = 68.6 mC/cm² — the single most common protocol in the
+        // 2 mA × 1200s / 25 cm² = 96 mC/cm² — the single most common protocol in the
         // literature and the median of docs/tdcs_database_full.csv.
         val tdcs = NPTDCSParams(
             intensityMilliamps = 2.0,
             electrodePairs = listOf(listOf("F3", "F4")),
-            electrodeAreaCm2 = 35.0,
         )
         assertFalse(
             hardwareOnlyValidator().validate(
                 protocolWith(NPModalityParams.Tdcs(tdcs), durationSeconds = 1200))
                 .errors.any { it.parameterKey == "chargeDensityMCcm2" },
-            "2 mA × 20 min on a 35 cm² pad must be available.",
+            "2 mA × 20 min on the 25 cm² pad must be available.",
         )
     }
 
     // @verifies REQ-NPPS-14#a
     @Test
     fun chargeDensityDoesNotRelaxWithMoreElectrodePairs() {
-        // 1.0 mA × 6000s / 35 cm² = 171.4 mC/cm² — over 150 whatever the montage. The
-        // summed-area model divided the pair's two pads (70 cm²), got 85.7, and accepted it.
+        // 1.0 mA × 6000s / 25 cm² = 240 mC/cm² — over 150 whatever the montage. A summed-area
+        // model would divide by the pair's two pads (50 cm²), get 120, and accept it.
         val montages = listOf(
             listOf(listOf("F3", "F4")),
             listOf(listOf("F3", "F4"), listOf("P3", "P4")),
             listOf(listOf("F3", "F4"), listOf("P3", "P4"), listOf("Fz", "Pz")),
         )
         for (pairs in montages) {
-            val tdcs = NPTDCSParams(intensityMilliamps = 1.0, electrodePairs = pairs, electrodeAreaCm2 = 35.0)
+            val tdcs = NPTDCSParams(intensityMilliamps = 1.0, electrodePairs = pairs)
             val result = hardwareOnlyValidator().validate(
                 protocolWith(NPModalityParams.Tdcs(tdcs), durationSeconds = 6000))
             assertTrue(
@@ -179,51 +177,42 @@ class NPProtocolValidatorTests {
         }
     }
 
-    // @verifies REQ-NPPS-14#a
+    /**
+     * The pad area is the hardware profile's (TES_PAD_AREA_CM2 of hardware/profiles/hw-v1.json), never the protocol's:
+     * 1.0 mA × 4000 s = 4000 mC is 160 mC/cm² on version 1's 25 cm² pad and is rejected. Under the retired authored
+     * 35 cm² declaration every shipped protocol carried, the same dose read 114.3 and was accepted.
+     */
+    // @verifies REQ-NPPS-05
     @Test
-    fun smallerDeclaredElectrodeAreaIsStricter() {
-        // 1.0 mA × 4000s = 4000 mC. On 35 cm²: 114.3 mC/cm², accepted. On 25 cm²: 160.0, rejected.
-        val big = NPTDCSParams(intensityMilliamps = 1.0, electrodePairs = listOf(listOf("F3", "F4")), electrodeAreaCm2 = 35.0)
-        val small = NPTDCSParams(intensityMilliamps = 1.0, electrodePairs = listOf(listOf("F3", "F4")), electrodeAreaCm2 = 25.0)
-        assertFalse(
-            hardwareOnlyValidator().validate(protocolWith(NPModalityParams.Tdcs(big), durationSeconds = 4000))
-                .errors.any { it.parameterKey == "chargeDensityMCcm2" },
-            "35 cm² pad at 114.3 mC/cm² must be accepted.",
-        )
+    fun theChargeCheckDividesByTheHardwareProfilePadArea() {
+        val tdcs = NPTDCSParams(intensityMilliamps = 1.0, electrodePairs = listOf(listOf("F3", "F4")))
         assertTrue(
-            hardwareOnlyValidator().validate(protocolWith(NPModalityParams.Tdcs(small), durationSeconds = 4000))
+            hardwareOnlyValidator().validate(protocolWith(NPModalityParams.Tdcs(tdcs), durationSeconds = 4000))
                 .errors.any { it.parameterKey == "chargeDensityMCcm2" },
-            "25 cm² pad at 160.0 mC/cm² must be rejected.",
+            "4000 mC on the 25 cm² profile pad is 160 mC/cm² and must be rejected.",
         )
     }
 
+    /**
+     * The validator is told the helmet's hardware version and reads that version's profile (REQ-NPPS-05). Version 1 has one;
+     * a version this build has none for is one error naming the version, with no zone reading and no cautions, so the menu
+     * shows the protocol as one that may not run, and why.
+     */
     // @verifies REQ-NPPS-05
     @Test
-    fun undeclaredElectrodeAreaRejected() {
-        // Not a fallback: the hub refuses a zero area and the safety MCU's geometry gate
-        // holds tDCS off, so accepting this hands the user a session that never stimulates.
-        val tdcs = NPTDCSParams(intensityMilliamps = 1.0, electrodePairs = listOf(listOf("F3", "F4")), electrodeAreaCm2 = 0.0)
-        val result = hardwareOnlyValidator().validate(protocolWith(NPModalityParams.Tdcs(tdcs)))
-        assertTrue(
-            result.errors.any { it.parameterKey == "electrodeAreaCm2" },
-            "A zero electrode area must be rejected as a geometry error.",
-        )
-        assertFalse(
-            result.errors.any { it.parameterKey == "chargeDensityMCcm2" },
-            "A zero area must not also report an infinite charge density — one defect, one message.",
-        )
-    }
-
-    // @verifies REQ-NPPS-05
-    @Test
-    fun unencodableElectrodeAreaRejected() {
-        // Above what the uint16 milli-cm² wire field can carry.
-        val tdcs = NPTDCSParams(intensityMilliamps = 1.0, electrodePairs = listOf(listOf("F3", "F4")), electrodeAreaCm2 = 70.0)
-        assertTrue(
-            hardwareOnlyValidator().validate(protocolWith(NPModalityParams.Tdcs(tdcs)))
-                .errors.any { it.parameterKey == "electrodeAreaCm2" },
-            "An area beyond the uint16 milli-cm² wire field must be rejected.",
-        )
+    fun aHelmetVersionWithNoHardwareProfileIsOneErrorNamingIt() {
+        val tdcs = NPTDCSParams(intensityMilliamps = 1.0, electrodePairs = listOf(listOf("F3", "F4")))
+        val def = protocolWith(NPModalityParams.Tdcs(tdcs))
+        val v1 = NPProtocolValidator(NPLimitsSet(name = "unlimited"), hardwareVersion = 1).validate(def)
+        assertTrue(v1.isValid && v1.issues.none { it.parameterKey == "hardwareVersion" }, "version 1 has a profile")
+        for (v in 2..15) {
+            val result = NPProtocolValidator(NPLimitsSet(name = "unlimited"), hardwareVersion = v).validate(def)
+            if (result.issues.none { it.parameterKey == "hardwareVersion" }) continue // this version has a profile
+            assertFalse(result.isValid)
+            assertEquals(1, result.issues.size, "nothing else is checked: version $v")
+            assertTrue(result.zoneCautions.isEmpty())
+            assertTrue("hardware version $v" in result.issues.single().message, result.issues.single().message)
+        }
     }
 
     // ── OI-CHARGE-05 (b): per-phase charge density for charge-balanced modalities ──

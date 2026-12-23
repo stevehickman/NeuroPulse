@@ -1,7 +1,7 @@
 /*
  * NeurOne SW-02 Platform Layer — trap definitions
  * Document: NP-SW-CI-001 §4.8 (phase 8, closes OI-SWCI-21)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * ── What this file is ───────────────────────────────────────────────────────
  *
@@ -57,37 +57,18 @@
  * checks them.  No split is stated here: NP_SW02_PLATFORM_SYMBOL_COUNT is the
  * one count, and the census asserts it (this line read "65" and "34" while the
  * constant was 101). */
-#include "np_anon_scratch.h"     /* np_anon_hal_*          (5) */
 #include "np_cvns_reenable.h"    /* np_cvns_hal_impedance_ (2) */
 #include "np_cvns_fault_summary.h" /* np_cvfs_hal_load/_save (2) */
 #include "np_gatt_server.h"      /* np_gatt_hal_*          (2) */
-#include "np_warranty_token.h"   /* np_warranty_hal_*      (1) */
-#include "np_factory_reset.h"    /* np_factory_reset_hal_* (5) */
-#include "np_log_backend.h"      /* np_log_hal_part_*      (3) */
+#include "np_factory_reset.h"    /* np_factory_reset_hal_* (1) */
+#include "np_log_backend.h"      /* np_log_hal_part_*, np_log_hal_count_* */
 #include "np_pbm_hal.h"          /* np_pbm_hal_*          (18) */
 #include "np_safety_spi.h"       /* np_safety_hal_spi_*    (1) */
-#include "np_uhdr_key.h"         /* np_uhdr_hal_*          (8) */
+#include "np_uhdr_key.h"         /* np_uhdr_hal_*         (10) */
+#include "np_uhdr_profile.h"     /* np_uhdr_hal_profile_*, _recovery_kdf (4) */
+#include "np_uhdr_seal.h"        /* np_uhdr_hal_file_kdf    (1) */
+#include "np_uhdr_export.h"      /* np_uhdr_hal_pfile_*     (4) */
 #include "np_zone_announce.h"    /* np_za_platform_*       (4) */
-
-/* ────────────────────────────────────────────────────────────────────────────
- * Core clock (OI-SWCI-41)
- *
- * The first platform call the image makes, so this is the trap np_application
- * actually reaches — before np_hal_get_device_session_count(), which was the
- * first one until 2026-09-02.
- *
- * Trapping here is worth more than trapping anywhere else in this file.  Every
- * other seam is a peripheral the image cannot drive; this one is the clock that
- * every FreeRTOS interval is measured in, including the 200 ms heartbeat the
- * safety MCU's watchdog is waiting on.  A plausible return value here —
- * `return 600000000U;` — would be a lie the whole timing system is then built
- * on, and it would look, in a diff, exactly like a driver that had run.
- * ──────────────────────────────────────────────────────────────────────────*/
-
-uint32_t np_platform_clock_init(void)
-{
-    NP_PLATFORM_TRAP();
-}
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Hub control — status LED and session count (OI-HUB-MAIN-02, -03)
@@ -108,12 +89,6 @@ np_hub_status_t np_proto_hal_get_device_serial(uint8_t *buf, size_t len)
 {
     (void)buf;
     (void)len;
-    NP_PLATFORM_TRAP();
-}
-
-np_hub_status_t np_proto_hal_get_proto_pubkey(uint8_t *pub_key_out)
-{
-    (void)pub_key_out;
     NP_PLATFORM_TRAP();
 }
 
@@ -419,56 +394,61 @@ void np_mod_eeg_hal_self_calibrate(void)
  * BES / tACS + tDCS drive
  * ──────────────────────────────────────────────────────────────────────────*/
 
-np_hub_status_t np_mod_stim_hal_dac_set(uint8_t pair, uint8_t waveform,
+np_hub_status_t np_mod_stim_hal_dac_set(uint8_t site_a, uint8_t site_b, uint8_t waveform,
                                         uint16_t freq_mhz, uint16_t amp_ua)
 {
-    (void)pair;
+    (void)site_a;
+    (void)site_b;
     (void)waveform;
     (void)freq_mhz;
     (void)amp_ua;
     NP_PLATFORM_TRAP();
 }
 
-np_hub_status_t np_mod_stim_hal_dac_stop(uint8_t pair)
+np_hub_status_t np_mod_stim_hal_dac_stop(uint8_t site_a, uint8_t site_b)
 {
-    (void)pair;
+    (void)site_a;
+    (void)site_b;
     NP_PLATFORM_TRAP();
 }
 
-np_hub_status_t np_mod_stim_hal_dc_set(uint8_t pair, uint16_t current_ua,
-                                       uint8_t polarity)
+np_hub_status_t np_mod_stim_hal_dc_set(uint8_t anode_site, uint8_t cathode_site,
+                                       uint16_t current_ua)
 {
-    (void)pair;
+    (void)anode_site;
+    (void)cathode_site;
     (void)current_ua;
-    (void)polarity;
     NP_PLATFORM_TRAP();
 }
 
-np_hub_status_t np_mod_stim_hal_dc_ramp(uint8_t pair, uint16_t target_ua,
-                                        uint8_t polarity, uint16_t ramp_s)
+np_hub_status_t np_mod_stim_hal_dc_ramp(uint8_t anode_site, uint8_t cathode_site,
+                                        uint16_t target_ua, uint16_t ramp_s)
 {
-    (void)pair;
+    (void)anode_site;
+    (void)cathode_site;
     (void)target_ua;
-    (void)polarity;
     (void)ramp_s;
     NP_PLATFORM_TRAP();
 }
 
-float np_mod_stim_hal_read_impedance(uint8_t pair)
+float np_mod_stim_hal_read_impedance(uint8_t site_a, uint8_t site_b)
 {
-    (void)pair;
+    (void)site_a;
+    (void)site_b;
     NP_PLATFORM_TRAP();
 }
 
-float np_mod_stim_hal_read_current(uint8_t pair)
+float np_mod_stim_hal_read_current(uint8_t site_a, uint8_t site_b)
 {
-    (void)pair;
+    (void)site_a;
+    (void)site_b;
     NP_PLATFORM_TRAP();
 }
 
-uint32_t np_mod_stim_hal_read_charge(uint8_t pair)
+uint32_t np_mod_stim_hal_read_charge(uint8_t site_a, uint8_t site_b)
 {
-    (void)pair;
+    (void)site_a;
+    (void)site_b;
     NP_PLATFORM_TRAP();
 }
 
@@ -551,9 +531,12 @@ void np_mod_audio_hal_set_binaural(uint16_t carrier_hz,
     NP_PLATFORM_TRAP();
 }
 
-void np_mod_audio_hal_set_isochronic(uint16_t freq_hz, uint8_t level_half_db)
+void np_mod_audio_hal_set_isochronic(uint16_t carrier_hz, uint32_t rate_mhz, const np_audio_pulse_shape_t *shape,
+                                     uint8_t level_half_db)
 {
-    (void)freq_hz;
+    (void)carrier_hz;
+    (void)rate_mhz;
+    (void)shape;
     (void)level_half_db;
     NP_PLATFORM_TRAP();
 }
@@ -616,14 +599,18 @@ bool np_mod_visual_hal_goggle_seated(void)
     NP_PLATFORM_TRAP();
 }
 
-void np_mod_visual_hal_emdr_set(uint8_t rate_mhz)
+void np_mod_visual_hal_emdr_set(uint8_t cadence_dhz, uint16_t zone_mask, uint8_t wl_sel, uint8_t duty_pct)
 {
-    (void)rate_mhz;
+    (void)cadence_dhz;
+    (void)zone_mask;
+    (void)wl_sel;
+    (void)duty_pct;
     NP_PLATFORM_TRAP();
 }
 
-bool np_mod_visual_hal_mpe_check(void)
+bool np_mod_visual_hal_mpe_check(const np_mod_visual_drive_t *drive)
 {
+    (void)drive;
     NP_PLATFORM_TRAP();
 }
 
@@ -712,58 +699,6 @@ np_accel_status_t np_config_write_accel_state(const np_accel_shdr_state_t *state
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
- * Research anonymisation Scratch (OI-ANON-AES-01..05) — np_anon_scratch.h
- * ──────────────────────────────────────────────────────────────────────────*/
-
-np_anon_status_t np_anon_hal_trng_generate(uint8_t *buf, size_t len)
-{
-    (void)buf;
-    (void)len;
-    NP_PLATFORM_TRAP();
-}
-
-np_anon_status_t np_anon_hal_aes_ctr_crypt(const uint8_t *key,
-                                           const uint8_t *nonce,
-                                           uint32_t block_offset,
-                                           const uint8_t *in,
-                                           uint8_t *out,
-                                           size_t len)
-{
-    (void)key;
-    (void)nonce;
-    (void)block_offset;
-    (void)in;
-    (void)out;
-    (void)len;
-    NP_PLATFORM_TRAP();
-}
-
-np_anon_status_t np_anon_hal_emmc_write_scratch(uint32_t block_offset,
-                                                const uint8_t *data,
-                                                size_t len)
-{
-    (void)block_offset;
-    (void)data;
-    (void)len;
-    NP_PLATFORM_TRAP();
-}
-
-np_anon_status_t np_anon_hal_emmc_read_scratch(uint32_t block_offset,
-                                               uint8_t *data,
-                                               size_t len)
-{
-    (void)block_offset;
-    (void)data;
-    (void)len;
-    NP_PLATFORM_TRAP();
-}
-
-np_anon_status_t np_anon_hal_emmc_sanitize_scratch(void)
-{
-    NP_PLATFORM_TRAP();
-}
-
-/* ────────────────────────────────────────────────────────────────────────────
  * Cervical VNS re-enable impedance (OI-CVNS-HUB-02) — np_cvns_reenable.h
  * ──────────────────────────────────────────────────────────────────────────*/
 
@@ -824,45 +759,20 @@ void np_gatt_hal_notify(uint16_t id, const uint8_t *data, size_t len)
     NP_PLATFORM_TRAP();
 }
 
-/* ────────────────────────────────────────────────────────────────────────────
- * Warranty-token TRNG (NP-FW-EMMC-002 §A.3) — np_warranty_token.h.  The RNGB
- * driver with SP 800-90B health tests; the same silicon OI-UHDRK-01 and
- * OI-ANON-AES-01 wait on.  A trap, never a counter or a constant: a plausible
- * value here would give every device the same token.
- * ──────────────────────────────────────────────────────────────────────────*/
-
-np_hub_status_t np_warranty_hal_trng_generate(uint8_t *buf, size_t len)
-{
-    (void)buf;
-    (void)len;
-    NP_PLATFORM_TRAP();
-}
+/* The four TRNG seams (warranty token, factory reset, UHDR key, anonymisation
+ * scratch key) are drivers since 2026-12-03 (OI-RESET-04):
+ * src/np_platform_trng.c, on np_trng_n657.c. */
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Factory reset (R-07..R-10) — np_factory_reset.h
  * ──────────────────────────────────────────────────────────────────────────*/
 
-np_reset_status_t np_factory_reset_hal_sanitize_uhdr(void)
-{
-    NP_PLATFORM_TRAP();
-}
+/* R-5's two seams and R-7a's are drivers since 2026-12-01 (OI-RESET-01), and
+ * R-6's and R-7's since 2026-12-03 (OI-RESET-02, -03): src/np_platform_emmc.c,
+ * on the bootloader's eMMC driver. */
 
-np_reset_status_t np_factory_reset_hal_zero_shdr(void)
-{
-    NP_PLATFORM_TRAP();
-}
-
-np_reset_status_t np_factory_reset_hal_zero_config(void)
-{
-    NP_PLATFORM_TRAP();
-}
-
-np_reset_status_t np_factory_reset_hal_trng_generate(uint8_t *buf, size_t len)
-{
-    (void)buf;
-    (void)len;
-    NP_PLATFORM_TRAP();
-}
+/* np_fr_hal_warm_reset_flags() is driven since NP-SW-CI-001 §4.19:
+ * src/np_platform_warm.c. */
 
 np_reset_status_t np_factory_reset_hal_write_config_defaults(
     const uint8_t *trng_salt, const uint8_t *warranty_token)
@@ -876,10 +786,10 @@ np_reset_status_t np_factory_reset_hal_write_config_defaults(
  * Session-log partition backing (OI-LOG-05..07) — np_log_backend.h
  * ──────────────────────────────────────────────────────────────────────────*/
 
-np_hub_status_t np_log_hal_part_open(np_log_part_t part, uint64_t segment)
+np_hub_status_t np_log_hal_part_open(np_log_part_t part, const uint8_t *uhdr_session_id)
 {
     (void)part;
-    (void)segment;
+    (void)uhdr_session_id;
     NP_PLATFORM_TRAP();
 }
 
@@ -904,6 +814,22 @@ np_hub_status_t np_log_hal_part_sync(np_log_part_t part)
     NP_PLATFORM_TRAP();
 }
 
+/* REQ-FWHUB-123: the session count's copy beside the SHDR log.  The board's
+ * file layer does not exist yet (OI-LOG-05..07), so these trap as the rest of
+ * it does.  A boot whose check refused SHDR never reaches them:
+ * np_log_backend_count_load() refuses first. */
+np_hub_status_t np_log_hal_count_write(const uint8_t buf[NP_LOG_COUNT_COPY_LEN])
+{
+    (void)buf;
+    NP_PLATFORM_TRAP();
+}
+
+np_hub_status_t np_log_hal_count_read(uint8_t buf[NP_LOG_COUNT_COPY_LEN])
+{
+    (void)buf;
+    NP_PLATFORM_TRAP();
+}
+
 /* ────────────────────────────────────────────────────────────────────────────
  * Safety-MCU SPI (OI-SAF-01) — np_safety_spi.h
  * ──────────────────────────────────────────────────────────────────────────*/
@@ -922,12 +848,6 @@ np_hub_status_t np_safety_hal_spi_transfer(const uint8_t *tx,
  * Two-layer UHDR key scheme (OI-UHDRK-01..09) — np_uhdr_key.h
  * ──────────────────────────────────────────────────────────────────────────*/
 
-np_uhdr_status_t np_uhdr_hal_trng_generate(uint8_t *buf, size_t len)
-{
-    (void)buf;
-    (void)len;
-    NP_PLATFORM_TRAP();
-}
 
 np_uhdr_status_t np_uhdr_hal_argon2id(const uint8_t *credential,
                                       size_t cred_len,
@@ -1011,6 +931,113 @@ np_uhdr_status_t np_uhdr_hal_config_write_ukmd(const np_ukmd_record_t *rec)
 np_uhdr_status_t np_uhdr_hal_mount_uhdr(const uint8_t *ukmd)
 {
     (void)ukmd;
+    NP_PLATFORM_TRAP();
+}
+
+/* Unlock attempt limit (OI-PRIV-35, NP-PRIV-ANALYSIS-004; NP-FW-EMMC-002 §C.7). */
+np_uhdr_status_t np_uhdr_hal_attempts_read(uint32_t *failed)
+{
+    (void)failed;
+    NP_PLATFORM_TRAP();
+}
+
+np_uhdr_status_t np_uhdr_hal_attempts_write(uint32_t failed)
+{
+    (void)failed;
+    NP_PLATFORM_TRAP();
+}
+
+uint64_t np_uhdr_hal_uptime_ms(void)
+{
+    NP_PLATFORM_TRAP();
+}
+
+/* Per-person key store (OI-PRIV-34, NP-PRIV-ANALYSIS-004; NP-FW-EMMC-002 §C.8). */
+np_uhdr_status_t np_uhdr_hal_profile_read(uint8_t profile, np_uhdr_profile_record_t *out)
+{
+    (void)profile;
+    (void)out;
+    NP_PLATFORM_TRAP();
+}
+
+np_uhdr_status_t np_uhdr_hal_profile_write(uint8_t profile, const np_uhdr_profile_record_t *rec)
+{
+    (void)profile;
+    (void)rec;
+    NP_PLATFORM_TRAP();
+}
+
+np_uhdr_status_t np_uhdr_hal_profile_erase(uint8_t profile)
+{
+    (void)profile;
+    NP_PLATFORM_TRAP();
+}
+
+np_uhdr_status_t np_uhdr_hal_recovery_kdf(const uint8_t code[NP_UHDR_RECOVERY_CODE_LEN],
+                                          const uint8_t salt[NP_UHDR_RECOVERY_SALT_LEN],
+                                          uint8_t rk_out[NP_UHDR_RECOVERY_KEY_LEN])
+{
+    (void)code;
+    (void)salt;
+    (void)rk_out;
+    NP_PLATFORM_TRAP();
+}
+
+/* Per-file sealing (OI-PRIV-34, NP-PRIV-ANALYSIS-004; NP-FW-EMMC-002 §C.8.7). */
+np_uhdr_status_t np_uhdr_hal_file_kdf(const uint8_t pk[NP_UHDR_PROFILE_KEY_LEN],
+                                      const uint8_t profile_id[NP_UHDR_PROFILE_ID_LEN],
+                                      const uint8_t file_id[NP_UHDR_FILE_ID_LEN],
+                                      uint8_t fk_out[NP_UHDR_FILE_KEY_LEN])
+{
+    (void)pk;
+    (void)profile_id;
+    (void)file_id;
+    (void)fk_out;
+    NP_PLATFORM_TRAP();
+}
+
+/* A profile's sealed files on the UHDR partition (OI-PRIV-34, NP-PRIV-ANALYSIS-004;
+ * NP-FW-EMMC-002 §C.8.8; OI-UHDRK-15..18).  Trap until the UHDR file glue exists. */
+np_uhdr_status_t np_uhdr_hal_pfile_list(uint8_t profile, uint32_t index,
+                                        uint8_t file_id[NP_UHDR_FILE_ID_LEN],
+                                        uint64_t *size_out)
+{
+    (void)profile;
+    (void)index;
+    (void)file_id;
+    (void)size_out;
+    NP_PLATFORM_TRAP();
+}
+
+np_uhdr_status_t np_uhdr_hal_pfile_read(uint8_t profile,
+                                        const uint8_t file_id[NP_UHDR_FILE_ID_LEN],
+                                        uint64_t offset, uint8_t *buf, size_t len)
+{
+    (void)profile;
+    (void)file_id;
+    (void)offset;
+    (void)buf;
+    (void)len;
+    NP_PLATFORM_TRAP();
+}
+
+np_uhdr_status_t np_uhdr_hal_pfile_write(uint8_t profile,
+                                         const uint8_t file_id[NP_UHDR_FILE_ID_LEN],
+                                         uint64_t offset, const uint8_t *buf, size_t len)
+{
+    (void)profile;
+    (void)file_id;
+    (void)offset;
+    (void)buf;
+    (void)len;
+    NP_PLATFORM_TRAP();
+}
+
+np_uhdr_status_t np_uhdr_hal_pfile_remove(uint8_t profile,
+                                          const uint8_t file_id[NP_UHDR_FILE_ID_LEN])
+{
+    (void)profile;
+    (void)file_id;
     NP_PLATFORM_TRAP();
 }
 

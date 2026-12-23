@@ -18,6 +18,9 @@ dependencies {
     implementation(project(":cloudauth"))
     implementation(compose.desktop.currentOs)
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.9.0")
+    // The computer's camera, for reading a colleague's key code (REQ-NPPS-44): MIT, with the native capture library for macOS, Windows
+    // and Linux inside the jar; it brings JNA 5.13.0.
+    implementation("org.openpnp:openpnp-capture-java:0.0.28-0")
     testImplementation(kotlin("test"))
     // HttpTransportChecks, shared with the Android transport (common/cloudstore).
     testImplementation(project(path = ":cloudstore", configuration = "testClasses"))
@@ -70,10 +73,19 @@ val stageNativeLibs by tasks.registering(Copy::class) {
     }
 }
 
+// Every user document ships in each installer: under the app's common resources, which Compose copies for every OS
+// (<app resources>/common/user-docs/). Staged by the root project's stageUserDocs.
+val stageUserDocsForPackage by tasks.registering(Copy::class) {
+    group = "build"
+    description = "Copies the staged user documents into the app resources every installer carries."
+    dependsOn(rootProject.tasks.named("stageUserDocs"))
+    from(rootProject.layout.buildDirectory.dir("generated/user-docs/user-docs"))
+    into(File(nativeStage, "common/user-docs"))
+}
+
 compose.desktop {
     application {
         mainClass = "life.neurone.desktop.MainKt"
-        jvmArgs += "-Djava.library.path=${File(repoCommon, "target/release").absolutePath}"
         nativeDistributions {
             appResourcesRootDir.set(nativeStage)
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
@@ -83,7 +95,10 @@ compose.desktop {
                 // btleplug reaches CoreBluetooth, which refuses the process without this key (OI-UI-KMP-03).
                 infoPlist {
                     extraKeysRawXml = "<key>NSBluetoothAlwaysUsageDescription</key>" +
-                        "<string>NeurOne uses Bluetooth to communicate with your NeurOne hub in real time.</string>"
+                        "<string>NeurOne uses Bluetooth to communicate with your NeurOne hub in real time.</string>" +
+                        // The camera is opened only when the person taps Scan on a colleague's key code (REQ-NPPS-44).
+                        "<key>NSCameraUsageDescription</key>" +
+                        "<string>NeurOne uses the camera only to read a colleague's key code when you choose Scan. No picture is kept.</string>"
                 }
             }
         }
@@ -91,12 +106,21 @@ compose.desktop {
 }
 
 tasks.matching { it.name == "run" }.configureEach { dependsOn(buildNppsCoreHost, buildBtleJni) }
+// `gradle :desktop:run` finds the libraries where Cargo builds them. Only this task gets the path: as an application jvmArg it was
+// baked into every package's launcher configuration, where the Windows backslashes (`\t`, `\r`) split it into stray options and the
+// installed app could not start (OI-UI-KMP-02). A package loads its libraries from its own resources (`NativeLibrary.inAppResources`).
+tasks.withType<JavaExec>().matching { it.name == "run" }.configureEach {
+    systemProperty("java.library.path", File(repoCommon, "target/release").absolutePath)
+}
 // Every packaging and bundling task reads the staged libraries.
 tasks.matching { it.name.startsWith("package") || it.name.startsWith("prepareAppResources") || it.name.startsWith("createDistributable") }
-    .configureEach { dependsOn(stageNativeLibs) }
+    .configureEach { dependsOn(stageNativeLibs, stageUserDocsForPackage) }
 
 tasks.test {
     useJUnitPlatform()
-    dependsOn(buildBtleJni)
+    // The pin's SHA-256 is the Rust core's (JdkPinnedTransportTest), so the host copy of the core is built first.
+    dependsOn(buildBtleJni, buildNppsCoreHost)
     systemProperty("java.library.path", File(repoCommon, "target/release").absolutePath)
+    // The pinning checks read the shared reference certificates from disk: a regenerated file reruns the tests.
+    inputs.file(File(repoCommon.parentFile, "app/NeurOneShared/TestData/tls-pin-cases.json")).withPathSensitivity(PathSensitivity.RELATIVE)
 }

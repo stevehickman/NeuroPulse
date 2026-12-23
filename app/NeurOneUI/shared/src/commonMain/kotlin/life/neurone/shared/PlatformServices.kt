@@ -43,9 +43,10 @@ interface PlatformServices {
     val simulatedHub: Boolean get() = false
 
     /**
-     * Signs the session descriptor the hub will run (Ed25519 over its signed region, NP-FW-HUB-001 §4.4). The hub
-     * rejects an unsigned or corrupted protocol, so a host must supply one: the JDK's on the JVM targets, and the common
-     * `Ed25519ProtocolSigner` on iOS and the browser, where no synchronous platform signer exists.
+     * The signer of a run that cannot keep the installation's protocol-signing key: every run on a host with no [secretKeyStore] (the
+     * browser), and a run whose keystore cannot be used. Where the run's storage is sealed, the app signs with the installation's own
+     * key instead (`AppServices.protocolSigner`, `NP-FW-HUB-001` §7.3 item 1). Every host passes `Ed25519ProtocolSigner`, a key drawn
+     * once per process and never kept; the arithmetic is the Rust core's.
      */
     val protocolSigner: ProtocolSigner
 
@@ -83,11 +84,18 @@ interface PlatformServices {
 
     /**
      * An [HttpTransport][life.neurone.core.net.HttpTransport] that refuses any connection to [relayHost] whose leaf public key
-     * (SPKI SHA-256, `sha256/<base64>`) is not among [pins], for the SHDR fleet upload (`REQ-SHDR-04`, `REQ-SHDR-07`) and, with the
-     * firmware host's name and pins, for the firmware update (`DI-PERF-21`). Null where a
+     * (SPKI SHA-256, `sha256/<base64>`) is not among [pins], for the SHDR fleet upload (`REQ-SHDR-04`, `REQ-SHDR-07`). Null where a
      * host cannot pin (the browser) or has no fleet upload; the uploader is then not built.
      */
     fun fleetTransport(relayHost: String, pins: List<String>): life.neurone.core.net.HttpTransport? = null
+
+    /**
+     * The firmware this app release carries (`REQ-SW03-74`; the user's ruling B, 2026-12-10, `OI-OTA-01`): on Android and iOS, which
+     * are distributed through app stores, a [life.neurone.core.ota.BundledFirmwareSource] over the app's own bundle, so an update
+     * fetches nothing. Null on the desktop and in the browser, whose delivery is not settled; the update screen then says updates are
+     * unavailable, never "up to date".
+     */
+    val firmwareSource: life.neurone.core.ota.FirmwareUpdateProviding? get() = null
 
     /** Where the hub leaves the SHDR record to upload, or null on a host with no hub USB path. */
     val shdrStaging: life.neurone.core.analytics.ShdrStaging? get() = null
@@ -105,7 +113,7 @@ interface PlatformServices {
     val backgroundBackup: life.neurone.shared.migration.BackgroundBackupScheduler? get() = null
 
     /**
-     * Where the EDF+ recordings fetched from the hub are kept (Mode 4), or null where the host has no such folder (the browser). The
+     * Where the EDF+ recordings fetched from the hub are kept (Download), or null where the host has no such folder (the browser). The
      * folder is inside what the clear overwrites, and the host protects each file that lands in it.
      */
     val uhdrFolder: life.neurone.shared.session.UhdrFolder? get() = null
@@ -131,6 +139,15 @@ interface PlatformServices {
     val secretKeyStore: SecretKeyStore? get() = null
 
     /**
+     * The warranty owner's own key, kept apart from [secretKeyStore] under another name in the same keystore, or null when the host has
+     * none. It seals the owner's records and the hub token ([life.neurone.core.common.EncryptedKeyValueStore.warrantyOwnerKeys]), which
+     * belong to no user: a user's clear destroys [secretKeyStore] and leaves this one, so a user's move off the device has no effect on
+     * the owner's data; an erase destroys both (`REQ-SHDR-10` (e); the principal, 2026-11-30, `OI-PRIV-63`). A host that supplies
+     * [secretKeyStore] supplies this too; with null, the owner's keys are sealed under [secretKeyStore] and a user's clear removes them.
+     */
+    val ownerKeyStore: SecretKeyStore? get() = null
+
+    /**
      * The key that protects UHDR once the person's presence is established (`NP-APP-PRESENCE-001`), or null where the host has none to
      * offer. **Null until a host's binding and its migration of sealed installs are built** (`REQ-PRES-07`), so no host supplies one
      * yet and the gate does not appear. It is used only while [GatedSecretKeyStore.isEnabled]; [secretKeyStore] still holds the device tier.
@@ -145,17 +162,12 @@ interface PlatformServices {
     val appInForeground: StateFlow<Boolean> get() = ALWAYS_FOREGROUND
 
     /**
-     * Whether the person is told when the app holds this host's data unsealed (no usable keystore). True for a host that keeps
-     * the data on disk and can lose its keystore between runs (the desktop apps); the browser keeps nothing of the protected
-     * keys at rest, so a notice that the data is not sealed would say nothing true about it. A host whose keystore is always
-     * there (a phone) never reaches the notice either way.
-     */
-    val reportsUnsealedStorage: Boolean get() = false
-
-    /**
      * Whether this host keeps the app's state in memory only, so that it is gone when the page or the app ends (the browser:
      * it has no keystore to seal state in and its storage is readable by any script, REQ-SW03-18 (b)). The person is told once, above
      * every screen, so that the onboarding screens coming back and the settings that did not stay are not a surprise.
+     *
+     * Every other host keeps state on disk, and is told when a run holds it unsealed (`SWR-MG-13` (c)): a phone too, whose Keystore or
+     * Keychain can fail at first launch (`OI-PRIV-61`). There is no way for such a host to stay silent about it.
      */
     val holdsStateInMemoryOnly: Boolean get() = false
 
@@ -188,19 +200,61 @@ interface PlatformServices {
     /**
      * Erases everything this host keeps for the app and starts it afresh, or null when the host has no such action to offer.
      * The browser has one: its storage is a page's, readable by any script on it, so the person is given a way to empty it
-     * (the privacy review, Finding 2). A phone or a computer has the device-clear after a move (SWR-MG-06) and the system's own
-     * "delete app data". The host does its own restart (the browser reloads the page); the shared screen only asks, after
+     * (the privacy review, Finding 2). A phone or a computer has the device-clear after a move (SWR-MG-06) and the erase of
+     * SWR-MG-17 ([endRunAfterErase], [restartAfterErase]). The host does its own restart (the browser reloads the page); the shared screen only asks, after
      * the person has said they understand it cannot be undone.
      */
     val eraseLocalData: (() -> Unit)? get() = null
 
     /**
-     * Ends this run of the app, for a host that keeps its state on disk and has a way to stop (the desktop apps). Having it is what
-     * offers the person "erase this device" (SWR-MG-17): the erase deletes the files and the stored keys, and the run still holds
-     * the old state in memory, so the app must end and be started again rather than carry on and write it back. Null for a host
-     * that is not asked to (the browser has [eraseLocalData]; a phone's data goes with the app).
+     * Ends this run of the app, for a host that keeps its state on disk and has a way to stop (the desktop apps). Having it, or
+     * [restartAfterErase], is what offers the person "erase the data on this device" (SWR-MG-17): the erase deletes the files and the
+     * stored keys, and the run still holds the old state in memory, so the run must end rather than carry on and write it back. With
+     * it the person is offered a button that closes the app (SWR-MG-17 (c)). Null for a host that cannot end its run: a phone, which
+     * starts afresh in place instead ([restartAfterErase]), and the browser, which has [eraseLocalData]. A phone's data does not go
+     * with the app on its own (`OI-PRIV-78`: an iOS Keychain item outlives the app, and removing the app tells no analytics relay and
+     * no cloud provider), so a phone is offered the erase too.
      */
     val endRunAfterErase: (() -> Unit)? get() = null
+
+    /**
+     * Drops this run's in-memory state and starts the app afresh in place, for a host that keeps its state on disk and cannot end its own
+     * run (the phones: an iOS app is not to quit itself, SWR-MG-17 (d)). The host keeps its services in a [RestartableAppServices] and
+     * passes its `restart` here; the erase calls it as soon as it is done, with what it reported, so the old run never gets the chance
+     * to write its state back, and the fresh run tells the person what the erase did. Used only when [endRunAfterErase] is null.
+     */
+    val restartAfterErase: ((life.neurone.shared.migration.EraseStep.Done) -> Unit)? get() = null
+
+    /**
+     * True when removing the app deletes everything it keeps and runs none of its code first: a phone (iOS and Android). Removal then
+     * sends no analytics ID to the erasure relay (`REQ-SW03-19` (d)) and revokes no cloud grant (`SWR-MG-30` (d)), so the analytics
+     * and cloud-account screens tell the person to turn analytics off, and sign out, before removing it (`REQ-SW03-19` (h),
+     * `SWR-MG-30` (g); the principal, 2026-12-01, `OI-PRIV-78` Q3). False on a computer, whose removal leaves the data folder and so
+     * the ID and its queue for a reinstall, and which offers its own erase (`SWR-MG-17`), and on the browser, which sends no analytics.
+     */
+    val removalRunsNoCode: Boolean get() = false
+
+    /**
+     * The host's switch for keeping the window out of screenshots, screen recording and the app switcher's thumbnail while a screen
+     * that shows the recovery code, a backup, consent choices or the session history is on show (REQ-SW03-36 (b), (c)). Android
+     * supplies one (`FLAG_SECURE`). Null for a host with no such switch: the iOS host covers its app-switcher snapshot itself, for
+     * every screen (REQ-SW03-36 (d)); a computer and a browser have none.
+     */
+    val screenCaptureBlocker: ScreenCaptureBlocker? get() = null
+
+    /**
+     * Reads the QR code of a colleague's creator key with the camera (`REQ-NPPS-44`). Null on a host with no camera screen: the key is then
+     * typed or pasted, as before.
+     */
+    val qrScanner: QrScanner? get() = null
+
+    /**
+     * True when the host itself moves the focused text field above the on-screen keyboard. The iOS host does (Compose Multiplatform shifts
+     * the view, `MainViewController`), so the shared screens leave the keyboard out of what they keep clear of, or the field would move
+     * twice. False, the default, where the window only reports the keyboard as an inset and the screens keep clear of it themselves:
+     * Android, whose manifest asks for `adjustResize` so the window does not pan, and a computer or a browser, which report no keyboard.
+     */
+    val movesFocusedFieldAboveKeyboard: Boolean get() = false
 
     /**
      * An action that asks the operating system for whatever it needs before [bleCentral] may scan
@@ -218,8 +272,19 @@ interface PlatformServices {
  * [label] names the place for the person, such as the folder; it is shown as given and is never a user's data.
  * [carriesRecordings] is whether the recordings in the UHDR folder may go beside the bundle: a cloud service keeps the bundle only,
  * because every object crosses the store's calls whole, in memory, and a recording is not small (SWR-MG-21).
+ * [id] names the place for the app from one run to the next: a chosen folder as the folder choice keeps it (`np.backup.folder`), else
+ * the label. The recordings a person deleted that a folder backup still holds are kept against it (`REQ-SW03-37` (b)).
+ * [showsWriteTimes] is whether the folder shows when each file was written, because the host cannot set a file's times there
+ * (Android's document-tree folders); the backup screen then says so (`REQ-SW03-29` (f), `OI-BACKUP-02`).
  */
-class MigrationPlace(val label: String, val store: ObjectStore, val route: RouteDescriptor, val carriesRecordings: Boolean = true)
+class MigrationPlace(
+    val label: String,
+    val store: ObjectStore,
+    val route: RouteDescriptor,
+    val carriesRecordings: Boolean = true,
+    val id: String = label,
+    val showsWriteTimes: Boolean = false,
+)
 
 /** The analytics backend until the production vendor is selected and its DPA executed (NP-PRIV-AUDIT-001 HIGH-1). */
 class NoOpAnalyticsBackend : AnalyticsBackend {

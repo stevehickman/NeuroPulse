@@ -46,7 +46,7 @@ class AppFlowTest {
         Res.string.dashboard_add_clinician, Res.string.clinician_grant_title, Res.string.common_cancel,
         Res.string.ota_firmware, Res.string.dashboard_revoke_button, Res.string.and_ui_brainwave_eeg_data_consent,
         Res.string.and_ui_review_consent, Res.string.and_ui_blanket_research_consent, Res.string.dashboard_per_category,
-        Res.string.bipa_step4_decline_button,
+        Res.string.bipa_step4_decline_button, Res.string.eeg_revoked_title, Res.string.common_close,
     )
 
     /** The English text of [resource], read in composition: that is where the resource environment is defined. */
@@ -83,20 +83,20 @@ class AppFlowTest {
         onNodeWithText(text(Res.string.setup_continue_button)).assertIsNotEnabled()
         onNode(isToggleable()).performClick()
         onNodeWithText(text(Res.string.setup_continue_button)).assertIsEnabled().performClick()
-        assertTrue(kv.getBoolean(PersistedKeys.AGE_CONFIRMED_KEY))
-        assertFalse(kv.getBoolean(OnboardingKeys.BIPA_ACCEPTED), "the biometric release is not implied by the age gate")
+        assertTrue(kv.person().getBoolean(PersistedKeys.AGE_CONFIRMED_KEY))
+        assertFalse(kv.person().getBoolean(OnboardingKeys.BIPA_ACCEPTED), "the biometric release is not implied by the age gate")
 
         // 2. The biometric written release likewise needs an explicit tick.
         onNodeWithText(text(Res.string.age_your_brainwave_data)).assertExists()
         onNodeWithText(text(Res.string.age_agree_and_continue)).assertIsNotEnabled()
         onNode(isToggleable()).performClick()
         onNodeWithText(text(Res.string.age_agree_and_continue)).assertIsEnabled().performClick()
-        assertTrue(kv.getBoolean(OnboardingKeys.BIPA_ACCEPTED))
+        assertTrue(kv.person().getBoolean(OnboardingKeys.BIPA_ACCEPTED))
 
         // 3. Research consent is optional; skipping it grants nothing.
         onNodeWithText(text(Res.string.consent_research_participation)).assertExists()
         onNodeWithText(text(Res.string.consent_skip_button)).performClick()
-        assertTrue(kv.getBoolean(OnboardingKeys.CONSENT_SHOWN))
+        assertTrue(kv.person().getBoolean(OnboardingKeys.CONSENT_SHOWN))
         assertFalse(app.consentStore.researchConsent.blanketConsentGranted, "skipping research consent must not grant blanket consent")
 
         // 4. The tabs: the screens that moved are real, the rest say so.
@@ -118,10 +118,11 @@ class AppFlowTest {
     @Test
     fun returningUser_goesStraightToTheTabs() = runComposeUiTest {
         val kv = InMemoryKeyValueStore().apply {
+            putBoolean(PersistedKeys.FIRST_SETUP_KEY, true)
+        }.forThePerson {
             putBoolean(PersistedKeys.AGE_CONFIRMED_KEY, true)
             putBoolean(OnboardingKeys.BIPA_ACCEPTED, true)
             putBoolean(OnboardingKeys.CONSENT_SHOWN, true)
-            putBoolean(PersistedKeys.FIRST_SETUP_KEY, true)
         }
         show(services(kv))
         onNodeWithText(text(Res.string.tab_consumables)).assertExists()
@@ -131,10 +132,11 @@ class AppFlowTest {
     @Test
     fun sessionTab_browsesTheBundledProtocolLibrary_onAHostWithNoHub() = runComposeUiTest {
         val kv = InMemoryKeyValueStore().apply {
+            putBoolean(PersistedKeys.FIRST_SETUP_KEY, true)
+        }.forThePerson {
             putBoolean(PersistedKeys.AGE_CONFIRMED_KEY, true)
             putBoolean(OnboardingKeys.BIPA_ACCEPTED, true)
             putBoolean(OnboardingKeys.CONSENT_SHOWN, true)
-            putBoolean(PersistedKeys.FIRST_SETUP_KEY, true)
         }
         show(services(kv))
 
@@ -148,7 +150,7 @@ class AppFlowTest {
     // @verifies REQ-ONBOARD-04
     @Test
     fun beforeFirstSetup_theAppOpensOnTheSetupWizard_andTheSessionTabIsBlocked() = runComposeUiTest {
-        val kv = InMemoryKeyValueStore().apply {
+        val kv = InMemoryKeyValueStore().forThePerson {
             putBoolean(PersistedKeys.AGE_CONFIRMED_KEY, true)
             putBoolean(OnboardingKeys.BIPA_ACCEPTED, true)
             putBoolean(OnboardingKeys.CONSENT_SHOWN, true)
@@ -156,7 +158,7 @@ class AppFlowTest {
         show(services(kv))
 
         onNodeWithText(text(Res.string.setup_title_welcome)).assertExists()
-        // Session is the iOS-guarded tab: tapping it leaves the wizard on screen.
+        // Session is the guarded tab (as in the retired SwiftUI app): tapping it leaves the wizard on screen.
         onNodeWithText(text(Res.string.tab_protocols)).assertDoesNotExist()
         onNodeWithText(text(Res.string.session_title)).performClick()
         onNodeWithText(text(Res.string.setup_title_welcome)).assertExists()
@@ -166,15 +168,16 @@ class AppFlowTest {
     @Test
     fun decliningTheBiometricRelease_isRemembered_keepsEegOff_andOpensTheRestOfTheApp() = runComposeUiTest {
         val kv = InMemoryKeyValueStore().apply {
-            putBoolean(PersistedKeys.AGE_CONFIRMED_KEY, true)
             putBoolean(PersistedKeys.FIRST_SETUP_KEY, true)
+        }.forThePerson {
+            putBoolean(PersistedKeys.AGE_CONFIRMED_KEY, true)
         }
         show(services(kv))
 
         onNodeWithText(text(Res.string.age_your_brainwave_data)).assertExists()
         onNodeWithText(text(Res.string.bipa_step4_decline_button)).performClick()
-        assertFalse(kv.getBoolean(OnboardingKeys.BIPA_ACCEPTED), "a decline grants nothing")
-        assertTrue(kv.getBoolean(OnboardingKeys.BIPA_SHOWN), "a decline is remembered, so the release is not asked again")
+        assertFalse(kv.person().getBoolean(OnboardingKeys.BIPA_ACCEPTED), "a decline grants nothing")
+        assertTrue(kv.person().getBoolean(OnboardingKeys.BIPA_SHOWN), "a decline is remembered, so the release is not asked again")
         // The next step is research consent, as after an accept.
         onNodeWithText(text(Res.string.consent_research_participation)).assertExists()
 
@@ -187,10 +190,11 @@ class AppFlowTest {
     @Test
     fun anInstallThatAcceptedBeforeTheShownFlagExisted_isNotAskedAgain() = runComposeUiTest {
         val kv = InMemoryKeyValueStore().apply {
+            putBoolean(PersistedKeys.FIRST_SETUP_KEY, true)
+        }.forThePerson {
             putBoolean(PersistedKeys.AGE_CONFIRMED_KEY, true)
             putBoolean(OnboardingKeys.BIPA_ACCEPTED, true)
             putBoolean(OnboardingKeys.CONSENT_SHOWN, true)
-            putBoolean(PersistedKeys.FIRST_SETUP_KEY, true)
         }
         show(services(kv))
         onNodeWithText(text(Res.string.age_your_brainwave_data)).assertDoesNotExist()
@@ -200,19 +204,23 @@ class AppFlowTest {
     @Test
     fun settings_decliningTheReviewedRelease_revokesIt() = runComposeUiTest {
         val kv = InMemoryKeyValueStore().apply {
+            putBoolean(PersistedKeys.FIRST_SETUP_KEY, true)
+        }.forThePerson {
             putBoolean(PersistedKeys.AGE_CONFIRMED_KEY, true)
             putBoolean(OnboardingKeys.BIPA_ACCEPTED, true)
             putBoolean(OnboardingKeys.CONSENT_SHOWN, true)
-            putBoolean(PersistedKeys.FIRST_SETUP_KEY, true)
         }
         show(services(kv))
         onNodeWithText(text(Res.string.tab_settings)).performClick()
         // Revoke, then review the release and decline it: the answer stays "no".
         onNodeWithText(text(Res.string.dashboard_revoke_button)).performClick()
+        // The withdrawal says what stays (REQ-SW03-37); this host keeps no recordings, so there is only Close.
+        onNodeWithText(text(Res.string.eeg_revoked_title)).assertExists()
+        onNodeWithText(text(Res.string.common_close)).performClick()
         onNodeWithText(text(Res.string.and_ui_review_consent)).performClick()
         onNodeWithText(text(Res.string.bipa_step4_decline_button)).performClick()
-        assertFalse(kv.getBoolean(OnboardingKeys.BIPA_ACCEPTED))
-        assertTrue(kv.getBoolean(OnboardingKeys.BIPA_SHOWN))
+        assertFalse(kv.person().getBoolean(OnboardingKeys.BIPA_ACCEPTED))
+        assertTrue(kv.person().getBoolean(OnboardingKeys.BIPA_SHOWN))
         onNodeWithText(text(Res.string.and_ui_review_consent)).assertExists()
     }
 
@@ -220,10 +228,11 @@ class AppFlowTest {
     @Test
     fun privacyTab_opensTheClinicianGrantFormAndReturnsWithoutGrantingAnything() = runComposeUiTest {
         val kv = InMemoryKeyValueStore().apply {
+            putBoolean(PersistedKeys.FIRST_SETUP_KEY, true)
+        }.forThePerson {
             putBoolean(PersistedKeys.AGE_CONFIRMED_KEY, true)
             putBoolean(OnboardingKeys.BIPA_ACCEPTED, true)
             putBoolean(OnboardingKeys.CONSENT_SHOWN, true)
-            putBoolean(PersistedKeys.FIRST_SETUP_KEY, true)
         }
         val app = services(kv)
         show(app)
@@ -242,10 +251,11 @@ class AppFlowTest {
     @Test
     fun settings_revokingBrainwaveConsentTakesEffectAndCanBeReviewed() = runComposeUiTest {
         val kv = InMemoryKeyValueStore().apply {
+            putBoolean(PersistedKeys.FIRST_SETUP_KEY, true)
+        }.forThePerson {
             putBoolean(PersistedKeys.AGE_CONFIRMED_KEY, true)
             putBoolean(OnboardingKeys.BIPA_ACCEPTED, true)
             putBoolean(OnboardingKeys.CONSENT_SHOWN, true)
-            putBoolean(PersistedKeys.FIRST_SETUP_KEY, true)
         }
         show(services(kv))
 
@@ -253,7 +263,7 @@ class AppFlowTest {
         onNodeWithText(text(Res.string.and_ui_brainwave_eeg_data_consent)).assertExists()
         // Revoking is immediate and persisted; the screen then offers to review the release again.
         onNodeWithText(text(Res.string.dashboard_revoke_button)).performClick()
-        assertFalse(kv.getBoolean(OnboardingKeys.BIPA_ACCEPTED), "revoking the brainwave release must be stored")
+        assertFalse(kv.person().getBoolean(OnboardingKeys.BIPA_ACCEPTED), "revoking the brainwave release must be stored")
         onNodeWithText(text(Res.string.and_ui_review_consent)).assertExists()
     }
 
@@ -261,10 +271,11 @@ class AppFlowTest {
     @Test
     fun privacyTab_putsThePerCategoryTitleDirectlyAboveTheCategoryList() = runComposeUiTest {
         val kv = InMemoryKeyValueStore().apply {
+            putBoolean(PersistedKeys.FIRST_SETUP_KEY, true)
+        }.forThePerson {
             putBoolean(PersistedKeys.AGE_CONFIRMED_KEY, true)
             putBoolean(OnboardingKeys.BIPA_ACCEPTED, true)
             putBoolean(OnboardingKeys.CONSENT_SHOWN, true)
-            putBoolean(PersistedKeys.FIRST_SETUP_KEY, true)
         }
         show(services(kv))
         onNodeWithText(text(Res.string.setup_privacy_card_title)).performClick()

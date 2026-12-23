@@ -1,14 +1,19 @@
 # Revision numbers assigned at merge, not by hand — decision request
 
-**Status:** ANSWERED 2026-11-02 (§7): option A chosen; built in mode `hand`, switched on when the App's secrets exist. **From:** a Claude Code session working for the principal. **To:** the principal
-**GitHub issue:** [#446](https://github.com/stevehickman/NeuroPulse/issues/446)
+**Status:** ANSWERED 2026-11-02 (§7): option A, built and switched to assign-at-merge the same day (#765; `docs/revisions/policy.json`).
+
+**From:** a Claude Code session working for [the principal](../GLOSSARY.md#the-principal).
+
+**To:** the principal
 (owner of `NP-QMS-DC-001`; the Quality Lead role is interim the CEO). No open-item ID exists for this; it is a
 process question, and one is raised if the answer is "build it".
+
+**GitHub issue:** [#446](https://github.com/stevehickman/NeuroPulse/issues/446)
 
 ## 1. The question
 
 Parallel sessions each hand-assign the next integer to a document's `**Revision:**`, its history row, its `Rev`
-cell in the `NP-DHF-001` index and the DHF's own revision. Two sessions take the same integer and the second to
+cell in the `NP-DHF-001` index and the [DHF](../GLOSSARY.md#dhf)'s own revision. Two sessions take the same integer and the second to
 merge has to renumber. **Should a revision number be assigned when the change merges, by a script, instead of
 by the author?** Pick one:
 
@@ -22,8 +27,8 @@ by the author?** Pick one:
 
 ## 2. What is known
 
-- The DHF index (`docs/np_dhf_001.md`) was touched by **125 commits** between 2026-10-15 and 2026-11-01, `NP-SW-001`
-  by 97, its history file by 50. Every PR that bumps any controlled document edits the DHF index row for it, so
+- The [DHF index](../GLOSSARY.md#dhf-index) (`docs/np_dhf_001.md`) was touched by **125 commits** between 2026-10-15 and 2026-11-01, `NP-SW-001`
+  by 97, its history file by 50. Every PR that bumps any [controlled document](../GLOSSARY.md#controlled-document) edits the DHF index row for it, so
   the DHF is the one file every such PR touches.
 - PR #755 hit three merge conflicts in one afternoon, each because another PR merged first and took the same
   DHF or `NP-SW-001` number. A duplicate DHF revision had already happened once (the correction at the head of
@@ -90,7 +95,7 @@ sessions to push to a branch outside `claude/<topic>`, which they are told not t
 2. **Is a revision number assigned by a script at merge acceptable as document control?** In the current practice
    the author writes the number and the reviewer sees it in the diff. Under A the reviewer approves a change and
    the number is assigned after. This is arguably closer to assigning a number on release, but whether it meets the
-   QMS and the regulator's expectations for document control is a Quality ruling I cannot make.
+   [QMS](../GLOSSARY.md#qms) and the regulator's expectations for document control is a Quality ruling I cannot make.
 3. **Who is named as author of the bot's commit and of the history row?** The row's author column is a function
    (`NeurOne Firmware Engineering`) set by the fragment; the commit author would be the bot.
 4. **Should a PR that changes a controlled document without bumping it fail?** Today nothing enforces it.

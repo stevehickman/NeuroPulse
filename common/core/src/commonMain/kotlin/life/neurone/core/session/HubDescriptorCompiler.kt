@@ -1,5 +1,6 @@
 package life.neurone.core.session
 
+import life.neurone.core.platform.Digests
 import life.neurone.core.npps.NppsCore
 import life.neurone.core.npps.namedZoneRefs
 import life.neurone.core.npps.toNppsCoreJson
@@ -27,10 +28,11 @@ import life.neurone.core.platform.secureRandomBytes
 // A refusal is an IllegalArgumentException carrying the core's message.
 //
 // Layout (little-endian, packed):
-//   [107] header   magic u32 | version u16 | flags u8 | cmd_count u8 | uuid[16] |
+//   [123] header   magic u32 | version u16 (4) | flags u8 | cmd_count u8 | uuid[16] |
 //                  compiled_at_unix u32 | serial[32] | session_duration_ms u32 |
 //                  hardware_version u8 | reserved[3] (SWR-HV-08) |
-//                  rules_stamp[39] (SWR-HV-03: the wavelength rules it was compiled under)
+//                  rules_stamp[39] (SWR-HV-03: the wavelength rules it was compiled under) |
+//                  upload_challenge[16] (REQ-FWHUB-97: read from the hub right before this compile)
 //   [N]   commands cmd_hdr(14) + target[target_len] + params[params_len]
 //   [64]  Ed25519 signature over everything before it (the raw region, not a digest)
 
@@ -65,7 +67,10 @@ class HubDescriptorCompiler(
      *   in the caution zone is refused without them.
      * @param hardwareVersion the helmet's hardware version (1 to 15), stamped in the signed header so the helmet can
      *   refuse a protocol compiled for another layout (`SWR-HV-08`); null stamps the default, 1 (`SWR-HV-07`).
-     * @param autonomous Mode 3: sets the autonomous flag in the signed header, so the hub is meant to run it without a phone.
+     * @param autonomous For Autonomous operation: sets the autonomous flag in the signed header, so the hub is meant to run it without a phone.
+     * @param uploadChallenge the 16-byte one-time challenge read from the hub on this link right before this compile
+     *   (`REQ-FWHUB-97`); the hub refuses a descriptor that does not carry the one it issued for this upload. Null only for
+     *   bench use and the golden files: no hub accepts it.
      */
     fun compile(
         definition: NPProtocolDefinition,
@@ -74,13 +79,23 @@ class HubDescriptorCompiler(
         acknowledgedCautions: List<String> = emptyList(),
         hardwareVersion: Int? = null,
         autonomous: Boolean = false,
+        uploadChallenge: ByteArray? = null,
     ): HubDescriptor {
-        val unsigned = build(definition, deviceSerial, clinicianSockets, acknowledgedCautions, hardwareVersion, autonomous)
-        val sig = signer.sign(unsigned.blob.copyOfRange(0, unsigned.blob.size - HubDescriptorWire.SIG_LEN))
+        val unsigned = build(definition, deviceSerial, clinicianSockets, acknowledgedCautions, hardwareVersion, autonomous, uploadChallenge)
+        val sig = signer.sign(signedMessage(unsigned.blob))
         require(sig.signature.size == HubDescriptorWire.SIG_LEN) { "Ed25519 signature must be ${HubDescriptorWire.SIG_LEN} bytes, got ${sig.signature.size}." }
         sig.signature.copyInto(unsigned.blob, unsigned.blob.size - HubDescriptorWire.SIG_LEN)
         return HubDescriptor(unsigned.blob, unsigned.sessionUuid, unsigned.isT2, unsigned.cmdCount, sig.publicKeyFingerprint)
     }
+
+    /**
+     * What the signature covers: the SHA-256 of the signed portion (every byte but the trailing signature slot), not the
+     * portion itself. The hub checks the signature over this digest, and so does the safety MCU, which is handed only the
+     * digest and the signature at session start (`REQ-FWHUB-18`, `NP-FW-HUB-001` §7.3); one signature then verifies at
+     * both (`OI-FWHUB-48`). The digest is the Rust core's (`CLAUDE.md` §22).
+     */
+    internal fun signedMessage(blob: ByteArray): ByteArray =
+        Digests.sha256(blob.copyOfRange(0, blob.size - HubDescriptorWire.SIG_LEN))
 
     /**
      * Compile a composite whose layers use [members] (`OI-NPPS-COMP-01`). The same checks as [compile] apply to the plan the
@@ -92,9 +107,10 @@ class HubDescriptorCompiler(
         deviceSerial: ByteArray? = null,
         acknowledgedCautions: List<String> = emptyList(),
         hardwareVersion: Int? = null,
+        uploadChallenge: ByteArray? = null,
     ): HubDescriptor {
-        val unsigned = buildComposite(composite, members, deviceSerial, acknowledgedCautions, hardwareVersion)
-        val sig = signer.sign(unsigned.blob.copyOfRange(0, unsigned.blob.size - HubDescriptorWire.SIG_LEN))
+        val unsigned = buildComposite(composite, members, deviceSerial, acknowledgedCautions, hardwareVersion, uploadChallenge)
+        val sig = signer.sign(signedMessage(unsigned.blob))
         require(sig.signature.size == HubDescriptorWire.SIG_LEN) { "Ed25519 signature must be ${HubDescriptorWire.SIG_LEN} bytes, got ${sig.signature.size}." }
         sig.signature.copyInto(unsigned.blob, unsigned.blob.size - HubDescriptorWire.SIG_LEN)
         return HubDescriptor(unsigned.blob, unsigned.sessionUuid, unsigned.isT2, unsigned.cmdCount, sig.publicKeyFingerprint)
@@ -106,6 +122,7 @@ class HubDescriptorCompiler(
         deviceSerial: ByteArray?,
         acknowledgedCautions: List<String>,
         hardwareVersion: Int?,
+        uploadChallenge: ByteArray? = null,
     ): Unsigned {
         val uuid = randomBytes(HubDescriptorWire.UUID_LEN)
         val zones = members.flatMap { it.namedZoneRefs() }.distinct()
@@ -121,6 +138,7 @@ class HubDescriptorCompiler(
                 acknowledgedCautions = acknowledgedCautions,
                 hardwareVersion = hardwareVersion,
                 wavelengthRules = wavelengthRules()?.let(::toCoreJson),
+                uploadChallenge = uploadChallenge,
             ),
         )
         return Unsigned(blob, uuid, (blob[6].toInt() and HubDescriptorWire.FLAG_T2_TIER) != 0, blob[7].toInt() and 0xFF)
@@ -136,6 +154,7 @@ class HubDescriptorCompiler(
         acknowledgedCautions: List<String> = emptyList(),
         hardwareVersion: Int? = null,
         autonomous: Boolean = false,
+        uploadChallenge: ByteArray? = null,
     ): Unsigned {
         val uuid = randomBytes(HubDescriptorWire.UUID_LEN)
         require(uuid.size == HubDescriptorWire.UUID_LEN)
@@ -155,6 +174,7 @@ class HubDescriptorCompiler(
                 hardwareVersion = hardwareVersion,
                 autonomous = autonomous,
                 wavelengthRules = wavelengthRules()?.let(::toCoreJson),
+                uploadChallenge = uploadChallenge,
             ),
         )
         return Unsigned(blob, uuid, (blob[6].toInt() and HubDescriptorWire.FLAG_T2_TIER) != 0, blob[7].toInt() and 0xFF)

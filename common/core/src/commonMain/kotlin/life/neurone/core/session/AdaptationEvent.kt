@@ -1,6 +1,6 @@
 package life.neurone.core.session
 
-// Port of iOS AdaptationEvent.swift — mirrors np_adapt_trigger_t / np_adaptation_event_t in
+// Port of AdaptationEvent.swift from the retired SwiftUI app — mirrors np_adapt_trigger_t / np_adaptation_event_t in
 // firmware/hub_control/include/np_adaptation_log.h. One closed-loop adaptation event decoded
 // from the UHDR adapt log. PRIVACY: enum-only trigger context — never any raw EEG/HRV floats.
 // Plain-language copy requires Privacy Lead sign-off (OI-PA-04) before shipping.

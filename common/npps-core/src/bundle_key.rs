@@ -21,7 +21,9 @@ use unicode_normalization::UnicodeNormalization;
 type R<T> = Result<T, String>;
 
 /// Argon2id cost for a bundle key. The same memory, passes and lanes as the UHDR key (`NP-FW-EMMC-001` §6, RFC 9106), so
-/// one Argon2 implementation (this one) serves both; only the output length differs (32 bytes, one AES-256 key).
+/// one Argon2 implementation (this one) serves both; only the output length differs (32 bytes, one AES-256 key). The
+/// helmet's own UHDR credential takes the same figures as its phone-side stage; the helmet's 256 KiB stage after it is
+/// firmware's (`NP-FW-EMMC-002` §C.4, `REQ-EMMC2-08`) and does not change these.
 pub const KDF_MEMORY_KIB: u64 = 65_536;
 pub const KDF_ITERATIONS: u64 = 4;
 pub const KDF_PARALLELISM: u64 = 1;
@@ -257,7 +259,7 @@ pub fn op(name: &str, req: &Value) -> Option<R<Value>> {
             Ok(match derive_key(&secret, &req["kdf"]) {
                 Ok(k) => match keep {
                     Some(purpose) => json!({ "ok": true, "key": crate::secret_io::keep(purpose, k)? }),
-                    None => json!({ "ok": true, "key": crate::secret_io::answer_secret(&k) }),
+                    None => json!({ "ok": true, "key": crate::secret_io::answer_secret(&k)? }),
                 },
                 Err(reason) => json!({ "ok": false, "reason": reason }),
             })
@@ -266,7 +268,7 @@ pub fn op(name: &str, req: &Value) -> Option<R<Value>> {
             let seed = crate::secret_io::secret(req, "seed", &[])?;
             let salt = unhex(req["salt"].as_str().ok_or("salt is required")?, "salt")?;
             Ok(match derive_uhdr_key(&seed, &salt) {
-                Ok(k) => json!({ "ok": true, "key": crate::secret_io::answer_secret(&k) }),
+                Ok(k) => json!({ "ok": true, "key": crate::secret_io::answer_secret(&k)? }),
                 Err(reason) => json!({ "ok": false, "reason": reason }),
             })
         })(),
@@ -275,14 +277,14 @@ pub fn op(name: &str, req: &Value) -> Option<R<Value>> {
             let b = crate::secret_io::secret(req, "bytes", &[])?;
             Ok(json!({ "code": encode_recovery_code(&b)? }))
         })(),
-        "parseRecoveryCode" => Ok(match crate::secret_io::secret_text(req, "code", &[]).map_err(|e| if e.starts_with("hex_key_refused") { e } else { "malformed".to_string() }).and_then(|c| parse_recovery_code(&c).map_err(String::from)) {
-            Ok(b) => json!({ "ok": true, "secret": crate::secret_io::answer_secret(&b) }),
+        "parseRecoveryCode" => (|| Ok(match crate::secret_io::secret_text(req, "code", &[]).map_err(|e| if e.starts_with("hex_key_refused") { e } else { "malformed".to_string() }).and_then(|c| parse_recovery_code(&c).map_err(String::from)) {
+            Ok(b) => json!({ "ok": true, "secret": crate::secret_io::answer_secret(&b)? }),
             Err(reason) => json!({ "ok": false, "reason": reason }),
-        }),
-        "passphraseSecret" => Ok(match crate::secret_io::secret_text(req, "passphrase", &[]).map_err(|e| if e.starts_with("hex_key_refused") { e } else { "too_short".to_string() }).and_then(|p| passphrase_secret(&p).map_err(String::from)) {
-            Ok(b) => json!({ "ok": true, "secret": crate::secret_io::answer_secret(&b), "minChars": PASSPHRASE_MIN_CHARS }),
+        }))(),
+        "passphraseSecret" => (|| Ok(match crate::secret_io::secret_text(req, "passphrase", &[]).map_err(|e| if e.starts_with("hex_key_refused") { e } else { "too_short".to_string() }).and_then(|p| passphrase_secret(&p).map_err(String::from)) {
+            Ok(b) => json!({ "ok": true, "secret": crate::secret_io::answer_secret(&b)?, "minChars": PASSPHRASE_MIN_CHARS }),
             Err(reason) => json!({ "ok": false, "reason": reason, "minChars": PASSPHRASE_MIN_CHARS }),
-        }),
+        }))(),
         _ => return None,
     })
 }
@@ -347,7 +349,7 @@ mod tests {
         assert_eq!(derive_uhdr_key(&seed, &[0u8; 16]).unwrap_err(), "malformed");
     }
 
-    // The iOS app derived this key with the vendored PHC reference Argon2 (phc-winner-argon2, 2021 release, built with
+    // The retired SwiftUI app derived this key with the vendored PHC reference Argon2 (phc-winner-argon2, 2021 release, built with
     // `np_argon2id_hash`: 64 MiB, 4 passes, 1 lane, 64 bytes out). The same inputs through the core must give the same
     // bytes, or a person's UHDR key would change on the update that removed the vendored copy and their records would not open.
     // The expected value was produced by compiling that vendored source and calling it on these inputs (2026-10-17).

@@ -24,7 +24,7 @@
  *   4. np_za_audio_tick()    — call from DMA half-transfer ISR to refill buffer.
  *
  * Platform HAL stubs (np_za_platform_*) must be implemented by the FW team
- * for the target i.MX RT1062 peripherals (LPADC1, SAI3, eDMA channel 5).
+ * for the target.  Named here for the i.MX RT1062: LPADC1, SAI3, eDMA channel 5.
  * See OI-ZA-01 through OI-ZA-04 in NP-FW-ZA-001 §10.
  */
 
@@ -46,13 +46,13 @@ extern "C" {
  *                          after audio — see np_za_insert_cb_t).
  * @param remove_cb         Called on confirmed removal.
  * @param shdr_cb           Called on each auth event for SHDR partition write.
- * @param device_session_count  Current unsigned session counter from SHDR.
+ *                          The entry carries no session count (OI-PRIV-38
+ *                          (NP-PRIV-ANALYSIS-004), ruled 2026-11-23).
  * @return NP_ZA_OK or error code.
  */
 np_za_status_t np_za_init(np_za_insert_cb_t insert_cb,
                            np_za_remove_cb_t remove_cb,
-                           np_za_shdr_cb_t   shdr_cb,
-                           uint32_t          device_session_count);
+                           np_za_shdr_cb_t   shdr_cb);
 
 /*
  * Tear down audio hardware (call on system sleep or shutdown).

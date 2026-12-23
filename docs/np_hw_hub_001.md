@@ -1,18 +1,31 @@
 # Hub PCB — Cranial Socket Interface, I2C Fan-Out and PD Analog Front End
 
 **Project:** NeurOne
+
 **Document:** NP-HW-HUB-001
-**Revision:** 9
-**Date:** 2026-11-03
+
+**Revision:** 13
+
+**Date:** 2026-12-15
+
 **Status:** DRAFT
+
 **Effective Date:** —
+
 **Author:** NeurOne Hardware Engineering
+
 **Approved By:** — (DRAFT — not yet baselined)
-**References:** NP-HEX-ZM-001 §3.4/§4a/§5.4a/§7 (SMART-1, REG-1, MECH-2, OI-HUB-SOCKET-01); NP-HW-HUB-001 Rev 2 (retired, Appendix A); NP-HW-FPC-001 Rev 5 §5.3 (SUPERSEDED — TIA saturation physics retained); NP-FW-PBM1064-001 Rev 2 (SUPERSEDED); NP-SES-1064-001 Rev 1 (SUPERSEDED); CLAUDE.md §4.1/§4.2/§4.5
+
+**References:** [NP-HEX-ZM-001](np_hex_zm_001.md) §3.4/§4a/§5.4a/§7 (SMART-1, REG-1, MECH-2, OI-HUB-SOCKET-01); NP-HW-HUB-001 Rev 2 (retired, Appendix A); [NP-HW-FPC-001](superseded/np_hw_fpc_001.md) Rev 5 §5.3 (SUPERSEDED — TIA saturation physics retained); [NP-FW-PBM1064-001](np_fw_pbm1064_001.md) Rev 2 (SUPERSEDED); [NP-SES-1064-001](np_ses_1064_001.md) Rev 1 (SUPERSEDED); [CLAUDE.md](../CLAUDE.md) §4.1/§4.2/§4.5
+
 **Related Issues:** GitHub Issue #62 (OI-PBM-HW-01, closed against Rev 2)
+
 **Gate:** —
+
 **IEC 62304 Class:** — (hardware; allocates firmware to SW-02 Class B and a new cluster-controller unit, §9.6)
+
 **Supersedes:** NP-HW-HUB-001 Rev 2 (5-slot DG2788A gain switch + single PCA9546A I2C mux)
+
 **Parent Document:** —
 
 ---
@@ -119,8 +132,8 @@ relocated and shared rather than replicated 80×.
 > drafted, both filling the gap it scoped out as unwritten (**OI-HUB-C01**):
 >
 > - **`NP-DRV-SHELL-002` Rev 1** (2026-07-29, PR #232) — shell socket interconnect. Its **§7 is
->   literally "Hub PCB Rev C interface contract"**: written *for* this task.
-> - **`NP-HW-HEXTILE-001` Rev 1** (2026-07-30, PR #229) — hex-tile electrical / FPC.
+>   literally "Hub [PCB](GLOSSARY.md#pcb) Rev C interface contract"**: written *for* this task.
+> - **`NP-HW-HEXTILE-001` Rev 1** (2026-07-30, PR #229) — hex-tile electrical / [FPC](GLOSSARY.md#fpc).
 >
 > **⚠ They contradict each other, neither cites the other (zero cross-references, written in
 > parallel), and the disagreement is on the socket contact array — molded, tooled hardware.
@@ -128,11 +141,11 @@ relocated and shared rather than replicated 80×.
 >
 > | Item | `NP-DRV-SHELL-002` (7-29) | `NP-HW-HEXTILE-001` (7-30) |
 > |---|---|---|
-> | TIA + ADC location | **Cluster carrier** (§3.2, §3.3) | **On-module** (D-4) |
+> | [TIA](GLOSSARY.md#tia) + [ADC](GLOSSARY.md#adc) location | **Cluster carrier** (§3.2, §3.3) | **On-module** (D-4) |
 > | PD analog crosses the socket? | **Yes** — `PD1_K`/`PD2_K`/`NTC`/`AGND`, network N3 | **No** — *"No PD analog signal crosses the socket interface"* |
 > | Socket contacts | **18** | **16** |
 > | Bus rail | **12 V** (est., OI-SHELL2-01) | **24 V** (D-6) |
-> | Presence detect | *"No dedicated presence contact. Presence **is** a successful I2C probe"* | **`SEAT#` pin 16** — and argues it is *not* redundant: a partially seated tile can answer I2C while PD/NTC/electrode contacts are marginal → *"a plausible-looking but wrong dose reading"* |
+> | Presence detect | *"No dedicated presence contact. Presence **is** a successful [I2C](GLOSSARY.md#i2c) probe"* | **`SEAT#` pin 16** — and argues it is *not* redundant: a partially seated tile can answer I2C while PD/NTC/electrode contacts are marginal → *"a plausible-looking but wrong dose reading"* |
 >
 > The last row is a **reasoned** disagreement — HEXTILE anticipated SHELL-002's position and
 > rejected it with a named failure mode. The rail conflict is squarely inside SHELL-002 §7.3's own
@@ -151,11 +164,11 @@ relocated and shared rather than replicated 80×.
 >   plate load by a third."* This is that reduction, arriving from the other document.
 > - **PD1/PD2 ratio integrity improves further.** SHELL-002 §3.3 argues a ratio taken on one small
 >   carrier beats one taken across two shell crossings; same die on the module beats both.
-> - **The marginal cost is near zero if every tile already has an MCU** — which HEXTILE D-3 requires
+> - **The marginal cost is near zero if every tile already has an [MCU](GLOSSARY.md#mcu)** — which HEXTILE D-3 requires
 >   for on-module constant-current drive regardless, and whose tinyAVR (U1) already carries a 12-bit
->   ADC with PGA. Note SHELL-002 §5.1's *"minimum viable module identity device is a UID EEPROM"*
+>   ADC with [PGA](GLOSSARY.md#pga). Note SHELL-002 §5.1's *"minimum viable module identity device is a [UID](GLOSSARY.md#uid) [EEPROM](GLOSSARY.md#eeprom)"*
 >   appears **underspecified rather than opposed**: its socket budget has no per-channel drive lines,
->   only `VLED+`/`PGND`, so a T1-A tile must already hold some on-module driver under SHELL-002 too.
+>   only `VLED+`/`PGND`, so a [T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d) tile must already hold some on-module driver under SHELL-002 too.
 >
 > **Correction to this banner's previous version.** It said HEXTILE "deletes" §6 and treated that as
 > settled. That was premature: `NP-DRV-SHELL-002` independently reproduces §6's design — one
@@ -183,22 +196,22 @@ relocated and shared rather than replicated 80×.
 > | This document | Superseded by | Effect |
 > |---|---|---|
 > | **§6** — shared muxed TIA, one DG2788A per cluster, 16:1 PD current mux, per-sample gain, scan-timing budget | **CONTESTED — do not treat as settled.** HEXTILE **D-4** moves TIA + ADC on-module; `NP-DRV-SHELL-002` §3.2/§3.3 independently puts the *same* switched-gain TIA + mux + ADC on the **cluster carrier** and calls it Rev 3's replacement | **Not deleted — disputed between two merged specs (OI-HUB-C17).** Either way §6 does not belong on the *Hub PCB*, which is the claim that matters here and which both agree on. If HEXTILE D-4 wins (recommended above) §6 is deleted outright and gain becomes design-time-fixed; if SHELL-002 wins, §6 survives essentially as written, relocated to the carrier. |
-> | **§3.2** — "the tier needs local intelligence because LED drive must distribute" | HEXTILE **D-3**: constant-current driver on-module; socket carries a **24 V DC bus** (D-6), not per-string drive | The load-bearing argument for a cluster **MCU** is removed. |
+> | **§3.2** — "the tier needs local intelligence because [LED](GLOSSARY.md#led) drive must distribute" | HEXTILE **D-3**: constant-current driver on-module; socket carries a **24 V DC bus** (D-6), not per-string drive | The load-bearing argument for a cluster **MCU** is removed. |
 > | **§5.2** — cluster MCU as I2C master behind a per-cluster PCA9548A, tunnelled transactions | HEXTILE **D-7**: **dynamic UID-based address assignment** (SMBus-ARP style) over per-cluster segments, driven directly from RT1062 LPI2C1–4 through **one** PCA9548A tier | The 0x30 collision is *removed*, not worked around, so muxing is needed only for bus capacitance — one tier, no cascade, no intermediate master. HEXTILE is right and this is the better answer. |
-> | **§8 BOM** | above | Per-cluster TIA op-amp, DG2788A, PD mux and NTC mux all drop out. The $6.34/board figure is void. |
+> | **§8 [BOM](GLOSSARY.md#bom)** | above | Per-cluster TIA op-amp, DG2788A, PD mux and [NTC](GLOSSARY.md#ntc) mux all drop out. The $6.34/board figure is void. |
 >
 > **What survives, and is independently corroborated by HEXTILE:**
 >
 > - **The interconnect-first finding (§2).** HEXTILE §7 reaches it separately — *"80 sockets × up to 16 current-carrying conductors = ~1,280 power conductors… None of that is buildable."* Two documents, two routes, same conclusion.
-> - **Per-cluster safety gating (§7.2).** HEXTILE **D-8** gates VLED per cluster, "replacing the retired `NP_SAFETY_EN_PBM_ZONE_0..4`", on the identical reasoning that an STM32G071 cannot present 80 GPIOs. Convergent, including the accepted coarse-granularity consequence.
+> - **Per-cluster safety gating (§7.2).** HEXTILE **D-8** gates VLED per cluster, "replacing the retired `NP_SAFETY_EN_PBM_ZONE_0..4`", on the identical reasoning that an [STM32G071](GLOSSARY.md#stm32g071) cannot present 80 [GPIOs](GLOSSARY.md#gpio). Convergent, including the accepted coarse-granularity consequence.
 > - **Electrical segmentation follows the mechanical clusters (§4.4).** HEXTILE **D-7** states it as *"one physical grouping serving mechanics, power, safety, and addressing rather than four incompatible partitions"* — the same answer to the same question.
-> - **§4.2** anatomical socket numbering + generated `socket_id → (cluster, channel)` table; **§4.3** the hub not encoding socket count (REG-1 unblocked); **§4.5/4.5.1/4.5.2** the two address spaces, the rejection of 3-level addressing, and the unbacked-`NP_GROUP_KIND_LOBE` finding — all untouched by HEXTILE and still current.
+> - **§4.2** anatomical socket numbering + generated `socket_id → (cluster, channel)` table; **§4.3** the hub not encoding socket count ([REG-1](GLOSSARY.md#reg-1) unblocked); **§4.5/4.5.1/4.5.2** the two address spaces, the rejection of 3-level addressing, and the unbacked-`NP_GROUP_KIND_LOBE` finding — all untouched by HEXTILE and still current.
 > - **§9.5** calibration keyed to the module, not the socket — *strengthened*: with the TIA and PD both on-module, the coefficients are unambiguously module property.
 >
 > **The gap HEXTILE leaves, which this document must now answer (OI-HUB-C16).** HEXTILE's 16-pin
 > socket reserves pins **13 `ELEC` / 14 `ELEC_SHLD` / 15 `AGND`** at *every* socket for T1-B, and
 > is explicit that *"an electrode signal cannot be carried over I2C — it is a µV analog recording path
-> to the ADS1299 **and** a stimulation current path from the tES driver."* It then declares T1-B out
+> to the ADS1299 **and** a stimulation current path from the [tES](GLOSSARY.md#tes) driver."* It then declares T1-B out
 > of scope for Rev 1 and never routes them. At 80 sockets that is **240 µV-analog + stimulation
 > conductors to the hub** — the same unbuildable star HEXTILE just used to kill hub-side LED drive and
 > hub-side PD analog, now applied to the one signal class that genuinely *cannot* be digitised at the
@@ -207,7 +220,7 @@ relocated and shared rather than replicated 80×.
 >
 > **So the cluster tier survives — with a different and stronger justification.** Not PD analog, not
 > LED drive, not I2C mastering (HEXTILE takes all three), but an **electrode analog crosspoint**:
-> routing any socket's `ELEC` to one of N ADS1299 / tES channels (8 for T1, 21 for T2), plus
+> routing any socket's `ELEC` to one of N ADS1299 / tES channels (8 for [T1](GLOSSARY.md#t1), 21 for [T2](GLOSSARY.md#t2)), plus
 > `ALERT#` and `SEAT#` aggregation. That is per-cluster, and it aligns with the same partition D-7
 > and D-8 already use. Whether it needs an MCU or reduces to a switch matrix is the open question.
 
@@ -222,14 +235,14 @@ relocated and shared rather than replicated 80×.
 
 ## 1. Scope
 
-This document specifies the NeurOne hub PCB's interface to the cranial socket lattice: how the hub
-reaches ~30–128 hex-tile sockets for (a) I2C control of smart modules, (b) PD1/PD2 dose-metering
-analog acquisition with switchable TIA gain, and (c) safety-gated PBM drive enable.
+This document specifies the [NeurOne](GLOSSARY.md#neurone) hub PCB's interface to the cranial socket lattice: how the hub
+reaches ~30–128 hex-tile sockets for (a) I2C control of [smart modules](GLOSSARY.md#smart-module), (b) PD1/PD2 dose-metering
+analog acquisition with switchable TIA gain, and (c) safety-gated [PBM](GLOSSARY.md#pbm) drive enable.
 
 **In scope:** hub↔inner-bowl bus architecture; the cluster-controller tier and its allocation of
 sockets; I2C fan-out and address-collision resolution; the PD analog chain and gain switching; the
 safety-enable topology and its wire-format consequence; BOM at the new socket count; firmware and
-HAL impact.
+[HAL](GLOSSARY.md#hal) impact.
 
 **Explicitly NOT in scope, and flagged rather than silently assumed (see §11):** the per-socket FPC
 pinout and the LED drive stage. §3.2 shows the LED drive *must* distribute onto the same cluster tier
@@ -267,7 +280,7 @@ a different product. It also multiplies against every other Rev 2 quantity:
 | Rev 2 quantity | At 5 slots | Naive scale to 80 sockets |
 |---|---|---|
 | TIA op-amp channels on hub | 10 | **160** |
-| Hub ADC channels consumed | 10 | **160** (i.MX RT1062 LPADC1+LPADC2 provide ~32 external — needs a second fan-in mux tier regardless) |
+| Hub ADC channels consumed | 10 | **160** ([i.MX RT1062](GLOSSARY.md#imx-rt1062) LPADC1+LPADC2 provide ~32 external — needs a second fan-in mux tier regardless) |
 | `GAIN_SEL` GPIO from RT1062 | 5 | **80** |
 | DG2788A gain switches | 5 | **80** |
 | Precision Rf resistors | 20 | **320** |
@@ -281,7 +294,7 @@ because it leaves the other six rows of that table untouched — it solves addre
 still requiring 160 analog channels and 880 conductors to reach the hub.
 
 So Rev 3 does not choose between mux topologies. It **moves the termination point**: the per-socket
-analog front end, the per-socket I2C master, and the per-socket LED drive relocate from the hub PCB
+[analog front end](GLOSSARY.md#afe), the per-socket I2C master, and the per-socket LED drive relocate from the hub PCB
 onto the inner bowl, and the hub-to-inner-bowl link becomes a short multi-drop bus instead of a
 wide star.
 
@@ -331,7 +344,7 @@ It fails on **LED drive**. T1-A base tiles (the majority population — `NP-HEX-
 majority of sockets take T1-A") carry no on-module driver; their LED current comes from the hub.
 Eighty sockets × two channels of 120–180 mA drive cannot be star-routed any more than the analog can.
 Once the LED drive stage has to distribute — and it does, unavoidably — the distributed board needs
-PWM generation (2–40 Hz, ≤25 % duty, firmware-enforced), per-socket current setpoints, and per-socket
+[PWM](GLOSSARY.md#pwm) generation (2–40 Hz, ≤25 % duty, firmware-enforced), per-socket current setpoints, and per-socket
 NTC thermal response. That is a microcontroller's job, and having placed one there, terminating the
 PD chain and the I2C master locally costs almost nothing extra.
 
@@ -355,7 +368,7 @@ rather than pins at a connector.
 Carried forward unchanged, per Rev 2's own supersession note:
 
 - **The TIA saturation analysis** (Appendix A §2): silicon PD ≈ 0.47 A/W at 808 nm vs. Hamamatsu
-  G12180-010A InGaAs ≈ 0.90 A/W at 1064 nm; at Rf = 47 kΩ the InGaAs PD1 reaches 3.38 V against a
+  G12180-010A [InGaAs](GLOSSARY.md#ingaas) ≈ 0.90 A/W at 1064 nm; at Rf = 47 kΩ the InGaAs PD1 reaches 3.38 V against a
   3.3 V rail and saturates; Rf = 22 kΩ yields 1.58 V. The physics is unchanged and the two resistor
   values are adopted as-is.
 - **The DG2788A dual-SPDT** as the switching element, and Vishay Siliconix as an already-qualified
@@ -383,13 +396,13 @@ and is the same price as a hypothetical capacity 7.
 Board count = `ceil(n_sockets / sockets_per_cluster)`, with `sockets_per_cluster ≤ 8`.
 
 Board counts at full capacity-8 population (the **lower bound** on board count; §4.4 tabulates the
-7-hex-flower case, which is the recommended MECH-2 alignment and costs ~20 % more boards):
+7-hex-flower case, which is the recommended [MECH-2](GLOSSARY.md#mech-2) alignment and costs ~20 % more boards):
 
 | n_sockets | Boards at 8/cluster | Note |
 |---|---|---|
 | 30 (§3.1 area-quotient lattice) | 4 | low end of the provisional range |
 | 42 (§3.1 geometry ceiling at W = 34 mm) | 6 | |
-| **80 (v1 scan-grounded lattice, PROVISIONAL)** | **10** | worked example throughout this document |
+| **80 (v1 scan-grounded lattice, [PROVISIONAL](GLOSSARY.md#provisional-placeholder-uncalibrated-unvalidated))** | **10** | worked example throughout this document |
 | 128 (`NP_HEXMAP_MAX_SOCKETS`) | 16 | design maximum at 8/cluster |
 
 **16 boards × 8 sockets = 128 = the full 7-bit `NP_HEXMAP_SOCKET_BITS` domain exactly** — the tier's
@@ -405,7 +418,7 @@ decode free. **This is rejected.**
 
 Socket numbering is anatomical and load-bearing downstream: the row-major lattice order in
 `NP-HEX-ZM-001` §3.2, the zone definitions in `protocols/predefined/00-zones.npps`, the generated
-`common/lib/socketMap.generated.ts`, and the REG-1 10-20 registration all depend on socket ids
+`common/lib/socketMap.generated.ts`, and the REG-1 [10-20](GLOSSARY.md#10-20-system) registration all depend on socket ids
 meaning positions. Cluster boundaries, by contrast, follow inner-bowl FPC routing and curvature
 (and ideally the mechanical clusters of `NP-HEX-ZM-001` §5.4a, still open as MECH-2). Forcing
 anatomical numbering to follow wiring convenience would contort a clinical addressing scheme for a
@@ -428,7 +441,7 @@ the **inner bowl** — which is already the part that gets re-tooled when the la
 (`NP-HEX-ZM-001` §5.1: the inner bowl is the module carrier; the outer bowl and the hub are not).
 
 **Consequence: REG-1 stops blocking hub PCB tooling.** REG-1 can move the lattice anywhere in
-30–128 sockets, and re-cut the row/lobe boundaries against shell CAD, without a hub Gerber change.
+30–128 sockets, and re-cut the row/lobe boundaries against shell [CAD](GLOSSARY.md#cad), without a hub Gerber change.
 Only the inner-bowl cluster-board count and their FPC fan-outs move. This is the single most valuable
 property of the architecture and it is worth more than the BOM difference between any two options in
 §3.3.
@@ -453,7 +466,7 @@ anyway, and a bounded lattice with irregular row widths (`3 6 7 8 9 8 9 8 7 6 5 
 clusters at its boundary under any tiling — so "every board full" was never achievable and is not
 the property to optimise for.
 
-**One universal cluster-board SKU, capacity 8, populated to whatever shape MECH-2 picks.** This is
+**One universal cluster-board [SKU](GLOSSARY.md#sku), capacity 8, populated to whatever shape MECH-2 picks.** This is
 the same move `NP-HEX-ZM-001` makes one level down for the tiles themselves — "standardize the sold
 part, not the geometry" (§Principles), one module SKU absorbing the head's variability in the shell.
 Applied one level up: one board SKU absorbing the lattice's boundary irregularity and MECH-2's
@@ -468,7 +481,7 @@ still-open shape choice. A partial boundary flower of 3–6 tiles takes the iden
 2. **Service atomicity.** Releasing one clamp takes exactly one board's sockets to "not present".
    `NP-HEX-ZM-001` §5.4a already relies on an unseated tile self-detecting via failed inventory poll;
    alignment makes that signal clean and per-cluster rather than smeared across two boards.
-3. **One FRU.** Board + clamp + sockets becomes a single tested sub-assembly and a single service
+3. **One [FRU](GLOSSARY.md#fru).** Board + clamp + sockets becomes a single tested sub-assembly and a single service
    part — relevant to the partner-tier service network.
 
 **Cluster shape is now DECIDED — CLUSTER-1, 2026-07-30, principal direction:** the **7-hex flower**
@@ -548,7 +561,7 @@ field.
 
 **What is worth adding — a group kind, not an address level.** "Which sockets did that clamp
 release just unseat", "this cluster controller stopped answering, mark its sockets absent", "run a
-PD self-test on every photodiode in cluster 3" are genuinely useful operations, and all of them are
+PD self-test on every [photodiode](GLOSSARY.md#photodiode) in cluster 3" are genuinely useful operations, and all of them are
 *cluster → sockets* enumerations. They belong in the existing group machinery: a
 `NP_GROUP_KIND_CLUSTER = 3` alongside `NP_GROUP_KIND_SOCKET_SET` / `_ADDR_SET` in
 `np_group_query_t`, plus a `uint8_t cluster_id` field, resolving through the §4.2 table. (Value 3 is
@@ -682,7 +695,7 @@ addressing, re-entering through a side door.
 kind at all. It emits a `NP_PROTO_TARGET_SOCKET_MASK` bitmap, and firmware builds a
 `NP_GROUP_KIND_SOCKET_SET` query from it via `np_protocol_socket_expand()`. So a protocol
 structurally cannot express a cluster target today, and adding this enum value does not change that.
-It is recorded here so that no one later "helpfully" adds a cluster selector to the NPPS language or
+It is recorded here so that no one later "helpfully" adds a cluster selector to the [NPPS](GLOSSARY.md#npps) language or
 the hub compiler.
 
 **Minimum viable form.** If the type-filtered diagnostic case (PD self-test per cluster) turns out
@@ -710,8 +723,8 @@ end) → the posterior blind-mate boss → the inner-bowl backbone.
 
 **Why differential rather than plain I2C across the harness.** Three reasons, in order of weight:
 
-1. **EEG aggression.** The bus runs across the inner bowl, millimetres from Ag/AgCl electrodes and
-   their µV-level FPC leads. `NP-HEX-ZM-001` §5.3.1 point 3 rejects putting the Helmholtz coil on the
+1. **[EEG](GLOSSARY.md#eeg) aggression.** The bus runs across the inner bowl, millimetres from Ag/AgCl electrodes and
+   their µV-level FPC leads. `NP-HEX-ZM-001` §5.3.1 point 3 rejects putting the [Helmholtz coil](GLOSSARY.md#helmholtz-coil) on the
    inner bowl for exactly this reason — "drive current and switching harmonics … straight into the
    recording it exists to protect." A single-ended 400 kHz open-drain bus with uncontrolled edges
    would be the same mistake in a different component. Differential with controlled slew keeps the
@@ -845,7 +858,7 @@ inventory cannot be.
 Sharing the TIA is not only cheaper. It removes the dominant error term from the measurement the
 whole fouling-vs-aging discrimination rests on.
 
-`NP-FW-PBM1064-001` §6.3 distinguishes PDMS fouling from LED aging by the **ratio** PD1/PD2, with
+`NP-FW-PBM1064-001` §6.3 distinguishes [PDMS](GLOSSARY.md#pdms) fouling from LED aging by the **ratio** PD1/PD2, with
 thresholds at ×0.80 and ±15 %. In Rev 2, PD1 and PD2 went through two physically different TIAs, so
 Rev B had to require "matched ≤ 0.5 % between PD1 and PD2 TIA channels on the same slot to preserve
 PD1/PD2 ratio accuracy" (Appendix A §3.2) — a matching burden on 160 channels, and a residual error
@@ -915,7 +928,7 @@ The safety enable mask is **16 bits** — `enable_lo` + `enable_hi` in `np_safet
 - per-cluster: 16 bits needed for clusters alone, plus the 9 surviving non-PBM modality bits = 25 > 16.
 
 Widening the frame is possible but touches the Class C safety wire format, its checksum, and both
-sides of the SPI heartbeat — a disproportionate change to buy selectivity the interlock does not need.
+sides of the [SPI](GLOSSARY.md#spi) heartbeat — a disproportionate change to buy selectivity the interlock does not need.
 
 ### 7.2 Resolution — one `NP_SAFETY_EN_PBM_CRANIAL` bit, distributed gating
 
@@ -955,7 +968,7 @@ Bits 1–4 become **reserved, not reused**, for **two independent reasons**. The
 this section originally recorded; the second is the one that actually binds today, and its omission
 was raised as **OI-HEXTILE-14**:
 
-1. **SHDR fault records.** Enable-bit positions appear in SHDR device-health fault records; silently
+1. **[SHDR](GLOSSARY.md#shdr) fault records.** Enable-bit positions appear in SHDR device-health fault records; silently
    recycling a position would make historical logs misread. **This rationale does not currently
    bind:** no SHDR fault records have been generated yet (principal, 2026-08-04;
    `NP-HW-HEXTILE-001` §8.4.2 finding 4). It begins binding the moment a real fault record exists.
@@ -974,7 +987,7 @@ was **not** compacted.
 
 The argument that this is sufficient, not merely convenient:
 
-- **The safety MCU's function is the interlock — cut stimulation — not dose selectivity.** Cutting
+- **The [safety MCU](GLOSSARY.md#safety-mcu)'s function is the interlock — cut stimulation — not dose selectivity.** Cutting
   all cranial PBM is always a safe response; over-cutting is a usability cost, never a hazard. The
   five per-zone bits in Rev 2 were an artifact of there happening to be five slots and spare bits, not
   a derived safety requirement.
@@ -1001,14 +1014,14 @@ terms, without the whole lattice. ~~**OI-HUB-C07** routes this to safety review 
 > This adopts `NP-HW-HEXTILE-001` §8.4.1's proposal. It closes **OI-HUB-C07** and **OI-HEXTILE-13**.
 
 **Stating the class assignment precisely — §8.4.1's shorthand is loose and is corrected here.**
-§8.4.1's proposal table labels the per-cluster tier "Class B". **IEC 62304 classifies *software
-items*, not gate transistors**, so that shorthand must not be carried into the DHF as written. The
+§8.4.1's proposal table labels the per-cluster tier "Class B". **[IEC 62304](GLOSSARY.md#iec-62304) classifies *software
+items*, not gate transistors**, so that shorthand must not be carried into the [DHF](GLOSSARY.md#dhf) as written. The
 precise assignment:
 
 | Element | What it is | 62304 status |
 |---|---|---|
-| The 18 per-cluster high-side gates | **Hardware risk control measures**, on the cluster controllers | **No 62304 class — they are hardware.** They are external risk control measures in the ISO 14971 sense |
-| The hub software commanding those gates | Software item (SW-02, i.MX RT1062) | **Class B** |
+| The 18 per-cluster high-side gates | **Hardware risk control measures**, on the cluster controllers | **No 62304 class — they are hardware.** They are external risk control measures in the [ISO 14971](GLOSSARY.md#iso-14971) sense |
+| The hub software commanding those gates | Software item ([SW-02](GLOSSARY.md#sw-01-sw-02-sw-03-sw-04), i.MX RT1062) | **Class B** |
 | The cluster-controller firmware | Software item | **Class B**, conditional on HUB-REQ-C02 (§7.3) — unchanged |
 | The safety-MCU software owning `NP_SAFETY_EN_PBM_CRANIAL` | Software item (SW-01) | **Class C** — unchanged |
 
@@ -1048,10 +1061,10 @@ extent and the control that already answers it:
 |---|---|---|---|---|
 | Scalp >42 °C / junction >62 °C | RISK-26, FMEA-M04 | **one tile** | on-module NTC throttle, duty → 0 | B |
 | Dose mis-read on a part-seated tile | RISK-SHELL-01 | **one tile** | PD1/PD2 ratio, `SEAT#` | B |
-| Charge density >40 µC/cm² | FMEA-M03; CLAUDE.md §4.2 | **one modality** | its own `NP_SAFETY_EN_*` bit | **C** |
+| [Charge density](GLOSSARY.md#charge-density) >40 µC/cm² | FMEA-M03; CLAUDE.md §4.2 | **one modality** | its own `NP_SAFETY_EN_*` bit | **C** |
 | Stale enable mask after fault entry | FMEA-M01-01 | **everything** | fault entry clears *all* bits | **C** |
-| Heartbeat / watchdog loss | CLAUDE.md §4.2 | **everything** | <50 ms all-stimulation cutoff | **C** |
-| Cardiac (cervical VNS) | CLAUDE.md §4.2 | **one modality** | dedicated <100 ms path, unaffected | **C** |
+| Heartbeat / [watchdog](GLOSSARY.md#watchdog) loss | CLAUDE.md §4.2 | **everything** | <50 ms all-stimulation cutoff | **C** |
+| Cardiac ([cervical VNS](GLOSSARY.md#tcvns)) | CLAUDE.md §4.2 | **one modality** | dedicated <100 ms path, unaffected | **C** |
 
 **Not one hazard in this list has an extent of "one cluster."** Extents here are set by physics — a
 tile heats, a modality accumulates charge, a rail collapses — and none of those processes has an
@@ -1134,7 +1147,7 @@ option and leaving LQFP48 with almost no margin. That demand was a cost of per-c
 
 With one broadcast cranial enable, demand falls to **~23 I/O**: SPI1 slave 4 (NSS load-bearing) +
 R-peak capture 1 + nine non-cranial modality enables + 1 cranial enable + 6 NTC ADC channels + fault
-indicator 1 (FMEA-M08-04 requires a different port from the enables) + SWD 2. **Package selection is
+indicator 1 (FMEA-M08-04 requires a different port from the enables) + [SWD](GLOSSARY.md#swd) 2. **Package selection is
 unblocked**, and the residual work is a selection exercise, not an architecture one — see §11
 **OI-HUB-C20**. Note the 6 NTC channels are themselves inherited from the retired 5-slot count
 (`NP_NTC_CHANNEL_COUNT 6 /* 5 zones + 1 hub */`) and are already flagged for re-derivation under
@@ -1158,7 +1171,7 @@ unblocked**, and the residual work is a selection exercise, not an architecture 
 #### 7.2.5 HUB-REQ-C06 (derived, adopted 2026-09-25) — the cranial permit net
 
 `NP-RISK-004` §2.2 (adopted 2026-09-25, GitHub #437) resolved `RISK-SHELL-03`'s polarity
-conflict. The safety MCU's active-low `PBM_CRANIAL_EN#` and `NP-DRV-SHELL-002` §6's active-high
+conflict. The safety MCU's [active-low](GLOSSARY.md#active-low-signal) `PBM_CRANIAL_EN#` and `NP-DRV-SHELL-002` §6's active-high
 `SAFE_EN[n]` are on **two different nets**. An inverting buffer joins them, and until now only a
 firmware comment stated it (`np_gpio_mgr.c:5-7`). This requirement puts the buffer and its
 fail-safe conditions into hardware.
@@ -1168,7 +1181,7 @@ fail-safe conditions into hardware.
 | Clause | Requirement | What fails if it is not met | Traced to |
 |---|---|---|---|
 | (a) | An **inverting buffer on the hub PCB** takes the safety MCU's `PBM_CRANIAL_EN#` (open-drain, active-low) and drives the active-high net **`PBM_CRANIAL_PERMIT`** to all 18 cluster boards | Without the buffer, a board built to `NP-DRV-SHELL-002` §6 and driven by the firmware as written is enabled whenever the pin is pulled up, which is the pin's disabled state | `NP-RISK-004` §2.2 item 1; `np_gpio_mgr.c:5-7` |
-| (b) | The `PBM_CRANIAL_EN#` **pull-up and the buffer take their supply from the same rail** | If the pull-up rail is lost while the buffer stays powered, the buffer input falls LOW and `PBM_CRANIAL_PERMIT` goes HIGH. That is a single fault reaching *enabled* | `NP-RISK-004` §2.2 item 2; IEC 60601-1 single-fault condition. Pull-up *value*: `NP-SW-CI-001` OI-SWCI-27 |
+| (b) | The `PBM_CRANIAL_EN#` **pull-up and the buffer take their supply from the same rail** | If the pull-up rail is lost while the buffer stays powered, the buffer input falls LOW and `PBM_CRANIAL_PERMIT` goes HIGH. That is a single fault reaching *enabled* | `NP-RISK-004` §2.2 item 2; [IEC 60601-1](GLOSSARY.md#iec-60601-1) single-fault condition. Pull-up *value*: `NP-SW-CI-001` OI-SWCI-27 |
 | (c) | **Every receiver of `PBM_CRANIAL_PERMIT` and of `SAFE_EN[n]` has a pull-down**, so an undriven or unpowered input reads disabled. The buffer shall not source current into its output while unpowered | An open connector, an unpowered buffer or a hub in reset leaves a load-switch enable floating | `NP-RISK-004` §2.2 item 3; `NP-DRV-SHELL-002` §6 already relied on this pull-down without specifying it |
 | (d) | Each cluster's 24 V high-side load switch conducts **only when `PBM_CRANIAL_PERMIT` AND `SAFE_EN[n]` are both HIGH** | Without the AND, the Class B gate is not in series with the Class C cut, and R-11 is lost | §7.2.1 (R-11); `NP-DRV-SHELL-002` §6 layer table |
 
@@ -1180,7 +1193,7 @@ because a dropped `#` on this line had already happened once (`NP-FW-HUB-001` be
 
 **Not settled by this requirement, and settled by §7.2.6:** whether the safety MCU must read the
 line back. §2.2's residual single fault (a pull-up open or pin shorted LOW, with the buffer
-powered) reaches *enabled* on `PBM_CRANIAL_PERMIT`. The principal decided on 2026-09-25
+powered) reaches *enabled* on `PBM_CRANIAL_PERMIT`. [The principal](GLOSSARY.md#the-principal) decided on 2026-09-25
 (`NP-RISK-004` OI-RISK4-06) to require a read-back of that net and an independent vault feed
 cut. That is **HUB-REQ-C07**.
 
@@ -1219,8 +1232,8 @@ The read-back input senses the `PBM_CRANIAL_PERMIT` net and is named for it; it 
 signal.
 
 **What this does not cover.** (i) A **hung safety-MCU main loop**: `VAULT_FEED_EN` holds its last
-state, as every enable pin does. That is `NP-RISK-002` **OI-RISK2-05** (no IWDG). (ii) **The other
-nine enable lines.** Their boot and stuck-LOW cases stay at FMEA-M01-05's S5×P1 ALARP, which was
+state, as every enable pin does. That is `NP-RISK-002` **OI-RISK2-05** (no [IWDG](GLOSSARY.md#iwdg)). (ii) **The other
+nine enable lines.** Their boot and stuck-LOW cases stay at FMEA-M01-05's S5×P1 [ALARP](GLOSSARY.md#alarp), which was
 the scope decision taken. (iii) Where the feed switch sits relative to the 15–20 V → 24 V boost
 (**OI-HUB-C19**). The switch must be downstream of every source of the 24 V vault rail.
 
@@ -1275,7 +1288,7 @@ of capacity 8, realised at 3–6 tiles under CLUSTER-1 + SYM-1 + CONTIG-1:
 
 > **⚠ New Rev 3 hardware, created by adopting D-6 (HUB-C17b) — stated in neither source document.**
 > `NP-DRV-SHELL-002` specifies the PDN feed only as "rated at the vault ceiling", because at its
-> assumed 12 V the rail is a **buck** from USB-C PD. **At 24 V it is a boost**: CLAUDE.md §4.5
+> assumed 12 V the rail is a **buck** from [USB-C PD](GLOSSARY.md#usb-pd). **At 24 V it is a boost**: CLAUDE.md §4.5
 > negotiates at most 20 V, and Standard T1 runs from **15 V/2 A**, so the vault rail sits *above* the
 > input in normal operation and must be regulated independently of what PD negotiated (the same
 > argument that rejected the 20 V PD-native option, §7.5.5).
@@ -1288,10 +1301,10 @@ of capacity 8, realised at 3–6 tiles under CLUSTER-1 + SYM-1 + CONTIG-1:
 > | Placement | Hub PCB or PAN — **open**, see below |
 >
 > **Placement DECIDED (provisional) 2026-07-30 (principal): on the Hub PCB.** "For now" — revisit if
-> the hub thermal budget or EMI bench says otherwise. Three reasons, the third of which is
+> the hub thermal budget or [EMI](GLOSSARY.md#emi) bench says otherwise. Three reasons, the third of which is
 > quantitative and was not obvious:
 >
-> 1. **Magnetics stay outside the shielded envelope**, away from the inner-bowl fluxgates —
+> 1. **Magnetics stay outside the shielded envelope**, away from the inner-bowl [fluxgates](GLOSSARY.md#fluxgate-magnetometer) —
 >    `NP-HEX-ZM-001` §5.3.1's rule of siting each element where its physics wants.
 > 2. **The ~1.8 W conversion loss lands on the fan-served side**, outside the 42 °C scalp envelope,
 >    rather than adding to the load the vault heat-sink path is already being sized for.
@@ -1303,7 +1316,7 @@ of capacity 8, realised at 3–6 tiles under CLUSTER-1 + SYM-1 + CONTIG-1:
 >    ~1.46 A at 24 V; boost at the PAN → ~1.75 A at 15–20 V PD.** Hub placement carries **~17 % less
 >    modulated current** through the aperture §9.3 is trying to minimise loop area around.
 >
-> **Condition on any revisit — EMC (added Rev 7, `NP-EMC-CAV-001` `OI-EMCCAV-03`, GitHub #400).**
+> **Condition on any revisit — [EMC](GLOSSARY.md#emc) (added Rev 7, `NP-EMC-CAV-001` `OI-EMCCAV-03`, GitHub #400).**
 > Siting this boost **inside the helmet envelope** (the PAN is the one in-envelope alternative named)
 > **may not be accepted until `NP-EMC-CAV-001` §4 (the band) and §6 (the verdict that the wearer's
 > head, not a layer, meets `REQ-CAV-02`) have been re-derived with the boost as a source.** Why:
@@ -1311,7 +1324,7 @@ of capacity 8, realised at 3–6 tiles under CLUSTER-1 + SYM-1 + CONTIG-1:
 > switching converter is an order of magnitude above anything in its §3 table; and with Layer 4
 > deleted (`REQ-CAV-04`, GitHub #391) the head is the whole of the cavity damping, so there is no
 > in-stack place left for a remedy. `NP-EMC-CAV-001` §3.1 puts a number on it: §6's margin is
-> 23.6 dB, and a source ×10 stronger in field leaves 3.6 dB — inside that model's own uncertainty.
+> 23.6 [dB](GLOSSARY.md#db), and a source ×10 stronger in field leaves 3.6 dB — inside that model's own uncertainty.
 > Re-deriving needs three boost figures this section does not yet give (switching frequency,
 > switch-node edge time, hot-loop area). **The Hub PCB siting is outside the envelope and triggers
 > nothing.** This is `REQ-CAV-00`'s existing re-derive trigger (*"the fastest edge inside the
@@ -1320,9 +1333,9 @@ of capacity 8, realised at 3–6 tiles under CLUSTER-1 + SYM-1 + CONTIG-1:
 > **HUB-REQ-C04 (derived):** the boost control-loop bandwidth must be **≫ 40 Hz** (kHz-class, i.e.
 > ≥10× the highest PBM PWM frequency) so that the LED duty modulation stays in the **current** domain,
 > where §9.3 handles it geometrically, and does not appear as **rail-voltage** ripple at 2–40 Hz —
-> which would be a second coupling path, in-band, at exactly the entrainment frequencies, and
+> which would be a second coupling path, in-band, at exactly the [entrainment](GLOSSARY.md#entrainment) frequencies, and
 > therefore capable of masquerading as an entrainment response in the EEG. Verify on the EMI bench
-> alongside EMF-1.
+> alongside [EMF-1](GLOSSARY.md#emf-1).
 >
 > Remaining Rev 3 cost: board area and a magnetics part the Rev 2 hub never carried. Tracked as
 > **OI-HUB-C19**.
@@ -1449,9 +1462,9 @@ which **D-3** requires anyway. But HEXTILE §6.4 also lists **U2, a discrete dua
 signal integrity and contact count, **not** on cost.
 
 **(b) The decisive question is NOT whether T1-A has an MCU.** An earlier version of this subsection
-said so. It is wrong by an order of magnitude: U1 + FETs are $0.86/tile, and **both** architectures
+said so. It is wrong by an order of magnitude: U1 + [FETs](GLOSSARY.md#fet) are $0.86/tile, and **both** architectures
 require on-module drive anyway. HEXTILE §6.4's real finding is that driver + metering is
-**~$11.53/tile ≈ $920 per headset against a $405 Home Standard BOM** — and that **~$10 of the
+**~$11.53/tile ≈ $920 per headset against a $405 [Home Standard](GLOSSARY.md#home-standard) BOM** — and that **~$10 of the
 ~$11.50 is two InGaAs photodiodes per tile.** Those PDs are on the tile under SHELL-002 too (its
 socket carries `PD1_K`/`PD2_K` *from tile-mounted PDs*), so **~$800 of the $920 is common to both
 sides of C17 and is not a D-4 cost at all.**
@@ -1504,7 +1517,7 @@ N3 as the sense return, but N4 may want its own analog reference, so it may surv
 
 This **partially** closes SHELL-002's own **OI-SHELL2-03**, which asks for 18 → 12 ("would cut plate
 load by a third") against RISK-22's one-handed force intent. 17–22 % is not 33 %; the synthesis helps
-materially but does not finish the job, and the remaining gap stays with MECH-2 and the HFE formative.
+materially but does not finish the job, and the remaining gap stays with MECH-2 and the [HFE](GLOSSARY.md#hfe) formative.
 
 Two consequences beyond contact count:
 
@@ -1572,10 +1585,10 @@ resolves that without adding contacts. (Pulse current is supplied by the carrier
 decoupling, per SHELL-002 §9.2; the vault *average* stays under the CLAUDE.md §4.5 cap either way.)
 
 **The option neither considered: 20 V, PD-native.** CLAUDE.md §4.5 negotiates 20 V/3 A (65 W) and
-20 V/5 A (100 W EPR), so a 20 V rail needs no conversion stage at all — where 24 V needs a boost and
+20 V/5 A (100 W [EPR](GLOSSARY.md#epr)), so a 20 V rail needs no conversion stage at all — where 24 V needs a boost and
 12 V a buck. String fit is comparable: 9 × 660 nm = 18.9 V (5.5 % overhead), 12 × 808 nm = 19.2 V
 (4 %) — both inside HEXTILE's ≤7 % target, and contact current 0.625 A still derates 1.6×.
-**I do not recommend it, for a specific reason:** autonomous Mode 3 runs from any USB-C PD source or
+**I do not recommend it, for a specific reason:** Autonomous runs from any USB-C PD source or
 power bank, and CLAUDE.md §4.5 shows Standard T1 operating from 15 V/2 A. A rail riding PD directly
 would lose its string at 15 V or 9 V. The vault rail must be *regulated and independent of what PD
 negotiated* — which puts a conversion stage back regardless, and once you are converting, the string
@@ -1649,7 +1662,7 @@ PCB.** Hub PCB Rev C can be built against §7.4 while C17 is decided.
 | Zero-drift TIA op-amp (MCP6V51 / OPA378 class) | 1 | $0.60 | $0.60 |
 | Vishay DG2788A gain switch (SOT-23-8) | 1 | $0.20 | $0.20 |
 | Rf 47 kΩ + 22.1 kΩ, 0.1 %, ≤ 25 ppm/°C, 0402 | 2 | $0.02 | $0.04 |
-| Pull-ups, address straps, decoupling, ESD | ~22 | — | $0.15 |
+| Pull-ups, address straps, decoupling, [ESD](GLOSSARY.md#esd) | ~22 | — | $0.15 |
 | Cluster PCB (small 4-layer + rigid-flex tail) | 1 | $1.80 | $1.80 |
 | **Per-cluster subtotal** | | | **$6.34** |
 
@@ -1683,8 +1696,8 @@ Hub PCB itself barely moves:
 ### 8.3 Why STM32G071 and not a $0.60 part
 
 The STM32G071 is **already in the program** — it is the safety MCU (CLAUDE.md §4.1), selected over the
-G031 because the G031's 8 KB SRAM was insufficient. Reusing it here gives one MCU family across two
-tiers: one toolchain, one BSP, one set of errata, one supply-risk pool, and — the part that actually
+G031 because the G031's 8 KB [SRAM](GLOSSARY.md#sram) was insufficient. Reusing it here gives one MCU family across two
+tiers: one toolchain, one [BSP](GLOSSARY.md#bsp), one set of errata, one supply-risk pool, and — the part that actually
 matters — one IEC 62304 software-unit qualification lineage. Its 16-channel 12-bit ADC, two I2C
 peripherals (slave to the hub, master to the PCA9548A, no software I2C needed), and timer complement
 are comfortable rather than marginal for this workload.
@@ -1692,7 +1705,7 @@ are comfortable rather than marginal for this workload.
 A cheaper AVR-DB or ATtiny1627 would save roughly $0.70 × **18** = **$12.60 per unit at n = 80**
 *(stated as $0.70 × 10 = $7 before Rev 5 — the count, not the rate, was wrong)*. That is
 rejected: $7 against a $405 Home Standard BOM does not buy a second toolchain, a second qualification
-package, and a second supplier relationship on a device pursuing 510(k). Part selection is
+package, and a second supplier relationship on a device pursuing [510(k)](GLOSSARY.md#510k). Part selection is
 nonetheless recorded as open (**OI-HUB-C03**) — if the cluster-controller firmware turns out to fit
 comfortably in 8 KB, the G031 at ~$1.00 is a legitimate in-family downgrade with none of the
 above costs.
@@ -1773,7 +1786,7 @@ At n = 80 that is **10 frames per 100 ms tick** rather than 160 reads.
 `np_pbm_hal_adc_read_pd(socket_id, pd_ch, counts)` is retained as a thin accessor over the cached
 frame so `np_pbm_dose.c` needs no restructuring.
 
-The frame also carries, per socket: module-present, UID-changed flag, fault latch, and **the TIA gain
+The frame also carries, per socket: module-present, UID-changed flag, [fault latch](GLOSSARY.md#fault-latch), and **the TIA gain
 actually used for each sample** (§9.5).
 
 ### 9.4 Scheduling requirement
@@ -1791,7 +1804,7 @@ migration, and the one that document's supersession note proposes ("needs re-ind
 **would preserve the defect.**
 
 These coefficients characterise a module's LEDs and photodiodes, measured on that physical module at
-manufacture (§6.6: "per zone module, at manufacture, before the module ships"). Modules are universal
+manufacture (§6.6: "per [zone module](GLOSSARY.md#zone-module), at manufacture, before the module ships"). Modules are universal
 and swappable — that is the entire point of `NP-HEX-ZM-001`. Move a module to a different socket and
 a socket-indexed table silently applies the wrong module's calibration, degrading the real-time
 J/cm² dose claim that is the stated differentiator over Vielight (CLAUDE.md §3 modality 1) — and
@@ -1805,7 +1818,7 @@ doing so invisibly, because `cal_source` would still read `NP_CAL_FACTORY`.
 > `NP-DRV-SHELL-002` §5.1 already specifies for T1-A/T1-B (24AA02UID class, ~$0.12), which would
 > simply be sized a little larger. Calibration then travels with the part physically and cannot be
 > orphaned by a swap at all, rather than being re-associated by a UID lookup. The hub-side UID-keyed
-> NVRAM cache below remains the correct fallback if the module store proves too small or if a tile
+> [NVRAM](GLOSSARY.md#nvram) cache below remains the correct fallback if the module store proves too small or if a tile
 > type ships without writable NVM.
 
 **Recommended resolution:** key the coefficients to **module UID** and store them in the existing
@@ -1831,7 +1844,7 @@ channel control, per-socket UID/inventory poll (implementing `NP-HEX-ZM-001`'s *
 
 Both are being redesigned in parallel. Rev 3's requirements on them:
 
-**`NP-SES-1064-001` (session descriptor, `zone[5]` / `smart_module_mask` retired).** The replacement
+**`NP-SES-1064-001` ([session descriptor](GLOSSARY.md#session-protocol), `zone[5]` / `smart_module_mask` retired).** The replacement
 must **reuse the existing NP Hub Protocol v2 `NP_PROTO_TARGET_SOCKET_MASK` primitive** — the 16-byte,
 128-bit, LSB-first, 0-based socket bitmap already defined in `firmware/hub_control/include/np_hub_config.h`
 and already sized to `NP_HEXMAP_MAX_SOCKETS` — rather than inventing a third socket representation.
@@ -1867,7 +1880,7 @@ binding constraint on how its calibration coefficients are re-indexed.
 | OI-HUB-C20 | **Select the safety-MCU STM32G071 package — UNBLOCKED 2026-08-16 by OI-HUB-C07** (§7.2.3). Demand falls ~40 → **~23 I/O**, which no longer excludes the mid-range options. **+2 on 2026-09-25 (HUB-REQ-C07: the permit read-back input and `VAULT_FEED_EN`) → ~25 I/O.** Needs: (a) the I/O list frozen against `np_safety_config.h` **after OI-FMEA-06** re-derives `NP_NTC_CHANNEL_COUNT` (currently `6 /* 5 zones + 1 hub */`, a retired-architecture count that may fall further); (b) a package chosen with margin for the G1 layout; (c) the choice recorded in this document and in `firmware/safety_mcu/`, which today names no package at all. **This is now the gating item for G1 layout**, having previously been gated on OI-HUB-C07 | **G1 layout** |
 | OI-HUB-C08 | **Net the $63.40 cluster tier against the retired 5-zone-module drive electronics** already inside the $405 Home Standard BOM (§8.4) — needs a post-hex module BOM that does not yet exist | BOM sign-off |
 | OI-HUB-C09 | **CLOSED 2026-07-30.** Electrical and mechanical clusters are **the same thing**: the board is **capacity-8**, not exactly-8, and capacity 8 costs the same as a hypothetical 7 (no 7-channel I2C switch or 14:1 mux exists), so one board SKU serves a full flower or any partial one. Shape settled by **CLUSTER-1** (principal, 2026-07-30): **7-hex flower wherever the lattice allows, partial flowers at the boundary** — decided on clamp-plate mechanics (span 122.2 vs 161.8 mm; stress ×1.75, plate deflection ×3.07, dome depth 25.1 → 55.0 mm, 136.8° subtended), *not* on the earlier BOM gradient, whose figures HEXTILE has voided. The triad stays excluded electrically too (43 segments at n=128 > the 32-segment budget). MECH-2 now verifies rather than selects. **Three-level `(cluster:module:element)` addressing remains explicitly rejected** (§4.5). | Closed — MECH-2 verifies |
-| OI-HUB-C13 | **BLOCKED (2026-09-25, GitHub #437) on an input that does not exist yet: no machine-readable socket → cluster partition.** §4.2 requires the table to be *generated* by `scripts/sync-socket-map.ts` "so it cannot drift from the lattice". That script emits no cluster table, and no committed data file assigns sockets to the 18 clusters of `NP-HW-HEXTILE-001` §8.2.1. The partition is also provisional on REG-1 / MECH-2. A hand-written table in firmware is exactly the drift §4.2 forbids, so the enum is not added ahead of the table. Original text: Add `NP_GROUP_KIND_CLUSTER = 3` + `cluster_id` to `np_group_query_t`, resolving via the §4.2 table (single ascending pass, no `seen` bitmap needed). Legitimate as a firmware-resident group because socket→cluster changes only on an inner-bowl re-tool (§4.5.1) — unlike lobe. Covers clamp-release reporting, cluster-controller fault isolation, per-cluster diagnostics — **device-state operations only, never therapeutic targeting** (§4.5). Already unreachable from NPPS/the app by construction (`NP_GROUP_KIND_*` is firmware-internal; the app emits a socket bitmap), so no new gate is required — but **do not** add a cluster selector to NPPS or a `NP_PROTO_TARGET_CLUSTER_MASK` wire target. Consider the simpler `np_module_map_cluster_sockets()` enumerator instead if the type-filtered diagnostic case proves unnecessary | Service + fault-isolation UX |
+| OI-HUB-C13 | **BLOCKED (2026-09-25, GitHub #437) on an input that does not exist yet: no machine-readable socket → cluster partition.** §4.2 requires the table to be *generated* by `scripts/sync-socket-map.ts` "so it cannot drift from the lattice". That script emits no cluster table, and no committed data file assigns sockets to the 18 clusters of `NP-HW-HEXTILE-001` §8.2.1. The partition is also provisional on REG-1 / MECH-2. A hand-written table in firmware is exactly the drift §4.2 forbids, so the enum is not added ahead of the table. Original text: Add `NP_GROUP_KIND_CLUSTER = 3` + `cluster_id` to `np_group_query_t`, resolving via the §4.2 table (single ascending pass, no `seen` bitmap needed). Legitimate as a firmware-resident group because socket→cluster changes only on an inner-bowl re-tool (§4.5.1) — unlike lobe. Covers clamp-release reporting, cluster-controller fault isolation, per-cluster diagnostics — **device-state operations only, never therapeutic targeting** (§4.5). Already unreachable from NPPS/the app by construction (`NP_GROUP_KIND_*` is firmware-internal; the app emits a socket bitmap), so no new gate is required — but **do not** add a cluster selector to NPPS or a `NP_PROTO_TARGET_CLUSTER_MASK` wire target. Consider the simpler `np_module_map_cluster_sockets()` enumerator instead if the type-filtered diagnostic case proves unnecessary | Service + fault-isolation [UX](GLOSSARY.md#ux) |
 | OI-HUB-C17 | **PARTIALLY DECIDED 2026-07-30 (principal) — see §7.5.0.** **C17a ADOPTED:** `NP-DRV-SHELL-002`'s cluster-carrier architecture for N1/N2/N4/N5. **C17b ADOPTED:** HEXTILE **D-6**, 24 V vault rail — resolves SHELL-002 **OI-SHELL2-01** against its 12 V estimate. **C17c OPEN:** HEXTILE **D-4** (TIA + ADC on-module) deferred **pending the module heat-sink / helmet-cooling design** (§7.5.0a) — not pending cost, which §7.5.0(a)/(b) showed to be ~neutral and dominated 30× by PD population (OI-HEXTILE-06). Thermal gate has two parts: continuous on-tile dissipation inside the 42 °C face / 62 °C junction envelope, and **ADC drift 25 → 62 °C against the ±15 % dose claim (FAI-SM-06)**, which a cooler carrier-mounted ADC never faces. Decide after the heat-sink path is fixed and jointly with OI-HEXTILE-06. Only artefact still waiting: socket contact count (18 vs 14–15). Hub PCB §7.4 is unaffected either way (§7.5.7). | Socket tooling + carrier schematic only — **not** Hub PCB |
 | ~~OI-HUB-C18~~ | **✅ CLOSED — done by `NP-DRV-SHELL-002` Rev 2 (2026-08-11); marked here in Rev 8 (2026-09-25, GitHub #437).** SHELL-002 recomputed §5.4 at 24 V (vault bus ~2.9 A → ~1.46 A), re-rated the cluster power gate to a 24 V part class (§3.2, §10.1), halved the §9.3 self-field figures and closed **OI-SHELL2-01**. The `VLED+` re-check this item asked for was settled more strongly than asked: the contact budget went to **3+3** under the rule that losing one contact must still leave ≥2× derating (SHELL-002 Rev 2 item 5). The boost is **OI-HUB-C19**'s residual, not this item's. Original text: **Propagate the 24 V adoption (C17b) into `NP-DRV-SHELL-002`.** Its §5.4 power budget, ~2.9 A vault bus figure, N1 conductor sizing and cluster power-gate part class are all computed at 12 V; at 24 V the bus current halves to ~1.46 A and I²R quarters. Its **OI-SHELL2-01** closes. Also re-check the 2-contact `VLED+` budget, which §7.5.5 shows had zero derating at 12 V and ~2× at 24 V | `NP-DRV-SHELL-002` Rev 2 |
 | OI-HUB-C19 | **PLACEMENT DECIDED (provisional) 2026-07-30 (principal): Hub PCB** — magnetics outside the shielded envelope away from the fluxgates; ~1.8 W conversion loss on the fan-served side; and **~17 % less modulated current across the parting-plane boss** (~1.46 A at 24 V vs ~1.75 A at 15–20 V if sited at the PAN), which directly helps `NP-DRV-SHELL-002` §9.3 loop-area control. Revisit if the hub thermal budget or the EMI bench objects. **EMC CONDITION ON ANY REVISIT (Rev 7, `OI-EMCCAV-03`, GitHub #400): siting the boost inside the helmet envelope — the PAN is the named alternative — is NOT accepted until `NP-EMC-CAV-001` §4 (band) and §6 (the head meets `REQ-CAV-02`) are re-derived with the boost as a source.** A switching converter is an order of magnitude above anything in that document's §3 source table, and Layer 4 is deleted (`REQ-CAV-04`), so the wearer's head is the whole of the cavity damping and nothing in the stack is left to absorb a stronger source; §3.1 there shows §6's 23.6 dB margin falls to 3.6 dB at ×10 in field. The re-derivation needs switching frequency, switch-node edge time and hot-loop area, which arrive with the part selection below. **The current Hub PCB siting is outside the envelope and triggers nothing.** **Residual:** size and select the boost (15–20 V → 24 V, ~35 W, ~1.46 A); confirm hub thermal headroom for ~1.8 W against the `NP-TOOL-HUB-001` F-04 fan/heatsink path; and verify **HUB-REQ-C04** — control-loop bandwidth ≫40 Hz so LED duty modulation stays in the current domain and never becomes 2–40 Hz rail-voltage ripple, which would be in-band at the entrainment frequencies and could masquerade as an EEG entrainment response **Thermal residual NARROWED 2026-09-08 by `NP-THERM-SINK-001` §2.3: the hub heatsink is DECOUPLED from the tile field and this row may close on hub electronics alone.** The BN-boss via terminates on the outer bowl ~32 mm out, not at the hub a median 188 mm away; a heatsink bolted to the shell at the occiput adds **zero tiles** to the concurrency ceiling even at `R_hub` = 0, because the shell rejects locally faster than it conducts that far. So the F-04 fan/heatsink path is sizing for the ~1.8 W boost loss, the RT1062 and the radios — a few watts, an ordinary part — and **not** for 5–30 W of PBM tile heat. `SINK-D-3`. **HUB-REQ-C04 is unaffected.** | Rev 3 schematic; hub thermal budget; EMI bench (with EMF-1) |
@@ -1877,6 +1890,7 @@ binding constraint on how its calibration coefficients are re-indexed.
 | OI-HUB-C10 | `scripts/sync-socket-map.ts` to emit the `socket_id → (cluster_id, channel)` table alongside existing artifacts so it cannot drift from the lattice (§4.2) | Generated artifacts |
 | OI-HUB-C11 | Hub 3.3 V and cluster-rail current budget at 16 clusters (supersedes Rev 2's OI-HUB-01, which sized 5 × 50 mA smart modules) | Pre-prototype |
 | OI-HUB-C12 | Cluster-bus EMI qualification: confirm differential signalling + bus-quiet window keeps EEG noise floor within budget (§5.1) | EMF-1; EEG noise floor |
+| OI-HUB-C24 | **The hub NTC's [supercapacitor](GLOSSARY.md#supercapacitor) ageing estimate, "logged in SHDR", is specified and not built** (raised 2026-11-29, from PR #1093; checked against `main` the same day). `CLAUDE.md` §4.5, `docs/reference/hardware-detail.md` §4.5, `docs/reference/durability-maintenance.md` §7.2 (the hub NTC row) and `docs/ABBREVIATIONS.md` (NTC) describe it as if it ran. It does not: (1) the hub NTC is wired only to the safety MCU's ADC1 (`NP_NTC5`, channel 16, `firmware/safety_mcu/include/np_safety_config.h`), and only `np_thermal_interlock.c` reads it, as a 62 °C cutoff; (2) the safety MCU reports a thermal **flag** over SPI (`NP_SAFETY_STATUS_THERMAL`) and no temperature: no frame in `firmware/common/include/np_spi_wire_types.h` (the heartbeat reply and the impedance, cardiac-status and tier reports in its spare bytes) carries one; (3) the [main processor](GLOSSARY.md#main-processor) has no read of its own (no hub-NTC ADC channel under `firmware/hub_control/`; `ntc_peak_c` in `np_hub_types.h` is the per-zone tile NTC and is not logged from a session); (4) no supercapacitor ageing model and no SHDR record for one exists in firmware or in `docs/reference/data-architecture-detail.md` §5.1. **Building it needs one of two read paths, and the choice is the safety MCU owner's with EE:** (a) **a Class C report**: a temperature field in the safety MCU's MISO window, under IEC 62304 Class C change control, with its hub-side reader; it inherits the safety MCU's NTC table, which is not settled until `OI-SIMFW-24` is benched (UC-217); or (b) **a second read path**: a hub-NTC tap (or a second sensor) on a main-processor ADC channel, Class B, with its own conversion table from the chosen part's datasheet, leaving the Class C cutoff untouched. Either way it also needs: the ageing model that turns temperature history into a supercapacitor estimate (with its source, `CLAUDE.md` §18), the SHDR field and its ruling in `data-architecture-detail.md` §5.1 (`CLAUDE.md` §5.1: a hub-internal temperature with no user biology), and the logging cadence. `OI-NVRAM-24` (a working-environment record) weighs the same two paths for a different purpose (`docs/human-input/oi-nvram-24-environment-sensing-cost.md` §2) and is not changed here. `CLAUDE.md` §4.5 still reads as built: its wording is the principal's to change (recommended in the change that raised this item). | Before any SHDR maintenance claim rests on hub temperature |
 
 **Rev B's open items OI-HUB-01…05 are closed as moot** — all five concern the retired 5-slot hardware
 (3.3 V budget for 5 modules, DG2788A-to-TIA trace length, Rev 2 Gerber release, `GPIO_B0_04..08`
@@ -1944,9 +1958,9 @@ The hub PCB TIA front-end for PD1/PD2 dose-metering ADC channels was sized for t
 | InGaAs PD1 at 8 mW/cm², 1 mm² | 72.0 µA | **3.38 V — saturates** | 1.58 V ✓ |
 | InGaAs PD2 at 3 mW/cm², 1 mm² | 27.0 µA | 1.27 V ✓ | 0.59 V ✓ |
 
-With Rf = 47 kΩ, the InGaAs PD1 output at typical irradiance levels exceeds the 3.3 V ADC rail. The gain switch is mandatory; no firmware workaround exists.
+With Rf = 47 kΩ, the InGaAs PD1 output at typical [irradiance](GLOSSARY.md#irradiance) levels exceeds the 3.3 V ADC rail. The gain switch is mandatory; no firmware workaround exists.
 
-**Resolution:** Per-slot SPDT analog switch selects Rf = 47 kΩ (base module default) or Rf = 22 kΩ (smart module). Switch is asserted by hub firmware immediately after ZONE_ID debounce confirms a smart module, and **before** the I2C mux is enabled for that slot.
+**Resolution:** Per-slot [SPDT](GLOSSARY.md#spdt) analog switch selects Rf = 47 kΩ (base module default) or Rf = 22 kΩ (smart module). Switch is asserted by hub firmware immediately after ZONE_ID debounce confirms a smart module, and **before** the I2C mux is enabled for that slot.
 
 ## A.3 TIA Gain Switch — Vishay DG2788A *(Rev B §3)*
 
@@ -2038,7 +2052,7 @@ All smart zone modules implement I2C address 0x30 (factory-programmed into ATtin
 
 ### A.4.2 Solution — Per-Slot I2C Bus Isolation via PCA9546A *(§4.2 — RETIRED)*
 
-**Selected IC: NXP PCA9546A** (4-channel I2C switch)
+**Selected IC: [NXP](GLOSSARY.md#nxp) PCA9546A** (4-channel I2C switch)
 
 | Parameter | Value |
 |-----------|-------|
@@ -2058,7 +2072,7 @@ All smart zone modules implement I2C address 0x30 (factory-programmed into ATtin
 | Slot 3 (ZM-04) | PCA9546A channel 3 | |
 | Slot 4 (ZM-05) | Direct LPI2C3 GPIO mux (LPSPI_MUX GPIO) | i.MX RT1062 GPIO enables/disables pull-up pair for SDA/SCL independently |
 
-Slot 4 uses direct GPIO control of the 4.7 kΩ pull-up enable (MOSFET switch on pull-up rail) to isolate it from the shared bus when not in use. This avoids requiring a second PCA9546A for a single remaining channel.
+Slot 4 uses direct GPIO control of the 4.7 kΩ pull-up enable ([MOSFET](GLOSSARY.md#mosfet) switch on pull-up rail) to isolate it from the shared bus when not in use. This avoids requiring a second PCA9546A for a single remaining channel.
 
 **Hub firmware accesses PCA9546A at 0x70 on the host-side LPI2C1 bus** (separate from the smart module slave buses). To address module at slot n: firmware writes channel-enable byte to PCA9546A (bits [3:0] = channel mask), then performs I2C transaction to 0x30 on the same bus behind the switch.
 
@@ -2073,7 +2087,7 @@ Each smart-module SDA and SCL line (pins 10 and 11 of the 20-pin Hirose connecto
 | Host side (hub LPI2C1 to PCA9546A) | 2 | 4.7 kΩ, 0402 | 2 resistors |
 | **Total** | | | **12 × 4.7 kΩ, 0402** |
 
-Pull-ups on the slave side (slots 0–4) must be located between the PCA9546A channel output (or GPIO mux output for slot 4) and the Hirose ZIF connector pin. This ensures only one channel's pull-ups are active at a time, controlled by the PCA9546A channel enable.
+Pull-ups on the slave side (slots 0–4) must be located between the PCA9546A channel output (or GPIO mux output for slot 4) and the Hirose [ZIF](GLOSSARY.md#zif) connector pin. This ensures only one channel's pull-ups are active at a time, controlled by the PCA9546A channel enable.
 
 ## A.5 ZONE_ID to Gain Switch Sequencing *(Rev B §5 — RETIRED with the ZONE_ID ladder)*
 
@@ -2214,3 +2228,7 @@ Revisions before the first row below were not recorded in a table in this docume
 | Rev | Date | Author | Description |
 |---|---|---|---|
 | 9 | 2026-11-03 | NeurOne Hardware Engineering | **Minor change, `NP-QMS-DC-001` §8.2: the cross-reference to the socket map is corrected, `hardware/np_socket_map.json` is now `hardware/np_socket_map_v1.json`.** No requirement or figure changes. |
+| 10 | 2026-11-30 | NeurOne Hardware Engineering | **§11: OI-HUB-C24 raised. The hub NTC is read only by the safety MCU as a cutoff, no SPI frame carries a temperature and the main processor has no read of its own, so the supercapacitor ageing estimate logged in SHDR is not built; building it needs a Class C temperature report or a second, Class B read path.** |
+| 11 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 12 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 13 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
