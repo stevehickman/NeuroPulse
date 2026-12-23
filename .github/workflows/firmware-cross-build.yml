@@ -279,7 +279,8 @@ env:
   # 87 → 88: np_bootloader_bank_commit_cut_tests (OI-NVRAM-32, REQ-SW02-24, review of PR #1500).
   # 89 → 90: np_bootloader_rpmb_key_tests (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-09, REQ-RPMBK-10).
   # 90 → 90: np_emmc_sdmmc_tests replaces np_bootloader_usdhc_clock_tests (OI-FWHUB-55, REQ-SW02-29).
-  NP_CLASS_B_TEST_COUNT: '90'
+  # 90 → 89: np_bootloader_dcp_tests removed with the i.MX RT1062's key driver (OI-PRIV-117).
+  NP_CLASS_B_TEST_COUNT: '89'
 
 # Cancel superseded runs when new commits land on the same PR. Only pull_request
 # runs are cancelled: a run on the default branch is never cancelled by a later merge.
@@ -823,7 +824,7 @@ jobs:
           bytes=$(wc -c < "$bin" | tr -d ' ')
           want "np_bootloader.bin modulo 32" "$(( bytes % 32 ))" 0
 
-          if grep -E 'np_bootloader\.dir/src/(np_emmc|np_trng|np_dfu|np_dcp|np_flexram)\.c\.obj' "$map"; then
+          if grep -E 'np_bootloader\.dir/src/(np_dfu|np_flexram)\.c\.obj' "$map"; then
             echo "::error::a source written for the i.MX RT1062's registers is in the STM32N657 bootloader."
             exit 1
           fi

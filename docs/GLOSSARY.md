@@ -444,7 +444,7 @@ Forms: `CLDR` · Source: [Unicode CLDR](https://cldr.unicode.org/)
 
 ### CMAC
 
-**Cipher-based Message Authentication Code.** A MAC built on a block cipher, specified by NIST SP 800-38B and, for AES-128, by RFC 4493. NeurOne uses CMAC over AES-128 as the pseudorandom function of the bootloader's RPMB key derivation, because the DCP, the only engine that can use the fused secret, is an AES-128 engine.
+**Cipher-based Message Authentication Code.** A MAC built on a block cipher, specified by NIST SP 800-38B and, for AES-128, by RFC 4493. NeurOne uses CMAC over AES-128 as the pseudorandom function of the bootloader's RPMB key derivation, because the hidden hardware key can only be used through AES blocks, never read.
 
 Forms: `CMAC` · Source: [NIST SP 800-38B](https://doi.org/10.6028/NIST.SP.800-38B) ([entry](#nist-sp-800-38b))
 
