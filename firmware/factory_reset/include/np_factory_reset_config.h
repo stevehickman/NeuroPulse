@@ -10,10 +10,9 @@
  * and np_factory_reset_boot_check() (NP-FW-NVRAM-001 §3.4.1 option A,
  * OI-NVRAM-05).
  *
- * On the i.MX RT1062 the word was SNVS_LPGPR1.  Which STM32N657 register holds it
- * is the driver's to choose, so it is a platform seam, and the seam traps until
- * then (NP-SW-CI-001 §4.16).  It cannot be ordinary RAM: AXISRAM1, AXISRAM2 and
- * AHBSRAM2 are erased by hardware on a system reset (RM0486 p. 291).
+ * The word is a backup register of the STM32N657, shared with the bootloader
+ * (firmware/bootloader/include/np_warm_store.h; NP-SW-CI-001 §4.19).  A confirmed
+ * tamper clears it too, and is found in the same way as a power loss.
  */
 
 #ifndef NP_FACTORY_RESET_CONFIG_H
@@ -39,7 +38,7 @@ extern volatile uint32_t *np_fr_hal_warm_reset_flags(void);
 /* Bit layout:                                                                 */
 /*   [0]     RESET_IN_PROGRESS  set at R-3, cleared at R-11                    */
 /*   [31:1]  reserved                                                          */
-#define NP_FR_RESET_IN_PROGRESS     (1UL << 0U)
+#define NP_FR_RESET_IN_PROGRESS     NP_WARM_RESET_IN_PROGRESS
 
 /* ── TRNG output sizes ───────────────────────────────────────────────────── */
 /* New TRNG salt and warranty token are both 32 bytes (256-bit).              */

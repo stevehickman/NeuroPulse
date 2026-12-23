@@ -4,7 +4,7 @@
  *
  * DFU recovery is entered when:
  *  (a) Both firmware banks fail signature verification, OR
- *  (b) SNVS_LPGPR0.DFU_FORCED is set (app request or test jig), OR
+ *  (b) DFU is forced in the warm-reset store (app request or test jig), OR
  *  (c) NP_BOOT_MAX_ATTEMPTS exceeded and rollback bank also fails.
  *
  * Protocol: USB DFU 1.1 (USB class 0xFE, subclass 0x01).

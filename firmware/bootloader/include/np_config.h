@@ -105,7 +105,7 @@
 /*                                                                             */
 /* Addresses rather than the SDK's IOMUXC_GPR_Type, because the bootloader is  */
 /* a standalone CMake project that includes no vendored headers at all — the   */
-/* same reason WDOG1_WCR and SNVS are raw addresses here and in np_main.c.     */
+/* same reason the RT1062 sources that remain use raw addresses.               */
 /* Offsets verified against the register layout typedef in the vendored        */
 /* MIMXRT1062.h (GPR14 @ 0x38, GPR16 @ 0x40, GPR17 @ 0x44).                    */
 /*                                                                             */
@@ -132,49 +132,6 @@
 #define NP_GPR14_CFGITCMSZ_MASK       (0xFUL << NP_GPR14_CFGITCMSZ_SHIFT)
 #define NP_GPR14_CFGDTCMSZ_SHIFT      20U
 #define NP_GPR14_CFGDTCMSZ_MASK       (0xFUL << NP_GPR14_CFGDTCMSZ_SHIFT)
-
-/* ── i.MX RT1062, in no image: SNVS Low Power General Purpose Register 0 ─── */
-/* Survives warm resets; holds boot bank flag and attempt counter.             */
-#ifdef NP_BOOT_SELECTOR_HOST_TEST
-/* Host tests of np_boot_selector.c (np_bootloader_boot_selector_tests): the */
-/* register is a RAM word the test defines, as np_factory_reset_config.h     */
-/* does for LPGPR1. The device build never sees this branch.                 */
-extern volatile uint32_t np_host_snvs_lpgpr0;
-#define NP_SNVS_LPGPR0          (np_host_snvs_lpgpr0)
-#else
-#define NP_SNVS_LPGPR0          (*(volatile uint32_t *)(NP_SNVS_BASE + 0x68U))
-#endif
-
-/* SNVS_LPGPR0 bit field layout:                                               */
-/*   [1:0]  BOOT_BANK      0=Bank A, 1=Bank B                                 */
-/*   [7:2]  BOOT_ATTEMPTS  incremented each boot of OTA candidate (max 3)     */
-/*   [8]    OTA_PENDING    set by app before reset to trigger OTA swap verify  */
-/*   [15:9] reserved                                                           */
-/*   [16]   DFU_FORCED     set to force DFU recovery regardless of bank state  */
-/*   [31:17] reserved                                                          */
-#define NP_SNVS_BANK_MASK       0x00000003UL
-#define NP_SNVS_BANK_A          0x00000000UL
-#define NP_SNVS_BANK_B          0x00000001UL
-#define NP_SNVS_ATTEMPTS_SHIFT  2U
-#define NP_SNVS_ATTEMPTS_MASK   (0x3FU << NP_SNVS_ATTEMPTS_SHIFT)
-#define NP_SNVS_OTA_PENDING     (1UL << 8U)
-#define NP_SNVS_DFU_FORCED      (1UL << 16U)
-
-/* ── i.MX RT1062, in no image: SNVS_LPGPR1, factory reset in progress ────── */
-/* Set at factory-reset step R-3, cleared at R-11 (NP-FW-EMMC-002 §B).        */
-/* WARM-RESET ONLY.  The headset has no battery, coin cell or VBAT rail, so   */
-/* the SNVS low-power domain loses this register on a power removal           */
-/* (NP-FW-NVRAM-001 §3.4, D-4).  If set on boot, a reset was interrupted by   */
-/* a WATCHDOG OR SOFTWARE RESET, and SANITIZE is re-run.  A reset interrupted  */
-/* by POWER LOSS clears the flag and is not detected HERE: the application's  */
-/* np_factory_reset_boot_check() detects it from the durable marker in Config */
-/* (NP-FW-NVRAM-001 §3.4.1 option A, OI-NVRAM-05).                            */
-#define NP_SNVS_LPGPR1          (*(volatile uint32_t *)(NP_SNVS_BASE + 0x6CU))
-#define NP_SNVS_RESET_IN_PROGRESS  (1UL << 0U)
-
-/* SNVS_LPGPR2 is unused.  It held the research anonymisation in-progress     */
-/* flag (NP-FW-EMMC-002 §D.6), removed with firmware/anon/ (NP-FW-ANON-001    */
-/* OI-ANON-07).                                                               */
 
 /* ── eMMC user-area partition map (512-byte LBA sectors) ─────────────────── */
 /* All offsets are from LBA 0 of the eMMC user area.                          */
@@ -247,7 +204,7 @@ extern volatile uint32_t np_host_snvs_lpgpr0;
 /* ── Watchdog / boot confirmation ────────────────────────────────────────── */
 /* Application must call np_ota_confirm_boot() within this window after boot. */
 /* If the app does not confirm, the next reset treats this as a boot failure. */
-/* This constant is stored in Config partition, not SNVS (survives SNVS wipe).*/
+/* This constant is stored in Config partition, not the warm-reset store.     */
 #define NP_OTA_CONFIRM_TIMEOUT_S 30U
 
 #endif /* NP_CONFIG_H */

@@ -768,7 +768,7 @@ if(NP_BUILD_TESTS)
         COMMAND np_bootloader_ota_app_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
-    # OI-NVRAM-32, REQ-SW02-24 (d).  The SNVS_LPGPR0 boot selector's set_bank(),
+    # OI-NVRAM-32, REQ-SW02-24 (d).  REQ-SW02-28.  The boot selector's set_bank(),
     # which the bootloader calls before the jump.  Moves the Class B count
     # 86 -> 87 and the repo total 97 -> 98.
     add_test(NAME np_bootloader_boot_selector_tests

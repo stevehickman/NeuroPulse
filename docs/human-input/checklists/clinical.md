@@ -86,7 +86,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 ## Partly answered: what is left for you (4)
 
-- [ ] **`OI-FWHUB-29`** (C), the photoparoxysmal detection criterion: [oi-fwhub-29-c-detection-criterion.md](../oi-fwhub-29-c-detection-criterion.md). *Items 1, 4, 5 and 6 ruled by the principal 2026-11-05; the status line still reads DRAFT, not sent.*
+- [ ] **`OI-FWHUB-29`** (C), the photoparoxysmal detection criterion: [oi-fwhub-29-c-detection-criterion.md](../oi-fwhub-29-c-detection-criterion.md). *Items 1, 4, 5 and 6 ruled by the principal 2026-11-05. SENT 2026-12-23 (GitHub #848); the reviewer is not named yet.*
   - **Left for you:** item 2 (the acceptable miss and false-halt rates), item 3 (the source for the zone's bounds, or others) and a check of the criterion against the 2001 paper. Since the file was written the principal has sourced the zone and moved it to 1 to 65 Hz (`OI-FWHUB-37`, 2026-11-25; `OI-FWHUB-38`, 2026-11-30; `OI-FWHUB-40`, 2026-12-07); the file does not say whether that settles item 3.
   - **With:** Risk and FW Hub / Safety.
 - [ ] **`OI-FWHUB-35`**, the zone mask and the cervical block: [oi-fwhub-35-zone-mask-and-cvns-duration.md](../oi-fwhub-35-zone-mask-and-cvns-duration.md). *PARTLY ANSWERED 2026-11-11.*
