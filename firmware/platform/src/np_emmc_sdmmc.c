@@ -110,8 +110,13 @@ SAME(NP_RCC_PDIV1_POS, RCC_PLL1CFGR3_PLL1PDIV1_Pos); SAME(NP_RCC_PDIV2_POS, RCC_
 SAME(NP_RCC_ICSEL_POS, RCC_IC2CFGR_IC2SEL_Pos);    SAME(NP_RCC_PLL1 << 3, RCC_SR_PLL4RDY);
 SAME(NP_PWR_SVMCR1, offsetof(PWR_TypeDef, SVMCR1)); SAME(NP_PWR_SVMCR2, offsetof(PWR_TypeDef, SVMCR2));
 SAME(NP_PWR_SVMCR3, offsetof(PWR_TypeDef, SVMCR3));
-SAME(NP_PWR_VDDIO4SV, PWR_SVMCR1_VDDIO4SV);        SAME(NP_PWR_VDDIO5SV, PWR_SVMCR2_VDDIO5SV);
-SAME(NP_PWR_VDDIO2SV, PWR_SVMCR3_VDDIO2SV);        SAME(NP_PWR_VDDIO3SV, PWR_SVMCR3_VDDIO3SV);
+SAME(NP_RCC_PWR_BIT, RCC_AHB4ENSR_PWRENS);
+#define IO_SUPPLY(n, reg) \
+    SAME(NP_PWR_VDDIO##n##VMEN, PWR_##reg##_VDDIO##n##VMEN); \
+    SAME(NP_PWR_VDDIO##n##VMEN << NP_PWR_SV_SHIFT, PWR_##reg##_VDDIO##n##SV); \
+    SAME(NP_PWR_VDDIO##n##VMEN << NP_PWR_RDY_SHIFT, PWR_##reg##_VDDIO##n##RDY); \
+    SAME(NP_PWR_VDDIO##n##VRSEL, PWR_##reg##_VDDIO##n##VRSEL)
+IO_SUPPLY(2, SVMCR3); IO_SUPPLY(3, SVMCR3); IO_SUPPLY(4, SVMCR1); IO_SUPPLY(5, SVMCR2);
 SAME(NP_GPIO_MODER, offsetof(GPIO_TypeDef, MODER));     SAME(NP_GPIO_OTYPER, offsetof(GPIO_TypeDef, OTYPER));
 SAME(NP_GPIO_OSPEEDR, offsetof(GPIO_TypeDef, OSPEEDR)); SAME(NP_GPIO_PUPDR, offsetof(GPIO_TypeDef, PUPDR));
 SAME(NP_GPIO_AFR0, offsetof(GPIO_TypeDef, AFR));
@@ -167,6 +172,8 @@ _Static_assert(NP_RPMB_FRAME_SIZE == NP_EMMC_SECTOR_SIZE, "an RPMB frame is one 
 #define NP_EMMC_READ_TIMEOUT_MS  1000UL
 /* PROVISIONAL (UC-252): the longest wait for the card to program what it was sent. */
 #define NP_EMMC_WRITE_TIMEOUT_MS 1000UL
+/* PROVISIONAL (UC-441): the longest wait for the pins' supply to read as ready. */
+#define NP_EMMC_IO_READY_MS      100UL
 
 /* A command and its longest response: 48 bits out, 64 clocks for the response to
  * start (after which the controller times out), 136 bits back. */
@@ -191,7 +198,7 @@ static uint32_t sd_rd(uint32_t reg)
 }
 
 /* The controller needs several AHB clocks between two writes to a control register
- * (ST gives seven).  A read takes at least one. */
+ * (seven for CLKCR and CMD, RM0486 pp. 1436, 1438).  A read takes at least one. */
 static void sd_wr(uint32_t reg, uint32_t value)
 {
     wr(sd_base() + reg, value);
@@ -203,6 +210,34 @@ static void sd_wr(uint32_t reg, uint32_t value)
 static void modify(uint32_t addr, uint32_t clear, uint32_t set)
 {
     wr(addr, (rd(addr) & ~clear) | set);
+}
+
+/* A supply of its own: monitor it, wait until it is ready, then connect its pins
+ * (RM0486 p. 384).  Refused in the 1.8 V range, which this driver does not support. */
+static np_status_t io_supply_start(void)
+{
+    uint32_t reg, vmen, vrsel;
+    switch (BOARD.io_supply) {
+    case NP_EMMC_IO_VDDIO2: reg = NP_PWR_SVMCR3; vmen = NP_PWR_VDDIO2VMEN; vrsel = NP_PWR_VDDIO2VRSEL; break;
+    case NP_EMMC_IO_VDDIO3: reg = NP_PWR_SVMCR3; vmen = NP_PWR_VDDIO3VMEN; vrsel = NP_PWR_VDDIO3VRSEL; break;
+    case NP_EMMC_IO_VDDIO4: reg = NP_PWR_SVMCR1; vmen = NP_PWR_VDDIO4VMEN; vrsel = NP_PWR_VDDIO4VRSEL; break;
+    case NP_EMMC_IO_VDDIO5: reg = NP_PWR_SVMCR2; vmen = NP_PWR_VDDIO5VMEN; vrsel = NP_PWR_VDDIO5VRSEL; break;
+    default:                return NP_OK;       /* the main I/O supply */
+    }
+    wr(NP_N6_RCC + NP_RCC_AHB4ENSR, NP_RCC_PWR_BIT);
+    (void)rd(NP_N6_RCC + NP_RCC_AHB4ENR);
+    if ((rd(NP_N6_PWR + reg) & vrsel) != 0U) {
+        return NP_ERR_EMMC_INIT;
+    }
+    modify(NP_N6_PWR + reg, 0U, vmen);
+    for (uint32_t ms = 0U; (rd(NP_N6_PWR + reg) & (vmen << NP_PWR_RDY_SHIFT)) == 0U; ms++) {
+        if (ms == NP_EMMC_IO_READY_MS) {
+            return NP_ERR_TIMEOUT;
+        }
+        wait_ms(1U);
+    }
+    modify(NP_N6_PWR + reg, 0U, vmen << NP_PWR_SV_SHIFT);
+    return NP_OK;
 }
 
 /* The pins, their supply, and the controller's clock.  The clock source is the AHB
@@ -218,12 +253,8 @@ static np_status_t controller_start(void)
         return NP_ERR_EMMC_INIT;
     }
 
-    switch (BOARD.io_supply) {
-    case NP_EMMC_IO_VDDIO2: modify(NP_N6_PWR + NP_PWR_SVMCR3, 0U, NP_PWR_VDDIO2SV); break;
-    case NP_EMMC_IO_VDDIO3: modify(NP_N6_PWR + NP_PWR_SVMCR3, 0U, NP_PWR_VDDIO3SV); break;
-    case NP_EMMC_IO_VDDIO4: modify(NP_N6_PWR + NP_PWR_SVMCR1, 0U, NP_PWR_VDDIO4SV); break;
-    case NP_EMMC_IO_VDDIO5: modify(NP_N6_PWR + NP_PWR_SVMCR2, 0U, NP_PWR_VDDIO5SV); break;
-    default: break;
+    if (io_supply_start() != NP_OK) {
+        return NP_ERR_EMMC_INIT;
     }
 
     for (unsigned i = 0U; i < (unsigned)NP_EMMC_PIN_D0 + BOARD.width; i++) {
@@ -396,14 +427,17 @@ static np_status_t transfer(uint8_t index, uint32_t arg, uint32_t blocks, uint8_
         if ((sta & NP_SDMMC_DATA_ERRORS) != 0U) {
             return ((sta & NP_SDMMC_DTIMEOUT) != 0U) ? NP_ERR_TIMEOUT : failed;
         }
-        if (in != NULL && left != 0U && (sta & NP_SDMMC_RXFIFOE) == 0U) {
+        /* The FIFO may be used only while the data path is active (RM0486 p. 1455), and
+         * only in whole words. */
+        const bool active = (sta & NP_SDMMC_DPSMACT) != 0U;
+        if (in != NULL && active && left != 0U && (sta & NP_SDMMC_RXFIFOE) == 0U) {
             const uint32_t w = sd_rd(NP_SDMMC_FIFO);
             for (uint32_t b = 0U; b < 4U; b++) {
                 *in++ = (uint8_t)(w >> (8U * b));
             }
             left -= 4U;
             idle = 0U;
-        } else if (out != NULL && left != 0U && (sta & (NP_SDMMC_TXFIFOF | NP_SDMMC_DATAEND)) == 0U) {
+        } else if (out != NULL && active && left != 0U && (sta & (NP_SDMMC_TXFIFOF | NP_SDMMC_DATAEND)) == 0U) {
             wr(sd_base() + NP_SDMMC_FIFO, (uint32_t)out[0] | ((uint32_t)out[1] << 8U) |
                                           ((uint32_t)out[2] << 16U) | ((uint32_t)out[3] << 24U));
             out += 4;
@@ -443,9 +477,10 @@ static np_status_t bring_up_steps(void)
     static uint8_t s_again[NP_EMMC_EXT_CSD_SIZE];
     np_status_t    ret = controller_start();
 
-    /* Identification: one data line, at or under 400 kHz.  The controller drives the
-     * card at least 74 clocks before CMD0, which is under 1 ms even at 100 kHz. */
-    if (ret == NP_OK) ret = set_bus(NP_EMMC_FOD_MAX_HZ, 1U);
+    /* Identification: one data line, below 400 kHz (RM0486 p. 1436).  After power-on the
+     * controller is disabled for 74 card clocks (p. 1433), which one poll interval covers
+     * at any card clock over 7.4 kHz. */
+    if (ret == NP_OK) ret = set_bus(NP_EMMC_FOD_MAX_HZ - 1UL, 1U);
     if (ret != NP_OK) {
         return ret;
     }

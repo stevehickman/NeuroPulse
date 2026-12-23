@@ -2297,8 +2297,9 @@ The driver is `firmware/platform/src/np_emmc_sdmmc.c`, behind the unchanged `np_
 #### 4.20.1 Choices
 
 - **The CPU moves the data; the controller's [DMA](GLOSSARY.md#dma) is off.** The DMA is Non-secure after reset, and all the memory here is Secure (ST RM0486 Rev 5, pp. 252-256). It could not be assumed to reach a buffer in DTCM. It would also go wrong the day the D-cache is turned on (§4.14). The driver reads back that the DMA is off, and fails if it is not. The cost is CPU time during a transfer.
-- **Hardware flow control is on.** The controller stops the card's clock when its FIFO cannot keep up, so a task switch in the middle of a block loses nothing.
+- **Hardware flow control is on.** The controller stops the card's clock when its FIFO cannot keep up, so a task switch in the middle of a block loses nothing (ST RM0486 Rev 5, pp. 1399, 1401). The AHB clock must be at least half the card clock (Table 225, p. 1406), and it always is, because the card clock is divided from it.
 - **The clock source is the AHB clock.** It runs whenever the CPU does, and no other code has to set it up. The divider is worked out from the registers each time, because the bootloader runs on the boot ROM's clocks and the application on its own (`REQ-SW02-19`).
+- **The pins' supply is monitored, waited for, then connected** (p. 384). The driver never selects its 1.8 V range, which damages the part when the pins are at 3.3 V (pp. 395, 397), and refuses to start if something else has.
 - **At most 52 MHz, single data rate.** In the application that is 50 MHz.
 - **More than one block goes in one command** (CMD23 with CMD18 or CMD25). The old driver sent one command per block.
 
@@ -2314,13 +2315,13 @@ After a failed transfer the card may still be sending, or waiting for data. The 
 
 #### 4.20.4 How it was checked
 
-`np_emmc_sdmmc_tests` runs the device's own file on a model of the clock controller, the pins, the controller and the card. The model reports anything the part or the card forbids, such as a clock over the card's limit or a command to a busy card. Twelve kinds of fault are injected at every command of eight operations in turn, and at every command of the rollback-floor read. Twenty-nine deliberate breaks of the code were each caught. The device build compares every register address and bit with ST's header.
+`np_emmc_sdmmc_tests` runs the device's own file on a model of the clock controller, the pins, the controller and the card. The model reports anything the part or the card forbids, such as a clock over the card's limit or a command to a busy card. Twelve kinds of fault are injected at every command of eight operations in turn, and at every command of the rollback-floor read. Thirty-three deliberate breaks of the code were each caught. The device build compares every register address and bit with ST's header.
 
 #### 4.20.5 What only a bench can show
 
 - That it works at all: it has never run on the part, and the model was written from the same pages as the driver.
 - The pins, their electrical settings and their supply (`OI-FWHUB-62`), and the signal quality at 50 MHz.
-- That the controller is reachable at its Secure address with the access settings the boot ROM leaves.
+- What access settings the boot ROM leaves. After a reset, Secure and Non-secure code can both reach the controller (p. 254); closing it to Non-secure code is `OI-FWHUB-64`.
 - That a restart from CMD0 recovers a real card in the middle of a transfer.
 - That the card answers CMD8 while the RPMB is selected. If it does not, the rollback floor is unreadable and every update is refused.
 - How long the card takes to read, program and SANITIZE, against the bounds in UC-440, UC-252 and UC-202.

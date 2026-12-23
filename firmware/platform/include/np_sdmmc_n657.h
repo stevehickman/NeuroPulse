@@ -32,14 +32,24 @@
 #define NP_RCC_SDMMC1SEL     (3UL << 0) /* 0: the AHB clock, RM0486 p. 540 */
 #define NP_RCC_SDMMC2SEL     (3UL << 4)
 
-/* PWR: "this I/O supply is valid" */
+/* PWR: each separate I/O supply has a monitor bit (VMEN), and at fixed distances from
+ * it "ready" (RDY) and "software declares it valid" (SV).  RM0486 pp. 384, 395-399. */
+#define NP_RCC_PWR_BIT       (1UL << 18)    /* AHB4ENR */
 #define NP_PWR_SVMCR1        0x0034U
 #define NP_PWR_SVMCR2        0x0038U
 #define NP_PWR_SVMCR3        0x003CU
-#define NP_PWR_VDDIO4SV      (1UL << 8) /* SVMCR1 */
-#define NP_PWR_VDDIO5SV      (1UL << 8) /* SVMCR2 */
-#define NP_PWR_VDDIO2SV      (1UL << 8) /* SVMCR3 */
-#define NP_PWR_VDDIO3SV      (1UL << 9) /* SVMCR3 */
+#define NP_PWR_VDDIO4VMEN    (1UL << 0)     /* SVMCR1 */
+#define NP_PWR_VDDIO5VMEN    (1UL << 0)     /* SVMCR2 */
+#define NP_PWR_VDDIO2VMEN    (1UL << 0)     /* SVMCR3 */
+#define NP_PWR_VDDIO3VMEN    (1UL << 1)     /* SVMCR3 */
+#define NP_PWR_SV_SHIFT      8U
+#define NP_PWR_RDY_SHIFT     16U
+/* The 1.8 V range.  NEVER SET IT: with 3.3 V on the pins it damages the part (pp. 395,
+ * 397). */
+#define NP_PWR_VDDIO4VRSEL   (1UL << 24)
+#define NP_PWR_VDDIO5VRSEL   (1UL << 24)
+#define NP_PWR_VDDIO2VRSEL   (1UL << 25)
+#define NP_PWR_VDDIO3VRSEL   (1UL << 26)
 
 /* GPIO */
 #define NP_GPIO_MODER        0x00U
