@@ -33,7 +33,8 @@
   (the principal, 2026-12-23), not locked; some packages cannot use the eMMC (`OI-FWHUB-56`).
   **Core supply current at 600 MHz** (VOS low, all peripherals enabled, code in [ITCM](../GLOSSARY.md#tcm), HSI, external SMPS): 143 mA typical,
   176 mA maximum at a [junction temperature](../GLOSSARY.md#junction-temperature) of 25 °C, 789 mA maximum at 125 °C (DS14791 Table 34, p. 149). This is the core
-  supply only, not a chip total (`OI-PWR-14`).
+  supply only, not a chip total (`OI-PWR-14`). With the part's internal converter the same case is 141.2 mA typical and
+  1,051.3 mA maximum at 125 °C (Table 35, p. 150), the figure to design the converter's parts to (`NP-EMC-SMPS-001` §2.1).
   **Not stated here until sourced or measured:** on-chip [SRAM](../GLOSSARY.md#sram), external memory, CPU load and headroom, [BOM](../GLOSSARY.md#bom) cost
   (`OI-COST-11`, through `docs/np_cost_001.md`), chip-level power and thermal (`OI-PWR-14`). The firmware is not ported
   (`OI-FWHUB-55`).
