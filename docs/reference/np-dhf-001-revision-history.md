@@ -792,3 +792,4 @@ Moved verbatim from `docs/np_dhf_001.md` §9 at Rev 156 (`NP-QMS-DC-001` §8.2, 
 | 756 | 2026-12-23 | NeurOne Firmware Engineering | **89 → 90: the STM32N657's silicon revision is provisionally X only.** |
 | 757 | 2026-12-23 | NeurOne Firmware Engineering | **317 → 318, 90 → 91: the i.MX RT1062's Cortex-M7 headers and FreeRTOS port are removed from the vendored components. The safety MCU's Class C subset of CMSIS-Core is unchanged (OI-FWHUB-55).** |
 | 758 | 2026-12-23 | NeurOne EMC / Hardware Engineering | **3 → 4: the first stage of the converter noise test no longer relies on TI's evaluation kit; the ADS1299's supply risk is raised as `OI-EEGNET-29`.** |
+| 759 | 2026-12-23 | NeurOne Firmware Engineering | **161 → 162: the EEG driver sets the ADS1299 to 500 samples per second. It had set 250. `REQ-FWEEG-02` added; the bias amplifier found off is `OI-FWHUB-73`.** |

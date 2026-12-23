@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-HUB-001
 
-**Revision:** 161
+**Revision:** 162
 
-**Date:** 2026-12-09
+**Date:** 2026-12-23
 
 **Status:** **DRAFT — pending approval** (`OI-FWHUB-06`). Issued as a design output under `21 CFR §820.30(d)`, which expects design outputs to be reviewed and approved before release; `Approved By` is blank, so this record does not claim a completed review (Rev 7 — it read RELEASED until then). **Written against the firmware that exists**, not ahead of it — see the banner below for what that means and what it does not.
 
@@ -3150,7 +3150,7 @@ single-context either** (`OI-FWHUB-19`, closed in Rev 14): the drain task takes 
 like every other caller (§6.7). This driver handles
 configuration, impedance reads and band-power computation for adaptive feedback.
 **A stop that is lost is reported and retried** (`REQ-FWEEG-01`, `OI-SIMFW-16`): the HAL's stop returns a status, the driver keeps its recording flag when the status is not OK, and the next stop or shutdown calls the HAL again.
-**The converter is set to the rate every consumer assumes** (Rev {NP-FW-HUB-001 to}, `REQ-FWEEG-02`): `CONFIG1` = 0x95, 500 samples per second at
+**The converter is set to the rate every consumer assumes** (Rev 162, `REQ-FWEEG-02`): `CONFIG1` = 0x95, 500 samples per second at
 the ADS1299's nominal 2.048 MHz clock (TI SBAS499C p. 46). The driver used to write 0x96, the reset value, which is 250, so every
 frequency downstream would have read double: a 10 Hz rhythm as 20 Hz. No recording was affected, because the DMA driver is not built.
 **The bias ([DRL](GLOSSARY.md#drl)) amplifier is off** in the `CONFIG3` value the driver writes; the right value depends on the board (`OI-FWHUB-73`).
