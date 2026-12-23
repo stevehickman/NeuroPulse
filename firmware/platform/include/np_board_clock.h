@@ -21,6 +21,13 @@
  * the USB PHY's reference frequencies, 24 MHz (RM0486 Rev 5, p. 459). */
 #define NP_BOARD_HSE_HZ  48000000UL
 
+/* PROVISIONAL (UC-454): how long the crystal is left to settle after its ready flag.
+ * The flag only says that the first cycles were seen, not that the clock is stable
+ * (ST ES0620 Rev 5 §2.2.24, p. 12).  10 ms is five times ST's typical start-up
+ * time, 2 ms (DS14791 Table 50, p. 163), which has no maximum.  The chosen crystal's
+ * own start-up time, over temperature, replaces it (OI-FWHUB-58 (b)). */
+#define NP_BOARD_HSE_SETTLE_US  10000UL
+
 /* The name ST's system file reads. */
 #define HSE_VALUE        NP_BOARD_HSE_HZ
 

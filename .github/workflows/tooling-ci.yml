@@ -159,6 +159,7 @@ jobs:
       benchboundary: ${{ steps.scope.outputs.benchboundary }}
       map2shdr: ${{ steps.scope.outputs.map2shdr }}
       finitevolatile: ${{ steps.scope.outputs.finitevolatile }}
+      n657errata: ${{ steps.scope.outputs.n657errata }}
       pbmmodel: ${{ steps.scope.outputs.pbmmodel }}
       sharedplace: ${{ steps.scope.outputs.sharedplace }}
       migrationkeys: ${{ steps.scope.outputs.migrationkeys }}
@@ -420,6 +421,48 @@ jobs:
         .github/workflows/tooling-ci.yml
         .github/toolchain.json
         .github/actions/setup-toolchain/**
+      # The STM32N657 errata gate (NP-SW-CI-001 §4.22, OI-FWHUB-72) reads every main-processor source and
+      # imports the comment stripper of check-finite-volatile.ts. The directories are listed one by one: host
+      # tests, the simulator, the safety MCU and vendored code are not scanned. The gate fails on a source
+      # directory missing from its own copy of this list.
+      NP_SCOPE_N657ERRATA: |
+        firmware/application/include/**
+        firmware/application/src/**
+        firmware/bootloader/include/**
+        firmware/bootloader/src/**
+        firmware/cervical_vns/include/**
+        firmware/cervical_vns/src/**
+        firmware/common/include/**
+        firmware/crypto/include/**
+        firmware/crypto/src/**
+        firmware/edf/include/**
+        firmware/edf/src/**
+        firmware/factory_reset/include/**
+        firmware/factory_reset/src/**
+        firmware/hrv_biofeedback/include/**
+        firmware/hrv_biofeedback/src/**
+        firmware/hub_control/include/**
+        firmware/hub_control/modules/**
+        firmware/hub_control/src/**
+        firmware/ota/include/**
+        firmware/ota/src/**
+        firmware/pbm/include/**
+        firmware/pbm/src/**
+        firmware/platform/include/**
+        firmware/platform/src/**
+        firmware/shdr/include/**
+        firmware/shdr/src/**
+        firmware/sloreta_hdtdcs/include/**
+        firmware/sloreta_hdtdcs/src/**
+        firmware/uhdr_key/include/**
+        firmware/uhdr_key/src/**
+        firmware/zone_announce/include/**
+        firmware/zone_announce/src/**
+        scripts/check-n657-errata.ts
+        scripts/check-finite-volatile.ts
+        .github/workflows/tooling-ci.yml
+        .github/toolchain.json
+        .github/actions/setup-toolchain/**
       # The PBM model single-source gate (NP-PWRSRC-001 OI-PWRSRC-13, #440).
       # Three edits break it: a value changed in the JSON without regenerating
       # the header, a hand edit to the generated header, and a literal
@@ -566,6 +609,7 @@ jobs:
           printf '%s\n' "$NP_SCOPE_BENCHBOUNDARY" > scope.benchboundary.paths
           printf '%s\n' "$NP_SCOPE_MAP2SHDR" > scope.map2shdr.paths
           printf '%s\n' "$NP_SCOPE_FINITEVOLATILE" > scope.finitevolatile.paths
+          printf '%s\n' "$NP_SCOPE_N657ERRATA" > scope.n657errata.paths
           printf '%s\n' "$NP_SCOPE_PBMMODEL" > scope.pbmmodel.paths
           printf '%s\n' "$NP_SCOPE_SHAREDPLACE" > scope.sharedplace.paths
           printf '%s\n' "$NP_SCOPE_MIGRATIONKEYS" > scope.migrationkeys.paths
@@ -582,7 +626,7 @@ jobs:
       - name: Every relevance pattern still resolves in the tree
         run: |
           set -euo pipefail
-          for f in scope.scripts.paths scope.gatecov.paths scope.ciscope.paths scope.docnaming.paths scope.simulator.paths scope.python.paths scope.consent.paths scope.redaction.paths scope.seamdecls.paths scope.localestrings.paths scope.tcapmap.paths scope.wirefmt.paths scope.bringup.paths scope.consumables.paths scope.lfscallers.paths scope.benchboundary.paths scope.map2shdr.paths scope.finitevolatile.paths scope.pbmmodel.paths scope.sharedplace.paths scope.migrationkeys.paths scope.analyticstrack.paths scope.releasepins.paths scope.unjustified.paths scope.reqtrace.paths scope.toolchainpins.paths scope.userdocs.paths; do
+          for f in scope.scripts.paths scope.gatecov.paths scope.ciscope.paths scope.docnaming.paths scope.simulator.paths scope.python.paths scope.consent.paths scope.redaction.paths scope.seamdecls.paths scope.localestrings.paths scope.tcapmap.paths scope.wirefmt.paths scope.bringup.paths scope.consumables.paths scope.lfscallers.paths scope.benchboundary.paths scope.map2shdr.paths scope.finitevolatile.paths scope.n657errata.paths scope.pbmmodel.paths scope.sharedplace.paths scope.migrationkeys.paths scope.analyticstrack.paths scope.releasepins.paths scope.unjustified.paths scope.reqtrace.paths scope.toolchainpins.paths scope.userdocs.paths; do
             echo "--- $f"
             scripts/ci-changed-scope.sh --check-tree "$f"
           done
@@ -729,6 +773,18 @@ jobs:
           assert scope.finitevolatile.paths false firmware/hub_control/src/np_stim_xcheck.c
           assert scope.finitevolatile.paths false firmware/common/include/np_shared_constants.h
           assert scope.finitevolatile.paths false docs/np_fw_hub_001.md
+
+          # The STM32N657 errata gate: any main-processor source is in, and the comment stripper it imports.
+          # Host tests, the safety MCU and vendored code are not.
+          assert scope.n657errata.paths true  firmware/platform/include/np_clock_n657.h
+          assert scope.n657errata.paths true  firmware/hub_control/modules/np_mod_eeg.c
+          assert scope.n657errata.paths true  firmware/bootloader/src/np_main.c
+          assert scope.n657errata.paths true  scripts/check-n657-errata.ts
+          assert scope.n657errata.paths true  scripts/check-finite-volatile.ts
+          assert scope.n657errata.paths false firmware/application/tests/np_clock_n657_tests.c
+          assert scope.n657errata.paths false firmware/safety_mcu/src/np_safety_main.c
+          assert scope.n657errata.paths false firmware/vendor/stm32n6/Include/stm32n657xx.h
+          assert scope.n657errata.paths false docs/np_sw_ci_001.md
 
           # The PBM model gate. The source, the emitted header and any script
           # are in; the rest of the hub's headers and the documents are not.
@@ -881,6 +937,7 @@ jobs:
           emit benchboundary scope.benchboundary.paths
           emit map2shdr  scope.map2shdr.paths
           emit finitevolatile scope.finitevolatile.paths
+          emit n657errata scope.n657errata.paths
           emit pbmmodel  scope.pbmmodel.paths
           emit sharedplace scope.sharedplace.paths
           emit migrationkeys scope.migrationkeys.paths
@@ -1519,6 +1576,31 @@ jobs:
       - name: The finiteness test reads the float's bits through a volatile, and every return uses it
         run: bun scripts/check-finite-volatile.ts
 
+  n657-errata:
+    name: no source sets a clock field ST's errata sheet forbids (NP-SW-CI-001 §4.22, OI-FWHUB-72)
+    runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.n657errata != 'false' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-toolchain
+        with:
+          bun: 'true'
+
+      - name: Guard self-test (prove each forbidden field fails, and a reviewed line passes only as written)
+        run: bun scripts/check-n657-errata.ts --self-test
+
+      # A boot ROM clock selector left off its default can stop the part from booting after a reset, and a
+      # backup-domain reset can take the core voltage away. Neither shows in a host test or a build.
+      - name: No main-processor source moves those fields
+        run: bun scripts/check-n657-errata.ts
+
   pbm-model:
     name: PBM power/thermal constants have one source, emitted to C (NP-PWRSRC-001 OI-PWRSRC-13)
     runs-on: ubuntu-latest
@@ -2044,7 +2126,7 @@ jobs:
   relevance-reads:
     name: Relevance lists match the files read (§6.22.9)
     runs-on: ubuntu-latest
-    needs: [changes, toolchain-pins, scripts-check, gate-coverage, ci-scope, doc-naming, section-refs, simulator-syntax, python-syntax, consent-reachability, redaction-shape, bench-boundary, map2-shdr-boundary, finite-volatile, pbm-model, unjustified-register, req-trace, tcap-map, hub-wire-format, hub-bringup-order, locale-strings, seam-decls, consumable-triggers, lfs-caller-rules, migration-keys, analytics-track-callers, release-pins, shared-placement, user-docs]
+    needs: [changes, toolchain-pins, scripts-check, gate-coverage, ci-scope, doc-naming, section-refs, simulator-syntax, python-syntax, consent-reachability, redaction-shape, bench-boundary, map2-shdr-boundary, finite-volatile, n657-errata, pbm-model, unjustified-register, req-trace, tcap-map, hub-wire-format, hub-bringup-order, locale-strings, seam-decls, consumable-triggers, lfs-caller-rules, migration-keys, analytics-track-callers, release-pins, shared-placement, user-docs]
     if: ${{ !cancelled() && inputs.trace_reads }}
     permissions:
       contents: read

@@ -47,6 +47,9 @@ typedef struct {
     unsigned    settle;
     const char *breach;         /* the first rule broken, or NULL    */
     bool        pll_started_unwatched;
+    uint32_t    hse_polls;      /* status polls that saw the crystal ready */
+    uint32_t    hse_lost_after; /* the ready flag drops after this many; 0 = never */
+    uint32_t    polls_at_watch, polls_at_pll;
 } rcc_t;
 
 static uint32_t *R(rcc_t *m, uint32_t off) { return &m->reg[off / 4U]; }
@@ -131,6 +134,11 @@ static uint32_t model_rd(void *ctx, uint32_t off)
         settle(m);
         check_clocks(m);
     }
+    if (off == NP_RCC_SR && (*R(m, off) & NP_RCC_HSE) != 0U && (*R(m, NP_RCC_CR) & NP_RCC_HSE) != 0U &&
+        ++m->hse_polls == m->hse_lost_after) {
+        m->stuck_low |= NP_RCC_HSE;
+        *R(m, off) &= ~NP_RCC_HSE;
+    }
     return *R(m, off);
 }
 
@@ -144,6 +152,8 @@ static void model_wr(void *ctx, uint32_t off, uint32_t v)
         if ((v & NP_RCC_PLL1) != 0U &&
             ((*R(m, NP_RCC_HSECFGR) & NP_RCC_HSECSSON) == 0U || (*R(m, NP_RCC_CIER) & NP_RCC_HSECSSIE) == 0U))
             m->pll_started_unwatched = true;
+        if ((v & NP_RCC_HSE) != 0U)  m->hse_polls = 0U;
+        if ((v & NP_RCC_PLL1) != 0U) m->polls_at_pll = m->hse_polls;
         *R(m, NP_RCC_CR) |= v;
     } else if (off == NP_RCC_CCR) {
         if ((v & NP_RCC_HSE) != 0U && (live & NP_RCC_PLL1) != 0U &&
@@ -164,6 +174,7 @@ static void model_wr(void *ctx, uint32_t off, uint32_t v)
         if (off == NP_RCC_HSECFGR && (v & (NP_RCC_HSECSSBYP | NP_RCC_HSEBYP)) != 0U &&
             (v & NP_RCC_HSECSSON) != 0U)
             breach(m, "the crystal is watched with a bypass on");
+        if (off == NP_RCC_HSECFGR && (v & NP_RCC_HSECSSON) != 0U) m->polls_at_watch = m->hse_polls;
         *R(m, off) = v;
     }
     check_clocks(m);
@@ -256,6 +267,24 @@ static void test_crystal_is_watched_before_anything_uses_it(void)
            "the oscillator is bypassed, so a crystal would not start");
 }
 
+/* A poll is at least one cycle of an internal oscillator that can run 5% fast. */
+/* @verifies REQ-SW02-26#f */
+static void test_crystal_settles_before_anything_uses_it(void)
+{
+    static rcc_t m;
+    const uint64_t cycles = (uint64_t)NP_BOARD_HSE_SETTLE_US * (HSI_HZ + HSI_HZ / 20U) / 1000000U;
+
+    start_as_boot_rom_leaves_it(&m);
+    ASSERT(run(&m) == NP_CLK_OK, "failed with a crystal that stays ready");
+    ASSERT(cycles > 0U && m.polls_at_watch >= cycles, "the crystal is watched before it has settled");
+    ASSERT(m.polls_at_pll >= cycles, "the PLL started before the crystal had settled");
+
+    start_as_boot_rom_leaves_it(&m);
+    m.hse_lost_after = (uint32_t)(cycles / 2U);
+    ASSERT(run(&m) == NP_CLK_HSE_NOT_STEADY, "a crystal that drops out while settling is not reported as itself");
+    ASSERT(m.polls_at_pll == 0U && cpu_hz(&m) == HSI_HZ, "something used a crystal that dropped out");
+}
+
 /* @verifies REQ-SW02-26#d */
 static void test_every_wait_is_bounded_and_reported(void)
 {
@@ -331,6 +360,7 @@ int main(void)
 
     test_reaches_600mhz_from_every_start();
     test_crystal_is_watched_before_anything_uses_it();
+    test_crystal_settles_before_anything_uses_it();
     test_every_wait_is_bounded_and_reported();
     test_st_system_file_gets_this_crystal();
     test_core_supply_must_be_declared_and_match();

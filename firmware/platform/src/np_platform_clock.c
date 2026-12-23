@@ -89,6 +89,7 @@ uint32_t np_platform_clock_init(void)
         [NP_CLK_PLL_NOT_OFF]    = "clock:pll-not-off",
         [NP_CLK_HSE_NOT_OFF]    = "clock:hse-not-off",
         [NP_CLK_HSE_NOT_READY]  = "clock:hse-not-ready",
+        [NP_CLK_HSE_NOT_STEADY] = "clock:hse-not-steady",
         [NP_CLK_PLL_NOT_LOCKED] = "clock:pll-not-locked",
         [NP_CLK_NOT_ON_PLL]     = "clock:not-on-pll",
     };
