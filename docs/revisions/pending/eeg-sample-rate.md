@@ -1,0 +1,11 @@
+date: 2026-12-23
+## DHF
+author: NeurOne Firmware Engineering
+text: **{NP-FW-HUB-001 from → to}: the EEG driver sets the ADS1299 to 500 samples per second. It had set 250. `REQ-FWEEG-02` added; the bias amplifier found off is `OI-FWHUB-73`.**
+## NP-FW-HUB-001
+author: NeurOne Firmware Engineering
+text: **§8.2, new `REQ-FWEEG-02`: the EEG converter runs at the rate every consumer assumes, 500 samples per second. The driver wrote the ADS1299's reset value, 250, so frequencies would have read double. The bias amplifier is off in the value written to `CONFIG3`: `OI-FWHUB-73`.**
+## OPEN OI-FWHUB-73
+after: 5046e083ef34a5e2 1
+before: bad205233e57b4bc 1
+text: - [ ] **`OI-FWHUB-73` (raised 2026-12-23, from checking the EEG driver against TI SBAS499C, the ADS1299 datasheet; `NP-FW-HUB-001` §8.2; `CLAUDE.md` §4.3; `REQ-NET-18`, `REQ-NET-19`) — the EEG driver leaves the ADS1299's bias (DRL) amplifier off, and the design depends on it.** `np_mod_eeg.c` writes `CONFIG3` = 0xE0 under a comment that said the bias was enabled. In that value `PD_BIAS` (bit 2) is 0, which powers the amplifier down, and `BIASREF_INT` (bit 3) is 0, which takes its reference from the pin (p. 48). Nothing writes `BIAS_SENSP` or `BIAS_SENSN` (0x0D, 0x0E), so no electrode would feed the amplifier either. The shell bond (`CLAUDE.md` §4.3), the cable guard (`REQ-NET-18`), `ELEC_SHLD` and the net's DRL electrode (`REQ-NET-19`) are all driven from that output, so as written none of them would be driven. **Also unset:** `MISC1`'s `SRB1` bit (0x15), which connects one common reference electrode to every channel's negative input. **To settle, in order:** (1) *Electrical:* whether the board supplies `BIASREF` or uses the internal mid-supply, which electrodes drive the bias, and whether the common reference reaches the inputs through `SRB1` or on the board; and what the DRL output does when its electrode is off the scalp or stimulation is running, because the amplifier then drives a person; (2) *Firmware:* the register values that follow, with a host test for each. **Until then** the driver's comment states that the amplifier is off. Nothing has run on hardware, so no recording was affected. The sample-rate fault found with it is fixed (`REQ-FWEEG-02`). Owner: Electrical for (1), Firmware for (2).
