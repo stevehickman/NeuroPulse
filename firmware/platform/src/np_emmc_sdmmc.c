@@ -112,10 +112,14 @@ SAME(NP_PWR_SVMCR1, offsetof(PWR_TypeDef, SVMCR1)); SAME(NP_PWR_SVMCR2, offsetof
 SAME(NP_PWR_SVMCR3, offsetof(PWR_TypeDef, SVMCR3));
 SAME(NP_RCC_PWR_BIT, RCC_AHB4ENSR_PWRENS);
 #define IO_SUPPLY(n, reg) \
-    SAME(NP_PWR_VDDIO##n##VMEN, PWR_##reg##_VDDIO##n##VMEN); \
-    SAME(NP_PWR_VDDIO##n##VMEN << NP_PWR_SV_SHIFT, PWR_##reg##_VDDIO##n##SV); \
-    SAME(NP_PWR_VDDIO##n##VMEN << NP_PWR_RDY_SHIFT, PWR_##reg##_VDDIO##n##RDY); \
+    SAME(NP_PWR_VDDIO##n##SV, PWR_##reg##_VDDIO##n##SV); \
+    SAME(NP_SYSCFG_VDDIO##n##CCCR, offsetof(SYSCFG_TypeDef, VDDIO##n##CCCR)); \
+    SAME(NP_SYSCFG_CCCR_FIXED, SYSCFG_VDDIO##n##CCCR_CS | (7UL << SYSCFG_VDDIO##n##CCCR_RANSRC_Pos) | \
+                               (8UL << SYSCFG_VDDIO##n##CCCR_RAPSRC_Pos)); \
     SAME(NP_PWR_VDDIO##n##VRSEL, PWR_##reg##_VDDIO##n##VRSEL)
+SAME(NP_N6_SYSCFG, SYSCFG_BASE_S);  SAME(NP_SYSCFG_VDDCCCR, offsetof(SYSCFG_TypeDef, VDDCCCR));
+SAME(NP_RCC_SYSCFG_BIT, RCC_APB4ENSR2_SYSCFGENS);
+RCC_REG(APB4ENR2); RCC_REG(APB4ENSR2);
 SAME(NP_PWR_VDDIOVRSEL, PWR_SVMCR3_VDDIOVRSEL);
 IO_SUPPLY(2, SVMCR3); IO_SUPPLY(3, SVMCR3); IO_SUPPLY(4, SVMCR1); IO_SUPPLY(5, SVMCR2);
 SAME(NP_GPIO_MODER, offsetof(GPIO_TypeDef, MODER));     SAME(NP_GPIO_OTYPER, offsetof(GPIO_TypeDef, OTYPER));
@@ -173,8 +177,6 @@ _Static_assert(NP_RPMB_FRAME_SIZE == NP_EMMC_SECTOR_SIZE, "an RPMB frame is one 
 #define NP_EMMC_READ_TIMEOUT_MS  1000UL
 /* PROVISIONAL (UC-252): the longest wait for the card to program what it was sent. */
 #define NP_EMMC_WRITE_TIMEOUT_MS 1000UL
-/* PROVISIONAL (UC-441): the longest wait for the pins' supply to read as ready. */
-#define NP_EMMC_IO_READY_MS      100UL
 
 /* A command and its longest response: 48 bits out, 64 clocks for the response to
  * start (after which the controller times out), 136 bits back. */
@@ -213,34 +215,39 @@ static void modify(uint32_t addr, uint32_t clear, uint32_t set)
     wr(addr, (rd(addr) & ~clear) | set);
 }
 
-/* A supply of its own: monitor it, wait until it is ready, then connect its pins
- * (RM0486 p. 384).  Refused in the 1.8 V range, which this driver does not support. */
+/* The supply of the pins: declare it valid, which connects them, and set its output
+ * compensation.  NOTHING HERE CAN TELL WHETHER THE SUPPLY IS UP: the part's monitor for
+ * these supplies does not work (ES0620 Rev 5, §2.2.29), so the board declares that it is
+ * (np_board_emmc.h).  Refused in the 1.8 V range, which this driver does not support. */
 static np_status_t io_supply_start(void)
 {
-    uint32_t reg, vmen, vrsel;
+    uint32_t reg, sv, vrsel, cccr;
     switch (BOARD.io_supply) {
-    case NP_EMMC_IO_VDDIO2: reg = NP_PWR_SVMCR3; vmen = NP_PWR_VDDIO2VMEN; vrsel = NP_PWR_VDDIO2VRSEL; break;
-    case NP_EMMC_IO_VDDIO3: reg = NP_PWR_SVMCR3; vmen = NP_PWR_VDDIO3VMEN; vrsel = NP_PWR_VDDIO3VRSEL; break;
-    case NP_EMMC_IO_VDDIO4: reg = NP_PWR_SVMCR1; vmen = NP_PWR_VDDIO4VMEN; vrsel = NP_PWR_VDDIO4VRSEL; break;
-    case NP_EMMC_IO_VDDIO5: reg = NP_PWR_SVMCR2; vmen = NP_PWR_VDDIO5VMEN; vrsel = NP_PWR_VDDIO5VRSEL; break;
-    default:                reg = NP_PWR_SVMCR3; vmen = 0U; vrsel = NP_PWR_VDDIOVRSEL; break;   /* VDD */
+    case NP_EMMC_IO_VDDIO2:
+        reg = NP_PWR_SVMCR3; sv = NP_PWR_VDDIO2SV; vrsel = NP_PWR_VDDIO2VRSEL; cccr = NP_SYSCFG_VDDIO2CCCR; break;
+    case NP_EMMC_IO_VDDIO3:
+        reg = NP_PWR_SVMCR3; sv = NP_PWR_VDDIO3SV; vrsel = NP_PWR_VDDIO3VRSEL; cccr = NP_SYSCFG_VDDIO3CCCR; break;
+    case NP_EMMC_IO_VDDIO4:
+        reg = NP_PWR_SVMCR1; sv = NP_PWR_VDDIO4SV; vrsel = NP_PWR_VDDIO4VRSEL; cccr = NP_SYSCFG_VDDIO4CCCR; break;
+    case NP_EMMC_IO_VDDIO5:
+        reg = NP_PWR_SVMCR2; sv = NP_PWR_VDDIO5SV; vrsel = NP_PWR_VDDIO5VRSEL; cccr = NP_SYSCFG_VDDIO5CCCR; break;
+    default:    /* VDD, which has no "valid" bit */
+        reg = NP_PWR_SVMCR3; sv = 0U; vrsel = NP_PWR_VDDIOVRSEL; cccr = NP_SYSCFG_VDDCCCR; break;
     }
     wr(NP_N6_RCC + NP_RCC_AHB4ENSR, NP_RCC_PWR_BIT);
     (void)rd(NP_N6_RCC + NP_RCC_AHB4ENR);
     if ((rd(NP_N6_PWR + reg) & vrsel) != 0U) {
         return NP_ERR_EMMC_INIT;
     }
-    if (vmen == 0U) {
-        return NP_OK;                           /* VDD has no monitor or valid bit */
+    if (sv != 0U) {
+        modify(NP_N6_PWR + reg, 0U, sv);
     }
-    modify(NP_N6_PWR + reg, 0U, vmen);
-    for (uint32_t ms = 0U; (rd(NP_N6_PWR + reg) & (vmen << NP_PWR_RDY_SHIFT)) == 0U; ms++) {
-        if (ms == NP_EMMC_IO_READY_MS) {
-            return NP_ERR_TIMEOUT;
-        }
-        wait_ms(1U);
-    }
-    modify(NP_N6_PWR + reg, 0U, vmen << NP_PWR_SV_SHIFT);
+
+    /* After "valid", or the write is lost (§2.2.19, p. 11).  Not checked: it affects the
+     * clock's shape, and a card that suffers from it fails its CRC checks. */
+    wr(NP_N6_RCC + NP_RCC_APB4ENSR2, NP_RCC_SYSCFG_BIT);
+    (void)rd(NP_N6_RCC + NP_RCC_APB4ENR2);
+    wr(NP_N6_SYSCFG + cccr, NP_SYSCFG_CCCR_FIXED);
     return NP_OK;
 }
 
@@ -277,6 +284,10 @@ static np_status_t controller_start(void)
         modify(gpio + NP_GPIO_MODER, 3UL << two, NP_GPIO_MODE_AF << two);
     }
 
+    /* Source 0, the reset value, for a second reason: with another source selected, a
+     * software reset can leave the boot ROM without this clock, and the helmet then does
+     * not start (ES0620 Rev 5, §2.2.22, p. 12).  A switch works only while the old and the
+     * new source both run (§2.2.23), so this must come before anything stops the old one. */
     modify(NP_N6_RCC + NP_RCC_CCIPR8, sel, 0U);
     wr(NP_N6_RCC + NP_RCC_AHB5ENSR, bit);
     if ((rd(NP_N6_RCC + NP_RCC_CCIPR8) & sel) != 0U ||

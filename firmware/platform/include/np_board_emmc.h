@@ -49,11 +49,16 @@ enum { NP_EMMC_PIN_CK = 0, NP_EMMC_PIN_CMD, NP_EMMC_PIN_D0, NP_EMMC_PIN_COUNT = 
 typedef struct {
     np_emmc_ctrl_t      controller;
     np_emmc_io_supply_t io_supply;
+    /* The board guarantees that io_supply is up, at 3.3 V, before the part leaves reset,
+     * and stays up: the boot ROM reads the card before any of this code runs.  The part
+     * cannot check it (ST ES0620 Rev 5, §2.2.29).  Not needed for VDD, which the part
+     * itself runs from. */
+    bool                io_supply_up_first;
     uint8_t             width;                      /* data lines wired: 1, 4 or 8 */
     np_board_pin_t      pins[NP_EMMC_PIN_COUNT];    /* CK, CMD, D0 to D7 */
 } np_board_emmc_t;
 
-#define NP_BOARD_EMMC_INIT  { NP_EMMC_CTRL_NOT_CHOSEN, NP_EMMC_IO_NOT_CHOSEN, 0U, { { 0, 0U, 0U, 0U, 0U } } }
+#define NP_BOARD_EMMC_INIT  { NP_EMMC_CTRL_NOT_CHOSEN, NP_EMMC_IO_NOT_CHOSEN, false, 0U, { { 0, 0U, 0U, 0U, 0U } } }
 
 /* The port's index, which is also its bit in RCC_AHB4ENR; -1 for no such port. */
 static inline int np_board_port_index(char port)
@@ -85,6 +90,7 @@ static inline np_emmc_io_supply_t np_board_pin_supply(char port, uint8_t pin)
 static inline bool np_board_emmc_ok(const np_board_emmc_t *b)
 {
     if ((b->controller != NP_EMMC_CTRL_SDMMC1 && b->controller != NP_EMMC_CTRL_SDMMC2) ||
+        (b->io_supply != NP_EMMC_IO_VDD && !b->io_supply_up_first) ||
         b->io_supply < NP_EMMC_IO_VDD || b->io_supply > NP_EMMC_IO_VDDIO5 ||
         (b->width != 1U && b->width != 4U && b->width != 8U)) {
         return false;
