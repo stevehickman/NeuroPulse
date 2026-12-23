@@ -24,12 +24,15 @@
  *     as floor 0. A restore from NeurOne's registry, if one is built, only
  *     ever raises the floor (brief §4.1, §8).
  *
- * The store has three seams. The nonce entropy (np_entropy.h, the TRNG,
- * OI-SW02-03) and the HMAC-SHA256 primitive (np_rpmb_mac.h, no_std Rust from
- * common/npps-boot, OI-SW02-01) are built. The RPMB key (np_rpmb_key.h) is
- * not: its device source fails, so the read fails and the device installs no
- * firmware update and no DFU image until the key source is built
- * (docs/human-input/oi-priv-32-rpmb-key-source.md). np_bootloader_rollback_tests links a fake store;
+ * The store has three seams, all built: the nonce entropy (np_entropy.h, the
+ * TRNG, OI-SW02-03), the HMAC-SHA256 primitive (np_rpmb_mac.h, no_std Rust from
+ * common/npps-boot, OI-SW02-01) and the RPMB key (np_rpmb_key.h,
+ * np_rpmb_key_saes.c on the STM32N657), which refuses until the board declares
+ * the eMMC's connection (OI-FWHUB-62); until then the device installs no
+ * firmware update and no DFU image.
+ *
+ * The floor's record also names the last confirmed image (option D,
+ * REQ-SW02-24 (i); np_rollback_rpmb.h): read_image() and commit_image() below. np_bootloader_rollback_tests links a fake store;
  * np_bootloader_rpmb_tests runs the RPMB store against a fake RPMB device.
  */
 #ifndef NP_ROLLBACK_STORE_H
@@ -39,6 +42,18 @@
 
 np_status_t np_rollback_store_read(uint32_t *floor);
 np_status_t np_rollback_store_raise(uint32_t floor);
+
+/* Option D (REQ-SW02-24 (i)).  The floor and, when one has been recorded, the
+ * SHA-256 of the last confirmed image: *has_image is false for a record that
+ * holds none (as the factory writes it).  An error is what read() reports. */
+np_status_t np_rollback_store_read_image(uint32_t *floor, bool *has_image, uint8_t image[32]);
+
+/* Record `image`, signed version `version`, as the confirmed image: the floor
+ * becomes the greater of the stored floor and `version`, in the same RPMB write
+ * as the image, so the two never disagree.  A version below the stored floor is
+ * NP_ERR_ROLLBACK and writes nothing.  A record that already says so is NP_OK
+ * and writes nothing.  raise() keeps a recorded image. */
+np_status_t np_rollback_store_commit_image(uint32_t version, const uint8_t image[32]);
 
 /* Zero every key copy and RPMB session buffer the store holds in RAM. Called
  * by the bootloader before it hands over to the application

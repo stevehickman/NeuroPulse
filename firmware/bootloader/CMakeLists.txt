@@ -69,8 +69,8 @@ set(BOOTLOADER_SOURCES
     src/np_entropy_trng.c         # the RPMB nonce from it (OI-SW02-03)
     # Stand-ins that refuse, one for each driver not written for this part
     # (NP-SW-CI-001 §4.18.4).  The i.MX RT1062 sources they replace (np_dfu.c,
-    # with np_flexram.c and np_dcp.c) are in no image, and are kept for their host
-    # tests until the port removes them.
+    # with np_flexram.c) are in no image, and are kept for their host tests until
+    # the port removes them.
     src/np_dfu_unbuilt.c
     src/np_rpmb_key_n6.c          # the RPMB key: which key, when, what is refused (REQ-RPMBK-09, -10)
     src/np_rpmb_key_saes.c        # its registers, np_rpmb_key_get() and the seal (REQ-RPMBK-12)
@@ -334,12 +334,6 @@ if(NP_BUILD_TESTS)
         ${CMAKE_CURRENT_SOURCE_DIR}/../platform/include)
     target_compile_options(np_emmc_sdmmc_tests PRIVATE -std=c11 -Wall -Wextra -Werror -O0 -g)
     target_compile_definitions(np_emmc_sdmmc_tests PRIVATE NP_EMMC_HOST_TEST)
-
-    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-08: the DCP block and key mux, the
-    # real np_dcp.c against a register model in the test (np_dcp.h).
-    add_executable(np_bootloader_dcp_tests tests/np_bootloader_dcp_tests.c src/np_dcp.c)
-    target_include_directories(np_bootloader_dcp_tests PRIVATE include)
-    target_compile_options(np_bootloader_dcp_tests PRIVATE -std=c11 -Wall -Wextra -Werror -O0 -g)
 
     # OI-RESET-04, REQ-SW02-20: the random number driver on a model of the
     # STM32N657's generator (platform/include/np_rng_n657.h).

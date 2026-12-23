@@ -146,9 +146,10 @@ env:
   # 99 → 100: np_proto_keys_tests, a Class C target (NP-FW-HUB-001 §7.3, OI-FWHUB-49).
   # 101 → 102: np_bootloader_rpmb_key_tests (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-09, REQ-RPMBK-10).
   # 102 → 102: np_emmc_sdmmc_tests replaces np_bootloader_usdhc_clock_tests (OI-FWHUB-55, REQ-SW02-29).
-  NP_TOTAL_TEST_COUNT: '102'
+  # 102 → 101: np_bootloader_dcp_tests removed with the i.MX RT1062's key driver (OI-PRIV-117).
+  NP_TOTAL_TEST_COUNT: '101'
   NP_SAFETY_TEST_COUNT: '12'
-  NP_CLASS_B_TEST_COUNT: '90'
+  NP_CLASS_B_TEST_COUNT: '89'
 
 jobs:
   host-tests-all:

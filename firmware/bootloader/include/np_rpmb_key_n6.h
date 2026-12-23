@@ -7,7 +7,7 @@
  *
  * The principal moved the main processor from the i.MX RT1062 to the
  * STM32N657 on 2026-12-22. Option A's fused SW_GP2 secret and the DCP key mux
- * (np_dcp.h) belong to the RT1062. On the STM32N657 the key is derived inside
+ * belonged to the RT1062 and are gone. On the STM32N657 the key is derived inside
  * the secure AES engine (SAES) under its derived hardware unique key (DHUK),
  * which no software can read (RM0486 Rev 5 §48.4.17 p. 2339).
  *

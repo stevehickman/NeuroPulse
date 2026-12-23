@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 84
+**Revision:** 86
 
 **Date:** 2026-12-23
 
@@ -2214,7 +2214,7 @@ The hand-over (`np_main.c` `load_and_jump()`, `np_handover.c`) runs in this orde
 2. Check its first two vectors: a stack pointer in the application's DTCM, and an entry address inside the image. This refuses a signed image that was built for another part or address.
 3. Finish the rollback-floor work and wipe the RPMB key.
 4. Record the bank being booted, and read it back.
-5. Wipe the dead stack. The RPMB key's seal goes here when the key source is linked (`OI-PRIV-117`).
+5. Wipe the dead stack. Then seal the RPMB key (§4.21).
 6. Write all 128 KiB of DTCM in whole words.
 7. Check that the D-cache and the MPU are off. Turn the SAU off and check it. Turn off every interrupt and SysTick. Invalidate the I-cache.
 8. Clear the core and vector registers and the stack limit, then jump.
@@ -2373,6 +2373,45 @@ So a board that was reopened or started in development boot halts here. It could
 
 **Not verified here:** nothing has run on an STM32N657. The figures were read by the session that holds ST's documents.
 
+### 4.22 ST's errata sheet, read against the port (2026-12-23)
+
+> **Rev 86 (2026-12-23) — ST's list of the STM32N657's known faults is read against the firmware.** The clock setup now lets the crystal settle, and a CI gate keeps three groups of clock fields at the values ST says are safe.
+
+Source: ST ES0620 Rev 5 (August 2026), all of §2.1, §2.2 and §2.5, and the serial, timer, USB and power-delivery sections. Sections for parts of the chip NeurOne does not use were not read closely. `OI-FWHUB-72` tracks what is open.
+
+**It matters which silicon revision is bought.** ST lists revisions Z, B and X. "Z" below means the fault is in revision Z only.
+
+| ES0620 | Fault | What it means here | State |
+|---|---|---|---|
+| §2.2.22, p. 12 | After a software reset the boot ROM can fail if one of its clock selectors was not at its default | Firmware resets by software after a fault, an update and a factory reset. A selector is never moved, because a fault gives no chance to restore it | **Held by a gate** |
+| §2.2.15, p. 9 | A backup-domain reset (`VSWRST`) drops the core voltage for good when the internal converter is in use | The converter is the provisional core supply (`OI-FWHUB-58`) | **Held by the same gate** |
+| §2.2.1, p. 7 | The APB clock prescalers do nothing | APB runs at the AHB rate, 200 MHz, which is within its limit (`REQ-SW02-26`) | **Held by the same gate** |
+| §2.2.24, p. 12 | The crystal's ready flag means the first cycles were seen, not that the clock is stable | The clock setup waits after the flag, and stops if the flag drops (`REQ-SW02-26` (f)). The time is provisional (UC-454) | **Built** |
+| §2.2.29, p. 14 | The supply monitors do not work for the I/O supplies, USB and the core voltage | No firmware or safety argument may rely on them. The eMMC driver waits for one today (`np_emmc_sdmmc.c`) | **Open:** the eMMC driver |
+| §2.2.18, p. 10 | A reset through the `NRST` pin may not work and may need a full power cycle (Z and B) | Nothing says yet what drives `NRST`. ST's workaround runs once at start-up | **Open:** the schematic |
+| §2.2.9 to §2.2.13, pp. 8-9 | Secure boot: rollback protection error, a 32-bit limit on the version counter, no fallback to a second image (Z) | Secure boot is not configured yet (`OI-SEC-02`) | **Open:** avoid revision Z |
+| §2.2.17, p. 10 | Two security registers can be written only once per power-on, so provisioning needs a power cycle | A step in the factory procedure | **Open:** Manufacturing |
+| §2.2.20, p. 11 | The I/O compensation cell can distort output edges | ST gives a fixed setting. It matters for the fast eMMC lines. No code sets it | **Open:** the eMMC driver for the card's supply, the pin map for the others |
+| §2.2.19, p. 11 | The compensation registers of the I/O supplies are reachable only after the supply is marked valid | The order of the step above | **Open:** with it |
+| §2.2.5, p. 7 | The usual ID register does not tell the revisions apart (no workaround on Z; on B, read the boot ROM instead) | Firmware cannot take the revision from `DBGMCU_IDCODE` | Noted |
+| §2.2.4, p. 7 | Standby draws too much current (Z) | NeurOne does not use the chip's Standby (`OI-SEC-06`) | Noted |
+| §2.1.2, p. 6 | The debugger is unreliable with the D-cache on (Z) | The application runs with it off (§4.14) | No effect |
+| §2.5.1, p. 20 | The eMMC controller does not check end bits | ST: the data received is correct | No effect |
+| §2.11.1, p. 25 | I²C can misread data if its clock is too slow | A lower limit on the I²C clock | For the I²C driver |
+| §2.11.2, p. 26 | I²C can report a false bus error | Clear the flag and go on | For the I²C driver |
+| §2.13.1, p. 27 | The low-power UART can garble bytes at a clock-to-baud ratio of 3 to 4 | Avoid that ratio | For its driver |
+| §2.9.1, p. 24 | Turning off a low-power timer can block Stop mode | Reset the timer instead | For its driver |
+| §2.15.1, p. 28 | The USB VBUS pins do nothing | USB attach must be detected another way | For the USB driver (`OI-FWHUB-59`) |
+| §2.16.2, p. 29 | The [USB-C](GLOSSARY.md#usb-c) controller can misread the charger's advertised current (Z and B) | It matters only if this controller negotiates power (`CLAUDE.md` §2.2, §4.5) | **Open:** the schematic |
+
+**The gate,** `scripts/check-n657-errata.ts`, reads every main-processor source and fails a line that names one of those fields, unless that exact line was reviewed and is listed with its reason. It cannot see a register written by a bare address, or what the boot ROM does.
+
+**The crystal's settling wait** is 10 ms, counted in register reads of at least one cycle each at the internal oscillator's fastest rate. A read takes several cycles, so the real wait is several times longer. It delays only the start-up, before any stimulation can be enabled. A crystal that is still off frequency after the wait would not be seen: no register shows it (§4.17).
+
+**How it was checked.** `np_clock_n657_tests` counts the reads before the failure detector and the PLL start, and drops the ready flag half-way through. Four deliberate breaks were each caught: no wait, a wait counted at the nominal 64 MHz, a dropped flag ignored, and a wait placed after the detector. The gate's self-test has fifteen cases.
+
+**Not verified here:** nothing has run on an STM32N657.
+
 ## 5. Specified workflows
 
 **Two** scoped workflow files, not one, plus the unscoped `build-all.yml` backstop in §5.5 — three files in total. The Class C safety MCU gets its own workflow rather than a matrix leg — decision 2026-08-08, closing OI-SWCI-03.
@@ -2488,6 +2527,7 @@ The guard checks the two correspondences §5.0 is built out of:
 | `scripts/check-bench-boundary.ts` | `tooling-ci.yml` `bench-boundary` | Bench mode never reaches the Class C tier. | `firmware/** scripts/check-bench-boundary.ts` |
 | `scripts/check-map2-shdr-boundary.ts` | `tooling-ci.yml` `map2-shdr-boundary` | Map 2 never feeds SHDR, and no sync boundary or per-window delta is ever uploaded. | `app/** common/** firmware/** ci/shdr/shdr_fleet_schema.sql scripts/check-map2-shdr-boundary.ts` |
 | `scripts/check-finite-volatile.ts` | `tooling-ci.yml` `finite-volatile` | `np_float_is_finite` still reads the float's bits through a `volatile` (`OI-SIMFW-31`). | `firmware/common/include/np_float_class.h scripts/check-finite-volatile.ts` |
+| `scripts/check-n657-errata.ts` | `tooling-ci.yml` `n657-errata` | No main-processor source sets a clock field that ST's errata sheet says breaks the part (`OI-FWHUB-72`). | `firmware/application/include/** firmware/application/src/** firmware/bootloader/include/** firmware/bootloader/src/** firmware/cervical_vns/include/** firmware/cervical_vns/src/** firmware/common/include/** firmware/crypto/include/** firmware/crypto/src/** firmware/edf/include/** firmware/edf/src/** firmware/factory_reset/include/** firmware/factory_reset/src/** firmware/hrv_biofeedback/include/** firmware/hrv_biofeedback/src/** firmware/hub_control/include/** firmware/hub_control/modules/** firmware/hub_control/src/** firmware/ota/include/** firmware/ota/src/** firmware/pbm/include/** firmware/pbm/src/** firmware/platform/include/** firmware/platform/src/** firmware/shdr/include/** firmware/shdr/src/** firmware/sloreta_hdtdcs/include/** firmware/sloreta_hdtdcs/src/** firmware/uhdr_key/include/** firmware/uhdr_key/src/** firmware/zone_announce/include/** firmware/zone_announce/src/** scripts/check-n657-errata.ts` |
 | `scripts/check-pbm-model.ts` | `tooling-ci.yml` `pbm-model` | The PBM power/thermal constants have one source, and the C runtime and the TypeScript audits both read it. | `hardware/np_pbm_model.json firmware/hub_control/include/np_pbm_model.generated.h scripts/**` |
 | `scripts/check-unjustified-register.ts` | `tooling-ci.yml` `unjustified-register` (`--open-prs` on a pull request) | `docs/status/unjustified-choices.md` stays an index of what the tree actually marks as unjustified (CLAUDE.md §19), and, on a pull request, no other open pull request adds a `UC-nnn` ID this one adds. | `docs/** firmware/** hardware/** app/** common/** protocols/** simulator/** ci/**` |
 | `scripts/req-trace.ts` | `tooling-ci.yml` `req-trace` (`--check`) | Requirements ↔ tests traceability report; `--check` exits 1 on a bad tag or on a file gaining untraced tests. | `docs/** firmware/** app/** common/** ci/** simulator/**` |
@@ -5415,3 +5455,5 @@ Revisions before the first row below were not recorded in a table in this docume
 | 82 | 2026-12-23 | NeurOne Firmware Engineering | **§4.20 added: the STM32N657 eMMC driver, why the CPU moves the data, what happens after a failure, three defects of the old driver, how it was checked and what only a bench can show. §4.16.4 and §4.18.4: the driver is built and waits for the board.** |
 | 83 | 2026-12-23 | NeurOne Software Engineering | **§5.0.2: the `check-id-collisions.ts` row reads "a requirement, risk, FAI item or HFE-R ID across documents". NP-HFE-002 §8 defines `HFE-R-01` to `HFE-R-17`, and other documents cite them bare (NP-HFE-001 names "HFE-R-01..15", NP-HW-EEGNET-001 `HFE-R-05`), so an `HFE-R` number is one ID wherever it is written. The gate compared it within its document only: `HFE-R-18` added to NP-HFE-001 by one pull request and to NP-HFE-002 by another passed. It now keys it by the ID, as it does a requirement, risk or FAI item.** |
 | 84 | 2026-12-23 | NeurOne Firmware Engineering | **§4.21 added: the bootloader's locked-part check, the RPMB key's register code and self-test, the seal at the hand-over, the changed checks and the bench checks. §4.18.4: the RPMB key is built.** |
+| 85 | 2026-12-23 | NeurOne Firmware Engineering | **§4.18: the hand-over's fifth step names the RPMB key's seal, which is built (§4.21).** |
+| 86 | 2026-12-23 | NeurOne Firmware Engineering | **§4.22 added: ST ES0620 Rev 5 read against the port, the crystal's settling wait and how it was checked. §5.0.2: the declaration table gains `scripts/check-n657-errata.ts`, run by `tooling-ci.yml` `n657-errata`.** |
