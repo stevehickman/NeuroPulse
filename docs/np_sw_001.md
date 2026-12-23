@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 314
+**Revision:** 315
 
 **Date:** 2026-12-23
 
@@ -1100,3 +1100,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 312 | 2026-12-23 | NeurOne Firmware Engineering | **§5.2.2: REQ-SW02-26 (f) added, nothing uses the crystal until it has had its settling time after the ready flag.** |
 | 313 | 2026-12-23 | NeurOne Firmware Engineering | **§5.2.2: REQ-SW02-24 (i) added (OI-PRIV-32, option D of docs/human-input/oi-priv-32-normal-boot-floor.md). The floor's RPMB record (format 2) names the last confirmed image's SHA-256, written in the same authenticated write as the floor; the normal boot prefers the bank holding that image over the markers unless a confirmation is pending or no bank holds it, when (f) decides.** |
 | 314 | 2026-12-23 | NeurOne Firmware Engineering | **§5.2.2: REQ-SW02-28 (e) added: each boot of the OTA candidate is counted only when the store reads back the new count with the trial pending; otherwise the trial ends, nothing is recorded against the candidate, and the normal boot's bank boots: not the candidate while the other bank holds a signed image, and the candidate only as the normal boot's last resort when it holds none. (d) states the R-3 case: before the durable marker, nothing was erased and nothing is resumed.** |
+| 315 | 2026-12-23 | NeurOne Firmware Engineering | **§5.2.2: REQ-SW02-29 (a) requires the board to declare that a pin supply other than VDD is up before the part leaves reset.** |

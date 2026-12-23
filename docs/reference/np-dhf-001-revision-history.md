@@ -785,3 +785,4 @@ Moved verbatim from `docs/np_dhf_001.md` §9 at Rev 156 (`NP-QMS-DC-001` §8.2, 
 | 749 | 2026-12-23 | NeurOne Firmware Engineering | **312 → 313: option D of OI-PRIV-32 (REQ-SW02-24 (i)): the RPMB floor record also names the last confirmed image, written with the floor in one authenticated write, and the normal boot prefers that image over the commit markers.** |
 | 750 | 2026-12-23 | NeurOne Firmware Engineering | **313 → 314: REQ-SW02-28 (e): an OTA attempt counts only when the warm-reset store reads it back, and one it does not keep ends the trial; (d) covers R-3.** |
 | 751 | 2026-12-23 | NeurOne EMC / Hardware Engineering | **1 → 2: `OI-EMCSMPS-04` is narrowed to the boot ROM; a CI gate now keeps `VSWRST` out of the firmware.** |
+| 752 | 2026-12-23 | NeurOne Firmware Engineering | **86 → 87, 314 → 315: the STM32N657 eMMC driver no longer waits for a supply flag that ST's errata sheet says never sets; the board declares that the supply is up.** |

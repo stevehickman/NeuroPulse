@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 86
+**Revision:** 87
 
 **Date:** 2026-12-23
 
@@ -2294,7 +2294,7 @@ One driver serves both images (`firmware/bootloader/src/np_warm_store.c`, `REQ-S
 
 The driver is `firmware/platform/src/np_emmc_sdmmc.c`, behind the unchanged `np_emmc.h` and `np_emmc_rpmb.h` (`REQ-SW02-29`). The bootloader and the application compile the same file. The i.MX RT1062's driver, its clock header and that header's test are deleted. The card's own command sequences were kept as they were (`np_emmc_proto.h`, `np_emmc_sanitize.h`, `np_emmc_erase_range.h`).
 
-> **Rev {NP-SW-CI-001 to} ({date}) — the wait for the pins' supply is gone.** The driver as first merged waited for a "supply ready" flag that ST's errata sheet says never sets, so on any supply but VDD, the recommended one included, the card would never have started. The test model had a flag that worked. It now behaves as the sheet says, and the old driver fails against it.
+> **Rev 87 (2026-12-23) — the wait for the pins' supply is gone.** The driver as first merged waited for a "supply ready" flag that ST's errata sheet says never sets, so on any supply but VDD, the recommended one included, the card would never have started. The test model had a flag that worked. It now behaves as the sheet says, and the old driver fails against it.
 
 #### 4.20.1 Choices
 
@@ -5462,3 +5462,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 84 | 2026-12-23 | NeurOne Firmware Engineering | **§4.21 added: the bootloader's locked-part check, the RPMB key's register code and self-test, the seal at the hand-over, the changed checks and the bench checks. §4.18.4: the RPMB key is built.** |
 | 85 | 2026-12-23 | NeurOne Firmware Engineering | **§4.18: the hand-over's fifth step names the RPMB key's seal, which is built (§4.21).** |
 | 86 | 2026-12-23 | NeurOne Firmware Engineering | **§4.22 added: ST ES0620 Rev 5 read against the port, the crystal's settling wait and how it was checked. §5.0.2: the declaration table gains `scripts/check-n657-errata.ts`, run by `tooling-ci.yml` `n657-errata`.** |
+| 87 | 2026-12-23 | NeurOne Firmware Engineering | **§4.20: the pins' supply is a condition the board declares, because the part cannot monitor it (ST ES0620 §2.2.29); ST's fixed output compensation is applied; the reason the clock source stays at its reset value; one bench check added. §4.22: the rows for §2.2.29, §2.2.20 and §2.2.19 say what the eMMC driver now does.** |
