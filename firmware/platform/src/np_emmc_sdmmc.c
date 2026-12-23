@@ -116,6 +116,7 @@ SAME(NP_RCC_PWR_BIT, RCC_AHB4ENSR_PWRENS);
     SAME(NP_PWR_VDDIO##n##VMEN << NP_PWR_SV_SHIFT, PWR_##reg##_VDDIO##n##SV); \
     SAME(NP_PWR_VDDIO##n##VMEN << NP_PWR_RDY_SHIFT, PWR_##reg##_VDDIO##n##RDY); \
     SAME(NP_PWR_VDDIO##n##VRSEL, PWR_##reg##_VDDIO##n##VRSEL)
+SAME(NP_PWR_VDDIOVRSEL, PWR_SVMCR3_VDDIOVRSEL);
 IO_SUPPLY(2, SVMCR3); IO_SUPPLY(3, SVMCR3); IO_SUPPLY(4, SVMCR1); IO_SUPPLY(5, SVMCR2);
 SAME(NP_GPIO_MODER, offsetof(GPIO_TypeDef, MODER));     SAME(NP_GPIO_OTYPER, offsetof(GPIO_TypeDef, OTYPER));
 SAME(NP_GPIO_OSPEEDR, offsetof(GPIO_TypeDef, OSPEEDR)); SAME(NP_GPIO_PUPDR, offsetof(GPIO_TypeDef, PUPDR));
@@ -222,12 +223,15 @@ static np_status_t io_supply_start(void)
     case NP_EMMC_IO_VDDIO3: reg = NP_PWR_SVMCR3; vmen = NP_PWR_VDDIO3VMEN; vrsel = NP_PWR_VDDIO3VRSEL; break;
     case NP_EMMC_IO_VDDIO4: reg = NP_PWR_SVMCR1; vmen = NP_PWR_VDDIO4VMEN; vrsel = NP_PWR_VDDIO4VRSEL; break;
     case NP_EMMC_IO_VDDIO5: reg = NP_PWR_SVMCR2; vmen = NP_PWR_VDDIO5VMEN; vrsel = NP_PWR_VDDIO5VRSEL; break;
-    default:                return NP_OK;       /* the main I/O supply */
+    default:                reg = NP_PWR_SVMCR3; vmen = 0U; vrsel = NP_PWR_VDDIOVRSEL; break;   /* VDD */
     }
     wr(NP_N6_RCC + NP_RCC_AHB4ENSR, NP_RCC_PWR_BIT);
     (void)rd(NP_N6_RCC + NP_RCC_AHB4ENR);
     if ((rd(NP_N6_PWR + reg) & vrsel) != 0U) {
         return NP_ERR_EMMC_INIT;
+    }
+    if (vmen == 0U) {
+        return NP_OK;                           /* VDD has no monitor or valid bit */
     }
     modify(NP_N6_PWR + reg, 0U, vmen);
     for (uint32_t ms = 0U; (rd(NP_N6_PWR + reg) & (vmen << NP_PWR_RDY_SHIFT)) == 0U; ms++) {

@@ -50,6 +50,7 @@
 #define NP_PWR_VDDIO5VRSEL   (1UL << 24)
 #define NP_PWR_VDDIO2VRSEL   (1UL << 25)
 #define NP_PWR_VDDIO3VRSEL   (1UL << 26)
+#define NP_PWR_VDDIOVRSEL    (1UL << 24)    /* SVMCR3: the pins on VDD */
 
 /* GPIO */
 #define NP_GPIO_MODER        0x00U

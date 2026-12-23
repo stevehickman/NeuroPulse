@@ -61,19 +61,19 @@ static inline int np_board_port_index(char port)
     return ((port >= 'A' && port <= 'H') || (port >= 'N' && port <= 'Q')) ? (port - 'A') : -1;
 }
 
-/* The supply a pin is on (RM0486 Rev 5, pp. 395-399); a pin in none of the manual's lists
- * is on the main supply.  PB8, PB9 and PD2 are "not chosen", so refused: ST's driver code
- * puts them on VDDIO4 and the manual does not.  Settle them from the datasheet's pin
- * table before using one (OI-FWHUB-62). */
+/* The supply a pin is on, from the datasheet's pin table (DS14791 Rev 12, Table 18 and its
+ * notes on p. 112; the figure on p. 137 agrees).  RM0486 p. 395 also puts PH3 to PH8 on
+ * VDDIO4, and ST's driver code PB8, PB9 and PD2; the pin table puts all of them on VDD.
+ * PC13 to PC15, PH0 and PH1 are on neither VDD nor a VDDIO supply: "not chosen", so
+ * refused. */
 static inline np_emmc_io_supply_t np_board_pin_supply(char port, uint8_t pin)
 {
     switch (port) {
-    case 'B': return (pin == 8U || pin == 9U) ? NP_EMMC_IO_NOT_CHOSEN : NP_EMMC_IO_VDD;
     case 'C': return (pin == 1U || (pin >= 6U && pin <= 12U)) ? NP_EMMC_IO_VDDIO4
-                   : (pin <= 5U) ? NP_EMMC_IO_VDDIO5 : NP_EMMC_IO_VDD;
-    case 'D': return (pin == 2U) ? NP_EMMC_IO_NOT_CHOSEN : NP_EMMC_IO_VDD;
+                   : (pin <= 5U) ? NP_EMMC_IO_VDDIO5 : NP_EMMC_IO_NOT_CHOSEN;
     case 'E': return (pin == 4U) ? NP_EMMC_IO_VDDIO5 : NP_EMMC_IO_VDD;
-    case 'H': return (pin >= 2U && pin <= 9U) ? NP_EMMC_IO_VDDIO4 : NP_EMMC_IO_VDD;
+    case 'H': return (pin <= 1U) ? NP_EMMC_IO_NOT_CHOSEN
+                   : (pin == 2U || pin == 9U) ? NP_EMMC_IO_VDDIO4 : NP_EMMC_IO_VDD;
     case 'N': return (pin <= 12U) ? NP_EMMC_IO_VDDIO3 : NP_EMMC_IO_VDD;
     case 'O': return (pin <= 5U) ? NP_EMMC_IO_VDDIO2 : NP_EMMC_IO_VDD;
     case 'P': return NP_EMMC_IO_VDDIO2;
