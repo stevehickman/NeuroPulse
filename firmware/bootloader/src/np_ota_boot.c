@@ -81,7 +81,8 @@
  * An unreadable floor changes nothing (Q2.1 (a)). The other bank is never
  * preferred while it is a candidate still waiting on its trial (the staged-swap
  * record names it), as choose_without_markers() also holds. Option D (the
- * confirmed hash in the RPMB) follows once the RPMB key source is built.
+ * confirmed image's hash in the RPMB floor record, REQ-SW02-24 (i)) comes
+ * first when the record can be read: see recorded_image() below.
  *
  * ── Key material (REQ-SW02-15 (f)) ──────────────────────────────────────────
  *
@@ -393,8 +394,8 @@ static np_bank_t choose_without_markers(void)
  * or above it, the other bank is tried first; np_main.c's B-5 still falls back
  * to `chosen` if the other bank fails to load, and the hand-over then reports
  * the boot below the floor. A floor that cannot be read changes nothing
- * (Q2.1 (a)): the device build, whose RPMB key source is unbuilt, boots as
- * before. The other bank is never preferred while the staged-swap record names
+ * (Q2.1 (a)): the device build, whose RPMB key source refuses until the board
+ * declares the eMMC's connection (OI-FWHUB-62), boots as before. The other bank is never preferred while the staged-swap record names
  * it (a candidate whose trial has not run). Nothing is written here: a bank
  * set aside keeps its marker, so the preference is re-decided at every boot
  * from the floor and the headers. */
@@ -474,6 +475,7 @@ np_bank_t np_ota_boot_select_bank(void)
     switch (classify_confirmation(&cbank, &chdr)) {
     case CONF_COMMITTABLE: (void)commit_bank(cbank, &chdr); pending = true; break;  /* kept: retried */
     case CONF_STALE:       (void)np_ota_erase_state(cbank); break;
+    case CONF_UNDECIDED:   pending = true; break;   /* not judged: the record must not outvote it */
     default:                                                break;
     }
 

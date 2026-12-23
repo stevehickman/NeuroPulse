@@ -184,11 +184,13 @@ static int      g_raises;
 static int      g_store_unreadable;   /* the device build today: no RPMB key */
 
 static int      g_store_reads_left = -1;  /* >= 0: that many reads succeed, then every read fails */
+static int      g_store_fail_next;        /* > 0: that many reads fail, then reads succeed again */
 
 np_status_t np_rollback_store_read(uint32_t *floor)
 {
     if (g_store_unreadable) return NP_ERR_ROLLBACK_STORE;
     if (g_store_reads_left == 0) return NP_ERR_ROLLBACK_STORE;
+    if (g_store_fail_next > 0) { g_store_fail_next--; return NP_ERR_ROLLBACK_STORE; }
     if (g_store_reads_left > 0) g_store_reads_left--;
     *floor = g_floor;
     return NP_OK;
@@ -399,7 +401,7 @@ static void power_cycle(void)
 static void reset_world(uint32_t floor)
 {
     memset(g_disk, 0, sizeof(g_disk));
-    g_floor = floor; g_raises = 0; g_store_unreadable = 0; g_store_reads_left = -1;
+    g_floor = floor; g_raises = 0; g_store_unreadable = 0; g_store_reads_left = -1; g_store_fail_next = 0;
     g_has_image = 0; memset(g_image, 0, sizeof(g_image)); g_build = 0U;
     g_booted = -1; g_load_fails_bank = -1; g_fail_lba = 0xFFFFFFFFUL;
     power_cycle();
@@ -1023,6 +1025,27 @@ static void test_a_pending_confirmation_is_not_outvoted_by_the_record(void)
 }
 
 /* @verifies REQ-SW02-24#i */
+static void test_an_unjudged_confirmation_is_pending_too(void)
+{
+    /* Find the cut that leaves B's marker written and the record still on A v3. */
+    int found = 0;
+    for (int k = 0; k < 8 && !found; k++) {
+        installed_a(3U);
+        update_and_confirm(4U);
+        power_cycle();
+        g_cut_at = k;
+        boot_flow();
+        found = (marker_bank() == (int)NP_BANK_B && record_names(3U) && np_ota_confirmation_pending());
+    }
+    CHECK(found, "set-up: a cut between B's marker and the RPMB write");
+    power_cycle();
+    g_store_fail_next = 1;           /* the confirmation's own read fails, the selection's succeeds */
+    CHECK(boot() == (int)NP_BANK_B, "a confirmation not judged counts as pending: the record does not outvote it, B boots");
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_B && record_names(4U) && g_floor == 4U, "and a later boot completes the record");
+}
+
+/* @verifies REQ-SW02-24#i */
 static void test_an_abandoned_trial_keeps_the_record(void)
 {
     installed_a(3U);
@@ -1296,6 +1319,7 @@ int main(void)
     test_a_replaced_recorded_bank_falls_back_and_is_repaired();
     test_an_unreadable_record_writes_nothing();
     test_a_pending_confirmation_is_not_outvoted_by_the_record();
+    test_an_unjudged_confirmation_is_pending_too();
     test_an_abandoned_trial_keeps_the_record();
     test_a_failed_trial_is_never_preferred();
     test_a_failed_trial_boots_only_as_the_last_resort();
