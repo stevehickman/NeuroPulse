@@ -57,7 +57,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 ## Partly answered: what is left for you (3)
 
-- [ ] **`OI-FWHUB-29`** (C), the photoparoxysmal detection criterion: [oi-fwhub-29-c-detection-criterion.md](../oi-fwhub-29-c-detection-criterion.md). *Items 1, 4, 5 and 6 ruled 2026-11-05.*
+- [ ] **`OI-FWHUB-29`** (C), the photoparoxysmal detection criterion: [oi-fwhub-29-c-detection-criterion.md](../oi-fwhub-29-c-detection-criterion.md). *Items 1, 4, 5 and 6 ruled 2026-11-05. SENT 2026-12-23 to Clinical, with Risk and FW Hub / Safety (GitHub #848); not named yet.*
   - **Left for you (FW Hub / Safety):** with Clinical (lead) and Risk, items 2 and 3.
 - [ ] **`OI-FWHUB-35`**, the zone mask and the cervical block: [oi-fwhub-35-zone-mask-and-cvns-duration.md](../oi-fwhub-35-zone-mask-and-cvns-duration.md). *PARTLY ANSWERED 2026-11-11.*
   - **Left for you (FW Hub):** with Software, the meaning of the twelve mask bits per eye (the rest of Q1; the agent's DRAFT reading is in the file); with Clinical, the rest of Q2 (refuse a cervical `ramp_s` or `baseline_req` that differs from what the driver does?); and, once EE has answered Q3 (the goggles' drive channels), the wire definition: the bit-to-output map the firmware uses.

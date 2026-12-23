@@ -1,6 +1,6 @@
 # OI-FWHUB-29 (C): what is a photoparoxysmal response at Oz, for a detector that must halt the goggles in under 200 ms?
 
-**Status:** DRAFT, not sent.
+**Status:** SENT 2026-12-23 to Clinical, with Risk and FW Hub / Safety, on GitHub [#848](https://github.com/stevehickman/NeuroPulse/issues/848#issuecomment-7973097336); none of them is named yet. Items 1, 4, 5 and 6 were ruled by the principal (§0); items 2 and 3 and the check against the 2001 paper are not answered.
 
 **From:** a Claude Code session working for [the principal](../GLOSSARY.md#the-principal).
 
