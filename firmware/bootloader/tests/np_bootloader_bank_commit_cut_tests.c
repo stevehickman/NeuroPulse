@@ -161,6 +161,7 @@ static uint8_t   g_attempts;
 static int       g_ota_pending;
 
 np_bank_t np_boot_selector_get_bank(void) { return g_bank; }
+bool      np_boot_selector_running_bank(np_bank_t *b) { *b = g_bank; return true; }
 void      np_boot_selector_set_bank(np_bank_t b) { if (!g_power_gone) g_bank = b; }
 np_bank_t np_boot_selector_other_bank(np_bank_t b) { return (b == NP_BANK_A) ? NP_BANK_B : NP_BANK_A; }
 uint8_t   np_boot_selector_get_attempts(void) { return g_attempts; }

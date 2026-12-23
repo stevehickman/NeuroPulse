@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — the pairing table of the OI-SIMFW-71 secure channel
  * Document: NP-FW-HUB-001 §2.6 (REQ-FWHUB-94, REQ-FWHUB-95, REQ-FWHUB-96)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * See np_pairing_table.h.
  */

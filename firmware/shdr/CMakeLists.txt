@@ -1,5 +1,5 @@
 # NeurOne SHDR accelerometer processing — CMake build
-# Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz)
+# Target: ST STM32N657 (Cortex-M55, 600 MHz)
 # Document: NP-FW-EMMC-002 Rev 2 §G (standing rule) and §H (characterisation
 #           programme).  NP-PRIV-REM-001 STEP-10.
 #

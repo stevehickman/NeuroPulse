@@ -17,7 +17,7 @@ from each request's status line and the rulings recorded in it. Not a
 - [ ] **`OI-FMEA-08`**, the charge cutoff and the [tDCS](../../GLOSSARY.md#tdcs) ramp: [oi-fmea-08-charge-cutoff-ramp.md](../oi-fmea-08-charge-cutoff-ramp.md). *DRAFT, not sent; recommends Q1 yes, Q2 B, Q3 (b). SAFETY-SENSITIVE.* Added 2026-12-10, after the snapshot. **Safety MCU owner (lead).**
   - **Asked of you:** Q1, is the question confined to the DC class (tDCS, [HD-tDCS](../../GLOSSARY.md#hd-tdcs))? Q2, a Class C margin with a ramp to zero then a latch (A), or a charge cutoff abrupt by design, with the 30 s ramp binding only a person's stop and pause (B)? Q4, only if A: the margin derived per channel from current, ramp, area and ceiling (no fixed 95 %), how the ramp request reaches the hub (the reply's status byte has no free bit), what the rest of the session does during the ramp, and what bounds the ramp.
   - **With:** the Quality Lead (Q2, Q3); Risk consulted on Q5.
-- [ ] **`OI-FWHUB-28`**, the app's stop latency: [oi-fwhub-28-app-stop-latency.md](../oi-fwhub-28-app-stop-latency.md). *DRAFT, not sent.* **Safety MCU owner.**
+- [ ] **`OI-FWHUB-28`**, the app's stop latency: [oi-fwhub-28-app-stop-latency.md](../oi-fwhub-28-app-stop-latency.md). *SENT 2026-12-22 to Risk, with the safety MCU's owner (GitHub #848); not named yet.* **Safety MCU owner.**
   - **Asked of you:** with Risk (lead) and Clinical/HFE, does the app's Stop or Pause need a latency bound (A, B, or an out-of-cycle heartbeat, C)?
 - [ ] **`OI-FWHUB-36`**, the device-only [electrode impedance](../../GLOSSARY.md#electrode-impedance) test: [oi-fwhub-36-device-only-impedance-test.md](../oi-fwhub-36-device-only-impedance-test.md). *DRAFT, not sent.* **Safety MCU owner.**
   - **Asked of you:** Q3, where pass or fail is decided: the in-session gate unchanged (A, recommended, with two loads per channel), the safety MCU returning ohms to the hub (B, a Class C change), or the safety MCU reading the presence signal itself (C, the largest Class C change).
@@ -75,7 +75,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 ## Partly answered: what is left for you (4)
 
-- [ ] **`OI-FWHUB-29`** (C), the [photoparoxysmal](../../GLOSSARY.md#photoparoxysmal-response) detection criterion: [oi-fwhub-29-c-detection-criterion.md](../oi-fwhub-29-c-detection-criterion.md). *Items 1, 4, 5 and 6 ruled 2026-11-05.* **FW Hub / Safety.**
+- [ ] **`OI-FWHUB-29`** (C), the [photoparoxysmal](../../GLOSSARY.md#photoparoxysmal-response) detection criterion: [oi-fwhub-29-c-detection-criterion.md](../oi-fwhub-29-c-detection-criterion.md). *Items 1, 4, 5 and 6 ruled 2026-11-05. SENT 2026-12-23 to Clinical, with Risk and FW Hub / Safety (GitHub #848); not named yet.* **FW Hub / Safety.**
   - **Left for you:** with Clinical (lead) and Risk, item 2 (the rates) and item 3 (the source of the zone's bounds; the principal has since sourced the zone and moved it to 1 to 65 Hz, `OI-FWHUB-37`, `OI-FWHUB-38`, `OI-FWHUB-40`).
 - [ ] **`OI-PRIV-29`**, the active-user tag: [oi-priv-29-active-user-tag-safety.md](../oi-priv-29-active-user-tag-safety.md). *Q2 answered 2026-11-23; Q1 DRAFT, not sent.* **Embedded safety team.**
   - **Left for you:** Q1, with the Quality Lead: does hazard 25-c still hold when any encrypted central can name an active-user tag? If the answer reopens the per-user scope decision of 2026-09-22, the principal is asked too.

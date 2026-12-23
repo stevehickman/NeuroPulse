@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — the SHDR fleet record (REQ-FWHUB-125 to REQ-FWHUB-127; OI-FLEET-02)
  * Document: NP-FW-HUB-001 §6.12; docs/reference/data-architecture-detail.md §5.1 (REQ-SHDR-14 (d), REQ-SHDR-21)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * WHAT IT IS.  The bytes the hub stages for the fleet.  The phone uploads them unread (REQ-SHDR-03 (c)) and the
  * fleet ingest (infra/fleet/ingest/src/record.rs) turns them into rows of the SHDR fleet schema, revision G

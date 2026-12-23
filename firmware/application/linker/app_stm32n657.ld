@@ -26,14 +26,11 @@
  * later change of TCM size cannot take memory from under the image (RM0486
  * p. 293).
  *
- * ── The boot loader's side of this is NOT written yet ───────────────────────
+ * ── The bootloader's side ───────────────────────────────────────────────────
  *
- * firmware/bootloader is still an i.MX RT1062 image.  It cannot run on this
- * part, let alone load this image, so no reservation exists for this script to
- * agree with.  When the bootloader is ported, its staging address and size must
- * equal NP_APP_IMAGE_ORIGIN and NP_APP_IMAGE_LENGTH, and
- * np_app_link_agreement_tests must compare the two again:
- * test_bootloader_is_still_the_rt1062_one fails when the port appears.
+ * bootloader_stm32n657.ld states where it copies this image and the most it
+ * will copy.  They must equal NP_APP_IMAGE_ORIGIN and NP_APP_IMAGE_LENGTH;
+ * np_app_link_agreement_tests compares them.
  *
  * The four numbers below restate values owned by stm32n657xx.h, which a linker
  * script cannot include; np_app_link_agreement_tests compares them with it.

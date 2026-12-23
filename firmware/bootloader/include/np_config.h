@@ -1,6 +1,8 @@
 /*
  * NeurOne Bootloader — Hardware Configuration
- * Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz)
+ * Target: ST STM32N657.  Parts of this file still describe the i.MX RT1062, and
+ * each says so: their only users are sources in no image, kept until the port
+ * removes them (OI-FWHUB-55; NP-SW-CI-001 §4.18).
  * Document: NP-FW-EMMC-001 Rev 1 §8.1
  *
  * All eMMC partition offsets are LBA-addressed (512-byte sectors).
@@ -13,7 +15,15 @@
 #include <stdint.h>
 #include "../../common/include/np_shared_constants.h"
 
-/* ── i.MX RT1062 SRAM layout ──────────────────────────────────────────────── */
+/* ── The application's stack and data RAM (STM32N657) ─────────────────────── */
+/* DTCM at its Secure alias and its size after reset (RM0486 Rev 5 p. 812).    */
+/* The hand-over writes all of it, and an image whose stack is elsewhere is    */
+/* refused.  Restates app_stm32n657.ld; np_app_link_agreement_tests holds the  */
+/* two equal.                                                                  */
+#define NP_APP_DTCM_BASE        0x30000000UL
+#define NP_APP_DTCM_SIZE        (128UL * 1024UL)
+
+/* ── i.MX RT1062, in no image: SRAM layout ──────────────────────────────────────── */
 /* Bootloader executes from OCRAM loaded by ROM.                               */
 /*                                                                             */
 /* This is OCRAM2 — the DEDICATED 512 KiB block at 0x20200000.  It is not part */
@@ -31,7 +41,7 @@
 /* the next image the bootloader stages.  Every OCRAM2 byte is owned by        */
 /* bootloader_imxrt1062.ld; scratch storage is eMMC (NP_SCRATCH_LBA_* below).  */
 
-/* ── i.MX RT1062 FlexRAM partition (NP-SW-CI-001 §4.10, closes OI-SWCI-39) ─── */
+/* ── i.MX RT1062, in no image: FlexRAM partition (NP-SW-CI-001 §4.10, closes OI-SWCI-39) ─── */
 /*                                                                             */
 /* FlexRAM is a SEPARATE 512 KiB array from OCRAM2 above: 16 banks of 32 KiB   */
 /* (FSL_FEATURE_FLEXRAM_INTERNAL_RAM_TOTAL_BANK_NUMBERS = 16,                  */
@@ -95,7 +105,7 @@
 /*                                                                             */
 /* Addresses rather than the SDK's IOMUXC_GPR_Type, because the bootloader is  */
 /* a standalone CMake project that includes no vendored headers at all — the   */
-/* same reason WDOG1_WCR and SNVS are raw addresses here and in np_main.c.     */
+/* same reason the RT1062 sources that remain use raw addresses.               */
 /* Offsets verified against the register layout typedef in the vendored        */
 /* MIMXRT1062.h (GPR14 @ 0x38, GPR16 @ 0x40, GPR17 @ 0x44).                    */
 /*                                                                             */
@@ -122,49 +132,6 @@
 #define NP_GPR14_CFGITCMSZ_MASK       (0xFUL << NP_GPR14_CFGITCMSZ_SHIFT)
 #define NP_GPR14_CFGDTCMSZ_SHIFT      20U
 #define NP_GPR14_CFGDTCMSZ_MASK       (0xFUL << NP_GPR14_CFGDTCMSZ_SHIFT)
-
-/* ── SNVS Low Power General Purpose Register 0 ───────────────────────────── */
-/* Survives warm resets; holds boot bank flag and attempt counter.             */
-#ifdef NP_BOOT_SELECTOR_HOST_TEST
-/* Host tests of np_boot_selector.c (np_bootloader_boot_selector_tests): the */
-/* register is a RAM word the test defines, as np_factory_reset_config.h     */
-/* does for LPGPR1. The device build never sees this branch.                 */
-extern volatile uint32_t np_host_snvs_lpgpr0;
-#define NP_SNVS_LPGPR0          (np_host_snvs_lpgpr0)
-#else
-#define NP_SNVS_LPGPR0          (*(volatile uint32_t *)(NP_SNVS_BASE + 0x68U))
-#endif
-
-/* SNVS_LPGPR0 bit field layout:                                               */
-/*   [1:0]  BOOT_BANK      0=Bank A, 1=Bank B                                 */
-/*   [7:2]  BOOT_ATTEMPTS  incremented each boot of OTA candidate (max 3)     */
-/*   [8]    OTA_PENDING    set by app before reset to trigger OTA swap verify  */
-/*   [15:9] reserved                                                           */
-/*   [16]   DFU_FORCED     set to force DFU recovery regardless of bank state  */
-/*   [31:17] reserved                                                          */
-#define NP_SNVS_BANK_MASK       0x00000003UL
-#define NP_SNVS_BANK_A          0x00000000UL
-#define NP_SNVS_BANK_B          0x00000001UL
-#define NP_SNVS_ATTEMPTS_SHIFT  2U
-#define NP_SNVS_ATTEMPTS_MASK   (0x3FU << NP_SNVS_ATTEMPTS_SHIFT)
-#define NP_SNVS_OTA_PENDING     (1UL << 8U)
-#define NP_SNVS_DFU_FORCED      (1UL << 16U)
-
-/* ── SNVS_LPGPR1 — factory reset in-progress flag ────────────────────────── */
-/* Set at factory-reset step R-3, cleared at R-11 (NP-FW-EMMC-002 §B).        */
-/* WARM-RESET ONLY.  The headset has no battery, coin cell or VBAT rail, so   */
-/* the SNVS low-power domain loses this register on a power removal           */
-/* (NP-FW-NVRAM-001 §3.4, D-4).  If set on boot, a reset was interrupted by   */
-/* a WATCHDOG OR SOFTWARE RESET, and SANITIZE is re-run.  A reset interrupted  */
-/* by POWER LOSS clears the flag and is not detected HERE: the application's  */
-/* np_factory_reset_boot_check() detects it from the durable marker in Config */
-/* (NP-FW-NVRAM-001 §3.4.1 option A, OI-NVRAM-05).                            */
-#define NP_SNVS_LPGPR1          (*(volatile uint32_t *)(NP_SNVS_BASE + 0x6CU))
-#define NP_SNVS_RESET_IN_PROGRESS  (1UL << 0U)
-
-/* SNVS_LPGPR2 is unused.  It held the research anonymisation in-progress     */
-/* flag (NP-FW-EMMC-002 §D.6), removed with firmware/anon/ (NP-FW-ANON-001    */
-/* OI-ANON-07).                                                               */
 
 /* ── eMMC user-area partition map (512-byte LBA sectors) ─────────────────── */
 /* All offsets are from LBA 0 of the eMMC user area.                          */
@@ -206,7 +173,6 @@ extern volatile uint32_t np_host_snvs_lpgpr0;
 /* Firmware vector table + code follows at offset NP_IMAGE_HEADER_SIZE.       */
 #define NP_IMAGE_MAGIC          0x4E504657UL    /* "NPFW"                      */
 #define NP_IMAGE_HEADER_SIZE    256U            /* Aligned to 256 bytes        */
-#define NP_FW_LOAD_ADDR         NP_OCRAM_BASE   /* OCRAM load target           */
 /* The image follows the header sector (sector 0) and may not reach the     */
 /* bank's last six sectors: the two copies of the bank's commit marker, the  */
 /* two copies of its trial-failed record and the two copies of its OTA       */
@@ -222,15 +188,15 @@ extern volatile uint32_t np_host_snvs_lpgpr0;
 /* Replace with production key before tooling sign-off.                       */
 /* Key/signature/digest sizes: NP_ED25519_PUBKEY_SIZE, NP_ED25519_SIG_SIZE,    */
 /* NP_SHA256_SIZE, NP_SHA512_SIZE in np_shared_constants.h.                   */
-/* ── USDHC peripheral (eMMC on USDHC2) ──────────────────────────────────── */
-#define NP_USDHC2_BASE          0x402C4000UL
+/* ── eMMC ───────────────────────────────────────────────────────────────── */
+#define NP_USDHC2_BASE          0x402C4000UL    /* i.MX RT1062, in no image    */
 #define NP_EMMC_SECTOR_SIZE     512U
 #define NP_EMMC_BOOT_PART_1     1U              /* EXTCSD[179] value for BP1  */
 #define NP_EMMC_BOOT_PART_2     2U              /* EXTCSD[179] value for BP2  */
 #define NP_EMMC_USER_AREA       0U              /* EXTCSD[179] value for UDA  */
 
-/* ── USB OTG1 (USB-C DFU recovery) ──────────────────────────────────────── */
-#define NP_USB1_BASE            0x402E0000UL
+/* ── USB (USB-C DFU recovery) ──────────────────────────────────────── */
+#define NP_USB1_BASE            0x402E0000UL    /* i.MX RT1062, in no image    */
 #define NP_DFU_VENDOR_ID        0x3A9BU         /* NeurOne USB VID          */
 #define NP_DFU_PRODUCT_ID       0x0001U         /* Bootloader DFU PID          */
 #define NP_DFU_TRANSFER_SIZE    4096U           /* wTransferSize bytes         */
@@ -239,7 +205,7 @@ extern volatile uint32_t np_host_snvs_lpgpr0;
 /* ── Watchdog / boot confirmation ────────────────────────────────────────── */
 /* Application must call np_ota_confirm_boot() within this window after boot. */
 /* If the app does not confirm, the next reset treats this as a boot failure. */
-/* This constant is stored in Config partition, not SNVS (survives SNVS wipe).*/
+/* This constant is stored in Config partition, not the warm-reset store.     */
 #define NP_OTA_CONFIRM_TIMEOUT_S 30U
 
 #endif /* NP_CONFIG_H */

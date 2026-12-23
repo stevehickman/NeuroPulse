@@ -2,7 +2,7 @@
  * NeurOne Hub Control Program — Warranty Token (OI-WA-03)
  * Document: NP-FW-EMMC-002 §A.2, §A.3, §A.6; NP-APP-ROADMAP-001 §5
  *           (warrantyToken 4E455550-0010-…, READ 32 B)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * The 256-bit TRNG value that is the only link between a device's SHDR uploads
  * and its warranty registration (§A.1: a foreign key into the registration
@@ -114,10 +114,10 @@ void np_warranty_token_set_lock(np_warranty_lock_fn lock, np_warranty_lock_fn un
 void np_warranty_token_reset_cache(void);
 
 /* ── Platform seam ───────────────────────────────────────────────────────────
- * Fill `buf` with `len` bytes from the i.MX RT1062 TRNG, with the NIST
+ * Fill `buf` with `len` bytes from the main processor's TRNG, with the NIST
  * SP 800-90B health tests §A.3 requires.  NP_HUB_OK only if every byte came
  * from a healthy source.  Driven by firmware/platform/src/np_platform_trng.c
- * on the TRNG driver (np_trng.c, REQ-SW02-20) since 2026-12-03. */
+ * on np_trng.h (REQ-SW02-20); on the STM32N657 it fails until a driver exists. */
 extern np_hub_status_t np_warranty_hal_trng_generate(uint8_t *buf, size_t len);
 
 #endif /* NP_WARRANTY_TOKEN_H */

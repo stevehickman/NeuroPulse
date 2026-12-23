@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — Warranty Token (OI-WA-03)
  * Document: NP-FW-EMMC-002 §A.2, §A.3, §A.4a (3); NP-FW-HUB-001 4.8.5 (the replacement, REQ-FWHUB-110)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * See np_warranty_token.h.
  */

@@ -8,10 +8,9 @@
 # nothing verified that SW-02 links at all.
 #
 # THE IMAGE IS NOT RUNNABLE.  Its platform layer is firmware/platform/, which
-# traps rather than driving hardware, and firmware/bootloader is still built for
-# the i.MX RT1062, so nothing in this tree can load it: the two images are for
-# different chips and cannot boot as a pair.  src/np_app_main.c says so in a
-# string inside the binary.
+# traps rather than driving hardware, and np_bootloader stops before it loads
+# anything (NP-SW-CI-001 §4.18.4).  src/np_app_main.c says so in a string inside
+# the binary.
 
 cmake_minimum_required(VERSION 3.20)
 
@@ -21,8 +20,8 @@ cmake_minimum_required(VERSION 3.20)
 if(NP_BUILD_TESTS)
     set(NP_ST_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../vendor/stm32n6)
 
-    # The application script against ST's device header, and the bootloader
-    # script against np_config.h (the bootloader's include/).
+    # Both linker scripts against ST's device header and against each other, and
+    # np_config.h (the bootloader's include/) against them.
     add_executable(np_app_link_agreement_tests
         tests/np_app_link_agreement_tests.c)
     target_include_directories(np_app_link_agreement_tests PRIVATE
@@ -30,7 +29,7 @@ if(NP_BUILD_TESTS)
     target_compile_options(np_app_link_agreement_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g)
     target_compile_definitions(np_app_link_agreement_tests PRIVATE
-        NP_BOOTLOADER_LD_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../bootloader/linker/bootloader_imxrt1062.ld"
+        NP_BOOTLOADER_LD_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../bootloader/linker/bootloader_stm32n657.ld"
         NP_APPLICATION_LD_PATH="${CMAKE_CURRENT_SOURCE_DIR}/linker/app_stm32n657.ld"
         NP_ST_DEVICE_H_PATH="${NP_ST_DIR}/Include/stm32n657xx.h")
 

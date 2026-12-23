@@ -3,7 +3,7 @@
  * Document: NP-FW-HUB-001 §6.11; NP-FW-NVRAM-001 §3.3.1.6, §8.5 (the principal,
  *           2026-11-23, amended 2026-11-24 and 2026-11-26);
  *           docs/reference/data-architecture-detail.md §5.1
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * Every module the helmet has seen keeps running totals of its own wear, so its
  * place in its warranty lifetime is known and fleet maintenance can model it:

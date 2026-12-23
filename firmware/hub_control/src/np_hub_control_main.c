@@ -621,7 +621,7 @@ void np_hub_control_app_main(void)
 
     /* OI-NVRAM-17 (NP-FW-NVRAM-001 §3.4.1, D-27): finish a factory reset that
      * a power loss interrupted, BEFORE anything touches UHDR, SHDR or Config.
-     * The SNVS flag does not survive a power loss (no VBAT rail), so the check
+     * The warm-reset flag does not survive a power loss (no VBAT rail), so the check
      * also reads the durable marker in Config.  It may erase all three data
      * partitions and write fresh Config defaults, which is why it also precedes
      * np_session_count_load() and np_cons_init(): both would otherwise read the

@@ -412,7 +412,7 @@ jobs:
         with:
           arm-gcc: 'true'
           rust: 'true'
-          rust-targets: thumbv7em-none-eabihf  # the bootloader's RPMB MAC, common/npps-boot (OI-SW02-01)
+          rust-targets: thumbv8m.main-none-eabihf  # the bootloader's RPMB MAC, common/npps-boot (OI-SW02-01)
       - name: Record toolchain version
         run: arm-none-eabi-gcc --version
       - name: Configure
@@ -421,10 +421,9 @@ jobs:
                 -DCMAKE_TOOLCHAIN_FILE=${{ github.workspace }}/firmware/cmake/arm-none-eabi.cmake \
                 -DCMAKE_BUILD_TYPE=Release \
                 firmware/bootloader
-      # EXPECTED TO PASS as of phase 3 — Defects B (§4.2) and C (§4.3) closed in
-      # phases 1 and 2.  OCRAM reports exactly 100.00% by design (the regions
-      # tile it); the code-size gate is the linker ASSERT on 48 KiB, not this
-      # percentage.  See §6.2, §6.3, §6.4.
+      # The size gate is the linker script's ASSERT, not the percentage ld prints:
+      # that counts to the top of the region, where the stack is, so it always
+      # reads about 100 % (NP-SW-CI-001 §4.18).
       - name: Build
         run: cmake --build build/cross
 
@@ -450,7 +449,7 @@ jobs:
         with:
           arm-gcc: 'true'
           rust: 'true'
-          rust-targets: thumbv7em-none-eabihf  # the bootloader's RPMB MAC, common/npps-boot (OI-SW02-01)
+          rust-targets: thumbv8m.main-none-eabihf  # the bootloader's RPMB MAC, common/npps-boot (OI-SW02-01)
       - name: Record toolchain version
         run: arm-none-eabi-gcc --version
       - name: Configure

@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — BLE GATT Server (OI-WA-03, GitHub #381)
  * Document: NP-APP-ROADMAP-001 §5
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * See np_gatt_server.h.
  */

@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — One-Time Upload Challenge (REQ-FWHUB-97, OI-PRIV-31 of NP-PRIV-ANALYSIS-004)
  * Document: NP-FW-HUB-001 §4.2, §2.5; GitHub #959
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * The principal's decision (2026-11-23, option A; docs/human-input/oi-priv-31-protocol-freshness.md §5): a copy of a
  * signed descriptor uploaded again is refused.  Before each upload the app reads a fresh random challenge from the hub

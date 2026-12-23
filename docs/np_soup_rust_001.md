@@ -4,9 +4,9 @@
 
 **Document:** NP-SOUP-RUST-001
 
-**Revision:** 31
+**Revision:** 32
 
-**Date:** 2026-12-22
+**Date:** 2026-12-23
 
 **Status:** DRAFT
 
@@ -83,7 +83,8 @@ core's factory model (`rpmb_provision.rs`), because [the principal](GLOSSARY.md#
 2026-12-10 (`OI-SW02-01`, `CLAUDE.md` §22). It names two crates, both already listed in §2 and §5 at the same versions,
 so it adds no crate to the tree: **`hmac` 0.12.1 and `sha2` 0.10.9, each with default features off** (no `std`). On
 `thumbv7em-none-eabihf` the tree it links is `hmac`, `sha2`, `digest`, `block-buffer`, `crypto-common`,
-`generic-array`, `typenum`, `subtle` and `cfg-if` (`cargo tree --target thumbv7em-none-eabihf`, 2026-12-10;
+`generic-array`, `typenum`, `subtle` and `cfg-if` (`cargo tree --target thumbv7em-none-eabihf`, 2026-12-10; the
+bootloader builds for the [STM32N657](GLOSSARY.md#stm32n657)'s `thumbv8m.main-none-eabihf` since 2026-12-22, NP-SW-CI-001 §4.18, from the same lock file;
 `cpufeatures` is an x86 and aarch64 dependency only).
 
 **This is the first use of this record's crates on the helmet.** The bootloader ([SW-02](GLOSSARY.md#sw-01-sw-02-sw-03-sw-04), Class B) links the crate as a
@@ -94,7 +95,7 @@ HMAC-SHA-256 vectors (`common/npps-boot/tests/rpmb_mac.rs`), and the bootloader'
 no reachable panic.
 
 **The two accepted findings, read for the bootloader.** §6.1a (`block-buffer` 0.10.4, a buffer reused after a caught
-panic) cannot arise there: on `thumbv7em-none-eabihf` a panic aborts and cannot be caught, and no panic is reachable from
+panic) cannot arise there: on the bare-metal target a panic aborts and cannot be caught, and no panic is reachable from
 the entry. §6.1b (`curve25519-dalek`, AVX-512 only) is not in this crate's tree. Read from the advisories and the crate's
 source; not tested by forcing a panic on the device.
 
@@ -352,3 +353,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 29 | 2026-12-20 | NeurOne Software Engineering | **§2b added: the first-party no_std crate neurone-npps-boot (the RPMB MAC, OI-SW02-01) uses hmac 0.12.1 and sha2 0.10.9 with default features off and adds no crate; this record's crates now ship in the hub bootloader (SW-02, Class B; NP-SW-001 §9.4), and §6.1a and §6.1b are read for that build. §2 and §4 amended to match.** |
 | 30 | 2026-12-21 | NeurOne Software Engineering | **§2b: the RPMB key derivation (REQ-RPMBK-07) joins neurone-npps-boot and adds cmac 0.7.2 and dbl 0.3.2 (MIT OR Apache-2.0, default features off); the vectors it is checked against and the size it adds; the RustSec/OSV scan of the two is left to the dependency-scan workflow. §5: the two crates join the inventory.** |
 | 31 | 2026-12-22 | NeurOne Software Engineering | **§2, §7: `x25519-dalek` 2.0.1, already in the tree through `hpke`, is named directly by the core for the hub pairing's X25519 keys (no new crate, no version change); `spake2`, `hkdf`, `hmac`, `sha2`, `aes-gcm`, `zeroize` and `rand_core` gain a use in the hub pairing (`hub_pairing.rs`, `OI-SIMFW-71`); the hub pairing is marked prototype grade (the principal, 2026-11-13, design question 4), and `spake2`'s key schedule (draft-10, not RFC 9382) and its unwiped password are recorded.** |
+| 32 | 2026-12-23 | NeurOne Software Engineering | **§2b: the bootloader builds `common/npps-boot` for `thumbv8m.main-none-eabihf` (the STM32N657), from the same lock file. No crate or version changed.** |

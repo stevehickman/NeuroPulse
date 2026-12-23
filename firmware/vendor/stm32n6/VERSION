@@ -85,8 +85,8 @@ any one header fails it.
                           setup, VTOR, SYSCFG->INITSVTORCR, FPU access.  Chosen
                           over the two sibling templates on stated grounds:
                           system_stm32n6xx_fsbl.c is for the image the boot ROM
-                          loads (that is the bootloader's, not vendored until the
-                          bootloader port needs it); system_stm32n6xx_ns.c is for
+                          loads (that is the bootloader's, which has its own
+                          start-up and calls no SystemInit()); system_stm32n6xx_ns.c is for
                           a Non-secure image, and SW-02 has no Secure/Non-secure
                           split.  Requires -mcmse, which defines
                           CPU_IN_SECURE_STATE in stm32n657xx.h (SCB_NS is used at
@@ -106,8 +106,9 @@ as oversight:
   templates           other parts.  stm32n6xx.h names them only in #elif
                       branches the STM32N657xx build never takes.
   Source/Templates/system_stm32n6xx_fsbl.c, gcc/startup_stm32n657xx_fsbl.s
-                      the first-stage boot loader pair.  The bootloader port
-                      vendors them when it is written; nothing calls them yet.
+                      the first-stage boot loader pair.  NeurOne's bootloader
+                      does not use it: firmware/bootloader/src/np_boot_startup.c
+                      sets the state it needs (NP-SW-CI-001 §4.18).
   Source/Templates/system_stm32n6xx_ns.c
                       Non-secure application; SW-02 has no Non-secure image.
   Source/Templates/gcc/linker/*.ld and every other ST linker script

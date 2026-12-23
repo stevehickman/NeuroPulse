@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — the SHDR fleet record (REQ-FWHUB-125 to REQ-FWHUB-127; OI-FLEET-02)
  * Document: NP-FW-HUB-001 §6.12
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * See np_shdr_record.h.  One emitter, run twice: the first pass only counts, so the length checked against the
  * caller's buffer is the length the second pass writes, and a record that does not fit leaves nothing but zeros.

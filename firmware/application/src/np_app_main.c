@@ -17,16 +17,14 @@
  *      A halted main processor stops the 200 ms SPI heartbeat, and the safety
  *      MCU's 1.5 s watchdog then cuts every stimulation enable line
  *      (CLAUDE.md §4.2).  That is the designed failure, not a tolerated one.
- *   2. No boot loader in this tree can load it.  firmware/bootloader is still
- *      built for the i.MX RT1062: the two images are for different chips and
- *      cannot boot as a pair.
+ *   2. The bootloader built beside it stops before it reads a bank: its eMMC
+ *      driver, among others, is not written (NP-SW-CI-001 §4.18.4).
  *
  * ── The boot sequence this file sits inside ─────────────────────────────────
  *
- *   boot ROM → boot loader (NOT YET PORTED): copies this image to 0x34064000,
- *              then SP = word[0], branch to word[1].  It must hand over in the
- *              Secure state, with the SAU disabled and the D-cache cleaned and
- *              off (firmware/vendor/stm32n6/README-NEURONE.md; np_app_cache.h).
+ *   boot ROM → bootloader: copies this image to 0x34064000, verifies it there,
+ *              then SP = word[0], branch to word[1].  What it hands over is
+ *              firmware/bootloader/include/np_handover.h.
  *   Reset_Handler (ST, startup_stm32n657xx.s)
  *        → MSPLIM and SP, then SystemInit(): VTOR, FPU and MVE access
  *        → copy .data to DTCM, clear .bss, __libc_init_array() (empty here)
@@ -76,7 +74,7 @@ static const char NP_BUILD_NOTE[] =
     "NEURONE-BUILD-NOTE: np_application (SW-02, STM32N657) is a BRING-UP IMAGE. "
     "Its platform layer is firmware/platform/, which traps instead of driving "
     "hardware (NP-SW-CI-001 section 4.8), and the np_bootloader built beside it "
-    "is for the i.MX RT1062, a different chip, so the two cannot boot as a pair. "
+    "stops before it loads anything, for want of drivers (section 4.18). "
     "This image links; it does not run. Do not flash to a device.";
 
 int main(void)

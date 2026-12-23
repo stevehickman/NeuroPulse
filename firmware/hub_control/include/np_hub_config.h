@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — Configuration Constants
  * Document: NP-FW-HUB-001 Rev 1
- * Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz), FreeRTOS
+ * Target: ST STM32N657 (Cortex-M55, 600 MHz), FreeRTOS
  */
 
 #ifndef NP_HUB_CONFIG_H

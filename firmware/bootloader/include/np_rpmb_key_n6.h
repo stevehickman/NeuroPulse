@@ -2,10 +2,10 @@
  * NeurOne Bootloader — RPMB key source on the STM32N657: SAES under the DHUK (OI-PRIV-32, NP-PRIV-ANALYSIS-004; REQ-RPMBK-09 to -11)
  * Document: NP-REG-UPG-001 §7.10; docs/human-input/oi-priv-32-rpmb-key-source.md §10 (the manual), §11 (this)
  *
- * NOT IN ANY IMAGE YET. np_bootloader is still the i.MX RT1062 build and keeps
+ * NOT IN ANY IMAGE YET. np_bootloader is the STM32N657's build and still keeps
  * np_rpmb_key_unbuilt.c, the stub that always fails (REQ-RPMBK-01 (a)). This
- * module is host-tested and compiled for the Cortex-M55; the bootloader's port
- * to the STM32N657 links it (OI-FWHUB-55, OI-PRIV-117) and owes the things
+ * module is host-tested and compiled for the Cortex-M55; the next part of the
+ * bootloader's port links it (OI-FWHUB-55, OI-PRIV-117) and owes the things
  * under "What the port adds" below.
  *
  * The principal moved the main processor from the i.MX RT1062 to the
@@ -101,8 +101,9 @@
  *   3. At the hand-over, after the last use of the key: wipe every copy of it
  *      (np_rollback_store_wipe(), then the dead stack), then
  *      np_rpmb_key_n6_seal(), and hand over only on NP_OK (REQ-RPMBK-09 (e)).
- *   4. Room. Linking this and the Rust derivation into the RT1062 bootloader
- *      put its image over the linker script's 48 KiB limit (CI, 2026-12-22).
+ *   4. Room: this and the Rust derivation must fit the bootloader's region in
+ *      the STM32N657 linker script. They did not fit the RT1062 image's 48 KiB
+ *      (CI, 2026-12-22), which that script replaced.
  *
  * ── Bench checks the port owes, on a closed part ───────────────────────────
  *   - the HDPL at the bootloader's entry (above);

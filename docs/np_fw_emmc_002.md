@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 60
+**Revision:** 61
 
-**Date:** 2026-12-21
+**Date:** 2026-12-22
 
 **Status:** ACTIVE
 
@@ -716,6 +716,11 @@ Layer 2 — Master Key Wrapper Key (WKMD):
 > that time is measured on the target and written here before any device is provisioned, and `t` may then rise, never
 > fall. The phone stage is not built, and its parameters reach the phone with the salt over the §23 channel
 > (`OI-SIMFW-71`).
+
+> **Rev 61 (2026-12-22) — the memory reason above for 256 KiB is the i.MX RT1062's, and that part is
+> replaced.** The figures of `REQ-EMMC2-08`, §C.3 and §C.4 do not change, and the hub's 256 KiB may not go down (CLAUDE.md
+> §5.1). On the STM32N657 the work area does not fit in DTCM, which the image uses at its reset size of 128 KiB (NP-SW-CI-001
+> §4.16.1). Where it goes, and whether the figure rises before the first device is provisioned, is `OI-FWHUB-61`. The target seam traps until then.
 
 | ID | Requirement | Traced to |
 |---|---|---|
@@ -2268,6 +2273,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 58 | 2026-12-20 | **§C.8.3: what a guest log keeps is revised (the user, 2026-12-04, `OI-PRIV-83` (1), replacing the answers of 2026-12-03).** No raw EEG: the closed loop may use live EEG during the session, and the guest log keeps only the start time, protocol name, duration and the stimulation delivered (Q5 B). No protocol signed under an individual limit set is stored for repeat or Autonomous use (Q3 C), so the running dose totals of the 2026-12-03 answer are no longer required. Not built. |
 | 59 | 2026-12-20 | **§C.8.9 (new): the app keeps each profile's phone salt (the user, 2026-12-20, OI-PRIV-34); the record's salt stays on the helmet; the kept salt is UHDR; a lost salt fails closed to the recovery code; REQ-EMMC2-11 and REQ-EMMC2-12 written with the shared core's phone stage, salt book and blob builder. REQ-EMMC2-08 now names the phone salt; §C.4 and §C.8.8 point at §C.8.9.** |
 | 60 | 2026-12-21 | **§C.8.10 (new): the patient salt card (the user, 2026-12-20, OI-PRIV-34, decisions 1 and 2): a printed QR code in Base45 carrying an entry per helmet, each sealed under a key the helmet's serial gives; matching without trying salts against the helmet; updates, custody, consent, a lost card, and one salt per patient not adopted, the fast tag accepted, and the card as UHDR outside a sealed store in the patient's custody, each the user's ruling of 2026-12-20 (REQ-PRES-09). REQ-EMMC2-13 to REQ-EMMC2-15 written; MAX_ENTRIES PROVISIONAL (UC-418). §C.8 and §C.8.9 point the C2 second-tablet consequence at the card.** |
+| 61 | 2026-12-22 | **§C.2: new note. The 256 KiB hub stage was sized from the i.MX RT1062's free DTCM, and that part is replaced; no figure changes. The work area does not fit in the STM32N657's DTCM at its 128 KiB reset size; where it goes, and whether the figure rises, is `OI-FWHUB-61`.** |
 
 Open items created by this document:
 

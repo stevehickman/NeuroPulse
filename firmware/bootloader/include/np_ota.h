@@ -10,12 +10,12 @@
  *          handed over (np_boot_handoff.h); the app never reads the floor store
  *  Step 4  App calls np_ota_write_bank() → write Scratch → inactive bank
  *          with sector-level SHA-256 readback verification
- *  Step 5  App calls np_ota_stage_swap(target_bank) → sets SNVS_LPGPR0 flags
+ *  Step 5  App calls np_ota_stage_swap(target_bank) → sets the warm-reset store
  *          (refused while a step-9 confirmation still awaits the bootloader)
  *  Step 6  np_ota_stage_swap() also writes np_ota_state_t into the target
  *          bank's tail (OI-NVRAM-33)
  *  Step 7  App triggers system reset
- *  Step 8  Bootloader reads SNVS, verifies new bank, checks it against the
+ *  Step 8  Bootloader reads it, verifies new bank, checks it against the
  *          floor it reads from the RPMB itself, boots if good; rolls back
  *          automatically after NP_BOOT_MAX_ATTEMPTS failures
  *  Step 9  App calls np_ota_confirm_boot(), which only RECORDS "confirmed" in
@@ -51,7 +51,7 @@ np_status_t np_ota_verify_scratch(void);
 /* Returns NP_ERR_EMMC_WRITE on any write failure.                           */
 np_status_t np_ota_write_bank(np_bank_t target);
 
-/* Step 5+6: Arm the SNVS swap flag and persist OTA state in the target bank. */
+/* Step 5+6: Arm the swap flag and persist OTA state in the target bank. */
 /* After this call, the system should be reset immediately.                   */
 np_status_t np_ota_stage_swap(np_bank_t target);
 
@@ -82,7 +82,7 @@ bool        np_ota_confirmation_pending(void);
 np_status_t np_ota_boot_handover(np_bank_t bank, const np_image_header_t *authenticated_hdr);
 
 /* Every boot with no OTA trial pending: the bank to boot, from the banks'  */
-/* commit markers, after committing any pending confirmation; SNVS_LPGPR0's */
+/* commit markers, after committing any pending confirmation; the store's */
 /* bank only when neither bank carries a valid marker (REQ-SW02-24).         */
 np_bank_t   np_ota_boot_select_bank(void);
 

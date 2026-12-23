@@ -17,7 +17,7 @@
  * the reset complete and clear the flag).
  *
  * Full hardware verification (real eMMC SANITIZE timing, TRNG entropy, live
- * power-loss interruption) is bench work on the i.MX RT1062 target.
+ * power-loss interruption) is bench work on the STM32N657 target.
  */
 
 #include "np_factory_reset.h"
@@ -166,8 +166,63 @@ static void test_r5_refuses_a_larger_or_unknown_group_and_stays_in_progress(void
           "the boot-time resume applies the same refusal");
 }
 
+/* ── A tamper at every step (REQ-SW02-28 (d)) ─────────────────────────────── */
+/* A confirmed tamper clears the flag and leaves the eMMC alone, with or without a
+ * reset at the same moment.  `step` is the first one that does not happen. */
+static void stop_at(int step)
+{
+    switch (step) {
+    case 0: np_fr_host_hal.fail_sanitize_uhdr  = -1; break;   /* R-5  */
+    case 1: np_fr_host_hal.fail_zero_shdr      = -1; break;   /* R-6  */
+    case 2: np_fr_host_hal.fail_zero_config    = -1; break;   /* R-7  */
+    case 3: np_fr_host_hal.fail_purge_unmapped = -1; break;   /* R-7a */
+    case 4: np_fr_host_hal.trng_fail_on_call   = 1;  break;   /* R-8  */
+    case 5: np_fr_host_hal.trng_fail_on_call   = 2;  break;   /* R-9  */
+    default: np_fr_host_hal.fail_write_config  = -1; break;   /* R-10 */
+    }
+}
+
+/* @verifies REQ-SW02-28#d */
+static void test_a_tamper_never_makes_an_interrupted_reset_look_finished(void)
+{
+    char name[160];
+    for (int step = 0; step <= 6; step++) {
+        begin_case();
+        stop_at(step);
+        (void)np_factory_reset_execute();
+        np_fr_host_snvs_lpgpr1 = 0U;                          /* the tamper */
+        np_fr_marker_state_t medium = np_fr_host_hal.marker_state;
+        np_fr_host_hal_reset();                               /* the next boot */
+        np_fr_host_hal.marker_state = medium;
+        np_fr_boot_t boot = np_factory_reset_boot_check();
+        snprintf(name, sizeof(name), "tamper before step %d: the next boot erases everything again", step);
+        check(boot == NP_FR_BOOT_RESUMED && strcmp(np_fr_host_hal.trace, "USCPW") == 0, name);
+
+        /* The same, and the resumed reset is stopped and tampered with too. */
+        begin_case();
+        stop_at(step);
+        (void)np_factory_reset_execute();
+        medium = np_fr_host_hal.marker_state;
+        for (int again = 0; again <= 6; again++) {
+            np_fr_host_snvs_lpgpr1 = 0U;
+            np_fr_host_hal_reset();
+            np_fr_host_hal.marker_state = medium;
+            stop_at(again);
+            boot = np_factory_reset_boot_check();
+            snprintf(name, sizeof(name), "tamper before step %d, then before step %d: no data is served", step, again);
+            check(!np_factory_reset_boot_permits_data(boot), name);
+            medium = np_fr_host_hal.marker_state;
+        }
+        np_fr_host_snvs_lpgpr1 = 0U;
+        np_fr_host_hal_reset();
+        np_fr_host_hal.marker_state = medium;
+        check(np_factory_reset_boot_check() == NP_FR_BOOT_RESUMED, "and an undisturbed boot completes it");
+    }
+}
+
 int main(void)
 {
+    test_a_tamper_never_makes_an_interrupted_reset_look_finished();
     test_purge_runs_after_the_last_erase_and_before_rederive();
     test_r5_erases_exactly_the_uhdr_range_when_whole_groups();
     test_r5_refuses_a_larger_or_unknown_group_and_stays_in_progress();

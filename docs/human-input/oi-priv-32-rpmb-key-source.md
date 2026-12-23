@@ -314,4 +314,4 @@ on such a part someone else's bootloader runs instead of ours, at the same level
   keys the RPMB before the locks, so if the DHUK changes there, every unit keyed that way refuses every image for life. **This blocks the station procedure until measured.**
 
 **Found for the port:** linking the module and the Rust derivation into the RT1062 bootloader put its image over the linker script's 48 KiB limit (CI,
-2026-12-22), so the ported bootloader needs room for them.
+2026-12-22), so the ported bootloader needs room for them. The STM32N657 linker script (#1547) has since replaced that limit.

@@ -2,7 +2,7 @@
  * NeurOne Firmware — a finite-float test that -ffast-math cannot remove
  * Document: NP-FW-HUB-001 REQ-FWHUB-41; NP-SIM-FW-001 OI-SIMFW-31
  *
- * SW-02 (i.MX RT1062 main processor), IEC 62304 Class B: the hub control
+ * SW-02 (STM32N657 main processor), IEC 62304 Class B: the hub control
  * program and the module libraries linked into it (pbm, hrv_biofeedback).  The
  * safety MCU (SW-01) uses no floating point and does not include this file.
  *

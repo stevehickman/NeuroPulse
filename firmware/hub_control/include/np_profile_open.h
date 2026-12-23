@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — the open profile (REQ-FWHUB-139 (d) to (f); OI-PRIV-34 of NP-PRIV-ANALYSIS-004)
  * Document: NP-FW-HUB-001 §4.9.5; NP-FW-EMMC-002 §C.8.2, §C.8.3
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * The one profile the hub holds open: its key, in SRAM, for the link that opened it.  The profile-unlock command
  * (np_profile_cmd.c) opens and closes it; the link layer closes it when the link ends (np_gatt_on_disconnect).  Kept
