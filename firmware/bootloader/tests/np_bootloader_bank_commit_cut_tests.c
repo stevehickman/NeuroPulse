@@ -201,6 +201,32 @@ np_status_t np_rollback_store_raise(uint32_t floor)
     if (floor > g_floor) g_floor = floor;
     return NP_OK;
 }
+/* Option D's record (REQ-SW02-24 (i)): the floor and the confirmed image in
+ * one RPMB write, which a cut leaves whole or not at all. */
+static int      g_has_image;
+static uint8_t  g_image[NP_SHA256_SIZE];
+
+np_status_t np_rollback_store_read_image(uint32_t *floor, bool *has_image, uint8_t image[32])
+{
+    np_status_t ret = np_rollback_store_read(floor);
+    if (ret != NP_OK) return ret;
+    *has_image = g_has_image != 0;
+    memcpy(image, g_image, NP_SHA256_SIZE);
+    return NP_OK;
+}
+np_status_t np_rollback_store_commit_image(uint32_t version, const uint8_t image[32])
+{
+    int torn;
+    if (g_store_unreadable) return NP_ERR_ROLLBACK_STORE;
+    if (version < g_floor) return NP_ERR_ROLLBACK;
+    if (version == g_floor && g_has_image && memcmp(g_image, image, NP_SHA256_SIZE) == 0) return NP_OK;
+    if (!step_allowed(&torn)) return NP_ERR_ROLLBACK_STORE;
+    g_raises++;
+    g_floor = version;
+    g_has_image = 1;
+    memcpy(g_image, image, NP_SHA256_SIZE);
+    return NP_OK;
+}
 void np_rollback_store_wipe(void) { }
 
 /* ── Signed test images: each version has its own bytes ───────────────────── */
@@ -371,6 +397,7 @@ static void reset_world(uint32_t floor)
 {
     memset(g_disk, 0, sizeof(g_disk));
     g_floor = floor; g_raises = 0; g_store_unreadable = 0; g_store_reads_left = -1;
+    g_has_image = 0; memset(g_image, 0, sizeof(g_image));
     g_booted = -1; g_load_fails_bank = -1; g_fail_lba = 0xFFFFFFFFUL;
     power_cycle();
 }
@@ -417,6 +444,14 @@ static void installed_a(uint32_t version)
     power_cycle();
     CHECK(boot() == (int)NP_BANK_A && g_floor == version && marker_bank() == (int)NP_BANK_A,
           "set-up: A confirmed, committed and at the floor");
+}
+
+/* Option D's record (REQ-SW02-24 (i)): 1 if it names version `v`'s image. */
+static int record_names(uint32_t v)
+{
+    np_image_header_t h;
+    make_header(&h, v);
+    return g_has_image && memcmp(g_image, h.image_sha256, NP_SHA256_SIZE) == 0;
 }
 
 static void setup_key(void)
@@ -470,6 +505,7 @@ static void test_power_cut_at_every_step_after_the_confirmation(void)
             boot_flow();                     /* the boot the power is cut in */
             uint32_t floor_mid = g_floor;
             int marker_mid = marker_bank();
+            int pair_mid = (g_floor == 3U && record_names(3U)) || (g_floor == 4U && record_names(4U));
             power_cycle();
             int b = boot();
             char m[200];
@@ -481,6 +517,10 @@ static void test_power_cut_at_every_step_after_the_confirmation(void)
             CHECK(floor_mid == 3U || marker_mid == (int)NP_BANK_B, m);
             CHECK(g_floor == 4U && marker_bank() == (int)NP_BANK_B && !np_ota_confirmation_pending(),
                   "and the next boot completes the marker, the raise and the erase");
+            snprintf(m, sizeof m, "cut at step %d (%s): the RPMB holds a floor with its own image, never a mix", k,
+                     tear ? "torn" : "clean");
+            CHECK(pair_mid, m);
+            CHECK(record_names(4U), "and the record ends naming B v4, the image confirmed");
         }
     }
 
@@ -840,6 +880,84 @@ static void trial_fails_with_the_stable_bank_below_the_floor(void)
     }
 }
 
+/* @verifies REQ-SW02-24#i */
+static void test_the_recorded_image_outvotes_a_forged_marker(void)
+{
+    /* B v4 confirmed and recorded; A holds v5, signed, above the floor, never
+     * confirmed and not staged; a forged marker makes A the markers' choice. */
+    installed_b_over_a();
+    CHECK(record_names(4U), "set-up: the RPMB records B v4");
+    put_bank(NP_BANK_A, 5U);
+    forge_marker(NP_BANK_A, 1000U);
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_B && handed_over() == NP_BOOT_IMAGE_AT_OR_ABOVE_FLOOR,
+          "the recorded image boots: B v4, not the forged marker's A v5");
+    CHECK(g_floor == 4U && record_names(4U), "and nothing is raised or recorded for A");
+
+    /* The same unit with the factory's record, which names no image: option C. */
+    installed_b_over_a();
+    put_bank(NP_BANK_A, 5U);
+    forge_marker(NP_BANK_A, 1000U);
+    g_has_image = 0;
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_A, "with no image recorded, option C follows the markers to A v5 (at the floor)");
+}
+
+/* @verifies REQ-SW02-24#i */
+/* @verifies REQ-SW02-24#h */
+static void test_a_failed_copy_of_the_recorded_image_is_not_preferred(void)
+{
+    /* B v4 confirmed and recorded.  The same image is staged into A, and its
+     * trial there fails, so A holds v4 with a trial-failed record; a forged
+     * marker then makes A the markers' choice. */
+    installed_b_over_a();
+    CHECK(app_stage(NP_BANK_A, 4U) == NP_OK, "set-up: B v4's image staged into A");
+    for (uint32_t n = 0U; n < NP_BOOT_MAX_ATTEMPTS; n++) (void)boot();
+    CHECK(boot() == (int)NP_BANK_B, "set-up: A's trial fails, B boots");
+    forge_marker(NP_BANK_A, 1000U);
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_B && !handoff_trial_failed(),
+          "the recorded image boots from B, not from A, where its trial failed");
+}
+
+/* @verifies REQ-SW02-24#i */
+static void test_the_recorded_image_failing_leaves_option_c(void)
+{
+    installed_b_over_a();
+    int i = alloc_sector(np_emmc_bank_lba(NP_BANK_B));
+    g_disk[i].d[5] ^= 0x5AU;                         /* B no longer verifies */
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_A && handed_over() == NP_BOOT_IMAGE_BELOW_FLOOR,
+          "the recorded B fails: A v3 boots, reported below the floor (option C)");
+    CHECK(record_names(4U) && g_floor == 4U, "and the record is not rewritten for A");
+}
+
+/* @verifies REQ-SW02-24#i */
+static void test_a_pending_confirmation_is_not_outvoted_by_the_record(void)
+{
+    /* The cut between the marker and the RPMB write: the record still names
+     * A v3 while the application has confirmed B v4. */
+    installed_a(3U);
+    update_and_confirm(4U);
+    CHECK(record_names(3U) && np_ota_confirmation_pending(), "set-up: B confirmed, the record still names A v3");
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_B, "the confirmed B boots, not the recorded A");
+    CHECK(record_names(4U) && g_floor == 4U && !np_ota_confirmation_pending(),
+          "and its hand-over records B v4 with the floor");
+}
+
+/* @verifies REQ-SW02-24#i */
+static void test_an_abandoned_trial_keeps_the_record(void)
+{
+    installed_a(3U);
+    CHECK(app_stage(NP_BANK_B, 4U) == NP_OK, "staged to B");
+    for (uint32_t n = 0U; n < NP_BOOT_MAX_ATTEMPTS; n++) (void)boot();
+    CHECK(boot() == (int)NP_BANK_A && record_names(3U) && g_floor == 3U,
+          "the attempts run out: A boots and the record still names A v3");
+    power_cycle();
+    CHECK(boot() == (int)NP_BANK_A, "and every later power-up boots A");
+}
+
 /* @verifies REQ-SW02-24#h */
 static void test_a_failed_trial_is_never_preferred(void)
 {
@@ -1094,6 +1212,11 @@ int main(void)
     test_the_hand_over_status();
     test_a_failed_read_at_the_hand_over_still_reports_below();
     test_the_hand_over_layout_is_checked();
+    test_the_recorded_image_outvotes_a_forged_marker();
+    test_a_failed_copy_of_the_recorded_image_is_not_preferred();
+    test_the_recorded_image_failing_leaves_option_c();
+    test_a_pending_confirmation_is_not_outvoted_by_the_record();
+    test_an_abandoned_trial_keeps_the_record();
     test_a_failed_trial_is_never_preferred();
     test_a_failed_trial_boots_only_as_the_last_resort();
     test_both_copies_of_the_record_lost();

@@ -193,6 +193,33 @@ np_status_t np_rollback_store_raise(uint32_t floor)
     return NP_OK;
 }
 
+static int      g_has_image;
+static uint8_t  g_image[32];
+
+np_status_t np_rollback_store_read_image(uint32_t *floor, bool *has_image, uint8_t image[32])
+{
+    np_status_t ret = np_rollback_store_read(floor);
+    if (ret != NP_OK) return ret;
+    *has_image = g_has_image != 0;
+    memcpy(image, g_image, 32U);
+    return NP_OK;
+}
+
+np_status_t np_rollback_store_commit_image(uint32_t version, const uint8_t image[32])
+{
+    int torn = 0;
+    g_last_use_call = ++g_calls;
+    if (!g_store_readable || g_raise_fails) return NP_ERR_ROLLBACK_STORE;
+    if (version < g_floor) return NP_ERR_ROLLBACK;
+    if (version == g_floor && g_has_image && memcmp(g_image, image, 32U) == 0) return NP_OK;
+    if (!write_event(&torn) || torn) return NP_ERR_ROLLBACK_STORE;
+    g_raises++;
+    g_floor = version;
+    g_has_image = 1;
+    memcpy(g_image, image, 32U);
+    return NP_OK;
+}
+
 void np_rollback_store_wipe(void) { g_wipes++; g_last_wipe_call = ++g_calls; }
 #endif
 
@@ -260,6 +287,7 @@ static void reset_world(uint32_t floor)
 #ifndef NP_OTA_APP_ONLY
     g_floor = floor; g_store_readable = 1; g_raise_fails = 0;
     g_reads = 0; g_raises = 0; g_wipes = 0; g_calls = 0; g_last_wipe_call = 0; g_last_use_call = 0;
+    g_has_image = 0; memset(g_image, 0, sizeof(g_image));
 #endif
     /* What the bootloader would have handed over at the boot that led here. */
     np_boot_handoff_seal(&g_handoff, NP_BOOT_HANDOFF_FLOOR_READ, floor);
