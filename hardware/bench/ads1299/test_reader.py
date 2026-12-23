@@ -24,6 +24,10 @@ class FakeChip:
         self.out = b""
         self.data = bytes(27)
 
+    def period_us(self, fclk=2048000):
+        """Between conversions, from the DR bits: f_CLK / 2 / (64 << DR) (SBAS499C p. 46)."""
+        return (128 << (self.regs[1] & 7)) * 1000000 // fclk
+
     def cs(self, v):
         self.selected = not v
 
@@ -54,6 +58,10 @@ def chip(**kw):
     return c, Ads1299(c, c.cs, lambda v: None, lambda v: pins.update(start=v), lambda us: None), pins
 
 
+def chip_on(c):
+    return Ads1299(c, c.cs, lambda v: None, lambda v: None, lambda us: None)
+
+
 def raises(fn, text):
     try:
         fn()
@@ -67,7 +75,8 @@ def raises(fn, text):
 def test_configure_sets_gain_24_and_no_test_signal():
     c, a, pins = chip()
     assert a.configure("short") == 0x3E
-    assert bytes(c.regs[1:4]) == bytes((0x96, 0xC0, 0xE0))
+    assert bytes(c.regs[1:4]) == bytes((0x95, 0xC0, 0xE0))
+    assert c.period_us() == 2000        # 500 samples per second, the rate record.py expects
     assert bytes(c.regs[5:13]) == bytes((0x61,)) * 8
     a.configure("input")
     assert bytes(c.regs[5:13]) == bytes((0x60,)) * 8
@@ -128,9 +137,12 @@ if not MICRO:
 
     def stream(n, start=0, codes=None):
         c, t, cap = capture()
+        chip_on(c).configure("short")      # so the stream runs at the rate the reader really sets
+        period = c.period_us()
+        c.reading = True
         out = []
         for i in range(n):
-            t[0] = (start + 2000 * i) % TICK_WRAP
+            t[0] = (start + period * i) % TICK_WRAP
             v = codes[i] if codes else [i] * 8
             c.data = b"\xC0\x00\x00" + b"".join(x.to_bytes(3, "big", signed=True) for x in v)
             cap.on_drdy()

@@ -295,7 +295,7 @@ A wrong combination can destroy the board.
 - Feed both assemblies from the same bench supply. Power the ADS1299's analog side from the supply under test in Stage 2, and
   in Stage 1 run it **both** from its own linear supply and from the shared one, which separates the supply path from the
   others.
-- ADS1299: 500 samples per second, gain 24, as the firmware sets it (`np_mod_eeg.c`). Clock it from an external synthesiser
+- ADS1299: 500 samples per second (`CONFIG1` = 0x95, SBAS499C p. 46) and gain 24, the product's settings. Clock it from an external synthesiser
   on `CLK`, which the part accepts from 1.5 to 2.25 MHz (SBAS499C p. 8).
 - Record three input conditions: the internal short, a short at the board's input connector, and a resistor network in place
   of electrodes with the real cable. The first isolates the supply path; the others add the input path.

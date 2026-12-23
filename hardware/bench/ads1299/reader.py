@@ -15,7 +15,7 @@ from array import array
 SDATAC, RDATAC, RREG, WREG = 0x11, 0x10, 0x20, 0x40
 
 ID, CONFIG1, CONFIG2, CONFIG3, CH1SET = 0x00, 0x01, 0x02, 0x03, 0x05
-CONFIG1_500SPS = 0x96       # f_CLK / 4096; the reset value, and what np_mod_eeg.c writes
+CONFIG1_500SPS = 0x95       # DR = 101: f_CLK / 4096 (p. 46). The reset value, 0x96, is half that
 CONFIG2_NO_TEST = 0xC0      # no test signal
 CONFIG3_INT_REF = 0xE0      # internal 4.5 V reference on, bias amplifier OFF
 CH_GAIN24 = 0x60
