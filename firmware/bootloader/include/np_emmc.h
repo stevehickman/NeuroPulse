@@ -50,6 +50,14 @@ np_status_t np_emmc_zero(uint32_t lba, uint32_t count);
 /* NP_ERR_EMMC_INIT before np_emmc_init() has succeeded.                     */
 np_status_t np_emmc_read_ext_csd(uint8_t *ext_csd);
 
+/* The card's 16-byte CID as identification read it (CMD2); no command is     */
+/* sent.  Most significant byte first: cid[0] is the manufacturer ID,         */
+/* CID[127:120], and cid[15] the CRC byte, CID[7:0].  The RPMB key is derived */
+/* from it, so a CID whose own CRC does not match is refused                  */
+/* (NP_ERR_EMMC_READ).  NP_ERR_EMMC_INIT before np_emmc_init() has succeeded. */
+/* On any error the buffer is cleared.                                        */
+np_status_t np_emmc_read_cid(uint8_t cid[16]);
+
 /* Return LBA start of the requested bank in the user area.                   */
 static inline uint32_t np_emmc_bank_lba(np_bank_t bank) {
     return (bank == NP_BANK_A) ? NP_BANK_A_LBA_START : NP_BANK_B_LBA_START;

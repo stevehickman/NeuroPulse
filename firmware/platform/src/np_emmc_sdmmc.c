@@ -678,6 +678,20 @@ np_status_t np_emmc_read_ext_csd(uint8_t *ext_csd)
     return ret;
 }
 
+np_status_t np_emmc_read_cid(uint8_t cid[16])
+{
+    if (cid == NULL) {
+        return NP_ERR_INVALID_ARG;
+    }
+    np_status_t ret = !s_ready                             ? NP_ERR_EMMC_INIT
+                    : !np_emmc_cid_bytes(s_card.cid, cid) ? NP_ERR_EMMC_READ
+                    : NP_OK;
+    if (ret != NP_OK) {
+        memset(cid, 0, 16U);
+    }
+    return ret;
+}
+
 /* ── Erase, zero, SANITIZE ───────────────────────────────────────────────── */
 
 np_status_t np_emmc_erase(uint32_t lba, uint32_t count)

@@ -120,6 +120,32 @@ static inline uint32_t np_emmc_erase_polls(const uint8_t *ext_csd, uint32_t grou
     return (polls > UINT32_MAX) ? UINT32_MAX : (uint32_t)polls;
 }
 
+/* CRC7, x^7 + x^3 + 1, first bit first: the CRC of a command and of the CID. */
+static inline uint8_t np_emmc_crc7(const uint8_t *p, uint32_t n)
+{
+    uint8_t crc = 0U;
+    for (uint32_t i = 0U; i < n; i++) {
+        for (int b = 7; b >= 0; b--) {
+            uint8_t top = (uint8_t)(((crc >> 6U) ^ (p[i] >> b)) & 1U);
+            crc = (uint8_t)(((crc << 1U) & 0x7FU) ^ ((top != 0U) ? 0x09U : 0U));
+        }
+    }
+    return crc;
+}
+
+/* The CID's 16 bytes, most significant first, from CMD2's four response words, also
+ * most significant first.  False when the CID's CRC, CID[7:1], does not match: the
+ * words or bytes are then in the wrong order, or damaged.  Bit 0 is always 1 in the
+ * register, and a controller may drop it. */
+static inline bool np_emmc_cid_bytes(const uint32_t words[4], uint8_t cid[16])
+{
+    for (uint32_t i = 0U; i < 16U; i++) {
+        cid[i] = (uint8_t)(words[i / 4U] >> (24U - 8U * (i % 4U)));
+    }
+    cid[15] |= 1U;
+    return cid[15] == (uint8_t)((np_emmc_crc7(cid, 15U) << 1U) | 1U);
+}
+
 /* ── The bus, as the sequences see it ────────────────────────────────────── */
 typedef enum {
     NP_EMMC_RSP_NONE = 0,   /* CMD0                                          */

@@ -2301,6 +2301,7 @@ The driver is `firmware/platform/src/np_emmc_sdmmc.c`, behind the unchanged `np_
 - **The clock source is the AHB clock.** It runs whenever the CPU does, and no other code has to set it up. The divider is worked out from the registers each time, because the bootloader runs on the boot ROM's clocks and the application on its own (`REQ-SW02-19`).
 - **The pins' supply is monitored, waited for, then connected** (p. 384). The driver never selects its 1.8 V range, which damages the part when the pins are at 3.3 V (pp. 395, 397), and refuses to start if something else has.
 - **At most 52 MHz, single data rate.** In the application that is 50 MHz.
+- **The card's ID is checked before it is given out.** The RPMB key is derived from it and programmed once (`REQ-RPMBK-07`). The ID carries its own CRC, so a wrong byte order or a damaged bit gives an error, never a wrong key (`np_emmc_read_cid()`).
 - **More than one block goes in one command** (CMD23 with CMD18 or CMD25). The old driver sent one command per block.
 
 #### 4.20.2 What happens when something fails
@@ -2324,6 +2325,7 @@ The controller's rules were checked against ST RM0486 Rev 5 by the session that 
 - That it works at all: it has never run on the part, and the model was written from the same pages as the driver.
 - The pins, their electrical settings and their supply (`OI-FWHUB-62`), and the signal quality at 50 MHz.
 - What access settings the boot ROM leaves. After a reset, Secure and Non-secure code can both reach the controller (p. 254); closing it to Non-secure code is `OI-FWHUB-64`.
+- That the card's ID passes its CRC check on the real controller, compared with the ID read by another host. Do this before any RPMB key is programmed.
 - That a restart from CMD0 recovers a real card in the middle of a transfer.
 - That the card answers CMD8 while the RPMB is selected. If it does not, the rollback floor is unreadable and every update is refused.
 - How long the card takes to read, program and SANITIZE, against the bounds in UC-440, UC-252 and UC-202.

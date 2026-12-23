@@ -85,6 +85,7 @@ static struct {
     bool     reading, sends_ext_csd, erased, sanitized, wrong_ext_csd_wide;
     uint32_t switch_error_at;   /* EXT_CSD index the card refuses to change, 0 none */
     uint32_t cmd0s;
+    uint32_t cid[4];            /* as the controller gives it: bit 0 reads 0 */
 
     /* the fault */
     fault_t  fault;
@@ -159,6 +160,7 @@ static bool card_command(uint32_t idx, uint32_t arg, uint32_t resp[4], bool host
         resp[0] = 0xC0FF8080U; M.state = C_READY; return true;
     case 2:
         if (M.state != C_READY) return false;
+        memcpy(resp, M.cid, sizeof M.cid);
         M.state = C_IDENT; return true;
     case 3:
         if (M.state != C_IDENT) return false;
@@ -396,6 +398,19 @@ static void fill(uint8_t *p, uint32_t tag)
     for (uint32_t i = 0U; i < 512U; i++) p[i] = (uint8_t)(tag * 31U + i * 7U + (i >> 8) + 1U);
 }
 
+/* CRC7 of the model's CID by plain long division, not by the driver's code. */
+static uint8_t crc7_long_division(void)
+{
+    uint8_t bits[127] = {0};                        /* 120 bits, then seven zeros */
+    for (unsigned i = 0U; i < 120U; i++) bits[i] = (uint8_t)((M.cid[i / 32U] >> (31U - i % 32U)) & 1U);
+    for (unsigned i = 0U; i < 120U; i++) {
+        if (bits[i]) { bits[i] ^= 1U; bits[i + 4U] ^= 1U; bits[i + 7U] ^= 1U; }     /* x^7 + x^3 + 1 */
+    }
+    uint8_t r = 0U;
+    for (unsigned i = 120U; i < 127U; i++) r = (uint8_t)(r << 1 | bits[i]);
+    return r;
+}
+
 /* A made-up board: these pins are for the model and are nobody's design.  Ten pins on
  * one supply (VDDIO5 has only six, so its board has four data lines). */
 static void set_pins(np_emmc_io_supply_t s)
@@ -422,6 +437,8 @@ static void power_on(void)
     M.ext_csd[231] = 0x55U; M.ext_csd[16] = 0x01U;
     for (uint32_t p = 0U; p < PARTS; p++)
         for (uint32_t s = 0U; s < SECTORS; s++) fill(M.nand[p][s], p * 1000U + s);
+    M.cid[0] = 0x15010038U; M.cid[1] = 0x47544634U; M.cid[2] = 0x52061234U; M.cid[3] = 0x5678A900U;
+    M.cid[3] |= (uint32_t)crc7_long_division() << 1;
     /* The boot ROM has used the card and the controller. */
     M.state = C_TRAN; M.rca = 7U; M.ext_csd[183] = 0U; M.ext_csd[185] = 0U;
 
@@ -882,6 +899,49 @@ static void test_erase_zero_and_sanitize(void)
     CHECK(M.breach == NULL, "no rule was broken");
 }
 
+/* @verifies REQ-SW02-29#g */
+static void test_the_cid(void)
+{
+    /* Field by field (JESD84-B51 §7.2): manufacturer 0x15, device type 1, OEM 0, name
+     * "8GTF4R", revision 0x06, serial 0x12345678, date 0xA9, CRC7.  A made-up serial, not
+     * a CID read from a part. */
+    static const uint8_t WANT[15] = { 0x15U, 0x01U, 0x00U, '8', 'G', 'T', 'F', '4', 'R', 0x06U,
+                                      0x12U, 0x34U, 0x56U, 0x78U, 0xA9U };
+    static const uint8_t CMD0_BITS[5] = { 0x40U, 0U, 0U, 0U, 0U }, CMD17_BITS[5] = { 0x51U, 0U, 0U, 0U, 0U };
+    uint8_t cid[16];
+    CHECK(np_emmc_crc7(CMD0_BITS, 5U) == 0x4AU && np_emmc_crc7(CMD17_BITS, 5U) == 0x2AU, "CRC7 of CMD0 and CMD17, the published values");
+
+    power_on();
+    memset(cid, 0xA5, sizeof cid);
+    CHECK(np_emmc_read_cid(cid) == NP_ERR_EMMC_INIT && zeroed(cid, 16U), "refused and cleared before start-up");
+    started();
+    CHECK(np_emmc_read_cid(cid) == NP_OK && memcmp(cid, WANT, 15U) == 0, "most significant byte first");
+    CHECK(cid[0] == 0x15U, "the manufacturer ID is cid[0]");
+    CHECK(cid[15] == (uint8_t)(crc7_long_division() << 1 | 1U), "cid[15] is the CRC and the constant 1");
+    CHECK(M.commands == 0U && np_emmc_read_cid(NULL) == NP_ERR_INVALID_ARG, "no command is sent");
+
+    static const uint8_t ORDER[2][4] = { { 3U, 2U, 1U, 0U }, { 1U, 0U, 3U, 2U } };
+    const uint32_t w[4] = { M.cid[0], M.cid[1], M.cid[2], M.cid[3] };
+    for (unsigned o = 0U; o < 2U; o++) {
+        uint32_t x[4];
+        for (unsigned i = 0U; i < 4U; i++) x[i] = w[ORDER[o][i]];
+        CHECK(!np_emmc_cid_bytes(x, cid), "words in another order are refused");
+    }
+    uint32_t y[4];
+    for (unsigned i = 0U; i < 4U; i++) y[i] = w[i] >> 24 | (w[i] >> 8 & 0xFF00U) | (w[i] << 8 & 0xFF0000U) | w[i] << 24;
+    CHECK(!np_emmc_cid_bytes(y, cid), "so are bytes in another order");
+    for (unsigned b = 1U; b < 128U; b++) {
+        uint32_t z[4] = { w[0], w[1], w[2], w[3] };
+        z[3U - b / 32U] ^= 1UL << (b % 32U);
+        CHECK(!np_emmc_cid_bytes(z, cid), "and any one wrong bit");
+    }
+    power_on();
+    M.cid[1] ^= 0x100U;
+    CHECK(np_emmc_init() == NP_OK, "a damaged CID does not stop the card");
+    memset(cid, 0xA5, sizeof cid);
+    CHECK(np_emmc_read_cid(cid) == NP_ERR_EMMC_READ && zeroed(cid, 16U), "but is never given out");
+}
+
 /* ── The clock ───────────────────────────────────────────────────────────── */
 
 static np_ahb_clk_regs_t clk_app(void)
@@ -980,6 +1040,7 @@ int main(void)
     test_arguments_and_addresses();
     test_a_write_the_card_drops_is_found_by_verify();
     test_erase_zero_and_sanitize();
+    test_the_cid();
     test_the_input_clock();
     test_the_divider();
     if (g_fail != 0) { printf("FAILED (%d)\n", g_fail); return 1; }
