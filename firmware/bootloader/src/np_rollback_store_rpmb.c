@@ -14,8 +14,8 @@
  * stale response, any result error, or a half-sector that is not exactly a
  * floor record. There is no floor-0 path, in any build.
  *
- * The key comes from np_rpmb_key_saes.c. Until the eMMC driver is linked
- * it refuses, so the device refuses every image.
+ * The key comes from np_rpmb_key_saes.c. Until the board declares the eMMC's
+ * pins (OI-FWHUB-62) it refuses, so the device refuses every image.
  */
 #include "np_rollback_store.h"
 #include "np_rollback_rpmb.h"
@@ -50,8 +50,8 @@ static np_status_t with_rpmb(rpmb_op_t op, void *arg)
     return (ret == NP_OK) ? NP_OK : NP_ERR_ROLLBACK_STORE;
 }
 
-/* The transport's frame buffers are wiped after every frame (np_emmc.c) and
- * the frames themselves carry MACs and nonces, not the key; the key copy is
+/* The transport keeps no copy of a frame (np_emmc_sdmmc.c), and the frames
+ * themselves carry MACs and nonces, not the key; the key copy is
  * the one buffer that matters. Wiped again here so the hand-over does not
  * depend on every path through with_rpmb() having run to its end. */
 #ifdef NP_ROLLBACK_STORE_HOST_TEST

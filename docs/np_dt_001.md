@@ -346,7 +346,7 @@ and its SHDR divergence flag (`OI-FMEA-07`) are the control that covers the diff
 
 | DO-ID | Type | Document / Artefact | Rev | Status | Scope |
 |-------|------|---------------------|-----|--------|-------|
-| DO-SW-01 | Source | firmware/bootloader/ — Dual-bank OTA bootloader: np_main.c, np_boot_selector.c, np_emmc.c (USDHC2), np_signature.c (Ed25519 self-contained [RFC 8032](GLOSSARY.md#rfc-8032)), np_ota.c (9-step), np_dfu.c (USB DFU 1.1) | — | Active | T1+T2 |
+| DO-SW-01 | Source | firmware/bootloader/ — Dual-bank OTA bootloader: np_main.c, np_boot_selector.c, ../platform/src/np_emmc_sdmmc.c (eMMC, [STM32N657](GLOSSARY.md#stm32n657) [SDMMC](GLOSSARY.md#sdmmc)), np_signature.c (Ed25519 self-contained [RFC 8032](GLOSSARY.md#rfc-8032)), np_ota.c (9-step), np_dfu.c (USB DFU 1.1) | — | Active | T1+T2 |
 | DO-SW-02 | Source | firmware/hrv_biofeedback/ — HRV biofeedback 6-module static library (np_hrv_ppg, np_hrv_coherence, np_hrv_pacer, np_hrv_tavns_sync, np_hrv_eeg_biofeedback, np_hrv_session) | — | Active | T1+T2 |
 | DO-SW-03 | Source | firmware/zone_announce/ — Zone detection + bone-conduction audio (np_zone_detect, np_zone_audio, np_zone_announce; LPADC1, SAI3 [I2S](GLOSSARY.md#i2s), eDMA ping-pong) | — | Active | T1+T2 |
 | DO-SW-04 | Source | firmware/sloreta_hdtdcs/ — sLORETA source imaging + HD-tDCS electrode selection and current distribution | — | Active | T2 |

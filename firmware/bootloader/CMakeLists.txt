@@ -2,8 +2,8 @@
 # Target: ST STM32N657 (Cortex-M55), Secure state
 # Document: NP-FW-EMMC-001 Rev 1 §8; NP-SW-CI-001 §4.18
 #
-# NOT RUNNABLE YET: the drivers it needs have stand-ins that refuse
-# (NP-SW-CI-001 §4.18.4), and the image carries no header for the boot ROM.
+# NOT RUNNABLE YET: the board's supply and eMMC pins are not declared, USB DFU
+# is a stand-in that refuses (NP-SW-CI-001 §4.18.4), and the image carries no header for the boot ROM.
 #
 # Prerequisites:
 #   - ARM GNU Toolchain (arm-none-eabi-gcc ≥ 12.3)
@@ -59,6 +59,7 @@ set(BOOTLOADER_SOURCES
     src/np_ota.c        # OTA, application side: never reads or raises the floor (REQ-SW02-15 (d))
     src/np_ota_boot.c   # OTA, bootloader side: every floor read and raise (OI-PRIV-32)
     src/np_boot_handoff.c  # the advisory floor handed to the application (REQ-SW02-15 (e))
+    ../platform/src/np_emmc_sdmmc.c  # the eMMC (§4.20): fails until the board declares it
     src/np_mem.c        # freestanding memcpy/memset (NP-SW-CI-001 §4.2)
     src/np_app_image.c  # staging limits from the linker (NP-SW-CI-001 §4.3)
     src/np_rollback.c   # anti-rollback floor check (REQ-SW02-15, OI-PRIV-32)
@@ -67,10 +68,9 @@ set(BOOTLOADER_SOURCES
     ../platform/src/np_trng_n657.c  # the random number driver (REQ-SW02-20)
     src/np_entropy_trng.c         # the RPMB nonce from it (OI-SW02-03)
     # Stand-ins that refuse, one for each driver not written for this part
-    # (NP-SW-CI-001 §4.18.4).  The i.MX RT1062 sources they replace (np_emmc.c,
-    # np_dfu.c, with np_flexram.c and np_dcp.c) are
-    # in no image, and are kept for their host tests until the port removes them.
-    ../platform/src/np_emmc_unbuilt.c
+    # (NP-SW-CI-001 §4.18.4).  The i.MX RT1062 sources they replace (np_dfu.c,
+    # with np_flexram.c and np_dcp.c) are in no image, and are kept for their host
+    # tests until the port removes them.
     src/np_dfu_unbuilt.c
     src/np_rpmb_key_n6.c          # the RPMB key: which key, when, what is refused (REQ-RPMBK-09, -10)
     src/np_rpmb_key_saes.c        # its registers, np_rpmb_key_get() and the seal (REQ-RPMBK-12)
@@ -323,10 +323,17 @@ if(NP_BUILD_TESTS)
     target_include_directories(np_bootloader_emmc_proto_tests PRIVATE include)
     target_compile_options(np_bootloader_emmc_proto_tests PRIVATE -std=c11 -Wall -Wextra -Werror -O0 -g)
 
-    # OI-RESET-01: the USDHC2 clock root and SD clock divider, pure (np_usdhc_clock.h).
-    add_executable(np_bootloader_usdhc_clock_tests tests/np_bootloader_usdhc_clock_tests.c)
-    target_include_directories(np_bootloader_usdhc_clock_tests PRIVATE include)
-    target_compile_options(np_bootloader_usdhc_clock_tests PRIVATE -std=c11 -Wall -Wextra -Werror -O0 -g)
+    # OI-FWHUB-55, REQ-SW02-29: the REAL STM32N657 eMMC driver, which both images
+    # link, on a model of its registers and of the card.  With it, the REAL RPMB
+    # floor store, for the partition it must restore.
+    add_executable(np_emmc_sdmmc_tests
+        tests/np_emmc_sdmmc_tests.c        # includes np_emmc_sdmmc.c, to reset its state
+        src/np_rollback_store_rpmb.c
+    )
+    target_include_directories(np_emmc_sdmmc_tests PRIVATE include
+        ${CMAKE_CURRENT_SOURCE_DIR}/../platform/include)
+    target_compile_options(np_emmc_sdmmc_tests PRIVATE -std=c11 -Wall -Wextra -Werror -O0 -g)
+    target_compile_definitions(np_emmc_sdmmc_tests PRIVATE NP_EMMC_HOST_TEST)
 
     # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-08: the DCP block and key mux, the
     # real np_dcp.c against a register model in the test (np_dcp.h).

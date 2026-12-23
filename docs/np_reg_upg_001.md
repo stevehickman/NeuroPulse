@@ -733,7 +733,7 @@ with nonce and MAC checks, the refusal of another key, and acceptance of a re-ru
 (`SimRpmb`) with switches for a part that drops the key, a replayed answer, a tampered MAC, a wrong response type, an
 expired counter and a bus failure. The frame layout and codes are checked against OP-TEE's implementation, not JESD84,
 which was not read. **Built (device seam).** `firmware/bootloader/include/np_rpmb_key.h` and the device build's
-`np_rpmb_key_saes.c` since {date}. Until the eMMC driver is linked it gives an error and wipes the
+`np_rpmb_key_saes.c` since {date}. Until the board says how the eMMC is connected (`OI-FWHUB-62`) it gives an error and wipes the
 buffer, so every image stays refused.
 
 **Built:** the RPMB MAC, HMAC-SHA256 in `no_std` [Rust](GLOSSARY.md#rust) from `common/npps-boot`, linked into the bootloader
@@ -763,7 +763,7 @@ the debug-port lock (`OI-SEC-02`).
 
 > **Rev {NP-REG-UPG-001 to} ({date}) — the bootloader links the STM32N657's key source and seals it at the hand-over** (`REQ-RPMBK-12`;
 > `REQ-RPMBK-09` (e); NP-SW-CI-001 §4.21). `np_rpmb_key_get()` is no longer a stub. It still gives no key, because the eMMC
-> driver it needs is not linked. The DCP code stays in the tree and in no image until it is removed (`OI-PRIV-117`).
+> driver refuses until the board says how the eMMC is connected (`OI-FWHUB-62`). The DCP code stays in the tree and in no image until it is removed (`OI-PRIV-117`).
 
 > **Rev 24 (2026-12-23) — the RPMB key source for the STM32N657 is written and host-tested** (`REQ-RPMBK-09` to
 > `-11`; the brief §11). It takes the place of the DCP path described above. The bootloader's port links it (`OI-FWHUB-55`); until then

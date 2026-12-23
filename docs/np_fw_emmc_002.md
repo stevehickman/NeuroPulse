@@ -598,6 +598,12 @@ R-12 Hub reboots — device presents as factory-new to the next owner
 > no lock, so it is safe only while the factory reset is its one caller in the application; and none of it has run
 > on silicon (`FAI-RESET-01`).
 
+> **Rev {NP-FW-EMMC-002 to} ({date}): the eMMC driver is written for the STM32N657 (`OI-FWHUB-55`, `REQ-SW02-29`).**
+> Both images now use `firmware/platform/src/np_emmc_sdmmc.c`. Where this section names `np_emmc.c`,
+> `np_usdhc_clock.h` or USDHC2, it describes the i.MX RT1062's driver, which is deleted. The command sequences and the
+> reset steps have not changed. `np_emmc_init()` fails, so every step that needs the card fails and the reset stays in
+> progress, until the board declares how the eMMC is connected (`OI-FWHUB-62`). Detail: `NP-SW-CI-001` §4.20.
+
 > **Rev 40 (2026-12-03): R-6 and R-7 on the target (`OI-RESET-02`, `OI-RESET-03`, `REQ-SW02-21`).**
 > The application zeroes SHDR and Config on the shared eMMC driver (`np_emmc_zero()`, in
 > `firmware/platform/src/np_platform_emmc.c`), by writing, as R-6 and R-7 say, not by erasing. Every sector is written
