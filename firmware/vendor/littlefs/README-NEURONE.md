@@ -44,7 +44,7 @@ in this directory: it is closed by `NP-SOUP-LFS-001` §11 and §12 and by
 `NP-SW-CI-001` §9: vendor SDKs in-tree in all cases, never fetch at build time.
 A build that reaches the network is not reproducible, and the exact bytes that
 go into a release have to be part of the design record. Same pattern as
-`firmware/vendor/freertos/`, `firmware/vendor/mcux_sdk/` and
+`firmware/vendor/freertos/`, `firmware/vendor/stm32n6/` and
 `firmware/crypto/vendor/monocypher/`.
 
 ## Layout

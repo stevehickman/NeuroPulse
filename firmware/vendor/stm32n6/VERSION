@@ -23,8 +23,7 @@ CMSIS release STM32CubeN6 v1.4.0 pairs with this component in its release notes:
 "CMSIS V6.2.0" beside "STM32N6xx CMSIS V1.4.0").  ST's README states the CMSIS
 Core and CMSIS Device versions must be a consistent set; that pairing is it.
 
-Class note — why there is no §7.1.2 anomaly evaluation here.  As for
-firmware/vendor/mcux_sdk/VERSION: NP-SW-CI-001 §9.3 obligation 5 attaches the
+Class note — why there is no §7.1.2 anomaly evaluation here.  NP-SW-CI-001 §9.3 obligation 5 attaches the
 recorded anomaly-list evaluation to Class C components only.  This component is
 reachable from SW-02 (Class B) alone: firmware/safety_mcu/ (SW-01, STM32G071) is a
 separate CMake project with a separate toolchain file whose include path never
@@ -117,8 +116,7 @@ as oversight:
                       into AXISRAM by the boot ROM); NeurOne's bootloader stages
                       its application from an eMMC bank, so the application's
                       script is NeurOne-authored and its agreement with the
-                      bootloader is a test, not a comment (the precedent is
-                      firmware/vendor/mcux_sdk/VERSION).
+                      bootloader is a test, not a comment.
   Source/Templates/arm/**, iar/**
                       other toolchains; NeurOne builds SW-02 with
                       arm-none-eabi-gcc only (firmware/cmake/arm-none-eabi.cmake).

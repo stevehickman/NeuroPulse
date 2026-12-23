@@ -72,9 +72,6 @@
 #   firmware/vendor/stm32n6/  — vendored ST STM32N657 device layer SOUP
 #                                 (NP-SW-001 §9.4): device header, SystemInit,
 #                                 GCC startup; vendor/cmsis6_core/ beside it.
-#   firmware/vendor/mcux_sdk/ — the i.MX RT1062's device layer.  In no image
-#                                 since 2026-12-22; removed when the bootloader
-#                                 port ends (OI-FWHUB-55).
 #   firmware/platform/        — the SW-02 platform layer.  A TRAP for every
 #                                 seam the device does not drive yet: it halts,
 #                                 which stops the SPI heartbeat, which makes

@@ -2104,7 +2104,7 @@ OI-SWCI-05 asked whether `firmware/hrv_biofeedback` warranted host tests. It did
 | | Now | Was |
 |---|---|---|
 | CPU flags | `-mcpu=cortex-m55 -mthumb -mfloat-abi=hard -mcmse`, written once, in `firmware/cmake/arm-none-eabi.cmake` | Cortex-M7 |
-| Device layer | `firmware/vendor/stm32n6/`, `firmware/vendor/cmsis6_core/` | `firmware/vendor/mcux_sdk/`, in no image now |
+| Device layer | `firmware/vendor/stm32n6/`, `firmware/vendor/cmsis6_core/` | `firmware/vendor/mcux_sdk/`, removed {date} |
 | FreeRTOS port | `ARM_CM55_NTZ`, Secure state only | `ARM_CM7` |
 | Image, constants and `.bss` | AXISRAM1, `0x34064000`, 624 KiB | OCRAM2, 440 KiB |
 | `.data`, FreeRTOS heap, MSP stack | DTCM, `0x30000000`, 128 KiB | DTCM, 512 KiB |
@@ -5301,7 +5301,7 @@ enforces this today:** no check reads the workflow for it (`OI-SWCI-57` part 2).
 | The two linker scripts agree about the staging reservation | §4.8.3 | `np_app_link_agreement_tests` — parses both scripts, re-derives the bootloader's size from its three declared terms, and asserts the region line is written in terms of the checked constants. Falsified by six mutations, including the one that makes the constants decoration. |
 | Every SW-02 platform seam is accounted for, and none is a driver | §4.8.4 | `firmware/cmake/np_platform_census.cmake` in the build (equality against `NP_SW02_PLATFORM_SYMBOL_COUNT`), re-run independently by `firmware-cross-build.yml`. Falsified in both directions: mutating the constant fails; deleting one trap fails twice, at the census and at the link. |
 | The L1 cache state the SW-02 image assumes is the state it runs under | §4.14, phase 11; OI-SWCI-45 | **VERIFIED — three checks, one per failure mode.** `np_app_cache_agreement_tests` holds `np_app_cache.h`, the vendored `SystemInit()` and `firmware/vendor/cmsis_core/VERSION` against each other and probes the boot path's *code*; `firmware-cross-build.yml` step `Assert the SW-02 L1 cache state` censuses the linked image for D-cache maintenance in `SCB+0x25C..0x274`, with two positive controls so a blinded census fails rather than reassures; and on the device `np_app_cache_assert_state()` reads `SCB->CCR` as the first statement of `main()` and halts into the safety-MCU cutoff on either mismatch. Falsified in five directions (§4.14.7), including the one only the image census catches |
-| Vendored MCUX SDK is byte-exact from its named upstream tag | §9.3 obligation 2 | `firmware/vendor/mcux_sdk/VERSION` — per-file SHA-256, two independent downloads compared with `diff -r`. The five CMSIS files vendored at phase 4 were re-fetched and re-compared at the same time: all still identical, so the tag has not moved under the record. |
+| Vendored MCUX SDK is byte-exact from its named upstream tag | §9.3 obligation 2 | **Retired {date}: the component is removed.** As it stood: `firmware/vendor/mcux_sdk/VERSION` — per-file SHA-256, two independent downloads compared with `diff -r`. The five CMSIS files vendored at phase 4 were re-fetched and re-compared at the same time: all still identical, so the tag has not moved under the record. |
 | Every SW-02 library is built for Cortex-M7, hard float | §4.8.1 | The link itself: `--whole-archive` puts every SW-02 translation unit in the image, and ld rejects a float-ABI mismatch. This is what caught `np_crypto` and `np_ota_state` compiling as ARMv4T soft-float; `readelf -A` is the direct check. |
 
 ## 9. Vendoring decision (closes OI-SWCI-01)
@@ -5320,7 +5320,7 @@ A build that reaches the network is not reproducible, and a medical-device build
 | Monocypher 4.0.2 | `firmware/crypto/vendor/monocypher/` | `VERSION` (IEC 62304 §8.1.2 header, per-file provenance) | Class B + Class C |
 | **ARM CMSIS-Core(M) 5.6.0** (CMSIS_5 `5.9.0`) | `firmware/vendor/cmsis_core/` | `VERSION` + `README-NEURONE.md`; NP-SW-001 §9.4; **anomaly review NP-SOUP-CMSIS-001 §3** | **SW-01 Class C** |
 | **ST CMSIS-Device STM32G0 `v1.4.5`** | `firmware/vendor/cmsis_device_g0/` | `VERSION` + `README-NEURONE.md`; NP-SW-001 §9.4; **anomaly review NP-SOUP-CMSIS-001 §4** | **SW-01 Class C** |
-| **[NXP](GLOSSARY.md#nxp) MCUX SDK 2.16.0** — MIMXRT1062 device layer | `firmware/vendor/mcux_sdk/` | `VERSION` + `README-NEURONE.md`; NP-SW-001 §9.4; **no anomaly review — Class B, see below** | SW-02 Class B |
+| **[NXP](GLOSSARY.md#nxp) MCUX SDK 2.16.0** — MIMXRT1062 device layer | **Removed {date}** (was `firmware/vendor/mcux_sdk/`) | NP-SW-001 §9.4, retired row | was SW-02 Class B |
 | **littlefs `v2.11.3`** | `firmware/vendor/littlefs/` | `VERSION` + `README-NEURONE.md`; NP-SW-001 §9.4; **hazard analysis NP-SOUP-LFS-001 Rev 3**; **§7.1.2 evaluation performed — NP-SOUP-LFS-001 §11**; power-loss verification §12 | SW-02 Class B — **conditionally**, see NP-SOUP-LFS-001 §6.2 |
 
 The littlefs row was added 2026-09-14 (closing `OI-LFS-01`) and is the first row here that does
@@ -5346,6 +5346,8 @@ next reader infers the wrong scope from the absence. The exclusion of upstream's
 paid off exactly as intended: the power-loss injector is `firmware/hub_control/tests/np_lfs_powerbd.c`,
 NeurOne's own, and `np_lfs_powerloss_tests` is a NeurOne target — nothing in this row cites work
 somebody else ran.
+
+*The next four paragraphs are history: the MCUX component was removed on {date} with the i.MX RT1062 (`OI-FWHUB-55`).*
 
 The MCUX row was added by phase 8 (2026-09-01, closing OI-SWCI-20) and is the first component
 vendored for SW-02 since FreeRTOS. Three things about it are worth reading off the table rather than
@@ -5385,7 +5387,7 @@ The FreeRTOS record is the stronger template because it does two things the new 
 Vendoring is not just copying files in. Each SDK brought in under this decision needs:
 
 1. **A `VERSION` SOUP record** in the vendored directory, following the Monocypher header format — component, version, upstream URL, exact tag, license, SW item, IEC 62304 class, vendoring date.
-2. **A byte-exact subset from a named upstream tag**, with the "intentionally NOT vendored" list spelled out, per the FreeRTOS pattern. Vendor only what the build actually needs — the full MCUX SDK for MIMXRT1062 is large, and pulling all of it in would bloat the repository and widen the SOUP surface for no benefit.
+2. **A byte-exact subset from a named upstream tag**, with the "intentionally NOT vendored" list spelled out, per the FreeRTOS pattern. Vendor only what the build actually needs — a full vendor SDK is large, and pulling all of it in would bloat the repository and widen the SOUP surface for no benefit.
 3. **A SOUP entry in NP-SW-001**, alongside the existing §9.4 FreeRTOS entry.
 4. **A document-register entry** in `docs/status/document-register.md`.
 5. **For Class C components only: a recorded IEC 62304 §7.1.2 anomaly evaluation** — added 2026-08-09 when phase 4 made this concrete. §9.4 below already flagged the obligation; what phase 4 establishes is the *form*. It is a separate, versioned, attributable document (NP-SOUP-CMSIS-001 is the first), not a line in the `VERSION` file, because it must state its method and its residual limitations to be worth anything, and because it is bound to the pinned version rather than to the component — moving a tag voids the evaluation and requires a new revision. A `VERSION` record without a resolvable pointer to a current evaluation is an incomplete Class C SOUP record.
