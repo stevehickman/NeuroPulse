@@ -148,6 +148,8 @@ static int       g_ota_pending;
 static int       g_rolled_back;
 
 np_bank_t np_boot_selector_get_bank(void) { return g_bank; }
+static int g_bank_unknown;   /* a tamper cleared the store (REQ-SW02-28 (c)) */
+bool      np_boot_selector_running_bank(np_bank_t *b) { if (g_bank_unknown) return false; *b = g_bank; return true; }
 np_bank_t np_boot_selector_other_bank(np_bank_t b) { return (b == NP_BANK_A) ? NP_BANK_B : NP_BANK_A; }
 uint8_t   np_boot_selector_get_attempts(void) { return g_attempts; }
 void      np_boot_selector_inc_attempts(void) { g_attempts++; }
@@ -326,6 +328,23 @@ static void test_app_check_uses_the_handed_over_floor(void)
     g_handoff.floor = 0U;   /* torn or tampered: the check word no longer holds */
     CHECK(np_ota_verify_scratch() == NP_ERR_ROLLBACK_STORE,
           "app verify: a hand-over block whose check word fails is no floor");
+}
+
+/* A tamper cleared the store while bank B was running. np_boot_selector_get_bank()
+ * then says A, and a confirmation of A would commit an image that is not the one
+ * found healthy. */
+/* @verifies REQ-SW02-28#c */
+static void test_nothing_is_confirmed_when_the_running_bank_is_not_known(void)
+{
+    reset_world(4U);
+    put_bank(NP_BANK_A, 5U);
+    put_bank(NP_BANK_B, 7U);
+    g_bank = NP_BANK_A;
+    g_bank_unknown = 1;
+    CHECK(np_ota_confirm_boot() != NP_OK, "confirming is refused");
+    CHECK(!np_ota_confirmation_pending(), "and no bank is recorded as confirmed");
+    g_bank_unknown = 0;
+    CHECK(np_ota_confirm_boot() == NP_OK && np_ota_confirmation_pending(), "with the bank known it is recorded");
 }
 
 /* @verifies REQ-SW02-15#c */
@@ -1362,6 +1381,7 @@ int main(void)
     setup_key();
     test_app_check_uses_the_handed_over_floor();
     test_confirmation_is_a_record_with_no_version();
+    test_nothing_is_confirmed_when_the_running_bank_is_not_known();
     test_staging_is_refused_while_a_confirmation_is_pending();
 #ifndef NP_OTA_APP_ONLY
     test_rule_boundaries();
