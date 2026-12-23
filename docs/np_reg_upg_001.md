@@ -4,7 +4,7 @@
 
 **Document:** NP-REG-UPG-001
 
-**Revision:** 26
+**Revision:** 27
 
 **Date:** 2026-12-23
 
@@ -880,3 +880,4 @@ the debug-port lock (`OI-SEC-02`).
 | 24 | 2026-12-23 | NeurOne Firmware Engineering | **§7.10: REQ-RPMBK-09 to -11 added (the key derived in the STM32N657's SAES under the DHUK at one HDPL and sealed before the application; refusal of an unusable hardware key, with no fallback key; the key is secret only on a part locked to CLOSED_LOCKED_PROVD, and whether it survives that lock blocks the station procedure until measured; a key that no longer matches is never reprogrammed). REQ-RPMBK-07 generalised to a hidden hardware key; REQ-RPMBK-08 marked superseded, to be retired with the bootloader's port. The factory step burns no fuse for the key. Host-tested, in no image.** |
 | 25 | 2026-12-23 | NeurOne Firmware Engineering | **§7.10: REQ-RPMBK-12 added, the register code under the STM32N657's key source (random numbers first, a self-test before each derivation, every hardware error refused). REQ-RPMBK-01, -09 and -10 are built into the bootloader's image, the seal at the hand-over included. REQ-RPMBK-07 (c): a CID that differs from blank only in its PRV or CRC byte is refused too; no derived key changes.** |
 | 26 | 2026-12-23 | NeurOne Firmware Engineering | **§7.10: REQ-RPMBK-08 retired in place with the i.MX RT1062's DCP driver. The text that described the key source as unbuilt, and the RT1062 checks it waited on, is replaced by the STM32N657's state (OI-PRIV-117).** |
+| 27 | 2026-12-23 | NeurOne Firmware Engineering | **§7.10: after the main processor is locked, the factory step removes all power and repeats the proof across a reset (ST ES0620 Rev 5 §2.2.17). The section names the STM32N657 as the part the RPMB key belongs to.** |

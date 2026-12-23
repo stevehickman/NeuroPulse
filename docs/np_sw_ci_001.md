@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 87
+**Revision:** 88
 
 **Date:** 2026-12-23
 
@@ -966,7 +966,7 @@ property. Folding it in would also have made a 59-line deletion into a new-heade
 across 17 drivers. Raised as **OI-SWCI-43**.
 ### 4.10 The FlexRAM partition — a memory map nothing established (2026-09-02, phase 9, closes OI-SWCI-39)
 
-> **Rev {NP-SW-CI-001 to} ({date}) — history.** This section describes the i.MX RT1062. Its code (`np_flexram.c`), its test and `bootloader_imxrt1062.ld` are
+> **Rev 88 (2026-12-23) — history.** This section describes the i.MX RT1062. Its code (`np_flexram.c`), its test and `bootloader_imxrt1062.ld` are
 > removed. The STM32N657's DTCM needs no register write (§4.16.1), and its memory map is §4.18's.
 
 §4.8.5 recorded that **nothing in this repository configures the i.MX RT1062 FlexRAM partition**,
@@ -5286,7 +5286,7 @@ enforces this today:** no check reads the workflow for it (`OI-SWCI-57` part 2).
 | Class C SOUP anomaly lists evaluated for hazard contribution | IEC 62304 §7.1.2; §9.4 | **NP-SOUP-CMSIS-001 Rev 1** — method, per-item assessment, and stated residuals; bound to the pinned tags and voided by moving either |
 | `GPIOA`/`GPIOB` resolve to the correct STM32G071 addresses | §4.1, phase 4 | `objdump` on `np_gpio_mgr.c.obj` — `0x50000000`/`0x50000400` (§6.5). A compile alone proves resolution, not correctness |
 | Bootloader fits its OCRAM allocation | `bootloader_imxrt1062.ld` ASSERT | `firmware-cross-build.yml` — bootloader leg, **gating since phase 3 (§6.4)**. The `ASSERT` fails the link, the link failure fails the job, and the job now fails the run |
-| The FlexRAM partition the memory map assumes is **established by code**, not by eFuses | §4.10, phase 9; OI-SWCI-39 | **Retired {date} with the i.MX RT1062's code** (§4.10); the STM32N657's map is checked by §4.18's CI step. As it stood: **VERIFIED — four independent checks.** `np_bootloader_flexram_tests` (GPR17/GPR14 encodings against hand-worked oracles) · `np_app_link_agreement_tests` (`np_config.h` against both linker scripts) · three link-time `ASSERT`s in `bootloader_imxrt1062.ld` · `firmware-cross-build.yml` steps `Assert the bootloader establishes the FlexRAM partition` (the call survived `--gc-sections`) and `Assert the SW-02 image matches the established DTCM partition` (`__StackTop` against the bank count in `np_config.h`) |
+| The FlexRAM partition the memory map assumes is **established by code**, not by eFuses | §4.10, phase 9; OI-SWCI-39 | **Retired 2026-12-23 with the i.MX RT1062's code** (§4.10); the STM32N657's map is checked by §4.18's CI step. As it stood: **VERIFIED — four independent checks.** `np_bootloader_flexram_tests` (GPR17/GPR14 encodings against hand-worked oracles) · `np_app_link_agreement_tests` (`np_config.h` against both linker scripts) · three link-time `ASSERT`s in `bootloader_imxrt1062.ld` · `firmware-cross-build.yml` steps `Assert the bootloader establishes the FlexRAM partition` (the call survived `--gc-sections`) and `Assert the SW-02 image matches the established DTCM partition` (`__StackTop` against the bank count in `np_config.h`) |
 | Host-native logic verified (Class B, 27 targets) | NP-SW-001 Rev 3 | `firmware-cross-build.yml` — `host-tests` job. 24th target `np_app_link_agreement_tests` added at phase 8 (§4.8.3); 25th `np_bootloader_flexram_tests` at phase 9 (§4.10.5); 26th `np_app_clock_agreement_tests` at §4.11; 27th `np_app_cache_agreement_tests` at §4.14. **This row and the one below read 25 and 32 until phase 11** — stale from §4.11 onward, which is the count-in-prose failure §4.10.5 and `firmware/CMakeLists.txt` both warn about, here in the traceability table itself. The authoritative figures are the `NP_*_TEST_COUNT` env vars, asserted against a live `ctest` enumeration |
 | Host-native logic verified (Class C, 7 targets) | NP-SW-001 Rev 3 | `safety-mcu-ci.yml` — `host-tests` job. Seventh target `np_hal_platform_tests` added at phase 7 (§4.4.2) |
 | Host-test partition remains complete (7 + 27 = 34) | OI-SWCI-09 | `build-all.yml` — `host-tests-all` partition guard, weekly, asserted against a live `ctest` enumeration rather than a comment. Moved 7 + 21 = 28 → 7 + 22 = 29 → 7 + 23 = 30 → 7 + 24 = 31 at phase 8 (`np_app_link_agreement_tests`, §4.8.3) → **7 + 25 = 32** at phase 9 (`np_bootloader_flexram_tests`, §4.10.5). **This row read `7 + 24 = 31` while `build-all.yml` itself said `30`** — the guard was asserting a number the document had already moved past, and had been failing every Monday since phase 8. Corrected at phase 9 (§4.10.7); raised against OI-SWCI-37 |
@@ -5296,7 +5296,7 @@ enforces this today:** no check reads the workflow for it (`OI-SWCI-57` part 2).
 | The relevance list that decides what to skip is itself checked | §6.7.2 | `changes` job — `ci-changed-scope.sh --self-test` (matcher semantics), `--check-tree` (every pattern resolves to something tracked), and per-workflow scope assertions. All three gate, because `Class B scope` and `Class C scope` are required contexts |
 | Bootloader supplies its own freestanding `memcpy`/`memset` | §4.2, phase 1 | `np_bootloader_mem_tests`; `objdump` body check in §4.2 |
 | Application staging area is sized by the linker, not by C | §4.3, phase 2 | `np_bootloader_app_image_tests` (parses the linker script); `nm`/`objdump` checks in §6.3 |
-| OCRAM is tiled exactly by bootloader + staging + stack | §4.3, phase 2 | **Retired {date} with that linker script;** §4.18 has the STM32N657's. As it stood: `bootloader_imxrt1062.ld` `ASSERT`s (`_app_staging_start`, `_app_staging_end`) — link-time |
+| OCRAM is tiled exactly by bootloader + staging + stack | §4.3, phase 2 | **Retired 2026-12-23 with that linker script;** §4.18 has the STM32N657's. As it stood: `bootloader_imxrt1062.ld` `ASSERT`s (`_app_staging_start`, `_app_staging_end`) — link-time |
 | The application image is linked for the address the bootloader stages it at | §4.8.3 | `app_imxrt1062.ld` `ASSERT(__isr_vector_start == NP_APP_IMAGE_ORIGIN)` at link time, plus `nm` on the artifact: `__isr_vector` = `0x20210000` = `ORIGIN(OCRAM) + _app_load_offset`. |
 | The two linker scripts agree about the staging reservation | §4.8.3 | `np_app_link_agreement_tests` — parses both scripts, re-derives the bootloader's size from its three declared terms, and asserts the region line is written in terms of the checked constants. Falsified by six mutations, including the one that makes the constants decoration. |
 | Every SW-02 platform seam is accounted for, and none is a driver | §4.8.4 | `firmware/cmake/np_platform_census.cmake` in the build (equality against `NP_SW02_PLATFORM_SYMBOL_COUNT`), re-run independently by `firmware-cross-build.yml`. Falsified in both directions: mutating the constant fails; deleting one trap fails twice, at the census and at the link. |
@@ -5466,3 +5466,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 85 | 2026-12-23 | NeurOne Firmware Engineering | **§4.18: the hand-over's fifth step names the RPMB key's seal, which is built (§4.21).** |
 | 86 | 2026-12-23 | NeurOne Firmware Engineering | **§4.22 added: ST ES0620 Rev 5 read against the port, the crystal's settling wait and how it was checked. §5.0.2: the declaration table gains `scripts/check-n657-errata.ts`, run by `tooling-ci.yml` `n657-errata`.** |
 | 87 | 2026-12-23 | NeurOne Firmware Engineering | **§4.20: the pins' supply is a condition the board declares, because the part cannot monitor it (ST ES0620 §2.2.29); ST's fixed output compensation is applied; the reason the clock source stays at its reset value; one bench check added. §4.22: the rows for §2.2.29, §2.2.20 and §2.2.19 say what the eMMC driver now does.** |
+| 88 | 2026-12-23 | NeurOne Firmware Engineering | **§4.10 is history: the i.MX RT1062's FlexRAM code, its test and the bootloader's linker script for that part are removed. The two rows that verified them are marked retired.** |

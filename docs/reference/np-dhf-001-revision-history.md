@@ -786,3 +786,4 @@ Moved verbatim from `docs/np_dhf_001.md` §9 at Rev 156 (`NP-QMS-DC-001` §8.2, 
 | 750 | 2026-12-23 | NeurOne Firmware Engineering | **313 → 314: REQ-SW02-28 (e): an OTA attempt counts only when the warm-reset store reads it back, and one it does not keep ends the trial; (d) covers R-3.** |
 | 751 | 2026-12-23 | NeurOne EMC / Hardware Engineering | **1 → 2: `OI-EMCSMPS-04` is narrowed to the boot ROM; a CI gate now keeps `VSWRST` out of the firmware.** |
 | 752 | 2026-12-23 | NeurOne Firmware Engineering | **86 → 87, 314 → 315: the STM32N657 eMMC driver no longer waits for a supply flag that ST's errata sheet says never sets; the board declares that the supply is up.** |
+| 753 | 2026-12-23 | NeurOne Firmware Engineering | **26 → 27, 315 → 316, 87 → 88: the factory order removes all power after the main processor is locked, as ST's errata sheet requires, and the i.MX RT1062's FlexRAM code is removed (OI-SEC-02, OI-FWHUB-55, OI-FWHUB-57).** |
