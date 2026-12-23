@@ -2214,7 +2214,7 @@ The hand-over (`np_main.c` `load_and_jump()`, `np_handover.c`) runs in this orde
 2. Check its first two vectors: a stack pointer in the application's DTCM, and an entry address inside the image. This refuses a signed image that was built for another part or address.
 3. Finish the rollback-floor work and wipe the RPMB key.
 4. Record the bank being booted, and read it back.
-5. Wipe the dead stack. The RPMB key's seal goes here when the key source is linked (`OI-PRIV-117`).
+5. Wipe the dead stack. Then seal the RPMB key (§4.21).
 6. Write all 128 KiB of DTCM in whole words.
 7. Check that the D-cache and the MPU are off. Turn the SAU off and check it. Turn off every interrupt and SysTick. Invalidate the I-cache.
 8. Clear the core and vector registers and the stack limit, then jump.
