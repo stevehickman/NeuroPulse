@@ -86,16 +86,15 @@ find_program(NP_ARM_NM arm-none-eabi-nm REQUIRED)
 
 # The seams with a definition above a driver (OI-RESET-01, OI-RESET-04).
 # np_platform_emmc.c and np_platform_trng.c call np_emmc.h and np_trng.h.  The
-# drivers behind those headers are the bootloader's, for the i.MX RT1062's
-# registers, so on the STM32N657 np_*_unbuilt.c stands in for each and fails every
-# call (NP-SW-CI-001 §4.16).  A driver session replaces the _unbuilt file and
-# nothing above it.  None is in the census: it counts np_platform_stub.c alone,
+# eMMC driver is np_emmc_sdmmc.c, one source for this image and the bootloader
+# (§4.20).  np_trng_unbuilt.c stands in for the random-number driver and fails every
+# call (NP-SW-CI-001 §4.16).  A driver session replaces it and nothing above it.  None is in the census: it counts np_platform_stub.c alone,
 # which holds only traps.
 add_library(np_platform STATIC
     src/np_platform_trap.c
     src/np_platform_clock.c                               # §4.17
     src/np_platform_emmc.c
-    src/np_emmc_unbuilt.c
+    src/np_emmc_sdmmc.c                                 # §4.20
     src/np_platform_trng.c                                # OI-RESET-04
     src/np_trng_unbuilt.c
     $<TARGET_OBJECTS:np_platform_stub_objs>

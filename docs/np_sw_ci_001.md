@@ -785,7 +785,7 @@ Both are now visible as traps, which is the purpose of the census. Neither is fi
 Until 2026-12-01 every seam this layer owed was a trap. The factory reset's two R-5 seams,
 `np_factory_reset_hal_erase_group_sectors()` and `np_factory_reset_hal_erase_range()`, and R-7a's
 `np_factory_reset_hal_purge_unmapped()` are now drivers, in `firmware/platform/src/np_platform_emmc.c`.
-They run on the bootloader's eMMC driver, `firmware/bootloader/src/np_emmc.c`, which `np_platform`
+They run on the bootloader's eMMC driver, `firmware/bootloader/src/np_emmc.c` (deleted in Rev {NP-SW-CI-001 to}, §4.20), which `np_platform`
 compiles from its one source with `NP_EMMC_WITHOUT_RPMB` (the [RPMB](GLOSSARY.md#rpmb) binding, and the key, [HMAC](GLOSSARY.md#hmac) and
 entropy seams behind it, are the bootloader's). The driver's sequences are host-tested in
 `np_emmc_proto.h`, `np_emmc_sanitize.h`, `np_emmc_erase_range.h` and `np_usdhc_clock.h`
@@ -2137,7 +2137,7 @@ After a cold boot the boot ROM hands over at 400 MHz, or at 64 MHz if a fuse tur
 
 | Function | On the STM32N657 now |
 |---|---|
-| eMMC (`np_emmc_unbuilt.c`) | Every call returns `NP_ERR_EMMC_INIT`, so a factory reset fails and reports no erase |
+| eMMC (`np_emmc_sdmmc.c`, §4.20) | Built. Every call returns `NP_ERR_EMMC_INIT` until the board declares how the card is connected (`OI-FWHUB-62`), so a factory reset fails and reports no erase |
 | Random numbers (`np_trng_unbuilt.c`) | Every call returns `NP_ERR_TRNG` and clears the buffer, so no key, salt or token is made |
 | The factory reset's in-progress flag (`np_fr_hal_warm_reset_flags()`) | Traps. It was written to `SNVS_LPGPR1` by address, and on this part that address belongs to something else |
 | The bootloader's hand-over block (`np_image_floor_handoff.c`) | Read again since §4.18, at its new address (`REQ-SW02-24` (g)) |
@@ -2231,7 +2231,7 @@ The hand-over (`np_main.c` `load_and_jump()`, `np_handover.c`) runs in this orde
 |---|---|
 | The board's core supply (`OI-FWHUB-58`) | Halts first, and writes no supply setting (`np_boot_supply.c`) |
 | A store that survives a warm reset, for the OTA trial, the boot bank and the factory-reset flag | Halts before it reads a bank (`np_boot_selector_unbuilt.c`). Without it the application would confirm, or overwrite, the wrong bank |
-| eMMC (`np_emmc_unbuilt.c`, shared with the application) | Every call fails, so no bank is readable |
+| The eMMC's controller and pins (`OI-FWHUB-62`) | The driver is built (§4.20) and every call fails, so no bank is readable |
 | Random numbers (`np_trng_unbuilt.c`, shared) | Every call fails and clears the buffer |
 | RPMB key (`np_rpmb_key_unbuilt.c`) | Fails, so the rollback floor is unreadable and every OTA and DFU image is refused |
 | USB DFU (`np_dfu_unbuilt.c`, `OI-FWHUB-59`) | Refused, then halts. A helmet with two bad banks has no recovery path |
@@ -2257,6 +2257,44 @@ The i.MX RT1062 sources these replace are in no image. They stay in the tree wit
 - The stack's high-water mark (UC-433).
 
 **Not verified here:** nothing has run on an STM32N657. The UM3234 and RM0486 figures were read by the session that holds those documents, not by the one that wrote this.
+
+### 4.20 The eMMC driver for the STM32N657 (2026-12-23)
+
+> **Rev {NP-SW-CI-001 to} ({date}) — `np_emmc_sdmmc.c` replaces the stand-in, in both images.** It refuses to start until the board says how the eMMC is connected (`OI-FWHUB-62`), so neither image reads the card yet.
+
+The driver is `firmware/platform/src/np_emmc_sdmmc.c`, behind the unchanged `np_emmc.h` and `np_emmc_rpmb.h` (`REQ-SW02-29`). The bootloader and the application compile the same file. The i.MX RT1062's driver, its clock header and that header's test are deleted. The card's own command sequences were kept as they were (`np_emmc_proto.h`, `np_emmc_sanitize.h`, `np_emmc_erase_range.h`).
+
+#### 4.20.1 Choices
+
+- **The CPU moves the data; the controller's [DMA](GLOSSARY.md#dma) is off.** The DMA is Non-secure after reset, and all the memory here is Secure (ST RM0486 Rev 5, pp. 252-256). It could not be assumed to reach a buffer in DTCM. It would also go wrong the day the D-cache is turned on (§4.14). The driver reads back that the DMA is off, and fails if it is not. The cost is CPU time during a transfer.
+- **Hardware flow control is on.** The controller stops the card's clock when its FIFO cannot keep up, so a task switch in the middle of a block loses nothing.
+- **The clock source is the AHB clock.** It runs whenever the CPU does, and no other code has to set it up. The divider is worked out from the registers each time, because the bootloader runs on the boot ROM's clocks and the application on its own (`REQ-SW02-19`).
+- **At most 52 MHz, single data rate.** In the application that is 50 MHz.
+- **More than one block goes in one command** (CMD23 with CMD18 or CMD25). The old driver sent one command per block.
+
+#### 4.20.2 What happens when something fails
+
+After a failed transfer the card may still be sending, or waiting for data. The driver resets the controller, starts the card again from CMD0, selects the same partition and returns the error. A read that failed clears its whole buffer. After a failed partition switch the user area is selected. If the restart fails too, every call fails until `np_emmc_init()` succeeds. So one bad block in one firmware bank does not stop the bootloader from trying the other.
+
+#### 4.20.3 Defects found in the old driver
+
+- **A partition switch would have left the helmet unable to start.** It wrote the whole of `PARTITION_CONFIG` and cleared the field that names the boot partition. The STM32N657's boot ROM reads the bootloader from that partition (ST UM3234 Rev 6, p. 16), and the card keeps the field without power. The new driver changes only the access bits.
+- **A data CRC error was ignored.** The list of errors the old driver looked for left that flag out, so a block damaged on the bus was taken as good.
+- **A plain write did not ask the card whether it had worked.** Only the zeroing step did (`REQ-SW02-21`). Now every write does.
+
+#### 4.20.4 How it was checked
+
+`np_emmc_sdmmc_tests` runs the device's own file on a model of the clock controller, the pins, the controller and the card. The model reports anything the part or the card forbids, such as a clock over the card's limit or a command to a busy card. Twelve kinds of fault are injected at every command of eight operations in turn, and at every command of the rollback-floor read. Twenty-nine deliberate breaks of the code were each caught. The device build compares every register address and bit with ST's header.
+
+#### 4.20.5 What only a bench can show
+
+- That it works at all: it has never run on the part, and the model was written from the same pages as the driver.
+- The pins, their electrical settings and their supply (`OI-FWHUB-62`), and the signal quality at 50 MHz.
+- That the controller is reachable at its Secure address with the access settings the boot ROM leaves.
+- That a restart from CMD0 recovers a real card in the middle of a transfer.
+- That the card answers CMD8 while the RPMB is selected. If it does not, the rollback floor is unreadable and every update is refused.
+- How long the card takes to read, program and SANITIZE, against the bounds in UC-440, UC-252 and UC-202.
+- Whether the selected card needs a power class set for 8 lines at 52 MHz. The driver does not set one.
 
 ## 5. Specified workflows
 

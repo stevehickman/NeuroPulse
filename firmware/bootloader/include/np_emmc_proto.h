@@ -4,11 +4,11 @@
  *
  * ── Why this is a header of pure functions ──────────────────────────────────
  *
- * The USDHC2 register code (np_emmc.c) cannot run on a host.  The decisions a
- * silent error hides in are the command sequences, and they are pure: which
- * command is legal in which card state, what each response must show, and how
- * long to wait for a busy card.  They live here, driven through
- * np_emmc_bus_ops_t; np_emmc.c binds the ops to the controller and the host
+ * The decisions a silent error hides in are the command sequences, and they are
+ * pure: which command is legal in which card state, what each response must
+ * show, and how long to wait for a busy card.  They live here, driven through
+ * np_emmc_bus_ops_t, whatever the processor.  The controller's driver
+ * (firmware/platform/src/np_emmc_sdmmc.c) binds the ops to it, and the host
  * tests bind them to a model of the card's state machine.  This is the pattern
  * of np_emmc_sanitize.h.
  *
@@ -68,6 +68,21 @@
 
 #define NP_EMMC_EXTCSD_GENERIC_CMD6_TIME   248U  /* 10 ms units; 0 = not defined */
 #define NP_EMMC_EXTCSD_ERASE_TIMEOUT_MULT  223U  /* 300 ms units per group       */
+
+/* ── Card clock ceilings (Tables 208 and 209; REQ-SW02-19) ───────────────── */
+#define NP_EMMC_FOD_MAX_HZ          400000UL        /* identification         */
+#define NP_EMMC_FPP_BC_MAX_HZ       26000000UL      /* backward-compatible    */
+#define NP_EMMC_FPP_HS_MAX_HZ       52000000UL      /* high speed, only after
+                                                     * HS_TIMING (§6.6.2.1)   */
+#define NP_EMMC_EXTCSD_DEVICE_TYPE  196U
+#define NP_EMMC_DEVICE_TYPE_HS52    0x02U           /* §7.4.59, Table 137     */
+
+/* The ceiling once HS_TIMING is set: 52 MHz only on a device that declares it. */
+static inline uint32_t np_emmc_fpp_max_hz(const uint8_t *ext_csd)
+{
+    return ((ext_csd[NP_EMMC_EXTCSD_DEVICE_TYPE] & NP_EMMC_DEVICE_TYPE_HS52) != 0U)
+               ? NP_EMMC_FPP_HS_MAX_HZ : NP_EMMC_FPP_BC_MAX_HZ;
+}
 
 /* ── Waits, derived from the standard's own bounds ───────────────────────── */
 /* The poll interval sets only how many status reads fit in a bound; the bound

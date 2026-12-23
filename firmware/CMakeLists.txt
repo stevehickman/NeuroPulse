@@ -735,11 +735,10 @@ if(NP_BUILD_TESTS)
         COMMAND np_bootloader_emmc_proto_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
-    # OI-RESET-01, REQ-SW02-19.  The USDHC2 clock root from the clock controller's
-    # registers and the SD clock divider (np_usdhc_clock.h).  Moves the Class B count
-    # 79 -> 80 and the repo total 90 -> 91.
-    add_test(NAME np_bootloader_usdhc_clock_tests
-        COMMAND np_bootloader_usdhc_clock_tests
+    # OI-FWHUB-55, REQ-SW02-29, -19.  The STM32N657 eMMC driver on a model of its
+    # registers and card.  Replaces np_bootloader_usdhc_clock_tests: counts unchanged.
+    add_test(NAME np_emmc_sdmmc_tests
+        COMMAND np_emmc_sdmmc_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-08.  The DCP block and key mux (np_dcp.h).

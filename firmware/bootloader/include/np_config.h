@@ -232,7 +232,6 @@ extern volatile uint32_t np_host_snvs_lpgpr0;
 /* Key/signature/digest sizes: NP_ED25519_PUBKEY_SIZE, NP_ED25519_SIG_SIZE,    */
 /* NP_SHA256_SIZE, NP_SHA512_SIZE in np_shared_constants.h.                   */
 /* ── eMMC ───────────────────────────────────────────────────────────────── */
-#define NP_USDHC2_BASE          0x402C4000UL    /* i.MX RT1062, in no image    */
 #define NP_EMMC_SECTOR_SIZE     512U
 #define NP_EMMC_BOOT_PART_1     1U              /* EXTCSD[179] value for BP1  */
 #define NP_EMMC_BOOT_PART_2     2U              /* EXTCSD[179] value for BP2  */

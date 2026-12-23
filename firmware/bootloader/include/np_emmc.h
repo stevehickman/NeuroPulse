@@ -1,5 +1,5 @@
 /*
- * NeurOne Bootloader — eMMC Interface (USDHC2)
+ * NeurOne Bootloader — eMMC Interface
  * Document: NP-FW-EMMC-001 Rev 1 §3, §8
  */
 
@@ -10,7 +10,8 @@
 
 /* ── Public API ───────────────────────────────────────────────────────────── */
 
-/* Initialize USDHC2 peripheral and enumerate the eMMC device.                */
+/* Start the controller and identify the eMMC.  Fails until the board declares */
+/* its connection (np_board_emmc.h).  A second call does nothing.             */
 /* Must be called once at boot before any read/write operations.              */
 np_status_t np_emmc_init(void);
 
@@ -18,7 +19,8 @@ np_status_t np_emmc_init(void);
 /*   part = NP_EMMC_BOOT_PART_1 | NP_EMMC_BOOT_PART_2 | NP_EMMC_USER_AREA   */
 np_status_t np_emmc_switch_partition(uint8_t part);
 
-/* Read `count` 512-byte sectors from `lba` into `buf`.                       */
+/* Read `count` 512-byte sectors from `lba` into `buf`.  On any error the      */
+/* whole buffer is cleared.                                                   */
 np_status_t np_emmc_read(uint32_t lba, void *buf, uint32_t count);
 
 /* Write `count` 512-byte sectors from `buf` to `lba`.                       */
