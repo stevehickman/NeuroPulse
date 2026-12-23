@@ -243,6 +243,13 @@ jobs:
       NP_SCOPE_PYTHON: |
         editscripts/**
         generate_privacy_report.py
+        # The ADS1299 bench reader and its tests (NP-EMC-SMPS-001 §4.2).
+        hardware/bench/ads1299/analyse.py
+        hardware/bench/ads1299/frames.py
+        hardware/bench/ads1299/main.py
+        hardware/bench/ads1299/reader.py
+        hardware/bench/ads1299/record.py
+        hardware/bench/ads1299/test_reader.py
         # scripts/ carries create_np_db_005.py and create_tool_shell_001.py.
         # The matcher supports `prefix/**` and exact paths only — no `*.py`
         # glob — so the directory is listed and the job compiles what it finds.
@@ -687,6 +694,8 @@ jobs:
           assert scope.simulator.paths false vitest.config.mts
           assert scope.python.paths    true  editscripts/fix_risk_table.py
           assert scope.python.paths    true  generate_privacy_report.py
+          assert scope.python.paths    true  hardware/bench/ads1299/reader.py
+          assert scope.python.paths    false hardware/bench/ads1299/README.md
           assert scope.python.paths    false vitest.config.mts
           assert scope.consent.paths   true  common/core/src/commonMain/kotlin/life/neurone/core/consent/ConsentStore.kt
           assert scope.consent.paths   true  app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/ConsentDashboardScreen.kt
@@ -1437,7 +1446,13 @@ jobs:
           python -m compileall -q \
             editscripts \
             scripts \
+            hardware/bench/ads1299 \
             generate_privacy_report.py
+
+      # Standard library only, against a simulated chip. The board itself runs MicroPython, which is not
+      # installed here; README.md in that folder says how to run the board's half under it.
+      - name: ADS1299 bench reader tests
+        run: python hardware/bench/ads1299/test_reader.py
 
   consent-reachability:
     name: consent methods are reachable (CLAUDE.md Rev 37)
