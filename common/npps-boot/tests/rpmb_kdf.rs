@@ -1,6 +1,6 @@
 //! The RPMB key derivation's software construction (`REQ-RPMBK-07`, `OI-PRIV-32` (NP-PRIV-ANALYSIS-004)).
 //!
-//! A software AES-128 (the RustCrypto `aes` crate) stands in for the DCP's hidden-key block operation. Vectors:
+//! A software AES-128 (the RustCrypto `aes` crate) stands in for SAES's hidden-key block operation. Vectors:
 //! - CMAC: RFC 4493 §4, the four AES-CMAC examples (the same as NIST SP 800-38B's), read from rfc-editor.org 2026-12-20;
 //! - the counter-mode KDF: all 40 of NIST CAVP's KBKDF vectors for CMAC-AES-128, counter before the fixed input, r = 32
 //!   (`tests/data/kbkdf_ctr_cmac_aes128_r32.rsp`, with its provenance);
@@ -23,7 +23,7 @@ fn hex(s: &str) -> Vec<u8> {
     (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap()).collect()
 }
 
-/// A software AES-128 under a key the test holds, standing in for the DCP; it can be told to fail on its `fail_at`-th
+/// A software AES-128 under a key the test holds, standing in for SAES; it can be told to fail on its `fail_at`-th
 /// call (counting from 1).
 struct SoftAes {
     aes: Aes128,
@@ -168,7 +168,7 @@ fn a_failing_block_operation_gives_no_key() {
     }
 }
 
-// The C entry: the callback is the C side's DCP call.
+// The C entry: the callback is the C side's SAES call.
 unsafe extern "C" fn soft_aes_cb(ctx: *mut c_void, input: *const u8, output: *mut u8) -> i32 {
     let aes = unsafe { &*(ctx as *const SoftAes) };
     let mut b = [0u8; BLOCK_LEN];

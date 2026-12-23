@@ -61,6 +61,7 @@ np_bootloader_boot_selector_tests 182  # raised from 59 (OI-FWHUB-55, REQ-SW02-2
 np_bootloader_bank_commit_cut_tests 1886
 np_bootloader_rpmb_tests 498
 np_bootloader_rpmb_kdf_tests 120  # measured 125 with the local gcc 13 on 2026-12-20; 5 below until the CI runner measures it
+np_bootloader_rpmb_key_tests 226  # measured 231 with the local gcc 13 on 2026-12-22; 5 below until the CI runner measures it
 np_cfg_store_tests 2816
 np_chan_decl_tests 209
 np_consumables_tests 346

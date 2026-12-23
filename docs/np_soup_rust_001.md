@@ -4,7 +4,7 @@
 
 **Document:** NP-SOUP-RUST-001
 
-**Revision:** 32
+**Revision:** 33
 
 **Date:** 2026-12-23
 
@@ -102,11 +102,11 @@ source; not tested by forcing a panic on the device.
 **The RPMB key derivation (`REQ-RPMBK-07`, `OI-PRIV-32` (NP-PRIV-ANALYSIS-004)).** The crate also holds the software
 construction of the RPMB key the principal chose on 2026-12-20 (key-source brief §8, Q1 A and Q3): [NIST](GLOSSARY.md#nist) [SP 800-108r1](GLOSSARY.md#nist-sp-800-108) §4.1
 counter mode with [CMAC](GLOSSARY.md#cmac) over AES-128 as the PRF (`src/kdf.rs`), the [AES](GLOSSARY.md#aes) block supplied by the caller (on the device, the
-DCP under the fused key, in C). It adds **two crates**, both MIT OR Apache-2.0 and with default features off:
+[STM32N657](GLOSSARY.md#stm32n657)'s SAES under its derived hardware unique key, in C). It adds **two crates**, both MIT OR Apache-2.0 and with default features off:
 **`cmac` 0.7.2** (CMAC, [NIST SP 800-38B](GLOSSARY.md#nist-sp-800-38b); 0.7 is the line on the `cipher` 0.4 and `digest` 0.10 this lock already holds) and
 **`dbl` 0.3.2** (the doubling in GF(2^128) that CMAC's subkeys use). It also names `cipher` 0.4.4 (the block-cipher traits
 its adapter implements over the caller's block operation) and `zeroize` 1.9.1 (wipes the derived key on every error), both
-already in §5. **Test only:** `aes` 0.8.4 (already in §5), the software AES that stands in for the DCP. **Checked:** CMAC
+already in §5. **Test only:** `aes` 0.8.4 (already in §5), the software AES that stands in for the hardware engine. **Checked:** CMAC
 over the caller's block operation against [RFC 4493](GLOSSARY.md#rfc-4493)'s four examples; the counter-mode [KDF](GLOSSARY.md#kdf) against all 40 of NIST CAVP's KBKDF
 vectors for CMAC-AES-128 with a 32-bit counter before the fixed input (`tests/data/kbkdf_ctr_cmac_aes128_r32.rsp`); the whole
 derivation against one vector computed independently with pyca/cryptography 50.0.1 (`tests/rpmb_kdf.rs`). **Not checked
@@ -354,3 +354,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 30 | 2026-12-21 | NeurOne Software Engineering | **§2b: the RPMB key derivation (REQ-RPMBK-07) joins neurone-npps-boot and adds cmac 0.7.2 and dbl 0.3.2 (MIT OR Apache-2.0, default features off); the vectors it is checked against and the size it adds; the RustSec/OSV scan of the two is left to the dependency-scan workflow. §5: the two crates join the inventory.** |
 | 31 | 2026-12-22 | NeurOne Software Engineering | **§2, §7: `x25519-dalek` 2.0.1, already in the tree through `hpke`, is named directly by the core for the hub pairing's X25519 keys (no new crate, no version change); `spake2`, `hkdf`, `hmac`, `sha2`, `aes-gcm`, `zeroize` and `rand_core` gain a use in the hub pairing (`hub_pairing.rs`, `OI-SIMFW-71`); the hub pairing is marked prototype grade (the principal, 2026-11-13, design question 4), and `spake2`'s key schedule (draft-10, not RFC 9382) and its unwiped password are recorded.** |
 | 32 | 2026-12-23 | NeurOne Software Engineering | **§2b: the bootloader builds `common/npps-boot` for `thumbv8m.main-none-eabihf` (the STM32N657), from the same lock file. No crate or version changed.** |
+| 33 | 2026-12-23 | NeurOne Software Engineering | **§2b: the RPMB key derivation's block operation is the STM32N657's SAES under its DHUK, in place of the RT1062's DCP. No crate changed (OI-PRIV-32 (NP-PRIV-ANALYSIS-004)).** |

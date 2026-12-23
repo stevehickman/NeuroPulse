@@ -100,6 +100,7 @@ static struct {
     int      has_resp;
     int      writes;                /* committed authenticated writes */
     int      bus_accesses_outside_rpmb;
+    int      other_requests;        /* anything but a read, a write or a result read: key programming included */
 } g_dev;
 
 /* Misbehaviour knobs. */
@@ -171,6 +172,7 @@ static np_status_t dev_write_frame(void *ctx, const uint8_t f[NP_RPMB_FRAME_SIZE
         dev_respond(f, NP_RPMB_RESP_DATA_WRITE, g_dev.write_result, g_dev.write_addr, 0);
         break;
     default:
+        g_dev.other_requests++;
         g_dev.has_resp = 0;
         return NP_ERR_EMMC_WRITE;
     }
@@ -337,6 +339,22 @@ static void test_wrong_key_refuses_every_image(void)
     CHECK(refuses_every_image(), "a frame altered in transit fails its MAC and refuses every image");
 }
 
+/* The derived key changed under the unit (a tamper cleared the root key, or an
+ * Epoch fuse was bumped): the eMMC still holds the old one. */
+/* @verifies REQ-RPMBK-11 */
+static void test_key_that_no_longer_matches_is_refused_and_never_reprogrammed(void)
+{
+    reset_world(5U);
+    uint8_t programmed[32];
+    g_dev.key[0] ^= 0x01U;
+    memcpy(programmed, g_dev.key, sizeof programmed);
+    CHECK(refuses_every_image(), "a key that no longer matches the eMMC's: every image is refused");
+    (void)np_rollback_commit(9U);
+    CHECK(g_dev.other_requests == 0, "and no key-programming request is sent");
+    CHECK(memcmp(programmed, g_dev.key, sizeof programmed) == 0 && g_dev.writes == 0 && dev_floor() == 5U,
+          "the eMMC keeps its key and its floor");
+}
+
 /* @verifies REQ-SW02-16#a */
 static void test_replayed_read_response_is_refused(void)
 {
@@ -485,6 +503,7 @@ int main(void)
     test_floor_never_goes_lower();
     test_blank_rpmb_refuses_every_image();
     test_wrong_key_refuses_every_image();
+    test_key_that_no_longer_matches_is_refused_and_never_reprogrammed();
     test_replayed_read_response_is_refused();
     test_wrong_type_or_address_is_refused();
     test_stale_write_counter_is_not_a_raise();
