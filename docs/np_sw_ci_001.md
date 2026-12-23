@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 85
+**Revision:** 86
 
 **Date:** 2026-12-23
 
@@ -2375,7 +2375,7 @@ So a board that was reopened or started in development boot halts here. It could
 
 ### 4.22 ST's errata sheet, read against the port (2026-12-23)
 
-> **Rev {NP-SW-CI-001 to} ({date}) — ST's list of the STM32N657's known faults is read against the firmware.** The clock setup now lets the crystal settle, and a CI gate keeps three groups of clock fields at the values ST says are safe.
+> **Rev 86 (2026-12-23) — ST's list of the STM32N657's known faults is read against the firmware.** The clock setup now lets the crystal settle, and a CI gate keeps three groups of clock fields at the values ST says are safe.
 
 Source: ST ES0620 Rev 5 (August 2026), all of §2.1, §2.2 and §2.5, and the serial, timer, USB and power-delivery sections. Sections for parts of the chip NeurOne does not use were not read closely. `OI-FWHUB-72` tracks what is open.
 
@@ -5456,3 +5456,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 83 | 2026-12-23 | NeurOne Software Engineering | **§5.0.2: the `check-id-collisions.ts` row reads "a requirement, risk, FAI item or HFE-R ID across documents". NP-HFE-002 §8 defines `HFE-R-01` to `HFE-R-17`, and other documents cite them bare (NP-HFE-001 names "HFE-R-01..15", NP-HW-EEGNET-001 `HFE-R-05`), so an `HFE-R` number is one ID wherever it is written. The gate compared it within its document only: `HFE-R-18` added to NP-HFE-001 by one pull request and to NP-HFE-002 by another passed. It now keys it by the ID, as it does a requirement, risk or FAI item.** |
 | 84 | 2026-12-23 | NeurOne Firmware Engineering | **§4.21 added: the bootloader's locked-part check, the RPMB key's register code and self-test, the seal at the hand-over, the changed checks and the bench checks. §4.18.4: the RPMB key is built.** |
 | 85 | 2026-12-23 | NeurOne Firmware Engineering | **§4.18: the hand-over's fifth step names the RPMB key's seal, which is built (§4.21).** |
+| 86 | 2026-12-23 | NeurOne Firmware Engineering | **§4.22 added: ST ES0620 Rev 5 read against the port, the crystal's settling wait and how it was checked. §5.0.2: the declaration table gains `scripts/check-n657-errata.ts`, run by `tooling-ci.yml` `n657-errata`.** |

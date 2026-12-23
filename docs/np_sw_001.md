@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 311
+**Revision:** 312
 
 **Date:** 2026-12-23
 
@@ -1097,3 +1097,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 309 | 2026-12-23 | NeurOne Firmware Engineering | **§5.2.2: `REQ-SW02-20` re-based on the STM32N657. Its hardware runs the SP 800-90B tests, because software cannot read the raw noise. Software refuses a zero word, a repeated block, any error bit, a register that does not read back and a wait past its bound, and refuses everything after one failure.** |
 | 310 | 2026-12-23 | NeurOne Firmware Engineering | **§5.2.2: REQ-SW02-29 added, the eMMC driver reports only what happened and starts only on a declared board. REQ-SW02-19 (a) and (b) restated for the STM32N657's clock and divider; the limits in (c) are unchanged.** |
 | 311 | 2026-12-23 | NeurOne Firmware Engineering | **§5.2.2: REQ-SW02-31 added. On a locked main processor the bootloader goes on only if the boot ROM authenticated it, and any doubt about the lock counts as locked.** |
+| 312 | 2026-12-23 | NeurOne Firmware Engineering | **§5.2.2: REQ-SW02-26 (f) added, nothing uses the crystal until it has had its settling time after the ready flag.** |
