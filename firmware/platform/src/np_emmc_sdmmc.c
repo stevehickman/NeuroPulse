@@ -215,8 +215,8 @@ static void modify(uint32_t addr, uint32_t clear, uint32_t set)
     wr(addr, (rd(addr) & ~clear) | set);
 }
 
-/* The supply of the pins: declare it valid, which connects them, and set its output
- * compensation.  NOTHING HERE CAN TELL WHETHER THE SUPPLY IS UP: the part's monitor for
+/* The supply of the pins: declare it valid, which connects them (RM0486 p. 367), and set
+ * its output compensation.  NOTHING HERE CAN TELL WHETHER THE SUPPLY IS UP: the part's monitor for
  * these supplies does not work (ES0620 Rev 5, §2.2.29), so the board declares that it is
  * (np_board_emmc.h).  Refused in the 1.8 V range, which this driver does not support. */
 static np_status_t io_supply_start(void)

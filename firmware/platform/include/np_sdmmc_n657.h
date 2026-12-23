@@ -32,8 +32,8 @@
 #define NP_RCC_SDMMC1SEL     (3UL << 0) /* 0: the AHB clock, RM0486 p. 540 */
 #define NP_RCC_SDMMC2SEL     (3UL << 4)
 
-/* PWR: "software declares this I/O supply valid" (SV), RM0486 pp. 395-399.  The monitor
- * and ready bits beside them are not used: on this part they do not work (ST ES0620
+/* PWR: "software declares this I/O supply valid" (SV), RM0486 pp. 367-368 and
+ * 395-399.  The monitor and ready bits beside them are not used: on this part they do not work (ST ES0620
  * Rev 5, §2.2.29, p. 14). */
 #define NP_RCC_PWR_BIT       (1UL << 18)    /* AHB4ENR */
 #define NP_PWR_SVMCR1        0x0034U
