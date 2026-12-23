@@ -39,7 +39,7 @@ and are **not** repeated here. Where a row says "gated", the owner doc names the
 | **MT-16** | Hub enclosure first article (`FAI-HUB-01`–`26`) | Physical hub parts, gauges, force gauge, [IEC 60601-1](../GLOSSARY.md#iec-60601-1) test finger | `NP-FAI-HUB-001` | Several rows gated (`OI-HTOOL-02`, `-03`, `-08`; `OI-NASAL-09`); `HUB-23` and `HUB-24` BLOCKING |
 | **MT-17** | PDMS–PI bond line visual and peel (`FAI-M01`–`M03`) | 10× magnifier, peel tester | `NP-FAI-001` §4 | `FAI-M02` and `M03` are per production batch (witness coupon). `FAI-M03` alone does not evidence long-term reliability: `FAI-TC02` must be on file |
 | **MT-18** | Impedance front-end calibration: do the ohms `np_hal_impedance_read_ohm()` returns match a known load? (`OI-SWCI-34`) | Safety-MCU board with the real [analog front end](../GLOSSARY.md#afe), reference resistors | `NP-SW-CI-001` `OI-SWCI-34`; `np_safety_config.h` (`NP_IMP_SENSE_R_OHM`) | Front end undesigned; values are an uncalibrated placeholder. The fail-safe direction holds regardless |
-| **MT-19** | [FlexRAM](../GLOSSARY.md#flexram) partition took effect on silicon (`OI-SWCI-39`, gating `OI-SWCI-42`'s `.bss` move and `§4.13.3`'s weight-matrix placement) | [i.MX RT1062](../GLOSSARY.md#imx-rt1062) board running the bootloader | `NP-SW-CI-001` §4.10, §4.10.6, §4.12.3, §4.13.3 | Three register writes never run on silicon. `ucHeap` does not depend on them |
+| **MT-19** | **Retired 2026-12-23, do not run: the i.MX RT1062's code is removed, and the STM32N657's DTCM needs no register write (`NP-SW-CI-001` §4.10).** [FlexRAM](../GLOSSARY.md#flexram) partition took effect on silicon (`OI-SWCI-39`, gating `OI-SWCI-42`'s `.bss` move and `§4.13.3`'s weight-matrix placement) | [i.MX RT1062](../GLOSSARY.md#imx-rt1062) board running the bootloader | `NP-SW-CI-001` §4.10, §4.10.6, §4.12.3, §4.13.3 | Three register writes never run on silicon. `ucHeap` does not depend on them |
 | **MT-20** | 3.3 V logic budget per populated tile in each state (`HT-DRC-12`, `REQ-FWTILE-08`) | Populated hextile module, 25–62 °C chamber, current measurement | `NP-HW-HEXTILE-001` (`HT-DRC-12`); `NP-FW-HEXTILE-001` §10 | Open; depends on standby firmware (`OI-HEXTILE-07`) |
 | **MT-21** | U3 holds `I_cap` and U4 trips while U1 commands 100 % duty and full `CUR` (`OI-HEXTILE-24(g)`) | Hextile with U3/U4 fitted, the selected emitter | `NP-HW-HEXTILE-001` `OI-HEXTILE-24` | Gated: no emitter selected (`OI-HEXTILE-02`), U3/U4 not chosen. Until it closes, the thermal cut is the only non-firmware bound |
 | **MT-22** | Shell (`NP-DRV-SHELL-002` §11) bench design-review items: `SH2-DRC-08`, `10`, `10a`, `10b`, `12`, `14`, `16`, `17`, `24`, `26`, `27`, `28` | Per row: socket force rig, current probes, oscilloscope, magnetometer, PD readback | `NP-DRV-SHELL-002` §11; the record is `NP-REV-SHELL-001` | None signed. `SH2-DRC-17` is BLOCKED on `OI-SHELL2-07` (budget unset) |
@@ -169,7 +169,7 @@ how you run them:
 - **MT-18:** do not calibrate against a headset on a person. Use a known resistive load and record the
   front-end design revision. Whatever it shows, the refuse-the-enable direction on every error path is
   the safety property and stays as built.
-- **MT-19:** run it before any change that moves `.bss` into [DTCM](../GLOSSARY.md#tcm), not after. If the partition did not
+- **MT-19 (retired):** it was to run before any change that moves `.bss` into [DTCM](../GLOSSARY.md#tcm), not after. If the partition did not
   take effect, the failure looks like arbitrary corruption, not an immediate fault (`§4.10.6`).
 - **MT-20 / MT-21:** the 80-tile ~1 W figure holds only if standby is the default. `HT-DRC-12` closes on
   a bench measurement, not on the owner doc's table. MT-21 cannot be started until `OI-HEXTILE-02` and
@@ -221,7 +221,7 @@ how you run them:
   `NP-FAI-SM-001`, `NP-FAI-HD-001`, `NP-FAI-CV-001` and `NP-FAI-ANON-001` are retired; their items live in the
   firmware specifications that MT-05, MT-07 to MT-11 point at. Nothing to run until a checklist is written.
 - **Added at MT-18 to MT-22 (and MT-23, MT-24):** `OI-SWCI-34`, `OI-SWCI-39` (with `-42`), `HT-DRC-12`, `OI-HEXTILE-24(g)` and
-  the shell bench items. `OI-SWCI-42` is closed, but its `.bss` move still waits on MT-19. I read the
+  the shell bench items. `OI-SWCI-42` is closed, but its `.bss` move waited on MT-19, now retired. I read the
   `NP-SW-CI-001` §4.10 and OI rows, the `HT-DRC-12` rows in both hextile docs, the `OI-HEXTILE-24` row and the
   `NP-DRV-SHELL-002` §11 table. I did not read `NP-REV-SHELL-001` past its status rows.
 - **`OI-FMEA` triage (every row in `NP-FMEA-001`'s open-item table; `07` and `09` have no row there):** only `01` and `02` are bench tests (MT-06, MT-05),

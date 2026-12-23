@@ -678,8 +678,8 @@ corrected, and no sampling plan is stated.
 **Why it is here.** §7.9 is this programme's home for a production step until a manufacturing procedure exists, and the
 first brief suggested provisioning the [RPMB](GLOSSARY.md#rpmb) key *"in the same factory step that writes the tier identity record"*. The
 two share a station and a pass, and nothing else: the tier record is in the **safety MCU's** OTP (STM32G071, §7.7), and
-the RPMB key belongs to the **main processor** ([i.MX RT1062](GLOSSARY.md#imx-rt1062)) and its [eMMC](GLOSSARY.md#emmc). So this is a second procedure run in the same
-pass, after §7.9 step 6 and before §7.9 step 7, so that every lock, the safety MCU's and the RT1062's (`OI-SEC-02`), is
+the RPMB key belongs to the **main processor** ([STM32N657](GLOSSARY.md#stm32n657)) and its [eMMC](GLOSSARY.md#emmc). So this is a second procedure run in the same
+pass, after §7.9 step 6 and before §7.9 step 7, so that every lock, the safety MCU's and the main processor's (`OI-SEC-02`), is
 applied last.
 
 **Inputs.** The unit, with its hub board, eMMC and bootloader fitted; the version of the firmware image installed at the
@@ -711,6 +711,13 @@ so the station supplies no key and holds none.
    derivation is stable across a reset) and reads the floor. Accept only if it reads the value written in step 6.
 8. **Record.** The unit's production record keeps the unit ID, a hash of the eMMC CID, the floor written, the step's
    outcome, the operator and the time. **It never holds the key**, under any option.
+
+**After the main processor is locked** (`OI-SEC-02`; the lock comes after this step). Remove all power from the unit, the backup
+supply included if the board has one, and power it up again. Only then read the life cycle and repeat step 7. Two of the chip's
+security registers keep what they were given until the next cold power-on, and ST requires a power cycle after provisioning (ST
+ES0620 Rev 5 §2.2.17, p. 10, every silicon revision). An `NRST` or software reset is not enough. A cold reset needs the `VDD` and
+`VDDA18AON` supplies removed (ST RM0486 Rev 5 §13.5.1, p. 363; p. 419); ST does not mention the backup supply, so removing it is
+caution. The repeated step 7 also catches a unit whose hardware key changed with the lock, before it ships.
 
 **When a unit is refused.** A part holding another key cannot be re-keyed (one programming per part), so the eMMC is
 replaced and the step re-run on the new part; the old part is scrap. A refused programming or a failed proof is treated
