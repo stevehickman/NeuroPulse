@@ -370,6 +370,8 @@ agrees to its use (§5), and then an external linear regulator.
 
 ## 5. Questions for ST
 
+Sent to ST's community forum on 2026-12-23. No answer had been read when this was written.
+
 1. The minimum and maximum switching frequency over temperature and supply, and the clock it comes from.
 2. Whether the converter skips pulses in Run mode at light load, and below what current.
 3. Whether `SDFPWMEN` (`PWR_CRCFG1`, RM0486 p. 408), which is described as a debug register, may be set in a product.
@@ -377,7 +379,8 @@ agrees to its use (§5), and then an external linear regulator.
    it, and it resets to 0. As printed, the current limit is off after reset.
 5. The rise and fall time of `VLXSMPS`.
 6. The smallest inductance and capacitance, after all tolerances, at which the converter is stable, and which coil value is
-   right, 0.9 or 1 µH.
+   right, 0.9 or 1 µH. Also what the values of `SEL_LC[1:0]` mean (`PWR_CRCFG1`, RM0486 p. 407, "External inductor/capacitor
+   selection for SD converter"; resets to 0), and whether it must match the fitted parts.
 7. Why the core current maxima of Tables 34 and 35 differ.
 
 ---
@@ -386,7 +389,7 @@ agrees to its use (§5), and then an external linear regulator.
 
 | ID | What is open | Owner |
 |---|---|---|
-| **`OI-EMCSMPS-01`** | **Select the coil and capacitors** against §2.4 from their makers' datasheets, and design the 1.8 V supply that feeds the converter. Send ST the questions of §5 | Electrical |
+| **`OI-EMCSMPS-01`** | **Select the coil and capacitors** against §2.4 from their makers' datasheets, and design the 1.8 V supply that feeds the converter. The questions of §5 were sent to ST on 2026-12-23; the answers bear on the coil, the capacitors and `SEL_LC` | Electrical |
 | **`OI-EMCSMPS-02`** | **Set the converter's share of the 5 µVpp EEG artifact budget.** `SH2-DRC-16` limits the total, and `NP-EMC-CAV-001` §5.1 allocates 1.0 µVpp of it to radio-frequency pickup. Nothing allocates a share to the core converter, the 1.8 V supply or the 24 V boost. Without one, row 6 of §4.6 has no pass figure | EMC, with Electrical |
 | **`OI-EMCSMPS-03`** | **Design the ADS1299's input and analog-supply filters for multiples of 1.024 MHz** (§3.2), and choose its clock source. The clock choice alone cannot avoid the alias while the converter's frequency tolerance is unknown | Electrical |
 | **`OI-EMCSMPS-04`** | **Find out whether ST's boot ROM ever sets `VSWRST`** (§2.6), which would drop the core voltage while the converter feeds the core. *The other half, keeping it out of our firmware, is done (2026-12-23): `scripts/check-n657-errata.ts` fails any source line that names it.* | Firmware |
