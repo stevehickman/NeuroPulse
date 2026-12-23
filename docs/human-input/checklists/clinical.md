@@ -23,7 +23,7 @@ from each request's status line and the rulings recorded in it. Not a
 - [ ] **`OI-CVNS-16`**, which side of the neck a cervical VNS block stimulates: [oi-cvns-16-cervical-side.md](../oi-cvns-16-cervical-side.md). *DRAFT, not sent; recommends Q2 A and Q3 A on the engineering side.* Added 2026-12-10, after the snapshot.
   - **Asked of you (lead):** Q1, which sides may run, and may the right side alone run at all (A to E): (a) a clinical reason to prefer or forbid a side for transcutaneous cervical stimulation at ≤ 2 mA; (b) whether the auricular sources' cardiac remarks bear on the neck; (c) whether the usual account of why implanted [VNS](../../GLOSSARY.md#vns) is left-sided holds, and whether it reaches transcutaneous stimulation. Q3 with Regulatory: does the right side alone stay as the interim?
   - **With:** Regulatory and Firmware.
-- [ ] **`OI-FWHUB-28`**, the app's stop latency: [oi-fwhub-28-app-stop-latency.md](../oi-fwhub-28-app-stop-latency.md). *DRAFT, not sent.* **Clinical/HFE.**
+- [ ] **`OI-FWHUB-28`**, the app's stop latency: [oi-fwhub-28-app-stop-latency.md](../oi-fwhub-28-app-stop-latency.md). *SENT 2026-12-22 to Risk, with Clinical/HFE (GitHub #848); not named yet.* **Clinical/HFE.**
   - **Asked of you:** does the app's Stop or Pause need a latency bound, and from which hazard: no bound (A), a bound from a named hazard (B), or an out-of-cycle heartbeat (C)?
   - **With:** Risk (lead) and the [safety MCU](../../GLOSSARY.md#safety-mcu) owner.
 - [ ] **`OI-HLIM-17`**, whether Antal 2017's 60 minutes a day is a limit: [oi-hlim-17-antal-per-day-scope.md](../oi-hlim-17-antal-per-day-scope.md). *DRAFT, not sent; recommends no reading.* Added 2026-12-10, after the snapshot.
