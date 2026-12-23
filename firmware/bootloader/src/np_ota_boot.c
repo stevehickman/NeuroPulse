@@ -59,7 +59,7 @@
  *
  * np_ota_boot_select_bank() picks the bank for a boot with no trial pending
  * from the commit markers in the banks (np_bank_commit.h, two copies each),
- * not from SNVS_LPGPR0, which a power removal resets to bank A. A confirmation
+ * not from the warm-reset store, which a power removal clears. A confirmation
  * commits its bank only once that bank's signed image is the recorded one and
  * at or above the floor, at selection (before anything is chosen) and at the
  * hand-over. The order is the marker, then the raise, then the record's
@@ -542,7 +542,7 @@ np_status_t np_ota_bl_verify_scratch(void)
  * no way back). REQ-SW02-24 (c). */
 /* The trial of `target_bank` is over and failed. In this order (REQ-SW02-24
  * (c), (h); the principal, 2026-12-21):
- *   T-1  SNVS: back to the stable bank for this power-up (warm-reset state);
+ *   T-1  the store: back to the stable bank for this power-up (warm-reset state);
  *   T-2  the trial-failed record for the candidate's image, both copies, if
  *        the candidate has an image header to bind it to;
  *   T-3  the stable bank's marker, if it is signed at or above the floor;

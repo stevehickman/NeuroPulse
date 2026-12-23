@@ -52,6 +52,8 @@ set(BOOTLOADER_SOURCES
     src/np_boot_startup.c  # vector table and entry (NP-SW-CI-001 §4.18)
     src/np_main.c
     src/np_boot_supply.c   # the core supply, before any clock change (OI-FWHUB-58)
+    src/np_boot_selector.c # the OTA trial and the running bank (NP-SW-CI-001 §4.19)
+    src/np_warm_store.c    # the words that survive a warm reset (NP-SW-CI-001 §4.19)
     src/np_handover.c      # the jump to the application (NP-SW-CI-001 §4.18)
     src/np_signature.c
     src/np_ota.c        # OTA, application side: never reads or raises the floor (REQ-SW02-15 (d))
@@ -66,10 +68,9 @@ set(BOOTLOADER_SOURCES
     src/np_entropy_trng.c         # the RPMB nonce from it (OI-SW02-03)
     # Stand-ins that refuse, one for each driver not written for this part
     # (NP-SW-CI-001 §4.18.4).  The i.MX RT1062 sources they replace (np_emmc.c,
-    # np_boot_selector.c, np_dfu.c, with np_flexram.c and np_dcp.c) are
+    # np_dfu.c, with np_flexram.c and np_dcp.c) are
     # in no image, and are kept for their host tests until the port removes them.
     ../platform/src/np_emmc_unbuilt.c
-    src/np_boot_selector_unbuilt.c
     src/np_dfu_unbuilt.c
     src/np_rpmb_key_unbuilt.c     # RPMB key source: decided (option A), not built (REQ-RPMBK-01, docs/human-input/oi-priv-32-rpmb-key-source.md)
     # The RPMB MAC (np_rpmb_hmac_sha256) is not a C source: it is no_std Rust
@@ -364,8 +365,8 @@ if(NP_BUILD_TESTS)
     # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-SW02-15: anti-rollback.  The REAL
     # np_ota.c (application side) and np_ota_boot.c (bootloader side: the boot
     # trial, USB DFU's floor check, the raise from a confirmation, the
-    # hand-over) and np_signature.c, against a sparse fake eMMC, a fake SNVS
-    # selector, a fake hand-over block and a fake floor store that counts its
+    # hand-over) and np_signature.c, against a sparse fake eMMC, a fake warm-reset
+    # store, a fake hand-over block and a fake floor store that counts its
     # calls, defined in the test.  The test key is force-included as for
     # np_bootloader_app_image_tests.  The device build's RPMB key source
     # (np_rpmb_key_unbuilt.c, REQ-RPMBK-01) is linked as is: it must fail, and
@@ -387,21 +388,22 @@ if(NP_BUILD_TESTS)
     target_compile_options(np_bootloader_rollback_tests PRIVATE
         -std=c11 -Wall -Wextra -O0 -g)
 
-    # OI-NVRAM-32, REQ-SW02-24 (d): the REAL np_boot_selector.c, with
-    # SNVS_LPGPR0 a RAM word the test defines (NP_BOOT_SELECTOR_HOST_TEST,
-    # np_config.h): set_bank() changes the bank and nothing else.
+    # OI-NVRAM-32, REQ-SW02-24 (d): the REAL np_boot_selector.c, and
+    # REQ-SW02-28: the REAL np_warm_store.c under it, on a model of the
+    # registers the test defines (NP_WARM_STORE_HOST_TEST).
     add_executable(np_bootloader_boot_selector_tests
         tests/np_bootloader_boot_selector_tests.c
         src/np_boot_selector.c
+        src/np_warm_store.c
     )
     target_include_directories(np_bootloader_boot_selector_tests PRIVATE include)
     target_compile_options(np_bootloader_boot_selector_tests PRIVATE -std=c11 -Wall -Wextra -Werror -O0 -g)
-    target_compile_definitions(np_bootloader_boot_selector_tests PRIVATE NP_BOOT_SELECTOR_HOST_TEST)
+    target_compile_definitions(np_bootloader_boot_selector_tests PRIVATE NP_WARM_STORE_HOST_TEST)
 
     # OI-NVRAM-32, REQ-SW02-24 (review branch for #1500): a power cut at every
     # step of the bank commit, the confirmation and a bank rewrite.  The REAL
     # np_ota_boot.c, np_ota.c, np_rollback.c and np_signature.c against a fake
-    # eMMC that tears or drops the k-th write, a fake SNVS that a power removal
+    # eMMC that tears or drops the k-th write, a fake store that a power removal
     # resets, and a fake floor store, defined in the test.
     add_executable(np_bootloader_bank_commit_cut_tests
         tests/np_bootloader_bank_commit_cut_tests.c

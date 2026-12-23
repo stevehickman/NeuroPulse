@@ -94,6 +94,8 @@ find_program(NP_ARM_NM arm-none-eabi-nm REQUIRED)
 add_library(np_platform STATIC
     src/np_platform_trap.c
     src/np_platform_clock.c                               # §4.17
+    src/np_platform_warm.c                                # §4.19
+    ../bootloader/src/np_warm_store.c
     src/np_platform_emmc.c
     src/np_emmc_unbuilt.c
     src/np_platform_trng.c                                # OI-RESET-04

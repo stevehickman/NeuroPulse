@@ -576,7 +576,7 @@ np_status_t np_ota_write_bank(np_bank_t target)
     return NP_OK;
 }
 
-/* Step 5+6: Arm swap flag in SNVS and persist OTA state record.              */
+/* Step 5+6: Arm the swap flag and persist the OTA state record.              */
 np_status_t np_ota_stage_swap(np_bank_t target)
 {
     /* A confirmation the bootloader has not yet acted on must be acted on  */
@@ -603,7 +603,7 @@ np_status_t np_ota_stage_swap(np_bank_t target)
     ret = np_ota_write_state(&state);
     if (ret != NP_OK) return ret;
 
-    /* Arm SNVS swap flag — must be the last step before reset */
+    /* Arm the swap flag — must be the last step before reset */
     np_boot_selector_stage_ota(target);
 
     return NP_OK;
@@ -627,7 +627,12 @@ np_status_t np_ota_stage_swap(np_bank_t target)
 /* it was (never lowered). Calling it again is harmless.                      */
 np_status_t np_ota_confirm_boot(void)
 {
-    np_bank_t running = np_boot_selector_get_bank();
+    /* Not known after a tamper cleared the store. Then nothing is recorded,  */
+    /* because the record could name the bank that is not running, and the    */
+    /* image stays unconfirmed, as after a power removal (REQ-SW02-28 (c)).   */
+    np_bank_t running;
+    if (!np_boot_selector_running_bank(&running)) return NP_ERR_GENERIC;
+
     np_image_header_t hdr;
     np_ota_state_t record;
 

@@ -35,8 +35,9 @@
  *
  * A fault inside the generator also raises internal tamper 9 (pp. 196, 3064),
  * shared with SAES, AES and PKA.  It counts only if ITAMP9E is set, and our
- * firmware sets no tamper enable.  Flagged or not, the generator stops and no
- * word becomes ready.
+ * firmware sets no tamper enable.  Were it set, the bootloader would halt at the
+ * next reset while the flag stands: np_warm_store_open() refuses any tamper flag.
+ * Flagged or not, the generator stops and no word becomes ready.
  *
  * ── Configuration C ─────────────────────────────────────────────────────────
  *

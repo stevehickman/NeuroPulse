@@ -203,8 +203,11 @@ extern "C" {
  *
  * 122 → 121 on 2026-12-22 (NP-SW-CI-001 §4.17, REQ-SW02-26):
  * np_platform_clock_init() is driven (np_platform_clock.c).
+ *
+ * 121 → 120 on 2026-12-22 (NP-SW-CI-001 §4.19, REQ-SW02-28):
+ * np_fr_hal_warm_reset_flags() is driven (np_platform_warm.c).
  */
-#define NP_SW02_PLATFORM_SYMBOL_COUNT   121
+#define NP_SW02_PLATFORM_SYMBOL_COUNT   120
 
 /* ── Core clock (OI-SWCI-41) ──────────────────────────────────────────────────
  *
