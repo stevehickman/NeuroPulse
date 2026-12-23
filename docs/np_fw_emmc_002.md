@@ -53,7 +53,7 @@ typedef struct {
 
 ### A.3 Token generation
 
-Generated at first device activation (first successful [USB-C](GLOSSARY.md#usb-c) pairing with the [NeurOne](GLOSSARY.md#neurone) app). Generated using the [i.MX RT1062](GLOSSARY.md#imx-rt1062) TRNG peripheral with health tests per [NIST SP 800-90B](GLOSSARY.md#nist-sp-800-90b). Stored in the Config partition under the AES-256-XTS SHDR key (same key used for SHDR partition). Not stored in UHDR. Not derived from any user-identifying input.
+Generated at first device activation (first successful [USB-C](GLOSSARY.md#usb-c) pairing with the [NeurOne](GLOSSARY.md#neurone) app). Generated using the [main processor](GLOSSARY.md#main-processor)'s TRNG peripheral with health tests per [NIST SP 800-90B](GLOSSARY.md#nist-sp-800-90b). Stored in the Config partition under the AES-256-XTS SHDR key (same key used for SHDR partition). Not stored in UHDR. Not derived from any user-identifying input.
 
 > **Implementation (2026-09-25, GitHub #381, `OI-WA-03`).** `firmware/hub_control/src/np_warranty_token.c`, not the `firmware/warranty/` path §A.2 names, because the record is an `np_cfg_store` file and that module lives in the hub. "First activation" is implemented as the first time the app READs the `warrantyToken` characteristic. The record is the §A.2 struct serialised little-endian (64 bytes) and is kept REPLICATED (`wtoken.rec`, two copies in two metadata pairs). **A token is generated only when neither copy exists**; a copy that cannot be read, or is refused, is reported and never overwritten, because a new token would orphan the device's registration and split its SHDR history. The TRNG seam, `np_warranty_hal_trng_generate()`, is a platform trap until the RNGB driver exists.
 
@@ -68,6 +68,23 @@ Generated at first device activation (first successful [USB-C](GLOSSARY.md#usb-c
 > (`UC-250`). **Still open (`OI-RESET-06`):** no SP 800-90B entropy assessment of this source exists, which is what
 > the standard sets H from, and the driver has not run on silicon. The token is used as drawn, with no conditioning
 > function, and whether that holds once H is known is part of the same item.
+
+> **Rev {NP-FW-EMMC-002 to} ({date}) — the TRNG is the [STM32N657](GLOSSARY.md#stm32n657)'s, and its hardware tests the noise (`REQ-SW02-20`; `OI-FWHUB-55`).**
+> This replaces the Rev 39 note above, which describes the retired i.MX RT1062. The driver is
+> `firmware/platform/src/np_trng_n657.c`, shared by the bootloader and the application.
+>
+> **What is lost.** The RT1062 let software read the raw noise, so our own code ran the two SP 800-90B tests on every
+> bit, with cutoffs we could compute and check. The STM32N657 gives only conditioned output (ST RM0486 Rev 5,
+> p. 2291). Those tests mean nothing on conditioned output, so they are gone, and with them the assumed min-entropy
+> their cutoffs came from (`UC-250`).
+>
+> **What replaces it.** The peripheral runs the same two tests on its noise, at start-up and continuously, plus a
+> self-test of its conditioning and a check of its clock. ST chose the thresholds, and the manual does not state them
+> consistently (`OI-RESET-06`). Software adds two checks on the path the hardware does not test: a word that reads 0,
+> and a 128-bit block that repeats, are refused. Any failure gives no output until reset.
+>
+> **Still open (`OI-RESET-06`):** no measured entropy figure for this source, and nothing has run on the part. The
+> token is used as drawn, which assumes full entropy (`UC-446`).
 
 > **Rev 48 (2026-12-10) — the one exception to "never replaced", specified and built (`OI-PRIV-108`;
 > `NP-FW-HUB-001` §4.8; `REQ-FWHUB-110`, `REQ-FWHUB-111`).** §A.4a (3)'s new-token command is a signed blob on the protocol
@@ -1464,7 +1481,7 @@ user, 2026-12-11), so nothing on the hub uses the Scratch partition for research
 |---|---|---|---|
 | §15 `EMMC-RES-01` to `EMMC-RES-03` | The research anonymisation workflow uses the Scratch partition as a temporary workspace: the firmware copies the consented UHDR elements to Scratch, transforms them there, sends the extract from it and erases it | Retired: *"Research anonymisation runs in the person's app, in memory, with the person present (`NP-FW-ANON-001` §2). The hub runs none and stages no research data in Scratch. What these clauses required of a run (only the anonymised extract leaves; withdrawing consent blocks every future extract) binds the engine (`NP-FW-ANON-001` §2, §8.2; `CLAUDE.md` §5.3)."* | `OI-ANON-07` |
 | §10 `EMMC-SCR-01`, its list of uses | *"On-device research anonymization workspace (§15): Argon2id output and anonymized extract assembly happen in Scratch; cleared immediately after transmission."* | The bullet is deleted. [OTA](GLOSSARY.md#ota) staging stays a use, and zero-on-boot is unchanged | `OI-ANON-07` |
-| §16, processor ownership | *Research anonymization engine · i.MX RT1062 [main processor](GLOSSARY.md#main-processor) · Class B* | *Research anonymisation engine · the app (`common/npps-core`, `NP-SW-001` `SW03-M03`), not the main processor · SW-03 Class B* | `OI-ANON-07` |
+| §16, processor ownership | *Research anonymization engine · [i.MX RT1062](GLOSSARY.md#imx-rt1062) [main processor](GLOSSARY.md#main-processor) · Class B* | *Research anonymisation engine · the app (`common/npps-core`, `NP-SW-001` `SW03-M03`), not the main processor · SW-03 Class B* | `OI-ANON-07` |
 
 §10's other uses (UHDR key rotation staging, [EDF+](GLOSSARY.md#edf) export staging) are not this ECR's.
 
