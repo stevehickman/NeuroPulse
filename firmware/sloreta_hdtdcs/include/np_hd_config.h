@@ -1,7 +1,7 @@
 /*
  * NeurOne sLORETA-guided HD-tDCS — Configuration Constants
  * Document: NP-FW-HD-001 Rev 1 §3
- * Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz)
+ * Target: ST STM32N657 (Cortex-M55, 600 MHz)
  *
  * Safety limits per CLAUDE.md §3 T2 additions and Bikson lab (2016) safety
  * analysis for Ag/AgCl sintered 3.5 mm electrodes.
@@ -28,10 +28,10 @@
 #define NP_HD_SLORETA_N_CH          NP_HD_EEG_CHANNELS
 /* Weight matrix footprint: 2447 x 21 x float32 = 205,548 B, ON-CHIP.           */
 /* This said "in LPSDR4" until NP-SW-CI-001 §4.13 (closes OI-SWCI-46).  There   */
-/* is no external SDRAM on this device — nothing configures the SEMC, no part   */
+/* is no external SDRAM on this device — nothing configures the FMC, no part    */
 /* is selected — and this matrix plus np_hd_session.c's 9,788 B source-power    */
-/* array is the whole demand that named it: 215,336 B against 312,716 B of      */
-/* measured free staging region and ~439 KB of unallocated established DTCM.    */
+/* array is the whole demand that named it: 215,336 B against about 316,000 B   */
+/* free in the STM32N657 image region (2026-12-22, NP-SW-CI-001 §4.16.1).       */
 /* Nothing allocates the matrix yet (§8 loads it from the Config partition at   */
 /* session start); when something does, it is an ordinary static in .bss unless */
 /* a bench measurement earns it DTCM, per §4.12.3.                              */

@@ -1,7 +1,7 @@
 /*
  * np_lfs_instance.c — EMMC-FS-01 Config-partition littlefs instance
  * Document: NP-SOUP-LFS-001 Rev 2 §7.3, NP-FW-EMMC-001 EMMC-FS-01
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * See np_lfs_instance.h for why this file exists: littlefs checks that a
  * configuration is self-consistent, and nothing checked that it was NeurOne's.

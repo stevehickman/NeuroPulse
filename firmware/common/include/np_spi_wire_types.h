@@ -3,7 +3,7 @@
  * Document: NP-FW-HUB-001 Rev 1 §7, NP-SW-001 Rev 1
  *
  * Single source of truth for SPI frame types shared between the STM32G071
- * safety MCU (SW-01, Class C) and the i.MX RT1062 hub control program
+ * safety MCU (SW-01, Class C) and the STM32N657 hub control program
  * (SW-02, Class B).
  *
  * Three SPI frame types, distinguished by NSS-delineated transfer length:

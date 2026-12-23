@@ -1,7 +1,7 @@
 /*
  * np_pairing_table_tests.c — the OI-SIMFW-71 pairing table (REQ-FWHUB-94, -95, -96)
  * Document: NP-FW-HUB-001 §2.6, §4.7.3
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * The Config store is replaced by one in-memory replicated record that can be made absent,
  * unreadable, refused or refusing to be written, so the load and commit rules are tested

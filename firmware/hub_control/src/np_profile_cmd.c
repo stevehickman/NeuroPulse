@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — the profile-unlock command (REQ-FWHUB-139; OI-PRIV-34 of NP-PRIV-ANALYSIS-004)
  * Document: NP-FW-HUB-001 §4.9; NP-FW-EMMC-002 §C.8.2, §C.8.6
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * See np_profile_cmd.h.  The serial rule is np_protocol_check_serial (REQ-FWHUB-90); the challenge is
  * np_upload_challenge_matches (REQ-FWHUB-97); the profile's lookup, hub stage, fused-key bind and attempt limit are

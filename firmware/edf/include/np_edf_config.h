@@ -2,7 +2,7 @@
 /*
  * NeurOne EDF+ Privacy Header — Layout Constants
  * Document: NP-FW-EMMC-002 Rev 1 §E (EDF+ patient header policy)
- * Target: NXP i.MX RT1062 (Cortex-M7) — also host-compilable for tests.
+ * Target: ST STM32N657 (Cortex-M55) — also host-compilable for tests.
  *
  * EDF+ header layout per the EDF+ specification §2.1.3.  The 256-byte fixed
  * header precedes the per-signal header section.  This module owns only the

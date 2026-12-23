@@ -1,6 +1,6 @@
 /*
  * NeurOne Two-Layer UHDR Key Scheme — Configuration Constants
- * Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz)
+ * Target: ST STM32N657 (Cortex-M55, 600 MHz)
  * Document: NP-FW-EMMC-002 Rev 1 §C
  *
  * Two-layer architecture (§C.2), hardened per the 2026-07-08 privacy review:

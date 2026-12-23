@@ -1,6 +1,6 @@
 /*
  * np_shdr_record_tests — the SHDR fleet record (REQ-FWHUB-125 to REQ-FWHUB-127; NP-FW-HUB-001 §6.12; OI-FLEET-02)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * Linked for real: np_shdr_record.c.  Doubles: np_log_session_count() (the count in force, REQ-FWHUB-123) and
  * np_cons_read(), so each test sets what they answer (np_session_log's and np_consumables' own tests test them).

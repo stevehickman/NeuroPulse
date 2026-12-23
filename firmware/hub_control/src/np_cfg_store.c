@@ -1,7 +1,7 @@
 /*
  * np_cfg_store.c — the Config-partition file store over littlefs
  * Document: NP-SOUP-LFS-001 Rev 4 §13 (OI-LFS-06, OI-LFS-08, OI-LFS-09)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * See np_cfg_store.h for the rules this module is, and why each one exists.
  * The short form: littlefs v2.11.3's three applicable anomalies are stopped by

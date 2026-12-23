@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — the new-token command (REQ-FWHUB-110, REQ-FWHUB-111; OI-PRIV-108)
  * Document: NP-FW-HUB-001 §4.8; NP-FW-EMMC-002 §A.3, §A.4a (3)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * See np_token_cmd.h.  The Ed25519 check is np_proto_verify_signature (the descriptor's, REQ-FWHUB-76); the serial rule is
  * np_protocol_check_serial (REQ-FWHUB-90); the owner's key is np_pairing_is_admin_signing_key (REQ-FWHUB-96); the token's

@@ -2,7 +2,7 @@
  * np_hexmap_nvram.c — the module-map blob on the Config partition (OI-HEXMAP-01)
  * Document: NP-FW-NVRAM-001 Rev 11 §4.2, D-1, D-2; NP-SOUP-LFS-001 §5.3,
  *           §13.18.2 (REQ-LFS-02); NP-HEX-ZM-001 §4
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * The two functions np_module_map_persist() and np_module_map_restore() have
  * called since NP-HEX-ZM-001 §7, bound to npmp.bin through np_cfg_store.  The

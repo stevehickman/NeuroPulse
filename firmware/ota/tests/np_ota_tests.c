@@ -5,8 +5,8 @@
  * Tests the host-compilable np_ota_state logic: CRC32 computation, magic
  * validation, boot-attempt counter, and rollback threshold detection.
  *
- * NOT hardware verification — real eMMC read/write, SNVS flag, and bank-swap
- * paths require bench testing on the i.MX RT1062 target.
+ * NOT hardware verification — real eMMC read/write, the boot flag, and bank-swap
+ * paths require bench testing on the STM32N657 target.
  */
 
 #include "np_ota_state.h"
