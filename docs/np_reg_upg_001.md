@@ -4,7 +4,7 @@
 
 **Document:** NP-REG-UPG-001
 
-**Revision:** 24
+**Revision:** 25
 
 **Date:** 2026-12-23
 
@@ -733,7 +733,7 @@ with nonce and MAC checks, the refusal of another key, and acceptance of a re-ru
 (`SimRpmb`) with switches for a part that drops the key, a replayed answer, a tampered MAC, a wrong response type, an
 expired counter and a bus failure. The frame layout and codes are checked against OP-TEE's implementation, not JESD84,
 which was not read. **Built (device seam).** `firmware/bootloader/include/np_rpmb_key.h` and the device build's
-`np_rpmb_key_saes.c` since {date}. Until the board says how the eMMC is connected (`OI-FWHUB-62`) it gives an error and wipes the
+`np_rpmb_key_saes.c` since 2026-12-23. Until the board says how the eMMC is connected (`OI-FWHUB-62`) it gives an error and wipes the
 buffer, so every image stays refused.
 
 **Built:** the RPMB MAC, HMAC-SHA256 in `no_std` [Rust](GLOSSARY.md#rust) from `common/npps-boot`, linked into the bootloader
@@ -761,7 +761,7 @@ of the first floor record in step 6 (the record format and the store are built, 
 `np_rollback_rpmb_encode()`); the station, fixture and authorisation that let a unit enter the step; and secure boot and
 the debug-port lock (`OI-SEC-02`).
 
-> **Rev {NP-REG-UPG-001 to} ({date}) — the bootloader links the STM32N657's key source and seals it at the hand-over** (`REQ-RPMBK-12`;
+> **Rev 25 (2026-12-23) — the bootloader links the STM32N657's key source and seals it at the hand-over** (`REQ-RPMBK-12`;
 > `REQ-RPMBK-09` (e); NP-SW-CI-001 §4.21). `np_rpmb_key_get()` is no longer a stub. It still gives no key, because the eMMC
 > driver refuses until the board says how the eMMC is connected (`OI-FWHUB-62`). The DCP code stays in the tree and in no image until it is removed (`OI-PRIV-117`).
 
@@ -873,3 +873,4 @@ the debug-port lock (`OI-SEC-02`).
 | 22 | 2026-12-21 | NeurOne Firmware Engineering | **§7.10: the reference-manual checks option A needs were tried on 2026-12-21 and none is confirmed (IMXRT1060RM is behind NXP's sign-in); NXP's fuse map shows SW_GP2 is a BEE key source, so the field holds the RPMB secret only if neither BEE_KEYn_SEL fuse selects it (OI-SEC-02 (c)); check sheet in the key-source brief §9; nothing built (OI-PRIV-32 (NP-PRIV-ANALYSIS-004)).** |
 | 23 | 2026-12-22 | NeurOne Firmware Engineering | **§7.10: a callout records that the main processor is now the STM32N657 and the RPMB key is derived with SAES from its DHUK, the bootloader incrementing the HDPL before the application runs; the `SW_GP2` fuse burn, the DCP and `REQ-RPMBK-08` are RT1062 history awaiting the port (`OI-PRIV-117`, `OI-FWHUB-55`). Not built.** |
 | 24 | 2026-12-23 | NeurOne Firmware Engineering | **§7.10: REQ-RPMBK-09 to -11 added (the key derived in the STM32N657's SAES under the DHUK at one HDPL and sealed before the application; refusal of an unusable hardware key, with no fallback key; the key is secret only on a part locked to CLOSED_LOCKED_PROVD, and whether it survives that lock blocks the station procedure until measured; a key that no longer matches is never reprogrammed). REQ-RPMBK-07 generalised to a hidden hardware key; REQ-RPMBK-08 marked superseded, to be retired with the bootloader's port. The factory step burns no fuse for the key. Host-tested, in no image.** |
+| 25 | 2026-12-23 | NeurOne Firmware Engineering | **§7.10: REQ-RPMBK-12 added, the register code under the STM32N657's key source (random numbers first, a self-test before each derivation, every hardware error refused). REQ-RPMBK-01, -09 and -10 are built into the bootloader's image, the seal at the hand-over included. REQ-RPMBK-07 (c): a CID that differs from blank only in its PRV or CRC byte is refused too; no derived key changes.** |

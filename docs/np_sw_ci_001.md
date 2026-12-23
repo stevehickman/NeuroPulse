@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 83
+**Revision:** 84
 
 **Date:** 2026-12-23
 
@@ -2331,9 +2331,9 @@ The controller's rules were checked against ST RM0486 Rev 5 by the session that 
 - How long the card takes to read, program and SANITIZE, against the bounds in UC-440, UC-252 and UC-202.
 - Whether the selected card needs a power class set for 8 lines at 52 MHz. The driver does not set one.
 
-### 4.21 The RPMB key, its seal, and the locked-part check ({date})
+### 4.21 The RPMB key, its seal, and the locked-part check (2026-12-23)
 
-> **Rev {NP-SW-CI-001 to} ({date}) — the bootloader derives the RPMB key on the STM32N657 and seals it before the application starts.** It gives no key yet, because the eMMC driver refuses to start until the board says how the eMMC is connected (`OI-FWHUB-62`).
+> **Rev 84 (2026-12-23) — the bootloader derives the RPMB key on the STM32N657 and seals it before the application starts.** It gives no key yet, because the eMMC driver refuses to start until the board says how the eMMC is connected (`OI-FWHUB-62`).
 
 #### 4.21.1 The boot order
 
@@ -5414,3 +5414,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 81 | 2026-12-23 | NeurOne Firmware Engineering | **§4.16.4 and §4.18.4: the random number driver is written.** |
 | 82 | 2026-12-23 | NeurOne Firmware Engineering | **§4.20 added: the STM32N657 eMMC driver, why the CPU moves the data, what happens after a failure, three defects of the old driver, how it was checked and what only a bench can show. §4.16.4 and §4.18.4: the driver is built and waits for the board.** |
 | 83 | 2026-12-23 | NeurOne Software Engineering | **§5.0.2: the `check-id-collisions.ts` row reads "a requirement, risk, FAI item or HFE-R ID across documents". NP-HFE-002 §8 defines `HFE-R-01` to `HFE-R-17`, and other documents cite them bare (NP-HFE-001 names "HFE-R-01..15", NP-HW-EEGNET-001 `HFE-R-05`), so an `HFE-R` number is one ID wherever it is written. The gate compared it within its document only: `HFE-R-18` added to NP-HFE-001 by one pull request and to NP-HFE-002 by another passed. It now keys it by the ID, as it does a requirement, risk or FAI item.** |
+| 84 | 2026-12-23 | NeurOne Firmware Engineering | **§4.21 added: the bootloader's locked-part check, the RPMB key's register code and self-test, the seal at the hand-over, the changed checks and the bench checks. §4.18.4: the RPMB key is built.** |
