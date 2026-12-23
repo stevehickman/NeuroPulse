@@ -47,7 +47,9 @@ GRANTS = {
     # Since 2026-12-01 (OI-ANALYTICS-03 (5)) the relay reads through the narrow view, and holds no right on the table's columns.
     # Since 2026-12-15 (OI-PRIV-56), on each of the five tables.
     "np_erase": ({f"GRANT ALTER DELETE ON {t}" for t in ERASED}
-                 | {f"GRANT SELECT ON posthog.np_erase_present_{t.split('.')[1]}" for t in ERASED}),
+                 | {f"GRANT SELECT ON posthog.np_erase_present_{t.split('.')[1]}" for t in ERASED}
+                 # Since 2026-12-23 (OI-PRIV-56), the batch table its deletes read, so that they name no ID.
+                 | {"GRANT INSERT, SELECT, ALTER DELETE ON posthog.np_erase_batch"}),
     # The TTL is set on the tables with none or a longer one, and only seen on those whose own TTL is already shorter (a
     # bounded table: SHOW TABLES, so the user sees it in system.tables and nothing more).
     "np_retention": {"GRANT SELECT(database, name, create_table_query) ON system.tables",
@@ -67,6 +69,7 @@ GRANTS = {
     "np_access_admin": {
         "GRANT CREATE USER, ALTER USER, DROP USER, SHOW USERS, CREATE ROLE, DROP ROLE, ROLE ADMIN ON *.*",
         "GRANT CREATE VIEW, DROP VIEW ON posthog.*",
+        "GRANT CREATE TABLE ON posthog.np_erase_batch",
         "GRANT SET DEFINER ON np_erase_definer",
         *(f"GRANT SELECT({ID_COLUMN.get(t, 'distinct_id')}), INSERT ON {t} WITH GRANT OPTION" for t in ERASED),
         "GRANT OPTIMIZE ON posthog.sharded_events WITH GRANT OPTION",

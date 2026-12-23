@@ -35,6 +35,7 @@
       <grants>
         <query>GRANT CREATE USER, ALTER USER, DROP USER, SHOW USERS, CREATE ROLE, DROP ROLE, ROLE ADMIN ON *.*</query>
         <query>GRANT CREATE VIEW, DROP VIEW ON posthog.*</query>
+        <query>GRANT CREATE TABLE ON posthog.np_erase_batch</query>
         <query>GRANT SET DEFINER ON np_erase_definer</query>
         <query>GRANT SELECT(distinct_id), INSERT ON posthog.sharded_events WITH GRANT OPTION</query>
         <query>GRANT SELECT(distinct_id), INSERT ON posthog.sharded_events_json WITH GRANT OPTION</query>
