@@ -1,10 +1,10 @@
 # Question for the principal: OI-PRIV-74, how a research extract shows it is genuine without naming the device
 
-**Status:** ANSWERED 2026-11-23: Q1 yes; Q2 A, anonymous tokens (the principal). Originally DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-11-23: Q1 yes; Q2 A, anonymous tokens ([the principal](../GLOSSARY.md#the-principal)). Originally DRAFT, not sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** #1025
 
-**From:** NeurOne Software Engineering (`OI-PRIV-74` in `docs/status/pending-decisions.md`, filed in #1018; found while fixing `OI-PRIV-26` (NP-PRIV-ANALYSIS-004), #979)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-PRIV-74` in `docs/status/pending-decisions.md`, filed in #1018; found while fixing `OI-PRIV-26` (NP-PRIV-ANALYSIS-004), #979)
 
 **To:** the principal (the Privacy Lead and a cryptography reviewer may advise on Q2)
 
@@ -13,7 +13,7 @@
 ## 1. The question
 
 `NP-FW-ANON-001` §7.2 wraps each research extract in an envelope that carries `device_warranty_token` and a
-`device_signature` made with a per-device Ed25519 key. Your ruling on `OI-PRIV-67` (2026-11-20) says an extract is
+`device_signature` made with a per-device [Ed25519](../GLOSSARY.md#ed25519) key. Your ruling on `OI-PRIV-67` (2026-11-20) says an extract is
 stored by **study ID only** and that **no device identifier, token or serial travels with it**
 (`data-architecture-detail.md` §5.3 step 4; `CLAUDE.md` §5.3). The token goes: that ruling already decided it, and
 it needs nothing from you.
@@ -32,7 +32,7 @@ identify the device?**
   `study_public_key` in the signed descriptor (`NP-FW-ANON-001` §3.1, §7.2). Every research request is published to
   every subscribed device (`OI-PRIV-68`, `CLAUDE.md` §6.3), so anyone with the app or a copy of a request has that
   key. **Encryption keeps outsiders from reading an extract. It does not stop them writing one.**
-- **The transport hides the sender.** Every extract goes through the Oblivious HTTP relay (`OI-PRIV-69`), so
+- **The transport hides the sender.** Every extract goes through the [Oblivious HTTP](../GLOSSARY.md#ohttp) relay (`OI-PRIV-69`), so
   NeurOne never sees the sender's network address. The relay does not authenticate anything, and it should not.
 - **What already holds without a device key:**
   - A person's extracts come only from the device that is current for them (`OI-PRIV-68`).
@@ -43,10 +43,10 @@ identify the device?**
     itself, and none protects against a forger.**
 - **What a forger could do.** Upload any number of extracts that decrypt cleanly and look well formed. The harm falls
   on research quality, not on anyone's privacy: a study could be skewed, flooded or made to look as if it has more
-  participants than it does. k-anonymity and differential privacy protect participants; they do nothing against
+  participants than it does. [k-anonymity](../GLOSSARY.md#k-anonymity) and differential privacy protect participants; they do nothing against
   poisoned input.
 - **What a per-device key costs.** One key per device, the same in every study, lets NeurOne join every extract that
-  device ever sent. If the key or its certificate is tied to the warranty token or serial, it also joins them to SHDR
+  device ever sent. If the key or its certificate is tied to the [warranty token](../GLOSSARY.md#warranty-token) or serial, it also joins them to [SHDR](../GLOSSARY.md#shdr)
   and, through the warranty database, to a registrant. You ruled that out in `OI-PRIV-67` Q1 (option A, over a
   per-study pseudonym), accepting the loss of a server-side duplicate check for stronger privacy.
 - **Known inconsistency, not resolved here:** `NP-FW-ANON-001` §2 places the anonymisation engine in the hub
@@ -66,7 +66,7 @@ identify the device?**
 **Q2 (only if Q1 is yes). How is a genuine extract recognised?**
 
 - **A. Anonymous tokens (Privacy Pass).** A genuine device proves itself to NeurOne's token issuer and receives a
-  batch of tokens blind-signed by the issuer (IETF RFC 9474 blind RSA signatures; Privacy Pass, RFC 9576–9578). Each
+  batch of tokens blind-signed by the issuer ([IETF](../GLOSSARY.md#ietf) [RFC 9474](../GLOSSARY.md#rfc-9474) blind RSA signatures; Privacy Pass, [RFC 9576](../GLOSSARY.md#rfc-9576)–9578). Each
   extract spends one token. The store checks that the issuer signed the token and that it has not been spent, and
   learns nothing else: blinding means even NeurOne, as both issuer and store, cannot match a spent token to the
   device it was issued to.
@@ -81,8 +81,8 @@ identify the device?**
   - *Gain:* a forger without a genuine device gets no tokens, and a flood is capped by the per-period batch.
 - **B. Group signatures (anonymous attestation).** Each genuine device holds a member key of one group. A signature
   shows "some genuine device signed this" and not which one (direct anonymous attestation, as in TPM 2.0 and
-  ISO/IEC 20008-2).
-  - *Cost:* heavier cryptography with fewer audited implementations, written once in Rust and reached from every
+  [ISO/IEC 20008-2](../GLOSSARY.md#isoiec-20008-2)).
+  - *Cost:* heavier cryptography with fewer audited implementations, written once in [Rust](../GLOSSARY.md#rust) and reached from every
     platform (`CLAUDE.md` §22). Revoking one compromised device is hard without losing anonymity. With no tokens
     there is no per-period cap, unless a linkable-per-study variant is used, which reintroduces the within-study link
     a study without tracking must not have.

@@ -159,6 +159,7 @@ jobs:
       benchboundary: ${{ steps.scope.outputs.benchboundary }}
       map2shdr: ${{ steps.scope.outputs.map2shdr }}
       finitevolatile: ${{ steps.scope.outputs.finitevolatile }}
+      n657errata: ${{ steps.scope.outputs.n657errata }}
       pbmmodel: ${{ steps.scope.outputs.pbmmodel }}
       sharedplace: ${{ steps.scope.outputs.sharedplace }}
       migrationkeys: ${{ steps.scope.outputs.migrationkeys }}
@@ -220,6 +221,7 @@ jobs:
         scripts/check-rev-callouts.ts
         scripts/check-revision-fragments.ts
         scripts/check-open-item-ids.ts
+        scripts/check-id-collisions.ts
         scripts/check-wavelength-register.ts
         # The register of released wavelength-rules sets (NP-NPPS-REF-001 7a.1): the gate below holds it append-only.
         common/npps/wavelength-rules-register.json
@@ -241,6 +243,13 @@ jobs:
       NP_SCOPE_PYTHON: |
         editscripts/**
         generate_privacy_report.py
+        # The ADS1299 bench reader and its tests (NP-EMC-SMPS-001 §4.2).
+        hardware/bench/ads1299/analyse.py
+        hardware/bench/ads1299/frames.py
+        hardware/bench/ads1299/main.py
+        hardware/bench/ads1299/reader.py
+        hardware/bench/ads1299/record.py
+        hardware/bench/ads1299/test_reader.py
         # scripts/ carries create_np_db_005.py and create_tool_shell_001.py.
         # The matcher supports `prefix/**` and exact paths only — no `*.py`
         # glob — so the directory is listed and the job compiles what it finds.
@@ -298,6 +307,7 @@ jobs:
         firmware/cervical_vns/include/np_cvns_config.h
         common/lib/**
         # The compiler is the Rust core, built to WebAssembly and run by the gate.
+        common/npps-boot/**
         common/npps-core/**
         common/npps-ffi/**
         common/npps/**
@@ -414,6 +424,48 @@ jobs:
       # which is why the source is checked instead (the gate's header gives the versions).
       NP_SCOPE_FINITEVOLATILE: |
         firmware/common/include/np_float_class.h
+        scripts/check-finite-volatile.ts
+        .github/workflows/tooling-ci.yml
+        .github/toolchain.json
+        .github/actions/setup-toolchain/**
+      # The STM32N657 errata gate (NP-SW-CI-001 §4.22, OI-FWHUB-72) reads every main-processor source and
+      # imports the comment stripper of check-finite-volatile.ts. The directories are listed one by one: host
+      # tests, the simulator, the safety MCU and vendored code are not scanned. The gate fails on a source
+      # directory missing from its own copy of this list.
+      NP_SCOPE_N657ERRATA: |
+        firmware/application/include/**
+        firmware/application/src/**
+        firmware/bootloader/include/**
+        firmware/bootloader/src/**
+        firmware/cervical_vns/include/**
+        firmware/cervical_vns/src/**
+        firmware/common/include/**
+        firmware/crypto/include/**
+        firmware/crypto/src/**
+        firmware/edf/include/**
+        firmware/edf/src/**
+        firmware/factory_reset/include/**
+        firmware/factory_reset/src/**
+        firmware/hrv_biofeedback/include/**
+        firmware/hrv_biofeedback/src/**
+        firmware/hub_control/include/**
+        firmware/hub_control/modules/**
+        firmware/hub_control/src/**
+        firmware/ota/include/**
+        firmware/ota/src/**
+        firmware/pbm/include/**
+        firmware/pbm/src/**
+        firmware/platform/include/**
+        firmware/platform/src/**
+        firmware/shdr/include/**
+        firmware/shdr/src/**
+        firmware/sloreta_hdtdcs/include/**
+        firmware/sloreta_hdtdcs/src/**
+        firmware/uhdr_key/include/**
+        firmware/uhdr_key/src/**
+        firmware/zone_announce/include/**
+        firmware/zone_announce/src/**
+        scripts/check-n657-errata.ts
         scripts/check-finite-volatile.ts
         .github/workflows/tooling-ci.yml
         .github/toolchain.json
@@ -564,6 +616,7 @@ jobs:
           printf '%s\n' "$NP_SCOPE_BENCHBOUNDARY" > scope.benchboundary.paths
           printf '%s\n' "$NP_SCOPE_MAP2SHDR" > scope.map2shdr.paths
           printf '%s\n' "$NP_SCOPE_FINITEVOLATILE" > scope.finitevolatile.paths
+          printf '%s\n' "$NP_SCOPE_N657ERRATA" > scope.n657errata.paths
           printf '%s\n' "$NP_SCOPE_PBMMODEL" > scope.pbmmodel.paths
           printf '%s\n' "$NP_SCOPE_SHAREDPLACE" > scope.sharedplace.paths
           printf '%s\n' "$NP_SCOPE_MIGRATIONKEYS" > scope.migrationkeys.paths
@@ -580,7 +633,7 @@ jobs:
       - name: Every relevance pattern still resolves in the tree
         run: |
           set -euo pipefail
-          for f in scope.scripts.paths scope.gatecov.paths scope.ciscope.paths scope.docnaming.paths scope.simulator.paths scope.python.paths scope.consent.paths scope.redaction.paths scope.seamdecls.paths scope.localestrings.paths scope.tcapmap.paths scope.wirefmt.paths scope.bringup.paths scope.consumables.paths scope.lfscallers.paths scope.benchboundary.paths scope.map2shdr.paths scope.finitevolatile.paths scope.pbmmodel.paths scope.sharedplace.paths scope.migrationkeys.paths scope.analyticstrack.paths scope.releasepins.paths scope.unjustified.paths scope.reqtrace.paths scope.toolchainpins.paths scope.userdocs.paths; do
+          for f in scope.scripts.paths scope.gatecov.paths scope.ciscope.paths scope.docnaming.paths scope.simulator.paths scope.python.paths scope.consent.paths scope.redaction.paths scope.seamdecls.paths scope.localestrings.paths scope.tcapmap.paths scope.wirefmt.paths scope.bringup.paths scope.consumables.paths scope.lfscallers.paths scope.benchboundary.paths scope.map2shdr.paths scope.finitevolatile.paths scope.n657errata.paths scope.pbmmodel.paths scope.sharedplace.paths scope.migrationkeys.paths scope.analyticstrack.paths scope.releasepins.paths scope.unjustified.paths scope.reqtrace.paths scope.toolchainpins.paths scope.userdocs.paths; do
             echo "--- $f"
             scripts/ci-changed-scope.sh --check-tree "$f"
           done
@@ -641,6 +694,8 @@ jobs:
           assert scope.simulator.paths false vitest.config.mts
           assert scope.python.paths    true  editscripts/fix_risk_table.py
           assert scope.python.paths    true  generate_privacy_report.py
+          assert scope.python.paths    true  hardware/bench/ads1299/reader.py
+          assert scope.python.paths    false hardware/bench/ads1299/README.md
           assert scope.python.paths    false vitest.config.mts
           assert scope.consent.paths   true  common/core/src/commonMain/kotlin/life/neurone/core/consent/ConsentStore.kt
           assert scope.consent.paths   true  app/NeurOneUI/shared/src/commonMain/kotlin/life/neurone/shared/ui/ConsentDashboardScreen.kt
@@ -727,6 +782,18 @@ jobs:
           assert scope.finitevolatile.paths false firmware/hub_control/src/np_stim_xcheck.c
           assert scope.finitevolatile.paths false firmware/common/include/np_shared_constants.h
           assert scope.finitevolatile.paths false docs/np_fw_hub_001.md
+
+          # The STM32N657 errata gate: any main-processor source is in, and the comment stripper it imports.
+          # Host tests, the safety MCU and vendored code are not.
+          assert scope.n657errata.paths true  firmware/platform/include/np_clock_n657.h
+          assert scope.n657errata.paths true  firmware/hub_control/modules/np_mod_eeg.c
+          assert scope.n657errata.paths true  firmware/bootloader/src/np_main.c
+          assert scope.n657errata.paths true  scripts/check-n657-errata.ts
+          assert scope.n657errata.paths true  scripts/check-finite-volatile.ts
+          assert scope.n657errata.paths false firmware/application/tests/np_clock_n657_tests.c
+          assert scope.n657errata.paths false firmware/safety_mcu/src/np_safety_main.c
+          assert scope.n657errata.paths false firmware/vendor/stm32n6/Include/stm32n657xx.h
+          assert scope.n657errata.paths false docs/np_sw_ci_001.md
 
           # The PBM model gate. The source, the emitted header and any script
           # are in; the rest of the hub's headers and the documents are not.
@@ -879,6 +946,7 @@ jobs:
           emit benchboundary scope.benchboundary.paths
           emit map2shdr  scope.map2shdr.paths
           emit finitevolatile scope.finitevolatile.paths
+          emit n657errata scope.n657errata.paths
           emit pbmmodel  scope.pbmmodel.paths
           emit sharedplace scope.sharedplace.paths
           emit migrationkeys scope.migrationkeys.paths
@@ -1071,6 +1139,11 @@ jobs:
     runs-on: ubuntu-latest
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.docnaming != 'false' }}
+    # `pull-requests: read` lets the --open-prs runs of check-open-item-ids, check-id-collisions and
+    # check-wavelength-register list the open pull requests and read what they add. Job-level `permissions:` replaces the workflow's, so contents is restated.
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -1168,7 +1241,36 @@ jobs:
         run: bun scripts/check-open-item-ids.ts --self-test
 
       - name: No two open items carry one ID, with every pending fragment applied
+        if: ${{ github.event_name != 'pull_request' }}
         run: bun scripts/check-open-item-ids.ts
+
+      # The page cannot see a pull request that has not merged, and every duplicate so far was two in flight: #1477 and
+      # #1478 each raised OI-FWHUB-53 and merged 51 s apart (2026-12-15), and when that was mended the next number free on
+      # main was already taken by open #1481. On a pull request the same step also reads the fragments every other open
+      # pull request adds, and fails when one raises an ID this one raises. It fails (exit 2) if GitHub cannot be read.
+      - name: No two open items carry one ID, with every pending fragment applied and every open pull request read
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/check-open-item-ids.ts --open-prs
+
+      # Requirement and register IDs (REQ-*, SWR-*, DI-*, RISK-*, FAI-*, …) are numbered in sequence too, and nothing on main
+      # sees two definitions of one: req-trace files the second as a verification note of the first, so two pull requests
+      # that each take REQ-X-NN both merge green. On a pull request this reads every other open pull request's diff and
+      # fails when one defines anew an ID this one defines anew (a requirement, risk, FAI item or HFE-R ID across documents,
+      # any other ID within its document). It fails (exit 2) if GitHub cannot be read. On a push it only counts the definitions.
+      - name: Guard self-test (prove the new-ID collision rule can fail)
+        run: bun scripts/check-id-collisions.ts --self-test
+
+      - name: Requirement and register IDs are counted (a push reads no pull requests)
+        if: ${{ github.event_name != 'pull_request' }}
+        run: bun scripts/check-id-collisions.ts
+
+      - name: No other open pull request defines a new requirement or register ID this one defines
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/check-id-collisions.ts --open-prs
 
       # A released set of wavelength rules is never edited, removed or reordered: a session record names the rules it ran
       # under by their windows, and a reader recognises a release by its hash in this register (NP-NPPS-REF-001 7a.1,
@@ -1178,8 +1280,17 @@ jobs:
         run: bun scripts/check-wavelength-register.ts --self-test
 
       - name: The wavelength-rules register only ever gains rows
-        if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
+        if: ${{ github.event_name == 'merge_group' }}
         run: bun scripts/check-wavelength-register.ts
+
+      # On a pull request the same run also reads every other open pull request's register at its head and fails when
+      # one releases a version this one releases with a different set, or this one's set under another version (rule C):
+      # two pull requests that each append 1.1 otherwise both pass. It fails (exit 2) if GitHub cannot be read.
+      - name: The wavelength-rules register only ever gains rows, and no other open pull request takes its new version
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/check-wavelength-register.ts --open-prs
 
   section-refs:
     name: CLAUDE.md section citations resolve (repo-wide)
@@ -1252,6 +1363,24 @@ jobs:
       - name: Every front-matter field starts on its own line, after a blank line
         run: bun scripts/check-front-matter-lines.ts
 
+      # A term's first use in a document links to its definition, and every reference the References field lists is a
+      # link (NP-CONV-001 §4.5, the principal, 2026-12-13). The population is every document under docs/ and the one
+      # glossary they link, docs/GLOSSARY.md, so it rides this job with the other repo-wide document rules.
+      - name: Guard self-test (prove the term-link rules can fail)
+        run: bun scripts/check-term-links.ts --self-test
+
+      - name: A term's first use and every listed reference is a link
+        run: bun scripts/check-term-links.ts
+
+      # #1482 merged with an unresolved conflict block in docs/np_acc_priority_001.md, and every other gate passed:
+      # a duplicated table row is still a table row. Nothing read the marker lines until a person did (#1490).
+      # The population is every tracked file, so it rides this job with the other repo-wide rules.
+      - name: Guard self-test (prove the conflict-marker rule can fail)
+        run: bun scripts/check-conflict-markers.ts --self-test
+
+      - name: No tracked file holds a merge-conflict marker
+        run: bun scripts/check-conflict-markers.ts
+
       # An open item is cited by its ID, and NP-CONV-001 §6 keeps every ID's row for good. Nothing checked that a cited
       # ID had one: NP-HW-HEXTILE-001 Rev 6 (#279) dropped the rows of OI-HEXTILE-18 and -19 and both stayed cited for
       # four months. Code, tests, locales and registers cite IDs as well as documents, so the population is the tree and
@@ -1317,7 +1446,13 @@ jobs:
           python -m compileall -q \
             editscripts \
             scripts \
+            hardware/bench/ads1299 \
             generate_privacy_report.py
+
+      # Standard library only, against a simulated chip. The board itself runs MicroPython, which is not
+      # installed here; README.md in that folder says how to run the board's half under it.
+      - name: ADS1299 bench reader tests
+        run: python hardware/bench/ads1299/test_reader.py
 
   consent-reachability:
     name: consent methods are reachable (CLAUDE.md Rev 37)
@@ -1456,6 +1591,31 @@ jobs:
       - name: The finiteness test reads the float's bits through a volatile, and every return uses it
         run: bun scripts/check-finite-volatile.ts
 
+  n657-errata:
+    name: no source sets a clock field ST's errata sheet forbids (NP-SW-CI-001 §4.22, OI-FWHUB-72)
+    runs-on: ubuntu-latest
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.n657errata != 'false' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Trace the files this job reads (traced dispatch only, §6.22.9)
+        if: ${{ inputs.trace_reads }}
+        uses: ./.github/actions/trace-reads
+
+      - name: Set up Bun
+        uses: ./.github/actions/setup-toolchain
+        with:
+          bun: 'true'
+
+      - name: Guard self-test (prove each forbidden field fails, and a reviewed line passes only as written)
+        run: bun scripts/check-n657-errata.ts --self-test
+
+      # A boot ROM clock selector left off its default can stop the part from booting after a reset, and a
+      # backup-domain reset can take the core voltage away. Neither shows in a host test or a build.
+      - name: No main-processor source moves those fields
+        run: bun scripts/check-n657-errata.ts
+
   pbm-model:
     name: PBM power/thermal constants have one source, emitted to C (NP-PWRSRC-001 OI-PWRSRC-13)
     runs-on: ubuntu-latest
@@ -1486,9 +1646,17 @@ jobs:
     runs-on: ubuntu-latest
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.unjustified != 'false' }}
+    # `pull-requests: read` lets check-unjustified-register --open-prs list the open pull requests and read their
+    # changes to the register. Job-level `permissions:` replaces the workflow's, so contents is restated.
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # --open-prs compares the register with the pull request's base, HEAD^1 on the merge checkout.
+          fetch-depth: 2
       - name: Trace the files this job reads (traced dispatch only, §6.22.9)
         if: ${{ inputs.trace_reads }}
         uses: ./.github/actions/trace-reads
@@ -1506,7 +1674,18 @@ jobs:
       # A list of unjustified choices kept by reading goes stale exactly when a
       # new PROVISIONAL constant lands without a row. This makes that fail.
       - name: Every PROVISIONAL / PLACEHOLDER marker is named, and every cited ID and path exists
+        if: ${{ github.event_name != 'pull_request' }}
         run: bun scripts/check-unjustified-register.ts
+
+      # The register's own check cannot see a pull request that has not merged: on 2026-12-20 open #1495 and #1499
+      # both added UC-418, and whichever merges second leaves two rows with one ID. On a pull request the same step
+      # also reads every other open pull request's change to the register, and fails when one adds a UC ID this one
+      # adds (R6). It fails (exit 2) if GitHub cannot be read.
+      - name: Every PROVISIONAL / PLACEHOLDER marker is named, every cited ID and path exists, and no open pull request adds a UC ID this one adds
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/check-unjustified-register.ts --open-prs
 
   req-trace:
     name: every test names the requirement it verifies (scripts/req-trace.ts)
@@ -1962,7 +2141,7 @@ jobs:
   relevance-reads:
     name: Relevance lists match the files read (§6.22.9)
     runs-on: ubuntu-latest
-    needs: [changes, toolchain-pins, scripts-check, gate-coverage, ci-scope, doc-naming, section-refs, simulator-syntax, python-syntax, consent-reachability, redaction-shape, bench-boundary, map2-shdr-boundary, finite-volatile, pbm-model, unjustified-register, req-trace, tcap-map, hub-wire-format, hub-bringup-order, locale-strings, seam-decls, consumable-triggers, lfs-caller-rules, migration-keys, analytics-track-callers, release-pins, shared-placement, user-docs]
+    needs: [changes, toolchain-pins, scripts-check, gate-coverage, ci-scope, doc-naming, section-refs, simulator-syntax, python-syntax, consent-reachability, redaction-shape, bench-boundary, map2-shdr-boundary, finite-volatile, n657-errata, pbm-model, unjustified-register, req-trace, tcap-map, hub-wire-format, hub-bringup-order, locale-strings, seam-decls, consumable-triggers, lfs-caller-rules, migration-keys, analytics-track-callers, release-pins, shared-placement, user-docs]
     if: ${{ !cancelled() && inputs.trace_reads }}
     permissions:
       contents: read

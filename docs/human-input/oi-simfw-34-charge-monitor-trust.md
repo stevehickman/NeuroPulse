@@ -2,17 +2,17 @@
 
 **Status:** DRAFT, not sent.
 
-**From:** a Claude Code session working for the principal (2026-11-11).
+**From:** a Claude Code session working for [the principal](../GLOSSARY.md#the-principal) (2026-11-11).
 
 **To:** the safety
-MCU's owner (not yet named) and the principal, with Risk.
+[MCU](../GLOSSARY.md#mcu)'s owner (not yet named) and the principal, with Risk.
 
 **GitHub issue:** [#826](https://github.com/stevehickman/NeuroPulse/issues/826)
 
 **Owning item:** `OI-SIMFW-34` (`docs/np_sim_fw_001.md` §22).
 Related: GitHub #386 (electrode areas are unmeasured constants, `OI-CHARGE-07`), #826, #467; `OI-SIMFW-61`.
 
-**This is a proposal, not a decision.** No firmware was changed for it. The charge ceilings themselves (CLAUDE.md §3)
+**This is a proposal, not a decision.** No firmware was changed for it. The [charge ceilings](../GLOSSARY.md#charge-ceiling) themselves (CLAUDE.md §3)
 are not in question and nothing here relaxes one.
 
 ## 1. What happens today
@@ -37,18 +37,18 @@ exactly as trustworthy as the Class B hub that declares its inputs.
 
 ## 2. The question
 
-**Is the hub trusted for these two inputs?** If it is, say so in the FMEA. If it is not, pick how far to go:
+**Is the hub trusted for these two inputs?** If it is, say so in the [FMEA](../GLOSSARY.md#fmea). If it is not, pick how far to go:
 
 | Option | What it means | Cost |
 |---|---|---|
 | **A. Trusted, and stated** | FMEA-M03-05 and the §3 wording are corrected to say the area and phase reach the MCU from the hub on unsigned frames, and the residual is re-scored on the hub's integrity | Documents only. A Class C control then rests on Class B code, which is the dependency the two-processor split exists to avoid |
 | **B. Monotonic and bounded at the MCU** | No signature. Within a session an area may only shrink (the smallest wins at the MCU too) and a phase may only grow (already true). A pulsed or sine class declared with a phase of 0 is treated as not declared, so the declaration gate withholds the channel. Declarations are refused once the channel is granted | A small Class C change with host tests. Closes the three findings against a faulty hub. Does not stop a hub that declares a wrong area from the start. An upper bound on the area would be a new figure and is left out unless #386 supplies one |
 | **C. Bound to the signed hash** | The areas and phases are carried in a block the session signature covers, and the MCU checks that block against the hash it verified before it applies them | A change to the descriptor format, the signing service, the app's compiler, the hub and the MCU. The strongest answer, and the only one that makes §3's sentence true at the MCU |
-| **D. B now, C when the descriptor format next changes** | B's checks are built now; C is recorded as an open item against the next format revision | B's cost now, C's later |
+| **D. B now, C when the descriptor format next changes** | B's checks are built now; C is recorded as an [open item](../GLOSSARY.md#open-item) against the next format revision | B's cost now, C's later |
 
 **Recommendation: D.** B's three rules each fail closed, add no figure, and match rules the hub already follows (the
 smallest area wins; an undeclared waveform is not granted). C is right in the end but touches five components and should
-ride a format change that is happening anyway. A leaves a commanded-dose ceiling that one wrong frame can lift by a
+ride a format change that is happening anyway. A leaves a [commanded-dose](../GLOSSARY.md#commanded-dose) ceiling that one wrong frame can lift by a
 factor of 250.
 
 **Interaction with #386.** The product electrode areas are provisional constants (`OI-CHARGE-07`). None of the options

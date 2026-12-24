@@ -301,7 +301,7 @@ services:
     # ── Erasure relay ────────────────────────────────────────────────────────
     # Receives POST /np/erase {"distinct_id": …} from the app's AnalyticsErasureQueue (REQ-SW03-19). An ID the store holds no
     # events under is answered 200; one it does hold is queued on the erase_queue volume and answered 202, and a worker deletes
-    # the queue in batches (OI-PRIV-48). Its ClickHouse user may delete from the events table and read its distinct_id column, and
+    # the queue in batches (OI-PRIV-48). Its ClickHouse user may delete from the events tables and read each one's narrow view, and
     # nothing else (clickhouse/np-erase-user.xml). The queue holds pending IDs only; no address and no list of erased IDs is kept.
     # ORDER OF RELEASE: an app released before OI-PRIV-48's app half drops an ID on any 2xx, so do not run this relay where such
     # apps are in use (np_analytics_001 §7.6).
@@ -310,11 +310,11 @@ services:
     # It is on analytics-front (Caddy reaches it) and analytics-erase (it reaches ClickHouse), never on analytics-internal, so
     # its address is outside the subnet ClickHouse admits PostHog's passwordless `default` user from (P5, P15).
     # It starts only after clickhouse_version_guard.py has read ClickHouse's version and found it at least 24.10 (§7.3).
-    # ERASE_TABLES: PostHog's events table is still posthog.sharded_events at the pinned commit (posthog/models/event/sql.py,
-    # EVENTS_DATA_TABLE). Other tables there also hold distinct_id (sharded_events_recent, events_json, session and warning tables);
-    # which exist in a hobby stack is listed on a live one (NP-MAN-OPS-001 §4 step 2, OI-PRIV-56) before any is added here.
-    # NOT yet exercised against a live stack: run `docker compose run --rm --use-aliases erase-relay python /app/erase_relay.py --self-check`
-    # (np_analytics_001 §7.6, OI-ANALYTICS-01) before relying on it.
+    # ERASE_TABLES: every table an event of the app's shape reaches at the pinned commit, found on a live stack on 2026-12-15
+    # (OI-PRIV-56; np_analytics_001 §7.6, NP-MAN-OPS-001 §4 step 2): the events table, its JSON-typed copy, the two "recent"
+    # copies and PostHog's per-ID ingestion metrics (sharded_tophog). The same five as erase_relay.py's DEFAULT_TABLES and the
+    # grants of np-erase-user.xml. Run `docker compose run --rm --use-aliases erase-relay python /app/erase_relay.py --self-check`
+    # (np_analytics_001 §7.6, NP-MAN-OPS-001 §4 step 5) after every move of the pin.
     erase-relay:
         logging: *bounded-logging
         image: python:3.12-alpine
@@ -326,7 +326,7 @@ services:
             CLICKHOUSE_URL: http://clickhouse:8123
             ERASE_CLICKHOUSE_USER: np_erase
             ERASE_CLICKHOUSE_PASSWORD: ${ERASE_CLICKHOUSE_PASSWORD:?Set ERASE_CLICKHOUSE_PASSWORD in .env}
-            ERASE_TABLES: ${ERASE_TABLES:-posthog.sharded_events}
+            ERASE_TABLES: ${ERASE_TABLES:-posthog.sharded_events,posthog.sharded_events_json,posthog.sharded_events_recent,posthog.sharded_events_json_recent,posthog.sharded_tophog}
             ERASE_LISTEN: 0.0.0.0:8080
             ERASE_RATE_PER_SECOND: ${ERASE_RATE_PER_SECOND:-5}
             ERASE_BURST: ${ERASE_BURST:-20}

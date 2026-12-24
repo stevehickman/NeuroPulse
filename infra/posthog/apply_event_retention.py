@@ -15,6 +15,16 @@ value is configurable (EVENT_RETENTION_DAYS, or --days), and this script says so
 HOW. PostHog's retention setting is a PostHog Cloud feature that a self-hosted instance may not enforce (np_analytics_001 §3.4),
 so this does not rely on it: it sets a ClickHouse TTL on the events table, `TTL toDate(timestamp) + toIntervalDay(N)`, which
 ClickHouse enforces itself when it merges parts. --check changes nothing and exits 0 only if every table's TTL is exactly N days.
+
+WHICH TABLES (OI-PRIV-56). Every table found on a live stack at the pinned commit (2026-12-15, NP-ANALYTICS-001 §7.6) to keep the
+analytics ID, in two groups. SET (--tables): the tables that keep it with no TTL of PostHog's or with one longer than the
+retention, which this script sets to N days: posthog.sharded_events and posthog.sharded_events_json (no TTL), posthog.sharded_tophog
+(PostHog's per-ID ingestion metrics, 30 days) and posthog.ingestion_warnings_v2 (90 days; written only when ingestion warns about
+an event). BOUNDED (--bounded-tables): the tables whose own TTL is already shorter, which are READ ONLY, never changed, because a
+MODIFY TTL to N days would lengthen it: posthog.sharded_events_recent and posthog.sharded_events_json_recent (9 days), and
+posthog.events_dead_letter_queue (4 weeks) and posthog.duplicate_events (7 days), which hold an event only when ingestion fails
+or sees it twice. A bounded table passes only if it has a row TTL of at most N days; a PostHog upgrade that lengthens one past N,
+or drops it, fails both --check and --apply, and the decision is the operator's, not this script's.
 --apply runs `ALTER TABLE ... MODIFY TTL`, then READS THE TTL BACK and exits 0 only if it matches (a table that silently kept an
 old TTL is a failure). A TTL is removed from rows at the next merge, not at the instant it expires.
 
@@ -39,9 +49,9 @@ migration that builds the archive's view again copies into a table that keeps a 
 Exit codes: 0 every table is as required; 1 a table differs (named on stderr); 2 the store could not be read or changed (no
 password, PostHog's own user named, a refused request, an unreachable host, an answer with no TTL to read). Anything that cannot be read counts as not met.
 
-NOT YET EXERCISED AGAINST A REAL POSTHOG STACK (OI-ANALYTICS-01 (2)): the table name (posthog.sharded_events) is the single-node
-self-host's and must be checked against the PostHog commit pinned in posthog-pin.json; a PostHog upgrade that recreates the table drops the TTL, so run --check
-after every upgrade. The password is read from the environment only and is never printed.
+The tables were read from a live stack at the pinned commit (OI-PRIV-56, 2026-12-15); a PostHog upgrade that recreates a table
+drops its TTL, and one that adds a table is not seen here, so run --check after every upgrade and map the tables again
+(NP-MAN-OPS-001 §4 step 2). The password is read from the environment only and is never printed.
 """
 import argparse
 import os
@@ -55,7 +65,19 @@ import urllib.request
 POLICY_DAYS = 30
 DEFAULT_DAYS = 30
 MAX_DAYS = 365
-DEFAULT_TABLES = ("posthog.sharded_events",)
+# The tables the retention is set on, and those only checked to be within it (module docstring, OI-PRIV-56).
+DEFAULT_TABLES = (
+    "posthog.sharded_events",
+    "posthog.sharded_events_json",
+    "posthog.sharded_tophog",
+    "posthog.ingestion_warnings_v2",
+)
+BOUNDED_TABLES = (
+    "posthog.sharded_events_recent",
+    "posthog.sharded_events_json_recent",
+    "posthog.events_dead_letter_queue",
+    "posthog.duplicate_events",
+)
 # The script's own ClickHouse user (clickhouse/np-retention-user.xml), and PostHog's application user, which it must never use
 # (np_analytics_001 §7.7: PostHog's application and every script and operator are separate ClickHouse users).
 DEFAULT_USER = "np_retention"
@@ -63,6 +85,9 @@ APPLICATION_USER = "posthog"
 TIMEOUT_SECONDS = 30
 TABLE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*$")
 TTL_IN_DDL = re.compile(r"\bTTL\s+toDate\(timestamp\)\s*\+\s*toIntervalDay\((\d+)\)")
+# PostHog's own row TTLs on the bounded tables, as ClickHouse prints them at the pin: `toDate(inserted_at) + toIntervalDay(9)`,
+# `toDate(_timestamp) + toIntervalWeek(4)`, `inserted_at + toIntervalDay(7)`. Any column, a day or week interval.
+BOUND_TTL_IN_DDL = re.compile(r"\bTTL\s+(?:toDate(?:Time)?\()?\s*\w+\s*\)?\s*\+\s*toInterval(Day|Week)\((\d+)\)")
 # PostHog's query archive: the table that stores the rows its materialized view copies from system.query_log (module docstring).
 ARCHIVE_TABLE = "posthog.sharded_query_log_archive_v3"
 # Derived, not chosen: the archive keeps a row no longer than its source, system.query_log, whose TTL is np-privacy.xml's 3 days
@@ -151,7 +176,11 @@ def current_days(store: ClickHouse, table: str, pattern=TTL_IN_DDL):
     ddl = ddl.replace("\\n", "\n").replace("\\'", "'")
     engine = re.search(r"\)\s*ENGINE\s*=", ddl)
     found = pattern.search(ddl[engine.end():] if engine else ddl)
-    return int(found.group(1)) if found else None
+    if not found:
+        return None
+    if pattern is BOUND_TTL_IN_DDL:
+        return int(found.group(2)) * (7 if found.group(1) == "Week" else 1)
+    return int(found.group(1))
 
 
 def differences(store: ClickHouse, tables, days: int) -> list:
@@ -181,6 +210,26 @@ def run(store: ClickHouse, tables, days: int, apply: bool, err=sys.stderr) -> in
     return 0
 
 
+def run_bounded(store: ClickHouse, tables, days: int, apply: bool, err=None) -> int:
+    """The bounded tables (module docstring): never changed, by --apply either; each must have a row TTL of at most `days`."""
+    err = err or sys.stderr
+    out = []
+    for table in tables:
+        if not TABLE.match(table):
+            raise RetentionError(f"not a database.table name: {table!r}")
+        have = current_days(store, table, BOUND_TTL_IN_DDL)
+        if have is None or have > days:
+            out.append(f"{table}: PostHog's TTL is {'none' if have is None else f'{have} days'}, required at most {days} days "
+                       "(this table is only checked, never changed: OI-PRIV-56)")
+    for line in out:
+        print(("after --apply, " if apply else "") + line, file=err)
+    if out:
+        return 1
+    if tables:
+        print(f"event retention is at most {days} days, by PostHog's own TTL, on: " + ", ".join(tables))
+    return 0
+
+
 def run_archive(store: ClickHouse, days: int, apply: bool, err=None) -> int:
     """The query archive's row TTL (REQ-SW03-34 (f)): set it with --apply, then read it back; with --check only read it."""
     err = err or sys.stderr
@@ -201,7 +250,9 @@ def main(argv) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--url", required=True, help="ClickHouse's HTTP address, e.g. http://localhost:8123")
     ap.add_argument("--days", help=f"days to keep events (default: EVENT_RETENTION_DAYS, else {DEFAULT_DAYS})")
-    ap.add_argument("--tables", default=",".join(DEFAULT_TABLES), help="comma separated database.table names")
+    ap.add_argument("--tables", default=",".join(DEFAULT_TABLES), help="comma separated database.table names the TTL is set on")
+    ap.add_argument("--bounded-tables", default=",".join(BOUNDED_TABLES),
+                    help="comma separated database.table names whose own TTL is only checked to be at most the retention")
     ap.add_argument("--archive-days", help=f"days PostHog's query archive keeps a row (default: ARCHIVE_RETENTION_DAYS, else "
                                            f"{ARCHIVE_DEFAULT_DAYS}, the query log's own; at most {POLICY_DAYS})")
     mode = ap.add_mutually_exclusive_group(required=True)
@@ -221,7 +272,8 @@ def main(argv) -> int:
             raise RetentionError("RETENTION_CLICKHOUSE_PASSWORD is not set")
         store = ClickHouse(args.url, user, password)
         events = run(store, [t.strip() for t in args.tables.split(",") if t.strip()], days, args.apply)
-        return max(events, run_archive(store, archive_days, args.apply))
+        bounded = run_bounded(store, [t.strip() for t in args.bounded_tables.split(",") if t.strip()], days, args.apply)
+        return max(events, bounded, run_archive(store, archive_days, args.apply))
     except RetentionError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2

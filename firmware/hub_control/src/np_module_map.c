@@ -102,7 +102,7 @@ static struct {
  * NVRAM serialize/restore scratch. File-static (not on-stack): the serialized
  * blob is ~17.4 KB at MAX_SOCKETS 128 (was ~8.7 KB at 64), far too large for a
  * FreeRTOS task stack. Together with s_map.rec[] this module holds ~34.8 KB of
- * .bss — fine on the i.MX RT1062's 1 MB SRAM (~3.4%), and NOT a concern for the
+ * .bss — fine in the STM32N657 image's 624 KB region (~5.6%), and NOT a concern for the
  * STM32G071 safety MCU, whose 36 KB SRAM this alone would exhaust: that MCU is a
  * separate bare-metal project (firmware/safety_mcu/) that links neither this
  * translation unit nor any hub_control include path.

@@ -1,13 +1,13 @@
 /*
  * NeurOne SW-02 Platform Layer — the factory reset's eMMC seams (OI-RESET-01)
  * Document: NP-FW-EMMC-002 §B.3 (R-5, R-6, R-7, R-7a), NP-SW-001 REQ-SW02-13, -17, -18, -19, -21
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
+ *
+ * EVERY CALL HERE FAILS until the board declares how the eMMC is connected
+ * (np_board_emmc.h, OI-FWHUB-62): np_emmc_init() refuses.
  *
  * The first SW-02 platform seams that are drivers rather than traps.  They run
- * on the bootloader's eMMC driver (firmware/bootloader/src/np_emmc.c), which
- * the application now links instead of having a second one: one transport,
- * whose sequences are host-tested in np_emmc_proto.h, np_emmc_sanitize.h and
- * np_emmc_erase_range.h, and whose clock is chosen in np_usdhc_clock.h.
+ * on np_emmc_sdmmc.c, which the bootloader links too (NP-SW-CI-001 §4.20).
  *
  * ── What these seams decide ─────────────────────────────────────────────────
  *
@@ -31,10 +31,8 @@
  *   - The card is identified again.  np_emmc_init() sends CMD0, so the
  *     application starts from the idle state rather than trusting the state
  *     the bootloader left, which is correct and costs one identification.
- *   - The waits are cycle-counted spins (np_emmc.c, bus_wait() and
- *     sanitize_wait()), sized for a 600 MHz core.  The application has not
- *     configured its clock (np_platform_clock_init() traps, OI-SWCI-41); on a
- *     slower clock every bound is longer than stated, never shorter.
+ *   - The waits are cycle-counted spins, sized for a 600 MHz core.  On a slower
+ *     clock every bound is longer than stated, never shorter.
  */
 
 #include <stdint.h>

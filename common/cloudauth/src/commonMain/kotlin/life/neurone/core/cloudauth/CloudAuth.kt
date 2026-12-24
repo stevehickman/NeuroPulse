@@ -114,16 +114,25 @@ class CloudAuth(
     /**
      * Sign in to [service] through the system browser and keep the result. With [replacing] it signs an existing account in again (after
      * [CloudAccount.needsSignIn]) and keeps its id. AWS has no browser sign-in: use [addAwsKeys].
+     *
+     * **Azure Blob names one storage account** ([storageAccount], `SWR-MG-30` (j)): the sign-in and every refresh ask Azure for that account's
+     * own resource only ([azureScope]). Signing in again reuses the name kept with the account unless another is given. A name that is not
+     * Microsoft's form of one (3 to 24 lowercase letters and digits) is refused before anything opens, and so is a name given for any other
+     * service.
      */
-    suspend fun signIn(service: CloudService, replacing: String? = null): CloudAccount {
-        replacing?.let { checkReplacing(it, service) }
+    suspend fun signIn(service: CloudService, replacing: String? = null, storageAccount: String? = null): CloudAccount {
+        val existing = replacing?.let { checkReplacing(it, service) }
+        if (storageAccount != null && service != CloudService.AZURE_BLOB) {
+            throw CloudAuthException(CloudAuthProblem.INVALID_INPUT, "only an Azure Blob sign-in names a storage account")
+        }
         return when (service.family) {
             AccountFamily.GOOGLE, AccountFamily.MICROSOFT, AccountFamily.DROPBOX -> {
                 endpoints(service) // a provider that is not set up fails here, before the earlier grant is touched
+                val account = if (service == CloudService.AZURE_BLOB) oneStorageAccount(storageAccount ?: existing?.azureStorageAccount) else null
                 val replaced = replacing?.let { endReplacedGrant(it) }
                 // Before the browser opens, so a kept revocation cannot end the grant about to be made (Google's wording, see the class).
                 revocations.withLock { retryPending(googleGrantEnding = replacing != null && service.family == AccountFamily.GOOGLE) }
-                oauthSignIn(service, replacing, replaced)
+                oauthSignIn(service, replacing, replaced, account)
             }
             AccountFamily.APPLE -> cloudKitSignIn(replacing)
             AccountFamily.AWS -> throw CloudAuthException(CloudAuthProblem.INVALID_INPUT, "AWS has no browser sign-in; the person's access key is added with addAwsKeys")
@@ -132,11 +141,29 @@ class CloudAuth(
         }
     }
 
-    private suspend fun checkReplacing(id: String, service: CloudService) {
+    private suspend fun checkReplacing(id: String, service: CloudService): StoredAccount {
         val existing = lock.withLock { credentials.load().accounts.firstOrNull { it.id == id } }
             ?: throw CloudAuthException(CloudAuthProblem.UNKNOWN_ACCOUNT, "no such account to sign in again")
         if (existing.service != service) throw CloudAuthException(CloudAuthProblem.INVALID_INPUT, "the account is for a different service")
+        return existing
     }
+
+    /**
+     * [name] when it is one Azure storage account's name as Microsoft gives the rule (3 to 24 characters, digits and lowercase letters only:
+     * *Storage account overview*, read 2026-12-11); anything else is refused, and nothing is sent or opened. The message never quotes it.
+     */
+    private fun oneStorageAccount(name: String?): String {
+        val n = name?.trim().orEmpty()
+        if (!TargetField.STORAGE_ACCOUNT.accepts(n)) {
+            throw CloudAuthException(CloudAuthProblem.INVALID_INPUT, "an Azure Blob sign-in names one storage account: 3 to 24 lowercase letters and digits")
+        }
+        return n
+    }
+
+    /** The scope a sign-in or a refresh asks for: the service's own, or for Azure Blob the one storage account's ([azureScope]). */
+    private fun scopeOf(service: CloudService, storageAccount: String?): String =
+        if (service != CloudService.AZURE_BLOB) service.scope!!
+        else azureScope(storageAccount ?: throw CloudAuthException(CloudAuthProblem.SIGN_IN_REQUIRED, "the Azure Blob sign-in names no storage account"))
 
     private class OAuthEndpoints(
         val authorize: String,
@@ -203,15 +230,16 @@ class CloudAuth(
         attempt
     }
 
-    private suspend fun oauthSignIn(service: CloudService, replacing: String?, replaced: Attempt?): CloudAccount {
+    private suspend fun oauthSignIn(service: CloudService, replacing: String?, replaced: Attempt?, storageAccount: String?): CloudAccount {
         val e = endpoints(service)
+        val scope = scopeOf(service, storageAccount)
         val pkce = Pkce.create(random, sha256)
         val state = Base64Url.encode(random.nextBytes(16))
         val url = e.authorize + "?" + form(
             "client_id" to e.clientId,
             "redirect_uri" to e.redirectUri,
             "response_type" to "code",
-            "scope" to service.scope!!,
+            "scope" to scope,
             "state" to state,
             "code_challenge" to pkce.challenge,
             "code_challenge_method" to "S256",
@@ -230,7 +258,7 @@ class CloudAuth(
                     "redirect_uri" to e.redirectUri,
                     "code_verifier" to pkce.verifier,
                     e.clientSecret?.let { "client_secret" to it },
-                    if (service.family == AccountFamily.MICROSOFT) "scope" to service.scope!! else null,
+                    if (service.family == AccountFamily.MICROSOFT) "scope" to scope else null,
                 ),
             ),
             refreshing = false,
@@ -244,6 +272,7 @@ class CloudAuth(
                 accessToken = reply["access_token"]!!.jsonPrimitive.content,
                 accessTokenExpiresAt = at + (reply["expires_in"]?.jsonPrimitive?.longOrNull ?: 0L),
                 refreshToken = refresh,
+                azureStorageAccount = storageAccount,
             )
         }
     }
@@ -423,7 +452,7 @@ class CloudAuth(
             val stillLive = if (replaced == Attempt.NO_VERDICT) old?.let { PendingRevocation.of(it) } else null
             credentials.save(Vault(vault.version, vault.accounts.filter { it.id != id } + made, vault.pendingRevocations.plusOnce(stillLive)))
             val outcome = if (typed) (if (old != null && !old.sameTypedCredential(made)) Revocation.NOT_AVAILABLE else null) else replaced?.result
-            CloudAccount(made.id, made.service, made.createdAtEpochSeconds, made.needsSignIn, outcome)
+            made.view().let { CloudAccount(it.id, it.service, it.createdAtEpochSeconds, it.needsSignIn, outcome, it.storageAccount) }
         }
 
     // ── What the adapters take ─────────────────────────────────────────────────────────────────────────────────────
@@ -437,7 +466,7 @@ class CloudAuth(
         if (acc.service.family == AccountFamily.APPLE || acc.service.family == AccountFamily.AWS || acc.service.family == AccountFamily.WEBDAV || acc.service.family == AccountFamily.AZURE_SAS) {
             throw CloudAuthException(CloudAuthProblem.INVALID_INPUT, "${acc.service.name} has no OAuth access token")
         }
-        if (acc.needsSignIn) throw CloudAuthException(CloudAuthProblem.SIGN_IN_REQUIRED, "the person must sign in again")
+        if (acc.mustSignIn) throw CloudAuthException(CloudAuthProblem.SIGN_IN_REQUIRED, "the person must sign in again")
         val cached = acc.accessToken
         if (cached != null && acc.accessTokenExpiresAt - expirySkewSeconds > now()) return@withLock cached
         val refresh = acc.refreshToken ?: throw CloudAuthException(CloudAuthProblem.SIGN_IN_REQUIRED, "no refresh token is stored")
@@ -451,7 +480,7 @@ class CloudAuth(
                         "grant_type" to "refresh_token",
                         "refresh_token" to refresh,
                         e.clientSecret?.let { "client_secret" to it },
-                        if (acc.service.family == AccountFamily.MICROSOFT) "scope" to acc.service.scope!! else null,
+                        if (acc.service.family == AccountFamily.MICROSOFT) "scope" to scopeOf(acc.service, acc.azureStorageAccount) else null,
                     ),
                 ),
                 refreshing = true,
@@ -699,6 +728,21 @@ class CloudAuth(
         private const val DROPBOX_REVOKE = "https://api.dropboxapi.com/2/auth/token/revoke"
         private const val CK_TOKEN = "ckWebAuthToken"
         private const val NO_CLOUDKIT = "no CloudKit container is configured with an https address"
+
+        /**
+         * The scope an Azure Blob sign-in asks for: Azure Storage's delegated permission `user_impersonation` on **one storage account's own
+         * resource**, and a refresh token (`SWR-MG-30` (j), `OI-PRIV-15` (vii)). Microsoft's *Authorize access to blobs using Microsoft Entra
+         * ID* (2026-05-09, read 2026-12-11) lists that resource, `https://<account-name>.blob.core.windows.net`, beside
+         * `https://storage.azure.com/`, and says a token for it is acquired "for authorizing requests to the specified account and service
+         * only", where the latter's are for "any storage account". *Scopes and permissions* (2026-12-05, read 2026-12-11) builds a scope by
+         * "appending the permission value to the resource's identifier", and a `/.default` scope cannot be mixed with a named one. **No
+         * Microsoft page read shows this exact string, and it has not been tried against Azure.**
+         *
+         * It narrows the tokens the app is given, not the refresh token kept: Microsoft's *Refresh tokens* page (2026-12-10, read 2026-12-11)
+         * says they "aren't tied to a resource or tenant", so the one kept here could be redeemed for any storage account. This code never
+         * asks for another.
+         */
+        internal fun azureScope(storageAccount: String): String = "https://$storageAccount.blob.core.windows.net/user_impersonation offline_access"
 
         /** OAuth errors on a refresh that mean the person must sign in again (RFC 6749 `invalid_grant`; Microsoft's `interaction_required` and kin). */
         private val SIGN_IN_ERRORS = setOf("invalid_grant", "interaction_required", "consent_required", "login_required")

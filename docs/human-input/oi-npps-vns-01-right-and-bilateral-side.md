@@ -1,10 +1,10 @@
 # Risk question for review: OI-NPPS-VNS-01 (f), right-ear and bilateral auricular VNS
 
-**Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#847](https://github.com/stevehickman/NeuroPulse/issues/847)
 
-**From:** NeurOne Software / Safety (`OI-NPPS-VNS-01` in `docs/status/pending-decisions.md`, item (f))
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software / Safety (`OI-NPPS-VNS-01` in `docs/status/pending-decisions.md`, item (f))
 
 **To:** Risk reviewer, with a clinical adviser (names to be assigned; the item's owner column reads "FW Hub + App + Clinical")
 
@@ -14,7 +14,7 @@
 
 ## 1. The question
 
-An NPPS protocol can now author `side: right` or `side: bilateral` on the auricular VNS block
+An [NPPS](../GLOSSARY.md#npps) protocol can now author `side: right` or `side: bilateral` on the [auricular VNS](../GLOSSARY.md#tavns) block
 (`vns_hrv`, NP-NPPS-REF-001 Rev 19). Until Rev 19 the compiler always wrote the left ear. Should the
 platform accept right and bilateral stimulation, and on what terms?
 
@@ -22,7 +22,7 @@ Plain form: is left-ear-only a hazard control that must stay, or a convention th
 
 ## 2. Why we are asking
 
-The principal asked for the study parameters of the stroke taVNS papers to be authorable. Those
+[The principal](../GLOSSARY.md#the-principal) asked for the study parameters of the stroke taVNS papers to be authorable. Those
 papers choose the ear for a stated cardiac reason (Capone 2017: only the left ear was stimulated
 "to reduce the risk of cardiac side effects, … vagal fibers to the heart are supposed to originate from
 the right side"). Our auricular clip has **no cardiac interlock**; only the cervical device has one
@@ -36,7 +36,7 @@ records a decision that it should.
 | Authorable | Yes | Yes, ungated | Yes, ungated |
 | Cardiac interlock on the auricular clip | None | None | None |
 | Current ceiling | 40 mA (stop-gap, `UC-079`, `OI-VNSCLIP-09`) | same | same |
-| Charge ceiling (safety MCU) | 40 µC/cm² per phase | same | same |
+| [Charge ceiling](../GLOSSARY.md#charge-ceiling) ([safety MCU](../GLOSSARY.md#safety-mcu)) | 40 µC/cm² per phase | same | same |
 
 An absent `side` is left and is unchanged by any ruling here.
 
@@ -59,9 +59,9 @@ count of stroke studies by side (see the last bullet) was not re-checked.
   whether any adverse events had occurred." It cites Kraus 2007 as concluding that bilateral taVNS
   effects were unknown because the heart's parasympathetic supply is from the right vagus, and Hatik
   2023 as reporting no bradycardia or hypotension with bilateral stimulation. It reports Sinkovec 2021
-  as finding reduced heart rate, left ventricular contractility and output with right taVNS. It says
+  as finding reduced [heart rate](../GLOSSARY.md#heart-rate), left ventricular contractility and output with right taVNS. It says
   effects "may differ between healthy individuals and patient populations."
-- Dalgleish et al. cited in the same review: bradycardia and arrhythmia are concerns of implanted VNS,
+- Dalgleish et al. cited in the same review: bradycardia and arrhythmia are concerns of implanted [VNS](../GLOSSARY.md#vns),
   and cardiac side effects of taVNS are rare.
 - Safety of taVNS: systematic review and meta-analysis (2022, PMC9772204): 177 studies, 6,322
   subjects. Overall adverse-event incidence 12.84 per 100,000 person-minutes-days, mostly ear pain,
@@ -74,7 +74,7 @@ count of stroke studies by side (see the last bullet) was not re-checked.
   bilateral stimulation shows cardiovascular side effects. Limitations they state: most studies did
   not distinguish adverse effect from adverse event, so causality is hard to judge; 55.37% of studies
   did not report adverse events.
-- Cardiovascular effects of auricular stimulation, systematic review and meta-analysis of RCTs
+- Cardiovascular effects of auricular stimulation, systematic review and meta-analysis of [RCTs](../GLOSSARY.md#rct)
   (Front Neurosci 2023, 76 trials, quality "moderate to low"): auricular stimulation reduced heart rate
   against control, MD -1.23, 95% CI -1.74 to -0.72, and "no drop of HR in any of the trials" was
   regarded as an adverse event. Blood pressure, oxygen saturation and baroreflex sensitivity were
@@ -123,7 +123,7 @@ safety study):
   stimulation-related pain," matches the abstract (pain and fatigue improved with bilateral).
 
 **Kraus 2007 (abstract read; full text not).** Kraus, Hösl, Kiess, Schanze, Kornhuber, Forster, *J Neural
-Transm* 114:1485 (PMID 17564758), "BOLD fMRI deactivation of limbic and temporal brain structures and
+Transm* 114:1485 (PMID 17564758), "BOLD [fMRI](../GLOSSARY.md#fmri) deactivation of limbic and temporal brain structures and
 mood enhancing effect by transcutaneous vagus nerve stimulation." Read from the Europe PMC record; the
 publisher's page returned a bot challenge.
 - 22 healthy subjects, stimulation of the **left** outer auditory canal, ear lobe as sham; an fMRI and
@@ -141,7 +141,7 @@ publisher's page returned a bot challenge.
   right ear, cymba (5 Hz and 20 Hz) and ear lobe as active control, each stimulation 10 minutes; the
   purpose was sympathetic nerve activity by microneurography. Mean current 1.5 ± 0.6 mA (5 Hz cymba),
   1.2 ± 0.5 mA (20 Hz cymba) and 5.5 ± 1.6 mA (lobe control), set by sensory perception. Result:
-  "No stimulation effect on RR intervals and HRV parameters" except a slight rise in the LF/HF ratio at
+  "No stimulation effect on [RR intervals](../GLOSSARY.md#r-r-interval) and [HRV](../GLOSSARY.md#hrv) parameters" except a slight rise in the LF/HF ratio at
   cymba 5 Hz; "acute right cymba aLL-tVNS did not induce any overall effects neither on heart rate, HRV
   nor MSNA variables." No adverse events or bradycardia are reported in the text read, and cardiac
   safety was not its question. 10-minute sessions in young healthy men, with a small sample (the
@@ -171,7 +171,7 @@ two stroke-literature configurations cannot be authored. Safest; rests on mechan
 acknowledgement path (`OI-ZONE-01`), which is built but not run on a device and whose boundaries are
 placeholders. New caution case, text and tests. Protocols stay authorable by a person who has been told.
 
-**C. Allow ungated.** No change beyond removing the open item. Rests on healthy-volunteer evidence at
+**C. Allow ungated.** No change beyond removing the [open item](../GLOSSARY.md#open-item). Rests on healthy-volunteer evidence at
 low current, which this device does not bound.
 
 If the reviewer prefers a mix (for example, B for bilateral and A for right), say so.

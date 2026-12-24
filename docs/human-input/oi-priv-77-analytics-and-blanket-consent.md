@@ -1,12 +1,12 @@
 # Question for the principal: OI-PRIV-77, may app analytics be on while blanket research consent (L3) is withdrawn?
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, not sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1062](https://github.com/stevehickman/NeuroPulse/issues/1062)
 
-**From:** NeurOne Software Engineering (`OI-PRIV-77` in `docs/status/pending-decisions.md`; raised while repairing `NP-PRIV-ANALYSIS-006` F-09)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-PRIV-77` in `docs/status/pending-decisions.md`; raised while repairing `NP-PRIV-ANALYSIS-006` F-09)
 
-**To:** the principal
+**To:** [the principal](../GLOSSARY.md#the-principal)
 
 **Response needed:** an option for Q1, and for Q2 if Q1 is A; a short rationale; anything that would reopen it; your name, role and the date.
 
@@ -16,7 +16,7 @@ Two rules point different ways.
 
 - **`REQ-CONSENT-14`** (`docs/reference/consent-engine.md:256`): *"The research analytics gate is closed unless research
   consent was accepted."* **`CLAUDE.md` §6.0** (line 339) and **`REQ-CONSENT-02` (b)** (`consent-engine.md:244`):
-  withdrawing blanket consent *"tears down research analytics"*. Read together, analytics belongs to research consent.
+  withdrawing [blanket consent](../GLOSSARY.md#blanket-consent) *"tears down research analytics"*. Read together, analytics belongs to research consent.
 - **What analytics actually sends** (`docs/np_app_telemetry_001.md` §3) is app usage: the app's version, the phone's
   class, which of four screens is open, app error codes, under a random ID. No health data, no session, no protocol, no
   consent screen. That is not research data, and **`REQ-CONSENT-28`** (`consent-engine.md:269`) built the Settings switch
@@ -48,7 +48,7 @@ turns it off again. A person who never touched research can turn it on.
 
 ### 2.2 What else says how analytics relates to research
 
-- `NP-APP-TELEMETRY-001` §5 (line 229): *"If a user withdraws blanket research consent (L3), the research analytics SDK
+- `NP-APP-TELEMETRY-001` §5 (line 229): *"If a user withdraws blanket research consent (L3), the research analytics [SDK](../GLOSSARY.md#sdk)
   must be de-initialised"*; partial withdrawals do not revoke it. §5's binding requirement is that no SDK starts before
   the consent flow is completed on first launch. Neither says that analytics needs L3 to start.
 - `REQ-CONSENT-03` (`consent-engine.md:245`) and `scripts/check-consent-reachability.ts`: the analytics teardown fires on

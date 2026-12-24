@@ -4,9 +4,9 @@
 
 **Document:** NP-THERM-SINK-001
 
-**Revision:** 6
+**Revision:** 7
 
-**Date:** 2026-12-06
+**Date:** 2026-12-15
 
 **Status:** DRAFT — design study; **specification of the term `NP-THERM-CFD-N1-001` `OI-N1-02` declares BLOCKING.** It is a resistance-network study on the delivered 80-socket lattice, not a mesh CFD and not a bench measurement; `OI-R1-01` (mesh independence) and `OI-R1-02` (THERM-1b correlation) both remain open. It closes `OI-N1-02` by *recovering* the number rather than choosing one, and it changes the answer to `N1-D-1`.
 
@@ -16,7 +16,7 @@
 
 **Approved By:** — (pending design review)
 
-**References:** NP-THERM-CFD-N1-001 Rev 1 (§2.1 the network and its lateral terms, §4a/§5 the `R_sink` sweep, §5.1 the export-vs-rejection inversion, §6a per-protocol ceilings, §6b the per-tile drive wall, N1-D-1…7, `OI-N1-01…08` — the parent document); NP-THERM-CFD-R1-001 Rev 1 (§2 the outward path `R_OUT_BASE`, §3 the inward-flux ceiling, §5 the BN-boss export study and its "perfect sink", §5.2 the fault case, §5.3 findings, `OI-R1-01…06`); NP-THERM-CFD-001 (§4 heat-source model and η_wp, §5 BC spec); NP-THERM-CFD-C2-001 (§7 the 1D network and its sign convention); NP-THERM-COOL-001 Rev 11 (§4 the 90 %/2 % split, §5 the cooling options, §6.4 `OI-R1-03` — the fan cools the outer shell only, §6.7 the remote-sink accessories, D-2/D-4 — Rev 11's withdrawal is confined to §7.4.4's Class B/C latch ownership and touches none of these); NP-HELMET-GEOM-001 (§2 the radial stack-up, §3.2 the L1 BN bosses, §3.3 the outer bowl and its unbroken 4-layer inner face, §8 THERM-1a); NP-HEX-ZM-001 (§5.1 the outer bowl as the complete EMF envelope, §5.3 the parting plane and labyrinth lip); NP-PWR-BUDGET-001 Rev 3 (§3.2 the 4–8 tile estimate, §3.3 export efficiency, §3.5 the N = 80 extrapolation, D-4, `OI-PWR-01/08/10`); NP-SES-PWR-001 Rev 1 (§2.1 the tile-count governor, the library floor and ceiling); NP-PWRSRC-001 Rev 1 (§5 thermal dose, §11 the min() governor, `OI-PWRSRC-05`); NP-HW-HUB-001 Rev 5 (`OI-HUB-C19` hub thermal budget, HUB-REQ-C04); NP-TOOL-HUB-001 Rev 1 (§2 the inferred occipital-arch placement, §3 F-04 the fan/heatsink access door, `OI-HTOOL-03/04`); NP-REQ-FANHEALTH-001 (SR-FAN-01…06, Path B1); NP-FMEA-GEOM-001 (FMEA-G07-01); NP-ENV-OPRANGE-001 (§2 the ambient/duty envelope); NP-DT-001 Rev 2 (DI-SAFE-13, DI-REG-01 IEC 60601-1); NP-CONV-001 Rev 6 (§4 identifiers, §8 a convention worth writing down is worth a script); CLAUDE.md §3 (PBM ceilings), §4.2 (42/62 °C interlocks), §4.3 (the 4-layer EMF stack), §4.4 (fit system mass), §4.5 (power), §5.1 (SHDR fan RPM); IEC 60601-1 (42 °C applied part); `hardware/np_socket_map_v1.json`; `scripts/check-thermal-sink.ts`; `scripts/check-thermal-multitile.ts` · **Rev 2:** NP-EMC-CAV-001 §7, §9 item 4, §10 (`OI-EMCCAV-02`); NP-BIB-EMF-001 §7.2, §7.6; NP-HEX-ZM-001 §5.3, §5.3.1; NP-DRV-SHELL-002 `REQ-EMI-10`, `REQ-EMI-11`; `hardware-detail.md` §4.3 (D1); NP-HW-TMS-001 `REQ-TMS-08`; NP-REG-UPG-001 `OI-UPG-05`; WHO EHC 238 (ELF, 0–300 Hz); NP-THERM-BOWL-001 §5.2–§5.3 (the active-loop share and the thermal drift of the same transfer function); NP-HEX-ZM-001 §5.6.1 (the `EMF-1` test plan)
+**References:** [NP-THERM-CFD-N1-001](np_therm_cfd_n1_001.md) Rev 1 (§2.1 the network and its lateral terms, §4a/§5 the `R_sink` sweep, §5.1 the export-vs-rejection inversion, §6a per-protocol ceilings, §6b the per-tile drive wall, N1-D-1…7, `OI-N1-01…08` — the parent document); [NP-THERM-CFD-R1-001](np_therm_cfd_r1_001.md) Rev 1 (§2 the outward path `R_OUT_BASE`, §3 the inward-flux ceiling, §5 the BN-boss export study and its "perfect sink", §5.2 the fault case, §5.3 findings, `OI-R1-01…06`); [NP-THERM-CFD-001](np_therm_cfd_001.md) (§4 heat-source model and η_wp, §5 BC spec); [NP-THERM-CFD-C2-001](np_therm_cfd_c2_001.md) (§7 the 1D network and its sign convention); [NP-THERM-COOL-001](np_therm_cool_001.md) Rev 11 (§4 the 90 %/2 % split, §5 the cooling options, §6.4 `OI-R1-03` — the fan cools the outer shell only, §6.7 the remote-sink accessories, D-2/D-4 — Rev 11's withdrawal is confined to §7.4.4's Class B/C latch ownership and touches none of these); [NP-HELMET-GEOM-001](np_helmet_geom_001.md) (§2 the radial stack-up, §3.2 the L1 BN bosses, §3.3 the outer bowl and its unbroken 4-layer inner face, §8 THERM-1a); [NP-HEX-ZM-001](np_hex_zm_001.md) (§5.1 the outer bowl as the complete EMF envelope, §5.3 the parting plane and labyrinth lip); [NP-PWR-BUDGET-001](np_pwr_budget_001.md) Rev 3 (§3.2 the 4–8 tile estimate, §3.3 export efficiency, §3.5 the N = 80 extrapolation, D-4, `OI-PWR-01/08/10`); [NP-SES-PWR-001](np_ses_pwr_001.md) Rev 1 (§2.1 the tile-count governor, the library floor and ceiling); [NP-PWRSRC-001](np_pwrsrc_001.md) Rev 1 (§5 thermal dose, §11 the min() governor, `OI-PWRSRC-05`); [NP-HW-HUB-001](np_hw_hub_001.md) Rev 5 (`OI-HUB-C19` hub thermal budget, HUB-REQ-C04); [NP-TOOL-HUB-001](np_tool_hub_001.md) Rev 1 (§2 the inferred occipital-arch placement, §3 F-04 the fan/heatsink access door, `OI-HTOOL-03/04`); [NP-REQ-FANHEALTH-001](np_req_fanhealth_001.md) (SR-FAN-01…06, Path B1); [NP-FMEA-GEOM-001](np_fmea_geom_001.md) (FMEA-G07-01); [NP-ENV-OPRANGE-001](np_env_oprange_001.md) (§2 the ambient/duty envelope); [NP-DT-001](np_dt_001.md) Rev 2 (DI-SAFE-13, DI-REG-01 [IEC 60601-1](https://webstore.iec.ch/en/publication/67497)); [NP-CONV-001](np_conv_001.md) Rev 6 (§4 identifiers, §8 a convention worth writing down is worth a script); [CLAUDE.md](../CLAUDE.md) §3 (PBM ceilings), §4.2 (42/62 °C interlocks), §4.3 (the 4-layer EMF stack), §4.4 (fit system mass), §4.5 (power), §5.1 (SHDR fan RPM); [IEC 60601-1](https://webstore.iec.ch/en/publication/67497) (42 °C applied part); [`hardware/np_socket_map_v1.json`](../hardware/np_socket_map_v1.json); [`scripts/check-thermal-sink.ts`](../scripts/check-thermal-sink.ts); [`scripts/check-thermal-multitile.ts`](../scripts/check-thermal-multitile.ts) · **Rev 2:** [NP-EMC-CAV-001](np_emc_cav_001.md) §7, §9 item 4, §10 (`OI-EMCCAV-02`); [NP-BIB-EMF-001](np_bib_emf_001.md) §7.2, §7.6; [NP-HEX-ZM-001](np_hex_zm_001.md) §5.3, §5.3.1; [NP-DRV-SHELL-002](np_drv_shell_002.md) `REQ-EMI-10`, `REQ-EMI-11`; `hardware-detail.md` §4.3 (D1); [NP-HW-TMS-001](np_hw_tms_001.md) `REQ-TMS-08`; [NP-REG-UPG-001](np_reg_upg_001.md) `OI-UPG-05`; [WHO EHC 238](https://www.who.int/publications/i/item/9789241572385) (ELF, 0–300 Hz); [NP-THERM-BOWL-001](np_therm_bowl_001.md) §5.2–§5.3 (the active-loop share and the thermal drift of the same transfer function); [NP-HEX-ZM-001](np_hex_zm_001.md) §5.6.1 (the `EMF-1` test plan)
 
 **Related Issues:** GitHub Issue #399 (`OI-EMCCAV-02`, Rev 2); GitHub Issue #391; GitHub Issue #407 (`OI-THCOOL-21`, Rev 3)
 
@@ -42,7 +42,7 @@
 > correlation over the helmet's exterior — two derivations sharing no input, agreeing to 4.7 % —
 > `R_sink` is 1.08 K/W** (band 0.83–1.58; **1.14 since the 2026-09-23 re-loft — see the Rev 3 note below**). That validates N1's 1.00 K/W row and makes its 0.50
 > "plausible default" 2.2× optimistic. **But a lumped `R_sink` presumes an isothermal terminus, and
-> the bare CFRP bowl is not one:** it spreads over ~63 mm, so the exterior is eighty hot spots
+> the bare [CFRP](GLOSSARY.md#cfrp) bowl is not one:** it spreads over ~63 mm, so the exterior is eighty hot spots
 > rather than one sink. **The missing component is a spreader, not a heatsink** — and with the best
 > one costed here the ceiling at the library floor is **10 tiles at 25 °C**, against N1's
 > 16–78. **`N1-D-1` can be lifted; what replaces it is worse news than the prohibition was.**
@@ -61,7 +61,7 @@
 > **2 → 1 tile**. Attribution (§3a): foam alone **−0.02 K**, smaller exterior alone **+0.19 K**. Every
 > other figure in the thermal set moves the safe way, and `NP-EMC-CAV-001` §8.2's per-area 0.335 is
 > correct per unit area — it simply did not price the area. **No limit is changed**: the 42 °C interlock
-> and Path B1's face NTC cover the hazard exactly as before. Whether the trade is acceptable is the
+> and Path B1's face [NTC](GLOSSARY.md#ntc) cover the hazard exactly as before. Whether the trade is acceptable is the
 > principal's, not this document's — **`OI-SINK-10`**. Figures below carry *was → now* where they
 > moved; the R1 corroboration of §3.1–§3.2 is a statement about R1 and stays at R1's geometry.
 
@@ -97,11 +97,11 @@
    away. It is `OI-N1-04`'s mechanism running in the direction that is always present.
 7. **The missing part is a spreader (§7).** Bare-shell lateral conductance is 1.6× the socket's own
    rejection — the exterior is 80 hot spots. A **100 µm pyrolytic graphite film (28 g over the
-   dome)** takes it to 9.1× and is worth **1.9× the admissible watts at N = 6**. It is a new BOM
-   line against an already margin-negative T1 (CLAUDE.md §2.1).
+   dome)** takes it to 9.1× and is worth **1.9× the admissible watts at N = 6**. It is a new [BOM](GLOSSARY.md#bom)
+   line against an already margin-negative [T1](GLOSSARY.md#t1) (CLAUDE.md §2.1).
 8. **`N1-D-1` answered, and the answer is small (§8).** Distributed montage, 42 °C face limit, 25 °C
    ambient, library floor: **10 tiles with the spreader, 2 without** (Rev 3: **10 and 1**). N1's range was 16–78. In the
-   unit `NP-PWR-BUDGET-001` D-4 and N1-D-4 both insist on: **31.4 W total PBM electrical, fully
+   unit `NP-PWR-BUDGET-001` D-4 and N1-D-4 both insist on: **31.4 W total [PBM](GLOSSARY.md#pbm) electrical, fully
    distributed; 8.9 W at N = 6 with the spreader, 4.7 W without** (Rev 3: **30.5 W; 8.8 W and 4.6 W**).
 9. **The R-4 point is inadmissible, robustly (§10).** Across a deliberately wide box in h_ext and
    exterior area — 6–14 W/m²K × 0.090–0.150 m² — the ceiling at 6.25 W/tile is **0 in every cell**.
@@ -110,7 +110,7 @@
    same box.
 10. **The fan is not on this path, and `RISK-26`'s named cause is wrong (§11).** `SPEC-SINK-03`:
     `R_sink` is **unchanged by fan loss**. What raises the outward resistance is **occlusion** — a
-    hood, a hat, bedding, a headrest, a pillow under a supine user — which fan RPM does not observe
+    hood, a hat, bedding, a headrest, a pillow under a supine user — which fan [RPM](GLOSSARY.md#rpm) does not observe
     and `SR-FAN-05` therefore cannot predict. The Path B1 face NTC does observe it, so the selected
     **control** still covers the hazard; the **cause list and the predictive layer** do not.
     `OI-SINK-04`.
@@ -133,15 +133,15 @@ gives that component, and two documents have since read it as a **part at the hu
   settles `OI-R1-03` with "the fan cools the external heatsink at the via terminus, not the cavity
   air".
 
-Against `NP-HELMET-GEOM-001` §2's radial stack, a conductor from the LED junction to the outside is:
+Against `NP-HELMET-GEOM-001` §2's radial stack, a conductor from the [LED](GLOSSARY.md#led) junction to the outside is:
 
 | Segment | mm | Source |
 |---|---:|---|
 | module seated body (junction → outer face) | ~14 | §2 L1, 12–16 mm |
-| inner-bowl socket wall + FPC channel | 2.25 | §2 L1 |
+| inner-bowl socket wall + [FPC](GLOSSARY.md#fpc) channel | 2.25 | §2 L1 |
 | cluster-clamp + lever features | 3.5 | §2 L1 |
 | inter-bowl clamp travel + blind-mate boss | 6 | §2 Gap, 5–7 mm |
-| absorber foam + Pd liner + mu-metal + PETG + CFRP | 6.1 | §2 L2 + L3 |
+| absorber foam + Pd liner + [mu-metal](GLOSSARY.md#mu-metal) + [PETG](GLOSSARY.md#petg) + CFRP | 6.1 | §2 L2 + L3 |
 | **total** | **~32** | |
 
 > **Since 2026-09-23 the absorber row is gone** (`REQ-CAV-04`, Layer 4 deleted with a binding 3 mm
@@ -214,7 +214,7 @@ thicknesses and material-class conductivities:
 
 | layer | mm | k (W/mK) | R" (m²K/W) | note |
 |---|---:|---:|---:|---|
-| carbon-loaded absorber foam | 3.0 | 0.05 | 0.0600 | EMF L4 — **deleted 2026-09-23** (`REQ-CAV-04`); row kept because R1's 0.41 contains it, so the film by balance can only be recovered with it in. **Not the 0.075 `NP-THERM-COOL-001` uses (k 0.04)** — on R1's film, deleting this row lands at 0.350, not 0.335; the 0.015 is that k difference and nothing else, and `--validate` asserts it |
+| carbon-loaded absorber foam | 3.0 | 0.05 | 0.0600 | [EMF](GLOSSARY.md#emf) L4 — **deleted 2026-09-23** (`REQ-CAV-04`); row kept because R1's 0.41 contains it, so the film by balance can only be recovered with it in. **Not the 0.075 `NP-THERM-COOL-001` uses (k 0.04)** — on R1's film, deleting this row lands at 0.350, not 0.335; the 0.015 is that k difference and nothing else, and `--validate` asserts it |
 | Pd-polyester liner | 0.1 | 0.20 | 0.0005 | EMF L3 |
 | mu-metal | 0.2 | 30 | 0.0000 | EMF L2 |
 | PETG laminate | 0.3 | 0.20 | 0.0015 | EMF L2 encapsulation |
@@ -233,7 +233,7 @@ The vault dome at the socket map's ellipsoid semi-axes + 12 mm (module-face plan
 | gross dome | 1354 |
 | less ear cut-outs (2 × ear-cup mount) | 100 |
 | less hub enclosure footprint | 54 |
-| less Boa occipital dial | 20 |
+| less [Boa](GLOSSARY.md#boa) occipital dial | 20 |
 | **effective rejecting area** | **1180 = 0.118 m²** — **1125 = 0.113 m² since the re-loft** (§3a) |
 
 Churchill sphere natural convection at D = 0.29 m, plus linearised radiation at ε 0.90 and view
@@ -289,7 +289,7 @@ area in it. This is the only model that does, and it is the one the specificatio
 42 °C in the unoccluded case, the 42 °C applied-part interlock and Path B1's face NTC observe the
 effect exactly as before, and `§10`'s sensitivity box — whose area axis runs 0.090–0.150 m² — already
 spans it. It **is** a scalp-side figure that got worse under a change recorded as thermally
-favourable, and the change was taken on that record. **`OI-SINK-10`** routes it to the principal; no
+favourable, and the change was taken on that record. **`OI-SINK-10`** routes it to [the principal](GLOSSARY.md#the-principal); no
 limit is adjusted and the re-loft is not reopened here.
 
 Two things that would move it back, neither assessed: the re-loft could be taken **inward on the inner
@@ -418,7 +418,7 @@ assertion this document is not entitled to make. **`OI-SINK-01`, BLOCKING**, car
 outer bowl, outboard of every shield layer, so it cannot change the internal cavity's loaded Q
 (`REQ-CAV-02`), and cavity behaviour is dropped from `RISK-SINK-03`. **Nor does `REQ-EMI-10` reach it
 by its own text**: that requirement governs conductive additions to the **inner carrier** (L1 in
-`NP-DRV-SHELL-002`'s notation, where the fluxgates mount), not the outer bowl's exterior. Two EMF
+`NP-DRV-SHELL-002`'s notation, where the [fluxgates](GLOSSARY.md#fluxgate-magnetometer) mount), not the outer bowl's exterior. Two EMF
 mechanisms remain, and this section gives each a clearance route. **Nothing below is a measurement.**
 
 **Inputs — which ones the record holds, and which it does not.**
@@ -429,8 +429,8 @@ mechanisms remain, and this section gives each a clearance route. **Nothing belo
 | Film sheet conductance `G = σ·t` | **≤ 250 S** at 100 µm | **Not in the record** — `SPEC-SINK-04` specifies `Σk·t`, not σ. Bounded instead by the in-plane resistivity of highly oriented pyrolytic graphite, ≈ 0.4 µΩ·m (σ ≈ 2.5 × 10⁶ S/m) — the ordered limit, which no commercial film exceeds. Replace with the selected film's datasheet under `OI-SINK-01` |
 | Film magnetism | diamagnetic, χ of order −10⁻⁴ (SI volume) | Graphite; against L2's µr ≫ 1 in the same stack it is nil, and **no credit or debit is taken for it** below |
 | Coupling `κ` of the film's reaction field to the coils' centre field | **≤ 1.40**; **1.00** for a Helmholtz pair inscribed in the shell | Derived below |
-| Band | **≤ 300 Hz** | The WHO definition of ELF (EHC 238), the band `NP-BIB-EMF-001` §4 argues in and CLAUDE.md §4.3's ELF figure is stated for. **The active loop's own bandwidth is not stated anywhere in the record** — see the condition in (1) |
-| Allowed transfer-function error | **the active loop's share: 10 dB · ~20 dB mid · 30 dB top**, i.e. ε ≤ 0.32 · 0.1 · 0.032 | Taken as `NP-THERM-BOWL-001` §5.2 derives it, so the two documents judge the same transfer function against one budget: CLAUDE.md §4.3's combined ELF 35–45 dB less L2's 15–25 dB leaves **10 (35 − 25) to 30 (45 − 15) dB**. Read open-loop, because `REQ-EMI-05`'s subtraction is feed-forward: an actuator whose field is off by a vector fraction ε leaves a residual of ε, so the path's ceiling is −20 log₁₀ ε. A fluxgate-closed loop divides the error by its loop gain; this is the strict reading. A derivation from a stated target, not a requirement (CLAUDE.md §18). *(Rev 2 as first drafted read the budget as 20 dB at both ends of the range — one pairing of the two ranges, not the span. Corrected before merge, against §5.2)* |
+| Band | **≤ 300 Hz** | The [WHO](GLOSSARY.md#who) definition of ELF (EHC 238), the band `NP-BIB-EMF-001` §4 argues in and CLAUDE.md §4.3's ELF figure is stated for. **The active loop's own bandwidth is not stated anywhere in the record** — see the condition in (1) |
+| Allowed transfer-function error | **the active loop's share: 10 [dB](GLOSSARY.md#db) · ~20 dB mid · 30 dB top**, i.e. ε ≤ 0.32 · 0.1 · 0.032 | Taken as `NP-THERM-BOWL-001` §5.2 derives it, so the two documents judge the same transfer function against one budget: CLAUDE.md §4.3's combined ELF 35–45 dB less L2's 15–25 dB leaves **10 (35 − 25) to 30 (45 − 15) dB**. Read open-loop, because `REQ-EMI-05`'s subtraction is feed-forward: an actuator whose field is off by a vector fraction ε leaves a residual of ε, so the path's ceiling is −20 log₁₀ ε. A fluxgate-closed loop divides the error by its loop gain; this is the strict reading. A derivation from a stated target, not a requirement (CLAUDE.md §18). *(Rev 2 as first drafted read the budget as 20 dB at both ends of the range — one pairing of the two ranges, not the span. Corrected before merge, against §5.2)* |
 
 #### (1) ELF eddy-current loading of the Helmholtz actuator — **cleared at first order at the mid share; at the top share, up to ~230 Hz**
 
@@ -510,7 +510,7 @@ trigger, and inside the top share at mains frequencies.
 fluxgates by `1/(1 + jωτ₁)` — at 60 Hz, by under 0.002 % in magnitude. It helps, negligibly, and changes no argument.
 
 **Bench confirmation — `EMF-1-SINK-1`** (listed in the `EMF-1` test plan, `NP-HEX-ZM-001` §5.6.1,
-and owned here). On the fluxgate/Helmholtz bench, not the VNA set-up: the coil-drive → fluxgate
+and owned here). On the fluxgate/Helmholtz bench, not the [VNA](GLOSSARY.md#vna) set-up: the coil-drive → fluxgate
 transfer function, magnitude **and phase**, three axes, 10–300 Hz and to the loop's bandwidth if one
 is ever stated, **film fitted vs. not**, at one coil temperature so `NP-THERM-BOWL-001`'s drift does
 not enter. The prediction to refute is `|ΔH/H| ≤ 0.041` at 300 Hz, predominantly in quadrature, with
@@ -530,7 +530,7 @@ either.
 **At its edges it can do something, and the record cannot say what.** `NP-BIB-EMF-001` §7.6: the
 stack is **aperture-limited, not layer-limited** — and the film ends at exactly the apertures that set
 the floor: the parting-plane labyrinth lip (`NP-HEX-ZM-001` §5.3(a), `RISK-20`), the `BOSS-1` emboss
-(§5.3(c)), and the TMS window cut-out that §7.1(3) below now requires. As specified, the film is a
+(§5.3(c)), and the [TMS](GLOSSARY.md#tms) window cut-out that §7.1(3) below now requires. As specified, the film is a
 **floating** conductor under a dielectric overwrap: nothing bonds it to shield ground, and a floating
 sheet whose largest dimension is of order 0.3 m resonates from roughly c/2L ≈ 0.5 GHz upward — inside
 `NP-EMC-CAV-001`'s 420 MHz – 3 GHz band and well below 6 GHz. A resonant floating conductor
@@ -541,7 +541,7 @@ terminating at a slot can drive that slot. Whether it does depends on the edge g
 here). On the `EMF-1` fixture, over the same range as `EMF-1a` swept to
 6 GHz (`NP-EMC-CAV-001` §7, `OI-EMCCAV-04`/`-06`): external illumination, E-field at the electrode
 plane, **bare shell vs. film fitted with its edges terminated as built**; plus a radiated-emissions
-pre-scan against FCC Part 15B / CISPR 11 in both states, because a floating conductor re-radiates
+pre-scan against [FCC](GLOSSARY.md#fcc) Part 15B / [CISPR 11](GLOSSARY.md#cispr-11) in both states, because a floating conductor re-radiates
 internal leakage as readily as it admits external RF. **Pass: the film-fitted shell is no worse than
 the bare shell at any frequency, within the fixture's uncertainty.** The claim being cleared is
 *no degradation*, so the bare shell is the reference — not the 40–60 dB target, which `EMF-1` itself
@@ -722,7 +722,7 @@ real and the hazard is real. The named cause is not.**
 - What **does** raise the outward resistance is a covered vault: a hood, a hat, a towel, bedding, a
   headrest, a pillow under a supine user. Sessions run 6–30 minutes and Autonomous is explicitly designed
   for use away from a desk, so this is a **far more probable initiator than fan failure**.
-- **Fan RPM does not observe it.** CLAUDE.md §5.1 logs fan RPM to SHDR and `SR-FAN-05` raises the
+- **Fan RPM does not observe it.** CLAUDE.md §5.1 logs fan RPM to [SHDR](GLOSSARY.md#shdr) and `SR-FAN-05` raises the
   predictive-maintenance alert on it; `NP-TOOL-HUB-001` F-04 exists to let the user act on that
   alert. None of that chain sees a blanket.
 - **The selected control still covers the hazard.** `NP-REQ-FANHEALTH-001` Path B1 — the scalp-facing
@@ -743,13 +743,13 @@ over an idealised ellipsoid in still air; a real head has hair, a collar, a chai
 with air movement in it. The correlation is as likely to be conservative as optimistic, and §10 shows
 the library-floor ceiling is the figure that moves.
 
-**It is not a mesh CFD, and `OI-R1-01` remains open.** No field is resolved inside a tile; contact
+**It is not a mesh [CFD](GLOSSARY.md#cfd), and `OI-R1-01` remains open.** No field is resolved inside a tile; contact
 conductances are R1's; the exterior node network is a lumped 80-node representation of a continuous
 skin, which is adequate where the spreading length spans tile pitches and least adequate exactly
 where it does not — the bare-shell case.
 
 **The exterior area is an estimate.** 1354 cm² gross is computed from the socket map's **provisional**
-ellipsoid (`OI-N1-07`: replace from shell CAD); the 174 cm² of deductions is a design-stage judgement.
+ellipsoid (`OI-N1-07`: replace from shell [CAD](GLOSSARY.md#cad)); the 174 cm² of deductions is a design-stage judgement.
 §10's box is wide enough to cover being wrong about it.
 
 **It does not price the spreader, or clear it against the EMF stack.** `OI-SINK-01`. *(Rev 2: §7.1
@@ -793,7 +793,7 @@ and its four-inadmissible / fourteen-recoverable split will not survive as state
 
 | Ref | Item | Owner |
 |---|---|---|
-| **OI-SINK-01** | **BLOCKING — specify, cost and clear the exterior spreader (`SPEC-SINK-04`).** A ≥ 100 µm pyrolytic graphite film with a dielectric overwrap, ~28 g over the dome, laminated to the outer bowl exterior. Needs a BOM line against a margin-negative T1 (`NP-COST-001`, `OI-COST-10`), a lamination process in `NP-TOOL-SHELL-001`, and an EMF/ingress clearance this document is not entitled to assert. **Without it §8's bare-shell column is the design.** **Rev 2 — EMF clearance NARROWED, not cleared (§7.1, GitHub #399):** Helmholtz eddy loading is cleared at first order at the 20 dB mid share across the ELF band (film `G ≤ 603 S`) and at the 30 dB top share up to ~230 Hz; above that the top share needs `REQ-EMI-11`'s calibration to resolve phase, or `EMF-1-SINK-1` (the selected film's σ replaces the graphite-ceiling bound); external RF remains open **at the film's terminations only**, on `EMF-1-SINK-2`; the edge treatment (bonded vs. stopped back) is this item's to choose; and the film now needs a TMS-window cut-out (`OI-SINK-09`). Ingress (`RISK-SINK-06`), cost and process are unchanged | ME + Thermal + EMC |
+| **OI-SINK-01** | **BLOCKING — specify, cost and clear the exterior spreader (`SPEC-SINK-04`).** A ≥ 100 µm pyrolytic graphite film with a dielectric overwrap, ~28 g over the dome, laminated to the outer bowl exterior. Needs a BOM line against a margin-negative T1 (`NP-COST-001`, `OI-COST-10`), a lamination process in `NP-TOOL-SHELL-001`, and an EMF/ingress clearance this document is not entitled to assert. **Without it §8's bare-shell column is the design.** **Rev 2 — EMF clearance NARROWED, not cleared (§7.1, GitHub #399):** Helmholtz eddy loading is cleared at first order at the 20 dB mid share across the ELF band (film `G ≤ 603 S`) and at the 30 dB top share up to ~230 Hz; above that the top share needs `REQ-EMI-11`'s calibration to resolve phase, or `EMF-1-SINK-1` (the selected film's σ replaces the graphite-ceiling bound); external RF remains open **at the film's terminations only**, on `EMF-1-SINK-2`; the edge treatment (bonded vs. stopped back) is this item's to choose; and the film now needs a TMS-window cut-out (`OI-SINK-09`). Ingress (`RISK-SINK-06`), cost and process are unchanged | ME + Thermal + [EMC](GLOSSARY.md#emc) |
 | **OI-SINK-02** | ~~Update `scripts/check-thermal-multitile.ts` `R_SINK_DEFAULT` 0.5 → **1.08** and mark it specified, with the isothermal-exterior caveat. Not done here: it would silently move every published figure in `NP-THERM-CFD-N1-001`~~ **CLOSED 2026-09-15 by `NP-PWR-THERM-001` §4a — by *pairing*, not by overwrite.** `R_SINK_SPECIFIED = 1.08` is added alongside `R_SINK_DEFAULT = 0.5`, and `rSinkNote()` prints at every report line that names either that 0.5 is N1's published value and is superseded by `SPEC-SINK-01`. The defect this item was raised against is a **superseded number being readable without its label**, not a constant having the wrong value; a rename would have fixed the constant and left N1's tables unreproducible | Thermal (owner of N1). **CLOSED** |
 | **OI-SINK-03** | **Record the heat-pipe rejection as a decision.** §2.2 refuses a metallic collection path on the Faraday-boundary argument `NP-THERM-COOL-001` §6.4/§6.5 already applies to air and to liquid. It has never been written down for a conductor, and it is the obvious counter-proposal to SINK-D-2 | Thermal + EMC |
 | **OI-SINK-04** | **`FMEA-G07-01` / `RISK-26` name fan failure as the cause of a hazard whose probable initiator is vault occlusion**, which no fan-RPM signal observes. Path B1 covers the effect; the cause list and `SR-FAN-05`'s predictive claim do not. Also re-examine `NP-TOOL-HUB-001` F-04's stated rationale, which rests on the fouling story | Safety + FW |
@@ -843,3 +843,4 @@ specifying is worth a check that it still follows from the document it was recov
 | 4 | 2026-11-03 | NeurOne Thermal / Systems Engineering | **Minor change, `NP-QMS-DC-001` §8.2: the cross-reference to the socket map is corrected, `hardware/np_socket_map.json` is now `hardware/np_socket_map_v1.json`.** No requirement or figure changes. |
 | 5 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 6 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
+| 7 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

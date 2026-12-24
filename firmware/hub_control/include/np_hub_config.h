@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — Configuration Constants
  * Document: NP-FW-HUB-001 Rev 1
- * Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz), FreeRTOS
+ * Target: ST STM32N657 (Cortex-M55, 600 MHz), FreeRTOS
  */
 
 #ifndef NP_HUB_CONFIG_H
@@ -18,6 +18,10 @@
  * Encoded as the other two are, and differs from each in the last letter; each verifier refuses the others' blobs as
  * BAD_MAGIC first (4.8.2).  Its layout and version are np_token_cmd.h's. */
 #define NP_HUB_TOKEN_MAGIC          0x4E504854UL
+/* "NPHU" — the profile-unlock blob, the fourth blob kind on PROTOCOL_UPLOAD (NP-FW-HUB-001 4.9.1, REQ-FWHUB-139;
+ * OI-PRIV-34 (NP-PRIV-ANALYSIS-004)).  Encoded as the others are, and differs from each in the last letter; each verifier
+ * refuses the others' blobs as BAD_MAGIC first (4.9.2).  Its layout and version are np_profile_cmd.h's. */
+#define NP_HUB_PROFILE_MAGIC        0x4E504855UL
 /* 4.  v4 adds the 16-byte one-time upload challenge to the end of the header (REQ-FWHUB-97, OI-PRIV-31; the principal,
  * 2026-11-23, option A, built on the principal's instruction of 2026-11-29), which lengthens it from 107 to 123 bytes.
  * A v3 blob is refused as BAD_VERSION; no descriptor has shipped (NP-FW-HUB-001 4.5, REQ-FWHUB-10).

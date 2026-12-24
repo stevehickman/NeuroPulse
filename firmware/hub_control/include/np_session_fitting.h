@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — the session's hardware fitting (SWR-HV-02)
  * Document: NP-SW-001 §6.3 (SWR-HV-02); OI-UI-KMP-10 H2
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * At the start of each session the helmet writes down the hardware that carries it out: which module
  * is in each socket, the helmet hardware version, and the wavelength rules the session's descriptor was compiled

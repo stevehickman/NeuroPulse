@@ -67,6 +67,7 @@
 #include "np_session_log.h"
 #include "np_layout_bind.h"   /* REQ-FWHUB-64 */
 #include "np_pbm_cal_bridge.h" /* REQ-FWHUB-64: the PBM library asks the hub for valid addresses and module calibration */
+#include "np_image_floor.h"
 #include "np_log_backend.h"
 #include "np_session_count.h"   /* OI-LFS-12: persisted device session count */
 #include "np_transport.h"
@@ -83,6 +84,7 @@
 #include "np_cardiac_sens.h"    /* REQ-FWHUB-74: the cardiac cutoff's sensitivity */
 #include "np_factory_reset.h"   /* OI-NVRAM-17: interrupted-reset boot check */
 #include "np_reset_cmd.h"       /* REQ-FWHUB-102: the factory-reset command (OI-PRIV-27) */
+#include "np_profile_cmd.h"     /* REQ-FWHUB-139: the profile-unlock command (OI-PRIV-34) */
 #include "np_token_cmd.h"       /* REQ-FWHUB-110: the new-token command (OI-PRIV-108) */
 #include "np_warranty_token.h"  /* REQ-FWHUB-110 (g): the token's lock */
 #include "FreeRTOS.h"
@@ -437,6 +439,10 @@ static void task_protocol_rx(void *arg)
              * reaches the runner.  It replaces the warranty token only on acceptance, and publishes its verdict after
              * the write. */
             (void)np_token_cmd_handle(blob, blob_len, &taken, src);
+        } else if (np_profile_cmd_is_profile(blob, blob_len)) {
+            /* REQ-FWHUB-139 (a), NP-FW-HUB-001 4.9: the profile-unlock blob ("NPHU") has a verifier of its own and never
+             * reaches the runner.  It opens or closes the profile held for this link, and publishes its verdict after. */
+            (void)np_profile_cmd_handle(blob, blob_len, &taken, src);
         } else {
             /* Every other magic is the descriptor path's, which refuses all but "NPHP" first (4.7.2 point 1). */
             np_upload_check_result(np_runner_load(blob, blob_len, &taken));
@@ -615,7 +621,7 @@ void np_hub_control_app_main(void)
 
     /* OI-NVRAM-17 (NP-FW-NVRAM-001 §3.4.1, D-27): finish a factory reset that
      * a power loss interrupted, BEFORE anything touches UHDR, SHDR or Config.
-     * The SNVS flag does not survive a power loss (no VBAT rail), so the check
+     * The warm-reset flag does not survive a power loss (no VBAT rail), so the check
      * also reads the durable marker in Config.  It may erase all three data
      * partitions and write fresh Config defaults, which is why it also precedes
      * np_session_count_load() and np_cons_init(): both would otherwise read the
@@ -655,6 +661,13 @@ void np_hub_control_app_main(void)
     np_log_init(session_count);
     np_log_set_count_commit(np_session_count_commit);
     np_log_set_isr_check(log_in_isr);   /* OI-FWHUB-14 */
+
+    /* REQ-SW02-24 (g) (docs/human-input/oi-priv-32-normal-boot-floor.md, Q2.2
+     * (b)): what the bootloader handed over about this image and the rollback
+     * floor.  After np_log_init(), so the fault record a boot below the floor
+     * writes carries the session count and is not in a buffer np_log_init()
+     * zeroes; before any task can load a protocol (np_image_floor.h). */
+    np_image_floor_set(np_image_floor_read_handoff(), np_image_trial_failed_read_handoff());
 
     /* NP-SW-FAULTMSG-001 §9.6: reload the cervical offline-fault summary and
      * the last-named user from the UHDR partition, which the backend has just

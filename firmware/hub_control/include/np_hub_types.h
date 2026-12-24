@@ -187,6 +187,27 @@ typedef enum {
      * and every later protocol is refused the same way until the hub restarts.  Nothing the person sends changes it.
      * Reason 53 in the upload-check frame. */
     NP_HUB_ERR_NO_SESSION_ID        = -53,
+    /* REQ-FWHUB-139 (NP-FW-HUB-001 4.9.4; OI-PRIV-34 (NP-PRIV-ANALYSIS-004)): the profile-unlock blob's refusals once its
+     * structure, transport, serial and challenge have passed.  PROFILE_UNKNOWN: no profile on this helmet has the id the
+     * blob names (reason 54).  CREDENTIAL: the profile exists and the credential did not open it; the attempt was charged
+     * to that profile's count (reason 55).  LOCKOUT: that profile's back-off after repeated failures has not elapsed, so
+     * the credential was not tested and nothing was charged (reason 56).  PROFILE_DORMANT: the profile was imported and
+     * opens only with its recovery code (NP-FW-EMMC-002 §C.8.4), so no credential was tested (reason 57). */
+    NP_HUB_ERR_PROFILE_UNKNOWN      = -54,
+    NP_HUB_ERR_CREDENTIAL           = -55,
+    NP_HUB_ERR_LOCKOUT              = -56,
+    NP_HUB_ERR_PROFILE_DORMANT      = -57,
+    /* REQ-SW02-24 (g) (OI-PRIV-32 (NP-PRIV-ANALYSIS-004); docs/human-input/oi-priv-32-normal-boot-floor.md §6, Q2.2 (b),
+     * the principal, 2026-12-20).  The bootloader reported that the image running is below the rollback floor: no bank at
+     * or above it would boot (np_image_floor.h).  The hub runs no stimulation session until a current image is installed,
+     * so np_runner_load() refuses the protocol and every later one until a restart on a current image.  Nothing in the
+     * protocol changes it.  Reason 58 in the upload-check frame. */
+    NP_HUB_ERR_IMAGE_BELOW_FLOOR    = -58,
+    /* REQ-SW02-24 (h) (the principal, 2026-12-21: a durable trial-failed record).  The bootloader handed over an image
+     * whose OTA trial failed, because no other bank verified: the last resort, not a current image (np_image_floor.h).
+     * The hub runs no stimulation session on it, so np_runner_load() refuses every protocol until a restart on another
+     * image.  Updating the helmet's software is what helps.  Reason 59 in the upload-check frame. */
+    NP_HUB_ERR_IMAGE_TRIAL_FAILED   = -59,
 } np_hub_status_t;
 
 /* ═══════════════════════════════════════════════════════════════════════════════
@@ -349,9 +370,11 @@ typedef struct {
     uint8_t           rules_stamp[NP_HUB_PROTO_RULES_STAMP_LEN]; /* the wavelength-rules stamp, for the session record (SWR-HV-03) */
     /* What the signature covers and the signature itself, kept from the check at load so the runner can hand both to the
      * safety MCU at session start (REQ-FWHUB-18, NP-FW-HUB-001 §7.3): the SHA-256 of the signed portion, and the 64-byte
-     * Ed25519 signature the app made over that digest (OI-FWHUB-48). */
+     * Ed25519 signature the app made over that digest (OI-FWHUB-48), and the paired app's protocol key that verified
+     * it, which the session-signature frame names to the MCU so it verifies once against its own list (OI-FWHUB-49). */
     uint8_t           sig_hash[NP_SHA256_SIZE];
     uint8_t           signature[NP_HUB_PROTO_SIG_LEN];
+    uint8_t           signer_key[NP_ED25519_PUBKEY_SIZE];
     np_session_cmd_t  cmds[NP_HUB_PROTO_CMD_MAX];
 } np_session_desc_t;
 

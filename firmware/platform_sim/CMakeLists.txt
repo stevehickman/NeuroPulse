@@ -59,6 +59,8 @@ set(NP_SIM_PBM_FIRMWARE
     ../hub_control/src/np_upload_challenge.c   # REQ-FWHUB-97: the one-time upload challenge, read over GATT, consumed at the take
     ../hub_control/src/np_reset_cmd.c          # REQ-FWHUB-102: the factory-reset command, routed by magic from the same mailbox
     ../hub_control/src/np_token_cmd.c          # REQ-FWHUB-110: the new-token command, routed by magic from the same mailbox
+    ../hub_control/src/np_profile_cmd.c        # REQ-FWHUB-139: the profile-unlock command (OI-PRIV-34)
+    ../hub_control/src/np_profile_open.c       # REQ-FWHUB-139 (d) to (f): the open profile
     ../hub_control/src/np_proto_verify.c
     ../hub_control/src/np_pbm_power_gov.c
     ../hub_control/src/np_safety_spi.c
@@ -95,6 +97,7 @@ set(NP_SIM_PBM_FIRMWARE
     ../hub_control/src/np_ramp_plan.c
     # the session runner and what it alone needs (OI-SIMFW-43): the lease, the pause rule, the channel declaration
     ../hub_control/src/np_session_runner.c
+    ../hub_control/src/np_image_floor.c         # REQ-SW02-24 (g): no session on an image below the floor (the twin's boot reports none)
     ../hub_control/src/np_session_lease.c
     ../hub_control/src/np_session_pause.c
     ../hub_control/src/np_chan_decl.c
@@ -179,6 +182,7 @@ set(NP_SIM_SAFETY_FIRMWARE
     ../safety_mcu/src/np_cardiac_interlock.c
     ../safety_mcu/src/np_impedance_check.c
     ../safety_mcu/src/np_session_sig.c
+    ../safety_mcu/src/np_proto_keys.c
     ../safety_mcu/src/np_fault_latch.c
     ../safety_mcu/src/np_nv_state.c
     ../safety_mcu/src/np_tier_identity.c
@@ -194,6 +198,8 @@ foreach(f ${NP_SIM_SAFETY_FIRMWARE})
         COMPILE_OPTIONS "-std=gnu11;-include;${NP_SIM_SAFETY_PORTS};-Wno-unused-parameter")
 endforeach()
 set_property(SOURCE ../safety_mcu/src/np_tier_identity.c APPEND PROPERTY COMPILE_OPTIONS "-include;${NP_SIM_SAFETY_TIERKEY}")
+# np_proto_keys.c's RAM-upset hook (safety_key_upset, FMEA-M07-02): the same host-test define np_proto_keys_tests builds with.
+set_property(SOURCE ../safety_mcu/src/np_proto_keys.c APPEND PROPERTY COMPILE_DEFINITIONS "NP_PROTO_KEYS_HOST_TEST")
 set_source_files_properties(src/np_sim_safety_hal.c PROPERTIES
     INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/../safety_mcu/include;${CMAKE_CURRENT_SOURCE_DIR}/../crypto/include;${CMAKE_CURRENT_SOURCE_DIR}/../crypto/vendor/monocypher;${CMAKE_CURRENT_SOURCE_DIR}/../common/include;${CMAKE_CURRENT_SOURCE_DIR}/src"
     COMPILE_OPTIONS "-include;${NP_SIM_SAFETY_PORTS}")

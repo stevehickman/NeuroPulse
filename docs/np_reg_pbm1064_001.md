@@ -1,26 +1,26 @@
 # RISK-03 Regulatory Opinion — Scope Expansion Brief
 ## 1064nm PBM · Three-Channel Aggregate Irradiance · T2 Combined Session
 
-**Project:** NeurOne  
+**Project:** [NeurOne](GLOSSARY.md#neurone)  
 **Document:** NP-REG-PBM1064-001  
-**Revision:** 3
-**Date:** 2026-12-01  
+**Revision:** 4
+**Date:** 2026-12-15  
 **Status:** DRAFT  
 **Effective Date:** 2026-05-13  
 **Author:** NeurOne Regulatory Affairs  
 **Approved By:** Steve Hickman, CEO  
-**References:** docs/status/pending-decisions.md §13.1, §13.1a (RISK-03 OPEN); NP-FW-PBM1064-001 Rev 1 §5.4; NP-SES-1064-001 Rev 1; **NP-BIB-PBMIRR-001 Rev 1** (irradiance and temperature evidence record, Rev 2); NP-SES-PWR-001 `OI-SESPWR-02`; NP-HW-HEXTILE-001 §2 (R-4, R-5)  
+**References:** docs/status/pending-decisions.md §13.1, §13.1a (RISK-03 OPEN); NP-FW-PBM1064-001 Rev 1 §5.4; NP-SES-1064-001 Rev 1; **NP-BIB-PBMIRR-001 Rev 1** ([irradiance](GLOSSARY.md#irradiance) and temperature evidence record, Rev 2); NP-SES-PWR-001 `OI-SESPWR-02`; NP-HW-HEXTILE-001 §2 (R-4, R-5)  
 **Related Issues:** GitHub Issue #5 (existing RISK-03 engagement), GitHub Issue #56  
 **Gate:** —  
-**IEC 62304 Class:** —  
-**Prepared For:** Outside regulatory counsel (PBM/digital health specialist)  
-**Applicable Standard:** IEC 62471, IEC 60825-1, IEC 60601-1, IEC 60601-2-57, ICNIRP 2013, FTC Act §5  
+**[IEC 62304](GLOSSARY.md#iec-62304) Class:** —  
+**Prepared For:** Outside regulatory counsel ([PBM](GLOSSARY.md#pbm)/digital health specialist)  
+**Applicable Standard:** [IEC 62471](GLOSSARY.md#iec-62471), [IEC 60825-1](GLOSSARY.md#iec-60825-1), [IEC 60601-1](GLOSSARY.md#iec-60601-1), [IEC 60601-2-57](GLOSSARY.md#iec-60601-2-57), [ICNIRP 2013](GLOSSARY.md#icnirp-2013), [FTC](GLOSSARY.md#ftc) Act §5  
 
 ---
 
 ## 1. Purpose
 
-This document extends the scope of the existing RISK-03 regulatory opinion engagement (Issue #5) to cover three new items arising from the addition of the 1064nm smart zone module to the NeurOne Home and NeurOne Pro platforms. The existing RISK-03 engagement covers the 400 mW/cm² peak pulsed irradiance claim for the 660nm + 808–830nm LED channels. No 1064nm-specific regulatory opinion has been obtained.
+This document extends the scope of the existing RISK-03 regulatory opinion engagement (Issue #5) to cover three new items arising from the addition of the 1064nm [smart zone module](GLOSSARY.md#smart-module) to the [NeurOne Home](GLOSSARY.md#t1) and [NeurOne Pro](GLOSSARY.md#t2) platforms. The existing RISK-03 engagement covers the 400 mW/cm² peak pulsed irradiance claim for the 660nm + 808–830nm [LED](GLOSSARY.md#led) channels. No 1064nm-specific regulatory opinion has been obtained.
 
 **This document is a scope expansion brief to be provided to outside regulatory counsel.** It states the four new questions that must be answered in the expanded opinion letter and provides the technical background for each. The marketing copy gate described in §7 remains in force for all 1064nm claims until the expanded opinion letter is received.
 
@@ -32,9 +32,9 @@ Coordinate with the existing RISK-03 counsel engagement (Issue #5). Do not initi
 
 The original RISK-03 regulatory opinion (Issue #5, status: OPEN — external) covers:
 
-- 660nm LEDs at up to 400 mW/cm² peak pulsed (≤ 25% duty cycle, firmware-enforced)
+- 660nm LEDs at up to 400 mW/cm² peak pulsed (≤ 25% [duty cycle](GLOSSARY.md#duty-cycle), firmware-enforced)
 - 808–830nm LEDs at up to 400 mW/cm² peak pulsed
-- FDA general wellness device pathway applicability for T1 transcranial PBM
+- [FDA](GLOSSARY.md#fda) general wellness device pathway applicability for T1 transcranial PBM
 - IEC 62471 photobiological hazard classification for both wavelengths individually
 - FTC claims substantiation for the 400 mW/cm² peak pulsed claim as a marketing figure
 
@@ -46,31 +46,31 @@ The existing opinion does not address any 1064nm wavelength, any multi-channel a
 
 ### 3.1 Technical Description
 
-The NeurOne Home T1 1064nm smart zone module uses EPITEX L1064-02AU LED emitters (150 per zone module, 5 zone modules) operated via an on-module Microchip ATtiny402 I2C driver. Operating parameters:
+The NeurOne Home T1 1064nm smart zone module uses EPITEX L1064-02AU LED emitters (150 per [zone module](GLOSSARY.md#zone-module), 5 zone modules) operated via an on-module Microchip ATtiny402 [I2C](GLOSSARY.md#i2c) driver. Operating parameters:
 
 | Parameter | Value |
 |-----------|-------|
 | Emitter type | LED array (not laser diode) |
-| Wavelength | 1064 nm (±15 nm FWHM) |
+| Wavelength | 1064 nm (±15 nm [FWHM](GLOSSARY.md#fwhm)) |
 | LED count per zone | 150 |
 | Current per LED | ≤ 150 mA |
 | Peak pulsed irradiance per zone | ≤ 400 mW/cm² (≤ 25% duty cycle, firmware ceiling DUTY_MAX_REG = 0x32) |
-| CW irradiance (Vascular Baseline preset) | ≤ 200 mW/cm² |
+| [CW](GLOSSARY.md#cw) irradiance (Vascular Baseline preset) | ≤ 200 mW/cm² |
 | Application site | Transcranial scalp surface |
 | Application duration | 10–30 min per session |
 
-The existing RISK-03 opinion addresses 660nm and 808–830nm LEDs under the FDA general wellness device pathway. The 1064nm emitters are LED arrays (not classified as laser devices under 21 CFR Part 1040). However, NeurOne requires counsel confirmation that:
+The existing RISK-03 opinion addresses 660nm and 808–830nm LEDs under the FDA general wellness device pathway. The 1064nm emitters are LED arrays (not classified as laser devices under [21 CFR Part 1040](GLOSSARY.md#21-cfr-part-1040)). However, NeurOne requires counsel confirmation that:
 
 1. 1064nm LED arrays applied transcranially at the above parameters remain within the FDA general wellness pathway for T1.
-2. Adding 1064nm does not alter the predicate analysis or the planned T2 510(k) predicate strategy.
+2. Adding 1064nm does not alter the predicate analysis or the planned T2 [510(k)](GLOSSARY.md#510k) predicate strategy.
 3. No product code change, IDE requirement, or additional 510(k) predicate is triggered solely by the addition of 1064nm LEDs (all other parameters unchanged from the existing 660/808nm design).
 
 ### 3.2 IEC 62471 Context
 
 IEC 62471:2006 classifies photobiological hazards of lamps and lamp systems. The relevant hazard groups for 1064nm are:
 
-- **EH2 (Near-Infrared Radiation Hazard to the Eye):** Action spectrum covers 780–3000nm. The 1064nm irradiance from each zone module must be assessed against the EH2 MPE limit.
-- **EH1 (Thermal Hazard to the Eye):** Applies to retinal thermal exposure; relevant if any 1064nm irradiance reaches the eye aperture. The NeurOne goggle lens system provides hardware cutoff (Hall sensor + IR proximity sensor per §4.2 of CLAUDE.md) preventing scalp-module operation with goggles removed during goggle sessions, but scalp modules can operate independently.
+- **EH2 ([Near-Infrared](GLOSSARY.md#nir) Radiation Hazard to the Eye):** Action spectrum covers 780–3000nm. The 1064nm irradiance from each zone module must be assessed against the EH2 [MPE](GLOSSARY.md#mpe) limit.
+- **EH1 (Thermal Hazard to the Eye):** Applies to retinal thermal exposure; relevant if any 1064nm irradiance reaches the eye aperture. The NeurOne goggle lens system provides hardware cutoff ([Hall sensor](GLOSSARY.md#hall-sensor) + [IR proximity sensor](GLOSSARY.md#ir-proximity-sensor) per §4.2 of CLAUDE.md) preventing scalp-module operation with goggles removed during goggle sessions, but scalp modules can operate independently.
 
 > **Correction, Rev 2 (2026-09-28).** Rev 1 of this section, and Q4 in §4.3, describe an IEC 62471
 > assessment of the 660/808nm channels as *"already obtained"*, with an *"existing Exempt Group
@@ -145,9 +145,9 @@ The 1170nm subsystem uses laser diodes. These are governed by IEC 60825-1 (Laser
 
 ### 5.2 Questions for Counsel
 
-1. **Dual-standard exposure:** When a patient simultaneously receives 1064nm LED irradiance (assessed under IEC 62471) and 1170nm laser irradiance (assessed under IEC 60825-1), must a combined photobiological hazard assessment be performed? If yes, under which standard, or is a custom combined assessment required per IEC TR 60825-14?
+1. **Dual-standard exposure:** When a patient simultaneously receives 1064nm LED irradiance (assessed under IEC 62471) and 1170nm laser irradiance (assessed under IEC 60825-1), must a combined photobiological hazard assessment be performed? If yes, under which standard, or is a custom combined assessment required per [IEC](GLOSSARY.md#iec) TR 60825-14?
 
-2. **510(k) predicate impact:** The T2 1170nm laser deep PBM subsystem is expected to require 510(k) clearance as part of the T2 regulatory package. Does operating 1064nm LEDs simultaneously with a cleared 1170nm laser device require a separate or supplementary 510(k) covering the combined use, or is the combined session governed by the T2 510(k) for the primary modality (TMS or 1170nm)?
+2. **510(k) predicate impact:** The T2 1170nm laser deep PBM subsystem is expected to require 510(k) clearance as part of the T2 regulatory package. Does operating 1064nm LEDs simultaneously with a cleared 1170nm laser device require a separate or supplementary 510(k) covering the combined use, or is the combined session governed by the T2 510(k) for the primary modality ([TMS](GLOSSARY.md#tms) or 1170nm)?
 
 3. **IEC 60601-2-57 applicability:** IEC 60601-2-57:2011 (particular requirements for therapeutic light source equipment) may be the more relevant standard for the 1170nm laser subsystem. Does adding 1064nm LED operation during the same session trigger any new IEC 60601-2-57 assessment requirements?
 
@@ -175,7 +175,7 @@ The primary human clinical evidence for 1064nm transcranial effects at cortical 
 
 ### 6.3 Questions for Counsel
 
-1. **FTC substantiation — depth claim:** Under FTC guidelines (16 CFR Part 255; FTC Guides Concerning Use of Endorsements and Testimonials; 2022 Enforcement Policy Statement on Deceptive or Unfair Health Claims), is the "deeper penetration at 1064nm vs 810nm" claim adequately substantiated by tissue optics studies and the Yao et al. (2022) human RCT? What minimum evidence standard applies to a depth-of-penetration claim for a general wellness device?
+1. **FTC substantiation — depth claim:** Under FTC guidelines ([16 CFR Part 255](GLOSSARY.md#16-cfr-part-255); FTC Guides Concerning Use of Endorsements and Testimonials; 2022 Enforcement Policy Statement on Deceptive or Unfair Health Claims), is the "deeper penetration at 1064nm vs 810nm" claim adequately substantiated by tissue optics studies and the Yao et al. (2022) human [RCT](GLOSSARY.md#rct)? What minimum evidence standard applies to a depth-of-penetration claim for a general wellness device?
 
 2. **FTC substantiation — three-tier claim:** Is the "three independent penetration depths, independently dosed and metered" claim (as a system performance claim, not a clinical outcomes claim) substantiated by the combination of biophysical tissue optics data + real-time dose metering hardware + the Yao et al. evidence? Or does this claim require a prospective human study comparing all three simultaneously?
 
@@ -196,17 +196,17 @@ that document's §2–§5. The ones this item turns on:
 
 | Reference | Value | NeurOne figure it bears on |
 |---|---|---|
-| Laser skin limit, 10 s–30,000 s (ICNIRP 2013 / IEC 60825-1 / ANSI Z136.1) | 200 × C_A mW/cm² time-averaged: **200 at 660 nm**, ≈ 329 at 808 nm, **1000 at 1064 nm** | R-4 200 mW/cm² CW at 660 nm (**zero margin**); `07-vascular-baseline` ~322 mW/cm² CW (`OI-SESPWR-02`) |
+| Laser skin limit, 10 s–30,000 s (ICNIRP 2013 / IEC 60825-1 / [ANSI Z136.1](GLOSSARY.md#ansi-z1361)) | 200 × [C_A](GLOSSARY.md#c_a) mW/cm² time-averaged: **200 at 660 nm**, ≈ 329 at 808 nm, **1000 at 1064 nm** | R-4 200 mW/cm² CW at 660 nm (**zero margin**); `07-vascular-baseline` ~322 mW/cm² CW (`OI-SESPWR-02`) |
 | Same standards, multiple wavelengths | Assessed as a weighted sum of time-averaged irradiance, Σ Eᵢ/ELᵢ ≤ 1 | R-5, written as a sum of peaks (Q5) |
 | IEC 62471 skin thermal | Limited for exposures under 10 s only; beyond that it relies on pain avoidance | A head-worn device, possibly during sleep |
-| IEC 60601-1 (3rd ed.) Table 24 | **43 °C** for applied parts in contact ≥ 10 min; **labelling required above 41 °C** | CLAUDE.md §3's **42 °C**, attributed to IEC 60601 |
+| IEC 60601-1 (3rd ed.) Table 24 | **43 °C** for applied parts in contact ≥ 10 min; **labelling required above 41 °C** | CLAUDE.md §3's **42 °C**, attributed to [IEC 60601](GLOSSARY.md#iec-60601) |
 | Heating onset (Zein, Selting & Hamblin 2018) | ~300 mW/cm² at 600–700 nm; ~750 mW/cm² at 800–900 nm | R-4 peak; `OI-HEXTILE-20` two channels at 806 mW/cm² |
 | Modelled scalp rise at 1064 nm (2025) | +0.38 °C at 100 mW/cm²; +3.76 °C at 1000 mW/cm²; asymptote ~10 min | 1064nm channel |
 | Skin colour (2025) | ~3× heating / thermal-injury risk in darker skin, red-weighted | No skin-type term in any NeurOne model |
 
 ### 6A.2 Questions for Counsel
 
-Q13 is reserved for Invisible Retinal Light Therapy (IRLT) retinal PBM (`NP-FW-EMMC-002` Rev 1 §F) and is **not** written in this
+Q13 is reserved for [Invisible Retinal Light Therapy](GLOSSARY.md#irlt) (IRLT) retinal PBM (`NP-FW-EMMC-002` Rev 1 §F) and is **not** written in this
 revision; the numbering below leaves it in place.
 
 1. **(Q14) Wellness eligibility and "non-heating".** Does the FDA 2023 draft guidance's definition
@@ -308,7 +308,7 @@ Update docs/status/pending-decisions.md §13.4 and the risk register document (`
 |----------|-----------|
 | NP-FW-PBM1064-001 Rev 1 §5.4 | OI-PBM-05: aggregate irradiance ceiling firmware spec |
 | NP-SES-1064-001 Rev 1 | Session presets and dose limits by wavelength |
-| NP-HW-FPC-001 Rev 5 | 1064nm smart module FPC and LED emitter spec |
+| NP-HW-FPC-001 Rev 5 | 1064nm smart module [FPC](GLOSSARY.md#fpc) and LED emitter spec |
 | `docs/np_bib_1064_001.md` (NP-BIB-1064-001 Rev 1) | 1064nm evidence bibliography — supports Q10/Q11 |
 | IEC 62471:2006 | Photobiological safety of lamps — assessment standard |
 | IEC TR 62778:2014 | Application of IEC 62471 for blue light hazard (reference) |
@@ -319,7 +319,7 @@ Update docs/status/pending-decisions.md §13.4 and the risk register document (`
 | IEC 60601-1 (3rd ed.) Table 24 | Applied-part temperature limits — Q18 |
 | ICNIRP 2013 laser and incoherent visible/IR guidelines; ANSI Z136.1 | Skin exposure limits — Q15–Q17 |
 | FDA draft guidance, *PBM Devices — Premarket Notification [510(k)] Submissions* (2023-01) | "Non-heating" definition — Q14 |
-| FDA *General Wellness: Policy for Low Risk Devices* (revised 2026-01-06) | Wellness eligibility — Q14 |
+| FDA *[General Wellness: Policy for Low Risk Devices](GLOSSARY.md#general-wellness-policy-for-low-risk-devices)* (revised 2026-01-06) | Wellness eligibility — Q14 |
 | 21 CFR Part 1040 | Performance standards for light-emitting products |
 | FTC 2022 Enforcement Policy Statement on Health Claims | FTC substantiation framework |
 
@@ -332,3 +332,4 @@ Update docs/status/pending-decisions.md §13.4 and the risk register document (`
 | 1 | 2026-05-13 | NeurOne Regulatory Affairs | First issue: scope items 1–4, Q1–Q12 |
 | 2 | 2026-09-28 | NeurOne Regulatory Affairs | Adds scope item 5 (§6A, Q14–Q18): what external irradiance and temperature boundary the PBM ceilings must sit under, from `NP-BIB-PBMIRR-001` Rev 1. Adds a correction banner to §3.2: the *"already obtained"* 660/808nm IEC 62471 assessment does not exist. Q13 (Mode F) stays reserved and unwritten. §8 and §10 extended. No existing question reworded |
 | 3 | 2026-12-01 | NeurOne Systems Engineering | **"Mode F" is renamed Invisible Retinal Light Therapy (IRLT) in the text (the user, 2026-11-30 and 2026-12-01). No other change.** |
+| 4 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |

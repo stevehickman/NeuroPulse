@@ -18,9 +18,9 @@
 
 /* ── Source power buffer ─────────────────────────────────────────────────────
  *
- * 2447 voxels x float32 = 9,788 B.  An ordinary static, so it lands in .bss
- * and the application linker script puts .bss in the bootloader's OCRAM2
- * staging reservation.
+ * 2447 voxels x float32 = 9,788 B.  An ordinary static, so it lands in .bss,
+ * which the application linker script puts in AXISRAM1 (NP-SW-CI-001 §4.16).
+ * The figures below are the i.MX RT1062 image's, as measured then.
  *
  * ── WHY IT IS NOT IN EXTERNAL SDRAM ANY MORE.  NP-SW-CI-001 §4.13 ────────────
  *
@@ -40,8 +40,8 @@
  *
  *   1. There is no part.  No BOM line, no schematic, no pinout, no timings — so
  *      a SEMC initialisation sequence written now would be invented register
- *      values for silicon nobody has run, which is the trade
- *      firmware/vendor/mcux_sdk/VERSION already refuses on the clock sequence.
+ *      values for silicon nobody has run.  Nothing here could
+ *      check them, so they are not guessed.
  *   2. The demand fits on-chip several times over.  This array plus the ~205 KB
  *      weight matrix NP_HD_WEIGHT_MATRIX_BYTES describes is 215,336 B.  The
  *      staging region had 312,716 B unallocated as measured on the phase-10

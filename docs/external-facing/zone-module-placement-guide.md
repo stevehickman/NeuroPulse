@@ -1,9 +1,9 @@
 # Finding and placing zone modules without sight
 
-**For:** everyone who fits modules into a NeurOne helmet: wearers, clinicians and their staff, researchers who prepare helmets for a
+**For:** everyone who fits modules into a [NeurOne](../GLOSSARY.md#neurone) helmet: wearers, clinicians and their staff, researchers who prepare helmets for a
 study, and maintenance workers who swap a module. It is written so that **no step needs vision**.
 
-**Status:** DRAFT, written from the accessible-placement design on 2026-12-01 and awaiting review by the human-factors reviewer, who is the principal (CEO). It describes a design that is not all built.
+**Status:** DRAFT, written from the accessible-placement design on 2026-12-01 and awaiting review by the human-factors reviewer, who is [the principal](../GLOSSARY.md#the-principal) (CEO). It describes a design that is not all built.
 
 **Read this first: what exists today.** This guide describes the placement method NeurOne is built around. Not all of it is built, and
 no helmet hardware is committed yet. Each part below says which it is.
@@ -30,7 +30,7 @@ a few positions; everywhere else any module of the right kind is correct.
 ## What a protocol asks for
 
 Each protocol carries a **required module map**: for every socket, either *any module* (called "don't care") or one or more allowed
-types. In practice almost every socket is "any module". A typical neurofeedback build needs about nine electrode modules at named sites
+types. In practice almost every socket is "any module". A typical [neurofeedback](../GLOSSARY.md#neurofeedback) build needs about nine electrode modules at named sites
 and base modules everywhere else. So the job is **"fill every socket with a base module, then place these few specific ones"**, not
 "check eighty sockets".
 
@@ -62,8 +62,8 @@ one raised bar at a time, so you identify it by shape, not by counting small dot
 
 | What you feel | Module type |
 |---------------|-------------|
-| one straight bar | base light module (T1-A) |
-| two bars meeting at a corner | EEG / electrode module (T1-B) |
+| one straight bar | base light module ([T1-A](../GLOSSARY.md#t1-a-t1-b-t1-c-t2-d)) |
+| two bars meeting at a corner | [EEG](../GLOSSARY.md#eeg) / electrode module (T1-B) |
 | three bars forming an open "U" | 1064 nm smart light module (T1-C) |
 | four bars forming a closed square | 1170 nm deep light module (Pro only) |
 
@@ -109,7 +109,7 @@ and which module types they need. A refusal to start means the module map is not
 cannot see, plan to do the placement with them, using the spoken wording above.
 
 **Researchers.** A study's protocol should state the module type at every socket where the type changes what is delivered (for
-example a 660/808 nm base module versus a 1064 nm smart module), so that every participant receives the same light. Record, in your
+example a 660/808 nm base module versus a 1064 nm [smart module](../GLOSSARY.md#smart-module)), so that every participant receives the same light. Record, in your
 own study notes, the layout used. Do not rely on "any module" at such a socket.
 
 **Maintenance workers.** After you swap or reseat a module: seat it fully (one way round only), close its cluster clamp, then confirm in the

@@ -2,36 +2,22 @@
  * NeurOne Bootloader — Application Staging Limit Host Tests
  * Document: NP-SW-CI-001 Rev 4 §4.3 (Defect C), phase 2
  *
- * Defect C was one wrong number written twice.  The linker script reserved
- * 448 KiB for application staging starting at the 64 KiB boundary — "512 - 64
- * = 448", omitting the 8 KiB stack at the top of OCRAM — and np_main.c derived
- * the same 448 KiB independently from NP_OCRAM_SIZE.  In the linker script that
- * was a link failure.  In C it was silent: load_and_jump() accepted an image up
- * to 448 KiB and copied it to the staging base, so anything in the 440–448 KiB
- * band overwrote the stack the bootloader was executing on, after Ed25519
- * verification had passed.
+ * Defect C (i.MX RT1062, §4.3) was one wrong number written twice: the linker
+ * script and np_main.c each computed the staging size, both 8 KiB too large, and
+ * the C copy silently let an image overwrite the stack the bootloader was running
+ * on.  This suite checks:
  *
- * This suite exists because fixing the link error alone leaves the C guard
- * untested.  It checks two things:
+ *   A. The predicate: exactly the limit is accepted, one byte more is not, an
+ *      empty image is not.
+ *   B. The limit it is given is the one the linker script states, read out of the
+ *      script, and the staging area does not reach the running bootloader.
+ *   C. A staged image is hashed where it lies, and its first two vectors are
+ *      checked, before anything jumps to it (OI-SWCI-15; NP-SW-CI-001 §4.18).
+ *   D. The steps of the hand-over are in their order, read from the sources with
+ *      comments removed: a step moved or deleted still links.
  *
- *   A. The predicate.  np_app_image_size_check() accepts exactly the limit,
- *      rejects limit + 1, rejects an empty image, and — the regression test for
- *      the defect itself — rejects every size in the old 440–448 KiB band.
- *
- *   B. Agreement.  The limit the predicate is checked against is the one the
- *      linker script actually reserves, read out of the script itself.  If the
- *      two ever diverge again, this suite fails.  That is the assertion that
- *      would have caught Defect C.
- *
- * ── Why this parses the linker script instead of grepping it ─────────────────
- *
- * A text probe over this repository's linker script would match the task's own
- * output: the comment block above _app_load_offset explains the defect and
- * therefore contains both "448" and "440", and the derivation comment contains
- * the string "_stack_size) = 440K".  A grep for `_stack_size *= *([0-9]+)K`
- * finds that comment.  So the script is comment-stripped first and the
- * assignments are read from the stripped text — the same discipline as parsing
- * a config file rather than regexing it.
+ * The linker script is comment-stripped before it is read, because its comments
+ * name the same symbols its assignments set.
  *
  * ── What this suite does NOT prove ───────────────────────────────────────────
  *
@@ -40,16 +26,9 @@
  * path is #ifdef'd out here (NP_APP_IMAGE_HOST_TEST) rather than fed a
  * stand-in — a stand-in would let this suite pass while the device binding was
  * broken, which is the failure mode it exists to prevent.  That binding is a
- * property of the linked artifact, not of any value a host can compute, and it
- * is verified there:
- *
- *     arm-none-eabi-nm np_bootloader | grep _app_staging
- *     arm-none-eabi-objdump -d np_bootloader | sed -n '/<np_app_max_image_size>:/,/^$/p'
- *
- * Measured 2026-08-09: _app_staging_size = 0x0006e000 (440 KiB),
- * _app_staging_end = _stack_base = 0x2027e000, and the compiled body of
- * np_app_max_image_size() loads the literal word 0x0006e000 placed by the
- * linker.  Same shape of compensating control as the §4.2 disassembly check.
+ * property of the linked artifact, not of any value a host can compute, and the
+ * bootloader job of firmware-cross-build.yml checks it there.  Nor does it prove
+ * that the hand-over works on the part: nothing here has run on one.
  *
  * Return convention: 0 = PASS, non-zero = failure count.
  */
@@ -64,9 +43,14 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../../common/tests/np_ld_script_limits.h"
+#include "../../application/tests/np_test_strip_code.h"   /* strip_to_code() */
 
 #ifndef NP_LINKER_SCRIPT_PATH
-#error "NP_LINKER_SCRIPT_PATH must be defined by the build (path to bootloader_imxrt1062.ld)"
+#error "NP_LINKER_SCRIPT_PATH must be defined by the build (path to bootloader_stm32n657.ld)"
+#endif
+
+#ifndef NP_BOOT_SRC_DIR
+#error "NP_BOOT_SRC_DIR must be defined by the build (firmware/bootloader/src)"
 #endif
 
 static int g_fail_count = 0;
@@ -136,10 +120,16 @@ static int load_linker_script(void)
     return 0;
 }
 
-/* Parse an ld size literal: digits with an optional K/M suffix. */
+/* Parse an ld literal: 0x-hex, or digits with an optional K/M suffix. */
 static int parse_ld_number(const char *p, uint64_t *out, const char **end)
 {
     if (*p < '0' || *p > '9') return -1;
+    if (p[0] == '0' && p[1] == 'x') {
+        char *stop = NULL;
+        *out = strtoull(p, &stop, 16);
+        if (end != NULL) *end = stop;
+        return 0;
+    }
 
     uint64_t v = 0U;
     while (*p >= '0' && *p <= '9') {
@@ -195,91 +185,41 @@ static int ld_symbol_value(const char *name, uint64_t *out)
     return parse_ld_number(skip_ws(rhs), out, NULL);
 }
 
-/* Read the RHS of `<name> = ... ;` verbatim (stripped text). */
-static int ld_symbol_expr(const char *name, char *buf, size_t buflen)
-{
-    const char *rhs = find_assignment(name);
-    if (rhs == NULL) return -1;
+/* ── The staging area, as the linker script states it ─────────────────────── */
 
-    rhs = skip_ws(rhs);
-    const char *semi = strchr(rhs, ';');
-    if (semi == NULL) return -1;
-
-    size_t len = (size_t)(semi - rhs);
-    if (len >= buflen) len = buflen - 1U;
-    memcpy(buf, rhs, len);
-    buf[len] = '\0';
-    return 0;
-}
-
-/* ── The reservation, as the linker script computes it ────────────────────── */
-
-static uint64_t g_ocram_length    = 0U;
-static uint64_t g_app_load_offset = 0U;
-static uint64_t g_stack_size      = 0U;
-static uint64_t g_staging_size    = 0U;
+static uint64_t g_staging_start = 0U;
+static uint64_t g_staging_size  = 0U;
 
 /*
- * T1 — the script still declares the three inputs, and staging is derived from
- * them rather than written as a literal.
+ * T1 — the script states the area, and it ends below the bootloader, which is
+ * running while it fills it.
  */
 /* @verifies REQ-SW02-06 */
-static void test_linker_script_shape(void)
+static void test_staging_area_is_clear_of_the_bootloader(void)
 {
-    /* OCRAM LENGTH lives inside the MEMORY block: `... LENGTH = 512K`. */
-    ASSERT(ld_symbol_value("LENGTH", &g_ocram_length) == 0,
-           "could not read OCRAM LENGTH from linker script");
-    ASSERT(ld_symbol_value("_app_load_offset", &g_app_load_offset) == 0,
-           "could not read _app_load_offset from linker script");
-    ASSERT(ld_symbol_value("_stack_size", &g_stack_size) == 0,
-           "could not read _stack_size from linker script");
+    uint64_t fsbl = 0U;
 
-    ASSERT(g_ocram_length == 512U * 1024U,   "OCRAM LENGTH is not 512 KiB");
-    ASSERT(g_app_load_offset == 64U * 1024U, "_app_load_offset is not 64 KiB");
-    ASSERT(g_stack_size == 8U * 1024U,       "_stack_size is not 8 KiB");
-
-    /* _app_staging_size must be an EXPRESSION over those three, not a number.
-     * A literal is what Defect C was: correct on the day it was written and
-     * unable to follow the thing it describes. */
-    char expr[512];
-    ASSERT(ld_symbol_expr("_app_staging_size", expr, sizeof(expr)) == 0,
-           "could not read the _app_staging_size assignment");
-    ASSERT(strstr(expr, "LENGTH") != NULL,
-           "_app_staging_size does not reference LENGTH(OCRAM)");
-    ASSERT(strstr(expr, "_app_load_offset") != NULL,
-           "_app_staging_size does not reference _app_load_offset");
-    ASSERT(strstr(expr, "_stack_size") != NULL,
-           "_app_staging_size does not reference _stack_size");
-
-    int has_digit = 0;
-    for (const char *p = expr; *p != '\0'; p++) {
-        if (*p >= '0' && *p <= '9') has_digit = 1;
-    }
-    ASSERT(has_digit == 0,
-           "_app_staging_size contains a numeric literal — it must be derived");
-
-    /* And the section body must consume the symbol, not its own arithmetic. */
-    ASSERT(strstr(g_ld, ". += _app_staging_size;") != NULL,
-           ".app_staging does not reserve _app_staging_size");
-
-    g_staging_size = g_ocram_length - g_app_load_offset - g_stack_size;
+    ASSERT(ld_symbol_value("_app_staging_start", &g_staging_start) == 0,
+           "could not read _app_staging_start from the linker script");
+    ASSERT(ld_symbol_value("_app_staging_size", &g_staging_size) == 0,
+           "could not read _app_staging_size from the linker script");
+    ASSERT(ld_symbol_value("NP_FSBL_LOAD_ADDR", &fsbl) == 0,
+           "could not read NP_FSBL_LOAD_ADDR from the linker script");
+    ASSERT(g_staging_size > 0U && g_staging_start + g_staging_size <= fsbl,
+           "a full-size image would overwrite the running bootloader");
+    ASSERT(strstr(g_ld, "_app_staging_end <= NP_FSBL_LOAD_ADDR") != NULL,
+           "the linker script does not assert the same");
 }
 
 /*
- * T2 — the derived reservation is 440 KiB, and the three regions tile OCRAM
- * exactly.  This is the arithmetic Defect C got wrong.
+ * T2 — a read rounded up to whole eMMC sectors stays inside the area.
  */
 /* @verifies REQ-SW02-06 */
-static void test_reservation_value(void)
+static void test_staging_area_is_whole_sectors(void)
 {
-    ASSERT(g_staging_size == 440U * 1024U,
-           "linker reservation is not 440 KiB");
-    ASSERT(g_app_load_offset + g_staging_size + g_stack_size == g_ocram_length,
-           "app_load_offset + staging + stack does not equal OCRAM LENGTH");
-
-    /* The old value, stated as what it was: one stack short. */
-    ASSERT(g_staging_size + g_stack_size == 448U * 1024U,
-           "reservation + stack is not the old 448 KiB figure — check the premise");
+    ASSERT(g_staging_size % NP_EMMC_SECTOR_SIZE == 0U,
+           "the staging area is not a whole number of sectors: the last sector "
+           "of a full-size image would be written past its end");
 }
 
 /*
@@ -315,33 +255,6 @@ static void test_empty_image(void)
            "a zero-length image was accepted");
     ASSERT(np_app_image_size_check(0U, 0U) == NP_ERR_IMAGE_TOO_LARGE,
            "a zero-length image was accepted against a zero-size area");
-}
-
-/*
- * T5 — the regression test for Defect C itself.  The old guard's limit was
- * 448 KiB, so every size in (440 KiB, 448 KiB] was accepted and copied over
- * the 8 KiB stack.  Every one of them must now be rejected.  Stepped at 512
- * bytes (the eMMC sector size, so each step is a real image size) plus both
- * exact endpoints.
- */
-/* @verifies REQ-SW02-06 */
-static void test_stack_overwrite_band_rejected(void)
-{
-    const uint32_t limit = (uint32_t)g_staging_size;      /* 440 KiB */
-    const uint32_t old   = (uint32_t)(g_staging_size + g_stack_size); /* 448 KiB */
-
-    ASSERT(np_app_image_size_check(limit + 1U, limit) == NP_ERR_IMAGE_TOO_LARGE,
-           "440 KiB + 1 accepted — the stack-overwrite band is still open");
-    ASSERT(np_app_image_size_check(old, limit) == NP_ERR_IMAGE_TOO_LARGE,
-           "the old 448 KiB limit is still accepted");
-
-    for (uint32_t sz = limit + 512U; sz <= old; sz += 512U) {
-        if (np_app_image_size_check(sz, limit) != NP_ERR_IMAGE_TOO_LARGE) {
-            printf("FAIL [%s] image of %u bytes accepted — overwrites the stack\n",
-                   __func__, sz);
-            g_fail_count++;
-        }
-    }
 }
 
 /*
@@ -562,6 +475,175 @@ static void test_small_order_keys_refused(void)
     }
 }
 
+/* ══ NP-SW-CI-001 §4.18 — may this image be jumped to? ═══════════════════════ */
+
+#define VEC_LOAD  0x34064000UL
+#define VEC_SIZE  4096U
+#define VEC_SP    (NP_APP_DTCM_BASE + NP_APP_DTCM_SIZE)
+
+static np_status_t vectors(uint32_t sp, uint32_t entry, uint32_t size)
+{
+    uint8_t img[8];
+    le32(&img[0], sp);
+    le32(&img[4], entry);
+    return np_app_image_vectors_check(img, size, VEC_LOAD);
+}
+
+/* T12 — the stack pointer is the application's, and the entry is in the image. */
+/* @verifies REQ-SW02-27#a */
+static void test_vectors_that_cannot_be_ours_are_refused(void)
+{
+    const uint32_t entry = VEC_LOAD + 0x401U;
+
+    ASSERT(vectors(VEC_SP, entry, VEC_SIZE) == NP_OK, "the application's own shape was refused");
+    ASSERT(vectors(NP_APP_DTCM_BASE + 8U, entry, VEC_SIZE) == NP_OK, "a stack low in DTCM was refused");
+
+    ASSERT(vectors(VEC_SP + 8U, entry, VEC_SIZE) != NP_OK, "a stack above DTCM was accepted");
+    ASSERT(vectors(NP_APP_DTCM_BASE, entry, VEC_SIZE) != NP_OK, "a stack with no room was accepted");
+    ASSERT(vectors(0x20080000U, entry, VEC_SIZE) != NP_OK, "an i.MX RT1062 image's stack was accepted");
+    ASSERT(vectors(VEC_SP - 4U, entry, VEC_SIZE) != NP_OK, "a stack not aligned to 8 was accepted");
+    ASSERT(vectors(0xFFFFFFF8U, entry, VEC_SIZE) != NP_OK, "a stack pointer near the wrap was accepted");
+
+    ASSERT(vectors(VEC_SP, VEC_LOAD + 0x400U, VEC_SIZE) != NP_OK, "an entry without the Thumb bit was accepted");
+    ASSERT(vectors(VEC_SP, VEC_LOAD + VEC_SIZE + 1U, VEC_SIZE) != NP_OK, "an entry past the image was accepted");
+    ASSERT(vectors(VEC_SP, VEC_LOAD + VEC_SIZE - 1U, VEC_SIZE) == NP_OK, "the image's last halfword was refused");
+    ASSERT(vectors(VEC_SP, VEC_LOAD - 1U, VEC_SIZE) != NP_OK, "an entry below the image was accepted");
+    ASSERT(vectors(VEC_SP, VEC_LOAD + 1U, VEC_SIZE) != NP_OK, "an entry inside the vector table was accepted");
+    ASSERT(vectors(VEC_SP, 0U, VEC_SIZE) != NP_OK, "a zero entry was accepted");
+    ASSERT(vectors(VEC_SP, 0xFFFFFFFFU, VEC_SIZE) != NP_OK, "a blank entry was accepted");
+
+    ASSERT(vectors(VEC_SP, entry, 7U) != NP_OK, "an image with no room for two vectors was accepted");
+    ASSERT(np_app_image_vectors_check(NULL, VEC_SIZE, VEC_LOAD) != NP_OK, "NULL was accepted");
+}
+
+/* ══ NP-SW-CI-001 §4.18 — the order of the hand-over ═════════════════════════ */
+
+static char g_src[LD_MAX_BYTES];
+
+static int load_source(const char *name)
+{
+    static char raw[LD_MAX_BYTES];
+    char path[1024];
+
+    (void)snprintf(path, sizeof(path), "%s/%s", NP_BOOT_SRC_DIR, name);
+    FILE *f = fopen(path, "rb");
+    if (f == NULL) {
+        printf("FAIL [%s] cannot open %s\n", __func__, path);
+        g_fail_count++;
+        return -1;
+    }
+    size_t n = fread(raw, 1U, sizeof(raw) - 1U, f);
+    int whole = feof(f);
+    fclose(f);
+    ASSERT(whole != 0, "a source file is larger than the test's buffer");
+    strip_to_code(raw, n, g_src);
+    return 0;
+}
+
+/* Every step, each after the one before it, starting at `from`. */
+static void in_order(const char *from, const char *const *steps, size_t n)
+{
+    const char *p = strstr(g_src, from);
+    ASSERT(p != NULL, "the function whose steps are checked is gone");
+    for (size_t i = 0U; p != NULL && i < n; i++) {
+        const char *q = strstr(p, steps[i]);
+        if (q == NULL) {
+            printf("FAIL [%s] %s: \"%s\" is missing or out of order\n", __func__, from, steps[i]);
+            g_fail_count++;
+            return;
+        }
+        p = q + strlen(steps[i]);
+    }
+}
+#define IN_ORDER(from, steps) in_order((from), (steps), sizeof(steps) / sizeof((steps)[0]))
+
+/* T13 — nothing of an image is trusted before it is verified where it lies, and
+ * nothing of the RPMB key's working state outlives its last use. */
+/* @verifies REQ-SW02-27#a,c,d */
+/* @verifies REQ-RPMBK-09#e */
+static void test_order_from_the_copy_to_the_jump(void)
+{
+    static const char *const STEPS[] = {
+        "np_app_image_size_check(",
+        "np_emmc_read(np_emmc_bank_lba(bank) + 1U",
+        "np_app_image_verify_staged(",   "if (ret != NP_OK) return ret;",
+        "np_app_image_vectors_check(",   "if (ret != NP_OK) return ret;",
+        "np_ota_boot_handover(bank",
+        "np_boot_selector_set_bank(bank)",
+        "if (np_boot_selector_get_bank() != bank) return NP_ERR_GENERIC;",
+        "wipe_dead_stack()",
+        "if (np_rpmb_key_seal() != NP_OK) return NP_ERR_GENERIC;",
+        "return np_handover_jump(app_dest)",
+    };
+    if (load_source("np_main.c") != 0) return;
+    IN_ORDER("static np_status_t load_and_jump(", STEPS);
+}
+
+/* T14 — the core supply is settled first, and with no store for the running bank
+ * nothing is read or written. */
+/* @verifies REQ-SW02-27#c,e */
+/* @verifies REQ-SW02-31#a */
+static void test_no_store_stops_before_the_emmc(void)
+{
+    static const char *const STEPS[] = {
+        "if (!np_boot_authorised(rom_context))", "goto halt;",
+        "if (!np_boot_supply_set())", "goto halt;",
+        "if (!np_boot_selector_ready())", "goto halt;", "np_emmc_init()", "zero_scratch_partition()",
+        "np_dfu_enter()", "halt:",
+    };
+    if (load_source("np_main.c") != 0) return;
+    IN_ORDER("void np_boot_main(uint32_t rom_context)", STEPS);
+}
+
+/* T15 — what the application may rely on (np_handover.h). */
+/* @verifies REQ-SW02-27#b,d */
+static void test_order_of_the_jump(void)
+{
+    static const char *const STEPS[] = {
+        "fill_dtcm()",
+        "if ((SCB->CCR & SCB_CCR_DC_Msk) != 0U)", "return NP_ERR_GENERIC;",
+        "if ((MPU->CTRL & MPU_CTRL_ENABLE_Msk) != 0U)", "return NP_ERR_GENERIC;",
+        "SAU->CTRL = 0U",
+        "if ((SAU->CTRL & (SAU_CTRL_ENABLE_Msk | SAU_CTRL_ALLNS_Msk)) != 0U)", "return NP_ERR_GENERIC;",
+        "SysTick->CTRL = 0U", "NVIC->ICER[i]", "NVIC->ICPR[i]", "SCB->ICSR =",
+        "SCB_InvalidateICache()",
+        "SCB->VTOR = (uint32_t)image",
+        "jump(vectors[0], vectors[1])",
+    };
+    if (load_source("np_handover.c") != 0) return;
+    IN_ORDER("np_status_t np_handover_jump(", STEPS);
+    ASSERT(strstr(g_src, "volatile uint32_t *p ") != NULL,
+           "DTCM is not filled through a volatile word pointer: the compiler may "
+           "use narrower stores or a memset");
+}
+
+/* T17 — nothing is written for an undeclared supply; the wait is bounded; the
+ * answer is what the part reads back. */
+/* @verifies REQ-SW02-27#e */
+static void test_order_of_the_supply(void)
+{
+    static const char *const STEPS[] = {
+        "if (board == NP_CORE_SUPPLY_SMPS)", "PWR->CR1 |= PWR_CR1_SDEN;",
+        "else if (board == NP_CORE_SUPPLY_EXTERNAL)", "PWR->CR1 &= ~PWR_CR1_SDEN;",
+        "else {", "return false;",
+        "PWR_VOSCR_ACTVOSRDY", "NP_BOOT_SUPPLY_MAX_POLLS", "return false;",
+        "return np_core_supply_ok(board, PWR->CR1)",
+    };
+    if (load_source("np_boot_supply.c") != 0) return;
+    IN_ORDER("bool np_boot_supply_set(void)", STEPS);
+}
+
+/* T16 — the D-cache is off, and the MPU, before any boot code runs. */
+/* @verifies REQ-SW02-27#b */
+static void test_order_of_the_start(void)
+{
+    static const char *const STEPS[] = {
+        "SCB->VTOR = (uint32_t)VECTORS", "MPU->CTRL = 0U", "__DSB()", "__ISB()", "SCB_DisableDCache()", "np_boot_main(rom_context)",
+    };
+    if (load_source("np_boot_startup.c") != 0) return;
+    IN_ORDER("void np_boot_start(uint32_t rom_context)", STEPS);
+}
+
 int main(void)
 {
     if (load_linker_script() != 0) {
@@ -569,11 +651,10 @@ int main(void)
         return g_fail_count == 0 ? 1 : g_fail_count;
     }
 
-    test_linker_script_shape();
-    test_reservation_value();
+    test_staging_area_is_clear_of_the_bootloader();
+    test_staging_area_is_whole_sectors();
     test_boundary();
     test_empty_image();
-    test_stack_overwrite_band_rejected();
     test_predicate_is_pure();
 
     test_staged_good_image_passes();
@@ -582,13 +663,17 @@ int main(void)
     test_staged_bounds_and_null();
     test_small_order_keys_refused();
 
+    test_vectors_that_cannot_be_ours_are_refused();
+    test_order_from_the_copy_to_the_jump();
+    test_no_store_stops_before_the_emmc();
+    test_order_of_the_jump();
+    test_order_of_the_start();
+    test_order_of_the_supply();
+
     if (g_fail_count == 0) {
-        printf("PASS: all np_bootloader_app_image tests "
-               "(staging %llu KiB = %llu - %llu - %llu)\n",
+        printf("PASS: all np_bootloader_app_image tests (staging %llu KiB at 0x%llX)\n",
                (unsigned long long)(g_staging_size / 1024U),
-               (unsigned long long)(g_ocram_length / 1024U),
-               (unsigned long long)(g_app_load_offset / 1024U),
-               (unsigned long long)(g_stack_size / 1024U));
+               (unsigned long long)g_staging_start);
     } else {
         printf("FAILED: %d assertion(s)\n", g_fail_count);
     }

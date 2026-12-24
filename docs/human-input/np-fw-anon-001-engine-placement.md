@@ -1,24 +1,24 @@
 # Question for the principal: does the research anonymisation engine run on the hub or in the app, and what does a device show the token issuer?
 
 **Status:** ANSWERED 2026-12-11: the app; a device shows the token issuer the helmet's own key, relayed by the app (the
-user). Not a controlled document; see `docs/human-input/README.md`.
+user). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** none. The question was put and answered in one working session (2026-12-10 to 2026-12-11), so
 nothing was left open to track.
 
-**From:** NeurOne Software Engineering, from an analysis of where research anonymisation runs (2026-12-10). A triage
-that day found the contradiction below with no open item owning it, so this file is named for the document it changes
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering, from an analysis of where research anonymisation runs (2026-12-10). A triage
+that day found the contradiction below with no [open item](../GLOSSARY.md#open-item) owning it, so this file is named for the document it changes
 (rule 1's precedent: `np-qms-dc-001-revision-assignment.md`).
 
-**To:** the principal, who rules, since `CLAUDE.md` §5.3 is locked. The second question is part of `OI-PRIV-74`.
+**To:** [the principal](../GLOSSARY.md#the-principal), who rules, since `CLAUDE.md` §5.3 is locked. The second question is part of `OI-PRIV-74`.
 
 **Response needed:** a placement, an answer for the token issuer, and your name and the date.
 
 ## 1. The question
 
-`NP-FW-ANON-001` §1 and §2 put the research anonymisation engine on the i.MX RT1062 main processor of the hub: a
-FreeRTOS task unlocks the User Health Data Record (UHDR), stages it in the eMMC Scratch partition and sends the extract
-"BLE/USB-C to app → researcher". Locked `CLAUDE.md` §5.3 says the opposite: "All anonymization happens on-device, in
+`NP-FW-ANON-001` §1 and §2 put the research anonymisation engine on the [i.MX RT1062](../GLOSSARY.md#imx-rt1062) [main processor](../GLOSSARY.md#main-processor) of the hub: a
+[FreeRTOS](../GLOSSARY.md#freertos) task unlocks the [User Health Data Record](../GLOSSARY.md#uhdr) (UHDR), stages it in the [eMMC](../GLOSSARY.md#emmc) Scratch partition and sends the extract
+"[BLE](../GLOSSARY.md#ble)/USB-C to app → researcher". Locked `CLAUDE.md` §5.3 says the opposite: "All anonymization happens on-device, in
 the app, before anything leaves the device", and `docs/reference/data-architecture-detail.md` §5.3 step 2 has the app
 read the UHDR and anonymise it. `OI-PRIV-74` waits on the answer: the token issuer of `NP-FW-ANON-001` §7.3 must be shown
 that a device is genuine, by the hub's key or by the phone platform's app attestation.
@@ -37,8 +37,8 @@ allow.
 
 **Placed in the app:** `CLAUDE.md` §5.3 (in this form since 2026-05-07, before `NP-FW-ANON-001` existed);
 `data-architecture-detail.md` §5.3, whose steps 1a, 3 and 4 and audit trail treat "device" as the app install (push
-subscription, current-device key, Oblivious HTTP relay, once-per-person participation record, an audit trail the person
-reads in the app); `NP-SW-001` §5.3, module `SW03-M03` (the SW-02 module table has no anonymisation module);
+subscription, current-device key, [Oblivious HTTP](../GLOSSARY.md#ohttp) relay, once-per-person participation record, an audit trail the person
+reads in the app); `NP-SW-001` §5.3, module `SW03-M03` (the [SW-02](../GLOSSARY.md#sw-01-sw-02-sw-03-sw-04) module table has no anonymisation module);
 `NP-SW-PORTAL-API-001` §1 ("the device is not the client; the app is").
 
 **Code:** nothing is built on either side. `firmware/anon/` holds the Scratch encryption and an atomic orchestrator
@@ -48,23 +48,23 @@ descriptor, and no extractor (`OI-CONSENT-07`). `common/npps-core` has the curre
 Oblivious HTTP sealing, and no token or anonymisation code.
 
 **Constraints that decide it:**
-- **The hub cannot open a person's UHDR without the phone.** The credential is stretched on the phone (64 MiB Argon2id,
+- **The hub cannot open a person's UHDR without the phone.** The credential is stretched on the phone (64 MiB [Argon2id](../GLOSSARY.md#argon2),
   `REQ-EMMC2-08`) and each person's files open only under that person's key (`NP-FW-EMMC-002` §C.4, §C.8).
 - **A helmet holds part of a person's history.** A helmet holds at most 24 profiles, "loaded from the app as needed"
   (§C.8.5), so a person who uses several helmets has their sessions spread across them. The user-entered outcome logs
   are made in the app. The app is "the one place that sees all of a person's sessions" (the UHDR session identity row of
   `data-architecture-detail.md` §5.1).
-- **Autonomous sessions give the hub nothing.** A session run with no app goes to the `guest` log, which "reaches no
+- **[Autonomous sessions](../GLOSSARY.md#autonomous) give the hub nothing.** A session run with no app goes to the `guest` log, which "reaches no
   clinician grant and no research extract" until a user claims it through an app (§C.8.3). The hub has no path to
   NeurOne (`NP-FW-HUB-001` `OI-FWHUB-43` (4)).
 - **The rest of a study's flow is the app's.** Descriptor admission, consent, current-device catch-up, the relay, the
   token and the audit trail are all in the app.
-- **RT1062:** 1 MB of on-chip SRAM and no external SDRAM (`NP-SW-CI-001` §4.13; `OI-SWCI-47`); AES-256 runs in
+- **RT1062:** 1 MB of on-chip [SRAM](../GLOSSARY.md#sram) and no external [SDRAM](../GLOSSARY.md#sdram) (`NP-SW-CI-001` §4.13; `OI-SWCI-47`); [AES-256](../GLOSSARY.md#aes) runs in
   software. Compute is ample, so the hub's limits are the data and the dependencies, not the processor.
 - **`CLAUDE.md` §23:** on the hub, a descriptor upload and an extract download would be two new transfers, conformant
-  only once the USB-C record layer exists (`OI-SIMFW-71`). In the app there is no new hub transfer.
-- **Regulatory:** SW-02 and SW-03 are both IEC 62304 Class B (`NP-SW-001` §3.1). The 45 CFR 46.104(d)(4) argument of
-  `NP-IRB-001` §5 holds in either place, since the data is de-identified on the person's own equipment.
+  only once the [USB-C](../GLOSSARY.md#usb-c) record layer exists (`OI-SIMFW-71`). In the app there is no new hub transfer.
+- **Regulatory:** SW-02 and SW-03 are both [IEC 62304](../GLOSSARY.md#iec-62304) Class B (`NP-SW-001` §3.1). The 45 [CFR](../GLOSSARY.md#cfr) 46.104(d)(4) argument of
+  `NP-IRB-001` §5 holds in either place, since the data is [de-identified](../GLOSSARY.md#de-identification) on the person's own equipment.
 - **Token attestation:** App Attest covers iOS and iPadOS, with Mac support uncertain; Play Integrity needs Google Play
   services; Windows and the browser have none. Yet a Windows or web install can be current for research (§5.3 step 1a).
 
@@ -73,7 +73,7 @@ Oblivious HTTP sealing, and no token or anonymisation code.
 
 ## 3. Options
 
-- **A. In the app.** One Rust implementation in `common/npps-core`, reached by every app (`CLAUDE.md` §22).
+- **A. In the app.** One [Rust](../GLOSSARY.md#rust) implementation in `common/npps-core`, reached by every app (`CLAUDE.md` §22).
   - *Gains:* agrees with locked §5.3 and every ruling since; the only place with a person's whole history; no new hub
     transfer and no load on the hub; faster iteration than a helmet firmware release; a vetted differential-privacy
     library can be used.
@@ -85,8 +85,8 @@ Oblivious HTTP sealing, and no token or anonymisation code.
   - *Costs:* partial and duplicate extracts across a person's helmets, against `OI-PRIV-70`'s once per person. The app is
     still needed for every other step. Two new §23 transfers. Outcome logs moved onto the helmet. Reverses locked §5.3.
 - **C1. Split: the app anonymises, the helmet attests.** A, plus a helmet attestation key used only when tokens are
-  collected and relayed by the app. It must be kept apart from the key that signs SHDR (`OI-PRIV-106` (4), whose public
-  key the factory lists against the serial), or issuance could be joined to the serial and the warranty registration.
+  collected and relayed by the app. It must be kept apart from the key that signs [SHDR](../GLOSSARY.md#shdr) (`OI-PRIV-106` (4), whose public
+  key the factory lists against the serial), or issuance could be joined to the serial and the [warranty registration](../GLOSSARY.md#warranty-registration).
 - **C2. Split: the hub computes per-session features, the app anonymises.** A, with derived features added to the UHDR
   session records. This is `OI-ANON-06` (2)'s question, and it also changes the consent and clinician element table.
 - **C3. Each helmet anonymises, the app merges:** not offered. Merging grouped, noised parts breaks k, composes the

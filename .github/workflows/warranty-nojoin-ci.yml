@@ -63,6 +63,7 @@ jobs:
         infra/warranty/**
         infra/pg/**
         ci/test_warranty_registry_config.py
+        common/npps-boot/**
         common/npps-core/**
         !common/npps-core/tests/**
         !common/npps-core/README.md
@@ -233,7 +234,7 @@ jobs:
           openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 1 -subj /CN=localhost \
             -keyout "$RUNNER_TEMP/tls/key.pem" -out "$RUNNER_TEMP/tls/cert.pem" 2>/dev/null
           docker run --rm -e REGISTRY_HOST=localhost -e REGISTRY_UPSTREAM=registry:8090 \
-            -e REGISTRY_TLS_CERT=/tls/cert.pem -e REGISTRY_TLS_KEY=/tls/key.pem \
+            -e REGISTRY_TLS_CERT=/tls/cert.pem -e REGISTRY_TLS_KEY=/tls/key.pem -e REGISTRY_LOG_KEEP=72h \
             -v "$RUNNER_TEMP/tls:/tls:ro" \
             -v "$PWD/infra/warranty/Caddyfile:/etc/caddy/Caddyfile:ro" \
             caddy:2.8-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile

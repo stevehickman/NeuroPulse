@@ -503,6 +503,27 @@ mod tests {
         assert_eq!((a.len() / 2 - 7 - 32 - 16) % PAD_TO, 0);
     }
 
+    // @verifies REQ-SHDR-07#b
+    #[test]
+    fn the_longest_record_the_hub_writes_seals_to_one_bucket() {
+        // The longest of the hub's records (common/testdata/shdr-record-golden.json, which np_shdr_record_tests writes from
+        // the encoder), sealed as the app seals it (FleetConfig's authority, FleetOhttp.seal's headers, a token of the 64 hex
+        // the ingest takes), is one padding bucket on the wire: every upload the hub can write today is one length (UC-097).
+        let golden: Value = serde_json::from_str(
+            &std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../testdata/shdr-record-golden.json")).unwrap(),
+        )
+        .unwrap();
+        let longest = golden["records"].as_array().unwrap().iter().map(|r| r["hex"].as_str().unwrap()).max_by_key(|h| h.len()).unwrap();
+        let (config, _) = key();
+        let s = ask("ohttpSeal", json!({
+            "keyConfig": config, "method": "POST", "scheme": "https", "authority": "fleet.neurone.life", "path": "/v1/shdr",
+            "headers": [["X-NP-Device-Token", "f".repeat(64)], ["content-type", "application/octet-stream"]],
+            "body": longest, "entropy": bytes(32, 9),
+        }))
+        .unwrap();
+        assert_eq!(s["request"].as_str().unwrap().len() / 2 - 7 - 32 - 16, PAD_TO);
+    }
+
     #[test]
     fn a_wrong_key_a_tampered_request_and_a_tampered_response_are_refused() {
         let (config, sk) = key();

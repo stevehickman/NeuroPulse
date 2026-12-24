@@ -1,7 +1,7 @@
 /*
  * NeurOne SW-02 Platform Layer — trap definitions
  * Document: NP-SW-CI-001 §4.8 (phase 8, closes OI-SWCI-21)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * ── What this file is ───────────────────────────────────────────────────────
  *
@@ -71,26 +71,6 @@
 #include "np_zone_announce.h"    /* np_za_platform_*       (4) */
 
 /* ────────────────────────────────────────────────────────────────────────────
- * Core clock (OI-SWCI-41)
- *
- * The first platform call the image makes, so this is the trap np_application
- * actually reaches — before np_hal_get_device_session_count(), which was the
- * first one until 2026-09-02.
- *
- * Trapping here is worth more than trapping anywhere else in this file.  Every
- * other seam is a peripheral the image cannot drive; this one is the clock that
- * every FreeRTOS interval is measured in, including the 200 ms heartbeat the
- * safety MCU's watchdog is waiting on.  A plausible return value here —
- * `return 600000000U;` — would be a lie the whole timing system is then built
- * on, and it would look, in a diff, exactly like a driver that had run.
- * ──────────────────────────────────────────────────────────────────────────*/
-
-uint32_t np_platform_clock_init(void)
-{
-    NP_PLATFORM_TRAP();
-}
-
-/* ────────────────────────────────────────────────────────────────────────────
  * Hub control — status LED and session count (OI-HUB-MAIN-02, -03)
  * ──────────────────────────────────────────────────────────────────────────*/
 
@@ -109,12 +89,6 @@ np_hub_status_t np_proto_hal_get_device_serial(uint8_t *buf, size_t len)
 {
     (void)buf;
     (void)len;
-    NP_PLATFORM_TRAP();
-}
-
-np_hub_status_t np_proto_hal_get_proto_pubkey(uint8_t *pub_key_out)
-{
-    (void)pub_key_out;
     NP_PLATFORM_TRAP();
 }
 
@@ -787,7 +761,7 @@ void np_gatt_hal_notify(uint16_t id, const uint8_t *data, size_t len)
 
 /* The four TRNG seams (warranty token, factory reset, UHDR key, anonymisation
  * scratch key) are drivers since 2026-12-03 (OI-RESET-04):
- * src/np_platform_trng.c, on the bootloader's TRNG driver. */
+ * src/np_platform_trng.c, on np_trng_n657.c. */
 
 /* ────────────────────────────────────────────────────────────────────────────
  * Factory reset (R-07..R-10) — np_factory_reset.h
@@ -797,6 +771,8 @@ void np_gatt_hal_notify(uint16_t id, const uint8_t *data, size_t len)
  * R-6's and R-7's since 2026-12-03 (OI-RESET-02, -03): src/np_platform_emmc.c,
  * on the bootloader's eMMC driver. */
 
+/* np_fr_hal_warm_reset_flags() is driven since NP-SW-CI-001 §4.19:
+ * src/np_platform_warm.c. */
 
 np_reset_status_t np_factory_reset_hal_write_config_defaults(
     const uint8_t *trng_salt, const uint8_t *warranty_token)

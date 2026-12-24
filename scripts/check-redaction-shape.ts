@@ -326,10 +326,31 @@ const REPORTING_PATHS: { file: string; fn: string; role: Role; note: string }[] 
     note: "command refusal → np_log_shdr_fault(modality, gate code), no slot (F11 shape)",
   },
   {
+    file: "firmware/hub_control/src/np_image_floor.c",
+    fn: "fault",
+    role: "writer",
+    note: "a boot below the rollback floor, or on a candidate whose trial failed (REQ-SW02-24 (g), (h)) → np_log_shdr_fault(no slot, no module, code 58 or 59), once per boot and condition at bring-up; device condition only (which image runs), written unconditionally on the bootloader's report, nothing about the person (§5.1)",
+  },
+  {
     file: "firmware/hub_control/src/np_session_runner.c",
     fn: "gate_release",
     role: "writer",
     note: "unrestored socket after a hold → np_log_shdr_fault(PBM, code), no slot (F11 shape)",
+  },
+  // ── the SHDR fleet record (NP-FW-HUB-001 §6.12, OI-FLEET-02): the bytes the app uploads unread; no log write ──
+  {
+    file: "firmware/hub_control/src/np_shdr_record.c",
+    fn: "np_shdr_record_encode",
+    role: "builder",
+    note: "devices {model, hardware revision, manufacture month, factory: the schema's devices row, month-granular (REQ-SHDR-11 (b)); " +
+      "the session count and the USB-C insertion counter} and consumable_counts {the four kept counts}, the counts on §5.1's SHDR list. " +
+      "Fixed shape: the one variation is the consumables table, left out when the hub cannot read its own store (REQ-FWHUB-125..127)",
+  },
+  {
+    file: "firmware/hub_control/src/np_shdr_record.c",
+    fn: "np_shdr_record_build",
+    role: "builder",
+    note: "reads the session count in force (np_log_session_count(), REQ-FWHUB-123) and the consumable counts, takes the identity and the insertion count from its caller, then np_shdr_record_encode() (REQ-FWHUB-126, REQ-FWHUB-127)",
   },
   // ── cervical VNS: since the principal's ruling on OI-PRIV-22 (NP-PRIV-ANALYSIS-004, 2026-11-23) the fault
   //    callback, the re-enable lifecycle and the session summary write nothing to SHDR (REQ-FWHUB-91, REQ-CVNS-15),

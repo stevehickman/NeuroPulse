@@ -1,14 +1,14 @@
 # Question for the principal: OI-SWCI-54, which token may the weekly `main-ruleset-live` job use to read the bypass list?
 
-**Status:** Q1 ANSWERED 2026-12-11 (the principal: run the one-off trial, §7); its result is not in yet. Q2 DRAFT, not
+**Status:** Q1 ANSWERED 2026-12-11 ([the principal](../GLOSSARY.md#the-principal): run the one-off trial, §7); its result is not in yet. Q2 DRAFT, not
 sent, waits on that result. Drafted 2026-12-10, recommending a trial first (Q1), then Q2 B if a read-only permission
-suffices and Q2 D if it does not. Not a controlled document; see `docs/human-input/README.md`. The item's earlier questions
+suffices and Q2 D if it does not. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`. The item's earlier questions
 are in `oi-swci-54-main-ruleset.md`, answered 2026-11-24.
 
 **GitHub issue:** [#446](https://github.com/stevehickman/NeuroPulse/issues/446), which raised `OI-SWCI-54`.
 
-**From:** NeurOne Software Engineering (`OI-SWCI-54` in `NP-SW-CI-001` §7, its last open point; §6.21.5). Drafted from the
-2026-12-10 triage of open items.
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-SWCI-54` in `NP-SW-CI-001` §7, its last open point; §6.21.5). Drafted from the
+2026-12-10 triage of [open items](../GLOSSARY.md#open-item).
 
 **To:** the principal, as the repository's administrator. This is a security decision, and `NP-SW-CI-001` §6.21.5 leaves
 it unmade for that reason.
@@ -32,7 +32,7 @@ Plain form: **should a scheduled job hold a credential strong enough to see who 
 ## 2. What is known (2026-12-10)
 
 - **GitHub returns the list only to some callers.** Its REST documentation for the ruleset endpoint says: "the
-  bypass_actors property is only returned if the user making the API request has write access to the ruleset."
+  bypass_actors property is only returned if the user making the [API](../GLOSSARY.md#api) request has write access to the ruleset."
 - **The job's own token cannot be given that access.** Its permission keys include no administration permission, and
   GitHub's guidance for permissions it lacks is a GitHub App or a personal access token.
 - **Whether a read-only permission is enough is not documented.** GitHub does not say whether an App or fine-grained token
@@ -40,7 +40,7 @@ Plain form: **should a scheduled job hold a credential strong enough to see who 
   makes the job complete is one that **can edit or delete the ruleset protecting `main`**: the very protection the job
   watches.
 - **Where a secret would be exposed.** `build-all.yml` runs on a schedule or by hand, on `main` only, never on a pull
-  request (`OI-SWCI-23`). Code from a pull request does not run with its secrets until it has merged through review.
+  request (`OI-SWCI-23`). Code from a [pull request](../GLOSSARY.md#pull-request) does not run with its secrets until it has merged through review.
 - **The revision App `RevNumberFixer`** is on the ruleset's bypass list, for
   `assign-revisions.yml`.
 

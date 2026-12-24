@@ -1,12 +1,12 @@
 # Safety zones — safe, caution, danger
 
-**Status:** Process record, not a controlled document.
+**Status:** Process record, not a [controlled document](../GLOSSARY.md#controlled-document).
 
 **Added:** 2026-10-07 (principal's request).
 
 **Code:** `common/npps-core/src/zones.rs`
 
-**Boundaries:** `common/npps/constants.json`, group `SafetyZones` (every figure a **PLACEHOLDER**, register rows `UC-073` to `UC-077`)
+**Boundaries:** `common/npps/constants.json`, group `SafetyZones` (every figure a **[PLACEHOLDER](../GLOSSARY.md#provisional-placeholder-uncalibrated-unvalidated)**, register rows `UC-073` to `UC-077`)
 
 ## What it is
 
@@ -32,33 +32,33 @@ matching. An acknowledgement is of one dose, not of the protocol.
 Confirm is disabled until every switch is on; cancel, and swiping or tapping the sheet away, acknowledge nothing. The ids go
 to the compiler for **that one run and are dropped**: nothing is stored, logged or sent, because an acknowledgement is a
 decision about the person (`CLAUDE.md` §5). iOS and Android show it when the user selects a protocol and pass the ids to
-the upload; web has no launch path, so its dialog is built and tested but not yet mounted; Windows has no UI, so its
+the upload; web has no launch path, so its dialog is built and tested but not yet mounted; Windows has no [UI](../GLOSSARY.md#ui), so its
 compiler takes `acknowledgedCautions` and nothing more. watchOS authors and uploads nothing. **Either the user or a
 clinician may acknowledge** (principal's decision, 2026-10-07): the screen is the same for whoever is operating the
 device, and because nothing is recorded it does not say which. **No separate acknowledgement record is kept** (principal's
 decision, 2026-10-08): that the protocol ran indicates it was acknowledged, because the compiler refuses a caution-zone
-protocol without the ids. A separate clinician-held acknowledgement is not built (`OI-ZONE-01`). **The safety MCU still enforces its own ceilings and the app-side zone never
-replaces them** (`CLAUDE.md` §4.2): a caution boundary is always below a boundary the MCU enforces, and a danger boundary is
+protocol without the ids. A separate clinician-held acknowledgement is not built (`OI-ZONE-01`). **The [safety MCU](../GLOSSARY.md#safety-mcu) still enforces its own ceilings and the app-side zone never
+replaces them** (`CLAUDE.md` §4.2): a caution boundary is always below a boundary the [MCU](../GLOSSARY.md#mcu) enforces, and a danger boundary is
 either the MCU's own number or an app-side refusal that only makes the app stricter.
 
 ## The axes
 
-For a charge-balanced block with peak current `I`, geometric pad area `A`, and on-fraction `δ` (from `interval_on` and
+For a [charge-balanced](../GLOSSARY.md#charge-balanced-biphasic) block with peak current `I`, geometric pad area `A`, and on-fraction `δ` (from `interval_on` and
 `interval_off`; 1 when the block runs throughout):
 
 | Axis | Applies to | Value | Danger | Caution |
 |---|---|---|---|---|
-| Charge density per phase `D` | BES/tACS, clinical tACS, VNS, cervical VNS | `Q / A`, with `Q` = `I·w` (rectangular phase `w`) or `I/(π·f)` (sinusoid) | **40 µC/cm²** (the existing ceiling) | 10 µC/cm² |
+| [Charge density](../GLOSSARY.md#charge-density) per phase `D` | [BES](../GLOSSARY.md#bes)/tACS, clinical [tACS](../GLOSSARY.md#tacs), [VNS](../GLOSSARY.md#vns), [cervical VNS](../GLOSSARY.md#tcvns) | `Q / A`, with `Q` = `I·w` (rectangular phase `w`) or `I/(π·f)` (sinusoid) | **40 µC/cm²** (the existing ceiling) | 10 µC/cm² |
 | Shannon `k` | rectangular phases of 1 ms or less | `log₁₀ D + log₁₀ Q` | none | 1.0 |
 | RMS current density | the same | `I_rms / A`; `I·√(2·w·f·δ)` for a pulse train, `I/√2·√δ` for a sinusoid | 3.0 mA/cm² | 1.0 mA/cm² |
 | Mean current density | the same | `mean-rectified current / A`; `2·I·w·f·δ` for a pulse train, `2I/π·δ` for a sinusoid | 300 µA/cm² | 100 µA/cm² |
-| Session charge density | tDCS | `I·t / A` | **150 mC/cm²** (the existing ceiling) | 100 mC/cm² |
+| Session charge density | [tDCS](../GLOSSARY.md#tdcs) | `I·t / A` | **150 mC/cm²** (the existing ceiling) | 100 mC/cm² |
 | Session length (`sessionDuration`) | **every modality but audio**; carried once, on the session's first block that is not audio | session minutes | none | **120 min**, compared with `>`: a session of exactly 120 minutes is not past it (`SESSION_LONG_WARNING_SECONDS`, `UC-067`) |
 
-**The session-length axis is not a health limit** (`SWR-SS-02`, the principal, 2026-11-13, `OI-HLIM-01` Q1 B). The research read for GitHub #563 finds no
+**The session-length axis is not a health limit** (`SWR-SS-02`, [the principal](../GLOSSARY.md#the-principal), 2026-11-13, `OI-HLIM-01` Q1 B). The research read for GitHub #563 finds no
 limit on session length, cumulative dose or a day's total for any modality (`docs/reference/health-limits.md` §8), so one general level asks the author to
 confirm that a long session is intended, and the message says no health limit is defined. The level is the long-session advisory the validator already
-carried, with no derivation (`UC-067`). **Audio is outside it** (Q2 A): its 85 dB SPL level ceiling is the whole control, so a session of audio alone has no
+carried, with no derivation (`UC-067`). **Audio is outside it** (Q2 A): its 85 [dB](../GLOSSARY.md#db) SPL level ceiling is the whole control, so a session of audio alone has no
 such axis. A session is judged as one length, not summed across modalities or sites: no research read states that doses combine across them (§8, Q-C).
 
 **Where frequency enters.** The per-phase charge limit has no frequency in it; the literature says frequency, duty and
@@ -89,4 +89,4 @@ The web library test names both with their acknowledgement ids, so a new caution
   ceiling is needed: GitHub #554 and #559.
 * **It does not know the pad.** Every density divides by the fixed pad areas, which are provisional and unmeasured (`UC-006`).
   A smaller real pad raises every density in proportion.
-* **It does not reach the cervical interlock, PBM, TMS or the optical and visual modalities.** They have their own controls.
+* **It does not reach the cervical interlock, [PBM](../GLOSSARY.md#pbm), [TMS](../GLOSSARY.md#tms) or the optical and visual modalities.** They have their own controls.

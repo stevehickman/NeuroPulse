@@ -9,15 +9,18 @@ it and fails if any of these no longer holds:
       whole request-header map (request>headers): a header nobody listed would otherwise be logged (OI-PRIV-51);
   W3  every reverse_proxy hands the upstream none of the headers that can carry the client's address (each as
       `header_up -NAME`), and sets none of them to a value;
-  W4  every log file is rolled by age (`roll_keep_for`), at most MAX_KEEP_HOURS, and by size (`roll_size`, in whole MiB), at
-      most MAX_ROLL_MIB: `roll_keep_for` deletes rolled files only, so without a size the active file keeps every line until
-      Caddy's 100 MiB default (the fleet edge's F4, OI-FLEET-01 (f));
+  W4  every log file is rolled by age (`roll_keep_for`), for the operator's retention, `{$REGISTRY_LOG_KEEP}`, with no figure
+      and no default written in (the retention is chosen and recorded for each deployment, OI-FLEET-01 (f), the user
+      2026-12-21), and by size (`roll_size`, in whole MiB), at most MAX_ROLL_MIB: `roll_keep_for` deletes rolled files only,
+      so without a size the active file keeps every line until Caddy's 100 MiB default (the fleet edge's F4);
   W5  the site address is the parse-time {$REGISTRY_HOST} (a runtime {env.VAR} is refused by Caddy as a site address);
   W6  the site is TLS 1.3 only: a `tls <cert> <key>` block with `protocols tls1.3` and nothing older;
   W7  only the registry's routes reach the service (one `path` matcher naming exactly REGISTRY_ROUTES, one reverse_proxy, in
       the handle that matcher selects), and every other request is answered 404;
   W8  a request the service leaves unanswered is not answered by the edge either: `handle_errors` holds `abort` and nothing
-      that responds (REQ-WARR-15 (b)).
+      that responds (REQ-WARR-15 (b));
+  W9  a request to the registry's routes writes no access-log line: `log_skip` is in the handle the route matcher selects, and
+      nowhere else, so every other request is still logged (OI-FLEET-01 (f), the user 2026-12-21).
 
 `--self-test` proves each check goes red on a copy broken in exactly that way.
 Run: python3 ci/test_warranty_registry_config.py [--self-test]
@@ -25,7 +28,7 @@ Run: python3 ci/test_warranty_registry_config.py [--self-test]
 CI-Kind: gate
 CI-Self-Test: python3 ci/test_warranty_registry_config.py --self-test
 CI-Self-Test-Reads-Tree: each case copies the real reference Caddyfile and breaks the copy in one way, so the real file is the base the mutants are made from
-CI-Scans: the warranty registry reference Caddyfile, for the log filters, the upstream headers, the log retention, the site address, TLS 1.3, the routes and the unanswered request (W1-W8)
+CI-Scans: the warranty registry reference Caddyfile, for the log filters, the upstream headers, the log retention, the site address, TLS 1.3, the routes, the unanswered request and no access-log line for the registry's routes (W1-W9)
 CI-Scan-Paths: infra/warranty/Caddyfile
 """
 import pathlib
@@ -35,7 +38,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CADDYFILE = ROOT / "infra" / "warranty" / "Caddyfile"
 
-MAX_KEEP_HOURS = 168  # one week: the same ceiling as the fleet edge's check, not a derived figure (UC-095)
+# The operator's retention: every roll_keep_for reads it, and the file holds no figure (OI-FLEET-01 (f)).
+KEEP = "{$REGISTRY_LOG_KEEP}"
 MAX_ROLL_MIB = 1  # the smallest size Caddy rolls a log at, as the fleet edge's check (UC-335)
 MUST_DELETE = ("request>remote_ip", "request>remote_port", "request>client_ip", "request>headers")
 CLIENT_ADDRESS_HEADERS = (
@@ -74,9 +78,9 @@ def check(text):
                 problems.append(f"W2 log block {n} does not delete {f}")
         if not blocks(body, r"output\s+file\s+\S+\s*\{") or "roll_keep_for" not in body:
             problems.append(f"W4 log block {n} has no `roll_keep_for` retention")
-        for h in re.findall(r"roll_keep_for\s+(\d+)h", body):
-            if int(h) > MAX_KEEP_HOURS:
-                problems.append(f"W4 log block {n} keeps {h}h, over the {MAX_KEEP_HOURS}h ceiling")
+        for keep in re.findall(r"roll_keep_for\s+(\S+)", body):
+            if keep != KEEP:
+                problems.append(f"W4 log block {n} keeps its files for {keep}, not the operator's retention {KEEP}")
         sizes = re.findall(r"roll_size\s+(\S+)", body)
         if not blocks(body, r"output\s+file\s+\S+\s*\{") or not sizes:
             problems.append(f"W4 log block {n} has no `roll_size`: the active file keeps every line until Caddy's 100 MiB default")
@@ -126,6 +130,12 @@ def check(text):
             problems.append("W8 handle_errors does not `abort`: an unanswered request would be answered by the edge")
         if re.search(r"\b(respond|error|redir|file_server|reverse_proxy)\b", body):
             problems.append("W8 handle_errors also answers the request")
+    skips = re.findall(r"^\s*log_skip\s*$", code, re.M)
+    routed = blocks(code, rf"^\s*handle\s+@{matchers[0][0]}\s*\{{") if len(matchers) == 1 else []
+    if len(routed) != 1 or not re.search(r"^\s*log_skip\s*$", routed[0], re.M):
+        problems.append("W9 the registry's routes are not skipped from the access log (`log_skip` in the handle the matcher selects)")
+    if len(skips) != 1:
+        problems.append(f"W9 `log_skip` appears {len(skips)} times: only the registry's routes are skipped, every other request is logged")
     return problems
 
 
@@ -149,8 +159,9 @@ def self_test():
                                                        "\t\t\t\t# request>headers delete\n\t\t\t}\n\t\t}\n\t}\n}", 1),
         "W3": lambda t: t.replace("header_up -X-Real-IP", "header_up X-Real-IP {remote_host}"),
         "W3 Forwarded": lambda t: t.replace("\t\t\theader_up -Forwarded\n", ""),
-        "W4 no age roll": lambda t: nth(t, "\t\t\troll_keep_for 72h\n", "", 1),
-        "W4 long": lambda t: t.replace("roll_keep_for 72h", "roll_keep_for 9999h"),
+        "W4 no age roll": lambda t: nth(t, "\t\t\troll_keep_for {$REGISTRY_LOG_KEEP}\n", "", 1),
+        "W4 a figure": lambda t: nth(t, "roll_keep_for {$REGISTRY_LOG_KEEP}", "roll_keep_for 72h", 2),
+        "W4 a default": lambda t: nth(t, "roll_keep_for {$REGISTRY_LOG_KEEP}", "roll_keep_for {$REGISTRY_LOG_KEEP:72h}", 1),
         "W4 no size roll on the access log": lambda t: nth(t, "\t\t\troll_size 1MiB\n", "", 2),
         "W4 no size roll on the runtime log": lambda t: nth(t, "\t\t\troll_size 1MiB\n", "", 1),
         "W4 size roll in a comment": lambda t: nth(t, "roll_size 1MiB", "# roll_size 1MiB", 2),
@@ -166,6 +177,9 @@ def self_test():
         "W7 no 404": lambda t: t.replace("\thandle {\n\t\trespond 404\n\t}\n", "\thandle {\n\t\treverse_proxy {$REGISTRY_UPSTREAM}\n\t}\n"),
         "W8 no handle_errors": lambda t: re.sub(r"\thandle_errors \{.*?\n\t\}\n", "", t, count=1, flags=re.S),
         "W8 answers": lambda t: t.replace("\thandle_errors {\n\t\tabort\n\t}", "\thandle_errors {\n\t\trespond 502\n\t}"),
+        "W9 no log_skip": lambda t: t.replace("\t\tlog_skip\n", "", 1),
+        "W9 log_skip in a comment": lambda t: t.replace("\t\tlog_skip\n", "\t\t# log_skip\n", 1),
+        "W9 every request skipped": lambda t: t.replace("\thandle {\n\t\trespond 404\n", "\thandle {\n\t\tlog_skip\n\t\trespond 404\n", 1),
     }
     failures = []
     if check(good):
@@ -180,7 +194,7 @@ def self_test():
 
 
 # @verifies REQ-WARR-17#a,b,c,d,e,f REQ-WARR-15#b
-def test_the_reference_edge_holds_w1_to_w8():
+def test_the_reference_edge_holds_w1_to_w9():
     problems = check(CADDYFILE.read_text())
     assert not problems, "; ".join(problems)
 
@@ -203,9 +217,9 @@ def main(argv):
         print("FAIL " + p, file=sys.stderr)
     # The same check, as the test unit req-trace names (CLAUDE.md §21).
     if not problems:
-        test_the_reference_edge_holds_w1_to_w8()
+        test_the_reference_edge_holds_w1_to_w9()
     print("scanned: 1 file (infra/warranty/Caddyfile)")
-    print("warranty registry edge: " + (f"{len(problems)} problem(s)" if problems else "W1-W8 hold"))
+    print("warranty registry edge: " + (f"{len(problems)} problem(s)" if problems else "W1-W9 hold"))
     return 1 if problems else 0
 
 
