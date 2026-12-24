@@ -151,6 +151,7 @@ Not stated, so open: who pays in each case (the warranty, the owner, NeurOne), a
 | **How long** | **No more than 1 year,** which the principal judged long enough for fraud prevention and detection. The figure has a reason and no derivation, so it has a register row (`UC-458`) |
 | **Where it lives** | **In the warranty registration database only.** Not in the partner app, the [fleet database](../GLOSSARY.md#fleet-database), UHDR or any other store |
 | **Who reads it** | **Only NeurOne, and only with a court order, for investigative purposes** |
+| **What the party is told** | **That the information is kept for 1 year, that it is kept for security and fraud prevention, and that only NeurOne can read it, and only with a court order.** Counsel words the notice per market |
 
 **Not decided, and not assumed:**
 1. **Gifts and other legitimate mismatches.** Gift receipts are accepted (`OI-PRIV-110`), and a clinic or a parent buys for someone else, so the names will often differ for an honest registration. The rule would then keep an ID value for every such person. Whether that is intended is to be confirmed.
@@ -159,7 +160,7 @@ Not stated, so open: who pays in each case (the warranty, the owner, NeurOne), a
 4. **Detection with no reader.** If only a court order opens the record, a record that is never read cannot by itself detect fraud. Whether any automated matching of ID values runs, which is itself a read, is not decided. The record serves tracing after the fact.
 5. **The court order's handling:** who at NeurOne receives it, how each read is logged, and counsel per market on what an order must say.
 6. **Deletion at the limit:** an automatic erase, with backups and any legal hold. The registry's tables already carry a retention date and no default (`OI-PRIV-54`).
-7. **Counsel per market:** the basis for keeping a non-owner's name and ID value (national ID numbers are sensitive in many markets), and what the party is told at the desk when it is taken.
+7. **Counsel per market:** the basis for keeping a non-owner's name and ID value (national ID numbers are sensitive in many markets), and the wording of the notice the party is told at the desk, whose content is ruled above.
 8. **No join to the fleet database.** The record names a person and so must never be joined to SHDR (`CLAUDE.md` §5.1); `OI-PRIV-82` is the standing question.
 
 ## 1. What is already settled, and what is only stated
