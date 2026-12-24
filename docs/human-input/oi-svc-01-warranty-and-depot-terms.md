@@ -129,6 +129,26 @@ Recorded as given, from `OI-SVC-08` Q4. **A service request or a safety report i
 
 Not stated, so open: who pays in each case (the warranty, the owner, NeurOne), and in particular for a report of harm or an unsafe finding; how a report made by a partner for a person who has made no claim enters the claim process; and how the claim process reaches a person who is not the owner. The claim's data is the subject of the `OI-PRIV-82` proposal (PR #1583, not ruled).
 
+### 0h. Rulings of 2026-12-24 (the principal): the seven questions of 0c (`OI-SVC-10`)
+
+**The recommendations were accepted, with one change to the desk's record.** Recorded as given. Nothing is built.
+
+| 0c point | Ruling |
+|----------|--------|
+| **1, the transfer process** | **One route for the three cases** (a prior owner who cannot answer, a legal name change, a typo), based on proof of purchase and control of the owner's app or email, not on names. A normal transfer is signed by the current owner's app before they end the registration. The other cases go to a manual override by a NeurOne or partner employee on the purchase transaction ID, recorded naming the employee (`OI-PRIV-110`, `OI-PRIV-111`) |
+| **2, "ever registered"** | **Nothing about the owner is kept.** The sale record already marks the transaction ID as used, so "was registered" needs no owner link. A partner sees registered or not, never a name. Counsel confirms it does not re-link the person |
+| **3, registering at the desk** | **The party states they are the owner or act for the owner, and shows the receipt's transaction ID. The identity of the party is kept for tracing in case of theft or fraud** (the principal's change to the recommendation, which was to keep the employee, date and serial only). Where an employee enters the registration, `OI-PRIV-112` applies |
+| **4, looking up a serial** | A look-up shows registered or not, plus equipment service facts, never a name, and only after the helmet is scanned in at the desk. Every look-up is logged with employee and time, and Security reviews the log |
+| **5, the owner's account of harm** | **A person's own report to NeurOne is a voluntary complaint record under the quality system, with a notice at the time.** NeurOne never reads it from UHDR on the device, and no protection UHDR has is lowered (`CLAUDE.md` §5.1; `OI-PRIV-86`) |
+| **6, the swap** | The registration and per-helmet consent move to the new serial, the owner re-giving consent in their app (`OI-PRIV-105`). A helmet that will not start is restored from the owner's nightly backup. The Depot receives the old unit and never images or keeps its storage (`OI-SVC-03`); any resale uses newly provisioned storage. Whether a resold unit carries a warranty is not assumed |
+| **7, "equivalent"** | **The same tier and the same base configuration.** Modules the owner added carry over by the ordinary module swap (`REQ-UPG-03`); only what is broken goes to NeurOne (`OI-SVC-04`), so the owner moves undamaged modules themselves |
+
+**What the desk's record of the party raises, and nothing here decides:**
+- **What is recorded.** A name, an identity document checked, a copy of it, or only that a check was made. The least that serves tracing is not chosen.
+- **Where it lives.** It is personal data of someone who may not be the owner. It is kept apart from the [fleet database](../GLOSSARY.md#fleet-database), which is linked to a helmet ID and token and never to a person (`CLAUDE.md` §5.1), and from UHDR. It sits with the desk and override records (`OI-PRIV-111`), or somewhere else if the Privacy Lead says so.
+- **Who reads it, and for how long.** Only for tracing a theft or fraud, by whom, and a retention period with a source. No period is chosen, so no register row is added (`CLAUDE.md` §19).
+- **Counsel per market:** the basis for keeping a non-owner's identity, and what the party is told when it is taken.
+
 ## 1. What is already settled, and what is only stated
 
 **Settled by the design, not reopened here:**
