@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 63
+**Revision:** 64
 
-**Date:** 2026-12-23
+**Date:** 2026-12-24
 
 **Status:** ACTIVE
 
@@ -138,7 +138,7 @@ Generated at first device activation (first successful [USB-C](GLOSSARY.md#usb-c
 > ID, its check against NeurOne's sale record and the manual override are not built, and the sale record and the override
 > are not designed (`OI-PRIV-111`).
 
-> **Rev {NP-FW-EMMC-002 to} ({date}) — the registry service takes the purchase transaction ID, and the owner no longer gives a
+> **Rev 64 (2026-12-24) — the registry service takes the purchase transaction ID, and the owner no longer gives a
 > date (`REQ-WARR-12` (a), (g), (h)).** The service checks the ID against a sale record behind a seam, `SaleRecord`, and
 > only after every other check has passed, so a refused registration spends no ID. It stores the date the sale record gives
 > and never the ID, refuses an ID that is not the serial's (`transaction_not_matched`) or that has already proved a
@@ -2308,6 +2308,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 61 | 2026-12-22 | **§C.2: new note. The 256 KiB hub stage was sized from the i.MX RT1062's free DTCM, and that part is replaced; no figure changes. The work area does not fit in the STM32N657's DTCM at its 128 KiB reset size; where it goes, and whether the figure rises, is `OI-FWHUB-61`.** |
 | 62 | 2026-12-23 | **§A.3: the warranty token's random source is the STM32N657's. A note says what was lost with the i.MX RT1062's raw samples, what replaces it, and what is still open (`OI-RESET-06`).** |
 | 63 | 2026-12-23 | **§B.3: a callout records that the driver under R-5 to R-7a is now the STM32N657's; no reset step changed.** |
+| 64 | 2026-12-24 | **§A.4a: the registry service now matches (1) as Rev 47 rewrote it: it takes the purchase transaction ID and no purchase date, claims the ID at a `SaleRecord` seam only after every other check, stores the date and never the ID, refuses `transaction_not_matched` and `transaction_spent`, gives back an ID claimed for a registration it did not store, and `purchase_date` is `NOT NULL`. Not built: the sale record (not designed) and the manual override (`OI-PRIV-111`).** |
 
 Open items created by this document:
 
