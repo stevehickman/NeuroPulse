@@ -55,7 +55,9 @@ pub(crate) fn key_map() -> Value {
 
 /// The stored keys that make up one carried item, or none for an item not stored by key (a consent item).
 pub(crate) fn keys_of(item: &str) -> Vec<String> {
-    key_map()["carried"][item].as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect()
+    let m = key_map();
+    let list = if m["carried"][item].is_array() { &m["carried"][item] } else { &m["ownerCarried"][item] };
+    list.as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect()
 }
 
 /// Every key of a user's or the install's, in every list but the warranty owner's: what the old phone forgets when a user's move
@@ -193,12 +195,17 @@ const PER_INSTALL: [&str; 6] =
 /// dropped, never restored, and the rest of the bundle is restored; sealing one is refused like any item a kind does not carry.
 /// Characterisation enrolment is the warranty owner's decision about a helmet and was once carried with a user's data.
 const RETIRED_ITEMS: [&str; 1] = ["characterisationEnrolment"];
+/// `REQ-SHDR-10` (p): what the warranty owner's own bundle carries, the one kind that carries no user's data. The item is the owner's
+/// records (the consent, the offered set), and its keys are `ownerCarried` in `common/npps/migration-keys.json`, never `carried`: a key
+/// of `carried` is a user's, and a user's move or clear touches it (`all_keys`).
+const OWNER_ITEMS: [&str; 1] = ["warrantyOwnerRecords"];
 const UNSORTED: [&str; 3] = ["consumableCounters", "cervicalFaultLedger", "onboardingFlags"];
 
 fn kind_items(kind: &str) -> R<&'static [&'static str]> {
     match kind {
         "migrate" => Ok(&MIGRATE_ITEMS),
         "uhdr" => Ok(&UHDR_ITEMS),
+        "owner" => Ok(&OWNER_ITEMS),
         other => Err(format!("unknown bundle kind '{other}'")),
     }
 }
@@ -413,7 +420,7 @@ fn offer_routes(req: &Value) -> R<Value> {
 fn claim_decision(req: &Value) -> R<Value> {
     let kind = req["kind"].as_str().ok_or("kind is required")?;
     kind_items(kind)?;
-    if kind == "uhdr" {
+    if kind != "migrate" {
         return Ok(json!({ "action": "no_claim_needed" }));
     }
     if !req["route"]["atomicClaim"].as_bool().unwrap_or(false) {
@@ -672,6 +679,11 @@ fn seal_bundle(req: &Value) -> R<Value> {
     let items = req["items"].as_object().ok_or("items must be an object")?;
     if let Some(bad) = items.keys().find(|k| !carried.contains(&k.as_str())) {
         return Err(format!("'{bad}' is not carried by a {kind} bundle"));
+    }
+    // `REQ-SHDR-10` (p) (the principal, 2026-12-23): the owner's bundle is sealed under a recovery code made for it and shown once
+    // to the owner, never under a passphrase, so no user's passphrase or profile secret opens it and a forgotten one cannot lose it.
+    if kind == "owner" && req["kdf"]["method"].as_str() != Some("recoveryCode") {
+        return Err("an owner bundle is sealed under a recovery code".into());
     }
     let nonce = unhex(req["nonce"].as_str().ok_or("nonce is required")?, "nonce")?;
     if nonce.len() != NONCE_LEN {
@@ -1390,6 +1402,48 @@ mod tests {
             assert!(r.is_err(), "{kind} must not seal {item}");
         }
         assert!(migration_json(&json!({"op":"sealBundle","epoch":1,"kind":"migrate","key":KEY,"nonce":NONCE,"items":{"protocols":[]},"kdf":kdf("passphrase")}).to_string()).is_ok());
+    }
+
+    // @verifies REQ-SHDR-10#p
+    #[test]
+    fn the_owner_bundle_carries_the_owners_records_and_no_users_data_and_no_users_bundle_carries_them() {
+        let inv = ask(json!({"op":"inventory","kind":"owner"}));
+        assert_eq!(inv["carried"], json!(["warrantyOwnerRecords"]));
+        for (kind, item) in [("owner", "protocols"), ("owner", "sessionHistory"), ("owner", "withdrawalState"), ("owner", "limitsProfiles"), ("owner", "consentGrants"), ("migrate", "warrantyOwnerRecords"), ("uhdr", "warrantyOwnerRecords")] {
+            let r = migration_json(&json!({"op":"sealBundle","epoch":1,"kind":kind,"key":KEY,"nonce":NONCE,"items":{item:{}},"kdf":kdf("recoveryCode")}).to_string());
+            assert!(r.is_err(), "{kind} must not seal {item}");
+        }
+        // The owner's records are never a user's key: a user's move and clear leave them, and the owner's bundle reads them.
+        assert_eq!(keys_of("warrantyOwnerRecords"), vec!["np.warranty-owner.records".to_string()]);
+        assert!(!all_keys().contains(&"np.warranty-owner.records".to_string()));
+        let owner = warranty_owner();
+        for k in key_map()["ownerCarried"].as_object().unwrap().values().flat_map(|a| a.as_array().unwrap()) {
+            assert!(owner.contains(&k.as_str().unwrap().to_string()), "{k} is carried by the owner's bundle and is not an owner key");
+        }
+    }
+
+    // @verifies REQ-SHDR-10#p
+    #[test]
+    fn the_owner_bundle_is_sealed_under_a_recovery_code_only_and_opens_with_its_key() {
+        let seal = |method: &str| migration_json(&json!({"op":"sealBundle","epoch":1,"kind":"owner","key":KEY,"nonce":NONCE,"items":{"warrantyOwnerRecords":{"np.warranty-owner.records":"{}"}},"kdf":kdf(method)}).to_string());
+        assert!(seal("passphrase").is_err(), "an owner bundle is never sealed under a passphrase");
+        let b: Value = serde_json::from_str(&seal("recoveryCode").unwrap()).unwrap();
+        let h = ask(json!({"op":"readBundleHeader","bundle":b["bundle"]}));
+        assert_eq!((h["ok"].clone(), h["kind"].clone(), h["method"].clone()), (json!(true), json!("owner"), json!("recoveryCode")));
+        let open = ask(json!({"op":"openBundle","bundle":b["bundle"],"key":KEY,"seenEpoch":0}));
+        assert_eq!(open["ok"], true);
+        assert_eq!(open["items"]["warrantyOwnerRecords"]["np.warranty-owner.records"], "{}");
+        let wrong = ask(json!({"op":"openBundle","bundle":b["bundle"],"key":"11".repeat(32),"seenEpoch":0}));
+        assert_eq!(wrong["reason"], "authentication_failed");
+    }
+
+    // @verifies REQ-SHDR-10#p
+    #[test]
+    fn the_owner_bundle_is_not_claimed_and_is_offered_on_any_route() {
+        let d = ask(json!({"op":"claimDecision","kind":"owner","route":{"atomicClaim":false},"token":"t","bundleHash":"h","claimTag":"x","existingClaim":null}));
+        assert_eq!(d["action"], "no_claim_needed");
+        let r = ask(json!({"op":"offerRoutes","kind":"owner","routes":[{"id":"plain","atomicClaim":false}]}));
+        assert_eq!(r["offered"], json!(["plain"]));
     }
 
     // @verifies SWR-MG-02
