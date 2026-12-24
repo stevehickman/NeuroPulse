@@ -129,6 +129,40 @@ Recorded as given, from `OI-SVC-08` Q4. **A service request or a safety report i
 
 Not stated, so open: who pays in each case (the warranty, the owner, NeurOne), and in particular for a report of harm or an unsafe finding; how a report made by a partner for a person who has made no claim enters the claim process; and how the claim process reaches a person who is not the owner. The claim's data is the subject of the `OI-PRIV-82` proposal (PR #1583, not ruled).
 
+### 0h. Rulings of 2026-12-24 (the principal): the seven questions of 0c (`OI-SVC-10`)
+
+**The recommendations were accepted, with one change to the desk's record.** Recorded as given. Nothing is built.
+
+| 0c point | Ruling |
+|----------|--------|
+| **1, the transfer process** | **One route for the three cases** (a prior owner who cannot answer, a legal name change, a typo), based on proof of purchase and control of the owner's app or email, not on names. A normal transfer is signed by the current owner's app before they end the registration. The other cases go to a manual override by a NeurOne or partner employee on the purchase transaction ID, recorded naming the employee (`OI-PRIV-110`, `OI-PRIV-111`) |
+| **2, "ever registered"** | **Nothing about the owner is kept.** The sale record already marks the transaction ID as used, so "was registered" needs no owner link. A partner sees registered or not, never a name. Counsel confirms it does not re-link the person |
+| **3, registering at the desk** | **The party states they are the owner or act for the owner, and shows the receipt's transaction ID. The identity of the party is kept for tracing in case of theft or fraud, but only when the party's name does not match the name on the purchase transaction** (the principal's change to the recommendation, which was to keep the employee, date and serial only; the second step is below). Where an employee enters the registration, `OI-PRIV-112` applies |
+| **4, looking up a serial** | A look-up shows registered or not, plus equipment service facts, never a name, and only after the helmet is scanned in at the desk. Every look-up is logged with employee and time, and Security reviews the log |
+| **5, the owner's account of harm** | **A person's own report to NeurOne is a voluntary complaint record under the quality system, with a notice at the time.** NeurOne never reads it from UHDR on the device, and no protection UHDR has is lowered (`CLAUDE.md` §5.1; `OI-PRIV-86`) |
+| **6, the swap** | The registration and per-helmet consent move to the new serial, the owner re-giving consent in their app (`OI-PRIV-105`). A helmet that will not start is restored from the owner's nightly backup. The Depot receives the old unit and never images or keeps its storage (`OI-SVC-03`); any resale uses newly provisioned storage. Whether a resold unit carries a warranty is not assumed |
+| **7, "equivalent"** | **The same tier and the same base configuration.** Modules the owner added carry over by the ordinary module swap (`REQ-UPG-03`); only what is broken goes to NeurOne (`OI-SVC-04`), so the owner moves undamaged modules themselves |
+
+**The desk's record of the party: ruled 2026-12-24 (the principal), in a second step.**
+
+| Item | Ruling |
+|------|--------|
+| **What is recorded** | **Only when the name of the party registering does not match the name on the purchase transaction: the party's name, the type of identity document used, and the ID value** (the number or string on it). **When the names match, no detail is kept** |
+| **How long** | **No more than 1 year,** which the principal judged long enough for fraud prevention and detection. The figure has a reason and no derivation, so it has a register row (`UC-458`) |
+| **Where it lives** | **In the warranty registration database only.** Not in the partner app, the [fleet database](../GLOSSARY.md#fleet-database), UHDR or any other store |
+| **Who reads it** | **Only NeurOne, and only with a court order, for investigative purposes** |
+| **What the party is told** | **That the information is kept for 1 year, that it is kept for security and fraud prevention, and that only NeurOne can read it, and only with a court order.** Counsel words the notice per market |
+
+**Not decided, and not assumed:**
+1. **Gifts and other legitimate mismatches.** Gift receipts are accepted (`OI-PRIV-110`), and a clinic or a parent buys for someone else, so the names will often differ for an honest registration. The rule would then keep an ID value for every such person. Whether that is intended is to be confirmed.
+2. **Where the name on the purchase transaction comes from, and who compares.** The sale record holds the transaction ID and its date and is said to learn no owner (`OI-PRIV-110`); whether it holds a buyer's name, or the name is read from the receipt the party shows, and whether the desk, the app or the registry makes the comparison, is not stated.
+3. **How the record reaches the registry without the partner keeping it,** on paper, in a photo, in the partner app or in an email. "In the registration database only" excludes all of them.
+4. **Detection with no reader.** If only a court order opens the record, a record that is never read cannot by itself detect fraud. Whether any automated matching of ID values runs, which is itself a read, is not decided. The record serves tracing after the fact.
+5. **The court order's handling:** who at NeurOne receives it, how each read is logged, and counsel per market on what an order must say.
+6. **Deletion at the limit:** an automatic erase, with backups and any legal hold. The registry's tables already carry a retention date and no default (`OI-PRIV-54`).
+7. **Counsel per market:** the basis for keeping a non-owner's name and ID value (national ID numbers are sensitive in many markets), and the wording of the notice the party is told at the desk, whose content is ruled above.
+8. **No join to the fleet database.** The record names a person and so must never be joined to SHDR (`CLAUDE.md` §5.1); `OI-PRIV-82` is the standing question.
+
 ## 1. What is already settled, and what is only stated
 
 **Settled by the design, not reopened here:**
