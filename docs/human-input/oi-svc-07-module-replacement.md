@@ -73,3 +73,7 @@ Per question: the option, a short rationale, conditions that would reopen it, an
 
 **What it does not settle.** Which parts are owner-openable and which are not (the storage, the safety electronics and the shielding are the likely second group); what makes the second group hard to open; and whether the present latch and clamp designs meet principles 3 to 5. Those are `OI-SVC-15`, owned by Hardware and Mechanical Engineering. No design is changed by this ruling.
 
+## 7. Amendment of 2026-12-24 (the principal): partner spares
+
+**Partners may hold an inventory of spare modules if they choose to, for faster turnaround.** This amends Q3 A (replacement modules from NeurOne through the Depot only): a replacement module still comes from NeurOne, in the same type, **through the Depot or from the partner's own stock.** The warranty service has to send the partner a replacement for a spare it used (`docs/human-input/oi-svc-01-warranty-and-depot-terms.md` section 0f). R1 step 5 says so. Part numbers are still open until the tooling is committed.
+

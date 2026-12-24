@@ -37,11 +37,11 @@ When the procedure is issued, it follows this shape, which this document cannot 
 
 **You never:** write or edit a calibration value by hand, calibrate against a field you have not measured, or sign off a result the tool did not accept.
 
-## C3. Secondary calibration (tier A, with the loaned reference unit)
+## C3. Tier A has no calibration task
 
-*Source: `service-tier-a-optical-centers.md`, `docs/reference/service-network.md` §8.1.*
+*Source: `service-tier-a-optical-centers.md`, `docs/reference/service-network.md` §8.1 (which still lists it: see `OI-SVC-18`), the OI-SVC-06 brief.*
 
-The reference unit is on loan from NeurOne and stays its property. **The design leaves tier A no calibration to do:** the light-dose photodiodes self-calibrate with no service visit (C1; `durability-maintenance.md` §7.3 and `service-network.md` §8.2), and the one residual service need, the magnetometer, is tier B's. **What the reference measurement measures, how it is taken and what result is acceptable are not defined anywhere in the design documents.** Until NeurOne issues them, **do not take a measurement.** Send the helmet to the Depot, as `service-tier-a-optical-centers.md` already says, and tell the owner why.
+**Ruled 2026-12-24 (the service owner): tier A does no calibration, and no calibration reference unit is lent.** The design leaves tier A nothing to calibrate: the light-dose photodiodes self-calibrate with no service visit (C1; `durability-maintenance.md` §7.3 and `service-network.md` §8.2), and the one residual service need, the magnetometer, is the Depot's (C2). **Do not take a measurement.** Send the helmet to the Depot, and tell the owner why.
 
 ## Records
 
