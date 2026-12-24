@@ -123,6 +123,12 @@ Not stated, so open:
 5. **Which parts may be stocked.** Pro (T2) units go to the Depot, so no Pro-only module is a partner spare. Whether a consumable may be, and a lens, is not stated.
 6. **Counsel per market:** the partner's inventory risk, a partner's obligations as a holder of NeurOne parts, and the warranty terms for a part fitted by the partner.
 
+### 0g. Ruling of 2026-12-24 (the principal): a service request is a warranty claim
+
+Recorded as given, from `OI-SVC-08` Q4. **A service request or a safety report is the same process as a warranty claim. The only difference is who pays for it.** Nothing is built.
+
+Not stated, so open: who pays in each case (the warranty, the owner, NeurOne), and in particular for a report of harm or an unsafe finding; how a report made by a partner for a person who has made no claim enters the claim process; and how the claim process reaches a person who is not the owner. The claim's data is the subject of the `OI-PRIV-82` proposal (PR #1583, not ruled).
+
 ## 1. What is already settled, and what is only stated
 
 **Settled by the design, not reopened here:**
