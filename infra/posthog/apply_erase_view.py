@@ -24,6 +24,12 @@ stack, OI-PRIV-56; erase_relay.py's DEFAULT_TABLES), and then reads every piece 
 posthog.sharded_tophog keeps the ID under key['distinct_id'] (ID_EXPRESSIONS): its view selects that expression AS distinct_id,
 and the definer's right there is SELECT(key), the column that holds it.
 
+  4. CREATE TABLE IF NOT EXISTS posthog.np_erase_batch (batch String, id String, at DateTime DEFAULT now()) ENGINE = Memory:
+     the table a relay batch writes its IDs into, so that its deletes name a random batch token and no ID (OI-PRIV-56,
+     REQ-SW03-22 (i); erase_relay.py's BATCH_TABLE). It must be a Memory table, whose rows are never written to disk or to
+     ZooKeeper and are lost on a restart; --check names any other engine or any other column. A table of the wrong shape is
+     not replaced: drop it by hand and --apply again.
+
 np_erase is granted SELECT on that view, and ALTER DELETE on the table, in clickhouse/np-erase-user.xml; it no longer has any
 right on the table's columns. ClickHouse checks only ALTER DELETE for `ALTER TABLE ... DELETE WHERE ...`, not SELECT on the
 predicate's columns (src/Interpreters/InterpreterAlterQuery.cpp, getRequiredAccessForCommand, at v26.9.5.2-stable), so the
@@ -102,6 +108,36 @@ def create_view_sql(table: str) -> str:
             f"AS {view_select(table)}")
 
 
+# The relay's batch table (erase_relay.py's BATCH_TABLE; ci/test_posthog_erase_relay.py fails if the two differ) and its exact
+# shape, as system.columns prints it.
+BATCH_TABLE = "posthog.np_erase_batch"
+BATCH_COLUMNS = (("batch", "String"), ("id", "String"), ("at", "DateTime"))
+
+
+def create_batch_sql() -> str:
+    columns = ", ".join(f"{name} {kind}" + (" DEFAULT now()" if name == "at" else "") for name, kind in BATCH_COLUMNS)
+    return f"CREATE TABLE IF NOT EXISTS {BATCH_TABLE} ({columns}) ENGINE = Memory"
+
+
+def batch_differences(store) -> list:
+    """The batch table exists, is a Memory table, and has exactly the three columns: a table on disk would keep the IDs of every
+    batch until its parts were merged away, which is the residue the table exists to remove (OI-PRIV-56)."""
+    database, name = BATCH_TABLE.split(".")
+    engine = store.query("SELECT engine FROM system.tables WHERE database = {db:String} AND name = {t:String} FORMAT TabSeparated",
+                         db=database, t=name).strip()
+    if not engine:
+        return [f"{BATCH_TABLE} does not exist"]
+    out = []
+    if engine != "Memory":
+        out.append(f"{BATCH_TABLE} is a {engine} table; it must be a Memory table, whose rows never reach the disk")
+    rows = store.query("SELECT name, type FROM system.columns WHERE database = {db:String} AND table = {t:String} "
+                       "ORDER BY position FORMAT TabSeparated", db=database, t=name)
+    columns = tuple(tuple(line.split("\t")) for line in rows.splitlines() if line.strip())
+    if columns != BATCH_COLUMNS:
+        out.append(f"{BATCH_TABLE} has the columns {list(columns)}, required exactly {list(BATCH_COLUMNS)}")
+    return out
+
+
 def definer_grant(table: str) -> str:
     return f"GRANT SELECT({ID_COLUMNS.get(table, 'distinct_id')}) ON {table} TO {DEFINER}"
 
@@ -165,7 +201,7 @@ def differences(store: ClickHouse, tables) -> list:
         for piece in (f"DEFINER = {DEFINER}", "SQL SECURITY DEFINER", select or _norm(view_select(table))):
             if piece not in ddl:
                 out.append(f"{view_name(table)} is not the narrow view: its definition lacks {piece!r}")
-    return out
+    return out + batch_differences(store)
 
 
 def run(store: ClickHouse, tables, apply: bool, err=sys.stderr) -> int:
@@ -181,12 +217,14 @@ def run(store: ClickHouse, tables, apply: bool, err=sys.stderr) -> int:
         for table in tables:
             store.query(definer_grant(table))
             store.query(create_view_sql(table))
+        store.query(create_batch_sql())
     diffs = differences(store, tables)
     for line in diffs:
         print(("after --apply, " if apply else "") + line, file=err)
     if diffs:
         return 1
-    print("the erasure relay's narrow view is in place: " + ", ".join(view_name(t) for t in tables))
+    print("the erasure relay's narrow view is in place: " + ", ".join(view_name(t) for t in tables)
+          + f"; its batch table {BATCH_TABLE} is a Memory table")
     return 0
 
 
