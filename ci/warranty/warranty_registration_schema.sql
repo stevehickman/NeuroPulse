@@ -131,7 +131,11 @@ CREATE TABLE warranty_registrations (
     -- registrations, and is refused while any registration names it.
     market               CHAR(2)      NOT NULL REFERENCES warranty_retention_policy(market) ON DELETE RESTRICT,
     registration_date    DATE         NOT NULL DEFAULT CURRENT_DATE,
-    purchase_date        DATE,
+    -- The original purchase date, from NeurOne's sale record, never typed by the owner (NP-FW-EMMC-002
+    -- §A.4a (1); the rulings on OI-PRIV-110 Q3′ and Q3″, 2026-12-10). Required: the warranty period runs
+    -- from it (OI-SVC-01 C4), so a registration without one has no expiry. The purchase transaction ID
+    -- that proved the registration is not stored.
+    purchase_date        DATE         NOT NULL,
     purchase_retailer    VARCHAR(128),
     warranty_tier        VARCHAR(16)  NOT NULL DEFAULT 'STANDARD' CHECK (warranty_tier IN ('STANDARD', 'PREMIUM', 'PRO_ENTRY', 'PRO_FULL')),
     -- Required: the retention date is computed from it (Q1).

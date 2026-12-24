@@ -11,8 +11,9 @@
 //! `neurone-warranty-registry --generate-export-key <file>` writes a new seed (owner-only) and prints its public half,
 //! which is the ingest's `NP_LIVE_TOKENS_KEY_HEX`.
 //!
-//! No warranty term is set for any configuration (`OI-PRIV-110`) and no mail sender is built, so until both exist this
-//! service refuses every registration `no_warranty_term` and answers email recovery `503`.
+//! No sale record is designed and no mail sender is built, so until each exists this service answers every
+//! registration `503`, before anything is written, and email recovery `503` too. Once a sale record exists, no warranty
+//! term is set for any configuration (`OI-PRIV-110`), so every registration is then refused `no_warranty_term`.
 //!
 //! It writes the list again every `EXPORT_INTERVAL`, so the ingest's copy never ages past its limit while nothing
 //! changes (UC-274).
@@ -68,7 +69,7 @@ fn main() {
         .try_into()
         .unwrap_or_else(|_| die(&format!("{key_file}: an export key is 32 bytes")));
     let exporter = Exporter { path: out.into(), seed };
-    let registry = Arc::new(Registry::start(pg, Box::new(UndefinedTerms), None, Some(exporter)).unwrap_or_else(|e| die(&e)));
+    let registry = Arc::new(Registry::start(pg, Box::new(UndefinedTerms), None, None, Some(exporter)).unwrap_or_else(|e| die(&e)));
     let listen = env("NP_REGISTRY_LISTEN", "127.0.0.1:8090");
     let addr = serve(&listen, registry.clone()).unwrap_or_else(|e| die(&format!("{listen}: {e}")));
     eprintln!("registry listening on {addr}; no warranty term is set (OI-PRIV-110) and no mail sender is built");

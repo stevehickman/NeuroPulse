@@ -138,6 +138,15 @@ Generated at first device activation (first successful [USB-C](GLOSSARY.md#usb-c
 > ID, its check against NeurOne's sale record and the manual override are not built, and the sale record and the override
 > are not designed (`OI-PRIV-111`).
 
+> **Rev {NP-FW-EMMC-002 to} ({date}) — the registry service takes the purchase transaction ID, and the owner no longer gives a
+> date (`REQ-WARR-12` (a), (g), (h)).** The service checks the ID against a sale record behind a seam, `SaleRecord`, and
+> only after every other check has passed, so a refused registration spends no ID. It stores the date the sale record gives
+> and never the ID, refuses an ID that is not the serial's (`transaction_not_matched`) or that has already proved a
+> registration (`transaction_spent`), and gives back an ID it claimed for a registration it then did not store.
+> `purchase_date` is now `NOT NULL`, and the expiry is never counted from registration. This closes the note above.
+> **Not built:** the sale record itself, which is not designed, so the deployed service has none and answers every
+> registration `unavailable`; and the manual override (`OI-PRIV-111`).
+
 1. **The registration call (Q1).** The app sends one request to a **registry service in the warranty project**, never the
    fleet's project or the fleet gateway (§A.5 as reworded keeps the two in separate cloud projects). It carries the warranty
    token (read from the hub, §A.3), the serial number, the model and warranty tier, the owner's name, email and address
