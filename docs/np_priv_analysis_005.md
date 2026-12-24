@@ -4,9 +4,9 @@
 
 **Document:** NP-PRIV-ANALYSIS-005
 
-**Revision:** 11
+**Revision:** 12
 
-**Date:** 2026-12-15
+**Date:** 2026-12-23
 
 **Status:** DRAFT
 
@@ -121,7 +121,7 @@ The highest-leverage change is F1: delete every request header from both Caddy e
 - **Remediation:** When `OI-ANALYTICS-01` (2) runs against a real stack, list every table with a `distinct_id` column (`SELECT database, table FROM system.columns WHERE name = 'distinct_id'`) and every place outside ClickHouse that keeps the ID. Set `ERASE_TABLES` and the TTL tables from that list, record it in `NP-ANALYTICS-001` §7.6, and make the two suites assert it instead of the single-table default.
 - **Existing coverage:** Partial. `OI-ANALYTICS-01` (2) and GitHub #725 track that nothing has run against a real stack, including whether `system.mutations` keeps erased IDs. That a ClickHouse mutation is asynchronous and the relay answers 200 on acceptance is in `NP-ANALYTICS-001`. The other tables are new.
 - **Status, 2026-12-15: the map is made and the erasure and TTL cover it; `OI-PRIV-56` stays open on what neither reaches.** On a throwaway stack at the pin, an event of the app's shape reached five ClickHouse tables (the events table, its [JSON](GLOSSARY.md#json) copy with no TTL, two "recent" copies and the per-ID ingestion metrics) and three Redpanda topics, and nothing in Postgres, Redis, object storage or the logs. The relay erases all five and the TTL covers them (`REQ-SW03-22` (h), `REQ-SW03-34` (h)). Three places kept the ID without the 30-day bound: `system.mutations` and ZooKeeper's transaction log, which kept each erase command with the IDs in plain text, without bound on a quiet stack, and Redpanda, which kept it about 15 days.
-- **Status, {date}: closed (`OI-PRIV-56`; `REQ-SW03-22` (i), `UC-457`).** The relay's deletes no longer name the IDs: a batch writes them into an in-memory table under a random token and each delete reads them from there, so `system.mutations` and ZooKeeper keep the token and no ID; Redpanda closes a segment after an hour, so a record leaves within about 25 hours. Both were checked on the pinned images outside CI. **What remains:** the batch's insert still names the IDs in `system.query_log` for its 3 days; the batch table works only on a single-node ClickHouse; and nothing has run on a deployment (`OI-ANALYTICS-01` (2)).
+- **Status, 2026-12-23: closed (`OI-PRIV-56`; `REQ-SW03-22` (i), `UC-457`).** The relay's deletes no longer name the IDs: a batch writes them into an in-memory table under a random token and each delete reads them from there, so `system.mutations` and ZooKeeper keep the token and no ID; Redpanda closes a segment after an hour, so a record leaves within about 25 hours. Both were checked on the pinned images outside CI. **What remains:** the batch's insert still names the IDs in `system.query_log` for its 3 days; the batch table works only on a single-node ClickHouse; and nothing has run on a deployment (`OI-ANALYTICS-01` (2)).
 
 ### F7. LOW: the PostHog proxy logs have no retention bound (`OI-PRIV-57`)
 
@@ -231,3 +231,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 9 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 10 | 2026-12-09 | NeurOne Software Engineering | **F1 status: corrected the claim that nothing checks the fleet Caddyfile with Caddy; `fleet-infra-ci.yml` runs `caddy validate` on the edge's and the relay's, and both pass.** |
 | 11 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 12 | 2026-12-23 | NeurOne Software Engineering | **F6: status notes for 2026-12-15 (the map made, five tables erased and bounded, three residues left) and 2026-12-23 (closed: the erase commands name no ID, Redpanda holds a record about 25 hours; `OI-PRIV-56`).** |
