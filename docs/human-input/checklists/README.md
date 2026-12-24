@@ -74,7 +74,7 @@ principal", was on the Regulatory list only, and is now on the principal's too (
 | The Privacy Lead | 8 | 1 | [privacy-lead.md](privacy-lead.md) |
 | Electrical engineering | 11 | 1 | [electrical-engineering.md](electrical-engineering.md) |
 | Software (including the App Lead) | 6 | 2 | [software.md](software.md) |
-| The cryptography reviewer | 5 | 4 | [cryptography-reviewer.md](cryptography-reviewer.md) |
+| The cryptography reviewer | 6 | 4 | [cryptography-reviewer.md](cryptography-reviewer.md) |
 | Bench and first-article test owner | 4 | 1 | [bench-and-first-article-owner.md](bench-and-first-article-owner.md) |
 | Device and test-account testers | 4 | 0 | [device-and-account-testers.md](device-and-account-testers.md) |
 | Mechanical and thermal engineering | 4 | 0 | [mechanical-thermal-engineering.md](mechanical-thermal-engineering.md) |

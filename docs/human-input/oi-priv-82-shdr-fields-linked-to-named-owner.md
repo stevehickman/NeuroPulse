@@ -1,6 +1,6 @@
 # Question for the principal: OI-PRIV-82, which fleet (SHDR) fields stay now that a fleet record is linked to a named owner
 
-**Status:** DRAFT, not sent; §2a added 2026-12-08 (the `OI-PRIV-101` ruling) and revised the same day (ending a registration erases the owner's link). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+**Status:** DRAFT, not sent; §2a added 2026-12-08 (the `OI-PRIV-101` ruling) and revised the same day (ending a registration erases the owner's link); §10 added 2026-12-24 (a proposal that removes the standing link, Q10 and Q11). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1113](https://github.com/stevehickman/NeuroPulse/issues/1113) (`OI-PRIV-55`, whose ruling raised `OI-PRIV-82`)
 
@@ -9,7 +9,7 @@
 **To:** [the principal](../GLOSSARY.md#the-principal), with the Privacy Lead. Counsel is not asked anything here; §8 says where counsel's open question
 (`NP-PRIV-AUDIT-001`, Washington's [My Health My Data](../GLOSSARY.md#mhmd) Act) touches this.
 
-**Response needed:** an answer to each of Q1 to Q9 (§4), a ruling per field where you depart from §5's recommendation,
+**Response needed:** an answer to Q10 and Q11 first (§10.6), then to each of Q1 to Q9 (§4), a ruling per field where you depart from §5's recommendation,
 a short rationale (`CLAUDE.md` §18), anything that would reopen it, and your name, role and the date. The rulings are
 then recorded per field in `docs/reference/data-architecture-detail.md` §5.1, which closes the item with the alignment
 work already done (§7).
@@ -323,9 +323,124 @@ re-scoped by Q5 and §5.6.
 
 ## 9. What I need back
 
-- An answer to Q1 to Q9.
+- An answer to Q10 and Q11 (§10.6), then to Q1 to Q9, read with §10 if Q10 is A.
 - For §5, "accepted" or the rows you rule differently, with the ruling.
 - A sentence of rationale, for the per-field record.
 - Anything that would reopen it (for example a regulator requiring exposure figures for a T2 post-market surveillance
   plan that a bucket cannot meet).
 - Your name, role and the date.
+
+## 10. Added 2026-12-24: a proposal that removes the standing link (Q10, Q11)
+
+*Raised by the user in chat on 2026-12-24 and written up here at their request. It is a proposal, not a ruling: nothing
+in the repository acts on it.*
+
+### 10.1 The proposal
+
+SHDR stays linked to the helmet alone. The [warranty registration](../GLOSSARY.md#warranty-registration) holds something that ties it to that one helmet,
+but that NeurOne cannot use to find the helmet. Only when the owner makes a claim do they supply the missing piece, and
+only then does NeurOne link the claim to that helmet's fleet record. **If adopted, no role reads a fleet record beside a
+name, except for a helmet whose owner has made a claim.** That is the condition under which every SHDR field was first
+accepted (§2), so most of the weight §2 and §2a put on Q1 to Q7 goes.
+
+**It needs no zero-knowledge proof.** A commitment (a hash of the helmet's ID and a long random secret) does what is
+asked: the registry can check it once the secret is shown, and learns nothing from it before. Zero-knowledge tools and
+anonymous credentials (for example RSA blind signatures, [RFC 9474](../GLOSSARY.md#rfc-9474)) could let an owner prove a helmet is under warranty
+without saying which registration is theirs. A claim names the owner anyway, for contact and shipping, so they would add
+cryptographic code to build and review (`CLAUDE.md` §22) and buy nothing here.
+
+### 10.2 How it would work
+
+1. **Registration.** The owner's app draws a 256-bit secret `r` from the platform's secure random source and keeps it in
+   the owner's sealed store (`REQ-SHDR-10`; `docs/reference/consent-engine.md` §6.0) and its backup. It sends the
+   registry the owner's contact details, the warranty terms (model, tier, market, purchase date), the owner's public key
+   (already a field, `REQ-WARR-12` (a)) and `c = SHA-256("np-warranty-v1" ‖ helmet ID ‖ r)`. **The registry stores `c`
+   and keeps neither the serial number nor the warranty token.** The secret must be long: serial numbers are few enough
+   to try every one, so a hash of the serial alone would be reversed in seconds.
+2. **Transfer, without the serial.** The helmet keeps a second secret `e` for its current registration, and the registry
+   stores `SHA-256(e)`. A later registration made with that helmet presents `e`, and the registry marks the earlier
+   registration transferred and removes its owner (`REQ-WARR-07`, `REQ-WARR-08`) without learning which helmet it was.
+   A factory reset that loses `e` leaves the earlier registration in place until its own retention date. It cannot be
+   claimed without the helmet (step 4), so it gives the earlier owner nothing.
+3. **Fleet records unchanged.** The helmet's records carry its ID and warranty token, signed with its own key
+   (`OI-PRIV-105` Q3), and the fleet joins a helmet's history by it, with no flow from the registry.
+4. **A claim.** The owner's app sends the helmet ID and `r`, signed with the owner's key. NeurOne recomputes `c` and
+   finds the registration. A helmet that still works also signs a fresh challenge with its own key (the key of
+   `OI-PRIV-106` (4)); a helmet sent in for repair is checked by hand. The link a claim makes is kept in the claim
+   record, and the claim's handling reads the fault and its prediction, never the usage history (Q8 A, applied to
+   claims).
+5. **Predicted faults reach the owner from the helmet's side.** The fleet writes its predictions against the helmet's
+   token. When the app next uploads, the fleet returns that helmet's predictions on the same encrypted exchange, authenticated by the
+   token the upload already carries (`X-NP-Device-Token`, `NP-INFRA-001` §3.3; `CLAUDE.md` §23), and the app shows them; the owner decides whether to claim. This replaces the
+   warranty-contact process of `NP-INFRA-001` §3.3d. The advice and reminders an earlier era feeds (`OI-PRIV-105`)
+   reach a new owner the same way.
+
+### 10.3 What it fixes
+
+- **No standing join.** A breach of either database, an insider, or a demand for the whole fleet cannot join fleet
+  records to names. The fields of §5 return to the position they were accepted in, except for a helmet under a claim.
+- **The personal-data question gets smaller.** `OI-PRIV-102` records that while a helmet is registered its SHDR is the
+  owner's personal data, because since `OI-PRIV-55` it can be matched to the registration. Under the proposal NeurOne
+  cannot match it without the owner's secret. Whether that makes it not personal data for NeurOne, in each launch market,
+  is counsel's to say (`OI-PRIV-102`); nothing may claim it before.
+- **Recalls are unaffected.** The safety-notice list names no helmet (`REQ-WARR-09`), and the app checks a recall
+  against the helmet itself (`REQ-WARR-10`). Neither uses the link.
+- **The owner notice can say more.** *"It does not say who uses the helmet"* (§7) could become: NeurOne cannot tell whose
+  helmet a report comes from unless the owner makes a claim.
+- **Q9 narrows.** A predicted fault is shown in the app, not sent to the owner, so `support_contact_ok` no longer gates
+  it; the opt-in then covers only NeurOne contacting the owner.
+
+### 10.4 What it does not fix
+
+1. **A claim still links the helmet's whole history to the claimant.** Q8 A is still needed, and so are Q2 (no
+   per-session or per-event record leaves the helmet) and Q4 (counts coarsened): the fleet keeps a per-helmet usage
+   diary whether or not it is linked, and a claim exposes it.
+2. **The printed serial is a weak pseudonym** (Q11). Since `OI-PRIV-105` the serial is the fleet's helmet ID, and it is
+   on the label. Any NeurOne record that holds a serial beside a person rejoins the two without the commitment: orders
+   from NeurOne's own store if fulfilment records the serial, support tickets, repair intake, injury reports, a claim
+   under legal hold (`OI-PRIV-102` lists the last ones). A retailer's sale record does the same for anyone who holds it.
+3. **Metadata can link registration to upload.** Registration and the first upload come from the same app, often in the
+   same minutes and from the same network address. The fleet edge removes forwarded client addresses from its logs
+   and its upstream requests (`NP-PRIV-ANALYSIS-005` F1), but it still sees each connection's address. The two would need separate hosts with no shared logs, and the
+   first upload not sent in the session that registers. Neither is designed.
+
+### 10.5 What it reverses, and what it costs
+
+- **`OI-PRIV-55`** (the join allowed and wanted, for warranty contact). Replaced by step 5. Lost: reaching, by email or
+  phone, an owner who ignores the app. A helmet whose app never connects sends no SHDR, so there is nothing to predict
+  from in that case.
+- **`OI-PRIV-101`.** *"Linked to its next registration"* becomes *"linked to no registration"*. `REQ-WARR-08`'s erasure
+  of the record tying the serial to the owner has no serial to erase; it still removes the owner.
+- **`REQ-WARR-07`, `REQ-WARR-12` and the registry schema.** Transfer is detected by `e`, not by the serial
+  (`warranty_registrations.serial_number`); `warranty_token` and `serial_number` leave the registry, a registration
+  carries `c` and `SHA-256(e)`, and `ci/test_warranty_nojoin.py` checks that the registry holds neither the token nor
+  the serial. The registry is built (`infra/warranty/registry`) but holds no registrations, and no fleet record exists
+  (§8), so this is a design change, not a migration.
+- **A lost secret.** An owner whose phone and backup are both gone cannot open `c`. They prove the purchase instead (a
+  receipt with the serial), which discloses no more than the claim itself.
+- **Registrations NeurOne cannot check.** Anyone can register a commitment for a serial read off a label. It gives them
+  nothing, because a claim needs `r` and the helmet. Two live commitments for one helmet are found when a claim names it.
+- **To build:** the helmet's own key (`OI-PRIV-106` (4), already needed), the commitment code in [Rust](../GLOSSARY.md#rust) in
+  `common/npps-core` (`CLAUDE.md` §22), the registry schema and service, the app's registration, claim and prediction
+  screens, and the fleet's prediction return.
+
+### 10.6 Questions
+
+**Q10. Remove the standing link between the fleet and the registry?**
+
+- **A. Yes (recommended).** §10.2 as written, with Q2 A, Q4 and Q8 A kept as §4 recommends; Q1's test still applies,
+  for claims. `OI-PRIV-55`'s join and the §3.3d contact process are withdrawn.
+- **B. No.** The join stays as ruled on 2026-11-29, and Q1 to Q9 are answered as they stand.
+
+**Q11. Under Q10 A, which helmet ID does the fleet key on?**
+
+- **A. The printed serial, with a rule** that no NeurOne system records a serial beside a person except a claim record.
+  Keeps `OI-PRIV-105` as ruled. *Costs:* the rule must reach store fulfilment, support and repair, and nothing can stop
+  a retailer's record.
+- **B. An ID the helmet holds and does not print (recommended):** random, written once at manufacture, kept across a
+  factory reset, and never on the label or the box. The app reads it from the helmet for a claim, and repair reads it
+  from a returned helmet. Recalls still name serials, because the app checks the helmet itself. *Costs:* reopens
+  `OI-PRIV-105` Q1; one more value written at manufacture (beside the one-time tier record of `REQ-UPG-02`).
+
+If you answer Q10 A, §9 needs Q1 to Q9 read with it: Q1 for what a claim may expose, Q3 and Q8 for claims rather than
+contact, and Q9 for contact only.
