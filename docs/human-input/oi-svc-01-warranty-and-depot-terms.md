@@ -111,6 +111,18 @@ Recorded as given. It answers how a part an owner swaps alone (a zone module, a 
 8. **"For credit"** is read as the release of the hold. Whether any other credit applies is not stated.
 9. **Consumables** are not covered by this: a replaced consumable is not returned unless a manufacturing defect is suspected (`OI-SVC-04`).
 
+### 0f. Ruling of 2026-12-24 (the principal): partners may hold spare modules
+
+Recorded as given, from the `OI-SVC-09` review. **A partner may hold an inventory of spare modules if it chooses to, for faster turnaround. The warranty service has to provide for it: a warranty replacement part goes to the partner when the partner used a part from its own inventory to service a customer.** This amends the 2026-12-10 ruling that replacement modules come through the Depot only (`OI-SVC-07`). Nothing is built.
+
+Not stated, so open:
+1. **How the partner reports a spare it used,** and what the warranty service checks before it sends the replacement (the serial of the helmet, the module, the faulty part's return).
+2. **Who owns a spare and on what terms it is supplied:** a sale, a loan, or consignment, and what the partner pays for the stock. A price is an `OI-COST-10` matter, and none is set here.
+3. **The faulty part's return** from the partner, by the owner-swapped-part rule of 0e (a return label), or another way. Which of them the partner is held to.
+4. **Authenticity and type:** a spare must be a genuine NeurOne module of the same type, with its identification intact. Whether the helmet accepts a module it has not met is not defined (`OI-SVC-07`).
+5. **Which parts may be stocked.** Pro (T2) units go to the Depot, so no Pro-only module is a partner spare. Whether a consumable may be, and a lens, is not stated.
+6. **Counsel per market:** the partner's inventory risk, a partner's obligations as a holder of NeurOne parts, and the warranty terms for a part fitted by the partner.
+
 ## 1. What is already settled, and what is only stated
 
 **Settled by the design, not reopened here:**
