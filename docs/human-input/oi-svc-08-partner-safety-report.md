@@ -1,6 +1,6 @@
 # OI-SVC-08 — what a service partner must report, how fast, and through which channel
 
-**Status:** PARTLY ANSWERED 2026-12-10 by [the principal](../GLOSSARY.md#the-principal). **Q1, Q5, Q6 and Q8 are answered** (below). **Q2, Q3, Q4 and Q7 are still open** (counsel, with the principal on Q4 and Q7). Where a question carries no recorded answer, nothing in the repository may act as if one has been made.
+**Status:** PARTLY ANSWERED 2026-12-10 by [the principal](../GLOSSARY.md#the-principal). **Q1, Q5, Q6 and Q8 are answered** (below). **Q4 and Q7 were answered 2026-12-24** (section 9). **Q2 and Q3 are still open, kept for counsel,** and so are the parts of Q7 that are counsel's. Where a question carries no recorded answer, nothing in the repository may act as if one has been made.
 
 **From:** Software (Claude Code session, 2026-12-09), from the [open item](../GLOSSARY.md#open-item) `OI-SVC-08` (fragment `docs/revisions/pending/claude-service-open-items.md`, PR #1338).
 
@@ -145,3 +145,21 @@ Rule 5 appears in four tier documents and the Depot's. Whoever answers Q1 to Q7 
 - **Answered by the principal:** Q1 (counsel-set limit, the same business day meanwhile), Q5 (the form in the partner app, which may be web based, with a phone line as the backup; tiers A and B and the Depot use the app), Q6 (the tier decides what is done with the helmet, and a partner never returns it to the person), Q8 (taught, and partners are tested).
 - **Open:** counsel's Q2, Q3, Q4 and Q7; and what Quality and Software still have to write: each tier's helmet handling and any time limit (Q6), the test (Q8), the phone line's number and hours (to be determined later, the principal, 2026-12-10) and the app and portal screens that show the receipt (Q5, `OI-SVC-01`), and the form's fields and receipt in the app design (`OI-SVC-01`).
 - **Changed 2026-12-10 (#1354, `31537b856`):** the partner guidance (`service-network-overview.md` rule 5 and the four tier documents), `service-procedure-intake.md` §4 and `NP-PMS-001` §3.1, §3.3, §10 and §11 now say the same business day, the holding rule, and the tier documents say a partner does not give the helmet back. *Was:* they said two business days, and the edit, with `OI-PMS-04`, was to follow as its own change.
+
+## 9. Rulings of 2026-12-24 (the principal)
+
+| Question | Ruling |
+|---|---|
+| **Q2, Q3** | **Kept for counsel.** Nothing is decided; the same-business-day holding rule of Q1 stands meanwhile |
+| **Q4** what the partner passes, and how NeurOne reaches the person | **A service request or report is the same process as a warranty claim; the only difference is who pays for it.** A safety report therefore follows the claim route (`OI-SVC-01`; and the proposal in the `OI-PRIV-82` brief section 10, PR #1583, which is not ruled). The partner passes the serial number and that a report was made, as rule 5 already says, and NeurOne follows up through the claim process |
+| **Q7** the partner's record, and the consequence of not reporting | **The recommendation is accepted:** the partner keeps the serial number, the time and the receipt number of each report it passed on; NeurOne audits that record against its own complaint records; the consequence escalates from a notice, to a cure period, to suspension from the network |
+
+**Not decided, and not assumed:**
+- **Who pays for a safety report.** "The only difference is who pays" does not say who, for a report of harm or an unsafe finding. It is not assumed to be the owner.
+- **How NeurOne reaches the person if the registry holds no serial.** The `OI-PRIV-82` proposal (section 10) has an owner's claim carry the helmet ID and a secret from the owner's app, so NeurOne cannot look an owner up from a serial. A report made by a partner for a person who has not made a claim is then not reachable that way. It depends on `OI-PRIV-82` Q10 and Q11.
+- **The person who is not the owner,** or a helmet that is unregistered, for a report of harm.
+- **Counsel's parts of Q7:** the retention period and its source (no figure is chosen, so no register row is added, `CLAUDE.md` §19), whether a failed report creates a liability for NeurOne, and whether the duty is also a condition of training and certification.
+- **The Q6 helmet handling per tier, the partner test and its pass mark, the phone line's number and hours:** unchanged, still to be written.
+
+`OI-SVC-08` stays open for the contract wording, which waits on counsel.
+
