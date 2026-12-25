@@ -1250,6 +1250,18 @@ Forms: `HR`, `heart rate`, `Heart rate`, `Heart Rate` · Source: [Wikipedia: Hea
 
 Forms: none (`helmet` and `headset` are ordinary English words; link by hand) · Source: NeurOne (defined here)
 
+### helmet commitment
+
+**Helmet commitment.** The value `c = SHA-256("np-warranty-v1" ‖ helmet ID ‖ r)` a warranty registration stores in place of the serial and the warranty token, where `r` is a 256-bit secret kept in the warranty owner's sealed store. The registry cannot open it; the owner's claim, which discloses the helmet ID and `r`, links that one registration to the helmet's fleet record.
+
+Forms: `helmet commitment`, `Helmet commitment` · Source: [NP-FW-EMMC-002 §A.7](np_fw_emmc_002.md#a7-no-standing-link-between-the-fleet-and-the-registry-ruled-2026-12-24-registry-built-2026-12-25-the-rest-designed-not-built)
+
+### helmet ID
+
+**Helmet ID.** The random value written once into a helmet at manufacture, kept across a factory reset and never printed on the label or the box, on which the fleet keys a helmet's SHDR history in place of the serial (`OI-PRIV-82` Q11 B). Its storage and its field in the SHDR record are not yet designed (`OI-PRIV-119`).
+
+Forms: `helmet ID`, `unprinted helmet ID` · Source: [NP-FW-EMMC-002 §A.7](np_fw_emmc_002.md#a7-no-standing-link-between-the-fleet-and-the-registry-ruled-2026-12-24-registry-built-2026-12-25-the-rest-designed-not-built)
+
 ### Helmholtz cancellation
 
 **Helmholtz cancellation (active EMF cancellation).** The active half of the EMF shielding: three-axis fluxgate magnetometers drive Helmholtz coil pairs to cancel ambient magnetic field, the coils co-designed with the Layer 2 mu-metal as one magnetic circuit. It is specified to be gated off by the safety MCU 5 ms before each TMS pulse and held off 50 ms after, with an adaptive notch so it does not cancel the BES/tACS stimulus, and its dB figure is a design target until `EMF-1` runs.
@@ -3020,6 +3032,12 @@ Forms: `tPBM` · Source: [Wikipedia: Low-level laser therapy](https://en.wikiped
 
 Forms: `TRNG` · Source: [Wikipedia: Hardware random number generator](https://en.wikipedia.org/wiki/Hardware_random_number_generator)
 
+### transfer secret
+
+**Transfer secret.** A secret the helmet keeps for its current warranty registration, whose SHA-256 the registry stores. A later registration made with the helmet presents it, and the registry marks the earlier registration transferred and removes its owner without learning which helmet it was.
+
+Forms: `transfer secret`, `Transfer secret` · Source: [NP-FW-EMMC-002 §A.7](np_fw_emmc_002.md#a7-no-standing-link-between-the-fleet-and-the-registry-ruled-2026-12-24-registry-built-2026-12-25-the-rest-designed-not-built)
+
 ### tRNS
 
 **Transcranial random noise stimulation.** tES in which the current fluctuates randomly across a band of frequencies. NeurOne documents mention it only for competitors' devices and the protocol literature; it is not a NeurOne modality.
@@ -3208,13 +3226,13 @@ Forms: `warranty owner`, `Warranty owner` · Source: [consent-engine.md §6.0](r
 
 ### warranty registration
 
-**Warranty registration.** The warranty owner's registration of a helmet with NeurOne's warranty registry, the one database that holds a person's name, email and address, linked to SHDR only by the warranty token. It is the owner's contract for predictive maintenance whose price is the SHDR: by decision a registered helmet reports until the registration ends (the app's separate reports switch is not yet removed, `OI-PRIV-104`), and ending it erases the record tying the serial to the owner, never the SHDR already sent (`OI-PRIV-101`).
+**Warranty registration.** The warranty owner's registration of a helmet with NeurOne's warranty registry, the one database that holds a person's name, email and address, linked to SHDR by nothing: it holds a helmet commitment that only the owner's secret opens, at a claim, and neither the serial nor the warranty token (`OI-PRIV-82` Q10 A, `OI-PRIV-118`). It is the owner's contract for predictive maintenance whose price is the SHDR: a registered helmet reports until the registration ends, and ending it erases the owner, never the SHDR already sent (`OI-PRIV-101`).
 
 Forms: `warranty registration`, `Warranty registration` · Source: [data-architecture-detail.md §5.2](reference/data-architecture-detail.md#52-predictive-maintenance-system-shdr-based)
 
 ### warranty token
 
-**Warranty token.** An opaque 256-bit value drawn from the device's TRNG at first activation and stored in the Config partition, which links a helmet's SHDR uploads to its warranty registration without naming a person. The warranty registry and the fleet database both hold it but joining them on it is prohibited in production, and a factory reset draws a new token.
+**Warranty token.** An opaque 256-bit value drawn from the device's TRNG at first activation and stored in the Config partition, carried with a helmet's SHDR uploads without naming a person; a factory reset draws a new one. Since 2026-12-25 only the fleet holds it: the warranty registry keeps no token, so nothing joins the two (`OI-PRIV-118`).
 
 Forms: `warranty token` · Source: [NP-FW-EMMC-002 §A.2](np_fw_emmc_002.md#a2-warranty-token-definition)
 
