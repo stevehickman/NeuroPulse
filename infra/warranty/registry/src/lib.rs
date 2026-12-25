@@ -38,7 +38,8 @@
 //!
 //! **No live-token list** (`REQ-WARR-16`, withdrawn): the registry holds no token, so it has none to publish to the
 //! fleet ingest. With no list the ingest answers every upload `503` and the phone keeps the record; how the fleet
-//! accepts reports only from registered helmets is open (`OI-PRIV-118` (8)).
+//! accepts reports only from registered helmets is a blind-signed credential this service is to issue at registration
+//! (ruled 2026-12-25, `OI-PRIV-122`; not built).
 //!
 //! **What it logs:** nothing per request. Counts only.
 

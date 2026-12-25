@@ -77,7 +77,8 @@
 --     valid until the end of the day after it was issued (REQ-WARR-14; UC-273);
 --   * the live-token list the service exported to the fleet ingest (REQ-WARR-16) is
 --     withdrawn with the token (OI-PRIV-118): the registry holds no token to list. How
---     the fleet accepts reports only from registered helmets is open (OI-PRIV-118 (8)).
+--     the fleet accepts reports only from registered helmets is a blind-signed
+--     credential the registry is to issue (ruled 2026-12-25, OI-PRIV-122; not built).
 --
 -- The functions are what the registry service calls: np_warranty_erase(commitment) for
 -- an erasure request, np_warranty_end(commitment) when the owner ends a registration,
@@ -543,7 +544,8 @@ END;
 $fn$;
 
 -- np_warranty_live_tokens() (REQ-WARR-16) was removed with the token (OI-PRIV-118): the
--- registry holds no token, so it has none to publish (OI-PRIV-118 (8)).
+-- registry holds no token, so it has none to publish (a blind-signed credential replaces
+-- it, OI-PRIV-122).
 
 -- ---------------------------------------------------------------------------
 -- The safety-notice list (OI-PRIV-101; REQ-WARR-09)

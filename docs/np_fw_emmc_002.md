@@ -177,8 +177,8 @@ Generated at first device activation (first successful [USB-C](GLOSSARY.md#usb-c
 >   repeats a serial (`REQ-WARR-07`). Whether the fleet still needs the hub's token at all, once it keys on the unprinted
 >   helmet ID, is `OI-PRIV-119`.
 > - **(5) Withdrawn.** The registry holds no token, so it publishes no live-token list (`REQ-WARR-16`, retired). With no
->   list the ingest answers every upload `503` and the phone keeps the record (`REQ-SHDR-16` (c)). How reports from an
->   unregistered helmet are refused when the fleet cannot see the registration is open (`OI-PRIV-118` (8)).
+>   list the ingest answers every upload `503` and the phone keeps the record (`REQ-SHDR-16` (c)). Reports from an
+>   unregistered helmet are to be refused by a blind-signed credential (§A.7 (7); the user, 2026-12-25; `OI-PRIV-122`).
 
 1. **The registration call (Q1).** The app sends one request to a **registry service in the warranty project**, never the
    fleet's project or the fleet gateway (§A.5 as reworded keeps the two in separate cloud projects). It carries the warranty
@@ -398,6 +398,18 @@ code for it is written until that review (`CLAUDE.md` §22: it goes in [Rust](GL
    repair intake, injury reports, a claim under legal hold) is a link outside the registry (`OI-PRIV-102`). Registration
    and the first upload come from the same app, often within minutes and from the same network address; separating them
    is not designed.
+7. **Reports only from registered helmets: a blind-signed credential** (the user's ruling in chat, 2026-12-25, on
+   `OI-PRIV-118` (8); [RFC 9474](../GLOSSARY.md#rfc-9474)). At registration the owner's app blinds a message and the registry signs it without
+   seeing it; the app unblinds the signature and presents the credential with the helmet's uploads. The fleet checks the
+   registry's signature with its public half and admits the upload; it cannot tell which registration issued the
+   credential, and the registry, which never saw the message, cannot recognise it. So the credential does what the
+   live-token list did (`REQ-WARR-16`, retired) without a key the two databases share. *Not designed* (`OI-PRIV-122`):
+   the variant and its parameters; what the message binds (the helmet's fleet ID and an epoch, so one credential admits
+   no other helmet); how an end stops other installs' reports, since a blind credential cannot be revoked one by one
+   (the candidate: keys by epoch, the credential renewed by an owner-signed request while the registration is live, so
+   reports stop within one epoch of an end); key custody and rotation; the ingest's check; and the Privacy Lead's
+   sign-off on the flow. Until it is built the ingest answers every upload `503`. The choices of variant, binding and
+   renewal are the cryptography reviewer's (`OI-EMMC2-02`), and the code goes in `common/npps-core`.
 ---
 
 ## §B — Device Factory Reset Procedure

@@ -24,7 +24,7 @@
 //! **The live-token list.** The registry published the tokens whose registration is live, one way, to the fleet ingest,
 //! which refuses an upload under any other token (`NP-INFRA-001` §3.3e (2); `REQ-WARR-16`, `REQ-SHDR-16`). **Since
 //! `OI-PRIV-118` nothing writes it**: the registry holds no token. The ingest still reads the form, and with no list
-//! answers every upload `503`; what replaces it is open (`OI-PRIV-118` (8)). Its bytes:
+//! answers every upload `503` until the blind-signed credential that replaces it is built (`OI-PRIV-122`). Its bytes:
 //!
 //! ```text
 //! NP-LIVE-TOKENS-V1\n          the form

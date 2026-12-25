@@ -12,7 +12,7 @@
 //!
 //! The service wrote the fleet ingest's live-token list until 2026-12-25 (`NP_EXPORT_KEY_FILE`, `NP_LIVE_TOKENS_OUT`,
 //! `--generate-export-key`). The registry holds no token since `OI-PRIV-118`, so it writes no list (`REQ-WARR-16`,
-//! withdrawn; `OI-PRIV-118` (8)).
+//! withdrawn; a blind-signed credential replaces it, `OI-PRIV-122`).
 
 use neurone_infra_pg::PgConfig;
 use neurone_warranty_registry::{serve, Registry, UndefinedTerms, UnreviewedTransferSecrets};

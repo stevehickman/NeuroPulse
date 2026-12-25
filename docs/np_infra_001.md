@@ -116,7 +116,7 @@ The ingest does not correlate `X-NP-Device-Token` with any user identity, email 
 > (`NP-FW-EMMC-002` §A.7 (4); `CLAUDE.md` §23), so "body ignored by client" in the table above will change with that
 > design (`OI-PRIV-120`). (2) **The `410` for a token off the live-token list has no list to come from:** the registry
 > publishes none (`REQ-WARR-16`, retired), so the ingest answers every upload `503` and the phone keeps the record
-> (`REQ-SHDR-16` (c)) until `OI-PRIV-118` (8) settles how the fleet refuses reports from an unregistered helmet.
+> (`REQ-SHDR-16` (c)) until the blind-signed credential that replaces the list is built (`OI-PRIV-122`).
 
 ### 3.3a What the ingest keeps and what it cannot hide (Rev 2, privacy review Finding 6)
 
@@ -226,9 +226,10 @@ The principal ruled on 2026-11-29 that linking SHDR to the warranty owner is all
 > list (`REQ-WARR-16`, retired): `np_warranty_live_tokens()`, the service's export, `NP_EXPORT_KEY_FILE`,
 > `NP_LIVE_TOKENS_OUT` and `--generate-export-key` are removed. The ingest's side (`REQ-SHDR-16`) is unchanged and, with no
 > list, answers every upload `503`, so no phone drops a record. The purpose (2) served, that an end stops the helmet's
-> reports from every install and that reports come only from registered helmets, is open: the fleet cannot see a
-> registration it shares no key with (`OI-PRIV-118` (8); an anonymous credential the registry issues at registration, a
-> blind signature under RFC 9474, is one answer). `UC-274`'s hourly write goes with the export; its 24-hour limit stays
+> reports from every install and that reports come only from registered helmets, is to be met by a **blind-signed
+> credential** the registry issues at registration and the app presents with each upload (the user's ruling of
+> 2026-12-25 on `OI-PRIV-118` (8); RFC 9474; `NP-FW-EMMC-002` §A.7 (7)). The fleet checks the registry's signature and
+> cannot tell which registration issued it. Its design and build, the ingest's check included, are `OI-PRIV-122`. `UC-274`'s hourly write goes with the export; its 24-hour limit stays
 > on the ingest.
 
 1. **The registry's edge.** The app registers and ends a registration by [HTTPS](GLOSSARY.md#https) (TLS 1.3) to a registry service in the
