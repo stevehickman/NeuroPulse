@@ -4,7 +4,7 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 765
+**Revision:** 766
 
 **Date:** 2026-12-25
 
@@ -92,7 +92,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 3 | 2026-12-15 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 765 | 2026-12-25 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 766 | 2026-12-25 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 5 | 2026-12-15 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | [ISO 14971](GLOSSARY.md#iso-14971) Risk Management Plan | 17 | 2026-12-15 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
 | NP-SW-001 | [IEC 62304](GLOSSARY.md#iec-62304) Software Development Plan | 320 | 2026-12-25 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
@@ -124,7 +124,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 |---|---|---|---|---|---|---|
 | NP-HW-FPC-001 | [FPC](GLOSSARY.md#fpc) Zone Module Specification (base module, ZM-01–ZM-05) | 4 (written as Rev D) | 2026-05-09 | [np_hw_fpc_001.docx](./superseded/np_hw_fpc_001.docx) | SUPERSEDED 2026-07-28 by NP-HEX-ZM-001 | SPEC-HW |
 | NP-HW-FPC-001 (variant) | 1064nm Smart Zone Module FPC Layout Variant | 5 | 2026-05-13 | [np_hw_fpc_001.md](./superseded/np_hw_fpc_001.md) | SUPERSEDED 2026-07-28 — see in-doc note | SPEC-HW |
-| NP-HW-HUB-001 | Hub [PCB](GLOSSARY.md#pcb) — Cranial Socket Interface, [I2C](GLOSSARY.md#i2c) Fan-Out and PD [Analog Front End](GLOSSARY.md#afe) | 13 | 2026-12-15 | [np_hw_hub_001.md](./np_hw_hub_001.md) | DRAFT | SPEC-HW |
+| NP-HW-HUB-001 | Hub [PCB](GLOSSARY.md#pcb) — Cranial Socket Interface, [I2C](GLOSSARY.md#i2c) Fan-Out and PD [Analog Front End](GLOSSARY.md#afe) | 14 | 2026-12-25 | [np_hw_hub_001.md](./np_hw_hub_001.md) | DRAFT | SPEC-HW |
 | NP-HW-HEXTILE-001 | Hex-Tile Module — Electrical / FPC Specification ([T1-A](GLOSSARY.md#t1-a-t1-b-t1-c-t2-d), T1-C) | 37 | 2026-12-09 | [np_hw_hextile_001.md](./np_hw_hextile_001.md) | DRAFT | SPEC-HW |
 | NP-HW-TCAP-001 | T2 Clinical Electrode Cap — Wiring and Driver Channel Assignment | 4 | 2026-12-15 | [np_hw_tcap_001.md](./np_hw_tcap_001.md) | DRAFT | SPEC-HW |
 | NP-HW-AUDIO-001 | Audio Cup Assembly — Hardware Specification | 32 | 2026-12-15 | [np_hw_audio_001.md](./np_hw_audio_001.md) | DRAFT | SPEC-HW |
@@ -347,7 +347,7 @@ These controlled documents had **no master-index row** in §5.1–§5.14 when `O
 | NP-SOUP-NATIVE-001 | Native App SOUP Inventory — Swift (iOS) and .NET (Windows) | 7 | 2026-12-15 | [np_soup_native_001.md](./np_soup_native_001.md) | DRAFT | APP |
 | NP-SOUP-SIM-001 | Simulator Page SOUP Inventory — Three.js and Fonts (Helmet Simulator) | 3 | 2026-12-15 | [np_soup_sim_001.md](./np_soup_sim_001.md) | DRAFT | APP |
 | NP-SOUP-RUST-001 | [Rust](GLOSSARY.md#rust) Crates SOUP Inventory — Shared NPPS Core (Companion Apps) | 33 | 2026-12-23 | [np_soup_rust_001.md](./np_soup_rust_001.md) | DRAFT | APP |
-| NP-SW-CI-001 | Firmware Cross-Compile Continuous Integration Plan | 91 | 2026-12-23 | [np_sw_ci_001.md](./np_sw_ci_001.md) | DRAFT | APP |
+| NP-SW-CI-001 | Firmware Cross-Compile Continuous Integration Plan | 92 | 2026-12-25 | [np_sw_ci_001.md](./np_sw_ci_001.md) | DRAFT | APP |
 | NP-SW-CLOUDSTORE-001 | Common Cloud Storage API — Provider Findings (Draft) | 40 | 2026-12-15 | [np_sw_cloudstore_001.md](./np_sw_cloudstore_001.md) | DRAFT | APP |
 | NP-SW-PORTAL-API-001 | Device-Facing Consent Channel — Study Descriptors and Clinician Portal | 10 | 2026-12-15 | [np_sw_portal_api_001.md](./np_sw_portal_api_001.md) | DRAFT | APP |
 | NP-THERM-COOL-001 | Cooling Architecture Options for the Sealed Cavity — Airflow, Liquid, Stored Coolth, and the Ambient Lever | 19 | 2026-12-15 | [np_therm_cool_001.md](./np_therm_cool_001.md) | DRAFT | SPEC-HW |
