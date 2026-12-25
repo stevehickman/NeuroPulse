@@ -19,6 +19,12 @@
 
 ## Current revision
 
+**Rev 111 (2026-12-24) — §5.1: the fleet and the warranty registry are to share no standing link (`OI-PRIV-82` Q10 A, Q11 B; not built, `OI-PRIV-118`). No other locked decision changed.**
+
+**What changed.** The SHDR owner bullet no longer says that ending a registration erases "the record tying the serial to the owner", because under the ruling the registry never holds one. It says that ending a registration erases the owner, never the SHDR, and that the registry holds a commitment to the helmet that only the owner's secret opens, at a claim, and the fleet keys on an ID the helmet does not print; that predicted faults go back to the helmet, and that NeurOne does not contact the owner about them, is in `docs/reference/data-architecture-detail.md` §5.2.
+
+**Why.** A standing join let any reader of both databases see a named household's use of its helmet (`OI-PRIV-82`). With the link opened only by the owner, at a claim, no role reads a fleet record beside a name except for a helmet under a claim. The printed serial would rejoin the fleet to any record holding it beside a person, so the fleet keys on an unprinted ID. Detail: `docs/human-input/oi-priv-82-shdr-fields-linked-to-named-owner.md` §10; `docs/reference/data-architecture-detail.md` §5.1, §5.2.
+
 **Rev 110 (2026-12-25) — document map, §1, §3, §4.2, §4.3, §4.6, §5.1, §6.0, §6.2, §6.3, §6.4, §16, §18, §19, §23: the core is shortened by about a fifth; every rule stays, here or in the file that owns it. No locked decision changed.**
 
 **What changed.** Detail, rationale and history already held by an owning file are removed from the core, and the document map lists only files that no section names. Three passages had no other home and moved first: the full derived-bound rule to NP-CONV-001 §7.1, the rules that bind every transfer path to NP-FW-HUB-001 §2.5, and how the register is kept to `docs/status/unjustified-choices.md`. Section and subsection numbers are unchanged.
