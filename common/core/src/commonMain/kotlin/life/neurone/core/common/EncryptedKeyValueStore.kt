@@ -380,6 +380,13 @@ class EncryptedKeyValueStore(
         const val OWNER_ROLE_KEY = "np.warranty-owner.role"
 
         /**
+         * The key made from the warranty owner's recovery code, which seals the owner's bundle (`REQ-SHDR-10` (p)). The core seals it under
+         * the owner's own key; the code itself is never kept. It opens only at the owner's login, never for the SHDR upload, and no bundle
+         * carries it.
+         */
+        const val OWNER_BACKUP_KEY = "np.warranty-owner.backup-key"
+
+        /**
          * The keys whose values are sealed at rest (SWR-MG-06, SWR-MG-16), from the core's one list (`itemKeys`, `sealedAtRest`):
          * every key the apps store, which is UHDR until shown not to be (`CLAUDE.md` §5.1): every key of every item a migration
          * carries, the consent keys, the keys not yet sorted, and the per-install keys. Those name a device or an install, but
