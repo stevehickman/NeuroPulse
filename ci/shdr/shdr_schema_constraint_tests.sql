@@ -231,59 +231,6 @@ SELECT must_reject('negative mate-cycle counter rejected',
          decode(:'hexA','hex'), decode(:'uidA','hex')));
 
 -- ===========================================================================
--- pbm_module_telemetry — idempotent ingest (Rev C had none, so a re-upload
--- silently duplicated every zone row and skewed the aging trend)
--- ===========================================================================
-SELECT must_accept('PBM sample accepted',
-  format('INSERT INTO pbm_module_telemetry (warranty_token, socket_number, module_uid, module_part_type,
-            wavelength_nm, session_index, module_session_index, placement_index, pd1_pd2_ratio_final,
-            cal_source, peak_ntc_celsius)
-          VALUES (%L, 1, %L, %L, 660, 500, 130, 3, 0.94, ''FACTORY'', 41.2)',
-         decode(:'hexA','hex'), decode(:'uidA','hex'), 'T1-A-PBM-BASE'));
-
-SELECT must_reject('re-uploaded PBM sample for the same session rejected',
-  format('INSERT INTO pbm_module_telemetry (warranty_token, socket_number, module_uid, module_part_type,
-            wavelength_nm, session_index, module_session_index, placement_index, pd1_pd2_ratio_final,
-            cal_source, peak_ntc_celsius)
-          VALUES (%L, 1, %L, %L, 660, 500, 130, 3, 0.94, ''FACTORY'', 41.2)',
-         decode(:'hexA','hex'), decode(:'uidA','hex'), 'T1-A-PBM-BASE'));
-
-SELECT must_accept('a DIFFERENT wavelength in the same session accepted (one module emits several)',
-  format('INSERT INTO pbm_module_telemetry (warranty_token, socket_number, module_uid, module_part_type,
-            wavelength_nm, session_index, module_session_index, placement_index, pd1_pd2_ratio_final,
-            cal_source, peak_ntc_celsius)
-          VALUES (%L, 1, %L, %L, 808, 500, 130, 3, 0.91, ''FACTORY'', 43.0)',
-         decode(:'hexA','hex'), decode(:'uidA','hex'), 'T1-A-PBM-BASE'));
-
-SELECT must_accept('the SAME module reporting from a DIFFERENT socket accepted (this is the rotation case Rev C could not represent)',
-  format('INSERT INTO pbm_module_telemetry (warranty_token, socket_number, module_uid, module_part_type,
-            wavelength_nm, session_index, module_session_index, placement_index, pd1_pd2_ratio_final,
-            cal_source, peak_ntc_celsius)
-          VALUES (%L, 30, %L, %L, 660, 501, 131, 4, 0.93, ''FACTORY'', 40.1)',
-         decode(:'hexA','hex'), decode(:'uidA','hex'), 'T1-A-PBM-BASE'));
-
-SELECT must_reject('unsupported wavelength rejected',
-  format('INSERT INTO pbm_module_telemetry (warranty_token, socket_number, module_uid, module_part_type,
-            wavelength_nm, session_index, module_session_index, placement_index, pd1_pd2_ratio_final,
-            cal_source, peak_ntc_celsius)
-          VALUES (%L, 1, %L, %L, 532, 502, 132, 3, 0.94, ''FACTORY'', 41.2)',
-         decode(:'hexA','hex'), decode(:'uidA','hex'), 'T1-A-PBM-BASE'));
-
-SELECT must_reject('negative driver_fault_count rejected (Rev C omitted this CHECK while every sibling counter had one)',
-  format('INSERT INTO pbm_module_telemetry (warranty_token, socket_number, module_uid, module_part_type,
-            wavelength_nm, session_index, module_session_index, placement_index, pd1_pd2_ratio_final,
-            cal_source, peak_ntc_celsius, driver_fault_count)
-          VALUES (%L, 1, %L, %L, 660, 503, 133, 3, 0.94, ''FACTORY'', 41.2, -1)',
-         decode(:'hexA','hex'), decode(:'uidA','hex'), 'T1-A-PBM-BASE'));
-
-SELECT must_reject('out-of-range peak_ntc_celsius rejected',
-  format('INSERT INTO pbm_module_telemetry (warranty_token, socket_number, module_uid, module_part_type,
-            wavelength_nm, session_index, module_session_index, placement_index, pd1_pd2_ratio_final,
-            cal_source, peak_ntc_celsius)
-          VALUES (%L, 1, %L, %L, 660, 504, 134, 3, 0.94, ''FACTORY'', 250.0)',
-         decode(:'hexA','hex'), decode(:'uidA','hex'), 'T1-A-PBM-BASE'));
-
--- ===========================================================================
 -- socket_life / socket_part_type_wear — socket condition independent of occupancy
 -- ===========================================================================
 SELECT must_accept('socket_life row accepted for an EMPTY socket (wear history outlives occupancy)',
@@ -469,10 +416,10 @@ SELECT must_accept('power_telemetry: month-truncated ingest_month accepted',
   format('INSERT INTO power_telemetry (warranty_token, session_index, pd_negotiated_watts, supercap_capacitance_f, ingest_month) VALUES (%L, 1, 65, 22.0, DATE ''2026-08-01'')', decode(:'hexA','hex')));
 
 SELECT must_reject('accessory_auth_log: day-granular ingest_month rejected',
-  format('INSERT INTO accessory_auth_log (warranty_token, accessory_type, auth_result, session_index, ingest_month) VALUES (%L, ''NASAL_SLEEVE'', ''PASS'', 1, DATE ''2026-08-11'')', decode(:'hexA','hex')));
+  format('INSERT INTO accessory_auth_log (warranty_token, accessory_type, auth_result, ingest_month) VALUES (%L, ''NASAL_SLEEVE'', ''PASS'', DATE ''2026-08-11'')', decode(:'hexA','hex')));
 
 SELECT must_accept('accessory_auth_log: month-truncated ingest_month accepted',
-  format('INSERT INTO accessory_auth_log (warranty_token, accessory_type, auth_result, session_index, ingest_month) VALUES (%L, ''NASAL_SLEEVE'', ''PASS'', 1, DATE ''2026-08-01'')', decode(:'hexA','hex')));
+  format('INSERT INTO accessory_auth_log (warranty_token, accessory_type, auth_result, ingest_month) VALUES (%L, ''NASAL_SLEEVE'', ''PASS'', DATE ''2026-08-01'')', decode(:'hexA','hex')));
 
 SELECT must_reject('calibration_history: day-granular ingest_month rejected',
   format('INSERT INTO calibration_history (warranty_token, sensor_id, cal_type, coefficient_key, coefficient_value, session_at_cal, ingest_month) VALUES (%L, ''PD1'', ''FIELD'', ''gain'', 1.0, 1, DATE ''2026-08-11'')', decode(:'hexA','hex')));
@@ -544,7 +491,7 @@ SELECT must_reject('telemetry for an unknown warranty_token rejected',
 -- ===========================================================================
 \o
 \echo ''
-\echo 'NeurOne SHDR Rev G - live constraint tests (real PostgreSQL)'
+\echo 'NeurOne SHDR Rev H - live constraint tests (real PostgreSQL)'
 \echo ''
 
 SELECT CASE WHEN passed THEN '  PASS  ' ELSE '  FAIL  ' END || rpad(kind, 8) || name ||

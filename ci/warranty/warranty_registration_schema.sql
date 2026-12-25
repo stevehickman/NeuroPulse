@@ -4,6 +4,12 @@
 -- Per NP-FW-EMMC-002 §A.3: the warranty_token is the sole linkage to the SHDR fleet DB.
 -- The no-join rule (OI-EMMC2-06) prohibits any cross-DB query joining this schema
 -- with the SHDR fleet schema.
+-- SUPERSEDED IN DESIGN, NOT YET IN THIS FILE (2026-12-25): the user ruled on
+-- 2026-12-24 (OI-PRIV-82 Q10 A, Q11 B) that this registry and the SHDR fleet DB
+-- share no link at all. A registration is to hold a commitment to the helmet that
+-- only the owner's secret opens, at a claim, and no serial number or warranty
+-- token; the fleet keys on an unprinted helmet ID. The three lines above describe
+-- the schema as built. Rebuilding it is OI-PRIV-118 (1), not done here.
 --
 -- Minimisation (OI-PRIV-54, NP-PRIV-ANALYSIS-005 F4; REQ-WARR-01 to REQ-WARR-04 in
 -- docs/reference/data-architecture-detail.md §5.7; gated by ci/test_warranty_schema.py):

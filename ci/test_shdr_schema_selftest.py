@@ -61,6 +61,8 @@ from test_shdr_schema import (  # noqa: E402
     check_prohibited_time_types,
     check_month_anchor_constraints,
     check_no_fleet_wide_order,
+    check_no_session_lattice_rows,
+    check_accessory_auth_has_no_counter,
 )
 
 # ---------------------------------------------------------------------------
@@ -277,7 +279,7 @@ def test_production_month_anchors_are_all_checked() -> None:
     sql = SCHEMA_DEFAULT.read_text(encoding="utf-8")
     columns = parse_columns(sql)
     anchors = [c for c in columns if c.col_type.strip().upper().startswith("DATE")]
-    assert len(anchors) >= 24, f"TIME-02 sees only {len(anchors)} date columns — the parser has lost tables"
+    assert len(anchors) >= 22, f"TIME-02 sees only {len(anchors)} date columns — the parser has lost tables"
     assert {"manufacture_date", "module_manufacture_date"} <= {c.column for c in anchors}
     assert not check_month_anchor_constraints(sql, columns)
     assert not check_prohibited_time_types(columns)
@@ -319,7 +321,7 @@ def test_production_schema_has_no_fleet_wide_order() -> None:
     sql = SCHEMA_DEFAULT.read_text(encoding="utf-8")
     columns = parse_columns(sql)
     keys = [c for c in columns if c.column == "id"]
-    assert len(keys) >= 22 and all(c.col_type.strip().upper().startswith("UUID") for c in keys), \
+    assert len(keys) >= 20 and all(c.col_type.strip().upper().startswith("UUID") for c in keys), \
         f"expected the row keys to be UUIDs, saw {sorted({c.col_type for c in keys})}"
     assert not check_no_fleet_wide_order(sql, columns)
     broken = sql.replace("UUID         PRIMARY KEY DEFAULT gen_random_uuid()", "BIGSERIAL    PRIMARY KEY", 1)
@@ -510,11 +512,94 @@ def test_the_production_schema_carries_no_on_time_column_yet() -> None:
     assert not any(c.table == CHAN_TABLE for c in columns)
     assert channel_totals_exempt_columns(sql, columns) == set()
     assert not run_all_checks(sql).failures
-    anchor = "    thermal_throttle_flag   BOOLEAN      NOT NULL DEFAULT FALSE,\n"
+    anchor = "    ntc_reference_drift_flag BOOLEAN     NOT NULL DEFAULT FALSE,\n"
     assert anchor in sql, "the mutation anchor moved — this test and the schema have drifted"
     broken = sql.replace(anchor, anchor + "    channel_emitter_seconds BIGINT       NOT NULL DEFAULT 0,\n", 1)
     assert any(f.check_id == "DOSE-01" and "channel_emitter_seconds" in f.location
                for f in run_all_checks(broken).failures), "an on-time column in a production table passed the gate"
+
+
+# ---------------------------------------------------------------------------
+# Tests — LATTICE-01 and AUTH-01 (schema Rev H): rulings the schema predated
+# ---------------------------------------------------------------------------
+
+def _named_table(name: str, *column_ddl: str) -> str:
+    cols = ",\n".join("    " + c for c in ("id                  UUID         PRIMARY KEY DEFAULT gen_random_uuid()",
+                                           "warranty_token      BYTEA        NOT NULL") + column_ddl)
+    return f"CREATE TABLE {name} (\n{cols}\n);\n"
+
+
+# @verifies REQ-FWHUB-48
+def test_a_per_session_per_socket_table_is_rejected() -> None:
+    """LATTICE-01 must refuse the two retired tables by name, and any table that
+    pairs a socket with a per-session ordinal whatever it is called; a socket
+    with a lifetime count, or a session ordinal with no socket, passes."""
+    for retired in ("pbm_module_telemetry", "module_thermal_telemetry"):
+        sql = _named_table(retired, "pd1_pd2_ratio_final REAL         NOT NULL")
+        assert [f.check_id for f in check_no_session_lattice_rows(parse_columns(sql))] == ["LATTICE-01"], retired
+    for ordinal in ("session_index       INTEGER      NOT NULL",
+                    "module_session_index INTEGER     NOT NULL",
+                    "session_at_reading  INTEGER      NOT NULL"):
+        sql = _named_table("tile_readings",
+                           "socket_number       SMALLINT     NOT NULL CHECK (socket_number BETWEEN 1 AND 128)",
+                           ordinal)
+        cols = parse_columns(sql)
+        assert len(cols) == 4, "parser did not see the fixture's columns — the test would be vacuous"
+        assert any(f.check_id == "LATTICE-01" for f in check_no_session_lattice_rows(cols)), ordinal
+    lifetime = _named_table("socket_part_type_wear",
+                            "socket_number       SMALLINT     NOT NULL CHECK (socket_number BETWEEN 1 AND 128)",
+                            "occupancy_session_count INTEGER  NOT NULL DEFAULT 0")
+    no_socket = _named_table("hub_thermal_telemetry", "session_index       INTEGER      NOT NULL")
+    for sql in (lifetime, no_socket):
+        assert not check_no_session_lattice_rows(parse_columns(sql)), sql
+
+
+# @verifies REQ-FWHUB-48
+def test_production_schema_has_no_per_session_socket_rows() -> None:
+    """The real schema passes LATTICE-01 while the check sees its socket tables,
+    and putting a session ordinal back into one of them fails the whole gate."""
+    sql = SCHEMA_DEFAULT.read_text(encoding="utf-8")
+    columns = parse_columns(sql)
+    assert len({c.table for c in columns if c.column == "socket_number"}) >= 4, \
+        "LATTICE-01 sees too few socket tables — the parser has lost tables"
+    assert not check_no_session_lattice_rows(columns)
+    anchor = "    socket_present_in_shell"
+    assert sql.count(anchor) == 1, "the mutation anchor moved — this test and the schema have drifted"
+    broken = sql.replace(anchor, "    session_index           INTEGER      NOT NULL DEFAULT 0,\n" + anchor, 1)
+    assert any(f.check_id == "LATTICE-01" and f.location.startswith("socket_life.session_index")
+               for f in run_all_checks(broken).failures), "a per-session socket row passed the gate"
+
+
+# @verifies REQ-NASAL-16#a
+def test_accessory_auth_counter_is_rejected() -> None:
+    """AUTH-01 must refuse a session or ordering counter in accessory_auth_log,
+    and only there."""
+    for ddl in ("session_index       INTEGER      NOT NULL",
+                "session_count       INTEGER      NOT NULL",
+                "insertion_index     INTEGER      NOT NULL",
+                "auth_seq            INTEGER      NOT NULL",
+                "session_at_auth     INTEGER      NOT NULL"):
+        cols = parse_columns(_named_table("accessory_auth_log", "auth_result         VARCHAR(8)   NOT NULL", ddl))
+        assert len(cols) == 4, "parser did not see the fixture's columns — the test would be vacuous"
+        assert [f.check_id for f in check_accessory_auth_has_no_counter(cols)] == ["AUTH-01"], ddl
+    elsewhere = parse_columns(_named_table("fault_log", "session_index       INTEGER      NOT NULL"))
+    assert not check_accessory_auth_has_no_counter(elsewhere), "AUTH-01 reached a table it does not govern"
+
+
+# @verifies REQ-NASAL-16#a
+def test_production_accessory_auth_has_no_counter() -> None:
+    """The real accessory_auth_log passes AUTH-01 while the check sees it, and
+    restoring Rev G's session_index fails the whole gate."""
+    sql = SCHEMA_DEFAULT.read_text(encoding="utf-8")
+    columns = parse_columns(sql)
+    assert {c.column for c in columns if c.table == "accessory_auth_log"} >= {"accessory_type", "auth_result"}, \
+        "AUTH-01 does not see accessory_auth_log — the test would be vacuous"
+    assert not check_accessory_auth_has_no_counter(columns)
+    anchor = "    auth_result         VARCHAR(8)   NOT NULL CHECK (auth_result IN ('PASS', 'FAIL')),\n"
+    assert sql.count(anchor) == 1, "the mutation anchor moved — this test and the schema have drifted"
+    broken = sql.replace(anchor, anchor + "    session_index       INTEGER      NOT NULL CHECK (session_index >= 0),\n", 1)
+    assert any(f.check_id == "AUTH-01" for f in run_all_checks(broken).failures), \
+        "a session counter in accessory_auth_log passed the gate"
 
 
 # ---------------------------------------------------------------------------
@@ -540,8 +625,12 @@ def _main() -> int:
         test_no_dose_energy_irradiance_or_duty_column_is_ever_exempted,
         test_the_registered_table_holds_no_raw_uid_and_no_unlisted_column,
         test_the_production_schema_carries_no_on_time_column_yet,
+        test_a_per_session_per_socket_table_is_rejected,
+        test_production_schema_has_no_per_session_socket_rows,
+        test_accessory_auth_counter_is_rejected,
+        test_production_accessory_auth_has_no_counter,
     ]
-    print("SHDR schema gate self-test — OI-EMMC2-07 (no raw accelerometer columns; TIME-01, TIME-02, SEQ-01, CHAN-01)")
+    print("SHDR schema gate self-test — OI-EMMC2-07 (no raw accelerometer columns; TIME-01, TIME-02, SEQ-01, CHAN-01, LATTICE-01, AUTH-01)")
     print()
     failed = 0
     for t in tests:

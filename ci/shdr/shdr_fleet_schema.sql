@@ -1,12 +1,49 @@
 -- NeurOne SHDR Fleet Database Schema
 -- Document: NP-FW-EMMC-002 Rev 2 §G.4, §H.2 / NP-FW-EMMC-001 Rev 1 §7
--- Revision: G
--- Effective date: 2026-11-22
+-- Revision: H
+-- Effective date: 2026-12-25
 -- Status: ACTIVE — BLOCKING for schema freeze (OI-EMMC2-07 must PASS)
 --
 -- (Schema revisions keep LETTERS. NP-CONV-001 §4.2: the integer-revision rule
 --  binds document revisions; a database schema revision is an on-disk format
 --  identity and renaming it would invalidate the migration record.)
+--
+-- Rev H (2026-12-25): THE SCHEMA CATCHES UP WITH RULINGS IT PREDATED, AND
+--   THERE IS TO BE NO LINK TO THE WARRANTY REGISTRY AT ALL.
+--   * pbm_module_telemetry and module_thermal_telemetry are REMOVED. They held
+--     per-session, per-socket rows (which sockets a session lit, the PD ratio
+--     per session, the scalp-side NTC peak per socket) that the principal's
+--     socket-lattice rulings of 2026-09-27 (NP-FW-HUB-001 §6.8-§6.9, F1, F7,
+--     F9) and REQ-FWHUB-48 put in UHDR or keep out of session data: at 80-socket
+--     resolution a value that exists only for the sockets a session lit is the
+--     treatment montage (data-architecture-detail.md §5.1, the socket-lattice
+--     row). The tile's SHDR is its idle latest-state record. LATTICE-01 in
+--     ci/test_shdr_schema.py refuses both tables, and any per-socket table that
+--     also carries a session counter.
+--   * accessory_auth_log.session_index is REMOVED (REQ-NASAL-16; see the table).
+--     AUTH-01 refuses a session or ordering counter there.
+--   * Rule 3 below, the OI-EMMC2-08 text and the module identity layer's
+--     comment no longer describe a join to the warranty registry, prohibited or
+--     allowed. The user ruled on 2026-12-24 (OI-PRIV-82 Q10 A, Q11 B) that the
+--     fleet and the registry share no standing link: the registry is to hold a
+--     commitment to the helmet that only the owner's secret opens, at a claim,
+--     and the fleet is to key a helmet's history on an ID the helmet does not
+--     print. NOT BUILT (OI-PRIV-118): this schema still keys every table on
+--     warranty_token and has no column for that helmet ID, which is
+--     OI-PRIV-118 (3)'s to add.
+--   * NOT CHANGED, because it waits on OI-PRIV-82 Q5: module_uid in
+--     module_inventory, module_placement_events, module_life and
+--     module_rotation_advice, which the Module UID row of
+--     data-architecture-detail.md §5.1 holds back from upload until OI-UPG-07
+--     closes. The hub's fleet record writes none of these tables
+--     (NP-FW-HUB-001 §6.12), so no UID is uploaded meanwhile. Every other field
+--     ruling of OI-PRIV-82 (Q1 to Q9) is also still open, and nothing here
+--     assumes one.
+--   * The wire record (NP-FW-HUB-001 §6.12) numbers tables in this file's order,
+--     so removing two tables renumbers the ones after them: consumable_counts
+--     is table 13, no longer 15. The hub writes schema byte 'H' and the ingest
+--     reads 'H' (REQ-SHDR-21, REQ-SHDR-22). NO MIGRATION DML, for the reason
+--     Rev D gives: no SHDR record exists anywhere.
 --
 -- Rev G (2026-11-22): NO FLEET-WIDE ORDER, AND NO DAY OF MANUFACTURE.
 --   * OI-PRIV-53 (NP-PRIV-ANALYSIS-005 F3). Every `id BIGSERIAL` (22 tables) is
@@ -159,6 +196,12 @@
 --   module_uid) so no row spans devices; the linkage is device↔device, never
 --   device↔person, since warranty_token→person still requires the consented
 --   warranty_db the no-join rule blocks.
+--   [Rev H, 2026-12-25: that premise failed on 2026-11-29, when the join was
+--   allowed for warranty contact (OI-PRIV-55), and is restored by the ruling of
+--   2026-12-24 that the fleet and the registry share no link at all (OI-PRIV-82
+--   Q10 A), except that a claim links one helmet. A claim then reaches every
+--   helmet a raw UID was seen in, which is why OI-PRIV-82 Q5 asks whether
+--   module_ref replaces it. Until it is ruled, no UID is uploaded (above).]
 --
 --   THE CONSERVATIVE ALTERNATIVE, costed and NOT taken here: store a per-device
 --   derived handle — module_ref = HMAC(device-local key, uid) — stable within a
@@ -218,18 +261,23 @@
 --     the rows it was written to block.
 --   * ci/run_shdr_constraint_tests.sh — LIVE. Executes this schema against a
 --     real PostgreSQL and then runs ci/shdr/shdr_schema_constraint_tests.sql,
---     which proves each constraint rejects what it exists to reject (48
---     reject-cases) and still accepts the valid form (38 accept-cases, so a
+--     which proves each constraint rejects what it exists to reject (44
+--     reject-cases) and still accepts the valid form (35 accept-cases, so a
 --     uniformly hostile constraint cannot pass by refusing everything).
 --   Both are wired into .github/workflows/shdr-schema-ci.yml.
 --
 -- PRIVACY RULES enforced by CI test (ci/test_shdr_schema.py, OI-EMMC2-07):
 --   1. No raw accelerometer columns (g-force, orientation, drop_count, timestamps)
 --   2. No personal-data columns (name, email, address, phone, postal)
---   3. No-join rule: this schema must not contain foreign keys to the warranty
---      registration database. Warranty linkage is via opaque warranty_token only.
---      The warrant_db and shdr_db live in separate cloud projects with no shared
---      IAM roles. A separate CI test (OI-EMMC2-06) confirms the join fails.
+--   3. No link to the warranty registry (Rev H wording). This schema holds no
+--      foreign key to, and no column shared with, the warranty registration
+--      database, and the two live in separate cloud projects with no shared IAM
+--      roles; ci/test_warranty_nojoin.py (OI-EMMC2-06) confirms a join fails.
+--      Since 2026-12-24 there is to be no link of any kind (OI-PRIV-82 Q10 A):
+--      the registry is to hold neither the serial number nor the warranty token,
+--      only a commitment to the helmet that the owner's secret opens at a claim,
+--      and the claim record alone keeps the link it makes, for that one helmet.
+--      NOT BUILT (OI-PRIV-118): today the registry still holds the token.
 --   4. No sub-day timestamps (TIME-01, TIME-02). SHDR carries no wall clock finer
 --      than a month-granular DATE (ingest_month / last_seen_month, and the month of
 --      manufacture).
@@ -272,7 +320,10 @@
 -- ---------------------------------------------------------------------------
 CREATE TABLE devices (
     -- Primary key: opaque 256-bit TRNG token generated on first device activation.
-    -- Never derived from any user-identifying input. Sole linkage to warranty_db.
+    -- Never derived from any user-identifying input. Not a link to the warranty
+    -- registry: under OI-PRIV-82 Q10 A (2026-12-24) the registry is to hold no
+    -- token (OI-PRIV-118, not built), and the fleet is to key on an unprinted
+    -- helmet ID (Q11 B; OI-PRIV-118 (3) adds its column).
     warranty_token          BYTEA        NOT NULL PRIMARY KEY,  -- 32 bytes
 
     -- Hardware identity
@@ -300,7 +351,8 @@ CREATE TABLE devices (
     -- Liveness + retention anchor at MONTH granularity — largest granularity that
     -- still supports active-fleet counting and TTL. No first-seen timestamp:
     -- device age comes from manufacture_date; activation date lives only in the
-    -- consented warranty_db (no-join). Replaces created_at + updated_at.
+    -- warranty registry, which this schema shares no link with (rule 3).
+    -- Replaces created_at + updated_at.
     last_seen_month         DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date,
     CONSTRAINT ck_devices_month CHECK (last_seen_month = DATE_TRUNC('month', last_seen_month)::date)
 );
@@ -391,6 +443,11 @@ CREATE TABLE ota_events (
 -- here rather than buried: it links DEVICES, not people; warranty_token→person
 -- still requires the consented warranty_db, which the no-join rule (§3) blocks.
 -- Flagged for principal sign-off before schema freeze — not silently adopted.
+-- [Rev H, 2026-12-25: "links DEVICES, not people" holds outside a claim under
+-- the ruling of 2026-12-24 (no link to the registry, OI-PRIV-82 Q10 A), and a
+-- claim on one helmet reaches every helmet the UID was seen in. Whether a
+-- per-device module_ref replaces the UID is OI-PRIV-82 Q5; the Module UID row of
+-- data-architecture-detail.md §5.1 holds every UID back until OI-UPG-07.]
 --
 -- ── New privacy invariant enforced by CI (DOSE-01) ─────────────────────────
 -- Socket resolution rises 5 → 80. `zone_id` was already positional, so this is
@@ -840,68 +897,6 @@ FROM module_life
 GROUP BY module_uid;
 
 -- ---------------------------------------------------------------------------
--- Table: pbm_module_telemetry   (replaces pbm_zone_telemetry, Rev C)
--- Photodiode dose-metering and LED aging data per MODULE per session, recorded
--- against the socket the module occupied at the time.
--- Per NP-FW-EMMC-001 Rev 1 §12: PD1/PD2 ratio → SHDR; raw irradiance → UHDR.
--- ---------------------------------------------------------------------------
-CREATE TABLE pbm_module_telemetry (
-    id                  UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
-    warranty_token      BYTEA        NOT NULL REFERENCES devices(warranty_token),
-
-    -- WHERE it was, and WHICH module it was. Both, always — the whole defect in
-    -- Rev C was that one stood in for the other.
-    socket_number       SMALLINT     NOT NULL CHECK (socket_number BETWEEN 1 AND 128),
-    module_uid          BYTEA        NOT NULL CHECK (octet_length(module_uid) = 8),
-    module_part_type    VARCHAR(24)  NOT NULL,
-
-    wavelength_nm       SMALLINT     NOT NULL CHECK (wavelength_nm IN (660, 808, 1064, 1170)),
-
-    -- Two independent ordering counters, both integer, neither a clock:
-    --   session_index        — device lifetime. Aligns this row with every other
-    --                          per-session SHDR table for the same session.
-    --   module_session_index — MODULE lifetime. Survives socket moves and device
-    --                          moves, so a degradation trend stays continuous
-    --                          across a rotation instead of resetting.
-    session_index        INTEGER     NOT NULL CHECK (session_index >= 0),
-    module_session_index INTEGER     NOT NULL CHECK (module_session_index >= 0),
-
-    -- Placement generation this row was recorded under; ties the row to the
-    -- module_placement_events row that put this module in this socket.
-    placement_index     INTEGER      NOT NULL CHECK (placement_index >= 0),
-
-    -- PD ratio: separates LED aging from PDMS fouling (RISK-14 Option B)
-    -- Only the ratio is SHDR; raw irradiance values are UHDR only.
-    pd1_pd2_ratio_final REAL         NOT NULL CHECK (pd1_pd2_ratio_final > 0),
-    fouling_flag        BOOLEAN      NOT NULL DEFAULT FALSE,
-    aging_flag          BOOLEAN      NOT NULL DEFAULT FALSE,
-
-    -- Calibration provenance. Calibration now travels WITH the module (a smart
-    -- module carries its own factory K coefficients), so a socket's calibration
-    -- provenance changes when its occupant changes.
-    cal_source          VARCHAR(16)  NOT NULL CHECK (cal_source IN ('FACTORY', 'DEFAULT')),
-
-    -- Driver health. (Rev C had no >= 0 CHECK here while every sibling counter
-    -- in this file had one; corrected on the way through rather than copied.)
-    driver_fault_count  SMALLINT     NOT NULL DEFAULT 0 CHECK (driver_fault_count >= 0),
-
-    -- Peak junction temperature (°C) — no timestamp; thermal management only
-    peak_ntc_celsius    REAL         NOT NULL CHECK (peak_ntc_celsius BETWEEN -20.0 AND 120.0),
-
-    -- Month-granular retention anchor only (ordering via session_index)
-    ingest_month        DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date,
-
-    CONSTRAINT ck_pbm_module_month CHECK (ingest_month = DATE_TRUNC('month', ingest_month)::date),
-    CONSTRAINT ck_pbm_module_uid_nonzero CHECK (module_uid NOT IN ('\x0000000000000000'::bytea, '\xFFFFFFFFFFFFFFFF'::bytea)),
-
-    -- IDEMPOTENT INGEST. Rev C's pbm_zone_telemetry had no uniqueness, so a
-    -- re-uploaded session silently duplicated every zone row and skewed the
-    -- aging trend. Fixed here rather than carried forward.
-    CONSTRAINT uq_pbm_module_sample UNIQUE (warranty_token, session_index,
-                                            socket_number, module_uid, wavelength_nm)
-);
-
--- ---------------------------------------------------------------------------
 -- Table: emf_shielding_telemetry
 -- EMF shielding attenuation ratio per session (fleet-level moat verification).
 -- ---------------------------------------------------------------------------
@@ -923,60 +918,13 @@ CREATE TABLE emf_shielding_telemetry (
 );
 
 -- ---------------------------------------------------------------------------
--- Table: module_thermal_telemetry   (replaces thermal_profiles, Rev C — part 1)
--- NTC thermistor data per MODULE per session.
---
--- Rev C modelled this as five fixed columns zone1_peak_ntc_celsius ..
--- zone5_peak_ntc_celsius. That is the same retired fixed-five-zone model as
--- pbm_zone_telemetry, expressed as a column shape instead of a key: it caps the
--- lattice at five thermal readings, cannot name WHICH module ran hot, and loses
--- a module's thermal history the moment it moves socket. Thermal load is a
--- primary aging driver (IEC 60601 42°C limit, hardware throttle at 62°C
--- junction), so per-module thermal history is a direct input to both the
--- retirement prediction and the rotation optimiser — it has to follow the part.
---
--- Rows are one per (socket, module, session), so the row count scales with how
--- many tiles are populated rather than being pinned at five.
--- ---------------------------------------------------------------------------
-CREATE TABLE module_thermal_telemetry (
-    id                      UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
-    warranty_token          BYTEA        NOT NULL REFERENCES devices(warranty_token),
-
-    socket_number           SMALLINT     NOT NULL CHECK (socket_number BETWEEN 1 AND 128),
-    module_uid              BYTEA        NOT NULL CHECK (octet_length(module_uid) = 8),
-
-    session_index           INTEGER      NOT NULL CHECK (session_index >= 0),
-    module_session_index    INTEGER      NOT NULL CHECK (module_session_index >= 0),
-    placement_index         INTEGER      NOT NULL CHECK (placement_index >= 0),
-
-    -- Peak temperature for this module this session (°C); no time series —
-    -- the time series is UHDR. A peak is a device-condition scalar.
-    peak_ntc_celsius        REAL         NOT NULL CHECK (peak_ntc_celsius BETWEEN -20.0 AND 120.0),
-
-    -- Throttle engagement is device condition (did the hardware limiter fire),
-    -- NOT a dose or duty figure — no seconds, no energy. See DOSE-01.
-    thermal_throttle_flag   BOOLEAN      NOT NULL DEFAULT FALSE,
-
-    -- Calibration drift flag (triggered when this module's NTC deviates >1.5°C
-    -- from the hub reference — see hub_thermal_telemetry)
-    ntc_drift_flag          BOOLEAN      NOT NULL DEFAULT FALSE,
-
-    -- Month-granular retention anchor only (ordering via session_index)
-    ingest_month            DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date,
-
-    CONSTRAINT ck_module_thermal_month CHECK (ingest_month = DATE_TRUNC('month', ingest_month)::date),
-    CONSTRAINT ck_module_thermal_uid_nonzero CHECK (module_uid NOT IN ('\x0000000000000000'::bytea, '\xFFFFFFFFFFFFFFFF'::bytea)),
-    CONSTRAINT uq_module_thermal_sample UNIQUE (warranty_token, session_index,
-                                                socket_number, module_uid)
-);
-
--- ---------------------------------------------------------------------------
 -- Table: hub_thermal_telemetry   (replaces thermal_profiles, Rev C — part 2)
 -- The hub NTC has no socket and no module: it lives in the control hub, where
 -- it cross-calibrates the headset NTCs and feeds supercapacitor aging
 -- estimation. Rev C carried it in the same row as the five zone readings, which
--- conflated a device-level scalar with per-position ones. Splitting it out is
--- what lets module_thermal_telemetry be NOT NULL on socket and module.
+-- conflated a device-level scalar with per-position ones. (Its per-socket half,
+-- module_thermal_telemetry, was removed in Rev H: F7 makes the per-socket NTC
+-- UHDR.)
 -- ---------------------------------------------------------------------------
 CREATE TABLE hub_thermal_telemetry (
     id                      UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -1170,6 +1118,14 @@ CREATE TABLE consumable_counts (
 -- Table: accessory_auth_log
 -- Accessory authentication pass/fail per accessory type.
 -- Only authenticated consumables (intranasal sleeves) generate entries.
+--
+-- NO SESSION COUNTER (Rev H; REQ-NASAL-16, OI-PRIV-38 part 3). The intranasal
+-- probe is inserted once per intranasal session, so a session count in each row
+-- was a per-session timeline of that modality. The hub's 0x83 record carries
+-- slot, module type and pass/fail only (data-architecture-detail.md §5.1, the
+-- accessory authentication row), and this table now holds no more. AUTH-01 in
+-- ci/test_shdr_schema.py refuses any session or ordering counter here. Whether
+-- the per-insertion row reaches the fleet at all is OI-PRIV-82 Q2 (open).
 -- ---------------------------------------------------------------------------
 CREATE TABLE accessory_auth_log (
     id                  UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -1177,9 +1133,8 @@ CREATE TABLE accessory_auth_log (
 
     accessory_type      VARCHAR(32)  NOT NULL,   -- 'intranasal_sleeve', etc.
     auth_result         VARCHAR(8)   NOT NULL CHECK (auth_result IN ('PASS', 'FAIL')),
-    session_index       INTEGER      NOT NULL CHECK (session_index >= 0),
 
-    -- Month-granular retention anchor only (ordering via session_index)
+    -- Month-granular retention anchor only
     ingest_month        DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date,
     CONSTRAINT ck_accessory_auth_log_month CHECK (ingest_month = DATE_TRUNC('month', ingest_month)::date)
 );
@@ -1447,9 +1402,7 @@ CREATE TABLE storage_health (
 -- ---------------------------------------------------------------------------
 CREATE INDEX idx_firmware_history_token    ON firmware_history(warranty_token);
 CREATE INDEX idx_ota_events_token          ON ota_events(warranty_token);
-CREATE INDEX idx_pbm_module_token_session  ON pbm_module_telemetry(warranty_token, session_index);
 CREATE INDEX idx_emf_token_session         ON emf_shielding_telemetry(warranty_token, session_index);
-CREATE INDEX idx_module_thermal_token_sess ON module_thermal_telemetry(warranty_token, session_index);
 CREATE INDEX idx_hub_thermal_token_session ON hub_thermal_telemetry(warranty_token, session_index);
 
 -- Module-identity layer. The UID indexes are the ones that matter: per-part
@@ -1469,11 +1422,6 @@ CREATE INDEX idx_socket_life_token         ON socket_life(warranty_token, socket
 CREATE INDEX idx_socket_life_worn          ON socket_life(warranty_token) WHERE mate_cycle_limit_flag;
 CREATE INDEX idx_socket_part_wear_kind     ON socket_part_type_wear(module_part_type);
 CREATE INDEX idx_socket_part_wear_token    ON socket_part_type_wear(warranty_token, socket_number);
-
--- Per-module telemetry trends: the module UID is the trend axis, because the
--- trend must stay continuous across a socket change.
-CREATE INDEX idx_pbm_module_uid_session    ON pbm_module_telemetry(module_uid, module_session_index);
-CREATE INDEX idx_module_thermal_uid_sess   ON module_thermal_telemetry(module_uid, module_session_index);
 
 -- Rotation advice: the hot query is "what is still outstanding for this device".
 CREATE INDEX idx_rotation_advice_token     ON module_rotation_advice(warranty_token, advice_index);

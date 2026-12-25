@@ -222,7 +222,7 @@ static void emit(emitter_t *e, const np_shdr_snapshot_t *s, const text_lens_t *n
     put_integer(e, (uint8_t)NP_SHDR_DEVICES_USB_C_INSERTION_COUNT, s->usb_c_insertion_count);
     row_end(e);
 
-    /* consumable_counts (15): every kept count, or no section at all, never zeros for counts not read. */
+    /* consumable_counts (13): every kept count, or no section at all, never zeros for counts not read. */
     if (s->consumables_known) {
         section_one_row(e, (uint8_t)NP_SHDR_TABLE_CONSUMABLE_COUNTS);
         for (size_t i = 0u; i < (sizeof CONS_COLUMNS / sizeof CONS_COLUMNS[0]); i++) {

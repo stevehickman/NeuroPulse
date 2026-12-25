@@ -143,7 +143,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 ## Partly answered: what is left for you (13)
 
-- [ ] **`OI-PRIV-82`**, fleet ([SHDR](../../GLOSSARY.md#shdr)) fields now that a record is linked to a named [warranty owner](../../GLOSSARY.md#warranty-owner): [oi-priv-82-shdr-fields-linked-to-named-owner.md](../oi-priv-82-shdr-fields-linked-to-named-owner.md). *PARTLY ANSWERED 2026-12-24: Q10 A, Q11 B.*
+- [ ] **`OI-PRIV-82`**, fleet ([SHDR](../../GLOSSARY.md#shdr)) fields now that a record is linked to a named [warranty owner](../../GLOSSARY.md#warranty-owner): [oi-priv-82-shdr-fields-linked-to-named-owner.md](../oi-priv-82-shdr-fields-linked-to-named-owner.md). *PARTLY ANSWERED 2026-12-24: Q10 A, Q11 B. Q1 to Q9 revised 2026-12-25 for that ruling and ready to send; Q1 D (your reading of 2026-12-25: a field fails only if tied unequivocally to one person) and Q4a (what reaches the fleet before the buckets are chosen from data) added, neither recorded as a ruling until you confirm.*
   - **Left for you:** Q1 to Q9, read with §10: Q1 for what a claim may expose, Q2 and Q4 as before, Q3 and Q8 for claims rather than contact, Q9 for NeurOne contacting the owner only; and, under `OI-PRIV-118` (8), how the fleet accepts reports only from registered helmets.
   - **Others:** the Privacy Lead; Quality and Regulatory (Q9); the cryptography reviewer (the §10.2 constructions, `OI-PRIV-118` (2)).
 - [ ] **`OI-FWHUB-35`**, the zone mask and the cervical block: [oi-fwhub-35-zone-mask-and-cvns-duration.md](../oi-fwhub-35-zone-mask-and-cvns-duration.md). *PARTLY ANSWERED 2026-11-11.*

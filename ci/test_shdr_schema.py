@@ -38,6 +38,9 @@ from NP-FW-EMMC-002 §G.3 and §A.4:
      registered table, and only while that table carries the window's markers
      and the firmware's window is open; dose, energy, irradiance and duty are
      never exempted anywhere.
+ 12. No per-session, per-socket table (LATTICE-01, REQ-FWHUB-48; schema Rev H),
+     and no session or ordering counter in accessory_auth_log (AUTH-01,
+     REQ-NASAL-16 (a)).
 
 Usage:
   python3 ci/test_shdr_schema.py                  # exits 0 on PASS, 1 on FAIL
@@ -1253,6 +1256,82 @@ def check_module_life_partition(sql: str) -> list[Failure]:
     return failures
 
 
+# ---------------------------------------------------------------------------
+# Rev H (2026-12-25) — rulings the schema predated (OI-PRIV-82 brief §6)
+# ---------------------------------------------------------------------------
+
+# LATTICE-01: no SHDR row written from session data carries a lattice socket
+# (REQ-FWHUB-48; the principal's socket-lattice rulings of 2026-09-27, F1, F7,
+# F9). At 80-socket resolution a value that exists only for the sockets a
+# session lit is the treatment montage. The two Rev D tables that held such
+# rows are named, so they cannot come back under the same name, and any table
+# that pairs a socket column with a per-session counter is refused whatever it
+# is called. A per-session counter is an ordinal of sessions (session_index,
+# module_session_index, session_at_*), not a lifetime count of them.
+LATTICE_RETIRED_TABLES: frozenset[str] = frozenset({
+    "pbm_module_telemetry",
+    "module_thermal_telemetry",
+})
+SOCKET_COLUMN_RE = re.compile(r"(^|_)socket_number$", re.IGNORECASE)
+SESSION_ORDINAL_RE = re.compile(r"(^|_)session_index$|^session_at_", re.IGNORECASE)
+
+# AUTH-01: the accessory authentication record holds slot, module type and
+# pass/fail, and no session count (REQ-NASAL-16 (a)). The intranasal probe is
+# inserted once per intranasal session, so any per-row session or ordering
+# counter is a timeline of that modality. Refused by name shape: a session
+# anything, or an *_index / *_seq / *_at_* ordinal.
+AUTH_TABLE = "accessory_auth_log"
+AUTH_COUNTER_RE = re.compile(r"session|(^|_)index$|(^|_)seq$|_at_", re.IGNORECASE)
+
+
+def check_no_session_lattice_rows(columns: list[ColumnDef]) -> list[Failure]:
+    """LATTICE-01 — no per-session, per-socket table (REQ-FWHUB-48)."""
+    failures: list[Failure] = []
+    by_table: dict[str, list[ColumnDef]] = {}
+    for col in columns:
+        by_table.setdefault(col.table, []).append(col)
+    for table, cols in by_table.items():
+        if table in LATTICE_RETIRED_TABLES:
+            failures.append(Failure(
+                check_id="LATTICE-01",
+                description=(
+                    f"'{table}' is back — removed in schema Rev H: its per-session, "
+                    f"per-socket rows are UHDR or never stored (F1, F7, F9; REQ-FWHUB-48)"
+                ),
+                location=table,
+            ))
+            continue
+        sockets = [c for c in cols if SOCKET_COLUMN_RE.search(c.column)]
+        ordinals = [c for c in cols if SESSION_ORDINAL_RE.search(c.column)]
+        if sockets and ordinals:
+            failures.append(Failure(
+                check_id="LATTICE-01",
+                description=(
+                    f"'{table}' pairs a socket ({sockets[0].column}) with a per-session "
+                    f"counter ({ordinals[0].column}) — a row per session per socket "
+                    f"reconstructs the montage (REQ-FWHUB-48)"
+                ),
+                location=f"{table}.{ordinals[0].column}:{ordinals[0].line_no}",
+            ))
+    return failures
+
+
+def check_accessory_auth_has_no_counter(columns: list[ColumnDef]) -> list[Failure]:
+    """AUTH-01 — accessory_auth_log carries no session or ordering counter (REQ-NASAL-16 (a))."""
+    return [
+        Failure(
+            check_id="AUTH-01",
+            description=(
+                f"{AUTH_TABLE}.{col.column} is a session or ordering counter — the "
+                f"authentication record is slot, type and pass/fail only (REQ-NASAL-16)"
+            ),
+            location=f"{col.table}.{col.column}:{col.line_no}",
+        )
+        for col in columns
+        if col.table == AUTH_TABLE and AUTH_COUNTER_RE.search(col.column)
+    ]
+
+
 def check_cross_db_references(sql: str) -> list[Failure]:
     """Detect any reference to warranty registration DB table names."""
     failures: list[Failure] = []
@@ -1382,6 +1461,10 @@ def run_all_checks(sql: str, verbose: bool = False) -> CheckResult:
         check_module_uid_columns, columns)
     run("LIFE-01:  module_life partitioned by device + monotonic",
         check_module_life_partition, sql)
+    run("LATTICE-01: no per-session, per-socket table",
+        check_no_session_lattice_rows, columns)
+    run("AUTH-01:  accessory authentication carries no counter",
+        check_accessory_auth_has_no_counter, columns)
     run("VACUITY-01: parser sees the schema",
         check_parse_not_vacuous, columns)
 

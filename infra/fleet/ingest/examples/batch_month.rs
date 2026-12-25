@@ -53,7 +53,7 @@ fn arg(args: &[String], name: &str, default: &str) -> String {
 
 /// One upload of device `d`, its `u`-th of the month: a helmet with `sockets` modules, every snapshot table in full,
 /// and the append rows of the one session since its last upload (a docking per session, the most uploads a helmet
-/// makes). Values are within every CHECK of schema revision G.
+/// makes). Values are within every CHECK of schema revision H.
 fn record(d: usize, u: usize, sockets: usize) -> Value {
     let t = format!("\\x{:064x}", d + 1);
     let s = 10 + u as i64;
@@ -75,12 +75,6 @@ fn record(d: usize, u: usize, sockets: usize) -> Value {
             "module_part_type": "T1-A-PBM-BASE", "mate_cycles": 1, "distinct_module_count": 1,
             "occupancy_session_count": s})),
         "consumable_counts": [{"warranty_token": t, "electrode_tip_sessions": s, "vns_pad_sessions": s}],
-        "pbm_module_telemetry": each(&|k| json!({"warranty_token": t, "socket_number": socket(k), "module_uid": uid(k),
-            "module_part_type": "T1-A-PBM-BASE", "wavelength_nm": 660, "session_index": s, "module_session_index": s,
-            "placement_index": 1, "pd1_pd2_ratio_final": 1.02, "cal_source": "FACTORY", "peak_ntc_celsius": 38.5})),
-        "module_thermal_telemetry": each(&|k| json!({"warranty_token": t, "socket_number": socket(k),
-            "module_uid": uid(k), "session_index": s, "module_session_index": s, "placement_index": 1,
-            "peak_ntc_celsius": 38.5})),
         "hub_thermal_telemetry": [{"warranty_token": t, "session_index": s, "hub_ntc_celsius": 31.5}],
         "power_telemetry": [{"warranty_token": t, "session_index": s, "pd_negotiated_watts": 65,
                              "supercap_capacitance_f": 22.0}],
@@ -90,8 +84,7 @@ fn record(d: usize, u: usize, sockets: usize) -> Value {
                             "littlefs_block_utilisation": 0.2, "session_index": s}],
         "eeg_impedance_trend": (1..=8).map(|e| json!({"warranty_token": t, "electrode_id": format!("E{e}"),
             "trend_slope_ohm_per_session": 0.5, "session_index": s})).collect::<Vec<_>>(),
-        "accessory_auth_log": [{"warranty_token": t, "accessory_type": "VNS_CLIP", "auth_result": "PASS",
-                                "session_index": s}],
+        "accessory_auth_log": [{"warranty_token": t, "accessory_type": "VNS_CLIP", "auth_result": "PASS"}],
     })
 }
 

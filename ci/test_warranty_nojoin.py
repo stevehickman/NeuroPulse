@@ -81,14 +81,14 @@ SHDR_FLEET_TABLE_NAMES: frozenset[str] = frozenset({
     # module_thermal_telemetry + hub_thermal_telemetry. The retired names are
     # deliberately absent: a stale entry here would silently stop guarding a
     # table that still exists. TABLESET-01 (below) pins this set to the schema.
+    # Rev H (2026-12-25): pbm_module_telemetry and module_thermal_telemetry are
+    # removed (REQ-FWHUB-48; F1, F7, F9), so they are absent here too.
     "module_inventory",
     "module_placement_events",
     "module_life",
     "socket_life",
     "socket_part_type_wear",
-    "pbm_module_telemetry",
     "emf_shielding_telemetry",
-    "module_thermal_telemetry",
     "hub_thermal_telemetry",
     "module_rotation_advice",
     "power_telemetry",
