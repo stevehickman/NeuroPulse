@@ -1,12 +1,23 @@
 -- NeurOne SHDR Fleet Database Schema
 -- Document: NP-FW-EMMC-002 Rev 2 §G.4, §H.2 / NP-FW-EMMC-001 Rev 1 §7
--- Revision: I
+-- Revision: J
 -- Effective date: 2026-12-25
 -- Status: ACTIVE — BLOCKING for schema freeze (OI-EMMC2-07 must PASS)
 --
 -- (Schema revisions keep LETTERS. NP-CONV-001 §4.2: the integer-revision rule
 --  binds document revisions; a database schema revision is an on-disk format
 --  identity and renaming it would invalidate the migration record.)
+--
+-- Rev J (2026-12-25): THE UPLOAD ORDER IS A CONTENT-CHANGE SEQUENCE (OI-PRIV-123 (1);
+--   the user, 2026-12-25). devices.session_count and devices.usb_c_insertion_count,
+--   the last two counts of use, are REMOVED (OI-PRIV-82 Q4 A). In their place
+--   devices.record_seq: the helmet advances it only when the record's content
+--   changes, so it orders a helmet's uploads and names a resend (REQ-SHDR-14 (d))
+--   while counting changes of condition, not sessions or dockings. An unchanged
+--   helmet sends the same record_seq; the batch then writes nothing but marks the
+--   device seen in the month. COUNT-01 now tolerates no count of use at all
+--   (factory_reset_count is not one). The wire record's devices columns are
+--   renumbered; the hub writes schema byte 'J'.
 --
 -- Rev I (2026-12-25): THE OI-PRIV-82 FIELD RULINGS (the user, 2026-12-25; brief
 --   docs/human-input/oi-priv-82-shdr-fields-linked-to-named-owner.md §11, §11.5;
@@ -367,11 +378,9 @@
 --     of rated life, whose sizes are chosen from an initial data set (Q4 A);
 --     until then they reach the fleet only from helmets in the characterisation
 --     window (Q4a A), whose tables are not built (OI-PRIV-123 (3)). So no
---     general table holds one, with ONE EXCEPTION, NOT YET RESOLVED:
---     devices.session_count and devices.usb_c_insertion_count, which the
---     ingest uses to order a helmet's uploads and to recognise a resend
---     (REQ-SHDR-14 (d)). They leave when the upload order has another source
---     (OI-PRIV-123 (1)). COUNT-01 names every other count the rulings removed.
+--     general table holds one (COUNT-01). Since Rev J a helmet's uploads are
+--     ordered by devices.record_seq, which advances only when the record's
+--     content changes (OI-PRIV-123 (1)).
 --   * NO RAW MODULE UID. A module is module_ref, 16 bytes, a keyed hash of its
 --     UID under a key one helmet holds (Q5 A; NP-MOD-ID-001 MODID-1 with a
 --     per-helmet key). The raw UID never reaches the fleet. MODREF-01. The key's
@@ -405,14 +414,12 @@ CREATE TABLE devices (
         CHECK (manufacture_date = DATE_TRUNC('month', manufacture_date)::date),
     factory_id              VARCHAR(16)  NOT NULL,
 
-    -- THE TWO COUNTS STILL HERE (see the shape note above): the ingest orders a
-    -- helmet's uploads by (session_count, usb_c_insertion_count) and drops a
-    -- resend by it (REQ-SHDR-14 (d)). OI-PRIV-82 Q4 removes session_count from
-    -- the fleet and coarsens usb_c_insertion_count; both leave when the upload
-    -- order has another source (OI-PRIV-123 (1)). COUNT-01 tolerates exactly
-    -- these two, in this table only.
-    session_count           INTEGER      NOT NULL DEFAULT 0 CHECK (session_count >= 0),
-    usb_c_insertion_count   INTEGER      NOT NULL DEFAULT 0 CHECK (usb_c_insertion_count >= 0),
+    -- The upload order (Rev J; OI-PRIV-123 (1); REQ-SHDR-14 (d)): the helmet
+    -- advances it only when the record's content changes, so it counts changes
+    -- of condition, never sessions or dockings. Two uploads with one value hold
+    -- the same content; the ingest keeps one. Required: an upload without it
+    -- could not be placed among the helmet's others.
+    record_seq              INTEGER      NOT NULL CHECK (record_seq >= 1),
 
     -- About changes of hands, not use (OI-PRIV-82 §5.1, kept).
     factory_reset_count     SMALLINT     NOT NULL DEFAULT 0 CHECK (factory_reset_count >= 0),

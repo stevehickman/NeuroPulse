@@ -71,9 +71,9 @@ $fn$ LANGUAGE plpgsql;
 \set refA 'AABBCCDDEEFF0011AABBCCDDEEFF0011'
 \set refB 'AABBCCDDEEFF0022AABBCCDDEEFF0022'
 
-INSERT INTO devices (warranty_token, device_model, hw_revision, manufacture_date, factory_id)
-VALUES (decode(:'hexA','hex'), 'NP-T1-HOME-STD', 'RevC', '2026-01-01', 'FAC01'),
-       (decode(:'hexB','hex'), 'NP-T1-HOME-STD', 'RevC', '2026-01-01', 'FAC01');
+INSERT INTO devices (warranty_token, device_model, hw_revision, manufacture_date, factory_id, record_seq)
+VALUES (decode(:'hexA','hex'), 'NP-T1-HOME-STD', 'RevC', '2026-01-01', 'FAC01', 1),
+       (decode(:'hexB','hex'), 'NP-T1-HOME-STD', 'RevC', '2026-01-01', 'FAC01', 1);
 
 \o /dev/null
 
@@ -273,10 +273,10 @@ SELECT must_accept('a quiet gap with an empty histogram is accepted',
 -- given an explicit day-precise date (refused) and the first of that month (the
 -- accept control, so a refusal cannot be for some other reason).
 SELECT must_reject('devices: day-granular last_seen_month rejected',
-  format('INSERT INTO devices (warranty_token, device_model, hw_revision, manufacture_date, factory_id, last_seen_month) VALUES (%L, ''NP-T1-HOME-STD'', ''RevC'', ''2026-01-01'', ''FAC01'', DATE ''2026-08-11'')',
+  format('INSERT INTO devices (warranty_token, device_model, hw_revision, manufacture_date, factory_id, record_seq, last_seen_month) VALUES (%L, ''NP-T1-HOME-STD'', ''RevC'', ''2026-01-01'', ''FAC01'', 1, DATE ''2026-08-11'')',
          decode('33333333333333333333333333333333333333333333333333333333333333CC','hex')));
 SELECT must_accept('devices: month-truncated last_seen_month accepted',
-  format('INSERT INTO devices (warranty_token, device_model, hw_revision, manufacture_date, factory_id, last_seen_month) VALUES (%L, ''NP-T1-HOME-STD'', ''RevC'', ''2026-01-01'', ''FAC01'', DATE ''2026-08-01'')',
+  format('INSERT INTO devices (warranty_token, device_model, hw_revision, manufacture_date, factory_id, record_seq, last_seen_month) VALUES (%L, ''NP-T1-HOME-STD'', ''RevC'', ''2026-01-01'', ''FAC01'', 1, DATE ''2026-08-01'')',
          decode('44444444444444444444444444444444444444444444444444444444444444DD','hex')));
 
 SELECT must_reject('shdr_accel_characterisation: day-granular ingest_month rejected',
@@ -286,13 +286,23 @@ SELECT must_accept('shdr_accel_characterisation: month-truncated ingest_month ac
   format('INSERT INTO shdr_accel_characterisation (warranty_token, char_programme_id, char_consent_granted, char_consent_epoch, char_record_seq, gap_index, ingest_month) VALUES (%L, 1, TRUE, 1, 400, 900, DATE ''2026-08-01'')', decode(:'hexA','hex')));
 
 -- ===========================================================================
+-- record_seq (schema Rev J, OI-PRIV-123 (1)) — required, from 1
+-- ===========================================================================
+SELECT must_reject('devices: a row without record_seq rejected (an upload could not be placed among the others)',
+  format('INSERT INTO devices (warranty_token, device_model, hw_revision, manufacture_date, factory_id) VALUES (%L, ''NP-T1-HOME-STD'', ''RevC'', ''2026-01-01'', ''FAC01'')',
+         decode('77777777777777777777777777777777777777777777777777777777777777A1','hex')));
+SELECT must_reject('devices: record_seq 0 rejected (the first record is 1)',
+  format('INSERT INTO devices (warranty_token, device_model, hw_revision, manufacture_date, factory_id, record_seq) VALUES (%L, ''NP-T1-HOME-STD'', ''RevC'', ''2026-01-01'', ''FAC01'', 0)',
+         decode('77777777777777777777777777777777777777777777777777777777777777A2','hex')));
+
+-- ===========================================================================
 -- TIME-02, schema Rev G (OI-PRIV-58) — the manufacture dates refuse a day too
 -- ===========================================================================
 SELECT must_reject('devices: day-granular manufacture_date rejected',
-  format('INSERT INTO devices (warranty_token, device_model, hw_revision, manufacture_date, factory_id) VALUES (%L, ''NP-T1-HOME-STD'', ''RevC'', ''2026-01-15'', ''FAC01'')',
+  format('INSERT INTO devices (warranty_token, device_model, hw_revision, manufacture_date, factory_id, record_seq) VALUES (%L, ''NP-T1-HOME-STD'', ''RevC'', ''2026-01-15'', ''FAC01'', 1)',
          decode('55555555555555555555555555555555555555555555555555555555555555EE','hex')));
 SELECT must_accept('devices: month-truncated manufacture_date accepted',
-  format('INSERT INTO devices (warranty_token, device_model, hw_revision, manufacture_date, factory_id) VALUES (%L, ''NP-T1-HOME-STD'', ''RevC'', ''2026-01-01'', ''FAC01'')',
+  format('INSERT INTO devices (warranty_token, device_model, hw_revision, manufacture_date, factory_id, record_seq) VALUES (%L, ''NP-T1-HOME-STD'', ''RevC'', ''2026-01-01'', ''FAC01'', 1)',
          decode('66666666666666666666666666666666666666666666666666666666666666FF','hex')));
 SELECT must_reject('module_life: day-granular module_manufacture_date rejected',
   format('INSERT INTO module_life (warranty_token, module_ref, module_part_type, module_manufacture_date) VALUES (%L, %L, ''PBM_HEX'', DATE ''2026-01-15'')',
@@ -313,7 +323,7 @@ SELECT must_reject('telemetry for an unknown warranty_token rejected',
 -- ===========================================================================
 \o
 \echo ''
-\echo 'NeurOne SHDR Rev I - live constraint tests (real PostgreSQL)'
+\echo 'NeurOne SHDR Rev J - live constraint tests (real PostgreSQL)'
 \echo ''
 
 SELECT CASE WHEN passed THEN '  PASS  ' ELSE '  FAIL  ' END || rpad(kind, 8) || name ||

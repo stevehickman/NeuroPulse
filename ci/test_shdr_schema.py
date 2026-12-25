@@ -42,7 +42,7 @@ from NP-FW-EMMC-002 §G.3 and §A.4:
      and no session or ordering counter in accessory_auth_log (AUTH-01,
      REQ-NASAL-16 (a)).
  13. The general tables are latest state (SHAPE-01), with one month anchor
-     (MONTH-01), no count of use but the two that order uploads (COUNT-01) and
+     (MONTH-01), no count of use (COUNT-01; Rev J removed the last two) and
      no raw module UID (MODREF-01): REQ-SHDR-24, schema Rev I, OI-PRIV-82.
 
 Usage:
@@ -1267,16 +1267,15 @@ MONTH_ANCHOR_RE = re.compile(r"_month$", re.IGNORECASE)
 MONTH_ANCHOR_ALLOWED: frozenset[tuple[str, str]] = frozenset({("devices", "last_seen_month")})
 
 # COUNT-01 (REQ-SHDR-24 (c)): no count of use in a general table (OI-PRIV-82 Q4
-# A). The pattern is the shape every count of use in this schema has had. The
-# two tolerated (devices.session_count and usb_c_insertion_count) order uploads
-# (REQ-SHDR-14 (d)) until OI-PRIV-123 (1) replaces them; factory_reset_count is
-# about changes of hands, not use (OI-PRIV-82 §5.1, kept).
+# A). The pattern is the shape every count of use in this schema has had. Since
+# schema Rev J none is tolerated: uploads are ordered by devices.record_seq, a
+# content-change sequence (OI-PRIV-123 (1)), not by devices.session_count and
+# usb_c_insertion_count as before. factory_reset_count is about changes of
+# hands, not use (OI-PRIV-82 §5.1, kept).
 COUNT_OF_USE_RE = re.compile(
     r"_count$|_sessions$|_uses$|_cycles_observed$|^mate_cycles$", re.IGNORECASE,
 )
 COUNT_ALLOWED: frozenset[tuple[str, str]] = frozenset({
-    ("devices", "session_count"),         # OI-PRIV-123 (1): leaves with the new upload order
-    ("devices", "usb_c_insertion_count"), # OI-PRIV-123 (1): leaves with the new upload order
     ("devices", "factory_reset_count"),
 })
 

@@ -174,10 +174,11 @@ def bx(hexstr: str) -> str:
 class Upload:
     """One docking's record, as the ingest service hands it to np_batch_load."""
 
-    def __init__(self, token: str, sessions: int, insertions: int | None = None,
+    def __init__(self, token: str, sessions: int,
                  modules: list[str] | None = None, extra: dict | None = None) -> None:
+        # `sessions` is the record's content version: it is the record_seq (schema Rev J, OI-PRIV-123 (1)), and the
+        # values below that differ between a device's uploads are drawn from it, so one record_seq is one content.
         self.token, self.sessions = token, sessions
-        self.insertions = sessions + 3 if insertions is None else insertions
         self.modules = modules if modules is not None else []
         self.extra = extra or {}
 
@@ -187,8 +188,7 @@ class Upload:
         # device's uploads (pd_negotiation_failures, wear_indicator_slc, the PD-ratio trend) shows which upload won.
         rec = {
             "devices": [{"warranty_token": t, "device_model": "NP-T1-HOME-STD", "hw_revision": "B",
-                         "manufacture_date": "2026-01-01", "factory_id": "F1", "session_count": s,
-                         "usb_c_insertion_count": self.insertions}],
+                         "manufacture_date": "2026-01-01", "factory_id": "F1", "record_seq": s}],
             "hub_thermal_telemetry": [{"warranty_token": t, "ntc_reference_drift_flag": s % 2 == 0}],
             "power_telemetry": [{"warranty_token": t, "pd_lowest_watts": 65, "pd_negotiation_failures": s,
                                  "supercap_capacitance_f": 22.0}],
@@ -431,11 +431,11 @@ def _both_orders(srv: Server, tmpl: str, older: Upload, newer: Upload, query: st
 # @verifies REQ-SHDR-14#d
 def test_devices_and_module_life_merge_by_the_devices_counters(srv: Server, tmpl: str) -> None:
     got = _both_orders(srv, tmpl, Upload(tok(0xA1), 10, modules=[uid(0xB1)]), Upload(tok(0xA1), 20, modules=[uid(0xB1)]),
-                       "SELECT d.session_count, d.usb_c_insertion_count, p.pd_negotiation_failures,"
+                       "SELECT d.record_seq, p.pd_negotiation_failures,"
                        " m.pd_ratio_trend_per_session, (SELECT count(*) FROM hub_thermal_telemetry)"
                        " FROM devices d JOIN module_life m USING (warranty_token) JOIN power_telemetry p USING (warranty_token);")
-    sessions, insertions, failures, trend, hub_rows = got[0]
-    assert (int(sessions), int(insertions), int(failures), int(hub_rows)) == (20, 23, 20, 1), got
+    seq, failures, trend, hub_rows = got[0]
+    assert (int(seq), int(failures), int(hub_rows)) == (20, 20, 1), got
     assert abs(float(trend) - (-0.020)) < 1e-6, trend
 
 
@@ -486,7 +486,7 @@ def test_an_older_upload_arriving_late_changes_no_snapshot_row(srv: Server, tmpl
         older = Upload(tok(0xA8), 5, modules=[uid(0xB8)])
         write_batch(db, [newer], EARLIER)
         write_batch(db, [older], MONTH)
-        got = db.sql("SELECT d.session_count, p.pd_negotiation_failures, m.pd_ratio_trend_per_session,"
+        got = db.sql("SELECT d.record_seq, p.pd_negotiation_failures, m.pd_ratio_trend_per_session,"
                      " s.wear_indicator_slc, d.last_seen_month::text, (SELECT count(*) FROM hub_thermal_telemetry)"
                      " FROM devices d JOIN module_life m USING (warranty_token)"
                      " JOIN power_telemetry p USING (warranty_token) JOIN storage_health s USING (warranty_token);")
@@ -537,10 +537,35 @@ def test_resend_in_a_later_month_writes_nothing(srv: Server, tmpl: str) -> None:
         before = counts(db, NO_KEY)
         write_batch(db, [newer], MONTH)
         assert counts(db, NO_KEY) == before == ["1"], (before, counts(db, NO_KEY))
-        assert db.sql("SELECT last_seen_month::text FROM devices;") == [[EARLIER]]
+        # The resend writes no row, but the device is seen in the later month (schema Rev J: an unchanged
+        # record_seq is also how an unchanged helmet uploads, and survival analysis needs its last month seen).
+        assert db.sql("SELECT last_seen_month::text FROM devices;") == [[MONTH]]
         assert db.sql(f"SELECT count(*) FROM np_stage.sealed WHERE month = '{MONTH}';") == [["0"]]
         write_batch(db, [older], "2026-11-01")
         assert counts(db, NO_KEY) == ["2"], counts(db, NO_KEY)
+    finally:
+        db.drop()
+
+
+# @verifies REQ-SHDR-14#d
+def test_an_unchanged_helmet_writes_nothing_but_is_seen_each_month(srv: Server, tmpl: str) -> None:
+    """Schema Rev J: a helmet whose record has not changed sends the same record_seq. A later month's batch writes
+    none of its rows, its append rows included, but moves the device's last_seen_month to that month; a changed
+    record then writes as usual."""
+    db = Db(srv, tmpl)
+    try:
+        same = Upload(tok(0xA9), 4, modules=[uid(0xB9)], extra=FAULT)
+        write_batch(db, [same], EARLIER)
+        xmins = all_xmins(db)
+        write_batch(db, [same, same], MONTH)
+        assert db.sql("SELECT last_seen_month::text, record_seq FROM devices;") == [[MONTH, "4"]]
+        assert counts(db, ("module_life", "power_telemetry") + NO_KEY) == ["1", "1", "1"]
+        child = " UNION ALL ".join(f"SELECT xmin::text FROM {t}" for t in ("module_life", "power_telemetry", "storage_health"))
+        assert {r[0] for r in db.sql(child + ";")} <= xmins, "an unchanged upload rewrote a child row"
+        write_batch(db, [Upload(tok(0xA9), 5, modules=[uid(0xB9)], extra=FAULT)], "2026-11-01")
+        assert db.sql("SELECT last_seen_month::text, record_seq FROM devices;") == [["2026-11-01", "5"]]
+        assert db.sql("SELECT pd_negotiation_failures FROM power_telemetry;") == [["5"]]
+        assert counts(db, NO_KEY) == ["2"]
     finally:
         db.drop()
 
@@ -760,6 +785,7 @@ GATE_TESTS = [
     test_an_older_upload_arriving_late_changes_no_snapshot_row,
     test_redelivered_upload_is_written_once,
     test_resend_in_a_later_month_writes_nothing,
+    test_an_unchanged_helmet_writes_nothing_but_is_seen_each_month,
     test_malformed_upload_is_refused_when_loaded,
     test_sealed_staging_is_logged_closed_and_emptied_by_its_batch,
     test_batch_refuses_unless_every_sealed_row_is_loaded,
@@ -780,7 +806,7 @@ def naive_write(db: Db, arrivals: list[Upload], month: str, one_transaction: boo
     """
     upsert = {
         "devices": " ON CONFLICT (warranty_token) DO UPDATE SET"
-                   " session_count = GREATEST(devices.session_count, EXCLUDED.session_count)",
+                   " record_seq = GREATEST(devices.record_seq, EXCLUDED.record_seq)",
     }
     blocks = []
     for u in arrivals:

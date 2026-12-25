@@ -693,8 +693,9 @@ def test_production_schema_has_one_month_anchor() -> None:
 # @verifies REQ-SHDR-24#c
 def test_a_count_of_use_is_rejected() -> None:
     """COUNT-01 must refuse every shape of count of use the schema has carried,
-    in any general table; it tolerates only the two upload-order counts and
-    factory_reset_count in devices, and the window's tables."""
+    in any general table, devices' former upload-order counts included (schema
+    Rev J); it tolerates factory_reset_count, the upload sequence and the
+    window's tables."""
     for table, ddl in (("devices", "supercap_cycle_count INTEGER     NOT NULL DEFAULT 0"),
                        ("socket_life", "socket_mate_cycles_observed INTEGER NOT NULL DEFAULT 0"),
                        ("module_life", "module_session_count INTEGER     NOT NULL DEFAULT 0"),
@@ -703,13 +704,14 @@ def test_a_count_of_use_is_rejected() -> None:
                        ("power_telemetry", "vns_pad_sessions    INTEGER      NOT NULL DEFAULT 0"),
                        ("power_telemetry", "intranasal_sleeve_uses INTEGER  NOT NULL DEFAULT 0"),
                        ("socket_life", "mate_cycles         INTEGER      NOT NULL DEFAULT 0"),
-                       ("fault_log", "session_count       INTEGER      NOT NULL DEFAULT 0")):
+                       ("fault_log", "session_count       INTEGER      NOT NULL DEFAULT 0"),
+                       ("devices", "session_count       INTEGER      NOT NULL DEFAULT 0"),
+                       ("devices", "usb_c_insertion_count INTEGER    NOT NULL DEFAULT 0")):
         cols = parse_columns(_unique(table, ddl))
         assert len(cols) == 3, "parser did not see the fixture's columns — the test would be vacuous"
         assert [f.check_id for f in check_no_count_of_use(cols)] == ["COUNT-01"], (table, ddl)
     tolerated = parse_columns(_named_table("devices",
-        "session_count       INTEGER      NOT NULL DEFAULT 0",
-        "usb_c_insertion_count INTEGER    NOT NULL DEFAULT 0",
+        "record_seq          INTEGER      NOT NULL CHECK (record_seq >= 1)",
         "factory_reset_count SMALLINT     NOT NULL DEFAULT 0"))
     window = parse_columns(_named_table("shdr_accel_characterisation", "impact_event_count  BIGINT       NOT NULL"))
     assert not check_no_count_of_use(tolerated) and not check_no_count_of_use(window)
@@ -717,12 +719,17 @@ def test_a_count_of_use_is_rejected() -> None:
 
 # @verifies REQ-SHDR-24#c
 def test_production_schema_has_no_count_of_use() -> None:
-    """The real schema passes COUNT-01 while it sees devices' two upload-order
-    counts, and restoring a Rev H count fails the gate."""
+    """The real schema passes COUNT-01 while it sees devices' upload sequence,
+    and restoring a Rev H count, or Rev I's session_count, fails the gate."""
     sql = SCHEMA_DEFAULT.read_text(encoding="utf-8")
     columns = parse_columns(sql)
-    assert {("devices", "session_count"), ("devices", "usb_c_insertion_count")} <= {(c.table, c.column) for c in columns}
+    assert ("devices", "record_seq") in {(c.table, c.column) for c in columns}
     assert not check_no_count_of_use(columns)
+    seq = "    record_seq              INTEGER      NOT NULL CHECK (record_seq >= 1),\n"
+    assert sql.count(seq) == 1, "the mutation anchor moved — this test and the schema have drifted"
+    rev_i = sql.replace(seq, seq + "    session_count           INTEGER      NOT NULL DEFAULT 0 CHECK (session_count >= 0),\n", 1)
+    assert any(f.check_id == "COUNT-01" and f.location.startswith("devices.session_count")
+               for f in run_all_checks(rev_i).failures), "Rev I's session_count passed the gate"
     anchor = "    retirement_flag         BOOLEAN      NOT NULL DEFAULT FALSE,\n"
     broken = sql.replace(anchor, anchor + "    module_session_count    INTEGER      NOT NULL DEFAULT 0,\n", 1)
     assert broken != sql, "the mutation changed nothing — the test and the schema have drifted"
