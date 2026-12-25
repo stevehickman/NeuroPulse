@@ -760,7 +760,7 @@ removed from the fleet, `devices.session_count`; coarsened on the helmet, `devic
 `module_life.module_mate_cycles_observed`, and the four exposure totals of the per-module running totals (sessions and
 time present, sessions and time used).
 
-**Nothing is built, and the build is `OI-PRIV-122`.** The hub's fleet record (`NP-FW-HUB-001` §6.12) sends
+**Nothing is built, and the build is `OI-PRIV-123`.** The hub's fleet record (`NP-FW-HUB-001` §6.12) sends
 `devices.session_count` and `devices.usb_c_insertion_count` exactly today, and the ingest orders and deduplicates a
 helmet's uploads by that pair (`REQ-SHDR-14` (d)), so removing one and coarsening the other needs a new per-helmet upload
 sequence that is not a count of use. The registered tables that would carry the window's exact counts, and the buckets
