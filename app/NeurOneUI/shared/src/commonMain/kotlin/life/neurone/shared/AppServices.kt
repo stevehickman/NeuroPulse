@@ -127,7 +127,7 @@ class AppServices(
         val gated = platform.gatedKeyStore
         val lock = presenceLock
         val secrets = platform.secretKeyStore
-        if (gated != null && lock != null && secrets != null) {
+        val users = if (gated != null && lock != null && secrets != null) {
             ProtectedStorage.openGated(platform.keyValueStore, secrets, gated, lock, { EncryptedKeyValueStore.uhdrKeys() }, { EncryptedKeyValueStore.deviceTierKeys() })
         } else if (gated != null) {
             // A host that offers the gate fails closed over a value sealed under the gated key (`REQ-PRES-11` (b)).
@@ -136,8 +136,9 @@ class AppServices(
             ProtectedStorage.open(platform.keyValueStore, platform.secretKeyStore) { EncryptedKeyValueStore.uhdrKeys() }
         }
         // The warranty owner's keys under the owner's own key, in neither user tier, so a user's move off this device has no effect on
-        // them (`REQ-SHDR-10` (e); the principal, 2026-11-30, `OI-PRIV-63`).
-        .withOwnerTier(platform.keyValueStore, platform.ownerKeyStore, platform.secretKeyStore)
+        // them (`REQ-SHDR-10` (e); the principal, 2026-11-30, `OI-PRIV-63`). Named first, never chained onto the last branch: a call after
+        // the closing brace belongs to the inner `if` alone, and the gated run then opened with no owner's tier at all.
+        users.withOwnerTier(platform.keyValueStore, platform.ownerKeyStore, platform.secretKeyStore)
     }
 
     /** What turning the gate on or off came to. */
@@ -316,6 +317,12 @@ class AppServices(
     )
     /** The warranty owner's records, one per helmet, apart from every user's data (`REQ-SHDR-10`). */
     val warrantyOwnerStore = WarrantyOwnerStore(keyValueStore, staging = platform.shdrStaging)
+
+    /** The warranty owner's recovery code, for the owner's own bundle and never a user's (`REQ-SHDR-10` (q)). */
+    val ownerRecoveryCode = life.neurone.shared.migration.OwnerRecoveryCode(
+        keyValueStore, protectedStorage.ownerSealer,
+        keptSealed = { protectedStorage.keepsFromTheClear(EncryptedKeyValueStore.OWNER_BACKUP_KEY) },
+    )
     val warrantyAnalyticsGate = WarrantyAnalyticsGate(warrantyOwnerStore)
     /**
      * The warranty owner's two general-consent prompts (`REQ-SHDR-12`): built on the owner's store and gate only, never on a
@@ -823,10 +830,14 @@ class AppServices(
             if (state == life.neurone.core.common.PresenceState.LOCKED) {
                 backupFolder?.forget()
                 cloudBackup?.forget()
+                ownerRecoveryCode.abandon() // the page may not be drawn again until the app returns, so the code does not wait for it
                 unreadable.value = false
             } else {
                 refreshUnreadableHealthData()
                 migrateLegacyFaultLedgers()
+                // A window that ended while locked found the owner's enrolment closed: the report the link still holds is applied now.
+                CharacterisationWindowWiring.apply(gattManager.characterisationWindow.value, gattManager.hubIdentifier.value, characterisationEnrolmentGate)
+                refreshStealth() // the owner's lock on the helmet's lights reads as absent while locked
                 scope.launch {
                     backupFolder?.reload()
                     cloudBackup?.reload()
