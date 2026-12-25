@@ -1653,8 +1653,15 @@ mod tests {
         let owner = list("warrantyOwner");
         assert_eq!(
             owner,
-            ["np.shdr.device-token", "np.warranty-owner.decisions", "np.warranty-owner.records", "np.warranty-owner.role"],
-            "the owner's consent and other decisions, the token kept under the owner's consent, and the install's role record (OI-PRIV-89)"
+            [
+                "np.shdr.device-token",
+                "np.warranty-owner.backup-key",
+                "np.warranty-owner.decisions",
+                "np.warranty-owner.records",
+                "np.warranty-owner.role"
+            ],
+            "the owner's consent and other decisions, the token kept under the owner's consent, the key made from the owner's recovery code \
+             (REQ-SHDR-10 (q)), and the install's role record (OI-PRIV-89)"
         );
         for k in &owner {
             assert!(!all_keys().contains(k), "{k}: a user's clear forgets nothing of the owner's (OI-PRIV-63)");

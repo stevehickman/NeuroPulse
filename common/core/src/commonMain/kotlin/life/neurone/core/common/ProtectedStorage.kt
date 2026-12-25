@@ -1,5 +1,8 @@
 package life.neurone.core.common
 
+import life.neurone.core.data.BundleKey
+import life.neurone.core.data.KeptKeySealer
+
 // How the app's UHDR-class state is held on this run, decided once, in common code, for every host (privacy review, desktop audit
 // item 1). Before this, a launch on which the host's keystore could not be used fell back to the host's plain store. That is right
 // for a host that never sealed anything, and wrong for one that had: the sealed values then read as raw ciphertext (consent
@@ -41,6 +44,12 @@ class ProtectedStorage private constructor(
     /** Whether the owner's tier keeps [ownerKeys] off the disk in the clear (sealed under the owner's key, or held in memory), whatever [state] is. */
     private val ownerKeysKept: Boolean = false,
     private val uploadView: KeyValueStore? = null,
+    /**
+     * Seals a key kept for the warranty owner under the owner's own key (`REQ-SHDR-10` (p)): the key made from the owner's recovery code.
+     * Null unless the owner's tier is sealed on this run, so a run that cannot seal keeps no such key. It seals and opens nothing until the
+     * owner has logged in, and the SHDR upload's view has no way to it.
+     */
+    val ownerSealer: KeptKeySealer? = null,
 ) {
     /**
      * The store the SHDR fleet upload reads and writes through (`REQ-SHDR-10` (l); the principal, 2026-12-01, `OI-PRIV-63`): [store], except
@@ -106,7 +115,7 @@ class ProtectedStorage private constructor(
             }
         }.getOrNull()
         return when {
-            sealed != null -> withOwnerStore(sealed, ownerKeys, keptFromTheClear = true)
+            sealed != null -> withOwnerStore(sealed, ownerKeys, keptFromTheClear = true, sealer = sealed)
             holdsSealedValue(host, ownerKeys) ->
                 withOwnerStore(MemoryOnlyKeysKeyValueStore(host, ownerKeys, removeStaleFromInner = false), ownerKeys, keptFromTheClear = true)
             else -> withOwnerStore(host, ownerKeys, keptFromTheClear = false)
@@ -120,7 +129,7 @@ class ProtectedStorage private constructor(
      * later is closed to the upload, and closed at the owner's login in the screens' view, until it is named here: the default is shut,
      * never open. (With no gate there is no login, and the screens' view opens the whole tier, as it opens every other value.)
      */
-    private fun withOwnerStore(ownerStore: KeyValueStore, keys: Set<String>, keptFromTheClear: Boolean): ProtectedStorage {
+    private fun withOwnerStore(ownerStore: KeyValueStore, keys: Set<String>, keptFromTheClear: Boolean, sealer: KeptKeySealer? = null): ProtectedStorage {
         val beforeLogin = keys intersect OWNER_BEFORE_LOGIN_KEYS
         val screens = presenceLock?.let { KeyRoutingKeyValueStore(OwnerLoginGateKeyValueStore(ownerStore, it), ownerStore, beforeLogin) } ?: ownerStore
         val upload = KeyRoutingKeyValueStore(ClosedToTheUpload, ownerStore, keys intersect OWNER_UPLOAD_KEYS)
@@ -133,7 +142,17 @@ class ProtectedStorage private constructor(
             ownerKeys = keys,
             ownerKeysKept = keptFromTheClear,
             uploadView = KeyRoutingKeyValueStore(store, upload, keys),
+            ownerSealer = sealer?.let { OwnerLoginGateSealer(it, presenceLock) },
         )
+    }
+
+    /** The owner's sealer behind the owner's login: while [lock] is shut it seals and opens nothing, as the owner's values read as absent. */
+    private class OwnerLoginGateSealer(private val inner: KeptKeySealer, private val lock: PresenceLock?) : KeptKeySealer {
+        private val open: Boolean get() = lock?.isUnlocked != false
+
+        override fun sealKept(name: String, key: BundleKey): String? = if (open) inner.sealKept(name, key) else null
+
+        override fun openKept(name: String, sealed: String): BundleKey? = if (open) inner.openKept(name, sealed) else null
     }
 
     /**

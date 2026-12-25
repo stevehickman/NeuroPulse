@@ -1486,6 +1486,7 @@ mod tests {
         old.kv.insert("np.warranty-owner.records".into(), "owner-sealed".into());
         old.kv.insert("np.warranty-owner.decisions".into(), "decisions-sealed".into());
         old.kv.insert("np.warranty-owner.role".into(), "role-sealed".into());
+        old.kv.insert("np.warranty-owner.backup-key".into(), "backup-key-sealed".into());
         old.kv.insert("np.shdr.device-token".into(), "token-sealed".into());
         old.files.insert(format!("files/{}{}.bin", super::OWNER_FILE_PREFIX, "ab".repeat(32)), vec![0x5A; 64]);
         old.files.insert(format!("files\\{}{}.bin.part", super::OWNER_FILE_PREFIX, "cd".repeat(32)), vec![0x5B; 8]);
@@ -1508,7 +1509,14 @@ mod tests {
         assert_eq!(old.files.keys().cloned().collect::<Vec<_>>(), owner_files, "the user's files are gone and the owner's staged records stay");
         assert_eq!(
             old.kv.keys().map(String::as_str).collect::<Vec<_>>(),
-            ["np.migration.cleared", "np.shdr.device-token", "np.warranty-owner.decisions", "np.warranty-owner.records", "np.warranty-owner.role"],
+            [
+                "np.migration.cleared",
+                "np.shdr.device-token",
+                "np.warranty-owner.backup-key",
+                "np.warranty-owner.decisions",
+                "np.warranty-owner.records",
+                "np.warranty-owner.role"
+            ],
             "every user and install key is forgotten and the owner's are left (OI-PRIV-63), the role record included (OI-PRIV-89)"
         );
         assert_eq!(old.kv["np.warranty-owner.records"], "owner-sealed", "left as it was");
