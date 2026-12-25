@@ -13,7 +13,6 @@
 
 #include <string.h>
 
-#include "np_session_log.h"
 
 /* 'N' 'P' 'S' 'R' (§6.12). */
 static const uint8_t REC_MAGIC[4] = { 0x4Eu, 0x50u, 0x53u, 0x52u };
@@ -75,7 +74,7 @@ static bool snapshot_ok(const np_shdr_snapshot_t *s, text_lens_t *n)
         return false;
     }
     /* INTEGER is signed: a count above its maximum is refused, never wrapped. */
-    if (s->session_count > NP_SHDR_INTEGER_MAX || s->usb_c_insertion_count > NP_SHDR_INTEGER_MAX) {
+    if (s->record_seq > NP_SHDR_INTEGER_MAX) {
         return false;
     }
     return true;
@@ -178,14 +177,13 @@ static void emit(emitter_t *e, const np_shdr_snapshot_t *s, const text_lens_t *n
     put_u8(e, 0u);   /* sections */
     put_u8(e, 0u);   /* reserved */
 
-    /* devices (1): the helmet's identity, its session count and its USB-C insertion count, in column order. */
+    /* devices (1): the helmet's identity and its record_seq, in column order. */
     section_one_row(e, (uint8_t)NP_SHDR_TABLE_DEVICES);
     put_text(e, (uint8_t)NP_SHDR_DEVICES_DEVICE_MODEL, id->device_model, n->model);
     put_text(e, (uint8_t)NP_SHDR_DEVICES_HW_REVISION, id->hw_revision, n->hw);
     put_date(e, (uint8_t)NP_SHDR_DEVICES_MANUFACTURE_DATE, id->manufacture_year, id->manufacture_month);
     put_text(e, (uint8_t)NP_SHDR_DEVICES_FACTORY_ID, id->factory_id, n->factory);
-    put_integer(e, (uint8_t)NP_SHDR_DEVICES_SESSION_COUNT, s->session_count);
-    put_integer(e, (uint8_t)NP_SHDR_DEVICES_USB_C_INSERTION_COUNT, s->usb_c_insertion_count);
+    put_integer(e, (uint8_t)NP_SHDR_DEVICES_RECORD_SEQ, s->record_seq);
     row_end(e);
 
     /* Nothing else (REQ-FWHUB-127): the consumable counts are counts of use and stay on the helmet (OI-PRIV-82
@@ -198,13 +196,16 @@ static void emit(emitter_t *e, const np_shdr_snapshot_t *s, const text_lens_t *n
 
 /* ── API ─────────────────────────────────────────────────────────────────── */
 
-np_hub_status_t np_shdr_record_encode(const np_shdr_snapshot_t *s, uint8_t *out, size_t cap, size_t *len_out)
+/* The encoder.  allow_zero_seq: the builder's content encoding, record_seq written as 0; never a record sent. */
+static np_hub_status_t encode(const np_shdr_snapshot_t *s, bool allow_zero_seq, uint8_t *out, size_t cap,
+                              size_t *len_out)
 {
     text_lens_t n = { 0u, 0u, 0u };
     emitter_t e;
     size_t len;
 
-    if (s == NULL || out == NULL || len_out == NULL || !snapshot_ok(s, &n)) {
+    if (s == NULL || out == NULL || len_out == NULL || !snapshot_ok(s, &n) ||
+        (s->record_seq == 0u && !allow_zero_seq)) {
         return refuse(NP_HUB_ERR_INVALID_ARG, out, cap, len_out);
     }
 
@@ -222,28 +223,52 @@ np_hub_status_t np_shdr_record_encode(const np_shdr_snapshot_t *s, uint8_t *out,
     return NP_HUB_OK;
 }
 
-np_hub_status_t np_shdr_record_build(const np_shdr_identity_t *id, const uint32_t *usb_c_insertions,
+np_hub_status_t np_shdr_record_encode(const np_shdr_snapshot_t *s, uint8_t *out, size_t cap, size_t *len_out)
+{
+    return encode(s, false, out, cap, len_out);
+}
+
+np_hub_status_t np_shdr_record_build(const np_shdr_identity_t *id, np_shdr_seq_state_t *seq,
                                      uint8_t *out, size_t cap, size_t *len_out)
 {
     np_shdr_snapshot_t snap;
+    uint8_t content[NP_SHDR_REC_MAX_LEN];
+    size_t content_len = 0u;
+    np_hub_status_t st;
 
-    if (id == NULL || usb_c_insertions == NULL) {
-        return refuse(NP_HUB_ERR_NOT_PRESENT, out, cap, len_out);   /* the hub keeps neither */
+    if (id == NULL || seq == NULL) {
+        return refuse(NP_HUB_ERR_NOT_PRESENT, out, cap, len_out);   /* the hub keeps neither yet */
     }
-    if (out == NULL || len_out == NULL) {
+    if (out == NULL || len_out == NULL || seq->content_len > sizeof seq->content) {
         return refuse(NP_HUB_ERR_INVALID_ARG, out, cap, len_out);
     }
 
     memset(&snap, 0, sizeof snap);
     snap.identity = *id;
-    snap.usb_c_insertion_count = *usb_c_insertions;
 
-    /* The count in force (REQ-FWHUB-123 (b)): the larger of the Config record and the copy beside the SHDR log, as
-     * np_log_init() seeded it at bring-up.  Never the Config record alone, which lags after a failed save, because a
-     * wrong count would misorder the helmet's uploads (REQ-SHDR-14 (d)).  A new helmet's is 0. */
-    snap.session_count = np_log_session_count();
+    /* The content: the record with record_seq written as 0.  A content the record cannot carry is refused here. */
+    st = encode(&snap, true, content, sizeof content, &content_len);
+    if (st != NP_HUB_OK) {
+        return refuse(st, out, cap, len_out);
+    }
 
-    /* The consumable counts are not read (REQ-FWHUB-127): they stay on the helmet. */
+    /* record_seq advances exactly when the content changed (REQ-FWHUB-126 (e); OI-PRIV-123 (1)). */
+    const bool same = seq->record_seq != 0u && seq->content_len == content_len &&
+                      memcmp(seq->content, content, content_len) == 0;
+    if (same) {
+        snap.record_seq = seq->record_seq;
+    } else {
+        if (seq->record_seq >= NP_SHDR_INTEGER_MAX) {
+            return refuse(NP_HUB_ERR_INVALID_ARG, out, cap, len_out);   /* never wrapped */
+        }
+        snap.record_seq = seq->record_seq + 1u;
+    }
 
-    return np_shdr_record_encode(&snap, out, cap, len_out);
+    st = np_shdr_record_encode(&snap, out, cap, len_out);
+    if (st == NP_HUB_OK && !same) {
+        seq->record_seq = snap.record_seq;
+        seq->content_len = (uint16_t)content_len;
+        memcpy(seq->content, content, content_len);
+    }
+    return st;
 }

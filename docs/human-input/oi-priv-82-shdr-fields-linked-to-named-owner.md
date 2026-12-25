@@ -807,8 +807,9 @@ owner's group) is adopted, which would need this ruling revisited.
 
 **What it changes, and what is not built.** Recorded per field in `docs/reference/data-architecture-detail.md` §5.1 (the
 fleet field rulings). *Updated 2026-12-25, the same day:* the fleet schema is rebuilt to the rulings (revision I, with
-`REQ-SHDR-24` and its gate checks), and the hub's fleet record carries the `devices` row alone; what is left (a new
-upload order, the window's tables, the buckets, the hub's `module_ref`, the predictions table) is `OI-PRIV-123`.
+`REQ-SHDR-24` and its gate checks), and the hub's fleet record carries the `devices` row alone. The user then chose
+the upload order (a content-change sequence, `record_seq`; schema revision J), so no count of use reaches the fleet.
+What is left (the window's tables, the buckets, the hub's `module_ref`, the predictions table) is `OI-PRIV-123`.
 *Earlier the same day it read:* ~~Nothing is built: the schema still holds Rev H's tables, the hub writes per-session
 records to its SHDR log, and no `module_ref`, predictions table or window table exists.~~ **Building the rulings is `OI-PRIV-123`**,
 widened the same day from Q4 to every ruling here: a schema revision to the latest-state shapes, the hub's records and

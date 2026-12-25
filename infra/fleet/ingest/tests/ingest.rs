@@ -156,7 +156,7 @@ fn token(n: u64) -> String {
 fn upload(sessions: i64) -> Value {
     json!({
         "devices": [{ "device_model": "NP-T1-HOME-STD", "hw_revision": "B", "manufacture_date": "2026-01-01", "factory_id": "F1",
-                      "session_count": sessions, "usb_c_insertion_count": sessions + 3 }],
+                      "record_seq": sessions }],
         "hub_thermal_telemetry": [{ "ntc_reference_drift_flag": false }],
         "power_telemetry": [{ "pd_lowest_watts": 65, "pd_negotiation_failures": sessions, "supercap_capacitance_f": 22.0 }],
     })
@@ -224,7 +224,7 @@ fn a_month_in_several_parts_is_one_transaction_and_merges_each_device_once() {
     assert_eq!(written.len(), 1);
     assert_eq!((written[0].uploads, written[0].parts), (36, 6), "every upload, in parts of whole devices");
     let mut pg = c.sql();
-    assert_eq!(one(&mut pg, "SELECT count(*) || ',' || min(session_count) || ',' || max(session_count) FROM devices"), "12,12,12",
+    assert_eq!(one(&mut pg, "SELECT count(*) || ',' || min(record_seq) || ',' || max(record_seq) FROM devices"), "12,12,12",
                "each device takes its newest upload's counters");
     assert_eq!(one(&mut pg, "SELECT count(*) || ',' || min(pd_negotiation_failures) FROM power_telemetry"), "12,12",
                "one latest-state row per device (schema revision I), from its newest upload");
@@ -329,11 +329,11 @@ fn the_records_the_hub_wrote_are_staged_and_written_into_their_rows() {
     // A record the hub's writer could not have written: the tables refuse it (a required column left out), so 400.
     let mut short = records[0].1.clone();
     short[6] = 1; // one section: the devices row alone
-    let devices_end = 8 + 3 + 1 + (2 + 14) + (2 + 1) + (1 + 3) + (2 + 3) + (1 + 4) + (1 + 4);
+    let devices_end = 8 + 3 + 1 + (2 + 14) + (2 + 1) + (1 + 3) + (2 + 3) + (1 + 4);
     short.truncate(devices_end);
     assert_eq!(ingest.stage(&token(90), &short, Some(MONTH)), 200, "the control: the devices row alone is a record");
     let mut no_model = short.clone();
-    no_model[11] = 5; // five fields: drop device_model
+    no_model[11] = 4; // four fields: drop device_model
     no_model.drain(12..12 + 2 + 14);
     assert_eq!(ingest.stage(&token(91), &no_model, Some(MONTH)), 400, "a devices row without its required model");
     assert_eq!(ingest.stage(&token(92), &records[0].1[..records[0].1.len() - 1], Some(MONTH)), 400, "a record cut short");
@@ -344,7 +344,7 @@ fn the_records_the_hub_wrote_are_staged_and_written_into_their_rows() {
         let t = token(n as u64 + 1);
         let device = one(&mut pg, &format!(
             "SELECT row_to_json(d)::text FROM (SELECT device_model, hw_revision, manufacture_date::text AS manufacture_date, factory_id, \
-             session_count, usb_c_insertion_count FROM devices WHERE warranty_token = '\\x{t}'::bytea) d"));
+             record_seq FROM devices WHERE warranty_token = '\\x{t}'::bytea) d"));
         assert_eq!(serde_json::from_str::<Value>(&device).unwrap(), rows["devices"][0], "{name}: the devices row");
         // Since schema revision I the hub writes the devices row alone (OI-PRIV-82 Q4a: no count of use outside
         // the characterisation window), so a golden record holds no other table.

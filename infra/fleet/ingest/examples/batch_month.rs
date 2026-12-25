@@ -52,7 +52,7 @@ fn arg(args: &[String], name: &str, default: &str) -> String {
 }
 
 /// One upload of device `d`, its `u`-th of the month: a helmet with `sockets` modules, every table in full (schema
-/// revision I holds no per-session row, OI-PRIV-82 Q2 A). Values are within every CHECK of schema revision I.
+/// revision J holds no per-session row, OI-PRIV-82 Q2 A). Values are within every CHECK of schema revision J.
 fn record(d: usize, u: usize, sockets: usize) -> Value {
     let t = format!("\\x{:064x}", d + 1);
     let s = 10 + u as i64;
@@ -61,8 +61,7 @@ fn record(d: usize, u: usize, sockets: usize) -> Value {
     let each = |f: &dyn Fn(usize) -> Value| -> Value { Value::Array((0..sockets).map(f).collect()) };
     json!({
         "devices": [{"warranty_token": t, "device_model": "NP-T1-HOME-STD", "hw_revision": "B",
-                     "manufacture_date": "2026-01-01", "factory_id": "F1", "session_count": s,
-                     "usb_c_insertion_count": s + 3}],
+                     "manufacture_date": "2026-01-01", "factory_id": "F1", "record_seq": s}],
         "module_life": each(&|k| json!({"warranty_token": t, "module_ref": mref(k), "module_part_type": "T1-A-PBM-BASE",
             "module_manufacture_date": "2026-01-01"})),
         "module_inventory": each(&|k| json!({"warranty_token": t, "socket_number": socket(k), "module_ref": mref(k),

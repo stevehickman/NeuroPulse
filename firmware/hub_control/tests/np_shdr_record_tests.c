@@ -2,11 +2,10 @@
  * np_shdr_record_tests — the SHDR fleet record (REQ-FWHUB-125 to REQ-FWHUB-127; NP-FW-HUB-001 §6.12; OI-FLEET-02)
  * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
- * Linked for real: np_shdr_record.c.  Doubles: np_log_session_count() (the count in force, REQ-FWHUB-123), so each
- * test sets what it answers (np_session_log's own tests test it), and np_cons_read(), which counts its calls and
- * holds counts, so a builder that read the consumable counts (REQ-FWHUB-127: since schema revision I it must not)
- * would be seen.  np_session_count_load() is doubled too, answering a count behind
- * the one in force and counting its calls, so a builder that read the Config record alone would be seen.
+ * Linked for real: np_shdr_record.c.  Doubles, each counting its calls so a builder that read it would be seen:
+ * np_log_session_count() and np_session_count_load() (since schema revision J the record carries no session count,
+ * REQ-FWHUB-126) and np_cons_read() (no consumable count, REQ-FWHUB-127).  The sequence state the builder advances
+ * (record_seq, REQ-FWHUB-126 (e)) is the test's own.
  *
  * The record is read back by walk(), a reader of §6.12 for the one table the hub writes, written from the section
  * and not from the encoder: it refuses what §6.12 refuses, a table or column the hub does not write, and a negative
@@ -86,8 +85,11 @@ static np_hub_status_t g_config_status;    /* the Config record, np_session_coun
 static uint32_t        g_config_count;
 static unsigned        g_config_loads;
 
+static unsigned        g_log_reads;        /* the builder must never read the session count (REQ-FWHUB-126) */
+
 uint32_t np_log_session_count(void)
 {
+    g_log_reads++;
     return g_log_count;
 }
 
@@ -139,6 +141,7 @@ static void stores_reset(void)
     g_cons_counts[3] = 7u;   /* audio cup foam */
     g_cons_len = NP_CONS_WIRE_LEN;
     g_cons_reads = 0u;
+    g_log_reads = 0u;
 }
 
 /* ── Fixtures ───────────────────────────────────────────────────────────── */
@@ -162,45 +165,43 @@ static const golden_t GOLDEN[] = {
     { "identity",
       { .identity = { .device_model = "NP-T1-HOME-STD", .hw_revision = "B",
                       .manufacture_year = 2026u, .manufacture_month = 11u, .factory_id = "F01" },
-        .session_count = 1234u, .usb_c_insertion_count = 56u } },
-    { "after_nine_sessions",
+        .record_seq = 1234u } },
+    { "ninth_content",
       { .identity = { .device_model = "NP-T1-HOME-STD", .hw_revision = "B",
                       .manufacture_year = 2026u, .manufacture_month = 11u, .factory_id = "F01" },
-        .session_count = 9u, .usb_c_insertion_count = 12u } },
+        .record_seq = 9u } },
     { "new_device",
       { .identity = { .device_model = "NP-T1-CORE", .hw_revision = "A",
                       .manufacture_year = 2026u, .manufacture_month = 1u, .factory_id = "X" },
-        .session_count = 0u, .usb_c_insertion_count = 1u } },
+        .record_seq = 1u } },
     { "largest_values",
       { .identity = { .device_model = MODEL_32, .hw_revision = HW_REVISION_16,
                       .manufacture_year = 9999u, .manufacture_month = 12u, .factory_id = FACTORY_ID_16 },
-        .session_count = 2147483647u, .usb_c_insertion_count = 2147483647u } },
+        .record_seq = 2147483647u } },
 };
 
 /* GOLDEN[0], by hand from §6.12. */
 static const uint8_t EXPECTED_IDENTITY[] = {
-    0x4E, 0x50, 0x53, 0x52, 0x01, 0x49, 0x01, 0x00,        /* NPSR, format 1, 'I', 1 section, reserved     */
+    0x4E, 0x50, 0x53, 0x52, 0x01, 0x4A, 0x01, 0x00,        /* NPSR, format 1, 'J', 1 section, reserved     */
     0x01, 0x00, 0x01,                                        /* devices, one row                             */
-    0x06,                                                    /* six fields                                   */
+    0x05,                                                    /* five fields                                  */
     0x01, 0x0E, 'N', 'P', '-', 'T', '1', '-', 'H', 'O', 'M', 'E', '-', 'S', 'T', 'D',   /* 1 device_model    */
     0x02, 0x01, 'B',                                         /* 2 hw_revision                                */
     0x03, 0x07, 0xEA, 0x0B,                                  /* 3 manufacture_date: 2026, 11                 */
     0x04, 0x03, 'F', '0', '1',                               /* 4 factory_id                                 */
-    0x05, 0x00, 0x00, 0x04, 0xD2,                            /* 5 session_count 1234                         */
-    0x06, 0x00, 0x00, 0x00, 0x38,                            /* 6 usb_c_insertion_count 56                   */
+    0x05, 0x00, 0x00, 0x04, 0xD2,                            /* 5 record_seq 1234                            */
 };
 
-/* GOLDEN[1], by hand from §6.12: other counts, the same one section. */
+/* GOLDEN[1], by hand from §6.12: another record_seq, the same one section. */
 static const uint8_t EXPECTED_AFTER_NINE[] = {
-    0x4E, 0x50, 0x53, 0x52, 0x01, 0x49, 0x01, 0x00,        /* NPSR, format 1, 'I', 1 section, reserved     */
+    0x4E, 0x50, 0x53, 0x52, 0x01, 0x4A, 0x01, 0x00,        /* NPSR, format 1, 'J', 1 section, reserved     */
     0x01, 0x00, 0x01,
-    0x06,
+    0x05,
     0x01, 0x0E, 'N', 'P', '-', 'T', '1', '-', 'H', 'O', 'M', 'E', '-', 'S', 'T', 'D',
     0x02, 0x01, 'B',
     0x03, 0x07, 0xEA, 0x0B,
     0x04, 0x03, 'F', '0', '1',
-    0x05, 0x00, 0x00, 0x00, 0x09,                            /* 5 session_count 9                            */
-    0x06, 0x00, 0x00, 0x00, 0x0C,                            /* 6 usb_c_insertion_count 12                   */
+    0x05, 0x00, 0x00, 0x00, 0x09,                            /* 5 record_seq 9                               */
 };
 
 /* ── walk(): a reader of §6.12 for the two tables the hub writes ───────── */
@@ -212,16 +213,15 @@ typedef struct {
     uint8_t max;   /* VARCHAR(max) */
 } col_t;
 
-/* Schema revision I as §6.12's table states it.  From the document, not from np_shdr_record.h. */
+/* Schema revision J as §6.12's table states it.  From the document, not from np_shdr_record.h. */
 static const col_t DEVICES_COLUMNS[] = {
     { T_VARCHAR, 32u },   /* 1 device_model          */
     { T_VARCHAR, 16u },   /* 2 hw_revision           */
     { T_DATE, 0u },       /* 3 manufacture_date      */
     { T_VARCHAR, 16u },   /* 4 factory_id            */
-    { T_INTEGER, 0u },    /* 5 session_count         */
-    { T_INTEGER, 0u },    /* 6 usb_c_insertion_count */
-    { T_SMALLINT, 0u },   /* 7 factory_reset_count   */
-    { T_BOOLEAN, 0u },    /* 8 device_transferred    */
+    { T_INTEGER, 0u },    /* 5 record_seq            */
+    { T_SMALLINT, 0u },   /* 6 factory_reset_count   */
+    { T_BOOLEAN, 0u },    /* 7 device_transferred    */
 };
 
 typedef struct {
@@ -251,7 +251,7 @@ static void walk(const uint8_t *r, size_t len, walk_t *w)
     if (len < 8u) { w->why = "shorter than the header"; return; }
     if (memcmp(r, "NPSR", 4u) != 0) { w->why = "magic"; return; }
     if (r[4] != 1u) { w->why = "format"; return; }
-    if (r[5] != (uint8_t)'I') { w->why = "schema revision"; return; }
+    if (r[5] != (uint8_t)'J') { w->why = "schema revision"; return; }
     if (r[7] != 0u) { w->why = "reserved byte"; return; }
     w->sections = r[6];
     if (w->sections < 1u || w->sections > 17u) { w->why = "section count"; return; }
@@ -457,8 +457,7 @@ static void json_record(const golden_t *g, const uint8_t *rec, size_t len, bool 
     jprintf("            \"factory_id\": ");
     jstring(id->factory_id);
     jprintf(",\n");
-    jprintf("            \"session_count\": %lu,\n", (unsigned long)s->session_count);
-    jprintf("            \"usb_c_insertion_count\": %lu\n", (unsigned long)s->usb_c_insertion_count);
+    jprintf("            \"record_seq\": %lu\n", (unsigned long)s->record_seq);
     jprintf("          }\n");
     jprintf("        ]\n");
     jprintf("      }\n");
@@ -500,7 +499,7 @@ static void test_walk_refuses_what_6_12_refuses(void)
     } MUTATIONS[] = {
         { 0u, 'X', "a wrong magic" },
         { 4u, 2u, "another format" },
-        { 5u, 'J', "another schema revision" },
+        { 5u, 'K', "another schema revision" },
         { 7u, 1u, "a reserved byte not 0" },
         { 6u, 0u, "no sections" },
         { 6u, 3u, "more sections than follow" },
@@ -526,7 +525,7 @@ static void test_walk_refuses_what_6_12_refuses(void)
     walk_t w;
 
     walk(EXPECTED_IDENTITY, sizeof EXPECTED_IDENTITY, &w);
-    check(w.ok && w.nfields == 6u, "walk() reads the hand-written record (control)");
+    check(w.ok && w.nfields == 5u, "walk() reads the hand-written record (control)");
     for (size_t i = 0u; i < COUNT_OF(APPENDED); i++) {
         memcpy(r, EXPECTED_IDENTITY, sizeof EXPECTED_IDENTITY);
         memcpy(&r[sizeof EXPECTED_IDENTITY], APPENDED[i].tail, sizeof APPENDED[i].tail);
@@ -560,7 +559,7 @@ static void test_header_sections_rows_and_fields_are_laid_out_as_stated(void)
     check(np_shdr_record_encode(&GOLDEN[0].s, rec, sizeof rec, &len) == NP_HUB_OK &&
           len == sizeof EXPECTED_IDENTITY &&
           memcmp(rec, EXPECTED_IDENTITY, len) == 0,
-          "header (NPSR, format 1, 'I', 1 section, 0), devices (table, row count 1, six fields of column + value), "
+          "header (NPSR, format 1, 'J', 1 section, 0), devices (table, row count 1, five fields of column + value), "
           "and nothing after it, byte for byte");
     walk(rec, len, &w);
     check(w.ok, "and a reader of 6.12 reads it to the last byte");
@@ -568,7 +567,7 @@ static void test_header_sections_rows_and_fields_are_laid_out_as_stated(void)
     check(np_shdr_record_encode(&GOLDEN[1].s, rec, sizeof rec, &len) == NP_HUB_OK &&
           len == sizeof EXPECTED_AFTER_NINE &&
           memcmp(rec, EXPECTED_AFTER_NINE, len) == 0,
-          "other counts: the same one section, ending with the devices row, byte for byte");
+          "another record_seq: the same one section, ending with the devices row, byte for byte");
     walk(rec, len, &w);
     check(w.ok, "and a reader of 6.12 reads it to the last byte");
 }
@@ -582,13 +581,11 @@ static void test_values_are_encoded_by_their_column_type(void)
     walk_t w;
     const wfield_t *f;
 
-    s.session_count = 0x01020304u;
-    s.usb_c_insertion_count = 0x7F00A0B0u;
+    s.record_seq = 0x01020304u;
     check(encode_and_walk(&s, rec, &len, &w), "a snapshot of distinct bytes encodes and reads back");
     f = find(&w, 1u, 5u);
     check(f != NULL && rec[f->at] == 0x01u && rec[f->at + 1u] == 0x02u && rec[f->at + 2u] == 0x03u &&
           rec[f->at + 3u] == 0x04u, "INTEGER: four bytes, most significant first (0x01020304 is 01 02 03 04)");
-    check(int_is(rec, &w, 1u, 6u, 0x7F00A0B0u), "every INTEGER the record carries is big-endian");
     f = find(&w, 1u, 1u);
     check(f != NULL && rec[f->at] == 14u && memcmp(&rec[f->at + 1u], "NP-T1-HOME-STD", 14u) == 0,
           "VARCHAR: a length byte (14), then the text, no terminator");
@@ -599,14 +596,13 @@ static void test_values_are_encoded_by_their_column_type(void)
 
     s.identity.manufacture_year = 1u;
     s.identity.manufacture_month = 1u;
-    s.session_count = 0u;
-    check(encode_and_walk(&s, rec, &len, &w) && date_is(rec, &w, 1u, 1u) && int_is(rec, &w, 1u, 5u, 0u),
-          "DATE 0001-01 is 00 01 01; INTEGER 0 is four zero bytes");
+    s.record_seq = 1u;
+    check(encode_and_walk(&s, rec, &len, &w) && date_is(rec, &w, 1u, 1u) && int_is(rec, &w, 1u, 5u, 1u),
+          "DATE 0001-01 is 00 01 01; INTEGER 1 is 00 00 00 01");
 
     check(encode_and_walk(&GOLDEN[3].s, rec, &len, &w) && text_is(rec, &w, 1u, 1u, MODEL_32) &&
           text_is(rec, &w, 1u, 2u, HW_REVISION_16) && text_is(rec, &w, 1u, 4u, FACTORY_ID_16) &&
-          date_is(rec, &w, 9999u, 12u) && int_is(rec, &w, 1u, 5u, 0x7FFFFFFFu) &&
-          int_is(rec, &w, 1u, 6u, 0x7FFFFFFFu),
+          date_is(rec, &w, 9999u, 12u) && int_is(rec, &w, 1u, 5u, 0x7FFFFFFFu),
           "the largest values: VARCHAR lengths 32 and 16, DATE 9999-12 (27 0F 0C), INTEGER 2147483647 (7F FF FF FF)");
 }
 
@@ -637,7 +633,7 @@ static void test_the_record_carries_no_token_id_or_month(void)
     /* Every (table, column) the hub writes, in order.  id, warranty_token, last_seen_month and ingest_month have no
      * column number, and the encoder takes none from its caller. */
     static const uint8_t WRITTEN[][2] = {
-        { 1u, 1u }, { 1u, 2u }, { 1u, 3u }, { 1u, 4u }, { 1u, 5u }, { 1u, 6u },
+        { 1u, 1u }, { 1u, 2u }, { 1u, 3u }, { 1u, 4u }, { 1u, 5u },
     };
 
     for (size_t g = 0u; g < COUNT_OF(GOLDEN); g++) {
@@ -651,7 +647,8 @@ static void test_the_record_carries_no_token_id_or_month(void)
         for (size_t i = 0u; exact && i < want; i++) {
             exact = w.f[i].table == WRITTEN[i][0] && w.f[i].column == WRITTEN[i][1];
         }
-        checkf(exact, "%s: only devices 1-6 and nothing after them: no token, no row id, no month", GOLDEN[g].name);
+        checkf(exact, "%s: only devices 1-5 and nothing after them: no token, no row id, no month, no count of use",
+               GOLDEN[g].name);
     }
 }
 
@@ -698,54 +695,57 @@ static void test_the_golden_records_are_what_the_encoder_writes(void)
 /* ── REQ-FWHUB-126: the devices row, and all or nothing ─────────────────── */
 
 /* @verifies REQ-FWHUB-126#a */
-static void test_the_devices_row_carries_identity_session_count_and_insertions(void)
+static void test_the_devices_row_carries_identity_and_record_seq(void)
 {
     uint8_t rec[NP_SHDR_REC_MAX_LEN];
     size_t len = 0u;
     walk_t w;
-    uint32_t ins = 56u;
+    np_shdr_seq_state_t st;
 
     stores_reset();
-    check(np_shdr_record_build(&GOLDEN[0].s.identity, &ins, rec, sizeof rec, &len) == NP_HUB_OK &&
-          len == sizeof EXPECTED_IDENTITY &&
-          memcmp(rec, EXPECTED_IDENTITY, len) == 0,
-          "the builder, given GOLDEN[0]'s identity and insertions with its counts in the stores, writes its record");
-
-    stores_reset();
-    g_log_count = 0x00ABCDEFu;
-    ins = 0x00123456u;
-    check(np_shdr_record_build(&GOLDEN[3].s.identity, &ins, rec, sizeof rec, &len) == NP_HUB_OK, "builds");
+    memset(&st, 0, sizeof st);
+    check(np_shdr_record_build(&GOLDEN[3].s.identity, &st, rec, sizeof rec, &len) == NP_HUB_OK, "builds");
     walk(rec, len, &w);
     check(w.ok && text_is(rec, &w, 1u, 1u, MODEL_32) && text_is(rec, &w, 1u, 2u, HW_REVISION_16) &&
           date_is(rec, &w, 9999u, 12u) && text_is(rec, &w, 1u, 4u, FACTORY_ID_16),
           "device_model, hw_revision, manufacture_date and factory_id are the caller's identity");
-    check(int_is(rec, &w, 1u, 5u, 0x00ABCDEFu), "session_count is np_log_session_count()'s, the count in force");
-    check(int_is(rec, &w, 1u, 6u, 0x00123456u), "usb_c_insertion_count is the caller's");
+    check(int_is(rec, &w, 1u, 5u, 1u) && w.nfields == 5u, "record_seq is 1 for a helmet's first record, and the row "
+          "holds nothing else");
+    check(g_log_reads == 0u && g_config_loads == 0u, "no session count is read: the record carries none");
+
+    stores_reset();
+    memset(&st, 0, sizeof st);
+    st.record_seq = 1233u;   /* the content differs from the empty state's, so the sequence advances to 1234 */
+    check(np_shdr_record_build(&GOLDEN[0].s.identity, &st, rec, sizeof rec, &len) == NP_HUB_OK &&
+          len == sizeof EXPECTED_IDENTITY && memcmp(rec, EXPECTED_IDENTITY, len) == 0,
+          "the builder, given GOLDEN[0]'s identity and a sequence at 1233, writes GOLDEN[0]'s record (record_seq 1234)");
 }
 
 /* @verifies REQ-FWHUB-126#b */
-static void test_no_identity_or_insertion_count_builds_nothing(void)
+static void test_no_identity_or_sequence_state_builds_nothing(void)
 {
     uint8_t buf[NP_SHDR_REC_MAX_LEN];
     size_t len = 0u;
-    const uint32_t ins = 56u;
+    np_shdr_seq_state_t st;
     const np_shdr_identity_t *id = &GOLDEN[0].s.identity;
 
     stores_reset();
+    memset(&st, 0, sizeof st);
     memset(buf, 0xA5, sizeof buf);
     len = 77u;
-    check(np_shdr_record_build(NULL, &ins, buf, sizeof buf, &len) == NP_HUB_ERR_NOT_PRESENT && len == 0u &&
-          all_zero(buf, sizeof buf), "no identity: NP_HUB_ERR_NOT_PRESENT, length 0, the buffer zeroed");
+    check(np_shdr_record_build(NULL, &st, buf, sizeof buf, &len) == NP_HUB_ERR_NOT_PRESENT && len == 0u &&
+          all_zero(buf, sizeof buf) && st.record_seq == 0u,
+          "no identity: NP_HUB_ERR_NOT_PRESENT, length 0, the buffer zeroed, the state untouched");
     memset(buf, 0xA5, sizeof buf);
     len = 77u;
     check(np_shdr_record_build(id, NULL, buf, sizeof buf, &len) == NP_HUB_ERR_NOT_PRESENT && len == 0u &&
-          all_zero(buf, sizeof buf), "no insertion count: NP_HUB_ERR_NOT_PRESENT, length 0, the buffer zeroed");
+          all_zero(buf, sizeof buf), "no sequence state: NP_HUB_ERR_NOT_PRESENT, length 0, the buffer zeroed");
     memset(buf, 0xA5, sizeof buf);
     len = 77u;
     check(np_shdr_record_build(NULL, NULL, buf, sizeof buf, &len) == NP_HUB_ERR_NOT_PRESENT && len == 0u &&
           all_zero(buf, sizeof buf), "neither: NP_HUB_ERR_NOT_PRESENT, length 0, the buffer zeroed");
-    check(np_shdr_record_build(id, &ins, buf, sizeof buf, &len) == NP_HUB_OK && len > 0u,
-          "control: with both, the same stores build a record");
+    check(np_shdr_record_build(id, &st, buf, sizeof buf, &len) == NP_HUB_OK && len > 0u,
+          "control: with both, a record is built");
 }
 
 /* An encode that must be refused: INVALID_ARG, length 0, out[0 .. cap) zeroed and nothing past cap touched. */
@@ -777,13 +777,14 @@ static void test_a_value_the_record_cannot_carry_refuses_it_whole(void)
     char text[40];
     uint8_t buf[NP_SHDR_REC_MAX_LEN];
     size_t len = 77u;
-    uint32_t ins;
+    np_shdr_seq_state_t st;
 
-    /* Counts above INTEGER's maximum: never wrapped. */
-    s = GOLDEN[0].s; s.session_count = 2147483647u;          expect_accepted(&s, "session_count 2147483647");
-    s = GOLDEN[0].s; s.session_count = 2147483648u;          expect_refused(&s, "session_count 2147483648");
-    s = GOLDEN[0].s; s.session_count = 0xFFFFFFFFu;          expect_refused(&s, "session_count 4294967295");
-    s = GOLDEN[0].s; s.usb_c_insertion_count = 2147483648u;  expect_refused(&s, "usb_c_insertion_count 2147483648");
+    /* record_seq: 1 to INTEGER's maximum, never 0 and never wrapped. */
+    s = GOLDEN[0].s; s.record_seq = 2147483647u;  expect_accepted(&s, "record_seq 2147483647");
+    s = GOLDEN[0].s; s.record_seq = 2147483648u;  expect_refused(&s, "record_seq 2147483648");
+    s = GOLDEN[0].s; s.record_seq = 0xFFFFFFFFu;  expect_refused(&s, "record_seq 4294967295");
+    s = GOLDEN[0].s; s.record_seq = 1u;           expect_accepted(&s, "record_seq 1");
+    s = GOLDEN[0].s; s.record_seq = 0u;           expect_refused(&s, "record_seq 0: a record is never sent without its place");
 
     /* Identity strings: missing, empty, too long or not printable ASCII: never cut short. */
     s = GOLDEN[0].s; s.identity.device_model = NULL;  expect_refused(&s, "no device_model");
@@ -840,25 +841,26 @@ static void test_a_value_the_record_cannot_carry_refuses_it_whole(void)
     check(np_shdr_record_encode(&GOLDEN[0].s, buf, sizeof buf, NULL) == NP_HUB_ERR_INVALID_ARG &&
           all_zero(buf, sizeof buf), "refused, the buffer zeroed: nowhere to put the length");
 
-    /* The same through the builder: a stored count above the maximum refuses the whole record. */
+    /* The same through the builder: a sequence that would pass the maximum refuses the record and keeps the state. */
     stores_reset();
-    ins = 56u;
-    g_log_count = 2147483648u;
+    memset(&st, 0, sizeof st);
+    st.record_seq = 2147483647u;
     memset(buf, 0xA5, sizeof buf);
     len = 77u;
-    check(np_shdr_record_build(&GOLDEN[0].s.identity, &ins, buf, sizeof buf, &len) == NP_HUB_ERR_INVALID_ARG &&
-          len == 0u && all_zero(buf, sizeof buf), "builder: a session count of 2147483648 refuses the record");
+    check(np_shdr_record_build(&GOLDEN[0].s.identity, &st, buf, sizeof buf, &len) == NP_HUB_ERR_INVALID_ARG &&
+          len == 0u && all_zero(buf, sizeof buf) && st.record_seq == 2147483647u && st.content_len == 0u,
+          "builder: a new content at record_seq 2147483647 refuses the record, never wrapping, and keeps the state");
     stores_reset();
-    ins = 2147483648u;
-    memset(buf, 0xA5, sizeof buf);
+    memset(&st, 0, sizeof st);
+    st.content_len = (uint16_t)(sizeof st.content + 1u);
     len = 77u;
-    check(np_shdr_record_build(&GOLDEN[0].s.identity, &ins, buf, sizeof buf, &len) == NP_HUB_ERR_INVALID_ARG &&
-          len == 0u && all_zero(buf, sizeof buf), "builder: an insertion count of 2147483648 refuses the record");
+    check(np_shdr_record_build(&GOLDEN[0].s.identity, &st, buf, sizeof buf, &len) == NP_HUB_ERR_INVALID_ARG &&
+          len == 0u, "builder: a state whose content length is larger than its buffer is refused");
     stores_reset();
-    ins = 56u;
+    memset(&st, 0, sizeof st);
     g_cons_counts[3] = 2147483648u;
     len = 77u;
-    check(np_shdr_record_build(&GOLDEN[0].s.identity, &ins, buf, sizeof buf, &len) == NP_HUB_OK && len > 0u,
+    check(np_shdr_record_build(&GOLDEN[0].s.identity, &st, buf, sizeof buf, &len) == NP_HUB_OK && len > 0u,
           "builder: a stored consumable count above the maximum changes nothing, since the record does not carry it");
 }
 
@@ -869,7 +871,7 @@ static void test_a_buffer_the_record_does_not_fit_is_left_zeroed(void)
     uint8_t full[NP_SHDR_REC_MAX_LEN];
     size_t len;
     size_t need;
-    uint32_t ins = 56u;
+    np_shdr_seq_state_t st;
 
     for (size_t g = 0u; g < COUNT_OF(GOLDEN); g++) {
         need = 0u;
@@ -899,53 +901,58 @@ static void test_a_buffer_the_record_does_not_fit_is_left_zeroed(void)
           "the longest record is exactly NP_SHDR_REC_MAX_LEN (96) bytes, so that buffer always fits");
 
     stores_reset();
+    memset(&st, 0, sizeof st);
     memset(buf, 0xA5, sizeof buf);
     len = 77u;
-    check(np_shdr_record_build(&GOLDEN[0].s.identity, &ins, buf, sizeof EXPECTED_IDENTITY - 1u, &len) ==
+    check(np_shdr_record_build(&GOLDEN[0].s.identity, &st, buf, sizeof EXPECTED_IDENTITY - 1u, &len) ==
               NP_HUB_ERR_PARAMS_TOO_LONG &&
-          len == 0u && all_zero(buf, sizeof EXPECTED_IDENTITY - 1u),
-          "builder: one byte short is refused and zeroed");
+          len == 0u && all_zero(buf, sizeof EXPECTED_IDENTITY - 1u) && st.record_seq == 0u && st.content_len == 0u,
+          "builder: one byte short is refused and zeroed, and the sequence does not advance");
 }
 
 /* @verifies REQ-FWHUB-126#e */
-static void test_the_session_count_is_the_one_in_force(void)
+static void test_record_seq_advances_only_when_the_content_changes(void)
 {
-    static const np_hub_status_t CONFIG_UNREADABLE[] = {
-        NP_HUB_ERR_STORE_IO, NP_HUB_ERR_STORE_INTEGRITY, NP_HUB_ERR_STORE_BUSY, NP_HUB_ERR_NOT_PRESENT,
+    static const np_shdr_identity_t A = { .device_model = "NP-T1-HOME-STD", .hw_revision = "B",
+                                          .manufacture_year = 2026u, .manufacture_month = 11u, .factory_id = "F01" };
+    static const np_shdr_identity_t B = { .device_model = "NP-T1-HOME-STD", .hw_revision = "C",
+                                          .manufacture_year = 2026u, .manufacture_month = 11u, .factory_id = "F01" };
+    static const struct {
+        const np_shdr_identity_t *id;
+        uint32_t                  want;
+        const char               *what;
+    } STEPS[] = {
+        { &A, 1u, "the first record: 1" },
+        { &A, 1u, "the same content again: still 1, so the fleet keeps one copy" },
+        { &A, 1u, "and again: the number counts changes, not builds (or sessions, or dockings)" },
+        { &B, 2u, "a changed content: 2" },
+        { &B, 2u, "unchanged: 2" },
+        { &A, 3u, "changed back: 3, never an earlier number" },
     };
     uint8_t buf[NP_SHDR_REC_MAX_LEN];
-    size_t len = 0u;
+    size_t len;
     walk_t w;
-    const uint32_t ins = 56u;
+    np_shdr_seq_state_t st;
 
-    /* A Config commit that failed before a restart leaves the copy beside the SHDR log ahead: the record carries the
-     * count in force, never the Config record's lower one, and the builder does not read the Config record at all. */
     stores_reset();
-    g_config_count = 5u;
-    g_log_count = 9u;
-    check(np_shdr_record_build(&GOLDEN[0].s.identity, &ins, buf, sizeof buf, &len) == NP_HUB_OK, "builds");
-    walk(buf, len, &w);
-    check(w.ok && int_is(buf, &w, 1u, 5u, 9u), "the Config record behind the count in force: session_count 9, not 5");
-    check(g_config_loads == 0u, "the builder reads the count in force, not the Config record");
-
-    /* The Config record's state decides nothing: the count in force already took it into account at bring-up. */
-    for (size_t i = 0u; i < COUNT_OF(CONFIG_UNREADABLE); i++) {
-        stores_reset();
-        g_config_status = CONFIG_UNREADABLE[i];
-        g_log_count = 12u;
+    memset(&st, 0, sizeof st);
+    for (size_t i = 0u; i < COUNT_OF(STEPS); i++) {
         len = 0u;
-        const np_hub_status_t st = np_shdr_record_build(&GOLDEN[0].s.identity, &ins, buf, sizeof buf, &len);
+        const np_hub_status_t r = np_shdr_record_build(STEPS[i].id, &st, buf, sizeof buf, &len);
         walk(buf, len, &w);
-        checkf(st == NP_HUB_OK && w.ok && int_is(buf, &w, 1u, 5u, 12u),
-               "a Config record answering %d: the record carries the count in force, 12", (int)CONFIG_UNREADABLE[i]);
+        checkf(r == NP_HUB_OK && w.ok && int_is(buf, &w, 1u, 5u, STEPS[i].want) && st.record_seq == STEPS[i].want,
+               "record_seq: %s", STEPS[i].what);
     }
 
-    stores_reset();
-    g_log_count = 0u;
+    /* A build refused after the content changed (a buffer too short) leaves the state where it was. */
+    len = 77u;
+    check(np_shdr_record_build(&B, &st, buf, 10u, &len) == NP_HUB_ERR_PARAMS_TOO_LONG && len == 0u &&
+          st.record_seq == 3u, "a refused build of a changed content does not advance record_seq");
     len = 0u;
-    check(np_shdr_record_build(&GOLDEN[0].s.identity, &ins, buf, sizeof buf, &len) == NP_HUB_OK, "builds");
-    walk(buf, len, &w);
-    check(w.ok && int_is(buf, &w, 1u, 5u, 0u), "a new helmet, no session yet: session_count 0");
+    check(np_shdr_record_build(&B, &st, buf, sizeof buf, &len) == NP_HUB_OK && st.record_seq == 4u,
+          "the same content built next takes the next number, 4");
+    check(g_log_reads == 0u && g_config_loads == 0u && g_cons_reads == 0u,
+          "no session count and no consumable count was read at any step");
 }
 
 /* ── REQ-FWHUB-127: no consumable count leaves the helmet ──────────────── */
@@ -956,10 +963,11 @@ static void test_the_builder_never_reads_the_consumable_counts(void)
     uint8_t rec[NP_SHDR_REC_MAX_LEN];
     size_t len = 0u;
     walk_t w;
-    const uint32_t ins = 56u;
+    np_shdr_seq_state_t st;
 
     stores_reset();   /* the consumables store holds counts, and answers OK */
-    check(np_shdr_record_build(&GOLDEN[0].s.identity, &ins, rec, sizeof rec, &len) == NP_HUB_OK, "builds");
+    memset(&st, 0, sizeof st);
+    check(np_shdr_record_build(&GOLDEN[0].s.identity, &st, rec, sizeof rec, &len) == NP_HUB_OK, "builds");
     walk(rec, len, &w);
     check(w.ok && w.sections == 1u && w.devices_end == len,
           "with the consumable counts readable, the record is still the devices row alone");
@@ -991,11 +999,11 @@ int main(void)
     test_the_record_carries_no_token_id_or_month();
     test_the_golden_records_are_what_the_encoder_writes();
 
-    test_the_devices_row_carries_identity_session_count_and_insertions();
-    test_no_identity_or_insertion_count_builds_nothing();
+    test_the_devices_row_carries_identity_and_record_seq();
+    test_no_identity_or_sequence_state_builds_nothing();
     test_a_value_the_record_cannot_carry_refuses_it_whole();
     test_a_buffer_the_record_does_not_fit_is_left_zeroed();
-    test_the_session_count_is_the_one_in_force();
+    test_record_seq_advances_only_when_the_content_changes();
 
     test_the_builder_never_reads_the_consumable_counts();
     test_every_record_is_the_devices_row_alone();

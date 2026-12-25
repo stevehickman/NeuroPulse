@@ -3,11 +3,11 @@
 //! The hub writes the record (`firmware/hub_control/src/np_shdr_record.c`), the phone uploads it unread, and this turns
 //! it into rows of the SHDR fleet schema for [`crate::Ingest::stage`]: `{"devices": [{…}], "<table>": [{…}, …]}`, by
 //! the schema's column names, bytea as `\x…` hex and a date as its month's first day. The record names tables and
-//! columns by number. [`TABLES`] is schema revision I's list, and a test reads `ci/shdr/shdr_fleet_schema.sql` so the
+//! columns by number. [`TABLES`] is schema revision J's list, and a test reads `ci/shdr/shdr_fleet_schema.sql` so the
 //! two cannot drift apart.
 //!
 //! **Two refusals.** A record of a format or schema revision this does not read is [`Refusal::NotRead`] (`503`): an
-//! ingest that reads it may come, so the phone keeps it. A record of format 1 and revision I that breaks §6.12 is
+//! ingest that reads it may come, so the phone keeps it. A record of format 1 and revision J that breaks §6.12 is
 //! [`Refusal::Malformed`] (`400`): it is the hub's fault and would be refused every time. The tables' own constraints
 //! (a required column left out, a value its `CHECK` refuses) are checked after this, when the rows are loaded
 //! (`REQ-SHDR-14` (g)), and also answer `400`.
@@ -23,7 +23,7 @@ pub const MAGIC: [u8; 4] = *b"NPSR";
 /// The layout this reads.
 pub const FORMAT: u8 = 1;
 /// The schema revision whose column numbers [`TABLES`] holds.
-pub const SCHEMA: u8 = b'I';
+pub const SCHEMA: u8 = b'J';
 
 /// A column's type in the schema, and so its encoding (`NP-FW-HUB-001` §6.12).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,13 +48,13 @@ pub struct Table {
     pub columns: &'static [(&'static str, Type)],
 }
 
-/// Schema revision I, table by table in the schema's order (a table's number is its index plus one), each table's
+/// Schema revision J, table by table in the schema's order (a table's number is its index plus one), each table's
 /// columns in the schema's order without `id`, `warranty_token` and the month anchor (`last_seen_month`,
 /// `ingest_month`).
 pub const TABLES: [Table; 17] = [
     Table {
         name: "devices",
-        columns: &[("device_model", VarChar(32)), ("hw_revision", VarChar(16)), ("manufacture_date", Date), ("factory_id", VarChar(16)), ("session_count", Integer), ("usb_c_insertion_count", Integer), ("factory_reset_count", SmallInt), ("device_transferred", Boolean)],
+        columns: &[("device_model", VarChar(32)), ("hw_revision", VarChar(16)), ("manufacture_date", Date), ("factory_id", VarChar(16)), ("record_seq", Integer), ("factory_reset_count", SmallInt), ("device_transferred", Boolean)],
     },
     Table {
         name: "firmware_history",
@@ -309,7 +309,6 @@ mod tests {
             (3, date(2026, 11)),
             (4, text(b"F01")),
             (5, 1234i32.to_be_bytes().to_vec()),
-            (6, 56i32.to_be_bytes().to_vec()),
         ])
     }
 
@@ -405,7 +404,7 @@ mod tests {
     // @verifies REQ-SHDR-21#a
     #[test]
     fn a_record_becomes_rows_by_the_schemas_names_in_its_types() {
-        // Schema revision I: module_inventory (4), power_telemetry (9), calibration_history (11),
+        // Schema revision J: module_inventory (4), power_telemetry (9), calibration_history (11),
         // shdr_accel_characterisation (14).
         let ref16: Vec<u8> = (1..=16).collect();
         let inventory = row(&[(1, 7i16.to_be_bytes().to_vec()), (2, text(&ref16)), (3, text(b"T1-A-PBM-BASE"))]);
@@ -427,7 +426,7 @@ mod tests {
             parse(&bytes).unwrap(),
             json!({
                 "devices": [{ "device_model": "NP-T1-HOME-STD", "hw_revision": "B", "manufacture_date": "2026-11-01", "factory_id": "F01",
-                              "session_count": 1234, "usb_c_insertion_count": 56 }],
+                              "record_seq": 1234 }],
                 "module_inventory": [{ "socket_number": 7, "module_ref": "\\x0102030405060708090a0b0c0d0e0f10", "module_part_type": "T1-A-PBM-BASE" }],
                 "power_telemetry": [{ "pd_lowest_watts": 65, "pd_negotiation_failures": 4, "supercap_capacitance_f": 22.5, "fan_fault": false }],
                 "calibration_history": [{ "sensor_id": "EEG_CH1", "coefficient_key": "GAIN_CH1", "cal_type": "FACTORY", "coefficient_value": -1.25 }],
@@ -436,7 +435,7 @@ mod tests {
         );
         // Signed integers stay signed, and a left-out column is left out (the table's default, or NULL).
         let negative = record(&[section(1, &[row(&[(5, (-1i32).to_be_bytes().to_vec())])])]);
-        assert_eq!(parse(&negative).unwrap(), json!({ "devices": [{ "session_count": -1 }] }));
+        assert_eq!(parse(&negative).unwrap(), json!({ "devices": [{ "record_seq": -1 }] }));
         // Several rows of one table, in the order sent.
         let two = record(&[devices(), section(16, &[
             row(&[(1, 9i32.to_be_bytes().to_vec()), (2, text(b"WATCHDOG_TIMEOUT")), (3, text(b"MAIN_PROC"))]),
@@ -486,19 +485,19 @@ mod tests {
 
         malformed(&record(&[section(1, &[vec![0]])]), "a row with no fields");
         malformed(&record(&[section(1, &[row(&[(0, vec![0])])])]), "column 0");
-        malformed(&record(&[section(1, &[row(&[(9, vec![0])])])]), "a column the table does not have");
-        let mut many = vec![9u8];
-        for c in 1..=9u8 {
+        malformed(&record(&[section(1, &[row(&[(8, vec![0])])])]), "a column the table does not have");
+        let mut many = vec![8u8];
+        for c in 1..=8u8 {
             many.extend([c, 0]);
         }
         malformed(&record(&[section(1, &[many])]), "more fields than the table has columns");
-        malformed(&record(&[section(1, &[row(&[(6, 1i32.to_be_bytes().to_vec()), (5, 1i32.to_be_bytes().to_vec())])])]), "columns out of order");
+        malformed(&record(&[section(1, &[row(&[(6, 1i16.to_be_bytes().to_vec()), (5, 1i32.to_be_bytes().to_vec())])])]), "columns out of order");
         malformed(&record(&[section(1, &[row(&[(5, 1i32.to_be_bytes().to_vec()), (5, 2i32.to_be_bytes().to_vec())])])]), "a column twice");
 
         let value = |table: u8, column: u8, v: Vec<u8>| record(&[devices(), section(table, &[row(&[(column, v)])])]);
         let dev = |column: u8, v: Vec<u8>| record(&[section(1, &[row(&[(column, v)])])]);
-        assert!(parse(&dev(8, vec![1])).is_ok(), "the control");
-        malformed(&dev(8, vec![2]), "a boolean that is not 0 or 1");
+        assert!(parse(&dev(7, vec![1])).is_ok(), "the control");
+        malformed(&dev(7, vec![2]), "a boolean that is not 0 or 1");
         malformed(&dev(1, text(&[b'A'; 33])), "a string longer than its column (32)");
         assert!(parse(&dev(1, text(&[b'A'; 32]))).is_ok(), "the control: exactly 32");
         for bad in [0x1fu8, 0x7f, 0x80, 0xff] {
@@ -520,7 +519,7 @@ mod tests {
     #[test]
     fn a_format_or_revision_it_does_not_read_is_kept_not_refused() {
         let good = record(&[devices()]);
-        for (at, byte, why) in [(4, 2u8, "format 2"), (4, 0, "format 0"), (5, b'J', "schema revision J"), (5, b'H', "schema revision H")] {
+        for (at, byte, why) in [(4, 2u8, "format 2"), (4, 0, "format 0"), (5, b'K', "schema revision K"), (5, b'I', "schema revision I")] {
             let mut b = good.clone();
             b[at] = byte;
             assert_eq!(parse(&b), Err(Refusal::NotRead), "{why}");
@@ -553,7 +552,7 @@ mod tests {
     fn the_records_the_hub_wrote_read_back_into_the_values_they_were_written_from() {
         let golden: Value = serde_json::from_str(&std::fs::read_to_string(format!("{ROOT}/common/testdata/shdr-record-golden.json")).unwrap()).unwrap();
         assert_eq!(golden["format"], json!(FORMAT));
-        assert_eq!(golden["schema"], json!("I"));
+        assert_eq!(golden["schema"], json!("J"));
         let records = golden["records"].as_array().unwrap();
         assert!(records.len() >= 4, "the hub's test writes four records");
         for r in records {
