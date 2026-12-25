@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 319
+**Revision:** 320
 
-**Date:** 2026-12-23
+**Date:** 2026-12-25
 
 **Status:** ACTIVE
 
@@ -1105,3 +1105,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 317 | 2026-12-23 | NeurOne Firmware Engineering | **§9.4: the MCUXpresso SDK row is retired in place. The component was in no image since 2026-12-22 and is removed from the repository. No classification changed.** |
 | 318 | 2026-12-23 | NeurOne Firmware Engineering | **§9.4: CMSIS-Core(M) serves SW-01 only again; its two Cortex-M7 headers and FreeRTOS's ARM_CM7 port are removed. The five Class C headers, their version and NP-SOUP-CMSIS-001's evaluation are unchanged.** |
 | 319 | 2026-12-23 | NeurOne Software Engineering | **§5.3.1: `REQ-SW03-22` (i), new: no command the store keeps for a delete names an erased ID. A batch writes its IDs into the Memory table `posthog.np_erase_batch` under a random token, each delete reads them by the token, the batch deletes its rows whether it succeeded or not, a sweep each worker tick removes a crashed batch's rows past the longest a batch can run (derived from the timeouts), a batch past that bound stays queued, and the view script and the live self-check check it; (e) and (f) amended to match (`OI-PRIV-56`).** |
+| 320 | 2026-12-25 | NeurOne Software Engineering | **§5.3.1 `REQ-SW03-36`: (a) the warranty owner's recovery code (`REQ-SHDR-10` (q)) cannot be selected, and (b) the owner's page keeps the window out of capture while it shows the code.** |
