@@ -19,6 +19,12 @@
 
 ## Current revision
 
+**Rev 110 (2026-12-25) — document map, §1, §3, §4.2, §4.3, §4.6, §5.1, §6.0, §6.2, §6.3, §6.4, §16, §18, §19, §23: the core is shortened by about a fifth; every rule stays, here or in the file that owns it. No locked decision changed.**
+
+**What changed.** Detail, rationale and history already held by an owning file are removed from the core, and the document map lists only files that no section names. Three passages had no other home and moved first: the full derived-bound rule to NP-CONV-001 §7.1, the rules that bind every transfer path to NP-FW-HUB-001 §2.5, and how the register is kept to `docs/status/unjustified-choices.md`. Section and subsection numbers are unchanged.
+
+**Why.** This file is loaded into every session, so each line in it costs context whether or not the task needs it. The test applied is the one Rev 43 set: what cannot be used from the core without first opening another file belongs in that file.
+
 **Rev 109 (2026-12-22) — §4.1: the STM32N657 is rated up to 800 MHz and run at 600 MHz (the principal, 2026-12-22). No other locked decision changed.**
 
 **What changed.** The Main line of §4.1 adds "run at 600 MHz"; `docs/reference/hardware-detail.md` §4.1 gives the datasheet's clock conditions, the variants that have SAES and the core supply current.
