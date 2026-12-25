@@ -153,15 +153,20 @@ Not stated, so open: who pays in each case (the warranty, the owner, NeurOne), a
 | **Who reads it** | **Only NeurOne, and only with a court order, for investigative purposes** |
 | **What the party is told** | **That the information is kept for 1 year, that it is kept for security and fraud prevention, and that only NeurOne can read it, and only with a court order.** Counsel words the notice per market |
 
-**Not decided, and not assumed:**
-1. **Gifts and other legitimate mismatches.** Gift receipts are accepted (`OI-PRIV-110`), and a clinic or a parent buys for someone else, so the names will often differ for an honest registration. The rule would then keep an ID value for every such person. Whether that is intended is to be confirmed.
-2. **Where the name on the purchase transaction comes from, and who compares.** The sale record holds the transaction ID and its date and is said to learn no owner (`OI-PRIV-110`); whether it holds a buyer's name, or the name is read from the receipt the party shows, and whether the desk, the app or the registry makes the comparison, is not stated.
-3. **How the record reaches the registry without the partner keeping it,** on paper, in a photo, in the partner app or in an email. "In the registration database only" excludes all of them.
-4. **Detection with no reader.** If only a court order opens the record, a record that is never read cannot by itself detect fraud. Whether any automated matching of ID values runs, which is itself a read, is not decided. The record serves tracing after the fact.
-5. **The court order's handling:** who at NeurOne receives it, how each read is logged, and counsel per market on what an order must say.
-6. **Deletion at the limit:** an automatic erase, with backups and any legal hold. The registry's tables already carry a retention date and no default (`OI-PRIV-54`).
-7. **Counsel per market:** the basis for keeping a non-owner's name and ID value (national ID numbers are sensitive in many markets), and the wording of the notice the party is told at the desk, whose content is ruled above.
-8. **No join to the fleet database.** The record names a person and so must never be joined to SHDR (`CLAUDE.md` §5.1); `OI-PRIV-82` is the standing question.
+**The eight open points: ruled 2026-12-24 (the principal accepted the recommendations; on point 6, a legal hold may not extend the limit).** Nothing is built.
+
+| # | Point | Ruling |
+|---|-------|--------|
+| 1 | Gifts and other legitimate mismatches | **The rule stands as ruled:** every mismatch is kept, capped at 1 year, and the data kept is the minimum the rule names. Counsel may limit collecting an ID value in a market |
+| 2 | Where the transaction's name comes from, and who compares | **The desk compares the party's name with the name on the receipt the party shows.** Only the result goes to the registry, and on a mismatch the details with it |
+| 3 | How the record reaches the registry | **Typed fields in the partner app that post straight to the registry and are cleared on submit.** No paper copy, no photo, the ID value typed and not scanned. The partner app is not built |
+| 4 | Detection with no reader | **No automated matching now.** The record serves tracing after the fact; matching is a read, and would need its own ruling |
+| 5 | The court order's handling | **One named role receives orders (the principal, as interim). Every read is logged with the order reference. A request without a court order is refused.** Counsel decides what an order must say per market |
+| 6 | Deletion at the limit | **An automatic erase at 1 year, set when the record is created, with backups cleared on a bounded schedule. A legal hold may not extend the limit:** a record is erased at 1 year even if an investigation is pending (`UC-458`) |
+| 7 | Counsel per market | **Counsel is sent the ruled content:** what is kept, for how long, where, and who may read it. The basis and the notice's wording are counsel's |
+| 8 | No join to the fleet database | **The new table is added to the existing no-join gate (`ci/test_warranty_nojoin.py`) when it is built.** The record is never joined to SHDR (`CLAUDE.md` §5.1); `OI-PRIV-82` stays the standing question |
+
+**Still not decided:** the backup schedule's period (none is chosen, so no register row); the court-order role's name once the interim ends; what the order must say per market; what a court order that arrives after the record's erase finds (nothing, by this ruling).
 
 ## 1. What is already settled, and what is only stated
 
