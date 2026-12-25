@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-HUB-001
 
-**Revision:** 162
+**Revision:** 163
 
-**Date:** 2026-12-23
+**Date:** 2026-12-25
 
 **Status:** **DRAFT — pending approval** (`OI-FWHUB-06`). Issued as a design output under `21 CFR §820.30(d)`, which expects design outputs to be reviewed and approved before release; `Approved By` is blank, so this record does not claim a completed review (Rev 7 — it read RELEASED until then). **Written against the firmware that exists**, not ahead of it — see the banner below for what that means and what it does not.
 
@@ -671,6 +671,8 @@ at all. Which layer carries the rule is not decided (`OI-SIMFW-70`). This table 
 `np_gatt_server.c`, `np_transport.c`, `firmware/ota`, `firmware/edf`, `firmware/shdr` and the apps' characteristic table
 (`common/npps/constants.json`, group `GattIds`). The audit missed the bootloader's [USB DFU](GLOSSARY.md#dfu) path, which is built; its row was added on
 2026-11-21 (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), Finding M6).
+
+**What binds every path.** Encryption is separate from the session-protocol signature (`CLAUDE.md` §4.2) and never replaces it: a path is both signed and encrypted. **Protection only goes up:** an encrypted path is never made weaker, replaced by a clear one, or given an unencrypted fallback, in a release, a test mode or a bench mode, and a change that would lower any protection a transfer has is the principal's decision and is not made as a detail. **The keys are held by the two ends and never by [NeurOne](GLOSSARY.md#neurone):** transport encryption must not give NeurOne access to UHDR (`CLAUDE.md` §5.1), and the key rules of `CLAUDE.md` §5 are unchanged. Cryptographic code follows `CLAUDE.md` §22 ([Rust](GLOSSARY.md#rust), once, in `common/npps-core`).
 
 **The mechanism.** Every row of the hub's GATT table that carries a protocol, a session, a log, user data or an identifier has `NP_GATT_PROP_ENC`: the stack
 refuses access at the permission, and `np_gatt_server.c` refuses it again against the link state the stack reports (`np_gatt_set_link_encrypted`), with
