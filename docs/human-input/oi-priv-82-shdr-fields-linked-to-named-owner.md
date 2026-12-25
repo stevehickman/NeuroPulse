@@ -1,6 +1,6 @@
 # Question for the principal: OI-PRIV-82, which fleet (SHDR) fields stay, now that a fleet record meets a name only at a claim
 
-**Status:** PARTLY ANSWERED 2026-12-25 by the user: Q10 A and Q11 B (2026-12-24, §10.7); Q1 D, Q4 and Q4a A (2026-12-25, §11). Q2, Q3 and Q5 to Q9, and the §5 rows §11.3 lists, DRAFT, not sent. §1 to §9 were revised 2026-12-25 for the ruling on Q10 and Q11 (they describe the design with no standing link, and the text each revision replaced is kept, struck), and Q1 D and Q4a were added from the user's messages of that day before the user ruled on them. §2a added 2026-12-08 (the `OI-PRIV-101` ruling) and revised the same day (ending a registration erases the owner's link); §10 added 2026-12-24 (a proposal that removes the standing link, Q10 and Q11). Title changed 2026-12-25 (it read *"which fleet ([SHDR](../GLOSSARY.md#shdr)) fields stay now that a fleet record is linked to a named owner"*). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+**Status:** PARTLY ANSWERED 2026-12-25: every question ruled by the user (Q10 A and Q11 B on 2026-12-24, §10.7; Q1 D, Q4 and Q4a A, then every other recommendation, on 2026-12-25, §11 and §11.5). Open: only the confirmation Q9 asks of Quality or Regulatory, that a recall or field safety notice stays outside the contact opt-in, DRAFT, not sent. §1 to §9 were revised 2026-12-25 for the ruling on Q10 and Q11 (they describe the design with no standing link, and the text each revision replaced is kept, struck), and Q1 D and Q4a were added from the user's messages of that day before the user ruled on them. §2a added 2026-12-08 (the `OI-PRIV-101` ruling) and revised the same day (ending a registration erases the owner's link); §10 added 2026-12-24 (a proposal that removes the standing link, Q10 and Q11). Title changed 2026-12-25 (it read *"which fleet ([SHDR](../GLOSSARY.md#shdr)) fields stay now that a fleet record is linked to a named owner"*). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1113](https://github.com/stevehickman/NeuroPulse/issues/1113) (`OI-PRIV-55`, whose ruling raised `OI-PRIV-82`)
 
@@ -559,8 +559,8 @@ SHDR records and fleet record to Q2's shape; `UC` rows for the bucket edges once
 
 *Revised 2026-12-25; Q10 and Q11 are answered (§10.7), and Q1, Q4 and Q4a (§11).*
 
-- An answer to each of Q2, Q3 and Q5 to Q9, read with §10 and §11 as ruled (Q1 D, Q4 and Q4a A, 2026-12-25), and a
-  ruling on each §5 row §11.3 lists, whose recommendation rested on Q1 B. Q9 also needs Quality or Regulatory to confirm that a recall
+- *Answered 2026-12-25 (§11.5):* each of Q2, Q3 and Q5 to Q9, and each §5 row §11.3 lists. Still needed: Quality's or
+  Regulatory's confirmation of Q9's recall reading. Q9 also needs Quality or Regulatory to confirm that a recall
   stays outside the opt-in.
 - For §5, "accepted" or the rows you rule differently, with the ruling.
 - A sentence of rationale, for the per-field record.
@@ -765,4 +765,50 @@ time present, sessions and time used).
 helmet's uploads by that pair (`REQ-SHDR-14` (d)), so removing one and coarsening the other needs a new per-helmet upload
 sequence that is not a count of use. The registered tables that would carry the window's exact counts, and the buckets
 themselves, do not exist. No hub has sent a record, so nothing already in the fleet is affected.
+
+### 11.5 Ruling on everything else (the user, 2026-12-25)
+
+*Given in chat as "Accept all recommended", in answer to the questions as restated that day (Q2, Q3, Q5 to Q9 read under
+Q1 D and Q4, and three groups of the §11.3 rows, R1 to R3).* Every recommendation is accepted:
+
+- **Q2: A.** No per-session or per-event record leaves the helmet; the upload carries a latest-state snapshot. Under Q4
+  this follows almost directly: one record per session would let the fleet count sessions exactly.
+- **Q3: A.** Only `devices.last_seen_month` stays as a month anchor, overwritten at each upload, for survival analysis;
+  every child table's month anchor goes.
+- **Q5: A.** Modules are identified in the fleet by `module_ref`, a keyed hash of the UID under a key one helmet holds
+  (per helmet, not per owner's group); the raw UID never reaches the fleet.
+- **Q6: A.** A fault that reveals a modality is kept.
+- **Q7: A.** The characterisation window stays under the owner's opt-in, a claim's handling is barred from every
+  characterisation table, and the rows are deleted at window close. It now also carries Q4a's exact counts.
+- **Q8: A.** A claim's handling reads only the predictions table, the claim and the registration it opened, never the
+  fleet tables; a prediction shown in the app, and anything said to a claimant, never says how much or when the helmet
+  was used.
+- **Q9: A.** `support_contact_ok` governs only contact NeurOne starts that is neither a recall or safety notice nor a reply
+  to the owner's own claim or request. **Quality or Regulatory is still asked to confirm** that a recall stays outside it
+  (the one question left in this brief).
+- **R1, the other counts of use (Q4's rule):** `socket_life.distinct_module_count`,
+  `socket_part_type_wear.distinct_module_count` and `module_life.distinct_socket_count` → **removed** (their wear is
+  measured by the mating-cycle counts); `consumable_counts` and `irlt_telemetry.irlt_session_count` → **coarsened on the
+  helmet**, exact only from window helmets until the buckets are set (Q4a). *This replaces §5.6's "remove" for those two,
+  which rested on Q1 B.*
+- **R2, the event and per-session logs:** follow Q2 A, as §5 lists them: the placement log, the accessory authentication
+  events (a latest-state verdict for every accessory port), `0x80.stopped_early` and the unclean-end count (not
+  uploaded), the per-session telemetry tables of §5.5 (latest state as each row says), and `shdr_accel_records` (one
+  upserted row).
+- **R3:** `module_rotation_advice` is not uploaded, and `socket_part_type_wear` with its
+  `contact_resistance_delta_per_cycle` is window only, as §5 recommends. Their reason is not Q1 B's "activity" but
+  treatment geography (the schema's `DOSE-01`: per-socket duty and use give the montage, which implies the indication),
+  which Q1 D does not reach; §11.3 listed them in error.
+- **Every other §5 row** is ruled as §5 recommends.
+
+**Rationale:** as recommended (§4, §5, §11.3), given in chat; no further reason stated. **Reopens:** as §11.1 says for
+Q1 and Q4a; Q9 if Quality or Regulatory does not confirm; Q5's per-helmet key if `NP-MOD-ID-001` MODID-2 (a key per
+owner's group) is adopted, which would need this ruling revisited.
+
+**What it changes, and what is not built.** Recorded per field in `docs/reference/data-architecture-detail.md` §5.1 (the
+fleet field rulings). Nothing is built: the schema still holds Rev H's tables, the hub writes per-session records to its
+SHDR log, and no `module_ref`, predictions table or window table exists. **Building the rulings is `OI-PRIV-123`**,
+widened the same day from Q4 to every ruling here: a schema revision to the latest-state shapes, the hub's records and
+fleet record, the ingest's upload sequence, the window's tables, and the predictions table (with the prediction return,
+`OI-PRIV-118` (4)).
 
