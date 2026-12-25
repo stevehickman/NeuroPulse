@@ -410,6 +410,16 @@ code for it is written until that review (`CLAUDE.md` §22: it goes in [Rust](GL
    reports stop within one epoch of an end); key custody and rotation; the ingest's check; and the Privacy Lead's
    sign-off on the flow. Until it is built the ingest answers every upload `503`. The choices of variant, binding and
    renewal are the cryptography reviewer's (`OI-EMMC2-02`), and the code goes in `common/npps-core`.
+8. **The service depot without the serial** (the user's ruling in chat, 2026-12-25, on `OI-PRIV-118` (7); `OI-SVC-10`).
+   **The look-up** (whether a scanned-in helmet is registered) asks the registry by `SHA-256(e)`, which the hub gives the
+   desk in place of `e`: the registry already holds it ((2)) and answers live, ended or none, and the desk never holds a
+   secret that could register over the owner. **The swap** (an equivalent unit for a faulty one) is a **re-bind signed by
+   the owner key** ((3)): the owner's app sends the new unit's commitment and the digest of its new transfer secret,
+   signed over the registration's current commitment, and the registry replaces both on the same registration, keeping
+   its dates, terms and consent; the old unit is then registered to no one. *Not designed* (`OI-PRIV-124`): the hub's
+   read of the digest, the look-up and re-bind calls and their signed form (the reviewer's, `OI-EMMC2-02`), the new
+   unit's commit of its secret, and whether a NeurOne-authorized override covers an owner with neither the app nor the
+   registered email.
 ---
 
 ## §B — Device Factory Reset Procedure
