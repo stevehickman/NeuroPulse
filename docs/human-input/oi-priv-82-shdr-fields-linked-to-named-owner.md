@@ -1,6 +1,6 @@
 # Question for the principal: OI-PRIV-82, which fleet (SHDR) fields stay, now that a fleet record meets a name only at a claim
 
-**Status:** PARTLY ANSWERED 2026-12-24 by the user: Q10 A and Q11 B (§10.7). Q1 to Q9 DRAFT, not sent; revised 2026-12-25 for that ruling and ready to send (§1 to §9 now describe the design with no standing link, and the text each revision replaced is kept, struck). Added 2026-12-25 from the user's messages in chat, neither recorded as a ruling: Q1 D (a field fails only if it can be tied to one person) and, in Q4, that bucket sizes are chosen after an initial data set, with Q4a on what reaches the fleet until then. §2a added 2026-12-08 (the `OI-PRIV-101` ruling) and revised the same day (ending a registration erases the owner's link); §10 added 2026-12-24 (a proposal that removes the standing link, Q10 and Q11). Title changed 2026-12-25 (it read *"which fleet ([SHDR](../GLOSSARY.md#shdr)) fields stay now that a fleet record is linked to a named owner"*). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+**Status:** PARTLY ANSWERED 2026-12-25 by the user: Q10 A and Q11 B (2026-12-24, §10.7); Q1 D, Q4 and Q4a A (2026-12-25, §11). Q2, Q3 and Q5 to Q9, and the §5 rows §11.3 lists, DRAFT, not sent. §1 to §9 were revised 2026-12-25 for the ruling on Q10 and Q11 (they describe the design with no standing link, and the text each revision replaced is kept, struck), and Q1 D and Q4a were added from the user's messages of that day before the user ruled on them. §2a added 2026-12-08 (the `OI-PRIV-101` ruling) and revised the same day (ending a registration erases the owner's link); §10 added 2026-12-24 (a proposal that removes the standing link, Q10 and Q11). Title changed 2026-12-25 (it read *"which fleet ([SHDR](../GLOSSARY.md#shdr)) fields stay now that a fleet record is linked to a named owner"*). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1113](https://github.com/stevehickman/NeuroPulse/issues/1113) (`OI-PRIV-55`, whose ruling raised `OI-PRIV-82`)
 
@@ -185,7 +185,7 @@ claim is made.
   purpose limit fails once, and a breach, or a record that holds the helmet ID beside a person (§10.4 (2), (3)), joins it
   with no claim at all. Q10 A was ruled on the premise that Q2 A and Q4 are kept. Not recommended.
 - **D. A field fails only if it can be tied unequivocally to one person** (*added 2026-12-25: the user's reading, given in
-  chat; not a ruling until confirmed*). People lend helmets, families share one account, and people in one household
+  chat; ruled the same day, §11*). People lend helmets, families share one account, and people in one household
   use each other's accounts by mistake, so no data, even from one login, can be trusted to come from one person, and it
   would be surprising to find any field that can be tied to one person unequivocally. So no field should be assumed to
   be one person's. *Gives:* the fleet keeps every field §5 would coarsen or remove, and Phase 2 keeps its per-session
@@ -197,7 +197,7 @@ claim is made.
   health data counts under Washington's My Health My Data Act (counsel, `OI-PRIV-102`; `NP-PRIV-AUDIT-001`). The
   principal drew the opposite conclusion from the same facts on 2026-11-29 (`OI-PRIV-83`: guest mode makes the test
   *stronger*, because a figure may describe several people). Q10 A was ruled on the premise that Q2 A and Q4 are kept,
-  and D would answer Q2 B and Q4 "keep". Recommendation unchanged (B), because D's premise (no field is one person's)
+  and D would answer Q2 B and Q4 "keep". Recommendation was B, because D's premise (no field is one person's)
   is also true of the data B removes, and it is the household, not one person, that a claim names.
 
 > *Struck, 2026-12-06:* ~~**C. Keep the fields and rely on the joining role's purpose and audit.** *Costs:* the role reads every table, and the
@@ -245,7 +245,7 @@ reporting. Its age comes from `devices.manufacture_date`.
 
 **Q4. Counts of use (sessions, insertions, mate cycles, power cycles, time): coarsen or remove?**
 
-*Added 2026-12-25 (the user, in chat): the bucket sizes are decided after an initial set of data has been collected,
+*Added 2026-12-25 (the user, in chat; Q4 and Q4a ruled the same day, §11): the bucket sizes are decided after an initial set of data has been collected,
 because there is not yet enough known to choose them.* So no edge is proposed here, and none goes in
 `docs/status/unjustified-choices.md` until one is chosen. That leaves **Q4a: until the buckets are set, what reaches the
 fleet in place of a bucket?**
@@ -557,10 +557,10 @@ SHDR records and fleet record to Q2's shape; `UC` rows for the bucket edges once
 
 ## 9. What I need back
 
-*Revised 2026-12-25; Q10 and Q11 are answered (§10.7).*
+*Revised 2026-12-25; Q10 and Q11 are answered (§10.7), and Q1, Q4 and Q4a (§11).*
 
-- An answer to each of Q1 to Q9 and Q4a, read with §10 as ruled. If Q1 D (2026-12-25) is your ruling, say so: it
-  changes most rows of §5, and Q2, Q3 and Q4 would then be answered by it. Q9 also needs Quality or Regulatory to confirm that a recall
+- An answer to each of Q2, Q3 and Q5 to Q9, read with §10 and §11 as ruled (Q1 D, Q4 and Q4a A, 2026-12-25), and a
+  ruling on each §5 row §11.3 lists, whose recommendation rested on Q1 B. Q9 also needs Quality or Regulatory to confirm that a recall
   stays outside the opt-in.
 - For §5, "accepted" or the rows you rule differently, with the ruling.
 - A sentence of rationale, for the per-field record.
@@ -709,4 +709,60 @@ the link. Each is listed in `OI-PRIV-118`, which carries the ruling into them, a
 open there: how the fleet knows a report comes from a registered helmet when it cannot see the registration (§10.1's
 blind signatures would answer that one), what the service depot's look-up and swap use in place of the serial
 (`OI-SVC-10`), and how `OI-PRIV-85` S2 is worded for counsel.
+
+## 11. Ruling on Q1 and Q4 (the user, 2026-12-25)
+
+### 11.1 The ruling
+
+**Q1: D.** A fleet field fails the test only if it can be tied unequivocally to one person. People lend helmets, families
+share one account, and people in one household use each other's accounts by mistake, so no data, even from one login, can
+be trusted to come from one person, and it would be surprising to find any field that can be. So **no fleet field is to be
+assumed to be one person's.**
+
+**Q4: as recommended (A).** A count of use whose wear is already measured as condition elsewhere is removed from the
+fleet, and every other count of use is coarsened **on the helmet** into a few buckets of the part's rated life. Exact
+counts stay on the helmet. **The bucket sizes are chosen after an initial set of data has been collected** (the user,
+earlier the same day), so no edge is set now.
+
+**Q4a: A.** Until the buckets are set, exact counts reach the fleet only from helmets enrolled in the characterisation
+window (`NP-FW-EMMC-002` §H, `NP-MOD-ID-001` §7), under the owner's opt-in, and are deleted when the window closes; every
+other helmet sends no count. *Read as part of "Q4: recommendation accepted", since Q4a sits under Q4 and its
+recommendation is A; say if that reading is wrong.*
+
+**Rationale:** Q1, the user's message of 2026-12-25 (§4, Q1 D). Q4 and Q4a, as recommended. Given in chat; no further
+reason stated. **Reopens:** Q1, if counsel finds that in a launch market data about a shared helmet is the personal data
+of the people it reasonably relates to whatever the attribution (`OI-PRIV-102`), or that WA MHMDA treats inferred use as
+consumer health data (`NP-PRIV-AUDIT-001`); Q4a, if the window's cohort cannot supply data enough to choose the buckets.
+
+### 11.2 How the two rulings fit
+
+§4's Q1 D said D "would answer Q2 B and Q4 keep". Q4 was ruled on its own, so it is not answered by D: counts of use
+are removed or coarsened whatever D allows. D decides how the test is read for every field Q4 does not cover.
+
+### 11.3 What is still open
+
+- **Q2, Q3, Q5, Q6, Q7, Q8 and Q9**, unchanged. Under D, §5's reason "activity" no longer removes a field by itself, so
+  the recommendations that rest only on it (Q2 A, Q3 A) need your answer under D, not under B.
+- **The §5 rows recommended "remove" or "do not upload" whose reason is Q1 B's "activity", not Q4.** Under D that reason
+  is gone, so each needs a ruling: `socket_life.distinct_module_count` and `socket_part_type_wear.distinct_module_count`;
+  `module_life.distinct_socket_count`; `socket_part_type_wear` and its `contact_resistance_delta_per_cycle`;
+  `0x80.stopped_early` and the unclean-end count; the `module_placement_events` log; `module_rotation_advice`;
+  `consumable_counts`; `irlt_telemetry.irlt_session_count`; the `accessory_auth_log` events; the per-session telemetry
+  rows of §5.5 (`hub_thermal_telemetry`, `emf_shielding_telemetry`, `power_telemetry`, `calibration_history`,
+  `eeg_impedance_trend`); and `shdr_accel_records`. The rows that rest on another ruling, or on `CLAUDE.md` §5.1's rule 1
+  (`storage_health.littlefs_block_utilisation`, `anonymization_failed`), are unchanged by D.
+
+### 11.4 What it changes, and what is not built
+
+Recorded per field in `docs/reference/data-architecture-detail.md` §5.1 (the fleet count rulings). **Q4 by field:**
+removed from the fleet, `devices.session_count`; coarsened on the helmet, `devices.usb_c_insertion_count`,
+`devices.supercap_cycle_count`, `socket_life.socket_mate_cycles_observed`, `module_life.module_session_count`,
+`module_life.module_mate_cycles_observed`, and the four exposure totals of the per-module running totals (sessions and
+time present, sessions and time used).
+
+**Nothing is built, and the build is `OI-PRIV-122`.** The hub's fleet record (`NP-FW-HUB-001` §6.12) sends
+`devices.session_count` and `devices.usb_c_insertion_count` exactly today, and the ingest orders and deduplicates a
+helmet's uploads by that pair (`REQ-SHDR-14` (d)), so removing one and coarsening the other needs a new per-helmet upload
+sequence that is not a count of use. The registered tables that would carry the window's exact counts, and the buckets
+themselves, do not exist. No hub has sent a record, so nothing already in the fleet is affected.
 

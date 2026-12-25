@@ -28,7 +28,8 @@ principal", was on the Regulatory list only, and is now on the principal's too (
 **Updated 2026-12-25** for `OI-PRIV-82`: Q1 to Q9 are revised for the ruling on Q10 and Q11 and ready to send, with Q1 D
 and Q4a added from the user's messages of that day (neither ruled). Its entries on the principal's, the Privacy Lead's,
 Quality's, Regulatory's and the cryptography reviewer's lists say so; Q9 names Quality or Regulatory. No request changed
-state, so no count changes.
+state, so no count changes. **The same day** the user ruled Q1 D, Q4 and Q4a A, and the principal's and the Privacy
+Lead's entries say so; the request stays partly answered.
 
 ## How the lists were built
 
@@ -176,7 +177,7 @@ answered, one that records any answer or ruling is partly answered, and any othe
 [`OI-PRIV-33`](../oi-priv-33-warranty-token-release.md),
 [`OI-PRIV-35`](../oi-priv-35-uhdr-xts-key-and-argon2id.md),
 [`OI-PRIV-47`](../oi-priv-47-read-log-deployment.md),
-[`OI-PRIV-82`](../oi-priv-82-shdr-fields-linked-to-named-owner.md) (Q10 and Q11 ruled 2026-12-24; Q1 to Q9 revised 2026-12-25 and ready to send),
+[`OI-PRIV-82`](../oi-priv-82-shdr-fields-linked-to-named-owner.md) (Q10 and Q11 ruled 2026-12-24; Q1, Q4 and Q4a ruled 2026-12-25),
 [`OI-PRIV-83` (1)](../oi-priv-83-per-person-safety-controls.md),
 [`OI-PRIV-83` (2) to (4)](../oi-priv-83-guest-holder-key-and-statements.md),
 [`OI-PRIV-85`](../oi-priv-85-warranty-retention-periods.md),
