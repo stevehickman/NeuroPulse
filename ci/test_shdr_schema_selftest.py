@@ -596,7 +596,7 @@ def test_production_accessory_auth_has_no_counter() -> None:
     adding a session counter to it fails the whole gate."""
     sql = SCHEMA_DEFAULT.read_text(encoding="utf-8")
     columns = parse_columns(sql)
-    assert {c.column for c in columns if c.table == "accessory_port_auth"} >= {"accessory_port", "auth_failed"}, \
+    assert {c.column for c in columns if c.table == "accessory_port_auth"} >= {"accessory_slot", "auth_failed"}, \
         "AUTH-01 does not see accessory_port_auth — the test would be vacuous"
     assert not check_accessory_auth_has_no_counter(columns)
     anchor = "    auth_failed         BOOLEAN      NOT NULL DEFAULT FALSE,\n"

@@ -19,7 +19,7 @@
 //!
 //! **The record** is the hub's, in the wire format `NP-FW-HUB-001` §6.12 specifies (`OI-FLEET-02`): [`record`] reads it
 //! into rows ([`record::ShdrRecord`], what the service runs). A record of a format or schema revision it does not read
-//! is answered `503`, so the phone keeps it; one of format 1 and revision H that breaks the format, or that the tables
+//! is answered `503`, so the phone keeps it; one of format 1 and revision I that breaks the format, or that the tables
 //! refuse, is answered `400` (`REQ-SHDR-21`, `REQ-SHDR-22`). The tests feed it records the hub's own writer produced
 //! (`common/testdata/shdr-record-golden.json`).
 //!

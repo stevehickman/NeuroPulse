@@ -151,7 +151,7 @@ LANGUAGE sql IMMUTABLE AS $$
         ('emf_shielding_telemetry',     'snapshot', ARRAY['warranty_token'], ARRAY[]::text[], NULL, 2),
         ('hub_thermal_telemetry',       'snapshot', ARRAY['warranty_token'], ARRAY[]::text[], NULL, 2),
         ('power_telemetry',             'snapshot', ARRAY['warranty_token'], ARRAY[]::text[], NULL, 2),
-        ('accessory_port_auth',         'snapshot', ARRAY['warranty_token','accessory_port'], ARRAY[]::text[], NULL, 2),
+        ('accessory_port_auth',         'snapshot', ARRAY['warranty_token','accessory_slot'], ARRAY[]::text[], NULL, 2),
         ('calibration_history',         'snapshot', ARRAY['warranty_token','sensor_id','coefficient_key'], ARRAY[]::text[], NULL, 2),
         ('eeg_impedance_trend',         'snapshot', ARRAY['warranty_token','electrode_id'], ARRAY[]::text[], NULL, 2),
         ('shdr_accel_records',          'snapshot', ARRAY['warranty_token'], ARRAY[]::text[], NULL, 2),

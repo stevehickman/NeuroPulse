@@ -343,14 +343,14 @@ const REPORTING_PATHS: { file: string; fn: string; role: Role; note: string }[] 
     fn: "np_shdr_record_encode",
     role: "builder",
     note: "devices {model, hardware revision, manufacture month, factory: the schema's devices row, month-granular (REQ-SHDR-11 (b)); " +
-      "the session count and the USB-C insertion counter} and consumable_counts {the four kept counts}, the counts on §5.1's SHDR list. " +
-      "Fixed shape: the one variation is the consumables table, left out when the hub cannot read its own store (REQ-FWHUB-125..127)",
+      "the session count and the USB-C insertion counter}, the two counts that order uploads (REQ-SHDR-14 (d)) until OI-PRIV-123 (1). " +
+      "Fixed shape: the devices row alone, with no consumable count (schema revision I, OI-PRIV-82 Q4a; REQ-FWHUB-125..127)",
   },
   {
     file: "firmware/hub_control/src/np_shdr_record.c",
     fn: "np_shdr_record_build",
     role: "builder",
-    note: "reads the session count in force (np_log_session_count(), REQ-FWHUB-123) and the consumable counts, takes the identity and the insertion count from its caller, then np_shdr_record_encode() (REQ-FWHUB-126, REQ-FWHUB-127)",
+    note: "reads the session count in force (np_log_session_count(), REQ-FWHUB-123) and never the consumable counts, takes the identity and the insertion count from its caller, then np_shdr_record_encode() (REQ-FWHUB-126, REQ-FWHUB-127)",
   },
   // ── cervical VNS: since the principal's ruling on OI-PRIV-22 (NP-PRIV-ANALYSIS-004, 2026-11-23) the fault
   //    callback, the re-enable lifecycle and the session summary write nothing to SHDR (REQ-FWHUB-91, REQ-CVNS-15),

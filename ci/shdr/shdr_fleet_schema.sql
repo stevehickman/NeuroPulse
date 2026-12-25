@@ -620,7 +620,7 @@ CREATE TABLE power_telemetry (
 
 -- ---------------------------------------------------------------------------
 -- Table: accessory_port_auth
--- One row per (device, accessory port), written for EVERY port whether or not
+-- One row per (device, accessory slot), written for EVERY accessory slot whether or not
 -- anything was ever inserted, so a row's presence says nothing about which
 -- accessories are used (CLAUDE.md §5.1 rule 2). auth_failed is TRUE when the
 -- port's most recent authentication failed. No accessory type, no event, no
@@ -631,10 +631,11 @@ CREATE TABLE accessory_port_auth (
     id                  UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
     warranty_token      BYTEA        NOT NULL REFERENCES devices(warranty_token),
 
-    accessory_port      SMALLINT     NOT NULL CHECK (accessory_port BETWEEN 1 AND 16),
+    -- The hub's slot number (np_hub_config.h NP_HUB_SLOT_*), as the 0x83 record names it.
+    accessory_slot      SMALLINT     NOT NULL CHECK (accessory_slot >= 0),
     auth_failed         BOOLEAN      NOT NULL DEFAULT FALSE,
 
-    CONSTRAINT uq_accessory_port_auth UNIQUE (warranty_token, accessory_port)
+    CONSTRAINT uq_accessory_port_auth UNIQUE (warranty_token, accessory_slot)
 );
 
 -- ---------------------------------------------------------------------------

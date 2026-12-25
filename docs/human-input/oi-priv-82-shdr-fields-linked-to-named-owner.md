@@ -470,7 +470,7 @@ leaves.*
 - **Done in Rev H:** the schema header's rule 3, its `OI-EMMC2-08` mitigation text, the module identity layer's comment
   and the warranty schema's header no longer describe a join, prohibited or allowed: they say the fleet and the registry
   are to share no link at all (Q10 A), that a claim links one helmet, and that nothing of it is built (`OI-PRIV-118`).
-- **Not done, because it waits on Q5:** `module_uid` in `module_inventory`, `module_placement_events`, `module_life` and
+- **Not done in Rev H, because it waited on Q5** (*done in revision I the same day, after Q5 A: §11.5*): `module_uid` in `module_inventory`, `module_placement_events`, `module_life` and
   `module_rotation_advice`, against the Module UID row of §5.1 (no module UID uploaded until `OI-UPG-07`). Removing the
   column without a replacement leaves `module_life` and the placement log with no key for a module; the replacement is
   Q5's (`module_ref`, or none). Meanwhile no module UID is uploaded, because the hub's fleet record writes none of these
@@ -806,8 +806,11 @@ Q1 and Q4a; Q9 if Quality or Regulatory does not confirm; Q5's per-helmet key if
 owner's group) is adopted, which would need this ruling revisited.
 
 **What it changes, and what is not built.** Recorded per field in `docs/reference/data-architecture-detail.md` §5.1 (the
-fleet field rulings). Nothing is built: the schema still holds Rev H's tables, the hub writes per-session records to its
-SHDR log, and no `module_ref`, predictions table or window table exists. **Building the rulings is `OI-PRIV-123`**,
+fleet field rulings). *Updated 2026-12-25, the same day:* the fleet schema is rebuilt to the rulings (revision I, with
+`REQ-SHDR-24` and its gate checks), and the hub's fleet record carries the `devices` row alone; what is left (a new
+upload order, the window's tables, the buckets, the hub's `module_ref`, the predictions table) is `OI-PRIV-123`.
+*Earlier the same day it read:* ~~Nothing is built: the schema still holds Rev H's tables, the hub writes per-session
+records to its SHDR log, and no `module_ref`, predictions table or window table exists.~~ **Building the rulings is `OI-PRIV-123`**,
 widened the same day from Q4 to every ruling here: a schema revision to the latest-state shapes, the hub's records and
 fleet record, the ingest's upload sequence, the window's tables, and the predictions table (with the prediction return,
 `OI-PRIV-118` (4)).

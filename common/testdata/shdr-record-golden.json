@@ -1,11 +1,11 @@
 {
   "_comment": "SHDR fleet records written by np_shdr_record_encode() (NP-FW-HUB-001 6.12; REQ-FWHUB-125 (e), REQ-SHDR-21 (c)). Made by firmware/hub_control/tests/np_shdr_record_tests.c (NP_SHDR_REGEN_GOLDEN=1); read by infra/fleet/ingest/src/record.rs. Each record's rows are the values it was written from, by the schema's column names.",
   "format": 1,
-  "schema": "H",
+  "schema": "I",
   "records": [
     {
-      "name": "identity_and_consumables",
-      "hex": "4e5053520148020001000106010e4e502d54312d484f4d452d5354440201420307ea0b040346303105000004d206000000380d0001040100000003020000000403000000010400000007",
+      "name": "identity",
+      "hex": "4e5053520149010001000106010e4e502d54312d484f4d452d5354440201420307ea0b040346303105000004d20600000038",
       "rows": {
         "devices": [
           {
@@ -16,20 +16,12 @@
             "session_count": 1234,
             "usb_c_insertion_count": 56
           }
-        ],
-        "consumable_counts": [
-          {
-            "electrode_tip_sessions": 3,
-            "vns_pad_sessions": 4,
-            "intranasal_sleeve_uses": 1,
-            "audio_cup_sessions": 7
-          }
         ]
       }
     },
     {
-      "name": "consumables_unreadable",
-      "hex": "4e5053520148010001000106010e4e502d54312d484f4d452d5354440201420307ea0b04034630310500000009060000000c",
+      "name": "after_nine_sessions",
+      "hex": "4e5053520149010001000106010e4e502d54312d484f4d452d5354440201420307ea0b04034630310500000009060000000c",
       "rows": {
         "devices": [
           {
@@ -45,7 +37,7 @@
     },
     {
       "name": "new_device",
-      "hex": "4e5053520148020001000106010a4e502d54312d434f52450201410307ea01040158050000000006000000010d0001040100000000020000000003000000000400000000",
+      "hex": "4e5053520149010001000106010a4e502d54312d434f52450201410307ea0104015805000000000600000001",
       "rows": {
         "devices": [
           {
@@ -56,20 +48,12 @@
             "session_count": 0,
             "usb_c_insertion_count": 1
           }
-        ],
-        "consumable_counts": [
-          {
-            "electrode_tip_sessions": 0,
-            "vns_pad_sessions": 0,
-            "intranasal_sleeve_uses": 0,
-            "audio_cup_sessions": 0
-          }
         ]
       }
     },
     {
       "name": "largest_values",
-      "hex": "4e505352014802000100010601204e502d54312d484f4d452d5052454d49554d207e21232425262728292a2b2c2e02105245562d5a39203c3d3e3f405b5d5e5f03270f0c0410607b7c7d7e20464143544f52592d3939057fffffff067fffffff0d000104017fffffff027fffffff037fffffff047fffffff",
+      "hex": "4e505352014901000100010601204e502d54312d484f4d452d5052454d49554d207e21232425262728292a2b2c2e02105245562d5a39203c3d3e3f405b5d5e5f03270f0c0410607b7c7d7e20464143544f52592d3939057fffffff067fffffff",
       "rows": {
         "devices": [
           {
@@ -79,14 +63,6 @@
             "factory_id": "`{|}~ FACTORY-99",
             "session_count": 2147483647,
             "usb_c_insertion_count": 2147483647
-          }
-        ],
-        "consumable_counts": [
-          {
-            "electrode_tip_sessions": 2147483647,
-            "vns_pad_sessions": 2147483647,
-            "intranasal_sleeve_uses": 2147483647,
-            "audio_cup_sessions": 2147483647
           }
         ]
       }

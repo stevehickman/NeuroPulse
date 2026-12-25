@@ -2,13 +2,13 @@
  * np_shdr_record_tests — the SHDR fleet record (REQ-FWHUB-125 to REQ-FWHUB-127; NP-FW-HUB-001 §6.12; OI-FLEET-02)
  * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
- * Linked for real: np_shdr_record.c.  Doubles: np_log_session_count() (the count in force, REQ-FWHUB-123) and
- * np_cons_read(), so each test sets what they answer (np_session_log's and np_consumables' own tests test them).
- * np_cons_read()'s double leaves its counts in the caller's buffer whatever it answers, so a builder that took the
- * counts from a read that failed would be seen.  np_session_count_load() is doubled too, answering a count behind
+ * Linked for real: np_shdr_record.c.  Doubles: np_log_session_count() (the count in force, REQ-FWHUB-123), so each
+ * test sets what it answers (np_session_log's own tests test it), and np_cons_read(), which counts its calls and
+ * holds counts, so a builder that read the consumable counts (REQ-FWHUB-127: since schema revision I it must not)
+ * would be seen.  np_session_count_load() is doubled too, answering a count behind
  * the one in force and counting its calls, so a builder that read the Config record alone would be seen.
  *
- * The record is read back by walk(), a reader of §6.12 for the two tables the hub writes, written from the section
+ * The record is read back by walk(), a reader of §6.12 for the one table the hub writes, written from the section
  * and not from the encoder: it refuses what §6.12 refuses, a table or column the hub does not write, and a negative
  * INTEGER (a wrapped count).  test_walk_refuses_what_6_12_refuses shows it is not vacuous.
  *
@@ -104,9 +104,11 @@ np_hub_status_t np_session_count_load(uint32_t *out)
 static np_hub_status_t g_cons_status;
 static uint32_t        g_cons_counts[NP_CONS_KIND_COUNT];
 static size_t          g_cons_len;
+static unsigned        g_cons_reads;   /* the builder must never read the consumable counts (REQ-FWHUB-127) */
 
 np_hub_status_t np_cons_read(uint8_t *buf, size_t cap, size_t *len_out)
 {
+    g_cons_reads++;
     if (buf == NULL || len_out == NULL || cap < NP_CONS_WIRE_LEN) {
         return NP_HUB_ERR_INVALID_ARG;
     }
@@ -136,6 +138,7 @@ static void stores_reset(void)
     g_cons_counts[2] = 4u;   /* VNS clip pads */
     g_cons_counts[3] = 7u;   /* audio cup foam */
     g_cons_len = NP_CONS_WIRE_LEN;
+    g_cons_reads = 0u;
 }
 
 /* ── Fixtures ───────────────────────────────────────────────────────────── */
@@ -156,32 +159,27 @@ typedef struct {
 
 /* The golden records, in the file's order.  The fleet ingest's tests depend on the first one's byte lengths. */
 static const golden_t GOLDEN[] = {
-    { "identity_and_consumables",
+    { "identity",
       { .identity = { .device_model = "NP-T1-HOME-STD", .hw_revision = "B",
                       .manufacture_year = 2026u, .manufacture_month = 11u, .factory_id = "F01" },
-        .session_count = 1234u, .usb_c_insertion_count = 56u,
-        .consumables_known = true, .consumables = { 1u, 3u, 4u, 7u } } },
-    { "consumables_unreadable",
+        .session_count = 1234u, .usb_c_insertion_count = 56u } },
+    { "after_nine_sessions",
       { .identity = { .device_model = "NP-T1-HOME-STD", .hw_revision = "B",
                       .manufacture_year = 2026u, .manufacture_month = 11u, .factory_id = "F01" },
-        .session_count = 9u, .usb_c_insertion_count = 12u,
-        .consumables_known = false, .consumables = { 0u, 0u, 0u, 0u } } },
+        .session_count = 9u, .usb_c_insertion_count = 12u } },
     { "new_device",
       { .identity = { .device_model = "NP-T1-CORE", .hw_revision = "A",
                       .manufacture_year = 2026u, .manufacture_month = 1u, .factory_id = "X" },
-        .session_count = 0u, .usb_c_insertion_count = 1u,
-        .consumables_known = true, .consumables = { 0u, 0u, 0u, 0u } } },
+        .session_count = 0u, .usb_c_insertion_count = 1u } },
     { "largest_values",
       { .identity = { .device_model = MODEL_32, .hw_revision = HW_REVISION_16,
                       .manufacture_year = 9999u, .manufacture_month = 12u, .factory_id = FACTORY_ID_16 },
-        .session_count = 2147483647u, .usb_c_insertion_count = 2147483647u,
-        .consumables_known = true,
-        .consumables = { 2147483647u, 2147483647u, 2147483647u, 2147483647u } } },
+        .session_count = 2147483647u, .usb_c_insertion_count = 2147483647u } },
 };
 
 /* GOLDEN[0], by hand from §6.12. */
-static const uint8_t EXPECTED_IDENTITY_AND_CONSUMABLES[] = {
-    0x4E, 0x50, 0x53, 0x52, 0x01, 0x48, 0x02, 0x00,        /* NPSR, format 1, 'H', 2 sections, reserved   */
+static const uint8_t EXPECTED_IDENTITY[] = {
+    0x4E, 0x50, 0x53, 0x52, 0x01, 0x49, 0x01, 0x00,        /* NPSR, format 1, 'I', 1 section, reserved     */
     0x01, 0x00, 0x01,                                        /* devices, one row                             */
     0x06,                                                    /* six fields                                   */
     0x01, 0x0E, 'N', 'P', '-', 'T', '1', '-', 'H', 'O', 'M', 'E', '-', 'S', 'T', 'D',   /* 1 device_model    */
@@ -190,17 +188,11 @@ static const uint8_t EXPECTED_IDENTITY_AND_CONSUMABLES[] = {
     0x04, 0x03, 'F', '0', '1',                               /* 4 factory_id                                 */
     0x05, 0x00, 0x00, 0x04, 0xD2,                            /* 5 session_count 1234                         */
     0x06, 0x00, 0x00, 0x00, 0x38,                            /* 6 usb_c_insertion_count 56                   */
-    0x0D, 0x00, 0x01,                                        /* consumable_counts, one row                   */
-    0x04,                                                    /* four fields                                  */
-    0x01, 0x00, 0x00, 0x00, 0x03,                            /* 1 electrode_tip_sessions ← kind 1            */
-    0x02, 0x00, 0x00, 0x00, 0x04,                            /* 2 vns_pad_sessions ← kind 2                  */
-    0x03, 0x00, 0x00, 0x00, 0x01,                            /* 3 intranasal_sleeve_uses ← kind 0            */
-    0x04, 0x00, 0x00, 0x00, 0x07,                            /* 4 audio_cup_sessions ← kind 3                */
 };
 
-/* GOLDEN[1], by hand from §6.12: no consumables, so one section, and nothing after the devices row. */
-static const uint8_t EXPECTED_CONSUMABLES_UNREADABLE[] = {
-    0x4E, 0x50, 0x53, 0x52, 0x01, 0x48, 0x01, 0x00,        /* NPSR, format 1, 'H', 1 section, reserved     */
+/* GOLDEN[1], by hand from §6.12: other counts, the same one section. */
+static const uint8_t EXPECTED_AFTER_NINE[] = {
+    0x4E, 0x50, 0x53, 0x52, 0x01, 0x49, 0x01, 0x00,        /* NPSR, format 1, 'I', 1 section, reserved     */
     0x01, 0x00, 0x01,
     0x06,
     0x01, 0x0E, 'N', 'P', '-', 'T', '1', '-', 'H', 'O', 'M', 'E', '-', 'S', 'T', 'D',
@@ -220,7 +212,7 @@ typedef struct {
     uint8_t max;   /* VARCHAR(max) */
 } col_t;
 
-/* Schema revision H as §6.12's table states it.  From the document, not from np_shdr_record.h. */
+/* Schema revision I as §6.12's table states it.  From the document, not from np_shdr_record.h. */
 static const col_t DEVICES_COLUMNS[] = {
     { T_VARCHAR, 32u },   /* 1 device_model          */
     { T_VARCHAR, 16u },   /* 2 hw_revision           */
@@ -228,16 +220,8 @@ static const col_t DEVICES_COLUMNS[] = {
     { T_VARCHAR, 16u },   /* 4 factory_id            */
     { T_INTEGER, 0u },    /* 5 session_count         */
     { T_INTEGER, 0u },    /* 6 usb_c_insertion_count */
-    { T_INTEGER, 0u },    /* 7 supercap_cycle_count  */
-    { T_SMALLINT, 0u },   /* 8 factory_reset_count   */
-    { T_BOOLEAN, 0u },    /* 9 device_transferred    */
-};
-static const col_t CONSUMABLE_COUNTS_COLUMNS[] = {
-    { T_INTEGER, 0u },    /* 1 electrode_tip_sessions  */
-    { T_INTEGER, 0u },    /* 2 vns_pad_sessions        */
-    { T_INTEGER, 0u },    /* 3 intranasal_sleeve_uses  */
-    { T_INTEGER, 0u },    /* 4 audio_cup_sessions      */
-    { T_INTEGER, 0u },    /* 5 audio_cup_mesh_sessions */
+    { T_SMALLINT, 0u },   /* 7 factory_reset_count   */
+    { T_BOOLEAN, 0u },    /* 8 device_transferred    */
 };
 
 typedef struct {
@@ -267,10 +251,10 @@ static void walk(const uint8_t *r, size_t len, walk_t *w)
     if (len < 8u) { w->why = "shorter than the header"; return; }
     if (memcmp(r, "NPSR", 4u) != 0) { w->why = "magic"; return; }
     if (r[4] != 1u) { w->why = "format"; return; }
-    if (r[5] != (uint8_t)'H') { w->why = "schema revision"; return; }
+    if (r[5] != (uint8_t)'I') { w->why = "schema revision"; return; }
     if (r[7] != 0u) { w->why = "reserved byte"; return; }
     w->sections = r[6];
-    if (w->sections < 1u || w->sections > 23u) { w->why = "section count"; return; }
+    if (w->sections < 1u || w->sections > 17u) { w->why = "section count"; return; }
 
     for (unsigned s = 0u; s < w->sections; s++) {
         const col_t *cols;
@@ -284,9 +268,6 @@ static void walk(const uint8_t *r, size_t len, walk_t *w)
         if (table == 1u) {
             cols = DEVICES_COLUMNS;
             ncols = COUNT_OF(DEVICES_COLUMNS);
-        } else if (table == 13u) {
-            cols = CONSUMABLE_COUNTS_COLUMNS;
-            ncols = COUNT_OF(CONSUMABLE_COUNTS_COLUMNS);
         } else {
             w->why = "a table the hub does not write";
             return;
@@ -390,17 +371,6 @@ static bool date_is(const uint8_t *r, const walk_t *w, uint16_t year, uint8_t mo
            r[f->at + 2u] == month;
 }
 
-static size_t fields_in(const walk_t *w, uint8_t table)
-{
-    size_t n = 0u;
-    for (size_t i = 0u; i < w->nfields; i++) {
-        if (w->f[i].table == table) {
-            n++;
-        }
-    }
-    return n;
-}
-
 /* Encode s into rec (NP_SHDR_REC_MAX_LEN) and walk it. */
 static bool encode_and_walk(const np_shdr_snapshot_t *s, uint8_t *rec, size_t *len, walk_t *w)
 {
@@ -490,17 +460,7 @@ static void json_record(const golden_t *g, const uint8_t *rec, size_t len, bool 
     jprintf("            \"session_count\": %lu,\n", (unsigned long)s->session_count);
     jprintf("            \"usb_c_insertion_count\": %lu\n", (unsigned long)s->usb_c_insertion_count);
     jprintf("          }\n");
-    jprintf("        ]%s\n", s->consumables_known ? "," : "");
-    if (s->consumables_known) {
-        jprintf("        \"consumable_counts\": [\n");
-        jprintf("          {\n");
-        jprintf("            \"electrode_tip_sessions\": %lu,\n", (unsigned long)s->consumables[1]);   /* hydrogel */
-        jprintf("            \"vns_pad_sessions\": %lu,\n", (unsigned long)s->consumables[2]);         /* VNS pads */
-        jprintf("            \"intranasal_sleeve_uses\": %lu,\n", (unsigned long)s->consumables[0]);   /* sleeves  */
-        jprintf("            \"audio_cup_sessions\": %lu\n", (unsigned long)s->consumables[3]);        /* foam     */
-        jprintf("          }\n");
-        jprintf("        ]\n");
-    }
+    jprintf("        ]\n");
     jprintf("      }\n");
     jprintf("    }%s\n", last ? "" : ",");
 }
@@ -540,7 +500,7 @@ static void test_walk_refuses_what_6_12_refuses(void)
     } MUTATIONS[] = {
         { 0u, 'X', "a wrong magic" },
         { 4u, 2u, "another format" },
-        { 5u, 'I', "another schema revision" },
+        { 5u, 'J', "another schema revision" },
         { 7u, 1u, "a reserved byte not 0" },
         { 6u, 0u, "no sections" },
         { 6u, 3u, "more sections than follow" },
@@ -552,25 +512,38 @@ static void test_walk_refuses_what_6_12_refuses(void)
         { 14u, 0x1Fu, "a VARCHAR byte below the space" },
         { 34u, 13u, "month 13" },
         { 41u, 0x80u, "a negative INTEGER" },
-        { 50u, 1u, "a table repeated" },
-        { 50u, 2u, "a table the hub does not write" },
-        { 53u, 5u, "a field count above the fields that follow" },
     };
-    uint8_t r[sizeof EXPECTED_IDENTITY_AND_CONSUMABLES + 1u];
+    /* A second section after the devices row: another table, devices again, and a field count above its fields. */
+    static const struct {
+        uint8_t     tail[6];
+        const char *what;
+    } APPENDED[] = {
+        { { 0x02u, 0x00u, 0x01u, 0x01u, 0x01u, 0x00u }, "a table the hub does not write (firmware_history)" },
+        { { 0x01u, 0x00u, 0x01u, 0x01u, 0x07u, 0x00u }, "a table repeated (devices twice)" },
+        { { 0x01u, 0x00u, 0x01u, 0x05u, 0x07u, 0x00u }, "a field count above the fields that follow" },
+    };
+    uint8_t r[sizeof EXPECTED_IDENTITY + 8u];
     walk_t w;
 
-    walk(EXPECTED_IDENTITY_AND_CONSUMABLES, sizeof EXPECTED_IDENTITY_AND_CONSUMABLES, &w);
-    check(w.ok && w.nfields == 10u, "walk() reads the hand-written record (control)");
+    walk(EXPECTED_IDENTITY, sizeof EXPECTED_IDENTITY, &w);
+    check(w.ok && w.nfields == 6u, "walk() reads the hand-written record (control)");
+    for (size_t i = 0u; i < COUNT_OF(APPENDED); i++) {
+        memcpy(r, EXPECTED_IDENTITY, sizeof EXPECTED_IDENTITY);
+        memcpy(&r[sizeof EXPECTED_IDENTITY], APPENDED[i].tail, sizeof APPENDED[i].tail);
+        r[6] = 2u;
+        walk(r, sizeof EXPECTED_IDENTITY + sizeof APPENDED[i].tail, &w);
+        checkf(!w.ok, "walk() refuses %s (%s)", APPENDED[i].what, w.why);
+    }
     for (size_t i = 0u; i < COUNT_OF(MUTATIONS); i++) {
-        memcpy(r, EXPECTED_IDENTITY_AND_CONSUMABLES, sizeof EXPECTED_IDENTITY_AND_CONSUMABLES);
+        memcpy(r, EXPECTED_IDENTITY, sizeof EXPECTED_IDENTITY);
         r[MUTATIONS[i].at] = MUTATIONS[i].v;
-        walk(r, sizeof EXPECTED_IDENTITY_AND_CONSUMABLES, &w);
+        walk(r, sizeof EXPECTED_IDENTITY, &w);
         checkf(!w.ok, "walk() refuses %s (%s)", MUTATIONS[i].what, w.why);
     }
-    walk(EXPECTED_IDENTITY_AND_CONSUMABLES, sizeof EXPECTED_IDENTITY_AND_CONSUMABLES - 1u, &w);
+    walk(EXPECTED_IDENTITY, sizeof EXPECTED_IDENTITY - 1u, &w);
     checkf(!w.ok, "walk() refuses a record cut short (%s)", w.why);
-    memcpy(r, EXPECTED_IDENTITY_AND_CONSUMABLES, sizeof EXPECTED_IDENTITY_AND_CONSUMABLES);
-    r[sizeof EXPECTED_IDENTITY_AND_CONSUMABLES] = 0u;
+    memcpy(r, EXPECTED_IDENTITY, sizeof EXPECTED_IDENTITY);
+    r[sizeof EXPECTED_IDENTITY] = 0u;
     walk(r, sizeof r, &w);
     checkf(!w.ok, "walk() refuses a byte after the last section (%s)", w.why);
 }
@@ -585,17 +558,17 @@ static void test_header_sections_rows_and_fields_are_laid_out_as_stated(void)
     walk_t w;
 
     check(np_shdr_record_encode(&GOLDEN[0].s, rec, sizeof rec, &len) == NP_HUB_OK &&
-          len == sizeof EXPECTED_IDENTITY_AND_CONSUMABLES &&
-          memcmp(rec, EXPECTED_IDENTITY_AND_CONSUMABLES, len) == 0,
-          "header (NPSR, format 1, 'H', 2 sections, 0), devices (table, row count 1, six fields of column + value), "
-          "consumable_counts (the same, four fields), byte for byte");
+          len == sizeof EXPECTED_IDENTITY &&
+          memcmp(rec, EXPECTED_IDENTITY, len) == 0,
+          "header (NPSR, format 1, 'I', 1 section, 0), devices (table, row count 1, six fields of column + value), "
+          "and nothing after it, byte for byte");
     walk(rec, len, &w);
     check(w.ok, "and a reader of 6.12 reads it to the last byte");
 
     check(np_shdr_record_encode(&GOLDEN[1].s, rec, sizeof rec, &len) == NP_HUB_OK &&
-          len == sizeof EXPECTED_CONSUMABLES_UNREADABLE &&
-          memcmp(rec, EXPECTED_CONSUMABLES_UNREADABLE, len) == 0,
-          "consumables unknown: the section count is 1 and the record ends with the devices row, byte for byte");
+          len == sizeof EXPECTED_AFTER_NINE &&
+          memcmp(rec, EXPECTED_AFTER_NINE, len) == 0,
+          "other counts: the same one section, ending with the devices row, byte for byte");
     walk(rec, len, &w);
     check(w.ok, "and a reader of 6.12 reads it to the last byte");
 }
@@ -611,17 +584,11 @@ static void test_values_are_encoded_by_their_column_type(void)
 
     s.session_count = 0x01020304u;
     s.usb_c_insertion_count = 0x7F00A0B0u;
-    s.consumables[0] = 0x0A0B0C0Du;
-    s.consumables[1] = 0x11223344u;
-    s.consumables[2] = 0x55667700u;
-    s.consumables[3] = 0x00000001u;
     check(encode_and_walk(&s, rec, &len, &w), "a snapshot of distinct bytes encodes and reads back");
     f = find(&w, 1u, 5u);
     check(f != NULL && rec[f->at] == 0x01u && rec[f->at + 1u] == 0x02u && rec[f->at + 2u] == 0x03u &&
           rec[f->at + 3u] == 0x04u, "INTEGER: four bytes, most significant first (0x01020304 is 01 02 03 04)");
-    check(int_is(rec, &w, 1u, 6u, 0x7F00A0B0u) && int_is(rec, &w, 13u, 1u, 0x11223344u) &&
-          int_is(rec, &w, 13u, 2u, 0x55667700u) && int_is(rec, &w, 13u, 3u, 0x0A0B0C0Du) &&
-          int_is(rec, &w, 13u, 4u, 0x00000001u), "every INTEGER the record carries is big-endian");
+    check(int_is(rec, &w, 1u, 6u, 0x7F00A0B0u), "every INTEGER the record carries is big-endian");
     f = find(&w, 1u, 1u);
     check(f != NULL && rec[f->at] == 14u && memcmp(&rec[f->at + 1u], "NP-T1-HOME-STD", 14u) == 0,
           "VARCHAR: a length byte (14), then the text, no terminator");
@@ -639,7 +606,7 @@ static void test_values_are_encoded_by_their_column_type(void)
     check(encode_and_walk(&GOLDEN[3].s, rec, &len, &w) && text_is(rec, &w, 1u, 1u, MODEL_32) &&
           text_is(rec, &w, 1u, 2u, HW_REVISION_16) && text_is(rec, &w, 1u, 4u, FACTORY_ID_16) &&
           date_is(rec, &w, 9999u, 12u) && int_is(rec, &w, 1u, 5u, 0x7FFFFFFFu) &&
-          int_is(rec, &w, 13u, 1u, 0x7FFFFFFFu),
+          int_is(rec, &w, 1u, 6u, 0x7FFFFFFFu),
           "the largest values: VARCHAR lengths 32 and 16, DATE 9999-12 (27 0F 0C), INTEGER 2147483647 (7F FF FF FF)");
 }
 
@@ -659,12 +626,8 @@ static void test_sections_ascend_from_devices_with_one_row(void)
             const unsigned next = ((unsigned)w.f[i].table << 8) | w.f[i].column;
             ascending = ascending && prev < next;
         }
-        checkf(read && w.table[0] == 1u && w.rows[0] == 1u &&
-               (s->consumables_known ? (w.sections == 2u && w.table[1] == 13u && w.rows[1] == 1u)
-                                     : w.sections == 1u) &&
-               ascending,
-               "%s: devices first with one row%s, tables and columns ascending", GOLDEN[g].name,
-               s->consumables_known ? ", then consumable_counts (13)" : ", and no other section");
+        checkf(read && w.table[0] == 1u && w.rows[0] == 1u && w.sections == 1u && ascending,
+               "%s: devices first with one row, no other section, columns ascending", GOLDEN[g].name);
     }
 }
 
@@ -675,7 +638,6 @@ static void test_the_record_carries_no_token_id_or_month(void)
      * column number, and the encoder takes none from its caller. */
     static const uint8_t WRITTEN[][2] = {
         { 1u, 1u }, { 1u, 2u }, { 1u, 3u }, { 1u, 4u }, { 1u, 5u }, { 1u, 6u },
-        { 13u, 1u }, { 13u, 2u }, { 13u, 3u }, { 13u, 4u },
     };
 
     for (size_t g = 0u; g < COUNT_OF(GOLDEN); g++) {
@@ -684,13 +646,12 @@ static void test_the_record_carries_no_token_id_or_month(void)
         walk_t w;
         bool exact;
 
-        const size_t want = GOLDEN[g].s.consumables_known ? COUNT_OF(WRITTEN) : 6u;
+        const size_t want = COUNT_OF(WRITTEN);
         exact = encode_and_walk(&GOLDEN[g].s, rec, &len, &w) && w.nfields == want;
         for (size_t i = 0u; exact && i < want; i++) {
             exact = w.f[i].table == WRITTEN[i][0] && w.f[i].column == WRITTEN[i][1];
         }
-        checkf(exact, "%s: only devices 1-6%s and nothing after them: no token, no row id, no month", GOLDEN[g].name,
-               GOLDEN[g].s.consumables_known ? " and consumable_counts 1-4" : "");
+        checkf(exact, "%s: only devices 1-6 and nothing after them: no token, no row id, no month", GOLDEN[g].name);
     }
 }
 
@@ -746,8 +707,8 @@ static void test_the_devices_row_carries_identity_session_count_and_insertions(v
 
     stores_reset();
     check(np_shdr_record_build(&GOLDEN[0].s.identity, &ins, rec, sizeof rec, &len) == NP_HUB_OK &&
-          len == sizeof EXPECTED_IDENTITY_AND_CONSUMABLES &&
-          memcmp(rec, EXPECTED_IDENTITY_AND_CONSUMABLES, len) == 0,
+          len == sizeof EXPECTED_IDENTITY &&
+          memcmp(rec, EXPECTED_IDENTITY, len) == 0,
           "the builder, given GOLDEN[0]'s identity and insertions with its counts in the stores, writes its record");
 
     stores_reset();
@@ -823,16 +784,6 @@ static void test_a_value_the_record_cannot_carry_refuses_it_whole(void)
     s = GOLDEN[0].s; s.session_count = 2147483648u;          expect_refused(&s, "session_count 2147483648");
     s = GOLDEN[0].s; s.session_count = 0xFFFFFFFFu;          expect_refused(&s, "session_count 4294967295");
     s = GOLDEN[0].s; s.usb_c_insertion_count = 2147483648u;  expect_refused(&s, "usb_c_insertion_count 2147483648");
-    for (size_t k = 0u; k < NP_CONS_KIND_COUNT; k++) {
-        s = GOLDEN[0].s;
-        s.consumables[k] = 2147483648u;
-        (void)snprintf(text, sizeof text, "consumable kind %zu at 2147483648", k);
-        expect_refused(&s, text);
-    }
-    s = GOLDEN[0].s;
-    s.consumables_known = false;
-    s.consumables[0] = 0xFFFFFFFFu;
-    expect_accepted(&s, "a count the record leaves out (consumables unknown) is not a value it carries");
 
     /* Identity strings: missing, empty, too long or not printable ASCII: never cut short. */
     s = GOLDEN[0].s; s.identity.device_model = NULL;  expect_refused(&s, "no device_model");
@@ -906,11 +857,9 @@ static void test_a_value_the_record_cannot_carry_refuses_it_whole(void)
     stores_reset();
     ins = 56u;
     g_cons_counts[3] = 2147483648u;
-    memset(buf, 0xA5, sizeof buf);
     len = 77u;
-    check(np_shdr_record_build(&GOLDEN[0].s.identity, &ins, buf, sizeof buf, &len) == NP_HUB_ERR_INVALID_ARG &&
-          len == 0u && all_zero(buf, sizeof buf),
-          "builder: a consumable count of 2147483648 refuses the whole record, not only its table");
+    check(np_shdr_record_build(&GOLDEN[0].s.identity, &ins, buf, sizeof buf, &len) == NP_HUB_OK && len > 0u,
+          "builder: a stored consumable count above the maximum changes nothing, since the record does not carry it");
 }
 
 /* @verifies REQ-FWHUB-126#d */
@@ -947,14 +896,14 @@ static void test_a_buffer_the_record_does_not_fit_is_left_zeroed(void)
 
     need = 0u;
     check(np_shdr_record_encode(&GOLDEN[3].s, full, sizeof full, &need) == NP_HUB_OK && need == NP_SHDR_REC_MAX_LEN,
-          "the longest record is exactly NP_SHDR_REC_MAX_LEN (120) bytes, so that buffer always fits");
+          "the longest record is exactly NP_SHDR_REC_MAX_LEN (96) bytes, so that buffer always fits");
 
     stores_reset();
     memset(buf, 0xA5, sizeof buf);
     len = 77u;
-    check(np_shdr_record_build(&GOLDEN[0].s.identity, &ins, buf, sizeof EXPECTED_IDENTITY_AND_CONSUMABLES - 1u, &len) ==
+    check(np_shdr_record_build(&GOLDEN[0].s.identity, &ins, buf, sizeof EXPECTED_IDENTITY - 1u, &len) ==
               NP_HUB_ERR_PARAMS_TOO_LONG &&
-          len == 0u && all_zero(buf, sizeof EXPECTED_IDENTITY_AND_CONSUMABLES - 1u),
+          len == 0u && all_zero(buf, sizeof EXPECTED_IDENTITY - 1u),
           "builder: one byte short is refused and zeroed");
 }
 
@@ -999,87 +948,35 @@ static void test_the_session_count_is_the_one_in_force(void)
     check(w.ok && int_is(buf, &w, 1u, 5u, 0u), "a new helmet, no session yet: session_count 0");
 }
 
-/* ── REQ-FWHUB-127: the consumable counts ──────────────────────────────── */
+/* ── REQ-FWHUB-127: no consumable count leaves the helmet ──────────────── */
 
 /* @verifies REQ-FWHUB-127#a */
-static void test_the_kept_counts_are_written_by_kind(void)
+static void test_the_builder_never_reads_the_consumable_counts(void)
 {
     uint8_t rec[NP_SHDR_REC_MAX_LEN];
     size_t len = 0u;
     walk_t w;
     const uint32_t ins = 56u;
 
-    stores_reset();
-    g_cons_counts[0] = 0x01020304u;   /* intranasal sleeves */
-    g_cons_counts[1] = 0x05060708u;   /* electrode hydrogel */
-    g_cons_counts[2] = 0x090A0B0Cu;   /* VNS clip pads */
-    g_cons_counts[3] = 0x0D0E0F10u;   /* audio cup foam */
+    stores_reset();   /* the consumables store holds counts, and answers OK */
     check(np_shdr_record_build(&GOLDEN[0].s.identity, &ins, rec, sizeof rec, &len) == NP_HUB_OK, "builds");
     walk(rec, len, &w);
-    check(w.ok && fields_in(&w, 13u) == 4u, "consumable_counts carries the four counts the hub keeps");
-    check(int_is(rec, &w, 13u, 1u, 0x05060708u), "electrode_tip_sessions is kind 1, electrode hydrogel");
-    check(int_is(rec, &w, 13u, 2u, 0x090A0B0Cu), "vns_pad_sessions is kind 2, VNS clip pads");
-    check(int_is(rec, &w, 13u, 3u, 0x01020304u), "intranasal_sleeve_uses is kind 0, intranasal sleeves");
-    check(int_is(rec, &w, 13u, 4u, 0x0D0E0F10u), "audio_cup_sessions is kind 3, audio cup foam");
-
-    check(encode_and_walk(&GOLDEN[0].s, rec, &len, &w) && int_is(rec, &w, 13u, 1u, 3u) &&
-          int_is(rec, &w, 13u, 2u, 4u) && int_is(rec, &w, 13u, 3u, 1u) && int_is(rec, &w, 13u, 4u, 7u),
-          "the encoder maps a snapshot's kinds the same way");
+    check(w.ok && w.sections == 1u && w.devices_end == len,
+          "with the consumable counts readable, the record is still the devices row alone");
+    check(g_cons_reads == 0u, "the builder does not read the consumable counts (OI-PRIV-82 Q4a)");
 }
 
 /* @verifies REQ-FWHUB-127#b */
-static void test_an_unreadable_consumables_record_leaves_the_table_out(void)
+static void test_every_record_is_the_devices_row_alone(void)
 {
-    static const np_hub_status_t FAILED[] = { NP_HUB_ERR_NOT_PRESENT, NP_HUB_ERR_INVALID_ARG, NP_HUB_ERR_STORE_IO };
-    uint8_t rec[NP_SHDR_REC_MAX_LEN];
-    size_t len;
-    walk_t w;
-    const uint32_t ins = 56u;
-
-    for (size_t i = 0u; i < COUNT_OF(FAILED); i++) {
-        stores_reset();
-        g_cons_status = FAILED[i];   /* the double leaves the counts in the buffer all the same */
-        len = 0u;
-        const np_hub_status_t st = np_shdr_record_build(&GOLDEN[0].s.identity, &ins, rec, sizeof rec, &len);
-        walk(rec, len, &w);
-        checkf(st == NP_HUB_OK && rec[6] == 1u && w.ok && w.sections == 1u && w.nfields == 6u &&
-               w.devices_end == len && fields_in(&w, 13u) == 0u,
-               "consumables read answers %d: section count 1, the record ends after the devices row, no zeros sent",
-               (int)FAILED[i]);
-    }
-
-    stores_reset();
-    g_cons_len = NP_CONS_WIRE_LEN - 1u;
-    len = 0u;
-    check(np_shdr_record_build(&GOLDEN[0].s.identity, &ins, rec, sizeof rec, &len) == NP_HUB_OK, "builds");
-    walk(rec, len, &w);
-    check(w.ok && w.sections == 1u && w.devices_end == len, "a short consumables read leaves the table out too");
-
-    stores_reset();
-    len = 0u;
-    check(np_shdr_record_build(&GOLDEN[0].s.identity, &ins, rec, sizeof rec, &len) == NP_HUB_OK, "builds");
-    walk(rec, len, &w);
-    check(w.ok && w.sections == 2u && fields_in(&w, 13u) == 4u, "control: a full read writes the table");
-}
-
-/* @verifies REQ-FWHUB-127#c */
-static void test_audio_cup_mesh_sessions_is_never_written(void)
-{
-    uint8_t rec[NP_SHDR_REC_MAX_LEN];
-    size_t len = 0u;
-    walk_t w;
-    const uint32_t ins = 56u;
-
     for (size_t g = 0u; g < COUNT_OF(GOLDEN); g++) {
+        uint8_t rec[NP_SHDR_REC_MAX_LEN];
+        size_t len = 0u;
+        walk_t w;
         const bool read = encode_and_walk(&GOLDEN[g].s, rec, &len, &w);
-        checkf(read && find(&w, 13u, 5u) == NULL &&
-               fields_in(&w, 13u) == (GOLDEN[g].s.consumables_known ? 4u : 0u),
-               "%s: no consumable_counts column 5 (audio_cup_mesh_sessions)", GOLDEN[g].name);
+        checkf(read && rec[6] == 1u && w.sections == 1u && w.devices_end == len,
+               "%s: section count 1, and the record ends with the devices row", GOLDEN[g].name);
     }
-    stores_reset();
-    check(np_shdr_record_build(&GOLDEN[0].s.identity, &ins, rec, sizeof rec, &len) == NP_HUB_OK, "builds");
-    walk(rec, len, &w);
-    check(w.ok && find(&w, 13u, 5u) == NULL, "the builder's record has no column 5 either");
 }
 
 int main(void)
@@ -1100,9 +997,8 @@ int main(void)
     test_a_buffer_the_record_does_not_fit_is_left_zeroed();
     test_the_session_count_is_the_one_in_force();
 
-    test_the_kept_counts_are_written_by_kind();
-    test_an_unreadable_consumables_record_leaves_the_table_out();
-    test_audio_cup_mesh_sessions_is_never_written();
+    test_the_builder_never_reads_the_consumable_counts();
+    test_every_record_is_the_devices_row_alone();
 
     printf("\n%s: %d failure(s)\n", g_failures == 0 ? "OK" : "FAILED", g_failures);
     return g_failures == 0 ? 0 : 1;

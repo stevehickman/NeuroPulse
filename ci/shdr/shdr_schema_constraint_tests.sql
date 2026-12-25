@@ -166,14 +166,14 @@ SELECT must_reject('power_telemetry: a second row for the device rejected',
 SELECT must_reject('power_telemetry: an unknown PD level rejected',
   format('INSERT INTO power_telemetry (warranty_token, supercap_capacitance_f, pd_lowest_watts) VALUES (%L, 22.0, 20)', decode(:'hexB','hex')));
 
-SELECT must_accept('accessory_port_auth: a verdict for port 1 accepted',
-  format('INSERT INTO accessory_port_auth (warranty_token, accessory_port, auth_failed) VALUES (%L, 1, FALSE)', decode(:'hexA','hex')));
-SELECT must_accept('accessory_port_auth: a verdict for port 2 accepted',
-  format('INSERT INTO accessory_port_auth (warranty_token, accessory_port, auth_failed) VALUES (%L, 2, TRUE)', decode(:'hexA','hex')));
-SELECT must_reject('accessory_port_auth: a second verdict for port 1 rejected (no per-insertion log)',
-  format('INSERT INTO accessory_port_auth (warranty_token, accessory_port, auth_failed) VALUES (%L, 1, TRUE)', decode(:'hexA','hex')));
-SELECT must_reject('accessory_port_auth: port 0 rejected',
-  format('INSERT INTO accessory_port_auth (warranty_token, accessory_port) VALUES (%L, 0)', decode(:'hexA','hex')));
+SELECT must_accept('accessory_port_auth: a verdict for slot 1 accepted',
+  format('INSERT INTO accessory_port_auth (warranty_token, accessory_slot, auth_failed) VALUES (%L, 1, FALSE)', decode(:'hexA','hex')));
+SELECT must_accept('accessory_port_auth: a verdict for slot 2 accepted',
+  format('INSERT INTO accessory_port_auth (warranty_token, accessory_slot, auth_failed) VALUES (%L, 2, TRUE)', decode(:'hexA','hex')));
+SELECT must_reject('accessory_port_auth: a second verdict for slot 1 rejected (no per-insertion log)',
+  format('INSERT INTO accessory_port_auth (warranty_token, accessory_slot, auth_failed) VALUES (%L, 1, TRUE)', decode(:'hexA','hex')));
+SELECT must_reject('accessory_port_auth: a negative slot rejected',
+  format('INSERT INTO accessory_port_auth (warranty_token, accessory_slot) VALUES (%L, -1)', decode(:'hexA','hex')));
 
 SELECT must_accept('fault_log: fault 0 accepted',
   format('INSERT INTO fault_log (warranty_token, fault_seq, fault_type, fault_source) VALUES (%L, 0, ''WATCHDOG_TIMEOUT'', ''MAIN_PROC'')', decode(:'hexA','hex')));
