@@ -19,6 +19,12 @@
 
 ## Current revision
 
+**Rev 112 (2026-12-25) — §5.1, §6.4: four statements that disagreed with their owning files are corrected. No locked decision changed.**
+
+**What changed.** §5.1 said the presence gate was not yet built; NP-APP-PRESENCE-001 §6 records it built and offered by no host until its device runs pass (`OI-PRES-06`, `OI-PRES-07`). §5.1 now names the browser as the one exception to "every platform", ruled by the principal on 2026-10-21 (`OI-PRES-08`). §5.1's SHDR link line now says that no record carries the device ID yet, and `REQ-SHDR-02`, which said the token "and nothing else", now says that it states what is built and is restated with the record field (`OI-PRIV-103` (4), `OI-PRIV-118` (3)). §6.4 now names Clinical and Regulatory as the reviewers of the consent wording, as `SWR-TC-03` and NP-IFU-001 §2.15 do.
+
+**Why.** The mismatches were found while the core was being shortened (Rev 110) and were left as they stood there. In each, a later ruling or build had reached the owning file and not this one. No protection is lowered: the gate, its exception and the link rule are as already decided.
+
 **Rev 111 (2026-12-24) — §5.1: the fleet and the warranty registry are to share no standing link (`OI-PRIV-82` Q10 A, Q11 B; not built, `OI-PRIV-118`). No other locked decision changed.**
 
 **What changed.** The SHDR owner bullet no longer says that ending a registration erases "the record tying the serial to the owner", because under the ruling the registry never holds one. It says that ending a registration erases the owner, never the SHDR, and that the registry holds a commitment to the helmet that only the owner's secret opens, at a claim, and the fleet keys on an ID the helmet does not print; that predicted faults go back to the helmet, and that NeurOne does not contact the owner about them, is in `docs/reference/data-architecture-detail.md` §5.2.

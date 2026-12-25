@@ -22,18 +22,23 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import life.neurone.core.analytics.GeneralShdrContent
 import life.neurone.core.models.CardiacSensitivity
 import life.neurone.core.models.PauseLimit
@@ -45,7 +50,10 @@ import life.neurone.core.protocol.familyKey
 import life.neurone.core.protocol.isRunnable
 import life.neurone.core.protocol.name
 import life.neurone.shared.AppServices
+import life.neurone.shared.KeepOffScreenCapture
 import life.neurone.shared.ble.ConnectionState
+import life.neurone.shared.migration.OwnerCodeStep
+import life.neurone.shared.migration.OwnerRecoveryCode
 import life.neurone.shared.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -234,6 +242,11 @@ fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier
         Spacer(Modifier.height(24.dp))
         BackupSection()
 
+        if (app.ownerRecoveryCode.isAvailable) {
+            Spacer(Modifier.height(24.dp))
+            OwnerCodeSection(app.ownerRecoveryCode)
+        }
+
         Spacer(Modifier.height(24.dp))
         OutlinedButton(onClick = onDone) { Text(stringResource(Res.string.common_back)) }
     }
@@ -253,13 +266,74 @@ fun WarrantyOwnerScreen(app: AppServices, onDone: () -> Unit, modifier: Modifier
 
 /**
  * Says plainly where the owner's choices are kept, while the owner's own backup is not built (`REQ-SHDR-10` (m), `OI-PRIV-20`): on this
- * phone, in no person's backup and in no person's move. It offers nothing, because there is nothing to offer: no bundle, key or route
- * for the owner's data is designed, and one must not be invented here. Built so that a clinic does not rely on a backup that is not there.
+ * phone, in no person's backup and in no person's move. It offers no backup or restore, because the app has no driver, route or schedule
+ * for the owner's bundle yet. Built so that a clinic does not rely on a backup that is not there.
  */
 @Composable
 private fun BackupSection() {
     Text(stringResource(Res.string.warranty_owner_backup_title), style = MaterialTheme.typography.titleMedium)
     Text(stringResource(Res.string.warranty_owner_backup_body), style = MaterialTheme.typography.bodySmall)
+}
+
+/**
+ * The owner's own recovery code (`REQ-SHDR-10` (q)): made here, behind the owner's login, and shown once. It says that no backup is made
+ * yet, since the code alone saves nothing. Leaving the page before the owner says the code is saved destroys it, keeps nothing, and
+ * says so the next time the page is drawn.
+ */
+@Composable
+private fun OwnerCodeSection(model: OwnerRecoveryCode) {
+    val scope = rememberCoroutineScope()
+    val step by model.step.collectAsState()
+    DisposableEffect(model) { onDispose { model.abandon() } }
+
+    Text(stringResource(Res.string.warranty_owner_code_title), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(Res.string.warranty_owner_code_body), style = MaterialTheme.typography.bodySmall)
+    Spacer(Modifier.height(8.dp))
+    when (val s = step) {
+        is OwnerCodeStep.ShowCode -> {
+            KeepOffScreenCapture()
+            var saved by remember(s.code) { mutableStateOf(false) }
+            Text(stringResource(Res.string.warranty_owner_code_show_body), style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(12.dp))
+            // Not selectable (REQ-SW03-36 (a)): a copy would put the code in clipboard history and clipboard sync.
+            Card(Modifier.fillMaxWidth()) {
+                Text(
+                    s.code,
+                    modifier = Modifier.padding(16.dp).testTag(RECOVERY_CODE_TAG),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontFamily = FontFamily.Monospace,
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            val savedLabel = stringResource(Res.string.migration_backup_code_saved)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(modifier = Modifier.semantics { contentDescription = savedLabel }, checked = saved, onCheckedChange = { saved = it })
+                Text(savedLabel)
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(enabled = saved, onClick = { scope.launch { model.confirmSaved() } }) {
+                    Text(stringResource(Res.string.migration_backup_continue))
+                }
+                TextButton(onClick = { model.discard() }) { Text(stringResource(Res.string.common_cancel)) }
+            }
+        }
+        OwnerCodeStep.Working -> Text(stringResource(Res.string.warranty_owner_code_working), style = MaterialTheme.typography.bodyMedium)
+        OwnerCodeStep.Idle, OwnerCodeStep.Failed -> {
+            val made = remember(s) { model.isMade }
+            if (s == OwnerCodeStep.Failed) {
+                Text(stringResource(Res.string.warranty_owner_code_failed), style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(8.dp))
+            }
+            if (made) {
+                Text(stringResource(Res.string.warranty_owner_code_made), style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(8.dp))
+            }
+            OutlinedButton(onClick = { model.make() }) {
+                Text(stringResource(if (made) Res.string.warranty_owner_code_make_new else Res.string.warranty_owner_code_make))
+            }
+        }
+    }
 }
 
 /**

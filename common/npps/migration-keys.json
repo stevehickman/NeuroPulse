@@ -55,7 +55,7 @@
     "np.protocol.signing-key",
     "np.recordings.at-rest-key"
   ],
-  "warrantyOwner": ["np.shdr.device-token", "np.warranty-owner.decisions", "np.warranty-owner.records", "np.warranty-owner.role"],
+  "warrantyOwner": ["np.shdr.device-token", "np.warranty-owner.backup-key", "np.warranty-owner.decisions", "np.warranty-owner.records", "np.warranty-owner.role"],
   "unsorted": [
     "np.consumable.snooze-counts",
     "np.consumable.pending-resets",
