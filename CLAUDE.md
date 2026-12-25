@@ -26,49 +26,24 @@
 
 ## 📂 DOCUMENT MAP — where everything lives
 
-Plain paths, not `@import`s: nothing below loads until it is `Read`.
-
-**Section detail** (read when working in that section):
-
-| § | File |
-|---|------|
-| §2 in full (every figure), §6.1 | `docs/reference/commercial-model.md` |
-| §3 | `docs/reference/modality-stack.md` |
-| §4.1 · §4.2 (cVNS figures) · §4.3 · §4.4 · §4.5 · §4.7 | `docs/reference/hardware-detail.md` |
-| §5.1 – §5.3 (per-field UHDR/SHDR rulings) | `docs/reference/data-architecture-detail.md` |
-| §6.0 (owner's data) · §6.2 · §6.3 | `docs/reference/consent-engine.md` |
-| §17 · §20 · §21 · §22 in full (path-scoped) | `.claude/rules/{17,20,21,22}-*.md` |
-| §17 | `docs/reference/localization.md` |
-| §18 | `docs/np_conv_001.md` §7.1 |
-| §20 detail · §22 detail | `docs/reference/engineering-rules.md` |
-
-**Subject documents** (read before acting on the topic):
+Plain paths, not `@import`s: nothing below loads until it is `Read`. **Each section's heading or text names the file
+that owns its detail**; this table holds only what no section names.
 
 | Topic | File |
 |-------|------|
-| **Any BOM / COGS / GM% / price figure** | `docs/np_cost_001.md` |
 | **Whether a PBM protocol fits the power envelope; any `.npps` or zone edit** | `docs/np_ses_pwr_001.md` |
 | **Naming, signal names, `§N` form, document IDs** (authoring any doc) | `docs/np_conv_001.md` |
-| **A controlled document's revision, its history row, or its `Rev` cell in the DHF index** (a PR writes a fragment, never the number); **an entry in `completed-decisions.md`** (the fragment's `## LOG`, appended at merge); **this file's revision and its history entry** (the fragment's `## CLAUDE.md`); **an edit to `pending-decisions.md` or to the `docs/human-input/README.md` index** (the fragment's `## OPEN` or `## INPUT`, written by `--convert-open`) | `docs/revisions/README.md` |
-| **UHDR presence gate** (who may read UHDR on a phone, a computer or a browser, and what runs locked) | `docs/np_app_presence_001.md` |
-| **Any upload or download** (protocols, session data, logs, configuration, calibration, firmware, user data) on any transport (§23) | `docs/np_fw_hub_001.md` §2 |
+| **Any revision number, history row, DHF `Rev` cell, `completed-decisions.md` entry, or edit to `pending-decisions.md` or the `docs/human-input/README.md` index:** a PR writes a fragment (`## <serial>`, `## DHF`, `## LOG`, `## CLAUDE.md`; `## OPEN` and `## INPUT` only through `--convert-open`), never the file itself | `docs/revisions/README.md` |
 | **EEG electrode placement / 10-20 fit / T1-B tile / `REG-1`** | `docs/np_hw_eegnet_001.md` |
 | PBM optical resolution floor ("targets region X" claims) | `docs/np_opt_psf_001.md` |
-| **Any shielding claim, or adding to / removing from the §4.3 stack** | `docs/np_bib_emf_001.md` |
-| **Cavity resonance, the retired Layer 4 station** | `docs/np_emc_cav_001.md` |
-| **T1 → T2 path, tier gating, cross-tier interfaces** | `docs/np_reg_upg_001.md` |
-| Accessory / applicator hardware (audio cup, nasal probe, VNS clip, cVNS, TMS coil, tACS driver) — DRAFT, requirements-grade; §3 is not their spec | `docs/np_hw_{audio,nasal,vnsclip,cvns,tms,tacsdrv}_001.md` |
+| Accessory / applicator hardware: DRAFT, requirements-grade; §3 is not their spec | `docs/np_hw_{audio,nasal,vnsclip,cvns,tms,tacsdrv}_001.md` |
 | Accessories + companion SW · durability · service · competitive position · regulatory · clinical · marketing | `docs/reference/{accessories-roadmap,durability-maintenance,service-network,competitive-position,regulatory-strategy,clinical,marketing-notes}.md` |
-| Open items · locked-decision log · document + firmware register. **A PR edits neither log directly:** open items through the fragment's `## OPEN` (`--convert-open`), the log through `## LOG` (`docs/revisions/README.md`) | `docs/status/{pending-decisions,completed-decisions,document-register}.md` |
-| **Every choice with no derivation, measurement or checked source**, and where it was decided (§19) | `docs/status/unjustified-choices.md` |
-| Formal DHF index: the **single maintained index**, gated by `scripts/check-dhf-index.ts`. `document-register.md` is frozen history (`OI-CONV-07`, closed) | `docs/np_dhf_001.md` |
-| Manufactured artifacts, and which spec / risk register / FAI exists for each. Risk (`np_risk_002`–`_004`), FAI (`np_fai_001`), tooling and review records are indexed there and in `np_dhf_001.md` | `docs/np_art_001.md` |
-| **Which requirement a test verifies**, the tag syntax, the report of untested requirements (§21) | `scripts/req-trace.ts` (header) · `docs/status/requirement-parts.json` |
+| Open items · locked-decision log · document + firmware register (frozen history). Large: use each file's grep recipes, never read one whole | `docs/status/{pending-decisions,completed-decisions,document-register}.md` |
+| Formal DHF index: the **single maintained index**, gated by `scripts/check-dhf-index.ts` | `docs/np_dhf_001.md` |
+| Manufactured artifacts, and which spec / risk register / FAI exists for each | `docs/np_art_001.md` |
 | Is this figure / file the current one? | `docs/superseded/README.md` |
-| Questions drafted for a human reviewer (clinical, regulatory, principal); not design inputs | `docs/human-input/README.md` |
-| **Any document for a party outside NeurOne** (users, warranty owners, testers, clinicians, researchers) lives in `docs/external-facing/`, or is listed in its README if it is a controlled document; every one ships in each installation package | `docs/external-facing/README.md` |
-
-The three `docs/status/` logs are large; each opens with grep recipes. Do not read them whole.
+| Questions drafted for a human reviewer; not design inputs | `docs/human-input/README.md` |
+| **Any document for a party outside NeurOne** lives in `docs/external-facing/`, or is listed in its README if it is a controlled document; every one ships in each installation package | `docs/external-facing/README.md` |
 
 ---
 
@@ -85,16 +60,16 @@ Two-tier platform sharing a single chassis, processor stack, app, and USB-C conn
 - Shared platform (one production line, two markets)
 - Wired-first USB-C default (zero RF at scalp)
 - Autonomous closed-loop EEG-adaptive stimulation without phone (primary competitive moat)
-- 4-layer EMF shielding + active Helmholtz cancellation, **designed to be measured** (the dB figures are targets
-  until `EMF-1` runs, and any "only" or "measured" claim waits on `OI-BIBEMF-01`, §4.3)
+- 4-layer EMF shielding + active Helmholtz cancellation, **designed to be measured** (any "only" or
+  "measured" claim waits on `OI-BIBEMF-01`, §4.3)
 - Modular field-upgradeability via snap-in zone modules
 - No mandatory subscription — all core functions offline-capable permanently
 - UHDR/SHDR data separation (user health data never accessed by NeurOne)
 
-**T1 → T2 is a new unit, never a conversion** (→ `docs/np_reg_upg_001.md` §7):
+**T1 → T2 is a new unit, never a conversion** (→ `docs/np_reg_upg_001.md`):
 1. **A T1 unit never enables a T2 modality or unlocks a T2 feature, whatever is attached**
-   (`REQ-UPG-01`). The gate is a signed tier identity written once at manufacture (`REQ-UPG-02`).
-   It is **not in force**, so every unit is T1 until `OI-UPG-08`, and the software gate is not
+   (`REQ-UPG-01`). The gate is a signed tier identity written once at manufacture (`REQ-UPG-02`),
+   **not in force** until `OI-UPG-08`: every unit is T1 until then, and the software gate is not
    built (`OI-UPG-01`). `NP_PROTO_FLAG_T2_TIER` is app-computed and decides nothing.
 2. **Modules carry over to the purchaser's T2** (`REQ-UPG-03`): a change to a tile socket,
    accessory port or lens mount lands on both tiers or neither.
@@ -143,12 +118,11 @@ visits are outside the rule. The admissible trigger kinds, the scope carve-out a
 
 ## 3. MODALITY STACK (all locked) → `docs/reference/modality-stack.md`
 
-**T1 — 8 modalities:** ① PBM transcranial (660–670 + 808–830 nm, hex-tile lattice, dual-PD dose
-metering, 1064 nm smart-module upgrade) · ② PBM intranasal (bilateral Y-probe, authenticated sleeve)
-· ③ EEG neurofeedback (8-ch semi-dry, 500 Hz, ADS1299) · ④ BES / tACS *(consumer name: Brainwave
-Entrainment Stimulation)* · ⑤ tDCS *(consumer name: Cortical Priming Stimulation)* · ⑥ VNS + HRV +
-HRV biofeedback (auricular clip, PPG, 4 protocols) · ⑦ neural audio entrainment (planar magnetic +
-bone conduction, EEG-adaptive) · ⑧ visual stimulation (108 micro-LEDs/lens, 6 zones/eye, Invisible Retinal Light Therapy (IRLT) NIR
+**T1 — 8 modalities:** ① PBM transcranial (660–670 + 808–830 nm, 1064 nm smart-module upgrade) · ② PBM intranasal
+(bilateral Y-probe, authenticated sleeve) · ③ EEG neurofeedback (8-ch semi-dry, 500 Hz) · ④ BES / tACS *(consumer name:
+Brainwave Entrainment Stimulation)* · ⑤ tDCS *(consumer name: Cortical Priming Stimulation)* · ⑥ VNS + HRV + HRV
+biofeedback (auricular clip, PPG, 4 protocols) · ⑦ neural audio entrainment (planar magnetic + bone conduction,
+EEG-adaptive) · ⑧ visual stimulation (108 micro-LEDs/lens, 6 zones/eye, Invisible Retinal Light Therapy (IRLT) NIR
 retinal walk, snap-on shade system, EC lens option).
 
 **T2 adds:** 21-ch qEEG wet gel · focal figure-8 TMS (0.1–0.5 T) · 1170 nm deep PBM (35–40 mm) ·
@@ -163,29 +137,26 @@ cloud + FHIR R4 + LSL + scripting API · anonymized session tag.
 | PBM deep (T2) | ≤1,000 mW/cm² (1170 nm, TEC-stabilised) |
 | BES / tACS | 0.5–40 Hz · ≤1 mA T1 / ≤4 mA T2 · charge-balanced biphasic · **40 µC/cm² per phase** |
 | tDCS | 0.1–2 mA DC · **150 mC/cm² per session** hardware limit · 30 s ramp · ≤3 electrode pairs |
-| VNS (auricular) | biphasic charge-balanced · **40 µC/cm² per phase** · **≤40 mA**, a stop-gap derived from that charge limit (pad area provisional), not a sensory, heating or cardiac limit (`OI-VNSCLIP-09`; derivation in `modality-stack.md`) · **no frequency ceiling and no floor above zero:** the former 25 Hz ceiling and 1 Hz floor were equivalence bounds with no derivation and are removed (`OI-VNSCLIP-08`, Rev 76 and 77); 0 Hz is DC, a different waveform class, and is refused |
+| VNS (auricular) | biphasic charge-balanced · **40 µC/cm² per phase** · **≤40 mA**, a stop-gap derived from that charge limit, not a sensory, heating or cardiac limit (`OI-VNSCLIP-09`) · **no frequency ceiling and no floor above zero** (`OI-VNSCLIP-08`); 0 Hz is DC, a different waveform class, and is refused |
 | Visual | IEC 62471 MPE at 50% of exempt-group threshold · photoparoxysmal halt <200 ms |
 
-**A PBM ceiling refuses a protocol. It never reshapes one**. Duty, mode and
-irradiance are the protocol's, because a pulse train clamped to fit is a different stimulus from the
-one authored. A protocol outside a ceiling is rejected before it is signed, and if the hardware cannot
-deliver one inside them, the hardware is redesigned.
+**A PBM ceiling refuses a protocol. It never reshapes one**: a pulse train clamped to fit is a different stimulus from
+the one authored. A protocol outside a ceiling is rejected before it is signed, and if the hardware cannot deliver one
+inside them, the hardware is redesigned.
 
-**Two controls that bind PBM work** (derivation, C_A figures and build status: `docs/reference/modality-stack.md` §3):
+**Two controls that bind PBM work** (derivation and build status in the owning file):
 - **The weighted sum is the whole average term, at zero margin at every wavelength.** There is no
   separate per-channel 200. The C_A constants are unverified (`OI-BIBPBM-01`); the pre-signing check
   is not built (`OI-HEXTILE-30`, `OI-HEXTILE-31`).
 - **The 400 peak is a hazard control at 1064 nm** (it alone holds 1064 nm to 400, not 1000) and may
   not be raised or retired while `OI-BIBPBM-03` is open (§18).
 
-**The charge ceiling is two ceilings, one per waveform class.** DC channels (tDCS, HD-tDCS) have
-**150 mC/cm² per session** per electrode. Charge-balanced channels (BES/tACS, VNS, cVNS, clinical
-tACS) have **40 µC/cm² per phase** per electrode. Never compare a per-phase limit with a session
-integral. Both are **commanded-dose** limits, enforced against the electrode area in the signed
-descriptor. Derivation, and why the 150 is provisional: `docs/np_dt_001.md` §3.2.1.
+**The charge ceiling is two ceilings, one per waveform class.** DC channels (tDCS, HD-tDCS) have **150 mC/cm² per
+session** per electrode; charge-balanced channels (BES/tACS, VNS, cVNS, clinical tACS) have **40 µC/cm² per phase** per
+electrode. Never compare a per-phase limit with a session integral. Both are **commanded-dose** limits, enforced against
+the electrode area in the signed descriptor. Derivation, and why the 150 is provisional: `docs/np_dt_001.md` §3.2.1.
 
-**Do not answer a modality question from this roster alone.** Wavelengths, materials, consumables,
-evidence and open items are in `docs/reference/modality-stack.md`.
+**Do not answer a modality question from this roster alone:** read the owning file.
 
 ---
 
@@ -207,42 +178,38 @@ Versions, clocks, memory sizes, CPU headroom, BOM delta and cycle counts: `docs/
 ### 4.2 Safety architecture
 - Safety MCU physically owns all stimulation enable GPIO — app crash cannot cause unsafe stimulation
 - SPI heartbeat from main processor every 200ms; 1.5s watchdog → all-stimulation cutoff <50ms
-- Dual-processor isolation: IEC 62304 Class C (safety MCU, bare-metal; size: `wc -l firmware/safety_mcu/src/*.c`) + Class B (main processor) separately certified
+- Dual-processor isolation: IEC 62304 Class C (safety MCU, bare-metal) + Class B (main processor) separately certified
 - Session protocol cryptographically signed by app — headset rejects unsigned or corrupted protocols
 
 **Modality-specific interlocks:**
 | Modality | Interlock | Implementation |
 |----------|-----------|----------------|
-| EEG + Visual | Photoparoxysmal detection → goggle halt | **Detector not built** (`OI-FWHUB-29`): Oz electrode, <200ms, once built. **Until then the goggles refuse photic driving at 1–65 Hz outright** (`REQ-FWHUB-65`; the 40 Hz gamma protocols included, `OI-FWHUB-37`; from 1 Hz, not 3, `OI-FWHUB-38`; to 65 Hz, not 60, `OI-FWHUB-40`), **and EMDR alternation whose flash rate across both eyes is in that range** (two flashes per left-right cycle, so a cadence of 0.5 Hz or more; `OI-FWHUB-41`); no clinician unlock exists yet |
-| BES / tDCS / VNS / cVNS | Waveform-aware commanded-charge ceiling: **150 mC/cm² per session** (DC) · **40 µC/cm² per phase** (charge-balanced) | Safety MCU hardware — app cannot override. Fail-closed: an electrical channel whose waveform class was not declared is never granted |
+| EEG + Visual | Photoparoxysmal detection → goggle halt | **Detector not built** (`OI-FWHUB-29`; Oz electrode, <200ms, once built). **Until then the goggles refuse outright photic driving at 1–65 Hz** (40 Hz gamma included) **and EMDR alternation whose flash rate across both eyes is in that range** (a cadence of 0.5 Hz or more); no clinician unlock exists. `REQ-FWHUB-65`, `docs/np_fw_hub_001.md` |
+| BES / tDCS / VNS / cVNS | Waveform-aware commanded-charge ceiling (§3) | Safety MCU hardware — app cannot override. Fail-closed: an electrical channel whose waveform class was not declared is never granted |
 | Visual / retinal | IEC 62471 MPE ceiling | IR proximity + Hall sensor + hardware current limit (3 independent layers) |
 | PBM scalp | IEC 60601 42°C limit | NTC per zone → hardware current throttle at 62°C junction |
 | TMS | Coil protection | EMF cancellation gated off 5ms before pulse, 50ms hold |
 | VNS | Contact confirmation | Safety MCU reads impedance; holds if contacts not confirmed |
-| Cervical VNS (T2) | Cardiac rhythm interlock | Safety MCU owns enable GPIO; monitors R-peak GPIO; a heart-rate step cuts the GPIO; **detection and cutoff times are stated separately, and a cutoff time is never quoted without its detection time**; lockout, app confirm and repeat impedance before re-enable. All figures: `REQ-CVNS-09` (`docs/np_hw_cvns_001.md` §3), `docs/reference/hardware-detail.md` §4.2 |
+| Cervical VNS (T2) | Cardiac rhythm interlock | Safety MCU owns enable GPIO and monitors R-peak GPIO; a heart-rate step cuts the enable GPIO; lockout, app confirm and repeat impedance before re-enable. **A cutoff time is never quoted without its detection time.** Figures: `REQ-CVNS-09` (`docs/np_hw_cvns_001.md` §3) |
 | T2 lines (cVNS, TMS, 1170 nm, clinical stim) | Tier identity (`REQ-UPG-01`) | Safety MCU withholds unless its signed, UID-bound OTP record says T2; fail-closed to T1. Not in force until `OI-UPG-08` |
 | All | Firmware anti-fragility | CSPRNG session protocol signing |
 
 ### 4.3 EMF shielding (4-layer passive + active) → `docs/reference/hardware-detail.md`
 
 Four passive layers (**1, 2, 3 and 5**) plus active fluxgate + Helmholtz cancellation. The design
-target is **35–45 dB ELF magnetic / 40–60 dB RF**. **These are design targets, never measurements.**
+target is **35–45 dB ELF magnetic / 40–60 dB RF**. **These are design targets, never measurements:**
 `EMF-1` has never run, so no dB figure may be published as measured. Rules that bind other work:
 
-- Layer 3 is **palladium, not silver**. It is tarnish-immune, and fleet SHDR attenuation verifies
-  it. That is what makes the claim *permanent*.
+- Layer 3 is **palladium, not silver**: tarnish-immune, and fleet SHDR attenuation verifies it. That is what
+  makes the claim *permanent*.
 - The shell is bonded to the EEG DRL output. The TMS coil site needs a **non-conductive CFRP
   window**.
-- **Layer 4 (absorber foam) is deleted** (`REQ-CAV-04`). **Never renumber:** `L5` stays
-  `L5`, because every historical "Layer 4" means the absorber. *"Five-layer keying"* is a retired
-  RISK-15 scheme, not this stack. The binding 3 mm outer-bowl re-loft went with the deletion. The
-  only documented way anything returns to that station is an insulating, non-magnetic pad under
-  `OI-EMCCAV-08`, and never an absorber.
+- **Layer 4 (absorber foam) is deleted** (`REQ-CAV-04`), and only an insulating, non-magnetic pad may
+  ever return to that station, never an absorber (`OI-EMCCAV-08`). **Never renumber:** `L5` stays
+  `L5`, because every historical "Layer 4" means the absorber.
 
-Before quoting a shielding claim or changing the stack, read `docs/np_bib_emf_001.md` (what the
-evidence supports: EEG signal quality, not therapeutic outcome) and `docs/np_emc_cav_001.md`
-(cavity). Per-layer dB and the deletion's thermal and tolerance figures are in
-`hardware-detail.md` §4.3.
+Before quoting a shielding claim or changing the stack, read `docs/np_bib_emf_001.md` (the evidence
+supports EEG signal quality, not therapeutic outcome) and `docs/np_emc_cav_001.md` (cavity).
 
 ### 4.4 Fit system → `docs/reference/hardware-detail.md`
 
@@ -256,15 +223,14 @@ USB-C PD only. **T1 peak ~45–50W (65W PD) · T2 peak ~70–74W (100W EPR)** �
 charger policy is keyed to. 22F hub supercapacitor absorbs LED duty-cycle transients; a hub NTC ageing estimate logged in SHDR is
 specified, not built (`OI-HUB-C24`). Full mode/draw/PD/runtime table: §4.5 of the detail file.
 
-### 4.6 Operating modes
-- **Connected:** the helmet is connected to a device (phone, tablet or computer), over USB-C, Bluetooth or Wi-Fi alike; the device sees session progress (real-time streaming <1ms is the target, not built). Only the Bluetooth link is built
+### 4.6 Operating modes → `docs/np_fw_hub_001.md` §5.1a
+- **Connected:** a phone, tablet or computer is connected, over USB-C, Bluetooth or Wi-Fi alike, and sees session progress. Only the Bluetooth link is built
 - **Programming:** the app uploads a session protocol <5s; an accepted upload starts the session at once
-- **Autonomous:** the helmet runs with no device connected, from any USB-C PD power bank, with full closed-loop EEG-adaptive operation. A run control on the helmet starts the last loaded protocol, with no device involved (the principal, 2026-11-23, `OI-PRIV-31` §1a). **Not built** (`OI-FWHUB-42`): no run control, and no protocol is kept after a session
+- **Autonomous:** no device connected, from any USB-C PD power bank, with full closed-loop EEG-adaptive operation; a run control on the helmet starts the last loaded protocol (`OI-PRIV-31` §1a). **Not built** (`OI-FWHUB-42`): no run control, and no protocol is kept after a session
 - **Download:** USB-C reconnect → EDF+ + parameter logs to app (no hub path yet)
 
-**These are not mutually exclusive states.** The hub has one state machine, the session runner, and separately whether a
-device is connected; the names overlap (a running session can be Connected or Autonomous). States, transitions by party, and what is
-built: `docs/np_fw_hub_001.md` §5.1a.
+**These are not mutually exclusive states**: the hub has one state machine, the session runner, and separately whether a
+device is connected.
 
 ### 4.7 Status indicators → `docs/reference/hardware-detail.md`
 
@@ -284,12 +250,12 @@ file.
 - Clinician access: per-element, per-use-case, time-limited, audited, revocable
 - Researcher access: anonymized aggregate only, separate IRB + explicit research consent
 - Defining test: does this record tell us something about the **person**? If yes → UHDR
-- Storage: on-device eMMC UHDR partition, AES-256 with a user biometric-derived key (NeurOne does not hold it); nightly incremental backup to USB-C local or E2E-encrypted cloud (user-held key)
-- Presence (`OI-PRES-01` to `OI-PRES-05`): **on every platform the app holds UHDR on, reading it requires the person's presence** (the device credential binds the data key; a passphrase on a host with none, and the host says so). Only the device tier of `docs/np_app_presence_001.md` §4 is readable locked. **Not yet built;** until it is, the apps seal UHDR under a key the device releases without the person.
-- **Protection only goes up: UHDR data protection is never made weaker, not now and not ever; making it stronger is fine.** Once the presence gate is on it stays on: there is no way to turn it off, no moving sealed UHDR back to a key the device releases alone, no unsealed or ungated fallback for an install that has the gate, and no shorter or easier passphrase rule. **An erase is not a weakening:** it destroys the data the gate protected and returns the device to factory state, gate included. A change that would lower any protection UHDR has is the principal's decision and is not made as a detail (`REQ-PRES-09`).
+- Storage: on-device eMMC UHDR partition, AES-256 with a user biometric-derived key NeurOne does not hold; nightly incremental backup to USB-C local or E2E-encrypted cloud (user-held key)
+- Presence (`OI-PRES-01` to `OI-PRES-05`): **on every platform the app holds UHDR on, reading it requires the person's presence** (the device credential binds the data key; a host with none uses a passphrase and says so). Only the device tier of `docs/np_app_presence_001.md` §4 is readable locked. **Not yet built;** until it is, the apps seal UHDR under a key the device releases without the person.
+- **Protection only goes up: UHDR protection is never made weaker; stronger is fine.** Once on, the presence gate cannot be turned off, sealed UHDR never moves back to a key the device releases alone, a gated install has no unsealed or ungated fallback, and the passphrase rule never gets shorter or easier. **An erase is not a weakening:** it destroys the gated data and returns the device to factory state, gate included. Lowering any UHDR protection is the principal's decision, never made as a detail (`REQ-PRES-09`).
 
 **SHDR — System Health Data Record**
-- Owner: NeurOne. **Registering a helmet's warranty is the owner's contract for predictive maintenance, and its price is the SHDR** (`OI-PRIV-101`). A registered helmet reports until the registration ends; what it sent is NeurOne's alone, with no expiry. **Ending the registration erases the record tying the serial to the owner, never the SHDR**, which follows the helmet. Recalls, past-owner notices, what is built and what counsel confirms: `docs/reference/data-architecture-detail.md` §5.2
+- Owner: NeurOne. **Registering a helmet's warranty is the owner's contract for predictive maintenance, and its price is the SHDR** (`OI-PRIV-101`). **Ending the registration erases the record tying the serial to the owner, never the SHDR.** Reporting, retention, helmet history, recalls and status: `docs/reference/data-architecture-detail.md` §5.2
 - Linked to: device ID + opaque TRNG warranty token **only** — never to user identity
 - **Consent subject: warranty owner**, who may be a clinic, institution or purchaser and is NOT assumed to be the wearer (§6.0)
 - Defining test: does this tell us about the **device's condition**, with nothing that reveals user biology? If yes → SHDR
@@ -297,15 +263,12 @@ file.
 
 **Two rules that decide most new fields:**
 
-1. **When in doubt → UHDR.** Reclassification requires positive demonstration of no user biology
-   content.
+1. **When in doubt → UHDR.** Reclassification requires positive demonstration of no user biology content.
 2. **A redaction applied conditionally on a sensitive predicate leaks that predicate.** It must be
-   unconditional, or its pattern must not reveal the predicate. The fault-latch cardiac oracle is
-   the worked case. `scripts/check-redaction-shape.ts` enforces this rule.
+   unconditional, or its pattern must not reveal the predicate (`scripts/check-redaction-shape.ts`).
 
-**The contents of each record, and the ruling on each field, are in
-`docs/reference/data-architecture-detail.md` §5.1.** That file is authoritative per field. A field
-on neither list is decided by the tests above and then added there.
+**`docs/reference/data-architecture-detail.md` §5.1 lists each record's contents and is authoritative
+per field.** A field on neither list is decided by the tests above, then added there.
 
 ### 5.2 Predictive maintenance system (SHDR-based) → `docs/reference/data-architecture-detail.md`
 
@@ -341,24 +304,21 @@ tracking and delivery: `docs/reference/data-architecture-detail.md` §5.3.
 | **Warranty owner** | Entity that registered the device (clinic, institution or individual), **not assumed to be the user** | SHDR only | Warranty registration | `SHDRUploader` |
 | **User** | Person wearing the device | UHDR | Research consent flow (L1–L4) | `ConsentStore` (per user, on-device) |
 
-- A clinic registering a warranty has **not** consented for any patient. Each patient on a clinic
-  device has their own `ConsentStore`.
-- The two gates are code-structurally independent: `SHDRUploader` has no reference to
-  `ConsentStore`, and revoking either consent does not affect the other.
+- A clinic registering a warranty has **not** consented for any patient; each patient has their own
+  `ConsentStore`.
+- The two gates are structurally independent: `SHDRUploader` has no reference to `ConsentStore`, and
+  revoking either consent does not affect the other.
 - Withdrawing from a study or category stops only that flow. **Withdrawing blanket consent (L3)
   stops all research flows and tears down research analytics.**
-- **Warranty-owner consent is per helmet** (the principal, 2026-11-20). Consent recorded for one
-  helmet opens no upload for another, and with no helmet connected nothing is open
-  (`REQ-SHDR-08`). Revoking it ends that helmet's characterisation enrolment, and a later grant
-  does not bring the enrolment back (`REQ-SHDR-09`).
-- **The warranty owner's data has its own store, sealed under the owner's key, and never travels
-  with a user's** (`REQ-SHDR-10`): no user's move, clear or backup touches it. It opens only at the
-  owner's login, which is the presence gate; a past owner consent lets SHDR upload with the owner
-  absent. **Each person on an install has their own sealed state** that neither a clinic's operator
-  nor the warranty owner reads (`REQ-SW03-47`). Moves, the owner's page, the login and build status:
-  `consent-engine.md` §6.0.
-- **"Never asked" and "said stop" must stay distinguishable.** `blanketConsentWithdrawnAt` is set
-  by the store, never by a screen, and it outranks stale L2 ticks at the §6.3 gate.
+- **Warranty-owner consent is per helmet:** it opens no upload for another helmet, and none with no
+  helmet connected (`REQ-SHDR-08`). Revoking it ends that helmet's characterisation enrolment, and a
+  later grant does not restore the enrolment (`REQ-SHDR-09`).
+- **The warranty owner's data has its own store, sealed under the owner's key, never travels with a
+  user's, and opens only at the owner's login** (`REQ-SHDR-10`; one exception, SHDR upload after a
+  past consent: `consent-engine.md` §6.0). **Each person on an install has their own sealed state** that
+  neither a clinic's operator nor the warranty owner reads (`REQ-SW03-47`).
+- **"Never asked" and "said stop" must stay distinguishable.** `blanketConsentWithdrawnAt` is set by
+  the store, never by a screen, and outranks stale L2 ticks at the §6.3 gate.
 
 ### 6.1 Use case subscription tiers → `docs/reference/commercial-model.md`
 
@@ -370,66 +330,55 @@ alone.
 
 ### 6.2 A priori research consent (4 layers, 2 onboarding screens)
 
-**Layers are not screens.** L1–L4 are the data-model units, and "L3" always means blanket consent.
-Screen **S1** carries L4 + L1 ("what you get back"). Screen **S2** carries L2 + L3 ("what you
-share").
+**Layers are not screens.** L1–L4 are data-model units; "L3" always means blanket consent.
+L1 contact · L2 category (9 research areas) · L3 blanket · L4 results (including null results).
+Screen **S1** carries L4 + L1 ("what you get back"); **S2** carries L2 + L3 ("what you share").
 
-L1 contact · L2 category (9 research areas) · L3 blanket · L4 results (including null results). The
-per-layer table is in `consent-engine.md` §6.2.
-
-Binding invariants (rationale in `consent-engine.md` §6.2.2–§6.2.5):
-- **L2 is scope and L3 is posture.** All nine L2 categories is not blanket consent, and
+Binding invariants (rationale, per-layer table: `consent-engine.md` §6.2–§6.2.5):
+- **L2 is scope, L3 is posture.** All nine L2 categories is not blanket consent;
   **select-all never auto-enables L3.**
-- **L4-first must not become an inducement.** Use conditional framing, name null results, and state
-  non-coercion on the screen.
-- **Withdrawal stays at study, category and blanket granularity.** The analytics teardown fires on
-  a **true→false transition** at `updateResearchConsent`. `scripts/check-consent-reachability.ts`
-  guards it.
-- **L3 carries an irreversibility notice whenever it is on.** Per-project consent repeats that
-  notice for vulnerable populations (45 CFR 46).
-- **An L3 engagement notification and a consent request are different objects.** Silence means
-  opposite things in each. An L3 user's opt-out is a withdrawal, not a decline.
+- **L4-first must not become an inducement:** conditional framing, null results named,
+  non-coercion stated on the screen.
+- **Withdrawal stays at study, category and blanket granularity.** Analytics teardown fires on a
+  **true→false transition** at `updateResearchConsent` (`scripts/check-consent-reachability.ts` guards it).
+- **L3 carries an irreversibility notice whenever it is on**; per-project consent repeats it for
+  vulnerable populations (45 CFR 46).
+- **An L3 engagement notification is not a consent request:** silence means opposite things in
+  each. An L3 user's opt-out is a withdrawal, not a decline.
 
 ### 6.3 Research suggestion portal (three functions) → `docs/reference/consent-engine.md`
 
 Research agenda voting · pre-identified subject pool · crowdfunding pledges (intent, not charges).
-**NeurOne builds no invitation list and filters nothing: it publishes each research request to every
-subscribed device** (`OI-PRIV-68`). Only a device *current* for one of its users (the last device
-that person registered) subscribes, and the subscription names no user, study or consent; the device
-matches each user's consents to the request, on the device only. Subscription, current device and
-push: `docs/reference/data-architecture-detail.md` §5.3 step 1a. **The device does not trust the
-server:** it verifies the signed study descriptor, and
-`ConsentEngine.admit()` re-checks k≥10, the ≥1-week floor, L1 and the user's L2/L3 state before
-showing anything. What a study cannot see is **computed as the complement** of what it asked for.
-The only shipped `StudyDescriptorVerifier` refuses everything (`OI-CONSENT-07`).
+**NeurOne builds no invitation list and filters nothing: it publishes each request to every
+subscribed device** (`OI-PRIV-68`). Only a device *current* for one of its users subscribes, and the
+subscription names no user, study or consent; consents are matched on the device only
+(`docs/reference/data-architecture-detail.md` §5.3 step 1a). **The device does not trust the
+server:** it verifies the signed descriptor, and `ConsentEngine.admit()` re-checks k≥10, the ≥1-week
+floor, L1 and the user's L2/L3 state before showing anything. What a study cannot see is **computed
+as the complement** of what it asked for. The only shipped `StudyDescriptorVerifier` refuses
+everything (`OI-CONSENT-07`).
 
 ### 6.4 Treatment consent (locked, the principal, 2026-12-03) → `docs/np_sw_001.md` §6.3.10
 
-**One consent to treatment covers every modality until counsel specifically directs that a modality needs its own**, IRLT
-included: the separate IRLT consent of `NP-FW-EMMC-002` §F.1 is retired. One screen states what is known about each modality,
-grouped by modality, and the person consents in general or modality by modality. `.npps` protocols may use any modality. **A
-protocol that uses a modality without consent is refused, never run in part**, and the app offers the consent screen (the
-menu's four protocol states: `SWR-TC-05`). The EEG biometric-data consent stays separate. The wording is a draft pending
-Clinical review (`NP-IFU-001` §2.15, `OI-IFU-07`).
+**One consent to treatment covers every modality, IRLT included, until counsel specifically directs that a modality needs
+its own.** One screen states what is known about each modality, and the person consents in general or modality by modality.
+`.npps` protocols may use any modality. **A protocol that uses a modality without consent is refused, never run in part**,
+and the app offers the consent screen (menu states: `SWR-TC-05`). The EEG biometric-data consent stays separate. The wording
+is a draft pending Clinical review (`OI-IFU-07`).
 
 ---
 
-## 16. NAMING CONVENTION
+## 16. NAMING CONVENTION → `docs/np_conv_001.md`
 
-**Never name a health data record "HDR" or "Health Data Record"** — the term does not say whose
-record it is, which is the one thing §5 turns on. There are exactly two, and every reference names
-one of them: `UHDR` = User Health Data Record (user's property, never accessed by NeurOne) · `SHDR` =
-System Health Data Record (NeurOne property, device-linked only, never user-linked). Both appear in
-full on first use in each document, abbreviated thereafter. (`HDR` meaning a binary *header* —
-`blob(n) = HDR(8) + …` in the LittleFS and NVRAM documents — is a different word and is fine.)
-**A mode is named by what it does, never by its number** ("the combined photic and EMDR mode", not "mode 3";
-"Autonomous", not "Mode 3"): a number says nothing about what it names, and the same number means different things in
-different fields. Code compares against a named constant (`NP_VISUAL_MODE_COMBINED`). What the number may still mark
-(the encoding's own definition, a test of an unnamed value) is NP-CONV-001 §6.1. **A term's first use in a document
-links to its definition, a term used in more than one document has an entry in the one glossary (`docs/GLOSSARY.md`, at
-most two sentences, citing the original definition), and every reference the `**References:**` field lists is a link**
-(NP-CONV-001 §4.5; `scripts/check-term-links.ts --fix` writes them). Signal names, document IDs, `§N`
-citation form and the other identifier families are `docs/np_conv_001.md` (NP-CONV-001).
+**Never name a health data record "HDR" or "Health Data Record"**: the term does not say whose record it is, which is
+what §5 turns on. There are exactly two: `UHDR` = User Health Data Record (user's property, never accessed by NeurOne) ·
+`SHDR` = System Health Data Record (NeurOne property, device-linked only, never user-linked). Both appear in full on first
+use in each document, abbreviated thereafter. (`HDR` meaning a binary *header* is a different word and is fine.)
+**A mode is named by what it does, never by its number** ("Autonomous", not "Mode 3"), and code compares against a named
+constant (NP-CONV-001 §6.1). **A term's first use in a document links to its definition, a term used in more than one
+document has an entry in `docs/GLOSSARY.md` (at most two sentences, citing the original definition), and every reference
+the `**References:**` field lists is a link** (NP-CONV-001 §4.5; `scripts/check-term-links.ts --fix` writes them). Signal
+names, document IDs, `§N` citation form and the other identifier families are in the same document.
 
 ## 17. LOCALIZED STRINGS — CODE GENERATION RULE (locked) → `docs/reference/localization.md`
 
@@ -443,50 +392,29 @@ read. **Read it before adding user-facing text.**
 **Do not write a requirement unless something requires it.** Before a number, limit, tolerance or
 "shall" enters a controlled document, its row must answer two questions. **What fails if it is not
 met?** **Where is that traceable?** (a standard, a measurement, a derivation, or a hazard control).
-A Notes cell that restates the requirement is not a derivation. Most documents here make every
-figure MANDATORY, so a figure nothing requires rejects usable parts. **Retire such a row; do not
+A Notes cell that restates the requirement is not a derivation. **Retire a row nothing requires; do not
 downgrade it. Mark it retired in place, and do not delete it.**
 
 **This does not license stripping limits.** It never reaches an external limit (IEC 60601-1 42 °C,
-IEC 62471, the §3 charge ceilings) or a hazard control. It also does not reach a requirement whose
-derivation exists but is uncited. **"I could not find the derivation" means raise an open item,
-never retire.** Removing a safety control is an ISO 14971 decision.
+IEC 62471, the §3 charge ceilings), a hazard control, or a requirement whose derivation exists but is
+uncited. **"I could not find the derivation" means raise an open item, never retire.** Removing a
+safety control is an ISO 14971 decision.
 
-**A derived bound is computed from its foundational value, never stated beside it.** A limit rests on
-research literature, an external standard, a mechanical or implementation reason, or an economic reason
-(regulatory equivalence is one), and a limit with none of these is a default, not an enforced limit. **The
-reasons rank:** research is the strongest, an economic reason is weaker, and either is better than none. An
-economic bound has its reason and its cost of change written beside it, so a later decision to change it is
-made knowing the price, and it is the first to revisit when the economics change or research appears (the
-principal, 2026-11-20; the cervical VNS 1–25 Hz range is the worked case, `constants.json`
-`CERVICAL_VNS_MIN_HZ`). When one value follows from another (a session needs a ramp
-up and a ramp down, so its minimum is twice the ramp), the bound is a function of that foundational value
-and moves when it moves (`np_hd_min_session_s(ramp_s)`). **If the foundational value is fixed, the reason
-it is fixed is written beside its definition** (the principal, 2026-11-19).
+**A derived bound is computed from its foundational value, never stated beside it**, and a fixed
+foundational value has the reason it is fixed written beside its definition. A limit rests on research,
+an external standard, a mechanical or implementation reason, or an economic reason (the weakest, with
+its cost of change written beside it); a limit with none of these is a default, not an enforced limit.
 
 ## 19. UNJUSTIFIED CHOICES — THE REGISTER IS KEPT CURRENT (locked) → `docs/status/unjustified-choices.md`
 
 **Every choice that has no derivation, no measurement and no external citation has a row in
-`docs/status/unjustified-choices.md`, and the row is kept current in the same change that alters it.**
-A citation to an external source (a standard, a paper, a datasheet) is a justification, and it takes the
-choice out of the register. An internal document that restates the figure is not one. Checking an external
-citation against its source is tracked by its own open item, never by a row. The register is an index. The
-reasoning stays in the owning open item (OI), so a row points at it and never replaces it.
-
-- **Adding one adds a row.** A change that introduces a constant, limit, tolerance, threshold or
-  assumption with no derivation behind it, or that marks one `PROVISIONAL`, `PLACEHOLDER`,
-  `UNCALIBRATED` or `UNVALIDATED`, adds its row in that change. So does a change that finds an
-  existing one. **A row cites every source that bears on it** (the OI, the document section, each
-  GitHub issue or pull request that decided or discussed it), not the first one found.
-- **Justifying one moves its row.** A change that derives, measures or cites an external source for a
-  listed choice moves the row to the register's "Justified or retired" table in that change, with a link to the
-  justification. **A row is never deleted and its ID is never reused.**
-- **Retiring under §18 moves the row too.** "I could not find the derivation" still means a row and an
-  open item, never a retirement (§18).
-- **A marker outlives the row.** The gate keys on the marker, so a marked value whose choice is externally cited is
-  named in the "Justified or retired" table, and the marker stays until the open item that tracks the check closes.
-- **The gate is partial.** `scripts/check-unjustified-register.ts` fails a marked value the register
-  does not name. It cannot see an unmarked one. Marking it, or adding the row, is the author's duty.
+`docs/status/unjustified-choices.md`, and the row is kept current in the same change that adds, finds,
+alters, justifies or retires it.** An internal document that restates the figure is not a citation. Justifying
+or retiring a choice moves its row to "Justified or retired"; **a row is never deleted and its ID is
+never reused.** `scripts/check-unjustified-register.ts` fails a value marked `PROVISIONAL`,
+`PLACEHOLDER`, `UNCALIBRATED` or `UNVALIDATED` that the register does not name. It cannot see an
+unmarked one: marking it, or adding the row, is the author's duty. What a row cites, and when a marker
+outlives its row: the register's preamble.
 
 ## 20. SHARED FILES — ONE HOME EACH: `app/NeurOneShared/` and `common/` (locked) → `scripts/check-shared-placement.ts`
 
@@ -511,12 +439,11 @@ app, common, firmware, simulator, infra or Rust files are read. **Read it before
 
 ## 23. ENCRYPTED TRANSFER — NOTHING UPLOADS OR DOWNLOADS IN THE CLEAR (locked, the principal, 2026-11-11) → `docs/np_fw_hub_001.md` §2
 
-**Every upload to, and every download from, the headset or the control hub is encrypted, on every transport, and no unencrypted path exists for protocols, session data, logs, configuration, calibration, firmware or user data.** The two reasons are the principal's: data privacy (§5) and hardening the system against malware injection. Encryption is separate from the session-protocol signature (§4.2) and never replaces it: a path is both signed and encrypted.
+**Every upload to, and every download from, the headset or the control hub is encrypted, on every transport, and no unencrypted path exists for protocols, session data, logs, configuration, calibration, firmware or user data.** Encryption is separate from the session-protocol signature (§4.2) and never replaces it: a path is both signed and encrypted. **A path is conformant only when it is shown to be encrypted**; until then it is a known gap, listed per path in §2.5 of that file (USB-C CDC has no link-layer encryption and is not assumed covered).
 
-- **A path is conformant only when it is shown to be encrypted.** Which paths are covered, at which layer (the BLE link, or the payload end to end), and which are not yet, is in the owning file and in the open item that raised the rule (`OI-SIMFW-62`). **USB-C CDC has no link-layer encryption, so "encrypted" is not assumed to cover it** until its payload is. Until a path is covered it is a known gap, listed, not a conformant path.
-- **One recorded exception: recovery USB DFU** (the principal, 2026-11-23, `OI-PRIV-32` (NP-PRIV-ANALYSIS-004)). It carries a signed firmware image into the bootloader in plaintext, on four conditions: it stays download only; every image passes the signature and the rollback floor before any bank write; it carries nothing but a signed firmware image; and it is revisited when the `OI-SIMFW-71` secure channel exists or firmware secrecy becomes a requirement. Detail: `docs/np_fw_hub_001.md` §2.5. No other path is excepted.
-- **Protection only goes up.** An encrypted path is never made weaker, replaced by a clear one, or given an unencrypted fallback, in a release, a test mode or a bench mode. A change that would lower any protection a transfer has is the principal's decision and is not made as a detail.
-- **The keys are held by the two ends and never by NeurOne.** Transport encryption must not give NeurOne access to UHDR (§5.1); the key rules of §5 are unchanged. Cryptographic code follows §22 (Rust, once, in `common/npps-core`).
+- **One recorded exception: recovery USB DFU**, download only, carrying nothing but a signed firmware image, on the four conditions in §2.5 of that file. No other path is excepted.
+- **Protection only goes up.** No encrypted path is made weaker, replaced by a clear one, or given an unencrypted fallback, in a release, a test mode or a bench mode. Lowering any protection a transfer has is the principal's decision, never a detail.
+- **The keys are held by the two ends and never by NeurOne** (§5.1). Cryptographic code follows §22.
 
 ---
 
