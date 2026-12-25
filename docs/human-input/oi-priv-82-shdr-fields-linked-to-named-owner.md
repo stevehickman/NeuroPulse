@@ -1,6 +1,6 @@
 # Question for the principal: OI-PRIV-82, which fleet (SHDR) fields stay now that a fleet record is linked to a named owner
 
-**Status:** DRAFT, not sent; §2a added 2026-12-08 (the `OI-PRIV-101` ruling) and revised the same day (ending a registration erases the owner's link); §10 added 2026-12-24 (a proposal that removes the standing link, Q10 and Q11). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
+**Status:** PARTLY ANSWERED 2026-12-24 by the user: Q10 A and Q11 B (§10.7). Q1 to Q9 DRAFT, not sent, to be read with §10. §2a added 2026-12-08 (the `OI-PRIV-101` ruling) and revised the same day (ending a registration erases the owner's link); §10 added 2026-12-24 (a proposal that removes the standing link, Q10 and Q11). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#1113](https://github.com/stevehickman/NeuroPulse/issues/1113) (`OI-PRIV-55`, whose ruling raised `OI-PRIV-82`)
 
@@ -444,3 +444,29 @@ cryptographic code to build and review (`CLAUDE.md` §22) and buy nothing here.
 
 If you answer Q10 A, §9 needs Q1 to Q9 read with it: Q1 for what a claim may expose, Q3 and Q8 for claims rather than
 contact, and Q9 for contact only.
+
+### 10.7 Ruling on Q10 and Q11 (the user, 2026-12-24)
+
+**Q10: A.** The standing link between the fleet and the warranty registry is removed, as §10.2 describes: the registry
+holds a commitment to the helmet that only the owner's secret opens, at a claim; transfer is detected by a secret the
+helmet keeps; predicted faults go back to the helmet and are shown in the app. The join `OI-PRIV-55` allowed for warranty
+contact, and the contact process of `NP-INFRA-001` §3.3d, are withdrawn. Q2 A, Q4 and Q8 A stand as recommended, Q8 A
+applied to claims.
+
+**Q11: B.** The fleet keys a helmet's history on an ID the helmet holds and does not print: random, written once at
+manufacture, kept across a factory reset, never on the label or the box. This replaces the printed serial as the fleet's
+helmet ID (`OI-PRIV-105` Q1, option A, ruled 2026-12-09). Recalls still name serials.
+
+**Rationale:** as recommended, §10.3 and §10.6. Given in chat; no further reason stated. **Reopens if** counsel finds
+that a market requires NeurOne to reach a registered owner without the owner's app (for example a recall duty the
+website, the safety-notice list and the app's own check do not meet), or the build (`OI-PRIV-118`) finds a step of
+§10.2 that cannot be made to work.
+
+**What it does not yet change.** Nothing is built. The built registry (`infra/warranty/registry`), its schema and
+`REQ-WARR-01` (c), `REQ-WARR-07`, `REQ-WARR-08` and `REQ-WARR-12` still store the serial and the token; `NP-FW-EMMC-002`
+§A, `NP-INFRA-001` §3.2, §3.3, §3.3a and §3.3d, `REQ-SW03-23` and the owner notice in all eleven locales still describe
+the link. Each is listed in `OI-PRIV-118`, which carries the ruling into them, and the questions the ruling leaves
+open there: how the fleet knows a report comes from a registered helmet when it cannot see the registration (§10.1's
+blind signatures would answer that one), what the service depot's look-up and swap use in place of the serial
+(`OI-SVC-10`), and how `OI-PRIV-85` S2 is worded for counsel.
+
