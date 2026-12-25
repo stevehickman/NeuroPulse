@@ -251,12 +251,12 @@ file.
 - Researcher access: anonymized aggregate only, separate IRB + explicit research consent
 - Defining test: does this record tell us something about the **person**? If yes → UHDR
 - Storage: on-device eMMC UHDR partition, AES-256 with a user biometric-derived key NeurOne does not hold; nightly incremental backup to USB-C local or E2E-encrypted cloud (user-held key)
-- Presence (`OI-PRES-01` to `OI-PRES-05`): **on every platform the app holds UHDR on, reading it requires the person's presence** (the device credential binds the data key; a host with none uses a passphrase and says so). Only the device tier of `docs/np_app_presence_001.md` §4 is readable locked. **Not yet built;** until it is, the apps seal UHDR under a key the device releases without the person.
+- Presence (`OI-PRES-01` to `OI-PRES-05`): **on every platform the app holds UHDR on, reading it requires the person's presence** (the device credential binds the data key; a host with none uses a passphrase and says so). The browser is the one exception, because it keeps nothing at rest (`OI-PRES-08`). Only the device tier of `docs/np_app_presence_001.md` §4 is readable locked. **Built but not in force:** no host offers the gate until its device runs pass (`OI-PRES-06`, `OI-PRES-07`). Until it is on, the apps seal UHDR under a key the device releases without the person.
 - **Protection only goes up: UHDR protection is never made weaker; stronger is fine.** Once on, the presence gate cannot be turned off, sealed UHDR never moves back to a key the device releases alone, a gated install has no unsealed or ungated fallback, and the passphrase rule never gets shorter or easier. **An erase is not a weakening:** it destroys the gated data and returns the device to factory state, gate included. Lowering any UHDR protection is the principal's decision, never made as a detail (`REQ-PRES-09`).
 
 **SHDR — System Health Data Record**
 - Owner: NeurOne. **Registering a helmet's warranty is the owner's contract for predictive maintenance, and its price is the SHDR** (`OI-PRIV-101`). **Ending the registration erases the owner, never the SHDR.** **No standing link between the fleet and the registry** (`OI-PRIV-82` Q10 A, Q11 B; not built, `OI-PRIV-118`): the registry holds a commitment to the helmet that only the owner's secret opens, at a claim, and the fleet keys on an ID the helmet does not print. Reporting, retention, helmet history, recalls and status: `docs/reference/data-architecture-detail.md` §5.2
-- Linked to: device ID + opaque TRNG warranty token **only** — never to user identity
+- Linked to: device ID + opaque TRNG warranty token **only** — never to user identity. No record carries the device ID yet, so today the token is the only link (`REQ-SHDR-02`, `OI-PRIV-118`)
 - **Consent subject: warranty owner**, who may be a clinic, institution or purchaser and is NOT assumed to be the wearer (§6.0)
 - Defining test: does this tell us about the **device's condition**, with nothing that reveals user biology? If yes → SHDR
 - Storage: separate eMMC partition and encryption; uploaded to the fleet database on USB-C connect, with warranty-owner consent
@@ -364,7 +364,7 @@ everything (`OI-CONSENT-07`).
 its own.** One screen states what is known about each modality, and the person consents in general or modality by modality.
 `.npps` protocols may use any modality. **A protocol that uses a modality without consent is refused, never run in part**,
 and the app offers the consent screen (menu states: `SWR-TC-05`). The EEG biometric-data consent stays separate. The wording
-is a draft pending Clinical review (`OI-IFU-07`).
+is a draft held for Clinical and Regulatory review (`OI-IFU-07`).
 
 ---
 
