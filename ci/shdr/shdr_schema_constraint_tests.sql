@@ -68,8 +68,8 @@ $fn$ LANGUAGE plpgsql;
 -- Hex strings only; every use wraps them in decode(...) and renders with %L.
 \set hexA '11111111111111111111111111111111111111111111111111111111111111AA'
 \set hexB '22222222222222222222222222222222222222222222222222222222222222BB'
-\set uidA 'AABBCCDDEEFF0011'
-\set uidB 'AABBCCDDEEFF0022'
+\set refA 'AABBCCDDEEFF0011AABBCCDDEEFF0011'
+\set refB 'AABBCCDDEEFF0022AABBCCDDEEFF0022'
 
 INSERT INTO devices (warranty_token, device_model, hw_revision, manufacture_date, factory_id)
 VALUES (decode(:'hexA','hex'), 'NP-T1-HOME-STD', 'RevC', '2026-01-01', 'FAC01'),
@@ -81,228 +81,114 @@ VALUES (decode(:'hexA','hex'), 'NP-T1-HOME-STD', 'RevC', '2026-01-01', 'FAC01'),
 -- SOCKET NUMBERING (NUMBER-1) — socket 0 does not exist
 -- ===========================================================================
 SELECT must_reject('socket_number = 0 rejected (NUMBER-1; a 0 means a firmware 0-based socket_id leaked past its conversion boundary)',
-  format('INSERT INTO module_inventory (warranty_token, socket_number, module_uid) VALUES (%L, 0, %L)',
-         decode(:'hexA','hex'), decode(:'uidA','hex')));
+  format('INSERT INTO module_inventory (warranty_token, socket_number, module_ref) VALUES (%L, 0, %L)',
+         decode(:'hexA','hex'), decode(:'refA','hex')));
 
 SELECT must_reject('socket_number = 129 rejected (above the 7-bit major field)',
-  format('INSERT INTO module_inventory (warranty_token, socket_number, module_uid) VALUES (%L, 129, %L)',
-         decode(:'hexA','hex'), decode(:'uidA','hex')));
+  format('INSERT INTO module_inventory (warranty_token, socket_number, module_ref) VALUES (%L, 129, %L)',
+         decode(:'hexA','hex'), decode(:'refA','hex')));
 
 SELECT must_accept('socket_number = 1 accepted (lowest real socket)',
-  format('INSERT INTO module_inventory (warranty_token, socket_number, module_uid, module_part_type) VALUES (%L, 1, %L, %L)',
-         decode(:'hexA','hex'), decode(:'uidA','hex'), 'T1-A-PBM-BASE'));
+  format('INSERT INTO module_inventory (warranty_token, socket_number, module_ref, module_part_type) VALUES (%L, 1, %L, %L)',
+         decode(:'hexA','hex'), decode(:'refA','hex'), 'T1-A-PBM-BASE'));
 
 -- ===========================================================================
--- MODULE UID — width and degenerate values
+-- MODULE REF (Rev I, OI-PRIV-82 Q5 A) — width
 -- ===========================================================================
-SELECT must_reject('7-byte module_uid rejected (an off-length UID aliases one module onto another lifetime record)',
-  format('INSERT INTO module_inventory (warranty_token, socket_number, module_uid) VALUES (%L, 2, %L)',
-         decode(:'hexA','hex'), decode('AABBCCDDEEFF00','hex')));
+SELECT must_reject('8-byte module_ref rejected (a raw UID is 8 bytes; a ref is 16)',
+  format('INSERT INTO module_inventory (warranty_token, socket_number, module_ref) VALUES (%L, 2, %L)',
+         decode(:'hexA','hex'), decode('AABBCCDDEEFF0011','hex')));
 
-SELECT must_reject('all-zero module_uid rejected (np_module_map empty-socket sentinel)',
-  format('INSERT INTO module_inventory (warranty_token, socket_number, module_uid) VALUES (%L, 2, %L)',
-         decode(:'hexA','hex'), decode('0000000000000000','hex')));
+SELECT must_reject('15-byte module_ref rejected (an off-length ref aliases one module onto another row)',
+  format('INSERT INTO module_inventory (warranty_token, socket_number, module_ref) VALUES (%L, 2, %L)',
+         decode(:'hexA','hex'), decode('AABBCCDDEEFF0011AABBCCDDEEFF00','hex')));
 
-SELECT must_reject('all-ones module_uid rejected (floating bus / unprogrammed EEPROM)',
-  format('INSERT INTO module_inventory (warranty_token, socket_number, module_uid) VALUES (%L, 2, %L)',
-         decode(:'hexA','hex'), decode('FFFFFFFFFFFFFFFF','hex')));
-
-SELECT must_accept('NULL module_uid accepted (an empty socket is NULL, never the sentinel)',
-  format('INSERT INTO module_inventory (warranty_token, socket_number, module_uid) VALUES (%L, 3, NULL)',
+SELECT must_accept('NULL module_ref accepted (an empty socket is NULL)',
+  format('INSERT INTO module_inventory (warranty_token, socket_number, module_ref) VALUES (%L, 3, NULL)',
          decode(:'hexA','hex')));
 
 -- ===========================================================================
 -- OCCUPANCY UNIQUENESS
 -- ===========================================================================
-SELECT must_reject('second row for the same (device, socket) rejected (the consumable_counts lesson, at 80x the row count)',
-  format('INSERT INTO module_inventory (warranty_token, socket_number, module_uid) VALUES (%L, 1, %L)',
-         decode(:'hexA','hex'), decode(:'uidB','hex')));
+SELECT must_reject('second row for the same (device, socket) rejected',
+  format('INSERT INTO module_inventory (warranty_token, socket_number, module_ref) VALUES (%L, 1, %L)',
+         decode(:'hexA','hex'), decode(:'refB','hex')));
 
-SELECT must_reject('one module in two sockets at once rejected (a ghost occupant double-counts every rollup)',
-  format('INSERT INTO module_inventory (warranty_token, socket_number, module_uid) VALUES (%L, 4, %L)',
-         decode(:'hexA','hex'), decode(:'uidA','hex')));
+SELECT must_reject('one module in two sockets at once rejected (a ghost occupant)',
+  format('INSERT INTO module_inventory (warranty_token, socket_number, module_ref) VALUES (%L, 4, %L)',
+         decode(:'hexA','hex'), decode(:'refA','hex')));
 
-SELECT must_accept('the SAME module in the SAME socket on a DIFFERENT device accepted (modules move between devices)',
-  format('INSERT INTO module_inventory (warranty_token, socket_number, module_uid, module_part_type) VALUES (%L, 1, %L, %L)',
-         decode(:'hexB','hex'), decode(:'uidA','hex'), 'T1-A-PBM-BASE'));
+SELECT must_accept('the same ref bytes on a DIFFERENT device accepted (refs are per helmet and need not differ)',
+  format('INSERT INTO module_inventory (warranty_token, socket_number, module_ref, module_part_type) VALUES (%L, 1, %L, %L)',
+         decode(:'hexB','hex'), decode(:'refA','hex'), 'T1-A-PBM-BASE'));
 
 SELECT must_accept('many empty sockets accepted (the partial index must not collide on NULL)',
-  format('INSERT INTO module_inventory (warranty_token, socket_number, module_uid) VALUES (%L, 5, NULL), (%L, 6, NULL)',
+  format('INSERT INTO module_inventory (warranty_token, socket_number, module_ref) VALUES (%L, 5, NULL), (%L, 6, NULL)',
          decode(:'hexA','hex'), decode(:'hexA','hex')));
 
 -- ===========================================================================
--- RETENTION ANCHOR — a DEFAULT is not a constraint
+-- module_life — one row per (device, module_ref)
 -- ===========================================================================
-SELECT must_reject('day-granular last_seen_month rejected (the DEFAULT only applies when the column is omitted)',
-  format('INSERT INTO module_inventory (warranty_token, socket_number, module_uid, last_seen_month) VALUES (%L, 7, NULL, DATE ''2026-08-11'')',
-         decode(:'hexA','hex')));
+SELECT must_accept('module_life row accepted',
+  format('INSERT INTO module_life (warranty_token, module_ref, module_part_type, module_manufacture_date) VALUES (%L, %L, %L, DATE ''2026-03-01'')',
+         decode(:'hexA','hex'), decode(:'refA','hex'), 'T1-A-PBM-BASE'));
 
-SELECT must_accept('month-truncated last_seen_month accepted',
-  format('INSERT INTO module_inventory (warranty_token, socket_number, module_uid, last_seen_month) VALUES (%L, 8, NULL, DATE ''2026-08-01'')',
-         decode(:'hexA','hex')));
+SELECT must_reject('duplicate (device, module_ref) row rejected',
+  format('INSERT INTO module_life (warranty_token, module_ref, module_part_type, module_manufacture_date) VALUES (%L, %L, %L, DATE ''2026-03-01'')',
+         decode(:'hexA','hex'), decode(:'refA','hex'), 'T1-A-PBM-BASE'));
 
--- ===========================================================================
--- module_life — partition, monotonicity, and the SUM rollup
--- ===========================================================================
-SELECT must_accept('module_life partial for device A accepted',
-  format('INSERT INTO module_life (warranty_token, module_uid, module_part_type, module_manufacture_date,
-            module_session_count, module_mate_cycles_observed, distinct_socket_count)
-          VALUES (%L, %L, %L, DATE ''2026-01-01'', 100, 4, 2)',
-         decode(:'hexA','hex'), decode(:'uidA','hex'), 'T1-A-PBM-BASE'));
-
-SELECT must_accept('module_life partial for device B, SAME module, accepted (the partition is what makes each row single-writer)',
-  format('INSERT INTO module_life (warranty_token, module_uid, module_part_type, module_manufacture_date,
-            module_session_count, module_mate_cycles_observed, distinct_socket_count)
-          VALUES (%L, %L, %L, DATE ''2026-01-01'', 40, 2, 1)',
-         decode(:'hexB','hex'), decode(:'uidA','hex'), 'T1-A-PBM-BASE'));
-
-SELECT must_reject('duplicate (device, module) partial rejected',
-  format('INSERT INTO module_life (warranty_token, module_uid, module_part_type, module_manufacture_date)
-          VALUES (%L, %L, %L, DATE ''2026-01-01'')',
-         decode(:'hexA','hex'), decode(:'uidA','hex'), 'T1-A-PBM-BASE'));
-
-SELECT must_reject('all-zero module_uid rejected in module_life (would become a fake module accumulating every empty socket in the fleet)',
-  format('INSERT INTO module_life (warranty_token, module_uid, module_part_type, module_manufacture_date)
-          VALUES (%L, %L, %L, DATE ''2026-01-01'')',
-         decode(:'hexA','hex'), decode('0000000000000000','hex'), 'T1-A-PBM-BASE'));
-
--- THE central invariant: accumulators are grow-only. A "+=" writer or an
--- out-of-order replay must be refused by the DATABASE, because a regressed
--- counter is invisible in the slope and RUL bucket derived from it.
-SELECT must_reject('session_count going BACKWARDS rejected by the monotonicity trigger',
-  format('UPDATE module_life SET module_session_count = 90 WHERE warranty_token = %L AND module_uid = %L',
-         decode(:'hexA','hex'), decode(:'uidA','hex')));
-
-SELECT must_reject('mate_cycles going BACKWARDS rejected by the monotonicity trigger',
-  format('UPDATE module_life SET module_mate_cycles_observed = 1 WHERE warranty_token = %L AND module_uid = %L',
-         decode(:'hexA','hex'), decode(:'uidA','hex')));
-
-SELECT must_accept('GREATEST-style merge forward accepted',
-  format('UPDATE module_life SET module_session_count = 130 WHERE warranty_token = %L AND module_uid = %L',
-         decode(:'hexA','hex'), decode(:'uidA','hex')));
-
-SELECT must_accept('idempotent re-merge of the SAME absolute total accepted (equal is not a regression)',
-  format('UPDATE module_life SET module_session_count = 130 WHERE warranty_token = %L AND module_uid = %L',
-         decode(:'hexA','hex'), decode(:'uidA','hex')));
-
-DO $blk$
-DECLARE total INT; partials INT;
-BEGIN
-    SELECT module_session_count_lower_bound, device_partial_count INTO total, partials
-      FROM module_life_fleet_lower_bound WHERE module_uid = decode('AABBCCDDEEFF0011','hex');
-    INSERT INTO _results(name, kind, passed, detail) VALUES (
-        'fleet view SUMs the per-device partials (130 + 40 = 170 across 2 devices, order-free)',
-        'accept', COALESCE(total = 170 AND partials = 2, FALSE),
-        format('total=%s partials=%s', total, partials));
-END $blk$;
+SELECT must_reject('remaining_life_bucket = 5 rejected in module_life (domain is 0..4)',
+  format('INSERT INTO module_life (warranty_token, module_ref, module_part_type, module_manufacture_date, remaining_life_bucket) VALUES (%L, %L, %L, DATE ''2026-03-01'', 5)',
+         decode(:'hexA','hex'), decode(:'refB','hex'), 'T1-A-PBM-BASE'));
 
 -- ===========================================================================
--- module_placement_events — idempotent ingest, NO_RESPONSE vs REMOVED
+-- socket_life — socket condition independent of occupancy
 -- ===========================================================================
-SELECT must_accept('placement event accepted',
-  format('INSERT INTO module_placement_events (warranty_token, socket_number, module_uid, event_kind,
-            detection, power_cycle_index, placement_index, module_mate_cycles_observed, socket_mate_cycles_observed)
-          VALUES (%L, 1, %L, ''INSERTED'', ''BOOT_DIFF'', 12, 3, 4, 9)',
-         decode(:'hexA','hex'), decode(:'uidA','hex')));
-
-SELECT must_reject('replayed upload of the SAME event rejected (would double-count mate cycles against the >=500 rating)',
-  format('INSERT INTO module_placement_events (warranty_token, socket_number, module_uid, event_kind,
-            detection, power_cycle_index, placement_index, module_mate_cycles_observed, socket_mate_cycles_observed)
-          VALUES (%L, 1, %L, ''INSERTED'', ''BOOT_DIFF'', 12, 3, 4, 9)',
-         decode(:'hexA','hex'), decode(:'uidA','hex')));
-
-SELECT must_accept('NO_RESPONSE recorded distinctly from REMOVED (a cluster/mux fault must not forge a removal burst)',
-  format('INSERT INTO module_placement_events (warranty_token, socket_number, module_uid, event_kind,
-            detection, power_cycle_index, placement_index, module_mate_cycles_observed,
-            socket_mate_cycles_observed, cluster_fault_suspected)
-          VALUES (%L, 9, NULL, ''NO_RESPONSE'', ''BOOT_DIFF'', 13, 4, 0, 0, TRUE)',
-         decode(:'hexA','hex')));
-
-SELECT must_reject('unknown event_kind rejected',
-  format('INSERT INTO module_placement_events (warranty_token, socket_number, module_uid, event_kind,
-            detection, power_cycle_index, placement_index, module_mate_cycles_observed, socket_mate_cycles_observed)
-          VALUES (%L, 1, %L, ''WIGGLED'', ''BOOT_DIFF'', 14, 5, 4, 9)',
-         decode(:'hexA','hex'), decode(:'uidA','hex')));
-
-SELECT must_reject('negative mate-cycle counter rejected',
-  format('INSERT INTO module_placement_events (warranty_token, socket_number, module_uid, event_kind,
-            detection, power_cycle_index, placement_index, module_mate_cycles_observed, socket_mate_cycles_observed)
-          VALUES (%L, 1, %L, ''REMOVED'', ''HOTPLUG'', 15, 6, -1, 9)',
-         decode(:'hexA','hex'), decode(:'uidA','hex')));
-
--- ===========================================================================
--- socket_life / socket_part_type_wear — socket condition independent of occupancy
--- ===========================================================================
-SELECT must_accept('socket_life row accepted for an EMPTY socket (wear history outlives occupancy)',
-  format('INSERT INTO socket_life (warranty_token, socket_number, socket_mate_cycles_observed, distinct_module_count)
-          VALUES (%L, 3, 47, 6)', decode(:'hexA','hex')));
+SELECT must_accept('socket_life row accepted for an EMPTY socket (condition outlives occupancy)',
+  format('INSERT INTO socket_life (warranty_token, socket_number) VALUES (%L, 7)', decode(:'hexA','hex')));
 
 SELECT must_reject('duplicate socket_life row rejected',
-  format('INSERT INTO socket_life (warranty_token, socket_number) VALUES (%L, 3)', decode(:'hexA','hex')));
+  format('INSERT INTO socket_life (warranty_token, socket_number) VALUES (%L, 7)', decode(:'hexA','hex')));
 
 SELECT must_reject('remaining_life_bucket = 5 rejected (domain is 0..4)',
-  format('INSERT INTO socket_life (warranty_token, socket_number, remaining_life_bucket) VALUES (%L, 10, 5)',
-         decode(:'hexA','hex')));
-
-SELECT must_accept('TWO module kinds sharing ONE socket accepted - this is what makes "do smart modules wear sockets faster" askable',
-  format('INSERT INTO socket_part_type_wear (warranty_token, socket_number, module_part_type, mate_cycles,
-            distinct_module_count, contact_resistance_delta_per_cycle)
-          VALUES (%L, 3, %L, 30, 4, 0.02), (%L, 3, %L, 17, 2, 0.05)',
-         decode(:'hexA','hex'), 'T1-A-PBM-BASE', decode(:'hexA','hex'), 'ZM-1064-SMART'));
-
-SELECT must_reject('duplicate (device, socket, part type) wear row rejected',
-  format('INSERT INTO socket_part_type_wear (warranty_token, socket_number, module_part_type, mate_cycles)
-          VALUES (%L, 3, %L, 1)', decode(:'hexA','hex'), 'ZM-1064-SMART'));
+  format('INSERT INTO socket_life (warranty_token, socket_number, remaining_life_bucket) VALUES (%L, 8, 5)', decode(:'hexA','hex')));
 
 -- ===========================================================================
--- module_rotation_advice
+-- LATEST STATE (Rev I, OI-PRIV-82 Q2 A; REQ-SHDR-24 (a)) — one row per key
 -- ===========================================================================
-SELECT must_accept('rotation advice accepted',
-  format('INSERT INTO module_rotation_advice (warranty_token, advice_index, module_uid, from_socket_number,
-            to_socket_number, reason_code, predicted_life_gain_sessions, advice_model_phase, advice_model_version)
-          VALUES (%L, 1, %L, 1, 12, ''DERATE_BALANCE'', 400, 1, ''ph1-2026.08'')',
-         decode(:'hexA','hex'), decode(:'uidA','hex')));
+-- A second row for a key is refused, so no general table can accumulate into a
+-- per-session or per-event log whatever the writer does. Each refusal has its
+-- accept control on another key.
+SELECT must_accept('power_telemetry: the device row accepted',
+  format('INSERT INTO power_telemetry (warranty_token, supercap_capacitance_f, pd_lowest_watts) VALUES (%L, 22.0, 65)', decode(:'hexA','hex')));
+SELECT must_reject('power_telemetry: a second row for the device rejected',
+  format('INSERT INTO power_telemetry (warranty_token, supercap_capacitance_f) VALUES (%L, 21.0)', decode(:'hexA','hex')));
+SELECT must_reject('power_telemetry: an unknown PD level rejected',
+  format('INSERT INTO power_telemetry (warranty_token, supercap_capacitance_f, pd_lowest_watts) VALUES (%L, 22.0, 20)', decode(:'hexB','hex')));
 
-SELECT must_reject('advice to move a module to the socket it already occupies rejected',
-  format('INSERT INTO module_rotation_advice (warranty_token, advice_index, module_uid, from_socket_number,
-            to_socket_number, reason_code, advice_model_phase, advice_model_version)
-          VALUES (%L, 2, %L, 7, 7, ''DERATE_BALANCE'', 1, ''ph1-2026.08'')',
-         decode(:'hexA','hex'), decode(:'uidA','hex')));
+SELECT must_accept('accessory_port_auth: a verdict for port 1 accepted',
+  format('INSERT INTO accessory_port_auth (warranty_token, accessory_port, auth_failed) VALUES (%L, 1, FALSE)', decode(:'hexA','hex')));
+SELECT must_accept('accessory_port_auth: a verdict for port 2 accepted',
+  format('INSERT INTO accessory_port_auth (warranty_token, accessory_port, auth_failed) VALUES (%L, 2, TRUE)', decode(:'hexA','hex')));
+SELECT must_reject('accessory_port_auth: a second verdict for port 1 rejected (no per-insertion log)',
+  format('INSERT INTO accessory_port_auth (warranty_token, accessory_port, auth_failed) VALUES (%L, 1, TRUE)', decode(:'hexA','hex')));
+SELECT must_reject('accessory_port_auth: port 0 rejected',
+  format('INSERT INTO accessory_port_auth (warranty_token, accessory_port) VALUES (%L, 0)', decode(:'hexA','hex')));
 
-SELECT must_reject('a SECOND open recommendation for the same module rejected (else every dock appends another PENDING row and snooze accounting has no row to count against)',
-  format('INSERT INTO module_rotation_advice (warranty_token, advice_index, module_uid, from_socket_number,
-            to_socket_number, reason_code, advice_model_phase, advice_model_version)
-          VALUES (%L, 2, %L, 12, 30, ''THERMAL_BALANCE'', 1, ''ph1-2026.08'')',
-         decode(:'hexA','hex'), decode(:'uidA','hex')));
+SELECT must_accept('fault_log: fault 0 accepted',
+  format('INSERT INTO fault_log (warranty_token, fault_seq, fault_type, fault_source) VALUES (%L, 0, ''WATCHDOG_TIMEOUT'', ''MAIN_PROC'')', decode(:'hexA','hex')));
+SELECT must_reject('fault_log: a second row for fault 0 rejected (a resend cannot double a fault)',
+  format('INSERT INTO fault_log (warranty_token, fault_seq, fault_type, fault_source) VALUES (%L, 0, ''WATCHDOG_TIMEOUT'', ''MAIN_PROC'')', decode(:'hexA','hex')));
 
-SELECT must_accept('resolving the open recommendation accepted',
-  format('UPDATE module_rotation_advice SET outcome = ''APPLIED'', applied_placement_index = 3
-          WHERE warranty_token = %L AND module_uid = %L AND advice_index = 1',
-         decode(:'hexA','hex'), decode(:'uidA','hex')));
+SELECT must_accept('firmware_history: install 0 accepted',
+  format('INSERT INTO firmware_history (warranty_token, install_seq, fw_version, safety_mcu_version, install_method) VALUES (%L, 0, ''1.0.0'', ''1.0.0'', ''FACTORY'')', decode(:'hexA','hex')));
+SELECT must_reject('firmware_history: a second row for install 0 rejected',
+  format('INSERT INTO firmware_history (warranty_token, install_seq, fw_version, safety_mcu_version, install_method) VALUES (%L, 0, ''1.0.1'', ''1.0.0'', ''OTA'')', decode(:'hexA','hex')));
 
-SELECT must_accept('...and the follow-up recommendation now inserts',
-  format('INSERT INTO module_rotation_advice (warranty_token, advice_index, module_uid, from_socket_number,
-            to_socket_number, reason_code, advice_model_phase, advice_model_version)
-          VALUES (%L, 2, %L, 12, 30, ''SOCKET_CYCLE_LIMIT'', 1, ''ph1-2026.08'')',
-         decode(:'hexA','hex'), decode(:'uidA','hex')));
-
-SELECT must_reject('unknown reason_code rejected',
-  format('INSERT INTO module_rotation_advice (warranty_token, advice_index, module_uid, from_socket_number,
-            to_socket_number, reason_code, advice_model_phase, advice_model_version)
-          VALUES (%L, 3, %L, 30, 40, ''VIBES'', 1, ''ph1-2026.08'')',
-         decode(:'hexA','hex'), decode(:'uidA','hex')));
-
-SELECT must_reject('advice_model_phase = 4 rejected (5.2 defines phases 1-3)',
-  format('INSERT INTO module_rotation_advice (warranty_token, advice_index, module_uid, from_socket_number,
-            to_socket_number, reason_code, advice_model_phase, advice_model_version)
-          VALUES (%L, 3, %L, 30, 40, ''EOL_DEFER'', 4, ''ph9'')',
-         decode(:'hexA','hex'), decode(:'uidA','hex')));
-
-SELECT must_reject('unknown reminder_class rejected',
-  format('INSERT INTO module_rotation_advice (warranty_token, advice_index, module_uid, from_socket_number,
-            to_socket_number, reason_code, advice_model_phase, advice_model_version, reminder_class)
-          VALUES (%L, 3, %L, 30, 40, ''EOL_DEFER'', 1, ''ph1'', ''URGENT'')',
-         decode(:'hexA','hex'), decode(:'uidA','hex')));
+SELECT must_reject('shdr_accel_records: a second row for the device rejected (no per-gap rows, OI-EMMC2-11)',
+  format('INSERT INTO shdr_accel_records (warranty_token) VALUES (%L), (%L)', decode(:'hexA','hex'), decode(:'hexA','hex')));
+SELECT must_accept('shdr_accel_records: the device row accepted',
+  format('INSERT INTO shdr_accel_records (warranty_token, drop_detected) VALUES (%L, TRUE)', decode(:'hexA','hex')));
 
 -- ===========================================================================
 -- Rev E — shdr_accel_characterisation (NP-FW-EMMC-002 §H)
@@ -380,6 +266,8 @@ SELECT must_accept('a quiet gap with an empty histogram is accepted',
 
 -- ===========================================================================
 -- TIME-02 (schema Rev F, OI-PRIV-52) — every month anchor refuses a day
+-- (since Rev I, OI-PRIV-82 Q3 A, the only ones are devices.last_seen_month and
+-- the characterisation window's ingest_month)
 -- ===========================================================================
 -- A DEFAULT applies only when the insert omits the column. Each table below is
 -- given an explicit day-precise date (refused) and the first of that month (the
@@ -391,77 +279,11 @@ SELECT must_accept('devices: month-truncated last_seen_month accepted',
   format('INSERT INTO devices (warranty_token, device_model, hw_revision, manufacture_date, factory_id, last_seen_month) VALUES (%L, ''NP-T1-HOME-STD'', ''RevC'', ''2026-01-01'', ''FAC01'', DATE ''2026-08-01'')',
          decode('44444444444444444444444444444444444444444444444444444444444444DD','hex')));
 
-SELECT must_reject('firmware_history: day-granular ingest_month rejected',
-  format('INSERT INTO firmware_history (warranty_token, fw_version, safety_mcu_version, install_method, session_at_install, ingest_month) VALUES (%L, ''1.0.0'', ''1.0.0'', ''OTA'', 1, DATE ''2026-08-11'')', decode(:'hexA','hex')));
-
-SELECT must_accept('firmware_history: month-truncated ingest_month accepted',
-  format('INSERT INTO firmware_history (warranty_token, fw_version, safety_mcu_version, install_method, session_at_install, ingest_month) VALUES (%L, ''1.0.0'', ''1.0.0'', ''OTA'', 1, DATE ''2026-08-01'')', decode(:'hexA','hex')));
-
-SELECT must_reject('ota_events: day-granular ingest_month rejected',
-  format('INSERT INTO ota_events (warranty_token, from_version, to_version, outcome, session_at_attempt, ingest_month) VALUES (%L, ''1.0.0'', ''1.0.1'', ''SUCCESS'', 1, DATE ''2026-08-11'')', decode(:'hexA','hex')));
-
-SELECT must_accept('ota_events: month-truncated ingest_month accepted',
-  format('INSERT INTO ota_events (warranty_token, from_version, to_version, outcome, session_at_attempt, ingest_month) VALUES (%L, ''1.0.0'', ''1.0.1'', ''SUCCESS'', 1, DATE ''2026-08-01'')', decode(:'hexA','hex')));
-
-SELECT must_reject('emf_shielding_telemetry: day-granular ingest_month rejected',
-  format('INSERT INTO emf_shielding_telemetry (warranty_token, session_index, passive_attenuation_db, active_attenuation_db, ingest_month) VALUES (%L, 1, 40.0, 12.0, DATE ''2026-08-11'')', decode(:'hexA','hex')));
-
-SELECT must_accept('emf_shielding_telemetry: month-truncated ingest_month accepted',
-  format('INSERT INTO emf_shielding_telemetry (warranty_token, session_index, passive_attenuation_db, active_attenuation_db, ingest_month) VALUES (%L, 1, 40.0, 12.0, DATE ''2026-08-01'')', decode(:'hexA','hex')));
-
-SELECT must_reject('power_telemetry: day-granular ingest_month rejected',
-  format('INSERT INTO power_telemetry (warranty_token, session_index, pd_negotiated_watts, supercap_capacitance_f, ingest_month) VALUES (%L, 1, 65, 22.0, DATE ''2026-08-11'')', decode(:'hexA','hex')));
-
-SELECT must_accept('power_telemetry: month-truncated ingest_month accepted',
-  format('INSERT INTO power_telemetry (warranty_token, session_index, pd_negotiated_watts, supercap_capacitance_f, ingest_month) VALUES (%L, 1, 65, 22.0, DATE ''2026-08-01'')', decode(:'hexA','hex')));
-
-SELECT must_reject('accessory_auth_log: day-granular ingest_month rejected',
-  format('INSERT INTO accessory_auth_log (warranty_token, accessory_type, auth_result, ingest_month) VALUES (%L, ''NASAL_SLEEVE'', ''PASS'', DATE ''2026-08-11'')', decode(:'hexA','hex')));
-
-SELECT must_accept('accessory_auth_log: month-truncated ingest_month accepted',
-  format('INSERT INTO accessory_auth_log (warranty_token, accessory_type, auth_result, ingest_month) VALUES (%L, ''NASAL_SLEEVE'', ''PASS'', DATE ''2026-08-01'')', decode(:'hexA','hex')));
-
-SELECT must_reject('calibration_history: day-granular ingest_month rejected',
-  format('INSERT INTO calibration_history (warranty_token, sensor_id, cal_type, coefficient_key, coefficient_value, session_at_cal, ingest_month) VALUES (%L, ''PD1'', ''FIELD'', ''gain'', 1.0, 1, DATE ''2026-08-11'')', decode(:'hexA','hex')));
-
-SELECT must_accept('calibration_history: month-truncated ingest_month accepted',
-  format('INSERT INTO calibration_history (warranty_token, sensor_id, cal_type, coefficient_key, coefficient_value, session_at_cal, ingest_month) VALUES (%L, ''PD1'', ''FIELD'', ''gain'', 1.0, 1, DATE ''2026-08-01'')', decode(:'hexA','hex')));
-
-SELECT must_reject('eeg_impedance_trend: day-granular ingest_month rejected',
-  format('INSERT INTO eeg_impedance_trend (warranty_token, electrode_id, trend_slope_ohm_per_session, session_index, ingest_month) VALUES (%L, ''Oz'', 0.5, 1, DATE ''2026-08-11'')', decode(:'hexA','hex')));
-
-SELECT must_accept('eeg_impedance_trend: month-truncated ingest_month accepted',
-  format('INSERT INTO eeg_impedance_trend (warranty_token, electrode_id, trend_slope_ohm_per_session, session_index, ingest_month) VALUES (%L, ''Oz'', 0.5, 1, DATE ''2026-08-01'')', decode(:'hexA','hex')));
-
-SELECT must_reject('shdr_accel_records: day-granular ingest_month rejected',
-  format('INSERT INTO shdr_accel_records (warranty_token, gap_index, ingest_month) VALUES (%L, 900, DATE ''2026-08-11'')', decode(:'hexA','hex')));
-
-SELECT must_accept('shdr_accel_records: month-truncated ingest_month accepted',
-  format('INSERT INTO shdr_accel_records (warranty_token, gap_index, ingest_month) VALUES (%L, 900, DATE ''2026-08-01'')', decode(:'hexA','hex')));
-
 SELECT must_reject('shdr_accel_characterisation: day-granular ingest_month rejected',
   format('INSERT INTO shdr_accel_characterisation (warranty_token, char_programme_id, char_consent_granted, char_consent_epoch, char_record_seq, gap_index, ingest_month) VALUES (%L, 1, TRUE, 1, 400, 900, DATE ''2026-08-11'')', decode(:'hexA','hex')));
 
 SELECT must_accept('shdr_accel_characterisation: month-truncated ingest_month accepted',
   format('INSERT INTO shdr_accel_characterisation (warranty_token, char_programme_id, char_consent_granted, char_consent_epoch, char_record_seq, gap_index, ingest_month) VALUES (%L, 1, TRUE, 1, 400, 900, DATE ''2026-08-01'')', decode(:'hexA','hex')));
-
-SELECT must_reject('irlt_telemetry: day-granular ingest_month rejected',
-  format('INSERT INTO irlt_telemetry (warranty_token, ingest_month) VALUES (%L, DATE ''2026-08-11'')', decode(:'hexA','hex')));
-
-SELECT must_accept('irlt_telemetry: month-truncated ingest_month accepted',
-  format('INSERT INTO irlt_telemetry (warranty_token, ingest_month) VALUES (%L, DATE ''2026-08-01'')', decode(:'hexA','hex')));
-
-SELECT must_reject('fault_log: day-granular ingest_month rejected',
-  format('INSERT INTO fault_log (warranty_token, fault_type, fault_source, session_index, ingest_month) VALUES (%L, ''WATCHDOG_TIMEOUT'', ''SAFETY_MCU'', 1, DATE ''2026-08-11'')', decode(:'hexA','hex')));
-
-SELECT must_accept('fault_log: month-truncated ingest_month accepted',
-  format('INSERT INTO fault_log (warranty_token, fault_type, fault_source, session_index, ingest_month) VALUES (%L, ''WATCHDOG_TIMEOUT'', ''SAFETY_MCU'', 1, DATE ''2026-08-01'')', decode(:'hexA','hex')));
-
-SELECT must_reject('storage_health: day-granular ingest_month rejected',
-  format('INSERT INTO storage_health (warranty_token, pre_eol_info, wear_indicator_slc, littlefs_block_utilisation, session_index, ingest_month) VALUES (%L, 1, 10, 0.25, 1, DATE ''2026-08-11'')', decode(:'hexA','hex')));
-
-SELECT must_accept('storage_health: month-truncated ingest_month accepted',
-  format('INSERT INTO storage_health (warranty_token, pre_eol_info, wear_indicator_slc, littlefs_block_utilisation, session_index, ingest_month) VALUES (%L, 1, 10, 0.25, 1, DATE ''2026-08-01'')', decode(:'hexA','hex')));
 
 -- ===========================================================================
 -- TIME-02, schema Rev G (OI-PRIV-58) — the manufacture dates refuse a day too
@@ -473,17 +295,17 @@ SELECT must_accept('devices: month-truncated manufacture_date accepted',
   format('INSERT INTO devices (warranty_token, device_model, hw_revision, manufacture_date, factory_id) VALUES (%L, ''NP-T1-HOME-STD'', ''RevC'', ''2026-01-01'', ''FAC01'')',
          decode('66666666666666666666666666666666666666666666666666666666666666FF','hex')));
 SELECT must_reject('module_life: day-granular module_manufacture_date rejected',
-  format('INSERT INTO module_life (warranty_token, module_uid, module_part_type, module_manufacture_date) VALUES (%L, %L, ''PBM_HEX'', DATE ''2026-01-15'')',
-         decode(:'hexA','hex'), decode('AABBCCDDEEFF0098','hex')));
+  format('INSERT INTO module_life (warranty_token, module_ref, module_part_type, module_manufacture_date) VALUES (%L, %L, ''PBM_HEX'', DATE ''2026-01-15'')',
+         decode(:'hexA','hex'), decode('AABBCCDDEEFF0098AABBCCDDEEFF0098','hex')));
 SELECT must_accept('module_life: month-truncated module_manufacture_date accepted',
-  format('INSERT INTO module_life (warranty_token, module_uid, module_part_type, module_manufacture_date) VALUES (%L, %L, ''PBM_HEX'', DATE ''2026-01-01'')',
-         decode(:'hexA','hex'), decode('AABBCCDDEEFF0099','hex')));
+  format('INSERT INTO module_life (warranty_token, module_ref, module_part_type, module_manufacture_date) VALUES (%L, %L, ''PBM_HEX'', DATE ''2026-01-01'')',
+         decode(:'hexA','hex'), decode('AABBCCDDEEFF0099AABBCCDDEEFF0099','hex')));
 
 -- ===========================================================================
 -- Referential integrity + the no-join boundary
 -- ===========================================================================
 SELECT must_reject('telemetry for an unknown warranty_token rejected',
-  format('INSERT INTO module_inventory (warranty_token, socket_number, module_uid) VALUES (%L, 1, NULL)',
+  format('INSERT INTO module_inventory (warranty_token, socket_number, module_ref) VALUES (%L, 1, NULL)',
          decode('DEADBEEF00000000000000000000000000000000000000000000000000000000','hex')));
 
 -- ===========================================================================
@@ -491,7 +313,7 @@ SELECT must_reject('telemetry for an unknown warranty_token rejected',
 -- ===========================================================================
 \o
 \echo ''
-\echo 'NeurOne SHDR Rev H - live constraint tests (real PostgreSQL)'
+\echo 'NeurOne SHDR Rev I - live constraint tests (real PostgreSQL)'
 \echo ''
 
 SELECT CASE WHEN passed THEN '  PASS  ' ELSE '  FAIL  ' END || rpad(kind, 8) || name ||

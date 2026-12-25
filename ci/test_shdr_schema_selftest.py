@@ -63,6 +63,10 @@ from test_shdr_schema import (  # noqa: E402
     check_no_fleet_wide_order,
     check_no_session_lattice_rows,
     check_accessory_auth_has_no_counter,
+    check_latest_state_shape,
+    check_single_month_anchor,
+    check_no_count_of_use,
+    check_module_ref_columns,
 )
 
 # ---------------------------------------------------------------------------
@@ -279,7 +283,7 @@ def test_production_month_anchors_are_all_checked() -> None:
     sql = SCHEMA_DEFAULT.read_text(encoding="utf-8")
     columns = parse_columns(sql)
     anchors = [c for c in columns if c.col_type.strip().upper().startswith("DATE")]
-    assert len(anchors) >= 22, f"TIME-02 sees only {len(anchors)} date columns — the parser has lost tables"
+    assert len(anchors) >= 4, f"TIME-02 sees only {len(anchors)} date columns — the parser has lost tables"
     assert {"manufacture_date", "module_manufacture_date"} <= {c.column for c in anchors}
     assert not check_month_anchor_constraints(sql, columns)
     assert not check_prohibited_time_types(columns)
@@ -321,7 +325,7 @@ def test_production_schema_has_no_fleet_wide_order() -> None:
     sql = SCHEMA_DEFAULT.read_text(encoding="utf-8")
     columns = parse_columns(sql)
     keys = [c for c in columns if c.column == "id"]
-    assert len(keys) >= 20 and all(c.col_type.strip().upper().startswith("UUID") for c in keys), \
+    assert len(keys) >= 16 and all(c.col_type.strip().upper().startswith("UUID") for c in keys), \
         f"expected the row keys to be UUIDs, saw {sorted({c.col_type for c in keys})}"
     assert not check_no_fleet_wide_order(sql, columns)
     broken = sql.replace("UUID         PRIMARY KEY DEFAULT gen_random_uuid()", "BIGSERIAL    PRIMARY KEY", 1)
@@ -560,7 +564,7 @@ def test_production_schema_has_no_per_session_socket_rows() -> None:
     and putting a session ordinal back into one of them fails the whole gate."""
     sql = SCHEMA_DEFAULT.read_text(encoding="utf-8")
     columns = parse_columns(sql)
-    assert len({c.table for c in columns if c.column == "socket_number"}) >= 4, \
+    assert len({c.table for c in columns if c.column == "socket_number"}) >= 2, \
         "LATTICE-01 sees too few socket tables — the parser has lost tables"
     assert not check_no_session_lattice_rows(columns)
     anchor = "    socket_present_in_shell"
@@ -572,14 +576,14 @@ def test_production_schema_has_no_per_session_socket_rows() -> None:
 
 # @verifies REQ-NASAL-16#a
 def test_accessory_auth_counter_is_rejected() -> None:
-    """AUTH-01 must refuse a session or ordering counter in accessory_auth_log,
+    """AUTH-01 must refuse a session or ordering counter in accessory_port_auth,
     and only there."""
     for ddl in ("session_index       INTEGER      NOT NULL",
                 "session_count       INTEGER      NOT NULL",
                 "insertion_index     INTEGER      NOT NULL",
                 "auth_seq            INTEGER      NOT NULL",
                 "session_at_auth     INTEGER      NOT NULL"):
-        cols = parse_columns(_named_table("accessory_auth_log", "auth_result         VARCHAR(8)   NOT NULL", ddl))
+        cols = parse_columns(_named_table("accessory_port_auth", "auth_failed         BOOLEAN      NOT NULL", ddl))
         assert len(cols) == 4, "parser did not see the fixture's columns — the test would be vacuous"
         assert [f.check_id for f in check_accessory_auth_has_no_counter(cols)] == ["AUTH-01"], ddl
     elsewhere = parse_columns(_named_table("fault_log", "session_index       INTEGER      NOT NULL"))
@@ -588,18 +592,171 @@ def test_accessory_auth_counter_is_rejected() -> None:
 
 # @verifies REQ-NASAL-16#a
 def test_production_accessory_auth_has_no_counter() -> None:
-    """The real accessory_auth_log passes AUTH-01 while the check sees it, and
-    restoring Rev G's session_index fails the whole gate."""
+    """The real accessory_port_auth passes AUTH-01 while the check sees it, and
+    adding a session counter to it fails the whole gate."""
     sql = SCHEMA_DEFAULT.read_text(encoding="utf-8")
     columns = parse_columns(sql)
-    assert {c.column for c in columns if c.table == "accessory_auth_log"} >= {"accessory_type", "auth_result"}, \
-        "AUTH-01 does not see accessory_auth_log — the test would be vacuous"
+    assert {c.column for c in columns if c.table == "accessory_port_auth"} >= {"accessory_port", "auth_failed"}, \
+        "AUTH-01 does not see accessory_port_auth — the test would be vacuous"
     assert not check_accessory_auth_has_no_counter(columns)
-    anchor = "    auth_result         VARCHAR(8)   NOT NULL CHECK (auth_result IN ('PASS', 'FAIL')),\n"
+    anchor = "    auth_failed         BOOLEAN      NOT NULL DEFAULT FALSE,\n"
     assert sql.count(anchor) == 1, "the mutation anchor moved — this test and the schema have drifted"
     broken = sql.replace(anchor, anchor + "    session_index       INTEGER      NOT NULL CHECK (session_index >= 0),\n", 1)
     assert any(f.check_id == "AUTH-01" for f in run_all_checks(broken).failures), \
-        "a session counter in accessory_auth_log passed the gate"
+        "a session counter in accessory_port_auth passed the gate"
+
+
+# ---------------------------------------------------------------------------
+# Tests — SHAPE-01, MONTH-01, COUNT-01, MODREF-01 (schema Rev I, REQ-SHDR-24)
+# ---------------------------------------------------------------------------
+
+def _unique(name: str, *column_ddl: str) -> str:
+    return _named_table(name, *column_ddl, "CONSTRAINT uq_x UNIQUE (warranty_token)")
+
+
+# @verifies REQ-SHDR-24#a
+def test_a_log_shaped_table_is_rejected() -> None:
+    """SHAPE-01 must refuse a removed table by name, an ordinal of sessions or
+    events in a general table, and a general table with no UNIQUE key; a
+    latest-state table and the window's per-gap rows pass."""
+    for retired in ("module_placement_events", "module_rotation_advice", "socket_part_type_wear",
+                    "consumable_counts", "accessory_auth_log"):
+        sql = _unique(retired, "flag                BOOLEAN      NOT NULL DEFAULT FALSE")
+        assert any(f.check_id == "SHAPE-01" for f in check_latest_state_shape(sql, parse_columns(sql))), retired
+    for ordinal in ("session_index", "session_at_cal", "gap_index", "placement_index",
+                    "power_cycle_index", "advice_index"):
+        sql = _unique("fault_log", f"{ordinal:<20}INTEGER      NOT NULL")
+        cols = parse_columns(sql)
+        assert any(c.column == ordinal for c in cols), "parser did not see the fixture's column"
+        assert any(f.check_id == "SHAPE-01" for f in check_latest_state_shape(sql, cols)), ordinal
+    no_key = _named_table("power_telemetry", "fan_fault           BOOLEAN      NOT NULL DEFAULT FALSE")
+    assert any("UNIQUE" in f.description for f in check_latest_state_shape(no_key, parse_columns(no_key)))
+    in_a_comment = _named_table("power_telemetry", "fan_fault           BOOLEAN      NOT NULL DEFAULT FALSE",
+                                "-- CONSTRAINT uq_x UNIQUE (warranty_token)")
+    assert check_latest_state_shape(in_a_comment, parse_columns(in_a_comment)), "a UNIQUE in a comment was accepted"
+    good = _unique("power_telemetry", "fan_fault           BOOLEAN      NOT NULL DEFAULT FALSE")
+    window = _named_table("shdr_accel_characterisation", "gap_index           INTEGER      NOT NULL")
+    for sql in (good, window):
+        assert not check_latest_state_shape(sql, parse_columns(sql)), sql
+
+
+# @verifies REQ-SHDR-24#a
+def test_production_schema_is_latest_state() -> None:
+    """The real schema passes SHAPE-01 over every general table, and putting a
+    session ordinal back, or dropping one table's UNIQUE key, fails the gate."""
+    sql = SCHEMA_DEFAULT.read_text(encoding="utf-8")
+    columns = parse_columns(sql)
+    assert len({c.table for c in columns}) >= 16, "SHAPE-01 sees too few tables — the parser has lost tables"
+    assert not check_latest_state_shape(sql, columns)
+    anchor = "    fan_fault               BOOLEAN      NOT NULL DEFAULT FALSE,\n"
+    assert sql.count(anchor) == 1, "the mutation anchor moved — this test and the schema have drifted"
+    broken = sql.replace(anchor, anchor + "    session_index           INTEGER      NOT NULL DEFAULT 0,\n", 1)
+    assert any(f.check_id == "SHAPE-01" and "power_telemetry.session_index" in f.location
+               for f in run_all_checks(broken).failures), "a session ordinal passed the gate"
+    key = "    CONSTRAINT uq_power_device UNIQUE (warranty_token)\n"
+    assert sql.count(key) == 1, "the mutation anchor moved — this test and the schema have drifted"
+    unkeyed = sql.replace(key, "", 1).replace("    fan_fault               BOOLEAN      NOT NULL DEFAULT FALSE,\n",
+                                              "    fan_fault               BOOLEAN      NOT NULL DEFAULT FALSE\n", 1)
+    assert any(f.check_id == "SHAPE-01" and f.location == "power_telemetry"
+               for f in run_all_checks(unkeyed).failures), "a table with no UNIQUE key passed the gate"
+
+
+# @verifies REQ-SHDR-24#b
+def test_a_second_month_anchor_is_rejected() -> None:
+    """MONTH-01 must refuse a month anchor in any general table but devices'
+    last_seen_month, and leave the window's own month alone."""
+    anchor = "ingest_month        DATE         NOT NULL"
+    for table in ("fault_log", "module_life", "devices"):
+        sql = _unique(table, anchor)
+        assert [f.check_id for f in check_single_month_anchor(parse_columns(sql))] == ["MONTH-01"], table
+    for ok in (_named_table("devices", "last_seen_month     DATE         NOT NULL"),
+               _named_table("shdr_accel_characterisation", anchor),
+               _named_table("module_life", "module_manufacture_date DATE     NOT NULL")):
+        assert not check_single_month_anchor(parse_columns(ok)), ok
+
+
+# @verifies REQ-SHDR-24#b
+def test_production_schema_has_one_month_anchor() -> None:
+    """The real schema passes MONTH-01 and has devices.last_seen_month, and a
+    month anchor added to a child table fails the gate."""
+    sql = SCHEMA_DEFAULT.read_text(encoding="utf-8")
+    columns = parse_columns(sql)
+    assert ("devices", "last_seen_month") in {(c.table, c.column) for c in columns}
+    assert not check_single_month_anchor(columns)
+    anchor = "    retirement_flag         BOOLEAN      NOT NULL DEFAULT FALSE,\n"
+    assert sql.count(anchor) == 1, "the mutation anchor moved — this test and the schema have drifted"
+    broken = sql.replace(anchor, anchor + "    last_seen_month         DATE         NOT NULL,\n", 1)
+    assert any(f.check_id == "MONTH-01" and f.location.startswith("module_life.last_seen_month")
+               for f in run_all_checks(broken).failures), "a child month anchor passed the gate"
+
+
+# @verifies REQ-SHDR-24#c
+def test_a_count_of_use_is_rejected() -> None:
+    """COUNT-01 must refuse every shape of count of use the schema has carried,
+    in any general table; it tolerates only the two upload-order counts and
+    factory_reset_count in devices, and the window's tables."""
+    for table, ddl in (("devices", "supercap_cycle_count INTEGER     NOT NULL DEFAULT 0"),
+                       ("socket_life", "socket_mate_cycles_observed INTEGER NOT NULL DEFAULT 0"),
+                       ("module_life", "module_session_count INTEGER     NOT NULL DEFAULT 0"),
+                       ("module_life", "distinct_socket_count SMALLINT   NOT NULL DEFAULT 0"),
+                       ("irlt_telemetry", "irlt_session_count  INTEGER      NOT NULL DEFAULT 0"),
+                       ("power_telemetry", "vns_pad_sessions    INTEGER      NOT NULL DEFAULT 0"),
+                       ("power_telemetry", "intranasal_sleeve_uses INTEGER  NOT NULL DEFAULT 0"),
+                       ("socket_life", "mate_cycles         INTEGER      NOT NULL DEFAULT 0"),
+                       ("fault_log", "session_count       INTEGER      NOT NULL DEFAULT 0")):
+        cols = parse_columns(_unique(table, ddl))
+        assert len(cols) == 3, "parser did not see the fixture's columns — the test would be vacuous"
+        assert [f.check_id for f in check_no_count_of_use(cols)] == ["COUNT-01"], (table, ddl)
+    tolerated = parse_columns(_named_table("devices",
+        "session_count       INTEGER      NOT NULL DEFAULT 0",
+        "usb_c_insertion_count INTEGER    NOT NULL DEFAULT 0",
+        "factory_reset_count SMALLINT     NOT NULL DEFAULT 0"))
+    window = parse_columns(_named_table("shdr_accel_characterisation", "impact_event_count  BIGINT       NOT NULL"))
+    assert not check_no_count_of_use(tolerated) and not check_no_count_of_use(window)
+
+
+# @verifies REQ-SHDR-24#c
+def test_production_schema_has_no_count_of_use() -> None:
+    """The real schema passes COUNT-01 while it sees devices' two upload-order
+    counts, and restoring a Rev H count fails the gate."""
+    sql = SCHEMA_DEFAULT.read_text(encoding="utf-8")
+    columns = parse_columns(sql)
+    assert {("devices", "session_count"), ("devices", "usb_c_insertion_count")} <= {(c.table, c.column) for c in columns}
+    assert not check_no_count_of_use(columns)
+    anchor = "    retirement_flag         BOOLEAN      NOT NULL DEFAULT FALSE,\n"
+    broken = sql.replace(anchor, anchor + "    module_session_count    INTEGER      NOT NULL DEFAULT 0,\n", 1)
+    assert broken != sql, "the mutation changed nothing — the test and the schema have drifted"
+    assert any(f.check_id == "COUNT-01" and "module_session_count" in f.location
+               for f in run_all_checks(broken).failures), "a count of use passed the gate"
+
+
+# @verifies REQ-SHDR-24#d
+def test_a_raw_module_uid_or_a_loose_ref_is_rejected() -> None:
+    """MODREF-01 must refuse any module_uid column, a module_ref that is not
+    BYTEA, and one with no 16-byte length check."""
+    for ddl in ("module_uid          BYTEA        NOT NULL CHECK (octet_length(module_uid) = 8)",
+                "module_ref          VARCHAR(32)  NOT NULL CHECK (octet_length(module_ref) = 16)",
+                "module_ref          BYTEA        NOT NULL",
+                "module_ref          BYTEA        NOT NULL CHECK (octet_length(module_ref) = 8)"):
+        cols = parse_columns(_unique("module_life", ddl))
+        assert len(cols) == 3, "parser did not see the fixture's columns — the test would be vacuous"
+        assert any(f.check_id == "MODREF-01" for f in check_module_ref_columns(cols)), ddl
+    good = parse_columns(_unique("module_life", "module_ref          BYTEA        NOT NULL CHECK (octet_length(module_ref) = 16)"))
+    assert not check_module_ref_columns(good)
+
+
+# @verifies REQ-SHDR-24#d
+def test_production_schema_holds_no_raw_module_uid() -> None:
+    """The real schema's module tables carry module_ref and pass MODREF-01, and
+    restoring Rev H's raw UID fails the gate."""
+    sql = SCHEMA_DEFAULT.read_text(encoding="utf-8")
+    columns = parse_columns(sql)
+    assert {c.table for c in columns if c.column == "module_ref"} >= {"module_inventory", "module_life"}
+    assert not check_module_ref_columns(columns)
+    anchor = "    module_ref              BYTEA        NOT NULL CHECK (octet_length(module_ref) = 16),\n"
+    assert sql.count(anchor) == 1, "the mutation anchor moved — this test and the schema have drifted"
+    broken = sql.replace(anchor, "    module_uid              BYTEA        NOT NULL CHECK (octet_length(module_uid) = 8),\n", 1)
+    assert any(f.check_id == "MODREF-01" for f in run_all_checks(broken).failures), "a raw module UID passed the gate"
 
 
 # ---------------------------------------------------------------------------
@@ -629,8 +786,16 @@ def _main() -> int:
         test_production_schema_has_no_per_session_socket_rows,
         test_accessory_auth_counter_is_rejected,
         test_production_accessory_auth_has_no_counter,
+        test_a_log_shaped_table_is_rejected,
+        test_production_schema_is_latest_state,
+        test_a_second_month_anchor_is_rejected,
+        test_production_schema_has_one_month_anchor,
+        test_a_count_of_use_is_rejected,
+        test_production_schema_has_no_count_of_use,
+        test_a_raw_module_uid_or_a_loose_ref_is_rejected,
+        test_production_schema_holds_no_raw_module_uid,
     ]
-    print("SHDR schema gate self-test — OI-EMMC2-07 (no raw accelerometer columns; TIME-01, TIME-02, SEQ-01, CHAN-01, LATTICE-01, AUTH-01)")
+    print("SHDR schema gate self-test — OI-EMMC2-07 (no raw accelerometer columns; TIME-01, TIME-02, SEQ-01, CHAN-01, LATTICE-01, AUTH-01, SHAPE-01, MONTH-01, COUNT-01, MODREF-01)")
     print()
     failed = 0
     for t in tests:

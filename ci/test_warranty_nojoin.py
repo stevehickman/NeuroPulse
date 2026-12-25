@@ -83,17 +83,16 @@ SHDR_FLEET_TABLE_NAMES: frozenset[str] = frozenset({
     # table that still exists. TABLESET-01 (below) pins this set to the schema.
     # Rev H (2026-12-25): pbm_module_telemetry and module_thermal_telemetry are
     # removed (REQ-FWHUB-48; F1, F7, F9), so they are absent here too.
+    # Rev I (2026-12-25, OI-PRIV-82): module_placement_events,
+    # module_rotation_advice, socket_part_type_wear and consumable_counts are
+    # removed, and accessory_auth_log is replaced by accessory_port_auth.
     "module_inventory",
-    "module_placement_events",
     "module_life",
     "socket_life",
-    "socket_part_type_wear",
     "emf_shielding_telemetry",
     "hub_thermal_telemetry",
-    "module_rotation_advice",
     "power_telemetry",
-    "consumable_counts",
-    "accessory_auth_log",
+    "accessory_port_auth",
     "calibration_history",
     "eeg_impedance_trend",
     "shdr_accel_records",

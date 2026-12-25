@@ -1,12 +1,45 @@
 -- NeurOne SHDR Fleet Database Schema
 -- Document: NP-FW-EMMC-002 Rev 2 §G.4, §H.2 / NP-FW-EMMC-001 Rev 1 §7
--- Revision: H
+-- Revision: I
 -- Effective date: 2026-12-25
 -- Status: ACTIVE — BLOCKING for schema freeze (OI-EMMC2-07 must PASS)
 --
 -- (Schema revisions keep LETTERS. NP-CONV-001 §4.2: the integer-revision rule
 --  binds document revisions; a database schema revision is an on-disk format
 --  identity and renaming it would invalidate the migration record.)
+--
+-- Rev I (2026-12-25): THE OI-PRIV-82 FIELD RULINGS (the user, 2026-12-25; brief
+--   docs/human-input/oi-priv-82-shdr-fields-linked-to-named-owner.md §11, §11.5;
+--   data-architecture-detail.md §5.1, the fleet count and fleet field rulings;
+--   REQ-SHDR-24). See "THE SHAPE OF EVERY GENERAL TABLE" below for the rules.
+--   * Every general table is latest state, UNIQUE on its key; no per-session or
+--     per-event row (Q2 A). Removed: module_placement_events,
+--     module_rotation_advice, socket_part_type_wear (window only, DOSE-01),
+--     consumable_counts (a Q4 count), accessory_auth_log (replaced by
+--     accessory_port_auth, a verdict for every port). The fleet-wide view
+--     module_life_fleet_lower_bound and the grow-only trigger go with the counts
+--     they summed.
+--   * Every child month anchor is removed; devices.last_seen_month stays (Q3 A).
+--   * Every count of use is removed from the general tables (Q4 A; Q4a A puts
+--     exact counts in window tables, not built, OI-PRIV-123 (3)), except
+--     devices.session_count and usb_c_insertion_count, which order uploads
+--     (REQ-SHDR-14 (d)) until OI-PRIV-123 (1) gives the order another source.
+--     Removed: supercap_cycle_count, socket_mate_cycles_observed,
+--     distinct_module_count, module_session_count, module_mate_cycles_observed,
+--     distinct_socket_count, irlt_session_count; and the ordinals session_index,
+--     session_at_install, session_at_attempt, session_at_cal, gap_index,
+--     placement_index, power_cycle_index. firmware_history, ota_events and
+--     fault_log are ordered by the helmet's own install, attempt and fault
+--     sequences.
+--   * module_uid is replaced by module_ref, 16 bytes, keyed per helmet (Q5 A).
+--   * Also removed as their rows rule: hub_ntc_celsius, the per-session PD
+--     level (pd_lowest_watts and pd_negotiation_failures in its place),
+--     fan_rpm, trend_slope_ohm_per_session, littlefs_block_utilisation,
+--     irlt_enabled. Added: emf_shielding_telemetry.passive_attenuation_trend_db.
+--   * The characterisation window's table is unchanged (Q7 A).
+--   * The wire record (NP-FW-HUB-001 §6.12) numbers tables in this file's order;
+--     the hub writes schema byte 'I' and only the devices table, since
+--     consumable_counts is gone. NO MIGRATION DML: no SHDR record exists.
 --
 -- Rev H (2026-12-25): THE SCHEMA CATCHES UP WITH RULINGS IT PREDATED, AND
 --   THERE IS TO BE NO LINK TO THE WARRANTY REGISTRY AT ALL.
@@ -262,7 +295,7 @@
 --   * ci/run_shdr_constraint_tests.sh — LIVE. Executes this schema against a
 --     real PostgreSQL and then runs ci/shdr/shdr_schema_constraint_tests.sql,
 --     which proves each constraint rejects what it exists to reject (44
---     reject-cases) and still accepts the valid form (35 accept-cases, so a
+--     reject-cases) and still accepts the valid form (19 accept-cases, so a
 --     uniformly hostile constraint cannot pass by refusing everything).
 --   Both are wired into .github/workflows/shdr-schema-ci.yml.
 --
@@ -314,223 +347,165 @@
 --   drop_count, drop_timestamp, impact_*, fall_*, name, email, address,
 --   phone, postal.
 
+
+-- ===========================================================================
+-- THE SHAPE OF EVERY GENERAL TABLE (Rev I; OI-PRIV-82 Q2 A, Q3 A, Q4 A, Q5 A,
+-- REQ-SHDR-24; data-architecture-detail.md §5.1, the fleet count rulings and
+-- the fleet field rulings).
+--
+--   * LATEST STATE, NEVER A LOG. Each general table holds one row per key
+--     (the device, or the device and a socket, a module, a port, a sensor
+--     coefficient, an electrode, an install or a fault), UNIQUE on that key,
+--     and the batch writer replaces the row from the newest upload. No row is
+--     written per session or per event, and no column orders rows by sessions,
+--     gaps, power cycles or placements. SHAPE-01 in ci/test_shdr_schema.py.
+--   * ONE MONTH. devices.last_seen_month is the only month anchor of the
+--     general tables, overwritten at each upload: survival analysis needs the
+--     last month a helmet was seen working. The characterisation window's table
+--     keeps its own (it is deleted at window close). MONTH-01.
+--   * NO COUNT OF USE. Counts of use are coarsened on the helmet into buckets
+--     of rated life, whose sizes are chosen from an initial data set (Q4 A);
+--     until then they reach the fleet only from helmets in the characterisation
+--     window (Q4a A), whose tables are not built (OI-PRIV-123 (3)). So no
+--     general table holds one, with ONE EXCEPTION, NOT YET RESOLVED:
+--     devices.session_count and devices.usb_c_insertion_count, which the
+--     ingest uses to order a helmet's uploads and to recognise a resend
+--     (REQ-SHDR-14 (d)). They leave when the upload order has another source
+--     (OI-PRIV-123 (1)). COUNT-01 names every other count the rulings removed.
+--   * NO RAW MODULE UID. A module is module_ref, 16 bytes, a keyed hash of its
+--     UID under a key one helmet holds (Q5 A; NP-MOD-ID-001 MODID-1 with a
+--     per-helmet key). The raw UID never reaches the fleet. MODREF-01. The key's
+--     provisioning is not built, and the hub writes no module table yet.
+--   * NOT HERE, because the rulings keep them off general SHDR: per-session
+--     telemetry rows, the module placement log, rotation advice, per-socket
+--     wear by module kind (window only, DOSE-01's treatment geography),
+--     consumable counts and the IRLT session count (Q4 counts), the accessory
+--     authentication events (replaced by a verdict per port).
+-- ===========================================================================
+
 -- ---------------------------------------------------------------------------
 -- Table: devices
--- One row per unique device (keyed by warranty_token only — never by owner ID).
+-- One row per device, keyed by warranty_token only, never by an owner ID.
 -- ---------------------------------------------------------------------------
 CREATE TABLE devices (
     -- Primary key: opaque 256-bit TRNG token generated on first device activation.
     -- Never derived from any user-identifying input. Not a link to the warranty
     -- registry: under OI-PRIV-82 Q10 A (2026-12-24) the registry is to hold no
-    -- token (OI-PRIV-118, not built), and the fleet is to key on an unprinted
-    -- helmet ID (Q11 B; OI-PRIV-118 (3) adds its column).
+    -- token (OI-PRIV-118), and the fleet is to key on an unprinted helmet ID
+    -- (Q11 B; OI-PRIV-118 (3) adds its column).
     warranty_token          BYTEA        NOT NULL PRIMARY KEY,  -- 32 bytes
 
     -- Hardware identity
     device_model            VARCHAR(32)  NOT NULL,   -- 'NP-T1-HOME-STD', etc.
     hw_revision             VARCHAR(16)  NOT NULL,   -- PCB revision string
 
-    -- Manufacture record
-    -- Month-granular (Rev G, OI-PRIV-58): the warranty registry holds the serial
-    -- number, and a serial that encodes the day of manufacture would otherwise
-    -- narrow this row to a handful of devices. Device age needs only the month.
+    -- Manufacture record. Month-granular (Rev G, OI-PRIV-58).
     manufacture_date        DATE         NOT NULL
         CONSTRAINT ck_devices_manufacture_month
         CHECK (manufacture_date = DATE_TRUNC('month', manufacture_date)::date),
     factory_id              VARCHAR(16)  NOT NULL,
 
-    -- Lifecycle counters (no timestamps — session count is unsigned integer only)
+    -- THE TWO COUNTS STILL HERE (see the shape note above): the ingest orders a
+    -- helmet's uploads by (session_count, usb_c_insertion_count) and drops a
+    -- resend by it (REQ-SHDR-14 (d)). OI-PRIV-82 Q4 removes session_count from
+    -- the fleet and coarsens usb_c_insertion_count; both leave when the upload
+    -- order has another source (OI-PRIV-123 (1)). COUNT-01 tolerates exactly
+    -- these two, in this table only.
     session_count           INTEGER      NOT NULL DEFAULT 0 CHECK (session_count >= 0),
     usb_c_insertion_count   INTEGER      NOT NULL DEFAULT 0 CHECK (usb_c_insertion_count >= 0),
-    supercap_cycle_count    INTEGER      NOT NULL DEFAULT 0 CHECK (supercap_cycle_count >= 0),
-    factory_reset_count     SMALLINT     NOT NULL DEFAULT 0,
 
-    -- Transfer flag: set when factory reset clears the warranty token
+    -- About changes of hands, not use (OI-PRIV-82 §5.1, kept).
+    factory_reset_count     SMALLINT     NOT NULL DEFAULT 0 CHECK (factory_reset_count >= 0),
+
+    -- Marks an earlier era's rows (OI-PRIV-105 Q5; OI-PRIV-82 §5.1). No setter yet.
     device_transferred      BOOLEAN      NOT NULL DEFAULT FALSE,
 
-    -- Liveness + retention anchor at MONTH granularity — largest granularity that
-    -- still supports active-fleet counting and TTL. No first-seen timestamp:
-    -- device age comes from manufacture_date; activation date lives only in the
-    -- warranty registry, which this schema shares no link with (rule 3).
-    -- Replaces created_at + updated_at.
+    -- The only month anchor of the general tables (OI-PRIV-82 Q3 A): the last
+    -- month the helmet was seen, for survival analysis, overwritten at each
+    -- upload. Device age comes from manufacture_date.
     last_seen_month         DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date,
     CONSTRAINT ck_devices_month CHECK (last_seen_month = DATE_TRUNC('month', last_seen_month)::date)
 );
 
 -- ---------------------------------------------------------------------------
 -- Table: firmware_history
--- One row per firmware version installed on a device.
+-- One row per firmware install, ordered by the helmet's own install sequence,
+-- which counts installs, not sessions (OI-PRIV-82 §5.2).
 -- ---------------------------------------------------------------------------
 CREATE TABLE firmware_history (
     id                  UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
     warranty_token      BYTEA        NOT NULL REFERENCES devices(warranty_token),
 
+    install_seq         INTEGER      NOT NULL CHECK (install_seq >= 0),
     fw_version          VARCHAR(32)  NOT NULL,
     safety_mcu_version  VARCHAR(32)  NOT NULL,
     install_method      VARCHAR(16)  NOT NULL CHECK (install_method IN ('OTA', 'DFU', 'FACTORY')),
     signature_verified  BOOLEAN      NOT NULL DEFAULT TRUE,
 
-    -- Session counter at install time — provides ordering, no wall clock
-    session_at_install  INTEGER      NOT NULL CHECK (session_at_install >= 0),
-
-    -- Month-granular retention anchor only (ordering via session_at_install)
-    ingest_month        DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date,
-    CONSTRAINT ck_firmware_history_month CHECK (ingest_month = DATE_TRUNC('month', ingest_month)::date)
+    CONSTRAINT uq_firmware_history_install UNIQUE (warranty_token, install_seq)
 );
 
 -- ---------------------------------------------------------------------------
 -- Table: ota_events
--- One row per OTA attempt (success or failure).
+-- One row per OTA attempt, ordered by the helmet's own attempt sequence.
 -- ---------------------------------------------------------------------------
 CREATE TABLE ota_events (
     id                  UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
     warranty_token      BYTEA        NOT NULL REFERENCES devices(warranty_token),
 
+    attempt_seq         INTEGER      NOT NULL CHECK (attempt_seq >= 0),
     from_version        VARCHAR(32)  NOT NULL,
     to_version          VARCHAR(32)  NOT NULL,
     outcome             VARCHAR(16)  NOT NULL CHECK (outcome IN ('SUCCESS', 'ROLLBACK', 'ABORTED', 'FAILED')),
     failure_reason      VARCHAR(64),
 
-    session_at_attempt  INTEGER      NOT NULL CHECK (session_at_attempt >= 0),
-    -- Month-granular retention anchor only (ordering via session_at_attempt)
-    ingest_month        DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date,
-    CONSTRAINT ck_ota_events_month CHECK (ingest_month = DATE_TRUNC('month', ingest_month)::date)
+    CONSTRAINT uq_ota_events_attempt UNIQUE (warranty_token, attempt_seq)
 );
 
--- ===========================================================================
--- MODULE IDENTITY LAYER (Rev D)
+-- ---------------------------------------------------------------------------
+-- MODULE IDENTITY (Rev I)
 --
--- Three tables, all MODALITY-AGNOSTIC. Every snap-in module carries a unique
--- 64-bit UID regardless of type — PBM tiles, EEG/tES electrode tiles, NTC-only
--- tiles, everything. This is a hardware property, not a PBM one: tiles are
--- type-agnostic (any type inserts in any socket, np_module_map.h), so identity
--- must live above the modality layer or a moved electrode tile loses its
--- history exactly the way a moved PBM tile used to.
---
--- The two-level address is (socket_number : element), per NP-HEX-ZM-001 §3 and
--- firmware/hub_control/include/np_module_map.h:
---
---   socket_number — WHERE. A physical helmet location. Changes only when the
---                   inner bowl is re-tooled. 1-BASED (NUMBER-1): socket 0 does
---                   not exist and is rejected, never clamped. Domain 1..128
---                   (the full 7-bit major field); 80 sockets shipped in v1.
---                   NOTE: firmware's np_hex_addr_t.socket_id is 0-based INDEX
---                   space and converts at its boundary. SHDR stores the NUMBER.
---   module_uid    — WHICH. The 8-byte (NP_HEXMAP_UID_LEN) module UID reported
---                   at power-on inventory poll. A COMPONENT identifier, SHDR
---                   class by the same reasoning as accessory authentication
---                   (np_module_map.h "Privacy" note): it describes a part, not
---                   a person.
---
--- ── Why this replaces zone_id (the Rev C model) ────────────────────────────
--- `zone_id SMALLINT CHECK (zone_id BETWEEN 1 AND 5)` conflated three separate
--- things: a physical position, a replaceable part, and an authored zone. All
--- three moved independently, so the key was wrong for all three:
---   * Degradation belongs to the PART. A module that moves sockets took none of
---     its history with it and inherited another module's.
---   * Mate-cycle wear belongs to the PART and the SOCKET, and nothing counted it.
---   * Zones are authored socket SETS in protocols/predefined/00-zones.npps and
---     are re-cut without any hardware change (ZONE-1), which silently re-pointed
---     historical rows. The schema therefore models NO zone concept at all.
---
--- ── Cross-device linkage: a deliberate, flagged consequence (OI-EMMC2-NEW) ──
--- module_life is keyed on module_uid ALONE and holds no warranty_token. That is
--- the privacy-preserving half of the choice: the part's lifetime accumulators
--- carry no device link. But placement rows do, and a module UID that appears
--- under two warranty_tokens DOES link those two devices — something zone_id
--- could not do. This is the price of per-part predictive maintenance when parts
--- move between devices (clinic pools are the expected case), and it is recorded
--- here rather than buried: it links DEVICES, not people; warranty_token→person
--- still requires the consented warranty_db, which the no-join rule (§3) blocks.
--- Flagged for principal sign-off before schema freeze — not silently adopted.
--- [Rev H, 2026-12-25: "links DEVICES, not people" holds outside a claim under
--- the ruling of 2026-12-24 (no link to the registry, OI-PRIV-82 Q10 A), and a
--- claim on one helmet reaches every helmet the UID was seen in. Whether a
--- per-device module_ref replaces the UID is OI-PRIV-82 Q5; the Module UID row of
--- data-architecture-detail.md §5.1 holds every UID back until OI-UPG-07.]
---
--- ── New privacy invariant enforced by CI (DOSE-01) ─────────────────────────
--- Socket resolution rises 5 → 80. `zone_id` was already positional, so this is
--- a resolution increase inside an existing category, not a new one — but at
--- 80-socket granularity a per-socket DOSE or DUTY figure would reconstruct the
--- user's treatment geography, and treatment geography implies indication.
--- Per-zone PBM dose (J/cm²) is UHDR (CLAUDE.md §5.1). So: SHDR may record WHERE
--- a module sits and HOW DEGRADED it is; it may never record HOW MUCH ENERGY was
--- delivered there. CI check DOSE-01 rejects any dose / energy / irradiance /
--- on-time / duty column anywhere in this schema.
--- ===========================================================================
+-- socket_number — WHERE. 1-BASED (NUMBER-1): socket 0 does not exist and is
+--                 rejected, never clamped. Domain 1..128; 80 sockets in v1.
+-- module_ref    — WHICH. 16 bytes: HMAC-SHA256 of the module's 8-byte UID under
+--                 a key one helmet holds, truncated (NP-MOD-ID-001 §4.1, with a
+--                 per-helmet key: OI-PRIV-82 Q5 A). Stable within a helmet,
+--                 incomparable across helmets, so a claim on one helmet reaches
+--                 no other through a tile, and a T1 tile carried to a T2 joins
+--                 nothing. The cost, accepted with Q5: a module's history no
+--                 longer follows it between helmets, and the fleet-wide
+--                 lower-bound view of Rev D is gone.
+-- ---------------------------------------------------------------------------
 
 -- ---------------------------------------------------------------------------
 -- Table: module_inventory
--- Current OCCUPANCY of each socket, and nothing else. One UPSERTED row per
--- (device, socket) — the "what is plugged in where right now" snapshot, so
--- callers never have to replay the placement event log. Mirrors the NVRAM
--- inventory np_module_map keeps.
---
--- Socket CONDITION is deliberately not here: see socket_life. Occupancy and
--- condition have different lifetimes — a socket that is currently empty still
--- has a wear history, and this row's module_uid is NULL in exactly that case.
+-- What is fitted where: one row per (device, socket). module_ref is NULL for an
+-- empty socket. Configuration, not use (F14).
 -- ---------------------------------------------------------------------------
 CREATE TABLE module_inventory (
     id                      UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
     warranty_token          BYTEA        NOT NULL REFERENCES devices(warranty_token),
 
-    -- 1-BASED socket number (NUMBER-1). Lower bound is 1, never 0.
     socket_number           SMALLINT     NOT NULL CHECK (socket_number BETWEEN 1 AND 128),
-
-    -- Current occupant. NULL = socket is empty (distinct from the all-zero UID
-    -- the hub reports for an empty socket on the wire; normalised to NULL here).
-    module_uid              BYTEA        CHECK (module_uid IS NULL OR octet_length(module_uid) = 8),
+    module_ref              BYTEA        CHECK (module_ref IS NULL OR octet_length(module_ref) = 16),
     module_part_type        VARCHAR(24),  -- 'T1-A-PBM-BASE', 'ZM-1064-SMART', 'T1-B-DUAL-ELEC'
     module_fw_version       VARCHAR(32),  -- on-module ATtiny402 image, smart modules only
 
-    -- Monotonic per-device placement generation; increments on every accepted
-    -- inventory change. Provides ordering with no wall clock.
-    placement_index         INTEGER      NOT NULL DEFAULT 0 CHECK (placement_index >= 0),
-
-    last_seen_month         DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date,
-
-    CONSTRAINT ck_module_inventory_month
-        CHECK (last_seen_month = DATE_TRUNC('month', last_seen_month)::date),
-    -- The all-zero UID is the empty-socket sentinel; empty is expressed as NULL.
-    CONSTRAINT ck_module_inventory_uid_nonzero
-        CHECK (module_uid IS NULL OR module_uid NOT IN ('\x0000000000000000'::bytea, '\xFFFFFFFFFFFFFFFF'::bytea)),
-
-    -- One row per socket per device — the arbiter for ON CONFLICT upsert.
-    -- (This is the consumable_counts lesson from Rev C, at 80× the row count:
-    -- a documented "one upserted row per X" with no uniqueness has no valid
-    -- ON CONFLICT arbiter and quietly accumulates duplicates.)
     CONSTRAINT uq_module_inventory_socket UNIQUE (warranty_token, socket_number)
 );
 
--- A module occupies at most ONE socket at a time. Without this, a partially
--- applied upsert leaves a ghost occupant in the old socket, the module appears
--- in two rows, and every per-module rollup double-counts its sessions.
--- Partial: NULL module_uid means "empty socket", and many sockets may be empty.
+-- A module occupies at most one socket at a time.
 CREATE UNIQUE INDEX uq_module_inventory_one_socket_per_module
-    ON module_inventory (warranty_token, module_uid) WHERE module_uid IS NOT NULL;
+    ON module_inventory (warranty_token, module_ref) WHERE module_ref IS NOT NULL;
 
 -- ---------------------------------------------------------------------------
 -- Table: socket_life
--- Per-SOCKET condition, tracked INDEPENDENTLY of what is plugged into it.
--- One UPSERTED row per (device, socket). UNIQUE (warranty_token, socket_number).
---
--- The connector has two halves and they wear independently, on different
--- schedules and against different owners:
---   * The MODULE half leaves with the module (module_life.module_mate_cycles).
---   * The SOCKET half stays with the helmet, and its wear is CUMULATIVE ACROSS
---     EVERY MODULE EVER INSERTED THERE. A socket that has hosted six different
---     modules has six modules' worth of insertions on its springs, and none of
---     the six module_life rows records that. A socket that is empty right now
---     still has its whole history.
---
--- Consequence for wear-levelling: a socket can reach end of life before any
--- module in it does — and rotation, which is the remedy for module wear, is the
--- CAUSE of socket wear. The optimiser must be able to see a socket that has
--- become the expensive one to keep cycling. Rating for the hex-tile pogo socket
--- is ≥500 mating cycles (NP-HW-HEXTILE-001 contact spec; qualification is
--- OI-HEXTILE-11 — ≤50 mΩ over ≥500 cycles on the EEG signal path, pin 13). A
--- fleet-wide cumulative counter is the natural field evidence for that OI.
+-- Per-socket condition, independent of what is plugged in: one row per
+-- (device, socket). The socket half of the connector wears across every module
+-- ever inserted; its verdicts are here. The mating-cycle count is a count of use
+-- (OI-PRIV-82 Q4), coarsened on the helmet once the buckets are chosen, so it is
+-- not here; mate_cycle_limit_flag is its verdict against the >=500-cycle rating
+-- (NP-HW-HEXTILE-001; OI-HEXTILE-11).
 -- ---------------------------------------------------------------------------
 CREATE TABLE socket_life (
     id                      UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -538,691 +513,180 @@ CREATE TABLE socket_life (
 
     socket_number           SMALLINT     NOT NULL CHECK (socket_number BETWEEN 1 AND 128),
 
-    -- FALSE = this socket is not wired in this shell variant
-    -- (np_socket_geom_t.present_in_helmet).
+    -- FALSE = this socket is not wired in this shell variant.
     socket_present_in_shell BOOLEAN      NOT NULL DEFAULT TRUE,
 
-    -- Cumulative across ALL modules and ALL module kinds ever inserted here.
-    -- This is the counter compared against the ≥500-cycle rating — and it is an
-    -- _observed LOWER BOUND for the same reason the module-side one is: a
-    -- same-socket reseat while powered off produces no UID diff and so no event.
-    socket_mate_cycles_observed INTEGER  NOT NULL DEFAULT 0 CHECK (socket_mate_cycles_observed >= 0),
-
-    -- How many DISTINCT modules this socket has hosted. High churn with low
-    -- cycles-per-module is the rotation signature; it distinguishes a socket
-    -- worn by wear-levelling from one worn by repeated module failures.
-    distinct_module_count   SMALLINT     NOT NULL DEFAULT 0 CHECK (distinct_module_count >= 0),
-
-    -- DERIVED contact degradation only — raw contact resistance stays on-device,
-    -- same boundary rule as EEG impedance (§5.1: raw → UHDR, trend slope → SHDR).
+    -- Derived contact degradation only; raw contact resistance stays on-device.
     contact_resistance_trend_per_cycle REAL,
     contact_degraded_flag   BOOLEAN      NOT NULL DEFAULT FALSE,
-
-    -- Socket-side verdicts. A socket at its cycle rating must stop being a
-    -- rotation DESTINATION even while it remains perfectly usable in place.
     mate_cycle_limit_flag   BOOLEAN      NOT NULL DEFAULT FALSE,
     rotation_eligible_flag  BOOLEAN      NOT NULL DEFAULT TRUE,
     socket_disabled_flag    BOOLEAN      NOT NULL DEFAULT FALSE,
 
-    -- Coarse RUL bucket (0 = end of life … 4 = as-new), matching module_life.
+    -- Coarse remaining life (0 = end of life ... 4 = as new), not a date.
     remaining_life_bucket   SMALLINT     CHECK (remaining_life_bucket BETWEEN 0 AND 4),
 
-    last_seen_month         DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date,
-
-    CONSTRAINT ck_socket_life_month
-        CHECK (last_seen_month = DATE_TRUNC('month', last_seen_month)::date),
     CONSTRAINT uq_socket_life_socket UNIQUE (warranty_token, socket_number)
 );
 
 -- ---------------------------------------------------------------------------
--- Table: socket_part_type_wear
--- Mate-cycle wear on a socket, ATTRIBUTED BY MODULE KIND.
--- One UPSERTED row per (device, socket, module_part_type).
---
--- WHY THIS IS A SEPARATE TABLE. Module kinds are not mechanically identical at
--- the connector: a 1064 nm smart module carries an on-module ATtiny402 and
--- three FET channels on the same 20-pin FPC as a passive base tile, so its
--- pin loading, insertion force and thermal cycling at the contact differ. It is
--- an open empirical question whether some kinds wear sockets faster — and it
--- cannot be answered from socket_life alone, because a single cumulative
--- counter has already summed the kinds together and thrown the attribution
--- away. Splitting the count by part type is what makes the question askable:
--- across the fleet, cycles-of-kind-X per unit of contact-resistance rise is
--- directly comparable between kinds, and a kind that indicts itself changes
--- both the rotation policy and the connector qualification (OI-HEXTILE-11).
---
--- Note this is COUNTS BY KIND, not a dwell or duty figure — see DOSE-01.
--- ---------------------------------------------------------------------------
-CREATE TABLE socket_part_type_wear (
-    id                      UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
-    warranty_token          BYTEA        NOT NULL REFERENCES devices(warranty_token),
-
-    socket_number           SMALLINT     NOT NULL CHECK (socket_number BETWEEN 1 AND 128),
-    module_part_type        VARCHAR(24)  NOT NULL,
-
-    -- Insertions of THIS KIND of module into THIS socket.
-    mate_cycles             INTEGER      NOT NULL DEFAULT 0 CHECK (mate_cycles >= 0),
-    distinct_module_count   SMALLINT     NOT NULL DEFAULT 0 CHECK (distinct_module_count >= 0),
-
-    -- Contact-resistance rise attributed to this kind's share of the cycles.
-    -- Derived, per-cycle, and unitless-per-cycle — never a raw resistance value.
-    contact_resistance_delta_per_cycle REAL,
-
-    -- Number of sessions run while a module of this kind occupied this socket.
-    -- A COUNT, deliberately: a duration or on-time here would be a duty figure
-    -- and is prohibited by DOSE-01.
-    occupancy_session_count INTEGER      NOT NULL DEFAULT 0 CHECK (occupancy_session_count >= 0),
-
-    last_seen_month         DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date,
-
-    CONSTRAINT ck_socket_part_wear_month
-        CHECK (last_seen_month = DATE_TRUNC('month', last_seen_month)::date),
-    CONSTRAINT uq_socket_part_type_wear UNIQUE (warranty_token, socket_number, module_part_type)
-);
-
--- ---------------------------------------------------------------------------
--- Table: module_placement_events
--- APPEND-ONLY. One row per detected insertion or removal.
---
--- HOW EVENTS ARE DETECTED (np_module_map_apply_poll): at every power-on the hub
--- polls every socket for its module UID. Only when a socket's reported UID does
--- NOT match the UID last stored for that socket has something changed — that
--- socket was vacated, filled, or swapped. The diff is the event source; there
--- is no per-boot row for unchanged sockets (that would be ~80 rows per boot and
--- a boot-frequency correlator for nothing).
---
--- WHY THIS TABLE EXISTS AT ALL: mating cycles are destructive. Every insertion
--- and removal wears the FPC connector on both halves. Rotation (see
--- module_rotation_advice) SPENDS mate cycles to buy LED life, so a rotation
--- policy that ignores connector wear will destroy connectors faster than it
--- saves emitters. Both stocks must be countable or the trade is unfalsifiable.
--- ---------------------------------------------------------------------------
-CREATE TABLE module_placement_events (
-    id                  UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
-    warranty_token      BYTEA        NOT NULL REFERENCES devices(warranty_token),
-
-    socket_number       SMALLINT     NOT NULL CHECK (socket_number BETWEEN 1 AND 128),
-
-    -- NULL on a REMOVED event where the socket is now empty.
-    module_uid          BYTEA        CHECK (module_uid IS NULL OR octet_length(module_uid) = 8),
-    module_part_type    VARCHAR(24),
-
-    -- NO_RESPONSE is NOT a removal, and conflating the two was a real hazard.
-    -- Rev C hub topology reaches modules through a cluster controller's PCA9548A
-    -- fan-out, and np_module_map_apply_poll is fail-closed: an inventory failure
-    -- leaves module_present == false, which is byte-identical to an empty
-    -- socket. A single cluster-controller or mux fault therefore forges a burst
-    -- of ~8-10 simultaneous "removals" — nulling a whole cluster's occupancy,
-    -- inflating every affected module's mate cycles, and triggering rotation
-    -- advice for hardware nobody touched. Recording NO_RESPONSE separately, plus
-    -- the cluster-fault marker below, makes a burst recognisable as ONE fault
-    -- rather than ten handling events.
-    event_kind          VARCHAR(16)  NOT NULL CHECK (event_kind IN ('INSERTED', 'REMOVED', 'NO_RESPONSE')),
-
-    -- TRUE when several sockets stopped answering in the same poll — the
-    -- signature of a cluster-level fault rather than physical handling.
-    -- Consumers must NOT accrue mate cycles from rows with this set.
-    cluster_fault_suspected BOOLEAN   NOT NULL DEFAULT FALSE,
-
-    -- BOOT_DIFF: inferred from the power-on inventory diff. The hub sees only
-    --   the resulting state, so an unknown number of intermediate swaps may have
-    --   occurred while powered down — mate-cycle counts from BOOT_DIFF are a
-    --   LOWER BOUND, and models must treat them as such. Same-socket reseats are
-    --   invisible entirely (see module_life.module_mate_cycles_observed).
-    -- HOTPLUG:   observed live. Exact.
-    detection           VARCHAR(12)  NOT NULL CHECK (detection IN ('BOOT_DIFF', 'HOTPLUG')),
-
-    -- TRUE when the same UID was found at a different socket in the same
-    -- reconciliation pass: the module moved within this device rather than
-    -- leaving it. This is the signal a rotation was actually carried out.
-    relocated_within_device BOOLEAN   NOT NULL DEFAULT FALSE,
-
-    -- Ordering: monotonic integer counters, never a clock.
-    power_cycle_index   INTEGER      NOT NULL CHECK (power_cycle_index >= 0),
-    placement_index     INTEGER      NOT NULL CHECK (placement_index >= 0),
-
-    -- Wear counters AS OF this event. Tracked on BOTH halves of the connector,
-    -- because they wear independently and against different owners. Both are
-    -- _observed lower bounds — see module_life.module_mate_cycles_observed.
-    module_mate_cycles_observed INTEGER NOT NULL CHECK (module_mate_cycles_observed >= 0),
-    socket_mate_cycles_observed INTEGER NOT NULL CHECK (socket_mate_cycles_observed >= 0),
-
-    -- Contact degradation flag (derived; raw contact resistance stays on-device)
-    contact_resistance_flag BOOLEAN  NOT NULL DEFAULT FALSE,
-
-    -- Fail-closed inventory result: FALSE when the module could not be
-    -- inventoried cleanly and was left unusable (np_module_map fail-closed path).
-    inventory_ok        BOOLEAN      NOT NULL DEFAULT TRUE,
-
-    ingest_month        DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date,
-
-    CONSTRAINT ck_placement_month CHECK (ingest_month = DATE_TRUNC('month', ingest_month)::date),
-    CONSTRAINT ck_placement_uid_nonzero
-        CHECK (module_uid IS NULL OR module_uid NOT IN ('\x0000000000000000'::bytea, '\xFFFFFFFFFFFFFFFF'::bytea)),
-
-    -- IDEMPOTENT INGEST. This table is append-only with no natural key, so a
-    -- retried or duplicated upload would append the same event again and
-    -- double-count mate cycles — silently inflating the wear figure that the
-    -- rotation policy and the ≥500-cycle rating are both read against.
-    CONSTRAINT uq_placement_event UNIQUE (warranty_token, socket_number,
-                                          power_cycle_index, event_kind)
-);
-
--- ---------------------------------------------------------------------------
 -- Table: module_life
--- Per-module lifetime accumulators, PARTITIONED BY REPORTING DEVICE.
--- UNIQUE (warranty_token, module_uid) — deliberately NOT UNIQUE (module_uid).
---
--- This is the table the whole redesign exists for. Predictive maintenance is
--- per-part: a module's remaining life is a function of what that module has
--- been through, which follows it across every socket it has occupied. Under
--- Rev C this was unrepresentable.
---
--- ⚠ WHY THIS IS NOT ONE ROW PER MODULE FLEET-WIDE — read before "fixing" it.
--- A single fleet-wide row per module UID is UNSATISFIABLE under TIME-01, and
--- the failure is silent. Every ingest path here is a per-device upload; a row
--- keyed on module_uid alone is therefore written by whichever device currently
--- holds the module. For a module that moves A → B → A, the competing upserts
--- have NO ORDERING RELATION:
---   * session_index and power_cycle_index are per-device counters and are not
---     comparable across devices;
---   * ingest_month is month-granular, so two writes in a month are unordered;
---   * the only thing that WOULD order them is a wall clock, which TIME-01
---     forbids for good reason.
--- Last-writer-wins then REGRESSES module_session_count and module_mate_cycles
--- whenever device A re-docks after device B has advanced them — and a lifetime
--- accumulator that can silently run backwards is worse than none, because
--- pd_ratio_trend_per_session and remaining_life_bucket are derived from it.
---
--- The partition removes the conflict instead of trying to order it. Each row is
--- the part's history WITH ONE DEVICE, written only by that device, so there is
--- exactly one writer per row and no cross-device race. True fleet-wide life is
---     SELECT module_uid, SUM(module_session_count), SUM(module_mate_cycles) …
---     FROM module_life GROUP BY module_uid
--- which is ADDITION — commutative, associative, and therefore correct without
--- any ordering at all. The lifetime figure is recovered as a query rather than
--- maintained as a racy row.
---
--- ⚠ THE MERGE RULE IS LOAD-BEARING — GREATEST, never "+=".
--- The partition makes each row single-writer; it does NOT by itself make ingest
--- idempotent. If the uploader applies a DELTA (partial = partial + delta), a
--- retried or duplicated upload double-counts, and avoiding that needs
--- exactly-once delivery — which is an ordering requirement, i.e. exactly the
--- thing the partition was adopted to escape. The device must therefore upload
--- its ABSOLUTE per-device total and ingest must merge with
---     ON CONFLICT (warranty_token, module_uid) DO UPDATE
---       SET module_session_count = GREATEST(module_life.module_session_count,
---                                           EXCLUDED.module_session_count), …
--- which is idempotent, commutative, and order-free. These accumulators form a
--- grow-only counter per device; fleet life is their SUM, and a sum of monotone
--- counters converges regardless of upload order, duplication, or delay.
--- Monotonicity is enforced below by trigger rather than left to ingest code: it
--- is a property of the artifact, and no behavioural test of a query result
--- would reveal its absence.
---
--- Cardinality: UPSERT-IN-PLACE, one row per (device, module) — contrast
--- module_placement_events, which is append-per-event. Do not add a BIGSERIAL-
--- keyed duplicate row per upload, and do not "simplify" the key to module_uid.
+-- Per-module condition, one row per (device, module_ref). Keyed per device by
+-- construction: module_ref is incomparable across devices.
+-- The module's session and mating-cycle counts are counts of use (Q4) and are
+-- not here; the trends, flags and bucket carry its condition.
 -- ---------------------------------------------------------------------------
 CREATE TABLE module_life (
     id                      UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
     warranty_token          BYTEA        NOT NULL REFERENCES devices(warranty_token),
 
-    module_uid              BYTEA        NOT NULL CHECK (octet_length(module_uid) = 8),
+    module_ref              BYTEA        NOT NULL CHECK (octet_length(module_ref) = 16),
     module_part_type        VARCHAR(24)  NOT NULL,
     module_hw_revision      VARCHAR(16),
 
-    -- Calendar-life anchor. The stated goal of rotation is to maximise average
-    -- module CALENDAR lifespan, which needs a birth date to measure against.
-    -- DATE, not TIMESTAMP: a manufacture date is a part property, not a clock
-    -- reading about the user. Month-granular (Rev G, OI-PRIV-58): calendar age is
-    -- measured in months (NP-MOD-ID-001 §7), so the day adds nothing but a way
-    -- to tell one module's record from another's.
+    -- Calendar-life anchor; month-granular (Rev G, OI-PRIV-58).
     module_manufacture_date DATE         NOT NULL
         CONSTRAINT ck_module_life_manufacture_month
         CHECK (module_manufacture_date = DATE_TRUNC('month', module_manufacture_date)::date),
 
-    -- Lifetime accumulators, additive across rows for the same module_uid.
-    -- These survive every socket move — that is the point of keying on the UID.
-    module_session_count    INTEGER      NOT NULL DEFAULT 0 CHECK (module_session_count >= 0),
-
-    -- _observed, and the suffix is load-bearing: this is a LOWER BOUND, never a
-    -- true count. Mate cycles are derived from the power-on UID diff, and
-    -- np_module_map_apply_poll only reports a change when the reported UID
-    -- DIFFERS from the stored one. A module pulled and reseated in the SAME
-    -- socket while powered off produces zero events and two real mate cycles;
-    -- swap two modules and swap them back within one power-off window and it is
-    -- zero events against four real cycles. Same-socket reseating (cleaning,
-    -- checking seating) is the single most common handling action, and this
-    -- metric is structurally blind to it. Anything comparing against the ≥500
-    -- cycle rating must treat the gap as unknown, not zero.
-    module_mate_cycles_observed INTEGER  NOT NULL DEFAULT 0 CHECK (module_mate_cycles_observed >= 0),
-
-    distinct_socket_count   SMALLINT     NOT NULL DEFAULT 0 CHECK (distinct_socket_count BETWEEN 0 AND 128),
-
-    -- DERIVED degradation only — never raw output. Same boundary rule already
-    -- applied to EEG impedance (§5.1: "raw impedance → UHDR; trend slope → SHDR").
+    -- Derived degradation only, never raw output. The PD-ratio slope still lacks
+    -- CLAUDE.md §5.1 rule 1's demonstration (F9 residual).
     pd_ratio_trend_per_session  REAL,
     peak_ntc_trend_per_session  REAL,
 
-    -- Predictive-maintenance verdicts
     output_derate_flag      BOOLEAN      NOT NULL DEFAULT FALSE,
     mate_cycle_limit_flag   BOOLEAN      NOT NULL DEFAULT FALSE,
     retirement_flag         BOOLEAN      NOT NULL DEFAULT FALSE,
 
-    -- Coarse RUL bucket (0 = end of life … 4 = as-new). A bucket, not a
-    -- predicted date: a date would be a wall clock, and the reminder engine is
-    -- measurement-triggered rather than calendar-triggered (§5.2).
     remaining_life_bucket   SMALLINT     CHECK (remaining_life_bucket BETWEEN 0 AND 4),
 
-    last_seen_month         DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date,
-
-    -- DEFAULT is not a constraint: it only applies when the ingest job omits the
-    -- column, and TIME-01 checks the column TYPE, never its values. Without this
-    -- CHECK any writer can land a day-granular DATE and re-create the docking-
-    -- time correlator Rev B removed.
-    CONSTRAINT ck_module_life_month CHECK (last_seen_month = DATE_TRUNC('month', last_seen_month)::date),
-
-    -- DEGENERATE UIDs. The realistic 64-bit collision is not birthday maths — it
-    -- is unprogrammed EEPROM and a floating bus, which report all-zeros and
-    -- all-ones respectively. All-zero is additionally np_module_map's explicit
-    -- EMPTY-SOCKET SENTINEL (np_module_uid_is_zero). Admitted here, either value
-    -- becomes a fake fleet-wide "module" into whose row every unprogrammed or
-    -- unresponsive module in the fleet accumulates. This is the only collision
-    -- mode that actually occurs, and excluding it costs nothing.
-    CONSTRAINT ck_module_life_uid_nonzero CHECK (module_uid NOT IN ('\x0000000000000000'::bytea, '\xFFFFFFFFFFFFFFFF'::bytea)),
-
-    -- See the header note: keyed per (device, module), NOT per module alone.
-    CONSTRAINT uq_module_life_device_uid UNIQUE (warranty_token, module_uid)
+    CONSTRAINT uq_module_life_device_ref UNIQUE (warranty_token, module_ref)
 );
 
 -- ---------------------------------------------------------------------------
--- Monotonicity enforcement for the grow-only accumulators.
---
--- A lifetime counter that can move backwards is worse than no counter, because
--- pd_ratio_trend_per_session and remaining_life_bucket are computed from it and
--- a regression is invisible in the derived value. The GREATEST merge documented
--- above is what keeps them monotone — this trigger is what makes that a
--- property of the DATABASE rather than a convention the ingest job is trusted
--- to follow. A delta-style "+=" writer or an out-of-order replay is rejected
--- here instead of silently corrupting the fleet rollup.
--- ---------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION np_reject_accumulator_regression() RETURNS TRIGGER AS $$
-BEGIN
-    IF NEW.module_session_count < OLD.module_session_count
-       OR NEW.module_mate_cycles_observed < OLD.module_mate_cycles_observed
-       OR NEW.distinct_socket_count < OLD.distinct_socket_count THEN
-        RAISE EXCEPTION
-            'module_life accumulators are grow-only: refusing % -> % sessions, % -> % mate cycles (merge with GREATEST, never +=)',
-            OLD.module_session_count, NEW.module_session_count,
-            OLD.module_mate_cycles_observed, NEW.module_mate_cycles_observed;
-    END IF;
-    RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-
-CREATE TRIGGER trg_module_life_monotonic
-    BEFORE UPDATE ON module_life
-    FOR EACH ROW EXECUTE FUNCTION np_reject_accumulator_regression();
-
--- ---------------------------------------------------------------------------
--- View: module_life_fleet_lower_bound
--- Fleet-wide per-module life, as the SUM of the per-device partials.
---
--- THE NAME IS THE WARNING. This is a LOWER BOUND, not the life. A module that
--- moved A → B leaves a partial with device A that is frozen at A's last sync;
--- if A is sold, bricked, or simply never docks again, that partial never
--- advances and the total permanently UNDERSTATES the module's real life. For a
--- figure feeding retirement and wear limits, under-count is the NON-conservative
--- direction — it says a worn module has life left. Absence of an uploaded
--- partial is not absence of accrued life, so no consumer may read this as "the"
--- lifetime; device_partial_count is exposed so callers can see how many devices
--- the figure was assembled from.
---
--- Also note module_mate_cycles_observed is itself a lower bound for an unrelated
--- reason (same-socket reseats are undetectable). The two floors compound.
--- ---------------------------------------------------------------------------
-CREATE VIEW module_life_fleet_lower_bound AS
-SELECT module_uid,
-       MIN(module_part_type)                     AS module_part_type,
-       MIN(module_manufacture_date)              AS module_manufacture_date,
-       SUM(module_session_count)                 AS module_session_count_lower_bound,
-       SUM(module_mate_cycles_observed)          AS mate_cycles_lower_bound,
-       MAX(distinct_socket_count)                AS max_distinct_socket_count,
-       COUNT(*)                                  AS device_partial_count,
-       BOOL_OR(retirement_flag)                  AS any_retirement_flag,
-       MIN(remaining_life_bucket)                AS worst_remaining_life_bucket,
-       MAX(last_seen_month)                      AS last_seen_month
-FROM module_life
-GROUP BY module_uid;
-
--- ---------------------------------------------------------------------------
 -- Table: emf_shielding_telemetry
--- EMF shielding attenuation ratio per session (fleet-level moat verification).
+-- One row per device: the latest attenuation and a trend, so Layer 3's
+-- permanence (CLAUDE.md §4.3) is checked without a per-session history.
 -- ---------------------------------------------------------------------------
 CREATE TABLE emf_shielding_telemetry (
     id                      UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
     warranty_token          BYTEA        NOT NULL REFERENCES devices(warranty_token),
-    session_index           INTEGER      NOT NULL CHECK (session_index >= 0),
 
-    -- Passive shielding attenuation (dB) — ratio against calibration baseline
     passive_attenuation_db  REAL         NOT NULL,
     active_attenuation_db   REAL         NOT NULL,
-
-    -- Palladium fabric integrity (binary flag — no continuous resistance value)
+    passive_attenuation_trend_db REAL,   -- slope over the helmet's readings; derived
     fabric_integrity_ok     BOOLEAN      NOT NULL DEFAULT TRUE,
 
-    -- Month-granular retention anchor only (ordering via session_index)
-    ingest_month            DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date,
-    CONSTRAINT ck_emf_shielding_telemetry_month CHECK (ingest_month = DATE_TRUNC('month', ingest_month)::date)
+    CONSTRAINT uq_emf_shielding_device UNIQUE (warranty_token)
 );
 
 -- ---------------------------------------------------------------------------
--- Table: hub_thermal_telemetry   (replaces thermal_profiles, Rev C — part 2)
--- The hub NTC has no socket and no module: it lives in the control hub, where
--- it cross-calibrates the headset NTCs and feeds supercapacitor aging
--- estimation. Rev C carried it in the same row as the five zone readings, which
--- conflated a device-level scalar with per-position ones. (Its per-socket half,
--- module_thermal_telemetry, was removed in Rev H: F7 makes the per-socket NTC
--- UHDR.)
+-- Table: hub_thermal_telemetry
+-- One row per device. The hub NTC's per-session reading is gone (activity, and
+-- its exposure to the head is unmeasured, OI-NVRAM-24); the drift verdict
+-- stays. The hub ageing estimate (OI-HUB-C24) is specified, not built, and has
+-- no column until it is.
 -- ---------------------------------------------------------------------------
 CREATE TABLE hub_thermal_telemetry (
     id                      UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
     warranty_token          BYTEA        NOT NULL REFERENCES devices(warranty_token),
-    session_index           INTEGER      NOT NULL CHECK (session_index >= 0),
 
-    hub_ntc_celsius         REAL         NOT NULL CHECK (hub_ntc_celsius BETWEEN -20.0 AND 120.0),
-
-    -- Set when one or more module NTCs disagreed with this hub reference beyond
-    -- tolerance — the device-level view of the per-module ntc_drift_flag.
     ntc_reference_drift_flag BOOLEAN     NOT NULL DEFAULT FALSE,
 
-    -- Month-granular retention anchor only (ordering via session_index)
-    ingest_month            DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date,
-
-    CONSTRAINT ck_hub_thermal_month CHECK (ingest_month = DATE_TRUNC('month', ingest_month)::date),
-    CONSTRAINT uq_hub_thermal_sample UNIQUE (warranty_token, session_index)
+    CONSTRAINT uq_hub_thermal_device UNIQUE (warranty_token)
 );
-
--- ---------------------------------------------------------------------------
--- Table: module_rotation_advice
--- WEAR-LEVELLING. The predictive-maintenance output that says WHEN to rotate a
--- module and WHICH SOCKET to move it to.
---
--- ── Why rotation exists ────────────────────────────────────────────────────
--- Sockets are not driven equally: a module in a heavily-used socket accumulates
--- optical and thermal degradation far faster than one in a rarely-driven
--- socket. Left alone, the helmet's usable life is set by its most-punished
--- position, and modules elsewhere retire with most of their life unspent.
--- Cycling modules between high- and low-duty sockets levels the wear and
--- maximises the AVERAGE calendar lifespan of the module population — which is
--- the quantity the user actually pays for.
---
--- ── Rotation is not free, and the schema has to say so ─────────────────────
--- Every rotation costs mating cycles on both connector halves. The hex-tile
--- pogo socket is rated ≥500 mating cycles (NP-HW-HEXTILE-001 §, contact spec;
--- qualification is OI-HEXTILE-11, ≤50 mΩ over ≥500 cycles on the EEG signal
--- path). A naive "rotate often" policy therefore destroys connectors faster
--- than it saves emitters. Both stocks are recorded — degradation in module_life,
--- mate cycles in module_life and module_placement_events — so the trade is
--- measurable rather than assumed, and predicted_life_gain_sessions can be
--- scored against what actually happened.
---
--- ── Advice is PER DEVICE, and must never be derived across devices ─────────
--- Counters do not need ordering; EVENTS do. module_placement_events carries a
--- per-device monotonic sequence (power_cycle_index, placement_index), which is
--- a total order WITHIN a device and only a PARTIAL order across devices — there
--- is no wall clock to linearise them, by design (TIME-01). So for a module that
--- has lived in several devices, "the module's most recent socket" is not a
--- well-defined fleet-wide fact. Rotation advice is therefore computed by and
--- for ONE device, over that device's own placement sequence; anything that
--- ranked a module's placements across devices would be derived from an ordering
--- that does not exist. warranty_token is NOT NULL here for exactly this reason.
---
--- (Server ingest-arrival time would order arrival, not occurrence, and is
--- deliberately not used: it would be a per-token wall clock in all but name,
--- which is the docking-time correlator Rev B removed.)
---
--- ── What is deliberately NOT here ──────────────────────────────────────────
--- No per-socket duty, dose, or on-time figure, even though the optimiser needs
--- one. Duty is computed ON-DEVICE from UHDR, where per-zone dose already lives
--- (CLAUDE.md §5.1); only the resulting advice and its outcome reach SHDR. This
--- is the same split already used for EEG impedance (raw → UHDR, trend → SHDR),
--- and it is what keeps an 80-socket duty map — which would reconstruct the
--- user's treatment geography, and so their indication — out of the fleet DB.
--- ---------------------------------------------------------------------------
-CREATE TABLE module_rotation_advice (
-    id                  UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
-    warranty_token      BYTEA        NOT NULL REFERENCES devices(warranty_token),
-
-    -- Monotonic per-device advice counter — ordering with no wall clock.
-    advice_index        INTEGER      NOT NULL CHECK (advice_index >= 0),
-
-    module_uid          BYTEA        NOT NULL CHECK (octet_length(module_uid) = 8),
-
-    -- The recommendation itself: move THIS module FROM here TO there.
-    from_socket_number  SMALLINT     NOT NULL CHECK (from_socket_number BETWEEN 1 AND 128),
-    to_socket_number    SMALLINT     NOT NULL CHECK (to_socket_number BETWEEN 1 AND 128),
-
-    reason_code         VARCHAR(24)  NOT NULL CHECK (reason_code IN (
-                            'DERATE_BALANCE',    -- output decayed faster than fleet norm
-                            'THERMAL_BALANCE',   -- running hot in a high-load position
-                            'MATE_CYCLE_LIMIT',  -- module near its connector cycle rating
-                            'SOCKET_CYCLE_LIMIT',-- SOCKET near its rating; stop using it as a
-                                                 -- destination even though it still works
-                            'EOL_DEFER',         -- park a near-EOL module in a low-duty socket
-                            'FAULT_ISOLATE')),   -- move a suspect module to aid diagnosis
-
-    -- Closed-loop scoring input: what the model expected to gain. Compared
-    -- against the module's realised module_session_count at retirement, this is
-    -- what trains the Phase 2/3 models (§5.2).
-    predicted_life_gain_sessions INTEGER CHECK (predicted_life_gain_sessions >= 0),
-
-    -- §5.2 predictive-maintenance phase that produced this advice:
-    --   1 = population-average survival analysis
-    --   2 = fleet-trained LSTM on SHDR trajectories
-    --   3 = Bayesian personalisation
-    advice_model_phase  SMALLINT     NOT NULL CHECK (advice_model_phase IN (1, 2, 3)),
-    advice_model_version VARCHAR(24) NOT NULL,
-
-    -- §5.2 reminder engine class. Rotation is longevity, not safety: it is
-    -- snoozable up to 5× and must never block a session start.
-    reminder_class      VARCHAR(24)  NOT NULL DEFAULT 'COMFORT_LONGEVITY'
-                        CHECK (reminder_class IN ('SAFETY_CRITICAL',
-                                                  'PERFORMANCE_CRITICAL',
-                                                  'COMFORT_LONGEVITY')),
-    snooze_count        SMALLINT     NOT NULL DEFAULT 0 CHECK (snooze_count >= 0),
-
-    -- Outcome — without this the fleet models can never learn whether rotation
-    -- works, only that it was suggested.
-    outcome             VARCHAR(16)  NOT NULL DEFAULT 'PENDING'
-                        CHECK (outcome IN ('PENDING', 'APPLIED', 'DECLINED', 'SUPERSEDED')),
-
-    -- Placement generation in which the advice was carried out (NULL until
-    -- APPLIED); joins to the module_placement_events rows that executed it.
-    applied_placement_index INTEGER  CHECK (applied_placement_index >= 0),
-
-    -- Month-granular retention anchor only (ordering via advice_index)
-    ingest_month        DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date,
-
-    CONSTRAINT ck_rotation_advice_month CHECK (ingest_month = DATE_TRUNC('month', ingest_month)::date),
-    CONSTRAINT ck_rotation_uid_nonzero CHECK (module_uid NOT IN ('\x0000000000000000'::bytea, '\xFFFFFFFFFFFFFFFF'::bytea)),
-    -- A module cannot be advised to stay where it is.
-    CONSTRAINT ck_rotation_advice_moves CHECK (from_socket_number <> to_socket_number),
-    -- One live advice row per (device, module, advice generation).
-    CONSTRAINT uq_rotation_advice_gen UNIQUE (warranty_token, module_uid, advice_index)
-);
-
--- At most ONE open recommendation per module per device. Without this, every
--- dock appends another PENDING row for the same unactioned advice and the
--- reminder engine's snooze accounting has no single row to count against.
-CREATE UNIQUE INDEX uq_rotation_advice_one_pending
-    ON module_rotation_advice (warranty_token, module_uid) WHERE outcome = 'PENDING';
 
 -- ---------------------------------------------------------------------------
 -- Table: power_telemetry
--- USB-C PD negotiation log and supercapacitor health.
+-- One row per device: supercapacitor and fan condition. The PD level per
+-- session told where the helmet was used (home charger or power bank); only
+-- the lowest level seen and the count of failed negotiations remain.
 -- ---------------------------------------------------------------------------
 CREATE TABLE power_telemetry (
     id                      UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
     warranty_token          BYTEA        NOT NULL REFERENCES devices(warranty_token),
-    session_index           INTEGER      NOT NULL CHECK (session_index >= 0),
 
-    -- PD negotiation outcome (no charger identity or user-correlating data)
-    pd_negotiated_watts     SMALLINT     NOT NULL CHECK (pd_negotiated_watts IN (5, 15, 30, 45, 65, 100)),
-    pd_negotiation_ok       BOOLEAN      NOT NULL DEFAULT TRUE,
+    pd_lowest_watts         SMALLINT     CHECK (pd_lowest_watts IN (5, 15, 30, 45, 65, 100)),
+    pd_negotiation_failures INTEGER      NOT NULL DEFAULT 0 CHECK (pd_negotiation_failures >= 0),
 
-    -- Supercapacitor health
     supercap_capacitance_f  REAL         NOT NULL CHECK (supercap_capacitance_f > 0),
     supercap_esr_ohm        REAL,
-    supercap_eol_flag       BOOLEAN      NOT NULL DEFAULT FALSE,  -- PRE_EOL_INFO=0x03
+    supercap_eol_flag       BOOLEAN      NOT NULL DEFAULT FALSE,
 
-    -- Fan health (hub only)
-    fan_rpm                 SMALLINT,
     fan_fault               BOOLEAN      NOT NULL DEFAULT FALSE,
 
-    -- Month-granular retention anchor only (ordering via session_index)
-    ingest_month            DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date,
-    CONSTRAINT ck_power_telemetry_month CHECK (ingest_month = DATE_TRUNC('month', ingest_month)::date)
+    CONSTRAINT uq_power_device UNIQUE (warranty_token)
 );
 
 -- ---------------------------------------------------------------------------
--- Table: consumable_counts
--- Consumable session counts per consumable type.
--- Used for replacement reminders (measurement-triggered per spec).
+-- Table: accessory_port_auth
+-- One row per (device, accessory port), written for EVERY port whether or not
+-- anything was ever inserted, so a row's presence says nothing about which
+-- accessories are used (CLAUDE.md §5.1 rule 2). auth_failed is TRUE when the
+-- port's most recent authentication failed. No accessory type, no event, no
+-- session count (REQ-NASAL-16 (a); OI-PRIV-82 §5.6). Replaces the per-insertion
+-- accessory_auth_log of Rev H.
 -- ---------------------------------------------------------------------------
-CREATE TABLE consumable_counts (
-    id                        UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
-    warranty_token            BYTEA        NOT NULL REFERENCES devices(warranty_token),
-
-    -- Counts are unsigned integers; no timestamps; no user activity inference.
-    -- Reminders are count-triggered, so no timestamp is needed. This is one
-    -- upserted row per device, retained for device lifetime; the former
-    -- updated_at served no functionality and has been removed (Rev B).
-    electrode_tip_sessions    INTEGER      NOT NULL DEFAULT 0 CHECK (electrode_tip_sessions >= 0),
-    vns_pad_sessions          INTEGER      NOT NULL DEFAULT 0 CHECK (vns_pad_sessions >= 0),
-    intranasal_sleeve_uses    INTEGER      NOT NULL DEFAULT 0 CHECK (intranasal_sleeve_uses >= 0),
-    audio_cup_sessions        INTEGER      NOT NULL DEFAULT 0 CHECK (audio_cup_sessions >= 0),
-    audio_cup_mesh_sessions   INTEGER      NOT NULL DEFAULT 0 CHECK (audio_cup_mesh_sessions >= 0),
-
-    -- Rev C: one row per device is UPSERTED (see comment above). A UNIQUE
-    -- constraint on warranty_token is required so ON CONFLICT (warranty_token)
-    -- DO UPDATE has a valid arbiter; without it the "one upserted row per
-    -- device" invariant is unenforced and duplicate rows accumulate. The
-    -- constraint auto-creates the lookup index (former idx_consumable_token
-    -- removed as redundant).
-    CONSTRAINT uq_consumable_counts_device UNIQUE (warranty_token)
-);
-
--- ---------------------------------------------------------------------------
--- Table: accessory_auth_log
--- Accessory authentication pass/fail per accessory type.
--- Only authenticated consumables (intranasal sleeves) generate entries.
---
--- NO SESSION COUNTER (Rev H; REQ-NASAL-16, OI-PRIV-38 part 3). The intranasal
--- probe is inserted once per intranasal session, so a session count in each row
--- was a per-session timeline of that modality. The hub's 0x83 record carries
--- slot, module type and pass/fail only (data-architecture-detail.md §5.1, the
--- accessory authentication row), and this table now holds no more. AUTH-01 in
--- ci/test_shdr_schema.py refuses any session or ordering counter here. Whether
--- the per-insertion row reaches the fleet at all is OI-PRIV-82 Q2 (open).
--- ---------------------------------------------------------------------------
-CREATE TABLE accessory_auth_log (
+CREATE TABLE accessory_port_auth (
     id                  UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
     warranty_token      BYTEA        NOT NULL REFERENCES devices(warranty_token),
 
-    accessory_type      VARCHAR(32)  NOT NULL,   -- 'intranasal_sleeve', etc.
-    auth_result         VARCHAR(8)   NOT NULL CHECK (auth_result IN ('PASS', 'FAIL')),
+    accessory_port      SMALLINT     NOT NULL CHECK (accessory_port BETWEEN 1 AND 16),
+    auth_failed         BOOLEAN      NOT NULL DEFAULT FALSE,
 
-    -- Month-granular retention anchor only
-    ingest_month        DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date,
-    CONSTRAINT ck_accessory_auth_log_month CHECK (ingest_month = DATE_TRUNC('month', ingest_month)::date)
+    CONSTRAINT uq_accessory_port_auth UNIQUE (warranty_token, accessory_port)
 );
 
 -- ---------------------------------------------------------------------------
 -- Table: calibration_history
--- Calibration coefficient history per sensor.
--- Factory-written K coefficients for PBM photodiodes; EEG ADS1299 gain/offset.
+-- The latest coefficient per (device, sensor, key). Any coefficient an AUTO
+-- calibration fits on the head needs CLAUDE.md §5.1 rule 1's demonstration
+-- before it is written here (OI-PRIV-82 §5.5).
 -- ---------------------------------------------------------------------------
 CREATE TABLE calibration_history (
     id                  UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
     warranty_token      BYTEA        NOT NULL REFERENCES devices(warranty_token),
 
     sensor_id           VARCHAR(32)  NOT NULL,   -- 'EEG_CH1', 'PBM_ZM01_660', etc.
-    cal_type            VARCHAR(16)  NOT NULL CHECK (cal_type IN ('FACTORY', 'FIELD', 'AUTO')),
     coefficient_key     VARCHAR(32)  NOT NULL,   -- 'K_PD1_660', 'GAIN_CH1', etc.
+    cal_type            VARCHAR(16)  NOT NULL CHECK (cal_type IN ('FACTORY', 'FIELD', 'AUTO')),
     coefficient_value   DOUBLE PRECISION NOT NULL,
 
-    session_at_cal      INTEGER      NOT NULL CHECK (session_at_cal >= 0),
-    -- Month-granular retention anchor only (ordering via session_at_cal)
-    ingest_month        DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date,
-    CONSTRAINT ck_calibration_history_month CHECK (ingest_month = DATE_TRUNC('month', ingest_month)::date)
+    CONSTRAINT uq_calibration_key UNIQUE (warranty_token, sensor_id, coefficient_key)
 );
 
 -- ---------------------------------------------------------------------------
 -- Table: eeg_impedance_trend
--- EEG electrode impedance trend slope — SHDR only (raw impedance series → UHDR).
--- Per NP-FW-EMMC-001 Rev 1 §12: "raw EEG impedance → UHDR; derived trend slope → SHDR"
+-- One row per (device, electrode): the replacement verdict only. The slope
+-- stays on the helmet: the impedance runs through the wearer's scalp (the
+-- reasoning of OI-PRIV-40); the device-only test through a known load
+-- (OI-FWHUB-36) is the clean source.
 -- ---------------------------------------------------------------------------
 CREATE TABLE eeg_impedance_trend (
     id                  UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
     warranty_token      BYTEA        NOT NULL REFERENCES devices(warranty_token),
 
     electrode_id        VARCHAR(8)   NOT NULL,   -- 'Fp1', 'C3', etc.
-    trend_slope_ohm_per_session REAL NOT NULL,   -- derived metric only
     replacement_flag    BOOLEAN      NOT NULL DEFAULT FALSE,
 
-    session_index       INTEGER      NOT NULL CHECK (session_index >= 0),
-    -- Month-granular retention anchor only (ordering via session_index)
-    ingest_month        DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date,
-    CONSTRAINT ck_eeg_impedance_trend_month CHECK (ingest_month = DATE_TRUNC('month', ingest_month)::date)
+    CONSTRAINT uq_eeg_electrode UNIQUE (warranty_token, electrode_id)
 );
 
 -- ---------------------------------------------------------------------------
 -- Table: shdr_accel_records
--- ACCELEROMETER DATA — only two boolean fields permitted per NP-FW-EMMC-002 §G.
---
--- PROHIBITED columns (enforced by CI test OI-EMMC2-07):
---   g_force, accel_x, accel_y, accel_z, orientation_*, drop_count,
---   drop_timestamp, impact_*, fall_*, rms_g, peak_g, average_g
---
--- Permitted columns per NP-FW-EMMC-002 §G.2:
---   drop_detected BOOLEAN — true if peak g-force exceeded threshold (on-device only)
---   maintenance_alert BOOLEAN — true if rolling drop rate exceeded threshold
---
--- BOTH THRESHOLDS ARE UNVALIDATED PLACEHOLDERS (NP-FW-EMMC-002 Rev 2 §G.2):
--- NP_ACCEL_DROP_THRESHOLD_G = 15.0f and NP_ACCEL_MAINT_THRESHOLD = 3 were chosen
--- before any hardware existed and have never been compared against a device that
--- failed. What a row in this table MEANS is therefore not yet established. That
--- is what shdr_accel_characterisation (below, §H) exists to fix.
---
--- KNOWN LIMIT OF THIS TABLE'S PRIVACY CONTROL — recorded 2026-08-12, OI-EMMC2-11.
--- This table is append-per-gap with a NON-UNIQUE warranty_token and an index on
--- it, so both quantities §G.3 bans by name survive as AGGREGATES over the rows:
---   SELECT count(*) FILTER (WHERE drop_detected) WHERE warranty_token = ?
---     — this IS "drop count as an integer".
---   the gap_index values where drop_detected is true
---     — this IS the inter-drop spacing that "timestamp of individual drop
---       events" was banned to prevent.
--- A column-level control cannot express a row-set-level hazard. Not fixed here:
--- collapsing to one upserted row per device would destroy the per-gap sequencing
--- the §H programme is built on, so the two have to be decided together.
+-- One row per device. ONLY THESE TWO ACCELEROMETER-DERIVED COLUMNS ARE
+-- PERMITTED (NP-FW-EMMC-002 §G.2). The per-gap rows of Rev B to H counted
+-- sessions and rebuilt drop counts by aggregate (OI-EMMC2-11); as one latest-
+-- state row they do neither.
 -- ---------------------------------------------------------------------------
 CREATE TABLE shdr_accel_records (
     id                  UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
     warranty_token      BYTEA        NOT NULL REFERENCES devices(warranty_token),
 
-    -- ONLY THESE TWO ACCELEROMETER-DERIVED COLUMNS ARE PERMITTED
     drop_detected       BOOLEAN      NOT NULL DEFAULT FALSE,
     maintenance_alert   BOOLEAN      NOT NULL DEFAULT FALSE,
 
-    -- Between-session gap index — provides ordering with no wall clock
-    gap_index           INTEGER      NOT NULL CHECK (gap_index >= 0),
-
-    -- Month-granular retention anchor only (ordering via gap_index). The former
-    -- per-row created_at wall clock (a docking-time correlator) is removed.
-    ingest_month        DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date,
-    CONSTRAINT ck_shdr_accel_records_month CHECK (ingest_month = DATE_TRUNC('month', ingest_month)::date)
+    CONSTRAINT uq_shdr_accel_records_device UNIQUE (warranty_token)
 );
 
 -- ---------------------------------------------------------------------------
@@ -1327,111 +791,61 @@ CREATE TABLE shdr_accel_characterisation (
     CONSTRAINT ck_shdr_accel_characterisation_month CHECK (ingest_month = DATE_TRUNC('month', ingest_month)::date)
 );
 
+
 -- ---------------------------------------------------------------------------
 -- Table: irlt_telemetry
--- IRLT (retinal NIR PBM) device-side metrics.
--- Per NP-FW-EMMC-002 §F.3: irlt_enabled_flag (bool) → SHDR; dose → UHDR.
---
--- Cardinality: APPEND-PER-UPLOAD (audit trail), NOT one-row-per-device. Each
--- row is an immutable snapshot of IRLT device state (enabled flag,
--- regulatory-clearance flag, cumulative session count) captured at upload. The
--- history of state changes feeds predictive maintenance, so BIGSERIAL id is the
--- correct PK and warranty_token is intentionally NON-unique. Do NOT add a
--- UNIQUE (warranty_token) constraint here — contrast consumable_counts, which
--- IS upsert-in-place. Reviewed for schema freeze 2026-07-14 (Rev C).
+-- One row per device: whether the build is cleared for IRLT. irlt_session_count
+-- is a count of use (OI-PRIV-82 Q4, R1), and irlt_enabled is removed until it is
+-- shown to be a hardware or build fact (nothing says what sets it).
 -- ---------------------------------------------------------------------------
 CREATE TABLE irlt_telemetry (
-    id                      UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
-    warranty_token          BYTEA        NOT NULL REFERENCES devices(warranty_token),
+    id                    UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    warranty_token        BYTEA        NOT NULL REFERENCES devices(warranty_token),
 
-    irlt_enabled          BOOLEAN      NOT NULL DEFAULT FALSE,
-    irlt_session_count    INTEGER      NOT NULL DEFAULT 0 CHECK (irlt_session_count >= 0),
+    regulatory_cleared    BOOLEAN      NOT NULL DEFAULT FALSE,
 
-    -- Regulatory gate status (reflects NP_IRLT_REGULATORY_CLEARED build flag)
-    regulatory_cleared      BOOLEAN      NOT NULL DEFAULT FALSE,
-
-    -- Month-granular retention anchor only (ordering via irlt_session_count)
-    ingest_month            DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date,
-    CONSTRAINT ck_irlt_telemetry_month CHECK (ingest_month = DATE_TRUNC('month', ingest_month)::date)
+    CONSTRAINT uq_irlt_device UNIQUE (warranty_token)
 );
 
 -- ---------------------------------------------------------------------------
 -- Table: fault_log
--- Safety interlock and firmware fault events.
--- Per NP-FW-EMMC-002 §G.3 as narrowed by the principal (2026-11-23, OI-PRIV-22 of
--- NP-PRIV-ANALYSIS-004): a safety interlock that reports the DEVICE → SHDR; one
--- that trips on a reading of the wearer (a cardiac cutoff, a skin-contact check)
--- → UHDR, never here.  No HR values, no raw impedance, no cutoff flag.
+-- One row per fault, ordered by the helmet's own fault sequence, which orders
+-- faults among themselves and says nothing of sessions (OI-PRIV-82 §5.2). A
+-- fault that reveals a modality is kept (Q6 A).
 -- ---------------------------------------------------------------------------
 CREATE TABLE fault_log (
     id                  UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
     warranty_token      BYTEA        NOT NULL REFERENCES devices(warranty_token),
 
-    fault_type          VARCHAR(64)  NOT NULL,   -- 'WATCHDOG_TIMEOUT', etc.; 'CVNS_HR_CUTOFF' (later 'CVNS_CARDIAC_INTERLOCK_CUTOFF', OI-PRIV-41 Q2) retired 2026-11-23 (OI-PRIV-22)
+    fault_seq           INTEGER      NOT NULL CHECK (fault_seq >= 0),
+    fault_type          VARCHAR(64)  NOT NULL,
     fault_source        VARCHAR(16)  NOT NULL CHECK (fault_source IN ('SAFETY_MCU', 'MAIN_PROC', 'APP')),
     fault_cleared       BOOLEAN      NOT NULL DEFAULT FALSE,
 
-    session_index       INTEGER      NOT NULL CHECK (session_index >= 0),
-    -- Month-granular retention anchor only (ordering via session_index). Precise
-    -- fault event timing, where it exists at all, is UHDR under the user's key.
-    ingest_month        DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date,
-    CONSTRAINT ck_fault_log_month CHECK (ingest_month = DATE_TRUNC('month', ingest_month)::date)
+    CONSTRAINT uq_fault_log_seq UNIQUE (warranty_token, fault_seq)
 );
 
 -- ---------------------------------------------------------------------------
 -- Table: storage_health
--- eMMC write endurance monitoring (PRE_EOL_INFO, wear indicator, LittleFS usage).
+-- One row per device: eMMC wear. littlefs_block_utilisation is removed: it
+-- grows with what people recorded if it covers the UHDR partition, and nothing
+-- showed it does not (CLAUDE.md §5.1 rule 1; OI-PRIV-82 §5.2).
 -- ---------------------------------------------------------------------------
 CREATE TABLE storage_health (
-    id                          UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
-    warranty_token              BYTEA        NOT NULL REFERENCES devices(warranty_token),
+    id                  UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    warranty_token      BYTEA        NOT NULL REFERENCES devices(warranty_token),
 
-    pre_eol_info                SMALLINT     NOT NULL CHECK (pre_eol_info IN (1, 2, 3)),
-    wear_indicator_slc          SMALLINT     NOT NULL CHECK (wear_indicator_slc BETWEEN 0 AND 255),
-    littlefs_block_utilisation  REAL         NOT NULL CHECK (littlefs_block_utilisation BETWEEN 0.0 AND 1.0),
-    eol_block_flag              BOOLEAN      NOT NULL DEFAULT FALSE,
+    pre_eol_info        SMALLINT     NOT NULL CHECK (pre_eol_info IN (1, 2, 3)),
+    wear_indicator_slc  SMALLINT     NOT NULL CHECK (wear_indicator_slc BETWEEN 0 AND 255),
+    eol_block_flag      BOOLEAN      NOT NULL DEFAULT FALSE,
 
-    session_index               INTEGER      NOT NULL CHECK (session_index >= 0),
-    -- Month-granular retention anchor only (ordering via session_index)
-    ingest_month                DATE         NOT NULL DEFAULT DATE_TRUNC('month', NOW())::date,
-    CONSTRAINT ck_storage_health_month CHECK (ingest_month = DATE_TRUNC('month', ingest_month)::date)
+    CONSTRAINT uq_storage_health_device UNIQUE (warranty_token)
 );
 
 -- ---------------------------------------------------------------------------
--- Indexes
+-- Indexes. Every general table's UNIQUE key is its lookup index.
 -- ---------------------------------------------------------------------------
-CREATE INDEX idx_firmware_history_token    ON firmware_history(warranty_token);
-CREATE INDEX idx_ota_events_token          ON ota_events(warranty_token);
-CREATE INDEX idx_emf_token_session         ON emf_shielding_telemetry(warranty_token, session_index);
-CREATE INDEX idx_hub_thermal_token_session ON hub_thermal_telemetry(warranty_token, session_index);
-
--- Module-identity layer. The UID indexes are the ones that matter: per-part
--- predictive maintenance queries by module, not by device, and must stay fast
--- when a module has moved sockets (and devices) several times.
-CREATE INDEX idx_module_inventory_token    ON module_inventory(warranty_token, socket_number);
-CREATE INDEX idx_module_inventory_uid      ON module_inventory(module_uid);
-CREATE INDEX idx_placement_events_token    ON module_placement_events(warranty_token, placement_index);
-CREATE INDEX idx_placement_events_uid      ON module_placement_events(module_uid);
-CREATE INDEX idx_placement_events_socket   ON module_placement_events(warranty_token, socket_number);
 CREATE INDEX idx_module_life_part_type     ON module_life(module_part_type);
 CREATE INDEX idx_module_life_retirement    ON module_life(retirement_flag) WHERE retirement_flag;
-
--- Socket-side condition. The part-type index is the fleet query that answers
--- "does module kind X wear sockets faster than kind Y", so it leads on the kind.
-CREATE INDEX idx_socket_life_token         ON socket_life(warranty_token, socket_number);
 CREATE INDEX idx_socket_life_worn          ON socket_life(warranty_token) WHERE mate_cycle_limit_flag;
-CREATE INDEX idx_socket_part_wear_kind     ON socket_part_type_wear(module_part_type);
-CREATE INDEX idx_socket_part_wear_token    ON socket_part_type_wear(warranty_token, socket_number);
-
--- Rotation advice: the hot query is "what is still outstanding for this device".
-CREATE INDEX idx_rotation_advice_token     ON module_rotation_advice(warranty_token, advice_index);
-CREATE INDEX idx_rotation_advice_uid       ON module_rotation_advice(module_uid);
-CREATE INDEX idx_rotation_advice_pending   ON module_rotation_advice(warranty_token) WHERE outcome = 'PENDING';
-CREATE INDEX idx_power_token_session       ON power_telemetry(warranty_token, session_index);
-CREATE INDEX idx_accessory_auth_token      ON accessory_auth_log(warranty_token);
-CREATE INDEX idx_calibration_token         ON calibration_history(warranty_token, sensor_id);
-CREATE INDEX idx_eeg_impedance_token       ON eeg_impedance_trend(warranty_token, electrode_id);
-CREATE INDEX idx_accel_records_token       ON shdr_accel_records(warranty_token);
-CREATE INDEX idx_irlt_token              ON irlt_telemetry(warranty_token);
-CREATE INDEX idx_fault_log_token           ON fault_log(warranty_token, fault_type);
-CREATE INDEX idx_storage_health_token      ON storage_health(warranty_token);
+CREATE INDEX idx_fault_log_type            ON fault_log(fault_type);
