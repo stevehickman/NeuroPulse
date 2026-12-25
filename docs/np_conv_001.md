@@ -617,6 +617,18 @@ auditable. A retired row must not appear on a purchase order or in a candidate a
 > Removing a safety control is a risk-management decision under ISO 14971 and never follows from this
 > section.
 
+**A derived bound is computed from its foundational value, never stated beside it.** A limit rests on
+research literature, an external standard, a mechanical or implementation reason, or an economic reason
+(regulatory equivalence is one), and a limit with none of these is a default, not an enforced limit. **The
+reasons rank:** research is the strongest, an economic reason is weaker, and either is better than none. An
+economic bound has its reason and its cost of change written beside it, so a later decision to change it is
+made knowing the price, and it is the first to revisit when the economics change or research appears (the
+principal, 2026-11-20; the [cervical VNS](GLOSSARY.md#tcvns) 1–25 Hz range is the worked case, `constants.json`
+`CERVICAL_VNS_MIN_HZ`). When one value follows from another (a session needs a ramp
+up and a ramp down, so its minimum is twice the ramp), the bound is a function of that foundational value
+and moves when it moves (`np_hd_min_session_s(ramp_s)`). **If the foundational value is fixed, the reason
+it is fixed is written beside its definition** (the principal, 2026-11-19).
+
 ### 7.1.1 The `OI-CONV-08` sweep, as run (Rev 9, 2026-09-25)
 
 The first pass (2026-09-21) found three clusters and named three gaps in itself. Rev 9 dispositions

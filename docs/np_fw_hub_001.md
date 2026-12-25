@@ -672,6 +672,8 @@ at all. Which layer carries the rule is not decided (`OI-SIMFW-70`). This table 
 (`common/npps/constants.json`, group `GattIds`). The audit missed the bootloader's [USB DFU](GLOSSARY.md#dfu) path, which is built; its row was added on
 2026-11-21 (OI-PRIV-32 (NP-PRIV-ANALYSIS-004), Finding M6).
 
+**What binds every path.** Encryption is separate from the session-protocol signature (`CLAUDE.md` §4.2) and never replaces it: a path is both signed and encrypted. **Protection only goes up:** an encrypted path is never made weaker, replaced by a clear one, or given an unencrypted fallback, in a release, a test mode or a bench mode, and a change that would lower any protection a transfer has is the principal's decision and is not made as a detail. **The keys are held by the two ends and never by [NeurOne](GLOSSARY.md#neurone):** transport encryption must not give NeurOne access to UHDR (`CLAUDE.md` §5.1), and the key rules of `CLAUDE.md` §5 are unchanged. Cryptographic code follows `CLAUDE.md` §22 ([Rust](GLOSSARY.md#rust), once, in `common/npps-core`).
+
 **The mechanism.** Every row of the hub's GATT table that carries a protocol, a session, a log, user data or an identifier has `NP_GATT_PROP_ENC`: the stack
 refuses access at the permission, and `np_gatt_server.c` refuses it again against the link state the stack reports (`np_gatt_set_link_encrypted`), with
 ATT 0x0F (Insufficient Encryption) for a read, a write, and no notification. The link state starts unencrypted and a disconnect clears it, so the refusal is
