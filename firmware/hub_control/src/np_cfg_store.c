@@ -119,6 +119,13 @@ static const np_cfg_file_desc_t CFG_FILES[NP_CFG_FILE_COUNT] = {
     [NP_CFG_FILE_WORK_ENV] = { NP_CFG_POLICY_REPLICATED,
                            { NP_CFG_REPLICA_DIR_A "/workenv.rec",
                              NP_CFG_REPLICA_DIR_B "/workenv.rec" } },
+    /* REQ-FWHUB-140, NP-FW-HUB-001 §6.12 (OI-PRIV-123 (1)): the fleet record's record_seq and the content it was last
+     * given to, 97 B.  Nothing re-answers it, and a state that went backwards would put the helmet's later uploads behind
+     * the one the fleet already holds (REQ-SHDR-14 (d)), so REPLICATED.  It bounds no emission (REQ-LFS-01).  In Config,
+     * so R-7 of a factory reset zeroes it with the warranty token it orders. */
+    [NP_CFG_FILE_SHDR_SEQ] = { NP_CFG_POLICY_REPLICATED,
+                           { NP_CFG_REPLICA_DIR_A "/shdrseq.rec",
+                             NP_CFG_REPLICA_DIR_B "/shdrseq.rec" } },
 };
 
 /* ── RAM state — all of it lost at a reboot, and np_cfg_store_bind() is one ── */

@@ -948,12 +948,15 @@ if(NP_BUILD_TESTS)
     # REQ-FWHUB-125, -126, -127 (NP-FW-HUB-001 §6.12, OI-FLEET-02): the SHDR fleet record's writer — the header,
     # sections, rows and fields, the value encodings, the refusals, and the golden records the fleet ingest's tests
     # read (common/testdata/shdr-record-golden.json; NP_SHDR_REGEN_GOLDEN=1 rewrites it).  Real: the encoder and the
-    # builder.  Doubles: np_log_session_count() and np_cons_read(), so no store is linked.
+    # builder, and np_shdr_seq_store.c (REQ-FWHUB-140).  Doubles: np_log_session_count(), np_cons_read() and the
+    # Config store's replicated record, so no store is linked.
     add_executable(np_shdr_record_tests
         tests/np_shdr_record_tests.c
         src/np_shdr_record.c
+        src/np_shdr_seq_store.c       # REQ-FWHUB-140, over a double of the Config store's replicated record
     )
-    target_include_directories(np_shdr_record_tests PRIVATE include)
+    target_include_directories(np_shdr_record_tests PRIVATE include
+        $<TARGET_PROPERTY:np_littlefs,INTERFACE_INCLUDE_DIRECTORIES>)
     target_compile_definitions(np_shdr_record_tests PRIVATE
         NP_SHDR_GOLDEN_JSON="${CMAKE_CURRENT_SOURCE_DIR}/../../common/testdata/shdr-record-golden.json")
     target_compile_options(np_shdr_record_tests PRIVATE
@@ -1021,6 +1024,7 @@ set(HUB_SOURCES
     src/np_module_usage.c         # REQ-FWHUB-93: per-module running totals
     src/np_shdr_content.c         # REQ-FWHUB-98: the general-SHDR content gate (no state)
     src/np_shdr_record.c          # REQ-FWHUB-125..127: the SHDR fleet record's wire format (OI-FLEET-02; nothing calls it yet)
+    src/np_shdr_seq_store.c       # REQ-FWHUB-140: the record's upload order kept in Config (nothing calls it yet)
     src/np_pause_limit.c          # SWR-SS-05: the owner's pause time limit
     src/np_pairing_table.c        # REQ-FWHUB-94..96: the OI-SIMFW-71 pairing table (the table only; no channel)
     src/np_pairing_reset.c        # REQ-FWHUB-103: the physical pairing reset (a long hold of the rear toggle)

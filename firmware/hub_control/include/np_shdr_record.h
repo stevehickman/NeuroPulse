@@ -43,10 +43,10 @@
  * or missing identity string (the four identity columns are required), a month outside 1 to 12, a year outside
  * 1 to 9999, and a buffer the record does not fit.  A refused call leaves the buffer zeroed and the length 0.
  *
- * NOT CALLED YET.  The hub keeps no identity (model, hardware revision, manufacture month, factory) and does not yet
- * persist the sequence state, and every record needs both (the identity columns are required; record_seq orders a
- * helmet's uploads, REQ-SHDR-14 (d)).  So the builder takes them from its caller and answers NP_HUB_ERR_NOT_PRESENT
- * without them, and the transfer to the app is not built (NP-FW-HUB-001 §2.5).
+ * NOT CALLED YET.  The hub keeps no identity (model, hardware revision, manufacture month, factory), and every record
+ * needs it (the identity columns are required).  So the builder takes it, and the sequence state, from its caller and
+ * answers NP_HUB_ERR_NOT_PRESENT without them; np_shdr_seq_store.h keeps the state in Config (REQ-FWHUB-140) and is the
+ * caller to use.  The transfer to the app is not built (NP-FW-HUB-001 §2.5).
  *
  * RAM.  No state of its own.  The encoder is a pure function of its arguments; the builder reads and advances the
  * caller's sequence state and then encodes. *
@@ -121,7 +121,7 @@ typedef struct {
  * record's content with record_seq left out.  The caller keeps it, and the builder advances it: by one exactly when
  * the content differs from the last record's, never otherwise.  A zeroed state is a helmet that has built no record,
  * and its first record_seq is 1.  The caller persists it with the helmet's Config and zeroes it at factory reset,
- * when the warranty token changes too (not built: NOT CALLED YET above).
+ * when the warranty token changes too: np_shdr_seq_store.h (REQ-FWHUB-140).
  */
 typedef struct {
     uint32_t record_seq;                     /* 0: no record built yet */

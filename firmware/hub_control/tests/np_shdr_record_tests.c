@@ -5,7 +5,8 @@
  * Linked for real: np_shdr_record.c.  Doubles, each counting its calls so a builder that read it would be seen:
  * np_log_session_count() and np_session_count_load() (since schema revision J the record carries no session count,
  * REQ-FWHUB-126) and np_cons_read() (no consumable count, REQ-FWHUB-127).  The sequence state the builder advances
- * (record_seq, REQ-FWHUB-126 (e)) is the test's own.
+ * (record_seq, REQ-FWHUB-126 (e)) is the test's own, except in the REQ-FWHUB-140 tests, which link np_shdr_seq_store.c
+ * for real over a double of the Config store's replicated record (two calls, a payload and a status each way).
  *
  * The record is read back by walk(), a reader of §6.12 for the one table the hub writes, written from the section
  * and not from the encoder: it refuses what §6.12 refuses, a table or column the hub does not write, and a negative
@@ -29,6 +30,8 @@
 #include "np_session_count.h"
 #include "np_session_log.h"
 #include "np_shdr_record.h"
+#include "np_shdr_seq_store.h"
+#include "np_cfg_store.h"
 
 #ifndef NP_SHDR_GOLDEN_JSON
 #error "NP_SHDR_GOLDEN_JSON must name common/testdata/shdr-record-golden.json"
@@ -125,6 +128,56 @@ np_hub_status_t np_cons_read(uint8_t *buf, size_t cap, size_t *len_out)
     }
     *len_out = g_cons_len;
     return NP_HUB_OK;
+}
+
+/* The Config store's replicated record, for np_shdr_seq_store.c (REQ-FWHUB-140).  One copy: the store's two-copy
+ * behaviour is np_cfg_store_tests'.  g_seq_trace records the order of reads and writes against the hand-over. */
+static uint8_t         g_seq_rec[NP_SHDR_SEQ_STORE_BYTES];
+static bool            g_seq_present;
+static np_hub_status_t g_seq_read_rc;
+static np_hub_status_t g_seq_write_rc;
+static unsigned        g_seq_writes;
+static np_cfg_file_t   g_seq_file_seen;
+
+np_hub_status_t np_cfg_store_replicated_read(np_cfg_file_t file, uint8_t *payload, size_t len)
+{
+    g_seq_file_seen = file;
+    if (g_seq_read_rc != NP_HUB_OK) {
+        return g_seq_read_rc;
+    }
+    if (!g_seq_present) {
+        return NP_HUB_ERR_NOT_PRESENT;
+    }
+    if (len != sizeof g_seq_rec) {
+        return NP_HUB_ERR_STORE_INTEGRITY;
+    }
+    memcpy(payload, g_seq_rec, len);
+    return NP_HUB_OK;
+}
+
+np_hub_status_t np_cfg_store_replicated_write(np_cfg_file_t file, const uint8_t *payload, size_t len)
+{
+    g_seq_file_seen = file;
+    g_seq_writes++;
+    if (g_seq_write_rc != NP_HUB_OK) {
+        return g_seq_write_rc;
+    }
+    if (len != sizeof g_seq_rec) {
+        return NP_HUB_ERR_INVALID_ARG;
+    }
+    memcpy(g_seq_rec, payload, len);
+    g_seq_present = true;
+    return NP_HUB_OK;
+}
+
+static void seq_store_reset(void)
+{
+    memset(g_seq_rec, 0, sizeof g_seq_rec);
+    g_seq_present = false;
+    g_seq_read_rc = NP_HUB_OK;
+    g_seq_write_rc = NP_HUB_OK;
+    g_seq_writes = 0u;
+    g_seq_file_seen = NP_CFG_FILE_COUNT;
 }
 
 /* Both stores readable, holding GOLDEN[0]'s values. */
@@ -955,6 +1008,142 @@ static void test_record_seq_advances_only_when_the_content_changes(void)
           "no session count and no consumable count was read at any step");
 }
 
+/* ── REQ-FWHUB-140: the sequence state persisted ──────────────────────── */
+
+static const np_shdr_identity_t SEQ_A = { .device_model = "NP-T1-HOME-STD", .hw_revision = "B",
+                                          .manufacture_year = 2026u, .manufacture_month = 11u, .factory_id = "F01" };
+static const np_shdr_identity_t SEQ_B = { .device_model = "NP-T1-HOME-STD", .hw_revision = "C",
+                                          .manufacture_year = 2026u, .manufacture_month = 11u, .factory_id = "F01" };
+
+static uint32_t seq_of(const uint8_t *buf, size_t len)
+{
+    walk_t w;
+    walk(buf, len, &w);
+    if (!w.ok) {
+        return 0u;
+    }
+    for (uint32_t v = 1u; v < 100u; v++) {
+        if (int_is(buf, &w, 1u, 5u, v)) {
+            return v;
+        }
+    }
+    return 0u;
+}
+
+/* @verifies REQ-FWHUB-140#a */
+static void test_the_sequence_survives_a_reboot_and_a_factory_reset_starts_it_again(void)
+{
+    uint8_t buf[NP_SHDR_REC_MAX_LEN];
+    size_t len = 0u;
+
+    stores_reset();
+    seq_store_reset();
+    check(np_shdr_seq_build_persisted(&SEQ_A, buf, sizeof buf, &len) == NP_HUB_OK && seq_of(buf, len) == 1u &&
+          g_seq_file_seen == NP_CFG_FILE_SHDR_SEQ,
+          "seq store: a helmet with no stored state builds record_seq 1, and the state is NP_CFG_FILE_SHDR_SEQ");
+    /* A reboot: nothing in RAM survives; the next build reads the store. */
+    check(np_shdr_seq_build_persisted(&SEQ_A, buf, sizeof buf, &len) == NP_HUB_OK && seq_of(buf, len) == 1u,
+          "seq store: after a reboot the same content keeps record_seq 1");
+    check(np_shdr_seq_build_persisted(&SEQ_B, buf, sizeof buf, &len) == NP_HUB_OK && seq_of(buf, len) == 2u,
+          "seq store: a changed content after a reboot takes 2, from the stored state");
+    check(np_shdr_seq_build_persisted(&SEQ_B, buf, sizeof buf, &len) == NP_HUB_OK && seq_of(buf, len) == 2u,
+          "seq store: and stays 2 while unchanged");
+
+    np_shdr_seq_state_t st;
+    check(np_shdr_seq_load(&st) == NP_HUB_OK && st.record_seq == 2u && st.content_len > 0u &&
+          st.content_len <= NP_SHDR_REC_MAX_LEN, "seq store: the load gives back the committed state");
+
+    /* A factory reset's R-7 zeroes Config: the store holds nothing, and the next record is 1 again. */
+    seq_store_reset();
+    check(np_shdr_seq_build_persisted(&SEQ_B, buf, sizeof buf, &len) == NP_HUB_OK && seq_of(buf, len) == 1u,
+          "seq store: after Config is zeroed (factory reset) the first record is 1");
+}
+
+/* @verifies REQ-FWHUB-140#b */
+static void test_a_record_whose_state_was_not_committed_is_never_handed_over(void)
+{
+    uint8_t buf[NP_SHDR_REC_MAX_LEN];
+    size_t len = 0u;
+
+    stores_reset();
+    seq_store_reset();
+    check(np_shdr_seq_build_persisted(&SEQ_A, buf, sizeof buf, &len) == NP_HUB_OK && seq_of(buf, len) == 1u,
+          "seq store: record 1 committed");
+    const unsigned writes = g_seq_writes;
+    uint8_t before[NP_SHDR_SEQ_STORE_BYTES];
+    memcpy(before, g_seq_rec, sizeof before);
+
+    g_seq_write_rc = NP_HUB_ERR_STORE_IO;
+    memset(buf, 0xA5, sizeof buf);
+    len = 77u;
+    check(np_shdr_seq_build_persisted(&SEQ_B, buf, sizeof buf, &len) == NP_HUB_ERR_STORE_IO && len == 0u &&
+          all_zero(buf, sizeof buf) && g_seq_writes == writes + 1u && memcmp(before, g_seq_rec, sizeof before) == 0,
+          "seq store: a failed commit hands over nothing (zeroed, length 0) and the stored state is unchanged");
+
+    g_seq_write_rc = NP_HUB_OK;
+    check(np_shdr_seq_build_persisted(&SEQ_B, buf, sizeof buf, &len) == NP_HUB_OK && seq_of(buf, len) == 2u,
+          "seq store: the retry gives the changed content 2, the number never handed over before");
+
+    /* A refused build commits nothing. */
+    const unsigned w2 = g_seq_writes;
+    check(np_shdr_seq_build_persisted(&SEQ_A, buf, 10u, &len) == NP_HUB_ERR_PARAMS_TOO_LONG && len == 0u &&
+          g_seq_writes == w2, "seq store: a build the buffer cannot hold writes no state");
+    check(np_shdr_seq_build_persisted(NULL, buf, sizeof buf, &len) == NP_HUB_ERR_INVALID_ARG && len == 0u &&
+          g_seq_writes == w2, "seq store: no identity, no build and no write");
+}
+
+/* @verifies REQ-FWHUB-140#c */
+static void test_an_unreadable_state_builds_nothing(void)
+{
+    static const np_hub_status_t UNKNOWN[] = { NP_HUB_ERR_STORE_IO, NP_HUB_ERR_STORE_INTEGRITY };
+    uint8_t buf[NP_SHDR_REC_MAX_LEN];
+    size_t len;
+
+    for (size_t i = 0u; i < COUNT_OF(UNKNOWN); i++) {
+        stores_reset();
+        seq_store_reset();
+        g_seq_read_rc = UNKNOWN[i];
+        memset(buf, 0xA5, sizeof buf);
+        len = 77u;
+        checkf(np_shdr_seq_build_persisted(&SEQ_A, buf, sizeof buf, &len) == UNKNOWN[i] && len == 0u &&
+               all_zero(buf, sizeof buf) && g_seq_writes == 0u,
+               "seq store: a store answering %d builds nothing and writes nothing (unknown is not new)",
+               (int)UNKNOWN[i]);
+    }
+
+    /* A stored state the load refuses by its form. */
+    static const struct { uint32_t seq; uint16_t len; size_t pad_at; const char *what; } BAD[] = {
+        { 0u, 5u, 0u, "record_seq 0 with content" },
+        { 3u, 0u, 0u, "record_seq above 0 with no content" },
+        { 3u, (uint16_t)(NP_SHDR_REC_MAX_LEN + 1u), 0u, "a content longer than the longest record" },
+        { 3u, 5u, 6u + 5u, "a non-zero byte in the padding" },
+    };
+    for (size_t i = 0u; i < COUNT_OF(BAD); i++) {
+        stores_reset();
+        seq_store_reset();
+        g_seq_present = true;
+        g_seq_rec[0] = (uint8_t)BAD[i].seq;
+        g_seq_rec[4] = (uint8_t)(BAD[i].len & 0xFFu);
+        g_seq_rec[5] = (uint8_t)(BAD[i].len >> 8);
+        if (BAD[i].len > 0u && BAD[i].len <= NP_SHDR_REC_MAX_LEN) {
+            memset(&g_seq_rec[6], 'x', BAD[i].len);
+        }
+        if (BAD[i].pad_at != 0u) {
+            g_seq_rec[BAD[i].pad_at] = 1u;
+        }
+        np_shdr_seq_state_t st;
+        len = 77u;
+        checkf(np_shdr_seq_load(&st) == NP_HUB_ERR_STORE_INTEGRITY && st.record_seq == 0u &&
+               np_shdr_seq_build_persisted(&SEQ_A, buf, sizeof buf, &len) == NP_HUB_ERR_STORE_INTEGRITY &&
+               len == 0u && g_seq_writes == 0u,
+               "seq store: %s is refused and builds nothing", BAD[i].what);
+    }
+
+    np_shdr_seq_state_t bad = { .record_seq = 0u, .content_len = 4u };
+    check(np_shdr_seq_commit(&bad) == NP_HUB_ERR_INVALID_ARG && np_shdr_seq_commit(NULL) == NP_HUB_ERR_INVALID_ARG,
+          "seq store: a state the load would refuse is never committed");
+}
+
 /* ── REQ-FWHUB-127: no consumable count leaves the helmet ──────────────── */
 
 /* @verifies REQ-FWHUB-127#a */
@@ -1004,6 +1193,10 @@ int main(void)
     test_a_value_the_record_cannot_carry_refuses_it_whole();
     test_a_buffer_the_record_does_not_fit_is_left_zeroed();
     test_record_seq_advances_only_when_the_content_changes();
+
+    test_the_sequence_survives_a_reboot_and_a_factory_reset_starts_it_again();
+    test_a_record_whose_state_was_not_committed_is_never_handed_over();
+    test_an_unreadable_state_builds_nothing();
 
     test_the_builder_never_reads_the_consumable_counts();
     test_every_record_is_the_devices_row_alone();
