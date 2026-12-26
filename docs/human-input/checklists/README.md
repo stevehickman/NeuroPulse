@@ -64,7 +64,7 @@ principal", was on the Regulatory list only, and is now on the principal's too (
 
 | Recipient type | Requests waiting | Of them, partly answered | Checklist |
 |---|---|---|---|
-| The principal | 46 | 12 | [principal.md](principal.md) |
+| The principal | 46 | 13 | [principal.md](principal.md) |
 | Safety (safety lead, embedded safety team, safety MCU owner) | 29 | 4, plus 2 answered with a review owed | [safety.md](safety.md) |
 | Clinical (clinical reviewer or adviser, Clinical/HFE) | 24 | 4 | [clinical.md](clinical.md) |
 | Regulatory (the regulatory lead or reviewer, and counsel) | 22 | 6, plus 1 answered with a legal view still asked | [regulatory.md](regulatory.md) |
@@ -160,7 +160,7 @@ answered, one that records any answer or ruling is partly answered, and any othe
 [`OI-UI-KMP-10` (H3)](../oi-ui-kmp-10-wavelength-rules-versioning.md),
 [`OI-VNSCLIP-08`](../oi-vnsclip-08-frequency-ceiling.md).
 
-**Partly answered: some questions ruled, some open (23).**
+**Partly answered: some questions ruled, some open (24).**
 [`OI-FWHUB-29` (C)](../oi-fwhub-29-c-detection-criterion.md),
 [`OI-FWHUB-35`](../oi-fwhub-35-zone-mask-and-cvns-duration.md),
 [`OI-HLIM-02`](../oi-hlim-02-health-or-hardware-limit.md),
@@ -171,6 +171,7 @@ answered, one that records any answer or ruling is partly answered, and any othe
 [`OI-PRIV-33`](../oi-priv-33-warranty-token-release.md),
 [`OI-PRIV-35`](../oi-priv-35-uhdr-xts-key-and-argon2id.md),
 [`OI-PRIV-47`](../oi-priv-47-read-log-deployment.md),
+[`OI-PRIV-82`](../oi-priv-82-shdr-fields-linked-to-named-owner.md) (Q10 and Q11 ruled 2026-12-24),
 [`OI-PRIV-83` (1)](../oi-priv-83-per-person-safety-controls.md),
 [`OI-PRIV-83` (2) to (4)](../oi-priv-83-guest-holder-key-and-statements.md),
 [`OI-PRIV-85`](../oi-priv-85-warranty-retention-periods.md),
@@ -185,7 +186,7 @@ answered, one that records any answer or ruling is partly answered, and any othe
 [`OI-UI-KMP-05`](../oi-ui-kmp-05-swift-app-retirement-plan.md),
 [`OI-UI-KMP-11`](../oi-ui-kmp-11-cloud-storage-build-or-adopt.md).
 
-**Not answered (74).**
+**Not answered (73).**
 [`NP-ACC-PRIORITY-001`](../np-acc-priority-001-signoff.md),
 [`OI-ACC-05`](../oi-acc-05-mesh-fouling-measurement.md),
 [`OI-CHARGE-06`](../oi-charge-06-dc-charge-ceiling.md),
@@ -226,7 +227,6 @@ answered, one that records any answer or ruling is partly answered, and any othe
 [`OI-PRIV-70`](../oi-priv-70-tracking-declaration.md),
 [`OI-PRIV-73`](../oi-priv-73-post-quantum-key-exchange.md),
 [`OI-PRIV-77`](../oi-priv-77-analytics-and-blanket-consent.md),
-[`OI-PRIV-82`](../oi-priv-82-shdr-fields-linked-to-named-owner.md),
 [`OI-PRIV-99`](../oi-priv-99-baa-role-ciphertext-cloud.md),
 [`OI-PRIV-115`](../oi-priv-115-k-counts-records-not-people.md),
 [`OI-PWRSRC-11`](../oi-pwrsrc-11-hub-hold-up.md),
