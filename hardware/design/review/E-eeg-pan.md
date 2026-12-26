@@ -62,7 +62,7 @@ The photodiode TIA, its muxes and the NTC mux on the same board (SHELL2 §3.2 L3
 |---|---|---|---|
 | Electrodes per T1-B tile [T] | 2: `ELEC` (record and tES) and `ELEC_REC` (record only), one shared shield | [decided] 2026-09-23 | EEGNET §0; EEGNET §8 L1734; DONE L1129 |
 | T1-B tiles in the Home Standard model | 9 of 30 tiles | [provisional], cost-model assumption | EEGNET §1.7 (`OI-COST-01`) |
-| T2 stimulation electrode | Sintered Ag/AgCl, 3.5 mm diameter, ≤2 mA, ≤6 A/m² | [decided] in the modality list | MOD §3 L122, L127 |
+| T2 stimulation electrode | Sintered Ag/AgCl, 3.5 mm diameter, ≤2 mA, ≤6 A/m² | [open]: the three cannot all be met, `OI-TCAP-01`, see §4.5 (corrected 2026-12-26, check.md #11) | MOD §3 L122, L127 |
 | T1 electrode diameter and part | Not specified | [open] | MOD §3 L38–44; EEGNET §8 L1731 |
 | Ear references A1/A2 | 2 spare conductors in the 6-pin auricular VNS clip cable | [provisional] | EEGNET §0 Rev 8 note; MOD §3 L61 |
 | Off-lattice net [N] | Fallback only; its parts are in EEGNET §5–§6 | [open] `OI-EEGNET-01` | EEGNET §8 L1716 |
@@ -473,7 +473,7 @@ What is **not** consistent is which conductors cross the parting plane once the 
 |---|---|---|---|
 | Guard on N4 | A guard plane is called for (SHELL2 §9 L1652) | Guard pours "would itself violate that invariant" (SHELL2 §9 L1731) | Settle before the flex stackup: REQ-EMI-02 against REQ-EMI-10 |
 | `REQ-EMI-05` | Used for one rule (SHELL2 §4.3 L659-662, §11 L1886) | Used for a different rule (SHELL2 §9 L1725) | Cite it with its line until renumbered |
-| `SAFE_EN[n]` source | "direct from the Safety MCU" (SHELL2 §3 L308, §7.3 L1564) | "**Class B**, hub-commanded" (SHELL2 §7.1 L1484, §11 L1879) | CLAUDE §4.2 gives every stimulation enable to the safety MCU |
+| `SAFE_EN[n]` source | "direct from the Safety MCU" (SHELL2 §3 L308, §7.3 L1564) | "**Class B**, hub-commanded" (SHELL2 §7.1 L1484, §11 L1879) | Hub-commanded, Class B, is current (`HUB-REQ-C05`). The safety MCU holds the separate Class C permit (`HUB-REQ-C06`) (corrected 2026-12-26, check.md #12) |
 | `SAFE_EN[n]` polarity | Active-high here, while the safety MCU firmware says "LOW = stimulation enabled"; "raised and not resolved" (both SHELL2 §5.1 L1112-1117) | "both read **LOW (disabled)**" while undriven, so HIGH enables (SHELL2 §11 L1879) | Settled 2026-09-25 (DONE L388, `OI-CONV-01` closed): `SAFE_EN[n]` stays active-high, LOW is safe, and each 24 V load switch conducts only on `PBM_CRANIAL_PERMIT` AND `SAFE_EN[n]` (`HUB-REQ-C06`). The older text at L1112-1117 is out of date |
 | Contact life and gold | ≥500 cycles, ≥0.8 µm (SHELL2 §5.1 L785-786, §10.2 L1822) | ≥1,000 cycles, ≥0.5 µm (SHELL2 §11 L1872-1873) | Contact cannot be specified to a supplier |
 | Contact count per socket | "19 and is decided" | "moved the count to 20" (both SHELL2 §12 L1909) | Use 20, see 7.5 |

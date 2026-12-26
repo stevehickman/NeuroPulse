@@ -114,7 +114,7 @@ Not on either parts list: the 8-input NOR, the 3-input AND, the self-test diodes
 
 ### 3.1 Socket contacts, 20 (SHELL2 §5.1.4)
 
-Row numbers here are SHELL2's list order. HEXTILE's pin numbers differ: `SEAT#` = 19, `ELEC_REC` = 20, `ELEC` = 13/17, `ELEC_SHLD` = 14/18, `ALERT#` = 12/8.
+Row numbers here are SHELL2's list order. HEXTILE's pin numbers differ. SHELL2 row → HEXTILE pin: `ALERT#` 8 → 12, `ELEC` 13 → 17, `ELEC_SHLD` 14 → 18, `SEAT#` 15 → 19, `ELEC_REC` 16 → 20 (corrected 2026-12-26, check.md #10).
 
 | Row | Net | Contacts | Voltage | Current and notes |
 |---|---|---|---|---|
@@ -190,7 +190,7 @@ Safety lines:
 | `PBM_CRANIAL_PERMIT` read-back | hub buffer output | safety-MCU input | senses HIGH = permitted | C | HUB §7.2.6 |
 | `VAULT_FEED_EN` | safety MCU, separate output | series switch on 24 V vault feed | active-high, pull-down at its switch | C | HUB §7.2.6 |
 | `ALERT#` | cluster n | hub | active-low; wire-OR | not specified | HUB §7.4 |
-| `SEAT#` | tile socket contact, pin 16 | cluster board | not a tail net | not specified | HUB revision banner, line 148 |
+| `SEAT#` | tile socket contact, HEXTILE pin 19, SHELL2 row 15 (corrected 2026-12-26, check.md #9) | cluster board | not a tail net | not specified | HUB revision banner, line 148 |
 
 - Neither HUB §7.4 nor §8.1 names `PBM_CRANIAL_PERMIT`, `PBM_CRANIAL_EN#` or `VAULT_FEED_EN`.
 - Voltage levels of the logic nets: not specified in HUB §7.4 or §8.1.
@@ -362,7 +362,7 @@ Manufacturing (SHELL2 §10.2, `OI-SHELL2-04`): L1 becomes a rigid-flex-into-moul
 - HUB-REQ-C06(c) (HUB §7.2.5): the buffer shall not source current into its output while unpowered.
 - HUB-REQ-C07 (HUB §7.2.6): `VAULT_FEED_EN` uses a different pin and switch from the `PBM_CRANIAL_EN#` path, with no shared driver. It stays LOW at boot until `PBM_CRANIAL_PERMIT` reads LOW. Permit HIGH while commanded disabled on two consecutive reads -> `VAULT_FEED_EN` LOW, fault latched, all grants withheld, recovery by power cycle. The opposite mismatch is reported, not cut.
 - "The switch must be downstream of every source of the 24 V vault rail." (HUB §7.2.6)
-- Not covered by HUB-REQ-C07: a hung safety-MCU main loop (no IWDG, OI-RISK2-05) and the other nine enable lines (HUB §7.2.6).
+- Not covered by HUB-REQ-C07: a hung safety-MCU main loop (covered since 2026-09-25 by the built watchdog, `OI-RISK2-05` closed; corrected 2026-12-26, check.md #7) and the other nine enable lines (HUB §7.2.6).
 
 ### 6.4 EMI, layer and return-path rules
 
@@ -679,9 +679,9 @@ RISK-SHELL-03 and SH2-DRC-05a have no row in section 12.
 | OI-HEXTILE-09 | open (PEND line 1119) | Power governor, in watts and not in tiles |
 | OI-HEXTILE-08 | open in HEXTILE's open item table | Seat debounce scope |
 | OI-HEXTILE-28 | narrowed 2026-12-09 (DONE line 1265) | Socket pin heights; waits on `OI-SHELL2-12` |
-| OI-RISK2-05 | open | No IWDG on the safety MCU |
+| OI-RISK2-05 | closed 2026-09-25 (corrected 2026-12-26, check.md #7) | Independent watchdog built; HUB §7.2.6 text is stale |
 | OI-SWCI-27 | open | `PBM_CRANIAL_EN#` pull-up value |
-| OI-EMCCAV-03 | open | Any move of the boost into the shielded envelope |
+| OI-EMCCAV-03 | closed 2026-09-23 (corrected 2026-12-26, check.md #8) | The condition on moving the boost into the shielded envelope is now on `OI-HUB-C19` |
 | OI-SHELL2-08 | open | Service tiering |
 | OI-SHELL2-10 | open | ADS1299-at-PAN residual |
 | OI-SHELL2-11 | open | Thermal half of the front end on the carrier |

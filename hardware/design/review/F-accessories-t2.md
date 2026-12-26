@@ -398,7 +398,7 @@ Source: `docs/np_hw_cvns_001.md` (NP-HW-CVNS-001 Rev 8, 2026-12-15, DRAFT, requi
 - **Charge balance hardware-enforced to ±1 µC**, independently monitored by the safety MCU through a current-sense ADC (`REQ-CVNS-03`). (Inference: one phase at the maxima is 2 µC, so ±1 µC is a loose tolerance; worth confirming what it is measured over.)
 - **Contact impedance ≤ 5.0 kΩ at 1 kHz AC, per electrode**, before enable (`REQ-CVNS-06`). A 5 cm superior misplacement must read > 5 kΩ (`REQ-CVNS-07`).
 - **Single-electrode removal detected within 500 ms** (`REQ-CVNS-08`).
-- **Cardiac interlock:** heart-rate change > 15 BPM within 5 s, ending at ≥ 40 BPM → **detected ≤ 18 s from onset** → enable GPIO low **< 100 ms from detection**; then 30 s lockout, app confirmation and repeat impedance (`REQ-CVNS-09`). Never quote the 100 ms without the 18 s. The owner may make it more sensitive (14 or 13 BPM, PROVISIONAL), never less (`REQ-CVNS-14`).
+- **Cardiac interlock:** heart-rate change > 15 BPM within 5 s, ending at ≥ 40 BPM → **detected ≤ 18 s from onset** → enable GPIO low **< 100 ms from detection**; then 30 s lockout, app confirmation and repeat impedance (`REQ-CVNS-09`). Never quote the 100 ms without the 18 s. The owner may make it more sensitive (14 or 13 BPM, PROVISIONAL), never less (`REQ-CVNS-14`). **Polarity: the built safety MCU enable lines are active-LOW, so LOW means enabled, the opposite of this wording. Do not draw this line from the wording alone (corrected 2026-12-26, check.md #14).**
 - Hub and MCU impedance readings are cross-checked; divergence beyond `NP_CVNS_IMPEDANCE_CROSSVAL_KOHM` faults the session (§4.1).
 - **The interlock's heartbeat comes from another accessory**, the auricular clip's PPG (A13). Every cervical session therefore needs A13 worn. Absent PPG fails safe; degraded PPG is unanalysed (§5.2, `OI-CVNSHW-03`).
 - T2 only: withheld on a T1 unit (`REQ-UPG-01`, `docs/np_reg_upg_001.md`).
@@ -892,7 +892,7 @@ Searched in `docs/status/pending-decisions.md` (**P**, line number) and `docs/st
 - **Applied-part isolation.** No class, leakage limit or isolation barrier was found in the accessory documents read.
 - **Dimensioned geometry.** None for any body-worn part. The exceptions are the nasal depth rings, the TMS winding, the cap pellet diameter and the A27 boss.
 - **Governing specifications** for A18 to A27 (NP-ART-001 §2.5). A17 has one for wiring only.
-- **The 1170 nm deep PBM laser** (T2, `NP_HUB_SLOT_PBM_1170NM`, slot 13) is T2-only hardware but was not in this session's source list. It is not covered here. `NP-REG-UPG-001` places it in a tile socket, "if it fits the 19-contact socket", which is "unspecified".
+- **The 1170 nm deep PBM laser** (T2, `NP_HUB_SLOT_PBM_1170NM`, slot 13) is T2-only hardware but was not in this session's source list. It is not covered here. `NP-REG-UPG-001` places it in a tile socket, "if it fits the 19-contact socket", which is "unspecified". The socket has had 20 contacts since 2026-09-23 (corrected 2026-12-26, check.md #13).
 - **`docs/np_tool_lens_001`** exists only as a .docx at this commit and was not read. It holds the lens tether (A22).
 
 ### 9.2 Audio cup (A11)

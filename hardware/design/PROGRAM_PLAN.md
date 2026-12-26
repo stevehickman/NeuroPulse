@@ -1,6 +1,6 @@
 # NeurOne hardware design: program plan
 
-**Status: approved by the principal on 2026-12-25, scope T1 first. Phases 1 and 2 are done except the independent check, which is running. Gate 1 passed on 2026-12-26; Phase 3 is running and stops at Gate 2.**
+**Status: approved by the principal on 2026-12-25, scope T1 first. Phases 1 and 2 are done; the independent check is `review/check.md`. Gate 1 passed on 2026-12-26; Phase 3 is running and stops at Gate 2.**
 
 **One coordinating session since 2026-12-26.** The cloud and local sessions were merged into the cloud one. The cloud's separate plan is retired in favour of this one.
 

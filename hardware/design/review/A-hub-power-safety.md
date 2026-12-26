@@ -226,10 +226,10 @@ No part is selected (`OI-EMCSMPS-01`); these are ST's values as the document rec
 - `HUB-REQ-C04`: boost control-loop bandwidth ≥ 10× the highest PBM PWM frequency (kHz class, ≫ 40 Hz), so LED duty modulation stays in the current domain and does not appear as 2–40 Hz rail ripple. Verify alongside EMF-1. [NP-HW-HUB-001 §7.4]
 - Hub placement carries ~1.46 A of modulated current across the parting plane, against ~1.75 A if the boost sat at the PAN (~17 % less). [NP-HW-HUB-001 §7.4]
 
-- 24 V vault rail: adopted 2026-07-30 as HUB-C17b (`NP-HW-HEXTILE-001` D-6). `NP-DRV-SHELL-002` still needed its 12 V estimate updated (`OI-HUB-C18`). [NP-HW-HUB-001 §7.5.0]
+- 24 V vault rail: adopted 2026-07-30 as HUB-C17b (`NP-HW-HEXTILE-001` D-6). `NP-DRV-SHELL-002` was recomputed at 24 V on 2026-08-11 and `OI-HUB-C18` is closed (corrected 2026-12-26, check.md #4). [NP-HW-HUB-001 §7.5.0]
 
 - 20 V PD-native vault rail was considered and rejected: Standard T1 runs from 15 V/2 A, so the rail must be regulated and independent of PD. [NP-HW-HUB-001 §7.5.5]
-- `VLED+` contact current per T1-A tile (2 contacts, ≥ 1.0 A rating): 0.52 A at 24 V, 1.04 A at 12 V (at the rating). [NP-HW-HUB-001 §7.5.5]
+- `VLED+` contact current per T1-A tile (3 contacts, ≥ 1.0 A rating): 0.35 A at 24 V, 0.52 A with one contact lost (corrected 2026-12-26, check.md #3). [NP-DRV-SHELL-002 §5.1.5] NP-HW-HUB-001 §7.5.5 still shows the retired two-contact figures.
 
 - A cluster feed must be sized at the whole vault budget (~1.46 A), not 1/18 of it: nothing stops a protocol putting all ~6 concurrent tiles in one cluster. [NP-DRV-SHELL-002 §5.4]
 - The hub feed needs a hard cap as well as a firmware vault budget (`OI-HEXTILE-09`, the concurrent-power governor). The cap's value and circuit are not specified. [NP-DRV-SHELL-002 §5.4]
@@ -251,7 +251,7 @@ No part is selected (`OI-EMCSMPS-01`); these are ST's values as the document rec
 - HUB-REQ-C04: boost control-loop bandwidth must be much greater than 40 Hz, so LED duty modulation does not become 2-40 Hz rail ripple [NP-DRV-SHELL-002 §5.4].
 - Whole-vault simultaneous full drive is not permitted; the limit is a firmware vault budget plus a feed hard cap [NP-DRV-SHELL-002 §5.4].
 
-- Vault LED rail (`VLED+`, hub to PBM tiles): 24 V (recommended); not specified; "regulated and independent of what PD negotiated"; Boost stage in the hub from the USB-C PD input; PBM hex tiles, 11 × 660 nm string ≈ 23.1 V, linear overhead ≤7 %; 1.04 A per T1-A tile (25.0 W instantaneous); 0.52 A per `VLED+` contact ×2; not specified in A (average held under the hardware-detail §4.5 cap); open (recommendation, OI-SHELL2-01) [NP-HW-HUB-001 §7.5.5]
+- Vault LED rail (`VLED+`, hub to PBM tiles): 24 V (adopted 2026-07-30, HUB-C17b; corrected 2026-12-26, check.md #2); tolerance not specified (`OI-HEXTILE-19`); "regulated and independent of what PD negotiated"; Boost stage in the hub from the USB-C PD input; PBM hex tiles, 11 × 660 nm string ≈ 23.1 V, linear overhead ≤7 %; 1.04 A per T1-A tile (25.0 W instantaneous); 0.35 A per `VLED+` contact ×3, 0.52 A if one is lost (corrected 2026-12-26, check.md #3); not specified in A (average held under the hardware-detail §4.5 cap); decided (`OI-SHELL2-01` closed 2026-08-11) [NP-HW-HUB-001 §7.5.5; NP-DRV-SHELL-002 §5.1.5]
 - A 20 V PD-native vault LED rail was considered and not recommended: Standard T1 runs from 15 V/2 A, and a rail riding PD would lose its LED string at 15 V or 9 V. [NP-HW-HUB-001 §7.5.5]
 - PBM pulse current comes from the tile carrier's local bulk decoupling, not from the hub cable. [NP-HW-HUB-001 §7.5.5]
 - N2 bus traffic must not collide with the EEG quiet window; 1 MHz Fm+ is the mitigation considered. [NP-HW-HUB-001 §7.5.6]
@@ -340,7 +340,7 @@ No part is selected (`OI-EMCSMPS-01`); these are ST's values as the document rec
 
 - Safety-MCU PBM enable: 1 broadcast Class C line; the 18 per-cluster gates are Class B. [NP-HW-HUB-001 §7.4, §7.2.1]
 
-- `SAFE_ENn` must be sourced by the safety MCU, never the main processor: "accepted and required"; this keeps the cluster tier Class B. [NP-HW-HUB-001 §7.4 response 4; HUB-REQ-C02 §7.3]
+- `SAFE_ENn` is commanded by the hub main processor (Class B), and the Class C gate is `PBM_CRANIAL_PERMIT` from the safety MCU (corrected 2026-12-26, check.md #1). [HUB-REQ-C05, NP-HW-HUB-001 §7.2.2, §7.2.5] The older §7.4 response 4 says the safety MCU sources `SAFE_ENn`; HUB-REQ-C05 replaces it.
 - Per-cluster enable policy decided against 2026-08-16; the 16-bit enable word stays as it is, because 18 + 9 = 27 bits (29 at 20 positions) would not fit. One policy bit `NP_SAFETY_EN_PBM_CRANIAL`. [NP-HW-HUB-001 §7.4, §7.2.1]
 
 - `REQ-SKT-02`: each cluster's 24 V switch conducts only when every socket position reads `SEAT#` asserted, in series with `PBM_CRANIAL_PERMIT` AND `SAFE_EN[n]`. Built in hardware on the cluster board, not the hub. [NP-DRV-SHELL-002 §6.1]
@@ -536,15 +536,15 @@ One row per hub signal group the firmware expects. No pin map is given or implie
 - Cluster board contents: TIA, PD mux, NTC mux and gain switch listed [NP-HW-HUB-001 §8.1]; driver and TIA+ADC are on-module [NP-HW-HUB-001 §8 banner, citing NP-HW-HEXTILE-001 D-3/D-4].
 - Per-tile power: <= 3 W instantaneous, ~0.125 A [NP-DRV-SHELL-002 §5.4]; 6.25 W average / 25.0 W instantaneous for a dual-channel tile at 25 % duty [NP-HW-HEXTILE-001 §9.2]. Open as OI-SHELL2-05 [NP-DRV-SHELL-002 §5.4].
 
-- **Safety-MCU impedance inputs share the SPI pins.** Impedance channels 4 to 7 are set up as analog pins GPIOA 4 to 7 (`np_hal_imp_configure` uses `1U << IMP_ADC_CH[i]` on `NP_IMP_SENSE_PORT`) [firmware/safety_mcu/platform/np_hal_impedance.c np_hal_imp_configure; CFG: NP_IMP0..3_ADC_CH], while "PA5=SCK, PA6=MISO, PA7=MOSI, PA4=NSS" are the SPI link to the main MCU [CFG: SPI1 comment]. As written, the first impedance test would take the heartbeat pins (inference). All of these pins are provisional. No recorded open item was found that names this clash.
-- **Cervical impedance inputs, likely clash.** Channels 8 and 9 are assigned to the two cervical electrodes [CFG: NP_IMP_CVNS_L_ADC_CH, NP_IMP_CVNS_R_ADC_CH]. On the STM32G0 family these inputs are normally on PB0 and PB1, which are the BES and tDCS enables [CFG: NP_EN_BES_PIN, NP_EN_TDCS_PIN] (inference from general part knowledge; check the STM32G071 datasheet).
-- **NTC channel 4, likely wrong number.** PB11 is paired with ADC channel 12 [CFG: NP_NTC4_PIN, NP_NTC4_ADC_CH]; on this family channel 12 is normally the internal temperature sensor and PB11 is channel 15 (inference from general part knowledge; check the datasheet, under `OI-SWCI-28`).
+- **Safety-MCU impedance inputs share the SPI pins.** Impedance channels 4 to 7 are set up as analog pins GPIOA 4 to 7 (`np_hal_imp_configure` uses `1U << IMP_ADC_CH[i]` on `NP_IMP_SENSE_PORT`) [firmware/safety_mcu/platform/np_hal_impedance.c np_hal_imp_configure; CFG: NP_IMP0..3_ADC_CH], while "PA5=SCK, PA6=MISO, PA7=MOSI, PA4=NSS" are the SPI link to the main MCU [CFG: SPI1 comment]. As written, the first impedance test would take the heartbeat pins (inference). All of these pins are provisional. Confirmed and recorded as `OI-SWCI-58` (corrected 2026-12-26, check.md #6).
+- **Cervical impedance inputs, likely clash.** Channels 8 and 9 are assigned to the two cervical electrodes [CFG: NP_IMP_CVNS_L_ADC_CH, NP_IMP_CVNS_R_ADC_CH]. On the STM32G0 family these inputs are normally on PB0 and PB1, which are the BES and tDCS enables [CFG: NP_EN_BES_PIN, NP_EN_TDCS_PIN] (confirmed in `OI-SWCI-58` against the STM32G071 datasheet; corrected 2026-12-26, check.md #6).
+- **NTC channel 4, likely wrong number.** PB11 is paired with ADC channel 12 [CFG: NP_NTC4_PIN, NP_NTC4_ADC_CH]; on this family channel 12 is normally the internal temperature sensor and PB11 is channel 15 (confirmed in `OI-SWCI-58` against the datasheet; corrected 2026-12-26, check.md #6).
 - **R-peak capture.** The interface header describes TIM2 input capture on PA8; the driver uses a plain interrupt because nothing in the tree confirms PA8 has a TIM2 route [firmware/safety_mcu/platform/np_hal_rpeak.c header comment; NP-SW-CI-001 OI-SWCI-29].
 - **Independent watchdog.** NP-HW-HUB-001 §7.2.6 describes a hung safety-MCU loop with no watchdog; the log records the watchdog built on 2026-09-25 and `OI-RISK2-05` closed [completed-decisions 2026-09-25 `OI-RISK2-05`]. The log and code are the later sources.
 - **Accessory ports.** The enclosure document lists USB-C and DFU/service ports; the accessory documents need hub accessory ports it leaves out [NP-TOOL-HUB-001 §7 OI-HTOOL-08; NP-HW-NASAL-001 §2 A12.7].
 
-- Vault LED rail voltage. NP-DRV-SHELL-002 assumes 12 V, "explicitly an estimate against OI-SHELL2-01"; NP-HW-HEXTILE derives 24 V twice (contact current and string length). At 12 V one tile takes 2.08 A, 1.04 A per `VLED+` contact, with no margin on the ≥1.0 A rating. [NP-HW-HUB-001 §7.5.5]
-- `VLED+` contacts per tile. NP-DRV-SHELL-002 allots 2; NP-HW-HEXTILE assumed 4. [NP-HW-HUB-001 §7.5.5]
+- Vault LED rail voltage. Settled at 24 V (corrected 2026-12-26, check.md #4). NP-HW-HUB-001 §7.5.5 still describes the earlier 12 V estimate in NP-DRV-SHELL-002; NP-HW-HEXTILE derives 24 V twice (contact current and string length). At 12 V one tile takes 2.08 A, 1.04 A per `VLED+` contact, with no margin on the ≥1.0 A rating. [NP-HW-HUB-001 §7.5.5]
+- `VLED+` contacts per tile. Settled at 3, with 3 `PGND`, by the principal on 2026-08-11 (corrected 2026-12-26, check.md #3). The 2 and 4 in NP-HW-HUB-001 §7.5.5 are both retired. [NP-DRV-SHELL-002 §5.1.4, §5.1.5]
 
 - T1 peak: "T1 peak ~45–50W (65W PD)" [CLAUDE.md §4.5; hardware-detail §4.5], against "NOT REACHABLE — 38.4 W distributed, 15.9 W at N = 6" [NP-PWR-THERM-001 §9]. The table edit is routed to `OI-PWRTH-06`.
 - Converter coil value: 0.9 µH typical (DS14791 §3.4.4) against 1 µH (DS14791 Table 28, AN5967); the document uses 1 µH. [NP-EMC-SMPS-001 §2.2]
@@ -570,10 +570,10 @@ One row per hub signal group the firmware expects. No pin map is given or implie
 | OI-HUB-C22 | Schematic review of Hub PCB Rev C and cluster board against HUB-REQ-C06 and C07 | [NP-HW-HUB-001 §7.2.5, §7.2.6] |
 | OI-HUB-C23 | Firmware and host tests for read-back and `VAULT_FEED_EN` | [NP-HW-HUB-001 §7.2.6] |
 | OI-FMEA-06 | NTC channel count; also reopens the one-bit cranial policy if it finds a one-cluster hazard | [NP-HW-HUB-001 §7.2.1, §7.2.3] |
-| OI-HEXTILE-14 | Whether `SAFE_ENn` becomes broadcast, which drops the cluster tail from 12 to 11 conductors | [NP-HW-HUB-001 §7.2.4] |
+| OI-HEXTILE-14 | CLOSED 2026-08-16 (18 connectors, 20 positions). The conductor count is now `OI-HUB-C25` (corrected 2026-12-26, check.md #5) | [NP-HW-HEXTILE-001 §11; NP-HW-HUB-001 §11] |
 | OI-SWCI-27 | Pull-up value on `PBM_CRANIAL_EN#` | [NP-HW-HUB-001 §7.2.5] |
 | OI-SWCI-49 | Final IWDG timeout | [CFG: NP_SAFETY_IWDG_TIMEOUT_MS] |
-| OI-RISK2-05 | Hung safety-MCU main loop | [NP-HW-HUB-001 §7.2.6] |
+| OI-RISK2-05 | CLOSED 2026-09-25: the watchdog is built (corrected 2026-12-26, check.md #5) | [NP-RISK-002 §7] |
 
 ### Status in the two logs at the same commit
 
