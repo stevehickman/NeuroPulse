@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1050 854" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#191919"><rect width="1050" height="854" fill="#fff"/><text x="24" y="34" font-size="20" font-weight="bold">Most light protocols make far more heat than any practical cooling removes</text>
+<text x="24" y="56" fill="#666">Heat in the busiest tile, W, on a scale where each step doubles. 30 °C room, long session, 42 °C face, no margin. Calculated, not measured.</text>
+<path d="M230 84 H270" stroke="#8a8a8a" stroke-width="2"/><circle cx="270" cy="84" r="5" fill="#191919"/><circle cx="230" cy="84" r="4.5" fill="#fff" stroke="#191919" stroke-width="2"/>
+<text x="284" y="88" >Asked: hollow, best emitters recorded; solid, design-target emitters</text>
+<rect x="230" y="100" width="4" height="16" rx="1.5" fill="#257de0"/>
+<text x="242" y="113" >Allowed: as designed</text>
+<rect x="420" y="100" width="4" height="16" rx="1.5" fill="#f47230"/>
+<text x="432" y="113" >Allowed: front cover and fan</text>
+<rect x="610" y="100" width="4" height="16" rx="1.5" fill="#00a888"/>
+<text x="622" y="113" >Allowed: water loop</text>
+<path d="M269.7 136 V758" stroke="#e4e4e4"/>
+<text x="269.7" y="776" text-anchor="middle" fill="#666">0.25</text>
+<path d="M393.1 136 V758" stroke="#e4e4e4"/>
+<text x="393.1" y="776" text-anchor="middle" fill="#666">0.5</text>
+<path d="M516.5 136 V758" stroke="#e4e4e4"/>
+<text x="516.5" y="776" text-anchor="middle" fill="#666">1</text>
+<path d="M639.9 136 V758" stroke="#e4e4e4"/>
+<text x="639.9" y="776" text-anchor="middle" fill="#666">2</text>
+<path d="M763.2 136 V758" stroke="#e4e4e4"/>
+<text x="763.2" y="776" text-anchor="middle" fill="#666">4</text>
+<path d="M886.6 136 V758" stroke="#e4e4e4"/>
+<text x="886.6" y="776" text-anchor="middle" fill="#666">8</text>
+<path d="M1010 136 V758" stroke="#e4e4e4"/>
+<text x="1010" y="776" text-anchor="middle" fill="#666">16</text>
+<text x="24" y="158" font-weight="bold">Tiles all in the standard 20</text>
+<text x="216" y="186" text-anchor="end">Autism</text>
+<path d="M247 182 H334.6" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="334.6" cy="182" r="5" fill="#191919" stroke="#fff" stroke-width="1.5"/>
+<circle cx="247" cy="182" r="4.5" fill="#fff" stroke="#191919" stroke-width="2"/>
+<rect x="537.8" y="174" width="4" height="16" rx="1.5" fill="#257de0"/>
+<rect x="559.8" y="174" width="4" height="16" rx="1.5" fill="#f47230"/>
+<rect x="614.1" y="174" width="4" height="16" rx="1.5" fill="#00a888"/>
+<text x="216" y="210" text-anchor="end">Anxiety, Maiello</text>
+<path d="M319.1 206 H406.8" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="406.8" cy="206" r="5" fill="#191919" stroke="#fff" stroke-width="1.5"/>
+<circle cx="319.1" cy="206" r="4.5" fill="#fff" stroke="#191919" stroke-width="2"/>
+<rect x="401.5" y="198" width="4" height="16" rx="1.5" fill="#257de0"/>
+<rect x="451" y="198" width="4" height="16" rx="1.5" fill="#f47230"/>
+<rect x="521.5" y="198" width="4" height="16" rx="1.5" fill="#00a888"/>
+<text x="216" y="234" text-anchor="end">Depression, Cassano</text>
+<path d="M353.4 230 H439.8" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="439.8" cy="230" r="5" fill="#191919" stroke="#fff" stroke-width="1.5"/>
+<circle cx="353.4" cy="230" r="4.5" fill="#fff" stroke="#191919" stroke-width="2"/>
+<rect x="401.5" y="222" width="4" height="16" rx="1.5" fill="#257de0"/>
+<rect x="451" y="222" width="4" height="16" rx="1.5" fill="#f47230"/>
+<rect x="521.5" y="222" width="4" height="16" rx="1.5" fill="#00a888"/>
+<text x="216" y="258" text-anchor="end">Mild impairment, Papi</text>
+<path d="M474.5 254 H561.8" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="561.8" cy="254" r="5" fill="#191919" stroke="#fff" stroke-width="1.5"/>
+<circle cx="474.5" cy="254" r="4.5" fill="#fff" stroke="#191919" stroke-width="2"/>
+<rect x="401.5" y="246" width="4" height="16" rx="1.5" fill="#257de0"/>
+<rect x="451" y="246" width="4" height="16" rx="1.5" fill="#f47230"/>
+<rect x="521.5" y="246" width="4" height="16" rx="1.5" fill="#00a888"/>
+<text x="216" y="282" text-anchor="end">Parkinson's</text>
+<path d="M538.2 278 H658.4" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="658.4" cy="278" r="5" fill="#191919" stroke="#fff" stroke-width="1.5"/>
+<circle cx="538.2" cy="278" r="4.5" fill="#fff" stroke="#191919" stroke-width="2"/>
+<rect x="516.3" y="270" width="4" height="16" rx="1.5" fill="#257de0"/>
+<rect x="552.8" y="270" width="4" height="16" rx="1.5" fill="#f47230"/>
+<rect x="598.1" y="270" width="4" height="16" rx="1.5" fill="#00a888"/>
+<text x="216" y="306" text-anchor="end">Anxiety Relief</text>
+<path d="M586.3 302 H704.8" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="704.8" cy="302" r="5" fill="#191919" stroke="#fff" stroke-width="1.5"/>
+<circle cx="586.3" cy="302" r="4.5" fill="#fff" stroke="#191919" stroke-width="2"/>
+<rect x="401.5" y="294" width="4" height="16" rx="1.5" fill="#257de0"/>
+<rect x="451" y="294" width="4" height="16" rx="1.5" fill="#f47230"/>
+<rect x="521.5" y="294" width="4" height="16" rx="1.5" fill="#00a888"/>
+<text x="216" y="330" text-anchor="end">ADHD Focus</text>
+<path d="M599 326 H718.4" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="718.4" cy="326" r="5" fill="#191919" stroke="#fff" stroke-width="1.5"/>
+<circle cx="599" cy="326" r="4.5" fill="#fff" stroke="#191919" stroke-width="2"/>
+<rect x="401.5" y="318" width="4" height="16" rx="1.5" fill="#257de0"/>
+<rect x="451" y="318" width="4" height="16" rx="1.5" fill="#f47230"/>
+<rect x="521.5" y="318" width="4" height="16" rx="1.5" fill="#00a888"/>
+<text x="216" y="354" text-anchor="end">Depression, Schiffer</text>
+<path d="M697.8 350 H785.4" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="785.4" cy="350" r="5" fill="#191919" stroke="#fff" stroke-width="1.5"/>
+<circle cx="697.8" cy="350" r="4.5" fill="#fff" stroke="#191919" stroke-width="2"/>
+<rect x="451" y="342" width="4" height="16" rx="1.5" fill="#257de0"/>
+<rect x="491.7" y="342" width="4" height="16" rx="1.5" fill="#f47230"/>
+<rect x="549.9" y="342" width="4" height="16" rx="1.5" fill="#00a888"/>
+<text x="216" y="378" text-anchor="end">Anxiety, Wang</text>
+<path d="M736.4 374 H823.4" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="823.4" cy="374" r="5" fill="#191919" stroke="#fff" stroke-width="1.5"/>
+<circle cx="736.4" cy="374" r="4.5" fill="#fff" stroke="#191919" stroke-width="2"/>
+<rect x="472.5" y="366" width="4" height="16" rx="1.5" fill="#257de0"/>
+<rect x="512.7" y="366" width="4" height="16" rx="1.5" fill="#f47230"/>
+<rect x="562.5" y="366" width="4" height="16" rx="1.5" fill="#00a888"/>
+<text x="216" y="402" text-anchor="end">Memory Boost</text>
+<circle cx="835.1" cy="398" r="5" fill="#191919" stroke="#fff" stroke-width="1.5"/>
+<rect x="472.5" y="390" width="4" height="16" rx="1.5" fill="#257de0"/>
+<rect x="512.7" y="390" width="4" height="16" rx="1.5" fill="#f47230"/>
+<rect x="562.5" y="390" width="4" height="16" rx="1.5" fill="#00a888"/>
+<text x="24" y="452" font-weight="bold">Needs 16 to 34 tiles</text>
+<text x="216" y="480" text-anchor="end">Brain injury, Naeser</text>
+<path d="M262.5 476 H353.4" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="353.4" cy="476" r="5" fill="#191919" stroke="#fff" stroke-width="1.5"/>
+<circle cx="262.5" cy="476" r="4.5" fill="#fff" stroke="#191919" stroke-width="2"/>
+<rect x="342.2" y="468" width="4" height="16" rx="1.5" fill="#257de0"/>
+<rect x="394.6" y="468" width="4" height="16" rx="1.5" fill="#f47230"/>
+<rect x="487.6" y="468" width="4" height="16" rx="1.5" fill="#00a888"/>
+<text x="216" y="504" text-anchor="end">Alzheimer's, Woźniak-Mitał</text>
+<path d="M324.5 500 H410.1" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="410.1" cy="500" r="5" fill="#191919" stroke="#fff" stroke-width="1.5"/>
+<circle cx="324.5" cy="500" r="4.5" fill="#fff" stroke="#191919" stroke-width="2"/>
+<rect x="342.2" y="492" width="4" height="16" rx="1.5" fill="#257de0"/>
+<rect x="394.6" y="492" width="4" height="16" rx="1.5" fill="#f47230"/>
+<rect x="487.6" y="492" width="4" height="16" rx="1.5" fill="#00a888"/>
+<text x="216" y="528" text-anchor="end">Alzheimer's, Chun</text>
+<path d="M483.3 524 H571.2" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="571.2" cy="524" r="5" fill="#191919" stroke="#fff" stroke-width="1.5"/>
+<circle cx="483.3" cy="524" r="4.5" fill="#fff" stroke="#191919" stroke-width="2"/>
+<rect x="342.2" y="516" width="4" height="16" rx="1.5" fill="#257de0"/>
+<rect x="394.6" y="516" width="4" height="16" rx="1.5" fill="#f47230"/>
+<rect x="487.6" y="516" width="4" height="16" rx="1.5" fill="#00a888"/>
+<text x="216" y="552" text-anchor="end">Deep Sleep</text>
+<path d="M571.2 548 H690.6" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="690.6" cy="548" r="5" fill="#191919" stroke="#fff" stroke-width="1.5"/>
+<circle cx="571.2" cy="548" r="4.5" fill="#fff" stroke="#191919" stroke-width="2"/>
+<rect x="391.1" y="540" width="4" height="16" rx="1.5" fill="#257de0"/>
+<rect x="411.3" y="540" width="4" height="16" rx="1.5" fill="#f47230"/>
+<rect x="516.3" y="540" width="4" height="16" rx="1.5" fill="#00a888"/>
+<text x="216" y="576" text-anchor="end">Alpha Calm</text>
+<path d="M610.9 572 H730.6" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="730.6" cy="572" r="5" fill="#191919" stroke="#fff" stroke-width="1.5"/>
+<circle cx="610.9" cy="572" r="4.5" fill="#fff" stroke="#191919" stroke-width="2"/>
+<rect x="322.5" y="564" width="4" height="16" rx="1.5" fill="#257de0"/>
+<rect x="351.4" y="564" width="4" height="16" rx="1.5" fill="#f47230"/>
+<rect x="474.8" y="564" width="4" height="16" rx="1.5" fill="#00a888"/>
+<text x="216" y="600" text-anchor="end">Gamma + Theta</text>
+<path d="M610.9 596 H730.6" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="730.6" cy="596" r="5" fill="#191919" stroke="#fff" stroke-width="1.5"/>
+<circle cx="610.9" cy="596" r="4.5" fill="#fff" stroke="#191919" stroke-width="2"/>
+<rect x="342.2" y="588" width="4" height="16" rx="1.5" fill="#257de0"/>
+<rect x="380.1" y="588" width="4" height="16" rx="1.5" fill="#f47230"/>
+<rect x="489.7" y="588" width="4" height="16" rx="1.5" fill="#00a888"/>
+<text x="216" y="624" text-anchor="end">Full T1 Immersive</text>
+<path d="M610.9 620 H730.6" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="730.6" cy="620" r="5" fill="#191919" stroke="#fff" stroke-width="1.5"/>
+<circle cx="610.9" cy="620" r="4.5" fill="#fff" stroke="#191919" stroke-width="2"/>
+<rect x="322.5" y="612" width="4" height="16" rx="1.5" fill="#257de0"/>
+<rect x="351.4" y="612" width="4" height="16" rx="1.5" fill="#f47230"/>
+<rect x="474.8" y="612" width="4" height="16" rx="1.5" fill="#00a888"/>
+<text x="216" y="648" text-anchor="end">Gamma Focus</text>
+<path d="M623.1 644 H742" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="742" cy="644" r="5" fill="#191919" stroke="#fff" stroke-width="1.5"/>
+<circle cx="623.1" cy="644" r="4.5" fill="#fff" stroke="#191919" stroke-width="2"/>
+<rect x="342.2" y="636" width="4" height="16" rx="1.5" fill="#257de0"/>
+<rect x="394.6" y="636" width="4" height="16" rx="1.5" fill="#f47230"/>
+<rect x="487.6" y="636" width="4" height="16" rx="1.5" fill="#00a888"/>
+<text x="216" y="672" text-anchor="end">Flow State</text>
+<path d="M623.1 668 H742" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="742" cy="668" r="5" fill="#191919" stroke="#fff" stroke-width="1.5"/>
+<circle cx="623.1" cy="668" r="4.5" fill="#fff" stroke="#191919" stroke-width="2"/>
+<rect x="342.2" y="660" width="4" height="16" rx="1.5" fill="#257de0"/>
+<rect x="380.1" y="660" width="4" height="16" rx="1.5" fill="#f47230"/>
+<rect x="489.7" y="660" width="4" height="16" rx="1.5" fill="#00a888"/>
+<text x="216" y="696" text-anchor="end">Focus Prime</text>
+<path d="M623.1 692 H742" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="742" cy="692" r="5" fill="#191919" stroke="#fff" stroke-width="1.5"/>
+<circle cx="623.1" cy="692" r="4.5" fill="#fff" stroke="#191919" stroke-width="2"/>
+<rect x="322.5" y="684" width="4" height="16" rx="1.5" fill="#257de0"/>
+<rect x="351.4" y="684" width="4" height="16" rx="1.5" fill="#f47230"/>
+<rect x="474.8" y="684" width="4" height="16" rx="1.5" fill="#00a888"/>
+<text x="216" y="720" text-anchor="end">Alzheimer's 1064 nm</text>
+<circle cx="835.1" cy="716" r="5" fill="#191919" stroke="#fff" stroke-width="1.5"/>
+<rect x="342.2" y="708" width="4" height="16" rx="1.5" fill="#257de0"/>
+<rect x="394.6" y="708" width="4" height="16" rx="1.5" fill="#f47230"/>
+<rect x="487.6" y="708" width="4" height="16" rx="1.5" fill="#00a888"/>
+<text x="216" y="744" text-anchor="end">Vascular Baseline</text>
+<path d="M869.3 740 H988.8" stroke="#8a8a8a" stroke-width="2"/>
+<circle cx="988.8" cy="740" r="5" fill="#191919" stroke="#fff" stroke-width="1.5"/>
+<circle cx="869.3" cy="740" r="4.5" fill="#fff" stroke="#191919" stroke-width="2"/>
+<rect x="322.5" y="732" width="4" height="16" rx="1.5" fill="#257de0"/>
+<rect x="351.4" y="732" width="4" height="16" rx="1.5" fill="#f47230"/>
+<rect x="474.8" y="732" width="4" height="16" rx="1.5" fill="#00a888"/>
+<text x="620" y="798" text-anchor="middle" fill="#666">Heat in the busiest lit tile, W</text>
+<text x="24" y="822" fill="#666" font-size="12">A protocol passes when its circle is left of the coloured bar. Memory Boost and Alzheimer's 1064 nm are drawn at the 28 mW/cm² their emitters can give.</text>
+<text x="24" y="838" fill="#666" font-size="12">No tile has the 850 nm that Autism asks for; it is drawn as if 830 nm would do.</text></svg>

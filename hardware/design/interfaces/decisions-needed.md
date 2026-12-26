@@ -32,6 +32,11 @@
 | D13 | Tile contacts: seat tiles on their backs, one contact height, Mill-Max pins | Yes, if Safety accepts another way to set the connection order. The force band widens to about 0.3 to 0.6 N, and wipe is not assured (`OI-SHELL2-12`) | [mechanical-candidates.md](../parts/mechanical-candidates.md) |
 | D14 | Damp insert in the EEG electrodes | Yes, for a trial. No thin, gel-free electrode that works through hair was found | Same |
 | D15 | Clamp that pulls each tile from behind | Yes with two bowls. With D1 it is replaced by catches in the frame | [mechanical.md](mechanical.md) |
+| D23 | Closing the heat gap. Of the 22 fixed-zone light protocols, three pass at 25 °C and none at 30 °C | Efficient LEDs first (50 % or better), even if the light board changes. Fallback: a fan under a front cover, which puts a fan back on the head | [heat-options.md](../checks/heat-options/heat-options.md) |
+| D24 | The 30 °C room limit for full output | Keep it | Same |
+| D25 | Wellness presets that ask for 5 to 10 times the heat allowed at 30 °C | Ask Clinical to write dimmer ones as new protocols. Never clamp the present ones | Same |
+| D26 | Vascular Baseline and the two 1064 nm files | Withdraw for now, with Clinical | Same |
+| D27 | Goggles and ear cups detachable, worn only when a protocol uses them | Yes. The helmet is about 2.02 kg with both and 20 tiles | [lighter.md](../checks/lighter/lighter.md) |
 
 ## 3. For Safety first, then the principal
 
@@ -54,7 +59,7 @@ These are not decisions. Each must be closed, with a simulation where it applies
 - Safety review N1 to N7: output senses above the processor's pin rating, a test supply too weak for the switches, a normal stop read as a stuck switch, thin ground-diode margins, an over-voltage cut that does not latch, and a contact check with no detector.
 - The tile's documented 70 °C fuse is in no tile circuit.
 - Heat posts carry the whole thermal case and have never been tested.
-- **The helmet cannot shed the heat most light protocols ask for** ([thermal.md](../checks/thermal/thermal.md)). All 20 tiles together can take about 18.7 W of heat in a 25 °C room and 13.9 W at 30 °C, with no margin to the 42 °C limit. Of the eight light protocols checked that fit the standard 20, one passes, at 25 °C only.
+- **The helmet cannot shed the heat most light protocols ask for** ([thermal.md](../checks/thermal/thermal.md)). All 20 tiles together can take about 18.7 W of electrical input in a 25 °C room and 13.9 W at 30 °C (12.2 and 9.0 W of heat), with no margin to the 42 °C limit. Of the eight light protocols checked that fit the standard 20, one passes, at 25 °C only.
 - The hub outline has no room for the new safety parts. D2 changes it.
 - 1064 nm dose figures assume a sensor response of about 0.90 A/W; the maker's curve reads about 0.6.
 
