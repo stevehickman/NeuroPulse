@@ -4,7 +4,8 @@
 //! WHAT THIS IS. Pure functions over bytes: compose the signed body, compose the message the tier authority
 //! signs, assemble the 72-byte record from a signature the authority returned, verify a record with the
 //! safety MCU's order of checks (`firmware/safety_mcu/src/np_tier_identity.c`, SW01-M10; [`verify_record`] says
-//! where its signature check is stricter than the MCU's), and decide the factory step's refusals (a non-blank window, an unreleased or mismatched hardware version, a unit whose own tier report
+//! where its signature check is stricter than the MCU's), and decide the factory step's refusals (a non-blank
+//! window, an unreleased or mismatched hardware version, a unit whose own tier report
 //! does not read `OK` with the build record's tier and version).
 //!
 //! WHAT THIS IS NOT. It holds no secret and contains no signer. Who signs, where the key lives, the list of
