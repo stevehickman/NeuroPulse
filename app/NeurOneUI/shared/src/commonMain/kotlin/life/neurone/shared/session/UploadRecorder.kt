@@ -1,0 +1,82 @@
+package life.neurone.shared.session
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import life.neurone.core.models.HelmetRefusalCause
+import life.neurone.core.models.UploadVerdict
+import life.neurone.core.protocol.NPProtocolEntry
+import life.neurone.core.protocol.NPProtocolLibrary
+import life.neurone.core.protocol.familyKey
+
+/**
+ * Waits for the helmet's answer to an upload, records how the upload ended (`SWR-UP-02`), and holds what the person is then to be told.
+ * It runs in the app's own [scope] and not a screen's: before the helmet answers, the person may open another tab, turn the phone, hand it
+ * to someone else or lock it, and the helmet may hold the protocol all the same.
+ *
+ * The used flag goes into the install's library whoever is open by then, because it names nobody (`SWR-WO-02`), and a locked library keeps
+ * it for the unlock (`REQ-PRES-01` (b)). What is to be told is for the person who sent the protocol alone: it is in memory only, and goes
+ * when another profile is opened (`REQ-SW03-47`) or the presence gate locks (`REQ-PRES-01` (d)).
+ *
+ * If the app ends before the helmet answers, nothing is recorded (`OI-UI-KMP-14`).
+ */
+class UploadRecorder(
+    private val scope: CoroutineScope,
+    private val uploader: ProtocolUploader,
+    private val library: () -> NPProtocolLibrary,
+    /** The open profile's id; null while none is open or the presence gate is locked. */
+    private val openProfile: () -> String?,
+) {
+    /** How the upload last sent ended, to be told once. Not a data class: two uploads that end alike are told of twice. */
+    class Notice internal constructor(val outcome: ProgrammingOutcome)
+
+    private val toTell = MutableStateFlow<Notice?>(null)
+
+    /** What the Session tab has still to tell the person, or null. It stays until [told], so it waits for a person on another tab. */
+    val notice: StateFlow<Notice?> = toTell
+
+    /** The upload last sent, by the hash of its bytes. */
+    private var lastSent: String? = null
+
+    /** The profile that sent it, while its person may still be told how it ended. */
+    private var lastSender: String? = null
+
+    /**
+     * Follow the upload of [entry] whose bytes hash to [sentHash]. [sender] is the profile that was open when the protocol was chosen. A
+     * refusal is told of every upload; that the helmet holds the protocol, only of one for use without a phone ([autonomous]).
+     */
+    fun follow(entry: NPProtocolEntry, sentHash: String, autonomous: Boolean, sender: String?) {
+        // The wait can outlast a lock, through which nothing of the protocol may be held (REQ-PRES-01 (d)). Its family's id is all the record needs.
+        val family = entry.familyKey()
+        lastSent = sentHash
+        lastSender = sender
+        toTell.value = null
+        scope.launch {
+            val report = uploader.verify(sentHash)
+            // The helmet keeps one report, of the last bytes it received. Once another protocol has been sent, a report of other bytes is
+            // about that one and does not answer this upload, which the helmet may hold.
+            val verdict = if (lastSent != sentHash && report.helmetHash != sentHash) UploadVerdict.of(null) else report
+            library().recordUploadResult(family, sentHash, verdict.helmetStatus, verdict.helmetHash, verdict.helmetRefusal)
+
+            if (lastSent != sentHash || lastSender == null || lastSender != openProfile()) return@launch
+            // The "sent" message was true when it was shown; this is what the helmet then decided, whatever its reason. A final answer for
+            // other bytes says nothing about this upload: the helmet may hold something else. A write the link refused never reached the
+            // helmet, so no answer is not "stored": it is told as a refusal, unless the helmet gave a reason of its own (REQ-SW03-31 (a)).
+            val cause = verdict.causeFor(sentHash) ?: HelmetRefusalCause.OTHER.takeIf { uploader.writeRefused }
+            if (cause != null || autonomous) toTell.value = Notice(ProgrammingOutcome.of(cause))
+        }
+    }
+
+    /** The person has been told [notice]. */
+    fun told(notice: Notice) {
+        toTell.compareAndSet(notice, null)
+    }
+
+    /** Whose profile is open may have changed, or is not known while locked: what is to be told stays only for the person who sent the protocol. */
+    fun keepNoticeForItsPerson() {
+        if (lastSender == openProfile()) return
+        lastSender = null
+        toTell.value = null
+    }
+}

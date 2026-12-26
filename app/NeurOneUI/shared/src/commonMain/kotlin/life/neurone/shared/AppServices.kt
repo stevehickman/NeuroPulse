@@ -53,6 +53,7 @@ import life.neurone.core.session.SessionHistoryStore
 import life.neurone.shared.ble.NeurOneGattManager
 import life.neurone.shared.migration.SharedClearActions
 import life.neurone.shared.session.ProtocolUploader
+import life.neurone.shared.session.UploadRecorder
 
 /**
  * The composition root, written once. It builds every store and gate the screens read from
@@ -807,9 +808,16 @@ class AppServices(
         sentProtocolWarnings.value = emptyList()
     }
 
-    /** Whose profile is open may have changed, or is not known while locked: the warnings stay only for the person who sent the protocol. */
+    /** Records how each upload ended, whatever becomes of the screen it was sent from (`SWR-UP-02`), and holds what the person is told of it. */
+    val uploadRecorder = UploadRecorder(scope, protocolUploader, { protocolLibrary }, { openProfile.id })
+
+    /**
+     * Whose profile is open may have changed, or is not known while locked: the warnings, and what the helmet decided, stay only for the
+     * person who sent the protocol.
+     */
     private fun keepCompileWarningsForTheirPerson() {
         if (warnedProfile != openProfile.id) dismissCompileWarnings()
+        uploadRecorder.keepNoticeForItsPerson()
     }
 
     init {
