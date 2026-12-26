@@ -1,12 +1,12 @@
 # Safety circuits, T1 (Home)
 
-**Status:** Proposal for Safety's review, second version, 2026-12-26. Not a controlled document. Nothing here is built, simulated or measured.
+**Status:** Proposal for Safety's review, third version, 2026-12-26. Not a controlled document. Nothing here is built, simulated or measured.
 
 **Basis:** Decisions G2-1 to G2-3 and G2-11 in [PROGRAM_PLAN.md](../PROGRAM_PLAN.md) §8, and findings S-1 to S-14 in [electrical.md](electrical.md) §24.
 
 **Reviewed by:** [H-safety-circuits.md](../review/H-safety-circuits.md), 12 serious and 14 minor findings. §16 says what each one changed.
 
-**Layout assumed:** two bowls, hub on the helmet. §13 says what changes if the hub moves off the head and the two bowls become one.
+**Layout assumed:** one shell, 34 sockets on seven controller boards, and electronics split between a head board and an off-head board ([split-architecture.md](split-architecture.md)). The safety processor, the cut-off and every enable are on the head board. "Hub" below means the head board. What the split changed is marked **Split** in each section; those changes have not been reviewed either.
 
 **Parts:** rows `S-…` and `G-HALL` in [electronic-candidates.md](../parts/electronic-candidates.md) §10 and §11.
 
@@ -17,17 +17,17 @@
 | # | Circuit | Recommended | Single faults that still defeat it |
 |---|---|---|---|
 | 1 | Over-temperature, per board | Two comparators on each tile sensor, one "all well" line per board, each comparator tested before every grant | A sensor that reads wrongly cool, because it is loose from its plate |
-| 2 | USB-C pulled out | Two supervisors and a cable-present check, held in a latch that only the safety processor clears | None found with a USB-C to USB-C cable. With a USB-A cable, a leaking blocking switch |
+| 2 | USB-C or the head cable pulled out | Two supervisors on the head's 24 V and a power-present tone from the off-head unit, held in a latch that only the safety processor clears | None found that leaves all three paths reading "present". The gate behind the tone runs partly on the PD controller's own firmware |
 | 3 | The nine other enables | Three-input NOR buffer. If the 2026-09-25 decision is reopened: a sense after the last switch of each output, and a second supply cut | An output that is wrong **while it is allowed on** |
 | 4 | Contact check | Isolated switches, a reference resistor read the way the firmware expects, two test resistors | A pad that lifts in use; a short of a few ohms between the pads |
 | 5 | Goggles | Sensors on their own small supply, seat proved before any light, current limit per side and per channel | A stray magnet holding a seat sensor; a wrong eye-open reading |
 | 6 | Nasal temperature | One sensor in each tip, comparators in series with the light supply, supply sensed after the switch | A sensor loose from the tip |
 | 7 | Main-processor reset | The same latch drops the permits and clears the converters | None found for a reset. A hang takes up to 1.5 s, as today |
-| 8 | Latches | One supervised loop with an end resistor | One latch switch stuck closed |
+| 8 | Latches | **Not needed with one shell,** if Safety agrees. The loop and its two pins stay reserved | – |
 
 §12 gives the full list, with common causes.
 
-**Counts:** each tail has 14 conductors and the rear connector has 68 contacts (§11).
+**Counts:** each tail has 14 conductors, and the flex from the wiring node to the head board has 68 (§11).
 
 **Pins:** the full T1 proposal needs 26 more pins, and 25 are free. **Recommend** retiring the five cranial temperature inputs that have no source. T1 then fits the 64-pin part with four pins left. T2 does not fit without a further step (§10).
 
@@ -73,6 +73,7 @@ load-switch enable: pull-down to PGND, the switch's own ground
 - **An open `DGND` wire cannot lift the board's ground.** The board's current then returns through the diode into `PGND`. The ground sits about one diode drop high, so an enable input still reads LOW and `OT_OK[n]` LOW still reads LOW at the hub. **This must be shown on the bench** with the worst diode drop and the lowest input threshold. In normal use the diode does not conduct, so the grounds still join only at the hub.
 - **No separate reference is needed.** The sensor and the trip divider hang on the same 3.3 V.
 - **The trip point is Safety's.** Documents differ: 62 °C cutoff in `np_safety_config.h`, and 62 °C throttle with 65 °C cutoff in `NP-HW-HEXTILE-001` and `NP-FMEA-001`. The present 55 °C re-arm level needs hysteresis on the board, or a wait in firmware. Neither is changed here.
+- **The trip point must hold with the tile lit at its highest allowed power.** The heat post and the graphite film are part of this chain: without the film the hottest face rises by about 11.7 °C ([thermal.md](../checks/thermal/thermal.md), calculated).
 - **Accuracy (inference):** the signal moves about 18 mV per °C near 62 °C. The comparators' worst offsets, 8 and 10 mV, are about 0.5 °C. A ±3 % tolerance on B adds more than 1 °C, and the Class B tap adds up to 0.6 °C. The trip point must allow for all three.
 
 **Two other layers are named in the documents.** The 85 °C cutoff in `NP-FMEA-001` is the safety processor's own chip temperature, so it does not see a tile. The thermal fuse near 70 °C belongs to the "zone module", the part before today's tile. **No tile circuit seen here has one.** Safety should say whether it is still required.
@@ -124,7 +125,7 @@ load-switch enable: pull-down to PGND, the switch's own ground
 | Sensor in range but wrong, for example loose from its plate | **Gap.** The Class B throttle uses the same sensor, so both fail together |
 | Safety processor resets | Permits off. Safe |
 
-**Why the comparators stay open-drain.** The review prefers outputs that are LOW without power. The push-pull version, TLV7034, does hold LOW below its minimum supply. With its supply pin open it cannot promise that. Sixteen such outputs also need two more eight-input gates on a board that is already near its fill limit. The test finds the fault before the next grant instead.
+**Why the comparators stay open-drain.** The review prefers outputs that are LOW without power. The push-pull version, TLV7034, does hold LOW below its minimum supply. With its supply pin open it cannot promise that. Sixteen such outputs also need two more eight-input gates on each board. The test finds the fault before the next grant instead.
 
 **Pins:** eight inputs, which replace the job of the five old temperature inputs (`OI-FMEA-06`).
 
@@ -133,6 +134,16 @@ load-switch enable: pull-down to PGND, the switch's own ground
 **Hazard:** stimulation runs on from the 22 F store after the wearer pulls the cable, then ends as the rails sag in no set order (RISK-PWRSRC-01 in `NP-PWRSRC-001`). The cable pull is the accepted stop when the app link is down.
 
 **Requirement source:** G2-2 and `OI-PWRSRC-11`. `NP-PWRSRC-001` §16 asks for a **latched** input and a passive discharge (RISK-PWRSRC-07).
+
+**Split, 2026-12-26. This replaces the USB-side sensing in the diagram and text below; the latch, the gates and the rules do not change.**
+
+| In the diagram | With the split |
+|---|---|
+| Both supervisors on `VBUS` | Both on `V24_HEAD`, the 24 V that arrives by the cable |
+| `CABLE_LOST` from the CC comparators | `USB_OK`, a tone made off the head only while `VBUS`, the cable, the PD contract and the unit's temperature are all good. A detector on the head reads "no edges" as a stop, so a stuck, open or shorted line stops |
+| Trip point between the lowest 5 V contract and the 3.3 V rail's limit | Between the lowest 24 V in normal use, cable drop included, and the level where the head's converters start to fall. Neither edge is measured |
+| Store, blocking switch and discharge | On the off-head board. The store cannot feed the head once the tone has stopped the outputs, because the latch holds |
+| USB-A cable gap | Closed in hardware, as proposed: no PD contract, no tone, no permit |
 
 ```
 USB-C VBUS --+-- bleed --+-- divider, clamp --> supervisor 1 --> PWR_BAD (HIGH = lost) --+--> every permit buffer, directly
@@ -206,6 +217,8 @@ PWR_BAD (§3, pull-up) ------------------------+
 
 ### Part B: a request to reopen the decision of 2026-09-25
 
+**Still undecided, 2026-12-26.** Both versions are kept, with separate pins.
+
 **What was decided.** The principal required a read-back on the **cranial permit only**, with an independent actuator, `VAULT_FEED_EN` (HUB-REQ-C07). Read-back on all ten enables was considered and not taken; one recorded drawback was that it forces a larger package. The other nine stay at the risk level accepted then, and their written justification is still owed (`NP-FMEA-001` §4).
 
 **What has changed.** G2-1 has chosen the 64-pin part. The review also shows that switches after the permit can stick without anything seeing it.
@@ -214,7 +227,7 @@ PWR_BAD (§3, pull-up) ------------------------+
 
 ```
 hub supply --> AUX feed switch (AUX_FEED_EN, pull-down) --+--> output switches --> pads source, ear-clip source, goggle L, goggle R, nasal light
-                       weak test supply: 33 kΩ from 3.3 V +          |
+     test supply: 330 Ω and a diode from 3.3 V, only while AUX is off +   |
                                                           |          +--> series resistor --> OUT_x --> safety processor, one each
                                                           +--> AUX_FEED_RB --> safety processor
 24 V --> vault feed switch (VAULT_FEED_EN) ---------------+--> VAULT_FEED_RB --> safety processor
@@ -223,7 +236,9 @@ hub supply --> AUX feed switch (AUX_FEED_EN, pull-down) --+--> output switches -
 - **The rule is the same as for the cranial line.** If an output or a feed reads on while it is commanded off, on two reads in a row, the safety processor cuts that feed, latches a fault, withholds every grant and needs a power cycle.
 - **An output that reads off while it is granted** is withdrawn and recorded, so that it cannot come back by itself. For the cranial line HUB-REQ-C07 (d) stays as it is: report, and do not cut.
 - **`AUX_FEED_EN` is LOW whenever none of the five is granted. `VAULT_FEED_EN` is LOW whenever the cranial line is not granted,** in both versions. A load switch stuck on at a controller board, which nothing at the hub can see, then goes dark when the permit is withdrawn. HUB-REQ-C07 does not ask for this; it adds to it.
-- **The weak supply lets the switches be tested without energy.** At 33 kΩ it can give at most 0.1 mA. It leaves the AUX rail near 3 V, so `AUX_FEED_RB` must trip above that and below the real feed voltage, which is not stated and must be clearly higher. Safety must agree that this is harmless in every source, and the schematic must show that a sense input still reads HIGH through each load. If it does not, the test needs a separate permit read-back.
+- **The test supply lets the switches be tested with little energy.** The first value, 33 kΩ, could not hold the rail up through five switches (review N2). It is now 330 Ω and a diode from 3.3 V, connected only while `AUX_FEED_EN` is LOW. It gives at most 10 mA into a dead short (calculated) and leaves the AUX rail near 2.75 V. **Safety must judge whether 3 V and 10 mA behind an output is harmless in every source:** it could light a red LED faintly.
+- **The AUX feed is a fixed 5 V** (review N1). Each sense has a 1:1 divider and a comparator that trips at 1.0 V: the real feed reads 2.5 V, the test level about 1.4 V, off reads 0 V (calculated). The schematic must show that a sense still reads HIGH through each load. If it does not, the test needs a separate permit read-back.
+- **A normal stop must not look like a stuck switch** (review N3). Each switched output gets an active discharge, so that it is under the sense level before the second read.
 - **The vault feed read-back is new even if Part B is refused.** Without it, a shorted vault switch silently removes the cut that HUB-REQ-C07 requires.
 
 ### The two versions
@@ -274,16 +289,17 @@ IMP_EXC, 1 kHz --> capacitor --> resistor R1 --+
                                                                        skin
 Rref -- 0 V <-------------- resistor R2 -------+-- isolated switch --> electrode B
  |                                    R1 + switches + R2 + Rref = 10 kΩ, the firmware's reference leg
- +-- clamps --> amplifier, gain 10 kΩ ÷ Rref --> filter --> safety-processor ADC, one channel each: ear clip, tDCS, BES
+ +-- clamps --> amplifier, gain 10 kΩ ÷ Rref --> detector --> filter --> safety-processor ADC, one channel each: ear clip, tDCS, BES
 
 IMP_CAL --> connects a test resistor inside the window, then one just above the limit, in place of the electrodes
 ```
 
 - **The scale matches the firmware as it stands.** `np_hal_impedance.c` computes contact = 10 kΩ × (full scale − reading) ÷ reading. The amplifier now reads the voltage across the **reference** resistor, so a good contact reads high and an open one reads zero. The first version read across the electrodes, which reversed this: a bad 15 kΩ contact could have passed as about 3.3 kΩ.
+- **A detector is needed** (review N6). The excitation is a 1 kHz square wave, and a filter alone would average it to a fixed level whatever the contact. A two-way analog switch driven by `IMP_EXC` turns it into a steady voltage equal to its height, and the firmware's formula then holds. A poor contact that shifts the phase reads lower, which refuses it. Settling time, tolerance and a simulation are owed.
 - **The protection resistors count as part of the 10 kΩ,** and the gain makes up for them. The reading is then full scale × 10 kΩ ÷ (10 kΩ + contact), which is the firmware's formula. No Class C arithmetic changes. The reference leg is uncalibrated today, and stays so until measured.
 - **Zero reads as open and is refused. Full scale reads as 0 Ω and is refused.** Both already work that way in the code.
 - **Excitation that is too strong would make a bad contact look good.** The test resistor just above the limit catches it: it must be refused.
-- **The switch is now an isolated solid-state one, TPSI2072-Q1:** 600 V, two channels, off without its supply, with 3750 V RMS isolation to its control side. It also covers the inferred 200 V ear-clip case, which the two earlier parts did not. It needs 4.5 to 20 V, and no such rail is on the list yet. Its on-resistance, 65 Ω, falls inside the 10 kΩ. Two or three are needed: the pads share one electrode pair, and the ear clip has one or two.
+- **The switch is now an isolated solid-state one, TPSI2072-Q1:** 600 V, two channels, off without its supply, with 3750 V RMS isolation to its control side. It also covers the inferred 200 V ear-clip case, which the two earlier parts did not. It needs 4.5 to 20 V: the head's 5 V, taken ahead of the AUX switch. Its on-resistance, 65 Ω, falls inside the 10 kΩ. Two or three are needed: the pads share one electrode pair, and the ear clip has one or two.
 - **The switch is off while the stimulator is on,** unless the check below is adopted.
 - **The test current must be charge-balanced and inside the patient-current limits of IEC 60601-1.** That standard was not opened, so no figure is given.
 - **Patient isolation is undecided** (`OI-PWRSRC-10`). If the stimulators are isolated, this front end sits on the patient side.
@@ -428,14 +444,16 @@ main processor pin, HIGH only while its software runs --> open-drain inverter --
 
 **Hazard:** the rail in rule 3 feeds the safety processor, every gate, every read-back and both feed enables. If its converter fails high, all are over-stressed together, and their state is then unknown.
 
+**Split:** the eFuse is on the head's 24 V input. The cut must latch, and as first drawn it did not (review N5). A flip-flop with its own small supply, taken before the eFuse, is set by over-voltage and holds the eFuse off until 24 V is removed. A separate regulator from 5 V feeds the safety rail, so one shorted part puts at most 5 V on it, not 24 V.
+
 ```
-VBUS after the blocking switch --> eFuse, latching, over-voltage input --> 3.3 V converter --+--> hub safety rail
+V24 from the cable (was VBUS) --> eFuse, latching, over-voltage input --> 3.3 V converter --+--> hub safety rail
                                           ^                                                  |
                                           +------------------ divider -----------------------+--> clamp
 ```
 
 - **The eFuse has its own reference** and cuts the converter's input. The rail then falls, the permits fall, and both feed switches open by their pull-downs.
-- **TPS2660** works from 4.2 to 60 V, so a shorted converter at a 20 V contract is inside its rating. It needs a 6 µs delay to cut (typical figure in its table).
+- **TPS2660** works from 4.2 to 60 V, so the 24 V feed is inside its rating. It needs a 6 µs delay to cut (typical figure in its table).
 - **The clamp must hold the rail during that delay and while it discharges.** The safety processor's absolute maximum is 4.0 V. No clamp is chosen; the peak must be calculated from the converter's inductor and output capacitor.
 - **This also covers an under-voltage question:** the safety processor's brown-out reset level is set nowhere in the firmware. **Set and verify it at the factory.**
 
@@ -446,6 +464,8 @@ VBUS after the blocking switch --> eFuse, latching, over-voltage input --> 3.3 V
 | Divider open at the bottom, eFuse stuck off | No power. Safe |
 
 ### 9.2 Latch interlock
+
+**Superseded, 2026-12-26, for the one-shell helmet:** no bowls, no latches, no loop. The requirement behind it still stands in a controlled document, so **Safety must rule that it falls away or say what replaces it** (`OI-TSHELL2-02`), for example a "socket frame fitted" signal. A tile that is not seated is already covered by its own seat contact. The circuit below is kept for that signal and for the two-bowl fallback.
 
 **Hazard:** a session runs with the bowls open: shielding not closed, tiles not held to the head, rear connector part-mated.
 
@@ -497,6 +517,8 @@ Checked against ST's pin data for the 64-pin STM32G071 and its datasheet DS12232
 | **Left, with the five old temperature inputs kept** | | 6 | **−1** |
 | **Left, with the five retired** | PB10, PB11, PC14, PC15 in version 2 | 11 | **4** |
 
+**The split adds and moves no pin** ([split-architecture.md](split-architecture.md) §8, which lists the two versions' pins side by side). `LATCH_DRV` and `LATCH_OK` are reserved, not used: if Safety needs no "frame fitted" signal, two more pins are free.
+
 \* Freed by retiring the old temperature inputs. In version 1 with those kept, `VAULT_FEED_RB` goes to PC14 and `STOP_ARM` to PA15.
 
 **Still wanted, not counted:** vibration enable 1 and EEG net presence 1, on both tiers. For T2: four more output senses, and one ADC input for the neck current. Version 2 with the five retired leaves two after the first pair, so **T2 is three short**.
@@ -523,13 +545,15 @@ Checked against ST's pin data for the 64-pin STM32G071 and its datasheet DS12232
 - PF0 and PF1 are free only while the processor runs from its internal clock, as now.
 - `PWR_FAIL#`, `STOPPED` and `GOG_OK` use interrupt lines 0 to 3, and no other fast input shares them.
 
-## 11. Tail and rear connector
+## 11. Tail, and the flex to the head board
+
+**Split:** the 68 conductors remain between the wiring node and the head board, but in a flex cable that nobody opens. "Rear contact" and "rear connector" in this file mean that flex. None of these signals crosses the head cable.
 
 **Tail: 14 conductors.** The controlled documents say 13 and need the change.
 
 **`OT_OK[n]` must not sit beside the permit.** Its first place, conductor 14, was next to `PBM_CRANIAL_PERMIT` on 13, and a short between them defeats the signal. **Proposed:** `OT_OK[n]` on conductor 10 and `ALERT#` on 14. Its neighbours are then `SYNC` and `SAFE_EN[n]`, which is LOW during the test, so a short there is found. `ALERT#` is Class B and is pulled, never driven, HIGH. This moves one conductor of a controlled pinout (`NP-DRV-SHELL-002` §5.2).
 
-**Rear connector: 68 contacts,** for eight board positions, seven fitted.
+**Flex to the head board: 68 conductors,** for eight board positions, seven fitted. Nine boards would need more of each group.
 
 | Group | Contacts | Count |
 |---|---|---|
@@ -537,7 +561,7 @@ Checked against ST's pin data for the 64-pin STM32G071 and its datasheet DS12232
 | Digital | Two differential I2C links ×4 wires, `SYNC`, `ATTN#`, `I2C_MUX_RST#` | 11 |
 | Safety | `SAFE_EN[0..7]` ×8, `PBM_CRANIAL_PERMIT` ×8 | 16 |
 | Safety, new | `OT_OK[0..7]` ×8, in a block without any permit contact | 8 |
-| Safety, new | `LATCH_LOOP_OUT`, `LATCH_LOOP_RTN` | 2 |
+| Reserved | `LATCH_LOOP_OUT`, `LATCH_LOOP_RTN`: were the latch loop | 2 |
 | Digital EEG | 11 signals and supplies, `EEG_DGND` ×2 | 13 |
 | Coils | Three pairs | 6 |
 | **Total** | | **68** |
@@ -559,8 +583,8 @@ Checked against ST's pin data for the 64-pin STM32G071 and its datasheet DS12232
 | 5 | A stray magnet holds a seat sensor | 5 | Sensor and magnet placing, bench test (`OI-BENCH-12`) |
 | 6 | The eye-open sensor is wrong | 5 | A Class C layer, if Safety asks for one |
 | 7 | A nasal sensor is loose | 6 | Moulding it in, or a second sensor |
-| 8 | One latch switch sticks closed | 8 | Each latch must be seen to open |
-| 9 | Blocking switch leaks, with a USB-A cable | 2 | Refuse stimulation without a PD contract |
+| 8 | Two-bowl fallback only: one latch switch sticks closed | 8 | Each latch must be seen to open |
+| 9 | Blocking switch leaks, with a USB-A cable | 2 | Closed by the split, as proposed: the PD contract gates the tone |
 | 10 | The main processor hangs | 7 | Up to 1.5 s, the documented limit |
 | 11 | Version 1 only: any gate or switch of the five other outputs sticks on | 3 | Version 2 |
 
@@ -589,16 +613,16 @@ No total can be given yet. Figures are from datasheets, typical unless marked.
 
 | Stop | Sense | Decide | Gate and switch | Discharge | Missing |
 |---|---|---|---|---|---|
-| USB unplugged | `VBUS` fall: missing. Supervisor 5 to 16 µs | None, hardware | Gate: nanoseconds. Switch: 2 to 3 µs | Missing | Bleed, load and output capacitors. No limit exists |
+| USB or head cable unplugged | Tone detector time: not chosen. 24 V fall: missing. Supervisor 5 to 16 µs | None, hardware | Gate: nanoseconds. Switch: 2 to 3 µs | Missing | Bleed, load and output capacitors. No limit exists |
 | Main-processor reset | At once | None, hardware | Same | Missing | Capacitors |
 | Goggles lifted | Up to 12.5 ms (80 Hz) | None, hardware | Same | Missing | A stated limit |
 | Tile too hot | Comparator 3 µs, after the sensor's own lag | One firmware loop | Same, on 24 V | Missing | Loop time (`OI-SWCI-49`), sensor lag |
 | Stuck output | Two reads | Two firmware loops | Same | Missing | Loop time |
 | Heartbeat lost | 1.5 s | One firmware loop | Same | Missing | Must be under 50 ms from detection |
 
-## 13. If the layout changes
+## 13. The layout change
 
-[weight-report.md](../checks/weight/weight-report.md) recommends one bowl and a hub split in two. **The principal has not decided this.** The safety processor, its power cut-off and every enable line would stay on the head. Power input, store, fan, radios and storage would move to a unit on about 1 m of cable.
+**Decided 2026-12-26 and now designed in [split-architecture.md](split-architecture.md); where this section differs, that file is current.** In particular the main processor stays on the head (recommended), so its "running" signal and the heartbeat do not cross the cable; `USB_OK` is a tone, not a level; and the cable faults are in its §4.6. Whether storage sits on or off the head is still with the principal. The two tables below are the first outline.
 
 | Circuit | What would change |
 |---|---|
@@ -641,20 +665,22 @@ No total can be given yet. Figures are from datasheets, typical unless marked.
 | 7 | Latch every power-loss and main-processor stop in hardware? | Safety | Yes |
 | 8 | Time limits: unplugging, lifted goggle, stuck output | Safety | State them before layout |
 | 9 | Immediate cut of tDCS without its ramp | Clinical and Safety (`OI-FMEA-15`) | Confirm. A clean cut is better than a sagging supply |
-| 10 | Stimulate on a USB-A cable? | Safety, Product | Not without a PD contract |
+| 10 | Stimulate on a USB-A cable? | Safety, Product | Not without a PD contract; the split does this in hardware |
 | 11 | 10 kΩ or 5 kΩ as the contact limit; a real minimum for the pads | Safety and Clinical | None made here |
 | 12 | Eye-open sensing in Class B, or a Class C layer? A hidden short of one channel resistor? | Safety | Settle before choosing a sensor. Two resistors in series |
 | 13 | Nasal temperature and light limits | Clinical and Regulatory (`OI-NASAL-02`) | Blocking |
-| 14 | Latch interlock: owner, wire, hazard row; must an opening latch stop a session; must each latch be seen to open? | Safety, before `MECH-1` | Safety processor; yes; yes |
+| 14 | With one shell, does the latch interlock fall away, or does a "frame fitted" signal replace it? | Safety, before `MECH-1` | None made here |
 | 15 | Is over-voltage on the shared rail a single fault to be covered? | Safety | Yes |
 | 16 | Tail conductors 10 and 14 swapped; resistor on the blanking plug | EE, with Safety | Yes |
-| 17 | The split hub in §13 | Safety, then the principal | Only after a full design of the cable |
+| 17 | The split, its cable faults and the parts that left the safety processor's temperature sensor | Safety, then the principal | Review with [split-architecture.md](split-architecture.md) §4.6 and §9 |
+| 18 | A second `DGND` conductor in each tail, 15 in all (review N4) | EE, with Safety | Yes, now that the tails are never opened; a bench test either way |
+| 19 | All 20 contacts of a tile touch at one height. Is a set-back seat pad, a hold-off, an ID read and a fast cut an acceptable equivalent to a seat contact that mates last? | Safety | None made here ([structure.md](../structure/structure.md) §3) |
 
 **Hazards with no row found in a risk file:** a session with the bowls open (stated by `NP-TOOL-SHELL-002` §5.2), and an open ground return on a controller board.
 
 ## 15. Values still missing
 
-No value was invented for these: every pull-up, pull-down, filter and hold-off; the `VBUS` trip point; the CC threshold; the store voltage; the stimulators' voltage; the test current; the goggle limits; the nasal limits; the over-voltage trip and clamp; the test pulse length; and the latch end resistor. The 470 kΩ, 1 kΩ and 33 kΩ figures are worked examples, not choices. Each value needs a source, or a row in the register of unjustified choices, before a controlled document uses it.
+No value was invented for these: every pull-up, pull-down, filter and hold-off; the 24 V trip point; the tone's frequency and detector time; the store voltage; the stimulators' voltage; the test current; the goggle limits; the nasal limits; the over-voltage trip and clamp; the test pulse length; and the latch end resistor. The 470 kΩ, 1 kΩ and 33 kΩ figures are worked examples, not choices. Each value needs a source, or a row in the register of unjustified choices, before a controlled document uses it.
 
 ## 16. The review's findings and what was done
 
@@ -670,10 +696,11 @@ All 26 were checked against their sources. **None was rejected outright. S9 was 
 | S6 Seat check needs the permit first | Sensors on their own small supply | §6 |
 | S7 Cluster processor can cool the reading | High-value resistor and buffer in its tap; error at most 0.6 °C | §2 |
 | S8 Short between conductors 13 and 14 | Signals moved apart, and two test steps in which the lines must differ | §2, §11 |
-| S9 Parts that read "well" without power | `PWR_FAIL#`: fixed with a driven-HIGH part. Comparators: kept open-drain, because no push-pull part promises LOW with its supply pin open, and the boards are already 51 to 54 % full against a limit of 55 %. Every comparator is tested before each grant | §2, §3 |
+| S9 Parts that read "well" without power | `PWR_FAIL#`: fixed with a driven-HIGH part. Comparators: kept open-drain, because no push-pull part promises LOW with its supply pin open. (The second reason, full boards, has gone: the redrawn boards are 40 to 44 % full.) Every comparator is tested before each grant | §2, §3 |
 | S10 One leaking switch hides power loss | Cable-present check on the CC lines. Gap left with USB-A cables | §3 |
 | S11 Over-voltage on the shared rail | Latching eFuse ahead of the converter, and a clamp still to be sized | §9.1 |
 | S12 Split hub: one feed switch | `USB_OK` sent up the cable; cable fault table added | §13 |
+| N1 to N12, the second review | N5 and N7 closed on paper. N1, N2, N3, N6, N9 and N10 have a proposed circuit or method. N4 is open. N8 stays with Safety. N11 is half open. N12 is stated | [split-architecture.md](split-architecture.md) §9 |
 | M1 Slow edge into the gate | Schmitt buffer on each `x_EN#` | §4 |
 | M2 Pulse at power-up | Feeds stay off until the permits read LOW | §4 |
 | M3 Supervisor inputs over-stressed | Clamps, and a 0.5 V part in one path | §3 |

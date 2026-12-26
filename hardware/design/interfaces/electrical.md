@@ -1,10 +1,12 @@
-# Electrical interfaces, T1 (Home), 35 tiles on seven controller boards
+# Electrical interfaces, T1 (Home), 34 sockets on seven controller boards
 
 **Status:** Draft for the schematic sessions, 2026-12-26. Not a controlled document. Nothing here is measured.
 
-**Machine-readable companion:** [nets.csv](nets.csv), one row per contact or net.
+**Machine-readable companion:** [nets.csv](nets.csv), one row per contact or net, and [split-nets.csv](split-nets.csv) for the head cable, the head board's power entry and the off-head board.
 
-**Basis:** Gate 1 in [PROGRAM_PLAN.md](../PROGRAM_PLAN.md) §8 (35 tiles, seven boards, a soft net for EEG only, stimulation on separate pads, T1 first), the review notes in `../review/`, the corrections in [check.md](../review/check.md), and the source documents.
+**Basis:** [PROGRAM_PLAN.md](../PROGRAM_PLAN.md) §8 as changed on 2026-12-26: one shell, 34 sockets with 20 tiles as standard, seven boards, a soft net for EEG only, stimulation on separate pads, T1 first. Also the review notes in `../review/`, the corrections in [check.md](../review/check.md), and the source documents.
+
+**Split electronics:** what was one rear hub is now a head board and an off-head board on a cable ([split-architecture.md](split-architecture.md)). **"Hub" in this file means the head board,** except in §8, §17's radio parts and §18, where the off-head board is named. The cable's own nets are in [split-nets.csv](split-nets.csv).
 
 **Tail conductor count:** 14. Thirteen come from `NP-DRV-SHELL-002` §5.2 and `NP-HW-HUB-001` §7.4, since #1594. The fourteenth is the over-temperature line of decision G2-3.
 
@@ -30,12 +32,13 @@
 | Cranial permit and vault feed | 6.2 | **Yes**, topology | Parts and pulls, `OI-HUB-C22`, `OI-SWCI-27` |
 | The nine other enables | 6.3 | No | Circuit proposed in [safety-circuits.md](safety-circuits.md) §4; Safety's review |
 | I2C tree | 7 | Partly | `OI-HUB-C15` |
-| Rear boss | 3 | No | `OI-SHELL2-02`, and I2C and net choices |
+| Flex from the wiring node to the head board (was the rear boss) | 3 | No | `OI-SHELL2-02`, and I2C and net choices |
+| Cable between head and off-head board | split file, §4 | No | Connector not chosen; `OI-PWRSRC-10`, `OI-PWRSRC-11` |
 | EEG net and ADC | 4 | No | Channel count `OI-FWHUB-34`, ADC `OI-EEGNET-29`, DRL to ground bond (§4.6) |
 | USB-C and PD | 8 | No | `OI-PWRSRC-18`, `OI-PWRSRC-11`, `OI-PWRSRC-10` |
 | Goggles, audio, nasal, ear clip, pads, vibration | 9 to 14 | No | No accessory port exists electrically (`OI-NASAL-07`, `OI-AUDIOHW-07`, `OI-VNSCLIP-06`, `OI-MMSOCK-11`) |
 | Fluxgates and coils | 15 | No | `OI-EMCCAV-11`, `OI-THBOWL-01` |
-| Latch sensors | 16 | No | `OI-TSHELL2-02`; circuit proposed in safety-circuits.md §9 |
+| Latch sensors | 16 | Not needed | One shell has no latches. Two wires stay reserved |
 | Status LEDs, fan | 17, 18 | Function only | No part, no owner for the temple wiring |
 
 ### 0.2 Who owns each circuit
@@ -44,6 +47,8 @@
 |---|---|---|
 | Photodiode, NTC and seat front end | Cluster controller (`NP-DRV-SHELL-002` §3.2) | |
 | EEG ADC | PAN, the posterior aggregation node (`NP-DRV-SHELL-002` §4.2) | The PAN has no specification of its own. Write one |
+| USB-C input, PD, store and its charger, 24 V converter, radios, fan | `NP-HW-HUB-001`, as one hub | **Off-head board** |
+| Main and safety processors, storage, permit gates, stop latch, 24 V feeds | `NP-HW-HUB-001`, as one hub | **Head board.** The decision of 2026-12-26 words storage as off head; [split-architecture.md](split-architecture.md) recommends it on the head. The principal decides |
 | T1 stimulation source (BES/tACS, tDCS) | No document | Hub PCB |
 | Ear-clip stimulator, PPG, reference switch | Hub by implication | Hub PCB, isolated from the EEG path (§12) |
 | Nasal LED drive and photodiode front end | Hub (`NP-HW-NASAL-001` §1); absent from `NP-HW-HUB-001` | Hub PCB |
@@ -53,7 +58,7 @@
 | Coil drivers, fluxgate front end | No document | Coil drivers on the hub PCB; fluxgate converter at the PAN, on its own supply and return |
 | DRL amplifier for net, guard and shell bond | No document | PAN |
 | Safety-MCU impedance front end | No document (`OI-SWCI-34`) | Hub PCB |
-| Latch interlock | No document (`OI-TSHELL2-02`) | Safety MCU |
+| Latch interlock | No document (`OI-TSHELL2-02`) | Not needed with one shell; for the principal and Safety to confirm |
 | Status LED drivers | No document | Hub PCB |
 
 ## 1. Tile socket, 20 contacts
@@ -79,7 +84,7 @@ Source: `NP-HW-HEXTILE-001` §7.2 for numbers, `NP-DRV-SHELL-002` §5.1.4 for th
 | 19 | `SEAT#` | out | 1 kΩ to `PGND` on the tile and on the blanking plug | Last to mate, first to break |
 | 20 | `ELEC_REC` | out | µV | Same as 17. Pad position open, HT-DRC-22 |
 
-- **Contacts:** two staggered rows at 2.00 mm, ≤50 mΩ, rated ≥1.0 A. The documents conflict on ≥500 cycles with ≥0.8 µm gold against ≥1000 cycles with ≥0.5 µm. Not resolved here.
+- **Contacts:** three rows at 2.54 mm (7 + 7 + 6), all one height, the field's middle 12.5 mm from the socket's middle ([structure.md](../structure/structure.md) §3). ≤50 mΩ, rated ≥1.0 A. The two staggered rows at 2.00 mm in the controlled documents are superseded for this helmet. **All 20 touch at one height, so `SEAT#` is last to mate only by a pad set back 0.30 mm,** and tilt can defeat that. Safety decides whether the hold-off, ID read and fast supply cut are an acceptable equivalent. The documents conflict on ≥500 cycles with ≥0.8 µm gold against ≥1000 cycles with ≥0.5 µm. Not resolved here.
 - **Do not remove 17, 18 and 20 to save contacts.** The count is common to both tiers. **Recommend** keeping the pads, with 17 and 20 left unrouted and 18 tied to the board's `SHLD` through a not-fitted link. Owner: EE Lead with `OI-EEGNET-01`.
 - **Laser tiles (T2)** have no enable contact in this list. See §19.
 - **Open:** `OI-HEXTILE-11` contact noise, `OI-HEXTILE-20` peak power, `OI-HEXTILE-26` photodiode, `OI-HEXTILE-27` driver, `OI-HEXTILE-28` mating heights, `OI-SHELL2-05` tile power.
@@ -92,7 +97,7 @@ Source: `NP-HW-HEXTILE-001` §7.2 for numbers, `NP-DRV-SHELL-002` §5.1.4 for th
 |---|---|---|---|---|---|
 | 1, 2 | `VLED+` | N1 | 24 V | ~0.73 A each if one board carries the whole ~1.46 A feed | |
 | 3, 4 | `PGND` | N1 | return | same | Broadside pair with 1 and 2 |
-| 5 | `V3V3` | N1 | 3.3 V | tiles ≤175 mA on a seven-tile board (inference); board's own draw missing | |
+| 5 | `V3V3` | N1 | 3.3 V | tiles ≤150 mA on a six-socket board (inference); board's own draw missing | |
 | 6 | `DGND` | N1 | return | | |
 | 7, 8 | `SDA`, `SCL` | N2 | 3.3 V, 400 kHz | one 4.7 kΩ pair per segment | |
 | 9 | `SYNC` | N2 | 3.3 V | | |
@@ -102,8 +107,9 @@ Source: `NP-HW-HEXTILE-001` §7.2 for numbers, `NP-DRV-SHELL-002` §5.1.4 for th
 | 13 | `PBM_CRANIAL_PERMIT` | N5 | active-high | | Class C, same net on every tail. Pull-down at the board |
 | 14 | `ALERT#` | N2 | open drain | | Wire-OR of the board. On conductor 10 in the controlled pinout; the move is proposed |
 
-- **Seven tails are 98 contacts. Recommend eight tail positions, 112 contacts** (inference). The eighth covers the no-spare layout, which needs eight boards ([tiles.json](../cad/large/tiles.json)), and a later small size. The documents still say 18 fitted and 20 positions. Owner: EE Lead, with the lattice cut.
-- **Boards carry 3, 7, 5, 5, 5, 5 and 5 tiles** in the `allowances` layout. One eight-position board design serves all seven. Unused positions are tied asserted on the board, never left floating (`REQ-SKT-02`).
+- **Seven tails are 98 contacts. Recommend eight tail positions, 112 contacts** (inference). The eighth is a spare for this layout and covers a later small size. The documents still say 18 fitted and 20 positions. Owner: EE Lead, with the lattice cut.
+- **Boards A to G carry 6, 6, 6, 3, 5, 5 and 3 sockets** ([board-envelopes.md](board-envelopes.md) §2). One eight-position circuit serves all seven; the outlines differ.
+- **Light-sensor lines:** `PD1_K`, `PD2_K` and `NTC` may run 50 mm at most from the socket to the amplifier (`SH2-DRC-03`). **Recommend** one local amplifier area on boards D and G and two on the other five. The longest trace is then 48 mm (calculated). Unused positions are tied asserted on the board, never left floating (`REQ-SKT-02`).
 - **Flex:** loop ≤25 mm² with ≤0.2 mm dielectric (`REQ-EMI-06`); bend ≥12.5 mm static and ≥25 mm dynamic; no bend within 5 mm of the boss.
 
 ### 2.2 Cluster gate, the last element in the cranial cut
@@ -120,18 +126,20 @@ SAFE_EN[n]         (tail 11, pull-down) ----------------------------------------
 - **Open `DGND` (inference, review finding S3).** The tail has one `DGND` conductor. If it opens, the board's ground can rise toward 3.3 V and the switch can turn on. **Recommend** a Schottky diode from `DGND` to `PGND` on each board, and the enable pull-down below taken to `PGND`.
 - **Recommend** adding a pull-down at the load switch's own enable input, so that an unpowered AND gate leaves the switch off while 24 V is present (inference, safety finding S-3).
 
-Parts to draw: STM32G071 in UFQFPN32, PCA9548A, two TMUX1308-class photodiode muxes, one shared amplifier with a DG2788A gain switch (47 kΩ and 22.1 kΩ), an 8:1 NTC mux, the gate above, and a 24 V high-side switch. The electrode mux and the record or stimulate selector are not fitted on T1 (§4.4). Add the over-temperature circuit: four quad comparators, a trip divider, eight test pulls, a buffer in the Class B tap and a line driver ([safety-circuits.md](safety-circuits.md) §2).
+Parts to draw: STM32G071 in UFQFPN32, PCA9548A, two photodiode muxes, one amplifier with a DG2788A gain switch (47 kΩ and 22.1 kΩ) and one NTC mux for each local amplifier area, the gate above, and a 24 V high-side switch. The electrode mux and the record or stimulate selector are not fitted on T1 (§4.4). Add the over-temperature circuit: four quad comparators, a trip divider, eight test pulls, a buffer in the Class B tap and a line driver ([safety-circuits.md](safety-circuits.md) §2).
 
-## 3. Rear boss and the PAN
+## 3. Wiring node (PAN) to the head board
 
-One posterior blind-mate aperture carries everything between the hub and the shell. Four contact groups have separate returns that join only at the hub PCB star point. Power and coil returns are never shared (`REQ-EMI-05`). This must settle before `MECH-1` cuts the boss (`OI-SHELL2-02`).
+**Changed 2026-12-26.** With one shell nobody opens this joint. The 68 conductors stay, but as a flex cable with ordinary board connectors, through one filtered opening in the shield. "Boss" and "boss contact" below mean that flex. The blind-mate connector is kept only for the two-bowl fallback.
+
+One posterior opening carries everything between the head board and the node. Four contact groups have separate returns that join only at the hub PCB star point. Power and coil returns are never shared (`REQ-EMI-05`). This must settle before `MECH-1` cuts the opening (`OI-SHELL2-02`).
 
 **The count is 68 contacts for T1. It is an estimate (inference), not a pinout.** It assumes the two I2C switches sit at the PAN (§7), eight tail positions, and the latch loop crossing here. The itemised list is in [safety-circuits.md](safety-circuits.md) §11. The contact part, its rating and the numbering are missing.
 
 | Group | Nets | T1 contacts | Reserved for T2 or a choice |
 |---|---|---|---|
 | N1 power | `VLED+` ×4, `PGND` ×4, `V3V3` ×2, `DGND` ×2 | 12 | Four 24 V contacts carry 2.5–2.75 A with one lost at ≤0.92 A each, as G3 R-15 asks. T1 alone needs 1.46 A |
-| N2, N5 digital and safety | Two differential I2C links ×4 wires, `SYNC`, `ATTN#`, `I2C_MUX_RST#`, `SAFE_EN[0..7]` ×8, `PBM_CRANIAL_PERMIT` ×8, `OT_OK[0..7]` ×8, latch loop ×2 | 37 | `PBM_1170` permit ×1 to ×8, net presence loop ×2 |
+| N2, N5 digital and safety | Two differential I2C links ×4 wires, `SYNC`, `ATTN#`, `I2C_MUX_RST#`, `SAFE_EN[0..7]` ×8, `PBM_CRANIAL_PERMIT` ×8, `OT_OK[0..7]` ×8, two reserved wires (were the latch loop) | 37 | `PBM_1170` permit ×1 to ×8, net presence loop ×2 |
 | N4 post-ADC digital | `EEG_SCLK`, `EEG_MOSI`, `EEG_MISO`, `EEG_CS0#`, `EEG_CS1#`, `EEG_DRDY#`, `EEG_START`, `EEG_RST#`, `EEG_PWDN#`, `EEG_3V3`, `EEG_VPRE`, `EEG_DGND` ×2 | 13 | |
 | Coils and fluxgates | Three coil pairs ×2 | 6 | Fluxgate wires: count unknown (`OI-EMCCAV-11`) |
 | **Total** | | **68** | |
@@ -219,7 +227,7 @@ Oz electrode -> EEG_OZ -> net connector -> ADC at PAN -> EEG SPI over the boss -
 
 ## 5. Main MCU to safety MCU
 
-Both sit on the hub PCB. The main MCU is SPI master, ≤10 MHz, 8 bits, most significant bit first.
+Both sit on the head board, so no safety line crosses the cable. The main MCU is SPI master, ≤10 MHz, 8 bits, most significant bit first.
 
 | Net | From | To | Level | Notes |
 |---|---|---|---|---|
@@ -277,9 +285,9 @@ All pins are provisional. Whether any moves depends on the option chosen in §22
 ## 7. I2C tree for seven controllers
 
 ```
-STM32N657 I2C1 --> differential link A --> PCA9548A "A" at the PAN --> boards 1, 3, 5, 7
-STM32N657 I2C2 --> differential link B --> PCA9548A "B" at the PAN --> boards 2, 4, 6, (8 spare)
-STM32N657 I2C3 --> hub parts: PD controller, codec control, IMU, LED drivers
+STM32N657 I2C1 --> differential link A --> PCA9548A "A" at the PAN --> boards A, C, E, G
+STM32N657 I2C2 --> differential link B --> PCA9548A "B" at the PAN --> boards B, D, F, (8th spare)
+STM32N657 I2C3 --> head-board parts: codec control, IMU, LED drivers (the PD controller is off head, with its own processor)
 STM32N657 I2C4 --> free, or the second tier-0 path if the vibration pad needs one
 ```
 
@@ -288,10 +296,12 @@ STM32N657 I2C4 --> free, or the second tier-0 path if the vibration pad needs on
 - **Recommend the switches at the PAN.** The boss then carries eight link wires in place of 16, and no 400 pF segment crosses it. It also puts one more clocked part next to the EEG converter, so all traffic must stay in the quiet gaps of the EEG frame (HUB-REQ-C03, `REQ-EMI-03`). `OI-HUB-C15` stays open.
 - **`I2C_MUX_RST#`** crosses the boss, so that the hub can free a stuck segment.
 - **Pull-ups:** one 4.7 kΩ pair per segment (`OI-HUB-C04`). Address audit: HUB-DRC-C10.
-- **Load:** the documents' 18 ms for 80 tiles at 400 kHz scales to about 7.9 ms for 35 tiles in each 100 ms, split over two buses (inference).
+- **Load:** the documents' 18 ms for 80 tiles at 400 kHz scales to about 7.7 ms for 34 tiles in each 100 ms, split over two buses (inference).
 - **`ATTN#`** gathers the boards' `ALERT#` in one open-drain line. The hub reads the switches to find the source.
 
 ## 8. USB-C and power input
+
+**Moved off the head, 2026-12-26.** The receptacle, PD controller, store, charger and 24 V converter are on the off-head board. The head receives a fixed 24 V, a hardware tone `USB_OK` that says power is present, and an encrypted data link ([split-architecture.md](split-architecture.md) §3 to §5).
 
 | Net | Level | Notes | Status |
 |---|---|---|---|
@@ -301,7 +311,7 @@ STM32N657 I2C4 --> free, or the second tier-0 path if the vibration pad needs on
 | `USB_SS_*` | SuperSpeed pairs | CLAUDE.md §4.1 says USB 3.2 Gen1, and the MCU has no such port. **Do not route; ask EE to correct the wording** | Conflict |
 | `PD_INT#`, `PD_I2C` | 3.3 V | The power governor needs the live contract. Firmware has no seam for it | Missing |
 | `VBUS_SENSE` | divided | The MCU's own `VBUS` pins do nothing (ST ES0620) | Missing |
-| `PWR_FAIL#`, `PWR_BAD` | 3.3 V | Two supervisors on the USB side of the blocking switch: one tells both MCUs, one turns the permits off in hardware. A cable-present check on the CC lines backs them up, and a latch holds the stop (safety-circuits.md §3) | Proposed, `OI-PWRSRC-11` |
+| `PWR_FAIL#`, `PWR_BAD` | 3.3 V | On the head board, watching the 24 V that arrives by the cable: one tells both MCUs, one turns the permits off in hardware. The `USB_OK` tone replaces the cable-present check on the CC lines, and a latch holds the stop (safety-circuits.md §3) | Proposed, `OI-PWRSRC-11` |
 
 | Mode | Draw | Contract |
 |---|---|---|
@@ -401,15 +411,17 @@ No enable line exists. `OI-HLIM-15` proposes one from the safety MCU. **Recommen
 
 | Net | Notes | Status |
 |---|---|---|
-| `COIL_X+`, `COIL_X-`, `COIL_Y±`, `COIL_Z±` | Three pairs on the outer bowl. Current-mode drive recommended (note G1 §3.1) | Current, turns and resistance missing, `OI-THBOWL-01` |
+| `COIL_X+`, `COIL_X-`, `COIL_Y±`, `COIL_Z±` | Three pairs on the shell. Current-mode drive recommended (note G1 §3.1) | Current, turns and resistance missing, `OI-THBOWL-01` |
 | `FLUX_*` | Three axes. Part, count and output type missing | `OI-EMCCAV-11` |
 | `TMS_GATE` | Cancellation off 5 ms before a pulse and held 50 ms | T2, no pin or code |
 
-- **The coils are on the outer bowl and the hub sits outside it.** Whether the coil wires need the parting-plane boss at all, or go straight to the hub, is worth asking EE and ME (inference). The documents put them in the boss.
-- Fluxgates sit in the inner bowl. Their return never joins the LED return before the hub star point.
+- **The coils are on the shell and the head board sits outside it.** Whether the coil wires need the node's flex at all, or go straight to the head board, is worth asking EE and ME (inference).
+- Fluxgates sit inside the shell; their mount is not drawn. Their return never joins the LED return before the hub star point.
 - Owner: none. Whether active cancellation stays is `OI-BIBEMF-05`, with the principal.
 
 ## 16. Latch sensors
+
+**Superseded, 2026-12-26:** one shell has no bowl latches, so there is nothing to sense. Two conductors and the safety processor's two pins stay reserved, for a "socket frame fitted" loop if Safety wants one ([split-architecture.md](split-architecture.md) §8). The text below holds only for the two-bowl fallback.
 
 Four latches, AL, AR, PL and PR, each report closed. `NP-TOOL-SHELL-002` §5.2 says no modality may be enabled unless all four do. No pin, conductor, contact or hazard row carries that (`OI-TSHELL2-02`).
 
@@ -428,7 +440,7 @@ The wiring from the hub to the temples has no owner, conductor list or boss cont
 
 ## 18. Fan
 
-`FAN_PWR`, `FAN_PWM`, `FAN_TACH`, `FAN_RTN` on the hub PCB. Speed is logged. Part, voltage and current are missing. The fan cools hub electronics, not tiles. The hub NTC goes to the safety MCU only, so the fan cannot follow hub temperature until `OI-HUB-C24` is settled.
+`FAN_PWR`, `FAN_PWM`, `FAN_TACH`, `FAN_RTN` on the **off-head board**. Speed is logged. Part, voltage and current are missing. The fan cools the off-head unit, not tiles, and follows a temperature sensor there (`OI-HUB-C24`). **A fan on the head is a fallback only,** if more efficient LEDs do not close the heat gap (D23 in [decisions-needed.md](decisions-needed.md)). It has no connector or pin here.
 
 ## 19. Positions reserved for T2
 
@@ -444,7 +456,7 @@ The wiring from the hub to the temples has no owner, conductor list or boss cont
 
 `CVNS_EN#`, `TMS_EN#`, `PBM_1170_EN#` and `CLIN_STIM_EN#` keep their pull-ups on T1, and their buffers are not fitted.
 
-## 20. Rail current budget, 35 tiles on seven boards
+## 20. Rail current budget, 34 sockets on seven boards
 
 All sums are inferences from the cited per-part figures.
 
@@ -455,10 +467,12 @@ All sums are inferences from the cited per-part figures.
 | Feed as specified | ~35 W | ~1.46 A | The limit. Converter not selected, `OI-HUB-C19` |
 | One tile, full peak | 25.0 W | 1.04 A | Fits |
 | Six tiles, full peak | 150 W | 6.25 A | 4.3 times the feed. Not permitted |
-| One seven-tile board, full peak | 175 W | 7.3 A | Not permitted |
-| All 35 tiles, full peak | 875 W | 36.5 A | Not permitted |
-| All 35 tiles sharing 35 W | 1.0 W each | 0.042 A each | Fits |
-| Six tiles sharing 35 W | 5.8 W each | 0.24 A each | Fits the supply, but not the 8.8 W scalp-heat ceiling for six tiles, which was calculated for the old lattice |
+| One six-tile board, full peak | 150 W | 6.25 A | Not permitted |
+| All 20 standard tiles, full peak | 500 W | 20.8 A | Not permitted |
+| All 34 sockets fitted, full peak | 850 W | 35.4 A | Not permitted |
+| 20 tiles sharing 35 W | 1.75 W each | 0.073 A each | Fits the supply, **not the heat limit** below |
+| Six tiles sharing 35 W | 5.8 W each | 0.24 A each | Fits the supply, not the heat limit below |
+| **Heat limit, 20 tiles together, electrical** | **18.7 W at 25 °C, 13.9 W at 30 °C** | 0.78 A, 0.58 A | [thermal.md](../checks/thermal/thermal.md); calculated, no margin. It binds long before the feed does |
 
 - **Fewer tiles do not ease the feed.** The governor and a hard current limit still set the total. Neither exists: `OI-HEXTILE-09`, and the "feed hard cap" has no value or circuit. The firmware governor refuses all cranial PBM until it can read the PD contract.
 - **Recommend** the hard limit in the `VAULT_FEED_EN` switch: a current-limited part, so that a firmware fault cannot overload the boss. Value: EE, after the emitter choice (`OI-HEXTILE-02`).
@@ -468,9 +482,9 @@ All sums are inferences from the cited per-part figures.
 
 | Load | Current | Basis |
 |---|---|---|
-| 35 tiles in standby | 70 mA | 2 mA each |
-| Six active and 29 in standby | 208 mA | 25 mA and 2 mA |
-| All 35 active | 875 mA | 25 mA each |
+| 20 standard tiles in standby; all 34 | 40 mA; 68 mA | 2 mA each |
+| Six active and 28 in standby | 206 mA | 25 mA and 2 mA |
+| All 20 active; all 34 | 500 mA; 850 mA | 25 mA each |
 | Seven controllers | missing | `OI-SHELL2-11` |
 | EEG converter, PAN and I2C parts | missing | |
 | Main MCU I/O, eMMC, radio, codec, safety MCU | missing | `OI-HUB-C11` |
@@ -481,7 +495,8 @@ All sums are inferences from the cited per-part figures.
 
 | Rail | Figure | Status |
 |---|---|---|
-| Store rail, 22 F | voltage missing | `OI-PWRSRC-11` |
+| Store rail, 22 F | Off-head board. Voltage missing | `OI-PWRSRC-11` |
+| 24 V on the cable | About 2.1 A at T1 peak, two contacts and two returns | [split-architecture.md](split-architecture.md) §4 |
 | 1.8 V to `VDDSMPS` | 1.62–1.89 V, ≥644 mA for the converter alone | Not designed, `OI-EMCSMPS-01` |
 | `VDDCORE` | 0.782–0.842 V, 1,051 mA design current, nothing else on it | Provisional |
 | eMMC, 3.3 V | Up before the main MCU leaves reset | `OI-FWHUB-62` |
@@ -596,7 +611,9 @@ ST's pin data lists 46 I/O-type names on the 48-pin part and 62 on the 64-pin pa
 | Tail contact 11 open | Pull-down, board dark | No | |
 | Accessory unplugged in use | Active-high permit falls at the far end; the hub output is live on an open connector | Output live at the socket | Presence sense removes the permit; recessed contacts |
 | Main MCU resets | `SAFE_EN[n]` falls. The nine others stay granted until the 1.5 s watchdog. A DAC may hold its last output | **Yes, up to 1.5 s** | Clear the DACs and the goggle drivers from the main MCU's reset line |
-| USB-C pulled out | **The 22 F store keeps feeding the outputs, then the rails sag in no defined order** | **Yes, for an unknown time** | `PWR_FAIL#` to both MCUs, a defined ramp or cut, and a passive discharge. `OI-PWRSRC-11` |
+| USB-C pulled out | **The 22 F store keeps feeding the outputs, then the rails sag in no defined order** | **Yes, for an unknown time** | With the split: the off-head board stops the `USB_OK` tone, and the head board's stop latch cuts every permit in hardware. `PWR_FAIL#` to both MCUs, and a passive discharge. `OI-PWRSRC-11` |
+| Head cable pulled or cut | New with the split | No, as proposed: tone and 24 V are both lost, and either one trips the latch | [split-architecture.md](split-architecture.md) §4.6 |
+| One wire of the head cable open or shorted | New with the split | Most cases stop. **One lost wire of a doubled pair does not,** and is found only by a check | Fault table in [split-architecture.md](split-architecture.md) §4.6; none tested |
 | 24 V feed switch opens | Light fades as board capacitors empty | Briefly | Bound the capacitance |
 | Goggles unplugged or lifted | Interrupt, then a cleared request | No, if the seat line fails safe | §9 |
 | EEG net unplugged | Lead-off seen in software | Visual could run blind once the detector is armed | §4.3, §4.5 |
@@ -615,7 +632,7 @@ USB-C removal matters most, because pulling the cable is the accepted stop when 
 | S-4 | An open temperature sensor reads as cold, and one sensor is read on the wrong channel | `OI-SWCI-58`, `OI-SWCI-28` |
 | S-5 | **The safety MCU expects five cranial temperatures, and no tail or boss conductor carries any.** Tile sensors end at the Class B cluster controller. `OI-FMEA-06` records that the per-tile limit moved to the tile (Class B), but the firmware still polls five channels from the retired five-slot design. With S-4 an unconnected input reads as cold, so the Class C cranial thermal cut passes everything | `OI-FMEA-06`, `OI-SHELL2-02` |
 | S-6 | Unplugging USB-C is not a defined stop | `OI-PWRSRC-11` |
-| S-7 | The latch interlock covers every modality and has no wire | `OI-TSHELL2-02` |
+| S-7 | The latch interlock covers every modality and has no wire. **Falls away with one shell** | `OI-TSHELL2-02` |
 | S-8 | `REQ-CVNS-09` says the cutoff drives the pin "low", which on the built hardware enables it | No item found |
 | S-9 | Contact limits differ: 10 kΩ at the safety MCU, 5 kΩ in the ear-clip and cervical requirements | No item found |
 | S-10 | The seizure halt's Class C half can trail by one 200 ms heartbeat | `OI-FWHUB-29` |
@@ -637,6 +654,8 @@ USB-C removal matters most, because pulling the cable is the accepted stop when 
 | Oz channel, `OI-FWHUB-34` | Clinical and EE | A second converter |
 | One accessory connector family, and the ear clip's conductor count | EE and ME, both tiers | One family, more than six conductors for the clip |
 | Tail count | EE | Eight positions |
+| One or two local amplifier areas on each board | EE and EMC | As [board-envelopes.md](board-envelopes.md) §2 |
+| Is storage on or off the head? | The principal | On the head, with the main MCU |
 | I2C switches at the PAN | EE, `OI-HUB-C15` | Yes, two buses |
 | Shell to DRL or to ground | EE | None made here. It must come first |
 | A PAN specification, and an accessory section in the hub document | Hardware lead | Write both before the schematics |

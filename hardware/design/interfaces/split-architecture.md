@@ -104,7 +104,7 @@ head eFuse --+--> VAULT switch (VAULT_FEED_EN) --> seven boards --> tiles
 |---|---|---|
 | Cable feed | 24 V, any contract | 5 V at 50 W would be 10 A, so the charger voltage must not go up the cable |
 | Head input current | 2.1 A at 50 W; 3.1 A at 74 W; 4.2 A at 100 W | Upper bounds: they give the head the whole USB power (calculated) |
-| Vault feed | About 35 W, 1.46 A, unchanged | 20 tiles: 1.75 W each if all are lit. 34 tiles: 1.03 W each. The limit on lit tiles stays as before: 6 to 10 at once, by heat |
+| Vault feed | About 35 W, 1.46 A, unchanged | 20 tiles: 1.75 W each if all are lit. 34 tiles: 1.03 W each. The limit on lit tiles is heat, not supply: 5 at once at 25 °C and 2 at 30 °C, with 2.5 °C of margin ([thermal.md](../checks/thermal/thermal.md), calculated) |
 | Logic for tiles | 34 in standby 68 mA; eight active and 26 in standby 252 mA; all active 850 mA | At 2 and 25 mA each. Boards and connectors are sized for 34, not 20 |
 | AUX 5 V | New, fixed value | Feeds goggles, nasal light and the stimulation sources. Each source makes its own higher voltage after its switch |
 | `V_LINK` | 3.3 V from the off-head unit | Feeds only the cable side of the head's isolators. 3.3 V, so that a 5 V charger is enough |

@@ -41,10 +41,11 @@ const parts = body.map((r) => Object.fromEntries(COLUMNS.map((c, i) => [c, r[i] 
 
 /** Candidate files. A reference is a file letter and the slot, for example "E T-U4". The name picks the row, so added rows move nothing. */
 const candidates = { E: parseCsv(text(join(HERE, "electronic-candidates.csv"))), M: parseCsv(text(join(HERE, "mechanical-candidates.csv"))) };
-const nets = parseCsv(text(join(DESIGN, "interfaces/nets.csv"))).slice(1).filter((r) => r.length > 1);
+const nets = ["nets.csv", "split-nets.csv"].flatMap((f) => parseCsv(text(join(DESIGN, "interfaces", f))).slice(1)).filter((r) => r.length > 1);
 const bench = parseCsv(text(join(DESIGN, "test/bench-matrix.csv"))).slice(1).filter((r) => r.length > 1);
-const layout = JSON.parse(text(join(DESIGN, "cad/large/tiles.json"))).cases.allowances as { sockets: number; boards: number[][] };
-const TILES = layout.sockets, BOARDS = layout.boards.length;
+const boards = JSON.parse(text(join(DESIGN, "interfaces/board-envelopes.json"))).controllers as { sockets: number[] }[];
+/** The standard fit is the socket list in layout34.md §4, which the principal confirmed as sockets 1-15, 18, 19 and 26-28. */
+const SOCKETS = boards.reduce((n, b) => n + b.sockets.length, 0), TILES = 20, BOARDS = boards.length;
 
 // ── row checks ──────────────────────────────────────────────────────────────
 const STATUS = ["decided", "candidate", "no candidate", "undesigned"];
@@ -84,10 +85,11 @@ for (const p of parts) {
   // Quantities: "N … × M" multiplies out, and tiles and boards follow the layout.
   if (p.qty_per_helmet !== "not set") {
     if (!/^\d+$/.test(p.qty_per_helmet)) err(`${id}: quantity "${p.qty_per_helmet}"`);
-    const qty = Number(p.qty_per_helmet), product = /^(\d+) [^×;]*× (\d+)( tiles| boards)?/.exec(p.qty_basis), plain = /^(\d+) /.exec(p.qty_basis);
+    const qty = Number(p.qty_per_helmet), product = /^(\d+) [^×;]*× (\d+)( tiles| sockets| boards)?/.exec(p.qty_basis), plain = /^(\d+) /.exec(p.qty_basis);
     if (product) {
       if (Number(product[1]) * Number(product[2]) !== qty) err(`${id}: ${product[0]} is not ${qty}`);
-      if (product[3] === " tiles" && Number(product[2]) !== TILES) err(`${id}: the layout has ${TILES} tiles`);
+      if (product[3] === " tiles" && Number(product[2]) !== TILES) err(`${id}: the standard fit has ${TILES} tiles`);
+      if (product[3] === " sockets" && Number(product[2]) !== SOCKETS) err(`${id}: the layout has ${SOCKETS} sockets`);
       if (product[3] === " boards" && Number(product[2]) !== BOARDS) err(`${id}: the layout has ${BOARDS} boards`);
     }
     const onHelmet = p.tier === "T1";
@@ -116,7 +118,7 @@ for (const a of covered) if (!artifactIds.includes(a)) err(`${a} is not in NP-AR
 const interfaces = [...new Set(nets.map((r) => r[0]))];
 const linked = new Map<string, Part[]>();
 for (const p of parts) for (const n of list(p.nets_interface)) { if (!interfaces.includes(n)) err(`${p.part_id}: ${n} is not in nets.csv`); linked.set(n, [...(linked.get(n) ?? []), p]); }
-const ON_BOARD = ["enables", "mcu_link", "safety_sense", "i2c_tree"], WIRED = ["latch_sensors", "status_leds", "fluxgate_coils"];
+const ON_BOARD = ["enables", "mcu_link", "safety_sense", "i2c_tree", "head_entry", "off_head"], WIRED = ["latch_sensors", "status_leds", "fluxgate_coils"];
 for (const n of interfaces) {
   const got = linked.get(n) ?? [];
   if (!got.length) err(`nets.csv interface ${n} has no part`);
@@ -124,7 +126,8 @@ for (const n of interfaces) {
 }
 const qtyOf = (item: string) => Number(parts.find((p) => p.item === item)?.qty_per_helmet);
 const socketPins = nets.filter((r) => r[0] === "tile_socket").length;
-if (qtyOf("Socket spring contact") !== socketPins * TILES) err(`socket contacts are not ${socketPins} × ${TILES}`);
+if (qtyOf("Socket spring contact") !== socketPins * SOCKETS) err(`socket contacts are not ${socketPins} × ${SOCKETS}`);
+if (qtyOf("Blank body") !== SOCKETS - TILES) err(`blanks are not ${SOCKETS} - ${TILES}`);
 const sites = nets.filter((r) => r[0] === "eeg_net" && /^EEG_(FP|F|C|P|O)[Z\d]+$/.test(r[3])).length;
 if (qtyOf("Electrode for hair sites") + qtyOf("Electrode for forehead sites") !== sites) err(`electrodes are not the ${sites} sites in nets.csv`);
 
@@ -162,5 +165,5 @@ if (process.argv.includes("--list")) for (const s of STATUS) console.log(`${s}:\
 
 if (process.argv.includes("--check") && !text(join(HERE, "parts-register.md")).includes(summary)) err("the summary in parts-register.md is out of date");
 errors.forEach((e) => console.error(`ERROR ${e}`));
-console.log(errors.length ? `${errors.length} errors` : `OK: ${parts.length} rows, ${TILES} tiles, ${BOARDS} boards, ${artifactIds.length} artifacts, ${interfaces.length} interfaces`);
+console.log(errors.length ? `${errors.length} errors` : `OK: ${parts.length} rows, ${SOCKETS} sockets, ${TILES} tiles, ${BOARDS} boards, ${artifactIds.length} artifacts, ${interfaces.length} interfaces`);
 process.exit(errors.length ? 1 : 0);

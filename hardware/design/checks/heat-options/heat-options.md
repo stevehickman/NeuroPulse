@@ -266,7 +266,7 @@ These ten presets carry old percentages with no trial behind them (`UC-064`), so
 **Path: make less heat first.** All of it can start now, and none of it adds a moving part.
 
 1. **Choose the tile LEDs by light per watt.** Ask for at least 50 % at 660 and 808 nm, measured warm, and let the light spacing change to suit. This is a proposed target, not a requirement.
-2. **Take the 13 mm post with the 18 mm cap,** about 20 g. It secures the post target.
+2. **Take the 13 mm post with a 15 mm cap.** An 18 mm cap does not fit: the largest is 15.9 mm. It gives 4.07 K/W against the 4.29 target (calculated), and misses at 4.67 if three layers are 50 % worse ([structure.md](../../structure/structure.md) §4).
 3. **Give the trial-based protocols small zones** once `REG-1` fixes the sites.
 4. **Ask Clinical to write dimmer presets,** and to withdraw Vascular Baseline and both 1064 nm files until they can be delivered.
 5. **Build the refusal check on tiles, watts of heat and room temperature,** not a tile count.

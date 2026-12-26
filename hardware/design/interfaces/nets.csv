@@ -33,78 +33,78 @@ cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",11,SAFE_
 cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",12,SHLD,drain,shield,missing,NP-DRV-SHELL-002 §5.2,decided,
 cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",13,PBM_CRANIAL_PERMIT,safety MCU via hub buffer to board,"3.3 V active-high, pull-down",logic,NP-DRV-SHELL-002 §5.2; HUB-REQ-C06,decided,OI-HUB-C25
 cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",14,ALERT#,board to hub,3.3 V open drain,logic,NP-DRV-SHELL-002 §5.2; conductor 10 there; moved by safety-circuits.md §11,provisional,
-rear_boss,boss group N1 power,,VLED+,hub to shell,24 V,1.46 A total T1; reserve 2.5-2.75 A total T2,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N1 power,,VLED+,hub to shell,24 V,1.46 A total T1; reserve 2.5-2.75 A total T2,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N1 power,,VLED+,hub to shell,24 V,1.46 A total T1; reserve 2.5-2.75 A total T2,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N1 power,,VLED+,hub to shell,24 V,1.46 A total T1; reserve 2.5-2.75 A total T2,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N1 power,,PGND,return,0 V,as VLED+,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N1 power,,PGND,return,0 V,as VLED+,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N1 power,,PGND,return,0 V,as VLED+,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N1 power,,PGND,return,0 V,as VLED+,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N1 power,,V3V3,hub to shell,3.3 V,875 mA tiles plus controllers (missing),NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N1 power,,V3V3,hub to shell,3.3 V,875 mA tiles plus controllers (missing),NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N1 power,,DGND,return,0 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N1 power,,DGND,return,0 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,I2CA_DSDA+,bidirectional,differential,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
-rear_boss,boss group N2/N5 digital and safety,,I2CA_DSDA-,bidirectional,differential,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
-rear_boss,boss group N2/N5 digital and safety,,I2CA_DSCL+,bidirectional,differential,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
-rear_boss,boss group N2/N5 digital and safety,,I2CA_DSCL-,bidirectional,differential,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
-rear_boss,boss group N2/N5 digital and safety,,I2CB_DSDA+,bidirectional,differential,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
-rear_boss,boss group N2/N5 digital and safety,,I2CB_DSDA-,bidirectional,differential,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
-rear_boss,boss group N2/N5 digital and safety,,I2CB_DSCL+,bidirectional,differential,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
-rear_boss,boss group N2/N5 digital and safety,,I2CB_DSCL-,bidirectional,differential,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
-rear_boss,boss group N2/N5 digital and safety,,SYNC,hub to shell,3.3 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,ATTN#,shell to hub,3.3 V open drain,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,I2C_MUX_RST#,hub to shell,3.3 V active-low,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
-rear_boss,boss group N2/N5 digital and safety,,SAFE_EN[0],hub main MCU to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,SAFE_EN[1],hub main MCU to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,SAFE_EN[2],hub main MCU to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,SAFE_EN[3],hub main MCU to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,SAFE_EN[4],hub main MCU to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,SAFE_EN[5],hub main MCU to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,SAFE_EN[6],hub main MCU to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,SAFE_EN[7],hub main MCU to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,PBM_CRANIAL_PERMIT,hub buffer to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,PBM_CRANIAL_PERMIT,hub buffer to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,PBM_CRANIAL_PERMIT,hub buffer to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,PBM_CRANIAL_PERMIT,hub buffer to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,PBM_CRANIAL_PERMIT,hub buffer to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,PBM_CRANIAL_PERMIT,hub buffer to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,PBM_CRANIAL_PERMIT,hub buffer to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,PBM_CRANIAL_PERMIT,hub buffer to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,OT_OK[0],board to safety MCU,"3.3 V, HIGH means powered and in range",logic,G2-3; safety-circuits.md §2 and §11: keep apart from the permit contacts,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,OT_OK[1],board to safety MCU,"3.3 V, HIGH means powered and in range",logic,G2-3; safety-circuits.md §2 and §11: keep apart from the permit contacts,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,OT_OK[2],board to safety MCU,"3.3 V, HIGH means powered and in range",logic,G2-3; safety-circuits.md §2 and §11: keep apart from the permit contacts,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,OT_OK[3],board to safety MCU,"3.3 V, HIGH means powered and in range",logic,G2-3; safety-circuits.md §2 and §11: keep apart from the permit contacts,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,OT_OK[4],board to safety MCU,"3.3 V, HIGH means powered and in range",logic,G2-3; safety-circuits.md §2 and §11: keep apart from the permit contacts,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,OT_OK[5],board to safety MCU,"3.3 V, HIGH means powered and in range",logic,G2-3; safety-circuits.md §2 and §11: keep apart from the permit contacts,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,OT_OK[6],board to safety MCU,"3.3 V, HIGH means powered and in range",logic,G2-3; safety-circuits.md §2 and §11: keep apart from the permit contacts,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,OT_OK[7],board to safety MCU,"3.3 V, HIGH means powered and in range",logic,G2-3; safety-circuits.md §2 and §11: keep apart from the permit contacts,provisional,OI-SHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,LATCH_LOOP_OUT,hub to shell,missing,logic,safety-circuits.md §9 and §11,provisional,OI-TSHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,LATCH_LOOP_RTN,shell to hub,missing,logic,safety-circuits.md §9 and §11,provisional,OI-TSHELL2-02
-rear_boss,boss group N2/N5 digital and safety,,NET_LOOP_A,hub to shell,3.3 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-06
-rear_boss,boss group N2/N5 digital and safety,,NET_LOOP_B,shell to hub,3.3 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-06
-rear_boss,boss group N2/N5 digital and safety,,PBM_1170_PERMIT,hub buffer to board,3.3 V active-high,"T2 reserve, not fitted",NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-SHELL2-02
-rear_boss,boss group N4 post-ADC digital,,EEG_SCLK,hub to PAN,3.3 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
-rear_boss,boss group N4 post-ADC digital,,EEG_MOSI,hub to PAN,3.3 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
-rear_boss,boss group N4 post-ADC digital,,EEG_MISO,PAN to hub,3.3 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
-rear_boss,boss group N4 post-ADC digital,,EEG_CS0#,hub to PAN,3.3 V active-low,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
-rear_boss,boss group N4 post-ADC digital,,EEG_CS1#,hub to PAN,3.3 V active-low,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
-rear_boss,boss group N4 post-ADC digital,,EEG_DRDY#,PAN to hub,3.3 V active-low,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
-rear_boss,boss group N4 post-ADC digital,,EEG_START,hub to PAN,3.3 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
-rear_boss,boss group N4 post-ADC digital,,EEG_RST#,hub to PAN,3.3 V active-low,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
-rear_boss,boss group N4 post-ADC digital,,EEG_PWDN#,hub to PAN,3.3 V active-low,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
-rear_boss,boss group N4 post-ADC digital,,EEG_3V3,hub to PAN,3.3 V,missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N4 post-ADC digital,,EEG_VPRE,hub to PAN,missing,missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-SHELL2-02
-rear_boss,boss group N4 post-ADC digital,,EEG_DGND,return,0 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group N4 post-ADC digital,,EEG_DGND,return,0 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
-rear_boss,boss group coil and fluxgate,,COIL_X+,hub to shell,missing,missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-THBOWL-01
-rear_boss,boss group coil and fluxgate,,COIL_X-,hub to shell,missing,missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-THBOWL-01
-rear_boss,boss group coil and fluxgate,,COIL_Y+,hub to shell,missing,missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-THBOWL-01
-rear_boss,boss group coil and fluxgate,,COIL_Y-,hub to shell,missing,missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-THBOWL-01
-rear_boss,boss group coil and fluxgate,,COIL_Z+,hub to shell,missing,missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-THBOWL-01
-rear_boss,boss group coil and fluxgate,,COIL_Z-,hub to shell,missing,missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-THBOWL-01
-rear_boss,boss group coil and fluxgate,,FLUX_*,shell to hub,missing,contact count missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-EMCCAV-11
+rear_boss,node to head board flex group N1 power,,VLED+,hub to shell,24 V,1.46 A total T1; reserve 2.5-2.75 A total T2,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N1 power,,VLED+,hub to shell,24 V,1.46 A total T1; reserve 2.5-2.75 A total T2,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N1 power,,VLED+,hub to shell,24 V,1.46 A total T1; reserve 2.5-2.75 A total T2,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N1 power,,VLED+,hub to shell,24 V,1.46 A total T1; reserve 2.5-2.75 A total T2,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N1 power,,PGND,return,0 V,as VLED+,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N1 power,,PGND,return,0 V,as VLED+,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N1 power,,PGND,return,0 V,as VLED+,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N1 power,,PGND,return,0 V,as VLED+,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N1 power,,V3V3,hub to shell,3.3 V,875 mA tiles plus controllers (missing),NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N1 power,,V3V3,hub to shell,3.3 V,875 mA tiles plus controllers (missing),NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N1 power,,DGND,return,0 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N1 power,,DGND,return,0 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,I2CA_DSDA+,bidirectional,differential,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
+rear_boss,node to head board flex group N2/N5 digital and safety,,I2CA_DSDA-,bidirectional,differential,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
+rear_boss,node to head board flex group N2/N5 digital and safety,,I2CA_DSCL+,bidirectional,differential,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
+rear_boss,node to head board flex group N2/N5 digital and safety,,I2CA_DSCL-,bidirectional,differential,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
+rear_boss,node to head board flex group N2/N5 digital and safety,,I2CB_DSDA+,bidirectional,differential,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
+rear_boss,node to head board flex group N2/N5 digital and safety,,I2CB_DSDA-,bidirectional,differential,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
+rear_boss,node to head board flex group N2/N5 digital and safety,,I2CB_DSCL+,bidirectional,differential,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
+rear_boss,node to head board flex group N2/N5 digital and safety,,I2CB_DSCL-,bidirectional,differential,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
+rear_boss,node to head board flex group N2/N5 digital and safety,,SYNC,hub to shell,3.3 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,ATTN#,shell to hub,3.3 V open drain,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,I2C_MUX_RST#,hub to shell,3.3 V active-low,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
+rear_boss,node to head board flex group N2/N5 digital and safety,,SAFE_EN[0],hub main MCU to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,SAFE_EN[1],hub main MCU to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,SAFE_EN[2],hub main MCU to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,SAFE_EN[3],hub main MCU to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,SAFE_EN[4],hub main MCU to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,SAFE_EN[5],hub main MCU to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,SAFE_EN[6],hub main MCU to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,SAFE_EN[7],hub main MCU to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,PBM_CRANIAL_PERMIT,hub buffer to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,PBM_CRANIAL_PERMIT,hub buffer to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,PBM_CRANIAL_PERMIT,hub buffer to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,PBM_CRANIAL_PERMIT,hub buffer to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,PBM_CRANIAL_PERMIT,hub buffer to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,PBM_CRANIAL_PERMIT,hub buffer to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,PBM_CRANIAL_PERMIT,hub buffer to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,PBM_CRANIAL_PERMIT,hub buffer to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,OT_OK[0],board to safety MCU,"3.3 V, HIGH means powered and in range",logic,G2-3; safety-circuits.md §2 and §11: keep apart from the permit contacts,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,OT_OK[1],board to safety MCU,"3.3 V, HIGH means powered and in range",logic,G2-3; safety-circuits.md §2 and §11: keep apart from the permit contacts,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,OT_OK[2],board to safety MCU,"3.3 V, HIGH means powered and in range",logic,G2-3; safety-circuits.md §2 and §11: keep apart from the permit contacts,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,OT_OK[3],board to safety MCU,"3.3 V, HIGH means powered and in range",logic,G2-3; safety-circuits.md §2 and §11: keep apart from the permit contacts,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,OT_OK[4],board to safety MCU,"3.3 V, HIGH means powered and in range",logic,G2-3; safety-circuits.md §2 and §11: keep apart from the permit contacts,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,OT_OK[5],board to safety MCU,"3.3 V, HIGH means powered and in range",logic,G2-3; safety-circuits.md §2 and §11: keep apart from the permit contacts,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,OT_OK[6],board to safety MCU,"3.3 V, HIGH means powered and in range",logic,G2-3; safety-circuits.md §2 and §11: keep apart from the permit contacts,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,OT_OK[7],board to safety MCU,"3.3 V, HIGH means powered and in range",logic,G2-3; safety-circuits.md §2 and §11: keep apart from the permit contacts,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,LATCH_LOOP_OUT,hub to shell,missing,logic,safety-circuits.md §9 and §11; one shell has no latches; wire kept in reserve (split-architecture.md §8),superseded,OI-TSHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,LATCH_LOOP_RTN,shell to hub,missing,logic,safety-circuits.md §9 and §11; one shell has no latches; wire kept in reserve (split-architecture.md §8),superseded,OI-TSHELL2-02
+rear_boss,node to head board flex group N2/N5 digital and safety,,NET_LOOP_A,hub to shell,3.3 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-06
+rear_boss,node to head board flex group N2/N5 digital and safety,,NET_LOOP_B,shell to hub,3.3 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-06
+rear_boss,node to head board flex group N2/N5 digital and safety,,PBM_1170_PERMIT,hub buffer to board,3.3 V active-high,"T2 reserve, not fitted",NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-SHELL2-02
+rear_boss,node to head board flex group N4 post-ADC digital,,EEG_SCLK,hub to PAN,3.3 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
+rear_boss,node to head board flex group N4 post-ADC digital,,EEG_MOSI,hub to PAN,3.3 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
+rear_boss,node to head board flex group N4 post-ADC digital,,EEG_MISO,PAN to hub,3.3 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
+rear_boss,node to head board flex group N4 post-ADC digital,,EEG_CS0#,hub to PAN,3.3 V active-low,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
+rear_boss,node to head board flex group N4 post-ADC digital,,EEG_CS1#,hub to PAN,3.3 V active-low,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
+rear_boss,node to head board flex group N4 post-ADC digital,,EEG_DRDY#,PAN to hub,3.3 V active-low,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
+rear_boss,node to head board flex group N4 post-ADC digital,,EEG_START,hub to PAN,3.3 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
+rear_boss,node to head board flex group N4 post-ADC digital,,EEG_RST#,hub to PAN,3.3 V active-low,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
+rear_boss,node to head board flex group N4 post-ADC digital,,EEG_PWDN#,hub to PAN,3.3 V active-low,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
+rear_boss,node to head board flex group N4 post-ADC digital,,EEG_3V3,hub to PAN,3.3 V,missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N4 post-ADC digital,,EEG_VPRE,hub to PAN,missing,missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-SHELL2-02
+rear_boss,node to head board flex group N4 post-ADC digital,,EEG_DGND,return,0 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group N4 post-ADC digital,,EEG_DGND,return,0 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,node to head board flex group coil and fluxgate,,COIL_X+,hub to shell,missing,missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-THBOWL-01
+rear_boss,node to head board flex group coil and fluxgate,,COIL_X-,hub to shell,missing,missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-THBOWL-01
+rear_boss,node to head board flex group coil and fluxgate,,COIL_Y+,hub to shell,missing,missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-THBOWL-01
+rear_boss,node to head board flex group coil and fluxgate,,COIL_Y-,hub to shell,missing,missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-THBOWL-01
+rear_boss,node to head board flex group coil and fluxgate,,COIL_Z+,hub to shell,missing,missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-THBOWL-01
+rear_boss,node to head board flex group coil and fluxgate,,COIL_Z-,hub to shell,missing,missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-THBOWL-01
+rear_boss,node to head board flex group coil and fluxgate,,FLUX_*,shell to hub,missing,contact count missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-EMCCAV-11
 eeg_net,"net connector at PAN, 16 positions proposed",1,NET_LOOP_A,PAN to net,3.3 V,logic,NP-HW-EEGNET-001 §6; pin order electrical.md §4.1,provisional,OI-EEGNET-06
 eeg_net,"net connector at PAN, 16 positions proposed",2,EEG_GUARD,PAN to net,DRL driven,>=1 kOhm in series,NP-HW-EEGNET-001 §6; pin order electrical.md §4.1,provisional,OI-FWHUB-73
 eeg_net,"net connector at PAN, 16 positions proposed",3,EEG_FP1,net to PAN,uV,>=1 kOhm in series,NP-HW-EEGNET-001 §6; pin order electrical.md §4.1,provisional,OI-EEGNET-01
@@ -149,22 +149,24 @@ enables,hub buffer output,,PBM_1170_PERMIT,buffer to T2 laser tiles,"3.3 V activ
 enables,safety MCU,PB8,CLIN_STIM_EN#,safety MCU to buffer,"3.3 V open drain, LOW enables",logic,np_safety_config.h:116-133,provisional,OI-SWCI-58
 enables,hub buffer output,,CLIN_STIM_PERMIT,buffer to T2 21-channel source,"3.3 V active-high, pull-down",logic,electrical.md §6.3 (new),provisional,OI-HUB-C23
 enables,safety MCU,,SAFETY_FAULT_LED,safety MCU to LED,3.3 V,missing,FMEA-M08-04 (new name),missing,OI-HUB-C20
-enables,safety MCU,PA9,OUT_PAD,pad source supply to safety MCU,"sensed after the last switch, HIGH means on",logic,safety-circuits.md §4: only if the 2026-09-25 decision is reopened (new),provisional,OI-HUB-C23
-enables,safety MCU,PA10,OUT_CLIP,ear-clip source supply to safety MCU,"sensed after the last switch, HIGH means on",logic,safety-circuits.md §4: only if the 2026-09-25 decision is reopened (new),provisional,OI-HUB-C23
-enables,safety MCU,PA11,OUT_GOG_L,goggle light supply to safety MCU,"sensed after the last switch, HIGH means on",logic,safety-circuits.md §4: only if the 2026-09-25 decision is reopened (new),provisional,OI-HUB-C23
-enables,safety MCU,PA12,OUT_GOG_R,goggle light supply to safety MCU,"sensed after the last switch, HIGH means on",logic,safety-circuits.md §4: only if the 2026-09-25 decision is reopened (new),provisional,OI-HUB-C23
-enables,safety MCU,PD4,OUT_NAS,nasal light supply to safety MCU,"sensed after the last switch, HIGH means on",logic,safety-circuits.md §4: only if the 2026-09-25 decision is reopened (new),provisional,OI-HUB-C23
-enables,safety MCU,PA2,AUX_FEED_RB,auxiliary feed to safety MCU,"HIGH means the real feed is present",logic,safety-circuits.md §4: only if the 2026-09-25 decision is reopened (new),provisional,OI-HUB-C23
-enables,safety MCU,PA1,VAULT_FEED_RB,24 V vault feed to safety MCU,"divided and clamped, HIGH means on",logic,safety-circuits.md §4 (new),provisional,OI-HUB-C23
-enables,auxiliary feed switch,PA15,AUX_FEED_EN,safety MCU to feed switch,"3.3 V active-high, pull-down",logic,safety-circuits.md §4: only if the 2026-09-25 decision is reopened (new),provisional,OI-HUB-C23
+enables,safety MCU,PA9,OUT_PAD,pad source supply to safety MCU,"sensed after the last switch, HIGH means on",logic,safety-circuits.md §4: only if the 2026-09-25 decision is reopened (new); version 2 only,provisional,OI-HUB-C23
+enables,safety MCU,PA10,OUT_CLIP,ear-clip source supply to safety MCU,"sensed after the last switch, HIGH means on",logic,safety-circuits.md §4: only if the 2026-09-25 decision is reopened (new); version 2 only,provisional,OI-HUB-C23
+enables,safety MCU,PA11,OUT_GOG_L,goggle light supply to safety MCU,"sensed after the last switch, HIGH means on",logic,safety-circuits.md §4: only if the 2026-09-25 decision is reopened (new); version 2 only,provisional,OI-HUB-C23
+enables,safety MCU,PA12,OUT_GOG_R,goggle light supply to safety MCU,"sensed after the last switch, HIGH means on",logic,safety-circuits.md §4: only if the 2026-09-25 decision is reopened (new); version 2 only,provisional,OI-HUB-C23
+enables,safety MCU,PD4,OUT_NAS,nasal light supply to safety MCU,"sensed after the last switch, HIGH means on",logic,safety-circuits.md §4: only if the 2026-09-25 decision is reopened (new); version 2 only,provisional,OI-HUB-C23
+enables,safety MCU,PA2,AUX_FEED_RB,auxiliary feed to safety MCU,HIGH means the real feed is present,logic,safety-circuits.md §4: only if the 2026-09-25 decision is reopened (new); version 2 only,provisional,OI-HUB-C23
+enables,safety MCU,PC14,VAULT_FEED_RB,24 V vault feed to safety MCU,"divided and clamped, HIGH means on",logic,safety-circuits.md §4 (new); version 1 (split-architecture.md §8),provisional,OI-HUB-C23
+enables,safety MCU,PA1,VAULT_FEED_RB,24 V vault feed to safety MCU,"divided and clamped, HIGH means on",logic,safety-circuits.md §4 (new); version 2 (split-architecture.md §8),provisional,OI-HUB-C23
+enables,auxiliary feed switch,PA15,AUX_FEED_EN,safety MCU to feed switch,"3.3 V active-high, pull-down",logic,safety-circuits.md §4: only if the 2026-09-25 decision is reopened (new); version 2 only,provisional,OI-HUB-C23
 enables,main MCU stop inverter,,MAIN_STOPPED,open-drain inverter to stop latch,"3.3 V, HIGH means stopped, pull-up",logic,safety-circuits.md §8 (new),provisional,OI-HUB-C23
 enables,safety MCU,PD3,STOPPED,stop latch to permit buffers and safety MCU,"3.3 V, HIGH means stopped, pull-up",logic,safety-circuits.md §3 (new),provisional,OI-HUB-C23
-enables,safety MCU,PA3,STOP_ARM,safety MCU to stop latch,"3.3 V, acts on the rising edge, pull-down",logic,safety-circuits.md §3 (new),provisional,OI-HUB-C23
-safety_sense,safety MCU,PA1,NTC_CRANIAL_0,sensor to safety MCU,analog,10 kOhm divider,np_safety_config.h:278-292; no conductor from the shell exists; retirement proposed in safety-circuits.md §10,provisional,OI-FMEA-06
-safety_sense,safety MCU,PA2,NTC_CRANIAL_1,sensor to safety MCU,analog,10 kOhm divider,np_safety_config.h:278-292; no conductor from the shell exists; retirement proposed in safety-circuits.md §10,provisional,OI-FMEA-06
-safety_sense,safety MCU,PA3,NTC_CRANIAL_2,sensor to safety MCU,analog,10 kOhm divider,np_safety_config.h:278-292; no conductor from the shell exists; retirement proposed in safety-circuits.md §10,provisional,OI-FMEA-06
-safety_sense,safety MCU,PB10,NTC_CRANIAL_3,sensor to safety MCU,analog,10 kOhm divider,np_safety_config.h:278-292; no conductor from the shell exists; retirement proposed in safety-circuits.md §10,provisional,OI-FMEA-06
-safety_sense,safety MCU,PB11,NTC_CRANIAL_4,sensor to safety MCU,analog,10 kOhm divider,np_safety_config.h:278-292; no conductor from the shell exists; retirement proposed in safety-circuits.md §10,provisional,OI-SWCI-58
+enables,safety MCU,PA15,STOP_ARM,safety MCU to stop latch,"3.3 V, acts on the rising edge, pull-down",logic,safety-circuits.md §3 (new); version 1 (split-architecture.md §8),provisional,OI-HUB-C23
+enables,safety MCU,PA3,STOP_ARM,safety MCU to stop latch,"3.3 V, acts on the rising edge, pull-down",logic,safety-circuits.md §3 (new); version 2 (split-architecture.md §8),provisional,OI-HUB-C23
+safety_sense,safety MCU,PA1,NTC_CRANIAL_0,sensor to safety MCU,analog,10 kOhm divider,np_safety_config.h:278-292; no conductor from the shell exists; retirement proposed in safety-circuits.md §10; firmware map only; retired in versions 1 and 2 once circuit 1 is accepted,provisional,OI-FMEA-06
+safety_sense,safety MCU,PA2,NTC_CRANIAL_1,sensor to safety MCU,analog,10 kOhm divider,np_safety_config.h:278-292; no conductor from the shell exists; retirement proposed in safety-circuits.md §10; firmware map only; retired in versions 1 and 2 once circuit 1 is accepted,provisional,OI-FMEA-06
+safety_sense,safety MCU,PA3,NTC_CRANIAL_2,sensor to safety MCU,analog,10 kOhm divider,np_safety_config.h:278-292; no conductor from the shell exists; retirement proposed in safety-circuits.md §10; firmware map only; retired in versions 1 and 2 once circuit 1 is accepted,provisional,OI-FMEA-06
+safety_sense,safety MCU,PB10,NTC_CRANIAL_3,sensor to safety MCU,analog,10 kOhm divider,np_safety_config.h:278-292; no conductor from the shell exists; retirement proposed in safety-circuits.md §10; firmware map only; retired in versions 1 and 2 once circuit 1 is accepted,provisional,OI-FMEA-06
+safety_sense,safety MCU,PB11,NTC_CRANIAL_4,sensor to safety MCU,analog,10 kOhm divider,np_safety_config.h:278-292; no conductor from the shell exists; retirement proposed in safety-circuits.md §10; firmware map only; retired in versions 1 and 2 once circuit 1 is accepted,provisional,OI-SWCI-58
 safety_sense,safety MCU,PB12,NTC_HUB,sensor to safety MCU,analog,10 kOhm divider,np_safety_config.h:293-295,provisional,OI-SWCI-28
 safety_sense,safety MCU,PA4,IMP_VNS,front end to safety MCU,analog,missing,np_safety_config.h:408-415; pin clashes,provisional,OI-SWCI-58
 safety_sense,safety MCU,PA5,IMP_TDCS,front end to safety MCU,analog,missing,np_safety_config.h:408-415; pin clashes,provisional,OI-SWCI-58
@@ -184,8 +186,8 @@ safety_sense,safety MCU,PC12,OT_OK[7],board to safety MCU,"3.3 V, HIGH means in 
 safety_sense,safety MCU,PD0,GOG_OK_L,goggle to safety MCU,"3.3 V, HIGH means powered and seated, pull-down",logic,safety-circuits.md §6 (new),provisional,OI-BENCH-12
 safety_sense,safety MCU,PD2,GOG_OK_R,goggle to safety MCU,"3.3 V, HIGH means powered and seated, pull-down",logic,safety-circuits.md §6 (new),provisional,OI-BENCH-12
 safety_sense,safety MCU,PA8,NAS_TEMP_OK,comparators to safety MCU,"3.3 V, HIGH means in range, pull-down",logic,safety-circuits.md §7 (new),provisional,OI-NASAL-02
-safety_sense,safety MCU,PB15,LATCH_DRV,safety MCU to latch loop,3.3 V,logic,safety-circuits.md §9 (new),provisional,OI-TSHELL2-02
-safety_sense,safety MCU,PC13,LATCH_OK,comparators to safety MCU,"3.3 V, HIGH means all closed, pull-down",logic,safety-circuits.md §9 (new),provisional,OI-TSHELL2-02
+safety_sense,safety MCU,PB15,LATCH_DRV,safety MCU to latch loop,3.3 V,logic,safety-circuits.md §9 (new); no latch to sense; pin kept in reserve,provisional,OI-TSHELL2-02
+safety_sense,safety MCU,PC13,LATCH_OK,comparators to safety MCU,"3.3 V, HIGH means all closed, pull-down",logic,safety-circuits.md §9 (new); no latch to sense; pin kept in reserve,provisional,OI-TSHELL2-02
 safety_sense,safety MCU,PF0,IMP_CONN,safety MCU to isolating switch,"3.3 V active-high, pull-down",logic,safety-circuits.md §5 (new),provisional,OI-SWCI-34
 safety_sense,safety MCU,PF1,IMP_CAL,safety MCU to test resistors,"3.3 V active-high, pull-down",logic,safety-circuits.md §5 (new),provisional,OI-SWCI-34
 i2c_tree,main MCU to differential transceiver,,I2C1_SDA,bidirectional,3.3 V,logic,electrical.md §7 (new),provisional,OI-HUB-C15
@@ -194,18 +196,18 @@ i2c_tree,main MCU to differential transceiver,,I2C2_SDA,bidirectional,3.3 V,logi
 i2c_tree,main MCU to differential transceiver,,I2C2_SCL,main MCU to bus B,3.3 V,logic,electrical.md §7 (new),provisional,OI-HUB-C15
 i2c_tree,hub parts bus,,I2C3_SDA,bidirectional,3.3 V,logic,electrical.md §7 (new),provisional,
 i2c_tree,hub parts bus,,I2C3_SCL,main MCU to hub parts,3.3 V,logic,electrical.md §7 (new),provisional,
-usb_c,USB-C receptacle,A4 A9 B4 B9,VBUS,source to hub,5-20 V,3 A T1; reserve 5 A T2,hardware-detail.md §4.5,decided,OI-PWRSRC-18
-usb_c,USB-C receptacle,A1 A12 B1 B12,GND,return,0 V,as VBUS,USB-C standard,decided,
-usb_c,USB-C receptacle,A5,CC1,bidirectional,PD signalling,logic,NP-PWRSRC-001 §17.2,missing,OI-PWRSRC-18
-usb_c,USB-C receptacle,B5,CC2,bidirectional,PD signalling,logic,NP-PWRSRC-001 §17.2,missing,OI-PWRSRC-18
-usb_c,USB-C receptacle,A6 B6,USB_DP,bidirectional,USB 2.0,480 Mb/s,CLAUDE.md §4.1,decided,
-usb_c,USB-C receptacle,A7 B7,USB_DM,bidirectional,USB 2.0,480 Mb/s,CLAUDE.md §4.1,decided,
-usb_c,PD controller,,PD_INT#,PD controller to main MCU,3.3 V active-low,logic,electrical.md §8 (new),missing,OI-PWRSRC-18
-usb_c,hub power,,VBUS_SENSE,divider to main MCU,analog,missing,electrical.md §8 (new),missing,OI-PWRSRC-18
-usb_c,hub power,PD1,PWR_FAIL#,supervisor to both MCUs,"3.3 V, LOW means power lost, pull-down at the MCU",logic,electrical.md §8 (new); safety-circuits.md §3,missing,OI-PWRSRC-11
-usb_c,hub power,,PWR_BAD,hardware supervisor to the permit buffers and stop latch,"3.3 V, HIGH means power lost, pull-up at the buffers",logic,safety-circuits.md §3 (new),missing,OI-PWRSRC-11
-usb_c,hub power,,CABLE_LOST,CC comparators to stop latch,"3.3 V, HIGH means no cable, pull-up",logic,safety-circuits.md §3 (new),missing,OI-PWRSRC-11
-usb_c,store monitor,,PWR_ADEQUATE,monitor to safety MCU,3.3 V,logic,NP-PWRSRC-001 §16 (proposed there),missing,OI-PWRSRC-11
+usb_c,USB-C receptacle,A4 A9 B4 B9,VBUS,source to hub,5-20 V,3 A T1; reserve 5 A T2,hardware-detail.md §4.5; on the off-head board since 2026-12-26 (split-nets.csv),decided,OI-PWRSRC-18
+usb_c,USB-C receptacle,A1 A12 B1 B12,GND,return,0 V,as VBUS,USB-C standard; on the off-head board since 2026-12-26 (split-nets.csv),decided,
+usb_c,USB-C receptacle,A5,CC1,bidirectional,PD signalling,logic,NP-PWRSRC-001 §17.2; on the off-head board since 2026-12-26 (split-nets.csv),missing,OI-PWRSRC-18
+usb_c,USB-C receptacle,B5,CC2,bidirectional,PD signalling,logic,NP-PWRSRC-001 §17.2; on the off-head board since 2026-12-26 (split-nets.csv),missing,OI-PWRSRC-18
+usb_c,USB-C receptacle,A6 B6,USB_DP,bidirectional,USB 2.0,480 Mb/s,CLAUDE.md §4.1; on the off-head board since 2026-12-26 (split-nets.csv),decided,
+usb_c,USB-C receptacle,A7 B7,USB_DM,bidirectional,USB 2.0,480 Mb/s,CLAUDE.md §4.1; on the off-head board since 2026-12-26 (split-nets.csv),decided,
+usb_c,PD controller,,PD_INT#,PD controller to main MCU,3.3 V active-low,logic,electrical.md §8 (new); on the off-head board since 2026-12-26 (split-nets.csv),missing,OI-PWRSRC-18
+usb_c,hub power,,VBUS_SENSE,divider to main MCU,analog,missing,electrical.md §8 (new); on the off-head board since 2026-12-26 (split-nets.csv),missing,OI-PWRSRC-18
+usb_c,hub power,PD1,PWR_FAIL#,supervisor to both MCUs,"3.3 V, LOW means power lost, pull-down at the MCU",logic,"electrical.md §8 (new); safety-circuits.md §3; on the head board, watching V24_HEAD (split-architecture.md §3)",missing,OI-PWRSRC-11
+usb_c,hub power,,PWR_BAD,hardware supervisor to the permit buffers and stop latch,"3.3 V, HIGH means power lost, pull-up at the buffers",logic,"safety-circuits.md §3 (new); on the head board, watching V24_HEAD (split-architecture.md §3)",missing,OI-PWRSRC-11
+usb_c,hub power,,CABLE_LOST,CC comparators to stop latch,"3.3 V, HIGH means no cable, pull-up",logic,safety-circuits.md §3 (new); replaced by USB_OK from the off-head board (split-architecture.md §5),superseded,OI-PWRSRC-11
+usb_c,store monitor,,PWR_ADEQUATE,monitor to safety MCU,3.3 V,logic,NP-PWRSRC-001 §16 (proposed there); on the off-head board since 2026-12-26 (split-nets.csv),missing,OI-PWRSRC-11
 goggles,"goggle port, no connector chosen",,VIS_L_Z1_660,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
 goggles,"goggle port, no connector chosen",,VIS_L_Z1_808,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
 goggles,"goggle port, no connector chosen",,VIS_L_Z2_660,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
@@ -287,18 +289,18 @@ vibration_pad,"accessory port, 3-pin pogo or JST",,VIB_DRV+,hub to pad,missing,4
 vibration_pad,"accessory port, 3-pin pogo or JST",,VIB_DRV-,hub to pad,missing,40 Hz sine; current missing,electrical.md §14 (new),missing,OI-ACC-11
 vibration_pad,safety MCU,,VIB_EN#,safety MCU to buffer,"3.3 V open drain, LOW enables",logic,"electrical.md §14 (new), not adopted",missing,OI-HLIM-15
 fluxgate_coils,safety or main MCU to coil driver,,TMS_GATE,hub to coil driver,missing,"off 5 ms before a pulse, held 50 ms",CLAUDE.md §4.2 (new name),missing,OI-TMS-06
-latch_sensors,latch AL,,LATCH_AL,series contact in the latch loop,missing,logic,NP-TOOL-SHELL-002 §5.2; safety-circuits.md §9 (new name),missing,OI-TSHELL2-02
-latch_sensors,latch AR,,LATCH_AR,series contact in the latch loop,missing,logic,NP-TOOL-SHELL-002 §5.2; safety-circuits.md §9 (new name),missing,OI-TSHELL2-02
-latch_sensors,latch PL,,LATCH_PL,series contact in the latch loop,missing,logic,NP-TOOL-SHELL-002 §5.2; safety-circuits.md §9 (new name),missing,OI-TSHELL2-02
-latch_sensors,latch PR,,LATCH_PR,series contact in the latch loop,missing,logic,NP-TOOL-SHELL-002 §5.2; safety-circuits.md §9 (new name),missing,OI-TSHELL2-02
+latch_sensors,latch AL,,LATCH_AL,series contact in the latch loop,missing,logic,NP-TOOL-SHELL-002 §5.2; safety-circuits.md §9 (new name); one shell has no bowl latches; valid only for the two-bowl fallback,superseded,OI-TSHELL2-02
+latch_sensors,latch AR,,LATCH_AR,series contact in the latch loop,missing,logic,NP-TOOL-SHELL-002 §5.2; safety-circuits.md §9 (new name); one shell has no bowl latches; valid only for the two-bowl fallback,superseded,OI-TSHELL2-02
+latch_sensors,latch PL,,LATCH_PL,series contact in the latch loop,missing,logic,NP-TOOL-SHELL-002 §5.2; safety-circuits.md §9 (new name); one shell has no bowl latches; valid only for the two-bowl fallback,superseded,OI-TSHELL2-02
+latch_sensors,latch PR,,LATCH_PR,series contact in the latch loop,missing,logic,NP-TOOL-SHELL-002 §5.2; safety-circuits.md §9 (new name); one shell has no bowl latches; valid only for the two-bowl fallback,superseded,OI-TSHELL2-02
 status_leds,left temple,,LED_PWR_G,hub to shell,missing,missing,hardware-detail.md §4.7 (new name),missing,
 status_leds,left temple,,LED_FAULT_R,hub to shell,missing,missing,hardware-detail.md §4.7 (new name),missing,
 status_leds,right temple,,LED_USE_A,hub to shell,missing,missing,hardware-detail.md §4.7 (new name),missing,
 status_leds,both temples,,LED_RTN,return,missing,missing,hardware-detail.md §4.7 (new name),missing,
-fan,"fan connector, no part chosen",,FAN_PWR,hub to fan,missing,missing,electrical.md §18 (new),missing,
-fan,"fan connector, no part chosen",,FAN_PWM,hub to fan,missing,missing,electrical.md §18 (new),missing,
-fan,"fan connector, no part chosen",,FAN_TACH,fan to hub,missing,missing,electrical.md §18 (new),missing,
-fan,"fan connector, no part chosen",,FAN_RTN,return,missing,missing,electrical.md §18 (new),missing,
+fan,"fan connector, no part chosen",,FAN_PWR,hub to fan,missing,missing,electrical.md §18 (new); on the off-head board since 2026-12-26; a fan on the head is a fallback only,missing,
+fan,"fan connector, no part chosen",,FAN_PWM,hub to fan,missing,missing,electrical.md §18 (new); on the off-head board since 2026-12-26; a fan on the head is a fallback only,missing,
+fan,"fan connector, no part chosen",,FAN_TACH,fan to hub,missing,missing,electrical.md §18 (new); on the off-head board since 2026-12-26; a fan on the head is a fallback only,missing,
+fan,"fan connector, no part chosen",,FAN_RTN,return,missing,missing,electrical.md §18 (new); on the off-head board since 2026-12-26; a fan on the head is a fallback only,missing,
 t2_reserve,TMS port,,TMS_PULSE_PRE,hub to applicator,missing,at least 5 ms ahead of each pulse,G3-t2-laser-tms.md R-18 (new name),missing,OI-TMS-06
 t2_reserve,"cervical accessory, 4 conductors and shield",1,unassigned,,missing,up to 2 mA,NP-HW-CVNS-001 §4.2,missing,OI-CVNSHW-01
 t2_reserve,"cervical accessory, 4 conductors and shield",2,unassigned,,missing,up to 2 mA,NP-HW-CVNS-001 §4.2,missing,OI-CVNSHW-01

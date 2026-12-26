@@ -4,22 +4,24 @@
 
 **Date:** 2026-12-26
 
-**Scope:** 62 electronic slots and 179 rows for T1 (Home), two of which record that no part was found, with notes where T2 (Pro) needs room.
+**Scope:** 70 electronic slots and 188 rows for T1 (Home), two of which record that no part was found, with notes where T2 (Pro) needs room.
 
 **Machine-readable copy:** [electronic-candidates.csv](electronic-candidates.csv), same rows and all columns.
+
+**Basis since 2026-12-26:** one shell, 34 sockets with 20 tiles as standard, seven controller boards, and electronics split into a head board and an off-head board. Where a table here says "hub", H-BST, H-PD, H-RF, H-SC, S-CHG and S-DIS are off the head, H-INR is on both, and the rest are on the head board. The CSV file names the board. §14 lists the parts the split added.
 
 **Requirements from:** the review notes in [../review/](../review/), and the controlled documents each row names.
 
 ## 1. How to read this
 
-- **Opened "yes"** means the maker's datasheet was opened and the figures come from it (152 rows; three of these are a product page or selector guide, as marked).
+- **Opened "yes"** means the maker's datasheet was opened and the figures come from it (152 rows; three of these are a product page or selector guide, as marked). Eight more in §14 were opened for [split-architecture.md](../interfaces/split-architecture.md), one of them to its front page only.
 - **"Search result only"** means the figures came from a search summary. Confirm them in the datasheet before using them.
 - **"As recorded in NP-HW-HEXTILE-001"** means that document states the figures and the datasheet was not opened again here.
 - **Verdicts:** GOOD meets the requirements that have numbers, with any limit written beside it. POSSIBLE has a stated gap. LEAD needs its datasheet before it can be judged. FAILS and Avoid give the reason.
 - "GOOD" does not mean the circuit works. Nothing has been built or measured.
 - Lifecycle marked "addendum" comes from the orderable-parts list at the end of the datasheet, on the datasheet's own date.
 - No cost figures are recorded here.
-- Section 2 has the answers that matter most. Sections 4 to 11 hold the tables.
+- Section 2 has the answers that matter most. Sections 4 to 11 and 14 hold the tables.
 
 ## 2. Main answers
 
@@ -194,7 +196,7 @@ The regulator meets the fixed ceiling, but none of the integrated parts takes th
 
 ## 7. Priority 4: cluster controller
 
-Gate 1 puts 35 tiles on seven controller boards. Requirements were written for the older four-to-eighteen controller plans, so counts may change.
+The one-shell layout puts 34 sockets on seven controller boards. The redrawn boards need one or two local analogue areas each, so C-TIA, C-GAIN and C-MUXNTC rise from 7 to 12 a helmet ([board-envelopes.md](../interfaces/board-envelopes.md) §2). Requirements were written for the older four-to-eighteen controller plans, so counts may change.
 
 ### Slots
 
@@ -468,3 +470,34 @@ A few candidates came from searches and their sites were not tried: ISSI, MK, Te
 2. Bench-test LED samples at low and full current, warm and cold. This is needed to close `OI-HEXTILE-02` and `OI-HEXTILE-29`.
 3. Settle the near-infrared wavelength (`OI-LED-W1`) before ordering samples.
 4. State the missing numbers in section 3, item 7.
+
+## 14. Parts the split added
+
+The figures come from [split-architecture.md](../interfaces/split-architecture.md) §4.3 and were not read again here. The off-head processor and the Wi-Fi part are in slot H-RF (§8). **Still with no part:** the 5 V converter for the AUX feed, and the separate 3.3 V regulator for the safety rail.
+
+### Slots
+
+| Slot | Board | Function | Requirement and source | Open item |
+|---|---|---|---|---|
+| L-DATA | head board | Isolated data link transceiver, head end of the cable | Full duplex, about 10 Mbit/s; reads HIGH when the line is open, shorted or idle; survives a cable fault. (split-architecture.md §4.3, §4.6) | `OI-SIMFW-71` |
+| L-TONE | head board | Isolated receiver for the power-present tone | No edges on an open, shorted or stuck line. (split-architecture.md §4.1) | `OI-PWRSRC-11` |
+| L-OFF | off-head board | Data link and tone transceiver, off-head end | As the head end, without isolation. (split-architecture.md §4.3) | `OI-SIMFW-71` |
+| L-USBH | head board | Isolated USB 2.0 pair | Passes full speed and high speed; isolation class not set. (split-architecture.md §4.3) | `OI-PWRSRC-10` |
+| L-USBO | off-head board | USB 2.0 signal conditioner | Makes up for two cables in a row. (split-architecture.md §4.3) | `OI-SIMFW-71` |
+| L-DET | head board | Tone detector | Output drops when edges stop; about 0.3 ms at 10 kHz, assumed. (split-architecture.md §4.4) | `OI-PWRSRC-11` |
+| L-FUSE | head board | 24 V input fuse switch | 24 V, 2.1 A for T1, 4.2 A at most for T2. (split-architecture.md §3) | `OI-PWRSRC-11` |
+| L-DEMOD | head board | Contact-check detector | Two-way analog switch worked by IMP_EXC at 1 kHz, 3.3 V. (safety-circuits.md §5) | `OI-SWCI-34` |
+
+### Candidates
+
+| Slot | Candidate | Manufacturer | Package and body size | Key figures against requirement | Lifecycle, if seen | Datasheet | Opened | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| L-DATA | ISO1452 | Texas Instruments | 10.3 × 10.3 mm | Full duplex; 50 Mbit/s; 5 kV RMS isolation; receiver settles HIGH on an open, shorted or idle line; 3-5.5 V on the cable side | not seen | <https://www.ti.com/lit/gpn/iso1452> | yes (for split-architecture.md) | GOOD |
+| L-DATA | SN65MLVD203B | Texas Instruments | not read | Multipoint LVDS, lower swing, so quieter beside the EEG; not isolated | not seen | <https://www.ti.com/lit/gpn/sn65mlvd203b> | front page only (for split-architecture.md) | POSSIBLE. Needs a separate isolator |
+| L-TONE | ISO1450 | Texas Instruments | As ISO1452 | Same family, half duplex | not seen | <https://www.ti.com/lit/gpn/iso1450> | yes (for split-architecture.md) | GOOD. No second maker opened |
+| L-OFF | THVD1452 | Texas Instruments | not read | Full duplex; 50 Mbit/s; 3-5.5 V; bus pins stand ±18 V at most | not seen | <https://www.ti.com/lit/gpn/thvd1452> | yes (for split-architecture.md) | POSSIBLE. A short to 24 V in the cable can destroy it, so its failure must read as a stop |
+| L-USBH | ISOUSB211 | Texas Instruments | 10.3 × 7.5 mm | USB 2.0 at all three speeds; certified to IEC 60601-1 according to its maker | not seen | <https://www.ti.com/lit/gpn/isousb211> | yes (for split-architecture.md) | GOOD. The isolation class asked for is not stated |
+| L-USBO | TUSB211A | Texas Instruments | not read | Signal conditioner for cables to 5 m | not seen | <https://www.ti.com/lit/gpn/tusb211a> | yes (for split-architecture.md) | GOOD. The whole chain of two cables, conditioner and isolator is not checked |
+| L-DET | SN74LVC1G123 | Texas Instruments | As slot T-U4 | Retriggerable one-shot; time set by one resistor and capacitor | not seen | <https://www.ti.com/lit/gpn/sn74lvc1g123> | yes (for split-architecture.md) | GOOD as a building block. Tone frequency not chosen |
+| L-FUSE | TPS2663 | Texas Instruments | not read | 4.5-60 V; 0.6-6 A; 31 mΩ | not seen | <https://www.ti.com/lit/gpn/tps2663> | yes (for split-architecture.md) | GOOD. The over-voltage latch is a separate part with its own supply |
+| L-DEMOD | SN74LVC1G3157 | Texas Instruments | not read | Two-way analog switch | not seen | <https://www.ti.com/lit/gpn/sn74lvc1g3157> | no (named in split-architecture.md) | LEAD. Settling time and tolerance owed |

@@ -2,7 +2,9 @@
 
 **Status:** Working draft, sub-session P7, 2026-12-26. Not a controlled document.
 
-**Basis:** Gate 1 in [PROGRAM_PLAN.md](../PROGRAM_PLAN.md) §8: inside 216 × 170 × 146 mm, 35 tiles on seven controller boards, a soft net for EEG only, T1 first with space kept for T2.
+**Superseded in part, 2026-12-26.** The product is now one shell with a light socket frame, 34 sockets and 20 standard tiles. **Live figures:** the stack, envelope, post and mass are in [structure.md](../structure/structure.md) §3 to §8 (25.0 mm with a 14 mm tile, 266 × 220 × 171 mm outside, 2,020 g with 20 tiles); heat is in [thermal.md](../checks/thermal/thermal.md). This file is kept as the record of the two-bowl study. It is also the reference for the fallback of two bowls, if the test piece fails. §7 was recalculated on 2026-12-26 after a grid fault was fixed.
+
+**Basis when written:** Gate 1 in [PROGRAM_PLAN.md](../PROGRAM_PLAN.md) §8: inside 216 × 170 × 146 mm, 35 tiles on seven controller boards, a soft net for EEG only, T1 first with space kept for T2.
 
 **Files:** [radial-stack.ts](radial-stack.ts) makes [radial-stack.json](radial-stack.json) and [radial-stack.svg](radial-stack.svg). `bun hardware/design/interfaces/radial-stack.ts --check` reproduces both in about 17 s.
 
@@ -19,10 +21,12 @@
   - A 4 mm electrode under real tiles works for 77 % of modelled adults, not the 93 % found with a smooth face (§6).
   - One clamp plate shape cannot serve all seven boards (§5).
   - The heat post has no design (§7).
-- **Heat:** the shell needs about 0.23 W/K of total spreading to hold six spread-out tiles at 42 °C in a 30 °C room. Five 40 µm graphite sheets give 0.30. Seven tiles lit on one board miss the limit in the documented model.
+- **Heat (corrected 2026-12-26):** the shell needs about 0.08 W/K of total spreading to hold six spread-out tiles at 42 °C in a 30 °C room, and 0.30 for seven tiles on one board. Five 40 µm graphite sheets give 0.30, so the seven-tile case has no margin at 30 °C.
 - **`OI-SINK-10`:** recommend accepting the exterior as stacked (§8).
 
 ## 2. The layers
+
+**Superseded:** two bowls. The one-shell stack is in [structure.md](../structure/structure.md) §7.
 
 The datum is the emitting face, which lies on the 216 × 170 × 146 mm shape. Distances run outward from it. "GEOM" is [NP-HELMET-GEOM-001](../../../docs/np_helmet_geom_001.md) §2 and "CAV" is [NP-EMC-CAV-001](../../../docs/np_emc_cav_001.md).
 
@@ -54,6 +58,8 @@ RSS is root sum of squares. The min and max totals include the tolerances. L5 is
 
 ## 3. Outside envelope
 
+**Superseded:** two bowls. Now 266 × 220 × 171 mm ([structure.md](../structure/structure.md) §7).
+
 | From the ear-canal midpoint, mm | T1 as documented, 30.0 | T2 space kept, 32.0 | Smallest | Largest |
 |---|---|---|---|---|
 | Length | 276 | 280 | 264 | 288 |
@@ -78,6 +84,8 @@ Local bumps are not included: the rear cable boss, latches, dial, hub, and field
 A coil outside this stack is about 40 mm from the scalp. G3 finds the field there far too weak, so the 32 mm stack does not reserve a working TMS position.
 
 ## 5. Tolerance stacks
+
+**Superseded:** two bowls and clamp plates. Contact travel and cap travel for one shell are in [structure.md](../structure/structure.md) §3 and §4.
 
 | Stack | Contributors, ± mm | Worst case | RSS | Against | Result |
 |---|---|---|---|---|---|
@@ -128,46 +136,48 @@ The net holds the helmet up until all nine sites clear. "Works" means that the h
 
 ## 7. Heat
 
-Method: the network and constants of `scripts/check-thermal-sink.ts` and `check-thermal-multitile.ts`, imported and not edited, moved onto this shape with its 35 tiles, its 1,240 cm² outside, and the open scalp between tiles. Each tile takes 1.3 W electrical. The hub and dial cover 74 cm².
+**Two-bowl shape, 35 tiles. For the one-shell product use [thermal.md](../checks/thermal/thermal.md).**
+
+Method: the network and constants of `scripts/check-thermal-sink.ts` and `check-thermal-multitile.ts`, imported and not edited, moved onto this shape with its 35 tiles, its 1,240 cm² outside, and the open scalp between tiles. Cells are joined by the border they really share. The first version joined them by a cut-off distance, which left some lit tiles with only two or three joins and read high. Each tile takes 1.3 W electrical. The hub and dial cover 74 cm².
 
 | Spreader | Film, W/K | With shell, W/K | Sheet conductance, S | Six spread out, 25 / 30 / 35 °C | Seven on one board, 25 / 30 °C | Tiles held at 25 / 30 °C |
 |---|---|---|---|---|---|---|
-| None | 0 | 0.031 | 0 | 47.3 / 50.1 / 52.9 | 52.7 / 55.4 | 0 / 0 |
-| 1 × 100 µm | 0.070 | 0.101 | 100 | 41.5 / 44.3 / 47.2 | 47.3 / 50.1 | 6 / 0 |
-| 2 × 100 µm or 2 × 70 µm | 0.140 | 0.171 | 200 or 140 | 39.8 / 42.7 / 45.6 | 44.9 / 47.7 | 8 / 4 |
-| 3 × 40 µm | 0.162 | 0.193 | 120 | 39.5 / 42.4 / 45.2 | 44.3 / 47.2 | 9 / 5 |
-| 4 × 40 µm | 0.216 | 0.247 | 160 | 38.9 / 41.8 / 44.7 | 43.3 / 46.2 | 10 / 6 |
-| **5 × 40 µm** | **0.270** | **0.301** | **200** | **38.5 / 41.4 / 44.3** | **42.5 / 45.4** | **10 / 6** |
-| 6 × 40 µm | 0.324 | 0.355 | 240 | 38.3 / 41.2 / 44.0 | 42.0 / 44.8 | 11 / 6 |
+| None | 0 | 0.031 | 0 | 42.5 / 45.4 / 48.4 | 48.4 / 51.2 | 1 / 0 |
+| 1 × 100 µm | 0.070 | 0.101 | 100 | 38.6 / 41.5 / 44.5 | 42.3 / 45.2 | 11 / 6 |
+| 2 × 100 µm or 2 × 70 µm | 0.140 | 0.171 | 200 or 140 | 37.7 / 40.7 / 43.6 | 40.5 / 43.4 | 13 / 8 |
+| 3 × 40 µm | 0.162 | 0.193 | 120 | 37.6 / 40.5 / 43.5 | 40.1 / 43.0 | 13 / 8 |
+| 4 × 40 µm | 0.216 | 0.247 | 160 | 37.3 / 40.3 / 43.2 | 39.5 / 42.4 | 13 / 9 |
+| **5 × 40 µm** | **0.270** | **0.301** | **200** | **37.1 / 40.1 / 43.0** | **39.0 / 42.0** | **14 / 9** |
+| 6 × 40 µm | 0.324 | 0.355 | 240 | 37.0 / 39.9 / 42.9 | 38.7 / 41.7 | 14 / 10 |
 
-Temperatures are of the hottest tile face, in °C, against the fixed 42 °C limit.
+Temperatures are of the hottest tile face, in °C, against the fixed 42 °C limit. "Tiles held" has no margin; [thermal.md](../checks/thermal/thermal.md) asks for 2.5 °C, which cuts the count on the one-shell product to five at 25 °C and two at 30 °C.
 
-- **What the shape needs in total:** 0.09 W/K for six spread tiles at 25 °C, and **0.23 W/K at 30 °C**. Full dose is allowed up to 30 °C, so 30 °C is the case to design for. `SPEC-SINK-04` asks for 0.18, which is not enough there.
-- **Recommend five 40 µm sheets.** They stay under the 250 S bound, and still give 0.25 W/K if the film reaches only 80 % of its datasheet value.
-- **One 100 µm sheet** now holds six tiles at 25 °C (41.5 °C), where `OI-SINK-11` found 42.9 °C on the old shell. The larger outside is the reason. It still fails at 30 °C.
+- **What the shape needs in total:** 0.04 W/K for six spread tiles at 25 °C and 0.08 at 30 °C. Seven tiles on one board need 0.11 and **0.30 W/K**. Full dose is allowed up to 30 °C, so 30 °C is the case to design for. `SPEC-SINK-04` asks for 0.18, which holds six spread tiles but not seven on one board.
+- **Recommend five 40 µm sheets.** They stay under the 250 S bound. At 80 % of the datasheet value they still hold six spread tiles, and seven on one board at 25 °C.
+- **One 100 µm sheet** holds six spread tiles at 25 °C (38.6 °C) and at 30 °C (41.5 °C, with almost no margin). `OI-SINK-11` found 42.9 °C on the old shell with the faulty grid.
 - **Misses, reported and not adjusted:**
-  - Above 30 °C no spreader holds six tiles: a perfect one gives 42.3 °C at 35 °C. The existing derating has to act.
-  - Seven tiles on one board miss at 25 °C and above. Spread the dose over several boards, or cut the power per tile.
-  - All 35 tiles together can take 23 W at 25 °C or 18 W at 30 °C, against 37.5 W in the documented distributed case.
-  - With 70 % of the outside covered, by a pillow for example, only four tiles hold at 30 °C.
+  - Above 30 °C no spreader holds six tiles: a perfect one gives 42.1 °C at 35 °C. The existing derating has to act.
+  - Seven tiles on one board reach 42.0 °C at 30 °C, which leaves no margin. Spread the dose over several boards, or cut the power per tile.
+  - All 35 tiles together can take 25 W at 25 °C or 19 W at 30 °C, against 37.5 W in the documented distributed case.
+  - With 70 % of the outside covered, by a pillow for example, only six tiles hold at 30 °C.
   - Light absorbed by hair is in none of these figures. The coupling study puts the scalp at 44.6 to 47.7 °C at 100 mW/cm² if hair absorbs 35 %.
 
-### The documented model appears to read high
+### The documented model read high: found and fixed here
 
-The model treats the shell as one cell per tile and joins neighbours. Its cells have 4.65 joins on average where a full sheet has six, and some of the driven tiles have only two or three. My copy of it reproduces the documented results within 0.5 °C (42.92 against 43.07 °C for the 100 µm film).
+`scripts/check-thermal-sink.ts` and `check-thermal-multitile.ts` join two cells only when they lie closer than 1.35 times the usual spacing. Their cells then have 4.65 joins on average where a full sheet has six, and some driven tiles have only two or three. Heat cannot leave those tiles sideways, so they read hot. This file copied the rule. It now joins cells by shared border and distance, and agrees with a fine mesh:
 
-A finer mesh matches the exact answer for one heated disc on a sheet within 0.1 K/W, and does not change when halved again. It gives lower temperatures:
+| Case at 25 °C unless noted | Old join rule, °C | Corrected, °C | Fine mesh, °C |
+|---|---|---|---|
+| Old 80-socket shell, six tiles, 1 × 100 µm | 42.9 | not rerun | 39.8 |
+| This shape, six tiles, 5 × 40 µm | 38.5 | 37.1 | 36.9 |
+| This shape, seven on one board, 5 × 40 µm | 42.5 | 39.0 | 38.7 |
+| Same, at 30 °C | 45.4 | 42.0 | 41.7 |
 
-| Case at 25 °C unless noted | Documented method, °C | Fine mesh, °C |
-|---|---|---|
-| Old 80-socket shell, six tiles, 1 × 100 µm | 42.9 | 39.8 |
-| This shape, six tiles, 5 × 40 µm | 38.5 | 36.9 |
-| This shape, seven on one board, 5 × 40 µm | 42.5 | 38.7 |
-| Same, at 30 °C | 45.4 | 41.7 |
+The fine mesh matches the exact answer for one heated disc on a sheet within 0.1 K/W, and does not change when halved again. So the 42.9 °C in `OI-SINK-11` came mostly from the grid. The two scripts still hold the fault; they belong to NP-THERM-SINK-001 and are listed in [reconcile-2.md](reconcile-2.md). All of it is calculated, and `THERM-1b` still has to measure it. The model spreads each tile's heat over its full width at the shell; if a post lands on an 8 mm spot, add about 0.9 °C per watt.
 
-So the 42.9 °C in `OI-SINK-11` may come from the grid. The fine mesh spreads each tile's heat over its full width at the shell; if a post lands on an 8 mm spot, add about 0.9 °C per watt. **Keep designing to the documented method until `THERM-1b` measures it.**
+### The heat post was assumed here
 
-### The heat post is assumed, not designed
+**Superseded:** the post is now designed. A 13 mm solid aluminium post with a 15 mm cap and a 20 mm insert gives 4.07 K/W ([structure.md](../structure/structure.md) §4).
 
 Both models need 4.3 K/W from tile to shell. No such part exists (`OI-SINK-08`, `OI-SINK-12`, `OI-THCOOL-05`).
 
@@ -200,6 +210,8 @@ A third choice is to wait for `THERM-1b`. That holds the outer-bowl tooling for 
 
 ## 9. Mass
 
+**Superseded:** two bowls and 35 tiles. The one-shell mass is in [structure.md](../structure/structure.md) §8.
+
 | Part | Nominal, g | Range, g | Basis |
 |---|---|---|---|
 | 35 tiles | 465 | 361 to 732 | 1.5 mm walls, 2 mm back, 6 g of electronics each |
@@ -227,6 +239,8 @@ Not counted: dial, bridge, wings, net, hub, goggles, ear cups, cables. T2's 16 m
 | Carbon-fibre laminate, PETG, silicone, aluminium, bonds, L3 cloth | 1.55, 1.27, 1.03, 2.70, 1.30, 80 g/m² | Assumed |
 
 ## 10. Datum each layer needs from its neighbour
+
+**Superseded:** two bowls. The frame is now the master for the tiles, and it is screwed to the shell ([structure.md](../structure/structure.md) §1 and §2).
 
 | Layer | Takes its position from | Must be given |
 |---|---|---|
@@ -264,18 +278,20 @@ No row has been added to `docs/`. These need one before anyone relies on them.
 | Wall thicknesses, fill shares and part allowances | §9 |
 | Densities marked assumed | §9 |
 
-Sensitivity of the heat result, documented method, five 40 µm sheets, six spread tiles at 25 °C (base 38.5):
+Sensitivity of the heat result, corrected grid, five 40 µm sheets, six spread tiles at 25 °C (base 37.1):
 
 | Change | Hottest face, °C |
 |---|---|
-| Ears also cover 100 cm² | 39.0 |
-| Film at 80 % of datasheet | 38.9 |
-| Outside coefficient 25 % lower | 39.9 |
-| Outside coefficient 25 % higher | 37.5 |
-| Scalp gap 7.9 mm | 38.1 |
-| 70 % of the outside covered | 40.1 |
+| Ears also cover 100 cm² | 37.5 |
+| Film at 80 % of datasheet | 37.3 |
+| Outside coefficient 25 % lower | 38.5 |
+| Outside coefficient 25 % higher | 36.1 |
+| Scalp gap 7.9 mm | 36.5 |
+| 70 % of the outside covered | 38.6 |
 
 ## 12. Open questions for the principal
+
+**Status, 2026-12-26:** the head mass has a ceiling of 2.0 kg and a target of 1.7 kg. The other three rows are asked again for one shell in [decisions-needed.md](decisions-needed.md).
 
 | Question | Recommendation |
 |---|---|

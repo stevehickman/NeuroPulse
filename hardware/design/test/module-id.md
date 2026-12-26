@@ -81,7 +81,7 @@
 | Hub fan and air filter | No | **No** | Fan speed is measured (`FAI-HUB-25`) | None |
 | USB-C cable and charger | No | **No** | Purchased, and any PD charger must work (CLAUDE.md §2.2) | None |
 | Cables that belong to an accessory | No | **Covered by the accessory's ID** | They are replaced with it | The plug chip |
-| Bowls, latches, clamp plates, fit frame, wings, covers, case | No | **No electronic ID** | Mechanical. A lot mark serves recalls | Marking only |
+| Shell, socket frame, catches, blanks, fit frame, wings, covers, case | No | **No electronic ID** | Mechanical. A lot mark serves recalls | Marking only |
 
 ### 3.2 T2 parts
 

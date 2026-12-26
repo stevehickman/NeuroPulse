@@ -553,7 +553,7 @@
    "bare": 42.24
   },
   "idleBodyHeatW": {
-   "c25": 3.8,
+   "c25": 3.9,
    "c30": 2.2
   },
   "films": [
@@ -566,31 +566,31 @@
     "under250S": true,
     "grams": 0,
     "faceSixSpread": {
-     "c25": 47.3,
-     "c30": 50.1,
-     "c35": 52.9
+     "c25": 42.5,
+     "c30": 45.4,
+     "c35": 48.4
     },
     "faceOneBoardOfSeven": {
-     "c25": 52.7,
-     "c30": 55.4,
-     "c35": 58.2
+     "c25": 48.4,
+     "c30": 51.2,
+     "c35": 54
     },
     "tilesHeld": {
-     "c25": 0,
+     "c25": 1,
      "c30": 0,
      "c35": 0
     },
     "wattsSixSpread": {
-     "c25": 5.4,
-     "c30": 4.1
+     "c25": 7.5,
+     "c30": 5.7
     },
     "wattsBoardOfSeven": {
-     "c25": 4.7,
-     "c30": 3.6
+     "c25": 5.9,
+     "c30": 4.5
     },
     "wattsAll35": {
-     "c25": 19.5,
-     "c30": 15
+     "c25": 22.4,
+     "c30": 17.1
     },
     "fineMesh": {
      "faceSixSpread": {
@@ -631,31 +631,31 @@
     "under250S": true,
     "grams": 11,
     "faceSixSpread": {
-     "c25": 41.5,
-     "c30": 44.3,
-     "c35": 47.2
+     "c25": 38.6,
+     "c30": 41.5,
+     "c35": 44.5
     },
     "faceOneBoardOfSeven": {
-     "c25": 47.3,
-     "c30": 50.1,
-     "c35": 52.9
+     "c25": 42.3,
+     "c30": 45.2,
+     "c35": 48.1
     },
     "tilesHeld": {
-     "c25": 6,
-     "c30": 0,
+     "c25": 11,
+     "c30": 6,
      "c35": 0
     },
     "wattsSixSpread": {
-     "c25": 8.2,
-     "c30": 6.2
+     "c25": 10.9,
+     "c30": 8.2
     },
     "wattsBoardOfSeven": {
-     "c25": 6.3,
-     "c30": 4.8
+     "c25": 8.9,
+     "c30": 6.7
     },
     "wattsAll35": {
-     "c25": 21.8,
-     "c30": 16.6
+     "c25": 24.4,
+     "c30": 18.5
     },
     "fineMesh": {
      "faceSixSpread": {
@@ -696,31 +696,31 @@
     "under250S": true,
     "grams": 21,
     "faceSixSpread": {
-     "c25": 39.8,
-     "c30": 42.7,
-     "c35": 45.6
+     "c25": 37.7,
+     "c30": 40.7,
+     "c35": 43.6
     },
     "faceOneBoardOfSeven": {
-     "c25": 44.9,
-     "c30": 47.7,
-     "c35": 50.5
+     "c25": 40.5,
+     "c30": 43.4,
+     "c35": 46.3
     },
     "tilesHeld": {
-     "c25": 8,
-     "c30": 4,
-     "c35": 0
+     "c25": 13,
+     "c30": 8,
+     "c35": 1
     },
     "wattsSixSpread": {
-     "c25": 9.6,
-     "c30": 7.3
+     "c25": 12.1,
+     "c30": 9.1
     },
     "wattsBoardOfSeven": {
-     "c25": 7.3,
-     "c30": 5.6
+     "c25": 10.4,
+     "c30": 7.9
     },
     "wattsAll35": {
-     "c25": 22.7,
-     "c30": 17.2
+     "c25": 24.9,
+     "c30": 18.9
     },
     "fineMesh": {
      "faceSixSpread": {
@@ -761,31 +761,31 @@
     "under250S": true,
     "grams": 21,
     "faceSixSpread": {
-     "c25": 39.8,
-     "c30": 42.7,
-     "c35": 45.6
+     "c25": 37.7,
+     "c30": 40.7,
+     "c35": 43.6
     },
     "faceOneBoardOfSeven": {
-     "c25": 44.9,
-     "c30": 47.7,
-     "c35": 50.5
+     "c25": 40.5,
+     "c30": 43.4,
+     "c35": 46.3
     },
     "tilesHeld": {
-     "c25": 8,
-     "c30": 4,
-     "c35": 0
+     "c25": 13,
+     "c30": 8,
+     "c35": 1
     },
     "wattsSixSpread": {
-     "c25": 9.6,
-     "c30": 7.3
+     "c25": 12.1,
+     "c30": 9.1
     },
     "wattsBoardOfSeven": {
-     "c25": 7.3,
-     "c30": 5.6
+     "c25": 10.4,
+     "c30": 7.9
     },
     "wattsAll35": {
-     "c25": 22.7,
-     "c30": 17.2
+     "c25": 24.9,
+     "c30": 18.9
     },
     "fineMesh": {
      "faceSixSpread": {
@@ -826,31 +826,31 @@
     "under250S": true,
     "grams": 24,
     "faceSixSpread": {
-     "c25": 39.5,
-     "c30": 42.4,
-     "c35": 45.3
+     "c25": 37.6,
+     "c30": 40.5,
+     "c35": 43.5
     },
     "faceOneBoardOfSeven": {
-     "c25": 44.4,
-     "c30": 47.2,
-     "c35": 50.1
+     "c25": 40.1,
+     "c30": 43.1,
+     "c35": 46
     },
     "tilesHeld": {
-     "c25": 9,
-     "c30": 5,
-     "c35": 0
+     "c25": 13,
+     "c30": 8,
+     "c35": 1
     },
     "wattsSixSpread": {
-     "c25": 9.9,
-     "c30": 7.5
+     "c25": 12.3,
+     "c30": 9.3
     },
     "wattsBoardOfSeven": {
-     "c25": 7.6,
-     "c30": 5.8
+     "c25": 10.8,
+     "c30": 8.2
     },
     "wattsAll35": {
-     "c25": 22.8,
-     "c30": 17.4
+     "c25": 25,
+     "c30": 18.9
     },
     "fineMesh": {
      "faceSixSpread": {
@@ -891,31 +891,31 @@
     "under250S": true,
     "grams": 27,
     "faceSixSpread": {
-     "c25": 39.5,
-     "c30": 42.4,
-     "c35": 45.2
+     "c25": 37.6,
+     "c30": 40.5,
+     "c35": 43.5
     },
     "faceOneBoardOfSeven": {
-     "c25": 44.3,
-     "c30": 47.2,
-     "c35": 50
+     "c25": 40.1,
+     "c30": 43,
+     "c35": 45.9
     },
     "tilesHeld": {
-     "c25": 9,
-     "c30": 5,
-     "c35": 0
+     "c25": 13,
+     "c30": 8,
+     "c35": 2
     },
     "wattsSixSpread": {
-     "c25": 9.9,
-     "c30": 7.5
+     "c25": 12.3,
+     "c30": 9.3
     },
     "wattsBoardOfSeven": {
-     "c25": 7.6,
-     "c30": 5.8
+     "c25": 10.8,
+     "c30": 8.2
     },
     "wattsAll35": {
-     "c25": 22.9,
-     "c30": 17.4
+     "c25": 25,
+     "c30": 18.9
     },
     "fineMesh": {
      "faceSixSpread": {
@@ -956,31 +956,31 @@
     "under250S": true,
     "grams": 32,
     "faceSixSpread": {
-     "c25": 39,
-     "c30": 41.9,
-     "c35": 44.7
+     "c25": 37.3,
+     "c30": 40.3,
+     "c35": 43.2
     },
     "faceOneBoardOfSeven": {
-     "c25": 43.4,
-     "c30": 46.3,
-     "c35": 49.1
+     "c25": 39.5,
+     "c30": 42.5,
+     "c35": 45.4
     },
     "tilesHeld": {
-     "c25": 10,
-     "c30": 6,
-     "c35": 0
+     "c25": 13,
+     "c30": 9,
+     "c35": 2
     },
     "wattsSixSpread": {
-     "c25": 10.5,
-     "c30": 7.9
+     "c25": 12.7,
+     "c30": 9.6
     },
     "wattsBoardOfSeven": {
-     "c25": 8.1,
-     "c30": 6.2
+     "c25": 11.4,
+     "c30": 8.7
     },
     "wattsAll35": {
-     "c25": 23.1,
-     "c30": 17.6
+     "c25": 25.2,
+     "c30": 19.1
     },
     "fineMesh": {
      "faceSixSpread": {
@@ -1021,31 +1021,31 @@
     "under250S": true,
     "grams": 36,
     "faceSixSpread": {
-     "c25": 38.9,
-     "c30": 41.8,
-     "c35": 44.7
+     "c25": 37.3,
+     "c30": 40.3,
+     "c35": 43.2
     },
     "faceOneBoardOfSeven": {
-     "c25": 43.3,
-     "c30": 46.2,
-     "c35": 49
+     "c25": 39.5,
+     "c30": 42.4,
+     "c35": 45.3
     },
     "tilesHeld": {
-     "c25": 10,
-     "c30": 6,
-     "c35": 0
+     "c25": 13,
+     "c30": 9,
+     "c35": 3
     },
     "wattsSixSpread": {
-     "c25": 10.5,
-     "c30": 8
+     "c25": 12.8,
+     "c30": 9.6
     },
     "wattsBoardOfSeven": {
-     "c25": 8.2,
-     "c30": 6.2
+     "c25": 11.5,
+     "c30": 8.7
     },
     "wattsAll35": {
-     "c25": 23.2,
-     "c30": 17.6
+     "c25": 25.2,
+     "c30": 19.1
     },
     "fineMesh": {
      "faceSixSpread": {
@@ -1086,31 +1086,31 @@
     "under250S": true,
     "grams": 45,
     "faceSixSpread": {
-     "c25": 38.5,
-     "c30": 41.4,
-     "c35": 44.3
+     "c25": 37.1,
+     "c30": 40.1,
+     "c35": 43
     },
     "faceOneBoardOfSeven": {
-     "c25": 42.5,
-     "c30": 45.4,
-     "c35": 48.3
+     "c25": 39,
+     "c30": 42,
+     "c35": 44.9
     },
     "tilesHeld": {
-     "c25": 10,
-     "c30": 6,
-     "c35": 1
+     "c25": 14,
+     "c30": 9,
+     "c35": 3
     },
     "wattsSixSpread": {
-     "c25": 11,
-     "c30": 8.3
+     "c25": 13.1,
+     "c30": 9.9
     },
     "wattsBoardOfSeven": {
-     "c25": 8.7,
-     "c30": 6.6
+     "c25": 12.1,
+     "c30": 9.1
     },
     "wattsAll35": {
-     "c25": 23.4,
-     "c30": 17.7
+     "c25": 25.3,
+     "c30": 19.2
     },
     "fineMesh": {
      "faceSixSpread": {
@@ -1151,31 +1151,31 @@
     "under250S": true,
     "grams": 54,
     "faceSixSpread": {
-     "c25": 38.3,
-     "c30": 41.2,
-     "c35": 44
+     "c25": 37,
+     "c30": 39.9,
+     "c35": 42.9
     },
     "faceOneBoardOfSeven": {
-     "c25": 42,
-     "c30": 44.8,
-     "c35": 47.7
+     "c25": 38.7,
+     "c30": 41.7,
+     "c35": 44.6
     },
     "tilesHeld": {
-     "c25": 11,
-     "c30": 6,
-     "c35": 1
+     "c25": 14,
+     "c30": 10,
+     "c35": 4
     },
     "wattsSixSpread": {
-     "c25": 11.4,
-     "c30": 8.6
+     "c25": 13.3,
+     "c30": 10.1
     },
     "wattsBoardOfSeven": {
-     "c25": 9.1,
-     "c30": 6.9
+     "c25": 12.5,
+     "c30": 9.5
     },
     "wattsAll35": {
-     "c25": 23.5,
-     "c30": 17.8
+     "c25": 25.4,
+     "c30": 19.2
     },
     "fineMesh": {
      "faceSixSpread": {
@@ -1210,16 +1210,16 @@
   ],
   "requiredTotalWperK": {
    "c25": {
-    "sixSpread": 0.088,
-    "boardOfSeven": 0.355,
+    "sixSpread": 0.037,
+    "boardOfSeven": 0.111,
     "fineMesh": {
      "sixSpread": 0.031,
      "boardOfSeven": 0.087
     }
    },
    "c30": {
-    "sixSpread": 0.226,
-    "boardOfSeven": 20.701,
+    "sixSpread": 0.084,
+    "boardOfSeven": 0.301,
     "fineMesh": {
      "sixSpread": 0.055,
      "boardOfSeven": 0.254
@@ -1236,83 +1236,83 @@
   },
   "perfectSpreader": {
    "faceSixSpread": {
-    "c25": 36.5,
-    "c30": 39.4,
-    "c35": 42.3
+    "c25": 36.2,
+    "c30": 39.1,
+    "c35": 42.1
    },
    "faceOneBoardOfSeven": {
-    "c25": 37.1,
-    "c30": 40,
-    "c35": 42.9
+    "c25": 36.7,
+    "c30": 39.7,
+    "c35": 42.6
    },
    "tilesHeld": {
-    "c25": 16,
-    "c30": 10,
+    "c25": 17,
+    "c30": 11,
     "c35": 5
    },
    "wattsSixSpread": {
-    "c25": 14.5,
-    "c30": 10.9
+    "c25": 15,
+    "c30": 11.3
    },
    "wattsBoardOfSeven": {
-    "c25": 15.5,
-    "c30": 11.8
+    "c25": 16.2,
+    "c30": 12.2
    },
    "wattsAll35": {
-    "c25": 24.6,
-    "c30": 18.6
+    "c25": 26,
+    "c30": 19.6
    }
   },
   "chosen": "5 x 40 µm",
   "sensitivity": {
    "base": {
-    "faceSixSpread25": 38.5,
-    "faceBoardOfSeven25": 42.5,
-    "faceBoardOfSeven30": 45.4,
-    "tiles25": 10,
-    "tiles30": 6
+    "faceSixSpread25": 37.1,
+    "faceBoardOfSeven25": 39,
+    "faceBoardOfSeven30": 42,
+    "tiles25": 14,
+    "tiles30": 9
    },
    "earsAlsoTaken100cm2": {
-    "faceSixSpread25": 39,
-    "faceBoardOfSeven25": 43.1,
-    "faceBoardOfSeven30": 45.9,
-    "tiles25": 10,
-    "tiles30": 6
+    "faceSixSpread25": 37.5,
+    "faceBoardOfSeven25": 39.5,
+    "faceBoardOfSeven30": 42.3,
+    "tiles25": 13,
+    "tiles30": 9
    },
    "filmAt80PercentOfDatasheet": {
-    "faceSixSpread25": 38.9,
-    "faceBoardOfSeven25": 43.3,
-    "faceBoardOfSeven30": 46.2,
-    "tiles25": 10,
-    "tiles30": 6
+    "faceSixSpread25": 37.3,
+    "faceBoardOfSeven25": 39.5,
+    "faceBoardOfSeven30": 42.4,
+    "tiles25": 13,
+    "tiles30": 9
    },
    "outsideCoefficientMinus25Percent": {
-    "faceSixSpread25": 39.9,
-    "faceBoardOfSeven25": 44.3,
-    "faceBoardOfSeven30": 46.8,
-    "tiles25": 8,
-    "tiles30": 5
+    "faceSixSpread25": 38.5,
+    "faceBoardOfSeven25": 40.5,
+    "faceBoardOfSeven30": 43.1,
+    "tiles25": 11,
+    "tiles30": 7
    },
    "outsideCoefficientPlus25Percent": {
-    "faceSixSpread25": 37.5,
-    "faceBoardOfSeven25": 41.2,
-    "faceBoardOfSeven30": 44.3,
+    "faceSixSpread25": 36.1,
+    "faceBoardOfSeven25": 38,
+    "faceBoardOfSeven30": 41.1,
+    "tiles25": 18,
+    "tiles30": 11
+   },
+   "faceToScalpGap7p9mm": {
+    "faceSixSpread25": 36.5,
+    "faceBoardOfSeven25": 38.7,
+    "faceBoardOfSeven30": 42.4,
     "tiles25": 13,
     "tiles30": 8
    },
-   "faceToScalpGap7p9mm": {
-    "faceSixSpread25": 38.1,
-    "faceBoardOfSeven25": 42.8,
-    "faceBoardOfSeven30": 46.4,
+   "covered70Percent": {
+    "faceSixSpread25": 38.6,
+    "faceBoardOfSeven25": 40.7,
+    "faceBoardOfSeven30": 43.3,
     "tiles25": 10,
     "tiles30": 6
-   },
-   "covered70Percent": {
-    "faceSixSpread25": 40.1,
-    "faceBoardOfSeven25": 44.5,
-    "faceBoardOfSeven30": 47,
-    "tiles25": 8,
-    "tiles30": 4
    },
    "fineMesh": {
     "faceSixSpread25": 36.9,

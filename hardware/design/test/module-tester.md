@@ -222,7 +222,7 @@ A lost wear record is a "replace" only if the module cannot write a new one. A t
 - The documents conflict: at least 500 cycles with 0.8 µm gold (`NP-HW-HEXTILE-001` §7.1), or at least 1,000 with 0.5 µm (`SH2-DRC-08`, `SH2-DRC-09`). Neither test has run.
 - Each test takes one insertion from the module's life. **Recommend** testing when a module comes out of storage, after a move, or when the app asks, never as a routine.
 - The tester's socket sees every module, so it wears first. Make the contact block replaceable, count its insertions, and use MT-11's reference plug to tell tester wear from module wear.
-- At 20 contacts and 0.3 to 0.5 N each, a tile needs 6 to 10 N to seat. The box needs a lid or lever that presses evenly. It should work one-handed, as `RISK-22` asks of the helmet clamp.
+- 20 contacts push back with about 9 N in all, at 0.46 N each ([structure.md](../structure/structure.md) §7, calculated). In the helmet a tile also has to bend its two catch leaves, which takes about 29 N, 38 at worst. The box needs a lid or lever that presses evenly on the tile's border, not its window. **It should not use the tile's catch,** so that a test does not wear it. It should work one-handed, as `RISK-22` asks.
 - Hold the tile by its rim so that nothing touches the window.
 
 ## 11. Parts outline
@@ -231,7 +231,7 @@ No part is chosen. Existing parts are named so that one part can serve twice.
 
 | Function | Outline | Reuses |
 |---|---|---|
-| Socket | The helmet's spring-contact block on a replaceable board | Same contact part as the inner bowl (`OI-SHELL2-12`) |
+| Socket | The helmet's spring-contact block on a replaceable board | Same contact part and pattern as the helmet's socket frame: three rows at 2.54 mm, one contact height ([structure.json](../structure/structure.json); `OI-SHELL2-12`) |
 | Controller | Small processor with USB, Bluetooth if accepted, and protected key storage | – |
 | 3.3 V supply and limited switch | Regulator and current-limited load switch | – |
 | Sensor stage | One amplifier and mux channel | Cluster controller front end (`electrical.md` §2.2) |
