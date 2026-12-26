@@ -124,7 +124,7 @@ class MigrationRestoreClearTest {
 
     // The app that is running reads the store again once a restore has written to it (`OI-PRIV-19`). One that is cut short may have written
     // everything and told the old phone, which may then be cleared: it counts too, though there is no report of it.
-    // @verifies SWR-MG-08
+    // @verifies SWR-MG-10
     @Test fun the_running_app_hears_of_a_restore_that_finished_or_was_cut_short_and_not_of_one_that_failed() = runTest {
         val store = MemoryStore()
         backUp(store, filled())
