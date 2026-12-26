@@ -65,7 +65,7 @@ np_chan_decl_tests 209
 np_consumables_tests 346
 np_module_usage_tests 408
 np_shdr_content_tests 124
-np_shdr_record_tests 678  # measured 699 with the local gcc 16 on 2026-12-11, whose build reads np_shdr_content_tests at its floor (124); 21 below until the CI runner measures it
+np_shdr_record_tests 605  # lowered 2026-12-26 from 678: the CI runner measured 605 on #1593 (job 160370727294), after schema revisions I and J removed the consumable counts and the session and insertion counts from the record (OI-PRIV-82 Q4, OI-PRIV-123 (1)), with the tests that exercised them; their replacements (record_seq, no consumable read) reach fewer lines
 np_pairing_table_tests 444
 np_pairing_reset_tests 271
 np_reset_cmd_tests 1257  # measured 1277 with the local gcc 13 on 2026-11-29; 20 below until the CI runner measures it

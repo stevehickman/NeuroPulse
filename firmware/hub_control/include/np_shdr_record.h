@@ -4,12 +4,12 @@
  * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * WHAT IT IS.  The bytes the hub stages for the fleet.  The phone uploads them unread (REQ-SHDR-03 (c)) and the
- * fleet ingest (infra/fleet/ingest/src/record.rs) turns them into rows of the SHDR fleet schema, revision G
+ * fleet ingest (infra/fleet/ingest/src/record.rs) turns them into rows of the SHDR fleet schema, revision J
  * (ci/shdr/shdr_fleet_schema.sql).  The record names the schema's tables and columns by number, in the schema's
  * types, and carries no token, no time and no row id.
  *
  * THE LAYOUT (§6.12).  Big-endian throughout, no padding, no alignment.
- *   header   'N' 'P' 'S' 'R', the format (1), the schema revision ('G'), the section count, a zero byte
+ *   header   'N' 'P' 'S' 'R', the format (1), the schema revision ('J'), the section count, a zero byte
  *   section  the table's number (1 byte), its row count (2 bytes), its rows.  Ascending table number, each table at
  *            most once; the first is devices (1), with exactly one row
  *   row      its field count (1 byte), then its fields in ascending column number, each a column number (1 byte)
@@ -21,15 +21,15 @@
  *
  * WHAT IT WRITES (REQ-FWHUB-126, REQ-FWHUB-127): only what the hub keeps.
  *   devices (1), one row          1 device_model, 2 hw_revision, 3 manufacture_date, 4 factory_id: the helmet's
- *                                 identity, from the caller.  5 session_count: np_log_session_count().
- *                                 6 usb_c_insertion_count: from the caller
- *   consumable_counts (15), one   1 electrode_tip_sessions ← kind 1 (electrode hydrogel)
- *   row, from np_cons_read()      2 vns_pad_sessions       ← kind 2 (VNS clip pads)
- *                                 3 intranasal_sleeve_uses ← kind 0 (intranasal sleeves)
- *                                 4 audio_cup_sessions     ← kind 3 (audio cup foam)
- * Nothing else.  The hub does not count audio_cup_mesh_sessions (consumable_counts 5), so it is never written and
- * the schema's default makes it 0.  devices 7 to 9 have no source in the hub.  The per-module totals (§6.11) have
- * no column in revision G for most of what they hold, so none is written, and none of the fields written here is
+ *                                 identity, from the caller.  5 record_seq: the upload order, advanced by the
+ *                                 builder only when the record's content changes (np_shdr_seq_state_t)
+ * Nothing else.  The consumable counts are counts of use: since schema revision J they stay on the helmet, coarsened
+ * into rated-life buckets once those are chosen, and exact only from helmets in the characterisation window
+ * (OI-PRIV-82 Q4 A, Q4a A; OI-PRIV-123), so the record has no consumable_counts section.  Since revision J it
+ * carries no count of use at all: the session count and the USB-C insertion count that ordered a helmet's uploads
+ * until revision I are replaced by record_seq (OI-PRIV-123 (1), the user, 2026-12-25), which counts changes of the
+ * record's content, never sessions or dockings.  devices 6 and 7 have no source in the hub.  The per-module totals (§6.11) have
+ * no column in revision J for most of what they hold, so none is written, and none of the fields written here is
  * one the general-SHDR content gate decides (np_shdr_content.h, §6.11.1); a field taken from those totals is
  * admitted through np_sc_admit() first.
  *
@@ -41,19 +41,15 @@
  * ALL OR NOTHING.  A count above 2,147,483,647 (INTEGER is signed) is never wrapped, and a string longer than its
  * column or with a byte outside printable ASCII is never cut short: the whole record is refused.  So is an empty
  * or missing identity string (the four identity columns are required), a month outside 1 to 12, a year outside
- * 1 to 9999, and a buffer the record does not fit.  A refused call leaves the buffer zeroed and the length 0.  A
- * consumables record the hub cannot read leaves the whole consumable_counts table out, never sent as zeros: the
- * fleet would read zeros as parts just replaced, and a missing table leaves its last row standing (§6.12, the
- * snapshot kind).
+ * 1 to 9999, and a buffer the record does not fit.  A refused call leaves the buffer zeroed and the length 0.
  *
- * NOT CALLED YET.  The hub keeps no identity (model, hardware revision, manufacture month, factory) and no USB-C
- * insertion count, and every record must carry both (the identity columns are required; the insertion count orders
- * a helmet's uploads, REQ-SHDR-14 (d)).  So the builder takes them from its caller and answers
- * NP_HUB_ERR_NOT_PRESENT without them, and the transfer to the app is not built (NP-FW-HUB-001 §2.5).
+ * NOT CALLED YET.  The hub keeps no identity (model, hardware revision, manufacture month, factory) and does not yet
+ * persist the sequence state, and every record needs both (the identity columns are required; record_seq orders a
+ * helmet's uploads, REQ-SHDR-14 (d)).  So the builder takes them from its caller and answers NP_HUB_ERR_NOT_PRESENT
+ * without them, and the transfer to the app is not built (NP-FW-HUB-001 §2.5).
  *
- * RAM.  No state.  The encoder is a pure function of its arguments; the builder reads two stores through their
- * own modules and then encodes.
- *
+ * RAM.  No state of its own.  The encoder is a pure function of its arguments; the builder reads and advances the
+ * caller's sequence state and then encodes. *
  * Pure C, host-testable (np_shdr_record_tests).
  */
 
@@ -64,34 +60,24 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "np_consumables.h"   /* NP_CONS_KIND_COUNT: the hub's consumable kinds */
 #include "np_hub_types.h"
 
 /* ── The record (§6.12) ───────────────────────────────────────────────────── */
 
 #define NP_SHDR_REC_FORMAT                 1u    /* this layout; a change to it is a new number */
-#define NP_SHDR_REC_SCHEMA                 'G'   /* the schema revision whose column numbers the record uses */
+#define NP_SHDR_REC_SCHEMA                 'J'   /* the schema revision whose column numbers the record uses */
 
-/* ── Tables, by their number in schema revision G ─────────────────────────── */
+/* ── Tables, by their number in schema revision J ─────────────────────────── */
 
 #define NP_SHDR_TABLE_DEVICES              1u
-#define NP_SHDR_TABLE_CONSUMABLE_COUNTS    15u
 
-/* devices: column numbers.  7 supercap_cycle_count, 8 factory_reset_count and 9 device_transferred have no source
- * in the hub and are never written. */
+/* devices: column numbers.  6 factory_reset_count and 7 device_transferred have no source in the hub and are never
+ * written. */
 #define NP_SHDR_DEVICES_DEVICE_MODEL            1u   /* VARCHAR(32), required */
 #define NP_SHDR_DEVICES_HW_REVISION             2u   /* VARCHAR(16), required */
 #define NP_SHDR_DEVICES_MANUFACTURE_DATE        3u   /* DATE, required */
 #define NP_SHDR_DEVICES_FACTORY_ID              4u   /* VARCHAR(16), required */
-#define NP_SHDR_DEVICES_SESSION_COUNT           5u   /* INTEGER */
-#define NP_SHDR_DEVICES_USB_C_INSERTION_COUNT   6u   /* INTEGER */
-
-/* consumable_counts: column numbers, each INTEGER. */
-#define NP_SHDR_CONSUMABLES_ELECTRODE_TIP_SESSIONS   1u   /* ← kind 1, electrode hydrogel */
-#define NP_SHDR_CONSUMABLES_VNS_PAD_SESSIONS         2u   /* ← kind 2, VNS clip pads */
-#define NP_SHDR_CONSUMABLES_INTRANASAL_SLEEVE_USES   3u   /* ← kind 0, intranasal sleeves */
-#define NP_SHDR_CONSUMABLES_AUDIO_CUP_SESSIONS       4u   /* ← kind 3, audio cup foam */
-#define NP_SHDR_CONSUMABLES_AUDIO_CUP_MESH_SESSIONS  5u   /* not counted by the hub: never written */
+#define NP_SHDR_DEVICES_RECORD_SEQ              5u   /* INTEGER, 1 to NP_SHDR_INTEGER_MAX, required */
 
 /* ── Value limits: the schema's, not the hub's ─────────────────────────────── */
 
@@ -113,8 +99,7 @@
      + 2u + NP_SHDR_HW_REVISION_MAX_LEN                                             \
      + 1u + 3u                                /* column, year, month */             \
      + 2u + NP_SHDR_FACTORY_ID_MAX_LEN                                              \
-     + 2u * (1u + 4u)                         /* session_count, insertions */       \
-     + 3u + 1u + 4u * (1u + 4u))              /* consumable_counts: four counts */
+     + 1u + 4u)                               /* record_seq */
 
 /* ── What the record is written from ───────────────────────────────────────── */
 
@@ -128,20 +113,29 @@ typedef struct {
 
 typedef struct {
     np_shdr_identity_t identity;
-    uint32_t session_count;
-    uint32_t usb_c_insertion_count;
-    bool     consumables_known;                 /* false: the consumable_counts section is left out entirely */
-    uint32_t consumables[NP_CONS_KIND_COUNT];   /* the hub's kind order (np_consumables.h): 0 sleeves,
-                                                   1 hydrogel, 2 VNS pads, 3 audio foam */
+    uint32_t record_seq;            /* 1 to NP_SHDR_INTEGER_MAX */
 } np_shdr_snapshot_t;
+
+/*
+ * The upload order's state (REQ-FWHUB-126 (e); OI-PRIV-123 (1)): the record_seq of the last record built, and that
+ * record's content with record_seq left out.  The caller keeps it, and the builder advances it: by one exactly when
+ * the content differs from the last record's, never otherwise.  A zeroed state is a helmet that has built no record,
+ * and its first record_seq is 1.  The caller persists it with the helmet's Config and zeroes it at factory reset,
+ * when the warranty token changes too (not built: NOT CALLED YET above).
+ */
+typedef struct {
+    uint32_t record_seq;                     /* 0: no record built yet */
+    uint16_t content_len;
+    uint8_t  content[NP_SHDR_REC_MAX_LEN];   /* the last record, with its record_seq field written as 0 */
+} np_shdr_seq_state_t;
 
 /*
  * Encode a snapshot as one record.  Pure: no state, no store read.
  *   NP_HUB_OK                   out[0 .. *len_out) is the record
  *   NP_HUB_ERR_INVALID_ARG      a NULL argument, or a value the record cannot carry exactly: a NULL or empty
  *                               identity string, one longer than its column or with a byte outside 0x20 to 0x7E,
- *                               a year outside 1 to 9999, a month outside 1 to 12, or a count it writes above
- *                               NP_SHDR_INTEGER_MAX (the consumable counts only when consumables_known)
+ *                               a year outside 1 to 9999, a month outside 1 to 12, or a record_seq of 0 or
+ *                               above NP_SHDR_INTEGER_MAX
  *   NP_HUB_ERR_PARAMS_TOO_LONG  cap is shorter than the record (the status np_transport gives a buffer smaller
  *                               than the blob it would receive)
  * On any refusal *len_out is 0 (when len_out is not NULL) and out[0 .. cap) is zeroed (when out is not NULL).
@@ -150,18 +144,19 @@ typedef struct {
 np_hub_status_t np_shdr_record_encode(const np_shdr_snapshot_t *s, uint8_t *out, size_t cap, size_t *len_out);
 
 /*
- * Build the record from what the hub keeps, then np_shdr_record_encode() it.
- *   - session_count from np_log_session_count(), the count in force (REQ-FWHUB-123 (b)): the larger of the
- *     Config record and the copy beside the SHDR log, as np_log_init() seeded it at bring-up, so the builder
- *     runs after bring-up.  Never the Config record alone (np_session_count_load()), which lags after a failed
- *     save, because a wrong count would misorder the helmet's uploads (REQ-SHDR-14 (d)).  A new helmet's is 0.
- *   - the consumable counts from np_cons_read() (4 × u32 little-endian, kind order).  A read that fails, or is
- *     short, leaves the consumable_counts table out.
- *   - the identity and the USB-C insertion count from the caller, because the hub keeps neither.  id or
- *     usb_c_insertions NULL: NP_HUB_ERR_NOT_PRESENT and nothing is built.
+ * Build the record from the caller's identity and sequence state, then np_shdr_record_encode() it.
+ *   - record_seq (REQ-FWHUB-126 (e)): the record's content is encoded with record_seq written as 0 and compared with
+ *     seq->content.  If it differs, or seq holds no record yet, record_seq is seq->record_seq + 1; if it is the same,
+ *     record_seq is seq->record_seq unchanged, so an unchanged helmet sends the same number and the fleet keeps one
+ *     copy (REQ-SHDR-14 (d)).  seq is updated only when the record is built; any refusal leaves it as it was.  A
+ *     sequence that would pass NP_SHDR_INTEGER_MAX is refused (NP_HUB_ERR_INVALID_ARG), never wrapped.
+ *   - no session count, no USB-C insertion count and no consumable count: counts of use stay on the helmet
+ *     (OI-PRIV-82 Q4 A, Q4a A; REQ-FWHUB-127).
+ *   - the identity from the caller, because the hub keeps none.  id or seq NULL: NP_HUB_ERR_NOT_PRESENT and nothing
+ *     is built.
  * Every refusal leaves *len_out 0 and out[0 .. cap) zeroed, as np_shdr_record_encode() does.
  */
-np_hub_status_t np_shdr_record_build(const np_shdr_identity_t *id, const uint32_t *usb_c_insertions,
+np_hub_status_t np_shdr_record_build(const np_shdr_identity_t *id, np_shdr_seq_state_t *seq,
                                      uint8_t *out, size_t cap, size_t *len_out);
 
 #endif /* NP_SHDR_RECORD_H */

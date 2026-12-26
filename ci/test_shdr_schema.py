@@ -38,6 +38,12 @@ from NP-FW-EMMC-002 §G.3 and §A.4:
      registered table, and only while that table carries the window's markers
      and the firmware's window is open; dose, energy, irradiance and duty are
      never exempted anywhere.
+ 12. No per-session, per-socket table (LATTICE-01, REQ-FWHUB-48; schema Rev H),
+     and no session or ordering counter in accessory_auth_log (AUTH-01,
+     REQ-NASAL-16 (a)).
+ 13. The general tables are latest state (SHAPE-01), with one month anchor
+     (MONTH-01), no count of use (COUNT-01; Rev J removed the last two) and
+     no raw module UID (MODREF-01): REQ-SHDR-24, schema Rev I, OI-PRIV-82.
 
 Usage:
   python3 ci/test_shdr_schema.py                  # exits 0 on PASS, 1 on FAIL
@@ -242,14 +248,14 @@ PROHIBITED_DOSE_COLUMN_PATTERNS: list[tuple[str, str]] = [
 SOCKET_COLUMN_SUFFIX = "socket_number"
 SOCKET_CHECK_RE = re.compile(r"BETWEEN\s+1\s+AND\s+128", re.IGNORECASE)
 
-# MODUID-01: a module UID is the 8-byte (NP_HEXMAP_UID_LEN) component
-# identifier from np_module_map.  It must be opaque BYTEA — never a readable
-# string that could carry a serial, a batch code, or anything user-linked — and
-# must be length-constrained so a truncated or padded UID cannot alias one
-# physical module onto another's lifetime record.
+# MODREF-01 (schema Rev I; OI-PRIV-82 Q5 A; REQ-SHDR-24 (d)): no raw module UID
+# reaches the fleet. A module is module_ref, 16 bytes, a keyed hash of its UID
+# under a key one helmet holds (NP-MOD-ID-001 §4.1). Opaque BYTEA, and length-
+# checked so a truncated or padded ref cannot alias one module onto another's row.
 MODULE_UID_COLUMN = "module_uid"
-MODULE_UID_LEN_CHECK_RE = re.compile(
-    r"octet_length\s*\(\s*module_uid\s*\)\s*=\s*8", re.IGNORECASE
+MODULE_REF_COLUMN = "module_ref"
+MODULE_REF_LEN_CHECK_RE = re.compile(
+    r"octet_length\s*\(\s*module_ref\s*\)\s*=\s*16", re.IGNORECASE
 )
 
 # These are the only accelerometer-derived column names permitted anywhere.
@@ -1148,35 +1154,42 @@ def check_socket_number_domain(columns: list[ColumnDef]) -> list[Failure]:
     return failures
 
 
-def check_module_uid_columns(columns: list[ColumnDef]) -> list[Failure]:
+def check_module_ref_columns(columns: list[ColumnDef]) -> list[Failure]:
     """
-    MODUID-01 — every module_uid column is BYTEA and length-checked to 8 bytes.
+    MODREF-01 — no module_uid column anywhere, and every module_ref is BYTEA,
+    length-checked to 16 (REQ-SHDR-24 (d); OI-PRIV-82 Q5 A).
 
-    Length matters for correctness as well as opacity: module_life is keyed
-    UNIQUE on module_uid, so a truncated or padded UID would collapse two
-    physical modules onto one lifetime record, or split one across two.
+    A raw UID seen in two helmets' rows joins them, so a claim on one helmet
+    would reach another household's history through a tile, and a T1 tile
+    carried to a T2 would say its owner moved to a medical device.
     """
     failures: list[Failure] = []
     for col in columns:
-        if col.column != MODULE_UID_COLUMN:
-            continue
-        if "BYTEA" not in col.col_type.upper():
+        if col.column == MODULE_UID_COLUMN:
             failures.append(Failure(
-                check_id="MODUID-01",
+                check_id="MODREF-01",
                 description=(
-                    f"module_uid in '{col.table}' is '{col.col_type}' — must be "
-                    f"BYTEA (opaque 8-byte component identifier, "
-                    f"NP_HEXMAP_UID_LEN)"
+                    f"raw module_uid in '{col.table}' — the fleet holds module_ref, "
+                    f"a per-helmet keyed hash, never the UID (OI-PRIV-82 Q5 A)"
                 ),
                 location=f"{col.table}.{col.column}:{col.line_no}",
             ))
-        if not MODULE_UID_LEN_CHECK_RE.search(col.raw_line):
+            continue
+        if col.column != MODULE_REF_COLUMN:
+            continue
+        if "BYTEA" not in col.col_type.upper():
             failures.append(Failure(
-                check_id="MODUID-01",
+                check_id="MODREF-01",
+                description=f"module_ref in '{col.table}' is '{col.col_type}' — must be BYTEA",
+                location=f"{col.table}.{col.column}:{col.line_no}",
+            ))
+        if not MODULE_REF_LEN_CHECK_RE.search(col.raw_line):
+            failures.append(Failure(
+                check_id="MODREF-01",
                 description=(
-                    f"module_uid in '{col.table}' lacks a CHECK on "
-                    f"octet_length(module_uid) = 8 — an off-length UID aliases "
-                    f"one physical module onto another's lifetime record"
+                    f"module_ref in '{col.table}' lacks a CHECK on "
+                    f"octet_length(module_ref) = 16 — an off-length ref aliases "
+                    f"one module onto another's row"
                 ),
                 location=f"{col.table}.{col.column}:{col.line_no}",
             ))
@@ -1185,29 +1198,16 @@ def check_module_uid_columns(columns: list[ColumnDef]) -> list[Failure]:
 
 def check_module_life_partition(sql: str) -> list[Failure]:
     """
-    LIFE-01 — module_life must be keyed (warranty_token, module_uid), never
-    module_uid alone, and its accumulators must be monotonicity-enforced.
+    LIFE-01 — module_life is one row per (device, module_ref), and never keyed
+    on module_ref alone (Rev I).
 
-    This is the one structural invariant of Rev D that none of the other checks
-    can see, and getting it wrong fails SILENTLY. A row keyed on module_uid
-    alone is written by whichever device currently holds the module, and there
-    is no ordering source to resolve competing writes: session_index and
-    power_cycle_index are per-device and incomparable, ingest_month is
-    month-granular, and a wall clock is forbidden by TIME-01. Last-writer-wins
-    then regresses the lifetime accumulators whenever one device re-docks after
-    another has advanced them — and because the degradation slope and
-    remaining-life bucket are DERIVED from those counters, the corruption never
-    surfaces as a visibly wrong value.
+    module_ref is incomparable across helmets, so a row keyed on it alone could
+    only collide by accident; keying per device keeps every row single-writer.
+    The grow-only trigger of Rev D went with the accumulators it guarded (the
+    module's session and mating-cycle counts, removed under OI-PRIV-82 Q4).
 
-    The partition makes every row single-writer; fleet life is the SUM of the
-    per-device partials, which is order-free because addition is commutative.
-    The trigger is what makes the counters grow-only in the database rather than
-    by convention in the ingest job.
-
-    Checked against the parsed DDL text of the table, not by grepping the file:
-    the header comment block discusses both keyings at length, so a file-wide
-    grep for "UNIQUE (warranty_token, module_uid)" would be satisfied by the
-    prose explaining why it is required while the constraint itself was absent.
+    Checked against the parsed DDL text of the table, not by grepping the file,
+    so prose that names a constraint cannot stand in for it.
     """
     failures: list[Failure] = []
     m = re.search(r"CREATE\s+TABLE\s+module_life\s*\((.*?)\n\);", sql,
@@ -1215,42 +1215,221 @@ def check_module_life_partition(sql: str) -> list[Failure]:
     if not m:
         return [Failure(
             check_id="LIFE-01",
-            description="module_life table not found — per-module lifetime accumulators are the point of Rev D",
+            description="module_life table not found — per-module condition is the point of the module layer",
             location="shdr_fleet_schema.sql",
         )]
     body = re.sub(r"--.*$", "", m.group(1), flags=re.MULTILINE)
-
-    if not re.search(r"UNIQUE\s*\(\s*warranty_token\s*,\s*module_uid\s*\)", body, re.IGNORECASE):
+    if not re.search(r"UNIQUE\s*\(\s*warranty_token\s*,\s*module_ref\s*\)", body, re.IGNORECASE):
         failures.append(Failure(
             check_id="LIFE-01",
-            description=(
-                "module_life lacks UNIQUE (warranty_token, module_uid) — a row "
-                "keyed on module_uid alone has multiple writers and no ordering "
-                "source under TIME-01, so its accumulators regress silently"
-            ),
+            description="module_life lacks UNIQUE (warranty_token, module_ref) — one row per device and module",
             location="module_life",
         ))
-    if re.search(r"UNIQUE\s*\(\s*module_uid\s*\)", body, re.IGNORECASE):
+    if re.search(r"UNIQUE\s*\(\s*module_ref\s*\)", body, re.IGNORECASE):
         failures.append(Failure(
             check_id="LIFE-01",
-            description=(
-                "module_life is keyed UNIQUE (module_uid) alone — this is the "
-                "multi-writer register that cannot be resolved without a clock; "
-                "partition by warranty_token and SUM the partials instead"
-            ),
-            location="module_life",
-        ))
-    if not re.search(r"CREATE\s+TRIGGER\s+trg_module_life_monotonic", sql, re.IGNORECASE):
-        failures.append(Failure(
-            check_id="LIFE-01",
-            description=(
-                "module_life has no monotonicity trigger — the SUM-of-partials "
-                "rollup is only correct while each partial is grow-only, and a "
-                "delta-style writer would violate that without any query looking wrong"
-            ),
+            description="module_life is keyed UNIQUE (module_ref) alone — key it per device",
             location="module_life",
         ))
     return failures
+
+
+# ---------------------------------------------------------------------------
+# Rev I (2026-12-25) — the OI-PRIV-82 field rulings (REQ-SHDR-24)
+# ---------------------------------------------------------------------------
+
+# The window's tables keep what the general tables may not: per-gap rows, exact
+# counts, their own month (OI-PRIV-82 Q4a A, Q7 A). Everything else is general.
+WINDOW_TABLES: frozenset[str] = frozenset({CHAR_TABLE, CHAN_TABLE})
+
+# SHAPE-01 (REQ-SHDR-24 (a)): no per-session or per-event table. Tables the
+# rulings removed are named, so they cannot come back under the same name; any
+# ordinal of sessions, gaps, power cycles, placements or advice is refused in
+# a general table; and every general table but devices is UNIQUE on a key that
+# starts with warranty_token, so the batch writer keeps one row per key.
+SHAPE_RETIRED_TABLES: frozenset[str] = frozenset({
+    "module_placement_events",
+    "module_rotation_advice",
+    "socket_part_type_wear",
+    "consumable_counts",
+    "accessory_auth_log",
+})
+SHAPE_ORDINAL_RE = re.compile(
+    r"(^|_)session_index$|^session_at_|(^|_)gap_index$|(^|_)placement_index$|"
+    r"(^|_)power_cycle_index$|(^|_)advice_index$",
+    re.IGNORECASE,
+)
+TABLE_UNIQUE_KEY_RE = re.compile(r"UNIQUE\s*\(\s*warranty_token\b", re.IGNORECASE)
+
+# MONTH-01 (REQ-SHDR-24 (b)): devices.last_seen_month is the only month anchor
+# of the general tables (OI-PRIV-82 Q3 A).
+MONTH_ANCHOR_RE = re.compile(r"_month$", re.IGNORECASE)
+MONTH_ANCHOR_ALLOWED: frozenset[tuple[str, str]] = frozenset({("devices", "last_seen_month")})
+
+# COUNT-01 (REQ-SHDR-24 (c)): no count of use in a general table (OI-PRIV-82 Q4
+# A). The pattern is the shape every count of use in this schema has had. Since
+# schema Rev J none is tolerated: uploads are ordered by devices.record_seq, a
+# content-change sequence (OI-PRIV-123 (1)), not by devices.session_count and
+# usb_c_insertion_count as before. factory_reset_count is about changes of
+# hands, not use (OI-PRIV-82 §5.1, kept).
+COUNT_OF_USE_RE = re.compile(
+    r"_count$|_sessions$|_uses$|_cycles_observed$|^mate_cycles$", re.IGNORECASE,
+)
+COUNT_ALLOWED: frozenset[tuple[str, str]] = frozenset({
+    ("devices", "factory_reset_count"),
+})
+
+
+def check_latest_state_shape(sql: str, columns: list[ColumnDef]) -> list[Failure]:
+    """SHAPE-01 — every general table is latest state (REQ-SHDR-24 (a))."""
+    failures: list[Failure] = []
+    tables = sorted({c.table for c in columns})
+    bodies = table_bodies(sql)
+    for table in tables:
+        if table in WINDOW_TABLES:
+            continue
+        if table in SHAPE_RETIRED_TABLES:
+            failures.append(Failure(
+                check_id="SHAPE-01",
+                description=f"'{table}' is back — removed in schema Rev I under OI-PRIV-82 (Q2, Q4, DOSE-01)",
+                location=table,
+            ))
+            continue
+        for col in columns:
+            if col.table == table and SHAPE_ORDINAL_RE.search(col.column):
+                failures.append(Failure(
+                    check_id="SHAPE-01",
+                    description=(
+                        f"{table}.{col.column} orders rows by sessions or events — the "
+                        f"general tables are latest state (OI-PRIV-82 Q2 A)"
+                    ),
+                    location=f"{table}.{col.column}:{col.line_no}",
+                ))
+        if table != "devices":
+            body = re.sub(r"--.*$", "", bodies.get(table, ""), flags=re.MULTILINE)
+            if not TABLE_UNIQUE_KEY_RE.search(body):
+                failures.append(Failure(
+                    check_id="SHAPE-01",
+                    description=(
+                        f"'{table}' has no UNIQUE key starting with warranty_token — "
+                        f"without one, rows accumulate as a log"
+                    ),
+                    location=table,
+                ))
+    return failures
+
+
+def check_single_month_anchor(columns: list[ColumnDef]) -> list[Failure]:
+    """MONTH-01 — only devices.last_seen_month among the general tables (REQ-SHDR-24 (b))."""
+    return [
+        Failure(
+            check_id="MONTH-01",
+            description=(
+                f"{col.table}.{col.column} is a month anchor in a general table — only "
+                f"devices.last_seen_month stays (OI-PRIV-82 Q3 A)"
+            ),
+            location=f"{col.table}.{col.column}:{col.line_no}",
+        )
+        for col in columns
+        if col.table not in WINDOW_TABLES
+        and MONTH_ANCHOR_RE.search(col.column)
+        and col.col_type.strip().upper().startswith("DATE")
+        and (col.table, col.column) not in MONTH_ANCHOR_ALLOWED
+    ]
+
+
+def check_no_count_of_use(columns: list[ColumnDef]) -> list[Failure]:
+    """COUNT-01 — no count of use in a general table (REQ-SHDR-24 (c))."""
+    return [
+        Failure(
+            check_id="COUNT-01",
+            description=(
+                f"{col.table}.{col.column} is a count of use — coarsened on the helmet, or "
+                f"exact only in a window table (OI-PRIV-82 Q4 A, Q4a A)"
+            ),
+            location=f"{col.table}.{col.column}:{col.line_no}",
+        )
+        for col in columns
+        if col.table not in WINDOW_TABLES
+        and COUNT_OF_USE_RE.search(col.column)
+        and (col.table, col.column) not in COUNT_ALLOWED
+    ]
+
+
+# ---------------------------------------------------------------------------
+# Rev H (2026-12-25) — rulings the schema predated (OI-PRIV-82 brief §6)
+# ---------------------------------------------------------------------------
+
+# LATTICE-01: no SHDR row written from session data carries a lattice socket
+# (REQ-FWHUB-48; the principal's socket-lattice rulings of 2026-09-27, F1, F7,
+# F9). At 80-socket resolution a value that exists only for the sockets a
+# session lit is the treatment montage. The two Rev D tables that held such
+# rows are named, so they cannot come back under the same name, and any table
+# that pairs a socket column with a per-session counter is refused whatever it
+# is called. A per-session counter is an ordinal of sessions (session_index,
+# module_session_index, session_at_*), not a lifetime count of them.
+LATTICE_RETIRED_TABLES: frozenset[str] = frozenset({
+    "pbm_module_telemetry",
+    "module_thermal_telemetry",
+})
+SOCKET_COLUMN_RE = re.compile(r"(^|_)socket_number$", re.IGNORECASE)
+SESSION_ORDINAL_RE = re.compile(r"(^|_)session_index$|^session_at_", re.IGNORECASE)
+
+# AUTH-01: the accessory authentication record holds slot, module type and
+# pass/fail, and no session count (REQ-NASAL-16 (a)). The intranasal probe is
+# inserted once per intranasal session, so any per-row session or ordering
+# counter is a timeline of that modality. Refused by name shape: a session
+# anything, or an *_index / *_seq / *_at_* ordinal.
+AUTH_TABLE = "accessory_port_auth"   # Rev I; accessory_auth_log in Rev H
+AUTH_COUNTER_RE = re.compile(r"session|(^|_)index$|(^|_)seq$|_at_", re.IGNORECASE)
+
+
+def check_no_session_lattice_rows(columns: list[ColumnDef]) -> list[Failure]:
+    """LATTICE-01 — no per-session, per-socket table (REQ-FWHUB-48)."""
+    failures: list[Failure] = []
+    by_table: dict[str, list[ColumnDef]] = {}
+    for col in columns:
+        by_table.setdefault(col.table, []).append(col)
+    for table, cols in by_table.items():
+        if table in LATTICE_RETIRED_TABLES:
+            failures.append(Failure(
+                check_id="LATTICE-01",
+                description=(
+                    f"'{table}' is back — removed in schema Rev H: its per-session, "
+                    f"per-socket rows are UHDR or never stored (F1, F7, F9; REQ-FWHUB-48)"
+                ),
+                location=table,
+            ))
+            continue
+        sockets = [c for c in cols if SOCKET_COLUMN_RE.search(c.column)]
+        ordinals = [c for c in cols if SESSION_ORDINAL_RE.search(c.column)]
+        if sockets and ordinals:
+            failures.append(Failure(
+                check_id="LATTICE-01",
+                description=(
+                    f"'{table}' pairs a socket ({sockets[0].column}) with a per-session "
+                    f"counter ({ordinals[0].column}) — a row per session per socket "
+                    f"reconstructs the montage (REQ-FWHUB-48)"
+                ),
+                location=f"{table}.{ordinals[0].column}:{ordinals[0].line_no}",
+            ))
+    return failures
+
+
+def check_accessory_auth_has_no_counter(columns: list[ColumnDef]) -> list[Failure]:
+    """AUTH-01 — accessory_auth_log carries no session or ordering counter (REQ-NASAL-16 (a))."""
+    return [
+        Failure(
+            check_id="AUTH-01",
+            description=(
+                f"{AUTH_TABLE}.{col.column} is a session or ordering counter — the "
+                f"authentication record is slot, type and pass/fail only (REQ-NASAL-16)"
+            ),
+            location=f"{col.table}.{col.column}:{col.line_no}",
+        )
+        for col in columns
+        if col.table == AUTH_TABLE and AUTH_COUNTER_RE.search(col.column)
+    ]
 
 
 def check_cross_db_references(sql: str) -> list[Failure]:
@@ -1378,10 +1557,20 @@ def run_all_checks(sql: str, verbose: bool = False) -> CheckResult:
         check_prohibited_dose_columns, columns, chan_exempt)
     run("SOCKET-01: socket_number is SMALLINT CHECK 1..128",
         check_socket_number_domain, columns)
-    run("MODUID-01: module_uid is BYTEA, length-checked to 8",
-        check_module_uid_columns, columns)
-    run("LIFE-01:  module_life partitioned by device + monotonic",
+    run("MODREF-01: no raw module UID; module_ref is BYTEA, length-checked to 16",
+        check_module_ref_columns, columns)
+    run("LIFE-01:  module_life keyed per device and module",
         check_module_life_partition, sql)
+    run("SHAPE-01: every general table is latest state",
+        check_latest_state_shape, sql, columns)
+    run("MONTH-01: one month anchor among the general tables",
+        check_single_month_anchor, columns)
+    run("COUNT-01: no count of use in a general table",
+        check_no_count_of_use, columns)
+    run("LATTICE-01: no per-session, per-socket table",
+        check_no_session_lattice_rows, columns)
+    run("AUTH-01:  accessory authentication carries no counter",
+        check_accessory_auth_has_no_counter, columns)
     run("VACUITY-01: parser sees the schema",
         check_parse_not_vacuous, columns)
 
