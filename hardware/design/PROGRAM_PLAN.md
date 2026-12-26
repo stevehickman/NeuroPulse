@@ -265,6 +265,20 @@ I will design around these with marked provisional values where that is reasonab
 Decisions 1, 7 and 8 are made, and 5 is a working assumption. Decisions 2, 3, 4 and 6 are open; 2 and 3 are needed from Phase 4.
 R3 covers T2 parts only, and is kept so that space can be reserved for them.
 
+### Early Gate 2 decisions (the principal, 2026-12-26)
+
+Accepted as recommended, before the rest of Gate 2. The design sessions follow these; the controlled documents and open items are not changed yet.
+
+| # | Decision | Still to come |
+|---|---|---|
+| G2-1 | **Safety processor: the 64-pin STM32G071** (`OI-SWCI-58`, option B in [electrical.md](interfaces/electrical.md)). No enable line moves | Safety's review of the pin map; a current-sense input for the T2 neck stimulator |
+| G2-2 | **Unplugging USB-C is a defined, immediate stop:** the hub senses the power loss and cuts the outputs (`OI-PWRSRC-11`) | Safety's review; the time limit and how it is measured |
+| G2-3 | **Each controller board gives the safety processor its own over-temperature signal**, so the head cut-off no longer depends on sensors that have no wire | Safety's review; the circuit, and its conductor through the tail and rear connector, before `MECH-1` |
+| G2-4 | **A second EEG amplifier chip**, so all nine electrode sites have a channel, Oz included | Clinical and electrical review (`OI-FWHUB-34`, `OI-EEGNET-29`) |
+| G2-5 | **Owner's module tester:** a USB-C socket used with the app, with a good/replace light and no light-output test. Depot and factory versions test light inside a closed, interlocked cover ([scope.md](test/scope.md) §6) | The design, in P9 |
+
+**Not decided yet:** the outer shell size (`OI-SINK-10`), 16 mm sockets, moving the tiles out 1 mm, a head-mass limit, the near-infrared emitter, and which parts besides tiles get an ID.
+
 ## 9. Where the files go
 
 `review/second-reading/` holds the cloud sessions' separate notes on the hub, the controllers and the accessories. They were read independently of

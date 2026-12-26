@@ -54,6 +54,8 @@ One row per piece of hardware: board, tile type, hub, goggles, audio cup, nasal 
 
 ## 6. Questions for the principal, at Gate 2
 
+**Questions 1 and 2 were answered on 2026-12-26: the recommendations are accepted.** Question 3 is open.
+
 1. Is the owner's tester a stand-alone device with its own screen or light, or a socket that needs the app? **Recommended:** a USB-C socket that needs the app, with a simple light for good or replace.
 2. Does it test light output? **Recommended:** not in the owner's version. The Depot and factory versions do, inside a closed cover.
 3. Which parts beyond tiles get an ID? A list with a recommendation per part will come from the design session.
