@@ -14,13 +14,13 @@
 // Compose app's menu checks socket presence only (NPProtocolLibrary, NP-SW-001
 // SWR-TC-05 (c)). Whether this check is kept, ported or replaced is OI-HWFIT-01.
 //
-// Coverage policy: a zone with SOME of the required modules is offered, with a
-// coverage figure, not hidden. Hiding a zone whose modules the user can plainly
-// see fitted reads as a bug. Only ZERO coverage disqualifies. This is the policy
-// NP-NPPS-REF-001 REQ-NPPS-19 states. The hub drives every named socket or none
-// (NP-FW-HUB-001 REQ-FWHUB-32), so such a zone cannot run as authored, and the
-// Compose menu greys a named PBM zone with an empty socket (SWR-TC-05 (c)).
-// Which of them stands is OI-HWFIT-01 question (c).
+// Coverage policy: only FULL coverage is eligible. A protocol with only some of
+// its sockets satisfied is not offered, and its shortfalls list each socket that
+// falls short and the modules that would fix it (NP-NPPS-REF-001 REQ-NPPS-19; the
+// principal, 2026-12-21). The hub drives every named socket or none
+// (NP-FW-HUB-001 REQ-FWHUB-32), so a partly covered protocol cannot run as
+// authored. The zone itself stays in the zone list with its coverage figure:
+// hiding a zone whose modules the user can plainly see fitted reads as a bug.
 
 import type {
   NPProtocolEntry,
@@ -267,8 +267,6 @@ export interface NPModalityShortfall {
 
 export interface NPEligibility {
   eligible: boolean;
-  /** True when the protocol runs, but on fewer sockets than it asks for. */
-  degraded: boolean;
   /**
    * Modalities whose target is patient-specific and still UNCHOSEN. Non-empty
    * means the protocol is blocked pending targeting — a different state from
@@ -375,7 +373,6 @@ export function evaluateProtocol(
   const shortfalls: NPModalityShortfall[] = [];
   const requiresTargeting: NPModalityTypeId[] = [];
   const clinicianTargeted: NPModalityTypeId[] = [];
-  let degraded = false;
 
   for (const [blockIndex, modality] of protocol.modalities.entries()) {
     const type = modality.modalityParams.type;
@@ -405,7 +402,6 @@ export function evaluateProtocol(
       }
       const coverage = coverageForSockets(`Clinician selection`, chosen, requirement, inventory);
       if (coverage.satisfied.length === 0 || coverage.missing.length > 0) {
-        if (coverage.satisfied.length > 0) degraded = true;
         shortfalls.push({
           modality: type,
           blockIndex,
@@ -423,7 +419,6 @@ export function evaluateProtocol(
 
     const unsupportedZones = coverage.filter(c => c.satisfied.length === 0).map(c => c.zoneName);
     const partial = coverage.filter(c => c.satisfied.length > 0 && c.missing.length > 0);
-    if (partial.length > 0) degraded = true;
 
     if (unsupportedZones.length === 0 && unresolved.length === 0 && partial.length === 0) {
       continue;
@@ -448,13 +443,13 @@ export function evaluateProtocol(
   }
 
   const blocking = shortfalls.filter(
-    s => s.unsupportedZones.length > 0 || s.unresolvedZones.length > 0 || s.wavelengthProblem,
+    s => s.unsupportedZones.length > 0 || s.unresolvedZones.length > 0 || s.wavelengthProblem
+      || s.coverage.some(c => c.missing.length > 0),
   );
   const eligible = blocking.length === 0 && requiresTargeting.length === 0;
 
   return {
     eligible,
-    degraded: eligible && degraded,
     requiresTargeting,
     clinicianTargeted,
     shortfalls,
@@ -525,14 +520,23 @@ function summarize(blocking: NPModalityShortfall[]): string {
   const socketCount = unionSockets(
     ...blocking.map(s => s.sockets.map(x => x.socketId)),
   ).length;
-  const zoneList = first.unsupportedZones.slice(0, 2).join(', ');
-  const more = first.unsupportedZones.length > 2
-    ? t('WEB_ELIG_MORE_ZONES', { 0: first.unsupportedZones.length - 2 })
+  // A zone with no compatible module at all is named ahead of a partly covered
+  // one, and each has its own wording: "no compatible module" is untrue of a zone
+  // where some sockets are satisfied.
+  const partlyCovered = first.unsupportedZones.length === 0;
+  const zones = partlyCovered
+    ? first.coverage.filter(c => c.missing.length > 0).map(c => c.zoneName)
+    : first.unsupportedZones;
+  const zoneList = zones.slice(0, 2).join(', ');
+  const more = zones.length > 2
+    ? t('WEB_ELIG_MORE_ZONES', { 0: zones.length - 2 })
     : '';
 
   // tPlural supplies {0} = the count; the generators map {0} to the plural
   // argument (%lld on Apple, %d on Android), so the count must be {0} here.
-  return tPlural('WEB_ELIG_NO_MODULE', socketCount, { 1: zoneList, 2: more });
+  return partlyCovered
+    ? tPlural('WEB_ELIG_PARTLY_COVERED', socketCount, { 1: zoneList, 2: more })
+    : tPlural('WEB_ELIG_NO_MODULE', socketCount, { 1: zoneList, 2: more });
 }
 
 /** Convenience wrapper for a library entry of either kind. */
@@ -544,7 +548,7 @@ export function evaluateEntry(
 ): NPEligibility {
   if (!inventory) {
     return {
-      eligible: false, degraded: false, requiresTargeting: [], clinicianTargeted: [],
+      eligible: false, requiresTargeting: [], clinicianTargeted: [],
       shortfalls: [], summary: t('WEB_PRESET_NONE'),
     };
   }
@@ -557,7 +561,7 @@ export function evaluateEntry(
   // with no resolver available here the composite is treated as eligible and the
   // per-layer check happens when the layer is expanded.
   return {
-    eligible: true, degraded: false, requiresTargeting: [], clinicianTargeted: [],
+    eligible: true, requiresTargeting: [], clinicianTargeted: [],
     shortfalls: [], summary: '',
   };
 }
