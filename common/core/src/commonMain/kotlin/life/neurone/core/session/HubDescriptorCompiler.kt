@@ -40,7 +40,8 @@ import life.neurone.core.platform.secureRandomBytes
 /**
  * A compiled, signed descriptor. [blob] is the whole wire image; the hub verifies it as is. [warnings] are the compiler's,
  * worded for the person (`NPValidationText`), in the order it found them: a composite has one for each length a layer sets
- * that differs from its protocol's (`REQ-NPPS-71`). They are shown when the descriptor is sent and never stop it (`REQ-NPPS-71` (e)).
+ * that differs from its protocol's, and one for each block a later layer takes over (`REQ-NPPS-71` (c)). They are shown when the
+ * descriptor is sent and never stop it (`REQ-NPPS-71` (e)).
  */
 class HubDescriptor(
     val blob: ByteArray,

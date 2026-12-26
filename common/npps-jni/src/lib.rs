@@ -52,7 +52,7 @@ pub extern "system" fn Java_life_neurone_core_npps_NppsJni_nativeParse<'l>(
 }
 
 /// The compile the apps make: the descriptor and the compiler's warnings, as `api::compile_report_json`'s JSON
-/// (`REQ-NPPS-71` (e)). There is no entry for the descriptor alone, so a warning cannot be dropped on the JVM.
+/// (`REQ-NPPS-71` (e)). There is no entry for the descriptor alone, so the JVM is always given the warnings too.
 #[no_mangle]
 pub extern "system" fn Java_life_neurone_core_npps_NppsJni_nativeCompileReport<'l>(
     mut env: JNIEnv<'l>,

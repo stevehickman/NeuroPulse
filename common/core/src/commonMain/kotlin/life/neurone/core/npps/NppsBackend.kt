@@ -11,8 +11,8 @@ internal interface NppsBackend {
 
     /**
      * Compile a protocol or a composite: the descriptor, hex, and the compiler's warnings beside it
-     * (`{"descriptorHex":…, "warnings":[…]}`, `REQ-NPPS-71` (e)). It is the only compile a backend offers, so no
-     * caller can take the descriptor and leave the warnings behind.
+     * (`{"descriptorHex":…, "warnings":[…]}`, `REQ-NPPS-71` (e)). It is the only compile a backend offers, so every
+     * caller that has the descriptor is given the warnings too.
      */
     fun compileReport(request: String): String
     fun namespace(request: String): String

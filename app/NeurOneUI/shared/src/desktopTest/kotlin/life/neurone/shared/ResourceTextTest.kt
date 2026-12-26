@@ -7,7 +7,6 @@ import kotlinx.serialization.json.Json
 import life.neurone.core.protocol.NPModalityType
 import life.neurone.core.protocol.NPValidationText
 import life.neurone.shared.resources.*
-import life.neurone.shared.text.installValidationText
 import life.neurone.shared.ui.ValidationStrings
 import org.jetbrains.compose.resources.stringResource
 import kotlin.test.Test
@@ -54,7 +53,7 @@ class ResourceTextTest {
     @Test
     fun aNameInsideAMessageOfTheCoreReadsAsItsNameAndNotAsItsKey() = runTest {
         for (type in NPModalityType.entries) assertTrue("modality_${type.rawValue}_name" in ValidationStrings.all, "${type.rawValue} has no name in the table")
-        installValidationText()
+        installCoreMessageText()
         fun worded(json: String) = NPValidationText.render(Json.parseToJsonElement(json))
         assertEquals(
             "TDCS: Session charge density is 90, above the caution level of 80. This protocol runs only after you acknowledge it (acknowledgement id a).",

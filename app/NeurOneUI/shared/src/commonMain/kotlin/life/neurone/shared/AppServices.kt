@@ -760,6 +760,28 @@ class AppServices(
 
     val protocolLibrary: NPProtocolLibrary by protocolLibraryLazy
 
+    private val sentProtocolWarnings = kotlinx.coroutines.flow.MutableStateFlow<List<String>>(emptyList())
+
+    /**
+     * What the compiler warned of in the protocol last sent, in words (`REQ-NPPS-71` (e)), until the person dismisses it or sends another.
+     * Held here and not by a screen, because Android builds every screen again when the phone is turned. It says what the person runs, so
+     * it is theirs alone: in memory only, and dropped when another profile is opened (`REQ-SW03-47`) or the presence gate locks
+     * (`REQ-PRES-01` (d)).
+     */
+    val compileWarnings: StateFlow<List<String>> = sentProtocolWarnings
+
+    /**
+     * Show [warnings] in place of the last ones. [sender] is the profile that was open when the protocol was chosen: if it is no longer the
+     * open one, they are dropped, so nobody else is shown them.
+     */
+    fun showCompileWarnings(sender: String?, warnings: List<String>) {
+        if (sender != null && sender == openProfile.id) sentProtocolWarnings.value = warnings
+    }
+
+    fun dismissCompileWarnings() {
+        sentProtocolWarnings.value = emptyList()
+    }
+
     init {
         // REQ-SW03-47 (a), (b): another profile opened, or none. Each per-person store reads the newly open person's state in place of
         // the last person's; the library keeps the install's protocols and reads the person's own biometric release. A profile opened
@@ -771,6 +793,7 @@ class AppServices(
             sessionHistoryStore.personChanged()
             researchSuggestionStore.personChanged()
             if (protocolLibraryLazy.isInitialized()) protocolLibrary.personChanged()
+            dismissCompileWarnings()
         }
     }
 
@@ -832,6 +855,7 @@ class AppServices(
                 cloudBackup?.forget()
                 ownerRecoveryCode.abandon() // the page may not be drawn again until the app returns, so the code does not wait for it
                 unreadable.value = false
+                dismissCompileWarnings()
             } else {
                 refreshUnreadableHealthData()
                 migrateLegacyFaultLedgers()

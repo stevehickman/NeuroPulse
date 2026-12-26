@@ -1,5 +1,9 @@
 package life.neurone.shared
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
@@ -22,17 +26,23 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import life.neurone.core.common.EncryptedKeyValueStore
 import life.neurone.core.common.InMemoryKeyValueStore
+import life.neurone.core.common.KeyValueStore
 import life.neurone.core.common.UUID
 import life.neurone.core.models.SessionStatus
+import life.neurone.core.profile.ProfileScopedKeyValueStore
+import life.neurone.core.profile.Whose
 import life.neurone.core.protocol.GattUuidStrings
 import life.neurone.core.protocol.NPAudioEntrainmentParams
 import life.neurone.core.protocol.NPCompositeLayer
 import life.neurone.core.protocol.NPCompositeProtocol
+import life.neurone.core.protocol.NPIndividualProfile
 import life.neurone.core.protocol.NPModalityParams
 import life.neurone.core.protocol.NPProtocolDefinition
 import life.neurone.core.protocol.NPProtocolModality
 import life.neurone.core.protocol.NPTimingMode
+import life.neurone.core.protocol.NPValidationText
 import life.neurone.core.protocol.PersistedKeys
 import life.neurone.core.session.Ed25519ProtocolSigner
 import life.neurone.shared.ble.AdapterState
@@ -41,7 +51,6 @@ import life.neurone.shared.ble.BleCentralListener
 import life.neurone.shared.ble.NeurOneGattManager
 import life.neurone.shared.resources.*
 import life.neurone.shared.session.ProtocolUploader
-import life.neurone.shared.text.installValidationText
 import life.neurone.shared.ui.AppTab
 import life.neurone.shared.ui.NeurOneApp
 import life.neurone.shared.ui.OnboardingKeys
@@ -63,6 +72,8 @@ class UploadWarningsTest {
         override val adapterState = AdapterState.ON
         val writes = mutableListOf<Pair<UUID, List<Byte>>>()
         val uploads get() = writes.filter { it.first == id(GattUuidStrings.PROTOCOL_UPLOAD_ID) }
+        /** False once the hub refuses to issue a challenge, so the next upload sends nothing. */
+        var issuesChallenge = true
         private var listener: BleCentralListener? = null
         override fun setListener(listener: BleCentralListener) { this.listener = listener }
         override fun startScan(serviceUuid: UUID) {}
@@ -73,7 +84,8 @@ class UploadWarningsTest {
         override fun enableNotifications(uuid: UUID) {}
         // The one-time upload challenge, which the upload waits for (REQ-FWHUB-97 (f)).
         override fun read(uuid: UUID) {
-            if (uuid == id(GattUuidStrings.UPLOAD_CHALLENGE_ID)) listener?.onCharacteristicRead(uuid, ByteArray(16) { (0xC3 + it).toByte() })
+            if (uuid != id(GattUuidStrings.UPLOAD_CHALLENGE_ID)) return
+            if (issuesChallenge) listener?.onCharacteristicRead(uuid, ByteArray(16) { (0xC3 + it).toByte() }) else listener?.onCharacteristicReadFailed(uuid)
         }
         override fun write(uuid: UUID, value: ByteArray) { writes += uuid to value.toList() }
     }
@@ -94,7 +106,7 @@ class UploadWarningsTest {
     private val members = listOf(audio("Long", 20), audio("Short", 10))
 
     private suspend fun TestScope.send(hub: FakeHub, composite: NPCompositeProtocol): ProtocolUploader.Result.Success {
-        installValidationText()
+        installCoreMessageText()
         val manager = NeurOneGattManager(hub, TestScope(testScheduler))
         manager.link()
         val uploader = ProtocolUploader(manager, treatmentConsentMissing = { emptyList() }, signer = Ed25519ProtocolSigner())
@@ -142,13 +154,20 @@ class UploadWarningsTest {
         Res.string.common_back, AppTab.SESSION.label, AppTab.HISTORY.label,
     )
 
+    /** Counted up to build every screen again over the same services, as Android does when the phone is turned. */
+    private var built by mutableStateOf(0)
+
+    private fun KeyValueStore.beenThroughSetup() {
+        putBoolean(PersistedKeys.AGE_CONFIRMED_KEY, true)
+        putBoolean(OnboardingKeys.BIPA_ACCEPTED, true)
+        putBoolean(OnboardingKeys.CONSENT_SHOWN, true)
+    }
+
     /** The whole app over [hub], linked, for a person who has been through setup and consented to treatment. */
     private fun ComposeUiTest.start(hub: FakeHub): AppServices {
-        val kv = InMemoryKeyValueStore().apply { putBoolean(PersistedKeys.FIRST_SETUP_KEY, true) }.forThePerson {
-            putBoolean(PersistedKeys.AGE_CONFIRMED_KEY, true)
-            putBoolean(OnboardingKeys.BIPA_ACCEPTED, true)
-            putBoolean(OnboardingKeys.CONSENT_SHOWN, true)
-        }
+        // What an earlier test read is forgotten, so the words on the screen are the ones the app reads for itself.
+        NPValidationText.use(null)
+        val kv = InMemoryKeyValueStore().apply { putBoolean(PersistedKeys.FIRST_SETUP_KEY, true) }.forThePerson { beenThroughSetup() }
         val services = AppServices(
             platform = object : PlatformServices {
                 override val keyValueStore = kv
@@ -164,13 +183,17 @@ class UploadWarningsTest {
         services.gattManager.link()
         setContent {
             strings = used.associateWith { stringResource(it) }
-            NeurOneApp(services)
+            key(built) { NeurOneApp(services) }
         }
         waitForIdle()
-        // The warranty owner's page comes first for a helmet whose owner was never asked; leaving it answers nothing.
+        leaveTheOwnersPage()
+        return services
+    }
+
+    /** The warranty owner's page comes first, for each person, while the helmet's owner was never asked. Leaving it answers nothing. */
+    private fun ComposeUiTest.leaveTheOwnersPage() {
         onNodeWithText(text(Res.string.common_back)).performScrollTo().performClick()
         waitForIdle()
-        return services
     }
 
     private fun ComposeUiTest.choose(protocol: String) {
@@ -236,6 +259,62 @@ class UploadWarningsTest {
         onNodeWithText(text(Res.string.upload_compile_warnings_title)).assertDoesNotExist()
         open(AppTab.SESSION)
         onNodeWithText(text(Res.string.upload_compile_warnings_title)).assertIsDisplayed()
+    }
+
+    // @verifies REQ-NPPS-71#e
+    @Test fun turning_the_phone_does_not_lose_them() = runComposeUiTest {
+        start(FakeHub())
+        choose("Sleep Wind-Down")
+        built++
+        waitForIdle()
+        leaveTheOwnersPage()
+        onNodeWithText(text(Res.string.upload_compile_warnings_title)).assertIsDisplayed()
+    }
+
+    // @verifies REQ-NPPS-71#e
+    @Test fun they_stay_when_the_link_drops() = runComposeUiTest {
+        val services = start(FakeHub())
+        choose("Sleep Wind-Down")
+        services.gattManager.onDisconnected(HUB)
+        waitForIdle()
+        onNodeWithText(text(Res.string.session_end_button)).assertDoesNotExist()
+        onNodeWithText(text(Res.string.upload_compile_warnings_title)).assertIsDisplayed()
+    }
+
+    // @verifies REQ-NPPS-71#e
+    @Test fun an_upload_that_sends_nothing_leaves_the_last_ones_up() = runComposeUiTest {
+        val hub = FakeHub()
+        start(hub)
+        choose("Sleep Wind-Down")
+        val sent = hub.uploads.size
+        hub.issuesChallenge = false
+
+        choose("Deep Sleep")
+        assertEquals(sent, hub.uploads.size, "nothing more was sent")
+        onNodeWithText(text(Res.string.upload_compile_warnings_title)).assertExists()
+    }
+
+    // @verifies REQ-NPPS-71#e REQ-SW03-47#a
+    @Test fun the_next_person_to_open_the_app_does_not_see_them() = runComposeUiTest {
+        val services = start(FakeHub())
+        val sender = services.openProfile.id
+        val next = NPIndividualProfile(name = "Bo")
+        assertTrue(services.limitsStore.saveProfile(next))
+        // They have been through setup too, so the Session screen is the first they see.
+        ProfileScopedKeyValueStore(services.platform.keyValueStore, EncryptedKeyValueStore.perPersonKeys()) { Whose.Profile(next.id) }.beenThroughSetup()
+        choose("Sleep Wind-Down")
+        onNodeWithText(text(Res.string.upload_compile_warnings_title)).assertIsDisplayed()
+
+        services.limitsStore.setActiveProfile(next.id)
+        waitForIdle()
+        leaveTheOwnersPage()
+        onAllNodesWithText(text(Res.string.session_choose_protocol_button))[0].assertExists()
+        onNodeWithText(text(Res.string.upload_compile_warnings_title)).assertDoesNotExist()
+
+        // Nor when the upload was still waiting for the hub at the switch, so its warnings come after it.
+        services.showCompileWarnings(sender, listOf("The first person's"))
+        waitForIdle()
+        onNodeWithText(text(Res.string.upload_compile_warnings_title)).assertDoesNotExist()
     }
 
     private companion object {

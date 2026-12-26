@@ -31,17 +31,9 @@ import org.jetbrains.compose.resources.stringResource
  * where ProtocolMenuView was presented from SessionView. Everything the screens read comes from [AppServices]
  * (the hub link and the protocol library), and the two platform actions, asking the operating system for
  * Bluetooth access and signing a protocol, go through `PlatformServices`.
- *
- * [compileWarnings] are the compiler's for the protocol last sent (`REQ-NPPS-71` (e)). The caller holds them, because this tab is gone
- * while another is open; [onCompileWarnings] gives it the next protocol's when one is sent, and none when the person dismisses them.
  */
 @Composable
-fun SessionTab(
-    services: AppServices,
-    compileWarnings: List<String>,
-    onCompileWarnings: (List<String>) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
     var showMenu by remember { mutableStateOf(false) }
     val gatt = services.gattManager
     val uploader = services.protocolUploader
@@ -63,6 +55,7 @@ fun SessionTab(
     val cardiacWarningAcknowledged by gatt.cardiacWarningAcknowledged.collectAsState()
     val pairingRequired by gatt.pairingRequired.collectAsState()
     val adapterState by gatt.adapterState.collectAsState()
+    val compileWarnings by services.compileWarnings.collectAsState()
 
     val edf = services.edfDownload
     val fileTransfer = services.platform.rememberFileTransfer()
@@ -115,6 +108,7 @@ fun SessionTab(
             }
         }
         val programming = programMode
+        val sender = services.openProfile.id
         // The upload suspends: the app reads the helmet's one-time upload challenge on the link before it compiles and signs
         // (REQ-FWHUB-97 (f)), so the rest runs in a coroutine.
         scope.launch {
@@ -159,7 +153,7 @@ fun SessionTab(
             // refusal before sending (SWR-UP-02). A refusal before sending (the compile failed, the cervical gate held it)
             // marks nothing.
             if (result is ProtocolUploader.Result.Success) {
-                onCompileWarnings(result.warnings)
+                services.showCompileWarnings(sender, result.warnings)
                 scope.launch {
                     val verdict = uploader.verify(result.sentHash)
                     services.protocolLibrary.recordUploadResult(
@@ -312,7 +306,7 @@ fun SessionTab(
                 else -> ({ choosingClinician = true })
             },
             compileWarnings = compileWarnings,
-            onDismissCompileWarnings = { onCompileWarnings(emptyList()) },
+            onDismissCompileWarnings = services::dismissCompileWarnings,
         )
     }
 }

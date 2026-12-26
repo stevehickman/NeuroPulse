@@ -254,8 +254,9 @@ object NppsCore {
      * What a compile returns: the NP-FW-HUB-001 §4 [descriptor], whose 64-byte signature slot at the end is zeroed (sign
      * the region before it and write the signature in), and the compiler's [warnings], each a `{key, args}` message as the
      * validator gives one (`NPValidationText.render` words it). A composite has one for each length it sets that differs
-     * from one its contents set (`REQ-NPPS-71`); a protocol has none. They come back from the same call as the bytes, so a
-     * caller that sends the descriptor holds the warnings too (`REQ-NPPS-71` (e)).
+     * from one its contents set, and one for each block a later layer takes over (`REQ-NPPS-71` (c)); a protocol has none.
+     * They come back from the same call as the bytes, so a caller that sends the descriptor holds the warnings too
+     * (`REQ-NPPS-71` (e)).
      */
     class Compiled(val descriptor: ByteArray, val warnings: List<JsonElement>)
 
@@ -268,7 +269,7 @@ object NppsCore {
     /**
      * Compile a composite (`OI-NPPS-COMP-01`): [composite] is the shape [parse] returns under `composite`, and [members] maps
      * each protocol name a layer uses to that protocol's definition. One descriptor comes back, signed like a protocol's,
-     * with a warning for each length a layer sets that differs from its protocol's (`REQ-NPPS-71`).
+     * with the compiler's warnings ([Compiled]).
      */
     fun compileComposite(composite: JsonObject, members: JsonObject, options: CompileOptions): Compiled =
         compileRequest(options) { put("composite", composite); put("members", members) }
