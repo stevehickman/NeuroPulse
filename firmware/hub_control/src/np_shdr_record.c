@@ -11,6 +11,9 @@
 
 #include "np_shdr_record.h"
 
+#include "np_hub_config.h"
+#include "np_port_auth.h"
+
 #include <string.h>
 
 
@@ -19,6 +22,8 @@ static const uint8_t REC_MAGIC[4] = { 0x4Eu, 0x50u, 0x53u, 0x52u };
 
 /* Where the header holds the section count (§6.12: magic, format, schema, sections, reserved). */
 enum { HDR_SECTIONS_AT = 6 };
+
+_Static_assert(NP_SHDR_PORT_SLOTS == NP_HUB_SLOT_MAX, "a row for every slot the hub has");
 
 /* The identity strings' lengths, once checked. */
 typedef struct {
@@ -77,6 +82,10 @@ static bool snapshot_ok(const np_shdr_snapshot_t *s, text_lens_t *n)
     if (s->record_seq > NP_SHDR_INTEGER_MAX) {
         return false;
     }
+    /* A verdict for a slot the hub does not have is not one the record can name. */
+    if (s->ports_known && (s->port_failed_mask >> NP_SHDR_PORT_SLOTS) != 0u) {
+        return false;
+    }
     return true;
 }
 
@@ -115,15 +124,27 @@ static void put_be32(emitter_t *e, uint32_t v)
     put_u8(e, (uint8_t)(v & 0xFFu));
 }
 
-/* A section of one row: every table the hub writes has one.  The row's field count is set by row_end(). */
-static void section_one_row(emitter_t *e, uint8_t table)
+/* A section's header: the table and its row count. */
+static void section(emitter_t *e, uint8_t table, uint16_t rows)
 {
     put_u8(e, table);
-    put_be16(e, 1u);
+    put_be16(e, rows);
     e->sections++;
+}
+
+/* A row's field count, set by row_end(). */
+static void row_begin(emitter_t *e)
+{
     e->row_at = e->at;
     e->fields = 0u;
     put_u8(e, 0u);
+}
+
+/* A section of one row (devices).  The row's field count is set by row_end(). */
+static void section_one_row(emitter_t *e, uint8_t table)
+{
+    section(e, table, 1u);
+    row_begin(e);
 }
 
 static void row_end(emitter_t *e)
@@ -156,6 +177,20 @@ static void put_integer(emitter_t *e, uint8_t column, uint32_t v)
     put_be32(e, v);
 }
 
+/* SMALLINT: two bytes, two's complement.  v is a slot number, 0 to 18. */
+static void put_smallint(emitter_t *e, uint8_t column, uint16_t v)
+{
+    field(e, column);
+    put_be16(e, v);
+}
+
+/* BOOLEAN: 0 or 1. */
+static void put_boolean(emitter_t *e, uint8_t column, bool v)
+{
+    field(e, column);
+    put_u8(e, v ? 1u : 0u);
+}
+
 /* DATE: the year, then the month; the day is the first. */
 static void put_date(emitter_t *e, uint8_t column, uint16_t year, uint8_t month)
 {
@@ -185,6 +220,18 @@ static void emit(emitter_t *e, const np_shdr_snapshot_t *s, const text_lens_t *n
     put_text(e, (uint8_t)NP_SHDR_DEVICES_FACTORY_ID, id->factory_id, n->factory);
     put_integer(e, (uint8_t)NP_SHDR_DEVICES_RECORD_SEQ, s->record_seq);
     row_end(e);
+
+    /* accessory_port_auth (10), REQ-FWHUB-142: a row for every slot, so a row's presence says nothing about which
+     * accessories are used (CLAUDE.md §5.1 rule 2); none while the verdicts are unknown. */
+    if (s->ports_known) {
+        section(e, (uint8_t)NP_SHDR_TABLE_ACCESSORY_PORT_AUTH, (uint16_t)NP_SHDR_PORT_SLOTS);
+        for (uint16_t slot = 0u; slot < NP_SHDR_PORT_SLOTS; slot++) {
+            row_begin(e);
+            put_smallint(e, (uint8_t)NP_SHDR_PORT_AUTH_ACCESSORY_SLOT, slot);
+            put_boolean(e, (uint8_t)NP_SHDR_PORT_AUTH_AUTH_FAILED, ((s->port_failed_mask >> slot) & 1u) != 0u);
+            row_end(e);
+        }
+    }
 
     /* Nothing else (REQ-FWHUB-127): the consumable counts are counts of use and stay on the helmet (OI-PRIV-82
      * Q4 A, Q4a A; schema revision I has no consumable_counts table). */
@@ -245,6 +292,9 @@ np_hub_status_t np_shdr_record_build(const np_shdr_identity_t *id, np_shdr_seq_s
 
     memset(&snap, 0, sizeof snap);
     snap.identity = *id;
+#if NP_SHDR_REC_PORTS_WIRED
+    snap.ports_known = np_port_auth_get(&snap.port_failed_mask) == NP_HUB_OK;   /* REQ-FWHUB-142 (c) */
+#endif
 
     /* The content: the record with record_seq written as 0.  A content the record cannot carry is refused here. */
     st = encode(&snap, true, content, sizeof content, &content_len);

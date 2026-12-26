@@ -5,14 +5,17 @@
  * Linked for real: np_shdr_record.c.  Doubles, each counting its calls so a builder that read it would be seen:
  * np_log_session_count() and np_session_count_load() (since schema revision J the record carries no session count,
  * REQ-FWHUB-126) and np_cons_read() (no consumable count, REQ-FWHUB-127).  The sequence state the builder advances
- * (record_seq, REQ-FWHUB-126 (e)) is the test's own.
+ * (record_seq, REQ-FWHUB-126 (e)) is the test's own, except in the REQ-FWHUB-140 tests, which link np_shdr_seq_store.c
+ * for real over a double of the Config store's replicated record (two calls, a payload and a status each way), and the
+ * REQ-FWHUB-141 tests, which link np_module_ref.c and the host build of common/npps-boot (the module_ref hash) over the
+ * same double and a double of the TRNG seam.
  *
  * The record is read back by walk(), a reader of §6.12 for the one table the hub writes, written from the section
  * and not from the encoder: it refuses what §6.12 refuses, a table or column the hub does not write, and a negative
  * INTEGER (a wrapped count).  test_walk_refuses_what_6_12_refuses shows it is not vacuous.
  *
  * The golden records (REQ-FWHUB-125 (e), REQ-SHDR-21 (c)): common/testdata/shdr-record-golden.json is what
- * golden_json() makes from np_shdr_record_encode()'s output for the four snapshots in GOLDEN.  With
+ * golden_json() makes from np_shdr_record_encode()'s output for the five snapshots in GOLDEN.  With
  * NP_SHDR_REGEN_GOLDEN=1 the test rewrites the file; otherwise it fails unless the committed file is byte for byte
  * what it would write.  The fleet ingest's tests read the file (infra/fleet/ingest/src/record.rs), so its structure
  * is a contract: each record's rows are the values it was written from, by the schema's column names.
@@ -29,6 +32,11 @@
 #include "np_session_count.h"
 #include "np_session_log.h"
 #include "np_shdr_record.h"
+#include "np_shdr_seq_store.h"
+#include "np_cfg_store.h"
+#include "np_module_ref.h"
+#include "np_port_auth.h"
+#include "np_modref_book.h"
 
 #ifndef NP_SHDR_GOLDEN_JSON
 #error "NP_SHDR_GOLDEN_JSON must name common/testdata/shdr-record-golden.json"
@@ -127,6 +135,191 @@ np_hub_status_t np_cons_read(uint8_t *buf, size_t cap, size_t *len_out)
     return NP_HUB_OK;
 }
 
+/* The Config store's replicated record, for np_shdr_seq_store.c (REQ-FWHUB-140).  One copy: the store's two-copy
+ * behaviour is np_cfg_store_tests'.  g_seq_trace records the order of reads and writes against the hand-over. */
+static uint8_t         g_seq_rec[NP_SHDR_SEQ_STORE_BYTES];
+static bool            g_seq_present;
+static np_hub_status_t g_seq_read_rc;
+static np_hub_status_t g_seq_write_rc;
+static unsigned        g_seq_writes;
+static np_cfg_file_t   g_seq_file_seen;
+
+/* The module_ref key's record (REQ-FWHUB-141), kept apart from the sequence state's. */
+static uint8_t         g_key_rec[NP_MODULE_REF_KEY_LEN];
+static bool            g_key_present;
+static np_hub_status_t g_key_read_rc;
+static np_hub_status_t g_key_write_rc;
+static unsigned        g_key_writes;
+
+static np_hub_status_t key_read(uint8_t *payload, size_t len)
+{
+    if (g_key_read_rc != NP_HUB_OK) {
+        return g_key_read_rc;
+    }
+    if (!g_key_present) {
+        return NP_HUB_ERR_NOT_PRESENT;
+    }
+    if (len != sizeof g_key_rec) {
+        return NP_HUB_ERR_STORE_INTEGRITY;
+    }
+    memcpy(payload, g_key_rec, len);
+    return NP_HUB_OK;
+}
+
+static np_hub_status_t key_write(const uint8_t *payload, size_t len)
+{
+    g_key_writes++;
+    if (g_key_write_rc != NP_HUB_OK) {
+        return g_key_write_rc;
+    }
+    if (len != sizeof g_key_rec) {
+        return NP_HUB_ERR_INVALID_ARG;
+    }
+    memcpy(g_key_rec, payload, len);
+    g_key_present = true;
+    return NP_HUB_OK;
+}
+
+/* The slots' verdicts (REQ-FWHUB-142). */
+static uint8_t         g_port_rec[4];
+static bool            g_port_present;
+static np_hub_status_t g_port_read_rc;
+static np_hub_status_t g_port_write_rc;
+static unsigned        g_port_writes;
+
+/* The module_ref table (REQ-FWHUB-143). */
+static uint8_t         g_book_rec[NP_MODREF_BOOK_BYTES];
+static bool            g_book_present;
+static np_hub_status_t g_book_read_rc;
+static np_hub_status_t g_book_write_rc;
+static unsigned        g_book_writes;
+
+np_hub_status_t np_cfg_store_replicated_read(np_cfg_file_t file, uint8_t *payload, size_t len)
+{
+    if (file == NP_CFG_FILE_MODULE_REF_KEY) {
+        return key_read(payload, len);
+    }
+    if (file == NP_CFG_FILE_MODREF_BOOK) {
+        if (g_book_read_rc != NP_HUB_OK) {
+            return g_book_read_rc;
+        }
+        if (!g_book_present) {
+            return NP_HUB_ERR_NOT_PRESENT;
+        }
+        if (len != sizeof g_book_rec) {
+            return NP_HUB_ERR_STORE_INTEGRITY;
+        }
+        memcpy(payload, g_book_rec, len);
+        return NP_HUB_OK;
+    }
+    if (file == NP_CFG_FILE_PORT_AUTH) {
+        if (g_port_read_rc != NP_HUB_OK) {
+            return g_port_read_rc;
+        }
+        if (!g_port_present) {
+            return NP_HUB_ERR_NOT_PRESENT;
+        }
+        if (len != sizeof g_port_rec) {
+            return NP_HUB_ERR_STORE_INTEGRITY;
+        }
+        memcpy(payload, g_port_rec, len);
+        return NP_HUB_OK;
+    }
+    g_seq_file_seen = file;
+    if (g_seq_read_rc != NP_HUB_OK) {
+        return g_seq_read_rc;
+    }
+    if (!g_seq_present) {
+        return NP_HUB_ERR_NOT_PRESENT;
+    }
+    if (len != sizeof g_seq_rec) {
+        return NP_HUB_ERR_STORE_INTEGRITY;
+    }
+    memcpy(payload, g_seq_rec, len);
+    return NP_HUB_OK;
+}
+
+np_hub_status_t np_cfg_store_replicated_write(np_cfg_file_t file, const uint8_t *payload, size_t len)
+{
+    if (file == NP_CFG_FILE_MODULE_REF_KEY) {
+        return key_write(payload, len);
+    }
+    if (file == NP_CFG_FILE_MODREF_BOOK) {
+        g_book_writes++;
+        if (g_book_write_rc != NP_HUB_OK) {
+            return g_book_write_rc;
+        }
+        if (len != sizeof g_book_rec) {
+            return NP_HUB_ERR_INVALID_ARG;
+        }
+        memcpy(g_book_rec, payload, len);
+        g_book_present = true;
+        return NP_HUB_OK;
+    }
+    if (file == NP_CFG_FILE_PORT_AUTH) {
+        g_port_writes++;
+        if (g_port_write_rc != NP_HUB_OK) {
+            return g_port_write_rc;
+        }
+        if (len != sizeof g_port_rec) {
+            return NP_HUB_ERR_INVALID_ARG;
+        }
+        memcpy(g_port_rec, payload, len);
+        g_port_present = true;
+        return NP_HUB_OK;
+    }
+    g_seq_file_seen = file;
+    g_seq_writes++;
+    if (g_seq_write_rc != NP_HUB_OK) {
+        return g_seq_write_rc;
+    }
+    if (len != sizeof g_seq_rec) {
+        return NP_HUB_ERR_INVALID_ARG;
+    }
+    memcpy(g_seq_rec, payload, len);
+    g_seq_present = true;
+    return NP_HUB_OK;
+}
+
+/* The TRNG seam (REQ-FWHUB-141's key draw): the next draw's bytes and status. */
+static uint8_t         g_trng_bytes[NP_MODULE_REF_KEY_LEN];
+static np_hub_status_t g_trng_rc;
+static unsigned        g_trng_draws;
+
+np_hub_status_t np_warranty_hal_trng_generate(uint8_t *buf, size_t len)
+{
+    g_trng_draws++;
+    if (g_trng_rc != NP_HUB_OK || len != sizeof g_trng_bytes) {
+        return g_trng_rc != NP_HUB_OK ? g_trng_rc : NP_HUB_ERR_GENERIC;
+    }
+    memcpy(buf, g_trng_bytes, len);
+    return NP_HUB_OK;
+}
+
+static void key_store_reset(void)
+{
+    memset(g_key_rec, 0, sizeof g_key_rec);
+    g_key_present = false;
+    g_key_read_rc = NP_HUB_OK;
+    g_key_write_rc = NP_HUB_OK;
+    g_key_writes = 0u;
+    for (size_t i = 0u; i < sizeof g_trng_bytes; i++) {
+        g_trng_bytes[i] = (uint8_t)i;   /* NP-MOD-ID-001 §4.1 vector key: 00 01 .. 1f */
+    }
+    g_trng_rc = NP_HUB_OK;
+    g_trng_draws = 0u;
+}
+
+static void seq_store_reset(void)
+{
+    memset(g_seq_rec, 0, sizeof g_seq_rec);
+    g_seq_present = false;
+    g_seq_read_rc = NP_HUB_OK;
+    g_seq_write_rc = NP_HUB_OK;
+    g_seq_writes = 0u;
+    g_seq_file_seen = NP_CFG_FILE_COUNT;
+}
+
 /* Both stores readable, holding GOLDEN[0]'s values. */
 static void stores_reset(void)
 {
@@ -178,11 +371,18 @@ static const golden_t GOLDEN[] = {
       { .identity = { .device_model = MODEL_32, .hw_revision = HW_REVISION_16,
                       .manufacture_year = 9999u, .manufacture_month = 12u, .factory_id = FACTORY_ID_16 },
         .record_seq = 2147483647u } },
+    { "port_verdicts",
+      { .identity = { .device_model = MODEL_32, .hw_revision = HW_REVISION_16,
+                      .manufacture_year = 9999u, .manufacture_month = 12u, .factory_id = FACTORY_ID_16 },
+        .record_seq = 2147483647u, .ports_known = true, .port_failed_mask = 1u << 9 } },   /* the intranasal slot failed */
 };
+
+/* The longest record (REQ-FWHUB-142 (d)): GOLDEN's last, with the slots' verdicts. */
+#define LONGEST_WITH_PORTS (GOLDEN[4].s)
 
 /* GOLDEN[0], by hand from §6.12. */
 static const uint8_t EXPECTED_IDENTITY[] = {
-    0x4E, 0x50, 0x53, 0x52, 0x01, 0x4A, 0x01, 0x00,        /* NPSR, format 1, 'J', 1 section, reserved     */
+    0x4E, 0x50, 0x53, 0x52, 0x01, 0x4B, 0x01, 0x00,        /* NPSR, format 1, 'K', 1 section, reserved     */
     0x01, 0x00, 0x01,                                        /* devices, one row                             */
     0x05,                                                    /* five fields                                  */
     0x01, 0x0E, 'N', 'P', '-', 'T', '1', '-', 'H', 'O', 'M', 'E', '-', 'S', 'T', 'D',   /* 1 device_model    */
@@ -194,7 +394,7 @@ static const uint8_t EXPECTED_IDENTITY[] = {
 
 /* GOLDEN[1], by hand from §6.12: another record_seq, the same one section. */
 static const uint8_t EXPECTED_AFTER_NINE[] = {
-    0x4E, 0x50, 0x53, 0x52, 0x01, 0x4A, 0x01, 0x00,        /* NPSR, format 1, 'J', 1 section, reserved     */
+    0x4E, 0x50, 0x53, 0x52, 0x01, 0x4B, 0x01, 0x00,        /* NPSR, format 1, 'K', 1 section, reserved     */
     0x01, 0x00, 0x01,
     0x05,
     0x01, 0x0E, 'N', 'P', '-', 'T', '1', '-', 'H', 'O', 'M', 'E', '-', 'S', 'T', 'D',
@@ -213,7 +413,7 @@ typedef struct {
     uint8_t max;   /* VARCHAR(max) */
 } col_t;
 
-/* Schema revision J as §6.12's table states it.  From the document, not from np_shdr_record.h. */
+/* Schema revision K's devices table as §6.12's table states it (unchanged since J).  From the document, not from np_shdr_record.h. */
 static const col_t DEVICES_COLUMNS[] = {
     { T_VARCHAR, 32u },   /* 1 device_model          */
     { T_VARCHAR, 16u },   /* 2 hw_revision           */
@@ -222,6 +422,12 @@ static const col_t DEVICES_COLUMNS[] = {
     { T_INTEGER, 0u },    /* 5 record_seq            */
     { T_SMALLINT, 0u },   /* 6 factory_reset_count   */
     { T_BOOLEAN, 0u },    /* 7 device_transferred    */
+};
+
+/* accessory_port_auth (10), §6.12's table. */
+static const col_t PORT_AUTH_COLUMNS[] = {
+    { T_SMALLINT, 0u },   /* 1 accessory_slot        */
+    { T_BOOLEAN, 0u },    /* 2 auth_failed           */
 };
 
 typedef struct {
@@ -237,7 +443,7 @@ typedef struct {
     uint8_t     table[2];       /* in record order */
     uint16_t    rows[2];
     size_t      nfields;
-    wfield_t    f[16];
+    wfield_t    f[64];
     size_t      devices_end;    /* just past the devices section */
 } walk_t;
 
@@ -251,7 +457,7 @@ static void walk(const uint8_t *r, size_t len, walk_t *w)
     if (len < 8u) { w->why = "shorter than the header"; return; }
     if (memcmp(r, "NPSR", 4u) != 0) { w->why = "magic"; return; }
     if (r[4] != 1u) { w->why = "format"; return; }
-    if (r[5] != (uint8_t)'J') { w->why = "schema revision"; return; }
+    if (r[5] != (uint8_t)'K') { w->why = "schema revision"; return; }
     if (r[7] != 0u) { w->why = "reserved byte"; return; }
     w->sections = r[6];
     if (w->sections < 1u || w->sections > 17u) { w->why = "section count"; return; }
@@ -268,11 +474,14 @@ static void walk(const uint8_t *r, size_t len, walk_t *w)
         if (table == 1u) {
             cols = DEVICES_COLUMNS;
             ncols = COUNT_OF(DEVICES_COLUMNS);
+        } else if (table == 10u) {
+            cols = PORT_AUTH_COLUMNS;
+            ncols = COUNT_OF(PORT_AUTH_COLUMNS);
         } else {
             w->why = "a table the hub does not write";
             return;
         }
-        if (rows == 0u || (table == 1u && rows != 1u)) { w->why = "row count"; return; }
+        if (rows == 0u || (table == 1u && rows != 1u) || (table == 10u && rows != 19u)) { w->why = "row count"; return; }
         if (s < COUNT_OF(w->table)) {
             w->table[s] = table;
             w->rows[s] = rows;
@@ -459,7 +668,15 @@ static void json_record(const golden_t *g, const uint8_t *rec, size_t len, bool 
     jprintf(",\n");
     jprintf("            \"record_seq\": %lu\n", (unsigned long)s->record_seq);
     jprintf("          }\n");
-    jprintf("        ]\n");
+    jprintf("        ]%s\n", s->ports_known ? "," : "");
+    if (s->ports_known) {
+        jprintf("        \"accessory_port_auth\": [\n");
+        for (unsigned slot = 0u; slot < 19u; slot++) {
+            jprintf("          { \"accessory_slot\": %u, \"auth_failed\": %s }%s\n", slot,
+                    ((s->port_failed_mask >> slot) & 1u) != 0u ? "true" : "false", slot + 1u == 19u ? "" : ",");
+        }
+        jprintf("        ]\n");
+    }
     jprintf("      }\n");
     jprintf("    }%s\n", last ? "" : ",");
 }
@@ -499,7 +716,7 @@ static void test_walk_refuses_what_6_12_refuses(void)
     } MUTATIONS[] = {
         { 0u, 'X', "a wrong magic" },
         { 4u, 2u, "another format" },
-        { 5u, 'K', "another schema revision" },
+        { 5u, 'J', "another schema revision (J, the one before)" },
         { 7u, 1u, "a reserved byte not 0" },
         { 6u, 0u, "no sections" },
         { 6u, 3u, "more sections than follow" },
@@ -559,7 +776,7 @@ static void test_header_sections_rows_and_fields_are_laid_out_as_stated(void)
     check(np_shdr_record_encode(&GOLDEN[0].s, rec, sizeof rec, &len) == NP_HUB_OK &&
           len == sizeof EXPECTED_IDENTITY &&
           memcmp(rec, EXPECTED_IDENTITY, len) == 0,
-          "header (NPSR, format 1, 'J', 1 section, 0), devices (table, row count 1, five fields of column + value), "
+          "header (NPSR, format 1, 'K', 1 section, 0), devices (table, row count 1, five fields of column + value), "
           "and nothing after it, byte for byte");
     walk(rec, len, &w);
     check(w.ok, "and a reader of 6.12 reads it to the last byte");
@@ -617,13 +834,18 @@ static void test_sections_ascend_from_devices_with_one_row(void)
         bool ascending = true;
 
         const bool read = encode_and_walk(s, rec, &len, &w);
+        /* Within a row the columns ascend (walk() refuses otherwise); across the record, (table, column) never
+         * steps back to an earlier table. */
         for (size_t i = 1u; i < w.nfields; i++) {
-            const unsigned prev = ((unsigned)w.f[i - 1u].table << 8) | w.f[i - 1u].column;
-            const unsigned next = ((unsigned)w.f[i].table << 8) | w.f[i].column;
-            ascending = ascending && prev < next;
+            ascending = ascending && (w.f[i].table > w.f[i - 1u].table ||
+                                      (w.f[i].table == w.f[i - 1u].table &&
+                                       (w.f[i].column > w.f[i - 1u].column || w.f[i].table == 10u)));
         }
-        checkf(read && w.table[0] == 1u && w.rows[0] == 1u && w.sections == 1u && ascending,
-               "%s: devices first with one row, no other section, columns ascending", GOLDEN[g].name);
+        const bool sections = s->ports_known ? (w.sections == 2u && w.table[1] == 10u && w.rows[1] == 19u)
+                                             : w.sections == 1u;
+        checkf(read && w.table[0] == 1u && w.rows[0] == 1u && sections && ascending,
+               "%s: devices first with one row, then accessory_port_auth only when known, columns ascending",
+               GOLDEN[g].name);
     }
 }
 
@@ -643,12 +865,16 @@ static void test_the_record_carries_no_token_id_or_month(void)
         bool exact;
 
         const size_t want = COUNT_OF(WRITTEN);
-        exact = encode_and_walk(&GOLDEN[g].s, rec, &len, &w) && w.nfields == want;
+        const size_t ports = GOLDEN[g].s.ports_known ? 2u * 19u : 0u;   /* accessory_port_auth 1, 2 per slot */
+        exact = encode_and_walk(&GOLDEN[g].s, rec, &len, &w) && w.nfields == want + ports;
         for (size_t i = 0u; exact && i < want; i++) {
             exact = w.f[i].table == WRITTEN[i][0] && w.f[i].column == WRITTEN[i][1];
         }
-        checkf(exact, "%s: only devices 1-5 and nothing after them: no token, no row id, no month, no count of use",
-               GOLDEN[g].name);
+        for (size_t i = 0u; exact && i < ports; i++) {
+            exact = w.f[want + i].table == 10u && w.f[want + i].column == (uint8_t)(1u + (i % 2u));
+        }
+        checkf(exact, "%s: only devices 1-5, then each slot's 1 accessory_slot and 2 auth_failed: no token, no row "
+               "id, no month, no count of use", GOLDEN[g].name);
     }
 }
 
@@ -897,8 +1123,12 @@ static void test_a_buffer_the_record_does_not_fit_is_left_zeroed(void)
           all_byte(buf, sizeof buf, 0xA5u), "a buffer of no bytes: refused, length 0, nothing written");
 
     need = 0u;
-    check(np_shdr_record_encode(&GOLDEN[3].s, full, sizeof full, &need) == NP_HUB_OK && need == NP_SHDR_REC_MAX_LEN,
-          "the longest record is exactly NP_SHDR_REC_MAX_LEN (96) bytes, so that buffer always fits");
+    check(np_shdr_record_encode(&LONGEST_WITH_PORTS, full, sizeof full, &need) == NP_HUB_OK && need == NP_SHDR_REC_MAX_LEN,
+          "the longest record, with the port section, is exactly NP_SHDR_REC_MAX_LEN (208) bytes, so that buffer always fits");
+    need = 0u;
+    check(np_shdr_record_encode(&GOLDEN[3].s, full, sizeof full, &need) == NP_HUB_OK &&
+              need == NP_SHDR_REC_MAX_LEN - (3u + NP_SHDR_PORT_SLOTS * 6u),
+          "the devices row alone at its longest is 91 bytes: the port section is the other 117");
 
     stores_reset();
     memset(&st, 0, sizeof st);
@@ -955,6 +1185,565 @@ static void test_record_seq_advances_only_when_the_content_changes(void)
           "no session count and no consumable count was read at any step");
 }
 
+/* ── REQ-FWHUB-140: the sequence state persisted ──────────────────────── */
+
+static const np_shdr_identity_t SEQ_A = { .device_model = "NP-T1-HOME-STD", .hw_revision = "B",
+                                          .manufacture_year = 2026u, .manufacture_month = 11u, .factory_id = "F01" };
+static const np_shdr_identity_t SEQ_B = { .device_model = "NP-T1-HOME-STD", .hw_revision = "C",
+                                          .manufacture_year = 2026u, .manufacture_month = 11u, .factory_id = "F01" };
+
+static uint32_t seq_of(const uint8_t *buf, size_t len)
+{
+    walk_t w;
+    walk(buf, len, &w);
+    if (!w.ok) {
+        return 0u;
+    }
+    for (uint32_t v = 1u; v < 100u; v++) {
+        if (int_is(buf, &w, 1u, 5u, v)) {
+            return v;
+        }
+    }
+    return 0u;
+}
+
+/* @verifies REQ-FWHUB-140#a */
+static void test_the_sequence_survives_a_reboot_and_a_factory_reset_starts_it_again(void)
+{
+    uint8_t buf[NP_SHDR_REC_MAX_LEN];
+    size_t len = 0u;
+
+    stores_reset();
+    seq_store_reset();
+    check(np_shdr_seq_build_persisted(&SEQ_A, buf, sizeof buf, &len) == NP_HUB_OK && seq_of(buf, len) == 1u &&
+          g_seq_file_seen == NP_CFG_FILE_SHDR_SEQ,
+          "seq store: a helmet with no stored state builds record_seq 1, and the state is NP_CFG_FILE_SHDR_SEQ");
+    /* A reboot: nothing in RAM survives; the next build reads the store. */
+    check(np_shdr_seq_build_persisted(&SEQ_A, buf, sizeof buf, &len) == NP_HUB_OK && seq_of(buf, len) == 1u,
+          "seq store: after a reboot the same content keeps record_seq 1");
+    check(np_shdr_seq_build_persisted(&SEQ_B, buf, sizeof buf, &len) == NP_HUB_OK && seq_of(buf, len) == 2u,
+          "seq store: a changed content after a reboot takes 2, from the stored state");
+    check(np_shdr_seq_build_persisted(&SEQ_B, buf, sizeof buf, &len) == NP_HUB_OK && seq_of(buf, len) == 2u,
+          "seq store: and stays 2 while unchanged");
+
+    np_shdr_seq_state_t st;
+    check(np_shdr_seq_load(&st) == NP_HUB_OK && st.record_seq == 2u && st.content_len > 0u &&
+          st.content_len <= NP_SHDR_REC_MAX_LEN, "seq store: the load gives back the committed state");
+
+    /* A factory reset's R-7 zeroes Config: the store holds nothing, and the next record is 1 again. */
+    seq_store_reset();
+    check(np_shdr_seq_build_persisted(&SEQ_B, buf, sizeof buf, &len) == NP_HUB_OK && seq_of(buf, len) == 1u,
+          "seq store: after Config is zeroed (factory reset) the first record is 1");
+}
+
+/* @verifies REQ-FWHUB-140#b */
+static void test_a_record_whose_state_was_not_committed_is_never_handed_over(void)
+{
+    uint8_t buf[NP_SHDR_REC_MAX_LEN];
+    size_t len = 0u;
+
+    stores_reset();
+    seq_store_reset();
+    check(np_shdr_seq_build_persisted(&SEQ_A, buf, sizeof buf, &len) == NP_HUB_OK && seq_of(buf, len) == 1u,
+          "seq store: record 1 committed");
+    const unsigned writes = g_seq_writes;
+    uint8_t before[NP_SHDR_SEQ_STORE_BYTES];
+    memcpy(before, g_seq_rec, sizeof before);
+
+    g_seq_write_rc = NP_HUB_ERR_STORE_IO;
+    memset(buf, 0xA5, sizeof buf);
+    len = 77u;
+    check(np_shdr_seq_build_persisted(&SEQ_B, buf, sizeof buf, &len) == NP_HUB_ERR_STORE_IO && len == 0u &&
+          all_zero(buf, sizeof buf) && g_seq_writes == writes + 1u && memcmp(before, g_seq_rec, sizeof before) == 0,
+          "seq store: a failed commit hands over nothing (zeroed, length 0) and the stored state is unchanged");
+
+    g_seq_write_rc = NP_HUB_OK;
+    check(np_shdr_seq_build_persisted(&SEQ_B, buf, sizeof buf, &len) == NP_HUB_OK && seq_of(buf, len) == 2u,
+          "seq store: the retry gives the changed content 2, the number never handed over before");
+
+    /* A refused build commits nothing. */
+    const unsigned w2 = g_seq_writes;
+    check(np_shdr_seq_build_persisted(&SEQ_A, buf, 10u, &len) == NP_HUB_ERR_PARAMS_TOO_LONG && len == 0u &&
+          g_seq_writes == w2, "seq store: a build the buffer cannot hold writes no state");
+    check(np_shdr_seq_build_persisted(NULL, buf, sizeof buf, &len) == NP_HUB_ERR_INVALID_ARG && len == 0u &&
+          g_seq_writes == w2, "seq store: no identity, no build and no write");
+}
+
+/* @verifies REQ-FWHUB-140#c */
+static void test_an_unreadable_state_builds_nothing(void)
+{
+    static const np_hub_status_t UNKNOWN[] = { NP_HUB_ERR_STORE_IO, NP_HUB_ERR_STORE_INTEGRITY };
+    uint8_t buf[NP_SHDR_REC_MAX_LEN];
+    size_t len;
+
+    for (size_t i = 0u; i < COUNT_OF(UNKNOWN); i++) {
+        stores_reset();
+        seq_store_reset();
+        g_seq_read_rc = UNKNOWN[i];
+        memset(buf, 0xA5, sizeof buf);
+        len = 77u;
+        checkf(np_shdr_seq_build_persisted(&SEQ_A, buf, sizeof buf, &len) == UNKNOWN[i] && len == 0u &&
+               all_zero(buf, sizeof buf) && g_seq_writes == 0u,
+               "seq store: a store answering %d builds nothing and writes nothing (unknown is not new)",
+               (int)UNKNOWN[i]);
+    }
+
+    /* A stored state the load refuses by its form. */
+    static const struct { uint32_t seq; uint16_t len; size_t pad_at; const char *what; } BAD[] = {
+        { 0u, 5u, 0u, "record_seq 0 with content" },
+        { 3u, 0u, 0u, "record_seq above 0 with no content" },
+        { 3u, (uint16_t)(NP_SHDR_REC_MAX_LEN + 1u), 0u, "a content longer than the longest record" },
+        { 3u, 5u, 6u + 5u, "a non-zero byte in the padding" },
+    };
+    for (size_t i = 0u; i < COUNT_OF(BAD); i++) {
+        stores_reset();
+        seq_store_reset();
+        g_seq_present = true;
+        g_seq_rec[0] = (uint8_t)BAD[i].seq;
+        g_seq_rec[4] = (uint8_t)(BAD[i].len & 0xFFu);
+        g_seq_rec[5] = (uint8_t)(BAD[i].len >> 8);
+        if (BAD[i].len > 0u && BAD[i].len <= NP_SHDR_REC_MAX_LEN) {
+            memset(&g_seq_rec[6], 'x', BAD[i].len);
+        }
+        if (BAD[i].pad_at != 0u) {
+            g_seq_rec[BAD[i].pad_at] = 1u;
+        }
+        np_shdr_seq_state_t st;
+        len = 77u;
+        checkf(np_shdr_seq_load(&st) == NP_HUB_ERR_STORE_INTEGRITY && st.record_seq == 0u &&
+               np_shdr_seq_build_persisted(&SEQ_A, buf, sizeof buf, &len) == NP_HUB_ERR_STORE_INTEGRITY &&
+               len == 0u && g_seq_writes == 0u,
+               "seq store: %s is refused and builds nothing", BAD[i].what);
+    }
+
+    np_shdr_seq_state_t bad = { .record_seq = 0u, .content_len = 4u };
+    check(np_shdr_seq_commit(&bad) == NP_HUB_ERR_INVALID_ARG && np_shdr_seq_commit(NULL) == NP_HUB_ERR_INVALID_ARG,
+          "seq store: a state the load would refuse is never committed");
+}
+
+/* ── REQ-FWHUB-141: module_ref and its per-helmet key ─────────────────── */
+
+static const uint8_t MR_UID[NP_MODULE_REF_UID_LEN] = { 0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef };
+/* HMAC-SHA256(00 01 .. 1f, 0123456789abcdef)[0..16], computed with Python's hmac and hashlib when this was written;
+ * common/npps-boot/tests/module_ref.rs pins the same value from Rust. */
+static const uint8_t MR_WANT[NP_MODULE_REF_LEN] = { 0x5b, 0xb1, 0xef, 0x93, 0x88, 0x82, 0x27, 0xe2,
+                                                    0xe8, 0x36, 0x91, 0xde, 0x25, 0x04, 0xdb, 0x34 };
+
+/* @verifies REQ-FWHUB-141#a */
+static void test_module_ref_is_the_keyed_hash_of_the_uid_and_never_the_uid(void)
+{
+    uint8_t out[NP_MODULE_REF_LEN];
+
+    key_store_reset();
+    check(np_module_ref_of(MR_UID, out) == NP_HUB_OK && memcmp(out, MR_WANT, sizeof out) == 0,
+          "module_ref: HMAC-SHA256(key, uid) truncated to 16 bytes, through the Rust entry");
+    bool uid_inside = false;
+    for (size_t i = 0u; i + NP_MODULE_REF_UID_LEN <= sizeof out; i++) {
+        uid_inside = uid_inside || memcmp(&out[i], MR_UID, NP_MODULE_REF_UID_LEN) == 0;
+    }
+    check(!uid_inside, "module_ref: the UID's bytes are not in the reference");
+    uint8_t again[NP_MODULE_REF_LEN];
+    check(np_module_ref_of(MR_UID, again) == NP_HUB_OK && memcmp(again, out, sizeof out) == 0 && g_trng_draws == 1u,
+          "module_ref: one helmet gives one module one reference, from the one key drawn");
+    uint8_t other_uid[NP_MODULE_REF_UID_LEN];
+    memcpy(other_uid, MR_UID, sizeof other_uid);
+    other_uid[7] ^= 1u;
+    check(np_module_ref_of(other_uid, again) == NP_HUB_OK && memcmp(again, out, sizeof out) != 0,
+          "module_ref: another module, another reference");
+    check(np_module_ref_of(NULL, out) == NP_HUB_ERR_INVALID_ARG && all_zero(out, sizeof out) &&
+          np_module_ref_of(MR_UID, NULL) == NP_HUB_ERR_INVALID_ARG,
+          "module_ref: a NULL argument is refused, the output zeroed");
+}
+
+/* @verifies REQ-FWHUB-141#b */
+static void test_the_key_is_drawn_once_kept_and_replaced_only_by_a_reset(void)
+{
+    uint8_t first[NP_MODULE_REF_LEN], out[NP_MODULE_REF_LEN];
+
+    key_store_reset();
+    check(np_module_ref_of(MR_UID, first) == NP_HUB_OK && g_trng_draws == 1u && g_key_writes == 1u && g_key_present,
+          "module_ref key: the first reference draws a key and keeps it in Config");
+    memset(g_trng_bytes, 0x5c, sizeof g_trng_bytes);
+    g_trng_bytes[0] = 0x11u;
+    check(np_module_ref_of(MR_UID, out) == NP_HUB_OK && memcmp(out, first, sizeof out) == 0 && g_trng_draws == 1u,
+          "module_ref key: after a reboot the stored key is used, and nothing is drawn");
+
+    /* A factory reset's R-7 zeroes Config: the next reference draws a new key, unrelated to the old one. */
+    g_key_present = false;
+    memset(g_key_rec, 0, sizeof g_key_rec);
+    check(np_module_ref_of(MR_UID, out) == NP_HUB_OK && memcmp(out, first, sizeof out) != 0 && g_trng_draws == 2u,
+          "module_ref key: after Config is zeroed (factory reset) the same module has a new, unrelated reference");
+}
+
+/* @verifies REQ-FWHUB-141#c */
+static void test_a_key_that_cannot_be_read_is_never_replaced(void)
+{
+    static const np_hub_status_t UNKNOWN[] = { NP_HUB_ERR_STORE_IO, NP_HUB_ERR_STORE_INTEGRITY };
+    uint8_t out[NP_MODULE_REF_LEN];
+
+    for (size_t i = 0u; i < COUNT_OF(UNKNOWN); i++) {
+        key_store_reset();
+        g_key_present = true;
+        g_key_read_rc = UNKNOWN[i];
+        memset(out, 0xA5, sizeof out);
+        checkf(np_module_ref_of(MR_UID, out) == UNKNOWN[i] && all_zero(out, sizeof out) && g_trng_draws == 0u &&
+               g_key_writes == 0u,
+               "module_ref key: a store answering %d draws nothing, writes nothing and gives no reference",
+               (int)UNKNOWN[i]);
+    }
+
+    key_store_reset();
+    g_key_present = true;
+    memset(g_key_rec, 0x77, sizeof g_key_rec);
+    check(np_module_ref_of(MR_UID, out) == NP_HUB_ERR_STORE_INTEGRITY && g_trng_draws == 0u && g_key_writes == 0u,
+          "module_ref key: a stored key of one repeated byte is refused, and not replaced");
+}
+
+/* @verifies REQ-FWHUB-141#d */
+static void test_a_failed_or_degenerate_draw_keeps_nothing(void)
+{
+    uint8_t out[NP_MODULE_REF_LEN];
+
+    key_store_reset();
+    g_trng_rc = NP_HUB_ERR_GENERIC;
+    memset(out, 0xA5, sizeof out);
+    check(np_module_ref_of(MR_UID, out) == NP_HUB_ERR_GENERIC && all_zero(out, sizeof out) && g_key_writes == 0u,
+          "module_ref key: a failed draw keeps nothing and gives no reference");
+
+    key_store_reset();
+    memset(g_trng_bytes, 0x00, sizeof g_trng_bytes);
+    check(np_module_ref_of(MR_UID, out) == NP_HUB_ERR_GENERIC && g_key_writes == 0u,
+          "module_ref key: a draw of one repeated byte (a stuck source) keeps nothing");
+
+    key_store_reset();
+    g_key_write_rc = NP_HUB_ERR_STORE_IO;
+    check(np_module_ref_of(MR_UID, out) == NP_HUB_ERR_GENERIC && all_zero(out, sizeof out) && !g_key_present,
+          "module_ref key: a key that could not be kept gives no reference");
+    g_key_write_rc = NP_HUB_OK;
+    check(np_module_ref_of(MR_UID, out) == NP_HUB_OK && memcmp(out, MR_WANT, sizeof out) == 0,
+          "module_ref key: the next call tries again");
+}
+
+/* ── REQ-FWHUB-142: each accessory slot's latest verdict ──────────────── */
+
+static void port_store_reset(void)
+{
+    memset(g_port_rec, 0, sizeof g_port_rec);
+    g_port_present = false;
+    g_port_read_rc = NP_HUB_OK;
+    g_port_write_rc = NP_HUB_OK;
+    g_port_writes = 0u;
+    np_port_auth_test_forget();
+}
+
+/* The auth_failed value of slot's row in a walked record, or -1 if the row is not there. */
+static int port_failed_of(const uint8_t *r, const walk_t *w, unsigned slot)
+{
+    for (size_t i = 0u; i + 1u < w->nfields; i++) {
+        const wfield_t *a = &w->f[i];
+        const wfield_t *b = &w->f[i + 1u];
+        if (a->table == 10u && a->column == 1u && b->table == 10u && b->column == 2u &&
+            ((unsigned)r[a->at] << 8 | r[a->at + 1u]) == slot) {
+            return r[b->at];
+        }
+    }
+    return -1;
+}
+
+/* @verifies REQ-FWHUB-142#a */
+static void test_a_slots_verdict_is_its_last_authentication_and_survives_a_reboot(void)
+{
+    uint32_t m = 99u;
+
+    port_store_reset();
+    check(np_port_auth_get(&m) == NP_HUB_ERR_NOT_PRESENT && m == 0u, "port auth: before bring-up the verdicts are unknown");
+    check(np_port_auth_boot() == NP_HUB_ERR_NOT_PRESENT && np_port_auth_get(&m) == NP_HUB_OK && m == 0u,
+          "port auth: nothing stored (a new or reset helmet): every slot passes, and the verdicts are known");
+    np_port_auth_note(9u, false);
+    check(np_port_auth_get(&m) == NP_HUB_OK && m == (1u << 9), "port auth: a failed authentication sets the slot's bit");
+    np_port_auth_note(9u, false);
+    np_port_auth_note(10u, true);
+    check(np_port_auth_get(&m) == NP_HUB_OK && m == (1u << 9), "port auth: a second failure, or another slot's pass, changes nothing");
+    check(np_port_auth_sync() == NP_HUB_OK && g_port_writes == 1u && g_port_rec[1] == 0x02u,
+          "port auth: the change is written once, as the 4-byte mask");
+    check(np_port_auth_sync() == NP_HUB_OK && g_port_writes == 1u, "port auth: nothing changed, nothing written");
+
+    np_port_auth_test_forget();   /* a reboot */
+    check(np_port_auth_boot() == NP_HUB_OK && np_port_auth_get(&m) == NP_HUB_OK && m == (1u << 9),
+          "port auth: after a reboot the stored verdict is read back");
+    np_port_auth_note(9u, true);
+    check(np_port_auth_get(&m) == NP_HUB_OK && m == 0u && np_port_auth_sync() == NP_HUB_OK && g_port_rec[1] == 0u,
+          "port auth: a later pass clears the slot, and is written");
+    np_port_auth_note(19u, false);
+    np_port_auth_note(0xFFu, false);
+    check(np_port_auth_get(&m) == NP_HUB_OK && m == 0u, "port auth: a slot the hub does not have is ignored");
+    check(np_port_auth_get(NULL) == NP_HUB_ERR_INVALID_ARG, "port auth: NULL refused");
+}
+
+/* @verifies REQ-FWHUB-142#b */
+static void test_the_verdicts_are_kept_before_a_record_leaves(void)
+{
+    uint8_t buf[NP_SHDR_REC_MAX_LEN];
+    size_t len = 0u;
+    walk_t w;
+
+    stores_reset();
+    seq_store_reset();
+    port_store_reset();
+    (void)np_port_auth_boot();
+    np_port_auth_note(10u, false);
+    check(np_shdr_seq_build_persisted(&SEQ_A, buf, sizeof buf, &len) == NP_HUB_OK && g_port_writes == 1u &&
+          g_port_rec[1] == 0x04u, "port auth: the persisted build writes the changed verdicts first");
+    walk(buf, len, &w);
+    check(w.ok && w.sections == (NP_SHDR_REC_PORTS_WIRED ? 2u : 1u),
+          "port auth: the record carries the section only once the builder is wired (NP_SHDR_REC_PORTS_WIRED)");
+
+    /* A verdict that could not be written does not stop the record. */
+    np_port_auth_note(9u, false);
+    g_port_write_rc = NP_HUB_ERR_STORE_IO;
+    check(np_shdr_seq_build_persisted(&SEQ_A, buf, sizeof buf, &len) == NP_HUB_OK, "port auth: a failed write still builds");
+    g_port_write_rc = NP_HUB_OK;
+    const unsigned before = g_port_writes;
+    check(np_shdr_seq_build_persisted(&SEQ_A, buf, sizeof buf, &len) == NP_HUB_OK && g_port_writes == before + 1u &&
+          g_port_rec[1] == 0x06u, "port auth: and the next build writes it");
+}
+
+/* @verifies REQ-FWHUB-142#c */
+static void test_unknown_verdicts_send_no_rows(void)
+{
+    static const np_hub_status_t UNKNOWN[] = { NP_HUB_ERR_STORE_IO, NP_HUB_ERR_STORE_INTEGRITY };
+    uint8_t buf[NP_SHDR_REC_MAX_LEN];
+    size_t len;
+    walk_t w;
+    uint32_t m;
+
+    for (size_t i = 0u; i < COUNT_OF(UNKNOWN); i++) {
+        stores_reset();
+        seq_store_reset();
+        port_store_reset();
+        g_port_present = true;
+        g_port_rec[1] = 0x02u;
+        g_port_read_rc = UNKNOWN[i];
+        checkf(np_port_auth_boot() == UNKNOWN[i] && np_port_auth_get(&m) == NP_HUB_ERR_NOT_PRESENT,
+               "port auth: a store answering %d leaves the verdicts unknown", (int)UNKNOWN[i]);
+        np_port_auth_note(9u, true);
+        len = 0u;
+        check(np_shdr_seq_build_persisted(&SEQ_A, buf, sizeof buf, &len) == NP_HUB_OK && g_port_writes == 0u,
+              "port auth: unknown verdicts are never written over, even after a note");
+        walk(buf, len, &w);
+        check(w.ok && w.sections == 1u, "port auth: and the record carries no accessory_port_auth section");
+        (void)m;
+    }
+
+    port_store_reset();
+    g_port_present = true;
+    g_port_rec[2] = 0x08u;   /* bit 19: a slot the hub does not have */
+    check(np_port_auth_boot() == NP_HUB_ERR_STORE_INTEGRITY && np_port_auth_get(&m) == NP_HUB_ERR_NOT_PRESENT,
+          "port auth: a stored bit at or above slot 19 is refused, the verdicts unknown");
+    check(np_port_auth_reset() == NP_HUB_OK && np_port_auth_get(&m) == NP_HUB_OK && m == 0u && g_port_rec[2] == 0u,
+          "port auth: the service reset writes the empty mask and makes the verdicts known");
+}
+
+/* @verifies REQ-FWHUB-142#d,e */
+static void test_the_record_has_a_row_for_every_slot(void)
+{
+    uint8_t rec[NP_SHDR_REC_MAX_LEN];
+    size_t len = 0u;
+    walk_t w;
+
+    const bool read = encode_and_walk(&LONGEST_WITH_PORTS, rec, &len, &w);
+    check(read && w.sections == 2u && w.table[1] == 10u && w.rows[1] == 19u,
+          "port auth record: accessory_port_auth (10) follows devices, with 19 rows");
+    bool every = true;
+    for (unsigned slot = 0u; slot < 19u; slot++) {
+        every = every && port_failed_of(rec, &w, slot) == (slot == 9u ? 1 : 0);
+    }
+    check(every, "port auth record: a row for each slot 0 to 18, failed only where its bit is set");
+
+    np_shdr_snapshot_t bad = LONGEST_WITH_PORTS;
+    bad.port_failed_mask = 1u << 19;
+    check(np_shdr_record_encode(&bad, rec, sizeof rec, &len) == NP_HUB_ERR_INVALID_ARG && len == 0u,
+          "port auth record: a verdict for slot 19, which the hub does not have, refuses the record");
+
+#if NP_SHDR_REC_PORTS_WIRED
+    /* A changed verdict is a changed content: record_seq advances, and an unchanged one keeps it. */
+    np_shdr_seq_state_t st;
+    uint8_t buf[NP_SHDR_REC_MAX_LEN];
+    memset(&st, 0, sizeof st);
+    stores_reset();
+    port_store_reset();
+    (void)np_port_auth_boot();
+    check(np_shdr_record_build(&SEQ_A, &st, buf, sizeof buf, &len) == NP_HUB_OK && st.record_seq == 1u, "builds 1");
+    check(np_shdr_record_build(&SEQ_A, &st, buf, sizeof buf, &len) == NP_HUB_OK && st.record_seq == 1u,
+          "port auth record: unchanged verdicts keep record_seq");
+    np_port_auth_note(9u, false);
+    check(np_shdr_record_build(&SEQ_A, &st, buf, sizeof buf, &len) == NP_HUB_OK && st.record_seq == 2u,
+          "port auth record: a changed verdict advances it");
+    np_port_auth_note(9u, false);
+    check(np_shdr_record_build(&SEQ_A, &st, buf, sizeof buf, &len) == NP_HUB_OK && st.record_seq == 2u,
+          "port auth record: a second failure of the same slot does not: record_seq counts changes, not insertions");
+#endif
+    port_store_reset();
+}
+
+/* ── REQ-FWHUB-143: the helmet's table from module_ref to UID ──────────── */
+
+static void book_store_reset(void)
+{
+    memset(g_book_rec, 0, sizeof g_book_rec);
+    g_book_present = false;
+    g_book_read_rc = NP_HUB_OK;
+    g_book_write_rc = NP_HUB_OK;
+    g_book_writes = 0u;
+    np_modref_book_test_forget();
+}
+
+static void uid_n(uint32_t n, uint8_t uid[NP_MODULE_REF_UID_LEN])
+{
+    memset(uid, 0, NP_MODULE_REF_UID_LEN);
+    uid[0] = 0xA0u;
+    uid[4] = (uint8_t)(n >> 24); uid[5] = (uint8_t)(n >> 16); uid[6] = (uint8_t)(n >> 8); uid[7] = (uint8_t)n;
+}
+
+/* @verifies REQ-FWHUB-143#a */
+static void test_a_module_no_longer_fitted_is_found_by_its_reference(void)
+{
+    uint8_t ref[NP_MODULE_REF_LEN], uid[NP_MODULE_REF_UID_LEN], again[NP_MODULE_REF_LEN];
+
+    key_store_reset();
+    book_store_reset();
+    check(np_modref_book_boot() == NP_HUB_ERR_NOT_PRESENT, "modref book: nothing stored is an empty table");
+    check(np_modref_book_note(MR_UID, ref) == NP_HUB_OK && memcmp(ref, MR_WANT, sizeof ref) == 0 && g_book_writes == 1u,
+          "modref book: a fitted module's reference is the module_ref, and the pair is written");
+    check(np_modref_book_note(MR_UID, again) == NP_HUB_OK && memcmp(again, ref, sizeof ref) == 0 && g_book_writes == 1u,
+          "modref book: the same module fitted again changes nothing and writes nothing");
+    check(np_modref_book_lookup(ref, uid) == NP_HUB_OK && memcmp(uid, MR_UID, sizeof uid) == 0,
+          "modref book: a reference gives back the UID it was made from, which module_ref alone cannot");
+    uint8_t other[NP_MODULE_REF_LEN];
+    memcpy(other, ref, sizeof other);
+    other[0] ^= 1u;
+    check(np_modref_book_lookup(other, uid) == NP_HUB_ERR_NOT_PRESENT && all_zero(uid, sizeof uid),
+          "modref book: a reference this helmet never gave resolves to nothing");
+    uint8_t scratch[NP_MODULE_REF_LEN];
+    check(np_modref_book_lookup(NULL, uid) == NP_HUB_ERR_INVALID_ARG &&
+              np_modref_book_note(NULL, scratch) == NP_HUB_ERR_INVALID_ARG && all_zero(scratch, sizeof scratch),
+          "modref book: NULL refused, the output zeroed");
+
+    np_modref_book_test_forget();   /* a reboot */
+    check(np_modref_book_boot() == NP_HUB_OK && np_modref_book_lookup(ref, uid) == NP_HUB_OK &&
+          memcmp(uid, MR_UID, sizeof uid) == 0, "modref book: after a reboot the stored table resolves it");
+}
+
+/* @verifies REQ-FWHUB-143#b */
+static void test_a_full_table_replaces_the_entry_first_noted_longest_ago(void)
+{
+    uint8_t uid[NP_MODULE_REF_UID_LEN], ref0[NP_MODULE_REF_LEN], ref1[NP_MODULE_REF_LEN], r[NP_MODULE_REF_LEN];
+    uint8_t got[NP_MODULE_REF_UID_LEN];
+
+    key_store_reset();
+    book_store_reset();
+    (void)np_modref_book_boot();
+    bool all = true;
+    for (uint32_t n = 0u; n < NP_MODREF_BOOK_ENTRIES; n++) {
+        uid_n(n, uid);
+        all = all && np_modref_book_note(uid, n == 0u ? ref0 : (n == 1u ? ref1 : r)) == NP_HUB_OK;
+    }
+    check(all && g_book_writes == NP_MODREF_BOOK_ENTRIES, "modref book: 128 modules fill the table, each written once");
+    uid_n(0u, uid);
+    check(np_modref_book_note(uid, r) == NP_HUB_OK && g_book_writes == NP_MODREF_BOOK_ENTRIES,
+          "modref book: module 0 fitted again is not new, and does not change its place");
+    uid_n(NP_MODREF_BOOK_ENTRIES, uid);
+    check(np_modref_book_note(uid, r) == NP_HUB_OK && np_modref_book_lookup(ref0, got) == NP_HUB_ERR_NOT_PRESENT &&
+          np_modref_book_lookup(ref1, got) == NP_HUB_OK && np_modref_book_lookup(r, got) == NP_HUB_OK,
+          "modref book: the 129th module replaces the entry first noted longest ago, and no other");
+    np_modref_book_test_forget();
+    check(np_modref_book_boot() == NP_HUB_OK && np_modref_book_lookup(r, got) == NP_HUB_OK &&
+          np_modref_book_lookup(ref0, got) == NP_HUB_ERR_NOT_PRESENT, "modref book: and so after a reboot");
+    uid_n(NP_MODREF_BOOK_ENTRIES + 1u, uid);
+    check(np_modref_book_note(uid, r) == NP_HUB_OK && np_modref_book_lookup(ref1, got) == NP_HUB_ERR_NOT_PRESENT,
+          "modref book: the order survives the reboot: the next replaced is the next oldest");
+}
+
+/* @verifies REQ-FWHUB-143#c */
+static void test_an_unreadable_table_resolves_and_adds_nothing(void)
+{
+    static const np_hub_status_t UNKNOWN[] = { NP_HUB_ERR_STORE_IO, NP_HUB_ERR_STORE_INTEGRITY };
+    uint8_t ref[NP_MODULE_REF_LEN], uid[NP_MODULE_REF_UID_LEN];
+
+    for (size_t i = 0u; i < COUNT_OF(UNKNOWN); i++) {
+        key_store_reset();
+        book_store_reset();
+        g_book_present = true;
+        g_book_read_rc = UNKNOWN[i];
+        checkf(np_modref_book_boot() == UNKNOWN[i] && np_modref_book_note(MR_UID, ref) == NP_HUB_ERR_NOT_PRESENT &&
+               memcmp(ref, MR_WANT, sizeof ref) == 0 && g_book_writes == 0u &&
+               np_modref_book_lookup(ref, uid) == NP_HUB_ERR_NOT_PRESENT,
+               "modref book: a store answering %d: the reference is still given, but nothing is added or found",
+               (int)UNKNOWN[i]);
+    }
+    /* A stored form the boot refuses. */
+    static const struct { size_t at; uint8_t v; const char *what; } BAD[] = {
+        { 0u, 'X', "a wrong magic" }, { 3u, 2u, "another version" }, { 6u, 1u, "a reserved byte" },
+        { 5u, 0x01u, "a count above 128" }, { 8u + 24u * 2u + 100u, 1u, "a byte past the used entries" },
+    };
+    for (size_t i = 0u; i < COUNT_OF(BAD); i++) {
+        key_store_reset();
+        book_store_reset();
+        (void)np_modref_book_boot();
+        (void)np_modref_book_note(MR_UID, ref);
+        np_modref_book_test_forget();
+        g_book_rec[BAD[i].at] = BAD[i].v;
+        checkf(np_modref_book_boot() == NP_HUB_ERR_STORE_INTEGRITY && np_modref_book_lookup(ref, uid) == NP_HUB_ERR_NOT_PRESENT,
+               "modref book: %s is refused, and the table is unknown", BAD[i].what);
+    }
+    key_store_reset();
+    book_store_reset();
+    (void)np_modref_book_boot();
+    (void)np_modref_book_note(MR_UID, ref);
+    uint8_t uid2[NP_MODULE_REF_UID_LEN];
+    uid_n(7u, uid2);
+    (void)np_modref_book_note(uid2, ref);
+    np_modref_book_test_forget();
+    memcpy(&g_book_rec[8u + NP_MODREF_BOOK_ENTRY_LEN], &g_book_rec[8u], NP_MODULE_REF_LEN);   /* entry 1 takes 0's ref */
+    check(np_modref_book_boot() == NP_HUB_ERR_STORE_INTEGRITY, "modref book: two entries for one reference are refused");
+}
+
+/* @verifies REQ-FWHUB-143#d */
+static void test_a_reset_or_a_clear_leaves_no_old_reference_resolvable(void)
+{
+    uint8_t ref[NP_MODULE_REF_LEN], uid[NP_MODULE_REF_UID_LEN];
+
+    key_store_reset();
+    book_store_reset();
+    (void)np_modref_book_boot();
+    (void)np_modref_book_note(MR_UID, ref);
+    /* Factory reset: R-7 zeroes Config, the key and the table with it. */
+    memset(g_key_rec, 0, sizeof g_key_rec);
+    g_key_present = false;
+    memset(g_trng_bytes, 0x3C, sizeof g_trng_bytes);
+    g_trng_bytes[0] = 1u;
+    memset(g_book_rec, 0, sizeof g_book_rec);
+    g_book_present = false;
+    np_modref_book_test_forget();
+    check(np_modref_book_boot() == NP_HUB_ERR_NOT_PRESENT && np_modref_book_lookup(ref, uid) == NP_HUB_ERR_NOT_PRESENT,
+          "modref book: after a factory reset a reference made before it resolves to nothing");
+    uint8_t fresh[NP_MODULE_REF_LEN];
+    check(np_modref_book_note(MR_UID, fresh) == NP_HUB_OK && memcmp(fresh, ref, sizeof ref) != 0,
+          "modref book: and the same module, fitted again, has a new reference under the new key");
+
+    check(np_modref_book_clear() == NP_HUB_OK && np_modref_book_lookup(fresh, uid) == NP_HUB_ERR_NOT_PRESENT,
+          "modref book: a clear (a change of owner without a reset) empties the table");
+    np_modref_book_test_forget();
+    check(np_modref_book_boot() == NP_HUB_OK && np_modref_book_lookup(fresh, uid) == NP_HUB_ERR_NOT_PRESENT,
+          "modref book: and the empty table is what is stored");
+    (void)np_modref_book_note(MR_UID, fresh);
+    g_book_write_rc = NP_HUB_ERR_STORE_IO;
+    check(np_modref_book_clear() == NP_HUB_ERR_STORE_IO && np_modref_book_lookup(fresh, uid) == NP_HUB_ERR_NOT_PRESENT &&
+          np_modref_book_note(MR_UID, fresh) == NP_HUB_ERR_NOT_PRESENT,
+          "modref book: a clear that could not be written leaves the table unknown, not empty");
+    g_book_write_rc = NP_HUB_OK;
+}
+
 /* ── REQ-FWHUB-127: no consumable count leaves the helmet ──────────────── */
 
 /* @verifies REQ-FWHUB-127#a */
@@ -975,15 +1764,18 @@ static void test_the_builder_never_reads_the_consumable_counts(void)
 }
 
 /* @verifies REQ-FWHUB-127#b */
-static void test_every_record_is_the_devices_row_alone(void)
+static void test_every_record_is_the_devices_row_and_at_most_the_port_verdicts(void)
 {
     for (size_t g = 0u; g < COUNT_OF(GOLDEN); g++) {
         uint8_t rec[NP_SHDR_REC_MAX_LEN];
         size_t len = 0u;
         walk_t w;
         const bool read = encode_and_walk(&GOLDEN[g].s, rec, &len, &w);
-        checkf(read && rec[6] == 1u && w.sections == 1u && w.devices_end == len,
-               "%s: section count 1, and the record ends with the devices row", GOLDEN[g].name);
+        const uint8_t want = GOLDEN[g].s.ports_known ? 2u : 1u;
+        checkf(read && rec[6] == want && w.sections == want && w.table[0] == 1u &&
+                   (want == 1u ? w.devices_end == len : w.table[1] == 10u),
+               "%s: the devices row, and accessory_port_auth only when the verdicts are known: no consumable count",
+               GOLDEN[g].name);
     }
 }
 
@@ -1005,8 +1797,27 @@ int main(void)
     test_a_buffer_the_record_does_not_fit_is_left_zeroed();
     test_record_seq_advances_only_when_the_content_changes();
 
+    test_the_sequence_survives_a_reboot_and_a_factory_reset_starts_it_again();
+    test_a_record_whose_state_was_not_committed_is_never_handed_over();
+    test_an_unreadable_state_builds_nothing();
+
+    test_module_ref_is_the_keyed_hash_of_the_uid_and_never_the_uid();
+    test_the_key_is_drawn_once_kept_and_replaced_only_by_a_reset();
+    test_a_key_that_cannot_be_read_is_never_replaced();
+    test_a_failed_or_degenerate_draw_keeps_nothing();
+
+    test_a_slots_verdict_is_its_last_authentication_and_survives_a_reboot();
+    test_the_verdicts_are_kept_before_a_record_leaves();
+    test_unknown_verdicts_send_no_rows();
+    test_the_record_has_a_row_for_every_slot();
+
+    test_a_module_no_longer_fitted_is_found_by_its_reference();
+    test_a_full_table_replaces_the_entry_first_noted_longest_ago();
+    test_an_unreadable_table_resolves_and_adds_nothing();
+    test_a_reset_or_a_clear_leaves_no_old_reference_resolvable();
+
     test_the_builder_never_reads_the_consumable_counts();
-    test_every_record_is_the_devices_row_alone();
+    test_every_record_is_the_devices_row_and_at_most_the_port_verdicts();
 
     printf("\n%s: %d failure(s)\n", g_failures == 0 ? "OK" : "FAILED", g_failures);
     return g_failures == 0 ? 0 : 1;

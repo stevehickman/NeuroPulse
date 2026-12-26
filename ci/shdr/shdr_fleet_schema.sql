@@ -1,12 +1,27 @@
 -- NeurOne SHDR Fleet Database Schema
 -- Document: NP-FW-EMMC-002 Rev 2 §G.4, §H.2 / NP-FW-EMMC-001 Rev 1 §7
--- Revision: J
--- Effective date: 2026-12-25
+-- Revision: K
+-- Effective date: 2026-12-26
 -- Status: ACTIVE — BLOCKING for schema freeze (OI-EMMC2-07 must PASS)
 --
 -- (Schema revisions keep LETTERS. NP-CONV-001 §4.2: the integer-revision rule
 --  binds document revisions; a database schema revision is an on-disk format
 --  identity and renaming it would invalidate the migration record.)
+--
+-- Rev K (2026-12-26): THE WINDOW'S EXACT COUNTS (OI-PRIV-123 (3); OI-PRIV-82 Q4a A,
+--   Q7 A; REQ-SHDR-25). Three tables are ADDED at the end, so no table before them
+--   is renumbered on the wire: char_device_counts (18), char_socket_counts (19) and
+--   char_module_counts (20). They hold the exact counts of use the general tables
+--   may not (COUNT-01), for helmets whose warranty owner opted in to the
+--   characterisation window, latest state per key, until the rated-life buckets
+--   are chosen from them (OI-PRIV-82 Q4 A). Each carries the window's markers and
+--   exists only while the firmware's characterisation build gate is open
+--   (CWIN-01 in ci/test_shdr_schema.py, the pattern of CHAN-01). COUNT-01 now also
+--   names the time totals (_seconds_present, _seconds_used). No hub writes them
+--   yet. The hub writes schema byte 'K'. NO MIGRATION DML: no SHDR record exists.
+--   The same revision (2026-12-26, before any of it was released) adds
+--   predictions and the view predictions_for_claims at the very end, after every
+--   table the record numbers, so no record can name them (REQ-SHDR-26; PRED-01).
 --
 -- Rev J (2026-12-25): THE UPLOAD ORDER IS A CONTENT-CHANGE SEQUENCE (OI-PRIV-123 (1);
 --   the user, 2026-12-25). devices.session_count and devices.usb_c_insertion_count,
@@ -305,8 +320,8 @@
 --     the rows it was written to block.
 --   * ci/run_shdr_constraint_tests.sh — LIVE. Executes this schema against a
 --     real PostgreSQL and then runs ci/shdr/shdr_schema_constraint_tests.sql,
---     which proves each constraint rejects what it exists to reject (27
---     reject-cases) and still accepts the valid form (19 accept-cases, so a
+--     which proves each constraint rejects what it exists to reject (44
+--     reject-cases) and still accepts the valid form (26 accept-cases, so a
 --     uniformly hostile constraint cannot pass by refusing everything).
 --   Both are wired into .github/workflows/shdr-schema-ci.yml.
 --
@@ -378,8 +393,8 @@
 --   * NO COUNT OF USE. Counts of use are coarsened on the helmet into buckets
 --     of rated life, whose sizes are chosen from an initial data set (Q4 A);
 --     until then they reach the fleet only from helmets in the characterisation
---     window (Q4a A), whose tables are not built (OI-PRIV-123 (3)). So no
---     general table holds one (COUNT-01). Since Rev J a helmet's uploads are
+--     window (Q4a A), in the char_*_counts tables at the end of this file (Rev K).
+--     So no general table holds one (COUNT-01). Since Rev J a helmet's uploads are
 --     ordered by devices.record_seq, which advances only when the record's
 --     content changes (OI-PRIV-123 (1)).
 --   * NO RAW MODULE UID. A module is module_ref, 16 bytes, a keyed hash of its
@@ -850,6 +865,163 @@ CREATE TABLE storage_health (
 
     CONSTRAINT uq_storage_health_device UNIQUE (warranty_token)
 );
+
+-- ===========================================================================
+-- THE WINDOW'S EXACT COUNTS (Rev K; OI-PRIV-82 Q4a A, Q7 A; REQ-SHDR-25)
+--
+-- Q4 A coarsens every count of use on the helmet into buckets of the part's
+-- rated life, and the bucket edges are to be chosen once an initial data set
+-- exists. These three tables are that data set: until the buckets are set,
+-- exact counts reach the fleet only from helmets in the characterisation
+-- window, and from no other helmet. They follow shdr_module_channel_totals'
+-- pattern (REQ-SHDR-13, CHAN-01):
+--   * ONE WINDOW. Each carries the window's three markers, pinned by CHECK
+--     (char_programme_id to the firmware's programme, char_consent_granted
+--     satisfiable only by TRUE, char_consent_epoch at least 1), so a row for a
+--     helmet that did not opt in is unstorable, not merely unsent. CWIN-01
+--     refuses the tables while the firmware's characterisation build gate is
+--     closed: they go with the window (NP-FW-NVRAM-001 D-43, one window for all
+--     the extended content).
+--   * A FIXED LIST OF COLUMNS. CWIN-01 refuses any column not named for its
+--     table, so the exemption from COUNT-01 cannot be borrowed by another
+--     field; the counts keep names COUNT-01 matches, so the exemption shows in
+--     every diff.
+--   * LATEST STATE. One row per key, replaced from the newest upload, and no
+--     month anchor: the buckets need each part's counts beside its condition,
+--     not a history of how fast they grew.
+--   * DELETED AT WINDOW CLOSE, as shdr_accel_characterisation is (§H.5); a
+--     claim's handling never reads them (Q7 A, Q8 A).
+-- NOT WRITTEN YET: the hub's record carries the devices row alone
+-- (NP-FW-HUB-001 §6.12). The ingest reads them as it reads
+-- shdr_accel_characterisation, and the CHECKs above refuse a row from a helmet
+-- that did not opt in.
+-- ===========================================================================
+
+-- ---------------------------------------------------------------------------
+-- Table: char_device_counts
+-- One row per opted-in device: the helmet-level counts of use.
+-- ---------------------------------------------------------------------------
+CREATE TABLE char_device_counts (
+    id                      UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    warranty_token          BYTEA        NOT NULL REFERENCES devices(warranty_token),
+
+    char_programme_id       SMALLINT     NOT NULL CHECK (char_programme_id = 1),
+    char_consent_granted    BOOLEAN      NOT NULL CHECK (char_consent_granted),
+    char_consent_epoch      INTEGER      NOT NULL CHECK (char_consent_epoch >= 1),
+
+    usb_c_insertion_count   BIGINT       CHECK (usb_c_insertion_count >= 0),
+    supercap_cycle_count    BIGINT       CHECK (supercap_cycle_count >= 0),
+    -- The hub's four consumable counts (np_consumables.h, kinds 0 to 3): sessions
+    -- that used each kind's modality since its last reset.
+    intranasal_sleeve_count BIGINT       CHECK (intranasal_sleeve_count >= 0),
+    electrode_hydrogel_count BIGINT      CHECK (electrode_hydrogel_count >= 0),
+    vns_clip_pad_count      BIGINT       CHECK (vns_clip_pad_count >= 0),
+    audio_cup_foam_count    BIGINT       CHECK (audio_cup_foam_count >= 0),
+    irlt_session_count      BIGINT       CHECK (irlt_session_count >= 0),
+
+    CONSTRAINT uq_char_device_counts UNIQUE (warranty_token)
+);
+
+-- ---------------------------------------------------------------------------
+-- Table: char_socket_counts
+-- One row per (opted-in device, socket): the socket half's mating cycles,
+-- whose verdict is socket_life.mate_cycle_limit_flag.
+-- ---------------------------------------------------------------------------
+CREATE TABLE char_socket_counts (
+    id                      UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    warranty_token          BYTEA        NOT NULL REFERENCES devices(warranty_token),
+
+    char_programme_id       SMALLINT     NOT NULL CHECK (char_programme_id = 1),
+    char_consent_granted    BOOLEAN      NOT NULL CHECK (char_consent_granted),
+    char_consent_epoch      INTEGER      NOT NULL CHECK (char_consent_epoch >= 1),
+
+    socket_number           SMALLINT     NOT NULL CHECK (socket_number BETWEEN 1 AND 128),
+    socket_mate_cycles_observed BIGINT   NOT NULL CHECK (socket_mate_cycles_observed >= 0),
+
+    CONSTRAINT uq_char_socket_counts UNIQUE (warranty_token, socket_number)
+);
+
+-- ---------------------------------------------------------------------------
+-- Table: char_module_counts
+-- One row per (opted-in device, module_ref): the module's counts of use and
+-- its four exposure totals (np_module_usage.h: sessions and seconds present,
+-- sessions and seconds used). module_ref, never the raw UID (MODREF-01).
+-- ---------------------------------------------------------------------------
+CREATE TABLE char_module_counts (
+    id                      UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    warranty_token          BYTEA        NOT NULL REFERENCES devices(warranty_token),
+
+    char_programme_id       SMALLINT     NOT NULL CHECK (char_programme_id = 1),
+    char_consent_granted    BOOLEAN      NOT NULL CHECK (char_consent_granted),
+    char_consent_epoch      INTEGER      NOT NULL CHECK (char_consent_epoch >= 1),
+
+    module_ref              BYTEA        NOT NULL CHECK (octet_length(module_ref) = 16),
+    module_session_count    BIGINT       CHECK (module_session_count >= 0),
+    module_mate_cycles_observed BIGINT   CHECK (module_mate_cycles_observed >= 0),
+    module_sessions_present BIGINT       CHECK (module_sessions_present >= 0),
+    module_seconds_present  BIGINT       CHECK (module_seconds_present >= 0),
+    module_sessions_used    BIGINT       CHECK (module_sessions_used >= 0),
+    module_seconds_used     BIGINT       CHECK (module_seconds_used >= 0),
+
+    CONSTRAINT uq_char_module_counts UNIQUE (warranty_token, module_ref)
+);
+
+-- ===========================================================================
+-- PREDICTIONS (Rev K; OI-PRIV-82 Q8 A; OI-PRIV-118 (4); REQ-SHDR-26)
+--
+-- The fleet's predicted faults, one row per (helmet, part, fault), written by
+-- the prediction model, never by an upload: the table comes after every table
+-- the record numbers (NP-FW-HUB-001 §6.12), so no record can name it, and the
+-- ingest and the batch writer leave it out by name.
+--   * READ BY TWO PATHS ONLY (Q8 A): the return to the helmet with its next
+--     upload (OI-PRIV-118 (4); the answer's format is OI-PRIV-120, not built),
+--     which reads the whole row, so the app can say which socket or slot; and
+--     a claim's handling, which reads predictions_for_claims below, without the
+--     socket or slot (the user, 2026-12-26, P1 B: a socket number beside a name
+--     is treatment geography, DOSE-01). Neither reads the fleet tables. The
+--     roles are not built.
+--   * NO HORIZON (the user, 2026-12-26, P2 A): no date, no time to failure, no
+--     count. A horizon is the helmet's use rate in another form, and nothing a
+--     prediction says may tell how much or when the helmet was used (Q8 A).
+--     PRED-01 refuses any column not on the list.
+--   * A MODULE IS ITS module_ref (the user, 2026-12-26, module naming A): a
+--     module moves between sockets, so a socket does not name it. The
+--     reference is the one the fleet saw from this helmet, the last it was in;
+--     the hub hashes the modules fitted now to find its socket, and looks a
+--     reference no longer fitted up in its own table of module_ref to UID
+--     (NP-FW-HUB-001 REQ-FWHUB-143), so the app can tell the owner which
+--     module to look for. The fleet never holds a UID (MODREF-01).
+--   * KEYED ON warranty_token until the fleet keys on the unprinted helmet ID
+--     (OI-PRIV-118 (3), OI-PRIV-119), as every table here is.
+-- ===========================================================================
+CREATE TABLE predictions (
+    id                  UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    warranty_token      BYTEA        NOT NULL REFERENCES devices(warranty_token),
+
+    part_kind           VARCHAR(8)   NOT NULL CHECK (part_kind IN ('HELMET', 'SOCKET', 'PORT', 'MODULE')),
+    part_type           VARCHAR(24)  NOT NULL,   -- 'SUPERCAP', 'EMMC', 'SOCKET', 'EEG_ELECTRODE', ...
+    socket_number       SMALLINT     CHECK (socket_number BETWEEN 1 AND 128),
+    accessory_slot      SMALLINT     CHECK (accessory_slot >= 0),
+    module_ref          BYTEA        CHECK (module_ref IS NULL OR octet_length(module_ref) = 16),
+    fault_type          VARCHAR(64)  NOT NULL,
+    model_version       VARCHAR(32)  NOT NULL,
+
+    -- Each kind names its own key and no other: a socket its socket, a port its
+    -- slot, a module its module_ref, the helmet none.
+    CONSTRAINT ck_predictions_part CHECK (
+        (part_kind = 'HELMET' AND socket_number IS NULL AND accessory_slot IS NULL AND module_ref IS NULL) OR
+        (part_kind = 'SOCKET' AND socket_number IS NOT NULL AND accessory_slot IS NULL AND module_ref IS NULL) OR
+        (part_kind = 'PORT'   AND socket_number IS NULL AND accessory_slot IS NOT NULL AND module_ref IS NULL) OR
+        (part_kind = 'MODULE' AND socket_number IS NULL AND accessory_slot IS NULL AND module_ref IS NOT NULL)),
+    CONSTRAINT uq_predictions UNIQUE NULLS NOT DISTINCT
+        (warranty_token, part_kind, part_type, socket_number, accessory_slot, module_ref, fault_type)
+);
+
+-- What a claim's handling reads (Q8 A; P1 B): the fault and the model, never
+-- where on the helmet, nor which module.
+CREATE VIEW predictions_for_claims AS
+    SELECT warranty_token, part_kind, part_type, fault_type, model_version
+    FROM predictions;
 
 -- ---------------------------------------------------------------------------
 -- Indexes. Every general table's UNIQUE key is its lookup index.

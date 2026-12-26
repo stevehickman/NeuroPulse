@@ -312,6 +312,83 @@ SELECT must_accept('module_life: month-truncated module_manufacture_date accepte
          decode(:'hexA','hex'), decode('AABBCCDDEEFF0099AABBCCDDEEFF0099','hex')));
 
 -- ===========================================================================
+-- Rev K — the window's exact counts (REQ-SHDR-25; OI-PRIV-82 Q4a A)
+-- ===========================================================================
+SELECT must_accept('char_device_counts: an opted-in device''s counts accepted',
+  format('INSERT INTO char_device_counts (warranty_token, char_programme_id, char_consent_granted, char_consent_epoch, usb_c_insertion_count, intranasal_sleeve_count) VALUES (%L, 1, TRUE, 1, 4000000000, 12)',
+         decode(:'hexA','hex')));
+SELECT must_reject('char_device_counts: a second row for one device rejected (latest state)',
+  format('INSERT INTO char_device_counts (warranty_token, char_programme_id, char_consent_granted, char_consent_epoch) VALUES (%L, 1, TRUE, 1)',
+         decode(:'hexA','hex')));
+SELECT must_reject('char_device_counts: consent not granted rejected (unstorable)',
+  format('INSERT INTO char_device_counts (warranty_token, char_programme_id, char_consent_granted, char_consent_epoch) VALUES (%L, 1, FALSE, 1)',
+         decode(:'hexB','hex')));
+SELECT must_reject('char_device_counts: another programme rejected',
+  format('INSERT INTO char_device_counts (warranty_token, char_programme_id, char_consent_granted, char_consent_epoch) VALUES (%L, 2, TRUE, 1)',
+         decode(:'hexB','hex')));
+SELECT must_reject('char_device_counts: consent epoch 0 rejected',
+  format('INSERT INTO char_device_counts (warranty_token, char_programme_id, char_consent_granted, char_consent_epoch) VALUES (%L, 1, TRUE, 0)',
+         decode(:'hexB','hex')));
+SELECT must_reject('char_device_counts: a negative count rejected',
+  format('INSERT INTO char_device_counts (warranty_token, char_programme_id, char_consent_granted, char_consent_epoch, supercap_cycle_count) VALUES (%L, 1, TRUE, 1, -1)',
+         decode(:'hexB','hex')));
+SELECT must_accept('char_socket_counts: a socket''s mating cycles accepted',
+  format('INSERT INTO char_socket_counts (warranty_token, char_programme_id, char_consent_granted, char_consent_epoch, socket_number, socket_mate_cycles_observed) VALUES (%L, 1, TRUE, 1, 7, 312)',
+         decode(:'hexA','hex')));
+SELECT must_reject('char_socket_counts: a second row for one socket rejected (latest state)',
+  format('INSERT INTO char_socket_counts (warranty_token, char_programme_id, char_consent_granted, char_consent_epoch, socket_number, socket_mate_cycles_observed) VALUES (%L, 1, TRUE, 1, 7, 313)',
+         decode(:'hexA','hex')));
+SELECT must_reject('char_socket_counts: socket 0 rejected',
+  format('INSERT INTO char_socket_counts (warranty_token, char_programme_id, char_consent_granted, char_consent_epoch, socket_number, socket_mate_cycles_observed) VALUES (%L, 1, TRUE, 1, 0, 1)',
+         decode(:'hexA','hex')));
+SELECT must_accept('char_module_counts: a module''s counts and exposure totals accepted',
+  format('INSERT INTO char_module_counts (warranty_token, char_programme_id, char_consent_granted, char_consent_epoch, module_ref, module_session_count, module_seconds_used) VALUES (%L, 1, TRUE, 1, %L, 40, 72000)',
+         decode(:'hexA','hex'), decode(:'refA','hex')));
+SELECT must_reject('char_module_counts: a second row for one module rejected (latest state)',
+  format('INSERT INTO char_module_counts (warranty_token, char_programme_id, char_consent_granted, char_consent_epoch, module_ref) VALUES (%L, 1, TRUE, 1, %L)',
+         decode(:'hexA','hex'), decode(:'refA','hex')));
+SELECT must_reject('char_module_counts: an 8-byte raw UID in module_ref rejected',
+  format('INSERT INTO char_module_counts (warranty_token, char_programme_id, char_consent_granted, char_consent_epoch, module_ref) VALUES (%L, 1, TRUE, 1, %L)',
+         decode(:'hexA','hex'), decode('0123456789ABCDEF','hex')));
+
+-- ===========================================================================
+-- Rev K — predictions (REQ-SHDR-26; OI-PRIV-82 Q8 A)
+-- ===========================================================================
+SELECT must_accept('predictions: a helmet-level prediction accepted',
+  format('INSERT INTO predictions (warranty_token, part_kind, part_type, fault_type, model_version) VALUES (%L, ''HELMET'', ''SUPERCAP'', ''capacitance_low'', ''p1-0'')',
+         decode(:'hexA','hex')));
+SELECT must_accept('predictions: a socket prediction accepted',
+  format('INSERT INTO predictions (warranty_token, part_kind, part_type, socket_number, fault_type, model_version) VALUES (%L, ''SOCKET'', ''SOCKET'', 12, ''contact_wear'', ''p1-0'')',
+         decode(:'hexA','hex')));
+SELECT must_reject('predictions: the same helmet-level prediction twice rejected (one row per part and fault)',
+  format('INSERT INTO predictions (warranty_token, part_kind, part_type, fault_type, model_version) VALUES (%L, ''HELMET'', ''SUPERCAP'', ''capacitance_low'', ''p1-1'')',
+         decode(:'hexA','hex')));
+SELECT must_reject('predictions: a socket prediction with no socket rejected',
+  format('INSERT INTO predictions (warranty_token, part_kind, part_type, fault_type, model_version) VALUES (%L, ''SOCKET'', ''SOCKET'', ''contact_wear'', ''p1-0'')',
+         decode(:'hexA','hex')));
+SELECT must_reject('predictions: a helmet-level prediction naming a slot rejected',
+  format('INSERT INTO predictions (warranty_token, part_kind, part_type, accessory_slot, fault_type, model_version) VALUES (%L, ''HELMET'', ''EMMC'', 9, ''wear'', ''p1-0'')',
+         decode(:'hexA','hex')));
+SELECT must_reject('predictions: a module prediction with no module_ref rejected',
+  format('INSERT INTO predictions (warranty_token, part_kind, part_type, fault_type, model_version) VALUES (%L, ''MODULE'', ''T1-A-PBM-BASE'', ''derate'', ''p1-0'')',
+         decode(:'hexA','hex')));
+SELECT must_reject('predictions: a module prediction naming a socket rejected (a module moves)',
+  format('INSERT INTO predictions (warranty_token, part_kind, part_type, socket_number, module_ref, fault_type, model_version) VALUES (%L, ''MODULE'', ''T1-A-PBM-BASE'', 12, %L, ''derate'', ''p1-0'')',
+         decode(:'hexA','hex'), decode(:'refA','hex')));
+SELECT must_reject('predictions: a raw 8-byte UID as module_ref rejected',
+  format('INSERT INTO predictions (warranty_token, part_kind, part_type, module_ref, fault_type, model_version) VALUES (%L, ''MODULE'', ''T1-A-PBM-BASE'', %L, ''derate'', ''p1-0'')',
+         decode(:'hexA','hex'), decode('0123456789ABCDEF','hex')));
+SELECT must_accept('predictions: a module prediction by module_ref accepted',
+  format('INSERT INTO predictions (warranty_token, part_kind, part_type, module_ref, fault_type, model_version) VALUES (%L, ''MODULE'', ''T1-A-PBM-BASE'', %L, ''derate'', ''p1-0'')',
+         decode(:'hexA','hex'), decode(:'refA','hex')));
+SELECT must_accept('predictions_for_claims: the claims view reads no socket, slot or module',
+  $q$DO $d$ BEGIN
+     IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'predictions_for_claims'
+                AND column_name IN ('socket_number', 'accessory_slot', 'module_ref')) THEN RAISE EXCEPTION 'location in the claims view'; END IF;
+     IF (SELECT count(*) FROM predictions_for_claims) <> 3 THEN RAISE EXCEPTION 'the view does not show every prediction'; END IF;
+   END $d$$q$);
+
+-- ===========================================================================
 -- Referential integrity + the no-join boundary
 -- ===========================================================================
 SELECT must_reject('telemetry for an unknown warranty_token rejected',
@@ -323,7 +400,7 @@ SELECT must_reject('telemetry for an unknown warranty_token rejected',
 -- ===========================================================================
 \o
 \echo ''
-\echo 'NeurOne SHDR Rev J - live constraint tests (real PostgreSQL)'
+\echo 'NeurOne SHDR Rev K - live constraint tests (real PostgreSQL)'
 \echo ''
 
 SELECT CASE WHEN passed THEN '  PASS  ' ELSE '  FAIL  ' END || rpad(kind, 8) || name ||

@@ -346,11 +346,43 @@ fn the_records_the_hub_wrote_are_staged_and_written_into_their_rows() {
             "SELECT row_to_json(d)::text FROM (SELECT device_model, hw_revision, manufacture_date::text AS manufacture_date, factory_id, \
              record_seq FROM devices WHERE warranty_token = '\\x{t}'::bytea) d"));
         assert_eq!(serde_json::from_str::<Value>(&device).unwrap(), rows["devices"][0], "{name}: the devices row");
-        // Since schema revision I the hub writes the devices row alone (OI-PRIV-82 Q4a: no count of use outside
-        // the characterisation window), so a golden record holds no other table.
-        assert_eq!(rows.as_object().unwrap().len(), 1, "{name}: the devices row is the whole record");
+        // Since schema revision I the hub writes the devices row and, since 2026-12-26, accessory_port_auth when the
+        // slots' verdicts are known (REQ-FWHUB-142): a row for every slot, written as the record carried them.
+        let tables: Vec<&String> = rows.as_object().unwrap().keys().collect();
+        assert!(tables.iter().all(|t| *t == "devices" || *t == "accessory_port_auth"), "{name}: {tables:?}");
+        if let Some(want) = rows.get("accessory_port_auth") {
+            let got = one(&mut pg, &format!(
+                "SELECT json_agg(json_build_object('accessory_slot', accessory_slot, 'auth_failed', auth_failed) ORDER BY accessory_slot)::text \
+                 FROM accessory_port_auth WHERE warranty_token = '\\x{t}'::bytea"));
+            assert_eq!(serde_json::from_str::<Value>(&got).unwrap(), *want, "{name}: the port rows");
+        }
     }
     assert_eq!(one(&mut pg, &format!("SELECT count(*) FROM devices WHERE warranty_token = '\\x{}'::bytea", token(91))), "0");
+}
+
+// @verifies REQ-SHDR-14#e
+#[test]
+fn a_record_with_every_ports_row_stages_to_the_same_length_and_is_written_at_the_batch() {
+    // Staging A (OI-PRIV-123 (6), the user 2026-12-26): the record itself is sealed, not its rows as JSON, so a record
+    // carrying accessory_port_auth's 19 rows stages to the same length as the devices row alone, and the batch parses
+    // it again into its rows.
+    let c = Cluster::start(REFERENCE_CONF);
+    let ingest = Ingest::start(c.config("np"), Box::new(ShdrRecord), &c.keys()).unwrap();
+    let plain = golden()[0].1.clone();
+    let mut ports = plain.clone();
+    ports[6] = 2; // two sections
+    ports.extend([10u8, 0, 19]);
+    for slot in 0..19u8 {
+        ports.extend([2u8, 1, 0, slot, 2, u8::from(slot == 9)]); // accessory_slot, auth_failed (slot 9 failed)
+    }
+    assert_eq!(ingest.stage(&token(1), &plain, Some(MONTH)), 200);
+    assert_eq!(ingest.stage(&token(2), &ports, Some(MONTH)), 200);
+    let mut pg = c.sql();
+    assert_eq!(one(&mut pg, "SELECT count(DISTINCT octet_length(sealed))::text FROM np_stage.sealed"), "1", "one staged length");
+    ingest.flush().unwrap();
+    assert_eq!(one(&mut pg, "SELECT count(*)::text FROM accessory_port_auth"), "19");
+    assert_eq!(one(&mut pg, "SELECT string_agg(accessory_slot::text, ',') FROM accessory_port_auth WHERE auth_failed"), "9");
+    assert_eq!(one(&mut pg, "SELECT count(*)::text FROM devices"), "2");
 }
 
 // @verifies REQ-SHDR-15#d
