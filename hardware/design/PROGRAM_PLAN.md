@@ -287,7 +287,7 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 
 - One outer shell with a light socket frame screwed inside. Each tile has its own catch and comes out from the head side.
 - Power input, supercapacitor, fan, radios and storage in a unit off the head, on a cable. The safety processor, its power cut-off and every enable line stay on the head. **Safety's review of the split is still to come.**
-- 34 sockets, with 20 tiles as the standard fit and blanks elsewhere. Full population is an option.
+- 34 sockets. **How many are filled as standard (D3) is to be confirmed:** 20 was part of the layout as presented, but the principal later named the off-head hub (D2), the lighter parts and the ear notch (D4) as accepted, and did not name the tile count.
 - A flared ear notch 57 mm high, and on-ear cups or bone conduction.
 - A ceiling of 2.0 kg worn without support, with a target of 1.7 kg.
 

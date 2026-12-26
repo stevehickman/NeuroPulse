@@ -6,7 +6,7 @@
 
 ## 1. The helmet's structure (decided)
 
-**D1 to D6 were accepted by the principal on 2026-12-26.** Source: [weight-report.md](../checks/weight/weight-report.md).
+**The principal accepted the lighter one-shell layout on 2026-12-26, then named D2 and D4 as accepted. D3, the 20-tile standard fit, is to be confirmed.** Source: [weight-report.md](../checks/weight/weight-report.md).
 
 | # | Decision | Recommendation | If not |
 |---|---|---|---|
