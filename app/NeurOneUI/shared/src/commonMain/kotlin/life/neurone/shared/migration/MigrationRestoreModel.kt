@@ -76,9 +76,11 @@ class MigrationRestoreModel(
     private val storageChecks: Boolean = false,
     /**
      * Runs when a restore has put keys in the store. The restore writes them straight to it, under every store that read them when the
-     * app started, so the host passes the call that makes those stores read them again (`OI-PRIV-19`).
+     * app started, so the host passes the call that makes those stores read them again (`OI-PRIV-19`). Given the restore's report, or null
+     * for one that was cut short (its screen was left): that one may already have put everything there and told the old phone so, which may
+     * then be cleared. Not run for a restore that failed, because the old phone was not told and keeps its data.
      */
-    private val onRestored: () -> Unit = {},
+    private val onRestored: (RestoreReport?) -> Unit = {},
 ) {
     private val checked = MutableStateFlow<StorageCheck?>(null)
 
@@ -176,13 +178,15 @@ class MigrationRestoreModel(
                 // The recordings are restored under the same secret, only from a health-data backup, and only after the rest has opened.
                 if (r["ok"]!!.jsonPrimitive.boolean && restoreReportOf(r).kind == BackupKind.UHDR) recordings = if (place.carriesRecordings) waveforms?.restore(place, secret) else null
             }
+        } catch (cutShort: Throwable) {
+            onRestored(null)
+            throw cutShort
         } finally {
             secret.destroy()
         }
         if (done["ok"]!!.jsonPrimitive.boolean) {
             // The restore wrote its keys straight to the store, under every cache that read them at launch.
-            onRestored()
-            state.value = RestoreStep.Done(restoreReportOf(done).withWaveforms(recordings))
+            state.value = RestoreStep.Done(restoreReportOf(done).withWaveforms(recordings).also(onRestored))
         } else {
             val reason = done["reason"]!!.jsonPrimitive.content
             // A secret that does not open the backup is the person's to retry; every other reason ends the restore.

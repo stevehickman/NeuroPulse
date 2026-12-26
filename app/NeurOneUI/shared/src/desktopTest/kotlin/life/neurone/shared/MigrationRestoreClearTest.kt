@@ -1,5 +1,9 @@
 package life.neurone.shared
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
@@ -7,6 +11,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import life.neurone.core.common.InMemoryKeyValueStore
+import life.neurone.core.common.KeyValueStore
 import life.neurone.core.migration.ClearActions
 import life.neurone.core.migration.ObjectStore
 import life.neurone.core.migration.ObjectStoreRoute
@@ -18,11 +23,13 @@ import life.neurone.shared.migration.MessageGroup
 import life.neurone.shared.migration.MigrationBackupModel
 import life.neurone.shared.migration.MigrationClearModel
 import life.neurone.shared.migration.MigrationRestoreModel
+import life.neurone.shared.migration.RestoreReport
 import life.neurone.shared.migration.RestoreStep
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** The restore and clear screens' steps, without Compose: what they ask the core, and in what order (SWR-MG-03 to SWR-MG-09). */
@@ -103,6 +110,47 @@ class MigrationRestoreClearTest {
         // never carried, and the person is told their earlier choices were not restored (SWR-MG-04).
         assertTrue("withdrawalState" in r.missing)
         assertTrue(r.consentNotRestored)
+    }
+
+    /** A place that takes the new phone's confirmation and never says so: whoever writes it waits until they are cut off. */
+    private class SilentOnceConfirmed(val inner: MemoryStore) : ObjectStore by inner {
+        val confirmed = CompletableDeferred<Unit>()
+        private val confirmation = NppsCore.migration(buildJsonObject { put("op", "objectNames") })["confirmation"]!!.jsonPrimitive.content
+        override suspend fun put(name: String, bytes: ByteArray) {
+            inner.put(name, bytes)
+            if (name == confirmation) { confirmed.complete(Unit); awaitCancellation() }
+        }
+    }
+
+    // The app that is running reads the store again once a restore has written to it (`OI-PRIV-19`). One that is cut short may have written
+    // everything and told the old phone, which may then be cleared: it counts too, though there is no report of it.
+    // @verifies SWR-MG-08
+    @Test fun the_running_app_hears_of_a_restore_that_finished_or_was_cut_short_and_not_of_one_that_failed() = runTest {
+        val store = MemoryStore()
+        backUp(store, filled())
+        val heard = mutableListOf<RestoreReport?>()
+
+        val refused = MigrationRestoreModel(place(store), InMemoryKeyValueStore(), onRestored = { heard += it })
+        refused.look()
+        refused.submitSecret("another long enough passphrase")
+        assertTrue(heard.isEmpty(), "nothing was written")
+
+        val silent = SilentOnceConfirmed(store)
+        val fresh = InMemoryKeyValueStore()
+        val left = MigrationRestoreModel(place(silent), fresh, onRestored = { heard += it })
+        left.look()
+        val restoring = launch { left.submitSecret(passphrase) }
+        silent.confirmed.await()
+        restoring.cancelAndJoin()
+        assertEquals(listOf<RestoreReport?>(null), heard)
+        assertEquals("value-of-np.session.history", fresh.getString("np.session.history"), "it had been restored")
+
+        heard.clear()
+        backUp(store, filled())
+        val finished = MigrationRestoreModel(place(store), InMemoryKeyValueStore(), onRestored = { heard += it })
+        finished.look()
+        finished.submitSecret(passphrase)
+        assertSame((finished.step.value as RestoreStep.Done).report, heard.single())
     }
 
     // @verifies SWR-MG-02
@@ -224,6 +272,31 @@ class MigrationRestoreClearTest {
         assertNull(old.getString("np.session.history"))
         assertNull(old.getString("ble.last-hub-id"))
         assertNotNull(old.getString("np.migration.cleared"))
+    }
+
+    // A disk that is full or gone fails a step by throwing. The person is told, as of any step that fails, and the next try carries on.
+    // @verifies SWR-MG-08
+    @Test fun a_clear_whose_storage_throws_has_failed_and_carries_on_at_the_next_try() = runTest {
+        val store = MemoryStore()
+        val old = filled()
+        backUp(store, old)
+        assertTrue((restoreOnto(store, InMemoryKeyValueStore()).step.value as RestoreStep.Done).report.confirmed)
+        var broken = true
+        val keys = object : KeyValueStore by old {
+            override fun remove(key: String) { if (broken) error("the disk is gone") else old.remove(key) }
+        }
+        val actions = RecordingActions()
+        val m = MigrationClearModel(place(store), keys, actions)
+        m.look()
+        m.clear()
+        assertEquals("step_failed", (m.step.value as ClearStep.Failed).reason)
+
+        broken = false
+        m.retry()
+        m.clear()
+        assertTrue(m.step.value is ClearStep.Done)
+        assertNull(old.getString("np.session.history"))
+        assertEquals(listOf("destroyEncryptionKey", "forgetPairingRecord"), actions.ran, "no step that was done is done again")
     }
 
     // OI-ANALYTICS-01 (5c): the vendor is asked about the old phone's analytics IDs only once the core has accepted the clear.

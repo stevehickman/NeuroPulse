@@ -55,10 +55,10 @@ class AndroidPlatformServices(
     override val screenCaptureBlocker: life.neurone.shared.ScreenCaptureBlocker? = null,
     override val qrScanner: life.neurone.shared.QrScanner? = null,
     /**
-     * Starts the app afresh in place after the person's erase (SWR-MG-17 (d)); see [NeurOneApplication]'s `restartable`. Having it is what
-     * offers the erase on this phone.
+     * Starts the app afresh in place after the person's erase (SWR-MG-17 (d)) or the clear that follows a move (SWR-MG-06); see
+     * [NeurOneApplication]'s `restartable`. Having it is what offers the erase on this phone.
      */
-    override val restartAfterErase: ((life.neurone.shared.migration.EraseStep.Done) -> Unit)? = null,
+    override val restartAfterErase: ((life.neurone.shared.migration.Wiped) -> Unit)? = null,
     /** The firmware the app release carries, read from its assets (`REQ-SW03-74`); see [AndroidAssetFiles]. */
     override val firmwareSource: life.neurone.core.ota.FirmwareUpdateProviding? = null,
 ) : PlatformServices {

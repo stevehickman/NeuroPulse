@@ -22,6 +22,12 @@ import life.neurone.shared.ble.NeurOneGattManager
 // a backup the new phone confirmed; an erase has none. It is the same ordered plan from the core (the data key first, the files
 // overwritten and deleted, every stored key forgotten), asked for with `erase`, so no platform writes the order again.
 
+/**
+ * What emptied this device of a person's data: an erase ([EraseStep.Done], SWR-MG-17) or the clear after a move ([ClearStep.Done],
+ * SWR-MG-06). The screen that did it goes with the run that is dropped after it, so the fresh run says it, with what is left to know or do.
+ */
+sealed interface Wiped
+
 sealed interface EraseStep {
     data object Idle : EraseStep
 
@@ -40,7 +46,7 @@ sealed interface EraseStep {
      * deleted them (the relay could not be reached, or refused): the vendor's events under them can no longer be erased by this
      * device (`OI-PRIV-08` (1), `OI-ANALYTICS-01` (5)). Zero in the ordinary case, where there was no ID or the relay took it.
      */
-    class Done(val keyKept: Boolean, val analyticsIdsNotErased: Int = 0, val cloudAccessMayRemain: Boolean = false) : EraseStep
+    class Done(val keyKept: Boolean, val analyticsIdsNotErased: Int = 0, val cloudAccessMayRemain: Boolean = false) : EraseStep, Wiped
 
     /** The core's reason code (`step_failed`, ...). The erase stops at the step and carries on at the next try (`SWR-MG-08`). */
     class Failed(val reason: String) : EraseStep

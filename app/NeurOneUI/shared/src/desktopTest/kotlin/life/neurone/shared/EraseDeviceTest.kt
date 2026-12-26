@@ -24,6 +24,7 @@ import life.neurone.shared.ble.NeurOneGattManager
 import life.neurone.shared.ble.UnavailableBleCentral
 import life.neurone.shared.migration.EraseDeviceModel
 import life.neurone.shared.migration.EraseStep
+import life.neurone.shared.migration.Wiped
 import life.neurone.shared.resources.*
 import life.neurone.shared.ui.SettingsScreen
 import org.jetbrains.compose.resources.StringResource
@@ -286,7 +287,7 @@ class EraseDeviceTest {
         Res.string.settings_erase_phone_title, Res.string.settings_erase_phone_button, Res.string.settings_erase_phone_failed,
     )
 
-    private fun services(endRun: (() -> Unit)?, kv: InMemoryKeyValueStore, restart: ((EraseStep.Done) -> Unit)? = null) = AppServices(
+    private fun services(endRun: (() -> Unit)?, kv: InMemoryKeyValueStore, restart: ((Wiped) -> Unit)? = null) = AppServices(
         platform = object : PlatformServices {
             override val keyValueStore = kv
             override val bleCentral = UnavailableBleCentral()
@@ -359,7 +360,7 @@ class EraseDeviceTest {
         val kv = InMemoryKeyValueStore().also { it.putString("np.session.history", "history of the person") }
         val restarts = mutableListOf<EraseStep.Done>()
         var historyAtRestart: String? = "not asked"
-        val app = services(null, kv, restart = { done -> historyAtRestart = kv.getString("np.session.history"); restarts += done })
+        val app = services(null, kv, restart = { done -> historyAtRestart = kv.getString("np.session.history"); restarts += done as EraseStep.Done })
         setContent {
             strings = (used + phoneUsed).associateWith { stringResource(it) }
             SettingsScreen(app)

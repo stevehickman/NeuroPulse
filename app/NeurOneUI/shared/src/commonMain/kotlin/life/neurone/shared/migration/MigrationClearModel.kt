@@ -34,7 +34,7 @@ sealed interface ClearStep {
     data object Running : ClearStep
 
     /** The clear finished. [removeBluetoothBond] is true when the person must also remove the pairing in the system settings. */
-    class Done(val removeBluetoothBond: Boolean) : ClearStep
+    class Done(val removeBluetoothBond: Boolean) : ClearStep, Wiped
 
     /** The core's reason code (`no_confirmation`, `other_bundle`, `step_failed`, ...); a clear that stopped part way carries on at the next try. */
     class Failed(val reason: String) : ClearStep
@@ -49,7 +49,7 @@ class MigrationClearModel(
     private val random: RandomSource = SystemRandomSource,
     /** Read before the clear, with no side effect: the analytics IDs this install holds events under (`OI-ANALYTICS-01` (5c)). */
     private val idsBeforeClear: (() -> List<String>)? = null,
-    /** Run only once the core has accepted the clear, with the IDs read before it; best effort, never fails the clear. */
+    /** Run only once the core has accepted the clear, with the IDs read before it (often none); best effort, never fails the clear. */
     private val afterClear: (suspend (List<String>) -> Unit)? = null,
 ) {
     private val state = MutableStateFlow<ClearStep>(if (place == null || actions == null) ClearStep.NotAvailable else ClearStep.Looking)
@@ -79,10 +79,17 @@ class MigrationClearModel(
             put("bundleHash", shown.bundleHash)
             put("canRemoveOsBond", false)
         }
-        val done = MigrationFlow.run("clear", params, host, null, keys, place.store, files, random = random)
+        val done = try {
+            MigrationFlow.run("clear", params, host, null, keys, place.store, files, random = random)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (ignored: Exception) {
+            // The key-value store itself failed (a full disk): a step that was not done, as one of the files' is.
+            buildJsonObject { put("ok", false); put("reason", "step_failed") }
+        }
         val ok = done["ok"]!!.jsonPrimitive.boolean
         // Only an accepted clear asks the vendor: a refused one leaves this phone's data, and its ID, as they were.
-        if (ok && ids.isNotEmpty()) {
+        if (ok) {
             try { afterClear?.invoke(ids) } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled } catch (ignored: Exception) { }
         }
         state.value = if (ok) {

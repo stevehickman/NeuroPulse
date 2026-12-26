@@ -1,0 +1,214 @@
+package life.neurone.shared
+
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.runComposeUiTest
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.jsonPrimitive
+import life.neurone.core.common.InMemoryKeyValueStore
+import life.neurone.core.common.KeyValueStore
+import life.neurone.core.migration.LINK_ROUTE
+import life.neurone.core.migration.LinkSendSession
+import life.neurone.core.migration.LinkSendState
+import life.neurone.core.migration.MemoryObjectStore
+import life.neurone.core.migration.MigrationFlow
+import life.neurone.core.migration.ObjectStore
+import life.neurone.core.migration.ObjectStoreRoute
+import life.neurone.core.protocol.NPPBMChannelElement
+import life.neurone.core.protocol.NPValidationText
+import life.neurone.core.protocol.PersistedKeys
+import life.neurone.shared.resources.*
+import life.neurone.shared.ui.AppTab
+import life.neurone.shared.ui.NeurOneApp
+import life.neurone.shared.ui.OnboardingKeys
+import org.jetbrains.compose.resources.StringResource
+import org.junit.jupiter.api.Timeout
+import java.util.concurrent.TimeUnit
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * The phone that receives a direct move goes on running with what it was sent (`SWR-MG-10`), and says what that was (`SWR-MG-03`), as
+ * the restore from a backup does. The whole app, from the button in Settings, with the other phone in the same process.
+ *
+ * Each test ends after two minutes, as [PerProfileWiringTest]'s do and for its reason.
+ */
+@OptIn(ExperimentalTestApi::class)
+@Timeout(value = 2, unit = TimeUnit.MINUTES)
+class DirectMoveReceiveTest {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    @AfterTest fun stop() = scope.cancel()
+
+    private val words = Words(
+        AppTab.SETTINGS.label, AppTab.HISTORY.label, Res.string.settings_link_receive_button, Res.string.settings_restore_button,
+        Res.string.migration_link_code_label, Res.string.migration_link_find_button, Res.string.migration_backup_passphrase_label,
+        Res.string.migration_restore_button, Res.string.migration_restore_done_title, Res.string.migration_restore_confirmed,
+        Res.string.common_ok, Res.string.age_gate_declaration,
+    )
+
+    private fun app(host: TestHost) = AppServices(host, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined))
+
+    /** What Ann's phone held when it was backed up, and what a phone Ann moves to is to hold. */
+    private val annsData = Held(setOf("Ann"), setOf("Ann's protocol"), setOf("Ann's session"), setOf(NPPBMChannelElement.LED_808))
+    private val annsDataAndMore = Held(
+        setOf("Ann", "Bo"), setOf("Ann's protocol", "A later protocol"), setOf("Ann's session", "A later session"),
+        setOf(NPPBMChannelElement.LED_808, NPPBMChannelElement.LED_660),
+    )
+
+    /** Ann's old phone, backed up for a move onto [place]. */
+    private fun oldPhone(place: MigrationPlace) = runBlocking {
+        val old = app(TestHost(InMemoryKeyValueStore()))
+        old.belongsToAnn()
+        old.backUpForAMove(place)
+        assertEquals(annsData, old.held(), "the old phone holds what the move is to carry")
+    }
+
+    /** A new phone past its own setup and onboarding, with nothing on it, showing the whole app. */
+    private fun ComposeUiTest.newPhone(host: TestHost): AppServices {
+        // What an earlier test read is forgotten, so the words on the screen are the ones the app reads for itself.
+        NPValidationText.use(null)
+        host.keyValueStore.putBoolean(PersistedKeys.FIRST_SETUP_KEY, true)
+        val services = app(host)
+        services.keyValueStore.putBoolean(PersistedKeys.AGE_CONFIRMED_KEY, true)
+        services.keyValueStore.putBoolean(OnboardingKeys.BIPA_ACCEPTED, true)
+        services.keyValueStore.putBoolean(OnboardingKeys.CONSENT_SHOWN, true)
+        setContent {
+            words.Read()
+            NeurOneApp(services)
+        }
+        waitForIdle()
+        return services
+    }
+
+    private fun ComposeUiTest.inSettings(button: StringResource) {
+        tab(words, AppTab.SETTINGS).performClick()
+        waitForIdle()
+        press(words[button])
+    }
+
+    /** The old phone serves [held] over [link] and shows its code; the new one is given the code and the passphrase. */
+    private fun ComposeUiTest.receive(held: ObjectStore, link: LoopbackTransport) {
+        val sending = LinkSendSession(held, link)
+        scope.launch { sending.run() }
+        waitFor("the code") { sending.step.value is LinkSendState.Waiting }
+        inSettings(Res.string.settings_link_receive_button)
+        type(words[Res.string.migration_link_code_label], (sending.step.value as LinkSendState.Waiting).display)
+        press(words[Res.string.migration_link_find_button])
+        unlock()
+    }
+
+    /** The passphrase, once the screen asks for it. */
+    private fun ComposeUiTest.unlock() {
+        waitFor(words[Res.string.migration_backup_passphrase_label])
+        type(words[Res.string.migration_backup_passphrase_label], MOVE_PASSPHRASE)
+        press(words[Res.string.migration_restore_button])
+    }
+
+    private fun ComposeUiTest.receiveFrom(place: MigrationPlace, link: LoopbackTransport) {
+        receive(place.store, link)
+        waitFor(words[Res.string.migration_restore_done_title])
+    }
+
+    /** What a run started now would read. */
+    private fun atTheNextLaunch(store: KeyValueStore) = app(TestHost(store)).held()
+
+    // The stores read their keys at launch and write them whole, so what a move put under them is theirs to lose at the next save.
+    // @verifies SWR-MG-10
+    @Test fun a_phone_that_received_a_move_shows_what_it_was_sent_and_its_next_saves_keep_it() = runComposeUiTest {
+        val place = MigrationPlace("the old phone", MemoryObjectStore(), LINK_ROUTE)
+        oldPhone(place)
+        val link = LoopbackTransport()
+        val store = InMemoryKeyValueStore()
+        val new = newPhone(TestHost(store, linkTransport = link))
+
+        receiveFrom(place, link)
+
+        assertEquals(annsData, atTheNextLaunch(store), "the move put Ann's data in the new phone's store")
+        assertEquals(annsData, new.held(), "the app that is running shows it, with no restart")
+        assertEquals("Ann", new.limitsStore.activeProfile?.name, "and the profile that is open is the one that was moved")
+
+        new.saveOneMoreOfEach()
+        assertEquals(annsDataAndMore, new.held())
+        assertEquals(annsDataAndMore, atTheNextLaunch(store), "the next save of each kept what was moved")
+    }
+
+    /** An old phone's store that takes the object [name], says so in [taken], and never answers for it. */
+    private class SilentAfter(private val inner: ObjectStore, private val name: String, private val taken: CompletableDeferred<Unit>) : ObjectStore by inner {
+        override suspend fun put(name: String, bytes: ByteArray) {
+            inner.put(name, bytes)
+            if (name == this.name) { taken.complete(Unit); awaitCancellation() }
+        }
+    }
+
+    // The confirmation is the last thing written, and from then on the old phone may be cleared: this one may hold the only copy.
+    // @verifies SWR-MG-10
+    @Test fun a_move_whose_screen_is_left_once_the_old_phone_has_the_confirmation_is_shown_and_kept_all_the_same() = runComposeUiTest {
+        val place = MigrationPlace("the old phone", MemoryObjectStore(), LINK_ROUTE)
+        oldPhone(place)
+        val confirmed = CompletableDeferred<Unit>()
+        val confirmation = MigrationFlow.objectNames()["confirmation"]!!.jsonPrimitive.content
+        val link = LoopbackTransport()
+        val store = InMemoryKeyValueStore()
+        val new = newPhone(TestHost(store, linkTransport = link))
+
+        receive(SilentAfter(place.store, confirmation, confirmed), link)
+        waitFor("the confirmation") { confirmed.isCompleted }
+        tab(words, AppTab.HISTORY).performClick()
+        waitForIdle()
+
+        assertEquals(annsData, new.held())
+        new.saveOneMoreOfEach()
+        assertEquals(annsDataAndMore, atTheNextLaunch(store))
+    }
+
+    // The person who was moved has not been through onboarding on this phone, so the age question is next. What the move did is said
+    // before it, because nothing says it afterwards.
+    // @verifies SWR-MG-03
+    // @verifies SWR-MG-10
+    @Test fun what_a_direct_move_restored_is_said_and_stays_until_it_is_read_although_another_person_is_open_now() = runComposeUiTest {
+        val place = MigrationPlace("the old phone", MemoryObjectStore(), LINK_ROUTE)
+        oldPhone(place)
+        val link = LoopbackTransport()
+        val new = newPhone(TestHost(InMemoryKeyValueStore(), linkTransport = link))
+
+        receiveFrom(place, link)
+        waitForIdle()
+
+        assertEquals("Ann", new.limitsStore.activeProfile?.name)
+        onNodeWithText(words[Res.string.migration_restore_done_title]).assertExists()
+        onNodeWithText(words[Res.string.migration_restore_confirmed]).assertExists()
+        onNodeWithText(words[Res.string.age_gate_declaration]).assertDoesNotExist()
+
+        press(words[Res.string.common_ok])
+        onNodeWithText(words[Res.string.migration_restore_done_title]).assertDoesNotExist()
+        onNodeWithText(words[Res.string.age_gate_declaration]).assertExists()
+    }
+
+    // @verifies SWR-MG-03
+    @Test fun what_a_restore_from_a_backup_restored_is_said_and_stays_until_it_is_read_although_another_person_is_open_now() = runComposeUiTest {
+        val place = MigrationPlace("a folder", MemoryObjectStore(), ObjectStoreRoute("test", atomicClaim = true))
+        oldPhone(place)
+        val new = newPhone(TestHost(InMemoryKeyValueStore(), migrationPlace = place))
+
+        inSettings(Res.string.settings_restore_button)
+        unlock()
+        waitFor("Ann's data") { new.held() == annsData }
+        waitForIdle()
+
+        onNodeWithText(words[Res.string.migration_restore_done_title]).assertExists()
+        onNodeWithText(words[Res.string.age_gate_declaration]).assertDoesNotExist()
+        press(words[Res.string.common_ok])
+        onNodeWithText(words[Res.string.age_gate_declaration]).assertExists()
+    }
+}

@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -44,16 +46,28 @@ fun MigrationClearScreen(
     /** Clear against the new phone's confirmation held here instead of the host's own place (a direct move, SWR-MG-10). */
     place: MigrationPlace? = null,
 ) {
-    val platform = app.platform
     val model = remember {
         MigrationClearModel(place ?: app.backupPlace.value, app.installStore, app.clearActions, app.ownFiles, app.migrationItems,
             idsBeforeClear = { app.researchAnalyticsGate.idsOnThisInstall() },
-            afterClear = { app.researchAnalyticsGate.eraseAfterClear(it) },
+            afterClear = { ids ->
+                app.stopAfterClear()
+                app.researchAnalyticsGate.eraseAfterClear(ids)
+            },
         )
     }
+    ClearSteps(app, model, onDone, modifier)
+}
+
+/**
+ * The clear's steps: on [MigrationClearScreen] until the person confirms, and from then on a page of the app's own in place of every other
+ * ([AppServices.clearing]).
+ */
+@Composable
+internal fun ClearSteps(app: AppServices, model: MigrationClearModel, onDone: () -> Unit, modifier: Modifier = Modifier) {
     val step by model.step.collectAsState()
     val scope = rememberCoroutineScope()
-    LaunchedEffect(model) { model.look() }
+    // Also when this page is built again over a look that its last building was cut off from.
+    LaunchedEffect(model) { if (model.step.value == ClearStep.Looking) model.look() }
 
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
         Text(stringResource(Res.string.migration_clear_title), style = MaterialTheme.typography.headlineMedium)
@@ -73,7 +87,7 @@ fun MigrationClearScreen(
                     Text(stringResource(Res.string.migration_clear_confirm))
                 }
                 Spacer(Modifier.height(8.dp))
-                Button(enabled = understood, onClick = { scope.launch { model.clear() } }) {
+                Button(enabled = understood, onClick = { app.clearing.start(model) }) {
                     Text(stringResource(Res.string.migration_clear_button))
                 }
             }
@@ -83,6 +97,11 @@ fun MigrationClearScreen(
                 if (s.removeBluetoothBond) {
                     Spacer(Modifier.height(8.dp))
                     Text(stringResource(Res.string.migration_clear_bond_notice))
+                }
+                // A computer. A phone has started afresh by now, and its fresh run says this ([ClearedNotice]).
+                app.platform.endRunAfterErase?.let { endRun ->
+                    Spacer(Modifier.height(16.dp))
+                    Button(onClick = endRun) { Text(stringResource(Res.string.settings_erase_device_close)) }
                 }
             }
             is ClearStep.Failed -> {
@@ -95,7 +114,23 @@ fun MigrationClearScreen(
             }
         }
 
-        Spacer(Modifier.height(24.dp))
-        OutlinedButton(onClick = { if (step != ClearStep.Running) onDone() }) { Text(stringResource(Res.string.common_back)) }
+        if (step !is ClearStep.Done) {
+            Spacer(Modifier.height(24.dp))
+            OutlinedButton(onClick = { if (step != ClearStep.Running) onDone() }) { Text(stringResource(Res.string.common_back)) }
+        }
     }
+}
+
+/**
+ * What the fresh run a phone starts after the clear says (SWR-MG-06): that it was cleared, and that the helmet is still to be removed from
+ * the phone's Bluetooth list. Only its button dismisses it: it comes up by itself, perhaps under a finger that was tapping the page before.
+ */
+@Composable
+internal fun ClearedNotice(done: ClearStep.Done, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = {},
+        title = { Text(stringResource(Res.string.migration_clear_done_title)) },
+        text = if (done.removeBluetoothBond) ({ Text(stringResource(Res.string.migration_clear_bond_notice)) }) else null,
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_ok)) } },
+    )
 }

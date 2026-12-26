@@ -41,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -57,6 +58,8 @@ import life.neurone.core.protocol.PersistedKeys
 import life.neurone.shared.AppServices
 import life.neurone.shared.LocalScreenCaptureGuard
 import life.neurone.shared.PlatformServices
+import life.neurone.shared.migration.ClearStep
+import life.neurone.shared.migration.EraseStep
 import life.neurone.shared.resources.*
 import life.neurone.shared.text.InstallValidationText
 import org.jetbrains.compose.resources.StringResource
@@ -121,16 +124,24 @@ fun NeurOneApp(services: AppServices) {
 }
 
 /**
- * The whole app on a host that starts afresh in place after an erase (the phones, `SWR-MG-17` (d)): the screens of the run [holder] holds,
- * composed again from scratch when it is replaced, so no screen keeps a reference to, or state from, the run the erase dropped. The fresh
- * run then says what the erase reported, until the person dismisses it ([ErasedNotice]).
+ * The whole app on a host that starts afresh in place after an erase (the phones, `SWR-MG-17` (d)) or after the clear that follows a move
+ * (`SWR-MG-06`): the screens of the run [holder] holds, composed again from scratch when it is replaced, so no screen keeps a reference to,
+ * or state from, the run that was dropped. The fresh run then says what was done, until the person dismisses it ([ErasedNotice],
+ * [ClearedNotice]).
  */
 @Composable
 fun NeurOneApp(holder: life.neurone.shared.RestartableAppServices) {
     val services by holder.current.collectAsState()
-    val erased by holder.lastErase.collectAsState()
+    val wiped by holder.lastErase.collectAsState()
     androidx.compose.runtime.key(services) { NeurOneApp(services) }
-    erased?.let { done -> MaterialTheme { ErasedNotice(done) { holder.acknowledgeErase() } } }
+    wiped?.let { done ->
+        MaterialTheme {
+            when (done) {
+                is EraseStep.Done -> ErasedNotice(done) { holder.acknowledgeErase() }
+                is ClearStep.Done -> ClearedNotice(done) { holder.acknowledgeErase() }
+            }
+        }
+    }
 }
 
 /**
@@ -190,6 +201,9 @@ private fun UnreadableHealthDataNotice(services: AppServices) {
 const val UNREADABLE_HEALTH_DATA_NOTICE_TAG = "unreadable_health_data_notice"
 
 /**
+ * Two pages come before everything of a person's, whoever is open: the clear of this phone once it is confirmed ([AppServices.clearing]) and
+ * the report of a restore that opened another person's profile ([AppServices.restoreReport]).
+ *
  * Whose state is shown (`REQ-SW03-47` (a), (b)): with no profile open, the person chooses theirs or adds one before anything of a person's
  * is collected or shown; with one open, that person's own onboarding and then the app, composed afresh for each person so no screen
  * keeps another person's state.
@@ -198,6 +212,20 @@ const val UNREADABLE_HEALTH_DATA_NOTICE_TAG = "unreadable_health_data_notice"
 private fun Root(services: AppServices) {
     val openId by services.openProfile.idFlow.collectAsState()
     val id = openId
+    // The page the open person chose. It outlives the two pages, so back from a clear that failed is Settings again, where it was asked for.
+    val chosen = remember(id) { mutableStateOf<AppTab?>(null) }
+
+    val clearing by services.clearing.model.collectAsState()
+    val confirmed = clearing
+    val restored by services.restoreReport.collectAsState()
+    val report = restored
+    if (confirmed != null || report != null) {
+        Frame(services, AppTab.SETTINGS, onSelect = null) { modifier ->
+            if (confirmed != null) ClearSteps(services, confirmed, services.clearing::leave, modifier)
+            else if (report != null) RestoredPage(report, services::acknowledgeRestore, modifier)
+        }
+        return
+    }
     if (id == null) {
         val hub by services.gattManager.hubIdentifier.collectAsState()
         Box(Modifier.windowInsetsPadding(bottomInsets(services.platform))) {
@@ -211,12 +239,12 @@ private fun Root(services: AppServices) {
         }
         return
     }
-    androidx.compose.runtime.key(id) { PersonRoot(services) }
+    androidx.compose.runtime.key(id) { PersonRoot(services, chosen) }
 }
 
 /** The open person's onboarding gates, then the app: the age declaration, the biometric release and research consent are each person's own. */
 @Composable
-private fun PersonRoot(services: AppServices) {
+private fun PersonRoot(services: AppServices, chosen: MutableState<AppTab?>) {
     val kv = services.keyValueStore
     var ageConfirmed by remember { mutableStateOf(kv.getBoolean(PersistedKeys.AGE_CONFIRMED_KEY)) }
     // An install that accepted before the shown flag existed has answered.
@@ -260,17 +288,18 @@ private fun PersonRoot(services: AppServices) {
                 },
             )
         }
-        else -> MainScaffold(services)
+        else -> MainScaffold(services, chosen)
     }
 }
 
 @Composable
-private fun MainScaffold(services: AppServices) {
+private fun MainScaffold(services: AppServices, chosen: MutableState<AppTab?>) {
     // Parity with MainTabView of the retired SwiftUI app: until hardware setup has finished once, the Session tab cannot be
     // reached and the app opens on Settings, where the setup wizard is shown.
     val flow = remember { SetupFlow(services.keyValueStore) }
     var setupComplete by remember { mutableStateOf(flow.isFirstSetupComplete) }
-    var selected by remember { mutableStateOf(if (setupComplete) AppTab.SESSION else AppTab.SETTINGS) }
+    val first = remember { if (setupComplete) AppTab.SESSION else AppTab.SETTINGS }
+    val selected = chosen.value ?: first
 
     // The warranty owner's page is put first for a helmet whose owner has never been asked, once the first setup is done (`REQ-SHDR-10` (o)).
     val hub by services.gattManager.hubIdentifier.collectAsState()
@@ -284,6 +313,32 @@ private fun MainScaffold(services: AppServices) {
         }
     }
 
+    Frame(services, selected, onSelect = { tab -> if (tab != AppTab.SESSION || setupComplete) chosen.value = tab }) { modifier ->
+        if (ownerFirst) {
+            WarrantyOwnerScreen(services, onDone = { ownerFirst = false }, modifier = modifier, first = true)
+        } else when (selected) {
+            AppTab.SESSION -> SessionTab(services, modifier)
+            AppTab.HISTORY -> HistoryScreen(services.sessionHistoryStore, modifier, services.edfDownload, services.platform.rememberFileTransfer())
+            AppTab.CONSUMABLES -> ConsumablesScreen(services, modifier)
+            AppTab.PRIVACY -> ConsentDashboardScreen(services, modifier)
+            AppTab.SETTINGS -> SettingsScreen(
+                services,
+                modifier,
+                setupRequired = !setupComplete,
+                onSetupFinished = {
+                    setupComplete = flow.isFirstSetupComplete
+                },
+            )
+        }
+    }
+}
+
+/**
+ * What a page past onboarding stands in: the destinations, the messages, and the panic control over every screen, always in the same place
+ * (`SWR-SS-09`). With no [onSelect] there is no other page to go to until this one is finished with: the destinations show and do nothing.
+ */
+@Composable
+private fun Frame(services: AppServices, selected: AppTab, onSelect: ((AppTab) -> Unit)?, content: @Composable (Modifier) -> Unit) {
     val snackbar = remember { SnackbarHostState() }
     // A wide window (a tablet, a desktop window) puts the destinations in a rail at the side and keeps the content to a readable width;
     // a narrow one (a phone) keeps the bottom bar and the full width. The screens are the same either way.
@@ -297,7 +352,8 @@ private fun MainScaffold(services: AppServices) {
                         AppTab.entries.forEach { tab ->
                             NavigationBarItem(
                                 selected = selected == tab,
-                                onClick = { if (tab != AppTab.SESSION || setupComplete) selected = tab },
+                                onClick = { onSelect?.invoke(tab) },
+                                enabled = onSelect != null,
                                 icon = { Icon(tab.icon, contentDescription = null) },
                                 label = { Text(stringResource(tab.label)) },
                             )
@@ -315,7 +371,8 @@ private fun MainScaffold(services: AppServices) {
                         AppTab.entries.forEach { tab ->
                             NavigationRailItem(
                                 selected = selected == tab,
-                                onClick = { if (tab != AppTab.SESSION || setupComplete) selected = tab },
+                                onClick = { onSelect?.invoke(tab) },
+                                enabled = onSelect != null,
                                 icon = { Icon(tab.icon, contentDescription = null) },
                                 label = { Text(stringResource(tab.label)) },
                             )
@@ -329,24 +386,8 @@ private fun MainScaffold(services: AppServices) {
                     Modifier.fillMaxHeight().weight(1f).windowInsetsPadding(keyboardInsets(services.platform)),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    val modifier = Modifier.fillMaxWidth().widthIn(max = CONTENT_MAX_WIDTH)
                     CompositionLocalProvider(LocalSnackbarHost provides snackbar) {
-                        if (ownerFirst) {
-                            WarrantyOwnerScreen(services, onDone = { ownerFirst = false }, modifier = modifier, first = true)
-                        } else when (selected) {
-                            AppTab.SESSION -> SessionTab(services, modifier)
-                            AppTab.HISTORY -> HistoryScreen(services.sessionHistoryStore, modifier, services.edfDownload, services.platform.rememberFileTransfer())
-                            AppTab.CONSUMABLES -> ConsumablesScreen(services, modifier)
-                            AppTab.PRIVACY -> ConsentDashboardScreen(services, modifier)
-                            AppTab.SETTINGS -> SettingsScreen(
-                                services,
-                                modifier,
-                                setupRequired = !setupComplete,
-                                onSetupFinished = {
-                                    setupComplete = flow.isFirstSetupComplete
-                                },
-                            )
-                        }
+                        content(Modifier.fillMaxWidth().widthIn(max = CONTENT_MAX_WIDTH))
                     }
                 }
             }
