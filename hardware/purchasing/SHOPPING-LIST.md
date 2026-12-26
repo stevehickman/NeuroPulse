@@ -52,6 +52,23 @@
 | CHECK IF YOU HAVE IT | Lab gear, tools or supplies. Buy only what is missing |
 | RENT/OUTSOURCE | Used briefly. Buying is the last choice |
 
+### The plan with no lab gear
+
+The principal has none of the lab gear (2026-12-26). **This plan replaces the order numbers above.** Totals add the rows named. "Quote" means that no price is known.
+
+| Step | Buy | Rows | US dollars |
+|---|---|---|---|
+| 1. Free, now | Send questions 1, 7 and 11: Luminus, the coupon boards **with LEDs fitted**, and two or three photometry labs | - | $0 |
+| 2. Weight test | Trial shell and weights, with shipping and tariff | M3, S4, S5, W1, W2 | $161 to $416 |
+| 3. LED test, done by a lab | LEDs, then coupon boards, then the lab | L1 to L5, S1 to S3; M1, M2; N6 | $1,167 to $5,415, plus fitting the LEDs (quote) |
+| 4. Test piece | Orders 5 and 6, and the gear to test it | Orders 5, 6; G5, G6, Q6, Q7, W4 | $2,083 to $5,879 |
+| 5. Converter noise test | Boards and gear. Rent or borrow what is used once | A1, A2, C1; G5, G6, Q1 to Q5, Q8 | $1,842 to $2,819 |
+
+- **Do not buy the light kit (G1 to G4).** The kit, its extras and the lab check it is likely to need come to $3,138 to $7,495. A lab alone costs $1,000 to $5,000, needs no glasses or soldering, and gives a result that can settle the pass limit.
+- **Hold the Nucleo boards** until step 5, unless the firmware port needs one sooner.
+- **Buy the supply and meters (G5, G6) once.** Steps 4 and 5 both count them, so the two together cost $375 to $628 less than their sum.
+- **Shipping and tariff in step 2** were worked out for a parcel that also holds the coupon boards. The shell alone should cost a little less.
+
 ## 2. Questions to ask vendors before ordering
 
 ### Question 1: the Luminus voltage group
