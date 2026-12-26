@@ -4,9 +4,9 @@
 
 **Document:** NP-NPPS-REF-001
 
-**Revision:** 86
+**Revision:** 87
 
-**Date:** 2026-12-15
+**Date:** 2026-12-26
 
 **Status:** ACTIVE
 
@@ -212,7 +212,7 @@
 
 > **Rev 86 (2026-12-15) — Links only (`NP-CONV-001` §4.5): the first use of each glossary term links its entry in `docs/GLOSSARY.md`, and each reference the References field lists is a link. No requirement, grammar rule or figure changed.**
 >
-> **Rev {NP-NPPS-REF-001 to} ({date}) — §6 and `REQ-NPPS-71` (e): the app shows the compiler's length warnings once it has sent a composite.** The principal ruled on 2026-12-14, on whether to show them at upload (`OI-NPPS-COMP-03`): "Show at upload too". Until this the apps compiled through `compile_json`, which returns the descriptor alone, so the app counted the validator's warnings in the protocol menu and showed the words of neither. JNI, the C ABI and WebAssembly now return the compiler's warnings from the call that returns the descriptor (`compile_report_json`), and the Session screen shows them until they are dismissed. Nothing waits for them, and no descriptor changes.
+> **Rev 87 (2026-12-26) — §6 and `REQ-NPPS-71` (e): the app shows the compiler's length warnings once it has sent a composite.** The principal ruled on 2026-12-14, on whether to show them at upload (`OI-NPPS-COMP-03`): "Show at upload too". Until this the apps compiled through `compile_json`, which returns the descriptor alone, so the app counted the validator's warnings in the protocol menu and showed the words of neither. JNI, the C ABI and WebAssembly now return the compiler's warnings from the call that returns the descriptor (`compile_report_json`), and the Session screen shows them until they are dismissed. Nothing waits for them, and no descriptor changes.
 
 **NeurOne Protocol Script (NPPS)** is the text format used to define, share, and store [NeurOne](GLOSSARY.md#neurone) [session protocols](GLOSSARY.md#session-protocol). Files use the `.npps` extension.
 
@@ -2420,3 +2420,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 84 | 2026-12-14 | NeurOne Software Engineering | **§4, §4.10, §4.15, §6, §12, the composite scale table, §14 REQ-NPPS-70 and REQ-NPPS-71 (new): intensity refused on vibrotactile_40hz (REQ-NPPS-24); an absent tms_protocol is rTMS in every byte (REQ-NPPS-49 (c)); the compiler refuses an rTMS block whose pulses do not fit, as the validator does (REQ-NPPS-70); a composite that would end a TMS block early is refused, naming both values (REQ-NPPS-71; the principal, 2026-12-13, closing OI-NPPS-TMS-02); OI-NPPS-COMP-02 raised.** |
 | 85 | 2026-12-15 | NeurOne Software Engineering | **§4.10, §6, §12, §14 REQ-NPPS-70 and REQ-NPPS-71: §6 states which length holds (precedence runs from the outside in, each level over its contents only); a layer runs its protocol as if it lasted the layer's length, shorter or longer, and a later layer under override stops an earlier block of its type; each difference is a warning naming both and which holds, from the compiler and the validator alike (REQ-NPPS-71; the principal, 2026-12-14, closing OI-NPPS-COMP-02); a layer longer than its protocol is no longer refused; an rTMS block's pulses are measured in the time the composite gives it (REQ-NPPS-70).** |
 | 86 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 87 | 2026-12-26 | NeurOne Software Engineering | **§6, §14 REQ-NPPS-71 (e): once the app has sent a protocol, the Session screen shows the compiler's warnings for it, until they are dismissed or another protocol is sent, and nothing waits for them; JNI, the C ABI and WebAssembly return the warnings from the call that returns the descriptor (the principal, 2026-12-14, closing OI-NPPS-COMP-03). No descriptor changes.** |
