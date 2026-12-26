@@ -51,47 +51,32 @@ fn arg(args: &[String], name: &str, default: &str) -> String {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned().unwrap_or_else(|| default.to_string())
 }
 
-/// One upload of device `d`, its `u`-th of the month: a helmet with `sockets` modules, every snapshot table in full,
-/// and the append rows of the one session since its last upload (a docking per session, the most uploads a helmet
-/// makes). Values are within every CHECK of schema revision G.
+/// One upload of device `d`, its `u`-th of the month: a helmet with `sockets` modules, every table in full (schema
+/// revision J holds no per-session row, OI-PRIV-82 Q2 A). Values are within every CHECK of schema revision J.
 fn record(d: usize, u: usize, sockets: usize) -> Value {
     let t = format!("\\x{:064x}", d + 1);
     let s = 10 + u as i64;
-    let uid = |k: usize| format!("\\x{:016x}", ((d + 1) << 8) + k + 1);
+    let mref = |k: usize| format!("\\x{:032x}", ((d + 1) << 8) + k + 1);
     let socket = |k: usize| (k + 1) as i64;
     let each = |f: &dyn Fn(usize) -> Value| -> Value { Value::Array((0..sockets).map(f).collect()) };
     json!({
         "devices": [{"warranty_token": t, "device_model": "NP-T1-HOME-STD", "hw_revision": "B",
-                     "manufacture_date": "2026-01-01", "factory_id": "F1", "session_count": s,
-                     "usb_c_insertion_count": s + 3, "supercap_cycle_count": 2 * s}],
-        "module_life": each(&|k| json!({"warranty_token": t, "module_uid": uid(k), "module_part_type": "T1-A-PBM-BASE",
-            "module_manufacture_date": "2026-01-01", "module_session_count": s, "module_mate_cycles_observed": 1,
-            "distinct_socket_count": 1})),
-        "module_inventory": each(&|k| json!({"warranty_token": t, "socket_number": socket(k), "module_uid": uid(k),
-            "module_part_type": "T1-A-PBM-BASE", "placement_index": 1})),
-        "socket_life": each(&|k| json!({"warranty_token": t, "socket_number": socket(k),
-            "socket_mate_cycles_observed": 1, "distinct_module_count": 1})),
-        "socket_part_type_wear": each(&|k| json!({"warranty_token": t, "socket_number": socket(k),
-            "module_part_type": "T1-A-PBM-BASE", "mate_cycles": 1, "distinct_module_count": 1,
-            "occupancy_session_count": s})),
-        "consumable_counts": [{"warranty_token": t, "electrode_tip_sessions": s, "vns_pad_sessions": s}],
-        "pbm_module_telemetry": each(&|k| json!({"warranty_token": t, "socket_number": socket(k), "module_uid": uid(k),
-            "module_part_type": "T1-A-PBM-BASE", "wavelength_nm": 660, "session_index": s, "module_session_index": s,
-            "placement_index": 1, "pd1_pd2_ratio_final": 1.02, "cal_source": "FACTORY", "peak_ntc_celsius": 38.5})),
-        "module_thermal_telemetry": each(&|k| json!({"warranty_token": t, "socket_number": socket(k),
-            "module_uid": uid(k), "session_index": s, "module_session_index": s, "placement_index": 1,
-            "peak_ntc_celsius": 38.5})),
-        "hub_thermal_telemetry": [{"warranty_token": t, "session_index": s, "hub_ntc_celsius": 31.5}],
-        "power_telemetry": [{"warranty_token": t, "session_index": s, "pd_negotiated_watts": 65,
+                     "manufacture_date": "2026-01-01", "factory_id": "F1", "record_seq": s}],
+        "module_life": each(&|k| json!({"warranty_token": t, "module_ref": mref(k), "module_part_type": "T1-A-PBM-BASE",
+            "module_manufacture_date": "2026-01-01"})),
+        "module_inventory": each(&|k| json!({"warranty_token": t, "socket_number": socket(k), "module_ref": mref(k),
+            "module_part_type": "T1-A-PBM-BASE"})),
+        "socket_life": each(&|k| json!({"warranty_token": t, "socket_number": socket(k)})),
+        "hub_thermal_telemetry": [{"warranty_token": t, "ntc_reference_drift_flag": false}],
+        "power_telemetry": [{"warranty_token": t, "pd_lowest_watts": 65, "pd_negotiation_failures": 0,
                              "supercap_capacitance_f": 22.0}],
-        "emf_shielding_telemetry": [{"warranty_token": t, "session_index": s, "passive_attenuation_db": 38.0,
+        "emf_shielding_telemetry": [{"warranty_token": t, "passive_attenuation_db": 38.0,
                                      "active_attenuation_db": 12.0}],
-        "storage_health": [{"warranty_token": t, "pre_eol_info": 1, "wear_indicator_slc": 3,
-                            "littlefs_block_utilisation": 0.2, "session_index": s}],
-        "eeg_impedance_trend": (1..=8).map(|e| json!({"warranty_token": t, "electrode_id": format!("E{e}"),
-            "trend_slope_ohm_per_session": 0.5, "session_index": s})).collect::<Vec<_>>(),
-        "accessory_auth_log": [{"warranty_token": t, "accessory_type": "VNS_CLIP", "auth_result": "PASS",
-                                "session_index": s}],
+        "storage_health": [{"warranty_token": t, "pre_eol_info": 1, "wear_indicator_slc": 3}],
+        "eeg_impedance_trend": (1..=8).map(|e| json!({"warranty_token": t, "electrode_id": format!("E{e}")}))
+            .collect::<Vec<_>>(),
+        "accessory_port_auth": (1..=3).map(|p| json!({"warranty_token": t, "accessory_slot": p}))
+            .collect::<Vec<_>>(),
     })
 }
 

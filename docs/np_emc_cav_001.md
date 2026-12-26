@@ -993,7 +993,7 @@ No throw, mating depth or projection figure for the blind-mate boss exists anywh
 set — the same finding as `OI-EMCCAV-09`, one component further in. What *is* known is what has to
 cross it, and it is not small:
 
-- **216 interface pins in 20 tail groups** (`NP-DRV-SHELL-002` §5.3, §10.1), plus the fluxgate/coil
+- **234 interface pins in 18 tail groups, 260 at the 20 provisioned** (`NP-DRV-SHELL-002` §5.3, §10.1), plus the fluxgate/coil
   harness;
 - in **four segregated contact groups with independent returns** — `{N1 power}`, `{N2/N5
   digital+safety}`, `{N4 post-ADC digital}`, `{fluxgate/coil harness}` — star-returned at the Hub PCB
@@ -1075,7 +1075,7 @@ on 2026-08-30 **only because the pneumatic loop that needed it went out of scope
 *"reopen only if the loop is revived."*
 
 > **That reopen trigger is too narrow.** The measurement is about **a formed mu-metal collar at the
-> posterior boss**, and it applies to whatever passes through it — pneumatic tubes or a 216-pin
+> posterior boss**, and it applies to whatever passes through it — pneumatic tubes or a 234-pin
 > blind-mate harness. **An outward-embossed boss needs exactly that bench number.** Recommend
 > reopening `OI-THCOOL-06` against the collar rather than against the loop. **`OI-EMCCAV-10`**, and
 > it is **time-boxed by `MECH-1`** for the same reason §4.3 gives.

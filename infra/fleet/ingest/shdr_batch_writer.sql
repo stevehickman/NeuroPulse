@@ -1,6 +1,6 @@
 -- NeurOne SHDR fleet ingest — batch writer (OI-PRIV-76, REQ-SHDR-14)
 -- Document: NP-INFRA-001 §3.4 (the batching is the deployment rule there)
--- Loads AFTER ci/shdr/shdr_fleet_schema.sql (schema Rev G), into the same database. The ingest service
+-- Loads AFTER ci/shdr/shdr_fleet_schema.sql (schema Rev J), into the same database. The ingest service
 -- (infra/fleet/ingest, Rust) is its only caller; ci/test_shdr_batch_writer.py drives it directly.
 --
 -- WHAT THIS REMOVES. PostgreSQL gives every row a transaction ID (xmin, assigned in commit order across the
@@ -32,20 +32,24 @@
 --      np_batch_write(month) is the same batch as one part. A batch's xmin then says exactly what ingest_month says (REQ-SHDR-11 holds
 --      nothing finer than a month); a batch closed by a count would split a month at a moment set by traffic.
 --   3. MERGES IGNORE ARRIVAL ORDER. A device that uploads more than once in a month, or whose older upload
---      arrives after a newer one, is merged by its own counters. Every upload carries exactly one devices row,
---      and its (session_count, usb_c_insertion_count) orders that device's uploads: both are grow-only, and a
---      docking is a USB-C insertion, so two dockings never share the pair. For the tables that hold one row
+--      arrives after a newer one, is merged by its own counter. Every upload carries exactly one devices row,
+--      and its record_seq orders that device's uploads (schema Rev J, OI-PRIV-123 (1); until Rev I the pair
+--      (session_count, usb_c_insertion_count), counts of use that OI-PRIV-82 Q4 removes). The helmet advances
+--      record_seq only when the record's content changes, so it counts changes of condition, not sessions or
+--      dockings, and two records with one record_seq hold the same content. For the tables that hold one row
 --      per key (the "snapshot" tables), each key takes its row from the newest upload that carries it, and an
 --      upload older than the newest one already stored for its device changes no snapshot row. Grow-only
---      counters also merge by GREATEST, so they never move back (module_life's trigger enforces it).
+--      counters also merge by GREATEST, so they never move back. Since schema Rev I every general table is a
+--      snapshot table (OI-PRIV-82 Q2 A, REQ-SHDR-24 (a)); only the characterisation window's table appends.
 --   4. A RESENT UPLOAD WRITES NOTHING (OI-PRIV-76 (d)). The phone keeps its record after any answer that is not
 --      2xx, so an upload whose 200 was lost is sent again: in the same month (two sealed rows of one upload) or in
 --      the next (the first already written). The snapshot tables and the devices row merge a copy harmlessly, but
---      twelve append tables (power_telemetry, fault_log, storage_health and nine others) have no natural key, and
---      would hold the record twice. Part 3's pair names an upload, so a copy is found by it: within the batch, by
---      two uploads with one device's same pair; across batches, by an upload whose pair is the one the device's
---      stored row holds. Either is dropped before anything is written. Nothing is added to the database to do
---      this: no column, no digest, no sequence, nothing that orders or dates a row.
+--      an append table (since Rev I, only the characterisation window's) has no natural key, and
+--      would hold the record twice. Part 3's record_seq names a record's content, so a copy is found by it:
+--      within the batch, by two uploads with one device's same record_seq; across batches, by an upload whose
+--      record_seq is the one the device's stored row holds. Either is dropped before anything is written; an
+--      unchanged helmet's upload is the same case and only marks the device seen in the batch month. Nothing else
+--      is added to the database to do this: no digest, nothing that orders or dates a row.
 --      WHY NOT A DIGEST OF THE RECORD, checked when it is staged. A plain digest stored beside the sealed row
 --      outlives the month key: anyone who later rebuilds a record from the SHDR tables, which hold every value in
 --      it, can match the digest to a staged row in an old backup or WAL segment, and so to that row's arrival
@@ -54,7 +58,7 @@
 --      LEFT: an upload older than the device's newest written one, sent again after the newer one was written (a
 --      phone whose answer was lost resends it after a second phone's newer record reached a batch), is not told
 --      from an older upload never written, which must write its append rows; it is written twice. Telling them
---      apart needs every written pair kept per device, which records how many dockings each month held.
+--      apart needs every written record_seq kept per device.
 --
 -- NO SUBTRANSACTIONS. Nothing below catches an exception around a write (no BEGIN … EXCEPTION, no SAVEPOINT):
 -- a subtransaction has its own xid, so rows written inside it would carry their own xmin and the single-xmin
@@ -142,33 +146,22 @@ RETURNS TABLE (target TEXT, kind TEXT, keys TEXT[], grow TEXT[], month_col TEXT,
 LANGUAGE sql IMMUTABLE AS $$
     VALUES
         ('devices',                     'devices',  ARRAY['warranty_token'], NULL::text[], 'last_seen_month', 1),
-        ('module_life',                 'snapshot', ARRAY['warranty_token','module_uid'],
-             ARRAY['module_session_count','module_mate_cycles_observed','distinct_socket_count'], 'last_seen_month', 2),
-        ('module_inventory',            'snapshot', ARRAY['warranty_token','socket_number'],
-             ARRAY['placement_index'], 'last_seen_month', 2),
-        ('socket_life',                 'snapshot', ARRAY['warranty_token','socket_number'],
-             ARRAY['socket_mate_cycles_observed','distinct_module_count'], 'last_seen_month', 2),
-        ('socket_part_type_wear',       'snapshot', ARRAY['warranty_token','socket_number','module_part_type'],
-             ARRAY['mate_cycles','distinct_module_count','occupancy_session_count'], 'last_seen_month', 2),
-        ('consumable_counts',           'snapshot', ARRAY['warranty_token'], ARRAY[]::text[], NULL, 2),
-        ('module_rotation_advice',      'snapshot', ARRAY['warranty_token','module_uid','advice_index'],
-             ARRAY['snooze_count'], 'ingest_month', 2),
-        ('firmware_history',            'append',   NULL, NULL, 'ingest_month', 3),
-        ('ota_events',                  'append',   NULL, NULL, 'ingest_month', 3),
-        ('module_placement_events',     'append',   NULL, NULL, 'ingest_month', 3),
-        ('pbm_module_telemetry',        'append',   NULL, NULL, 'ingest_month', 3),
-        ('emf_shielding_telemetry',     'append',   NULL, NULL, 'ingest_month', 3),
-        ('module_thermal_telemetry',    'append',   NULL, NULL, 'ingest_month', 3),
-        ('hub_thermal_telemetry',       'append',   NULL, NULL, 'ingest_month', 3),
-        ('power_telemetry',             'append',   NULL, NULL, 'ingest_month', 3),
-        ('accessory_auth_log',          'append',   NULL, NULL, 'ingest_month', 3),
-        ('calibration_history',         'append',   NULL, NULL, 'ingest_month', 3),
-        ('eeg_impedance_trend',         'append',   NULL, NULL, 'ingest_month', 3),
-        ('shdr_accel_records',          'append',   NULL, NULL, 'ingest_month', 3),
-        ('shdr_accel_characterisation', 'append',   NULL, NULL, 'ingest_month', 3),
-        ('irlt_telemetry',              'append',   NULL, NULL, 'ingest_month', 3),
-        ('fault_log',                   'append',   NULL, NULL, 'ingest_month', 3),
-        ('storage_health',              'append',   NULL, NULL, 'ingest_month', 3)
+        ('firmware_history',            'snapshot', ARRAY['warranty_token','install_seq'], ARRAY[]::text[], NULL, 2),
+        ('ota_events',                  'snapshot', ARRAY['warranty_token','attempt_seq'], ARRAY[]::text[], NULL, 2),
+        ('module_inventory',            'snapshot', ARRAY['warranty_token','socket_number'], ARRAY[]::text[], NULL, 2),
+        ('socket_life',                 'snapshot', ARRAY['warranty_token','socket_number'], ARRAY[]::text[], NULL, 2),
+        ('module_life',                 'snapshot', ARRAY['warranty_token','module_ref'], ARRAY[]::text[], NULL, 2),
+        ('emf_shielding_telemetry',     'snapshot', ARRAY['warranty_token'], ARRAY[]::text[], NULL, 2),
+        ('hub_thermal_telemetry',       'snapshot', ARRAY['warranty_token'], ARRAY[]::text[], NULL, 2),
+        ('power_telemetry',             'snapshot', ARRAY['warranty_token'], ARRAY[]::text[], NULL, 2),
+        ('accessory_port_auth',         'snapshot', ARRAY['warranty_token','accessory_slot'], ARRAY[]::text[], NULL, 2),
+        ('calibration_history',         'snapshot', ARRAY['warranty_token','sensor_id','coefficient_key'], ARRAY[]::text[], NULL, 2),
+        ('eeg_impedance_trend',         'snapshot', ARRAY['warranty_token','electrode_id'], ARRAY[]::text[], NULL, 2),
+        ('shdr_accel_records',          'snapshot', ARRAY['warranty_token'], ARRAY[]::text[], NULL, 2),
+        ('irlt_telemetry',              'snapshot', ARRAY['warranty_token'], ARRAY[]::text[], NULL, 2),
+        ('fault_log',                   'snapshot', ARRAY['warranty_token','fault_seq'], ARRAY[]::text[], NULL, 2),
+        ('storage_health',              'snapshot', ARRAY['warranty_token'], ARRAY[]::text[], NULL, 2),
+        ('shdr_accel_characterisation', 'append',   NULL, NULL, 'ingest_month', 3)
 $$;
 
 CREATE OR REPLACE FUNCTION np_check_month(p_month DATE)
@@ -294,9 +287,9 @@ $$;
 
 -- Picks, for every key of a snapshot table, the row from the newest upload that carries it, and keeps it only
 -- if that upload is not older than the newest upload already stored for its device. Leaves the candidates in
--- pg_temp.np_cand_<table>, in random order. "Newest" is the device's own (session_count,
--- usb_c_insertion_count); a true tie is the same upload delivered twice, and np_upload (a number the service
--- assigns after shuffling) breaks it, so the choice is never arrival order.
+-- pg_temp.np_cand_<table>, in random order. "Newest" is the device's own record_seq (schema Rev J: it advances only
+-- when the record's content changes, OI-PRIV-123 (1)); a true tie is the same content delivered twice, and np_upload
+-- (a number the service assigns after shuffling) breaks it, so the choice is never arrival order.
 CREATE OR REPLACE FUNCTION np_snapshot_candidates(p_target TEXT, p_keys TEXT[])
 RETURNS VOID LANGUAGE plpgsql AS $$
 DECLARE
@@ -306,13 +299,12 @@ BEGIN
     EXECUTE format($q$
         CREATE TEMP TABLE %1$I ON COMMIT DROP AS
         SELECT * FROM (
-            SELECT DISTINCT ON (%2$s) c.*, u.sessions AS np_s, u.insertions AS np_i
+            SELECT DISTINCT ON (%2$s) c.*, u.seq AS np_s
               FROM pg_temp.%3$I c JOIN pg_temp.np_uploads u USING (np_upload)
-             ORDER BY %2$s, u.sessions DESC, u.insertions DESC, c.np_upload
+             ORDER BY %2$s, u.seq DESC, c.np_upload
         ) x
         WHERE NOT EXISTS (SELECT 1 FROM pg_temp.np_prior p
-                           WHERE p.warranty_token = x.warranty_token
-                             AND (x.np_s, x.np_i) < (p.sessions, p.insertions))
+                           WHERE p.warranty_token = x.warranty_token AND x.np_s < p.seq)
         ORDER BY random()
     $q$, 'np_cand_' || p_target, k, 'np_in_' || p_target);
 END $$;
@@ -399,7 +391,7 @@ BEGIN
     -- Each upload's order key, and each device's newest upload already stored (taken before devices changes).
     DROP TABLE IF EXISTS pg_temp.np_uploads;
     CREATE TEMP TABLE np_uploads ON COMMIT DROP AS
-        SELECT np_upload, warranty_token, session_count AS sessions, usb_c_insertion_count AS insertions
+        SELECT np_upload, warranty_token, record_seq AS seq
           FROM pg_temp.np_in_devices;
     -- Every upload of a device is in one part, or the merges below would depend on which part each landed in.
     IF EXISTS (SELECT 1 FROM pg_temp.np_uploads u JOIN pg_temp.np_batch_devices d USING (warranty_token)) THEN
@@ -408,24 +400,31 @@ BEGIN
     INSERT INTO pg_temp.np_batch_devices (warranty_token) SELECT DISTINCT u.warranty_token FROM pg_temp.np_uploads u;
     DROP TABLE IF EXISTS pg_temp.np_prior;
     CREATE TEMP TABLE np_prior ON COMMIT DROP AS
-        SELECT d.warranty_token, d.session_count AS sessions, d.usb_c_insertion_count AS insertions
+        SELECT d.warranty_token, d.record_seq AS seq
           FROM public.devices d WHERE d.warranty_token IN (SELECT u.warranty_token FROM pg_temp.np_uploads u);
 
     -- A RESENT UPLOAD WRITES NOTHING (part 4 of the header). An upload is a copy of one already counted when its
-    -- device's (session_count, usb_c_insertion_count) is another upload's in this batch (all but one copy are
-    -- dropped, the one with the lowest np_upload, a number the service assigned after shuffling), or is the pair
-    -- the device's stored row already holds (the newest upload of an earlier batch). Its rows are removed from
-    -- every input table before anything is written, so a table with no natural key does not hold it twice.
+    -- device's record_seq is another upload's in this batch (all but one copy are dropped, the one with the lowest
+    -- np_upload, a number the service assigned after shuffling), or is the record_seq the device's stored row
+    -- already holds (the newest upload of an earlier batch). Its rows are removed from every input table before
+    -- anything is written, so a table with no natural key does not hold it twice. Since record_seq advances only
+    -- when the content changes, an unchanged helmet sends the same record_seq every time: such an upload writes
+    -- nothing either, except that the device is marked seen in this month (np_seen, below), which survival
+    -- analysis needs (OI-PRIV-82 Q3 A).
     DROP TABLE IF EXISTS pg_temp.np_resent;
     CREATE TEMP TABLE np_resent ON COMMIT DROP AS
         SELECT x.np_upload FROM (
-            SELECT u.*, row_number() OVER (PARTITION BY u.warranty_token, u.sessions, u.insertions
+            SELECT u.*, row_number() OVER (PARTITION BY u.warranty_token, u.seq
                                            ORDER BY u.np_upload) AS copy
               FROM pg_temp.np_uploads u) x
          WHERE x.copy > 1
             OR EXISTS (SELECT 1 FROM pg_temp.np_prior p
-                        WHERE p.warranty_token = x.warranty_token
-                          AND p.sessions = x.sessions AND p.insertions = x.insertions);
+                        WHERE p.warranty_token = x.warranty_token AND p.seq = x.seq);
+    -- The devices an unchanged upload came from: already stored, now seen in this month.
+    DROP TABLE IF EXISTS pg_temp.np_seen;
+    CREATE TEMP TABLE np_seen ON COMMIT DROP AS
+        SELECT DISTINCT u.warranty_token FROM pg_temp.np_uploads u JOIN pg_temp.np_resent r USING (np_upload)
+         WHERE EXISTS (SELECT 1 FROM pg_temp.np_prior p WHERE p.warranty_token = u.warranty_token);
     FOR t IN SELECT b.target FROM np_batch_tables() b LOOP
         EXECUTE format('DELETE FROM pg_temp.%I i USING pg_temp.np_resent r WHERE i.np_upload = r.np_upload',
                        'np_in_' || t.target);
@@ -440,22 +439,23 @@ BEGIN
             -- row is created. Nothing depends on which upload arrived first.
             INSERT INTO public.devices AS d
                 (warranty_token, device_model, hw_revision, manufacture_date, factory_id,
-                 session_count, usb_c_insertion_count, supercap_cycle_count,
-                 factory_reset_count, device_transferred, last_seen_month)
+                 record_seq, factory_reset_count, device_transferred, last_seen_month)
             SELECT i.warranty_token, min(i.device_model), min(i.hw_revision), min(i.manufacture_date),
-                   min(i.factory_id), max(i.session_count), max(i.usb_c_insertion_count),
-                   max(i.supercap_cycle_count), max(i.factory_reset_count), bool_or(i.device_transferred), p_month
+                   min(i.factory_id), max(i.record_seq),
+                   max(i.factory_reset_count), bool_or(i.device_transferred), p_month
               FROM pg_temp.np_in_devices i
              GROUP BY i.warranty_token
              ORDER BY random()
             ON CONFLICT (warranty_token) DO UPDATE SET
-                session_count         = GREATEST(d.session_count, EXCLUDED.session_count),
-                usb_c_insertion_count = GREATEST(d.usb_c_insertion_count, EXCLUDED.usb_c_insertion_count),
-                supercap_cycle_count  = GREATEST(d.supercap_cycle_count, EXCLUDED.supercap_cycle_count),
+                record_seq            = GREATEST(d.record_seq, EXCLUDED.record_seq),
                 factory_reset_count   = GREATEST(d.factory_reset_count, EXCLUDED.factory_reset_count),
                 device_transferred    = d.device_transferred OR EXCLUDED.device_transferred,
                 last_seen_month       = GREATEST(d.last_seen_month, EXCLUDED.last_seen_month);
             GET DIAGNOSTICS n_out = ROW_COUNT;
+            -- A device whose only uploads this month were unchanged is still seen in this month.
+            UPDATE public.devices d SET last_seen_month = GREATEST(d.last_seen_month, p_month)
+             WHERE d.warranty_token IN (SELECT s.warranty_token FROM pg_temp.np_seen s)
+               AND d.last_seen_month < p_month;
 
         ELSIF t.kind = 'snapshot' THEN
             PERFORM np_snapshot_candidates(t.target, t.keys);
@@ -464,47 +464,25 @@ BEGIN
                 -- A module sits in one socket (uq_module_inventory_one_socket_per_module), and the index is
                 -- checked row by row, so a module that moved would collide with its old socket part-way through.
                 -- First, inside the candidates: a module named in two sockets (rows from two uploads) stays in
-                -- the socket from the newer upload, then the lower placement_index loses, then the higher socket
-                -- number; the other socket is recorded empty. Then, in the stored rows of every device with a
-                -- candidate: each socket about to be written, and each socket holding a module about to land
-                -- elsewhere, is emptied first. The candidates then fill them.
+                -- the socket from the newer upload, then the higher socket number loses; the other socket is
+                -- recorded empty. Then, in the stored rows of every device with a candidate: each socket about to
+                -- be written, and each socket holding a module about to land elsewhere, is emptied first. The
+                -- candidates then fill them. (Rev I: module_ref in place of module_uid, and no placement_index.)
                 UPDATE pg_temp.np_cand_module_inventory c
-                   SET module_uid = NULL, module_part_type = NULL, module_fw_version = NULL
-                 WHERE c.module_uid IS NOT NULL AND EXISTS (
+                   SET module_ref = NULL, module_part_type = NULL, module_fw_version = NULL
+                 WHERE c.module_ref IS NOT NULL AND EXISTS (
                        SELECT 1 FROM pg_temp.np_cand_module_inventory o
-                        WHERE o.warranty_token = c.warranty_token AND o.module_uid = c.module_uid
+                        WHERE o.warranty_token = c.warranty_token AND o.module_ref = c.module_ref
                           AND o.socket_number <> c.socket_number
-                          AND (o.np_s, o.np_i, o.placement_index, -o.socket_number)
-                            > (c.np_s, c.np_i, c.placement_index, -c.socket_number));
+                          AND (o.np_s, -o.socket_number)
+                            > (c.np_s, -c.socket_number));
                 UPDATE public.module_inventory m
-                   SET module_uid = NULL, module_part_type = NULL, module_fw_version = NULL
-                 WHERE m.module_uid IS NOT NULL AND EXISTS (
+                   SET module_ref = NULL, module_part_type = NULL, module_fw_version = NULL
+                 WHERE m.module_ref IS NOT NULL AND EXISTS (
                        SELECT 1 FROM pg_temp.np_cand_module_inventory c
                         WHERE c.warranty_token = m.warranty_token
-                          AND (c.socket_number = m.socket_number OR c.module_uid = m.module_uid));
+                          AND (c.socket_number = m.socket_number OR c.module_ref = m.module_ref));
                 n_out := np_snapshot_apply(t.target, t.keys, t.grow, t.month_col, p_month);
-
-            ELSIF t.target = 'module_rotation_advice' THEN
-                -- At most one PENDING advice per (device, module) (uq_rotation_advice_one_pending), also checked
-                -- row by row. A PENDING candidate is dropped when another candidate for the same module is
-                -- PENDING with a higher advice_index (advice_index is the device's own counter), or when a stored
-                -- PENDING row for the module stays PENDING (no candidate changes it). Then every candidate that
-                -- leaves PENDING is applied before any candidate that enters it.
-                DELETE FROM pg_temp.np_cand_module_rotation_advice c
-                 WHERE c.outcome = 'PENDING' AND (
-                       EXISTS (SELECT 1 FROM pg_temp.np_cand_module_rotation_advice o
-                                WHERE o.warranty_token = c.warranty_token AND o.module_uid = c.module_uid
-                                  AND o.outcome = 'PENDING' AND o.advice_index > c.advice_index)
-                    OR EXISTS (SELECT 1 FROM public.module_rotation_advice s
-                                WHERE s.warranty_token = c.warranty_token AND s.module_uid = c.module_uid
-                                  AND s.outcome = 'PENDING' AND s.advice_index <> c.advice_index
-                                  AND NOT EXISTS (SELECT 1 FROM pg_temp.np_cand_module_rotation_advice o
-                                                   WHERE o.warranty_token = s.warranty_token
-                                                     AND o.module_uid = s.module_uid
-                                                     AND o.advice_index = s.advice_index
-                                                     AND o.outcome <> 'PENDING')));
-                n_out := np_snapshot_apply(t.target, t.keys, t.grow, t.month_col, p_month, 'c.outcome <> ''PENDING''')
-                       + np_snapshot_apply(t.target, t.keys, t.grow, t.month_col, p_month, 'c.outcome = ''PENDING''');
 
             ELSE
                 n_out := np_snapshot_apply(t.target, t.keys, t.grow, t.month_col, p_month);

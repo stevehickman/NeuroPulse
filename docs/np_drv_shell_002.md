@@ -305,7 +305,7 @@ coils and sensors to the layer each one's physics wanted.
 | **N2** | Control | `SDA`, `SCL`, `SYNC`, `ALERT#` | Two-level segmented I2C tree (§3.4) + broadcast sync | Per-socket I2C device |
 | **N3** | Local sense | `PD1`, `PD2`, `NTC` | Point-to-point, **≤50 mm**, tile → cluster carrier | Cluster [ADC](GLOSSARY.md#adc) — **never leaves the cluster** |
 | **N4** | Electrode | EEG record lanes, tES drive lanes | Per-cluster mux onto **N shared guarded lanes** (§3.5) | ADS1299 bank at the PAN |
-| **N5** | Safety enable | `SAFE_EN[n]`, one per cluster | Star, direct from the [Safety MCU](GLOSSARY.md#safety-mcu) | Cluster PDN hard gate (§6) |
+| **N5** | Safety enable | Two nets: `SAFE_EN[n]`, one per cluster, and `PBM_CRANIAL_PERMIT`, the same net to every cluster *(added 2026-12-26, `OI-HUB-C25`)* | Star through the cluster tails. `SAFE_EN[n]` is commanded by the hub (HUB-REQ-C05); `PBM_CRANIAL_PERMIT` comes from the [Safety MCU](GLOSSARY.md#safety-mcu) through the hub PCB's inverting buffer (HUB-REQ-C06) | Cluster PDN hard gate (§6) |
 
 ### 3.1 Cluster definition (topological, not lattice-bound)
 
@@ -659,7 +659,8 @@ sensor reads nominal while the hazard grows.
 **Requirement:** the boss presents **segregated contact groups with independent returns** —
 {N1 power}, {N2/N5 digital+safety}, {N4 post-ADC digital}, {fluxgate/coil harness} — star-returned
 at the Hub PCB, with no shared return conductor between the power group and the fluxgate/coil group.
-See **REQ-EMI-05** and **OI-SHELL2-02**.
+See **REQ-EMI-05** and **OI-SHELL2-02**. `PBM_CRANIAL_PERMIT` (tail conductor 13, §5.2) crosses in the
+{N2/N5 digital+safety} group, on one contact per tail like `SAFE_EN[n]`.
 
 > **Time-boxed.** This is cheap to specify now and expensive later: it constrains the boss contact
 > layout, which **MECH-1** tools. It must be settled before MECH-1 cuts the posterior boss.
@@ -1145,13 +1146,21 @@ has a convention to adopt. See `NP-CONV-001` §3.
 | 8 | `SCL` | N2 | |
 | 9 | `SYNC` | N2 | Broadcast phase reference |
 | 10 | `ALERT#` | N2 | Open-drain, wire-OR across cluster |
-| 11 | `SAFE_EN[n]` | N5 | **Direct from the Safety MCU** (§6) |
+| 11 | `SAFE_EN[n]` | N5 | Class B enable for this cluster, **commanded by the hub** (HUB-REQ-C05, §6). *It read "Direct from the Safety MCU" until 2026-12-26* |
 | 12 | `SHLD` | — | Drain / guard reference |
-| | **12 conductors per cluster tail** | | |
+| 13 | `PBM_CRANIAL_PERMIT` | N5 | Class C permit, active-high, the same net on every tail; from the safety MCU through the hub PCB's inverting buffer (HUB-REQ-C06). Pull-down at the cluster end |
+| | **13 conductors per cluster tail** | | |
 
 N3 does not appear — it terminates on the controller by design. N4 lanes are a separate shared
-bundle (§3.5), not part of the per-cluster tail. **Conductor 11 (`SAFE_EN[n]`) is conditional — see
-§7.1a**; if the single Class C cranial enable is accepted the tail drops to **11 conductors**.
+bundle (§3.5), not part of the per-cluster tail.
+
+> **★ DECIDED 2026-12-26 (the principal, `OI-HUB-C25` option A) — `PBM_CRANIAL_PERMIT` takes a 13th
+> tail conductor.** Each cluster's load switch needs two enables (HUB-REQ-C06 (d)): the hub's Class B
+> `SAFE_EN[n]` and the safety MCU's Class C permit. The 12-conductor tail carried only the first, so as
+> drawn no cluster could power. Conductors 1 to 12 keep their numbers. **What fails if it is not met:**
+> no cranial PBM at all, or, if the permit is tied HIGH or left out of the gate to get round that, the
+> Class C cut no longer reaches the lattice (R-11). **The 12 → 11 reduction (§7.1a) is not taken and is
+> closed:** it assumed one broadcast enable net, and HUB-REQ-C05 and HUB-REQ-C06 need both.
 
 ### 5.3 Conductor count — the honest comparison
 
@@ -1160,14 +1169,16 @@ bundle (§3.5), not part of the per-cluster tail. **Conductor 11 (`SAFE_EN[n]`) 
 | Retired NP-DRV-SHELL-001 | 5 zone modules | 5 × 20-pin ZIF | 100 (+10 separate EEG cables = 110) |
 | Option 1 (per-socket tails) | 80 | 80 × 20-pin ZIF | **1,600** |
 | Rev 1 (cluster carriers, 12 clusters) | 80 | *12 × 12-pin* | *144* |
-| **Rev 2 (cluster controllers, 18 clusters)** | **80** | **18 × 12-pin** (20 positions) | **216**, EEG included (240 if all 20 populated) |
-| *Rev 2 if `SAFE_EN[n]` broadcasts (§7.1a)* | *80* | *18 × 11-pin* | *198 (220 at 20)* |
+| *Rev 2 until 2026-12-26 (cluster controllers, 18 clusters, no permit conductor)* | *80* | *18 × 12-pin* | *216 (240 at 20)* |
+| **Current (13-conductor tail, §5.2)** | **80** | **18 × 13-pin** (20 positions) | **234**, EEG included (260 if all 20 populated) |
+| *Not taken: `SAFE_EN[n]` as the one broadcast (§7.1a)* | *80* | *18 × 11-pin* | *198 (220 at 20)* |
 
-The replacement is **~2.0× the retired conductor count while serving 16× the sockets and absorbing
+The replacement is **~2.1× the retired conductor count while serving 16× the sockets and absorbing
 the EEG harness**, and **~7× fewer conductors** than the naive per-socket design. It is *not* a
 reduction against the retired design and this document does not claim one — it is a change from
 scaling with socket count to scaling with cluster count. **Rev A stated ~1.3× against 144; the
-SYM-1 correction moves that to ~2.0×**, and the comparison is restated rather than left stale.
+SYM-1 correction moved that to ~2.0× at 216, and the permit conductor (§5.2) to ~2.1× at 234**, and
+the comparison is restated rather than left stale.
 
 ### 5.4 Power budget — recomputed at 24 V
 
@@ -1478,10 +1489,10 @@ breaks the tree (§3.4) breaks the connector count. **Both are replaced.**
 | Item | Rev 1 | **Rev 2** | Note |
 |---|---|---|---|
 | Cluster tail connectors | *12 (16 positions)* | **18 populated, spec 20 positions** | `NP-HW-HEXTILE-001` §8.2.2 **option 1, recommended**. 20 rather than 18 absorbs a REG-1 re-cut without a second re-spin |
-| Pins per connector | 12 | **12** (11 if §7.1a) | Pinout fixed by §5.2 |
-| Total interface pins | *144 (192 at 16)* | **216** (240 if all 20 populated) | vs 100 on the retired 5-slot design |
+| Pins per connector | 12 | **13** *(12 until 2026-12-26)* | Pinout fixed by §5.2. Conductor 13 is `PBM_CRANIAL_PERMIT` (`OI-HUB-C25`) |
+| Total interface pins | *144 (192 at 16)* | **234** (260 if all 20 populated) | vs 100 on the retired 5-slot design |
 | Host I2C segmentation | *1 × 8-channel branch switch* | **4 × PCA9548A on LPI2C1–4** | D-7's 32-segment tree (§3.4). 18 of 32 used |
-| Safety-MCU enable GPIO | *12 (16 provisioned)* | **1** *(Rev 3 — was 18/20 provisioned)* | **One broadcast Class C line**, Safety MCU sourced. §7.1a **ADOPTED** per OI-HUB-C07. The 18 `SAFE_EN[n]` gates remain on the cluster controllers as **Class B**, hub-commanded (**HUB-REQ-C05**). **Reset polarity unresolved — `RISK-SHELL-03` / OI-RISK4-01** |
+| Safety-MCU enable GPIO | *12 (16 provisioned)* | **1** *(Rev 3 — was 18/20 provisioned)* | **One broadcast Class C line**, Safety MCU sourced. §7.1a **ADOPTED** per OI-HUB-C07. The 18 `SAFE_EN[n]` gates remain on the cluster controllers as **Class B**, hub-commanded (**HUB-REQ-C05**). The broadcast line reaches the clusters as `PBM_CRANIAL_PERMIT`, tail conductor 13 (HUB-REQ-C06, which also settled the reset polarity) |
 | `SYNC` driver | 1 | 1 | Broadcast, phase-locked to the EEG sample frame (§9.5) |
 | `ALERT#` input | 1 per cluster, wire-OR | 1 per cluster, wire-OR | Or one wire-OR aggregate with I2C interrogation |
 | PDN feed | *rated at the vault ceiling* | **24 V boost stage**, ~35 W / ~1.46 A | New Hub PCB Rev C hardware — §5.4, OI-HUB-C19 |
@@ -1489,11 +1500,18 @@ breaks the tree (§3.4) breaks the connector count. **Both are replaced.**
 
 **Why 20 rather than widening the tail.** Adding *tails* is the cheap axis and adding *conductors*
 is the expensive one — §7.3 records that a single extra conductor costs **16 hub pins** (now 18–20),
-because it is paid on every tail. Two extra connector positions cost 24 pins once. This asymmetry is
+because it is paid on every tail. Two extra connector positions cost 26 pins once (24 at 12 conductors). This asymmetry is
 exactly why `NP-HW-HEXTILE-001` §8.2.2 recommends option 1 and rejects option 7 (pairing clusters
 onto shared tails), which would also break "board + clamp + sockets as a single [FRU](GLOSSARY.md#fru)".
 
 ### 7.1a The conditional that makes the connector count REG-1-proof — condition now satisfied
+
+> **★ CLOSED 2026-12-26 (the principal, `OI-HUB-C25`): the 12 → 11 reduction is not taken.** This
+> section assumes that `SAFE_EN[n]` becomes the one broadcast Class C line. HUB-REQ-C05 and HUB-REQ-C06
+> (`NP-HW-HUB-001` §7.2) later made them two nets: a hub-commanded Class B `SAFE_EN[n]` per cluster, and
+> the Class C broadcast `PBM_CRANIAL_PERMIT`. Both are in the tail, so it is **13 conductors** (§5.2).
+> **Build against 20 positions and 13-conductor tails.** The text below is retained as the record; its
+> "12-conductor" build instruction and its referral to OI-HEXTILE-14 are superseded.
 
 > **Status: ✅ ADOPTED 2026-08-16.** OI-HUB-C07 closed in favour of the single Class C bit
 > (`NP-HW-HUB-001` Rev 4 §7.2.1; `NP-HW-HEXTILE-001` Rev 5 §8.4.1). Everything below now holds:
@@ -1559,9 +1577,9 @@ Correct — and it is replicated onto the cluster carriers, not onto Hub PCB Rev
 | # | Rev 1 assumption | Disposition |
 |---|---|---|
 | 1 | 12 V bus rail (**OI-SHELL2-01**) | **CHALLENGED AND OVERTURNED.** 24 V, per D-6 / OI-HUB-C17b. §5.4. OI-SHELL2-01 closes |
-| 2 | 12-conductor tail — adding a conductor costs 16 hub pins | **Accepted, unchallenged.** The cost is now **18–20** hub pins per conductor, which strengthens it. §7.1a may *remove* one |
+| 2 | 12-conductor tail — adding a conductor costs 16 hub pins | **Accepted, unchallenged.** The cost is now **18–20** hub pins per conductor, which strengthens it. **A 13th was added 2026-12-26 at that cost** (`PBM_CRANIAL_PERMIT`, `OI-HUB-C25`, §5.2) |
 | 3 | ADS1299 bank at the PAN, not the Hub PCB | **Accepted, and called the better placement** — keeps µV electrode lanes off the parting-plane boss. Residual **OI-SHELL2-10** stays open |
-| 4 | `SAFE_EN[n]` sourced by the Safety MCU, not the i.MX RT1062 | **Accepted and *required*, not merely preferred** — it is HUB-REQ-C02, and it is what keeps the cluster tier IEC 62304 Class B rather than Class C |
+| 4 | `SAFE_EN[n]` sourced by the Safety MCU, not the i.MX RT1062 | **Accepted and *required*, not merely preferred** — it is HUB-REQ-C02, and it is what keeps the cluster tier IEC 62304 Class B rather than Class C. **Superseded for `SAFE_EN[n]` by HUB-REQ-C05: the hub commands it.** The safety MCU's own line to the clusters is `PBM_CRANIAL_PERMIT` (HUB-REQ-C06, conductor 13) |
 
 **Two new assumptions Rev 2 adds, which the Hub PCB Rev C task should challenge if it disagrees:**
 
@@ -1572,8 +1590,8 @@ Correct — and it is replicated onto the cluster carriers, not onto Hub PCB Rev
    broadcast enable, which would make the count largely irrelevant.~~ **Rev 3: OI-HUB-C07 DID adopt
    the broadcast enable, so this assumption's condition has fired.** The count is now largely
    insensitive to cluster count, and revisiting it — including the 12 → 11 conductor reduction — is
-   **OI-HEXTILE-14's** decision. 20 positions and 12-conductor tails remain the build baseline until
-   that item takes it.
+   **OI-HEXTILE-14's** decision. **Settled 2026-12-26 (`OI-HUB-C25`): the reduction is not taken; the
+   build baseline is 20 positions and 13-conductor tails.**
 
 ---
 
@@ -1876,7 +1894,7 @@ pass/fail with supporting evidence.
 | SH2-DRC-10b | `SEAT#` asserts only when every other contact is home; a partially-seated tile that answers I2C is detected (§5.1.3a) | Bench: partial insertion sweep with PD readback | No plausible-but-wrong dose reading at any insertion depth | EE/FW |
 | SH2-DRC-11 | IPX4 maintained at the socket contact array after 10 swap cycles | Test | IPX4 (RISK-16 precedent) | ME |
 | SH2-DRC-12 | `SAFE_EN[n]` gates the cluster LED rail and the tES record/stim selector | Schematic + bench | No emission with `SAFE_EN[n]` low, any bus state | EE/Safety |
-| SH2-DRC-13 | **Restated Rev 5 (2026-09-25).** `SAFE_EN[n]` and `PBM_CRANIAL_PERMIT` both read **LOW (disabled)** while undriven and through the power-on reset of whichever tier drives them. Each cluster's load switch conducts only when both are HIGH (`NP-HW-HUB-001` HUB-REQ-C06). *Rev 4 read: "`SAFE_EN[n]` defaults LOW at Safety-MCU power-on reset". It named the wrong commander, because HUB-REQ-C05 has the **hub** drive `SAFE_EN[n]`* | Schematic review + [BSP](GLOSSARY.md#bsp) review | Both nets LOW before any modality task starts; pull-downs present at every receiver; the AND is realised in hardware | EE/Safety + FW |
+| SH2-DRC-13 | **Restated Rev 5 (2026-09-25).** `SAFE_EN[n]` and `PBM_CRANIAL_PERMIT` both read **LOW (disabled)** while undriven and through the power-on reset of whichever tier drives them. Each cluster's load switch conducts only when both are HIGH (`NP-HW-HUB-001` HUB-REQ-C06). They arrive on tail conductors 11 (`SAFE_EN[n]`) and 13 (`PBM_CRANIAL_PERMIT`) (§5.2). *Rev 4 read: "`SAFE_EN[n]` defaults LOW at Safety-MCU power-on reset". It named the wrong commander, because HUB-REQ-C05 has the **hub** drive `SAFE_EN[n]`* | Schematic review + [BSP](GLOSSARY.md#bsp) review | Both nets LOW before any modality task starts; pull-downs present at every receiver; the AND is realised in hardware | EE/Safety + FW |
 | SH2-DRC-14 | Watchdog expiry removes all cluster rails <50 ms | Bench | <50 ms (CLAUDE.md §4.2) | EE/Safety |
 | SH2-DRC-15 | `VLED+`/`PGND` broadside overlap and loop area per cluster feed | CAD/stackup | ≤25 mm², dielectric ≤0.2 mm (REQ-EMI-06) | EE |
 | SH2-DRC-16 | **EEG artifact with all LEDs at full PWM load** (retained from retired DRC-18c) | Oscilloscope, prototype | **<5 µVpp**, all frequencies | EE |
