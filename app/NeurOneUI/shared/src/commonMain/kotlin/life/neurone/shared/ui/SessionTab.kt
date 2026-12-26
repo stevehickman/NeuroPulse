@@ -31,9 +31,17 @@ import org.jetbrains.compose.resources.stringResource
  * where ProtocolMenuView was presented from SessionView. Everything the screens read comes from [AppServices]
  * (the hub link and the protocol library), and the two platform actions, asking the operating system for
  * Bluetooth access and signing a protocol, go through `PlatformServices`.
+ *
+ * [compileWarnings] are the compiler's for the protocol last sent (`REQ-NPPS-71` (e)). The caller holds them, because this tab is gone
+ * while another is open; [onCompileWarnings] gives it the next protocol's when one is sent, and none when the person dismisses them.
  */
 @Composable
-fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
+fun SessionTab(
+    services: AppServices,
+    compileWarnings: List<String>,
+    onCompileWarnings: (List<String>) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var showMenu by remember { mutableStateOf(false) }
     val gatt = services.gattManager
     val uploader = services.protocolUploader
@@ -71,9 +79,6 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
     var consentScreenFor by remember { mutableStateOf<List<life.neurone.core.protocol.NPModalityType>?>(null) }
     // A protocol held back until its author acknowledges each zone-model caution (docs/reference/safety-zones.md).
     var awaitingCautions by remember { mutableStateOf<Pair<NPProtocolEntry.Single, List<NPZoneCaution>>?>(null) }
-
-    // What the compiler warned of in the protocol last sent (REQ-NPPS-71 (e)): on the session screen until it is dismissed or another is sent.
-    var compileWarnings by remember { mutableStateOf<List<String>>(emptyList()) }
 
     // A protocol the person went back to edit from the acknowledgement request (SWR-SS-04); the menu opens its editor.
     var editRequest by remember { mutableStateOf<NPProtocolEntry?>(null) }
@@ -154,7 +159,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
             // refusal before sending (SWR-UP-02). A refusal before sending (the compile failed, the cervical gate held it)
             // marks nothing.
             if (result is ProtocolUploader.Result.Success) {
-                compileWarnings = result.warnings
+                onCompileWarnings(result.warnings)
                 scope.launch {
                     val verdict = uploader.verify(result.sentHash)
                     services.protocolLibrary.recordUploadResult(
@@ -307,7 +312,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
                 else -> ({ choosingClinician = true })
             },
             compileWarnings = compileWarnings,
-            onDismissCompileWarnings = { compileWarnings = emptyList() },
+            onDismissCompileWarnings = { onCompileWarnings(emptyList()) },
         )
     }
 }

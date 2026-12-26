@@ -284,6 +284,10 @@ private fun MainScaffold(services: AppServices) {
         }
     }
 
+    // What the compiler warned of in the protocol last sent (REQ-NPPS-71 (e)). Held above the tabs, so that a visit to another tab
+    // does not lose it, and under the open person, so that no one else reads it; in memory only, so it records nothing.
+    var compileWarnings by remember { mutableStateOf<List<String>>(emptyList()) }
+
     val snackbar = remember { SnackbarHostState() }
     // A wide window (a tablet, a desktop window) puts the destinations in a rail at the side and keeps the content to a readable width;
     // a narrow one (a phone) keeps the bottom bar and the full width. The screens are the same either way.
@@ -334,7 +338,7 @@ private fun MainScaffold(services: AppServices) {
                         if (ownerFirst) {
                             WarrantyOwnerScreen(services, onDone = { ownerFirst = false }, modifier = modifier, first = true)
                         } else when (selected) {
-                            AppTab.SESSION -> SessionTab(services, modifier)
+                            AppTab.SESSION -> SessionTab(services, compileWarnings, onCompileWarnings = { compileWarnings = it }, modifier)
                             AppTab.HISTORY -> HistoryScreen(services.sessionHistoryStore, modifier, services.edfDownload, services.platform.rememberFileTransfer())
                             AppTab.CONSUMABLES -> ConsumablesScreen(services, modifier)
                             AppTab.PRIVACY -> ConsentDashboardScreen(services, modifier)

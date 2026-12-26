@@ -1,11 +1,10 @@
 package life.neurone.core.npps
 
 /**
- * The calls the Rust NPPS core exposes, as strings in and strings out. [NppsCore] marshals JSON around them and
- * nothing else, so a backend is one
- * binding of `common/npps-core`: JNI on the JVM, the C ABI (`common/npps-ffi`) on Apple
- * targets, the WebAssembly build in a browser. Every binding must answer for the same input
- * exactly as the others do, because the core, not the binding, decides what an input means.
+ * The calls the Rust NPPS core exposes, as strings in and strings out. [NppsCore] marshals JSON around them and nothing
+ * else, so a backend is one binding of `common/npps-core`: JNI on the JVM, the C ABI (`common/npps-ffi`) on Apple
+ * targets, the WebAssembly build in a browser. Every binding must answer for the same input exactly as the others do,
+ * because the core, not the binding, decides what an input means.
  */
 internal interface NppsBackend {
     fun parse(source: String): String

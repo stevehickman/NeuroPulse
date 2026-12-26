@@ -1,7 +1,10 @@
 package life.neurone.shared
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -39,6 +42,7 @@ import life.neurone.shared.ble.NeurOneGattManager
 import life.neurone.shared.resources.*
 import life.neurone.shared.session.ProtocolUploader
 import life.neurone.shared.text.installValidationText
+import life.neurone.shared.ui.AppTab
 import life.neurone.shared.ui.NeurOneApp
 import life.neurone.shared.ui.OnboardingKeys
 import org.jetbrains.compose.resources.StringResource
@@ -135,7 +139,7 @@ class UploadWarningsTest {
     private val used = listOf(
         Res.string.upload_compile_warnings_title, Res.string.upload_compile_warnings_body, Res.string.common_ok,
         Res.string.session_choose_protocol_button, Res.string.session_end_button, Res.string.panic_button_description, Res.string.panic_stop,
-        Res.string.common_back,
+        Res.string.common_back, AppTab.SESSION.label, AppTab.HISTORY.label,
     )
 
     /** The whole app over [hub], linked, for a person who has been through setup and consented to treatment. */
@@ -174,6 +178,11 @@ class UploadWarningsTest {
         onAllNodesWithText(text(Res.string.session_choose_protocol_button))[0].performScrollTo().performClick()
         onNode(hasScrollToNodeAction()).performScrollToNode(hasText(protocol))
         onNodeWithText(protocol).performClick()
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.open(tab: AppTab) {
+        onNode(hasText(text(tab.label)) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).performClick()
         waitForIdle()
     }
 
@@ -217,6 +226,16 @@ class UploadWarningsTest {
         choose("Deep Sleep")
         assertTrue(hub.uploads.size > sent, "the second protocol was sent")
         onNodeWithText(text(Res.string.upload_compile_warnings_title)).assertDoesNotExist()
+    }
+
+    // @verifies REQ-NPPS-71#e
+    @Test fun they_are_still_there_after_a_visit_to_another_tab() = runComposeUiTest {
+        start(FakeHub())
+        choose("Sleep Wind-Down")
+        open(AppTab.HISTORY)
+        onNodeWithText(text(Res.string.upload_compile_warnings_title)).assertDoesNotExist()
+        open(AppTab.SESSION)
+        onNodeWithText(text(Res.string.upload_compile_warnings_title)).assertIsDisplayed()
     }
 
     private companion object {
