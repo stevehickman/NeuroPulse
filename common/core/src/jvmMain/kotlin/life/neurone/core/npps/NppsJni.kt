@@ -11,7 +11,7 @@ internal object NppsJni : NppsBackend {
 
     @JvmStatic private external fun nativeParse(source: String): String
 
-    @JvmStatic private external fun nativeCompile(request: String): ByteArray
+    @JvmStatic private external fun nativeCompileReport(request: String): String
 
     @JvmStatic private external fun nativeNamespace(request: String): String
 
@@ -30,7 +30,7 @@ internal object NppsJni : NppsBackend {
     @JvmStatic private external fun nativeMigrationSecret(request: String, secrets: ByteArray): ByteArray
 
     override fun parse(source: String): String = nativeParse(source)
-    override fun compile(request: String): ByteArray = nativeCompile(request)
+    override fun compileReport(request: String): String = nativeCompileReport(request)
     override fun namespace(request: String): String = nativeNamespace(request)
     override fun serialize(request: String): String = nativeSerialize(request)
     override fun validate(request: String): String = nativeValidate(request)

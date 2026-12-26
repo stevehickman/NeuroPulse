@@ -136,6 +136,20 @@ class PresenceUnlockWiringTest {
         assertEquals(1, backend.configured, "the unlock reads the sealed consent and starts it")
     }
 
+    // They say what the person runs, and nothing holds them but memory, so they do not come back at the unlock.
+    // @verifies REQ-PRES-01#d REQ-NPPS-71#e
+    @Test fun what_the_compiler_warned_of_is_not_held_while_locked() {
+        val app = launch(Item(), Recorder())
+        app.unlock()
+        app.showCompileWarnings(app.openProfile.id, listOf("Layer 1 runs for 10m"))
+        assertEquals(listOf("Layer 1 runs for 10m"), app.compileWarnings.value)
+
+        app.presenceLock!!.lock()
+        assertEquals(emptyList(), app.compileWarnings.value)
+        app.unlock()
+        assertEquals(emptyList(), app.compileWarnings.value)
+    }
+
     // #936: the key the system deleted leaves the person's data unreadable, and the app opened as if it had none, saying nothing.
     // @verifies REQ-PRES-09#d
     @Test fun data_left_unreadable_by_a_deleted_key_is_reported_after_the_unlock_until_the_person_dismisses_it() {
