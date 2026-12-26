@@ -6,6 +6,8 @@
 
 **Status:** Working note, not a controlled document. A paper check by a session that did not write the design. Nothing was built, simulated or measured.
 
+**Second pass:** The revised circuits were rechecked. The current verdict is in section 8, and sections 1 to 6 are the first pass, kept as written.
+
 **Purpose:** To prepare the human Safety review. It does not replace that review, decides nothing and closes no open item.
 
 **Method:** The duties in section 2 were taken from the sources first, and the design was then compared with them.
@@ -130,24 +132,120 @@ SC §12 is a direction, not a design. No connector, conductor list or cable faul
 
 ## 7. Questions for the Safety reviewer
 
-Ordered by hazard. The recommended answers are this reviewer's, not decisions.
+Updated after the second pass (section 8). Ordered by hazard. The recommended answers are this reviewer's, not decisions. N numbers are the new findings in §8.3.
 
 | # | Hazard | Question | Recommended answer |
 |---|---|---|---|
-| 1 | Shock or burn: an output stage or a late gate sticks on | Must each stimulation output be sensed after its last switch, with an automatic feed cut? (S1) | Yes, for the pads, ear clip, nasal light and goggles. This is the largest gap |
-| 2 | Any output on during a test, or no second cut | Must both feeds be sensed, and proved off, before a permit is raised? (S2) | Yes. No permit test without it |
-| 3 | Scalp burn: lost ground return | Can an open `DGND` turn a board on or make `OT_OK` read well? (S3) | Treat it as yes until a circuit analysis and a bench test show otherwise |
-| 4 | Skin burn: bad contact passes | Which way does the contact signal run, and who changes the Class C code? (S4) | Keep the firmware's present direction and fit the circuit to it |
-| 5 | Skin burn: a pad lifts in use | Is a current and voltage check during sessions required? (`OI-FMEA-05`) | Yes, before T1 release |
-| 6 | Uncontrolled restart | Must a power-loss or main-processor stop be latched in hardware? (S5) | Yes. A return of power must never restore a permit |
-| 7 | Scalp burn: tile sensor reads cool | Is one sensor for both thermal layers acceptable? Does the tile fuse near 70 °C exist? (S7, M10) | No to the first without another layer. Settle the fuse before choosing the second sensor |
+| 1 | Shock or burn: an output stage or a late gate sticks on | Reopen the decision of 2026-09-25 for the five T1 outputs: sense each after its last switch, with a second feed cut? (S1) | Yes, version 2. If not, record version 1's gap as an accepted risk and write the ALARP justification still owed |
+| 2 | Any output on during a test | Is a weak supply behind the outputs acceptable as a test method? (S2, N1, N2) | Not as drawn. The main switches cannot run on it. Ask for a test that is shown to work, and then judge its energy |
+| 3 | Scalp burn: lost ground return | Is the ground diode enough? (S3, N4) | Only after a bench test at the worst diode drop, cold and hot. Ask for the fault to be reported, because it is otherwise hidden |
+| 4 | Scalp burn: tile sensor reads cool | Is one sensor for both thermal layers acceptable? Is the tile fuse near 70 °C still required? (M10) | No to the first without another layer. Settle the fuse before choosing the second sensor |
+| 5 | Scalp burn: a comparator loses its supply in mid-session | May this fault stay hidden until the next grant? (S9) | Yes, if the session length is bounded, because it needs a hot tile and a failed Class B throttle as well |
+| 6 | Scalp burn: the safety processor hangs | Feed the joined `OT_OK` lines into the vault switch in hardware? | Yes. It is the only heat cut that would need no processor |
+| 7 | Skin burn: bad contact passes, or a pad lifts in use | Is a current and voltage check during sessions required? (`OI-FMEA-05`) Which limits hold: 10 or 5 kΩ, and the pad minimum? (`OI-FMEA-14`) | Yes, before T1 release. The limits are for Safety and Clinical |
 | 8 | Nasal burn | What are the temperature and light limits? (`OI-NASAL-02`) | Release stays blocked. Draw the circuit without a trip value |
-| 9 | Eye exposure | May the goggles be powered before they are known to be seated? (S6) | No. Give the sensors their own supply |
-| 10 | Eye exposure | Is a Class B eye-open check enough, and how fast must a lift stop the light? | State the time first. Require Class C if the current limit alone is not accepted as enough |
-| 11 | Stimulation after the plug is pulled | What is the time limit, and is one leaking switch acceptable as a single fault? (S10) | Set the limit from tDCS and light. Require a second, independent sign of detachment |
-| 12 | Current step on a sudden stop | Is an immediate tDCS cut without its ramp acceptable? (`OI-FMEA-15`) | Clinical must answer. Cutting is preferred to a collapsing rail |
-| 13 | Stuck enable on nine lines | Reopen the decision of 2026-09-25? | Yes, for the five T1 lines, with the feed cut. Read-back alone is not enough |
-| 14 | All protection lost together | Is over-voltage on the shared rail a single fault to be covered? (S11) | Yes. Add an independent cut |
-| 15 | Open bowls | Must an opening latch stop a session, and must each latch be seen to open? (`OI-TSHELL2-02`) | Yes to both |
-| 16 | Split hub | May the USB stop depend on one feed switch in the off-head unit? (S12) | No. Send the loss signal as well, and write a full cable fault table before choosing the layout |
-| 17 | Loss of the Class C temperature inputs | May the five old inputs retire? (`OI-FMEA-06`) | Only after circuit 1 is corrected, verified and accepted |
+| 9 | Eye exposure | May the eye-open sensor's 940 nm light run without a safety permit? (N8) Is a Class B check enough, and how fast must a lift stop the light? | Count that light in the exposure from the start, or gate it. State the time first |
+| 10 | Eye exposure | May a shorted channel resistor stay hidden for the product's life? (M8) | No. Use two in series, and test them at the factory |
+| 11 | Stimulation after the plug is pulled | What is the time limit? May stimulation run on a USB-A cable, and which processor enforces the answer? (S10, N9) | Set the limit from tDCS and light. No. State whether Class B may enforce it |
+| 12 | Uncontrolled restart | Must every power-loss or main-processor stop be latched in hardware? (S5) | Yes. The proposed latch does it on paper |
+| 13 | Protection that trips too often | How long may an output take to fall before the safety processor calls it a fault? (N3) | Derive it from the hazard, then size the capacitors and discharge to meet it |
+| 14 | Current step on a sudden stop | Is an immediate tDCS cut without its ramp acceptable? (`OI-FMEA-15`) | Clinical must answer. Cutting is preferred to a collapsing rail |
+| 15 | All protection lost together | Is over-voltage on the shared rail a single fault to be covered? (S11, N5) | Yes. The cut must hold off by itself until power is removed |
+| 16 | Open bowls | Must an opening latch stop a session, and must each latch be seen to open? (`OI-TSHELL2-02`) | Yes to both |
+| 17 | Split hub | May the USB stop depend on one switch? (S12) | No. The revised §13 sends the signal as well. Design the cable fully before choosing the layout |
+| 18 | Loss of the Class C temperature inputs | May the five old inputs retire? (`OI-FMEA-06`) | Only after circuit 1 is verified and accepted. Version 2 cannot fit without this or a register |
+
+## 8. Second pass
+
+**Checked:** 2026-12-26, against the revised safety-circuits.md (second version). SC2 is that file. SC line numbers in sections 1 to 5 refer to the first version. The first-pass findings are unchanged.
+
+**Status words:** **Closed** means closed on paper: the drawing and its fault rows are right. **Partly** means the direction is right and something named here is missing.
+
+### 8.1 Result
+
+| | Version 1 (keeps the 2026-09-25 decision) | Version 2 (needs it reopened) |
+|---|---|---|
+| To Safety for review | **Yes.** Its gaps are stated openly | **Yes,** with N1 to N3 shown as open |
+| Into schematics | **In part.** Permit gates, stop latch, seat and nasal logic, latch loop and pin map can be drawn. Correct N3, N5, N6 and N7 first in the parts they touch. Write its self-test order (N10) | **Not yet.** The output senses and the weak test supply do not work as drawn (N1, N2). The rest is as version 1 |
+
+No drawing should be released for layout until Safety has answered questions 1, 11, 13 and 15 in section 7.
+
+### 8.2 First-pass findings rechecked
+
+| # | Status | Evidence in the revision |
+|---|---|---|
+| S1 | V1 **open,** and stated as a gap. V2 **partly** | The sense point is after the last switch, which is the right place (SC2:216-219). The means of sensing fails: N1, N2. The false "remains" rows are gone (SC2:250-260) |
+| S2 | V1 **partly.** V2 **partly** | `VAULT_FEED_RB` proves the vault off in both, and `SAFE_EN[n]` is held LOW (SC2:95, SC2:227). V1 senses nothing on the auxiliary feed and has no written order (N10). V2 depends on N1 and N2 |
+| S3 | **Partly** | The diode points the right way, blocks in normal use, and also takes the enable pull-down to `PGND` (SC2:66-67). Levels are asserted, not shown: N4 |
+| S4 | **Closed** for scale; new fault N6 | Reading = full scale × 10 kΩ ÷ (10 kΩ + contact), which inverts exactly to IMP:126. Zero gives open and full scale gives 0 Ω, both refused. The gain and the leg need tolerances |
+| S5 | **Closed** | The clear acts regardless of the clock (SN74LVC1G74 DS). Only an edge of `STOP_ARM`, from the safety processor, sets it. The main processor can only clear permits. At power-up `MAIN_STOPPED` holds it clear. Class C firmware must still be written |
+| S6 | **Closed** | Separate sensor supply, seat known before the permit (SC2:317-329). Side effect: N8 |
+| S7 | **Closed** | 470 kΩ to 3.3 V moves the node by about 11 mV, or 0.6 °C at 62 °C (recalculated). Mux leakage stays to be checked |
+| S8 | **Closed** for the permit; new neighbours in N7 | Lines moved apart, and steps 2 and 5 make them differ. EL:99, EL:103 and nets.csv carry the same swap. The tile socket's `ALERT#` is another connector and is not affected. SHELL2 §5.2 still shows the old order, as stated |
+| S9 | **Partly,** and acceptable to put to Safety | `PWR_FAIL#` is now driven HIGH. Its part, TPS3895, is also "undefined" below 0.8 V, but with no supply it has nothing to drive HIGH with (inference). Every comparator is tested before each grant (steps 3 and 5). A loss during a session stays hidden until the next grant |
+| S10 | **Closed** for C to C. **Open** for A to C | The hub's pull-down lowers CC when either end is unplugged. With an A to C cable CC follows `VBUS`, so a leaking switch can hold it up. SC2:157 says so |
+| S11 | **Partly** | An independent reference ahead of the converter is right. The cut does not latch as claimed, and the clamp is not sized: N5 |
+| S12 | **Closed** as a direction | `USB_OK` crosses the cable, and either path stops the output. The cable has a fault table (SC2 §13) |
+| M1 | **Closed** | Schmitt buffer before the gate |
+| M2 | **Closed** | `STOPPED` and `PWR_BAD` are pulled HIGH, and the feeds stay off |
+| M3 | **Closed** | Clamps drawn; 0.5 V part in one path |
+| M4 | **Partly** | Open-drain inverter with pull-down. The main processor's pin data is still unread, and SC2 says so |
+| M5 | **Closed** | Test steps 2 and 3 |
+| M6 | **Closed** | Recorded only while the permit is HIGH and no stop is latched |
+| M7 | **Closed** | Pull-up at the inverter and a start-up delay |
+| M8 | **Closed** as a claim | Withdrawn. The hidden short goes to Safety |
+| M9 | **Closed** | Row changed to Test |
+| M10 | **Closed** | Right that the 85 °C cutoff is the safety processor's own chip (FMEA §3.4 description). HEXTILE:282 counts it in the tile's junction chain, which looks wrong and should go to `OI-FMEA-06` |
+| M11 | **Closed** | Stated as part of the proposal |
+| M12 | **Partly** | Listed as an action. No firmware does it yet. The output senses moved off PA8 |
+| M13 | **Partly** | Listed as a factory action, not done |
+| M14 | **Partly** | The table exists. Most entries are missing, so no path can be compared with 50 ms |
+
+**Q1 to Q4:** all four are answered in the revision. **Limits:** none was changed by the revision. The limits it names still match their sources.
+
+### 8.3 New faults brought in by the fixes
+
+**Safe direction** means the fault stops or refuses sessions wrongly. It is still serious, because the circuit would not work and the pressure would be to weaken the check.
+
+| # | Weight | Applies to | Finding | Correction |
+|---|---|---|---|---|
+| N1 | **Serious** | V2 | **The senses must read two very different voltages.** `OUT_x` and `AUX_FEED_RB` reach the processor through a series resistor only. The auxiliary voltage is not stated, and the candidate switch allows 18 V. The processor's pins allow at most 5.5 V. A divider that makes the real feed safe makes the 3 V test level read LOW, so step 2 fails or a dead sense passes | Use a comparator or a clamped input for each sense, and state its threshold against both supplies. nets.csv says the vault read-back is "divided and clamped"; the drawing does not |
+| N2 | **Serious,** safe direction | V2 | **The weak test supply cannot run the output switches.** It gives at most 0.1 mA. TPS22810 needs 2.7 V and draws 49 µA typical, 70 µA maximum, once on. Through 33 kΩ that leaves about 1.7 V typical (calculated). TPS2553 draws 100 to 120 µA typical, as much as or more than the supply can give. The auxiliary switch's output discharge, if fitted, pulls the rail lower still. The test would refuse every session | Test each permit by a separate read-back, or give the test supply a current limit that the switches can live on, and have Safety judge the energy. Add a diode, so that the real feed cannot drive back into the 3.3 V rail |
+| N3 | **Serious,** mostly safe direction | V1 vault; V2 all | **A normal stop looks like a stuck switch.** A sense after the switch stays HIGH until the capacitors empty. "Two reads in a row" is two firmware loops. A fault that needs a power cycle could then follow every ordinary stop. A long wait added to hide this would delay the real cut | Set one time limit from the hazard, discharge each output actively within it, and start the two reads after it |
+| N4 | **Serious** | Both | **The ground diode's levels are close (calculated from typical figures).** With `DGND` open, the board's LOW arrives at the hub near 0.5 to 0.85 V. The processor's LOW limit is 0.99 V at 3.3 V. Hub LOW signals reach the board about 0.3 to 0.5 V below its ground, where the processor's limit is −0.3 V and the logic gates' is −0.5 V. The board also loses that much supply. The 24 V load switch is not chosen, so its off level is unknown. The fault is hidden, and Class B reports it | Fix the board's 3.3 V current, choose the diode for it, and show both directions of every signal. Add series resistors. Rate the diode for 24 V in reverse. Let the hub measure the offset |
+| N5 | **Serious** | Both | **The over-voltage cut does not latch.** TPS2660 latches off for over-current. Its over-voltage input turns it back on by itself about 0.2 ms after the voltage falls. A converter that has failed high would then pulse the rail again and again. It also needs 4.2 V, and nobody has shown how the 3.3 V rail runs from the store, whose voltage in SC2's example is 2.7 V. Saving state after an unplug, and the after-unplug check, both need that | Add a real latch, on the input side, that only removal of power clears. Draw the store's path to the 3.3 V converter. If it goes round the eFuse, it goes round the protection too |
+| N6 | **Serious,** safe direction | Both | **The contact circuit has no detector.** Amplifier, filter and ADC are drawn. A balanced 1 kHz signal averages to zero after a filter, which reads as open. The firmware takes one conversion, not timed to the signal. Every contact would be refused, or read at random without the filter | Add a synchronous detector or a peak hold with a defined scale. Otherwise Class C sampling must change, and "no Class C arithmetic changes" no longer holds |
+| N7 | Minor | Both | **The new neighbours of `OT_OK[n]` are only half tested.** It now sits between `SYNC` and `SAFE_EN[n]`. During a session `SAFE_EN[n]` is HIGH, so a short hides a hot board. The test finds that only if the neighbour wins the fight between two drivers. `SYNC` has no stated level in the test. `ALERT#`, pulled up, now sits beside the permit | Put a series resistor in the `OT_OK[n]` driver, so the neighbour always wins. Hold `SYNC` HIGH in the steps that expect LOW. Make the permit's pull-down stronger than the `ALERT#` pull-up |
+| N8 | Minor | Both | The eye-open sensor is now powered at all times, so its 940 nm light has no safety gate and can run on a lifted goggle | Count it in the exposure, or gate its light separately |
+| N9 | Minor | Both | Refusing sessions without a PD contract closes the USB-A gap only through the PD controller and Class B software | Say who enforces it, and whether Safety accepts that |
+| N10 | Minor | V1; V2 goggles | Version 1 has no self-test order. In version 2, `OUT_GOG` sits after the seat switch, so step 2 can pass only with the goggles lowered, while §6 tests them raised. It cannot pass with no goggles fitted | Write version 1's order. Split the goggle test into raised and lowered steps |
+| N11 | Minor | Both | `IMP_CONN` and `IMP_CAL` give four states for five jobs: electrodes, open, two test resistors, and a choice of channel. No decoder is drawn. The isolated switches need 4.5 V or more, and no such rail is listed | Draw the decoder and the supply |
+| N12 | Minor | Both | `MAIN_STOPPED` and `CABLE_LOST` reach the permits only through the latch. A latch stuck at "run" loses both. The start test finds it, and the 1.5 s watchdog remains | Accept, and state it in the hidden-fault list, or add a second path |
+
+### 8.4 Pins recounted
+
+Counted again from the table in SC2 §10. The part has 60 pins; 34 and reset are used, so 25 are free.
+
+| | Version 1 | Version 2 |
+|---|---|---|
+| Added | 8 + 3 + 1 + 2 + 1 + 2 + 2 = **19** | 19 + 2 + 5 = **26** |
+| Left, old temperature inputs kept | **6** | **−1** |
+| Left, the five retired | **11** | **4:** PB10, PB11, PC14, PC15 |
+
+- **SC2's counts are right, and no pin is used twice in version 2.**
+- **Version 1 as listed uses PA1 and PA3, which the old temperature inputs still hold.** SC2's footnote moves the two signals to PC14 and PA15. nets.csv shows both uses and does not carry the footnote.
+- **T2 is three short,** as SC2 says. The shift register fits with none spare, and needs its own failure analysis.
+- **N1 to N12 need no more pins,** unless the permits are read back separately (N2). That takes five, and version 2 has four.
+
+### 8.5 The swap and the board areas elsewhere
+
+EL, nets.csv and board-envelopes.md agree with SC2 on the swap and on the added parts. Boards are 51 to 54 % full against a limit of 55 %, so the additions in N4 and N7 have almost no room. The hub's new parts have no area in board-envelopes.md, which says so.
+
+### 8.6 Opened for the second pass
+
+| Source | Result |
+|---|---|
+| ti.com: TPS2660, TPSI2072-Q1, TPS3895, SN74LVC1G74, TPS25730 | Downloaded, and the parts used above were read |
+| ti.com: TPS22810, TPS2553; st.com: STM32G071 | Read again for supply current, minimum supply and input levels |
+| vishay.com, analog.com | **Refused or no answer** on both tries. The SS14 figure of 0.50 V at 1 A is SC2's and was not checked |
+| USB-C standard, STM32N657 datasheet, IEC 60601-1, IEC 62471 | Not opened. The CC behaviour in S10 is this reviewer's knowledge |
