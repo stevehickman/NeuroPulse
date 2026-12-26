@@ -295,6 +295,7 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 
 **More decisions (the principal, 2026-12-26):**
 
+- **Budget: "plan the full amount".** Taken to mean the recommended path in [BUDGET.md](../purchasing/BUDGET.md), one complete tested Home helmet, about $102,000 likely ($43,000 to $264,000), and not the two-helmet path. **It is a plan, not a release of money:** every purchase stays on hold until the principal releases it.
 - **Python is approved for CAD**, in `hardware/design/` only. It answers decision 2 for CAD; everything else stays in TypeScript.
 - **Look for ways to make the other parts lighter.** This is a standing aim for every part on the head.
 - **The support arm is a fallback, not part of the product.** Design it far enough to know its cost and parts list. Do not build any until there is demand.
