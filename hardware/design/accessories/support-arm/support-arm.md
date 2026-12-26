@@ -19,7 +19,7 @@
 | Cost of parts and assembly | **$176 to $391 at 100 units; $75 to $159 at 1,000**, plus $19,500 to $48,000 of tooling for 1,000 units. These are estimates, not quotes, and they leave out the items in §4 |
 | How firm is the cost? | Weak. Four of 20 lines have any price behind them, seen only in search results |
 | Mass | 4.4 kg with all weights, about 5.2 kg in its carton |
-| What the helmet must reserve now | One hang point, already in the frame session's design. I ask for 168 N there, not 100 N (§6) |
+| What the helmet must reserve now | One hang point, already in the frame session's design. It is designed for the 168 N this arm needs (§6) |
 
 ## 2. Concepts compared
 
@@ -217,7 +217,7 @@ I found no risk row or open item for helmet weight or for this accessory. None i
 | Item | Reserve |
 |---|---|
 | Place | On the midline, 31 mm behind the ear canals and 168 mm above them, as [structure.json](../../structure/structure.json) has it. It balances well: what is left on the neck acts 14 mm in front of the ear canals, inside the 20 mm band |
-| Load | **168 N, straight up and up to 45° off, instead of 100 N.** That is four times the coupler's 42 N. By scaling the frame session's figures, skin stress goes from 1.8 to 3 MPa and thread stress from 8 to 13 MPa, straight up. The 45° case is not calculated |
+| Load | **168 N, straight up and up to 45° off.** That is four times the coupler's 42 N. [structure.md](../../structure/structure.md) now designs for it, 45° included, with a solid carbon patch of 21 mm radius round the insert. Foam alone fails |
 | Form | M4 thread, bonded insert with a 24 mm flange in the outer shell, titanium, no hole through the mu-metal |
 | Clear space outside | 24 mm across and 60 mm high |
 | When there is no arm | A flush plug, about 1 g |

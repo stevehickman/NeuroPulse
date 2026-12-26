@@ -217,9 +217,9 @@
   "hangPoint": {
    "atBreakawayN": 42,
    "askForN": 168,
-   "frameSessionUsesN": 100,
-   "skinPunchThereMPa": 3,
-   "threadThereMPa": 13
+   "frameSessionUsesN": 168,
+   "skinPunchThereMPa": 7.8,
+   "threadThereMPa": 39
   },
   "floorStand": {
    "baseRadius": 350,

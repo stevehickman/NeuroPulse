@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 640" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#222"><rect width="1180" height="640" fill="#fff"/>
 <text x="24" y="34" font-size="19" font-weight="bold">Heat post, from the light board to the outside of the shell</text>
-<text x="24" y="54" >To scale, sizes in mm. The head is below. Adds up to 3.5 K/W, or 3.9 with the hot spot, against 4.3. Calculated, not tested.</text>
+<text x="24" y="54" >To scale, sizes in mm. The head is below. Adds up to 3.7 K/W, or 4.1 with the hot spot, against 4.3. Calculated, not tested.</text>
 <path d="M191.1 194.5 L928.9 194.5 L928.9 192.8 L191.1 192.8 Z" fill="#8d8d8d" stroke="#333" stroke-width="0.4"/>
 <path d="M191.1 192.8 L928.9 192.8 L928.9 184.3 L191.1 184.3 Z" fill="#e8e4da" stroke="#333" stroke-width="0.4"/>
 <path d="M191.1 190.3 L928.9 190.3 L928.9 186.9 L191.1 186.9 Z" fill="#7b86a6" stroke="#333" stroke-width="0.4"/>
@@ -27,35 +27,35 @@
 <path d="M798.7 308.4 L832.7 308.4 L832.7 282.9 L798.7 282.9 Z" fill="#c9971c" stroke="#333" stroke-width="0.8"/>
 <path d="M808.9 318.6 L822.5 318.6 L822.5 308.4 L808.9 308.4 Z" fill="#c9971c" stroke="#333" stroke-width="0.8"/>
 <path d="M802.9 268.5 L828.4 268.5 L828.4 230.2 L802.9 230.2 Z" fill="#c9971c" stroke="#333" stroke-width="0.8"/>
-<path d="M254 560 L866 560 L866 547.3 L254 547.3 Z" fill="#dbe7f2" stroke="#333" stroke-width="0.8"/>
-<path d="M255.7 547.3 L864.3 547.3 L864.3 540.5 L255.7 540.5 Z" fill="#6bb187" stroke="#333" stroke-width="0.8"/>
-<path d="M279.5 540.5 L840.5 540.5 L840.5 523.5 L279.5 523.5 Z" fill="#c9ccd1" stroke="#333" stroke-width="0.8"/>
-<path d="M863.5 547.3 L870.3 547.3 L870.3 359.4 L863.5 359.4 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
-<path d="M249.8 547.3 L256.5 547.3 L256.5 359.4 L249.8 359.4 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
+<path d="M254 560 L866 560 L866 551.5 L254 551.5 Z" fill="#dbe7f2" stroke="#333" stroke-width="0.8"/>
+<path d="M255.7 551.5 L864.3 551.5 L864.3 544.7 L255.7 544.7 Z" fill="#6bb187" stroke="#333" stroke-width="0.8"/>
+<path d="M279.5 544.7 L840.5 544.7 L840.5 537.9 L670.5 522.6 L449.5 522.6 L279.5 537.9 Z" fill="#c9ccd1" stroke="#333" stroke-width="0.8"/>
+<path d="M857.5 519.2 L871.1 519.2 L876.2 407 L876.2 359.4 L862.6 359.4 L862.6 407 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
+<path d="M262.5 519.2 L248.9 519.2 L243.8 407 L243.8 359.4 L257.4 359.4 L257.4 407 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
 <path d="M863.5 359.4 L899.2 359.4 L899.2 309.3 L863.5 309.3 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
 <path d="M220.8 359.4 L256.5 359.4 L256.5 309.3 L220.8 309.3 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
-<path d="M254 334.8 L424 334.8 L424 309.3 L254 309.3 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
-<path d="M696 334.8 L866 334.8 L866 309.3 L696 309.3 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
-<path d="M687.5 420.6 L849 420.6 L849 407 L687.5 407 Z" fill="#6bb187" stroke="#333" stroke-width="0.8"/>
-<path d="M271 420.6 L432.5 420.6 L432.5 407 L271 407 Z" fill="#6bb187" stroke="#333" stroke-width="0.8"/>
+<path d="M254 326.3 L424 326.3 L424 309.3 L254 309.3 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
+<path d="M696 326.3 L866 326.3 L866 309.3 L696 309.3 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
+<path d="M679 420.6 L855.8 420.6 L855.8 407 L679 407 Z" fill="#6bb187" stroke="#333" stroke-width="0.8"/>
+<path d="M264.2 420.6 L441 420.6 L441 407 L264.2 407 Z" fill="#6bb187" stroke="#333" stroke-width="0.8"/>
 <path d="M706.2 311 L838.8 311 L838.8 306 L706.2 306 Z" fill="#6bb187" stroke="#333" stroke-width="0.8"/>
 <path d="M898.3 359.4 L898.3 471.6 L911.1 481.8 L911.1 500.5 L898.3 500.5 L898.3 560 L900 560 L900 570.2 L866 570.2 L866 561.7 L889 561.7 L889 500.5 L877.9 359.4 Z" fill="#b3473e" stroke="#333" stroke-width="0.8"/>
 <path d="M221.7 359.4 L221.7 471.6 L209 481.8 L209 500.5 L221.7 500.5 L221.7 560 L220 560 L220 570.2 L254 570.2 L254 561.7 L231 561.7 L231 500.5 L242.1 359.4 Z" fill="#b3473e" stroke="#333" stroke-width="0.8"/>
 <path d="M898.3 332.2 L898.3 323.7 L905.1 342.4 L905.1 350.9 Z" fill="#5b3f8f" stroke="#333" stroke-width="0.8"/>
 <path d="M221.7 332.2 L221.7 323.7 L214.9 342.4 L214.9 350.9 Z" fill="#5b3f8f" stroke="#333" stroke-width="0.8"/>
-<path d="M462.3 523.5 L657.8 523.5 L657.8 243.8 L462.3 243.8 Z" fill="#c9ccd1" stroke="#333" stroke-width="0.8"/>
-<path d="M657.8 311.8 L687.5 311.8 L687.5 220 L657.8 220 Z" fill="#a9afb8" stroke="#333" stroke-width="0.8"/>
-<path d="M432.5 311.8 L462.3 311.8 L462.3 220 L432.5 220 Z" fill="#a9afb8" stroke="#333" stroke-width="0.8"/>
+<path d="M449.5 523.5 L670.5 523.5 L670.5 243.8 L449.5 243.8 Z" fill="#c9ccd1" stroke="#333" stroke-width="0.8"/>
+<path d="M670.5 311.8 L687.5 311.8 L687.5 220 L670.5 220 Z" fill="#a9afb8" stroke="#333" stroke-width="0.8"/>
+<path d="M432.5 311.8 L449.5 311.8 L449.5 220 L432.5 220 Z" fill="#a9afb8" stroke="#333" stroke-width="0.8"/>
 <path d="M432.5 220 L687.5 220 L687.5 203 L432.5 203 Z" fill="#a9afb8" stroke="#333" stroke-width="0.8"/>
 <path d="M432.5 203 L687.5 203 L687.5 194.5 L432.5 194.5 Z" fill="#e79a6b" stroke="#333" stroke-width="0.8"/>
-<path d="M662.9 362.8 L680.7 356.9" fill="none" stroke="#7a5b00" stroke-width="1.4"/>
-<path d="M457.2 362.8 L439.3 356.9" fill="none" stroke="#7a5b00" stroke-width="1.4"/>
-<path d="M662.9 350.9 L680.7 345" fill="none" stroke="#7a5b00" stroke-width="1.4"/>
-<path d="M457.2 350.9 L439.3 345" fill="none" stroke="#7a5b00" stroke-width="1.4"/>
-<path d="M662.9 339 L680.7 333.1" fill="none" stroke="#7a5b00" stroke-width="1.4"/>
-<path d="M457.2 339 L439.3 333.1" fill="none" stroke="#7a5b00" stroke-width="1.4"/>
-<path d="M662.9 327.1 L680.7 321.2" fill="none" stroke="#7a5b00" stroke-width="1.4"/>
-<path d="M457.2 327.1 L439.3 321.2" fill="none" stroke="#7a5b00" stroke-width="1.4"/>
+<path d="M675.6 362.8 L680.7 356.9" fill="none" stroke="#7a5b00" stroke-width="1.4"/>
+<path d="M444.4 362.8 L439.3 356.9" fill="none" stroke="#7a5b00" stroke-width="1.4"/>
+<path d="M675.6 350.9 L680.7 345" fill="none" stroke="#7a5b00" stroke-width="1.4"/>
+<path d="M444.4 350.9 L439.3 345" fill="none" stroke="#7a5b00" stroke-width="1.4"/>
+<path d="M675.6 339 L680.7 333.1" fill="none" stroke="#7a5b00" stroke-width="1.4"/>
+<path d="M444.4 339 L439.3 333.1" fill="none" stroke="#7a5b00" stroke-width="1.4"/>
+<path d="M675.6 327.1 L680.7 321.2" fill="none" stroke="#7a5b00" stroke-width="1.4"/>
+<path d="M444.4 327.1 L439.3 321.2" fill="none" stroke="#7a5b00" stroke-width="1.4"/>
 <path d="M832 138.4 L947 106 L951 106" fill="none" stroke="#555" stroke-width="0.8"/>
 <circle cx="832" cy="138.4" r="2.2" fill="#222"/>
 <text x="955" y="110" >Bond to graphite film: 0.32</text>
@@ -89,8 +89,8 @@
 <path d="M906.8 492 L947 466 L951 466" fill="none" stroke="#555" stroke-width="0.8"/>
 <circle cx="906.8" cy="492" r="2.2" fill="#222"/>
 <text x="955" y="470" >Catch</text>
-<path d="M781 543.9 L947 516 L951 516" fill="none" stroke="#555" stroke-width="0.8"/>
-<circle cx="781" cy="543.9" r="2.2" fill="#222"/>
+<path d="M781 548.1 L947 516 L951 516" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="781" cy="548.1" r="2.2" fill="#222"/>
 <text x="955" y="520" >Light board</text>
 <path d="M449.5 198.8 L193 221 L189 221" fill="none" stroke="#555" stroke-width="0.8"/>
 <circle cx="449.5" cy="198.8" r="2.2" fill="#222"/>
@@ -100,21 +100,24 @@
 <text x="185" y="250" text-anchor="end">Cap end: 0.10</text>
 <path d="M447.8 262.5 L193 271 L189 271" fill="none" stroke="#555" stroke-width="0.8"/>
 <circle cx="447.8" cy="262.5" r="2.2" fill="#222"/>
-<text x="185" y="275" text-anchor="end">Sliding cap: 0.23</text>
+<text x="185" y="275" text-anchor="end">Sliding cap: 0.20</text>
 <path d="M447.8 342.4 L193 336 L189 336" fill="none" stroke="#555" stroke-width="0.8"/>
 <circle cx="447.8" cy="342.4" r="2.2" fill="#222"/>
 <text x="185" y="340" text-anchor="end">Cap spring, 3 N</text>
 <path d="M509 424 L193 396 L189 396" fill="none" stroke="#555" stroke-width="0.8"/>
 <circle cx="509" cy="424" r="2.2" fill="#222"/>
-<text x="185" y="400" text-anchor="end">Post, 11.5 across: 0.83</text>
+<text x="185" y="400" text-anchor="end">Post, 13 across: 0.65</text>
 <path d="M322 413.8 L193 436 L189 436" fill="none" stroke="#555" stroke-width="0.8"/>
 <circle cx="322" cy="413.8" r="2.2" fill="#222"/>
 <text x="185" y="440" text-anchor="end">Driver board, a ring</text>
+<path d="M356 540.5 L193 471 L189 471" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="356" cy="540.5" r="2.2" fill="#222"/>
+<text x="185" y="475" text-anchor="end">Tile plate, sideways: 0.41</text>
 <path d="M475 531.1 L193 496 L189 496" fill="none" stroke="#555" stroke-width="0.8"/>
 <circle cx="475" cy="531.1" r="2.2" fill="#222"/>
 <text x="185" y="500" text-anchor="end">Joint to the plate: 0.10</text>
-<path d="M356 537.9 L193 524 L189 524" fill="none" stroke="#555" stroke-width="0.8"/>
-<circle cx="356" cy="537.9" r="2.2" fill="#222"/>
+<path d="M330.5 548.1 L193 524 L189 524" fill="none" stroke="#555" stroke-width="0.8"/>
+<circle cx="330.5" cy="548.1" r="2.2" fill="#222"/>
 <text x="185" y="528" text-anchor="end">Light board insulation: 0.21</text>
 <path d="M390 554.9 L193 576 L189 576" fill="none" stroke="#555" stroke-width="0.8"/>
 <circle cx="390" cy="554.9" r="2.2" fill="#222"/>
