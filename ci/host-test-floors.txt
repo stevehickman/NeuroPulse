@@ -33,43 +33,50 @@ np_cardiac_interlock_tests 591
 np_charge_monitor_tests 518
 np_fault_latch_privacy_tests 107
 np_gpio_mgr_tests 402
-np_hal_platform_tests 862
+np_hal_platform_tests 399  # lowered from 862 (OI-FWHUB-49): np_session_sig.c no longer reads the OTP root, so its cases (and the Ed25519 verify they reached in np_crypto and Monocypher) moved to np_proto_keys_tests; the OTP driver reads stay here
 np_impedance_report_tests 268
 np_nv_state_tests 415
+np_proto_keys_tests 1319
 np_safety_spi_proto_tests 336  # lowered from 355: the hub-vs-safety enable-word mirror assertions were deleted, the two sides now share one definition (np_spi_wire_types.h)
 np_thermal_interlock_tests 138
 np_tier_identity_nokey_tests 586
 np_tier_identity_tests 876
 np_accel_shdr_tests 333   # 335 -> 333 (OI-UINT16-01): the two `< UINT16_MAX` saturation guards on the bin and event counts were removed, so those two executed lines no longer exist; nothing else stopped running
-np_app_cache_agreement_tests 84
-np_app_clock_agreement_tests 84
-np_app_link_agreement_tests 202
-np_bootloader_app_image_tests 968
+np_app_cache_agreement_tests 80
+np_app_clock_agreement_tests 77
+np_app_link_agreement_tests 185
+np_bootloader_app_image_tests 1041  # raised from 968 (OI-FWHUB-55): the hand-over cases; measured 1046 with the local gcc 13 on 2026-12-22, 5 below until the CI runner measures it
 np_bootloader_dfu_block_tests 8
 np_bootloader_sanitize_tests 144
 np_bootloader_erase_range_tests 70
 np_bootloader_emmc_proto_tests 228
-np_bootloader_usdhc_clock_tests 162
-np_bootloader_trng_tests 260
-np_bootloader_flexram_tests 84
+np_emmc_sdmmc_tests 1092  # measured 1112 with the local gcc 13 on 2026-12-23; 20 below until the CI runner measures it
+np_bootloader_trng_tests 286  # raised from 260 (OI-FWHUB-55, REQ-SW02-20): measured 291 with the local gcc 13 on 2026-12-23, 5 below until the CI runner measures it
 np_bootloader_mem_tests 139
-np_bootloader_rollback_tests 1140
-np_bootloader_rpmb_tests 470
+np_bootloader_rollback_tests 2082  # lowered from 2089 (OI-PRIV-117): the check on the failing key stub went with the stub; its cases are in np_bootloader_rpmb_key_tests. Measured 2087 with the local gcc 13 on 2026-12-23
+np_bootloader_ota_app_tests 1088
+np_bootloader_boot_selector_tests 182  # raised from 59 (OI-FWHUB-55, REQ-SW02-28): measured 187 with the local gcc 13 on 2026-12-22, 5 below until the CI runner measures it
+np_bootloader_bank_commit_cut_tests 1886
+np_bootloader_rpmb_tests 498
+np_bootloader_rpmb_kdf_tests 120  # measured 125 with the local gcc 13 on 2026-12-20; 5 below until the CI runner measures it
+np_bootloader_rpmb_key_tests 569  # raised from 226 (REQ-RPMBK-12, REQ-SW02-31): measured 574 with the local gcc 13 on 2026-12-23, 5 below until the CI runner measures it
 np_cfg_store_tests 2816
 np_chan_decl_tests 209
 np_consumables_tests 346
 np_module_usage_tests 408
 np_shdr_content_tests 124
+np_shdr_record_tests 605  # lowered 2026-12-26 from 678: the CI runner measured 605 on #1593 (job 160370727294), after schema revisions I and J removed the consumable counts and the session and insertion counts from the record (OI-PRIV-82 Q4, OI-PRIV-123 (1)), with the tests that exercised them; their replacements (record_seq, no consumable read) reach fewer lines
 np_pairing_table_tests 444
 np_pairing_reset_tests 271
 np_reset_cmd_tests 1257  # measured 1277 with the local gcc 13 on 2026-11-29; 20 below until the CI runner measures it
 np_token_cmd_tests 1276  # measured 1317 with the local gcc 16 on 2026-12-09, which reads np_reset_cmd_tests 21 above gcc 13 (1298); 41 below until the CI runner measures it
+np_profile_cmd_tests 800  # measured 866 with the local gcc 16 on 2026-12-20, which reads np_token_cmd_tests 77 above this file's floor; 66 below until the CI runner measures it
 np_crypto_tests 700
 np_cvns_fai_tests 394
 np_cvns_fault_summary_tests 443
 np_cvns_reenable_tests 367
 np_edf_tests 349
-np_factory_reset_tests 291
+np_factory_reset_tests 432  # raised from 291 (REQ-SW02-28 (d)): measured 437 with the local gcc 13 on 2026-12-22, 5 below until the CI runner measures it
 np_freertos_smoke_tests 690
 np_gatt_server_tests 484
 np_hd_fai_tests 878
@@ -121,3 +128,4 @@ np_session_pause_tests 117
 np_pause_limit_tests 142
 np_status_led_tests 181
 np_ramp_plan_tests 150
+np_clock_n657_tests 236

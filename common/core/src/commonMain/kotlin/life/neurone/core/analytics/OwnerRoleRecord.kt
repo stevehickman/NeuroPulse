@@ -31,6 +31,8 @@ data class OwnerRole(
     val declined: Set<String> = emptySet(),
     /** The profile the holder has handed the role to, which has not accepted it yet (`REQ-SW03-48` (f)); `null` when there is none. */
     val handedTo: String? = null,
+    /** Whether the holder chose to hand their backups over with the role, as a clinic that is sold would. Only with a [handedTo]. */
+    val backupsHandedOver: Boolean = false,
     /**
      * False when the line kept for this helmet is not one this version can read (a later version's, or damaged). Such a line may name a
      * holder, so the role is then treated as held by someone this version cannot name: it is offered to no one and taken up by no one.
@@ -135,24 +137,33 @@ class OwnerRoleRecord(
     /**
      * The holder, [from], hands the role to another profile on this install, [to], which accepts at its own login ((f)). Refused (false)
      * unless [from] holds the role. Until [to] accepts, [from] still holds it. Everything the owner decided stays where it is, so it carries
-     * over unchanged when [to] accepts.
+     * over unchanged when [to] accepts. **The holder's backups go with it only if the holder says so** ([includeBackups]; the principal,
+     * 2026-12-25): the choice is the holder's alone, is made with this hand-over and holds for no other. It is to cover the helmets handed over
+     * and no other (2026-12-26), but the install keeps one backup key for every helmet, so no screen may offer it until the backups are split
+     * by helmet (`OI-PRIV-20`).
      */
-    fun handOver(hub: String?, from: String, to: String): Boolean {
+    fun handOver(hub: String?, from: String, to: String, includeBackups: Boolean = false): Boolean {
         if (hub == null || to.isEmpty() || from == to) return false
         val r = role(hub)
         if (!r.readable || r.holder != from) return false
-        save(hub, r.copy(handedTo = to))
+        save(hub, r.copy(handedTo = to, backupsHandedOver = includeBackups))
         return true
     }
 
     /** Whether a hand-over of the role for [hub] waits for [profile] to accept it ((f)). */
     fun isHandedTo(hub: String?, profile: String): Boolean = hub != null && role(hub).let { it.readable && it.holder != null && it.handedTo == profile }
 
-    /** [profile] accepts the hand-over waiting for it ((f)) and holds the role from now on. Refused (false) unless one waits for it. */
+    /**
+     * [profile] accepts the hand-over waiting for it ((f)) and holds the role from now on. Refused (false) unless one waits for it.
+     * Unless the earlier holder handed their backups over with it, their backup key is destroyed first ([destroyBackupKey]), so the new
+     * holder cannot open a backup made before the hand-over. The new code and the new backup the hand-over then makes wait on the owner's
+     * backup run (`OI-PRIV-20` (1)).
+     */
     fun acceptHandOver(hub: String?, profile: String): Boolean {
         if (!isHandedTo(hub, profile)) return false
         val r = role(hub!!)
-        save(hub, r.copy(holder = profile, declined = r.declined - profile, handedTo = null))
+        if (!r.backupsHandedOver) destroyBackupKey()
+        save(hub, r.copy(holder = profile, declined = r.declined - profile, handedTo = null, backupsHandedOver = false))
         return true
     }
 
@@ -162,7 +173,8 @@ class OwnerRoleRecord(
      * the hub token kept for the helmet, which is kept only while the owner consents (`REQ-SHDR-08` (e)). All three go through [upload], the
      * SHDR upload's own view ([life.neurone.core.common.ProtectedStorage.fleetUploadStore]): the login never closes it, so the custody always
      * ends, whereas a view the login has closed reads nothing and would forget nothing, releasing the role with the old consent in place. The
-     * type admits no other view. Refused (false) unless [profile] holds the role. The install's admin pairing is not yet removed from the hub
+     * type admits no other view. The holder's backup key is destroyed too ([destroyBackupKey]), so whoever takes the role up next cannot open
+     * the holder's backups. Refused (false) unless [profile] holds the role. The install's admin pairing is not yet removed from the hub
      * (`OI-SIMFW-71`).
      */
     fun giveUp(hub: String?, profile: String, upload: FleetUploadStore, staging: ShdrStaging? = null): Boolean {
@@ -172,7 +184,8 @@ class OwnerRoleRecord(
         // The custody first: if it cannot be ended now (a write refused), the role is not given up either, so no next holder inherits it.
         FleetUploadGate(FleetUploadRecords(upload, staging = staging)).endCustody(hub)
         SealedDeviceTokenStore(upload).forget(hub)
-        save(hub, r.copy(holder = null, handedTo = null))
+        destroyBackupKey()
+        save(hub, r.copy(holder = null, handedTo = null, backupsHandedOver = false))
         return true
     }
 
@@ -182,20 +195,31 @@ class OwnerRoleRecord(
      */
     fun mayRemove(profile: String): Boolean = table.entries().values.map(::decode).none { !it.readable || it.holder == profile }
 
+    /**
+     * Destroy the key kept from the holder's recovery code (`REQ-SHDR-10` (q)): it opens every owner backup made under that code. It is
+     * removed before the role changes hands, so a change that stops half way leaves no key rather than the wrong person's. The install keeps
+     * one such key for every helmet, so a holder who still holds the role for another helmet makes a new code. Their own code still opens
+     * the backups they already have.
+     */
+    private fun destroyBackupKey() = store.remove(EncryptedKeyValueStore.OWNER_BACKUP_KEY)
+
     private fun save(hub: String, role: OwnerRole) = table.save(hub, encode(role))
 
     private fun encode(r: OwnerRole): String =
-        listOf(FORMAT, r.holder?.let(::hexOf).orEmpty(), r.declined.sorted().joinToString(".", transform = ::hexOf), r.handedTo?.let(::hexOf).orEmpty())
-            .joinToString(",")
+        listOf(
+            if (r.backupsHandedOver) FORMAT_WITH_BACKUPS else FORMAT,
+            r.holder?.let(::hexOf).orEmpty(), r.declined.sorted().joinToString(".", transform = ::hexOf), r.handedTo?.let(::hexOf).orEmpty(),
+        ).joinToString(",")
 
     private fun decode(line: String): OwnerRole {
         val p = line.split(',')
-        if (p.size != 4 || p[0] != FORMAT) return UNREADABLE
+        if (p.size != 4 || (p[0] != FORMAT && p[0] != FORMAT_WITH_BACKUPS)) return UNREADABLE
         val holder = if (p[1].isEmpty()) null else idOf(p[1]) ?: return UNREADABLE
         val declined = if (p[2].isEmpty()) emptySet() else p[2].split('.').map { idOf(it) ?: return UNREADABLE }.toSet()
         val handedTo = if (p[3].isEmpty()) null else idOf(p[3]) ?: return UNREADABLE
         // A hand-over exists only while someone holds the role, and the holder is never among those who declined.
-        return OwnerRole(holder, declined - setOfNotNull(holder), handedTo.takeIf { holder != null && it != holder })
+        val waiting = handedTo.takeIf { holder != null && it != holder }
+        return OwnerRole(holder, declined - setOfNotNull(holder), waiting, backupsHandedOver = waiting != null && p[0] == FORMAT_WITH_BACKUPS)
     }
 
     private fun hexOf(id: String): String = id.encodeToByteArray().toHex()
@@ -213,6 +237,9 @@ class OwnerRoleRecord(
         const val ROLE_KEY = EncryptedKeyValueStore.OWNER_ROLE_KEY
 
         private const val FORMAT = "r1"
+
+        /** A line whose waiting hand-over includes the holder's backups. A version that does not know it reads the line as unreadable. */
+        private const val FORMAT_WITH_BACKUPS = "r1b"
         private const val HEX_DIGITS = "0123456789abcdef"
         private val UNREADABLE = OwnerRole(readable = false)
     }

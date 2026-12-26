@@ -1,10 +1,10 @@
 # Clinical question for review: OI-NPPS-LIMITS-01, the shipped stroke protocol authors 30 Hz
 
-**Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, ready to send; not yet sent (no addressee named). Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#554](https://github.com/stevehickman/NeuroPulse/issues/554)
 
-**From:** NeurOne Software (`OI-NPPS-LIMITS-01` in `docs/status/pending-decisions.md`)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software (`OI-NPPS-LIMITS-01` in `docs/status/pending-decisions.md`)
 
 **To:** Clinical reviewer (name to be assigned; the item's owner column reads "Clinical")
 
@@ -12,13 +12,13 @@
 
 **Sender's recommendation:** option A (principal's preference, 2026-10-29), on the principle that protocols are based on literature evidence. It is a recommendation, not a ruling: the reviewer is asked to confirm, change or reject it, and nothing in the repository acts on it until a ruling is recorded.
 
-**Update 2026-10-29:** `OI-VNSCLIP-08` was decided by the principal (the 25 Hz ceiling is an equivalence bound, to be removed). This question is **not** answered by that: the protocol still cites an implanted-device trial (Dawson 2021) for an auricular parameter. Option C below no longer depends on the ceiling, and B no longer has a ceiling to wait for.
+**Update 2026-10-29:** `OI-VNSCLIP-08` was decided by [the principal](../GLOSSARY.md#the-principal) (the 25 Hz ceiling is an equivalence bound, to be removed). This question is **not** answered by that: the protocol still cites an implanted-device trial (Dawson 2021) for an auricular parameter. Option C below no longer depends on the ceiling, and B no longer has a ceiling to wait for.
 
 **Depends on (superseded, see update):** `OI-VNSCLIP-08` (`oi-vnsclip-08-frequency-ceiling.md`). Evidence on the 25 Hz ceiling is there and is not repeated here. Option C below is only available if that item rules the ceiling an equivalence bound.
 
 ## 1. The question
 
-The shipped protocol `clinical-21-vns-stroke-rehab.npps`, "taVNS — Stroke Motor Rehab (paired)", authors
+The shipped protocol `clinical-21-vns-stroke-rehab.npps`, "[taVNS](../GLOSSARY.md#tavns) — Stroke Motor Rehab (paired)", authors
 `frequency: 30Hz` on the auricular VNS block. The 25 Hz hardware limit that stopped it running was removed on 2026-10-29 (`OI-VNSCLIP-08`); what remains is its evidence (§2).
 What should the protocol be?
 

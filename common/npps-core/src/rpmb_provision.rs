@@ -22,7 +22,8 @@
 //! types and result codes are OP-TEE's `RPMB_MSG_TYPE_*` and `RPMB_RESULT_*`. JESD84 itself was not read
 //! (JEDEC requires an account), so this is checked against one widely used implementation, not the standard.
 
-use hmac::{Hmac, Mac};
+use hmac::digest::{generic_array::GenericArray, CtOutput};
+use hmac::Hmac;
 use sha2::Sha256;
 use zeroize::Zeroize;
 
@@ -213,17 +214,17 @@ fn program_key(part: &mut dyn RpmbPart, key: &[u8; KEY_LEN]) -> Result<(), Refus
     Ok(())
 }
 
-/// HMAC-SHA256 over bytes 228..512 of `frame`.
+/// HMAC-SHA256 over bytes 228..512 of `frame`: the bootloader's own MAC (`neurone_npps_boot::rpmb_mac`, the code
+/// behind `np_rpmb_hmac_sha256`, `OI-SW02-01`), so the factory proves a part with the MAC the helmet checks it with.
 pub fn frame_mac(key: &[u8; KEY_LEN], frame: &Frame) -> [u8; KEY_LEN] {
-    let mut m = <Hmac<Sha256> as Mac>::new_from_slice(key).expect("HMAC takes any key length");
-    m.update(&frame[MAC_FROM..]);
-    m.finalize().into_bytes().into()
+    neurone_npps_boot::rpmb_mac(key, &frame[MAC_FROM..]).expect("HMAC takes any key length")
 }
 
+/// Whether the frame's MAC field holds [`frame_mac`], compared in constant time.
 fn mac_verifies(key: &[u8; KEY_LEN], frame: &Frame) -> bool {
-    let mut m = <Hmac<Sha256> as Mac>::new_from_slice(key).expect("HMAC takes any key length");
-    m.update(&frame[MAC_FROM..]);
-    m.verify_slice(&frame[OFF_KEY_MAC..OFF_KEY_MAC + KEY_LEN]).is_ok()
+    let want = CtOutput::<Hmac<Sha256>>::new(GenericArray::clone_from_slice(&frame_mac(key, frame)));
+    let got = CtOutput::<Hmac<Sha256>>::new(GenericArray::clone_from_slice(&frame[OFF_KEY_MAC..OFF_KEY_MAC + KEY_LEN]));
+    want == got
 }
 
 fn put_u16(f: &mut Frame, off: usize, v: u16) {

@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — Commanded-versus-Delivered Stimulation Cross-Check
  * Document: NP-FW-HUB-001 Rev 9 §8.3.1; NP-FMEA-001 §3.3 FMEA-M03-02 (OI-FMEA-09)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * WHY THIS EXISTS.  The safety MCU's charge monitor (np_charge_monitor.c) is a
  * COMMANDED-dose control: it integrates the current the hub publishes, never a

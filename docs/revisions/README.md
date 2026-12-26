@@ -49,6 +49,13 @@ text: **…**
 - `{date}` becomes the date assigned (the fragment's `date:`, else the merge date) in the same places: every `text:` of
   the fragment and anywhere in a bumped document, so a callout can be written `> **Rev {NP-FW-HUB-001 to} ({date}) — …**`
   and take the date its revision gets.
+- **Nowhere else.** A placeholder in any other file (a status log, a register, a reference page that is not the
+  document's own history) is never filled and stays literal: `UC-136` in `docs/status/unjustified-choices.md` read
+  "since `OI-FWHUB-48` ({date})" from #1297 (`8543a83b`) until it was found by reading. Write the date or the number
+  itself there. `check-revision-fragments` rule Q fails a PR that adds a placeholder, outside inline code and fenced
+  code, to a `docs/**.md` file its fragment does not bump (a token quoted in backticks describes the syntax and passes),
+  and one that adds, to a document it does bump, a revision token naming a document the fragment has no section for
+  (the assigner would stop at merge). The in-place pages are rule M's, where the edit goes in the fragment and is filled.
 - The PR does not edit a `**Revision:**` line, a history row, or a `Rev` cell in the DHF index. `check-revision-fragments`
   fails it if it does, or if a controlled document changes with no section naming it.
 - A new revision callout is written with a token, never a number (`check-revision-fragments` rule O): a number written by
@@ -270,7 +277,12 @@ Turning it off is the reverse edit; fragments already on `main` are still assign
   different `OI-SVC-10`): two insertions anchored on different lines both apply, so rule N passes both.
   `scripts/check-open-item-ids.ts` reads `pending-decisions.md` with every pending fragment's hunks applied and fails
   when two items carry one ID, on the PR that adds the second and on `main` (with `strict` off both can merge, and then
-  every run is red until it is fixed). An item is a line that opens with the ID (a checklist item or a table row). A
+  every run is red until it is fixed). On a pull request it also reads, through GitHub's API, the fragments every other
+  open pull request adds, and fails when one raises an ID this one raises (`--open-prs`): the page cannot see a PR that
+  has not merged. #1477 and #1478 each raised `OI-FWHUB-53` and merged 51 s apart (2026-12-15), and when that was
+  mended the next number free on `main` was already taken by open #1481. So before choosing a number, check `main`
+  and every open pull request: `bun scripts/check-open-item-ids.ts --open-prs` after `--convert-open` and a commit
+  does it from a branch. An item is a line that opens with the ID (a checklist item or a table row). A
   group label that opens with several IDs defines every one of them (`` `OI-PRES-01` to `OI-PRES-05` ``,
   `` `OI-UPG-01`, `-02`, `-04`…`-08` ``, `OI-FAULTMSG-02…04`), so `OI-PRES-03` raised again on a line of its own
   fails; an ID the label cites later in its text is not one of them. A word after the ID is not part of the key

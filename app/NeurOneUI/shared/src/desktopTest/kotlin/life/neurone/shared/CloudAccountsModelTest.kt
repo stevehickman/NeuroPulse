@@ -320,4 +320,31 @@ class CloudAccountsModelTest {
         m.signIn(CloudService.GOOGLE_DRIVE)
         assertEquals(listOf(CloudService.ONEDRIVE), m.rows.value.filter { it.keepsDeletedFiles }.map { it.service })
     }
+
+    // @verifies SWR-MG-30#j
+    @Test fun an_azure_sign_in_names_one_storage_account_and_a_name_that_is_not_one_opens_nothing() = runTest {
+        val f = Fakes()
+        val urls = mutableListOf<String>()
+        val approve = f.launch
+        f.launch = { url, redirect -> urls += url; approve(url, redirect) }
+        val m = model(f)
+        m.refresh()
+        for (bad in listOf(null, "MyAccount", "my-account", "acct.evil.example")) {
+            m.signIn(CloudService.AZURE_BLOB, bad)
+            assertEquals(CloudNoticeKind.STORAGE_ACCOUNT_INVALID, m.notice.value?.kind, bad.toString())
+            assertEquals(CloudService.AZURE_BLOB, m.notice.value?.service)
+        }
+        assertEquals(0, f.shown, "no browser opened")
+        assertTrue(f.posts.isEmpty(), "nothing sent")
+
+        m.signIn(CloudService.AZURE_BLOB, "myaccount")
+        assertEquals(CloudNoticeKind.SIGNED_IN, m.notice.value?.kind)
+        val row = m.rows.value.first { it.service == CloudService.AZURE_BLOB }
+        assertTrue(row.signedIn)
+        assertEquals("myaccount", row.storageAccount)
+        val scope = java.net.URLDecoder.decode(Regex("[?&]scope=([^&]+)").find(urls.single())!!.groupValues[1], Charsets.UTF_8)
+        assertEquals("https://myaccount.blob.core.windows.net/user_impersonation offline_access", scope)
+        assertEquals(CloudService.AZURE_BLOB_SAS, row.narrowerRoute, "one container is still narrower than one storage account")
+        assertNull(m.rows.value.first { it.service == CloudService.ONEDRIVE }.storageAccount)
+    }
 }

@@ -5,6 +5,9 @@
     "sessionHistory": ["np.session.history", "np.session.history-retention", "np.session.history-quarantine"],
     "limitsProfiles": ["np.limits.global", "np.limits.profiles", "np.limits.active-profile", "np.limits.individuals", "np.wavelength-rules.user"]
   },
+  "ownerCarried": {
+    "warrantyOwnerRecords": ["np.warranty-owner.records"]
+  },
   "consent": [
     "np.consent.research",
     "np.consent.research-analytics-withdrawn",
@@ -52,7 +55,7 @@
     "np.protocol.signing-key",
     "np.recordings.at-rest-key"
   ],
-  "warrantyOwner": ["np.shdr.device-token", "np.warranty-owner.decisions", "np.warranty-owner.records", "np.warranty-owner.role"],
+  "warrantyOwner": ["np.shdr.device-token", "np.warranty-owner.backup-key", "np.warranty-owner.decisions", "np.warranty-owner.records", "np.warranty-owner.role"],
   "unsorted": [
     "np.consumable.snooze-counts",
     "np.consumable.pending-resets",

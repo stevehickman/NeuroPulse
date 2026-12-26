@@ -1,15 +1,15 @@
 # Question for the principal: OI-PRIV-59, one consent store, one history and one biometric release per install, while an install holds several profiles
 
-**Status:** ANSWERED 2026-12-09 (the user; §8): Q1 and Q2 confirmed, Q3 A, Q4 A, Q5 A, Q6 as drawn. The wraps' constructions remain the cryptography reviewer's (`OI-EMMC2-02`); nothing is built. Revised 2026-12-09 against the rulings of 2026-11-30 and 2026-12-01; the first draft (2026-11-25) is in git history. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** ANSWERED 2026-12-09 (the user; §8): Q1 and Q2 confirmed, Q3 A, Q4 A, Q5 A, Q6 as drawn. The wraps' constructions remain the cryptography reviewer's (`OI-EMMC2-02`); nothing is built. Revised 2026-12-09 against the rulings of 2026-11-30 and 2026-12-01; the first draft (2026-11-25) is in git history. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 to (k)) and the code on `main`; the first draft (2026-11-25) is in git history. Not a controlled document; see
 `docs/human-input/README.md`.
 
 **GitHub issue:** [#1061](https://github.com/stevehickman/NeuroPulse/issues/1061)
 
-**From:** NeurOne Software Engineering (`OI-PRIV-59` in `docs/status/pending-decisions.md`; `NP-PRIV-ANALYSIS-006` F-03,
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-PRIV-59` in `docs/status/pending-decisions.md`; `NP-PRIV-ANALYSIS-006` F-03,
 `NP-PRIV-ANALYSIS-007` Finding M3)
 
-**To:** the principal, with:
+**To:** [the principal](../GLOSSARY.md#the-principal), with:
 - the App Lead (every question);
 - the cryptography reviewer (`OI-EMMC2-02`) on Q2 and Q5, which add keys.
 
@@ -26,12 +26,12 @@ whole install.
 Plain form: **a phone or tablet can be several people's. What does each person get that is their own, and how does the
 app know which person is in front of it?**
 
-**What changed since the first draft.** On 2026-11-30 and 2026-12-01 you ruled on the warranty owner's records
+**What changed since the first draft.** On 2026-11-30 and 2026-12-01 you ruled on the [warranty owner](../GLOSSARY.md#warranty-owner)'s records
 (`OI-PRIV-63`, now `REQ-SHDR-10` (g) to (k)). Those rulings need several people per install, each with their own state.
 That answers the first draft's Q1, so it is now a confirmation. They also rule out its Q2 option A, because:
 - the warranty owner can move any subset of a device's users, without those users present, and **never reads their
   data** (h);
-- every party logs in at the presence gate as themselves (j), (k).
+- every party logs in at the [presence gate](../GLOSSARY.md#presence-gate) as themselves (j), (k).
 
 Under one install key, whoever holds the device credential reads everyone. On a family tablet that is the owner. What
 is new to ask is how each person is told apart at the gate (Q4), and how a person's data moves without them (Q5). The
@@ -54,10 +54,10 @@ Limits and stealth are already per person, and travel with the profile.
 |-------|-----|----------------------------|
 | Research consent L1 to L4, study invitations, participations and withdrawals, clinician grants, expansions and views | `ConsentStore`, built once in `AppServices`; fixed keys `np.consent.*` | One person's blanket (L3) grant admits every profile's data to a study. One person's withdrawal withdraws everyone. A clinician grant made by one person reaches everyone's history |
 | **Treatment consent** (new since the first draft: `CLAUDE.md` §6.4, the principal, 2026-12-03) | `TreatmentConsentStore`, `np.consent.treatment` | One person's consent to a modality lets every profile run it, although §6.4 refuses a protocol for a modality "without consent" |
-| Biometric (BIPA) written release | `np.onboarding.bipa-accepted` (`OnboardingKeys.BIPA_ACCEPTED`, `NPProtocolLibrary.BIPA_ACCEPTED_KEY`) | The first person's release lets EEG be recorded for every later profile, none of whom signed |
+| Biometric ([BIPA](../GLOSSARY.md#bipa)) written release | `np.onboarding.bipa-accepted` (`OnboardingKeys.BIPA_ACCEPTED`, `NPProtocolLibrary.BIPA_ACCEPTED_KEY`) | The first person's release lets [EEG](../GLOSSARY.md#eeg) be recorded for every later profile, none of whom signed |
 | **Age declaration** | `np.onboarding.age-confirmed` | One person's declaration stands for everyone who uses the install |
 | **Cervical fault acknowledgement** | `np.cvns.fault-ledger.last-acknowledged-session` | One person's acknowledgement of a cardiac cutoff record clears it for the install, although the helmet keeps the hold per person (`REQ-FAULTMSG-01`) |
-| Session history | `SessionHistoryStore`; `SessionRecord` has no profile field | Every profile sees every other's sessions, protocols, durations, coherence and RMSSD. Records cannot be told apart after the fact |
+| Session history | `SessionHistoryStore`; `SessionRecord` has no profile field | Every profile sees every other's sessions, protocols, durations, coherence and [RMSSD](../GLOSSARY.md#rmssd). Records cannot be told apart after the fact |
 | Analytics identity and gate | `ResearchAnalyticsGate`; `np.analytics.distinct-id` (device tier) | Several people's events merge under one pseudonym. One person's withdrawal rotates the identifier for all (Finding M3) |
 | Research portal token | `ResearchSuggestionStore`, `np.research.device-token` | One person's votes and pledges are indistinguishable from another's |
 
@@ -73,7 +73,7 @@ Limits and stealth are already per person, and travel with the profile.
 2. **`OI-PRIV-68`, 2026-11-21** (§6.3; `data-architecture-detail.md` §5.3 step 1a): a device subscribes while it is the
    current device for at least one of its users. It compares each user's own consents with a request, and each person
    has their own current-device key.
-3. **`OI-PRIV-34`, 2026-11-23 and 2026-11-24** (`NP-FW-EMMC-002` §C.8): helmets are shared, each person's UHDR is
+3. **`OI-PRIV-34`, 2026-11-23 and 2026-11-24** (`NP-FW-EMMC-002` §C.8): helmets are shared, each person's [UHDR](../GLOSSARY.md#uhdr) is
    sealed from every other's, and a passphrase typed on the clinic's tablet is the fallback credential (C2). The
    active-user tag may **select** a profile but never **opens** one (§C.8.2, `OI-PRIV-29`).
 4. **`OI-PRIV-63`, 2026-11-30** (`REQ-SHDR-10` (g), (h)): a user's move carries that user's data only, never another
@@ -106,7 +106,7 @@ Limits and stealth are already per person, and travel with the profile.
 
 ### 2.5 BIPA
 
-`NP-PRIV-NOTICE-001` treats EEG as biometric information under BIPA (740 ILCS 14) and applies those protections to every
+`NP-PRIV-NOTICE-001` treats EEG as biometric information under BIPA (740 [ILCS](../GLOSSARY.md#ilcs) 14) and applies those protections to every
 user. `NP-PRIV-AUDIT-001` cites §15(b)(1) to (3): a written release from **the subject**, or their legally authorized
 representative, before collection. A release given by one person cannot be a release for another. Counsel review of the
 release copy is still open (`OI-PA-03`). Nothing here is a legal opinion.

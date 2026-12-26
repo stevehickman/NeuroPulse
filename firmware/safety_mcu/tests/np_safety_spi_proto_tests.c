@@ -83,15 +83,64 @@ static void test_frame_sizes(void)
           "heartbeat_tx_frame size == NP_SAFETY_FRAME_LEN (8)");
 
     check(sizeof(np_safety_sig_cmd_t) == NP_SAFETY_CMD_FRAME_LEN,
-          "np_safety_sig_cmd_t size == NP_SAFETY_CMD_FRAME_LEN (102)");
+          "np_safety_sig_cmd_t size == NP_SAFETY_CMD_FRAME_LEN (134)");
 
     /* Verify individual field offsets (packed struct, no padding). */
     check(offsetof(np_safety_sig_cmd_t, cmd_magic)    == 0U,  "sig_cmd.cmd_magic at offset 0");
     check(offsetof(np_safety_sig_cmd_t, cmd_type)     == 2U,  "sig_cmd.cmd_type at offset 2");
     check(offsetof(np_safety_sig_cmd_t, reserved)     == 3U,  "sig_cmd.reserved at offset 3");
-    check(offsetof(np_safety_sig_cmd_t, session_hash) == 4U,  "sig_cmd.session_hash at offset 4");
-    check(offsetof(np_safety_sig_cmd_t, session_sig)  == 36U, "sig_cmd.session_sig at offset 36");
-    check(offsetof(np_safety_sig_cmd_t, checksum)     == 100U,"sig_cmd.checksum at offset 100");
+    check(offsetof(np_safety_sig_cmd_t, signer_key)   == 4U,  "sig_cmd.signer_key at offset 4 (OI-FWHUB-49)");
+    check(offsetof(np_safety_sig_cmd_t, session_hash) == 36U, "sig_cmd.session_hash at offset 36");
+    check(offsetof(np_safety_sig_cmd_t, session_sig)  == 68U, "sig_cmd.session_sig at offset 68");
+    check(offsetof(np_safety_sig_cmd_t, checksum)     == 132U,"sig_cmd.checksum at offset 132");
+}
+
+/* ── Test: protocol-key command and key report layouts (OI-FWHUB-49) ────────── */
+
+/* @verifies REQ-FWHUB-50 */
+static void test_proto_key_frame_layout(void)
+{
+    np_safety_proto_key_cmd_t k;
+    const uint8_t *b = (const uint8_t *)&k;
+    uint16_t sum = 0U;
+    uint8_t  i;
+
+    check(sizeof(np_safety_proto_key_cmd_t) == NP_SAFETY_PROTO_KEY_FRAME_LEN &&
+          NP_SAFETY_PROTO_KEY_FRAME_LEN == 40U, "proto_key cmd is 40 bytes");
+    check(offsetof(np_safety_proto_key_cmd_t, cmd_type) == 2U, "proto_key.cmd_type at offset 2");
+    check(offsetof(np_safety_proto_key_cmd_t, op)       == 3U, "proto_key.op at offset 3");
+    check(offsetof(np_safety_proto_key_cmd_t, reserved) == 4U, "proto_key.reserved at offset 4");
+    check(offsetof(np_safety_proto_key_cmd_t, key)      == 6U, "proto_key.key at offset 6");
+    check(offsetof(np_safety_proto_key_cmd_t, checksum) == 38U,"proto_key.checksum at offset 38");
+    check(NP_SAFETY_CMD_PROTO_KEY == 0x06U &&
+          NP_SAFETY_PROTO_KEY_OP_ENROL == 1U && NP_SAFETY_PROTO_KEY_OP_REMOVE == 2U &&
+          NP_SAFETY_PROTO_KEY_OP_CLEAR == 3U, "proto_key type and op values");
+    check(NP_SAFETY_PROTO_KEY_FRAME_LEN != NP_SAFETY_RX_EXT_FRAME_LEN &&
+          NP_SAFETY_PROTO_KEY_FRAME_LEN != NP_SAFETY_CMD_FRAME_LEN &&
+          NP_SAFETY_PROTO_KEY_FRAME_LEN != NP_SAFETY_CHAN_LIMIT_FRAME_LEN &&
+          NP_SAFETY_PROTO_KEY_FRAME_LEN != NP_SAFETY_CHAN_WAVE_FRAME_LEN &&
+          NP_SAFETY_PROTO_KEY_FRAME_LEN != NP_SAFETY_USER_FRAME_LEN &&
+          NP_SAFETY_PROTO_KEY_FRAME_LEN != NP_SAFETY_HR_REPORT_FRAME_LEN,
+          "proto_key frame length distinct from every other frame");
+
+    memset(&k, 0, sizeof(k));
+    k.cmd_magic[0] = NP_SAFETY_CMD_MAGIC_0;
+    k.cmd_magic[1] = NP_SAFETY_CMD_MAGIC_1;
+    k.cmd_type     = NP_SAFETY_CMD_PROTO_KEY;
+    k.op           = NP_SAFETY_PROTO_KEY_OP_ENROL;
+    for (i = 0U; i < NP_ED25519_PUBKEY_SIZE; i++) { k.key[i] = (uint8_t)(0xA0U + i); }
+    for (i = 0U; i < (uint8_t)(NP_SAFETY_PROTO_KEY_FRAME_LEN - 2U); i++) { sum = (uint16_t)(sum + b[i]); }
+    k.checksum = sum;
+    check((uint16_t)(b[38] | (b[39] << 8)) == sum, "proto_key checksum stored little-endian at [38..39]");
+
+    check(sizeof(np_safety_key_report_t) == NP_SAFETY_KEY_REPORT_LEN && NP_SAFETY_KEY_REPORT_LEN == 6U,
+          "key report is 6 bytes");
+    check(NP_SAFETY_KEY_REPORT_OFFSET == 42U &&
+          NP_SAFETY_KEY_REPORT_OFFSET == NP_SAFETY_WITHHOLD_REPORT_OFFSET + NP_SAFETY_WITHHOLD_REPORT_LEN,
+          "key report follows the withhold report at window byte 42");
+    check(NP_SAFETY_KEY_REPORT_OFFSET + NP_SAFETY_KEY_REPORT_LEN <= NP_SAFETY_RX_EXT_FRAME_LEN,
+          "key report fits the reply window");
+    check(NP_SAFETY_KEY_REPORT_MAGIC == 0x9FU, "key report magic 0x9F");
 }
 
 /* ── Test: magic byte values are distinct from heartbeat magic ─────────────── */
@@ -130,8 +179,8 @@ static void test_sig_cmd_checksum(void)
     /* Verify the checksum matches */
     uint16_t recomputed = cmd_checksum(&cmd);
     /* The checksum bytes themselves are included in the sum.  Because we just
-     * set checksum = sum(bytes[0..99]) and those bytes don't include checksum,
-     * sum(bytes[0..99]) should still equal cmd.checksum. */
+     * set checksum = sum(bytes[0..131]) and those bytes don't include checksum,
+     * sum(bytes[0..131]) should still equal cmd.checksum. */
     check(recomputed == cmd.checksum, "sig_cmd checksum round-trip match");
 
     /* Corrupt one payload byte — checksum must no longer match */
@@ -244,12 +293,13 @@ static void test_watchdog_blocks_on_sig_pending(void)
 static void test_cmd_constants(void)
 {
     check(NP_SAFETY_CMD_SESSION_SIG == 0x01U, "NP_SAFETY_CMD_SESSION_SIG == 0x01");
-    check(NP_SAFETY_CMD_FRAME_LEN == 102U,    "NP_SAFETY_CMD_FRAME_LEN == 102");
+    check(NP_SAFETY_CMD_FRAME_LEN == 134U,    "NP_SAFETY_CMD_FRAME_LEN == 134");
     check(NP_SESSION_HASH_LEN == 32U,          "NP_SESSION_HASH_LEN == 32");
     check(NP_ED25519_SIG_SIZE  == 64U,          "NP_ED25519_SIG_SIZE == 64");
-    /* Payload = 4 header + 32 hash + 64 sig + 2 checksum */
-    check(4U + NP_SESSION_HASH_LEN + NP_ED25519_SIG_SIZE + 2U == NP_SAFETY_CMD_FRAME_LEN,
-          "frame_len equals 4+hash+sig+2");
+    /* Payload = 4 header + 32 signer key + 32 hash + 64 sig + 2 checksum (OI-FWHUB-49) */
+    check(4U + NP_ED25519_PUBKEY_SIZE + NP_SESSION_HASH_LEN + NP_ED25519_SIG_SIZE + 2U ==
+              NP_SAFETY_CMD_FRAME_LEN,
+          "frame_len equals 4+key+hash+sig+2");
 }
 
 /* ── Test: heartbeat frame is unaffected by the new constants ───────────────── */
@@ -567,7 +617,7 @@ static void test_chan_limit_frame_sizes(void)
     check(NP_SAFETY_CHAN_LIMIT_FRAME_LEN != NP_SAFETY_FRAME_LEN &&
           NP_SAFETY_CHAN_LIMIT_FRAME_LEN != NP_SAFETY_RX_EXT_FRAME_LEN &&
           NP_SAFETY_CHAN_LIMIT_FRAME_LEN != NP_SAFETY_CMD_FRAME_LEN,
-          "chan-limit frame length distinct from 8/38/102");
+          "chan-limit frame length distinct from the other frames");
 }
 
 /* @verifies REQ-FWHUB-50 */
@@ -636,7 +686,7 @@ static void test_chan_wave_frame_sizes(void)
           NP_SAFETY_CHAN_WAVE_FRAME_LEN != NP_SAFETY_RX_EXT_FRAME_LEN &&
           NP_SAFETY_CHAN_WAVE_FRAME_LEN != NP_SAFETY_CMD_FRAME_LEN &&
           NP_SAFETY_CHAN_WAVE_FRAME_LEN != NP_SAFETY_CHAN_LIMIT_FRAME_LEN,
-          "waveform frame length distinct from 8/34/38/102");
+          "waveform frame length distinct from the other frames");
 }
 
 /* @verifies REQ-FWHUB-50 */
@@ -764,6 +814,7 @@ int main(void)
     printf("=== np_safety_spi_proto_tests ===\n");
 
     test_frame_sizes();
+    test_proto_key_frame_layout();
     test_magic_distinct();
     test_sig_cmd_checksum();
     test_sig_pending_lifecycle();

@@ -217,6 +217,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "cmac"
+version = "0.7.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8543454e3c3f5126effff9cd44d562af4e31fb8ce1cc0d3dcd8f084515dbc1aa"
+dependencies = [
+ "cipher",
+ "dbl",
+ "digest",
+]
+
+[[package]]
 name = "combine"
 version = "4.6.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -307,6 +318,15 @@ dependencies = [
  "lock_api",
  "once_cell",
  "parking_lot_core",
+]
+
+[[package]]
+name = "dbl"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bd2735a791158376708f9347fe8faba9667589d82427ef3aed6794a8981de3d9"
+dependencies = [
+ "generic-array",
 ]
 
 [[package]]
@@ -774,6 +794,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "neurone-npps-boot"
+version = "0.1.0"
+dependencies = [
+ "aes",
+ "cipher",
+ "cmac",
+ "hmac",
+ "sha2",
+ "zeroize",
+]
+
+[[package]]
 name = "neurone-npps-core"
 version = "0.1.0"
 dependencies = [
@@ -784,6 +816,7 @@ dependencies = [
  "hkdf",
  "hmac",
  "hpke",
+ "neurone-npps-boot",
  "qrcodegen",
  "rand_core 0.6.4",
  "rand_core 0.9.5",
@@ -792,6 +825,7 @@ dependencies = [
  "sha2",
  "spake2",
  "unicode-normalization",
+ "x25519-dalek",
  "zeroize",
 ]
 

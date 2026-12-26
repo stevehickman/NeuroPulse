@@ -10,21 +10,26 @@
       the address in. Deleting named headers is not enough: a header nobody listed would still be logged (OI-PRIV-51);
   F3  every reverse_proxy hands the upstream none of the headers that can carry the client's address (CLIENT_ADDRESS_HEADERS,
       each as `header_up -NAME`), and sets none of them to a value;
-  F4  every log file is rolled by age (`roll_keep_for`), at most MAX_KEEP_HOURS, and by size (`roll_size`, in whole MiB), at
-      most MAX_ROLL_MIB. `roll_keep_for` deletes rolled files only, and Caddy rolls the active file at 100 MiB unless told
-      otherwise, so without a size the active file keeps every line far longer than the retention on a quiet edge
-      (OI-FLEET-01 (f), privacy review of infra/ Finding I4);
+  F4  every log file is rolled by age (`roll_keep_for`) and by size (`roll_size`, in whole MiB), at most MAX_ROLL_MIB.
+      `roll_keep_for` deletes rolled files only, and Caddy rolls the active file at 100 MiB unless told otherwise, so
+      without a size the active file keeps every line far longer than the retention on a quiet edge (OI-FLEET-01 (f),
+      privacy review of infra/ Finding I4). How long is the operator's choice (the user, 2026-12-21): the reference states
+      no figure, only the parse-time {$FLEET_LOG_KEEP}, which Caddy refuses to run without; a deployment's own file
+      (--caddyfile) may write its figure in;
   F5  the site address is a parse-time {$VAR} (a runtime {env.VAR} is refused by Caddy as a site address);
   F6  the site is mutual TLS 1.3: a `tls` block naming the edge's certificate and key, `protocols tls1.3` and nothing older,
       and `client_auth` with `mode require_and_verify` and a `trust_pool file` (the gateway CA), so the record and its token do
-      not cross the internal network in the clear and only a gateway may post (OI-PRIV-49, REQ-SHDR-07 (j)).
+      not cross the internal network in the clear and only a gateway may post (OI-PRIV-49, REQ-SHDR-07 (j));
+  F7  the ingest route (`handle @ingest`) carries `log_skip`, so an upload leaves no access-log line, and nothing else
+      does, so every request to another path is still logged (OI-FLEET-01 (f), the user 2026-12-21; REQ-SHDR-06 (d)).
 
-`--self-test` proves each check goes red on a copy broken in exactly that way. Run: python3 ci/test_fleet_ingest_config.py [--self-test]
+`--self-test` proves each check goes red on a copy broken in exactly that way. `--caddyfile PATH` checks a deployment's own
+file instead of the reference (NP-MAN-OPS-001 §10.3). Run: python3 ci/test_fleet_ingest_config.py [--self-test | --caddyfile PATH]
 
 CI-Kind: gate
 CI-Self-Test: python3 ci/test_fleet_ingest_config.py --self-test
 CI-Self-Test-Reads-Tree: each case copies the real reference Caddyfile and breaks the copy in one way, so the real file is the base the mutants are made from
-CI-Scans: the fleet ingest reference Caddyfile, for the log filters, the upstream headers, the log retention, the site address and mutual TLS (F1-F6)
+CI-Scans: the fleet ingest reference Caddyfile, for the log filters, the upstream headers, the log retention, the site address, mutual TLS and the uploads left out of the access log (F1-F7)
 CI-Scan-Paths: infra/fleet/Caddyfile
 """
 # @verifies-file REQ-SHDR-06 REQ-SHDR-07#j
@@ -35,7 +40,6 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CADDYFILE = ROOT / "infra" / "fleet" / "Caddyfile"
 
-MAX_KEEP_HOURS = 168  # one week: a ceiling this test enforces, not a derived figure (OI-FLEET-01, UC-095)
 # The smallest size Caddy rolls a log at (it counts whole megabytes and rounds a fraction up), so the active file holds as little
 # as Caddy allows. It bounds the file's size, not the age of its oldest line, which depends on traffic (UC-335).
 MAX_ROLL_MIB = 1
@@ -60,7 +64,8 @@ def blocks(text, opener):
     return out
 
 
-def check(text):
+def check(text, reference=True):
+    """F1-F7 on a Caddyfile. `reference` is the repository's file, which leaves the retention to the operator."""
     problems = []
     code = "\n".join(line.split("#", 1)[0] for line in text.splitlines())  # comments do not count
     logs = blocks(code, r"^\s*log(?:\s+default)?\s*\{")
@@ -76,11 +81,10 @@ def check(text):
                 problems.append(f"F2 log block {n} does not delete {f}")
         if not blocks(body, r"output\s+file\s+\S+\s*\{") or "roll_keep_for" not in body:
             problems.append(f"F4 log block {n} has no `roll_keep_for` retention")
-        for h in re.findall(r"roll_keep_for\s+(\d+)h", body):
-            if int(h) > MAX_KEEP_HOURS:
-                problems.append(f"F4 log block {n} keeps {h}h, over the {MAX_KEEP_HOURS}h ceiling")
-        if re.search(r"roll_keep_for\s+\d+(?!h)\w*", body) and not re.search(r"roll_keep_for\s+\d+h", body):
-            problems.append(f"F4 log block {n} states its retention in a unit other than hours")
+        keep = re.findall(r"roll_keep_for\s+(\S+)", body)
+        if reference and any(k != "{$FLEET_LOG_KEEP}" for k in keep):
+            problems.append(f"F4 log block {n} states its own retention ({', '.join(keep)}): in the reference it is the "
+                            "operator's, the parse-time {$FLEET_LOG_KEEP}")
         sizes = re.findall(r"roll_size\s+(\S+)", body)
         if not blocks(body, r"output\s+file\s+\S+\s*\{") or not sizes:
             problems.append(f"F4 log block {n} has no `roll_size`: the active file keeps every line until Caddy's 100 MiB default")
@@ -117,6 +121,13 @@ def check(text):
                 problems.append("F6 client_auth does not use `mode require_and_verify`")
             if not re.search(r"^\s*trust_pool\s+file\s+\S", a, re.M):
                 problems.append("F6 client_auth names no `trust_pool file` (the gateway CA)")
+    skips = re.findall(r"^\s*log_skip\b", code, re.M)
+    ingest = blocks(code, r"^\s*handle\s+@ingest\s*\{")
+    if not any(re.search(r"^\s*log_skip\s*$", b, re.M) for b in ingest):
+        problems.append("F7 the ingest route has no `log_skip`: every upload leaves an access-log line with its time and size")
+    if len(skips) > 1:
+        problems.append(f"F7 `log_skip` appears {len(skips)} times: only the ingest route may skip the access log, so that "
+                        "every other request is logged")
     return problems
 
 
@@ -141,8 +152,8 @@ def self_test():
         "F3": lambda t: t.replace("header_up -X-Real-IP", "header_up X-Real-IP {remote_host}"),
         "F3 Forwarded": lambda t: t.replace("\t\t\theader_up -Forwarded\n", ""),
         "F3 Via in a comment": lambda t: t.replace("header_up -Via", "# header_up -Via"),
-        "F4 no age roll": lambda t: nth(t, "\t\t\troll_keep_for 72h\n", "", 1),
-        "F4 long": lambda t: t.replace("roll_keep_for 72h", "roll_keep_for 9999h"),
+        "F4 no age roll": lambda t: nth(t, "\t\t\troll_keep_for {$FLEET_LOG_KEEP}\n", "", 1),
+        "F4 a figure in the reference": lambda t: nth(t, "roll_keep_for {$FLEET_LOG_KEEP}", "roll_keep_for 72h", 2),
         "F4 no size roll on the access log": lambda t: nth(t, "\t\t\troll_size 1MiB\n", "", 2),
         "F4 no size roll on the runtime log": lambda t: nth(t, "\t\t\troll_size 1MiB\n", "", 1),
         "F4 size roll in a comment": lambda t: nth(t, "roll_size 1MiB", "# roll_size 1MiB", 2),
@@ -155,6 +166,9 @@ def self_test():
         "F6 no client_auth": lambda t: re.sub(r"\t\tclient_auth \{.*?\n\t\t\}\n", "", t, count=1, flags=re.S),
         "F6 optional client": lambda t: t.replace("mode require_and_verify", "mode verify_if_given"),
         "F6 no trust pool": lambda t: t.replace("trust_pool file {$FLEET_CLIENT_CA}", "# trust_pool file {$FLEET_CLIENT_CA}"),
+        "F7 no log_skip": lambda t: t.replace("\t\tlog_skip\n", ""),
+        "F7 log_skip in a comment": lambda t: t.replace("\t\tlog_skip\n", "\t\t# log_skip\n"),
+        "F7 every request skipped": lambda t: t.replace("\thandle {\n\t\trespond 404", "\thandle {\n\t\tlog_skip\n\t\trespond 404"),
     }
     failures = []
     if check(good):
@@ -175,11 +189,13 @@ def main(argv):
             print("FAIL " + f, file=sys.stderr)
         print("SELF-TEST " + ("FAIL" if failures else "PASS — each check goes red on an input broken in its way"))
         return 1 if failures else 0
-    problems = check(CADDYFILE.read_text())
+    # A deployment that runs Caddy checks its own file the same way (NP-MAN-OPS-001 §10.3, OI-FLEET-01 (e)).
+    path = pathlib.Path(argv[argv.index("--caddyfile") + 1]) if "--caddyfile" in argv else CADDYFILE
+    problems = check(path.read_text(), reference=path == CADDYFILE)
     for p in problems:
         print("FAIL " + p, file=sys.stderr)
-    print("scanned: 1 file (infra/fleet/Caddyfile)")
-    print("fleet ingest: " + (f"{len(problems)} problem(s)" if problems else "F1-F6 hold"))
+    print(f"scanned: 1 file ({path.relative_to(ROOT) if path.is_relative_to(ROOT) else path})")
+    print("fleet ingest: " + (f"{len(problems)} problem(s)" if problems else "F1-F7 hold"))
     return 1 if problems else 0
 
 

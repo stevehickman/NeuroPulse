@@ -1,10 +1,10 @@
 # Owner request: OI-RISK2-01 (re-score the carried risks at the new architecture's numbers)
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, not sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** [#395](https://github.com/stevehickman/NeuroPulse/issues/395)
 
-**From:** NeurOne Quality (`NP-RISK-002` §2, §6 `OI-RISK2-01`)
+**From:** [NeurOne](../GLOSSARY.md#neurone) Quality (`NP-RISK-002` §2, §6 `OI-RISK2-01`)
 
 **To:** Quality and Mechanical Engineering owners (the item's owner column reads "Quality + ME"). The Quality Lead approves any re-score (`NP-RM-001` §8.2).
 
@@ -21,7 +21,7 @@ changed. The re-scoring was left as this item:
 > architecture's numbers.** RISK-16 (5 → ~30 seals) and RISK-22 (≤ 1 N lever → 34.2–57.0 N plate) are
 > the two whose scores most plainly no longer hold.
 
-**Blocking:** ISO 14971 file currency.
+**Blocking:** [ISO 14971](../GLOSSARY.md#iso-14971) file currency.
 
 ## 2. Where it stands
 
@@ -30,7 +30,7 @@ and RISK-25 is held in `NP-RISK-002` §4.
 
 | Group | Risks | State |
 |-------|-------|-------|
-| **Already scored on S × P** | RISK-25 | Re-scored 2026-09-23 and again 2026-10-01 (`NP-RISK-002` §4.3, §4.3.5). Residual S5 × P2 = ALARP. **Not part of this item.** |
+| **Already scored on S × P** | RISK-25 | Re-scored 2026-09-23 and again 2026-10-01 (`NP-RISK-002` §4.3, §4.3.5). Residual S5 × P2 = [ALARP](../GLOSSARY.md#alarp). **Not part of this item.** |
 | **Re-scored on its own item** | `RISK-SHELL-03` (new, not carried) | CRITICAL to HIGH, 2026-09-25 (`NP-RISK-004` §2.3, `OI-RISK4-06` closed) |
 | **Split out, still open** | RISK-16 → `OI-RISK3-04` · RISK-03 → `OI-RISK3-06` · RISK-22 → `OI-RISK4-03` (accessibility question) | Each has its own item, so they should not wait for the rest. Confirm that split is right. |
 | **Everything else carried** | RISK-02, -04, -05, -06, -08, -14, -19, -23 (tile) · RISK-10, -12, -13, -17, -18, -20, -21, -26 (shell, socket, hub) | Carried at the old label with no S × P re-score |
@@ -69,7 +69,7 @@ one somebody chose.
    the scorer (Quality + ME) and the approver. The approver should not be the only person who read
    the evidence.
 4. **Inputs.** Several risks cannot be scored on S × P without a missing figure: the RISK-16 seam
-   budget (`OI-RISK3-03`), the RISK-22 grip-force result (`OI-SHELL2-03(b)`, HFE formative), the RISK-03
+   budget (`OI-RISK3-03`), the RISK-22 grip-force result (`OI-SHELL2-03(b)`, [HFE](../GLOSSARY.md#hfe) formative), the RISK-03
    counsel opinion, the RISK-20 supplier confirmation. Score now and mark the basis provisional, or wait
    for the input? The RISK-25 re-scores used "provisional" and kept a P1 target.
 5. **Record form.** Add S, P and the §4.3 result as columns in `NP-RISK-003` and `-004`, or keep the

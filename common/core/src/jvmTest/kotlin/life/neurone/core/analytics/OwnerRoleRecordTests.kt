@@ -1,5 +1,6 @@
 package life.neurone.core.analytics
 
+import life.neurone.core.common.EncryptedKeyValueStore
 import life.neurone.core.common.FleetUploadStore
 import life.neurone.core.common.InMemoryKeyValueStore
 import kotlin.test.Test
@@ -145,6 +146,69 @@ class OwnerRoleRecordTests {
         assertEquals(OwnerRole(holder = parent), r.roles.role(helmet))
         assertEquals(decided, r.owner.record(helmet), "consent, stealth lock and offered set carry over unchanged")
         assertFalse(r.roles.isHandedTo(helmet, parent), "the hand-over is done")
+    }
+
+    // @verifies REQ-SW03-48#f
+    @Test
+    fun acceptingAHandOverDestroysTheEarlierHoldersBackupKeyAndOnlyAcceptingDoes() {
+        val key = EncryptedKeyValueStore.OWNER_BACKUP_KEY
+        val r = Rig()
+        r.roles.accept(helmet, clinician, AdminPairing.NONE)
+        r.kv.putString(key, "kept-key")
+        r.roles.handOver(helmet, clinician, parent)
+        assertEquals("kept-key", r.kv.getString(key), "the holder still holds the role until the other accepts")
+        assertFalse(r.roles.acceptHandOver(helmet, patient), "not the profile it was handed to")
+        assertEquals("kept-key", r.kv.getString(key), "a refused acceptance destroys nothing")
+        assertTrue(r.roles.acceptHandOver(helmet, parent))
+        assertNull(r.kv.getString(key), "the new holder has no key to the earlier holder's backups")
+    }
+
+    // @verifies REQ-SW03-48#f
+    @Test
+    fun theHoldersBackupsGoWithTheRoleOnlyWhenTheHolderSaysSoForThatHandOver() {
+        val key = EncryptedKeyValueStore.OWNER_BACKUP_KEY
+        val r = Rig()
+        r.roles.accept(helmet, clinician, AdminPairing.NONE)
+        r.kv.putString(key, "kept-key")
+        assertFalse(r.roles.handOver(helmet, parent, parent, includeBackups = true))
+        assertFalse(r.roles.handOver(helmet, patient, parent, includeBackups = true), "only the holder may say so")
+        assertTrue(r.roles.handOver(helmet, clinician, parent, includeBackups = true))
+        val later = OwnerRoleRecord(r.kv)
+        assertTrue(later.role(helmet).backupsHandedOver, "kept until the other accepts, across a restart")
+        assertTrue(later.acceptHandOver(helmet, parent))
+        assertEquals("kept-key", r.kv.getString(key), "the backups came with the role")
+        assertFalse(later.role(helmet).backupsHandedOver, "the choice was for that hand-over only")
+
+        // The next hand-over says nothing about backups, so they do not go.
+        later.handOver(helmet, parent, patient)
+        assertTrue(later.acceptHandOver(helmet, patient))
+        assertNull(r.kv.getString(key))
+    }
+
+    // @verifies REQ-SW03-48#f
+    @Test
+    fun aHandOverMadeAgainWithoutTheBackupsTakesTheChoiceBack() {
+        val key = EncryptedKeyValueStore.OWNER_BACKUP_KEY
+        val r = Rig()
+        r.roles.accept(helmet, clinician, AdminPairing.NONE)
+        r.kv.putString(key, "kept-key")
+        r.roles.handOver(helmet, clinician, parent, includeBackups = true)
+        r.roles.handOver(helmet, clinician, parent)
+        assertTrue(r.roles.acceptHandOver(helmet, parent))
+        assertNull(r.kv.getString(key))
+    }
+
+    // @verifies REQ-SW03-48#g
+    @Test
+    fun givingTheRoleUpDestroysTheHoldersBackupKeyForWhoeverTakesItUpNext() {
+        val key = EncryptedKeyValueStore.OWNER_BACKUP_KEY
+        val r = Rig()
+        r.roles.accept(helmet, clinician, AdminPairing.NONE)
+        r.kv.putString(key, "kept-key")
+        assertFalse(r.roles.giveUp(helmet, patient, FleetUploadStore(r.kv)))
+        assertEquals("kept-key", r.kv.getString(key), "only the holder gives it up")
+        assertTrue(r.roles.giveUp(helmet, clinician, FleetUploadStore(r.kv)))
+        assertNull(r.kv.getString(key))
     }
 
     // @verifies REQ-SW03-48#g

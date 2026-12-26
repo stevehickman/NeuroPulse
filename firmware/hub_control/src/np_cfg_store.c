@@ -1,7 +1,7 @@
 /*
  * np_cfg_store.c — the Config-partition file store over littlefs
  * Document: NP-SOUP-LFS-001 Rev 4 §13 (OI-LFS-06, OI-LFS-08, OI-LFS-09)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * See np_cfg_store.h for the rules this module is, and why each one exists.
  * The short form: littlefs v2.11.3's three applicable anomalies are stopped by
@@ -119,6 +119,32 @@ static const np_cfg_file_desc_t CFG_FILES[NP_CFG_FILE_COUNT] = {
     [NP_CFG_FILE_WORK_ENV] = { NP_CFG_POLICY_REPLICATED,
                            { NP_CFG_REPLICA_DIR_A "/workenv.rec",
                              NP_CFG_REPLICA_DIR_B "/workenv.rec" } },
+    /* REQ-FWHUB-140, NP-FW-HUB-001 §6.12 (OI-PRIV-123 (1)): the fleet record's record_seq and the content it was last
+     * given to, 97 B.  Nothing re-answers it, and a state that went backwards would put the helmet's later uploads behind
+     * the one the fleet already holds (REQ-SHDR-14 (d)), so REPLICATED.  It bounds no emission (REQ-LFS-01).  In Config,
+     * so R-7 of a factory reset zeroes it with the warranty token it orders. */
+    [NP_CFG_FILE_SHDR_SEQ] = { NP_CFG_POLICY_REPLICATED,
+                           { NP_CFG_REPLICA_DIR_A "/shdrseq.rec",
+                             NP_CFG_REPLICA_DIR_B "/shdrseq.rec" } },
+    /* REQ-FWHUB-141, NP-MOD-ID-001 §4.3 (OI-PRIV-123 (7)): the key module_ref is derived under, 32 B.  Its loss gives every
+     * module a second reference and splits its fleet history, and nothing re-answers it, so REPLICATED.  It bounds no
+     * emission (REQ-LFS-01).  In Config, so R-7 of a factory reset destroys it and the next reference draws a new one. */
+    [NP_CFG_FILE_MODULE_REF_KEY] = { NP_CFG_POLICY_REPLICATED,
+                           { NP_CFG_REPLICA_DIR_A "/modref.key",
+                             NP_CFG_REPLICA_DIR_B "/modref.key" } },
+    /* REQ-FWHUB-142, NP-FW-HUB-001 §6.12 (OI-PRIV-123 (6)): each accessory slot's latest authentication verdict, a 4 B
+     * mask.  A verdict lost at a reboot tells the fleet a failed slot is fine, and nothing re-answers it until the next
+     * insertion, so REPLICATED.  It bounds no emission (REQ-LFS-01).  In Config, so a factory reset clears it. */
+    [NP_CFG_FILE_PORT_AUTH] = { NP_CFG_POLICY_REPLICATED,
+                           { NP_CFG_REPLICA_DIR_A "/portauth.rec",
+                             NP_CFG_REPLICA_DIR_B "/portauth.rec" } },
+    /* REQ-FWHUB-143 (OI-PRIV-123 (8)): every module_ref the hub has given out and the UID it was given for, 3,592 B, so a
+     * prediction for a module no longer fitted can name the module to look for.  Nothing re-answers it once the module
+     * has left, so REPLICATED.  It bounds no emission (REQ-LFS-01).  In Config, so a factory reset clears it with the
+     * key its references were made under. */
+    [NP_CFG_FILE_MODREF_BOOK] = { NP_CFG_POLICY_REPLICATED,
+                           { NP_CFG_REPLICA_DIR_A "/modref.bok",
+                             NP_CFG_REPLICA_DIR_B "/modref.bok" } },
 };
 
 /* ── RAM state — all of it lost at a reboot, and np_cfg_store_bind() is one ── */
@@ -553,7 +579,7 @@ static uint8_t s_env[NP_CFG_REPLICA_MAX];
 static size_t replica_max_payload(np_cfg_file_t file)
 {
     return (file == NP_CFG_FILE_MODULE_USAGE || file == NP_CFG_FILE_MODULE_PORTS
-            || file == NP_CFG_FILE_PAIRING)
+            || file == NP_CFG_FILE_PAIRING || file == NP_CFG_FILE_MODREF_BOOK)
                ? (size_t)NP_CFG_REPLICA_TABLE_MAX_PAYLOAD
                : (size_t)NP_CFG_REPLICA_MAX_PAYLOAD;
 }

@@ -16,7 +16,7 @@ an email and a postal address. This gate checks those columns:
                or is one of the listed identity and purchase fields.          REQ-WARR-02 (b)
   FREETEXT-02  no column outside the notes table is named as free text
                (description, note, comment, detail, narrative, message ...).  REQ-WARR-02 (b)
-  NOTES-01     the notes table holds no identity field and no warranty_token,
+  NOTES-01     the notes table holds no identity field and no helmet commitment,
                and does not reference warranty_registrations directly.        REQ-WARR-02 (c)
   NOTES-02     the notes table is reached only through its own role: PUBLIC
                revoked, no other role granted on it, that role granted on
@@ -34,7 +34,7 @@ an email and a postal address. This gate checks those columns:
                except the safety-notice list, which NOTICE-01 holds instead.  REQ-WARR-04 (a)
   NOTICE-01    the safety-notice list holds a random UUID key and contact
                details only, and nothing references it or is referenced by
-               it: no date, serial, token or registration (OI-PRIV-101).    REQ-WARR-09 (b), (c)
+               it: no date, commitment or registration (OI-PRIV-101).       REQ-WARR-09 (b), (c)
   CASCADE-01   every foreign key into a personal-data table cascades on
                delete, and none into the policy table does.                   REQ-WARR-04 (b)
   POLICY-01    the retention policy table holds a market code, whole-number
@@ -44,7 +44,10 @@ an email and a postal address. This gate checks those columns:
                classifies, so a new table cannot arrive unexamined.
   STRUCT-01    every column is declared inside CREATE TABLE (no ALTER TABLE
                ... ADD), so the column checks above see all of them.
-  VACUITY-01   the parser sees every classified table and a warranty_token.
+  VACUITY-01   the parser sees every classified table and the helmet commitment.
+
+That the registry holds no serial and no token (OI-PRIV-118) is ci/test_warranty_nojoin.py's
+NOLINK-WARRANTY-01, because it is the no-join rule.
 
 What it does not check: how the dates are computed, what an erasure request
 removes and what a transfer does (REQ-WARR-05 to REQ-WARR-07). Those are behaviour,
@@ -115,7 +118,6 @@ KNOWN_TABLES: frozenset[str] = PERSONAL_TABLES | {POLICY_TABLE, NOTICE_TABLE}
 # registry collects, and none of them is a place to describe a fault or a body.
 # A new entry is a minimisation decision, not a detail.
 FREE_CHARACTER_COLUMNS: frozenset[tuple[str, str]] = frozenset({
-    (REGISTRATIONS, "serial_number"),
     (REGISTRATIONS, "device_model"),
     (REGISTRATIONS, "registered_name"),
     (REGISTRATIONS, "registered_email"),
@@ -161,7 +163,7 @@ FREE_TEXT_NAME_RE = re.compile(
 # Identity in the notes table, by name. The registry's own identity column names
 # are included by construction (every FREE_CHARACTER_COLUMNS name), so renaming
 # one there cannot open a hole here.
-IDENTITY_NAME_RE = re.compile(r"name|email|address|phone|postal|serial|retailer|warranty_token", re.IGNORECASE)
+IDENTITY_NAME_RE = re.compile(r"name|email|address|phone|postal|serial|retailer|token|commitment|transfer_digest", re.IGNORECASE)
 
 TIME_TYPE_RE = re.compile(r"\b(TIMESTAMPTZ|TIMESTAMP|TIMETZ|TIME|INTERVAL)\b", re.IGNORECASE)
 CLOCK_NAME_RE = re.compile(r"(_at$|^at_|timestamp|epoch|_time$|^time_|_ts$|datetime)", re.IGNORECASE)
@@ -504,13 +506,13 @@ def check_columns_declared_in_create(sql: str) -> list[Failure]:
 
 
 def check_not_vacuous(cols: list[ColumnDef]) -> list[Failure]:
-    """VACUITY-01 — the parser sees every classified table and a warranty_token."""
+    """VACUITY-01 — the parser sees every classified table and the helmet commitment."""
     failures = []
     seen = {c.table for c in cols}
     for t in sorted(KNOWN_TABLES - seen):
         failures.append(Failure("VACUITY-01", f"parser sees no column of '{t}'; every column check passes vacuously for it", t))
-    if not any(c.column == "warranty_token" for c in cols):
-        failures.append(Failure("VACUITY-01", "parser sees no warranty_token column", "warranty_token"))
+    if not any(c.column == "helmet_commitment" for c in cols):
+        failures.append(Failure("VACUITY-01", "parser sees no helmet_commitment column", "helmet_commitment"))
     return failures
 
 
@@ -690,7 +692,7 @@ def test_identity_in_notes_fails():
     _fires("NOTES-01", _mutate("    note                 TEXT         NOT NULL,",
                                "    note                 TEXT         NOT NULL,\n    registered_email     VARCHAR(254),"))
     _fires("NOTES-01", _mutate("    note                 TEXT         NOT NULL,",
-                               "    note                 TEXT         NOT NULL,\n    warranty_token       BYTEA,"))
+                               "    note                 TEXT         NOT NULL,\n    helmet_commitment    BYTEA,"))
     _fires("NOTES-01", _mutate("    claim_id             BIGINT       NOT NULL REFERENCES warranty_claims(id) ON DELETE CASCADE,",
                                "    claim_id             BIGINT       NOT NULL REFERENCES warranty_claims(id) ON DELETE CASCADE,\n"
                                "    registration_id      BIGINT       REFERENCES warranty_registrations(id),"))
@@ -747,8 +749,8 @@ def test_retention_column_missing_fails():
     _fires("RETAIN-01", _mutate("    retain_until         DATE         NOT NULL,",
                                 "    retain_until         VARCHAR(16)  NOT NULL,"))
     # A claim keeps no date of its own only because it cascades from its registration.
-    _fires("RETAIN-01", _mutate("REFERENCES warranty_registrations(warranty_token) ON DELETE CASCADE,",
-                                "REFERENCES warranty_registrations(warranty_token),"))
+    _fires("RETAIN-01", _mutate("REFERENCES warranty_registrations(id) ON DELETE CASCADE,\n    -- What failed",
+                                "REFERENCES warranty_registrations(id),\n    -- What failed"))
 
 
 # @verifies REQ-WARR-04#a
@@ -775,7 +777,7 @@ def test_notice_list_with_more_than_contact_details_fails():
     _fires("NOTICE-01", _mutate("    contact_address      TEXT\n);",
                                 "    contact_address      TEXT,\n    serial_number        VARCHAR(32)\n);"))
     _fires("NOTICE-01", _mutate("    contact_address      TEXT\n);",
-                                "    contact_address      TEXT,\n    reg_token            BYTEA REFERENCES warranty_registrations(warranty_token)\n);"))
+                                "    contact_address      TEXT,\n    reg_ref              BIGINT REFERENCES warranty_registrations(id)\n);"))
 
 
 # @verifies REQ-WARR-09#c

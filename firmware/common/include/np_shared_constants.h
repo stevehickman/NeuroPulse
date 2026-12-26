@@ -20,15 +20,34 @@
 #define NP_ED25519_PUBKEY_SIZE      32U
 #define NP_ED25519_SIG_SIZE         64U
 
+/* ── Protocol-signing keys (OI-FWHUB-49; NP-FW-HUB-001 §7.3) ──────────────────
+ * The safety MCU's list holds one protocol key per paired app, so its capacity is the hub's
+ * pairing-table capacity, NP_PAIRING_CAPACITY (8; UC-232, not derived), which np_pairing_table.h
+ * asserts equal.  It moves when that does. */
+#define NP_PROTO_KEY_CAPACITY       8U
+
 /* ── CRC-32 (IEEE 802.3, reflected) ─────────────────────────────────────── */
 #define NP_CRC32_POLY               0xEDB88320UL
 
 /* ── Bootloader ↔ application OTA contract ──────────────────────────────── */
 #define NP_OTA_STATE_MAGIC          0x4E504F54UL  /* "NPOT" */
+/* The application's step-9 confirmation, in the running bank's OTA record  */
+/* sectors (NP_OTA_RECORD_LBA, OI-NVRAM-33); the bootloader raises the      */
+/* rollback floor from it at the next boot (OI-PRIV-32, REQ-SW02-15 (c)).   */
+#define NP_OTA_CONFIRMED_MAGIC      0x4E504F43UL  /* "NPOC" */
+/* The block the bootloader hands the application at the jump: the floor it */
+/* read, advisory only (OI-PRIV-32, REQ-SW02-15 (e); np_boot_handoff.h).     */
+/* The address is the last 64 bytes of the STM32N657's first-stage image     */
+/* space, in AXISRAM2, which the application never writes.                   */
+/* bootloader_stm32n657.ld asserts it (NP-SW-CI-001 §4.18).                  */
+#define NP_BOOT_HANDOFF_ADDR        0x341FFFC0UL
+#define NP_BOOT_HANDOFF_MAGIC       0x4E50484FUL  /* "NPHO" */
 #define NP_BOOT_MAX_ATTEMPTS        3U
 
-/* ── i.MX RT1062 SNVS register block base ───────────────────────────────── */
-#define NP_SNVS_BASE                0x400D4000UL
+/* ── Factory reset in progress ───────────────────────────────────────────── */
+/* Bit 0 of the warm-reset store's RESET word: set by the application at R-3, */
+/* cleared at R-11, and read by the bootloader (np_warm_store.h).            */
+#define NP_WARM_RESET_IN_PROGRESS   (1UL << 0U)
 
 /* ── Main processor ↔ safety MCU SPI heartbeat timing ───────────────────── */
 #define NP_SAFETY_HEARTBEAT_MS      200U   /* main processor heartbeat period */

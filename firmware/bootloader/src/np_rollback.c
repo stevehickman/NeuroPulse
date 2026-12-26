@@ -25,3 +25,12 @@ np_status_t np_rollback_commit(uint32_t confirmed_version)
     }
     return (np_rollback_store_raise(confirmed_version) == NP_OK) ? NP_OK : NP_ERR_ROLLBACK_STORE;
 }
+
+np_status_t np_rollback_commit_image(uint32_t confirmed_version, const uint8_t image_sha256[32])
+{
+    np_status_t ret = np_rollback_store_commit_image(confirmed_version, image_sha256);
+    if (ret == NP_OK || ret == NP_ERR_ROLLBACK) {
+        return ret;
+    }
+    return NP_ERR_ROLLBACK_STORE;
+}

@@ -82,8 +82,10 @@ of .env.example, which is what an operator's `docker compose` reads.
       hobby.xml, then np-privacy.xml): only SYSTEM_LOGS_ON is on, each with a TTL of at most 30 days and without
       ttl_only_drop_parts, and np-privacy.xml switches every name in SYSTEM_LOGS_OFF off itself. Defining a log in a later file
       turns it on again whatever an earlier one removed.
-  P17 Redpanda keeps topics at most 30 days (redpanda/.bootstrap.yaml's log_retention_ms) and the broker mounts that file where
-      Redpanda reads it. PostHog's Kafka-style retention variables are not read by Redpanda.
+  P17 Redpanda keeps a record at most 30 days: redpanda/.bootstrap.yaml sets log_retention_ms and log_segment_ms, the segment
+      age at least Redpanda's ten-minute floor, and the two together within the 30 days, because retention deletes closed
+      segments only and a segment closes at log_segment_ms (OI-PRIV-56); and the broker mounts that file where Redpanda reads it.
+      PostHog's Kafka-style retention variables are not read by Redpanda.
 
 `--self-test` proves each check goes red on a copy broken in exactly that way. Without Docker the compose checks are reported as
 SKIPPED (P11 among them: it reads the rendered file), and without a Docker daemon P9 is, and the run still fails if --require-docker is given (CI gives it), so a missing
@@ -158,6 +160,8 @@ POLICY_DAYS = 30  # NP-APP-TELEMETRY-001 §5: the bound every retention here sit
 # P17: Redpanda's topic retention, read from its bootstrap file when the cluster is first formed.
 REDPANDA_BOOTSTRAP = INFRA / "redpanda" / ".bootstrap.yaml"
 REDPANDA_BOOTSTRAP_TARGET = "/etc/redpanda/.bootstrap.yaml"
+# Redpanda's log_segment_ms_min on the pinned build (read back on 2026-12-23, OI-PRIV-56): a lower log_segment_ms is raised to it.
+REDPANDA_SEGMENT_MS_FLOOR = 600000
 # P14: the upstreams Caddy may proxy to, and PostHog's public endpoints it must refuse (the paths PostHog's own proxy routes to
 # its replay, AI, logs, object-storage, live-events, webhook, survey, remote-config and flag services, at the pinned commit).
 ALLOWED_UPSTREAMS = ("erase-relay:8080", "capture:3000", "web:8000", "oauth2-proxy:4180", "page-recorder:4190")
@@ -766,6 +770,16 @@ def redpanda_problems(c, bootstrap_text):
         out.append("P17 redpanda/.bootstrap.yaml sets no log_retention_ms, so Redpanda keeps topics for its default (seven days)")
     elif int(m.group(1)) <= 0 or int(m.group(1)) > POLICY_DAYS * 86400000:
         out.append(f"P17 log_retention_ms {m.group(1)} is not within 1 ms and the {POLICY_DAYS} days of NP-APP-TELEMETRY-001 §5")
+    seg = re.search(r"^log_segment_ms:\s*(\d+)\s*$", bootstrap_text or "", re.M)
+    if not seg:
+        out.append("P17 redpanda/.bootstrap.yaml sets no log_segment_ms, so a segment closes at Redpanda's 14 days and a quiet topic "
+                   "keeps a record that long past log_retention_ms (OI-PRIV-56)")
+    elif int(seg.group(1)) < REDPANDA_SEGMENT_MS_FLOOR:
+        out.append(f"P17 log_segment_ms {seg.group(1)} is under Redpanda's floor of {REDPANDA_SEGMENT_MS_FLOOR} ms, which it "
+                   "would use instead")
+    elif m and int(m.group(1)) + int(seg.group(1)) > POLICY_DAYS * 86400000:
+        out.append(f"P17 log_segment_ms {seg.group(1)} and log_retention_ms {m.group(1)} together exceed the {POLICY_DAYS} days "
+                   "of NP-APP-TELEMETRY-001 §5")
     brokers = [n for n, s in c["services"].items() if "redpanda" in (s.get("image") or "")
                and "redpanda" in " ".join(str(x) for x in (s.get("command") or [])[:1])]
     if not brokers:
@@ -984,6 +998,9 @@ def self_test(require_docker):
                 failures.append(f"self-test: P17 should be clean but raised {redpanda_problems(cfg, rp)}")
             expect("Redpanda's seven-day default", redpanda_problems(cfg, re.sub(r"^log_retention_ms:.*$", "", rp, flags=re.M)), "P17")
             expect("Redpanda kept 31 days", redpanda_problems(cfg, re.sub(r"^log_retention_ms:.*$", "log_retention_ms: 2678400000", rp, flags=re.M)), "P17")
+            expect("Redpanda's 14-day segment default", redpanda_problems(cfg, re.sub(r"^log_segment_ms:.*$", "", rp, flags=re.M)), "P17")
+            expect("a segment age under Redpanda's floor", redpanda_problems(cfg, re.sub(r"^log_segment_ms:.*$", "log_segment_ms: 60000", rp, flags=re.M)), "P17")
+            expect("a segment age that with retention exceeds 30 days", redpanda_problems(cfg, re.sub(r"^log_segment_ms:.*$", "log_segment_ms: 2592000000", rp, flags=re.M)), "P17")
             c17 = copy.deepcopy(cfg)
             c17["services"]["kafka"]["volumes"] = [v for v in c17["services"]["kafka"]["volumes"] if "bootstrap" not in str(v.get("source"))]
             expect("the broker without the bootstrap file", redpanda_problems(c17, rp), "P17")

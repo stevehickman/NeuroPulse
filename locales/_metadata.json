@@ -122,6 +122,7 @@
   "GENERAL_CONSENT_BASELINE": {
     "legal_review_required": true
   },
+  "MIGRATION_ITEM_WARRANTY_OWNER_RECORDS": "The warranty owner's choices for each helmet: the fleet reports answer and the protocols the owner does not offer",
   "MODALITY_AUDIO_ENTRAINMENT_NAME": {
     "translate": false
   },
@@ -197,6 +198,9 @@
     "legal_review_required": true
   },
   "RESEARCH_ANALYTICS_CONSENT_TITLE": {
+    "legal_review_required": true
+  },
+  "SALT_CARD_ISSUE_CONSENT": {
     "legal_review_required": true
   },
   "SETUP_INSTR_SAFETY": {

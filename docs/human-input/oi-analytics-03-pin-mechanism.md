@@ -1,6 +1,6 @@
 # OI-ANALYTICS-03: what "pin PostHog to one commit's images" means when no commit has a full set
 
-**Status:** ANSWERED 2026-11-27 by the principal, in session: option A
+**Status:** ANSWERED 2026-11-27 by [the principal](../GLOSSARY.md#the-principal), in session: option A
 
 **From:** the OI-ANALYTICS-03 working session
 
@@ -20,10 +20,10 @@ not publish one image set per commit. **Which of A, B or C is the pin?**
   has 48 services and `docker-compose.base.yml` 51.
 - **Images PostHog versions itself in the compose** (ClickHouse
   `ghcr.io/posthog/clickhouse-posthog:26.9.5.2-posthog-c73aad4ad67d`, Redpanda `v25.1.9`,
-  SeaweedFS `4.29`, Postgres `15.12-alpine`, Valkey `8.1-alpine`, Temporal `1.26.2`, etcd `v3.6.8`,
+  [SeaweedFS](../GLOSSARY.md#seaweedfs) `4.29`, [Postgres](../GLOSSARY.md#postgresql) `15.12-alpine`, Valkey `8.1-alpine`, Temporal `1.26.2`, etcd `v3.6.8`,
   and the rest) are fixed by that commit's file. These follow the plan as written: take them as the
   commit sets them.
-- **Images PostHog builds itself** (the Django app, `posthog-node`, and the Rust services `capture`,
+- **Images PostHog builds itself** (the Django app, `posthog-node`, and the [Rust](../GLOSSARY.md#rust) services `capture`,
   `feature-flags`, `personhog-*`, `cymbal`, `livestream`, `property-defs-rs`, …) float on `:master`
   or `:latest`. Their registries tag a build `sha-<7 hex>` (ghcr) or by the full SHA (Docker Hub),
   **but a service is rebuilt only when its own code changes.** None of the eight Rust images checked
@@ -47,7 +47,7 @@ freely. Needs network to the registries at upgrade time, never at run time.
 `sha-<X>` tag. *Cost:* such commits may be rare or absent (none of eight images had the current
 head); upgrades would wait on PostHog's build pattern.
 
-**C. Build the images from source at X.** *Cost:* NeurOne builds and hosts 20-odd images, a supply
+**C. Build the images from source at X.** *Cost:* [NeurOne](../GLOSSARY.md#neurone) builds and hosts 20-odd images, a supply
 chain to run and audit; far beyond a reference stack.
 
 In every option ClickHouse and the other externally versioned images come from X's compose

@@ -4,6 +4,7 @@ import kotlinx.coroutines.future.await
 import life.neurone.core.net.HttpRequest
 import life.neurone.core.net.HttpResponse
 import life.neurone.core.net.HttpTransport
+import life.neurone.core.net.isLoopbackLiteral
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest as JdkRequest
@@ -16,8 +17,8 @@ import java.time.Duration
  *
  * **It sends `https` only** (`SWR-MG-30` (h), `OI-PRIV-15` (ix)). A URL of any other scheme, plain `http` included, gives null and nothing is
  * sent: no connection is opened and no name is looked up. Every caller on the desktop speaks `https` (the cloud adapters, the analytics host,
- * which `AnalyticsHost` builds as `https`, the fleet relay), and the JDK client, unlike Android's and iOS's, refuses nothing in the clear by
- * itself, so this is the one place below the adapters where a credential or a health-data bundle could otherwise leave in the clear. A
+ * which `AnalyticsHost` builds as `https`, the fleet relay). The JDK client refuses nothing in the clear by itself, and Android's and iOS's
+ * transports keep the same rule of their own (`OkHttpTransport`, `IosHttpTransport`), so no platform leaves it to its system's default. A
  * transport made with [pinnedHttpClient] is `https` for a second reason: a plain request has no certificate for a pin to cover
  * (`REQ-SHDR-04`). Since 2026-12-10 there is no switch that turns this off; before then `httpsOnly` defaulted to false.
  */
@@ -66,12 +67,6 @@ class JdkHttpTransport internal constructor(
             .followRedirects(HttpClient.Redirect.NEVER)
             .connectTimeout(Duration.ofSeconds(15))
             .build()
-
-        /** `127.x.y.z` or `::1` as written, with no name resolved. */
-        fun isLoopbackLiteral(host: String?): Boolean {
-            val h = host?.removePrefix("[")?.removeSuffix("]") ?: return false
-            return h == "::1" || Regex("127\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}").matches(h)
-        }
     }
 }
 

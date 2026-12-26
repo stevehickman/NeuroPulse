@@ -19,6 +19,40 @@
 
 ## Current revision
 
+**Rev 112 (2026-12-25) — §5.1, §6.4: four statements that disagreed with their owning files are corrected. No locked decision changed.**
+
+**What changed.** §5.1 said the presence gate was not yet built; NP-APP-PRESENCE-001 §6 records it built and offered by no host until its device runs pass (`OI-PRES-06`, `OI-PRES-07`). §5.1 now names the browser as the one exception to "every platform", ruled by the principal on 2026-10-21 (`OI-PRES-08`). §5.1's SHDR link line now says that no record carries the device ID yet, and `REQ-SHDR-02`, which said the token "and nothing else", now says that it states what is built and is restated with the record field (`OI-PRIV-103` (4), `OI-PRIV-118` (3)). §6.4 now names Clinical and Regulatory as the reviewers of the consent wording, as `SWR-TC-03` and NP-IFU-001 §2.15 do.
+
+**Why.** The mismatches were found while the core was being shortened (Rev 110) and were left as they stood there. In each, a later ruling or build had reached the owning file and not this one. No protection is lowered: the gate, its exception and the link rule are as already decided.
+
+**Rev 111 (2026-12-24) — §5.1: the fleet and the warranty registry are to share no standing link (`OI-PRIV-82` Q10 A, Q11 B; not built, `OI-PRIV-118`). No other locked decision changed.**
+
+**What changed.** The SHDR owner bullet no longer says that ending a registration erases "the record tying the serial to the owner", because under the ruling the registry never holds one. It says that ending a registration erases the owner, never the SHDR, and that the registry holds a commitment to the helmet that only the owner's secret opens, at a claim, and the fleet keys on an ID the helmet does not print; that predicted faults go back to the helmet, and that NeurOne does not contact the owner about them, is in `docs/reference/data-architecture-detail.md` §5.2.
+
+**Why.** A standing join let any reader of both databases see a named household's use of its helmet (`OI-PRIV-82`). With the link opened only by the owner, at a claim, no role reads a fleet record beside a name except for a helmet under a claim. The printed serial would rejoin the fleet to any record holding it beside a person, so the fleet keys on an unprinted ID. Detail: `docs/human-input/oi-priv-82-shdr-fields-linked-to-named-owner.md` §10; `docs/reference/data-architecture-detail.md` §5.1, §5.2.
+
+**Rev 110 (2026-12-25) — document map, §1, §3, §4.2, §4.3, §4.6, §5.1, §6.0, §6.2, §6.3, §6.4, §16, §18, §19, §23: the core is shortened by about a fifth; every rule stays, here or in the file that owns it. No locked decision changed.**
+
+**What changed.** Detail, rationale and history already held by an owning file are removed from the core, and the document map lists only files that no section names. Three passages had no other home and moved first: the full derived-bound rule to NP-CONV-001 §7.1, the rules that bind every transfer path to NP-FW-HUB-001 §2.5, and how the register is kept to `docs/status/unjustified-choices.md`. Section and subsection numbers are unchanged.
+
+**Why.** This file is loaded into every session, so each line in it costs context whether or not the task needs it. The test applied is the one Rev 43 set: what cannot be used from the core without first opening another file belongs in that file.
+
+**Rev 109 (2026-12-22) — §4.1: the STM32N657 is rated up to 800 MHz and run at 600 MHz (the principal, 2026-12-22). No other locked decision changed.**
+
+**What changed.** The Main line of §4.1 adds "run at 600 MHz"; `docs/reference/hardware-detail.md` §4.1 gives the datasheet's clock conditions, the variants that have SAES and the core supply current.
+
+**Why.** ST's datasheet DS14791 Rev 12 (Table 25, p. 140) rates the CPU at 600 MHz at VOS low and at 800 MHz only in overdrive at VOS high. Rev 108 stated the 800 MHz maximum alone, before the datasheet was read. The principal confirmed 600 MHz on 2026-12-22.
+
+**Rev 108 (2026-12-22) — §4.1: the main processor changes from the NXP i.MX RT1062 (Cortex-M7, 600 MHz) to the STMicroelectronics STM32N657 (Cortex-M55, up to 800 MHz), the principal, 2026-12-22. No other locked decision changed; the safety MCU (STM32G071) is unchanged.**
+
+**What changed.** The Main line of §4.1 names the STM32N657 and says the firmware is not yet ported (`OI-FWHUB-55`); `docs/reference/hardware-detail.md` §4.1 carries the sourced figures and keeps the RT1062's as history. The SRAM, external memory, CPU load, cost and power of the new part are not stated until sourced or measured (`OI-COST-11`, `OI-PWR-14`).
+
+**Why.** `OI-PRIV-32` (NP-PRIV-ANALYSIS-004)'s RPMB key source (option A) needs three hardware facts about the main processor. For the RT1062, NXP's public manual gives one; the other two are only in the security reference manual IMXRT1060SRM, under NDA, which NXP would not release to the principal (no corporate structure). ST publishes the equivalent facts for the STM32N657 in its public reference manual RM0486: a derived hardware unique key (DHUK) no software reads, a hide protection level (HDPL) counter the bootloader raises before the application runs, and a return of that counter to 0 on a power-on, watchdog, software or lockup reset (firmware must not enter the chip's Standby mode, `OI-SEC-06`).
+
+**What it leaves.** About 230 files still name the RT1062 and describe the retired part until the port. RM0486 adds constraints that must be met before the key source is built: an invalid key falls back to a fixed value (`OI-SEC-03`), a board in development boot, or a part reopened to BSEC-open, may have no usable DHUK (`OI-SEC-04`), a tamper or an Epoch fuse changes the key for good (`OI-SEC-05`), the OEM bootloader's HDPL level needs a bench check (`OI-SEC-06`), and the eMMC RPMB key's write-once behaviour is unverified (`OI-SW02-05`).
+
+**Rev 107 (2026-12-15) — §16: a term's first use in a document links to its definition, a term used in more than one document has an entry in the one glossary (`docs/GLOSSARY.md`), and every reference the References field lists is a link (NP-CONV-001 §4.5). No other locked decision changed.**
+
 **Rev 106 (2026-12-09) — Document Map: an edit of the `docs/human-input/README.md` index goes in the PR's revision fragment as `## INPUT` hunks, written by `--convert-open`, and is applied when the PR merges. No locked decision changed.**
 
 **What changed.** The human-input index is a table with one request per row, and almost every PR that raises, sends or answers a request adds or changes a row, most often at the end of the table, which is the end of the file. It now travels as the open-items page has since Rev 86: `bun scripts/assign-revisions.ts --convert-open` turns an ordinary edit of it into `## INPUT` hunks in the fragment and puts the page back, and the `assign-revisions` workflow applies them in place at merge. `check-revision-fragments` rule M now fails a direct edit of either page, and rule N dry-runs both pages' pending hunks. An insertion at the very end of a page also gets a `before: end <n>` anchor, so a row appended to the table still lands when another PR changed the row above it. The request files themselves are edited as before. The Document Map row that lists what a fragment carries names the index.

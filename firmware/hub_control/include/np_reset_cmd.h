@@ -2,7 +2,7 @@
  * NeurOne Hub Control Program — the factory-reset command (REQ-FWHUB-102, REQ-FWHUB-101; OI-PRIV-27 of NP-PRIV-ANALYSIS-004)
  * Document: NP-FW-HUB-001 §4.7 (the reset blob, its verification and hand-off); NP-FW-EMMC-002 §B.2, §B.3 R-1, R-2;
  *           docs/human-input/oi-priv-27-factory-reset-command.md §8, §11, §13 to §15; GitHub #955
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * The second blob kind on PROTOCOL_UPLOAD (0x0008).  The warranty owner's app lists every profile on the helmet,
  * exports the ones it keeps on this link, then signs one blob naming every profile (exported, with the export's

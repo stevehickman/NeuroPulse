@@ -2,14 +2,14 @@
 
 **Snapshot:** 2026-12-06, `main` at `27cb4ecd`. Built by reading every request in `docs/human-input/` (119
 files): its status line, its addressee lines and the rulings recorded in it, checked against the decision logs. Not a
-controlled document; see [`../README.md`](../README.md).
+[controlled document](../../GLOSSARY.md#controlled-document); see [`../README.md`](../README.md).
 
 **Refreshed 2026-12-11** against `main` at `1c84641b` (157 requests). The 13 open requests that no list carried were
 added, entries whose request's status had changed were brought up to date, and every count was taken again. The last
 section keeps the snapshot's calls and adds the requests made since. An entry added after the snapshot says so. The
 recipients of a request already listed were not derived again.
 
-**Updated 2026-12-11** for the principal's rulings of that day on `OI-PRIV-80` (2), `OI-PRIV-64`, `OI-BACKUP-02` and
+**Updated 2026-12-11** for [the principal](../../GLOSSARY.md#the-principal)'s rulings of that day on `OI-PRIV-80` (2), `OI-PRIV-64`, `OI-BACKUP-02` and
 `OI-EDF-01`, which also answer `OI-PRIV-09` Q8: those entries are ticked or moved, and the counts taken again.
 
 **Updated 2026-12-11** against `main` at `13c1d29cd` (158 requests): `NP-FW-ANON-001`, raised and answered that day
@@ -18,12 +18,19 @@ is noted there. Neither leaves a question open, so no list changes. `OI-PRIV-115
 the app; its questions stand, and its entries are unchanged.
 
 **Updated 2026-12-13** against `main` at `a01f1d3bc` (158 requests): `OI-SIMFW-27`'s premise was corrected 2026-12-12
-(a stop cuts tDCS at once; only a pause ramps it, #1433), and its entries on the Safety and Risk lists say so. No request
+(a stop cuts [tDCS](../../GLOSSARY.md#tdcs) at once; only a pause ramps it, #1433), and its entries on the Safety and Risk lists say so. No request
 changed state.
 
 **Updated 2026-12-13** after a full cross-check of all 158 requests against every list, on `main` at `00be3bdde`: every
 open request is on a list, and every tick matches its request. One gap closed: `OI-PRIV-99`, addressed to counsel "with the
 principal", was on the Regulatory list only, and is now on the principal's too (46 waiting).
+
+**Updated 2026-12-25** for `OI-PRIV-82`: Q1 to Q9 are revised for the ruling on Q10 and Q11 and ready to send, with Q1 D
+and Q4a added from the user's messages of that day (neither ruled). Its entries on the principal's, the Privacy Lead's,
+Quality's, Regulatory's and the cryptography reviewer's lists say so; Q9 names Quality or Regulatory. No request changed
+state, so no count changes. **The same day** the user ruled Q1 D, Q4 and Q4a A, and the principal's and the Privacy
+Lead's entries say so; later that day the user accepted every other recommendation, so those two entries are ticked,
+and only the Q9 confirmation on Quality's and Regulatory's lists is left. The request stays partly answered until it is given.
 
 ## How the lists were built
 
@@ -35,9 +42,10 @@ principal", was on the Regulatory list only, and is now on the principal's too (
 - **Not counted:** readers a file names only to see it, optional second readers, and recipients a file names only if
   another answer reopens something. Each checklist notes these at its end.
 - **One answered request is still listed:** `OI-FWHUB-35` (d), the phase clamp. The principal answered it, and the file
-  says the safety MCU owner's review is still owed. It is on the Safety list as a review.
-- **Counsel is on the Regulatory list.** At the snapshot two requests asked counsel: the BIPA text of `OI-PRIV-27`,
-  addressed to "regulatory and legal review", and Q5 of `OI-PRIV-83`. Several made since do too, and each is on that list.
+  says the [safety MCU](../../GLOSSARY.md#safety-mcu) owner's review is still owed. It is on the Safety list as a review.
+- **Counsel is on the Regulatory list.** At the snapshot two requests asked counsel: the [BIPA](../../GLOSSARY.md#bipa) text of `OI-PRIV-27`,
+  addressed to "regulatory and legal review", and Q5 of `OI-PRIV-83`, which no longer does: the user's answers of
+  2026-12-04 replaced it. Several made since do too, and each is on that list.
 - **Roles held for now by someone else.** Two requests record the Quality Lead role as held by the CEO, and three record
   the Privacy Lead as the principal. Those lists are kept separate so they can be handed over. One request,
   `OI-PRIV-86`, names the principal as the interim Quality Lead in its addressee line, citing `NP-QMS-001`, which
@@ -53,8 +61,9 @@ principal", was on the Regulatory list only, and is now on the principal's too (
   unread) was built and the item closed (decisions log, 2026-11-24).
 - **`OI-PRIV-47` stays partly answered**, as its status line says: Q1 to Q3 have answers, but Q1 and Q2 are working
   assumptions and the account and administrator Q2 asks for are not named.
-- **`OI-PRIV-83` is partly answered**, not answered: every question has the user's answer, but counsel's part of Q5,
-  the risk owner's view on Q1 and Q2 and Clinical's screening list are still owed (§8).
+- **`OI-PRIV-83` is partly answered**, not answered: every question has the user's answer (2026-12-04, replacing
+  2026-12-03), but the risk owner's view on Q1 and Q2, the 25-c re-scoring and Q2 B's risk control are still owed (§8).
+  Counsel's and Clinical's parts went with the 2026-12-03 answers.
 - **`OI-FWHUB-29` (C), item 3** (the zone's bounds) is still listed. The principal has since sourced the zone and moved
   it to 1 to 65 Hz (`OI-FWHUB-37`, `OI-FWHUB-38`, `OI-FWHUB-40`), but the request does not say whether that answers item 3.
 
@@ -62,17 +71,17 @@ principal", was on the Regulatory list only, and is now on the principal's too (
 
 | Recipient type | Requests waiting | Of them, partly answered | Checklist |
 |---|---|---|---|
-| The principal | 46 | 12 | [principal.md](principal.md) |
-| Safety (safety lead, embedded safety team, safety MCU owner) | 28 | 4, plus 1 answered with a review owed | [safety.md](safety.md) |
-| Clinical (clinical reviewer or adviser, Clinical/HFE) | 25 | 5 | [clinical.md](clinical.md) |
-| Regulatory (the regulatory lead or reviewer, and counsel) | 23 | 7, plus 1 answered with a legal view still asked | [regulatory.md](regulatory.md) |
+| The principal | 46 | 13 | [principal.md](principal.md) |
+| Safety (safety lead, embedded safety team, safety MCU owner) | 29 | 4, plus 2 answered with a review owed | [safety.md](safety.md) |
+| Clinical (clinical reviewer or adviser, Clinical/HFE) | 24 | 4 | [clinical.md](clinical.md) |
+| Regulatory (the regulatory lead or reviewer, and counsel) | 22 | 6, plus 1 answered with a legal view still asked | [regulatory.md](regulatory.md) |
 | Risk (the risk lead, reviewer or owner) | 19 | 4 | [risk.md](risk.md) |
-| Quality (the Quality Lead and the Quality owner) | 19 | 4 | [quality.md](quality.md) |
+| Quality (the Quality Lead and the Quality owner) | 20 | 4, plus 1 answered with a review owed | [quality.md](quality.md) |
 | Firmware (hub firmware, `NP-SOUP-LFS-001`'s owner) | 19 | 3 | [firmware.md](firmware.md) |
 | The Privacy Lead | 8 | 1 | [privacy-lead.md](privacy-lead.md) |
 | Electrical engineering | 11 | 1 | [electrical-engineering.md](electrical-engineering.md) |
 | Software (including the App Lead) | 6 | 2 | [software.md](software.md) |
-| The cryptography reviewer | 5 | 4 | [cryptography-reviewer.md](cryptography-reviewer.md) |
+| The cryptography reviewer | 6 | 4 | [cryptography-reviewer.md](cryptography-reviewer.md) |
 | Bench and first-article test owner | 4 | 1 | [bench-and-first-article-owner.md](bench-and-first-article-owner.md) |
 | Device and test-account testers | 4 | 0 | [device-and-account-testers.md](device-and-account-testers.md) |
 | Mechanical and thermal engineering | 4 | 0 | [mechanical-thermal-engineering.md](mechanical-thermal-engineering.md) |
@@ -81,9 +90,13 @@ principal", was on the Regulatory list only, and is now on the principal's too (
 | Systems engineering | 2 | 0 | [systems-engineering.md](systems-engineering.md) |
 | Security | 2 | 0 | [security.md](security.md) |
 | Manufacturing | 1 | 0 | [manufacturing.md](manufacturing.md) |
-| The IRB adviser | 1 | 0 | [irb-adviser.md](irb-adviser.md) |
+| The [IRB](../../GLOSSARY.md#irb) adviser | 1 | 0 | [irb-adviser.md](irb-adviser.md) |
 | Translators (native-speaker reviewers) | 1 | 0 | [translators.md](translators.md) |
 | The independent second reader | 1 | 0 | [second-reader.md](second-reader.md) |
+
+One list is not by recipient: [service-open-questions.md](service-open-questions.md) gathers the open questions of
+`OI-SVC-01` to `OI-SVC-09` in one place, grouped by decider (principal, counsel, Hardware and Firmware, Quality). It is a
+snapshot of 2026-12-13 and is not counted in the table above. The briefs, not this list, are the record.
 
 ## Every request, by state on 2026-12-11
 
@@ -154,7 +167,7 @@ answered, one that records any answer or ruling is partly answered, and any othe
 [`OI-UI-KMP-10` (H3)](../oi-ui-kmp-10-wavelength-rules-versioning.md),
 [`OI-VNSCLIP-08`](../oi-vnsclip-08-frequency-ceiling.md).
 
-**Partly answered: some questions ruled, some open (23).**
+**Partly answered: some questions ruled, some open (24).**
 [`OI-FWHUB-29` (C)](../oi-fwhub-29-c-detection-criterion.md),
 [`OI-FWHUB-35`](../oi-fwhub-35-zone-mask-and-cvns-duration.md),
 [`OI-HLIM-02`](../oi-hlim-02-health-or-hardware-limit.md),
@@ -165,6 +178,7 @@ answered, one that records any answer or ruling is partly answered, and any othe
 [`OI-PRIV-33`](../oi-priv-33-warranty-token-release.md),
 [`OI-PRIV-35`](../oi-priv-35-uhdr-xts-key-and-argon2id.md),
 [`OI-PRIV-47`](../oi-priv-47-read-log-deployment.md),
+[`OI-PRIV-82`](../oi-priv-82-shdr-fields-linked-to-named-owner.md) (every question ruled by the user, 2026-12-24 and 2026-12-25; Quality's or Regulatory's confirmation of Q9 left),
 [`OI-PRIV-83` (1)](../oi-priv-83-per-person-safety-controls.md),
 [`OI-PRIV-83` (2) to (4)](../oi-priv-83-guest-holder-key-and-statements.md),
 [`OI-PRIV-85`](../oi-priv-85-warranty-retention-periods.md),
@@ -179,7 +193,7 @@ answered, one that records any answer or ruling is partly answered, and any othe
 [`OI-UI-KMP-05`](../oi-ui-kmp-05-swift-app-retirement-plan.md),
 [`OI-UI-KMP-11`](../oi-ui-kmp-11-cloud-storage-build-or-adopt.md).
 
-**Not answered (74).**
+**Not answered (73).**
 [`NP-ACC-PRIORITY-001`](../np-acc-priority-001-signoff.md),
 [`OI-ACC-05`](../oi-acc-05-mesh-fouling-measurement.md),
 [`OI-CHARGE-06`](../oi-charge-06-dc-charge-ceiling.md),
@@ -220,7 +234,6 @@ answered, one that records any answer or ruling is partly answered, and any othe
 [`OI-PRIV-70`](../oi-priv-70-tracking-declaration.md),
 [`OI-PRIV-73`](../oi-priv-73-post-quantum-key-exchange.md),
 [`OI-PRIV-77`](../oi-priv-77-analytics-and-blanket-consent.md),
-[`OI-PRIV-82`](../oi-priv-82-shdr-fields-linked-to-named-owner.md),
 [`OI-PRIV-99`](../oi-priv-99-baa-role-ciphertext-cloud.md),
 [`OI-PRIV-115`](../oi-priv-115-k-counts-records-not-people.md),
 [`OI-PWRSRC-11`](../oi-pwrsrc-11-hub-hold-up.md),

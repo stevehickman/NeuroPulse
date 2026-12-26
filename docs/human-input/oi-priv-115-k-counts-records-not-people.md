@@ -1,13 +1,13 @@
 # Question for the Privacy Lead and the principal: OI-PRIV-115, k-anonymity counts a device's records, not people, so the "nine others" promise cannot be enforced on any device
 
-**Status:** DRAFT, not sent. Not a controlled document; see `docs/human-input/README.md`.
+**Status:** DRAFT, not sent. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
 **GitHub issue:** none yet. Rule 7 of `docs/human-input/README.md` asks for one; the session that wrote this did not open
 one unasked.
 
-**From:** NeurOne Software Engineering (`OI-PRIV-115` in `docs/status/pending-decisions.md`). Drafted 2026-12-11, from an
+**From:** [NeurOne](../GLOSSARY.md#neurone) Software Engineering (`OI-PRIV-115` in `docs/status/pending-decisions.md`). Drafted 2026-12-11, from an
 analysis of where research anonymisation runs (2026-12-10). That analysis also weighs the hub against the app for the
-extract; that question is the principal's and is not asked here. **It was answered 2026-12-11: the app** (the user;
+extract; that question is [the principal](../GLOSSARY.md#the-principal)'s and is not asked here. **It was answered 2026-12-11: the app** (the user;
 `docs/human-input/np-fw-anon-001-engine-placement.md`), so the device in this file is the person's app, which holds
 their sessions from every helmet. Grouping there still counts one person's records, so the question below stands.
 
@@ -37,7 +37,7 @@ identifying values? And if nobody can, what should NeurOne promise?**
 | Where | What it says |
 |-------|--------------|
 | `CLAUDE.md` §5.3 (locked) | Descriptors carry k≥10. "Suppression is the device's own rule, never a descriptor field: a record whose group is smaller than k is dropped, not sent." |
-| `docs/reference/data-architecture-detail.md` §5.3 step 2 | The app applies "k-anonymity grouping" and the same suppression rule (`REQ-CONSENT-13` (e)) |
+| `docs/reference/data-architecture-detail.md` §5.3 step 2 | The app applies "[k-anonymity](../GLOSSARY.md#k-anonymity) grouping" and the same suppression rule (`REQ-CONSENT-13` (e)) |
 | `NP-FW-ANON-001` §5.1 | The engine groups records by a hash of their quasi-identifier values and suppresses groups smaller than `k_min` (`np_anon_kgroup_apply`) |
 | `research-data-guide.md`, "How data reaches a study", step 3 | "Every released record shares its identifying values with at least nine others." Not a controlled document; it says that where it and a named document disagree, the named document is right |
 | `NP-PRIV-NOTICE-001` §5 | "Anonymisation uses k-anonymity (k≥10) and differential privacy (ε≤1.0) techniques" |
@@ -64,7 +64,7 @@ identifying values? And if nobody can, what should NeurOne promise?**
 
 - **An extract is sealed to the study's key.** NeurOne passes it on and reads none of it (`research-data-guide.md`
   step 4).
-- **It carries no device identifier, token or serial** (`OI-PRIV-67`), and it reaches NeurOne through the Oblivious HTTP
+- **It carries no device identifier, token or serial** (`OI-PRIV-67`), and it reaches NeurOne through the [Oblivious HTTP](../GLOSSARY.md#ohttp)
   relay (`OI-PRIV-69`).
 - **If someone could see the buckets, counting extracts would count people.**
   - An untracked study gets one extract per person: "a person's extract for the study is made once" (`OI-PRIV-70`).
@@ -119,10 +119,10 @@ Every option can be taken before any study relies on one.
 - **C. Bins on the device, certified in advance (expert determination).** Before a study runs, an expert certifies bins
   that at least k people in the population share (`OI-ANON-05`). The device generalises each record to those bins.
   - **Cost:** it is a certification, not a count, and nothing checks it per study. It needs population figures that do
-    not exist before launch: the fleet's SHDR holds no health data, by design. The bins are coarser still.
+    not exist before launch: the fleet's [SHDR](../GLOSSARY.md#shdr) holds no health data, by design. The bins are coarser still.
   - It can sit beside A: coarser bins mean fewer buckets dropped.
 
-**UHDR.** No option lowers a protection UHDR has (`CLAUDE.md` §5.1). Q2 B is described so that the reason it is not
+**[UHDR](../GLOSSARY.md#uhdr).** No option lowers a protection UHDR has (`CLAUDE.md` §5.1). Q2 B is described so that the reason it is not
 offered is on record.
 
 ## 4. Recommendation

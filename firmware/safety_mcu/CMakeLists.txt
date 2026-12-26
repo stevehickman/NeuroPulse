@@ -22,6 +22,9 @@
 #                                    resets (NP-SW-FAULTMSG-001 P1, OI-FAULTMSG-01)
 #   SW01-M10  np_tier_identity     — signed OTP tier identity; withholds every T2 enable
 #                                    line on a unit that is not T2 (REQ-UPG-01, OI-UPG-01)
+#   SW01-M12  np_proto_keys        — the MCU's own list of enrolled protocol-signing keys,
+#                                    enrolled only on a physical action it senses
+#                                    (NP-FW-HUB-001 §7.3, OI-FWHUB-49)
 #
 # ── Platform contract ─────────────────────────────────────────────────────────
 #   include/np_safety_hal.h is the SINGLE declaration point for all 30 np_hal_*
@@ -156,12 +159,11 @@ if(NP_BUILD_TESTS)
         platform/np_hal_spi.c
         platform/np_hal_otp.c
         platform/np_hal_iwdg.c
+        platform/np_hal_proto_key.c   # OI-FWHUB-49: false until a pin is named
         src/np_thermal_interlock.c
-        src/np_session_sig.c    # OI-FMEA-03: root key CRC, via the real OTP driver
     )
     np_host_test(np_hal_platform_tests)
     target_include_directories(np_hal_platform_tests PRIVATE platform)
-    target_link_libraries(np_hal_platform_tests PRIVATE np_crypto)
     target_compile_definitions(np_hal_platform_tests PRIVATE NP_HAL_HOST_TEST)
 
     # np_gpio_mgr_tests: SW01-M01 / SW01-M02 cutoff path (NP-FMEA-001 OI-FMEA-11).
@@ -197,6 +199,25 @@ if(NP_BUILD_TESTS)
         src/np_nv_state.c
     )
     np_host_test(np_nv_state_tests)
+
+    # np_proto_keys_tests: SW01-M12 — the MCU's own protocol-key list, its
+    # enrolment window, and the session-signature gate that verifies with it
+    # (NP-FW-HUB-001 §7.3, OI-FWHUB-49).  The TWELFTH Class C target:
+    # NP_SAFETY_TEST_COUNT moves 11 → 12 in safety-mcu-ci.yml and build-all.yml,
+    # and NP_SAFETY_TESTS gains proto_keys in all three workflows.  Drives the
+    # real key list over a NOR-rules RAM double of the two PKEY pages, and the
+    # real np_session_sig.c against np_crypto with Monocypher-signed sessions.
+    # platform/np_hal_nv.c is NOT here, for the reason given for nv_state above.
+    add_executable(np_proto_keys_tests
+        tests/np_proto_keys_tests.c
+        src/np_proto_keys.c
+        src/np_session_sig.c
+    )
+    np_host_test(np_proto_keys_tests)
+    target_link_libraries(np_proto_keys_tests PRIVATE np_crypto)
+    target_include_directories(np_proto_keys_tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/../crypto/vendor/monocypher)
+    target_compile_definitions(np_proto_keys_tests PRIVATE NP_PROTO_KEYS_HOST_TEST)
 
     # np_tier_identity_tests: SW01-M10 — the signed tier identity and the T2
     # enable gate (NP-REG-UPG-001 §7.5, REQ-UPG-01/-02, OI-UPG-01).  The NINTH
@@ -267,6 +288,7 @@ set(SAFETY_SOURCES
     src/np_cardiac_interlock.c
     src/np_impedance_check.c
     src/np_session_sig.c
+    src/np_proto_keys.c
     src/np_fault_latch.c
     src/np_nv_state.c
     src/np_tier_identity.c
@@ -295,7 +317,8 @@ set(PLATFORM_SOURCES
     platform/np_hal_rpeak.c
     platform/np_hal_impedance.c
     platform/np_hal_otp.c
-    platform/np_hal_nv.c
+    platform/np_hal_nv.c       # also the PKEY pages (np_hal_pkey_*, OI-FWHUB-49)
+    platform/np_hal_proto_key.c   # the enrolment action input; false until a pin is named
     platform/np_hal_iwdg.c     # IWDG — NP-RISK-002 OI-RISK2-05 (adds 2 np_hal_* symbols)
 )
 

@@ -2,7 +2,7 @@
  * NeurOne Hub Control Program — the new-token command (REQ-FWHUB-110, REQ-FWHUB-111; OI-PRIV-108)
  * Document: NP-FW-HUB-001 §4.8 (the token blob, its verification and the replacement); NP-FW-EMMC-002 §A.3, §A.4a (3);
  *           docs/human-input/oi-priv-104-warranty-registration-api.md §11 (the user's ruling of 2026-12-09, Q3)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * The third blob kind on PROTOCOL_UPLOAD (0x0008).  When the warranty registry refuses a registration because the
  * helmet's token is already registered, or its registration has ended (REQ-WARR-08: one token per registration), the
@@ -29,7 +29,7 @@
  *   step 2  length >= 184, version 1, request 0x01, reserved 0, length 184
  *                                                                    INVALID_ARG / BAD_VERSION
  *   step 3  delivered over encrypted BLE (the mailbox's record)       TRANSPORT_REFUSED
- *   step 4  signer_key is the admin pairing's key, not the protocol key   UNKNOWN_SIGNER
+ *   step 4  signer_key is the admin pairing's key, not a protocol key     UNKNOWN_SIGNER
  *   step 5  the signature verifies under signer_key                   BAD_SIGNATURE
  *   step 6  the device-serial replay guard (REQ-FWHUB-90's rule)      WRONG_DEVICE / SERIAL_UNKNOWN
  *   step 7  challenge equals the one taken, and one was outstanding  CHALLENGE

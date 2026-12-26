@@ -1,14 +1,18 @@
 //! The warranty registry service against a real PostgreSQL loaded with `ci/warranty/warranty_registration_schema.sql`
-//! (`REQ-WARR-12` to `REQ-WARR-16`; `OI-PRIV-109`).
+//! (`REQ-WARR-07` (a), `REQ-WARR-12` to `REQ-WARR-15`; `OI-PRIV-109`, `OI-PRIV-118`).
 //!
 //! Each test starts its own throwaway cluster from the PostgreSQL binaries on PATH or under
 //! `/usr/lib/postgresql/<v>/bin`, listening on a Unix socket in its own directory only, as the fleet ingest's tests do.
 //! `initdb` refuses to run as root, so as root the server runs as the `postgres` user. One market's periods are a test
-//! fixture (the shipped schema has none, `OI-PRIV-85`), and the warranty term is a test fixture too (`OI-PRIV-110`).
+//! fixture (the shipped schema has none, `OI-PRIV-85`), and the warranty term and the sale record are test fixtures too
+//! (`OI-PRIV-110`), as is the transfer-secret digest, whose construction waits on the cryptography reviewer
+//! (`OI-EMMC2-02`): the fixture here is a byte map, not a hash, because the service only passes on what it computes.
 
 use neurone_infra_pg::{Pg, PgConfig};
-use neurone_npps_core::warranty_registry::{decode_live_tokens, public_key, sign_end};
-use neurone_warranty_registry::{serve, Answer, Exporter, Mailer, Registry, UndefinedTerms, WarrantyTerms};
+use neurone_npps_core::warranty_registry::{public_key, sign_end};
+use neurone_warranty_registry::{
+    serve, Answer, Claim, Mailer, Registry, SaleRecord, TransferSecrets, UndefinedTerms, UnreviewedTransferSecrets, WarrantyTerms,
+};
 use serde_json::{json, Map, Value};
 use std::io::{Read, Write};
 use std::net::TcpStream;
@@ -18,7 +22,6 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../..");
-const EXPORT_SEED: [u8; 32] = [0x42; 32];
 
 fn bin(name: &str) -> PathBuf {
     if let Some(p) = std::env::var_os("PATH").and_then(|path| std::env::split_paths(&path).map(|d| d.join(name)).find(|p| p.exists())) {
@@ -99,10 +102,6 @@ impl Cluster {
     fn one(&self, q: &str, p: &[Option<&str>]) -> Option<String> {
         self.sql().query(q, p).unwrap().into_iter().next().and_then(|r| r.into_iter().next()).flatten()
     }
-
-    fn export_path(&self) -> PathBuf {
-        self.dir.join("live-tokens.bin")
-    }
 }
 
 impl Drop for Cluster {
@@ -128,24 +127,95 @@ struct Outbox {
 }
 struct OutboxMailer(Arc<Outbox>);
 impl Mailer for OutboxMailer {
-    fn send_end_link(&self, to: &str, serial: &str, _model: &str, link_hex: &str) -> Result<(), String> {
+    fn send_end_link(&self, to: &str, model: &str, link_hex: &str) -> Result<(), String> {
         if *self.0.fail.lock().unwrap() {
             return Err("the test mailer is failing".into());
         }
-        self.0.sent.lock().unwrap().push((to.into(), serial.into(), link_hex.into()));
+        self.0.sent.lock().unwrap().push((to.into(), model.into(), link_hex.into()));
         Ok(())
     }
 }
 
-fn registry(c: &Cluster) -> (Registry, Arc<Outbox>) {
+/// A test sale record. An ID `<anything>@<serial>` is that serial's, sold on 2026-11-01, except `FUTURE@<serial>`,
+/// which gives a day in the future, and `DOWN@<serial>`, which cannot be asked; any other ID is no sale it holds. It
+/// keeps the IDs spent and everything it was told.
+#[derive(Default)]
+struct Ledger {
+    spent: Mutex<Vec<String>>,
+    told: Mutex<Vec<(String, String)>>,
+}
+struct LedgerSales(Arc<Ledger>);
+impl SaleRecord for LedgerSales {
+    fn claim(&self, serial: &str, transaction_id: &str) -> Claim {
+        self.0.told.lock().unwrap().push((serial.into(), transaction_id.into()));
+        let Some((kind, of)) = transaction_id.split_once('@') else { return Claim::NotMatched };
+        if of != serial {
+            return Claim::NotMatched;
+        }
+        if kind == "DOWN" {
+            return Claim::Unavailable;
+        }
+        let mut spent = self.0.spent.lock().unwrap();
+        if spent.iter().any(|x| x == transaction_id) {
+            return Claim::Spent;
+        }
+        spent.push(transaction_id.into());
+        Claim::Date(if kind == "FUTURE" { "2999-01-01".into() } else { "2026-11-01".into() })
+    }
+    fn release(&self, _serial: &str, transaction_id: &str) {
+        self.0.spent.lock().unwrap().retain(|x| x != transaction_id);
+    }
+}
+
+/// A test digest for transfer secrets: each byte plus 0x40, so `secret(n)` maps to `digest(n)`. A stand-in, not a hash:
+/// the construction is the reviewer's (`OI-EMMC2-02`), and the service only passes the digest on.
+struct ByteMap;
+impl TransferSecrets for ByteMap {
+    fn digest(&self, secret: &[u8; 32]) -> Option<[u8; 32]> {
+        Some(secret.map(|b| b.wrapping_add(0x40)))
+    }
+}
+
+fn registry_with(c: &Cluster) -> (Registry, Arc<Outbox>, Arc<Ledger>) {
     let outbox = Arc::new(Outbox::default());
-    let exporter = Exporter { path: c.export_path(), seed: EXPORT_SEED };
-    let r = Registry::start(c.config(), Box::new(TwoYears), Some(Box::new(OutboxMailer(outbox.clone()))), Some(exporter)).unwrap();
+    let ledger = Arc::new(Ledger::default());
+    let r = Registry::start(
+        c.config(),
+        Box::new(TwoYears),
+        Some(Box::new(LedgerSales(ledger.clone()))),
+        Some(Box::new(OutboxMailer(outbox.clone()))),
+        Box::new(ByteMap),
+    )
+    .unwrap();
+    (r, outbox, ledger)
+}
+
+fn registry(c: &Cluster) -> (Registry, Arc<Outbox>) {
+    let (r, outbox, _) = registry_with(c);
     (r, outbox)
 }
 
+/// Registration n's helmet commitment: 32 bytes the app computes and the registry stores as given.
+fn commitment(n: u8) -> [u8; 32] {
+    [n; 32]
+}
+
+/// The transfer secret the helmet keeps for registration n, and its digest under the test map.
+fn secret(n: u8) -> [u8; 32] {
+    [0x40 + n; 32]
+}
+
+fn digest(n: u8) -> [u8; 32] {
+    [0x80 + n; 32]
+}
+
+/// A 32-byte value as the fleet's token: what a token-only request carries (`REQ-WARR-15`).
 fn token(n: u8) -> [u8; 32] {
     [n; 32]
+}
+
+fn com_param(n: u8) -> String {
+    format!("\\x{}", hex(&commitment(n)))
 }
 
 fn hex(b: &[u8]) -> String {
@@ -158,8 +228,8 @@ fn owner_seed(n: u8) -> [u8; 32] {
 
 fn body(n: u8, serial: &str) -> Map<String, Value> {
     let v = json!({
-        "token": hex(&token(n)), "serial": serial, "model": "NP-T1-HOME-STD", "tier": "STANDARD", "name": "A. Owner",
-        "email": format!("owner{n}@example.invalid"), "address": "1 Street", "market": "GB", "purchaseDate": "2026-11-01",
+        "helmetCommitment": hex(&commitment(n)), "transferDigest": hex(&digest(n)), "serial": serial, "model": "NP-T1-HOME-STD", "tier": "STANDARD", "name": "A. Owner",
+        "email": format!("owner{n}@example.invalid"), "address": "1 Street", "market": "GB", "transactionId": format!("TX{n}@{serial}"),
         "retailer": "A shop", "supportContact": false, "ownerPublicKey": hex(&public_key(&owner_seed(n))),
     });
     v.as_object().unwrap().clone()
@@ -182,14 +252,14 @@ fn refusal(a: &Answer) -> (u16, String) {
 }
 
 fn end_body(n: u8, seed: [u8; 32]) -> Map<String, Value> {
-    json!({ "token": hex(&token(n)), "signature": hex(&sign_end(&seed, &token(n))) }).as_object().unwrap().clone()
+    json!({ "commitment": hex(&commitment(n)), "signature": hex(&sign_end(&seed, &commitment(n))) }).as_object().unwrap().clone()
 }
 
 fn identity(c: &Cluster, n: u8) -> String {
     c.one(
         "SELECT coalesce(registered_name, '-') || coalesce(registered_email, '-') || coalesce(encode(owner_public_key, 'hex'), '-') \
-         FROM warranty_registrations WHERE warranty_token = $1::bytea",
-        &[Some(&format!("\\x{}", hex(&token(n))))],
+         FROM warranty_registrations WHERE helmet_commitment = $1::bytea",
+        &[Some(&com_param(n))],
     )
     .unwrap()
 }
@@ -202,44 +272,49 @@ fn a_registration_is_stored_with_its_key_and_computed_expiry_and_answered_regist
     assert_eq!(r.register(&body(1, "SN-1")), Answer::Json(200, json!({ "result": "registered" })));
     let row = c
         .one(
-            "SELECT serial_number || '|' || warranty_expires || '|' || support_contact_ok || '|' || encode(owner_public_key, 'hex') \
-             FROM warranty_registrations",
+            "SELECT encode(helmet_commitment, 'hex') || '|' || encode(transfer_digest, 'hex') || '|' || warranty_expires || '|' \
+             || support_contact_ok || '|' || encode(owner_public_key, 'hex') FROM warranty_registrations",
             &[],
         )
         .unwrap();
-    assert_eq!(row, format!("SN-1|2028-11-01|false|{}", hex(&public_key(&owner_seed(1)))), "the purchase date plus the term");
-    // Contact is opt-in: an absent choice is no; a ticked one is kept.
-    r.register(&with(with(body(2, "SN-2"), "supportContact", Value::Bool(true)), "purchaseDate", Value::Null));
     assert_eq!(
-        c.one("SELECT support_contact_ok::text FROM warranty_registrations WHERE serial_number = 'SN-2'", &[]).as_deref(),
-        Some("true")
+        row,
+        format!("{}|{}|2028-11-01|false|{}", hex(&commitment(1)), hex(&digest(1)), hex(&public_key(&owner_seed(1)))),
+        "the commitment and digest as sent, and the sale record's purchase date plus the term"
     );
+    assert_eq!(c.one("SELECT purchase_date::text FROM warranty_registrations", &[]).as_deref(), Some("2026-11-01"));
+    // Contact is opt-in: an absent choice is no; a ticked one is kept.
+    r.register(&with(body(2, "SN-2"), "supportContact", Value::Bool(true)));
     assert_eq!(
-        c.one("SELECT (warranty_expires = CURRENT_DATE + interval '24 months')::text FROM warranty_registrations WHERE serial_number = 'SN-2'", &[])
-            .as_deref(),
-        Some("true"),
-        "with no purchase date the term runs from the day of registration"
+        c.one("SELECT support_contact_ok::text FROM warranty_registrations WHERE helmet_commitment = $1::bytea", &[Some(&com_param(2))]).as_deref(),
+        Some("true")
     );
 }
 
 // @verifies REQ-WARR-12#b,c,d
 #[test]
-fn a_registration_is_refused_for_a_registered_or_ended_token_or_a_market_with_no_period() {
+fn a_registration_is_refused_for_a_registered_or_ended_commitment_or_a_market_with_no_period() {
     let c = Cluster::start();
     let (r, _) = registry(&c);
     r.register(&body(1, "SN-1"));
-    // The same token again, under any identity: refused, and the first registration is untouched.
-    assert_eq!(refusal(&r.register(&with(body(1, "SN-9"), "name", json!("Someone Else")))), (409, "token_registered".into()));
+    // The same commitment again, under any identity: refused, and the first registration is untouched.
+    let again = with(with(body(1, "SN-9"), "name", json!("Someone Else")), "transferDigest", json!(hex(&digest(9))));
+    assert_eq!(refusal(&r.register(&again)), (409, "commitment_registered".into()));
     assert_eq!(c.one("SELECT count(*)::text FROM warranty_registrations", &[]).as_deref(), Some("1"));
-    // A transferred registration's token is not live either, and is not taken again.
-    r.register(&body(2, "SN-1"));
-    assert_eq!(refusal(&r.register(&body(1, "SN-1"))), (409, "token_registered".into()));
-    // An ended registration's token stays ended (REQ-WARR-08): one token per registration.
+    // A transferred registration's commitment is not taken again.
+    r.register(&with(body(2, "SN-1"), "priorTransferSecret", json!(hex(&secret(1)))));
+    assert_eq!(refusal(&r.register(&with(body(1, "SN-1"), "transferDigest", json!(hex(&digest(8)))))), (409, "commitment_registered".into()));
+    // A transfer digest another registration holds is refused the same way: a digest names one registration.
+    assert_eq!(refusal(&r.register(&with(body(5, "SN-5"), "transferDigest", json!(hex(&digest(2)))))), (409, "commitment_registered".into()));
+    // An ended registration's commitment stays ended (REQ-WARR-08): one commitment per registration.
     assert_eq!(r.end(&end_body(2, owner_seed(2))), Answer::Json(200, json!({ "result": "ended" })));
-    assert_eq!(refusal(&r.register(&body(2, "SN-1"))), (409, "registration_ended".into()));
+    assert_eq!(refusal(&r.register(&with(body(2, "SN-1"), "transferDigest", json!(hex(&digest(7)))))), (409, "registration_ended".into()));
     // A market with no period stores nothing.
     assert_eq!(refusal(&r.register(&with(body(3, "SN-3"), "market", json!("FR")))), (422, "market_unsupported".into()));
-    assert_eq!(c.one("SELECT count(*)::text FROM warranty_registrations WHERE serial_number = 'SN-3'", &[]).as_deref(), Some("0"));
+    assert_eq!(
+        c.one("SELECT count(*)::text FROM warranty_registrations WHERE helmet_commitment = $1::bytea", &[Some(&com_param(3))]).as_deref(),
+        Some("0")
+    );
 }
 
 // @verifies REQ-WARR-12#e
@@ -248,16 +323,23 @@ fn a_malformed_missing_or_unknown_field_is_refused_by_name_and_stores_nothing() 
     let c = Cluster::start();
     let (r, _) = registry(&c);
     let cases: Vec<(&str, Map<String, Value>)> = vec![
-        ("token", with(body(1, "SN-1"), "token", json!("AB".repeat(32)))),
+        ("helmetCommitment", with(body(1, "SN-1"), "helmetCommitment", json!("AB".repeat(32)))),
+        ("helmetCommitment", with(body(1, "SN-1"), "helmetCommitment", Value::Null)),
+        ("transferDigest", with(body(1, "SN-1"), "transferDigest", json!("ab"))),
+        ("priorTransferSecret", with(body(1, "SN-1"), "priorTransferSecret", json!(7))),
+        // The fleet's token is no field of a registration (OI-PRIV-118).
+        ("token", with(body(1, "SN-1"), "token", json!("ab".repeat(32)))),
         ("serial", with(body(1, "SN-1"), "serial", Value::Null)),
         ("serial", with(body(1, "SN-1"), "serial", json!("SN 1"))),
         ("tier", with(body(1, "SN-1"), "tier", json!("GOLD"))),
         ("name", with(body(1, "SN-1"), "name", json!("   "))),
         ("email", with(body(1, "SN-1"), "email", json!("not-an-address"))),
         ("market", with(body(1, "SN-1"), "market", json!("gb"))),
-        ("purchaseDate", with(body(1, "SN-1"), "purchaseDate", json!("01/11/2026"))),
-        ("purchaseDate", with(body(1, "SN-1"), "purchaseDate", json!("2026-02-30"))),
-        ("purchaseDate", with(body(1, "SN-1"), "purchaseDate", json!("2999-01-01"))),
+        ("transactionId", with(body(1, "SN-1"), "transactionId", Value::Null)),
+        ("transactionId", with(body(1, "SN-1"), "transactionId", json!("   "))),
+        ("transactionId", with(body(1, "SN-1"), "transactionId", json!(7))),
+        // The owner gives no purchase date: the field is not the call's (§A.4a (1)).
+        ("purchaseDate", with(body(1, "SN-1"), "purchaseDate", json!("2026-11-01"))),
         ("supportContact", with(body(1, "SN-1"), "supportContact", json!("yes"))),
         ("ownerPublicKey", with(body(1, "SN-1"), "ownerPublicKey", Value::Null)),
         ("ownerPublicKey", with(body(1, "SN-1"), "ownerPublicKey", json!(format!("02{}", "00".repeat(31))))),
@@ -273,9 +355,68 @@ fn a_malformed_missing_or_unknown_field_is_refused_by_name_and_stores_nothing() 
 #[test]
 fn with_no_warranty_term_every_registration_is_refused_and_nothing_is_stored() {
     let c = Cluster::start();
-    let r = Registry::start(c.config(), Box::new(UndefinedTerms), None, None).unwrap();
+    let ledger = Arc::new(Ledger::default());
+    let r = Registry::start(c.config(), Box::new(UndefinedTerms), Some(Box::new(LedgerSales(ledger.clone()))), None, Box::new(ByteMap)).unwrap();
     assert_eq!(refusal(&r.register(&body(1, "SN-1"))), (422, "no_warranty_term".into()));
     assert_eq!(c.one("SELECT count(*)::text FROM warranty_registrations", &[]).as_deref(), Some("0"));
+    assert!(ledger.spent.lock().unwrap().is_empty(), "a registration refused for its term spent its transaction ID");
+}
+
+// @verifies REQ-WARR-12#g
+#[test]
+fn a_transaction_id_proves_one_registration_of_its_own_helmet_and_gives_its_date() {
+    let c = Cluster::start();
+    let (r, _, ledger) = registry_with(&c);
+    let count = || c.one("SELECT count(*)::text FROM warranty_registrations", &[]);
+    // Another helmet's ID, or one the sale record does not hold (a sale nobody reported): refused, nothing stored.
+    assert_eq!(refusal(&r.register(&with(body(1, "SN-1"), "transactionId", json!("TX1@SN-2")))), (422, "transaction_not_matched".into()));
+    assert_eq!(refusal(&r.register(&with(body(1, "SN-1"), "transactionId", json!("NO-SUCH-SALE")))), (422, "transaction_not_matched".into()));
+    // A registration refused for another reason is refused before the sale record is asked, so its ID stays unspent.
+    assert_eq!(refusal(&r.register(&with(body(1, "SN-1"), "market", json!("FR")))), (422, "market_unsupported".into()));
+    assert!(ledger.spent.lock().unwrap().is_empty());
+    assert_eq!(count().as_deref(), Some("0"));
+    // The ID registers its own helmet, once, with the sale record's date.
+    assert_eq!(r.register(&body(1, "SN-1")), Answer::Json(200, json!({ "result": "registered" })));
+    assert_eq!(c.one("SELECT purchase_date || '|' || warranty_expires FROM warranty_registrations", &[]).as_deref(), Some("2026-11-01|2028-11-01"));
+    // Spent: after an end, the ID registers nobody, its owner included (transfer and the override, OI-PRIV-111, remain).
+    assert_eq!(r.end(&end_body(1, owner_seed(1))), Answer::Json(200, json!({ "result": "ended" })));
+    assert_eq!(refusal(&r.register(&with(body(2, "SN-1"), "transactionId", json!("TX1@SN-1")))), (409, "transaction_spent".into()));
+    assert_eq!(count().as_deref(), Some("1"));
+    // A registration the sale record answered but the registry did not store gives its ID back. A day in the future is
+    // the sale record's fault, not the owner's.
+    assert_eq!(refusal(&r.register(&with(body(3, "SN-3"), "transactionId", json!("FUTURE@SN-3")))), (503, "unavailable".into()));
+    assert!(!ledger.spent.lock().unwrap().iter().any(|x| x == "FUTURE@SN-3"), "an ID stayed spent for a registration not stored");
+    // A sale record that cannot be asked stores nothing.
+    assert_eq!(refusal(&r.register(&with(body(4, "SN-4"), "transactionId", json!("DOWN@SN-4")))), (503, "unavailable".into()));
+    assert_eq!(count().as_deref(), Some("1"));
+}
+
+// @verifies REQ-WARR-12#h REQ-WARR-18#c
+#[test]
+fn the_registry_keeps_no_transaction_id_and_no_serial_and_with_no_sale_record_stores_nothing() {
+    let c = Cluster::start();
+    let (r, _, ledger) = registry_with(&c);
+    r.register(&with(body(1, "SERIAL-0042"), "transactionId", json!("RECEIPT-0042@SERIAL-0042")));
+    assert_eq!(c.one("SELECT count(*)::text FROM warranty_registrations", &[]).as_deref(), Some("1"));
+    assert_eq!(
+        c.one("SELECT count(*)::text FROM warranty_registrations w WHERE w::text LIKE '%RECEIPT-0042%'", &[]).as_deref(),
+        Some("0"),
+        "the registration holds the transaction ID"
+    );
+    // The serial proves the purchase at the sale record and is kept nowhere (OI-PRIV-118).
+    for table in ["warranty_registrations", "warranty_safety_notice_contacts", "warranty_claims", "warranty_end_links"] {
+        assert_eq!(
+            c.one(&format!("SELECT count(*)::text FROM {table} w WHERE w::text LIKE '%SERIAL-0042%'"), &[]).as_deref(),
+            Some("0"),
+            "{table} holds the serial"
+        );
+    }
+    // The sale record is told the serial and the ID: nothing about who is registering.
+    assert_eq!(*ledger.told.lock().unwrap(), vec![("SERIAL-0042".to_string(), "RECEIPT-0042@SERIAL-0042".to_string())]);
+    // With no sale record there is no date and no proof: every registration is unavailable and nothing is written.
+    let bare = Registry::start(c.config(), Box::new(TwoYears), None, None, Box::new(ByteMap)).unwrap();
+    assert_eq!(refusal(&bare.register(&body(2, "SN-2"))), (503, "unavailable".into()));
+    assert_eq!(c.one("SELECT count(*)::text FROM warranty_registrations", &[]).as_deref(), Some("1"));
 }
 
 // @verifies REQ-WARR-13#c,d
@@ -286,16 +427,17 @@ fn an_end_is_made_only_on_the_owners_signature_and_every_other_end_gets_one_refu
     r.register(&body(1, "SN-1"));
     r.register(&body(2, "SN-2"));
     let refused = Answer::Json(403, json!({ "refusal": "end_not_verified" }));
-    // Another owner's key, a signature for another token, a bent signature, and a token nobody registered: all alike.
+    // Another owner's key, a signature for another commitment, a bent signature, and a commitment nobody registered: all
+    // alike.
     assert_eq!(r.end(&end_body(1, owner_seed(2))), refused);
-    let mut other_token = end_body(1, owner_seed(1));
-    other_token.insert("signature".into(), json!(hex(&sign_end(&owner_seed(1), &token(2)))));
-    assert_eq!(r.end(&other_token), refused);
+    let mut other = end_body(1, owner_seed(1));
+    other.insert("signature".into(), json!(hex(&sign_end(&owner_seed(1), &commitment(2)))));
+    assert_eq!(r.end(&other), refused);
     let mut bent = end_body(1, owner_seed(1));
     let s = bent["signature"].as_str().unwrap().to_string();
     bent.insert("signature".into(), json!(format!("{}{}", if s.starts_with('0') { "1" } else { "0" }, &s[1..])));
     assert_eq!(r.end(&bent), refused);
-    assert_eq!(r.end(&end_body(9, owner_seed(9))), refused, "a token with no registration is refused like a bad signature");
+    assert_eq!(r.end(&end_body(9, owner_seed(9))), refused, "a commitment with no registration is refused like a bad signature");
     assert!(identity(&c, 1).contains("A. Owner"), "a refused end changed the registration");
     // The owner's own signature ends it, and only it.
     assert_eq!(r.end(&end_body(1, owner_seed(1))), Answer::Json(200, json!({ "result": "ended" })));
@@ -332,9 +474,8 @@ fn a_recovery_request_sends_one_link_per_live_registration_and_answers_alike() {
     assert!(outbox.sent.lock().unwrap().is_empty());
     assert_eq!(ask(" owner1@example.invalid "), sent_if);
     let sent: Vec<_> = outbox.sent.lock().unwrap().clone();
-    let mut serials: Vec<&str> = sent.iter().map(|s| s.1.as_str()).collect();
-    serials.sort();
-    assert_eq!(serials, ["SN-1", "SN-2"], "one link per registration holding the email");
+    assert_eq!(sent.len(), 2, "one link per registration holding the email");
+    assert!(sent.iter().all(|s| s.1 == "NP-T1-HOME-STD"), "a mail named something other than the model");
     assert!(sent.iter().all(|s| s.0 == "owner1@example.invalid"), "a link went somewhere other than the registered email");
     assert_ne!(sent[0].2, sent[1].2);
     // The registry keeps the digest, never the link.
@@ -351,7 +492,7 @@ fn a_recovery_request_sends_one_link_per_live_registration_and_answers_alike() {
     ask("owner3@example.invalid");
     assert_eq!(outbox.sent.lock().unwrap().len(), 3);
     // With no mail sender, the request is unavailable whatever the email, before any lookup.
-    let bare = Registry::start(c.config(), Box::new(TwoYears), None, None).unwrap();
+    let bare = Registry::start(c.config(), Box::new(TwoYears), None, None, Box::new(ByteMap)).unwrap();
     assert_eq!(refusal(&bare.request_link(json!({ "email": "owner1@example.invalid" }).as_object().unwrap())), (503, "unavailable".into()));
 }
 
@@ -399,7 +540,7 @@ fn a_request_carrying_only_a_token_gets_no_byte_in_answer() {
     // A registered token and one nobody registered are treated the same: nothing either way.
     assert!(send("/v1/registrations/end", json_type, json!({ "token": hex(&token(7)) }).to_string().as_bytes()).is_empty());
     // Control: a request that is more than a token is answered.
-    let answered = send("/v1/registrations/end", json_type, json!({ "token": t, "signature": "00" }).to_string().as_bytes());
+    let answered = send("/v1/registrations/end", json_type, json!({ "commitment": t, "signature": "00" }).to_string().as_bytes());
     assert!(String::from_utf8_lossy(&answered).starts_with("HTTP/1.1 400"), "{}", String::from_utf8_lossy(&answered));
     assert!(identity(&c, 1).contains("A. Owner"), "a token-only request changed the registration");
 }
@@ -428,35 +569,36 @@ fn the_http_routes_answer_json_and_refuse_other_routes_and_types() {
     assert!(send("POST", "/v1/other", "application/json", &b).starts_with("HTTP/1.1 404"));
 }
 
-// @verifies REQ-WARR-16#a,b,c
+// @verifies REQ-WARR-07#a
 #[test]
-fn every_accepted_registration_and_end_writes_the_signed_list_of_live_tokens() {
+fn a_registration_presenting_the_helmets_previous_secret_transfers_that_registration_and_no_other() {
     let c = Cluster::start();
-    let (r, outbox) = registry(&c);
-    let read = || decode_live_tokens(&public_key(&EXPORT_SEED), &std::fs::read(c.export_path()).unwrap()).unwrap();
-    r.register(&body(3, "SN-3"));
-    assert_eq!(read().tokens, vec![token(3)]);
+    let (r, _) = registry(&c);
     r.register(&body(1, "SN-1"));
-    r.register(&body(2, "SN-2"));
-    assert_eq!(read().tokens, vec![token(1), token(2), token(3)], "ascending, whatever the order of registration");
-    r.end(&end_body(2, owner_seed(2)));
-    assert_eq!(read().tokens, vec![token(1), token(3)], "an end did not take its token off the list");
-    r.request_link(json!({ "email": "owner3@example.invalid" }).as_object().unwrap());
-    let link = outbox.sent.lock().unwrap()[0].2.clone();
-    r.follow_link(json!({ "link": link }).as_object().unwrap());
-    assert_eq!(read().tokens, vec![token(1)], "an end by link did not take its token off the list");
-    r.register(&body(4, "SN-1"));
-    assert_eq!(read().tokens, vec![token(4)], "a transfer left the previous owner's token on the list");
-    // A refused request changes nothing, and the list carries nothing but the form, the time, the count and the tokens.
-    let before = std::fs::read(c.export_path()).unwrap();
-    r.register(&body(4, "SN-1"));
-    assert_eq!(std::fs::read(c.export_path()).unwrap().len(), before.len());
-    assert_eq!(before.len(), "NP-LIVE-TOKENS-V1\n".len() + 8 + 4 + 32 + 64);
-    let issued = read().issued;
-    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
-    assert!(issued <= now && now - issued < 60, "the list's time is when it was made");
-    // The timer's export writes the same list.
-    assert_eq!(r.export(), Ok(1));
-    // Under any other key, the list does not open.
-    assert!(decode_live_tokens(&public_key(&[1; 32]), &std::fs::read(c.export_path()).unwrap()).is_err());
+    r.register(&body(3, "SN-3"));
+    let transferred = |n: u8| {
+        c.one("SELECT (transferred_on IS NOT NULL)::text FROM warranty_registrations WHERE helmet_commitment = $1::bytea", &[Some(&com_param(n))])
+    };
+    // Helmet 1 changes hands: the new owner's app presents the secret the helmet kept for registration 1.
+    let next = with(body(2, "SN-1"), "priorTransferSecret", json!(hex(&secret(1))));
+    assert_eq!(r.register(&next), Answer::Json(200, json!({ "result": "registered" })));
+    assert_eq!(transferred(1).as_deref(), Some("true"), "the previous registration was not marked transferred");
+    assert_eq!(identity(&c, 1), "---", "the previous owner's identity stayed");
+    assert_eq!(transferred(2).as_deref(), Some("false"));
+    assert_eq!(transferred(3).as_deref(), Some("false"), "another helmet's registration was marked");
+    // A secret that names no registration (a helmet whose secret was lost to a factory reset) registers, and marks nothing.
+    let orphan = with(body(4, "SN-4"), "priorTransferSecret", json!(hex(&secret(9))));
+    assert_eq!(r.register(&orphan), Answer::Json(200, json!({ "result": "registered" })));
+    assert_eq!(transferred(3).as_deref(), Some("false"));
+    // With no reviewed construction, a registration that presents a secret is unavailable and writes nothing, and a
+    // first registration still registers (OI-EMMC2-02).
+    let ledger = Arc::new(Ledger::default());
+    let unreviewed =
+        Registry::start(c.config(), Box::new(TwoYears), Some(Box::new(LedgerSales(ledger.clone()))), None, Box::new(UnreviewedTransferSecrets))
+            .unwrap();
+    let hand_on = with(body(5, "SN-3"), "priorTransferSecret", json!(hex(&secret(3))));
+    assert_eq!(refusal(&unreviewed.register(&hand_on)), (503, "unavailable".into()));
+    assert_eq!(transferred(3).as_deref(), Some("false"));
+    assert!(ledger.spent.lock().unwrap().is_empty(), "an unavailable transfer spent its transaction ID");
+    assert_eq!(unreviewed.register(&body(6, "SN-6")), Answer::Json(200, json!({ "result": "registered" })));
 }

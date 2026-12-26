@@ -14,6 +14,8 @@ month's batch, and asks the database itself what it recorded:
     for "which device docked first";
   * every merge ignores arrival order: a device's uploads are ordered by its own counters, for devices and for
     each of the six snapshot tables, and an older upload that arrives late changes no snapshot row;
+  * a resent upload (a phone whose 200 was lost) is written once, in the same month or the next, in the tables
+    with no natural key too (OI-PRIV-76 (d));
   * the sealed staging table is logged and closed to PUBLIC, the batch deletes its month's sealed rows and
     records the month, and a batch that fails writes nothing and keeps them;
   * an open month, or one already written, is refused, and every month column the batch writes is its month;
@@ -41,7 +43,7 @@ CI-Kind: gate
 CI-Self-Test: python3 ci/test_shdr_batch_writer.py --self-test
 CI-Self-Test-Reads-Tree: the falsification runs the real schema and the order checks against a naive writer on a live PostgreSQL, so the schema is the base the mutant writers run on
 CI-Scan-Probe: external — needs a live PostgreSQL server
-CI-Scans: the SHDR batch writer, on a live PostgreSQL: one xmin per batch, ctid order against arrival order, order-free merges for every table, sealed staging's lifetime, month handling and upload validation
+CI-Scans: the SHDR batch writer, on a live PostgreSQL: one xmin per batch, ctid order against arrival order, order-free merges for every table, a month written in parts by device equal to one part, a resent upload written once, sealed staging's lifetime, month handling and upload validation
 CI-Scan-Paths: infra/fleet/ingest/shdr_batch_writer.sql ci/shdr/shdr_fleet_schema.sql
 """
 from __future__ import annotations
@@ -172,42 +174,43 @@ def bx(hexstr: str) -> str:
 class Upload:
     """One docking's record, as the ingest service hands it to np_batch_load."""
 
-    def __init__(self, token: str, sessions: int, insertions: int | None = None,
+    def __init__(self, token: str, sessions: int,
                  modules: list[str] | None = None, extra: dict | None = None) -> None:
+        # `sessions` is the record's content version: it is the record_seq (schema Rev J, OI-PRIV-123 (1)), and the
+        # values below that differ between a device's uploads are drawn from it, so one record_seq is one content.
         self.token, self.sessions = token, sessions
-        self.insertions = sessions + 3 if insertions is None else insertions
         self.modules = modules if modules is not None else []
         self.extra = extra or {}
 
     def record(self) -> dict:
         t, s = bx(self.token), self.sessions
+        # Schema Rev I (OI-PRIV-82): every general table is latest state, so a value that differs between a
+        # device's uploads (pd_negotiation_failures, wear_indicator_slc, the PD-ratio trend) shows which upload won.
         rec = {
             "devices": [{"warranty_token": t, "device_model": "NP-T1-HOME-STD", "hw_revision": "B",
-                         "manufacture_date": "2026-01-01", "factory_id": "F1", "session_count": s,
-                         "usb_c_insertion_count": self.insertions, "supercap_cycle_count": 2 * s}],
-            "hub_thermal_telemetry": [{"warranty_token": t, "session_index": s, "hub_ntc_celsius": 31.5}],
-            "power_telemetry": [{"warranty_token": t, "session_index": s, "pd_negotiated_watts": 65,
+                         "manufacture_date": "2026-01-01", "factory_id": "F1", "record_seq": s}],
+            "hub_thermal_telemetry": [{"warranty_token": t, "ntc_reference_drift_flag": s % 2 == 0}],
+            "power_telemetry": [{"warranty_token": t, "pd_lowest_watts": 65, "pd_negotiation_failures": s,
                                  "supercap_capacitance_f": 22.0}],
-            "storage_health": [{"warranty_token": t, "pre_eol_info": 1, "wear_indicator_slc": 3,
-                                "littlefs_block_utilisation": 0.2, "session_index": s}],
+            "storage_health": [{"warranty_token": t, "pre_eol_info": 1, "wear_indicator_slc": s % 256}],
         }
         if self.modules:
-            rec["module_life"] = [{"warranty_token": t, "module_uid": bx(m), "module_part_type": "T1-A-PBM-BASE",
-                                   "module_manufacture_date": "2026-01-01", "module_session_count": s,
-                                   "module_mate_cycles_observed": s // 10, "distinct_socket_count": 1,
+            rec["module_life"] = [{"warranty_token": t, "module_ref": bx(m), "module_part_type": "T1-A-PBM-BASE",
+                                   "module_manufacture_date": "2026-01-01",
                                    "pd_ratio_trend_per_session": -0.001 * s} for m in self.modules]
         for table, rows in self.extra.items():
             rec[table] = [dict(r, warranty_token=t) for r in rows]
         return rec
 
 
-def fleet(n_devices: int, seed: int) -> list[Upload]:
-    """Uploads in arrival order: each device docks 1-4 times, its own uploads in session order."""
+def fleet(n_devices: int, seed: int, first: int = 1) -> list[Upload]:
+    """Uploads in arrival order: each device docks 1-4 times, its own uploads in session order. Devices are
+    numbered from `first`, so two fleets with different `first` share no device."""
     rng = random.Random(seed)
     queues = []
-    for i in range(n_devices):
+    for i in range(first - 1, first - 1 + n_devices):
         token = f"{i + 1:064x}"
-        modules = [f"{(i + 1) * 16 + k:016x}" for k in (1, 2)]
+        modules = [f"{(i + 1) * 16 + k:032x}" for k in (1, 2)]
         start = rng.randrange(1, 200)
         queues.append([Upload(token, start + n, modules=modules) for n in range(rng.randint(1, 4))])
     arrivals: list[Upload] = []
@@ -245,11 +248,29 @@ def seal_placeholders(db: Db, month: str, n: int) -> None:
 WRITTEN = ("devices", "module_life", "hub_thermal_telemetry", "power_telemetry", "storage_health")
 
 
-def distinct_xmins(db: Db, month: str) -> int:
+def all_xmins(db: Db) -> set[str]:
+    """Every xmin the SHDR tables hold now."""
+    union = " UNION ALL ".join(f"SELECT xmin::text AS x FROM {t}" for t in WRITTEN)
+    return {r[0] for r in db.sql(f"SELECT DISTINCT x FROM ({union}) u;")}
+
+
+def distinct_xmins(db: Db, month: str, earlier: set[str] | None = None) -> int:
+    """The distinct xmin values of the rows of every device last seen in `month`, less those an earlier batch wrote
+    (`earlier`). Since schema Rev I only devices carries a month (OI-PRIV-82 Q3 A), so a child row is placed in a
+    month by its device; a child row a later batch rightly left alone (its upload was older) keeps the earlier
+    batch's xmin, which says nothing about the later month."""
+    if earlier:
+        listed = ", ".join(f"'{x}'" for x in sorted(earlier))
+        union = " UNION ALL ".join(
+            f"SELECT t.xmin::text AS x FROM {t} t JOIN devices d USING (warranty_token)"
+            f" WHERE d.last_seen_month = '{month}' AND t.xmin::text NOT IN ({listed})"
+            if t != "devices" else f"SELECT xmin::text AS x FROM devices WHERE last_seen_month = '{month}'"
+            for t in WRITTEN)
+        return int(db.sql(f"SELECT count(DISTINCT x) FROM ({union}) u;")[0][0])
     union = " UNION ALL ".join(
-        f"SELECT xmin::text AS x FROM {t} WHERE "
-        + ("last_seen_month" if t in ("devices", "module_life") else "ingest_month")
-        + f" = '{month}'" for t in WRITTEN)
+        f"SELECT t.xmin::text AS x FROM {t} t JOIN devices d USING (warranty_token) WHERE d.last_seen_month = '{month}'"
+        if t != "devices" else f"SELECT xmin::text AS x FROM devices WHERE last_seen_month = '{month}'"
+        for t in WRITTEN)
     return int(db.sql(f"SELECT count(DISTINCT x) FROM ({union}) u;")[0][0])
 
 
@@ -278,13 +299,6 @@ def spearman(a: list, b: list) -> float:
 
 def limit(n: int) -> float:
     return 5.0 / math.sqrt(n - 1)
-
-
-def record_order_rho(db: Db, arrivals: list[Upload]) -> tuple[float, int]:
-    """Spearman's rho between arrival order and ctid order, one row per upload."""
-    arrival = {(u.token, u.sessions): i for i, u in enumerate(arrivals)}
-    got = db.sql("SELECT encode(warranty_token,'hex'), session_index, ctid::text FROM hub_thermal_telemetry;")
-    return spearman([arrival[(t, int(s))] for t, s, _ in got], [ctid_key(x) for _, _, x in got]), len(got)
 
 
 def first_docked_rho(db: Db, arrivals: list[Upload]) -> tuple[float, int]:
@@ -316,8 +330,9 @@ def order_findings(db: Db, arrivals: list[Upload], month: str) -> list[str]:
     x = distinct_xmins(db, month)
     if x != 1:
         found.append(f"the month's rows carry {x} distinct xmin values, not 1")
-    for name, fn in (("record", record_order_rho), ("first-docked device", first_docked_rho),
-                     ("devices table", devices_order_rho)):
+    # Since schema Rev I no general table holds a row per upload (OI-PRIV-82 Q2 A), so the per-record order
+    # check of Rev G has nothing to read; the per-device orders remain.
+    for name, fn in (("first-docked device", first_docked_rho), ("devices table", devices_order_rho)):
         rho, n = fn(db, arrivals)
         if abs(rho) >= limit(n):
             found.append(f"{name} ctid order follows arrival order: rho={rho:.3f} over {n}, limit {limit(n):.3f}")
@@ -334,7 +349,8 @@ def tok(n: int) -> str:
 
 
 def uid(n: int) -> str:
-    return f"{n:016x}"
+    """A 16-byte module_ref (schema Rev I, OI-PRIV-82 Q5 A)."""
+    return f"{n:032x}"
 
 
 # @verifies REQ-SHDR-14#a,b
@@ -342,7 +358,7 @@ def test_batch_leaves_no_docking_order(srv: Server, tmpl: str) -> None:
     """One xmin for the whole batch; ctid order says nothing about which device docked first."""
     db = Db(srv, tmpl)
     try:
-        assert len(ARRIVALS) > 800, len(ARRIVALS)
+        assert len(ARRIVALS) > 800, len(ARRIVALS)  # many devices dock more than once: the merge is exercised
         write_batch(db, ARRIVALS, MONTH)
         problems = order_findings(db, ARRIVALS, MONTH)
         assert not problems, "\n".join(problems)
@@ -355,7 +371,7 @@ def test_each_month_is_one_transaction(srv: Server, tmpl: str) -> None:
     """Two months written as two batches: one xmin per month, two in all."""
     db = Db(srv, tmpl)
     try:
-        first, second = fleet(150, seed=1), fleet(150, seed=2)
+        first, second = fleet(150, seed=1), fleet(150, seed=2, first=1001)
         write_batch(db, first, EARLIER)
         write_batch(db, second, MONTH)
         assert distinct_xmins(db, MONTH) == 1
@@ -388,11 +404,9 @@ def test_month_columns_are_the_batch_month(srv: Server, tmpl: str) -> None:
     db = Db(srv, tmpl)
     try:
         write_batch(db, fleet(20, seed=3), MONTH)
-        for t, col in (("devices", "last_seen_month"), ("module_life", "last_seen_month"),
-                       ("hub_thermal_telemetry", "ingest_month"), ("power_telemetry", "ingest_month"),
-                       ("storage_health", "ingest_month")):
-            got = db.sql(f"SELECT DISTINCT {col}::text FROM {t};")
-            assert got == [[MONTH]], f"{t}.{col}: {got}"
+        # Since schema Rev I devices.last_seen_month is the only month column a general table has (OI-PRIV-82 Q3 A).
+        got = db.sql("SELECT DISTINCT last_seen_month::text FROM devices;")
+        assert got == [[MONTH]], f"devices.last_seen_month: {got}"
     finally:
         db.drop()
 
@@ -417,20 +431,21 @@ def _both_orders(srv: Server, tmpl: str, older: Upload, newer: Upload, query: st
 # @verifies REQ-SHDR-14#d
 def test_devices_and_module_life_merge_by_the_devices_counters(srv: Server, tmpl: str) -> None:
     got = _both_orders(srv, tmpl, Upload(tok(0xA1), 10, modules=[uid(0xB1)]), Upload(tok(0xA1), 20, modules=[uid(0xB1)]),
-                       "SELECT d.session_count, d.usb_c_insertion_count, m.module_session_count,"
+                       "SELECT d.record_seq, p.pd_negotiation_failures,"
                        " m.pd_ratio_trend_per_session, (SELECT count(*) FROM hub_thermal_telemetry)"
-                       " FROM devices d JOIN module_life m USING (warranty_token);")
-    sessions, insertions, msc, trend, hub_rows = got[0]
-    assert (int(sessions), int(insertions), int(msc), int(hub_rows)) == (20, 23, 20, 2), got
+                       " FROM devices d JOIN module_life m USING (warranty_token) JOIN power_telemetry p USING (warranty_token);")
+    seq, failures, trend, hub_rows = got[0]
+    assert (int(seq), int(failures), int(hub_rows)) == (20, 20, 1), got
     assert abs(float(trend) - (-0.020)) < 1e-6, trend
 
 
 # @verifies REQ-SHDR-14#d
-def test_consumable_counts_take_the_newest_upload_even_when_lower(srv: Server, tmpl: str) -> None:
-    """A count resets when a consumable is replaced, so the newest upload wins, not the largest count."""
-    def u(s: int, tips: int) -> Upload:
-        return Upload(tok(0xA4), s, extra={"consumable_counts": [{"electrode_tip_sessions": tips}]})
-    got = _both_orders(srv, tmpl, u(10, 40), u(12, 2), "SELECT electrode_tip_sessions FROM consumable_counts;")
+def test_a_snapshot_takes_the_newest_upload_even_when_lower(srv: Server, tmpl: str) -> None:
+    """A latest-state value can fall (a flag clears, a verdict improves), so the newest upload wins, not the
+    largest value."""
+    def u(s: int, wear: int) -> Upload:
+        return Upload(tok(0xA4), s, extra={"storage_health": [{"pre_eol_info": 1, "wear_indicator_slc": wear}]})
+    got = _both_orders(srv, tmpl, u(10, 40), u(12, 2), "SELECT wear_indicator_slc FROM storage_health;")
     assert got == [["2"]], got
 
 
@@ -438,53 +453,28 @@ def test_consumable_counts_take_the_newest_upload_even_when_lower(srv: Server, t
 def test_module_inventory_follows_a_module_that_moved(srv: Server, tmpl: str) -> None:
     """A module that moved from socket 3 to socket 5 ends in socket 5 whatever the arrival order, and the
     one-socket-per-module index never fires part-way through."""
-    def inv(s: int, pi: int, at3: str | None, at5: str | None) -> Upload:
-        rows = [{"socket_number": 3, "module_uid": bx(at3) if at3 else None, "placement_index": pi},
-                {"socket_number": 5, "module_uid": bx(at5) if at5 else None, "placement_index": pi}]
+    def inv(s: int, at3: str | None, at5: str | None) -> Upload:
+        rows = [{"socket_number": 3, "module_ref": bx(at3) if at3 else None},
+                {"socket_number": 5, "module_ref": bx(at5) if at5 else None}]
         return Upload(tok(0xA5), s, extra={"module_inventory": rows})
-    q = "SELECT socket_number, encode(module_uid,'hex'), placement_index FROM module_inventory ORDER BY socket_number;"
-    got = _both_orders(srv, tmpl, inv(10, 4, uid(0xC1), None), inv(11, 5, None, uid(0xC1)), q)
-    assert got == [["3", "", "5"], ["5", uid(0xC1), "5"]], got
+    q = "SELECT socket_number, encode(module_ref,'hex') FROM module_inventory ORDER BY socket_number;"
+    got = _both_orders(srv, tmpl, inv(10, uid(0xC1), None), inv(11, None, uid(0xC1)), q)
+    assert got == [["3", ""], ["5", uid(0xC1)]], got
     # The same move when the old placement is already stored from an earlier batch.
-    got = _both_orders(srv, tmpl, inv(11, 5, None, uid(0xC1)), inv(11, 5, None, uid(0xC1)), q,
-                       before=[inv(10, 4, uid(0xC1), None)])
-    assert got == [["3", "", "5"], ["5", uid(0xC1), "5"]], got
+    got = _both_orders(srv, tmpl, inv(11, None, uid(0xC1)), inv(11, None, uid(0xC1)), q,
+                       before=[inv(10, uid(0xC1), None)])
+    assert got == [["3", ""], ["5", uid(0xC1)]], got
 
 
 # @verifies REQ-SHDR-14#d
-def test_socket_tables_grow_and_take_derived_values_from_the_newest(srv: Server, tmpl: str) -> None:
-    def u(s: int, cycles: int, trend: float, flag: bool) -> Upload:
+def test_socket_life_takes_its_condition_from_the_newest(srv: Server, tmpl: str) -> None:
+    def u(s: int, trend: float, flag: bool) -> Upload:
         return Upload(tok(0xA6), s, extra={
-            "socket_life": [{"socket_number": 7, "socket_mate_cycles_observed": cycles, "distinct_module_count": 2,
-                             "contact_resistance_trend_per_cycle": trend, "contact_degraded_flag": flag}],
-            "socket_part_type_wear": [{"socket_number": 7, "module_part_type": "T1-A-PBM-BASE", "mate_cycles": cycles,
-                                       "occupancy_session_count": s}]})
-    got = _both_orders(srv, tmpl, u(30, 9, 0.5, True), u(31, 9, 0.1, False),
-                       "SELECT l.socket_mate_cycles_observed, l.contact_resistance_trend_per_cycle,"
-                       " l.contact_degraded_flag, w.mate_cycles, w.occupancy_session_count"
-                       " FROM socket_life l JOIN socket_part_type_wear w USING (warranty_token, socket_number);")
-    assert got == [["9", "0.1", "f", "9", "31"]], got
-
-
-# @verifies REQ-SHDR-14#d
-def test_rotation_advice_leaves_pending_before_new_advice_enters_it(srv: Server, tmpl: str) -> None:
-    """Advice 5 goes PENDING -> SUPERSEDED and advice 6 arrives PENDING, in either order, without breaking the
-    one-pending-per-module index; a PENDING advice that would collide with a stored one is skipped, not fatal."""
-    def adv(i: int, outcome: str) -> dict:
-        return {"advice_index": i, "module_uid": bx(uid(0xD1)), "from_socket_number": 1, "to_socket_number": 2,
-                "reason_code": "THERMAL_BALANCE", "advice_model_phase": 1, "advice_model_version": "v1",
-                "outcome": outcome}
-    old = Upload(tok(0xA7), 10, extra={"module_rotation_advice": [adv(5, "PENDING")]})
-    new = Upload(tok(0xA7), 11, extra={"module_rotation_advice": [adv(5, "SUPERSEDED"), adv(6, "PENDING")]})
-    q = "SELECT advice_index, outcome FROM module_rotation_advice ORDER BY advice_index;"
-    got = _both_orders(srv, tmpl, old, new, q)
-    assert got == [["5", "SUPERSEDED"], ["6", "PENDING"]], got
-    got = _both_orders(srv, tmpl, new, new, q, before=[old])
-    assert got == [["5", "SUPERSEDED"], ["6", "PENDING"]], got
-    # Advice 6 PENDING while stored advice 5 stays PENDING (the upload does not carry 5): 6 is skipped.
-    lone = Upload(tok(0xA7), 12, extra={"module_rotation_advice": [adv(6, "PENDING")]})
-    got = _both_orders(srv, tmpl, lone, lone, q, before=[old])
-    assert got == [["5", "PENDING"]], got
+            "socket_life": [{"socket_number": 7, "contact_resistance_trend_per_cycle": trend,
+                             "contact_degraded_flag": flag}]})
+    got = _both_orders(srv, tmpl, u(30, 0.5, True), u(31, 0.1, False),
+                       "SELECT contact_resistance_trend_per_cycle, contact_degraded_flag FROM socket_life;")
+    assert got == [["0.1", "f"]], got
 
 
 # @verifies REQ-SHDR-14#d
@@ -492,30 +482,90 @@ def test_an_older_upload_arriving_late_changes_no_snapshot_row(srv: Server, tmpl
     """A newer upload is stored in September; an older one (another phone held it) arrives in October."""
     db = Db(srv, tmpl)
     try:
-        newer = Upload(tok(0xA8), 30, modules=[uid(0xB8)], extra={"consumable_counts": [{"vns_pad_sessions": 1}]})
-        older = Upload(tok(0xA8), 5, modules=[uid(0xB8)], extra={"consumable_counts": [{"vns_pad_sessions": 50}]})
+        newer = Upload(tok(0xA8), 30, modules=[uid(0xB8)])
+        older = Upload(tok(0xA8), 5, modules=[uid(0xB8)])
         write_batch(db, [newer], EARLIER)
         write_batch(db, [older], MONTH)
-        got = db.sql("SELECT d.session_count, m.module_session_count, m.pd_ratio_trend_per_session,"
-                     " c.vns_pad_sessions, d.last_seen_month::text, (SELECT count(*) FROM hub_thermal_telemetry)"
+        got = db.sql("SELECT d.record_seq, p.pd_negotiation_failures, m.pd_ratio_trend_per_session,"
+                     " s.wear_indicator_slc, d.last_seen_month::text, (SELECT count(*) FROM hub_thermal_telemetry)"
                      " FROM devices d JOIN module_life m USING (warranty_token)"
-                     " JOIN consumable_counts c USING (warranty_token);")
-        sessions, msc, trend, pads, seen, hub_rows = got[0]
-        assert (int(sessions), int(msc), int(pads), seen, int(hub_rows)) == (30, 30, 1, MONTH, 2), got
+                     " JOIN power_telemetry p USING (warranty_token) JOIN storage_health s USING (warranty_token);")
+        sessions, failures, trend, wear, seen, hub_rows = got[0]
+        assert (int(sessions), int(failures), int(wear), seen, int(hub_rows)) == (30, 30, 30, MONTH, 1), got
         assert abs(float(trend) - (-0.030)) < 1e-6, trend
     finally:
         db.drop()
 
 
+# Tables whose rows have no natural key, so nothing in the schema stops a resent record's rows being stored twice
+# (OI-PRIV-76 (d)). Since schema Rev I the characterisation window's table is the only one (OI-PRIV-82 Q2 A); its
+# row here is the constraint tests' valid row.
+NO_KEY = ("shdr_accel_characterisation",)
+FAULT = {"shdr_accel_characterisation": [{"char_programme_id": 1, "char_consent_granted": True,
+                                          "char_consent_epoch": 1, "char_record_seq": 1, "impact_g_bin_6": 1,
+                                          "impact_event_count": 1, "gap_index": 0}]}
+
+
+def counts(db: Db, tables: tuple[str, ...]) -> list[str]:
+    return db.sql("SELECT " + ", ".join(f"(SELECT count(*) FROM {t})" for t in tables) + ";")[0]
+
+
 # @verifies REQ-SHDR-14#d
 def test_redelivered_upload_is_written_once(srv: Server, tmpl: str) -> None:
+    """A phone whose 200 was lost sends the record again; both copies are staged in the month. Every table, those
+    with no natural key included, holds the record once."""
     db = Db(srv, tmpl)
     try:
-        u = Upload(tok(0xA3), 7, modules=[uid(0xB3)])
-        write_batch(db, [u, u], MONTH)
-        got = db.sql("SELECT (SELECT count(*) FROM hub_thermal_telemetry), (SELECT count(*) FROM module_life),"
-                     " (SELECT count(*) FROM devices);")
-        assert got == [["1", "1", "1"]], got
+        u = Upload(tok(0xA3), 7, modules=[uid(0xB3)], extra=FAULT)
+        other = Upload(tok(0xA4), 7, extra=FAULT)      # the same counters on another device is another upload
+        write_batch(db, [u, other, u], MONTH)
+        got = counts(db, ("hub_thermal_telemetry", "module_life", "devices") + NO_KEY)
+        assert got == ["2", "1", "2", "2"], got
+    finally:
+        db.drop()
+
+
+# @verifies REQ-SHDR-14#d
+def test_resend_in_a_later_month_writes_nothing(srv: Server, tmpl: str) -> None:
+    """The answer to an upload staged at the end of a month is lost, and the phone sends it again in the next month:
+    the second month's batch finds the device's stored counters equal to the upload's and writes none of it. An older
+    upload that was never written (a second phone's) still writes its append rows."""
+    db = Db(srv, tmpl)
+    try:
+        newer, older = Upload(tok(0xA5), 9, extra=FAULT), Upload(tok(0xA5), 6, extra=FAULT)
+        write_batch(db, [newer], EARLIER)
+        before = counts(db, NO_KEY)
+        write_batch(db, [newer], MONTH)
+        assert counts(db, NO_KEY) == before == ["1"], (before, counts(db, NO_KEY))
+        # The resend writes no row, but the device is seen in the later month (schema Rev J: an unchanged
+        # record_seq is also how an unchanged helmet uploads, and survival analysis needs its last month seen).
+        assert db.sql("SELECT last_seen_month::text FROM devices;") == [[MONTH]]
+        assert db.sql(f"SELECT count(*) FROM np_stage.sealed WHERE month = '{MONTH}';") == [["0"]]
+        write_batch(db, [older], "2026-11-01")
+        assert counts(db, NO_KEY) == ["2"], counts(db, NO_KEY)
+    finally:
+        db.drop()
+
+
+# @verifies REQ-SHDR-14#d
+def test_an_unchanged_helmet_writes_nothing_but_is_seen_each_month(srv: Server, tmpl: str) -> None:
+    """Schema Rev J: a helmet whose record has not changed sends the same record_seq. A later month's batch writes
+    none of its rows, its append rows included, but moves the device's last_seen_month to that month; a changed
+    record then writes as usual."""
+    db = Db(srv, tmpl)
+    try:
+        same = Upload(tok(0xA9), 4, modules=[uid(0xB9)], extra=FAULT)
+        write_batch(db, [same], EARLIER)
+        xmins = all_xmins(db)
+        write_batch(db, [same, same], MONTH)
+        assert db.sql("SELECT last_seen_month::text, record_seq FROM devices;") == [[MONTH, "4"]]
+        assert counts(db, ("module_life", "power_telemetry") + NO_KEY) == ["1", "1", "1"]
+        child = " UNION ALL ".join(f"SELECT xmin::text FROM {t}" for t in ("module_life", "power_telemetry", "storage_health"))
+        assert {r[0] for r in db.sql(child + ";")} <= xmins, "an unchanged upload rewrote a child row"
+        write_batch(db, [Upload(tok(0xA9), 5, modules=[uid(0xB9)], extra=FAULT)], "2026-11-01")
+        assert db.sql("SELECT last_seen_month::text, record_seq FROM devices;") == [["2026-11-01", "5"]]
+        assert db.sql("SELECT pd_negotiation_failures FROM power_telemetry;") == [["5"]]
+        assert counts(db, NO_KEY) == ["2"]
     finally:
         db.drop()
 
@@ -530,12 +580,13 @@ def test_malformed_upload_is_refused_when_loaded(srv: Server, tmpl: str) -> None
             "two devices rows": dict(good, devices=good["devices"] * 2),
             "unknown table": dict(good, warranty_db=[{"warranty_token": bx(tok(0xAA))}]),
             "unknown column": dict(good, hub_thermal_telemetry=[dict(good["hub_thermal_telemetry"][0], g_force=9)]),
+            "a removed column": dict(good, storage_health=[dict(good["storage_health"][0], session_index=3)]),
             "another device's row": dict(good, power_telemetry=[dict(good["power_telemetry"][0],
                                                                      warranty_token=bx(tok(0xAB)))]),
             "a CHECK the table enforces": dict(good, power_telemetry=[dict(good["power_telemetry"][0],
-                                                                           pd_negotiated_watts=7)]),
-            "a day in a month column": dict(good, storage_health=[dict(good["storage_health"][0],
-                                                                       ingest_month="2026-10-17")]),
+                                                                           pd_lowest_watts=7)]),
+            "a day in a month column": dict(good, devices=[dict(good["devices"][0],
+                                                               last_seen_month="2026-10-17")]),
         }
         for name, rec in cases.items():
             r = psql(db.url, f"BEGIN; SELECT np_batch_begin(); SELECT np_batch_load(0, $j${json.dumps(rec)}$j$::jsonb);"
@@ -613,11 +664,109 @@ def test_failed_batch_writes_nothing_and_keeps_staging(srv: Server, tmpl: str) -
         db.drop()
 
 
+def write_in_parts(db: Db, parts: list[list[Upload]], month: str, *, check: bool = True,
+                   seal: bool = True) -> subprocess.CompletedProcess:
+    """One transaction, as the service writes a month: each part loaded and written (np_batch_write_part), then
+    np_batch_finish. With `seal`, one stand-in sealed row per upload is staged first."""
+    n = sum(len(p) for p in parts)
+    if seal:
+        seal_placeholders(db, month, n)
+    sql, i = ["BEGIN;", "SELECT np_batch_begin();"], 0
+    for part in parts:
+        if part:
+            sql.append(f"SELECT np_batch_load_many({i}, $j${json.dumps([u.record() for u in part])}$j$::jsonb);")
+        i += len(part)
+        sql.append(f"SELECT count(*) FROM np_batch_write_part('{month}');")
+    sql += [f"SELECT np_batch_finish('{month}');", "COMMIT;"]
+    return psql(db.url, "\n".join(sql), check=check)
+
+
+def by_device_parts(arrivals: list[Upload], n_parts: int, seed: int) -> list[list[Upload]]:
+    """The uploads dealt into parts as the service deals them: every upload of a device in one part, devices at
+    random; each part keeps its uploads in arrival order (the writer's own random order is what is tested)."""
+    rng = random.Random(seed)
+    part_of = {}
+    for u in arrivals:
+        part_of.setdefault(u.token, rng.randrange(n_parts))
+    return [[u for u in arrivals if part_of[u.token] == k] for k in range(n_parts)]
+
+
+def contents(db: Db) -> dict[str, list[str]]:
+    """Every SHDR table's rows as text, sorted: what a reader sees, without xmin or ctid, and without a column the
+    table fills with a random UUID of its own (a surrogate key, different on every insert)."""
+    tables = [r[0] for r in db.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY 1;")]
+    out = {}
+    for t in tables:
+        cols = [r[0] for r in db.sql(
+            "SELECT quote_ident(a.attname) FROM pg_attribute a LEFT JOIN pg_attrdef d"
+            " ON d.adrelid = a.attrelid AND d.adnum = a.attnum"
+            f" WHERE a.attrelid = 'public.{t}'::regclass AND a.attnum > 0 AND NOT a.attisdropped"
+            " AND COALESCE(pg_get_expr(d.adbin, d.adrelid), '') NOT LIKE '%gen_random_uuid%' ORDER BY a.attnum;")]
+        out[t] = sorted(r[0] for r in db.sql(f"SELECT ROW({', '.join(cols)})::text FROM {t};"))
+    return out
+
+
+# @verifies REQ-SHDR-14#a,b,h
+def test_a_month_in_parts_writes_what_one_part_writes(srv: Server, tmpl: str) -> None:
+    """The month the order test uses, written in five parts by device after a month already stored for the same
+    devices: every table holds exactly what the one-part batch writes and the month still carries one xmin. Written
+    in parts with nothing before it, its ctid order still says nothing about arrival."""
+    one, parts = Db(srv, tmpl), Db(srv, tmpl)
+    try:
+        prior = fleet(400, seed=12)
+        for db in (one, parts):
+            write_batch(db, prior, EARLIER)
+        earlier = all_xmins(parts)
+        write_batch(one, ARRIVALS, MONTH)
+        write_in_parts(parts, by_device_parts(ARRIVALS, 5, seed=13), MONTH)
+        a, b = contents(one), contents(parts)
+        differ = [t for t in a if a[t] != b[t]]
+        assert not differ, f"written in parts, these tables differ from the one-part batch: {differ}"
+        assert sum(len(v) for v in b.values()) > 2000, "the comparison saw too few rows to mean anything"
+        assert distinct_xmins(parts, MONTH, earlier) == 1, "the month written in parts carries more than one xmin"
+        # The ctid tests read every row of a table, so they are asked of a database holding this month alone.
+        alone = Db(srv, tmpl)
+        try:
+            write_in_parts(alone, by_device_parts(ARRIVALS, 5, seed=14), MONTH)
+            problems = order_findings(alone, ARRIVALS, MONTH)
+            assert not problems, "\n".join(problems)
+        finally:
+            alone.drop()
+    finally:
+        one.drop()
+        parts.drop()
+
+
+# @verifies REQ-SHDR-14#h,e
+def test_a_device_split_across_parts_is_refused(srv: Server, tmpl: str) -> None:
+    """A device's two uploads in two parts would let the part decide the merge: the second part is refused and
+    nothing is written. Parts that loaded fewer uploads than are sealed are refused at the finish, after their
+    writes, and those writes are rolled back."""
+    db = Db(srv, tmpl)
+    try:
+        a5, a6, b1 = Upload(tok(0xC1), 5, extra=FAULT), Upload(tok(0xC1), 6, extra=FAULT), Upload(tok(0xC2), 1)
+        r = write_in_parts(db, [[a5, b1], [a6]], MONTH, check=False)
+        assert r.returncode != 0 and "two parts" in r.stderr, r.stderr
+        assert counts(db, ("devices", "shdr_accel_characterisation", "np_stage.batches")) == ["0", "0", "0"]
+        db.sql("DELETE FROM np_stage.sealed;")
+        seal_placeholders(db, MONTH, 1)
+        r = write_in_parts(db, [[a5, a6], [b1]], MONTH, check=False)
+        assert r.returncode != 0 and "loaded 3 uploads but 4 are sealed" in r.stderr, r.stderr
+        assert counts(db, ("devices", "shdr_accel_characterisation", "np_stage.batches")) == ["0", "0", "0"]
+        db.sql("DELETE FROM np_stage.sealed;")
+        write_in_parts(db, [[a5, a6], [b1]], MONTH)
+        assert counts(db, ("devices", "shdr_accel_characterisation", "np_stage.sealed")) == ["2", "2", "0"]
+        assert distinct_xmins(db, MONTH) == 1
+    finally:
+        db.drop()
+
+
 # @verifies REQ-SHDR-14#f
 def test_every_shdr_table_is_written_by_the_batch(srv: Server, tmpl: str) -> None:
     db = Db(srv, tmpl)
     try:
-        tables = {r[0] for r in db.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public';")}
+        # predictions is written by the prediction model, never by an upload (REQ-SHDR-26), so the batch leaves it out.
+        tables = {r[0] for r in db.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public';")} - {"predictions"}
         handled = {r[0] for r in db.sql("SELECT target FROM np_batch_tables();")}
         assert tables == handled, (f"not written by the batch: {sorted(tables - handled)};"
                                    f" named but not in the schema: {sorted(handled - tables)}")
@@ -631,17 +780,20 @@ GATE_TESTS = [
     test_open_or_written_month_is_refused,
     test_month_columns_are_the_batch_month,
     test_devices_and_module_life_merge_by_the_devices_counters,
-    test_consumable_counts_take_the_newest_upload_even_when_lower,
+    test_a_snapshot_takes_the_newest_upload_even_when_lower,
     test_module_inventory_follows_a_module_that_moved,
-    test_socket_tables_grow_and_take_derived_values_from_the_newest,
-    test_rotation_advice_leaves_pending_before_new_advice_enters_it,
+    test_socket_life_takes_its_condition_from_the_newest,
     test_an_older_upload_arriving_late_changes_no_snapshot_row,
     test_redelivered_upload_is_written_once,
+    test_resend_in_a_later_month_writes_nothing,
+    test_an_unchanged_helmet_writes_nothing_but_is_seen_each_month,
     test_malformed_upload_is_refused_when_loaded,
     test_sealed_staging_is_logged_closed_and_emptied_by_its_batch,
     test_batch_refuses_unless_every_sealed_row_is_loaded,
     test_failed_batch_writes_nothing_and_keeps_staging,
     test_every_shdr_table_is_written_by_the_batch,
+    test_a_month_in_parts_writes_what_one_part_writes,
+    test_a_device_split_across_parts_is_refused,
 ]
 
 
@@ -655,20 +807,20 @@ def naive_write(db: Db, arrivals: list[Upload], month: str, one_transaction: boo
     """
     upsert = {
         "devices": " ON CONFLICT (warranty_token) DO UPDATE SET"
-                   " session_count = GREATEST(devices.session_count, EXCLUDED.session_count)",
-        "module_life": " ON CONFLICT (warranty_token, module_uid) DO UPDATE SET module_session_count ="
-                       " GREATEST(module_life.module_session_count, EXCLUDED.module_session_count)",
+                   " record_seq = GREATEST(devices.record_seq, EXCLUDED.record_seq)",
     }
     blocks = []
     for u in arrivals:
         stmts = []
         for table, rows in u.record().items():
-            mcol = "last_seen_month" if table in upsert else "ingest_month"
             for row in rows:
-                row = dict(row, **{mcol: month})
+                if table == "devices":
+                    row = dict(row, last_seen_month=month)
+                elif table == "shdr_accel_characterisation":
+                    row = dict(row, ingest_month=month)
                 cols = ", ".join(row)
                 stmts.append(f"INSERT INTO public.{table} ({cols}) SELECT {cols} FROM jsonb_populate_record("
-                             f"NULL::public.{table}, $j${json.dumps(row)}$j$::jsonb){upsert.get(table, '')};")
+                             f"NULL::public.{table}, $j${json.dumps(row)}$j$::jsonb){upsert.get(table, ' ON CONFLICT DO NOTHING')};")
         body = "\n".join(stmts)
         blocks.append(body if one_transaction else f"BEGIN;\n{body}\nCOMMIT;")
     sql = "\n".join(blocks)

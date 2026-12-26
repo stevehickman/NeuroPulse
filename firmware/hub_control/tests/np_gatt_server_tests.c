@@ -26,6 +26,7 @@
 #include "../include/np_transport.h"
 #include "../include/np_char_window.h"
 #include "np_uhdr_export.h"
+#include "../include/np_profile_open.h"
 #include "np_crypto.h"
 
 static int g_failures = 0;
@@ -1848,6 +1849,29 @@ static void test_a_disconnect_ends_the_export_receipts(void)
           "receipts: the link went down, and with it every receipt (an export on an earlier link never counts)");
 }
 
+/* @verifies REQ-FWHUB-139#e */
+static void test_a_disconnect_closes_the_open_profile(void)
+{
+    reset_world();
+    /* Open a profile the way the command commits one: for a blob the mailbox lent on this link. */
+    const uint8_t frame[5] = { 1U, 0U, 0U, 0U, 0x55U };
+    const uint8_t *lent = NULL;
+    size_t lent_len = 0U;
+    np_uhdr_profile_ctx_t opened;
+    memset(&opened, 0, sizeof opened);
+    memset(opened.pk, 0x6B, sizeof opened.pk);
+    memset(opened.profile_id, 0x2D, sizeof opened.profile_id);
+    opened.open = true;
+    check(np_transport_feed(NP_TRANSPORT_SRC_BLE_ENCRYPTED, frame, sizeof frame) == NP_HUB_OK &&
+          np_transport_take(0U, &lent, &lent_len, NULL, NULL) == NP_HUB_OK &&
+          np_profile_open_commit(&opened) && np_profile_open_id(NULL),
+          "open profile: committed for the link that is up");
+    np_transport_release();
+    np_gatt_on_disconnect();
+    link_one_encrypted();
+    check(!np_profile_open_id(NULL), "open profile: the link went down, and with it the open profile");
+}
+
 int main(void)
 {
     test_the_link_starts_unencrypted_and_a_disconnect_returns_it_there();   /* first: nothing has reported a link yet */
@@ -1896,6 +1920,7 @@ int main(void)
     test_taking_any_blob_uses_the_challenge_up_and_a_disconnect_discards_it();
     test_an_upload_written_over_the_encrypted_link_is_recorded_as_such();
     test_a_disconnect_ends_the_export_receipts();
+    test_a_disconnect_closes_the_open_profile();
 
     if (g_failures != 0) {
         printf("\n%d FAILURE(S)\n", g_failures);

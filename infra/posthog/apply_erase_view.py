@@ -12,21 +12,33 @@ DEFINER's right to read the column (SQL SECURITY DEFINER, ClickHouse 24.2; on pa
 so np_erase needs SELECT on the view alone. An ID can only be found by naming it; guessing random 16-64 character IDs is not a way
 to list them. The principal made this the design for a ClickHouse of 24.10 or later on 2026-11-26 (OI-ANALYTICS-03 (5)).
 
-WHAT --apply DOES, for each events table (default posthog.sharded_events), and then reads every piece back as --check does:
+WHAT --apply DOES, for each events table (default: the five tables the app's events reach at the pinned commit, found on a live
+stack, OI-PRIV-56; erase_relay.py's DEFAULT_TABLES), and then reads every piece back as --check does:
 
   1. CREATE USER np_erase_definer ... HOST NONE: the view's definer, a user nobody can log in as from any address (its
      password is random and kept by no one).
-  2. Its rights are exactly SELECT(distinct_id) on the events table: everything else is revoked first.
+  2. Its rights are exactly SELECT(distinct_id) on each events table: everything else is revoked first.
   3. CREATE OR REPLACE VIEW <db>.np_erase_present_<table> (distinct_id String) DEFINER = np_erase_definer SQL SECURITY DEFINER
      AS SELECT DISTINCT distinct_id FROM <table> WHERE distinct_id IN {ids:Array(String)}
+
+posthog.sharded_tophog keeps the ID under key['distinct_id'] (ID_EXPRESSIONS): its view selects that expression AS distinct_id,
+and the definer's right there is SELECT(key), the column that holds it.
+
+  4. CREATE TABLE IF NOT EXISTS posthog.np_erase_batch (batch String, id String, at DateTime DEFAULT now()) ENGINE = Memory:
+     the table a relay batch writes its IDs into, so that its deletes name a random batch token and no ID (OI-PRIV-56,
+     REQ-SW03-22 (i); erase_relay.py's BATCH_TABLE). It must be a Memory table, whose rows are never written to disk or to
+     ZooKeeper and are lost on a restart; --check names any other engine or any other column. A table of the wrong shape is
+     not replaced: drop it by hand and --apply again.
 
 np_erase is granted SELECT on that view, and ALTER DELETE on the table, in clickhouse/np-erase-user.xml; it no longer has any
 right on the table's columns. ClickHouse checks only ALTER DELETE for `ALTER TABLE ... DELETE WHERE ...`, not SELECT on the
 predicate's columns (src/Interpreters/InterpreterAlterQuery.cpp, getRequiredAccessForCommand, at v26.9.5.2-stable), so the
 relay's deletes do not need the column.
 
---check changes nothing and exits 0 only if the definer exists with no host it can log in from and exactly that one right, and
-each view's definition is the one above with that definer and SQL SECURITY DEFINER.
+--check changes nothing and exits 0 only if the definer exists with no host it can log in from and exactly those rights, and
+each view's definition is the one above with that definer and SQL SECURITY DEFINER, as the server prints it: the SELECT is
+compared after ClickHouse's own formatQuerySingleLine, because ClickHouse 26.9 stores `IN ({ids:Array(String)})` for the
+authored `IN {ids:Array(String)}` (found on the live stack, OI-PRIV-56).
 
 WHO IT RUNS AS. Creating a user, granting a right and naming another user as a view's definer need user management, so the
 script runs as the ClickHouse access administrator, np_access_admin (ERASE_VIEW_CLICKHOUSE_USER, default np_access_admin, and
@@ -37,8 +49,8 @@ analytics-internal after PostHog has migrated (the events table must exist), and
 (NP-ANALYTICS-001 §7.3): a recreated or renamed table leaves the view answering nothing.
 
 Exit codes: 0 every piece is as required; 1 a piece differs (named on stderr); 2 the store could not be read or changed.
-NOT YET EXERCISED AGAINST A REAL CLICKHOUSE (OI-ANALYTICS-01 (2)): NP-MAN-OPS-001 §4 step 5 runs it, and the relay's --self-check
-then reads through the view as np_erase.
+Run on a live stack at the pin on 2026-12-15 (OI-PRIV-56): --apply and --check exit 0 for the five tables. NP-MAN-OPS-001 §4
+step 5 runs it, and the relay's --self-check then reads through the views as np_erase.
 """
 import argparse
 import os
@@ -49,7 +61,18 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-DEFAULT_TABLES = ("posthog.sharded_events",)
+# The same tuple and map as erase_relay.py (ci/test_posthog_erase_relay.py fails if they differ): the tables the app's events
+# reach at the pinned commit, found on a live stack (OI-PRIV-56), and the expression that reads the ID in a table that keeps it
+# under another name, with the column that expression reads.
+DEFAULT_TABLES = (
+    "posthog.sharded_events",
+    "posthog.sharded_events_json",
+    "posthog.sharded_events_recent",
+    "posthog.sharded_events_json_recent",
+    "posthog.sharded_tophog",
+)
+ID_EXPRESSIONS = {"posthog.sharded_tophog": "key['distinct_id']"}
+ID_COLUMNS = {"posthog.sharded_tophog": "key"}
 DEFINER = "np_erase_definer"
 DEFAULT_USER = "np_access_admin"
 # PostHog's own ClickHouse users at the pinned commit (reference/docker/clickhouse/users.xml; np-posthog-users.xml), and the old
@@ -70,8 +93,14 @@ def view_name(table: str) -> str:
     return f"{database}.np_erase_present_{name}"
 
 
+def id_expression(table: str) -> str:
+    return ID_EXPRESSIONS.get(table, "distinct_id")
+
+
 def view_select(table: str) -> str:
-    return f"SELECT DISTINCT distinct_id FROM {table} WHERE distinct_id IN {{ids:Array(String)}}"
+    expr = id_expression(table)
+    column = "distinct_id" if expr == "distinct_id" else f"{expr} AS distinct_id"
+    return f"SELECT DISTINCT {column} FROM {table} WHERE {expr} IN {{ids:Array(String)}}"
 
 
 def create_view_sql(table: str) -> str:
@@ -79,8 +108,38 @@ def create_view_sql(table: str) -> str:
             f"AS {view_select(table)}")
 
 
+# The relay's batch table (erase_relay.py's BATCH_TABLE; ci/test_posthog_erase_relay.py fails if the two differ) and its exact
+# shape, as system.columns prints it.
+BATCH_TABLE = "posthog.np_erase_batch"
+BATCH_COLUMNS = (("batch", "String"), ("id", "String"), ("at", "DateTime"))
+
+
+def create_batch_sql() -> str:
+    columns = ", ".join(f"{name} {kind}" + (" DEFAULT now()" if name == "at" else "") for name, kind in BATCH_COLUMNS)
+    return f"CREATE TABLE IF NOT EXISTS {BATCH_TABLE} ({columns}) ENGINE = Memory"
+
+
+def batch_differences(store) -> list:
+    """The batch table exists, is a Memory table, and has exactly the three columns: a table on disk would keep the IDs of every
+    batch until its parts were merged away, which is the residue the table exists to remove (OI-PRIV-56)."""
+    database, name = BATCH_TABLE.split(".")
+    engine = store.query("SELECT engine FROM system.tables WHERE database = {db:String} AND name = {t:String} FORMAT TabSeparated",
+                         db=database, t=name).strip()
+    if not engine:
+        return [f"{BATCH_TABLE} does not exist"]
+    out = []
+    if engine != "Memory":
+        out.append(f"{BATCH_TABLE} is a {engine} table; it must be a Memory table, whose rows never reach the disk")
+    rows = store.query("SELECT name, type FROM system.columns WHERE database = {db:String} AND table = {t:String} "
+                       "ORDER BY position FORMAT TabSeparated", db=database, t=name)
+    columns = tuple(tuple(line.split("\t")) for line in rows.splitlines() if line.strip())
+    if columns != BATCH_COLUMNS:
+        out.append(f"{BATCH_TABLE} has the columns {list(columns)}, required exactly {list(BATCH_COLUMNS)}")
+    return out
+
+
 def definer_grant(table: str) -> str:
-    return f"GRANT SELECT(distinct_id) ON {table} TO {DEFINER}"
+    return f"GRANT SELECT({ID_COLUMNS.get(table, 'distinct_id')}) ON {table} TO {DEFINER}"
 
 
 class ClickHouse:
@@ -129,15 +188,20 @@ def differences(store: ClickHouse, tables) -> list:
         out.append(f"the definer {DEFINER} holds {grants}, required exactly {want}")
     for table in tables:
         database, name = view_name(table).split(".")
+        # Compared with the server's own printing of the authored SELECT, not the authored text: ClickHouse 26.9 stores
+        # `IN ({ids:Array(String)})` and `(key['distinct_id']) IN`, so the authored text never matched (seen on the live stack at
+        # the pin on 2026-12-15, OI-PRIV-56). formatQuerySingleLine prints it exactly as the server stores it; the comparison
+        # stays exact.
+        select = _norm(store.query("SELECT formatQuerySingleLine({q:String}) FORMAT TabSeparated", q=view_select(table)))
         ddl = _norm(store.query("SELECT create_table_query FROM system.tables WHERE database = {db:String} AND name = {t:String} "
                                 "FORMAT TabSeparated", db=database, t=name))
         if not ddl:
             out.append(f"{view_name(table)} does not exist")
             continue
-        for piece in (f"DEFINER = {DEFINER}", "SQL SECURITY DEFINER", _norm(view_select(table))):
+        for piece in (f"DEFINER = {DEFINER}", "SQL SECURITY DEFINER", select or _norm(view_select(table))):
             if piece not in ddl:
                 out.append(f"{view_name(table)} is not the narrow view: its definition lacks {piece!r}")
-    return out
+    return out + batch_differences(store)
 
 
 def run(store: ClickHouse, tables, apply: bool, err=sys.stderr) -> int:
@@ -153,12 +217,14 @@ def run(store: ClickHouse, tables, apply: bool, err=sys.stderr) -> int:
         for table in tables:
             store.query(definer_grant(table))
             store.query(create_view_sql(table))
+        store.query(create_batch_sql())
     diffs = differences(store, tables)
     for line in diffs:
         print(("after --apply, " if apply else "") + line, file=err)
     if diffs:
         return 1
-    print("the erasure relay's narrow view is in place: " + ", ".join(view_name(t) for t in tables))
+    print("the erasure relay's narrow view is in place: " + ", ".join(view_name(t) for t in tables)
+          + f"; its batch table {BATCH_TABLE} is a Memory table")
     return 0
 
 
