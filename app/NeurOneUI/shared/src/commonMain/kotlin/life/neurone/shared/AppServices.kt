@@ -689,6 +689,8 @@ class AppServices(
                 // The analytics ID is forgotten, queued and the relay asked BEFORE the wipe deletes the only copy (`OI-PRIV-08` (1)).
                 // A locked run reads the sealed ID as absent, so what it could not read is counted too (`OI-ANALYTICS-01` (5) (b)).
                 beforeWipe = {
+                    // An upload still waited for would be recorded in the emptied store (`SWR-MG-17` (c)), so it is recorded now.
+                    runCatching { uploadRecorder.settle() }
                     researchAnalyticsGate.resetForErase() +
                         life.neurone.shared.migration.unreadableAnalyticsIds(storageProtection, platform.keyValueStore)
                 },

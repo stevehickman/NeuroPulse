@@ -36,6 +36,11 @@ class UploadRecorder(
     /** What the Session tab has still to tell the person, or null. It stays until [told], so it waits for a person on another tab. */
     val notice: StateFlow<Notice?> = toTell
 
+    /** An upload whose answer is still waited for: its family's ID and the hash of its bytes, and nothing else of the protocol. */
+    private class Wait(val family: String, val sentHash: String)
+
+    private val waits = mutableListOf<Wait>()
+
     /** The upload last sent, by the hash of its bytes. */
     private var lastSent: String? = null
 
@@ -44,11 +49,13 @@ class UploadRecorder(
 
     /**
      * Follow the upload of [entry] whose bytes hash to [sentHash]. [sender] is the profile that was open when the protocol was chosen. A
-     * refusal is told of every upload; that the helmet holds the protocol, only of one for use without a phone ([autonomous]).
+     * refusal is told whatever the protocol was sent for; that it is stored, only of one for use without a phone ([autonomous]). What was
+     * still to be told of the upload before goes: the messages name no protocol, and "Nothing will run" would be taken for this one.
      */
     fun follow(entry: NPProtocolEntry, sentHash: String, autonomous: Boolean, sender: String?) {
-        // The wait can outlast a lock, through which nothing of the protocol may be held (REQ-PRES-01 (d)). Its family's id is all the record needs.
-        val family = entry.familyKey()
+        // The wait can outlast a lock, through which nothing of the protocol may be held (REQ-PRES-01 (d)), so it does not keep the entry.
+        val wait = Wait(entry.familyKey(), sentHash)
+        waits += wait
         lastSent = sentHash
         lastSender = sender
         toTell.value = null
@@ -57,7 +64,8 @@ class UploadRecorder(
             // The helmet keeps one report, of the last bytes it received. Once another protocol has been sent, a report of other bytes is
             // about that one and does not answer this upload, which the helmet may hold.
             val verdict = if (lastSent != sentHash && report.helmetHash != sentHash) UploadVerdict.of(null) else report
-            library().recordUploadResult(family, sentHash, verdict.helmetStatus, verdict.helmetHash, verdict.helmetRefusal)
+            // An erase may have had it recorded already ([settle]).
+            if (waits.remove(wait)) library().recordUploadResult(wait.family, sentHash, verdict.helmetStatus, verdict.helmetHash, verdict.helmetRefusal)
 
             if (lastSent != sentHash || lastSender == null || lastSender != openProfile()) return@launch
             // The "sent" message was true when it was shown; this is what the helmet then decided, whatever its reason. A final answer for
@@ -66,6 +74,16 @@ class UploadRecorder(
             val cause = verdict.causeFor(sentHash) ?: HelmetRefusalCause.OTHER.takeIf { uploader.writeRefused }
             if (cause != null || autonomous) toTell.value = Notice(ProgrammingOutcome.of(cause))
         }
+    }
+
+    /**
+     * Record every upload still waited for as unknown, now and not when the helmet answers. An erase does this before it empties the store: a
+     * computer's run goes on until the person closes the app, and would write the outcome into it (`SWR-MG-17` (c)). If the erase is given
+     * up or fails, the record stands, and what the helmet decides is still told.
+     */
+    fun settle() {
+        waits.forEach { library().recordUploadResult(it.family, it.sentHash, helmetStatus = null, helmetHash = null) }
+        waits.clear()
     }
 
     /** The person has been told [notice]. */

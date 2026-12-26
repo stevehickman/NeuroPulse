@@ -162,18 +162,19 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
         }
     }
 
-    // What the helmet decided, once it is known and this tab is open: a refusal, and for Autonomous that the protocol is stored, said only when
-    // the helmet holds it (SWR-UP-02, SWR-HV-08). A tier refusal never names a purchase (NP-PWRSRC-001 §6.3). Said again if the screen goes
-    // before the message has had its time.
+    // What the helmet decided, once it is known and this tab is open (SWR-UP-02, SWR-HV-08): a refusal, or for Autonomous that the protocol is
+    // stored. A tier refusal never names a purchase (NP-PWRSRC-001 §6.3). Said again if the screen goes before the message has had its time.
     val uploadNotice by services.uploadRecorder.notice.collectAsState()
-    LaunchedEffect(uploadNotice) {
+    val uploadWords = when (val outcome = uploadNotice?.outcome) {
+        null -> ""
+        is ProgrammingOutcome.Refused -> refusalText.getValue(outcome.cause)
+        ProgrammingOutcome.Stored -> storedOnHub
+    }
+    LaunchedEffect(uploadNotice, uploadWords) {
         val notice = uploadNotice ?: return@LaunchedEffect
-        snackbar.showSnackbar(
-            when (val outcome = notice.outcome) {
-                is ProgrammingOutcome.Refused -> refusalText.getValue(outcome.cause)
-                ProgrammingOutcome.Stored -> storedOnHub
-            },
-        )
+        // A browser builds a screen before it has loaded the words. This runs again when it has them.
+        if (uploadWords.isEmpty()) return@LaunchedEffect
+        snackbar.showSnackbar(uploadWords)
         services.uploadRecorder.told(notice)
     }
 

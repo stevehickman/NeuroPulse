@@ -20,6 +20,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import life.neurone.core.common.EncryptedKeyValueStore
@@ -49,6 +50,7 @@ import life.neurone.core.session.Ed25519ProtocolSigner
 import life.neurone.shared.ble.AdapterState
 import life.neurone.shared.ble.BleCentral
 import life.neurone.shared.ble.BleCentralListener
+import life.neurone.shared.migration.EraseStep
 import life.neurone.shared.resources.*
 import life.neurone.shared.ui.AppTab
 import life.neurone.shared.ui.NeurOneApp
@@ -187,6 +189,8 @@ class UploadOutlivesScreenTest {
                 override val bleCentral = helmet
                 override val protocolSigner = Ed25519ProtocolSigner()
                 override val analyticsBackend = NoOpAnalyticsBackend()
+                /** A computer, where the person closes the app after an erase. */
+                override val endRunAfterErase: () -> Unit = {}
                 @androidx.compose.runtime.Composable
                 override fun rememberBleConnectAction(): () -> Unit = {}
             },
@@ -367,8 +371,8 @@ class UploadOutlivesScreenTest {
 
     // The presence gate locks. The library cannot be read or written until the unlock, and the use is not lost.
 
-    // @verifies SWR-UP-02 REQ-PRES-01#b REQ-PRES-01#d
-    @Test fun locked_during_the_wait_the_upload_is_used_at_the_unlock() = runComposeUiTest {
+    /** As [afterSending], with the app locked from before the helmet decides until after the wait has ended. */
+    private fun lockedDuringTheWait(outcome: Outcome) = runComposeUiTest {
         val helmet = FakeHelmet()
         val gate = Gated()
         val services = start(helmet, gate)
@@ -377,7 +381,7 @@ class UploadOutlivesScreenTest {
         pass(1_000)
 
         lock(services, gate)
-        helmet.accepts()
+        outcome.decide(helmet)
         pass(30_000)
         assertNull(services.uploadRecorder.notice.value, "what the person would be told is not held while locked")
 
@@ -385,8 +389,47 @@ class UploadOutlivesScreenTest {
         onNodeWithText(text(Res.string.presence_unlock_button)).performClick()
         settle()
         assertTrue(services.presenceLock!!.isUnlocked)
-        assertTrue(services.used(mine))
+        assertEquals(outcome.used, services.used(mine), "$outcome")
         assertFalse(services.used(other))
+    }
+
+    // @verifies SWR-UP-02 REQ-PRES-01#b REQ-PRES-01#d
+    @Test fun locked_during_the_wait_a_confirmed_upload_is_used_at_the_unlock() = lockedDuringTheWait(Outcome.CONFIRMED)
+
+    // @verifies SWR-UP-02 REQ-PRES-01#b REQ-PRES-01#d
+    @Test fun locked_during_the_wait_an_unknown_upload_is_used_at_the_unlock() = lockedDuringTheWait(Outcome.UNKNOWN)
+
+    // @verifies SWR-UP-02 REQ-PRES-01#d
+    @Test fun locked_during_the_wait_a_failed_upload_is_not_used_after_the_unlock() = lockedDuringTheWait(Outcome.CONFIRMED_FAILED)
+
+    // The person erases a computer. Its run goes on until they close the app, and the wait for the helmet goes on with it.
+
+    // @verifies SWR-UP-02 SWR-MG-17#c
+    @Test fun an_erase_during_the_wait_is_not_followed_by_a_record_in_the_emptied_store() = runComposeUiTest {
+        val helmet = FakeHelmet()
+        val services = start(helmet)
+        send(mine)
+        pass(1_000)
+        open(AppTab.HISTORY)
+
+        runBlocking { services.eraseDevice!!.erase() }
+        assertIs<EraseStep.Done>(services.eraseDevice!!.step.value)
+        helmet.accepts()
+        pass(30_000)
+        listOf("np.used-families", "np.archived-families", "np.clone-sources").forEach { assertNull(services.platform.keyValueStore.getString(it), it) }
+    }
+
+    // The person can give the erase up while it asks the analytics relay, before anything is deleted.
+    // @verifies SWR-UP-02
+    @Test fun an_erase_given_up_leaves_the_upload_used_and_the_refusal_is_still_said() = runComposeUiTest {
+        val helmet = FakeHelmet()
+        val services = start(helmet)
+        send(mine)
+        services.uploadRecorder.settle()
+        assertTrue(services.used(mine), "not known to have failed")
+        helmet.refuses(TOO_MANY_COMMANDS)
+        assertTrue(says(refused()))
+        assertTrue(services.used(mine), "the flag is never cleared")
     }
 
     // Another protocol is sent before the first is answered. The helmet keeps one report, of the last bytes it received.
@@ -451,12 +494,12 @@ class UploadOutlivesScreenTest {
     private val accepts: FakeHelmet.() -> Unit = { accepts() }
 
     // @verifies SWR-UP-02 SWR-HV-08
-    @Test fun a_refusal_is_said_on_the_tab() = told(::refused, refuses)
+    @Test fun a_refusal_is_said_on_the_tab() = told({ refusals.getValue(HelmetRefusalCause.HARDWARE_VERSION) }, { refuses(ANOTHER_HARDWARE_VERSION) })
 
-    // @verifies SWR-UP-02 SWR-HV-08
+    // @verifies SWR-UP-02
     @Test fun a_refusal_is_said_after_the_phone_is_turned() = told(::refused, refuses, meanwhile = { turnThePhone() })
 
-    // @verifies SWR-UP-02 SWR-HV-08
+    // @verifies SWR-UP-02
     @Test fun a_refusal_is_said_on_coming_back_to_the_tab() =
         told(::refused, refuses, meanwhile = { open(AppTab.HISTORY) }, back = { open(AppTab.SESSION) })
 
@@ -588,6 +631,9 @@ class UploadOutlivesScreenTest {
 
         /** `NP_HUB_ERR_SESSION_ACTIVE`: a protocol is loaded or running, so another is refused. */
         const val SESSION_ACTIVE = 13
+
+        /** `NP_HUB_ERR_HW_VERSION_MISMATCH`: the protocol was compiled for another hardware version. */
+        const val ANOTHER_HARDWARE_VERSION = 27
 
         fun id(uuid: String): UUID = UUID.fromString(uuid)
     }

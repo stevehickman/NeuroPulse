@@ -3,7 +3,7 @@ author: NeurOne Software Engineering
 text: **{NP-SW-001 from → to}: how an upload ended is recorded whatever the app shows when the helmet answers, where leaving the Session tab, turning the phone, opening another profile or locking the app used to lose it (SWR-UP-02); an app that ends during the wait still records nothing (OI-UI-KMP-14).**
 ## NP-SW-001
 author: NeurOne Software Engineering
-text: **§6.3.3 SWR-UP-02: the marker follows the outcome whatever the app shows when the outcome is known. The wait for the helmet's report and the marker run in the app's own scope, no longer in the Session screen's. A report that is of a later upload leaves the earlier one unknown. The status no longer says that the app's upload path is not built. The ten seconds before the marker is set are OI-UI-KMP-14.**
+text: **§6.3.3 SWR-UP-02: the marker follows the outcome whatever the app shows when the outcome is known. The wait for the helmet's report and the marker run in the app's own scope, no longer in the Session screen's. A report that is of a later upload leaves the earlier one unknown. An erase has an upload still waited for marked before it empties the store. The outcome is told only to the person who sent the protocol, until another is sent. The status no longer says that the app's upload path is not built. The ten seconds before the marker is set are OI-UI-KMP-14.**
 ## OPEN OI-UI-KMP-14
 after: a54019107a626bec 1
 before: e24bfde3368d0fe7 1
