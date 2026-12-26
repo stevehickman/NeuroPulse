@@ -287,11 +287,17 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 
 - One outer shell with a light socket frame screwed inside. Each tile has its own catch and comes out from the head side.
 - Power input, supercapacitor, fan, radios and storage in a unit off the head, on a cable. The safety processor, its power cut-off and every enable line stay on the head. **Safety's review of the split is still to come.**
-- 34 sockets. **How many are filled as standard (D3) is to be confirmed:** 20 was part of the layout as presented, but the principal later named the off-head hub (D2), the lighter parts and the ear notch (D4) as accepted, and did not name the tile count.
+- 34 sockets, with 20 tiles as the standard fit and blanks elsewhere ("fill 20 as standard").
 - A flared ear notch 57 mm high, and on-ear cups or bone conduction.
 - A ceiling of 2.0 kg worn without support, with a target of 1.7 kg.
 
 **The frame and catches have no design yet.** A printed three-socket sample tests them first. If it fails, the fallback is the two-bowl layout with 20 tiles and the hub off the head, about 2.85 kg.
+
+**More decisions (the principal, 2026-12-26):**
+
+- **Python is approved for CAD**, in `hardware/design/` only. It answers decision 2 for CAD; everything else stays in TypeScript.
+- **Look for ways to make the other parts lighter.** This is a standing aim for every part on the head.
+- **The support arm is a fallback, not part of the product.** Design it far enough to know its cost and parts list. Do not build any until there is demand.
 
 **Not decided yet:** D7 to D22 in the same list.
 
