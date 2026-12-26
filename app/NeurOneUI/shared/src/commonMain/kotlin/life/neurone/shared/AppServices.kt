@@ -518,6 +518,7 @@ class AppServices(
         consentStore.personChanged()
         treatmentConsentStore.personChanged()
         researchSuggestionStore.personChanged()
+        keepCompileWarningsForTheirPerson()
         sessionHistoryStore.reloadFromStorage()
         wavelengthRulesStore.reloadFromStorage()
         protocolLibrary.reloadFromStorage()
@@ -762,6 +763,9 @@ class AppServices(
 
     private val sentProtocolWarnings = kotlinx.coroutines.flow.MutableStateFlow<List<String>>(emptyList())
 
+    /** The profile that was open when the protocol [compileWarnings] is about was chosen. */
+    private var warnedProfile: String? = null
+
     /**
      * What the compiler warned of in the protocol last sent, in words (`REQ-NPPS-71` (e)), until the person dismisses it or sends another.
      * Held here and not by a screen, because Android builds every screen again when the phone is turned. It says what the person runs, so
@@ -775,11 +779,19 @@ class AppServices(
      * open one, they are dropped, so nobody else is shown them.
      */
     fun showCompileWarnings(sender: String?, warnings: List<String>) {
-        if (sender != null && sender == openProfile.id) sentProtocolWarnings.value = warnings
+        if (sender == null || sender != openProfile.id) return
+        warnedProfile = sender
+        sentProtocolWarnings.value = warnings
     }
 
     fun dismissCompileWarnings() {
+        warnedProfile = null
         sentProtocolWarnings.value = emptyList()
+    }
+
+    /** Whose profile is open may have changed, or is not known while locked: the warnings stay only for the person who sent the protocol. */
+    private fun keepCompileWarningsForTheirPerson() {
+        if (warnedProfile != openProfile.id) dismissCompileWarnings()
     }
 
     init {
@@ -793,7 +805,7 @@ class AppServices(
             sessionHistoryStore.personChanged()
             researchSuggestionStore.personChanged()
             if (protocolLibraryLazy.isInitialized()) protocolLibrary.personChanged()
-            dismissCompileWarnings()
+            keepCompileWarningsForTheirPerson()
         }
     }
 
@@ -855,7 +867,7 @@ class AppServices(
                 cloudBackup?.forget()
                 ownerRecoveryCode.abandon() // the page may not be drawn again until the app returns, so the code does not wait for it
                 unreadable.value = false
-                dismissCompileWarnings()
+                keepCompileWarningsForTheirPerson()
             } else {
                 refreshUnreadableHealthData()
                 migrateLegacyFaultLedgers()
