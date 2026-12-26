@@ -283,7 +283,17 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 | G2-10 | **Each tile stores its own light calibration** | Change to `NP-FW-PBM1064-001` §6.6 and the tile memory map |
 | G2-11 | **Test access to the safety lines is for the factory and Depot only** | Safety's review |
 
-**Not decided yet:** the outer shell size (`OI-SINK-10`), 16 mm sockets, moving the tiles out 1 mm, a head-mass limit, the near-infrared emitter, how to cut the weight, and how to clear the ears.
+**The structure (the principal, 2026-12-26: "Use the lighter layout"), D1 to D6 of [decisions-needed.md](interfaces/decisions-needed.md).** This is the design basis from here on, and replaces the two-bowl layout wherever an earlier file in this folder uses it:
+
+- One outer shell with a light socket frame screwed inside. Each tile has its own catch and comes out from the head side.
+- Power input, supercapacitor, fan, radios and storage in a unit off the head, on a cable. The safety processor, its power cut-off and every enable line stay on the head. **Safety's review of the split is still to come.**
+- 34 sockets, with 20 tiles as the standard fit and blanks elsewhere. Full population is an option.
+- A flared ear notch 57 mm high, and on-ear cups or bone conduction.
+- A ceiling of 2.0 kg worn without support, with a target of 1.7 kg.
+
+**The frame and catches have no design yet.** A printed three-socket sample tests them first. If it fails, the fallback is the two-bowl layout with 20 tiles and the hub off the head, about 2.85 kg.
+
+**Not decided yet:** D7 to D22 in the same list.
 
 ## 9. Where the files go
 

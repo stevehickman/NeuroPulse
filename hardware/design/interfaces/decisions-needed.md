@@ -4,9 +4,9 @@
 
 **Basis:** Phase 3 results. Every figure here is calculated or read from a datasheet; nothing is measured. Decisions already made are in [PROGRAM_PLAN.md](../PROGRAM_PLAN.md) §8.
 
-## 1. Settle first: the helmet's structure
+## 1. The helmet's structure (decided)
 
-Board layouts and CAD wait on this. Source: [weight-report.md](../checks/weight/weight-report.md).
+**D1 to D6 were accepted by the principal on 2026-12-26.** Source: [weight-report.md](../checks/weight/weight-report.md).
 
 | # | Decision | Recommendation | If not |
 |---|---|---|---|
