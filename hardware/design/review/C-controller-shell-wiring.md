@@ -228,8 +228,8 @@ N3 is absent from the tail, and the N4 lanes are a separate shared bundle (SHELL
 
 | # | Conflict | Where | Why it matters |
 |---|---|---|---|
-| X1 | **`PBM_CRANIAL_PERMIT` has no conductor in the tail.** Every cluster board must receive it as well as `SAFE_EN[n]`. The 12-pin table has `SAFE_EN[n]` on pin 11 and no permit pin. Without a spare pin the tail becomes 13 | HUB §7.2.5 (a), (d) and SHELL2 §6.1 against SHELL2 §5.2 | The Class C cut cannot reach the load switches as drawn. No open item found in SHELL2 §12 or HUB §11 says so; `OI-HUB-C22` assumes the net runs "over the cluster tails" |
-| X2 | **The 12 → 11 pin reduction assumes `SAFE_EN[n]` becomes the broadcast.** HUB-REQ-C05 and REQ-SKT-05 need it per cluster, so the hub can withhold one cluster | SHELL2 §7.1a against HUB §7.2.2 and SHELL2 §6.2 | **[INFERENCE]** The reduction looks unavailable; X1 pushes the count the other way |
+| X1 | **`PBM_CRANIAL_PERMIT` has no conductor in the tail.** Every cluster board must receive it as well as `SAFE_EN[n]`. The 12-pin table has `SAFE_EN[n]` on pin 11 and no permit pin. Without a spare pin the tail becomes 13 | HUB §7.2.5 (a), (d) and SHELL2 §6.1 against SHELL2 §5.2 | The Class C cut cannot reach the load switches as drawn. Tracked by `OI-HUB-C25`, raised 2026-12-25 on `main` (#1591), after the commit these notes were read at. `OI-HUB-C22` assumes the net runs "over the cluster tails" |
+| X2 | **The 12 → 11 pin reduction assumes `SAFE_EN[n]` becomes the broadcast.** HUB-REQ-C05 and REQ-SKT-05 need it per cluster, so the hub can withhold one cluster | SHELL2 §7.1a against HUB §7.2.2 and SHELL2 §6.2 | **[INFERENCE]** The reduction looks unavailable; X1 pushes the count the other way. `OI-HUB-C25` now carries this question |
 | X3 | **Board position against the 50 mm sense run.** With the board on the PAN-facing edge, 15 of 18 clusters cannot get within 50 mm of their farthest tile centre; the best case is 60–61 mm | SHELL2 §3.2 (BOARD-1), GEOM §2 (PACK-1) against SHELL2 §3, SH2-DRC-03 | **[INFERENCE]** from §4.3. Only C10, C12 and C17 pass. BOARD-1 says the analog path is unaffected |
 | X4 | **Loop area against feed length.** 25 mm² allows 250 mm of feed at 0.1 mm dielectric and 125 mm at the permitted 0.2 mm. SHELL2 works one 200 mm example | SHELL2 §9.3 | **[INFERENCE]** C1–C4 (282–366 mm) fail even at 0.1 mm; at 0.2 mm only C13–C18 pass |
 | X5 | **Where the tails end.** 18 tails converge on the PAN, yet 18 × 12 conductors land on hub connectors; HUB §3.1 draws a differential multi-drop bus through the boss | SHELL2 §4.2, §7.1; HUB §3.1, §5.1 | Sets the boss contact count. One transceiver pair or four is undecided (HUB §5.2, `OI-HUB-C15`) |
@@ -271,6 +271,7 @@ N3 is absent from the tail, and the N4 lanes are a separate shared bundle (SHELL
 | `OI-HUB-C11` | 3.3 V current budget | HUB §11 |
 | `OI-HUB-C15` | Bus topology rewrite (X5) and recost | HUB §5.2, §11 |
 | `OI-HUB-C19` | 24 V boost sizing and parts | HUB §11 |
+| `OI-HUB-C25` | Route for `PBM_CRANIAL_PERMIT` (X1) and the 11, 12 or 13 conductor count (X2). Four options, none chosen | HUB §11, Rev 14 (`main` after #1591) |
 | `OI-HUB-C20`, `-C22`, `-C23` | Safety-MCU package (~25 I/O); permit and feed-cut schematic; its firmware | HUB §11 |
 | `OI-SHELL2-06`, `-07` | Bus dwell-time budget; self-field budget | SHELL2 §12 |
 | `OI-SHELL2-13` | `SEAT#` sees lift only at its own position, so a tilted tile can read seated | SHELL2 §12 |
