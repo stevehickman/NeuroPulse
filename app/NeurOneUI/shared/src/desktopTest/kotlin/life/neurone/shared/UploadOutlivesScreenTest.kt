@@ -253,12 +253,17 @@ class UploadOutlivesScreenTest {
         settle()
     }
 
-    /** Someone else on the install, who has been through setup too, opens their profile. */
-    private fun ComposeUiTest.handOver(services: AppServices) {
+    /** Someone else on the install, who has been through setup too. */
+    private fun someoneElse(services: AppServices): String {
         val next = NPIndividualProfile(name = "Bo")
         assertTrue(services.limitsStore.saveProfile(next))
         ProfileScopedKeyValueStore(services.platform.keyValueStore, EncryptedKeyValueStore.perPersonKeys()) { Whose.Profile(next.id) }.beenThroughSetup()
-        services.limitsStore.setActiveProfile(next.id)
+        return next.id
+    }
+
+    /** Someone else opens their profile. */
+    private fun ComposeUiTest.handOver(services: AppServices) {
+        services.limitsStore.setActiveProfile(someoneElse(services))
         release()
         leaveTheOwnersPage()
     }
@@ -386,8 +391,8 @@ class UploadOutlivesScreenTest {
 
     // Another protocol is sent before the first is answered. The helmet keeps one report, of the last bytes it received.
 
-    /** Sends both protocols, one after the other, has the helmet [decide], and lets both waits end. */
-    private fun afterSendingBoth(decide: FakeHelmet.() -> Unit, then: (AppServices) -> Unit) = runComposeUiTest {
+    /** Sends both protocols, one after the other, and has the helmet [decide] while the app waits for both. */
+    private fun afterSendingBoth(decide: FakeHelmet.() -> Unit, then: ComposeUiTest.(AppServices) -> Unit) = runComposeUiTest {
         val helmet = FakeHelmet()
         val services = start(helmet)
         send(mine)
@@ -397,19 +402,22 @@ class UploadOutlivesScreenTest {
         assertEquals(2, helmet.received.size)
         assertFalse(services.used(mine), "the first is still waited for")
         helmet.decide()
-        pass(30_000)
         then(services)
     }
 
     // The helmet refuses the second because it runs the first. That is no answer to the first, which it may hold.
     // @verifies SWR-UP-02
     @Test fun the_answer_to_a_second_upload_does_not_decide_the_first() = afterSendingBoth({ refuses(SESSION_ACTIVE) }) {
+        assertTrue(says(refusals.getValue(HelmetRefusalCause.SESSION_ACTIVE)), "of the second")
+        pass(30_000)
         assertTrue(it.used(mine), "unknown, so used")
         assertFalse(it.used(other), "refused")
     }
 
+    // The message names no protocol, so the person would take it for the one they sent last.
     // @verifies SWR-UP-02
-    @Test fun the_first_uploads_own_answer_still_decides_it() = afterSendingBoth({ refuses(TOO_MANY_COMMANDS, upload = received.first()) }) {
+    @Test fun the_first_uploads_own_answer_still_decides_it_and_is_not_said() = afterSendingBoth({ refuses(TOO_MANY_COMMANDS, upload = received.first()) }) {
+        assertFalse(says(refused()))
         assertFalse(it.used(mine), "refused")
     }
 
@@ -487,7 +495,7 @@ class UploadOutlivesScreenTest {
     // @verifies SWR-UP-02
     @Test fun a_refusal_cut_short_is_said_again_and_one_said_in_full_is_not() = runComposeUiTest {
         val helmet = FakeHelmet()
-        start(helmet)
+        val services = start(helmet)
         send(mine)
         helmet.refuses(TOO_MANY_COMMANDS)
         assertTrue(says(refused()))
@@ -498,9 +506,7 @@ class UploadOutlivesScreenTest {
         assertTrue(says(refused()), "the message was cut short")
 
         pass(10_000)
-        turnThePhone()
-        hold()
-        assertFalse(says(refused()), "it had its time")
+        assertNull(services.uploadRecorder.notice.value, "it had its time")
     }
 
     // It is told to the person who sent the protocol and to nobody else, and is not held while locked.
@@ -519,10 +525,8 @@ class UploadOutlivesScreenTest {
         val helmet = FakeHelmet()
         val services = start(helmet)
         refusedOnAnotherTab(helmet, services)
-        handOver(services)
-        open(AppTab.SESSION)
-        hold()
-        assertFalse(says(refused()))
+        services.limitsStore.setActiveProfile(someoneElse(services))
+        assertNull(services.uploadRecorder.notice.value)
     }
 
     // @verifies SWR-UP-02 REQ-SW03-47#a
@@ -546,9 +550,10 @@ class UploadOutlivesScreenTest {
         val services = start(helmet)
         val sender = services.openProfile.id
         handOver(services)
+        open(AppTab.SESSION)
+        hold()
         services.uploadRecorder.follow(mine, sentHash = "0".repeat(64), autonomous = true, sender)
-        pass(30_000)
-        assertNull(services.uploadRecorder.notice.value)
+        assertFalse(says(stored()))
         assertTrue(services.used(mine), "no answer, so used all the same")
     }
 
