@@ -323,6 +323,14 @@ class AppServices(
         keyValueStore, protectedStorage.ownerSealer,
         keptSealed = { protectedStorage.keepsFromTheClear(EncryptedKeyValueStore.OWNER_BACKUP_KEY) },
     )
+
+    /**
+     * The run that writes the warranty owner's bundle to a place, and the one that restores it (`REQ-SHDR-10` (s)): apart from every user's
+     * backup, and only while the owner is logged in. No screen calls it and no schedule runs it yet.
+     */
+    val ownerBackup = life.neurone.shared.migration.OwnerBackup(
+        keyValueStore, ownerRecoveryCode, loggedIn = { presenceLock?.isUnlocked != false }, onRestored = { ownerRecordsReadable() },
+    )
     val warrantyAnalyticsGate = WarrantyAnalyticsGate(warrantyOwnerStore)
     /**
      * The warranty owner's two general-consent prompts (`REQ-SHDR-12`): built on the owner's store and gate only, never on a
@@ -522,6 +530,16 @@ class AppServices(
         wavelengthRulesStore.reloadFromStorage()
         protocolLibrary.reloadFromStorage()
         refreshUnreadableHealthData()
+    }
+
+    /**
+     * The owner's records can be read where a moment ago they could not: the owner logged in, or a restore brought them. A window that
+     * ended meanwhile found the enrolment closed, so the report the link still holds is applied now; and the owner's lock on the
+     * helmet's lights, which read as absent, is put in force.
+     */
+    private fun ownerRecordsReadable() {
+        CharacterisationWindowWiring.apply(gattManager.characterisationWindow.value, gattManager.hubIdentifier.value, characterisationEnrolmentGate)
+        refreshStealth()
     }
 
     private val unreadable = kotlinx.coroutines.flow.MutableStateFlow(false)
@@ -835,9 +853,7 @@ class AppServices(
             } else {
                 refreshUnreadableHealthData()
                 migrateLegacyFaultLedgers()
-                // A window that ended while locked found the owner's enrolment closed: the report the link still holds is applied now.
-                CharacterisationWindowWiring.apply(gattManager.characterisationWindow.value, gattManager.hubIdentifier.value, characterisationEnrolmentGate)
-                refreshStealth() // the owner's lock on the helmet's lights reads as absent while locked
+                ownerRecordsReadable()
                 scope.launch {
                     backupFolder?.reload()
                     cloudBackup?.reload()

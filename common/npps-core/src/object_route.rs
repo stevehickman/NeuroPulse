@@ -40,11 +40,29 @@ type R<T> = Result<T, String>;
 pub(crate) const BUNDLE_OBJECT: &str = "np-migration-bundle.npbk";
 pub(crate) const CLAIM_OBJECT: &str = "np-migration-claim.json";
 pub(crate) const CONFIRMATION_OBJECT: &str = "np-migration-confirmation.json";
+/// `REQ-SHDR-10` (s): a warranty owner's bundle is an object of its own, `np-owner-bundle-<id>.npbk`, so on a medium that others' backups are
+/// also on it replaces no user's and no other owner's, and none of theirs replaces it: a new holder of the role never overwrites the earlier
+/// holder's backups (`REQ-SW03-48` (f)). The direct link serves the three objects above and refuses these (`link`).
+pub(crate) const OWNER_BUNDLE_PREFIX: &str = "np-owner-bundle-";
+const BUNDLE_SUFFIX: &str = ".npbk";
+/// 128 random bits in hex: no two owners draw the same.
+const OWNER_BUNDLE_ID_CHARS: usize = 32;
 pub(crate) const PROBE_PREFIX: &str = "np-probe-";
 const PROBE_BYTES: &str = "probe";
 
 pub(crate) fn names() -> Value {
-    json!({ "bundle": BUNDLE_OBJECT, "claim": CLAIM_OBJECT, "confirmation": CONFIRMATION_OBJECT, "probePrefix": PROBE_PREFIX })
+    json!({ "bundle": BUNDLE_OBJECT, "claim": CLAIM_OBJECT, "confirmation": CONFIRMATION_OBJECT, "ownerBundlePrefix": OWNER_BUNDLE_PREFIX, "probePrefix": PROBE_PREFIX })
+}
+
+/// The object an owner's bundle is, from the owner's id. None for text that is not an id.
+pub(crate) fn owner_bundle_name(id: &str) -> Option<String> {
+    let is_id = id.len() == OWNER_BUNDLE_ID_CHARS && id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
+    is_id.then(|| format!("{OWNER_BUNDLE_PREFIX}{id}{BUNDLE_SUFFIX}"))
+}
+
+fn is_owner_bundle(name: &str) -> bool {
+    let id = name.strip_prefix(OWNER_BUNDLE_PREFIX).and_then(|n| n.strip_suffix(BUNDLE_SUFFIX));
+    id.is_some_and(|id| owner_bundle_name(id).is_some())
 }
 
 fn failed(result: &Value) -> bool {
@@ -63,6 +81,18 @@ pub(crate) fn flow(req: &Value, inner: fn(&Value) -> R<Value>) -> R<Value> {
     if !started && req["state"]["objRoute"] != true {
         return inner(req);
     }
+    // Which bundle the flow is about is said once, by the params it starts with, and kept: no later answer can turn one into another.
+    let bundle = if !started {
+        req["state"]["bundle"].as_str().ok_or("the state names no bundle")?.to_string()
+    } else if req["params"]["kind"] == "owner" {
+        match req["params"]["ownerBundle"].as_str() {
+            Some(name) if is_owner_bundle(name) => name.to_string(),
+            // A file beside the bundles that only looks like one, such as a copy a cloud folder made of it.
+            _ => return Ok(json!({ "done": { "ok": false, "reason": "no_bundle" } })),
+        }
+    } else {
+        BUNDLE_OBJECT.to_string()
+    };
     let mut next = req.clone();
     if !started {
         let pending = req["state"]["pending"].as_str().unwrap_or("");
@@ -78,16 +108,17 @@ pub(crate) fn flow(req: &Value, inner: fn(&Value) -> R<Value>) -> R<Value> {
     }
     let answer = inner(&next)?;
     let Some(e) = answer.get("effect") else { return Ok(answer) };
-    let (translated, pending) = to_object(e);
-    Ok(json!({ "effect": translated, "state": { "objRoute": true, "inner": answer["state"], "pending": pending } }))
+    let (translated, pending) = to_object(e, &bundle);
+    Ok(json!({ "effect": translated, "state": { "objRoute": true, "bundle": bundle, "inner": answer["state"], "pending": pending } }))
 }
 
 /// The object call that stands for a route effect, and the name of the effect it stands for (empty for any other).
-fn to_object(e: &Value) -> (Value, &'static str) {
+/// `bundle` is the object the flow's bundle is.
+fn to_object(e: &Value, bundle: &str) -> (Value, &'static str) {
     let text = |v: &Value| hex(v.to_string().as_bytes());
     match e["type"].as_str().unwrap_or("") {
-        "getBundle" => (json!({ "type": "objectGet", "name": BUNDLE_OBJECT }), "getBundle"),
-        "putBundle" => (json!({ "type": "objectPut", "name": BUNDLE_OBJECT, "data": e["bundle"] }), "putBundle"),
+        "getBundle" => (json!({ "type": "objectGet", "name": bundle }), "getBundle"),
+        "putBundle" => (json!({ "type": "objectPut", "name": bundle, "data": e["bundle"] }), "putBundle"),
         "readClaim" => (json!({ "type": "objectGet", "name": CLAIM_OBJECT }), "readClaim"),
         "releaseClaim" => (json!({ "type": "objectDelete", "name": CLAIM_OBJECT }), "releaseClaim"),
         "createClaim" => (json!({ "type": "objectCreate", "name": CLAIM_OBJECT, "data": text(&e["claim"]) }), "createClaim"),
@@ -336,6 +367,8 @@ mod tests {
         let all = [&n["bundle"], &n["claim"], &n["confirmation"]];
         assert!(all.iter().all(|v| v.as_str().is_some_and(|s| s.starts_with("np-migration-"))));
         assert_ne!(n["claim"], n["confirmation"]);
+        let owners = n["ownerBundlePrefix"].as_str().unwrap();
+        assert!(all.iter().all(|v| !v.as_str().unwrap().starts_with(owners)), "an owner's bundle is no object of a user's (REQ-SHDR-10 (s))");
         assert!(!n["probePrefix"].as_str().unwrap().starts_with("np-migration-"), "a probe can never touch a real object");
     }
 }

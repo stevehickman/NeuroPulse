@@ -927,6 +927,11 @@ mod tests {
     // @verifies SWR-MG-10
     #[test]
     fn a_serving_phone_answers_only_the_migration_objects_and_the_probe_s() {
+        // The warranty owner's bundle is never served to a person's other phone, nor written by it (`REQ-SHDR-10` (g)).
+        for kind in ["objectGet", "objectPut", "objectCreate", "objectDelete"] {
+            let name = crate::object_route::owner_bundle_name(&"ab".repeat(16)).unwrap();
+            assert!(!allowed(&json!({ "type": kind, "name": name })), "{kind}");
+        }
         let refused = [
             json!({ "type": "objectGet", "name": "secret.db" }),
             json!({ "type": "objectPut", "name": "../np-migration-bundle.npbk", "data": "00" }),
