@@ -15,21 +15,22 @@
 ## 1. Summary
 
 <!-- auto:summary -->
-**Buy now: $557 to $1,110, delivered. Everything on the list: $6,523 to $14,011.**
+**Buy now: $557 to $1,110, delivered. Everything on the list: $6,608 to $14,311.**
 
 | Status | Total, US dollars |
 |---|---|
 | BUY NOW | $557 to $1,110 |
-| WAIT | $2,070 to $5,566 |
+| WAIT | $2,155 to $5,866 |
 | CHECK IF YOU HAVE IT | $3,295 to $6,661 |
 | RENT/OUTSOURCE | $600 to $673 |
-| **Everything, if you own none of it** | **$6,523 to $14,011** |
+| **Everything, if you own none of it** | **$6,608 to $14,311** |
 <!-- /auto -->
 
-- **Four orders now.** Order 2 disappears if Digi-Key can supply the Luminus LED.
+- **Orders 1 to 4 come first, once the hold is lifted.** Order 2 disappears if Digi-Key can supply the Luminus LED.
 - **Send the Luminus message in section 2 first.** That LED decides whether the helmet needs a fan. No seller was found for its exact number.
 - **Do not power a near-infrared LED until the safety glasses have arrived** (G3). The light cannot be seen.
-- **Wait for the test piece.** Its sizes are being changed now.
+- **The test piece now waits only for the purchase hold,** apart from the items listed under order 5. Its sizes were settled on 2026-12-26.
+- **The LED rows here are for the bench test only.** The standard 20 tiles need 560 near-infrared and 480 red LEDs, or 672 and 576 with four spare tiles. [BUDGET.md](BUDGET.md) counts those in stages 5 and 6.
 - **Fill in what you already have.** The "check" rows are lab gear and may cost you nothing.
 - **The LEDs cannot be judged without light-measuring gear.** That is not in the buy-now total. If you have none, start with the small kit in order 7, and allow $500 to $2,500 more for a lab check. Do not buy a full light lab (section 6).
 
@@ -40,8 +41,8 @@
 | 2 | Luminus near-infrared LED, by quote | $38 to $130 | $38 to $130 |
 | 3 | JLCPCB group, coupon boards and trial shell | $161 to $457 | $161 to $457 |
 | 4 | Local shops and one meter | $85 to $146 | $38 to $71 |
-| 5 | JLCPCB group, three-socket test piece | $782 to $2,740 | Nothing |
-| 6 | Small parts for the test piece | $774 to $1,806 | Nothing |
+| 5 | JLCPCB group, three-socket test piece | $827 to $2,930 | Nothing |
+| 6 | Small parts for the test piece | $814 to $1,916 | Nothing |
 | 7 | Reduced LED light-measurement kit | $2,432 to $4,548 | Nothing |
 | 8 | Other lab equipment | $1,350 to $2,578 | Nothing |
 | 9 | EEG items | $514 to $1,020 | Nothing |
@@ -52,7 +53,7 @@
 | Status | Meaning |
 |---|---|
 | BUY NOW | Will not change, whatever the design work finds |
-| WAIT | Depends on an open design point, named in the row |
+| WAIT | Held for the reason named in the row: the purchase hold, an open design point, or both |
 | CHECK IF YOU HAVE IT | Lab gear, tools or supplies. Buy only what is missing |
 | RENT/OUTSOURCE | Used briefly. Buying is the last choice |
 
@@ -65,7 +66,7 @@ The principal has none of the lab gear (2026-12-26). **This plan replaces the or
 | 1. Free, now | Send questions 1, 7 and 11: Luminus, the coupon boards **with LEDs fitted**, and two or three photometry labs | - | $0 |
 | 2. Weight test | Trial shell and weights, with shipping and tariff | M3, S4, S5, W1, W2 | $161 to $416 |
 | 3. LED test, done by a lab | LEDs, then coupon boards, then the lab | L1 to L5, S1 to S3; M1, M2; N6 | $1,167 to $5,415, plus fitting the LEDs (quote) |
-| 4. Test piece | Orders 5 and 6, and the gear to test it | Orders 5, 6; G5, G6, Q6, Q7, W4 | $2,083 to $5,879 |
+| 4. Test piece | Orders 5 and 6, and the gear to test it | Orders 5, 6; G5, G6, Q6, Q7, W4 | $2,168 to $6,179 |
 | 5. Converter noise test | Boards and gear. Rent or borrow what is used once | A1, A2, C1; G5, G6, Q1 to Q5, Q8 | $1,842 to $2,819 |
 
 - **Do not buy the light kit (G1 to G4).** The kit, its extras and the lab check it is likely to need come to $3,138 to $7,495. A lab alone costs $1,000 to $5,000, needs no glasses or soldering, and gives a result that can settle the pass limit.
@@ -110,8 +111,8 @@ The principal has none of the lab gear (2026-12-26). **This plan replaces the or
 | 5 | Ushio America | SMBB830D-1100 and SMT830 (N2, N3) | Are both still made? What are the minimum quantity, price and lead time for 12? Send only if the Luminus LED fails |
 | 6 | Mill-Max | Contact pin (P1) | Is spring 72 in stock? What is the minimum quantity, and the price for 70? Can you send samples? |
 | 7 | JLCPCB | Coupon panel (M1) | What does it cost with 20 small designs on one panel, in aluminium core and in copper core? |
-| 8 | JLCPCB group | Test piece (T1 to T7) | Can 0.7 mm walls and 0.5 mm gaps be held? Is PETG sheet stocked? What tariff applies to the aluminium parts? Can everything go in one parcel? |
-| 9 | Spring maker | Cap spring (P8) | Can this be made as a stacked wave spring? What do 10 cost? |
+| 8 | JLCPCB group | Test piece (T1 to T9) | Can 0.7 mm walls and 0.5 mm gaps be held? Is 4 mm PETG sheet stocked, and can a skirt be milled on it? Can a 0.4 mm board have an aluminium core? What tariff applies to the aluminium parts? Can everything go in one parcel? |
+| 9 | Spring maker | Cap spring (P8) | 3.0 N at 3.0 mm high; outside at most 14.8 mm, inside at least 13.4; about 0.6 N/mm; at most 1.5 mm when closed; not magnetic. Can this be made as a stacked wave spring? What do 10 cost? |
 | 10 | Thorlabs | Light sensor (G1, G2) | How accurate is the sensor at 660 and 810 nm with a wide-angle LED in its opening, not a laser beam? Which meter fits it? |
 | 11 | Photometry lab | LED measurement (N6) | Can you measure a single LED on a board at 810 nm, held at 25 and 60 °C? What accuracy, and what price for 12? |
 
@@ -188,22 +189,34 @@ The principal has none of the lab gear (2026-12-26). **This plan replaces the or
 
 ### Order 5: JLCPCB group, three-socket test piece
 
-**Waits for the revision of the tile, structure and test piece.** Sizes will change. Order it all in one parcel. The number of each part is in [test-piece.md](../design/cad/test-piece/test-piece.md) §3.
+**Sizes were settled on 2026-12-26, so this waits for the purchase hold.** Order it all in one parcel. The number of each part is in [test-piece.md](../design/cad/test-piece/test-piece.md) §3.
+
+**Still open before ordering**
+
+| Item | What is missing |
+|---|---|
+| Cap spring (P8) | A part. The specification is set |
+| Film heater (T7) | A drawing of its track |
+| Lip mould (T9), cooled block and drop guide (P14) | A drawing |
+| Carbon sandwich and graphite film (P6, P7) | A maker |
+| Three print strips, 60 × 10 × 0.7 mm | A file; they are a few grams, so no row is needed |
 
 <!-- auto:order5 -->
-**Order total: $782 to $2,740.**
+**Order total: $827 to $2,930.**
 
 | Ref | Item | Part number and key facts | Need / buy | Each, US dollars | Line total | Evidence, stock | Notes and substitute | Status |
 |---|---|---|---|---|---|---|---|---|
-| T1 | SLS nylon parts of the test piece | JLC3DP **test-piece SLS set** Frame, base, 4 tile bodies, blank cover, 3 landing discs, pull plate, push tool, 3 test strips: about 175 cm3 | 1 / 1 | $50.00 to $160.00 | $50 to $160 | Estimate | 0.7 mm walls: ask the maker to confirm. Substitute: MJF PA12 | WAIT: Structure and tile sizes |
-| T2 | [Spring leaves, milled acetal](https://jlccnc.com/help/article/cnc-machining-ordering-guidelines) | JLCCNC **leaf-nominal x10, leaf-soft x6, leaf-stiff x6** 22 pieces, three designs, 0.5 mm least wall | 1 / 1 | $200.00 to $600.00 | $200 to $600 | Estimate | Quantities over 20 go to manual quote. Must not be printed. Substitute: None | WAIT: Leaf shape and squeeze travel |
-| T3 | Aluminium parts | JLCCNC **tile-plate, post, post-cap, spring-collar, heat-insert** 6082 or 6061, 3 of each, 15 pieces | 1 / 1 | $200.00 to $550.00 | $200 to $550 | Estimate | Aluminium carries the highest US tariff. Substitute: 6061 for 6082 | WAIT: Heat post length; cap and spring |
-| T4 | Window blanks | JLCCNC **window-blank x2, window-heater x1** Milled PETG, 1 mm sheet | 1 / 1 | $60.00 to $180.00 | $60 to $180 | Estimate | Not every maker stocks PETG. Substitute: Polycarbonate, for fit only | WAIT: Tile outline |
-| T5 | Squeeze blade | JLCCNC **squeeze-blade** Steel, 8 x 10 x 18 mm | 1 / 1 | $20.00 to $60.00 | $20 to $60 | Estimate | Substitute: Aluminium | WAIT: Leaf shape |
-| T6 | [Bare contact and target boards](https://jlcpcb.com/) | JLCPCB **contact-board, target-sheet** 0.8 mm board and thin 0.29 mm board; 5 of each is the least | 1 / 1 | $12.00 to $50.00 | $12 to $50 | Estimate | The thin one can be a flexible board | WAIT: Contact layout |
-| T7 | [Film heater, made as a flexible circuit](https://jlcpcb.com/) | JLCPCB **heater-flex** 33 mm hexagon, about 20 ohm copper track, 3 W at about 8 V | 3 / 5 | $3.00 to $10.00 | $15 to $50 | Estimate | Page read: flexible boards from $2 for 5. Layout not drawn. A bought 25.4 mm square is about 1 mm too big for the hexagon, and costs $76 to $160. Substitute: Resistance wire glued in a zigzag | WAIT: Tile outline |
-| S7 | Shipping, one combined parcel | - | 1 / 1 | $35.00 to $90.00 | $35 to $90 | Estimate | - | WAIT |
-| S8 | [US tariff, collected by the maker](https://jlcpcb.com/help/article/us-tariff-policy-faq) | - | 1 / 1 | $190.00 to $1000.00 | $190 to $1,000 | Estimate | 35 % at least; aluminium and steel up to 92.5 % | WAIT |
+| T1 | SLS nylon parts of the test piece | JLC3DP **test-piece SLS set** Frame, base, 4 tile bodies, blank cover, 3 landing discs, pull plate, push tool: about 175 cm3, SLS PA12 | 1 / 1 | $50.00 to $160.00 | $50 to $160 | Estimate | 0.7 mm walls and 0.5 mm gaps: ask the maker to confirm. Substitute: MJF PA12 | WAIT: Purchase hold; size settled |
+| T2 | [Spring leaves, milled acetal](https://jlccnc.com/help/article/cnc-machining-ordering-guidelines) | JLCCNC **leaf-nominal x10, leaf-soft x6, leaf-stiff x6** 22 pieces, three designs, from 12 mm plate, 0.5 mm least wall | 1 / 1 | $200.00 to $600.00 | $200 to $600 | Estimate | Quantities over 20 go to manual quote. Must not be printed. Substitute: None | WAIT: Purchase hold; size settled |
+| T3 | Aluminium parts | JLCCNC **tile-plate, post, post-cap, spring-collar, heat-insert** 6082 or 6061, 3 of each, 15 pieces. Post 13 across, 13.7 long; cap 15 across | 1 / 1 | $200.00 to $550.00 | $200 to $550 | Estimate | Aluminium carries the highest US tariff. Substitute: 6061 for 6082 | WAIT: Purchase hold; size settled |
+| T4 | Window blanks | JLCCNC **window-blank x3** Milled PETG with a skirt, from 4 mm sheet | 1 / 1 | $75.00 to $230.00 | $75 to $230 | Estimate | Not every maker stocks PETG. Substitute: Polycarbonate, for fit only | WAIT: Purchase hold; size settled |
+| T5 | Squeeze blade | JLCCNC **squeeze-blade** Steel, 8 x 10 x 18 mm | 1 / 1 | $20.00 to $60.00 | $20 to $60 | Estimate | Substitute: Aluminium | WAIT: Purchase hold; size settled |
+| T6 | [Bare contact and target boards](https://jlcpcb.com/) | JLCPCB **contact-board, target-sheet** 0.8 mm board and thin 0.35 mm board; 5 of each is the least | 1 / 1 | $12.00 to $50.00 | $12 to $50 | Estimate | The thin one can be a flexible board | WAIT: Purchase hold; size settled |
+| T7 | [Film heater, made as a flexible circuit](https://jlcpcb.com/) | JLCPCB **heater-flex** 33 mm hexagon, at most 2.0 mm thick, about 20 ohm copper track, 3 W at about 8 V | 3 / 5 | $3.00 to $10.00 | $15 to $50 | Estimate | Page read: flexible boards from $2 for 5. Layout not drawn. A bought 25.4 mm square is about 1 mm too big for the hexagon, and costs $76 to $160. Substitute: Resistance wire glued in a zigzag | WAIT: Purchase hold; heater layout not drawn |
+| T8 | Light board blanks and contact spacers | JLCPCB **light-board, contact-spacer** Light board 0.4 mm, 3 needed, one of them with an aluminium core; spacer 1.0 mm FR4, 3 needed; 5 of each is the least | 1 / 1 | $20.00 to $90.00 | $20 to $90 | Estimate | Three board types. Ask if a 0.4 mm aluminium core can be made. Substitute: 0.4 mm aluminium sheet with a film, for the heated tile | WAIT: Purchase hold; size settled |
+| T9 | Mould for the seal lips | JLC3DP Printed, for five lips of 40 Shore A silicone | 1 / 1 | $10.00 to $50.00 | $10 to $50 | Estimate | Smooth resin suits it better than nylon | WAIT: Purchase hold; mould not drawn |
+| S7 | Shipping, one combined parcel | - | 1 / 1 | $35.00 to $90.00 | $35 to $90 | Estimate | - | WAIT: Purchase hold |
+| S8 | [US tariff, collected by the maker](https://jlcpcb.com/help/article/us-tariff-policy-faq) | - | 1 / 1 | $190.00 to $1000.00 | $190 to $1,000 | Estimate | 35 % at least; aluminium and steel up to 92.5 % | WAIT: Purchase hold |
 <!-- /auto -->
 
 ### Order 6: small parts for the test piece
@@ -211,23 +224,25 @@ The principal has none of the lab gear (2026-12-26). **This plan replaces the or
 Place this with order 5. It needs about five sellers, because no one of them carries everything.
 
 <!-- auto:order6 -->
-**Order total: $774 to $1,806.**
+**Order total: $814 to $1,916.**
 
 | Ref | Item | Part number and key facts | Need / buy | Each, US dollars | Line total | Evidence, stock | Notes and substitute | Status |
 |---|---|---|---|---|---|---|---|---|
-| P1 | [Spring contact pin](https://www.mill-max.com/products/datasheet/0921-1-15-20-72-14-11-0) | Mill-Max **0921-1-15-20-72-14-11-0** Low-force spring 72, 1.40 mm stroke | 60 / 70 | $0.50 to $1.60 | $35 to $112 | Estimate. No seller found for this exact number. The -75 sister is $0.48 at 100 on Digi-Key Mexico, in dollars | Ask for stock and minimum quantity. Substitute: 0921-1-15-20-75-14-11-0 for fit only: its spring is stiffer, so the force tests would be wrong | WAIT: Contact layout |
-| P2 | [Fine thermocouples](https://www.digikey.com/en/products/detail/omega/5TC-TT-K-36-36/25640674) | Omega **5TC-TT-K-36-36** Type K, 36 AWG, 0.9 m; believed to be a pack of five | 3 / 3 | $115.51 to $130.00 | $347 to $390 | Search extract. 80 in stock | Glass-braid types are likely too thick for the 0.8 mm holes. Substitute: Make them from a reel of 36 AWG wire, about $60 to $100 | WAIT: Hole positions |
-| P3 | [Thermal pad](https://www.digikey.com/en/products/detail/t-global-technology/TG-A6200-100-100-0-5/10464935) | t-Global **TG-A6200-100-100-0.5** 0.5 mm, 6.2 W/m·K, 100 x 100 mm | 1 / 1 | $8.00 to $11.00 | $8 to $11 | Search extract. 291 on the Canadian page | Judged from 11.07 Canadian dollars. One sheet gives over 30 discs. Substitute: Any 6 W/m·K pad | WAIT: Post cap size |
-| P4 | [Thermal epoxy](https://www.digikey.com/en/products/detail/mg-chemicals/8329TCS-6ML/6035512) | MG Chemicals **8329TCS-6ML** Two-part, 1.4 W/m·K, 6 ml | 1 / 1 | $26.45 to $38.04 | $26 to $38 | Search extract | Substitute: Any thermal epoxy of 1 W/m·K or better | WAIT: Post design |
-| P5 | [Mu-metal foil](https://www.digikey.com/en/products/detail/mumetal/MU004-8/13160834) | MuMETAL **MU004-8** 8 x 12 in, 0.004 in | 1 / 1 | $42.00 to $55.00 | $42 to $55 | Search extract | Judged from 41.82 euros | WAIT: Shell layer stack |
-| P6 | Palladium cloth sample | To be chosen Three 34 mm discs | 1 / 1 | $0.00 to $120.00 | $0 to $120 | Estimate. Quote | Ask for a free sample. Substitute: Nickel-copper cloth, for heat only | WAIT: Shell layer stack |
-| P7 | Carbon and foam sandwich, and graphite film | To be chosen Three 34 mm discs of each | 1 / 1 | $50.00 to $190.00 | $50 to $190 | Estimate. Quote | Substitute: Solid carbon sheet | WAIT: Shell layer stack |
-| P8 | [Cap spring](https://www.centuryspring.com/manufacturing-services/prototyping-and-rapid-prototyping) | Custom **CAP-SPRING** 3.0 N at 3.0 mm; outside at most 14.8, inside at least 13.4; about 0.6 N/mm; solid at most 1.5; free height about 8 mm | 3 / 10 | $10.00 to $50.00 | $100 to $500 | Estimate. 1 to 2 weeks | No stock part found. A round-wire coil would have only one or two turns and tilt. Ask for a stacked wave spring. Substitute: Weights on the cap, for the heat test alone | WAIT: Post cap; see section 7 |
-| P9 | [Screws, nuts, inserts and pins](https://www.mcmaster.com/products/inserts/threaded-insert-type~heat-set/) | Any M1.6 x 3 and M2 x 6 countersunk, M3 x 10, M3 heat-set inserts, M2 and M6 nuts, 1.2 mm pins | 1 / 1 | $50.00 to $100.00 | $50 to $100 | Estimate | Seven small packs. Substitute: Any | WAIT: Leaf and board fixing |
-| P10 | [Silicone, 40 Shore A](https://sculpturesupply.com/products/smooth-sil-940) | Smooth-On **Smooth-Sil 940** Two-part casting silicone, trial or quart size | 1 / 1 | $40.00 to $65.00 | $40 to $65 | Search extract | Quart $53.95. Cast in a printed mould. Substitute: Mold Star or similar, 40 Shore A | WAIT: Seal lip shape |
-| P11 | [Tungsten putty ballast](https://maximum-velocity.com/product/tungsten-putty-1-ounce) | Maximum Velocity 1 oz; 13.6 g needed in all | 1 / 1 | $6.25 to $14.95 | $6 to $15 | Search extract | Confirm density is 9 g/cm3 or more. Substitute: Tungsten sheet | WAIT: Tile mass |
-| P12 | Wig, dye, sealing coat, small glue | Any | 1 / 1 | $40.00 to $90.00 | $40 to $90 | Estimate | Substitute: Any | WAIT: Seal lip shape |
-| S9 | Shipping and tariffs, four small parcels | - | 1 / 1 | $30.00 to $120.00 | $30 to $120 | Estimate | - | WAIT |
+| P1 | [Spring contact pin](https://www.mill-max.com/products/datasheet/0921-1-15-20-72-14-11-0) | Mill-Max **0921-1-15-20-72-14-11-0** Low-force spring 72, 1.40 mm stroke, 1.27 usable here | 60 / 70 | $0.50 to $1.60 | $35 to $112 | Estimate. No seller found for this exact number. The -75 sister is $0.48 at 100 on Digi-Key Mexico, in dollars | Ask for stock and minimum quantity. Substitute: 0921-1-15-20-75-14-11-0 for fit only: its spring is stiffer, so the force tests would be wrong | WAIT: Purchase hold; size settled |
+| P2 | [Fine thermocouples](https://www.digikey.com/en/products/detail/omega/5TC-TT-K-36-36/25640674) | Omega **5TC-TT-K-36-36** Type K, 36 AWG, 0.9 m; believed to be a pack of five | 3 / 3 | $115.51 to $130.00 | $347 to $390 | Search extract. 80 in stock | Glass-braid types are likely too thick for the 0.8 mm holes. Substitute: Make them from a reel of 36 AWG wire, about $60 to $100 | WAIT: Purchase hold; size settled |
+| P3 | [Thermal pad](https://www.digikey.com/en/products/detail/t-global-technology/TG-A6200-100-100-0-5/10464935) | t-Global **TG-A6200-100-100-0.5** 0.5 mm, 6.2 W/m·K, 100 x 100 mm | 1 / 1 | $8.00 to $11.00 | $8 to $11 | Search extract. 291 on the Canadian page | Judged from 11.07 Canadian dollars. One sheet gives over 30 discs. Substitute: Any 6 W/m·K pad | WAIT: Purchase hold; size settled |
+| P4 | [Thermal epoxy](https://www.digikey.com/en/products/detail/mg-chemicals/8329TCS-6ML/6035512) | MG Chemicals **8329TCS-6ML** Two-part, 1.4 W/m·K, 6 ml | 1 / 1 | $26.45 to $38.04 | $26 to $38 | Search extract | Substitute: Any thermal epoxy of 1 W/m·K or better | WAIT: Purchase hold; size settled |
+| P5 | [Mu-metal foil](https://www.digikey.com/en/products/detail/mumetal/MU004-8/13160834) | MuMETAL **MU004-8** 8 x 12 in, 0.004 in (0.10 mm). Use two layers to stand for the 0.2 mm sheet | 1 / 1 | $42.00 to $55.00 | $42 to $55 | Search extract | Judged from 41.82 euros | WAIT: Purchase hold; size settled |
+| P6 | Palladium cloth sample | To be chosen Three 34 mm discs | 1 / 1 | $0.00 to $120.00 | $0 to $120 | Estimate. Quote | Ask for a free sample. Substitute: Nickel-copper cloth, for heat only | WAIT: Purchase hold; maker not chosen |
+| P7 | Carbon and foam sandwich, and graphite film | To be chosen Three 34 mm discs of each | 1 / 1 | $50.00 to $190.00 | $50 to $190 | Estimate. Quote | Substitute: Solid carbon sheet | WAIT: Purchase hold; maker not chosen |
+| P8 | [Cap spring](https://www.centuryspring.com/manufacturing-services/prototyping-and-rapid-prototyping) | Custom **CAP-SPRING** 3.0 N at 3.0 mm; outside at most 14.8, inside at least 13.4; about 0.6 N/mm; solid at most 1.5; free height about 8 mm | 3 / 10 | $10.00 to $50.00 | $100 to $500 | Estimate. 1 to 2 weeks | No stock part found. A round-wire coil would have only one or two turns and tilt. Ask for a stacked wave spring. Substitute: Weights on the cap, for the heat test alone | WAIT: Purchase hold; no part chosen, see question 9 |
+| P9 | [Screws, nuts, inserts and pins](https://www.mcmaster.com/products/inserts/threaded-insert-type~heat-set/) | Any 20 M1.6 x 3 and 12 M2 x 6 countersunk, 6 M3 x 10, 6 M3 heat-set inserts for 4.0 holes, M2 nuts, 2 M6 nuts, 3 pins 1.2 x 14.8 | 1 / 1 | $50.00 to $100.00 | $50 to $100 | Estimate | Seven small packs. Substitute: Any | WAIT: Purchase hold; size settled |
+| P10 | [Silicone, 40 Shore A](https://sculpturesupply.com/products/smooth-sil-940) | Smooth-On **Smooth-Sil 940** Two-part casting silicone, trial or quart size, for five seal lips | 1 / 1 | $40.00 to $65.00 | $40 to $65 | Search extract | Quart $53.95. Cast in a printed mould. Substitute: Mold Star or similar, 40 Shore A | WAIT: Purchase hold; size settled |
+| P11 | [Tungsten putty ballast](https://maximum-velocity.com/product/tungsten-putty-1-ounce) | Maximum Velocity 1 oz; 13.8 g needed in all, 4.6 g a tile | 1 / 1 | $6.25 to $14.95 | $6 to $15 | Search extract | Confirm density is 9 g/cm3 or more. Substitute: Tungsten sheet | WAIT: Purchase hold; size settled |
+| P12 | Wig, dye, sealing coat, small glue | Any | 1 / 1 | $40.00 to $90.00 | $40 to $90 | Estimate | Substitute: Any | WAIT: Purchase hold; size settled |
+| P13 | Recorder and drop sensor | Any Pico H to record 20 contact lines; shock sensor board of 200 g or more | 1 / 1 | $20.00 to $50.00 | $20 to $50 | Estimate | Tests 7 and 9 of test-piece.md. The Pico H is the same as A2. Substitute: Any 20-line logic recorder | WAIT: Purchase hold |
+| P14 | Cooled block for the heat test, and drop guide | Any Small aluminium block with an ice bath or fan; tube or rail to guide the drop | 1 / 1 | $20.00 to $60.00 | $20 to $60 | Estimate | Tests 9 and 14 of test-piece.md. Not drawn | WAIT: Purchase hold; not drawn |
+| S9 | Shipping and tariffs, four small parcels | - | 1 / 1 | $30.00 to $120.00 | $30 to $120 | Estimate | - | WAIT: Purchase hold |
 <!-- /auto -->
 
 ### Order 9: EEG items
@@ -272,7 +287,7 @@ All figures are estimates. No file was uploaded for a quote.
 <!-- auto:made -->
 | Plan | Order 3 | Order 5 | Parcels | Comment |
 |---|---|---|---|---|
-| **JLCPCB, JLC3DP and JLCCNC together** | $161 to $457 | $782 to $2,740 | 1 each | **Recommended.** Their pages say orders can share one parcel. Tariff included |
+| **JLCPCB, JLC3DP and JLCCNC together** | $161 to $457 | $827 to $2,930 | 1 each | **Recommended.** Their pages say orders can share one parcel. Tariff included |
 | PCBWay, everything | $200 to $550 | $950 to $3,000 | 1 each | Same tariffs. A $25 minimum applies to small parts |
 | Xometry or Protolabs, with boards from a US maker | $450 to $1,200 | $2,000 to $6,000 | 2 each | No import tariff if made here. Faster. Confirm where the parts are made |
 | Craftcloud for prints, others elsewhere | $250 to $600 | $1,000 to $3,300 | 2 to 3 each | Good for one print, weak for a mixed set |
@@ -371,7 +386,7 @@ The ±7 % combines about 3 to 5 % for the sensor and 5 % for light missed at the
 <!-- /auto -->
 
 - **Support arm:** nothing to buy. It is a concept only, by the principal's decision.
-- **Cap spring (P8):** no stock part was found. The space is only 0.7 mm wide all round, while the spring must stretch about 5 mm more when free. The design session should ask whether three small springs, or a wider ring, would do.
+- **Cap spring (P8):** no stock part was found. The space is only 0.7 mm wide all round, and the spring must close to 1.5 mm. A stacked wave spring is likeliest; three small springs would need a design change.
 - **Shell layers (P6, P7):** the makers are not chosen.
 - **Cut-cable and flat-plate tests:** the weight report names them, but neither has a design to buy for.
 
@@ -382,7 +397,7 @@ The ±7 % combines about 3 to 5 % for the sensor and 5 % for light missed at the
 |---|---|---|
 | Seller's page opened and read | 1 | $12 |
 | Seen in a search result only | 20 | $3,296 |
-| Estimate, or a quote is needed | 48 | $10,703 |
+| Estimate, or a quote is needed | 52 | $11,003 |
 <!-- /auto -->
 
 - **Digi-Key pages refuse automated reading.** Their prices come from search extracts, some from other countries' pages. Stock figures disagreed between pages.

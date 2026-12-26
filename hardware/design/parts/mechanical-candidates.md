@@ -4,7 +4,7 @@
 
 **Date:** 2026-12-26
 
-**Scope:** 48 mechanical slots and 168 rows for T1 (Home), two of which record that no part was found, with notes where T2 (Pro) needs room.
+**Scope:** 49 mechanical slots and 169 rows for T1 (Home), three of which record that no part was found, with notes where T2 (Pro) needs room.
 
 **Machine-readable copy:** [mechanical-candidates.csv](mechanical-candidates.csv), same rows and all columns.
 
@@ -30,7 +30,7 @@
 
 **No contact read meets the whole requirement (`OI-SHELL2-12`).** Mill-Max pages and datasheets were opened. Harwin's product pages were too, but not its datasheets.
 
-- **Now chosen in [structure.json](../structure/structure.json):** the 0921-1 pin with spring 72, one contact height, three rows at 2.54 mm. Travel is 0.75 mm nominal and 0.25 at worst, against 0.30 wanted.
+- **Now chosen in [structure.json](../structure/structure.json):** the 0921-1 pin with spring 72, one contact height, three rows at 2.54 mm. With a 1.0 mm spacer under the pins, travel is 0.81 mm nominal and 0.31 at worst (0.306 exactly), against 0.30 wanted. The seat contact, 19, has its pad set back 0.30 mm.
 - **±0.4 mm (tile seated on its back), one contact height:** the Mill-Max low-force spring 72 works, at 0.27-0.61 N. In the 0921-1 or 0926-1 pin it also fits the wall, if the pads move from 2.00 to about 2.54 mm pitch.
 - **±0.4 mm, three heights (1.7 mm):** only the 2.29 mm pins have the stroke. Force then runs from about 0.2 to 1.0 N, and the pin stands 7.67 mm tall.
 - **±0.8 mm (tile seated at its front), one height (1.6 mm):** the same pin, with the same force problem.
@@ -363,7 +363,7 @@ Biocompatibility in this section means what the maker says about the raw materia
 
 ## 10. Shell materials
 
-The ceiling is 2.0 kg and the target 1.7 kg (the principal, 2026-12-26). The one-shell helmet is about 2.02 kg worn, of which the carbon sandwich is 289 g and the frame 225 g ([structure.md](../structure/structure.md) §8). The two-bowl figures were 2.3 kg, 468 g and 505 g ([radial-stack.md](../interfaces/radial-stack.md) §6), so density matters as much as strength.
+The ceiling is 2.0 kg and the target 1.7 kg (the principal, 2026-12-26). The one-shell helmet is about 2.04 kg worn, of which the carbon sandwich is 289 g and the frame 229 g ([structure.md](../structure/structure.md) §8). The two-bowl figures were 2.3 kg, 468 g and 505 g ([radial-stack.md](../interfaces/radial-stack.md) §6), so density matters as much as strength.
 
 ### Slots
 
@@ -693,11 +693,12 @@ Other sites named in the tables came from later searches and were not tried.
 
 ## 19. Parts the one-shell helmet added
 
-None of these was searched for in detail. **Still with no part:** the 68-way flex connector between the wiring node and the head board, the detachable joints of the goggles and ear cups, and the shell's heat insert. The heat post's aluminium form is a new row in slot T-POST:
+None of these was searched for in detail. **Still with no part:** the 68-way flex connector between the wiring node and the head board, the detachable joints of the goggles and ear cups, the shell's heat insert, and the cap spring. The contact spacer is plain 1.0 mm FR4, 8.6 × 18.2 mm, cut by any board maker. The heat post's aluminium form is a new row in slot T-POST, and its spring has the new slot T-SPRING:
 
 | Slot | Candidate | Manufacturer | Package and body size | Key figures against requirement | Lifecycle, if seen | Datasheet | Opened | Verdict |
 |---|---|---|---|---|---|---|---|---|
-| T-POST | Aluminium post, 13 mm, with a sliding 15 mm cap | Made to order | 13 mm solid post, 3 N spring | 4.07 K/W with a tapered plate and a 20 mm shell insert (calculated, structure.md §4); 7.3 g a tile | not seen | - | - | POSSIBLE. Not tested. 4.67 K/W, a miss, if three thin layers are 50 % worse |
+| T-POST | Aluminium post, 13 mm, with a sliding 15 mm cap | Made to order | 13 mm solid post, 13.7 mm long, 3 N spring | 3.95 K/W with a tapered plate and a 20 mm shell insert (calculated, structure.md §4); 6.5 g a tile | not seen | - | - | POSSIBLE. Not tested. 4.55 K/W, a miss, if three thin layers are 50 % worse |
+| T-SPRING | Cap spring | none found | Stacked wave spring is the likeliest form | No stock part was found. A round-wire coil would have one or two turns and tilt | - | - | - | NONE in stock. Ask a wave-spring maker for a quote |
 
 ### Slots
 
@@ -705,7 +706,7 @@ None of these was searched for in detail. **Still with no part:** the 68-way fle
 |---|---|---|---|---|
 | K-CABLE | Head board and off-head unit | Head cable connector, 14 contacts and shield | Break-away at the head on a straight pull, force for Safety; 2.1 A over two contacts (4.2 A if one opens on T2 at 100 W); keyed; touch-safe on the cable half; not USB-C. (split-architecture.md §4.1, §4.4) | `OI-HUB-C19` |
 | H-LEAF | Tile, two a tile | Catch leaf | 12 × 12.1 mm, 1.2 mm thick at the root and 0.5 at the tip; 1.1 % strain; 100 swaps and more; non-magnetic. (structure.md §3) | `OI-SVC-15` |
-| F-RIM | Socket frame to shell rim | Rim screw and bonded insert, 12 a helmet | M3; non-magnetic; 122 N on the worst one in a 200 g drop, assumed. (structure.md §2) | `OI-UPG-05` |
+| F-RIM | Socket frame to shell rim | Rim screw and bonded insert, 12 a helmet | M3; non-magnetic; 125 N on the worst one in a 200 g drop, assumed. (structure.md §2) | `OI-UPG-05` |
 
 ### Candidates
 

@@ -2,7 +2,7 @@
 
 **Status:** Working draft, sub-session P7, 2026-12-26. Not a controlled document.
 
-**Superseded in part, 2026-12-26.** The product is now one shell with a light socket frame, 34 sockets and 20 standard tiles. **Live figures:** the stack, envelope, post and mass are in [structure.md](../structure/structure.md) §3 to §8 (25.0 mm with a 14 mm tile, 266 × 220 × 171 mm outside, 2,020 g with 20 tiles); heat is in [thermal.md](../checks/thermal/thermal.md). This file is kept as the record of the two-bowl study. It is also the reference for the fallback of two bowls, if the test piece fails. §7 was recalculated on 2026-12-26 after a grid fault was fixed.
+**Superseded in part, 2026-12-26.** The product is now one shell with a light socket frame, 34 sockets and 20 standard tiles. **Live figures:** the stack, envelope, post and mass are in [structure.md](../structure/structure.md) §3 to §8 (25.0 mm with a 14 mm tile, 266 × 220 × 171 mm outside, 2,040 g with 20 tiles, goggles and ear cups); heat is in [thermal.md](../checks/thermal/thermal.md). This file is kept as the record of the two-bowl study. It is also the reference for the fallback of two bowls, if the test piece fails. §7 was recalculated on 2026-12-26 after a grid fault was fixed.
 
 **Basis when written:** Gate 1 in [PROGRAM_PLAN.md](../PROGRAM_PLAN.md) §8: inside 216 × 170 × 146 mm, 35 tiles on seven controller boards, a soft net for EEG only, T1 first with space kept for T2.
 
@@ -177,7 +177,7 @@ The fine mesh matches the exact answer for one heated disc on a sheet within 0.1
 
 ### The heat post was assumed here
 
-**Superseded:** the post is now designed. A 13 mm solid aluminium post with a 15 mm cap and a 20 mm insert gives 4.07 K/W ([structure.md](../structure/structure.md) §4).
+**Superseded:** the post is now designed. A 13 mm solid aluminium post 13.7 mm long, with a 15 mm cap and a 20 mm insert gives 3.95 K/W ([structure.md](../structure/structure.md) §4).
 
 Both models need 4.3 K/W from tile to shell. No such part exists (`OI-SINK-08`, `OI-SINK-12`, `OI-THCOOL-05`).
 

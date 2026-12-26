@@ -17,7 +17,8 @@
 - **Every heat-post hole is 16.4 mm,** and all 20 contacts stay clear of it.
 - **The controller's parts fit** on two of each board's stiff plates, 40 to 44 % filled against a limit of 55 %. No part may be taller than 1.9 mm, or 1.2 mm near a plate's corners.
 - **The hub is now two boards:** about 96 × 62 mm on the head, best made as two halves, and 62 × 35 mm off the head.
-- **The tile's driver board must be the ring form.** The heat post takes the middle of the tile, so the 22 × 14 mm outline can no longer be used.
+- **The tile's driver board must be the ring form.** The heat post takes the middle of the tile, so the 22 × 14 mm outline can no longer be used. It is cut to 17.3 mm from the middle at the two catches, and still fits with room to spare.
+- **A 1.0 mm spacer goes under the contact pins** of every socket, on the head side of the controller board.
 
 ## 2. The seven controller boards
 
@@ -45,6 +46,7 @@ B and C are mirror images, and so are E and F. The trace is measured along the p
 | Plate | Hexagon, 34 mm across flats, one per socket; a plate that carries only contacts can be cut smaller | Proposed |
 | Heat-post hole | 16.4 mm, on the socket's middle | [structure.md](../structure/structure.md) §4 |
 | Contacts | 20 in three rows at 2.54 mm (7 + 7 + 6), field 18 × 7.5 mm, its middle 12.5 mm from the socket's middle | [structure.json](../structure/structure.json), contacts |
+| Contact spacer | FR4, 1.0 mm, 8.6 × 18.2 mm, with 20 holes of 2.1 mm. Bonded to the plate's head side, inside the 9.2 × 18.8 mm floor opening. One a socket, 34 in all, 6 g | [structure.md](../structure/structure.md) §3. It stops the plate bending under the springs. The plate's outline, holes and traces do not change |
 | Which side the contacts are on | Towards either of the two catch flats; the table uses the better one for each socket. The tile then fits one way round | Proposed |
 | Bridges | 10 mm wide. Each needs 5 mm of straight flex at both ends and a 12.5 mm radius: 13 to 17 mm for the 15 to 30° between two floors | Calculated from `REQ-BR2-01` and `REQ-BR2-03`. The gaps are wide enough; one plate edge is cut back 0.4 mm |
 | Position | Outer face of the socket frame, 16.25 mm from the emitting face (18.25 with a 16 mm tile) | [structure.md](../structure/structure.md) §7 |
@@ -54,7 +56,7 @@ B and C are mirror images, and so are E and F. The trace is measured along the p
 | Keep-outs | No conductor loop round the head; no board over a fluxgate or cancellation coil | Fluxgate distance has no figure (`OI-EMCCAV-11`) |
 | Copper weight | **No source gives one** | Must follow the LED supply current; six tiles need the most |
 
-**Mass.** Full plates at every socket weigh about 41 g, against 23 g for the stiff areas in the weight estimate. With contact-only plates cut to the contact field, about 29 g. So this layout adds 6 to 18 g to the 2,020 g in structure.md (calculated, copper not counted).
+**Mass.** Full plates at every socket weigh about 41 g, against 23 g for the stiff areas in the weight estimate. With contact-only plates cut to the contact field, about 29 g. So this layout adds 6 to 18 g to the 2,040 g in structure.md (calculated, copper not counted). The spacers' 6 g are already in the 2,040.
 
 ### The 50 mm rule: what it protects, and four ways to meet it
 
@@ -70,7 +72,7 @@ B and C are mirror images, and so are E and F. The trace is measured along the p
 - **Recommend (a).** It meets the rule by the strictest of the readings, and leaves the limit alone.
 - **The true origin is further away, not nearer.** The photodiode sits at the middle of the tile's light board, about 27 mm of line before the contacts (assumed route). Counted from there, (a) reaches about 75 mm and one area about 90 mm. The rule counts from the tile's contacts, and the 27 mm is the same in every option. **The tile's own run needs its own shielding rule,** which nobody has written.
 - (a) and (b) can be combined with eight boards if board A's layout does not close.
-- Whether the controller has two spare analogue inputs was not checked. If not, one selector switch beside the controller does it.
+- **The controller has the inputs:** 11 external analogue channels, 2 used, 4 needed. No full pin map exists yet, so check that those pins are free of other jobs.
 
 ### The over-temperature signal
 
@@ -97,9 +99,10 @@ Each board gives the safety processor its own signal (G2-3). The proposed circui
 
 | Board | Outline, mm | Form and thickness, mm | Height top / bottom, mm | Needs / has, mm² | Fits |
 |---|---|---|---|---|---|
-| Tile light board | Hexagon, 37 across flats | Flex on an 87 mm curve, 0.2 | 2.25 / 0 | 1,164 / 1,186 | Yes, full |
-| **Tile driver, ring form, all types** | Hexagon, 35 across flats, 14 hole | Flat, 0.8 | 2.7 / 0 | 325 / 717 | Yes |
-| Tile driver, old 22 × 14 outline | Superseded: the heat post takes the same middle | | | 312 to 325 / 308 | **No** |
+| Tile light board, T1-A | Hexagon, 37 across flats, cut to 17.35 from the middle over 14.9 at the two catches | Flat, 0.4 | 2.61 / 0 | 853 / 1,151 | Yes |
+| **Tile driver, ring form, T1-A** | Hexagon, 35 across flats, 14 hole, cut to 17.3 from the middle at the two catches | Flat, 0.8 | 2.7 / 0 | 361 / 711 | Yes |
+| Tile driver, old 22 × 14 outline | Superseded: the heat post takes the same middle | | | 394 / 308 | **No** |
+| Contact spacer | 18.2 × 8.6 | Flat, 1.0 | 0 / 0 | No parts | - |
 | Blanking plug insert | 20 × 6 | Flat, 0.8 | 0.6 / 0 | 17 / 240 | Yes |
 | Wiring node | 60 × 20 | Flat, 1.6 | 6 / 4 | 1,956 / 2,400 | Yes |
 | EEG amplifier, two chips, nine channels | 60 × 20 | Flat, 1.0 | 1.5 / 2.5 | 1,755 / 2,400 | Yes |
@@ -118,8 +121,8 @@ An audio cup needs no board (`REQ-AUDIO-04a`). Parts lists for every row are in 
 
 | Board | Mounting and datum | Connectors | Keep-outs |
 |---|---|---|---|
-| Tile light board | Bonded to an aluminium plate; lattice centred on the tile axis | Flex tongue to the driver | Whole face is optical |
-| Tile driver | Three bosses in the tile wall | 20 pads, 12.5 mm off the middle | 14 mm hole for the post; seal band |
+| Tile light board | Bonded flat to the aluminium plate, 3.23 mm behind the face; lattice centred on the tile axis | Flex tongue to the driver | Whole face is optical; the squeezed leaves pass its two cut sides |
+| Tile driver | Three bosses in the tile wall; two sides cut for the leaves | 20 pads, 12.5 mm off the middle | 14 mm hole for the post; seal band |
 | Blanking plug | Overmoulded | Two gold pads | Pad places open (`OI-SHELL2-15`) |
 | Wiring node | Two bosses on the socket frame | Tails inboard, a 68-way flex to the head board outboard | Coils; no loop round the head |
 | EEG amplifier | Standoffs, inboard of the node | Net connector at the lower edge; 20-way link to the node | LED supply pairs, tail bundle, other clocks |
@@ -131,7 +134,8 @@ An audio cup needs no board (`REQ-AUDIO-04a`). Parts lists for every row are in 
 
 ### Notes on single boards
 
-- **Tile driver.** The TPS92612 regulator controls one string, so T1-A needs seven of them. I assumed T1-C also has seven strings.
+- **Tile light board.** It carries 28 near-infrared and 24 red LEDs on a 61-site lattice of 4.4 mm ([tile.md](../tile/tile.md) §3), in place of 90 on a 3.80 mm flex. Six sites stay spare. The 1064 nm tile has no layout yet.
+- **Tile driver.** T1-A has six strings, four of 7 near-infrared and two of 12 red, so it has six regulators, each an amplifier with a transistor and a sense resistor. The transistor's body is an allowance: none is chosen, and each may have to lose about 0.5 W at the pulse peak.
 - **Node and EEG board** stack in the 60 × 20 mm strip at the back that no tile covers. Together they are about 17 mm deep, and 21.5 mm is available inside the shield (16.25 + 5.25). The fit parts want the same strip, see [mechanical.md](mechanical.md) §2.
 - **EEG board.** Sized for two 64-pin converters (G2-4). A smaller four-channel second chip would free about 80 mm².
 - **Head board.** The parts and areas are in [split-architecture.md](split-architecture.md) §7.1. As one flat board its corners stand 12 mm off the shell's curve; as two halves, 6 mm.
@@ -161,6 +165,8 @@ None has a source. Each needs a row in the register when the main session accept
 | Stiff plate | Hexagon, 34 mm across flats | Free area, traces |
 | Clear ring round the hole; round the contact field | 0.5 mm; 1 mm | Free area |
 | Contact field | 18 × 7.5 mm | Free area and reach |
+| Length of the driver board's cuts | 14.9 mm, as the light board | Its area |
+| Regulator transistor and reference on the driver | SOT-23 each | Parts area |
 | Trace path | Through the middle of each bridge and round each hole at 12.5 mm radius | Trace length |
 | Line on the tile, photodiode to contacts | 26.5 mm | §2, option (c) |
 | Parts of one analogue area | Two switches, amplifier, gain switch, 10 of 0402 size | Parts area |

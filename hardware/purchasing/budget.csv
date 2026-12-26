@@ -2,15 +2,15 @@ id,stage,category,item,kind,goods,swing_group,qty_cheapest,qty_recommended,qty_f
 B101,1,Helmet parts,"Trial shell printed near home, PETG, 228 cm3",fixed,us,,1,1,1,57,100,200,Comparable,Low is an old peer listing at $0.25 a cm3. Ask three local printers. Takes the place of M3,,,
 B102,1,"Shipping, duty and tax","Postage for the shell, or one trip to fetch it",fixed,us,,1,1,1,12,25,45,Judgement,"A small-car ferry fare of $16.05 a crossing was seen in a search extract, so postage may be cheaper",,,
 B103,1,Fixtures and tester,"Ballast weights, foam discs and strapping",fixed,incl,,1,1,1,32.99,46,60.99,Shopping list,,W1;W2,,
-B201,2,Components and LEDs,"LEDs for the bench test, five types",fixed,incl,,1,1,1,133.95,169,211.5,Shopping list,15 of each,L1;L2;L3;L4;L5,PR-0007;PR-0008,
+B201,2,Components and LEDs,"LEDs for the bench test, five types",fixed,incl,,1,1,1,133.95,169,211.5,Shopping list,"15 of each: 10 to test, 2 spare, 3 for soldering losses",L1;L2;L3;L4;L5,PR-0007;PR-0008,
 B202,2,"Shipping, duty and tax",Shipping and tariff for the LEDs,fixed,incl,,1,1,1,0,46,101.99,Shopping list,,S1;S2;S3,,
 B203,2,Circuit boards,LED coupon panels and stencil,fixed,incl,,1,1,1,33,64,102,Shopping list,"Layout not drawn. Its duty is in this budget's own duty lines, not S5",M1;M2,,
 B204,2,"Shipping, duty and tax",Shipping for the coupon parcel alone,fixed,ship,,1,1,1,20,35,60,Judgement,"Shell now made locally, so S4 no longer fits",,,
 B205,2,Outside labs,Fitting the LEDs to the coupons,fixed,us,,1,1,1,100,250,600,Judgement,No quote. Ask the coupon maker first,,,
 B206,2,Outside labs,Lab measures 4 coupons,fixed,lab,LED lab,1,0,0,500,1200,2500,Judgement,Range from section 6 of the shopping list,,,
 B207,2,Outside labs,Lab measures 12 coupons,fixed,lab,LED lab,0,1,1,1000,2500,5000,Shopping list,No lab publishes a price,N6,,A5
-B301,3,Helmet parts,"Three-socket test piece, made parts, with shipping and tariff",fixed,incl,Test piece,1,1,1,782,1663,2740,Shopping list,Sizes are being changed now,T1;T2;T3;T4;T5;T6;T7;S7;S8,,B1;B2;B26;B27;B29;B30;B31
-B302,3,Helmet parts,"Small parts for the test piece, with shipping",fixed,incl,Test piece,1,1,1,774.23,1239,1805.99,Shopping list,,P1;P2;P3;P4;P5;P6;P7;P8;P9;P10;P11;P12;S9,,
+B301,3,Helmet parts,"Three-socket test piece, made parts, with shipping and tariff",fixed,incl,Test piece,1,1,1,827,1735,2930,Shopping list,Sizes settled 2026-12-26. Waits only for the purchase hold,T1;T2;T3;T4;T5;T6;T7;T8;T9;S7;S8,,B1;B2;B26;B27;B29;B30;B31
+B302,3,Helmet parts,"Small parts for the test piece, with shipping",fixed,incl,Test piece,1,1,1,814.23,1311,1915.99,Shopping list,The cap spring has a specification but no maker,P1;P2;P3;P4;P5;P6;P7;P8;P9;P10;P11;P12;P13;P14;S9,,
 B303,3,Helmet parts,Second round of test-piece parts,fixed,cnplastic,Test piece,0,1,1,200,600,1500,Judgement,"Leaves, lips and pockets are the parts most likely to need a second try",,,
 B304,3,Lab gear,"Bench power supply and two multimeters, with shipping",fixed,incl,,1,1,1,395,531,698,Shopping list,Used again at every later stage,G5;G6;S10,,D3;D7;F7;F14
 B305,3,Lab gear,"Force gauge, caliper, dial gauge and height gauge",fixed,incl,,1,1,1,115,363,665,Shopping list,,Q6;Q7,,B1;B27;B29;B30;B35;B36;F26;F27;F28;F29;H2;H3
@@ -34,8 +34,8 @@ B414,4,Development tools,Hardware keys that hold the signing keys,fixed,dist,,1,
 B415,4,Development tools,Spare safety processors for one-time memory trials,fixed,dist,,3,5,10,3,5,8,Judgement,Each identity write is permanent and uses up a chip,,PR-0092,
 B501,5,Circuit boards,"Tile light and driver boards, first lot, bare",fixed,cnpcb,,1,1,1,100,250,700,Comparable,Basic flexible boards from $25 for 5 on the maker's page; ours need thick copper,,PR-0006;PR-0011;PR-0020,A1..A14
 B502,5,Circuit boards,Fitting parts to six tiles,fixed,cnpcb,,1,1,1,120,250,600,Comparable,"Set-up $51 for two sides on JLCPCB's page, plus stencil, feeders and hand work",,PR-0006;PR-0011,
-B503,5,Components and LEDs,"LEDs for one tile, 28 near-infrared and 24 red",fixed,dist,Tile LEDs,6,6,6,93,138,254,Comparable,"Near-infrared $2.05 to $6.00, likely $2.70; red $1.50 to $3.60, likely $2.60. Extract for the S810 version: $2.32 at 100, $2.05 at 500",,PR-0007;PR-0008,
-B504,5,Components and LEDs,Other electronic parts for one tile,fixed,dist,,6,6,6,8,14,25,Judgement,,,PR-0010;PR-0011;PR-0012;PR-0013;PR-0014;PR-0015;PR-0016;PR-0018,
+B503,5,Components and LEDs,"LEDs for one tile, 28 near-infrared and 24 red",fixed,dist,Tile LEDs,6,6,6,93,138,254,Comparable,"168 near-infrared and 144 red LEDs in all. Near-infrared $2.05 to $6.00, likely $2.70; red $1.50 to $3.60, likely $2.60. Extract for the S810 version: $2.32 at 100, $2.05 at 500",,PR-0007;PR-0008,
+B504,5,Components and LEDs,Other electronic parts for one tile,fixed,dist,,6,6,6,8,14,25,Judgement,Includes the 70 °C cutoff switch,,PR-0010;PR-0011;PR-0012;PR-0013;PR-0014;PR-0015;PR-0016;PR-0018;PR-0301,
 B505,5,Circuit boards,"Controller board, first design only, bare rigid-flex, lot of five",fixed,cnpcb,Controller boards,1,1,2,180,400,1200,Search extract,"Three published guides: $180 to $350 a panel, $250 to $400 for five, $600 to $1,200 for up to ten",,PR-0028;PR-0029,B4..B11
 B506,5,Circuit boards,Fitting parts to two controller boards,fixed,cnpcb,Controller boards,1,1,2,100,220,450,Comparable,As the tiles,,PR-0028,
 B507,5,Components and LEDs,Parts for one controller board,fixed,dist,,2,2,4,25,45,80,Judgement,,,PR-0030..PR-0042;PR-0265;PR-0266,
@@ -81,8 +81,8 @@ B546,5,"Shipping, duty and tax",Board parcels,fixed,ship,,3,4,5,35,60,110,Compar
 B547,5,"Shipping, duty and tax",Distributor parcels,fixed,ship,,3,5,8,0,10,25,Comparable,Digi-Key ground $6.99,,,
 B601,6,Circuit boards,"Tile boards, final lot for 26 tiles, bare",fixed,cnpcb,,0,1,2,200,450,1200,Comparable,,,PR-0006;PR-0011;PR-0020,
 B602,6,Circuit boards,Fitting parts to 24 tiles,fixed,cnpcb,,0,1,2,250,500,1200,Comparable,,,PR-0006;PR-0011,
-B603,6,Components and LEDs,"LEDs for one tile, 28 near-infrared and 24 red",fixed,dist,Tile LEDs,0,24,44,93,138,254,Comparable,20 fitted and 4 spare. Full path: 20 more for the second helmet,,PR-0007;PR-0008,
-B604,6,Components and LEDs,Other electronic parts for one tile,fixed,dist,,0,24,44,8,14,25,Judgement,,,PR-0010;PR-0011;PR-0012;PR-0013;PR-0014;PR-0015;PR-0016;PR-0018,
+B603,6,Components and LEDs,"LEDs for one tile, 28 near-infrared and 24 red",fixed,dist,Tile LEDs,0,24,44,93,138,254,Comparable,"24 sets, 20 fitted and 4 spare: 672 near-infrared and 576 red LEDs. Full path: 20 sets more for the second helmet",,PR-0007;PR-0008,
+B604,6,Components and LEDs,Other electronic parts for one tile,fixed,dist,,0,24,44,8,14,25,Judgement,Includes the 70 °C cutoff switch,,PR-0010;PR-0011;PR-0012;PR-0013;PR-0014;PR-0015;PR-0016;PR-0018;PR-0301,
 B605,6,Circuit boards,"Controller boards, one design, bare rigid-flex, lot of five",fixed,cnpcb,Controller boards,1,7,14,180,400,1200,Search extract,Seven different outlines. Full path: two spins,,PR-0028;PR-0029,B4..B13
 B606,6,Circuit boards,"Fitting parts to controller boards, one design",fixed,cnpcb,Controller boards,1,7,14,100,220,450,Comparable,,,PR-0028,
 B607,6,Components and LEDs,Parts for one controller board,fixed,dist,,2,8,16,25,45,80,Judgement,Seven and one spare,,PR-0030..PR-0042;PR-0265;PR-0266,
@@ -102,7 +102,7 @@ B620,6,Helmet parts,Palladium-coated layer,fixed,us,,0,1,1,200,800,3000,Judgemen
 B621,6,Helmet parts,Graphite heat spreader and cover film,fixed,us,,1,1,2,60,150,400,Judgement,,,PR-0047;PR-0048,B34
 B622,6,Helmet parts,"Coils, field sensors and their wiring",fixed,us,,0,1,2,100,300,900,Judgement,The field to cancel is not set,,PR-0057..PR-0060,B21;B37;C3
 B623,6,Helmet parts,"Heat insert, turned aluminium",fixed,cnmetal,,8,36,70,5,9,18,Comparable,From the test-piece estimate,,PR-0049,
-B624,6,Helmet parts,"Heat post, cap, spring and pad for one tile",fixed,cnmetal,,6,24,44,12,25,60,Comparable,From the test-piece estimate,,PR-0004;PR-0050,B31..B33
+B624,6,Helmet parts,"Heat post, cap, spring and pad for one tile",fixed,cnmetal,,6,24,44,12,25,60,Comparable,From the test-piece estimate. The spring is specified but has no maker or quote,,PR-0004;PR-0050;PR-0300,B31..B33
 B625,6,Helmet parts,"Housing for one tile: body, plate, two leaves, lip, window",fixed,cnplastic,Tile housings,6,24,46,20,45,100,Comparable,"From the test-piece estimate, at a larger number",,PR-0001..PR-0003;PR-0005;PR-0271,A15;B24;B29
 B626,6,Helmet parts,Blank tile,fixed,cnplastic,,8,16,30,8,18,45,Comparable,14 and two spare,,PR-0019;PR-0020,
 B627,6,Helmet parts,Small moulds for lips and windows,fixed,cnplastic,,1,1,1,150,350,900,Judgement,,,PR-0002;PR-0003,
@@ -124,6 +124,7 @@ B642,6,Helmet parts,"Glue, tape, film and other build supplies",fixed,us,,1,1,2,
 B643,6,Helmet parts,Second round for parts that do not fit,fixed,cnplastic,,0,1,1,300,800,2500,Judgement,The first full assembly has never been checked with real parts,,,
 B644,6,"Shipping, duty and tax",Parcels of made parts,fixed,ship,,3,6,9,40,80,180,Comparable,As rows S4 and S7,,,
 B645,6,"Shipping, duty and tax",Distributor parcels,fixed,ship,,3,6,10,0,10,25,Comparable,,,,
+B647,6,Circuit boards,"Contact spacers, 1.0 mm board, about 40 pieces",fixed,cnpcb,,1,1,2,10,25,60,Comparable,"One for each of 34 sockets, and spares. Simple small boards",,PR-0299,B27
 B701,7,Outside labs,"Radio-noise and shielding lab, one day",fixed,lab,Outside labs,0,2,4,1000,2000,4000,Search extract,"One maker's paper says up to $2,000 a day; another says up to $10,000. Labs in Bothell, by ferry",,,B20;D10;H7
 B702,7,Outside labs,"Eye-safety measurement of a lit tile, goggles and nasal probe",fixed,lab,Outside labs,0,1,1,800,2500,6000,Judgement,Labs price by quote. Before anyone wears lit goggles,,,A16;F1;F8
 B703,7,Outside labs,Coordinate measurement of the frame,fixed,lab,Outside labs,0,1,1,150,400,900,Judgement,,,,B26
@@ -143,6 +144,6 @@ BD01,*,"Shipping, duty and tax","Duty on boards made in China, percent",percent,
 BD02,*,"Shipping, duty and tax","Duty on metal parts made in China, percent",percent,cnmetal,,1,1,1,35,60,92.5,Shopping list,JLCPCB's page: 35 to 92.5 % overall,,,
 BD03,*,"Shipping, duty and tax","Duty on plastic parts made in China, percent",percent,cnplastic,,1,1,1,20,37.5,50,Judgement,,,,
 BD04,*,"Shipping, duty and tax","Tariff added by US distributors, percent",percent,dist,,1,1,1,0,8,15,Judgement,Shopping list section 5 allows up to 15 %,,,
-BT01,*,"Shipping, duty and tax","Sales tax, Kitsap County, Washington, percent",percent,taxable,,1,1,1,9.3,9.4,9.4,Search extract,"State notice for January 2027 gives 9.3 % for the county outside towns; a guide lists 9.3 % in the delivery area for 2026, before a 0.1 point rise",,,
+BT01,*,"Shipping, duty and tax","Sales tax, Kitsap County, Washington, percent",percent,taxable,,1,1,1,9.4,9.4,9.4,Search extract,"Rate from 1 January 2027: 9.3 % in the delivery area in 2026, plus the 0.1 point rise in the state's Kitsap County notice. Search extract",,,
 BC01,1-4,Contingency,"Contingency, stages 1 to 4, percent",percent,all,,1,1,1,5,10,15,Judgement,Most of these parts are listed and drawn,,,
 BC02,5-7,Contingency,"Contingency, stages 5 to 7, percent",percent,all,,1,1,1,10,20,30,Judgement,Half of the parts have no choice made yet,,,

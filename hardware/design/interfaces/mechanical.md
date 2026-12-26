@@ -12,10 +12,10 @@
 
 - **One shell and a light socket frame** replace the two bowls, the clamp plates and the four latches. Twelve screws at the rim hold the frame.
 - **Each tile has its own catch,** two plastic leaves that a hand can squeeze (§3).
-- **The heat post is designed:** 4.07 K/W against a target of 4.29, with no cut in the mu-metal (§4). It misses, at 4.67, if three thin layers are 50 % worse than assumed.
+- **The heat post is designed:** 3.95 K/W against a target of 4.29, with no cut in the mu-metal (§4). It misses, at 4.55, if three thin layers are 50 % worse than assumed.
 - **The ears clear on about 95 % of modelled adults** with the flared notch to 57 mm. Ear cups must sit on the ear, or be bone conduction.
 - **The brow clears.** A goggle lens 50 mm tall just fits under the front edge, but not with a frame above the lens.
-- **Mass: about 2,020 g** worn with 20 tiles, goggles and ear cups, and 1,820 g without them. The ceiling is 2,000 g and the target 1,700 g, so **it misses both** as worn in full (§6).
+- **Mass: about 2,040 g** worn with 20 tiles, goggles and ear cups, and 1,840 g without them. The ceiling is 2,000 g and the target 1,700 g, so **it misses both** as worn in full (§6).
 - **New faces with no part:** the head cable's break-away, the detachable goggle and cup joints, and the side pads.
 
 ## 2. Every mating face
@@ -24,12 +24,12 @@ Status words: **decided** is in a controlled document or is the principal's; **p
 
 | # | Interface | Position (datum) | Envelope, mm | Tolerance | Force | Owner | Status |
 |---|---|---|---|---|---|---|---|
-| 1 | Tile to socket | Depth: two hooks and the back face, moulded in one part. Sideways: pocket walls. Turn: key `F-TH-01` | 40 across flats, 14 deep; 16 for T2 | ±0.30 side clearance; 0.1 play in depth | About 29 N to press home, 38 worst; 6.4 N on each leaf to let go | NP-TOOL-HEXTILE-001 | Size decided; catch proposed; **key has no dimensions** |
+| 1 | Tile to socket | Depth: two hooks and the back face, moulded in one part. Sideways: pocket walls. Turn: key `F-TH-01` | 40 across flats, 14 deep; 16 for T2 | ±0.30 side clearance; 0.1 play in depth | About 30 N to press home, 38 worst; 6.4 N on each leaf to let go, while pressing in with about 13 N | NP-TOOL-HEXTILE-001 | Size decided; catch proposed; **key has no dimensions** |
 | 2 | Tile seal | Silicone lip that wipes the pocket wall 13 deep | Lip in [structure.md](../structure/structure.md) §2 | | Sideways only; adds nothing to the catch | NP-TOOL-HEXTILE-001 | Proposed; the gasket groove is superseded |
-| 3 | Contacts to tile | Contact field 12.5 off the middle, three rows | 18 × 7.5; travel 0.75 nominal | 0.53 to 0.97 RSS; **0.25 worst, against 0.30 wanted** | 0.46 N each, 9.2 N a tile | `OI-SHELL2-12` | Proposed; misses by 0.05 at worst case |
+| 3 | Contacts to tile | Contact field 12.5 off the middle, three rows. A 1.0 spacer sits under the pins | 18 × 7.5; travel 0.81 nominal, stroke 1.27 | 0.60 to 1.02 RSS; 0.306 to 1.26 worst, against 0.30 to 1.27 | 0.49 N each, 9.7 N a tile | `OI-SHELL2-12` | Proposed; **passes with only 0.01 to spare at both ends,** on assumed tolerances (§3) |
 | 4 | Controller board to frame | Heat-post hole sets position, contact field sets the turn | Stiff plate 34 across flats a socket, hole 16.4 | ±0.2, assumed | Screws into each pocket floor | `OI-SHELL2-05` | Proposed ([board-envelopes.md](board-envelopes.md) §2) |
-| 5 | Heat post to shell | Tile sets the post; insert is bonded in the shell | 13 post, 15 cap, 20 insert | ±1.14 worst, taken by a sliding cap with 3.0 of stroke | 3 N a post, 3.7 at most; 126 N for 34 | None | Proposed ([structure.md](../structure/structure.md) §4) |
-| 6 | Socket frame to shell | Rim ring, 12 titanium M3 screws into bonded inserts | Ring 17 deep; gap for boards 5.25 | In the stack tolerances | 122 N on the worst screw in a 200 g drop | `MECH-1` | Proposed |
+| 5 | Heat post to shell | Tile sets the post; insert is bonded in the shell | 13 post, 15 cap, 20 insert | ±1.14 worst, taken by a sliding cap that moves 1.40 in and 1.50 out | 3 N a post, 3.7 at most; 126 N for 34 | None | Proposed ([structure.md](../structure/structure.md) §4) |
+| 6 | Socket frame to shell | Rim ring, 12 titanium M3 screws into bonded inserts | Ring 17 deep; gap for boards 5.25 | In the stack tolerances | 125 N on the worst screw in a 200 g drop | `MECH-1` | Proposed |
 | 7 | Bowl to bowl, latches, conductive bead | **Superseded:** one shell has no parting seam | | | | `OI-TSHELL2-02` | Falls away; Safety and EMC to confirm |
 | 8 | Wiring node to head board | One filtered opening at the rear rim | Flex, 68 ways | None | None: never opened by an owner | `OI-SHELL2-02` | Proposed; **parts missing** |
 | 9 | Head board to shell | Screws at the rear, outside the shield | Two halves of 48 × 62 on the curve; corners stand off 6 | None | Board, cover and cable pull | `OI-HTOOL-01` | **Missing** |
@@ -66,17 +66,32 @@ Status words: **decided** is in a controlled document or is the principal's; **p
 
 Tiles are changed from the head side. The spring contacts are behind the tile, so they push it towards the head. **Each tile now has its own catch:** an acetal leaf with a hook on each of two opposite sides. Squeezing both leaves lets the tile go. The force stays inside one socket and never reaches the shell. Sizes, loads and weak points are in [structure.md](../structure/structure.md) §2 and §3.
 
+### Contacts and the spacer
+
+Figures are from [structure.md](../structure/structure.md) §3 and §7. All 20 contacts touch at one height, except the seat contact.
+
+| Contact | Role | Pad | Travel, mm: nominal, RSS least, worst |
+|---|---|---|---|
+| **19, `SEAT#`**, last in the row of six | Seat contact | Set back 0.30 | 0.51, 0.30, **0.01** |
+| **6, `PGND`**, first in the row of six | Return of the seat contact | Not set back | 0.81, 0.60, 0.31 |
+| The other 18 | Power and signals | Not set back | 0.81, 0.60, 0.31 |
+
+- **The seat contact makes last and breaks first,** by at least 0.10 mm. Pulling a tile out opens it 0.33 ms before the power contacts, or 0.10 ms at least. Power must be cut within that 0.1 ms.
+- **At the worst case it may not touch at all.** The socket then stays off. That is the safe way to fail, but the tile looks dead. Safety must accept it (D13, D33).
+- **The spacer** is 1.0 mm of FR4, 8.6 × 18.2 mm, with 2.1 mm holes. It is bonded to the head side of the controller board in every one of the 34 sockets, and sits inside the 9.2 × 18.8 mm floor opening. With it the board bends 0.01 mm under the springs when clamped, or 0.05 when it only rests. Without it: 0.11 and 0.54.
+- **The driver board** is 35 mm across flats, cut to 17.3 mm from the middle at the two catches so that the squeezed leaves pass.
+
 **Superseded:** the clamp that pulls each tile by a stud, proposed here for two bowls (git history before 2026-12-26). `F-TH-03` in the tile tooling document still describes a plunger that presses from behind, so that document needs the change either way.
 
 ## 4. Heat post
 
-The post belongs to the tile: solid aluminium, 13 mm across, with a sliding cap 15 mm across that a 3 N spring presses against the closed inside of the shell. An insert 20 mm across carries the heat through the carbon sandwich. **The mu-metal is not cut.** Full table: [structure.md](../structure/structure.md) §4.
+The post belongs to the tile: solid aluminium, 13 mm across and 13.7 mm long, with a sliding cap 15 mm across that a 3 N spring presses against the closed inside of the shell. An insert 20 mm across carries the heat through the carbon sandwich. **The mu-metal is not cut.** Full table: [structure.md](../structure/structure.md) §4.
 
 | Case | K/W, target 4.29 |
 |---|---|
-| **13 mm post, 15 mm cap, tapered plate** | **4.07** |
-| Same, 16 mm tile | 4.16 |
-| Same, three uncertain layers 50 % worse | **4.67: misses** |
+| **13 mm post, 15 mm cap, tapered plate** | **3.95** |
+| Same, 16 mm tile | 4.04 |
+| Same, three uncertain layers 50 % worse | **4.55: misses** |
 | First concept here, 12 mm post, as published | 3.9, **wrong:** it left out the plate |
 | First concept with the plate step (0.53 K/W, flat 1 mm plate) | About 4.4: misses |
 
@@ -86,6 +101,7 @@ What is unproven:
 
 - **Three thin layers** are guesses: the shield fabric, the filler beside the mu-metal and the bond to the spreader. Test one post before tooling.
 - **The post is a safety part, and so is the graphite film.** Without the film the hottest face rises by about 11.7 °C ([thermal.md](../checks/thermal/thermal.md)).
+- **The cap spring has no part.** It must give 3.0 N at 3.0 mm high, with an outside of at most 14.8 mm and an inside of at least 13.4, about 0.6 N/mm, and at most 1.5 mm when closed.
 - **An 18 mm cap does not fit.** It meets the contacts. The largest round cap is 15.9 mm.
 - **Shielding.** 34 metal inserts near the cancellation coils carry eddy currents. EMC must review them before `EMF-1`.
 
@@ -141,11 +157,11 @@ Standard fit: 20 tiles of 14 mm, 14 blanks. From [structure.md](../structure/str
 | Part | Grams |
 |---|---|
 | Carbon sandwich shell (L1) | 289 |
-| 20 tiles, without posts and catches | 229 |
-| Socket frame | 225 |
+| 20 tiles, without posts and catches | 254 |
+| Socket frame | 229 |
 | Mu-metal and PETG (L2) | 225 |
 | Fit parts and side pads (no design) | 180 |
-| 20 heat posts with caps | 146 |
+| 20 heat posts with caps | 131 |
 | Ear cups and arms | 131 |
 | Controller boards, tails, contacts | 122 |
 | Head end of the cable, with the head board | 87 |
@@ -159,10 +175,11 @@ Standard fit: 20 tiles of 14 mm, 14 blanks. From [structure.md](../structure/str
 | 34 heat inserts | 11 |
 | Tile catches | 9 |
 | Palladium fabric (L3) | 8 |
+| 34 contact spacers | 6 |
 | Reserved hang point | 3 |
-| **Worn total** | **about 2,020** |
+| **Worn total** | **about 2,040** |
 
-- **Likely range 1,910 to 2,240 g.** Without goggles and cups 1,820 g. With all 34 tiles 2,230 g.
+- **Likely range 1,930 to 2,260 g.** Without goggles and cups 1,840 g. With all 34 tiles 2,260 g. With 16 mm sockets and tiles, 20 tiles come to 2,090 g.
 - **Two figures here may be low.** [split-architecture.md](split-architecture.md) §6 itemises the head end at 95 g, not 87. The redrawn controller boards add 6 to 18 g ([board-envelopes.md](board-envelopes.md) §2). Together that is 14 to 26 g more.
 - **Off the head:** about 130 g for the off-head unit, and its cable.
 - The balance point is about 13 mm behind the ear canals and 72 mm above them.
@@ -177,11 +194,11 @@ I cannot cite published guidance. The US Army page on head-supported mass and tw
 
 | Question | Recommendation |
 |---|---|
-| Accept about 20 to 50 g over the ceiling when goggles and cups are worn, or make them detachable? | Detachable (D27) |
+| Accept about 40 g over the ceiling, up to 70 g with the two low figures above, when goggles and cups are worn? | Accept for the test piece, and make them detachable (D27, D31) |
 | Is a headrest part of normal use? | Settle before detailed design |
 | Break-away force of the head cable | Safety first. No risk row was found for a cable at the neck |
 | Build the three-socket test piece first? | Yes, before any shell tooling ([structure.md](../structure/structure.md) §9) |
-| 16 mm sockets, 1 mm move, `OI-SINK-10` | Still open (D7 to D9) |
+| 16 mm sockets (about 50 g), 1 mm move, `OI-SINK-10` | Still open (D7 to D9) |
 
 **Decided since the first version:** the ear notch, the mass ceiling, on-ear cups or bone conduction, one shell, and electronics off the head.
 

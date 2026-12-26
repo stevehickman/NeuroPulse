@@ -16,14 +16,14 @@ A row is one kind of part, not one piece. A few rows are sets, for example a boa
 
 | Group | Decided | Candidate | No candidate | Undesigned | Rows |
 |---|---|---|---|---|---|
-| T1 helmet and box | 3 | 115 | 43 | 79 | 240 |
+| T1 helmet and box | 3 | 116 | 44 | 80 | 243 |
 | T1 accessories and options | 0 | 1 | 3 | 7 | 11 |
 | Not fitted on T1 | 0 | 9 | 0 | 7 | 16 |
 | Module testers | 0 | 4 | 7 | 5 | 16 |
 | T2 reserved | 0 | 3 | 6 | 6 | 15 |
-| **All** | 3 | 132 | 59 | 104 | 298 |
+| **All** | 3 | 133 | 60 | 105 | 301 |
 
-Of the 132 rows with a candidate, the leading one is rated GOOD on 78, POSSIBLE on 44 and LEAD on 10.
+Of the 133 rows with a candidate, the leading one is rated GOOD on 81, POSSIBLE on 42 and LEAD on 10.
 30 of them have no alternative. 13 rows have no quantity, because no source sets one.
 
 Ratings come from the two candidate files. Only 26 mechanical rows were read on a maker's page; the other mechanical ratings rest on search results.
@@ -43,14 +43,14 @@ Ratings come from the two candidate files. Only 26 mechanical rows were read on 
 - **"Not fitted"** also holds the two-bowl parts that the one shell removed: inner bowl, clamps, latches, rim bead and blind connector. They return only with the fallback design.
 - **"T1 option"** holds the support arm. It is a fallback and not part of the product.
 - **"Allowance"** in a quantity or package comes from the board outline study, not from a schematic.
-- **Mass** stands on one row for each group of parts. The rows add up to the 2.02 kg worn total in [mechanical.md](../interfaces/mechanical.md) §6. The off-head unit, about 130 g, and its cable are not in it.
+- **Mass** stands on one row for each group of parts. The rows add up to the 2.04 kg worn total in [mechanical.md](../interfaces/mechanical.md) §6. The off-head unit, about 130 g, and its cable are not in it.
 - **has_id** follows [module-id.md](../test/module-id.md) and decisions G2-6 to G2-11 in PROGRAM_PLAN.md §8. "Recommended" is left only on the controller boards and T2 parts. The EEG net and nasal probe IDs wait for a privacy ruling.
 
 ## 3. Parts with no candidate
 
 | Where | Parts |
 |---|---|
-| Tile | 1064 nm LED; scalp-facing temperature sensor |
+| Tile | 1064 nm LED; scalp-facing temperature sensor; cap spring of the heat post (specified, none in stock) |
 | Controller board | Over-temperature test pulls and tap buffer |
 | Shell | Insulating overwrap for the heat spreader; status lights |
 | Node and EEG board | Fluxgate converter; node-to-EEG connector; return-electrode and guard amplifier; low-noise regulator; clock |
@@ -66,7 +66,7 @@ Ratings come from the two candidate files. Only 26 mechanical rows were read on 
 | Module testers | Controller; limited supply and VLED clamp; lights and button; Bluetooth radio (G2-9); input protection; depot 24 V supply; depot light detector |
 | T2 | Cap connector; neck gel pad, cable and current source; TMS energy store and driver; TMS cable |
 
-Only the two goggle micro-LEDs were searched for and not found. The other parts have no slot in either candidate file.
+Only the two goggle micro-LEDs and the cap spring were searched for and not found. The other parts have no slot in either candidate file.
 
 **The safety circuits now have candidates** ([safety-circuits.md](../interfaces/safety-circuits.md)). A candidate part is not a reviewed circuit: Safety has seen none of them. The second supply cut and output senses also need the decision of 2026-09-25 reopened. The clamp on the 3.3 V safety rail and the goggle sensor supply have no candidate and no row yet. **Safety parts still missing:** the scalp-facing temperature sensor, the off-head temperature sensor, the safety rail's own regulator and the AUX converter.
 
@@ -75,7 +75,7 @@ Only the two goggle micro-LEDs were searched for and not found. The other parts 
 | Where | Parts |
 |---|---|
 | Tile | Body; heat post; catch leaf; carrier plate; light board; driver board; small parts; blank and its insert |
-| Socket frame | Frame; socket pocket; edge trim |
+| Socket frame | Frame; socket pocket; contact spacer; edge trim |
 | Controllers | Boards; tails; small parts |
 | Shell | Shell; post inserts; hang point; filter plate; fluxgate mount; coils and formers; coil wiring; temple light wiring |
 | Rear | Node board; EEG amplifier board; EEG input network; node capacitors |
@@ -146,7 +146,8 @@ Only risks that a source states, or that the candidate files show directly.
 | Part | Risk | Source |
 |---|---|---|
 | EEG amplifier ADS1299 | Single source, and its supply life is in question | `OI-EEGNET-29` |
-| 808 to 830 nm LED | One candidate left that does not fail, on paper only | [electronic-candidates.md](electronic-candidates.md) §2.1 |
+| 808 to 830 nm LED | One maker, Luminus. It sells one light group, and no voltage group can be ordered, so a lot may arrive at the worst figures | [tile.md](../tile/tile.md) §2; `OI-LED-06` |
+| Cap spring of the heat post | No stock part; made to order | [structure.md](../structure/structure.md) §4 |
 | Optical window bonding | No supplier selected. Stated lead time is 8 weeks from selection, before a 200-cycle test | RISK-04 in `docs/status/pending-decisions.md` |
 | Head cable connector | One family found with enough contacts, and its maker's page was not opened | split-architecture.md §4.3 |
 | Palladium-coated polyester | No seller found; only custom coating | [mechanical-candidates.md](mechanical-candidates.md) §2.4 |
@@ -159,7 +160,7 @@ The 1.8 V converter, the controller's AND gate, the goggle seat sensor, and seve
 
 ## 7. What this register does not settle
 
-- **The mix of tile types.** It changes the LED, regulator and blanking plug counts.
+- **The mix of tile types.** It changes the LED and regulator counts. The register counts 20 T1-A tiles: 560 near-infrared and 480 red LEDs, spares not counted.
 - **Which board carries the storage,** head or off-head. The register follows the recommendation: head.
 - **Whether the goggles and ear cups detach** (D27). The register assumes that they do.
 - **How many head cables are in the box.**

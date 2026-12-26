@@ -4,6 +4,8 @@
 
 **Basis:** One-shell layout in [PROGRAM_PLAN.md](../../PROGRAM_PLAN.md) §8; option R in [weight-report.md](../../checks/weight/weight-report.md), 2.34 kg nominal with goggles and ear cups; hang point in [structure.json](../../structure/structure.json).
 
+**Mass since this was written:** the helmet is now 2.04 kg nominal, not 2.34 ([structure.md](../../structure/structure.md) §8). The 2.0 to 3.0 kg range below still covers it, at the 1.2 kg setting. The figures were not rerun, because the arm is a fallback.
+
 **Files:** [support-arm.ts](support-arm.ts) makes [support-arm.json](support-arm.json) and [support-arm.svg](support-arm.svg) from [bom.csv](bom.csv). `bun hardware/design/accessories/support-arm/support-arm.ts --check` repeats every figure and design check.
 
 **Marks:** **(assumed)** has no source, and needs a row in the register of unjustified choices before a controlled document uses it. Everything else is calculated from the figures beside it. Nothing is measured.

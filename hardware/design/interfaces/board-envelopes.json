@@ -10393,40 +10393,64 @@
  "others": [
   {
    "id": "TILE-LED",
-   "name": "Tile light board, all tile types",
+   "name": "Tile light board, T1-A",
    "outlineMm": "hexagon",
-   "faceMm2": 1186,
+   "faceMm2": 1151,
    "sidesUsed": 1,
-   "thicknessMm": 0.2,
-   "form": "Flex, curved to 87 mm",
-   "heightTopMm": 2.25,
+   "thicknessMm": 0.4,
+   "form": "Flat, on the heat plate",
+   "heightTopMm": 2.61,
    "heightBottomMm": 0,
-   "partsMm2": 1130,
+   "partsMm2": 827,
    "fillLimit": 0.97,
-   "boardMm2": 1164,
-   "tallestMm": 0.8,
-   "fillPct": 95,
+   "boardMm2": 853,
+   "tallestMm": 2.61,
+   "fillPct": 72,
    "fits": true,
-   "mount": "Bonded to the tile's front ledge; middle of the lattice on the tile axis",
+   "mount": "Bonded to the tile's aluminium plate, 3.23 mm behind the face; cut to 17.35 from the middle over 14.9 at the two catches",
    "connectors": "Flex tongue to the driver board",
-   "keepOut": "Whole face is optical. No other part fits between the LEDs",
-   "status": "Lattice specified; layers, copper and thickness open (OI-HEXTILE-12)",
+   "keepOut": "Whole face is optical. Six of the 61 sites stay spare",
+   "status": "Chosen in tile/tile.md section 3; layers and copper open (OI-HEXTILE-12)",
    "parts": [
     [
-     "LED 3.5 × 2.8 on a 3.80 mm lattice, 90 sites",
-     90,
-     3.3,
-     2.79,
-     0.8,
-     "csv"
+     "SST-10 near-infrared LED, 3.45 square, on a 4.4 mm lattice",
+     28,
+     3.45,
+     3.45,
+     2.03,
+     "tile-parts.csv"
     ],
     [
-     "VEMD4080 photodiode, site 0",
-     1,
+     "XP-L red LED, 3.45 square, same lattice",
+     24,
+     3.45,
+     3.45,
+     2.61,
+     "tile-parts.csv"
+    ],
+    [
+     "VEMD4080 photodiode, centre site",
+     2,
      2,
      1.25,
      0.7,
      "csv"
+    ],
+    [
+     "Temperature sensor, 0603",
+     1,
+     1.6,
+     0.8,
+     0.8,
+     "allow"
+    ],
+    [
+     "TMP390 temperature switch, SOT-563",
+     1,
+     1.6,
+     1.6,
+     0.6,
+     "tile-parts.csv"
     ]
    ]
   },
@@ -10443,11 +10467,11 @@
    "form": "Flat",
    "heightTopMm": 2.7,
    "heightBottomMm": 0,
-   "partsMm2": 187,
+   "partsMm2": 236,
    "fillLimit": 0.6,
-   "boardMm2": 312,
+   "boardMm2": 394,
    "tallestMm": 2.5,
-   "fillPct": 61,
+   "fillPct": 77,
    "fits": false,
    "mount": "Cavity in the tile back",
    "connectors": "Flex to the light board and to the 20 pads",
@@ -10463,12 +10487,28 @@
      "csv"
     ],
     [
-     "TPS92612 string regulator, SOT-23-5",
+     "TLV9061 regulator amplifier, SC70",
+     7,
+     2.2,
+     2.1,
+     1.1,
+     "pkg"
+    ],
+    [
+     "Regulator transistor, SOT-23",
      7,
      2.9,
-     2.8,
-     1.45,
-     "pkg"
+     2.4,
+     1.1,
+     "allow"
+    ],
+    [
+     "LM4040 reference, SOT-23",
+     1,
+     2.9,
+     2.4,
+     1.1,
+     "allow"
     ],
     [
      "Low-side switch, 1.0 × 0.6",
@@ -10525,11 +10565,11 @@
    "form": "Flat",
    "heightTopMm": 2.7,
    "heightBottomMm": 0,
-   "partsMm2": 195,
+   "partsMm2": 244,
    "fillLimit": 0.6,
-   "boardMm2": 325,
+   "boardMm2": 407,
    "tallestMm": 2.5,
-   "fillPct": 63,
+   "fillPct": 79,
    "fits": false,
    "mount": "As T1-A",
    "connectors": "As T1-A",
@@ -10545,12 +10585,28 @@
      "csv"
     ],
     [
-     "TPS92612 string regulator, SOT-23-5",
+     "TLV9061 regulator amplifier, SC70",
+     7,
+     2.2,
+     2.1,
+     1.1,
+     "pkg"
+    ],
+    [
+     "Regulator transistor, SOT-23",
      7,
      2.9,
-     2.8,
-     1.45,
-     "pkg"
+     2.4,
+     1.1,
+     "allow"
+    ],
+    [
+     "LM4040 reference, SOT-23",
+     1,
+     2.9,
+     2.4,
+     1.1,
+     "allow"
     ],
     [
      "Low-side switch, 1.0 × 0.6",
@@ -10607,11 +10663,11 @@
    "form": "Flat",
    "heightTopMm": 2.7,
    "heightBottomMm": 0,
-   "partsMm2": 145,
+   "partsMm2": 178,
    "fillLimit": 0.6,
-   "boardMm2": 242,
+   "boardMm2": 296,
    "tallestMm": 2.5,
-   "fillPct": 47,
+   "fillPct": 58,
    "fits": true,
    "mount": "As T1-A",
    "connectors": "As T1-A, and two electrodes",
@@ -10627,12 +10683,28 @@
      "csv"
     ],
     [
-     "TPS92612 string regulator, SOT-23-5",
+     "TLV9061 regulator amplifier, SC70",
+     4,
+     2.2,
+     2.1,
+     1.1,
+     "pkg"
+    ],
+    [
+     "Regulator transistor, SOT-23",
      4,
      2.9,
-     2.8,
-     1.45,
-     "pkg"
+     2.4,
+     1.1,
+     "allow"
+    ],
+    [
+     "LM4040 reference, SOT-23",
+     1,
+     2.9,
+     2.4,
+     1.1,
+     "allow"
     ],
     [
      "Low-side switch, 1.0 × 0.6",
@@ -10680,19 +10752,19 @@
    "id": "TILE-RING",
    "name": "Tile driver board, ring form round the 13 mm post",
    "outlineMm": "hexagon",
-   "faceMm2": 717,
+   "faceMm2": 711,
    "sidesUsed": 1,
    "thicknessMm": 0.8,
    "form": "Flat",
    "heightTopMm": 2.7,
    "heightBottomMm": 0,
-   "partsMm2": 195,
+   "partsMm2": 217,
    "fillLimit": 0.6,
-   "boardMm2": 325,
+   "boardMm2": 361,
    "tallestMm": 2.5,
-   "fillPct": 27,
+   "fillPct": 31,
    "fits": true,
-   "mount": "Three bosses inside the tile wall",
+   "mount": "Three bosses inside the tile wall; cut to 17.3 from the middle at the two catches",
    "connectors": "20 pads on the same board, 12.5 mm off the middle",
    "keepOut": "Post, contact field, seal band",
    "status": "The live form: the post now takes the middle of the tile (structure.md section 4)",
@@ -10706,16 +10778,32 @@
      "csv"
     ],
     [
-     "TPS92612 string regulator, SOT-23-5",
-     7,
-     2.9,
-     2.8,
-     1.45,
+     "TLV9061 regulator amplifier, SC70",
+     6,
+     2.2,
+     2.1,
+     1.1,
      "pkg"
     ],
     [
+     "Regulator transistor, SOT-23",
+     6,
+     2.9,
+     2.4,
+     1.1,
+     "allow"
+    ],
+    [
+     "LM4040 reference, SOT-23",
+     1,
+     2.9,
+     2.4,
+     1.1,
+     "allow"
+    ],
+    [
      "Low-side switch, 1.0 × 0.6",
-     3,
+     2,
      1,
      0.6,
      0.36,
@@ -10723,7 +10811,7 @@
     ],
     [
      "TLV7012 average-current trip, WSON",
-     3,
+     2,
      2,
      2,
      0.8,
@@ -10739,7 +10827,7 @@
     ],
     [
      "Sense resistor, 0603",
-     7,
+     6,
      1.6,
      0.8,
      0.5,
@@ -10754,6 +10842,31 @@
      "allow"
     ]
    ]
+  },
+  {
+   "id": "SPACER",
+   "name": "Contact spacer, one per socket",
+   "outlineMm": [
+    18.2,
+    8.6
+   ],
+   "faceMm2": 157,
+   "sidesUsed": 1,
+   "thicknessMm": 1,
+   "form": "Flat FR4, 20 holes of 2.1",
+   "heightTopMm": 0,
+   "heightBottomMm": 0,
+   "partsMm2": 0,
+   "fillLimit": 0.6,
+   "boardMm2": 0,
+   "tallestMm": 0,
+   "fillPct": 0,
+   "fits": true,
+   "mount": "Bonded to the head side of the controller board, under the contact pins, inside the 9.2 × 18.8 floor opening",
+   "connectors": "None",
+   "keepOut": "Nothing but the pins",
+   "status": "Settled in structure/structure.md section 3",
+   "parts": []
   },
   {
    "id": "BLANK",

@@ -6,6 +6,8 @@
 
 **Files:** [weight.ts](weight.ts) makes [weight.json](weight.json) and [weight-options.svg](weight-options.svg). `bun hardware/design/checks/weight/weight.ts --check` reproduces both in about 45 s.
 
+**Superseded in part, 2026-12-26.** The live mass is **2.04 kg** worn with everything and 20 tiles, **1.84 kg** without goggles and ear cups ([structure.md](../../structure/structure.md) §8), not 2.3 and 2.0. Eleven of the 22 fixed-zone light protocols are refused with 20 tiles, not nine ([layout34.md](../../layout34/layout34.md)). The number of tiles lit at once is five at 25 °C and two at 30 °C with margin ([thermal.md](../thermal/thermal.md) §5), not 6 to 10. The shell areas, ear results and the choice of one shell stand.
+
 **Everything here is calculated on modelled adults and assumed parts. Nothing has been measured.** Shielding figures are design targets.
 
 ![Weight by layout, and the ear notch](weight-options.svg)

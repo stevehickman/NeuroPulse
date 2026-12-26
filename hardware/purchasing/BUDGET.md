@@ -13,17 +13,17 @@
 ## 1. One-page summary
 
 <!-- auto:headline -->
-**Recommended budget: $102,300, from $42,900 to $264,100.** Every price being low, or every price being high, at once is unlikely. If prices miss separately, expect about $91,000 to $132,000.
+**Recommended budget: $102,500, from $43,100 to $264,600.** Every price being low, or every price being high, at once is unlikely. If prices miss separately, expect about $91,000 to $132,000.
 
-Likely cost of the cheapest path: **$37,300**. Of the full path: **$152,500**.
+Likely cost of the cheapest path: **$37,500**. Of the full path: **$152,800**.
 <!-- /auto -->
 
 <!-- auto:paths -->
 | Path | What you get | Low | Likely | High |
 |---|---|---|---|---|
-| Cheapest | Bench system: printed shell, six lit tiles, main boards, one EEG net. **Not a complete helmet** | $16,800 | $37,300 | $87,100 |
-| Recommended | One complete helmet with 20 tiles, spares, and a printed second shell for rough tests | $42,900 | $102,300 | $264,100 |
-| Full | Two complete helmets, one more spin of the hard boards, more owned gear | $64,000 | $152,500 | $397,900 |
+| Cheapest | Bench system: printed shell, six lit tiles, main boards, one EEG net. **Not a complete helmet** | $16,900 | $37,500 | $87,600 |
+| Recommended | One complete helmet with 20 tiles, spares, and a printed second shell for rough tests | $43,100 | $102,500 | $264,600 |
+| Full | Two complete helmets, one more spin of the hard boards, more owned gear | $64,200 | $152,800 | $398,500 |
 <!-- /auto -->
 
 **Do not release it all at once.** Each stage pays for one decision, and you can stop after any of them.
@@ -35,12 +35,12 @@ Likely cost of the cheapest path: **$37,300**. Of the full path: **$152,500**.
 |---|---|---|---|---|---|
 | 1. Weight test | Can people wear 2 kg? | $120 | $210 | $380 | $210 |
 | 2. LED lab result | Is the near-infrared LED efficient enough to need no fan? | $1,380 | $3,430 | $7,100 | $3,630 |
-| 3. Three-socket test piece | One shell, or back to two bowls? | $2,730 | $5,710 | $10,600 | $9,340 |
-| 4. Electronics start | Can the main processor's converter be used near the EEG? | $2,650 | $3,890 | $6,000 | $13,230 |
-| 5. Board bring-up | Do the boards, the safety cut-offs and six lit tiles work on the bench? | $11,240 | $23,360 | $51,820 | $36,590 |
-| 6. First full helmet built | Does it go together, and do all parts work at once? | $20,190 | $53,550 | $156,490 | $90,140 |
-| 7. Helmet tested | Is it safe and good enough to go on? | $4,610 | $12,130 | $31,680 | $102,270 |
-| **Total** | | $42,920 | $102,270 | $264,070 | $102,270 |
+| 3. Three-socket test piece | One shell, or back to two bowls? | $2,830 | $5,880 | $10,980 | $9,520 |
+| 4. Electronics start | Can the main processor's converter be used near the EEG? | $2,650 | $3,890 | $6,000 | $13,400 |
+| 5. Board bring-up | Do the boards, the safety cut-offs and six lit tiles work on the bench? | $11,250 | $23,360 | $51,820 | $36,760 |
+| 6. First full helmet built | Does it go together, and do all parts work at once? | $20,220 | $53,590 | $156,610 | $90,350 |
+| 7. Helmet tested | Is it safe and good enough to go on? | $4,610 | $12,130 | $31,680 | $102,490 |
+| **Total** | | $43,070 | $102,490 | $264,580 | $102,490 |
 <!-- /auto -->
 
 - **The first three stages answer the questions most likely to stop or change the design**, for under a tenth of the likely total. Stage 4 can run beside stage 3.
@@ -54,16 +54,16 @@ Likely cost of the cheapest path: **$37,300**. Of the full path: **$152,500**.
 | Category | Low | Likely | High | Share of likely |
 |---|---|---|---|---|
 | Components and LEDs | $6,350 | $10,030 | $19,100 | 10 % |
-| Circuit boards | $6,020 | $13,560 | $34,450 | 13 % |
-| Helmet parts | $7,960 | $19,120 | $49,810 | 19 % |
+| Circuit boards | $6,030 | $13,590 | $34,510 | 13 % |
+| Helmet parts | $8,040 | $19,260 | $50,110 | 19 % |
 | Accessories | $1,070 | $2,710 | $7,350 | 3 % |
 | Lab gear | $6,750 | $10,250 | $16,330 | 10 % |
 | Development tools | $970 | $1,400 | $2,180 | 1 % |
 | Fixtures and tester | $930 | $2,250 | $5,710 | 2 % |
 | Outside labs | $4,500 | $10,800 | $23,300 | 11 % |
-| Shipping, duty and tax | $4,760 | $16,110 | $47,310 | 16 % |
-| Contingency | $3,600 | $16,040 | $58,520 | 16 % |
-| **Total** | $42,920 | $102,270 | $264,070 | 100 % |
+| Shipping, duty and tax | $4,800 | $16,140 | $47,380 | 16 % |
+| Contingency | $3,610 | $16,070 | $58,600 | 16 % |
+| **Total** | $43,070 | $102,490 | $264,580 | 100 % |
 <!-- /auto -->
 
 ## 2. The three paths
@@ -73,12 +73,12 @@ Likely cost of the cheapest path: **$37,300**. Of the full path: **$152,500**.
 |---|---|---|---|---|---|
 | 1. Weight test | $120 to $380 | $210 | $210 | $210 | $120 to $380 |
 | 2. LED lab result | $850 to $4,230 | $2,000 | $3,430 | $3,430 | $1,380 to $7,100 |
-| 3. Three-socket test piece | $2,460 to $7,770 | $4,720 | $5,710 | $5,710 | $2,730 to $10,600 |
-| 4. Electronics start | $2,200 to $4,650 | $3,130 | $3,890 | $4,340 | $2,860 to $6,900 |
-| 5. Board bring-up | $6,630 to $35,170 | $14,980 | $23,360 | $29,330 | $14,860 to $63,040 |
-| 6. First full helmet built | $3,950 to $30,210 | $10,620 | $53,550 | $92,390 | $35,210 to $267,230 |
-| 7. Helmet tested | $600 to $4,660 | $1,630 | $12,130 | $17,130 | $6,880 to $42,650 |
-| **Total** | $16,800 to $87,070 | $37,280 | $102,270 | $152,530 | $64,050 to $397,900 |
+| 3. Three-socket test piece | $2,560 to $8,150 | $4,890 | $5,880 | $5,880 | $2,830 to $10,980 |
+| 4. Electronics start | $2,200 to $4,650 | $3,130 | $3,890 | $4,340 | $2,870 to $6,900 |
+| 5. Board bring-up | $6,630 to $35,170 | $14,980 | $23,360 | $29,330 | $14,870 to $63,040 |
+| 6. First full helmet built | $3,970 to $30,340 | $10,660 | $53,590 | $92,480 | $35,270 to $267,480 |
+| 7. Helmet tested | $600 to $4,660 | $1,630 | $12,130 | $17,130 | $6,890 to $42,650 |
+| **Total** | $16,930 to $87,570 | $37,490 | $102,490 | $152,790 | $64,220 to $398,540 |
 <!-- /auto -->
 
 | Path | What it answers | What it leaves open |
@@ -191,7 +191,7 @@ Three numbers in a cell are for the cheapest, recommended and full paths, or for
 | B101 | Trial shell printed near home, PETG, 228 cm3 | 1 / 1 / 1 | $57 / $100 / $200 | $100 | Comparable. Low is an old peer listing at $0.25 a cm3. Ask three local printers. Takes the place of M3 | - |
 | B102 | Postage for the shell, or one trip to fetch it | 1 / 1 / 1 | $12 / $25 / $45 | $30 | Judgement. A small-car ferry fare of $16.05 a crossing was seen in a search extract, so postage may be cheaper | - |
 | B103 | Ballast weights, foam discs and strapping | 1 / 1 / 1 | $33 / $46 / $61 | $50 | Shopping list | W1, W2 |
-| BT01 | Sales tax, Kitsap County, Washington | - | 9.3 / 9.4 / 9.4 % | $20 | Search extract. State notice for January 2027 gives 9.3 % for the county outside towns; a guide lists 9.3 % in the delivery area for 2026, before a 0.1 point rise | - |
+| BT01 | Sales tax, Kitsap County, Washington | - | 9.4 / 9.4 / 9.4 % | $20 | Search extract. Rate from 1 January 2027: 9.3 % in the delivery area in 2026, plus the 0.1 point rise in the state's Kitsap County notice. Search extract | - |
 | BC01 | Contingency, stages 1 to 4 | - | 5 / 10 / 15 % | $20 | Judgement. Most of these parts are listed and drawn | - |
 <!-- /auto -->
 
@@ -204,14 +204,14 @@ Three numbers in a cell are for the cheapest, recommended and full paths, or for
 
 | Line | Item | Number: cheapest / recommended / full | Each, low / likely / high | Recommended, likely | Basis | Shopping list |
 |---|---|---|---|---|---|---|
-| B201 | LEDs for the bench test, five types | 1 / 1 / 1 | $134 / $169 / $212 | $170 | Shopping list. 15 of each | L1, L2, L3, L4, L5 |
+| B201 | LEDs for the bench test, five types | 1 / 1 / 1 | $134 / $169 / $212 | $170 | Shopping list. 15 of each: 10 to test, 2 spare, 3 for soldering losses | L1, L2, L3, L4, L5 |
 | B202 | Shipping and tariff for the LEDs | 1 / 1 / 1 | $0.00 / $46 / $102 | $50 | Shopping list | S1, S2, S3 |
 | B203 | LED coupon panels and stencil | 1 / 1 / 1 | $33 / $64 / $102 | $60 | Shopping list. Layout not drawn. Its duty is in this budget's own duty lines, not S5 | M1, M2 |
 | B204 | Shipping for the coupon parcel alone | 1 / 1 / 1 | $20 / $35 / $60 | $40 | Judgement. Shell now made locally, so S4 no longer fits | - |
 | B205 | Fitting the LEDs to the coupons | 1 / 1 / 1 | $100 / $250 / $600 | $250 | Judgement. No quote. Ask the coupon maker first | - |
 | B206 | Lab measures 4 coupons | 1 / 0 / 0 | $500 / $1,200 / $2,500 | $0 | Judgement. Range from section 6 of the shopping list | - |
 | B207 | Lab measures 12 coupons | 0 / 1 / 1 | $1,000 / $2,500 / $5,000 | $2,500 | Shopping list. No lab publishes a price | N6 |
-| BT01 | Sales tax, Kitsap County, Washington | - | 9.3 / 9.4 / 9.4 % | $50 | Search extract. State notice for January 2027 gives 9.3 % for the county outside towns; a guide lists 9.3 % in the delivery area for 2026, before a 0.1 point rise | - |
+| BT01 | Sales tax, Kitsap County, Washington | - | 9.4 / 9.4 / 9.4 % | $50 | Search extract. Rate from 1 January 2027: 9.3 % in the delivery area in 2026, plus the 0.1 point rise in the state's Kitsap County notice. Search extract | - |
 | BC01 | Contingency, stages 1 to 4 | - | 5 / 10 / 15 % | $310 | Judgement. Most of these parts are listed and drawn | - |
 <!-- /auto -->
 
@@ -220,12 +220,12 @@ Three numbers in a cell are for the cheapest, recommended and full paths, or for
 ### Stage 3: three-socket test piece
 
 <!-- auto:stage3 -->
-**Stage total: $2,730 / $5,710 / $10,600 (low / likely / high).**
+**Stage total: $2,830 / $5,880 / $10,980 (low / likely / high).**
 
 | Line | Item | Number: cheapest / recommended / full | Each, low / likely / high | Recommended, likely | Basis | Shopping list |
 |---|---|---|---|---|---|---|
-| B301 | Three-socket test piece, made parts, with shipping and tariff | 1 / 1 / 1 | $782 / $1,663 / $2,740 | $1,660 | Shopping list. Sizes are being changed now | T1, T2, T3, T4, T5, T6, T7, S7, S8 |
-| B302 | Small parts for the test piece, with shipping | 1 / 1 / 1 | $774 / $1,239 / $1,806 | $1,240 | Shopping list | P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11, P12, S9 |
+| B301 | Three-socket test piece, made parts, with shipping and tariff | 1 / 1 / 1 | $827 / $1,735 / $2,930 | $1,740 | Shopping list. Sizes settled 2026-12-26. Waits only for the purchase hold | T1, T2, T3, T4, T5, T6, T7, T8, T9, S7, S8 |
+| B302 | Small parts for the test piece, with shipping | 1 / 1 / 1 | $814 / $1,311 / $1,916 | $1,310 | Shopping list. The cap spring has a specification but no maker | P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11, P12, P13, P14, S9 |
 | B303 | Second round of test-piece parts | 0 / 1 / 1 | $200 / $600 / $1,500 | $600 | Judgement. Leaves, lips and pockets are the parts most likely to need a second try | - |
 | B304 | Bench power supply and two multimeters, with shipping | 1 / 1 / 1 | $395 / $531 / $698 | $530 | Shopping list. Used again at every later stage | G5, G6, S10 |
 | B305 | Force gauge, caliper, dial gauge and height gauge | 1 / 1 / 1 | $115 / $363 / $665 | $360 | Shopping list | Q6, Q7 |
@@ -233,8 +233,8 @@ Three numbers in a cell are for the cheapest, recommended and full paths, or for
 | B307 | Thermal grease | 1 / 1 / 1 | $7.00 / $11 / $16 | $10 | Shopping list | L8 |
 | B308 | Splash and swap test rig, home made | 1 / 1 / 1 | $30 / $70 / $200 | $70 | Judgement. Also serves the helmet splash test | - |
 | BD03 | Duty on plastic parts made in China | - | 20 / 37.5 / 50 % | $230 | Judgement | - |
-| BT01 | Sales tax, Kitsap County, Washington | - | 9.3 / 9.4 / 9.4 % | $450 | Search extract. State notice for January 2027 gives 9.3 % for the county outside towns; a guide lists 9.3 % in the delivery area for 2026, before a 0.1 point rise | - |
-| BC01 | Contingency, stages 1 to 4 | - | 5 / 10 / 15 % | $520 | Judgement. Most of these parts are listed and drawn | - |
+| BT01 | Sales tax, Kitsap County, Washington | - | 9.4 / 9.4 / 9.4 % | $460 | Search extract. Rate from 1 January 2027: 9.3 % in the delivery area in 2026, plus the 0.1 point rise in the state's Kitsap County notice. Search extract | - |
+| BC01 | Contingency, stages 1 to 4 | - | 5 / 10 / 15 % | $530 | Judgement. Most of these parts are listed and drawn | - |
 <!-- /auto -->
 
 **Change course if** the catch, splash or heat test fails. The fallback is two bowls, at about 2.85 kg. Many sizes in stages 5 and 6 would change.
@@ -262,7 +262,7 @@ Three numbers in a cell are for the cheapest, recommended and full paths, or for
 | B414 | Hardware keys that hold the signing keys | 1 / 2 / 2 | $30 / $55 / $100 | $110 | Judgement. Two, so that a lost key does not end the project | - |
 | B415 | Spare safety processors for one-time memory trials | 3 / 5 / 10 | $3.00 / $5.00 / $8.00 | $30 | Judgement. Each identity write is permanent and uses up a chip | - |
 | BD04 | Tariff added by US distributors | - | 0 / 8 / 15 % | $90 | Judgement. Shopping list section 5 allows up to 15 % | - |
-| BT01 | Sales tax, Kitsap County, Washington | - | 9.3 / 9.4 / 9.4 % | $300 | Search extract. State notice for January 2027 gives 9.3 % for the county outside towns; a guide lists 9.3 % in the delivery area for 2026, before a 0.1 point rise | - |
+| BT01 | Sales tax, Kitsap County, Washington | - | 9.4 / 9.4 / 9.4 % | $300 | Search extract. Rate from 1 January 2027: 9.3 % in the delivery area in 2026, plus the 0.1 point rise in the state's Kitsap County notice. Search extract | - |
 | BC01 | Contingency, stages 1 to 4 | - | 5 / 10 / 15 % | $350 | Judgement. Most of these parts are listed and drawn | - |
 <!-- /auto -->
 
@@ -271,14 +271,14 @@ This stage covers the noise test in `NP-EMC-SMPS-001` up to the steps that need 
 ### Stage 5: board bring-up
 
 <!-- auto:stage5 -->
-**Stage total: $11,240 / $23,360 / $51,820 (low / likely / high).**
+**Stage total: $11,250 / $23,360 / $51,820 (low / likely / high).**
 
 | Line | Item | Number: cheapest / recommended / full | Each, low / likely / high | Recommended, likely | Basis | Shopping list |
 |---|---|---|---|---|---|---|
 | B501 | Tile light and driver boards, first lot, bare | 1 / 1 / 1 | $100 / $250 / $700 | $250 | Comparable. Basic flexible boards from $25 for 5 on the maker's page; ours need thick copper | - |
 | B502 | Fitting parts to six tiles | 1 / 1 / 1 | $120 / $250 / $600 | $250 | Comparable. Set-up $51 for two sides on JLCPCB's page, plus stencil, feeders and hand work | - |
-| B503 | LEDs for one tile, 28 near-infrared and 24 red | 6 / 6 / 6 | $93 / $138 / $254 | $830 | Comparable. Near-infrared $2.05 to $6.00, likely $2.70; red $1.50 to $3.60, likely $2.60. Extract for the S810 version: $2.32 at 100, $2.05 at 500 | - |
-| B504 | Other electronic parts for one tile | 6 / 6 / 6 | $8.00 / $14 / $25 | $80 | Judgement | - |
+| B503 | LEDs for one tile, 28 near-infrared and 24 red | 6 / 6 / 6 | $93 / $138 / $254 | $830 | Comparable. 168 near-infrared and 144 red LEDs in all. Near-infrared $2.05 to $6.00, likely $2.70; red $1.50 to $3.60, likely $2.60. Extract for the S810 version: $2.32 at 100, $2.05 at 500 | - |
+| B504 | Other electronic parts for one tile | 6 / 6 / 6 | $8.00 / $14 / $25 | $80 | Judgement. Includes the 70 °C cutoff switch | - |
 | B505 | Controller board, first design only, bare rigid-flex, lot of five | 1 / 1 / 2 | $180 / $400 / $1,200 | $400 | Search extract. Three published guides: $180 to $350 a panel, $250 to $400 for five, $600 to $1,200 for up to ten | - |
 | B506 | Fitting parts to two controller boards | 1 / 1 / 2 | $100 / $220 / $450 | $220 | Comparable. As the tiles | - |
 | B507 | Parts for one controller board | 2 / 2 / 4 | $25 / $45 / $80 | $90 | Judgement | - |
@@ -324,7 +324,7 @@ This stage covers the noise test in `NP-EMC-SMPS-001` up to the steps that need 
 | B547 | Distributor parcels | 3 / 5 / 8 | $0.00 / $10 / $25 | $50 | Comparable. Digi-Key ground $6.99 | - |
 | BD01 | Duty on boards made in China | - | 12.5 / 37.5 / 50 % | $1,690 | Search extract. 12.5 % for some plain boards, 37.5 % for most, both from trade articles. High is judged | - |
 | BD04 | Tariff added by US distributors | - | 0 / 8 / 15 % | $250 | Judgement. Shopping list section 5 allows up to 15 % | - |
-| BT01 | Sales tax, Kitsap County, Washington | - | 9.3 / 9.4 / 9.4 % | $1,600 | Search extract. State notice for January 2027 gives 9.3 % for the county outside towns; a guide lists 9.3 % in the delivery area for 2026, before a 0.1 point rise | - |
+| BT01 | Sales tax, Kitsap County, Washington | - | 9.4 / 9.4 / 9.4 % | $1,600 | Search extract. Rate from 1 January 2027: 9.3 % in the delivery area in 2026, plus the 0.1 point rise in the state's Kitsap County notice. Search extract | - |
 | BC02 | Contingency, stages 5 to 7 | - | 10 / 20 / 30 % | $3,890 | Judgement. Half of the parts have no choice made yet | - |
 <!-- /auto -->
 
@@ -333,14 +333,14 @@ This stage covers the noise test in `NP-EMC-SMPS-001` up to the steps that need 
 ### Stage 6: first full helmet
 
 <!-- auto:stage6 -->
-**Stage total: $20,190 / $53,550 / $156,490 (low / likely / high).**
+**Stage total: $20,220 / $53,590 / $156,610 (low / likely / high).**
 
 | Line | Item | Number: cheapest / recommended / full | Each, low / likely / high | Recommended, likely | Basis | Shopping list |
 |---|---|---|---|---|---|---|
 | B601 | Tile boards, final lot for 26 tiles, bare | 0 / 1 / 2 | $200 / $450 / $1,200 | $450 | Comparable | - |
 | B602 | Fitting parts to 24 tiles | 0 / 1 / 2 | $250 / $500 / $1,200 | $500 | Comparable | - |
-| B603 | LEDs for one tile, 28 near-infrared and 24 red | 0 / 24 / 44 | $93 / $138 / $254 | $3,310 | Comparable. 20 fitted and 4 spare. Full path: 20 more for the second helmet | - |
-| B604 | Other electronic parts for one tile | 0 / 24 / 44 | $8.00 / $14 / $25 | $340 | Judgement | - |
+| B603 | LEDs for one tile, 28 near-infrared and 24 red | 0 / 24 / 44 | $93 / $138 / $254 | $3,310 | Comparable. 24 sets, 20 fitted and 4 spare: 672 near-infrared and 576 red LEDs. Full path: 20 sets more for the second helmet | - |
+| B604 | Other electronic parts for one tile | 0 / 24 / 44 | $8.00 / $14 / $25 | $340 | Judgement. Includes the 70 °C cutoff switch | - |
 | B605 | Controller boards, one design, bare rigid-flex, lot of five | 1 / 7 / 14 | $180 / $400 / $1,200 | $2,800 | Search extract. Seven different outlines. Full path: two spins | - |
 | B606 | Fitting parts to controller boards, one design | 1 / 7 / 14 | $100 / $220 / $450 | $1,540 | Comparable | - |
 | B607 | Parts for one controller board | 2 / 8 / 16 | $25 / $45 / $80 | $360 | Judgement. Seven and one spare | - |
@@ -360,7 +360,7 @@ This stage covers the noise test in `NP-EMC-SMPS-001` up to the steps that need 
 | B621 | Graphite heat spreader and cover film | 1 / 1 / 2 | $60 / $150 / $400 | $150 | Judgement | - |
 | B622 | Coils, field sensors and their wiring | 0 / 1 / 2 | $100 / $300 / $900 | $300 | Judgement. The field to cancel is not set | - |
 | B623 | Heat insert, turned aluminium | 8 / 36 / 70 | $5.00 / $9.00 / $18 | $320 | Comparable. From the test-piece estimate | - |
-| B624 | Heat post, cap, spring and pad for one tile | 6 / 24 / 44 | $12 / $25 / $60 | $600 | Comparable. From the test-piece estimate | - |
+| B624 | Heat post, cap, spring and pad for one tile | 6 / 24 / 44 | $12 / $25 / $60 | $600 | Comparable. From the test-piece estimate. The spring is specified but has no maker or quote | - |
 | B625 | Housing for one tile: body, plate, two leaves, lip, window | 6 / 24 / 46 | $20 / $45 / $100 | $1,080 | Comparable. From the test-piece estimate, at a larger number | - |
 | B626 | Blank tile | 8 / 16 / 30 | $8.00 / $18 / $45 | $290 | Comparable. 14 and two spare | - |
 | B627 | Small moulds for lips and windows | 1 / 1 / 1 | $150 / $350 / $900 | $350 | Judgement | - |
@@ -382,12 +382,13 @@ This stage covers the noise test in `NP-EMC-SMPS-001` up to the steps that need 
 | B643 | Second round for parts that do not fit | 0 / 1 / 1 | $300 / $800 / $2,500 | $800 | Judgement. The first full assembly has never been checked with real parts | - |
 | B644 | Parcels of made parts | 3 / 6 / 9 | $40 / $80 / $180 | $480 | Comparable. As rows S4 and S7 | - |
 | B645 | Distributor parcels | 3 / 6 / 10 | $0.00 / $10 / $25 | $60 | Comparable | - |
-| BD01 | Duty on boards made in China | - | 12.5 / 37.5 / 50 % | $3,600 | Search extract. 12.5 % for some plain boards, 37.5 % for most, both from trade articles. High is judged | - |
+| B647 | Contact spacers, 1.0 mm board, about 40 pieces | 1 / 1 / 2 | $10 / $25 / $60 | $30 | Comparable. One for each of 34 sockets, and spares. Simple small boards | - |
+| BD01 | Duty on boards made in China | - | 12.5 / 37.5 / 50 % | $3,610 | Search extract. 12.5 % for some plain boards, 37.5 % for most, both from trade articles. High is judged | - |
 | BD02 | Duty on metal parts made in China | - | 35 / 60 / 92.5 % | $550 | Shopping list. JLCPCB's page: 35 to 92.5 % overall | - |
 | BD03 | Duty on plastic parts made in China | - | 20 / 37.5 / 50 % | $1,430 | Judgement | - |
 | BD04 | Tariff added by US distributors | - | 0 / 8 / 15 % | $580 | Judgement. Shopping list section 5 allows up to 15 % | - |
-| BT01 | Sales tax, Kitsap County, Washington | - | 9.3 / 9.4 / 9.4 % | $3,830 | Search extract. State notice for January 2027 gives 9.3 % for the county outside towns; a guide lists 9.3 % in the delivery area for 2026, before a 0.1 point rise | - |
-| BC02 | Contingency, stages 5 to 7 | - | 10 / 20 / 30 % | $8,920 | Judgement. Half of the parts have no choice made yet | - |
+| BT01 | Sales tax, Kitsap County, Washington | - | 9.4 / 9.4 / 9.4 % | $3,840 | Search extract. Rate from 1 January 2027: 9.3 % in the delivery area in 2026, plus the 0.1 point rise in the state's Kitsap County notice. Search extract | - |
+| BC02 | Contingency, stages 5 to 7 | - | 10 / 20 / 30 % | $8,930 | Judgement. Half of the parts have no choice made yet | - |
 <!-- /auto -->
 
 **Before release:** price this stage again from the real parts lists. Buy the carbon shell and mu-metal layer only after the parts fit in the printed shell.
@@ -412,7 +413,7 @@ This stage covers the noise test in `NP-EMC-SMPS-001` up to the steps that need 
 | B711 | Electrodes, gel, sleeves and pads for test sessions | 1 / 1 / 2 | $60 / $150 / $400 | $150 | Judgement | - |
 | BD03 | Duty on plastic parts made in China | - | 20 / 37.5 / 50 % | $230 | Judgement | - |
 | BD04 | Tariff added by US distributors | - | 0 / 8 / 15 % | $40 | Judgement. Shopping list section 5 allows up to 15 % | - |
-| BT01 | Sales tax, Kitsap County, Washington | - | 9.3 / 9.4 / 9.4 % | $250 | Search extract. State notice for January 2027 gives 9.3 % for the county outside towns; a guide lists 9.3 % in the delivery area for 2026, before a 0.1 point rise | - |
+| BT01 | Sales tax, Kitsap County, Washington | - | 9.4 / 9.4 / 9.4 % | $250 | Search extract. Rate from 1 January 2027: 9.3 % in the delivery area in 2026, plus the 0.1 point rise in the state's Kitsap County notice. Search extract | - |
 | BC02 | Contingency, stages 5 to 7 | - | 10 / 20 / 30 % | $2,020 | Judgement. Half of the parts have no choice made yet | - |
 <!-- /auto -->
 
@@ -422,7 +423,7 @@ This stage covers the noise test in `NP-EMC-SMPS-001` up to the steps that need 
 
 | Item | Rate used | Source |
 |---|---|---|
-| Sales tax | 9.3 % low, 9.4 % likely and high, on its own line in every stage | The state's [notice for Kitsap County](https://dor.wa.gov/sites/default/files/2026-11/Q127_Kitsap_County_LLEP.pdf) gives 9.3 % outside the towns from January 2027, up 0.1 point. A [rate guide](https://salestaxguide.org/washington/kitsap-wa-sales-tax-rates/) lists 9.3 % for towns in 2026. **The exact 2027 rate for the delivery address was not found.** Both were seen in search extracts only |
+| Sales tax | 9.4 % from 1 January 2027, on its own line in every stage | The Washington Department of Revenue's [notice for Kitsap County](https://dor.wa.gov/sites/default/files/2026-11/Q127_Kitsap_County_LLEP.pdf) raises the rate by 0.1 point on that date. A [rate guide](https://salestaxguide.org/washington/kitsap-wa-sales-tax-rates/) lists 9.3 % for towns in 2026, so 9.4 % after it. Outside the towns the notice gives 9.3 %. Both were seen in search extracts only; check the state's rate lookup before a large order |
 | Tax on shipping | Yes, taxed | Washington taxes delivery charges on taxable goods ([WAC 458-20-110](https://regulations.justia.com/states/washington/title-458/chapter-458-20/section-458-20-110/), search extract). If a seller does not collect it, use tax is due |
 | Tax on lab work | Not taxed here | Assumed. Ask an accountant; at most about 1 % of the total |
 | Duty on boards from China | 12.5 %, 37.5 %, 50 % | Two trade articles from 2026, which disagree ([Altium](https://resources.altium.com/p/tariff-reset-pcb-workarounds), [NextPCB](https://www.nextpcb.com/blog/pcb-manufacturing-tariffs-2026-china-sourcing)) |
@@ -436,12 +437,12 @@ This stage covers the noise test in `NP-EMC-SMPS-001` up to the steps that need 
 ## 8. What is still missing
 
 <!-- auto:gaps -->
-Of the 240 kinds of part fitted to a T1 helmet, **79 have no design and 43 have no part chosen or suggested**: 51 % in all.
+Of the 243 kinds of part fitted to a T1 helmet, **80 have no design and 44 have no part chosen or suggested**: 51 % in all.
 
 | Assembly | Kinds of part | No design | No candidate | Those with no candidate |
 |---|---|---|---|---|
-| Tile | 21 | 9 | 2 | 1064 nm LED (CH_C); Scalp-facing temperature sensor |
-| Socket frame | 5 | 3 | 0 | - |
+| Tile | 23 | 9 | 3 | 1064 nm LED (CH_C); Scalp-facing temperature sensor; Cap spring of the heat post |
+| Socket frame | 6 | 4 | 0 | - |
 | Cluster controller | 17 | 3 | 1 | Over-temperature test pulls and tap buffer |
 | Shell | 16 | 8 | 2 | Heat spreader overwrap; Status light (green |
 | Wiring node | 14 | 4 | 6 | Fluxgate converter; Node to EEG board connector; Return-electrode and guard amplifier; Low-noise EEG regulator; EEG clock; Flex and connector |
@@ -465,7 +466,7 @@ Of the 240 kinds of part fitted to a T1 helmet, **79 have no design and 43 have 
 |---|---|
 | No schematic or parts list for any board | Every board line in stages 5 and 6 is a guess |
 | The coupon panel is not drawn (M1) | Stage 2 cannot be ordered |
-| Tile, structure and test-piece sizes are changing now | Stage 3 prices are ranges |
+| No file was sent for a quote. Several test-piece items are still not drawn or chosen (shopping list, order 5) | Stage 3 prices are ranges, though its sizes are settled |
 | The field to be cancelled has no figure | Coil size and drivers |
 | Patient isolation and leakage not decided (`OI-PWRSRC-10`) | Head board size and parts |
 | EEG chip supply in doubt (`OI-EEGNET-29`) | A change means a new EEG board |
@@ -506,9 +507,9 @@ Before duty, tax and contingency.
 
 | Basis | Meaning | Lines | Likely | Share |
 |---|---|---|---|---|
-| Shopping list | Copied from the shopping list, where most are search extracts or estimates | 21 | $12,160 | 17 % |
+| Shopping list | Copied from the shopping list, where most are search extracts or estimates | 21 | $12,310 | 17 % |
 | Search extract | A price or range for the same thing, seen in a search result | 15 | $10,870 | 15 % |
-| Comparable | Worked out from a similar thing with a price | 30 | $18,840 | 27 % |
+| Comparable | Worked out from a similar thing with a price | 31 | $18,870 | 26 % |
 | Judgement | No price found. A guess with a wide range | 64 | $29,180 | 41 % |
 <!-- /auto -->
 

@@ -6,6 +6,8 @@
 
 **Files:** [heat-options.ts](heat-options.ts) makes [heat-options.json](heat-options.json) and [heat-options.svg](heat-options.svg). `bun hardware/design/checks/heat-options/heat-options.ts --check` reproduces both in about 35 s.
 
+**This is the study that led to decision D23 (LEDs first, fan as fallback only). Its counts are history.** They use the first heat post and target or best-case LEDs. Live counts, with the chosen LEDs and post, are in [tile.md](../../tile/tile.md) §5: five protocols fit at 25 °C and four at 30 °C with typical LEDs; with the 2.5 °C margin, four and none.
+
 **Everything here is calculated. Nothing has been measured.** No limit, shield layer or protocol is changed. "Passes" means only that the tile face stays at or below 42 °C. It does not mean that a protocol runs, or that it works.
 
 ![Heat asked and heat allowed](heat-options.svg)
@@ -20,7 +22,7 @@
 - **Recommended:** choose emitters by efficiency, take the better heat post, light smaller areas, and have Clinical write dimmer presets. Keep air cooling as the fallback.
 - **Cheapest deciding test:** light output per electrical watt of a few candidate LEDs, warm, on a bench.
 
-**A correction to carry.** The 18.7 and 13.9 W in thermal.md are **electrical** watts at 35 % efficiency. As heat they are **12.2 and 9.0 W**. [decisions-needed.md](../../interfaces/decisions-needed.md) calls them heat. This page uses heat throughout, because the heat is what must leave.
+**A correction to carry.** The 18.7 and 13.9 W in thermal.md are **electrical** watts at 35 % efficiency. As heat they are **12.2 and 9.0 W**. With the settled post they are now 18.9 and 14.1 W electrical, 12.3 and 9.2 W of heat. This page uses heat throughout, because the heat is what must leave.
 
 ## 2. How big the gap is
 
@@ -141,7 +143,7 @@ If the whole shell were somehow held at room temperature, one tile could still p
 
 ## 5. What each option buys
 
-Counts are out of 22 protocols, 19 of which the emitters could deliver at all. "Added" is mass on the head; the helmet is now about 1.99 kg nominal ([lighter.md](../lighter/lighter.md)).
+Counts are out of 22 protocols, 19 of which the emitters could deliver at all. "Added" is mass on the head; the helmet is now about 2.04 kg nominal ([structure.md](../../structure/structure.md) §8). The table's own totals start from the older 1.99 kg.
 
 | Option | All 20 tiles, W of heat, 25 / 30 °C | Gain, W | Pass at 25 °C | Pass at 30 °C | Pass at 30 °C with margin | Added, g |
 |---|---|---|---|---|---|---|
@@ -266,7 +268,7 @@ These ten presets carry old percentages with no trial behind them (`UC-064`), so
 **Path: make less heat first.** All of it can start now, and none of it adds a moving part.
 
 1. **Choose the tile LEDs by light per watt.** Ask for at least 50 % at 660 and 808 nm, measured warm, and let the light spacing change to suit. This is a proposed target, not a requirement.
-2. **Take the 13 mm post with a 15 mm cap.** An 18 mm cap does not fit: the largest is 15.9 mm. It gives 4.07 K/W against the 4.29 target (calculated), and misses at 4.67 if three layers are 50 % worse ([structure.md](../../structure/structure.md) §4).
+2. **Take the 13 mm post with a 15 mm cap.** An 18 mm cap does not fit: the largest is 15.9 mm. **Done:** the settled post is 13.7 mm long and gives 3.95 K/W against the 4.29 target (calculated). It misses, at 4.55, if three layers are 50 % worse ([structure.md](../../structure/structure.md) §4).
 3. **Give the trial-based protocols small zones** once `REG-1` fixes the sites.
 4. **Ask Clinical to write dimmer presets,** and to withdraw Vascular Baseline and both 1064 nm files until they can be delivered.
 5. **Build the refusal check on tiles, watts of heat and room temperature,** not a tile count.

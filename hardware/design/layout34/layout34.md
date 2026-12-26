@@ -6,6 +6,8 @@
 
 **Files:** [layout34.ts](layout34.ts) makes [layout34.json](layout34.json), the draft map [np_socket_map_layout34.draft.json](np_socket_map_layout34.draft.json) and [layout34-map.svg](layout34-map.svg). `bun hardware/design/layout34/layout34.ts --check` reproduces all three in about 35 s.
 
+**Superseded in part, 2026-12-26.** Which protocols the heat allows is in [tile.md](../tile/tile.md) §5. The board grouping in use is that of [structure.md](../structure/structure.md) and [board-envelopes.md](../interfaces/board-envelopes.md): 3, 3, 5, 5, 6, 6 and 6 sockets, with one or two amplifier areas a board, which meets the 50 mm rule at 48 mm. §6 here is history. Socket numbers, zones and the standard fit are live.
+
 **Everything here is calculated on modelled adults. Nothing has been measured.** "Has its tiles" means only that every socket a protocol names holds a tile. Power, heat, dose and signature checks are separate, and [energy.md](../checks/two-size/energy.md) finds that they refuse 22 of the 23 light protocols today.
 
 ![The 34 sockets by number, zone, board and standard fit](layout34-map.svg)
@@ -18,7 +20,7 @@
 - **Seven extra tiles bring back five of those; ten bring back two more; 14 bring back the rest.**
 - **At 34, all 22 have a tile in every socket.** Two of them also need 1064 nm tiles, and one needs an 850 nm channel that no tile has.
 - **Fit standard T1-A tiles only.** No T1 configuration should include a 1064 nm smart tile yet.
-- **Seven boards cannot meet the 50 mm rule.** The best grouping still reaches 56 mm.
+- **Seven boards with one amplifier area each cannot meet the 50 mm rule.** The best grouping still reaches 56 mm. **Solved since:** two areas on five of the boards bring it to 48 mm.
 - **Pads and light collide.** Four protocols and one composite use both, and the pads cover 5 to 13 of the tiles they need.
 
 ## 2. The map
@@ -146,7 +148,7 @@ All 39,468 left-right even ways to fill 20 sockets were tried. They were ranked 
 
 Refused files are the same 11 protocols and 4 composites in each row, because each needs more than 20 tiles wherever they sit.
 
-- **Heat:** ten tiles can be lit with no two side by side: 3, 4, 5, 13, 14, 18, 19, 26, 27 and 28. Six is therefore easy across the whole fit. This is a layout property; a Frontal protocol still names neighbouring tiles.
+- **Heat:** ten tiles can be lit with no two side by side: 3, 4, 5, 13, 14, 18, 19, 26, 27 and 28. This is a layout property, not a heat limit. By heat, any five tiles may be lit at full design power in a 25 °C room and any two at 30 °C, with the 2.5 °C margin ([thermal.md](../checks/thermal/thermal.md) §5). Also, a Frontal protocol still names neighbouring tiles.
 - **Eighteen of the 20 do the work.** Sockets 15 and 28 serve no protocol alone. They complete the midline and save two moves for Deep Sleep.
 - **It tolerates the doubtful borders.** If 15 is later called frontal, Frontal still has its tiles. If the temporal four are called parietal, only Autism changes.
 - **The cost is an uneven helmet.** Most of the back is blank, so weight and light sit forward.

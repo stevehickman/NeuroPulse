@@ -4,7 +4,7 @@
 
 **Date:** 2026-12-26
 
-**Scope:** 70 electronic slots and 188 rows for T1 (Home), two of which record that no part was found, with notes where T2 (Pro) needs room.
+**Scope:** 71 electronic slots and 193 rows for T1 (Home), two of which record that no part was found, with notes where T2 (Pro) needs room.
 
 **Machine-readable copy:** [electronic-candidates.csv](electronic-candidates.csv), same rows and all columns.
 
@@ -14,7 +14,7 @@
 
 ## 1. How to read this
 
-- **Opened "yes"** means the maker's datasheet was opened and the figures come from it (152 rows; three of these are a product page or selector guide, as marked). Eight more in §14 were opened for [split-architecture.md](../interfaces/split-architecture.md), one of them to its front page only.
+- **Opened "yes"** means the maker's datasheet was opened and the figures come from it (157 rows; three of these are a product page or selector guide, as marked). Eight more in §14 were opened for [split-architecture.md](../interfaces/split-architecture.md), one of them to its front page only.
 - **"Search result only"** means the figures came from a search summary. Confirm them in the datasheet before using them.
 - **"As recorded in NP-HW-HEXTILE-001"** means that document states the figures and the datasheet was not opened again here.
 - **Verdicts:** GOOD meets the requirements that have numbers, with any limit written beside it. POSSIBLE has a stated gap. LEAD needs its datasheet before it can be judged. FAILS and Avoid give the reason.
@@ -26,6 +26,15 @@
 ## 2. Main answers
 
 ### 2.1 Tile LEDs
+
+**Superseded, 2026-12-26: the tile LEDs are chosen for the bench test.** The tile now has 61 sites at 4.4 mm: **28 near-infrared LEDs in 4 strings of 7, and 24 red in 2 strings of 12** ([tile.md](../tile/tile.md) §3, §4). The standard 20 tiles need 560 and 480.
+
+| Colour | First choice | Efficiency, warm | Limits |
+|---|---|---|---|
+| Near-infrared | Luminus SST-10-IRD-B130H-V810 | 59 % typical, 45 % at worst | The maker's datasheet has been read (PDS-003127 Rev 05). It sells one light group, 565 mW or more, and **no voltage group can be ordered.** One maker only |
+| Red | Cree LED XP-L Photo Red S Line | About 87 % | Its curves stop at 100 mA; the dimmest protocols need 5 to 20 mA |
+
+The rest of this section is the search on the old 3.80 mm lattice with 45 near-infrared sites. It is kept as history.
 
 **808-830 nm: one part can reach the target on paper. None is verified.** The best found is Lumixtar WL-3P3030EP120IR-830, 3.24 × 3.0 mm, which fits the 3.80 mm lattice when lined up with a row.
 
@@ -76,7 +85,7 @@ These slots have no candidate that is both rated GOOD and read from an opened da
 | Slot | What is missing |
 |---|---|
 | LED-A | A low-current bench run, and a wavelength bin that starts at 660 nm |
-| LED-B | A measured part. One reaches the target on paper only. See section 2.1 |
+| LED-B | A bench result. The chosen part is rated from its datasheet only. See section 2.1 |
 | C-MUXPD | On-resistance at 3.3 V: TMUX1108 is 8.75 Ω at most, against a 4 Ω limit |
 | C-MUXEL | A leakage limit, though the part is likely not needed on T1 |
 | H-L, H-MMC, H-I2CD | The makers' sites were blocked or refused. Leads are listed |
@@ -102,7 +111,7 @@ These need a change in the owning document. Nothing was changed there.
 
 ## 4. Priority 1: tile LEDs
 
-Fit means the 3.80 mm lattice rule. "mW/cm² at 45 sites" is computed from the flux per emitter over a 10.61 cm² tile, so 400 mW/cm² is about 94.3 mW per emitter. Every such figure here is a calculation, not a measurement.
+**Rows without "61-site" in their requirement were judged on the old lattice.** Fit there means the 3.80 mm lattice rule. "mW/cm² at 45 sites" is computed from the flux per emitter over a 10.61 cm² tile, so 400 mW/cm² is about 94.3 mW per emitter. Every such figure here is a calculation, not a measurement.
 
 ### Slots
 
@@ -115,6 +124,8 @@ Fit means the 3.80 mm lattice rule. "mW/cm² at 45 sites" is computed from the f
 
 | Slot | Candidate | Manufacturer | Package and body size | Key figures against requirement | Lifecycle, if seen | Datasheet | Opened | Verdict |
 |---|---|---|---|---|---|---|---|---|
+| LED-A | XLamp XP-L Photo Red S Line | Cree LED | 3.45 mm square, 2.48 ± 0.13 mm high | 1,085-1,185 mW and 1.92 V typical at 700 mA; 1.15 K/W; 125°; 650-670 nm in 5 nm groups. About 87 % at 100-117 mA, 60 °C (calculated). No minimum current stated; curves start at 100 mA | current datasheet, 2025 | <https://downloads.cree-led.com/files/ds/x/XLamp-XPL-PhotoRed.pdf> | yes | GOOD. First choice; bench-test below 100 mA |
+| LED-A | GH CSSRM6.24 | ams OSRAM | 3.0 mm square, 2.17 mm high | 1,113 mW and 1.97 V typical at 700 mA; 1.1 K/W; 120°; 660 nm peak. About 88 % at 200 mA, cold. Not below 100 mA (maker), about 342 mW/cm² here | current datasheet v1.2, 2025-01-02 | <https://look.ams-osram.com/m/5d8771543e5fc8f7/original/GH-CSSRM6-24.pdf> | yes | POSSIBLE. Efficient, but its minimum current bars most protocols |
 | LED-A | MP-2835-1100-DR | Luminus | 2835, 3.5 × 2.8 mm | 63 mW and 2.0 V at 60 mA, 660 nm peak (maker page). 200 mA maximum, no minimum current, and 655 nm peak on another maker page (search result only). As recorded in NP-HW-HEXTILE-001: 88 mA reaches 400 mW/cm²; lowest targets rest on extrapolation to about 5-8 mA | Listed as a current product (maker page) | <https://www.luminus.com/products/standardmidpower> | yes (product page only; datasheet host blocked) | POSSIBLE. No minimum current was found stated; needs a low-current bench run and the wavelength bin in writing |
 | LED-A | JE2835AHR (J Series 2835 photo red) | Cree LED | 2835, 3.5 × 2.8 × 0.7 mm | 130 mW minimum, 138 mW typical at 140 mA; 2.15 V typical, 2.3 V maximum; 250 mA maximum; 9 °C/W. Flux curve is near straight from 250 mA down to 10 mA, where it ends at about 7 % (about 10 mW, 41 mW/cm²). No minimum current is stated. About 95 mA gives 400 mW/cm², at about 2.05 V, so 11 in series is about 22.6 V. One wavelength bin only, 650-670 nm | No notice in the datasheet (Rev 3A) | <https://downloads.cree-led.com/files/ds/j/JSeries-2835-Color.pdf> | yes | POSSIBLE. Best published low-current data. Two gaps: the only wavelength bin allows 650-660 nm, and the lowest target needs about 5 mA, below the end of the curve |
 | LED-A | WL-05P2835EP120R-660 | Lumixtar | 2835, 3.5 × 2.8 mm, ±0.1 | 660-665 nm peak; 1.8-2.4 V, 2.0 V typical at 150 mA; 150 mA maximum. Output given in lumens only (5-10 lm). No minimum current, life or thermal-resistance figure | not seen | <https://img.lumixtar.com/wp-content/uploads/2025/10/660nm-Lumixtar-0.5W-2835-smd-led-WL-05P2835EP120R-660-Datasheet.pdf> | yes | POSSIBLE. The only opened datasheet whose peak-wavelength limits stay inside 660-670 nm; radiant output needed |
@@ -122,6 +133,7 @@ Fit means the 3.80 mm lattice rule. "mW/cm² at 45 sites" is computed from the f
 | LED-A | GH DASPA2.24 | ams OSRAM | 2.2 × 2.6 mm | 98.3 mW at 100 mA; minimum current 30 mA, a floor near 125 mW/cm² | not seen | <https://ams-osram.com> | no (figures as recorded in NP-HW-HEXTILE-001) | FAILS the lowest library targets; fits at any rotation |
 | LED-A | GH CSSRM5.24 | ams OSRAM | 3.0 mm square | About 233 mW and 1.78 V at 150 mA; minimum current 100 mA | not seen | <https://ams-osram.com> | no (figures as recorded in NP-HW-HEXTILE-001) | FAILS. No legal current cap (OI-HEXTILE-29) |
 | LED-A | VLMD31 series | Vishay | PLCC-2 | 650 nm peak, 648 nm dominant at 10 mA | not seen | <https://www.vishay.com> | yes | FAILS. Outside 660-670 nm |
+| LED-B | SST-10-IRD-B130H-V810 | Luminus | 3.45 mm square, 1.98 ± 0.05 mm high | 625 mW and 3.0 V typical at 350 mA; 565 mW least, ±6 %; 2.8-3.2 V; 2.4 K/W; 130°; 810 nm. About 59 % at 90 mA, 60 °C, and 45 % at worst, 80 °C (calculated; curves start at 100 mA). One light group; no voltage group can be ordered. No life figure | Active (product page); datasheet PDS-003127 Rev 05 | <https://download.luminus.com/datasheets/Luminus_SST-10-IRD-BxxH_810_Datasheet.pdf> | yes | GOOD on typical figures, misses 50 % at worst. First choice; bench-test |
 | LED-B | WL-3P3030EP120IR-830 | Lumixtar | 3.24 × 3.0 × 0.6 mm, ±0.1 | 825-835 nm; 200-300 mW, 250 typical, and 1.4-1.8 V at 700 mA; 700 mA maximum; 1.2 W. By linear estimate about 265 mA gives 94 mW, 400 mW/cm² at 45 sites. No thermal resistance or life figure; the current axis of its flux curve is misprinted | not seen | <https://img.lumixtar.com/wp-content/uploads/2022/03/830nm-Lumixtar-3W-3030-smd-led-WL-3P3030EP120IR-830-Datasheet.pdf> | yes | POSSIBLE. Best found: fits row-aligned, in band, and reaches the target on paper. Needs about 265 mA against the 180 mA command range, and more heat; little-known maker |
 | LED-B | WL-1P3030EP120IR-810 | Lumixtar | 3.24 × 3.0 × 0.6 mm, ±0.1 | 805-810 nm, 807.5 typical; 200-300 mW and 1.6-1.8 V at 700 mA; 700 mA maximum; 1 W, less than 700 mA at 1.7 V. The product page says 100-200 mW at 350 mA | not seen | <https://img.lumixtar.com/wp-content/uploads/2025/11/810nm-Lumixtar-SMD3030-1W-IR-LED-WL-1P3030EP120IR-810-Datasheet.pdf> | yes | FAILS as binned: mostly below 808 nm. Same output as the 830 nm part |
 | LED-B | WL-05P2835EP120IR-810 | Lumixtar | 2835, 3.5 × 2.8 × 0.65 mm, ±0.1 | 805-815 nm, 810 typical; 50-70 mW, 60 typical, and 1.6-2.0 V at 150 mA; 150 mA maximum. 254 mW/cm² at 45 sites (212-297). No thermal resistance or life figure | not seen | <https://img.lumixtar.com/wp-content/uploads/2025/06/810nm-Lumixtar-SMD2835-0.5W-IR-LED-WL-05P2835EP120IR-810-Datasheet.pdf> | yes | FAILS the target: 37 % short at its maximum current. Lower wavelength limit is 805 nm |
@@ -169,6 +181,7 @@ The regulator meets the fixed ceiling, but none of the integrated parts takes th
 |---|---|---|---|---|
 | T-U3 | tile | LED current regulator | Conducting current at or below a cap set by a fixed reference that no firmware can raise. Current command 0-180 mA in 8 bits. Low dropout on a 24 V rail. Per string or per channel not decided. (Note B §2; NP-HW-HEXTILE-001 §6.2 REQ-TDRV-01, §8.1.1) | `OI-HEXTILE-24`, `OI-HEXTILE-27`, `OI-HEXTILE-18` |
 | T-U4 | tile | Time-average limiter | Must bound the time-average, not only the peak; the existing duty limiter must be redesigned. (Note B §1; NP-HW-HEXTILE-001 §6.2 REQ-TDRV-02) | `OI-HEXTILE-30` |
+| T-U5 | T1-A tile | 70 °C cutoff, independent of the microcontroller and of the tile's NTC | Hardware backstop near 70 °C (NP-FMEA-001 FMEA-M04-04). Must stop the light with one transistor shorted. (tile.md §6) | `OI-FMEA-06` |
 | T-Q1 | tile | Low-side switch, 2 or 3 per tile | 24 V rail; on at 3.3 V gate; threshold 0.4-1.0 V; 180 mA per string. (Note B §2; NP-HW-HEXTILE-001 §6.2) | none |
 | T-U1 | tile | Tile microcontroller | 8 to 15 I/O; 12-bit ADC; I2C target with address-match wake, a second address and arbitration-loss detect; ≤2 mA standby; unique ID; about 128 bytes of rewritable storage for the odometer; about 20 pins. (Note B §1, §2; NP-HW-HEXTILE-001 §6.2, §8.3) | `OI-FWTILE-03` |
 | T-RT1 | tile | Tile temperature sensor | 10 kΩ, B25/85 3435. (Note B §1; NP-HW-HEXTILE-001 §6.2) | none |
@@ -182,6 +195,8 @@ The regulator meets the fixed ceiling, but none of the integrated parts takes th
 | T-U3 | TLV9061 op-amp with LM4040 reference, FET and sense resistor | Texas Instruments | X2SON and SC70 2.0 × 1.25 mm | Offset ±0.3 mV typical, 10 MHz, 1.8 V supply; reference to 0.1 % | Active (datasheet package addendum); some LM4040 variants obsolete | <https://www.ti.com/lit/gpn/tlv9061> | yes | GOOD. Takes an analogue command under a fixed ceiling, with more parts on a 22 × 14 mm board |
 | T-U4 | TLV7011 or dual TLV7012 comparator with an averaging network | Texas Instruments | X2SON 0.8 × 0.8 mm; dual WSON 2 × 2 mm | 1.6-6.5 V; 260 ns; 5 µA | Active (datasheet package addendum) | <https://www.ti.com/lit/gpn/tlv7011> | yes | GOOD building block for an average-current trip; circuit not designed |
 | T-U4 | SN74LVC1G123 monostable | Texas Instruments | 8-pin small outline | 1.65-5.5 V; retriggerable; up to 100 % duty | Active (datasheet package addendum) | <https://www.ti.com/lit/gpn/sn74lvc1g123> | yes | POSSIBLE. Bounds pulse time only, so it does not meet the need alone |
+| T-U5 | TMP390 A2 | Texas Instruments | SOT-563, 1.6 × 1.6 mm | Set by one resistor, 18.7 kΩ for 70 °C; ±1.5 °C to 70 °C; hysteresis 5, 10 or 20 °C; open-drain; trip-test input; 0.5 µA | current datasheet | <https://www.ti.com/lit/ds/symlink/tmp390.pdf> | yes | GOOD. It resets itself when cool; Safety must accept that |
+| T-U5 | TMP708 | Texas Instruments | SOT-23-5 | Set by one resistor; ±3 °C maximum from 60 to 100 °C; hysteresis 10 or 30 °C; open-drain; 40 µA | current datasheet | <https://www.ti.com/lit/ds/symlink/tmp708.pdf> | yes | GOOD. Larger; no trip-test input seen |
 | T-Q1 | Si2336DS | Vishay | SOT-23 | 30 V; threshold 0.4-1.0 V; 46 mΩ maximum at 2.5 V gate | Datasheet Rev B, 2013 | <https://www.vishay.com/docs/71978/si2336ds.pdf> | yes | GOOD. Matches the stated class and footprint |
 | T-Q1 | CSD17382F4 | Texas Instruments | 1.0 × 0.6 × 0.36 mm | 30 V; 67 mΩ at 2.5 V gate; threshold 0.9 V typical; 2.3 A | Active (datasheet package addendum) | <https://www.ti.com/lit/gpn/csd17382f4> | yes | GOOD where board space is short |
 | T-Q1 | CSD17483F4 | Texas Instruments | 1.0 × 0.6 mm type | 30 V; 240 mΩ at 2.5 V gate; threshold 0.85 V typical | Active (datasheet package addendum) | <https://www.ti.com/lit/gpn/csd17483f4> | yes | POSSIBLE; higher loss |
@@ -457,7 +472,7 @@ Datasheets on these sites were not opened. No other route was tried after a refu
 
 | Result | Sites |
 |---|---|
-| Blocked by this session's network rules | download.luminus.com, tech-led.com, roithner-laser.com, infineon.com, murata.com, swissbit.com, datasheet.lcsc.com, and others |
+| Blocked by this session's network rules | download.luminus.com (the 810 nm datasheet has been read since), tech-led.com, roithner-laser.com, infineon.com, murata.com, swissbit.com, datasheet.lcsc.com, and others |
 | Reached, but the site refused the download | www.analog.com, www.nxp.com, www.digikey.com |
 | Allowed, but the datasheet was not found there | look.ams-osram.com (SFH 2704), lumileds.com (2835 line page has no datasheet link) |
 | Worked | www.ti.com, www.st.com, www.vishay.com, img.lumixtar.com, www.ushio.co.jp, downloads.cree-led.com, www.hamamatsu.com, ww1.microchip.com; product pages only on ams-osram.com, www.luminus.com and www.lcsc.com |
@@ -466,7 +481,7 @@ A few candidates came from searches and their sites were not tried: ISSI, MK, Te
 
 ## 13. Next steps
 
-1. Ask Lumixtar for thermal-resistance, life and low-current data on the 3030 part. Ask Cree and Luminus for output at 5-30 mA and for a bin that starts at 660 nm.
+1. Ask Luminus for a written limit on how much lots may differ (`OI-LED-06`), and for output at 5 to 100 mA. Ask Cree for output at 5 to 30 mA and for a bin that starts at 660 nm.
 2. Bench-test LED samples at low and full current, warm and cold. This is needed to close `OI-HEXTILE-02` and `OI-HEXTILE-29`.
 3. Settle the near-infrared wavelength (`OI-LED-W1`) before ordering samples.
 4. State the missing numbers in section 3, item 7.

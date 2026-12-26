@@ -8,6 +8,8 @@
 
 **Not covered here:** frame, catches, posts, shell, blanks, fit parts and pads. Another session owns them. Their figures are copied from its `structure.json` as it stood on 2026-12-26 and may still move.
 
+**Superseded in part, 2026-12-26.** The live mass is in [structure.md](../../structure/structure.md) §8: **2.04 kg** worn with everything and 20 tiles (likely 1.93 to 2.26), **1.84 kg** without goggles and ear cups. The totals below (1.99 and 1.79 kg) left out the domed LEDs, the window skirt, the contact spacers and the final frame. The masses of single parts here are still the live ones.
+
 **Everything here is calculated from assumed geometry. Nothing has been weighed.** Shielding figures are design targets.
 
 ![Weight before and after](lighter.svg)
