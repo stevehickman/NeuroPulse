@@ -64,8 +64,9 @@ row B9; `OI-HLIM-18`), made from the full texts on 2026-11-13.
   - the six at 10 Hz put their pulses into part of the session only (for example `clinical-12-tms-pain`: 2,000 pulses at
     10 Hz is 200 s of pulses in a 20-minute session), so trains and pauses are implied and nowhere stated. How a hub would
     place them is undefined while the driver is a stub;
-  - `clinical-15-tms-stroke-motor` authors 1,200 pulses at 1 Hz, which is 1,200 s, in a 15-minute (900 s) session. As
-    written the pulses do not fit the session, and nothing checks that they do.
+  - `clinical-15-tms-stroke-motor` authors 1,200 pulses at 1 Hz, which is 1,200 s, the whole of its 20-minute session, so it
+    leaves no room for a pause between trains. (Its session was 15 minutes, too short for the pulses, until 2026-12-20:
+    `OI-NPPS-TMS-01`.)
 - **Intensity is relative to the wearer.** `intensity_percent_mt` is a percentage of "a measured per-patient motor
   threshold" (`NP-NPPS-REF-001` §4.1b). Nothing in the repository measures or records a
   wearer's motor threshold, so the percentage is what the author writes. The coil may not reach motor threshold at all: at
@@ -73,7 +74,8 @@ row B9; `OI-HLIM-18`), made from the full texts on 2026-11-13.
   note; `OI-PWR-02`, BLOCKING).
 - **What the shared core checks** (`common/npps-core/src/validate.rs:529-552`): a warning above 120 % of motor threshold
   (`TMS_HIGH_INTENSITY_PERCENT_MT`, `UC-067`, no source), and an owner's `max_intensity_pct_mt` and `max_pulses_per_session`
-  only when the owner's limits set gives them. No train, pause or pulses-against-time check exists.
+  only when the owner's limits set gives them. Since 2026-12-13 an `rTMS` block whose pulses do not fit the time it runs is
+  refused (`REQ-NPPS-70`). No train or pause check exists.
 
 ### 2.3 What would enforce anything at run time
 
