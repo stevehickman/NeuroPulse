@@ -295,14 +295,16 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 
 **More decisions (the principal, 2026-12-26):**
 
-- **Budget: "plan the full amount".** Taken to mean the recommended path in [BUDGET.md](../purchasing/BUDGET.md), one complete tested Home helmet, about $102,000 likely ($43,000 to $264,000), and not the two-helmet path. **It is a plan, not a release of money:** every purchase stays on hold until the principal releases it.
+- **Budget: plan the full amount, for two helmets.** This replaces the one-helmet reading of "plan the full amount" recorded earlier the same day. The budget must be as accurate as possible, and conservative when in doubt. **It is a plan, not a release of money:** every purchase stays on hold until the principal releases it.
+- **Purpose: a Kickstarter campaign** to fund everything that Claude cannot do, which also serves as a market test. The pitch must be accurate, and conservative when in doubt. It needs better estimates of retail price. An estimate is not a price decision: no price is set (`OI-COST-10`).
+- **Claude does as much of the work as it can,** board layout, firmware and mechanical CAD included. The people budget is to be rebuilt on that basis. Independent safety review, hands-on work and measurement stay with people.
 - **Python is approved for CAD**, in `hardware/design/` only. It answers decision 2 for CAD; everything else stays in TypeScript.
 - **Look for ways to make the other parts lighter.** This is a standing aim for every part on the head.
 - **The support arm is a fallback, not part of the product.** Design it far enough to know its cost and parts list. Do not build any until there is demand.
 
 - **LEDs first, fan as fallback only** (D23). Close the heat gap with more efficient LEDs, even if the light board changes ([heat-options.md](checks/heat-options/heat-options.md)). No fan goes on the head unless that fails.
 
-**Not decided yet:** D7 to D22 and D24 to D27 in the same list.
+**Not decided yet:** D7 to D22 and D24 to D44 in the same list, which is grouped by who decides. D15 is superseded by D1.
 
 ## 9. Where the files go
 
