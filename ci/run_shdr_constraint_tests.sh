@@ -178,4 +178,4 @@ echo "── Constraint tests ────────────────�
 "${PSQL[@]}" -q -t -f "$TESTS"
 
 echo
-echo "SHDR Rev G live constraint tests: PASS"
+echo "SHDR Rev J live constraint tests: PASS"

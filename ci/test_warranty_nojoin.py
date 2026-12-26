@@ -14,15 +14,21 @@ separate, per NP-FW-EMMC-002 §A.4 and §A.5:
   2. NOJOIN-SHDR-02     — SHDR schema has no PII columns that would enable implicit joins.
   3. NOJOIN-WARRANTY-01 — Warranty schema does not reference SHDR fleet tables.
   4. TOKEN-SHDR-01      — warranty_token is BYTEA in the SHDR schema.
-  5. TOKEN-WARRANTY-01  — warranty_token is BYTEA in the warranty schema.
+  5. NOLINK-WARRANTY-01 — the warranty schema holds no column the fleet keys a
+                            helmet on, or could join by: no warranty token, no
+                            serial number, no helmet or device ID (OI-PRIV-118).
   6. SCHEMA-ISOLATION-01 — Neither schema's REFERENCES clauses point at a table
                             that lives in the other schema (both load independently).
 
-The warranty_token is the sole permitted linkage between the two databases
-(NP-FW-EMMC-002 §A.3). It is opaque (32-byte TRNG BYTEA) and carries no
-re-identifying content, so its presence in both schemas is required, not a
-violation. The no-join rule forbids every OTHER shared identifier or cross-DB
-foreign key.
+Since the user's ruling of 2026-12-24 on OI-PRIV-82 (Q10 A, Q11 B; OI-PRIV-118) there is
+NO permitted linkage between the two databases. The registry ties a registration to its
+helmet by a commitment only the owner's secret opens (helmet_commitment), and keeps
+neither the warranty token nor the serial number: the token would join a registration to
+the fleet directly, and the serial through any record holding it beside the helmet's
+history (REQ-WARR-07, REQ-WARR-08 (c), (d)). Until then the warranty_token was the sole
+permitted link (NP-FW-EMMC-002 §A.3 as it read, OI-PRIV-55), and TOKEN-WARRANTY-01 checked
+its type in the registry; NOLINK-WARRANTY-01 replaces it. The fleet schema still keys on
+warranty_token (TOKEN-SHDR-01) until the unprinted helmet ID is designed (OI-PRIV-118 (3)).
 
 Usage:
   python3 ci/test_warranty_nojoin.py                  # exits 0 on PASS, 1 on FAIL
@@ -81,19 +87,18 @@ SHDR_FLEET_TABLE_NAMES: frozenset[str] = frozenset({
     # module_thermal_telemetry + hub_thermal_telemetry. The retired names are
     # deliberately absent: a stale entry here would silently stop guarding a
     # table that still exists. TABLESET-01 (below) pins this set to the schema.
+    # Rev H (2026-12-25): pbm_module_telemetry and module_thermal_telemetry are
+    # removed (REQ-FWHUB-48; F1, F7, F9), so they are absent here too.
+    # Rev I (2026-12-25, OI-PRIV-82): module_placement_events,
+    # module_rotation_advice, socket_part_type_wear and consumable_counts are
+    # removed, and accessory_auth_log is replaced by accessory_port_auth.
     "module_inventory",
-    "module_placement_events",
     "module_life",
     "socket_life",
-    "socket_part_type_wear",
-    "pbm_module_telemetry",
     "emf_shielding_telemetry",
-    "module_thermal_telemetry",
     "hub_thermal_telemetry",
-    "module_rotation_advice",
     "power_telemetry",
-    "consumable_counts",
-    "accessory_auth_log",
+    "accessory_port_auth",
     "calibration_history",
     "eeg_impedance_trend",
     "shdr_accel_records",
@@ -106,6 +111,18 @@ SHDR_FLEET_TABLE_NAMES: frozenset[str] = frozenset({
     "fault_log",
     "storage_health",
 })
+
+
+# Column names the warranty schema must never hold (NOLINK-WARRANTY-01, OI-PRIV-118):
+# what the fleet keys a helmet on today (warranty_token), what it is to key on (an
+# unprinted helmet ID), and the printed serial, which any record holding it beside a
+# person would turn into a join.
+PROHIBITED_LINK_PATTERNS: list[tuple[str, str]] = [
+    (r"token",                     "a token (the fleet's key, OI-PRIV-118 (1))"),
+    (r"serial",                    "a serial number (printed: joins through any record holding it, OI-PRIV-82 Q11)"),
+    (r"(helmet|device|hub)_?(id|uid|ref|key)\b", "a helmet ID (the fleet's key under OI-PRIV-82 Q11 B)"),
+    (r"\buid\b",                 "a hardware UID"),
+]
 
 
 # ---------------------------------------------------------------------------
@@ -316,6 +333,24 @@ def check_warranty_token_type(columns: list[ColumnDef], check_id: str) -> list[F
     return failures
 
 
+def check_warranty_holds_no_link(columns: list[ColumnDef]) -> list[Failure]:
+    """NOLINK-WARRANTY-01 — no warranty column is named as a key the fleet holds (OI-PRIV-118)."""
+    failures: list[Failure] = []
+    for col in columns:
+        for pattern, desc in PROHIBITED_LINK_PATTERNS:
+            if re.search(pattern, col.column, re.IGNORECASE):
+                failures.append(Failure(
+                    check_id="NOLINK-WARRANTY-01",
+                    description=(
+                        f"'{col.table}.{col.column}' is {desc}: the registry may hold nothing the fleet "
+                        f"keys on (OI-PRIV-82 Q10 A, Q11 B)"
+                    ),
+                    location=f"{col.table}.{col.column}:{col.line_no}",
+                ))
+                break
+    return failures
+
+
 def check_schema_isolation(shdr_sql: str, warranty_sql: str) -> list[Failure]:
     """
     SCHEMA-ISOLATION-01 — Neither schema may have a REFERENCES clause whose
@@ -415,7 +450,7 @@ def check_shdr_table_set_current(shdr_sql: str) -> list[Failure]:
 
 
 def check_parse_not_vacuous(
-    columns: list[ColumnDef], label: str, check_id: str
+    columns: list[ColumnDef], label: str, check_id: str, key_column: str = "warranty_token"
 ) -> list[Failure]:
     """
     VACUITY-01 / VACUITY-02 — the parser must actually be seeing this schema.
@@ -443,7 +478,7 @@ def check_parse_not_vacuous(
     """
     failures: list[Failure] = []
     tables = {c.table for c in columns}
-    token_columns = [c for c in columns if c.column.lower() == "warranty_token"]
+    token_columns = [c for c in columns if c.column.lower() == key_column]
 
     if not columns:
         failures.append(Failure(
@@ -467,11 +502,11 @@ def check_parse_not_vacuous(
         failures.append(Failure(
             check_id=check_id,
             description=(
-                f"parser sees no warranty_token column in the {label} schema, so "
-                f"the TOKEN-* type assertion has nothing to check — this is the "
+                f"parser sees no {key_column} column in the {label} schema, so "
+                f"the checks keyed on it have nothing to check — this is the "
                 f"exact shape of the 2026-06-06 vacuous-pass defect"
             ),
-            location=f"{label}:warranty_token",
+            location=f"{label}:{key_column}",
         ))
 
     return failures
@@ -501,8 +536,8 @@ def run_all_checks(shdr_sql: str, warranty_sql: str, verbose: bool = False) -> C
         check_warranty_no_shdr_tables, warranty_sql)
     run("TOKEN-SHDR-01:      SHDR warranty_token is BYTEA",
         check_warranty_token_type, shdr_columns, "TOKEN-SHDR-01")
-    run("TOKEN-WARRANTY-01:  warranty warranty_token is BYTEA",
-        check_warranty_token_type, warranty_columns, "TOKEN-WARRANTY-01")
+    run("NOLINK-WARRANTY-01: warranty holds no token, serial or helmet ID",
+        check_warranty_holds_no_link, warranty_columns)
     run("SCHEMA-ISOLATION-01: schemas load independently",
         check_schema_isolation, shdr_sql, warranty_sql)
     run("TABLESET-01:        SHDR table list matches the schema",
@@ -510,7 +545,7 @@ def run_all_checks(shdr_sql: str, warranty_sql: str, verbose: bool = False) -> C
     run("VACUITY-01:         parser sees the SHDR schema",
         check_parse_not_vacuous, shdr_columns, "shdr", "VACUITY-01")
     run("VACUITY-02:         parser sees the warranty schema",
-        check_parse_not_vacuous, warranty_columns, "warranty", "VACUITY-02")
+        check_parse_not_vacuous, warranty_columns, "warranty", "VACUITY-02", "helmet_commitment")
 
     result.scanned = {
         "shdr_columns": len(shdr_columns),
@@ -518,7 +553,7 @@ def run_all_checks(shdr_sql: str, warranty_sql: str, verbose: bool = False) -> C
         "shdr_token_columns": sum(1 for c in shdr_columns if c.column.lower() == "warranty_token"),
         "warranty_columns": len(warranty_columns),
         "warranty_tables": len({c.table for c in warranty_columns}),
-        "warranty_token_columns": sum(1 for c in warranty_columns if c.column.lower() == "warranty_token"),
+        "warranty_commitment_columns": sum(1 for c in warranty_columns if c.column.lower() == "helmet_commitment"),
     }
     return result
 
@@ -533,7 +568,7 @@ def _scanned_line(result: CheckResult) -> str:
         "SHDR {shdr_columns} across {shdr_tables} table(s) "
         "({shdr_token_columns} warranty_token) · "
         "WARRANTY {warranty_columns} across {warranty_tables} table(s) "
-        "({warranty_token_columns} warranty_token)"
+        "({warranty_commitment_columns} helmet_commitment)"
     ).format(**s)
 
 
@@ -601,13 +636,16 @@ def _self_test() -> int:
             "TOKEN-SHDR-01",
         ),
     )
-    expect_fires(
-        "TOKEN-WARRANTY-01",
-        check_warranty_token_type(
-            parse_columns("CREATE TABLE registrants (\n  warranty_token  VARCHAR(64) NOT NULL,\n);\n"),
-            "TOKEN-WARRANTY-01",
-        ),
-    )
+    # NOLINK-WARRANTY-01 on the real warranty schema with each key the fleet holds put back.
+    for label, column in (("token", "    warranty_token       BYTEA        NOT NULL UNIQUE,\n"),
+                          ("serial", "    serial_number        VARCHAR(32)  NOT NULL,\n"),
+                          ("helmet ID", "    helmet_id            BYTEA,\n"),
+                          ("device ID", "    device_uid           BYTEA,\n")):
+        mutated = warranty.replace("    device_model         VARCHAR(32)  NOT NULL,",
+                                   column + "    device_model         VARCHAR(32)  NOT NULL,", 1)
+        if mutated == warranty:
+            failures.append(f"NOLINK-WARRANTY-01 ({label}) — mutation anchor missing from the warranty schema")
+        expect_fires(f"NOLINK-WARRANTY-01 ({label})", check_warranty_holds_no_link(parse_columns(mutated)))
     expect_fires(
         "SCHEMA-ISOLATION-01",
         check_schema_isolation(
@@ -623,11 +661,12 @@ def _self_test() -> int:
     # 2. The vacuity guards fire on the two shapes that produce a silent PASS.
     expect_fires("VACUITY-01 (empty parse)", check_parse_not_vacuous([], "shdr", "VACUITY-01"))
     expect_fires(
-        "VACUITY-02 (no warranty_token)",
+        "VACUITY-02 (no helmet_commitment)",
         check_parse_not_vacuous(
             parse_columns("CREATE TABLE registrants (\n  city  TEXT NOT NULL,\n);\n"),
             "warranty",
             "VACUITY-02",
+            "helmet_commitment",
         ),
     )
 
@@ -656,8 +695,9 @@ def _self_test() -> int:
     expect_clean("production SHDR", check_parse_not_vacuous(shdr_cols, "shdr", "VACUITY-01"))
     expect_clean(
         "production warranty",
-        check_parse_not_vacuous(warranty_cols, "warranty", "VACUITY-02"),
+        check_parse_not_vacuous(warranty_cols, "warranty", "VACUITY-02", "helmet_commitment"),
     )
+    expect_clean("production warranty holds no link", check_warranty_holds_no_link(warranty_cols))
 
     print("Warranty no-join gate self-test")
     print(f"  parsed SHDR {len(shdr_cols)} column(s), warranty {len(warranty_cols)} column(s)")
@@ -668,7 +708,7 @@ def _self_test() -> int:
         for f in failures:
             print(f"  {f}")
         return 1
-    print("  9 check(s) proven to fail on bad input; 2 proven clean on good input")
+    print("  12 check(s) proven to fail on bad input; 3 proven clean on good input")
     print("SELF-TEST PASS — the gate has teeth.")
     return 0
 

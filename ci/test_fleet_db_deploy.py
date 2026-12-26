@@ -225,9 +225,8 @@ def upload_json() -> str:
     t = "\\x" + TOKEN
     return json.dumps({
         "devices": [{"warranty_token": t, "device_model": "NP-T1-HOME-STD", "hw_revision": "B",
-                     "manufacture_date": "2026-01-01", "factory_id": "F1", "session_count": 7,
-                     "usb_c_insertion_count": 9}],
-        "power_telemetry": [{"warranty_token": t, "session_index": 7, "pd_negotiated_watts": 65,
+                     "manufacture_date": "2026-01-01", "factory_id": "F1", "record_seq": 7}],
+        "power_telemetry": [{"warranty_token": t, "pd_lowest_watts": 65, "pd_negotiation_failures": 0,
                              "supercap_capacitance_f": 22.0}],
     })
 
