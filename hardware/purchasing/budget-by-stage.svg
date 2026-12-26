@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 466" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#191919">
+<title>Prototype spending by stage, recommended path</title>
+<rect width="920" height="466" fill="#ffffff"/>
+<text x="24" y="32" font-size="18" font-weight="bold">Prototype spending by stage, recommended path</text>
+<text x="24" y="54" fill="#666666">Bar: likely cost. Thin line: low to high. US dollars, with duty, sales tax and contingency.</text>
+<text x="896" y="80" text-anchor="end" fill="#666666">Likely total so far</text>
+<path d="M230 88 V414" stroke="#9c9c9c"/>
+<text x="230" y="434" text-anchor="middle" fill="#666666">$0k</text>
+<path d="M291.3 88 V414" stroke="#e6e6e6"/>
+<text x="291.3" y="434" text-anchor="middle" fill="#666666">$20k</text>
+<path d="M352.5 88 V414" stroke="#e6e6e6"/>
+<text x="352.5" y="434" text-anchor="middle" fill="#666666">$40k</text>
+<path d="M413.8 88 V414" stroke="#e6e6e6"/>
+<text x="413.8" y="434" text-anchor="middle" fill="#666666">$60k</text>
+<path d="M475 88 V414" stroke="#e6e6e6"/>
+<text x="475" y="434" text-anchor="middle" fill="#666666">$80k</text>
+<path d="M536.3 88 V414" stroke="#e6e6e6"/>
+<text x="536.3" y="434" text-anchor="middle" fill="#666666">$100k</text>
+<path d="M597.5 88 V414" stroke="#e6e6e6"/>
+<text x="597.5" y="434" text-anchor="middle" fill="#666666">$120k</text>
+<path d="M658.8 88 V414" stroke="#e6e6e6"/>
+<text x="658.8" y="434" text-anchor="middle" fill="#666666">$140k</text>
+<path d="M720 88 V414" stroke="#e6e6e6"/>
+<text x="720" y="434" text-anchor="middle" fill="#666666">$160k</text>
+<text x="218" y="114" text-anchor="end">1. Weight test</text>
+<path d="M230 100 H231.5 Q233 100 233 101.5 V116.5 Q233 118 231.5 118 H230 Z" fill="#257de0"/>
+<path d="M230.4 124 H231.2" stroke="#666666" stroke-width="2"/>
+<text x="241" y="114" font-weight="bold" stroke="#ffffff" stroke-width="4" paint-order="stroke">$200</text>
+<text x="896" y="114" text-anchor="end">$200</text>
+<text x="218" y="160" text-anchor="end">2. LED lab result</text>
+<path d="M230 146 H236.5 Q240.5 146 240.5 150 V160 Q240.5 164 236.5 164 H230 Z" fill="#257de0"/>
+<path d="M234.2 170 H251.8" stroke="#666666" stroke-width="2"/>
+<text x="248.5" y="160" font-weight="bold" stroke="#ffffff" stroke-width="4" paint-order="stroke">$3,400</text>
+<text x="896" y="160" text-anchor="end">$3,600</text>
+<text x="218" y="206" text-anchor="end">3. Three-socket test piece</text>
+<path d="M230 192 H243.5 Q247.5 192 247.5 196 V206 Q247.5 210 243.5 210 H230 Z" fill="#257de0"/>
+<path d="M238.4 216 H262.5" stroke="#666666" stroke-width="2"/>
+<text x="255.5" y="206" font-weight="bold" stroke="#ffffff" stroke-width="4" paint-order="stroke">$5,700</text>
+<text x="896" y="206" text-anchor="end">$9,300</text>
+<text x="218" y="252" text-anchor="end">4. Electronics start</text>
+<path d="M230 238 H237.9 Q241.9 238 241.9 242 V252 Q241.9 256 237.9 256 H230 Z" fill="#257de0"/>
+<path d="M238.1 262 H248.4" stroke="#666666" stroke-width="2"/>
+<text x="249.9" y="252" font-weight="bold" stroke="#ffffff" stroke-width="4" paint-order="stroke">$3,900</text>
+<text x="896" y="252" text-anchor="end">$13,200</text>
+<text x="218" y="298" text-anchor="end">5. Board bring-up</text>
+<path d="M230 284 H297.5 Q301.5 284 301.5 288 V298 Q301.5 302 297.5 302 H230 Z" fill="#257de0"/>
+<path d="M264.4 308 H388.7" stroke="#666666" stroke-width="2"/>
+<text x="309.5" y="298" font-weight="bold" stroke="#ffffff" stroke-width="4" paint-order="stroke">$23,400</text>
+<text x="896" y="298" text-anchor="end">$36,600</text>
+<text x="218" y="344" text-anchor="end">6. First full helmet built</text>
+<path d="M230 330 H390 Q394 330 394 334 V344 Q394 348 390 348 H230 Z" fill="#257de0"/>
+<path d="M291.8 354 H709.2" stroke="#666666" stroke-width="2"/>
+<text x="402" y="344" font-weight="bold" stroke="#ffffff" stroke-width="4" paint-order="stroke">$53,500</text>
+<text x="896" y="344" text-anchor="end">$90,100</text>
+<text x="218" y="390" text-anchor="end">7. Helmet tested</text>
+<path d="M230 376 H263.2 Q267.2 376 267.2 380 V390 Q267.2 394 263.2 394 H230 Z" fill="#257de0"/>
+<path d="M244.1 400 H327" stroke="#666666" stroke-width="2"/>
+<text x="275.2" y="390" font-weight="bold" stroke="#ffffff" stroke-width="4" paint-order="stroke">$12,100</text>
+<text x="896" y="390" text-anchor="end">$102,300</text>
+</svg>
