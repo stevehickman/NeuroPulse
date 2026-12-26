@@ -61,6 +61,19 @@ class HubDescriptorCompilerTests {
         assertContentEquals(plain.copyOfRange(7, plain.size), autonomous.copyOfRange(7, autonomous.size))
     }
 
+    // @verifies REQ-NPPS-71#e
+    @Test fun aCompositesDescriptorCarriesTheCompilersWarningsInWords() {
+        TestLocale.install()
+        val member = def(1200, mod(NPModalityParams.AudioEntrainment(NPAudioEntrainmentParams(eegAdaptive = false, boneConductionPacer = false)))).copy(name = "Long")
+        fun composite(seconds: Int?) = NPCompositeProtocol(name = "C", layers = listOf(NPCompositeLayer("Long", durationSeconds = seconds)))
+        val shorter = compiler.compileComposite(composite(900), listOf(member))
+        assertEquals(1, shorter.warnings.size)
+        assertTrue(shorter.warnings.single().startsWith("Layer 1 ('Long') runs for 15m, and its protocol for 20m."), shorter.warnings.single())
+        assertEquals(listOf<Byte>(0x50, 0x48, 0x50, 0x4E), shorter.blob.take(4))
+        assertEquals(emptyList(), compiler.compileComposite(composite(null), listOf(member)).warnings)
+        assertEquals(emptyList(), compiler.compile(member).warnings, "a protocol sets no length but its own")
+    }
+
     // @verifies REQ-FWHUB-08
     @Test fun aWrongLengthSignatureIsRefused() {
         val short = HubDescriptorCompiler(ProtocolSigner { SignatureResult(ByteArray(63), "fp") }, clockSeconds = { 1_700_000_000L }, randomBytes = { ByteArray(it) { 0xAB.toByte() } })

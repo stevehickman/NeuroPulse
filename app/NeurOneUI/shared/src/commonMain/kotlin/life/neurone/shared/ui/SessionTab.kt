@@ -72,6 +72,9 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
     // A protocol held back until its author acknowledges each zone-model caution (docs/reference/safety-zones.md).
     var awaitingCautions by remember { mutableStateOf<Pair<NPProtocolEntry.Single, List<NPZoneCaution>>?>(null) }
 
+    // What the compiler warned of in the protocol last sent (REQ-NPPS-71 (e)): on the session screen until it is dismissed or another is sent.
+    var compileWarnings by remember { mutableStateOf<List<String>>(emptyList()) }
+
     // A protocol the person went back to edit from the acknowledgement request (SWR-SS-04); the menu opens its editor.
     var editRequest by remember { mutableStateOf<NPProtocolEntry?>(null) }
 
@@ -151,6 +154,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
             // refusal before sending (SWR-UP-02). A refusal before sending (the compile failed, the cervical gate held it)
             // marks nothing.
             if (result is ProtocolUploader.Result.Success) {
+                compileWarnings = result.warnings
                 scope.launch {
                     val verdict = uploader.verify(result.sentHash)
                     services.protocolLibrary.recordUploadResult(
@@ -302,6 +306,8 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
                 1 -> ({ clinicianViewGrant = liveViewGrants.single().id })
                 else -> ({ choosingClinician = true })
             },
+            compileWarnings = compileWarnings,
+            onDismissCompileWarnings = { compileWarnings = emptyList() },
         )
     }
 }
