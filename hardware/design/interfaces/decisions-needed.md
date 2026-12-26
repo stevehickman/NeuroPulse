@@ -32,7 +32,7 @@
 | D13 | Tile contacts: seat tiles on their backs, one contact height, Mill-Max pins | Yes, if Safety accepts another way to set the connection order. The force band widens to about 0.3 to 0.6 N, and wipe is not assured (`OI-SHELL2-12`) | [mechanical-candidates.md](../parts/mechanical-candidates.md) |
 | D14 | Damp insert in the EEG electrodes | Yes, for a trial. No thin, gel-free electrode that works through hair was found | Same |
 | D15 | Clamp that pulls each tile from behind | Yes with two bowls. With D1 it is replaced by catches in the frame | [mechanical.md](mechanical.md) |
-| D23 | Closing the heat gap. Of the 22 fixed-zone light protocols, three pass at 25 °C and none at 30 °C | Efficient LEDs first (50 % or better), even if the light board changes. Fallback: a fan under a front cover, which puts a fan back on the head | [heat-options.md](../checks/heat-options/heat-options.md) |
+| D23 | **Decided 2026-12-26: LEDs first, fan as fallback only.** Closing the heat gap. Of the 22 fixed-zone light protocols, three pass at 25 °C and none at 30 °C | Efficient LEDs first (50 % or better), even if the light board changes. Fallback: a fan under a front cover, which puts a fan back on the head | [heat-options.md](../checks/heat-options/heat-options.md) |
 | D24 | The 30 °C room limit for full output | Keep it | Same |
 | D25 | Wellness presets that ask for 5 to 10 times the heat allowed at 30 °C | Ask Clinical to write dimmer ones as new protocols. Never clamp the present ones | Same |
 | D26 | Vascular Baseline and the two 1064 nm files | Withdraw for now, with Clinical | Same |

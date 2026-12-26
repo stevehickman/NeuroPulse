@@ -299,7 +299,9 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 - **Look for ways to make the other parts lighter.** This is a standing aim for every part on the head.
 - **The support arm is a fallback, not part of the product.** Design it far enough to know its cost and parts list. Do not build any until there is demand.
 
-**Not decided yet:** D7 to D22 in the same list.
+- **LEDs first, fan as fallback only** (D23). Close the heat gap with more efficient LEDs, even if the light board changes ([heat-options.md](checks/heat-options/heat-options.md)). No fan goes on the head unless that fails.
+
+**Not decided yet:** D7 to D22 and D24 to D27 in the same list.
 
 ## 9. Where the files go
 
