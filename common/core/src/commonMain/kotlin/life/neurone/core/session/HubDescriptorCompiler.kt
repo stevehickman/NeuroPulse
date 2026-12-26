@@ -106,8 +106,9 @@ class HubDescriptorCompiler(
 
     /**
      * Compile a composite whose layers use [members] (`OI-NPPS-COMP-01`). The same checks as [compile] apply to the plan the
-     * layers make, and a composite that overlaps one modality in two layers is refused. A layer whose length differs from its
-     * protocol's runs for the layer's length, and the descriptor carries a warning that says so ([HubDescriptor.warnings],
+     * layers make, and a composite that would run one modality in two layers at once is refused, but for what `NP-NPPS-REF-001`
+     * §6 allows. A layer whose length differs from its protocol's runs for the layer's length, and under `override` a later layer
+     * takes a modality over from an earlier one: the descriptor carries a warning for each ([HubDescriptor.warnings],
      * `REQ-NPPS-71`).
      */
     fun compileComposite(
