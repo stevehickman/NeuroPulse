@@ -212,6 +212,8 @@
 
 > **Rev 86 (2026-12-15) — Links only (`NP-CONV-001` §4.5): the first use of each glossary term links its entry in `docs/GLOSSARY.md`, and each reference the References field lists is a link. No requirement, grammar rule or figure changed.**
 
+> **Rev {NP-NPPS-REF-001 to} ({date}) — §14, `REQ-NPPS-19`: a protocol whose sockets are only partly covered is not offered, and the refusal lists each socket that falls short and the modules that would fix it (the principal, 2026-12-21, on `OI-HWFIT-01` question (c)).** The row read "partial coverage is eligible but degraded", which the hub's all-or-nothing socket command (`REQ-FWHUB-32`) and the menu (`SWR-TC-05`) contradicted. The check in `common/lib/protocolEligibility.ts` has not followed yet: it and its tests still offer a partly covered protocol.
+
 **NeurOne Protocol Script (NPPS)** is the text format used to define, share, and store [NeurOne](GLOSSARY.md#neurone) [session protocols](GLOSSARY.md#session-protocol). Files use the `.npps` extension.
 
 ## Contents
