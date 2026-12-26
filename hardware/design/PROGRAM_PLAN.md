@@ -287,7 +287,7 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 
 - One outer shell with a light socket frame screwed inside. Each tile has its own catch and comes out from the head side.
 - Power input, supercapacitor, fan, radios and storage in a unit off the head, on a cable. The safety processor, its power cut-off and every enable line stay on the head. **Safety's review of the split is still to come.**
-- 34 sockets, with 20 tiles as the standard fit and blanks elsewhere ("fill 20 as standard").
+- 34 sockets, with 20 tiles as the standard fit and blanks elsewhere ("fill 20 as standard"). Confirmed ("Keep 20 as standard") after the count of refused protocols was corrected: 11 of the 22 fixed-zone light protocols and all four composites, not nine ([layout34.md](layout34/layout34.md)).
 - A flared ear notch 57 mm high, and on-ear cups or bone conduction.
 - A ceiling of 2.0 kg worn without support, with a target of 1.7 kg.
 
