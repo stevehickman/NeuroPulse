@@ -2,10 +2,16 @@ package life.neurone.shared
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.runComposeUiTest
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import life.neurone.core.protocol.NPModalityType
+import life.neurone.core.protocol.NPValidationText
 import life.neurone.shared.resources.*
+import life.neurone.shared.ui.ValidationStrings
 import org.jetbrains.compose.resources.stringResource
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * What the generated Compose resources say when they are read, for the characters the Android string format
@@ -40,5 +46,18 @@ class ResourceTextTest {
             percentTwice,
         )
         assertEquals('\n', newline.last())
+    }
+
+    /** A message of the core names a modality or a dose axis by a key of its own, which the table of messages must hold too. */
+    // @verifies REQ-SW03-09
+    @Test
+    fun aNameInsideAMessageOfTheCoreReadsAsItsNameAndNotAsItsKey() = runTest {
+        for (type in NPModalityType.entries) assertTrue("modality_${type.rawValue}_name" in ValidationStrings.all, "${type.rawValue} has no name in the table")
+        installCoreMessageText()
+        fun worded(json: String) = NPValidationText.render(Json.parseToJsonElement(json))
+        assertEquals(
+            "TDCS: Session charge density is 90, above the caution level of 80. This protocol runs only after you acknowledge it (acknowledgement id a).",
+            worded("""{"key":"VALIDATE_MSG_ZONE_CAUTION","args":[{"key":"MODALITY_TDCS_NAME"},{"key":"ZONE_AXIS_SESSION_CHARGE_DENSITY"},"90","80","a"]}"""),
+        )
     }
 }

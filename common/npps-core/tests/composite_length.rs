@@ -7,7 +7,7 @@
 //! Until this, the outer length was refused when it ended a block early (on `tms` from 2026-12-13, `OI-NPPS-TMS-02`), a
 //! layer longer than its protocol was refused outright, and a block of any other modality was cut without a word.
 
-use neurone_npps_core::api::{compile_json, validate_json};
+use neurone_npps_core::api::{compile_json, compile_report_json, validate_json};
 use neurone_npps_core::compiler::{block_run_ms, compile_composite};
 use neurone_npps_core::composite::{length_mismatches, plan, Mismatch};
 use neurone_npps_core::{parse_file, CompileOptions, Entry};
@@ -99,8 +99,16 @@ fn composite(mode: &str, layers: Vec<Value>) -> Value {
     json!({ "name": "C", "conflictResolution": mode, "layers": layers })
 }
 
+/// A compile request for a composite, as the bindings send one.
+fn request(lib: &[Value], zones: &HashMap<String, Vec<u32>>, c: &Value) -> String {
+    let zones_json: Map<String, Value> = zones.iter().map(|(k, v)| (k.clone(), json!(v))).collect();
+    json!({ "composite": c, "members": members(lib), "zones": zones_json, "clinicianSockets": null, "nowUnix": 1,
+            "sessionUuidHex": "11111111111111111111111111111111", "hardwareVersion": 1 }).to_string()
+}
+
 /// The compiler's answer, with these zones: the warnings it returns with the descriptor when it signs the composite, or
-/// its refusal. `compile_json`, which the apps call, gives the same answer and the descriptor alone.
+/// its refusal. Both JSON entries give the same answer: `compile_report_json`, which the apps call, the descriptor and
+/// its warnings, and `compile_json` the descriptor alone.
 fn compiled_in(lib: &[Value], zones: &HashMap<String, Vec<u32>>, c: &Value) -> Result<Vec<Value>, String> {
     let opts = CompileOptions {
         device_serial: None,
@@ -115,12 +123,17 @@ fn compiled_in(lib: &[Value], zones: &HashMap<String, Vec<u32>>, c: &Value) -> R
         upload_challenge: None,
         pulse_shapes: None,
     };
-    let got = compile_composite(c, &members(lib), &opts).map(|compiled| compiled.warnings);
-    let zones_json: Map<String, Value> = zones.iter().map(|(k, v)| (k.clone(), json!(v))).collect();
-    let req = json!({ "composite": c, "members": members(lib), "zones": zones_json, "clinicianSockets": null, "nowUnix": 1,
-                      "sessionUuidHex": "11111111111111111111111111111111", "hardwareVersion": 1 });
-    assert_eq!(compile_json(&req.to_string()).map(|_| ()), got.as_ref().map(|_| ()).map_err(Clone::clone), "compile_json answers alike");
-    got
+    let got = compile_composite(c, &members(lib), &opts);
+    let req = request(lib, zones, c);
+    assert_eq!(compile_json(&req), got.as_ref().map(|k| k.blob.clone()).map_err(Clone::clone), "compile_json gives the descriptor");
+    let report = compile_report_json(&req).map(|r| serde_json::from_str::<Value>(&r).unwrap());
+    let want = got.as_ref().map(|k| json!({ "descriptorHex": hex(&k.blob), "warnings": k.warnings })).map_err(Clone::clone);
+    assert_eq!(report, want, "compile_report_json gives the descriptor and its warnings");
+    got.map(|compiled| compiled.warnings)
+}
+
+fn hex(b: &[u8]) -> String {
+    b.iter().map(|x| format!("{x:02x}")).collect()
 }
 
 fn compiled(lib: &[Value], c: &Value) -> Result<Vec<Value>, String> {
@@ -289,6 +302,32 @@ fn a_protocol_a_longer_layer_runs_longer_is_checked_at_the_layers_length() {
     assert_eq!(e[0]["severity"], "error");
     assert_eq!(e[0]["message"]["args"][0], "tDCS 10 min");
     assert_eq!(e[0]["message"]["args"][1]["args"], json!(["15m", "12m"]));
+}
+
+// @verifies REQ-NPPS-71#e
+#[test]
+fn the_entry_the_apps_call_returns_the_warnings_with_the_descriptor_and_changes_neither() {
+    let lib = library();
+    let none = HashMap::new();
+    let report = |req: &str| -> Value { serde_json::from_str(&compile_report_json(req).unwrap()).unwrap() };
+    // A layer shorter than its protocol: the descriptor is the one `compile_json` gives, with the warning beside it.
+    let shorter = request(&lib, &none, &composite("merge", vec![layer("Audio 20 min", 0.0, Some(900.0))]));
+    assert_eq!(report(&shorter), json!({
+        "descriptorHex": hex(&compile_json(&shorter).unwrap()),
+        "warnings": [{ "key": SHORTER, "args": ["1", "Audio 20 min", "15m", "20m"] }],
+    }));
+    // Nothing to warn of, in a composite or in a protocol: an empty list, never a missing one.
+    let equal = request(&lib, &none, &composite("merge", vec![layer("Audio 20 min", 0.0, None)]));
+    let alone = json!({ "def": lib[0], "zones": null, "clinicianSockets": null, "nowUnix": 1,
+                        "sessionUuidHex": "11111111111111111111111111111111", "hardwareVersion": 1 }).to_string();
+    for req in [&equal, &alone] {
+        assert_eq!(report(req), json!({ "descriptorHex": hex(&compile_json(req).unwrap()), "warnings": [] }));
+    }
+    // A refusal is the same message from both, and gives no report: a warning never stands in for one.
+    let refused = request(&lib, &none, &composite("merge", vec![layer("Audio 20 min", 0.0, Some(900.0)), layer("Audio 10 min", 0.0, None)]));
+    let why = compile_json(&refused).unwrap_err();
+    assert!(!why.is_empty());
+    assert_eq!(compile_report_json(&refused), Err(why));
 }
 
 // @verifies REQ-NPPS-71#c

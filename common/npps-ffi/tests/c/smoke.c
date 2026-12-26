@@ -34,6 +34,13 @@ int main(void) {
     CHECK(sig_zero, "the signature slot is zeroed for the caller");
     npps_free(out, len);
 
+    /* The same compile with the compiler's warnings beside the descriptor, which an app shows once it has sent it. */
+    rc = npps_compile_report_json((const uint8_t *)req, strlen(req), &out, &len);
+    CHECK(rc == NPPS_STATUS_OK, "compile with a report succeeds");
+    CHECK(memmem(out, len, "\"descriptorHex\":\"5048504e", 25) != NULL, "the report holds the descriptor, in hex");
+    CHECK(memmem(out, len, "\"warnings\":[]", 13) != NULL, "and an empty list where there is nothing to warn of");
+    npps_free(out, len);
+
     const char *bad = "protocol \"x\" {\n pbm_transcranial {\n wavelength: \"808nm\"\n intensity: 80%\n }\n}\n";
     rc = npps_parse_json((const uint8_t *)bad, strlen(bad), &out, &len);
     CHECK(rc == NPPS_STATUS_REFUSED, "a percentage is refused");

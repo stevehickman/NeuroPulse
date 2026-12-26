@@ -58,7 +58,7 @@ import life.neurone.shared.AppServices
 import life.neurone.shared.LocalScreenCaptureGuard
 import life.neurone.shared.PlatformServices
 import life.neurone.shared.resources.*
-import life.neurone.shared.text.installValidationText
+import life.neurone.shared.text.InstallValidationText
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -95,7 +95,7 @@ enum class AppTab(val label: StringResource, val icon: ImageVector) {
 @Composable
 fun NeurOneApp(services: AppServices) {
     // The validator's messages are locale keys until their text is read (asynchronously, once).
-    LaunchedEffect(Unit) { installValidationText() }
+    InstallValidationText()
     MaterialTheme {
         CompositionLocalProvider(LocalScreenCaptureGuard provides services.screenCaptureGuard) {
             // The hosts draw this edge to edge (the iOS host ignores the safe area, an Android window is edge to edge from targetSdk 35),

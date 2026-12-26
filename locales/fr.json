@@ -1283,6 +1283,8 @@
   "UI_TAB_SCRIPT": "Script",
   "UNIT_DB_SPL": "dB SPL",
   "UPLOAD_CERVICAL_BLOCKED": "This protocol includes cervical stimulation, which stopped because your heart rate changed. Read the message on the session screen before using it again.",
+  "UPLOAD_COMPILE_WARNINGS_BODY": "The protocol was sent. These warnings did not hold it back, but check that it runs the way you meant.",
+  "UPLOAD_COMPILE_WARNINGS_TITLE": "Check the protocol you sent",
   "VALIDATE_ACTUAL_ALWAYS_ON": "always on",
   "VALIDATE_LAYER_PREFIX": "[{0}] {1}",
   "VALIDATE_LIMIT_NAMED_ZONE": "a named zone in 00-zones.npps",
