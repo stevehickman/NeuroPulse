@@ -34,7 +34,7 @@
 | 3 | `check_build_record`: tier valid, version 1 to 15, on the released list, equal to the board's version | the released list; the board-revision map's result |
 | 4 | `record_body`, `signing_message`, `assemble`: the exact bytes the authority signs, and the 72 bytes to program from the 64-byte signature it returns | the signature |
 | 5 | `double_words`, `check_read_back`: nine 64-bit words, read back equal | the read-back bytes |
-| 6 | `verify_record` (the firmware's verdict, in the firmware's order of reasons), `parse_report`, `accept`: the unit's own report must read `OK`, the build record's tier and its version | the authority public key; the report bytes |
+| 6 | `verify_record` (the firmware's verdict on every genuine record, in the firmware's order of reasons; `OI-UPG-10` holds the two cases where it is stricter), `parse_report`, `accept`: the unit's own report must read `OK`, the build record's tier and its version | the authority public key; the report bytes |
 
 Tests are pinned to signatures produced by the firmware's own Monocypher signer for the same seed, UID and bodies (byte for byte), to every single-bit flip of a record, to another unit's UID, another key, a missing domain string, and to the whole sequence on a host double of the unit. They are tagged `REQ-UPG-04`.
 
