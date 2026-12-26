@@ -2,6 +2,8 @@
 
 **Status:** Working draft, 2026-12-26. Nothing has been ordered.
 
+**ON HOLD (the principal, 2026-12-26):** buy nothing until the list is complete through a working prototype and a budget is set from it. "BUY NOW" below means only that the item will not change.
+
 **Scope:** Parts and equipment for prototypes and bench tests only. **These are prototype purchase prices, not product cost.** `NP-COST-001` is not affected.
 
 **Files:** [shopping-list.csv](shopping-list.csv) holds every row. [totals.ts](totals.ts) builds the tables and totals here from it; `bun hardware/purchasing/totals.ts --check` confirms they agree. The `cart-*.csv` files hold quantity, part number and reference for each vendor.
