@@ -12,7 +12,7 @@
 |---|---|---|---|
 | D1 | One shell with an inner socket frame, in place of two bowls | Yes. Largest single saving, about 550 g | Two bowls: about 2.85 kg worn at best |
 | D2 | Power input, supercapacitor, fan, radios and storage off the head, on a cable. The safety processor and every enable line stay on the head | Yes, subject to Safety | About 190 g more on the head |
-| D3 | Standard fit of 20 tiles in 34 sockets, with blanks elsewhere | Yes, with full population as an option | About 180 g more. With 20, nine predefined protocol files that use the whole head are refused |
+| D3 | Standard fit of 20 tiles in 34 sockets, with blanks elsewhere | Yes, with full population as an option | About 180 g more. With 20, 11 of the 22 fixed-zone light protocols and all four composites are refused ([layout34.md](../layout34/layout34.md)); this corrects the nine first reported |
 | D4 | Ear notch, 57 mm high with flared sides | Yes. Ears clear on 95 % of modelled adults, against 5 % | The shell presses on the ears |
 | D5 | Ceiling of 2.0 kg worn without support, target 1.7 kg | Yes, on judgement; no published limit was found | No basis for judging the design |
 | D6 | On-ear cups or bone conduction, not around-ear cups | Yes. Audio to confirm `REQ-AUDIO-02` | Around-ear cups cost 12 tiles |
