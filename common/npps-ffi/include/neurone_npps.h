@@ -1,7 +1,7 @@
 /*
  * neurone_npps.h — C ABI of the shared NPPS core (common/npps-core, OI-NPPS-CORE-01).
  *
- * Six calls, an allocator for WebAssembly hosts, and a free. Text goes in as UTF-8 bytes (no
+ * The calls below, an allocator for WebAssembly hosts, and a free. Text goes in as UTF-8 bytes (no
  * terminator needed), and what comes out is a buffer this library allocated, which the caller
  * releases with npps_free().
  *
@@ -13,6 +13,9 @@
  *                                                cross-references checked
  *   npps_compile_json  compile request (JSON) -> the NP-FW-HUB-001 §4 descriptor bytes,
  *                                                signature slot zeroed for the caller to sign
+ *   npps_compile_report_json compile request (JSON) -> JSON {descriptorHex, warnings}: the same descriptor, hex,
+ *                                                and the compiler's warnings as locale keys and arguments
+ *                                                (REQ-NPPS-71 (e)); the apps compile through this one
  *   npps_serialize_json {items:[…]} (JSON)    -> `.npps` text: the models of parse_json written back
  *   npps_validate_json {entry,limits,allProtocols} -> JSON: the issues, as locale keys and arguments
  *   npps_resolve_limits_json {global,helmet,individual} -> JSON: the effective limits and the tier of each value
@@ -22,7 +25,7 @@
  *                                                kinds and header, withdrawal merge, claim, clear, probe; neurone_npps_core::migration)
  *
  * The request and result shapes are documented on neurone_npps_core::api (parse_json,
- * namespace_json, compile_json, serialize_json, validate_json, resolve_limits_json). Every call returns 0 on success. On failure they return non-zero and the
+ * namespace_json, compile_json, compile_report_json, serialize_json, validate_json, resolve_limits_json). Every call returns 0 on success. On failure they return non-zero and the
  * output buffer holds the refusal as UTF-8 text (the message the web parser or compiler gives);
  * it is released with npps_free() all the same. No call retains a pointer it is given.
  *
@@ -48,6 +51,7 @@ extern "C" {
 int32_t npps_parse_json(const uint8_t *src, size_t src_len, uint8_t **out, size_t *out_len);
 
 int32_t npps_compile_json(const uint8_t *req, size_t req_len, uint8_t **out, size_t *out_len);
+int32_t npps_compile_report_json(const uint8_t *req, size_t req_len, uint8_t **out, size_t *out_len);
 
 int32_t npps_content_hash_json(const uint8_t *req, size_t req_len, uint8_t **out, size_t *out_len);
 int32_t npps_library_json(const uint8_t *req, size_t req_len, uint8_t **out, size_t *out_len);

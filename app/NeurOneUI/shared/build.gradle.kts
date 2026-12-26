@@ -34,7 +34,8 @@ val syncLocales by tasks.registering(Exec::class) {
 
 // ── The validator's message table ────────────────────────────────────────────
 // Compose Multiplatform 1.7 cannot enumerate its string resources, and the validator's messages are looked up by
-// key at run time (NPValidationText), so the table of those keys is generated from locales/en.json.
+// key at run time (NPValidationText), so the table of those keys is generated from locales/en.json: the messages, and the
+// names a message carries as keys of their own (a modality's, and a dose axis's).
 val generatedValidationDir = layout.buildDirectory.dir("generated/validation/commonMain/kotlin")
 val generateValidationStrings by tasks.registering {
     description = "Writes ValidationStrings.kt: validator locale keys to their Compose resources."
@@ -43,7 +44,7 @@ val generateValidationStrings by tasks.registering {
     inputs.file(enJson)
     outputs.dir(generatedValidationDir)
     doLast {
-        val keys = Regex("\"((?:VALIDATE_|SOCKET_ERR)[A-Z0-9_]*)\"\\s*:").findAll(enJson.readText()).map { it.groupValues[1] }.toSortedSet()
+        val keys = Regex("\"((?:VALIDATE_|SOCKET_ERR|ZONE_AXIS_)[A-Z0-9_]*|MODALITY_[A-Z0-9_]+_NAME)\"\\s*:").findAll(enJson.readText()).map { it.groupValues[1] }.toSortedSet()
         val out = generatedValidationDir.get().asFile.resolve("life/neurone/shared/ui/ValidationStrings.kt")
         out.parentFile.mkdirs()
         out.writeText(buildString {

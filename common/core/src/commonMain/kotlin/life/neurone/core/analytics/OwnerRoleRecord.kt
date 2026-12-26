@@ -155,14 +155,14 @@ class OwnerRoleRecord(
 
     /**
      * [profile] accepts the hand-over waiting for it ((f)) and holds the role from now on. Refused (false) unless one waits for it.
-     * Unless the earlier holder handed their backups over with it, their backup key is destroyed first ([destroyBackupKey]), so the new
-     * holder cannot open a backup made before the hand-over. The new code and the new backup the hand-over then makes wait on the owner's
-     * backup run (`OI-PRIV-20` (1)).
+     * Unless the earlier holder handed their backups over with it, their backup key is destroyed first ([forgetBackups]), so the new
+     * holder cannot open a backup made before the hand-over, nor write over one. The new code and the new backup the hand-over then makes
+     * wait on the hand-over screen (`OI-PRIV-20` (1)).
      */
     fun acceptHandOver(hub: String?, profile: String): Boolean {
         if (!isHandedTo(hub, profile)) return false
         val r = role(hub!!)
-        if (!r.backupsHandedOver) destroyBackupKey()
+        if (!r.backupsHandedOver) forgetBackups()
         save(hub, r.copy(holder = profile, declined = r.declined - profile, handedTo = null, backupsHandedOver = false))
         return true
     }
@@ -173,8 +173,8 @@ class OwnerRoleRecord(
      * the hub token kept for the helmet, which is kept only while the owner consents (`REQ-SHDR-08` (e)). All three go through [upload], the
      * SHDR upload's own view ([life.neurone.core.common.ProtectedStorage.fleetUploadStore]): the login never closes it, so the custody always
      * ends, whereas a view the login has closed reads nothing and would forget nothing, releasing the role with the old consent in place. The
-     * type admits no other view. The holder's backup key is destroyed too ([destroyBackupKey]), so whoever takes the role up next cannot open
-     * the holder's backups. Refused (false) unless [profile] holds the role. The install's admin pairing is not yet removed from the hub
+     * type admits no other view. The holder's backup key is destroyed too ([forgetBackups]), so whoever takes the role up next cannot open
+     * the holder's backups, nor write over them. Refused (false) unless [profile] holds the role. The install's admin pairing is not yet removed from the hub
      * (`OI-SIMFW-71`).
      */
     fun giveUp(hub: String?, profile: String, upload: FleetUploadStore, staging: ShdrStaging? = null): Boolean {
@@ -184,7 +184,7 @@ class OwnerRoleRecord(
         // The custody first: if it cannot be ended now (a write refused), the role is not given up either, so no next holder inherits it.
         FleetUploadGate(FleetUploadRecords(upload, staging = staging)).endCustody(hub)
         SealedDeviceTokenStore(upload).forget(hub)
-        destroyBackupKey()
+        forgetBackups()
         save(hub, r.copy(holder = null, handedTo = null, backupsHandedOver = false))
         return true
     }
@@ -199,9 +199,15 @@ class OwnerRoleRecord(
      * Destroy the key kept from the holder's recovery code (`REQ-SHDR-10` (q)): it opens every owner backup made under that code. It is
      * removed before the role changes hands, so a change that stops half way leaves no key rather than the wrong person's. The install keeps
      * one such key for every helmet, so a holder who still holds the role for another helmet makes a new code. Their own code still opens
-     * the backups they already have.
+     * the backups they already have. The name those backups are under goes with it, and the list of bundles this device may replace, so the
+     * next holder's first backup goes under a name of its own and leaves the earlier ones as they were (`REQ-SHDR-10` (s)). The count of the
+     * newest backup seen under that name stays, so an older one of them is still refused here; no backup is named from it.
      */
-    private fun destroyBackupKey() = store.remove(EncryptedKeyValueStore.OWNER_BACKUP_KEY)
+    private fun forgetBackups() {
+        store.remove(EncryptedKeyValueStore.OWNER_BACKUP_KEY)
+        store.remove(EncryptedKeyValueStore.OWNER_BUNDLE_ID_KEY)
+        store.remove(EncryptedKeyValueStore.OWNER_KNOWN_BUNDLES_KEY)
+    }
 
     private fun save(hub: String, role: OwnerRole) = table.save(hub, encode(role))
 

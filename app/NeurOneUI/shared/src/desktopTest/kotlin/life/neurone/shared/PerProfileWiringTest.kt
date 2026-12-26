@@ -167,6 +167,27 @@ class PerProfileWiringTest {
         onNodeWithTag(KEPT_APART_CARD_TAG).assertDoesNotExist()
     }
 
+    // A restore writes the profiles under the stores and opens whoever it names, without the change every other switch announces.
+    // @verifies REQ-SW03-47#a REQ-NPPS-71#e
+    @Test
+    fun aRestoreKeepsWhatTheCompilerWarnedOfOnlyForThePersonWhoSentTheProtocol() {
+        val kv = twoPeople(active = ann)
+        val app = services(kv)
+        app.showCompileWarnings(ann, listOf("Ann's"))
+
+        app.reloadAfterRestore()
+        assertEquals(ann, app.openProfile.id)
+        assertEquals(listOf("Ann's"), app.compileWarnings.value, "her own backup: she is still the one who sent it")
+
+        // A backup that holds no profile: the install is given a first one, and it is opened.
+        kv.putString(NPLimitsStore.PROFILES_KEY, "[]")
+        kv.remove(NPLimitsStore.ACTIVE_PROFILE_KEY)
+        app.reloadAfterRestore()
+        assertNotNull(app.openProfile.id)
+        assertFalse(app.openProfile.id == ann)
+        assertEquals(emptyList(), app.compileWarnings.value)
+    }
+
     /** A gated key that opens when asked. */
     private class Gated : GatedSecretKeyStore {
         private val real = InMemorySecretKeyStore()
