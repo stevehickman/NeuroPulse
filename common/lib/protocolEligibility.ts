@@ -14,13 +14,18 @@
 // Compose app's menu checks socket presence only (NPProtocolLibrary, NP-SW-001
 // SWR-TC-05 (c)). Whether this check is kept, ported or replaced is OI-HWFIT-01.
 //
-// Coverage policy: only FULL coverage is eligible. A protocol with only some of
-// its sockets satisfied is not offered, and its shortfalls list each socket that
+// Coverage policy: a protocol is eligible only when EVERY socket it names, or the
+// clinician chose, is satisfied. With only some of them satisfied it is not offered, and its shortfalls list each socket that
 // falls short and the modules that would fix it (NP-NPPS-REF-001 REQ-NPPS-19; the
 // principal, 2026-12-21). The hub drives every named socket or none
 // (NP-FW-HUB-001 REQ-FWHUB-32), so a partly covered protocol cannot run as
 // authored. The zone itself stays in the zone list with its coverage figure:
 // hiding a zone whose modules the user can plainly see fitted reads as a bug.
+//
+// A block with no `zones` parameter names no socket (every shipped electrode block
+// is one). It is judged against every zone, and refused only when some zone has no
+// usable socket at all: full coverage would ask for an electrode in every socket.
+// Which electrodes such a block needs, and where, is not defined (OI-HWFIT-01).
 
 import type {
   NPProtocolEntry,
@@ -301,7 +306,7 @@ export interface NPEligibility {
 function targetZones(
   modality: NPProtocolModality,
   namespace: ReadonlyMap<string, NPZoneDefinition>,
-): { zones: NPZoneDefinition[]; unresolved: string[] } {
+): { zones: NPZoneDefinition[]; unresolved: string[]; namesSockets: boolean } {
   // Only some modality param shapes carry zone selection; the rest target the
   // whole helmet implicitly.
   const params = modality.modalityParams.params as {
@@ -318,14 +323,14 @@ function targetZones(
       if (zone) zones.push(zone);
       else unresolved.push(name);
     }
-    return { zones, unresolved };
+    return { zones, unresolved, namesSockets: true };
   }
 
   if (selection === undefined) {
-    return { zones: [...namespace.values()], unresolved: [] };
+    return { zones: [...namespace.values()], unresolved: [], namesSockets: false };
   }
 
-  return { zones: [], unresolved: [t('WEB_ZONE_NOT_A_REFERENCE', { 0: selection })] };
+  return { zones: [], unresolved: [t('WEB_ZONE_NOT_A_REFERENCE', { 0: selection })], namesSockets: true };
 }
 
 function shortfallFor(
@@ -419,12 +424,13 @@ export function evaluateProtocol(
       continue;
     }
 
-    const { zones, unresolved } = targetZones(modality, namespace);
+    const { zones, unresolved, namesSockets } = targetZones(modality, namespace);
     const coverage = zones.map(z => zoneCoverageFor(z, type, inventory, requirement));
 
     const unsupportedZones = coverage.filter(c => c.satisfied.length === 0).map(c => c.zoneName);
 
-    if (unresolved.length === 0 && coverage.every(isFullyCovered)) {
+    const covered = namesSockets ? coverage.every(isFullyCovered) : unsupportedZones.length === 0;
+    if (unresolved.length === 0 && covered) {
       continue;
     }
 
@@ -441,11 +447,11 @@ export function evaluateProtocol(
       sockets: unionSockets(blockingSockets).map(id =>
         shortfallFor(id, requirement, inventory),
       ),
-      unlistedSockets: [...new Set(coverage.flatMap(c => c.invalid))],
+      unlistedSockets: namesSockets ? [...new Set(coverage.flatMap(c => c.invalid))] : [],
     });
   }
 
-  // Every shortfall blocks: one is recorded only when coverage is not full.
+  // Every shortfall blocks: one is recorded only for a block that cannot run.
   const eligible = shortfalls.length === 0 && requiresTargeting.length === 0;
 
   return {

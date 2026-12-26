@@ -542,6 +542,35 @@ describe('protocol eligibility', () => {
     expect(both.summary).toBe(result.summary);
   });
 
+  // The ruling is about the sockets a protocol names (REQ-FWHUB-32). An EEG block
+  // names none, and no real helmet has an electrode in every socket.
+  // @verifies REQ-NPPS-19
+  it('does not ask for full coverage of a block that names no socket', () => {
+    const eeg = pbmProtocol([]);
+    eeg.modalities[0].modalityParams = {
+      type: 'eeg_neurofeedback', params: {},
+    } as unknown as NPProtocolDefinition['modalities'][number]['modalityParams'];
+
+    // One electrode tile in every zone, PBM tiles everywhere else.
+    const electrodes = new Set<number>();
+    for (const z of zoneNamespace.values()) {
+      if (!z.sockets.some(s => electrodes.has(s))) electrodes.add(z.sockets[0]);
+    }
+    expect(electrodes.size).toBeLessThan(NP_SOCKETS.length / 2);
+    const fitting = Object.fromEntries(NP_SOCKETS.map(s => [s.id, electrodes.has(s.id) ? 'ZM-COMBO' : 'ZM-PBM-DUAL']));
+
+    const result = evaluateProtocol(eeg, inventoryWith(fitting), zoneNamespace);
+    expect(result.eligible).toBe(true);
+    expect(result.summary).toBe('');
+
+    // With no electrode in a whole zone it is still refused.
+    const fl = zoneNamespace.get('Frontal Left')!;
+    for (const s of fl.sockets) fitting[s] = 'ZM-PBM-DUAL';
+    const refused = evaluateProtocol(eeg, inventoryWith(fitting), zoneNamespace);
+    expect(refused.eligible).toBe(false);
+    expect(refused.shortfalls[0].unsupportedZones).toContain('Frontal Left');
+  });
+
   // @verifies REQ-NPPS-19
   it('is ineligible with per-socket detail when a zone has no support', () => {
     const inv = inventoryWith({}); // empty helmet
