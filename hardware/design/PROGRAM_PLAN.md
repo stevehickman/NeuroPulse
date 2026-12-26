@@ -154,7 +154,7 @@ repo and needs nothing installed.
 shell, each with its effect on dose, EEG sites, head fit, cost documents and schedule. You also choose how the parts that must
 touch the scalp are held there (decision 7).
 
-### Phase 3: parts, interfaces and board envelopes (about 8 sessions)
+### Phase 3: parts, interfaces and board envelopes (about 9 sessions)
 
 | ID | Work | Output |
 |---|---|---|
@@ -166,10 +166,11 @@ touch the scalp are held there (decision 7).
 | P6 | Contradictions and blockers, each with a recommended answer | `interfaces/decisions-needed.md` |
 | P7 | Radial stack: tile, socket, controller, wiring, shielding, heat spreader and shell, with tolerances | Stack report |
 | P8 | Outline and height limit for every board | `interfaces/board-envelopes.md` |
+| P9 | Module ID for every part that needs one, the module tester, and a test-bench matrix covering every piece of hardware, with the test access each board must provide. Added 2026-12-26 at the principal's request; scope in [test/scope.md](test/scope.md) | `test/module-id.md`, `test/module-tester.md`, `test/bench-matrix.md` |
 
 **Gate 2, your review:** settle the contradictions, and accept or change each provisional value.
 
-### Phase 4: schematics (about 8 sessions for T1, 4 more for T2)
+### Phase 4: schematics (about 9 sessions for T1, 4 more for T2)
 
 | ID | Board | Can it be finished? |
 |---|---|---|
@@ -182,6 +183,7 @@ touch the scalp are held there (decision 7).
 | S7 | Goggles electronics | After P4 and P5 |
 | S8 | Audio cup, nasal probe, VNS clip | After P4 settles connectors and circuit ownership |
 | S9 to S12 (T2) | T2-D laser tile, tACS driver, cervical VNS, 21-channel cap | TMS power stage stays out until its blockers close |
+| S13 | Module tester, and the test bench's adapter boards | After P9 and the tile socket in P4 |
 
 Each session delivers the schematic, parts list, electrical-rule report and simulations of critical circuits.
 **Then two independent review sessions** check the schematics. One checks only the safety chain: every
@@ -189,15 +191,15 @@ stimulation enable line, fault cut-off, and behaviour on loss of power or reset.
 
 **Gate 3, your review:** schematics and parts lists.
 
-### Phase 5: board layouts (one session per board, about 8 for T1)
+### Phase 5: board layouts (one session per board, about 9 for T1)
 
-Order: cluster controller, tile, wiring node, hub, goggles, accessories. Each delivers the layout, a
+Order: cluster controller, tile, wiring node, hub, goggles, accessories, module tester. Each delivers the layout, a
 design-rule report, fabrication files and a 3D model for the assembly.
 
 The hub is the hardest: fine-pitch processor, high-speed USB and storage in one board. Expect a placed and
 partly routed draft that an experienced layout engineer completes. The two-sided flex tile is similar.
 
-### Phase 6: detailed CAD (about 9 sessions)
+### Phase 6: detailed CAD (about 10 sessions)
 
 | ID | Parts |
 |---|---|
@@ -210,6 +212,7 @@ partly routed draft that an experienced layout engineer completes. The two-sided
 | M7 | Goggles: rim, arm, lens mount, shades |
 | M8 | Audio cup, nasal probe, VNS clip |
 | M9 | Wiring paths, cables, case |
+| M10 | Module tester enclosure and test-bench fixtures |
 
 Parts with no spec get a concept model, clearly marked as such. T2 parts add about three sessions.
 
