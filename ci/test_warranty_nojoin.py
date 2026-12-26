@@ -114,6 +114,8 @@ SHDR_FLEET_TABLE_NAMES: frozenset[str] = frozenset({
     "char_device_counts",
     "char_socket_counts",
     "char_module_counts",
+    # Rev K: the fleet's predicted faults (REQ-SHDR-26), read at a claim beside a registration, so guarded the same way.
+    "predictions",
 })
 
 

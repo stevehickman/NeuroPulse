@@ -25,8 +25,7 @@
  *                                 builder only when the record's content changes (np_shdr_seq_state_t)
  *   accessory_port_auth (10),     1 accessory_slot, 2 auth_failed: one row for EVERY slot, 0 to 18, so a row says
  *   19 rows                       nothing about which accessories are used; the verdicts are np_port_auth's, and
- *                                 the section is left out while they are unknown.  The builder does not write it yet
- *                                 (NP_SHDR_REC_PORTS_WIRED); the encoder does
+ *                                 the section is left out while they are unknown
  * Nothing else.  The consumable counts are counts of use: since schema revision J they stay on the helmet, coarsened
  * into rated-life buckets once those are chosen, and exact only from helmets in the characterisation window
  * (OI-PRIV-82 Q4 A, Q4a A; OI-PRIV-123), so the record has no consumable_counts section.  Since revision J it
@@ -88,11 +87,10 @@
 #define NP_SHDR_PORT_AUTH_AUTH_FAILED           2u   /* BOOLEAN: the slot's most recent authentication failed */
 #define NP_SHDR_PORT_SLOTS                 19u   /* NP_HUB_SLOT_MAX: a row for each of slots 0 to 18 */
 
-/* Whether the builder writes accessory_port_auth (REQ-FWHUB-142 (d)).  0: NOT YET.  The section's 19 rows stage at the
- * fleet ingest as 2,783 bytes of JSON, three of its 1 KiB padding buckets (UC-097, REQ-SHDR-14 (e)), so a record with
- * the section and one without would be told apart by their staged length.  Until the staging is settled (OI-PRIV-123
- * (6), put to the user 2026-12-26) the encoder can write the section and the builder does not ask for it. */
-#define NP_SHDR_REC_PORTS_WIRED            0
+/* Whether the builder writes accessory_port_auth (REQ-FWHUB-142 (d)): 1 since the user chose on 2026-12-26 that the
+ * fleet ingest stage the record itself, not its rows as JSON (OI-PRIV-123 (6), staging A), so the section's 19 rows
+ * no longer change an upload's staged length. Until then it was 0. */
+#define NP_SHDR_REC_PORTS_WIRED            1
 
 /* ── Value limits: the schema's, not the hub's ─────────────────────────────── */
 
@@ -174,7 +172,6 @@ np_hub_status_t np_shdr_record_encode(const np_shdr_snapshot_t *s, uint8_t *out,
  *   - the identity from the caller, because the hub keeps none.  id or seq NULL: NP_HUB_ERR_NOT_PRESENT and nothing
  *     is built.
  *   - the slots' verdicts from np_port_auth_get() (REQ-FWHUB-142): known, a row for every slot; unknown, no section.
- *     Only once NP_SHDR_REC_PORTS_WIRED is 1; until then no section.
  * Every refusal leaves *len_out 0 and out[0 .. cap) zeroed, as np_shdr_record_encode() does.
  */
 np_hub_status_t np_shdr_record_build(const np_shdr_identity_t *id, np_shdr_seq_state_t *seq,

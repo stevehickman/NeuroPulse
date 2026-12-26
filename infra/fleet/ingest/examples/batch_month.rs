@@ -26,12 +26,18 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-/// `flush` never parses: it opens records the service already parsed and checked. Staging is done here directly.
+/// The service parses each staged record again at the batch ([`Ingest::rows_of`]). Here a staged "record" is the JSON of
+/// its rows, already checked when it was built, so parsing it is reading it back. Staging is done here directly.
 struct NoParse;
 impl RecordParser for NoParse {
-    fn parse(&self, _record: &[u8]) -> Result<Value, Refusal> {
-        Err(Refusal::Malformed)
+    fn parse(&self, record: &[u8]) -> Result<Value, Refusal> {
+        serde_json::from_slice(record).map_err(|_| Refusal::Malformed)
     }
+}
+
+/// The token a synthetic record's rows carry, without its `\x`.
+fn token_of(r: &Value) -> String {
+    r["devices"][0]["warranty_token"].as_str().unwrap().trim_start_matches("\\x").to_string()
 }
 
 fn env(name: &str, default: &str) -> String {
@@ -108,7 +114,9 @@ fn stage(args: &[String]) {
         for u in 0..uploads {
             let r = record(d, u, sockets);
             rows += rows_in(&r);
-            let text = r.to_string();
+            // Staged as the service stages a record (staged_form), with the JSON standing in for the wire record:
+            // NoParse reads it back as the rows.
+            let text = neurone_fleet_ingest::staged_form(&token_of(&r), r.to_string().as_bytes());
             plain += text.len();
             batch.push(format!("\\x{}", keys::hex(&keys::seal(&key, &month, &text).unwrap())));
             n += 1;

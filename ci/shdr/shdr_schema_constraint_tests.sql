@@ -352,6 +352,34 @@ SELECT must_reject('char_module_counts: an 8-byte raw UID in module_ref rejected
          decode(:'hexA','hex'), decode('0123456789ABCDEF','hex')));
 
 -- ===========================================================================
+-- Rev K — predictions (REQ-SHDR-26; OI-PRIV-82 Q8 A)
+-- ===========================================================================
+SELECT must_accept('predictions: a helmet-level prediction accepted',
+  format('INSERT INTO predictions (warranty_token, part_kind, part_type, fault_type, model_version) VALUES (%L, ''HELMET'', ''SUPERCAP'', ''capacitance_low'', ''p1-0'')',
+         decode(:'hexA','hex')));
+SELECT must_accept('predictions: a socket prediction accepted',
+  format('INSERT INTO predictions (warranty_token, part_kind, part_type, socket_number, fault_type, model_version) VALUES (%L, ''SOCKET'', ''SOCKET'', 12, ''contact_wear'', ''p1-0'')',
+         decode(:'hexA','hex')));
+SELECT must_reject('predictions: the same helmet-level prediction twice rejected (one row per part and fault)',
+  format('INSERT INTO predictions (warranty_token, part_kind, part_type, fault_type, model_version) VALUES (%L, ''HELMET'', ''SUPERCAP'', ''capacitance_low'', ''p1-1'')',
+         decode(:'hexA','hex')));
+SELECT must_reject('predictions: a socket prediction with no socket rejected',
+  format('INSERT INTO predictions (warranty_token, part_kind, part_type, fault_type, model_version) VALUES (%L, ''SOCKET'', ''SOCKET'', ''contact_wear'', ''p1-0'')',
+         decode(:'hexA','hex')));
+SELECT must_reject('predictions: a helmet-level prediction naming a slot rejected',
+  format('INSERT INTO predictions (warranty_token, part_kind, part_type, accessory_slot, fault_type, model_version) VALUES (%L, ''HELMET'', ''EMMC'', 9, ''wear'', ''p1-0'')',
+         decode(:'hexA','hex')));
+SELECT must_reject('predictions: a module prediction rejected (module identity not settled)',
+  format('INSERT INTO predictions (warranty_token, part_kind, part_type, fault_type, model_version) VALUES (%L, ''MODULE'', ''T1-A-PBM-BASE'', ''derate'', ''p1-0'')',
+         decode(:'hexA','hex')));
+SELECT must_accept('predictions_for_claims: the claims view reads no socket or slot',
+  $q$DO $d$ BEGIN
+     IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'predictions_for_claims'
+                AND column_name IN ('socket_number', 'accessory_slot')) THEN RAISE EXCEPTION 'location in the claims view'; END IF;
+     IF (SELECT count(*) FROM predictions_for_claims) <> 2 THEN RAISE EXCEPTION 'the view does not show every prediction'; END IF;
+   END $d$$q$);
+
+-- ===========================================================================
 -- Referential integrity + the no-join boundary
 -- ===========================================================================
 SELECT must_reject('telemetry for an unknown warranty_token rejected',

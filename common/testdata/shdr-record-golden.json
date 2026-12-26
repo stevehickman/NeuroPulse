@@ -62,6 +62,42 @@
           }
         ]
       }
+    },
+    {
+      "name": "port_verdicts",
+      "hex": "4e505352014b02000100010501204e502d54312d484f4d452d5052454d49554d207e21232425262728292a2b2c2e02105245562d5a39203c3d3e3f405b5d5e5f03270f0c0410607b7c7d7e20464143544f52592d3939057fffffff0a00130201000002000201000102000201000202000201000302000201000402000201000502000201000602000201000702000201000802000201000902010201000a02000201000b02000201000c02000201000d02000201000e02000201000f0200020100100200020100110200020100120200",
+      "rows": {
+        "devices": [
+          {
+            "device_model": "NP-T1-HOME-PREMIUM ~!#$%&'()*+,.",
+            "hw_revision": "REV-Z9 <=>?@[]^_",
+            "manufacture_date": "9999-12-01",
+            "factory_id": "`{|}~ FACTORY-99",
+            "record_seq": 2147483647
+          }
+        ],
+        "accessory_port_auth": [
+          { "accessory_slot": 0, "auth_failed": false },
+          { "accessory_slot": 1, "auth_failed": false },
+          { "accessory_slot": 2, "auth_failed": false },
+          { "accessory_slot": 3, "auth_failed": false },
+          { "accessory_slot": 4, "auth_failed": false },
+          { "accessory_slot": 5, "auth_failed": false },
+          { "accessory_slot": 6, "auth_failed": false },
+          { "accessory_slot": 7, "auth_failed": false },
+          { "accessory_slot": 8, "auth_failed": false },
+          { "accessory_slot": 9, "auth_failed": true },
+          { "accessory_slot": 10, "auth_failed": false },
+          { "accessory_slot": 11, "auth_failed": false },
+          { "accessory_slot": 12, "auth_failed": false },
+          { "accessory_slot": 13, "auth_failed": false },
+          { "accessory_slot": 14, "auth_failed": false },
+          { "accessory_slot": 15, "auth_failed": false },
+          { "accessory_slot": 16, "auth_failed": false },
+          { "accessory_slot": 17, "auth_failed": false },
+          { "accessory_slot": 18, "auth_failed": false }
+        ]
+      }
     }
   ]
 }

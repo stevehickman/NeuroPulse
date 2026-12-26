@@ -765,7 +765,8 @@ def test_a_device_split_across_parts_is_refused(srv: Server, tmpl: str) -> None:
 def test_every_shdr_table_is_written_by_the_batch(srv: Server, tmpl: str) -> None:
     db = Db(srv, tmpl)
     try:
-        tables = {r[0] for r in db.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public';")}
+        # predictions is written by the prediction model, never by an upload (REQ-SHDR-26), so the batch leaves it out.
+        tables = {r[0] for r in db.sql("SELECT tablename FROM pg_tables WHERE schemaname = 'public';")} - {"predictions"}
         handled = {r[0] for r in db.sql("SELECT target FROM np_batch_tables();")}
         assert tables == handled, (f"not written by the batch: {sorted(tables - handled)};"
                                    f" named but not in the schema: {sorted(handled - tables)}")

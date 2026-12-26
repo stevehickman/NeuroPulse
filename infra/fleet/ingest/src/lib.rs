@@ -5,10 +5,10 @@
 //!
 //! 1. **Arrival.** The record is parsed into rows, every row is given the header's token, and the rows are checked by
 //!    loading them into this session's temporary tables (`np_batch_load`, which carry the SHDR tables' constraints and
-//!    are never written to the WAL). The record is then sealed under the month's key ([`keys`]) and stored as one row
-//!    of `np_stage.sealed`, in the same transaction. `200` means it is durable; a crash after it loses nothing.
+//!    are never written to the WAL). The record itself, as received, with the token, is then sealed under the month's
+//!    key ([`keys`], [`staged_form`]) and stored as one row of `np_stage.sealed`, in the same transaction. `200` means it is durable; a crash after it loses nothing.
 //! 2. **The month's batch.** Once a month has closed, one transaction writes it: the month's devices are dealt at
-//!    random into parts, and each part's sealed rows are opened a chunk at a time, loaded in random order and written
+//!    random into parts, and each part's sealed rows are opened a chunk at a time, parsed again, loaded in random order and written
 //!    (`np_batch_write_part`); `np_batch_finish` then checks every sealed row was loaded, records the month as written
 //!    and deletes its sealed rows. Then the month's key is destroyed. All rows of a month carry one `xmin`, and their
 //!    physical order carries nothing (`infra/fleet/ingest/shdr_batch_writer.sql` has the reasoning). The service
@@ -111,8 +111,21 @@ pub struct Written {
     pub longest_statement: Duration,
 }
 
-/// The text an upload is staged and loaded as: its rows, each filed under the header's token. None when the rows are not a
-/// table map. Its length, padded to [`keys::PAD_TO`], is what a staged row shows (`REQ-SHDR-14` (e)).
+/// The prefix of the staged form: version 1 is the header's token and the record as received.
+pub const STAGED_V1: &str = "R1:";
+
+/// What an upload is sealed as (`REQ-SHDR-14` (e), the user's choice of 2026-12-26 on `OI-PRIV-123` (6)): the header's
+/// token and the record exactly as the hub wrote it, in hex. Its length, padded to [`keys::PAD_TO`], is what a staged row
+/// shows. The record is at most `NP_SHDR_REC_MAX_LEN` (208) bytes, so every record the hub writes is one bucket, whatever
+/// tables it carries; the rows it parses into would not be (a row per accessory slot alone is three buckets as JSON).
+/// The batch parses it again ([`Ingest::rows_of`]), after it opens it.
+pub fn staged_form(token: &str, record: &[u8]) -> String {
+    format!("{STAGED_V1}{token}:{}", keys::hex(record))
+}
+
+/// The text an upload is loaded as: its rows, each filed under the header's token. None when the rows are not a table
+/// map. Built at arrival, to check the rows against the tables, and again by the batch from the staged form; never
+/// sealed.
 pub fn staged_text(rows: &mut Value, token: &str) -> Option<String> {
     let tables = rows.as_object_mut()?;
     let tagged = Value::String(format!("\\x{token}"));
@@ -247,7 +260,8 @@ impl Ingest {
                 (if refused { 400 } else { 503 }, e)
             })?;
             let key = self.keys.key(&m, true).map_err(|e| (503, PgError { code: String::new(), message: e }))?;
-            let sealed = keys::seal(&key, &m, &text).map_err(|e| (503, PgError { code: String::new(), message: e }))?;
+            let staged = staged_form(token, record);
+            let sealed = keys::seal(&key, &m, &staged).map_err(|e| (503, PgError { code: String::new(), message: e }))?;
             c.exec("INSERT INTO np_stage.sealed (month, sealed) VALUES ($1::date, $2::bytea)", &[Some(&m), Some(&format!("\\x{}", keys::hex(&sealed)))])
                 .map_err(db)?;
             c.exec("COMMIT", &[]).map_err(db)?;
@@ -287,6 +301,18 @@ impl Ingest {
             out.push(w);
         }
         Ok(out)
+    }
+
+    /// The rows of an opened staged upload: the record parsed again, each row filed under the staged token. A record
+    /// that no longer parses stops the month, as a row that does not open does: the batch deletes every sealed row of
+    /// the month, so none may be dropped. So an ingest that reads a new schema revision is deployed only after every
+    /// month staged under the old one is written (`NP-INFRA-001` §3.4).
+    pub fn rows_of(&self, staged: &str) -> Result<String, String> {
+        let token = device_of(staged)?;
+        let hex = &staged[STAGED_V1.len() + token.len() + 1..];
+        let record = keys::unhex(hex).ok_or("a staged record is not hex")?;
+        let mut rows = self.parser.parse(&record).map_err(|r| format!("a staged record no longer parses: {r:?}"))?;
+        staged_text(&mut rows, token).ok_or_else(|| "a staged record has no table map".into())
     }
 
     /// One month's batch, in one transaction. It never holds the month: it lists the sealed rows' identities, then
@@ -342,7 +368,8 @@ impl Ingest {
                         if i > 0 {
                             array.push(',');
                         }
-                        array.push_str(&opened.remove(id).ok_or("a sealed row of the month was not found")?);
+                        let staged = opened.remove(id).ok_or("a sealed row of the month was not found")?;
+                        array.push_str(&self.rows_of(&staged)?);
                     }
                     array.push(']');
                     t.query(c, "SELECT np_batch_load_many($1::int, $2::jsonb)", &[Some(&next.to_string()), Some(&array)])?;
@@ -397,13 +424,14 @@ fn fetch_open(t: &mut Timed, c: &mut Pg, key: &[u8], month: &str, chunk: &[Strin
     Ok(out)
 }
 
-/// The device an opened record is from: the service wrote the header's token into every row before sealing it, and
-/// `np_batch_load` refused the record unless every row carried the same one, so the first is the device's.
-fn device_of(record: &str) -> Result<&str, String> {
-    const KEY: &str = "\"warranty_token\":\"";
-    let start = record.find(KEY).ok_or("an opened record names no device")? + KEY.len();
-    let len = record[start..].find('"').ok_or("an opened record names no device")?;
-    Ok(&record[start..start + len])
+/// The device an opened upload is from: the header's token, which the staged form begins with ([`staged_form`]).
+fn device_of(staged: &str) -> Result<&str, String> {
+    let rest = staged.strip_prefix(STAGED_V1).ok_or("an opened upload is not a staged form this reads")?;
+    let token = rest.get(..64).ok_or("an opened upload names no device")?;
+    if !token_ok(token) || rest.as_bytes().get(64) != Some(&b':') {
+        return Err("an opened upload names no device".into());
+    }
+    Ok(token)
 }
 
 /// A PostgreSQL text[] literal of ctids, each quoted (a ctid is `(block,offset)`).

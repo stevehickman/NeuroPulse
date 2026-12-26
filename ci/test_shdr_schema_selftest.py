@@ -70,6 +70,7 @@ from test_shdr_schema import (  # noqa: E402
     CWIN_TABLES,
     check_window_count_tables,
     window_count_exempt_tables,
+    check_predictions,
 )
 
 # ---------------------------------------------------------------------------
@@ -882,6 +883,52 @@ def test_production_schema_window_counts_pass_the_whole_gate() -> None:
         fails = {f.check_id for f in run_all_checks(sql).failures}
     assert {"CWIN-01", "COUNT-01"} <= fails, fails
 
+
+# ---------------------------------------------------------------------------
+# Tests — PRED-01, the predictions table and its claims view (REQ-SHDR-26)
+# ---------------------------------------------------------------------------
+
+def _pred(sql_mut) -> list[str]:
+    sql = sql_mut(SCHEMA_DEFAULT.read_text(encoding="utf-8"))
+    return [f.description for f in check_predictions(sql, parse_columns(sql))]
+
+
+# @verifies REQ-SHDR-26#a
+def test_a_prediction_with_a_horizon_or_any_other_field_is_refused() -> None:
+    """Positive control, then a time to failure, a date, a count and a module key
+    are each refused (P2 A; module identity not settled)."""
+    assert _pred(lambda s: s) == [], _pred(lambda s: s)
+    anchor = "    model_version       VARCHAR(32)  NOT NULL,\n"
+    for extra in ("    days_to_failure     SMALLINT,\n",
+                  "    predicted_month     DATE CHECK (predicted_month = DATE_TRUNC('month', predicted_month)::date),\n",
+                  "    sessions_left       INTEGER,\n",
+                  "    module_ref          BYTEA CHECK (octet_length(module_ref) = 16),\n"):
+        found = _pred(lambda s, e=extra: s.replace(anchor, anchor + e, 1))
+        assert any("unenumerated column" in d for d in found), extra
+
+
+# @verifies REQ-SHDR-26#b
+def test_predictions_must_be_the_last_table() -> None:
+    """A table after predictions would number it on the wire, so an upload could
+    name it."""
+    found = _pred(lambda s: s + "\nCREATE TABLE later_table (\n    id UUID PRIMARY KEY DEFAULT gen_random_uuid()\n);\n")
+    assert any("not the schema's last table" in d for d in found), found
+
+
+# @verifies REQ-SHDR-26#c
+def test_the_claims_view_shows_no_location() -> None:
+    """The view must select exactly the fault, the part type and the model: a
+    socket or slot, or a view over another table, is refused."""
+    real = "    SELECT warranty_token, part_kind, part_type, fault_type, model_version\n    FROM predictions;"
+    for bad in ("    SELECT warranty_token, part_kind, part_type, socket_number, fault_type, model_version\n    FROM predictions;",
+                "    SELECT warranty_token, part_kind, part_type, accessory_slot, fault_type, model_version\n    FROM predictions;",
+                "    SELECT warranty_token, part_kind, part_type, fault_type, model_version\n    FROM socket_life;",
+                "    SELECT *\n    FROM predictions;"):
+        found = _pred(lambda s, b=bad: s.replace(real, b, 1))
+        assert any("predictions_for_claims" in d for d in found), bad
+    found = _pred(lambda s: s.replace("CREATE VIEW predictions_for_claims AS\n" + real, "", 1))
+    assert any("is missing" in d for d in found), found
+
 # ---------------------------------------------------------------------------
 # Plain runner (no pytest dependency required in CI)
 # ---------------------------------------------------------------------------
@@ -919,6 +966,9 @@ def _main() -> int:
         test_the_count_exemption_lapses_with_the_window_and_with_any_weak_marker,
         test_the_time_totals_are_counts_of_use_in_a_general_table,
         test_production_schema_window_counts_pass_the_whole_gate,
+        test_a_prediction_with_a_horizon_or_any_other_field_is_refused,
+        test_predictions_must_be_the_last_table,
+        test_the_claims_view_shows_no_location,
         test_production_schema_has_no_count_of_use,
         test_a_raw_module_uid_or_a_loose_ref_is_rejected,
         test_production_schema_holds_no_raw_module_uid,

@@ -15,7 +15,7 @@
  * INTEGER (a wrapped count).  test_walk_refuses_what_6_12_refuses shows it is not vacuous.
  *
  * The golden records (REQ-FWHUB-125 (e), REQ-SHDR-21 (c)): common/testdata/shdr-record-golden.json is what
- * golden_json() makes from np_shdr_record_encode()'s output for the four snapshots in GOLDEN.  With
+ * golden_json() makes from np_shdr_record_encode()'s output for the five snapshots in GOLDEN.  With
  * NP_SHDR_REGEN_GOLDEN=1 the test rewrites the file; otherwise it fails unless the committed file is byte for byte
  * what it would write.  The fleet ingest's tests read the file (infra/fleet/ingest/src/record.rs), so its structure
  * is a contract: each record's rows are the values it was written from, by the schema's column names.
@@ -338,15 +338,14 @@ static const golden_t GOLDEN[] = {
       { .identity = { .device_model = MODEL_32, .hw_revision = HW_REVISION_16,
                       .manufacture_year = 9999u, .manufacture_month = 12u, .factory_id = FACTORY_ID_16 },
         .record_seq = 2147483647u } },
+    { "port_verdicts",
+      { .identity = { .device_model = MODEL_32, .hw_revision = HW_REVISION_16,
+                      .manufacture_year = 9999u, .manufacture_month = 12u, .factory_id = FACTORY_ID_16 },
+        .record_seq = 2147483647u, .ports_known = true, .port_failed_mask = 1u << 9 } },   /* the intranasal slot failed */
 };
 
-/* A record with the slots' verdicts (REQ-FWHUB-142 (d)).  Not a golden record: the builder does not write the section
- * yet (NP_SHDR_REC_PORTS_WIRED), so no record the ingest reads carries it. */
-static const np_shdr_snapshot_t PORTS = {
-    .identity = { .device_model = MODEL_32, .hw_revision = HW_REVISION_16,
-                  .manufacture_year = 9999u, .manufacture_month = 12u, .factory_id = FACTORY_ID_16 },
-    .record_seq = 2147483647u, .ports_known = true, .port_failed_mask = 1u << 9,   /* the intranasal slot failed */
-};
+/* The longest record (REQ-FWHUB-142 (d)): GOLDEN's last, with the slots' verdicts. */
+#define PORTS (GOLDEN[4].s)
 
 /* GOLDEN[0], by hand from §6.12. */
 static const uint8_t EXPECTED_IDENTITY[] = {
@@ -1096,7 +1095,7 @@ static void test_a_buffer_the_record_does_not_fit_is_left_zeroed(void)
     need = 0u;
     check(np_shdr_record_encode(&GOLDEN[3].s, full, sizeof full, &need) == NP_HUB_OK &&
               need == NP_SHDR_REC_MAX_LEN - (3u + NP_SHDR_PORT_SLOTS * 6u),
-          "the longest record the builder writes today is the devices row alone at its longest (91 bytes)");
+          "the devices row alone at its longest is 91 bytes: the port section is the other 117");
 
     stores_reset();
     memset(&st, 0, sizeof st);
@@ -1512,7 +1511,7 @@ static void test_unknown_verdicts_send_no_rows(void)
           "port auth: the service reset writes the empty mask and makes the verdicts known");
 }
 
-/* @verifies REQ-FWHUB-142#d */
+/* @verifies REQ-FWHUB-142#d,e */
 static void test_the_record_has_a_row_for_every_slot(void)
 {
     uint8_t rec[NP_SHDR_REC_MAX_LEN];

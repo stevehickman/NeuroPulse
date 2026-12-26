@@ -19,6 +19,9 @@
 --   (CWIN-01 in ci/test_shdr_schema.py, the pattern of CHAN-01). COUNT-01 now also
 --   names the time totals (_seconds_present, _seconds_used). No hub writes them
 --   yet. The hub writes schema byte 'K'. NO MIGRATION DML: no SHDR record exists.
+--   The same revision (2026-12-26, before any of it was released) adds
+--   predictions and the view predictions_for_claims at the very end, after every
+--   table the record numbers, so no record can name them (REQ-SHDR-26; PRED-01).
 --
 -- Rev J (2026-12-25): THE UPLOAD ORDER IS A CONTENT-CHANGE SEQUENCE (OI-PRIV-123 (1);
 --   the user, 2026-12-25). devices.session_count and devices.usb_c_insertion_count,
@@ -317,8 +320,8 @@
 --     the rows it was written to block.
 --   * ci/run_shdr_constraint_tests.sh — LIVE. Executes this schema against a
 --     real PostgreSQL and then runs ci/shdr/shdr_schema_constraint_tests.sql,
---     which proves each constraint rejects what it exists to reject (38
---     reject-cases) and still accepts the valid form (22 accept-cases, so a
+--     which proves each constraint rejects what it exists to reject (42
+--     reject-cases) and still accepts the valid form (25 accept-cases, so a
 --     uniformly hostile constraint cannot pass by refusing everything).
 --   Both are wired into .github/workflows/shdr-schema-ci.yml.
 --
@@ -962,6 +965,58 @@ CREATE TABLE char_module_counts (
 
     CONSTRAINT uq_char_module_counts UNIQUE (warranty_token, module_ref)
 );
+
+-- ===========================================================================
+-- PREDICTIONS (Rev K; OI-PRIV-82 Q8 A; OI-PRIV-118 (4); REQ-SHDR-26)
+--
+-- The fleet's predicted faults, one row per (helmet, part, fault), written by
+-- the prediction model, never by an upload: the table comes after every table
+-- the record numbers (NP-FW-HUB-001 §6.12), so no record can name it, and the
+-- ingest and the batch writer leave it out by name.
+--   * READ BY TWO PATHS ONLY (Q8 A): the return to the helmet with its next
+--     upload (OI-PRIV-118 (4); the answer's format is OI-PRIV-120, not built),
+--     which reads the whole row, so the app can say which socket or slot; and
+--     a claim's handling, which reads predictions_for_claims below, without the
+--     socket or slot (the user, 2026-12-26, P1 B: a socket number beside a name
+--     is treatment geography, DOSE-01). Neither reads the fleet tables. The
+--     roles are not built.
+--   * NO HORIZON (the user, 2026-12-26, P2 A): no date, no time to failure, no
+--     count. A horizon is the helmet's use rate in another form, and nothing a
+--     prediction says may tell how much or when the helmet was used (Q8 A).
+--     PRED-01 refuses any column not on the list.
+--   * NO MODULE YET. A module moves between sockets and helmets, so a socket
+--     does not name it, and how a module is named across helmets is open
+--     (put to the user 2026-12-26; OI-PRIV-123 (8)). part_kind admits the
+--     helmet, a socket and an accessory slot only.
+--   * KEYED ON warranty_token until the fleet keys on the unprinted helmet ID
+--     (OI-PRIV-118 (3), OI-PRIV-119), as every table here is.
+-- ===========================================================================
+CREATE TABLE predictions (
+    id                  UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
+    warranty_token      BYTEA        NOT NULL REFERENCES devices(warranty_token),
+
+    part_kind           VARCHAR(8)   NOT NULL CHECK (part_kind IN ('HELMET', 'SOCKET', 'PORT')),
+    part_type           VARCHAR(24)  NOT NULL,   -- 'SUPERCAP', 'EMMC', 'SOCKET', 'EEG_ELECTRODE', ...
+    socket_number       SMALLINT     CHECK (socket_number BETWEEN 1 AND 128),
+    accessory_slot      SMALLINT     CHECK (accessory_slot >= 0),
+    fault_type          VARCHAR(64)  NOT NULL,
+    model_version       VARCHAR(32)  NOT NULL,
+
+    -- A socket prediction names its socket and no slot; a port's its slot and no
+    -- socket; the helmet's neither.
+    CONSTRAINT ck_predictions_part CHECK (
+        (part_kind = 'HELMET' AND socket_number IS NULL AND accessory_slot IS NULL) OR
+        (part_kind = 'SOCKET' AND socket_number IS NOT NULL AND accessory_slot IS NULL) OR
+        (part_kind = 'PORT'   AND socket_number IS NULL AND accessory_slot IS NOT NULL)),
+    CONSTRAINT uq_predictions UNIQUE NULLS NOT DISTINCT
+        (warranty_token, part_kind, part_type, socket_number, accessory_slot, fault_type)
+);
+
+-- What a claim's handling reads (Q8 A; P1 B): the fault and the model, never
+-- where on the helmet.
+CREATE VIEW predictions_for_claims AS
+    SELECT warranty_token, part_kind, part_type, fault_type, model_version
+    FROM predictions;
 
 -- ---------------------------------------------------------------------------
 -- Indexes. Every general table's UNIQUE key is its lookup index.

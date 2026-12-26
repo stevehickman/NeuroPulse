@@ -1276,7 +1276,8 @@ SHAPE_ORDINAL_RE = re.compile(
     r"(^|_)power_cycle_index$|(^|_)advice_index$",
     re.IGNORECASE,
 )
-TABLE_UNIQUE_KEY_RE = re.compile(r"UNIQUE\s*\(\s*warranty_token\b", re.IGNORECASE)
+# NULLS NOT DISTINCT (PostgreSQL 15) makes a key with optional columns, as predictions has, one row per key.
+TABLE_UNIQUE_KEY_RE = re.compile(r"UNIQUE\s*(?:NULLS\s+NOT\s+DISTINCT\s*)?\(\s*warranty_token\b", re.IGNORECASE)
 
 # MONTH-01 (REQ-SHDR-24 (b)): devices.last_seen_month is the only month anchor
 # of the general tables (OI-PRIV-82 Q3 A).
@@ -1485,6 +1486,81 @@ def check_no_count_of_use(
         and COUNT_OF_USE_RE.search(col.column)
         and (col.table, col.column) not in COUNT_ALLOWED
     ]
+
+
+# ---------------------------------------------------------------------------
+# PRED-01 (REQ-SHDR-26, schema Rev K): the predictions table and its claims view
+# ---------------------------------------------------------------------------
+
+PRED_TABLE = "predictions"
+PRED_VIEW = "predictions_for_claims"
+PRED_COLUMNS: frozenset[str] = frozenset({
+    "id", "warranty_token", "part_kind", "part_type", "socket_number", "accessory_slot",
+    "fault_type", "model_version",
+})
+# Where on the helmet: read by the return to the helmet, never by a claim's handling (P1 B).
+PRED_LOCATION_COLUMNS: frozenset[str] = frozenset({"socket_number", "accessory_slot", "module_ref"})
+PRED_VIEW_COLUMNS: tuple[str, ...] = ("warranty_token", "part_kind", "part_type", "fault_type", "model_version")
+
+
+def check_predictions(sql: str, columns: list[ColumnDef]) -> list[Failure]:
+    """
+    PRED-01 — predictions hold no horizon and no location a claim can read
+    (REQ-SHDR-26; OI-PRIV-82 Q8 A; the user's P1 B and P2 A of 2026-12-26).
+
+      * The table's columns are exactly the list: no date, time to failure,
+        count or other field (a horizon is a use rate in another form).
+      * It is the schema's last table, so no upload record can number it.
+      * The claims view exists and selects exactly the view list from it:
+        no socket, slot or module key.
+    """
+    failures: list[Failure] = []
+    cols = [c for c in columns if c.table == PRED_TABLE]
+    if not cols:
+        return [Failure(check_id="PRED-01", description=f"'{PRED_TABLE}' not found", location="shdr_fleet_schema.sql")]
+    for c in cols:
+        if c.column not in PRED_COLUMNS:
+            failures.append(Failure(
+                check_id="PRED-01",
+                description=(
+                    f"unenumerated column '{c.column}' in '{PRED_TABLE}': a prediction is the part, the "
+                    f"fault and the model, with no horizon, date or count (OI-PRIV-82 Q8 A; P2 A)"
+                ),
+                location=f"{PRED_TABLE}.{c.column}:{c.line_no}",
+            ))
+    tables_in_order = re.findall(r"^CREATE\s+TABLE\s+(\w+)", re.sub(r"--.*$", "", sql, flags=re.MULTILINE),
+                                 re.IGNORECASE | re.MULTILINE)
+    if tables_in_order and tables_in_order[-1] != PRED_TABLE:
+        failures.append(Failure(
+            check_id="PRED-01",
+            description=(
+                f"'{PRED_TABLE}' is not the schema's last table (last is '{tables_in_order[-1]}'): the record "
+                f"numbers tables in this file's order, so a table after it would give it a number an upload can name"
+            ),
+            location=PRED_TABLE,
+        ))
+    m = re.search(rf"CREATE\s+VIEW\s+{PRED_VIEW}\s+AS\s+SELECT\s+(.*?)\s+FROM\s+(\w+)\s*;",
+                  re.sub(r"--.*$", "", sql, flags=re.MULTILINE), re.IGNORECASE | re.DOTALL)
+    if not m:
+        failures.append(Failure(
+            check_id="PRED-01",
+            description=f"the claims view '{PRED_VIEW}' is missing, or is not one SELECT of columns FROM a table",
+            location=PRED_VIEW,
+        ))
+    else:
+        selected = tuple(x.strip().lower() for x in m.group(1).split(","))
+        if m.group(2).lower() != PRED_TABLE or selected != PRED_VIEW_COLUMNS:
+            leaked = sorted(set(selected) & PRED_LOCATION_COLUMNS)
+            failures.append(Failure(
+                check_id="PRED-01",
+                description=(
+                    f"'{PRED_VIEW}' selects {list(selected)} from '{m.group(2)}'; it must select exactly "
+                    f"{list(PRED_VIEW_COLUMNS)} from '{PRED_TABLE}'"
+                    + (f" — {leaked} is where on the helmet, which a claim never reads (P1 B)" if leaked else "")
+                ),
+                location=PRED_VIEW,
+            ))
+    return failures
 
 
 # ---------------------------------------------------------------------------
@@ -1700,6 +1776,8 @@ def run_all_checks(sql: str, verbose: bool = False) -> CheckResult:
         check_window_count_tables, sql, columns)
     run("COUNT-01: no count of use in a general table",
         check_no_count_of_use, columns, window_count_exempt_tables(sql, columns))
+    run("PRED-01:  predictions hold no horizon, and claims read no location",
+        check_predictions, sql, columns)
     run("LATTICE-01: no per-session, per-socket table",
         check_no_session_lattice_rows, columns)
     run("AUTH-01:  accessory authentication carries no counter",

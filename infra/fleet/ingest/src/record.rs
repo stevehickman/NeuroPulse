@@ -346,6 +346,11 @@ mod tests {
         let mut out = vec![];
         for block in sql.split("CREATE TABLE ").skip(1) {
             let (name, rest) = block.split_once(" (").unwrap();
+            // Written by the prediction model, never by an upload: the schema's last table, which no record numbers
+            // (REQ-SHDR-26; ci/test_shdr_schema.py PRED-01 keeps it last).
+            if name.trim() == "predictions" {
+                continue;
+            }
             let body = rest.split("\n);").next().unwrap();
             let (mut depth, mut cur, mut parts) = (0i32, String::new(), vec![]);
             for ch in body.chars() {
@@ -528,6 +533,19 @@ mod tests {
         malformed(&value(4, 2, vec![8, 1, 2]), "a bytea shorter than its length");
     }
 
+    // @verifies REQ-SHDR-26#b
+    #[test]
+    fn no_record_can_name_the_predictions_table() {
+        // predictions is the schema's last table and has no number (TABLES ends at char_module_counts, 20), so a
+        // section naming 21 is a table with no number: malformed, never written.
+        assert_eq!(TABLES.len(), 20);
+        assert!(TABLES.iter().all(|t| t.name != "predictions"));
+        let mut b = record(&[devices()]);
+        b[6] = 2;
+        b.extend([21u8, 0, 1, 1, 1, 0]);
+        assert_eq!(parse(&b), Err(Refusal::Malformed));
+    }
+
     // @verifies REQ-SHDR-22#a,b
     #[test]
     fn a_format_or_revision_it_does_not_read_is_kept_not_refused() {
@@ -545,19 +563,24 @@ mod tests {
     // @verifies REQ-SHDR-14#e
     #[test]
     fn the_longest_record_the_hub_writes_stages_to_one_bucket_whatever_its_text() {
-        // The longest of the hub's records (its identity columns at their full lengths, every count at its maximum), staged
-        // as the service stages it, with each identity string made of the character JSON lengthens most ('"', written as two;
-        // the hub writes printable ASCII only, so no character becomes six), is one padding bucket: every upload the hub can
-        // write today is one staged length (UC-097).
+        // Since 2026-12-26 an upload is staged as the record itself (OI-PRIV-123 (6), staging A), so its staged length
+        // follows its wire length alone, whatever text or tables it carries. The longest record the hub can write is
+        // NP_SHDR_REC_MAX_LEN, 208 bytes (np_shdr_record.h: every identity string at its column's length and the
+        // accessory_port_auth section of every slot), and it is one padding bucket: every upload the hub can write is
+        // one staged length (UC-097). The golden records are each checked too.
+        const NP_SHDR_REC_MAX_LEN: usize = 208;
+        let token = "f".repeat(64);
+        assert!(crate::staged_form(&token, &[0x7Eu8; NP_SHDR_REC_MAX_LEN]).len() <= crate::keys::PAD_TO);
         let golden: Value = serde_json::from_str(&std::fs::read_to_string(format!("{ROOT}/common/testdata/shdr-record-golden.json")).unwrap()).unwrap();
-        let longest = golden["records"].as_array().unwrap().iter().max_by_key(|r| r["hex"].as_str().unwrap().len()).unwrap();
-        let mut rows = parse(&crate::keys::unhex(longest["hex"].as_str().unwrap()).unwrap()).unwrap();
-        for c in ["device_model", "hw_revision", "factory_id"] {
-            let n = rows["devices"][0][c].as_str().unwrap().len();
-            rows["devices"][0][c] = json!("\"".repeat(n));
+        for r in golden["records"].as_array().unwrap() {
+            let bytes = crate::keys::unhex(r["hex"].as_str().unwrap()).unwrap();
+            assert!(bytes.len() <= NP_SHDR_REC_MAX_LEN, "{}: longer than the hub's longest record", r["name"]);
+            let staged = crate::staged_form(&token, &bytes);
+            assert!(staged.len() <= crate::keys::PAD_TO, "{}: {} bytes staged", r["name"], staged.len());
         }
-        let text = crate::staged_text(&mut rows, &"f".repeat(64)).unwrap();
-        assert!(text.len() <= crate::keys::PAD_TO, "{} bytes staged", text.len());
+        // The rows of the longest record would not have been one bucket: a row per accessory slot alone is three.
+        let mut rows = json!({ "accessory_port_auth": (0..19).map(|s| json!({ "accessory_slot": s, "auth_failed": false })).collect::<Vec<_>>() });
+        assert!(crate::staged_text(&mut rows, &token).unwrap().len() > crate::keys::PAD_TO, "the reason for staging A is gone");
     }
 
     // @verifies REQ-SHDR-21#c
