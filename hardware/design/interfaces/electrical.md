@@ -96,11 +96,11 @@ Source: `NP-HW-HEXTILE-001` §7.2 for numbers, `NP-DRV-SHELL-002` §5.1.4 for th
 | 6 | `DGND` | N1 | return | | |
 | 7, 8 | `SDA`, `SCL` | N2 | 3.3 V, 400 kHz | one 4.7 kΩ pair per segment | |
 | 9 | `SYNC` | N2 | 3.3 V | | |
-| 10 | `ALERT#` | N2 | open drain | | Wire-OR of the board |
+| 10 | `OT_OK[n]` | N5 | HIGH means powered and in range | | New with G2-3, one net per board, to the safety MCU. Pull-down at the hub. Kept away from the permit on 13 ([safety-circuits.md](safety-circuits.md) §11) |
 | 11 | `SAFE_EN[n]` | N5 | active-high | | Class B, **commanded by the hub main MCU**, not by the safety MCU and not by the cluster (HUB-REQ-C05). Pull-down at the board |
 | 12 | `SHLD` | – | drain | | |
 | 13 | `PBM_CRANIAL_PERMIT` | N5 | active-high | | Class C, same net on every tail. Pull-down at the board |
-| 14 | `OT_OK[n]` | N5 | HIGH means powered and in range | | New with G2-3, one net per board, to the safety MCU. Pull-down at the hub |
+| 14 | `ALERT#` | N2 | open drain | | Wire-OR of the board. On conductor 10 in the controlled pinout; the move is proposed |
 
 - **Seven tails are 98 contacts. Recommend eight tail positions, 112 contacts** (inference). The eighth covers the no-spare layout, which needs eight boards ([tiles.json](../cad/large/tiles.json)), and a later small size. The documents still say 18 fitted and 20 positions. Owner: EE Lead, with the lattice cut.
 - **Boards carry 3, 7, 5, 5, 5, 5 and 5 tiles** in the `allowances` layout. One eight-position board design serves all seven. Unused positions are tied asserted on the board, never left floating (`REQ-SKT-02`).
@@ -117,9 +117,10 @@ SAFE_EN[n]         (tail 11, pull-down) ----------------------------------------
 - No processor may sit in, or override, this path (`REQ-SKT-02`, HUB-REQ-C06 (d)).
 - Opening a seat acts at once; closing waits out the hold-off (`REQ-SKT-04`). The hold-off, the pull-up and the pull-down have no values (`OI-SHELL2-15`).
 - A self-test drives each `SEAT#` toward open through a diode and reads the gate back (`REQ-SKT-05`). The hub holds `SAFE_EN[n]` LOW until the result is in.
+- **Open `DGND` (inference, review finding S3).** The tail has one `DGND` conductor. If it opens, the board's ground can rise toward 3.3 V and the switch can turn on. **Recommend** a Schottky diode from `DGND` to `PGND` on each board, and the enable pull-down below taken to `PGND`.
 - **Recommend** adding a pull-down at the load switch's own enable input, so that an unpowered AND gate leaves the switch off while 24 V is present (inference, safety finding S-3).
 
-Parts to draw: STM32G071 in UFQFPN32, PCA9548A, two TMUX1308-class photodiode muxes, one shared amplifier with a DG2788A gain switch (47 kΩ and 22.1 kΩ), an 8:1 NTC mux, the gate above, and a 24 V high-side switch. The electrode mux and the record or stimulate selector are not fitted on T1 (§4.4). Add the over-temperature circuit: four quad comparators, a trip divider and a line driver ([safety-circuits.md](safety-circuits.md) §2).
+Parts to draw: STM32G071 in UFQFPN32, PCA9548A, two TMUX1308-class photodiode muxes, one shared amplifier with a DG2788A gain switch (47 kΩ and 22.1 kΩ), an 8:1 NTC mux, the gate above, and a 24 V high-side switch. The electrode mux and the record or stimulate selector are not fitted on T1 (§4.4). Add the over-temperature circuit: four quad comparators, a trip divider, eight test pulls, a buffer in the Class B tap and a line driver ([safety-circuits.md](safety-circuits.md) §2).
 
 ## 3. Rear boss and the PAN
 
@@ -269,7 +270,7 @@ At boot the feed stays off until the permit reads LOW. Two wrong HIGH reads in a
 
 All pins are provisional. Whether any moves depends on the option chosen in §22. Bits 1 to 4 stay reserved.
 
-**Recommend the cranial pattern for all nine:** a buffer that inverts, on the same rail as the pull-up; a pull-down at each receiver; and only the active-high permit on any connector. An active-low line on a connector would read as "enabled" when it is shorted to ground. No document requires this today, and the record decided against read-back on the nine (`NP-HW-HUB-001` §7.2.6). Read-back therefore stays a question for Safety. [safety-circuits.md](safety-circuits.md) §4 proposes it, with a second supply cut.
+**Recommend the cranial pattern for all nine:** a buffer that inverts, on the same rail as the pull-up; a pull-down at each receiver; and only the active-high permit on any connector. An active-low line on a connector would read as "enabled" when it is shorted to ground. No document requires this today, and the record decided against read-back on the nine (`NP-HW-HUB-001` §7.2.6). Read-back therefore stays a question for Safety. [safety-circuits.md](safety-circuits.md) §4 asks to reopen the 2026-09-25 decision, to sense each output after its last switch and add a second supply cut. It also gives the version that keeps the decision.
 
 **What each permit must break:** the output stage's supply or its output switch, never only a DAC code or a clock. A DAC holds its last value when its master stops (inference).
 
@@ -300,7 +301,7 @@ STM32N657 I2C4 --> free, or the second tier-0 path if the vibration pad needs on
 | `USB_SS_*` | SuperSpeed pairs | CLAUDE.md §4.1 says USB 3.2 Gen1, and the MCU has no such port. **Do not route; ask EE to correct the wording** | Conflict |
 | `PD_INT#`, `PD_I2C` | 3.3 V | The power governor needs the live contract. Firmware has no seam for it | Missing |
 | `VBUS_SENSE` | divided | The MCU's own `VBUS` pins do nothing (ST ES0620) | Missing |
-| `PWR_FAIL#`, `PWR_BAD` | 3.3 V | Two supervisors on the USB side of the blocking switch: one tells both MCUs, one turns the permits off in hardware (safety-circuits.md §3) | Proposed, `OI-PWRSRC-11` |
+| `PWR_FAIL#`, `PWR_BAD` | 3.3 V | Two supervisors on the USB side of the blocking switch: one tells both MCUs, one turns the permits off in hardware. A cable-present check on the CC lines backs them up, and a latch holds the stop (safety-circuits.md §3) | Proposed, `OI-PWRSRC-11` |
 
 | Mode | Draw | Contract |
 |---|---|---|
@@ -326,6 +327,7 @@ STM32N657 I2C4 --> free, or the second tier-0 path if the vibration pad needs on
 | EC lens | `EC_L`, `EC_R` | – | Option, missing |
 
 - **Owner: none.** 24 drives, returns and sensors make over 30 conductors on a hinged arm (inference). **Recommend** drivers in the goggle on a short control link, with the switched and current-limited LED supply sent from the hub. The control link must not be able to raise the limit.
+- **The sensors need their own small supply,** so that the seat is known before `VISUAL_PERMIT` is given (safety-circuits.md §6). That adds three conductors a side.
 - An unplugged goggle must read as not seated. Give the seat line a fail-safe level: HIGH only when a powered sensor sees its magnet.
 
 ## 10. Audio cups
@@ -511,7 +513,7 @@ All sums are inferences from the cited per-part figures.
 | Read-back of the nine others | 9 | input | Optional, a Safety question |
 | **With every option** | **up to 52** | 13 ADC inputs | |
 
-ST's pin data lists 46 I/O-type names on the 48-pin part and 62 on the 64-pin part, `NRST` included. **Two of those names on the 64-pin part are second names for PA9 and PA10, so it has 60 I/O pins** (corrected 2026-12-26). The proposals in [safety-circuits.md](safety-circuits.md) §10 add 23 T1 pins and leave two. The 48-pin figure was not checked again. The firmware's linker file names a 32-pin part, which cannot carry this map.
+ST's pin data lists 46 I/O-type names on the 48-pin part and 62 on the 64-pin part, `NRST` included. **Two of those names on the 64-pin part are second names for PA9 and PA10, so it has 60 I/O pins** (corrected 2026-12-26). The proposals in [safety-circuits.md](safety-circuits.md) §10 add 19 T1 pins, or 26 with the output senses. The 26 fit only if the five cranial temperature inputs retire, which then leaves four. It is the largest STM32G071 package. The 48-pin figure was not checked again. The firmware's linker file names a 32-pin part, which cannot carry this map.
 
 ## 22. The pin clash, `OI-SWCI-58`
 
@@ -590,7 +592,7 @@ ST's pin data lists 46 I/O-type names on the 48-pin part and 62 on the 64-pin pa
 | Safety MCU loses its supply, pull-up rail alive | Its pin diodes may pull the lines LOW | **Yes, possible** | Same single rail |
 | Enable shorted to ground | Cranial: read-back cuts the feed. Others: undetected | **Yes, on nine lines** | Safety to weigh read-back, pins exist in option B |
 | Tail or boss contact 13 open | Pull-down, board dark | No | |
-| Tail or boss contact 14 open | Reads as a fault, light cut (proposed) | No | safety-circuits.md §2 |
+| Tail conductor 10 or its boss contact open | Reads as a fault, light cut (proposed) | No | safety-circuits.md §2 |
 | Tail contact 11 open | Pull-down, board dark | No | |
 | Accessory unplugged in use | Active-high permit falls at the far end; the hub output is live on an open connector | Output live at the socket | Presence sense removes the permit; recessed contacts |
 | Main MCU resets | `SAFE_EN[n]` falls. The nine others stay granted until the 1.5 s watchdog. A DAC may hold its last output | **Yes, up to 1.5 s** | Clear the DACs and the goggle drivers from the main MCU's reset line |

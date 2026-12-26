@@ -4,7 +4,7 @@
 
 **Date:** 2026-12-26
 
-**Scope:** 58 electronic slots and 170 rows for T1 (Home), two of which record that no part was found, with notes where T2 (Pro) needs room.
+**Scope:** 62 electronic slots and 179 rows for T1 (Home), two of which record that no part was found, with notes where T2 (Pro) needs room.
 
 **Machine-readable copy:** [electronic-candidates.csv](electronic-candidates.csv), same rows and all columns.
 
@@ -12,7 +12,7 @@
 
 ## 1. How to read this
 
-- **Opened "yes"** means the maker's datasheet was opened and the figures come from it (143 rows; three of these are a product page or selector guide, as marked).
+- **Opened "yes"** means the maker's datasheet was opened and the figures come from it (152 rows; three of these are a product page or selector guide, as marked).
 - **"Search result only"** means the figures came from a search summary. Confirm them in the datasheet before using them.
 - **"As recorded in NP-HW-HEXTILE-001"** means that document states the figures and the datasheet was not opened again here.
 - **Verdicts:** GOOD meets the requirements that have numbers, with any limit written beside it. POSSIBLE has a stated gap. LEAD needs its datasheet before it can be judged. FAILS and Avoid give the reason.
@@ -379,7 +379,7 @@ Counts assume 8 channels on T1. Counting Oz makes nine sites, one more than a si
 
 ## 11. Safety circuits
 
-These slots come from [safety-circuits.md](../interfaces/safety-circuits.md), which explains each circuit. Safety has not reviewed them. GOOD here rates the part, not the circuit.
+These slots come from [safety-circuits.md](../interfaces/safety-circuits.md), which explains each circuit. Safety has not reviewed them. GOOD here rates the part, not the circuit. The Vishay sheets were opened again on 2026-12-26 after the reviewer could not reach them. The site drops some connections, so a second try is sometimes needed.
 
 ### Slots
 
@@ -394,12 +394,16 @@ These slots come from [safety-circuits.md](../interfaces/safety-circuits.md), wh
 | S-CHG | hub | Charger for the 22 F store | Limits charge current; store voltage and hold-up not stated. (safety-circuits.md §3) | `OI-PWRSRC-11` |
 | S-DIS | hub | Discharge path for the 22 F store | Passive path always on, and a switched path held off while USB power is present; energy and time not stated. (G2-2; safety-circuits.md §3) | `OI-PWRSRC-11` |
 | S-IMPS | hub | Isolating switch for the contact check | Off by default; blocks the stimulator voltage, also when unpowered. That voltage is not stated; 200 V is the inferred ear-clip case. (safety-circuits.md §5) | `OI-SWCI-34` |
-| S-IMPA | hub | Difference amplifier for the contact check | Reads a 1 kHz test signal across the electrodes behind series resistors; output inside the safety processor's 3.3 V range. (np_safety_config.h; safety-circuits.md §5) | `OI-SWCI-34` |
+| S-IMPA | hub | Amplifier for the contact check | Reads a 1 kHz test signal across the reference resistor, as the firmware expects; output inside the safety processor's 3.3 V range. (np_safety_config.h; safety-circuits.md §5) | `OI-SWCI-34` |
 | S-CLMP | hub | Input clamps for the contact check | Holds the amplifier inside its rating; leakage small beside a 10 kΩ reading. (safety-circuits.md §5) | `OI-SWCI-34` |
 | S-GLIM | hub | Current-limited supply for each goggle | Fixed by a resistor, not by firmware; one per side. Limit not stated: no ceiling calculation exists. (CLAUDE.md §4.2; safety-circuits.md §6) | `OI-FWHUB-35` |
 | S-EYE | goggles | Eye-open sensor | 940 nm; one per side; checks before the light is allowed. Distance and thresholds not stated. (CLAUDE.md §4.2; NP-FW-HUB-001 §8.6) | `OI-FWHUB-35` |
 | S-NTMP | nasal probe | Temperature sensor in each nasal tip | 0402 size; open and short must be told from a reading; no limit exists. (safety-circuits.md §7) | `OI-NASAL-02` |
 | S-DAC | hub | Stimulation converter that clears by a pin | Clears to zero current when the main processor stops. (electrical.md §13; safety-circuits.md §8) | `OI-VNSCLIP-09` |
+| S-SREG | hub | Supervised input register, only if pins run out | Three pins for eight senses; parallel load; spare inputs for a fixed check pattern. (safety-circuits.md §10) | `OI-HUB-C20` |
+| S-GTIE | cluster controller, goggles | Diode that holds a board's ground if its wire opens | Low forward voltage at the board's 3.3 V current; blocks in normal use. (safety-circuits.md §2, §6) | `OI-SHELL2-15` |
+| S-OVP | hub | Over-voltage cut ahead of the 3.3 V safety rail | Survives a 20 V contract; own reference; latches; fast enough to keep the rail under the processor's 4.0 V maximum with a clamp. (safety-circuits.md §9.1) | `OI-PWRSRC-11` |
+| S-LATCH | hub | Stop latch | A stop always wins; re-arms only on an edge from the safety processor; output off when unpowered. (safety-circuits.md §3; NP-PWRSRC-001 §16) | `OI-PWRSRC-11` |
 
 ### Candidates
 
@@ -411,8 +415,9 @@ These slots come from [safety-circuits.md](../interfaces/safety-circuits.md), wh
 | S-OTR | LM4040 | Texas Instruments | SOT-23; SC-70 | Shunt reference, 2.048, 2.5 or 3 V and others; 0.1 % grade | Active, 4 orderables obsolete (addendum) | <https://www.ti.com/lit/gpn/lm4040> | yes | POSSIBLE. Only if the sensors do not share the divider's supply |
 | S-OTD | SN74LVC1G17 | Texas Instruments | SC70; SOT-23; SON | Schmitt buffer, push-pull; 1.65-5.5 V; partial-power-down output, ±10 µA maximum | Active, 1 orderable obsolete (addendum) | <https://www.ti.com/lit/gpn/sn74lvc1g17> | yes | GOOD |
 | S-OTD | SN74LVC1G08 | Texas Instruments | SC70; SOT-23; SON | Two-input AND, push-pull; 1.65-5.5 V; partial-power-down output, ±10 µA maximum | Active, 1 orderable obsolete (addendum) | <https://www.ti.com/lit/gpn/sn74lvc1g08> | yes | GOOD; its second input can take the permit. No second maker opened |
-| S-PWR | TPS3890 | Texas Instruments | WSON-6, 1.5 × 1.5 mm | 1 % threshold, adjustable down to 1.15 V; 8-18 µs to act (nominal); 40 µs-30 s release delay; open drain; 1.5-5.5 V | Active (datasheet package addendum) | <https://www.ti.com/lit/gpn/tps3890> | yes | GOOD for the processor path |
-| S-PWR | MIC2779 | Microchip | SOT-23-5 | ±2 % thresholds, high and low set apart; 5 µs typical; 140 ms minimum release delay; push-pull; 1.5-5.5 V | not seen | <https://ww1.microchip.com/downloads/en/DeviceDoc/MIC2779-Voltage-Monitor-with-Adjustable-Hysteresis-DS20006116A.pdf> | yes | GOOD for the hardware path; a second maker also avoids a shared fault |
+| S-PWR | TPS3890 | Texas Instruments | WSON-6, 1.5 × 1.5 mm | 1 % threshold, adjustable down to 1.15 V; 8-18 µs to act (nominal); 40 µs-30 s release delay; open drain; 1.5-5.5 V | Active (datasheet package addendum) | <https://www.ti.com/lit/gpn/tps3890> | yes | POSSIBLE. Its output is undefined below 0.8 V of supply, so an unpowered part may read as well; TPS3895 is preferred |
+| S-PWR | MIC2779 | Microchip | SOT-23-5 | ±2 % thresholds, high and low set apart; 5 µs typical; 140 ms minimum release delay; push-pull; 1.5-5.5 V | not seen | <https://ww1.microchip.com/downloads/en/DeviceDoc/MIC2779-Voltage-Monitor-with-Adjustable-Hysteresis-DS20006116A.pdf> | yes | GOOD for the hardware path, in its active-high version, rated to 85 °C. Clamp its inputs, which sit near their limit at 20 V |
+| S-PWR | TPS3895 | Texas Instruments | USON-6, 1.45 × 1.0 mm | 0.5 V threshold, 1 %; output driven HIGH only when good; 16 µs typical on a fall; 1.7-6.5 V | Active (datasheet package addendum) | <https://www.ti.com/lit/gpn/tps3895> | yes | GOOD, first choice for the processor path: LOW behind a pull-down when it has no power |
 | S-KILL | SN74LVC1G27 | Texas Instruments | SC70-6; SOT-23-6 | Three-input NOR; 1.65-5.5 V; partial-power-down output | Active (datasheet package addendum) | <https://www.ti.com/lit/gpn/sn74lvc1g27> | yes | GOOD. Already on the controller board |
 | S-KILL | SN74LVC1G02 | Texas Instruments | SC70-5; SOT-23-5 | Two-input NOR; 1.65-5.5 V; partial-power-down output | Active (datasheet package addendum) | <https://www.ti.com/lit/gpn/sn74lvc1g02> | yes | GOOD if the two stop signals are joined first. No second maker opened |
 | S-SW | TPS22810 | Texas Instruments | SOT-23-6; WSON-6 | 2.7-18 V; 2 or 3 A; 79 mΩ; adjustable output discharge | Active (datasheet package addendum) | <https://www.ti.com/lit/gpn/tps22810> | yes | GOOD for the auxiliary feed below 18 V; not on a 20 V input |
@@ -423,6 +428,7 @@ These slots come from [safety-circuits.md](../interfaces/safety-circuits.md), wh
 | S-DIS | CRCW2512-HP e3 pulse-proof resistor | Vishay | 2512 | 1 Ω to 1 MΩ; 1.5 W, or 2 W with the terminals held at 105 °C | not seen | <https://www.vishay.com/docs/20043/crcwhpe3.pdf> | yes | GOOD for the passive path. In the switched path, check its pulse curve against the first second |
 | S-IMPS | TMUX7412F | Texas Instruments | TSSOP-16; WQFN-16 | Four switches; blocks up to ±60 V powered or not; 8.3 Ω; 8-44 V or ±5 to ±22 V supply | Active (datasheet package addendum) | <https://www.ti.com/lit/gpn/tmux7412f> | yes | POSSIBLE. Good for the pads at 20 V; not for 200 V. Needs a supply above 8 V |
 | S-IMPS | TMUX8212 | Texas Instruments | TSSOP-16; WQFN-16 | Four switches; 100 V; 5 Ω; pull-down inside each control input | Active (datasheet package addendum) | <https://www.ti.com/lit/gpn/tmux8212> | yes | POSSIBLE. Higher voltage, but no unpowered blocking seen in the features read |
+| S-IMPS | TPSI2072-Q1 | Texas Instruments | SOIC-11, 10.3 × 7.5 mm | Two isolated switches; 600 V; 65 Ω; 3750 V RMS isolation; 4.5-20 V supply, 9 mA | Active (datasheet package addendum) | <https://www.ti.com/lit/gpn/tpsi2072-q1> | yes | GOOD, first choice. Covers the 200 V case. Needs a supply above 4.5 V |
 | S-IMPA | INA826 | Texas Instruments | VSSOP-8; SOIC-8; WSON-8 | 3-36 V supply; inputs protected to ±40 V beyond the supplies; 1 MHz at gain 1 | Active (datasheet package addendum) | <https://www.ti.com/lit/gpn/ina826> | yes | GOOD. Input protection inside the part. Clamp its output if its supply is above 3.3 V |
 | S-IMPA | INA333 | Texas Instruments | VSSOP-8; WSON-8 | 1.8-5.5 V supply; 50 µA | Active (datasheet package addendum) | <https://www.ti.com/lit/gpn/ina333> | yes | POSSIBLE. Runs on 3.3 V, so its output cannot over-drive the processor. Its inputs rely on the outside clamps |
 | S-CLMP | TPD2E2U06 | Texas Instruments | SOT, 1.6 × 1.2 mm | Two lines; breakdown 6.5 V minimum; 10 nA leakage maximum at 2.5 V | Active (datasheet package addendum) | <https://www.ti.com/lit/gpn/tpd2e2u06> | yes | POSSIBLE. An ESD part: steady current must be held off by the switch and resistors |
@@ -435,6 +441,13 @@ These slots come from [safety-circuits.md](../interfaces/safety-circuits.md), wh
 | S-NTMP | NTCS0402E3103*L1T | Vishay | 0402, 1.0 × 0.5 mm | 10 kΩ, ±1 to ±5 %; B 3490 ±1 % | not seen | <https://www.vishay.com/docs/29003/ntcs0402e3t.pdf> | yes | GOOD; same family as the tile sensor, so open reads as cold and needs the second comparator |
 | S-DAC | DAC8563 | Texas Instruments | WSON-10 3 × 3 mm; VSSOP-10 | Dual, 16 bits; 2.7-5.5 V; clear pin loads mid-scale in 100 ns, on the falling edge only; DAC8562 clears to zero-scale | Active (datasheet package addendum) | <https://www.ti.com/lit/gpn/dac8563> | yes | GOOD as the second layer. The pin does not hold the output, so the permit stays the main cut |
 | S-DAC | MCP4922 | Microchip | TSSOP-14; SOIC-14; PDIP-14 | Dual, 12 bits; shutdown pin acts on both outputs for as long as it is LOW | not seen | <https://ww1.microchip.com/downloads/en/devicedoc/22250a.pdf> | yes | POSSIBLE. Level-acting, but only 12 bits, and the output needs a resistor to zero while off |
+| S-LATCH | SN74LVC1G74 | Texas Instruments | VSSOP-8; SM8; QFN | Flip-flop with preset and clear, both outputs; clear acts without a clock; 1.65-5.5 V; partial-power-down output | Active (datasheet package addendum) | <https://www.ti.com/lit/gpn/sn74lvc1g74> | yes | GOOD. The stop goes to its clear input |
+| S-LATCH | SN74LVC1G175 | Texas Instruments | SC70-6; SOT-23-6; SON | Flip-flop with clear, one output; 1.65-5.5 V; partial-power-down output | Active (datasheet package addendum) | <https://www.ti.com/lit/gpn/sn74lvc1g175> | yes | GOOD, but needs an inverter for the stop line. No second maker opened |
+| S-OVP | TPS2660 | Texas Instruments | VQFN-24, 5 × 4 mm; HTSSOP-16 | 4.2-60 V, 62 V maximum; adjustable over-voltage input; 6 µs delay; reverse blocking; latch-off mode | Active (datasheet package addendum) | <https://www.ti.com/lit/gpn/tps2660> | yes | GOOD. The clamp still has to be sized |
+| S-OVP | TPS25940 | Texas Instruments | WQFN-20 | 2.7-18 V, 20 V maximum; over-voltage input ±2 %; 2 µs delay; reverse blocking; latching L version | Active (datasheet package addendum) | <https://www.ti.com/lit/gpn/tps25940> | yes | POSSIBLE. Faster, but has no margin at a 20 V contract. No second maker opened |
+| S-GTIE | SS14 | Vishay | SMA | 1 A Schottky, 40 V; 0.50 V maximum at 1 A | not seen | <https://www.vishay.com/docs/88746/ss12.pdf> | yes | POSSIBLE. Low enough on paper; larger than wanted. No second maker opened |
+| S-SREG | SN74LV165A | Texas Instruments | TSSOP-16; VQFN-16 | 8 inputs, true and inverted serial output; 2-5.5 V; partial-power-down output | Active; 2 orderables obsolete, others last-time buy (addendum) | <https://www.ti.com/lit/gpn/sn74lv165a> | yes | GOOD. Choose an active orderable |
+| S-SREG | SN74HC165 | Texas Instruments | TSSOP-16; SOIC-16 | 8 inputs, true and inverted serial output; 2-6 V | Active; some orderables last-time buy (addendum) | <https://www.ti.com/lit/gpn/sn74hc165> | yes | POSSIBLE. No partial-power-down output seen. No second maker opened |
 
 ## 12. Sites that could not be opened
 
