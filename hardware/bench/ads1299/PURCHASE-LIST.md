@@ -1,5 +1,7 @@
 # Purchase list: converter noise test, complete set
 
+> The combined list of everything to buy is at [`hardware/purchasing/SHOPPING-LIST.md`](../../purchasing/SHOPPING-LIST.md).
+
 > **ON HOLD until after Christmas 2026** (the principal, 2026-12-23), to buy everything together and ask for a volume price.
 > Nothing has been ordered.
 
