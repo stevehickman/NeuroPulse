@@ -19,20 +19,20 @@ tile_socket,"socket, 20 contacts",17,ELEC,bidirectional,analog,not used on T1 wi
 tile_socket,"socket, 20 contacts",18,ELEC_SHLD,board to tile,DRL driven,not used on T1 with the net,NP-HW-HEXTILE-001 §7.2,decided,OI-EEGNET-01
 tile_socket,"socket, 20 contacts",19,SEAT#,tile to board,3.3 V pulled up on board,1 kOhm to PGND on tile,NP-HW-HEXTILE-001 §7.2,decided,OI-HEXTILE-28
 tile_socket,"socket, 20 contacts",20,ELEC_REC,tile to board,analog,not used on T1 with the net,NP-HW-HEXTILE-001 §7.2; pad place open HT-DRC-22,decided,OI-EEGNET-01
-cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",1,VLED+,hub to board,24 V,0.73 A each worst case,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f),decided,OI-HUB-C19
-cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",2,VLED+,hub to board,24 V,0.73 A each worst case,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f),decided,OI-HUB-C19
-cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",3,PGND,return,0 V,as VLED+,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f),decided,
-cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",4,PGND,return,0 V,as VLED+,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f),decided,
-cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",5,V3V3,hub to board,3.3 V,tiles up to 175 mA; board missing,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f),decided,OI-SHELL2-11
-cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",6,DGND,return,0 V,logic,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f),decided,
-cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",7,SDA,bidirectional,3.3 V,logic,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f),decided,OI-HUB-C15
-cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",8,SCL,hub to board,3.3 V,logic,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f),decided,OI-HUB-C15
-cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",9,SYNC,hub to board,3.3 V,logic,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f),decided,
+cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",1,VLED+,hub to board,24 V,0.73 A each worst case,NP-DRV-SHELL-002 §5.2,decided,OI-HUB-C19
+cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",2,VLED+,hub to board,24 V,0.73 A each worst case,NP-DRV-SHELL-002 §5.2,decided,OI-HUB-C19
+cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",3,PGND,return,0 V,as VLED+,NP-DRV-SHELL-002 §5.2,decided,
+cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",4,PGND,return,0 V,as VLED+,NP-DRV-SHELL-002 §5.2,decided,
+cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",5,V3V3,hub to board,3.3 V,tiles up to 175 mA; board missing,NP-DRV-SHELL-002 §5.2,decided,OI-SHELL2-11
+cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",6,DGND,return,0 V,logic,NP-DRV-SHELL-002 §5.2,decided,
+cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",7,SDA,bidirectional,3.3 V,logic,NP-DRV-SHELL-002 §5.2,decided,OI-HUB-C15
+cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",8,SCL,hub to board,3.3 V,logic,NP-DRV-SHELL-002 §5.2,decided,OI-HUB-C15
+cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",9,SYNC,hub to board,3.3 V,logic,NP-DRV-SHELL-002 §5.2,decided,
 cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",10,OT_OK[n],board to safety MCU,"3.3 V, HIGH means powered and in range, pull-down at the hub",logic,G2-3; safety-circuits.md §2 and §11 (new name),provisional,OI-FMEA-06
-cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",11,SAFE_EN[n],hub main MCU to board,"3.3 V active-high, pull-down",logic,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f); HUB-REQ-C05,decided,
-cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",12,SHLD,drain,shield,missing,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f),decided,
-cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",13,PBM_CRANIAL_PERMIT,safety MCU via hub buffer to board,"3.3 V active-high, pull-down",logic,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f); HUB-REQ-C06,decided,OI-HUB-C25
-cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",14,ALERT#,board to hub,3.3 V open drain,logic,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f); conductor 10 there; moved by safety-circuits.md §11,provisional,
+cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",11,SAFE_EN[n],hub main MCU to board,"3.3 V active-high, pull-down",logic,NP-DRV-SHELL-002 §5.2; HUB-REQ-C05,decided,
+cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",12,SHLD,drain,shield,missing,NP-DRV-SHELL-002 §5.2,decided,
+cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",13,PBM_CRANIAL_PERMIT,safety MCU via hub buffer to board,"3.3 V active-high, pull-down",logic,NP-DRV-SHELL-002 §5.2; HUB-REQ-C06,decided,OI-HUB-C25
+cluster_tail,"tail, 14 conductors, x7 fitted, x8 positions recommended",14,ALERT#,board to hub,3.3 V open drain,logic,NP-DRV-SHELL-002 §5.2; conductor 10 there; moved by safety-circuits.md §11,provisional,
 rear_boss,boss group N1 power,,VLED+,hub to shell,24 V,1.46 A total T1; reserve 2.5-2.75 A total T2,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
 rear_boss,boss group N1 power,,VLED+,hub to shell,24 V,1.46 A total T1; reserve 2.5-2.75 A total T2,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
 rear_boss,boss group N1 power,,VLED+,hub to shell,24 V,1.46 A total T1; reserve 2.5-2.75 A total T2,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02

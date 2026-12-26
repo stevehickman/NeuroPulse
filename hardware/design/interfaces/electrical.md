@@ -6,7 +6,7 @@
 
 **Basis:** Gate 1 in [PROGRAM_PLAN.md](../PROGRAM_PLAN.md) §8 (35 tiles, seven boards, a soft net for EEG only, stimulation on separate pads, T1 first), the review notes in `../review/`, the corrections in [check.md](../review/check.md), and the source documents.
 
-**Tail conductor count:** 14. Thirteen come from `NP-DRV-SHELL-002` §5.2 and `NP-HW-HUB-001` §7.4 as they stand on branch `main-9pbu0f`; the working branch still says 12. The fourteenth is the over-temperature line of decision G2-3.
+**Tail conductor count:** 14. Thirteen come from `NP-DRV-SHELL-002` §5.2 and `NP-HW-HUB-001` §7.4, since #1594. The fourteenth is the over-temperature line of decision G2-3.
 
 **Safety circuits:** [safety-circuits.md](safety-circuits.md) proposes a circuit for each gap this file found. Safety has not reviewed it.
 
@@ -137,7 +137,7 @@ One posterior blind-mate aperture carries everything between the hub and the she
 | **Total** | | **68** | |
 | Unassigned | Temple LEDs ×4; goggles if routed in the shell | – | No owner, §9 and §17 |
 
-- `PBM_CRANIAL_PERMIT` crosses on one contact per tail (`NP-DRV-SHELL-002` §4.3 on `main-9pbu0f`).
+- `PBM_CRANIAL_PERMIT` crosses on one contact per tail (`NP-DRV-SHELL-002` §4.3).
 - **The documents do not settle whether tails end at the PAN or run through to the hub.** The table works for both if the switches are at the PAN. With the switches on the hub, replace the eight link wires by `SDA` and `SCL` per tail, 16 for eight tails.
 - **What the PAN needs and has nowhere:** outline, connector, rail list, analog supply, heat budget, owner document. **Recommend** one PAN specification that owns the ADC, DRL amplifier, net connector, I2C switches, fluxgate converter and the 24 V distribution.
 

@@ -525,7 +525,7 @@ Checked against ST's pin data for the 64-pin STM32G071 and its datasheet DS12232
 
 ## 11. Tail and rear connector
 
-**Tail: 14 conductors.** The controlled documents say 13 (branch `main-9pbu0f`) and need the change.
+**Tail: 14 conductors.** The controlled documents say 13 and need the change.
 
 **`OT_OK[n]` must not sit beside the permit.** Its first place, conductor 14, was next to `PBM_CRANIAL_PERMIT` on 13, and a short between them defeats the signal. **Proposed:** `OT_OK[n]` on conductor 10 and `ALERT#` on 14. Its neighbours are then `SYNC` and `SAFE_EN[n]`, which is LOW during the test, so a short there is found. `ALERT#` is Class B and is pulled, never driven, HIGH. This moves one conductor of a controlled pinout (`NP-DRV-SHELL-002` §5.2).
 

@@ -108,7 +108,7 @@ The two readings agree on nearly every figure: all charge and light limits, all 
 
 **`main` since `b24d0dc0c`.** Only #1591 bears on hardware. It raised `OI-SWCI-58` and `OI-HUB-C25`. A and G2 now cite the first. A §7 and C §7.3 still say that no item owns the missing permit wire: it is `OI-HUB-C25`.
 
-**The controller tail has 13 conductors.** Branch `origin/main-9pbu0f` records the principal's decision of 2026-12-26 on `OI-HUB-C25`, option A. It is **not merged here**, so the notes were not changed.
+**The controller tail has 13 conductors.** Branch `origin/main-9pbu0f` records the principal's decision of 2026-12-26 on `OI-HUB-C25`, option A. It was **not merged here when this check was written; it is now, through #1594**, so the notes were not changed.
 
 - Conductor 13 is `PBM_CRANIAL_PERMIT`, active-high, with a pull-down at the cluster end.
 - Conductors 1 to 12 are unchanged, and `SAFE_EN[n]` stays on 11.

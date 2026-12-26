@@ -117,7 +117,7 @@ Only the two goggle micro-LEDs were searched for and not found. The other parts 
 | Controller boards | 18 in the documents | 7 in the layout | 7 |
 | Tiles and sockets | About 80 | 35 | 35 |
 | Socket contacts | 19 in NP-ART-001 A3 | 20 in the pinout | 20 |
-| Tail conductors | 13 in the controlled documents (branch `main-9pbu0f`) | 14 in [nets.csv](../interfaces/nets.csv) and the board outlines, after G2-3 | 14 |
+| Tail conductors | 13 in the controlled documents | 14 in [nets.csv](../interfaces/nets.csv) and the board outlines, after G2-3 | 14 |
 | Rear connector contacts | Earlier drafts said 58, 65 or 66 | 68, itemised in safety-circuits.md §11 | 68 |
 | Ear clip body | 1 in the CAD list | 1 for each ear in the clip document | 2 |
 | Nasal lines in nets.csv | One reference light, one temperature line | One of each in both tips in the outlines | 2 |
