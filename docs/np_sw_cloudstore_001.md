@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-CLOUDSTORE-001
 
-**Revision:** 40
+**Revision:** 41
 
-**Date:** 2026-12-15
+**Date:** 2026-12-26
 
 **Status:** DRAFT
 
@@ -1264,3 +1264,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 38 | 2026-12-11 | NeurOne Software Engineering | **§4c.1 states how far the Google Cloud Storage and Azure scopes reach. New §4c.19, the rest of `OI-PRIV-15`: findings L1 to L5 of `NP-PRIV-ANALYSIS-007` and the iOS transport test, with the pages read on 2026-12-10, the pending revocation, and what is left. No provider was contacted.** |
 | 39 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 40 | 2026-12-15 | NeurOne Software Engineering | **§4c.1 and §4c.10: the Azure sign-in asks for the one storage account the person names, and its backup place for the container only. New §4c.20, with the Microsoft pages read on 2026-12-11: what the one-account scope narrows and what it does not (the refresh token), that it has not been tried against Azure, and the `https`-only check in the Android and iOS transports, each test failing with its check taken out. The two questions left in §4c.19 are marked answered (`OI-PRIV-15` (vii), (ix), (xi)).** |
+| 41 | 2026-12-26 | NeurOne Software Engineering | **The list of object names the core fixes gains `np-owner-bundle-<id>.npbk`, a warranty owner's bundle, with a random id for each owner (`REQ-SHDR-10` (s)).** |

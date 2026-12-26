@@ -4,7 +4,7 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 322
+**Revision:** 323
 
 **Date:** 2026-12-26
 
@@ -1108,3 +1108,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 320 | 2026-12-25 | NeurOne Software Engineering | **§5.3.1 `REQ-SW03-36`: (a) the warranty owner's recovery code (`REQ-SHDR-10` (q)) cannot be selected, and (b) the owner's page keeps the window out of capture while it shows the code.** |
 | 321 | 2026-12-26 | NeurOne Software Engineering | **§5.3 REQ-SW03-23: the fleet notice states that NeurOne cannot match a report to the warranty registration unless the owner makes a claim, and that a predicted fault is shown in the app rather than by contact (WARRANTY_FLEET_BODY, WARRANTY_FLEET_NOTICE_BODY, all eleven locales, English until translated); (c) the registration keeps a claim secret and sends the helmet commitment and the transfer digest, never the token, an end-of-registration dialog no longer speaks of contact, and the new-token offer is withdrawn (the user's ruling of 2026-12-24 on OI-PRIV-82, Q10 A and Q11 B; OI-PRIV-118).** |
 | 322 | 2026-12-26 | NeurOne Software Engineering | **§5.3.1 `REQ-SW03-48` (the principal, 2026-12-25): (f) accepting a hand-over destroys the key kept from the earlier holder's recovery code, unless that holder explicitly handed their backups over with the role, and the hand-over then makes a new backup at once under the new holder's own code; (g) giving the role up destroys the kept key too. The backups handed over are those of the transferred helmets only (2026-12-26). The choice and the key's destruction are built, the split by helmet is not; the new code and backup are not.** |
+| 323 | 2026-12-26 | NeurOne Software Engineering | **§5.3.1 `REQ-SW03-48` (f), (g): what is built. The run that writes the new holder's backup exists (`REQ-SHDR-10` (s)), under a name of its own, and can write a first one that is empty. Accepting a hand-over without the backups, and giving the role up, forget the name of the earlier holder's backups with the key. Sealing backups handed over again under the new code is not built.** |
