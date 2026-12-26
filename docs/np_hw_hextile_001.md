@@ -4,9 +4,9 @@
 
 **Document:** NP-HW-HEXTILE-001
 
-**Revision:** 37
+**Revision:** 38
 
-**Date:** 2026-12-09
+**Date:** 2026-12-26
 
 **Status:** DRAFT — design study; not a tooling baseline. Every numeric value below is a proposed engineering commitment, not a measured or locked figure. See §10 (Decisions) and §11 (Open Items).
 
@@ -1639,3 +1639,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 35 | 2026-12-12 | NeurOne Systems Engineering | **§6.5: the successor sentence no longer cites `OI-PBM-08` for the never-written ATtiny402 firmware specification `NP-FW-ZM-TINY402-001`; `OI-PBM-08` is `NP-FW-PBM1064-001`'s T2 laser readback seam, and that specification had no open item.** `NP-CONV-001` `OI-CONV-11`. No other change. |
 | 36 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 37 | 2026-12-09 | NeurOne Systems Engineering | **§7.3 corrected (the principal, OI-HEXTILE-28): the mating order is set by three spring-pin free heights on the socket, not by pad length; group 2 retired into group 3 (VLED is unpowered until SEAT# reads seated), numbers kept; the gap stated as a derived bound, g > Δz_max and g₁ + g₃ + c_min ≤ d_usable, value waiting on OI-SHELL2-12. §11: OI-HEXTILE-28 narrowed; it now blocks socket pin selection, not pad artwork.** |
+| 38 | 2026-12-26 | NeurOne Systems Engineering + principal | **§8.2.2: option 4's conductor reduction is closed, not taken (the principal, OI-HUB-C25); the cluster tail is 13 conductors. No tile or socket change.** |

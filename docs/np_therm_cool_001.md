@@ -4,9 +4,9 @@
 
 **Document:** NP-THERM-COOL-001
 
-**Revision:** 19
+**Revision:** 20
 
-**Date:** 2026-12-15
+**Date:** 2026-12-26
 
 **Status:** DRAFT — DESIGN STUDY. Not a tooling, firmware or release baseline. Modifies no locked section and changes no safety requirement.
 
@@ -1537,3 +1537,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 17 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 18 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 19 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 20 | 2026-12-26 | NeurOne Systems Engineering + principal | **OI-THCOOL-06: the boss carries 234 interconnect pins, 260 at 20 positions, not 216 (OI-HUB-C25). The item is otherwise unchanged.** |
