@@ -6,7 +6,9 @@
 
 **Basis:** Gate 1 in [PROGRAM_PLAN.md](../PROGRAM_PLAN.md) §8 (35 tiles, seven boards, a soft net for EEG only, stimulation on separate pads, T1 first), the review notes in `../review/`, the corrections in [check.md](../review/check.md), and the source documents.
 
-**Tail conductor count:** 13, from `NP-DRV-SHELL-002` §5.2 and `NP-HW-HUB-001` §7.4 as they stand on branch `main-9pbu0f`. The working branch still says 12.
+**Tail conductor count:** 14. Thirteen come from `NP-DRV-SHELL-002` §5.2 and `NP-HW-HUB-001` §7.4 as they stand on branch `main-9pbu0f`; the working branch still says 12. The fourteenth is the over-temperature line of decision G2-3.
+
+**Safety circuits:** [safety-circuits.md](safety-circuits.md) proposes a circuit for each gap this file found. Safety has not reviewed it.
 
 ## 0. How to read this
 
@@ -22,18 +24,18 @@
 | Interface | § | Draw now? | What blocks the rest |
 |---|---|---|---|
 | Tile socket, 20 contacts | 1 | **Yes**, symbol and nets | Pad place of the 20th contact (HT-DRC-22), contact part, plating figure |
-| Cluster tail, 13 conductors | 2 | **Yes**, symbol and nets | Connector part, tail count to fit |
+| Cluster tail, 14 conductors | 2 | **Yes**, symbol and nets | Connector part, tail count to fit |
 | Cluster load switch and seat gate | 2.2 | **Yes**, topology | Values, `OI-SHELL2-15` |
 | Safety link, main MCU to safety MCU | 5 | **Yes**, nets | Safety-MCU pins, `OI-SWCI-58` |
 | Cranial permit and vault feed | 6.2 | **Yes**, topology | Parts and pulls, `OI-HUB-C22`, `OI-SWCI-27` |
-| The nine other enables | 6.3 | No | No specified gate, pull-down or rail rule |
+| The nine other enables | 6.3 | No | Circuit proposed in [safety-circuits.md](safety-circuits.md) §4; Safety's review |
 | I2C tree | 7 | Partly | `OI-HUB-C15` |
 | Rear boss | 3 | No | `OI-SHELL2-02`, and I2C and net choices |
 | EEG net and ADC | 4 | No | Channel count `OI-FWHUB-34`, ADC `OI-EEGNET-29`, DRL to ground bond (§4.6) |
 | USB-C and PD | 8 | No | `OI-PWRSRC-18`, `OI-PWRSRC-11`, `OI-PWRSRC-10` |
 | Goggles, audio, nasal, ear clip, pads, vibration | 9 to 14 | No | No accessory port exists electrically (`OI-NASAL-07`, `OI-AUDIOHW-07`, `OI-VNSCLIP-06`, `OI-MMSOCK-11`) |
 | Fluxgates and coils | 15 | No | `OI-EMCCAV-11`, `OI-THBOWL-01` |
-| Latch sensors | 16 | No | `OI-TSHELL2-02` |
+| Latch sensors | 16 | No | `OI-TSHELL2-02`; circuit proposed in safety-circuits.md §9 |
 | Status LEDs, fan | 17, 18 | Function only | No part, no owner for the temple wiring |
 
 ### 0.2 Who owns each circuit
@@ -84,7 +86,7 @@ Source: `NP-HW-HEXTILE-001` §7.2 for numbers, `NP-DRV-SHELL-002` §5.1.4 for th
 
 ## 2. Cluster tail and controller board
 
-### 2.1 Tail, 13 conductors
+### 2.1 Tail, 14 conductors
 
 | Pin | Net | Network | Level | Current | Notes |
 |---|---|---|---|---|---|
@@ -98,8 +100,9 @@ Source: `NP-HW-HEXTILE-001` §7.2 for numbers, `NP-DRV-SHELL-002` §5.1.4 for th
 | 11 | `SAFE_EN[n]` | N5 | active-high | | Class B, **commanded by the hub main MCU**, not by the safety MCU and not by the cluster (HUB-REQ-C05). Pull-down at the board |
 | 12 | `SHLD` | – | drain | | |
 | 13 | `PBM_CRANIAL_PERMIT` | N5 | active-high | | Class C, same net on every tail. Pull-down at the board |
+| 14 | `OT_OK[n]` | N5 | HIGH means powered and in range | | New with G2-3, one net per board, to the safety MCU. Pull-down at the hub |
 
-- **Seven tails are 91 contacts. Recommend eight tail positions, 104 contacts** (inference). The eighth covers the no-spare layout, which needs eight boards ([tiles.json](../cad/large/tiles.json)), and a later small size. The documents still say 18 fitted and 20 positions. Owner: EE Lead, with the lattice cut.
+- **Seven tails are 98 contacts. Recommend eight tail positions, 112 contacts** (inference). The eighth covers the no-spare layout, which needs eight boards ([tiles.json](../cad/large/tiles.json)), and a later small size. The documents still say 18 fitted and 20 positions. Owner: EE Lead, with the lattice cut.
 - **Boards carry 3, 7, 5, 5, 5, 5 and 5 tiles** in the `allowances` layout. One eight-position board design serves all seven. Unused positions are tied asserted on the board, never left floating (`REQ-SKT-02`).
 - **Flex:** loop ≤25 mm² with ≤0.2 mm dielectric (`REQ-EMI-06`); bend ≥12.5 mm static and ≥25 mm dynamic; no bend within 5 mm of the boss.
 
@@ -116,20 +119,21 @@ SAFE_EN[n]         (tail 11, pull-down) ----------------------------------------
 - A self-test drives each `SEAT#` toward open through a diode and reads the gate back (`REQ-SKT-05`). The hub holds `SAFE_EN[n]` LOW until the result is in.
 - **Recommend** adding a pull-down at the load switch's own enable input, so that an unpowered AND gate leaves the switch off while 24 V is present (inference, safety finding S-3).
 
-Parts to draw: STM32G071 in UFQFPN32, PCA9548A, two TMUX1308-class photodiode muxes, one shared amplifier with a DG2788A gain switch (47 kΩ and 22.1 kΩ), an 8:1 NTC mux, the gate above, and a 24 V high-side switch. The electrode mux and the record or stimulate selector are not fitted on T1 (§4.4).
+Parts to draw: STM32G071 in UFQFPN32, PCA9548A, two TMUX1308-class photodiode muxes, one shared amplifier with a DG2788A gain switch (47 kΩ and 22.1 kΩ), an 8:1 NTC mux, the gate above, and a 24 V high-side switch. The electrode mux and the record or stimulate selector are not fitted on T1 (§4.4). Add the over-temperature circuit: four quad comparators, a trip divider and a line driver ([safety-circuits.md](safety-circuits.md) §2).
 
 ## 3. Rear boss and the PAN
 
 One posterior blind-mate aperture carries everything between the hub and the shell. Four contact groups have separate returns that join only at the hub PCB star point. Power and coil returns are never shared (`REQ-EMI-05`). This must settle before `MECH-1` cuts the boss (`OI-SHELL2-02`).
 
-**The count below is an estimate (inference), not a pinout.** It assumes the two I2C switches sit at the PAN (§7) and eight tail positions. The contact part, its rating and the numbering are missing.
+**The count is 68 contacts for T1. It is an estimate (inference), not a pinout.** It assumes the two I2C switches sit at the PAN (§7), eight tail positions, and the latch loop crossing here. The itemised list is in [safety-circuits.md](safety-circuits.md) §11. The contact part, its rating and the numbering are missing.
 
 | Group | Nets | T1 contacts | Reserved for T2 or a choice |
 |---|---|---|---|
 | N1 power | `VLED+` ×4, `PGND` ×4, `V3V3` ×2, `DGND` ×2 | 12 | Four 24 V contacts carry 2.5–2.75 A with one lost at ≤0.92 A each, as G3 R-15 asks. T1 alone needs 1.46 A |
-| N2, N5 digital and safety | Two differential I2C links ×4 wires, `SYNC`, `ATTN#`, `I2C_MUX_RST#`, `SAFE_EN[0..7]` ×8, `PBM_CRANIAL_PERMIT` ×8 | 27 | `PBM_1170` permit ×1 to ×8, latch loop ×2, net presence loop ×2 |
+| N2, N5 digital and safety | Two differential I2C links ×4 wires, `SYNC`, `ATTN#`, `I2C_MUX_RST#`, `SAFE_EN[0..7]` ×8, `PBM_CRANIAL_PERMIT` ×8, `OT_OK[0..7]` ×8, latch loop ×2 | 37 | `PBM_1170` permit ×1 to ×8, net presence loop ×2 |
 | N4 post-ADC digital | `EEG_SCLK`, `EEG_MOSI`, `EEG_MISO`, `EEG_CS0#`, `EEG_CS1#`, `EEG_DRDY#`, `EEG_START`, `EEG_RST#`, `EEG_PWDN#`, `EEG_3V3`, `EEG_VPRE`, `EEG_DGND` ×2 | 13 | |
 | Coils and fluxgates | Three coil pairs ×2 | 6 | Fluxgate wires: count unknown (`OI-EMCCAV-11`) |
+| **Total** | | **68** | |
 | Unassigned | Temple LEDs ×4; goggles if routed in the shell | – | No owner, §9 and §17 |
 
 - `PBM_CRANIAL_PERMIT` crosses on one contact per tail (`NP-DRV-SHELL-002` §4.3 on `main-9pbu0f`).
@@ -265,7 +269,7 @@ At boot the feed stays off until the permit reads LOW. Two wrong HIGH reads in a
 
 All pins are provisional. Whether any moves depends on the option chosen in §22. Bits 1 to 4 stay reserved.
 
-**Recommend the cranial pattern for all nine:** a buffer that inverts, on the same rail as the pull-up; a pull-down at each receiver; and only the active-high permit on any connector. An active-low line on a connector would read as "enabled" when it is shorted to ground. No document requires this today, and the record decided against read-back on the nine (`NP-HW-HUB-001` §7.2.6). Read-back therefore stays a question for Safety.
+**Recommend the cranial pattern for all nine:** a buffer that inverts, on the same rail as the pull-up; a pull-down at each receiver; and only the active-high permit on any connector. An active-low line on a connector would read as "enabled" when it is shorted to ground. No document requires this today, and the record decided against read-back on the nine (`NP-HW-HUB-001` §7.2.6). Read-back therefore stays a question for Safety. [safety-circuits.md](safety-circuits.md) §4 proposes it, with a second supply cut.
 
 **What each permit must break:** the output stage's supply or its output switch, never only a DAC code or a clock. A DAC holds its last value when its master stops (inference).
 
@@ -296,7 +300,7 @@ STM32N657 I2C4 --> free, or the second tier-0 path if the vibration pad needs on
 | `USB_SS_*` | SuperSpeed pairs | CLAUDE.md §4.1 says USB 3.2 Gen1, and the MCU has no such port. **Do not route; ask EE to correct the wording** | Conflict |
 | `PD_INT#`, `PD_I2C` | 3.3 V | The power governor needs the live contract. Firmware has no seam for it | Missing |
 | `VBUS_SENSE` | divided | The MCU's own `VBUS` pins do nothing (ST ES0620) | Missing |
-| `PWR_FAIL#` | 3.3 V, open drain | Early warning of input loss, from outside the MCU | Missing, `OI-PWRSRC-11` |
+| `PWR_FAIL#`, `PWR_BAD` | 3.3 V | Two supervisors on the USB side of the blocking switch: one tells both MCUs, one turns the permits off in hardware (safety-circuits.md §3) | Proposed, `OI-PWRSRC-11` |
 
 | Mode | Draw | Contract |
 |---|---|---|
@@ -347,7 +351,7 @@ STM32N657 I2C4 --> free, or the second tier-0 path if the vibration pad needs on
 | `NAS_PD_L`, `NAS_PD_R`, `NAS_PD_RTN` | probe to hub | Dose and contact | `OI-NASAL-03` |
 | `NAS_REF_LED` | hub to probe | Separates sensor drift from LED drift | Missing |
 | `NAS_SLEEVE_R`, `NAS_SLEEVE_OPT` | probe to hub | Sleeve identity, resistive and optical | `OI-NASAL-04` |
-| `NAS_TEMP` | probe to hub | **No temperature sensor exists, and one is needed before any thermal limit holds** | `OI-NASAL-02`, blocking |
+| `NAS_TEMP_L`, `NAS_TEMP_R`, `NAS_TEMP_RTN` | probe to hub | **No temperature sensor exists, and one is needed before any thermal limit holds.** Circuit proposed in safety-circuits.md §7 | `OI-NASAL-02`, blocking |
 
 - **Owner:** the hub (`NP-HW-NASAL-001` §1), absent from the hub document. `INTRANASAL_PERMIT` switches the common LED supply.
 - Contact and sleeve checks run before the enable, so the reference LED and photodiode supply must not hang on the permit.
@@ -407,7 +411,7 @@ No enable line exists. `OI-HLIM-15` proposes one from the safety MCU. **Recommen
 
 Four latches, AL, AR, PL and PR, each report closed. `NP-TOOL-SHELL-002` §5.2 says no modality may be enabled unless all four do. No pin, conductor, contact or hazard row carries that (`OI-TSHELL2-02`).
 
-**Recommend** one closed series loop, `LATCH_LOOP_OUT` to `LATCH_LOOP_RTN`, through four normally-open contacts, read by the safety MCU. A cut wire, an open latch or a lost connector all read as open. Which latch is open is then found by a second, Class B sense. A Hall sensor at each latch needs power, and its failed state must be shown to be "open" before it is chosen. This must settle before `MECH-1`.
+**Recommend** one closed series loop, `LATCH_LOOP_OUT` to `LATCH_LOOP_RTN`, through four normally-open contacts, read by the safety MCU. A cut wire, an open latch or a lost connector all read as open. Which latch is open is then found by a second, Class B sense. A Hall sensor at each latch needs power, and its failed state must be shown to be "open" before it is chosen. This must settle before `MECH-1`. [safety-circuits.md](safety-circuits.md) §9 adds an end resistor, so that a short between the two wires also reads as open.
 
 ## 17. Status LEDs
 
@@ -507,7 +511,7 @@ All sums are inferences from the cited per-part figures.
 | Read-back of the nine others | 9 | input | Optional, a Safety question |
 | **With every option** | **up to 52** | 13 ADC inputs | |
 
-ST's pin data lists 46 I/O-type pins on the 48-pin part and 62 on the 64-pin part, `NRST` included. The firmware's linker file names a 32-pin part, which cannot carry this map.
+ST's pin data lists 46 I/O-type names on the 48-pin part and 62 on the 64-pin part, `NRST` included. **Two of those names on the 64-pin part are second names for PA9 and PA10, so it has 60 I/O pins** (corrected 2026-12-26). The proposals in [safety-circuits.md](safety-circuits.md) §10 add 23 T1 pins and leave two. The 48-pin figure was not checked again. The firmware's linker file names a 32-pin part, which cannot carry this map.
 
 ## 22. The pin clash, `OI-SWCI-58`
 
@@ -526,7 +530,7 @@ ST's pin data lists 46 I/O-type pins on the 48-pin part and 62 on the 64-pin par
 | Impedance | PA4–PA7, PB0, PB1 | PA4–PA7, PC4, PC5 | One ADC pin and three select lines |
 | Enables that move | Six: BES, tDCS, VNS, visual, nasal, cervical | **None** | None if the ADC pin is PB2 |
 | ADC inputs left | One, PB2 | None: 12 sense inputs, and four shared with enables | None |
-| Room for the options in §21 | About 11 pins | **About 27 pins** | About 13 pins |
+| Room for the options in §21 | About 11 pins | **25 pins** | About 13 pins |
 | New failure mode | PB3 and PB4 change from enables to SPI, so old firmware on a new board would drive stimulation pins wrongly | None found | One part stands in front of every contact check |
 | Cost to the design | Class C change on six enable pins, all to be re-verified | Class C change on SPI and two sense pins; larger footprint | A safety argument for the mux and its select lines |
 
@@ -545,7 +549,7 @@ ST's pin data lists 46 I/O-type pins on the 48-pin part and 62 on the 64-pin par
 
 - **Why B:** every enable stays where the firmware, tests and FMEA have it, and the fix leaves pins for the net, latch and vibration questions that are still open.
 - **Its limit:** the cervical current sense (T2) finds no free ADC input. It needs the combined cervical impedance input given up, or one of the enables on PA0 or PB0 to PB2 moved to a pin without an ADC input.
-- **Confirm in the datasheet and reference manual before layout:** the USB-C dead-battery pull-downs on PA8, PB15, PD0 and PD2, which must never sit on an active-low enable; the weak drive of PC13–PC15; and the boot use of PA14. These come from general knowledge, not from a file read here.
+- **Confirmed in the datasheet (DS12232 Rev 5):** PA8, PB15, PD0 and PD2 may have a pull-down at reset, so none may carry an active-low enable. PC13 to PC15 have weak drive. The boot use of PA14 is still from general knowledge.
 - `OI-HUB-C20` closes with this choice.
 
 ## 23. Main-MCU pin demand (STM32N657, VFBGA264, provisional `OI-FWHUB-56`)
@@ -586,6 +590,7 @@ ST's pin data lists 46 I/O-type pins on the 48-pin part and 62 on the 64-pin par
 | Safety MCU loses its supply, pull-up rail alive | Its pin diodes may pull the lines LOW | **Yes, possible** | Same single rail |
 | Enable shorted to ground | Cranial: read-back cuts the feed. Others: undetected | **Yes, on nine lines** | Safety to weigh read-back, pins exist in option B |
 | Tail or boss contact 13 open | Pull-down, board dark | No | |
+| Tail or boss contact 14 open | Reads as a fault, light cut (proposed) | No | safety-circuits.md §2 |
 | Tail contact 11 open | Pull-down, board dark | No | |
 | Accessory unplugged in use | Active-high permit falls at the far end; the hub output is live on an open connector | Output live at the socket | Presence sense removes the permit; recessed contacts |
 | Main MCU resets | `SAFE_EN[n]` falls. The nine others stay granted until the 1.5 s watchdog. A DAC may hold its last output | **Yes, up to 1.5 s** | Clear the DACs and the goggle drivers from the main MCU's reset line |
@@ -617,14 +622,14 @@ USB-C removal matters most, because pulling the cable is the accepted stop when 
 | S-13 | Vibration and audio have no safety line | `OI-HLIM-15` for vibration; audio by design |
 | S-14 | If all three `PGND` contacts of a tile opened, LED current would seek `DGND` | No item found (inference) |
 
-For S-5, the choices are sensors on their own conductors, a hardware over-temperature output from each board in the safety group, or a recorded decision that the Class B tile throttle is enough. The boss layout has to know which. The third removes a Class C control, so it is an ISO 14971 decision.
+**Decision G2-3 has since chosen a hardware signal from each board** ([safety-circuits.md](safety-circuits.md) §2). For S-5, the choices were sensors on their own conductors, a hardware over-temperature output from each board in the safety group, or a recorded decision that the Class B tile throttle is enough. The third would have removed a Class C control, so it is an ISO 14971 decision.
 
 ## 25. Decisions this file waits on
 
 | Decision | Who | Recommendation |
 |---|---|---|
 | Safety-MCU package and pin map, `OI-SWCI-58` | Safety, then the principal (Class C) | Option B, 64 pins |
-| How the Class C thermal cut gets its temperatures, S-5 | Safety and the principal | A hardware signal in the boss safety group, before `MECH-1` |
+| The over-temperature circuit and its trip point, S-5 | Safety. The principal has chosen one signal per board (G2-3) | [safety-circuits.md](safety-circuits.md) §2, before `MECH-1` |
 | What a USB-C pull must do, `OI-PWRSRC-11` | Safety and EE, then the principal | A defined stop with early warning and passive discharge |
 | The cranial buffer pattern on the other nine lines | Safety | Yes |
 | Oz channel, `OI-FWHUB-34` | Clinical and EE | A second converter |

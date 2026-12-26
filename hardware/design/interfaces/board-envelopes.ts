@@ -56,7 +56,7 @@ const need = (parts: Part[], use: number) => { const net = sum(parts.map((p) => 
 const CTRL: Part[] = [
   ["STM32G071KB, UFQFPN32", 1, 5, 5, 0.6, "pkg"], ["TCA9548A I2C switch, VQFN-24", 1, 4, 4, 1.0, "pkg"], ["TMUX1108 photodiode mux", 2, 2.6, 1.8, 0.55, "csv"], ["TMUX1208 temperature mux", 1, 2.6, 1.8, 0.55, "csv"],
   ["OPA388 amplifier, SOT-23-5", 1, 2.9, 2.8, 1.45, "pkg"], ["DG2788A gain switch", 1, 2.6, 1.8, 0.55, "csv"], ["TPS27S100 24 V switch, HTSSOP-14", 1, 5, 6.4, 1.2, "pkg"], ["SN74LVC1G27 NOR, SC70-6", 3, 2, 2.1, 1.1, "pkg"], ["SN74LVC1G11 AND, SC70-6", 1, 2, 2.1, 1.1, "pkg"],
-  ["Electrode mux footprint, not fitted on T1", 2, 2.6, 1.8, 0.55, "csv"], ["Over-temperature: quad comparator, TSSOP-14", 2, 5, 6.4, 1.2, "allow"], ["Over-temperature: reference, SOT-23", 1, 2.9, 2.4, 1.1, "allow"], ["Over-temperature: output driver, SC70", 1, 2, 2.1, 1.1, "allow"],
+  ["Electrode mux footprint, not fitted on T1", 2, 2.6, 1.8, 0.55, "csv"], ["Over-temperature: quad comparator, WQFN-16", 4, 3, 3, 0.8, "csv"], ["Over-temperature: test switch, SOT-23", 1, 2.9, 2.4, 1.1, "allow"], ["Over-temperature: output driver, SC70", 1, 2, 2.1, 1.1, "csv"],
   ["0402 resistors, capacitors, diodes", 60, 1, 0.5, 0.55, "allow"], ["24 V and 3.3 V capacitors, 0805", 6, 2, 1.25, 1.25, "allow"], ["Test and programming pads", 10, 1, 1, 0, "allow"], ["Fixing points", 2, 4, 4, 0, "allow"],
 ];
 const CTRL_NEED = need(CTRL, 0.55), OT_MM2 = sum(CTRL.filter((p) => p[0].startsWith("Over")).map((p) => p[1] * (p[2] + 0.5) * (p[3] + 0.5))) + 18 * 1.5;

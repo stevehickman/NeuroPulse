@@ -31,7 +31,7 @@ Status words: **decided** is in a controlled document; **proposed** is mine; **m
 | 6 | Heat post to spreader | Tile sets the post; insert is bonded in the shell | 12 post, 14.5 cap, 16 insert | ±1.58 closing error, taken by a sliding cap | 3 N a post, 105 N in all | None | **Missing**; concept in §4 |
 | 7 | Inner to outer bowl | Forehead edge bridge and four latches | Gap 6.0 | ±1.58 worst, 2.17 left of 3.75 | Bead and posts; **no figure** | `MECH-1`, `EMF-2` | Four latches decided, **not designed** |
 | 8 | Rim seal and conductive bead | Overlapping lip, at least 2 : 1 | Slot 2.5 at most; 2.1 proposed (`OI-EMCCAV-16`) | Ra 1.6 µm at most | No figure | NP-EMC-CAV-001 | Bead decided; **the surface it presses on is missing** |
-| 9 | Rear boss to hub | Boss sets the hub's position | 68 contacts, about 38 × 12 | ±0.4 and ±0.5, borrowed from the tile | About 1 N a contact, assumed: 68 N | `BOSS-1`, `OI-SHELL2-02` | Outward bump decided; **outline missing** |
+| 9 | Rear boss to hub | Boss sets the hub's position | 68 contacts ([list](safety-circuits.md)), about 38 × 12; 78 pins fitted in the recommended blocks | ±0.4 and ±0.5, borrowed from the tile | About 1 N a contact, assumed: 68 N. The recommended pins give up to 76 N | `BOSS-1`, `OI-SHELL2-02` | Outward bump decided; **outline missing** |
 | 10 | Hub to shell | The boss, then two screws or hooks | Board 100 × 64; housing about 115 × 75 × 30 | None | Hub weight and cable pull | `OI-HTOOL-01` | **Missing** |
 | 11 | Dial and lace | Dial on the rear arch | Channel at least 12 × lace size | 0.5 a click | No figure | `OI-HTOOL-02` | Type decided; **part missing** |
 | 12 | Forehead bridge | Rib on the front edge | Five steps of 5 | None | Dial tension | `OI-TSHELL2-03` | Steps decided; **part missing** |
@@ -211,7 +211,7 @@ The balance point is about 20 mm behind the ear canals and 80 mm above them. The
 - **M3 and M4 together** weaken the same part, so expect less than their sum in practice.
 - **Do not cut** the mu-metal (206 g of L2) or drop the cancellation coils (about 80 g assumed) for mass. Both are shielding decisions. The 2.5 mm shell figure has its own reason in the radial stack, so M1 and M2 need EMC's agreement.
 - **Avoid adding:** 8 mm copper posts would weigh 318 g more than aluminium ones. 16 mm tiles add about 62 g.
-- **The largest single step is the hub.** Off the head, it would take 300 g away. But the tether limit of 20 mm is a hazard control, and the existing documents put the hub at the back of the helmet. I do not propose it; the principal may ask Safety.
+- **The largest single step is the hub.** Off the head, it would take up to 300 g away. **Corrected 2026-12-26:** an earlier version said the 20 mm tether limit prevents this. That limit is for the loops that hold port covers, so that a cover cannot reach the fan. It does not limit a hub cable ([weight-report.md](../checks/weight/weight-report.md) §2). No document fixes the hub's place (`OI-HTOOL-01`). A split needs Safety's review ([safety-circuits.md](safety-circuits.md) §12) and the principal's decision.
 - **The ear notch** saves about 60 g with two tiles, sockets and shell.
 - **Fewer or smaller tiles** changes coverage, not only mass.
 

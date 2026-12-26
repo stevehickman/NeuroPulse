@@ -10,7 +10,7 @@
 
 ## 1. Results
 
-- **Controller boards:** the parts fit on all seven, with 49 to 52 % of the parts area filled. Six boards need two small rigid parts areas; only board 2 has room for one.
+- **Controller boards:** the parts fit on all seven, with 46 to 53 % of the parts area filled. Six boards need two small rigid parts areas; only board 2 has room for one.
 - **The 50 mm rule fails on all seven as drawn.** `SH2-DRC-03` wants every contact within 50 mm of its controller. The drawn boards reach 72 to 106 mm. On six of them no position would meet it.
 - **Tile driver board:** T1-A and T1-C do not quite fit the present 22 × 14 mm outline on one side. A ring-shaped board does, with room to spare, and it leaves the middle free for a heat post.
 - **Hub board:** 100 × 64 mm is just enough, with nothing to spare, if the 22 F store sits beside the board and not on it.
@@ -25,13 +25,13 @@ Boards 4 and 5 are mirror images, and so are 6 and 7. Boards 1, 2 and 3 are thei
 
 | Board | Tiles | Side | Outline box, mm | Area, cm² | Rigid parts areas, mm | Filled | Farthest contact, mm | Best possible to a socket centre, mm | Tail to node, mm |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | 31, 32, 33 | Back middle | 80 × 93 | 24.7 | 30 × 18 and 22 × 14 | 52 % | 72 | 30 | 70 |
-| 2 | 9 to 13, 18, 19 | Crown and front | 102 × 113 | 40.5 | 50 × 18 | 49 % | 82 | 56 | 297 |
-| 3 | 22 to 26 | Back of crown | 82 × 107 | 34.3 | 30 × 18 and 22 × 14 | 52 % | 78 | 60 | 152 |
-| 4 | 2, 4, 6, 8, 15 | Front right | 130 × 86 | 34.8 | 32 × 20 and 20 × 12 | 50 % | 106 | 58 | 230 |
-| 5 | 1, 3, 5, 7, 14 | Front left | 130 × 86 | 34.7 | 32 × 20 and 20 × 12 | 50 % | 106 | 58 | 230 |
-| 6 | 17, 21, 28, 30, 35 | Rear right | 120 × 84 | 32.5 | 32 × 20 and 16 × 14 | 51 % | 81 | 53 | 161 |
-| 7 | 16, 20, 27, 29, 34 | Rear left | 120 × 84 | 32.4 | 32 × 20 and 16 × 14 | 51 % | 81 | 53 | 161 |
+| 1 | 31, 32, 33 | Back middle | 80 × 93 | 24.1 | 30 × 18 and 20 × 12 | 53 % | 72 | 30 | 70 |
+| 2 | 9 to 13, 18, 19 | Crown and front | 102 × 113 | 40.5 | 50 × 18 | 46 % | 82 | 56 | 297 |
+| 3 | 22 to 26 | Back of crown | 82 × 107 | 34.4 | 30 × 18 and 16 × 16 | 52 % | 78 | 60 | 152 |
+| 4 | 2, 4, 6, 8, 15 | Front right | 130 × 86 | 34.8 | 32 × 20 and 20 × 12 | 47 % | 106 | 58 | 230 |
+| 5 | 1, 3, 5, 7, 14 | Front left | 130 × 86 | 34.7 | 32 × 20 and 20 × 12 | 47 % | 106 | 58 | 230 |
+| 6 | 17, 21, 28, 30, 35 | Rear right | 120 × 84 | 32.5 | 32 × 20 and 16 × 14 | 48 % | 81 | 53 | 161 |
+| 7 | 16, 20, 27, 29, 34 | Rear left | 120 × 84 | 32.4 | 32 × 20 and 16 × 14 | 48 % | 81 | 53 | 161 |
 
 "Farthest contact" is a straight line from the middle of the main parts area to the far end of the contact field. The trace is longer. The outline polygons, contact fields, posts and boss positions are in the JSON file.
 
@@ -73,14 +73,14 @@ Worst case includes the 1.58 mm bowl closing error from [radial-stack.md](radial
 
 ### The over-temperature signal
 
-Each board now gives the safety processor its own signal (G2-3). I allowed two quad comparators, a reference, a driver and small parts: about 119 mm² of parts, a quarter of the 440 mm² total. The circuit itself is not designed.
+Each board now gives the safety processor its own signal (G2-3). The proposed circuit ([safety-circuits.md](safety-circuits.md) §2) needs four quad comparators in 3 × 3 mm packages, a test switch, a driver and small parts: about 92 mm² of parts, just over a fifth of the 413 mm² total. Safety has not reviewed it.
 
 | Path | Before | After |
 |---|---|---|
 | Conductors in each tail | 13 | **14** |
 | Tail contacts at the node, eight positions | 104 | **112** |
-| Rear boss contacts, estimated | 58 | **65 for seven boards, 66 with the spare position** |
-| Safety processor inputs | 0 | **7, or 8 with the spare** |
+| Rear boss contacts, estimated | 58 | **66 for eight positions; 68 with the latch loop** |
+| Safety processor inputs | 0 | **8** |
 
 These signals must stay separate up to the safety processor. Joining them at the node would save contacts and lose which board tripped.
 
@@ -150,7 +150,7 @@ An audio cup needs no board (`REQ-AUDIO-04a`). Parts lists for every row are in 
 - **Tile driver.** The TPS92612 regulator controls one string, so T1-A needs seven of them. That is what fills the board. I assumed T1-C also has seven strings. The outline belongs to the retired tile.
 - **Node and EEG board** stack in the 60 × 20 mm strip at the back that no tile covers. Together they are about 17 mm deep, and 26.5 mm is available. The fit parts want the same strip, see [mechanical.md](mechanical.md) §2.
 - **EEG board.** Sized for two 64-pin converters (G2-4). A smaller four-channel second chip would free about 80 mm².
-- **Hub.** Includes the 64-pin safety processor (G2-1), and 80 mm² for power-loss sensing and a fast cut of the outputs (G2-2). The discharge resistor is inside the store charger's allowance. A flat 100 mm board stands 12.4 mm off the shell's curve at its corners. Two boards of 50 mm with a flex joint would lie closer.
+- **Hub.** Includes the 64-pin safety processor (G2-1), and 80 mm² for power-loss sensing and a fast cut of the outputs (G2-2). The discharge resistor is inside the store charger's allowance. The goggle limits, second supply cut and extra comparators in [safety-circuits.md](safety-circuits.md) have no area here. A flat 100 mm board stands 12.4 mm off the shell's curve at its corners. Two boards of 50 mm with a flex joint would lie closer.
 - **Module tester** (G2-5). One socket, good and replace lights, no light test. The design is P9's.
 
 ## 5. What needs a decision
@@ -173,12 +173,12 @@ None has a source. Each needs a row in the register when the main session accept
 | Fill limit, small boards and node | 60 % | Same |
 | Space added round each part | 0.25 mm each side | Parts area |
 | Small parts on a controller | 60 of 0402 size, 6 of 0805 | Parts area |
-| Over-temperature circuit | 2 quad comparators, reference, driver, 18 small parts | Parts area |
+| Over-temperature circuit | 4 quad comparators, test switch, driver, 18 small parts | Parts area |
 | Keep-out round a post; round the clamp boss | 8 mm; 5 mm radius | Free area |
 | Contact field and its offset | 24 × 8 mm, 12 mm | Free area and reach |
 | Flex arm and tail width | 10 mm | Outline |
 | Board may pass its own tiles by | 5 mm | Free area |
 | Node position | Back midline, 13 mm above the ear canals | Tail lengths |
 | Hub part groups without a chosen part | See the JSON file, marked `allow` | Hub area |
-| Rear boss contacts allowed on the node | 68 | Node area |
+| Rear boss contacts on the node | 68, itemised in safety-circuits.md §11 | Node area. 78 fitted pins were not checked for area |
 | All "other board" outlines in §4 | As listed | Area checks |

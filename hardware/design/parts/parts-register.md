@@ -16,15 +16,15 @@ A row is one kind of part, not one piece. A few rows are sets, for example a boa
 
 | Group | Decided | Candidate | No candidate | Undesigned | Rows |
 |---|---|---|---|---|---|
-| T1 helmet and box | 3 | 87 | 49 | 73 | 212 |
+| T1 helmet and box | 3 | 103 | 39 | 73 | 218 |
 | T1 accessories and options | 0 | 1 | 3 | 5 | 9 |
 | Not fitted on T1 | 0 | 2 | 0 | 1 | 3 |
 | Module testers | 0 | 4 | 7 | 5 | 16 |
 | T2 reserved | 0 | 2 | 6 | 6 | 14 |
-| **All** | 3 | 96 | 65 | 90 | 254 |
+| **All** | 3 | 112 | 55 | 90 | 260 |
 
-Of the 96 rows with a candidate, the leading one is rated GOOD on 49, POSSIBLE on 39 and LEAD on 8.
-18 of them have no alternative. 16 rows have no quantity, because no source sets one.
+Of the 112 rows with a candidate, the leading one is rated GOOD on 63, POSSIBLE on 41 and LEAD on 8.
+17 of them have no alternative. 16 rows have no quantity, because no source sets one.
 
 Ratings come from the two candidate files. Only 26 mechanical rows were read on a maker's page; the other mechanical ratings rest on search results.
 
@@ -49,15 +49,14 @@ Ratings come from the two candidate files. Only 26 mechanical rows were read on 
 | Where | Parts |
 |---|---|
 | Tile | 1064 nm LED; scalp-facing temperature sensor |
-| Controller board | Over-temperature comparator, reference and output driver |
 | Shell | Insulating overwrap for the heat spreader; status lights |
 | Node and EEG board | Fluxgate converter; node-to-EEG connector; return-electrode and guard amplifier; low-noise regulator; clock |
 | EEG net | Electrode gel tips |
-| Hub, safety and power | Power-loss sense and fast cut; store charger and discharge path; contact impedance front end; hub temperature sensor |
+| Hub, safety | Hub temperature sensor |
 | Hub, other | Crystal; antenna; motion sensor; rear switch; vibration amplifier; nasal light driver; heart and nasal sensor amplifiers; status light driver; fan connector; air filter |
-| Goggles | Red and near-infrared micro-LEDs (searched, none found); hardware current limit; supply switch; eye-open sensor; tint-changing lens; guard lanyard |
+| Goggles | Red and near-infrared micro-LEDs (searched, none found); tint-changing lens; guard lanyard |
 | Audio cups | Planar driver; bone-conduction element; microphone |
-| Nasal probe | Both emitters; photodiode; reference light; temperature sensor; sleeve reader |
+| Nasal probe | Both emitters; photodiode; reference light; sleeve reader |
 | Ear clip | Heart sensor light and photodiode; gel pad |
 | Accessories and box | Plug identity memory; vibration actuator; charger; brush; cloths and humidity card; dial grease kit |
 | Module testers | Controller; limited supply and VLED clamp; lights and button; Bluetooth radio (G2-9); input protection; depot 24 V supply; depot light detector |
@@ -65,7 +64,7 @@ Ratings come from the two candidate files. Only 26 mechanical rows were read on 
 
 Only the two goggle micro-LEDs were searched for and not found. The other parts have no slot in either candidate file.
 
-**Safety parts in this list come first:** the over-temperature parts (G2-3), power-loss sense and cut (G2-2), contact impedance front end, goggle current limit, supply switch and eye-open sensor, and the nasal temperature sensor.
+**The safety circuits now have candidates** ([safety-circuits.md](../interfaces/safety-circuits.md)). A candidate part is not a reviewed circuit: Safety has seen none of them. The scalp-facing temperature sensor and the hub temperature sensor are the safety parts still missing.
 
 ## 4. Undesigned parts
 
@@ -117,8 +116,8 @@ Only the two goggle micro-LEDs were searched for and not found. The other parts 
 | Controller boards | 18 in the documents | 7 in the layout | 7 |
 | Tiles and sockets | About 80 | 35 | 35 |
 | Socket contacts | 19 in NP-ART-001 A3 | 20 in the pinout | 20 |
-| Tail conductors | 13 in [nets.csv](../interfaces/nets.csv) | 14 in the board outlines, after G2-3 | 14 |
-| Rear connector contacts | 58 in electrical.md §3 | 65 or 66 after G2-3; 68 in the outlines | 68 |
+| Tail conductors | 13 in the controlled documents (branch `main-9pbu0f`) | 14 in [nets.csv](../interfaces/nets.csv) and the board outlines, after G2-3 | 14 |
+| Rear connector contacts | Earlier drafts said 58, 65 or 66 | 68, itemised in safety-circuits.md §11 | 68 |
 | Ear clip body | 1 in the CAD list | 1 for each ear in the clip document | 2 |
 | Nasal lines in nets.csv | One reference light, one temperature line | One of each in both tips in the outlines | 2 |
 
@@ -128,6 +127,8 @@ These are in the electrical interfaces or candidate files, but were given no are
 
 - Two differential I2C transceivers
 - Stimulation output disconnect
+- Goggle current limits, one per side, now proposed on the hub
+- Auxiliary feed switch, the nasal and latch comparators, and the nasal light switch
 - Status light driver
 - Motion sensor, if it is wanted
 
@@ -152,7 +153,7 @@ Only risks that a source states, or that the candidate files show directly.
 | Outer bowl | No maker has confirmed the rim surface finish | RISK-20, NP-ART-001 §3.2 |
 | Shell mould features | A feature added after the first cut costs a stated 6 to 8 weeks. The shell document says that this figure has no derivation | NP-TOOL-SHELL-002 |
 
-The 1.8 V converter, the controller's AND gate and the goggle seat sensor have no second maker opened. All three look ordinary to replace.
+The 1.8 V converter, the controller's AND gate, the goggle seat sensor, and several safety parts (enable buffer, supply switches, store charger, contact check amplifier and switch) have no second maker opened. The logic gates and the sensor look ordinary to replace. The contact check switch does not: few parts block 60 V while unpowered.
 
 ## 7. What this register does not settle
 

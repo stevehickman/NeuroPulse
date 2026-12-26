@@ -84,15 +84,15 @@
    "csv"
   ],
   [
-   "Over-temperature: quad comparator, TSSOP-14",
-   2,
-   5,
-   6.4,
-   1.2,
-   "allow"
+   "Over-temperature: quad comparator, WQFN-16",
+   4,
+   3,
+   3,
+   0.8,
+   "csv"
   ],
   [
-   "Over-temperature: reference, SOT-23",
+   "Over-temperature: test switch, SOT-23",
    1,
    2.9,
    2.4,
@@ -105,7 +105,7 @@
    2,
    2.1,
    1.1,
-   "allow"
+   "csv"
   ],
   [
    "0402 resistors, capacitors, diodes",
@@ -141,11 +141,11 @@
   ]
  ],
  "controllerNeed": {
-  "partsMm2": 440,
+  "partsMm2": 413,
   "fillLimit": 0.55,
-  "boardMm2": 800,
+  "boardMm2": 751,
   "tallestMm": 1.45,
-  "overTemperatureMm2": 119
+  "overTemperatureMm2": 92
  },
  "tail": {
   "conductors": 14,
@@ -167,23 +167,23 @@
     80,
     93
    ],
-   "boardAreaCm2": 24.7,
+   "boardAreaCm2": 24.1,
    "componentIslandMm": [
     30,
     18
    ],
    "secondIslandMm": [
-    22,
-    14
+    20,
+    12
    ],
    "secondIsland": {
     "u": -0.6,
-    "v": 17,
-    "angleDeg": 135
+    "v": 15,
+    "angleDeg": 150
    },
-   "islandMm2": 848,
-   "needMm2": 800,
-   "islandFillPct": 52,
+   "islandMm2": 780,
+   "needMm2": 751,
+   "islandFillPct": 53,
    "fits": true,
    "islandCentre": [
     -8.6,
@@ -281,23 +281,23 @@
     ],
     [
      -9.1,
-     13.4
+     12.4
     ],
     [
-     -6.6,
-     13.4
-    ],
-    [
-     1.9,
-     4.4
+     4.4,
+     4.9
     ],
     [
      6.4,
-     8.9
+     7.4
     ],
     [
-     18.4,
-     4.9
+     8.4,
+     7.4
+    ],
+    [
+     18.9,
+     4.4
     ],
     [
      18.9,
@@ -377,19 +377,23 @@
     ],
     [
      18.9,
-     15.4
+     14.4
     ],
     [
-     6.9,
-     19.4
+     4.9,
+     18.4
     ],
     [
-     -3.6,
-     29.9
+     -5.1,
+     24.9
     ],
     [
-     -9.1,
-     23.9
+     -6.6,
+     24.9
+    ],
+    [
+     -7.6,
+     22.9
     ],
     [
      -17.1,
@@ -445,8 +449,8 @@
    "secondIslandMm": null,
    "secondIsland": null,
    "islandMm2": 900,
-   "needMm2": 800,
-   "islandFillPct": 49,
+   "needMm2": 751,
+   "islandFillPct": 46,
    "fits": true,
    "islandCentre": [
     -31.2,
@@ -846,22 +850,22 @@
     82,
     107
    ],
-   "boardAreaCm2": 34.3,
+   "boardAreaCm2": 34.4,
    "componentIslandMm": [
     30,
     18
    ],
    "secondIslandMm": [
-    22,
-    14
+    16,
+    16
    ],
    "secondIsland": {
-    "u": 10,
-    "v": 17,
-    "angleDeg": 150
+    "u": 12,
+    "v": 15,
+    "angleDeg": 60
    },
-   "islandMm2": 848,
-   "needMm2": 800,
+   "islandMm2": 796,
+   "needMm2": 751,
    "islandFillPct": 52,
    "fits": true,
    "islandCentre": [
@@ -951,15 +955,19 @@
      -6.2
     ],
     [
-     -25.7,
+     -25.2,
      1.8
     ],
     [
-     6.3,
-     10.8
+     5.8,
+     8.8
     ],
     [
-     8.8,
+     7.8,
+     8.3
+    ],
+    [
+     9.3,
      -4.7
     ],
     [
@@ -1075,8 +1083,8 @@
      -24.2
     ],
     [
-     41.3,
-     -19.7
+     41.8,
+     -15.7
     ],
     [
      42.8,
@@ -1107,12 +1115,8 @@
      46.3
     ],
     [
-     26.3,
-     43.3
-    ],
-    [
      25.3,
-     41.3
+     42.3
     ],
     [
      29.8,
@@ -1127,20 +1131,20 @@
      -3.2
     ],
     [
-     18.3,
-     -1.7
+     18.8,
+     -2.2
     ],
     [
-     16.8,
-     7.3
+     17.8,
+     9.8
     ],
     [
      22.8,
-     17.8
+     18.3
     ],
     [
      9.8,
-     24.8
+     25.3
     ],
     [
      -6.7,
@@ -1159,7 +1163,7 @@
      52.3
     ],
     [
-     -15.7,
+     -16.2,
      53.3
     ],
     [
@@ -1179,16 +1183,16 @@
      43.8
     ],
     [
-     -0.2,
-     20.8
+     2.8,
+     17.8
     ],
     [
-     -2.7,
-     18.3
+     -19.2,
+     13.3
     ],
     [
-     -18.2,
-     13.8
+     -18.7,
+     14.8
     ],
     [
      -25.7,
@@ -1233,8 +1237,8 @@
     "angleDeg": 60
    },
    "islandMm2": 880,
-   "needMm2": 800,
-   "islandFillPct": 50,
+   "needMm2": 751,
+   "islandFillPct": 47,
    "fits": true,
    "islandCentre": [
     41.7,
@@ -1577,8 +1581,8 @@
     "angleDeg": -60
    },
    "islandMm2": 880,
-   "needMm2": 800,
-   "islandFillPct": 50,
+   "needMm2": 751,
+   "islandFillPct": 47,
    "fits": true,
    "islandCentre": [
     41.7,
@@ -1925,8 +1929,8 @@
     "angleDeg": 120
    },
    "islandMm2": 864,
-   "needMm2": 800,
-   "islandFillPct": 51,
+   "needMm2": 751,
+   "islandFillPct": 48,
    "fits": true,
    "islandCentre": [
     -21.7,
@@ -2281,8 +2285,8 @@
     "angleDeg": -120
    },
    "islandMm2": 864,
-   "needMm2": 800,
-   "islandFillPct": 51,
+   "needMm2": 751,
+   "islandFillPct": 48,
    "fits": true,
    "islandCentre": [
     -21.7,
