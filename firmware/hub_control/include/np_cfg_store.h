@@ -93,6 +93,7 @@ typedef enum {
     NP_CFG_FILE_SHDR_SEQ,      /* the SHDR fleet record's upload order — NP-FW-HUB-001 §6.12, REQ-FWHUB-140 */
     NP_CFG_FILE_MODULE_REF_KEY, /* the per-helmet module_ref key — NP-MOD-ID-001 §4.3, REQ-FWHUB-141 */
     NP_CFG_FILE_PORT_AUTH,     /* each accessory slot's latest authentication verdict — REQ-FWHUB-142 */
+    NP_CFG_FILE_MODREF_BOOK,   /* module_ref to module UID, for modules no longer fitted — REQ-FWHUB-143 */
     NP_CFG_FILE_COUNT
 } np_cfg_file_t;
 
@@ -229,6 +230,8 @@ np_hub_status_t np_cfg_store_replace(np_cfg_file_t file, const uint8_t *buf,
  * (NP_CFG_FILE_PAIRING, np_pairing_table.h, 524 B): one record because a
  * change to it (a re-pairing that moves the admin role, a removal) must land
  * whole or not at all, and eight 32-byte X25519 keys alone fill 256 bytes.
+ * And the module_ref table (NP_CFG_FILE_MODREF_BOOK, np_modref_book.h, 3,592 B): one record because each entry is
+ * latest state, replaced whole, never appended.
  * Every other replicated file keeps the 256-byte limit. */
 #define NP_CFG_REPLICA_TABLE_MAX_PAYLOAD 12288U  /* NP_MU_TILE_TABLE_BYTES, the longer table: each table has one fixed length so a grown row still fits (NP-FW-NVRAM-001 §3.3.1.6); np_module_usage.c asserts both fit */
 

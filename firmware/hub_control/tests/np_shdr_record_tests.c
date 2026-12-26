@@ -36,6 +36,7 @@
 #include "np_cfg_store.h"
 #include "np_module_ref.h"
 #include "np_port_auth.h"
+#include "np_modref_book.h"
 
 #ifndef NP_SHDR_GOLDEN_JSON
 #error "NP_SHDR_GOLDEN_JSON must name common/testdata/shdr-record-golden.json"
@@ -186,10 +187,30 @@ static np_hub_status_t g_port_read_rc;
 static np_hub_status_t g_port_write_rc;
 static unsigned        g_port_writes;
 
+/* The module_ref table (REQ-FWHUB-143). */
+static uint8_t         g_book_rec[NP_MODREF_BOOK_BYTES];
+static bool            g_book_present;
+static np_hub_status_t g_book_read_rc;
+static np_hub_status_t g_book_write_rc;
+static unsigned        g_book_writes;
+
 np_hub_status_t np_cfg_store_replicated_read(np_cfg_file_t file, uint8_t *payload, size_t len)
 {
     if (file == NP_CFG_FILE_MODULE_REF_KEY) {
         return key_read(payload, len);
+    }
+    if (file == NP_CFG_FILE_MODREF_BOOK) {
+        if (g_book_read_rc != NP_HUB_OK) {
+            return g_book_read_rc;
+        }
+        if (!g_book_present) {
+            return NP_HUB_ERR_NOT_PRESENT;
+        }
+        if (len != sizeof g_book_rec) {
+            return NP_HUB_ERR_STORE_INTEGRITY;
+        }
+        memcpy(payload, g_book_rec, len);
+        return NP_HUB_OK;
     }
     if (file == NP_CFG_FILE_PORT_AUTH) {
         if (g_port_read_rc != NP_HUB_OK) {
@@ -222,6 +243,18 @@ np_hub_status_t np_cfg_store_replicated_write(np_cfg_file_t file, const uint8_t 
 {
     if (file == NP_CFG_FILE_MODULE_REF_KEY) {
         return key_write(payload, len);
+    }
+    if (file == NP_CFG_FILE_MODREF_BOOK) {
+        g_book_writes++;
+        if (g_book_write_rc != NP_HUB_OK) {
+            return g_book_write_rc;
+        }
+        if (len != sizeof g_book_rec) {
+            return NP_HUB_ERR_INVALID_ARG;
+        }
+        memcpy(g_book_rec, payload, len);
+        g_book_present = true;
+        return NP_HUB_OK;
     }
     if (file == NP_CFG_FILE_PORT_AUTH) {
         g_port_writes++;
@@ -1553,6 +1586,164 @@ static void test_the_record_has_a_row_for_every_slot(void)
     port_store_reset();
 }
 
+/* ── REQ-FWHUB-143: the helmet's table from module_ref to UID ──────────── */
+
+static void book_store_reset(void)
+{
+    memset(g_book_rec, 0, sizeof g_book_rec);
+    g_book_present = false;
+    g_book_read_rc = NP_HUB_OK;
+    g_book_write_rc = NP_HUB_OK;
+    g_book_writes = 0u;
+    np_modref_book_test_forget();
+}
+
+static void uid_n(uint32_t n, uint8_t uid[NP_MODULE_REF_UID_LEN])
+{
+    memset(uid, 0, NP_MODULE_REF_UID_LEN);
+    uid[0] = 0xA0u;
+    uid[4] = (uint8_t)(n >> 24); uid[5] = (uint8_t)(n >> 16); uid[6] = (uint8_t)(n >> 8); uid[7] = (uint8_t)n;
+}
+
+/* @verifies REQ-FWHUB-143#a */
+static void test_a_module_no_longer_fitted_is_found_by_its_reference(void)
+{
+    uint8_t ref[NP_MODULE_REF_LEN], uid[NP_MODULE_REF_UID_LEN], again[NP_MODULE_REF_LEN];
+
+    key_store_reset();
+    book_store_reset();
+    check(np_modref_book_boot() == NP_HUB_ERR_NOT_PRESENT, "modref book: nothing stored is an empty table");
+    check(np_modref_book_note(MR_UID, ref) == NP_HUB_OK && memcmp(ref, MR_WANT, sizeof ref) == 0 && g_book_writes == 1u,
+          "modref book: a fitted module's reference is the module_ref, and the pair is written");
+    check(np_modref_book_note(MR_UID, again) == NP_HUB_OK && memcmp(again, ref, sizeof ref) == 0 && g_book_writes == 1u,
+          "modref book: the same module fitted again changes nothing and writes nothing");
+    check(np_modref_book_lookup(ref, uid) == NP_HUB_OK && memcmp(uid, MR_UID, sizeof uid) == 0,
+          "modref book: a reference gives back the UID it was made from, which module_ref alone cannot");
+    uint8_t other[NP_MODULE_REF_LEN];
+    memcpy(other, ref, sizeof other);
+    other[0] ^= 1u;
+    check(np_modref_book_lookup(other, uid) == NP_HUB_ERR_NOT_PRESENT && all_zero(uid, sizeof uid),
+          "modref book: a reference this helmet never gave resolves to nothing");
+    uint8_t scratch[NP_MODULE_REF_LEN];
+    check(np_modref_book_lookup(NULL, uid) == NP_HUB_ERR_INVALID_ARG &&
+              np_modref_book_note(NULL, scratch) == NP_HUB_ERR_INVALID_ARG && all_zero(scratch, sizeof scratch),
+          "modref book: NULL refused, the output zeroed");
+
+    np_modref_book_test_forget();   /* a reboot */
+    check(np_modref_book_boot() == NP_HUB_OK && np_modref_book_lookup(ref, uid) == NP_HUB_OK &&
+          memcmp(uid, MR_UID, sizeof uid) == 0, "modref book: after a reboot the stored table resolves it");
+}
+
+/* @verifies REQ-FWHUB-143#b */
+static void test_a_full_table_replaces_the_entry_first_noted_longest_ago(void)
+{
+    uint8_t uid[NP_MODULE_REF_UID_LEN], ref0[NP_MODULE_REF_LEN], ref1[NP_MODULE_REF_LEN], r[NP_MODULE_REF_LEN];
+    uint8_t got[NP_MODULE_REF_UID_LEN];
+
+    key_store_reset();
+    book_store_reset();
+    (void)np_modref_book_boot();
+    bool all = true;
+    for (uint32_t n = 0u; n < NP_MODREF_BOOK_ENTRIES; n++) {
+        uid_n(n, uid);
+        all = all && np_modref_book_note(uid, n == 0u ? ref0 : (n == 1u ? ref1 : r)) == NP_HUB_OK;
+    }
+    check(all && g_book_writes == NP_MODREF_BOOK_ENTRIES, "modref book: 128 modules fill the table, each written once");
+    uid_n(0u, uid);
+    check(np_modref_book_note(uid, r) == NP_HUB_OK && g_book_writes == NP_MODREF_BOOK_ENTRIES,
+          "modref book: module 0 fitted again is not new, and does not change its place");
+    uid_n(NP_MODREF_BOOK_ENTRIES, uid);
+    check(np_modref_book_note(uid, r) == NP_HUB_OK && np_modref_book_lookup(ref0, got) == NP_HUB_ERR_NOT_PRESENT &&
+          np_modref_book_lookup(ref1, got) == NP_HUB_OK && np_modref_book_lookup(r, got) == NP_HUB_OK,
+          "modref book: the 129th module replaces the entry first noted longest ago, and no other");
+    np_modref_book_test_forget();
+    check(np_modref_book_boot() == NP_HUB_OK && np_modref_book_lookup(r, got) == NP_HUB_OK &&
+          np_modref_book_lookup(ref0, got) == NP_HUB_ERR_NOT_PRESENT, "modref book: and so after a reboot");
+    uid_n(NP_MODREF_BOOK_ENTRIES + 1u, uid);
+    check(np_modref_book_note(uid, r) == NP_HUB_OK && np_modref_book_lookup(ref1, got) == NP_HUB_ERR_NOT_PRESENT,
+          "modref book: the order survives the reboot: the next replaced is the next oldest");
+}
+
+/* @verifies REQ-FWHUB-143#c */
+static void test_an_unreadable_table_resolves_and_adds_nothing(void)
+{
+    static const np_hub_status_t UNKNOWN[] = { NP_HUB_ERR_STORE_IO, NP_HUB_ERR_STORE_INTEGRITY };
+    uint8_t ref[NP_MODULE_REF_LEN], uid[NP_MODULE_REF_UID_LEN];
+
+    for (size_t i = 0u; i < COUNT_OF(UNKNOWN); i++) {
+        key_store_reset();
+        book_store_reset();
+        g_book_present = true;
+        g_book_read_rc = UNKNOWN[i];
+        checkf(np_modref_book_boot() == UNKNOWN[i] && np_modref_book_note(MR_UID, ref) == NP_HUB_ERR_NOT_PRESENT &&
+               memcmp(ref, MR_WANT, sizeof ref) == 0 && g_book_writes == 0u &&
+               np_modref_book_lookup(ref, uid) == NP_HUB_ERR_NOT_PRESENT,
+               "modref book: a store answering %d: the reference is still given, but nothing is added or found",
+               (int)UNKNOWN[i]);
+    }
+    /* A stored form the boot refuses. */
+    static const struct { size_t at; uint8_t v; const char *what; } BAD[] = {
+        { 0u, 'X', "a wrong magic" }, { 3u, 2u, "another version" }, { 6u, 1u, "a reserved byte" },
+        { 5u, 0x01u, "a count above 128" }, { 8u + 24u * 2u + 100u, 1u, "a byte past the used entries" },
+    };
+    for (size_t i = 0u; i < COUNT_OF(BAD); i++) {
+        key_store_reset();
+        book_store_reset();
+        (void)np_modref_book_boot();
+        (void)np_modref_book_note(MR_UID, ref);
+        np_modref_book_test_forget();
+        g_book_rec[BAD[i].at] = BAD[i].v;
+        checkf(np_modref_book_boot() == NP_HUB_ERR_STORE_INTEGRITY && np_modref_book_lookup(ref, uid) == NP_HUB_ERR_NOT_PRESENT,
+               "modref book: %s is refused, and the table is unknown", BAD[i].what);
+    }
+    key_store_reset();
+    book_store_reset();
+    (void)np_modref_book_boot();
+    (void)np_modref_book_note(MR_UID, ref);
+    uint8_t uid2[NP_MODULE_REF_UID_LEN];
+    uid_n(7u, uid2);
+    (void)np_modref_book_note(uid2, ref);
+    np_modref_book_test_forget();
+    memcpy(&g_book_rec[8u + NP_MODREF_BOOK_ENTRY_LEN], &g_book_rec[8u], NP_MODULE_REF_LEN);   /* entry 1 takes 0's ref */
+    check(np_modref_book_boot() == NP_HUB_ERR_STORE_INTEGRITY, "modref book: two entries for one reference are refused");
+}
+
+/* @verifies REQ-FWHUB-143#d */
+static void test_a_reset_or_a_clear_leaves_no_old_reference_resolvable(void)
+{
+    uint8_t ref[NP_MODULE_REF_LEN], uid[NP_MODULE_REF_UID_LEN];
+
+    key_store_reset();
+    book_store_reset();
+    (void)np_modref_book_boot();
+    (void)np_modref_book_note(MR_UID, ref);
+    /* Factory reset: R-7 zeroes Config, the key and the table with it. */
+    memset(g_key_rec, 0, sizeof g_key_rec);
+    g_key_present = false;
+    memset(g_trng_bytes, 0x3C, sizeof g_trng_bytes);
+    g_trng_bytes[0] = 1u;
+    memset(g_book_rec, 0, sizeof g_book_rec);
+    g_book_present = false;
+    np_modref_book_test_forget();
+    check(np_modref_book_boot() == NP_HUB_ERR_NOT_PRESENT && np_modref_book_lookup(ref, uid) == NP_HUB_ERR_NOT_PRESENT,
+          "modref book: after a factory reset a reference made before it resolves to nothing");
+    uint8_t fresh[NP_MODULE_REF_LEN];
+    check(np_modref_book_note(MR_UID, fresh) == NP_HUB_OK && memcmp(fresh, ref, sizeof ref) != 0,
+          "modref book: and the same module, fitted again, has a new reference under the new key");
+
+    check(np_modref_book_clear() == NP_HUB_OK && np_modref_book_lookup(fresh, uid) == NP_HUB_ERR_NOT_PRESENT,
+          "modref book: a clear (a change of owner without a reset) empties the table");
+    np_modref_book_test_forget();
+    check(np_modref_book_boot() == NP_HUB_OK && np_modref_book_lookup(fresh, uid) == NP_HUB_ERR_NOT_PRESENT,
+          "modref book: and the empty table is what is stored");
+    (void)np_modref_book_note(MR_UID, fresh);
+    g_book_write_rc = NP_HUB_ERR_STORE_IO;
+    check(np_modref_book_clear() == NP_HUB_ERR_STORE_IO && np_modref_book_lookup(fresh, uid) == NP_HUB_ERR_NOT_PRESENT &&
+          np_modref_book_note(MR_UID, fresh) == NP_HUB_ERR_NOT_PRESENT,
+          "modref book: a clear that could not be written leaves the table unknown, not empty");
+    g_book_write_rc = NP_HUB_OK;
+}
+
 /* ── REQ-FWHUB-127: no consumable count leaves the helmet ──────────────── */
 
 /* @verifies REQ-FWHUB-127#a */
@@ -1619,6 +1810,11 @@ int main(void)
     test_the_verdicts_are_kept_before_a_record_leaves();
     test_unknown_verdicts_send_no_rows();
     test_the_record_has_a_row_for_every_slot();
+
+    test_a_module_no_longer_fitted_is_found_by_its_reference();
+    test_a_full_table_replaces_the_entry_first_noted_longest_ago();
+    test_an_unreadable_table_resolves_and_adds_nothing();
+    test_a_reset_or_a_clear_leaves_no_old_reference_resolvable();
 
     test_the_builder_never_reads_the_consumable_counts();
     test_every_record_is_the_devices_row_and_at_most_the_port_verdicts();

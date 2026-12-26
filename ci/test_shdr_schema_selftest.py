@@ -895,14 +895,14 @@ def _pred(sql_mut) -> list[str]:
 
 # @verifies REQ-SHDR-26#a
 def test_a_prediction_with_a_horizon_or_any_other_field_is_refused() -> None:
-    """Positive control, then a time to failure, a date, a count and a module key
-    are each refused (P2 A; module identity not settled)."""
+    """Positive control, then a time to failure, a date, a count and a raw module
+    UID are each refused (P2 A; a module is its module_ref)."""
     assert _pred(lambda s: s) == [], _pred(lambda s: s)
     anchor = "    model_version       VARCHAR(32)  NOT NULL,\n"
     for extra in ("    days_to_failure     SMALLINT,\n",
                   "    predicted_month     DATE CHECK (predicted_month = DATE_TRUNC('month', predicted_month)::date),\n",
                   "    sessions_left       INTEGER,\n",
-                  "    module_ref          BYTEA CHECK (octet_length(module_ref) = 16),\n"):
+                  "    module_uid          BYTEA CHECK (octet_length(module_uid) = 8),\n"):
         found = _pred(lambda s, e=extra: s.replace(anchor, anchor + e, 1))
         assert any("unenumerated column" in d for d in found), extra
 
@@ -922,6 +922,7 @@ def test_the_claims_view_shows_no_location() -> None:
     real = "    SELECT warranty_token, part_kind, part_type, fault_type, model_version\n    FROM predictions;"
     for bad in ("    SELECT warranty_token, part_kind, part_type, socket_number, fault_type, model_version\n    FROM predictions;",
                 "    SELECT warranty_token, part_kind, part_type, accessory_slot, fault_type, model_version\n    FROM predictions;",
+                "    SELECT warranty_token, part_kind, part_type, module_ref, fault_type, model_version\n    FROM predictions;",
                 "    SELECT warranty_token, part_kind, part_type, fault_type, model_version\n    FROM socket_life;",
                 "    SELECT *\n    FROM predictions;"):
         found = _pred(lambda s, b=bad: s.replace(real, b, 1))

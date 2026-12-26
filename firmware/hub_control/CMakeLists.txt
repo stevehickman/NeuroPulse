@@ -958,6 +958,7 @@ if(NP_BUILD_TESTS)
         src/np_shdr_seq_store.c       # REQ-FWHUB-140, over a double of the Config store's replicated record
         src/np_module_ref.c           # REQ-FWHUB-141, with the host build of common/npps-boot below
         src/np_port_auth.c            # REQ-FWHUB-142, over the same Config double
+        src/np_modref_book.c          # REQ-FWHUB-143, over the same Config double
     )
     # REQ-FWHUB-141: np_module_ref_derive() is common/npps-boot's (CLAUDE.md §22).  The host build of the crate the
     # bootloader's host tests already link (target np_bootloader_npps_boot_host, firmware/bootloader/CMakeLists.txt).

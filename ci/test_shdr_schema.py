@@ -1495,7 +1495,7 @@ def check_no_count_of_use(
 PRED_TABLE = "predictions"
 PRED_VIEW = "predictions_for_claims"
 PRED_COLUMNS: frozenset[str] = frozenset({
-    "id", "warranty_token", "part_kind", "part_type", "socket_number", "accessory_slot",
+    "id", "warranty_token", "part_kind", "part_type", "socket_number", "accessory_slot", "module_ref",
     "fault_type", "model_version",
 })
 # Where on the helmet: read by the return to the helmet, never by a claim's handling (P1 B).

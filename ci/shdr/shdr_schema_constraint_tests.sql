@@ -369,14 +369,23 @@ SELECT must_reject('predictions: a socket prediction with no socket rejected',
 SELECT must_reject('predictions: a helmet-level prediction naming a slot rejected',
   format('INSERT INTO predictions (warranty_token, part_kind, part_type, accessory_slot, fault_type, model_version) VALUES (%L, ''HELMET'', ''EMMC'', 9, ''wear'', ''p1-0'')',
          decode(:'hexA','hex')));
-SELECT must_reject('predictions: a module prediction rejected (module identity not settled)',
+SELECT must_reject('predictions: a module prediction with no module_ref rejected',
   format('INSERT INTO predictions (warranty_token, part_kind, part_type, fault_type, model_version) VALUES (%L, ''MODULE'', ''T1-A-PBM-BASE'', ''derate'', ''p1-0'')',
          decode(:'hexA','hex')));
-SELECT must_accept('predictions_for_claims: the claims view reads no socket or slot',
+SELECT must_reject('predictions: a module prediction naming a socket rejected (a module moves)',
+  format('INSERT INTO predictions (warranty_token, part_kind, part_type, socket_number, module_ref, fault_type, model_version) VALUES (%L, ''MODULE'', ''T1-A-PBM-BASE'', 12, %L, ''derate'', ''p1-0'')',
+         decode(:'hexA','hex'), decode(:'refA','hex')));
+SELECT must_reject('predictions: a raw 8-byte UID as module_ref rejected',
+  format('INSERT INTO predictions (warranty_token, part_kind, part_type, module_ref, fault_type, model_version) VALUES (%L, ''MODULE'', ''T1-A-PBM-BASE'', %L, ''derate'', ''p1-0'')',
+         decode(:'hexA','hex'), decode('0123456789ABCDEF','hex')));
+SELECT must_accept('predictions: a module prediction by module_ref accepted',
+  format('INSERT INTO predictions (warranty_token, part_kind, part_type, module_ref, fault_type, model_version) VALUES (%L, ''MODULE'', ''T1-A-PBM-BASE'', %L, ''derate'', ''p1-0'')',
+         decode(:'hexA','hex'), decode(:'refA','hex')));
+SELECT must_accept('predictions_for_claims: the claims view reads no socket, slot or module',
   $q$DO $d$ BEGIN
      IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'predictions_for_claims'
-                AND column_name IN ('socket_number', 'accessory_slot')) THEN RAISE EXCEPTION 'location in the claims view'; END IF;
-     IF (SELECT count(*) FROM predictions_for_claims) <> 2 THEN RAISE EXCEPTION 'the view does not show every prediction'; END IF;
+                AND column_name IN ('socket_number', 'accessory_slot', 'module_ref')) THEN RAISE EXCEPTION 'location in the claims view'; END IF;
+     IF (SELECT count(*) FROM predictions_for_claims) <> 3 THEN RAISE EXCEPTION 'the view does not show every prediction'; END IF;
    END $d$$q$);
 
 -- ===========================================================================

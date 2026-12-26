@@ -138,6 +138,13 @@ static const np_cfg_file_desc_t CFG_FILES[NP_CFG_FILE_COUNT] = {
     [NP_CFG_FILE_PORT_AUTH] = { NP_CFG_POLICY_REPLICATED,
                            { NP_CFG_REPLICA_DIR_A "/portauth.rec",
                              NP_CFG_REPLICA_DIR_B "/portauth.rec" } },
+    /* REQ-FWHUB-143 (OI-PRIV-123 (8)): every module_ref the hub has given out and the UID it was given for, 3,592 B, so a
+     * prediction for a module no longer fitted can name the module to look for.  Nothing re-answers it once the module
+     * has left, so REPLICATED.  It bounds no emission (REQ-LFS-01).  In Config, so a factory reset clears it with the
+     * key its references were made under. */
+    [NP_CFG_FILE_MODREF_BOOK] = { NP_CFG_POLICY_REPLICATED,
+                           { NP_CFG_REPLICA_DIR_A "/modref.bok",
+                             NP_CFG_REPLICA_DIR_B "/modref.bok" } },
 };
 
 /* ── RAM state — all of it lost at a reboot, and np_cfg_store_bind() is one ── */
@@ -572,7 +579,7 @@ static uint8_t s_env[NP_CFG_REPLICA_MAX];
 static size_t replica_max_payload(np_cfg_file_t file)
 {
     return (file == NP_CFG_FILE_MODULE_USAGE || file == NP_CFG_FILE_MODULE_PORTS
-            || file == NP_CFG_FILE_PAIRING)
+            || file == NP_CFG_FILE_PAIRING || file == NP_CFG_FILE_MODREF_BOOK)
                ? (size_t)NP_CFG_REPLICA_TABLE_MAX_PAYLOAD
                : (size_t)NP_CFG_REPLICA_MAX_PAYLOAD;
 }

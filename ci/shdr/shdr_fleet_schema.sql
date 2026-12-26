@@ -320,8 +320,8 @@
 --     the rows it was written to block.
 --   * ci/run_shdr_constraint_tests.sh — LIVE. Executes this schema against a
 --     real PostgreSQL and then runs ci/shdr/shdr_schema_constraint_tests.sql,
---     which proves each constraint rejects what it exists to reject (42
---     reject-cases) and still accepts the valid form (25 accept-cases, so a
+--     which proves each constraint rejects what it exists to reject (44
+--     reject-cases) and still accepts the valid form (26 accept-cases, so a
 --     uniformly hostile constraint cannot pass by refusing everything).
 --   Both are wired into .github/workflows/shdr-schema-ci.yml.
 --
@@ -984,10 +984,13 @@ CREATE TABLE char_module_counts (
 --     count. A horizon is the helmet's use rate in another form, and nothing a
 --     prediction says may tell how much or when the helmet was used (Q8 A).
 --     PRED-01 refuses any column not on the list.
---   * NO MODULE YET. A module moves between sockets and helmets, so a socket
---     does not name it, and how a module is named across helmets is open
---     (put to the user 2026-12-26; OI-PRIV-123 (8)). part_kind admits the
---     helmet, a socket and an accessory slot only.
+--   * A MODULE IS ITS module_ref (the user, 2026-12-26, module naming A): a
+--     module moves between sockets, so a socket does not name it. The
+--     reference is the one the fleet saw from this helmet, the last it was in;
+--     the hub hashes the modules fitted now to find its socket, and looks a
+--     reference no longer fitted up in its own table of module_ref to UID
+--     (NP-FW-HUB-001 REQ-FWHUB-143), so the app can tell the owner which
+--     module to look for. The fleet never holds a UID (MODREF-01).
 --   * KEYED ON warranty_token until the fleet keys on the unprinted helmet ID
 --     (OI-PRIV-118 (3), OI-PRIV-119), as every table here is.
 -- ===========================================================================
@@ -995,25 +998,27 @@ CREATE TABLE predictions (
     id                  UUID         PRIMARY KEY DEFAULT gen_random_uuid(),
     warranty_token      BYTEA        NOT NULL REFERENCES devices(warranty_token),
 
-    part_kind           VARCHAR(8)   NOT NULL CHECK (part_kind IN ('HELMET', 'SOCKET', 'PORT')),
+    part_kind           VARCHAR(8)   NOT NULL CHECK (part_kind IN ('HELMET', 'SOCKET', 'PORT', 'MODULE')),
     part_type           VARCHAR(24)  NOT NULL,   -- 'SUPERCAP', 'EMMC', 'SOCKET', 'EEG_ELECTRODE', ...
     socket_number       SMALLINT     CHECK (socket_number BETWEEN 1 AND 128),
     accessory_slot      SMALLINT     CHECK (accessory_slot >= 0),
+    module_ref          BYTEA        CHECK (module_ref IS NULL OR octet_length(module_ref) = 16),
     fault_type          VARCHAR(64)  NOT NULL,
     model_version       VARCHAR(32)  NOT NULL,
 
-    -- A socket prediction names its socket and no slot; a port's its slot and no
-    -- socket; the helmet's neither.
+    -- Each kind names its own key and no other: a socket its socket, a port its
+    -- slot, a module its module_ref, the helmet none.
     CONSTRAINT ck_predictions_part CHECK (
-        (part_kind = 'HELMET' AND socket_number IS NULL AND accessory_slot IS NULL) OR
-        (part_kind = 'SOCKET' AND socket_number IS NOT NULL AND accessory_slot IS NULL) OR
-        (part_kind = 'PORT'   AND socket_number IS NULL AND accessory_slot IS NOT NULL)),
+        (part_kind = 'HELMET' AND socket_number IS NULL AND accessory_slot IS NULL AND module_ref IS NULL) OR
+        (part_kind = 'SOCKET' AND socket_number IS NOT NULL AND accessory_slot IS NULL AND module_ref IS NULL) OR
+        (part_kind = 'PORT'   AND socket_number IS NULL AND accessory_slot IS NOT NULL AND module_ref IS NULL) OR
+        (part_kind = 'MODULE' AND socket_number IS NULL AND accessory_slot IS NULL AND module_ref IS NOT NULL)),
     CONSTRAINT uq_predictions UNIQUE NULLS NOT DISTINCT
-        (warranty_token, part_kind, part_type, socket_number, accessory_slot, fault_type)
+        (warranty_token, part_kind, part_type, socket_number, accessory_slot, module_ref, fault_type)
 );
 
 -- What a claim's handling reads (Q8 A; P1 B): the fault and the model, never
--- where on the helmet.
+-- where on the helmet, nor which module.
 CREATE VIEW predictions_for_claims AS
     SELECT warranty_token, part_kind, part_type, fault_type, model_version
     FROM predictions;
