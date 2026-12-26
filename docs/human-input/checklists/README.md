@@ -25,6 +25,18 @@ changed state.
 open request is on a list, and every tick matches its request. One gap closed: `OI-PRIV-99`, addressed to counsel "with the
 principal", was on the Regulatory list only, and is now on the principal's too (46 waiting).
 
+**Updated 2026-12-25** for `OI-PRIV-82`: Q1 to Q9 are revised for the ruling on Q10 and Q11 and ready to send, with Q1 D
+and Q4a added from the user's messages of that day (neither ruled). Its entries on the principal's, the Privacy Lead's,
+Quality's, Regulatory's and the cryptography reviewer's lists say so; Q9 names Quality or Regulatory. No request changed
+state, so no count changes. **The same day** the user ruled Q1 D, Q4 and Q4a A, and the principal's and the Privacy
+Lead's entries say so; later that day the user accepted every other recommendation, so those two entries are ticked,
+and only the Q9 confirmation on Quality's and Regulatory's lists is left. The request stays partly answered until it is given.
+
+**Updated 2026-12-26** for the user's answers of 2026-12-11 to the questions of #1382. `OI-HLIM-18` now also asks Safety, and is
+on that list. Hardware engineering has a list of its own: `OI-HWFIT-01`'s entry moves to it from the Electrical engineering
+list, and `OI-CVNS-16` is added, because its brief names Hardware for the drive and no list carried that part. The counts of
+those three lists are taken again. No request changed state.
+
 ## How the lists were built
 
 - **A request is answered** when every question it asks has a recorded ruling, from the principal or from the
@@ -65,14 +77,14 @@ principal", was on the Regulatory list only, and is now on the principal's too (
 | Recipient type | Requests waiting | Of them, partly answered | Checklist |
 |---|---|---|---|
 | The principal | 46 | 13 | [principal.md](principal.md) |
-| Safety (safety lead, embedded safety team, safety MCU owner) | 29 | 4, plus 2 answered with a review owed | [safety.md](safety.md) |
+| Safety (safety lead, embedded safety team, safety MCU owner) | 30 | 4, plus 2 answered with a review owed | [safety.md](safety.md) |
 | Clinical (clinical reviewer or adviser, Clinical/HFE) | 24 | 4 | [clinical.md](clinical.md) |
 | Regulatory (the regulatory lead or reviewer, and counsel) | 22 | 6, plus 1 answered with a legal view still asked | [regulatory.md](regulatory.md) |
 | Risk (the risk lead, reviewer or owner) | 19 | 4 | [risk.md](risk.md) |
 | Quality (the Quality Lead and the Quality owner) | 20 | 4, plus 1 answered with a review owed | [quality.md](quality.md) |
 | Firmware (hub firmware, `NP-SOUP-LFS-001`'s owner) | 19 | 3 | [firmware.md](firmware.md) |
 | The Privacy Lead | 8 | 1 | [privacy-lead.md](privacy-lead.md) |
-| Electrical engineering | 11 | 1 | [electrical-engineering.md](electrical-engineering.md) |
+| Electrical engineering | 10 | 1 | [electrical-engineering.md](electrical-engineering.md) |
 | Software (including the App Lead) | 6 | 2 | [software.md](software.md) |
 | The cryptography reviewer | 6 | 4 | [cryptography-reviewer.md](cryptography-reviewer.md) |
 | Bench and first-article test owner | 4 | 1 | [bench-and-first-article-owner.md](bench-and-first-article-owner.md) |
@@ -82,6 +94,7 @@ principal", was on the Regulatory list only, and is now on the principal's too (
 | The CEO | 2 | 0 | [ceo.md](ceo.md) |
 | Systems engineering | 2 | 0 | [systems-engineering.md](systems-engineering.md) |
 | Security | 2 | 0 | [security.md](security.md) |
+| Hardware engineering | 2 | 0 | [hardware-engineering.md](hardware-engineering.md) |
 | Manufacturing | 1 | 0 | [manufacturing.md](manufacturing.md) |
 | The [IRB](../../GLOSSARY.md#irb) adviser | 1 | 0 | [irb-adviser.md](irb-adviser.md) |
 | Translators (native-speaker reviewers) | 1 | 0 | [translators.md](translators.md) |
@@ -171,7 +184,7 @@ answered, one that records any answer or ruling is partly answered, and any othe
 [`OI-PRIV-33`](../oi-priv-33-warranty-token-release.md),
 [`OI-PRIV-35`](../oi-priv-35-uhdr-xts-key-and-argon2id.md),
 [`OI-PRIV-47`](../oi-priv-47-read-log-deployment.md),
-[`OI-PRIV-82`](../oi-priv-82-shdr-fields-linked-to-named-owner.md) (Q10 and Q11 ruled 2026-12-24),
+[`OI-PRIV-82`](../oi-priv-82-shdr-fields-linked-to-named-owner.md) (every question ruled by the user, 2026-12-24 and 2026-12-25; Quality's or Regulatory's confirmation of Q9 left),
 [`OI-PRIV-83` (1)](../oi-priv-83-per-person-safety-controls.md),
 [`OI-PRIV-83` (2) to (4)](../oi-priv-83-guest-holder-key-and-statements.md),
 [`OI-PRIV-85`](../oi-priv-85-warranty-retention-periods.md),

@@ -9,7 +9,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 **Tick a box** when the answer is recorded in the request and in its owning file (README rule 8), not when it is sent.
 
-## Not yet answered (25)
+## Not yet answered (26)
 
 - [ ] **`OI-CVNS-13`**, the nuisance cutoff rate: [oi-cvns-13-nuisance-cutoff-rate.md](../oi-cvns-13-nuisance-cutoff-rate.md). *DRAFT, not sent.* **Embedded safety team.**
   - **Asked of you:** question 2, measure the missed and split R-peak detection rates at `RPEAK_IN` on real A13 hardware.
@@ -22,6 +22,9 @@ from each request's status line and the rulings recorded in it. Not a
 - [ ] **`OI-FWHUB-36`**, the device-only [electrode impedance](../../GLOSSARY.md#electrode-impedance) test: [oi-fwhub-36-device-only-impedance-test.md](../oi-fwhub-36-device-only-impedance-test.md). *DRAFT, not sent.* **Safety MCU owner.**
   - **Asked of you:** Q3, where pass or fail is decided: the in-session gate unchanged (A, recommended, with two loads per channel), the safety MCU returning ohms to the hub (B, a Class C change), or the safety MCU reading the presence signal itself (C, the largest Class C change).
   - **Lead:** Electrical and Mechanical Engineering (Q1, Q2, Q4, Q5).
+- [ ] **`OI-HLIM-18`**, Rossi 2009's [TMS](../../GLOSSARY.md#tms) train tables: [oi-hlim-18-rossi-tms-train-tables.md](../oi-hlim-18-rossi-tms-train-tables.md). *DRAFT, not sent; recommends no option (GitHub #563, #569).* Added 2026-12-26, after the snapshot. **Safety lead.**
+  - **Asked of you (with Clinical and Regulatory):** Q1, are Tables 4 and 5 the patient-facing control on a TMS train that `OI-TMS-03` says is missing, and in which form: a refusal before signing (A), an acknowledgement (B), a warning (C), or not adopted with the reason (D)? And is a check in the app before signing enough by itself, when nothing below the app reads a train today?
+  - **With:** Clinical, who leads Q2 and Q3; Regulatory on Q1; [the principal](../../GLOSSARY.md#the-principal) rules.
 - [ ] **`OI-HWFIT-01`**, two-stage protocol vetting: [oi-hwfit-01-two-stage-vetting.md](../oi-hwfit-01-two-stage-vetting.md). *DRAFT, not sent; recommends option A.* Added 2026-12-10, after the snapshot. **Safety.**
   - **Asked of you:** (f), who writes the table of immutable rules and where each is enforced (recommended: Safety, with Software tracing each row to the code), and whether each missing rule goes into the compiler or the pre-signing check (`OI-HEXTILE-31`).
   - **Lead:** Software Engineering, with Hardware Engineering.

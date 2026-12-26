@@ -2,7 +2,7 @@
 name = "neurone-npps-boot"
 version = "0.1.0"
 edition = "2021"
-description = "The no_std part of the shared core that the hub bootloader links: the RPMB frame MAC (HMAC-SHA256). One implementation, used by the bootloader through its C ABI and by neurone-npps-core's factory model. OI-SW02-01."
+description = "The no_std part of the shared core that the hub links: the RPMB frame MAC (HMAC-SHA256), the RPMB key derivation and the fleet's module reference. One implementation, used by the bootloader and the hub through its C ABI and by neurone-npps-core's factory model. OI-SW02-01, OI-PRIV-123."
 publish = false
 
 [lib]

@@ -2,6 +2,8 @@
 
 Read-only review notes for the board and CAD sessions. Every source was read at commit `b24d0dc0c`, not in the working checkout.
 
+**Superseded 2026-12-26 (the principal, `OI-HUB-C25`): a 13th tail conductor carries `PBM_CRANIAL_PERMIT`, so the tail is 13 pins, 234 at the hub and 260 at 20 positions; the 12 → 11 reduction is closed, not taken. Every 12-pin, 216 and 240 figure in these notes predates that.**
+
 **Citation keys.** `Lnnn` is the line number in the file at that commit.
 
 | Key | Document |

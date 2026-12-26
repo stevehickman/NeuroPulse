@@ -176,11 +176,7 @@ private object WasmNppsBackend : NppsBackend {
         }
     }
 
-    override fun compile(request: String): ByteArray {
-        val status = nppsCall("npps_compile_json", request)
-        if (status != NppsFfi.OK) NppsFfi.refuse(status, nppsOutText())
-        return ByteArray(nppsOutLength()) { nppsOutByte(it).toByte() }
-    }
+    override fun compileReport(request: String): String = text("npps_compile_report_json", request)
 }
 
 internal actual fun defaultNppsBackend(): NppsBackend = WasmNppsBackend

@@ -240,7 +240,7 @@ jobs:
             caddy:2.8-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 
   warranty-registry-service:
-    name: Warranty registry service registers, ends and exports (REQ-WARR-12 to REQ-WARR-16)
+    name: Warranty registry service registers, transfers and ends (REQ-WARR-07, REQ-WARR-12 to REQ-WARR-15, REQ-WARR-18)
     runs-on: ubuntu-latest
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.relevant != 'false' }}

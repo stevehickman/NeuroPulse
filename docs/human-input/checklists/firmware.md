@@ -11,7 +11,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 ## Not yet answered (16)
 
-- [ ] **`OI-CVNS-16`**, which side of the neck a [cervical VNS](../../GLOSSARY.md#tcvns) block stimulates: [oi-cvns-16-cervical-side.md](../oi-cvns-16-cervical-side.md). *DRAFT, not sent; recommends Q2 A and Q3 A.* Added 2026-12-10, after the snapshot.
+- [ ] **`OI-CVNS-16`**, which side of the neck a [cervical VNS](../../GLOSSARY.md#tcvns) block stimulates: [oi-cvns-16-cervical-side.md](../oi-cvns-16-cervical-side.md). *DRAFT, not sent; recommends Q2 A and Q3 A (GitHub #1599).* Added 2026-12-10, after the snapshot.
   - **Asked of you:** Q2, once Q1 is answered: a `.npps` `side` field refused when absent (A), with a named default (B), or no field (C); and, with Hardware, what refuses a forbidden side below the hub (`OI-CVNSHW-02`, `OI-CVNS-09`). Q3 is carried out by Firmware once Regulatory and Clinical answer it.
   - **Lead:** Clinical, with Regulatory.
 - [ ] **`OI-FWHUB-35`** (which limit), saying which limit a refused protocol exceeded: [oi-fwhub-35-which-limit-frame.md](../oi-fwhub-35-which-limit-frame.md). *DRAFT, not sent.*

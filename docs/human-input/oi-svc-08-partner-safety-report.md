@@ -156,7 +156,7 @@ Rule 5 appears in four tier documents and the Depot's. Whoever answers Q1 to Q7 
 
 **Not decided, and not assumed:**
 - **Who pays for a safety report.** "The only difference is who pays" does not say who, for a report of harm or an unsafe finding. It is not assumed to be the owner.
-- **How NeurOne reaches the person if the registry holds no serial.** The `OI-PRIV-82` proposal (section 10) has an owner's claim carry the helmet ID and a secret from the owner's app, so NeurOne cannot look an owner up from a serial. A report made by a partner for a person who has not made a claim is then not reachable that way. It depends on `OI-PRIV-82` Q10 and Q11.
+- **How NeurOne reaches the person if the registry holds no serial.** The `OI-PRIV-82` proposal (section 10) has an owner's claim carry the [helmet ID](../GLOSSARY.md#helmet-id) and a secret from the owner's app, so NeurOne cannot look an owner up from a serial. A report made by a partner for a person who has not made a claim is then not reachable that way. It depends on `OI-PRIV-82` Q10 and Q11.
 - **The person who is not the owner,** or a helmet that is unregistered, for a report of harm.
 - **Counsel's parts of Q7:** the retention period and its source (no figure is chosen, so no register row is added, `CLAUDE.md` §19), whether a failed report creates a liability for NeurOne, and whether the duty is also a condition of training and certification.
 - **The Q6 helmet handling per tier, the partner test and its pass mark, the phone line's number and hours:** unchanged, still to be written.

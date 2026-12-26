@@ -4,9 +4,9 @@
 
 **Document:** NP-SOUP-RUST-001
 
-**Revision:** 33
+**Revision:** 35
 
-**Date:** 2026-12-23
+**Date:** 2026-12-26
 
 **Status:** DRAFT
 
@@ -68,7 +68,7 @@ The core (`common/npps-core/Cargo.toml`) names sixteen third-party crates, and t
 | rand_core (as `rand_core09`) | 0.9.5 | default features off | The `RngCore` and `CryptoRng` traits of the version `hpke` takes; `ohttp.rs` implements them over the 32 bytes the host supplied and stops rather than repeat them | MIT OR Apache-2.0 |
 | hmac | 0.12.1 | default (and default features off in `neurone-npps-boot`, §2b) | HMAC-SHA-256 over the two SPAKE2 messages: each phone's proof that it holds the shared key (`link.rs`), each side's proof in the hub pairing (`hub_pairing.rs`), and the key chain and the signature of the AWS Signature Version 4 signer (`sigv4.rs`; checked against four of Amazon's published S3 signing examples) | MIT OR Apache-2.0 |
 | hkdf | 0.12.4 | default | HKDF-SHA-256: the two directions' keys of the sealed link, from the shared key (`link.rs`); the proof key and the two directions' keys of the hub pairing (`hub_pairing.rs`) | MIT OR Apache-2.0 |
-| ed25519-dalek | 2.2.0 | `alloc`, `zeroize`; default features **off** (no `std`, no `rand_core`, no `pkcs8` or `serde` feature) | Ed25519 ([RFC 8032](GLOSSARY.md#rfc-8032)): the public key of a seed, the signature of the hub descriptor's signed region, and the strict verification of a [study descriptor](GLOSSARY.md#study-descriptor)'s signature (`primitives.rs`), and the signature and strict verification of a superseded notice, with its key id the SHA-256 of the public key (`current_device.rs`, `SWR-MG-34`, `OI-PRIV-68`; no new crate and no new version). Verification uses `verify_strict`, which also refuses a weak or small-order key, **except in `tier_record.rs`**, which uses the plain `verify` on purpose, to give the verdict the [safety MCU](GLOSSARY.md#safety-mcu)'s Monocypher check gives (Rev 14). The secret is created inside the call from a seed the driver supplied, and the signing key is zeroized when dropped | BSD-3-Clause |
+| ed25519-dalek | 2.2.0 | `alloc`, `zeroize`; default features **off** (no `std`, no `rand_core`, no `pkcs8` or `serde` feature) | Ed25519 ([RFC 8032](GLOSSARY.md#rfc-8032)): the public key of a seed, the signature of the hub descriptor's signed region, and the strict verification of a [study descriptor](GLOSSARY.md#study-descriptor)'s signature (`primitives.rs`), and the signature and strict verification of a superseded notice, with its key id the SHA-256 of the public key (`current_device.rs`, `SWR-MG-34`, `OI-PRIV-68`; no new crate and no new version). Verification uses `verify_strict`, which also refuses a weak or small-order key, **except in `tier_record.rs`**, which refuses a small-order key itself (`is_weak`) and then uses the plain `verify`. It accepts only records that the [safety MCU](GLOSSARY.md#safety-mcu)'s Monocypher check also accepts, and it accepts every genuine one. It is not the same check: Monocypher's is cofactored, so the [MCU](GLOSSARY.md#mcu) also accepts some signatures that this one refuses. No genuine record carries one (`OI-UPG-10`). The secret is created inside the call from a seed the driver supplied, and the signing key is zeroized when dropped | BSD-3-Clause |
 | x25519-dalek | 2.0.1 | default features **off**; no feature of its own (`hpke` already brings this version, with `static_secrets`) | The bare X25519 function of RFC 7748 and its base point, for the hub pairing (`hub_pairing.rs`, `OI-SIMFW-71`): each side's static public key, and the static-static secret with which each proves it holds the key it sends. Named directly on 2026-12-11; the version and the tree are unchanged. RUSTSEC-2026-0620 does not reach x-only multiplication (§6.1b). **Prototype grade there** (design question 4) | BSD-3-Clause |
 
 **The hub pairing is prototype grade** (`hub_pairing.rs`; the principal, 2026-11-13, `OI-SIMFW-71` design question 4): of the crates it uses (`spake2`, `x25519-dalek`, `hkdf`, `hmac`, `sha2`, `aes-gcm`, `zeroize`, `rand_core`), only `aes-gcm` has a stated audit, and none of it ships before the independent review. It adds no crate and no version to the tree: `x25519-dalek` 2.0.1 was already in it through `hpke`, and the core now names it. The Noise crates checked for the stage after it (NP-SIM-FW-001 §38.4) are not in the tree; one joins this record when it is added.
@@ -93,6 +93,14 @@ static library, built by `firmware/bootloader/CMakeLists.txt` with `--locked` an
 entry `np_rpmb_hmac_sha256`, which checks every pointer and length before use. Its tests reproduce [RFC 4231](GLOSSARY.md#rfc-4231)'s
 HMAC-SHA-256 vectors (`common/npps-boot/tests/rpmb_mac.rs`), and the bootloader's CI job asserts the linked image holds
 no reachable panic.
+
+**The fleet's module reference (`NP-FW-HUB-001` `REQ-FWHUB-141`, `OI-PRIV-123` (7)).** The crate also holds
+`module_ref.rs`: `NP-MOD-ID-001` §4.1's `HMAC-SHA256(key, module_uid)` truncated to 16 bytes, under the per-helmet key
+of `OI-PRIV-82` Q5 A, with the C entry `np_module_ref_derive`, which checks every pointer before use. It is the same
+`hmac_sha256` as the RPMB MAC, so it adds no crate. No hub image links it yet: the hub's host test
+(`np_shdr_record_tests`) links the host build, and the device library leaves `np_module_ref.c` out until the hub's build
+links the crate. In the bootloader's image the symbol is unreferenced and `--gc-sections` drops it. Its values are
+pinned against Python's `hmac` (`common/npps-boot/tests/module_ref.rs`).
 
 **The two accepted findings, read for the bootloader.** §6.1a (`block-buffer` 0.10.4, a buffer reused after a caught
 panic) cannot arise there: on the bare-metal target a panic aborts and cannot be caught, and no panic is reachable from
@@ -355,3 +363,5 @@ Revisions before the first row below were not recorded in a table in this docume
 | 31 | 2026-12-22 | NeurOne Software Engineering | **§2, §7: `x25519-dalek` 2.0.1, already in the tree through `hpke`, is named directly by the core for the hub pairing's X25519 keys (no new crate, no version change); `spake2`, `hkdf`, `hmac`, `sha2`, `aes-gcm`, `zeroize` and `rand_core` gain a use in the hub pairing (`hub_pairing.rs`, `OI-SIMFW-71`); the hub pairing is marked prototype grade (the principal, 2026-11-13, design question 4), and `spake2`'s key schedule (draft-10, not RFC 9382) and its unwiped password are recorded.** |
 | 32 | 2026-12-23 | NeurOne Software Engineering | **§2b: the bootloader builds `common/npps-boot` for `thumbv8m.main-none-eabihf` (the STM32N657), from the same lock file. No crate or version changed.** |
 | 33 | 2026-12-23 | NeurOne Software Engineering | **§2b: the RPMB key derivation's block operation is the STM32N657's SAES under its DHUK, in place of the RT1062's DCP. No crate changed (OI-PRIV-32 (NP-PRIV-ANALYSIS-004)).** |
+| 34 | 2026-12-26 | NeurOne Software Engineering | **§2b: neurone-npps-boot also holds the fleet's module reference (module_ref.rs, C entry np_module_ref_derive; NP-FW-HUB-001 REQ-FWHUB-141, OI-PRIV-123 (7)), on the hmac_sha256 it already has, so no crate is added; the hub's host test links the host build, and no hub image links it yet.** |
+| 35 | 2026-12-26 | NeurOne Software Engineering | **The ed25519-dalek row corrected; no new crate and no version change.** It said that `tier_record.rs` uses the plain `verify` to give the verdict the safety MCU's Monocypher check gives. That was false twice: the plain `verify` accepts a small-order public key, which the MCU refuses, and it is not cofactored, which Monocypher's check is. The code now refuses a small-order key before it verifies. The difference left is on the refusing side and is `OI-UPG-10` (NP-REG-UPG-001). |

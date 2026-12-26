@@ -1,6 +1,7 @@
-# Question for Clinical and Regulatory: OI-HLIM-18, should Rossi 2009's train tables become a check on T2 TMS protocols before they are signed?
+# Question for Clinical, Regulatory and Safety: OI-HLIM-18, should Rossi 2009's train tables become a check on T2 TMS protocols before they are signed?
 
-**Status:** DRAFT, not sent. Drafted 2026-12-10 from `OI-HLIM-18` (raised 2026-11-13). Recommends no option on adoption,
+**Status:** DRAFT, not sent. Drafted 2026-12-10 from `OI-HLIM-18` (raised 2026-11-13); Safety was added to the recipients
+2026-12-26, on the user's answer of 2026-12-11 to a question in #1382. Recommends no option on adoption,
 which is a clinical and regulatory judgement; records what any encoding would need, and recommends that a [TMS](../GLOSSARY.md#tms) protocol state
 its trains whatever the answer. Changes no limit. Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
@@ -14,7 +15,9 @@ its trains whatever the answer. Changes no limit. Not a [controlled document](..
 - Clinical (a clinical reviewer; none is named) on Q1, Q2 and Q3;
 - Regulatory (the Regulatory Lead post is unfilled) on Q1, because naming the guidance that binds TMS has [510(k)](../GLOSSARY.md#510k) surface
   (`NP-HW-TMS-001` §6.2);
-- [the principal](../GLOSSARY.md#the-principal), who rules on Q1 once both have answered.
+- Safety (the safety lead; no name is assigned) on Q1, because the tables would be part of the patient-facing control that
+  `OI-TMS-03` says TMS does not have;
+- [the principal](../GLOSSARY.md#the-principal), who rules on Q1 once all three have answered.
 
 **Response needed:** an option for Q1, answers to Q2 (a) to (d) if Q1 is A, B or C, a yes or no on Q3, a short rationale
 (`CLAUDE.md` §18), anything that would reopen it, and a name, role and date for each answer.
@@ -61,8 +64,9 @@ row B9; `OI-HLIM-18`), made from the full texts on 2026-11-13.
   - the six at 10 Hz put their pulses into part of the session only (for example `clinical-12-tms-pain`: 2,000 pulses at
     10 Hz is 200 s of pulses in a 20-minute session), so trains and pauses are implied and nowhere stated. How a hub would
     place them is undefined while the driver is a stub;
-  - `clinical-15-tms-stroke-motor` authors 1,200 pulses at 1 Hz, which is 1,200 s, in a 15-minute (900 s) session. As
-    written the pulses do not fit the session, and nothing checks that they do.
+  - `clinical-15-tms-stroke-motor` authors 1,200 pulses at 1 Hz, which is 1,200 s, the whole of its 20-minute session, so it
+    leaves no room for a pause between trains. (Its session was 15 minutes, too short for the pulses, until 2026-12-20:
+    `OI-NPPS-TMS-01`.)
 - **Intensity is relative to the wearer.** `intensity_percent_mt` is a percentage of "a measured per-patient motor
   threshold" (`NP-NPPS-REF-001` §4.1b). Nothing in the repository measures or records a
   wearer's motor threshold, so the percentage is what the author writes. The coil may not reach motor threshold at all: at
@@ -70,7 +74,8 @@ row B9; `OI-HLIM-18`), made from the full texts on 2026-11-13.
   note; `OI-PWR-02`, BLOCKING).
 - **What the shared core checks** (`common/npps-core/src/validate.rs:529-552`): a warning above 120 % of motor threshold
   (`TMS_HIGH_INTENSITY_PERCENT_MT`, `UC-067`, no source), and an owner's `max_intensity_pct_mt` and `max_pulses_per_session`
-  only when the owner's limits set gives them. No train, pause or pulses-against-time check exists.
+  only when the owner's limits set gives them. Since 2026-12-13 an `rTMS` block whose pulses do not fit the time it runs is
+  refused (`REQ-NPPS-70`). No train or pause check exists.
 
 ### 2.3 What would enforce anything at run time
 
@@ -99,8 +104,8 @@ row B9; `OI-HLIM-18`), made from the full texts on 2026-11-13.
 
 ## 4. Questions
 
-**Q1. Are Rossi 2009 Tables 4 and 5 the control on a TMS train, and in what form?** (Clinical and Regulatory; the principal
-rules.)
+**Q1. Are Rossi 2009 Tables 4 and 5 the control on a TMS train, and in what form?** (Clinical, Regulatory and Safety; the
+principal rules.)
 
 - **A. Yes, as a refusal before signing.** A protocol whose train is longer, or whose pause is shorter, than the table
   allows at its frequency and intensity is refused, never reshaped (`REQ-NPPS-33`: no silent clamping).
@@ -116,6 +121,10 @@ rules.)
 - **D. Not adopted, with the reason recorded** (for example: the 2021 update declined to carry them forward; they describe
   the motor cortex only; another guideline named under `OI-TMS-03` binds instead). *Cost:* nothing to build here, and the
   train control `OI-TMS-03` needs before T2 release is still owed, from another source.
+
+Asked of Safety, with the option: is a check in the app before signing enough by itself as the patient-facing control on
+the train? Nothing below the app reads a train today: the hub's driver is a stub, and the safety MCU owns the enable line
+but reads no train, intensity or motor threshold (§2.3).
 
 **Q2. Only if Q1 is A, B or C: what must the check read?**
 
@@ -137,7 +146,7 @@ the 2021 guidelines cap none. Under the principal's rule no limit is then added.
 
 ## 5. Recommendation
 
-**Q1 is Clinical's and Regulatory's, and this brief recommends no option.** Two engineering points stand whatever the
+**Q1 is for Clinical, Regulatory and Safety, and this brief recommends no option.** Two engineering points stand whatever the
 answer:
 - **No cell may be encoded before a cell-level transcription** from the published tables, checked by a second reader. The
   repository's extraction is unusable for this.
@@ -161,7 +170,8 @@ answer:
 
 ## 7. What I need back
 
-- An option for Q1, from Clinical and from Regulatory, and the principal's ruling.
+- An option for Q1, from Clinical, from Regulatory and from Safety, and the principal's ruling.
+- From Safety, whether a check before signing is enough by itself.
 - Answers to Q2 (a) to (d), if Q1 is A, B or C.
 - A yes or no on Q3, or the source that states a total.
 - A sentence of rationale for each, for the requirement row if one follows.

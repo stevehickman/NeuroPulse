@@ -21,8 +21,8 @@ from each request's status line and the rulings recorded in it. Not a
   - **Asked of you (lead):** Q1, rule on Clinical's reading: the review's scope (A), a per-day limit acknowledged under `SWR-SS-02` (B), or a 60-minute per-session reading (C); Q2, only if B: where the day is counted (the app only, or the app and the helmet as `OI-PRIV-83` Q3 requires, on a helmet with no clock); Q3, only if B or C, with Clinical: whether the "<4 mA" half binds [T2](../../GLOSSARY.md#t2) clinical [tACS](../../GLOSSARY.md#tacs) at 4 mA.
   - **With:** Clinical (the reading for Q1, and Q3).
 - [ ] **`OI-HLIM-18`**, Rossi 2009's [TMS](../../GLOSSARY.md#tms) train tables: [oi-hlim-18-rossi-tms-train-tables.md](../oi-hlim-18-rossi-tms-train-tables.md). *DRAFT, not sent; recommends no option.* Added 2026-12-10, after the snapshot.
-  - **Asked of you:** Q1, rule once Clinical and Regulatory have answered: a refusal before signing (A), an acknowledgement (B), a warning (C), or not adopted with the reason (D).
-  - **Lead:** Clinical and Regulatory.
+  - **Asked of you:** Q1, rule once Clinical, Regulatory and Safety have answered: a refusal before signing (A), an acknowledgement (B), a warning (C), or not adopted with the reason (D).
+  - **Lead:** Clinical and Regulatory, with Safety.
 - [ ] **`OI-IFU-09`**, body-contact cleaning: [oi-ifu-09-body-contact-cleaning.md](../oi-ifu-09-body-contact-cleaning.md). *DRAFT, ready to send; leans to option B on Q1.*
   - **Asked of you:** Q1 only, with Regulatory: is each headset a single-person device, and is it reprocessed between uses?
   - **Others:** Regulatory (Q2, Q4) and Risk (Q3).
@@ -97,7 +97,7 @@ from each request's status line and the rulings recorded in it. Not a
   - **With:** the Privacy Lead (Q4 to Q6, the close condition) and the service owner (Q1, which tiers).
 - [ ] **`OI-PWRSRC-15`**, the charger key: [oi-pwrsrc-15-charger-key.md](../oi-pwrsrc-15-charger-key.md). *DRAFT, ready to send.*
   - **Asked of you:** Q1 (D-12), should the charger policy of `CLAUDE.md` §2.2 change from "configuration" to a configuration floor plus a protocol-set choice; Q2 (D-6, with Safety), is the arbitration-in-hardware decision taken; Q3 (D-9), is the device-bound signed entitlement decided.
-- [ ] **`OI-REGSTRAT-01`, `OI-REGSTRAT-02`, `OI-UPG-02`**, device status and class per market: [oi-regstrat-01-02-device-status-and-class.md](../oi-regstrat-01-02-device-status-and-class.md). *DRAFT, not sent; recommends F1 A, F3 A.* Added 2026-12-10, after the snapshot.
+- [ ] **`OI-REGSTRAT-01`, `OI-REGSTRAT-02`, `OI-UPG-02`**, device status and class per market: [oi-regstrat-01-02-device-status-and-class.md](../oi-regstrat-01-02-device-status-and-class.md). *DRAFT, not sent; recommends F1 A, F3 A (GitHub #1597, #1598).* Added 2026-12-10, after the snapshot.
   - **Asked of you:** before it is sent, F1 (join the RISK-03 engagement, recommended, or a separate market-access engagement), F2 (where NeurOne is established, which no document records) and F3 (ask UPG-Q1 and UPG-Q2 for each market, recommended). After counsel, the product question if the EU makes T1 a device (`OI-REGSTRAT-02` (2)).
   - **With:** regulatory counsel and the CEO.
 - [ ] **`OI-SIMFW-04`** (a), the twin's clock domains: [oi-simfw-04-clock-domains.md](../oi-simfw-04-clock-domains.md). *DRAFT, not sent.*
@@ -143,7 +143,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 ## Partly answered: what is left for you (13)
 
-- [ ] **`OI-PRIV-82`**, fleet ([SHDR](../../GLOSSARY.md#shdr)) fields now that a record is linked to a named [warranty owner](../../GLOSSARY.md#warranty-owner): [oi-priv-82-shdr-fields-linked-to-named-owner.md](../oi-priv-82-shdr-fields-linked-to-named-owner.md). *PARTLY ANSWERED 2026-12-24: Q10 A, Q11 B.*
+- [x] **`OI-PRIV-82`**, fleet ([SHDR](../../GLOSSARY.md#shdr)) fields now that a record is linked to a named [warranty owner](../../GLOSSARY.md#warranty-owner): [oi-priv-82-shdr-fields-linked-to-named-owner.md](../oi-priv-82-shdr-fields-linked-to-named-owner.md). *ANSWERED by you for every question: Q10 A, Q11 B (2026-12-24); Q1 D, Q4 and Q4a A, then every other recommendation (2026-12-25, §11, §11.5). Built under `OI-PRIV-123`. Left, not yours: Quality's or Regulatory's confirmation of Q9's recall reading.*
   - **Left for you:** Q1 to Q9, read with §10: Q1 for what a claim may expose, Q2 and Q4 as before, Q3 and Q8 for claims rather than contact, Q9 for NeurOne contacting the owner only; and, under `OI-PRIV-118` (8), how the fleet accepts reports only from registered helmets.
   - **Others:** the Privacy Lead; Quality and Regulatory (Q9); the cryptography reviewer (the §10.2 constructions, `OI-PRIV-118` (2)).
 - [ ] **`OI-FWHUB-35`**, the zone mask and the cervical block: [oi-fwhub-35-zone-mask-and-cvns-duration.md](../oi-fwhub-35-zone-mask-and-cvns-duration.md). *PARTLY ANSWERED 2026-11-11.*

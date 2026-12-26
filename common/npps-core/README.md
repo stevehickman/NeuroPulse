@@ -43,8 +43,10 @@ compiler, which remain the reference:
 
 ## Android binding
 
-`../npps-jni` is a `cdylib` of JNI functions over `src/api.rs` (`parse_json`, `namespace_json`, `compile_json`, `serialize_json`,
-`validate_json`: the one contract every binding wraps). `common/core/.../npps/NppsCore.kt` loads it and marshals; a refusal is
+`../npps-jni` is a `cdylib` of JNI functions over `src/api.rs` (`parse_json`, `namespace_json`, `compile_report_json`, `serialize_json`,
+`validate_json`: the one contract every binding wraps). The apps compile through `compile_report_json`, which returns the
+compiler's warnings with the descriptor (`REQ-NPPS-71` (e)); `compile_json` returns the descriptor alone, for the simulator and the
+goldens. `common/core/.../npps/NppsCore.kt` loads it and marshals; a refusal is
 thrown as `IllegalArgumentException` carrying the core's message. `NppsCoreTests` pushes the shipped
 library, the corpus and the 22 golden descriptors through the real native library from Kotlin (the messages
 contain `—` and `²`, so UTF-8 marshalling is exercised) and requires every entry, byte and message to match
@@ -60,7 +62,7 @@ parser (`NPPSParser`) still reads `.npps` itself.
 
 ## iOS binding (and the C ABI Windows will share)
 
-`../npps-ffi` is a C ABI over `src/api.rs`: `npps_parse_json`, `npps_compile_json`, `npps_free`, declared
+`../npps-ffi` is a C ABI over `src/api.rs`: `npps_parse_json`, `npps_compile_json`, `npps_compile_report_json`, `npps_free`, declared
 in `include/neurone_npps.h` (hand-maintained, with a `module.modulemap` for Swift). `tests/ffi.rs` runs the
 shipped library, the corpus and the 22 golden descriptors through those functions, and
 `tests/c/run.sh` compiles a real C program against the header and the static library; both run in

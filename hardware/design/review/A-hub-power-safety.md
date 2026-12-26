@@ -4,9 +4,11 @@ Read at commit `b24d0dc0c`. Extraction only, no design. "(inference)" marks what
 
 Peripheral names such as LPI2C and LPADC describe the retired i.MX RT1062 (`OI-FWHUB-55`). `[CFG: …]` is `firmware/safety_mcu/include/np_safety_config.h`; `[PROTO: …]` is `np_safety_protocol.h` beside it.
 
+**Superseded 2026-12-26 (the principal, `OI-HUB-C25`): a 13th tail conductor carries `PBM_CRANIAL_PERMIT`, so the tail is 13 pins, 234 at the hub and 260 at 20 positions; the 12 → 11 reduction is closed, not taken. Every 12-pin, 216 and 240 figure in these notes predates that.**
+
 **Read these five first**
 
-1. The permit signal has no wire. Every cluster switch needs `PBM_CRANIAL_PERMIT` and `SAFE_EN[n]`, but the 12-pin tail lists only `SAFE_EN[n]`, and older rows still say the safety MCU drives that, where the latest text says the hub does. Settle this before choosing the connector. [NP-HW-HUB-001 §7.2.5, §7.2.2; NP-DRV-SHELL-002 §5.2, §7.1]
+1. **Settled 2026-12-26 (the principal, `OI-HUB-C25`): conductor 13 of each tail carries the permit, and the hub drives `SAFE_EN[n]`.** As read: the permit signal has no wire. Every cluster switch needs `PBM_CRANIAL_PERMIT` and `SAFE_EN[n]`, but the 12-pin tail lists only `SAFE_EN[n]`, and older rows still say the safety MCU drives that, where the latest text says the hub does. Settle this before choosing the connector. [NP-HW-HUB-001 §7.2.5, §7.2.2; NP-DRV-SHELL-002 §5.2, §7.1]
 2. Losing USB-C power is an undesigned fault. There is no battery, the 22 F supercapacitor has no stated rail voltage or hold-up time, and no PD sink or inrush part is named. [NP-PWRSRC-001 §10.1, §10.4]
 3. Isolation from the USB-C supply to the patient outputs is undecided, with no creepage, clearance or leakage figure for the hub. [NP-PWRSRC-001 §9.3]
 4. The safety MCU has no package, and its provisional pin list clashes with itself: the impedance inputs sit on the SPI pins. Its stated ~25 I/O leaves out the impedance inputs. [NP-HW-HUB-001 §7.2.3, §7.2.6; firmware/safety_mcu/include/np_safety_config.h]

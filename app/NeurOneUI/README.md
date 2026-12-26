@@ -72,7 +72,7 @@ What is left is not screens but wiring on some targets, below, and retiring the 
 - `OI-UI-KMP-01` — the NPPS core binding. Done for the browser (WebAssembly, loaded by `:web` before it
   composes; parity-tested under Node; the protocol menu lists the library in a real browser) and written for Apple
   (cinterop over `common/npps-ffi`; its parity run needs macOS). The validator's locale keys resolve through
-  `installValidationText` on every host.
+  `InstallValidationText` on every host.
 - `OI-UI-KMP-07` — protocol signing. Every host signs: Android and desktop with the JDK's Ed25519, iOS and the browser
   with the common `Ed25519ProtocolSigner` (pinned to RFC 8032 and, on the JVM, to the JDK). All keys are ephemeral
   per process (`OI-AND-SIGN-01`); persisting one is open.
