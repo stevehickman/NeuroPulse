@@ -56,7 +56,7 @@ and returns a short summary. This session only coordinates, checks results and r
 | R3 | Finish the EEG note (E), and establish how tight the electrode fit must be: contact force, allowed gap and movement, hair, and what the tile design can deliver |
 | R4 | New note: goggles, which no review covers yet |
 | R5 | Size and layout study: which share of adult heads the current shell fits, how large it must be to reach 75%, how many real 40 mm tiles fit on that surface, and what each option does to each modality. Includes the open question of a flexible inner mesh for parts that need snug contact, such as EEG |
-| R6 | Options for the two hub wiring problems, for you to choose from |
+| R6 | Options for the safety processor pin clash (`OI-SWCI-58`). The other hub wiring problem, `OI-HUB-C25`, is recorded as decided on branch `main-9pbu0f`: a 13th wire in each controller tail carries the light-therapy permit (234 hub pins, 260 provisioned). Designs use 13 once that branch is merged |
 
 ### Stage 2: parts and shared design basis
 
