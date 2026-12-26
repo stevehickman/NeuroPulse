@@ -317,11 +317,12 @@
 --      foreign key to, and no column shared with, the warranty registration
 --      database, and the two live in separate cloud projects with no shared IAM
 --      roles; ci/test_warranty_nojoin.py (OI-EMMC2-06) confirms a join fails.
---      Since 2026-12-24 there is to be no link of any kind (OI-PRIV-82 Q10 A):
---      the registry is to hold neither the serial number nor the warranty token,
---      only a commitment to the helmet that the owner's secret opens at a claim,
---      and the claim record alone keeps the link it makes, for that one helmet.
---      NOT BUILT (OI-PRIV-118): today the registry still holds the token.
+--      Since 2026-12-24 there is no link of any kind (OI-PRIV-82 Q10 A): the
+--      registry holds neither the serial number nor the warranty token, only a
+--      commitment to the helmet that the owner's secret opens at a claim
+--      (helmet_commitment, ci/warranty/warranty_registration_schema.sql;
+--      OI-PRIV-118), and the claim record alone keeps the link it makes, for that
+--      one helmet.
 --   4. No sub-day timestamps (TIME-01, TIME-02). SHDR carries no wall clock finer
 --      than a month-granular DATE (ingest_month / last_seen_month, and the month of
 --      manufacture).
