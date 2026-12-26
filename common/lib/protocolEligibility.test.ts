@@ -398,7 +398,7 @@ describe('zone coverage', () => {
     expect(coverageLabel(c)).toBe(`${FL}/${FL} sockets`);
   });
 
-  /** The behaviour you chose: partial zones are offered, with the shortfall shown. */
+  /** A partly covered zone stays in the zone list with its shortfall; a protocol naming it is refused (below). */
   // @verifies REQ-NPPS-19
   it('reports partial coverage rather than excluding the zone', () => {
     const fitting: Record<number, string | null> = {};
@@ -481,21 +481,94 @@ describe('protocol eligibility', () => {
 
     const result = evaluateProtocol(pbmProtocol(['Frontal Left']), inv, zoneNamespace);
     expect(result.eligible).toBe(true);
-    expect(result.degraded).toBe(false);
     expect(result.summary).toBe('');
   });
 
   // @verifies REQ-NPPS-19
-  it('is eligible-but-degraded on partial coverage', () => {
+  it('is not eligible on partial coverage, and lists each short socket with the modules that would fix it', () => {
     const fl = zoneNamespace.get('Frontal Left')!;
     const fitting: Record<number, string | null> = {};
-    const fitted = fl.sockets.length - 1;
+    const fitted = fl.sockets.length - 2;
     fl.sockets.forEach((s, i) => (fitting[s] = i < fitted ? 'ZM-PBM-DUAL' : null));
+    // One short socket is empty, the other holds a module that cannot deliver the light.
+    fitting[fl.sockets[fitted + 1]] = 'ZM-EEG';
 
     const result = evaluateProtocol(pbmProtocol(['Frontal Left']), inventoryWith(fitting), zoneNamespace);
-    expect(result.eligible).toBe(true);
-    expect(result.degraded).toBe(true);
+    expect(result.eligible).toBe(false);
     expect(result.shortfalls[0].coverage[0].satisfied.length).toBe(fitted);
+    expect(result.shortfalls[0].sockets.map(s => s.socketId)).toEqual(fl.sockets.slice(fitted));
+    expect(result.shortfalls[0].sockets.map(s => s.fitted)).toEqual([undefined, 'ZM-EEG']);
+    for (const s of result.shortfalls[0].sockets) {
+      expect(s.candidateModules).toContain('ZM-PBM-DUAL');
+    }
+    expect(result.summary).toBe('Some sockets in Frontal Left have no compatible module — 2 sockets need re-fitting');
+  });
+
+  // @verifies REQ-NPPS-19
+  it('is not eligible when one named zone is fully covered and another only partly', () => {
+    const fl = zoneNamespace.get('Frontal Left')!;
+    const fr = zoneNamespace.get('Frontal Right')!;
+    const short = fr.sockets.find(s => !fl.sockets.includes(s))!;
+    const fitting: Record<number, string | null> = {};
+    for (const s of [...fl.sockets, ...fr.sockets]) fitting[s] = s === short ? null : 'ZM-PBM-DUAL';
+
+    const result = evaluateProtocol(pbmProtocol(['Frontal Left', 'Frontal Right']), inventoryWith(fitting), zoneNamespace);
+    expect(result.eligible).toBe(false);
+    expect(result.shortfalls[0].sockets.map(s => s.socketId)).toEqual([short]);
+    expect(result.summary).toBe('Some sockets in Frontal Right have no compatible module — 1 socket needs re-fitting');
+  });
+
+  // @verifies REQ-NPPS-19
+  it('is not eligible when the helmet does not list a socket of a zone, and names no module for it', () => {
+    const fl = zoneNamespace.get('Frontal Left')!;
+    const [unlisted, empty] = fl.sockets;
+    const inv = (drop: number, vacant?: number) => new NPHelmetInventory(NP_SOCKETS
+      .filter(geo => geo.id !== drop)
+      .map(geo => geo.id === vacant
+        ? { socketId: geo.id, present: false, elements: [] }
+        : { socketId: geo.id, present: true, partNumber: 'ZM-PBM-DUAL', elements: MODULE_TYPES['ZM-PBM-DUAL'].elements }));
+
+    const result = evaluateProtocol(pbmProtocol(['Frontal Left']), inv(unlisted), zoneNamespace);
+    expect(result.eligible).toBe(false);
+    expect(result.shortfalls[0].unlistedSockets).toEqual([unlisted]);
+    expect(result.shortfalls[0].sockets).toEqual([]);
+    expect(result.summary).toBe(`This helmet does not list 1 socket this protocol needs: ${unlisted}`);
+
+    // An empty socket beside it is still listed with its fix; the summary leads
+    // with the one that no module can fix.
+    const both = evaluateProtocol(pbmProtocol(['Frontal Left']), inv(unlisted, empty), zoneNamespace);
+    expect(both.shortfalls[0].sockets.map(s => s.socketId)).toEqual([empty]);
+    expect(both.shortfalls[0].unlistedSockets).toEqual([unlisted]);
+    expect(both.summary).toBe(result.summary);
+  });
+
+  // The ruling is about the sockets a protocol names (REQ-FWHUB-32). An EEG block
+  // names none, and no real helmet has an electrode in every socket.
+  // @verifies REQ-NPPS-19
+  it('does not ask for full coverage of a block that names no socket', () => {
+    const eeg = pbmProtocol([]);
+    eeg.modalities[0].modalityParams = {
+      type: 'eeg_neurofeedback', params: {},
+    } as unknown as NPProtocolDefinition['modalities'][number]['modalityParams'];
+
+    // One electrode tile in every zone, PBM tiles everywhere else.
+    const electrodes = new Set<number>();
+    for (const z of zoneNamespace.values()) {
+      if (!z.sockets.some(s => electrodes.has(s))) electrodes.add(z.sockets[0]);
+    }
+    expect(electrodes.size).toBeLessThan(NP_SOCKETS.length / 2);
+    const fitting = Object.fromEntries(NP_SOCKETS.map(s => [s.id, electrodes.has(s.id) ? 'ZM-COMBO' : 'ZM-PBM-DUAL']));
+
+    const result = evaluateProtocol(eeg, inventoryWith(fitting), zoneNamespace);
+    expect(result.eligible).toBe(true);
+    expect(result.summary).toBe('');
+
+    // With no electrode in a whole zone it is still refused.
+    const fl = zoneNamespace.get('Frontal Left')!;
+    for (const s of fl.sockets) fitting[s] = 'ZM-PBM-DUAL';
+    const refused = evaluateProtocol(eeg, inventoryWith(fitting), zoneNamespace);
+    expect(refused.eligible).toBe(false);
+    expect(refused.shortfalls[0].unsupportedZones).toContain('Frontal Left');
   });
 
   // @verifies REQ-NPPS-19
@@ -616,6 +689,29 @@ describe('protocol eligibility', () => {
     // Distinct from a hardware shortfall — the helmet is fully fitted.
     expect(result.shortfalls).toEqual([]);
     expect(result.summary).toContain('selected for this patient');
+  });
+
+  // @verifies REQ-NPPS-19
+  it('is not eligible when only some of the chosen sockets are covered', () => {
+    const inv = inventoryWith({ [POSTERIOR_TARGETS[0]]: 'ZM-PBM-DUAL' });
+    const targeting = new Map([['pbm_transcranial' as const, POSTERIOR_TARGETS]]);
+    const result = evaluateProtocol(clinicianTargetedProtocol(), inv, zoneNamespace, targeting);
+
+    expect(result.eligible).toBe(false);
+    expect(result.requiresTargeting).toEqual([]);
+    expect(result.shortfalls[0].sockets.map(s => s.socketId)).toEqual(POSTERIOR_TARGETS.slice(1));
+  });
+
+  // @verifies REQ-NPPS-19
+  it('is not eligible when a chosen socket is not on this helmet, and says so', () => {
+    const inv = new NPSimulatedInventoryProvider('full-t1').getInventory()!;
+    const targeting = new Map([['pbm_transcranial' as const, [POSTERIOR_TARGETS[0], 999]]]);
+    const result = evaluateProtocol(clinicianTargetedProtocol(), inv, zoneNamespace, targeting);
+
+    expect(result.eligible).toBe(false);
+    expect(result.shortfalls[0].unlistedSockets).toEqual([999]);
+    expect(result.shortfalls[0].sockets).toEqual([]);
+    expect(result.summary).toBe('This helmet does not list 1 socket this protocol needs: 999');
   });
 
   // @verifies REQ-NPPS-19
