@@ -403,7 +403,7 @@ Four properties decide it, and the fourth is the one that would be expensive to 
 
 **A discrete serial NOR or FRAM is rejected**, and not only on cost. It would need its own SPI or
 QSPI chip select on a hub [PCB](GLOSSARY.md#pcb) whose interface contract is at 18 populated / 20 provisioned connector
-positions and 216/240 pins (`NP-HW-HUB-001` §7.4); it would need its own power-loss story, its own
+positions and 234/260 pins (`NP-HW-HUB-001` §7.4); it would need its own power-loss story, its own
 wear model, its own encryption (Config's XTS layer would not cover it), and its own entry in the [FAI](GLOSSARY.md#fai)
 and risk registers per `NP-ART-001` §1. It buys one property Config does not have — independence from
 eMMC end-of-life — and `NP-FW-EMMC-001` §14 already handles that case by blocking session start at

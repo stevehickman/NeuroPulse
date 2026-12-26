@@ -1270,6 +1270,8 @@ The four pendant petals were resolved at **zero cost in cluster count** by reass
 
 > **Update 2026-08-16 — option 4's condition is now SATISFIED, and the count is still not decided here.** §8.4.1 was accepted by safety review (**OI-HUB-C07** closed), so the single Class C `NP_SAFETY_EN_PBM_CRANIAL` *is* the resolution and `SAFE_EN[n]` becomes a broadcast line. That unlocks option 4 — 12 → 11 conductors, multi-drop trunk, connector count insensitive to cluster count. **It does not adopt it.** The connector and conductor count is **OI-HEXTILE-14's** decision, and `NP-DRV-SHELL-002` §7.1a's standing instruction — build against **20 positions and 12-conductor tails**, the expensive-and-safe direction — remains in force until OI-HEXTILE-14 takes it. Do not pre-empt it by provisioning 11.
 
+> **Closed 2026-12-26 (the principal, `OI-HUB-C25`): option 4's conductor reduction is not taken.** The broadcast Class C line is a net of its own, `PBM_CRANIAL_PERMIT` (HUB-REQ-C06), and `SAFE_EN[n]` stays per cluster and hub-commanded (HUB-REQ-C05). The tail carries both and is **13 conductors** (`NP-DRV-SHELL-002` §5.2): 234 pins populated, 260 at 20 positions. The options and the update above are retained as the record.
+
 **Recommendation: options 1 + 3, with 4 if §8.4.1 survives safety review.** Adopt D-7's 32-segment tree, provision **20** connector positions, and — if the single cranial enable is accepted — remove `SAFE_EN[n]` from the tail and let a trunk absorb future count changes. **The failure mode to avoid is cutting Rev 3 against 16 and discovering the shortfall in layout**, which is precisely what OI-HEXTILE-14's "coordinate before either is released" exists to prevent.
 
 ### 8.3 3.3 V logic budget
