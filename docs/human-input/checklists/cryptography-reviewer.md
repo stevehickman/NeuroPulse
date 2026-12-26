@@ -10,9 +10,9 @@ from each request's status line and the rulings recorded in it. Not a
 
 ## Not yet answered (2)
 
-- [ ] **`OI-PRIV-82`**, fleet ([SHDR](../../GLOSSARY.md#shdr)) fields now that a record is linked to a named [warranty owner](../../GLOSSARY.md#warranty-owner): [oi-priv-82-shdr-fields-linked-to-named-owner.md](../oi-priv-82-shdr-fields-linked-to-named-owner.md). *DRAFT, not sent; §10 added 2026-12-24.*
-  - **Asked of you:** if [the principal](../../GLOSSARY.md#the-principal) answers Q10 A, the constructions of §10.2 under `OI-EMMC2-02`: the registry's commitment `c` to the helmet ID under a 256-bit owner secret, the transfer secret `e` the helmet keeps, the owner-signed claim that opens `c`, and the helmet's signed challenge.
-  - **Others:** the principal (lead, Q10 and Q11, and Q1 to Q9); the Privacy Lead; Quality and Regulatory (Q9).
+- [ ] **`OI-PRIV-82`**, fleet ([SHDR](../../GLOSSARY.md#shdr)) fields now that a record is linked to a named [warranty owner](../../GLOSSARY.md#warranty-owner): [oi-priv-82-shdr-fields-linked-to-named-owner.md](../oi-priv-82-shdr-fields-linked-to-named-owner.md). *Q10 A and Q11 B ANSWERED 2026-12-24 by the user; carried out under `OI-PRIV-118`.*
+  - **Asked of you:** the constructions of §10.2 (`OI-PRIV-118` (2)) under `OI-EMMC2-02`: the registry's commitment `c` to the [helmet ID](../../GLOSSARY.md#helmet-id) under a 256-bit owner secret, the [transfer secret](../../GLOSSARY.md#transfer-secret) `e` the helmet keeps, the owner-signed claim that opens `c`, and the helmet's signed challenge.
+  - **Others:** [the principal](../../GLOSSARY.md#the-principal) (lead, Q1 to Q9); the Privacy Lead; Quality and Regulatory (Q9); Software (`OI-PRIV-118`).
 - [ ] **`OI-PRIV-73`**, post-quantum key exchange: [oi-priv-73-post-quantum-key-exchange.md](../oi-priv-73-post-quantum-key-exchange.md). *DRAFT, not sent.*
   - **Asked of you:** Q2, whether the phone-to-phone migration link follows [the principal](../../GLOSSARY.md#the-principal)'s answer for the helmet channel; Q3, whether the [System Health Data Record](../../GLOSSARY.md#shdr) (SHDR) fleet upload ([HPKE](../../GLOSSARY.md#hpke) with [X25519](../../GLOSSARY.md#x25519)) changes now or follows the relay ecosystem; Q4, whether firmware signature verification ([Ed25519](../../GLOSSARY.md#ed25519)) is made replaceable or hybrid before the first production key.
   - **Others:** the principal (Q1, the helmet channel).

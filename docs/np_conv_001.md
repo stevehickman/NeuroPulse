@@ -4,9 +4,9 @@
 
 **Document:** NP-CONV-001
 
-**Revision:** 17
+**Revision:** 18
 
-**Date:** 2026-12-15
+**Date:** 2026-12-25
 
 **Status:** ACTIVE
 
@@ -617,6 +617,18 @@ auditable. A retired row must not appear on a purchase order or in a candidate a
 > Removing a safety control is a risk-management decision under ISO 14971 and never follows from this
 > section.
 
+**A derived bound is computed from its foundational value, never stated beside it.** A limit rests on
+research literature, an external standard, a mechanical or implementation reason, or an economic reason
+(regulatory equivalence is one), and a limit with none of these is a default, not an enforced limit. **The
+reasons rank:** research is the strongest, an economic reason is weaker, and either is better than none. An
+economic bound has its reason and its cost of change written beside it, so a later decision to change it is
+made knowing the price, and it is the first to revisit when the economics change or research appears (the
+principal, 2026-11-20; the [cervical VNS](GLOSSARY.md#tcvns) 1–25 Hz range is the worked case, `constants.json`
+`CERVICAL_VNS_MIN_HZ`). When one value follows from another (a session needs a ramp
+up and a ramp down, so its minimum is twice the ramp), the bound is a function of that foundational value
+and moves when it moves (`np_hd_min_session_s(ramp_s)`). **If the foundational value is fixed, the reason
+it is fixed is written beside its definition** (the principal, 2026-11-19).
+
 ### 7.1.1 The `OI-CONV-08` sweep, as run (Rev 9, 2026-09-25)
 
 The first pass (2026-09-21) found three clusters and named three gaps in itself. Rev 9 dispositions
@@ -696,3 +708,4 @@ confirm the check fails.
 | 15 | 2026-12-12 | NeurOne Systems Engineering | **§6: a cited open item is defined where open items are kept (the open-items page, a controlled document's open-items section, an office paragraph, a firmware label for a seam no document owns), held by `scripts/check-open-item-refs.ts` in the `section-refs` job; §9: `OI-CONV-11` raised for the thirty-four IDs cited and defined nowhere, listed in `ci/open-item-refs-baseline.txt`, which only shrinks (the principal accepted the recommendation, 2026-12-11).** The case that made it a gate: Rev 6 of `NP-HW-HEXTILE-001` dropped the rows of `OI-HEXTILE-18` and `OI-HEXTILE-19`, both stayed cited for four months, and #1373 restored them. |
 | 16 | 2026-12-12 | NeurOne Systems Engineering | **§9: `OI-CONV-11` records that twenty-three of its thirty-four IDs now have a definition and that the eleven left need their owner's decision (six Android follow-ups, five `NP-PRIV-AUDIT-001` proposals), named by group as before.** No rule changes. |
 | 17 | 2026-12-15 | NeurOne Systems Engineering | **§4.5 added (BINDING): a term's first use in a document links to its definition, a term used in more than one document has one entry in the single glossary (`docs/GLOSSARY.md`, which was `docs/ABBREVIATIONS.md`), a glossary definition is at most two sentences citing the original definition, and every reference the References field lists is a link; `scripts/check-term-links.ts` checks it (the principal, 2026-12-13). The list of files without a serial and the References field name the glossary's new path, and §4.4's Title match ignores link markup.** |
+| 18 | 2026-12-25 | NeurOne Quality | **§7.1: the rule that a derived bound is computed from its foundational value, with the ranking of reasons and the worked cases, is now stated in full here. It was stated in full only in `CLAUDE.md` §18, which keeps the rule in short form. No requirement changes.** |
