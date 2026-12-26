@@ -4,9 +4,9 @@
 
 **Document:** NP-SOUP-RUST-001
 
-**Revision:** 33
+**Revision:** 34
 
-**Date:** 2026-12-23
+**Date:** 2026-12-26
 
 **Status:** DRAFT
 
@@ -363,3 +363,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 31 | 2026-12-22 | NeurOne Software Engineering | **§2, §7: `x25519-dalek` 2.0.1, already in the tree through `hpke`, is named directly by the core for the hub pairing's X25519 keys (no new crate, no version change); `spake2`, `hkdf`, `hmac`, `sha2`, `aes-gcm`, `zeroize` and `rand_core` gain a use in the hub pairing (`hub_pairing.rs`, `OI-SIMFW-71`); the hub pairing is marked prototype grade (the principal, 2026-11-13, design question 4), and `spake2`'s key schedule (draft-10, not RFC 9382) and its unwiped password are recorded.** |
 | 32 | 2026-12-23 | NeurOne Software Engineering | **§2b: the bootloader builds `common/npps-boot` for `thumbv8m.main-none-eabihf` (the STM32N657), from the same lock file. No crate or version changed.** |
 | 33 | 2026-12-23 | NeurOne Software Engineering | **§2b: the RPMB key derivation's block operation is the STM32N657's SAES under its DHUK, in place of the RT1062's DCP. No crate changed (OI-PRIV-32 (NP-PRIV-ANALYSIS-004)).** |
+| 34 | 2026-12-26 | NeurOne Software Engineering | **§2b: neurone-npps-boot also holds the fleet's module reference (module_ref.rs, C entry np_module_ref_derive; NP-FW-HUB-001 REQ-FWHUB-141, OI-PRIV-123 (7)), on the hmac_sha256 it already has, so no crate is added; the hub's host test links the host build, and no hub image links it yet.** |
