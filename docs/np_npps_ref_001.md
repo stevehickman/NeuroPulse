@@ -4,7 +4,7 @@
 
 **Document:** NP-NPPS-REF-001
 
-**Revision:** 88
+**Revision:** 89
 
 **Date:** 2026-12-26
 
@@ -216,7 +216,7 @@
 
 > **Rev 88 (2026-12-26) — §14, `REQ-NPPS-19`: a protocol whose sockets are only partly covered is not offered, and the refusal lists each socket that falls short and the modules that would fix it (the principal, 2026-12-21, on `OI-HWFIT-01` question (c)).** The row read "partial coverage is eligible but degraded", which the hub's all-or-nothing socket command (`REQ-FWHUB-32`) and the menu (`SWR-TC-05`) contradicted. The check in `common/lib/protocolEligibility.ts` has not followed yet: it and its tests still offer a partly covered protocol.
 
-> **Rev {NP-NPPS-REF-001 to} ({date}) — §14, `REQ-NPPS-70`: clinical-15's session is 20 minutes, so none of the nine shipped TMS protocols is refused.** Rev 82 left the protocol refused and waived by name until Clinical decided between a longer session and fewer pulses. The principal kept the 20-minute session on 2026-12-26 (`OI-NPPS-TMS-01`, closed); Clinical has not answered, and the pulse count stays in the register (`UC-383`). The rule is unchanged.
+> **Rev 89 (2026-12-26) — §14, `REQ-NPPS-70`: clinical-15's session is 20 minutes, so none of the nine shipped TMS protocols is refused.** Rev 82 left the protocol refused and waived by name until Clinical decided between a longer session and fewer pulses. The principal kept the 20-minute session on 2026-12-26 (`OI-NPPS-TMS-01`, closed); Clinical has not answered, and the pulse count stays in the register (`UC-383`). The rule is unchanged.
 
 **NeurOne Protocol Script (NPPS)** is the text format used to define, share, and store [NeurOne](GLOSSARY.md#neurone) [session protocols](GLOSSARY.md#session-protocol). Files use the `.npps` extension.
 
@@ -2426,3 +2426,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 86 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 87 | 2026-12-26 | NeurOne Software Engineering | **§6, §14 REQ-NPPS-71 (e): once the app has sent a protocol, the Session screen shows the compiler's warnings for it, until they are dismissed or another protocol is sent, and nothing waits for them; JNI, the C ABI and WebAssembly return the warnings from the call that returns the descriptor (the principal, 2026-12-14, closing OI-NPPS-COMP-03). No descriptor changes.** |
 | 88 | 2026-12-26 | NeurOne Software Engineering | **§14, `REQ-NPPS-19`: a protocol whose sockets are only partly covered is not offered, and the refusal lists each socket that falls short and the modules that would fix it (the principal, 2026-12-21, on `OI-HWFIT-01` question (c)).** It read "partial coverage is eligible but degraded", which the hub's all-or-nothing socket command (`REQ-FWHUB-32`) and the menu (`SWR-TC-05`) contradicted. `REQ-FWHUB-32` is added to the row's sources. |
+| 89 | 2026-12-26 | NeurOne Software Engineering | **§14, `REQ-NPPS-70`: clinical-15's session is 20 minutes, so none of the nine shipped TMS protocols is refused (the principal, 2026-12-26; `OI-NPPS-TMS-01`, closed).** The row said the protocol was refused and waived by name until Clinical decided between a longer session and fewer pulses. Clinical has not answered, and `UC-383` stays open for the pulse count. The rule is unchanged. |
