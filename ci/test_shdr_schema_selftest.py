@@ -67,6 +67,9 @@ from test_shdr_schema import (  # noqa: E402
     check_single_month_anchor,
     check_no_count_of_use,
     check_module_ref_columns,
+    CWIN_TABLES,
+    check_window_count_tables,
+    window_count_exempt_tables,
 )
 
 # ---------------------------------------------------------------------------
@@ -724,7 +727,7 @@ def test_production_schema_has_no_count_of_use() -> None:
     sql = SCHEMA_DEFAULT.read_text(encoding="utf-8")
     columns = parse_columns(sql)
     assert ("devices", "record_seq") in {(c.table, c.column) for c in columns}
-    assert not check_no_count_of_use(columns)
+    assert not check_no_count_of_use(columns, window_count_exempt_tables(sql, columns))
     seq = "    record_seq              INTEGER      NOT NULL CHECK (record_seq >= 1),\n"
     assert sql.count(seq) == 1, "the mutation anchor moved — this test and the schema have drifted"
     rev_i = sql.replace(seq, seq + "    session_count           INTEGER      NOT NULL DEFAULT 0 CHECK (session_count >= 0),\n", 1)
@@ -760,11 +763,124 @@ def test_production_schema_holds_no_raw_module_uid() -> None:
     columns = parse_columns(sql)
     assert {c.table for c in columns if c.column == "module_ref"} >= {"module_inventory", "module_life"}
     assert not check_module_ref_columns(columns)
-    anchor = "    module_ref              BYTEA        NOT NULL CHECK (octet_length(module_ref) = 16),\n"
+    # module_life's line: char_module_counts (Rev K) has the same module_ref line, followed by another column.
+    anchor = "    module_ref              BYTEA        NOT NULL CHECK (octet_length(module_ref) = 16),\n    module_part_type"
     assert sql.count(anchor) == 1, "the mutation anchor moved — this test and the schema have drifted"
-    broken = sql.replace(anchor, "    module_uid              BYTEA        NOT NULL CHECK (octet_length(module_uid) = 8),\n", 1)
+    broken = sql.replace(anchor, "    module_uid              BYTEA        NOT NULL CHECK (octet_length(module_uid) = 8),\n    module_part_type", 1)
     assert any(f.check_id == "MODREF-01" for f in run_all_checks(broken).failures), "a raw module UID passed the gate"
 
+
+
+# ---------------------------------------------------------------------------
+# Tests — CWIN-01, the window's exact counts (schema Rev K, REQ-SHDR-25)
+# ---------------------------------------------------------------------------
+
+def _cwin_table(name: str = "char_module_counts", *, drop: str | None = None,
+                swap: tuple[str, str] | None = None, extra: tuple[str, ...] = ()) -> str:
+    """The production schema's table `name`, mutated. Taken from the real file so
+    the fixture cannot drift from what the gate passes."""
+    sql = SCHEMA_DEFAULT.read_text(encoding="utf-8")
+    start = sql.index(f"CREATE TABLE {name} (")
+    body = sql[start:sql.index("\n);", start) + 4]
+    lines = body.split("\n")
+    if drop is not None:
+        lines = [ln for ln in lines if not ln.strip().startswith(drop + " ")]
+    body = "\n".join(lines)
+    if swap is not None:
+        assert swap[0] in body, f"swap anchor {swap[0]!r} not in {name}"
+        body = body.replace(swap[0], swap[1], 1)
+    if extra:
+        body = body.replace("\n    CONSTRAINT", "".join(f"\n    {e}," for e in extra) + "\n    CONSTRAINT", 1)
+    return body + "\n"
+
+
+def _count01(sql: str) -> list[str]:
+    cols = parse_columns(sql)
+    return [f.location for f in check_no_count_of_use(cols, window_count_exempt_tables(sql, cols))]
+
+
+# @verifies REQ-SHDR-25#a,b
+def test_the_window_tables_admit_their_counts_inside_the_window() -> None:
+    """Positive control: each production window table passes CWIN-01 and CHAR-01,
+    and COUNT-01 admits its counts only because CWIN-01 passed — the same
+    columns with no exemption are COUNT-01 violations."""
+    for name, (_key, content) in CWIN_TABLES.items():
+        sql = _cwin_table(name)
+        cols = parse_columns(sql)
+        assert {c.column for c in cols} >= set(content), f"parser did not see {name}'s counts — vacuous"
+        assert not check_window_count_tables(sql, cols), check_window_count_tables(sql, cols)
+        assert not check_characterisation_window(sql, cols), f"CHAR-01 refused {name}'s markers"
+        assert _count01(sql) == [], _count01(sql)
+        raw = {f.location.split(":")[0] for f in check_no_count_of_use(cols)}
+        assert raw == {f"{name}.{c}" for c in content}, \
+            f"without the exemption COUNT-01 must flag every count of {name}: {raw}"
+
+
+# @verifies REQ-SHDR-25#a
+def test_a_window_table_holds_no_unlisted_column_and_keeps_its_key() -> None:
+    """A month, an ordinal, a raw UID or any count not on the table's list is
+    refused, and so is a table without its UNIQUE key."""
+    for name, col in (("char_device_counts", "ingest_month DATE NOT NULL CHECK (ingest_month = DATE_TRUNC('month', ingest_month)::date)"),
+                      ("char_module_counts", "module_uid BYTEA NOT NULL CHECK (octet_length(module_uid) = 8)"),
+                      ("char_socket_counts", "session_index INTEGER NOT NULL"),
+                      ("char_device_counts", "session_count BIGINT CHECK (session_count >= 0)")):
+        sql = _cwin_table(name, extra=(col,))
+        bad = col.split()[0]
+        assert any(bad in f.location for f in check_window_count_tables(sql, parse_columns(sql))), (name, bad)
+        assert any(bad in loc for loc in _count01(sql)) or "session_count" not in bad, \
+            f"{bad} passed COUNT-01 in a window table that failed CWIN-01"
+    sql = _cwin_table("char_module_counts", swap=("UNIQUE (warranty_token, module_ref)", "UNIQUE (warranty_token)"))
+    assert any("lacks UNIQUE" in f.description for f in check_window_count_tables(sql, parse_columns(sql)))
+    sql = _cwin_table("char_device_counts").replace("CREATE TABLE char_device_counts", "CREATE TABLE device_counts")
+    assert any(f.check_id == "CHAR-01" for f in check_characterisation_window(sql, parse_columns(sql))), \
+        "the window's markers were accepted on an unregistered table"
+    assert any("usb_c_insertion_count" in loc for loc in _count01(sql)), "a count outside the window tables passed"
+
+
+# @verifies REQ-SHDR-25#b,c
+def test_the_count_exemption_lapses_with_the_window_and_with_any_weak_marker() -> None:
+    """Close the window, or weaken any marker, and every count in the table is a
+    COUNT-01 violation again in the same run."""
+    with _Header(enabled=0):
+        sql = _cwin_table()
+        found = check_window_count_tables(sql, parse_columns(sql))
+        assert any("CLOSED" in f.description for f in found), "a closed window with the table present passed CWIN-01"
+        assert any(loc.startswith("char_module_counts.module_session_count") for loc in _count01(sql)), \
+            "the exemption outlived the window"
+    consts, _ = gate.parse_firmware_constants()
+    pid = consts["programme_id"]
+    for w in (dict(drop="char_programme_id"), dict(drop="char_consent_granted"), dict(drop="char_consent_epoch"),
+              dict(swap=("NOT NULL CHECK (char_consent_granted)", "NOT NULL")),
+              dict(swap=("CHECK (char_consent_epoch >= 1)", "CHECK (char_consent_epoch >= 0)")),
+              dict(swap=("NOT NULL CHECK (char_programme_id", "CHECK (char_programme_id")),
+              dict(swap=(f"char_programme_id = {pid})", f"char_programme_id = {pid + 1})"))):
+        sql = _cwin_table(**w)
+        assert check_window_count_tables(sql, parse_columns(sql)), f"CWIN-01 accepted a weakened table: {w}"
+        assert any(loc.startswith("char_module_counts.module_session_count") for loc in _count01(sql)), \
+            f"the exemption survived: {w}"
+
+
+# @verifies REQ-SHDR-25#d
+def test_the_time_totals_are_counts_of_use_in_a_general_table() -> None:
+    """COUNT-01 names the four exposure totals (Rev K): in a general table each
+    is refused."""
+    for ddl in ("module_sessions_present BIGINT", "module_seconds_present BIGINT",
+                "module_sessions_used BIGINT", "module_seconds_used BIGINT"):
+        cols = parse_columns(_unique("module_life", ddl))
+        assert len(cols) == 3, "parser did not see the fixture's columns — the test would be vacuous"
+        assert [f.check_id for f in check_no_count_of_use(cols)] == ["COUNT-01"], ddl
+
+
+# @verifies REQ-SHDR-25#a,c
+def test_production_schema_window_counts_pass_the_whole_gate() -> None:
+    """The real schema carries the three window tables and passes every check;
+    closing the window fails it."""
+    sql = SCHEMA_DEFAULT.read_text(encoding="utf-8")
+    assert {c.table for c in parse_columns(sql)} >= set(CWIN_TABLES)
+    assert not run_all_checks(sql).failures
+    with _Header(enabled=0):
+        fails = {f.check_id for f in run_all_checks(sql).failures}
+    assert {"CWIN-01", "COUNT-01"} <= fails, fails
 
 # ---------------------------------------------------------------------------
 # Plain runner (no pytest dependency required in CI)
@@ -798,6 +914,11 @@ def _main() -> int:
         test_a_second_month_anchor_is_rejected,
         test_production_schema_has_one_month_anchor,
         test_a_count_of_use_is_rejected,
+        test_the_window_tables_admit_their_counts_inside_the_window,
+        test_a_window_table_holds_no_unlisted_column_and_keeps_its_key,
+        test_the_count_exemption_lapses_with_the_window_and_with_any_weak_marker,
+        test_the_time_totals_are_counts_of_use_in_a_general_table,
+        test_production_schema_window_counts_pass_the_whole_gate,
         test_production_schema_has_no_count_of_use,
         test_a_raw_module_uid_or_a_loose_ref_is_rejected,
         test_production_schema_holds_no_raw_module_uid,

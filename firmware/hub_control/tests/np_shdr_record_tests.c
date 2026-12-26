@@ -309,7 +309,7 @@ static const golden_t GOLDEN[] = {
 
 /* GOLDEN[0], by hand from §6.12. */
 static const uint8_t EXPECTED_IDENTITY[] = {
-    0x4E, 0x50, 0x53, 0x52, 0x01, 0x4A, 0x01, 0x00,        /* NPSR, format 1, 'J', 1 section, reserved     */
+    0x4E, 0x50, 0x53, 0x52, 0x01, 0x4B, 0x01, 0x00,        /* NPSR, format 1, 'K', 1 section, reserved     */
     0x01, 0x00, 0x01,                                        /* devices, one row                             */
     0x05,                                                    /* five fields                                  */
     0x01, 0x0E, 'N', 'P', '-', 'T', '1', '-', 'H', 'O', 'M', 'E', '-', 'S', 'T', 'D',   /* 1 device_model    */
@@ -321,7 +321,7 @@ static const uint8_t EXPECTED_IDENTITY[] = {
 
 /* GOLDEN[1], by hand from §6.12: another record_seq, the same one section. */
 static const uint8_t EXPECTED_AFTER_NINE[] = {
-    0x4E, 0x50, 0x53, 0x52, 0x01, 0x4A, 0x01, 0x00,        /* NPSR, format 1, 'J', 1 section, reserved     */
+    0x4E, 0x50, 0x53, 0x52, 0x01, 0x4B, 0x01, 0x00,        /* NPSR, format 1, 'K', 1 section, reserved     */
     0x01, 0x00, 0x01,
     0x05,
     0x01, 0x0E, 'N', 'P', '-', 'T', '1', '-', 'H', 'O', 'M', 'E', '-', 'S', 'T', 'D',
@@ -340,7 +340,7 @@ typedef struct {
     uint8_t max;   /* VARCHAR(max) */
 } col_t;
 
-/* Schema revision J as §6.12's table states it.  From the document, not from np_shdr_record.h. */
+/* Schema revision K's devices table as §6.12's table states it (unchanged since J).  From the document, not from np_shdr_record.h. */
 static const col_t DEVICES_COLUMNS[] = {
     { T_VARCHAR, 32u },   /* 1 device_model          */
     { T_VARCHAR, 16u },   /* 2 hw_revision           */
@@ -378,7 +378,7 @@ static void walk(const uint8_t *r, size_t len, walk_t *w)
     if (len < 8u) { w->why = "shorter than the header"; return; }
     if (memcmp(r, "NPSR", 4u) != 0) { w->why = "magic"; return; }
     if (r[4] != 1u) { w->why = "format"; return; }
-    if (r[5] != (uint8_t)'J') { w->why = "schema revision"; return; }
+    if (r[5] != (uint8_t)'K') { w->why = "schema revision"; return; }
     if (r[7] != 0u) { w->why = "reserved byte"; return; }
     w->sections = r[6];
     if (w->sections < 1u || w->sections > 17u) { w->why = "section count"; return; }
@@ -626,7 +626,7 @@ static void test_walk_refuses_what_6_12_refuses(void)
     } MUTATIONS[] = {
         { 0u, 'X', "a wrong magic" },
         { 4u, 2u, "another format" },
-        { 5u, 'K', "another schema revision" },
+        { 5u, 'J', "another schema revision (J, the one before)" },
         { 7u, 1u, "a reserved byte not 0" },
         { 6u, 0u, "no sections" },
         { 6u, 3u, "more sections than follow" },
@@ -686,7 +686,7 @@ static void test_header_sections_rows_and_fields_are_laid_out_as_stated(void)
     check(np_shdr_record_encode(&GOLDEN[0].s, rec, sizeof rec, &len) == NP_HUB_OK &&
           len == sizeof EXPECTED_IDENTITY &&
           memcmp(rec, EXPECTED_IDENTITY, len) == 0,
-          "header (NPSR, format 1, 'J', 1 section, 0), devices (table, row count 1, five fields of column + value), "
+          "header (NPSR, format 1, 'K', 1 section, 0), devices (table, row count 1, five fields of column + value), "
           "and nothing after it, byte for byte");
     walk(rec, len, &w);
     check(w.ok, "and a reader of 6.12 reads it to the last byte");

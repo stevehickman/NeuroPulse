@@ -104,6 +104,10 @@ SHDR_FLEET_TABLE_NAMES: frozenset[str] = frozenset({
     "irlt_telemetry",
     "fault_log",
     "storage_health",
+    # Rev K: the window's exact counts (REQ-SHDR-25).
+    "char_device_counts",
+    "char_socket_counts",
+    "char_module_counts",
 })
 
 

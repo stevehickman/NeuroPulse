@@ -52,7 +52,7 @@ fn arg(args: &[String], name: &str, default: &str) -> String {
 }
 
 /// One upload of device `d`, its `u`-th of the month: a helmet with `sockets` modules, every table in full (schema
-/// revision J holds no per-session row, OI-PRIV-82 Q2 A). Values are within every CHECK of schema revision J.
+/// revision J holds no per-session row, OI-PRIV-82 Q2 A). Values are within every CHECK of schema revision K.
 fn record(d: usize, u: usize, sockets: usize) -> Value {
     let t = format!("\\x{:064x}", d + 1);
     let s = 10 + u as i64;

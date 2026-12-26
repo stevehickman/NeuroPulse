@@ -3,11 +3,11 @@
 //! The hub writes the record (`firmware/hub_control/src/np_shdr_record.c`), the phone uploads it unread, and this turns
 //! it into rows of the SHDR fleet schema for [`crate::Ingest::stage`]: `{"devices": [{…}], "<table>": [{…}, …]}`, by
 //! the schema's column names, bytea as `\x…` hex and a date as its month's first day. The record names tables and
-//! columns by number. [`TABLES`] is schema revision J's list, and a test reads `ci/shdr/shdr_fleet_schema.sql` so the
+//! columns by number. [`TABLES`] is schema revision K's list, and a test reads `ci/shdr/shdr_fleet_schema.sql` so the
 //! two cannot drift apart.
 //!
 //! **Two refusals.** A record of a format or schema revision this does not read is [`Refusal::NotRead`] (`503`): an
-//! ingest that reads it may come, so the phone keeps it. A record of format 1 and revision J that breaks §6.12 is
+//! ingest that reads it may come, so the phone keeps it. A record of format 1 and revision K that breaks §6.12 is
 //! [`Refusal::Malformed`] (`400`): it is the hub's fault and would be refused every time. The tables' own constraints
 //! (a required column left out, a value its `CHECK` refuses) are checked after this, when the rows are loaded
 //! (`REQ-SHDR-14` (g)), and also answer `400`.
@@ -23,7 +23,7 @@ pub const MAGIC: [u8; 4] = *b"NPSR";
 /// The layout this reads.
 pub const FORMAT: u8 = 1;
 /// The schema revision whose column numbers [`TABLES`] holds.
-pub const SCHEMA: u8 = b'J';
+pub const SCHEMA: u8 = b'K';
 
 /// A column's type in the schema, and so its encoding (`NP-FW-HUB-001` §6.12).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,10 +48,10 @@ pub struct Table {
     pub columns: &'static [(&'static str, Type)],
 }
 
-/// Schema revision J, table by table in the schema's order (a table's number is its index plus one), each table's
+/// Schema revision K, table by table in the schema's order (a table's number is its index plus one), each table's
 /// columns in the schema's order without `id`, `warranty_token` and the month anchor (`last_seen_month`,
 /// `ingest_month`).
-pub const TABLES: [Table; 17] = [
+pub const TABLES: [Table; 20] = [
     Table {
         name: "devices",
         columns: &[("device_model", VarChar(32)), ("hw_revision", VarChar(16)), ("manufacture_date", Date), ("factory_id", VarChar(16)), ("record_seq", Integer), ("factory_reset_count", SmallInt), ("device_transferred", Boolean)],
@@ -119,6 +119,19 @@ pub const TABLES: [Table; 17] = [
     Table {
         name: "storage_health",
         columns: &[("pre_eol_info", SmallInt), ("wear_indicator_slc", SmallInt), ("eol_block_flag", Boolean)],
+    },
+    // Schema revision K: the characterisation window's exact counts (REQ-SHDR-25; OI-PRIV-82 Q4a A).
+    Table {
+        name: "char_device_counts",
+        columns: &[("char_programme_id", SmallInt), ("char_consent_granted", Boolean), ("char_consent_epoch", Integer), ("usb_c_insertion_count", BigInt), ("supercap_cycle_count", BigInt), ("intranasal_sleeve_count", BigInt), ("electrode_hydrogel_count", BigInt), ("vns_clip_pad_count", BigInt), ("audio_cup_foam_count", BigInt), ("irlt_session_count", BigInt)],
+    },
+    Table {
+        name: "char_socket_counts",
+        columns: &[("char_programme_id", SmallInt), ("char_consent_granted", Boolean), ("char_consent_epoch", Integer), ("socket_number", SmallInt), ("socket_mate_cycles_observed", BigInt)],
+    },
+    Table {
+        name: "char_module_counts",
+        columns: &[("char_programme_id", SmallInt), ("char_consent_granted", Boolean), ("char_consent_epoch", Integer), ("module_ref", Bytea), ("module_session_count", BigInt), ("module_mate_cycles_observed", BigInt), ("module_sessions_present", BigInt), ("module_seconds_present", BigInt), ("module_sessions_used", BigInt), ("module_seconds_used", BigInt)],
     },
 ];
 
@@ -385,7 +398,7 @@ mod tests {
     #[test]
     fn the_column_numbers_are_the_schemas_columns_in_its_order_and_types() {
         let schema = schema_tables();
-        assert_eq!(schema.len(), 17, "the schema's tables, as the batch writer lists them");
+        assert_eq!(schema.len(), 20, "the schema's tables, as the batch writer lists them");
         assert_eq!(schema.len(), TABLES.len());
         for ((name, columns), table) in schema.iter().zip(TABLES.iter()) {
             assert_eq!(name, table.name, "the tables are numbered in the schema's order");
@@ -519,7 +532,7 @@ mod tests {
     #[test]
     fn a_format_or_revision_it_does_not_read_is_kept_not_refused() {
         let good = record(&[devices()]);
-        for (at, byte, why) in [(4, 2u8, "format 2"), (4, 0, "format 0"), (5, b'K', "schema revision K"), (5, b'I', "schema revision I")] {
+        for (at, byte, why) in [(4, 2u8, "format 2"), (4, 0, "format 0"), (5, b'L', "schema revision L"), (5, b'J', "schema revision J")] {
             let mut b = good.clone();
             b[at] = byte;
             assert_eq!(parse(&b), Err(Refusal::NotRead), "{why}");
@@ -552,7 +565,7 @@ mod tests {
     fn the_records_the_hub_wrote_read_back_into_the_values_they_were_written_from() {
         let golden: Value = serde_json::from_str(&std::fs::read_to_string(format!("{ROOT}/common/testdata/shdr-record-golden.json")).unwrap()).unwrap();
         assert_eq!(golden["format"], json!(FORMAT));
-        assert_eq!(golden["schema"], json!("J"));
+        assert_eq!(golden["schema"], json!("K"));
         let records = golden["records"].as_array().unwrap();
         assert!(records.len() >= 4, "the hub's test writes four records");
         for r in records {

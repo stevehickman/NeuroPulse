@@ -1,6 +1,6 @@
 -- NeurOne SHDR fleet ingest — batch writer (OI-PRIV-76, REQ-SHDR-14)
 -- Document: NP-INFRA-001 §3.4 (the batching is the deployment rule there)
--- Loads AFTER ci/shdr/shdr_fleet_schema.sql (schema Rev J), into the same database. The ingest service
+-- Loads AFTER ci/shdr/shdr_fleet_schema.sql (schema Rev K), into the same database. The ingest service
 -- (infra/fleet/ingest, Rust) is its only caller; ci/test_shdr_batch_writer.py drives it directly.
 --
 -- WHAT THIS REMOVES. PostgreSQL gives every row a transaction ID (xmin, assigned in commit order across the
@@ -161,6 +161,9 @@ LANGUAGE sql IMMUTABLE AS $$
         ('irlt_telemetry',              'snapshot', ARRAY['warranty_token'], ARRAY[]::text[], NULL, 2),
         ('fault_log',                   'snapshot', ARRAY['warranty_token','fault_seq'], ARRAY[]::text[], NULL, 2),
         ('storage_health',              'snapshot', ARRAY['warranty_token'], ARRAY[]::text[], NULL, 2),
+        ('char_device_counts',          'snapshot', ARRAY['warranty_token'], ARRAY[]::text[], NULL, 2),
+        ('char_socket_counts',          'snapshot', ARRAY['warranty_token','socket_number'], ARRAY[]::text[], NULL, 2),
+        ('char_module_counts',          'snapshot', ARRAY['warranty_token','module_ref'], ARRAY[]::text[], NULL, 2),
         ('shdr_accel_characterisation', 'append',   NULL, NULL, 'ingest_month', 3)
 $$;
 

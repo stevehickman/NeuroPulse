@@ -4,12 +4,12 @@
  * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * WHAT IT IS.  The bytes the hub stages for the fleet.  The phone uploads them unread (REQ-SHDR-03 (c)) and the
- * fleet ingest (infra/fleet/ingest/src/record.rs) turns them into rows of the SHDR fleet schema, revision J
+ * fleet ingest (infra/fleet/ingest/src/record.rs) turns them into rows of the SHDR fleet schema, revision K
  * (ci/shdr/shdr_fleet_schema.sql).  The record names the schema's tables and columns by number, in the schema's
  * types, and carries no token, no time and no row id.
  *
  * THE LAYOUT (§6.12).  Big-endian throughout, no padding, no alignment.
- *   header   'N' 'P' 'S' 'R', the format (1), the schema revision ('J'), the section count, a zero byte
+ *   header   'N' 'P' 'S' 'R', the format (1), the schema revision ('K'), the section count, a zero byte
  *   section  the table's number (1 byte), its row count (2 bytes), its rows.  Ascending table number, each table at
  *            most once; the first is devices (1), with exactly one row
  *   row      its field count (1 byte), then its fields in ascending column number, each a column number (1 byte)
@@ -29,7 +29,7 @@
  * carries no count of use at all: the session count and the USB-C insertion count that ordered a helmet's uploads
  * until revision I are replaced by record_seq (OI-PRIV-123 (1), the user, 2026-12-25), which counts changes of the
  * record's content, never sessions or dockings.  devices 6 and 7 have no source in the hub.  The per-module totals (§6.11) have
- * no column in revision J for most of what they hold, so none is written, and none of the fields written here is
+ * no column in revision K's general tables for most of what they hold, so none is written, and none of the fields written here is
  * one the general-SHDR content gate decides (np_shdr_content.h, §6.11.1); a field taken from those totals is
  * admitted through np_sc_admit() first.
  *
@@ -65,9 +65,9 @@
 /* ── The record (§6.12) ───────────────────────────────────────────────────── */
 
 #define NP_SHDR_REC_FORMAT                 1u    /* this layout; a change to it is a new number */
-#define NP_SHDR_REC_SCHEMA                 'J'   /* the schema revision whose column numbers the record uses */
+#define NP_SHDR_REC_SCHEMA                 'K'   /* the schema revision whose column numbers the record uses */
 
-/* ── Tables, by their number in schema revision J ─────────────────────────── */
+/* ── Tables, by their number in schema revision K ─────────────────────────── */
 
 #define NP_SHDR_TABLE_DEVICES              1u
 

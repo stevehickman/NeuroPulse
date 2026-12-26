@@ -378,7 +378,24 @@ CHAN_TABLE = "shdr_module_channel_totals"
 
 # The tables a char_* marker may appear in.  CHAR-01 fails a marker anywhere
 # else, so the markers cannot be pasted onto a third table.
-CHAR_MARKER_TABLES: frozenset[str] = frozenset({CHAR_TABLE, CHAN_TABLE})
+# CWIN-01 (REQ-SHDR-25, schema Rev K): the window's exact counts of use
+# (OI-PRIV-82 Q4a A). Defined here because CHAR-01 must know their names.
+# Each table: its key columns (after warranty_token) and its fixed content.
+CWIN_TABLES: dict[str, tuple[tuple[str, ...], frozenset[str]]] = {
+    "char_device_counts": ((), frozenset({
+        "usb_c_insertion_count", "supercap_cycle_count",
+        "intranasal_sleeve_count", "electrode_hydrogel_count",
+        "vns_clip_pad_count", "audio_cup_foam_count", "irlt_session_count",
+    })),
+    "char_socket_counts": (("socket_number",), frozenset({"socket_mate_cycles_observed"})),
+    "char_module_counts": (("module_ref",), frozenset({
+        "module_session_count", "module_mate_cycles_observed",
+        "module_sessions_present", "module_seconds_present",
+        "module_sessions_used", "module_seconds_used",
+    })),
+}
+
+CHAR_MARKER_TABLES: frozenset[str] = frozenset({CHAR_TABLE, CHAN_TABLE, *CWIN_TABLES})
 
 # The window's markers for the totals.  No char_record_seq: a row is a snapshot
 # of running totals under the upload's month anchor, not a record that spends
@@ -1273,7 +1290,9 @@ MONTH_ANCHOR_ALLOWED: frozenset[tuple[str, str]] = frozenset({("devices", "last_
 # usb_c_insertion_count as before. factory_reset_count is about changes of
 # hands, not use (OI-PRIV-82 §5.1, kept).
 COUNT_OF_USE_RE = re.compile(
-    r"_count$|_sessions$|_uses$|_cycles_observed$|^mate_cycles$", re.IGNORECASE,
+    r"_count$|_sessions$|_uses$|_cycles_observed$|^mate_cycles$|"
+    r"_sessions_present$|_sessions_used$|_seconds_present$|_seconds_used$",
+    re.IGNORECASE,
 )
 COUNT_ALLOWED: frozenset[tuple[str, str]] = frozenset({
     ("devices", "factory_reset_count"),
@@ -1338,8 +1357,119 @@ def check_single_month_anchor(columns: list[ColumnDef]) -> list[Failure]:
     ]
 
 
-def check_no_count_of_use(columns: list[ColumnDef]) -> list[Failure]:
-    """COUNT-01 — no count of use in a general table (REQ-SHDR-24 (c))."""
+CWIN_MARKERS: list[tuple[str, str, str]] = [m for m in CHAR_MARKERS if m[0] != "char_record_seq"]
+
+
+def check_window_count_tables(sql: str, columns: list[ColumnDef]) -> list[Failure]:
+    """
+    CWIN-01 — the window's exact counts are bounded and consented (REQ-SHDR-25;
+    OI-PRIV-82 Q4a A, Q7 A; the pattern of CHAN-01, REQ-SHDR-13).
+
+      * No table      → PASS: nothing to permit, and COUNT-01 stands unqualified.
+      * Table present → the firmware window open; every marker NOT NULL with its
+                        CHECK agreeing with the firmware; UNIQUE on
+                        (warranty_token, key); at least one count; and no column
+                        outside the table's fixed list.
+    """
+    failures: list[Failure] = []
+    present = sorted({c.table for c in columns if c.table in CWIN_TABLES})
+    if not present:
+        return failures
+    consts, reason = parse_firmware_constants()
+    if consts is None:
+        return [Failure(
+            check_id="CWIN-01",
+            description=(
+                f"{present} exist but the characterisation build gate could not be "
+                f"read: {reason}. Exact counts may not outlive a window no firmware "
+                f"build declares open"
+            ),
+            location=str(FIRMWARE_ACCEL_HEADER),
+        )]
+    bodies = table_bodies(sql)
+    for table in present:
+        key, content = CWIN_TABLES[table]
+        cols = [c for c in columns if c.table == table]
+        by_name = {c.column: c for c in cols}
+        if consts["window_enabled"] == 0:
+            failures.append(Failure(
+                check_id="CWIN-01",
+                description=(
+                    f"the characterisation window is CLOSED (NP_ACCEL_CHAR_WINDOW_ENABLED "
+                    f"is 0) but '{table}' is still in the schema. Exact counts reach the "
+                    f"fleet only within the window (OI-PRIV-82 Q4a A); the table goes with it"
+                ),
+                location=table,
+            ))
+        for name, check_tpl, why in CWIN_MARKERS:
+            col = by_name.get(name)
+            if col is None:
+                failures.append(Failure(
+                    check_id="CWIN-01",
+                    description=f"'{table}' is missing required marker '{name}' — {why}",
+                    location=table,
+                ))
+                continue
+            pattern = check_tpl.format(programme_id=consts["programme_id"], budget=consts["budget"])
+            if "NOT NULL" not in col.raw_line.upper() or not re.search(pattern, col.raw_line, re.IGNORECASE):
+                failures.append(Failure(
+                    check_id="CWIN-01",
+                    description=(
+                        f"marker '{table}.{name}' must be NOT NULL with the CHECK agreeing "
+                        f"with the firmware (programme_id={consts['programme_id']}) — {why}"
+                    ),
+                    location=f"{table}.{name}:{col.line_no}",
+                ))
+        body = re.sub(r"--.*$", "", bodies.get(table, ""), flags=re.MULTILINE)
+        want = r"UNIQUE\s*\(\s*warranty_token" + "".join(rf"\s*,\s*{k}" for k in key) + r"\s*\)"
+        if not re.search(want, body, re.IGNORECASE):
+            failures.append(Failure(
+                check_id="CWIN-01",
+                description=(
+                    f"'{table}' lacks UNIQUE (warranty_token{''.join(', ' + k for k in key)}) — "
+                    f"the window's counts are latest state, one row per key"
+                ),
+                location=table,
+            ))
+        if not (set(by_name) & content):
+            failures.append(Failure(
+                check_id="CWIN-01",
+                description=f"'{table}' carries none of its counts {sorted(content)}: vestigial, or renamed",
+                location=table,
+            ))
+        allowed = content | set(key) | {"id", "warranty_token"} | {m[0] for m in CWIN_MARKERS}
+        for col in cols:
+            if col.column not in allowed:
+                failures.append(Failure(
+                    check_id="CWIN-01",
+                    description=(
+                        f"unenumerated column '{col.column}' in '{table}'. The exemption "
+                        f"from COUNT-01 covers a fixed list (REQ-SHDR-25); a month, an "
+                        f"ordinal, a raw UID or any new field is not on it"
+                    ),
+                    location=f"{table}.{col.column}:{col.line_no}",
+                ))
+    return failures
+
+
+def window_count_exempt_tables(sql: str, columns: list[ColumnDef]) -> frozenset[str]:
+    """
+    The tables COUNT-01 skips — DERIVED from CWIN-01, never declared. Empty
+    whenever CWIN-01 found anything, so a weak marker, a stray column or a
+    closed window turns every count in them back into a COUNT-01 violation in
+    the same run.
+    """
+    if check_window_count_tables(sql, columns):
+        return frozenset()
+    return frozenset(c.table for c in columns if c.table in CWIN_TABLES)
+
+
+def check_no_count_of_use(
+    columns: list[ColumnDef], exempt_tables: frozenset[str] = frozenset()
+) -> list[Failure]:
+    """COUNT-01 — no count of use in a general table (REQ-SHDR-24 (c)).
+
+    exempt_tables is window_count_exempt_tables()'s verdict, never a constant."""
     return [
         Failure(
             check_id="COUNT-01",
@@ -1351,6 +1481,7 @@ def check_no_count_of_use(columns: list[ColumnDef]) -> list[Failure]:
         )
         for col in columns
         if col.table not in WINDOW_TABLES
+        and col.table not in exempt_tables
         and COUNT_OF_USE_RE.search(col.column)
         and (col.table, col.column) not in COUNT_ALLOWED
     ]
@@ -1565,8 +1696,10 @@ def run_all_checks(sql: str, verbose: bool = False) -> CheckResult:
         check_latest_state_shape, sql, columns)
     run("MONTH-01: one month anchor among the general tables",
         check_single_month_anchor, columns)
+    run("CWIN-01:  the window's exact counts only inside the characterisation window",
+        check_window_count_tables, sql, columns)
     run("COUNT-01: no count of use in a general table",
-        check_no_count_of_use, columns)
+        check_no_count_of_use, columns, window_count_exempt_tables(sql, columns))
     run("LATTICE-01: no per-session, per-socket table",
         check_no_session_lattice_rows, columns)
     run("AUTH-01:  accessory authentication carries no counter",
