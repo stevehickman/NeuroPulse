@@ -1,0 +1,463 @@
+{
+ "_generator": "hardware/design/cad/large/fit.ts",
+ "_status": "PROVISIONAL calculation on modelled heads. Percent of people; mm.",
+ "size": {
+  "L": 216,
+  "B": 170,
+  "H": 146,
+  "p": 2.4
+ },
+ "faceCm2": 743,
+ "hair": {
+  "3": {
+   "goesIn": 94.9,
+   "slackTakenUp": 79.7,
+   "nineSites12mm": 38.5,
+   "tilesClose": 60,
+   "eightSitesNoOz": 70.6,
+   "meanGapMm": 8.9,
+   "regionGapMm": {
+    "front": 11.8,
+    "crown": 5.5,
+    "side": 7.7,
+    "rear": 9.6
+   },
+   "worstGroupGoesIn": 88.3
+  },
+  "5": {
+   "goesIn": 83.5,
+   "slackTakenUp": 67.5,
+   "nineSites12mm": 28.2,
+   "tilesClose": 43.8,
+   "eightSitesNoOz": 54.7,
+   "meanGapMm": 10.1,
+   "regionGapMm": {
+    "front": 12.5,
+    "crown": 7.4,
+    "side": 8.8,
+    "rear": 10.9
+   },
+   "worstGroupGoesIn": 68.3
+  },
+  "10": {
+   "goesIn": 26.9,
+   "slackTakenUp": 16.9,
+   "nineSites12mm": 0.3,
+   "tilesClose": 1,
+   "eightSitesNoOz": 1.9,
+   "meanGapMm": 14.1,
+   "regionGapMm": {
+    "front": 15.7,
+    "crown": 12.5,
+    "side": 12.6,
+    "rear": 14.9
+   },
+   "worstGroupGoesIn": 7.5
+  },
+  "1.3": {
+   "goesIn": 99.2,
+   "slackTakenUp": 84.9,
+   "nineSites12mm": 43.1,
+   "tilesClose": 69.2,
+   "eightSitesNoOz": 80.6,
+   "meanGapMm": 7.9,
+   "regionGapMm": {
+    "front": 11.2,
+    "crown": 3.7,
+    "side": 6.9,
+    "rear": 8.7
+   },
+   "worstGroupGoesIn": 97.5
+  }
+ },
+ "groups": {
+  "US Army men": {
+   "main": true,
+   "goesIn": 97.5,
+   "slackTakenUp": 97.5,
+   "nineSites12mm": 81.7,
+   "tilesClose": 89.2,
+   "eightSitesNoOz": 94.2,
+   "meanGapMm": 6.8,
+   "regionGapMm": {
+    "front": 8.5,
+    "crown": 3.3,
+    "side": 6.3,
+    "rear": 8
+   }
+  },
+  "US Army women": {
+   "main": true,
+   "goesIn": 100,
+   "slackTakenUp": 93.3,
+   "nineSites12mm": 48.3,
+   "tilesClose": 70,
+   "eightSitesNoOz": 88.3,
+   "meanGapMm": 7.9,
+   "regionGapMm": {
+    "front": 10.3,
+    "crown": 3.5,
+    "side": 7.7,
+    "rear": 8.9
+   }
+  },
+  "US civilian men": {
+   "main": true,
+   "goesIn": 98.3,
+   "slackTakenUp": 97.5,
+   "nineSites12mm": 76.7,
+   "tilesClose": 88.3,
+   "eightSitesNoOz": 93.3,
+   "meanGapMm": 6.7,
+   "regionGapMm": {
+    "front": 8.6,
+    "crown": 3.3,
+    "side": 6.5,
+    "rear": 7.4
+   }
+  },
+  "US civilian women": {
+   "main": true,
+   "goesIn": 100,
+   "slackTakenUp": 88.3,
+   "nineSites12mm": 31.7,
+   "tilesClose": 56.7,
+   "eightSitesNoOz": 81.7,
+   "meanGapMm": 8.6,
+   "regionGapMm": {
+    "front": 11.8,
+    "crown": 3.7,
+    "side": 8.3,
+    "rear": 9.2
+   }
+  },
+  "Chinese men": {
+   "main": true,
+   "goesIn": 99.2,
+   "slackTakenUp": 89.2,
+   "nineSites12mm": 17.5,
+   "tilesClose": 77.5,
+   "eightSitesNoOz": 70,
+   "meanGapMm": 7.9,
+   "regionGapMm": {
+    "front": 12.5,
+    "crown": 4.2,
+    "side": 5.3,
+    "rear": 8.3
+   }
+  },
+  "Chinese women": {
+   "main": true,
+   "goesIn": 100,
+   "slackTakenUp": 43.3,
+   "nineSites12mm": 2.5,
+   "tilesClose": 33.3,
+   "eightSitesNoOz": 55.8,
+   "meanGapMm": 9.7,
+   "regionGapMm": {
+    "front": 15.3,
+    "crown": 4.4,
+    "side": 7.1,
+    "rear": 10.2
+   }
+  },
+  "Korean men (scan)": {
+   "main": false,
+   "goesIn": 60.8,
+   "slackTakenUp": 57.5,
+   "nineSites12mm": 30.8,
+   "tilesClose": 48.3,
+   "eightSitesNoOz": 43.3,
+   "meanGapMm": 7.7,
+   "regionGapMm": {
+    "front": 11.3,
+    "crown": 5.2,
+    "side": 5.1,
+    "rear": 8.1
+   }
+  },
+  "Korean women (scan)": {
+   "main": false,
+   "goesIn": 84.2,
+   "slackTakenUp": 70,
+   "nineSites12mm": 22.5,
+   "tilesClose": 45.8,
+   "eightSitesNoOz": 44.2,
+   "meanGapMm": 8.8,
+   "regionGapMm": {
+    "front": 13.9,
+    "crown": 4.7,
+    "side": 6,
+    "rear": 9.3
+   }
+  },
+  "US Black men": {
+   "main": false,
+   "goesIn": 95,
+   "slackTakenUp": 95,
+   "nineSites12mm": 79.2,
+   "tilesClose": 85.8,
+   "eightSitesNoOz": 91.7,
+   "meanGapMm": 6.4,
+   "regionGapMm": {
+    "front": 7.8,
+    "crown": 3.2,
+    "side": 6.4,
+    "rear": 7.3
+   }
+  },
+  "US Black women": {
+   "main": false,
+   "goesIn": 98.3,
+   "slackTakenUp": 90.8,
+   "nineSites12mm": 48.3,
+   "tilesClose": 75,
+   "eightSitesNoOz": 91.7,
+   "meanGapMm": 7.7,
+   "regionGapMm": {
+    "front": 9.2,
+    "crown": 3.6,
+    "side": 8.1,
+    "rear": 8.7
+   }
+  },
+  "US Hispanic men": {
+   "main": false,
+   "goesIn": 100,
+   "slackTakenUp": 97.5,
+   "nineSites12mm": 57.5,
+   "tilesClose": 85.8,
+   "eightSitesNoOz": 92.5,
+   "meanGapMm": 7.2,
+   "regionGapMm": {
+    "front": 10.1,
+    "crown": 3.4,
+    "side": 6.3,
+    "rear": 7.8
+   }
+  },
+  "US Hispanic women": {
+   "main": false,
+   "goesIn": 100,
+   "slackTakenUp": 82.5,
+   "nineSites12mm": 25.8,
+   "tilesClose": 57.5,
+   "eightSitesNoOz": 80,
+   "meanGapMm": 8.7,
+   "regionGapMm": {
+    "front": 12.1,
+    "crown": 3.9,
+    "side": 8.1,
+    "rear": 9.4
+   }
+  },
+  "SizeChina men": {
+   "main": false,
+   "goesIn": 94.2,
+   "slackTakenUp": 85.8,
+   "nineSites12mm": 21.7,
+   "tilesClose": 64.2,
+   "eightSitesNoOz": 55,
+   "meanGapMm": 8.2,
+   "regionGapMm": {
+    "front": 13,
+    "crown": 4.4,
+    "side": 5.7,
+    "rear": 8.7
+   }
+  },
+  "SizeChina women": {
+   "main": false,
+   "goesIn": 100,
+   "slackTakenUp": 63.3,
+   "nineSites12mm": 5.8,
+   "tilesClose": 35,
+   "eightSitesNoOz": 55,
+   "meanGapMm": 9.5,
+   "regionGapMm": {
+    "front": 15.2,
+    "crown": 4.2,
+    "side": 7.1,
+    "rear": 9.9
+   }
+  }
+ },
+ "sensitivity": {
+  "base": {
+   "label": "Base case",
+   "goesIn": 99.2,
+   "slackTakenUp": 85,
+   "nineSites12mm": 43.1,
+   "tilesClose": 70,
+   "eightSitesNoOz": 80.8,
+   "meanGapMm": 7.9,
+   "regionGapMm": {
+    "front": 11.2,
+    "crown": 3.7,
+    "side": 6.7,
+    "rear": 8.6
+   },
+   "worstGroupGoesIn": 98.3
+  },
+  "low": {
+   "label": "Every head 6 mm lower",
+   "goesIn": 99.4,
+   "slackTakenUp": 87.2,
+   "nineSites12mm": 46.9,
+   "tilesClose": 74.4,
+   "eightSitesNoOz": 90.3,
+   "meanGapMm": 7.6,
+   "regionGapMm": {
+    "front": 10.4,
+    "crown": 4,
+    "side": 6.2,
+    "rear": 8.6
+   },
+   "worstGroupGoesIn": 98.3
+  },
+  "high": {
+   "label": "Every head 6 mm taller",
+   "goesIn": 98.6,
+   "slackTakenUp": 81.7,
+   "nineSites12mm": 39.2,
+   "tilesClose": 68.1,
+   "eightSitesNoOz": 69.7,
+   "meanGapMm": 8.3,
+   "regionGapMm": {
+    "front": 12.2,
+    "crown": 3.8,
+    "side": 7.4,
+    "rear": 8.6
+   },
+   "worstGroupGoesIn": 95
+  },
+  "zgLow": {
+   "label": "Widest level lower on the head (0.24 of its height, not 0.29)",
+   "goesIn": 99.4,
+   "slackTakenUp": 82.5,
+   "nineSites12mm": 41.9,
+   "tilesClose": 65,
+   "eightSitesNoOz": 69.4,
+   "meanGapMm": 8.5,
+   "regionGapMm": {
+    "front": 12.9,
+    "crown": 4,
+    "side": 7.7,
+    "rear": 8.6
+   },
+   "worstGroupGoesIn": 98.3
+  },
+  "zgHigh": {
+   "label": "Widest level higher (0.34)",
+   "goesIn": 98.6,
+   "slackTakenUp": 87.2,
+   "nineSites12mm": 40.6,
+   "tilesClose": 73.6,
+   "eightSitesNoOz": 84.4,
+   "meanGapMm": 7.6,
+   "regionGapMm": {
+    "front": 9.9,
+    "crown": 4.3,
+    "side": 6.2,
+    "rear": 8.8
+   },
+   "worstGroupGoesIn": 96.7
+  },
+  "dome": {
+   "label": "Squarer crown (exponent 2.3, not 2.05)",
+   "goesIn": 98.6,
+   "slackTakenUp": 83.3,
+   "nineSites12mm": 42.5,
+   "tilesClose": 70.8,
+   "eightSitesNoOz": 85.8,
+   "meanGapMm": 7.6,
+   "regionGapMm": {
+    "front": 9.4,
+    "crown": 4,
+    "side": 6.2,
+    "rear": 9.4
+   },
+   "worstGroupGoesIn": 95
+  },
+  "rho0": {
+   "label": "Head length, breadth and height unrelated",
+   "goesIn": 99.4,
+   "slackTakenUp": 84.7,
+   "nineSites12mm": 43.1,
+   "tilesClose": 69.4,
+   "eightSitesNoOz": 79.4,
+   "meanGapMm": 8,
+   "regionGapMm": {
+    "front": 11.2,
+    "crown": 3.8,
+    "side": 6.8,
+    "rear": 8.8
+   },
+   "worstGroupGoesIn": 98.3
+  },
+  "rho5": {
+   "label": "Strongly related (0.5)",
+   "goesIn": 99.2,
+   "slackTakenUp": 85.8,
+   "nineSites12mm": 43.3,
+   "tilesClose": 70.8,
+   "eightSitesNoOz": 82.8,
+   "meanGapMm": 7.8,
+   "regionGapMm": {
+    "front": 11.1,
+    "crown": 3.6,
+    "side": 6.7,
+    "rear": 8.5
+   },
+   "worstGroupGoesIn": 98.3
+  },
+  "forward": {
+   "label": "Worn 5 mm forward of best and 3 mm high",
+   "goesIn": 99.2,
+   "slackTakenUp": 82.8,
+   "nineSites12mm": 5.3,
+   "tilesClose": 58.1,
+   "eightSitesNoOz": 50,
+   "meanGapMm": 9.4,
+   "regionGapMm": {
+    "front": 8.6,
+    "crown": 5.9,
+    "side": 7.7,
+    "rear": 12.8
+   },
+   "worstGroupGoesIn": 98.3
+  },
+  "tilt0": {
+   "label": "No tilt allowed",
+   "goesIn": 97.5,
+   "slackTakenUp": 77.5,
+   "nineSites12mm": 23.9,
+   "tilesClose": 23.9,
+   "eightSitesNoOz": 32.8,
+   "meanGapMm": 11.5,
+   "regionGapMm": {
+    "front": 17.8,
+    "crown": 11.5,
+    "side": 9.7,
+    "rear": 6.8
+   },
+   "worstGroupGoesIn": 93.3
+  }
+ },
+ "net": {
+  "4": {
+   "goesInAndNetHasRoom": 94.7,
+   "andStillReachesForeheadAndBack": 94,
+   "withoutRaising": 51.1,
+   "meanRaiseMm": 1.1,
+   "meanTileGapMm": 8.5
+  },
+  "7": {
+   "goesInAndNetHasRoom": 81.1,
+   "andStillReachesForeheadAndBack": 46.5,
+   "withoutRaising": 6.8,
+   "meanRaiseMm": 3.6,
+   "meanTileGapMm": 10.2
+  }
+ }
+}

@@ -1,0 +1,3093 @@
+{
+ "_status": "PROPOSAL ONLY. Not a controlled socket map. The principal has chosen neither a layout nor two sizes. Numbers are separate for each layout.",
+ "_generator": "hardware/design/checks/packing/two-size.ts --lists",
+ "_frame": "mm: +x forward, +y right, +z down; z = 0 the ear-eye plane, x = 0 midway between the ears.",
+ "_cases": "none: bodies may touch, rim at the shell edge. allowances: 1 mm of air, 5 mm at the edge, 60 x 20 mm strips kept free at front and back (all assumed).",
+ "layouts": [
+  {
+   "shell": "small60",
+   "case": "none",
+   "label": "Head-shaped, small: 34 tiles of 40 mm",
+   "tileMm": 40,
+   "wearer": "16th percentile",
+   "boards": [
+    {
+     "id": "P1",
+     "centre": 6,
+     "sockets": [
+      6,
+      8,
+      3,
+      1,
+      2,
+      7
+     ]
+    },
+    {
+     "id": "P2",
+     "centre": 20,
+     "sockets": [
+      20,
+      26,
+      19,
+      15,
+      18,
+      25
+     ]
+    },
+    {
+     "id": "P3",
+     "centre": 32,
+     "sockets": [
+      32,
+      34,
+      29,
+      27,
+      28,
+      33
+     ]
+    },
+    {
+     "id": "P4",
+     "centre": 22,
+     "sockets": [22, 24, 31]
+    },
+    {
+     "id": "P5",
+     "centre": 21,
+     "sockets": [21, 23, 30]
+    },
+    {
+     "id": "P6",
+     "centre": 10,
+     "sockets": [
+      10,
+      14,
+      17,
+      12,
+      5
+     ]
+    },
+    {
+     "id": "P7",
+     "centre": 9,
+     "sockets": [
+      9,
+      13,
+      16,
+      11,
+      4
+     ]
+    }
+   ],
+   "sockets": [
+    {
+     "id": 1,
+     "xMm": 95.306,
+     "yMm": 0,
+     "zMm": -58.471,
+     "normal": [0.979256, 0, -0.202628],
+     "flatDirection": [0.202628, 0, 0.979256],
+     "mirrorOf": 1,
+     "nearest1020": "Fpz",
+     "siteDistanceMm": 7.3,
+     "zones": [
+      "Frontal Left",
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P1"
+    },
+    {
+     "id": 2,
+     "xMm": 83.666,
+     "yMm": -35.612,
+     "zMm": -75.924,
+     "normal": [0.832258, -0.390846, -0.393174],
+     "flatDirection": [0.428769, 0.004225, 0.903404],
+     "mirrorOf": 3,
+     "nearest1020": "Fp1",
+     "siteDistanceMm": 27.9,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P1"
+    },
+    {
+     "id": 3,
+     "xMm": 83.666,
+     "yMm": 35.612,
+     "zMm": -75.924,
+     "normal": [0.832258, 0.390846, -0.393174],
+     "flatDirection": [0.428769, -0.004225, 0.903404],
+     "mirrorOf": 2,
+     "nearest1020": "Fp2",
+     "siteDistanceMm": 27.9,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P1"
+    },
+    {
+     "id": 4,
+     "xMm": 58.378,
+     "yMm": -66.503,
+     "zMm": -60.106,
+     "normal": [0.41332, -0.888878, -0.197643],
+     "flatDirection": [0.764776, 0.221049, 0.605189],
+     "mirrorOf": 5,
+     "nearest1020": "F7",
+     "siteDistanceMm": 17,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P7"
+    },
+    {
+     "id": 5,
+     "xMm": 58.378,
+     "yMm": 66.503,
+     "zMm": -60.106,
+     "normal": [0.41332, 0.888878, -0.197643],
+     "flatDirection": [0.764776, -0.221049, 0.605189],
+     "mirrorOf": 4,
+     "nearest1020": "F8",
+     "siteDistanceMm": 17,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P6"
+    },
+    {
+     "id": 6,
+     "xMm": 78.453,
+     "yMm": 0,
+     "zMm": -95.671,
+     "normal": [0.796557, 0, -0.604564],
+     "flatDirection": [0.604564, 0, 0.796557],
+     "mirrorOf": 6,
+     "nearest1020": "Fz",
+     "siteDistanceMm": 22,
+     "zones": [
+      "Frontal Left",
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P1"
+    },
+    {
+     "id": 7,
+     "xMm": 57.406,
+     "yMm": -32.119,
+     "zMm": -109.474,
+     "normal": [0.534195, -0.382803, -0.753722],
+     "flatDirection": [0.806177, -0.037618, 0.590478],
+     "mirrorOf": 8,
+     "nearest1020": "F3",
+     "siteDistanceMm": 22.5,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 10.9,
+     "board": "P1"
+    },
+    {
+     "id": 8,
+     "xMm": 57.406,
+     "yMm": 32.119,
+     "zMm": -109.474,
+     "normal": [0.534195, 0.382803, -0.753722],
+     "flatDirection": [0.806177, 0.037618, 0.590478],
+     "mirrorOf": 7,
+     "nearest1020": "F4",
+     "siteDistanceMm": 22.5,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 10.9,
+     "board": "P1"
+    },
+    {
+     "id": 9,
+     "xMm": 30.72,
+     "yMm": -61.997,
+     "zMm": -93.293,
+     "normal": [0.16238, -0.845867, -0.508077],
+     "flatDirection": [-0.780203, 0.205168, -0.590922],
+     "mirrorOf": 10,
+     "nearest1020": "F3",
+     "siteDistanceMm": 30.3,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)",
+      "Motor / SMA"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 51,
+     "board": "P7"
+    },
+    {
+     "id": 10,
+     "xMm": 30.72,
+     "yMm": 61.997,
+     "zMm": -93.293,
+     "normal": [0.16238, 0.845867, -0.508077],
+     "flatDirection": [-0.780203, -0.205168, -0.590922],
+     "mirrorOf": 9,
+     "nearest1020": "F4",
+     "siteDistanceMm": 30.3,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)",
+      "Motor / SMA"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 51,
+     "board": "P6"
+    },
+    {
+     "id": 11,
+     "xMm": 16.674,
+     "yMm": -76.359,
+     "zMm": -56.155,
+     "normal": [0.053459, -0.988062, -0.144484],
+     "flatDirection": [0.979848, 0.079791, -0.183115],
+     "mirrorOf": 12,
+     "nearest1020": "T7",
+     "siteDistanceMm": 24.5,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "lobeSharePct": 57,
+     "motorSharePct": 17.9,
+     "board": "P7"
+    },
+    {
+     "id": 12,
+     "xMm": 16.674,
+     "yMm": 76.359,
+     "zMm": -56.155,
+     "normal": [0.053459, 0.988062, -0.144484],
+     "flatDirection": [0.979848, -0.079791, -0.183115],
+     "mirrorOf": 11,
+     "nearest1020": "T8",
+     "siteDistanceMm": 24.5,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "lobeSharePct": 57,
+     "motorSharePct": 17.9,
+     "board": "P6"
+    },
+    {
+     "id": 13,
+     "xMm": 12.053,
+     "yMm": -35.713,
+     "zMm": -122.959,
+     "normal": [0.054469, -0.513639, -0.856276],
+     "flatDirection": [0.996048, 0.088201, 0.010453],
+     "mirrorOf": 14,
+     "nearest1020": "C3",
+     "siteDistanceMm": 31.5,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "lobeSharePct": 94.3,
+     "motorSharePct": 27.6,
+     "board": "P7"
+    },
+    {
+     "id": 14,
+     "xMm": 12.053,
+     "yMm": 35.713,
+     "zMm": -122.959,
+     "normal": [0.054469, 0.513639, -0.856276],
+     "flatDirection": [0.996048, -0.088201, 0.010453],
+     "mirrorOf": 13,
+     "nearest1020": "C4",
+     "siteDistanceMm": 31.5,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "lobeSharePct": 94.3,
+     "motorSharePct": 27.6,
+     "board": "P6"
+    },
+    {
+     "id": 15,
+     "xMm": -5.894,
+     "yMm": 0,
+     "zMm": -132.992,
+     "normal": [-0.051368, 0, -0.99868],
+     "flatDirection": [0.99868, 0, -0.051368],
+     "mirrorOf": 15,
+     "nearest1020": "Cz",
+     "siteDistanceMm": 3.3,
+     "zones": [
+      "Frontal Left",
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)"
+     ],
+     "lobeSharePct": 51.9,
+     "motorSharePct": 0,
+     "board": "P2"
+    },
+    {
+     "id": 16,
+     "xMm": -12.171,
+     "yMm": -64.733,
+     "zMm": -92.064,
+     "normal": [-0.037629, -0.875005, -0.482649],
+     "flatDirection": [0.993315, 0.019993, -0.113687],
+     "mirrorOf": 17,
+     "nearest1020": "C3",
+     "siteDistanceMm": 16.2,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 73.4,
+     "motorSharePct": 0,
+     "board": "P7"
+    },
+    {
+     "id": 17,
+     "xMm": -12.171,
+     "yMm": 64.733,
+     "zMm": -92.064,
+     "normal": [-0.037629, 0.875005, -0.482649],
+     "flatDirection": [0.993315, -0.019993, -0.113687],
+     "mirrorOf": 16,
+     "nearest1020": "C4",
+     "siteDistanceMm": 16.2,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 73.4,
+     "motorSharePct": 0,
+     "board": "P6"
+    },
+    {
+     "id": 18,
+     "xMm": -28.696,
+     "yMm": -37.807,
+     "zMm": -119.255,
+     "normal": [-0.196261, -0.528694, -0.825811],
+     "flatDirection": [0.975618, -0.020907, -0.218479],
+     "mirrorOf": 19,
+     "nearest1020": "C3",
+     "siteDistanceMm": 34.9,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 99,
+     "motorSharePct": 0,
+     "board": "P2"
+    },
+    {
+     "id": 19,
+     "xMm": -28.696,
+     "yMm": 37.807,
+     "zMm": -119.255,
+     "normal": [-0.196261, 0.528694, -0.825811],
+     "flatDirection": [0.975618, 0.020907, -0.218479],
+     "mirrorOf": 18,
+     "nearest1020": "C4",
+     "siteDistanceMm": 34.9,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 99,
+     "motorSharePct": 0,
+     "board": "P2"
+    },
+    {
+     "id": 20,
+     "xMm": -45.441,
+     "yMm": 0,
+     "zMm": -122.839,
+     "normal": [-0.443247, 0, -0.8964],
+     "flatDirection": [0.8964, 0, -0.443247],
+     "mirrorOf": 20,
+     "nearest1020": "Pz",
+     "siteDistanceMm": 23.9,
+     "zones": [
+      "Parietal Left",
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P2"
+    },
+    {
+     "id": 21,
+     "xMm": -24.039,
+     "yMm": -76.26,
+     "zMm": -52.795,
+     "normal": [-0.094358, -0.988659, -0.116835],
+     "flatDirection": [0.975164, -0.068167, -0.210732],
+     "mirrorOf": 22,
+     "nearest1020": "T7",
+     "siteDistanceMm": 23.3,
+     "zones": [
+      "Temporal Left",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "lobeSharePct": 95.2,
+     "motorSharePct": 0,
+     "board": "P5"
+    },
+    {
+     "id": 22,
+     "xMm": -24.039,
+     "yMm": 76.26,
+     "zMm": -52.795,
+     "normal": [-0.094358, 0.988659, -0.116835],
+     "flatDirection": [0.975164, 0.068167, -0.210732],
+     "mirrorOf": 21,
+     "nearest1020": "T8",
+     "siteDistanceMm": 23.3,
+     "zones": [
+      "Temporal Right",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "lobeSharePct": 95.2,
+     "motorSharePct": 0,
+     "board": "P4"
+    },
+    {
+     "id": 23,
+     "xMm": -51.706,
+     "yMm": -62.872,
+     "zMm": -79.693,
+     "normal": [-0.357037, -0.849426, -0.388588],
+     "flatDirection": [0.927245, -0.272024, -0.257332],
+     "mirrorOf": 24,
+     "nearest1020": "P3",
+     "siteDistanceMm": 19.2,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 80.1,
+     "motorSharePct": 0,
+     "board": "P5"
+    },
+    {
+     "id": 24,
+     "xMm": -51.706,
+     "yMm": 62.872,
+     "zMm": -79.693,
+     "normal": [-0.357037, 0.849426, -0.388588],
+     "flatDirection": [0.927245, 0.272024, -0.257332],
+     "mirrorOf": 23,
+     "nearest1020": "P4",
+     "siteDistanceMm": 19.2,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 80.1,
+     "motorSharePct": 0,
+     "board": "P4"
+    },
+    {
+     "id": 25,
+     "xMm": -67.147,
+     "yMm": -29.985,
+     "zMm": -102.492,
+     "normal": [-0.65231, -0.329765, -0.682456],
+     "flatDirection": [0.55979, -0.816644, -0.140456],
+     "mirrorOf": 26,
+     "nearest1020": "P3",
+     "siteDistanceMm": 21.4,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P2"
+    },
+    {
+     "id": 26,
+     "xMm": -67.147,
+     "yMm": 29.985,
+     "zMm": -102.492,
+     "normal": [-0.65231, 0.329765, -0.682456],
+     "flatDirection": [0.55979, 0.816644, -0.140456],
+     "mirrorOf": 25,
+     "nearest1020": "P4",
+     "siteDistanceMm": 21.4,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P2"
+    },
+    {
+     "id": 27,
+     "xMm": -87.46,
+     "yMm": 0,
+     "zMm": -81.175,
+     "normal": [-0.894813, 0, -0.446441],
+     "flatDirection": [0.446441, 0, -0.894813],
+     "mirrorOf": 27,
+     "nearest1020": "Oz",
+     "siteDistanceMm": 33.5,
+     "zones": [
+      "Parietal Left",
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 75.6,
+     "motorSharePct": 0,
+     "board": "P3"
+    },
+    {
+     "id": 28,
+     "xMm": -86.131,
+     "yMm": -39.838,
+     "zMm": -64.192,
+     "normal": [-0.850494, -0.454096, -0.265438],
+     "flatDirection": [-0.52114, 0.659155, 0.542151],
+     "mirrorOf": 29,
+     "nearest1020": "O1",
+     "siteDistanceMm": 22.3,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "lobeSharePct": 63.3,
+     "motorSharePct": 0,
+     "board": "P3"
+    },
+    {
+     "id": 29,
+     "xMm": -86.131,
+     "yMm": 39.838,
+     "zMm": -64.192,
+     "normal": [-0.850494, 0.454096, -0.265438],
+     "flatDirection": [-0.52114, -0.659155, 0.542151],
+     "mirrorOf": 28,
+     "nearest1020": "O2",
+     "siteDistanceMm": 22.3,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "lobeSharePct": 63.3,
+     "motorSharePct": 0,
+     "board": "P3"
+    },
+    {
+     "id": 30,
+     "xMm": -63.466,
+     "yMm": -66.348,
+     "zMm": -40.133,
+     "normal": [-0.46884, -0.88315, -0.015364],
+     "flatDirection": [0.174236, -0.075417, -0.981812],
+     "mirrorOf": 31,
+     "nearest1020": "P7",
+     "siteDistanceMm": 8.3,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "lobeSharePct": 47.5,
+     "motorSharePct": 0,
+     "board": "P5"
+    },
+    {
+     "id": 31,
+     "xMm": -63.466,
+     "yMm": 66.348,
+     "zMm": -40.133,
+     "normal": [-0.46884, 0.88315, -0.015364],
+     "flatDirection": [0.174236, 0.075417, -0.981812],
+     "mirrorOf": 30,
+     "nearest1020": "P8",
+     "siteDistanceMm": 8.3,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "lobeSharePct": 47.5,
+     "motorSharePct": 0,
+     "board": "P4"
+    },
+    {
+     "id": 32,
+     "xMm": -97.277,
+     "yMm": 0,
+     "zMm": -41.545,
+     "normal": [-0.999542, 0, -0.030272],
+     "flatDirection": [0.030272, 0, -0.999542],
+     "mirrorOf": 32,
+     "nearest1020": "Oz",
+     "siteDistanceMm": 4.4,
+     "zones": [
+      "Occipital Left",
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P3"
+    },
+    {
+     "id": 33,
+     "xMm": -89.491,
+     "yMm": -35.483,
+     "zMm": -21.276,
+     "normal": [-0.893192, -0.367617, 0.258971],
+     "flatDirection": [-0.30383, 0.068809, -0.950238],
+     "mirrorOf": 34,
+     "nearest1020": "O1",
+     "siteDistanceMm": 20.5,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P3"
+    },
+    {
+     "id": 34,
+     "xMm": -89.491,
+     "yMm": 35.483,
+     "zMm": -21.276,
+     "normal": [-0.893192, 0.367617, 0.258971],
+     "flatDirection": [-0.30383, -0.068809, -0.950238],
+     "mirrorOf": 33,
+     "nearest1020": "O2",
+     "siteDistanceMm": 20.5,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P3"
+    }
+   ]
+  },
+  {
+   "shell": "small60",
+   "case": "allowances",
+   "label": "Head-shaped, small: 28 tiles of 40 mm, with ordinary allowances",
+   "tileMm": 40,
+   "wearer": "16th percentile",
+   "boards": [
+    {
+     "id": "P1",
+     "centre": 7,
+     "sockets": [7, 10, 11]
+    },
+    {
+     "id": "P2",
+     "centre": 24,
+     "sockets": [24, 25, 26]
+    },
+    {
+     "id": "P3",
+     "centre": 6,
+     "sockets": [
+      6,
+      13,
+      9,
+      2,
+      4
+     ]
+    },
+    {
+     "id": "P4",
+     "centre": 5,
+     "sockets": [
+      5,
+      12,
+      8,
+      1,
+      3
+     ]
+    },
+    {
+     "id": "P5",
+     "centre": 15,
+     "sockets": [15, 19, 17]
+    },
+    {
+     "id": "P6",
+     "centre": 14,
+     "sockets": [14, 18, 16]
+    },
+    {
+     "id": "P7",
+     "centre": 21,
+     "sockets": [21, 23, 28]
+    },
+    {
+     "id": "P8",
+     "centre": 20,
+     "sockets": [20, 22, 27]
+    }
+   ],
+   "sockets": [
+    {
+     "id": 1,
+     "xMm": 72.248,
+     "yMm": -57.009,
+     "zMm": -63.416,
+     "normal": [0.61497, -0.749781, -0.244214],
+     "flatDirection": [-0.154514, 0.189119, -0.969721],
+     "mirrorOf": 2,
+     "nearest1020": "F7",
+     "siteDistanceMm": 27.7,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P4"
+    },
+    {
+     "id": 2,
+     "xMm": 72.248,
+     "yMm": 57.009,
+     "zMm": -63.416,
+     "normal": [0.61497, 0.749781, -0.244214],
+     "flatDirection": [-0.154514, -0.189119, -0.969721],
+     "mirrorOf": 1,
+     "nearest1020": "F8",
+     "siteDistanceMm": 27.7,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P3"
+    },
+    {
+     "id": 3,
+     "xMm": 83.845,
+     "yMm": -21.212,
+     "zMm": -84.767,
+     "normal": [0.853507, -0.179277, -0.48927],
+     "flatDirection": [0.142845, 0.983481, -0.111178],
+     "mirrorOf": 4,
+     "nearest1020": "F3",
+     "siteDistanceMm": 33.8,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P4"
+    },
+    {
+     "id": 4,
+     "xMm": 83.845,
+     "yMm": 21.212,
+     "zMm": -84.767,
+     "normal": [0.853507, 0.179277, -0.48927],
+     "flatDirection": [0.142845, -0.983481, -0.111178],
+     "mirrorOf": 3,
+     "nearest1020": "F4",
+     "siteDistanceMm": 33.8,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P3"
+    },
+    {
+     "id": 5,
+     "xMm": 53.811,
+     "yMm": -44.115,
+     "zMm": -103.82,
+     "normal": [0.451721, -0.584274, -0.674219],
+     "flatDirection": [0.509925, 0.789196, -0.342267],
+     "mirrorOf": 6,
+     "nearest1020": "F3",
+     "siteDistanceMm": 13.3,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 13,
+     "board": "P4"
+    },
+    {
+     "id": 6,
+     "xMm": 53.811,
+     "yMm": 44.115,
+     "zMm": -103.82,
+     "normal": [0.451721, 0.584274, -0.674219],
+     "flatDirection": [0.509925, -0.789196, -0.342267],
+     "mirrorOf": 5,
+     "nearest1020": "F4",
+     "siteDistanceMm": 13.3,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 13,
+     "board": "P3"
+    },
+    {
+     "id": 7,
+     "xMm": 58.536,
+     "yMm": 0,
+     "zMm": -114.999,
+     "normal": [0.581319, 0, -0.813676],
+     "flatDirection": [0, 1, 0],
+     "mirrorOf": 7,
+     "nearest1020": "Fz",
+     "siteDistanceMm": 4.4,
+     "zones": [
+      "Frontal Left",
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 13.3,
+     "board": "P1"
+    },
+    {
+     "id": 8,
+     "xMm": 33.749,
+     "yMm": -69.797,
+     "zMm": -75.386,
+     "normal": [0.171791, -0.929674, -0.325875],
+     "flatDirection": [0.203337, -0.290207, 0.935112],
+     "mirrorOf": 9,
+     "nearest1020": "F3",
+     "siteDistanceMm": 35,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 29.8,
+     "board": "P4"
+    },
+    {
+     "id": 9,
+     "xMm": 33.749,
+     "yMm": 69.797,
+     "zMm": -75.386,
+     "normal": [0.171791, 0.929674, -0.325875],
+     "flatDirection": [0.203337, 0.290207, 0.935112],
+     "mirrorOf": 8,
+     "nearest1020": "F4",
+     "siteDistanceMm": 35,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 29.8,
+     "board": "P3"
+    },
+    {
+     "id": 10,
+     "xMm": 23.586,
+     "yMm": -23.01,
+     "zMm": -127.404,
+     "normal": [0.181519, -0.307307, -0.934138],
+     "flatDirection": [0.656028, -0.669809, 0.347827],
+     "mirrorOf": 11,
+     "nearest1020": "Cz",
+     "siteDistanceMm": 34.4,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)",
+      "Motor / SMA"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 60.9,
+     "board": "P1"
+    },
+    {
+     "id": 11,
+     "xMm": 23.586,
+     "yMm": 23.01,
+     "zMm": -127.404,
+     "normal": [0.181519, 0.307307, -0.934138],
+     "flatDirection": [0.656028, 0.669809, 0.347827],
+     "mirrorOf": 10,
+     "nearest1020": "Cz",
+     "siteDistanceMm": 34.4,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)",
+      "Motor / SMA"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 60.9,
+     "board": "P1"
+    },
+    {
+     "id": 12,
+     "xMm": 5.832,
+     "yMm": -54.712,
+     "zMm": -106.926,
+     "normal": [0.013602, -0.762239, -0.647153],
+     "flatDirection": [0.624993, -0.498723, 0.600549],
+     "mirrorOf": 13,
+     "nearest1020": "C3",
+     "siteDistanceMm": 9.3,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "lobeSharePct": 82.5,
+     "motorSharePct": 19,
+     "board": "P4"
+    },
+    {
+     "id": 13,
+     "xMm": 5.832,
+     "yMm": 54.712,
+     "zMm": -106.926,
+     "normal": [0.013602, 0.762239, -0.647153],
+     "flatDirection": [0.624993, 0.498723, 0.600549],
+     "mirrorOf": 12,
+     "nearest1020": "C4",
+     "siteDistanceMm": 9.3,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "lobeSharePct": 82.5,
+     "motorSharePct": 19,
+     "board": "P3"
+    },
+    {
+     "id": 14,
+     "xMm": -19.565,
+     "yMm": -25.684,
+     "zMm": -127.127,
+     "normal": [-0.133471, -0.357603, -0.924286],
+     "flatDirection": [0.555921, -0.7991, 0.228891],
+     "mirrorOf": 15,
+     "nearest1020": "Cz",
+     "siteDistanceMm": 30.7,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 87.7,
+     "motorSharePct": 0,
+     "board": "P6"
+    },
+    {
+     "id": 15,
+     "xMm": -19.565,
+     "yMm": 25.684,
+     "zMm": -127.127,
+     "normal": [-0.133471, 0.357603, -0.924286],
+     "flatDirection": [0.555921, 0.7991, 0.228891],
+     "mirrorOf": 14,
+     "nearest1020": "Cz",
+     "siteDistanceMm": 30.7,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 87.7,
+     "motorSharePct": 0,
+     "board": "P5"
+    },
+    {
+     "id": 16,
+     "xMm": -35.451,
+     "yMm": -55.189,
+     "zMm": -101.521,
+     "normal": [-0.218804, -0.762803, -0.608487],
+     "flatDirection": [0.611856, -0.593026, 0.523405],
+     "mirrorOf": 17,
+     "nearest1020": "P3",
+     "siteDistanceMm": 29.3,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P6"
+    },
+    {
+     "id": 17,
+     "xMm": -35.451,
+     "yMm": 55.189,
+     "zMm": -101.521,
+     "normal": [-0.218804, 0.762803, -0.608487],
+     "flatDirection": [0.611856, 0.593026, 0.523405],
+     "mirrorOf": 16,
+     "nearest1020": "P4",
+     "siteDistanceMm": 29.3,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P5"
+    },
+    {
+     "id": 18,
+     "xMm": -60.018,
+     "yMm": -22.862,
+     "zMm": -111.26,
+     "normal": [-0.584655, -0.231302, -0.77761],
+     "flatDirection": [0.803344, -0.298812, -0.515121],
+     "mirrorOf": 19,
+     "nearest1020": "Pz",
+     "siteDistanceMm": 22.7,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P6"
+    },
+    {
+     "id": 19,
+     "xMm": -60.018,
+     "yMm": 22.862,
+     "zMm": -111.26,
+     "normal": [-0.584655, 0.231302, -0.77761],
+     "flatDirection": [0.803344, 0.298812, -0.515121],
+     "mirrorOf": 18,
+     "nearest1020": "Pz",
+     "siteDistanceMm": 22.7,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P5"
+    },
+    {
+     "id": 20,
+     "xMm": -46.675,
+     "yMm": -70.719,
+     "zMm": -61.007,
+     "normal": [-0.280924, -0.939114, -0.197853],
+     "flatDirection": [0.904425, -0.328021, 0.272797],
+     "mirrorOf": 21,
+     "nearest1020": "P7",
+     "siteDistanceMm": 20.7,
+     "zones": [
+      "Temporal Left",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "lobeSharePct": 59.7,
+     "motorSharePct": 0,
+     "board": "P8"
+    },
+    {
+     "id": 21,
+     "xMm": -46.675,
+     "yMm": 70.719,
+     "zMm": -61.007,
+     "normal": [-0.280924, 0.939114, -0.197853],
+     "flatDirection": [0.904425, 0.328021, 0.272797],
+     "mirrorOf": 20,
+     "nearest1020": "P8",
+     "siteDistanceMm": 20.7,
+     "zones": [
+      "Temporal Right",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "lobeSharePct": 59.7,
+     "motorSharePct": 0,
+     "board": "P7"
+    },
+    {
+     "id": 22,
+     "xMm": -76.19,
+     "yMm": -44.859,
+     "zMm": -79.408,
+     "normal": [-0.715438, -0.554644, -0.424875],
+     "flatDirection": [0.674447, -0.389496, -0.627228],
+     "mirrorOf": 23,
+     "nearest1020": "P3",
+     "siteDistanceMm": 15.5,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 88.5,
+     "motorSharePct": 0,
+     "board": "P8"
+    },
+    {
+     "id": 23,
+     "xMm": -76.19,
+     "yMm": 44.859,
+     "zMm": -79.408,
+     "normal": [-0.715438, 0.554644, -0.424875],
+     "flatDirection": [0.674447, 0.389496, -0.627228],
+     "mirrorOf": 22,
+     "nearest1020": "P4",
+     "siteDistanceMm": 15.5,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 88.5,
+     "motorSharePct": 0,
+     "board": "P7"
+    },
+    {
+     "id": 24,
+     "xMm": -85.495,
+     "yMm": 0,
+     "zMm": -84.897,
+     "normal": [-0.873406, 0, -0.486993],
+     "flatDirection": [0, 1, 0],
+     "mirrorOf": 24,
+     "nearest1020": "Pz",
+     "siteDistanceMm": 29.9,
+     "zones": [
+      "Parietal Left",
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 85.5,
+     "motorSharePct": 0,
+     "board": "P2"
+    },
+    {
+     "id": 25,
+     "xMm": -95.15,
+     "yMm": -21.894,
+     "zMm": -49.774,
+     "normal": [-0.977549, -0.177657, -0.113294],
+     "flatDirection": [0.195973, -0.569048, -0.798611],
+     "mirrorOf": 26,
+     "nearest1020": "O1",
+     "siteDistanceMm": 8,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P2"
+    },
+    {
+     "id": 26,
+     "xMm": -95.15,
+     "yMm": 21.894,
+     "zMm": -49.774,
+     "normal": [-0.977549, 0.177657, -0.113294],
+     "flatDirection": [0.195973, 0.569048, -0.798611],
+     "mirrorOf": 25,
+     "nearest1020": "O2",
+     "siteDistanceMm": 8,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P2"
+    },
+    {
+     "id": 27,
+     "xMm": -76.608,
+     "yMm": -57.168,
+     "zMm": -34.52,
+     "normal": [-0.666221, -0.744121, 0.049326],
+     "flatDirection": [0.462043, -0.463781, -0.755926],
+     "mirrorOf": 28,
+     "nearest1020": "P7",
+     "siteDistanceMm": 22.7,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "lobeSharePct": 91.6,
+     "motorSharePct": 0,
+     "board": "P8"
+    },
+    {
+     "id": 28,
+     "xMm": -76.608,
+     "yMm": 57.168,
+     "zMm": -34.52,
+     "normal": [-0.666221, 0.744121, 0.049326],
+     "flatDirection": [0.462043, 0.463781, -0.755926],
+     "mirrorOf": 27,
+     "nearest1020": "P8",
+     "siteDistanceMm": 22.7,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "lobeSharePct": 91.6,
+     "motorSharePct": 0,
+     "board": "P7"
+    }
+   ]
+  },
+  {
+   "shell": "one99",
+   "case": "none",
+   "label": "Head-shaped, large: 40 tiles of 40 mm",
+   "tileMm": 40,
+   "wearer": "66th percentile",
+   "boards": [
+    {
+     "id": "P1",
+     "centre": 3,
+     "sockets": [
+      3,
+      1,
+      6,
+      7,
+      2
+     ]
+    },
+    {
+     "id": "P2",
+     "centre": 31,
+     "sockets": [31, 26, 25]
+    },
+    {
+     "id": "P3",
+     "centre": 24,
+     "sockets": [
+      24,
+      23,
+      17,
+      16,
+      22
+     ]
+    },
+    {
+     "id": "P4",
+     "centre": 40,
+     "sockets": [
+      40,
+      39,
+      35,
+      34,
+      38
+     ]
+    },
+    {
+     "id": "P5",
+     "centre": 9,
+     "sockets": [
+      9,
+      11,
+      15,
+      13,
+      5
+     ]
+    },
+    {
+     "id": "P6",
+     "centre": 8,
+     "sockets": [
+      8,
+      10,
+      14,
+      12,
+      4
+     ]
+    },
+    {
+     "id": "P7",
+     "centre": 30,
+     "sockets": [
+      30,
+      19,
+      21,
+      28,
+      33,
+      37
+     ]
+    },
+    {
+     "id": "P8",
+     "centre": 29,
+     "sockets": [
+      29,
+      18,
+      20,
+      27,
+      32,
+      36
+     ]
+    }
+   ],
+   "sockets": [
+    {
+     "id": 1,
+     "xMm": 96.676,
+     "yMm": -42.09,
+     "zMm": -64.081,
+     "normal": [0.864827, -0.45363, -0.215163],
+     "flatDirection": [0.494898, 0.842402, 0.213152],
+     "mirrorOf": 2,
+     "nearest1020": "Fp1",
+     "siteDistanceMm": 14.5,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P1"
+    },
+    {
+     "id": 2,
+     "xMm": 96.676,
+     "yMm": 42.09,
+     "zMm": -64.081,
+     "normal": [0.864827, 0.45363, -0.215163],
+     "flatDirection": [0.494898, -0.842402, 0.213152],
+     "mirrorOf": 1,
+     "nearest1020": "Fp2",
+     "siteDistanceMm": 14.5,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P1"
+    },
+    {
+     "id": 3,
+     "xMm": 102.713,
+     "yMm": 0,
+     "zMm": -72.067,
+     "normal": [0.955767, 0, -0.294126],
+     "flatDirection": [0, 1, 0],
+     "mirrorOf": 3,
+     "nearest1020": "Fpz",
+     "siteDistanceMm": 14.2,
+     "zones": [
+      "Frontal Left",
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P1"
+    },
+    {
+     "id": 4,
+     "xMm": 64.148,
+     "yMm": -71.767,
+     "zMm": -62.18,
+     "normal": [0.399092, -0.900802, -0.171118],
+     "flatDirection": [0.02523, -0.175765, 0.984109],
+     "mirrorOf": 5,
+     "nearest1020": "F7",
+     "siteDistanceMm": 16,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P6"
+    },
+    {
+     "id": 5,
+     "xMm": 64.148,
+     "yMm": 71.767,
+     "zMm": -62.18,
+     "normal": [0.399092, 0.900802, -0.171118],
+     "flatDirection": [0.02523, 0.175765, 0.984109],
+     "mirrorOf": 4,
+     "nearest1020": "F8",
+     "siteDistanceMm": 16,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P5"
+    },
+    {
+     "id": 6,
+     "xMm": 83.931,
+     "yMm": -23.92,
+     "zMm": -103.473,
+     "normal": [0.760547, -0.20713, -0.615358],
+     "flatDirection": [0.601575, -0.131783, 0.787871],
+     "mirrorOf": 7,
+     "nearest1020": "F3",
+     "siteDistanceMm": 32.6,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P1"
+    },
+    {
+     "id": 7,
+     "xMm": 83.931,
+     "yMm": 23.92,
+     "zMm": -103.473,
+     "normal": [0.760547, 0.20713, -0.615358],
+     "flatDirection": [0.601575, 0.131783, 0.787871],
+     "mirrorOf": 6,
+     "nearest1020": "F4",
+     "siteDistanceMm": 32.6,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P1"
+    },
+    {
+     "id": 8,
+     "xMm": 58.054,
+     "yMm": -57.693,
+     "zMm": -101.654,
+     "normal": [0.392749, -0.737854, -0.548926],
+     "flatDirection": [-0.768364, -0.59126, 0.245005],
+     "mirrorOf": 9,
+     "nearest1020": "F3",
+     "siteDistanceMm": 6.2,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 3.1,
+     "board": "P6"
+    },
+    {
+     "id": 9,
+     "xMm": 58.054,
+     "yMm": 57.693,
+     "zMm": -101.654,
+     "normal": [0.392749, 0.737854, -0.548926],
+     "flatDirection": [-0.768364, 0.59126, 0.245005],
+     "mirrorOf": 8,
+     "nearest1020": "F4",
+     "siteDistanceMm": 6.2,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 3.1,
+     "board": "P5"
+    },
+    {
+     "id": 10,
+     "xMm": 50.78,
+     "yMm": -26.471,
+     "zMm": -128.975,
+     "normal": [0.417963, -0.289643, -0.861054],
+     "flatDirection": [-0.855567, 0.193202, -0.480289],
+     "mirrorOf": 11,
+     "nearest1020": "Fz",
+     "siteDistanceMm": 29.5,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 39.2,
+     "board": "P6"
+    },
+    {
+     "id": 11,
+     "xMm": 50.78,
+     "yMm": 26.471,
+     "zMm": -128.975,
+     "normal": [0.417963, 0.289643, -0.861054],
+     "flatDirection": [-0.855567, -0.193202, -0.480289],
+     "mirrorOf": 10,
+     "nearest1020": "Fz",
+     "siteDistanceMm": 29.5,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 39.2,
+     "board": "P5"
+    },
+    {
+     "id": 12,
+     "xMm": 26.692,
+     "yMm": -76.65,
+     "zMm": -79.889,
+     "normal": [0.09785, -0.948029, -0.302766],
+     "flatDirection": [0.928659, -0.022397, 0.370259],
+     "mirrorOf": 13,
+     "nearest1020": "F7",
+     "siteDistanceMm": 42.8,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "lobeSharePct": 97.8,
+     "motorSharePct": 39.7,
+     "board": "P6"
+    },
+    {
+     "id": 13,
+     "xMm": 26.692,
+     "yMm": 76.65,
+     "zMm": -79.889,
+     "normal": [0.09785, 0.948029, -0.302766],
+     "flatDirection": [0.928659, 0.022397, 0.370259],
+     "mirrorOf": 12,
+     "nearest1020": "F8",
+     "siteDistanceMm": 42.8,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "lobeSharePct": 97.8,
+     "motorSharePct": 39.7,
+     "board": "P5"
+    },
+    {
+     "id": 14,
+     "xMm": 20.208,
+     "yMm": -55.907,
+     "zMm": -117.711,
+     "normal": [0.080389, -0.736176, -0.671999],
+     "flatDirection": [-0.11018, 0.663486, -0.740031],
+     "mirrorOf": 15,
+     "nearest1020": "C3",
+     "siteDistanceMm": 25.5,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)",
+      "Motor / SMA"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 59.8,
+     "board": "P6"
+    },
+    {
+     "id": 15,
+     "xMm": 20.208,
+     "yMm": 55.907,
+     "zMm": -117.711,
+     "normal": [0.080389, 0.736176, -0.671999],
+     "flatDirection": [-0.11018, -0.663486, -0.740031],
+     "mirrorOf": 14,
+     "nearest1020": "C4",
+     "siteDistanceMm": 25.5,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)",
+      "Motor / SMA"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 59.8,
+     "board": "P5"
+    },
+    {
+     "id": 16,
+     "xMm": 10.823,
+     "yMm": -21.635,
+     "zMm": -140.552,
+     "normal": [0.052481, -0.290664, -0.955385],
+     "flatDirection": [0.917316, -0.364086, 0.161159],
+     "mirrorOf": 17,
+     "nearest1020": "Cz",
+     "siteDistanceMm": 26.3,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "lobeSharePct": 97.6,
+     "motorSharePct": 23,
+     "board": "P3"
+    },
+    {
+     "id": 17,
+     "xMm": 10.823,
+     "yMm": 21.635,
+     "zMm": -140.552,
+     "normal": [0.052481, 0.290664, -0.955385],
+     "flatDirection": [0.917316, 0.364086, 0.161159],
+     "mirrorOf": 16,
+     "nearest1020": "Cz",
+     "siteDistanceMm": 26.3,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "lobeSharePct": 97.6,
+     "motorSharePct": 23,
+     "board": "P3"
+    },
+    {
+     "id": 18,
+     "xMm": -2.316,
+     "yMm": -83.016,
+     "zMm": -51.539,
+     "normal": [-0.002341, -0.997417, -0.07179],
+     "flatDirection": [0.924027, -0.029605, 0.381179],
+     "mirrorOf": 19,
+     "nearest1020": "T7",
+     "siteDistanceMm": 7.7,
+     "zones": [
+      "Temporal Left",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "lobeSharePct": 96.4,
+     "motorSharePct": 0,
+     "board": "P8"
+    },
+    {
+     "id": 19,
+     "xMm": -2.316,
+     "yMm": 83.016,
+     "zMm": -51.539,
+     "normal": [-0.002341, 0.997417, -0.07179],
+     "flatDirection": [0.924027, 0.029605, 0.381179],
+     "mirrorOf": 18,
+     "nearest1020": "T8",
+     "siteDistanceMm": 7.7,
+     "zones": [
+      "Temporal Right",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "lobeSharePct": 96.4,
+     "motorSharePct": 0,
+     "board": "P7"
+    },
+    {
+     "id": 20,
+     "xMm": -11.311,
+     "yMm": -71.843,
+     "zMm": -94.588,
+     "normal": [-0.027384, -0.902188, -0.430473],
+     "flatDirection": [0.931215, -0.179592, 0.317152],
+     "mirrorOf": 21,
+     "nearest1020": "C3",
+     "siteDistanceMm": 20.7,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 65.8,
+     "motorSharePct": 1.4,
+     "board": "P8"
+    },
+    {
+     "id": 21,
+     "xMm": -11.311,
+     "yMm": 71.843,
+     "zMm": -94.588,
+     "normal": [-0.027384, 0.902188, -0.430473],
+     "flatDirection": [0.931215, 0.179592, 0.317152],
+     "mirrorOf": 20,
+     "nearest1020": "C4",
+     "siteDistanceMm": 20.7,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 65.8,
+     "motorSharePct": 1.4,
+     "board": "P7"
+    },
+    {
+     "id": 22,
+     "xMm": -21.459,
+     "yMm": -43.632,
+     "zMm": -128.591,
+     "normal": [-0.102922, -0.585358, -0.804216],
+     "flatDirection": [0.92616, -0.351301, 0.13717],
+     "mirrorOf": 23,
+     "nearest1020": "C3",
+     "siteDistanceMm": 28.9,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 86.4,
+     "motorSharePct": 0,
+     "board": "P3"
+    },
+    {
+     "id": 23,
+     "xMm": -21.459,
+     "yMm": 43.632,
+     "zMm": -128.591,
+     "normal": [-0.102922, 0.585358, -0.804216],
+     "flatDirection": [0.92616, 0.351301, 0.13717],
+     "mirrorOf": 22,
+     "nearest1020": "C4",
+     "siteDistanceMm": 28.9,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 86.4,
+     "motorSharePct": 0,
+     "board": "P3"
+    },
+    {
+     "id": 24,
+     "xMm": -28.683,
+     "yMm": 0,
+     "zMm": -140.578,
+     "normal": [-0.241053, 0, -0.970512],
+     "flatDirection": [0, 1, 0],
+     "mirrorOf": 24,
+     "nearest1020": "Cz",
+     "siteDistanceMm": 23.9,
+     "zones": [
+      "Parietal Left",
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P3"
+    },
+    {
+     "id": 25,
+     "xMm": -61.642,
+     "yMm": -23.183,
+     "zMm": -123.81,
+     "normal": [-0.533824, -0.223354, -0.815564],
+     "flatDirection": [0.619575, -0.759688, -0.197489],
+     "mirrorOf": 26,
+     "nearest1020": "Pz",
+     "siteDistanceMm": 25.7,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P2"
+    },
+    {
+     "id": 26,
+     "xMm": -61.642,
+     "yMm": 23.183,
+     "zMm": -123.81,
+     "normal": [-0.533824, 0.223354, -0.815564],
+     "flatDirection": [0.619575, 0.759688, -0.197489],
+     "mirrorOf": 25,
+     "nearest1020": "Pz",
+     "siteDistanceMm": 25.7,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P2"
+    },
+    {
+     "id": 27,
+     "xMm": -51.563,
+     "yMm": -59.811,
+     "zMm": -102.966,
+     "normal": [-0.32258, -0.76974, -0.550856],
+     "flatDirection": [-0.006425, 0.583734, -0.811919],
+     "mirrorOf": 28,
+     "nearest1020": "P3",
+     "siteDistanceMm": 19,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P8"
+    },
+    {
+     "id": 28,
+     "xMm": -51.563,
+     "yMm": 59.811,
+     "zMm": -102.966,
+     "normal": [-0.32258, 0.76974, -0.550856],
+     "flatDirection": [-0.006425, -0.583734, -0.811919],
+     "mirrorOf": 27,
+     "nearest1020": "P4",
+     "siteDistanceMm": 19,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P7"
+    },
+    {
+     "id": 29,
+     "xMm": -41.98,
+     "yMm": -77.89,
+     "zMm": -66.189,
+     "normal": [-0.19487, -0.961678, -0.192873],
+     "flatDirection": [-0.689152, -0.005677, 0.724595],
+     "mirrorOf": 30,
+     "nearest1020": "P7",
+     "siteDistanceMm": 28,
+     "zones": [
+      "Temporal Left",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "lobeSharePct": 83,
+     "motorSharePct": 0,
+     "board": "P8"
+    },
+    {
+     "id": 30,
+     "xMm": -41.98,
+     "yMm": 77.89,
+     "zMm": -66.189,
+     "normal": [-0.19487, 0.961678, -0.192873],
+     "flatDirection": [-0.689152, 0.005677, 0.724595],
+     "mirrorOf": 29,
+     "nearest1020": "P8",
+     "siteDistanceMm": 28,
+     "zones": [
+      "Temporal Right",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "lobeSharePct": 83,
+     "motorSharePct": 0,
+     "board": "P7"
+    },
+    {
+     "id": 31,
+     "xMm": -91.848,
+     "yMm": 0,
+     "zMm": -95.73,
+     "normal": [-0.84583, 0, -0.533452],
+     "flatDirection": [0, 1, 0],
+     "mirrorOf": 31,
+     "nearest1020": "Pz",
+     "siteDistanceMm": 27.8,
+     "zones": [
+      "Parietal Left",
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 94.5,
+     "motorSharePct": 0,
+     "board": "P2"
+    },
+    {
+     "id": 32,
+     "xMm": -83.065,
+     "yMm": -55.691,
+     "zMm": -74.386,
+     "normal": [-0.665664, -0.680629, -0.305999],
+     "flatDirection": [0.735392, -0.667992, -0.113952],
+     "mirrorOf": 33,
+     "nearest1020": "P3",
+     "siteDistanceMm": 25.1,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 68.7,
+     "motorSharePct": 0,
+     "board": "P8"
+    },
+    {
+     "id": 33,
+     "xMm": -83.065,
+     "yMm": 55.691,
+     "zMm": -74.386,
+     "normal": [-0.665664, 0.680629, -0.305999],
+     "flatDirection": [0.735392, 0.667992, -0.113952],
+     "mirrorOf": 32,
+     "nearest1020": "P4",
+     "siteDistanceMm": 25.1,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 68.7,
+     "motorSharePct": 0,
+     "board": "P7"
+    },
+    {
+     "id": 34,
+     "xMm": -104.248,
+     "yMm": -20.57,
+     "zMm": -60.759,
+     "normal": [-0.971593, -0.150313, -0.18279],
+     "flatDirection": [0.233428, -0.481538, -0.844768],
+     "mirrorOf": 35,
+     "nearest1020": "O1",
+     "siteDistanceMm": 15.7,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "lobeSharePct": 94,
+     "motorSharePct": 0,
+     "board": "P4"
+    },
+    {
+     "id": 35,
+     "xMm": -104.248,
+     "yMm": 20.57,
+     "zMm": -60.759,
+     "normal": [-0.971593, 0.150313, -0.18279],
+     "flatDirection": [0.233428, 0.481538, -0.844768],
+     "mirrorOf": 34,
+     "nearest1020": "O2",
+     "siteDistanceMm": 15.7,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "lobeSharePct": 94,
+     "motorSharePct": 0,
+     "board": "P4"
+    },
+    {
+     "id": 36,
+     "xMm": -70.463,
+     "yMm": -70.523,
+     "zMm": -36.251,
+     "normal": [-0.465779, -0.883374, 0.051966],
+     "flatDirection": [-0.884116, 0.462088, -0.06938],
+     "mirrorOf": 37,
+     "nearest1020": "P7",
+     "siteDistanceMm": 11.7,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "lobeSharePct": 63.3,
+     "motorSharePct": 0,
+     "board": "P8"
+    },
+    {
+     "id": 37,
+     "xMm": -70.463,
+     "yMm": 70.523,
+     "zMm": -36.251,
+     "normal": [-0.465779, 0.883374, 0.051966],
+     "flatDirection": [-0.884116, -0.462088, -0.06938],
+     "mirrorOf": 36,
+     "nearest1020": "P8",
+     "siteDistanceMm": 11.7,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "lobeSharePct": 63.3,
+     "motorSharePct": 0,
+     "board": "P7"
+    },
+    {
+     "id": 38,
+     "xMm": -98.212,
+     "yMm": -40.059,
+     "zMm": -24.345,
+     "normal": [-0.882954, -0.412822, 0.223541],
+     "flatDirection": [0.40308, -0.910748, -0.089805],
+     "mirrorOf": 39,
+     "nearest1020": "O1",
+     "siteDistanceMm": 21.5,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P4"
+    },
+    {
+     "id": 39,
+     "xMm": -98.212,
+     "yMm": 40.059,
+     "zMm": -24.345,
+     "normal": [-0.882954, 0.412822, 0.223541],
+     "flatDirection": [0.40308, 0.910748, -0.089805],
+     "mirrorOf": 38,
+     "nearest1020": "O2",
+     "siteDistanceMm": 21.5,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P4"
+    },
+    {
+     "id": 40,
+     "xMm": -104.951,
+     "yMm": 0,
+     "zMm": -23.409,
+     "normal": [-0.969721, 0, 0.244216],
+     "flatDirection": [0, 1, 0],
+     "mirrorOf": 40,
+     "nearest1020": "Oz",
+     "siteDistanceMm": 23.2,
+     "zones": [
+      "Occipital Left",
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P4"
+    }
+   ]
+  },
+  {
+   "shell": "one99",
+   "case": "allowances",
+   "label": "Head-shaped, large: 34 tiles of 40 mm, with ordinary allowances",
+   "tileMm": 40,
+   "wearer": "66th percentile",
+   "boards": [
+    {
+     "id": "P1",
+     "centre": 3,
+     "sockets": [
+      3,
+      1,
+      4,
+      5,
+      2
+     ]
+    },
+    {
+     "id": "P2",
+     "centre": 12,
+     "sockets": [
+      12,
+      10,
+      15,
+      16,
+      11
+     ]
+    },
+    {
+     "id": "P3",
+     "centre": 21,
+     "sockets": [
+      21,
+      19,
+      24,
+      25,
+      20
+     ]
+    },
+    {
+     "id": "P4",
+     "centre": 30,
+     "sockets": [30, 31, 32]
+    },
+    {
+     "id": "P5",
+     "centre": 27,
+     "sockets": [27, 29, 34]
+    },
+    {
+     "id": "P6",
+     "centre": 26,
+     "sockets": [26, 28, 33]
+    },
+    {
+     "id": "P7",
+     "centre": 14,
+     "sockets": [
+      14,
+      23,
+      18,
+      9,
+      7
+     ]
+    },
+    {
+     "id": "P8",
+     "centre": 13,
+     "sockets": [
+      13,
+      22,
+      17,
+      8,
+      6
+     ]
+    }
+   ],
+   "sockets": [
+    {
+     "id": 1,
+     "xMm": 90.887,
+     "yMm": -43.007,
+     "zMm": -79.201,
+     "normal": [0.799284, -0.47688, -0.365692],
+     "flatDirection": [0.599281, 0.67787, 0.425857],
+     "mirrorOf": 2,
+     "nearest1020": "Fp1",
+     "siteDistanceMm": 27.6,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P1"
+    },
+    {
+     "id": 2,
+     "xMm": 90.887,
+     "yMm": 43.007,
+     "zMm": -79.201,
+     "normal": [0.799284, 0.47688, -0.365692],
+     "flatDirection": [0.599281, -0.67787, 0.425857],
+     "mirrorOf": 1,
+     "nearest1020": "Fp2",
+     "siteDistanceMm": 27.6,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P1"
+    },
+    {
+     "id": 3,
+     "xMm": 95.34,
+     "yMm": 0,
+     "zMm": -89.737,
+     "normal": [0.881215, 0, -0.472715],
+     "flatDirection": [0, 1, 0],
+     "mirrorOf": 3,
+     "nearest1020": "Fpz",
+     "siteDistanceMm": 31.4,
+     "zones": [
+      "Frontal Left",
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P1"
+    },
+    {
+     "id": 4,
+     "xMm": 70.671,
+     "yMm": -21.016,
+     "zMm": -117.699,
+     "normal": [0.627631, -0.182707, -0.756767],
+     "flatDirection": [0.605009, -0.497285, 0.621829],
+     "mirrorOf": 5,
+     "nearest1020": "Fz",
+     "siteDistanceMm": 21,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P1"
+    },
+    {
+     "id": 5,
+     "xMm": 70.671,
+     "yMm": 21.016,
+     "zMm": -117.699,
+     "normal": [0.627631, 0.182707, -0.756767],
+     "flatDirection": [0.605009, 0.497285, 0.621829],
+     "mirrorOf": 4,
+     "nearest1020": "Fz",
+     "siteDistanceMm": 21,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P1"
+    },
+    {
+     "id": 6,
+     "xMm": 57.121,
+     "yMm": -59.72,
+     "zMm": -99.485,
+     "normal": [0.376166, -0.764615, -0.52332],
+     "flatDirection": [0.507674, -0.302391, 0.806738],
+     "mirrorOf": 7,
+     "nearest1020": "F3",
+     "siteDistanceMm": 8.2,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 4.3,
+     "board": "P8"
+    },
+    {
+     "id": 7,
+     "xMm": 57.121,
+     "yMm": 59.72,
+     "zMm": -99.485,
+     "normal": [0.376166, 0.764615, -0.52332],
+     "flatDirection": [0.507674, 0.302391, 0.806738],
+     "mirrorOf": 6,
+     "nearest1020": "F4",
+     "siteDistanceMm": 8.2,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 4.3,
+     "board": "P7"
+    },
+    {
+     "id": 8,
+     "xMm": 34.425,
+     "yMm": -78.487,
+     "zMm": -69.567,
+     "normal": [0.142272, -0.965547, -0.217892],
+     "flatDirection": [0.522256, 0.260221, -0.812116],
+     "mirrorOf": 9,
+     "nearest1020": "F7",
+     "siteDistanceMm": 30.7,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 16.3,
+     "board": "P8"
+    },
+    {
+     "id": 9,
+     "xMm": 34.425,
+     "yMm": 78.487,
+     "zMm": -69.567,
+     "normal": [0.142272, 0.965547, -0.217892],
+     "flatDirection": [0.522256, -0.260221, -0.812116],
+     "mirrorOf": 8,
+     "nearest1020": "F8",
+     "siteDistanceMm": 30.7,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 16.3,
+     "board": "P7"
+    },
+    {
+     "id": 10,
+     "xMm": 31.71,
+     "yMm": -41.866,
+     "zMm": -127.999,
+     "normal": [0.18971, -0.553129, -0.811208],
+     "flatDirection": [0.599694, -0.588913, 0.541801],
+     "mirrorOf": 11,
+     "nearest1020": "F3",
+     "siteDistanceMm": 41.2,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)",
+      "Motor / SMA"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 72.7,
+     "board": "P2"
+    },
+    {
+     "id": 11,
+     "xMm": 31.71,
+     "yMm": 41.866,
+     "zMm": -127.999,
+     "normal": [0.18971, 0.553129, -0.811208],
+     "flatDirection": [0.599694, 0.588913, 0.541801],
+     "mirrorOf": 10,
+     "nearest1020": "F4",
+     "siteDistanceMm": 41.2,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)",
+      "Motor / SMA"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 72.7,
+     "board": "P2"
+    },
+    {
+     "id": 12,
+     "xMm": 31.813,
+     "yMm": 0,
+     "zMm": -139.753,
+     "normal": [0.269047, 0, -0.963127],
+     "flatDirection": [0, 1, 0],
+     "mirrorOf": 12,
+     "nearest1020": "Cz",
+     "siteDistanceMm": 36,
+     "zones": [
+      "Frontal Left",
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Motor / SMA"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 80.9,
+     "board": "P2"
+    },
+    {
+     "id": 13,
+     "xMm": 10.013,
+     "yMm": -67.81,
+     "zMm": -102.278,
+     "normal": [0.023688, -0.863259, -0.504204],
+     "flatDirection": [-0.516233, 0.42134, -0.745638],
+     "mirrorOf": 14,
+     "nearest1020": "C3",
+     "siteDistanceMm": 18.3,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)",
+      "Motor / SMA"
+     ],
+     "lobeSharePct": 95.4,
+     "motorSharePct": 41.2,
+     "board": "P8"
+    },
+    {
+     "id": 14,
+     "xMm": 10.013,
+     "yMm": 67.81,
+     "zMm": -102.278,
+     "normal": [0.023688, 0.863259, -0.504204],
+     "flatDirection": [-0.516233, -0.42134, -0.745638],
+     "mirrorOf": 13,
+     "nearest1020": "C4",
+     "siteDistanceMm": 18.3,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)",
+      "Motor / SMA"
+     ],
+     "lobeSharePct": 95.4,
+     "motorSharePct": 41.2,
+     "board": "P7"
+    },
+    {
+     "id": 15,
+     "xMm": -7.688,
+     "yMm": -23.466,
+     "zMm": -140.1,
+     "normal": [-0.029909, -0.318913, -0.947312],
+     "flatDirection": [0.845552, 0.497349, -0.19413],
+     "mirrorOf": 16,
+     "nearest1020": "Cz",
+     "siteDistanceMm": 23.5,
+     "zones": [
+      "Frontal Left",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Left (excl. midline)"
+     ],
+     "lobeSharePct": 51.4,
+     "motorSharePct": 0,
+     "board": "P2"
+    },
+    {
+     "id": 16,
+     "xMm": -7.688,
+     "yMm": 23.466,
+     "zMm": -140.1,
+     "normal": [-0.029909, 0.318913, -0.947312],
+     "flatDirection": [0.845552, -0.497349, -0.19413],
+     "mirrorOf": 15,
+     "nearest1020": "Cz",
+     "siteDistanceMm": 23.5,
+     "zones": [
+      "Frontal Right",
+      "All",
+      "Frontal",
+      "Vault (excl. Occipital)",
+      "Frontal Right (excl. midline)"
+     ],
+     "lobeSharePct": 51.4,
+     "motorSharePct": 0,
+     "board": "P2"
+    },
+    {
+     "id": 17,
+     "xMm": -7.423,
+     "yMm": -82.229,
+     "zMm": -59.03,
+     "normal": [-0.012864, -0.991588, -0.128794],
+     "flatDirection": [0.999764, -0.015013, 0.015732],
+     "mirrorOf": 18,
+     "nearest1020": "T7",
+     "siteDistanceMm": 15,
+     "zones": [
+      "Temporal Left",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "lobeSharePct": 94.5,
+     "motorSharePct": 0,
+     "board": "P8"
+    },
+    {
+     "id": 18,
+     "xMm": -7.423,
+     "yMm": 82.229,
+     "zMm": -59.03,
+     "normal": [-0.012864, 0.991588, -0.128794],
+     "flatDirection": [0.999764, 0.015013, 0.015732],
+     "mirrorOf": 17,
+     "nearest1020": "T8",
+     "siteDistanceMm": 15,
+     "zones": [
+      "Temporal Right",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "lobeSharePct": 94.5,
+     "motorSharePct": 0,
+     "board": "P7"
+    },
+    {
+     "id": 19,
+     "xMm": -42.203,
+     "yMm": -43.94,
+     "zMm": -123.414,
+     "normal": [-0.281717, -0.569056, -0.772536],
+     "flatDirection": [0.925869, -0.372517, -0.063233],
+     "mirrorOf": 20,
+     "nearest1020": "P3",
+     "siteDistanceMm": 37.7,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P3"
+    },
+    {
+     "id": 20,
+     "xMm": -42.203,
+     "yMm": 43.94,
+     "zMm": -123.414,
+     "normal": [-0.281717, 0.569056, -0.772536],
+     "flatDirection": [0.925869, 0.372517, -0.063233],
+     "mirrorOf": 19,
+     "nearest1020": "P4",
+     "siteDistanceMm": 37.7,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P3"
+    },
+    {
+     "id": 21,
+     "xMm": -46.167,
+     "yMm": 0,
+     "zMm": -134.648,
+     "normal": [-0.400259, 0, -0.916402],
+     "flatDirection": [0, 1, 0],
+     "mirrorOf": 21,
+     "nearest1020": "Pz",
+     "siteDistanceMm": 30.8,
+     "zones": [
+      "Parietal Left",
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P3"
+    },
+    {
+     "id": 22,
+     "xMm": -32.851,
+     "yMm": -70.916,
+     "zMm": -92.504,
+     "normal": [-0.143679, -0.895652, -0.420909],
+     "flatDirection": [0.611332, 0.254137, -0.749458],
+     "mirrorOf": 23,
+     "nearest1020": "C3",
+     "siteDistanceMm": 34.8,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 85.2,
+     "motorSharePct": 0,
+     "board": "P8"
+    },
+    {
+     "id": 23,
+     "xMm": -32.851,
+     "yMm": 70.916,
+     "zMm": -92.504,
+     "normal": [-0.143679, 0.895652, -0.420909],
+     "flatDirection": [0.611332, -0.254137, -0.749458],
+     "mirrorOf": 22,
+     "nearest1020": "C4",
+     "siteDistanceMm": 34.8,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 85.2,
+     "motorSharePct": 0,
+     "board": "P7"
+    },
+    {
+     "id": 24,
+     "xMm": -76.271,
+     "yMm": -22.171,
+     "zMm": -112.38,
+     "normal": [-0.683411, -0.191955, -0.704346],
+     "flatDirection": [0.670998, -0.545252, -0.502456],
+     "mirrorOf": 25,
+     "nearest1020": "Pz",
+     "siteDistanceMm": 22.3,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P3"
+    },
+    {
+     "id": 25,
+     "xMm": -76.271,
+     "yMm": 22.171,
+     "zMm": -112.38,
+     "normal": [-0.683411, 0.191955, -0.704346],
+     "flatDirection": [0.670998, 0.545252, -0.502456],
+     "mirrorOf": 24,
+     "nearest1020": "Pz",
+     "siteDistanceMm": 22.3,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P3"
+    },
+    {
+     "id": 26,
+     "xMm": -49.113,
+     "yMm": -78.136,
+     "zMm": -53.385,
+     "normal": [-0.247862, -0.964532, -0.090787],
+     "flatDirection": [0.968332, -0.24955, 0.007566],
+     "mirrorOf": 27,
+     "nearest1020": "P7",
+     "siteDistanceMm": 14.5,
+     "zones": [
+      "Temporal Left",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "lobeSharePct": 65.6,
+     "motorSharePct": 0,
+     "board": "P6"
+    },
+    {
+     "id": 27,
+     "xMm": -49.113,
+     "yMm": 78.136,
+     "zMm": -53.385,
+     "normal": [-0.247862, 0.964532, -0.090787],
+     "flatDirection": [0.968332, 0.24955, 0.007566],
+     "mirrorOf": 26,
+     "nearest1020": "P8",
+     "siteDistanceMm": 14.5,
+     "zones": [
+      "Temporal Right",
+      "All",
+      "Vault (excl. Occipital)"
+     ],
+     "lobeSharePct": 65.6,
+     "motorSharePct": 0,
+     "board": "P5"
+    },
+    {
+     "id": 28,
+     "xMm": -79.894,
+     "yMm": -56.833,
+     "zMm": -78.263,
+     "normal": [-0.62599, -0.701288, -0.341073],
+     "flatDirection": [0.779113, -0.543667, -0.312104],
+     "mirrorOf": 29,
+     "nearest1020": "P3",
+     "siteDistanceMm": 20.6,
+     "zones": [
+      "Parietal Left",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 82.9,
+     "motorSharePct": 0,
+     "board": "P6"
+    },
+    {
+     "id": 29,
+     "xMm": -79.894,
+     "yMm": 56.833,
+     "zMm": -78.263,
+     "normal": [-0.62599, 0.701288, -0.341073],
+     "flatDirection": [0.779113, 0.543667, -0.312104],
+     "mirrorOf": 28,
+     "nearest1020": "P4",
+     "siteDistanceMm": 20.6,
+     "zones": [
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 82.9,
+     "motorSharePct": 0,
+     "board": "P5"
+    },
+    {
+     "id": 30,
+     "xMm": -98.485,
+     "yMm": 0,
+     "zMm": -83.329,
+     "normal": [-0.913088, 0, -0.407763],
+     "flatDirection": [0, 1, 0],
+     "mirrorOf": 30,
+     "nearest1020": "Oz",
+     "siteDistanceMm": 31.8,
+     "zones": [
+      "Parietal Left",
+      "Parietal Right",
+      "All",
+      "Vault (excl. Occipital)",
+      "Posterior"
+     ],
+     "lobeSharePct": 63.9,
+     "motorSharePct": 0,
+     "board": "P4"
+    },
+    {
+     "id": 31,
+     "xMm": -105.287,
+     "yMm": -23.708,
+     "zMm": -47.93,
+     "normal": [-0.980813, -0.18593, -0.058624],
+     "flatDirection": [0.163472, -0.620517, -0.766965],
+     "mirrorOf": 32,
+     "nearest1020": "O1",
+     "siteDistanceMm": 6.4,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P4"
+    },
+    {
+     "id": 32,
+     "xMm": -105.287,
+     "yMm": 23.708,
+     "zMm": -47.93,
+     "normal": [-0.980813, 0.18593, -0.058624],
+     "flatDirection": [0.163472, 0.620517, -0.766965],
+     "mirrorOf": 31,
+     "nearest1020": "O2",
+     "siteDistanceMm": 6.4,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P4"
+    },
+    {
+     "id": 33,
+     "xMm": -86.242,
+     "yMm": -58.917,
+     "zMm": -32.177,
+     "normal": [-0.686224, -0.719295, 0.108214],
+     "flatDirection": [0.417531, -0.511338, -0.751134],
+     "mirrorOf": 34,
+     "nearest1020": "P7",
+     "siteDistanceMm": 28.6,
+     "zones": [
+      "Occipital Left",
+      "All",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P6"
+    },
+    {
+     "id": 34,
+     "xMm": -86.242,
+     "yMm": 58.917,
+     "zMm": -32.177,
+     "normal": [-0.686224, 0.719295, 0.108214],
+     "flatDirection": [0.417531, 0.511338, -0.751134],
+     "mirrorOf": 33,
+     "nearest1020": "P8",
+     "siteDistanceMm": 28.6,
+     "zones": [
+      "Occipital Right",
+      "All",
+      "Posterior"
+     ],
+     "lobeSharePct": 100,
+     "motorSharePct": 0,
+     "board": "P5"
+    }
+   ]
+  }
+ ]
+}
