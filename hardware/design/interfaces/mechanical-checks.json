@@ -1,0 +1,543 @@
+{
+ "_generator": "hardware/design/interfaces/mechanical-checks.ts",
+ "_status": "Calculated on modelled adults, not measured. Working file, not a controlled document.",
+ "assumed": {
+  "earFront": 8,
+  "earRear": -28,
+  "earTop": 30,
+  "earProtrusion": 20,
+  "eyeBelowSellion": 5,
+  "eyeBehindSellion": 8,
+  "eyeRelief": 18,
+  "lensHalfHeight": 25,
+  "armHeight": 10,
+  "cupHalfHeight": 47,
+  "cupThick": 35,
+  "cupGap": 3,
+  "shellOut": 30,
+  "net": 4
+ },
+ "sittingDown": {
+  "people": 480,
+  "edgeAboveEarTop": {
+   "p5": -26.3,
+   "median": -15,
+   "p95": -3.6,
+   "pctClear": 2,
+   "pctClearBy3": 1
+  },
+  "roomBesideEarInsideBowl": {
+   "p5": 3.8,
+   "median": 9.4,
+   "p95": 14.9,
+   "pctAtLeastEar": 0
+  },
+  "edgeAboveNoseBridge": {
+   "p5": 19.6,
+   "median": 22.3,
+   "p95": 28.8
+  },
+  "edgeAboveTopOfLens": {
+   "p5": -0.4,
+   "median": 2.3,
+   "p95": 8.8,
+   "pctClear": 91,
+   "pctClearForArm": 2
+  },
+  "upwardViewDeg": {
+   "p5": 20.5,
+   "median": 25.2,
+   "p95": 29.7
+  },
+  "helmetOverhangPastLens": {
+   "p5": 30.9,
+   "median": 41.8,
+   "p95": 54.5
+  }
+ },
+ "raisedForNet": {
+  "people": 480,
+  "edgeAboveEarTop": {
+   "p5": -25.3,
+   "median": -13.7,
+   "p95": -0.3,
+   "pctClear": 5,
+   "pctClearBy3": 3
+  },
+  "roomBesideEarInsideBowl": {
+   "p5": 3.8,
+   "median": 9.4,
+   "p95": 14.9,
+   "pctAtLeastEar": 0
+  },
+  "edgeAboveNoseBridge": {
+   "p5": 20.6,
+   "median": 23.7,
+   "p95": 30.7
+  },
+  "edgeAboveTopOfLens": {
+   "p5": 0.6,
+   "median": 3.7,
+   "p95": 10.7,
+   "pctClear": 98,
+   "pctClearForArm": 7
+  },
+  "upwardViewDeg": {
+   "p5": 21.2,
+   "median": 26.1,
+   "p95": 33
+  },
+  "helmetOverhangPastLens": {
+   "p5": 30.5,
+   "median": 41.7,
+   "p95": 54.4
+  }
+ },
+ "earCups": {
+  "cupTopAboveCanal": 47,
+  "shellEdge": 30,
+  "overlap": 20,
+  "innerFaceHalfBreadth": 84.4,
+  "outerFaceHalfBreadth": 114.4,
+  "cupTopRoomUnderEdge": 27,
+  "earClearIfEdgeIs": [
+   {
+    "edge": 30,
+    "pctOfPeople": 5
+   },
+   {
+    "edge": 35,
+    "pctOfPeople": 14
+   },
+   {
+    "edge": 40,
+    "pctOfPeople": 31
+   },
+   {
+    "edge": 45,
+    "pctOfPeople": 58
+   },
+   {
+    "edge": 50,
+    "pctOfPeople": 81
+   },
+   {
+    "edge": 57,
+    "pctOfPeople": 97
+   },
+   {
+    "edge": 60,
+    "pctOfPeople": 99
+   }
+  ],
+  "lowestSideTiles": [
+   {
+    "i": 27,
+    "x": -48.9,
+    "y": -79.1,
+    "lowestPoint": 32.7
+   },
+   {
+    "i": 28,
+    "x": -48.9,
+    "y": 79.1,
+    "lowestPoint": 32.7
+   },
+   {
+    "i": 16,
+    "x": -3.6,
+    "y": -84.1,
+    "lowestPoint": 38
+   },
+   {
+    "i": 17,
+    "x": -3.6,
+    "y": 84.1,
+    "lowestPoint": 38
+   },
+   {
+    "i": 5,
+    "x": 40.1,
+    "y": -79,
+    "lowestPoint": 48.5
+   },
+   {
+    "i": 6,
+    "x": 40.1,
+    "y": 79,
+    "lowestPoint": 48.5
+   },
+   {
+    "i": 20,
+    "x": -33.5,
+    "y": -73,
+    "lowestPoint": 71.3
+   },
+   {
+    "i": 21,
+    "x": -33.5,
+    "y": 73,
+    "lowestPoint": 71.3
+   }
+  ],
+  "ifEdgeIsRaised": [
+   {
+    "edgeRaisedTo": 33,
+    "tilesCut": []
+   },
+   {
+    "edgeRaisedTo": 36,
+    "tilesCut": []
+   },
+   {
+    "edgeRaisedTo": 40,
+    "tilesCut": [
+     16,
+     17
+    ]
+   },
+   {
+    "edgeRaisedTo": 45,
+    "tilesCut": [
+     16,
+     17
+    ]
+   },
+   {
+    "edgeRaisedTo": 50,
+    "tilesCut": [
+     5,
+     6,
+     16,
+     17
+    ]
+   }
+  ]
+ },
+ "heatPost": [
+  {
+   "name": "8 mm post, sliding cap, 0.5 mm pad",
+   "steps": [
+    {
+     "part": "Light board's insulation, 0.05 mm at 0.2 W/mK over the tile",
+     "KperW": 0.21
+    },
+    {
+     "part": "Post pressed into the plate behind the light board (allowance)",
+     "KperW": 0.1
+    },
+    {
+     "part": "Aluminium post, 22 mm at 167 W/mK",
+     "KperW": 2.62
+    },
+    {
+     "part": "Sliding cap, 3 mm overlap, 0.1 mm of grease at 3 W/mK",
+     "KperW": 0.44
+    },
+    {
+     "part": "Pad on the cap, 0.5 mm at 6 W/mK",
+     "KperW": 0.5
+    },
+    {
+     "part": "L3 fabric, 0.1 mm at 1 W/mK",
+     "KperW": 0.5
+    },
+    {
+     "part": "Mu-metal, 0.2 mm, uncut",
+     "KperW": 0.05
+    },
+    {
+     "part": "Heat filler in place of the PETG at the landing, 0.3 mm at 3 W/mK",
+     "KperW": 0.5
+    },
+    {
+     "part": "Aluminium insert in the carbon shell, 2.5 mm",
+     "KperW": 0.07
+    },
+    {
+     "part": "Bond to the spreader, 0.1 mm at 1 W/mK",
+     "KperW": 0.5
+    }
+   ],
+   "totalKperW": 5.5,
+   "targetKperW": 4.29
+  },
+  {
+   "name": "12 mm post, no sliding cap, 4 mm pad to take up the closing error",
+   "steps": [
+    {
+     "part": "Light board's insulation, 0.05 mm at 0.2 W/mK over the tile",
+     "KperW": 0.21
+    },
+    {
+     "part": "Post pressed into the plate behind the light board (allowance)",
+     "KperW": 0.1
+    },
+    {
+     "part": "Aluminium post, 22 mm at 167 W/mK",
+     "KperW": 1.16
+    },
+    {
+     "part": "Pad on the cap, 4 mm at 6 W/mK",
+     "KperW": 4.04
+    },
+    {
+     "part": "L3 fabric, 0.1 mm at 1 W/mK",
+     "KperW": 0.5
+    },
+    {
+     "part": "Mu-metal, 0.2 mm, uncut",
+     "KperW": 0.05
+    },
+    {
+     "part": "Heat filler in place of the PETG at the landing, 0.3 mm at 3 W/mK",
+     "KperW": 0.5
+    },
+    {
+     "part": "Aluminium insert in the carbon shell, 2.5 mm",
+     "KperW": 0.07
+    },
+    {
+     "part": "Bond to the spreader, 0.1 mm at 1 W/mK",
+     "KperW": 0.5
+    }
+   ],
+   "totalKperW": 7.1,
+   "targetKperW": 4.29
+  },
+  {
+   "name": "12 mm post, no sliding cap, 1 mm pad",
+   "steps": [
+    {
+     "part": "Light board's insulation, 0.05 mm at 0.2 W/mK over the tile",
+     "KperW": 0.21
+    },
+    {
+     "part": "Post pressed into the plate behind the light board (allowance)",
+     "KperW": 0.1
+    },
+    {
+     "part": "Aluminium post, 22 mm at 167 W/mK",
+     "KperW": 1.16
+    },
+    {
+     "part": "Pad on the cap, 1 mm at 6 W/mK",
+     "KperW": 1.01
+    },
+    {
+     "part": "L3 fabric, 0.1 mm at 1 W/mK",
+     "KperW": 0.5
+    },
+    {
+     "part": "Mu-metal, 0.2 mm, uncut",
+     "KperW": 0.05
+    },
+    {
+     "part": "Heat filler in place of the PETG at the landing, 0.3 mm at 3 W/mK",
+     "KperW": 0.5
+    },
+    {
+     "part": "Aluminium insert in the carbon shell, 2.5 mm",
+     "KperW": 0.07
+    },
+    {
+     "part": "Bond to the spreader, 0.1 mm at 1 W/mK",
+     "KperW": 0.5
+    }
+   ],
+   "totalKperW": 4.1,
+   "targetKperW": 4.29
+  },
+  {
+   "name": "12 mm post, sliding cap, 0.5 mm pad (proposed)",
+   "steps": [
+    {
+     "part": "Light board's insulation, 0.05 mm at 0.2 W/mK over the tile",
+     "KperW": 0.21
+    },
+    {
+     "part": "Post pressed into the plate behind the light board (allowance)",
+     "KperW": 0.1
+    },
+    {
+     "part": "Aluminium post, 22 mm at 167 W/mK",
+     "KperW": 1.16
+    },
+    {
+     "part": "Sliding cap, 3 mm overlap, 0.1 mm of grease at 3 W/mK",
+     "KperW": 0.29
+    },
+    {
+     "part": "Pad on the cap, 0.5 mm at 6 W/mK",
+     "KperW": 0.5
+    },
+    {
+     "part": "L3 fabric, 0.1 mm at 1 W/mK",
+     "KperW": 0.5
+    },
+    {
+     "part": "Mu-metal, 0.2 mm, uncut",
+     "KperW": 0.05
+    },
+    {
+     "part": "Heat filler in place of the PETG at the landing, 0.3 mm at 3 W/mK",
+     "KperW": 0.5
+    },
+    {
+     "part": "Aluminium insert in the carbon shell, 2.5 mm",
+     "KperW": 0.07
+    },
+    {
+     "part": "Bond to the spreader, 0.1 mm at 1 W/mK",
+     "KperW": 0.5
+    }
+   ],
+   "totalKperW": 3.9,
+   "targetKperW": 4.29
+  }
+ ],
+ "mass": {
+  "helmetOnly": 2330,
+  "share": [
+   {
+    "part": "35 tiles",
+    "grams": 465,
+    "pct": 20
+   },
+   {
+    "part": "inner bowl, floor and pocket walls",
+    "grams": 505,
+    "pct": 22
+   },
+   {
+    "part": "7 clamp plates, levers, plungers",
+    "grams": 203,
+    "pct": 9
+   },
+   {
+    "part": "7 controller boards, tails, socket pins, rear node",
+    "grams": 153,
+    "pct": 7
+   },
+   {
+    "part": "EMF L3 palladium-polyester",
+    "grams": 9,
+    "pct": 0
+   },
+   {
+    "part": "EMF L2 mu-metal and PETG",
+    "grams": 250,
+    "pct": 11
+   },
+   {
+    "part": "EMF L1 carbon-fibre shell",
+    "grams": 468,
+    "pct": 20
+   },
+   {
+    "part": "spreader, bonds and overwrap",
+    "grams": 77,
+    "pct": 3
+   },
+   {
+    "part": "4 latches, rim lip and bead, coils, fluxgates",
+    "grams": 200,
+    "pct": 9
+   }
+  ],
+  "pocketWalls": 107,
+  "cuts": [
+   {
+    "id": "M1",
+    "what": "Shell as a sandwich: two 0.75 mm carbon skins on 1 mm foam, solid under each post, latch and boss",
+    "grams": 153,
+    "costs": "Bending stiffness 94 % of solid; carbon for RF 1.5 mm, not 2.5; heat reaches the outside only at the solid spots"
+   },
+   {
+    "id": "M2",
+    "what": "Solid shell 2.0 mm, not 2.5 (instead of M1)",
+    "grams": 94,
+    "costs": "Bending stiffness 51 %; RF carbon 2.0 mm; less sideways heat spread",
+    "alternative": true
+   },
+   {
+    "id": "M3",
+    "what": "Inner bowl in PC/ABS (1.18), not glass-filled PBT (1.53)",
+    "grams": 116,
+    "costs": "Much less stiff and less resistant to creep and heat; must still hold the clamp load"
+   },
+   {
+    "id": "M4",
+    "what": "Windows through 30 % of the bowl floor behind each tile",
+    "grams": 50,
+    "costs": "Each window is a leak path: the socket floor must stay sealed (IPX4)"
+   },
+   {
+    "id": "M5",
+    "what": "Clamp plates as ribs and arms, not half-full plates",
+    "grams": 41,
+    "costs": "Plate bends more under 42 to 70 N; must stay within the plunger stroke"
+   },
+   {
+    "id": "M6",
+    "what": "Tile wall 1.2 and back 1.5 mm, not 1.5 and 2",
+    "grams": 49,
+    "costs": "Weaker removal groove and drop strength; slightly better heat flow through the back"
+   },
+   {
+    "id": "M7",
+    "what": "Face between the tiles 1.0 mm, not 1.5",
+    "grams": 20,
+    "costs": "Less stiff bowl front; easier to dent"
+   }
+  ],
+  "savedIfAllTaken": 429,
+  "afterCuts": 1901,
+  "laterParts": {
+   "note": "assumed masses for parts nobody has designed",
+   "rows": [
+    [
+     "Hub with housing",
+     300
+    ],
+    [
+     "Heat posts, aluminium 12 mm with joints",
+     348
+    ],
+    [
+     "Fit parts: dial, laces, bridge, pads",
+     180
+    ],
+    [
+     "Two ear cups and arms",
+     180
+    ],
+    [
+     "Goggles and arms",
+     130
+    ],
+    [
+     "EEG net and cable",
+     60
+    ],
+    [
+     "EEG board, node extras, cables",
+     60
+    ]
+   ]
+  },
+  "worn": {
+   "now": 3590,
+   "afterCuts": 3160
+  },
+  "tileDepth16": {
+   "addsGrams": 62
+  },
+  "balance": {
+   "grams": 3588,
+   "forwardOfEarCanals": -20,
+   "aboveEarCanals": 81
+  },
+  "copperNotAluminium8mm": 318
+ }
+}

@@ -1,10 +1,10 @@
 # Electronic part candidates: T1 helmet and hub
 
-**Status:** Candidates only. Nothing here is selected, approved or ordered.
+**Status:** Candidates only. Nothing here is approved or ordered. The one decided item is the 64-pin safety microcontroller (principal, 2026-12-26).
 
 **Date:** 2026-12-26
 
-**Scope:** 43 electronic slots and 133 rows for T1 (Home), two of which record that no part was found, with notes where T2 (Pro) needs room.
+**Scope:** 43 electronic slots and 139 rows for T1 (Home), two of which record that no part was found, with notes where T2 (Pro) needs room.
 
 **Machine-readable copy:** [electronic-candidates.csv](electronic-candidates.csv), same rows and all columns.
 
@@ -12,7 +12,7 @@
 
 ## 1. How to read this
 
-- **Opened "yes"** means the maker's datasheet was opened and the figures come from it (96 rows; two of these are a product page or selector guide, as marked).
+- **Opened "yes"** means the maker's datasheet was opened and the figures come from it (112 rows; three of these are a product page or selector guide, as marked).
 - **"Search result only"** means the figures came from a search summary. Confirm them in the datasheet before using them.
 - **"As recorded in NP-HW-HEXTILE-001"** means that document states the figures and the datasheet was not opened again here.
 - **Verdicts:** GOOD meets the requirements that have numbers, with any limit written beside it. POSSIBLE has a stated gap. LEAD needs its datasheet before it can be judged. FAILS and Avoid give the reason.
@@ -25,23 +25,47 @@
 
 ### 2.1 Tile LEDs
 
-**808-830 nm: no verified part.** Parts that fit the 3.80 mm lattice and are in band do exist, but none passed.
+**808-830 nm: one part can reach the target on paper. None is verified.** The best found is Lumixtar WL-3P3030EP120IR-830, 3.24 × 3.0 mm, which fits the 3.80 mm lattice when lined up with a row.
 
-- The two live leads are Lumixtar's 2835 part at 810 nm and Ushio's SMT830D at 830 nm. Neither datasheet could be opened.
-- By calculation, the Lumixtar part gives 212-297 mW/cm² per channel at its 150 mA rating, and the Ushio part about 212 at 100 mA. The design target is 95 mW per emitter, which is about 403.
-- Ushio's SMT810 and SMT830 fit, but are discontinued or not for new designs.
-- Parts from ams OSRAM, Luminus and Vishay at 810 nm are 3.45 to 3.85 mm square, too large for the lattice.
-- A lower target would let the leads through. The top library target recorded for the 660 nm channel is about 322 mW/cm², and neither lead reaches it. Whether the near-infrared channel needs that much is a question for the protocol owner.
+The table is calculated for the near-infrared channel alone, 45 sites, light on. The target is 95 mW per emitter, about 400 mW/cm². Average heat falls with the duty.
 
-**660-670 nm: workable, not closed.** Luminus MP-2835-1100-DR remains the best recorded. Cree LED's 2835 photo-red part is a new second source to check. No maker publishes light output at the 5-8 mA the lowest targets need, so a bench run is needed for either.
+| Part | Drive | Light per emitter | Irradiance | Shortfall | Electrical power per tile | Heat per tile | Sites for 400 mW/cm² |
+|---|---|---|---|---|---|---|---|
+| Design target | 150 mA | 95 mW | 403 mW/cm² | - | 10.8 W | 6.5 W | 45 |
+| Lumixtar 3030, 830 nm | 265 mA | 94 mW | 400 mW/cm² | none | about 19 W | about 15 W | 45 |
+| Lumixtar 3030, 830 nm | 180 mA, the command limit | 64 mW | 273 mW/cm² | 32 % | about 13 W | about 10 W | 67 |
+| Lumixtar 2835, 810 or 830 nm | 150 mA, its maximum | 60 mW | 254 mW/cm² | 37 % | 12.2 W | 9.5 W | 71 |
+| Ushio SMT830 | 100 mA, its maximum | 54 mW | 229 mW/cm² | 43 % | about 7.2 W | about 4.8 W | 79 |
+| Ushio SMT830D | 100 mA, its maximum | 50 mW | 212 mW/cm² | 47 % | about 7.2 W | about 5 W | 85 |
+| Ushio SMT810 | 100 mA, its maximum | 48 mW | 204 mW/cm² | 49 % | about 7.2 W | about 5 W | 89 |
+
+- The figures use typical flux at 25 °C, scaled in proportion to current where the datasheet gives another current. They take about 1.6 V where no voltage is given at that current. A warm tile gives less light.
+- At the lowest flux Lumixtar allows (200 mW at 700 mA), the 3030 part needs about 330 mA.
+- **What the 3030 part would cost the design:** a current command above 180 mA, a regulator above 150 mA, about 0.8 A for this channel at 24 V, and about 15 W of heat against 6.5 W. These are design changes, not part choices.
+- **Lumixtar's datasheets are weak.** They give no thermal resistance or life data, some contradict themselves, and the same curve shapes appear on different parts. Samples must be measured before anyone relies on them.
+- **Ushio is the better-documented maker**, but its parts reach about half the target.
+
+**Lattice option (`OI-HEXTILE-22`), for information only:**
+
+- Keeping 45 near-infrared sites works only with the 3030 part at about 265 mA.
+- Holding the drive at 150 mA needs about 71 sites using a 60 mW part. With 45 red sites that is 116 in the same area, a pitch of about 3.35 mm instead of 3.80 mm.
+- Lumixtar's 2.0 × 1.6 mm part would fit that pitch. The 2835 red parts would not, so the red LED would have to change too.
+
+**660-670 nm: workable, not closed.** No maker states a minimum current, so `OI-HEXTILE-29` is not settled by a datasheet.
+
+- **Cree JE2835AHR** has the best low-current data. Its curve is nearly straight down to 10 mA, about 41 mW/cm². The lowest target, 22 mW/cm², needs about 5 mA, below the end of the curve.
+- Cree sells one wavelength bin, 650-670 nm, so some parts could fall below 660 nm.
+- **Luminus MP-2835-1100-DR** is confirmed on the maker's page at 63 mW and 60 mA. Its datasheet host is still blocked.
+- A bench run at 5-30 mA is needed for either.
 
 ### 2.2 Tile photodiode
 
-**The concern in `OI-HEXTILE-26` is supported.** The part now named, Hamamatsu G12180-010A, starts at 0.9 µm, so it cannot see 660 or 808-830 nm light.
+**The concern in `OI-HEXTILE-26` is confirmed from the datasheet.** Hamamatsu rates the G12180-010A from 0.9 µm. Its curve starts at 0.8 µm at about 0.1 A/W, and nothing is given at 660 nm.
 
 - **T1-A:** Vishay VEMD4080X02 is a good candidate. It is 2 × 1.25 mm, and its response is about 81 % of peak at 660 nm and 98-99 % at 808-830 nm.
-- **T1-C:** the same part sees 1064 nm at about 24 % of peak. That is roughly 0.15 A/W by calculation, against about 0.90 A/W recorded for InGaAs. The choice is to accept the weak reading, or to add a second diode type for 1064 nm.
-- No single small surface-mount part covering all three wavelengths well was verified. Roithner's LAPD-1-06-17-LCC is the only lead.
+- **T1-C:** the same part sees 1064 nm at about 24 % of peak, roughly 0.15 A/W by calculation. The choice is to accept the weak reading, or to add a second diode type for 1064 nm.
+- **One part for 660 to 1064 nm:** none fits. Hamamatsu G10899-01K covers the range but comes in a can. Its surface-mount K12728-010K is 8 mm square. Roithner's LAPD-1-06-17-LCC is still only a lead.
+- NP-HW-HEXTILE-001 §5 uses about 0.90 A/W at 1064 nm. The G12180 datasheet gives 0.9 A/W at 1.3 µm, and its curve reads about 0.6 A/W at 1064 nm. The dose figures that use 0.90 need checking.
 
 ### 2.3 Slots with no verified candidate
 
@@ -49,8 +73,8 @@ These slots have no candidate that is both rated GOOD and read from an opened da
 
 | Slot | What is missing |
 |---|---|
-| LED-A | A low-current bench run, and the Luminus and Cree datasheets |
-| LED-B | A part. See section 2.1 |
+| LED-A | A low-current bench run, and a wavelength bin that starts at 660 nm |
+| LED-B | A measured part. One reaches the target on paper only. See section 2.1 |
 | C-MUXPD | On-resistance at 3.3 V: TMUX1108 is 8.75 Ω at most, against a 4 Ω limit |
 | C-MUXEL | A leakage limit, though the part is likely not needed on T1 |
 | H-L, H-MMC, H-I2CD | The makers' sites were blocked or refused. Leads are listed |
@@ -66,12 +90,13 @@ For H-RF, the only opened good part covers Bluetooth alone. Both single-chip rad
 These need a change in the owning document. Nothing was changed there.
 
 1. NP-HW-HUB-001 §8.1 prints DG2788A as SOT-23-8. Its datasheet shows only a 16-lead miniQFN, 2.6 × 1.8 mm.
-2. The 32-pin STM32G071 has 30 I/O. The recorded 25 pins plus six contact-check inputs come to about 31 (an inference), so the hub likely needs the 48-pin package (`OI-HUB-C20`, `OI-SWCI-58`).
+2. The 32-pin STM32G071 has too few I/O for the recorded need plus six contact-check inputs. **Closed 2026-12-26:** the principal chose the 64-pin package, subject to the pin-map review by Safety (`OI-HUB-C20`, `OI-SWCI-58`). The documents still need the change.
 3. The 4 Ω photodiode-multiplexer limit at 3.3 V (`OI-HUB-C02`) rules out the one part opened that passes on leakage. Check where the 4 Ω comes from before searching further.
 4. Integrated LED regulators have a resistor-set cap but dim by switching. The document's 8-bit current command needs a discrete circuit, or a change to the command.
 5. Nine EEG sites, once Oz is counted, need more than one 8-channel chip.
 6. PCA9548A, PCA9615 (DPJ version) and TPS25750 have orderable versions that are ending or not for new designs.
 7. Supply voltage for the 22 F store, compliance voltage and isolation class for stimulation, and noise and range for the fluxgate are not stated anywhere read. Parts for those slots cannot be settled until they are.
+8. NP-HW-HEXTILE-001 §5 states about 0.90 A/W at 1064 nm for the InGaAs diode; the datasheet curve reads about 0.6 (section 2.2).
 
 ## 4. Priority 1: tile LEDs
 
@@ -88,17 +113,21 @@ Fit means the 3.80 mm lattice rule. "mW/cm² at 45 sites" is computed from the f
 
 | Slot | Candidate | Manufacturer | Package and body size | Key figures against requirement | Lifecycle, if seen | Datasheet | Opened | Verdict |
 |---|---|---|---|---|---|---|---|---|
-| LED-A | MP-2835-1100-DR | Luminus | 2835, 3.5 × 2.8 mm | 63 mW at 60 mA; 88 mA reaches 400 mW/cm²; 11 in series typical. No minimum current stated, and the lowest targets rest on extrapolation to about 5-8 mA. A search result gives RA bin 660-665 nm | not seen | <https://www.luminus.com> | no (figures as recorded in NP-HW-HEXTILE-001) | POSSIBLE. Best on record; needs a low-current bench run |
-| LED-A | JE2835AHR (J Series 2835 photo red) | Cree LED | 2835, 3.5 × 2.8 × 0.7 mm | 650-670 nm peak; 132 mW and 2.15 V typical at 140 mA; 250 mA maximum. About 100 mA for 94 mW by linear estimate. 11 in series is 23.65 V, leaving 0.35 V for the driver; 10 is 21.5 V, below the 22.4 V floor. Minimum current not known | not seen | <https://downloads.cree-led.com/files/ds/j/JSeries-2835-Color.pdf> | no (search result only) | LEAD. New second source; the string voltage is tight and the peak-wavelength bin must be held to 660-670 |
+| LED-A | MP-2835-1100-DR | Luminus | 2835, 3.5 × 2.8 mm | 63 mW and 2.0 V at 60 mA, 660 nm peak (maker page). 200 mA maximum, no minimum current, and 655 nm peak on another maker page (search result only). As recorded in NP-HW-HEXTILE-001: 88 mA reaches 400 mW/cm²; lowest targets rest on extrapolation to about 5-8 mA | Listed as a current product (maker page) | <https://www.luminus.com/products/standardmidpower> | yes (product page only; datasheet host blocked) | POSSIBLE. No minimum current was found stated; needs a low-current bench run and the wavelength bin in writing |
+| LED-A | JE2835AHR (J Series 2835 photo red) | Cree LED | 2835, 3.5 × 2.8 × 0.7 mm | 130 mW minimum, 138 mW typical at 140 mA; 2.15 V typical, 2.3 V maximum; 250 mA maximum; 9 °C/W. Flux curve is near straight from 250 mA down to 10 mA, where it ends at about 7 % (about 10 mW, 41 mW/cm²). No minimum current is stated. About 95 mA gives 400 mW/cm², at about 2.05 V, so 11 in series is about 22.6 V. One wavelength bin only, 650-670 nm | No notice in the datasheet (Rev 3A) | <https://downloads.cree-led.com/files/ds/j/JSeries-2835-Color.pdf> | yes | POSSIBLE. Best published low-current data. Two gaps: the only wavelength bin allows 650-660 nm, and the lowest target needs about 5 mA, below the end of the curve |
+| LED-A | WL-05P2835EP120R-660 | Lumixtar | 2835, 3.5 × 2.8 mm, ±0.1 | 660-665 nm peak; 1.8-2.4 V, 2.0 V typical at 150 mA; 150 mA maximum. Output given in lumens only (5-10 lm). No minimum current, life or thermal-resistance figure | not seen | <https://img.lumixtar.com/wp-content/uploads/2025/10/660nm-Lumixtar-0.5W-2835-smd-led-WL-05P2835EP120R-660-Datasheet.pdf> | yes | POSSIBLE. The only opened datasheet whose peak-wavelength limits stay inside 660-670 nm; radiant output needed |
 | LED-A | L1SP-DRD0002800000 | Lumileds | 2835, 3.5 × 2.8 mm | About 112 mW at 120 mA; published curve starts at 25 mA (about 99 mW/cm²) | not seen | <https://lumileds.com> | no (figures as recorded in NP-HW-HEXTILE-001) | POSSIBLE. Behaviour below 25 mA not published |
 | LED-A | GH DASPA2.24 | ams OSRAM | 2.2 × 2.6 mm | 98.3 mW at 100 mA; minimum current 30 mA, a floor near 125 mW/cm² | not seen | <https://ams-osram.com> | no (figures as recorded in NP-HW-HEXTILE-001) | FAILS the lowest library targets; fits at any rotation |
 | LED-A | GH CSSRM5.24 | ams OSRAM | 3.0 mm square | About 233 mW and 1.78 V at 150 mA; minimum current 100 mA | not seen | <https://ams-osram.com> | no (figures as recorded in NP-HW-HEXTILE-001) | FAILS. No legal current cap (OI-HEXTILE-29) |
 | LED-A | VLMD31 series | Vishay | PLCC-2 | 650 nm peak, 648 nm dominant at 10 mA | not seen | <https://www.vishay.com> | yes | FAILS. Outside 660-670 nm |
-| LED-B | WL-05P2835EP120IR-810 | Lumixtar | 2835, ±0.1 mm | 805-815 nm, 810 typical; 50-70 mW and 1.6-2.0 V at 150 mA; 150 mA continuous, 200 mA peak; 120°. Computes to 212-297 mW/cm² at 45 sites. No life-test report seen | not seen | <https://img.lumixtar.com/wp-content/uploads/2025/06/810nm-Lumixtar-SMD2835-0.5W-IR-LED-WL-05P2835EP120IR-810-Datasheet.pdf> | no (search result only) | LEAD. Fits and is in band; 26-47 % below the 95 mW target; runs at its rated maximum; little-known maker; lower wavelength edge is 805 |
-| LED-B | SMT830D | Ushio (sold by Tech-LED) | 3.5 × 2.8 mm | 830 nm; 25 mW at 50 mA. Maximum current not confirmed. A linear estimate at 100 mA is about 50 mW, 212 mW/cm² at 45 sites | Listed as current (search result only) | <https://tech-led.com/p/surface-mount/smt/smt830d/> | no (search result only) | LEAD. Fits and is in band; below target flux |
-| LED-B | SMT810 | Ushio | PLCC, 3.5 × 2.8 mm | 800-820 nm; 24 mW at 50 mA; 100 mA maximum; 1.6 V typical, 2.0 V maximum | Discontinued, effective 2025-03-31 (search result only) | <https://www.ushio.co.jp/en/products/product_file/file/SMT810.pdf> | no (search result only) | FAILS on lifecycle |
-| LED-B | SMT830 | Ushio | PLCC, 3.5 × 2.8 mm | 820-840 nm; 27 mW at 50 mA; 100 mA maximum | Not for new designs, last-time buy (search result only) | <https://www.ushio.co.jp/en/products/product_file/file/SMT830.pdf> | no (search result only) | FAILS on lifecycle |
-| LED-B | SMD3030 1 W 810 nm | Lumixtar | 3030; 3.0 mm square taken from the name | 100-200 mW at 350 mA; 1.6-1.8 V; 800-810 nm peak | not seen | <https://www.lumixtar.com/smd3030-1w-ir-810nm-high-power-led.html> | no (search result only) | LEAD. Only lead with flux to spare; would need a bin at 808 nm or above, and no low-current data seen |
+| LED-B | WL-3P3030EP120IR-830 | Lumixtar | 3.24 × 3.0 × 0.6 mm, ±0.1 | 825-835 nm; 200-300 mW, 250 typical, and 1.4-1.8 V at 700 mA; 700 mA maximum; 1.2 W. By linear estimate about 265 mA gives 94 mW, 400 mW/cm² at 45 sites. No thermal resistance or life figure; the current axis of its flux curve is misprinted | not seen | <https://img.lumixtar.com/wp-content/uploads/2022/03/830nm-Lumixtar-3W-3030-smd-led-WL-3P3030EP120IR-830-Datasheet.pdf> | yes | POSSIBLE. Best found: fits row-aligned, in band, and reaches the target on paper. Needs about 265 mA against the 180 mA command range, and more heat; little-known maker |
+| LED-B | WL-1P3030EP120IR-810 | Lumixtar | 3.24 × 3.0 × 0.6 mm, ±0.1 | 805-810 nm, 807.5 typical; 200-300 mW and 1.6-1.8 V at 700 mA; 700 mA maximum; 1 W, less than 700 mA at 1.7 V. The product page says 100-200 mW at 350 mA | not seen | <https://img.lumixtar.com/wp-content/uploads/2025/11/810nm-Lumixtar-SMD3030-1W-IR-LED-WL-1P3030EP120IR-810-Datasheet.pdf> | yes | FAILS as binned: mostly below 808 nm. Same output as the 830 nm part |
+| LED-B | WL-05P2835EP120IR-810 | Lumixtar | 2835, 3.5 × 2.8 × 0.65 mm, ±0.1 | 805-815 nm, 810 typical; 50-70 mW, 60 typical, and 1.6-2.0 V at 150 mA; 150 mA maximum. 254 mW/cm² at 45 sites (212-297). No thermal resistance or life figure | not seen | <https://img.lumixtar.com/wp-content/uploads/2025/06/810nm-Lumixtar-SMD2835-0.5W-IR-LED-WL-05P2835EP120IR-810-Datasheet.pdf> | yes | FAILS the target: 37 % short at its maximum current. Lower wavelength limit is 805 nm |
+| LED-B | WL-05P2835EP120IR-830 | Lumixtar | 2835, 3.5 × 2.8 × 0.65 mm, ±0.1 | 825-835 nm; 50-70 mW and 1.6-2.0 V at 150 mA; 150 mA maximum. The 0.2 W power rating is below 150 mA at 1.8 V, so the datasheet contradicts itself | not seen | <https://img.lumixtar.com/wp-content/uploads/2025/06/830nm-Lumixtar-0.5W-2835-smd-led-WL-05P2835EP120IR-830-Datasheet.pdf> | yes | FAILS the target: 37 % short |
+| LED-B | WL-05P2016EP140R-810 | Lumixtar | 2.0 × 1.6 × 1 mm, ±0.1 | 805-810 nm, 808 typical; 50-70 mW and 1.4-1.8 V at 150 mA; 150 mA maximum | not seen | <https://img.lumixtar.com/wp-content/uploads/2025/10/810nm-Lumixtar-SMD2016-0.5W-IR-LED-WL-05P2016EP140R-810-Datasheet.pdf> | yes | FAILS the target at 45 sites: 37 % short. Small enough for a finer lattice; lower wavelength limit is 805 nm |
+| LED-B | SMT830D | Ushio | 3.5 × 2.7 × 1.8 mm, ±0.2 | 820-840 nm; 18 mW minimum, 25 mW typical, and 1.5 V typical, 1.8 V maximum, at 50 mA; 100 mA maximum; 230 mW; 80 K/W. By linear estimate about 50 mW at 100 mA, 212 mW/cm² at 45 sites (153 at minimum flux) | Current; preliminary datasheet, 2025-10 | <https://www.ushio.co.jp/en/products/product_file/file/SMT830D.pdf> | yes | FAILS the target: 47 % short at its maximum current. Best documented |
+| LED-B | SMT810 | Ushio | 3.5 × 2.7 × 1.8 mm, ±0.2 | 800-820 nm; 24 mW and 1.6 V typical, 2.0 V maximum, at 50 mA; 100 mA maximum; 200 mW; 80 K/W. About 48 mW at 100 mA, 204 mW/cm² | Not discontinued: the maker list names it as the successor to SMC810 | <https://www.ushio.co.jp/en/products/product_file/file/SMT810.pdf> | yes | FAILS the target: 49 % short. Lower wavelength limit is 800 nm |
+| LED-B | SMT830 | Ushio | not read | 820-840 nm; 27 mW and 1.6 V typical, 1.8 V maximum, at 50 mA; 100 mA maximum; 180 mW; 80 K/W. About 54 mW at 100 mA, 229 mW/cm² | Not on the maker discontinued list, which names it as the successor to SMC830; a search result marks it not for new designs | <https://www.ushio.co.jp/en/products/product_file/file/SMT830.pdf> | yes | FAILS the target: 43 % short |
 | LED-B | VSMY98145DS | Vishay | 3.85 × 3.85 × 2.24 mm | 810 nm typical; 1000 mW and 3.3 V typical at 1 A; 1 A maximum | Datasheet Rev 1.1, 2022-01-27 | <https://www.vishay.com/docs/84368/vsmy98145ds.pdf> | yes | FAILS. Does not fit the lattice |
 | LED-B | SST-10-IRD-810 and SST-06 | Luminus | 3.45 mm square, 3.65 mm maximum | 810 nm; about 220 mW and 2.82-2.85 V at 150 mA | not seen | <https://www.luminus.com> | no (figures as recorded in NP-HW-HEXTILE-001) | FAILS at 3.80 mm; needs a 4.21 mm pitch |
 | LED-B | SFH 4703AS | ams OSRAM | 3.85 mm square | 810 nm | Discontinued (product page) | <https://ams-osram.com> | yes (product page only) | FAILS on size and lifecycle |
@@ -123,8 +152,9 @@ Relative response values were read by eye from the datasheet curves, so treat th
 | PD | VEMD8080 | Vishay | 4.8 × 2.5 × 0.48 mm | Silicon, 4.6 mm². About 83 % at 660, 98 % at 808, 19 % at 1064 nm | No notice in the datasheet | <https://www.vishay.com/docs/84565/vemd8080.pdf> | yes | FAILS. Longer than one lattice site |
 | PD | VEMD6060X01 | Vishay | 4 × 2 × 1.05 mm | Silicon, 0.85 mm², 380-1070 nm, peak 820 nm. Dark current 5 nA maximum | No notice in the datasheet | <https://www.vishay.com/docs/84296/vemd6060x01.pdf> | yes | FAILS the 3.80 mm site by 0.2 mm; possible only if site 0 is relaxed |
 | PD | VEMD5060X01 | Vishay | 5 × 4 × 0.9 mm | Silicon, 7.5 mm². About 80-83 % at 660, 100 % at 808, 8 % at 1064 nm | No notice in the datasheet | <https://www.vishay.com/docs/84278/vemd5060x01.pdf> | yes | FAILS on size |
-| PD | G12180-010A (part now named) | Hamamatsu | TO-18 can | InGaAs, 0.9-1.7 µm | not seen | <https://www.hamamatsu.com> | no (search result only) | FAILS at 660 and 808-830 nm. Suits 1064 nm only, and a can does not suit the tile face |
-| PD | G10899-01K | Hamamatsu | TO-18 can | Extended InGaAs, 0.5-1.7 µm, 1 mm active diameter | not seen | <https://www.hamamatsu.com> | no (search result only) | Covers all three wavelengths but FAILS on package |
+| PD | G12180-010A (part now named) | Hamamatsu | TO-18 can | InGaAs, rated 0.9-1.7 µm. The curve starts at 0.8 µm at about 0.1 A/W; nothing is given at 660 nm. About 0.6 A/W at 1064 nm, read from the curve; 0.9 A/W is its value at 1.3 µm | No notice in the datasheet | <https://www.hamamatsu.com/content/dam/hamamatsu-photonics/sites/documents/99_SALES_LIBRARY/ssd/g12180_series_kird1121e.pdf> | yes | FAILS at 660 nm, and outside its rating at 808-830 nm. A can does not suit the tile face |
+| PD | G10899-01K | Hamamatsu | TO-18 can | InGaAs, 0.5-1.7 µm, 1 mm active diameter. 0.22 A/W at 650, 0.45 at 850 nm typical; about 0.7 at 1064 nm, read from the curve | No notice in the datasheet | <https://www.hamamatsu.com/content/dam/hamamatsu-photonics/sites/documents/99_SALES_LIBRARY/ssd/g10899_series_kird1109e.pdf> | yes | One diode covers 660 to 1064 nm, but FAILS on package |
+| PD | K12728-010K | Hamamatsu | Ceramic surface mount, 8.0 × 8.0 × 2.4 mm | Silicon over InGaAs, two outputs, 0.32-1.7 µm. About 0.33 A/W at 660 and 0.40 at 808-830 nm, read from the curve; 1064 nm falls where the two halves cross | No notice in the datasheet | <https://www.hamamatsu.com/content/dam/hamamatsu-photonics/sites/documents/99_SALES_LIBRARY/ssd/k12728-010k_kird1128e.pdf> | yes | FAILS on size |
 | PD | LAPD-1-06-17-LCC | Roithner | 6-pad ceramic carrier; size not read | InGaAs, 600-1700 nm, 1 mm. Can-packaged sibling: 0.20-0.25 A/W at 650, 0.35-0.40 at 850 nm | not seen | <https://www.roithner-laser.com> | no (search result only) | LEAD for one part on T1-C; size and datasheet needed |
 
 ## 6. Priority 3: tile electronics
@@ -157,7 +187,8 @@ The regulator meets the fixed ceiling, but none of the integrated parts takes th
 | T-U1 | STM32C011F6 | STMicroelectronics | UFQFPN20 3 × 3 mm; TSSOP20 | 32 KB flash, 6 KB RAM; up to 18 I/O; 12-bit ADC; I2C at 1 MHz with several 7-bit target addresses and wake from Stop; 2.0-3.6 V | Production data | <https://www.st.com/resource/en/datasheet/stm32c011f6.pdf> | yes | GOOD. No EEPROM, so the odometer needs flash emulation; unique ID to confirm |
 | T-U1 | MSPM0C1104 | Texas Instruments | 20-pin WQFN 3 × 3 mm; 20-pin VSSOP 5.1 × 4.9 mm | 16 KB flash, 1 KB RAM; 18 I/O; 10 ADC channels; I2C wake from Stop; unique die ID | Active (datasheet package addendum) | <https://www.ti.com/lit/gpn/mspm0c1104> | yes | GOOD on I/O; 1 KB RAM is small and the second address was not confirmed |
 | T-U1 | MSPM0L1306 | Texas Instruments | 24-pin VQFN 4 × 4 mm (20 I/O); 32-pin 5 × 5 mm (28 I/O) | 64 KB flash, 4 KB RAM; 12-bit ADC; two op-amps and a comparator inside; 1.62-3.6 V | Active (datasheet package addendum) | <https://www.ti.com/lit/gpn/mspm0l1306> | yes | GOOD. Its op-amps could serve the regulator, but a firmware-set part cannot be the independent ceiling |
-| T-U1 | ATtiny426 or ATtiny427 (class now named) | Microchip | not read | Has EEPROM, as recorded in the tile document | not seen | <https://www.microchip.com> | no | POSSIBLE; datasheet not opened |
+| T-U1 | ATtiny426 (class now named) | Microchip | 20-pin VQFN 3 × 3 mm; SSOP; SOIC | 18 I/O; 12-bit differential ADC; I2C with dual address match and wake; 128 B EEPROM; 10-byte serial number; 4 KB flash, 512 B RAM | not seen | <https://ww1.microchip.com/downloads/en/DeviceDoc/ATtiny424-426-427-824-826-827-DataSheet-DS40002311A.pdf> | yes | GOOD. Covers 15 I/O and the odometer without flash emulation. ATtiny826 or 1626 gives more memory in the same pins |
+| T-U1 | ATtiny427 | Microchip | 24-pin VQFN, 4 × 4 mm | 22 I/O; otherwise as ATtiny426 | not seen | <https://ww1.microchip.com/downloads/en/DeviceDoc/ATtiny424-426-427-824-826-827-DataSheet-DS40002311A.pdf> | yes | GOOD; most room. The 14-pin ATtiny424 has 12 I/O, too few for the upper case |
 | T-RT1 | NTCS0603E3103*LT | Vishay | 0603 | 10 kΩ; B25/85 3435 ±1 %; 1, 2, 3 or 5 % | No notice in the datasheet | <https://www.vishay.com/docs/29056/ntcs0603e3t.pdf> | yes | GOOD. Exact match |
 | T-RT1 | NTCS0402E3103*L1T | Vishay | 0402 | 10 kΩ; B25/85 3490 ±1 % | Current; replaces an older part number | <https://www.vishay.com/docs/29003/ntcs0402e3t.pdf> | yes | POSSIBLE; needs a changed conversion table |
 
@@ -227,7 +258,7 @@ Several hub requirements are not yet numbers. Where that is so, the verdict says
 | H-L | hub | Core converter coil | 1 µH ±20 %; saturation above 3 A; resistance below 0.06 Ω; ≥1.05 A RMS; shielded. (Note A) | `OI-EMCSMPS-01` |
 | H-MMC | hub | 8 GB storage | Industrial; single-level cache; 30,000 or more program-erase cycles. (Note A; CLAUDE.md §4.1) | `OI-FWHUB-62` |
 | H-RF | hub | Wi-Fi 6 and Bluetooth LE Audio radio | Bluetooth 5.3 LE Audio and Wi-Fi 6, antennas in the hub. (CLAUDE.md §4.1; Note A) | none |
-| H-SMCU | hub | Safety microcontroller package | STM32G071. The recorded need is about 25 pins, which leaves out six contact-check inputs. (Note A) | `OI-HUB-C20`, `OI-SWCI-58` |
+| H-SMCU | hub | Safety microcontroller package | STM32G071 in 64 pins: decided by the principal, 2026-12-26, subject to the pin-map review by Safety. (Note A) | `OI-HUB-C20`, `OI-SWCI-58` |
 | H-I2CD | hub and cluster controller | Differential I2C link | Differential pair link between hub and controllers; PCA9615 class. (Note A; Note C) | none |
 | H-SC | hub | 22 F energy store | 22 F; allows 50 % ageing over five years. Rail voltage and hold-up not stated. (Note A) | `OI-PWRSRC-11`, `OI-HUB-C24` |
 | H-STDAC | hub | Stimulation waveform converter | One shared converter for tDCS (≤2 mA), BES/tACS (≤1 mA, 0.5-40 Hz) and auricular VNS (≤40 mA, stop-gap), with separate enables. (Note A; CLAUDE.md §3) | `OI-VNSCLIP-09` |
@@ -267,9 +298,9 @@ Several hub requirements are not yet numbers. Where that is so, the verdict says
 | H-RF | CYW55513 | Infineon | not read | Wi-Fi 6/6E; Bluetooth 5.4 with isochronous channels and LC3 | not seen | <https://www.infineon.com> | no (search result only) | LEAD. One chip for both |
 | H-RF | STM32WBA55 with a separate Wi-Fi part | STMicroelectronics | UFQFPN48, 7 × 7 mm | Bluetooth LE with LE Audio; serial audio port | not seen | <https://www.st.com/resource/en/datasheet/stm32wba55cg.pdf> | yes | GOOD for Bluetooth only; same maker as the main processor |
 | H-RF | CC3301 | Texas Instruments | QFN-40, 5 × 5 mm | Wi-Fi 6 at 2.4 GHz; Bluetooth LE 5.4; the datasheet text does not mention LE Audio or isochronous channels | Active (datasheet package addendum) | <https://www.ti.com/lit/gpn/cc3301> | yes | POSSIBLE as the Wi-Fi half of the pair above |
-| H-SMCU | STM32G071CB | STMicroelectronics | UFQFPN48 or LQFP48, 7 × 7 mm | 44 I/O | Full production (datasheet, 2025-06) | <https://www.st.com/resource/en/datasheet/stm32g071cb.pdf> | yes | GOOD. About 31 lines are needed, by inference, so 48 pins leaves room |
-| H-SMCU | STM32G071KB | STMicroelectronics | UFQFPN32 or LQFP32 | 30 I/O | Full production (datasheet, 2025-06) | <https://www.st.com/resource/en/datasheet/stm32g071cb.pdf> | yes | FAILS by about one line on that count |
-| H-SMCU | STM32G071RB | STMicroelectronics | LQFP64, 10 × 10 mm | 60 I/O | Full production (datasheet, 2025-06) | <https://www.st.com/resource/en/datasheet/stm32g071cb.pdf> | yes | GOOD; most growth for T2 |
+| H-SMCU | STM32G071CB | STMicroelectronics | UFQFPN48 or LQFP48, 7 × 7 mm | 44 I/O | Full production (datasheet, 2025-06) | <https://www.st.com/resource/en/datasheet/stm32g071cb.pdf> | yes | Not chosen; the 64-pin package was decided |
+| H-SMCU | STM32G071KB | STMicroelectronics | UFQFPN32 or LQFP32 | 30 I/O | Full production (datasheet, 2025-06) | <https://www.st.com/resource/en/datasheet/stm32g071cb.pdf> | yes | Not chosen; too few lines for the recorded need plus six contact-check inputs |
+| H-SMCU | STM32G071RB | STMicroelectronics | LQFP64, 10 × 10 mm | 60 I/O | Full production (datasheet, 2025-06) | <https://www.st.com/resource/en/datasheet/stm32g071cb.pdf> | yes | GOOD. DECIDED: the 64-pin package, subject to the pin-map review |
 | H-I2CD | PCA9615DPZ | NXP | TSSOP-10 | 1 MHz; datasheet Rev 2, 2021-09-16 | DPJ version discontinued; DPZ replaces it (search result only) | <https://www.nxp.com> | no (search result only) | POSSIBLE; order code must be the replacement |
 | H-I2CD | PCA9616 | NXP | TSSOP type | Three-channel version, hot-swap logic | not seen | <https://www.nxp.com> | no (search result only) | POSSIBLE; third channel could carry the alert line |
 | H-I2CD | LTC4331 | Analog Devices | QFN-20, 4 × 5 mm | I2C over one pair; ±60 V fault protection; 3-5.5 V; point to point | Active (search result only) | <https://www.analog.com/en/products/ltc4331.html> | no (search result only) | POSSIBLE; needs one pair of chips per controller |
@@ -351,15 +382,16 @@ Datasheets on these sites were not opened. No other route was tried after a refu
 
 | Result | Sites |
 |---|---|
-| Blocked by this session's network rules | luminus.com, lumileds.com, downloads.cree-led.com, look.ams-osram.com, img.lumixtar.com, ushio.co.jp, tech-led.com, hamamatsu.com, roithner-laser.com, ww1.microchip.com, infineon.com, murata.com, swissbit.com, datasheet.lcsc.com, and others |
+| Blocked by this session's network rules | download.luminus.com, tech-led.com, roithner-laser.com, infineon.com, murata.com, swissbit.com, datasheet.lcsc.com, and others |
 | Reached, but the site refused the download | www.analog.com, www.nxp.com, www.digikey.com |
-| Worked | www.ti.com, www.st.com, www.vishay.com; product pages only on ams-osram.com and www.lcsc.com |
+| Allowed, but the datasheet was not found there | look.ams-osram.com (SFH 2704), lumileds.com (2835 line page has no datasheet link) |
+| Worked | www.ti.com, www.st.com, www.vishay.com, img.lumixtar.com, www.ushio.co.jp, downloads.cree-led.com, www.hamamatsu.com, ww1.microchip.com; product pages only on ams-osram.com, www.luminus.com and www.lcsc.com |
 
 A few candidates came from searches and their sites were not tried: ISSI, MK, Tecate, Nichicon, Bartington and TDK.
 
 ## 12. Next steps
 
-1. Get the Lumixtar, Ushio, Luminus and Cree datasheets, then ask each maker for output at 5-30 mA and for life-test data.
-2. Bench-test LED samples at low and full current. This closes `OI-HEXTILE-02` and `OI-HEXTILE-29` together.
+1. Ask Lumixtar for thermal-resistance, life and low-current data on the 3030 part. Ask Cree and Luminus for output at 5-30 mA and for a bin that starts at 660 nm.
+2. Bench-test LED samples at low and full current, warm and cold. This is needed to close `OI-HEXTILE-02` and `OI-HEXTILE-29`.
 3. Settle the near-infrared wavelength (`OI-LED-W1`) before ordering samples.
 4. State the missing numbers in section 3, item 7.

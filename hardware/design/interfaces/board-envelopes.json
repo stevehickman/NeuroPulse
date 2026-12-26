@@ -1,0 +1,4025 @@
+{
+ "_generator": "hardware/design/interfaces/board-envelopes.ts",
+ "_status": "Calculated, not measured. Working file, not a controlled document. Outlines are proposals.",
+ "frame": "u towards the wiring node, v across, seen from outside; mm; laid flat at the inner bowl's outer face, 17.0 from the emitting face",
+ "controllerParts": [
+  [
+   "STM32G071KB, UFQFPN32",
+   1,
+   5,
+   5,
+   0.6,
+   "pkg"
+  ],
+  [
+   "TCA9548A I2C switch, VQFN-24",
+   1,
+   4,
+   4,
+   1,
+   "pkg"
+  ],
+  [
+   "TMUX1108 photodiode mux",
+   2,
+   2.6,
+   1.8,
+   0.55,
+   "csv"
+  ],
+  [
+   "TMUX1208 temperature mux",
+   1,
+   2.6,
+   1.8,
+   0.55,
+   "csv"
+  ],
+  [
+   "OPA388 amplifier, SOT-23-5",
+   1,
+   2.9,
+   2.8,
+   1.45,
+   "pkg"
+  ],
+  [
+   "DG2788A gain switch",
+   1,
+   2.6,
+   1.8,
+   0.55,
+   "csv"
+  ],
+  [
+   "TPS27S100 24 V switch, HTSSOP-14",
+   1,
+   5,
+   6.4,
+   1.2,
+   "pkg"
+  ],
+  [
+   "SN74LVC1G27 NOR, SC70-6",
+   3,
+   2,
+   2.1,
+   1.1,
+   "pkg"
+  ],
+  [
+   "SN74LVC1G11 AND, SC70-6",
+   1,
+   2,
+   2.1,
+   1.1,
+   "pkg"
+  ],
+  [
+   "Electrode mux footprint, not fitted on T1",
+   2,
+   2.6,
+   1.8,
+   0.55,
+   "csv"
+  ],
+  [
+   "Over-temperature: quad comparator, TSSOP-14",
+   2,
+   5,
+   6.4,
+   1.2,
+   "allow"
+  ],
+  [
+   "Over-temperature: reference, SOT-23",
+   1,
+   2.9,
+   2.4,
+   1.1,
+   "allow"
+  ],
+  [
+   "Over-temperature: output driver, SC70",
+   1,
+   2,
+   2.1,
+   1.1,
+   "allow"
+  ],
+  [
+   "0402 resistors, capacitors, diodes",
+   60,
+   1,
+   0.5,
+   0.55,
+   "allow"
+  ],
+  [
+   "24 V and 3.3 V capacitors, 0805",
+   6,
+   2,
+   1.25,
+   1.25,
+   "allow"
+  ],
+  [
+   "Test and programming pads",
+   10,
+   1,
+   1,
+   0,
+   "allow"
+  ],
+  [
+   "Fixing points",
+   2,
+   4,
+   4,
+   0,
+   "allow"
+  ]
+ ],
+ "controllerNeed": {
+  "partsMm2": 440,
+  "fillLimit": 0.55,
+  "boardMm2": 800,
+  "tallestMm": 1.45,
+  "overTemperatureMm2": 119
+ },
+ "tail": {
+  "conductors": 14,
+  "was": 13,
+  "widthMm": 10,
+  "positions": 8,
+  "contactsAtNode": 112
+ },
+ "controllers": [
+  {
+   "board": 1,
+   "tiles": [
+    31,
+    32,
+    33
+   ],
+   "hand": "own mirror",
+   "outlineBoxMm": [
+    80,
+    93
+   ],
+   "boardAreaCm2": 24.7,
+   "componentIslandMm": [
+    30,
+    18
+   ],
+   "secondIslandMm": [
+    22,
+    14
+   ],
+   "secondIsland": {
+    "u": -0.6,
+    "v": 17,
+    "angleDeg": 135
+   },
+   "islandMm2": 848,
+   "needMm2": 800,
+   "islandFillPct": 52,
+   "fits": true,
+   "islandCentre": [
+    -8.6,
+    -17
+   ],
+   "islandAngleDeg": 135,
+   "farthestContactMm": 72,
+   "leastPossibleReachToSocketCentreMm": 30,
+   "flatVersusCurvedMm": 0.1,
+   "tailLengthMm": 70,
+   "islandOnBowlFace": {
+    "cornerStandOffMm": 1.47,
+    "roomToOuterBowlMm": 5.81,
+    "roomWorstCaseMm": 4.23
+   },
+   "islandOnTopOfClampStation": {
+    "cornerStandOffMm": 1.42,
+    "roomToOuterBowlMm": 2.36,
+    "roomWorstCaseMm": 0.78
+   },
+   "contactIslands": [
+    {
+     "socket": 31,
+     "u": -37.4,
+     "v": 6,
+     "angleDeg": 150
+    },
+    {
+     "socket": 32,
+     "u": 24.1,
+     "v": 33.8,
+     "angleDeg": 27
+    },
+    {
+     "socket": 33,
+     "u": 24.1,
+     "v": -33.8,
+     "angleDeg": -27
+    }
+   ],
+   "posts": [
+    [
+     -27,
+     0
+    ],
+    [
+     13.5,
+     28.3
+    ],
+    [
+     13.5,
+     -28.3
+    ]
+   ],
+   "clampBoss": [
+    -3.9,
+    0
+   ],
+   "outline": [
+    [
+     -46.1,
+     -2.6
+    ],
+    [
+     -39.6,
+     -6.1
+    ],
+    [
+     -35.1,
+     1.9
+    ],
+    [
+     -19.1,
+     11.4
+    ],
+    [
+     -16.1,
+     -3.6
+    ],
+    [
+     -25.6,
+     -13.1
+    ],
+    [
+     -4.1,
+     -34.1
+    ],
+    [
+     8.4,
+     -21.1
+    ],
+    [
+     -5.1,
+     -8.1
+    ],
+    [
+     -9.1,
+     13.4
+    ],
+    [
+     -6.6,
+     13.4
+    ],
+    [
+     1.9,
+     4.4
+    ],
+    [
+     6.4,
+     8.9
+    ],
+    [
+     18.4,
+     4.9
+    ],
+    [
+     18.9,
+     -35.6
+    ],
+    [
+     16.4,
+     -40.6
+    ],
+    [
+     15.4,
+     -43.1
+    ],
+    [
+     22.4,
+     -46.1
+    ],
+    [
+     25.9,
+     -38.6
+    ],
+    [
+     28.9,
+     -36.1
+    ],
+    [
+     28.9,
+     -32.6
+    ],
+    [
+     32.9,
+     -26.1
+    ],
+    [
+     32.9,
+     -24.6
+    ],
+    [
+     28.9,
+     -23.1
+    ],
+    [
+     28.9,
+     22.9
+    ],
+    [
+     32.4,
+     24.4
+    ],
+    [
+     32.9,
+     25.9
+    ],
+    [
+     28.9,
+     32.9
+    ],
+    [
+     28.4,
+     36.9
+    ],
+    [
+     25.9,
+     38.4
+    ],
+    [
+     22.4,
+     46.4
+    ],
+    [
+     14.9,
+     42.9
+    ],
+    [
+     19.4,
+     34.9
+    ],
+    [
+     18.9,
+     15.4
+    ],
+    [
+     6.9,
+     19.4
+    ],
+    [
+     -3.6,
+     29.9
+    ],
+    [
+     -9.1,
+     23.9
+    ],
+    [
+     -17.1,
+     24.9
+    ],
+    [
+     -30.6,
+     15.9
+    ],
+    [
+     -35.1,
+     18.4
+    ],
+    [
+     -38.6,
+     11.4
+    ],
+    [
+     -42.1,
+     8.4
+    ],
+    [
+     -42.6,
+     4.4
+    ],
+    [
+     -45.6,
+     0.4
+    ]
+   ]
+  },
+  {
+   "board": 2,
+   "tiles": [
+    11,
+    18,
+    19,
+    13,
+    10,
+    9,
+    12
+   ],
+   "hand": "own mirror",
+   "outlineBoxMm": [
+    102,
+    113
+   ],
+   "boardAreaCm2": 40.5,
+   "componentIslandMm": [
+    50,
+    18
+   ],
+   "secondIslandMm": null,
+   "secondIsland": null,
+   "islandMm2": 900,
+   "needMm2": 800,
+   "islandFillPct": 49,
+   "fits": true,
+   "islandCentre": [
+    -31.2,
+    -7
+   ],
+   "islandAngleDeg": 135,
+   "farthestContactMm": 82,
+   "leastPossibleReachToSocketCentreMm": 56,
+   "flatVersusCurvedMm": 1.8,
+   "tailLengthMm": 297,
+   "islandOnBowlFace": {
+    "cornerStandOffMm": 3.45,
+    "roomToOuterBowlMm": 3.88,
+    "roomWorstCaseMm": 2.3
+   },
+   "islandOnTopOfClampStation": {
+    "cornerStandOffMm": 3.33,
+    "roomToOuterBowlMm": 0.5,
+    "roomWorstCaseMm": -1.08
+   },
+   "contactIslands": [
+    {
+     "socket": 11,
+     "u": 0,
+     "v": 12,
+     "angleDeg": 90
+    },
+    {
+     "socket": 18,
+     "u": 31.2,
+     "v": 25.1,
+     "angleDeg": -158
+    },
+    {
+     "socket": 19,
+     "u": 31.2,
+     "v": -25.1,
+     "angleDeg": 158
+    },
+    {
+     "socket": 13,
+     "u": -10.4,
+     "v": -51,
+     "angleDeg": 153
+    },
+    {
+     "socket": 10,
+     "u": -52.7,
+     "v": -31.7,
+     "angleDeg": -150
+    },
+    {
+     "socket": 9,
+     "u": -42.3,
+     "v": 37.7,
+     "angleDeg": 90
+    },
+    {
+     "socket": 12,
+     "u": -0.4,
+     "v": 44.4,
+     "angleDeg": -93
+    }
+   ],
+   "posts": [
+    [
+     0,
+     0
+    ],
+    [
+     42.3,
+     29.6
+    ],
+    [
+     42.3,
+     -29.6
+    ],
+    [
+     0.3,
+     -56.4
+    ],
+    [
+     -42.3,
+     -25.7
+    ],
+    [
+     -42.3,
+     25.7
+    ],
+    [
+     0.3,
+     56.4
+    ]
+   ],
+   "clampBoss": [
+    23.1,
+    0
+   ],
+   "outline": [
+    [
+     -61.4,
+     -24.2
+    ],
+    [
+     -57.9,
+     -30.2
+    ],
+    [
+     -56.9,
+     -34.7
+    ],
+    [
+     -54.4,
+     -36.2
+    ],
+    [
+     -50.4,
+     -44.2
+    ],
+    [
+     -44.4,
+     -40.7
+    ],
+    [
+     -18.9,
+     -52.2
+    ],
+    [
+     -16.4,
+     -54.2
+    ],
+    [
+     -19.4,
+     -60.2
+    ],
+    [
+     -11.9,
+     -63.2
+    ],
+    [
+     -8.4,
+     -55.2
+    ],
+    [
+     -5.4,
+     -52.7
+    ],
+    [
+     -5.4,
+     -49.2
+    ],
+    [
+     -1.4,
+     -41.7
+    ],
+    [
+     -7.4,
+     -38.7
+    ],
+    [
+     -8.9,
+     -38.7
+    ],
+    [
+     -9.9,
+     -40.7
+    ],
+    [
+     -15.9,
+     -26.7
+    ],
+    [
+     -7.4,
+     -17.7
+    ],
+    [
+     -19.4,
+     -5.7
+    ],
+    [
+     -0.4,
+     5.3
+    ],
+    [
+     26.1,
+     -26.7
+    ],
+    [
+     23.1,
+     -34.7
+    ],
+    [
+     30.6,
+     -37.7
+    ],
+    [
+     33.1,
+     -30.2
+    ],
+    [
+     36.1,
+     -26.7
+    ],
+    [
+     36.1,
+     -23.2
+    ],
+    [
+     39.1,
+     -15.2
+    ],
+    [
+     31.6,
+     -12.7
+    ],
+    [
+     30.1,
+     -16.2
+    ],
+    [
+     10.1,
+     7.8
+    ],
+    [
+     12.1,
+     7.8
+    ],
+    [
+     12.1,
+     11.8
+    ],
+    [
+     28.6,
+     18.8
+    ],
+    [
+     29.6,
+     18.8
+    ],
+    [
+     31.6,
+     12.8
+    ],
+    [
+     39.6,
+     15.3
+    ],
+    [
+     36.1,
+     22.8
+    ],
+    [
+     36.1,
+     26.8
+    ],
+    [
+     33.6,
+     29.3
+    ],
+    [
+     31.1,
+     36.3
+    ],
+    [
+     29.6,
+     37.8
+    ],
+    [
+     23.1,
+     34.8
+    ],
+    [
+     25.1,
+     27.8
+    ],
+    [
+     5.1,
+     19.8
+    ],
+    [
+     4.6,
+     40.3
+    ],
+    [
+     11.6,
+     39.8
+    ],
+    [
+     11.6,
+     47.8
+    ],
+    [
+     1.6,
+     49.3
+    ],
+    [
+     -11.9,
+     48.8
+    ],
+    [
+     -12.4,
+     47.3
+    ],
+    [
+     -44.9,
+     41.8
+    ],
+    [
+     -54.4,
+     41.8
+    ],
+    [
+     -54.4,
+     33.8
+    ],
+    [
+     -44.9,
+     33.8
+    ],
+    [
+     -44.4,
+     32.8
+    ],
+    [
+     -30.4,
+     33.8
+    ],
+    [
+     -30.4,
+     34.8
+    ],
+    [
+     -5.4,
+     38.3
+    ],
+    [
+     -4.9,
+     15.8
+    ],
+    [
+     -11.9,
+     15.8
+    ],
+    [
+     -11.9,
+     10.3
+    ],
+    [
+     -25.9,
+     1.8
+    ],
+    [
+     -27.4,
+     1.8
+    ],
+    [
+     -41.9,
+     16.8
+    ],
+    [
+     -54.9,
+     4.8
+    ],
+    [
+     -29.9,
+     -20.7
+    ],
+    [
+     -20.9,
+     -40.7
+    ],
+    [
+     -50.9,
+     -27.2
+    ],
+    [
+     -54.9,
+     -19.2
+    ],
+    [
+     -61.9,
+     -22.7
+    ]
+   ]
+  },
+  {
+   "board": 3,
+   "tiles": [
+    24,
+    22,
+    25,
+    26,
+    23
+   ],
+   "hand": "own mirror",
+   "outlineBoxMm": [
+    82,
+    107
+   ],
+   "boardAreaCm2": 34.3,
+   "componentIslandMm": [
+    30,
+    18
+   ],
+   "secondIslandMm": [
+    22,
+    14
+   ],
+   "secondIsland": {
+    "u": 10,
+    "v": 17,
+    "angleDeg": 150
+   },
+   "islandMm2": 848,
+   "needMm2": 800,
+   "islandFillPct": 52,
+   "fits": true,
+   "islandCentre": [
+    2,
+    -15
+   ],
+   "islandAngleDeg": 150,
+   "farthestContactMm": 78,
+   "leastPossibleReachToSocketCentreMm": 60,
+   "flatVersusCurvedMm": 0.9,
+   "tailLengthMm": 152,
+   "islandOnBowlFace": {
+    "cornerStandOffMm": 1.45,
+    "roomToOuterBowlMm": 5.83,
+    "roomWorstCaseMm": 4.25
+   },
+   "islandOnTopOfClampStation": {
+    "cornerStandOffMm": 1.4,
+    "roomToOuterBowlMm": 2.38,
+    "roomWorstCaseMm": 0.8
+   },
+   "contactIslands": [
+    {
+     "socket": 24,
+     "u": -27.9,
+     "v": 6,
+     "angleDeg": 150
+    },
+    {
+     "socket": 22,
+     "u": -15.9,
+     "v": 48,
+     "angleDeg": 274
+    },
+    {
+     "socket": 25,
+     "u": 35,
+     "v": 34.3,
+     "angleDeg": 33
+    },
+    {
+     "socket": 26,
+     "u": 35,
+     "v": -34.3,
+     "angleDeg": -33
+    },
+    {
+     "socket": 23,
+     "u": -15.9,
+     "v": -48,
+     "angleDeg": 86
+    }
+   ],
+   "posts": [
+    [
+     -17.5,
+     0
+    ],
+    [
+     -16.9,
+     60
+    ],
+    [
+     24.9,
+     27.7
+    ],
+    [
+     24.9,
+     -27.7
+    ],
+    [
+     -16.9,
+     -60
+    ]
+   ],
+   "clampBoss": [
+    5.5,
+    0
+   ],
+   "outline": [
+    [
+     -36.7,
+     -2.7
+    ],
+    [
+     -30.2,
+     -6.2
+    ],
+    [
+     -25.7,
+     1.8
+    ],
+    [
+     6.3,
+     10.8
+    ],
+    [
+     8.8,
+     -4.7
+    ],
+    [
+     5.3,
+     -6.7
+    ],
+    [
+     -4.2,
+     -0.7
+    ],
+    [
+     -7.2,
+     -0.2
+    ],
+    [
+     -15.2,
+     -15.7
+    ],
+    [
+     -6.7,
+     -20.7
+    ],
+    [
+     -18.7,
+     -43.2
+    ],
+    [
+     -27.7,
+     -43.2
+    ],
+    [
+     -28.2,
+     -51.2
+    ],
+    [
+     -19.2,
+     -51.7
+    ],
+    [
+     -16.7,
+     -53.2
+    ],
+    [
+     -13.7,
+     -52.2
+    ],
+    [
+     -4.2,
+     -52.7
+    ],
+    [
+     -3.7,
+     -45.2
+    ],
+    [
+     -8.2,
+     -44.7
+    ],
+    [
+     -8.2,
+     -43.7
+    ],
+    [
+     1.8,
+     -25.2
+    ],
+    [
+     10.8,
+     -30.2
+    ],
+    [
+     19.3,
+     -15.2
+    ],
+    [
+     15.8,
+     -12.2
+    ],
+    [
+     31.8,
+     -13.2
+    ],
+    [
+     29.8,
+     -35.2
+    ],
+    [
+     25.3,
+     -42.7
+    ],
+    [
+     32.3,
+     -46.2
+    ],
+    [
+     35.8,
+     -39.7
+    ],
+    [
+     39.3,
+     -37.2
+    ],
+    [
+     39.8,
+     -33.7
+    ],
+    [
+     44.8,
+     -26.7
+    ],
+    [
+     41.3,
+     -24.2
+    ],
+    [
+     41.3,
+     -19.7
+    ],
+    [
+     42.8,
+     -8.2
+    ],
+    [
+     40.8,
+     23.8
+    ],
+    [
+     44.8,
+     26.8
+    ],
+    [
+     39.8,
+     33.8
+    ],
+    [
+     39.3,
+     37.3
+    ],
+    [
+     35.8,
+     39.8
+    ],
+    [
+     31.8,
+     46.3
+    ],
+    [
+     26.3,
+     43.3
+    ],
+    [
+     25.3,
+     41.3
+    ],
+    [
+     29.8,
+     35.3
+    ],
+    [
+     30.3,
+     32.3
+    ],
+    [
+     32.3,
+     -3.2
+    ],
+    [
+     18.3,
+     -1.7
+    ],
+    [
+     16.8,
+     7.3
+    ],
+    [
+     22.8,
+     17.8
+    ],
+    [
+     9.8,
+     24.8
+    ],
+    [
+     -6.7,
+     44.3
+    ],
+    [
+     -3.7,
+     44.8
+    ],
+    [
+     -4.2,
+     52.8
+    ],
+    [
+     -13.7,
+     52.3
+    ],
+    [
+     -15.7,
+     53.3
+    ],
+    [
+     -19.2,
+     51.8
+    ],
+    [
+     -28.2,
+     51.3
+    ],
+    [
+     -27.7,
+     43.3
+    ],
+    [
+     -18.7,
+     43.8
+    ],
+    [
+     -0.2,
+     20.8
+    ],
+    [
+     -2.7,
+     18.3
+    ],
+    [
+     -18.2,
+     13.8
+    ],
+    [
+     -25.7,
+     18.3
+    ],
+    [
+     -29.2,
+     11.3
+    ],
+    [
+     -32.2,
+     9.3
+    ]
+   ]
+  },
+  {
+   "board": 4,
+   "tiles": [
+    8,
+    15,
+    6,
+    2,
+    4
+   ],
+   "hand": "right, mirror of 5",
+   "outlineBoxMm": [
+    130,
+    86
+   ],
+   "boardAreaCm2": 34.8,
+   "componentIslandMm": [
+    32,
+    20
+   ],
+   "secondIslandMm": [
+    20,
+    12
+   ],
+   "secondIsland": {
+    "u": 11.7,
+    "v": 11,
+    "angleDeg": 60
+   },
+   "islandMm2": 880,
+   "needMm2": 800,
+   "islandFillPct": 50,
+   "fits": true,
+   "islandCentre": [
+    41.7,
+    3
+   ],
+   "islandAngleDeg": 60,
+   "farthestContactMm": 106,
+   "leastPossibleReachToSocketCentreMm": 58,
+   "flatVersusCurvedMm": 1.1,
+   "tailLengthMm": 230,
+   "islandOnBowlFace": {
+    "cornerStandOffMm": 1.35,
+    "roomToOuterBowlMm": 5.93,
+    "roomWorstCaseMm": 4.35
+   },
+   "islandOnTopOfClampStation": {
+    "cornerStandOffMm": 1.31,
+    "roomToOuterBowlMm": 2.46,
+    "roomWorstCaseMm": 0.88
+   },
+   "contactIslands": [
+    {
+     "socket": 8,
+     "u": -10.5,
+     "v": 27.1,
+     "angleDeg": 131
+    },
+    {
+     "socket": 15,
+     "u": 58.3,
+     "v": 35.6,
+     "angleDeg": 56
+    },
+    {
+     "socket": 6,
+     "u": 25.3,
+     "v": -29.9,
+     "angleDeg": 229
+    },
+    {
+     "socket": 2,
+     "u": -13,
+     "v": -23.2,
+     "angleDeg": 36
+    },
+    {
+     "socket": 4,
+     "u": -51.4,
+     "v": 11.9,
+     "angleDeg": 19
+    }
+   ],
+   "posts": [
+    [
+     -2.6,
+     18.1
+    ],
+    [
+     51.5,
+     25.6
+    ],
+    [
+     33.3,
+     -20.9
+    ],
+    [
+     -22.7,
+     -30.2
+    ],
+    [
+     -62.8,
+     8
+    ]
+   ],
+   "clampBoss": [
+    1.8,
+    -4.6
+   ],
+   "outline": [
+    [
+     -58.4,
+     20.4
+    ],
+    [
+     -56.4,
+     14.9
+    ],
+    [
+     -56.4,
+     9.9
+    ],
+    [
+     -53.9,
+     7.4
+    ],
+    [
+     -51.9,
+     -0.1
+    ],
+    [
+     -50.4,
+     -0.6
+    ],
+    [
+     -43.9,
+     1.9
+    ],
+    [
+     -45.9,
+     8.9
+    ],
+    [
+     -20.4,
+     18.4
+    ],
+    [
+     -16.4,
+     16.4
+    ],
+    [
+     -10.9,
+     21.9
+    ],
+    [
+     8.6,
+     26.4
+    ],
+    [
+     7.1,
+     14.4
+    ],
+    [
+     1.6,
+     4.9
+    ],
+    [
+     10.1,
+     0.4
+    ],
+    [
+     17.1,
+     -21.6
+    ],
+    [
+     14.1,
+     -23.1
+    ],
+    [
+     -11.4,
+     -18.6
+    ],
+    [
+     -17.4,
+     -11.1
+    ],
+    [
+     -23.4,
+     -16.1
+    ],
+    [
+     -18.4,
+     -22.1
+    ],
+    [
+     -17.4,
+     -26.1
+    ],
+    [
+     -12.9,
+     -29.6
+    ],
+    [
+     -9.4,
+     -35.1
+    ],
+    [
+     -1.4,
+     -30.1
+    ],
+    [
+     24.6,
+     -34.6
+    ],
+    [
+     32.1,
+     -40.6
+    ],
+    [
+     37.1,
+     -34.6
+    ],
+    [
+     30.1,
+     -29.1
+    ],
+    [
+     19.6,
+     3.4
+    ],
+    [
+     28.1,
+     1.4
+    ],
+    [
+     29.1,
+     0.9
+    ],
+    [
+     25.1,
+     -6.1
+    ],
+    [
+     42.6,
+     -15.6
+    ],
+    [
+     58.1,
+     11.9
+    ],
+    [
+     42.1,
+     21.4
+    ],
+    [
+     40.1,
+     20.9
+    ],
+    [
+     34.6,
+     10.4
+    ],
+    [
+     21.1,
+     13.4
+    ],
+    [
+     20.6,
+     14.9
+    ],
+    [
+     22.1,
+     16.9
+    ],
+    [
+     17.6,
+     18.9
+    ],
+    [
+     19.1,
+     28.4
+    ],
+    [
+     59.1,
+     30.4
+    ],
+    [
+     66.1,
+     25.4
+    ],
+    [
+     70.6,
+     32.4
+    ],
+    [
+     63.6,
+     36.4
+    ],
+    [
+     61.1,
+     39.9
+    ],
+    [
+     57.6,
+     40.4
+    ],
+    [
+     50.1,
+     45.4
+    ],
+    [
+     47.1,
+     39.9
+    ],
+    [
+     14.1,
+     38.4
+    ],
+    [
+     -0.4,
+     34.4
+    ],
+    [
+     -4.4,
+     37.9
+    ],
+    [
+     -10.9,
+     31.9
+    ],
+    [
+     -48.9,
+     17.9
+    ],
+    [
+     -51.4,
+     24.4
+    ],
+    [
+     -58.4,
+     22.4
+    ]
+   ]
+  },
+  {
+   "board": 5,
+   "tiles": [
+    7,
+    14,
+    5,
+    1,
+    3
+   ],
+   "hand": "left, mirror of 4",
+   "outlineBoxMm": [
+    130,
+    86
+   ],
+   "boardAreaCm2": 34.7,
+   "componentIslandMm": [
+    32,
+    20
+   ],
+   "secondIslandMm": [
+    20,
+    12
+   ],
+   "secondIsland": {
+    "u": 11.7,
+    "v": -11,
+    "angleDeg": -60
+   },
+   "islandMm2": 880,
+   "needMm2": 800,
+   "islandFillPct": 50,
+   "fits": true,
+   "islandCentre": [
+    41.7,
+    -3
+   ],
+   "islandAngleDeg": -60,
+   "farthestContactMm": 106,
+   "leastPossibleReachToSocketCentreMm": 58,
+   "flatVersusCurvedMm": 1.1,
+   "tailLengthMm": 230,
+   "islandOnBowlFace": {
+    "cornerStandOffMm": 1.35,
+    "roomToOuterBowlMm": 5.93,
+    "roomWorstCaseMm": 4.35
+   },
+   "islandOnTopOfClampStation": {
+    "cornerStandOffMm": 1.31,
+    "roomToOuterBowlMm": 2.46,
+    "roomWorstCaseMm": 0.88
+   },
+   "contactIslands": [
+    {
+     "socket": 7,
+     "u": -10.5,
+     "v": -27.1,
+     "angleDeg": -131
+    },
+    {
+     "socket": 14,
+     "u": 58.3,
+     "v": -35.6,
+     "angleDeg": -56
+    },
+    {
+     "socket": 5,
+     "u": 25.3,
+     "v": 29.9,
+     "angleDeg": -229
+    },
+    {
+     "socket": 1,
+     "u": -13,
+     "v": 23.2,
+     "angleDeg": -36
+    },
+    {
+     "socket": 3,
+     "u": -51.4,
+     "v": -11.9,
+     "angleDeg": -19
+    }
+   ],
+   "posts": [
+    [
+     -2.6,
+     -18.1
+    ],
+    [
+     51.5,
+     -25.6
+    ],
+    [
+     33.3,
+     20.9
+    ],
+    [
+     -22.7,
+     30.2
+    ],
+    [
+     -62.8,
+     -8
+    ]
+   ],
+   "clampBoss": [
+    1.8,
+    4.6
+   ],
+   "outline": [
+    [
+     -58.4,
+     -22.3
+    ],
+    [
+     -51.4,
+     -24.3
+    ],
+    [
+     -49.9,
+     -18.8
+    ],
+    [
+     -47.9,
+     -18.3
+    ],
+    [
+     -11.4,
+     -31.8
+    ],
+    [
+     -4.4,
+     -37.8
+    ],
+    [
+     -0.9,
+     -34.3
+    ],
+    [
+     13.6,
+     -38.3
+    ],
+    [
+     46.6,
+     -39.8
+    ],
+    [
+     50.1,
+     -45.3
+    ],
+    [
+     58.1,
+     -40.3
+    ],
+    [
+     60.6,
+     -40.3
+    ],
+    [
+     63.1,
+     -36.8
+    ],
+    [
+     70.6,
+     -32.3
+    ],
+    [
+     66.1,
+     -25.8
+    ],
+    [
+     59.1,
+     -30.3
+    ],
+    [
+     19.1,
+     -28.3
+    ],
+    [
+     17.6,
+     -18.8
+    ],
+    [
+     21.6,
+     -16.8
+    ],
+    [
+     21.1,
+     -13.3
+    ],
+    [
+     34.6,
+     -10.3
+    ],
+    [
+     41.6,
+     -21.8
+    ],
+    [
+     58.1,
+     -12.3
+    ],
+    [
+     42.6,
+     15.7
+    ],
+    [
+     25.1,
+     6.2
+    ],
+    [
+     29.1,
+     -1.3
+    ],
+    [
+     24.6,
+     -2.3
+    ],
+    [
+     19.6,
+     -3.8
+    ],
+    [
+     30.1,
+     29.2
+    ],
+    [
+     37.1,
+     34.7
+    ],
+    [
+     33.6,
+     39.2
+    ],
+    [
+     31.1,
+     40.7
+    ],
+    [
+     25.1,
+     34.7
+    ],
+    [
+     -0.9,
+     30.2
+    ],
+    [
+     -2.9,
+     30.2
+    ],
+    [
+     -9.4,
+     35.2
+    ],
+    [
+     -14.4,
+     27.7
+    ],
+    [
+     -17.4,
+     26.2
+    ],
+    [
+     -18.4,
+     22.2
+    ],
+    [
+     -23.4,
+     16.2
+    ],
+    [
+     -17.4,
+     11.2
+    ],
+    [
+     -11.4,
+     18.7
+    ],
+    [
+     14.1,
+     23.2
+    ],
+    [
+     17.1,
+     21.2
+    ],
+    [
+     10.1,
+     -0.3
+    ],
+    [
+     1.6,
+     -5.3
+    ],
+    [
+     7.1,
+     -14.8
+    ],
+    [
+     8.6,
+     -26.3
+    ],
+    [
+     -9.9,
+     -22.3
+    ],
+    [
+     -16.4,
+     -16.3
+    ],
+    [
+     -18.4,
+     -18.3
+    ],
+    [
+     -20.4,
+     -18.3
+    ],
+    [
+     -44.9,
+     -9.3
+    ],
+    [
+     -45.9,
+     -7.3
+    ],
+    [
+     -43.9,
+     -1.8
+    ],
+    [
+     -50.4,
+     0.7
+    ],
+    [
+     -51.9,
+     0.2
+    ],
+    [
+     -53.9,
+     -7.3
+    ],
+    [
+     -56.4,
+     -10.3
+    ]
+   ]
+  },
+  {
+   "board": 6,
+   "tiles": [
+    28,
+    17,
+    21,
+    30,
+    35
+   ],
+   "hand": "right, mirror of 7",
+   "outlineBoxMm": [
+    120,
+    84
+   ],
+   "boardAreaCm2": 32.5,
+   "componentIslandMm": [
+    32,
+    20
+   ],
+   "secondIslandMm": [
+    16,
+    14
+   ],
+   "secondIsland": {
+    "u": -43.7,
+    "v": 5,
+    "angleDeg": 120
+   },
+   "islandMm2": 864,
+   "needMm2": 800,
+   "islandFillPct": 51,
+   "fits": true,
+   "islandCentre": [
+    -21.7,
+    -23
+   ],
+   "islandAngleDeg": 15,
+   "farthestContactMm": 81,
+   "leastPossibleReachToSocketCentreMm": 53,
+   "flatVersusCurvedMm": 1.2,
+   "tailLengthMm": 161,
+   "islandOnBowlFace": {
+    "cornerStandOffMm": 1.11,
+    "roomToOuterBowlMm": 6.16,
+    "roomWorstCaseMm": 4.58
+   },
+   "islandOnTopOfClampStation": {
+    "cornerStandOffMm": 1.08,
+    "roomToOuterBowlMm": 2.68,
+    "roomWorstCaseMm": 1.1
+   },
+   "contactIslands": [
+    {
+     "socket": 28,
+     "u": 13.8,
+     "v": -9.5,
+     "angleDeg": 24
+    },
+    {
+     "socket": 17,
+     "u": -56,
+     "v": -36,
+     "angleDeg": -168
+    },
+    {
+     "socket": 21,
+     "u": -22,
+     "v": 22.8,
+     "angleDeg": 24
+    },
+    {
+     "socket": 30,
+     "u": 16.5,
+     "v": 25.4,
+     "angleDeg": -102
+    },
+    {
+     "socket": 35,
+     "u": 47.2,
+     "v": -14.3,
+     "angleDeg": 217
+    }
+   ],
+   "posts": [
+    [
+     2.8,
+     -14.4
+    ],
+    [
+     -44.3,
+     -33.4
+    ],
+    [
+     -32.9,
+     17.9
+    ],
+    [
+     19,
+     37.1
+    ],
+    [
+     56.7,
+     -7.1
+    ]
+   ],
+   "clampBoss": [
+    -6.6,
+    6.7
+   ],
+   "outline": [
+    [
+     -61.7,
+     -27.3
+    ],
+    [
+     -61.2,
+     -36.8
+    ],
+    [
+     -58.7,
+     -41.3
+    ],
+    [
+     -57.7,
+     -47.8
+    ],
+    [
+     -49.7,
+     -46.8
+    ],
+    [
+     -51.2,
+     -36.8
+    ],
+    [
+     -41.2,
+     -5.8
+    ],
+    [
+     -33.7,
+     -15.3
+    ],
+    [
+     -39.7,
+     -17.3
+    ],
+    [
+     -34.7,
+     -36.8
+    ],
+    [
+     -3.7,
+     -28.8
+    ],
+    [
+     -8.7,
+     -9.3
+    ],
+    [
+     -16.7,
+     -11.3
+    ],
+    [
+     -16.7,
+     12.2
+    ],
+    [
+     -13.2,
+     13.2
+    ],
+    [
+     -15.2,
+     18.2
+    ],
+    [
+     -12.2,
+     18.7
+    ],
+    [
+     11.3,
+     20.2
+    ],
+    [
+     9.8,
+     1.7
+    ],
+    [
+     5.3,
+     -0.8
+    ],
+    [
+     8.8,
+     -7.8
+    ],
+    [
+     8.8,
+     -11.3
+    ],
+    [
+     11.8,
+     -14.3
+    ],
+    [
+     14.8,
+     -22.3
+    ],
+    [
+     21.8,
+     -19.3
+    ],
+    [
+     21.3,
+     -15.8
+    ],
+    [
+     41.8,
+     -18.3
+    ],
+    [
+     46.3,
+     -19.3
+    ],
+    [
+     51.3,
+     -26.3
+    ],
+    [
+     57.3,
+     -21.8
+    ],
+    [
+     52.3,
+     -14.8
+    ],
+    [
+     51.8,
+     -11.8
+    ],
+    [
+     47.3,
+     -8.3
+    ],
+    [
+     43.3,
+     -2.3
+    ],
+    [
+     36.8,
+     -6.8
+    ],
+    [
+     37.3,
+     -7.8
+    ],
+    [
+     19.3,
+     -5.3
+    ],
+    [
+     20.8,
+     19.2
+    ],
+    [
+     21.3,
+     20.2
+    ],
+    [
+     27.8,
+     19.7
+    ],
+    [
+     28.3,
+     27.2
+    ],
+    [
+     21.3,
+     28.2
+    ],
+    [
+     18.8,
+     30.2
+    ],
+    [
+     7.3,
+     31.7
+    ],
+    [
+     5.8,
+     31.7
+    ],
+    [
+     5.3,
+     29.7
+    ],
+    [
+     2.3,
+     29.2
+    ],
+    [
+     -20.2,
+     28.2
+    ],
+    [
+     -22.7,
+     34.7
+    ],
+    [
+     -24.2,
+     35.2
+    ],
+    [
+     -30.2,
+     32.2
+    ],
+    [
+     -26.7,
+     24.2
+    ],
+    [
+     -26.7,
+     -8.3
+    ],
+    [
+     -34.2,
+     0.7
+    ],
+    [
+     -33.7,
+     2.2
+    ],
+    [
+     -41.2,
+     15.2
+    ],
+    [
+     -45.2,
+     13.7
+    ],
+    [
+     -53.7,
+     8.7
+    ],
+    [
+     -49.7,
+     1.2
+    ],
+    [
+     -57.2,
+     -23.3
+    ],
+    [
+     -62.2,
+     -24.8
+    ]
+   ]
+  },
+  {
+   "board": 7,
+   "tiles": [
+    27,
+    16,
+    20,
+    29,
+    34
+   ],
+   "hand": "left, mirror of 6",
+   "outlineBoxMm": [
+    120,
+    84
+   ],
+   "boardAreaCm2": 32.4,
+   "componentIslandMm": [
+    32,
+    20
+   ],
+   "secondIslandMm": [
+    16,
+    14
+   ],
+   "secondIsland": {
+    "u": -43.7,
+    "v": -5,
+    "angleDeg": -120
+   },
+   "islandMm2": 864,
+   "needMm2": 800,
+   "islandFillPct": 51,
+   "fits": true,
+   "islandCentre": [
+    -21.7,
+    23
+   ],
+   "islandAngleDeg": -15,
+   "farthestContactMm": 81,
+   "leastPossibleReachToSocketCentreMm": 53,
+   "flatVersusCurvedMm": 1.2,
+   "tailLengthMm": 161,
+   "islandOnBowlFace": {
+    "cornerStandOffMm": 1.11,
+    "roomToOuterBowlMm": 6.16,
+    "roomWorstCaseMm": 4.58
+   },
+   "islandOnTopOfClampStation": {
+    "cornerStandOffMm": 1.08,
+    "roomToOuterBowlMm": 2.68,
+    "roomWorstCaseMm": 1.1
+   },
+   "contactIslands": [
+    {
+     "socket": 27,
+     "u": 13.8,
+     "v": 9.5,
+     "angleDeg": -24
+    },
+    {
+     "socket": 16,
+     "u": -56,
+     "v": 36,
+     "angleDeg": 168
+    },
+    {
+     "socket": 20,
+     "u": -22,
+     "v": -22.8,
+     "angleDeg": -24
+    },
+    {
+     "socket": 29,
+     "u": 16.5,
+     "v": -25.4,
+     "angleDeg": 102
+    },
+    {
+     "socket": 34,
+     "u": 47.2,
+     "v": 14.3,
+     "angleDeg": -217
+    }
+   ],
+   "posts": [
+    [
+     2.8,
+     14.4
+    ],
+    [
+     -44.3,
+     33.4
+    ],
+    [
+     -32.9,
+     -17.9
+    ],
+    [
+     19,
+     -37.1
+    ],
+    [
+     56.7,
+     7.1
+    ]
+   ],
+   "clampBoss": [
+    -6.6,
+    -6.7
+   ],
+   "outline": [
+    [
+     -61.7,
+     24.9
+    ],
+    [
+     -57.2,
+     23.4
+    ],
+    [
+     -49.7,
+     -1.1
+    ],
+    [
+     -53.7,
+     -8.6
+    ],
+    [
+     -42.7,
+     -15.1
+    ],
+    [
+     -40.7,
+     -14.6
+    ],
+    [
+     -33.7,
+     -2.1
+    ],
+    [
+     -34.2,
+     -0.6
+    ],
+    [
+     -26.7,
+     7.9
+    ],
+    [
+     -26.7,
+     -24.1
+    ],
+    [
+     -30.2,
+     -32.1
+    ],
+    [
+     -24.2,
+     -35.1
+    ],
+    [
+     -22.7,
+     -34.6
+    ],
+    [
+     -20.2,
+     -28.1
+    ],
+    [
+     1.3,
+     -29.1
+    ],
+    [
+     5.3,
+     -29.6
+    ],
+    [
+     5.3,
+     -31.6
+    ],
+    [
+     7.8,
+     -31.6
+    ],
+    [
+     12.3,
+     -30.1
+    ],
+    [
+     17.3,
+     -30.6
+    ],
+    [
+     21.8,
+     -28.1
+    ],
+    [
+     28.8,
+     -27.1
+    ],
+    [
+     27.8,
+     -19.6
+    ],
+    [
+     21.3,
+     -20.1
+    ],
+    [
+     20.8,
+     -19.1
+    ],
+    [
+     19.3,
+     5.4
+    ],
+    [
+     37.3,
+     7.9
+    ],
+    [
+     37.3,
+     6.4
+    ],
+    [
+     43.3,
+     2.4
+    ],
+    [
+     47.3,
+     8.4
+    ],
+    [
+     51.3,
+     10.9
+    ],
+    [
+     52.3,
+     14.9
+    ],
+    [
+     57.3,
+     21.9
+    ],
+    [
+     50.8,
+     25.9
+    ],
+    [
+     45.8,
+     18.9
+    ],
+    [
+     38.3,
+     17.9
+    ],
+    [
+     20.8,
+     15.4
+    ],
+    [
+     22.3,
+     18.9
+    ],
+    [
+     14.8,
+     21.9
+    ],
+    [
+     11.8,
+     14.4
+    ],
+    [
+     8.8,
+     11.4
+    ],
+    [
+     8.8,
+     7.4
+    ],
+    [
+     5.3,
+     0.9
+    ],
+    [
+     5.3,
+     -0.1
+    ],
+    [
+     9.8,
+     -1.6
+    ],
+    [
+     11.3,
+     -20.1
+    ],
+    [
+     -13.2,
+     -18.6
+    ],
+    [
+     -15.2,
+     -18.1
+    ],
+    [
+     -13.7,
+     -13.1
+    ],
+    [
+     -16.7,
+     -12.1
+    ],
+    [
+     -16.7,
+     11.4
+    ],
+    [
+     -8.7,
+     9.4
+    ],
+    [
+     -3.7,
+     26.9
+    ],
+    [
+     -4.2,
+     28.9
+    ],
+    [
+     -34.7,
+     36.9
+    ],
+    [
+     -39.7,
+     17.4
+    ],
+    [
+     -33.7,
+     15.4
+    ],
+    [
+     -41.7,
+     5.9
+    ],
+    [
+     -51.2,
+     36.4
+    ],
+    [
+     -49.7,
+     46.9
+    ],
+    [
+     -57.2,
+     48.4
+    ],
+    [
+     -59.2,
+     39.4
+    ],
+    [
+     -61.2,
+     36.4
+    ]
+   ]
+  }
+ ],
+ "clampPlates": {
+  "sharedRadiusMm": 96,
+  "sharedRadiusMissMm": 1.78,
+  "ownSphere": [
+   {
+    "board": 1,
+    "tiles": 3,
+    "bestRadiusMm": 60,
+    "missMm": 0
+   },
+   {
+    "board": 2,
+    "tiles": 7,
+    "bestRadiusMm": 90,
+    "missMm": 1.7
+   },
+   {
+    "board": 3,
+    "tiles": 5,
+    "bestRadiusMm": 93,
+    "missMm": 0.01
+   },
+   {
+    "board": 4,
+    "tiles": 5,
+    "bestRadiusMm": 85,
+    "missMm": 1.55
+   },
+   {
+    "board": 5,
+    "tiles": 5,
+    "bestRadiusMm": 85,
+    "missMm": 1.55
+   },
+   {
+    "board": 6,
+    "tiles": 5,
+    "bestRadiusMm": 127,
+    "missMm": 0.08
+   },
+   {
+    "board": 7,
+    "tiles": 5,
+    "bestRadiusMm": 127,
+    "missMm": 0.08
+   }
+  ],
+  "plungerLengthsOnSharedCurve": [
+   {
+    "stepMm": 0.5,
+    "lengths": 9,
+    "leftOverMm": 0.25
+   },
+   {
+    "stepMm": 1,
+    "lengths": 5,
+    "leftOverMm": 0.36
+   }
+  ],
+  "planMatchFiveTileBoards": [
+   {
+    "boards": [
+     3,
+     4
+    ],
+    "sameHandMm": 4.2,
+    "eitherHandMm": 4.2
+   },
+   {
+    "boards": [
+     3,
+     5
+    ],
+    "sameHandMm": 4.2,
+    "eitherHandMm": 4.2
+   },
+   {
+    "boards": [
+     3,
+     6
+    ],
+    "sameHandMm": 9.2,
+    "eitherHandMm": 9.2
+   },
+   {
+    "boards": [
+     3,
+     7
+    ],
+    "sameHandMm": 9.2,
+    "eitherHandMm": 9.2
+   },
+   {
+    "boards": [
+     4,
+     5
+    ],
+    "sameHandMm": 4.6,
+    "eitherHandMm": 0
+   },
+   {
+    "boards": [
+     4,
+     6
+    ],
+    "sameHandMm": 8,
+    "eitherHandMm": 8
+   },
+   {
+    "boards": [
+     4,
+     7
+    ],
+    "sameHandMm": 8.1,
+    "eitherHandMm": 8
+   },
+   {
+    "boards": [
+     5,
+     6
+    ],
+    "sameHandMm": 8.1,
+    "eitherHandMm": 8
+   },
+   {
+    "boards": [
+     5,
+     7
+    ],
+    "sameHandMm": 8,
+    "eitherHandMm": 8
+   },
+   {
+    "boards": [
+     6,
+     7
+    ],
+    "sameHandMm": 4.7,
+    "eitherHandMm": 0
+   }
+  ],
+  "tileCounts": [
+   3,
+   7,
+   5,
+   5,
+   5,
+   5,
+   5
+  ]
+ },
+ "others": [
+  {
+   "id": "TILE-LED",
+   "name": "Tile light board, all tile types",
+   "outlineMm": "hexagon",
+   "faceMm2": 1186,
+   "sidesUsed": 1,
+   "thicknessMm": 0.2,
+   "form": "Flex, curved to 87 mm",
+   "heightTopMm": 2.25,
+   "heightBottomMm": 0,
+   "partsMm2": 1130,
+   "fillLimit": 0.97,
+   "boardMm2": 1164,
+   "tallestMm": 0.8,
+   "fillPct": 95,
+   "fits": true,
+   "mount": "Bonded to the tile's front ledge; middle of the lattice on the tile axis",
+   "connectors": "Flex tongue to the driver board",
+   "keepOut": "Whole face is optical. No other part fits between the LEDs",
+   "status": "Lattice specified; layers, copper and thickness open (OI-HEXTILE-12)",
+   "parts": [
+    [
+     "LED 3.5 × 2.8 on a 3.80 mm lattice, 90 sites",
+     90,
+     3.3,
+     2.79,
+     0.8,
+     "csv"
+    ],
+    [
+     "VEMD4080 photodiode, site 0",
+     1,
+     2,
+     1.25,
+     0.7,
+     "csv"
+    ]
+   ]
+  },
+  {
+   "id": "TILE-DRV-A",
+   "name": "Tile driver board, T1-A (7 strings)",
+   "outlineMm": [
+    22,
+    14
+   ],
+   "faceMm2": 308,
+   "sidesUsed": 1,
+   "thicknessMm": 0.8,
+   "form": "Flat",
+   "heightTopMm": 2.7,
+   "heightBottomMm": 0,
+   "partsMm2": 187,
+   "fillLimit": 0.6,
+   "boardMm2": 312,
+   "tallestMm": 2.5,
+   "fillPct": 61,
+   "fits": false,
+   "mount": "Cavity in the tile back",
+   "connectors": "Flex to the light board and to the 20 pads",
+   "keepOut": "The heat post wants the same middle, see §4",
+   "status": "Outline not settled; cavity depth 3.5 belongs to the retired tile",
+   "parts": [
+    [
+     "Tile MCU, UFQFPN20",
+     1,
+     3,
+     3,
+     0.6,
+     "csv"
+    ],
+    [
+     "TPS92612 string regulator, SOT-23-5",
+     7,
+     2.9,
+     2.8,
+     1.45,
+     "pkg"
+    ],
+    [
+     "Low-side switch, 1.0 × 0.6",
+     2,
+     1,
+     0.6,
+     0.36,
+     "csv"
+    ],
+    [
+     "TLV7012 average-current trip, WSON",
+     2,
+     2,
+     2,
+     0.8,
+     "csv"
+    ],
+    [
+     "24 V capacitor, 1210",
+     2,
+     3.2,
+     2.5,
+     2.5,
+     "allow"
+    ],
+    [
+     "Sense resistor, 0603",
+     7,
+     1.6,
+     0.8,
+     0.5,
+     "allow"
+    ],
+    [
+     "0402 resistors and capacitors",
+     26,
+     1,
+     0.5,
+     0.55,
+     "allow"
+    ]
+   ]
+  },
+  {
+   "id": "TILE-DRV-C",
+   "name": "Tile driver board, T1-C (3 channels, 7 strings at 30 sites each)",
+   "outlineMm": [
+    22,
+    14
+   ],
+   "faceMm2": 308,
+   "sidesUsed": 1,
+   "thicknessMm": 0.8,
+   "form": "Flat",
+   "heightTopMm": 2.7,
+   "heightBottomMm": 0,
+   "partsMm2": 195,
+   "fillLimit": 0.6,
+   "boardMm2": 325,
+   "tallestMm": 2.5,
+   "fillPct": 63,
+   "fits": false,
+   "mount": "As T1-A",
+   "connectors": "As T1-A",
+   "keepOut": "As T1-A",
+   "status": "String count for T1-C assumed equal to T1-A",
+   "parts": [
+    [
+     "Tile MCU, UFQFPN20",
+     1,
+     3,
+     3,
+     0.6,
+     "csv"
+    ],
+    [
+     "TPS92612 string regulator, SOT-23-5",
+     7,
+     2.9,
+     2.8,
+     1.45,
+     "pkg"
+    ],
+    [
+     "Low-side switch, 1.0 × 0.6",
+     3,
+     1,
+     0.6,
+     0.36,
+     "csv"
+    ],
+    [
+     "TLV7012 average-current trip, WSON",
+     3,
+     2,
+     2,
+     0.8,
+     "csv"
+    ],
+    [
+     "24 V capacitor, 1210",
+     2,
+     3.2,
+     2.5,
+     2.5,
+     "allow"
+    ],
+    [
+     "Sense resistor, 0603",
+     7,
+     1.6,
+     0.8,
+     0.5,
+     "allow"
+    ],
+    [
+     "0402 resistors and capacitors",
+     26,
+     1,
+     0.5,
+     0.55,
+     "allow"
+    ]
+   ]
+  },
+  {
+   "id": "TILE-DRV-B",
+   "name": "Tile driver board, T1-B (about 4 strings)",
+   "outlineMm": [
+    22,
+    14
+   ],
+   "faceMm2": 308,
+   "sidesUsed": 1,
+   "thicknessMm": 0.8,
+   "form": "Flat",
+   "heightTopMm": 2.7,
+   "heightBottomMm": 0,
+   "partsMm2": 145,
+   "fillLimit": 0.6,
+   "boardMm2": 242,
+   "tallestMm": 2.5,
+   "fillPct": 47,
+   "fits": true,
+   "mount": "As T1-A",
+   "connectors": "As T1-A, and two electrodes",
+   "keepOut": "Two electrode pods",
+   "status": "Not a T1 part while EEG is in the net",
+   "parts": [
+    [
+     "Tile MCU, UFQFPN20",
+     1,
+     3,
+     3,
+     0.6,
+     "csv"
+    ],
+    [
+     "TPS92612 string regulator, SOT-23-5",
+     4,
+     2.9,
+     2.8,
+     1.45,
+     "pkg"
+    ],
+    [
+     "Low-side switch, 1.0 × 0.6",
+     2,
+     1,
+     0.6,
+     0.36,
+     "csv"
+    ],
+    [
+     "TLV7012 average-current trip, WSON",
+     2,
+     2,
+     2,
+     0.8,
+     "csv"
+    ],
+    [
+     "24 V capacitor, 1210",
+     2,
+     3.2,
+     2.5,
+     2.5,
+     "allow"
+    ],
+    [
+     "Sense resistor, 0603",
+     4,
+     1.6,
+     0.8,
+     0.5,
+     "allow"
+    ],
+    [
+     "0402 resistors and capacitors",
+     26,
+     1,
+     0.5,
+     0.55,
+     "allow"
+    ]
+   ]
+  },
+  {
+   "id": "TILE-RING",
+   "name": "Tile driver board, ring form round a 12 mm post (concept)",
+   "outlineMm": "hexagon",
+   "faceMm2": 691,
+   "sidesUsed": 1,
+   "thicknessMm": 0.8,
+   "form": "Flat",
+   "heightTopMm": 2.7,
+   "heightBottomMm": 0,
+   "partsMm2": 195,
+   "fillLimit": 0.6,
+   "boardMm2": 325,
+   "tallestMm": 2.5,
+   "fillPct": 28,
+   "fits": true,
+   "mount": "Three bosses inside the tile wall",
+   "connectors": "20 pads on the same board, 12 mm off the middle",
+   "keepOut": "Post, contact field, seal band",
+   "status": "Concept of this session",
+   "parts": [
+    [
+     "Tile MCU, UFQFPN20",
+     1,
+     3,
+     3,
+     0.6,
+     "csv"
+    ],
+    [
+     "TPS92612 string regulator, SOT-23-5",
+     7,
+     2.9,
+     2.8,
+     1.45,
+     "pkg"
+    ],
+    [
+     "Low-side switch, 1.0 × 0.6",
+     3,
+     1,
+     0.6,
+     0.36,
+     "csv"
+    ],
+    [
+     "TLV7012 average-current trip, WSON",
+     3,
+     2,
+     2,
+     0.8,
+     "csv"
+    ],
+    [
+     "24 V capacitor, 1210",
+     2,
+     3.2,
+     2.5,
+     2.5,
+     "allow"
+    ],
+    [
+     "Sense resistor, 0603",
+     7,
+     1.6,
+     0.8,
+     0.5,
+     "allow"
+    ],
+    [
+     "0402 resistors and capacitors",
+     26,
+     1,
+     0.5,
+     0.55,
+     "allow"
+    ]
+   ]
+  },
+  {
+   "id": "BLANK",
+   "name": "Blanking plug insert",
+   "outlineMm": [
+    20,
+    6
+   ],
+   "faceMm2": 120,
+   "sidesUsed": 2,
+   "thicknessMm": 0.8,
+   "form": "Flat",
+   "heightTopMm": 0.6,
+   "heightBottomMm": 0,
+   "partsMm2": 10,
+   "fillLimit": 0.6,
+   "boardMm2": 17,
+   "tallestMm": 0.55,
+   "fillPct": 4,
+   "fits": true,
+   "mount": "Overmoulded; pads at the SEAT# and PGND places",
+   "connectors": "Two gold pads",
+   "keepOut": "None",
+   "status": "Decided in principle; pad places open (OI-SHELL2-15)",
+   "parts": [
+    [
+     "Contact pad",
+     2,
+     1.6,
+     1.6,
+     0,
+     "pkg"
+    ],
+    [
+     "1 kΩ, 0402",
+     1,
+     1,
+     0.5,
+     0.55,
+     "allow"
+    ]
+   ]
+  },
+  {
+   "id": "NODE",
+   "name": "Wiring node (PAN)",
+   "outlineMm": [
+    60,
+    20
+   ],
+   "faceMm2": 1200,
+   "sidesUsed": 2,
+   "thicknessMm": 1.6,
+   "form": "Flat",
+   "heightTopMm": 6,
+   "heightBottomMm": 4,
+   "partsMm2": 1173,
+   "fillLimit": 0.6,
+   "boardMm2": 1956,
+   "tallestMm": 6,
+   "fillPct": 49,
+   "fits": true,
+   "mount": "Two bosses on the inner bowl at the back midline; the boss contacts are its datum",
+   "connectors": "Tails on the inner side, boss contacts on the outer side",
+   "keepOut": "Coils; no loop round the bowl",
+   "status": "No document owns it",
+   "parts": [
+    [
+     "Tail connector, 14 way at 0.5 mm",
+     8,
+     10,
+     4,
+     2,
+     "allow"
+    ],
+    [
+     "Rear boss contacts, 68 at 2.0 mm in four rows",
+     1,
+     38,
+     12,
+     6,
+     "allow"
+    ],
+    [
+     "TCA9548A, VQFN-24",
+     2,
+     4,
+     4,
+     1,
+     "pkg"
+    ],
+    [
+     "PCA9615, TSSOP-10",
+     2,
+     3,
+     4.9,
+     1.1,
+     "pkg"
+    ],
+    [
+     "Fluxgate converter",
+     1,
+     5,
+     5,
+     1,
+     "allow"
+    ],
+    [
+     "Link to the EEG board, 20 way",
+     1,
+     11,
+     4,
+     2,
+     "allow"
+    ],
+    [
+     "0402 resistors and capacitors",
+     40,
+     1,
+     0.5,
+     0.55,
+     "allow"
+    ],
+    [
+     "Bulk capacitor, 1210",
+     3,
+     3.2,
+     2.5,
+     2.5,
+     "allow"
+    ],
+    [
+     "Fixing points",
+     2,
+     5,
+     5,
+     0,
+     "allow"
+    ]
+   ]
+  },
+  {
+   "id": "EEG",
+   "name": "EEG amplifier board, nine channels, two ADS1299",
+   "outlineMm": [
+    60,
+    20
+   ],
+   "faceMm2": 1200,
+   "sidesUsed": 2,
+   "thicknessMm": 1,
+   "form": "Flat",
+   "heightTopMm": 1.5,
+   "heightBottomMm": 2.5,
+   "partsMm2": 966,
+   "fillLimit": 0.55,
+   "boardMm2": 1755,
+   "tallestMm": 2.5,
+   "fillPct": 40,
+   "fits": true,
+   "mount": "On standoffs inboard of the node",
+   "connectors": "Net connector towards the wearer's neck edge",
+   "keepOut": "LED supply pairs, tail bundle, any clock but its own",
+   "status": "Two chips decided 2026-12-26; chip open (OI-EEGNET-29)",
+   "parts": [
+    [
+     "ADS1299, TQFP-64 with leads",
+     2,
+     12,
+     12,
+     1.2,
+     "pkg"
+    ],
+    [
+     "Input resistor, capacitors and clamp per channel",
+     11,
+     4,
+     3,
+     1,
+     "allow"
+    ],
+    [
+     "Reference and supply capacitors, 0805",
+     14,
+     2,
+     1.25,
+     1.25,
+     "allow"
+    ],
+    [
+     "Low-noise regulator, SOT-23-5",
+     3,
+     2.9,
+     2.8,
+     1.45,
+     "allow"
+    ],
+    [
+     "Return-electrode and guard amplifier, SOIC-8",
+     1,
+     5,
+     6,
+     1.75,
+     "allow"
+    ],
+    [
+     "Clock, 3.2 × 2.5",
+     1,
+     3.2,
+     2.5,
+     1,
+     "allow"
+    ],
+    [
+     "Net connector, 16 way",
+     1,
+     25,
+     6,
+     2.5,
+     "allow"
+    ],
+    [
+     "Link to the node, 20 way",
+     1,
+     11,
+     4,
+     2,
+     "allow"
+    ],
+    [
+     "0402 resistors and capacitors",
+     40,
+     1,
+     0.5,
+     0.55,
+     "allow"
+    ],
+    [
+     "Fixing points",
+     2,
+     5,
+     5,
+     0,
+     "allow"
+    ]
+   ]
+  },
+  {
+   "id": "HUB",
+   "name": "Hub board",
+   "outlineMm": [
+    100,
+    64
+   ],
+   "faceMm2": 6400,
+   "sidesUsed": 2,
+   "thicknessMm": 1.6,
+   "form": "Flat",
+   "heightTopMm": 14,
+   "heightBottomMm": 4,
+   "partsMm2": 6400,
+   "fillLimit": 0.5,
+   "boardMm2": 12800,
+   "tallestMm": 8,
+   "fillPct": 50,
+   "fits": true,
+   "mount": "Four screws to the hub housing; the boss mate is the datum",
+   "connectors": "USB-C and accessory ports on the lower and side edges, boss mate towards the head",
+   "keepOut": "Antenna end; isolation gap round the patient outputs (width missing, OI-PWRSRC-10); heatsink over the boost",
+   "status": "Concept outline. The 22 F store (12.5 × 40) lies beside the board, not on it. No document gives a size",
+   "parts": [
+    [
+     "STM32N657, 264-ball, 14 × 14",
+     1,
+     14,
+     14,
+     1.2,
+     "pkg"
+    ],
+    [
+     "eMMC, 11.5 × 13",
+     1,
+     13,
+     11.5,
+     1,
+     "csv"
+    ],
+    [
+     "STM32G071RB, LQFP64 with leads",
+     1,
+     12,
+     12,
+     1.6,
+     "pkg"
+    ],
+    [
+     "Radio module and its antenna space",
+     1,
+     20,
+     14,
+     2.2,
+     "allow"
+    ],
+    [
+     "PD controller, 4 × 4",
+     1,
+     4,
+     4,
+     1,
+     "csv"
+    ],
+    [
+     "USB-C receptacle",
+     1,
+     9,
+     8,
+     3.3,
+     "pkg"
+    ],
+    [
+     "USB and port filters (EMF L5)",
+     7,
+     6,
+     5,
+     2,
+     "allow"
+    ],
+    [
+     "24 V boost: controller",
+     1,
+     6.5,
+     6.4,
+     1.2,
+     "pkg"
+    ],
+    [
+     "24 V boost: two switches",
+     2,
+     6,
+     5,
+     1,
+     "allow"
+    ],
+    [
+     "24 V boost: coil",
+     1,
+     11,
+     11,
+     6,
+     "allow"
+    ],
+    [
+     "24 V boost: capacitors, 1210",
+     10,
+     3.2,
+     2.5,
+     2.5,
+     "allow"
+    ],
+    [
+     "Inrush and vault feed switches",
+     2,
+     5,
+     6.4,
+     1.2,
+     "pkg"
+    ],
+    [
+     "Store charger and discharge resistor",
+     1,
+     12,
+     10,
+     2.5,
+     "allow"
+    ],
+    [
+     "Power-loss sense and fast output cut",
+     1,
+     10,
+     8,
+     1.5,
+     "allow"
+    ],
+    [
+     "3.3 V, 1.8 V and core supplies with coils",
+     4,
+     8,
+     8,
+     2,
+     "allow"
+    ],
+    [
+     "Inverting buffers and pulls for ten enables",
+     10,
+     2,
+     2.1,
+     1.1,
+     "pkg"
+    ],
+    [
+     "Codec and two headphone amplifiers",
+     3,
+     4,
+     4,
+     0.8,
+     "csv"
+    ],
+    [
+     "Bone-conduction driver",
+     1,
+     5,
+     5,
+     1,
+     "allow"
+    ],
+    [
+     "Stimulation converter and output stage, two",
+     2,
+     14,
+     10,
+     2,
+     "allow"
+    ],
+    [
+     "Isolators, wide SOIC-16",
+     4,
+     10.3,
+     10.3,
+     2.65,
+     "pkg"
+    ],
+    [
+     "Isolated supply",
+     2,
+     12.8,
+     10.3,
+     2.65,
+     "pkg"
+    ],
+    [
+     "Coil drivers, HSOP-20",
+     3,
+     16,
+     14,
+     3.5,
+     "pkg"
+    ],
+    [
+     "Vibration amplifier",
+     1,
+     3,
+     3,
+     1,
+     "allow"
+    ],
+    [
+     "Impedance sense and protection",
+     1,
+     14,
+     10,
+     1.5,
+     "allow"
+    ],
+    [
+     "Heart-sensor and nasal light-sensor amplifiers",
+     1,
+     10,
+     8,
+     1.5,
+     "allow"
+    ],
+    [
+     "Nasal light drivers",
+     1,
+     8,
+     6,
+     1.5,
+     "allow"
+    ],
+    [
+     "Accessory connectors: audio ×2, goggles ×2, nasal, clip, pads, vibration",
+     8,
+     10,
+     8,
+     5,
+     "allow"
+    ],
+    [
+     "Rear boss mate, 68 contacts",
+     1,
+     40,
+     14,
+     8,
+     "allow"
+    ],
+    [
+     "Fan, LED and debug headers",
+     4,
+     6,
+     4,
+     4,
+     "allow"
+    ],
+    [
+     "0402 resistors and capacitors",
+     260,
+     1,
+     0.5,
+     0.55,
+     "allow"
+    ],
+    [
+     "Fixing points",
+     4,
+     7,
+     7,
+     0,
+     "allow"
+    ]
+   ]
+  },
+  {
+   "id": "GOG",
+   "name": "Goggle board, one per side, 12 drive channels",
+   "outlineMm": [
+    45,
+    9
+   ],
+   "faceMm2": 405,
+   "sidesUsed": 2,
+   "thicknessMm": 0.8,
+   "form": "Flat in the arm, flex tail to the lens",
+   "heightTopMm": 1.6,
+   "heightBottomMm": 1.2,
+   "partsMm2": 225,
+   "fillLimit": 0.55,
+   "boardMm2": 410,
+   "tallestMm": 1.5,
+   "fillPct": 28,
+   "fits": true,
+   "mount": "Slot in the arm",
+   "connectors": "Lens flex at the front, cable at the back",
+   "keepOut": "8 mm from the lens magnets except the seat sensor",
+   "status": "Concept; arm size missing. Lens LEDs have no part",
+   "parts": [
+    [
+     "PCA9957 driver, 5 × 5",
+     1,
+     5,
+     5,
+     1,
+     "csv"
+    ],
+    [
+     "Hardware current limit",
+     1,
+     6,
+     5,
+     1.45,
+     "allow"
+    ],
+    [
+     "DRV5032 seat sensor, SOT-23",
+     1,
+     2.9,
+     2.4,
+     1.1,
+     "pkg"
+    ],
+    [
+     "Eye-open sensor",
+     1,
+     4,
+     3,
+     1.2,
+     "allow"
+    ],
+    [
+     "Supply switch",
+     1,
+     3,
+     3,
+     1,
+     "allow"
+    ],
+    [
+     "Lens and hub connectors",
+     2,
+     9,
+     4,
+     1.5,
+     "allow"
+    ],
+    [
+     "0402 resistors and capacitors",
+     24,
+     1,
+     0.5,
+     0.55,
+     "allow"
+    ]
+   ]
+  },
+  {
+   "id": "NASAL",
+   "name": "Nasal probe tip flex, one per side",
+   "outlineMm": [
+    16,
+    6
+   ],
+   "faceMm2": 96,
+   "sidesUsed": 1,
+   "thicknessMm": 0.2,
+   "form": "Flex",
+   "heightTopMm": 1.6,
+   "heightBottomMm": 0,
+   "partsMm2": 35,
+   "fillLimit": 0.6,
+   "boardMm2": 58,
+   "tallestMm": 0.8,
+   "fillPct": 36,
+   "fits": true,
+   "mount": "Inside the tip",
+   "connectors": "Soldered cable",
+   "keepOut": "Optical window",
+   "status": "Concept; the tip has no size (OI-NASAL-09)",
+   "parts": [
+    [
+     "Light sources, 660 and 808 nm",
+     2,
+     3.5,
+     2.8,
+     0.8,
+     "allow"
+    ],
+    [
+     "Photodiode",
+     1,
+     2,
+     1.25,
+     0.7,
+     "allow"
+    ],
+    [
+     "Reference LED, 0603",
+     1,
+     1.6,
+     0.8,
+     0.6,
+     "allow"
+    ],
+    [
+     "Temperature sensor, 0402",
+     1,
+     1,
+     0.5,
+     0.55,
+     "allow"
+    ]
+   ]
+  },
+  {
+   "id": "CLIP",
+   "name": "Ear clip heart-sensor flex",
+   "outlineMm": [
+    12,
+    7
+   ],
+   "faceMm2": 84,
+   "sidesUsed": 1,
+   "thicknessMm": 0.2,
+   "form": "Flex",
+   "heightTopMm": 1.2,
+   "heightBottomMm": 0,
+   "partsMm2": 28,
+   "fillLimit": 0.6,
+   "boardMm2": 47,
+   "tallestMm": 1,
+   "fillPct": 33,
+   "fits": true,
+   "mount": "One jaw of the clip",
+   "connectors": "Soldered cable",
+   "keepOut": "Stimulation pads and A1/A2 pads",
+   "status": "Concept (OI-VNSCLIP-03)",
+   "parts": [
+    [
+     "Light source",
+     1,
+     2,
+     1.25,
+     0.8,
+     "allow"
+    ],
+    [
+     "Photodiode",
+     1,
+     2,
+     1.8,
+     0.6,
+     "allow"
+    ],
+    [
+     "Plug identity",
+     1,
+     3,
+     3,
+     1,
+     "allow"
+    ],
+    [
+     "0402 resistors and capacitors",
+     4,
+     1,
+     0.5,
+     0.55,
+     "allow"
+    ]
+   ]
+  },
+  {
+   "id": "PLUGS",
+   "name": "Pad, vibration and net plug boards",
+   "outlineMm": [
+    22,
+    8
+   ],
+   "faceMm2": 176,
+   "sidesUsed": 1,
+   "thicknessMm": 0.8,
+   "form": "Flat",
+   "heightTopMm": 1.5,
+   "heightBottomMm": 0,
+   "partsMm2": 30,
+   "fillLimit": 0.6,
+   "boardMm2": 50,
+   "tallestMm": 1,
+   "fillPct": 17,
+   "fits": true,
+   "mount": "In the plug",
+   "connectors": "The plug contacts",
+   "keepOut": "None",
+   "status": "Concept; audio cups need no board (REQ-AUDIO-04a)",
+   "parts": [
+    [
+     "Identity chip or resistor",
+     1,
+     3,
+     3,
+     1,
+     "allow"
+    ],
+    [
+     "Clamp",
+     2,
+     2,
+     1.3,
+     1,
+     "allow"
+    ],
+    [
+     "0402 resistors and capacitors",
+     6,
+     1,
+     0.5,
+     0.55,
+     "allow"
+    ]
+   ]
+  },
+  {
+   "id": "TESTER",
+   "name": "Owner's module tester",
+   "outlineMm": [
+    70,
+    50
+   ],
+   "faceMm2": 3500,
+   "sidesUsed": 1,
+   "thicknessMm": 1.6,
+   "form": "Flat, under a socket with an 87 mm seat",
+   "heightTopMm": 4,
+   "heightBottomMm": 2,
+   "partsMm2": 1000,
+   "fillLimit": 0.5,
+   "boardMm2": 2000,
+   "tallestMm": 3.3,
+   "fillPct": 29,
+   "fits": true,
+   "mount": "Four screws; the socket seat is the datum",
+   "connectors": "USB-C on one short edge",
+   "keepOut": "No 24 V supply is fitted, so the lights in a module cannot be driven",
+   "status": "Kind decided 2026-12-26; design in P9",
+   "parts": [
+    [
+     "USB-C receptacle, USB 2.0",
+     1,
+     9,
+     8,
+     3.3,
+     "pkg"
+    ],
+    [
+     "MCU with USB, LQFP48",
+     1,
+     9,
+     9,
+     1.6,
+     "allow"
+    ],
+    [
+     "3.3 V supply",
+     1,
+     8,
+     6,
+     1.5,
+     "allow"
+    ],
+    [
+     "Socket contacts, 20 at 2.0 mm",
+     1,
+     24,
+     8,
+     2.3,
+     "allow"
+    ],
+    [
+     "Seat and contact-resistance test",
+     1,
+     12,
+     10,
+     1.5,
+     "allow"
+    ],
+    [
+     "Temperature and photodiode reading",
+     1,
+     10,
+     8,
+     1.5,
+     "allow"
+    ],
+    [
+     "Good and replace lights",
+     2,
+     3.2,
+     1.6,
+     1,
+     "allow"
+    ],
+    [
+     "Protection",
+     1,
+     6,
+     4,
+     1,
+     "allow"
+    ],
+    [
+     "0402 resistors and capacitors",
+     50,
+     1,
+     0.5,
+     0.55,
+     "allow"
+    ],
+    [
+     "Fixing points",
+     4,
+     7,
+     7,
+     0,
+     "allow"
+    ]
+   ]
+  }
+ ],
+ "rear": {
+  "hub100x64": {
+   "at": "outside of the shell, middle 45 above the ear canals",
+   "cornerGapMm": 12.4
+  },
+  "hub80x64": {
+   "cornerGapMm": 9.3
+  },
+  "node60x20": {
+   "at": "bowl gap, 13 above the ear canals",
+   "cornerGapMm": 3.5
+  },
+  "room": "no tile covers the 60 × 20 strip at the back, so the depth from inner face to outer bowl is 26.5"
+ }
+}
