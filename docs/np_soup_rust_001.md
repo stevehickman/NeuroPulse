@@ -4,7 +4,7 @@
 
 **Document:** NP-SOUP-RUST-001
 
-**Revision:** 34
+**Revision:** 35
 
 **Date:** 2026-12-26
 
@@ -364,3 +364,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 32 | 2026-12-23 | NeurOne Software Engineering | **§2b: the bootloader builds `common/npps-boot` for `thumbv8m.main-none-eabihf` (the STM32N657), from the same lock file. No crate or version changed.** |
 | 33 | 2026-12-23 | NeurOne Software Engineering | **§2b: the RPMB key derivation's block operation is the STM32N657's SAES under its DHUK, in place of the RT1062's DCP. No crate changed (OI-PRIV-32 (NP-PRIV-ANALYSIS-004)).** |
 | 34 | 2026-12-26 | NeurOne Software Engineering | **§2b: neurone-npps-boot also holds the fleet's module reference (module_ref.rs, C entry np_module_ref_derive; NP-FW-HUB-001 REQ-FWHUB-141, OI-PRIV-123 (7)), on the hmac_sha256 it already has, so no crate is added; the hub's host test links the host build, and no hub image links it yet.** |
+| 35 | 2026-12-26 | NeurOne Software Engineering | **The ed25519-dalek row corrected; no new crate and no version change.** It said that `tier_record.rs` uses the plain `verify` to give the verdict the safety MCU's Monocypher check gives. That was false twice: the plain `verify` accepts a small-order public key, which the MCU refuses, and it is not cofactored, which Monocypher's check is. The code now refuses a small-order key before it verifies. The difference left is on the refusing side and is `OI-UPG-10` (NP-REG-UPG-001). |

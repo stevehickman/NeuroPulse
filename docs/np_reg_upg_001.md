@@ -4,9 +4,9 @@
 
 **Document:** NP-REG-UPG-001
 
-**Revision:** 27
+**Revision:** 28
 
-**Date:** 2026-12-23
+**Date:** 2026-12-26
 
 **Status:** DRAFT — **§7 DECIDED 2026-09-23 by the principal: (a) new unit, with module carry-over** (§7.0). §2–§6 are the Rev 1 analysis, unchanged except §6.6's question list. §7.4–§7.6 apply the decision. `OI-TACSDRV-06` is **CLOSED**.
 
@@ -882,3 +882,4 @@ the debug-port lock (`OI-SEC-02`).
 | 25 | 2026-12-23 | NeurOne Firmware Engineering | **§7.10: REQ-RPMBK-12 added, the register code under the STM32N657's key source (random numbers first, a self-test before each derivation, every hardware error refused). REQ-RPMBK-01, -09 and -10 are built into the bootloader's image, the seal at the hand-over included. REQ-RPMBK-07 (c): a CID that differs from blank only in its PRV or CRC byte is refused too; no derived key changes.** |
 | 26 | 2026-12-23 | NeurOne Firmware Engineering | **§7.10: REQ-RPMBK-08 retired in place with the i.MX RT1062's DCP driver. The text that described the key source as unbuilt, and the RT1062 checks it waited on, is replaced by the STM32N657's state (OI-PRIV-117).** |
 | 27 | 2026-12-23 | NeurOne Firmware Engineering | **§7.10: after the main processor is locked, the factory step removes all power and repeats the proof across a reset (ST ES0620 Rev 5 §2.2.17). The section names the STM32N657 as the part the RPMB key belongs to.** |
+| 28 | 2026-12-26 | NeurOne Software Engineering | **§7.9: what the host verifier's verdict is, corrected, and `OI-UPG-10` raised.** The section said that `tier_record.rs` gives the safety MCU's verdict. It gives it on every genuine record, and is stricter on two kinds of signature that no genuine record carries. It now refuses every small-order authority key the MCU refuses. No requirement changed, and no firmware changed. |
