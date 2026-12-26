@@ -1,6 +1,6 @@
 # NeurOne hardware design: program plan
 
-**Status: approved by the principal on 2026-12-25, scope T1 first. Phase 2 is done and Phase 1 has two reviews left; Gate 1 is waiting for the principal.**
+**Status: approved by the principal on 2026-12-25, scope T1 first. Phases 1 and 2 are done except the independent check, which is running. Gate 1 passed on 2026-12-26; Phase 3 is running and stops at Gate 2.**
 
 **One coordinating session since 2026-12-26.** The cloud and local sessions were merged into the cloud one. The cloud's separate plan is retired in favour of this one.
 
@@ -254,12 +254,12 @@ I will design around these with marked provisional values where that is reasonab
 | 2 | **Python for design tools.** Your rules say never Python without your approval. KiCad and the main scripted CAD tools use it. Needed from Phase 4 | Approve it for `hardware/design/` only; TypeScript everywhere else |
 | 3 | **Installing tools.** Needed from Phase 4 | I will ask separately with each exact file, source and size. Phases 1 to 3 need nothing installed |
 | 4 | **Open choices** such as the emitter | Allow marked provisional values, each with a register row, so work continues |
-| 5 | **EEG path** (`OI-EEGNET-01`, yours to decide). On 2026-12-26 the principal set electrodes in the tiles as the working assumption *for now*, to change with the analysis of how tight a fit they need. That analysis is [coupling-report.md](checks/coupling-report.md), and it recommends a soft net instead | Superseded by decision 7. Was: Design to the tile path the documents treat as the main one; keep the net as fallback |
-| 6 | **Outer shell shape** (`OI-SINK-10`, yours to decide): accept the 3 mm inward move, or keep the original exterior | Decide at Gate 1, once the fit study shows how much room there is |
-| 7 | **What holds the electrodes on the scalp:** the hard shell alone, or a flexible inner layer inside it. This settles `OI-EEGNET-01` (decision 5) too | Decide at Gate 1. Leaning to a hard shell for tiles, shielding, coils and heat, with a soft electrode net inside, so decision 5's recommendation may reverse |
-| 8 | **One helmet size or two**, and whether tiles must sit close on at least 75 % of adults | Decide at Gate 1. Full study: [TWO_SIZE_REPORT.md](TWO_SIZE_REPORT.md). **The principal asked on 2026-12-25 for the large size to be designed first**, from head data and without the scan: [large-shape-report.md](cad/large/large-shape-report.md). Still open: accepting that shape, and whether a small size follows |
+| 5 | **EEG path** (`OI-EEGNET-01`) | **Working assumption since 2026-12-26: a soft net**, see decision 7. It replaces electrodes in the tiles, set the same day pending the fit analysis ([coupling-report.md](checks/coupling-report.md)) |
+| 6 | **Outer shell shape** (`OI-SINK-10`, yours to decide): accept the 3 mm inward move, or keep the original exterior | Still open. P7 brings the numbers for the new shape |
+| 7 | **What holds the electrodes on the scalp** | **Gate 1, 2026-12-26: a soft net inside the hard shell, for EEG only, with electrodes about 4 mm thick.** Stimulation stays on separate pads. A working assumption for the design; the `OI-EEGNET-01` row is not closed by it |
+| 8 | **Helmet size and tile count** | **Gate 1, 2026-12-26: the large shape, 216 × 170 × 146 mm inside, is the design basis** ([large-shape-report.md](cad/large/large-shape-report.md)). The 75 % target covers getting the helmet on and adjusted (85 % calculated), not tile closeness (69 %). **Plan on 35 tiles on seven controller boards.** Keep a small size possible, as [TWO_SIZE_REPORT.md](TWO_SIZE_REPORT.md) §9 lists |
 
-Decision 1 is made. Decisions 2 to 8 are still open; none is needed for Phases 1 and 2.
+Decisions 1, 7 and 8 are made, and 5 is a working assumption. Decisions 2, 3, 4 and 6 are open; 2 and 3 are needed from Phase 4.
 R3 covers T2 parts only, and is kept so that space can be reserved for them.
 
 ## 9. Where the files go
