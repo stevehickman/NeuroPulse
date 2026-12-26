@@ -9,7 +9,7 @@ import geometry as g
 import views
 
 HERE = g.HERE
-COL = {"frame-segment": (0.87, 0.82, 0.68), "base": (0.72, 0.74, 0.76), "tile-body": (0.70, 0.80, 0.90), "blank-cover": (0.78, 0.86, 0.80), "leaf-nominal": (0.78, 0.28, 0.24), "leaves": (0.78, 0.28, 0.24), "window-blank": (0.90, 0.94, 0.98), "leds": (0.95, 0.83, 0.36), "light-board": (0.38, 0.68, 0.50), "contact-spacer": (0.56, 0.78, 0.65), "tile-plate": (0.80, 0.81, 0.83), "post": (0.64, 0.67, 0.72), "post-cap": (0.55, 0.60, 0.70), "pad": (0.92, 0.60, 0.42), "contact-board": (0.38, 0.68, 0.50), "contacts": (0.85, 0.66, 0.20), "target-sheet": (0.80, 0.68, 0.30), "lip": (0.45, 0.32, 0.66), "lip-gasket": (0.45, 0.32, 0.66), "landing-disc": (0.45, 0.45, 0.48), "cap-spring": (0.6, 0.55, 0.3), "ballast": (0.35, 0.35, 0.35), "stop-pin": (0.3, 0.3, 0.3), "spring-collar": (0.6, 0.6, 0.6)}
+COL = {"seat-shim": (0.85, 0.50, 0.30), "frame-segment": (0.87, 0.82, 0.68), "base": (0.72, 0.74, 0.76), "tile-body": (0.70, 0.80, 0.90), "blank-cover": (0.78, 0.86, 0.80), "leaf-nominal": (0.78, 0.28, 0.24), "leaves": (0.78, 0.28, 0.24), "window-blank": (0.90, 0.94, 0.98), "leds": (0.95, 0.83, 0.36), "light-board": (0.38, 0.68, 0.50), "contact-spacer": (0.56, 0.78, 0.65), "tile-plate": (0.80, 0.81, 0.83), "post": (0.64, 0.67, 0.72), "post-cap": (0.55, 0.60, 0.70), "pad": (0.92, 0.60, 0.42), "contact-board": (0.38, 0.68, 0.50), "contacts": (0.85, 0.66, 0.20), "target-sheet": (0.80, 0.68, 0.30), "lip": (0.45, 0.32, 0.66), "lip-gasket": (0.45, 0.32, 0.66), "landing-disc": (0.45, 0.45, 0.48), "cap-spring": (0.6, 0.55, 0.3), "ballast": (0.35, 0.35, 0.35), "stop-pin": (0.3, 0.3, 0.3), "spring-collar": (0.6, 0.6, 0.6)}
 
 
 def read_stl(path):
@@ -185,7 +185,7 @@ def drawing(P, tile, fixed, RES):
         S.text(x0 - 8, 1030, name.capitalize(), 'font-weight="bold"')
         for j, v in enumerate((f"squeeze {lf['squeezeN']:.1f} N a side", f"push in {lf['insertN']:.0f} N", f"buckles at {lf['bucklingN']:.0f} N")):
             S.text(x0 - 8, 1048 + 17 * j, v)
-    S.dim((720, 985 - 11.8 * 22), (720, 985 + 0.3 * 22), 14, "12.1", 1)
+    S.dim((720, 985 - 11.8 * 22), (720, 985 - g.CAPR * 22), 14, f"{g.LEAFL:.1f}", 1)
     S.text(690, 1125, "The hook lead is 35° from the tile's axis. The two holes take M1.6 screws from the tile's back.")
     S.text(690, 1143, "Forces are calculated for the leaf alone, with friction 0.2.")
     with open(os.path.join(HERE, "test-piece-drawing.svg"), "w") as f:
@@ -212,7 +212,7 @@ def pictures(P, tile, fixed, LEAVES):
         ("From below: landing discs, open for a heat sink", views.picture(whole((0, 0, 0)), low)),
         ("Frame alone, from behind", views.picture([(M["frame-segment"], COL["frame-segment"])], low)),
     ], os.path.join(HERE, "views", "assembly.png"), title="Three-socket test piece")
-    blow = [("tile-body", 0), ("leaves", -14), ("lip", 9), ("window-blank", -26), ("leds", -21), ("light-board", -19), ("tile-plate", -14), ("ballast", -6), ("post", 4), ("spring-collar", 13), ("cap-spring", 17), ("post-cap", 26), ("pad", 33), ("target-sheet", 6)]
+    blow = [("tile-body", 0), ("leaves", -14), ("lip", 9), ("window-blank", -26), ("leds", -21), ("light-board", -19), ("tile-plate", -14), ("ballast", -6), ("post", 4), ("spring-collar", 13), ("cap-spring", 17), ("post-cap", 26), ("pad", 33), ("target-sheet", 6), ("seat-shim", 6)]
     ax = lambda n: [(T[n] + np.array([0, 0, d]), COL[n]) for n, d in n]
     e1, e2 = (1.1, -1.4, 0.75), (1.1, -1.4, -0.8)
     views.sheet([

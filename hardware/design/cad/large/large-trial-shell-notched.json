@@ -1,0 +1,177 @@
+{
+ "_generator": "hardware/design/cad/large/export-notched.ts",
+ "_status": "Calculated. Not printed, not worn.",
+ "notch": {
+  "topAboveEarCanalMm": 57,
+  "plainEdgeAboveEarCanalMm": 30,
+  "cutDepthFromPlainEdgeMm": 27,
+  "flatWidthMm": 40,
+  "middleBehindShellCentreMm": 13,
+  "flareEachSideMm": 12,
+  "cornersEasedMm": 2
+ },
+ "volumeCm3": 219,
+ "centreMm": [
+  -9.5,
+  0,
+  88
+ ],
+ "overallMm": [
+  222,
+  175.4,
+  150.5
+ ],
+ "smallestSquareBedMm": 211.5,
+ "turnedDeg": 45,
+ "faceNeedingSupportCm2": {
+  "crownDown": 184,
+  "upright": 191
+ },
+ "wallMm": 3,
+ "massG": {
+  "petg127": 278,
+  "nylon101": 221
+ },
+ "ears": {
+  "people": 240,
+  "clearPct": 96,
+  "clearPctPlainEdge": 5,
+  "clearPctSeatedLowest": 94,
+  "clearPctEar36": 84,
+  "medianLiftMm": 0,
+  "earMiddleBehindCentreMm": 12.7
+ },
+ "ballast": {
+  "shellAsPrintedG": 278,
+  "padsAllowedG": 40,
+  "pieceG": 7.09,
+  "patches": [
+   {
+    "id": "Front middle",
+    "howMany": 1,
+    "centreAlongOutsideFromEdgeMm": 31,
+    "xyz": [
+     110,
+     0,
+     74
+    ]
+   },
+   {
+    "id": "Front corner",
+    "howMany": 2,
+    "centreAlongOutsideFromEdgeMm": 31,
+    "xyz": [
+     76,
+     70,
+     74
+    ]
+   },
+   {
+    "id": "Over the ear",
+    "howMany": 2,
+    "centreAlongOutsideFromEdgeMm": 37,
+    "xyz": [
+     -9,
+     81,
+     94
+    ]
+   },
+   {
+    "id": "Back corner",
+    "howMany": 2,
+    "centreAlongOutsideFromEdgeMm": 45,
+    "xyz": [
+     -76,
+     73,
+     57
+    ]
+   },
+   {
+    "id": "Back middle",
+    "howMany": 1,
+    "centreAlongOutsideFromEdgeMm": 50,
+    "xyz": [
+     -114,
+     0,
+     46
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "targetKg": 1,
+    "piecesPerPatch": {
+     "Front middle": 11,
+     "Front corner": 11,
+     "Over the ear": 9,
+     "Back corner": 15,
+     "Back middle": 15
+    },
+    "piecesInAll": 96,
+    "totalG": 999,
+    "balanceMm": {
+     "behindEarCanals": 11.9,
+     "above": 75.2
+    }
+   },
+   {
+    "targetKg": 1.4,
+    "piecesPerPatch": {
+     "Front middle": 15,
+     "Front corner": 15,
+     "Over the ear": 20,
+     "Back corner": 22,
+     "Back middle": 22
+    },
+    "piecesInAll": 151,
+    "totalG": 1389,
+    "balanceMm": {
+     "behindEarCanals": 13.8,
+     "above": 74.9
+    }
+   },
+   {
+    "targetKg": 1.7,
+    "piecesPerPatch": {
+     "Front middle": 19,
+     "Front corner": 19,
+     "Over the ear": 29,
+     "Back corner": 27,
+     "Back middle": 27
+    },
+    "piecesInAll": 196,
+    "totalG": 1708,
+    "balanceMm": {
+     "behindEarCanals": 13.1,
+     "above": 74.9
+    }
+   },
+   {
+    "targetKg": 2,
+    "piecesPerPatch": {
+     "Front middle": 22,
+     "Front corner": 22,
+     "Over the ear": 38,
+     "Back corner": 32,
+     "Back middle": 32
+    },
+    "piecesInAll": 238,
+    "totalG": 2006,
+    "balanceMm": {
+     "behindEarCanals": 13.7,
+     "above": 75
+    }
+   }
+  ],
+  "scaleCheck": {
+   "frontLipX": 111,
+   "backLipX": -98.6,
+   "frontLipHigherByMm": 42.3,
+   "scaleReadsPctOfTotal": {
+    "goal": 40.8,
+    "at5mmBehindCanals": 44.7,
+    "at20mmBehindCanals": 37.5
+   }
+  }
+ }
+}

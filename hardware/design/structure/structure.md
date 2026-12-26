@@ -14,7 +14,8 @@
 
 - **One shell works on paper.** A plastic socket frame of 229 g screws inside the shell at its rim. Nothing goes through the mu-metal.
 - **The catch is two plastic leaves on each tile.** Squeeze both and the tile lets go. No tool and no loose part.
-- **Contacts now pass on paper even at worst case:** 0.31 mm of travel against the wanted 0.30. That leaves 0.01 mm, on assumed tolerances, so only the test piece can prove it.
+- **Contacts now pass on paper even at worst case:** 0.31 mm of travel against the wanted 0.30. That leaves 0.01 mm, on assumed tolerances. A printed test piece cannot prove it; moulded or machined parts can (§9).
+- **The seat contact now closes with 0.11 mm to spare at worst case.** Before, with a tolerance on its step, it could miss by 0.04. The price is that contact depth no longer sets the order at worst case. **Safety must agree** (`OI-HEXTILE-28`).
 - **The tall LEDs fit.** The light board sits 3.2 mm behind the tile's face. The 14 mm tile and the 25.0 mm stack do not change.
 - **The heat post meets its target with 8 % to spare** (3.95 against 4.29 K/W), or 6 % with 16 mm tiles. If my three least certain layers are half as bad again, it misses at 4.55.
 - **The wider 18 mm cap does not fit.** It meets the contacts. The post is 13 mm with the 15 mm cap instead.
@@ -78,20 +79,20 @@ That is a margin of 1.4 at the widest gap. The frame's skin closes the space bet
 | **D. Two leaves, squeezed together** | **A hook on each of two opposite sides** | **Chosen** |
 | E. Magnets | Pull the tile home | Rejected: they would upset the magnetic field sensors |
 
-**Size of the chosen catch.** Each leaf is acetal, 12 mm wide and 12.1 mm long, 1.2 mm thick at its root and 0.5 mm at its tip. The hook stands out 0.65 mm, with a lead of 35° and a flat tip of 1.1 mm, and holds on 0.50 mm, or 0.25 at worst.
+**Size of the chosen catch.** Each leaf is acetal, 12 mm wide and 12.3 mm long, 1.2 mm thick at its root and 0.5 mm at its tip. The hook stands out 0.65 mm, with a lead of 35° and a flat tip of 1.1 mm, and holds on 0.50 mm, or 0.25 at worst.
 
 | Check | Result |
 |---|---|
 | Contacts and post spring, worst, on the heavier side | 16 N |
-| With a 20 N hair pull | 26 N against 57 N to buckle: margin 2.2 |
+| With a 20 N hair pull | 26 N against 58 N to buckle: margin 2.2 |
 | With a 200 g drop, tile of 19 g | 35 N: margin 1.6 |
 | Pressing the tile home | About 30 N, 38 at worst |
-| Letting go | 6.4 N inward and 1.5 mm on each cap, while pressing the tile in with about 13 N |
+| Letting go | 6.3 N inward and 1.6 mm on each cap, while pressing the tile in with about 13 N |
 | Leaf strain | 1.1 % |
 
 - **It cannot open by accident easily.** The springs pull the square hooks tighter on their ledges. Both caps must move inward at once while the tile is pressed in. A head pressing the caps moves neither one inward.
 - **If one side does come free,** the tile tilts, the seat contact opens and the power goes off.
-- **Nothing sharp.** The caps have round edges and sit 0.4 mm below the line that touches the scalp. The frame's skin closes the gaps where hair could reach the leaves.
+- **Nothing sharp.** The caps have round edges and sit 0.2 mm below the line that touches the scalp. It was 0.4; the difference went to the gap over the window. The frame's skin closes the gaps where hair could reach the leaves.
 - **Owner access.** It meets the principles in `OI-SVC-15`: closed by default, no lost part, no lever to snag a sleeve, no tool.
 
 **What is weak about it**
@@ -108,8 +109,9 @@ That is a margin of 1.4 at the widest gap. The frame's skin closes the space bet
 | Wall at the LEDs | The wall starts 3.2 mm deep. In front of it the window's 0.5 mm skirt, 17.2 to 17.7 from the middle, does its work |
 | Back plate where the leaf is rooted | 33 MPa flat, too near the plastic's 50. **Two ribs, 0.8 wide and 2.5 high, at each leaf** bring it to 16. They add well under 0.1 g |
 | Back plate under the contacts | Bends 0.007 mm, because the same ribs stand beside the contact field. This is in the contact sum |
-| Squeezed leaf, 1.2 root | Passes the skirt by 0.21, the wall's foot by 0.24, the wall at the driver board by 0.49 and the LEDs by 1.39 mm |
-| Squeezed leaf, 1.5 root | 0.12, 0.15, 0.28 and 1.30 mm. **It now fits** |
+| Squeezed leaf, 1.2 root | Passes the skirt by 0.20, the wall's foot by 0.23, the wall at the driver board by 0.49 and the LEDs by 1.38 mm |
+| Finger lip in front of the window | 0.30 mm. It was 0.10 and could rub. The lip now stands 0.8 mm proud of the window, still 0.2 behind the border that meets the head |
+| Squeezed leaf, 1.5 root | 0.11, 0.14, 0.27 and 1.29 mm. **It fits on paper,** but a printed part can vary by more. Measure these gaps on each part first |
 | Drop | Unchanged for the catch. The body's own strength in a drop is not checked, because no drop is specified |
 | Window | Pressing its middle to push the tile home would bend it onto the light sources. **The owner must press the border,** and the instructions must say so |
 
@@ -119,26 +121,44 @@ That is a margin of 1.4 at the widest gap. The frame's skin closes the space bet
 
 | Contact | Role |
 |---|---|
-| 19, SEAT#, last in the row of six | Seat contact. Its pad is set back 0.30 mm |
+| 19, SEAT#, last in the row of six | Seat contact. Its pad is set back 0.15 ± 0.05 mm |
 | 6, PGND, first in the row of six | The seat contact's return. Its pad is not set back |
 
 The mating depths in the controlled documents stay open: `OI-HEXTILE-28`, `OI-SHELL2-12`, `OI-SHELL2-15`.
 
 **Mating order with one contact height**
 
-All 20 contacts are the same part, so the seat contact's pad on the tile is set back 0.30 mm to touch last.
+All 20 contacts are the same part, so the seat contact's pad on the tile is set back to touch last. The step was 0.30 mm with no tolerance in the sum. It is now 0.15 ± 0.05.
 
-| Seat contact | Travel, mm |
-|---|---|
-| Nominal | 0.51 |
-| RSS least | 0.30 |
-| Worst | 0.01: may not conduct, and the socket then stays off |
-| Lead over the others, worst | 0.10 |
+| Seat contact, mm | Step 0.30, before | Step 0.15, now |
+|---|---|---|
+| Travel, nominal | 0.51 | 0.66 |
+| Travel, RSS least | 0.24 | 0.39 |
+| Travel, worst | **−0.04: never touches** | **0.11, at 0.19 N** |
+| Lead over one other contact, nominal | 0.30 | 0.15 |
+| Lead, RSS least | 0.15 | 0.00 |
+| Lead, worst | 0.05 | **−0.10: may touch before it, and open after it** |
 
-A tile can tilt 2.9° going in, which lifts one side by 0.75 mm. **Depth alone therefore cannot guarantee that the seat contact makes last or breaks first.** The equivalent I propose:
+- **Why not keep 0.30 with a longer pin?** The pin's 1.27 mm of travel is already used up: 1.26 at most. Keeping 0.30 and closing by 0.10 at worst needs **1.40 mm of usable travel in a pin no longer than about 6.3 mm, tip to tail**. I found none in the maker's catalogue; the next longer stroke is too tall. Ask the makers. If one exists, it is better than the smaller step.
+- **Why not a sprung pad on the tile?** It must still sit behind the others to touch last, so it does not add travel to the sum.
+
+**A failed seat contact must read as "not seated".**
+
+| Fault | What the reader sees | Reads as |
+|---|---|---|
+| Contact 19 or its return, contact 6, does not touch | Open line | Not seated |
+| Broken track or wire | Open line | Not seated |
+| SEAT# shorted to ground in the socket | Far below 1 kΩ | Not seated |
+| Contact flickers | Changing value | Not seated |
+| Tile's 1 kΩ present and steady | 1 kΩ | Seated; power still waits for the ID |
+
+This holds only if the reader checks for **a band round 1 kΩ**, not just "low". A plain logic input would take a short as seated. That is a demand on the controller board (`OI-HEXTILE-28`).
+
+A tile can tilt 2.9° going in, which lifts one side by 0.75 mm. **Depth alone never guaranteed the order, with either step.** The equivalent I propose:
 
 - On insertion, power stays off until the seat contact has been steady and the tile's ID has been read.
-- On removal, the socket's power switch opens within 0.1 ms of the seat contact opening. The nominal gap is 0.33 ms and the least is 0.10, so the switch has nothing to spare.
+- On removal, the socket's power switch opens within 0.1 ms of the seat contact opening. The nominal gap is now 0.15 ms; it was 0.33. **At worst case a power contact opens 0.10 ms before the seat contact, so the cut comes too late for that one.** Each supply runs through several contacts, and all of them must open early before the current is broken there.
+- If Safety wants a certain warning, sense the catch instead: a squeezed leaf moves well before the tile does. That is not drawn.
 
 **This is for Safety to accept or refuse** (`REQ-SKT-02`, `REQ-SKT-04`, `OI-HEXTILE-28`, `OI-SHELL2-15`).
 
@@ -292,8 +312,9 @@ The hexagon ledge that carries the light board is at 3.63 mm. The other three wa
 
 | Tolerance check | Nominal | RSS | Worst | Limit |
 |---|---|---|---|---|
-| Contact travel, mm | 0.81 | 0.60 to 1.02 | 0.31 to 1.26 | 0.30 to 1.27 |
-| Contact force, N | 0.49 | 0.40 to 0.57 | 0.28 to 0.68 | The maker adds ±0.2 |
+| Contact travel, mm | 0.81 | 0.55 to 1.02 | 0.31 to 1.26 | 0.30 to 1.27 |
+| Seat contact travel, mm | 0.66 | 0.39 at least | 0.11 at least | More than 0 |
+| Contact force, N | 0.49 | 0.38 to 0.57 | 0.28 to 0.68 | The maker adds ±0.2 |
 | Lip squeeze, mm | 0.70 | Not calculated | 0.25 to 1.00 | More than 0.19 for 8 kPa |
 | Post cap travel, mm | 0 | 0.63 | 1.14 | 1.40 in, 1.50 out |
 | Pin tails to the shell, mm | 2.1 | Not calculated | 1.16 | More than 0 |
@@ -312,8 +333,9 @@ If the maker measures the pin tail from the board's far face, the last row is 0.
 | Contact height | 0.10 |
 | Flatness of the board with its spacer | 0.05 |
 | Hook to tile back, leaf joint included | 0.10 |
+| Seat pad's step of 0.15, seat contact only | 0.05 |
 
-All five are assumed. If the leaf joint alone is worse than ±0.10 mm, the worst case misses again.
+Bending of the board and the tile's back, 0.055 mm, comes off the low side of both RSS and worst. All six allowances are assumed. If the leaf joint alone is worse than ±0.10 mm, the worst case misses again.
 
 | Outside size, mm | Length | Breadth | Crown height | Area, cm² |
 |---|---|---|---|---|
@@ -375,11 +397,11 @@ Use sockets 9, 12 and 19. They have the least room for their catches (2.5 mm bet
 
 The drawings and files are in [test-piece.md](../cad/test-piece/test-piece.md).
 
-**Print and make:** the three pockets with skin and ribs in glass-filled nylon; three tile bodies with the lighter walls and ribs, one with a real tapered plate, aluminium post, cap and heater; three blanks; acetal leaves cut from sheet; moulded or cut silicone lips; a small carbon and foam plate with palladium cloth, mu-metal and three inserts; one contact board with 60 real contacts.
+**Print and make:** the three pockets with skin and ribs in nylon; four tile bodies with the lighter walls and ribs, three of them with a tapered plate, aluminium post, cap and heater; one blank; acetal leaves cut from sheet; moulded or cut silicone lips; a small carbon and foam plate with palladium cloth, mu-metal and three inserts; three contact boards with 60 real contacts; **three light board blanks alike, in aluminium, each with a heater**. A plain 0.4 mm board would add about 1.4 K/W by itself and fail the heat test.
 
 | Measure | Pass | If it fails |
 |---|---|---|
-| Contact travel, all 60 | 0.30 to 1.27 mm | Move the floor; retest |
+| Contact travel, all 60 | Recorded, not judged: see below | Nothing, on a print |
 | Contact force | 0.25 N or more on each | Change the spring |
 | Hold against a pull | 26 N for 1 minute, no movement | **Back to two bowls** if 1.5 mm root leaves also fail |
 | One-handed release, dry and damp fingers, 10 people | All 10 within 10 s, no tool | Add a finger relief; **back to two bowls** if that fails |
@@ -387,12 +409,37 @@ The drawings and files are in [test-piece.md](../cad/test-piece/test-piece.md).
 | Hair caught | None in 20 swaps on a wig | Close the gap at the cap |
 | 100 swaps | Hold force at least 90 % of the first | Thicker leaf root |
 | Splash test after 10 swaps | No water behind the lip | Second lip; **back to two bowls** if that fails |
-| Post, light board to outside of the plate | 4.29 K/W or less on all three | Move the contacts out and fit an 18 mm cap; **back to two bowls** if still over |
+| Post, light board to outside of the disc | **3.89 K/W** or less on all three | See "If the heat test fails". **Not** two bowls |
 | Cap past the contacts, 100 swaps | Never touches a contact, its collar or a pin tail | 14.5 mm cap |
 | Seat contact order, 100 swaps with tilt | Power off before any power contact opens | Safety decides |
 | Mass of three empty sockets | 20 g or less (about 17 expected by share of the frame less its rim) | Redo section 8 |
 
-The heat result needs all three posts, so make two more if the first passes. Hair, splash and swap limits are my proposals; no document sets them.
+**Why 3.89 and not 4.29.** The full shell's target is 4.29. That includes 0.40 for heat crowding round each insert, which a 34 mm disc cannot show. The expected figure on the disc is 3.54.
+
+**If the heat test fails.** Two bowls would not cure it. They need a longer post, and [weight-report.md](../checks/weight/weight-report.md) gives them 4.3 K/W against 4.1 for one shell. Try in this order:
+
+1. Find the bad layer from the thermocouples. Redo its bond, grease or filler, and retest.
+2. Move the contacts out by 1.6 mm and fit an 18 mm cap. By my sum that takes off 0.34 K/W (3.95 to 3.61).
+3. Lower each tile's heat, or the number of tiles run together, until the 42 °C limit holds. The limit does not move.
+
+**What a printed piece can settle, and what it cannot**
+
+| Question | Printed piece | Needs |
+|---|---|---|
+| Does the catch hold, let go, or rub loose? | Can **reject** it. The leaves are real milled acetal | |
+| Does the lip keep out a splash? | Can **reject** it. The lip is real silicone | |
+| Does hair catch? Can people work it with one hand? | Yes | |
+| Heat path through the layers | Yes: these parts are metal and real layers | |
+| Do the contacts close at worst case? | **No.** At ±0.2 mm on three printed sizes the sum gives 0.01 for power contacts and −0.19 for the seat contact. A miss blames the print, and a pass on three sockets proves nothing | Machined PBT or first mouldings, and more than three |
+| Can 0.7 mm walls be moulded 14 mm deep? | **No** | A moulder's trial |
+| Do rim screws, the whole shell and its bonds hold? | **No.** They are not in the piece | A full shell |
+| Is one shell better than two bowls? | **No.** There is no two-bowl sample | |
+
+A clean run therefore reads **"no reason found to leave one shell"**, not "one shell is proven".
+
+For the contacts, measure these five sizes on each part and set each beside its share in §7: tile back to pads, floor to pin base, contact height, board flatness, hook to tile back. Add the seat pad's step. Those figures are the useful result. Measure the leaf's gaps to the window, skirt and wall the same way, and do not count a rub on a part that is out of size.
+
+Hair, splash and swap limits are my proposals; no document sets them.
 
 **What two bowls would mean.** About 2.85 kg with 20 tiles, goggles and cups, against 2.34 kg for one shell with the same parts, and the arm would stop being a fallback.
 
@@ -400,10 +447,10 @@ The heat result needs all three posts, so make two more if the first passes. Hai
 
 1. The 2.0 kg ceiling is missed by about 40 g with goggles and cups on, and by more with 34 tiles or 16 mm tiles.
 2. **Six neighbouring tiles at 1.3 W pass 42 °C in a 30 °C room, at 42.7 °C.** Nothing in this structure fixes that. Fewer tiles, less power or a cooler room does.
-3. Contact travel meets 0.30 mm at worst case by only 0.01 mm, on assumed tolerances. The seat contact can have as little as 0.01 mm of travel, and the socket then stays off.
-4. Contact depth alone cannot guarantee the seat contact's order.
+3. Contact travel meets 0.30 mm at worst case by only 0.01 mm, on assumed tolerances. The seat contact closes by 0.11 mm. The longest travel leaves 0.01 mm before the pin bottoms out.
+4. Contact depth alone cannot guarantee the seat contact's order. With the 0.15 mm step it does not even when the tile goes in straight, at worst case.
 5. The heat post misses if my three uncertain layers are 50 % worse than assumed. The 18 mm cap that would cure it does not fit.
-6. The squeezed 1.5 mm leaf passes the window's skirt by only 0.12 mm. Moulding spread could make it rub.
+6. The squeezed 1.5 mm leaf passes the window's skirt by only 0.11 mm. Moulding spread could make it rub.
 7. The lighter tile's flat back is too thin at the leaf roots without ribs.
 8. The wanted 0.3 to 0.5 N on each contact cannot be promised by any part found, because the maker's own spread is ±0.2 N.
 
@@ -413,11 +460,11 @@ The heat result needs all three posts, so make two more if the first passes. Hai
 
 1. Is 2.04 kg with goggles and cups, likely 1.93 to 2.26, close enough to the 2.0 kg ceiling to go on to the test piece? I suggest yes.
 2. Should every shell be made with the 3.2 g hang point and patch, or only shells ordered with it? I suggest every shell, because it cannot be added later.
-3. May the three-socket test piece be made before the tile design is frozen? I suggest yes, because it decides between one shell and two bowls.
+3. May the three-socket test piece be made before the tile design is frozen? I suggest yes, because it can show a reason to leave one shell, before moulds are paid for.
 
 **For Safety**
 
-1. Is the hold-off, ID read and 0.1 ms power cut an acceptable equivalent to a seat contact that makes last and breaks first?
+1. Is the hold-off, ID read and 0.1 ms power cut an acceptable equivalent to a seat contact that makes last and breaks first? The step is now 0.15 mm, so at worst case one power contact can open 0.10 ms before the seat contact.
 2. Six neighbouring tiles miss 42 °C in a 30 °C room. Which rule holds the limit there: fewer tiles, less power or no session?
 3. Is a catch that an owner opens with two fingers acceptable on a part that delivers stimulation?
 4. What drop must a helmet and a tile survive? None is specified.
@@ -435,8 +482,8 @@ These have no measurement or maker's figure behind them. I have not added rows t
 | Value | Used for |
 |---|---|
 | Side clearance 0.30 mm at the tile, 0.15 at the catch; play 0.1 ± 0.1 mm | Contacts, catch, seal |
-| Five contact tolerances of section 7; board stiffness of the spacer | Section 7 |
-| 0.25 mm of air over the tallest LED; leaf gaps of 0.12 mm or more | Section 7 |
+| Six contact tolerances of section 7; board stiffness of the spacer | Section 7 |
+| 0.25 mm of air over the tallest LED; leaf gaps of 0.11 mm or more; 0.30 mm at the finger lip | Section 7 |
 | LED mass 0.04 g each | Section 8 |
 | Collar 0.8 mm, stop pin 1.2 mm, spring height 3.0 mm | Section 4 |
 | Narrow gap of 1.0 mm that cannot be moulded; filled to 1.6 | Section 2 |
@@ -446,7 +493,7 @@ These have no measurement or maker's figure behind them. I have not added rows t
 | Friction 0.2 for plastic, 0.5 to 0.8 for a fingertip | Section 3 |
 | Splash speed of 4 m/s | Section 2 |
 | Grease 0.1 mm; pad, cloth, filler and bond values | Section 4 |
-| Post spring 3 N; seat pad set back 0.30 mm | Sections 3 and 4 |
+| Post spring 3 N; seat pad set back 0.15 ± 0.05 mm, chosen to close by 0.10 mm or more at worst case | Sections 3 and 4 |
 | Glue saving of 0.10 mm | Section 8 |
 | Hang pull acting 15 mm above the shell; foam shear strength 1.3 MPa; other strengths there | Section 6 |
 | Least plastic of 0.5 mm beside a contact hole; cap movement of 0.6 mm | Section 4 |

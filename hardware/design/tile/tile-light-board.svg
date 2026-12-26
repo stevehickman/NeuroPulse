@@ -4,9 +4,9 @@
 <path d="M535.2 107.5L486.8 107.5L486.8 124.8L263.3 124.8L263.3 107.5L214.8 107.5L54.6 385L214.8 662.5L263.3 662.5L263.3 645.3L486.8 645.3L486.8 662.5L535.2 662.5L695.4 385Z" fill="#fff" stroke="#1d1d1d" stroke-width="1.5"/>
 <path d="M526.6 122.5L223.4 122.5L71.9 385L223.4 647.5L526.6 647.5L678.1 385Z" fill="none" stroke="#6a6a6a" stroke-dasharray="5 4"/>
 <circle cx="375" cy="385" r="97.5" fill="none" stroke="#6a6a6a" stroke-dasharray="2 4"/>
-<rect x="285" y="98.6" width="180" height="9.8" fill="#e8a33d"/>
+<rect x="285" y="98.8" width="180" height="9.8" fill="#e8a33d"/>
 <rect x="265.5" y="112" width="219" height="11.3" fill="#b9cfe0"/>
-<rect x="285" y="661.6" width="180" height="9.8" fill="#e8a33d"/>
+<rect x="285" y="661.5" width="180" height="9.8" fill="#e8a33d"/>
 <rect x="265.5" y="646.8" width="219" height="11.3" fill="#b9cfe0"/>
 <rect x="360" y="375.6" width="30" height="18.8" fill="#2a7f62"/>
 <text x="375" y="390" text-anchor="middle" fill="#fff" font-size="12">PD</text>
@@ -138,7 +138,7 @@
 <text x="776" y="293" fill="#6a6a6a" font-size="12">T1 temperature sensor. T2 the 70 °C cutoff sensor. Six spare</text>
 <rect x="740" y="316" width="22" height="8" fill="#e8a33d"/>
 <text x="776" y="325" >Catch leaf, squeezed, 12 mm wide</text>
-<text x="776" y="343" fill="#6a6a6a" font-size="12">1.39 mm from the outer LEDs. Blue: tile wall between</text>
+<text x="776" y="343" fill="#6a6a6a" font-size="12">1.38 mm from the outer LEDs. Blue: tile wall between</text>
 <path d="M740 370 h22" stroke="#1d1d1d" stroke-width="1.5"/>
 <text x="776" y="375" >Board, 37 mm across flats</text>
 <text x="776" y="393" fill="#6a6a6a" font-size="12">34.7 mm at the two catches, over 14.9 mm</text>

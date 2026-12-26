@@ -12,12 +12,12 @@
 <path d="M7.4 403.8 L72.5 403.8 L72.5 395.4 L7.4 395.4 Z" fill="#c9ccd1" stroke="#333" stroke-width="0.8"/>
 <path d="M92.4 412.8 L108.2 412.8 L110.3 299.4 L110.3 232.2 L93.5 232.2 L93.5 299.4 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
 <path d="M93.5 232.2 L146 232.2 L146 232.2 L135.5 232.2 L135.5 188.1 L146 188.1 L146 170.3 L51.5 170.3 L51.5 191.3 L93.5 191.3 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
-<path d="M143.9 232.2 L143.9 270 L143.9 312 L143.9 354 L143.9 361 L159.6 383.4 L159.6 406.5 L143.9 406.5 L143.9 438 L143.9 480 L146 480 L146 492.6 L104 492.6 L104 482.1 L133.4 482.1 L132.4 438 L129.2 375 L125 312 L120.8 270 L118.7 232.2 Z" fill="#b3473e" stroke="#333" stroke-width="0.8"/>
+<path d="M143.9 232.2 L143.9 270 L143.9 312 L143.9 354 L143.9 361 L159.6 383.4 L159.6 406.5 L143.9 406.5 L143.9 438 L143.9 480 L146 480 L146 496.8 L104 496.8 L104 486.3 L133.4 486.3 L132.4 438 L129.2 375 L125 312 L120.8 270 L118.7 232.2 Z" fill="#b3473e" stroke="#333" stroke-width="0.8"/>
 <path d="M135.5 207 L135.5 190.2 L146 192.3 L152.3 215.4 L152.3 225.9 L143.9 209.1 Z" fill="#5b3f8f" stroke="#333" stroke-width="0.8"/>
 <path d="M234.2 446.4 L234.2 480 L192.2 488.4 L181.7 513.6 L234.2 513.6 Z" fill="#e6eef5" stroke="#888" stroke-width="0.8" stroke-dasharray="4 3"/>
 <path d="M51.5 501 L146 501" fill="none" stroke="#888" stroke-dasharray="3 3"/>
 <text x="432" y="92" font-weight="bold" font-size="15">2. Squeezed</text>
-<text x="432" y="110" >About 6.4 N each side, 1.5 mm; the tile also pushed in</text>
+<text x="432" y="110" >About 6.3 N each side, 1.6 mm; the tile also pushed in</text>
 <path d="M519.2 452.7 L551.7 452.7 L551.7 333 L537 316.2 L537 136.6 L461.4 136.6 L461.4 168.2 L522.3 168.2 L522.3 345.6 L536 356.1 L536 406.5 L519.2 406.5 Z" fill="#d9cfae" stroke="#333" stroke-width="0.8"/>
 <path d="M551.7 452.7 L600 452.7 L600 438 L551.7 438 Z" fill="#d9cfae" stroke="#333" stroke-width="0.8"/>
 <path d="M377.4 477.9 L467.7 477.9 L467.7 467.4 L377.4 467.4 Z" fill="#dbe7f2" stroke="#333" stroke-width="0.8"/>
@@ -27,7 +27,7 @@
 <path d="M377.4 401.7 L442.5 401.7 L442.5 393.3 L377.4 393.3 Z" fill="#c9ccd1" stroke="#333" stroke-width="0.8"/>
 <path d="M462.5 410.7 L478.2 410.7 L480.3 297.3 L480.3 230.1 L463.5 230.1 L463.5 297.3 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
 <path d="M463.5 230.1 L516 230.1 L516 230.1 L505.5 230.1 L505.5 186 L516 186 L516 168.2 L421.5 168.2 L421.5 189.2 L463.5 189.2 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
-<path d="M513.9 230.1 L513.3 267.9 L511 309.9 L506.9 351.9 L506 358.9 L518.7 381.3 L515 404.4 L499.2 404.4 L493.1 435.9 L483.2 477.9 L485.3 477.9 L481.9 490.5 L439.9 490.5 L442.8 480 L472.2 480 L481.6 435.9 L489.5 372.9 L492.1 309.9 L490.2 267.9 L488.7 230.1 Z" fill="#b3473e" stroke="#333" stroke-width="0.8"/>
+<path d="M513.9 230.1 L513.2 267.9 L510.9 309.9 L506.9 351.9 L506 358.9 L518.7 381.3 L514.9 404.4 L499.1 404.4 L493 435.9 L483.1 477.9 L485.2 477.9 L480.6 494.7 L438.6 494.7 L441.5 484.2 L470.9 484.2 L481.5 435.9 L489.4 372.9 L492 309.9 L490.1 267.9 L488.7 230.1 Z" fill="#b3473e" stroke="#333" stroke-width="0.8"/>
 <path d="M505.5 204.9 L505.5 188.1 L516 190.2 L522.3 213.3 L522.3 223.8 L513.9 207 Z" fill="#5b3f8f" stroke="#333" stroke-width="0.8"/>
 <path d="M604.2 446.4 L604.2 480 L562.2 488.4 L551.7 513.6 L604.2 513.6 Z" fill="#e6eef5" stroke="#888" stroke-width="0.8" stroke-dasharray="4 3"/>
 <path d="M421.5 501 L516 501" fill="none" stroke="#888" stroke-dasharray="3 3"/>
@@ -42,7 +42,7 @@
 <path d="M747.4 450 L812.5 450 L812.5 441.6 L747.4 441.6 Z" fill="#c9ccd1" stroke="#333" stroke-width="0.8"/>
 <path d="M832.5 459 L848.2 459 L850.3 345.6 L850.3 278.4 L833.5 278.4 L833.5 345.6 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
 <path d="M833.5 278.4 L886 278.4 L886 278.4 L875.5 278.4 L875.5 234.3 L886 234.3 L886 216.5 L791.5 216.5 L791.5 237.5 L833.5 237.5 Z" fill="#b9cfe0" stroke="#333" stroke-width="0.8"/>
-<path d="M883.9 278.4 L883.3 316.2 L881 358.2 L876.9 400.2 L876 407.2 L888.7 429.6 L885 452.7 L869.2 452.7 L863.1 484.2 L853.2 526.2 L855.3 526.2 L851.9 538.8 L809.9 538.8 L812.8 528.3 L842.2 528.3 L851.6 484.2 L859.5 421.2 L862.1 358.2 L860.2 316.2 L858.7 278.4 Z" fill="#b3473e" stroke="#333" stroke-width="0.8"/>
+<path d="M883.9 278.4 L883.2 316.2 L880.9 358.2 L876.9 400.2 L876 407.2 L888.7 429.6 L884.9 452.7 L869.1 452.7 L863 484.2 L853.1 526.2 L855.2 526.2 L850.6 543 L808.6 543 L811.5 532.5 L840.9 532.5 L851.5 484.2 L859.4 421.2 L862 358.2 L860.1 316.2 L858.7 278.4 Z" fill="#b3473e" stroke="#333" stroke-width="0.8"/>
 <path d="M875.5 253.2 L875.5 236.4 L886 238.5 L892.3 261.6 L892.3 272.1 L883.9 255.3 Z" fill="#5b3f8f" stroke="#333" stroke-width="0.8"/>
 <path d="M974.2 446.4 L974.2 480 L932.2 488.4 L921.7 513.6 L974.2 513.6 Z" fill="#e6eef5" stroke="#888" stroke-width="0.8" stroke-dasharray="4 3"/>
 <path d="M791.5 501 L886 501" fill="none" stroke="#888" stroke-dasharray="3 3"/>
@@ -51,7 +51,7 @@
 <text x="250" y="420" >Hook, 12 wide</text>
 <path d="M120.8 488.4 L42 590 L46 590" fill="none" stroke="#555" stroke-width="0.8"/>
 <circle cx="120.8" cy="488.4" r="2.2" fill="#222"/>
-<text x="50" y="594" >Cap, 0.6 proud of the window, 0.4 below the bezel line (dashed)</text>
+<text x="50" y="594" >Cap, 0.8 proud of the window, 0.2 below the bezel line (dashed); passes 0.3 in front of the window</text>
 <path d="M131.3 301.5 L242 326 L246 326" fill="none" stroke="#555" stroke-width="0.8"/>
 <circle cx="131.3" cy="301.5" r="2.2" fill="#222"/>
 <text x="250" y="330" >Leaf, POM</text>

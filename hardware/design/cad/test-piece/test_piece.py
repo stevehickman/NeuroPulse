@@ -48,7 +48,7 @@ part("leaf-soft", "POM", "CNC from 12 mm plate", 6, lambda: g.leaf_part(1.0), 0.
 part("leaf-nominal", "POM", "CNC from 12 mm plate", 10, lambda: g.leaf_part(1.2), 0.5)
 part("leaf-stiff", "POM", "CNC from 12 mm plate", 6, lambda: g.leaf_part(1.5), 0.5)
 part("window-blank", "PETG", "CNC from 4 mm sheet", 3, lambda: g.window(), 0.5)
-part("light-board", "FR4", "Bare board, 0.4; one on an aluminium core for the heater", 3, lambda: g.light_board(), 0.4)
+part("light-board", "Al", "Aluminium sheet, 0.4, cut to outline; stands for the aluminium-core board", 3, lambda: g.light_board(), 0.4)
 part("contact-spacer", "FR4", "Bare board, 1.0, drilled 2.1", 3, lambda: g.spacer(), 0.4)
 part("tile-plate", "Al", "CNC 6082 aluminium", 3, lambda: g.plate(), 0.4, stl=False)
 part("post", "Al", "Turned 6082 aluminium", 3, lambda: g.post(), 0.4, stl=False)
@@ -58,6 +58,10 @@ part("heat-insert", "Al", "Turned 6082 aluminium", 3, lambda: g.spool(), 0.5, st
 part("target-sheet", "FR4", "Bare board, 0.35 with copper", 3, lambda: g.targets(), 0.35, stl=False)
 part("contact-board", "FR4", "Bare board, 0.8", 3, lambda: g.board(), 0.7)
 part("landing-disc", "PA12", SLS, 3, lambda: g.coupon(), 0.7)
+part("seat-shim", "Cu", "Punched copper, 0.20 with its glue; 0.15 and 0.25 as spares", 3, lambda: g.seat_shim(), stl=False)
+part("test-strip", "PA12", SLS, 3, lambda: g.test_strip(), 0.7)
+part("lip-mould-lower", "Resin", "Printed, smooth resin", 1, lambda: g.lip_mould()[0])
+part("lip-mould-upper", "Resin", "Printed, smooth resin", 1, lambda: g.lip_mould()[1])
 part("lip-gasket", "Si", "Cast silicone, 40 Shore A", 5, lambda: g.gasket(), 0.4)
 part("pull-plate", "PA12", SLS, 1, lambda: g.pull_plate(), 0.7)
 part("push-tool", "PA12", SLS, 1, lambda: g.push_tool(), 0.7)
@@ -80,7 +84,7 @@ def build():
     V = {k: {n: x for n, x in g.leaf(t).items() if not callable(x)} for k, t in g.VARIANTS.items()}
     LEAVES = {k: {"rest": pair(t), "squeezed": pair(t, True)} for k, t in g.VARIANTS.items()}
     FIT = g.gasket(False).val()
-    tile = {"tile-body": sol("tile-body"), "window-blank": sol("window-blank"), "leds": g.leds().val(), "light-board": sol("light-board"), "tile-plate": sol("tile-plate"), "post": sol("post"), "post-cap": sol("post-cap"), "pad": g.pad().val(), "stop-pin": g.post_pin().val(), "spring-collar": sol("spring-collar"), "cap-spring": g.spring().val(), "target-sheet": sol("target-sheet"), "ballast": g.ballast().val(), "leaves": LEAVES["nominal"]["rest"], "lip": FIT}
+    tile = {"tile-body": sol("tile-body"), "window-blank": sol("window-blank"), "leds": g.leds().val(), "light-board": sol("light-board"), "tile-plate": sol("tile-plate"), "post": sol("post"), "post-cap": sol("post-cap"), "pad": g.pad().val(), "stop-pin": g.post_pin().val(), "spring-collar": sol("spring-collar"), "cap-spring": g.spring().val(), "target-sheet": sol("target-sheet"), "seat-shim": sol("seat-shim"), "ballast": g.ballast().val(), "leaves": LEAVES["nominal"]["rest"], "lip": FIT}
     fixed = {"contact-board": sol("contact-board"), "contact-spacer": sol("contact-spacer"), "contacts": g.contact_set().val(), "landing-disc": sol("landing-disc")}
     names = list(tile) + list(fixed)
     every = {**tile, **fixed}
@@ -160,7 +164,13 @@ def job_clearances():
             C[f"leaf {k}, squeezed, to the {what}"] = {"cad": round(c.dist(q, solid), 2), "structure": j.get(key)}
         need(C[f"leaf {k}, squeezed, to the window skirt"]["cad"] >= 0.08, f"{k} leaf passes the window skirt by under 0.08")
         need(C[f"leaf {k}, squeezed, to the tile wall"]["cad"] >= 0.1, f"{k} leaf passes the tile wall by under 0.10")
-    C["finger lip, squeezed, to the front of the window"] = {"cad": round(c.dist(LEAVES["nominal"]["squeezed"].intersect(g.box(-30, 30, -8, 8, -2, 0.05).val()), sol("window-blank")), 2), "structure": None}
+    C["finger lip, squeezed, to the front of the window"] = {"cad": round(c.dist(LEAVES["nominal"]["squeezed"].intersect(g.box(-17.6, 17.6, -8, 8, -2, -0.05).val()), sol("window-blank")), 2), "structure": g.G["lipGap"]}
+    need(C["finger lip, squeezed, to the front of the window"]["cad"] >= g.G["lipGap"] - 0.01, "the finger lip passes the window's front too closely")
+    C["finger lip behind the tile's border"] = {"cad": round(LEAVES["nominal"]["rest"].BoundingBox().zmin - sol("tile-body").BoundingBox().zmin, 2), "structure": round(1 - g.G["lipTop"], 2)}
+    C["seat pad behind the other pads"] = {"cad": round(sol("target-sheet").BoundingBox().zmax - sol("seat-shim").BoundingBox().zmax, 2), "structure": g.G["seatStep"]}
+    for half in ("lower", "upper"):
+        clash(f"lip mould {half} / seal lip", sol(f"lip-mould-{half}"), g.gasket(True).val())
+    clash("lip mould lower / upper", sol("lip-mould-lower"), sol("lip-mould-upper"))
     C["dome tops to the window"] = {"cad": round(c.dist(leds, sol("window-blank").intersect(g.hexa(33, 0, 0.6).val())), 2), "structure": g.G["ledGap"]}
     C["outer LEDs to the window skirt"] = {"cad": round(c.dist(leds, sol("window-blank").intersect(g.box(-20, 20, -8, 8, 0.6, 4).val())), 2), "structure": round(g.G["skirtIn"] - g.G["ledReach"], 2)}
     C["plate hub to the driver board's space"] = {"cad": round(8.2 - g.POST_IN, 2), "structure": g.SJ["tileBody"]["depths"]["leftForDriverPartsAtHub"]}

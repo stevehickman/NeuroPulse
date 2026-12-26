@@ -2,74 +2,133 @@
 
 **Status:** Working draft, 2026-12-26. Not a controlled document. Nothing has been bought or measured.
 
-**Purpose:** Decide whether real LEDs close the heat gap without a fan. Background: [tile.md](tile.md).
+**Purpose:** Decide whether real LEDs, seen through a real window, close the heat gap without a fan. Background: [tile.md](tile.md).
 
-## 1. LEDs
+**Changed on 2026-12-26 after the review in [I-before-spending.md](../review/I-before-spending.md):** The window's loss is counted, the limits can now stop the spending, and the samples and lab text agree with each other.
 
-Buy 12 of each: 10 to test, 2 spare. Use one reel or lot, and record its light and voltage group.
+## 1. What decides
 
-| Band | Part | Why | Board it can serve |
+**P = LED efficiency × share the window passes.** Efficiency is light out over electrical watts into the LED, at a 60 °C junction. The heat of a tile depends on this product, not on the LED alone.
+
+| Result for near-infrared, P | Meaning at 30 °C | What happens to the money |
+|---|---|---|
+| **Go: 52 % or more** | Cassano, Maiello and Naeser fit | Build the light-board mock-up. No fan |
+| **Part: 47 to 52 %** | Maiello and Naeser fit | **Hold the mock-up order.** The principal chooses: a 25 °C room limit, small zones (Clinical), a coated window, or the fan |
+| **Stop: under 47 %** | At most Maiello fits | **No mock-up and no light board.** Go back to the LED, the window or the fan |
+
+The limits come from `leastNirProductPct` in [tile.json](tile.json): Cassano 51.5 %, Naeser 47.0 %, Maiello 46.3 %. Woźniak-Mitał would need 55.3 %. All come from the 42 °C face limit, which is not changed.
+
+### Can it really go each way?
+
+Yes. These are the datasheet's own figures at 60 °C and 100 mA:
+
+| LEDs that arrive | LED alone | Window passes 90 % | Window passes 82 % |
 |---|---|---|---|
-| Near-infrared | **Luminus SST-10-IRD-B130H-V810** | First choice. Datasheet read; it has no data below 100 mA | New, 4.4 mm |
-| Near-infrared | Ushio SMBB830D-1100 | Second maker; 820 to 840 nm | None yet; too big |
-| Near-infrared | Luminus SST-06-IRD-810 | Smaller chip of the same family | To be checked |
-| Near-infrared | Ushio SMT830 | What fits the present board; sets the baseline | Present |
-| Red | **Cree XP-L Photo Red S Line** | First choice | New |
-| Red | ams GH CSSRM6.24 | Second source at high current | New |
-| Red | Luminus SST-20-DR Gen3 | Third source; datasheet read, 79 % at 350 mA | To be checked |
-| Red | Cree JE2835AHR | Fits the present board; baseline | Present |
+| Typical light and volts | 58.8 % | **53.0 %, go** | 48.2 %, part |
+| Least light sold, typical volts | 50.0 % | 45.0 %, stop | 41.0 %, stop |
+| Least light, most volts | 46.7 % | 42.1 %, stop | 38.3 %, stop |
 
-## 2. Fixture
+### If the LED is measured without a window
 
-- **Coupons:** one LED on a 20 × 20 mm copper-core board, with four wires so that lead loss does not count.
-- **Heat stage:** aluminium block held at 25, 60 and 80 °C, with a thermocouple at the LED's solder point.
-- **Junction temperature:** take the forward voltage at 1 mA against stage temperature first. Then use it as the thermometer right after each reading.
-- **Tile mock-up:** one real light board with 28 + 24 LEDs on the tapered plate, behind a 0.5 mm window. Build it only after step 1 of section 5 passes.
-- **Safety:** light-tight box with an interlock, and eyewear rated for 650 to 850 nm. The near-infrared beam cannot be seen.
+| Least LED efficiency for | No loss | 5 % lost | 8 % lost | 10 % lost | 15 % lost |
+|---|---|---|---|---|---|
+| Woźniak-Mitał | 55 % | 58 % | 60 % | 61 % | 65 % |
+| Cassano | 52 % | 54 % | 56 % | 57 % | 61 % |
+| Naeser | 47 % | 49 % | 51 % | 52 % | 55 % |
+| Maiello | 46 % | 49 % | 50 % | 51 % | 54 % |
 
-## 3. Measurements
+### Red
+
+Parkinson's is the only trial with red that can fit. Its red limit depends on the near-infrared result, so read them as a pair:
+
+| Near-infrared P | Least red P for Parkinson's at 30 °C |
+|---|---|
+| 55 % | 67 % |
+| 52 % | 72 % |
+| 47 % | 85 %, out of reach |
+
+Typical red is 87 % × 90 % = 78 %. Two parts are enough to see that it is not far off.
+
+## 2. Samples
+
+| Part | Parts tested | On the panel | Buy | Why |
+|---|---|---|---|---|
+| **Near-infrared, Luminus SST-10-IRD-B130H-V810** | **10** | 14 | 20 | Decides the test. One reel or lot; keep the label with the light and voltage group |
+| **Red, Cree XP-L Photo Red S Line** | **2** | 6 | 10 | A check only |
+
+- **Ten of one type, not two of five.** With two parts of a type no conclusion is possible.
+- **Dropped for now:** the second and third red LEDs and the red baseline. None could change the decision. The other near-infrared parts fail on paper: 50 % at best, before any window.
+- **A second lot** of ten is worth testing before tooling, not now. Ten parts from one lot say nothing about other lots.
+
+### Judging ten parts
+
+- **The average decides,** because 28 LEDs share one tile. Use the average less 0.58 times the spread: the true average is above that with 95 % confidence (one-sided, ten parts; general statistics).
+- **Also report** the average less 2.36 times the spread. Nine LEDs in ten of that lot beat it. It does not decide the heat.
+- **Then subtract the lab's stated doubt.** If the figure falls into a lower band, the lower band counts. This is for spending, so doubt counts against us.
+
+## 3. Coupons
+
+![Two coupons](coupon/led-coupon-view.png)
+
+**Drawn and ready to order:** [coupon/](coupon/) holds the KiCad board, Gerbers, drill file, positions, parts list and the [rule check report](coupon/drc.rpt): **no errors, nothing unconnected**. `python3 hardware/design/tile/coupon/coupon.py --check` rebuilds it.
+
+| Point | Order as |
+|---|---|
+| Panel | 100 × 90 mm, 20 coupons of 20 × 20 mm, 5 mm rails at top and bottom. N01 to N14 near-infrared, R01 to R06 red |
+| Board | **Aluminium core, one copper layer**, 1.6 mm, 1 oz copper. Tell the maker that B.Cu is empty and not sent |
+| Mask, print, finish | White mask, black print, gold finish (ENIG) |
+| V scores | 8 lines, on the User.1 layer. Copper stays 0.8 mm away |
+| Holes | 40 of 3.2 mm, not plated. Use nylon washers under M3 screws |
+| Stencil | From the F.Paste layer, 0.12 mm |
+| Fitting | Cathode left and anode right when the print reads upright. Check the first of each type for polarity before soldering the rest |
+
+- **Why aluminium and not copper core:** the LED's own voltage gives its junction temperature, so the board's small rise drops out.
+- **Four wires.** Current pads are marked I and voltage pads V. The voltage copper leaves the LED pad on its own, so wire and copper loss do not count. TC is for a thermocouple.
+- **Land patterns** are the makers' own drawings: Luminus PDS-003127 Rev 05 page 11, Cree CLD-DS349 Rev 1A page 12.
+
+## 4. What to measure
 
 | Test | How | Instrument |
 |---|---|---|
-| Light per electrical watt | At 5, 10, 20, 40, 90, 120 and 350 mA; stage at 25, 60 and 80 °C; 20 ms pulse, then steady | Integrating sphere calibrated at 660 and 810 nm, spectrometer, four-wire source meter |
-| Spectrum | Centroid, peak and width at each point | Spectrometer, 1 nm or better |
-| Lifetime screen | 1000 h at 80 °C solder point: half at 120 mA (red) or 90 mA (near-infrared), half at 350 mA. Read at 0, 168, 500, 1000 h | Oven, current source, same sphere |
-| Pulses | 40 Hz, 25 % duty at the 400 mW/cm² current; compare with steady light per watt | Fast photodiode, oscilloscope |
-| Evenness, bare | Mock-up at 1.0, 3.7, 7.9 and 11.2 mm; 1 mm steps; 3.5 mm aperture | Scanned photodiode, power meter |
-| Evenness through hair | The same, with flattened hair of three colours, 1.3 mm deep, on a scattering skin phantom | The same, plus surface thermocouples on the phantom |
-| One string open | Repeat the bare scan with each string off | The same |
-| Whole tile | Electrical watts in, light out, plate and face temperature, after 40 minutes | Power meter, sphere, thermocouples |
+| Light per electrical watt | At **5, 10, 20, 40, 90, 120 and 350 mA**; stage at 25 and 60 °C; a 20 ms pulse, then steady | Integrating sphere calibrated at 660 and 810 nm, four-wire source meter |
+| Junction temperature | Volts at 1 mA against stage temperature first. Then the same reading right after each point | The same |
+| **Window** | The same LED at 90 mA with and without a flat 0.5 mm sheet, 0.25 mm above the dome, inside a white ring. Three materials: polycarbonate, acrylic, clear silicone | The same sphere, one visit. The ratio is good to better than the reading itself |
+| Spectrum | Centroid, peak and width at 90 mA, 25 and 60 °C | Spectrometer, 1 nm or better |
+| Pulses | 40 Hz, 25 % duty at 100 mA; compare with steady light per watt | Fast photodiode, oscilloscope |
 
-The current points match real use: 5 to 30 mA is what the dim trials need, 90 and 117 mA give 400 mW/cm², and 350 mA is the makers' own test point.
+**Why these currents:** 5 to 31 mA is what the dim trials use, 90 to 130 mA give 400 mW/cm² outside the window, and 350 mA is the maker's own test point. **The datasheet stops at 100 mA, so the points from 5 to 90 mA are what the lab can tell us and the paper cannot.**
 
-## 4. Pass limits
+**Lifetime** comes later, on spare coupons: 1000 h at an 80 °C solder point, half at 120 mA and half at 350 mA. It is a screen, not a life claim.
 
-Efficiency is light out over electrical power into the LED, warm (60 °C junction).
+**Safety:** light-tight box with an interlock, and eyewear rated for 650 to 850 nm. The near-infrared beam cannot be seen.
 
-| Limit | Value | Where it comes from |
-|---|---|---|
-| Near-infrared, full pass | **55 % or more** at 5 to 90 mA | Least that lets Cassano (52 %), Maiello (46 %), Naeser (47 %) and Woźniak-Mitał (55 %) fit at 30 °C, with the driver's loss included: `tile.json`, `leastNirEfficiencyPct` |
-| Near-infrared, part pass | 47 to 55 % | Maiello and Naeser fit at 30 °C. Cassano fits with small zones, and Papi too from 48 % |
-| Near-infrared, fail | Under 47 % | At most Maiello fits at 30 °C in its own zones |
-| Red | 71 % or more | Least that lets Parkinson's fit at 30 °C with near-infrared at 53 % (61 % if near-infrared reaches 60 %): `tile.json` |
-| Evenness, least over most | No limit set | `OI-HEXTILE-04` has none. Report the value beside the calculated 63 to 66 % at 3.7 mm |
-| Brightest 3.5 mm spot | 400 mW/cm² at most, at the highest level allowed | The peak limit, `CLAUDE.md` §3 |
-| Wavelength, near-infrared | Record only | Protocols name 808 to 830 nm; Clinical decides what is close enough (`OI-LED-W1`) |
-| Light left after 1000 h | Record only | A screen, not a life claim. Reject a part whose light falls more than its own measurement doubt and keeps falling between 500 and 1000 h |
+## 5. Text to send to the lab
 
-**Sample size.** With 10 parts, the average less 2.36 times the spread is a level that 90 % of the lot beats, with 95 % confidence (one-sided tolerance factor, normal spread; general statistics). Judge **that figure** against the limit. A tile mixes 28 LEDs, so also report the plain average, which sets the heat of a whole tile. Ten parts from one lot say nothing about other lots; repeat with a second lot before tooling.
+This replaces question 11 in the shopping list.
 
-**Doubt.** A sphere is usually good to a few percent of reading. If a part's figure is nearer to the limit than the calibration's stated doubt, the result is "part pass".
+> We have 12 LED coupons, 20 × 20 mm, aluminium core, one LED on each: ten of one type at 810 nm and two of one type at 660 nm. Each has four-wire pads. The LEDs have a 130° beam.
+>
+> Please quote for total radiant flux and forward voltage of each coupon in an integrating sphere:
+>
+> 1. at 5, 10, 20, 40, 90, 120 and 350 mA, four-wire;
+> 2. with the coupon held at 25 °C and at 60 °C;
+> 3. with a pulse of about 20 ms, and again when steady;
+> 4. for three coupons at 90 mA, with and without each of three clear sheets 0.5 mm thick that we supply, in a holder that we supply;
+> 5. one spectrum of each type at 90 mA, at 25 °C and 60 °C.
+>
+> Please tell us: Is your sphere calibrated at 660 nm and at 810 nm, and traceable to what? What is your expanded uncertainty at 810 nm at 5 mA and at 90 mA? We need 4 % of reading or better at 90 mA. Can you hold the coupon temperature inside the sphere? Can you give the raw data? What are the price and the lead time, and what would the price be for near-infrared alone?
 
-**Expect a close result.** The datasheet predicts 59 % typical and 45 % at worst at a warm junction, so the 55 % pass depends on the lot. The maker sells one light group and no voltage group. Test LEDs from two lots if they can be had.
+**Why 4 %:** at P = 53 % that is 2 points, less than half of the 5 points between go and stop.
 
-## 5. Decision rule
+## 6. Decision rule
 
-1. **Coupons first.** Test light per watt and spectrum on all eight parts. About two days of bench time once parts and coupons are in hand (estimate).
-2. **Near-infrared full pass and red pass:** build the mock-up. No fan.
-3. **Part pass:** build the mock-up, and ask Clinical for small zones. No fan yet.
-4. **Mock-up check:** whole-tile heat for Cassano, Woźniak-Mitał and Parkinson's levels must be at or below 0.54, 0.39 and 1.04 W. If it is, stop: LEDs are enough for those trials.
-5. **Fan fallback** only if every near-infrared part fails step 1, or the mock-up fails step 4 after one redesign. Before fitting it, ask Clinical about small zones: Cassano and Maiello would then fit at 30 °C with near-infrared LEDs as low as 31 %.
-6. **The wellness presets are not a reason for a fan.** Even with typical LEDs, the front cover and fan let none of them fit (tile.md §5). They need new, dimmer protocols from Clinical.
+1. **Before ordering coupons,** get the lab's answers. If it cannot measure at 810 nm to 4 %, choose another lab.
+2. **Measure, then judge P** by sections 1 and 2.
+3. **Go:** order the mock-up: one light board with 28 + 24 LEDs on the tapered plate, behind the chosen window.
+4. **Mock-up check:** after 40 minutes the whole-tile heat for Cassano, Naeser and Parkinson's levels must be at or below 0.54, 0.39 and 1.04 W. Measure evenness as well, bare and through hair, at 1.0, 3.7, 7.9 and 11.2 mm. The brightest 3.5 mm spot may not pass 400 mW/cm², the peak limit in `CLAUDE.md` §3. No evenness limit is set (`OI-HEXTILE-04`).
+5. **Part or stop:** spend nothing more on light boards until the principal has chosen from the table in section 1.
+6. **The wellness presets are not a reason for a fan.** Even with typical LEDs, the front cover and fan let none of them fit ([tile.md](tile.md) §5). They need new, dimmer protocols from Clinical.
+
+**Record only:** the wavelength. Protocols name 808 to 830 nm, and Clinical decides what is close enough (`OI-LED-W1`).
 
 **Stop at once** if a phantom surface passes 42 °C with the tile's own heat within its allowance. That is the light itself warming the skin, and neither better LEDs nor a fan can fix it.

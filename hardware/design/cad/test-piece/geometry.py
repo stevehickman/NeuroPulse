@@ -29,22 +29,23 @@ FLOOR_IN = BACK + PLAY  # 14.85
 FLOOR_OUT = FLOOR_IN + G["floor"]  # 16.35
 L3AT = BACK + G["floor"] + G["gap"]  # 21.5, inside of the shell
 ROOT, CAPR, HOOKR = G["root"], G["cap"], G["hookR"]
-LEAFL = ROOT - CAPR  # 12.1
+LEAFL = ROOT - CAPR  # 12.3
 DRIVER = SJ["tileBody"]["mustStayOutside"]["driverBoard"]  # 17.3, J
 BOARD_AT = SJ["tileBody"]["depths"]["lightBoardFace"]  # 3.23, J: set by the tallest LED
 PLATE_AT = BOARD_AT + G["lightBoard"]  # 3.63, J
 PADS = BACK + G["padsProud"]  # 15.0, J
-SEAT_PAD = PADS - SJ["contacts"]["seatPad"]["recess"]  # 14.7, J: contact 19 touches last
+SEAT_PAD = PADS - SJ["contacts"]["seatPad"]["recess"]  # 14.85, J: contact 19's pad is set back 0.15
 PLATE = SJ["tileBody"]["mustStayOutside"]["plate"]  # 16.5, J
 HOOK_OUT = 20 + G["protrude"]  # 20.65
 LEDGE = 20 + G["clearCatch"]  # 20.15
 LEAF_OUT = 19.9  # D
 LEAD = G["leadDeg"]  # 35 degrees from the tile axis, J
 HOOK_TIP = G["hookTip"]  # 1.1, J
+LG, LT = G["lipGap"], G["lipTop"]  # 0.3 and 0.8, J: finger lip, from the window's front to its underside and its front face
 BZ = -1.0  # D: border stands 1.0 proud of the window
 VARIANTS = {"soft": 1.0, "nominal": G["leafRoot"], "stiff": 1.5}  # leaf root thickness; nominal J, stiff from structure.md section 9, soft T
 EPOM, BUCKLE_E, MU = 2600.0, 1800.0, 0.2  # as structure.ts
-DENS = {"PA12": 1.01, "PBT": 1.53, "POM": 1.41, "Al": 2.70, "Si": 1.12, "PETG": 1.27, "FR4": 1.85, "steel": 7.85, "brass": 8.5}
+DENS = {"PA12": 1.01, "PBT": 1.53, "POM": 1.41, "Al": 2.70, "Si": 1.12, "PETG": 1.27, "FR4": 1.85, "Resin": 1.18, "steel": 7.85, "brass": 8.5, "Cu": 8.96}
 S3 = math.sqrt(3)
 
 
@@ -163,8 +164,8 @@ def leaf_part(root, squeezed=False):
     hook_top = HOOKR + HOOK_TIP + (HOOK_OUT - LEAF_OUT) / math.tan(math.radians(LEAD))
     rr = [ROOT, 10, 8, hook_top]
     pts = [(LEAF_OUT - v(r), r) for r in rr] + [(HOOK_OUT - v(HOOKR + HOOK_TIP), HOOKR + HOOK_TIP), (HOOK_OUT - v(HOOKR), HOOKR), (LEAF_OUT - v(HOOKR), HOOKR)]
-    pts += [(LEAF_OUT - v(r), r) for r in (2, 0.05)] + [(20 - v(0), 0), (20 - v(-0.45), -0.45), (19.85 - v(-0.6), -0.6), (18.15 - v(-0.6), -0.6), (18 - v(-0.45), -0.45), (18 - v(-0.1), -0.1)]
-    pts += [(LEAF_OUT - m["t"](r) - v(r), r) for r in (-0.1, 0.5, 1, 2, 3.5, 5, 7, 9, 10.5)] + [(LEAF_OUT - root, ROOT)]
+    pts += [(LEAF_OUT - v(r), r) for r in (2, 0.05)] + [(20 - v(0), 0), (20 - v(-LT + 0.15), -LT + 0.15), (19.85 - v(-LT), -LT), (18.15 - v(-LT), -LT), (18 - v(-LT + 0.15), -LT + 0.15), (18 - v(-LG), -LG)]
+    pts += [(LEAF_OUT - m["t"](r) - v(r), r) for r in (-LG, 0.5, 1, 2, 3.5, 5, 7, 9, 10.5)] + [(LEAF_OUT - root, ROOT)]
     pts += [(16.4, ROOT), (16.4, 13.65), (19.5, 13.65), (19.5, 11.9), (LEAF_OUT, 11.9)]
     w = prof(pts, G["leafW"] / 2)
     for x, y in LEAF_SCREWS:
@@ -342,6 +343,41 @@ def coupon():
 def spool():
     a = L3AT + G["L3"] + G["L2"]
     return cyl(20, a, a + 0.5).union(cyl(9, a, a + 2.5)).union(cyl(20, a + 2.0, a + 2.5))
+
+
+def seat_shim():
+    """Copper disc under contact 19 in the target sheet's hole: it sets the seat pad 0.15 behind the others, and is changed to change the step."""
+    return cyl(2.0, BACK - 0.1, SEAT_PAD, *SEAT)
+
+
+def test_strip():
+    """Printed beside the frame, in the same direction, and bent to find the print's own stiffness."""
+    return cq.Workplane("XY").box(60, 10, 0.7, centered=False)
+
+
+MOULD_BOLTS = [(27 * math.cos(math.radians(a)), 27 * math.sin(math.radians(a))) for a in (0, 120, 240)]  # T
+
+
+def _ring(points):
+    """A profile in (x, r) carried round the hexagon, one mitred bar a side."""
+    wedge = cq.Workplane("XY").polyline([(0, 0), (40, 40 / S3 + 1e-4), (40, -40 / S3 - 1e-4)]).close().extrude(40)
+    return union([prof(points, 26).intersect(wedge).rotate((0, 0, 0), (0, 0, 1), 60 * k) for k in range(6)]).clean()
+
+
+def lip_mould():
+    """Two halves for one seal lip, parted at its flat back (r = 13.88). The lower half holds the ring and the inside of the lip, the upper one presses on the lip's outer face."""
+    run = math.sqrt(1.6 ** 2 - 1.0)
+    u, w = 1.0 / 1.6, run / 1.6
+    tip, inner = (21.0, 13.88 - run), (21.0 - 0.5 * w, 13.88 - run - 0.5 * u)
+    root = (20 - 0.5 * w, 13.88 - 0.5 * u)
+    k = (inner[1] - root[1]) / (inner[0] - root[0])  # the lip's inner face, where it leaves the ring's side at 19.99
+    trough = _ring([(19.51, 13.90), (19.51, 12.92), (19.99, 12.92), (19.99, root[1] + k * (19.99 - root[0])), inner, tip, (21.0, 13.90)])
+    lower, upper = cyl(64, 9.0, 13.88).cut(trough), cyl(64, 13.88, 17.0).union(_ring([(20.0, 13.88), tip, (21.0, 13.90), (20.0, 13.90)]))
+    for x, y in MOULD_BOLTS:
+        lower, upper = lower.cut(cyl(3.3, 0, 30, x, y)), upper.cut(cyl(3.3, 0, 30, x, y))
+    for a in range(30, 390, 60):  # air holes over the ring, one at each corner
+        upper = upper.cut(cyl(0.8, 13.0, 18, 19.75 / math.cos(math.pi / 6) * math.cos(math.radians(a)), 19.75 / math.cos(math.pi / 6) * math.sin(math.radians(a))))
+    return lower, upper
 
 
 # ── tools for the force gauge ─────────────────────────────────────────────────────────────────────────────────────────

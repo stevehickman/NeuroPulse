@@ -27,7 +27,9 @@
   "leafW": 12,
   "leafTop": 0.5,
   "leafRoot": 1.2,
-  "cap": -0.3,
+  "cap": -0.5,
+  "lipGap": 0.3,
+  "lipTop": 0.8,
   "hookR": 3.5,
   "root": 11.8,
   "protrude": 0.65,
@@ -56,6 +58,8 @@
   "leadDeg": 35,
   "hookTip": 1.1,
   "padsProud": 0.25,
+  "seatStep": 0.15,
+  "seatStepTol": 0.05,
   "spacer": 1,
   "spacerBox": [
    8.5,
@@ -397,7 +401,7 @@
   "deflection": {
    "nominal": 0.81,
    "rssRange": [
-    0.6,
+    0.55,
     1.02
    ],
    "worstRange": [
@@ -413,7 +417,7 @@
   "forceEachN": {
    "nominal": 0.49,
    "rss": [
-    0.4,
+    0.38,
     0.57
    ],
    "worst": [
@@ -438,19 +442,40 @@
    }
   },
   "seatPad": {
-   "recess": 0.3,
-   "deflectionNominal": 0.51,
-   "rssLeast": 0.3,
-   "worstLeast": 0.01,
-   "orderMarginPinToPin": 0.1,
+   "recess": 0.15,
+   "tolerance": 0.05,
+   "deflectionNominal": 0.66,
+   "rssLeast": 0.39,
+   "worstLeast": 0.11,
+   "forceWorstN": 0.19,
+   "orderMarginNominal": 0.15,
+   "orderMarginRss": 0,
+   "orderMarginWorst": -0.1,
+   "before": {
+    "recess": 0.3,
+    "worstLeast": -0.044
+   },
+   "onPrintedNylon": {
+    "printedSizesMm": 0.2,
+    "whichSizes": "back to pads, seat to pin base, hook to back",
+    "powerWorst": 0.01,
+    "seatWorst": -0.19
+   },
    "tiltInPocketDeg": 2.9,
-   "tiltLift15mm": 0.75
+   "tiltLift15mm": 0.75,
+   "readsSeatedOnlyIf": "SEAT# shows the tile's 1 kohm to PGND, steadily. Open, shorted or changing reads as not seated",
+   "longerPinWouldNeed": {
+    "step": 0.3,
+    "usableStroke": 1.4,
+    "nominalTravel": 0.95,
+    "longestTipToTail": 6.35
+   }
   },
   "breakAwayMs": {
-   "seatOpensAt": 1.26,
+   "seatOpensAt": 1.43,
    "powerOpensAt": 1.59,
-   "gapNominal": 0.33,
-   "gapLeast": 0.1
+   "gapNominal": 0.15,
+   "gapWorst": -0.1
   }
  },
  "catch": {
@@ -460,7 +485,7 @@
     0.5,
     1.2
    ],
-   "free": 12.1,
+   "free": 12.3,
    "rootToHook": 8.3
   },
   "hook": {
@@ -471,24 +496,26 @@
    },
    "faceAt": 3.5
   },
-  "squeezeEachSideN": 6.4,
-  "capTravel": 1.54,
+  "squeezeEachSideN": 6.3,
+  "capTravel": 1.6,
   "strainPct": 1.06,
   "travelAtLightBoard": 0.75,
-  "leftToLightSources": 1.39,
+  "leftToLightSources": 1.38,
   "notchInLightBoard": 1.15,
   "squeezedLeafLeaves": {
    "nominal": {
-    "windowSkirt": 0.21,
-    "wallFoot": 0.24,
+    "windowSkirt": 0.2,
+    "fingerLipToWindowFront": 0.3,
+    "wallFoot": 0.23,
     "wallAtDriverBoard": 0.49,
-    "lightSources": 1.39
+    "lightSources": 1.38
    },
    "stiffRoot1p5": {
-    "windowSkirt": 0.12,
-    "wallFoot": 0.15,
-    "wallAtDriverBoard": 0.28,
-    "lightSources": 1.3
+    "windowSkirt": 0.11,
+    "fingerLipToWindowFront": 0.3,
+    "wallFoot": 0.14,
+    "wallAtDriverBoard": 0.27,
+    "lightSources": 1.29
    }
   },
   "pressOnEachCapToDragItN": {
@@ -499,7 +526,7 @@
   "pressThatUnloadsHooksN": 12.7,
   "insertPeakN": 30,
   "insertWorstN": 38,
-  "bucklingN": 57,
+  "bucklingN": 58,
   "loads": {
    "contactsAndPost": 16,
    "withHairPull20N": 26,
@@ -519,17 +546,17 @@
  "tileBody": {
   "wallInsideFace": {
    "atDriverBoard8p6": 17.99,
-   "atPlate2": 17.47,
-   "atLightSources0p4": 17.19
+   "atPlate2": 17.46,
+   "atLightSources0p4": 17.18
   },
   "squeezedLeafInsideFace": {
-   "r0": 17.91,
-   "r0.4": 17.99,
-   "r2": 18.27,
-   "r2.6": 18.36,
-   "r3.2": 18.44,
-   "r3.6": 18.49,
-   "r5": 18.64,
+   "r0": 17.9,
+   "r0.4": 17.98,
+   "r2": 18.26,
+   "r2.6": 18.35,
+   "r3.2": 18.43,
+   "r3.6": 18.48,
+   "r5": 18.63,
    "r8.6": 18.79
   },
   "beside": {
@@ -1345,6 +1372,9 @@
    22,
    12,
    17
-  ]
+  ],
+  "heatLimitKperW": 3.89,
+  "heatLimitBasis": "the full-shell target less the part of the sum for the hot spot over an insert, which a 34 mm disc cannot show",
+  "heatExpectedKperW": 3.54
  }
 }

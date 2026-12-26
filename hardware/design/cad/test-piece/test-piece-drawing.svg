@@ -35,8 +35,8 @@
 <path d="M761.0 356.0 L761.0 311.0 L750.5 311.0 L750.5 356.0 L761.0 356.0 Z" fill="#998c4c" fill-rule="evenodd" stroke="#333" stroke-width="0.6"/>
 <path d="M539.0 311.0 L539.0 356.0 L549.5 356.0 L549.5 311.0 L539.0 311.0 Z" fill="#998c4c" fill-rule="evenodd" stroke="#333" stroke-width="0.6"/>
 <path d="M902.0 310.2 L779.0 310.2 L779.0 305.0 L902.0 305.0 L902.0 310.2 Z" fill="#ccad4c" fill-rule="evenodd" stroke="#333" stroke-width="0.6"/>
-<path d="M948.5 444.9 L948.5 351.5 L942.5 351.5 L942.5 325.2 L896.0 325.2 L896.0 353.0 L930.5 353.0 L940.8 531.5 L920.0 531.5 L920.0 536.8 L922.2 539.0 L947.8 539.0 L950.0 536.8 L950.0 530.0 L948.5 529.2 L948.5 477.5 L959.8 477.5 L959.8 461.0 L948.5 444.9 Z" fill="#c6473d" fill-rule="evenodd" stroke="#333" stroke-width="0.6"/>
-<path d="M351.5 351.5 L351.5 444.9 L340.2 461.0 L340.2 477.5 L351.5 477.5 L351.5 529.2 L350.0 530.0 L350.0 536.8 L352.2 539.0 L377.8 539.0 L380.0 536.8 L380.0 531.5 L359.2 531.5 L369.5 353.0 L404.0 353.0 L404.0 325.2 L357.5 325.2 L357.5 351.5 L351.5 351.5 Z" fill="#c6473d" fill-rule="evenodd" stroke="#333" stroke-width="0.6"/>
+<path d="M948.5 444.9 L948.5 351.5 L942.5 351.5 L942.5 325.2 L896.0 325.2 L896.0 353.0 L930.5 353.0 L940.8 534.5 L920.0 534.5 L920.0 539.8 L922.2 542.0 L947.8 542.0 L950.0 539.8 L950.0 530.0 L948.5 529.2 L948.5 477.5 L959.8 477.5 L959.8 461.0 L948.5 444.9 Z" fill="#c6473d" fill-rule="evenodd" stroke="#333" stroke-width="0.6"/>
+<path d="M351.5 351.5 L351.5 444.9 L340.2 461.0 L340.2 477.5 L351.5 477.5 L351.5 529.2 L350.0 530.0 L350.0 539.8 L352.2 542.0 L377.8 542.0 L380.0 539.8 L380.0 534.5 L359.2 534.5 L369.5 353.0 L404.0 353.0 L404.0 325.2 L357.5 325.2 L357.5 351.5 L351.5 351.5 Z" fill="#c6473d" fill-rule="evenodd" stroke="#333" stroke-width="0.6"/>
 <path d="M353.2 336.2 L357.3 336.2 L357.3 321.8 L350.2 321.8 L350.2 322.2 L350.0 321.8 L345.7 330.5 L345.7 346.2 L353.2 346.2 L353.2 336.2 Z" fill="#7251a8" fill-rule="evenodd" stroke="#333" stroke-width="0.6"/>
 <path d="M942.7 336.2 L946.8 336.2 L946.8 346.2 L954.3 346.2 L954.3 330.5 L950.0 321.8 L949.8 322.2 L949.8 321.8 L942.7 321.8 L942.7 336.2 Z" fill="#7251a8" fill-rule="evenodd" stroke="#333" stroke-width="0.6"/>
 <path d="M350.0 545.0 L350.0 583.0" fill="none" stroke="#1a4f9c" stroke-width="0.8" stroke-dasharray="2 2"/>
@@ -228,7 +228,7 @@
 <text x="68.7" y="930.8" fill="#1a4f9c" text-anchor="end">111.3</text>
 <text x="24.0" y="1208.0" >Centres apart: 9-12 42.2 mm, 9-19 42.2 mm, 12-19 45.5 mm. Axes apart: 9-12 22.4°, 9-19 12.2°, 12-19 16.9°. Red: leaves. Gold: contacts. Six 3.4 holes for M3 screws.</text>
 <text x="690.0" y="640.0" font-weight="bold">C. The three leaves, each 12.0 wide, cut from 12 mm acetal plate</text>
-<path d="M830.8 860.2 L830.8 723.2 L822.0 723.2 L822.0 684.7 L753.8 684.7 L753.8 725.4 L808.8 725.4 L819.6 987.2 L789.0 987.2 L789.0 994.9 L792.3 998.2 L829.7 998.2 L833.0 994.9 L833.0 985.0 L830.8 983.9 L830.8 908.0 L847.3 908.0 L847.3 883.8 L830.8 860.2 Z" fill="#c6473d" fill-rule="evenodd" stroke="#333" stroke-width="0.6"/>
+<path d="M830.8 860.2 L830.8 723.2 L822.0 723.2 L822.0 684.7 L753.8 684.7 L753.8 725.4 L808.8 725.4 L819.6 991.6 L789.0 991.6 L789.0 999.3 L792.3 1002.6 L829.7 1002.6 L833.0 999.3 L833.0 985.0 L830.8 983.9 L830.8 908.0 L847.3 908.0 L847.3 883.8 L830.8 860.2 Z" fill="#c6473d" fill-rule="evenodd" stroke="#333" stroke-width="0.6"/>
 <path d="M808.8 738.6 L808.8 742.6" fill="none" stroke="#1a4f9c" stroke-width="0.8" stroke-dasharray="2 2"/>
 <path d="M830.8 738.6 L830.8 742.6" fill="none" stroke="#1a4f9c" stroke-width="0.8" stroke-dasharray="2 2"/>
 <path d="M808.8 738.6 L830.8 738.6" fill="none" stroke="#1a4f9c" stroke-width="0.8" marker-start="url(#a)" marker-end="url(#a)"/>
@@ -236,10 +236,10 @@
 <text x="837.4" y="747.0" fill="#1a4f9c">1.0</text>
 <text x="837.4" y="956.0" fill="#1a4f9c">0.5</text>
 <text x="737.0" y="1030.0" font-weight="bold">Soft</text>
-<text x="737.0" y="1048.0" >squeeze 4.0 N a side</text>
+<text x="737.0" y="1048.0" >squeeze 3.9 N a side</text>
 <text x="737.0" y="1065.0" >push in 23 N</text>
 <text x="737.0" y="1082.0" >buckles at 37 N</text>
-<path d="M1010.8 860.2 L1010.8 723.2 L1002.0 723.2 L1002.0 684.7 L933.8 684.7 L933.8 725.4 L984.4 725.4 L999.5 987.2 L969.0 987.2 L969.0 994.9 L972.3 998.2 L1009.7 998.2 L1013.0 994.9 L1013.0 985.0 L1010.8 983.9 L1010.8 908.0 L1027.3 908.0 L1027.3 883.8 L1010.8 860.2 Z" fill="#c6473d" fill-rule="evenodd" stroke="#333" stroke-width="0.6"/>
+<path d="M1010.8 860.2 L1010.8 723.2 L1002.0 723.2 L1002.0 684.7 L933.8 684.7 L933.8 725.4 L984.4 725.4 L999.5 991.6 L969.0 991.6 L969.0 999.3 L972.3 1002.6 L1009.7 1002.6 L1013.0 999.3 L1013.0 985.0 L1010.8 983.9 L1010.8 908.0 L1027.3 908.0 L1027.3 883.8 L1010.8 860.2 Z" fill="#c6473d" fill-rule="evenodd" stroke="#333" stroke-width="0.6"/>
 <path d="M984.4 738.6 L984.4 742.6" fill="none" stroke="#1a4f9c" stroke-width="0.8" stroke-dasharray="2 2"/>
 <path d="M1010.8 738.6 L1010.8 742.6" fill="none" stroke="#1a4f9c" stroke-width="0.8" stroke-dasharray="2 2"/>
 <path d="M984.4 738.6 L1010.8 738.6" fill="none" stroke="#1a4f9c" stroke-width="0.8" marker-start="url(#a)" marker-end="url(#a)"/>
@@ -247,10 +247,10 @@
 <text x="1017.4" y="747.0" fill="#1a4f9c">1.2</text>
 <text x="1017.4" y="956.0" fill="#1a4f9c">0.5</text>
 <text x="917.0" y="1030.0" font-weight="bold">Nominal</text>
-<text x="917.0" y="1048.0" >squeeze 6.4 N a side</text>
+<text x="917.0" y="1048.0" >squeeze 6.3 N a side</text>
 <text x="917.0" y="1065.0" >push in 30 N</text>
-<text x="917.0" y="1082.0" >buckles at 57 N</text>
-<path d="M1190.8 860.2 L1190.8 723.2 L1182.0 723.2 L1182.0 684.7 L1113.8 684.7 L1113.8 725.4 L1157.8 725.4 L1179.4 987.2 L1149.0 987.2 L1149.0 994.9 L1152.3 998.2 L1189.7 998.2 L1193.0 994.9 L1193.0 985.0 L1190.8 983.9 L1190.8 908.0 L1207.3 908.0 L1207.3 883.8 L1190.8 860.2 Z" fill="#c6473d" fill-rule="evenodd" stroke="#333" stroke-width="0.6"/>
+<text x="917.0" y="1082.0" >buckles at 58 N</text>
+<path d="M1190.8 860.2 L1190.8 723.2 L1182.0 723.2 L1182.0 684.7 L1113.8 684.7 L1113.8 725.4 L1157.8 725.4 L1179.4 991.6 L1149.0 991.6 L1149.0 999.3 L1152.3 1002.6 L1189.7 1002.6 L1193.0 999.3 L1193.0 985.0 L1190.8 983.9 L1190.8 908.0 L1207.3 908.0 L1207.3 883.8 L1190.8 860.2 Z" fill="#c6473d" fill-rule="evenodd" stroke="#333" stroke-width="0.6"/>
 <path d="M1157.8 738.6 L1157.8 742.6" fill="none" stroke="#1a4f9c" stroke-width="0.8" stroke-dasharray="2 2"/>
 <path d="M1190.8 738.6 L1190.8 742.6" fill="none" stroke="#1a4f9c" stroke-width="0.8" stroke-dasharray="2 2"/>
 <path d="M1157.8 738.6 L1190.8 738.6" fill="none" stroke="#1a4f9c" stroke-width="0.8" marker-start="url(#a)" marker-end="url(#a)"/>
@@ -258,13 +258,13 @@
 <text x="1197.4" y="747.0" fill="#1a4f9c">1.5</text>
 <text x="1197.4" y="956.0" fill="#1a4f9c">0.5</text>
 <text x="1097.0" y="1030.0" font-weight="bold">Stiff</text>
-<text x="1097.0" y="1048.0" >squeeze 11.5 N a side</text>
+<text x="1097.0" y="1048.0" >squeeze 11.3 N a side</text>
 <text x="1097.0" y="1065.0" >push in 44 N</text>
-<text x="1097.0" y="1082.0" >buckles at 100 N</text>
+<text x="1097.0" y="1082.0" >buckles at 101 N</text>
 <path d="M720.0 725.4 L702.0 725.4" fill="none" stroke="#1a4f9c" stroke-width="0.8" stroke-dasharray="2 2"/>
-<path d="M720.0 991.6 L702.0 991.6" fill="none" stroke="#1a4f9c" stroke-width="0.8" stroke-dasharray="2 2"/>
-<path d="M706.0 725.4 L706.0 991.6" fill="none" stroke="#1a4f9c" stroke-width="0.8" marker-start="url(#a)" marker-end="url(#a)"/>
-<text x="712.0" y="862.5" fill="#1a4f9c" text-anchor="start">12.1</text>
+<path d="M720.0 996.0 L702.0 996.0" fill="none" stroke="#1a4f9c" stroke-width="0.8" stroke-dasharray="2 2"/>
+<path d="M706.0 725.4 L706.0 996.0" fill="none" stroke="#1a4f9c" stroke-width="0.8" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="712.0" y="864.7" fill="#1a4f9c" text-anchor="start">12.3</text>
 <text x="690.0" y="1125.0" >The hook lead is 35° from the tile's axis. The two holes take M1.6 screws from the tile's back.</text>
 <text x="690.0" y="1143.0" >Forces are calculated for the leaf alone, with friction 0.2.</text>
 </svg>
