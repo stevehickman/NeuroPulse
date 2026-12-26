@@ -1,0 +1,271 @@
+# NeurOne hardware design: program plan
+
+**Status: approved by the principal on 2026-12-25, scope T1 first. Phase 2 is done and Phase 1 has two reviews left; Gate 1 is waiting for the principal.**
+
+**One coordinating session since 2026-12-26.** The cloud and local sessions were merged into the cloud one. The cloud's separate plan is retired in favour of this one.
+
+Written 2026-12-25 against `origin/main` at `b24d0dc0c`. This is a working file, not a controlled document.
+
+## 1. What this plan produces
+
+For each circuit board: a schematic, a parts list, a layout, a design-rule report and fabrication files.
+For each mechanical part: a 3D model (STEP), a dimensioned drawing (PDF, DXF) and an entry in one helmet assembly.
+Across everything: one parts list, one set of interface definitions, a fit report, and a list of what is still open.
+
+**These will be engineering drafts, not release-for-tooling files.** Before money is spent on boards or
+tooling they need a qualified electronics engineer and mechanical engineer, supplier data, and the bench
+results in section 7. Nothing in this plan orders parts, contacts suppliers or commits to a price.
+
+## 2. Where things stand
+
+| Area | What exists | What is missing |
+|---|---|---|
+| Circuit boards | Interface contracts, block lists, some part numbers and values | Every schematic and layout. No EDA file was found in the repo |
+| CAD | A head scan (`cad/HelmetScan.3dm`), a measured inner surface (`hardware/np_helmet_surface.json`), a parts inventory (`cad/CAD_PARTS_LIST.md`) | Every part model. No STEP, STL or DXF file was found |
+| Parts list | Mechanical inventory; `NP-ART-001` lists 27 artifacts | Any line-item list of components |
+| Baselined specs | The hub enclosure only (`NP-TOOL-HUB-001`) | Most other artifacts are drafts with no dimensions, or have no spec |
+| Tools on this Mac | Docker (not running when checked), Python, Java | KiCad, a CAD kernel and a circuit simulator |
+
+### The documentation review
+
+All six review sessions have finished. Their notes are in `hardware/design/review/`, about 450 KB in all, each entry
+cited to its source document, with contradictions, blocking open items and gaps listed at the end.
+
+| Notes | Not covered |
+|---|---|
+| `A` hub, power, safety | Hub firmware document searched, not read in full; airflow studies not opened |
+| `B` tiles and sockets | T2-D laser tile and T1-B emitter count are not defined in its sources |
+| `C` cluster controllers, wiring | Documents that `NP-DRV-SHELL-002` §13 points to |
+| `D` shell, enclosure, goggles | Drawings inside the lens Word file; the raw head scan |
+| `E` EEG | No ADS1299 bench data exists to read |
+| `F` accessories, T2 | 1170 nm laser |
+
+"Finished" is each session's own report. The sessions spot-checked their figures; I have confirmed only the
+items marked "confirmed" below. Phase 1 closes these gaps and checks the notes independently.
+
+## 3. Problems already found that shape the plan
+
+These come from the review notes. Unless marked "confirmed", I have not checked them against the source a second time.
+
+### Could change the whole design
+
+1. **The 80 tiles do not fit where the socket map puts them (confirmed).** Tiles are 40 mm wide and the rule is
+   40 mm between centres (`PACK-1`). In `np_socket_map_v1.json` the closest centres are 19.3 mm apart (sockets 76
+   and 80), the median nearest distance is 32.1 mm, and 77 of 80 are under 39 mm. The map marks its positions
+   provisional, so this shows the map is unusable for placement, not that 80 tiles can never fit.
+2. **80 tiles of 40 mm do not fit this helmet's inner face.** Session G1 measured 760 cm² ± 46 above the real edge, room for at most 54
+   tiles by area and fewer once packed; 80 need 1,109 cm². My own rough recalculation from the older scan grid gives 871 cm², also too
+   small. My earlier figure of 1,190 cm² was wrong: it counted places with no helmet. The documents' 1,370 cm² has no traceable source.
+3. **There is no agreed helmet surface.** All of this rests on one scan of another maker's helmet, with a scale known to about 2 %.
+   It is also not certain which end of the scan is the front. **Set aside 2026-12-25, at the principal's direction:** the design now starts from an
+   idealized large shape made from head surveys only, 216 × 170 × 146 mm inside ([large-shape-report.md](cad/large/large-shape-report.md)). It holds 35 tiles with spare room.
+4. **The dome needs a graphite heat spreader that no parts list or shell stack includes** (`OI-SINK-01`), and
+   whether the outer shape moves inward by 3 mm is waiting on you (`OI-SINK-10`).
+
+### Head fit (added 2026-12-25)
+
+**Requirement from the principal:** the helmet fits at least 75 % of adult heads; it may be made larger if it does not.
+Size and shape must also be judged by what they do to each modality.
+
+Session G3's result, for the present shell (`checks/headfit-report.md`). Calculated from published head sizes; no head was measured.
+
+| Meaning of "fits" | Adults, six groups pooled | 75 % met? | Worst group |
+|---|---:|---|---|
+| The head goes in | 98 % | Yes | US Army men, 92 % |
+| Also inside the stated size range and front-to-back adjustment | 83 % | Pooled only | Chinese women, 40 % |
+| Also with the gaps at the sides taken up | 26 % | No | US civilian women, 6 % |
+| Eight T1 EEG sites within pod reach | 88 % | Yes | US Army men, 82 % |
+| The same plus Oz, which the seizure cut-off needs | 20 % | No | Chinese women, 0 % |
+| Most of the tile area within 12 mm | 4 % | No | US civilian women, 0 % |
+
+- **The shell is slightly short and too wide.** Making it larger all round makes the fit looser.
+- **Best single size tested:** about 4 % longer and 6 % narrower. Everyone gets in and the tiles sit closer, but Oz gets harder to reach.
+- **Best fit tested:** two head-shaped sizes. That reopens the one-size decision (CLAUDE.md §4.4).
+- **"Goes in" is not secure for men.** If the real helmet is about 10 mm shorter inside than the scan shows, only about half of US Army
+  men get in. Measuring the inside with calipers settles it.
+
+### Safety
+
+5. **Safety-processor pins are double-booked (confirmed in the code; now `OI-SWCI-58`).** The four contact-impedance inputs are on PA4 to
+   PA7, which are also the link to the main processor. They are marked provisional (`OI-SWCI-34`), with no record of the clash.
+6. **The light-therapy permit signal has no wire (confirmed; now `OI-HUB-C25`).** Each cluster switch needs `PBM_CRANIAL_PERMIT` and
+   `SAFE_EN[n]`; the 12-pin cluster cable lists only `SAFE_EN[n]`. Documents also disagree on which processor drives `SAFE_EN[n]`.
+7. **Patient isolation, leakage, electrode surge protection and loss of USB-C power are not designed.**
+8. **The latch interlock** that blocks stimulation until all four latches close has no electrical owner.
+9. **The T1 stimulation pad's safety note may be reversed** on whether a larger or smaller pad is the unsafe
+   direction. Electrical and Safety should confirm before a pad tolerance is set.
+
+### Parts and circuits not settled
+
+10. **Light source:** no 660 or 808 nm emitter is selected (`OI-HEXTILE-02`). No 808 nm part examined both fits and is in band.
+11. **Tile circuits:** the photodiode may not respond at 660 or 808 nm (`OI-HEXTILE-26`), the driver type has no ruling
+    (`OI-HEXTILE-27`), and a scalp-facing temperature sensor has a mould pocket but no part or contact.
+12. **EEG:** the ADS1299's supply life is in question (`OI-EEGNET-29`). T1 has eight channels but needs nine sites once Oz is
+    counted. Pods have ±12 mm of travel and the head-size spread needs 15.9 mm.
+13. **Main processor:** the package is provisional and the firmware is not ported (`OI-FWHUB-55`, `OI-FWHUB-56`).
+14. **Heat:** a T1 peak of 45 to 50 W electrical, but 37.5 W thermally allowed when spread out and 15.8 W over six tiles
+    (`OI-THCOOL-21`). Heat from the 18 controllers is not budgeted.
+15. **No board has an outline or height limit:** hub, cluster controller and wiring node.
+16. **No document owns the hub-side accessory circuits,** and most accessories have no connector or pinout.
+17. **Missing specs:** temporal wing, cluster clamp, T1 pad, fit frame, goggles-to-helmet mounting, head-borne mass.
+    The TMS coil (`OI-PWR-02`, `OI-PWRTH-01`) and 21-channel cap (`OI-TCAP-01`) are blocked, both T2.
+18. **Documents disagree** on many points, including controller count, socket contacts (19 or 20), T2 peak power and the
+    wire count at the rear connector. The notes list them all; Phase 3 turns them into one list with recommended answers.
+
+## 4. How the work is split so sessions do not run out of room
+
+- **One session, one deliverable, at most about 200 KB of source text.** The reviews stopped early at first because a setting made
+  each session's memory too small. With that fixed, all six finished.
+- **Read in slices** of at most 200 lines or 8 KB, and write notes to disk after every section.
+- **Later sessions read the notes and interface files**, not the source documents. They open a source only to check one cited line.
+- **At most three sessions at once.** Earlier large batches used up the shared 5-hour usage window.
+- **Two sessions never edit the same file.** Every session can be restarted from what it saved.
+- **I check each deliverable** (files open, checks rerun, figures traced to a source) before the next phase uses it.
+- **Project rules apply throughout:** the safety processor owns every stimulation enable line; no invented
+  requirement (§18); every unjustified value gets a register row (§19); cost figures go through `NP-COST-001`.
+
+## 5. Phases and sub-sessions
+
+Session counts are estimates and will move once the review is finished. "T2" marks sessions that drop out if you choose T1 first.
+
+### Phase 1: close out the review (5 sessions, reading only)
+
+| ID | Work | Output in `review/` |
+|---|---|---|
+| R1 | EMF shielding, cancellation coils, cavity, heat spreader | `G1` |
+| R2 | Risk registers: hazards that constrain a board or part | `G2` |
+| R3 | 1170 nm laser and the enclosure side of TMS (T2) | `G3` |
+| R4 | Status logs: confirm every blocker in the notes is still open; list items missing from the logs | `G4` |
+| R5 | Independent check: sample figures in all six notes against the sources, and reconcile the notes with each other | `check.md` |
+
+### Phase 2: does the array fit, and does it fit heads? (4 sessions, can run alongside Phase 1)
+
+This moved to the front because every tile, socket, controller and shell part depends on it. It uses data already in the
+repo and needs nothing installed.
+
+| ID | Work | Output |
+|---|---|---|
+| G1 | Fit a surface to the scan, state its uncertainty, and offset it to the tile and socket planes | `cad/skeleton/` |
+| G3 | Heads: published size and shape data for several adult populations, both sexes. Gap at every tile and EEG site, for several shell sizes and shapes. Check the 75 % requirement | `checks/headfit-report.md` |
+| G4 | Contact: what each modality needs (touching, near, or no contact), what the gap costs it, and four ways to build it, from one hard shell to a flexible inner layer inside a hard shell | `checks/coupling-report.md` |
+| G2 | Pack 40 mm tiles on the surface, with real edges and keep-outs, for each shell size that G3 leaves open. Runs after G1 and G3 | Fit report, proposed socket map |
+
+**Gate 1, your review:** if 80 do not fit, I bring options, such as fewer tiles, a smaller tile, a mixed size or a larger
+shell, each with its effect on dose, EEG sites, head fit, cost documents and schedule. You also choose how the parts that must
+touch the scalp are held there (decision 7).
+
+### Phase 3: parts, interfaces and board envelopes (about 8 sessions)
+
+| ID | Work | Output |
+|---|---|---|
+| P1 | One parts register: every board, component, mechanical part, cable and fastener, with quantity and source | `parts/parts-register.csv` |
+| P2 | Electronic part candidates against current datasheets, two or more per slot where possible | `parts/electronic-candidates.md` |
+| P3 | Connector, socket contact, magnet, spring, gasket and material candidates | `parts/mechanical-candidates.md` |
+| P4 | Electrical interfaces: every connector, pinout, voltage, current, bus address, and who owns each accessory circuit | `interfaces/electrical.md` |
+| P5 | Mechanical interfaces: every mating face, datum, envelope and tolerance | `interfaces/mechanical.md` |
+| P6 | Contradictions and blockers, each with a recommended answer | `interfaces/decisions-needed.md` |
+| P7 | Radial stack: tile, socket, controller, wiring, shielding, heat spreader and shell, with tolerances | Stack report |
+| P8 | Outline and height limit for every board | `interfaces/board-envelopes.md` |
+
+**Gate 2, your review:** settle the contradictions, and accept or change each provisional value.
+
+### Phase 4: schematics (about 8 sessions for T1, 4 more for T2)
+
+| ID | Board | Can it be finished? |
+|---|---|---|
+| S1 | Cluster controller (one design, 18 fitted) | Furthest along, but needs the permit wire settled |
+| S2 | Tile T1-A: light source board and driver | Provisional until an emitter is chosen |
+| S3 | Tiles T1-B (EEG) and T1-C | Provisional; electrode position and pod diameter are open |
+| S4 | Central wiring node in the shell, with the EEG amplifiers | After the EEG choice and converter part are settled |
+| S5 | Hub board, power half: USB-C input, 24 V boost, supercapacitor, rails | `OI-HUB-C19` is open |
+| S6 | Hub board, processor half: STM32N657, safety processor, eMMC, radio | Provisional until the package is locked and the safety pin map is corrected |
+| S7 | Goggles electronics | After P4 and P5 |
+| S8 | Audio cup, nasal probe, VNS clip | After P4 settles connectors and circuit ownership |
+| S9 to S12 (T2) | T2-D laser tile, tACS driver, cervical VNS, 21-channel cap | TMS power stage stays out until its blockers close |
+
+Each session delivers the schematic, parts list, electrical-rule report and simulations of critical circuits.
+**Then two independent review sessions** check the schematics. One checks only the safety chain: every
+stimulation enable line, fault cut-off, and behaviour on loss of power or reset.
+
+**Gate 3, your review:** schematics and parts lists.
+
+### Phase 5: board layouts (one session per board, about 8 for T1)
+
+Order: cluster controller, tile, wiring node, hub, goggles, accessories. Each delivers the layout, a
+design-rule report, fabrication files and a 3D model for the assembly.
+
+The hub is the hardest: fine-pitch processor, high-speed USB and storage in one board. Expect a placed and
+partly routed draft that an experienced layout engineer completes. The two-sided flex tile is similar.
+
+### Phase 6: detailed CAD (about 9 sessions)
+
+| ID | Parts |
+|---|---|
+| M1 | Inner shell with sockets and laminated controllers |
+| M2 | Outer shell, rim latches, seals, TMS window |
+| M3 | Tile housing family, optical window, blanking plug |
+| M4 | Socket body, cluster clamp and carrier |
+| M5 | Fit system: occipital dial, forehead bridge, temporal wing, electrode pods |
+| M6 | Hub enclosure, heatsink, fan door, probe dock |
+| M7 | Goggles: rim, arm, lens mount, shades |
+| M8 | Audio cup, nasal probe, VNS clip |
+| M9 | Wiring paths, cables, case |
+
+Parts with no spec get a concept model, clearly marked as such. T2 parts add about three sessions.
+
+### Phase 7: fit and analysis checks (about 7 sessions)
+
+| ID | Check |
+|---|---|
+| F1 | Full assembly: collisions, clearances, and every connector pair actually mating |
+| F2 | Tolerance stack at worst case, including tile to inner shell |
+| F3 | Head sizes 52 to 62 cm: contact and pod travel |
+| F4 | Assembly and service order: can each part be fitted and removed? |
+| F5 | Heat and power, including the six-tile case |
+| F6 | Mass, centre of gravity, sealing and cleaning access |
+| F7 | Shielding continuity, coil placement, EEG noise paths |
+
+Failures go back to the session that owns the part. **Gate 4, your review:** fit report and remaining failures.
+
+### Phase 8: hand-over package (about 4 sessions)
+
+Independent review of the whole set; the final parts list; a build guide for a first prototype; and updates to
+the controlled documents, open items and design-history index through the project's normal revision process.
+**Gate 5, your review:** decide what goes to outside engineers.
+
+## 6. Extra work I added to your list
+
+An early fit check before boards, interface definitions, circuit simulation, an independent safety-chain review,
+power and heat analysis, tolerance stacks, mass and balance, cleaning and sealing, assembly order, and a prototype build guide.
+
+## 7. What these sessions cannot settle
+
+- **Supplier facts:** the emitter, rigid-flex laminated into a moulded shell, socket contacts, prices and lead times.
+- **Bench and first-article results:** `GATE-1`, `GATE-2`, `MECH-1`, `MECH-2`, `EMF-1`, `EMF-3`, `REG-1`.
+- **Regulated judgements:** electrical safety, laser and light safety, biocompatibility, and any change to a safety control.
+
+I will design around these with marked provisional values where that is reasonable, and say where it is not.
+
+## 8. Decisions I need from you
+
+| # | Decision | My recommendation |
+|---|---|---|
+| 1 | **Scope** | **Decided 2026-12-25: T1 first**, keeping space and connectors for T2 (Pro) |
+| 2 | **Python for design tools.** Your rules say never Python without your approval. KiCad and the main scripted CAD tools use it. Needed from Phase 4 | Approve it for `hardware/design/` only; TypeScript everywhere else |
+| 3 | **Installing tools.** Needed from Phase 4 | I will ask separately with each exact file, source and size. Phases 1 to 3 need nothing installed |
+| 4 | **Open choices** such as the emitter | Allow marked provisional values, each with a register row, so work continues |
+| 5 | **EEG path** (`OI-EEGNET-01`, yours to decide). On 2026-12-26 the principal set electrodes in the tiles as the working assumption *for now*, to change with the analysis of how tight a fit they need. That analysis is [coupling-report.md](checks/coupling-report.md), and it recommends a soft net instead | Superseded by decision 7. Was: Design to the tile path the documents treat as the main one; keep the net as fallback |
+| 6 | **Outer shell shape** (`OI-SINK-10`, yours to decide): accept the 3 mm inward move, or keep the original exterior | Decide at Gate 1, once the fit study shows how much room there is |
+| 7 | **What holds the electrodes on the scalp:** the hard shell alone, or a flexible inner layer inside it. This settles `OI-EEGNET-01` (decision 5) too | Decide at Gate 1. Leaning to a hard shell for tiles, shielding, coils and heat, with a soft electrode net inside, so decision 5's recommendation may reverse |
+| 8 | **One helmet size or two**, and whether tiles must sit close on at least 75 % of adults | Decide at Gate 1. Full study: [TWO_SIZE_REPORT.md](TWO_SIZE_REPORT.md). **The principal asked on 2026-12-25 for the large size to be designed first**, from head data and without the scan: [large-shape-report.md](cad/large/large-shape-report.md). Still open: accepting that shape, and whether a small size follows |
+
+Decision 1 is made. Decisions 2 to 8 are still open; none is needed for Phases 1 and 2.
+R3 covers T2 parts only, and is kept so that space can be reserved for them.
+
+## 9. Where the files go
+
+`review/second-reading/` holds the cloud sessions' separate notes on the hub, the controllers and the accessories. They were read independently of
+notes A, C and F, so the independent check (R5) compares the two sets.
+
+Everything goes in `hardware/design/`: `review/`, `parts/`, `interfaces/`, `cad/`, `boards/`, `checks/`.
+After each gate I would put that phase on a branch and open a pull request for you.
