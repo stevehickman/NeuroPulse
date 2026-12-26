@@ -1,7 +1,7 @@
 # Hardware design work plan
 
 **Status:** proposed, waiting for the principal's review. No design work has started.
-Working file, not a controlled document. Written 2026-12-25 against `main` at `b24d0dc0c`.
+Working file, not a controlled document. Written 2026-12-25 against `main` at `b24d0dc0c`, updated 2026-12-26.
 
 ## 1. What you will get
 
@@ -34,7 +34,14 @@ output is marked with one of these levels:
    almost nothing written.
 3. **The existing CAD parts list is partly out of date.** For example, sockets now have 20 contacts and the light-sensor
    amplifiers have moved off the tile. It will be corrected against the current documents.
-4. **The five review notes in `review/` are useful but unfinished.** Stage 1 completes them.
+4. **Half of the review is done.** Hub (A), controller and wiring (C) and accessories and T2 hardware (F) are complete.
+   Tile (B), mechanical (D) and EEG (E) stop partway.
+5. **Helmet size is not settled.** The principal's requirement (2026-12-25) is that the helmet fits at least 75% of adult
+   heads, and it may be made larger to do so, taking into account how size and shape affect each modality. A larger shell
+   would also give the tiles more room, so size and tile layout are studied together.
+6. **Two hub wiring problems must be solved before the hub and controller schematics** (recorded in #1591). Several safety
+   processor pins are assigned twice (`OI-SWCI-58`), and the signal that permits light therapy has no wire to
+   the cluster boards (`OI-HUB-C25`).
 
 ## 3. Stages
 
@@ -45,9 +52,10 @@ and returns a short summary. This session only coordinates, checks results and r
 
 | ID | Work |
 |---|---|
-| R1-R5 | Finish the notes for hub and power (A), tile and socket (B), controller and wiring (C), mechanical (D), EEG (E) |
-| R6 | New note: goggles, audio cups, nasal probe, VNS clip, pads and wings |
-| R7 | Socket layout check: place real 40 mm tiles on the measured surface, count how many fit, propose options |
+| R1-R3 | Finish the notes for tile and socket (B), mechanical (D) and EEG (E) |
+| R4 | New note: goggles, which no review covers yet |
+| R5 | Size and layout study: which share of adult heads the current shell fits, how large it must be to reach 75%, how many real 40 mm tiles fit on that surface, and what each option does to each modality. Includes the open question of a flexible inner mesh for parts that need snug contact, such as EEG |
+| R6 | Options for the two hub wiring problems, for you to choose from |
 
 ### Stage 2: parts and shared design basis
 
@@ -57,7 +65,7 @@ and returns a short summary. This session only coordinates, checks results and r
 | P2 | Master parts list, with candidate part numbers from manufacturer datasheets |
 | P3 | Power, heat and connector-pin budgets for the whole helmet |
 
-**Checkpoint 1: you review the parts list, the layout result and the placeholder choices.**
+**Checkpoint 1: you review the parts list, the helmet size and layout options, the hub wiring options and the placeholder choices.**
 
 ### Stage 3: circuit boards
 
@@ -91,7 +99,7 @@ Stages 3 and 4 run side by side and swap board outlines and connector positions 
 |---|---|
 | F1 | Full assembly: automatic clash check between every pair of parts, boards included |
 | F2 | Layer stack, tolerances, flex bend radius, cable routes, connector mating, clamp travel, tool access |
-| F3 | Head sizes 52-62 cm, clearance to ears and goggles, total mass and balance |
+| F3 | The chosen head-size range (at least 75% of adults), clearance to ears and goggles, total mass and balance |
 
 Clashes go back to the board or part that owns them, then the checks run again.
 
@@ -129,7 +137,8 @@ Known limits:
 
 - KiCad 7's command line has no electrical rule check for schematics, so another checker is needed (SKiDL is a candidate, untested).
 - No automatic router has been tested. Dense boards, the hub above all, may end up placed but only partly routed.
-- Several part suppliers' sites are blocked by this environment's network settings until you allow them.
+- Five part suppliers' sites are now allowed. LCSC and ams OSRAM answer; DigiKey refuses automated requests, so its data
+  may have to come from the manufacturers.
 
 ## 6. Decisions needed from you
 
