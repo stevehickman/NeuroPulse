@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "np_cfg_store.h"
+#include "np_port_auth.h"
 
 _Static_assert(NP_SHDR_SEQ_STORE_BYTES <= NP_CFG_REPLICA_MAX_PAYLOAD,
                "the sequence state must fit one replicated Config record");
@@ -87,6 +88,10 @@ np_hub_status_t np_shdr_seq_build_persisted(const np_shdr_identity_t *id, uint8_
     if (id == NULL || out == NULL || len_out == NULL) {
         return NP_HUB_ERR_INVALID_ARG;
     }
+
+    /* The slots' verdicts the record is about to carry are kept first (REQ-FWHUB-142 (b)); a failed write does not
+     * stop the record, which carries what the hub knows now, and is tried again at the next build. */
+    (void)np_port_auth_sync();
 
     np_hub_status_t st = np_shdr_seq_load(&state);
     if (st != NP_HUB_OK && st != NP_HUB_ERR_NOT_PRESENT) {

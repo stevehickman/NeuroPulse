@@ -132,6 +132,12 @@ static const np_cfg_file_desc_t CFG_FILES[NP_CFG_FILE_COUNT] = {
     [NP_CFG_FILE_MODULE_REF_KEY] = { NP_CFG_POLICY_REPLICATED,
                            { NP_CFG_REPLICA_DIR_A "/modref.key",
                              NP_CFG_REPLICA_DIR_B "/modref.key" } },
+    /* REQ-FWHUB-142, NP-FW-HUB-001 §6.12 (OI-PRIV-123 (6)): each accessory slot's latest authentication verdict, a 4 B
+     * mask.  A verdict lost at a reboot tells the fleet a failed slot is fine, and nothing re-answers it until the next
+     * insertion, so REPLICATED.  It bounds no emission (REQ-LFS-01).  In Config, so a factory reset clears it. */
+    [NP_CFG_FILE_PORT_AUTH] = { NP_CFG_POLICY_REPLICATED,
+                           { NP_CFG_REPLICA_DIR_A "/portauth.rec",
+                             NP_CFG_REPLICA_DIR_B "/portauth.rec" } },
 };
 
 /* ── RAM state — all of it lost at a reboot, and np_cfg_store_bind() is one ── */

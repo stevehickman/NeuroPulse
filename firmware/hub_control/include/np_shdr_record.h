@@ -19,10 +19,14 @@
  *            day is the first, because every date column is month-granular
  *   Nothing follows the last section.
  *
- * WHAT IT WRITES (REQ-FWHUB-126, REQ-FWHUB-127): only what the hub keeps.
+ * WHAT IT WRITES (REQ-FWHUB-126, REQ-FWHUB-127, REQ-FWHUB-142): only what the hub keeps.
  *   devices (1), one row          1 device_model, 2 hw_revision, 3 manufacture_date, 4 factory_id: the helmet's
  *                                 identity, from the caller.  5 record_seq: the upload order, advanced by the
  *                                 builder only when the record's content changes (np_shdr_seq_state_t)
+ *   accessory_port_auth (10),     1 accessory_slot, 2 auth_failed: one row for EVERY slot, 0 to 18, so a row says
+ *   19 rows                       nothing about which accessories are used; the verdicts are np_port_auth's, and
+ *                                 the section is left out while they are unknown.  The builder does not write it yet
+ *                                 (NP_SHDR_REC_PORTS_WIRED); the encoder does
  * Nothing else.  The consumable counts are counts of use: since schema revision J they stay on the helmet, coarsened
  * into rated-life buckets once those are chosen, and exact only from helmets in the characterisation window
  * (OI-PRIV-82 Q4 A, Q4a A; OI-PRIV-123), so the record has no consumable_counts section.  Since revision J it
@@ -79,6 +83,17 @@
 #define NP_SHDR_DEVICES_FACTORY_ID              4u   /* VARCHAR(16), required */
 #define NP_SHDR_DEVICES_RECORD_SEQ              5u   /* INTEGER, 1 to NP_SHDR_INTEGER_MAX, required */
 
+#define NP_SHDR_TABLE_ACCESSORY_PORT_AUTH  10u   /* one row per accessory slot, every slot (REQ-FWHUB-142) */
+#define NP_SHDR_PORT_AUTH_ACCESSORY_SLOT        1u   /* SMALLINT, required: the hub's slot number */
+#define NP_SHDR_PORT_AUTH_AUTH_FAILED           2u   /* BOOLEAN: the slot's most recent authentication failed */
+#define NP_SHDR_PORT_SLOTS                 19u   /* NP_HUB_SLOT_MAX: a row for each of slots 0 to 18 */
+
+/* Whether the builder writes accessory_port_auth (REQ-FWHUB-142 (d)).  0: NOT YET.  The section's 19 rows stage at the
+ * fleet ingest as 2,783 bytes of JSON, three of its 1 KiB padding buckets (UC-097, REQ-SHDR-14 (e)), so a record with
+ * the section and one without would be told apart by their staged length.  Until the staging is settled (OI-PRIV-123
+ * (6), put to the user 2026-12-26) the encoder can write the section and the builder does not ask for it. */
+#define NP_SHDR_REC_PORTS_WIRED            0
+
 /* ── Value limits: the schema's, not the hub's ─────────────────────────────── */
 
 #define NP_SHDR_DEVICE_MODEL_MAX_LEN   32u           /* VARCHAR(32) */
@@ -90,7 +105,7 @@
 #define NP_SHDR_MONTH_MAX              12u
 #define NP_SHDR_INTEGER_MAX            2147483647u   /* INTEGER is signed 32-bit */
 
-/* The longest record: every identity string at its column's length, and the consumables known.  A buffer this
+/* The longest record: every identity string at its column's length, and the slots' verdicts known.  A buffer this
  * long always fits (np_shdr_record_tests checks that the longest record is exactly this long). */
 #define NP_SHDR_REC_MAX_LEN                                                         \
     (8u                                       /* header */                          \
@@ -99,7 +114,9 @@
      + 2u + NP_SHDR_HW_REVISION_MAX_LEN                                             \
      + 1u + 3u                                /* column, year, month */             \
      + 2u + NP_SHDR_FACTORY_ID_MAX_LEN                                              \
-     + 1u + 4u)                               /* record_seq */
+     + 1u + 4u                                /* record_seq */                      \
+     + 3u                                     /* accessory_port_auth: section */    \
+     + NP_SHDR_PORT_SLOTS * (1u + 3u + 2u))   /* each row: count; slot; failed */
 
 /* ── What the record is written from ───────────────────────────────────────── */
 
@@ -114,6 +131,8 @@ typedef struct {
 typedef struct {
     np_shdr_identity_t identity;
     uint32_t record_seq;            /* 1 to NP_SHDR_INTEGER_MAX */
+    bool     ports_known;           /* false: no accessory_port_auth section (REQ-FWHUB-142 (c)) */
+    uint32_t port_failed_mask;      /* bit s: slot s's last authentication failed; no bit at or above 19 */
 } np_shdr_snapshot_t;
 
 /*
@@ -154,6 +173,8 @@ np_hub_status_t np_shdr_record_encode(const np_shdr_snapshot_t *s, uint8_t *out,
  *     (OI-PRIV-82 Q4 A, Q4a A; REQ-FWHUB-127).
  *   - the identity from the caller, because the hub keeps none.  id or seq NULL: NP_HUB_ERR_NOT_PRESENT and nothing
  *     is built.
+ *   - the slots' verdicts from np_port_auth_get() (REQ-FWHUB-142): known, a row for every slot; unknown, no section.
+ *     Only once NP_SHDR_REC_PORTS_WIRED is 1; until then no section.
  * Every refusal leaves *len_out 0 and out[0 .. cap) zeroed, as np_shdr_record_encode() does.
  */
 np_hub_status_t np_shdr_record_build(const np_shdr_identity_t *id, np_shdr_seq_state_t *seq,

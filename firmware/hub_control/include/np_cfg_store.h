@@ -92,6 +92,7 @@ typedef enum {
     NP_CFG_FILE_WORK_ENV,      /* time in working-temperature bands, per helmet — NP-FW-NVRAM-001 §8.5.1, REQ-FWHUB-100 */
     NP_CFG_FILE_SHDR_SEQ,      /* the SHDR fleet record's upload order — NP-FW-HUB-001 §6.12, REQ-FWHUB-140 */
     NP_CFG_FILE_MODULE_REF_KEY, /* the per-helmet module_ref key — NP-MOD-ID-001 §4.3, REQ-FWHUB-141 */
+    NP_CFG_FILE_PORT_AUTH,     /* each accessory slot's latest authentication verdict — REQ-FWHUB-142 */
     NP_CFG_FILE_COUNT
 } np_cfg_file_t;
 

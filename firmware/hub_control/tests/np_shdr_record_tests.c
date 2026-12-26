@@ -35,6 +35,7 @@
 #include "np_shdr_seq_store.h"
 #include "np_cfg_store.h"
 #include "np_module_ref.h"
+#include "np_port_auth.h"
 
 #ifndef NP_SHDR_GOLDEN_JSON
 #error "NP_SHDR_GOLDEN_JSON must name common/testdata/shdr-record-golden.json"
@@ -178,10 +179,30 @@ static np_hub_status_t key_write(const uint8_t *payload, size_t len)
     return NP_HUB_OK;
 }
 
+/* The slots' verdicts (REQ-FWHUB-142). */
+static uint8_t         g_port_rec[4];
+static bool            g_port_present;
+static np_hub_status_t g_port_read_rc;
+static np_hub_status_t g_port_write_rc;
+static unsigned        g_port_writes;
+
 np_hub_status_t np_cfg_store_replicated_read(np_cfg_file_t file, uint8_t *payload, size_t len)
 {
     if (file == NP_CFG_FILE_MODULE_REF_KEY) {
         return key_read(payload, len);
+    }
+    if (file == NP_CFG_FILE_PORT_AUTH) {
+        if (g_port_read_rc != NP_HUB_OK) {
+            return g_port_read_rc;
+        }
+        if (!g_port_present) {
+            return NP_HUB_ERR_NOT_PRESENT;
+        }
+        if (len != sizeof g_port_rec) {
+            return NP_HUB_ERR_STORE_INTEGRITY;
+        }
+        memcpy(payload, g_port_rec, len);
+        return NP_HUB_OK;
     }
     g_seq_file_seen = file;
     if (g_seq_read_rc != NP_HUB_OK) {
@@ -201,6 +222,18 @@ np_hub_status_t np_cfg_store_replicated_write(np_cfg_file_t file, const uint8_t 
 {
     if (file == NP_CFG_FILE_MODULE_REF_KEY) {
         return key_write(payload, len);
+    }
+    if (file == NP_CFG_FILE_PORT_AUTH) {
+        g_port_writes++;
+        if (g_port_write_rc != NP_HUB_OK) {
+            return g_port_write_rc;
+        }
+        if (len != sizeof g_port_rec) {
+            return NP_HUB_ERR_INVALID_ARG;
+        }
+        memcpy(g_port_rec, payload, len);
+        g_port_present = true;
+        return NP_HUB_OK;
     }
     g_seq_file_seen = file;
     g_seq_writes++;
@@ -307,6 +340,14 @@ static const golden_t GOLDEN[] = {
         .record_seq = 2147483647u } },
 };
 
+/* A record with the slots' verdicts (REQ-FWHUB-142 (d)).  Not a golden record: the builder does not write the section
+ * yet (NP_SHDR_REC_PORTS_WIRED), so no record the ingest reads carries it. */
+static const np_shdr_snapshot_t PORTS = {
+    .identity = { .device_model = MODEL_32, .hw_revision = HW_REVISION_16,
+                  .manufacture_year = 9999u, .manufacture_month = 12u, .factory_id = FACTORY_ID_16 },
+    .record_seq = 2147483647u, .ports_known = true, .port_failed_mask = 1u << 9,   /* the intranasal slot failed */
+};
+
 /* GOLDEN[0], by hand from §6.12. */
 static const uint8_t EXPECTED_IDENTITY[] = {
     0x4E, 0x50, 0x53, 0x52, 0x01, 0x4B, 0x01, 0x00,        /* NPSR, format 1, 'K', 1 section, reserved     */
@@ -351,6 +392,12 @@ static const col_t DEVICES_COLUMNS[] = {
     { T_BOOLEAN, 0u },    /* 7 device_transferred    */
 };
 
+/* accessory_port_auth (10), §6.12's table. */
+static const col_t PORT_AUTH_COLUMNS[] = {
+    { T_SMALLINT, 0u },   /* 1 accessory_slot        */
+    { T_BOOLEAN, 0u },    /* 2 auth_failed           */
+};
+
 typedef struct {
     uint8_t table;
     uint8_t column;
@@ -364,7 +411,7 @@ typedef struct {
     uint8_t     table[2];       /* in record order */
     uint16_t    rows[2];
     size_t      nfields;
-    wfield_t    f[16];
+    wfield_t    f[64];
     size_t      devices_end;    /* just past the devices section */
 } walk_t;
 
@@ -395,11 +442,14 @@ static void walk(const uint8_t *r, size_t len, walk_t *w)
         if (table == 1u) {
             cols = DEVICES_COLUMNS;
             ncols = COUNT_OF(DEVICES_COLUMNS);
+        } else if (table == 10u) {
+            cols = PORT_AUTH_COLUMNS;
+            ncols = COUNT_OF(PORT_AUTH_COLUMNS);
         } else {
             w->why = "a table the hub does not write";
             return;
         }
-        if (rows == 0u || (table == 1u && rows != 1u)) { w->why = "row count"; return; }
+        if (rows == 0u || (table == 1u && rows != 1u) || (table == 10u && rows != 19u)) { w->why = "row count"; return; }
         if (s < COUNT_OF(w->table)) {
             w->table[s] = table;
             w->rows[s] = rows;
@@ -586,7 +636,15 @@ static void json_record(const golden_t *g, const uint8_t *rec, size_t len, bool 
     jprintf(",\n");
     jprintf("            \"record_seq\": %lu\n", (unsigned long)s->record_seq);
     jprintf("          }\n");
-    jprintf("        ]\n");
+    jprintf("        ]%s\n", s->ports_known ? "," : "");
+    if (s->ports_known) {
+        jprintf("        \"accessory_port_auth\": [\n");
+        for (unsigned slot = 0u; slot < 19u; slot++) {
+            jprintf("          { \"accessory_slot\": %u, \"auth_failed\": %s }%s\n", slot,
+                    ((s->port_failed_mask >> slot) & 1u) != 0u ? "true" : "false", slot + 1u == 19u ? "" : ",");
+        }
+        jprintf("        ]\n");
+    }
     jprintf("      }\n");
     jprintf("    }%s\n", last ? "" : ",");
 }
@@ -744,13 +802,18 @@ static void test_sections_ascend_from_devices_with_one_row(void)
         bool ascending = true;
 
         const bool read = encode_and_walk(s, rec, &len, &w);
+        /* Within a row the columns ascend (walk() refuses otherwise); across the record, (table, column) never
+         * steps back to an earlier table. */
         for (size_t i = 1u; i < w.nfields; i++) {
-            const unsigned prev = ((unsigned)w.f[i - 1u].table << 8) | w.f[i - 1u].column;
-            const unsigned next = ((unsigned)w.f[i].table << 8) | w.f[i].column;
-            ascending = ascending && prev < next;
+            ascending = ascending && (w.f[i].table > w.f[i - 1u].table ||
+                                      (w.f[i].table == w.f[i - 1u].table &&
+                                       (w.f[i].column > w.f[i - 1u].column || w.f[i].table == 10u)));
         }
-        checkf(read && w.table[0] == 1u && w.rows[0] == 1u && w.sections == 1u && ascending,
-               "%s: devices first with one row, no other section, columns ascending", GOLDEN[g].name);
+        const bool sections = s->ports_known ? (w.sections == 2u && w.table[1] == 10u && w.rows[1] == 19u)
+                                             : w.sections == 1u;
+        checkf(read && w.table[0] == 1u && w.rows[0] == 1u && sections && ascending,
+               "%s: devices first with one row, then accessory_port_auth only when known, columns ascending",
+               GOLDEN[g].name);
     }
 }
 
@@ -770,12 +833,16 @@ static void test_the_record_carries_no_token_id_or_month(void)
         bool exact;
 
         const size_t want = COUNT_OF(WRITTEN);
-        exact = encode_and_walk(&GOLDEN[g].s, rec, &len, &w) && w.nfields == want;
+        const size_t ports = GOLDEN[g].s.ports_known ? 2u * 19u : 0u;   /* accessory_port_auth 1, 2 per slot */
+        exact = encode_and_walk(&GOLDEN[g].s, rec, &len, &w) && w.nfields == want + ports;
         for (size_t i = 0u; exact && i < want; i++) {
             exact = w.f[i].table == WRITTEN[i][0] && w.f[i].column == WRITTEN[i][1];
         }
-        checkf(exact, "%s: only devices 1-5 and nothing after them: no token, no row id, no month, no count of use",
-               GOLDEN[g].name);
+        for (size_t i = 0u; exact && i < ports; i++) {
+            exact = w.f[want + i].table == 10u && w.f[want + i].column == (uint8_t)(1u + (i % 2u));
+        }
+        checkf(exact, "%s: only devices 1-5, then each slot's 1 accessory_slot and 2 auth_failed: no token, no row "
+               "id, no month, no count of use", GOLDEN[g].name);
     }
 }
 
@@ -1024,8 +1091,12 @@ static void test_a_buffer_the_record_does_not_fit_is_left_zeroed(void)
           all_byte(buf, sizeof buf, 0xA5u), "a buffer of no bytes: refused, length 0, nothing written");
 
     need = 0u;
-    check(np_shdr_record_encode(&GOLDEN[3].s, full, sizeof full, &need) == NP_HUB_OK && need == NP_SHDR_REC_MAX_LEN,
-          "the longest record is exactly NP_SHDR_REC_MAX_LEN (96) bytes, so that buffer always fits");
+    check(np_shdr_record_encode(&PORTS, full, sizeof full, &need) == NP_HUB_OK && need == NP_SHDR_REC_MAX_LEN,
+          "the longest record, with the port section, is exactly NP_SHDR_REC_MAX_LEN (208) bytes, so that buffer always fits");
+    need = 0u;
+    check(np_shdr_record_encode(&GOLDEN[3].s, full, sizeof full, &need) == NP_HUB_OK &&
+              need == NP_SHDR_REC_MAX_LEN - (3u + NP_SHDR_PORT_SLOTS * 6u),
+          "the longest record the builder writes today is the devices row alone at its longest (91 bytes)");
 
     stores_reset();
     memset(&st, 0, sizeof st);
@@ -1321,6 +1392,168 @@ static void test_a_failed_or_degenerate_draw_keeps_nothing(void)
           "module_ref key: the next call tries again");
 }
 
+/* ── REQ-FWHUB-142: each accessory slot's latest verdict ──────────────── */
+
+static void port_store_reset(void)
+{
+    memset(g_port_rec, 0, sizeof g_port_rec);
+    g_port_present = false;
+    g_port_read_rc = NP_HUB_OK;
+    g_port_write_rc = NP_HUB_OK;
+    g_port_writes = 0u;
+    np_port_auth_test_forget();
+}
+
+/* The auth_failed value of slot's row in a walked record, or -1 if the row is not there. */
+static int port_failed_of(const uint8_t *r, const walk_t *w, unsigned slot)
+{
+    for (size_t i = 0u; i + 1u < w->nfields; i++) {
+        const wfield_t *a = &w->f[i];
+        const wfield_t *b = &w->f[i + 1u];
+        if (a->table == 10u && a->column == 1u && b->table == 10u && b->column == 2u &&
+            ((unsigned)r[a->at] << 8 | r[a->at + 1u]) == slot) {
+            return r[b->at];
+        }
+    }
+    return -1;
+}
+
+/* @verifies REQ-FWHUB-142#a */
+static void test_a_slots_verdict_is_its_last_authentication_and_survives_a_reboot(void)
+{
+    uint32_t m = 99u;
+
+    port_store_reset();
+    check(np_port_auth_get(&m) == NP_HUB_ERR_NOT_PRESENT && m == 0u, "port auth: before bring-up the verdicts are unknown");
+    check(np_port_auth_boot() == NP_HUB_ERR_NOT_PRESENT && np_port_auth_get(&m) == NP_HUB_OK && m == 0u,
+          "port auth: nothing stored (a new or reset helmet): every slot passes, and the verdicts are known");
+    np_port_auth_note(9u, false);
+    check(np_port_auth_get(&m) == NP_HUB_OK && m == (1u << 9), "port auth: a failed authentication sets the slot's bit");
+    np_port_auth_note(9u, false);
+    np_port_auth_note(10u, true);
+    check(np_port_auth_get(&m) == NP_HUB_OK && m == (1u << 9), "port auth: a second failure, or another slot's pass, changes nothing");
+    check(np_port_auth_sync() == NP_HUB_OK && g_port_writes == 1u && g_port_rec[1] == 0x02u,
+          "port auth: the change is written once, as the 4-byte mask");
+    check(np_port_auth_sync() == NP_HUB_OK && g_port_writes == 1u, "port auth: nothing changed, nothing written");
+
+    np_port_auth_test_forget();   /* a reboot */
+    check(np_port_auth_boot() == NP_HUB_OK && np_port_auth_get(&m) == NP_HUB_OK && m == (1u << 9),
+          "port auth: after a reboot the stored verdict is read back");
+    np_port_auth_note(9u, true);
+    check(np_port_auth_get(&m) == NP_HUB_OK && m == 0u && np_port_auth_sync() == NP_HUB_OK && g_port_rec[1] == 0u,
+          "port auth: a later pass clears the slot, and is written");
+    np_port_auth_note(19u, false);
+    np_port_auth_note(0xFFu, false);
+    check(np_port_auth_get(&m) == NP_HUB_OK && m == 0u, "port auth: a slot the hub does not have is ignored");
+    check(np_port_auth_get(NULL) == NP_HUB_ERR_INVALID_ARG, "port auth: NULL refused");
+}
+
+/* @verifies REQ-FWHUB-142#b */
+static void test_the_verdicts_are_kept_before_a_record_leaves(void)
+{
+    uint8_t buf[NP_SHDR_REC_MAX_LEN];
+    size_t len = 0u;
+    walk_t w;
+
+    stores_reset();
+    seq_store_reset();
+    port_store_reset();
+    (void)np_port_auth_boot();
+    np_port_auth_note(10u, false);
+    check(np_shdr_seq_build_persisted(&SEQ_A, buf, sizeof buf, &len) == NP_HUB_OK && g_port_writes == 1u &&
+          g_port_rec[1] == 0x04u, "port auth: the persisted build writes the changed verdicts first");
+    walk(buf, len, &w);
+    check(w.ok && w.sections == (NP_SHDR_REC_PORTS_WIRED ? 2u : 1u),
+          "port auth: the record carries the section only once the builder is wired (NP_SHDR_REC_PORTS_WIRED)");
+
+    /* A verdict that could not be written does not stop the record. */
+    np_port_auth_note(9u, false);
+    g_port_write_rc = NP_HUB_ERR_STORE_IO;
+    check(np_shdr_seq_build_persisted(&SEQ_A, buf, sizeof buf, &len) == NP_HUB_OK, "port auth: a failed write still builds");
+    g_port_write_rc = NP_HUB_OK;
+    const unsigned before = g_port_writes;
+    check(np_shdr_seq_build_persisted(&SEQ_A, buf, sizeof buf, &len) == NP_HUB_OK && g_port_writes == before + 1u &&
+          g_port_rec[1] == 0x06u, "port auth: and the next build writes it");
+}
+
+/* @verifies REQ-FWHUB-142#c */
+static void test_unknown_verdicts_send_no_rows(void)
+{
+    static const np_hub_status_t UNKNOWN[] = { NP_HUB_ERR_STORE_IO, NP_HUB_ERR_STORE_INTEGRITY };
+    uint8_t buf[NP_SHDR_REC_MAX_LEN];
+    size_t len;
+    walk_t w;
+    uint32_t m;
+
+    for (size_t i = 0u; i < COUNT_OF(UNKNOWN); i++) {
+        stores_reset();
+        seq_store_reset();
+        port_store_reset();
+        g_port_present = true;
+        g_port_rec[1] = 0x02u;
+        g_port_read_rc = UNKNOWN[i];
+        checkf(np_port_auth_boot() == UNKNOWN[i] && np_port_auth_get(&m) == NP_HUB_ERR_NOT_PRESENT,
+               "port auth: a store answering %d leaves the verdicts unknown", (int)UNKNOWN[i]);
+        np_port_auth_note(9u, true);
+        len = 0u;
+        check(np_shdr_seq_build_persisted(&SEQ_A, buf, sizeof buf, &len) == NP_HUB_OK && g_port_writes == 0u,
+              "port auth: unknown verdicts are never written over, even after a note");
+        walk(buf, len, &w);
+        check(w.ok && w.sections == 1u, "port auth: and the record carries no accessory_port_auth section");
+        (void)m;
+    }
+
+    port_store_reset();
+    g_port_present = true;
+    g_port_rec[2] = 0x08u;   /* bit 19: a slot the hub does not have */
+    check(np_port_auth_boot() == NP_HUB_ERR_STORE_INTEGRITY && np_port_auth_get(&m) == NP_HUB_ERR_NOT_PRESENT,
+          "port auth: a stored bit at or above slot 19 is refused, the verdicts unknown");
+    check(np_port_auth_reset() == NP_HUB_OK && np_port_auth_get(&m) == NP_HUB_OK && m == 0u && g_port_rec[2] == 0u,
+          "port auth: the service reset writes the empty mask and makes the verdicts known");
+}
+
+/* @verifies REQ-FWHUB-142#d */
+static void test_the_record_has_a_row_for_every_slot(void)
+{
+    uint8_t rec[NP_SHDR_REC_MAX_LEN];
+    size_t len = 0u;
+    walk_t w;
+
+    const bool read = encode_and_walk(&PORTS, rec, &len, &w);
+    check(read && w.sections == 2u && w.table[1] == 10u && w.rows[1] == 19u,
+          "port auth record: accessory_port_auth (10) follows devices, with 19 rows");
+    bool every = true;
+    for (unsigned slot = 0u; slot < 19u; slot++) {
+        every = every && port_failed_of(rec, &w, slot) == (slot == 9u ? 1 : 0);
+    }
+    check(every, "port auth record: a row for each slot 0 to 18, failed only where its bit is set");
+
+    np_shdr_snapshot_t bad = PORTS;
+    bad.port_failed_mask = 1u << 19;
+    check(np_shdr_record_encode(&bad, rec, sizeof rec, &len) == NP_HUB_ERR_INVALID_ARG && len == 0u,
+          "port auth record: a verdict for slot 19, which the hub does not have, refuses the record");
+
+#if NP_SHDR_REC_PORTS_WIRED
+    /* A changed verdict is a changed content: record_seq advances, and an unchanged one keeps it. */
+    np_shdr_seq_state_t st;
+    uint8_t buf[NP_SHDR_REC_MAX_LEN];
+    memset(&st, 0, sizeof st);
+    stores_reset();
+    port_store_reset();
+    (void)np_port_auth_boot();
+    check(np_shdr_record_build(&SEQ_A, &st, buf, sizeof buf, &len) == NP_HUB_OK && st.record_seq == 1u, "builds 1");
+    check(np_shdr_record_build(&SEQ_A, &st, buf, sizeof buf, &len) == NP_HUB_OK && st.record_seq == 1u,
+          "port auth record: unchanged verdicts keep record_seq");
+    np_port_auth_note(9u, false);
+    check(np_shdr_record_build(&SEQ_A, &st, buf, sizeof buf, &len) == NP_HUB_OK && st.record_seq == 2u,
+          "port auth record: a changed verdict advances it");
+    np_port_auth_note(9u, false);
+    check(np_shdr_record_build(&SEQ_A, &st, buf, sizeof buf, &len) == NP_HUB_OK && st.record_seq == 2u,
+          "port auth record: a second failure of the same slot does not: record_seq counts changes, not insertions");
+#endif
+    port_store_reset();
+}
+
 /* ── REQ-FWHUB-127: no consumable count leaves the helmet ──────────────── */
 
 /* @verifies REQ-FWHUB-127#a */
@@ -1341,15 +1574,18 @@ static void test_the_builder_never_reads_the_consumable_counts(void)
 }
 
 /* @verifies REQ-FWHUB-127#b */
-static void test_every_record_is_the_devices_row_alone(void)
+static void test_every_record_is_the_devices_row_and_at_most_the_port_verdicts(void)
 {
     for (size_t g = 0u; g < COUNT_OF(GOLDEN); g++) {
         uint8_t rec[NP_SHDR_REC_MAX_LEN];
         size_t len = 0u;
         walk_t w;
         const bool read = encode_and_walk(&GOLDEN[g].s, rec, &len, &w);
-        checkf(read && rec[6] == 1u && w.sections == 1u && w.devices_end == len,
-               "%s: section count 1, and the record ends with the devices row", GOLDEN[g].name);
+        const uint8_t want = GOLDEN[g].s.ports_known ? 2u : 1u;
+        checkf(read && rec[6] == want && w.sections == want && w.table[0] == 1u &&
+                   (want == 1u ? w.devices_end == len : w.table[1] == 10u),
+               "%s: the devices row, and accessory_port_auth only when the verdicts are known: no consumable count",
+               GOLDEN[g].name);
     }
 }
 
@@ -1380,8 +1616,13 @@ int main(void)
     test_a_key_that_cannot_be_read_is_never_replaced();
     test_a_failed_or_degenerate_draw_keeps_nothing();
 
+    test_a_slots_verdict_is_its_last_authentication_and_survives_a_reboot();
+    test_the_verdicts_are_kept_before_a_record_leaves();
+    test_unknown_verdicts_send_no_rows();
+    test_the_record_has_a_row_for_every_slot();
+
     test_the_builder_never_reads_the_consumable_counts();
-    test_every_record_is_the_devices_row_alone();
+    test_every_record_is_the_devices_row_and_at_most_the_port_verdicts();
 
     printf("\n%s: %d failure(s)\n", g_failures == 0 ? "OK" : "FAILED", g_failures);
     return g_failures == 0 ? 0 : 1;
