@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -94,7 +95,9 @@ object MigrationFlow {
             if ((store != null || link != null) && "objectStore" !in params) put("objectStore", true)
             if (link != null && flow != "serve" && "link" !in params) put("link", true)
             if (keys != null && "keyItems" !in params) {
-                put("keyItems", buildJsonArray { ask("itemKeys")["carried"]!!.jsonObject.keys.forEach { add(it) } })
+                // The warranty owner's bundle has a table of its own, so a flow is never given the keys of both (`REQ-SHDR-10` (p)).
+                val table = if (params["kind"]?.jsonPrimitive?.content == "owner") "ownerCarried" else "carried"
+                put("keyItems", buildJsonArray { ask("itemKeys")[table]!!.jsonObject.keys.forEach { add(it) } })
             }
         }
         var answer = ask("flow") { put("flow", flow); put("params", p) }
@@ -166,6 +169,9 @@ object MigrationFlow {
 
     /** The object names the core uses, for a host that releases a claim on the person's explicit act (SWR-MG-07). */
     fun objectNames(): JsonObject = ask("objectNames")
+
+    /** The object the bundle of the warranty owner with this [id] is, or null for text that is not an id (`REQ-SHDR-10` (s)). */
+    fun ownerBundleName(id: String): String? = ask("ownerBundleName") { put("id", id) }["name"]!!.jsonPrimitive.contentOrNull
 
     /**
      * SWR-MG-12: check an account on throwaway objects that hold no user data. The

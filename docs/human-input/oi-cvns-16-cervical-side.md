@@ -4,8 +4,8 @@
 Regulatory's, and recommends Q2 A and Q3 A on the engineering side (§5). **Nothing in this request changes any
 behaviour.** Not a [controlled document](../GLOSSARY.md#controlled-document); see `docs/human-input/README.md`.
 
-**GitHub issue:** none yet. Rule 7 of `docs/human-input/README.md` asks for one; the session that wrote this did not open
-one unasked. Related: [#847](https://github.com/stevehickman/NeuroPulse/issues/847), the open [vagus nerve](../GLOSSARY.md#cn-x) rulings
+**GitHub issue:** [#1599](https://github.com/stevehickman/NeuroPulse/issues/1599). Related:
+[#847](https://github.com/stevehickman/NeuroPulse/issues/847), the open [vagus nerve](../GLOSSARY.md#cn-x) rulings
 (the auricular side, the cervical cardiac cutoff and its detection).
 
 **From:** [NeurOne](../GLOSSARY.md#neurone) Firmware Engineering, with Software for the compiler (`OI-CVNS-16` in `NP-FW-CVNS-001` §14 and

@@ -55,6 +55,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
     val cardiacWarningAcknowledged by gatt.cardiacWarningAcknowledged.collectAsState()
     val pairingRequired by gatt.pairingRequired.collectAsState()
     val adapterState by gatt.adapterState.collectAsState()
+    val compileWarnings by services.compileWarnings.collectAsState()
 
     val edf = services.edfDownload
     val fileTransfer = services.platform.rememberFileTransfer()
@@ -107,6 +108,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
             }
         }
         val programming = programMode
+        val sender = services.openProfile.id
         // The upload suspends: the app reads the helmet's one-time upload challenge on the link before it compiles and signs
         // (REQ-FWHUB-97 (f)), so the rest runs in a coroutine.
         scope.launch {
@@ -151,6 +153,7 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
             // refusal before sending (SWR-UP-02). A refusal before sending (the compile failed, the cervical gate held it)
             // marks nothing.
             if (result is ProtocolUploader.Result.Success) {
+                services.showCompileWarnings(sender, result.warnings)
                 scope.launch {
                     val verdict = uploader.verify(result.sentHash)
                     services.protocolLibrary.recordUploadResult(
@@ -302,6 +305,8 @@ fun SessionTab(services: AppServices, modifier: Modifier = Modifier) {
                 1 -> ({ clinicianViewGrant = liveViewGrants.single().id })
                 else -> ({ choosingClinician = true })
             },
+            compileWarnings = compileWarnings,
+            onDismissCompileWarnings = services::dismissCompileWarnings,
         )
     }
 }

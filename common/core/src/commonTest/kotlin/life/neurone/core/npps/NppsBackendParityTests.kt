@@ -2,6 +2,7 @@ package life.neurone.core.npps
 
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
@@ -93,7 +94,7 @@ class NppsBackendParityTests {
         val definitions = cases["cases"]!!.jsonObject
         assertTrue(definitions.size >= 22)
         for ((name, case) in definitions) {
-            val blob = NppsCore.compile(case.jsonObject["def"]!!.jsonObject, options(cases, true))
+            val blob = NppsCore.compile(case.jsonObject["def"]!!.jsonObject, options(cases, true)).descriptor
             assertEquals(case.jsonObject["hex"]!!.jsonPrimitive.content, blob.toHex(), name)
             assertEquals(expected[name]!!.jsonPrimitive.content, blob.toHex(), "$name (the file the other runtimes read)")
         }
@@ -113,6 +114,37 @@ class NppsBackendParityTests {
             }
             assertEquals(case.jsonObject["message"]!!.jsonPrimitive.content, refusal.message, name)
         }
+    }
+
+    // @verifies REQ-NPPS-71#e
+    @Test
+    fun aCompositeCompilesWithTheCompilersWarningsBesideItsDescriptor() = runTest {
+        prepareNppsCore()
+        // A name that is not ASCII, so the warning's text is marshalled as well as its shape.
+        val name = "Calme — 20 min"
+        val protocol = """{"name":"$name","timingMode":{"type":"duration","seconds":1200},"modalities":[{"type":"audio_entrainment","enabled":true,
+            "params":{"carrierHz":440,"volumeDb":60,"binauralBeatsHz":10,"eegAdaptive":false,"boneConductionPacer":false},
+            "interval":{"startOffsetSeconds":0,"intervalOnSeconds":0,"intervalOffSeconds":0}}]}"""
+        val options = NppsCore.CompileOptions(zones = emptyMap(), nowUnix = 1, sessionUuid = ByteArray(16) { 0x11 })
+        fun layer(seconds: Int) = NppsCore.compileComposite(
+            golden("""{"name":"C","conflictResolution":"merge","layers":[{"protocolName":"$name","startOffsetSeconds":0,"durationSeconds":$seconds,"intensityScale":1}]}"""),
+            golden("""{"$name":$protocol}"""),
+            options,
+        )
+        val shorter = layer(900)
+        assertEquals(
+            listOf<JsonElement>(golden("""{"key":"VALIDATE_MSG_LAYER_SHORTER","args":["1","$name","15m","20m"]}""")),
+            shorter.warnings,
+        )
+        // The descriptor is whole: the magic at one end, the zeroed signature slot at the other, and the same size as the composite
+        // that sets no other length.
+        val equal = layer(1200)
+        assertEquals("5048504e", shorter.descriptor.copyOf(4).toHex())
+        assertTrue(shorter.descriptor.takeLast(64).all { it == 0.toByte() })
+        assertEquals(equal.descriptor.size, shorter.descriptor.size)
+        // Nothing to warn of, in a composite or in a protocol.
+        assertEquals(emptyList(), equal.warnings)
+        assertEquals(emptyList(), NppsCore.compile(golden(protocol), options).warnings)
     }
 
     // @verifies REQ-NPPS-18

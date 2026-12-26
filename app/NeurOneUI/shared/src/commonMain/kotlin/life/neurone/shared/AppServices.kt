@@ -323,6 +323,14 @@ class AppServices(
         keyValueStore, protectedStorage.ownerSealer,
         keptSealed = { protectedStorage.keepsFromTheClear(EncryptedKeyValueStore.OWNER_BACKUP_KEY) },
     )
+
+    /**
+     * The run that writes the warranty owner's bundle to a place, and the one that restores it (`REQ-SHDR-10` (s)): apart from every user's
+     * backup, and only while the owner is logged in. No screen calls it and no schedule runs it yet.
+     */
+    val ownerBackup = life.neurone.shared.migration.OwnerBackup(
+        keyValueStore, ownerRecoveryCode, loggedIn = { presenceLock?.isUnlocked != false }, onRestored = { ownerRecordsReadable() },
+    )
     val warrantyAnalyticsGate = WarrantyAnalyticsGate(warrantyOwnerStore)
     /**
      * The warranty owner's two general-consent prompts (`REQ-SHDR-12`): built on the owner's store and gate only, never on a
@@ -518,10 +526,21 @@ class AppServices(
         consentStore.personChanged()
         treatmentConsentStore.personChanged()
         researchSuggestionStore.personChanged()
+        keepCompileWarningsForTheirPerson()
         sessionHistoryStore.reloadFromStorage()
         wavelengthRulesStore.reloadFromStorage()
         protocolLibrary.reloadFromStorage()
         refreshUnreadableHealthData()
+    }
+
+    /**
+     * The owner's records can be read where a moment ago they could not: the owner logged in, or a restore brought them. A window that
+     * ended meanwhile found the enrolment closed, so the report the link still holds is applied now; and the owner's lock on the
+     * helmet's lights, which read as absent, is put in force.
+     */
+    private fun ownerRecordsReadable() {
+        CharacterisationWindowWiring.apply(gattManager.characterisationWindow.value, gattManager.hubIdentifier.value, characterisationEnrolmentGate)
+        refreshStealth()
     }
 
     private val unreadable = kotlinx.coroutines.flow.MutableStateFlow(false)
@@ -760,6 +779,39 @@ class AppServices(
 
     val protocolLibrary: NPProtocolLibrary by protocolLibraryLazy
 
+    private val sentProtocolWarnings = kotlinx.coroutines.flow.MutableStateFlow<List<String>>(emptyList())
+
+    /** The profile that was open when the protocol [compileWarnings] is about was chosen. */
+    private var warnedProfile: String? = null
+
+    /**
+     * What the compiler warned of in the protocol last sent, in words (`REQ-NPPS-71` (e)), until the person dismisses it or sends another.
+     * Held here and not by a screen, because Android builds every screen again when the phone is turned. It says what the person runs, so
+     * it is theirs alone: in memory only, and dropped when another profile is opened (`REQ-SW03-47`) or the presence gate locks
+     * (`REQ-PRES-01` (d)).
+     */
+    val compileWarnings: StateFlow<List<String>> = sentProtocolWarnings
+
+    /**
+     * Show [warnings] in place of the last ones. [sender] is the profile that was open when the protocol was chosen: if it is no longer the
+     * open one, they are dropped, so nobody else is shown them.
+     */
+    fun showCompileWarnings(sender: String?, warnings: List<String>) {
+        if (sender == null || sender != openProfile.id) return
+        warnedProfile = sender
+        sentProtocolWarnings.value = warnings
+    }
+
+    fun dismissCompileWarnings() {
+        warnedProfile = null
+        sentProtocolWarnings.value = emptyList()
+    }
+
+    /** Whose profile is open may have changed, or is not known while locked: the warnings stay only for the person who sent the protocol. */
+    private fun keepCompileWarningsForTheirPerson() {
+        if (warnedProfile != openProfile.id) dismissCompileWarnings()
+    }
+
     init {
         // REQ-SW03-47 (a), (b): another profile opened, or none. Each per-person store reads the newly open person's state in place of
         // the last person's; the library keeps the install's protocols and reads the person's own biometric release. A profile opened
@@ -771,6 +823,7 @@ class AppServices(
             sessionHistoryStore.personChanged()
             researchSuggestionStore.personChanged()
             if (protocolLibraryLazy.isInitialized()) protocolLibrary.personChanged()
+            keepCompileWarningsForTheirPerson()
         }
     }
 
@@ -832,12 +885,11 @@ class AppServices(
                 cloudBackup?.forget()
                 ownerRecoveryCode.abandon() // the page may not be drawn again until the app returns, so the code does not wait for it
                 unreadable.value = false
+                keepCompileWarningsForTheirPerson()
             } else {
                 refreshUnreadableHealthData()
                 migrateLegacyFaultLedgers()
-                // A window that ended while locked found the owner's enrolment closed: the report the link still holds is applied now.
-                CharacterisationWindowWiring.apply(gattManager.characterisationWindow.value, gattManager.hubIdentifier.value, characterisationEnrolmentGate)
-                refreshStealth() // the owner's lock on the helmet's lights reads as absent while locked
+                ownerRecordsReadable()
                 scope.launch {
                     backupFolder?.reload()
                     cloudBackup?.reload()

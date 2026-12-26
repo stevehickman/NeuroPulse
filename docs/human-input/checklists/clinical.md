@@ -20,7 +20,7 @@ from each request's status line and the rulings recorded in it. Not a
 - [ ] **`OI-CVNS-13`**, the nuisance cutoff rate: [oi-cvns-13-nuisance-cutoff-rate.md](../oi-cvns-13-nuisance-cutoff-rate.md). *DRAFT, not sent.*
   - **Asked of you:** question 1, how often a [cervical VNS](../../GLOSSARY.md#tcvns) session may be cut by a false cardiac alarm (the acceptable false-cutoff rate). It drives hazards 25-c and 25-e.
   - **Others:** the embedded safety team measures the missed and split R-peak rates (question 2).
-- [ ] **`OI-CVNS-16`**, which side of the neck a cervical VNS block stimulates: [oi-cvns-16-cervical-side.md](../oi-cvns-16-cervical-side.md). *DRAFT, not sent; recommends Q2 A and Q3 A on the engineering side.* Added 2026-12-10, after the snapshot.
+- [ ] **`OI-CVNS-16`**, which side of the neck a cervical VNS block stimulates: [oi-cvns-16-cervical-side.md](../oi-cvns-16-cervical-side.md). *DRAFT, not sent; recommends Q2 A and Q3 A on the engineering side (GitHub #1599).* Added 2026-12-10, after the snapshot.
   - **Asked of you (lead):** Q1, which sides may run, and may the right side alone run at all (A to E): (a) a clinical reason to prefer or forbid a side for transcutaneous cervical stimulation at ≤ 2 mA; (b) whether the auricular sources' cardiac remarks bear on the neck; (c) whether the usual account of why implanted [VNS](../../GLOSSARY.md#vns) is left-sided holds, and whether it reaches transcutaneous stimulation. Q3 with Regulatory: does the right side alone stay as the interim?
   - **With:** Regulatory and Firmware.
 - [ ] **`OI-FWHUB-28`**, the app's stop latency: [oi-fwhub-28-app-stop-latency.md](../oi-fwhub-28-app-stop-latency.md). *SENT 2026-12-22 to Risk, with Clinical/HFE (GitHub #848); not named yet.* **Clinical/HFE.**
@@ -31,7 +31,7 @@ from each request's status line and the rulings recorded in it. Not a
   - **Lead:** the principal.
 - [ ] **`OI-HLIM-18`**, Rossi 2009's [TMS](../../GLOSSARY.md#tms) train tables: [oi-hlim-18-rossi-tms-train-tables.md](../oi-hlim-18-rossi-tms-train-tables.md). *DRAFT, not sent; recommends no option.* Added 2026-12-10, after the snapshot.
   - **Asked of you (lead, with Regulatory):** Q1, whether Tables 4 and 5 are the train control for T2 TMS, and in which form (A to D); Q2 (a) to (d), what a check would read (the trains and pauses, the intensity, the target, the pattern); Q3, confirm that no session, pulse or daily total is added, or name the source that states one.
-  - **With:** Regulatory on Q1; the principal rules.
+  - **With:** Regulatory and Safety on Q1; the principal rules.
 - [ ] **`OI-HLIM-15`**, the limits proposed for the 40 Hz vibrotactile pad: [oi-hlim-15-vibrotactile-pad-limits.md](../oi-hlim-15-vibrotactile-pad-limits.md). *SENT 2026-12-20 to Clinical on GitHub #563 (Q1, Q2, Q5); the reviewer is not named yet. Recommends Q1 C, with A as the working figure.* Added 2026-12-20, after the snapshot.
   - **Asked of you (lead):** Q1, how to read the 0.2 mm skull-vibration nystagmus amplitude the 1.2 G ceiling is computed from (peak A, peak-to-peak B, or not transferable C); Q2 (with Systems), each of the ten proposed limits L1 to L10, yes or no; Q5, the exclusions for the [instructions for use](../../GLOSSARY.md#ifu).
   - **With:** Systems on Q2 and Q3 (a safety-MCU enable line for the pad); the principal on Q4 (refusal or acknowledgement past the session limit).

@@ -1,15 +1,20 @@
 package life.neurone.core.npps
 
 /**
- * The six calls the Rust NPPS core exposes, as strings in and strings out (bytes out for
- * [compile]). [NppsCore] marshals JSON around them and nothing else, so a backend is one
- * binding of `common/npps-core`: JNI on the JVM, the C ABI (`common/npps-ffi`) on Apple
- * targets, the WebAssembly build in a browser. Every binding must answer for the same input
- * exactly as the others do, because the core, not the binding, decides what an input means.
+ * The calls the Rust NPPS core exposes, as strings in and strings out. [NppsCore] marshals JSON around them and nothing
+ * else, so a backend is one binding of `common/npps-core`: JNI on the JVM, the C ABI (`common/npps-ffi`) on Apple
+ * targets, the WebAssembly build in a browser. Every binding must answer for the same input exactly as the others do,
+ * because the core, not the binding, decides what an input means.
  */
 internal interface NppsBackend {
     fun parse(source: String): String
-    fun compile(request: String): ByteArray
+
+    /**
+     * Compile a protocol or a composite: the descriptor, hex, and the compiler's warnings beside it
+     * (`{"descriptorHex":…, "warnings":[…]}`, `REQ-NPPS-71` (e)). It is the only compile a backend offers, so every
+     * caller that has the descriptor is given the warnings too.
+     */
+    fun compileReport(request: String): String
     fun namespace(request: String): String
     fun serialize(request: String): String
     fun validate(request: String): String
@@ -48,7 +53,7 @@ internal class UnwiredNppsBackend(private val target: String) : NppsBackend {
     )
 
     override fun parse(source: String): String = unwired()
-    override fun compile(request: String): ByteArray = unwired()
+    override fun compileReport(request: String): String = unwired()
     override fun namespace(request: String): String = unwired()
     override fun serialize(request: String): String = unwired()
     override fun validate(request: String): String = unwired()
@@ -59,7 +64,7 @@ internal class UnwiredNppsBackend(private val target: String) : NppsBackend {
 }
 
 /** The entry points of the C ABI (`common/npps-ffi/include/neurone_npps.h`). */
-internal enum class NppsEntry { PARSE, COMPILE, NAMESPACE, SERIALIZE, VALIDATE, RESOLVE_LIMITS, CONTENT_HASH, LIBRARY, MIGRATION }
+internal enum class NppsEntry { PARSE, COMPILE_REPORT, NAMESPACE, SERIALIZE, VALIDATE, RESOLVE_LIMITS, CONTENT_HASH, LIBRARY, MIGRATION }
 
 /** What a C ABI call returns: its status code and the bytes it wrote to `out`. */
 internal class NppsFfiResult(val status: Int, val output: ByteArray)
@@ -128,7 +133,7 @@ internal abstract class CAbiNppsBackend : NppsBackend {
     }
 
     override fun parse(source: String): String = bytes(NppsEntry.PARSE, source).decodeToString()
-    override fun compile(request: String): ByteArray = bytes(NppsEntry.COMPILE, request)
+    override fun compileReport(request: String): String = bytes(NppsEntry.COMPILE_REPORT, request).decodeToString()
     override fun namespace(request: String): String = bytes(NppsEntry.NAMESPACE, request).decodeToString()
     override fun serialize(request: String): String = bytes(NppsEntry.SERIALIZE, request).decodeToString()
     override fun validate(request: String): String = bytes(NppsEntry.VALIDATE, request).decodeToString()

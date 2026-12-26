@@ -25,9 +25,10 @@
   user's: another place, another device, another schedule. The two may share a medium and are
   never commingled. The app has one warranty-owner page for everything collected from the owner,
   consents included, and it is the first page when a new helmet is registered. **Built:** the
-  store, the kind of bundle that carries it (`REQ-SHDR-10` (p)) and the owner's recovery code
-  (`REQ-SHDR-10` (q)). **Not built:** the owner's backup, restore and transfer, and the page at
-  registration (`OI-PRIV-20`).
+  store, the kind of bundle that carries it (`REQ-SHDR-10` (p)), the owner's recovery code
+  (`REQ-SHDR-10` (q)) and the runs that write and restore the bundle (`REQ-SHDR-10` (s)).
+  **Not built:** their screen and schedule, a helmet identity that survives a change of phone,
+  and the page at registration (`OI-PRIV-20`).
 - **A user's move has no effect on the warranty owner's data** (the principal, 2026-11-30,
   `OI-PRIV-63`; `REQ-SHDR-10` (e) to (k)). It is sealed under the owner's own key, in no user
   tier; only an erase or the owner's own move removes it. The owner's move carries all of it; a

@@ -118,7 +118,26 @@ fn request_zones(req: &Value) -> Result<Option<HashMap<String, Vec<u32>>>, Strin
 ///   compile, REQ-FWHUB-97; absent or null writes zeros, which no hub accepts; any other length is refused)}`.
 /// Returns the descriptor with a zeroed 64-byte signature slot, which the caller signs.
 /// The error is the compiler's refusal message.
+///
+/// The descriptor alone: the goldens, the simulator and the web reference compile through it. The apps compile through
+/// [`compile_report_json`], which returns the compiler's warnings beside the same bytes.
 pub fn compile_json(request: &str) -> Result<Vec<u8>, String> {
+    compile_request(request).map(|c| c.blob)
+}
+
+/// [`compile_json`]'s request, compiled, with the compiler's warnings beside the descriptor (`REQ-NPPS-71` (c), (e)):
+/// `{"descriptorHex":"…", "warnings":[{key, args}…]}`, the descriptor's bytes exactly as [`compile_json`] returns them and
+/// the warnings in the order the compiler found them. Every app compiles through this entry, on every binding (JNI, the C
+/// ABI and WebAssembly), so a warning cannot be lost between the compiler and the screen that sends the descriptor. The
+/// error is the compiler's refusal message, as for [`compile_json`].
+pub fn compile_report_json(request: &str) -> Result<String, String> {
+    let compiled = compile_request(request)?;
+    let descriptor: String = compiled.blob.iter().map(|b| format!("{b:02x}")).collect();
+    Ok(json!({"descriptorHex": descriptor, "warnings": compiled.warnings}).to_string())
+}
+
+/// The request both compile entries read, compiled.
+fn compile_request(request: &str) -> Result<crate::compiler::Compiled, String> {
     let req: Value = serde_json::from_str(request).map_err(|e| format!("compile request is not JSON: {e}"))?;
     let zones = request_zones(&req)?;
     let clinician = if req["clinicianSockets"].is_null() { None } else { Some(sockets(&req["clinicianSockets"])?) };
@@ -166,9 +185,9 @@ pub fn compile_json(request: &str) -> Result<Vec<u8>, String> {
     // A composite: `{"composite":…, "members":{<protocol name>:<definition>}}` instead of `def` (`OI-NPPS-COMP-01`).
     if req["composite"].is_object() {
         let members = req["members"].as_object().ok_or("a composite compile request needs members")?;
-        return crate::compiler::compile_composite(&req["composite"], members, &opts).map(|c| c.blob);
+        return crate::compiler::compile_composite(&req["composite"], members, &opts);
     }
-    compile_protocol(&req["def"], &opts).map(|c| c.blob)
+    compile_protocol(&req["def"], &opts)
 }
 
 /// Fold several parsed files into one namespace and check its cross-references: `buildNamespace` and
