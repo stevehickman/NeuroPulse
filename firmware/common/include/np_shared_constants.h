@@ -37,14 +37,17 @@
 #define NP_OTA_CONFIRMED_MAGIC      0x4E504F43UL  /* "NPOC" */
 /* The block the bootloader hands the application at the jump: the floor it */
 /* read, advisory only (OI-PRIV-32, REQ-SW02-15 (e); np_boot_handoff.h).     */
-/* The address is the last 64 bytes of the bootloader's 64 KiB OCRAM2       */
-/* window; bootloader_imxrt1062.ld asserts it.                               */
-#define NP_BOOT_HANDOFF_ADDR        0x2020FFC0UL
+/* The address is the last 64 bytes of the STM32N657's first-stage image     */
+/* space, in AXISRAM2, which the application never writes.                   */
+/* bootloader_stm32n657.ld asserts it (NP-SW-CI-001 §4.18).                  */
+#define NP_BOOT_HANDOFF_ADDR        0x341FFFC0UL
 #define NP_BOOT_HANDOFF_MAGIC       0x4E50484FUL  /* "NPHO" */
 #define NP_BOOT_MAX_ATTEMPTS        3U
 
-/* ── i.MX RT1062 SNVS register block base ───────────────────────────────── */
-#define NP_SNVS_BASE                0x400D4000UL
+/* ── Factory reset in progress ───────────────────────────────────────────── */
+/* Bit 0 of the warm-reset store's RESET word: set by the application at R-3, */
+/* cleared at R-11, and read by the bootloader (np_warm_store.h).            */
+#define NP_WARM_RESET_IN_PROGRESS   (1UL << 0U)
 
 /* ── Main processor ↔ safety MCU SPI heartbeat timing ───────────────────── */
 #define NP_SAFETY_HEARTBEAT_MS      200U   /* main processor heartbeat period */

@@ -14,7 +14,7 @@ from each request's status line and the rulings recorded in it. Not a
 - [ ] **`OI-FMEA-08`**, the charge cutoff and the [tDCS](../../GLOSSARY.md#tdcs) ramp: [oi-fmea-08-charge-cutoff-ramp.md](../oi-fmea-08-charge-cutoff-ramp.md). *DRAFT, not sent; recommends Q1 yes, Q2 B, Q3 (b). SAFETY-SENSITIVE.* Added 2026-12-10, after the snapshot. **Consulted on Q5.**
   - **Asked of you:** Q5, does the effect chosen need a hazard row? Under B, tDCS and every other modality stop at once mid-protocol; under A, current continues for up to the ramp time after the margin, under the hub's control. No row in `NP-RM-001` or `NP-RISK-002` to `-004` names either effect. Yes, with severity and probability left to you, or no, with the reason.
   - **Lead:** the [safety MCU](../../GLOSSARY.md#safety-mcu) owner, with the Quality Lead.
-- [ ] **`OI-FWHUB-28`**, the app's stop latency: [oi-fwhub-28-app-stop-latency.md](../oi-fwhub-28-app-stop-latency.md). *DRAFT, not sent.*
+- [ ] **`OI-FWHUB-28`**, the app's stop latency: [oi-fwhub-28-app-stop-latency.md](../oi-fwhub-28-app-stop-latency.md). *SENT 2026-12-22 (GitHub #848); the reviewer is not named yet.*
   - **Asked of you (lead):** does the app's Stop or Pause need a latency bound, and from which hazard: no bound, recording the timing (A), a bound from a named hazard (B), or an out-of-cycle heartbeat (C)?
   - **With:** Clinical/HFE and the safety MCU owner.
 - [ ] **`OI-IFU-07`**, [T1](../../GLOSSARY.md#t1) contraindications: [oi-ifu-07-t1-contraindications.md](../oi-ifu-07-t1-contraindications.md). *DRAFT, ready to send.*
@@ -49,7 +49,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 ## Partly answered: what is left for you (4)
 
-- [ ] **`OI-FWHUB-29`** (C), the photoparoxysmal detection criterion: [oi-fwhub-29-c-detection-criterion.md](../oi-fwhub-29-c-detection-criterion.md). *Items 1, 4, 5 and 6 ruled 2026-11-05.*
+- [ ] **`OI-FWHUB-29`** (C), the photoparoxysmal detection criterion: [oi-fwhub-29-c-detection-criterion.md](../oi-fwhub-29-c-detection-criterion.md). *Items 1, 4, 5 and 6 ruled 2026-11-05. SENT 2026-12-23 to Clinical, with Risk and FW Hub / Safety (GitHub #848); not named yet.*
   - **Left for you:** with Clinical (lead) and FW Hub / Safety, item 2 (the acceptable miss and false-halt rates) and item 3 (the source of the zone's bounds). The principal has since sourced the zone and moved it to 1 to 65 Hz (`OI-FWHUB-37`, `OI-FWHUB-38`, `OI-FWHUB-40`); the file does not say whether that settles item 3.
 - [x] **`OI-FWHUB-40`**, the photic refusal's upper edge: [oi-fwhub-40-photic-zone-edges.md](../oi-fwhub-40-photic-zone-edges.md). *ANSWERED 2026-12-07 by the principal: B, the upper edge is 65 Hz; the lower edge answered 2026-11-29 (1 Hz).*
   - **Left for you (the risk owner, `NP-RM-001`):** with the principal (lead) and a clinical reviewer, should the refusal reach 65 Hz rather than 60 (A keep 60, B raise to 65 now, C keep 60 until the 2005 review is read, recommended)?

@@ -444,7 +444,7 @@ Forms: `CLDR` · Source: [Unicode CLDR](https://cldr.unicode.org/)
 
 ### CMAC
 
-**Cipher-based Message Authentication Code.** A MAC built on a block cipher, specified by NIST SP 800-38B and, for AES-128, by RFC 4493. NeurOne uses CMAC over AES-128 as the pseudorandom function of the bootloader's RPMB key derivation, because the DCP, the only engine that can use the fused secret, is an AES-128 engine.
+**Cipher-based Message Authentication Code.** A MAC built on a block cipher, specified by NIST SP 800-38B and, for AES-128, by RFC 4493. NeurOne uses CMAC over AES-128 as the pseudorandom function of the bootloader's RPMB key derivation, because the hidden hardware key can only be used through AES blocks, never read.
 
 Forms: `CMAC` · Source: [NIST SP 800-38B](https://doi.org/10.6028/NIST.SP.800-38B) ([entry](#nist-sp-800-38b))
 
@@ -1249,6 +1249,18 @@ Forms: `HR`, `heart rate`, `Heart rate`, `Heart Rate` · Source: [Wikipedia: Hea
 **Helmet (headset).** The head-worn NeurOne device; "helmet" is the word for the unit as a whole, the thing that has a serial number, a warranty registration and a tier identity. The documents also call it the headset, a word used especially for the head-worn shell as distinct from the control hub ("antennas in the control hub, not the headset").
 
 Forms: none (`helmet` and `headset` are ordinary English words; link by hand) · Source: NeurOne (defined here)
+
+### helmet commitment
+
+**Helmet commitment.** The value `c = SHA-256("np-warranty-v1" ‖ helmet ID ‖ r)` a warranty registration stores in place of the serial and the warranty token, where `r` is a 256-bit secret kept in the warranty owner's sealed store. The registry cannot open it; the owner's claim, which discloses the helmet ID and `r`, links that one registration to the helmet's fleet record.
+
+Forms: `helmet commitment`, `Helmet commitment` · Source: [NP-FW-EMMC-002 §A.7](np_fw_emmc_002.md#a7-no-standing-link-between-the-fleet-and-the-registry-ruled-2026-12-24-registry-built-2026-12-25-the-rest-designed-not-built)
+
+### helmet ID
+
+**Helmet ID.** The random value written once into a helmet at manufacture, kept across a factory reset and never printed on the label or the box, on which the fleet keys a helmet's SHDR history in place of the serial (`OI-PRIV-82` Q11 B). Its storage and its field in the SHDR record are not yet designed (`OI-PRIV-119`).
+
+Forms: `helmet ID`, `unprinted helmet ID` · Source: [NP-FW-EMMC-002 §A.7](np_fw_emmc_002.md#a7-no-standing-link-between-the-fleet-and-the-registry-ruled-2026-12-24-registry-built-2026-12-25-the-rest-designed-not-built)
 
 ### Helmholtz cancellation
 
@@ -2586,6 +2598,12 @@ Forms: `SBOM`, `Software Bill of Materials` · Source: [CISA: Software Bill of M
 
 Forms: `SDK` · Source: [Wikipedia: Software development kit](https://en.wikipedia.org/wiki/Software_development_kit)
 
+### SDMMC
+
+**Secure Digital and MultiMediaCard interface.** The STM32 peripheral that drives SD cards and eMMC devices. On the STM32N657 it carries NeurOne's eMMC.
+
+Forms: `SDMMC` · Source: ST RM0486 (STM32N6 reference manual), p. 1373
+
 ### SDRAM
 
 **Synchronous dynamic random-access memory.** Clocked DRAM used as large external working memory. NeurOne documents record that the device has no external SDRAM and runs from on-chip RAM.
@@ -3010,9 +3028,15 @@ Forms: `tPBM` · Source: [Wikipedia: Low-level laser therapy](https://en.wikiped
 
 ### TRNG
 
-**True random number generator.** A hardware source of randomness drawn from a physical noise process rather than an algorithm. The hub uses the i.MX RT1062 TRNG for the warranty token and session nonces; no NIST SP 800-90B entropy assessment of it exists yet (`OI-RESET-06`).
+**True random number generator.** A hardware source of randomness drawn from a physical noise process rather than an algorithm. The hub uses the STM32N657's for the warranty token, keys, salts and nonces; NeurOne holds no NIST SP 800-90B entropy assessment of it yet (`OI-RESET-06`).
 
 Forms: `TRNG` · Source: [Wikipedia: Hardware random number generator](https://en.wikipedia.org/wiki/Hardware_random_number_generator)
+
+### transfer secret
+
+**Transfer secret.** A secret the helmet keeps for its current warranty registration, whose SHA-256 the registry stores. A later registration made with the helmet presents it, and the registry marks the earlier registration transferred and removes its owner without learning which helmet it was.
+
+Forms: `transfer secret`, `Transfer secret` · Source: [NP-FW-EMMC-002 §A.7](np_fw_emmc_002.md#a7-no-standing-link-between-the-fleet-and-the-registry-ruled-2026-12-24-registry-built-2026-12-25-the-rest-designed-not-built)
 
 ### tRNS
 
@@ -3202,13 +3226,13 @@ Forms: `warranty owner`, `Warranty owner` · Source: [consent-engine.md §6.0](r
 
 ### warranty registration
 
-**Warranty registration.** The warranty owner's registration of a helmet with NeurOne's warranty registry, the one database that holds a person's name, email and address, linked to SHDR only by the warranty token. It is the owner's contract for predictive maintenance whose price is the SHDR: by decision a registered helmet reports until the registration ends (the app's separate reports switch is not yet removed, `OI-PRIV-104`), and ending it erases the record tying the serial to the owner, never the SHDR already sent (`OI-PRIV-101`).
+**Warranty registration.** The warranty owner's registration of a helmet with NeurOne's warranty registry, the one database that holds a person's name, email and address, linked to SHDR by nothing: it holds a helmet commitment that only the owner's secret opens, at a claim, and neither the serial nor the warranty token (`OI-PRIV-82` Q10 A, `OI-PRIV-118`). It is the owner's contract for predictive maintenance whose price is the SHDR: a registered helmet reports until the registration ends, and ending it erases the owner, never the SHDR already sent (`OI-PRIV-101`).
 
 Forms: `warranty registration`, `Warranty registration` · Source: [data-architecture-detail.md §5.2](reference/data-architecture-detail.md#52-predictive-maintenance-system-shdr-based)
 
 ### warranty token
 
-**Warranty token.** An opaque 256-bit value drawn from the device's TRNG at first activation and stored in the Config partition, which links a helmet's SHDR uploads to its warranty registration without naming a person. The warranty registry and the fleet database both hold it but joining them on it is prohibited in production, and a factory reset draws a new token.
+**Warranty token.** An opaque 256-bit value drawn from the device's TRNG at first activation and stored in the Config partition, carried with a helmet's SHDR uploads without naming a person; a factory reset draws a new one. Since 2026-12-25 only the fleet holds it: the warranty registry keeps no token, so nothing joins the two (`OI-PRIV-118`).
 
 Forms: `warranty token` · Source: [NP-FW-EMMC-002 §A.2](np_fw_emmc_002.md#a2-warranty-token-definition)
 
@@ -3974,7 +3998,7 @@ Forms: `SP 800-90A` · Source: [NIST SP 800-90A Rev. 1](https://csrc.nist.gov/pu
 
 ### NIST SP 800-90B
 
-**NIST SP 800-90B, Recommendation for the Entropy Sources Used for Random Bit Generation.** NIST's requirements and health tests for entropy sources. NeurOne draws the warranty token and other secrets from the i.MX RT1062 TRNG with SP 800-90B health tests.
+**NIST SP 800-90B, Recommendation for the Entropy Sources Used for Random Bit Generation.** NIST's requirements and health tests for entropy sources. NeurOne draws the warranty token and other secrets from the STM32N657's TRNG, whose hardware runs SP 800-90B health tests on its noise.
 
 Forms: `NIST SP 800-90B`, `SP 800-90B` · Source: [NIST SP 800-90B](https://csrc.nist.gov/pubs/sp/800/90/b/final)
 

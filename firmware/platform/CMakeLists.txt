@@ -1,5 +1,5 @@
 # NeurOne SW-02 Platform Layer — CMake build
-# Target: NXP i.MX RT1062 (Cortex-M7)
+# Target: ST STM32N657 (Cortex-M55)
 # Document: NP-SW-CI-001 §4.8 (phase 8, closes OI-SWCI-21)
 #
 # Produces np_platform, the static library that resolves every SW-02 platform
@@ -84,23 +84,32 @@ target_compile_options(np_platform_stub_objs PRIVATE ${NP_PLATFORM_C_FLAGS})
 
 find_program(NP_ARM_NM arm-none-eabi-nm REQUIRED)
 
-# The driven seams (OI-RESET-01).  src/np_platform_emmc.c defines the factory
-# reset's R-5 and R-7a seams on the bootloader's eMMC driver, compiled here
-# from its one source rather than copied; NP_EMMC_WITHOUT_RPMB leaves out its
-# RPMB binding, which is the bootloader's.  Neither file is in the census: it
-# counts np_platform_stub.c alone, which holds only traps.
+# The seams with a definition above a driver (OI-RESET-01, OI-RESET-04).
+# np_platform_emmc.c and np_platform_trng.c call np_emmc.h and np_trng.h.  The
+# drivers behind them, np_emmc_sdmmc.c (§4.20) and np_trng_n657.c, are one source
+# each for this image and the bootloader.
+# None is in the census: it counts np_platform_stub.c alone,
+# which holds only traps.
 add_library(np_platform STATIC
     src/np_platform_trap.c
+    src/np_platform_clock.c                               # §4.17
+    src/np_platform_warm.c                                # §4.19
+    ../bootloader/src/np_warm_store.c
     src/np_platform_emmc.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/../bootloader/src/np_emmc.c
+    src/np_emmc_sdmmc.c                                 # §4.20
     src/np_platform_trng.c                                # OI-RESET-04
-    ${CMAKE_CURRENT_SOURCE_DIR}/../bootloader/src/np_trng.c
+    src/np_trng_n657.c                                    # REQ-SW02-20
     $<TARGET_OBJECTS:np_platform_stub_objs>
 )
 target_include_directories(np_platform PUBLIC  include
                                        PRIVATE ${NP_PLATFORM_INCLUDES})
 target_compile_options(np_platform PRIVATE ${NP_PLATFORM_C_FLAGS})
-target_compile_definitions(np_platform PRIVATE NP_EMMC_WITHOUT_RPMB)
+# For the drivers: np_platform_device.h and ST's headers under it.  SYSTEM, so
+# their own diagnostics do not meet -Werror.
+target_compile_definitions(np_platform PRIVATE STM32N657xx)
+target_include_directories(np_platform SYSTEM PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../vendor/stm32n6/Include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../vendor/cmsis6_core/Include)
 
 # The census hangs off np_platform rather than np_platform_stub_objs because
 # CMake does not allow POST_BUILD on an OBJECT library.  It still counts the

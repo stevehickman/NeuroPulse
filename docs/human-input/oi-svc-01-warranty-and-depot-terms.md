@@ -111,6 +111,63 @@ Recorded as given. It answers how a part an owner swaps alone (a zone module, a 
 8. **"For credit"** is read as the release of the hold. Whether any other credit applies is not stated.
 9. **Consumables** are not covered by this: a replaced consumable is not returned unless a manufacturing defect is suspected (`OI-SVC-04`).
 
+### 0f. Ruling of 2026-12-24 (the principal): partners may hold spare modules
+
+Recorded as given, from the `OI-SVC-09` review. **A partner may hold an inventory of spare modules if it chooses to, for faster turnaround. The warranty service has to provide for it: a warranty replacement part goes to the partner when the partner used a part from its own inventory to service a customer.** This amends the 2026-12-10 ruling that replacement modules come through the Depot only (`OI-SVC-07`). Nothing is built.
+
+Not stated, so open:
+1. **How the partner reports a spare it used,** and what the warranty service checks before it sends the replacement (the serial of the helmet, the module, the faulty part's return).
+2. **Who owns a spare and on what terms it is supplied:** a sale, a loan, or consignment, and what the partner pays for the stock. A price is an `OI-COST-10` matter, and none is set here.
+3. **The faulty part's return** from the partner, by the owner-swapped-part rule of 0e (a return label), or another way. Which of them the partner is held to.
+4. **Authenticity and type:** a spare must be a genuine NeurOne module of the same type, with its identification intact. Whether the helmet accepts a module it has not met is not defined (`OI-SVC-07`).
+5. **Which parts may be stocked.** Pro (T2) units go to the Depot, so no Pro-only module is a partner spare. Whether a consumable may be, and a lens, is not stated.
+6. **Counsel per market:** the partner's inventory risk, a partner's obligations as a holder of NeurOne parts, and the warranty terms for a part fitted by the partner.
+
+### 0g. Ruling of 2026-12-24 (the principal): a service request is a warranty claim
+
+Recorded as given, from `OI-SVC-08` Q4. **A service request or a safety report is the same process as a warranty claim. The only difference is who pays for it.** Nothing is built.
+
+Not stated, so open: who pays in each case (the warranty, the owner, NeurOne), and in particular for a report of harm or an unsafe finding; how a report made by a partner for a person who has made no claim enters the claim process; and how the claim process reaches a person who is not the owner. The claim's data is the subject of the `OI-PRIV-82` proposal (PR #1583, not ruled).
+
+### 0h. Rulings of 2026-12-24 (the principal): the seven questions of 0c (`OI-SVC-10`)
+
+**The recommendations were accepted, with one change to the desk's record.** Recorded as given. Nothing is built.
+
+| 0c point | Ruling |
+|----------|--------|
+| **1, the transfer process** | **One route for the three cases** (a prior owner who cannot answer, a legal name change, a typo), based on proof of purchase and control of the owner's app or email, not on names. A normal transfer is signed by the current owner's app before they end the registration. The other cases go to a manual override by a NeurOne or partner employee on the purchase transaction ID, recorded naming the employee (`OI-PRIV-110`, `OI-PRIV-111`) |
+| **2, "ever registered"** | **Nothing about the owner is kept.** The sale record already marks the transaction ID as used, so "was registered" needs no owner link. A partner sees registered or not, never a name. Counsel confirms it does not re-link the person |
+| **3, registering at the desk** | **The party states they are the owner or act for the owner, and shows the receipt's transaction ID. The identity of the party is kept for tracing in case of theft or fraud, but only when the party's name does not match the name on the purchase transaction** (the principal's change to the recommendation, which was to keep the employee, date and serial only; the second step is below). Where an employee enters the registration, `OI-PRIV-112` applies |
+| **4, looking up a serial** | A look-up shows registered or not, plus equipment service facts, never a name, and only after the helmet is scanned in at the desk. Every look-up is logged with employee and time, and Security reviews the log |
+| **5, the owner's account of harm** | **A person's own report to NeurOne is a voluntary complaint record under the quality system, with a notice at the time.** NeurOne never reads it from UHDR on the device, and no protection UHDR has is lowered (`CLAUDE.md` §5.1; `OI-PRIV-86`) |
+| **6, the swap** | The registration and per-helmet consent move to the new serial, the owner re-giving consent in their app (`OI-PRIV-105`). A helmet that will not start is restored from the owner's nightly backup. The Depot receives the old unit and never images or keeps its storage (`OI-SVC-03`); any resale uses newly provisioned storage. Whether a resold unit carries a warranty is not assumed |
+| **7, "equivalent"** | **The same tier and the same base configuration.** Modules the owner added carry over by the ordinary module swap (`REQ-UPG-03`); only what is broken goes to NeurOne (`OI-SVC-04`), so the owner moves undamaged modules themselves |
+
+**The desk's record of the party: ruled 2026-12-24 (the principal), in a second step.**
+
+| Item | Ruling |
+|------|--------|
+| **What is recorded** | **Only when the name of the party registering does not match the name on the purchase transaction: the party's name, the type of identity document used, and the ID value** (the number or string on it). **When the names match, no detail is kept** |
+| **How long** | **No more than 1 year,** which the principal judged long enough for fraud prevention and detection. The figure has a reason and no derivation, so it has a register row (`UC-458`) |
+| **Where it lives** | **In the warranty registration database only.** Not in the partner app, the [fleet database](../GLOSSARY.md#fleet-database), UHDR or any other store |
+| **Who reads it** | **Only NeurOne, and only with a court order, for investigative purposes** |
+| **What the party is told** | **That the information is kept for 1 year, that it is kept for security and fraud prevention, and that only NeurOne can read it, and only with a court order.** Counsel words the notice per market |
+
+**The eight open points: ruled 2026-12-24 (the principal accepted the recommendations; on point 6, a legal hold may not extend the limit).** Nothing is built.
+
+| # | Point | Ruling |
+|---|-------|--------|
+| 1 | Gifts and other legitimate mismatches | **The rule stands as ruled:** every mismatch is kept, capped at 1 year, and the data kept is the minimum the rule names. Counsel may limit collecting an ID value in a market |
+| 2 | Where the transaction's name comes from, and who compares | **The desk compares the party's name with the name on the receipt the party shows.** Only the result goes to the registry, and on a mismatch the details with it |
+| 3 | How the record reaches the registry | **Typed fields in the partner app that post straight to the registry and are cleared on submit.** No paper copy, no photo, the ID value typed and not scanned. The partner app is not built |
+| 4 | Detection with no reader | **No automated matching now.** The record serves tracing after the fact; matching is a read, and would need its own ruling |
+| 5 | The court order's handling | **One named role receives orders (the principal, as interim). Every read is logged with the order reference. A request without a court order is refused.** Counsel decides what an order must say per market |
+| 6 | Deletion at the limit | **An automatic erase at 1 year, set when the record is created, with backups cleared on a bounded schedule. A legal hold may not extend the limit:** a record is erased at 1 year even if an investigation is pending (`UC-458`) |
+| 7 | Counsel per market | **Counsel is sent the ruled content:** what is kept, for how long, where, and who may read it. The basis and the notice's wording are counsel's |
+| 8 | No join to the fleet database | **The new table is added to the existing no-join gate (`ci/test_warranty_nojoin.py`) when it is built.** The record is never joined to SHDR (`CLAUDE.md` §5.1); `OI-PRIV-82` stays the standing question |
+
+**Still not decided:** the backup schedule's period (none is chosen, so no register row); the court-order role's name once the interim ends; what the order must say per market; what a court order that arrives after the record's erase finds (nothing, by this ruling).
+
 ## 1. What is already settled, and what is only stated
 
 **Settled by the design, not reopened here:**

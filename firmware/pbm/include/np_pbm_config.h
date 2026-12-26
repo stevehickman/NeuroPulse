@@ -1,7 +1,7 @@
 /*
  * NeurOne 1064nm Smart Zone Module — Configuration Constants
  * Document: NP-FW-PBM1064-001 Rev 1 §3
- * Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz)
+ * Target: ST STM32N657 (Cortex-M55, 600 MHz)
  *
  * Hardware context:
  *   Pin 10 = SDA (repurposed LED_B line), Pin 11 = SCL
@@ -243,7 +243,7 @@
 /* ── TIA gain switch (Vishay DG2788A, Hub PCB Rev B — OI-PBM-HW-01) ────────── */
 
 /*
- * GAIN_SEL GPIO assignment: GPIO_B0_04..08 on i.MX RT1062 GPIO2 bank.
+ * GAIN_SEL GPIO assignment: GPIO_B0_04..08 on the i.MX RT1062 (no STM32N657 pins chosen).
  * LOW  → DG2788A selects Rf_A = 47 kΩ (base module / absent; silicon PD range)
  * HIGH → DG2788A selects Rf_B = 22 kΩ (smart module; InGaAs 2× responsivity)
  *

@@ -29,13 +29,19 @@
 //! THE RPMB KEY DERIVATION ([`kdf`], `REQ-RPMBK-07`, `OI-PRIV-32` (NP-PRIV-ANALYSIS-004)). The software construction of
 //! the key source the principal chose on 2026-12-20 (`docs/human-input/oi-priv-32-rpmb-key-source.md` §8, Q1 A; Q3
 //! puts it in `no_std` Rust beside the MAC): NIST SP 800-108r1 §4.1 counter mode with CMAC-AES-128 as the PRF, keyed by
-//! the fused `SW_GP2` secret inside the DCP. The AES block operation is the caller's (a C callback), so the DCP call
-//! stays in C. The C symbol is `np_rpmb_key_derive` (`firmware/bootloader/include/np_rpmb_kdf.h`). Built and tested on
-//! the host; the device's `np_rpmb_key_get()` is still the failing stub, so the device build does not link it yet.
+//! the STM32N657's derived hardware unique key (DHUK) inside its secure AES engine (SAES). The AES block operation is the
+//! caller's (a C callback), so the SAES access stays in C. The C symbol is `np_rpmb_key_derive`
+//! (`firmware/bootloader/include/np_rpmb_kdf.h`), called by `np_rpmb_key_n6.c`, which is in no
+//! image until the bootloader's port; the device's `np_rpmb_key_get()` is still the failing stub.
+//!
+//! THE MODULE REFERENCE ([`module_ref`], `REQ-FWHUB-141`, `OI-PRIV-123` (7)): `NP-MOD-ID-001` §4.1's
+//! `HMAC-SHA256(key, module_uid)` truncated to 16 bytes, under a key one helmet holds (`OI-PRIV-82` Q5 A). C symbol
+//! `np_module_ref_derive`; no hub image links it yet.
 #![cfg_attr(target_os = "none", no_std)]
 #![forbid(unsafe_op_in_unsafe_fn)]
 
 pub mod kdf;
+pub mod module_ref;
 
 use hmac::{Hmac, Mac};
 use sha2::Sha256;

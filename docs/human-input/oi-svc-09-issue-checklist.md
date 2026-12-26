@@ -1,6 +1,6 @@
 # OI-SVC-09: issue checklist for the three draft service procedures
 
-**Status:** DRAFT, not sent. Prepared 2026-12-09 as an independent review of `docs/external-facing/service-procedure-intake.md`, `service-procedure-repair.md` and `service-procedure-calibration.md` and the tier documents, checked claim by claim against `docs/reference/service-network.md`, `docs/reference/durability-maintenance.md`, `docs/np_fw_hub_001.md` §2.5, `docs/external-facing/zone-module-placement-guide.md` and `CLAUDE.md` §4.1, §4.2, §5, §23. **`OI-SVC-09` stays open and no procedure is marked issued: both are the service owner's decision.**
+**Status:** ANSWERED 2026-12-24 (section 6; the recommendations accepted, with three amendments). Written as DRAFT, not sent, and prepared 2026-12-09 as an independent review of `docs/external-facing/service-procedure-intake.md`, `service-procedure-repair.md` and `service-procedure-calibration.md` and the tier documents, checked claim by claim against `docs/reference/service-network.md`, `docs/reference/durability-maintenance.md`, `docs/np_fw_hub_001.md` §2.5, `docs/external-facing/zone-module-placement-guide.md` and `CLAUDE.md` §4.1, §4.2, §5, §23. **`OI-SVC-09` stays open and no procedure is marked issued: both are the service owner's decision.**
 
 **GitHub issue:** #1326 (the issue that raised `OI-SVC-01` to `OI-SVC-09`).
 
@@ -80,3 +80,23 @@ Each is a decision for the service owner, or an [open item](../GLOSSARY.md#open-
 ## 5. What to send back
 
 For each row in section 2 and each box in section 3: the decision, a short rationale (`CLAUDE.md` §18), and the owner's name and date. `OI-SVC-09` closes only when each procedure is issued and its tier document's interim routing line is replaced.
+
+## 6. Rulings recorded (2026-12-24, the principal)
+
+The recommendations were accepted with three amendments. **No procedure is issued and `OI-SVC-09` stays open:** the procedures still rest on `OI-SVC-01`, `OI-SVC-08` and a first partner run, and that is not changed.
+
+| Gap | Ruling |
+|-----|--------|
+| **G1** desk tells Home from Pro | **Accepted.** A unit the desk cannot show is Home is treated as Pro and goes to the Depot |
+| **G2** which app a technician uses | **Amended.** **Technicians use the owner's app for now,** held and unlocked by the owner. **A technician's own app is to be considered.** Which diagnostics it would run, and whether some are withheld from owners, is **not decided** (`OI-SVC-16`) |
+| **G3** the placement check | **Amended.** A protocol can be selected only when its modules are properly placed, so **the placement check has to run, and the protocol does not have to run: it only has to be selectable.** R1 step 7 selects, and never starts. Whether the present app gates selection or only the start is not confirmed (`OI-SVC-17`) |
+| **G4** a technician's spare module | **Amended.** **Partners may hold spare modules if they choose to.** The warranty service must send a replacement to a partner that used its own stock (`OI-SVC-01` section 0f; `OI-SVC-07` section 7) |
+| **G5** rollback floor on a new chip | **Accepted as settled** by `OI-SVC-03`: tier B does not swap a chip |
+| **G6** power-on of a dropped helmet | **Accepted as settled** by `OI-SVC-04` Q4 B |
+| **G7** magnetometer prompt | **Accepted as settled** by `OI-SVC-05` Q2 A: no prompt exists |
+| **G8** tier A calibration | **Accepted:** tier A has no calibration task and no reference unit is lent. Written into `service-procedure-calibration.md` C3 and `service-tier-a-optical-centers.md`. The locked table in `service-network.md` §8.1 still lists it (`OI-SVC-18`) |
+| **G9** Pro units to the Depot | **Accepted.** Confirmed |
+| **G10** "eMMC data recovery" wording | **Accepted as already corrected:** §8.1 reads "never reads user data" |
+| **G11** "no extraction-force limit" | **Accepted as moot:** the 1 N lever was retired |
+| **G12** a harm report routes the helmet to the Depot | **Accepted.** Confirmed; the SHDR consent position on a held helmet stays with counsel |
+

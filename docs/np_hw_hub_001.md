@@ -4,9 +4,9 @@
 
 **Document:** NP-HW-HUB-001
 
-**Revision:** 13
+**Revision:** 15
 
-**Date:** 2026-12-15
+**Date:** 2026-12-26
 
 **Status:** DRAFT
 
@@ -1167,6 +1167,8 @@ unblocked**, and the residual work is a selection exercise, not an architecture 
    §8.2.2 option 4 unlocks — the tail drops 12 → 11 conductors and clusters can tap a multi-drop
    trunk. That is **OI-HEXTILE-14's** decision to take, not this one's. `NP-DRV-SHELL-002` §7.1a's
    instruction stands until it does: build Rev 4 against 20 positions and 12-conductor tails.
+   **Settled 2026-12-26 ([the principal](GLOSSARY.md#the-principal), `OI-HUB-C25`): not taken. The tail is 13 conductors, because
+   HUB-REQ-C06's permit is a second net beside `SAFE_EN[n]`.**
 
 #### 7.2.5 HUB-REQ-C06 (derived, adopted 2026-09-25) — the cranial permit net
 
@@ -1180,7 +1182,7 @@ fail-safe conditions into hardware.
 
 | Clause | Requirement | What fails if it is not met | Traced to |
 |---|---|---|---|
-| (a) | An **inverting buffer on the hub PCB** takes the safety MCU's `PBM_CRANIAL_EN#` (open-drain, active-low) and drives the active-high net **`PBM_CRANIAL_PERMIT`** to all 18 cluster boards | Without the buffer, a board built to `NP-DRV-SHELL-002` §6 and driven by the firmware as written is enabled whenever the pin is pulled up, which is the pin's disabled state | `NP-RISK-004` §2.2 item 1; `np_gpio_mgr.c:5-7` |
+| (a) | An **inverting buffer on the hub PCB** takes the safety MCU's `PBM_CRANIAL_EN#` (open-drain, active-low) and drives the active-high net **`PBM_CRANIAL_PERMIT`** to all 18 cluster boards, on conductor 13 of each cluster tail (`NP-DRV-SHELL-002` §5.2; the principal, 2026-12-26, `OI-HUB-C25`) | Without the buffer, a board built to `NP-DRV-SHELL-002` §6 and driven by the firmware as written is enabled whenever the pin is pulled up, which is the pin's disabled state | `NP-RISK-004` §2.2 item 1; `np_gpio_mgr.c:5-7` |
 | (b) | The `PBM_CRANIAL_EN#` **pull-up and the buffer take their supply from the same rail** | If the pull-up rail is lost while the buffer stays powered, the buffer input falls LOW and `PBM_CRANIAL_PERMIT` goes HIGH. That is a single fault reaching *enabled* | `NP-RISK-004` §2.2 item 2; [IEC 60601-1](GLOSSARY.md#iec-60601-1) single-fault condition. Pull-up *value*: `NP-SW-CI-001` OI-SWCI-27 |
 | (c) | **Every receiver of `PBM_CRANIAL_PERMIT` and of `SAFE_EN[n]` has a pull-down**, so an undriven or unpowered input reads disabled. The buffer shall not source current into its output while unpowered | An open connector, an unpowered buffer or a hub in reset leaves a load-switch enable floating | `NP-RISK-004` §2.2 item 3; `NP-DRV-SHELL-002` §6 already relied on this pull-down without specifying it |
 | (d) | Each cluster's 24 V high-side load switch conducts **only when `PBM_CRANIAL_PERMIT` AND `SAFE_EN[n]` are both HIGH** | Without the AND, the Class B gate is not in series with the Class C cut, and R-11 is lost | §7.2.1 (R-11); `NP-DRV-SHELL-002` §6 layer table |
@@ -1277,8 +1279,8 @@ of capacity 8, realised at 3–6 tiles under CLUSTER-1 + SYM-1 + CONTIG-1:
 | Item | Quantity | Note |
 |---|---|---|
 | Cluster tail connectors | **18** populated, **20** positions specified | `NP-HW-HEXTILE-001` §8.2.2 option 1. 20 rather than 18 absorbs a REG-1 lattice re-cut without a second PCB re-spin — see the note below |
-| Pins per connector | **12** | Pinout fixed by SHELL-002 §5.2. **The 12 → 11 reduction is now unblocked but NOT taken** — OI-HUB-C07 closed in the direction that permits it, but HUB-REQ-C05 leaves open how the Class B gate is commanded; see the Rev 6 banner |
-| Total interface pins | **216** (240 if all 20 populated) | vs 100 on the retired 5-slot design, and vs ~880 for a star |
+| Pins per connector | **13** *(12 until 2026-12-26)* | Pinout fixed by SHELL-002 §5.2. Conductor 13 is `PBM_CRANIAL_PERMIT` (the principal, `OI-HUB-C25`). **The 12 → 11 reduction is closed, not taken:** it assumed one enable net, and HUB-REQ-C05 and HUB-REQ-C06 need two |
+| Total interface pins | **234** (260 if all 20 populated) | vs 100 on the retired 5-slot design, and vs ~880 for a star |
 | Host I2C segmentation | **4 × PCA9548A on LPI2C1–4** | D-7's 32-segment tree (SHELL-002 §3.4). **18 of 32 used, 14 spare** |
 | Safety-MCU enable GPIO | **1** *(Rev 4 — was 12, 16 provisioned)* | **One broadcast Class C line**, Safety-MCU sourced, per §7.2.1. The **18** per-cluster gates survive as IEC 62304 Class B (count corrected from 12 at Rev 6) |
 | `SYNC` driver | 1 | Broadcast, phase-locked to the EEG sample frame |
@@ -1348,15 +1350,15 @@ tooling.**
 
 > **Why 20, and why the provision is stated in tails rather than conductors.** The two axes are not
 > symmetric. `NP-DRV-SHELL-002` §7.3 establishes that one extra *conductor* costs a hub pin on
-> **every** tail — 18–20 pins — because it is paid per cluster; two extra *tail positions* cost 24
+> **every** tail — 18–20 pins — because it is paid per cluster; two extra *tail positions* cost 26
 > pins **once**. So the cheap way to buy margin against a REG-1 re-cut is more tails, not wider
 > ones. 20 gives two spare positions on top of a count that is already provably minimal at the
 > current lattice, which is the difference between absorbing a re-cut and re-spinning the board.
 >
-> **What is count-dependent here, and what is not.** Per-cluster quantities — 12 conductors, one
-> high-side gate, one `SAFE_EN[n]`, one `ALERT#`, one PCA9548A channel — are stated per cluster and
+> **What is count-dependent here, and what is not.** Per-cluster quantities — 13 conductors, one
+> high-side gate, one `SAFE_EN[n]`, one `PBM_CRANIAL_PERMIT` contact, one `ALERT#`, one PCA9548A channel — are stated per cluster and
 > do not move if the lattice moves. Only two figures are denominated in the cluster *count*: the
-> populated tail count (18) and the total pin budget (216). **Both are derived, and both are
+> populated tail count (18) and the total pin budget (234). **Both are derived, and both are
 > bounded by the 20-position provision** — which is the property that makes this contract survive
 > REG-1 rather than merely satisfy it today.
 
@@ -1369,7 +1371,7 @@ tooling.**
    derivation is the more complete of the two — SHELL-002's 12 V is marked "est." against
    **OI-SHELL2-01**, which is precisely the item this resolves. **Recommend 24 V.** Folded into
    OI-HUB-C17.
-2. **12-conductor tail** — accepted, no challenge, and **unaffected by the OI-HUB-C17 outcome**.
+2. **12-conductor tail** *(13 since 2026-12-26, `OI-HUB-C25`)* — accepted, no challenge, and **unaffected by the OI-HUB-C17 outcome**.
    *(Corrected: an earlier draft of this line said D-4 would shrink the tail because "the tail's N3
    share disappears." It has none — SHELL-002 §5.2 states "N3 does not appear — it terminates on the
    carrier by design." The tail is N1+N2+N4+N5 only.)* This is load-bearing, see §7.5: **the C17
@@ -1381,6 +1383,8 @@ tooling.**
    merely preferred. It is what preserves CLAUDE.md §4.2's "safety MCU physically owns all
    stimulation enable GPIO" across the new tier; it is the same requirement as **HUB-REQ-C02** (§7.3)
    and it is what keeps the cluster tier IEC 62304 **Class B** rather than Class C.
+   **Superseded for `SAFE_EN[n]` by HUB-REQ-C05 (§7.2.2): the hub commands it.** The safety MCU's line to
+   the clusters is `PBM_CRANIAL_PERMIT` (HUB-REQ-C06), on tail conductor 13.
 
 **One divergence to record — RESOLVED at Rev 4, see §7.2.1.** §7.2 of this document collapses
 `NP_SAFETY_EN_PBM_ZONE_0..4` to a single `NP_SAFETY_EN_PBM_CRANIAL` bit, because 16 cluster bits + 9
@@ -1615,8 +1619,8 @@ never considering.
 
 **The hub interface (§7.4) is untouched by C17.** N3 never crossed the parting plane in either
 design — SHELL-002 §5.2: "N3 does not appear — it terminates on the carrier by design." The tail
-stays 12 conductors, the connector count stays **18 populated / 20 provisioned**, the pin budget
-stays **216/240**. **C17 blocks socket tooling and the carrier schematic; it does not block the Hub
+is 13 conductors (12 until 2026-12-26, for `OI-HUB-C25`, not C17), the connector count stays
+**18 populated / 20 provisioned**, and the pin budget is **234/260**. **C17 blocks socket tooling and the carrier schematic; it does not block the Hub
 PCB.** Hub PCB Rev C can be built against §7.4 while C17 is decided.
 
 > *Counts corrected at Rev 5 (were 12/16 and 144/192) — OI-HEXTILE-14. The claim itself is
@@ -1729,9 +1733,9 @@ against a post-hex module BOM that does not exist yet. **Flagged as OI-HUB-C08**
 | | Conductors at the parting plane |
 |---|---|
 | Rev 2 architecture scaled to 80 sockets | ~880 |
-| **Hub PCB Rev C**, 12-conductor tail × **18 clusters** (§7.4) | **216** (240 at all 20 positions) |
+| **Hub PCB Rev C**, 13-conductor tail × **18 clusters** (§7.4) | **234** (260 at all 20 positions) |
 
-A **~4.1× reduction**, through the existing posterior blind-mate boss rather than a new one.
+A **~3.8× reduction** (~4.1× at 216, before the permit conductor, `OI-HUB-C25`), through the existing posterior blind-mate boss rather than a new one.
 
 > **Rev 5 correction (OI-HEXTILE-14).** This row previously read *"≈10 per cluster … × 10 clusters
 > = ~100"*, an **8.8×** reduction. Both terms were wrong and both moved the same way: the tail is
@@ -1875,7 +1879,7 @@ binding constraint on how its calibration coefficients are re-indexed.
 | OI-HUB-C06 | **Calibration coefficients re-keyed to module UID, not socket** (§9.5) — against `NP-FW-PBM1064-001` Rev 3 and `NP-HEX-ZM-001` | Dose-metering accuracy claim |
 | ~~OI-HUB-C07~~ | **✅ CLOSED 2026-08-16 — per-cluster *policy* decided against; §7.2.1.** All-or-nothing `NP_SAFETY_EN_PBM_CRANIAL` granularity is **confirmed acceptable**. The Class C wire format does **not** widen and the enable word is unchanged. The falsifier §8.4.1 required — a hazard needing a single-cluster cut where a whole-lattice cut is itself unacceptable — was searched for across `NP-RISK-003`, `NP-RISK-004` and `NP-FMEA-001` and **cannot be produced**: no hazard in the tree has an extent of one cluster, because hazard extents are physical (tile, modality, device) and the cluster is a clamp-plate/FPC boundary. The 18 per-cluster gates survive as **IEC 62304 Class B**; the Class C bit is in series, so **R-11 is preserved**. New derived requirement **HUB-REQ-C05** (§7.2.2). Closes `NP-HW-HEXTILE-001` **OI-HEXTILE-13** with it | — (closed) |
 | OI-HUB-C21 | **A single-bit enable sits at Hamming distance 1 from the unsafe state — raised, NOT resolved, and NOT introduced by OI-HUB-C07.** Surfaced while closing C07 (2026-08-16) but **orthogonal to it and pre-existing**: `NP_SAFETY_EN_PBM_CRANIAL` has been one bit since 2026-08-05, and the same property holds for **all ten** allocated modality enable bits, not just the cranial one. One stuck-at bit, SEU, partial write or torn read reaches "enabled". The conventional Class C form is a **multi-bit coded pattern plus complement**, re-verified periodically, with anything-not-the-pattern meaning disabled. **Why it is urgent rather than merely open:** `NP-HW-HEXTILE-001` §8.4.2 establishes that an enable-word re-layout is cheap *only while no SHDR fault record exists* (standing principal instruction, 2026-08-04) — the same time-box C07 declined to spend. Widening one bit to a coded word would spend it for a reason C07 did not have. **Deliberately not done here:** it is a Class C behaviour change requiring its own hazard analysis, its own verification, and re-checking **FMEA-M01-01** and **FMEA-M01-03**, and it must not ride along on a documentation decision. Assess with **OI-FMEA-06**. Note the frame-growth costs in §8.4.2 apply if the coded word breaks the bit ≡ `current_ua[]` identity. **Pin-level form (added Rev 8, 2026-09-25):** `NP-RISK-004` §2.2 finds the same property at the enable *pin*. A pull-up open or a pin shorted LOW reaches enabled, and the safety MCU has no enable-pin read-back (`np_hal_pin_read()`'s only caller is the SPI NSS watch). A coded word does not cover that case, so assess both together. **Pin-level half decided for the cranial line (2026-09-25):** HUB-REQ-C07 (§7.2.6) reads back `PBM_CRANIAL_PERMIT` and cuts the vault feed on a mismatch. The coded-word half of this item is unchanged | **Safety + FW — time-boxed to the first SHDR fault record** |
-| OI-HUB-C22 | **Realise HUB-REQ-C06 (§7.2.5) in the Hub PCB Rev C and cluster-board schematics.** Raised 2026-09-25 when `NP-RISK-004` §2.2 was adopted (GitHub #437). The work: (i) select the inverting buffer. It needs partial-power-down (I_off) rating, so its output neither floats HIGH nor back-powers when unpowered, and it must drive 18 receivers over the cluster tails. (ii) Put the `PBM_CRANIAL_EN#` pull-up and the buffer on one named rail. (iii) Size the receiver pull-downs against the load-switch enable input leakage and the tail capacitance. (iv) Implement the AND at each 24 V load switch. Pull-up *value* stays with `NP-SW-CI-001` OI-SWCI-27. **Widened 2026-09-25 by HUB-REQ-C07 (§7.2.6):** (v) route the `PBM_CRANIAL_PERMIT` read-back to a safety-MCU input; (vi) select the 24 V vault-feed series switch driven by `VAULT_FEED_EN`, with its pull-down, independent of the permit path and downstream of every 24 V source (placement with OI-HUB-C19) | **Owner:** EE Lead + Safety. **Blocking:** Hub PCB Rev C; SH2-DRC-13 |
+| OI-HUB-C22 | **Realise HUB-REQ-C06 (§7.2.5) in the Hub PCB Rev C and cluster-board schematics.** Raised 2026-09-25 when `NP-RISK-004` §2.2 was adopted (GitHub #437). The work: (i) select the inverting buffer. It needs partial-power-down (I_off) rating, so its output neither floats HIGH nor back-powers when unpowered, and it must drive 18 receivers over the cluster tails, on conductor 13 of each (`NP-DRV-SHELL-002` §5.2). (ii) Put the `PBM_CRANIAL_EN#` pull-up and the buffer on one named rail. (iii) Size the receiver pull-downs against the load-switch enable input leakage and the tail capacitance. (iv) Implement the AND at each 24 V load switch. Pull-up *value* stays with `NP-SW-CI-001` OI-SWCI-27. **Widened 2026-09-25 by HUB-REQ-C07 (§7.2.6):** (v) route the `PBM_CRANIAL_PERMIT` read-back to a safety-MCU input; (vi) select the 24 V vault-feed series switch driven by `VAULT_FEED_EN`, with its pull-down, independent of the permit path and downstream of every 24 V source (placement with OI-HUB-C19) | **Owner:** EE Lead + Safety. **Blocking:** Hub PCB Rev C; SH2-DRC-13 |
 | OI-HUB-C23 | **Firmware realisation of HUB-REQ-C07 (§7.2.6) in the safety MCU** (raised 2026-09-25, `NP-RISK-004` OI-RISK4-06). It needs a pin assignment for the read-back input and `VAULT_FEED_EN` (provisional until G1, as all of `np_safety_config.h` is). It also needs a boot gate that keeps the feed off until the permit reads LOW; a per-iteration two-read mismatch check that cuts the feed, latches a fault and withholds grants; and a new fault slot. Host tests must show each clause of HUB-REQ-C07 (c)–(d), mutation-checked, following `np_gpio_mgr_tests`. **Class C behaviour change:** `NP-FMEA-001` gains the corresponding failure modes, and FMEA-M01-05's cranial case is re-derived once this is built | **Owner:** Firmware + Safety. **Blocking:** RISK-SHELL-03 falling below HIGH; G1 |
 | OI-HUB-C20 | **Select the safety-MCU STM32G071 package — UNBLOCKED 2026-08-16 by OI-HUB-C07** (§7.2.3). Demand falls ~40 → **~23 I/O**, which no longer excludes the mid-range options. **+2 on 2026-09-25 (HUB-REQ-C07: the permit read-back input and `VAULT_FEED_EN`) → ~25 I/O.** Needs: (a) the I/O list frozen against `np_safety_config.h` **after OI-FMEA-06** re-derives `NP_NTC_CHANNEL_COUNT` (currently `6 /* 5 zones + 1 hub */`, a retired-architecture count that may fall further); (b) a package chosen with margin for the G1 layout; (c) the choice recorded in this document and in `firmware/safety_mcu/`, which today names no package at all. **This is now the gating item for G1 layout**, having previously been gated on OI-HUB-C07 | **G1 layout** |
 | OI-HUB-C08 | **Net the $63.40 cluster tier against the retired 5-zone-module drive electronics** already inside the $405 Home Standard BOM (§8.4) — needs a post-hex module BOM that does not yet exist | BOM sign-off |
@@ -1891,6 +1895,7 @@ binding constraint on how its calibration coefficients are re-indexed.
 | OI-HUB-C11 | Hub 3.3 V and cluster-rail current budget at 16 clusters (supersedes Rev 2's OI-HUB-01, which sized 5 × 50 mA smart modules) | Pre-prototype |
 | OI-HUB-C12 | Cluster-bus EMI qualification: confirm differential signalling + bus-quiet window keeps EEG noise floor within budget (§5.1) | EMF-1; EEG noise floor |
 | OI-HUB-C24 | **The hub NTC's [supercapacitor](GLOSSARY.md#supercapacitor) ageing estimate, "logged in SHDR", is specified and not built** (raised 2026-11-29, from PR #1093; checked against `main` the same day). `CLAUDE.md` §4.5, `docs/reference/hardware-detail.md` §4.5, `docs/reference/durability-maintenance.md` §7.2 (the hub NTC row) and `docs/ABBREVIATIONS.md` (NTC) describe it as if it ran. It does not: (1) the hub NTC is wired only to the safety MCU's ADC1 (`NP_NTC5`, channel 16, `firmware/safety_mcu/include/np_safety_config.h`), and only `np_thermal_interlock.c` reads it, as a 62 °C cutoff; (2) the safety MCU reports a thermal **flag** over SPI (`NP_SAFETY_STATUS_THERMAL`) and no temperature: no frame in `firmware/common/include/np_spi_wire_types.h` (the heartbeat reply and the impedance, cardiac-status and tier reports in its spare bytes) carries one; (3) the [main processor](GLOSSARY.md#main-processor) has no read of its own (no hub-NTC ADC channel under `firmware/hub_control/`; `ntc_peak_c` in `np_hub_types.h` is the per-zone tile NTC and is not logged from a session); (4) no supercapacitor ageing model and no SHDR record for one exists in firmware or in `docs/reference/data-architecture-detail.md` §5.1. **Building it needs one of two read paths, and the choice is the safety MCU owner's with EE:** (a) **a Class C report**: a temperature field in the safety MCU's MISO window, under IEC 62304 Class C change control, with its hub-side reader; it inherits the safety MCU's NTC table, which is not settled until `OI-SIMFW-24` is benched (UC-217); or (b) **a second read path**: a hub-NTC tap (or a second sensor) on a main-processor ADC channel, Class B, with its own conversion table from the chosen part's datasheet, leaving the Class C cutoff untouched. Either way it also needs: the ageing model that turns temperature history into a supercapacitor estimate (with its source, `CLAUDE.md` §18), the SHDR field and its ruling in `data-architecture-detail.md` §5.1 (`CLAUDE.md` §5.1: a hub-internal temperature with no user biology), and the logging cadence. `OI-NVRAM-24` (a working-environment record) weighs the same two paths for a different purpose (`docs/human-input/oi-nvram-24-environment-sensing-cost.md` §2) and is not changed here. `CLAUDE.md` §4.5 still reads as built: its wording is the principal's to change (recommended in the change that raised this item). | Before any SHDR maintenance claim rests on hub temperature |
+| ~~OI-HUB-C25~~ | **✅ CLOSED 2026-12-26 — DECIDED (the principal): option A, a 13th tail conductor carries `PBM_CRANIAL_PERMIT` to every cluster.** Conductors 1 to 12 are unchanged; `SAFE_EN[n]` stays on 11, commanded by the hub. 13 pins per connector, 234 populated and 260 at 20 positions. HUB-REQ-C05, HUB-REQ-C06 and REQ-SKT-03 are unchanged. The 12 → 11 reduction is closed with it, not taken. Written into `NP-DRV-SHELL-002` §3, §4.3, §5.2, §5.3, §7.1, §7.1a, §7.3 and SH2-DRC-13, and §7.2.5, §7.4 and §8.5 here. Schematic realisation is `OI-HUB-C22`; the boss contact layout is `OI-SHELL2-02`; the tail is not re-costed (`OI-SHELL2-05`). Original text: **`PBM_CRANIAL_PERMIT` has no conductor to the clusters** (raised 2026-12-25 from the hardware program's document review; checked against `main` `4f7d3b594`). HUB-REQ-C06 (a) and (d) (§7.2.5) send the safety MCU's permit to all 18 cluster boards and let each 24 V load switch conduct only on `PBM_CRANIAL_PERMIT` AND `SAFE_EN[n]`. `NP-DRV-SHELL-002` §3.2, §6, REQ-SKT-03 and SH2-DRC-13 say the same. The 12-conductor tail (`NP-DRV-SHELL-002` §5.2) carries `SAFE_EN[n]` on conductor 11 and no permit, and no conductor is spare. **Other routes looked for, none found:** the shared N4 bundle carries only EEG and tES lanes (§3.5 there); network N5 (§3 there) is `SAFE_EN[n]` alone; the boss contact groups (§4.3 there) name no permit; §7.4 here counts 216 pins, 18 × 12, with nothing beyond the tails. This document's §3.1 diagram draws the permit going to the clusters and `OI-HUB-C22` (i) says it goes "over the cluster tails", but neither gives it a conductor. **How it arose:** `NP-DRV-SHELL-002` §7.1a (adopted 2026-08-16) treats `SAFE_EN[n]` as becoming the one broadcast Class C line. HUB-REQ-C05 and HUB-REQ-C06 (2026-09-25) need two nets: a hub-commanded Class B `SAFE_EN[n]` per cluster and a separate Class C permit. The tail was not revisited, and §3 and §5.2 there still call `SAFE_EN[n]` "direct from the Safety MCU", contrary to HUB-REQ-C05. **Result if built as drawn:** the pull-down of HUB-REQ-C06 (c) holds the missing permit LOW, so no cluster ever powers. That is fail-safe, with no cranial PBM. **The hazard is the workaround:** tying the permit HIGH on the cluster board, or leaving it out of the gate, takes the Class C cut out of series, so a watchdog, thermal or fault cut no longer reaches the lattice and R-11 is lost. `VAULT_FEED_EN` (HUB-REQ-C07) would not catch it, because its read-back senses the permit at the hub's buffer. **It bears on the 12 → 11 conductor question.** `OI-HEXTILE-14`, which held that question, closed on the cluster count and left the reduction untaken, as a residual with no numbered item (this document's Rev 6 note). Eleven conductors assume one enable net; HUB-REQ-C06 needs two, so the reduction cannot be taken before this is decided. **Options, none chosen:** (A) a 13th tail conductor: 234 pins populated and 260 at 20 positions, against 216 and 240; (B) one broadcast permit trunk outside the tails, with its own boss contact; (C) conductor 11 carries the broadcast permit and the hub commands each `SAFE_EN[n]` by another route, never through the cluster controller it gates (HUB-REQ-C05); (D) the AND is formed on the hub PCB and conductor 11 carries its result, which keeps 12 but changes HUB-REQ-C06 and REQ-SKT-03's 3-input gate. **Closes when:** the route is decided; `NP-DRV-SHELL-002` §3, §4.3, §5.2 and §7.1 and §7.4 here show it, with the conductor and pin counts and the source of `SAFE_EN[n]` corrected; the 12 → 11 question is answered in the same decision; and SH2-DRC-13 and `OI-HUB-C22` can name the conductor. **Owner:** EE Lead + Safety; the principal for any change to HUB-REQ-C05 or HUB-REQ-C06 | Hub PCB Rev C and cluster controller schematics; the boss contact layout (`OI-SHELL2-02`, before MECH-1); SH2-DRC-13 |
 
 **Rev B's open items OI-HUB-01…05 are closed as moot** — all five concern the retired 5-slot hardware
 (3.3 V budget for 5 modules, DG2788A-to-TIA trace length, Rev 2 Gerber release, `GPIO_B0_04..08`
@@ -2232,3 +2237,5 @@ Revisions before the first row below were not recorded in a table in this docume
 | 11 | 2026-12-01 | NeurOne Systems Engineering | **The operating modes are called by name (Connected, Programming, Autonomous, Download), not numbered 1 to 4 (the user, 2026-11-30 and 2026-12-01). No other change.** |
 | 12 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 13 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
+| 14 | 2026-12-25 | NeurOne Systems Engineering | **§11: OI-HUB-C25 raised. HUB-REQ-C06 needs PBM_CRANIAL_PERMIT at every cluster, and neither the 12-conductor tail nor any other route carries it; the 12 to 11 conductor question waits on it. No requirement, pinout or count changed.** |
+| 15 | 2026-12-26 | NeurOne Systems Engineering + principal | **§11: OI-HUB-C25 closed (the principal): a 13th tail conductor carries PBM_CRANIAL_PERMIT. §7.2.4, §7.2.5 (a), §7.4, §7.5.7, §8.5 and OI-HUB-C22 follow (13 pins per connector, 234 populated, 260 at 20 positions). HUB-REQ-C05 unchanged; HUB-REQ-C06 (a) names the conductor.** |

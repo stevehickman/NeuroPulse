@@ -11,7 +11,6 @@ rules every tier follows.
 |------|------|-------|
 | Prescription (Rx) clip: make and fit | **Primary** | This is the work you already do in your practice |
 | Lens replacement, standard and [electrochromic](../GLOSSARY.md#electrochromic) (EC) | Yes | The [lens mounts](../GLOSSARY.md#lens-mount) on a sliding rail |
-| Calibration (the reference measurement) | Secondary | Done with a reference unit that NeurOne lends you |
 
 ## What you do **not** do
 
@@ -24,7 +23,7 @@ rules every tier follows.
 ## Before you start
 
 - **Training:** 4 hours initially, and 1 hour online every year. Do not work on a helmet before you have done the initial training.
-- **Equipment:** the calibration reference unit (on loan from NeurOne) and, optionally, the alignment jig. The reference unit is on loan and stays NeurOne's property.
+- **Equipment:** optionally, the alignment jig. NeurOne does not lend a calibration reference unit: tier A has no calibration task (ruled 2026-12-24, `OI-SVC-06`).
 
 ## Procedures
 
@@ -32,9 +31,9 @@ rules every tier follows.
 |------|------------------------------|----------------------|
 | Rx clip making and fitting | **Not yet** | Follow your normal optical practice for the prescription; do not alter the helmet itself. Ask NeurOne for the clip specification |
 | Lens replacement (standard, EC) | **Not yet** | Hand the lens to the owner for self-install on the sliding rail, or contact NeurOne. |
-| Calibration reference measurement | **Not yet** | Do not take a measurement; send the helmet to the Depot |
+| Calibration or any measurement of the helmet | **Not a tier A task** (ruled 2026-12-24) | Do not take a measurement; send the helmet to the Depot |
 
-The calibration procedure is drafted in `service-procedure-calibration.md` (it does not yet define a measurement, so it sends the helmet to the Depot). When a written procedure is issued, it replaces this table row. Follow the issued procedure exactly and record any deviation.
+Tier A has no calibration task (`service-procedure-calibration.md` C3).
 
 ## When to hand on
 

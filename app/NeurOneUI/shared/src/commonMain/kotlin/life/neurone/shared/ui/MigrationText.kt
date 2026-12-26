@@ -17,6 +17,7 @@ internal fun migrationText(key: String): StringResource? = when (key) {
         "MIGRATION_ITEM_LAST_PAIRED_HELMET_ID" -> Res.string.migration_item_last_paired_helmet_id
         "MIGRATION_ITEM_LAUNCH_COUNT" -> Res.string.migration_item_launch_count
         "MIGRATION_ITEM_LIMITS_PROFILES" -> Res.string.migration_item_limits_profiles
+        "MIGRATION_ITEM_WARRANTY_OWNER_RECORDS" -> Res.string.migration_item_warranty_owner_records
         "MIGRATION_ITEM_ONBOARDING_FLAGS" -> Res.string.migration_item_onboarding_flags
         "MIGRATION_ITEM_PROTOCOLS" -> Res.string.migration_item_protocols
         "MIGRATION_ITEM_RESEARCH_DEVICE_TOKEN" -> Res.string.migration_item_research_device_token

@@ -1,5 +1,5 @@
 # NeurOne Hub Control Program — CMake Build
-# Target: NXP i.MX RT1062 (Cortex-M7, 600 MHz), FreeRTOS
+# Target: ST STM32N657 (Cortex-M55, 600 MHz), FreeRTOS
 # Document: NP-FW-HUB-001 Rev 1
 #
 # Produces a static library (np_hub_control) linked into the main application
@@ -10,7 +10,7 @@
 #   - ARM GNU Toolchain (arm-none-eabi-gcc ≥ 12.3)
 #   - CMake ≥ 3.20
 #   - Parent project must provide:
-#       NP_PLATFORM_INCLUDE_DIRS  — MCUX SDK + FreeRTOS headers
+#       NP_PLATFORM_INCLUDE_DIRS  — ST device layer + FreeRTOS headers
 #       np_pbm             — PBM detection and drive libraries
 #       np_hrv_biofeedback        — HRV biofeedback session library
 #       np_zone_announce          — Zone module bone-conduction announcement
@@ -340,6 +340,7 @@ if(NP_BUILD_TESTS)
         src/np_pbm_socket_telem.c
         src/np_session_lease.c        # maintenance runs claim the lease per socket
         src/np_session_log.c
+        tests/np_port_auth_double.c   # REQ-FWHUB-142: np_log_shdr_zone_auth() notes the verdict (no Config store here)
         src/np_adaptation_log.c
         src/np_log_backend.c
         ../pbm/src/np_pbm_dose.c
@@ -564,6 +565,7 @@ if(NP_BUILD_TESTS)
         # files, so its session boundaries are tested here, over the same
         # host model of the lower HAL.
         src/np_session_log.c
+        tests/np_port_auth_double.c   # REQ-FWHUB-142: np_log_shdr_zone_auth() notes the verdict (no Config store here)
         src/np_adaptation_log.c
         # REQ-FWHUB-122 (a): the ID the logger keeps for a session whose file
         # failed reaches the cervical fault summary, both real.  The summary
@@ -948,12 +950,26 @@ if(NP_BUILD_TESTS)
     # REQ-FWHUB-125, -126, -127 (NP-FW-HUB-001 §6.12, OI-FLEET-02): the SHDR fleet record's writer — the header,
     # sections, rows and fields, the value encodings, the refusals, and the golden records the fleet ingest's tests
     # read (common/testdata/shdr-record-golden.json; NP_SHDR_REGEN_GOLDEN=1 rewrites it).  Real: the encoder and the
-    # builder.  Doubles: np_log_session_count() and np_cons_read(), so no store is linked.
+    # builder, and np_shdr_seq_store.c (REQ-FWHUB-140).  Doubles: np_log_session_count(), np_cons_read() and the
+    # Config store's replicated record, so no store is linked.
     add_executable(np_shdr_record_tests
         tests/np_shdr_record_tests.c
         src/np_shdr_record.c
+        src/np_shdr_seq_store.c       # REQ-FWHUB-140, over a double of the Config store's replicated record
+        src/np_module_ref.c           # REQ-FWHUB-141, with the host build of common/npps-boot below
+        src/np_port_auth.c            # REQ-FWHUB-142, over the same Config double
+        src/np_modref_book.c          # REQ-FWHUB-143, over the same Config double
     )
-    target_include_directories(np_shdr_record_tests PRIVATE include)
+    # REQ-FWHUB-141: np_module_ref_derive() is common/npps-boot's (CLAUDE.md §22).  The host build of the crate the
+    # bootloader's host tests already link (target np_bootloader_npps_boot_host, firmware/bootloader/CMakeLists.txt).
+    add_dependencies(np_shdr_record_tests np_bootloader_npps_boot_host)
+    target_link_libraries(np_shdr_record_tests PRIVATE
+        ${CMAKE_BINARY_DIR}/bootloader/npps-boot-host/bootloader/libneurone_npps_boot.a ${CMAKE_DL_LIBS})
+    if(UNIX AND NOT APPLE)
+        target_link_libraries(np_shdr_record_tests PRIVATE pthread m)
+    endif()
+    target_include_directories(np_shdr_record_tests PRIVATE include
+        $<TARGET_PROPERTY:np_littlefs,INTERFACE_INCLUDE_DIRECTORIES>)
     target_compile_definitions(np_shdr_record_tests PRIVATE
         NP_SHDR_GOLDEN_JSON="${CMAKE_CURRENT_SOURCE_DIR}/../../common/testdata/shdr-record-golden.json")
     target_compile_options(np_shdr_record_tests PRIVATE
@@ -998,6 +1014,7 @@ set(HUB_SOURCES
     src/np_image_floor_handoff.c  # REQ-SW02-24 (g): the bootloader's hand-over block (device only)
     src/np_session_lease.c
     src/np_session_log.c
+    src/np_port_auth.c            # REQ-FWHUB-142: each accessory slot's latest authentication verdict
     src/np_log_backend.c          # OI-LOG-01..04: session-log eMMC backing
     src/np_transport.c            # OI-HUB-MAIN-01: BLE/USB-C protocol transport
     src/np_upload_challenge.c     # REQ-FWHUB-97: the one-time upload challenge (OI-PRIV-31)
@@ -1021,6 +1038,7 @@ set(HUB_SOURCES
     src/np_module_usage.c         # REQ-FWHUB-93: per-module running totals
     src/np_shdr_content.c         # REQ-FWHUB-98: the general-SHDR content gate (no state)
     src/np_shdr_record.c          # REQ-FWHUB-125..127: the SHDR fleet record's wire format (OI-FLEET-02; nothing calls it yet)
+    src/np_shdr_seq_store.c       # REQ-FWHUB-140: the record's upload order kept in Config (nothing calls it yet)
     src/np_pause_limit.c          # SWR-SS-05: the owner's pause time limit
     src/np_pairing_table.c        # REQ-FWHUB-94..96: the OI-SIMFW-71 pairing table (the table only; no channel)
     src/np_pairing_reset.c        # REQ-FWHUB-103: the physical pairing reset (a long hold of the rear toggle)
@@ -1097,7 +1115,7 @@ target_compile_options(np_hub_control PRIVATE
 # ── Dependencies ───────────────────────────────────────────────────────────────
 # np_hub_control depends on the other firmware libraries for existing module
 # infrastructure, and on the vendored FreeRTOS kernel (np_freertos) for the RTOS
-# and its headers.  The MCUX SDK HAL is still provided by the parent application
+# and its headers.  The platform layer is provided by the parent application
 # target (clock init, pin mux, peripheral drivers).
 target_link_libraries(np_hub_control
     PUBLIC

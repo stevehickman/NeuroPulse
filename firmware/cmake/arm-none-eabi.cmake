@@ -1,5 +1,6 @@
 # ARM GNU Toolchain file for NeurOne embedded firmware
-# Target: NXP i.MX RT1062 (Cortex-M7) — the SW-02 Class B build.
+# Target: ST STM32N657 (Cortex-M55) — the SW-02 Class B build, the
+# bootloader included.
 # The STM32G071 (Cortex-M0+) SW-01 Class C build uses cmake/stm32g071.cmake.
 
 set(CMAKE_SYSTEM_NAME Generic)
@@ -78,8 +79,9 @@ if(_np_arm_gcc_version VERSION_LESS NP_ARM_GCC_MIN_VERSION)
     endif()
 endif()
 
-# ── i.MX RT1062 CPU flags ─────────────────────────────────────────────────────
-# Cortex-M7 with the hardware double-precision FPU, Thumb-2, hard float ABI.
+# ── Main processor CPU flags ──────────────────────────────────────────────────
+# Cortex-M55 with MVE and the double-precision FPU (both selected by -mcpu),
+# Thumb-2, hard float ABI.
 #
 # Added 2026-09-01 (NP-SW-CI-001 §4.8, phase 8).  This block is the counterpart
 # of the STM32G071_CPU_FLAGS block in cmake/stm32g071.cmake and it was missing,
@@ -106,16 +108,20 @@ endif()
 # (2026-12-22).  Every SW-02 module uses it by name.  Until then
 # fourteen modules repeated the flags as well, which was harmless while they were
 # identical strings; with the main processor changing, one missed copy would be
-# code built for the wrong core.  The bootloader keeps its own copy on purpose:
-# its register code is written for the RT1062 and is ported separately.
-set(NP_MAIN_CPU_FLAGS
-    "-mcpu=cortex-m7"
+# code built for the wrong core.
+set(_NP_MAIN_CPU_BASE_FLAGS
+    "-mcpu=cortex-m55"
     "-mthumb"
-    "-mfpu=fpv5-d16"
     "-mfloat-abi=hard"
 )
 
-string(JOIN " " _NP_MAIN_CPU_FLAGS_STR ${NP_MAIN_CPU_FLAGS})
+# -mcmse: SW-02 runs in the Secure state.  It is not optional and its absence is
+# not always diagnosed: stm32n657xx.h gives a file built without it the
+# NON-SECURE address of every peripheral (RCC, GPIOx, ...), and such a file
+# compiles.  It is left out of the *_INIT flags below; np_crypto and np_ota_state, which have no flags but those, touch no peripheral.
+set(NP_MAIN_CPU_FLAGS ${_NP_MAIN_CPU_BASE_FLAGS} "-mcmse")
+
+string(JOIN " " _NP_MAIN_CPU_FLAGS_STR ${_NP_MAIN_CPU_BASE_FLAGS})
 
 set(CMAKE_C_FLAGS_INIT   "${_NP_MAIN_CPU_FLAGS_STR}")
 set(CMAKE_ASM_FLAGS_INIT "${_NP_MAIN_CPU_FLAGS_STR} -x assembler-with-cpp")

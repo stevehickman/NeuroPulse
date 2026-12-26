@@ -3,7 +3,7 @@
  * Document: NP-FW-HUB-001 §2.6 (REQ-FWHUB-94, REQ-FWHUB-95, REQ-FWHUB-96), §4.7.3;
  *           NP-SIM-FW-001 OI-SIMFW-71; docs/human-input/oi-simfw-71-secure-channel-design.md
  *           §4.2, §7, §14 (Q8 and the addendum of 2026-11-26)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * The hub's list of the apps paired with it, each with a role.  It is the TABLE ONLY: the
  * pairing that fills it (SPAKE2 on the printed code, stage 2 of the design), the session

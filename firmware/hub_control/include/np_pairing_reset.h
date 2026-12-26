@@ -3,7 +3,7 @@
  * Document: NP-FW-HUB-001 §2.6 (REQ-FWHUB-103); the pairing table, np_pairing_table.h
  *           (REQ-FWHUB-94 to 96); docs/human-input/oi-simfw-71-secure-channel-design.md §14
  *           (ruling Q8, "a physical reset clears all"; ruling Q3, the rear toggle)
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * Holding the control hub's rear toggle for NP_PAIRING_RESET_HOLD_MS clears the pairing table
  * (np_pairing_clear_all()) and nothing else: every user's data, the stored settings and the

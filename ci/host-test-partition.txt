@@ -51,10 +51,8 @@ B np_bootloader_dfu_block_tests
 B np_bootloader_sanitize_tests
 B np_bootloader_erase_range_tests
 B np_bootloader_emmc_proto_tests
-B np_bootloader_usdhc_clock_tests
+B np_emmc_sdmmc_tests
 B np_bootloader_trng_tests
-B np_bootloader_dcp_tests
-B np_bootloader_flexram_tests
 B np_bootloader_mem_tests
 B np_bootloader_rollback_tests
 B np_bootloader_ota_app_tests
@@ -62,6 +60,7 @@ B np_bootloader_boot_selector_tests
 B np_bootloader_bank_commit_cut_tests
 B np_bootloader_rpmb_tests
 B np_bootloader_rpmb_kdf_tests
+B np_bootloader_rpmb_key_tests
 B np_cfg_store_tests
 B np_chan_decl_tests
 B np_consumables_tests
@@ -130,3 +129,4 @@ B np_session_pause_tests
 B np_pause_limit_tests
 B np_status_led_tests
 B np_ramp_plan_tests
+B np_clock_n657_tests

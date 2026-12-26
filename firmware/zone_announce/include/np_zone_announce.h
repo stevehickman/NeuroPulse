@@ -24,7 +24,7 @@
  *   4. np_za_audio_tick()    — call from DMA half-transfer ISR to refill buffer.
  *
  * Platform HAL stubs (np_za_platform_*) must be implemented by the FW team
- * for the target i.MX RT1062 peripherals (LPADC1, SAI3, eDMA channel 5).
+ * for the target.  Named here for the i.MX RT1062: LPADC1, SAI3, eDMA channel 5.
  * See OI-ZA-01 through OI-ZA-04 in NP-FW-ZA-001 §10.
  */
 

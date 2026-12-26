@@ -87,6 +87,7 @@
 #include "np_profile_cmd.h"     /* REQ-FWHUB-139: the profile-unlock command (OI-PRIV-34) */
 #include "np_token_cmd.h"       /* REQ-FWHUB-110: the new-token command (OI-PRIV-108) */
 #include "np_warranty_token.h"  /* REQ-FWHUB-110 (g): the token's lock */
+#include "np_port_auth.h"      /* REQ-FWHUB-142: the slots' verdicts, read at bring-up */
 #include "FreeRTOS.h"
 #include "task.h"
 #include "event_groups.h"
@@ -621,7 +622,7 @@ void np_hub_control_app_main(void)
 
     /* OI-NVRAM-17 (NP-FW-NVRAM-001 §3.4.1, D-27): finish a factory reset that
      * a power loss interrupted, BEFORE anything touches UHDR, SHDR or Config.
-     * The SNVS flag does not survive a power loss (no VBAT rail), so the check
+     * The warm-reset flag does not survive a power loss (no VBAT rail), so the check
      * also reads the durable marker in Config.  It may erase all three data
      * partitions and write fresh Config defaults, which is why it also precedes
      * np_session_count_load() and np_cons_init(): both would otherwise read the
@@ -687,6 +688,9 @@ void np_hub_control_app_main(void)
      * An unreadable record leaves them unloaded; the first session end tries again. */
     np_mu_init();
     (void)np_mu_load();
+    /* REQ-FWHUB-142: each accessory slot's latest authentication verdict, before any driver's detect() can note one.
+     * An unreadable record leaves the verdicts unknown, and the fleet record then carries none. */
+    (void)np_port_auth_boot();
     /* REQ-FWHUB-100: the working-environment record.  No sensor is fitted (OI-NVRAM-24 (a)), so none is bound, and the
      * release gate is shut (OI-NVRAM-24 (f)): the seconds are counted in RAM and nothing reaches Config. */
     np_wenv_init(&NP_WENV_SENSOR_NONE);

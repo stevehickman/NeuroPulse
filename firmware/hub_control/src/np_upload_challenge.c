@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — One-Time Upload Challenge (REQ-FWHUB-97, OI-PRIV-31 of NP-PRIV-ANALYSIS-004)
  * Document: NP-FW-HUB-001 §4.2
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * See np_upload_challenge.h.
  *
@@ -10,8 +10,8 @@
  * task) and the take (task_protocol_rx) are then serialised, so a read cannot slip between a blob's take and its
  * challenge's consumption.  The TRNG is drawn OUTSIDE the critical section and only the commit is inside it.
  *
- * The TRNG is the hub's one TRNG seam, np_warranty_hal_trng_generate() (np_warranty_token.h): the i.MX RT1062 TRNG with
- * the NIST SP 800-90B health tests NP-FW-EMMC-002 §A.3 requires, trap-defined until its driver exists (OI-UHDRK-01's
+ * The TRNG is the hub's one TRNG seam, np_warranty_hal_trng_generate() (np_warranty_token.h): the main processor's TRNG with
+ * the NIST SP 800-90B health tests NP-FW-EMMC-002 §A.3 requires, which fails every call until its STM32N657 driver exists (OI-UHDRK-01's
  * silicon).  A second seam over the same silicon would be a second place for the driver to differ.
  */
 

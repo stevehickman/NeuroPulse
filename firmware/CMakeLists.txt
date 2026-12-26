@@ -3,7 +3,8 @@
 #           against this tree, closing OI-DOC-01), NP-FW-EMMC-001 Rev 1,
 #           NP-SW-001 Rev 1
 #
-# Aggregates all i.MX RT1062 (main processor) firmware modules.
+# Aggregates all main-processor (ST STM32N657) firmware modules and the
+# bootloader (NP-SW-CI-001 §4.16, §4.18).
 # The STM32G071 safety MCU has its own separate project in firmware/safety_mcu/.
 #
 # ── Build modes ──────────────────────────────────────────────────────────────
@@ -27,7 +28,7 @@
 #
 # ── Module inventory (NP-SW-001 Rev 1) ───────────────────────────────────────
 #
-# SW-02 (Class B) — i.MX RT1062 main processor firmware modules:
+# SW-02 (Class B) — main processor firmware modules:
 #   firmware/vendor/freertos/ — vendored FreeRTOS-Kernel V11.3.0 SOUP (SW-02 RTOS)
 #   firmware/vendor/littlefs/ — vendored littlefs v2.11.3 SOUP (SW-02 storage,
 #                                 NP-SW-001 §9.4, OI-LFS-01).  Pinned, built, and
@@ -39,6 +40,8 @@
 #                                 struct lfs_config contract, not against the
 #                                 eMMC behind it (OI-LFS-07).
 #   firmware/bootloader/      — dual-bank OTA bootloader, Ed25519, DFU
+#                                 (NP-SW-CI-001 §4.18: links, and refuses to
+#                                 boot until its drivers are written)
 #   firmware/hub_control/     — FreeRTOS hub control (module registry, session
 #                                 runner, session log, safety SPI heartbeat)
 #   firmware/pbm/      — 1064nm smart zone module detection + drive
@@ -66,9 +69,9 @@
 #
 # SW-02 (Class B) — the platform layer and the image that links it
 # (NP-SW-CI-001 §4.8, phase 8, closes OI-SWCI-21):
-#   firmware/vendor/mcux_sdk/ — vendored MCUX SDK 2.16.0 MIMXRT1062 device
-#                                 layer SOUP (NP-SW-001 §9.4, OI-SWCI-20):
-#                                 device header, SystemInit, GCC startup.
+#   firmware/vendor/stm32n6/  — vendored ST STM32N657 device layer SOUP
+#                                 (NP-SW-001 §9.4): device header, SystemInit,
+#                                 GCC startup; vendor/cmsis6_core/ beside it.
 #   firmware/platform/        — the SW-02 platform layer.  A TRAP for every
 #                                 seam the device does not drive yet: it halts,
 #                                 which stops the SPI heartbeat, which makes
@@ -76,12 +79,13 @@
 #                                 count is NP_SW02_PLATFORM_SYMBOL_COUNT in
 #                                 np_sw02_platform_hal.h, asserted by
 #                                 cmake/np_platform_census.cmake; the driven
-#                                 seams (np_platform_emmc.c, np_platform_trng.c)
+#                                 seams (np_platform_emmc.c, today over a driver
+#                                 that fails every call, and np_platform_trng.c)
 #                                 are outside it.  Its purpose is to make the
 #                                 driver gap countable, not to stand in for
 #                                 drivers.
 #   firmware/application/     — np_application.elf, the SW-02 image the
-#                                 bootloader stages into OCRAM.  IT LINKS; IT
+#                                 boot loader will copy into RAM.  IT LINKS; IT
 #                                 DOES NOT RUN, and says so in a string inside
 #                                 the binary.
 #
@@ -217,14 +221,15 @@ if(CMAKE_CROSSCOMPILING AND NOT NP_MAIN_CPU_FLAGS)
         "-DCMAKE_TOOLCHAIN_FILE=${CMAKE_CURRENT_SOURCE_DIR}/cmake/arm-none-eabi.cmake")
 endif()
 
-# ── Platform include paths (MCUX SDK + FreeRTOS) ──────────────────────────────
+# ── Platform include paths (ST device layer + FreeRTOS) ──────────────────────────────
 # Both SDKs are vendored in-tree under the NP-SW-CI-001 §9 decision:
 #   vendor/freertos/   FreeRTOS-Kernel V11.3.0   (SOUP: NP-SW-001 §9.4)
-#   vendor/mcux_sdk/   MCUX SDK 2.16.0, MIMXRT1062 device layer
-#                                                (SOUP: NP-SW-001 §9.4, OI-SWCI-20)
-#   vendor/cmsis_core/ CMSIS-Core(M) 5.6.0 — core_cm7.h for SW-02
+#   vendor/stm32n6/    ST cmsis-device-n6 1.4.0  (SOUP: NP-SW-001 §9.4)
+#   vendor/cmsis6_core/ CMSIS-Core(M) 6.1 — core_cm55.h.  Never add
+#                      vendor/cmsis_core/ here: it is CMSIS 5, for SW-01, and
+#                      its headers have the same names.
 #
-# Until 2026-09-01 the MCUX entry was an empty stub with a "← append MCUX SDK
+# Until 2026-09-01 the device layer's entry was an empty stub with a "← append MCUX SDK
 # path" marker, and the reason it survived so long is worth keeping: the
 # cross-build had ZERO missing-header errors without it, because SW-02 was
 # stubbed rather than calling into a platform layer at all. A missing include
@@ -238,10 +243,10 @@ endif()
 if(CMAKE_CROSSCOMPILING)
     set(NP_PLATFORM_INCLUDE_DIRS
         ${CMAKE_CURRENT_SOURCE_DIR}/vendor/freertos/kernel/include
-        ${CMAKE_CURRENT_SOURCE_DIR}/vendor/freertos/portable/GCC/ARM_CM7/r0p1
+        ${CMAKE_CURRENT_SOURCE_DIR}/vendor/freertos/portable/GCC/ARM_CM55_NTZ/non_secure
         ${CMAKE_CURRENT_SOURCE_DIR}/hub_control/include   # FreeRTOSConfig.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/vendor/mcux_sdk/devices/MIMXRT1062
-        ${CMAKE_CURRENT_SOURCE_DIR}/vendor/cmsis_core/Include
+        ${CMAKE_CURRENT_SOURCE_DIR}/vendor/stm32n6/Include
+        ${CMAKE_CURRENT_SOURCE_DIR}/vendor/cmsis6_core/Include
         ${CMAKE_CURRENT_SOURCE_DIR}/platform/include      # np_sw02_platform_hal.h
     )
 endif()
@@ -689,13 +694,6 @@ if(NP_BUILD_TESTS)
         COMMAND np_bootloader_app_image_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
-    # NP-SW-CI-001 phase 9, OI-SWCI-39.  The FlexRAM bank-config and TCM window
-    # encodings — the half of np_flexram.c that can be wrong without silicon.
-    # Moves the Class B count 24 → 25 and the repo total 31 → 32.
-    add_test(NAME np_bootloader_flexram_tests
-        COMMAND np_bootloader_flexram_tests
-        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
-
     # OI-UINT16-01.  The DFU download length bound and the dTD token (np_dfu_block.h).
     # Moves the Class B count 63 -> 64 and the repo total 74 -> 75.
     add_test(NAME np_bootloader_dfu_block_tests
@@ -727,20 +725,14 @@ if(NP_BUILD_TESTS)
         COMMAND np_bootloader_emmc_proto_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
-    # OI-RESET-01, REQ-SW02-19.  The USDHC2 clock root from the clock controller's
-    # registers and the SD clock divider (np_usdhc_clock.h).  Moves the Class B count
-    # 79 -> 80 and the repo total 90 -> 91.
-    add_test(NAME np_bootloader_usdhc_clock_tests
-        COMMAND np_bootloader_usdhc_clock_tests
+    # OI-FWHUB-55, REQ-SW02-29, -19.  The STM32N657 eMMC driver on a model of its
+    # registers and card.  Replaces np_bootloader_usdhc_clock_tests: counts unchanged.
+    add_test(NAME np_emmc_sdmmc_tests
+        COMMAND np_emmc_sdmmc_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
-    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-08.  The DCP block and key mux (np_dcp.h).
-    add_test(NAME np_bootloader_dcp_tests
-        COMMAND np_bootloader_dcp_tests
-        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
-
-    # OI-RESET-04, REQ-SW02-20.  The TRNG: NXP's configuration, the read, and the
-    # NIST SP 800-90B repetition count and adaptive proportion tests (np_trng.h).
+    # OI-RESET-04, REQ-SW02-20.  The STM32N657's random number driver, on a model
+    # of the peripheral (np_rng_n657.h).
     # Moves the Class B count 80 -> 81 and the repo total 91 -> 92.
     add_test(NAME np_bootloader_trng_tests
         COMMAND np_bootloader_trng_tests
@@ -761,7 +753,7 @@ if(NP_BUILD_TESTS)
         COMMAND np_bootloader_ota_app_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
-    # OI-NVRAM-32, REQ-SW02-24 (d).  The SNVS_LPGPR0 boot selector's set_bank(),
+    # OI-NVRAM-32, REQ-SW02-24 (d).  REQ-SW02-28.  The boot selector's set_bank(),
     # which the bootloader calls before the jump.  Moves the Class B count
     # 86 -> 87 and the repo total 97 -> 98.
     add_test(NAME np_bootloader_boot_selector_tests
@@ -780,6 +772,12 @@ if(NP_BUILD_TESTS)
     # build of common/npps-boot.  Moves the Class B count 83 -> 84 and the repo total 94 -> 95.
     add_test(NAME np_bootloader_rpmb_kdf_tests
         COMMAND np_bootloader_rpmb_kdf_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # OI-PRIV-32 (NP-PRIV-ANALYSIS-004), REQ-RPMBK-09, REQ-RPMBK-10.  The STM32N657's RPMB
+    # key source (np_rpmb_key_n6.h).  Moves the Class B count 89 -> 90 and the repo total 101 -> 102.
+    add_test(NAME np_bootloader_rpmb_key_tests
+        COMMAND np_bootloader_rpmb_key_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     # NP-SW-CI-001 phase 8, OI-SWCI-21.  The application linker script restates
@@ -807,6 +805,11 @@ if(NP_BUILD_TESTS)
     # Moves the Class B count 26 → 27 and the repo total 33 → 34.
     add_test(NAME np_app_cache_agreement_tests
         COMMAND np_app_cache_agreement_tests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+    # REQ-SW02-26.  The 600 MHz clock setup, on a model of the clock controller.
+    add_test(NAME np_clock_n657_tests
+        COMMAND np_clock_n657_tests
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     add_test(NAME np_freertos_smoke_tests

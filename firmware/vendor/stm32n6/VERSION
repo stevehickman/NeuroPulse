@@ -23,8 +23,7 @@ CMSIS release STM32CubeN6 v1.4.0 pairs with this component in its release notes:
 "CMSIS V6.2.0" beside "STM32N6xx CMSIS V1.4.0").  ST's README states the CMSIS
 Core and CMSIS Device versions must be a consistent set; that pairing is it.
 
-Class note — why there is no §7.1.2 anomaly evaluation here.  As for
-firmware/vendor/mcux_sdk/VERSION: NP-SW-CI-001 §9.3 obligation 5 attaches the
+Class note — why there is no §7.1.2 anomaly evaluation here.  NP-SW-CI-001 §9.3 obligation 5 attaches the
 recorded anomaly-list evaluation to Class C components only.  This component is
 reachable from SW-02 (Class B) alone: firmware/safety_mcu/ (SW-01, STM32G071) is a
 separate CMake project with a separate toolchain file whose include path never
@@ -43,7 +42,7 @@ Files vendored (byte-exact from tag v1.4.0, same paths as upstream):
                                               SystemCoreClockUpdate
   Source/Templates/gcc/startup_stm32n657xx.s — vector table + Reset_Handler
   LICENSE.md                                — Apache-2.0, repository root
-CMakeLists.txt and README-NEURONE.md are NeurOne-authored, not part of the SOUP.
+README-NEURONE.md is NeurOne-authored, not part of the SOUP.
 
 Byte-exactness was verified by two independent downloads — the codeload tarball
 of the tag and the per-file raw.githubusercontent.com URLs at the tag — and a
@@ -61,7 +60,7 @@ claim stays checkable without network access:
 Why each file is here — none is aspirational.  Each was established by deletion
 against a compile of system_stm32n6xx_s.c with arm-none-eabi-gcc 13.2.1
 (-mcpu=cortex-m55 -mthumb -mfloat-abi=hard -mcmse -DSTM32N657xx -std=c11
--Wall -Wextra; the cross build repeats it, CMakeLists.txt): with all files present it compiles with 0 warnings; removing
+-Wall -Wextra; np_application compiles the same file): with all files present it compiles with 0 warnings; removing
 any one header fails it.
   stm32n6xx.h             included by system_stm32n6xx_s.c line 58; turns the
                           STM32N657xx macro into a device header (line 87).
@@ -85,8 +84,8 @@ any one header fails it.
                           setup, VTOR, SYSCFG->INITSVTORCR, FPU access.  Chosen
                           over the two sibling templates on stated grounds:
                           system_stm32n6xx_fsbl.c is for the image the boot ROM
-                          loads (that is the bootloader's, not vendored until the
-                          bootloader port needs it); system_stm32n6xx_ns.c is for
+                          loads (that is the bootloader's, which has its own
+                          start-up and calls no SystemInit()); system_stm32n6xx_ns.c is for
                           a Non-secure image, and SW-02 has no Secure/Non-secure
                           split.  Requires -mcmse, which defines
                           CPU_IN_SECURE_STATE in stm32n657xx.h (SCB_NS is used at
@@ -106,8 +105,9 @@ as oversight:
   templates           other parts.  stm32n6xx.h names them only in #elif
                       branches the STM32N657xx build never takes.
   Source/Templates/system_stm32n6xx_fsbl.c, gcc/startup_stm32n657xx_fsbl.s
-                      the first-stage boot loader pair.  The bootloader port
-                      vendors them when it is written; nothing calls them yet.
+                      the first-stage boot loader pair.  NeurOne's bootloader
+                      does not use it: firmware/bootloader/src/np_boot_startup.c
+                      sets the state it needs (NP-SW-CI-001 §4.18).
   Source/Templates/system_stm32n6xx_ns.c
                       Non-secure application; SW-02 has no Non-secure image.
   Source/Templates/gcc/linker/*.ld and every other ST linker script
@@ -116,8 +116,7 @@ as oversight:
                       into AXISRAM by the boot ROM); NeurOne's bootloader stages
                       its application from an eMMC bank, so the application's
                       script is NeurOne-authored and its agreement with the
-                      bootloader is a test, not a comment (the precedent is
-                      firmware/vendor/mcux_sdk/VERSION).
+                      bootloader is a test, not a comment.
   Source/Templates/arm/**, iar/**
                       other toolchains; NeurOne builds SW-02 with
                       arm-none-eabi-gcc only (firmware/cmake/arm-none-eabi.cmake).

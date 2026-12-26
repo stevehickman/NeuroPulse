@@ -23,7 +23,7 @@ from each request's status line and the rulings recorded in it. Not a
 - [ ] **`OI-CVNS-16`**, which side of the neck a cervical VNS block stimulates: [oi-cvns-16-cervical-side.md](../oi-cvns-16-cervical-side.md). *DRAFT, not sent; recommends Q2 A and Q3 A on the engineering side.* Added 2026-12-10, after the snapshot.
   - **Asked of you (lead):** Q1, which sides may run, and may the right side alone run at all (A to E): (a) a clinical reason to prefer or forbid a side for transcutaneous cervical stimulation at ≤ 2 mA; (b) whether the auricular sources' cardiac remarks bear on the neck; (c) whether the usual account of why implanted [VNS](../../GLOSSARY.md#vns) is left-sided holds, and whether it reaches transcutaneous stimulation. Q3 with Regulatory: does the right side alone stay as the interim?
   - **With:** Regulatory and Firmware.
-- [ ] **`OI-FWHUB-28`**, the app's stop latency: [oi-fwhub-28-app-stop-latency.md](../oi-fwhub-28-app-stop-latency.md). *DRAFT, not sent.* **Clinical/HFE.**
+- [ ] **`OI-FWHUB-28`**, the app's stop latency: [oi-fwhub-28-app-stop-latency.md](../oi-fwhub-28-app-stop-latency.md). *SENT 2026-12-22 to Risk, with Clinical/HFE (GitHub #848); not named yet.* **Clinical/HFE.**
   - **Asked of you:** does the app's Stop or Pause need a latency bound, and from which hazard: no bound (A), a bound from a named hazard (B), or an out-of-cycle heartbeat (C)?
   - **With:** Risk (lead) and the [safety MCU](../../GLOSSARY.md#safety-mcu) owner.
 - [ ] **`OI-HLIM-17`**, whether Antal 2017's 60 minutes a day is a limit: [oi-hlim-17-antal-per-day-scope.md](../oi-hlim-17-antal-per-day-scope.md). *DRAFT, not sent; recommends no reading.* Added 2026-12-10, after the snapshot.
@@ -86,7 +86,7 @@ from each request's status line and the rulings recorded in it. Not a
 
 ## Partly answered: what is left for you (4)
 
-- [ ] **`OI-FWHUB-29`** (C), the photoparoxysmal detection criterion: [oi-fwhub-29-c-detection-criterion.md](../oi-fwhub-29-c-detection-criterion.md). *Items 1, 4, 5 and 6 ruled by the principal 2026-11-05; the status line still reads DRAFT, not sent.*
+- [ ] **`OI-FWHUB-29`** (C), the photoparoxysmal detection criterion: [oi-fwhub-29-c-detection-criterion.md](../oi-fwhub-29-c-detection-criterion.md). *Items 1, 4, 5 and 6 ruled by the principal 2026-11-05. SENT 2026-12-23 (GitHub #848); the reviewer is not named yet.*
   - **Left for you:** item 2 (the acceptable miss and false-halt rates), item 3 (the source for the zone's bounds, or others) and a check of the criterion against the 2001 paper. Since the file was written the principal has sourced the zone and moved it to 1 to 65 Hz (`OI-FWHUB-37`, 2026-11-25; `OI-FWHUB-38`, 2026-11-30; `OI-FWHUB-40`, 2026-12-07); the file does not say whether that settles item 3.
   - **With:** Risk and FW Hub / Safety.
 - [ ] **`OI-FWHUB-35`**, the zone mask and the cervical block: [oi-fwhub-35-zone-mask-and-cvns-duration.md](../oi-fwhub-35-zone-mask-and-cvns-duration.md). *PARTLY ANSWERED 2026-11-11.*

@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Base XML theme; visual styling is Compose Material3 at runtime. -->
-    <style name="Theme.NeurOne" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Base XML theme; visual styling is Compose Material3 at runtime. An item every Android version takes goes here. -->
+    <style name="Base.Theme.NeurOne" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!-- Android 10 to 14 paint the status bar in the theme's dark grey (colorPrimaryDark), and its default light icons read on it.
+         From Android 15 the status bar shows the app's own background: values-v35. -->
+    <style name="Theme.NeurOne" parent="Base.Theme.NeurOne" />
 </resources>

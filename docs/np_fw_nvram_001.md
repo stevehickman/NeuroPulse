@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-NVRAM-001
 
-**Revision:** 48
+**Revision:** 49
 
-**Date:** 2026-12-09
+**Date:** 2026-12-26
 
 **Status:** DRAFT — design study; not a release baseline. Every behaviour below is a proposed engineering commitment traced to a cited source. **No new part is proposed.** Rev 11 closes `OI-HEXMAP-01`: `np_hexmap_nvram_read/write` are bound to `npmp.bin` through `np_cfg_store` as first-party code, not platform seams, and `REQ-LFS-02` is a property of `np_module_map` itself, so a restored record answers nothing until the power-on poll confirms its UID (D-32, §4.2.1). Rev 10 closes `OI-NVRAM-18`: the hub decides that a mate happened, from its previous observation of the socket, and `U1` applies the increment at most once per power-up, so `mate_cycles_observed` no longer depends on a completed session (D-31, `NP-MOD-ID-001` §5.3.1). Rev 9 closes `OI-NVRAM-17`: the factory-reset boot check is called at bring-up before anything opens UHDR or SHDR or reads Config, and a result that does not permit them opens neither (§3.4.1). Rev 8 closes `OI-NVRAM-07`: the trajectory's axes are use, not time, SHDR already carries month-granular calendar age per module, and only sub-month cadence is missing, which no modelled mechanism needs; §7.4's fit must carry presence and calendar age beside exposure (D-30, §5.3.1). Rev 7 closes `OI-NVRAM-06`: the session an extraction interrupts is lost from Map 4 and not from the hub, so §7.4's model is unaffected if its exposure is hub-sourced (D-28), and §6.5 stops flagging that shortfall as a fault (D-29, §6.5.1). Rev 6 closes `OI-NVRAM-04`: nothing in this document needs the `SEAT#` pre-break window's duration, and the stagger dimension moves to the document whose own mechanism needs it (§4.3.1). Rev 5 gives the Config store a journal reader that steps by each row's own length, closing `OI-NVRAM-16` (§7.2.1). Rev 4 makes R-3 read its marker back before the first erase (§3.4.1). Rev 3 writes and falsifies the two CI checks §7.2 and §8.3 asked for, and corrects every claim that an SNVS flag survives power loss. Rev 2 resolves the store defects Rev 1 found (§3.3.1) so Map 3 can be built at all. See §11 (Decisions), §13 (Open items).
 
@@ -403,7 +403,7 @@ Four properties decide it, and the fourth is the one that would be expensive to 
 
 **A discrete serial NOR or FRAM is rejected**, and not only on cost. It would need its own SPI or
 QSPI chip select on a hub [PCB](GLOSSARY.md#pcb) whose interface contract is at 18 populated / 20 provisioned connector
-positions and 216/240 pins (`NP-HW-HUB-001` §7.4); it would need its own power-loss story, its own
+positions and 234/260 pins (`NP-HW-HUB-001` §7.4); it would need its own power-loss story, its own
 wear model, its own encryption (Config's XTS layer would not cover it), and its own entry in the [FAI](GLOSSARY.md#fai)
 and risk registers per `NP-ART-001` §1. It buys one property Config does not have — independence from
 eMMC end-of-life — and `NP-FW-EMMC-001` §14 already handles that case by blocking session start at
@@ -2655,3 +2655,4 @@ factory-reset correctness question rather than a storage-layer one, and Rev 2 do
 | 46 | 2026-12-21 | NeurOne Firmware Engineering | **§3.4: the boot bank, a third LPGPR0 caller written against power-loss retention, is now carried in the eMMC (bank commit markers); LPGPR0 keeps only the OTA trial's state (OI-NVRAM-32, closed; REQ-SW02-24).** |
 | 47 | 2026-12-21 | NeurOne Firmware Engineering | **§3.3: a third raw writer inside Config (the bootloader's OTA records at Config +0/+1, inside the filesystem's superblock pair) found and moved to the firmware banks' tails; Config is the filesystem's alone again, as D-21 requires (OI-NVRAM-33, closed; REQ-SW02-25).** |
 | 48 | 2026-12-09 | NeurOne Systems Engineering | **§4.3.1: "pad-length stagger" corrected to "stagger"; NP-HW-HEXTILE-001 §7.3 now sets the order by spring-pin height (OI-HEXTILE-28). Group 3 keeps its meaning; nothing in this document changes.** |
+| 49 | 2026-12-26 | NeurOne Systems Engineering + principal | **The hub interface contract is cited at 234/260 pins, not 216/240 (NP-HW-HUB-001 §7.4, OI-HUB-C25). No decision changed.** |

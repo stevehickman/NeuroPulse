@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — pause bookkeeping (SWR-SS-05, OI-UI-KMP-09 R5)
  * Document: NP-SW-001 §6.3 (SWR-SS-05); NP-FW-HUB-001 §5
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * The two pieces of state a pause needs that are not hardware, kept here as pure C so they are host-tested
  * (the session runner needs the scheduler and is not):

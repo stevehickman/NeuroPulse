@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — the factory-reset command (REQ-FWHUB-102, REQ-FWHUB-101; OI-PRIV-27 of NP-PRIV-ANALYSIS-004)
  * Document: NP-FW-HUB-001 §4.7; NP-FW-EMMC-002 §B.3 R-1, R-2
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * See np_reset_cmd.h.  The Ed25519 check is np_proto_verify_signature (the descriptor's, REQ-FWHUB-76); the serial rule is
  * np_protocol_check_serial (REQ-FWHUB-90); the owner's key is np_pairing_is_admin_signing_key (REQ-FWHUB-96); the profile

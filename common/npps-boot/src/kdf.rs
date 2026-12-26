@@ -2,21 +2,22 @@
 //! brief `docs/human-input/oi-priv-32-rpmb-key-source.md` §3 option A and §8).
 //!
 //! WHAT IT COMPUTES.
-//! `K = KDF(SW_GP2; "NeurOne.RPMB.1" ‖ CID with PRV and CRC masked)`, the 32-byte RPMB key, where:
+//! `K = KDF(DHUK; "NeurOne.RPMB.1" ‖ CID with PRV and CRC masked)`, the 32-byte RPMB key, where:
 //! - **the KDF** is NIST SP 800-108r1 (August 2022, with updates of 2024-02-02, DOI 10.6028/NIST.SP.800-108r1-upd1)
 //!   §4.1, *KDF in Counter Mode*: `K(i) := PRF(K_IN, [i]_2 ‖ Label ‖ 0x00 ‖ Context ‖ [L]_2)` for `i = 1 … n`,
 //!   `n = ⌈L/h⌉`, and the output is the leftmost `L` bits of `K(1) ‖ … ‖ K(n)`;
 //! - **the PRF** is CMAC (NIST SP 800-38B; RFC 4493 for AES-128) over AES-128 keyed with `K_IN`, which SP 800-108r1
-//!   §3 names as an approved PRF. `h = 128`. AES-128 is the PRF's cipher because the DCP is the only engine that can use
-//!   the fused secret, and it is an AES-128 engine (the brief, §2.2);
-//! - **`K_IN`** is the 128-bit secret in the RT1062's `SW_GP2` fuses, used only inside the DCP. This crate never sees
-//!   it: the caller supplies the AES-128 block operation ([`Aes128Block`]), and on the device that is a DCP call with
-//!   the OTP key selected, in C;
+//!   §3 names as an approved PRF. `h = 128`. AES-128 was the only
+//!   cipher of the RT1062's DCP, for which this was written; the STM32N657's SAES runs it too, so the construction and
+//!   its vectors were kept when the processor changed (2026-12-22);
+//! - **`K_IN`** is the STM32N657's derived hardware unique key (DHUK), used only inside its secure AES engine (SAES).
+//!   This crate never sees it: the caller supplies the AES-128 block operation ([`Aes128Block`]), and on the device that
+//!   is one SAES block, in C (`firmware/bootloader/src/np_rpmb_key_n6.c`);
 //! - **`[i]_2`** is the counter as 32 bits (`r = 32`), most significant byte first, the first field: the
 //!   `CTRLOCATION=BEFORE_FIXED, RLEN=32_BITS` layout that NIST's CAVP KBKDF vectors test, so the construction is checked
 //!   against them (`tests/rpmb_kdf.rs`);
 //! - **Label** is the 14 ASCII bytes `NeurOne.RPMB.1` ([`RPMB_KDF_LABEL`]), from the brief; the `.1` lets a later
-//!   construction derive a different key from the same fuse;
+//!   construction derive a different key from the same hidden key;
 //! - **Context** is the eMMC's 16-byte CID with its PRV and CRC bytes zeroed ([`mask_cid`]);
 //! - **`[L]_2`** is `L = 256` as 32 bits, most significant byte first. Label and Context are fixed-length, so the
 //!   0x00 separator is kept for the standard's layout, not needed for parsing.
@@ -24,7 +25,7 @@
 //! WHY COUNTER MODE AND NOT THE KEY-CONTROL VARIANT. SP 800-108r1 §4.1 and §6.7 note that with CMAC as the PRF, a party
 //! that knows `K_IN` and can choose much of the fixed input may steer some `K(i)`, and offer appending `K(0)` as a
 //! mitigation. The Context here is the eMMC's CID, which an interposer on the eMMC bus can choose, but `K_IN` never
-//! leaves the DCP, so no party both knows `K_IN` and chooses the input. The plain §4.1 form is kept, which is also the
+//! leaves SAES, so no party both knows `K_IN` and chooses the input. The plain §4.1 form is kept, which is also the
 //! form NIST publishes vectors for.
 //!
 //! THE CID LAYOUT. The CID is the 128-bit card identification register, held here as 16 bytes, most significant first
@@ -58,13 +59,13 @@ pub const CID_PRV_BYTE: usize = 9;
 /// The CID byte holding CRC, CID[7:1], and the constant bit 0 (module header).
 pub const CID_CRC_BYTE: usize = 15;
 /// The SP 800-108r1 Label of the RPMB key, from the key-source brief (§3 option A). A choice, not a derivation: it only
-/// has to differ from every other label this fuse is ever used with (`docs/status/unjustified-choices.md`).
+/// has to differ from every other label this hidden key is ever used with (`docs/status/unjustified-choices.md`).
 pub const RPMB_KDF_LABEL: &[u8; 14] = b"NeurOne.RPMB.1";
 /// Bytes in the RPMB key's fixed input: Label ‖ 0x00 ‖ Context ‖ [L]_2.
 pub const RPMB_FIXED_INPUT_LEN: usize = RPMB_KDF_LABEL.len() + 1 + CID_LEN + 4;
 
-/// One AES-128 encryption of one block, under a key this crate never sees. On the device, the DCP with the OTP key
-/// selected; in the tests, a software AES.
+/// One AES-128 encryption of one block, under a key this crate never sees. On the device, SAES with the
+/// DHUK selected; in the tests, a software AES.
 pub trait Aes128Block {
     /// Encrypt `block` in place. An error means the block is not to be used: the derivation then fails.
     fn encrypt_block(&self, block: &mut [u8; BLOCK_LEN]) -> Result<(), BlockFailed>;
@@ -81,7 +82,7 @@ pub enum KdfError {
     BlockFailed,
     /// More PRF iterations than a 32-bit counter can number (SP 800-108r1 §4.1 step 2), or an empty output.
     BadLength,
-    /// The CID is all zero or all one bits, which is what a failed register read returns, not a part's identity.
+    /// The CID is all zero or all one bits outside its PRV and CRC bytes, which is what a failed register read returns, not a part's identity.
     BlankCid,
 }
 
@@ -91,6 +92,13 @@ pub fn mask_cid(cid: &[u8; CID_LEN]) -> [u8; CID_LEN] {
     m[CID_PRV_BYTE] = 0;
     m[CID_CRC_BYTE] = 0;
     m
+}
+
+/// No identity: every byte the key depends on is zero, or every one is 0xFF. The two masked bytes do not count,
+/// because a failed read can leave a value there (the register's last bit is always 1).
+fn cid_is_blank(cid: &[u8; CID_LEN]) -> bool {
+    let filled = |v: u8| cid.iter().enumerate().all(|(i, &b)| i == CID_PRV_BYTE || i == CID_CRC_BYTE || b == v);
+    filled(0x00) || filled(0xFF)
 }
 
 /// The fixed input of the RPMB key: `"NeurOne.RPMB.1" ‖ 0x00 ‖ mask_cid(cid) ‖ [256]_32`.
@@ -150,7 +158,7 @@ pub fn cmac_aes128<B: Aes128Block>(aes: &B, parts: &[&[u8]]) -> Result<[u8; BLOC
 /// The 32-byte RPMB key from the eMMC's CID and the caller's hidden-key AES-128 (module header). On any error `key` is
 /// wiped and holds no key material (`REQ-RPMBK-01` (a)).
 pub fn rpmb_key_derive<B: Aes128Block>(aes: &B, cid: &[u8; CID_LEN], key: &mut [u8; RPMB_KEY_LEN]) -> Result<(), KdfError> {
-    if cid.iter().all(|&b| b == 0x00) || cid.iter().all(|&b| b == 0xFF) {
+    if cid_is_blank(cid) {
         key.zeroize();
         return Err(KdfError::BlankCid);
     }

@@ -14,8 +14,6 @@
  *         (np_rollback_store_* below), standing in for the RPMB store
  *         (np_bootloader_rpmb_tests runs the real one),
  *       - an in-memory hand-over block (np_boot_handoff_slot below).
- *     The device build's RPMB key source (np_rpmb_key_unbuilt.c, REQ-RPMBK-01)
- *     is linked as is and checked to fail closed.
  *
  *   np_bootloader_ota_app_tests (NP_OTA_APP_ONLY)   np_ota.c alone, with no
  *     floor store, no np_rollback.c, no np_ota_boot.c and no RPMB key source
@@ -44,7 +42,6 @@
 #ifndef NP_OTA_APP_ONLY
 #include "np_rollback.h"
 #include "np_rollback_store.h"
-#include "np_rpmb_key.h"
 #endif
 #include "np_bank_commit.h"   /* NP_OTA_RECORD_LBA, both builds (OI-NVRAM-33) */
 #include "np_signature.h"
@@ -148,9 +145,11 @@ static int       g_ota_pending;
 static int       g_rolled_back;
 
 np_bank_t np_boot_selector_get_bank(void) { return g_bank; }
+static int g_bank_unknown;   /* a tamper cleared the store (REQ-SW02-28 (c)) */
+bool      np_boot_selector_running_bank(np_bank_t *b) { if (g_bank_unknown) return false; *b = g_bank; return true; }
 np_bank_t np_boot_selector_other_bank(np_bank_t b) { return (b == NP_BANK_A) ? NP_BANK_B : NP_BANK_A; }
 uint8_t   np_boot_selector_get_attempts(void) { return g_attempts; }
-void      np_boot_selector_inc_attempts(void) { g_attempts++; }
+bool      np_boot_selector_inc_attempts(void) { g_attempts++; return true; }
 void      np_boot_selector_clear_ota_pending(void) { g_ota_pending = 0; g_attempts = 0U; }
 void      np_boot_selector_stage_ota(np_bank_t t) { g_bank = t; g_ota_pending = 1; g_attempts = 0U; }
 void      np_boot_selector_confirm_boot(void) { g_ota_pending = 0; g_attempts = 0U; }
@@ -191,6 +190,33 @@ np_status_t np_rollback_store_raise(uint32_t floor)
     if (!write_event(&torn) || torn) return NP_ERR_ROLLBACK_STORE;
     g_raises++;
     if (floor > g_floor) g_floor = floor;   /* the contract: never lowered */
+    return NP_OK;
+}
+
+static int      g_has_image;
+static uint8_t  g_image[32];
+
+np_status_t np_rollback_store_read_image(uint32_t *floor, bool *has_image, uint8_t image[32])
+{
+    np_status_t ret = np_rollback_store_read(floor);
+    if (ret != NP_OK) return ret;
+    *has_image = g_has_image != 0;
+    memcpy(image, g_image, 32U);
+    return NP_OK;
+}
+
+np_status_t np_rollback_store_commit_image(uint32_t version, const uint8_t image[32])
+{
+    int torn = 0;
+    g_last_use_call = ++g_calls;
+    if (!g_store_readable || g_raise_fails) return NP_ERR_ROLLBACK_STORE;
+    if (version < g_floor) return NP_ERR_ROLLBACK;
+    if (version == g_floor && g_has_image && memcmp(g_image, image, 32U) == 0) return NP_OK;
+    if (!write_event(&torn) || torn) return NP_ERR_ROLLBACK_STORE;
+    g_raises++;
+    g_floor = version;
+    g_has_image = 1;
+    memcpy(g_image, image, 32U);
     return NP_OK;
 }
 
@@ -261,6 +287,7 @@ static void reset_world(uint32_t floor)
 #ifndef NP_OTA_APP_ONLY
     g_floor = floor; g_store_readable = 1; g_raise_fails = 0;
     g_reads = 0; g_raises = 0; g_wipes = 0; g_calls = 0; g_last_wipe_call = 0; g_last_use_call = 0;
+    g_has_image = 0; memset(g_image, 0, sizeof(g_image));
 #endif
     /* What the bootloader would have handed over at the boot that led here. */
     np_boot_handoff_seal(&g_handoff, NP_BOOT_HANDOFF_FLOOR_READ, floor);
@@ -326,6 +353,23 @@ static void test_app_check_uses_the_handed_over_floor(void)
     g_handoff.floor = 0U;   /* torn or tampered: the check word no longer holds */
     CHECK(np_ota_verify_scratch() == NP_ERR_ROLLBACK_STORE,
           "app verify: a hand-over block whose check word fails is no floor");
+}
+
+/* A tamper cleared the store while bank B was running. np_boot_selector_get_bank()
+ * then says A, and a confirmation of A would commit an image that is not the one
+ * found healthy. */
+/* @verifies REQ-SW02-28#c */
+static void test_nothing_is_confirmed_when_the_running_bank_is_not_known(void)
+{
+    reset_world(4U);
+    put_bank(NP_BANK_A, 5U);
+    put_bank(NP_BANK_B, 7U);
+    g_bank = NP_BANK_A;
+    g_bank_unknown = 1;
+    CHECK(np_ota_confirm_boot() != NP_OK, "confirming is refused");
+    CHECK(!np_ota_confirmation_pending(), "and no bank is recorded as confirmed");
+    g_bank_unknown = 0;
+    CHECK(np_ota_confirm_boot() == NP_OK && np_ota_confirmation_pending(), "with the bank known it is recorded");
 }
 
 /* @verifies REQ-SW02-15#c */
@@ -758,20 +802,6 @@ static void test_handover_wipes_the_key_state_last(void)
     put_bank(NP_BANK_A, 4U);
     (void)boot_bank(NP_BANK_A);
     CHECK(g_wipes == 1 && g_last_wipe_call > g_last_use_call, "and on a hand-over whose store failed");
-}
-
-/* @verifies REQ-RPMBK-01#a */
-static void test_rpmb_key_source_fails_closed_and_leaves_no_key(void)
-{
-    uint8_t key[32];
-    memset(key, 0xA5, sizeof key);
-    CHECK(np_rpmb_key_get(key) != NP_OK, "the device build's RPMB key source fails until the source is decided");
-    int clean = 1;
-    for (size_t i = 0U; i < sizeof key; i++) {
-        if (key[i] != 0U) clean = 0;
-    }
-    CHECK(clean, "on failure the key buffer holds no key material (what was there is wiped)");
-    CHECK(np_rpmb_key_get(NULL) != NP_OK, "a null buffer is an error, not a crash");
 }
 
 /* ── Bank selection across a power removal (OI-NVRAM-32, REQ-SW02-24) ────── */
@@ -1362,6 +1392,7 @@ int main(void)
     setup_key();
     test_app_check_uses_the_handed_over_floor();
     test_confirmation_is_a_record_with_no_version();
+    test_nothing_is_confirmed_when_the_running_bank_is_not_known();
     test_staging_is_refused_while_a_confirmation_is_pending();
 #ifndef NP_OTA_APP_ONLY
     test_rule_boundaries();
@@ -1380,7 +1411,6 @@ int main(void)
     test_floor_is_never_lowered();
     test_dfu_settles_a_pending_confirmation_before_staging();
     test_handover_wipes_the_key_state_last();
-    test_rpmb_key_source_fails_closed_and_leaves_no_key();
     test_bank_choice_rule();
     test_confirmed_bank_survives_a_cable_pull();
     test_cable_pull_between_confirmation_and_next_boot();

@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-CI-001
 
-**Revision:** 75
+**Revision:** 92
 
-**Date:** 2026-12-22
+**Date:** 2026-12-25
 
 **Status:** DRAFT
 
@@ -785,7 +785,7 @@ Both are now visible as traps, which is the purpose of the census. Neither is fi
 Until 2026-12-01 every seam this layer owed was a trap. The factory reset's two R-5 seams,
 `np_factory_reset_hal_erase_group_sectors()` and `np_factory_reset_hal_erase_range()`, and R-7a's
 `np_factory_reset_hal_purge_unmapped()` are now drivers, in `firmware/platform/src/np_platform_emmc.c`.
-They run on the bootloader's eMMC driver, `firmware/bootloader/src/np_emmc.c`, which `np_platform`
+They run on the bootloader's eMMC driver, `firmware/bootloader/src/np_emmc.c` (deleted in Rev 82, §4.20), which `np_platform`
 compiles from its one source with `NP_EMMC_WITHOUT_RPMB` (the [RPMB](GLOSSARY.md#rpmb) binding, and the key, [HMAC](GLOSSARY.md#hmac) and
 entropy seams behind it, are the bootloader's). The driver's sequences are host-tested in
 `np_emmc_proto.h`, `np_emmc_sanitize.h`, `np_emmc_erase_range.h` and `np_usdhc_clock.h`
@@ -965,6 +965,9 @@ to exist" — which is a design decision about how the registry publishes its mo
 property. Folding it in would also have made a 59-line deletion into a new-header-per-module change
 across 17 drivers. Raised as **OI-SWCI-43**.
 ### 4.10 The FlexRAM partition — a memory map nothing established (2026-09-02, phase 9, closes OI-SWCI-39)
+
+> **Rev 88 (2026-12-23) — history.** This section describes the i.MX RT1062. Its code (`np_flexram.c`), its test and `bootloader_imxrt1062.ld` are
+> removed. The STM32N657's DTCM needs no register write (§4.16.1), and its memory map is §4.18's.
 
 §4.8.5 recorded that **nothing in this repository configures the i.MX RT1062 FlexRAM partition**,
 and that the two in-tree declarations of the resulting map did not agree: `bootloader_imxrt1062.ld`
@@ -2086,6 +2089,337 @@ The audit it asks for finds no key or signature material to zeroise. The bootloa
 
 OI-SWCI-05 asked whether `firmware/hrv_biofeedback` warranted host tests. It did: `np_hrv_session_tests` found two defects no cross build could see (`NP-FW-HRV-001` Rev 2). A refused [taVNS](GLOSSARY.md#tavns) frequency left the previous session's enable callback, rate and current armed, and the session started anyway. The inspiration gate that callback sits behind could never open. The target is Class B, so `NP_CLASS_B_TEST_COUNT` moves 38 → 39 in `firmware-cross-build.yml` and `build-all.yml`, and `NP_TOTAL_TEST_COUNT` moves 49 → 50, re-derived with `ctest -N` (50 total, 39 outside `NP_SAFETY_TESTS`).
 
+### 4.16 The application moves to the STM32N657; the bootloader does not yet (2026-12-22)
+
+> **Rev 76 (2026-12-22) — `np_application` is built for the ST STM32N657.** §4.8 to §4.14 were written for the i.MX RT1062 and are kept as the record of how each check came to exist. For the application, this section says what each one is now. For the bootloader they still apply as written.
+
+[The principal](GLOSSARY.md#the-principal) changed the main processor from the [NXP](GLOSSARY.md#nxp) i.MX RT1062 to the ST [STM32N657](GLOSSARY.md#stm32n657) (Cortex-M55) on 2026-12-22. This is the first step of the firmware port (`OI-FWHUB-55`).
+
+> **Rev 79 (2026-12-23) — the bootloader is built for the STM32N657 too (§4.18).** The next paragraph and §4.16.2 are the record of what the first step left open.
+
+**`main` now links two images for two different chips.** `np_application.elf` is for the STM32N657. `np_bootloader.elf` is still for the i.MX RT1062, because nearly all of it is that part's registers. They cannot boot as a pair. Neither could run before this change either: the application's platform layer traps at its first call (§4.8).
+
+#### 4.16.1 What the application is built with
+
+| | Now | Was |
+|---|---|---|
+| CPU flags | `-mcpu=cortex-m55 -mthumb -mfloat-abi=hard -mcmse`, written once, in `firmware/cmake/arm-none-eabi.cmake` | Cortex-M7 |
+| Device layer | `firmware/vendor/stm32n6/`, `firmware/vendor/cmsis6_core/` | `firmware/vendor/mcux_sdk/`, removed 2026-12-23 |
+| FreeRTOS port | `ARM_CM55_NTZ`, Secure state only | `ARM_CM7`, removed 2026-12-23 |
+| Image, constants and `.bss` | AXISRAM1, `0x34064000`, 624 KiB | OCRAM2, 440 KiB |
+| `.data`, FreeRTOS heap, MSP stack | DTCM, `0x30000000`, 128 KiB | DTCM, 512 KiB |
+| Core clock the image assumes | 600 MHz, not yet set by any code (§4.16.3) | 600 MHz |
+
+The addresses and sizes are ST's (`stm32n657xx.h`), and `np_app_link_agreement_tests` compares the linker script with that header. Both regions exist after reset with no register written: AXISRAM1 is enabled (RM0486 Rev 5 §10.4, p. 295) and 128 KiB is the DTCM size `SYSCFG_CM55TCMCR` resets to (p. 812). So the FlexRAM step the RT1062 needed (§4.10) has no equivalent here. The image starts above the 400 KiB FLEXRAM window, so enlarging a TCM later cannot take memory from under it (p. 293).
+
+Measured on 2026-12-22 with arm-none-eabi-gcc 13.2.1: loadable image 119,912 B, AXISRAM1 use 322,616 B of 638,976 B, 0 undefined symbols.
+
+#### 4.16.2 What the boot loader must do, when it is ported
+
+1. Copy the image to `0x34064000` and jump through its vector table.
+2. Hand over in the Secure state with the SAU disabled. ST's `SystemInit()` leaves `SAU->CTRL` as it finds it.
+3. Clean the D-cache and turn it off. The boot ROM uses it unless a fuse says otherwise (`OTP_WORD11` bit 0, RM0486 p. 235). `main()` halts if it is on, and does not turn it off itself: if it was on, part of the image may never have reached RAM (§4.14.5).
+4. Choose an address for the hand-over block (`NP_BOOT_HANDOFF_ADDR`).
+5. Write the whole 128 KiB of DTCM, in whole words, before the hand-over. DTCM has ECC and is not among the RAMs the hardware erases on reset (RM0486 Tables 33 and 34, p. 291), and a store narrower than a word reads the old word first. The application clears only `.dtcm_bss`. Its 8 KiB MSP stack is used before any code could clear it, and byte-sized locals are stored there. **Bench check:** no TCM ECC error is raised between the hand-over and the start of the scheduler.
+6. Set the core supply in `PWR_CR1` as early as it can and before it changes any clock, then read it back (RM0486 pp. 358, 387). It can be written only once after a power-on, so after a warm reset the bootloader must accept that it is already set. The value is a board decision (`OI-FWHUB-58`). **Bench check:** read `PWR_CR1` when the first-stage image starts, because ST's guide does not say whether the boot ROM writes it.
+7. Restore the comparison of its staging area with the application's image region. `test_bootloader_is_still_the_rt1062_one` fails when the bootloader's RAM moves, and says so. That duplication is the one that shipped Defect C (§4.3).
+
+*§4.18 does items 1 to 5 and 7. For item 6, the write and the read-back are built and refuse until the supply is chosen.*
+
+The boot ROM uses AXISRAM2 from `0x34100000`, and it loads the first-stage image into the same bank (ST UM3234 Rev 6, Figure 8, p. 23). The application's region ends at `0x340FFFFF`, below both.
+
+#### 4.16.3 The clock is chosen, and nothing sets it yet
+
+> *Superseded the same day by §4.17, which sets it.*
+
+`configCPU_CLOCK_HZ` is 600 MHz (`CLAUDE.md` §4.1). That is the part's maximum without overdrive, at the core voltage it has after reset (ST DS14791 Rev 12, Table 25, p. 140). `np_platform_clock_init()` still traps, and `main()` still halts unless the RCC registers read back as 600 MHz (§4.11).
+
+After a cold boot the boot ROM hands over at 400 MHz, or at 64 MHz if a fuse turns its PLL off (ST UM3234 Rev 6, pp. 26-27). At 400 MHz a 200 ms heartbeat takes 300 ms, which the 1.5 s watchdog does not notice. That is why the clock is read back instead of assumed.
+
+#### 4.16.4 Fails closed until its driver is written
+
+| Function | On the STM32N657 now |
+|---|---|
+| eMMC (`np_emmc_sdmmc.c`, §4.20) | Built. Every call returns `NP_ERR_EMMC_INIT` until the board declares how the card is connected (`OI-FWHUB-62`), so a factory reset fails and reports no erase |
+| Random numbers | **Driver written** (`np_trng_n657.c`, `REQ-SW02-20`), and never run on the part. Until 2026-12-23 every call failed |
+| The factory reset's in-progress flag (`np_fr_hal_warm_reset_flags()`) | Driven since §4.19. Until then it trapped: it was written to `SNVS_LPGPR1` by address, and on this part that address belongs to something else |
+| The bootloader's hand-over block (`np_image_floor_handoff.c`) | Read again since §4.18, at its new address (`REQ-SW02-24` (g)) |
+
+The flag's replacement must be a register or RAM that keeps its value across a system reset. AXISRAM1, AXISRAM2 and AHBSRAM2 do not: the hardware erases them (RM0486 p. 291). Nothing else on the main processor relies on RAM keeping its contents across a reset. The bootloader keeps one such word, `SNVS_LPGPR0`.
+
+**For driver code:** include `np_platform_device.h`, not ST's header. ST gives a file compiled without `-mcmse` the Non-secure address of every peripheral, and such a file compiles. `np_platform_device.h` refuses it.
+
+#### 4.16.5 What changed in the checks
+
+- **CI steps on the image.** The FlexRAM step is replaced by one that checks the initial stack pointer against the top of DTCM. The budgets keep their percentages (UC-238), of 624 KiB. The other steps are unchanged in what they check.
+- **The job keeps its name,** "Main firmware (i.MX RT1062, Class B)". It is a required-check context, and renaming it without the ruleset would un-gate the branch (§6.7.8).
+- **Coverage floors.** `np_app_link_agreement_tests` 202 → 185, `np_app_cache_agreement_tests` 84 → 80 and `np_app_clock_agreement_tests` 84 → 77: the removed cases compared the application with the RT1062's FlexRAM partition and with NXP's startup files and default clock, which it no longer uses.
+- **New guards, each shown to fail by breaking what it guards:** the image region, the DTCM size, the core clock, the read-back order, the D-cache rule, an unported bootloader, a constructor in the image, and a register file built without `-mcmse`.
+
+**Not verified here:** nothing has run on an STM32N657. The RM0486, UM3234 and DS14791 figures were read from ST's documents by the session that holds them and not by the one that wrote this.
+
+### 4.17 The 600 MHz clock setup (2026-12-22)
+
+> **Rev 78 (2026-12-22) — `np_platform_clock_init()` is written.** It halts at its first step until the board's core supply is chosen (`OI-FWHUB-58`), so the image still does not run.
+
+`np_platform_clock_init()` takes the CPU from whatever clock it finds to 600 MHz, AXI to 400 MHz, and AHB and APB to 200 MHz (`REQ-SW02-26`). The sequence is `firmware/platform/include/np_clock_n657.h`. It moves the CPU and buses to the internal oscillator, stops PLL1, starts the crystal and its failure detector, sets PLL1 to 1200 MHz, sets the dividers and bus prescalers, and switches back. Every wait is bounded, and a wait that runs out halts with its own label.
+
+**The crystal, not the internal oscillator.** The internal one drifts by up to 5% (ST DS14791 Rev 12, Table 56, p. 166). A nominal 600 MHz could be 630 MHz, above the part's maximum at this core voltage, and the read-back in `main()` could not see it. [USB](GLOSSARY.md#usb) needs a crystal in any case (RM0486 Rev 5, p. 459).
+
+**The crystal is 48 MHz, provisionally** (UC-430). It is one constant, in `np_board_clock.h`. The PLL factors follow from it, and ST's `SystemCoreClockUpdate()` is built with the same constant. A crystal that cannot give these clocks exactly, or that USB cannot use, does not compile. **No register can show that the board carries a different crystal,** so its frequency must be measured on the bench.
+
+**If the crystal fails later, assume the CPU stops.** The hardware also turns off a PLL that runs from a failed crystal (RM0486 p. 438), and the CPU runs from that PLL. No automatic switch to the internal oscillator was found in the manual. That means "not found", not "excluded". So what protects the wearer is the heartbeat stopping: the safety MCU's 1.5 s watchdog then cuts every stimulation enable line, with no main-processor software involved. If the CPU does keep a clock, the failure detector raises an [NMI](GLOSSARY.md#nmi) that cannot be masked (pp. 434, 476), and the handler halts. If the CPU stops, the handler does not run and no label is recorded.
+
+The detector's bypass stays off for that reason. With it on, the PLL would relock on a slower clock, and the halt would depend on that and on the handler running (p. 434). The failure must not be wired to a tamper event, which would clear the backup registers (p. 434).
+
+Software cannot turn the detector off again (pp. 434, 497). If the bootloader turned it on, the setup stops the crystal with the detector still armed. The manual says the detector does not work while the crystal is off (p. 434), so no false failure is expected.
+
+**Bench checks**
+
+- Stop the crystal during stimulation. Measure the time until every enable line is off, and whether the NMI handler ran.
+- Run the clock setup with the detector already on, and see that no failure is raised.
+
+**The core supply is checked, never written, by the application.** The bootloader writes it (§4.16.2). The application halts if none is declared in `np_board_supply.h`, or if the part does not match.
+
+**How it was checked.** `np_clock_n657_tests` runs the device's own sequence on a model of the clock controller, from three starting points, and works out every clock after every write. Ten deliberate breaks of the sequence were each caught. The driver compares every register offset and bit it uses with ST's header at compile time. The PLL steps match ST's own driver (`stm32n6xx_hal_rcc.c` v1.4.0, read and not vendored).
+
+**Not known or not checked**
+
+- It has not run on the part. The model is written from the same manual pages as the code.
+- No wait-state setting for AXISRAM at these clocks was found in RM0486. That means "not found", not "none needed".
+- Drivers that take a clock from PLL1 must start after this step, because it stops PLL1.
+
+### 4.18 The bootloader is built for the STM32N657, and does not boot yet (2026-12-23)
+
+> **Rev 79 (2026-12-23) — `np_bootloader` links for the STM32N657.** This is pull request 1 of the bootloader port (`OI-FWHUB-55`). The image stops itself before it reads the eMMC, because the drivers and board facts it needs are missing (§4.18.4).
+
+#### 4.18.1 Memory
+
+| Region | Address | Holds |
+|---|---|---|
+| Boot ROM header | `0x34180000`, 1 KiB | Not in the image. ST's signing tool writes it in front of `np_bootloader.bin` (`OI-FWHUB-60`) |
+| Bootloader | `0x34180400` upward | Vector table, code, constants, `.data`, then `.bss` |
+| Stack | 8 KiB, below the hand-over block | Its lower end is in `MSPLIM`, so an overflow faults |
+| Hand-over block | `0x341FFFC0`, 64 bytes | What the hub reads at bring-up (`np_boot_handoff.h`) |
+| Application | `0x34064000`, 624 KiB | Copied here, verified here, run here |
+
+The first four are the 512 KiB first-stage image space, the upper half of AXISRAM2 (ST UM3234 Rev 6, Figure 8, p. 23). The guide also prints other addresses (Table 20, p. 22; Figure 4, p. 8), so the load address is one constant and a bench check.
+
+**There is no figure for the largest bootloader.** The RT1062's 48 KiB was that part's ROM load limit. Here the image, `.bss`, stack and hand-over block share the 512 KiB, and the link fails when they do not fit. Measured on 2026-12-22 with arm-none-eabi-gcc 13.2.1: image 27,232 B, `.bss` 4,648 B, 483,128 B free. `ld` prints about 100% for the region because the stack is at its top.
+
+#### 4.18.2 Start-up and hand-over
+
+Start-up (`np_boot_startup.c`) masks interrupts, sets the stack and its limit, gives access to the vector registers, clears `.bss`, sets the vector table, and turns the MPU and the D-cache off. **The MPU matters on production parts only:** on a locked part the boot ROM leaves it allowing execution only inside the bootloader (ST UM3234 Rev 6, Table 4 and p. 7), and on an unlocked one it does not. Left on, every development board would work and every production one could fault at the jump. The D-cache stays off for the bootloader's whole life. A fault causes a system reset.
+
+The hand-over (`np_main.c` `load_and_jump()`, `np_handover.c`) runs in this order. A step that fails stops it.
+
+1. Copy the image to `0x34064000`, hash it there and verify its signed header.
+2. Check its first two vectors: a stack pointer in the application's DTCM, and an entry address inside the image. This refuses a signed image that was built for another part or address.
+3. Finish the rollback-floor work and wipe the RPMB key.
+4. Record the bank being booted, and read it back.
+5. Wipe the dead stack. Then seal the RPMB key (§4.21).
+6. Write all 128 KiB of DTCM in whole words.
+7. Check that the D-cache and the MPU are off. Turn the SAU off and check it. Turn off every interrupt and SysTick. Invalidate the I-cache.
+8. Clear the core and vector registers and the stack limit, then jump.
+
+#### 4.18.3 Defects found in the old code
+
+- **The stack wipe could corrupt its caller.** `wipe_dead_stack()` was C. The compiler saved `r4` below the stack pointer the loop had already read, so the loop cleared that copy, and the caller got `r4` back as 0. It is now assembly that saves nothing. Found in the disassembly of this build.
+- **`.bss` was never cleared.** Static state such as "the eMMC is initialised" started as whatever the RAM held.
+- **A fault re-entered the reset handler from the fault handler,** so the application would have been started at a priority where it takes no interrupt.
+
+#### 4.18.4 Fails closed until it is built
+
+| Missing | What the bootloader does now |
+|---|---|
+| The board's core supply (`OI-FWHUB-58`) | Halts first, and writes no supply setting (`np_boot_supply.c`) |
+| A store that survives a warm reset, for the OTA trial, the boot bank and the factory-reset flag | **Built, §4.19.** The bootloader halts before it reads a bank only if the store cannot be written. Without it the application would confirm, or overwrite, the wrong bank |
+| The eMMC's controller and pins (`OI-FWHUB-62`) | The driver is built (§4.20) and every call fails, so no bank is readable |
+| Random numbers (`np_trng_n657.c`, shared) | **Driver written** (`REQ-SW02-20`), and never run on the part. A failure clears the buffer and refuses every later call |
+| RPMB key | **Built, §4.21.** It gives no key until the eMMC can be read, because it needs the eMMC's CID. So the rollback floor is unreadable and every OTA and DFU image is refused |
+| USB DFU (`np_dfu_unbuilt.c`, `OI-FWHUB-59`) | Refused, then halts. A helmet with two bad banks has no recovery path |
+
+A halted main processor sends no heartbeat, so the safety MCU keeps every stimulation enable line off (`CLAUDE.md` §4.2).
+
+The i.MX RT1062 sources these replace are in no image. They stay in the tree with their host tests until the port removes them.
+
+#### 4.18.5 What changed in the checks
+
+- `np_app_link_agreement_tests` compares the bootloader's staging area with the application's region again (Defect C, §4.3). It also compares the hand-over block's address, the DTCM the hand-over fills, and the first-stage space, each with its source.
+- `np_bootloader_app_image_tests` checks the vector rule and the order of the start-up and hand-over steps. The RT1062 tiling cases are gone.
+- The bootloader's FlexRAM step in CI is replaced by one on the linked image. It checks the staging area against the application's linker script, the first two vectors, the 32-byte length, and that no RT1062 register source is in the image.
+- Sixteen deliberate breaks of the code, the linker script and the constants were each caught by the host tests, and an RT1062 source added to the image was caught by the CI step.
+- The job keeps its name, "Bootloader (i.MX RT1062)", for the reason in §4.16.5.
+
+#### 4.18.6 Bench checks
+
+- The load address and the image header (`OI-FWHUB-60`).
+- **Repeat the hand-over on a locked part** (§4.18.2). A pass on an unlocked board does not cover it.
+- `PWR_CR1` as the first-stage image starts (§4.16.2, item 6), and how long `PWR_VOSCR.ACTVOSRDY` takes to set after the write (UC-434).
+- No TCM ECC error between the hand-over and the start of the scheduler.
+- The stack's high-water mark (UC-433).
+
+**Not verified here:** nothing has run on an STM32N657. The UM3234 and RM0486 figures were read by the session that holds those documents, not by the one that wrote this.
+
+### 4.19 Two flags survive a warm reset (2026-12-23)
+
+> **Rev 80 (2026-12-23) — the OTA trial, the running bank and the factory-reset flag have a store.** The bootloader no longer halts for want of one. It still halts before the eMMC until the core supply is chosen (§4.18.4).
+
+| Word | Register | Holds | Written by |
+|---|---|---|---|
+| BOOT | `TAMP_BKP8R` | Trial pending, attempts, the bank, DFU request, and a magic (UC-435) | The bootloader, and the application when it stages or confirms an update |
+| RESET | `TAMP_BKP9R` | Bit 0: factory reset in progress | The application at R-3 and R-11, and the bootloader when it has erased everything again |
+| PROBE | `TAMP_BKP10R` | Nothing. It is written to prove that a write lands | Both, when they open the store |
+
+One driver serves both images (`firmware/bootloader/src/np_warm_store.c`, `REQ-SW02-28`).
+
+**Why the backup registers.** A system reset does not touch them (ST RM0486 Rev 5, p. 3103). The backup SRAM also survives, but it has ECC and needs initialising, and its size is not needed. Registers 0 to 7 stay free because they are the slots for a hardware boot key (p. 3066).
+
+**Opening the store.** Write access is lost at every system reset (`PWR_DBPCR`, p. 393). So each image turns on the bus clock, gives itself write access, checks that no tamper flag is set, and writes and reads back the probe word. If any step fails, the bootloader halts before it reads a bank, and the application halts.
+
+**A cleared store is a power loss.** A power loss and a confirmed tamper both clear the words, and while a tamper flag is set they read as 0 (pp. 3063, 3103). A 0 therefore never means "bank A":
+
+- **OTA trial.** With no magic there is no trial, and the last confirmed bank boots (`REQ-SW02-24`).
+- **Running bank.** The application learns that the bank is not known (`np_boot_selector_running_bank()`), and `np_ota_confirm_boot()` records nothing. Before, it would have confirmed bank A whichever bank was running. **Whoever writes the application's update path must choose the bank to overwrite with the same call.** It must also call `np_boot_selector_ready()` before the first of these calls and handle `false`: without write access a write is silently ignored. No application code calls them yet.
+- **Factory reset.** The durable marker in Config finds an interrupted reset without the flag (`NP-FW-EMMC-002` §B.4). `np_factory_reset_tests` clears the flag before every step from R-5 to R-10, once and then again during the resumed reset. The next boot either erases everything again or serves no data.
+
+**Bench checks**
+
+- Both words after a power-on, a watchdog reset, a software reset and a pin reset.
+- Whether the boot ROM uses backup registers 8 to 10. Its guide (ST UM3234 Rev 6) does not mention backup registers.
+- What the words and `TAMP_SR` read after a tamper, if tamper detection is ever turned on (`OI-SEC-05`).
+
+**Not verified here:** nothing has run on an STM32N657. The host tests run the real driver on a model of these rules, written from the same pages as the code.
+
+### 4.20 The eMMC driver for the STM32N657 (2026-12-23)
+
+> **Rev 82 (2026-12-23) — `np_emmc_sdmmc.c` replaces the stand-in, in both images.** It refuses to start until the board says how the eMMC is connected (`OI-FWHUB-62`), so neither image reads the card yet.
+
+The driver is `firmware/platform/src/np_emmc_sdmmc.c`, behind the unchanged `np_emmc.h` and `np_emmc_rpmb.h` (`REQ-SW02-29`). The bootloader and the application compile the same file. The i.MX RT1062's driver, its clock header and that header's test are deleted. The card's own command sequences were kept as they were (`np_emmc_proto.h`, `np_emmc_sanitize.h`, `np_emmc_erase_range.h`).
+
+> **Rev 87 (2026-12-23) — the wait for the pins' supply is gone.** The driver as first merged waited for a "supply ready" flag that ST's errata sheet says never sets, so on any supply but VDD, the recommended one included, the card would never have started. The test model had a flag that worked. It now behaves as the sheet says, and the old driver fails against it.
+
+#### 4.20.1 Choices
+
+- **The CPU moves the data; the controller's [DMA](GLOSSARY.md#dma) is off.** The DMA is Non-secure after reset, and all the memory here is Secure (ST RM0486 Rev 5, pp. 252-256). It could not be assumed to reach a buffer in DTCM. It would also go wrong the day the D-cache is turned on (§4.14). The driver reads back that the DMA is off, and fails if it is not. The cost is CPU time during a transfer.
+- **Hardware flow control is on.** The controller stops the card's clock when its FIFO cannot keep up, so a task switch in the middle of a block loses nothing (ST RM0486 Rev 5, pp. 1399, 1401). The AHB clock must be at least half the card clock (Table 225, p. 1406), and it always is, because the card clock is divided from it.
+- **The clock source is the AHB clock.** It runs whenever the CPU does, and no other code has to set it up. The divider is worked out from the registers each time, because the bootloader runs on the boot ROM's clocks and the application on its own (`REQ-SW02-19`).
+- **The board promises that the pins' supply is up; the driver cannot check.** The part's voltage monitoring of these supplies does not work (ST ES0620 Rev 5, §2.2.29, p. 14), so the driver declares the supply valid and connects the pins, as ST's manual says to do without monitoring for a supply tied to VDD (ST RM0486 Rev 5, p. 367). It refuses to start unless the board says the supply is up before the part leaves reset (`io_supply_up_first`). It never selects the 1.8 V range, which damages the part when the pins are at 3.3 V (pp. 395, 397), and refuses to start if something else has.
+- **The pins' output compensation is ST's fixed code, `0x287`,** for the card's supply only. The reset value can put the clock's [duty cycle](GLOSSARY.md#duty-cycle) out of specification (ES0620 §2.2.20, p. 11). The driver does not check that the write took effect: a card that suffers from the clock's shape fails its CRC checks.
+- **The controller's clock source stays at its reset value.** With another one selected, a software reset can leave the boot ROM without that clock, and the helmet does not start (ES0620 §2.2.22, p. 12).
+- **At most 52 MHz, single data rate.** In the application that is 50 MHz.
+- **The card's ID is checked before it is given out.** The RPMB key is derived from it and programmed once (`REQ-RPMBK-07`). The ID carries its own CRC, so a wrong byte order or a damaged bit gives an error, never a wrong key (`np_emmc_read_cid()`). An ID of all zeros or all ones, which is what a failed register read gives, passes its own CRC, so it is refused by a rule of its own.
+- **More than one block goes in one command** (CMD23 with CMD18 or CMD25). The old driver sent one command per block.
+
+#### 4.20.2 What happens when something fails
+
+After a failed transfer the card may still be sending, or waiting for data. The driver resets the controller, starts the card again from CMD0, selects the same partition and returns the error. A read that failed clears its whole buffer. After a failed partition switch the user area is selected. If the restart fails too, every call fails until `np_emmc_init()` succeeds. So one bad block in one firmware bank does not stop the bootloader from trying the other.
+
+#### 4.20.3 Defects found in the old driver
+
+- **A partition switch would have left the helmet unable to start.** It wrote the whole of `PARTITION_CONFIG` and cleared the field that names the boot partition. The STM32N657's boot ROM reads the bootloader from that partition (ST UM3234 Rev 6, p. 16), and the card keeps the field without power. The new driver changes only the access bits.
+- **A data CRC error was ignored.** The list of errors the old driver looked for left that flag out, so a block damaged on the bus was taken as good.
+- **A plain write did not ask the card whether it had worked.** Only the zeroing step did (`REQ-SW02-21`). Now every write does.
+
+#### 4.20.4 How it was checked
+
+`np_emmc_sdmmc_tests` runs the device's own file on a model of the clock controller, the pins, the controller and the card. The model reports anything the part or the card forbids, such as a clock over the card's limit or a command to a busy card. Twelve kinds of fault are injected at every command of eight operations in turn, and at every command of the rollback-floor read. Thirty-three deliberate breaks of the code were each caught. The device build compares every register address and bit with ST's header.
+
+The controller's rules were checked against ST RM0486 Rev 5 by the session that holds it: flow control (pp. 1399, 1401), the FIFO and its flags (pp. 1398, 1444, 1455), the data timer and the end of a transfer (pp. 1396, 1400, 1439), responses (p. 1437), power-on (p. 1433), the gap between register writes (pp. 1436, 1438) and the pins' supplies (pp. 367-368, 395-399). Which pin is on which supply comes from the datasheet's pin table (ST DS14791 Rev 12, Table 18 and p. 112). RM0486 p. 395 differs from it on PH3 to PH8, and the datasheet's supply figure (p. 137) agrees with the pin table. The manual does not say in words that the end of a write waits for the card to stop being busy, so the driver asks the card (CMD13).
+
+#### 4.20.5 What only a bench can show
+
+- That it works at all: it has never run on the part, and the model was written from the same pages as the driver.
+- That `SYSCFG_VDDIO4CCCR` (or the one for the supply chosen) reads back `0x287`. ST's sheet can be read to say that the write also needs a second supply declared valid (ES0620 §2.2.19, p. 11).
+- The pins, their electrical settings and their supply (`OI-FWHUB-62`), and the signal quality at 50 MHz.
+- What access settings the boot ROM leaves. After a reset, Secure and Non-secure code can both reach the controller (p. 254); closing it to Non-secure code is `OI-FWHUB-64`.
+- That the card's ID passes its CRC check on the real controller, compared with the ID read by another host. Do this before any RPMB key is programmed.
+- That a restart from CMD0 recovers a real card in the middle of a transfer.
+- That the card answers CMD8 while the RPMB is selected. If it does not, the rollback floor is unreadable and every update is refused.
+- How long the card takes to read, program and SANITIZE, against the bounds in UC-440, UC-252 and UC-202.
+- Whether the selected card needs a power class set for 8 lines at 52 MHz. The driver does not set one.
+
+### 4.21 The RPMB key, its seal, and the locked-part check (2026-12-23)
+
+> **Rev 84 (2026-12-23) — the bootloader derives the RPMB key on the STM32N657 and seals it before the application starts.** It gives no key yet, because the eMMC driver refuses to start until the board says how the eMMC is connected (`OI-FWHUB-62`).
+
+#### 4.21.1 The boot order
+
+1. **Is the part locked, and did the boot ROM authenticate this image?** (`np_boot_lifecycle.h`, `REQ-SW02-31`)
+2. The core supply, the warm-reset store and the eMMC, as before (§4.18, §4.19).
+3. The RPMB key is derived whenever the rollback floor is read or raised, and wiped after each use.
+4. At the hand-over: the last floor work, the wipe of the key and the dead stack, **the seal**, then the jump. A seal that does not read back, or a key still loaded in SAES after it, stops the hand-over (`REQ-RPMBK-09` (e)).
+
+#### 4.21.2 The locked-part check
+
+On a locked part the bootloader goes on only if the boot ROM reports that it authenticated the image (`authStatus` 2, ST UM3234 Rev 6, Table 23, p. 25). On an unlocked part the ROM runs an image that fails authentication (p. 35), so there is nothing to ask. **This check does not make a part secure.** The ROM does that, once the part is locked (`OI-SEC-02`).
+
+The lock is OTP word 18, which is not shadowed: its register reads 0 until software reloads it (ST RM0486 Rev 5, Table 17, p. 231; p. 205). A bare read would make every part look unlocked. The reload and the read are done twice, because the manual does not say how soon the busy flag rises. Any doubt counts as locked: a failed or unfinished reload, a BSEC that has not initialised or does not read closed, or a lock field with only some bits set.
+
+So a board that was reopened or started in development boot halts here. It could not derive the RPMB key either (`OI-SEC-04`).
+
+#### 4.21.3 The key
+
+`np_rpmb_key_saes.c` is the register code under `np_rpmb_key_n6.c` (`REQ-RPMBK-12`). Three points decide whether the key is right:
+
+- **The engine is tested first.** Before each derivation it must reproduce the AES-128 example of FIPS 197 under a software key. A wrong byte order would pass every other check and give a stable, wrong key, which could never be corrected on a keyed eMMC.
+- **The context is read back.** A write the engine ignored would give another key.
+- **The random number generator runs first,** because SAES draws from it after every reset (RM0486 p. 2308). An error in that draw, at the reset or at any block, gives no key.
+
+#### 4.21.4 What changed in the checks
+
+- `np_bootloader_rpmb_key_tests` also runs the register code and the locked-part rule on a model of the registers. Seventeen deliberate breaks were each caught.
+- `np_bootloader_app_image_tests` checks that the seal comes after the last wipe and before the jump, and that the locked-part check comes first.
+- A CI step fails an image that can derive the key and does not contain the seal.
+- The stub that always failed (`np_rpmb_key_unbuilt.c`) is gone, and its test with it.
+
+#### 4.21.5 Bench checks
+
+- `authStatus` reads 2 on a locked part, 52 bytes into the context at `0x34100000`.
+- OTP word 18 after a reload, on an unlocked and on a locked part.
+- The bootloader's checks in `np_rpmb_key_n6.h`. **The one that blocks the factory step:** whether the derived key is the same before and after the part is locked.
+
+**Not verified here:** nothing has run on an STM32N657. The figures were read by the session that holds ST's documents.
+
+### 4.22 ST's errata sheet, read against the port (2026-12-23)
+
+> **Rev 86 (2026-12-23) — ST's list of the STM32N657's known faults is read against the firmware.** The clock setup now lets the crystal settle, and a CI gate keeps three groups of clock fields at the values ST says are safe.
+
+Source: ST ES0620 Rev 5 (August 2026), all of §2.1, §2.2 and §2.5, and the serial, timer, USB and power-delivery sections. Sections for parts of the chip NeurOne does not use were not read closely. `OI-FWHUB-72` tracks what is open.
+
+**It matters which silicon revision is bought.** The provisional choice is revision X only (the principal, 2026-12-23, `OI-FWHUB-56`). ST lists revisions Z, B and X. "Z" below means the fault is in revision Z only.
+
+| ES0620 | Fault | What it means here | State |
+|---|---|---|---|
+| §2.2.22, p. 12 | After a software reset the boot ROM can fail if one of its clock selectors was not at its default | Firmware resets by software after a fault, an update and a factory reset. A selector is never moved, because a fault gives no chance to restore it | **Held by a gate** |
+| §2.2.15, p. 9 | A backup-domain reset (`VSWRST`) drops the core voltage for good when the internal converter is in use | The converter is the provisional core supply (`OI-FWHUB-58`) | **Held by the same gate** |
+| §2.2.1, p. 7 | The APB clock prescalers do nothing | APB runs at the AHB rate, 200 MHz, which is within its limit (`REQ-SW02-26`) | **Held by the same gate** |
+| §2.2.24, p. 12 | The crystal's ready flag means the first cycles were seen, not that the clock is stable | The clock setup waits after the flag, and stops if the flag drops (`REQ-SW02-26` (f)). The time is provisional (UC-454) | **Built** |
+| §2.2.29, p. 14 | The supply monitors do not work for the I/O supplies, USB and the core voltage | No firmware or safety argument may rely on them. The eMMC driver waited for one. Now the board declares that the card's supply is up (§4.20) | **Built;** the board's part is open (`OI-FWHUB-62`) |
+| §2.2.18, p. 10 | A reset through the `NRST` pin may not work and may need a full power cycle (Z and B) | Nothing says yet what drives `NRST`. ST's workaround runs once at start-up | **Open:** the schematic |
+| §2.2.9 to §2.2.13, pp. 8-9 | Secure boot: rollback protection error, a 32-bit limit on the version counter, no fallback to a second image (Z) | Secure boot is not configured yet (`OI-SEC-02`) | **Open:** avoid revision Z |
+| §2.2.17, p. 10 | Two security registers can be written only once per power-on, so provisioning needs a power cycle | A step in the factory procedure | **Open:** Manufacturing |
+| §2.2.20, p. 11 | The I/O compensation cell can distort output edges | ST gives a fixed setting. It matters for the fast eMMC lines. The eMMC driver writes it for the card's supply (§4.20) | **Built** for the card's supply. **Open:** the pin map, for the others |
+| §2.2.19, p. 11 | The compensation registers of the I/O supplies are reachable only after the supply is marked valid | The order of the step above. The eMMC driver keeps it. The sheet can be read to need a second supply marked valid, which the driver does not do | **Built** for the card's supply, with a bench check (§4.20.5). **Open** for the others |
+| §2.2.5, p. 7 | The usual ID register does not tell the revisions apart (no workaround on Z; on B, read the boot ROM instead) | Firmware cannot take the revision from `DBGMCU_IDCODE` | Noted |
+| §2.2.4, p. 7 | Standby draws too much current (Z) | NeurOne does not use the chip's Standby (`OI-SEC-06`) | Noted |
+| §2.1.2, p. 6 | The debugger is unreliable with the D-cache on (Z) | The application runs with it off (§4.14) | No effect |
+| §2.5.1, p. 20 | The eMMC controller does not check end bits | ST: the data received is correct | No effect |
+| §2.11.1, p. 25 | I²C can misread data if its clock is too slow | A lower limit on the I²C clock | For the I²C driver |
+| §2.11.2, p. 26 | I²C can report a false bus error | Clear the flag and go on | For the I²C driver |
+| §2.13.1, p. 27 | The low-power UART can garble bytes at a clock-to-baud ratio of 3 to 4 | Avoid that ratio | For its driver |
+| §2.9.1, p. 24 | Turning off a low-power timer can block Stop mode | Reset the timer instead | For its driver |
+| §2.15.1, p. 28 | The USB VBUS pins do nothing | USB attach must be detected another way | For the USB driver (`OI-FWHUB-59`) |
+| §2.16.2, p. 29 | The [USB-C](GLOSSARY.md#usb-c) controller can misread the charger's advertised current (Z and B) | It matters only if this controller negotiates power (`CLAUDE.md` §2.2, §4.5) | **Open:** the schematic |
+
+**The gate,** `scripts/check-n657-errata.ts`, reads every main-processor source and fails a line that names one of those fields, unless that exact line was reviewed and is listed with its reason. It cannot see a register written by a bare address, or what the boot ROM does.
+
+**The crystal's settling wait** is 10 ms, counted in register reads of at least one cycle each at the internal oscillator's fastest rate. A read takes several cycles, so the real wait is several times longer. It delays only the start-up, before any stimulation can be enabled. A crystal that is still off frequency after the wait would not be seen: no register shows it (§4.17).
+
+**How it was checked.** `np_clock_n657_tests` counts the reads before the failure detector and the PLL start, and drops the ready flag half-way through. Four deliberate breaks were each caught: no wait, a wait counted at the nominal 64 MHz, a dropped flag ignored, and a wait placed after the detector. The gate's self-test has fifteen cases.
+
+**Not verified here:** nothing has run on an STM32N657.
+
 ## 5. Specified workflows
 
 **Two** scoped workflow files, not one, plus the unscoped `build-all.yml` backstop in §5.5 — three files in total. The Class C safety MCU gets its own workflow rather than a matrix leg — decision 2026-08-08, closing OI-SWCI-03.
@@ -2189,7 +2523,7 @@ The guard checks the two correspondences §5.0 is built out of:
 | `scripts/check-rev-callouts.ts` | `tooling-ci.yml` `doc-naming` | Verify that a document's revision callouts name revisions it has, and name each one once. | `docs/**` |
 | `scripts/check-revision-fragments.ts` | `tooling-ci.yml` `doc-naming` | Verify that a pull request follows the revision scheme in force (`docs/revisions/policy.json`). | `docs/**` |
 | `scripts/check-open-item-ids.ts` | `tooling-ci.yml` `doc-naming` (`--open-prs` on a pull request) | Verify that no two open items on `docs/status/pending-decisions.md` carry the same ID, and, on a pull request, that no other open pull request raises an ID this one raises. | `docs/**` |
-| `scripts/check-id-collisions.ts` | `tooling-ci.yml` `doc-naming` (`--open-prs` on a pull request) | On a pull request, no other open pull request defines anew a requirement or register ID this one defines anew (a requirement or risk ID across documents, any other ID within its document); on a push, count the definitions. | `docs/**` |
+| `scripts/check-id-collisions.ts` | `tooling-ci.yml` `doc-naming` (`--open-prs` on a pull request) | On a pull request, no other open pull request defines anew a requirement or register ID this one defines anew (a requirement, risk, FAI item or HFE-R ID across documents, any other ID within its document); on a push, count the definitions. | `docs/**` |
 | `scripts/check-wavelength-register.ts` | `tooling-ci.yml` `doc-naming` (`--open-prs` on a pull request) | A released set of wavelength rules is never changed; on a pull request, no other open pull request releases one of its new versions with a different set, or its new set under another version. | `common/npps/wavelength-rules-register.json` |
 | `scripts/check-section-refs.ts` | `tooling-ci.yml` `section-refs` | Section references stay resolvable and machine-parseable. | `<tree>` |
 | `scripts/check-front-matter-lines.ts` | `tooling-ci.yml` `section-refs` | Every front-matter field starts on its own line, after a blank line. | `<tree>` |
@@ -2201,6 +2535,7 @@ The guard checks the two correspondences §5.0 is built out of:
 | `scripts/check-bench-boundary.ts` | `tooling-ci.yml` `bench-boundary` | Bench mode never reaches the Class C tier. | `firmware/** scripts/check-bench-boundary.ts` |
 | `scripts/check-map2-shdr-boundary.ts` | `tooling-ci.yml` `map2-shdr-boundary` | Map 2 never feeds SHDR, and no sync boundary or per-window delta is ever uploaded. | `app/** common/** firmware/** ci/shdr/shdr_fleet_schema.sql scripts/check-map2-shdr-boundary.ts` |
 | `scripts/check-finite-volatile.ts` | `tooling-ci.yml` `finite-volatile` | `np_float_is_finite` still reads the float's bits through a `volatile` (`OI-SIMFW-31`). | `firmware/common/include/np_float_class.h scripts/check-finite-volatile.ts` |
+| `scripts/check-n657-errata.ts` | `tooling-ci.yml` `n657-errata` | No main-processor source sets a clock field that ST's errata sheet says breaks the part (`OI-FWHUB-72`). | `firmware/application/include/** firmware/application/src/** firmware/bootloader/include/** firmware/bootloader/src/** firmware/cervical_vns/include/** firmware/cervical_vns/src/** firmware/common/include/** firmware/crypto/include/** firmware/crypto/src/** firmware/edf/include/** firmware/edf/src/** firmware/factory_reset/include/** firmware/factory_reset/src/** firmware/hrv_biofeedback/include/** firmware/hrv_biofeedback/src/** firmware/hub_control/include/** firmware/hub_control/modules/** firmware/hub_control/src/** firmware/ota/include/** firmware/ota/src/** firmware/pbm/include/** firmware/pbm/src/** firmware/platform/include/** firmware/platform/src/** firmware/shdr/include/** firmware/shdr/src/** firmware/sloreta_hdtdcs/include/** firmware/sloreta_hdtdcs/src/** firmware/uhdr_key/include/** firmware/uhdr_key/src/** firmware/zone_announce/include/** firmware/zone_announce/src/** scripts/check-n657-errata.ts` |
 | `scripts/check-pbm-model.ts` | `tooling-ci.yml` `pbm-model` | The PBM power/thermal constants have one source, and the C runtime and the TypeScript audits both read it. | `hardware/np_pbm_model.json firmware/hub_control/include/np_pbm_model.generated.h scripts/**` |
 | `scripts/check-unjustified-register.ts` | `tooling-ci.yml` `unjustified-register` (`--open-prs` on a pull request) | `docs/status/unjustified-choices.md` stays an index of what the tree actually marks as unjustified (CLAUDE.md §19), and, on a pull request, no other open pull request adds a `UC-nnn` ID this one adds. | `docs/** firmware/** hardware/** app/** common/** protocols/** simulator/** ci/**` |
 | `scripts/req-trace.ts` | `tooling-ci.yml` `req-trace` (`--check`) | Requirements ↔ tests traceability report; `--check` exits 1 on a bad tag or on a file gaining untraced tests. | `docs/** firmware/** app/** common/** ci/** simulator/**` |
@@ -4918,7 +5253,7 @@ enforces this today:** no check reads the workflow for it (`OI-SWCI-57` part 2).
 | OI-SWCI-38 | **Raised AND CLOSED 2026-09-01 — the third instance of one defect class, see §5.0.** `check-section-refs.ts` declares `CI-Scans: CLAUDE.md section citations in every tracked file of 11 source extensions` and walks from the repository root, but the `web-ci.yml` relevance list that decided whether it ran enumerated `CLAUDE.md`, `docs/**`, `app/android/**`, `firmware/**` and the web surface. **Measured: 34 tracked files carrying a literal `CLAUDE.md §N` citation fell outside it**, almost all `app/ios/**` and `app/NeurOneShared/`; `app/android/**` was on the list only because #249's audit happened to find five dangling Kotlin citations, and iOS was never added. **Resolution:** the guard moved to its own `section-refs` job in `tooling-ci.yml` with **no relevance gate**, because its population is the tracked tree and every enumerable list is narrower than what it scans. Falsified by construction — a citation of a nonexistent section (`§12`) appended to `app/ios/NeurOne/Consent/ConsentStore.swift` was `false` against the old web-ci list and is now reported as `ConsentStore.swift:185` · `§12`, exit 1. Splitting it out also **removed** the last §5.0 exception and made docs/firmware/Android commits cheaper: they no longer run `bun install`, tsc, Vitest and a Vite build to reach two script steps. The general remedy that would have caught all four instances mechanically is **OI-SWCI-08**, closed the same day (§5.0.2): this case is now the `<tree>` row of that guard's axis B, and re-introducing a relevance gate on `section-refs` fails CI | Quality | Closed 2026-09-01 |
 | ~~OI-SWCI-39~~ | **Raised 2026-09-01 during phase 8 (§4.8.5); CLOSED 2026-09-02 (phase 9, §4.10) — and the item as written was half wrong, which is the part worth keeping.** It said the two in-tree declarations "do not agree": `bootloader_imxrt1062.ld` states OCRAM is **512 KiB** at `0x20200000`, the MCUX script states **768 KiB** at the same address. They never described the same memory. `0x20200000` is the **dedicated OCRAM2 array** — 512 KiB, not part of FlexRAM, unaffected by any partition — and the FlexRAM OCRAM aperture starts where it ends, at `0x20280000`; the SDK's 768 KiB is the composite of both under the **default eFuse** split (512 + 256). No contradiction, and "conservative" was true for the wrong reason. **What was genuinely wrong is the clause after it: both scripts asserted a partition that no code chose**, and that is what is fixed. The partition is now a NeurOne decision — **ITCM 0 banks · DTCM 16 banks (512 KiB) · FlexRAM OCRAM 0 banks**, derived from the fact that DTCM is the only region either linker script places a section in — established by `firmware/bootloader/src/np_flexram.c` at B-0 of the boot sequence, and checked in four places: a new host suite (`np_bootloader_flexram_tests`, the 25th Class B target) against hand-worked GPR17/GPR14 oracles, five new cases in `np_app_link_agreement_tests` binding `np_config.h` to both linker scripts, three link-time `ASSERT`s, and two CI steps on the artifacts themselves. With zero FlexRAM OCRAM banks the bootloader's 512 KiB is now exact by construction rather than conservative — which is the specific thing this item asked for | Firmware | ~~Device bring-up~~ |
 | ~~OI-SWCI-40~~ | **CLOSED 2026-09-02 (§4.9).** ~~`np_sw02_platform_hal.h` single-sources 63 platform seams and the module headers single-source the other 30, so the definitions in `firmware/platform/` are compiler-checked. 62 of those 63 are still ALSO declared by an `extern` line inside the `.c` that calls them, so the compiler compares the header against the definition and not against the caller.~~ **Closed as the item specified — include the header, delete the local `extern`s — with the count corrected by measurement: 56 distinct seams across 59 declaration sites in 11 translation units, not 62 across twelve. Seven of the 63 have no caller in `hub_control` at all.** `grep -c 'extern .*_hal_' firmware/hub_control/**/*.c` now totals zero, as it does for `firmware/safety_mcu/src/*.c`. A parsed census over all 56 found **zero pre-existing disagreements** — nothing had drifted yet, which is the same result §4.4.1 got on SW-01 and the same argument for doing it before a driver exists. **What it would have cost was measured:** on the pre-change tree a caller declaring `np_mod_eeg_hal_read_impedance()` as returning `int`, where the definition returns `float`, compiled rc=0 **and linked rc=0** — the image CI gates on zero unresolved symbols would have carried it. Demonstrated by holding a mutation constant across the change (a drifted test double: rc=0, 0 warnings, 1/1 passed before; `error: conflicting types` after). Image byte-identical to phase 8's figures; host suites 31/31. **Scope limits recorded rather than buried:** the guarantee is ABI, not behaviour; a widened return type is caught at the definition site and in none of the three calling modules, `-Wconversion` being off (§4.4.1's negative result, reproduced); and the 84 headerless registry `extern`s found alongside are **not** covered, as OI-SWCI-43. Held by `scripts/check-platform-seam-decls.ts`, which guards the SW-01 contract too — that one had been asserted only in prose since 2026-08-10. | Firmware | Closed |
-| OI-SWCI-41 | **Raised 2026-09-01 during phase 8 (§4.8.5); PARTIALLY CLOSED 2026-09-02 (§4.11) — the verification exists, the configuration step does not.** **There is still no board-level clock configuration in the SW-02 boot path.** `BOARD_BootClockRUN()` lives in the MCUX SDK's board files, which are not vendored because no NeurOne board exists to configure for, and writing one now would encode guesses about the crystal, the PLL loop filter and power-domain sequencing (§4.4). **What changed:** the missing driver is now a counted seam — `np_platform_clock_init()`, the 94th, and the first platform call the image makes — and `main()` verifies the result against the CCM (`SystemCoreClockUpdate()`) and against `configCPU_CLOCK_HZ` before the scheduler starts, halting into the safety-MCU cutoff path on any mismatch. This closes the half that was actually dangerous: a clock configured *wrongly* rescales every FreeRTOS interval uniformly — a 200 ms safety heartbeat becomes 227 ms at the SDK's own default clock — and stays inside the 1.5 s watchdog, so the interlock that would otherwise catch it does not fire. `np_app_clock_agreement_tests` asserts those figures and that the boot path still contains the check. **What remains:** a driver, not a decision. Needs a board. | Firmware | Device bring-up |
+| OI-SWCI-41 | **Raised 2026-09-01 during phase 8 (§4.8.5); PARTIALLY CLOSED 2026-09-02 (§4.11) — the verification exists, the configuration step does not.** **Update 2026-12-22 (§4.17): the configuration step is written for the STM32N657. Open until it has run on the part, which waits for `OI-FWHUB-58`. The rest of this row describes the RT1062.** **There is still no board-level clock configuration in the SW-02 boot path.** `BOARD_BootClockRUN()` lives in the MCUX SDK's board files, which are not vendored because no NeurOne board exists to configure for, and writing one now would encode guesses about the crystal, the PLL loop filter and power-domain sequencing (§4.4). **What changed:** the missing driver is now a counted seam — `np_platform_clock_init()`, the 94th, and the first platform call the image makes — and `main()` verifies the result against the CCM (`SystemCoreClockUpdate()`) and against `configCPU_CLOCK_HZ` before the scheduler starts, halting into the safety-MCU cutoff path on any mismatch. This closes the half that was actually dangerous: a clock configured *wrongly* rescales every FreeRTOS interval uniformly — a 200 ms safety heartbeat becomes 227 ms at the SDK's own default clock — and stays inside the 1.5 s watchdog, so the interlock that would otherwise catch it does not fire. `np_app_clock_agreement_tests` asserts those figures and that the boot path still contains the check. **What remains:** a driver, not a decision. Needs a board. | Firmware | Device bring-up |
 | OI-SWCI-42 | **Raised 2026-09-01 during phase 8 (§4.8.5); RE-SCOPED 2026-09-02 (phase 9, §4.10.6) — the blocker is gone, the placement is not.** As raised: SW-02's static footprint (162,436 B) exceeded the DTCM the MCUX SDK declares for this part (128 KiB), so `.bss` was placed in the application's own OCRAM2 staging reservation, costing the tightly-coupled path for `ucHeap` (65,536 B), HRV's `s_session_pool` (51,804 B) and `np_module_map`'s `s_map`/`s_nvram_scratch` (22,536 + 22,412 B). It recorded that enlarging DTCM "is a FlexRAM decision, not a linker-script one" and waited on OI-SWCI-39. **OI-SWCI-39 is closed and DTCM is 524,288 B, so 162,436 B now fits three times over** — the original question, *which* buffers deserve DTCM, was a rationing question and there is nothing left to ration. `.bss` nonetheless stays in the staging reservation, deliberately: DTCM exists only if three register writes to silicon nobody has run behave as IMXRT1060RM says, and with `.bss` there a partition that failed to take effect would take the heap, every task stack and every static buffer with it, presenting as arbitrary corruption rather than as an immediate fault in `Reset_Handler`. **What now gates this item is one bench confirmation that the partition took effect, not a decision nobody has made.** After that it is a one-line change of the `.bss` output region | Firmware | — |
 | OI-SWCI-41 | **Raised 2026-09-01 during phase 8 (§4.8.5).** **There is no board-level clock configuration in the SW-02 boot path.** `BOARD_BootClockRUN()` lives in the MCUX SDK's board files, which are not vendored because no NeurOne board exists to configure for. The vendored `SystemInit()` disables the watchdogs, enables the I-cache and sets `SystemCoreClock` to the SDK's `DEFAULT_SYSTEM_CLOCK`; it does **not** bring the PLLs up to the 600 MHz `FreeRTOSConfig.h` declares as `configCPU_CLOCK_HZ`. Every FreeRTOS tick, timeout and the 200 ms safety heartbeat interval is therefore derived from a clock nothing establishes. Not build-gating and not fixable without a board: recorded so the gap is not rediscovered on a bench. | Firmware | Device bring-up |
 | OI-SWCI-42 | **Raised 2026-09-01 during phase 8 (§4.8.5); re-scoped 2026-09-02 (phase 9, §4.10.6); CLOSED 2026-09-03 (phase 10, §4.12).** As raised, the item asked *which buffers deserve DTCM*, on a record that re-measurement did not support (§4.11.1): the "162,436 B static footprint" was `.data` + `.bss` + the 8 KiB MSP stack, double-counting a section the linker script already places — the real figure is **154,244 B**; and two of its four named largest contributors, `np_module_map`'s `s_map` and `s_nvram_scratch` (44,948 B together), are dropped by `--gc-sections` and were in no image at phase 8 or since. Its stated cost also named an L1 D-cache that `SystemInit()` never enables, which `firmware/vendor/cmsis_core/VERSION` already said in as many words. **The question is answered for the one buffer it could be answered for.** `ucHeap` (65,536 B) is in `.dtcm_bss` in DTCM: every FreeRTOS task stack is cut from it, which makes its memory class a property of the calling convention rather than a hypothesis about a workload, and it fits the 128 KiB the **default eFuse partition** provides — so it needs nothing from OI-SWCI-39's register writes, and §4.10.6's corruption-vs-fault objection does not reach it (the stack pinned at `0x20080000` already faults first). `NP_DTCM_GUARANTEED_SIZE` and its link assert keep it there. The other 88,404 B of `.bss` stays in OCRAM2 for §4.10.6's reason, and moving any of it is now one attribute per buffer once the bench confirms the partition | Firmware | Closed |
@@ -4937,6 +5272,7 @@ enforces this today:** no check reads the workflow for it (`OI-SWCI-57` part 2).
 | OI-SWCI-55 | **Raised 2026-11-22 with §6.19.** The tree half of a merge queue is in (the `merge_group` trigger on the four workflows that hold required contexts, the merge-group diff base, the two guards in the queue, and correspondence C and rule R7 to keep it so). **2026-11-22 (§6.19.4): deferred.** GitHub offers the queue only on organization-owned repositories, and this one is owned by a personal account; the principal chose to keep `strict: true` and not to move it for now. Open until the repository is organization-owned: §6.19.3 steps 2 to 5 (switch the queue on with merge method `MERGE`; Q6, whether `strict` stays on; record the queue's parameters in `ci/main-ruleset.json`; observe one pull request through the queue) | Steve | — |
 | OI-SWCI-56 | **Raised 2026-12-02 with §6.22; both parts decided by the principal 2026-12-02.** (1) The relevance lists are written by hand. **Decided: a CI check keeps them current**, built as §6.22.9: a weekly traced dispatch from `build-all.yml` compares each list with the files its jobs open, both ways, and the wiring is checked on every pull request. Open until the first traced runs are observed on GitHub and their findings resolved, and while the macOS and Windows jobs of `desktop-package.yml` and `kotlin-ios-ci.yml` are not traced (`fs_usage` on macOS is one shape). (2) `codeql.yml`, `dependency-scan.yml`, `build-all.yml` and `crate-release-watch.yml` run without a changed file by earlier decisions. **Decided: all four stay as they are, as exceptions to the rule** (§6.22.7 item 4) | Quality (the principal) | — |
 | OI-SWCI-57 | **Raised 2026-12-03 with §6.23.** Since 2026-12-02 GitHub blocks `pull_request_target` on public repositories by default, and `main-health.yml`'s runs on it ended `startup_failure`, holding #1212 with the required status pending overnight. **Decided and applied (the principal, 2026-12-03):** a repository Actions event policy, *Main Health Check Allowed*, allows `pull_request_target`, `workflow_run` and `workflow_dispatch` for `main-health.yml` alone. **Observed 2026-12-03:** a `pull_request_target` run and a `workflow_run` run of *Main health* succeed under the policy (§6.23.4 item 2). **Open:** the condition of §6.23.3 (no pull-request code, no added write permission, no secret on a `pull_request_target` job) is enforced only by review; a check on the workflow is the proposed answer, not decided. | Steve | — |
+| OI-SWCI-58 | **Raised 2026-12-25 from the hardware program's document review; checked against `main` `4f7d3b594`. The safety MCU's provisional pin map gives six ADC inputs to pins that already have another job, and one thermal input names the wrong ADC channel.** Pins and channels were read from ST's STM32G071x8/xB datasheet, DS12232 Rev 5 (June 2025), Table 12. Nothing is changed by this row. **(a) Impedance sense against SPI1, confirmed.** `np_safety_config.h:49-50` puts SPI1, the heartbeat link, on PA4 to PA7. Lines 408 to 413 put `NP_IMP0_ADC_CH` to `NP_IMP3_ADC_CH` on `GPIOA` channels 4 to 7, the same four pins. `np_hal_imp_configure()` (`np_hal_impedance.c:143-145`) switches all four to analog whichever channel is asked for. It does not run at boot: `np_hal_spi_slave_init()` runs at `np_safety_main.c:281`, and the switch happens at the first impedance check (`np_safety_main.c:441`, `:529`; `np_impedance_check.c:208`), once, with nothing that restores SPI1 before a reset. *Result:* the first request for [VNS](GLOSSARY.md#vns), [tDCS](GLOSSARY.md#tdcs), [BES](GLOSSARY.md#bes)/tACS or [cervical VNS](GLOSSARY.md#tcvns) after a reset ends the SPI link. No later frame can arrive, so the 1.5 s watchdog clears every enable. **This is fail-safe:** the requested electrical channel is never enabled, because `np_impedance_check_gate()` clears it in the same loop pass and only a new heartbeat can grant it again. Any other line already granted (cranial PBM, for example) stays on until the watchdog, at most 1.5 s, and then goes off. **But none of the four electrical modalities can ever run**, and the ohms read are the levels of SPI lines. **(b) Cervical VNS electrodes against two enable lines, confirmed.** `NP_IMP_CVNS_L_ADC_CH` 8 and `NP_IMP_CVNS_R_ADC_CH` 9 (lines 414 and 415) are PB0 and PB1, which are `NP_EN_BES_PIN` and `NP_EN_TDCS_PIN` (lines 116 to 119). The driver never sets those two pins to analog, so the enables still work, but the hub's per-electrode report is the level of two enable lines. **A board wired to this map is not shown to be fail-safe:** the enables are active-LOW, and the sense divider's 10 kΩ reference leg goes to ground, so it could pull an enable LOW, which is *enabled*, depending on the pull-up (`OI-SWCI-27`). **(c) Fifth cranial NTC, confirmed (found in this check).** `NP_NTC4` is PB11 with ADC channel 12 (lines 290 to 292). PB11 is `ADC_IN15`; ST's own driver (`stm32g0xx_ll_adc.h`) gives channel 12 to the internal temperature sensor, which this firmware never switches on. So cranial sense domain 4 does not read its thermistor. **Not fail-safe:** the count is undefined, and a high count reads as cold, which does not cut. The other four cranial domains and the hub NTC are not affected. **(d) Hub NTC, suspected and cleared.** `NP_NTC5` is PB12 with channel 16, which is correct. **Why nothing caught it:** `test_no_pin_collisions` (`np_hal_platform_tests.c`) checks only the enable lines, no test compares an ADC channel with its pin, and `np_safety_config.h:112` states that PA4 is "SPI1 NSS only". **The map cannot be repaired by moving the sense inputs alone.** The part has 14 external ADC inputs on a 48-pin package, all taken by this map, and 16 on a 64-pin one (PC4 and PC5 more), while the impedance check needs six. SPI1 or enable lines have to move to pins with no ADC input. The ~25 I/O of `NP-HW-HUB-001` §7.2.3 and `OI-HUB-C20` counts no impedance input and no excitation output. **Not checked:** ST's reference manual RM0444 (too large to fetch) for what an analog-mode pin reads back; the result in (a) does not depend on it. No hardware exists, so nothing was measured. **Related:** `OI-SWCI-34` (the impedance front end is undesigned), `OI-SWCI-28` (NTC pins), `OI-HUB-C20` (package), `NP-FMEA-001` FMEA-M08-04 (an enable sharing a pin; its earlier PA4 case was fixed), UC-009, UC-010. **Closes when:** (1) EE and Safety settle one pin map in which every function has its own pin on the chosen package and every ADC channel matches its pin in DS12232 Table 12, with the impedance inputs in `OI-HUB-C20`'s I/O list; (2) `np_safety_config.h` matches it, under Class C change control; (3) a host test fails when two functions share a pin or a channel does not match its pin; (4) Safety has decided whether `NP-FMEA-001` needs new failure modes for (a) to (c) | EE Lead + Safety (pin map); Firmware (Class C change, approved by the principal) | Hub PCB Rev C schematic; `OI-HUB-C20`; G1 |
 
 ## 8. Traceability
 
@@ -4951,7 +5287,7 @@ enforces this today:** no check reads the workflow for it (`OI-SWCI-57` part 2).
 | Class C SOUP anomaly lists evaluated for hazard contribution | IEC 62304 §7.1.2; §9.4 | **NP-SOUP-CMSIS-001 Rev 1** — method, per-item assessment, and stated residuals; bound to the pinned tags and voided by moving either |
 | `GPIOA`/`GPIOB` resolve to the correct STM32G071 addresses | §4.1, phase 4 | `objdump` on `np_gpio_mgr.c.obj` — `0x50000000`/`0x50000400` (§6.5). A compile alone proves resolution, not correctness |
 | Bootloader fits its OCRAM allocation | `bootloader_imxrt1062.ld` ASSERT | `firmware-cross-build.yml` — bootloader leg, **gating since phase 3 (§6.4)**. The `ASSERT` fails the link, the link failure fails the job, and the job now fails the run |
-| The FlexRAM partition the memory map assumes is **established by code**, not by eFuses | §4.10, phase 9; OI-SWCI-39 | **VERIFIED — four independent checks.** `np_bootloader_flexram_tests` (GPR17/GPR14 encodings against hand-worked oracles) · `np_app_link_agreement_tests` (`np_config.h` against both linker scripts) · three link-time `ASSERT`s in `bootloader_imxrt1062.ld` · `firmware-cross-build.yml` steps `Assert the bootloader establishes the FlexRAM partition` (the call survived `--gc-sections`) and `Assert the SW-02 image matches the established DTCM partition` (`__StackTop` against the bank count in `np_config.h`) |
+| The FlexRAM partition the memory map assumes is **established by code**, not by eFuses | §4.10, phase 9; OI-SWCI-39 | **Retired 2026-12-23 with the i.MX RT1062's code** (§4.10); the STM32N657's map is checked by §4.18's CI step. As it stood: **VERIFIED — four independent checks.** `np_bootloader_flexram_tests` (GPR17/GPR14 encodings against hand-worked oracles) · `np_app_link_agreement_tests` (`np_config.h` against both linker scripts) · three link-time `ASSERT`s in `bootloader_imxrt1062.ld` · `firmware-cross-build.yml` steps `Assert the bootloader establishes the FlexRAM partition` (the call survived `--gc-sections`) and `Assert the SW-02 image matches the established DTCM partition` (`__StackTop` against the bank count in `np_config.h`) |
 | Host-native logic verified (Class B, 27 targets) | NP-SW-001 Rev 3 | `firmware-cross-build.yml` — `host-tests` job. 24th target `np_app_link_agreement_tests` added at phase 8 (§4.8.3); 25th `np_bootloader_flexram_tests` at phase 9 (§4.10.5); 26th `np_app_clock_agreement_tests` at §4.11; 27th `np_app_cache_agreement_tests` at §4.14. **This row and the one below read 25 and 32 until phase 11** — stale from §4.11 onward, which is the count-in-prose failure §4.10.5 and `firmware/CMakeLists.txt` both warn about, here in the traceability table itself. The authoritative figures are the `NP_*_TEST_COUNT` env vars, asserted against a live `ctest` enumeration |
 | Host-native logic verified (Class C, 7 targets) | NP-SW-001 Rev 3 | `safety-mcu-ci.yml` — `host-tests` job. Seventh target `np_hal_platform_tests` added at phase 7 (§4.4.2) |
 | Host-test partition remains complete (7 + 27 = 34) | OI-SWCI-09 | `build-all.yml` — `host-tests-all` partition guard, weekly, asserted against a live `ctest` enumeration rather than a comment. Moved 7 + 21 = 28 → 7 + 22 = 29 → 7 + 23 = 30 → 7 + 24 = 31 at phase 8 (`np_app_link_agreement_tests`, §4.8.3) → **7 + 25 = 32** at phase 9 (`np_bootloader_flexram_tests`, §4.10.5). **This row read `7 + 24 = 31` while `build-all.yml` itself said `30`** — the guard was asserting a number the document had already moved past, and had been failing every Monday since phase 8. Corrected at phase 9 (§4.10.7); raised against OI-SWCI-37 |
@@ -4961,12 +5297,12 @@ enforces this today:** no check reads the workflow for it (`OI-SWCI-57` part 2).
 | The relevance list that decides what to skip is itself checked | §6.7.2 | `changes` job — `ci-changed-scope.sh --self-test` (matcher semantics), `--check-tree` (every pattern resolves to something tracked), and per-workflow scope assertions. All three gate, because `Class B scope` and `Class C scope` are required contexts |
 | Bootloader supplies its own freestanding `memcpy`/`memset` | §4.2, phase 1 | `np_bootloader_mem_tests`; `objdump` body check in §4.2 |
 | Application staging area is sized by the linker, not by C | §4.3, phase 2 | `np_bootloader_app_image_tests` (parses the linker script); `nm`/`objdump` checks in §6.3 |
-| OCRAM is tiled exactly by bootloader + staging + stack | §4.3, phase 2 | `bootloader_imxrt1062.ld` `ASSERT`s (`_app_staging_start`, `_app_staging_end`) — link-time |
+| OCRAM is tiled exactly by bootloader + staging + stack | §4.3, phase 2 | **Retired 2026-12-23 with that linker script;** §4.18 has the STM32N657's. As it stood: `bootloader_imxrt1062.ld` `ASSERT`s (`_app_staging_start`, `_app_staging_end`) — link-time |
 | The application image is linked for the address the bootloader stages it at | §4.8.3 | `app_imxrt1062.ld` `ASSERT(__isr_vector_start == NP_APP_IMAGE_ORIGIN)` at link time, plus `nm` on the artifact: `__isr_vector` = `0x20210000` = `ORIGIN(OCRAM) + _app_load_offset`. |
 | The two linker scripts agree about the staging reservation | §4.8.3 | `np_app_link_agreement_tests` — parses both scripts, re-derives the bootloader's size from its three declared terms, and asserts the region line is written in terms of the checked constants. Falsified by six mutations, including the one that makes the constants decoration. |
 | Every SW-02 platform seam is accounted for, and none is a driver | §4.8.4 | `firmware/cmake/np_platform_census.cmake` in the build (equality against `NP_SW02_PLATFORM_SYMBOL_COUNT`), re-run independently by `firmware-cross-build.yml`. Falsified in both directions: mutating the constant fails; deleting one trap fails twice, at the census and at the link. |
 | The L1 cache state the SW-02 image assumes is the state it runs under | §4.14, phase 11; OI-SWCI-45 | **VERIFIED — three checks, one per failure mode.** `np_app_cache_agreement_tests` holds `np_app_cache.h`, the vendored `SystemInit()` and `firmware/vendor/cmsis_core/VERSION` against each other and probes the boot path's *code*; `firmware-cross-build.yml` step `Assert the SW-02 L1 cache state` censuses the linked image for D-cache maintenance in `SCB+0x25C..0x274`, with two positive controls so a blinded census fails rather than reassures; and on the device `np_app_cache_assert_state()` reads `SCB->CCR` as the first statement of `main()` and halts into the safety-MCU cutoff on either mismatch. Falsified in five directions (§4.14.7), including the one only the image census catches |
-| Vendored MCUX SDK is byte-exact from its named upstream tag | §9.3 obligation 2 | `firmware/vendor/mcux_sdk/VERSION` — per-file SHA-256, two independent downloads compared with `diff -r`. The five CMSIS files vendored at phase 4 were re-fetched and re-compared at the same time: all still identical, so the tag has not moved under the record. |
+| Vendored MCUX SDK is byte-exact from its named upstream tag | §9.3 obligation 2 | **Retired 2026-12-23: the component is removed.** As it stood: `firmware/vendor/mcux_sdk/VERSION` — per-file SHA-256, two independent downloads compared with `diff -r`. The five CMSIS files vendored at phase 4 were re-fetched and re-compared at the same time: all still identical, so the tag has not moved under the record. |
 | Every SW-02 library is built for Cortex-M7, hard float | §4.8.1 | The link itself: `--whole-archive` puts every SW-02 translation unit in the image, and ld rejects a float-ABI mismatch. This is what caught `np_crypto` and `np_ota_state` compiling as ARMv4T soft-float; `readelf -A` is the direct check. |
 
 ## 9. Vendoring decision (closes OI-SWCI-01)
@@ -4985,7 +5321,7 @@ A build that reaches the network is not reproducible, and a medical-device build
 | Monocypher 4.0.2 | `firmware/crypto/vendor/monocypher/` | `VERSION` (IEC 62304 §8.1.2 header, per-file provenance) | Class B + Class C |
 | **ARM CMSIS-Core(M) 5.6.0** (CMSIS_5 `5.9.0`) | `firmware/vendor/cmsis_core/` | `VERSION` + `README-NEURONE.md`; NP-SW-001 §9.4; **anomaly review NP-SOUP-CMSIS-001 §3** | **SW-01 Class C** |
 | **ST CMSIS-Device STM32G0 `v1.4.5`** | `firmware/vendor/cmsis_device_g0/` | `VERSION` + `README-NEURONE.md`; NP-SW-001 §9.4; **anomaly review NP-SOUP-CMSIS-001 §4** | **SW-01 Class C** |
-| **[NXP](GLOSSARY.md#nxp) MCUX SDK 2.16.0** — MIMXRT1062 device layer | `firmware/vendor/mcux_sdk/` | `VERSION` + `README-NEURONE.md`; NP-SW-001 §9.4; **no anomaly review — Class B, see below** | SW-02 Class B |
+| **[NXP](GLOSSARY.md#nxp) MCUX SDK 2.16.0** — MIMXRT1062 device layer | **Removed 2026-12-23** (was `firmware/vendor/mcux_sdk/`) | NP-SW-001 §9.4, retired row | was SW-02 Class B |
 | **littlefs `v2.11.3`** | `firmware/vendor/littlefs/` | `VERSION` + `README-NEURONE.md`; NP-SW-001 §9.4; **hazard analysis NP-SOUP-LFS-001 Rev 3**; **§7.1.2 evaluation performed — NP-SOUP-LFS-001 §11**; power-loss verification §12 | SW-02 Class B — **conditionally**, see NP-SOUP-LFS-001 §6.2 |
 
 The littlefs row was added 2026-09-14 (closing `OI-LFS-01`) and is the first row here that does
@@ -5012,6 +5348,8 @@ paid off exactly as intended: the power-loss injector is `firmware/hub_control/t
 NeurOne's own, and `np_lfs_powerloss_tests` is a NeurOne target — nothing in this row cites work
 somebody else ran.
 
+*The next four paragraphs are history: the MCUX component was removed on 2026-12-23 with the i.MX RT1062 (`OI-FWHUB-55`).*
+
 The MCUX row was added by phase 8 (2026-09-01, closing OI-SWCI-20) and is the first component
 vendored for SW-02 since FreeRTOS. Three things about it are worth reading off the table rather than
 discovering later.
@@ -5023,7 +5361,7 @@ check that makes it observable — `firmware/safety_mcu/` is a separate CMake pr
 file and include paths never mention MIMXRT1062 — and with the standing obligation that if the claim
 ever stops holding, the evaluation must exist before that change lands.
 
-**The CMSIS-Core row above now serves two SW items.** `MIMXRT1062.h` includes `core_cm7.h`, so the
+**The CMSIS-Core row above served two SW items until 2026-12-23, when its Cortex-M7 headers were removed.** `MIMXRT1062.h` includes `core_cm7.h`, so the
 Cortex-M7 core header and `cachel1_armv7.h` went into the existing `firmware/vendor/cmsis_core/`
 rather than into a second copy under the MCUX directory. The alternative was four byte-identical
 duplicates of the core-agnostic headers, and two copies of one component is worse than one component
@@ -5050,7 +5388,7 @@ The FreeRTOS record is the stronger template because it does two things the new 
 Vendoring is not just copying files in. Each SDK brought in under this decision needs:
 
 1. **A `VERSION` SOUP record** in the vendored directory, following the Monocypher header format — component, version, upstream URL, exact tag, license, SW item, IEC 62304 class, vendoring date.
-2. **A byte-exact subset from a named upstream tag**, with the "intentionally NOT vendored" list spelled out, per the FreeRTOS pattern. Vendor only what the build actually needs — the full MCUX SDK for MIMXRT1062 is large, and pulling all of it in would bloat the repository and widen the SOUP surface for no benefit.
+2. **A byte-exact subset from a named upstream tag**, with the "intentionally NOT vendored" list spelled out, per the FreeRTOS pattern. Vendor only what the build actually needs — a full vendor SDK is large, and pulling all of it in would bloat the repository and widen the SOUP surface for no benefit.
 3. **A SOUP entry in NP-SW-001**, alongside the existing §9.4 FreeRTOS entry.
 4. **A document-register entry** in `docs/status/document-register.md`.
 5. **For Class C components only: a recorded IEC 62304 §7.1.2 anomaly evaluation** — added 2026-08-09 when phase 4 made this concrete. §9.4 below already flagged the obligation; what phase 4 establishes is the *form*. It is a separate, versioned, attributable document (NP-SOUP-CMSIS-001 is the first), not a line in the `VERSION` file, because it must state its method and its residual limitations to be worth anything, and because it is bound to the pinned version rather than to the component — moving a tag voids the evaluation and requires a new revision. A `VERSION` record without a resolvable pointer to a current evaluation is an incomplete Class C SOUP record.
@@ -5119,3 +5457,20 @@ Revisions before the first row below were not recorded in a table in this docume
 | 73 | 2026-12-22 | NeurOne Software Engineering | **§5.0.2: the gate table adds `scripts/check-id-collisions.ts` (`tooling-ci.yml` `doc-naming`, `--open-prs` on a pull request, population `docs/**`). req-trace files a second definition of a requirement ID as a verification note of the first, so two pull requests that each took the next `REQ-X-NN` both merged green; the gate compares the IDs this pull request defines anew with those every other open pull request's diff defines anew (a requirement ID across documents, a `RISK-NN` or other ID within its document), and fails rather than passes when GitHub cannot be read.** |
 | 74 | 2026-12-22 | NeurOne Software Engineering | **§5.0.2: the `check-wavelength-register.ts` row adds its `--open-prs` run on a pull request. Rules A and B see one tree, so two pull requests in flight that each appended `1.1` to `common/npps/wavelength-rules-register.json` both passed, and the second met the first's row only after it merged; renumbering a release changes the shipped set's stated version and its test as well as the row. Rule C reads every other open pull request's register at its head and compares the releases neither base has: one version with two sets, or one set under two versions, fails; one row in both (a stacked pull request) and two different new releases are noted. It fails rather than passes when GitHub cannot be read.** |
 | 75 | 2026-12-22 | NeurOne Software Engineering | **§5.0.2: the `check-id-collisions.ts` row reads "a requirement or risk ID across documents". `RISK-NN` and `RISK-<AREA>-NN` are one register: NP-RISK-002 carried NP-RISK-001's `RISK-01` to `RISK-26` into NP-RISK-003 and NP-RISK-004 under the same IDs, and `RISK-25`'s register entry is in NP-FW-CVNS-001. The gate keyed a risk ID by its document, so `RISK-27` added to NP-RISK-003 by one pull request and to NP-RISK-004 by another passed; it now keys it by the ID, and also reads a risk defined by a heading that opens with the ID and a dash, or ends with a dash and the ID (`## 13. Risk Register Entry — RISK-25`).** |
+| 76 | 2026-12-22 | NeurOne Firmware Engineering | **§4.16 added: `np_application` moves to the ST STM32N657 (the principal, 2026-12-22). Its memory map, what the ported boot loader must do, the 600 MHz clock and the check that it was reached, what fails closed until its driver is written, and what changed in the CI checks and coverage floors.** |
+| 77 | 2026-12-22 | NeurOne Software Engineering | **§5.0.2: the `check-id-collisions.ts` row reads "a requirement, risk or FAI item ID across documents". FAI items are numbered `FAI-<GROUP><NN>` (NP-FAI-001 §3), often with no hyphen before the number (`FAI-M01`, `FAI-TC04a`, `FAI-HD01`, `FAI-CV01`), and the gate's ID pattern needed one, so it saw none of the `FAI-M`, `FAI-TC`, `FAI-HD` or `FAI-CV` items: two pull requests that each added `FAI-HD05` passed. It now reads an FAI item in either form, from a table row or from a heading that opens with it and a dash (`### 12.1 FAI-HD01 — …`), and keys it by the ID: a group lives in its owning document and an item restated elsewhere keeps its ID (`FAI-IPX-02` in NP-FAI-001 and NP-QMS-DC-001).** |
+| 78 | 2026-12-22 | NeurOne Firmware Engineering | **§4.17 added: the 600 MHz clock setup from the crystal, how it was checked and what is not known. §4.16.2: the bootloader sets the core supply. OI-SWCI-41 updated: the configuration step is written and has not run on the part.** |
+| 79 | 2026-12-23 | NeurOne Firmware Engineering | **§4.18 added: `np_bootloader` for the STM32N657. Its memory map and size limit, the start-up and hand-over order, three defects found in the old code, what fails closed until it is built, the changed checks and the bench checks. §4.16: which of the application's demands are met.** |
+| 80 | 2026-12-23 | NeurOne Firmware Engineering | **§4.19 added: the store for the two flags that survive a warm reset, why the backup registers, how it is opened, what a cleared store means, and the bench checks. §4.16.4 and §4.18.4: the store is built.** |
+| 81 | 2026-12-23 | NeurOne Firmware Engineering | **§4.16.4 and §4.18.4: the random number driver is written.** |
+| 82 | 2026-12-23 | NeurOne Firmware Engineering | **§4.20 added: the STM32N657 eMMC driver, why the CPU moves the data, what happens after a failure, three defects of the old driver, how it was checked and what only a bench can show. §4.16.4 and §4.18.4: the driver is built and waits for the board.** |
+| 83 | 2026-12-23 | NeurOne Software Engineering | **§5.0.2: the `check-id-collisions.ts` row reads "a requirement, risk, FAI item or HFE-R ID across documents". NP-HFE-002 §8 defines `HFE-R-01` to `HFE-R-17`, and other documents cite them bare (NP-HFE-001 names "HFE-R-01..15", NP-HW-EEGNET-001 `HFE-R-05`), so an `HFE-R` number is one ID wherever it is written. The gate compared it within its document only: `HFE-R-18` added to NP-HFE-001 by one pull request and to NP-HFE-002 by another passed. It now keys it by the ID, as it does a requirement, risk or FAI item.** |
+| 84 | 2026-12-23 | NeurOne Firmware Engineering | **§4.21 added: the bootloader's locked-part check, the RPMB key's register code and self-test, the seal at the hand-over, the changed checks and the bench checks. §4.18.4: the RPMB key is built.** |
+| 85 | 2026-12-23 | NeurOne Firmware Engineering | **§4.18: the hand-over's fifth step names the RPMB key's seal, which is built (§4.21).** |
+| 86 | 2026-12-23 | NeurOne Firmware Engineering | **§4.22 added: ST ES0620 Rev 5 read against the port, the crystal's settling wait and how it was checked. §5.0.2: the declaration table gains `scripts/check-n657-errata.ts`, run by `tooling-ci.yml` `n657-errata`.** |
+| 87 | 2026-12-23 | NeurOne Firmware Engineering | **§4.20: the pins' supply is a condition the board declares, because the part cannot monitor it (ST ES0620 §2.2.29); ST's fixed output compensation is applied; the reason the clock source stays at its reset value; one bench check added. §4.22: the rows for §2.2.29, §2.2.20 and §2.2.19 say what the eMMC driver now does.** |
+| 88 | 2026-12-23 | NeurOne Firmware Engineering | **§4.10 is history: the i.MX RT1062's FlexRAM code, its test and the bootloader's linker script for that part are removed. The two rows that verified them are marked retired.** |
+| 89 | 2026-12-23 | NeurOne Firmware Engineering | **§4.16, §8, §9.2 and §9.3: the vendored MCUX SDK is removed. Its rows are marked retired and its paragraphs as history.** |
+| 90 | 2026-12-23 | NeurOne Firmware Engineering | **§4.22: the provisional choice of silicon revision, X only, is stated.** |
+| 91 | 2026-12-23 | NeurOne Firmware Engineering | **§4.16 and §9.2: the ARM_CM7 port and the Cortex-M7 headers are recorded as removed.** |
+| 92 | 2026-12-25 | NeurOne Systems Engineering | **Open items: OI-SWCI-58 raised. The impedance sense inputs share PA4 to PA7 with SPI1 and PB0 and PB1 with the BES and tDCS enables, and NP_NTC4 names ADC channel 12 where PB11 is channel 15 (ST DS12232 Rev 5, Table 12). No firmware or pin assignment changed.** |

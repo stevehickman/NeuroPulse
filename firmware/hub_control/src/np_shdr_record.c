@@ -1,7 +1,7 @@
 /*
  * NeurOne Hub Control Program — the SHDR fleet record (REQ-FWHUB-125 to REQ-FWHUB-127; OI-FLEET-02)
  * Document: NP-FW-HUB-001 §6.12
- * SW item:  SW-02 (i.MX RT1062 main processor) — IEC 62304 Class B
+ * SW item:  SW-02 (STM32N657 main processor) — IEC 62304 Class B
  *
  * See np_shdr_record.h.  One emitter, run twice: the first pass only counts, so the length checked against the
  * caller's buffer is the length the second pass writes, and a record that does not fit leaves nothing but zeros.
@@ -11,10 +11,11 @@
 
 #include "np_shdr_record.h"
 
+#include "np_hub_config.h"
+#include "np_port_auth.h"
+
 #include <string.h>
 
-#include "np_consumables.h"
-#include "np_session_log.h"
 
 /* 'N' 'P' 'S' 'R' (§6.12). */
 static const uint8_t REC_MAGIC[4] = { 0x4Eu, 0x50u, 0x53u, 0x52u };
@@ -22,31 +23,7 @@ static const uint8_t REC_MAGIC[4] = { 0x4Eu, 0x50u, 0x53u, 0x52u };
 /* Where the header holds the section count (§6.12: magic, format, schema, sections, reserved). */
 enum { HDR_SECTIONS_AT = 6 };
 
-/* The hub's consumable kinds, in np_consumables.h's order (its kind table and the CONSUMABLE_STATUS wire order). */
-enum {
-    KIND_SLEEVES    = 0,   /* intranasal sleeves */
-    KIND_HYDROGEL   = 1,   /* electrode hydrogel */
-    KIND_VNS_PADS   = 2,   /* VNS clip pads */
-    KIND_AUDIO_FOAM = 3,   /* audio cup foam */
-};
-
-typedef struct {
-    uint8_t column;   /* consumable_counts column number */
-    uint8_t kind;     /* the hub's kind it is read from */
-} cons_column_t;
-
-/* consumable_counts, in ascending column number (§6.12).  Column 5, audio_cup_mesh_sessions, has no kind: the hub
- * does not count it, so it is never written. */
-static const cons_column_t CONS_COLUMNS[] = {
-    { (uint8_t)NP_SHDR_CONSUMABLES_ELECTRODE_TIP_SESSIONS, (uint8_t)KIND_HYDROGEL },
-    { (uint8_t)NP_SHDR_CONSUMABLES_VNS_PAD_SESSIONS,       (uint8_t)KIND_VNS_PADS },
-    { (uint8_t)NP_SHDR_CONSUMABLES_INTRANASAL_SLEEVE_USES, (uint8_t)KIND_SLEEVES },
-    { (uint8_t)NP_SHDR_CONSUMABLES_AUDIO_CUP_SESSIONS,     (uint8_t)KIND_AUDIO_FOAM },
-};
-
-/* A kind added to np_consumables.h stops the build here until it is given its column. */
-typedef char cons_columns_cover_every_kind[
-    ((sizeof CONS_COLUMNS / sizeof CONS_COLUMNS[0]) == NP_CONS_KIND_COUNT) ? 1 : -1];
+_Static_assert(NP_SHDR_PORT_SLOTS == NP_HUB_SLOT_MAX, "a row for every slot the hub has");
 
 /* The identity strings' lengths, once checked. */
 typedef struct {
@@ -102,15 +79,12 @@ static bool snapshot_ok(const np_shdr_snapshot_t *s, text_lens_t *n)
         return false;
     }
     /* INTEGER is signed: a count above its maximum is refused, never wrapped. */
-    if (s->session_count > NP_SHDR_INTEGER_MAX || s->usb_c_insertion_count > NP_SHDR_INTEGER_MAX) {
+    if (s->record_seq > NP_SHDR_INTEGER_MAX) {
         return false;
     }
-    if (s->consumables_known) {   /* counts left out of the record are not values it carries */
-        for (size_t k = 0u; k < NP_CONS_KIND_COUNT; k++) {
-            if (s->consumables[k] > NP_SHDR_INTEGER_MAX) {
-                return false;
-            }
-        }
+    /* A verdict for a slot the hub does not have is not one the record can name. */
+    if (s->ports_known && (s->port_failed_mask >> NP_SHDR_PORT_SLOTS) != 0u) {
+        return false;
     }
     return true;
 }
@@ -150,15 +124,27 @@ static void put_be32(emitter_t *e, uint32_t v)
     put_u8(e, (uint8_t)(v & 0xFFu));
 }
 
-/* A section of one row: every table the hub writes has one.  The row's field count is set by row_end(). */
-static void section_one_row(emitter_t *e, uint8_t table)
+/* A section's header: the table and its row count. */
+static void section(emitter_t *e, uint8_t table, uint16_t rows)
 {
     put_u8(e, table);
-    put_be16(e, 1u);
+    put_be16(e, rows);
     e->sections++;
+}
+
+/* A row's field count, set by row_end(). */
+static void row_begin(emitter_t *e)
+{
     e->row_at = e->at;
     e->fields = 0u;
     put_u8(e, 0u);
+}
+
+/* A section of one row (devices).  The row's field count is set by row_end(). */
+static void section_one_row(emitter_t *e, uint8_t table)
+{
+    section(e, table, 1u);
+    row_begin(e);
 }
 
 static void row_end(emitter_t *e)
@@ -191,6 +177,20 @@ static void put_integer(emitter_t *e, uint8_t column, uint32_t v)
     put_be32(e, v);
 }
 
+/* SMALLINT: two bytes, two's complement.  v is a slot number, 0 to 18. */
+static void put_smallint(emitter_t *e, uint8_t column, uint16_t v)
+{
+    field(e, column);
+    put_be16(e, v);
+}
+
+/* BOOLEAN: 0 or 1. */
+static void put_boolean(emitter_t *e, uint8_t column, bool v)
+{
+    field(e, column);
+    put_u8(e, v ? 1u : 0u);
+}
+
 /* DATE: the year, then the month; the day is the first. */
 static void put_date(emitter_t *e, uint8_t column, uint16_t year, uint8_t month)
 {
@@ -212,24 +212,29 @@ static void emit(emitter_t *e, const np_shdr_snapshot_t *s, const text_lens_t *n
     put_u8(e, 0u);   /* sections */
     put_u8(e, 0u);   /* reserved */
 
-    /* devices (1): the helmet's identity, its session count and its USB-C insertion count, in column order. */
+    /* devices (1): the helmet's identity and its record_seq, in column order. */
     section_one_row(e, (uint8_t)NP_SHDR_TABLE_DEVICES);
     put_text(e, (uint8_t)NP_SHDR_DEVICES_DEVICE_MODEL, id->device_model, n->model);
     put_text(e, (uint8_t)NP_SHDR_DEVICES_HW_REVISION, id->hw_revision, n->hw);
     put_date(e, (uint8_t)NP_SHDR_DEVICES_MANUFACTURE_DATE, id->manufacture_year, id->manufacture_month);
     put_text(e, (uint8_t)NP_SHDR_DEVICES_FACTORY_ID, id->factory_id, n->factory);
-    put_integer(e, (uint8_t)NP_SHDR_DEVICES_SESSION_COUNT, s->session_count);
-    put_integer(e, (uint8_t)NP_SHDR_DEVICES_USB_C_INSERTION_COUNT, s->usb_c_insertion_count);
+    put_integer(e, (uint8_t)NP_SHDR_DEVICES_RECORD_SEQ, s->record_seq);
     row_end(e);
 
-    /* consumable_counts (15): every kept count, or no section at all, never zeros for counts not read. */
-    if (s->consumables_known) {
-        section_one_row(e, (uint8_t)NP_SHDR_TABLE_CONSUMABLE_COUNTS);
-        for (size_t i = 0u; i < (sizeof CONS_COLUMNS / sizeof CONS_COLUMNS[0]); i++) {
-            put_integer(e, CONS_COLUMNS[i].column, s->consumables[CONS_COLUMNS[i].kind]);
+    /* accessory_port_auth (10), REQ-FWHUB-142: a row for every slot, so a row's presence says nothing about which
+     * accessories are used (CLAUDE.md §5.1 rule 2); none while the verdicts are unknown. */
+    if (s->ports_known) {
+        section(e, (uint8_t)NP_SHDR_TABLE_ACCESSORY_PORT_AUTH, (uint16_t)NP_SHDR_PORT_SLOTS);
+        for (uint16_t slot = 0u; slot < NP_SHDR_PORT_SLOTS; slot++) {
+            row_begin(e);
+            put_smallint(e, (uint8_t)NP_SHDR_PORT_AUTH_ACCESSORY_SLOT, slot);
+            put_boolean(e, (uint8_t)NP_SHDR_PORT_AUTH_AUTH_FAILED, ((s->port_failed_mask >> slot) & 1u) != 0u);
+            row_end(e);
         }
-        row_end(e);
     }
+
+    /* Nothing else (REQ-FWHUB-127): the consumable counts are counts of use and stay on the helmet (OI-PRIV-82
+     * Q4 A, Q4a A; schema revision I has no consumable_counts table). */
 
     if (e->buf != NULL) {
         e->buf[HDR_SECTIONS_AT] = e->sections;
@@ -238,13 +243,16 @@ static void emit(emitter_t *e, const np_shdr_snapshot_t *s, const text_lens_t *n
 
 /* ── API ─────────────────────────────────────────────────────────────────── */
 
-np_hub_status_t np_shdr_record_encode(const np_shdr_snapshot_t *s, uint8_t *out, size_t cap, size_t *len_out)
+/* The encoder.  allow_zero_seq: the builder's content encoding, record_seq written as 0; never a record sent. */
+static np_hub_status_t encode(const np_shdr_snapshot_t *s, bool allow_zero_seq, uint8_t *out, size_t cap,
+                              size_t *len_out)
 {
     text_lens_t n = { 0u, 0u, 0u };
     emitter_t e;
     size_t len;
 
-    if (s == NULL || out == NULL || len_out == NULL || !snapshot_ok(s, &n)) {
+    if (s == NULL || out == NULL || len_out == NULL || !snapshot_ok(s, &n) ||
+        (s->record_seq == 0u && !allow_zero_seq)) {
         return refuse(NP_HUB_ERR_INVALID_ARG, out, cap, len_out);
     }
 
@@ -262,39 +270,55 @@ np_hub_status_t np_shdr_record_encode(const np_shdr_snapshot_t *s, uint8_t *out,
     return NP_HUB_OK;
 }
 
-np_hub_status_t np_shdr_record_build(const np_shdr_identity_t *id, const uint32_t *usb_c_insertions,
+np_hub_status_t np_shdr_record_encode(const np_shdr_snapshot_t *s, uint8_t *out, size_t cap, size_t *len_out)
+{
+    return encode(s, false, out, cap, len_out);
+}
+
+np_hub_status_t np_shdr_record_build(const np_shdr_identity_t *id, np_shdr_seq_state_t *seq,
                                      uint8_t *out, size_t cap, size_t *len_out)
 {
     np_shdr_snapshot_t snap;
-    uint8_t cons[NP_CONS_WIRE_LEN];
-    size_t cons_len = 0u;
+    uint8_t content[NP_SHDR_REC_MAX_LEN];
+    size_t content_len = 0u;
+    np_hub_status_t st;
 
-    if (id == NULL || usb_c_insertions == NULL) {
-        return refuse(NP_HUB_ERR_NOT_PRESENT, out, cap, len_out);   /* the hub keeps neither */
+    if (id == NULL || seq == NULL) {
+        return refuse(NP_HUB_ERR_NOT_PRESENT, out, cap, len_out);   /* the hub keeps neither yet */
     }
-    if (out == NULL || len_out == NULL) {
+    if (out == NULL || len_out == NULL || seq->content_len > sizeof seq->content) {
         return refuse(NP_HUB_ERR_INVALID_ARG, out, cap, len_out);
     }
 
     memset(&snap, 0, sizeof snap);
     snap.identity = *id;
-    snap.usb_c_insertion_count = *usb_c_insertions;
+#if NP_SHDR_REC_PORTS_WIRED
+    snap.ports_known = np_port_auth_get(&snap.port_failed_mask) == NP_HUB_OK;   /* REQ-FWHUB-142 (c) */
+#endif
 
-    /* The count in force (REQ-FWHUB-123 (b)): the larger of the Config record and the copy beside the SHDR log, as
-     * np_log_init() seeded it at bring-up.  Never the Config record alone, which lags after a failed save, because a
-     * wrong count would misorder the helmet's uploads (REQ-SHDR-14 (d)).  A new helmet's is 0. */
-    snap.session_count = np_log_session_count();
-
-    /* A failed or short read leaves the table out (consumables_known stays false), never sent as zeros. */
-    memset(cons, 0, sizeof cons);
-    if (np_cons_read(cons, sizeof cons, &cons_len) == NP_HUB_OK && cons_len == NP_CONS_WIRE_LEN) {
-        for (size_t k = 0u; k < NP_CONS_KIND_COUNT; k++) {
-            const uint8_t *p = &cons[4u * k];   /* u32 little-endian, kind order (np_consumables.h) */
-            snap.consumables[k] = (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
-                                  ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
-        }
-        snap.consumables_known = true;
+    /* The content: the record with record_seq written as 0.  A content the record cannot carry is refused here. */
+    st = encode(&snap, true, content, sizeof content, &content_len);
+    if (st != NP_HUB_OK) {
+        return refuse(st, out, cap, len_out);
     }
 
-    return np_shdr_record_encode(&snap, out, cap, len_out);
+    /* record_seq advances exactly when the content changed (REQ-FWHUB-126 (e); OI-PRIV-123 (1)). */
+    const bool same = seq->record_seq != 0u && seq->content_len == content_len &&
+                      memcmp(seq->content, content, content_len) == 0;
+    if (same) {
+        snap.record_seq = seq->record_seq;
+    } else {
+        if (seq->record_seq >= NP_SHDR_INTEGER_MAX) {
+            return refuse(NP_HUB_ERR_INVALID_ARG, out, cap, len_out);   /* never wrapped */
+        }
+        snap.record_seq = seq->record_seq + 1u;
+    }
+
+    st = np_shdr_record_encode(&snap, out, cap, len_out);
+    if (st == NP_HUB_OK && !same) {
+        seq->record_seq = snap.record_seq;
+        seq->content_len = (uint16_t)content_len;
+        memcpy(seq->content, content, content_len);
+    }
+    return st;
 }
