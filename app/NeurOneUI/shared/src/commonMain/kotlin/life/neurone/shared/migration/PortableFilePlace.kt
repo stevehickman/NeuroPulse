@@ -41,23 +41,31 @@ class MemoryObjectStore : ObjectStore {
  * opened it, and the core withholds a place with no atomic claim from a migration (SWR-MG-10) while leaving it for the
  * health-data-only backup. So this place carries that backup to any platform, and a migration needs a place that can promise.
  */
-class PortableFilePlace(private val transfer: FileTransfer) {
-    private val bundleName: String = MigrationFlow.objectNames()["bundle"]!!.jsonPrimitive.content
+class PortableFilePlace(
+    private val transfer: FileTransfer,
+    /** The file is a warranty owner's bundle, which is named for its owner (`REQ-SHDR-10` (s)), and not a person's backup. */
+    private val ownersBundle: Boolean = false,
+) {
+    private val name: String = MigrationFlow.objectNames()[if (ownersBundle) "ownerBundlePrefix" else "bundle"]!!.jsonPrimitive.content
     private val store = MemoryObjectStore()
 
-    /** The place a backup or restore is given. [MigrationPlace.label] is the file's name. */
-    val place: MigrationPlace = MigrationPlace(bundleName, store, ObjectStoreRoute("portable-file", atomicClaim = false))
+    /** Where a chosen file goes. The person may have renamed it, and whose it is stands inside it, so for an owner's any id will do. */
+    private val opened: String = if (ownersBundle) MigrationFlow.ownerBundleName("0".repeat(32))!! else name
 
-    /** Hand the person the backup that was made. False when there is none, or they did not save it. */
+    /** The place a backup or restore is given. [MigrationPlace.label] is the file's name, or how an owner's starts. */
+    val place: MigrationPlace = MigrationPlace(name, store, ObjectStoreRoute("portable-file", atomicClaim = false))
+
+    /** Hand the person the last backup made here: the earlier one, if a later run failed. False when there is none, or they did not save it. */
     suspend fun saveBackup(): Boolean {
-        val bytes = store.get(bundleName) ?: return false
-        return transfer.save(bundleName, bytes)
+        val made = store.list(name).lastOrNull { !ownersBundle || it != opened } ?: return false
+        return transfer.save(made, store.get(made) ?: return false)
     }
 
     /** Let the person choose a backup file and put it on the place. False when they chose none. */
     suspend fun openBackup(): Boolean {
         val bytes = transfer.open() ?: return false
-        store.put(bundleName, bytes)
+        store.list(name).forEach { store.delete(it) }
+        store.put(opened, bytes)
         return true
     }
 }

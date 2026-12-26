@@ -4,7 +4,7 @@
 
 **Document:** NP-DHF-001
 
-**Revision:** 771
+**Revision:** 774
 
 **Date:** 2026-12-26
 
@@ -92,10 +92,10 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | Doc number | Title | Rev | Date | File | Status | Category |
 |---|---|---|---|---|---|---|
 | NP-QMS-001 | NeurOne Quality Management System Manual | 3 | 2026-12-15 | [np_qms_001.md](./np_qms_001.md) | ACTIVE | QMS |
-| NP-DHF-001 | NeurOne Design History File Index | 771 | 2026-12-26 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
+| NP-DHF-001 | NeurOne Design History File Index | 774 | 2026-12-26 | [np_dhf_001.md](./np_dhf_001.md) | ACTIVE | QMS |
 | NP-QMS-DC-001 | Design Controls Procedure | 5 | 2026-12-15 | [np_qms_dc_001.md](./np_qms_dc_001.md) | ACTIVE | QMS |
 | NP-RM-001 | [ISO 14971](GLOSSARY.md#iso-14971) Risk Management Plan | 17 | 2026-12-15 | [np_rm_001.md](./np_rm_001.md) | ACTIVE | RISK |
-| NP-SW-001 | [IEC 62304](GLOSSARY.md#iec-62304) Software Development Plan | 322 | 2026-12-26 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
+| NP-SW-001 | [IEC 62304](GLOSSARY.md#iec-62304) Software Development Plan | 323 | 2026-12-26 | [np_sw_001.md](./np_sw_001.md) | ACTIVE | QMS |
 | NP-QMS-CAPA-001 | [Corrective and Preventive Action](GLOSSARY.md#capa) Procedure | 3 | 2026-12-15 | [np_qms_capa_001.md](./np_qms_capa_001.md) | ACTIVE | QMS |
 | NP-DP-001 | Design and Development Plan | 3 | 2026-12-15 | [np_dp_001.md](./np_dp_001.md) | ACTIVE | QMS |
 | NP-DT-001 | Design Input/Output Traceability Matrix | 19 | 2026-12-23 | [np_dt_001.md](./np_dt_001.md) | DRAFT | QMS |
@@ -178,7 +178,7 @@ Change description for all initial-entry documents: **"Initial DHF entry — ret
 | NP-APP-TELEMETRY-001 | App Analytics and Crash Reporting Policy | 14 | 2026-12-15 | [np_app_telemetry_001.md](./np_app_telemetry_001.md) | ACTIVE | APP |
 | NP-APP-PRESENCE-001 | [UHDR](GLOSSARY.md#uhdr) Presence Gate — Decision and Plan | 34 | 2026-12-15 | [np_app_presence_001.md](./np_app_presence_001.md) | DRAFT | APP |
 | NP-FW-ANON-001 | Research Anonymisation Engine Specification | 9 | 2026-12-15 | [np_fw_anon_001.md](./np_fw_anon_001.md) | ACTIVE | APP |
-| NP-NPPS-REF-001 | [NPPS](GLOSSARY.md#npps) Language Reference | 86 | 2026-12-15 | [np_npps_ref_001.md](./np_npps_ref_001.md) | ACTIVE | SES |
+| NP-NPPS-REF-001 | [NPPS](GLOSSARY.md#npps) Language Reference | 88 | 2026-12-26 | [np_npps_ref_001.md](./np_npps_ref_001.md) | ACTIVE | SES |
 | NP-API-001 | T2 Clinical Scripting [API](GLOSSARY.md#api) Specification | 9 | 2026-12-15 | [np_api_001.md](./np_api_001.md) | DRAFT | APP |
 | NP-SIM-001 | Helmet Simulator — interactive 3D browser visualisation | v0.3.0 | 2026-05-17 | [../simulator/](../simulator/) | ACTIVE | SIM |
 | NP-SIM-FW-001 | Firmware-in-the-Loop Helmet Simulator — Design | 93 | 2026-12-23 | [np_sim_fw_001.md](./np_sim_fw_001.md) | DRAFT | SIM |
@@ -348,7 +348,7 @@ These controlled documents had **no master-index row** in §5.1–§5.14 when `O
 | NP-SOUP-SIM-001 | Simulator Page SOUP Inventory — Three.js and Fonts (Helmet Simulator) | 3 | 2026-12-15 | [np_soup_sim_001.md](./np_soup_sim_001.md) | DRAFT | APP |
 | NP-SOUP-RUST-001 | [Rust](GLOSSARY.md#rust) Crates SOUP Inventory — Shared NPPS Core (Companion Apps) | 34 | 2026-12-26 | [np_soup_rust_001.md](./np_soup_rust_001.md) | DRAFT | APP |
 | NP-SW-CI-001 | Firmware Cross-Compile Continuous Integration Plan | 92 | 2026-12-25 | [np_sw_ci_001.md](./np_sw_ci_001.md) | DRAFT | APP |
-| NP-SW-CLOUDSTORE-001 | Common Cloud Storage API — Provider Findings (Draft) | 40 | 2026-12-15 | [np_sw_cloudstore_001.md](./np_sw_cloudstore_001.md) | DRAFT | APP |
+| NP-SW-CLOUDSTORE-001 | Common Cloud Storage API — Provider Findings (Draft) | 41 | 2026-12-26 | [np_sw_cloudstore_001.md](./np_sw_cloudstore_001.md) | DRAFT | APP |
 | NP-SW-PORTAL-API-001 | Device-Facing Consent Channel — Study Descriptors and Clinician Portal | 10 | 2026-12-15 | [np_sw_portal_api_001.md](./np_sw_portal_api_001.md) | DRAFT | APP |
 | NP-THERM-COOL-001 | Cooling Architecture Options for the Sealed Cavity — Airflow, Liquid, Stored Coolth, and the Ambient Lever | 20 | 2026-12-26 | [np_therm_cool_001.md](./np_therm_cool_001.md) | DRAFT | SPEC-HW |
 

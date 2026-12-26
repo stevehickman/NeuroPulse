@@ -22,12 +22,16 @@ type R<T> = Result<T, String>;
 
 /// Every reason a flow, a header check, a clear decision or a link can end with `ok: false`. `closed` (a serve that ended
 /// because the other phone hung up) and `confirmed` (a clear that may go ahead) are not failures and have no text.
-const REASONS: [(&str, &str); 23] = [
+const REASONS: [(&str, &str); 27] = [
     ("authentication_failed", "MIGRATION_REASON_AUTHENTICATION_FAILED"),
     ("malformed", "MIGRATION_REASON_MALFORMED"),
     ("newer_version", "MIGRATION_REASON_NEWER_VERSION"),
     ("older_bundle", "MIGRATION_REASON_OLDER_BUNDLE"),
     ("unknown_kind", "MIGRATION_REASON_UNKNOWN_KIND"),
+    ("wrong_kind", "MIGRATION_REASON_WRONG_KIND"),
+    ("nothing_to_back_up", "MIGRATION_REASON_NOTHING_TO_BACK_UP"),
+    ("owner_bundle_present", "MIGRATION_REASON_OWNER_BUNDLE_PRESENT"),
+    ("owner_records_present", "MIGRATION_REASON_OWNER_RECORDS_PRESENT"),
     ("no_atomic_claim", "MIGRATION_REASON_NO_ATOMIC_CLAIM"),
     ("no_authenticated_pairing", "MIGRATION_REASON_NO_AUTHENTICATED_PAIRING"),
     ("claim_not_owned", "MIGRATION_REASON_CLAIM_NOT_OWNED"),

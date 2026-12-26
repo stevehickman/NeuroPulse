@@ -40,8 +40,12 @@ class ProtocolUploader internal constructor(
     ) : this(gatt, HubDescriptorCompiler(signer, wavelengthRules = wavelengthRules), treatmentConsentMissing)
 
     sealed interface Result {
-        /** Every chunk was written. [sentHash] is the SHA-256 of the exact bytes sent, which [verify] waits for the helmet to echo. */
-        data class Success(val sentHash: String) : Result
+        /**
+         * Every chunk was written. [sentHash] is the SHA-256 of the exact bytes sent, which [verify] waits for the helmet to echo.
+         * [warnings] are the compiler's for those bytes, worded ([life.neurone.core.session.HubDescriptor.warnings]): the app
+         * shows them now that the descriptor is sent, and they held nothing back (`REQ-NPPS-71` (e)).
+         */
+        data class Success(val sentHash: String, val warnings: List<String> = emptyList()) : Result
         data class Failure(val message: String) : Result
         /**
          * Nothing was written: the hub's encrypted-only `DEVICE_SERIAL` has not been read on this link, so the link is not
@@ -111,7 +115,7 @@ class ProtocolUploader internal constructor(
                 uploadChallenge = challenge,
             )
             if (!send(blob.blob)) return Result.LinkNotEncrypted
-            Result.Success(UploadCheck.hashOf(blob.blob))
+            Result.Success(UploadCheck.hashOf(blob.blob), blob.warnings)
         } catch (e: Exception) {
             Result.Failure(e.message ?: "Protocol upload failed.")
         }
@@ -142,7 +146,7 @@ class ProtocolUploader internal constructor(
                 uploadChallenge = challenge,
             )
             if (!send(blob.blob)) return Result.LinkNotEncrypted
-            Result.Success(UploadCheck.hashOf(blob.blob))
+            Result.Success(UploadCheck.hashOf(blob.blob), blob.warnings)
         } catch (e: Exception) {
             Result.Failure(e.message ?: "Protocol upload failed.")
         }

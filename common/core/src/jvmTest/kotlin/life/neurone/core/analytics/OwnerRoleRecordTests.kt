@@ -186,6 +186,29 @@ class OwnerRoleRecordTests {
     }
 
     // @verifies REQ-SW03-48#f
+    // @verifies REQ-SW03-48#g
+    // @verifies REQ-SHDR-10#s
+    @Test
+    fun theNameOfTheHoldersBackupsGoesWithTheKey() {
+        val keys = listOf(EncryptedKeyValueStore.OWNER_BUNDLE_ID_KEY, EncryptedKeyValueStore.OWNER_KNOWN_BUNDLES_KEY)
+        val r = Rig()
+        fun kept() = keys.map { r.kv.getString(it) }
+        fun keep() = keys.forEach { r.kv.putString(it, "kept") }
+        r.roles.accept(helmet, clinician, AdminPairing.NONE)
+        keep()
+        r.roles.handOver(helmet, clinician, parent, includeBackups = true)
+        r.roles.acceptHandOver(helmet, parent)
+        assertEquals(listOf<String?>("kept", "kept"), kept(), "the new holder goes on with the backups that came with the role")
+        r.roles.handOver(helmet, parent, clinician)
+        assertEquals(listOf<String?>("kept", "kept"), kept())
+        r.roles.acceptHandOver(helmet, clinician)
+        assertEquals(listOf(null, null), kept(), "the next backup is the new holder's own")
+        keep()
+        r.roles.giveUp(helmet, clinician, FleetUploadStore(r.kv))
+        assertEquals(listOf(null, null), kept())
+    }
+
+    // @verifies REQ-SW03-48#f
     @Test
     fun aHandOverMadeAgainWithoutTheBackupsTakesTheChoiceBack() {
         val key = EncryptedKeyValueStore.OWNER_BACKUP_KEY

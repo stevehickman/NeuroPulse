@@ -5,7 +5,7 @@
 
 use neurone_npps_core::constants::status;
 use neurone_npps_ffi::{
-    npps_alloc, npps_compile_json, npps_free, npps_library_json, npps_migration_json, npps_migration_secret_json, npps_namespace_json, npps_parse_json, npps_serialize_json, npps_validate_json,
+    npps_alloc, npps_compile_json, npps_compile_report_json, npps_free, npps_library_json, npps_migration_json, npps_migration_secret_json, npps_namespace_json, npps_parse_json, npps_serialize_json, npps_validate_json,
 };
 use serde_json::Value;
 use std::fs;
@@ -99,6 +99,47 @@ fn compile_agrees_with_the_web_compiler_in_bytes_and_messages() {
         refused += 1;
     }
     assert!(refused >= 15);
+}
+
+// @verifies REQ-NPPS-71#e
+#[test]
+fn the_compile_report_carries_the_same_descriptor_and_refusals_and_the_compilers_warnings() {
+    let c = data("hub-descriptor-cases.json");
+    let report = |input: &[u8]| -> Value {
+        let (code, out) = run(npps_compile_report_json, input);
+        assert_eq!(code, status::OK, "{}", String::from_utf8_lossy(&out));
+        serde_json::from_slice(&out).unwrap()
+    };
+    for (name, case) in c["cases"].as_object().unwrap() {
+        let want = serde_json::json!({ "descriptorHex": case["hex"], "warnings": [] });
+        assert_eq!(report(&request(&case["def"], &c, true)), want, "{name}");
+    }
+    let mut refused = 0;
+    for (name, case) in c["errors"].as_object().unwrap() {
+        let Some(want) = case["message"].as_str() else { continue };
+        let with = !case["noClinicianSockets"].as_bool().unwrap();
+        let (code, out) = run(npps_compile_report_json, &request(&case["def"], &c, with));
+        assert_eq!((code, String::from_utf8(out).unwrap().as_str()), (status::REFUSED, want), "{name}");
+        refused += 1;
+    }
+    assert!(refused >= 15);
+    // A composite whose layer is shorter than its protocol, under a name that is not ASCII: the warning crosses as it is.
+    let name = "Calme — 20 min";
+    let audio = serde_json::json!({ "name": name, "timingMode": { "type": "duration", "seconds": 1200 }, "modalities": [{
+        "type": "audio_entrainment", "enabled": true,
+        "params": { "carrierHz": 440, "volumeDb": 60, "binauralBeatsHz": 10, "eegAdaptive": false, "boneConductionPacer": false },
+        "interval": { "startOffsetSeconds": 0, "intervalOnSeconds": 0, "intervalOffSeconds": 0 } }] });
+    let input = serde_json::json!({
+        "composite": { "name": "C", "conflictResolution": "merge",
+                       "layers": [{ "protocolName": name, "startOffsetSeconds": 0, "durationSeconds": 900, "intensityScale": 1 }] },
+        "members": { name: audio }, "zones": {}, "clinicianSockets": null, "nowUnix": 1,
+        "sessionUuidHex": "11".repeat(16), "hardwareVersion": 1,
+    })
+    .to_string();
+    let (code, blob) = run(npps_compile_json, input.as_bytes());
+    assert_eq!(code, status::OK);
+    let warning = serde_json::json!({ "key": "VALIDATE_MSG_LAYER_SHORTER", "args": ["1", name, "15m", "20m"] });
+    assert_eq!(report(input.as_bytes()), serde_json::json!({ "descriptorHex": hex(&blob), "warnings": [warning] }));
 }
 
 // @verifies REQ-NPPS-15

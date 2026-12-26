@@ -8,6 +8,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
@@ -34,7 +36,7 @@ object NppsCore {
 
     private fun nativeParse(source: String): String = backend.parse(source)
 
-    private fun nativeCompile(request: String): ByteArray = backend.compile(request)
+    private fun nativeCompileReport(request: String): String = backend.compileReport(request)
 
     private fun nativeNamespace(request: String): String = backend.namespace(request)
 
@@ -249,20 +251,30 @@ object NppsCore {
     )
 
     /**
-     * Compile a protocol (`{"timingMode":…,"modalities":[…]}`, the shape [parse] returns under
-     * `protocol`) into the NP-FW-HUB-001 §4 descriptor. The 64-byte signature slot at the end is
-     * zeroed: sign the region before it and write the signature in.
+     * What a compile returns: the NP-FW-HUB-001 §4 [descriptor], whose 64-byte signature slot at the end is zeroed (sign
+     * the region before it and write the signature in), and the compiler's [warnings], each a `{key, args}` message as the
+     * validator gives one (`NPValidationText.render` words it). A composite has one for each length it sets that differs
+     * from one its contents set, and one for each block a later layer takes over (`REQ-NPPS-71` (c)); a protocol has none.
+     * They come back from the same call as the bytes, so a caller that sends the descriptor holds the warnings too
+     * (`REQ-NPPS-71` (e)).
      */
-    fun compile(protocol: JsonObject, options: CompileOptions): ByteArray = compileRequest(options) { put("def", protocol) }
+    class Compiled(val descriptor: ByteArray, val warnings: List<JsonElement>)
+
+    /**
+     * Compile a protocol (`{"timingMode":…,"modalities":[…]}`, the shape [parse] returns under
+     * `protocol`) into the NP-FW-HUB-001 §4 descriptor, with the compiler's warnings ([Compiled]).
+     */
+    fun compile(protocol: JsonObject, options: CompileOptions): Compiled = compileRequest(options) { put("def", protocol) }
 
     /**
      * Compile a composite (`OI-NPPS-COMP-01`): [composite] is the shape [parse] returns under `composite`, and [members] maps
-     * each protocol name a layer uses to that protocol's definition. One descriptor comes back, signed like a protocol's.
+     * each protocol name a layer uses to that protocol's definition. One descriptor comes back, signed like a protocol's,
+     * with the compiler's warnings ([Compiled]).
      */
-    fun compileComposite(composite: JsonObject, members: JsonObject, options: CompileOptions): ByteArray =
+    fun compileComposite(composite: JsonObject, members: JsonObject, options: CompileOptions): Compiled =
         compileRequest(options) { put("composite", composite); put("members", members) }
 
-    private fun compileRequest(options: CompileOptions, what: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit): ByteArray {
+    private fun compileRequest(options: CompileOptions, what: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit): Compiled {
         require(options.sessionUuid.size == 16) { "sessionUuid must be 16 bytes" }
         val request = buildJsonObject {
             what()
@@ -281,10 +293,17 @@ object NppsCore {
             if (options.autonomous) put("autonomous", true)
             options.uploadChallenge?.let { put("uploadChallengeHex", hex(it)) }
         }
-        return nativeCompile(request.toString())
+        val report = Json.parseToJsonElement(nativeCompileReport(request.toString())).jsonObject
+        return Compiled(
+            descriptor = unhex(report["descriptorHex"]!!.jsonPrimitive.content),
+            warnings = report["warnings"]!!.jsonArray.toList(),
+        )
     }
 
     private fun hex(b: ByteArray): String = b.joinToString("") { it.toUByte().toString(16).padStart(2, '0') }
+
+    /** The core's lowercase hex, as bytes. */
+    private fun unhex(s: String): ByteArray = ByteArray(s.length / 2) { i -> s.substring(2 * i, 2 * i + 2).toInt(16).toByte() }
 
     /** For tests and diagnostics: the JSON element the core would parse a request from. */
     internal fun asElement(s: String): JsonElement = Json.parseToJsonElement(s)

@@ -23,8 +23,8 @@ its worst block.**
 The id is `<block>:<modality>:<axis>=<value>`, so it names the dose: change the dose and the old acknowledgement stops
 matching. An acknowledgement is of one dose, not of the protocol.
 
-**Where it is enforced.** The compiler is the one gate every app shares, so the zone is enforced there (`compile_json`, the
-`acknowledgedCautions` request field).
+**Where it is enforced.** The compiler is the one gate every app shares, so the zone is enforced there (`compile_json` and
+`compile_report_json`, the `acknowledgedCautions` request field).
 
 **The acknowledgement screen** (2026-10-07) is one per app with a launch path: iOS `CautionAcknowledgementView`, Android
 `CautionAcknowledgementDialog`, web `CautionAckDialog`. Each lists a protocol's cautions (read from the validator's

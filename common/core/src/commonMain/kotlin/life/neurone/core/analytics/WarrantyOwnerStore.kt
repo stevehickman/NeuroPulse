@@ -92,8 +92,8 @@ data class WarrantyOwnerRecord(
  * never brings an owner's decision with it. **It is sealed under the owner's own key, not a user's**
  * ([life.neurone.core.common.ProtectedStorage.withOwnerTier]; the principal, 2026-11-30, `OI-PRIV-63`): a user's move off the phone clears
  * the user's data and destroys the user's key, and leaves these values and the staged records readable (`REQ-SHDR-10` (e)); only an erase
- * (`SWR-MG-17`) or the owner's own move removes them. The owner's own backup, restore and transfer are not built (`OI-PRIV-20` (1)); until
- * they are, a record stays on the install that made it.
+ * (`SWR-MG-17`) or the owner's own move removes them. The runs that write and restore the owner's own bundle are built (`REQ-SHDR-10` (s)), and
+ * no screen offers them yet (`OI-PRIV-20` (1)); until one does, a record stays on the install that made it.
  *
  * A record is keyed as the device tokens are (`REQ-SHDR-05` (d)): by `SHA-256(salt ‖ identifier)`, never by the helmet's
  * identifier, which on Android is its Bluetooth hardware address. [HubTokenTable] is the table for both; this value is not the
