@@ -276,8 +276,14 @@ Accepted as recommended, before the rest of Gate 2. The design sessions follow t
 | G2-3 | **Each controller board gives the safety processor its own over-temperature signal**, so the head cut-off no longer depends on sensors that have no wire | Safety's review; the circuit, and its conductor through the tail and rear connector, before `MECH-1` |
 | G2-4 | **A second EEG amplifier chip**, so all nine electrode sites have a channel, Oz included | Clinical and electrical review (`OI-FWHUB-34`, `OI-EEGNET-29`) |
 | G2-5 | **Owner's module tester:** a USB-C socket used with the app, with a good/replace light and no light-output test. Depot and factory versions test light inside a closed, interlocked cover ([scope.md](test/scope.md) §6) | The design, in P9 |
+| G2-6 | **Which parts get an ID** ([module-id.md](test/module-id.md)): tiles as designed, plus nasal probe, each audio cup, goggles, ear clip, stimulation lead, EEG net, vibration pad and the helmet shell. Plugs, probe sleeves, gel pads, shades, prescription inserts, cables and chargers get none. The tester takes tiles and plugs first | **The EEG net and nasal probe IDs wait for a privacy ruling** |
+| G2-7 | **A random printed code on each module, also stored in it.** The code and last place are kept only in the owner's app and never sent to NeurOne | Format; check against `NP-MOD-ID-001` `MODID-1` |
+| G2-8 | **The tester shows wear as a word, never a count, and sends no data to NeurOne** | |
+| G2-9 | **The tester also has Bluetooth**, because iPhone apps probably cannot use its USB link | Confirm the iPhone limit; encrypted link (`CLAUDE.md` §23) |
+| G2-10 | **Each tile stores its own light calibration** | Change to `NP-FW-PBM1064-001` §6.6 and the tile memory map |
+| G2-11 | **Test access to the safety lines is for the factory and Depot only** | Safety's review |
 
-**Not decided yet:** the outer shell size (`OI-SINK-10`), 16 mm sockets, moving the tiles out 1 mm, a head-mass limit, the near-infrared emitter, and which parts besides tiles get an ID.
+**Not decided yet:** the outer shell size (`OI-SINK-10`), 16 mm sockets, moving the tiles out 1 mm, a head-mass limit, the near-infrared emitter, how to cut the weight, and how to clear the ears.
 
 ## 9. Where the files go
 
