@@ -1397,7 +1397,7 @@ sealed object, so it reveals nothing about the person, and it is held only until
 | Stage | Where it happens | What the reset blob has to do with it |
 |---|---|---|
 | 1. List | The warranty owner's app reads every profile on the helmet (identifier and size bucket, §C.8.1) and shows each with the owner's own label; the list is shown even when empty | The blob's entries are this list, signed. Step 9 refuses a blob whose list is no longer the helmet's |
-| 2. Select | Current users start selected, others deselected (`NP-FW-EMMC-002` §B.2). Deselecting everyone means wipe everything | Each entry's `disposition` is the selection |
+| 2. Select | Current users start selected, others deselected (`NP-FW-EMMC-002` §B.2). Deselecting everyone means wipe everything. When the helmet goes to a new owner, everyone is selected and nobody can be deselected (the principal, 2026-12-26) | Each entry's `disposition` is the selection |
 | 3. Confirm | The app names every deselected person: their data will be destroyed and cannot be recovered | Every `0x02` entry is a person so named |
 | 4. Export | Each selected profile is exported (§C.8.4) on the same link; the app keeps each export and computes its SHA-256 | Each `0x01` entry carries that digest. Step 10 refuses the blob unless the hub sent exactly that export on this link |
 | 5. Reset | Only after every selected export is held, the app reads the challenge, builds and signs the blob, and writes it | Steps 0 to 10 |

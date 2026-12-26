@@ -324,6 +324,11 @@ NP-PRIV-001 Rev 1 HIGH-03 identified that no factory reset procedure exists for 
 > whose count is no longer the helmet's is refused, so a guest session run after the list was read is never erased
 > unseen (`NP-FW-HUB-001` §4.7.5). A user who wants a guest log kept claims it before the reset. Not built: no guest log
 > is written yet (§C.8.3).
+>
+> **Rev {NP-FW-EMMC-002 to} (2026-12-26): a reset before the helmet goes to a new owner backs up everyone (the principal,
+> 2026-12-26, `OI-PRIV-20`, `REQ-SHDR-10` (r)).** In a transfer every user on the list is selected, current or not, and the
+> warranty owner cannot deselect any: the wipe starts only when every profile's export is held. This narrows the choice
+> above, which stays for a reset where the owner keeps the helmet. Unclaimed guest logs are still never exported. Not built.
 
 ### B.3 Reset sequence
 
