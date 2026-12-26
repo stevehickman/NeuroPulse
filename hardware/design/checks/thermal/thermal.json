@@ -1,0 +1,1513 @@
+{
+ "_generator": "hardware/design/checks/thermal/thermal.ts",
+ "_status": "Calculated, not measured. Working file, not a controlled document. No limit is changed.",
+ "solverChecks": {
+  "fin": {
+   "exactKperW": 40.081,
+   "errors": [
+    -0.0223,
+    -0.0056,
+    -0.0014
+   ],
+   "order": 2
+  },
+  "discOnSheet": {
+   "exactMeanKperW": 5.962,
+   "errors": [
+    0.0102,
+    -0.0085,
+    0.0027
+   ],
+   "order": 1.7,
+   "exactEdgeKperW": 4.905,
+   "edgeErrors": [
+    0.01379,
+    0.00352,
+    0.00085
+   ]
+  },
+  "curvedSheet": {
+   "errorsOfOne": [
+    0.07273,
+    0.02013,
+    0.00547
+   ],
+   "order": 1.9
+  },
+  "isothermalStack": {
+   "handC": 52.291,
+   "modelC": 52.291
+  }
+ },
+ "refinement": {
+  "ratio": 1.5,
+  "steps": [
+   {
+    "points": 1025,
+    "six30": 42.594,
+    "cm2": 1113.2
+   },
+   {
+    "points": 2305,
+    "six30": 42.615,
+    "cm2": 1115.6
+   },
+   {
+    "points": 5185,
+    "six30": 42.635,
+    "cm2": 1116
+   },
+   {
+    "points": 11665,
+    "six30": 42.643,
+    "cm2": 1116.2
+   }
+  ],
+  "order": 2.3
+ },
+ "energy": {
+  "litTilesW": 5.07,
+  "headThroughTilesW": 0.621,
+  "headThroughBlanksW": 0.291,
+  "headThroughOpenPartsW": 0.302,
+  "toRoomW": 6.284,
+  "toRoomFromReducedModelW": 6.284,
+  "imbalancePct": 0
+ },
+ "verdict": {
+  "sockets": {
+   "sixLit": [
+    2,
+    4,
+    15,
+    19,
+    26,
+    34
+   ],
+   "board": [
+    1,
+    2,
+    3,
+    6,
+    7,
+    10
+   ]
+  },
+  "oneShellHere": {
+   "six": {
+    "c25": 37,
+    "c30": 39.8,
+    "c35": 42.7
+   },
+   "board": {
+    "c25": 39,
+    "c30": 41.9,
+    "c35": 44.8
+   }
+  },
+  "hotSpotResolvedInstead": {
+   "c25": 36.94,
+   "c30": 39.8,
+   "c35": 42.68
+  },
+  "hotSpotSpread": {
+   "c25": 36.96,
+   "c30": 39.82,
+   "c35": 42.7
+  },
+  "copiedRule": {
+   "hottest": 46.3,
+   "socket34": 34,
+   "meanJoins": 2.78,
+   "joinsOfLitTiles": [
+    3,
+    1,
+    2,
+    3,
+    3,
+    2
+   ],
+   "sheetConductancePct": 36,
+   "cutMm": 43.2,
+   "nearestMissedMm": 46
+  },
+  "copiedRuleMovedOut1mm": {
+   "hottest": 41.4,
+   "socket34": 34,
+   "meanJoins": 2.78,
+   "joinsOfLitTiles": [
+    3,
+    2,
+    2,
+    3,
+    3,
+    2
+   ],
+   "sheetConductancePct": 37,
+   "cutMm": 43.8,
+   "nearestMissedMm": 46.3
+  },
+  "sameCellsTrueJoins": {
+   "hottest": 37.3,
+   "socket34": 34,
+   "meanJoins": 5.44,
+   "joinsOfLitTiles": [
+    6,
+    6,
+    6,
+    6,
+    6,
+    6
+   ],
+   "sheetConductancePct": 105,
+   "cutMm": 43.2,
+   "nearestMissedMm": 46
+  },
+  "sameCellsTrueJoinsMovedOut1mm": {
+   "hottest": 37.3,
+   "socket34": 34,
+   "meanJoins": 5.47,
+   "joinsOfLitTiles": [
+    6,
+    6,
+    6,
+    6,
+    6,
+    6
+   ],
+   "sheetConductancePct": 106,
+   "cutMm": 43.8,
+   "nearestMissedMm": 46.3
+  },
+  "copiedRuleBoard30": 50.8,
+  "twoBowls": {
+   "here": {
+    "six": {
+     "c25": 36.8,
+     "c30": 39.8,
+     "c35": 42.8
+    },
+    "seven": {
+     "c25": 38.8,
+     "c30": 41.7,
+     "c35": 44.7
+    },
+    "wattsAll35": {
+     "c25": 25.4,
+     "c30": 19.2,
+     "c35": 13
+    }
+   },
+   "coefficientFollowsTemperature": {
+    "six": {
+     "c25": 37,
+     "c30": 39.9,
+     "c35": 42.8
+    },
+    "seven": {
+     "c25": 38.9,
+     "c30": 41.8,
+     "c35": 44.7
+    },
+    "wattsAll35": {
+     "c25": 26.4,
+     "c30": 19.7,
+     "c35": 13.1
+    }
+   },
+   "copiedRuleSix30": {
+    "hottest": 41.5,
+    "sheetConductancePct": 45
+   },
+   "copiedRuleSeven30": {
+    "hottest": 45.4,
+    "sheetConductancePct": 45
+   },
+   "trueJoinsSix30": {
+    "hottest": 40.1,
+    "sheetConductancePct": 106
+   },
+   "trueJoinsSeven30": {
+    "hottest": 41.9,
+    "sheetConductancePct": 106
+   }
+  }
+ },
+ "plate": {
+  "asDrawn": {
+   "post": 11.5,
+   "cap": 15,
+   "hub": 1,
+   "rim": 1,
+   "plateMean": 0.53,
+   "plateCorner": 0.75,
+   "total": 4.39,
+   "totalIfLayersWorse": 5,
+   "grams": 0
+  },
+  "lighterTaper": {
+   "post": 11.5,
+   "cap": 15,
+   "hub": 1.3,
+   "rim": 0.4,
+   "plateMean": 0.5,
+   "plateCorner": 0.79,
+   "total": 4.37,
+   "totalIfLayersWorse": 4.97,
+   "grams": -0.6
+  },
+  "flatHalf": {
+   "post": 11.5,
+   "cap": 15,
+   "hub": 0.5,
+   "rim": 0.5,
+   "plateMean": 1.06,
+   "plateCorner": 1.5,
+   "total": 4.92,
+   "totalIfLayersWorse": 5.52,
+   "grams": -1.6
+  },
+  "widerCapOnly": {
+   "post": 11.5,
+   "cap": 18,
+   "hub": 1,
+   "rim": 1,
+   "plateMean": 0.53,
+   "plateCorner": 0.75,
+   "total": 4.12,
+   "totalIfLayersWorse": 4.64,
+   "grams": 0.2
+  },
+  "widerCapAndLighterTaper": {
+   "post": 11.5,
+   "cap": 18,
+   "hub": 1.3,
+   "rim": 0.4,
+   "plateMean": 0.5,
+   "plateCorner": 0.79,
+   "total": 4.09,
+   "totalIfLayersWorse": 4.61,
+   "grams": -0.4
+  },
+  "meets4p29": {
+   "thickerPlateOnly": {
+    "post": 11.5,
+    "cap": 15,
+    "hub": 1.6,
+    "rim": 0.5,
+    "plateMean": 0.41,
+    "plateCorner": 0.64,
+    "total": 4.27,
+    "totalIfLayersWorse": 4.87,
+    "grams": 0
+   },
+   "widerPostOnly": {
+    "post": 12,
+    "cap": 15,
+    "hub": 1,
+    "rim": 1,
+    "plateMean": 0.49,
+    "plateCorner": 0.71,
+    "total": 4.28,
+    "totalIfLayersWorse": 4.88,
+    "grams": 0.4
+   }
+  },
+  "restores3p87": {
+   "thickerPlateOnly": null,
+   "widerPostOnly": {
+    "post": 14,
+    "cap": 16,
+    "hub": 1,
+    "rim": 1,
+    "plateMean": 0.38,
+    "plateCorner": 0.58,
+    "total": 3.8,
+    "totalIfLayersWorse": 4.37,
+    "grams": 2.4
+   },
+   "any": {
+    "post": 12.5,
+    "cap": 18,
+    "hub": 1.3,
+    "rim": 0.4,
+    "plateMean": 0.44,
+    "plateCorner": 0.72,
+    "total": 3.86,
+    "totalIfLayersWorse": 4.38,
+    "grams": 0.5
+   }
+  },
+  "meets4p29EvenWithWorseLayers": {
+   "post": 13,
+   "cap": 18,
+   "hub": 1.3,
+   "rim": 0.4,
+   "plateMean": 0.41,
+   "plateCorner": 0.68,
+   "total": 3.76,
+   "totalIfLayersWorse": 4.28,
+   "grams": 1
+  }
+ },
+ "standard20": {
+  "outsideCoefficient30": 7.7,
+  "idle": {
+   "c25": 29.9,
+   "c30": 32.9,
+   "c35": 35.8
+  },
+  "coolestSix": {
+   "sockets": [
+    4,
+    5,
+    10,
+    26,
+    27,
+    28
+   ],
+   "c25": 37.2,
+   "c30": 40.2,
+   "c35": 43.4
+  },
+  "hottestSix": {
+   "sockets": [
+    2,
+    5,
+    7,
+    9,
+    12,
+    19
+   ],
+   "c25": 39.7,
+   "c30": 42.7,
+   "c35": 45.7
+  },
+  "count": [
+   {
+    "lit": 1,
+    "coolest": {
+     "c25": 34.4,
+     "c30": 37.5,
+     "c35": 40.7
+    },
+    "hottest": {
+     "c25": 35,
+     "c30": 38,
+     "c35": 41
+    },
+    "wattsPerTile": {
+     "coolest": {
+      "c25": 3.34,
+      "c30": 2.49,
+      "c35": 1.65
+     },
+     "hottest": {
+      "c25": 3.07,
+      "c30": 2.31,
+      "c35": 1.55
+     }
+    },
+    "wattsPerTileWithMargin": {
+     "coolest": {
+      "c25": 2.67,
+      "c30": 1.83,
+      "c35": 0.99
+     },
+     "hottest": {
+      "c25": 2.44,
+      "c30": 1.68,
+      "c35": 0.92
+     }
+    }
+   },
+   {
+    "lit": 2,
+    "coolest": {
+     "c25": 35,
+     "c30": 38,
+     "c35": 41.1
+    },
+    "hottest": {
+     "c25": 36.1,
+     "c30": 39.1,
+     "c35": 42.1
+    },
+    "wattsPerTile": {
+     "coolest": {
+      "c25": 3.06,
+      "c30": 2.3,
+      "c35": 1.52
+     },
+     "hottest": {
+      "c25": 2.53,
+      "c30": 1.9,
+      "c35": 1.27
+     }
+    },
+    "wattsPerTileWithMargin": {
+     "coolest": {
+      "c25": 2.43,
+      "c30": 1.67,
+      "c35": 0.91
+     },
+     "hottest": {
+      "c25": 2.01,
+      "c30": 1.38,
+      "c35": 0.75
+     }
+    }
+   },
+   {
+    "lit": 3,
+    "coolest": {
+     "c25": 35.5,
+     "c30": 38.6,
+     "c35": 41.6
+    },
+    "hottest": {
+     "c25": 37.2,
+     "c30": 40.2,
+     "c35": 43.2
+    },
+    "wattsPerTile": {
+     "coolest": {
+      "c25": 2.79,
+      "c30": 2.09,
+      "c35": 1.39
+     },
+     "hottest": {
+      "c25": 2.16,
+      "c30": 1.62,
+      "c35": 1.08
+     }
+    },
+    "wattsPerTileWithMargin": {
+     "coolest": {
+      "c25": 2.21,
+      "c30": 1.51,
+      "c35": 0.82
+     },
+     "hottest": {
+      "c25": 1.71,
+      "c30": 1.18,
+      "c35": 0.64
+     }
+    }
+   },
+   {
+    "lit": 4,
+    "coolest": {
+     "c25": 36.1,
+     "c30": 39.1,
+     "c35": 42.2
+    },
+    "hottest": {
+     "c25": 38.2,
+     "c30": 41.2,
+     "c35": 44.3
+    },
+    "wattsPerTile": {
+     "coolest": {
+      "c25": 2.54,
+      "c30": 1.9,
+      "c35": 1.26
+     },
+     "hottest": {
+      "c25": 1.9,
+      "c30": 1.42,
+      "c35": 0.95
+     }
+    },
+    "wattsPerTileWithMargin": {
+     "coolest": {
+      "c25": 2.01,
+      "c30": 1.38,
+      "c35": 0.74
+     },
+     "hottest": {
+      "c25": 1.5,
+      "c30": 1.03,
+      "c35": 0.56
+     }
+    }
+   },
+   {
+    "lit": 5,
+    "coolest": {
+     "c25": 36.7,
+     "c30": 39.7,
+     "c35": 42.9
+    },
+    "hottest": {
+     "c25": 38.9,
+     "c30": 42,
+     "c35": 45
+    },
+    "wattsPerTile": {
+     "coolest": {
+      "c25": 2.32,
+      "c30": 1.73,
+      "c35": 1.14
+     },
+     "hottest": {
+      "c25": 1.74,
+      "c30": 1.3,
+      "c35": 0.87
+     }
+    },
+    "wattsPerTileWithMargin": {
+     "coolest": {
+      "c25": 1.84,
+      "c30": 1.26,
+      "c35": 0.67
+     },
+     "hottest": {
+      "c25": 1.38,
+      "c30": 0.95,
+      "c35": 0.51
+     }
+    }
+   },
+   {
+    "lit": 6,
+    "coolest": {
+     "c25": 37.2,
+     "c30": 40.2,
+     "c35": 43.4
+    },
+    "hottest": {
+     "c25": 39.7,
+     "c30": 42.7,
+     "c35": 45.7
+    },
+    "wattsPerTile": {
+     "coolest": {
+      "c25": 2.17,
+      "c30": 1.62,
+      "c35": 1.06
+     },
+     "hottest": {
+      "c25": 1.61,
+      "c30": 1.21,
+      "c35": 0.8
+     }
+    },
+    "wattsPerTileWithMargin": {
+     "coolest": {
+      "c25": 1.71,
+      "c30": 1.17,
+      "c35": 0.63
+     },
+     "hottest": {
+      "c25": 1.28,
+      "c30": 0.87,
+      "c35": 0.47
+     }
+    }
+   },
+   {
+    "lit": 8,
+    "coolest": {
+     "c25": 38.4,
+     "c30": 41.4,
+     "c35": 44.5
+    },
+    "hottest": {
+     "c25": 41,
+     "c30": 44,
+     "c35": 47.1
+    },
+    "wattsPerTile": {
+     "coolest": {
+      "c25": 1.86,
+      "c30": 1.39,
+      "c35": 0.92
+     },
+     "hottest": {
+      "c25": 1.42,
+      "c30": 1.06,
+      "c35": 0.7
+     }
+    },
+    "wattsPerTileWithMargin": {
+     "coolest": {
+      "c25": 1.47,
+      "c30": 1,
+      "c35": 0.54
+     },
+     "hottest": {
+      "c25": 1.12,
+      "c30": 0.77,
+      "c35": 0.42
+     }
+    }
+   },
+   {
+    "lit": 10,
+    "coolest": {
+     "c25": 39.5,
+     "c30": 42.6,
+     "c35": 45.7
+    },
+    "hottest": {
+     "c25": 42.2,
+     "c30": 45.2,
+     "c35": 48.3
+    },
+    "wattsPerTile": {
+     "coolest": {
+      "c25": 1.64,
+      "c30": 1.22,
+      "c35": 0.8
+     },
+     "hottest": {
+      "c25": 1.28,
+      "c30": 0.96,
+      "c35": 0.63
+     }
+    },
+    "wattsPerTileWithMargin": {
+     "coolest": {
+      "c25": 1.29,
+      "c30": 0.88,
+      "c35": 0.47
+     },
+     "hottest": {
+      "c25": 1.01,
+      "c30": 0.69,
+      "c35": 0.37
+     }
+    }
+   },
+   {
+    "lit": 12,
+    "coolest": {
+     "c25": 40.9,
+     "c30": 43.9,
+     "c35": 46.9
+    },
+    "hottest": {
+     "c25": 43.2,
+     "c30": 46.2,
+     "c35": 49.2
+    },
+    "wattsPerTile": {
+     "coolest": {
+      "c25": 1.44,
+      "c30": 1.07,
+      "c35": 0.71
+     },
+     "hottest": {
+      "c25": 1.18,
+      "c30": 0.88,
+      "c35": 0.58
+     }
+    },
+    "wattsPerTileWithMargin": {
+     "coolest": {
+      "c25": 1.14,
+      "c30": 0.77,
+      "c35": 0.41
+     },
+     "hottest": {
+      "c25": 0.93,
+      "c30": 0.64,
+      "c35": 0.34
+     }
+    }
+   },
+   {
+    "lit": 14,
+    "coolest": {
+     "c25": 42.2,
+     "c30": 45.2,
+     "c35": 48.2
+    },
+    "hottest": {
+     "c25": 44.2,
+     "c30": 47.2,
+     "c35": 50.2
+    },
+    "wattsPerTile": {
+     "coolest": {
+      "c25": 1.28,
+      "c30": 0.95,
+      "c35": 0.63
+     },
+     "hottest": {
+      "c25": 1.09,
+      "c30": 0.82,
+      "c35": 0.54
+     }
+    },
+    "wattsPerTileWithMargin": {
+     "coolest": {
+      "c25": 1.01,
+      "c30": 0.69,
+      "c35": 0.37
+     },
+     "hottest": {
+      "c25": 0.86,
+      "c30": 0.59,
+      "c35": 0.32
+     }
+    }
+   },
+   {
+    "lit": 16,
+    "coolest": {
+     "c25": 43.4,
+     "c30": 46.4,
+     "c35": 49.5
+    },
+    "hottest": {
+     "c25": 45.1,
+     "c30": 48.1,
+     "c35": 51.2
+    },
+    "wattsPerTile": {
+     "coolest": {
+      "c25": 1.16,
+      "c30": 0.86,
+      "c35": 0.57
+     },
+     "hottest": {
+      "c25": 1.02,
+      "c30": 0.76,
+      "c35": 0.51
+     }
+    },
+    "wattsPerTileWithMargin": {
+     "coolest": {
+      "c25": 0.91,
+      "c30": 0.62,
+      "c35": 0.33
+     },
+     "hottest": {
+      "c25": 0.81,
+      "c30": 0.55,
+      "c35": 0.3
+     }
+    }
+   },
+   {
+    "lit": 18,
+    "coolest": {
+     "c25": 44.9,
+     "c30": 47.9,
+     "c35": 50.9
+    },
+    "hottest": {
+     "c25": 45.9,
+     "c30": 48.9,
+     "c35": 51.9
+    },
+    "wattsPerTile": {
+     "coolest": {
+      "c25": 1.04,
+      "c30": 0.78,
+      "c35": 0.51
+     },
+     "hottest": {
+      "c25": 0.97,
+      "c30": 0.72,
+      "c35": 0.48
+     }
+    },
+    "wattsPerTileWithMargin": {
+     "coolest": {
+      "c25": 0.82,
+      "c30": 0.56,
+      "c35": 0.3
+     },
+     "hottest": {
+      "c25": 0.77,
+      "c30": 0.52,
+      "c35": 0.28
+     }
+    }
+   },
+   {
+    "lit": 20,
+    "coolest": {
+     "c25": 46.5,
+     "c30": 49.5,
+     "c35": 52.5
+    },
+    "hottest": {
+     "c25": 46.5,
+     "c30": 49.5,
+     "c35": 52.5
+    },
+    "wattsPerTile": {
+     "coolest": {
+      "c25": 0.93,
+      "c30": 0.7,
+      "c35": 0.46
+     },
+     "hottest": {
+      "c25": 0.93,
+      "c30": 0.7,
+      "c35": 0.46
+     }
+    },
+    "wattsPerTileWithMargin": {
+     "coolest": {
+      "c25": 0.74,
+      "c30": 0.5,
+      "c35": 0.27
+     },
+     "hottest": {
+      "c25": 0.74,
+      "c30": 0.5,
+      "c35": 0.27
+     }
+    }
+   }
+  ],
+  "tilesHeld": {
+   "c25": {
+    "anySet": 9,
+    "bestSet": 13,
+    "anySetWithMargin": 5,
+    "bestSetWithMargin": 9
+   },
+   "c30": {
+    "anySet": 5,
+    "bestSet": 9,
+    "anySetWithMargin": 2,
+    "bestSetWithMargin": 4
+   },
+   "c35": {
+    "anySet": 1,
+    "bestSet": 3,
+    "anySetWithMargin": 0,
+    "bestSetWithMargin": 0
+   }
+  },
+  "wattsAll20": {
+   "c25": 18.7,
+   "c30": 13.9,
+   "c35": 9.2
+  },
+  "wattsAll20WithMargin": {
+   "c25": 14.7,
+   "c30": 10,
+   "c35": 5.4
+  }
+ },
+ "margin": {
+  "parts": {
+   "postLayers": 0.35,
+   "graphite80": 0.57,
+   "cooling": 1.15,
+   "hair": 0.51,
+   "blood": 0.23,
+   "lightInHair": 1.44,
+   "electronics2W": 1.39
+  },
+  "rootSumSquare": 2.47,
+  "used": 2.5,
+  "designFace": 39.5
+ },
+ "sensitivity": {
+  "base": {
+   "worstSix25": 39.7,
+   "worstSix30": 42.7,
+   "bestSix30": 40.2,
+   "skin30": 40.5
+  },
+  "rows": [
+   {
+    "what": "No sideways step in the tile plate",
+    "worstSix25": 39.2,
+    "worstSix30": 42.2,
+    "bestSix30": 39.7,
+    "change": -0.5,
+    "skin30": 40.3
+   },
+   {
+    "what": "Tapered plate, 1.3 to 0.4 mm",
+    "worstSix25": 39.7,
+    "worstSix30": 42.7,
+    "bestSix30": 40.3,
+    "change": 0,
+    "skin30": 40.5
+   },
+   {
+    "what": "Flat 0.5 mm plate",
+    "worstSix25": 40.2,
+    "worstSix30": 43.2,
+    "bestSix30": 40.7,
+    "change": 0.5,
+    "skin30": 40.7
+   },
+   {
+    "what": "Three uncertain post layers 50 % worse",
+    "worstSix25": 40,
+    "worstSix30": 43,
+    "bestSix30": 40.6,
+    "change": 0.4,
+    "skin30": 40.7
+   },
+   {
+    "what": "Graphite at 80 % of its datasheet",
+    "worstSix25": 40.2,
+    "worstSix30": 43.3,
+    "bestSix30": 40.4,
+    "change": 0.6,
+    "skin30": 40.8
+   },
+   {
+    "what": "Graphite at 60 %",
+    "worstSix25": 41.1,
+    "worstSix30": 44.1,
+    "bestSix30": 40.6,
+    "change": 1.4,
+    "skin30": 41.3
+   },
+   {
+    "what": "Graphite missing",
+    "worstSix25": 51.7,
+    "worstSix30": 54.4,
+    "bestSix30": 46.6,
+    "change": 11.7,
+    "skin30": 47.9
+   },
+   {
+    "what": "Outside cooling 25 % weaker",
+    "worstSix25": 41.1,
+    "worstSix30": 43.9,
+    "bestSix30": 41.3,
+    "change": 1.2,
+    "skin30": 41.2
+   },
+   {
+    "what": "Outside cooling 25 % stronger",
+    "worstSix25": 38.6,
+    "worstSix30": 41.9,
+    "bestSix30": 39.5,
+    "change": -0.8,
+    "skin30": 39.9
+   },
+   {
+    "what": "Tile on bare skin, half the gap",
+    "worstSix25": 39.7,
+    "worstSix30": 42.5,
+    "bestSix30": 40.1,
+    "change": -0.2,
+    "skin30": 41.1
+   },
+   {
+    "what": "Hair layer, 2 mm more still air",
+    "worstSix25": 39.6,
+    "worstSix30": 43,
+    "bestSix30": 40.3,
+    "change": 0.3,
+    "skin30": 39.6
+   },
+   {
+    "what": "Thick hair, 4 mm more",
+    "worstSix25": 39.6,
+    "worstSix30": 43.2,
+    "bestSix30": 40.4,
+    "change": 0.5,
+    "skin30": 38.8
+   },
+   {
+    "what": "Blood flow high (skin 0.012 m²K/W)",
+    "worstSix25": 39.6,
+    "worstSix30": 41.9,
+    "bestSix30": 39.9,
+    "change": -0.8,
+    "skin30": 38.1
+   },
+   {
+    "what": "Blood flow middling (0.035)",
+    "worstSix25": 39.7,
+    "worstSix30": 42.3,
+    "bestSix30": 40.1,
+    "change": -0.4,
+    "skin30": 39.4
+   },
+   {
+    "what": "Blood flow low (0.10)",
+    "worstSix25": 39.6,
+    "worstSix30": 42.9,
+    "bestSix30": 40.3,
+    "change": 0.2,
+    "skin30": 41.1
+   },
+   {
+    "what": "35 % of the light turns to heat in hair or skin",
+    "worstSix25": 41.1,
+    "worstSix30": 44.1,
+    "bestSix30": 41.4,
+    "change": 1.4,
+    "skin30": 44.2
+   },
+   {
+    "what": "The same, skin 0.035",
+    "worstSix25": 40.7,
+    "worstSix30": 43.3,
+    "bestSix30": 40.9,
+    "change": 0.6,
+    "skin30": 42
+   },
+   {
+    "what": "All the light turns to heat there",
+    "worstSix25": 43.8,
+    "worstSix30": 46.8,
+    "bestSix30": 43.6,
+    "change": 4.1,
+    "skin30": 51.1
+   },
+   {
+    "what": "The same, skin 0.035",
+    "worstSix25": 42.5,
+    "worstSix30": 45.2,
+    "bestSix30": 42.4,
+    "change": 2.5,
+    "skin30": 46.8
+   },
+   {
+    "what": "2 W of other electronics in the shell",
+    "worstSix25": 41.1,
+    "worstSix30": 44.1,
+    "bestSix30": 41.7,
+    "change": 1.4,
+    "skin30": 41.4
+   },
+   {
+    "what": "4 W",
+    "worstSix25": 42.4,
+    "worstSix30": 45.5,
+    "bestSix30": 43.1,
+    "change": 2.8,
+    "skin30": 42.2
+   }
+  ]
+ },
+ "graphiteMissing": {
+  "coolestSix": {
+   "c25": 43.9,
+   "c30": 46.6,
+   "c35": 49.6
+  },
+  "oneTileWatts": {
+   "c25": 1.28,
+   "c30": 0.96,
+   "c35": 0.64
+  }
+ },
+ "pillow": [
+  {
+   "where": "Back of the head",
+   "share": 0.15,
+   "by": "pillow",
+   "worstSix25": 40.1,
+   "worstSix30": 43,
+   "bestSix25": 37.8,
+   "bestSix30": 40.7,
+   "worstSet": [
+    2,
+    5,
+    7,
+    9,
+    12,
+    19
+   ]
+  },
+  {
+   "where": "Back of the head",
+   "share": 0.3,
+   "by": "pillow",
+   "worstSix25": 40.7,
+   "worstSix30": 43.5,
+   "bestSix25": 38.6,
+   "bestSix30": 41.4,
+   "worstSet": [
+    2,
+    5,
+    9,
+    12,
+    19,
+    27
+   ]
+  },
+  {
+   "where": "Back of the head",
+   "share": 0.5,
+   "by": "pillow",
+   "worstSix25": 42.5,
+   "worstSix30": 44.9,
+   "bestSix25": 40,
+   "bestSix30": 42.5,
+   "worstSet": [
+    8,
+    11,
+    18,
+    26,
+    27,
+    28
+   ]
+  },
+  {
+   "where": "Back of the head",
+   "share": 0.7,
+   "by": "pillow",
+   "worstSix25": 44.7,
+   "worstSix30": 46.7,
+   "bestSix25": 42.2,
+   "bestSix30": 44.2,
+   "worstSet": [
+    5,
+    9,
+    12,
+    14,
+    19,
+    27
+   ]
+  },
+  {
+   "where": "Back of the head",
+   "share": 0.7,
+   "by": "3 mm cloth",
+   "worstSix25": 41.1,
+   "worstSix30": 43.8,
+   "bestSix25": 38.6,
+   "bestSix30": 41.4,
+   "worstSet": [
+    2,
+    5,
+    9,
+    12,
+    19,
+    27
+   ]
+  },
+  {
+   "where": "Side",
+   "share": 0.15,
+   "by": "pillow",
+   "worstSix25": 41.3,
+   "worstSix30": 44.1,
+   "bestSix25": 38.1,
+   "bestSix30": 40.9,
+   "worstSet": [
+    2,
+    5,
+    7,
+    9,
+    12,
+    19
+   ]
+  },
+  {
+   "where": "Side",
+   "share": 0.3,
+   "by": "pillow",
+   "worstSix25": 42.6,
+   "worstSix30": 45.2,
+   "bestSix25": 38.9,
+   "bestSix30": 41.5,
+   "worstSet": [
+    2,
+    5,
+    7,
+    9,
+    12,
+    19
+   ]
+  },
+  {
+   "where": "Side",
+   "share": 0.5,
+   "by": "pillow",
+   "worstSix25": 44.3,
+   "worstSix30": 46.6,
+   "bestSix25": 40.2,
+   "bestSix30": 42.6,
+   "worstSet": [
+    2,
+    5,
+    7,
+    9,
+    12,
+    19
+   ]
+  },
+  {
+   "where": "Side",
+   "share": 0.7,
+   "by": "pillow",
+   "worstSix25": 46.2,
+   "worstSix30": 48.1,
+   "bestSix25": 42.4,
+   "bestSix30": 44.3,
+   "worstSet": [
+    2,
+    5,
+    7,
+    9,
+    12,
+    19
+   ]
+  },
+  {
+   "where": "Side",
+   "share": 0.7,
+   "by": "3 mm cloth",
+   "worstSix25": 41.6,
+   "worstSix30": 44.3,
+   "bestSix25": 38.7,
+   "bestSix30": 41.5,
+   "worstSet": [
+    2,
+    5,
+    7,
+    9,
+    12,
+    19
+   ]
+  },
+  {
+   "where": "Crown",
+   "share": 0.15,
+   "by": "pillow",
+   "worstSix25": 40.3,
+   "worstSix30": 43.2,
+   "bestSix25": 37.9,
+   "bestSix30": 40.7,
+   "worstSet": [
+    2,
+    5,
+    7,
+    9,
+    12,
+    19
+   ]
+  },
+  {
+   "where": "Crown",
+   "share": 0.3,
+   "by": "pillow",
+   "worstSix25": 41.2,
+   "worstSix30": 43.9,
+   "bestSix25": 38.8,
+   "bestSix30": 41.5,
+   "worstSet": [
+    2,
+    5,
+    7,
+    9,
+    12,
+    19
+   ]
+  },
+  {
+   "where": "Crown",
+   "share": 0.5,
+   "by": "pillow",
+   "worstSix25": 42.8,
+   "worstSix30": 45.2,
+   "bestSix25": 40.4,
+   "bestSix30": 42.7,
+   "worstSet": [
+    2,
+    5,
+    7,
+    9,
+    12,
+    19
+   ]
+  },
+  {
+   "where": "Crown",
+   "share": 0.7,
+   "by": "pillow",
+   "worstSix25": 45.2,
+   "worstSix30": 47.2,
+   "bestSix25": 42.5,
+   "bestSix30": 44.5,
+   "worstSet": [
+    2,
+    5,
+    7,
+    9,
+    12,
+    19
+   ]
+  },
+  {
+   "where": "Crown",
+   "share": 0.7,
+   "by": "3 mm cloth",
+   "worstSix25": 41.3,
+   "worstSix30": 44.1,
+   "bestSix25": 38.7,
+   "bestSix30": 41.5,
+   "worstSet": [
+    2,
+    5,
+    7,
+    9,
+    12,
+    19
+   ]
+  }
+ ],
+ "full34": {
+  "coolestSix": {
+   "sockets": [
+    2,
+    6,
+    17,
+    18,
+    30,
+    31
+   ],
+   "c25": 37.4,
+   "c30": 40.2,
+   "c35": 43.1
+  },
+  "hottestSix": {
+   "sockets": [
+    23,
+    27,
+    30,
+    31,
+    32,
+    34
+   ],
+   "c25": 40.1,
+   "c30": 42.9,
+   "c35": 45.8
+  },
+  "oneBoard": {
+   "c25": 39.6,
+   "c30": 42.4,
+   "c35": 45.3
+  },
+  "wattsAll34": {
+   "c25": 23.8,
+   "c30": 17.9,
+   "c35": 12
+  }
+ },
+ "protocols": [
+  {
+   "protocol": "Anxiety, Maiello",
+   "tiles": 14,
+   "wattsPerTile": 0.9,
+   "face25": 39.9,
+   "face30": 42.9,
+   "allowed25": 1.09,
+   "allowed30": 0.82,
+   "allowed25WithMargin": 0.86
+  },
+  {
+   "protocol": "Depression, Cassano",
+   "tiles": 14,
+   "wattsPerTile": 1.1,
+   "face25": 42.1,
+   "face30": 45.1,
+   "allowed25": 1.09,
+   "allowed30": 0.82,
+   "allowed25WithMargin": 0.86
+  },
+  {
+   "protocol": "Mild impairment, Papi",
+   "tiles": 14,
+   "wattsPerTile": 2.2,
+   "face25": 53.7,
+   "face30": 56.7,
+   "allowed25": 1.09,
+   "allowed30": 0.82,
+   "allowed25WithMargin": 0.86
+  },
+  {
+   "protocol": "Parkinson's",
+   "tiles": 5,
+   "wattsPerTile": 3.1,
+   "face25": 47.9,
+   "face30": 50.9,
+   "allowed25": 2.08,
+   "allowed30": 1.55,
+   "allowed25WithMargin": 1.64
+  },
+  {
+   "protocol": "Anxiety Relief",
+   "tiles": 14,
+   "wattsPerTile": 4.1,
+   "face25": 73,
+   "face30": 75.9,
+   "allowed25": 1.09,
+   "allowed30": 0.82,
+   "allowed25WithMargin": 0.86
+  },
+  {
+   "protocol": "ADHD Focus",
+   "tiles": 14,
+   "wattsPerTile": 4.4,
+   "face25": 75.9,
+   "face30": 78.8,
+   "allowed25": 1.09,
+   "allowed30": 0.82,
+   "allowed25WithMargin": 0.86
+  },
+  {
+   "protocol": "Memory Boost",
+   "tiles": 6,
+   "wattsPerTile": 6.3,
+   "face25": 75.4,
+   "face30": 78.3,
+   "allowed25": 1.63,
+   "allowed30": 1.22,
+   "allowed25WithMargin": 1.29
+  },
+  {
+   "protocol": "Anxiety, Wang",
+   "tiles": 6,
+   "wattsPerTile": 9.6,
+   "face25": 98.3,
+   "face30": 101.1,
+   "allowed25": 1.63,
+   "allowed30": 1.22,
+   "allowed25WithMargin": 1.29
+  }
+ ],
+ "sizes": [
+  {
+   "what": "Present, 43 tiles",
+   "coolingCm2": 1125,
+   "watts25": 27.3,
+   "watts35": 13.6
+  },
+  {
+   "what": "Large, 40 tiles",
+   "coolingCm2": 1012,
+   "watts25": 24.9,
+   "watts35": 12.4
+  },
+  {
+   "what": "Small, 34 tiles",
+   "coolingCm2": 900,
+   "watts25": 22,
+   "watts35": 10.9
+  },
+  {
+   "what": "One shell, 34 tiles",
+   "coolingCm2": 1042,
+   "watts25": 24.4,
+   "watts35": 11.9
+  },
+  {
+   "what": "One shell, 20 tiles",
+   "coolingCm2": 1042,
+   "watts25": 21.5,
+   "watts35": 9.9
+  }
+ ]
+}
