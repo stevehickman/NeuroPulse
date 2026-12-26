@@ -138,8 +138,9 @@ class OwnerRoleRecord(
      * The holder, [from], hands the role to another profile on this install, [to], which accepts at its own login ((f)). Refused (false)
      * unless [from] holds the role. Until [to] accepts, [from] still holds it. Everything the owner decided stays where it is, so it carries
      * over unchanged when [to] accepts. **The holder's backups go with it only if the holder says so** ([includeBackups]; the principal,
-     * 2026-12-25): the choice is the holder's alone, is made with this hand-over and holds for no other. The install keeps one backup key for
-     * every helmet, so it covers the backups of every helmet, and the screen that asks must say so.
+     * 2026-12-25): the choice is the holder's alone, is made with this hand-over and holds for no other. It is to cover the helmets handed over
+     * and no other (2026-12-26), but the install keeps one backup key for every helmet, so no screen may offer it until the backups are split
+     * by helmet (`OI-PRIV-20`).
      */
     fun handOver(hub: String?, from: String, to: String, includeBackups: Boolean = false): Boolean {
         if (hub == null || to.isEmpty() || from == to) return false
