@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 320
+**Revision:** 321
 
-**Date:** 2026-12-25
+**Date:** 2026-12-26
 
 **Status:** ACTIVE
 
@@ -1106,3 +1106,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 318 | 2026-12-23 | NeurOne Firmware Engineering | **§9.4: CMSIS-Core(M) serves SW-01 only again; its two Cortex-M7 headers and FreeRTOS's ARM_CM7 port are removed. The five Class C headers, their version and NP-SOUP-CMSIS-001's evaluation are unchanged.** |
 | 319 | 2026-12-23 | NeurOne Software Engineering | **§5.3.1: `REQ-SW03-22` (i), new: no command the store keeps for a delete names an erased ID. A batch writes its IDs into the Memory table `posthog.np_erase_batch` under a random token, each delete reads them by the token, the batch deletes its rows whether it succeeded or not, a sweep each worker tick removes a crashed batch's rows past the longest a batch can run (derived from the timeouts), a batch past that bound stays queued, and the view script and the live self-check check it; (e) and (f) amended to match (`OI-PRIV-56`).** |
 | 320 | 2026-12-25 | NeurOne Software Engineering | **§5.3.1 `REQ-SW03-36`: (a) the warranty owner's recovery code (`REQ-SHDR-10` (q)) cannot be selected, and (b) the owner's page keeps the window out of capture while it shows the code.** |
+| 321 | 2026-12-26 | NeurOne Software Engineering | **§5.3 REQ-SW03-23: the fleet notice states that NeurOne cannot match a report to the warranty registration unless the owner makes a claim, and that a predicted fault is shown in the app rather than by contact (WARRANTY_FLEET_BODY, WARRANTY_FLEET_NOTICE_BODY, all eleven locales, English until translated); (c) the registration keeps a claim secret and sends the helmet commitment and the transfer digest, never the token, an end-of-registration dialog no longer speaks of contact, and the new-token offer is withdrawn (the user's ruling of 2026-12-24 on OI-PRIV-82, Q10 A and Q11 B; OI-PRIV-118).** |

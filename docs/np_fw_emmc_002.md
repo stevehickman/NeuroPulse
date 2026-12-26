@@ -4,9 +4,9 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 64
+**Revision:** 65
 
-**Date:** 2026-12-24
+**Date:** 2026-12-26
 
 **Status:** ACTIVE
 
@@ -102,7 +102,7 @@ Generated at first device activation (first successful [USB-C](GLOSSARY.md#usb-c
 3. The warranty registration database and the SHDR fleet database are **separate database instances with no cross-database foreign keys**. The warranty_token is present in both, but joining them is prohibited in production.
 4. A database-level constraint (enforced in the SHDR fleet DB schema) ensures the SHDR fleet DB contains no columns of types `VARCHAR(name)`, `VARCHAR(email)`, `VARCHAR(address)`, or any column whose name contains the strings `name`, `email`, `address`, `phone`, or `postal` (enforced at schema creation and validated in CI).
 
-> **Rev {NP-FW-EMMC-002 to} ({date}) — the registry holds no token and no serial (the user's ruling of 2026-12-24 on
+> **Rev 65 (2026-12-26) — the registry holds no token and no serial (the user's ruling of 2026-12-24 on
 > `OI-PRIV-82`, Q10 A and Q11 B; `OI-PRIV-118`; brief `docs/human-input/oi-priv-82-shdr-fields-linked-to-named-owner.md`
 > §10). This note governs (1) to (3) above, whose text is retained as written (`NP-CONV-001` §7).** (1) The app sends no
 > warranty token. It sends a **helmet commitment** computed from the helmet's unprinted ID and a secret kept in the
@@ -158,7 +158,7 @@ Generated at first device activation (first successful [USB-C](GLOSSARY.md#usb-c
 > **Not built:** the sale record itself, which is not designed, so the deployed service has none and answers every
 > registration `unavailable`; and the manual override (`OI-PRIV-111`).
 
-> **Rev {NP-FW-EMMC-002 to} ({date}) — (1), (2), (3) and (5) restated for the user's ruling of 2026-12-24 on
+> **Rev 65 (2026-12-26) — (1), (2), (3) and (5) restated for the user's ruling of 2026-12-24 on
 > `OI-PRIV-82` (Q10 A; `OI-PRIV-118`). The text below is retained as written; where it names the token in the registry,
 > this note governs.**
 > - **(1)** The call carries `helmetCommitment` (§A.7 (1)), `transferDigest` (the digest of the transfer secret the
@@ -296,7 +296,7 @@ Production application code must not JOIN the warranty registration database and
 >   other's tables and that SHDR holds no personal-data column; the live test §A.5 (2) described was never built and is
 >   not required. Read auditing is not built: no project is deployed.
 
-> **Rev {NP-FW-EMMC-002 to} ({date}) — the link the Rev 24 note allowed is withdrawn (the user's ruling of 2026-12-24 on
+> **Rev 65 (2026-12-26) — the link the Rev 24 note allowed is withdrawn (the user's ruling of 2026-12-24 on
 > `OI-PRIV-82`, Q10 A; `OI-PRIV-118`). This note governs the Rev 24 note above, which is retained as written.** The fleet
 > database and the warranty registry share no key (`REQ-WARR-18`), so no role and no query can join them: there is
 > nothing to join on. **No role reads a fleet record beside a name, except for a helmet whose owner has made a claim**,
@@ -316,7 +316,7 @@ On factory reset (see §B below), the warranty token is cleared from the Config 
 
 > **Rev 46 (2026-12-10): the fleet knows a helmet across tokens by its serial number (the principal, 2026-12-09, `OI-PRIV-105`: Q1 option A, Q3 to Q5 as recommended; brief `docs/human-input/oi-priv-105-fleet-helmet-link.md` §9).** The ruling of `OI-PRIV-101` links a new registration to the helmet's earlier SHDR, and the reset above gives the helmet a new token. So the hub writes the device serial, read from the factory region a reset does not touch (`OI-RESET-07`), into every SHDR record, and the fleet database groups the eras of one helmet by it, inside the fleet, with no flow from the warranty registry. The token is still replaced at every reset (§B.3 R-9), and an earlier owner's registration still loses its identity as above. **This reverses the de-linking §A.6 was written for**: the old token's records are no longer an identity with no path to the new one. When the link is built, `devices.device_transferred` is redefined as "this token's era has ended" (or retired) and the schema's comments stop calling the re-link a defect; `OI-EMMC2-08` keeps only the links this ruling does not address (Q4, row below). **A link is made only on a record signed with the helmet's own key** (Q3), the key the recall record needs (`REQ-WARR-10` (d), `OI-PRIV-106` (2)), verified against the helmet's public key from a list kept by serial at manufacture; a record whose serial is unsigned, or whose signature fails, joins no eras and its rows stay under their token alone. **A new owner receives only the advice and reminders the earlier eras feed** (Q5), never their records or counts. The same link covers a new token taken without a reset (§A.4a, `OI-PRIV-104` Q3). **Not built** (`OI-PRIV-103` (4)): the record has no wire format yet (`OI-FLEET-02`), the factory region is not specified (`OI-RESET-07`), the helmet's signing key does not exist (`OI-PRIV-106`), and the fleet schema holds no serial.
 
-> **Rev {NP-FW-EMMC-002 to} ({date}) — transfer by the helmet's secret, and the fleet keyed on an unprinted helmet ID (the
+> **Rev 65 (2026-12-26) — transfer by the helmet's secret, and the fleet keyed on an unprinted helmet ID (the
 > user's ruling of 2026-12-24 on `OI-PRIV-82`, Q10 A and Q11 B; `OI-PRIV-118`). This note governs the two notes above,
 > which are retained as written.** (1) **Transfer:** a new owner's registration is a transfer when it presents the
 > transfer secret the helmet kept for the earlier registration (§A.7 (2)), not when it names the same serial; the earlier
@@ -2458,6 +2458,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 62 | 2026-12-23 | **§A.3: the warranty token's random source is the STM32N657's. A note says what was lost with the i.MX RT1062's raw samples, what replaces it, and what is still open (`OI-RESET-06`).** |
 | 63 | 2026-12-23 | **§B.3: a callout records that the driver under R-5 to R-7a is now the STM32N657's; no reset step changed.** |
 | 64 | 2026-12-24 | **§A.4a: the registry service now matches (1) as Rev 47 rewrote it: it takes the purchase transaction ID and no purchase date, claims the ID at a `SaleRecord` seam only after every other check, stores the date and never the ID, refuses `transaction_not_matched` and `transaction_spent`, gives back an ID claimed for a registration it did not store, and `purchase_date` is `NOT NULL`. Not built: the sale record (not designed) and the manual override (`OI-PRIV-111`).** |
+| 65 | 2026-12-26 | **§A.4, §A.4a, §A.5, §A.6 (notes), §A.7 (new): the registry holds no token and no serial (the user's ruling of 2026-12-24 on OI-PRIV-82, Q10 A and Q11 B; OI-PRIV-118). §A.4a (1) carries the helmet commitment, the transfer digest and the previous transfer secret in place of the token, (2) signs an end over the commitment, (3) needs no new token to register again, (5) the live-token list is withdrawn; the Rev 24 link is withdrawn; transfer is by the helmet's transfer secret and the fleet keys on an unprinted helmet ID. §A.7 writes down the design: the commitment, the transfer secret, the claim, the prediction return, the helmet ID and (7) the blind-signed credential that admits reports only from registered helmets and (8) the service depot's look-up by transfer digest and owner-signed re-bind (the user's rulings of 2026-12-25 on OI-PRIV-118 (8) and (7); OI-PRIV-122, OI-PRIV-124), with what is built (the registry, REQ-WARR-07, REQ-WARR-12, REQ-WARR-18) and what is open (OI-PRIV-119 to OI-PRIV-121; the constructions, OI-EMMC2-02).** |
 
 Open items created by this document:
 
