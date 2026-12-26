@@ -1,6 +1,6 @@
 # Hardware design work plan
 
-**Status:** proposed, waiting for the principal's review. No design work has started.
+**Status:** stage 1 started 2026-12-26 on the principal's go-ahead.
 Working file, not a controlled document. Written 2026-12-25 against `main` at `b24d0dc0c`, updated 2026-12-26.
 
 ## 1. What you will get
@@ -52,7 +52,8 @@ and returns a short summary. This session only coordinates, checks results and r
 
 | ID | Work |
 |---|---|
-| R1-R3 | Finish the notes for tile and socket (B), mechanical (D) and EEG (E) |
+| R1-R2 | Finish the notes for tile and socket (B) and mechanical (D) |
+| R3 | Finish the EEG note (E), and establish how tight the electrode fit must be: contact force, allowed gap and movement, hair, and what the tile design can deliver |
 | R4 | New note: goggles, which no review covers yet |
 | R5 | Size and layout study: which share of adult heads the current shell fits, how large it must be to reach 75%, how many real 40 mm tiles fit on that surface, and what each option does to each modality. Includes the open question of a flexible inner mesh for parts that need snug contact, such as EEG |
 | R6 | Options for the two hub wiring problems, for you to choose from |
@@ -74,7 +75,7 @@ and returns a short summary. This session only coordinates, checks results and r
 | B1 | Cluster controller and its flex tail (18 per helmet) | Provisional |
 | B2 | Tile driver board and the LED flex for tile types T1-A and T1-C | Provisional, placeholder LEDs |
 | B3 | Hub main board: schematic first, then placement and layout | Provisional schematic; layout as far as it can be made to pass checks |
-| B4 | EEG board, and the T1-B electrode tile | Envelope or provisional, depending on decision 3 below |
+| B4 | EEG board, and the T1-B electrode tile | Envelope or provisional, depending on the EEG fit analysis (R3, R5) |
 | B5 | Goggle driver and lens LED flex | Envelope |
 | B6 | Small boards: blanking-plug insert, status lights, latch sensors, nasal tip, VNS clip | Envelope |
 
@@ -140,10 +141,10 @@ Known limits:
 - Five part suppliers' sites are now allowed. LCSC and ams OSRAM answer; DigiKey refuses automated requests, so its data
   may have to come from the manufacturers.
 
-## 6. Decisions needed from you
+## 6. Decisions taken (the principal, 2026-12-26)
 
-| # | Question | Recommendation |
+| # | Question | Answer |
 |---|---|---|
-| 1 | Home (T1) first, or Home and Pro (T2) together? | **T1 first**, reserving the T2 connector positions the documents already require. Several T2 parts have no specification, and TMS is blocked by `OI-PWR-02` |
-| 2 | May sub-sessions use labelled placeholders where a choice is still open? | **Yes.** Otherwise no board or shell can be finished |
-| 3 | Which EEG approach should the design assume (`OI-EEGNET-01`)? | **Electrodes in the tiles (T1-B)**, as a working assumption only. The 20-contact socket already allows for it |
+| 1 | Home (T1) or Pro (T2) first? | **Home first.** The T2 connector positions the documents already require are reserved |
+| 2 | How is the work split? | **Sub-sessions.** Labelled placeholders for open choices are used as proposed in section 4 |
+| 3 | Which EEG approach? | **Electrodes in the tiles, as a working assumption for now.** It can change, depending on the analysis of how tight a fit to the skull the electrodes need (R3 and R5). `OI-EEGNET-01` stays open |
