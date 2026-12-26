@@ -1,0 +1,1651 @@
+{
+ "_generator": "hardware/design/checks/weight/weight.ts",
+ "_status": "Calculated on modelled adults and assumed parts, not measured. Working file, not a controlled document.",
+ "mass": {
+  "check": {
+   "helmetAsRadialStackCounts": {
+    "low": 1790,
+    "nominal": 2340,
+    "high": 3350,
+    "likely": [
+     2130,
+     2740
+    ],
+    "forwardMm": -11,
+    "aboveMm": 92
+   },
+   "radialStackSays": 2330,
+   "outsideCm2": {
+    "mine": 1248,
+    "radialStack": 1240,
+    "withNotch": 1209
+   },
+   "posts": {
+    "mine": 319,
+    "mechanicalSays": 350,
+    "why": "350 used a 28.9 mm post; the drawn one is 22 mm"
+   }
+  },
+  "today": [
+   {
+    "part": "Tiles",
+    "low": 332,
+    "nominal": 465,
+    "high": 732,
+    "basis": "hollow PC/ABS body, window, 6 g of electronics and gasket"
+   },
+   {
+    "part": "Heat posts, caps, inserts",
+    "low": 188,
+    "nominal": 319,
+    "high": 420,
+    "basis": "one post on each fitted tile; an insert at every socket"
+   },
+   {
+    "part": "Inner bowl",
+    "low": 424,
+    "nominal": 507,
+    "high": 613,
+    "basis": "glass-filled PBT: floor, pocket walls, face between tiles"
+   },
+   {
+    "part": "Clamp plates and levers",
+    "low": 120,
+    "nominal": 203,
+    "high": 363,
+    "basis": "seven plates, one lever each"
+   },
+   {
+    "part": "Controller boards, tails, contacts",
+    "low": 92,
+    "nominal": 153,
+    "high": 291,
+    "basis": "allowances, as radial-stack.md"
+   },
+   {
+    "part": "Shield L3, palladium fabric",
+    "low": 7,
+    "nominal": 9,
+    "high": 14,
+    "basis": "60 to 120 g/m2"
+   },
+   {
+    "part": "Shield L2, mu-metal and PETG",
+    "low": 237,
+    "nominal": 252,
+    "high": 268,
+    "basis": "0.2 mm mu-metal"
+   },
+   {
+    "part": "Shield L1, carbon shell",
+    "low": 401,
+    "nominal": 471,
+    "high": 545,
+    "basis": "2.5 mm solid laminate"
+   },
+   {
+    "part": "Heat spreader, bonds, overwrap",
+    "low": 61,
+    "nominal": 77,
+    "high": 115,
+    "basis": "five 40 um graphite sheets"
+   },
+   {
+    "part": "Cancellation coils, fluxgates",
+    "low": 50,
+    "nominal": 95,
+    "high": 230,
+    "basis": "no coil design exists"
+   },
+   {
+    "part": "Latches, rim, bead",
+    "low": 65,
+    "nominal": 105,
+    "high": 180,
+    "basis": "four latches, lip and conductive bead"
+   },
+   {
+    "part": "Hub",
+    "low": 200,
+    "nominal": 300,
+    "high": 450,
+    "basis": "board, supercapacitor, fan, housing; no design"
+   },
+   {
+    "part": "EEG board and cables",
+    "low": 30,
+    "nominal": 60,
+    "high": 100,
+    "basis": "one place: at the rear"
+   },
+   {
+    "part": "EEG net",
+    "low": 40,
+    "nominal": 60,
+    "high": 100,
+    "basis": "textile, nine electrodes, cable"
+   },
+   {
+    "part": "Fit parts and side pads",
+    "low": 120,
+    "nominal": 180,
+    "high": 280,
+    "basis": "dial, lace, forehead bridge, pads"
+   },
+   {
+    "part": "Goggles and arms",
+    "low": 90,
+    "nominal": 130,
+    "high": 220,
+    "basis": "no mass is on file"
+   },
+   {
+    "part": "Ear cups and arms",
+    "low": 100,
+    "nominal": 180,
+    "high": 300,
+    "basis": "two on-ear planar cups and bone elements; no mass is on file"
+   }
+  ],
+  "recommended": [
+   {
+    "part": "Tiles",
+    "low": 190,
+    "nominal": 238,
+    "high": 418,
+    "basis": "hollow PC/ABS body, window, 6 g of electronics and gasket"
+   },
+   {
+    "part": "Blank covers",
+    "low": 42,
+    "nominal": 63,
+    "high": 112,
+    "basis": "shallow PC/ABS cap, gasket, seat-detect insert; no such part is designed"
+   },
+   {
+    "part": "Heat posts, caps, inserts",
+    "low": 58,
+    "nominal": 128,
+    "high": 174,
+    "basis": "one post on each fitted tile; an insert at every socket"
+   },
+   {
+    "part": "Socket frame, screwed into the shell",
+    "low": 187,
+    "nominal": 231,
+    "high": 329,
+    "basis": "pocket walls, thin sealed floors, face between tiles; replaces the inner bowl"
+   },
+   {
+    "part": "Tile catches",
+    "low": 34,
+    "nominal": 68,
+    "high": 136,
+    "basis": "one quarter-turn or push catch a tile; replaces clamps"
+   },
+   {
+    "part": "Controller boards, tails, contacts",
+    "low": 91,
+    "nominal": 151,
+    "high": 288,
+    "basis": "allowances, as radial-stack.md"
+   },
+   {
+    "part": "Shield L3, palladium fabric",
+    "low": 6,
+    "nominal": 8,
+    "high": 13,
+    "basis": "60 to 120 g/m2"
+   },
+   {
+    "part": "Shield L2, mu-metal and PETG",
+    "low": 211,
+    "nominal": 225,
+    "high": 239,
+    "basis": "0.2 mm mu-metal"
+   },
+   {
+    "part": "Shield L1, carbon shell",
+    "low": 278,
+    "nominal": 302,
+    "high": 362,
+    "basis": "two 0.75 mm skins on 1 mm foam, 12 % solid, 0.15 mm of glue"
+   },
+   {
+    "part": "Heat spreader, bonds, overwrap",
+    "low": 55,
+    "nominal": 69,
+    "high": 103,
+    "basis": "five 40 um graphite sheets"
+   },
+   {
+    "part": "Cancellation coils, fluxgates",
+    "low": 50,
+    "nominal": 95,
+    "high": 230,
+    "basis": "no coil design exists"
+   },
+   {
+    "part": "Latches, rim, bead",
+    "low": 25,
+    "nominal": 45,
+    "high": 80,
+    "basis": "edge trim and frame screws"
+   },
+   {
+    "part": "Head end of the hub cable",
+    "low": 60,
+    "nominal": 110,
+    "high": 190,
+    "basis": "safety processor and power cut-off board, plug, strain relief, a third of a 1 m cable"
+   },
+   {
+    "part": "EEG board and cables",
+    "low": 30,
+    "nominal": 60,
+    "high": 100,
+    "basis": "one place: at the rear"
+   },
+   {
+    "part": "EEG net",
+    "low": 40,
+    "nominal": 60,
+    "high": 100,
+    "basis": "textile, nine electrodes, cable"
+   },
+   {
+    "part": "Fit parts and side pads",
+    "low": 120,
+    "nominal": 180,
+    "high": 280,
+    "basis": "dial, lace, forehead bridge, pads"
+   },
+   {
+    "part": "Goggles and arms",
+    "low": 90,
+    "nominal": 130,
+    "high": 220,
+    "basis": "no mass is on file"
+   },
+   {
+    "part": "Ear cups and arms",
+    "low": 100,
+    "nominal": 180,
+    "high": 300,
+    "basis": "two on-ear planar cups and bone elements; no mass is on file"
+   }
+  ],
+  "options": [
+   {
+    "id": "0",
+    "name": "As drawn today",
+    "sockets": 35,
+    "tiles": 35,
+    "bowls": 2,
+    "stackMm": 30,
+    "outsideCm2": 1248,
+    "onNeck": {
+     "low": 2560,
+     "nominal": 3570,
+     "high": 5220,
+     "likely": [
+      3280,
+      4040
+     ]
+    },
+    "withoutGogglesAndCups": 3260,
+    "massOfHelmet": 3570,
+    "balance": {
+     "forwardMm": -21,
+     "aboveMm": 77
+    }
+   },
+   {
+    "id": "A",
+    "name": "Trims and ear notch only",
+    "sockets": 34,
+    "tiles": 34,
+    "bowls": 2,
+    "stackMm": 30,
+    "outsideCm2": 1209,
+    "onNeck": {
+     "low": 2410,
+     "nominal": 3260,
+     "high": 4990,
+     "likely": [
+      3020,
+      3770
+     ]
+    },
+    "withoutGogglesAndCups": 2950,
+    "massOfHelmet": 3260,
+    "balance": {
+     "forwardMm": -22,
+     "aboveMm": 76
+    }
+   },
+   {
+    "id": "B",
+    "name": "A, with 20 tiles and 14 blanks",
+    "sockets": 34,
+    "tiles": 20,
+    "bowls": 2,
+    "stackMm": 30,
+    "outsideCm2": 1209,
+    "onNeck": {
+     "low": 2250,
+     "nominal": 3040,
+     "high": 4650,
+     "likely": [
+      2820,
+      3480
+     ]
+    },
+    "withoutGogglesAndCups": 2730,
+    "massOfHelmet": 3040,
+    "balance": {
+     "forwardMm": -23,
+     "aboveMm": 75
+    }
+   },
+   {
+    "id": "C",
+    "name": "A, with the hub off the head",
+    "sockets": 34,
+    "tiles": 34,
+    "bowls": 2,
+    "stackMm": 30,
+    "outsideCm2": 1209,
+    "onNeck": {
+     "low": 2270,
+     "nominal": 3070,
+     "high": 4730,
+     "likely": [
+      2840,
+      3570
+     ]
+    },
+    "withoutGogglesAndCups": 2760,
+    "massOfHelmet": 3070,
+    "balance": {
+     "forwardMm": -13,
+     "aboveMm": 78
+    }
+   },
+   {
+    "id": "D",
+    "name": "A, as one bowl",
+    "sockets": 34,
+    "tiles": 34,
+    "bowls": 1,
+    "stackMm": 25,
+    "outsideCm2": 1117,
+    "onNeck": {
+     "low": 1940,
+     "nominal": 2710,
+     "high": 4220,
+     "likely": [
+      2490,
+      3180
+     ]
+    },
+    "withoutGogglesAndCups": 2400,
+    "massOfHelmet": 2710,
+    "balance": {
+     "forwardMm": -24,
+     "aboveMm": 72
+    }
+   },
+   {
+    "id": "E",
+    "name": "A, held up by an arm that takes 60 %",
+    "sockets": 34,
+    "tiles": 34,
+    "bowls": 2,
+    "stackMm": 30,
+    "outsideCm2": 1209,
+    "onNeck": {
+     "low": 960,
+     "nominal": 1300,
+     "high": 2000,
+     "likely": [
+      1210,
+      1510
+     ]
+    },
+    "withoutGogglesAndCups": 1180,
+    "massOfHelmet": 3260,
+    "balance": {
+     "forwardMm": -22,
+     "aboveMm": 76
+    }
+   },
+   {
+    "id": "F",
+    "name": "A, with mu-metal halved",
+    "sockets": 34,
+    "tiles": 34,
+    "bowls": 2,
+    "stackMm": 30,
+    "outsideCm2": 1209,
+    "onNeck": {
+     "low": 2310,
+     "nominal": 3160,
+     "high": 4890,
+     "likely": [
+      2920,
+      3670
+     ]
+    },
+    "withoutGogglesAndCups": 2850,
+    "massOfHelmet": 3160,
+    "balance": {
+     "forwardMm": -22,
+     "aboveMm": 76
+    }
+   },
+   {
+    "id": "G",
+    "name": "Open frame, no shield",
+    "sockets": 34,
+    "tiles": 34,
+    "bowls": 2,
+    "stackMm": 30,
+    "outsideCm2": null,
+    "onNeck": {
+     "low": 1890,
+     "nominal": 2710,
+     "high": 4300,
+     "likely": [
+      2460,
+      3210
+     ]
+    },
+    "withoutGogglesAndCups": 2400,
+    "massOfHelmet": 2710,
+    "balance": {
+     "forwardMm": -24,
+     "aboveMm": 73
+    }
+   },
+   {
+    "id": "R1",
+    "name": "B and C: two bowls, 20 tiles, hub off",
+    "sockets": 34,
+    "tiles": 20,
+    "bowls": 2,
+    "stackMm": 30,
+    "outsideCm2": 1209,
+    "onNeck": {
+     "low": 2110,
+     "nominal": 2850,
+     "high": 4390,
+     "likely": [
+      2650,
+      3270
+     ]
+    },
+    "withoutGogglesAndCups": 2540,
+    "massOfHelmet": 2850,
+    "balance": {
+     "forwardMm": -13,
+     "aboveMm": 76
+    }
+   },
+   {
+    "id": "R2",
+    "name": "C and D: one bowl, 34 tiles, hub off",
+    "sockets": 34,
+    "tiles": 34,
+    "bowls": 1,
+    "stackMm": 25,
+    "outsideCm2": 1117,
+    "onNeck": {
+     "low": 1800,
+     "nominal": 2520,
+     "high": 3960,
+     "likely": [
+      2310,
+      2970
+     ]
+    },
+    "withoutGogglesAndCups": 2210,
+    "massOfHelmet": 2520,
+    "balance": {
+     "forwardMm": -13,
+     "aboveMm": 74
+    }
+   },
+   {
+    "id": "R",
+    "name": "B, C and D: one bowl, 20 tiles, hub off",
+    "sockets": 34,
+    "tiles": 20,
+    "bowls": 1,
+    "stackMm": 25,
+    "outsideCm2": 1117,
+    "onNeck": {
+     "low": 1670,
+     "nominal": 2340,
+     "high": 3680,
+     "likely": [
+      2160,
+      2710
+     ]
+    },
+    "withoutGogglesAndCups": 2030,
+    "massOfHelmet": 2340,
+    "balance": {
+     "forwardMm": -13,
+     "aboveMm": 72
+    }
+   }
+  ],
+  "single": [
+   {
+    "what": "Hub to a split unit",
+    "saves": 190
+   },
+   {
+    "what": "One bowl",
+    "saves": 640
+   },
+   {
+    "what": "15 of 35 tiles become blanks",
+    "saves": 260
+   },
+   {
+    "what": "Sandwich carbon shell",
+    "saves": 140
+   },
+   {
+    "what": "Lighter tile, face and clamp parts",
+    "saves": 110
+   },
+   {
+    "what": "Ear notch and its lost sockets",
+    "saves": 70
+   },
+   {
+    "what": "Mu-metal 0.1 mm",
+    "saves": 110
+   },
+   {
+    "what": "Goggles left off when not used",
+    "saves": 130
+   },
+   {
+    "what": "Ear cups left off when not used",
+    "saves": 180
+   },
+   {
+    "what": "From R: 12 tiles, not 20",
+    "saves": 100
+   },
+   {
+    "what": "From R: mu-metal 0.1 mm",
+    "saves": 90
+   }
+  ],
+  "postKperW": {
+   "target": 4.3,
+   "twoBowls12mm": 3.9,
+   "oneBowl10mm": 4.1,
+   "oneBowl8mm": 4.9
+  }
+ },
+ "ears": {
+  "people": 240,
+  "edgeAboveTopOfEarMedian": -15.2,
+  "canalToEdgeMedian": 14.8,
+  "earCentreInShellX": -12.7,
+  "notches": [
+   {
+    "id": "57 high, 40 wide, centred at -8",
+    "z": 57,
+    "mid": -8,
+    "width": 40,
+    "ramp": 5,
+    "pctEarsClear": 55,
+    "tilesLost": [
+     16,
+     17,
+     27,
+     28
+    ],
+    "tilesPhysicallyCut": [
+     16,
+     17,
+     27,
+     28
+    ],
+    "tilesLeft": 31,
+    "scalpUnderTilePctMedian": 63.3,
+    "scalpUnderTilePctLarge": 61
+   },
+   {
+    "id": "45 high, 40 wide, flared 12",
+    "z": 45,
+    "mid": -13,
+    "width": 40,
+    "ramp": 12,
+    "pctEarsClear": 55,
+    "tilesLost": [
+     16,
+     17,
+     27,
+     28
+    ],
+    "tilesPhysicallyCut": [
+     16,
+     17,
+     27,
+     28
+    ],
+    "tilesLeft": 31,
+    "scalpUnderTilePctMedian": 63.3,
+    "scalpUnderTilePctLarge": 61
+   },
+   {
+    "id": "50 high, 40 wide, flared 12",
+    "z": 50,
+    "mid": -13,
+    "width": 40,
+    "ramp": 12,
+    "pctEarsClear": 78,
+    "tilesLost": [
+     16,
+     17,
+     27,
+     28
+    ],
+    "tilesPhysicallyCut": [
+     16,
+     17,
+     27,
+     28
+    ],
+    "tilesLeft": 31,
+    "scalpUnderTilePctMedian": 63.3,
+    "scalpUnderTilePctLarge": 61
+   },
+   {
+    "id": "57 high, 40 wide, square sides",
+    "z": 57,
+    "mid": -13,
+    "width": 40,
+    "ramp": 2,
+    "pctEarsClear": 83,
+    "tilesLost": [
+     16,
+     17,
+     27,
+     28
+    ],
+    "tilesPhysicallyCut": [
+     16,
+     17,
+     27,
+     28
+    ],
+    "tilesLeft": 31,
+    "scalpUnderTilePctMedian": 63.3,
+    "scalpUnderTilePctLarge": 61
+   },
+   {
+    "id": "57 high, 40 wide, flared 12",
+    "z": 57,
+    "mid": -13,
+    "width": 40,
+    "ramp": 12,
+    "pctEarsClear": 95,
+    "tilesLost": [
+     16,
+     17,
+     27,
+     28
+    ],
+    "tilesPhysicallyCut": [
+     16,
+     17,
+     27,
+     28
+    ],
+    "tilesLeft": 31,
+    "scalpUnderTilePctMedian": 63.3,
+    "scalpUnderTilePctLarge": 61
+   },
+   {
+    "id": "57 high, 50 wide, flared 20",
+    "z": 57,
+    "mid": -13,
+    "width": 50,
+    "ramp": 20,
+    "pctEarsClear": 96,
+    "tilesLost": [
+     16,
+     17,
+     27,
+     28
+    ],
+    "tilesPhysicallyCut": [
+     16,
+     17,
+     27,
+     28
+    ],
+    "tilesLeft": 31,
+    "scalpUnderTilePctMedian": 63.3,
+    "scalpUnderTilePctLarge": 61
+   },
+   {
+    "id": "72 high, 96 wide, for a cup round the ear",
+    "z": 72,
+    "mid": -13,
+    "width": 96,
+    "ramp": 10,
+    "pctEarsClear": 100,
+    "tilesLost": [
+     5,
+     6,
+     16,
+     17,
+     20,
+     21,
+     27,
+     28,
+     29,
+     30,
+     34,
+     35
+    ],
+    "tilesPhysicallyCut": [
+     5,
+     6,
+     16,
+     17,
+     20,
+     21,
+     27,
+     28,
+     34,
+     35
+    ],
+    "tilesLeft": 23,
+    "scalpUnderTilePctMedian": 47.8,
+    "scalpUnderTilePctLarge": 45.6
+   }
+  ],
+  "earHeightSensitivity": [
+   {
+    "topOfEarAboveCanal": 24,
+    "now": 15,
+    "at50": 95,
+    "chosen": 100
+   },
+   {
+    "topOfEarAboveCanal": 27,
+    "now": 8,
+    "at50": 88,
+    "chosen": 100
+   },
+   {
+    "topOfEarAboveCanal": 30,
+    "now": 5,
+    "at50": 78,
+    "chosen": 95
+   },
+   {
+    "topOfEarAboveCanal": 33,
+    "now": 3,
+    "at50": 65,
+    "chosen": 90
+   },
+   {
+    "topOfEarAboveCanal": 36,
+    "now": 3,
+    "at50": 48,
+    "chosen": 84
+   }
+  ],
+  "liftInstead": [
+   {
+    "liftMm": 0,
+    "pctEarsClear": 5,
+    "pctTilesClose": 70
+   },
+   {
+    "liftMm": 5,
+    "pctEarsClear": 10,
+    "pctTilesClose": 57
+   },
+   {
+    "liftMm": 10,
+    "pctEarsClear": 25,
+    "pctTilesClose": 25
+   }
+  ],
+  "coverage": {
+   "today": {
+    "tiles": 35,
+    "scalpUnderTilePct": {
+     "median": 70.4,
+     "large": 68.8
+    },
+    "within12mmPct": {
+     "median": 66,
+     "large": 68.8
+    },
+    "largestHoleMm": 28.8,
+    "sitesUnderATile": {
+     "median": [
+      "F3",
+      "F4"
+     ],
+     "large": []
+    }
+   },
+   "notchedSameLayout": {
+    "tiles": 31,
+    "scalpUnderTilePct": {
+     "median": 63.3,
+     "large": 61
+    },
+    "within12mmPct": {
+     "median": 58.8,
+     "large": 61
+    },
+    "largestHoleMm": 45.3,
+    "sitesUnderATile": {
+     "median": [
+      "F3",
+      "F4"
+     ],
+     "large": []
+    }
+   }
+  },
+  "boardsAfterNotch": {
+   "sizes3567": [],
+   "sizes34567": []
+  },
+  "siteHeightAboveEdgeMm": {
+   "today": {
+    "median": {
+     "Oz": 56,
+     "F7": 7,
+     "F3": 61,
+     "T7": 18,
+     "C3": 85,
+     "P7": 31,
+     "P3": 88
+    },
+    "large": {
+     "Oz": 47,
+     "F7": 4,
+     "F3": 60,
+     "T7": 12,
+     "C3": 83,
+     "P7": 23,
+     "P3": 83
+    }
+   },
+   "notched": {
+    "median": {
+     "Oz": 56,
+     "F7": 7,
+     "F3": 61,
+     "T7": -9,
+     "C3": 58,
+     "P7": 31,
+     "P3": 88
+    },
+    "large": {
+     "Oz": 47,
+     "F7": 4,
+     "F3": 60,
+     "T7": -15,
+     "C3": 56,
+     "P7": 23,
+     "P3": 83
+    }
+   }
+  },
+  "chosen": "57 high, 40 wide, flared 12"
+ },
+ "repacked": {
+  "seeds": [
+   [
+    34,
+    "none"
+   ],
+   [
+    34,
+    "33 in 7"
+   ],
+   [
+    34,
+    "34 in 7"
+   ],
+   [
+    34,
+    "33 in 9"
+   ],
+   [
+    34,
+    "32 in 8"
+   ],
+   [
+    34,
+    "32 in 7"
+   ],
+   [
+    34,
+    "32 in 7"
+   ],
+   [
+    33,
+    "none"
+   ],
+   [
+    33,
+    "31 in 9"
+   ],
+   [
+    34,
+    "34 in 9"
+   ],
+   [
+    33,
+    "31 in 9"
+   ],
+   [
+    33,
+    "none"
+   ]
+  ],
+  "result": {
+   "tiles": 34,
+   "scalpUnderTilePct": {
+    "median": 70,
+    "large": 66.7
+   },
+   "within12mmPct": {
+    "median": 66.3,
+    "large": 66.7
+   },
+   "largestHoleMm": 29.7,
+   "longestBoardMm": 125,
+   "sitesUnderATile": {
+    "median": [],
+    "large": []
+   }
+  },
+  "layout": {
+   "boards": [
+    [
+     8,
+     20,
+     19
+    ],
+    [
+     21,
+     1,
+     0
+    ],
+    [
+     29,
+     31,
+     28,
+     22,
+     27,
+     30
+    ],
+    [
+     4,
+     2,
+     15,
+     6,
+     14
+    ],
+    [
+     5,
+     3,
+     16,
+     7,
+     13
+    ],
+    [
+     26,
+     11,
+     9,
+     18,
+     24,
+     33
+    ],
+    [
+     25,
+     12,
+     10,
+     17,
+     23,
+     32
+    ]
+   ],
+   "sockets": [
+    {
+     "p": [
+      -105.849,
+      23.178,
+      -47.842
+     ],
+     "n": [
+      -0.977107,
+      0.207264,
+      -0.047992
+     ],
+     "e": [
+      0.170587,
+      0.628479,
+      -0.75889
+     ],
+     "mate": 1
+    },
+    {
+     "p": [
+      -105.849,
+      -23.178,
+      -47.842
+     ],
+     "n": [
+      -0.977107,
+      -0.207264,
+      -0.047992
+     ],
+     "e": [
+      0.170587,
+      -0.628479,
+      -0.75889
+     ],
+     "mate": 0
+    },
+    {
+     "p": [
+      -84.74,
+      59.934,
+      -34.133
+     ],
+     "n": [
+      -0.673082,
+      0.733996,
+      0.090614
+     ],
+     "e": [
+      0.475037,
+      0.522981,
+      -0.707694
+     ],
+     "mate": 3
+    },
+    {
+     "p": [
+      -84.74,
+      -59.934,
+      -34.133
+     ],
+     "n": [
+      -0.673082,
+      -0.733996,
+      0.090614
+     ],
+     "e": [
+      0.475037,
+      -0.522981,
+      -0.707694
+     ],
+     "mate": 2
+    },
+    {
+     "p": [
+      -87.737,
+      50.344,
+      -74.9
+     ],
+     "n": [
+      -0.738928,
+      0.603201,
+      -0.300222
+     ],
+     "e": [
+      0.609126,
+      0.407577,
+      -0.680328
+     ],
+     "mate": 5
+    },
+    {
+     "p": [
+      -87.737,
+      -50.344,
+      -74.9
+     ],
+     "n": [
+      -0.738928,
+      -0.603201,
+      -0.300222
+     ],
+     "e": [
+      0.609126,
+      -0.407577,
+      -0.680328
+     ],
+     "mate": 4
+    },
+    {
+     "p": [
+      -49.376,
+      61.802,
+      -103.31
+     ],
+     "n": [
+      -0.321389,
+      0.781489,
+      -0.534774
+     ],
+     "e": [
+      0.828064,
+      0.50589,
+      0.24163
+     ],
+     "mate": 7
+    },
+    {
+     "p": [
+      -49.376,
+      -61.802,
+      -103.31
+     ],
+     "n": [
+      -0.321389,
+      -0.781489,
+      -0.534774
+     ],
+     "e": [
+      0.828064,
+      -0.50589,
+      0.24163
+     ],
+     "mate": 6
+    },
+    {
+     "p": [
+      -6.909,
+      0,
+      -145.82
+     ],
+     "n": [
+      -0.05355,
+      0,
+      -0.998565
+     ],
+     "e": [
+      0,
+      1,
+      0
+     ],
+     "mate": 8
+    },
+    {
+     "p": [
+      -13.494,
+      53.648,
+      -123.393
+     ],
+     "n": [
+      -0.056707,
+      0.695485,
+      -0.7163
+     ],
+     "e": [
+      0.861436,
+      0.39676,
+      0.317033
+     ],
+     "mate": 10
+    },
+    {
+     "p": [
+      -13.494,
+      -53.648,
+      -123.393
+     ],
+     "n": [
+      -0.056707,
+      -0.695485,
+      -0.7163
+     ],
+     "e": [
+      0.861436,
+      -0.39676,
+      0.317033
+     ],
+     "mate": 9
+    },
+    {
+     "p": [
+      22.851,
+      33.008,
+      -136.882
+     ],
+     "n": [
+      0.14467,
+      0.429981,
+      -0.891172
+     ],
+     "e": [
+      0.908226,
+      0.299721,
+      0.292051
+     ],
+     "mate": 12
+    },
+    {
+     "p": [
+      22.851,
+      -33.008,
+      -136.882
+     ],
+     "n": [
+      0.14467,
+      -0.429981,
+      -0.891172
+     ],
+     "e": [
+      0.908226,
+      -0.299721,
+      0.292051
+     ],
+     "mate": 11
+    },
+    {
+     "p": [
+      -76.517,
+      -28.052,
+      -111.789
+     ],
+     "n": [
+      -0.674488,
+      -0.294115,
+      -0.677173
+     ],
+     "e": [
+      0.631889,
+      0.244379,
+      -0.735524
+     ],
+     "mate": 14
+    },
+    {
+     "p": [
+      -76.517,
+      28.052,
+      -111.789
+     ],
+     "n": [
+      -0.674488,
+      0.294115,
+      -0.677173
+     ],
+     "e": [
+      0.631889,
+      -0.244379,
+      -0.735524
+     ],
+     "mate": 13
+    },
+    {
+     "p": [
+      -56.465,
+      75.284,
+      -62.789
+     ],
+     "n": [
+      -0.347701,
+      0.923451,
+      -0.162301
+     ],
+     "e": [
+      0.856999,
+      0.383229,
+      0.344511
+     ],
+     "mate": 16
+    },
+    {
+     "p": [
+      -56.465,
+      -75.284,
+      -62.789
+     ],
+     "n": [
+      -0.347701,
+      -0.923451,
+      -0.162301
+     ],
+     "e": [
+      0.856999,
+      -0.383229,
+      0.344511
+     ],
+     "mate": 15
+    },
+    {
+     "p": [
+      -13.225,
+      -76.745,
+      -87.649
+     ],
+     "n": [
+      -0.04484,
+      -0.932809,
+      -0.357572
+     ],
+     "e": [
+      -0.053837,
+      0.359668,
+      -0.931526
+     ],
+     "mate": 18
+    },
+    {
+     "p": [
+      -13.225,
+      76.745,
+      -87.649
+     ],
+     "n": [
+      -0.04484,
+      0.932809,
+      -0.357572
+     ],
+     "e": [
+      -0.053837,
+      -0.359668,
+      -0.931526
+     ],
+     "mate": 17
+    },
+    {
+     "p": [
+      -41.702,
+      22.31,
+      -135.928
+     ],
+     "n": [
+      -0.339634,
+      0.251383,
+      -0.906342
+     ],
+     "e": [
+      0.021008,
+      -0.961354,
+      -0.274514
+     ],
+     "mate": 20
+    },
+    {
+     "p": [
+      -41.702,
+      -22.31,
+      -135.928
+     ],
+     "n": [
+      -0.339634,
+      -0.251383,
+      -0.906342
+     ],
+     "e": [
+      0.021008,
+      0.961354,
+      -0.274514
+     ],
+     "mate": 19
+    },
+    {
+     "p": [
+      -98.641,
+      0,
+      -85.959
+     ],
+     "n": [
+      -0.907882,
+      0,
+      -0.419225
+     ],
+     "e": [
+      0.419225,
+      0,
+      -0.907882
+     ],
+     "mate": 21
+    },
+    {
+     "p": [
+      51.754,
+      0,
+      -134.091
+     ],
+     "n": [
+      0.45004,
+      0,
+      -0.893008
+     ],
+     "e": [
+      0.893008,
+      0,
+      0.45004
+     ],
+     "mate": 22
+    },
+    {
+     "p": [
+      25.054,
+      -80.973,
+      -70.448
+     ],
+     "n": [
+      0.105926,
+      -0.971086,
+      -0.213942
+     ],
+     "e": [
+      0.872056,
+      -0.012662,
+      0.489243
+     ],
+     "mate": 24
+    },
+    {
+     "p": [
+      25.054,
+      80.973,
+      -70.448
+     ],
+     "n": [
+      0.105926,
+      0.971086,
+      -0.213942
+     ],
+     "e": [
+      0.872056,
+      0.012662,
+      0.489243
+     ],
+     "mate": 23
+    },
+    {
+     "p": [
+      24.85,
+      -64.371,
+      -109.192
+     ],
+     "n": [
+      0.12095,
+      -0.813778,
+      -0.568451
+     ],
+     "e": [
+      0.837565,
+      0.391019,
+      -0.381561
+     ],
+     "mate": 26
+    },
+    {
+     "p": [
+      24.85,
+      64.371,
+      -109.192
+     ],
+     "n": [
+      0.12095,
+      0.813778,
+      -0.568451
+     ],
+     "e": [
+      0.837565,
+      -0.391019,
+      -0.381561
+     ],
+     "mate": 25
+    },
+    {
+     "p": [
+      63.162,
+      37.136,
+      -118.396
+     ],
+     "n": [
+      0.52132,
+      0.440323,
+      -0.730986
+     ],
+     "e": [
+      -0.232445,
+      -0.750935,
+      -0.618114
+     ],
+     "mate": 28
+    },
+    {
+     "p": [
+      63.162,
+      -37.136,
+      -118.396
+     ],
+     "n": [
+      0.52132,
+      -0.440323,
+      -0.730986
+     ],
+     "e": [
+      -0.232445,
+      0.750935,
+      -0.618114
+     ],
+     "mate": 27
+    },
+    {
+     "p": [
+      84.605,
+      0,
+      -108.13
+     ],
+     "n": [
+      0.767497,
+      0,
+      -0.641052
+     ],
+     "e": [
+      0.641052,
+      0,
+      0.767497
+     ],
+     "mate": 29
+    },
+    {
+     "p": [
+      92.967,
+      35.938,
+      -83.662
+     ],
+     "n": [
+      0.8313,
+      0.390508,
+      -0.395529
+     ],
+     "e": [
+      0.508075,
+      -0.24532,
+      0.825638
+     ],
+     "mate": 31
+    },
+    {
+     "p": [
+      92.967,
+      -35.938,
+      -83.662
+     ],
+     "n": [
+      0.8313,
+      -0.390508,
+      -0.395529
+     ],
+     "e": [
+      0.508075,
+      0.24532,
+      0.825638
+     ],
+     "mate": 30
+    },
+    {
+     "p": [
+      61.125,
+      -66.217,
+      -85.981
+     ],
+     "n": [
+      0.416667,
+      -0.827601,
+      -0.376119
+     ],
+     "e": [
+      -0.077133,
+      0.380067,
+      -0.921737
+     ],
+     "mate": 33
+    },
+    {
+     "p": [
+      61.125,
+      66.217,
+      -85.981
+     ],
+     "n": [
+      0.416667,
+      0.827601,
+      -0.376119
+     ],
+     "e": [
+      -0.077133,
+      -0.380067,
+      -0.921737
+     ],
+     "mate": 32
+    }
+   ]
+  }
+ }
+}
