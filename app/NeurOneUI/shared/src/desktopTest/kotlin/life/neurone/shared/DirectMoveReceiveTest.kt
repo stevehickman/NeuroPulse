@@ -8,6 +8,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
@@ -54,7 +55,7 @@ class DirectMoveReceiveTest {
         AppTab.SETTINGS.label, AppTab.HISTORY.label, Res.string.settings_link_receive_button, Res.string.settings_restore_button,
         Res.string.migration_link_code_label, Res.string.migration_link_find_button, Res.string.migration_backup_passphrase_label,
         Res.string.migration_restore_button, Res.string.migration_restore_done_title, Res.string.migration_restore_confirmed,
-        Res.string.common_ok, Res.string.age_gate_declaration,
+        Res.string.migration_restore_not_confirmed, Res.string.common_ok, Res.string.age_gate_declaration,
     )
 
     private fun app(host: TestHost) = AppServices(host, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined))
@@ -97,15 +98,16 @@ class DirectMoveReceiveTest {
         press(words[button])
     }
 
-    /** The old phone serves [held] over [link] and shows its code; the new one is given the code and the passphrase. */
-    private fun ComposeUiTest.receive(held: ObjectStore, link: LoopbackTransport) {
+    /** The old phone serves [held] over [link] and shows its code; the new one is given the code and the passphrase. Returns what serves it. */
+    private fun ComposeUiTest.receive(held: ObjectStore, link: LoopbackTransport): Job {
         val sending = LinkSendSession(held, link)
-        scope.launch { sending.run() }
+        val oldPhone = scope.launch { sending.run() }
         waitFor("the code") { sending.step.value is LinkSendState.Waiting }
         inSettings(Res.string.settings_link_receive_button)
         type(words[Res.string.migration_link_code_label], (sending.step.value as LinkSendState.Waiting).display)
         press(words[Res.string.migration_link_find_button])
         unlock()
+        return oldPhone
     }
 
     /** The passphrase, once the screen asks for it. */
@@ -167,6 +169,29 @@ class DirectMoveReceiveTest {
         tab(words, AppTab.HISTORY).performClick()
         waitForIdle()
 
+        assertEquals(annsData, new.held())
+        new.saveOneMoreOfEach()
+        assertEquals(annsDataAndMore, atTheNextLaunch(store))
+    }
+
+    // The old phone has the confirmation and may be cleared, and nobody told this one so: the Wi-Fi dropped, or the app there was closed.
+    // @verifies SWR-MG-08
+    // @verifies SWR-MG-10
+    @Test fun a_move_whose_last_answer_is_lost_is_shown_and_kept_and_says_that_the_old_phone_could_not_be_told() = runComposeUiTest {
+        val place = MigrationPlace("the old phone", MemoryObjectStore(), LINK_ROUTE)
+        oldPhone(place)
+        val confirmed = CompletableDeferred<Unit>()
+        val confirmation = MigrationFlow.objectNames()["confirmation"]!!.jsonPrimitive.content
+        val link = LoopbackTransport()
+        val store = InMemoryKeyValueStore()
+        val new = newPhone(TestHost(store, linkTransport = link))
+
+        val oldPhone = receive(SilentAfter(place.store, confirmation, confirmed), link)
+        waitFor("the confirmation") { confirmed.isCompleted }
+        oldPhone.cancel()
+        waitFor(words[Res.string.migration_restore_done_title])
+
+        onNodeWithText(words[Res.string.migration_restore_not_confirmed]).assertExists()
         assertEquals(annsData, new.held())
         new.saveOneMoreOfEach()
         assertEquals(annsDataAndMore, atTheNextLaunch(store))
