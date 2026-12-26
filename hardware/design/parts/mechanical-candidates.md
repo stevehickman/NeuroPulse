@@ -4,7 +4,7 @@
 
 **Date:** 2026-12-26
 
-**Scope:** 45 mechanical slots and 150 rows for T1 (Home), two of which record that no part was found, with notes where T2 (Pro) needs room.
+**Scope:** 45 mechanical slots and 163 rows for T1 (Home), two of which record that no part was found, with notes where T2 (Pro) needs room.
 
 **Machine-readable copy:** [mechanical-candidates.csv](mechanical-candidates.csv), same rows and all columns.
 
@@ -12,10 +12,10 @@
 
 ## 1. How to read this
 
-- **No maker page could be opened in this session.** Every figure comes from a search summary, apart from those marked as read in another project note. Confirm each one on the maker's page before using it. This is weaker evidence than the electronic list has.
+- **26 rows were read on the maker's own page or data sheet** (opened "yes"), all from Mill-Max, Harwin, NeoGraf, Global Graphene Group, g.tec and Brain Products. Every other figure comes from a search summary, apart from those marked as read in another project note. Confirm those on the maker's page before using them.
 - **"Search result only"** marks those rows. A dash means there was nothing to open.
 - **A bare site address** is the maker's own site, given as the place to look. The figure was not read there.
-- **Verdicts:** GOOD on reported figures means the reported figures meet the requirements that have numbers, and it still needs its page opened. POSSIBLE has a stated gap. LEAD cannot be judged yet. FAILS gives the reason. NONE means no part was found.
+- **Verdicts:** GOOD on reported figures means the reported figures meet the requirements that have numbers, and it still needs its page opened. GOOD on read figures means its page was opened. POSSIBLE has a stated gap. LEAD cannot be judged yet. FAILS gives the reason. NONE means no part was found.
 - **"General knowledge"** marks a statement that was not read in a source here. **"Calculated"** and **"inference"** mark our own arithmetic.
 - "GOOD" does not mean it works. Nothing has been built or measured.
 - Biocompatibility status is the maker's claim for a raw material, never for a finished part.
@@ -26,35 +26,39 @@
 
 ### 2.1 Tile socket contact
 
-**No stock contact meets the whole requirement.** Three lines conflict: about 1.7 mm of travel, a force that stays between 0.3 and 0.5 N, and a home in a wall 2.0 to 2.5 mm thick.
+**No contact read meets the whole requirement (`OI-SHELL2-12`).** Mill-Max pages and datasheets were opened. Harwin's product pages were too, but not its datasheets.
 
-- Mill-Max long-stroke pins (0914 and 0937) come nearest. They travel 2.29 mm and carry 2 A. Only about 0.7 mm of that travel is inside the force band, and one version stands up to 7.67 mm tall.
-- Harwin P70-6000045R has the right force and height, but only 0.7 mm of travel.
-- Wipe of 0.3 mm was not stated for any spring pin. Spring fingers slide as they bend, so they are the likelier way to get it.
-- The design has to move: a taller contact sunk into the clamp station, a tile that seats on its back, two contact heights instead of three, or a wider force band. A custom block is the fallback. See section 4.
+- **±0.4 mm (tile seated on its back), one contact height:** the Mill-Max low-force spring 72 works, at 0.27-0.61 N. In the 0921-1 or 0926-1 pin it also fits the wall, if the pads move from 2.00 to about 2.54 mm pitch.
+- **±0.4 mm, three heights (1.7 mm):** only the 2.29 mm pins have the stroke. Force then runs from about 0.2 to 1.0 N, and the pin stands 7.67 mm tall.
+- **±0.8 mm (tile seated at its front), one height (1.6 mm):** the same pin, with the same force problem.
+- **±0.8 mm, three heights (2.5 mm):** only the 3 mm pin, at about 0.4-1.6 N and 9.63 mm tall. Not workable here.
+- **What must give:** the 0.3-0.5 N band. Mill-Max holds force only to ±20 g (±0.20 N), so the spread from pin to pin is twice the width of the band before any travel is spent.
+- **Recommendation:** seat tiles on their backs, use one contact height and find mating order another way, open the pitch, and restate force as a minimum per contact and a maximum per tile.
+- **Wipe:** no maker states one. Mill-Max says to load these pins straight and avoid side loads, so 0.3 mm of wipe cannot be asked of them.
 
 ### 2.2 Heat spreader film
 
-**Better films than the 100 µm PGS sheet are reported.** `OI-SINK-11` is supported: that sheet gives 0.070 W/K, and the shell needs about 0.149 from the film, or 0.20 to hold six tiles in a 30 °C room.
+**Yes, films that meet the heat target exist (`OI-SINK-11`). No maker gives an upper electrical figure, so the 250 S bound is not yet shown.** The 100 µm PGS sheet gives 0.070 W/K; the film must give about 0.149, or 0.20 to hold six tiles in a 30 °C room.
 
-- One 270 µm sheet of NeoGraf NeoNxGen gives about 0.24 to 0.30 W/K.
-- Two 90 µm sheets of Global Graphene Group AT1500 give about 0.22 to 0.27 W/K, if the 90 µm sheet conducts as well as the 70 µm sheet.
-- Five 40 µm sheets of PGS, the present recommendation, give 0.27 W/K, but some PGS part numbers are discontinued.
-- Electrical conductivity was not found for the first two. If it matches PGS, the 270 µm sheet is about 270 S, just over the 250 S bound, and the two-sheet stack is about 180 S. See section 11.
+- One 280 µm sheet of NeoGraf NeoNxGen gives up to 0.28 W/K.
+- Three 70 µm sheets of Global Graphene Group AT1100-70 give 0.25 W/K; two give 0.17.
+- AT1500-70 and -90 are 2018 data sheets, and the maker's present page no longer lists them.
+- **250 S is an assumption in the analysis, not a pass line.** The same section of the thermal document allows 603 S for the main shielding share up to 300 Hz. Two or three 70 µm sheets stay under 603 S even as perfect graphite; one 280 µm sheet could reach 700 S, so it needs a measurement.
+- Bend radius: 4 mm for NeoNxGen, 1 mm for AT1100-70. Both are single bends, not a dome.
 
 ### 2.3 EEG electrode
 
 **No electrode found is about 4 mm tall, works through hair, and needs little or no gel.**
 
-- Thin ones exist: g.tec's passive g.LADYbird is 3 mm, and the Multitrode is 3.5 to 3.8 mm. Both need gel.
-- Dry ones for hair are 5 to 9 mm tall.
+- Thin ones exist, and their pages were read: g.LADYbird is 3 mm (passive or active) and the Multitrode is 3.8 mm. All need gel, and passive g.LADYbird needs abrasive gel too. g.LADYbird is sold as reusable.
+- Dry ones for hair are 5 to 9 mm tall. The one gel-free sponge electrode read is about 16 mm.
 - The nearest answer is a 3 mm sintered ring with a small solid-gel or saline sponge insert at the seven haired sites, and a flat dry electrode at Fp1 and Fp2. It would have to be made and tested on hair. See section 13.
 
 ### 2.4 Slots with no candidate rated GOOD
 
 | Slot | What is missing |
 |---|---|
-| K-SKT, K-BOSS | A decision on contact travel, and on who opens the shell |
+| K-SKT | A decision on tile seat, contact heights, force band and pitch |
 | K-NET | A 16-way connector with no nickel and a stated insulation value |
 | S-LEVER, S-CLAMP | A design. No stock lever or plunger fits a 3 to 4 mm station |
 | S-LATCH, S-DIAL | Cycle life and materials. The dial's 0.5 mm click and 50,000 cycles are unconfirmed |
@@ -84,12 +88,26 @@ These need a change or a decision in the owning document. Nothing was changed th
 
 ## 4. Tile socket contacts
 
-A spring's force changes along its travel, so the 0.3-0.5 N band fixes how much travel is usable. The usable travel below is calculated from the two force points that the search results gave (preload and mid-stroke), assuming a straight-line spring.
+Force changes along a spring's travel. The figures below are calculated on a straight line between the two force points in Mill-Max's August 2026 spring guide (start and mid-stroke). Each maker's figure at mid-stroke carries ±20 g (±0.20 N), which is not included.
 
-| Spring as reported | Stroke, mm | Force slope | Travel inside 0.3-0.5 N | Against the 1.7 mm the stack asks for |
+| Spring | Full stroke, mm | Force at start and mid | Travel inside 0.3-0.5 N | Listed for pitch |
 |---|---|---|---|---|
-| 60 g at mid, 25 g preload | 1.40 | 0.49 N/mm | 0.11-0.52 mm, so 0.4 mm | Short |
-| 60 g at mid, 25 g preload | 2.29 | 0.30 N/mm | 0.18-0.85 mm, so 0.7 mm | Short |
+| 72, low force | 1.40 | 15 g, 45 g | 0.48 mm | 2.54 mm |
+| 71, in the 838 block | 1.40 | 5 g, 60 g | 0.26 mm | 1.27 mm |
+| 77, in 0914 and 0937 | 2.29 | 5 g, 60 g | 0.42 mm | 2.54 mm |
+| 89, in 0919 | 3.00 | 25 g, 100 g | 0.41 mm | 2.54 mm |
+
+Two softer 2.29 mm springs exist (62 and 63, 55 g at mid-stroke), but they are listed for 4 mm pitch. The next table centres each range on mid-stroke.
+
+| Assumption (radial-stack.md §5) | Range to cover | Contact that covers it | Force over the range |
+|---|---|---|---|
+| ±0.4 mm, one height | 0.8 mm | Spring 72 | 0.27-0.61 N |
+| ±0.4 mm, one height | 0.8 mm | Spring 77 | 0.40-0.78 N |
+| ±0.4 mm, three heights | 1.7 mm | Spring 77 | 0.19-0.99 N |
+| ±0.8 mm, one height | 1.6 mm | Spring 77 | 0.21-0.96 N |
+| ±0.8 mm, three heights | 2.5 mm | Spring 89 | 0.37-1.59 N |
+
+With spring 72 at mid-stroke, 20 contacts press at 8.8 N per tile and 53 N per 6-tile plate, inside the 36-60 N the shell document expects. At the tight end of the range it is 73 N.
 
 ### Slots
 
@@ -101,54 +119,77 @@ A spring's force changes along its travel, so the 0.3-0.5 N band fixes how much 
 
 | Slot | Candidate | Manufacturer | Form and size | Key figures against requirement | Lifecycle, if seen | Page | Opened | Verdict |
 |---|---|---|---|---|---|---|---|---|
-| K-SKT | 0914 and 0937 long-stroke spring pins (2.29 mm) | Mill-Max | Single pins. 0914 is through-hole, 0937 surface mount; 0914 above-board height listed up to 7.67 mm, in 0.76 mm steps | Stroke 2.29 mm maximum, 1.14 mm at mid-point; 60 g (0.59 N) at mid-point, 25 g preload; 2 A continuous; 20 mΩ maximum; 1,000,000 cycles. Spring is beryllium copper or stainless steel, by spring number | not seen | <https://www.mill-max.com> | no (search result only) | POSSIBLE. Best match: the 0.76 mm height steps suit three mating heights, and it is the only stroke found above 1.7 mm. Gaps: 0.09 N over the force band at mid-point; much taller than the socket wall; wipe not stated |
-| K-SKT | 838-22-0XX-30-002101 low-profile double row | Mill-Max | Surface-mount block, 4 to 20 positions, two rows, 2.00 mm pitch, 5.0 mm free height | 60 g (0.59 N) at 0.7 mm working travel; 30 mΩ maximum; 100,000 cycles minimum; 6.4 A derated per pin in free air | Listed as a new product (search result only) | <https://www.mill-max.com/products/new/introducing-low-profile-2-mm-pitch-spring-loaded-connectors> | no (search result only) | POSSIBLE. The only stock 20-position part at the right pitch. Rows look straight, not staggered; one free height, so no mating order; travel is short; wipe not stated |
-| K-SKT | 0906 series (45 g spring, code 72) | Mill-Max | Single pins, several heights; one listing is 5.51 mm | 1.40 mm maximum stroke, 0.70 mm mid-point; 45 g (0.44 N) at mid-point; 40 mΩ maximum; 4.8 A derated; 100,000 to 1,000,000 cycles | not seen | <https://www.mill-max.com/products/datasheet/0906-4-15-20-75-14-11-0> | no (search result only) | POSSIBLE. Force is inside the band at mid-point. Stroke is below 1.7 mm |
-| K-SKT | P70-6000045R | Harwin | Surface mount, 2.8 mm free, 2.1 mm working height | 0.39 N ±0.09 at working height; 2 A for the family; 0.7 mm of travel | not seen | <https://www.harwin.com/products/P70-6000045R> | no (search result only) | POSSIBLE only with a flatter tile seat. It is the one part that fits the 2.0-2.5 mm wall with the right force; 0.7 mm of travel cannot cover the tolerance and three heights |
+| K-SKT | 0914-0-15-20-77-14-11-0 long-stroke pin (spring 77) | Mill-Max | Through-hole; 7.67 mm above the board, 2.92 mm tail, 1.83 mm flange. Taller versions in 0.76 mm steps | Full stroke 2.29 ±0.13 mm, rated travel 1.14 mm. 5 g at the start, 60 ±20 g (0.59 ±0.20 N) at 1.14 mm. 20 mΩ maximum; 7 A, 5.6 A derated, in free air (the older catalog says 2 A continuous); up to 1,000,000 cycles at mid-stroke. Beryllium copper spring; 0.51 µm gold over nickel. No wipe figure | Active, no scheduled obsolescence | <https://www.mill-max.com/products/datasheet/0914-0-15-20-77-14-11-0> | yes | POSSIBLE. Works at ±0.4 mm with three heights and at ±0.8 mm with one height, but only if the force band widens to about 0.2-1.0 N. Stands far taller than the wall. Its spring is listed for 2.54 mm pitch |
+| K-SKT | 0937-0-15-20-77-14-11-0 long-stroke pin | Mill-Max | Surface mount, 11.05 mm high, 1.83 mm flange | Same spring and travel as 0914; 100,000 to 1,000,000 cycles | Active, no scheduled obsolescence | <https://www.mill-max.com/products/datasheet/0937-0-15-20-77-14-11-0> | yes | FAILS on height |
+| K-SKT | 0919-0-15-20-89-14-11-0, 3 mm stroke | Mill-Max | Surface mount, 9.63 mm high, 1.50 mm body | Full stroke 3.00 ±0.13 mm, rated travel 1.50 mm. 25 g at the start, 100 ±20 g (0.98 N) at 1.50 mm. 20 mΩ maximum; 8.8 A derated in free air; 100,000 to 1,000,000 cycles. Stainless steel spring | Active, no scheduled obsolescence | <https://www.mill-max.com/products/datasheet/0919-0-15-20-89-14-11-0> | yes | FAILS on force and height, but it is the only pin read with enough stroke for ±0.8 mm and three heights (2.5 mm). It would press at about 0.4-1.6 N |
+| K-SKT | 838-22-0XX-30-002101 low-profile double row | Mill-Max | Surface-mount block, 4 to 20 positions, two rows, 2.007 mm pitch, 5.00 mm free height | Full stroke 1.40 mm, working travel 0.70 mm; 5 g at the start, 60 ±20 g (0.59 N) at 0.70 mm; 30 mΩ maximum; 8 A, 6.4 A derated, per pin in free air; 100,000 cycles minimum; 0.51 µm gold; nylon 4/6 body | Active; introduced September 2025 | <https://www.mill-max.com/products/new/introducing-low-profile-2-mm-pitch-spring-loaded-connectors> | yes | POSSIBLE. The only stock 20-position part read at the right pitch. Covers ±0.4 mm with one height only, at about 0.3-0.8 N. Rows are not staggered; too tall for the wall |
+| K-SKT | 0906-4-15-20-72-14-11-0 (low-force spring 72) | Mill-Max | Through-hole; 5.99 mm above the board, 1.75 mm tail, 1.83 mm flange. Other heights exist | Full stroke 1.40 ±0.13 mm, rated travel 0.70 mm. 15 g at the start, 45 ±20 g (0.44 ±0.20 N) at 0.70 mm. 40 mΩ maximum; 4.8 A derated in free air; 100,000 to 1,000,000 cycles. Beryllium copper spring. The 2021 catalog gave 35 g for this spring; the 2026 sheet and guide give 45 g | Active, no scheduled obsolescence | <https://www.mill-max.com/products/datasheet/0906-4-15-20-72-14-11-0> | yes | POSSIBLE, and the best on force. At ±0.4 mm with one contact height it runs at 0.27-0.61 N by nominal figures. Too short for three heights or for ±0.8 mm. Its spring is listed for 2.54 mm pitch |
+| K-SKT | 0921-1 and 0926-1 low-profile pins, spring 72 | Mill-Max | The body hangs through a hole in the board. 0921-1: 2.16 mm above, about 3.05 mm below, 1.98 mm flange, 1.78 mm hole. 0926-1: 3.18 mm above, about 2.03 mm below, 2.16 mm flange, 1.88 mm hole | Same spring, stroke, force, resistance and current as 0906 above; up to 1,000,000 cycles | Active, no scheduled obsolescence | <https://www.mill-max.com/products/datasheet/0921-1-15-20-72-14-11-0> | yes | POSSIBLE, and the only parts read that put 1.40 mm of stroke into a 2.0-2.5 mm wall. Gap: the flanges fill or exceed the 2.00 mm pitch, so the pad field must open to about 2.54 mm |
+| K-SKT | P70-6000045R | Harwin | Surface mount with peg, 2.8 mm free, 2.1 mm working height, 1.5 mm diameter | 0.7 mm from free to working height; 1 A; brass, gold finish. Force of 0.39 N ±0.09 is still from a search result only. Harwin's datasheet host (content.harwin.com) is blocked, so force, full travel and life were not read | not seen | <https://www.harwin.com/products/P70-6000045R> | yes (product page; datasheet blocked) | POSSIBLE. Right size for the wall. Working travel is 0.7 mm and full travel is not known, so it cannot be shown to cover even ±0.4 mm. The page says 1 A, not the 2 A reported before |
+| K-SKT | P70-1100045R and P70-2300045R | Harwin | Surface mount; 6.3 mm free and 5.0 mm working; 6.2 mm free and 4.9 mm working (with peg) | 1.3 mm from free to working height, the longest of eight P70 parts read (the others are 0.5 to 1.1 mm); 2 A; -40 to 85 °C. Harwin's datasheet host (content.harwin.com) is blocked, so force, full travel and life were not read | not seen | <https://www.harwin.com/products/P70-1100045R> | yes (product page; datasheet blocked) | LEAD. Enough travel for ±0.4 mm with one height if the force fits; get datasheet C056XX. As tall as the Mill-Max pins |
 | K-SKT | CPG-03-SMT-TR | Same Sky | Surface mount, 2.5 mm working height | Full stroke 1.1 mm, 0.8 mm at mid-point. Force and life not seen. Gold reduced to 10 µin (0.25 µm) minimum in 2026 | Revised 2026 (search result only) | <https://www.sameskydevices.com/product/interconnect/connectors/pogo-pins/cpg-03-smt-tr> | no (search result only) | LEAD. Gold is far below the 0.5 or 0.8 µm asked for |
 | K-SKT | P08797PH1 | CCP Contact Probes | 2.9 mm pin, 2.5 mm working height | 45 g ±20 % (0.44 N); 2 A; 10,000 cycles; 0.4 mm of travel from the two heights | not seen | <https://www.ccpcontactprobes.com/en/product/durable-low-profile-29-mm-pogo-pin-25-mm-working-height-p08797ph1> | no (search result only) | FAILS on travel |
 | K-SKT | Low-force spring fingers, specification 108-115061 | TE Connectivity | Surface-mount cantilever finger; the wider range runs from 0.8 to 7 mm high | 0.2 N minimum at the top of the working range, about 1 N maximum at the bottom; 50 mΩ maximum; tested to 5,000 and 10,000 cycles; protected side walls | not seen | <https://www.te.com/content/dam/te-com/documents/consumer-devices/global/spring-finger-white-paper.pdf> | no (search result only) | POSSIBLE. A cantilever slides on the pad as it bends, so this type is the likelier route to the 0.3 mm wipe. No wipe figure, pitch fit or 1 A rating seen; one example part is rated 0.5 A |
-| K-SKT | S7101-42R spring contact | Harwin | C-shaped clip, 3.5 mm free, 3.0 mm working, 2.5 mm minimum | 1.20 N at working height; gold contact | not seen | <https://www.harwin.com/products/S7101-42R/> | no (search result only) | FAILS. Over twice the force limit |
+| K-SKT | S7101-42R spring contact | Harwin | C-shaped clip, 3.5 mm free, 3.0 mm working, 2.5 mm minimum | 0.5 mm of travel to working height, 1.0 mm at most; 3 A; gold contact, tin tail. Force of 1.20 N is from a search result only | not seen | <https://www.harwin.com/products/S7101-42R> | yes (product page; datasheet blocked) | FAILS on travel; the reported force is also over twice the limit |
 | K-SKT | SEI and SIB one-piece interfaces | Samtec | Pitch 2.54 mm; SIB 3.8 mm body | SEI 50 g (0.49 N), 100 cycles minimum, 0.46 mm travel. SIB 30 g minimum, about 1 mm travel, cycles not seen | not seen | <https://suddendocs.samtec.com/productspecs/sib.pdf> | no (search result only) | FAILS on pitch; SEI also fails on cycles |
 | K-SKT | 78864 battery compression contacts | Molex | 1.6 mm pitch, 1.20 mm working height | 30 mΩ; 30 mating cycles; 0.10 µm gold | not seen | <https://www.molex.com> | no (search result only) | FAILS on cycles and gold |
 | K-SKT | Custom spring-probe interposer | Smiths Interconnect | Built to the customer's pitch and board spacing; probes at 1.27 mm staggered are listed | 20,000 to 300,000 cycles by design; blind mate; non-magnetic probes offered for scanner use at over 60,000 cycles | not seen | <https://www.smithsinterconnect.com/Products/Connectors/Contact-Technologies/Spring-Probe> | no (search result only) | POSSIBLE. The route if no stock part meets travel, height and mating order together |
 
 **What this means**
 
-- **No stock part meets every line of the requirement.** The requirement asks a contact for 1.7 mm of travel, a 0.3-0.5 N band and a home in a 2.0-2.5 mm wall. Contacts with that travel stand 5 to 8 mm tall.
-- **Two ways out, both design changes.** Sink the contact body through the wall into the 3.5 mm clamp station and fix it to the controller board; or replace the three contact heights with two and seat the tile on its back, which cuts the travel asked for.
-- **Wipe is the least supported line.** A straight spring pin presses rather than slides. No maker page or search result gave a wipe distance, so the 0.3 mm must be measured (`OI-SHELL2-12`) or a finger contact used.
+- **No stock part meets every line of the requirement.** The requirement asks a contact for 1.7 mm of travel, a 0.3-0.5 N band and a home in a 2.0-2.5 mm wall. Contacts with that travel stand 7.7 to 11 mm tall.
+- **The way out is a design change.** Seat the tile on its back, use one contact height, and hang a low-profile pin through the wall into the 3.5 mm clamp station. Three rows at 2.54 mm pitch would keep 20 contacts within the 20 mm span (calculated, 7 + 7 + 6). Check the clamp plunger for room.
+- **Mating order must then come from elsewhere:** for example, a switched supply that waits for `SEAT#`. That is a safety question for the owner of `OI-HEXTILE-28`.
+- **Wipe is the least supported line.** Mill-Max says side loading of these pins should be avoided, and points sliding contacts to its ball-tipped type, which is listed for 4 mm pitch. No page gave a wipe distance. Either the 0.3 mm goes, or a finger contact is used.
+- **Pins between full and half stroke wear faster.** Mill-Max bases life and resistance on mid-stroke, and warns that working near full compression shortens life.
+- **Pitch matters.** Flanges of 1.83 mm leave 0.17 mm between neighbours at 2.00 mm pitch.
 - **Nickel and steel.** Catalogue pins have gold over nickel, and some have stainless springs. The socket has no no-nickel rule, but 700 contacts sit beside the fluxgates. Ask for beryllium copper springs and a permeability figure.
 
 ## 5. Rear boss connector
 
-One aperture at the back carries everything between the hub and the shell. `interfaces/electrical.md` §3 estimates about 58 contacts for T1 before the T2 reserve, and 104 if all eight tails of 13 pass straight through. Which one is right depends on where the two I2C switches sit.
+One aperture at the back carries everything between the hub and the shell. The estimate is now about 65 contacts for seven boards, or 66 with the spare position ([board-envelopes.md](../interfaces/board-envelopes.md)). It was 58 before each board got its own over-temperature line. It is 112 if eight tails of 14 pass straight through.
+
+**How many matings.** Owners swap modules when they change protocol, and may open the bowls to do it (principal, 2026-12-23, `OI-SVC-15`). No document gives a rate or a service life, so this table is arithmetic on assumed use over five years.
+
+| Assumed use | Matings in 5 years | Days or weeks until 100 matings |
+|---|---|---|
+| Once a week | 260 | 100 weeks |
+| Once a day | 1,825 | 100 days |
+| Twice a day | 3,650 | 50 days |
+
+**Working target: 5,000 matings** (twice a day for five years, with about a third to spare). It is an assumption that needs an owner.
 
 ### Slots
 
 | Slot | Where | Function | Requirement and source | Open item |
 |---|---|---|---|---|
-| K-BOSS | Posterior boss, between bowls | Blind-mate connector | Seven tails of 13 conductors are 91; recommend eight positions, 104. Four groups with separate returns: power, digital and safety, digital EEG, coils and fluxgates. Four 24 V contacts at up to 0.92 A each with one lost. Tolerance ±0.4 mm sideways, ±0.5 mm in depth. Mates as the bowls close. Depth as small as possible. Low nickel near the fluxgates. (Note D §4.4; interfaces/electrical.md §2, §3) | `OI-SHELL2-02`, `OI-THCOOL-06` |
-| K-TAIL | Controller board tail end | Tail connector, 13 conductors | 13 ways; `VLED+` about 0.73 A per contact; flex loop 25 mm² or less; no bend within 5 mm of the boss. One per tail, eight positions. (interfaces/electrical.md §2.1) | `OI-SHELL2-02` |
+| K-BOSS | Posterior boss, between bowls | Blind-mate connector | About 65 contacts for seven boards, 66 with the spare; 14 conductors per tail, so 112 if eight tails pass straight through. Owners open the bowls to swap modules, so plan for 5,000 matings (assumed, see §5). Four groups with separate returns: power, digital and safety, digital EEG, coils and fluxgates. Four 24 V contacts at up to 0.92 A each with one lost. Tolerance ±0.4 mm sideways, ±0.5 mm in depth. Mates as the bowls close. Depth as small as possible. Low nickel near the fluxgates. (Note D §4.4; interfaces/electrical.md §2, §3) | `OI-SHELL2-02`, `OI-THCOOL-06`, `OI-SVC-15` |
+| K-TAIL | Controller board tail end | Tail connector, 14 conductors | 14 ways; `VLED+` about 0.73 A per contact; flex loop 25 mm² or less; no bend within 5 mm of the boss. One per tail, eight positions. (interfaces/electrical.md §2.1) | `OI-SHELL2-02` |
 
 ### Candidates
 
 | Slot | Candidate | Manufacturer | Form and size | Key figures against requirement | Lifecycle, if seen | Page | Opened | Verdict |
 |---|---|---|---|---|---|---|---|---|
-| K-BOSS | FX23, 0.5 mm pitch, floating | Hirose | 20 to 120 signal contacts in steps of 20, plus 4 power; stacking height 8 to 30 mm | Float ±0.6 mm in both directions; 3 A per power contact, 0.5 A per signal; signal 70 mΩ, power 30 mΩ maximum; 100 mating cycles | not seen | <https://www.hirose.com/en/product/series/FX23> | no (search result only) | POSSIBLE. 120 + 4 positions and enough float in one part. Gaps: 100 cycles only, so it suits service opening, not daily opening; the 4 power contacts must carry both `VLED+` and `PGND`, 2 each; groups would be kept apart by unused rows |
+| K-BOSS | FX23, 0.5 mm pitch, floating | Hirose | 20 to 120 signal contacts in steps of 20, plus 4 power; stacking height 8 to 30 mm | Float ±0.6 mm in both directions; 3 A per power contact, 0.5 A per signal; signal 70 mΩ, power 30 mΩ maximum; 100 mating cycles | not seen | <https://www.hirose.com/en/product/series/FX23> | no (site refused; search result only) | FAILS on cycles if it parts with the bowls: 100 matings is 100 days at one opening a day. Suits a joint that only service opens |
 | K-BOSS | Spring-probe block against gold pads | Smiths Interconnect | Custom block at 1.27 mm or wider, staggered rows possible | Takes up sideways, depth, rotation and tilt error; 20,000 to 300,000 cycles; one probe style listed at 9 A and 48 g | not seen | <https://www.smithsinterconnect.com/Products/Connectors/Contact-Technologies/Spring-Probe> | no (search result only) | POSSIBLE and the best fit on tolerance and cycles. 104 probes at 48 g press with about 49 N (calculated), which latches PL and PR must hold |
-| K-BOSS | Pin blocks from the 2 mm and 1.27 mm spring-pin families | Mill-Max | Stock blocks to 64 positions; the 2 mm low-profile block is 5.0 mm high | 60 g per pin; 2 A or more; 100,000 cycles or more. 104 pins press with about 61 N (calculated) | not seen | <https://www.mill-max.com> | no (search result only) | POSSIBLE. Four separate stock blocks would give real group separation. Travel of 0.7 mm at mid-point covers ±0.5 mm with little left |
-| K-BOSS | FX20, 0.5 mm pitch, floating | Hirose | 20 to 140 contacts | Float ±0.6 mm or more. No power contacts seen | not seen | <https://www.hirose.com/en/product/series/FX20> | no (search result only) | POSSIBLE for the signal groups beside a separate power part |
+| K-BOSS | 838-22-0XX-30-002101 blocks, 4 to 20 positions each, against gold pads | Mill-Max | Surface mount, two rows, 2.007 mm pitch, 5.00 mm free and 4.30 mm at working travel. A 20-way block is about 20 mm long (calculated) | 100,000 cycles minimum; 6.4 A derated per pin in free air; 30 mΩ maximum; full stroke 1.40 mm. At ±0.5 mm of depth: 0.20-0.97 N per pin (calculated). 74 fitted pins press at 44 N at working travel, 72 N at worst | Active; introduced September 2025 | <https://www.mill-max.com/products/new/introducing-low-profile-2-mm-pitch-spring-loaded-connectors> | yes | GOOD on read figures, and the recommended type. At least 20 times the 5,000 matings. Fits the 6 mm gap. One block per group keeps returns apart. Needs its own depth datum: the bowls' worst case of ±1.58 mm is more than its stroke |
+| K-BOSS | 827-22-0XX-10-001101 blocks, long stroke | Mill-Max | Through-hole, two rows, 2.54 mm pitch, 64 positions read; 7.67 mm high plus 2.92 mm tail | Full stroke 2.29 mm; up to 1,000,000 cycles; 20 mΩ maximum; 5.6 A derated in free air for its pin. At ±0.5 mm of depth: 0.35-0.82 N per pin; 65 pins press at 38 N at mid-stroke, 54 N at worst (calculated) | Active | <https://www.mill-max.com/products/datasheet/827-22-064-10-001101> | yes | POSSIBLE. Steadier force and more depth tolerance, but taller than the 6 mm gap, so only where the boss is recessed |
+| K-BOSS | FX20, 0.5 mm pitch, floating | Hirose | 20 to 140 contacts | Float ±0.6 mm or more. No power contacts seen | not seen | <https://www.hirose.com/en/product/series/FX20> | no (site refused; search result only) | POSSIBLE only for a joint that service opens. No cycle figure seen. No high-cycle floating Hirose part was found |
+| K-BOSS | DF40GT, 0.4 mm pitch | Hirose | Small board-to-board part, 1.5 mm class | Up to 3,000 matings, stated for production-test use and without its friction lock. No float seen | not seen | <https://www.hirose.com/eu/additional/pressreleases/df40gt_eu_en/> | no (site refused; search result only) | FAILS as a blind mate the owner makes. Listed because it is the highest Hirose cycle figure found |
 | K-BOSS | AX01, 0.635 mm pitch, floating | JAE | 100 positions, 30 mm stacking height at first release | Float ±0.5 mm | not seen | <https://www.jae.com> | no (search result only) | FAILS on height for a shallow boss |
-| K-BOSS | Gecko-MT mixed layout | Harwin | 1.25 mm pitch; 2 A signal and 10 A power contacts in one body; screw locks | Polarised; beryllium copper female contacts. A brochure gives 500 cycles, not tied to this series | not seen | <https://www.harwin.com/gecko-mt-connectors/> | no (search result only) | FAILS as a blind mate; possible for a fixed joint inside the hub |
+| K-BOSS | Gecko-MT mixed layout | Harwin | 1.25 mm pitch; 2 A signal and 10 A power contacts in one body; screw locks | 1,000 mating cycles and 2.8 A per single contact on Harwin's Gecko page; beryllium copper contacts; -65 to 150 °C. The 10 A power figure is from a search result only | not seen | <https://www.harwin.com/hri-range/gecko> | yes (range page) | FAILS as a blind mate, and 1,000 cycles is under the 5,000 asked. Possible for a fixed joint inside the hub |
+| K-BOSS | P70 single pins set in a custom block | Harwin | Single surface-mount pins, 2.4 to 7.3 mm free height | 0.5 to 1.3 mm to working height; 1 or 2 A. No stock multi-way block found. Harwin's datasheet host (content.harwin.com) is blocked, so force, full travel and life were not read | not seen | <https://www.harwin.com/products/P70-1100045R> | yes (product page; datasheet blocked) | LEAD. A second source for the contact, once cycles and force are read |
 | K-BOSS | Han-Modular and Scorpion-class modular connectors | HARTING, Positronic | Panel-size frames with guide pins | Float ±2 mm on the docking frame | not seen | <https://www.harting.com> | no (search result only) | FAILS on size |
 | K-TAIL | FX23 or similar mezzanine per tail, or tail pads pressed on the probe block | Hirose; Smiths Interconnect | 20 positions per tail, or gold pads on the flex | As above | not seen | <https://www.hirose.com/en/product/series/FX23> | no (search result only) | POSSIBLE. Tail pads that form the boss target themselves remove one connector per tail, but tie boss service to board service |
 | K-TAIL | 0.5 mm or 1.0 mm pitch flex connector, 14 to 20 ways | Molex, Hirose, others | Low-height locking part | Not searched in detail. Typical signal contacts are rated about 0.5 A, so `VLED+` at 0.73 A per contact needs doubling or a wider pitch (general knowledge, not read) | not seen | <https://www.molex.com> | no (search result only) | LEAD |
 
 **What this means**
 
-- **Settle the aperture strategy before the part.** If the shell opens only for service, FX23 class parts are the simplest. If the wearer or an owner opens it to change tiles, 100 cycles is too few and spring probes against pads are the only type found that lasts.
-- **Eight tail positions remain the recommendation.** 104 contacts fit either type.
+- **Owners open the bowls, so a 100-cycle connector is ruled out** if the boss parts with them. Spring pins against gold pads are the type that meets the target.
+- **Recommended: five Mill-Max 838 blocks in four groups:** 16 for power, 20 + 16 for digital and safety, 16 for EEG, 6 for coils. That is 74 pins for 65 signals, from the stock sizes read (4, 6, 8, 10, 16 and 20).
+- **The latches must hold 44 N at working travel and 72 N at worst** for 74 pins (calculated), and an owner must be able to close against it.
+- **Pads wear too.** Mill-Max rates the pin, not our pad. Test the pad plating for the same 5,000 matings, with skin oil and dust.
+- **Hirose suits the inside of a joint that only service opens.** Its site refused every request, so its figures remain search results.
 - **Four physical blocks, not one,** make the separate returns visible on a drawing and let the coil and fluxgate block use low-nickel contacts.
 
 ## 6. Accessory connectors
@@ -358,10 +399,26 @@ The film needs about 0.149 W/K to meet `SPEC-SINK-04` (0.18 in total), and about
 | Panasonic PGS (as read in note G1) | 1,350 | 40 | 0.054 | 3 | 4 |
 | Würth WE-TGS | 1,800 | 30 | 0.054 | 3 | 4 |
 | Kaneka Graphinity | 1,350 | 40 | 0.054 | 3 | 4 |
-| Global Graphene Group AT1500-70 | 1,200 to 1,500 | 70 | 0.084 to 0.105 | 2 | 2 to 3 |
-| Global Graphene Group AT1500-90 | 1,200 to 1,500 (from the 70 µm sheet) | 90 | 0.108 to 0.135 | 2 | 2 |
-| NeoGraf NeoNxGen P-150 | 900 to 1,100 | 150 | 0.135 to 0.165 | 1 to 2 | 2 |
-| NeoGraf NeoNxGen, 270 µm | 900 to 1,100 | 270 | 0.243 to 0.297 | 1 | 1 |
+| Global Graphene Group AT1500-70 (read) | 1,200 to 1,500 | 70 | 0.084 to 0.105 | 2 | 2 to 3 |
+| Global Graphene Group AT1500-90 (read) | 1,200 to 1,500 | 90 | 0.108 to 0.135 | 2 | 2 |
+| Global Graphene Group AT1100-70 (read) | 1,200 | 70 | 0.084 | 2 | 3 |
+| Global Graphene Group AT1500-17 (read) | 1,500 | 17 | 0.026 | 6 | 8 |
+| NeoGraf NeoNxGen N-80 (read) | 900 | 80 | 0.072 | 3 | 3 |
+| NeoGraf NeoNxGen N-100 (read) | 1,100 | 100 | 0.110 | 2 | 2 |
+| NeoGraf NeoNxGen N-150 (read) | 1,100 | 150 | 0.165 | 1 | 2 |
+| NeoGraf NeoNxGen N-270 (read) | 1,100 | 270 | 0.297 | 1 | 1 |
+| NeoGraf NeoNxGen 280 µm (read) | up to 1,000 | 280 | up to 0.280 | 1 | 1 |
+
+**Electrical check, calculated.** The ceiling uses 2.5 × 10⁶ S/m, the perfect-graphite limit in [NP-THERM-SINK-001](../../../docs/np_therm_sink_001.md) §7.1. That section allows 603 S for the main (20 dB) shielding share at 300 Hz, and 191 S at 300 Hz or 954 S at 60 Hz for the top (30 dB) share.
+
+| Stack | W/K | Least, from the maker | Ceiling, perfect graphite | Must conduct under this for 250 S |
+|---|---|---|---|---|
+| Two AT1100-70 | 0.168 | 70 S | 350 S | 1.8 × 10⁶ S/m |
+| Three AT1100-70 | 0.252 | 105 S | 525 S | 1.2 × 10⁶ S/m |
+| Two AT1500-90 | 0.216 to 0.270 | 90 S | 450 S | 1.4 × 10⁶ S/m |
+| One NeoNxGen N-150 | 0.165 | not given | 375 S | 1.7 × 10⁶ S/m |
+| One NeoNxGen N-270 | 0.297 | not given | 675 S | 9.3 × 10⁵ S/m |
+| One NeoNxGen 280 µm | up to 0.280 | not given | 700 S | 8.9 × 10⁵ S/m |
 
 ### Slots
 
@@ -376,12 +433,15 @@ The film needs about 0.149 W/K to meet `SPEC-SINK-04` (0.18 in total), and about
 
 | Slot | Candidate | Manufacturer | Form and size | Key figures against requirement | Lifecycle, if seen | Page | Opened | Verdict |
 |---|---|---|---|---|---|---|---|---|
-| T-FILM | NeoNxGen, 70 to 270 µm single layer | NeoGraf | Thick flexible graphite; P-150 is 150 µm | 900 to 1,100 in plane across sources; about 3.5 through. Density and electrical figure not seen | not seen | <https://www.gore.com/system/files/2020-11/GORE-NGS_Semi-Therm36_Nov%2020.pdf> | no (search result only) | POSSIBLE and the best answer to `OI-SINK-11`. One 270 µm sheet does the work of five 40 µm sheets. At PGS-like conductivity it would be about 270 S, over the 250 S bound, so 200 to 250 µm or a measured figure is needed |
-| T-FILM | AT1500-70 and AT1500-90 graphene film | Global Graphene Group | 70 ±5 µm; 90 ±10 µm; sheets 23 × 23 or 12 × 26 cm, others to order | 1,200 to 1,500 in plane; 3 to 5 through; 2.0 ±0.2 g/cm³. The 90 µm sheet's values were not seen | not seen | <https://www.theglobalgraphenegroup.com/wp-content/uploads/2019/10/TDS-for-AT1500-70.pdf> | no (search result only) | POSSIBLE. Two 90 µm sheets give 0.22 to 0.27 W/K. Electrical figure not seen; at PGS-like conductivity 180 S |
+| T-FILM | NeoNxGen N-80, N-100, N-150, N-270 | NeoGraf | 80 ±10, 100 ±10, 150 ±15 and 270 ±25 µm; rolls 240 mm wide (200 mm for N-150 and N-270) | 900 W/m·K in plane for N-80, 1,100 for the rest; 4.5 through; 2.0 g/cm³; V-0; -40 to 400 °C. Bent over 200,000 times at 4 mm radius (N-150 with film on both sides). Typical values, not limits. No electrical figure | Data sheet 600, December 2023. The present product page lists 280 and 500 µm only | <https://www.neograf.com/wp-content/uploads/2023/12/NeoNxGen-TDS600-12_19.pdf> | yes | POSSIBLE. One N-270 gives 0.30 W/K, two N-150 give 0.33. Meets 250 S only if it conducts under 9.3 × 10⁵ S/m (N-270). Ask the maker for that figure and whether these grades are still made |
+| T-FILM | NeoNxGen 280 µm | NeoGraf | 280 µm single layer; 500 µm also listed | Up to 1,000 W/m·K, so up to 0.28 W/K. No electrical figure | On the maker's present product page | <https://www.neograf.com/products/thermal-management-solutions/egraf-neonxgen-thermal-management-solutions/> | yes | POSSIBLE, and the simplest answer to `OI-SINK-11`: one sheet passes 0.149 and 0.20 W/K. Meets 250 S only if it conducts under 8.9 × 10⁵ S/m |
+| T-FILM | AT1500-70 and AT1500-90 graphene film | Global Graphene Group | 70 ±5 µm; 90 ±5 µm; sheets 23 × 23 or 12 × 26 cm, others to order | Both: 1,200 to 1,500 W/m·K in plane, 3 to 5 through; 2.0 ±0.2 g/cm³; over 5 × 10⁵ S/m, under 0.1 Ω per square. That is at least 35 S and 45 S a sheet, with no upper figure. No bend figure | Data sheets dated 2018. The present page lists AT1100-70 and AT1500-17 instead | <https://www.theglobalgraphenegroup.com/wp-content/uploads/2019/10/TDS-for-AT1500-70.pdf> | yes | POSSIBLE if still made. Two 90 µm sheets give 0.22 to 0.27 W/K at 90 S or more. Ask for the upper figure |
+| T-FILM | AT1100-70 graphene film | Global Graphene Group | 70 ±7 µm; other thicknesses to order | 1,200 ±100 W/m·K in plane, 0.084 W/K a sheet; 2.0 ±0.1 g/cm³; over 5 × 10⁵ S/m, so at least 35 S. Bend test at 1 mm radius, 180°; the sheet gives both over 2 × 10⁵ and 1,000 cycles. -40 to 150 °C | Data sheet dated September 2026 | <https://www.theglobalgraphenegroup.com/wp-content/uploads/2026/10/01_TDS-for-AT1100-70.pdf> | yes | POSSIBLE, and the best documented. Two sheets give 0.168 W/K (passes 0.149); three give 0.252 (passes 0.20). Even perfect graphite of that thickness stays under the 603 S limit of the main shielding share |
+| T-FILM | AT1500-17 graphite film | Global Graphene Group | 17 ±3 µm roll | 1,500 ±100 W/m·K, 0.026 W/K a sheet; over 4 × 10⁵ S/m | Data sheet dated September 2026 | <https://www.theglobalgraphenegroup.com/wp-content/uploads/2026/10/03_TDS-for-AT1500-17.pdf> | yes | FAILS. Six sheets for 0.149 W/K and eight for 0.20 |
 | T-FILM | PGS, five 40 µm sheets | Panasonic | 0.20 mm of film plus bonds | 0.27 W/K; 200 S; 1.80 g/cm³ (as read in note G1) | Several part numbers discontinued; check | <https://industrial.panasonic.com> | no (search result only) | POSSIBLE. The present recommendation in radial-stack.md. Five bonded layers on a dome is the difficulty |
 | T-FILM | Multilayer PGS | Panasonic | About 110 µm factory stack | Reported to carry 2.3 times one layer of the same thickness, so perhaps 0.16 to 0.18 W/K (inference) | not seen | <https://industrial.panasonic.com> | no (search result only) | POSSIBLE. Passes 0.149 but not 0.20 by itself |
 | T-FILM | WE-TGS graphite sheet | Würth Elektronik | 17 to 70 µm; 37 µm in total with 30 µm of graphite | 1,800 in plane at the top of the family; 1.9 g/cm³; −50 to 120 °C | not seen | <https://www.we-online.com/components/media/o489343v410%20UG015b_Graphite%20Sheet%20-%20WE-TGS_EN.pdf> | no (search result only) | POSSIBLE. Four sheets |
-| T-FILM | SPREADERSHIELD natural graphite | NeoGraf | Many thicknesses | 300 to 600 in plane; a 1,500 grade is 17 to 45 µm | not seen | <https://neograf.com> | no (search result only) | FAILS on thickness: 0.20 W/K at 400 W/m·K needs 0.5 mm |
+| T-FILM | SPREADERSHIELD natural graphite | NeoGraf | SS400, SS500 and SS600 grades; 0.051 to 0.94 mm | 400, 500 and 600 W/m·K, each ±100. The sheet lists 38, 231 and 203 S/m in plane; those look far too low for graphite, so the unit may be wrong (inference) | Data sheet 321, June 2026 | <https://www.neograf.com/wp-content/uploads/2026/06/TDS-321-6_22_26.pdf> | yes | FAILS on thickness: 0.20 W/K needs about 0.33 mm at 600 W/m·K, or 0.5 mm at 400 |
 | T-PAD | GAP PAD TGP 3500ULM | Henkel Bergquist | 0.5 to 3.2 mm | 3.5 W/m·K; very soft (27.5 kPa); V-0 | not seen | <https://www.henkel-adhesives.com> | no (search result only) | POSSIBLE. Softest found, so the clamp works less. No data on repeated mating |
 | T-PAD | TGP3000 pad | Honeywell | Sheet | 3.0 W/m·K; 40 Shore 00; 4.8 × 10¹³ Ω·cm | not seen | <https://www.honeywell.com> | no (search result only) | POSSIBLE. Same gap on repeated mating |
 | T-PAD | HC3000 with glass-fibre carrier | Henkel Bergquist | Sheet | 3.0 W/m·K; the carrier resists tearing | not seen | <https://www.henkel-adhesives.com> | no (search result only) | POSSIBLE. The carrier suits a pad touched at every tile swap |
@@ -392,9 +452,9 @@ The film needs about 0.149 W/K to meet `SPEC-SINK-04` (0.18 in total), and about
 
 **What this means**
 
-- **Better films exist than the 100 µm PGS sheet.** Two routes: one thick NeoNxGen sheet, or two AT1500-90 sheets. Both rest on makers' claims in search results, and need a measured sample.
+- **Better films exist than the 100 µm PGS sheet.** Two routes: one 280 µm NeoNxGen sheet, or three AT1100-70 sheets. The figures were read on makers' sheets, are typical values, and need a measured sample.
 - **Thick is easier to bond but harder to curve.** Graphite does not stretch, so any film goes on a dome as petals. One thick sheet has one set of seams; five thin sheets can stagger theirs. This needs a lay-up trial (`OI-SINK-01`).
-- **Ask for electrical conductivity with every film.** Better heat films usually conduct electricity better too, and the 250 S bound is what limits them.
+- **Ask for the highest electrical conductivity, not the lowest.** Global Graphene Group gives only a minimum and NeoGraf gives none for NeoNxGen. If the film chosen can exceed 250 S, §7.1 of the thermal document must be run again with the real figure.
 - **The post is the weaker half of the path.** No film helps if the posts cannot be made (`OI-SINK-12`).
 
 ## 12. Shielding materials and grounding
@@ -441,7 +501,7 @@ Every decibel figure in the project is a design target and has never been measur
 
 The gap allows about 4 mm for the whole electrode. The fit study says 4 mm works for 77 % of modelled adults, and a 3 mm electrode does about as much good as moving the tiles out by 1 mm (90 %).
 
-| Need | Gel or paste ring, 3 to 3.8 mm | Dry comb or multipin | Sponge or solid gel in a 3 mm ring |
+| Need | Gel or paste ring, 3 to 3.8 mm (read) | Dry comb or multipin | Sponge or solid gel in a 3 mm ring |
 |---|---|---|---|
 | About 4 mm tall | Yes | No: 5 to 9 mm for those found | Yes, if made to fit |
 | Works through hair | Yes, hair parted first | Yes | Likely with hair parted; not proved here |
@@ -461,12 +521,15 @@ The gap allows about 4 mm for the whole electrode. The fit study says 4 mm works
 
 | Slot | Candidate | Manufacturer | Form and size | Key figures against requirement | Lifecycle, if seen | Page | Opened | Verdict |
 |---|---|---|---|---|---|---|---|---|
-| N-ELEC | g.LADYbird passive | g.tec | 3 mm high, 18 mm diameter, 8 mm opening | Sintered silver chloride; made for use under a stimulation coil; no electronics. Needs gel | not seen | <https://www.gtec.at/product/gladybird-passive-eeg-for-tms/> | no (search result only) | POSSIBLE. The thinnest found. Gel-filled, so it fails the low-gel wish as sold. Its 8 mm opening could hold a gel or sponge insert |
-| N-ELEC | Multitrode | Brain Products (EasyCap) | Under 3.5 mm in one source, 3.8 mm in another; 14 mm diameter; 6 mm opening | Sintered silver chloride ring; needs gel | not seen | <https://www.brainproducts.com/solutions/braincap/> | no (search result only) | POSSIBLE. Same limit. Smaller across, so it shades less light |
-| N-ELEC | actiCAP slim | Brain Products | 7.5 mm typical; snap 5.5 mm | Active electrode | not seen | <https://www.brainproducts.com> | no (search result only) | FAILS on height |
+| N-ELEC | g.LADYbird passive | g.tec | 3 mm high, 18 mm diameter, 8 mm opening | Sintered silver chloride; no electronics. Abrasive gel required, then recording gel, for under 5 kΩ; reusable, made for repeated cleaning; 120 cm cable | not seen | <https://www.gtec.at/product/gladybird-passive-tms-eeg-electrodes/> | yes | POSSIBLE. The thinnest read. Fails the low-gel wish as sold, and abrasive gel is not a home procedure. Its 8 mm opening could hold a gel or sponge insert. Metal content not stated |
+| N-ELEC | g.LADYbird active | g.tec | 3 mm high, 18 mm diameter, 5 mm opening, 3.8 g with cable | Sintered silver chloride with an amplifier inside. Needs gel but no abrasion; works at higher contact resistance; reusable | not seen | <https://www.gtec.at/product/gladybird-active-tms-eeg-electrodes/> | yes | POSSIBLE as a proof that 3 mm active electrodes exist. Still needs gel. Its amplifier and maker's connector would have to be replaced and checked against `REQ-NET-04` |
+| N-ELEC | Multitrode | Brain Products (EasyCap) | 3.8 mm high, 14 mm diameter, large central opening (6 mm in a search result) | Sintered silver chloride ring; passive, gel-based; cap described as robust and fast to clean | not seen | <https://www.brainproducts.com/solutions/braincap/> | yes | POSSIBLE. Same limit: needs gel. Smaller across than g.LADYbird, so it shades less light. 0.8 mm taller |
+| N-ELEC | actiCAP slim and snap | Brain Products | Slim 7.5 mm typical, 8 mm at most (the same page also says 6 mm); snap 5.5 mm typical, 6 mm at most, plus a 2 mm holder; about 13 mm diameter | Active gel electrode with a silver chloride pellet | not seen | <https://www.brainproducts.com/solutions/acticap/> | yes | FAILS on height, and needs gel |
+| N-ELEC | R-Net sponge electrode | Brain Products | About 16 mm high, about 13 mm diameter | Silver chloride pellet with a sponge wetted in potassium chloride solution; no gel; fastest preparation of the maker's systems | not seen | <https://www.brainproducts.com/solutions/r-net/> | yes | FAILS on height by four times. It shows that a wet sponge works without gel, which supports the insert idea below |
 | N-ELEC | waveguard touch dry multipin | ANT Neuro | Soft polyurethane pins with silver chloride coating; pins of 6 and 3 mm and a flat forehead shape in one study; about 9 mm in all | Works dry through hair | not seen | <https://www.ant-neuro.com> | no (search result only) | POSSIBLE at Fp1 and Fp2 with the flat or 3 mm-pin shape. FAILS on height over hair |
 | N-ELEC | TDE-210 comb | Florida Research Instruments, sold by OpenBCI | 5 mm prongs, 10.3 mm diameter, snap | About 10 uses | not seen | <https://shop.openbci.com> | no (search result only) | FAILS on height, life and probably on the metal snap |
-| N-ELEC | g.SAHARA Hybrid | g.tec | 8 pins, 7 mm | Dry or with gel | not seen | <https://www.gtec.at> | no (search result only) | FAILS on height |
+| N-ELEC | g.SAHARA Hybrid | g.tec | 8 pins, 7 mm long; total height not stated | Conductive polymer pins; dry or with gel; amplifier in the clip | not seen | <https://www.gtec.at/product/g-sahara-hybrid-eeg-electrodes/> | yes | FAILS on height: the pins alone are 7 mm |
+| N-ELEC | g.SCARABEO | g.tec | Compact moulded housing; size not stated | Active wet electrode, sintered silver chloride | not seen | <https://www.gtec.at/product/g-scarabeo-eeg-electrodes/> | yes | LEAD. Needs gel; no height given |
 | N-ELEC | Drytrode | Neuroelectrics | 10 points over 1.3 cm²; height not seen | Silver chloride coating | not seen | <https://neuroelectrics.com/product-page-1/drytrode> | no (search result only) | LEAD. Ask for height |
 | N-ELEC | Foretrode | Neuroelectrics | Pellet, about 0.13 cm² contact (the listing may be for another part) | Bare skin only; dry or with a little gel | not seen | <https://www.neuroelectrics.com/product-page-1/foretrode-1> | no (search result only) | LEAD for Fp1 and Fp2. Ask for height |
 | N-ELEC | Flex sensor | CGX (Cognionics) | Spider-shaped soft legs | Dry, through hair; needs an amplifier at the electrode. Height not seen | not seen | <https://www.cgxsystems.com/technology> | no (search result only) | LEAD. Ask for height when pressed flat |
@@ -596,25 +659,25 @@ These are makers and published limits, not parts. The bend figures below are cal
 
 ## 17. Sites that could not be opened
 
-No maker page was opened. No other route was tried after a refusal.
+A second session opened www.mill-max.com, www.harwin.com, www.neograf.com, www.theglobalgraphenegroup.com, www.gtec.at and www.brainproducts.com, so they are no longer listed. www.hirose.com is now allowed by the network, but the site itself refused (error 403). content.harwin.com, which holds Harwin's datasheets, is blocked by the network rules. No other route was tried after a refusal.
 
 | Result | Sites |
 |---|---|
-| Blocked by this session's network rules: connectors | www.mill-max.com, www.harwin.com, www.smithsinterconnect.com, www.ingun.com, www.ptr-hartmann.com, www.samtec.com, www.te.com, www.molex.com, www.hirose.com, www.amphenol-cs.com, www.yokowo.com, www.cfeconn.com, www.pogopin.com, www.everett-charles.com, www.lemo.com, www.fischerconnectors.com, www.odu-connectors.com, odu-usa.com, www.rosenberger.com, www.jae.com, www.gct.co |
+| Blocked by this session's network rules: connectors | content.harwin.com, www.smithsinterconnect.com, www.ingun.com, www.ptr-hartmann.com, www.samtec.com, www.te.com, www.molex.com, www.amphenol-cs.com, www.yokowo.com, www.cfeconn.com, www.pogopin.com, www.everett-charles.com, www.lemo.com, www.fischerconnectors.com, www.odu-connectors.com, odu-usa.com, www.rosenberger.com, www.jae.com, www.gct.co |
 | Blocked: magnets, latches, springs, dial, fasteners, strain relief | www.kjmagnetics.com, www.supermagnete.de, www.arnoldmagnetics.com, www.duramag.com, www.boafit.com, www.southco.com, www.leespring.com, www.pemnet.com, www.icotek.com, www.heyco.com |
-| Blocked: heat films and pads | www.neotech.com, www.neograf.com, www.panasonic.com, industrial.panasonic.com, na.industrial.panasonic.com, www.kaneka.com, www.kaneka.co.jp, www.graftech.com, www.dexmet.com, www.tglobaltechnology.com, www.fujipoly.com, www.laird.com, www.henkel-adhesives.com, www.3m.com, www.sekisui.com, www.nitto.com, www.we-online.com, www.wurth.com |
+| Blocked: heat films and pads | www.neotech.com, www.panasonic.com, industrial.panasonic.com, na.industrial.panasonic.com, www.kaneka.com, www.kaneka.co.jp, www.graftech.com, www.dexmet.com, www.tglobaltechnology.com, www.fujipoly.com, www.laird.com, www.henkel-adhesives.com, www.3m.com, www.sekisui.com, www.nitto.com, www.we-online.com, www.wurth.com |
 | Blocked: silicones, plastics, laminates | www.dow.com, www.wacker.com, www.elkem.com, www.avantorsciences.com, nusil.avantorsciences.com, www.covestro.com, www.basf.com, www.sabic.com, www.toraytac.com, www.hexcel.com, www.sigmaaldrich.com |
 | Blocked: shielding | www.magnetic-shield.com, www.mushield.com, www.vacuumschmelze.com, www.statex.de, www.swift-textile.com, www.lessemf.com, www.schaffner.com, www.shieldextrading.net, www.parker.com, www.bal-seal.com, www.balseal.com, www.leadertechinc.com, www.gtweed.com |
-| Blocked: electrodes and pads | www.wearablesensing.com, www.wearable-sensing.com, www.brainproducts.com, www.antneuro.com, www.ant-neuro.com, www.easycap.de, www.gtec.at, www.neuroelectrics.com, www.cgxsystems.com, www.openbci.com, shop.openbci.com, www.florida-research-instruments.com, www.dattsys.com, datwyler.com, www.idunguardian.com, www.spesmedica.com, www.bio-medical.com, www.biopac.com, www.soterixmedical.com, www.neurocaregroup.com, www.axelgaard.com |
+| Blocked: electrodes and pads | www.wearablesensing.com, www.wearable-sensing.com, www.antneuro.com, www.ant-neuro.com, www.easycap.de, www.neuroelectrics.com, www.cgxsystems.com, www.openbci.com, shop.openbci.com, www.florida-research-instruments.com, www.dattsys.com, datwyler.com, www.idunguardian.com, www.spesmedica.com, www.bio-medical.com, www.biopac.com, www.soterixmedical.com, www.neurocaregroup.com, www.axelgaard.com |
 | Blocked: fans, flex, sellers | www.sunon.com, www.sanyodenki.com, www.nmbtc.com, www.delta-fan.com, www.epectec.com, www.pcbway.com, www.taiflex.com, www.minco.com, www.tekscan.com, www.cicor.com, www.mouser.com |
-| Reached, but the site refused | www.digikey.com |
+| Reached, but the site refused | www.digikey.com, www.hirose.com |
 
 Other sites named in the tables came from later searches and were not tried.
 
 ## 18. Next steps
 
-1. Open the pages for the parts that matter most: Mill-Max 0914 and 0937, NeoGraf NeoNxGen, Global Graphene Group AT1500, g.tec g.LADYbird and Multitrode. A person with normal web access can do this quickly.
-2. Decide the socket travel question before any contact is ordered (`OI-SHELL2-12`).
+1. Decide the tile seat, the number of contact heights, the force band and the pitch before any contact is ordered (`OI-SHELL2-12`).
+2. Ask Mill-Max about spring 72 pins at 2.00 mm pitch; read Harwin datasheet C056XX; ask NeoGraf and Global Graphene Group for the highest electrical conductivity. Set the boss mating count (`OI-SVC-15`).
 3. Order samples and measure: film conductivity and sheet resistance; clear silicone at 660, 808, 830 and 1064 nm; magnet pull at a 0.5 mm gap.
 4. Build three trial electrodes and test them on hair.
 5. Ask roll coaters about palladium, and shield makers about a formed, annealed bowl.
