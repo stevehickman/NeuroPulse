@@ -1,0 +1,261 @@
+interface,connector,pin,net,direction,voltage,current,source,status,open_item
+tile_socket,"socket, 20 contacts",1,VLED+,board to tile,24 V,0.35 A each at 1.04 A tile peak,NP-HW-HEXTILE-001 §7.2,decided,OI-HEXTILE-20
+tile_socket,"socket, 20 contacts",2,VLED+,board to tile,24 V,0.35 A each at 1.04 A tile peak,NP-HW-HEXTILE-001 §7.2,decided,OI-HEXTILE-20
+tile_socket,"socket, 20 contacts",3,VLED+,board to tile,24 V,0.35 A each at 1.04 A tile peak,NP-HW-HEXTILE-001 §7.2,decided,OI-HEXTILE-20
+tile_socket,"socket, 20 contacts",4,PGND,return,0 V,as VLED+,NP-HW-HEXTILE-001 §7.2,decided,
+tile_socket,"socket, 20 contacts",5,PGND,return,0 V,as VLED+,NP-HW-HEXTILE-001 §7.2,decided,
+tile_socket,"socket, 20 contacts",6,PGND,return,0 V,as VLED+,NP-HW-HEXTILE-001 §7.2,decided,
+tile_socket,"socket, 20 contacts",7,V3V3,board to tile,3.3 V,2 mA standby; 25 mA active,NP-HW-HEXTILE-001 §7.2,decided,
+tile_socket,"socket, 20 contacts",8,DGND,return,0 V,logic,NP-HW-HEXTILE-001 §7.2,decided,
+tile_socket,"socket, 20 contacts",9,SDA,bidirectional,3.3 V,logic,NP-HW-HEXTILE-001 §7.2,decided,
+tile_socket,"socket, 20 contacts",10,SCL,board to tile,3.3 V,logic,NP-HW-HEXTILE-001 §7.2,decided,
+tile_socket,"socket, 20 contacts",11,SYNC,board to tile,3.3 V,logic,NP-HW-HEXTILE-001 §7.2,decided,
+tile_socket,"socket, 20 contacts",12,ALERT#,tile to board,3.3 V open drain,logic,NP-HW-HEXTILE-001 §7.2,decided,
+tile_socket,"socket, 20 contacts",13,PD1_K,tile to board,analog,14-72 uA,NP-HW-HEXTILE-001 §7.2,decided,OI-HEXTILE-26
+tile_socket,"socket, 20 contacts",14,PD2_K,tile to board,analog,14-72 uA (range given for the pair),NP-HW-HEXTILE-001 §7.2,decided,OI-HEXTILE-26
+tile_socket,"socket, 20 contacts",15,NTC,tile to board,analog,missing,NP-HW-HEXTILE-001 §7.2,decided,
+tile_socket,"socket, 20 contacts",16,AGND,return,0 V analog,sense,NP-HW-HEXTILE-001 §7.2,decided,
+tile_socket,"socket, 20 contacts",17,ELEC,bidirectional,analog,not used on T1 with the net,NP-HW-HEXTILE-001 §7.2,decided,OI-EEGNET-01
+tile_socket,"socket, 20 contacts",18,ELEC_SHLD,board to tile,DRL driven,not used on T1 with the net,NP-HW-HEXTILE-001 §7.2,decided,OI-EEGNET-01
+tile_socket,"socket, 20 contacts",19,SEAT#,tile to board,3.3 V pulled up on board,1 kOhm to PGND on tile,NP-HW-HEXTILE-001 §7.2,decided,OI-HEXTILE-28
+tile_socket,"socket, 20 contacts",20,ELEC_REC,tile to board,analog,not used on T1 with the net,NP-HW-HEXTILE-001 §7.2; pad place open HT-DRC-22,decided,OI-EEGNET-01
+cluster_tail,"tail, 13 conductors, x7 fitted, x8 positions recommended",1,VLED+,hub to board,24 V,0.73 A each worst case,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f),decided,OI-HUB-C19
+cluster_tail,"tail, 13 conductors, x7 fitted, x8 positions recommended",2,VLED+,hub to board,24 V,0.73 A each worst case,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f),decided,OI-HUB-C19
+cluster_tail,"tail, 13 conductors, x7 fitted, x8 positions recommended",3,PGND,return,0 V,as VLED+,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f),decided,
+cluster_tail,"tail, 13 conductors, x7 fitted, x8 positions recommended",4,PGND,return,0 V,as VLED+,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f),decided,
+cluster_tail,"tail, 13 conductors, x7 fitted, x8 positions recommended",5,V3V3,hub to board,3.3 V,tiles up to 175 mA; board missing,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f),decided,OI-SHELL2-11
+cluster_tail,"tail, 13 conductors, x7 fitted, x8 positions recommended",6,DGND,return,0 V,logic,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f),decided,
+cluster_tail,"tail, 13 conductors, x7 fitted, x8 positions recommended",7,SDA,bidirectional,3.3 V,logic,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f),decided,OI-HUB-C15
+cluster_tail,"tail, 13 conductors, x7 fitted, x8 positions recommended",8,SCL,hub to board,3.3 V,logic,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f),decided,OI-HUB-C15
+cluster_tail,"tail, 13 conductors, x7 fitted, x8 positions recommended",9,SYNC,hub to board,3.3 V,logic,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f),decided,
+cluster_tail,"tail, 13 conductors, x7 fitted, x8 positions recommended",10,ALERT#,board to hub,3.3 V open drain,logic,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f),decided,
+cluster_tail,"tail, 13 conductors, x7 fitted, x8 positions recommended",11,SAFE_EN[n],hub main MCU to board,"3.3 V active-high, pull-down",logic,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f); HUB-REQ-C05,decided,
+cluster_tail,"tail, 13 conductors, x7 fitted, x8 positions recommended",12,SHLD,drain,shield,missing,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f),decided,
+cluster_tail,"tail, 13 conductors, x7 fitted, x8 positions recommended",13,PBM_CRANIAL_PERMIT,safety MCU via hub buffer to board,"3.3 V active-high, pull-down",logic,NP-DRV-SHELL-002 §5.2 (branch main-9pbu0f); HUB-REQ-C06,decided,OI-HUB-C25
+rear_boss,boss group N1 power,,VLED+,hub to shell,24 V,1.46 A total T1; reserve 2.5-2.75 A total T2,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N1 power,,VLED+,hub to shell,24 V,1.46 A total T1; reserve 2.5-2.75 A total T2,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N1 power,,VLED+,hub to shell,24 V,1.46 A total T1; reserve 2.5-2.75 A total T2,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N1 power,,VLED+,hub to shell,24 V,1.46 A total T1; reserve 2.5-2.75 A total T2,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N1 power,,PGND,return,0 V,as VLED+,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N1 power,,PGND,return,0 V,as VLED+,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N1 power,,PGND,return,0 V,as VLED+,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N1 power,,PGND,return,0 V,as VLED+,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N1 power,,V3V3,hub to shell,3.3 V,875 mA tiles plus controllers (missing),NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N1 power,,V3V3,hub to shell,3.3 V,875 mA tiles plus controllers (missing),NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N1 power,,DGND,return,0 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N1 power,,DGND,return,0 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N2/N5 digital and safety,,I2CA_DSDA+,bidirectional,differential,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
+rear_boss,boss group N2/N5 digital and safety,,I2CA_DSDA-,bidirectional,differential,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
+rear_boss,boss group N2/N5 digital and safety,,I2CA_DSCL+,bidirectional,differential,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
+rear_boss,boss group N2/N5 digital and safety,,I2CA_DSCL-,bidirectional,differential,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
+rear_boss,boss group N2/N5 digital and safety,,I2CB_DSDA+,bidirectional,differential,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
+rear_boss,boss group N2/N5 digital and safety,,I2CB_DSDA-,bidirectional,differential,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
+rear_boss,boss group N2/N5 digital and safety,,I2CB_DSCL+,bidirectional,differential,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
+rear_boss,boss group N2/N5 digital and safety,,I2CB_DSCL-,bidirectional,differential,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
+rear_boss,boss group N2/N5 digital and safety,,SYNC,hub to shell,3.3 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N2/N5 digital and safety,,ATTN#,shell to hub,3.3 V open drain,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N2/N5 digital and safety,,I2C_MUX_RST#,hub to shell,3.3 V active-low,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-HUB-C15
+rear_boss,boss group N2/N5 digital and safety,,SAFE_EN[0],hub main MCU to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N2/N5 digital and safety,,SAFE_EN[1],hub main MCU to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N2/N5 digital and safety,,SAFE_EN[2],hub main MCU to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N2/N5 digital and safety,,SAFE_EN[3],hub main MCU to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N2/N5 digital and safety,,SAFE_EN[4],hub main MCU to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N2/N5 digital and safety,,SAFE_EN[5],hub main MCU to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N2/N5 digital and safety,,SAFE_EN[6],hub main MCU to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N2/N5 digital and safety,,SAFE_EN[7],hub main MCU to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N2/N5 digital and safety,,PBM_CRANIAL_PERMIT,hub buffer to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N2/N5 digital and safety,,PBM_CRANIAL_PERMIT,hub buffer to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N2/N5 digital and safety,,PBM_CRANIAL_PERMIT,hub buffer to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N2/N5 digital and safety,,PBM_CRANIAL_PERMIT,hub buffer to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N2/N5 digital and safety,,PBM_CRANIAL_PERMIT,hub buffer to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N2/N5 digital and safety,,PBM_CRANIAL_PERMIT,hub buffer to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N2/N5 digital and safety,,PBM_CRANIAL_PERMIT,hub buffer to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N2/N5 digital and safety,,PBM_CRANIAL_PERMIT,hub buffer to board,3.3 V active-high,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N2/N5 digital and safety,,LATCH_LOOP_OUT,hub to shell,missing,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-TSHELL2-02
+rear_boss,boss group N2/N5 digital and safety,,LATCH_LOOP_RTN,shell to hub,missing,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-TSHELL2-02
+rear_boss,boss group N2/N5 digital and safety,,NET_LOOP_A,hub to shell,3.3 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-06
+rear_boss,boss group N2/N5 digital and safety,,NET_LOOP_B,shell to hub,3.3 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-06
+rear_boss,boss group N2/N5 digital and safety,,PBM_1170_PERMIT,hub buffer to board,3.3 V active-high,"T2 reserve, not fitted",NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-SHELL2-02
+rear_boss,boss group N4 post-ADC digital,,EEG_SCLK,hub to PAN,3.3 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
+rear_boss,boss group N4 post-ADC digital,,EEG_MOSI,hub to PAN,3.3 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
+rear_boss,boss group N4 post-ADC digital,,EEG_MISO,PAN to hub,3.3 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
+rear_boss,boss group N4 post-ADC digital,,EEG_CS0#,hub to PAN,3.3 V active-low,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
+rear_boss,boss group N4 post-ADC digital,,EEG_CS1#,hub to PAN,3.3 V active-low,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
+rear_boss,boss group N4 post-ADC digital,,EEG_DRDY#,PAN to hub,3.3 V active-low,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
+rear_boss,boss group N4 post-ADC digital,,EEG_START,hub to PAN,3.3 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
+rear_boss,boss group N4 post-ADC digital,,EEG_RST#,hub to PAN,3.3 V active-low,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
+rear_boss,boss group N4 post-ADC digital,,EEG_PWDN#,hub to PAN,3.3 V active-low,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-EEGNET-29
+rear_boss,boss group N4 post-ADC digital,,EEG_3V3,hub to PAN,3.3 V,missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N4 post-ADC digital,,EEG_VPRE,hub to PAN,missing,missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-SHELL2-02
+rear_boss,boss group N4 post-ADC digital,,EEG_DGND,return,0 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group N4 post-ADC digital,,EEG_DGND,return,0 V,logic,NP-DRV-SHELL-002 §4.3; count electrical.md §3,provisional,OI-SHELL2-02
+rear_boss,boss group coil and fluxgate,,COIL_X+,hub to shell,missing,missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-THBOWL-01
+rear_boss,boss group coil and fluxgate,,COIL_X-,hub to shell,missing,missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-THBOWL-01
+rear_boss,boss group coil and fluxgate,,COIL_Y+,hub to shell,missing,missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-THBOWL-01
+rear_boss,boss group coil and fluxgate,,COIL_Y-,hub to shell,missing,missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-THBOWL-01
+rear_boss,boss group coil and fluxgate,,COIL_Z+,hub to shell,missing,missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-THBOWL-01
+rear_boss,boss group coil and fluxgate,,COIL_Z-,hub to shell,missing,missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-THBOWL-01
+rear_boss,boss group coil and fluxgate,,FLUX_*,shell to hub,missing,contact count missing,NP-DRV-SHELL-002 §4.3; count electrical.md §3,missing,OI-EMCCAV-11
+eeg_net,"net connector at PAN, 16 positions proposed",1,NET_LOOP_A,PAN to net,3.3 V,logic,NP-HW-EEGNET-001 §6; pin order electrical.md §4.1,provisional,OI-EEGNET-06
+eeg_net,"net connector at PAN, 16 positions proposed",2,EEG_GUARD,PAN to net,DRL driven,>=1 kOhm in series,NP-HW-EEGNET-001 §6; pin order electrical.md §4.1,provisional,OI-FWHUB-73
+eeg_net,"net connector at PAN, 16 positions proposed",3,EEG_FP1,net to PAN,uV,>=1 kOhm in series,NP-HW-EEGNET-001 §6; pin order electrical.md §4.1,provisional,OI-EEGNET-01
+eeg_net,"net connector at PAN, 16 positions proposed",4,EEG_F3,net to PAN,uV,>=1 kOhm in series,NP-HW-EEGNET-001 §6; pin order electrical.md §4.1,provisional,OI-EEGNET-01
+eeg_net,"net connector at PAN, 16 positions proposed",5,EEG_C3,net to PAN,uV,>=1 kOhm in series,NP-HW-EEGNET-001 §6; pin order electrical.md §4.1,provisional,OI-EEGNET-01
+eeg_net,"net connector at PAN, 16 positions proposed",6,EEG_P3,net to PAN,uV,>=1 kOhm in series,NP-HW-EEGNET-001 §6; pin order electrical.md §4.1,provisional,OI-EEGNET-01
+eeg_net,"net connector at PAN, 16 positions proposed",7,EEG_OZ,net to PAN,uV,>=1 kOhm in series,NP-HW-EEGNET-001 §6; pin order electrical.md §4.1,provisional,OI-FWHUB-34
+eeg_net,"net connector at PAN, 16 positions proposed",8,EEG_REF,net to PAN,uV,>=1 kOhm in series,NP-HW-EEGNET-001 §6; pin order electrical.md §4.1,provisional,OI-EEGNET-01
+eeg_net,"net connector at PAN, 16 positions proposed",9,EEG_DRL,PAN to net,DRL driven,>=1 kOhm in series,NP-HW-EEGNET-001 §6; pin order electrical.md §4.1,provisional,OI-FWHUB-73
+eeg_net,"net connector at PAN, 16 positions proposed",10,EEG_P4,net to PAN,uV,>=1 kOhm in series,NP-HW-EEGNET-001 §6; pin order electrical.md §4.1,provisional,OI-EEGNET-01
+eeg_net,"net connector at PAN, 16 positions proposed",11,EEG_C4,net to PAN,uV,>=1 kOhm in series,NP-HW-EEGNET-001 §6; pin order electrical.md §4.1,provisional,OI-EEGNET-01
+eeg_net,"net connector at PAN, 16 positions proposed",12,EEG_F4,net to PAN,uV,>=1 kOhm in series,NP-HW-EEGNET-001 §6; pin order electrical.md §4.1,provisional,OI-EEGNET-01
+eeg_net,"net connector at PAN, 16 positions proposed",13,EEG_FP2,net to PAN,uV,>=1 kOhm in series,NP-HW-EEGNET-001 §6; pin order electrical.md §4.1,provisional,OI-EEGNET-01
+eeg_net,"net connector at PAN, 16 positions proposed",14,EEG_GUARD,PAN to net,DRL driven,>=1 kOhm in series,NP-HW-EEGNET-001 §6; pin order electrical.md §4.1,provisional,OI-FWHUB-73
+eeg_net,"net connector at PAN, 16 positions proposed",15,NET_ID,bidirectional,missing,logic,NP-HW-EEGNET-001 §6; pin order electrical.md §4.1,provisional,OI-EEGNET-11
+eeg_net,"net connector at PAN, 16 positions proposed",16,NET_LOOP_B,net to PAN,3.3 V,logic,NP-HW-EEGNET-001 §6; pin order electrical.md §4.1,provisional,OI-EEGNET-06
+mcu_link,hub PCB trace,,SAFE_SPI_NSS#,main to safety MCU,3.3 V active-low,logic,np_safety_config.h,provisional,OI-SWCI-58
+mcu_link,hub PCB trace,,SAFE_SPI_SCK,main to safety MCU,3.3 V,logic,np_safety_config.h,provisional,OI-SWCI-32
+mcu_link,hub PCB trace,,SAFE_SPI_MOSI,main to safety MCU,3.3 V,logic,np_safety_config.h,provisional,OI-SWCI-58
+mcu_link,hub PCB trace,,SAFE_SPI_MISO,safety to main MCU,3.3 V,logic,np_safety_config.h,provisional,OI-SWCI-58
+mcu_link,hub PCB trace,PA8,RPEAK_IN,main to safety MCU,3.3 V active-high 5 ms,logic,np_safety_config.h,provisional,OI-SWCI-29
+mcu_link,hub PCB trace,,KEY_ENROLL,button to safety MCU,missing,logic,NP-FW-HUB-001 §7.3,missing,OI-FWHUB-49
+enables,safety MCU,PA0,PBM_CRANIAL_EN#,safety MCU to buffer,"3.3 V open drain, LOW enables",logic,np_safety_config.h:116-133,provisional,OI-SWCI-27
+enables,hub buffer output,,PBM_CRANIAL_RB,buffer output to safety MCU,"3.3 V, HIGH means permitted",logic,HUB-REQ-C07 (new name),missing,OI-HUB-C22
+enables,24 V feed switch,,VAULT_FEED_EN,safety MCU to feed switch,"3.3 V active-high, pull-down",logic,HUB-REQ-C07,missing,OI-HUB-C22
+enables,safety MCU,PB0,BES_EN#,safety MCU to buffer,"3.3 V open drain, LOW enables",logic,np_safety_config.h:116-133,provisional,OI-SWCI-58
+enables,hub buffer output,,BES_PERMIT,buffer to T1 stimulation source,"3.3 V active-high, pull-down",logic,electrical.md §6.3 (new),provisional,OI-HUB-C23
+enables,safety MCU,PB1,TDCS_EN#,safety MCU to buffer,"3.3 V open drain, LOW enables",logic,np_safety_config.h:116-133,provisional,OI-SWCI-58
+enables,hub buffer output,,TDCS_PERMIT,buffer to T1 stimulation source,"3.3 V active-high, pull-down",logic,electrical.md §6.3 (new),provisional,OI-HUB-C23
+enables,safety MCU,PB2,VNS_EN#,safety MCU to buffer,"3.3 V open drain, LOW enables",logic,np_safety_config.h:116-133,provisional,OI-SWCI-58
+enables,hub buffer output,,VNS_PERMIT,buffer to ear-clip stimulator,"3.3 V active-high, pull-down",logic,electrical.md §6.3 (new),provisional,OI-HUB-C23
+enables,safety MCU,PB3,VISUAL_EN#,safety MCU to buffer,"3.3 V open drain, LOW enables",logic,np_safety_config.h:116-133,provisional,OI-SWCI-58
+enables,hub buffer output,,VISUAL_PERMIT,buffer to goggle LED supply,"3.3 V active-high, pull-down",logic,electrical.md §6.3 (new),provisional,OI-HUB-C23
+enables,safety MCU,PB4,INTRANASAL_EN#,safety MCU to buffer,"3.3 V open drain, LOW enables",logic,np_safety_config.h:116-133,provisional,OI-SWCI-58
+enables,hub buffer output,,INTRANASAL_PERMIT,buffer to nasal LED supply,"3.3 V active-high, pull-down",logic,electrical.md §6.3 (new),provisional,OI-HUB-C23
+enables,safety MCU,PB5,CVNS_EN#,safety MCU to buffer,"3.3 V open drain, LOW enables",logic,np_safety_config.h:116-133,provisional,OI-SWCI-58
+enables,hub buffer output,,CVNS_PERMIT,buffer to T2 cervical stimulator,"3.3 V active-high, pull-down",logic,electrical.md §6.3 (new),provisional,OI-HUB-C23
+enables,safety MCU,PB6,TMS_EN#,safety MCU to buffer,"3.3 V open drain, LOW enables",logic,np_safety_config.h:116-133,provisional,OI-SWCI-58
+enables,hub buffer output,,TMS_PERMIT,buffer to T2 applicator port,"3.3 V active-high, pull-down",logic,electrical.md §6.3 (new),provisional,OI-HUB-C23
+enables,safety MCU,PB7,PBM_1170_EN#,safety MCU to buffer,"3.3 V open drain, LOW enables",logic,np_safety_config.h:116-133,provisional,OI-SWCI-58
+enables,hub buffer output,,PBM_1170_PERMIT,buffer to T2 laser tiles,"3.3 V active-high, pull-down",logic,electrical.md §6.3 (new),missing,OI-HUB-C23
+enables,safety MCU,PB8,CLIN_STIM_EN#,safety MCU to buffer,"3.3 V open drain, LOW enables",logic,np_safety_config.h:116-133,provisional,OI-SWCI-58
+enables,hub buffer output,,CLIN_STIM_PERMIT,buffer to T2 21-channel source,"3.3 V active-high, pull-down",logic,electrical.md §6.3 (new),provisional,OI-HUB-C23
+enables,safety MCU,,SAFETY_FAULT_LED,safety MCU to LED,3.3 V,missing,FMEA-M08-04 (new name),missing,OI-HUB-C20
+safety_sense,safety MCU,PA1,NTC_CRANIAL_0,sensor to safety MCU,analog,10 kOhm divider,np_safety_config.h:278-292; no conductor from the shell exists,provisional,OI-FMEA-06
+safety_sense,safety MCU,PA2,NTC_CRANIAL_1,sensor to safety MCU,analog,10 kOhm divider,np_safety_config.h:278-292; no conductor from the shell exists,provisional,OI-FMEA-06
+safety_sense,safety MCU,PA3,NTC_CRANIAL_2,sensor to safety MCU,analog,10 kOhm divider,np_safety_config.h:278-292; no conductor from the shell exists,provisional,OI-FMEA-06
+safety_sense,safety MCU,PB10,NTC_CRANIAL_3,sensor to safety MCU,analog,10 kOhm divider,np_safety_config.h:278-292; no conductor from the shell exists,provisional,OI-FMEA-06
+safety_sense,safety MCU,PB11,NTC_CRANIAL_4,sensor to safety MCU,analog,10 kOhm divider,np_safety_config.h:278-292; no conductor from the shell exists,provisional,OI-SWCI-58
+safety_sense,safety MCU,PB12,NTC_HUB,sensor to safety MCU,analog,10 kOhm divider,np_safety_config.h:293-295,provisional,OI-SWCI-28
+safety_sense,safety MCU,PA4,IMP_VNS,front end to safety MCU,analog,missing,np_safety_config.h:408-415; pin clashes,provisional,OI-SWCI-58
+safety_sense,safety MCU,PA5,IMP_TDCS,front end to safety MCU,analog,missing,np_safety_config.h:408-415; pin clashes,provisional,OI-SWCI-58
+safety_sense,safety MCU,PA6,IMP_BES,front end to safety MCU,analog,missing,np_safety_config.h:408-415; pin clashes,provisional,OI-SWCI-58
+safety_sense,safety MCU,PA7,IMP_CVNS,front end to safety MCU,analog,missing,np_safety_config.h:408-415; pin clashes,provisional,OI-SWCI-58
+safety_sense,safety MCU,PB0,IMP_CVNS_L,front end to safety MCU,analog,missing,np_safety_config.h:408-415; pin clashes,provisional,OI-SWCI-58
+safety_sense,safety MCU,PB1,IMP_CVNS_R,front end to safety MCU,analog,missing,np_safety_config.h:408-415; pin clashes,provisional,OI-SWCI-58
+safety_sense,safety MCU,,IMP_EXC,safety MCU to front end,"3.3 V, 1 kHz",missing,np_hal_impedance.c,provisional,OI-SWCI-34
+i2c_tree,main MCU to differential transceiver,,I2C1_SDA,bidirectional,3.3 V,logic,electrical.md §7 (new),provisional,OI-HUB-C15
+i2c_tree,main MCU to differential transceiver,,I2C1_SCL,main MCU to bus A,3.3 V,logic,electrical.md §7 (new),provisional,OI-HUB-C15
+i2c_tree,main MCU to differential transceiver,,I2C2_SDA,bidirectional,3.3 V,logic,electrical.md §7 (new),provisional,OI-HUB-C15
+i2c_tree,main MCU to differential transceiver,,I2C2_SCL,main MCU to bus B,3.3 V,logic,electrical.md §7 (new),provisional,OI-HUB-C15
+i2c_tree,hub parts bus,,I2C3_SDA,bidirectional,3.3 V,logic,electrical.md §7 (new),provisional,
+i2c_tree,hub parts bus,,I2C3_SCL,main MCU to hub parts,3.3 V,logic,electrical.md §7 (new),provisional,
+usb_c,USB-C receptacle,A4 A9 B4 B9,VBUS,source to hub,5-20 V,3 A T1; reserve 5 A T2,hardware-detail.md §4.5,decided,OI-PWRSRC-18
+usb_c,USB-C receptacle,A1 A12 B1 B12,GND,return,0 V,as VBUS,USB-C standard,decided,
+usb_c,USB-C receptacle,A5,CC1,bidirectional,PD signalling,logic,NP-PWRSRC-001 §17.2,missing,OI-PWRSRC-18
+usb_c,USB-C receptacle,B5,CC2,bidirectional,PD signalling,logic,NP-PWRSRC-001 §17.2,missing,OI-PWRSRC-18
+usb_c,USB-C receptacle,A6 B6,USB_DP,bidirectional,USB 2.0,480 Mb/s,CLAUDE.md §4.1,decided,
+usb_c,USB-C receptacle,A7 B7,USB_DM,bidirectional,USB 2.0,480 Mb/s,CLAUDE.md §4.1,decided,
+usb_c,PD controller,,PD_INT#,PD controller to main MCU,3.3 V active-low,logic,electrical.md §8 (new),missing,OI-PWRSRC-18
+usb_c,hub power,,VBUS_SENSE,divider to main MCU,analog,missing,electrical.md §8 (new),missing,OI-PWRSRC-18
+usb_c,hub power,,PWR_FAIL#,monitor to both MCUs,3.3 V open drain,logic,electrical.md §8 (new),missing,OI-PWRSRC-11
+usb_c,store monitor,,PWR_ADEQUATE,monitor to safety MCU,3.3 V,logic,NP-PWRSRC-001 §16 (proposed there),missing,OI-PWRSRC-11
+goggles,"goggle port, no connector chosen",,VIS_L_Z1_660,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
+goggles,"goggle port, no connector chosen",,VIS_L_Z1_808,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
+goggles,"goggle port, no connector chosen",,VIS_L_Z2_660,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
+goggles,"goggle port, no connector chosen",,VIS_L_Z2_808,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
+goggles,"goggle port, no connector chosen",,VIS_L_Z3_660,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
+goggles,"goggle port, no connector chosen",,VIS_L_Z3_808,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
+goggles,"goggle port, no connector chosen",,VIS_L_Z4_660,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
+goggles,"goggle port, no connector chosen",,VIS_L_Z4_808,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
+goggles,"goggle port, no connector chosen",,VIS_L_Z5_660,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
+goggles,"goggle port, no connector chosen",,VIS_L_Z5_808,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
+goggles,"goggle port, no connector chosen",,VIS_L_Z6_660,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
+goggles,"goggle port, no connector chosen",,VIS_L_Z6_808,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
+goggles,"goggle port, no connector chosen",,VIS_R_Z1_660,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
+goggles,"goggle port, no connector chosen",,VIS_R_Z1_808,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
+goggles,"goggle port, no connector chosen",,VIS_R_Z2_660,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
+goggles,"goggle port, no connector chosen",,VIS_R_Z2_808,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
+goggles,"goggle port, no connector chosen",,VIS_R_Z3_660,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
+goggles,"goggle port, no connector chosen",,VIS_R_Z3_808,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
+goggles,"goggle port, no connector chosen",,VIS_R_Z4_660,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
+goggles,"goggle port, no connector chosen",,VIS_R_Z4_808,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
+goggles,"goggle port, no connector chosen",,VIS_R_Z5_660,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
+goggles,"goggle port, no connector chosen",,VIS_R_Z5_808,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
+goggles,"goggle port, no connector chosen",,VIS_R_Z6_660,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
+goggles,"goggle port, no connector chosen",,VIS_R_Z6_808,driver to LEDs,missing,"constant current, no PWM",electrical.md §9 (new); NP-FW-HUB-001 §8.6,missing,OI-FWHUB-35
+goggles,"goggle port, no connector chosen",,VIS_LED_RTN,return,missing,missing,electrical.md §9 (new),missing,
+goggles,"goggle port, no connector chosen",,GOG_HALL_L,goggle to main MCU,"3.3 V, HIGH only when seated (recommended)","logic, interrupt",REQ-FWHUB-21 (new name),missing,OI-BENCH-12
+goggles,"goggle port, no connector chosen",,GOG_IRPROX_L,goggle to main MCU,missing,missing,NP-FW-HUB-001 §8.6 (new name),missing,
+goggles,"goggle port, no connector chosen",,EC_L,hub to goggle,missing,option,CLAUDE.md §3 (new name),missing,
+goggles,"goggle port, no connector chosen",,GOG_HALL_R,goggle to main MCU,"3.3 V, HIGH only when seated (recommended)","logic, interrupt",REQ-FWHUB-21 (new name),missing,OI-BENCH-12
+goggles,"goggle port, no connector chosen",,GOG_IRPROX_R,goggle to main MCU,missing,missing,NP-FW-HUB-001 §8.6 (new name),missing,
+goggles,"goggle port, no connector chosen",,EC_R,hub to goggle,missing,option,CLAUDE.md §3 (new name),missing,
+audio_cup,"cup port, no connector chosen",,AUD_PLANAR_L+,hub to cup,missing,missing,NP-HW-AUDIO-001 §3 (new name),missing,OI-AUDIOHW-04
+audio_cup,"cup port, no connector chosen",,AUD_PLANAR_L-,hub to cup,missing,missing,NP-HW-AUDIO-001 §3 (new name),missing,OI-AUDIOHW-04
+audio_cup,"cup port, no connector chosen",,AUD_BONE_L+,hub to cup,high voltage if piezo,missing,NP-HW-AUDIO-001 §3 (new name),missing,OI-AUDIOHW-14
+audio_cup,"cup port, no connector chosen",,AUD_BONE_L-,hub to cup,high voltage if piezo,missing,NP-HW-AUDIO-001 §3 (new name),missing,OI-AUDIOHW-14
+audio_cup,"cup port, no connector chosen",,AUD_MIC_L,cup to hub,analog,missing,NP-HW-AUDIO-001 §3 (new name),missing,OI-AUDIOHW-09
+audio_cup,"cup port, no connector chosen",,AUD_MIC_BIAS_L,"hub to cup, switchable",missing,missing,NP-HW-AUDIO-001 §3 (new name),missing,OI-AUDIOHW-09
+audio_cup,"cup port, no connector chosen",,AUD_MIC_RTN_L,return,0 V analog,missing,NP-HW-AUDIO-001 §3 (new name),missing,OI-AUDIOHW-09
+audio_cup,"cup port, no connector chosen",,AUD_SHLD_L,shield,shield,missing,NP-HW-AUDIO-001 §3 (new name),missing,OI-AUDIOHW-07
+audio_cup,"cup port, no connector chosen",,AUD_PLANAR_R+,hub to cup,missing,missing,NP-HW-AUDIO-001 §3 (new name),missing,OI-AUDIOHW-04
+audio_cup,"cup port, no connector chosen",,AUD_PLANAR_R-,hub to cup,missing,missing,NP-HW-AUDIO-001 §3 (new name),missing,OI-AUDIOHW-04
+audio_cup,"cup port, no connector chosen",,AUD_BONE_R+,hub to cup,high voltage if piezo,missing,NP-HW-AUDIO-001 §3 (new name),missing,OI-AUDIOHW-14
+audio_cup,"cup port, no connector chosen",,AUD_BONE_R-,hub to cup,high voltage if piezo,missing,NP-HW-AUDIO-001 §3 (new name),missing,OI-AUDIOHW-14
+audio_cup,"cup port, no connector chosen",,AUD_MIC_R,cup to hub,analog,missing,NP-HW-AUDIO-001 §3 (new name),missing,OI-AUDIOHW-09
+audio_cup,"cup port, no connector chosen",,AUD_MIC_BIAS_R,"hub to cup, switchable",missing,missing,NP-HW-AUDIO-001 §3 (new name),missing,OI-AUDIOHW-09
+audio_cup,"cup port, no connector chosen",,AUD_MIC_RTN_R,return,0 V analog,missing,NP-HW-AUDIO-001 §3 (new name),missing,OI-AUDIOHW-09
+audio_cup,"cup port, no connector chosen",,AUD_SHLD_R,shield,shield,missing,NP-HW-AUDIO-001 §3 (new name),missing,OI-AUDIOHW-07
+nasal_probe,"accessory port, no connector chosen",,NAS_L660,hub to probe,missing,duty up to 25 %,NP-HW-NASAL-001 §4 (new name),missing,OI-NASAL-07
+nasal_probe,"accessory port, no connector chosen",,NAS_L808,hub to probe,missing,duty up to 25 %,NP-HW-NASAL-001 §4 (new name),missing,OI-NASAL-07
+nasal_probe,"accessory port, no connector chosen",,NAS_R660,hub to probe,missing,duty up to 25 %,NP-HW-NASAL-001 §4 (new name),missing,OI-NASAL-07
+nasal_probe,"accessory port, no connector chosen",,NAS_R808,hub to probe,missing,duty up to 25 %,NP-HW-NASAL-001 §4 (new name),missing,OI-NASAL-07
+nasal_probe,"accessory port, no connector chosen",,NAS_LED_RTN,return,missing,missing,NP-HW-NASAL-001 §4 (new name),missing,OI-NASAL-07
+nasal_probe,"accessory port, no connector chosen",,NAS_PD_L,probe to hub,analog,missing,NP-HW-NASAL-001 §4 (new name),missing,OI-NASAL-03
+nasal_probe,"accessory port, no connector chosen",,NAS_PD_R,probe to hub,analog,missing,NP-HW-NASAL-001 §4 (new name),missing,OI-NASAL-03
+nasal_probe,"accessory port, no connector chosen",,NAS_PD_RTN,return,0 V analog,missing,NP-HW-NASAL-001 §4 (new name),missing,OI-NASAL-03
+nasal_probe,"accessory port, no connector chosen",,NAS_REF_LED,hub to probe,missing,missing,NP-HW-NASAL-001 §4 (new name),missing,OI-NASAL-03
+nasal_probe,"accessory port, no connector chosen",,NAS_SLEEVE_R,probe to hub,analog,missing,NP-HW-NASAL-001 §4 (new name),missing,OI-NASAL-04
+nasal_probe,"accessory port, no connector chosen",,NAS_SLEEVE_OPT,probe to hub,missing,missing,NP-HW-NASAL-001 §4 (new name),missing,OI-NASAL-04
+nasal_probe,"accessory port, no connector chosen",,NAS_TEMP,probe to hub,analog,no sensor exists,NP-HW-NASAL-001 §4 (new name),missing,OI-NASAL-02
+ear_clip,"accessory port, 6 conductors",1,VNS_A1,clip to hub,uV,EEG reference,NP-HW-VNSCLIP-001 §4.2 (new name; pin number provisional),decided,OI-VNSCLIP-01
+ear_clip,"accessory port, 6 conductors",2,VNS_A2,clip to hub,uV,EEG reference,NP-HW-VNSCLIP-001 §4.2 (new name; pin number provisional),decided,OI-VNSCLIP-01
+ear_clip,"accessory port, 6 conductors",3,unassigned,,missing,stimulation up to 40 mA and heart sensor must share four conductors,NP-HW-VNSCLIP-001 §4.2,missing,OI-VNSCLIP-06
+ear_clip,"accessory port, 6 conductors",4,unassigned,,missing,stimulation up to 40 mA and heart sensor must share four conductors,NP-HW-VNSCLIP-001 §4.2,missing,OI-VNSCLIP-06
+ear_clip,"accessory port, 6 conductors",5,unassigned,,missing,stimulation up to 40 mA and heart sensor must share four conductors,NP-HW-VNSCLIP-001 §4.2,missing,OI-VNSCLIP-06
+ear_clip,"accessory port, 6 conductors",6,unassigned,,missing,stimulation up to 40 mA and heart sensor must share four conductors,NP-HW-VNSCLIP-001 §4.2,missing,OI-VNSCLIP-06
+stim_pads,"accessory port, no connector chosen",,STIM_A,hub to pad,20 V at the 10 kOhm accept limit (inference),tDCS 0.1-2 mA DC; BES/tACS up to 1 mA peak,electrical.md §13 (new),missing,OI-MMSOCK-11
+stim_pads,"accessory port, no connector chosen",,STIM_B,hub to pad,20 V at the 10 kOhm accept limit (inference),as STIM_A,electrical.md §13 (new),missing,OI-MMSOCK-11
+stim_pads,"accessory port, no connector chosen",,STIM_SHLD,shield,shield,missing,electrical.md §13 (new),missing,OI-MMSOCK-11
+stim_pads,"accessory port, no connector chosen",,STIM_ID,pad to hub,missing,missing,electrical.md §13 (new),missing,OI-ART-11
+vibration_pad,"accessory port, 3-pin pogo or JST",,VIB_DRV+,hub to pad,missing,40 Hz sine; current missing,electrical.md §14 (new),missing,OI-ACC-11
+vibration_pad,"accessory port, 3-pin pogo or JST",,VIB_DRV-,hub to pad,missing,40 Hz sine; current missing,electrical.md §14 (new),missing,OI-ACC-11
+vibration_pad,safety MCU,,VIB_EN#,safety MCU to buffer,"3.3 V open drain, LOW enables",logic,"electrical.md §14 (new), not adopted",missing,OI-HLIM-15
+fluxgate_coils,safety or main MCU to coil driver,,TMS_GATE,hub to coil driver,missing,"off 5 ms before a pulse, held 50 ms",CLAUDE.md §4.2 (new name),missing,OI-TMS-06
+latch_sensors,latch AL,,LATCH_AL,series contact in the latch loop,missing,logic,NP-TOOL-SHELL-002 §5.2 (new name),missing,OI-TSHELL2-02
+latch_sensors,latch AR,,LATCH_AR,series contact in the latch loop,missing,logic,NP-TOOL-SHELL-002 §5.2 (new name),missing,OI-TSHELL2-02
+latch_sensors,latch PL,,LATCH_PL,series contact in the latch loop,missing,logic,NP-TOOL-SHELL-002 §5.2 (new name),missing,OI-TSHELL2-02
+latch_sensors,latch PR,,LATCH_PR,series contact in the latch loop,missing,logic,NP-TOOL-SHELL-002 §5.2 (new name),missing,OI-TSHELL2-02
+status_leds,left temple,,LED_PWR_G,hub to shell,missing,missing,hardware-detail.md §4.7 (new name),missing,
+status_leds,left temple,,LED_FAULT_R,hub to shell,missing,missing,hardware-detail.md §4.7 (new name),missing,
+status_leds,right temple,,LED_USE_A,hub to shell,missing,missing,hardware-detail.md §4.7 (new name),missing,
+status_leds,both temples,,LED_RTN,return,missing,missing,hardware-detail.md §4.7 (new name),missing,
+fan,"fan connector, no part chosen",,FAN_PWR,hub to fan,missing,missing,electrical.md §18 (new),missing,
+fan,"fan connector, no part chosen",,FAN_PWM,hub to fan,missing,missing,electrical.md §18 (new),missing,
+fan,"fan connector, no part chosen",,FAN_TACH,fan to hub,missing,missing,electrical.md §18 (new),missing,
+fan,"fan connector, no part chosen",,FAN_RTN,return,missing,missing,electrical.md §18 (new),missing,
+t2_reserve,TMS port,,TMS_PULSE_PRE,hub to applicator,missing,at least 5 ms ahead of each pulse,G3-t2-laser-tms.md R-18 (new name),missing,OI-TMS-06
+t2_reserve,"cervical accessory, 4 conductors and shield",1,unassigned,,missing,up to 2 mA,NP-HW-CVNS-001 §4.2,missing,OI-CVNSHW-01
+t2_reserve,"cervical accessory, 4 conductors and shield",2,unassigned,,missing,up to 2 mA,NP-HW-CVNS-001 §4.2,missing,OI-CVNSHW-01
+t2_reserve,"cervical accessory, 4 conductors and shield",3,unassigned,,missing,up to 2 mA,NP-HW-CVNS-001 §4.2,missing,OI-CVNSHW-01
+t2_reserve,"cervical accessory, 4 conductors and shield",4,unassigned,,missing,up to 2 mA,NP-HW-CVNS-001 §4.2,missing,OI-CVNSHW-01
