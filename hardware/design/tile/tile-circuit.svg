@@ -19,13 +19,13 @@
 <text x="36" y="657" fill="#6a6a6a" font-size="12">19 SEAT#, 1 kΩ to ground</text>
 <rect x="620" y="90" width="400" height="74" rx="6" fill="#f6f0fb" stroke="#7a3fb5" stroke-width="1.5"/>
 <text x="632" y="112" font-weight="bold">Light board</text>
-<text x="632" y="131" fill="#6a6a6a" font-size="12">Near-infrared, 4 strings of 8</text>
+<text x="632" y="131" fill="#6a6a6a" font-size="12">Near-infrared, 4 strings of 7</text>
 <text x="632" y="147" fill="#6a6a6a" font-size="12">Red, 2 strings of 12</text>
 <rect x="620" y="214" width="400" height="90" rx="6" fill="#f3f5f8" stroke="#57657a" stroke-width="1.5"/>
 <text x="632" y="236" font-weight="bold">Six current regulators</text>
 <text x="632" y="255" fill="#6a6a6a" font-size="12">Op-amp, transistor and sense resistor for each string</text>
 <text x="632" y="271" fill="#6a6a6a" font-size="12">Current can never pass the fixed cap I_cap</text>
-<text x="632" y="287" fill="#6a6a6a" font-size="12">Peak loss, 25.2 V feed: 0.34 W near-infrared, 0.5 W red, each </text>
+<text x="632" y="287" fill="#6a6a6a" font-size="12">Peak loss, 25.2 V feed: 0.47 W near-infrared, 0.5 W red, each </text>
 <rect x="620" y="354" width="400" height="58" rx="6" fill="#f3f5f8" stroke="#57657a" stroke-width="1.5"/>
 <text x="632" y="376" font-weight="bold">Two channel switches, Q1 and Q2</text>
 <text x="632" y="395" fill="#6a6a6a" font-size="12">One for each colour, in series with its regulators</text>

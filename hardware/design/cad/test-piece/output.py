@@ -9,7 +9,7 @@ import geometry as g
 import views
 
 HERE = g.HERE
-COL = {"frame-segment": (0.87, 0.82, 0.68), "base": (0.72, 0.74, 0.76), "tile-body": (0.70, 0.80, 0.90), "blank-cover": (0.78, 0.86, 0.80), "leaf-nominal": (0.78, 0.28, 0.24), "leaves": (0.78, 0.28, 0.24), "window-blank": (0.90, 0.94, 0.98), "tile-plate": (0.80, 0.81, 0.83), "post": (0.64, 0.67, 0.72), "post-cap": (0.55, 0.60, 0.70), "pad": (0.92, 0.60, 0.42), "contact-board": (0.38, 0.68, 0.50), "contacts": (0.85, 0.66, 0.20), "target-sheet": (0.80, 0.68, 0.30), "lip": (0.45, 0.32, 0.66), "lip-gasket": (0.45, 0.32, 0.66), "landing-disc": (0.45, 0.45, 0.48), "cap-spring": (0.6, 0.55, 0.3), "ballast": (0.35, 0.35, 0.35), "stop-pin": (0.3, 0.3, 0.3), "spring-collar": (0.6, 0.6, 0.6)}
+COL = {"frame-segment": (0.87, 0.82, 0.68), "base": (0.72, 0.74, 0.76), "tile-body": (0.70, 0.80, 0.90), "blank-cover": (0.78, 0.86, 0.80), "leaf-nominal": (0.78, 0.28, 0.24), "leaves": (0.78, 0.28, 0.24), "window-blank": (0.90, 0.94, 0.98), "leds": (0.95, 0.83, 0.36), "light-board": (0.38, 0.68, 0.50), "contact-spacer": (0.56, 0.78, 0.65), "tile-plate": (0.80, 0.81, 0.83), "post": (0.64, 0.67, 0.72), "post-cap": (0.55, 0.60, 0.70), "pad": (0.92, 0.60, 0.42), "contact-board": (0.38, 0.68, 0.50), "contacts": (0.85, 0.66, 0.20), "target-sheet": (0.80, 0.68, 0.30), "lip": (0.45, 0.32, 0.66), "lip-gasket": (0.45, 0.32, 0.66), "landing-disc": (0.45, 0.45, 0.48), "cap-spring": (0.6, 0.55, 0.3), "ballast": (0.35, 0.35, 0.35), "stop-pin": (0.3, 0.3, 0.3), "spring-collar": (0.6, 0.6, 0.6)}
 
 
 def read_stl(path):
@@ -43,17 +43,17 @@ def write(P, tile, fixed, LEAVES, RES, say):
     say("STEP and STL")
     for n, p in P.items():
         f = os.path.join(HERE, "step", n + ".step")
-        step(f, lambda: cq.exporters.export(cq.Workplane(obj=p["solid"]), f))
+        step(f, lambda: cq.exporters.export(cq.Workplane(obj=p["solid"]), f, opt={"write_pcurves": False}))
         if p["stl"]:
             write_stl(os.path.join(HERE, "stl", n + ".stl"), p["mesh"])
     A = cq.Assembly(name="three-socket-test-piece")
     A.add(P["frame-segment"]["solid"], name="frame-segment", color=cq.Color(*COL["frame-segment"]))
     A.add(P["base"]["solid"], name="base", color=cq.Color(*COL["base"]))
     for s in g.SOCK:
-        for n, v in {**fixed, **tile}.items():
+        for n, v in {**fixed, **{k: v for k, v in tile.items() if k != "leds"}}.items():  # the 156 LED envelopes would add 1.2 MB
             A.add(v, name=f"s{s['id']}-{n}", loc=g.loc(s), color=cq.Color(*COL[n]))
     f = os.path.join(HERE, "step", "assembly.step")
-    step(f, lambda: A.export(f))
+    step(f, lambda: A.export(f, write_pcurves=False))
     say("drawing")
     drawing(P, tile, fixed, RES)
     say("views")
@@ -135,16 +135,16 @@ def drawing(P, tile, fixed, RES):
     for n, v in {**fixed, **tile}.items():
         S.solid(m, v, COL[n])
     S.dim(m(-20, -1), m(20, -1), 34, "40.0 tile across flats", -1)
-    S.dim(m(-6.5, 5), m(6.5, 5), 0.01, "13.0 post")
+    S.dim(m(-6.5, 7), m(6.5, 7), 0.01, "13.0 post")
     S.dim(m(-7.5, 21.5), m(7.5, 21.5), -72, "15.0 cap")
     S.dim(m(-8.2, 16.35), m(8.2, 16.35), -168, "16.4 hole in floor and board")
-    S.dim(m(34, 0), m(34, 14.75), 20, "14.75", 1)
-    S.dim(m(34, 14.85), m(34, 16.35), 20, "1.5 floor", 1)
-    S.dim(m(34, 16.35), m(34, 21.5), 20, "5.15", 1)
+    S.dim(m(34, 0), m(34, 14.75), 76, "14.75", 1)
+    S.dim(m(34, 14.85), m(34, 16.35), 76, "1.5 floor", 1)
+    S.dim(m(34, 16.35), m(34, 21.5), 76, "5.15", 1)
     S.dim(m(-22.6, -1), m(-22.6, 0), -30, "1.0 border", -1)
     S.dim(m(-22.6, 0), m(-22.6, 3.5), -30, "3.5 to ledge", -1)
-    for p, q, v, e in [((20.4, 4.2), (1035, 500), "Hook 0.65 proud, holds on 0.50", False), ((18.05, 0.7), (1035, 560), "Light board edge, 17.85 from the middle", False), ((21.3, 5.5), (1035, 470), "Pocket wall 0.7, thicker at the catch", False), ((20.1, 13.2), (1035, 262), "Silicone lip", False), ((18, 6), (1035, 440), "Tile wall 0.8", False), ((13.1, 18.6), (1035, 200), "20 contacts, 2.54 apart", False), ((18.2, 16.8), (1035, 232), "Contact board 0.8", False),
-                       ((-19.4, 8), (255, 400), "Acetal leaf", True), ((-13, 1.2), (255, 440), "Tapered plate, 1.3 to 0.4", True), ((-12, 0.4), (255, 575), "Window and light board blank, 0.9", True), ((-6.8, 13), (255, 300), "Spring space, 3.0", True), ((-7.2, 17), (255, 262), "Cap, stop pin in a slot", True), ((-6, 21.2), (255, 215), "Pad 0.5", True), ((-12, 23), (255, 180), "Landing disc, stands in for the shell", True), ((-14, 14.2), (255, 330), "Ribs at the leaf root, 2.5 high", True)]:
+    for p, q, v, e in [((20.4, 4.2), (1035, 500), "Hook 0.65 proud, holds on 0.50", False), ((17.45, 1.6), (1035, 575), "Window skirt, 17.2 to 17.7", False), ((17.2, 3.45), (1035, 535), "Light board edge, 17.35", False), ((21.3, 5.5), (1035, 470), "Pocket wall 0.7, thicker at the catch", False), ((20.1, 13.2), (1035, 262), "Silicone lip", False), ((18, 6), (1035, 440), "Tile wall 0.8", False), ((13.1, 18.6), (1035, 200), "20 contacts, 2.54 apart", False), ((18.2, 16.8), (1035, 232), "Contact board 0.8", False), ((16.8, 15.8), (1035, 320), "Spacer 1.0", False),
+                       ((-19.4, 8), (255, 400), "Acetal leaf", True), ((-13, 4.0), (255, 440), "Tapered plate, 1.3 to 0.4", True), ((-14, 3.45), (255, 475), "Light board blank, 0.4", True), ((-11.4, 1.6), (255, 572), "LEDs, up to 2.48 high (envelopes)", True), ((-9.5, 0.25), (255, 604), "Window, 0.5", True), ((-6.8, 13), (255, 300), "Spring space, 3.0", True), ((-7.2, 17), (255, 262), "Cap, stop pin in a slot", True), ((-6, 21.2), (255, 215), "Pad 0.5", True), ((-12, 23), (255, 180), "Landing disc, stands in for the shell", True), ((-14, 14.2), (255, 330), "Ribs at the leaf root, 2.5 high", True)]:
         S.note(m(*p), q, v, e)
     # B: plan
     S.text(24, 640, "B. Socket plan, seen from the head side", 'font-weight="bold"')
@@ -212,7 +212,7 @@ def pictures(P, tile, fixed, LEAVES):
         ("From below: landing discs, open for a heat sink", views.picture(whole((0, 0, 0)), low)),
         ("Frame alone, from behind", views.picture([(M["frame-segment"], COL["frame-segment"])], low)),
     ], os.path.join(HERE, "views", "assembly.png"), title="Three-socket test piece")
-    blow = [("tile-body", 0), ("leaves", -14), ("lip", 9), ("window-blank", -22), ("tile-plate", -14), ("ballast", -6), ("post", 4), ("spring-collar", 13), ("cap-spring", 17), ("post-cap", 26), ("pad", 33), ("target-sheet", 6)]
+    blow = [("tile-body", 0), ("leaves", -14), ("lip", 9), ("window-blank", -26), ("leds", -21), ("light-board", -19), ("tile-plate", -14), ("ballast", -6), ("post", 4), ("spring-collar", 13), ("cap-spring", 17), ("post-cap", 26), ("pad", 33), ("target-sheet", 6)]
     ax = lambda n: [(T[n] + np.array([0, 0, d]), COL[n]) for n, d in n]
     e1, e2 = (1.1, -1.4, 0.75), (1.1, -1.4, -0.8)
     views.sheet([

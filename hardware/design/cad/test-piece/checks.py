@@ -82,5 +82,11 @@ def thinnest(t, n=3000, seed=1):
     return out
 
 
+def warm():
+    """Compile the ray test before the jobs split, so that each job does not compile it again."""
+    t = np.array([[[0.0, 0, 0], [1, 0, 0], [0, 1, 0]]])
+    _cast(np.zeros((1, 3)), np.array([[0.0, 0, 1]]), t, np.array([[0.0, 0, 1]]))
+
+
 def dist(a, b):
     return float(a.distance(b))

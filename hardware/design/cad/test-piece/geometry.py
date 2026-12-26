@@ -30,13 +30,17 @@ FLOOR_OUT = FLOOR_IN + G["floor"]  # 16.35
 L3AT = BACK + G["floor"] + G["gap"]  # 21.5, inside of the shell
 ROOT, CAPR, HOOKR = G["root"], G["cap"], G["hookR"]
 LEAFL = ROOT - CAPR  # 12.1
-SOURCES = SJ["tileBody"]["mustStayOutside"]["lightSources"]  # 17.85, J
-DRIVER = SJ["tileBody"]["mustStayOutside"]["driverBoard"]  # 17.5, J
+DRIVER = SJ["tileBody"]["mustStayOutside"]["driverBoard"]  # 17.3, J
+BOARD_AT = SJ["tileBody"]["depths"]["lightBoardFace"]  # 3.23, J: set by the tallest LED
+PLATE_AT = BOARD_AT + G["lightBoard"]  # 3.63, J
+PADS = BACK + G["padsProud"]  # 15.0, J
+SEAT_PAD = PADS - SJ["contacts"]["seatPad"]["recess"]  # 14.7, J: contact 19 touches last
 PLATE = SJ["tileBody"]["mustStayOutside"]["plate"]  # 16.5, J
 HOOK_OUT = 20 + G["protrude"]  # 20.65
 LEDGE = 20 + G["clearCatch"]  # 20.15
 LEAF_OUT = 19.9  # D
-LEAD = 35  # degrees from the tile axis: the angle structure.ts uses for the push-in force (its drawing shows about 51)
+LEAD = G["leadDeg"]  # 35 degrees from the tile axis, J
+HOOK_TIP = G["hookTip"]  # 1.1, J
 BZ = -1.0  # D: border stands 1.0 proud of the window
 VARIANTS = {"soft": 1.0, "nominal": G["leafRoot"], "stiff": 1.5}  # leaf root thickness; nominal J, stiff from structure.md section 9, soft T
 EPOM, BUCKLE_E, MU = 2600.0, 1800.0, 0.2  # as structure.ts
@@ -66,7 +70,7 @@ def leaf(root):
         "root": root, "squeezeN": force, "capTravel": force * flex(LEAFL, LEAFL),
         "strainPct": 100 * float(np.max(force * (LEAFL - s) * t(s) / 2 / (EPOM * inertia(s)))),
         "bucklingN": math.pi ** 2 * BUCKLE_E * inertia(h / 2) / (4 * h * h),
-        "insertN": axial(a) + 12.2, "insertDrawn51degN": axial(math.radians(51.3)) + 12.2,
+        "insertN": axial(a) + SJ["catch"]["pressThatUnloadsHooksN"],
         "travel": lambda r: float(np.interp(r, rs, vs)) if r < ROOT else 0.0, "t": lambda r: t(min(LEAFL, max(0, ROOT - r))),
     }
 
@@ -76,6 +80,7 @@ def sockets():
     W = load("checks", "weight", "weight.json")["repacked"]["layout"]["sockets"]
     M = load("layout34", "np_socket_map_layout34.draft.json")["sockets"]
     flip = lambda v: np.array([v[0], v[1], -v[2]], float)
+    B = {c["socket"]: c["onCatchFlat"] for b in load("interfaces", "board-envelopes.json")["controllers"] for c in b["contacts"]}  # which of the two catch flats the contacts are nearest
     out = []
     for i in IDS:
         m = next(s for s in M if s["id"] == i)
@@ -86,7 +91,8 @@ def sockets():
         n /= np.linalg.norm(n)
         e -= n * e.dot(n)
         e /= np.linalg.norm(e)
-        b, a = np.cross(n, e), math.radians(60 * SJ["catchFlatOfSocket"][i - 1])
+        b, a = np.cross(n, e), math.radians(60 * B[i])
+        assert B[i] % 3 == SJ["catchFlatOfSocket"][i - 1], "contacts must face a catch flat"
         out.append({"id": i, "p": flip(w["p"]), "n": n, "x": e * math.cos(a) + b * math.sin(a)})
     up = -sum(s["n"] for s in out)
     up /= np.linalg.norm(up)
@@ -142,10 +148,11 @@ def both(w):
 
 
 CONTACTS = [(x, y) for x, n in ((9.96, 7), (12.5, 7), (15.04, 6)) for y in [(i - (n - 1) / 2) * 2.54 for i in range(n)]]  # J: 7 + 7 + 6, offset 12.5
-SEAT = [CONTACTS[14], CONTACTS[19]]  # T: the two ends of the row of six; no document says which two
+RETURN, SEAT = CONTACTS[14], CONTACTS[19]  # J: contact 6 (PGND) and contact 19 (SEAT#), the two ends of the row of six
 BOARD_SCREWS = [(12.5, 11.8), (12.5, -11.8), (-10.2, 10.2), (-10.2, -10.2)]  # T
 LEAF_SCREWS = [(17.6, 3.6), (17.6, -3.6)]  # T
-CSLOT = (8.2, 17.4, 9.4)  # T: x0, x1, half length of the floor opening over the contacts
+CSLOT = G["contactOpen"]  # J: x0, x1, half length of the floor opening over the contacts
+NOTCH, SKIRT = G["notchHalf"], (G["skirtIn"], G["skirtOut"], G["skirtHalf"])  # J: board cut back beside the leaf; the window's skirt
 
 
 # ── tile parts ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -153,9 +160,9 @@ def leaf_part(root, squeezed=False):
     """One leaf cut from 12 mm acetal plate, foot included. The foot is T: structure.md does not draw how a leaf is held."""
     m = leaf(root)
     v = m["travel"] if squeezed else (lambda r: 0.0)
-    hook_top = HOOKR + 1.1 + (HOOK_OUT - LEAF_OUT) / math.tan(math.radians(LEAD))
+    hook_top = HOOKR + HOOK_TIP + (HOOK_OUT - LEAF_OUT) / math.tan(math.radians(LEAD))
     rr = [ROOT, 10, 8, hook_top]
-    pts = [(LEAF_OUT - v(r), r) for r in rr] + [(HOOK_OUT - v(HOOKR + 1.1), HOOKR + 1.1), (HOOK_OUT - v(HOOKR), HOOKR), (LEAF_OUT - v(HOOKR), HOOKR)]
+    pts = [(LEAF_OUT - v(r), r) for r in rr] + [(HOOK_OUT - v(HOOKR + HOOK_TIP), HOOKR + HOOK_TIP), (HOOK_OUT - v(HOOKR), HOOKR), (LEAF_OUT - v(HOOKR), HOOKR)]
     pts += [(LEAF_OUT - v(r), r) for r in (2, 0.05)] + [(20 - v(0), 0), (20 - v(-0.45), -0.45), (19.85 - v(-0.6), -0.6), (18.15 - v(-0.6), -0.6), (18 - v(-0.45), -0.45), (18 - v(-0.1), -0.1)]
     pts += [(LEAF_OUT - m["t"](r) - v(r), r) for r in (-0.1, 0.5, 1, 2, 3.5, 5, 7, 9, 10.5)] + [(LEAF_OUT - root, ROOT)]
     pts += [(16.4, ROOT), (16.4, 13.65), (19.5, 13.65), (19.5, 11.9), (LEAF_OUT, 11.9)]
@@ -168,18 +175,18 @@ def leaf_part(root, squeezed=False):
 def body(blank=False):
     """Tile body: 0.8 walls, 1.0 back, slotted at the leaves, two ribs at each. The blank uses 0.7 walls and an 0.8 face."""
     wall = 0.7 if blank else G["tileWall"]
-    b = hexa(40, BZ, BACK).cut(hexa(40 - 2 * wall, 1.7, BACK - 1))
+    b = hexa(40, BZ, BACK).cut(hexa(40 - 2 * wall, 1.7 if blank else PLATE_AT + 0.8, BACK - 1))
     if blank:
         b = b.cut(hexa(37.4, BZ, 0)).cut(hexa(40 - 2 * wall, 0.8, BACK)).union(hexa(40, 11.0, BACK).cut(hexa(36.4, 11.0, BACK)))
     else:
-        b = b.cut(hexa(37.4, BZ, 0.9)).cut(hexa(35.8, 0.9, 1.7)).union(hexa(40, 11.0, BACK - 0.9).cut(hexa(36.4, 11.0, BACK - 0.9)))
+        b = b.cut(hexa(37.4, BZ, PLATE_AT)).cut(hexa(35.8, PLATE_AT, PLATE_AT + 0.8)).union(hexa(40, 11.0, BACK - 0.9).cut(hexa(36.4, 11.0, BACK - 0.9)))
     b = b.cut(both(box(17.5 if not blank else 17.9, 21, -6.5, 6.5, BZ - 1, ROOT)))  # room for the leaf
     if blank:
         side = prof([(16.95, 0), (17.65, 0), (18.3, 8.6), (18.3, ROOT), (17.6, ROOT), (17.6, 8.6), (16.95, 0.8)], 7.3)
         b = b.cut(both(box(16.95, 21, -6.5, 6.5, 0, ROOT)))
     else:
-        side = prof([(17.15, 2.4), (17.95, 2.4), (18.3, 8.6), (18.3, ROOT), (17.5, ROOT), (17.5, 8.6)], 7.3)
-    cheek = box(17.45, 19.5, 6.5, 7.3, 0.9 if not blank else 0, ROOT)
+        side = prof([(G["wallIn"], 3.2), (G["wallOutFoot"], 3.2), (G["wallOutTop"], 8.6), (G["wallOutTop"], ROOT), (17.5, ROOT), (17.5, 8.6)], 7.3)
+    cheek = box(17.45, 19.5, 6.5, 7.3, 0 if blank else 3.2, ROOT).union(box(17.75, 19.5, 6.5, 7.3, 0, 3.3))
     cheek = cheek.union(cheek.mirror("XZ"))
     block = box(15.2, 19.9, -7.3, 7.3, ROOT, BACK if blank else BACK - 0.9)
     b = b.union(both(side.union(cheek).union(block)).intersect(hexa(40, BZ, BACK)))
@@ -189,59 +196,80 @@ def body(blank=False):
         tray = box(-7.8, 7.8, 9.0, 16.8, 9.75, BACK - 0.9).cut(box(-7, 7, 9.8, 16, 9, BACK - 1))
         b = b.union(both(tray)).cut(cyl(16, 0, 20))  # ballast trays; hole for the cap
         b = b.cut(box(7.0, 16.9, -9.1, 9.1, BACK - 0.1, BACK + 1))  # seat for the target sheet
-        for x, y in SEAT:
-            b = b.cut(cyl(2.6, BACK - 0.16, BACK + 1, x, y))
+        b = b.cut(cyl(2.6, SEAT_PAD - 0.05, BACK + 1, *SEAT))  # contact 19 only; 0.05 is the foil
     else:
         pil = box(13.4, 14.2, -5, 5, 0.7, BACK - 2)
-        for x, y in SEAT:  # only the two seat contacts touch a blank
-            pil = pil.union(box(x - 1.7, x + 2.6, y - 1.7, y + 1.7, 0.7, BACK - 0.16).cut(box(x - 0.9, x + 0.9, y - 0.9, y + 0.9, 0, BACK - 1.0)))
-        b = b.union(pil)
-        for x, y in SEAT:
-            b = b.cut(cyl(3.0, BACK - 0.16, 16, x, y))
+        for (x, y), top in ((SEAT, SEAT_PAD - 0.05), (RETURN, BACK)):  # only contacts 6 and 19 touch a blank
+            pil = pil.union(box(x - 1.7, x + 2.6, y - 1.7, y + 1.7, 0.7, top).cut(box(x - 0.9, x + 0.9, y - 0.9, y + 0.9, 0, top - 0.9)))
+        b = b.union(pil).cut(cyl(3.0, SEAT_PAD - 0.05, 16, *SEAT)).union(cyl(2.4, BACK - 0.5, PADS - 0.05, *RETURN))
     b = b.cut(both(box(16.35, 21, -6.05, 6.05, ROOT - 0.01, 13.7)))  # pocket for the leaf's foot
-    b = b.cut(hexa(41, 11.79, 13.9).cut(hexa(39, 11.79, 13.9)))  # groove for the lip's root, 1.0 high, and room below it for the folded lip
+    b = b.cut(hexa(41, 13.9 - 1.0 - G["lipReliefHigh"] - 0.01, 13.9).cut(hexa(39, 11.79, 13.9)))  # groove for the lip's root, 1.0 high, and room below it for the folded lip
     for x, y in LEAF_SCREWS:
         b = b.cut(both(cyl(1.7, 12, 15, x, y).union(cone(1.7, 3.1, BACK - 0.85, BACK - 0.15, x, y)).union(cyl(3.1, BACK - 0.15, 15, x, y))))
     return b
 
 
-def window(heater=False):
-    """Stand-in for the 0.5 window and 0.4 light board. The heater form leaves the light board's 0.4 open as the heater pocket."""
-    w = hexa(37, 0, 0.9).cut(both(box(SOURCES, 20, -6.7, 6.7, -1, 2)))
-    w = w.cut(both(box(17.6, 20, -6.7, 6.7, -1, G["tileWindow"])))  # the window's own edge must stand back here, see test-piece.md
-    if heater:
-        w = w.cut(hexa(33.6, 0.5, 2)).cut(box(-2.5, 2.5, 15, 19, 0.5, 2))
-    return w
+def window():
+    """The 0.5 window with a skirt at each leaf that reaches back to the light board."""
+    w = hexa(37, 0, G["tileWindow"]).cut(both(box(SKIRT[1], 20, -7.4, 7.4, -1, 2)))
+    return w.union(both(box(SKIRT[0], SKIRT[1], -SKIRT[2], SKIRT[2], 0, BOARD_AT - 0.13)))
+
+
+def light_board():
+    return hexa(37, BOARD_AT, PLATE_AT).cut(both(box(G["boardEdge"], 20, -NOTCH, NOTCH, 0, 5)))
+
+
+def leds():
+    """Envelopes of the 52 LEDs at the sites of tile/tile.json, on the board's head side. There the catch flats are top and bottom; here they lie along x."""
+    out = []
+    for s in load("tile", "tile.json")["chosenSites"]:
+        if s["use"][0] in "nr" and s["use"] != "PD":
+            h = G["ledHigh"] if s["use"][0] == "r" else 1.98
+            x, y = s["y"], -s["x"]
+            out.append(box(x - 1.725, x + 1.725, y - 1.725, y + 1.725, BOARD_AT - G["ledBase"], BOARD_AT).union(cone(1.6, 3.4, BOARD_AT - h, BOARD_AT - G["ledBase"], x, y)).val())
+    return cq.Workplane(obj=cq.Compound.makeCompound(out))
+
+
+def spacer():
+    """1.0 board bonded to the contact board's head side, inside the floor opening. It keeps the board flat under 20 springs."""
+    x0, x1, h = G["spacerBox"]
+    b = box(x0, x1, -h, h, FLOOR_OUT - G["spacer"], FLOOR_OUT)
+    for x, y in CONTACTS:
+        b = b.cut(cyl(2.1, 0, 30, x, y))
+    return b
 
 
 def plate():
-    """Aluminium, 33 across flats, 1.3 at the post thinning to 0.4 at the edge, on the light board at r = 0.9."""
-    a = 0.9
+    """Aluminium, 33 across flats, 1.3 at the post thinning to 0.4 at the edge, on the light board at r = 3.63."""
+    a = PLATE_AT
     R = 2 * PLATE / S3 + 0.01
     body_ = cq.Workplane("XZ").polyline([(0, a), (R, a), (R, a + G["plateRim"]), (6.5, a + G["plateHub"]), (0, a + G["plateHub"])]).close().revolve(360, (0, 0, 0), (0, 1, 0))
-    p = body_.intersect(hexa(2 * PLATE, 0, 5))
+    p = body_.intersect(hexa(2 * PLATE, 0, 8))
     for ang, d in ((30, 17.0), (0, 14.5), (90, 9.5)):  # thermocouple holes: corner, mid flat, beside the post
-        p = p.cut(cyl(0.8, 0, 5, d * math.cos(math.radians(ang)), d * math.sin(math.radians(ang))))
+        p = p.cut(cyl(0.8, 0, 8, d * math.cos(math.radians(ang)), d * math.sin(math.radians(ang))))
     return p
 
 
-POST_IN, POST_END = 0.9 + G["plateHub"], L3AT - 1.5 - 1.4  # 2.2 and 18.6
+POST_IN, POST_END = PLATE_AT + G["plateHub"], L3AT - 1.5 - G["capIn"]  # 4.93 and 18.6, J
+PIN_R = 17.55  # T
+COLLAR = (G["collarR"], G["collarR"] + G["collarT"])  # 10.8 and 11.6, J
 
 
 def post():
     d = SJ["post"]["chosen"]["d"]
     p = cyl(d, POST_IN, POST_END)
-    p = p.cut(cq.Workplane("XZ", origin=(0, 0, 4.0)).circle(0.5).extrude(7)).cut(cq.Workplane("XZ", origin=(0, 0, 13.0)).circle(0.5).extrude(7))  # thermocouples to the axis
-    return p.cut(cq.Workplane("XZ", origin=(0, 10, 17.5)).circle(0.6).extrude(20))  # stop pin
+    p = p.cut(cq.Workplane("XZ", origin=(0, 0, 6.5)).circle(0.5).extrude(7)).cut(cq.Workplane("XZ", origin=(0, 0, 13.0)).circle(0.5).extrude(7))  # thermocouples to the axis
+    return p.cut(cq.Workplane("XZ", origin=(0, 10, PIN_R)).circle(G["pinDia"] / 2).extrude(20))  # stop pin
 
 
 def post_pin():
-    return cq.Workplane("XZ", origin=(0, 7.4, 17.5)).circle(0.6).extrude(14.8)
+    return cq.Workplane("XZ", origin=(0, 7.4, PIN_R)).circle(G["pinDia"] / 2).extrude(14.8)
 
 
 def cap():
     c = cyl(15, L3AT - 6.9, L3AT - 0.5).cut(cyl(13.2, 0, L3AT - 1.5))
-    slot = box(-0.65, 0.65, -9, 9, 15.4 + 0.65, 19.5 - 0.65).union(cq.Workplane("XZ", origin=(0, 9, 16.05)).circle(0.65).extrude(18)).union(cq.Workplane("XZ", origin=(0, 9, 18.85)).circle(0.65).extrude(18))
+    lo, hi = PIN_R - G["capOut"], PIN_R + G["capIn"]  # middle of the pin at each end of the slot
+    slot = box(-0.65, 0.65, -9, 9, lo, hi).union(cq.Workplane("XZ", origin=(0, 9, lo)).circle(0.65).extrude(18)).union(cq.Workplane("XZ", origin=(0, 9, hi)).circle(0.65).extrude(18))
     return c.cut(slot)
 
 
@@ -250,11 +278,11 @@ def pad():
 
 
 def collar():
-    return cyl(15, 10.8, 11.6).cut(cyl(13.1, 10, 12))
+    return cyl(15, *COLLAR).cut(cyl(13.1, 10, 12))
 
 
 def spring():
-    return cyl(14.8, 11.6, 14.6).cut(cyl(13.4, 11, 15))  # envelope only
+    return cyl(14.8, COLLAR[1], COLLAR[1] + G["springT"]).cut(cyl(13.4, 11, 15))  # envelope only
 
 
 def gasket(free=True):
@@ -280,14 +308,11 @@ def _hx(af):
 
 
 def targets():
-    t = box(8.6, 16.8, -9.0, 9.0, BACK - 0.1, BACK + 0.19)
-    for x, y in SEAT:
-        t = t.cut(cyl(2.2, 0, 20, x, y))
-    return t
+    return box(8.6, 16.8, -9.0, 9.0, BACK - 0.1, PADS).cut(cyl(2.2, 0, 20, *SEAT))
 
 
 def ballast():
-    return both(box(-6.8, 6.8, 10.0, 15.8, 11.4, BACK - 1))
+    return both(box(-6.8, 6.8, 10.0, 15.8, 10.0, BACK - 1))
 
 
 # ── socket side ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -301,11 +326,11 @@ def board():
     return b
 
 
-def contact_set(tip=BACK + 0.19):
+def contact_set(tip=PADS):
     """Twenty Mill-Max 0921-1 envelopes: collar and barrel, tail, and the plunger at its working height. The barrel's height is T."""
     s = []
     for x, y in CONTACTS:
-        t = BACK - 0.11 if (x, y) in SEAT else tip
+        t = SEAT_PAD if (x, y) == SEAT and tip == PADS else tip
         s.append(cyl(1.98, FLOOR_OUT - 0.76, FLOOR_OUT, x, y).union(cyl(1.7, FLOOR_OUT, FLOOR_OUT + G["pinBelow"], x, y)).union(cyl(1.0, t, FLOOR_OUT, x, y)).val())
     return cq.Workplane(obj=cq.Compound.makeCompound(s))
 
@@ -321,8 +346,8 @@ def spool():
 
 # ── tools for the force gauge ─────────────────────────────────────────────────────────────────────────────────────────
 def pull_plate():
-    """Goes in place of the window blank of one tile body, glued to the same ledge. M6 for the gauge's stud."""
-    p = hexa(37, -3, 0.9).union(cyl(16, -11, -2)).cut(both(box(16.0, 20, -6.7, 6.7, -5, 2)))
+    """Goes in place of the window and light board of one tile body, glued to the same ledge. M6 for the gauge's stud."""
+    p = hexa(37, -3, PLATE_AT).union(cyl(16, -11, -2)).cut(both(box(16.0, 20, -7.5, 7.5, -5, 5)))
     nut = cq.Workplane("XY", origin=(0, 0, -5.5)).polygon(6, 10.3 / math.cos(math.pi / 6)).extrude(7)
     return p.cut(cyl(6.4, -12, 2)).cut(nut)
 

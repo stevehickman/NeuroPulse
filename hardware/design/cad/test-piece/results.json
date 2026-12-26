@@ -18,16 +18,16 @@
    "openEdges": 0,
    "meshVolumeErrorPct": 0.29,
    "leastWallMm": 0.7,
-   "leastGapMm": 0.73,
+   "leastGapMm": 0.68,
    "leastWallAt": [
-    -45.0,
-    22.4,
-    -8.1
+    -26.4,
+    36.6,
+    -12.5
    ],
    "leastGapAt": [
-    -2.6,
-    -4.4,
-    -7.9
+    -2.2,
+    -3.8,
+    -7.3
    ]
   },
   "base": {
@@ -46,24 +46,24 @@
    "openEdges": 0,
    "meshVolumeErrorPct": 0.13,
    "leastWallMm": 1.99,
-   "leastGapMm": 1.02,
+   "leastGapMm": 0.7,
    "leastWallAt": [
     -52.0,
     13.1,
     -33.7
    ],
    "leastGapAt": [
-    14.3,
-    -48.3,
-    -38.4
+    33.0,
+    34.4,
+    -41.1
    ]
   },
   "tile-body": {
    "count": 4,
    "material": "PA12",
    "process": "SLS PA12",
-   "volumeMm3": 3493.6,
-   "gramsEach": 3.53,
+   "volumeMm3": 3611.4,
+   "gramsEach": 3.65,
    "boxMm": [
     40.0,
     46.2,
@@ -73,29 +73,29 @@
    "solids": 1,
    "openEdges": 0,
    "meshVolumeErrorPct": 0.02,
-   "leastWallMm": 0.8,
+   "leastWallMm": 0.75,
    "leastGapMm": 1.7,
    "leastWallAt": [
-    18.3,
-    5.0,
-    7.9
+    -18.2,
+    4.3,
+    3.2
    ],
    "leastGapAt": [
-    17.3,
-    4.4,
-    13.9
+    17.5,
+    -4.4,
+    13.8
    ]
   },
   "blank-cover": {
    "count": 1,
    "material": "PA12",
    "process": "SLS PA12",
-   "volumeMm3": 3425.8,
+   "volumeMm3": 3428.9,
    "gramsEach": 3.46,
    "boxMm": [
     40.0,
     46.2,
-    15.8
+    16.0
    ],
    "valid": true,
    "solids": 1,
@@ -110,8 +110,8 @@
    ],
    "leastGapAt": [
     18.2,
-    7.4,
-    12.0
+    -7.7,
+    12.6
    ]
   },
   "leaf-soft": {
@@ -199,59 +199,83 @@
    ]
   },
   "window-blank": {
-   "count": 2,
+   "count": 3,
    "material": "PETG",
-   "process": "CNC from 1 mm sheet",
-   "volumeMm3": 1048.0,
-   "gramsEach": 1.33,
+   "process": "CNC from 4 mm sheet",
+   "volumeMm3": 618.9,
+   "gramsEach": 0.79,
    "boxMm": [
     37.0,
     42.7,
-    0.9
+    3.1
    ],
    "valid": true,
    "solids": 1,
    "openEdges": 0,
    "meshVolumeErrorPct": 0.0,
-   "leastWallMm": 0.4,
-   "leastGapMm": 13.4,
+   "leastWallMm": 0.5,
+   "leastGapMm": 14.8,
    "leastWallAt": [
-    17.8,
-    -1.5,
-    0.5
+    17.2,
+    -2.8,
+    1.5
    ],
    "leastGapAt": [
-    18.1,
-    -6.7,
-    0.6
+    -18.4,
+    7.4,
+    0.1
    ]
   },
-  "window-heater": {
-   "count": 1,
-   "material": "PETG",
-   "process": "CNC from 1 mm sheet",
-   "volumeMm3": 656.2,
-   "gramsEach": 0.83,
+  "light-board": {
+   "count": 3,
+   "material": "FR4",
+   "process": "Bare board, 0.4; one on an aluminium core for the heater",
+   "volumeMm3": 460.5,
+   "gramsEach": 0.85,
    "boxMm": [
     37.0,
     42.7,
-    0.9
+    0.4
    ],
    "valid": true,
    "solids": 1,
    "openEdges": 0,
    "meshVolumeErrorPct": 0.0,
    "leastWallMm": 0.4,
-   "leastGapMm": 13.4,
+   "leastGapMm": null,
    "leastWallAt": [
-    17.8,
-    2.3,
-    0.5
+    13.3,
+    -11.6,
+    3.2
+   ],
+   "leastGapAt": null
+  },
+  "contact-spacer": {
+   "count": 3,
+   "material": "FR4",
+   "process": "Bare board, 1.0, drilled 2.1",
+   "volumeMm3": 87.2,
+   "gramsEach": 0.16,
+   "boxMm": [
+    8.6,
+    18.2,
+    1.0
+   ],
+   "valid": true,
+   "solids": 1,
+   "openEdges": 0,
+   "meshVolumeErrorPct": 0.3,
+   "leastWallMm": 0.41,
+   "leastGapMm": 2.09,
+   "leastWallAt": [
+    8.5,
+    7.6,
+    16.3
    ],
    "leastGapAt": [
-    18.0,
-    6.7,
-    0.0
+    16.0,
+    3.4,
+    15.7
    ]
   },
   "tile-plate": {
@@ -274,47 +298,47 @@
    "leastWallAt": [
     16.5,
     9.5,
-    0.9
+    3.6
    ],
    "leastGapAt": [
     0.4,
     9.7,
-    0.9
+    3.6
    ]
   },
   "post": {
    "count": 3,
    "material": "Al",
    "process": "Turned 6082 aluminium",
-   "volumeMm3": 2151.9,
-   "gramsEach": 5.81,
+   "volumeMm3": 1789.5,
+   "gramsEach": 4.83,
    "boxMm": [
     13.0,
     13.0,
-    16.4
+    13.7
    ],
    "valid": true,
    "solids": 1,
    "openEdges": 0,
    "meshVolumeErrorPct": 0.35,
-   "leastWallMm": 0.5,
+   "leastWallMm": 0.45,
    "leastGapMm": 1.0,
    "leastWallAt": [
-    -0.0,
-    -2.8,
+    0.0,
+    6.4,
     18.6
    ],
    "leastGapAt": [
-    0.5,
+    0.2,
     -0.0,
-    4.1
+    6.0
    ]
   },
   "post-cap": {
    "count": 3,
    "material": "Al",
    "process": "Turned 6082 aluminium",
-   "volumeMm3": 383.0,
+   "volumeMm3": 382.8,
    "gramsEach": 1.03,
    "boxMm": [
     15.0,
@@ -333,9 +357,9 @@
     14.6
    ],
    "leastGapAt": [
-    -0.7,
-    -6.6,
-    18.8
+    0.6,
+    -7.0,
+    16.0
    ]
   },
   "spring-collar": {
@@ -361,9 +385,9 @@
     10.8
    ],
    "leastGapAt": [
-    2.1,
-    -6.2,
-    11.2
+    0.9,
+    6.5,
+    11.4
    ]
   },
   "heat-insert": {
@@ -397,28 +421,28 @@
   "target-sheet": {
    "count": 3,
    "material": "FR4",
-   "process": "Bare board, 0.29 with copper",
-   "volumeMm3": 40.6,
-   "gramsEach": 0.08,
+   "process": "Bare board, 0.35 with copper",
+   "volumeMm3": 50.3,
+   "gramsEach": 0.09,
    "boxMm": [
     8.2,
     18.0,
-    0.3
+    0.4
    ],
    "valid": true,
    "solids": 1,
    "openEdges": 0,
-   "meshVolumeErrorPct": 0.02,
-   "leastWallMm": 0.29,
+   "meshVolumeErrorPct": 0.01,
+   "leastWallMm": 0.35,
    "leastGapMm": 2.19,
    "leastWallAt": [
-    12.3,
-    -7.2,
+    10.7,
+    2.1,
     14.7
    ],
    "leastGapAt": [
     16.1,
-    6.6,
+    6.2,
     14.7
    ]
   },
@@ -506,28 +530,28 @@
    "count": 1,
    "material": "PA12",
    "process": "SLS PA12",
-   "volumeMm3": 5206.0,
-   "gramsEach": 5.26,
+   "volumeMm3": 8135.5,
+   "gramsEach": 8.22,
    "boxMm": [
     37.0,
     42.7,
-    11.9
+    14.7
    ],
    "valid": true,
    "solids": 1,
    "openEdges": 0,
-   "meshVolumeErrorPct": 0.1,
-   "leastWallMm": 2.3,
+   "meshVolumeErrorPct": 0.06,
+   "leastWallMm": 1.63,
    "leastGapMm": 6.38,
    "leastWallAt": [
-    3.0,
-    5.1,
-    -3.7
+    -1.3,
+    -1.6,
+    2.0
    ],
    "leastGapAt": [
-    -2.7,
-    1.7,
-    -8.3
+    -0.9,
+    3.1,
+    -8.4
    ]
   },
   "push-tool": {
@@ -589,62 +613,93 @@
  },
  "clashMm3": {},
  "clearancesMm": {
-  "leaf soft, squeezed, to light sources as drawn": {
-   "cad": 0.15,
-   "structure": null
-  },
-  "leaf soft, squeezed, to the light board edge blank": {
-   "cad": 0.21
-  },
-  "leaf soft, squeezed, to the tile wall": {
-   "cad": 0.43,
-   "structure": null
-  },
-  "leaf nominal, squeezed, to light sources as drawn": {
-   "cad": 0.09,
-   "structure": 0.18
-  },
-  "leaf nominal, squeezed, to the light board edge blank": {
-   "cad": 0.15
-  },
-  "leaf nominal, squeezed, to the tile wall": {
-   "cad": 0.37,
-   "structure": null
-  },
-  "leaf stiff, squeezed, to light sources as drawn": {
-   "cad": 0.0,
-   "structure": null
-  },
-  "leaf stiff, squeezed, to the light board edge blank": {
-   "cad": 0.07
-  },
-  "leaf stiff, squeezed, to the tile wall": {
-   "cad": 0.16,
-   "structure": null
-  },
   "cap edge to nearest contact collar": {
    "cad": 1.47,
    "structure": 1.47
-  },
-  "cap side to board hole": {
-   "cad": 0.7,
-   "structure": 0.7
-  },
-  "pin tails to the shell": {
-   "cad": 2.1,
-   "structure": 2.2
   },
   "cap plate over pin tails, along the tile axis": {
    "cad": 0.6,
    "structure": 0.6
   },
+  "cap side to board hole": {
+   "cad": 0.7,
+   "structure": 0.7
+  },
   "cap travel inward before the post stops it": {
    "cad": 1.4,
-   "structure": 1.5
+   "structure": 1.4
   },
-  "wall inside face to driver board": {
-   "cad": 0.0,
-   "structure": 0.49
+  "dome tops to the window": {
+   "cad": 0.25,
+   "structure": 0.25
+  },
+  "finger lip, squeezed, to the front of the window": {
+   "cad": 0.1,
+   "structure": null
+  },
+  "leaf nominal, squeezed, to the light board edge": {
+   "cad": 1.08,
+   "structure": null
+  },
+  "leaf nominal, squeezed, to the outer LEDs": {
+   "cad": 1.37,
+   "structure": 1.39
+  },
+  "leaf nominal, squeezed, to the tile wall": {
+   "cad": 0.24,
+   "structure": 0.24
+  },
+  "leaf nominal, squeezed, to the window skirt": {
+   "cad": 0.29,
+   "structure": 0.21
+  },
+  "leaf soft, squeezed, to the light board edge": {
+   "cad": 1.14,
+   "structure": null
+  },
+  "leaf soft, squeezed, to the outer LEDs": {
+   "cad": 1.43,
+   "structure": null
+  },
+  "leaf soft, squeezed, to the tile wall": {
+   "cad": 0.3,
+   "structure": null
+  },
+  "leaf soft, squeezed, to the window skirt": {
+   "cad": 0.35,
+   "structure": null
+  },
+  "leaf stiff, squeezed, to the light board edge": {
+   "cad": 0.99,
+   "structure": null
+  },
+  "leaf stiff, squeezed, to the outer LEDs": {
+   "cad": 1.29,
+   "structure": 1.3
+  },
+  "leaf stiff, squeezed, to the tile wall": {
+   "cad": 0.15,
+   "structure": 0.15
+  },
+  "leaf stiff, squeezed, to the window skirt": {
+   "cad": 0.2,
+   "structure": 0.12
+  },
+  "outer LEDs to the window skirt": {
+   "cad": 0.23,
+   "structure": 0.23
+  },
+  "pads of a fully pressed tile to the spacer": {
+   "cad": 0.25,
+   "structure": null
+  },
+  "pin tails to the shell": {
+   "cad": 2.1,
+   "structure": 2.1
+  },
+  "plate hub to the driver board's space": {
+   "cad": 3.27,
+   "structure": 3.27
   },
   "tile to pocket wall, sides": {
    "cad": 0.3,
@@ -653,12 +708,11 @@
   "tile to tile, least": {
    "cad": 1.87,
    "structure": 1.8
+  },
+  "wall inside face to driver board": {
+   "cad": 0.2,
+   "structure": 0.2
   }
- },
- "leafGapAtR0p4": {
-  "soft": 0.2,
-  "nominal": 0.14,
-  "stiff": 0.05
  },
  "leaves": {
   "soft": {
@@ -667,10 +721,9 @@
    "capTravel": 1.48,
    "strainPct": 0.93,
    "bucklingN": 36.67,
-   "insertN": 22.73,
-   "insertDrawn51degN": 31.61,
+   "insertN": 23.23,
    "marginHair26N": 1.4,
-   "marginDrop35N": 1.1
+   "marginDrop": 1.0
   },
   "nominal": {
    "rootMm": 1.2,
@@ -678,10 +731,9 @@
    "capTravel": 1.54,
    "strainPct": 1.06,
    "bucklingN": 57.02,
-   "insertN": 29.27,
-   "insertDrawn51degN": 43.68,
+   "insertN": 29.77,
    "marginHair26N": 2.2,
-   "marginDrop35N": 1.6
+   "marginDrop": 1.6
   },
   "stiff": {
    "rootMm": 1.5,
@@ -689,10 +741,9 @@
    "capTravel": 1.64,
    "strainPct": 1.33,
    "bucklingN": 99.86,
-   "insertN": 43.34,
-   "insertDrawn51degN": 69.61,
+   "insertN": 43.84,
    "marginHair26N": 3.8,
-   "marginDrop35N": 2.9
+   "marginDrop": 2.8
   }
  },
  "pocketWallToPocketWallMm": {
@@ -701,18 +752,18 @@
   "12-19": 2.75
  },
  "touchMm": {
-  "9: landing disc on base": 0.0,
-  "9: contact board on frame floor": 0.0,
-  "9: leaves on frame ledges": 0.0,
-  "9: pad on landing disc": 0.0,
-  "12: landing disc on base": 0.0,
   "12: contact board on frame floor": 0.0,
+  "12: landing disc on base": 0.0,
   "12: leaves on frame ledges": 0.0,
   "12: pad on landing disc": 0.0,
-  "19: landing disc on base": 0.0,
   "19: contact board on frame floor": 0.0,
+  "19: landing disc on base": 0.0,
   "19: leaves on frame ledges": 0.0,
-  "19: pad on landing disc": 0.0
+  "19: pad on landing disc": 0.0,
+  "9: contact board on frame floor": 0.0,
+  "9: landing disc on base": 0.0,
+  "9: leaves on frame ledges": 0.0,
+  "9: pad on landing disc": 0.0
  },
  "hookOnLedgeMm": 0.5,
  "squeezeBladeClash": {
@@ -728,6 +779,7 @@
   "clashMm3": {
    "cap / contacts at free height": 0.0,
    "cap / contact board": 0.0,
+   "cap / contact spacer": 0.0,
    "9: tile / frame": 0.0,
    "9: cap / frame": 0.0,
    "9: target sheet / frame": 0.0,
@@ -752,15 +804,15 @@
   }
  },
  "mass": {
-  "tileWithoutBallastG": 15.6,
-  "tileTargetG": 19,
-  "ballastNeededG": 3.4,
-  "ballastRoomCm3": 0.37,
-  "ballastDensityNeeded": 9.0,
+  "tileWithoutBallastG": 15.1,
+  "tileTargetG": 19.7,
+  "ballastNeededG": 4.6,
+  "ballastRoomCm3": 0.59,
+  "ballastDensityNeeded": 7.8,
   "blankWithLeavesAndLipG": 4.2,
   "blankInStructure": 4,
-  "postAndCapG": 6.84,
-  "postAndCapStructure": 7.31,
+  "postAndCapG": 5.87,
+  "postAndCapStructure": 6.54,
   "threeSocketsAsPBT": 16.4,
   "threeSocketsLimitG": 20,
   "framePrintedPA12G": 40.0

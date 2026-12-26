@@ -9,7 +9,7 @@
    60,
    80
   ],
-  "ledHeightAndGapToFaceMm": 2.4
+  "ledSourceToFaceMm": 2.59
  },
  "efficiency": [
   {
@@ -24,7 +24,7 @@
      "typ60": 0.871,
      "typ80": 0.849,
      "worst80": 0.657,
-     "ordered80": 0.73
+     "lowFlux80": 0.73
     },
     {
      "mA": 150,
@@ -32,7 +32,7 @@
      "typ60": 0.86,
      "typ80": 0.839,
      "worst80": 0.65,
-     "ordered80": 0.721
+     "lowFlux80": 0.721
     },
     {
      "mA": 200,
@@ -40,7 +40,7 @@
      "typ60": 0.854,
      "typ80": 0.832,
      "worst80": 0.646,
-     "ordered80": 0.716
+     "lowFlux80": 0.716
     },
     {
      "mA": 350,
@@ -48,47 +48,47 @@
      "typ60": 0.844,
      "typ80": 0.823,
      "worst80": 0.64,
-     "ordered80": 0.708
+     "lowFlux80": 0.708
     }
    ]
   },
   {
    "id": "sst",
    "name": "Luminus SST-10-IRD-B130H-V810",
-   "evidence": "extract",
-   "warm": "-0.2 %/°C and -3 mV/°C, extract",
+   "evidence": "read",
+   "warm": "curves read; voltage falls 1.94 mV/°C on the curve, 3 in the table, so the curve is used",
    "at": [
     {
      "mA": 100,
-     "typ25": 0.639,
-     "typ60": 0.618,
-     "typ80": 0.605,
-     "worst80": 0.481,
-     "ordered80": 0.518
+     "typ25": 0.616,
+     "typ60": 0.588,
+     "typ80": 0.567,
+     "worst80": 0.45,
+     "lowFlux80": 0.482
     },
     {
      "mA": 150,
-     "typ25": 0.627,
-     "typ60": 0.606,
-     "typ80": 0.593,
-     "worst80": 0.473,
-     "ordered80": 0.508
+     "typ25": 0.612,
+     "typ60": 0.584,
+     "typ80": 0.563,
+     "worst80": 0.447,
+     "lowFlux80": 0.478
     },
     {
      "mA": 200,
-     "typ25": 0.614,
-     "typ60": 0.593,
-     "typ80": 0.58,
-     "worst80": 0.463,
-     "ordered80": 0.497
+     "typ25": 0.607,
+     "typ60": 0.58,
+     "typ80": 0.559,
+     "worst80": 0.444,
+     "lowFlux80": 0.475
     },
     {
      "mA": 350,
-     "typ25": 0.59,
-     "typ60": 0.569,
-     "typ80": 0.556,
-     "worst80": 0.445,
-     "ordered80": 0.476
+     "typ25": 0.595,
+     "typ60": 0.568,
+     "typ80": 0.547,
+     "worst80": 0.435,
+     "lowFlux80": 0.465
     }
    ]
   },
@@ -104,7 +104,7 @@
      "typ60": 0.5,
      "typ80": 0.5,
      "worst80": 0.293,
-     "ordered80": 0.293
+     "lowFlux80": 0.293
     },
     {
      "mA": 150,
@@ -112,7 +112,7 @@
      "typ60": 0.495,
      "typ80": 0.495,
      "worst80": 0.291,
-     "ordered80": 0.291
+     "lowFlux80": 0.291
     },
     {
      "mA": 200,
@@ -120,7 +120,7 @@
      "typ60": 0.49,
      "typ80": 0.49,
      "worst80": 0.289,
-     "ordered80": 0.289
+     "lowFlux80": 0.289
     },
     {
      "mA": 350,
@@ -128,7 +128,7 @@
      "typ60": 0.478,
      "typ80": 0.478,
      "worst80": 0.283,
-     "ordered80": 0.283
+     "lowFlux80": 0.283
     }
    ]
   }
@@ -142,8 +142,9 @@
    "nir": 45,
    "red": 45,
    "outerSourceReachMm": 17.85,
-   "leafClearanceMm": 0.18,
+   "leafClearanceMm": 0.14,
    "wallAt17p2": -0.65,
+   "boardEdgeBeyondLedMm": -0.5,
    "rowGapAtNominalBodyMm": 0.49,
    "uniformity": [
     {
@@ -213,145 +214,147 @@
    "what": "61 sites, near-infrared underdriven",
    "sites": 61,
    "pitchMm": 4.4,
-   "nir": 32,
+   "nir": 28,
    "red": 24,
    "outerSourceReachMm": 16.97,
-   "leafClearanceMm": 1.06,
+   "leafClearanceMm": 1.39,
    "wallAt17p2": 0.23,
+   "boardEdgeBeyondLedMm": 0.38,
    "rowGapAtNominalBodyMm": 0.36,
    "uniformity": [
     {
      "gapMm": 1,
      "nir": {
-      "meanOfNominal": 0.82,
-      "maxOfNominal": 1.24,
-      "innerMinToMax": 0.45,
-      "edgeMinToMean": 0.19
+      "meanOfNominal": 0.8,
+      "maxOfNominal": 1.32,
+      "innerMinToMax": 0.38,
+      "edgeMinToMean": 0.21
      },
      "red": {
-      "meanOfNominal": 0.8,
-      "maxOfNominal": 1.46,
-      "innerMinToMax": 0.29,
-      "edgeMinToMean": 0.24
+      "meanOfNominal": 0.79,
+      "maxOfNominal": 1.41,
+      "innerMinToMax": 0.28,
+      "edgeMinToMean": 0.23
      }
     },
     {
      "gapMm": 3.7,
      "nir": {
-      "meanOfNominal": 0.7,
-      "maxOfNominal": 0.89,
-      "innerMinToMax": 0.7,
-      "edgeMinToMean": 0.35
+      "meanOfNominal": 0.68,
+      "maxOfNominal": 0.9,
+      "innerMinToMax": 0.66,
+      "edgeMinToMean": 0.37
      },
      "red": {
-      "meanOfNominal": 0.68,
-      "maxOfNominal": 0.94,
+      "meanOfNominal": 0.67,
+      "maxOfNominal": 0.91,
       "innerMinToMax": 0.63,
-      "edgeMinToMean": 0.42
+      "edgeMinToMean": 0.4
      }
     },
     {
      "gapMm": 7.9,
      "nir": {
-      "meanOfNominal": 0.55,
-      "maxOfNominal": 0.71,
-      "innerMinToMax": 0.65,
+      "meanOfNominal": 0.53,
+      "maxOfNominal": 0.68,
+      "innerMinToMax": 0.66,
       "edgeMinToMean": 0.5
      },
      "red": {
-      "meanOfNominal": 0.54,
-      "maxOfNominal": 0.68,
-      "innerMinToMax": 0.69,
-      "edgeMinToMean": 0.55
+      "meanOfNominal": 0.53,
+      "maxOfNominal": 0.65,
+      "innerMinToMax": 0.73,
+      "edgeMinToMean": 0.53
      }
     },
     {
      "gapMm": 11.2,
      "nir": {
-      "meanOfNominal": 0.46,
-      "maxOfNominal": 0.6,
-      "innerMinToMax": 0.65,
+      "meanOfNominal": 0.44,
+      "maxOfNominal": 0.57,
+      "innerMinToMax": 0.66,
       "edgeMinToMean": 0.57
      },
      "red": {
       "meanOfNominal": 0.45,
-      "maxOfNominal": 0.58,
-      "innerMinToMax": 0.68,
-      "edgeMinToMean": 0.6
+      "maxOfNominal": 0.55,
+      "innerMinToMax": 0.71,
+      "edgeMinToMean": 0.58
      }
     }
    ]
   },
   {
-   "id": "sixteen",
-   "what": "61 sites, 16 near-infrared",
+   "id": "fourteen",
+   "what": "61 sites, 14 near-infrared",
    "sites": 61,
    "pitchMm": 4.4,
-   "nir": 16,
+   "nir": 14,
    "red": 24,
    "outerSourceReachMm": 16.97,
-   "leafClearanceMm": 1.06,
+   "leafClearanceMm": 1.39,
    "wallAt17p2": 0.23,
+   "boardEdgeBeyondLedMm": 0.38,
    "rowGapAtNominalBodyMm": 0.36,
    "uniformity": [
     {
      "gapMm": 1,
      "nir": {
-      "meanOfNominal": 0.79,
-      "maxOfNominal": 1.6,
-      "innerMinToMax": 0.22,
-      "edgeMinToMean": 0.2
+      "meanOfNominal": 0.78,
+      "maxOfNominal": 1.86,
+      "innerMinToMax": 0.18,
+      "edgeMinToMean": 0.18
      },
      "red": {
-      "meanOfNominal": 0.78,
-      "maxOfNominal": 1.42,
-      "innerMinToMax": 0.3,
-      "edgeMinToMean": 0.25
+      "meanOfNominal": 0.77,
+      "maxOfNominal": 1.32,
+      "innerMinToMax": 0.33,
+      "edgeMinToMean": 0.27
      }
     },
     {
      "gapMm": 3.7,
      "nir": {
-      "meanOfNominal": 0.66,
-      "maxOfNominal": 0.9,
-      "innerMinToMax": 0.59,
-      "edgeMinToMean": 0.38
+      "meanOfNominal": 0.65,
+      "maxOfNominal": 0.99,
+      "innerMinToMax": 0.5,
+      "edgeMinToMean": 0.34
      },
      "red": {
-      "meanOfNominal": 0.66,
-      "maxOfNominal": 0.87,
-      "innerMinToMax": 0.67,
-      "edgeMinToMean": 0.45
+      "meanOfNominal": 0.65,
+      "maxOfNominal": 0.84,
+      "innerMinToMax": 0.68,
+      "edgeMinToMean": 0.46
      }
     },
     {
      "gapMm": 7.9,
      "nir": {
-      "meanOfNominal": 0.52,
-      "maxOfNominal": 0.66,
+      "meanOfNominal": 0.51,
+      "maxOfNominal": 0.64,
       "innerMinToMax": 0.67,
-      "edgeMinToMean": 0.51
+      "edgeMinToMean": 0.49
      },
      "red": {
       "meanOfNominal": 0.52,
       "maxOfNominal": 0.63,
       "innerMinToMax": 0.75,
-      "edgeMinToMean": 0.57
+      "edgeMinToMean": 0.58
      }
     },
     {
      "gapMm": 11.2,
      "nir": {
-      "meanOfNominal": 0.44,
-      "maxOfNominal": 0.55,
+      "meanOfNominal": 0.43,
+      "maxOfNominal": 0.54,
       "innerMinToMax": 0.67,
-      "edgeMinToMean": 0.57
+      "edgeMinToMean": 0.56
      },
      "red": {
       "meanOfNominal": 0.44,
-      "maxOfNominal": 0.55,
+      "maxOfNominal": 0.54,
       "innerMinToMax": 0.72,
-      "edgeMinToMean": 0.62
+      "edgeMinToMean": 0.63
      }
     }
    ]
@@ -361,71 +364,72 @@
    "what": "37 sites, fewer LEDs",
    "sites": 37,
    "pitchMm": 5.9,
-   "nir": 24,
+   "nir": 21,
    "red": 12,
    "outerSourceReachMm": 17.05,
-   "leafClearanceMm": 0.98,
+   "leafClearanceMm": 1.31,
    "wallAt17p2": 0.15,
+   "boardEdgeBeyondLedMm": 0.3,
    "rowGapAtNominalBodyMm": 1.66,
    "uniformity": [
     {
      "gapMm": 1,
      "nir": {
-      "meanOfNominal": 0.8,
-      "maxOfNominal": 1.32,
-      "innerMinToMax": 0.35,
-      "edgeMinToMean": 0.17
+      "meanOfNominal": 0.78,
+      "maxOfNominal": 1.33,
+      "innerMinToMax": 0.26,
+      "edgeMinToMean": 0.21
      },
      "red": {
-      "meanOfNominal": 0.78,
-      "maxOfNominal": 2.03,
-      "innerMinToMax": 0.15,
-      "edgeMinToMean": 0.12
+      "meanOfNominal": 0.75,
+      "maxOfNominal": 1.88,
+      "innerMinToMax": 0.14,
+      "edgeMinToMean": 0.25
      }
     },
     {
      "gapMm": 3.7,
      "nir": {
-      "meanOfNominal": 0.68,
-      "maxOfNominal": 0.91,
-      "innerMinToMax": 0.64,
-      "edgeMinToMean": 0.35
+      "meanOfNominal": 0.66,
+      "maxOfNominal": 0.87,
+      "innerMinToMax": 0.63,
+      "edgeMinToMean": 0.4
      },
      "red": {
-      "meanOfNominal": 0.66,
-      "maxOfNominal": 0.97,
-      "innerMinToMax": 0.53,
-      "edgeMinToMean": 0.27
+      "meanOfNominal": 0.64,
+      "maxOfNominal": 0.9,
+      "innerMinToMax": 0.52,
+      "edgeMinToMean": 0.47
      }
     },
     {
      "gapMm": 7.9,
      "nir": {
-      "meanOfNominal": 0.54,
-      "maxOfNominal": 0.68,
-      "innerMinToMax": 0.68,
-      "edgeMinToMean": 0.51
+      "meanOfNominal": 0.52,
+      "maxOfNominal": 0.65,
+      "innerMinToMax": 0.7,
+      "edgeMinToMean": 0.55
      },
      "red": {
-      "meanOfNominal": 0.52,
-      "maxOfNominal": 0.66,
-      "innerMinToMax": 0.68,
-      "edgeMinToMean": 0.45
+      "meanOfNominal": 0.5,
+      "maxOfNominal": 0.6,
+      "innerMinToMax": 0.8,
+      "edgeMinToMean": 0.61
      }
     },
     {
      "gapMm": 11.2,
      "nir": {
-      "meanOfNominal": 0.45,
-      "maxOfNominal": 0.58,
-      "innerMinToMax": 0.67,
-      "edgeMinToMean": 0.58
+      "meanOfNominal": 0.44,
+      "maxOfNominal": 0.54,
+      "innerMinToMax": 0.69,
+      "edgeMinToMean": 0.61
      },
      "red": {
-      "meanOfNominal": 0.44,
-      "maxOfNominal": 0.56,
-      "innerMinToMax": 0.69,
-      "edgeMinToMean": 0.54
+      "meanOfNominal": 0.43,
+      "maxOfNominal": 0.51,
+      "innerMinToMax": 0.77,
+      "edgeMinToMean": 0.66
      }
     }
    ]
@@ -442,13 +446,13 @@
    "site": 1,
    "x": -2.2,
    "y": -3.81,
-   "use": "r1"
+   "use": "n3"
   },
   {
    "site": 2,
    "x": 2.2,
    "y": -3.81,
-   "use": "n1"
+   "use": "n0"
   },
   {
    "site": 3,
@@ -460,25 +464,25 @@
    "site": 4,
    "x": 4.4,
    "y": 0,
-   "use": "n3"
+   "use": "r0"
   },
   {
    "site": 5,
    "x": -2.2,
    "y": 3.81,
-   "use": "r0"
+   "use": "r1"
   },
   {
    "site": 6,
    "x": 2.2,
    "y": 3.81,
-   "use": "n0"
+   "use": "n1"
   },
   {
    "site": 7,
    "x": 0,
    "y": -7.62,
-   "use": "n2"
+   "use": "-"
   },
   {
    "site": 8,
@@ -490,37 +494,37 @@
    "site": 9,
    "x": 6.6,
    "y": -3.81,
-   "use": "r0"
+   "use": "-"
   },
   {
    "site": 10,
    "x": -6.6,
    "y": 3.81,
-   "use": "n1"
+   "use": "-"
   },
   {
    "site": 11,
    "x": 6.6,
    "y": 3.81,
-   "use": "-"
+   "use": "n2"
   },
   {
    "site": 12,
    "x": 0,
    "y": 7.62,
-   "use": "r1"
+   "use": "-"
   },
   {
    "site": 13,
    "x": -4.4,
    "y": -7.62,
-   "use": "r0"
+   "use": "r1"
   },
   {
    "site": 14,
    "x": 4.4,
    "y": -7.62,
-   "use": "-"
+   "use": "r1"
   },
   {
    "site": 15,
@@ -532,37 +536,37 @@
    "site": 16,
    "x": 8.8,
    "y": 0,
-   "use": "r1"
+   "use": "-"
   },
   {
    "site": 17,
    "x": -4.4,
    "y": 7.62,
-   "use": "-"
+   "use": "r0"
   },
   {
    "site": 18,
    "x": 4.4,
    "y": 7.62,
-   "use": "n2"
+   "use": "-"
   },
   {
    "site": 19,
    "x": -11,
    "y": -3.81,
-   "use": "n3"
+   "use": "n1"
   },
   {
    "site": 20,
    "x": 11,
    "y": -3.81,
-   "use": "n2"
+   "use": "r1"
   },
   {
    "site": 21,
    "x": -11,
    "y": 3.81,
-   "use": "r0"
+   "use": "n3"
   },
   {
    "site": 22,
@@ -574,31 +578,31 @@
    "site": 23,
    "x": -2.2,
    "y": -11.43,
-   "use": "n3"
+   "use": "n1"
   },
   {
    "site": 24,
    "x": 2.2,
    "y": -11.43,
-   "use": "r1"
+   "use": "r0"
   },
   {
    "site": 25,
    "x": -8.8,
    "y": -7.62,
-   "use": "n0"
+   "use": "-"
   },
   {
    "site": 26,
    "x": 8.8,
    "y": -7.62,
-   "use": "n0"
+   "use": "n1"
   },
   {
    "site": 27,
    "x": -8.8,
    "y": 7.62,
-   "use": "n3"
+   "use": "n0"
   },
   {
    "site": 28,
@@ -610,187 +614,187 @@
    "site": 29,
    "x": -2.2,
    "y": 11.43,
-   "use": "n0"
+   "use": "n2"
   },
   {
    "site": 30,
    "x": 2.2,
    "y": 11.43,
-   "use": "r0"
+   "use": "r1"
   },
   {
    "site": 31,
    "x": -6.6,
    "y": -11.43,
-   "use": "n1"
+   "use": "n0"
   },
   {
    "site": 32,
    "x": 6.6,
    "y": -11.43,
-   "use": "n1"
+   "use": "n3"
   },
   {
    "site": 33,
    "x": -13.2,
    "y": 0,
-   "use": "n0"
+   "use": "r0"
   },
   {
    "site": 34,
    "x": 13.2,
    "y": 0,
-   "use": "n1"
+   "use": "n3"
   },
   {
    "site": 35,
    "x": -6.6,
    "y": 11.43,
-   "use": "n2"
+   "use": "n1"
   },
   {
    "site": 36,
    "x": 6.6,
    "y": 11.43,
-   "use": "n1"
+   "use": "n3"
   },
   {
    "site": 37,
    "x": 0,
    "y": -15.24,
-   "use": "n0"
+   "use": "n2"
   },
   {
    "site": 38,
    "x": -13.2,
    "y": -7.62,
-   "use": "r1"
+   "use": "r0"
   },
   {
    "site": 39,
    "x": 13.2,
    "y": -7.62,
-   "use": "r0"
+   "use": "n2"
   },
   {
    "site": 40,
    "x": -13.2,
    "y": 7.62,
-   "use": "n0"
+   "use": "n2"
   },
   {
    "site": 41,
    "x": 13.2,
    "y": 7.62,
-   "use": "n3"
+   "use": "r0"
   },
   {
    "site": 42,
    "x": 0,
    "y": 15.24,
-   "use": "r1"
+   "use": "r0"
   },
   {
    "site": 43,
    "x": -4.4,
    "y": -15.24,
-   "use": "r1"
+   "use": "r0"
   },
   {
    "site": 44,
    "x": 4.4,
    "y": -15.24,
-   "use": "r0"
+   "use": "r1"
   },
   {
    "site": 45,
    "x": -11,
    "y": -11.43,
-   "use": "r0"
+   "use": "n3"
   },
   {
    "site": 46,
    "x": 11,
    "y": -11.43,
-   "use": "r1"
+   "use": "r0"
   },
   {
    "site": 47,
    "x": -11,
    "y": 11.43,
-   "use": "r1"
+   "use": "r0"
   },
   {
    "site": 48,
    "x": 11,
    "y": 11.43,
-   "use": "n2"
+   "use": "n1"
   },
   {
    "site": 49,
    "x": -4.4,
    "y": 15.24,
-   "use": "n1"
+   "use": "n3"
   },
   {
    "site": 50,
    "x": 4.4,
    "y": 15.24,
-   "use": "n3"
+   "use": "n0"
   },
   {
    "site": 51,
    "x": -15.4,
    "y": -3.81,
-   "use": "n1"
+   "use": "n2"
   },
   {
    "site": 52,
    "x": 15.4,
    "y": -3.81,
-   "use": "n3"
+   "use": "r0"
   },
   {
    "site": 53,
    "x": -15.4,
    "y": 3.81,
-   "use": "n2"
+   "use": "r1"
   },
   {
    "site": 54,
    "x": 15.4,
    "y": 3.81,
-   "use": "r0"
+   "use": "r1"
   },
   {
    "site": 55,
    "x": -8.8,
    "y": -15.24,
-   "use": "n2"
+   "use": "r1"
   },
   {
    "site": 56,
    "x": 8.8,
    "y": -15.24,
-   "use": "n3"
+   "use": "n0"
   },
   {
    "site": 57,
    "x": -17.6,
    "y": 0,
-   "use": "r0"
+   "use": "n0"
   },
   {
    "site": 58,
    "x": 17.6,
    "y": 0,
-   "use": "r1"
+   "use": "n1"
   },
   {
    "site": 59,
    "x": -8.8,
    "y": 15.24,
-   "use": "r0"
+   "use": "r1"
   },
   {
    "site": 60,
@@ -804,62 +808,62 @@
    {
     "level": 400,
     "strings": 4,
-    "mAPerString": 83,
-    "voltsPerLed": 2.641,
-    "stringVoltsCold": 22,
+    "mAPerString": 90,
+    "voltsPerLed": 2.851,
+    "stringVoltsCold": 20.4,
     "fitsLowRail": true,
-    "efficiency": 0.606,
-    "shareOfFeedReachingLeds": 0.88
+    "efficiency": 0.588,
+    "shareOfFeedReachingLeds": 0.832
    },
    {
     "level": 322.4,
     "strings": 4,
-    "mAPerString": 67,
-    "voltsPerLed": 2.62,
-    "stringVoltsCold": 21.8,
+    "mAPerString": 73,
+    "voltsPerLed": 2.843,
+    "stringVoltsCold": 20.4,
     "fitsLowRail": true,
-    "efficiency": 0.606,
-    "shareOfFeedReachingLeds": 0.873
+    "efficiency": 0.588,
+    "shareOfFeedReachingLeds": 0.829
    },
    {
     "level": 121,
     "strings": 4,
-    "mAPerString": 26,
-    "voltsPerLed": 2.543,
-    "stringVoltsCold": 21.2,
+    "mAPerString": 28,
+    "voltsPerLed": 2.804,
+    "stringVoltsCold": 20.1,
     "fitsLowRail": true,
-    "efficiency": 0.606,
-    "shareOfFeedReachingLeds": 0.848
+    "efficiency": 0.588,
+    "shareOfFeedReachingLeds": 0.818
    },
    {
     "level": 60,
     "strings": 4,
-    "mAPerString": 13,
-    "voltsPerLed": 2.498,
-    "stringVoltsCold": 20.8,
+    "mAPerString": 14,
+    "voltsPerLed": 2.776,
+    "stringVoltsCold": 19.9,
     "fitsLowRail": true,
-    "efficiency": 0.606,
-    "shareOfFeedReachingLeds": 0.833
+    "efficiency": 0.588,
+    "shareOfFeedReachingLeds": 0.81
    },
    {
     "level": 36,
     "strings": 4,
     "mAPerString": 8,
-    "voltsPerLed": 2.465,
-    "stringVoltsCold": 20.6,
+    "voltsPerLed": 2.756,
+    "stringVoltsCold": 19.8,
     "fitsLowRail": true,
-    "efficiency": 0.606,
-    "shareOfFeedReachingLeds": 0.822
+    "efficiency": 0.588,
+    "shareOfFeedReachingLeds": 0.804
    },
    {
     "level": 22,
     "strings": 4,
     "mAPerString": 5,
-    "voltsPerLed": 2.433,
-    "stringVoltsCold": 20.3,
+    "voltsPerLed": 2.737,
+    "stringVoltsCold": 19.6,
     "fitsLowRail": true,
-    "efficiency": 0.606,
-    "shareOfFeedReachingLeds": 0.811
+    "efficiency": 0.588,
+    "shareOfFeedReachingLeds": 0.798
    }
   ],
   "red": [
@@ -924,32 +928,32 @@
     "shareOfFeedReachingLeds": 0.78
    }
   ],
-  "nirSixteen": {
+  "nirFourteen": {
    "strings": 2,
-   "mAPerString": 161,
-   "voltsPerLed": 2.733,
-   "stringVoltsCold": 22.7,
-   "fitsLowRail": false,
-   "efficiency": 0.603,
-   "shareOfFeedReachingLeds": 0.911
+   "mAPerString": 181,
+   "voltsPerLed": 2.882,
+   "stringVoltsCold": 20.6,
+   "fitsLowRail": true,
+   "efficiency": 0.581,
+   "shareOfFeedReachingLeds": 0.84
   },
-  "nirHighBin8": {
+  "nirEightInSeries": {
    "strings": 4,
-   "mAPerString": 96,
-   "voltsPerLed": 2.86,
-   "stringVoltsCold": 23.7,
+   "mAPerString": 79,
+   "voltsPerLed": 2.846,
+   "stringVoltsCold": 23.3,
    "fitsLowRail": false,
-   "efficiency": 0.484,
-   "shareOfFeedReachingLeds": 0.953
+   "efficiency": 0.588,
+   "shareOfFeedReachingLeds": 0.949
   },
   "nirHighBin7": {
    "strings": 4,
-   "mAPerString": 109,
-   "voltsPerLed": 2.877,
-   "stringVoltsCold": 20.9,
+   "mAPerString": 106,
+   "voltsPerLed": 3.057,
+   "stringVoltsCold": 21.9,
    "fitsLowRail": true,
-   "efficiency": 0.484,
-   "shareOfFeedReachingLeds": 0.839
+   "efficiency": 0.467,
+   "shareOfFeedReachingLeds": 0.892
   },
   "redHighBin12": {
    "strings": 2,
@@ -962,15 +966,15 @@
   }
  },
  "regulator": {
-  "feedAmpsBothPeaks": 0.57,
-  "perContactOf3": 0.19,
-  "perContactOneLost": 0.28,
+  "feedAmpsBothPeaks": 0.6,
+  "perContactOf3": 0.2,
+  "perContactOneLost": 0.3,
   "regulatorWattsPerStringPeak": {
-   "nir": 0.34,
+   "nir": 0.47,
    "red": 0.5
   },
   "oneLedShorted": {
-   "nir": 0.56,
+   "nir": 0.73,
    "red": 0.71
   }
  },
@@ -978,49 +982,49 @@
   {
    "string": "n0",
    "left": 0.75,
-   "atGap3p7": 0.59
+   "atGap3p7": 0.5
   },
   {
    "string": "n1",
    "left": 0.75,
-   "atGap3p7": 0.57
+   "atGap3p7": 0.54
   },
   {
    "string": "n2",
    "left": 0.75,
-   "atGap3p7": 0.54
+   "atGap3p7": 0.61
   },
   {
    "string": "n3",
    "left": 0.75,
-   "atGap3p7": 0.55
+   "atGap3p7": 0.56
   },
   {
    "string": "r0",
    "left": 0.5,
-   "atGap3p7": 0.33
+   "atGap3p7": 0.38
   },
   {
    "string": "r1",
    "left": 0.5,
-   "atGap3p7": 0.45
+   "atGap3p7": 0.4
   }
  ],
  "builds": [
   {
    "id": "typical",
    "name": "Typical LEDs, junction 60 °C",
-   "nirPerString": 8,
+   "nirPerString": 7,
    "redPerString": 12,
-   "nirLeds": 32,
+   "nirLeds": 28,
    "redLeds": 24
   },
   {
    "id": "warm",
    "name": "Typical LEDs, junction 80 °C",
-   "nirPerString": 8,
+   "nirPerString": 7,
    "redPerString": 12,
-   "nirLeds": 32,
+   "nirLeds": 28,
    "redLeds": 24
   },
   {
@@ -1032,23 +1036,23 @@
    "redLeds": 20
   },
   {
-   "id": "ordered",
-   "name": "Worst flux, voltage group limited by the order, 80 °C",
-   "nirPerString": 8,
+   "id": "lowFlux",
+   "name": "Worst flux at typical voltage, 80 °C",
+   "nirPerString": 7,
    "redPerString": 12,
-   "nirLeds": 32,
+   "nirLeds": 28,
    "redLeds": 24
   },
   {
-   "id": "opened",
-   "name": "Best near-infrared LED whose datasheet was opened",
-   "nirPerString": 15,
+   "id": "second",
+   "name": "Next best near-infrared LED, Ushio SMBB830D-1100",
+   "nirPerString": 14,
    "redPerString": 12,
-   "nirLeds": 30,
+   "nirLeds": 28,
    "redLeds": 24
   },
   {
-   "id": "openedWorst",
+   "id": "secondWorst",
    "name": "The same at its minimum flux",
    "nirPerString": 12,
    "redPerString": 10,
@@ -1065,12 +1069,12 @@
    "averageTermOf1": 0.648,
    "ask": {
     "designTarget": 3.55,
-    "typical": 1.041,
-    "warm": 1.152,
-    "worst": 2.074,
-    "ordered": 1.553,
-    "opened": 1.378,
-    "openedWorst": 3.241
+    "typical": 1.18,
+    "warm": 1.309,
+    "worst": 2.019,
+    "lowFlux": 1.76,
+    "second": 1.515,
+    "secondWorst": 3.241
    },
    "allow": {
     "asDesigned": {
@@ -1080,16 +1084,16 @@
      "m30": 0.273
     },
     "structurePost": {
-     "a25": 0.516,
-     "m25": 0.402,
-     "a30": 0.387,
-     "m30": 0.275
+     "a25": 0.518,
+     "m25": 0.403,
+     "a30": 0.388,
+     "m30": 0.276
     },
     "frontFan": {
-     "a25": 0.686,
-     "m25": 0.551,
-     "a30": 0.512,
-     "m30": 0.378
+     "a25": 0.689,
+     "m25": 0.554,
+     "a30": 0.514,
+     "m30": 0.379
     }
    }
   },
@@ -1101,12 +1105,12 @@
    "averageTermOf1": 0.607,
    "ask": {
     "designTarget": 3.328,
-    "typical": 0.982,
-    "warm": 1.086,
-    "worst": 1.951,
-    "ordered": 1.462,
-    "opened": 1.296,
-    "openedWorst": 3.044
+    "typical": 1.11,
+    "warm": 1.231,
+    "worst": 1.894,
+    "lowFlux": 1.652,
+    "second": 1.425,
+    "secondWorst": 3.044
    },
    "allow": {
     "asDesigned": {
@@ -1116,16 +1120,16 @@
      "m30": 0.242
     },
     "structurePost": {
-     "a25": 0.458,
-     "m25": 0.356,
-     "a30": 0.343,
-     "m30": 0.243
+     "a25": 0.46,
+     "m25": 0.357,
+     "a30": 0.344,
+     "m30": 0.244
     },
     "frontFan": {
-     "a25": 0.542,
-     "m25": 0.434,
-     "a30": 0.407,
-     "m30": 0.298
+     "a25": 0.544,
+     "m25": 0.435,
+     "a30": 0.408,
+     "m30": 0.299
     }
    }
   },
@@ -1137,12 +1141,12 @@
    "averageTermOf1": 0.486,
    "ask": {
     "designTarget": 2.663,
-    "typical": 0.802,
-    "warm": 0.886,
-    "worst": 1.577,
-    "ordered": 1.188,
-    "opened": 1.052,
-    "openedWorst": 2.451
+    "typical": 0.899,
+    "warm": 0.996,
+    "worst": 1.523,
+    "lowFlux": 1.334,
+    "second": 1.154,
+    "secondWorst": 2.451
    },
    "allow": {
     "asDesigned": {
@@ -1152,16 +1156,16 @@
      "m30": 0.36
     },
     "structurePost": {
-     "a25": 0.678,
-     "m25": 0.53,
-     "a30": 0.51,
-     "m30": 0.363
+     "a25": 0.681,
+     "m25": 0.532,
+     "a30": 0.512,
+     "m30": 0.365
     },
     "frontFan": {
-     "a25": 0.759,
-     "m25": 0.607,
-     "a30": 0.569,
-     "m30": 0.417
+     "a25": 0.763,
+     "m25": 0.61,
+     "a30": 0.572,
+     "m30": 0.419
     }
    }
   },
@@ -1173,12 +1177,12 @@
    "averageTermOf1": 0.25,
    "ask": {
     "designTarget": 5.994,
-    "typical": 2.401,
-    "warm": 2.626,
-    "worst": 4.304,
-    "ordered": 3.477,
-    "opened": 3.436,
-    "openedWorst": 7.916
+    "typical": 2.807,
+    "warm": 3.086,
+    "worst": 4.082,
+    "lowFlux": 4.085,
+    "second": 3.861,
+    "secondWorst": 7.916
    },
    "allow": {
     "asDesigned": {
@@ -1188,16 +1192,16 @@
      "m30": 0.575
     },
     "structurePost": {
-     "a25": 1.079,
-     "m25": 0.854,
-     "a30": 0.807,
-     "m30": 0.584
+     "a25": 1.088,
+     "m25": 0.861,
+     "a30": 0.814,
+     "m30": 0.589
     },
     "frontFan": {
-     "a25": 1.361,
-     "m25": 1.106,
-     "a30": 1.006,
-     "m30": 0.751
+     "a25": 1.374,
+     "m25": 1.117,
+     "a30": 1.016,
+     "m30": 0.758
     }
    }
   },
@@ -1209,12 +1213,12 @@
    "averageTermOf1": 0.526,
    "ask": {
     "designTarget": 2.884,
-    "typical": 0.862,
-    "warm": 0.953,
-    "worst": 1.703,
-    "ordered": 1.279,
-    "opened": 1.133,
-    "openedWorst": 2.648
+    "typical": 0.969,
+    "warm": 1.075,
+    "worst": 1.646,
+    "lowFlux": 1.44,
+    "second": 1.244,
+    "secondWorst": 2.648
    },
    "allow": {
     "asDesigned": {
@@ -1224,16 +1228,16 @@
      "m30": 0.382
     },
     "structurePost": {
-     "a25": 0.718,
-     "m25": 0.567,
-     "a30": 0.536,
-     "m30": 0.386
+     "a25": 0.722,
+     "m25": 0.57,
+     "a30": 0.538,
+     "m30": 0.388
     },
     "frontFan": {
-     "a25": 0.962,
-     "m25": 0.781,
-     "a30": 0.711,
-     "m30": 0.531
+     "a25": 0.968,
+     "m25": 0.786,
+     "a30": 0.715,
+     "m30": 0.534
     }
    }
   },
@@ -1245,12 +1249,12 @@
    "averageTermOf1": 0.648,
    "ask": {
     "designTarget": 3.55,
-    "typical": 1.041,
-    "warm": 1.152,
-    "worst": 2.074,
-    "ordered": 1.553,
-    "opened": 1.378,
-    "openedWorst": 3.241
+    "typical": 1.18,
+    "warm": 1.309,
+    "worst": 2.019,
+    "lowFlux": 1.76,
+    "second": 1.515,
+    "secondWorst": 3.241
    },
    "allow": {
     "asDesigned": {
@@ -1260,153 +1264,9 @@
      "m30": 0.271
     },
     "structurePost": {
-     "a25": 0.513,
-     "m25": 0.399,
-     "a30": 0.384,
-     "m30": 0.272
-    },
-    "frontFan": {
-     "a25": 0.632,
-     "m25": 0.505,
-     "a30": 0.474,
-     "m30": 0.347
-    }
-   }
-  },
-  {
-   "name": "Vascular Baseline",
-   "file": "07-vascular-baseline.npps",
-   "tiles": 34,
-   "skip": "",
-   "averageTermOf1": 2.592,
-   "ask": {
-    "designTarget": 14.202,
-    "typical": 4.165,
-    "warm": 4.61,
-    "worst": 8.297,
-    "ordered": 6.212,
-    "opened": 5.511,
-    "openedWorst": 12.962
-   },
-   "allow": {
-    "asDesigned": {
-     "a25": 0.456,
-     "m25": 0.354,
-     "a30": 0.342,
-     "m30": 0.242
-    },
-    "structurePost": {
-     "a25": 0.458,
-     "m25": 0.356,
-     "a30": 0.343,
-     "m30": 0.243
-    },
-    "frontFan": {
-     "a25": 0.542,
-     "m25": 0.434,
-     "a30": 0.407,
-     "m30": 0.298
-    }
-   }
-  },
-  {
-   "name": "ADHD Focus",
-   "file": "08-adhd-focus.npps",
-   "tiles": 14,
-   "skip": "",
-   "averageTermOf1": 0.567,
-   "ask": {
-    "designTarget": 3.107,
-    "typical": 0.922,
-    "warm": 1.02,
-    "worst": 1.828,
-    "ordered": 1.37,
-    "opened": 1.215,
-    "openedWorst": 2.847
-   },
-   "allow": {
-    "asDesigned": {
-     "a25": 0.711,
-     "m25": 0.561,
-     "a30": 0.531,
-     "m30": 0.382
-    },
-    "structurePost": {
-     "a25": 0.718,
-     "m25": 0.567,
-     "a30": 0.536,
-     "m30": 0.386
-    },
-    "frontFan": {
-     "a25": 0.962,
-     "m25": 0.781,
-     "a30": 0.711,
-     "m30": 0.531
-    }
-   }
-  },
-  {
-   "name": "Focus Prime",
-   "file": "13-focus-prime.npps",
-   "tiles": 34,
-   "skip": "",
-   "averageTermOf1": 0.648,
-   "ask": {
-    "designTarget": 3.55,
-    "typical": 1.041,
-    "warm": 1.152,
-    "worst": 2.074,
-    "ordered": 1.553,
-    "opened": 1.378,
-    "openedWorst": 3.241
-   },
-   "allow": {
-    "asDesigned": {
-     "a25": 0.456,
-     "m25": 0.354,
-     "a30": 0.342,
-     "m30": 0.242
-    },
-    "structurePost": {
-     "a25": 0.458,
-     "m25": 0.356,
-     "a30": 0.343,
-     "m30": 0.243
-    },
-    "frontFan": {
-     "a25": 0.542,
-     "m25": 0.434,
-     "a30": 0.407,
-     "m30": 0.298
-    }
-   }
-  },
-  {
-   "name": "Gamma + Theta",
-   "file": "14-gamma-theta-coupled.npps",
-   "tiles": 30,
-   "skip": "",
-   "averageTermOf1": 0.607,
-   "ask": {
-    "designTarget": 3.328,
-    "typical": 0.982,
-    "warm": 1.086,
-    "worst": 1.951,
-    "ordered": 1.462,
-    "opened": 1.296,
-    "openedWorst": 3.044
-   },
-   "allow": {
-    "asDesigned": {
-     "a25": 0.51,
-     "m25": 0.397,
-     "a30": 0.382,
-     "m30": 0.271
-    },
-    "structurePost": {
-     "a25": 0.513,
+     "a25": 0.514,
      "m25": 0.4,
-     "a30": 0.384,
+     "a30": 0.385,
      "m30": 0.273
     },
     "frontFan": {
@@ -1418,19 +1278,19 @@
    }
   },
   {
-   "name": "Full T1 Immersive",
-   "file": "15-full-t1-immersive.npps",
+   "name": "Vascular Baseline",
+   "file": "07-vascular-baseline.npps",
    "tiles": 34,
    "skip": "",
-   "averageTermOf1": 0.607,
+   "averageTermOf1": 2.592,
    "ask": {
-    "designTarget": 3.328,
-    "typical": 0.982,
-    "warm": 1.086,
-    "worst": 1.951,
-    "ordered": 1.462,
-    "opened": 1.296,
-    "openedWorst": 3.044
+    "designTarget": 14.202,
+    "typical": 4.719,
+    "warm": 5.234,
+    "worst": 8.075,
+    "lowFlux": 7.038,
+    "second": 6.059,
+    "secondWorst": 12.962
    },
    "allow": {
     "asDesigned": {
@@ -1440,16 +1300,160 @@
      "m30": 0.242
     },
     "structurePost": {
-     "a25": 0.458,
-     "m25": 0.356,
-     "a30": 0.343,
-     "m30": 0.243
+     "a25": 0.46,
+     "m25": 0.357,
+     "a30": 0.344,
+     "m30": 0.244
     },
     "frontFan": {
-     "a25": 0.542,
-     "m25": 0.434,
-     "a30": 0.407,
-     "m30": 0.298
+     "a25": 0.544,
+     "m25": 0.435,
+     "a30": 0.408,
+     "m30": 0.299
+    }
+   }
+  },
+  {
+   "name": "ADHD Focus",
+   "file": "08-adhd-focus.npps",
+   "tiles": 14,
+   "skip": "",
+   "averageTermOf1": 0.567,
+   "ask": {
+    "designTarget": 3.107,
+    "typical": 1.04,
+    "warm": 1.153,
+    "worst": 1.771,
+    "lowFlux": 1.546,
+    "second": 1.334,
+    "secondWorst": 2.847
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 0.711,
+     "m25": 0.561,
+     "a30": 0.531,
+     "m30": 0.382
+    },
+    "structurePost": {
+     "a25": 0.722,
+     "m25": 0.57,
+     "a30": 0.538,
+     "m30": 0.388
+    },
+    "frontFan": {
+     "a25": 0.968,
+     "m25": 0.786,
+     "a30": 0.715,
+     "m30": 0.534
+    }
+   }
+  },
+  {
+   "name": "Focus Prime",
+   "file": "13-focus-prime.npps",
+   "tiles": 34,
+   "skip": "",
+   "averageTermOf1": 0.648,
+   "ask": {
+    "designTarget": 3.55,
+    "typical": 1.18,
+    "warm": 1.309,
+    "worst": 2.019,
+    "lowFlux": 1.76,
+    "second": 1.515,
+    "secondWorst": 3.241
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 0.456,
+     "m25": 0.354,
+     "a30": 0.342,
+     "m30": 0.242
+    },
+    "structurePost": {
+     "a25": 0.46,
+     "m25": 0.357,
+     "a30": 0.344,
+     "m30": 0.244
+    },
+    "frontFan": {
+     "a25": 0.544,
+     "m25": 0.435,
+     "a30": 0.408,
+     "m30": 0.299
+    }
+   }
+  },
+  {
+   "name": "Gamma + Theta",
+   "file": "14-gamma-theta-coupled.npps",
+   "tiles": 30,
+   "skip": "",
+   "averageTermOf1": 0.607,
+   "ask": {
+    "designTarget": 3.328,
+    "typical": 1.11,
+    "warm": 1.231,
+    "worst": 1.894,
+    "lowFlux": 1.652,
+    "second": 1.425,
+    "secondWorst": 3.044
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 0.51,
+     "m25": 0.397,
+     "a30": 0.382,
+     "m30": 0.271
+    },
+    "structurePost": {
+     "a25": 0.515,
+     "m25": 0.401,
+     "a30": 0.386,
+     "m30": 0.274
+    },
+    "frontFan": {
+     "a25": 0.636,
+     "m25": 0.509,
+     "a30": 0.477,
+     "m30": 0.35
+    }
+   }
+  },
+  {
+   "name": "Full T1 Immersive",
+   "file": "15-full-t1-immersive.npps",
+   "tiles": 34,
+   "skip": "",
+   "averageTermOf1": 0.607,
+   "ask": {
+    "designTarget": 3.328,
+    "typical": 1.11,
+    "warm": 1.231,
+    "worst": 1.894,
+    "lowFlux": 1.652,
+    "second": 1.425,
+    "secondWorst": 3.044
+   },
+   "allow": {
+    "asDesigned": {
+     "a25": 0.456,
+     "m25": 0.354,
+     "a30": 0.342,
+     "m30": 0.242
+    },
+    "structurePost": {
+     "a25": 0.46,
+     "m25": 0.357,
+     "a30": 0.344,
+     "m30": 0.244
+    },
+    "frontFan": {
+     "a25": 0.544,
+     "m25": 0.435,
+     "a30": 0.408,
+     "m30": 0.299
     }
    }
   },
@@ -1461,12 +1465,12 @@
    "averageTermOf1": 0.228,
    "ask": {
     "designTarget": 1.358,
-    "typical": 0.711,
-    "warm": 0.778,
-    "worst": 1.276,
-    "ordered": 1.032,
-    "opened": 1.023,
-    "openedWorst": 2.361
+    "typical": 0.838,
+    "warm": 0.921,
+    "worst": 1.22,
+    "lowFlux": 1.22,
+    "second": 1.151,
+    "secondWorst": 2.361
    },
    "allow": {
     "asDesigned": {
@@ -1476,16 +1480,16 @@
      "m30": 0.273
     },
     "structurePost": {
-     "a25": 0.516,
-     "m25": 0.402,
-     "a30": 0.387,
-     "m30": 0.275
+     "a25": 0.518,
+     "m25": 0.403,
+     "a30": 0.388,
+     "m30": 0.276
     },
     "frontFan": {
-     "a25": 0.686,
-     "m25": 0.551,
-     "a30": 0.512,
-     "m30": 0.378
+     "a25": 0.689,
+     "m25": 0.554,
+     "a30": 0.514,
+     "m30": 0.379
     }
    }
   },
@@ -1497,12 +1501,12 @@
    "averageTermOf1": 0.091,
    "ask": {
     "designTarget": 0.548,
-    "typical": 0.304,
-    "warm": 0.332,
-    "worst": 0.54,
-    "ordered": 0.438,
-    "opened": 0.438,
-    "openedWorst": 0.977
+    "typical": 0.346,
+    "warm": 0.381,
+    "worst": 0.502,
+    "lowFlux": 0.503,
+    "second": 0.489,
+    "secondWorst": 0.977
    },
    "allow": {
     "asDesigned": {
@@ -1512,16 +1516,16 @@
      "m30": 0.273
     },
     "structurePost": {
-     "a25": 0.516,
-     "m25": 0.402,
-     "a30": 0.387,
-     "m30": 0.275
+     "a25": 0.518,
+     "m25": 0.403,
+     "a30": 0.388,
+     "m30": 0.276
     },
     "frontFan": {
-     "a25": 0.686,
-     "m25": 0.551,
-     "a30": 0.512,
-     "m30": 0.378
+     "a25": 0.689,
+     "m25": 0.554,
+     "a30": 0.514,
+     "m30": 0.379
     }
    }
   },
@@ -1533,12 +1537,12 @@
    "averageTermOf1": 0.215,
    "ask": {
     "designTarget": 1.29,
-    "typical": 0.678,
-    "warm": 0.742,
-    "worst": 1.217,
-    "ordered": 0.983,
-    "opened": 0.974,
-    "openedWorst": 2.247
+    "typical": 0.797,
+    "warm": 0.876,
+    "worst": 1.16,
+    "lowFlux": 1.161,
+    "second": 1.095,
+    "secondWorst": 2.247
    },
    "allow": {
     "asDesigned": {
@@ -1548,16 +1552,16 @@
      "m30": 0.382
     },
     "structurePost": {
-     "a25": 0.718,
-     "m25": 0.567,
-     "a30": 0.536,
-     "m30": 0.386
+     "a25": 0.722,
+     "m25": 0.57,
+     "a30": 0.538,
+     "m30": 0.388
     },
     "frontFan": {
-     "a25": 0.962,
-     "m25": 0.781,
-     "a30": 0.711,
-     "m30": 0.531
+     "a25": 0.968,
+     "m25": 0.786,
+     "a30": 0.715,
+     "m30": 0.534
     }
    },
    "small": {
@@ -1568,16 +1572,16 @@
      "m30": 0.802
     },
     "structurePost": {
-     "a25": 1.517,
-     "m25": 1.201,
-     "a30": 1.136,
-     "m30": 0.822
+     "a25": 1.535,
+     "m25": 1.216,
+     "a30": 1.15,
+     "m30": 0.833
     },
     "frontFan": {
-     "a25": 1.878,
-     "m25": 1.526,
-     "a30": 1.39,
-     "m30": 1.037
+     "a25": 1.905,
+     "m25": 1.548,
+     "a30": 1.409,
+     "m30": 1.052
     }
    }
   },
@@ -1589,12 +1593,12 @@
    "averageTermOf1": 0.1,
    "ask": {
     "designTarget": 5.994,
-    "typical": 1.014,
-    "warm": 1.109,
-    "worst": 1.799,
-    "ordered": 1.461,
-    "opened": 1.472,
-    "openedWorst": 3.256
+    "typical": 1.151,
+    "warm": 1.264,
+    "worst": 1.666,
+    "lowFlux": 1.669,
+    "second": 1.643,
+    "secondWorst": 3.256
    },
    "allow": {
     "asDesigned": {
@@ -1604,16 +1608,16 @@
      "m30": 0.273
     },
     "structurePost": {
-     "a25": 0.516,
-     "m25": 0.402,
-     "a30": 0.387,
-     "m30": 0.275
+     "a25": 0.518,
+     "m25": 0.403,
+     "a30": 0.388,
+     "m30": 0.276
     },
     "frontFan": {
-     "a25": 0.686,
-     "m25": 0.551,
-     "a30": 0.512,
-     "m30": 0.378
+     "a25": 0.689,
+     "m25": 0.554,
+     "a30": 0.514,
+     "m30": 0.379
     }
    }
   },
@@ -1625,12 +1629,12 @@
    "averageTermOf1": 0.102,
    "ask": {
     "designTarget": 0.652,
-    "typical": 0.385,
-    "warm": 0.421,
-    "worst": 0.673,
-    "ordered": 0.551,
-    "opened": 0.58,
-    "openedWorst": 1.24
+    "typical": 0.426,
+    "warm": 0.468,
+    "worst": 0.613,
+    "lowFlux": 0.615,
+    "second": 0.645,
+    "secondWorst": 1.24
    },
    "allow": {
     "asDesigned": {
@@ -1640,16 +1644,16 @@
      "m30": 0.382
     },
     "structurePost": {
-     "a25": 0.718,
-     "m25": 0.567,
-     "a30": 0.536,
-     "m30": 0.386
+     "a25": 0.722,
+     "m25": 0.57,
+     "a30": 0.538,
+     "m30": 0.388
     },
     "frontFan": {
-     "a25": 0.962,
-     "m25": 0.781,
-     "a30": 0.711,
-     "m30": 0.531
+     "a25": 0.968,
+     "m25": 0.786,
+     "a30": 0.715,
+     "m30": 0.534
     }
    },
    "small": {
@@ -1660,16 +1664,16 @@
      "m30": 0.802
     },
     "structurePost": {
-     "a25": 1.517,
-     "m25": 1.201,
-     "a30": 1.136,
-     "m30": 0.822
+     "a25": 1.535,
+     "m25": 1.216,
+     "a30": 1.15,
+     "m30": 0.833
     },
     "frontFan": {
-     "a25": 1.878,
-     "m25": 1.526,
-     "a30": 1.39,
-     "m30": 1.037
+     "a25": 1.905,
+     "m25": 1.548,
+     "a30": 1.409,
+     "m30": 1.052
     }
    }
   },
@@ -1681,12 +1685,12 @@
    "averageTermOf1": 0.753,
    "ask": {
     "designTarget": 4.527,
-    "typical": 2.401,
-    "warm": 2.626,
-    "worst": 4.304,
-    "ordered": 3.477,
-    "opened": 3.436,
-    "openedWorst": 7.916
+    "typical": 2.807,
+    "warm": 3.086,
+    "worst": 4.082,
+    "lowFlux": 4.085,
+    "second": 3.861,
+    "secondWorst": 7.916
    },
    "allow": {
     "asDesigned": {
@@ -1696,16 +1700,16 @@
      "m30": 0.504
     },
     "structurePost": {
-     "a25": 0.945,
-     "m25": 0.748,
-     "a30": 0.707,
-     "m30": 0.511
+     "a25": 0.952,
+     "m25": 0.753,
+     "a30": 0.711,
+     "m30": 0.514
     },
     "frontFan": {
-     "a25": 1.214,
-     "m25": 0.987,
-     "a30": 0.898,
-     "m30": 0.67
+     "a25": 1.224,
+     "m25": 0.995,
+     "a30": 0.905,
+     "m30": 0.676
     }
    },
    "small": {
@@ -1716,16 +1720,16 @@
      "m30": 1.125
     },
     "structurePost": {
-     "a25": 2.139,
-     "m25": 1.698,
-     "a30": 1.608,
-     "m30": 1.168
+     "a25": 2.178,
+     "m25": 1.729,
+     "a30": 1.637,
+     "m30": 1.189
     },
     "frontFan": {
-     "a25": 2.474,
-     "m25": 2.01,
-     "a30": 1.829,
-     "m30": 1.366
+     "a25": 2.522,
+     "m25": 2.049,
+     "a30": 1.864,
+     "m30": 1.392
     }
    }
   },
@@ -1737,12 +1741,12 @@
    "averageTermOf1": 0.082,
    "ask": {
     "designTarget": 0.543,
-    "typical": 0.324,
-    "warm": 0.354,
-    "worst": 0.565,
-    "ordered": 0.463,
-    "opened": 0.492,
-    "openedWorst": 1.044
+    "typical": 0.357,
+    "warm": 0.392,
+    "worst": 0.513,
+    "lowFlux": 0.515,
+    "second": 0.546,
+    "secondWorst": 1.044
    },
    "allow": {
     "asDesigned": {
@@ -1752,16 +1756,16 @@
      "m30": 0.382
     },
     "structurePost": {
-     "a25": 0.718,
-     "m25": 0.567,
-     "a30": 0.536,
-     "m30": 0.386
+     "a25": 0.722,
+     "m25": 0.57,
+     "a30": 0.538,
+     "m30": 0.388
     },
     "frontFan": {
-     "a25": 0.962,
-     "m25": 0.781,
-     "a30": 0.711,
-     "m30": 0.531
+     "a25": 0.968,
+     "m25": 0.786,
+     "a30": 0.715,
+     "m30": 0.534
     }
    },
    "small": {
@@ -1772,16 +1776,16 @@
      "m30": 0.802
     },
     "structurePost": {
-     "a25": 1.517,
-     "m25": 1.201,
-     "a30": 1.136,
-     "m30": 0.822
+     "a25": 1.535,
+     "m25": 1.216,
+     "a30": 1.15,
+     "m30": 0.833
     },
     "frontFan": {
-     "a25": 1.878,
-     "m25": 1.526,
-     "a30": 1.39,
-     "m30": 1.037
+     "a25": 1.905,
+     "m25": 1.548,
+     "a30": 1.409,
+     "m30": 1.052
     }
    }
   },
@@ -1793,12 +1797,12 @@
    "averageTermOf1": 0.892,
    "ask": {
     "designTarget": 5.614,
-    "typical": 2.933,
-    "warm": 3.209,
-    "worst": 5.263,
-    "ordered": 4.255,
-    "opened": 4.224,
-    "openedWorst": 9.748
+    "typical": 3.461,
+    "warm": 3.804,
+    "worst": 5.038,
+    "lowFlux": 5.04,
+    "second": 4.751,
+    "secondWorst": 9.748
    },
    "allow": {
     "asDesigned": {
@@ -1808,16 +1812,16 @@
      "m30": 0.575
     },
     "structurePost": {
-     "a25": 1.079,
-     "m25": 0.854,
-     "a30": 0.807,
-     "m30": 0.584
+     "a25": 1.088,
+     "m25": 0.861,
+     "a30": 0.814,
+     "m30": 0.589
     },
     "frontFan": {
-     "a25": 1.361,
-     "m25": 1.106,
-     "a30": 1.006,
-     "m30": 0.751
+     "a25": 1.374,
+     "m25": 1.117,
+     "a30": 1.016,
+     "m30": 0.758
     }
    },
    "small": {
@@ -1828,16 +1832,16 @@
      "m30": 1.091
     },
     "structurePost": {
-     "a25": 2.072,
-     "m25": 1.646,
-     "a30": 1.557,
-     "m30": 1.132
+     "a25": 2.108,
+     "m25": 1.675,
+     "a30": 1.584,
+     "m30": 1.151
     },
     "frontFan": {
-     "a25": 2.377,
-     "m25": 1.931,
-     "a30": 1.759,
-     "m30": 1.312
+     "a25": 2.421,
+     "m25": 1.967,
+     "a30": 1.791,
+     "m30": 1.337
     }
    }
   },
@@ -1849,12 +1853,12 @@
    "averageTermOf1": 0.066,
    "ask": {
     "designTarget": 0.398,
-    "typical": 0.241,
-    "warm": 0.264,
-    "worst": 0.419,
-    "ordered": 0.344,
-    "opened": 0.371,
-    "openedWorst": 0.779
+    "typical": 0.264,
+    "warm": 0.289,
+    "worst": 0.379,
+    "lowFlux": 0.38,
+    "second": 0.412,
+    "secondWorst": 0.779
    },
    "allow": {
     "asDesigned": {
@@ -1864,16 +1868,16 @@
      "m30": 0.273
     },
     "structurePost": {
-     "a25": 0.516,
-     "m25": 0.402,
-     "a30": 0.387,
-     "m30": 0.275
+     "a25": 0.518,
+     "m25": 0.403,
+     "a30": 0.388,
+     "m30": 0.276
     },
     "frontFan": {
-     "a25": 0.686,
-     "m25": 0.551,
-     "a30": 0.512,
-     "m30": 0.378
+     "a25": 0.689,
+     "m25": 0.554,
+     "a30": 0.514,
+     "m30": 0.379
     }
    }
   },
@@ -1885,12 +1889,12 @@
    "averageTermOf1": 0.05,
    "ask": {
     "designTarget": 0.365,
-    "typical": 0.207,
-    "warm": 0.226,
-    "worst": 0.365,
-    "ordered": 0.297,
-    "opened": 0.302,
-    "openedWorst": 0.664
+    "typical": 0.233,
+    "warm": 0.256,
+    "worst": 0.337,
+    "lowFlux": 0.338,
+    "second": 0.337,
+    "secondWorst": 0.664
    },
    "allow": {
     "asDesigned": {
@@ -1900,16 +1904,16 @@
      "m30": 0.833
     },
     "structurePost": {
-     "a25": 1.576,
-     "m25": 1.255,
-     "a30": 1.174,
-     "m30": 0.855
+     "a25": 1.596,
+     "m25": 1.271,
+     "a30": 1.189,
+     "m30": 0.866
     },
     "frontFan": {
-     "a25": 1.792,
-     "m25": 1.455,
-     "a30": 1.326,
-     "m30": 0.989
+     "a25": 1.816,
+     "m25": 1.475,
+     "a30": 1.344,
+     "m30": 1.002
     }
    }
   },
@@ -1921,12 +1925,12 @@
    "averageTermOf1": 0.404,
    "ask": {
     "designTarget": 2.219,
-    "typical": 0.679,
-    "warm": 0.75,
-    "worst": 1.328,
-    "ordered": 1.003,
-    "opened": 0.886,
-    "openedWorst": 2.056
+    "typical": 0.757,
+    "warm": 0.838,
+    "worst": 1.278,
+    "lowFlux": 1.12,
+    "second": 0.972,
+    "secondWorst": 2.056
    },
    "allow": {
     "asDesigned": {
@@ -1936,16 +1940,16 @@
      "m30": 0.731
     },
     "structurePost": {
-     "a25": 1.381,
-     "m25": 1.093,
-     "a30": 1.034,
-     "m30": 0.748
+     "a25": 1.396,
+     "m25": 1.105,
+     "a30": 1.045,
+     "m30": 0.756
     },
     "frontFan": {
-     "a25": 1.716,
-     "m25": 1.394,
-     "a30": 1.27,
-     "m30": 0.947
+     "a25": 1.738,
+     "m25": 1.412,
+     "a30": 1.286,
+     "m30": 0.959
     }
    }
   }
@@ -2089,7 +2093,6 @@
    "zones": "own",
    "a25": [
     "Alzheimer's, Woźniak-Mitał",
-    "Mild impairment, Papi",
     "Depression, Cassano",
     "Anxiety, Maiello",
     "Brain injury, Naeser",
@@ -2111,8 +2114,7 @@
    ],
    "m30": [
     "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
+    "Brain injury, Naeser"
    ]
   },
   {
@@ -2147,8 +2149,7 @@
     "Mild impairment, Papi",
     "Depression, Cassano",
     "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
+    "Brain injury, Naeser"
    ]
   },
   {
@@ -2157,7 +2158,6 @@
    "zones": "own",
    "a25": [
     "Alzheimer's, Woźniak-Mitał",
-    "Mild impairment, Papi",
     "Depression, Cassano",
     "Anxiety, Maiello",
     "Brain injury, Naeser",
@@ -2178,10 +2178,8 @@
     "Parkinson's"
    ],
    "m30": [
-    "Depression, Cassano",
     "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
+    "Brain injury, Naeser"
    ]
   },
   {
@@ -2216,8 +2214,7 @@
     "Mild impairment, Papi",
     "Depression, Cassano",
     "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
+    "Brain injury, Naeser"
    ]
   },
   {
@@ -2225,8 +2222,6 @@
    "post": "frontFan",
    "zones": "own",
    "a25": [
-    "Anxiety Relief",
-    "ADHD Focus",
     "Alzheimer's, Woźniak-Mitał",
     "Mild impairment, Papi",
     "Depression, Cassano",
@@ -2236,7 +2231,6 @@
    ],
    "a30": [
     "Alzheimer's, Woźniak-Mitał",
-    "Mild impairment, Papi",
     "Depression, Cassano",
     "Anxiety, Maiello",
     "Brain injury, Naeser",
@@ -2244,7 +2238,6 @@
    ],
    "m25": [
     "Alzheimer's, Woźniak-Mitał",
-    "Mild impairment, Papi",
     "Depression, Cassano",
     "Anxiety, Maiello",
     "Brain injury, Naeser",
@@ -2263,12 +2256,9 @@
    "post": "frontFan",
    "zones": "small",
    "a25": [
-    "Anxiety Relief",
-    "ADHD Focus",
     "Alzheimer's, Woźniak-Mitał",
     "Mild impairment, Papi",
     "Depression, Cassano",
-    "Depression, Schiffer",
     "Anxiety, Maiello",
     "Brain injury, Naeser",
     "Parkinson's"
@@ -2323,10 +2313,7 @@
     "Brain injury, Naeser",
     "Parkinson's"
    ],
-   "m30": [
-    "Anxiety, Maiello",
-    "Brain injury, Naeser"
-   ]
+   "m30": []
   },
   {
    "leds": "warm",
@@ -2357,10 +2344,8 @@
     "Parkinson's"
    ],
    "m30": [
-    "Mild impairment, Papi",
     "Depression, Cassano",
-    "Anxiety, Maiello",
-    "Brain injury, Naeser"
+    "Anxiety, Maiello"
    ]
   },
   {
@@ -2388,10 +2373,7 @@
     "Brain injury, Naeser",
     "Parkinson's"
    ],
-   "m30": [
-    "Anxiety, Maiello",
-    "Brain injury, Naeser"
-   ]
+   "m30": []
   },
   {
    "leds": "warm",
@@ -2422,10 +2404,8 @@
     "Parkinson's"
    ],
    "m30": [
-    "Mild impairment, Papi",
     "Depression, Cassano",
-    "Anxiety, Maiello",
-    "Brain injury, Naeser"
+    "Anxiety, Maiello"
    ]
   },
   {
@@ -2433,7 +2413,6 @@
    "post": "frontFan",
    "zones": "own",
    "a25": [
-    "Anxiety Relief",
     "Alzheimer's, Woźniak-Mitał",
     "Mild impairment, Papi",
     "Depression, Cassano",
@@ -2450,14 +2429,12 @@
    ],
    "m25": [
     "Alzheimer's, Woźniak-Mitał",
-    "Mild impairment, Papi",
     "Depression, Cassano",
     "Anxiety, Maiello",
     "Brain injury, Naeser",
     "Parkinson's"
    ],
    "m30": [
-    "Alzheimer's, Woźniak-Mitał",
     "Depression, Cassano",
     "Anxiety, Maiello",
     "Brain injury, Naeser",
@@ -2469,7 +2446,6 @@
    "post": "frontFan",
    "zones": "small",
    "a25": [
-    "Anxiety Relief",
     "Alzheimer's, Woźniak-Mitał",
     "Mild impairment, Papi",
     "Depression, Cassano",
@@ -2494,7 +2470,6 @@
     "Parkinson's"
    ],
    "m30": [
-    "Alzheimer's, Woźniak-Mitał",
     "Mild impairment, Papi",
     "Depression, Cassano",
     "Anxiety, Maiello",
@@ -2507,13 +2482,20 @@
    "post": "asDesigned",
    "zones": "own",
    "a25": [
+    "Alzheimer's, Woźniak-Mitał",
     "Depression, Cassano",
     "Anxiety, Maiello",
     "Brain injury, Naeser",
     "Parkinson's"
    ],
-   "a30": [],
-   "m25": [],
+   "a30": [
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
+   "m25": [
+    "Anxiety, Maiello",
+    "Brain injury, Naeser"
+   ],
    "m30": []
   },
   {
@@ -2521,71 +2503,8 @@
    "post": "asDesigned",
    "zones": "small",
    "a25": [
-    "Mild impairment, Papi",
-    "Depression, Cassano",
-    "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
-   ],
-   "a30": [
-    "Depression, Cassano",
-    "Anxiety, Maiello"
-   ],
-   "m25": [
-    "Depression, Cassano",
-    "Anxiety, Maiello"
-   ],
-   "m30": [
-    "Depression, Cassano",
-    "Anxiety, Maiello"
-   ]
-  },
-  {
-   "leds": "worst",
-   "post": "structurePost",
-   "zones": "own",
-   "a25": [
-    "Depression, Cassano",
-    "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
-   ],
-   "a30": [],
-   "m25": [
-    "Anxiety, Maiello"
-   ],
-   "m30": []
-  },
-  {
-   "leds": "worst",
-   "post": "structurePost",
-   "zones": "small",
-   "a25": [
-    "Mild impairment, Papi",
-    "Depression, Cassano",
-    "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
-   ],
-   "a30": [
-    "Depression, Cassano",
-    "Anxiety, Maiello"
-   ],
-   "m25": [
-    "Depression, Cassano",
-    "Anxiety, Maiello"
-   ],
-   "m30": [
-    "Depression, Cassano",
-    "Anxiety, Maiello"
-   ]
-  },
-  {
-   "leds": "worst",
-   "post": "frontFan",
-   "zones": "own",
-   "a25": [
     "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
     "Depression, Cassano",
     "Anxiety, Maiello",
     "Brain injury, Naeser",
@@ -2597,102 +2516,18 @@
     "Brain injury, Naeser"
    ],
    "m25": [
-    "Alzheimer's, Woźniak-Mitał",
-    "Depression, Cassano",
-    "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
-   ],
-   "m30": []
-  },
-  {
-   "leds": "worst",
-   "post": "frontFan",
-   "zones": "small",
-   "a25": [
-    "Alzheimer's, Woźniak-Mitał",
-    "Mild impairment, Papi",
-    "Depression, Cassano",
-    "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
-   ],
-   "a30": [
     "Mild impairment, Papi",
     "Depression, Cassano",
     "Anxiety, Maiello",
     "Brain injury, Naeser"
    ],
-   "m25": [
-    "Alzheimer's, Woźniak-Mitał",
-    "Mild impairment, Papi",
-    "Depression, Cassano",
-    "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
-   ],
    "m30": [
     "Depression, Cassano",
     "Anxiety, Maiello"
    ]
   },
   {
-   "leds": "ordered",
-   "post": "asDesigned",
-   "zones": "own",
-   "a25": [
-    "Alzheimer's, Woźniak-Mitał",
-    "Depression, Cassano",
-    "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
-   ],
-   "a30": [
-    "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
-   ],
-   "m25": [
-    "Depression, Cassano",
-    "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
-   ],
-   "m30": []
-  },
-  {
-   "leds": "ordered",
-   "post": "asDesigned",
-   "zones": "small",
-   "a25": [
-    "Alzheimer's, Woźniak-Mitał",
-    "Mild impairment, Papi",
-    "Depression, Cassano",
-    "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
-   ],
-   "a30": [
-    "Mild impairment, Papi",
-    "Depression, Cassano",
-    "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
-   ],
-   "m25": [
-    "Mild impairment, Papi",
-    "Depression, Cassano",
-    "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
-   ],
-   "m30": [
-    "Depression, Cassano",
-    "Anxiety, Maiello"
-   ]
-  },
-  {
-   "leds": "ordered",
+   "leds": "worst",
    "post": "structurePost",
    "zones": "own",
    "a25": [
@@ -2704,19 +2539,16 @@
    ],
    "a30": [
     "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
+    "Brain injury, Naeser"
    ],
    "m25": [
-    "Depression, Cassano",
     "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
+    "Brain injury, Naeser"
    ],
    "m30": []
   },
   {
-   "leds": "ordered",
+   "leds": "worst",
    "post": "structurePost",
    "zones": "small",
    "a25": [
@@ -2728,18 +2560,15 @@
     "Parkinson's"
    ],
    "a30": [
-    "Mild impairment, Papi",
     "Depression, Cassano",
     "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
+    "Brain injury, Naeser"
    ],
    "m25": [
     "Mild impairment, Papi",
     "Depression, Cassano",
     "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
+    "Brain injury, Naeser"
    ],
    "m30": [
     "Depression, Cassano",
@@ -2747,7 +2576,7 @@
    ]
   },
   {
-   "leds": "ordered",
+   "leds": "worst",
    "post": "frontFan",
    "zones": "own",
    "a25": [
@@ -2777,7 +2606,7 @@
    ]
   },
   {
-   "leds": "ordered",
+   "leds": "worst",
    "post": "frontFan",
    "zones": "small",
    "a25": [
@@ -2805,14 +2634,13 @@
     "Parkinson's"
    ],
    "m30": [
-    "Mild impairment, Papi",
     "Depression, Cassano",
     "Anxiety, Maiello",
     "Brain injury, Naeser"
    ]
   },
   {
-   "leds": "opened",
+   "leds": "lowFlux",
    "post": "asDesigned",
    "zones": "own",
    "a25": [
@@ -2824,18 +2652,16 @@
    ],
    "a30": [
     "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
+    "Brain injury, Naeser"
    ],
    "m25": [
     "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
+    "Brain injury, Naeser"
    ],
    "m30": []
   },
   {
-   "leds": "opened",
+   "leds": "lowFlux",
    "post": "asDesigned",
    "zones": "small",
    "a25": [
@@ -2847,18 +2673,15 @@
     "Parkinson's"
    ],
    "a30": [
-    "Mild impairment, Papi",
     "Depression, Cassano",
     "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
+    "Brain injury, Naeser"
    ],
    "m25": [
     "Mild impairment, Papi",
     "Depression, Cassano",
     "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
+    "Brain injury, Naeser"
    ],
    "m30": [
     "Depression, Cassano",
@@ -2866,7 +2689,7 @@
    ]
   },
   {
-   "leds": "opened",
+   "leds": "lowFlux",
    "post": "structurePost",
    "zones": "own",
    "a25": [
@@ -2878,18 +2701,16 @@
    ],
    "a30": [
     "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
+    "Brain injury, Naeser"
    ],
    "m25": [
     "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
+    "Brain injury, Naeser"
    ],
    "m30": []
   },
   {
-   "leds": "opened",
+   "leds": "lowFlux",
    "post": "structurePost",
    "zones": "small",
    "a25": [
@@ -2901,18 +2722,15 @@
     "Parkinson's"
    ],
    "a30": [
-    "Mild impairment, Papi",
     "Depression, Cassano",
     "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
+    "Brain injury, Naeser"
    ],
    "m25": [
     "Mild impairment, Papi",
     "Depression, Cassano",
     "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
+    "Brain injury, Naeser"
    ],
    "m30": [
     "Depression, Cassano",
@@ -2920,7 +2738,7 @@
    ]
   },
   {
-   "leds": "opened",
+   "leds": "lowFlux",
    "post": "frontFan",
    "zones": "own",
    "a25": [
@@ -2945,13 +2763,11 @@
     "Parkinson's"
    ],
    "m30": [
-    "Anxiety, Maiello",
-    "Brain injury, Naeser",
-    "Parkinson's"
+    "Anxiety, Maiello"
    ]
   },
   {
-   "leds": "opened",
+   "leds": "lowFlux",
    "post": "frontFan",
    "zones": "small",
    "a25": [
@@ -2979,15 +2795,170 @@
     "Parkinson's"
    ],
    "m30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ]
+  },
+  {
+   "leds": "second",
+   "post": "asDesigned",
+   "zones": "own",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Parkinson's"
+   ],
+   "m25": [
+    "Anxiety, Maiello",
+    "Parkinson's"
+   ],
+   "m30": []
+  },
+  {
+   "leds": "second",
+   "post": "asDesigned",
+   "zones": "small",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
     "Mild impairment, Papi",
     "Depression, Cassano",
     "Anxiety, Maiello",
     "Brain injury, Naeser",
     "Parkinson's"
+   ],
+   "a30": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Parkinson's"
+   ],
+   "m25": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Parkinson's"
+   ],
+   "m30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
    ]
   },
   {
-   "leds": "openedWorst",
+   "leds": "second",
+   "post": "structurePost",
+   "zones": "own",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Parkinson's"
+   ],
+   "m25": [
+    "Anxiety, Maiello",
+    "Parkinson's"
+   ],
+   "m30": []
+  },
+  {
+   "leds": "second",
+   "post": "structurePost",
+   "zones": "small",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Parkinson's"
+   ],
+   "m25": [
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Parkinson's"
+   ],
+   "m30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ]
+  },
+  {
+   "leds": "second",
+   "post": "frontFan",
+   "zones": "own",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m30": []
+  },
+  {
+   "leds": "second",
+   "post": "frontFan",
+   "zones": "small",
+   "a25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "a30": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m25": [
+    "Alzheimer's, Woźniak-Mitał",
+    "Mild impairment, Papi",
+    "Depression, Cassano",
+    "Anxiety, Maiello",
+    "Brain injury, Naeser",
+    "Parkinson's"
+   ],
+   "m30": [
+    "Depression, Cassano",
+    "Anxiety, Maiello"
+   ]
+  },
+  {
+   "leds": "secondWorst",
    "post": "asDesigned",
    "zones": "own",
    "a25": [],
@@ -2996,7 +2967,7 @@
    "m30": []
   },
   {
-   "leds": "openedWorst",
+   "leds": "secondWorst",
    "post": "asDesigned",
    "zones": "small",
    "a25": [
@@ -3012,7 +2983,7 @@
    "m30": []
   },
   {
-   "leds": "openedWorst",
+   "leds": "secondWorst",
    "post": "structurePost",
    "zones": "own",
    "a25": [],
@@ -3021,7 +2992,7 @@
    "m30": []
   },
   {
-   "leds": "openedWorst",
+   "leds": "secondWorst",
    "post": "structurePost",
    "zones": "small",
    "a25": [
@@ -3037,7 +3008,7 @@
    "m30": []
   },
   {
-   "leds": "openedWorst",
+   "leds": "secondWorst",
    "post": "frontFan",
    "zones": "own",
    "a25": [],
@@ -3046,7 +3017,7 @@
    "m30": []
   },
   {
-   "leds": "openedWorst",
+   "leds": "secondWorst",
    "post": "frontFan",
    "zones": "small",
    "a25": [
@@ -3061,64 +3032,66 @@
     "Depression, Cassano",
     "Anxiety, Maiello"
    ],
-   "m30": []
+   "m30": [
+    "Anxiety, Maiello"
+   ]
   }
  ],
  "shareOfAuthoredLightThatFitsPct": [
   {
    "name": "Gamma Focus",
-   "room25": 50,
-   "room30": 37
-  },
-  {
-   "name": "Alpha Calm",
-   "room25": 47,
-   "room30": 35
-  },
-  {
-   "name": "Deep Sleep",
-   "room25": 85,
-   "room30": 64
-  },
-  {
-   "name": "Anxiety Relief",
-   "room25": 83,
-   "room30": 62
-  },
-  {
-   "name": "Flow State",
-   "room25": 49,
-   "room30": 37
-  },
-  {
-   "name": "Vascular Baseline",
-   "room25": 11,
-   "room30": 8
-  },
-  {
-   "name": "ADHD Focus",
-   "room25": 78,
-   "room30": 58
-  },
-  {
-   "name": "Focus Prime",
    "room25": 44,
    "room30": 33
   },
   {
-   "name": "Gamma + Theta",
-   "room25": 52,
-   "room30": 39
+   "name": "Alpha Calm",
+   "room25": 41,
+   "room30": 31
   },
   {
-   "name": "Full T1 Immersive",
-   "room25": 47,
+   "name": "Deep Sleep",
+   "room25": 76,
+   "room30": 57
+  },
+  {
+   "name": "Anxiety Relief",
+   "room25": 74,
+   "room30": 56
+  },
+  {
+   "name": "Flow State",
+   "room25": 44,
+   "room30": 33
+  },
+  {
+   "name": "Vascular Baseline",
+   "room25": 10,
+   "room30": 7
+  },
+  {
+   "name": "ADHD Focus",
+   "room25": 69,
+   "room30": 52
+  },
+  {
+   "name": "Focus Prime",
+   "room25": 39,
+   "room30": 29
+  },
+  {
+   "name": "Gamma + Theta",
+   "room25": 46,
    "room30": 35
   },
   {
+   "name": "Full T1 Immersive",
+   "room25": 41,
+   "room30": 31
+  },
+  {
    "name": "Alzheimer's, Chun",
-   "room25": 73,
-   "room30": 54
+   "room25": 62,
+   "room30": 46
   },
   {
    "name": "Alzheimer's, Woźniak-Mitał",
@@ -3127,8 +3100,8 @@
   },
   {
    "name": "Mild impairment, Papi",
-   "room25": 100,
-   "room30": 79
+   "room25": 91,
+   "room30": 68
   },
   {
    "name": "Depression, Cassano",
@@ -3137,8 +3110,8 @@
   },
   {
    "name": "Depression, Schiffer",
-   "room25": 39,
-   "room30": 29
+   "room25": 34,
+   "room30": 25
   },
   {
    "name": "Anxiety, Maiello",
@@ -3147,8 +3120,8 @@
   },
   {
    "name": "Anxiety, Wang",
-   "room25": 37,
-   "room30": 28
+   "room25": 31,
+   "room30": 24
   },
   {
    "name": "Brain injury, Naeser",
@@ -3165,48 +3138,48 @@
   {
    "name": "Alzheimer's, Chun",
    "ownZones": {
-    "room25": 70,
-    "room30": 77
+    "room25": 73,
+    "room30": 81
    }
   },
   {
    "name": "Alzheimer's, Woźniak-Mitał",
    "ownZones": {
-    "room25": 45,
-    "room30": 53
+    "room25": 47,
+    "room30": 55
    }
   },
   {
    "name": "Mild impairment, Papi",
    "ownZones": {
-    "room25": 59,
-    "room30": 67
+    "room25": 62,
+    "room30": 71
    },
    "smallZones": {
-    "room25": 38,
-    "room30": 46
+    "room25": 40,
+    "room30": 48
    }
   },
   {
    "name": "Depression, Cassano",
    "ownZones": {
-    "room25": 42,
-    "room30": 51
+    "room25": 43,
+    "room30": 52
    },
    "smallZones": {
-    "room25": 24,
+    "room25": 25,
     "room30": 31
    }
   },
   {
    "name": "Depression, Schiffer",
    "ownZones": {
-    "room25": 85,
-    "room30": 91
+    "room25": 89,
+    "room30": 95
    },
    "smallZones": {
-    "room25": 64,
-    "room30": 72
+    "room25": 66,
+    "room30": 75
    }
   },
   {
@@ -3223,30 +3196,30 @@
   {
    "name": "Anxiety, Wang",
    "ownZones": {
-    "room25": 86,
-    "room30": 92
+    "room25": 91,
+    "room30": 97
    },
    "smallZones": {
-    "room25": 70,
-    "room30": 78
+    "room25": 74,
+    "room30": 81
    }
   },
   {
    "name": "Brain injury, Naeser",
    "ownZones": {
-    "room25": 38,
-    "room30": 46
+    "room25": 39,
+    "room30": 47
    }
   }
  ],
  "leastRedEfficiencyPctParkinsons30": [
   {
    "withNirAtPct": 60,
-   "leastRedPct": 59
+   "leastRedPct": 61
   },
   {
    "withNirAtPct": 53,
-   "leastRedPct": 68
+   "leastRedPct": 71
   }
  ]
 }
