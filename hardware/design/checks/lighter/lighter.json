@@ -1,0 +1,2014 @@
+{
+ "_generator": "hardware/design/checks/lighter/lighter.ts",
+ "_status": "Calculated from assumed geometry, not weighed. Working file, not a controlled document.",
+ "bands": {
+  "doc": [
+   0.9,
+   1.2
+  ],
+  "read": [
+   0.95,
+   1.05
+  ],
+  "geo": [
+   0.8,
+   1.35
+  ],
+  "ext": [
+   0.8,
+   1.35
+  ],
+  "asm": [
+   0.6,
+   1.7
+  ]
+ },
+ "growth": [
+  0,
+  0.12,
+  0.3
+ ],
+ "parts": {
+  "goggles": {
+   "label": "Goggles and arms",
+   "weightReport": [
+    90,
+    130,
+    220
+   ],
+   "options": [
+    {
+     "id": "G0",
+     "name": "Plain build",
+     "low": 67,
+     "nominal": 100,
+     "high": 166,
+     "at": [
+      100,
+      12
+     ],
+     "lines": [
+      {
+       "item": "Two lenses, polycarbonate",
+       "g": 10.4,
+       "src": "geo",
+       "note": "2 mm; only a floor of 0.38 mm is on file"
+      },
+      {
+       "item": "Light film: 108 micro-LEDs a lens, flex, diffuser",
+       "g": 2.8,
+       "src": "geo",
+       "note": "0.35 kg/m2 of flex and parts"
+      },
+      {
+       "item": "Two rims, PA12 with 30 % glass",
+       "g": 15.9,
+       "src": "geo",
+       "note": "35 mm2 between magnet pockets; full 1 mm walls at each pocket"
+      },
+      {
+       "item": "Shade rail and lens catch",
+       "g": 2.5,
+       "src": "geo"
+      },
+      {
+       "item": "Twelve magnets, 5 x 2 mm N42",
+       "g": 3.5,
+       "src": "doc",
+       "note": "NP-TOOL-LENS-001"
+      },
+      {
+       "item": "Bridge",
+       "g": 4,
+       "src": "asm"
+      },
+      {
+       "item": "Light seal",
+       "g": 11.9,
+       "src": "geo",
+       "note": "solid silicone skirt"
+      },
+      {
+       "item": "Two boards, sensors, seat magnet",
+       "g": 3,
+       "src": "geo",
+       "note": "45 x 9 mm each"
+      },
+      {
+       "item": "Cable and plug",
+       "g": 11,
+       "src": "asm"
+      },
+      {
+       "item": "Two arms",
+       "g": 16,
+       "src": "geo",
+       "note": "110 mm hollow section"
+      },
+      {
+       "item": "Hinges and joints to the shell edge",
+       "g": 8,
+       "src": "asm"
+      }
+     ]
+    },
+    {
+     "id": "G1",
+     "name": "Thinner lens, cored rims, foam seal, slim arms",
+     "low": 44,
+     "nominal": 66,
+     "high": 109,
+     "at": [
+      100,
+      12
+     ],
+     "lines": [
+      {
+       "item": "Two lenses, polycarbonate",
+       "g": 7.8,
+       "src": "geo",
+       "note": "1.5 mm; only a floor of 0.38 mm is on file"
+      },
+      {
+       "item": "Light film: 108 micro-LEDs a lens, flex, diffuser",
+       "g": 2.8,
+       "src": "geo",
+       "note": "0.35 kg/m2 of flex and parts"
+      },
+      {
+       "item": "Two rims, PA12 with 30 % glass",
+       "g": 9.9,
+       "src": "geo",
+       "note": "18 mm2 between magnet pockets; full 1 mm walls at each pocket"
+      },
+      {
+       "item": "Shade rail and lens catch",
+       "g": 2.5,
+       "src": "geo"
+      },
+      {
+       "item": "Twelve magnets, 5 x 2 mm N42",
+       "g": 3.5,
+       "src": "doc",
+       "note": "NP-TOOL-LENS-001"
+      },
+      {
+       "item": "Bridge",
+       "g": 4,
+       "src": "asm"
+      },
+      {
+       "item": "Light seal",
+       "g": 3,
+       "src": "geo",
+       "note": "closed-cell foam, replaceable"
+      },
+      {
+       "item": "Two boards, sensors, seat magnet",
+       "g": 3,
+       "src": "geo",
+       "note": "45 x 9 mm each"
+      },
+      {
+       "item": "Cable and plug",
+       "g": 7,
+       "src": "asm"
+      },
+      {
+       "item": "Two arms",
+       "g": 10,
+       "src": "geo",
+       "note": "110 mm hollow section"
+      },
+      {
+       "item": "Hinges and joints to the shell edge",
+       "g": 5,
+       "src": "asm"
+      }
+     ]
+    },
+    {
+     "id": "G2",
+     "name": "G1 on its own spectacle temples",
+     "low": 42,
+     "nominal": 65,
+     "high": 113,
+     "at": [
+      90,
+      10
+     ],
+     "lines": [
+      {
+       "item": "Two lenses, polycarbonate",
+       "g": 7.8,
+       "src": "geo",
+       "note": "1.5 mm; only a floor of 0.38 mm is on file"
+      },
+      {
+       "item": "Light film: 108 micro-LEDs a lens, flex, diffuser",
+       "g": 2.8,
+       "src": "geo",
+       "note": "0.35 kg/m2 of flex and parts"
+      },
+      {
+       "item": "Two rims, PA12 with 30 % glass",
+       "g": 9.9,
+       "src": "geo",
+       "note": "18 mm2 between magnet pockets; full 1 mm walls at each pocket"
+      },
+      {
+       "item": "Shade rail and lens catch",
+       "g": 2.5,
+       "src": "geo"
+      },
+      {
+       "item": "Twelve magnets, 5 x 2 mm N42",
+       "g": 3.5,
+       "src": "doc",
+       "note": "NP-TOOL-LENS-001"
+      },
+      {
+       "item": "Bridge",
+       "g": 4,
+       "src": "asm"
+      },
+      {
+       "item": "Light seal",
+       "g": 3,
+       "src": "geo",
+       "note": "closed-cell foam, replaceable"
+      },
+      {
+       "item": "Two boards, sensors, seat magnet",
+       "g": 3,
+       "src": "geo",
+       "note": "45 x 9 mm each"
+      },
+      {
+       "item": "Cable and plug",
+       "g": 7,
+       "src": "asm"
+      },
+      {
+       "item": "Two spectacle temples and hinges",
+       "g": 13,
+       "src": "asm"
+      },
+      {
+       "item": "Nose pads",
+       "g": 1.5,
+       "src": "asm"
+      }
+     ]
+    },
+    {
+     "id": "G3",
+     "name": "G1 on its own head strap",
+     "low": 43,
+     "nominal": 68,
+     "high": 119,
+     "at": [
+      82,
+      14
+     ],
+     "lines": [
+      {
+       "item": "Two lenses, polycarbonate",
+       "g": 7.8,
+       "src": "geo",
+       "note": "1.5 mm; only a floor of 0.38 mm is on file"
+      },
+      {
+       "item": "Light film: 108 micro-LEDs a lens, flex, diffuser",
+       "g": 2.8,
+       "src": "geo",
+       "note": "0.35 kg/m2 of flex and parts"
+      },
+      {
+       "item": "Two rims, PA12 with 30 % glass",
+       "g": 9.9,
+       "src": "geo",
+       "note": "18 mm2 between magnet pockets; full 1 mm walls at each pocket"
+      },
+      {
+       "item": "Shade rail and lens catch",
+       "g": 2.5,
+       "src": "geo"
+      },
+      {
+       "item": "Twelve magnets, 5 x 2 mm N42",
+       "g": 3.5,
+       "src": "doc",
+       "note": "NP-TOOL-LENS-001"
+      },
+      {
+       "item": "Bridge",
+       "g": 4,
+       "src": "asm"
+      },
+      {
+       "item": "Light seal",
+       "g": 3,
+       "src": "geo",
+       "note": "closed-cell foam, replaceable"
+      },
+      {
+       "item": "Two boards, sensors, seat magnet",
+       "g": 3,
+       "src": "geo",
+       "note": "45 x 9 mm each"
+      },
+      {
+       "item": "Cable and plug",
+       "g": 7,
+       "src": "asm"
+      },
+      {
+       "item": "Head strap and buckles",
+       "g": 16,
+       "src": "asm"
+      },
+      {
+       "item": "Nose pads",
+       "g": 1.5,
+       "src": "asm"
+      }
+     ]
+    },
+    {
+     "id": "G4",
+     "name": "G1 with the opaque shade on",
+     "low": 52,
+     "nominal": 77,
+     "high": 127,
+     "at": [
+      100,
+      12
+     ],
+     "lines": [
+      {
+       "item": "Two lenses, polycarbonate",
+       "g": 7.8,
+       "src": "geo",
+       "note": "1.5 mm; only a floor of 0.38 mm is on file"
+      },
+      {
+       "item": "Light film: 108 micro-LEDs a lens, flex, diffuser",
+       "g": 2.8,
+       "src": "geo",
+       "note": "0.35 kg/m2 of flex and parts"
+      },
+      {
+       "item": "Two rims, PA12 with 30 % glass",
+       "g": 9.9,
+       "src": "geo",
+       "note": "18 mm2 between magnet pockets; full 1 mm walls at each pocket"
+      },
+      {
+       "item": "Shade rail and lens catch",
+       "g": 2.5,
+       "src": "geo"
+      },
+      {
+       "item": "Twelve magnets, 5 x 2 mm N42",
+       "g": 3.5,
+       "src": "doc",
+       "note": "NP-TOOL-LENS-001"
+      },
+      {
+       "item": "Bridge",
+       "g": 4,
+       "src": "asm"
+      },
+      {
+       "item": "Light seal",
+       "g": 3,
+       "src": "geo",
+       "note": "closed-cell foam, replaceable"
+      },
+      {
+       "item": "Two boards, sensors, seat magnet",
+       "g": 3,
+       "src": "geo",
+       "note": "45 x 9 mm each"
+      },
+      {
+       "item": "Cable and plug",
+       "g": 7,
+       "src": "asm"
+      },
+      {
+       "item": "Two arms",
+       "g": 10,
+       "src": "geo",
+       "note": "110 mm hollow section"
+      },
+      {
+       "item": "Hinges and joints to the shell edge",
+       "g": 5,
+       "src": "asm"
+      },
+      {
+       "item": "Opaque shade, fitted",
+       "g": 9.9,
+       "src": "geo"
+      }
+     ]
+    },
+    {
+     "id": "G5",
+     "name": "Left off when a protocol does not use it",
+     "low": 0,
+     "nominal": 0,
+     "high": 0,
+     "at": [
+      100,
+      12
+     ],
+     "lines": []
+    }
+   ]
+  },
+  "cups": {
+   "label": "Ear cups and arms",
+   "weightReport": [
+    100,
+    180,
+    300
+   ],
+   "options": [
+    {
+     "id": "C0",
+     "name": "Planar driver, magnets both sides, steel arms",
+     "low": 138,
+     "nominal": 200,
+     "high": 323,
+     "at": [
+      -10,
+      -5
+     ],
+     "lines": [
+      {
+       "item": "Two two-sided drivers, 40 mm working face",
+       "g": 66.7,
+       "src": "geo",
+       "note": "no maker's part or mass on file"
+      },
+      {
+       "item": "Two cup shells, 56 mm",
+       "g": 19.9,
+       "src": "geo",
+       "note": "1.5 mm wall"
+      },
+      {
+       "item": "Two foam pads with skin",
+       "g": 6,
+       "src": "geo"
+      },
+      {
+       "item": "Two mesh frames, microphones",
+       "g": 5,
+       "src": "geo"
+      },
+      {
+       "item": "Two aluminium bayonets",
+       "g": 8,
+       "src": "geo",
+       "note": "REQ-AUDIO-06 keeps them aluminium"
+      },
+      {
+       "item": "Two bone elements",
+       "g": 19.2,
+       "src": "ext",
+       "note": "9 to 9.6 g for small ones, 20 g for the B-81"
+      },
+      {
+       "item": "Silicone isolators and springs",
+       "g": 7,
+       "src": "asm"
+      },
+      {
+       "item": "Two arms, sliders, pivots",
+       "g": 31.8,
+       "src": "geo",
+       "note": "steel"
+      },
+      {
+       "item": "Two cables, plugs",
+       "g": 15,
+       "src": "asm"
+      }
+     ]
+    },
+    {
+     "id": "C1",
+     "name": "Planar driver, magnets one side, thin cups, carbon arms",
+     "low": 90,
+     "nominal": 131,
+     "high": 214,
+     "at": [
+      -10,
+      -5
+     ],
+     "lines": [
+      {
+       "item": "Two one-sided drivers, 40 mm working face",
+       "g": 37.3,
+       "src": "geo",
+       "note": "no maker's part or mass on file"
+      },
+      {
+       "item": "Two cup shells, 56 mm",
+       "g": 13.3,
+       "src": "geo",
+       "note": "1 mm wall"
+      },
+      {
+       "item": "Two foam pads with skin",
+       "g": 6,
+       "src": "geo"
+      },
+      {
+       "item": "Two mesh frames, microphones",
+       "g": 5,
+       "src": "geo"
+      },
+      {
+       "item": "Two aluminium bayonets",
+       "g": 5,
+       "src": "geo",
+       "note": "REQ-AUDIO-06 keeps them aluminium"
+      },
+      {
+       "item": "Two bone elements",
+       "g": 19.2,
+       "src": "ext",
+       "note": "9 to 9.6 g for small ones, 20 g for the B-81"
+      },
+      {
+       "item": "Silicone isolators and springs",
+       "g": 7,
+       "src": "asm"
+      },
+      {
+       "item": "Two arms, sliders, pivots",
+       "g": 14.5,
+       "src": "geo",
+       "note": "carbon"
+      },
+      {
+       "item": "Two cables, plugs",
+       "g": 10,
+       "src": "asm"
+      }
+     ]
+    },
+    {
+     "id": "C2",
+     "name": "C1 with one bone element",
+     "low": 81,
+     "nominal": 117,
+     "high": 189,
+     "at": [
+      -10,
+      -5
+     ],
+     "lines": [
+      {
+       "item": "Two one-sided drivers, 40 mm working face",
+       "g": 37.3,
+       "src": "geo",
+       "note": "no maker's part or mass on file"
+      },
+      {
+       "item": "Two cup shells, 56 mm",
+       "g": 13.3,
+       "src": "geo",
+       "note": "1 mm wall"
+      },
+      {
+       "item": "Two foam pads with skin",
+       "g": 6,
+       "src": "geo"
+      },
+      {
+       "item": "Two mesh frames, microphones",
+       "g": 5,
+       "src": "geo"
+      },
+      {
+       "item": "Two aluminium bayonets",
+       "g": 5,
+       "src": "geo",
+       "note": "REQ-AUDIO-06 keeps them aluminium"
+      },
+      {
+       "item": "One bone element",
+       "g": 9.6,
+       "src": "ext",
+       "note": "9 to 9.6 g for small ones, 20 g for the B-81"
+      },
+      {
+       "item": "Silicone isolators and springs",
+       "g": 3.5,
+       "src": "asm"
+      },
+      {
+       "item": "Two arms, sliders, pivots",
+       "g": 14.5,
+       "src": "geo",
+       "note": "carbon"
+      },
+      {
+       "item": "Two cables, plugs",
+       "g": 10,
+       "src": "asm"
+      }
+     ]
+    },
+    {
+     "id": "C3",
+     "name": "C1 with a moving-coil driver",
+     "low": 72,
+     "nominal": 105,
+     "high": 173,
+     "at": [
+      -10,
+      -5
+     ],
+     "lines": [
+      {
+       "item": "Two moving-coil drivers, 40 mm working face",
+       "g": 14,
+       "src": "geo",
+       "note": "no maker's part or mass on file"
+      },
+      {
+       "item": "Two cup shells, 56 mm",
+       "g": 13.3,
+       "src": "geo",
+       "note": "1 mm wall"
+      },
+      {
+       "item": "Two foam pads with skin",
+       "g": 6,
+       "src": "geo"
+      },
+      {
+       "item": "Two mesh frames, microphones",
+       "g": 5,
+       "src": "geo"
+      },
+      {
+       "item": "Two aluminium bayonets",
+       "g": 5,
+       "src": "geo",
+       "note": "REQ-AUDIO-06 keeps them aluminium"
+      },
+      {
+       "item": "Two bone elements",
+       "g": 19.2,
+       "src": "ext",
+       "note": "9 to 9.6 g for small ones, 20 g for the B-81"
+      },
+      {
+       "item": "Silicone isolators and springs",
+       "g": 7,
+       "src": "asm"
+      },
+      {
+       "item": "Two arms, sliders, pivots",
+       "g": 14.5,
+       "src": "geo",
+       "note": "carbon"
+      },
+      {
+       "item": "Two cables, plugs",
+       "g": 10,
+       "src": "asm"
+      }
+     ]
+    },
+    {
+     "id": "C4",
+     "name": "Bone conduction only",
+     "low": 41,
+     "nominal": 63,
+     "high": 110,
+     "at": [
+      -25,
+      -5
+     ],
+     "lines": [
+      {
+       "item": "Two shells and pads for the bone elements",
+       "g": 8,
+       "src": "asm"
+      },
+      {
+       "item": "Two bone elements",
+       "g": 19.2,
+       "src": "ext",
+       "note": "9 to 9.6 g for small ones, 20 g for the B-81"
+      },
+      {
+       "item": "Silicone isolators and springs",
+       "g": 7,
+       "src": "asm"
+      },
+      {
+       "item": "Two arms, sliders, pivots",
+       "g": 14.5,
+       "src": "geo",
+       "note": "carbon"
+      },
+      {
+       "item": "Two cables, plugs",
+       "g": 8,
+       "src": "asm"
+      }
+     ]
+    },
+    {
+     "id": "C5",
+     "name": "C0 with the 20 g B-81 vibrator",
+     "low": 155,
+     "nominal": 223,
+     "high": 360,
+     "at": [
+      -10,
+      -5
+     ],
+     "lines": [
+      {
+       "item": "Two two-sided drivers, 40 mm working face",
+       "g": 66.7,
+       "src": "geo",
+       "note": "no maker's part or mass on file"
+      },
+      {
+       "item": "Two cup shells, 56 mm",
+       "g": 19.9,
+       "src": "geo",
+       "note": "1.5 mm wall"
+      },
+      {
+       "item": "Two foam pads with skin",
+       "g": 6,
+       "src": "geo"
+      },
+      {
+       "item": "Two mesh frames, microphones",
+       "g": 5,
+       "src": "geo"
+      },
+      {
+       "item": "Two aluminium bayonets",
+       "g": 8,
+       "src": "geo",
+       "note": "REQ-AUDIO-06 keeps them aluminium"
+      },
+      {
+       "item": "Two bone elements",
+       "g": 40,
+       "src": "ext",
+       "note": "9 to 9.6 g for small ones, 20 g for the B-81"
+      },
+      {
+       "item": "Silicone isolators and springs",
+       "g": 7,
+       "src": "asm"
+      },
+      {
+       "item": "Two arms, sliders, pivots",
+       "g": 31.8,
+       "src": "geo",
+       "note": "steel"
+      },
+      {
+       "item": "Two cables, plugs",
+       "g": 15,
+       "src": "asm"
+      }
+     ]
+    }
+   ]
+  },
+  "tiles": {
+   "label": "Light tiles",
+   "weightReport": [
+    190,
+    238,
+    418
+   ],
+   "options": [
+    {
+     "id": "T0",
+     "name": "As drawn, 14 mm, 1 mm plate",
+     "low": 216,
+     "nominal": 268,
+     "high": 358,
+     "at": [
+      25,
+      103
+     ],
+     "lines": [
+      {
+       "item": "Side walls, PC/ABS",
+       "g": 47.1,
+       "src": "geo",
+       "note": "1.2 mm"
+      },
+      {
+       "item": "Back, PC/ABS",
+       "g": 49.1,
+       "src": "geo",
+       "note": "1.5 mm"
+      },
+      {
+       "item": "Silicone window",
+       "g": 21.4,
+       "src": "doc",
+       "note": "0.75 mm; 0.5 to 1.0 allowed"
+      },
+      {
+       "item": "Aluminium plate behind the lights",
+       "g": 64,
+       "src": "geo",
+       "note": "1 mm at the post, 1 mm at the edge"
+      },
+      {
+       "item": "Light board and about 90 emitters",
+       "g": 36,
+       "src": "geo"
+      },
+      {
+       "item": "Driver board and parts",
+       "g": 32,
+       "src": "geo"
+      },
+      {
+       "item": "Gasket, adhesive, screws",
+       "g": 18,
+       "src": "geo"
+      }
+     ]
+    },
+    {
+     "id": "T1",
+     "name": "Thin walls and back, tapered plate, 0.5 mm window",
+     "low": 184,
+     "nominal": 229,
+     "high": 306,
+     "at": [
+      25,
+      103
+     ],
+     "lines": [
+      {
+       "item": "Side walls, PC/ABS",
+       "g": 31.4,
+       "src": "geo",
+       "note": "0.8 mm"
+      },
+      {
+       "item": "Back, PC/ABS",
+       "g": 38.7,
+       "src": "geo",
+       "note": "1 mm with ribs"
+      },
+      {
+       "item": "Silicone window",
+       "g": 14.3,
+       "src": "doc",
+       "note": "0.5 mm; 0.5 to 1.0 allowed"
+      },
+      {
+       "item": "Aluminium plate behind the lights",
+       "g": 52.2,
+       "src": "geo",
+       "note": "1.3 mm at the post, 0.4 mm at the edge"
+      },
+      {
+       "item": "Light board and about 90 emitters",
+       "g": 36,
+       "src": "geo"
+      },
+      {
+       "item": "Driver board and parts",
+       "g": 38,
+       "src": "geo"
+      },
+      {
+       "item": "Gasket, adhesive, screws",
+       "g": 18,
+       "src": "geo"
+      }
+     ]
+    },
+    {
+     "id": "T2",
+     "name": "T1 at 16 mm depth, for later T2 tiles",
+     "low": 188,
+     "nominal": 234,
+     "high": 313,
+     "at": [
+      25,
+      103
+     ],
+     "lines": [
+      {
+       "item": "Side walls, PC/ABS",
+       "g": 36.6,
+       "src": "geo",
+       "note": "0.8 mm"
+      },
+      {
+       "item": "Back, PC/ABS",
+       "g": 38.7,
+       "src": "geo",
+       "note": "1 mm with ribs"
+      },
+      {
+       "item": "Silicone window",
+       "g": 14.3,
+       "src": "doc",
+       "note": "0.5 mm; 0.5 to 1.0 allowed"
+      },
+      {
+       "item": "Aluminium plate behind the lights",
+       "g": 52.2,
+       "src": "geo",
+       "note": "1.3 mm at the post, 0.4 mm at the edge"
+      },
+      {
+       "item": "Light board and about 90 emitters",
+       "g": 36,
+       "src": "geo"
+      },
+      {
+       "item": "Driver board and parts",
+       "g": 38,
+       "src": "geo"
+      },
+      {
+       "item": "Gasket, adhesive, screws",
+       "g": 18,
+       "src": "geo"
+      }
+     ]
+    },
+    {
+     "id": "T3",
+     "name": "T1 with a flat 0.5 mm plate",
+     "low": 168,
+     "nominal": 208,
+     "high": 279,
+     "at": [
+      25,
+      103
+     ],
+     "lines": [
+      {
+       "item": "Side walls, PC/ABS",
+       "g": 31.4,
+       "src": "geo",
+       "note": "0.8 mm"
+      },
+      {
+       "item": "Back, PC/ABS",
+       "g": 38.7,
+       "src": "geo",
+       "note": "1 mm with ribs"
+      },
+      {
+       "item": "Silicone window",
+       "g": 14.3,
+       "src": "doc",
+       "note": "0.5 mm; 0.5 to 1.0 allowed"
+      },
+      {
+       "item": "Aluminium plate behind the lights",
+       "g": 32,
+       "src": "geo",
+       "note": "0.5 mm at the post, 0.5 mm at the edge"
+      },
+      {
+       "item": "Light board and about 90 emitters",
+       "g": 36,
+       "src": "geo"
+      },
+      {
+       "item": "Driver board and parts",
+       "g": 38,
+       "src": "geo"
+      },
+      {
+       "item": "Gasket, adhesive, screws",
+       "g": 18,
+       "src": "geo"
+      }
+     ]
+    }
+   ]
+  },
+  "coils": {
+   "label": "Cancellation coils, fluxgates",
+   "weightReport": [
+    50,
+    95,
+    230
+   ],
+   "options": [
+    {
+     "id": "K0",
+     "name": "Wound coils on formers",
+     "low": 57,
+     "nominal": 95,
+     "high": 162,
+     "at": [
+      -11,
+      96
+     ],
+     "lines": [
+      {
+       "item": "Six wound coils on formers",
+       "g": 65,
+       "src": "asm",
+       "note": "the weight report's guess, split here"
+      },
+      {
+       "item": "Fluxgate stations and brackets",
+       "g": 15,
+       "src": "asm"
+      },
+      {
+       "item": "Leads and connector",
+       "g": 15,
+       "src": "asm"
+      }
+     ]
+    },
+    {
+     "id": "K1",
+     "name": "Printed aluminium bands bonded to the shell",
+     "low": 41,
+     "nominal": 61,
+     "high": 99,
+     "at": [
+      -11,
+      96
+     ],
+     "lines": [
+      {
+       "item": "Six printed aluminium bands, conductor",
+       "g": 31.2,
+       "src": "geo",
+       "note": "for ±20 uT on all axes at 0.3 W; the range is not set by any document"
+      },
+      {
+       "item": "Their film and glue",
+       "g": 6.1,
+       "src": "geo"
+      },
+      {
+       "item": "Four sensor stations, three DRV425 each",
+       "g": 6.8,
+       "src": "geo",
+       "note": "chip 4 x 4 x 0.8 mm; station count assumed"
+      },
+      {
+       "item": "Leads, plated tails, connector",
+       "g": 10,
+       "src": "asm"
+      }
+     ]
+    }
+   ]
+  },
+  "net": {
+   "label": "EEG net",
+   "weightReport": [
+    40,
+    60,
+    100
+   ],
+   "options": [
+    {
+     "id": "N0",
+     "name": "Plain build",
+     "low": 39,
+     "nominal": 59,
+     "high": 98,
+     "at": [
+      0,
+      90
+     ],
+     "lines": [
+      {
+       "item": "Eleven electrodes, 4 mm, with damp inserts",
+       "g": 18.7,
+       "src": "geo",
+       "note": "nine sites, reference and driven ground"
+      },
+      {
+       "item": "Net and struts",
+       "g": 11,
+       "src": "geo"
+      },
+      {
+       "item": "Eleven guarded leads, 0.35 m",
+       "g": 9.6,
+       "src": "geo",
+       "note": "2.5 g/m"
+      },
+      {
+       "item": "Edge band and closure",
+       "g": 8,
+       "src": "asm"
+      },
+      {
+       "item": "Plug, 16-way, both halves",
+       "g": 5,
+       "src": "asm"
+      }
+     ]
+    },
+    {
+     "id": "N1",
+     "name": "Finer leads, open net, lighter edge",
+     "low": 29,
+     "nominal": 42,
+     "high": 71,
+     "at": [
+      0,
+      90
+     ],
+     "lines": [
+      {
+       "item": "Eleven electrodes, 4 mm, with damp inserts",
+       "g": 16.5,
+       "src": "geo",
+       "note": "nine sites, reference and driven ground"
+      },
+      {
+       "item": "Net and struts",
+       "g": 7,
+       "src": "geo"
+      },
+      {
+       "item": "Eleven guarded leads, 0.35 m",
+       "g": 5.4,
+       "src": "geo",
+       "note": "1.4 g/m"
+      },
+      {
+       "item": "Edge band and closure",
+       "g": 4,
+       "src": "asm"
+      },
+      {
+       "item": "Plug, 16-way, both halves",
+       "g": 5,
+       "src": "asm"
+      }
+     ]
+    }
+   ]
+  },
+  "eeg": {
+   "label": "EEG board and cables",
+   "weightReport": [
+    30,
+    60,
+    100
+   ],
+   "options": [
+    {
+     "id": "E0",
+     "name": "Separate cover and cables",
+     "low": 27,
+     "nominal": 43,
+     "high": 76,
+     "at": [
+      -110,
+      20
+     ],
+     "lines": [
+      {
+       "item": "Amplifier board and parts, 60 x 20 x 1.0",
+       "g": 4.8,
+       "src": "geo"
+      },
+      {
+       "item": "Shield can",
+       "g": 4,
+       "src": "geo"
+      },
+      {
+       "item": "Wiring node, 60 x 20 x 1.6, and its connectors",
+       "g": 9.6,
+       "src": "geo"
+      },
+      {
+       "item": "Internal cables and link",
+       "g": 12,
+       "src": "asm"
+      },
+      {
+       "item": "Mounts and cover",
+       "g": 8,
+       "src": "asm"
+      }
+     ]
+    },
+    {
+     "id": "E1",
+     "name": "Under the rear cover, short flex link, thin can",
+     "low": 20,
+     "nominal": 30,
+     "high": 52,
+     "at": [
+      -110,
+      20
+     ],
+     "lines": [
+      {
+       "item": "Amplifier board and parts, 60 x 20 x 1.0",
+       "g": 4.8,
+       "src": "geo"
+      },
+      {
+       "item": "Shield can",
+       "g": 2.5,
+       "src": "geo"
+      },
+      {
+       "item": "Wiring node, 60 x 20 x 1.6, and its connectors",
+       "g": 9.6,
+       "src": "geo"
+      },
+      {
+       "item": "Internal cables and link",
+       "g": 7,
+       "src": "asm"
+      },
+      {
+       "item": "Mounts and cover",
+       "g": 3,
+       "src": "asm"
+      }
+     ]
+    }
+   ]
+  },
+  "controllers": {
+   "label": "Controller boards, tails, contacts",
+   "weightReport": [
+    91,
+    151,
+    288
+   ],
+   "options": [
+    {
+     "id": "B0",
+     "name": "Bottom-up, 34 full contact sets",
+     "low": 95,
+     "nominal": 131,
+     "high": 204,
+     "at": [
+      -14,
+      99
+     ],
+     "lines": [
+      {
+       "item": "Seven boards, stiff areas, 0.8 mm",
+       "g": 22.7,
+       "src": "doc",
+       "note": "areas from board-envelopes.json; copper weight not on file"
+      },
+      {
+       "item": "Flexible arms",
+       "g": 3.7,
+       "src": "doc"
+      },
+      {
+       "item": "Parts on the boards",
+       "g": 12.6,
+       "src": "geo"
+      },
+      {
+       "item": "Spring contacts and carriers",
+       "g": 51,
+       "src": "geo",
+       "note": "20 pins of 0.045 g and a 0.6 g carrier"
+      },
+      {
+       "item": "Seven tails with plugs",
+       "g": 18.9,
+       "src": "geo"
+      },
+      {
+       "item": "Shared rear connector",
+       "g": 8,
+       "src": "asm"
+      }
+     ]
+    },
+    {
+     "id": "B1",
+     "name": "Direct tail plugs on the rear board, no shared connector",
+     "low": 90,
+     "nominal": 122,
+     "high": 186,
+     "at": [
+      -14,
+      99
+     ],
+     "lines": [
+      {
+       "item": "Seven boards, stiff areas, 0.8 mm",
+       "g": 22.7,
+       "src": "doc",
+       "note": "areas from board-envelopes.json; copper weight not on file"
+      },
+      {
+       "item": "Flexible arms",
+       "g": 3.7,
+       "src": "doc"
+      },
+      {
+       "item": "Parts on the boards",
+       "g": 12.6,
+       "src": "geo"
+      },
+      {
+       "item": "Spring contacts and carriers",
+       "g": 51,
+       "src": "geo",
+       "note": "20 pins of 0.045 g and a 0.6 g carrier"
+      },
+      {
+       "item": "Seven tails with plugs",
+       "g": 18.9,
+       "src": "geo"
+      },
+      {
+       "item": "Shared rear connector",
+       "g": 0,
+       "src": "asm"
+      }
+     ]
+    },
+    {
+     "id": "B2",
+     "name": "B1 with the springs on the tiles",
+     "low": 82,
+     "nominal": 112,
+     "high": 170,
+     "at": [
+      -14,
+      99
+     ],
+     "lines": [
+      {
+       "item": "Seven boards, stiff areas, 0.8 mm",
+       "g": 22.7,
+       "src": "doc",
+       "note": "areas from board-envelopes.json; copper weight not on file"
+      },
+      {
+       "item": "Flexible arms",
+       "g": 3.7,
+       "src": "doc"
+      },
+      {
+       "item": "Parts on the boards",
+       "g": 12.6,
+       "src": "geo"
+      },
+      {
+       "item": "Spring contacts and carriers",
+       "g": 41.9,
+       "src": "geo",
+       "note": "20 pins of 0.045 g and a 0.6 g carrier"
+      },
+      {
+       "item": "Seven tails with plugs",
+       "g": 18.9,
+       "src": "geo"
+      },
+      {
+       "item": "Shared rear connector",
+       "g": 0,
+       "src": "asm"
+      }
+     ]
+    }
+   ]
+  },
+  "electronics": {
+   "label": "Head electronics and cable end",
+   "weightReport": [
+    60,
+    110,
+    190
+   ],
+   "options": [
+    {
+     "id": "H0",
+     "name": "As itemised in the split design",
+     "low": 79,
+     "nominal": 95,
+     "high": 125,
+     "at": [
+      -120,
+      25
+     ],
+     "lines": [
+      {
+       "item": "Board and parts",
+       "g": 37,
+       "src": "doc",
+       "note": "split-architecture.md section 6.1"
+      },
+      {
+       "item": "Shield lid",
+       "g": 5,
+       "src": "doc"
+      },
+      {
+       "item": "Cover",
+       "g": 15,
+       "src": "doc"
+      },
+      {
+       "item": "Two connector halves, strain relief",
+       "g": 21,
+       "src": "asm"
+      },
+      {
+       "item": "0.3 m of cable",
+       "g": 17,
+       "src": "doc"
+      }
+     ]
+    },
+    {
+     "id": "H1",
+     "name": "Cover made from the shell's rear edge",
+     "low": 72,
+     "nominal": 87,
+     "high": 115,
+     "at": [
+      -120,
+      25
+     ],
+     "lines": [
+      {
+       "item": "Board and parts",
+       "g": 37,
+       "src": "doc",
+       "note": "split-architecture.md section 6.1"
+      },
+      {
+       "item": "Shield lid",
+       "g": 5,
+       "src": "doc"
+      },
+      {
+       "item": "Cover",
+       "g": 7,
+       "src": "doc"
+      },
+      {
+       "item": "Two connector halves, strain relief",
+       "g": 21,
+       "src": "asm"
+      },
+      {
+       "item": "0.3 m of cable",
+       "g": 17,
+       "src": "doc"
+      }
+     ]
+    },
+    {
+     "id": "H2",
+     "name": "H1 with fixed leads for cups and goggles",
+     "low": 69,
+     "nominal": 84,
+     "high": 111,
+     "at": [
+      -120,
+      25
+     ],
+     "lines": [
+      {
+       "item": "Board and parts",
+       "g": 34,
+       "src": "doc",
+       "note": "split-architecture.md section 6.1"
+      },
+      {
+       "item": "Shield lid",
+       "g": 5,
+       "src": "doc"
+      },
+      {
+       "item": "Cover",
+       "g": 7,
+       "src": "doc"
+      },
+      {
+       "item": "Two connector halves, strain relief",
+       "g": 21,
+       "src": "asm"
+      },
+      {
+       "item": "0.3 m of cable",
+       "g": 17,
+       "src": "doc"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "othersCopiedFrom": "hardware/design/structure/structure.json as it stood on 2026-12-26; owned by that session",
+ "others": [
+  {
+   "part": "Tile catches",
+   "g": [
+    7,
+    9,
+    14
+   ],
+   "at": [
+    -14,
+    99
+   ]
+  },
+  {
+   "part": "Blanks",
+   "g": [
+    45,
+    56,
+    84
+   ],
+   "at": [
+    -69,
+    93
+   ]
+  },
+  {
+   "part": "Heat posts and caps",
+   "g": [
+    107,
+    119,
+    143
+   ],
+   "at": [
+    25,
+    103
+   ]
+  },
+  {
+   "part": "Heat inserts in the shell",
+   "g": [
+    9,
+    11,
+    16
+   ],
+   "at": [
+    -14,
+    99
+   ]
+  },
+  {
+   "part": "Socket frame",
+   "g": [
+    192,
+    225,
+    304
+   ],
+   "at": [
+    -11,
+    96
+   ]
+  },
+  {
+   "part": "Frame screws, trim, cable seal",
+   "g": [
+    20,
+    33,
+    60
+   ],
+   "at": [
+    -11,
+    25
+   ]
+  },
+  {
+   "part": "Shield L3, palladium fabric",
+   "g": [
+    6,
+    8,
+    13
+   ],
+   "at": [
+    -11,
+    96
+   ]
+  },
+  {
+   "part": "Shield L2, mu-metal and PETG",
+   "g": [
+    211,
+    225,
+    239
+   ],
+   "at": [
+    -11,
+    96
+   ]
+  },
+  {
+   "part": "Shield L1, carbon sandwich",
+   "g": [
+    265,
+    289,
+    349
+   ],
+   "at": [
+    -11,
+    96
+   ]
+  },
+  {
+   "part": "Heat spreader, bonds, overwrap",
+   "g": [
+    55,
+    69,
+    103
+   ],
+   "at": [
+    -11,
+    96
+   ]
+  },
+  {
+   "part": "Fit parts and side pads",
+   "g": [
+    120,
+    180,
+    280
+   ],
+   "at": [
+    -40,
+    40
+   ]
+  }
+ ],
+ "recommendedIds": {
+  "goggles": "G1",
+  "cups": "C1",
+  "tiles": "T1",
+  "coils": "K1",
+  "net": "N1",
+  "eeg": "E1",
+  "controllers": "B1",
+  "electronics": "H1"
+ },
+ "combos": [
+  {
+   "id": "0",
+   "name": "Weight report, one shell, 20 tiles",
+   "low": 1670,
+   "nominal": 2340,
+   "high": 3680,
+   "likely": [
+    2160,
+    2710
+   ]
+  },
+  {
+   "id": "1",
+   "name": "Lighter frame and catches only (other session)",
+   "low": 1690,
+   "nominal": 2250,
+   "high": 3450,
+   "likely": [
+    2090,
+    2600
+   ],
+   "forwardMm": -10,
+   "aboveMm": 73,
+   "neckNmUpright": -0.01,
+   "neckNmHead20Down": 0.73
+  },
+  {
+   "id": "2",
+   "name": "The same parts, added up piece by piece",
+   "low": 1760,
+   "nominal": 2210,
+   "high": 3120,
+   "likely": [
+    2080,
+    2470
+   ],
+   "forwardMm": -10,
+   "aboveMm": 74,
+   "neckNmUpright": 0,
+   "neckNmHead20Down": 0.74
+  },
+  {
+   "id": "R",
+   "name": "Recommended set, 20 tiles",
+   "low": 1610,
+   "nominal": 1990,
+   "high": 2760,
+   "likely": [
+    1880,
+    2210
+   ],
+   "forwardMm": -11,
+   "aboveMm": 77,
+   "neckNmUpright": -0.03,
+   "neckNmHead20Down": 0.66
+  },
+  {
+   "id": "R34",
+   "name": "Recommended set, 34 tiles",
+   "low": 1770,
+   "nominal": 2180,
+   "high": 2990,
+   "likely": [
+    2050,
+    2420
+   ],
+   "forwardMm": -16,
+   "aboveMm": 79,
+   "neckNmUpright": -0.14,
+   "neckNmHead20Down": 0.63
+  },
+  {
+   "id": "R16",
+   "name": "Recommended set, 16 mm sockets, 20 tiles",
+   "low": 1650,
+   "nominal": 2040,
+   "high": 2820,
+   "likely": [
+    1930,
+    2260
+   ],
+   "forwardMm": -11,
+   "aboveMm": 78,
+   "neckNmUpright": -0.02,
+   "neckNmHead20Down": 0.69
+  },
+  {
+   "id": "R16-34",
+   "name": "Recommended set, 16 mm sockets, 34 tiles",
+   "low": 1820,
+   "nominal": 2240,
+   "high": 3060,
+   "likely": [
+    2110,
+    2480
+   ],
+   "forwardMm": -16,
+   "aboveMm": 79,
+   "neckNmUpright": -0.14,
+   "neckNmHead20Down": 0.66
+  },
+  {
+   "id": "Rg",
+   "name": "Recommended, goggles left off",
+   "low": 1560,
+   "nominal": 1930,
+   "high": 2650,
+   "likely": [
+    1820,
+    2140
+   ],
+   "forwardMm": -15,
+   "aboveMm": 80,
+   "neckNmUpright": -0.1,
+   "neckNmHead20Down": 0.59
+  },
+  {
+   "id": "Rc",
+   "name": "Recommended, ear cups left off",
+   "low": 1520,
+   "nominal": 1860,
+   "high": 2540,
+   "likely": [
+    1760,
+    2060
+   ],
+   "forwardMm": -11,
+   "aboveMm": 83,
+   "neckNmUpright": -0.03,
+   "neckNmHead20Down": 0.65
+  },
+  {
+   "id": "Rb",
+   "name": "Recommended, both left off",
+   "low": 1470,
+   "nominal": 1790,
+   "high": 2430,
+   "likely": [
+    1690,
+    1990
+   ],
+   "forwardMm": -15,
+   "aboveMm": 86,
+   "neckNmUpright": -0.1,
+   "neckNmHead20Down": 0.58
+  },
+  {
+   "id": "S",
+   "name": "Recommended, bone sound only",
+   "low": 1560,
+   "nominal": 1920,
+   "high": 2650,
+   "likely": [
+    1820,
+    2130
+   ],
+   "forwardMm": -12,
+   "aboveMm": 80,
+   "neckNmUpright": -0.04,
+   "neckNmHead20Down": 0.65
+  },
+  {
+   "id": "S2",
+   "name": "Bone sound only, springs on tiles, fixed leads",
+   "low": 1550,
+   "nominal": 1910,
+   "high": 2630,
+   "likely": [
+    1810,
+    2110
+   ],
+   "forwardMm": -12,
+   "aboveMm": 80,
+   "neckNmUpright": -0.03,
+   "neckNmHead20Down": 0.65
+  },
+  {
+   "id": "Rb2",
+   "name": "Both left off, springs on tiles, fixed leads",
+   "low": 1460,
+   "nominal": 1780,
+   "high": 2410,
+   "likely": [
+    1680,
+    1970
+   ],
+   "forwardMm": -15,
+   "aboveMm": 86,
+   "neckNmUpright": -0.09,
+   "neckNmHead20Down": 0.58
+  },
+  {
+   "id": "S3",
+   "name": "The same, goggles left off",
+   "low": 1500,
+   "nominal": 1850,
+   "high": 2520,
+   "likely": [
+    1740,
+    2040
+   ],
+   "forwardMm": -16,
+   "aboveMm": 83,
+   "neckNmUpright": -0.1,
+   "neckNmHead20Down": 0.57
+  }
+ ],
+ "tilePlate": {
+  "flat10": {
+   "grams": 3.2,
+   "meanKperW": 0.53,
+   "edgeKperW": 0.73
+  },
+  "taper": {
+   "grams": 2.61,
+   "meanKperW": 0.5,
+   "edgeKperW": 0.73
+  },
+  "flat05": {
+   "grams": 1.6,
+   "meanKperW": 1.05,
+   "edgeKperW": 1.45
+  }
+ },
+ "oneTile": {
+  "now": 13.4,
+  "light": 11.4
+ },
+ "coils": [
+  {
+   "uT": 1,
+   "watts": 0.3,
+   "metal": "copper",
+   "ampTurnsPerCoil": 0.13,
+   "conductorGrams": 0.2
+  },
+  {
+   "uT": 1,
+   "watts": 0.3,
+   "metal": "aluminium",
+   "ampTurnsPerCoil": 0.13,
+   "conductorGrams": 0.1
+  },
+  {
+   "uT": 10,
+   "watts": 0.3,
+   "metal": "copper",
+   "ampTurnsPerCoil": 1.28,
+   "conductorGrams": 15.8
+  },
+  {
+   "uT": 10,
+   "watts": 0.3,
+   "metal": "aluminium",
+   "ampTurnsPerCoil": 1.28,
+   "conductorGrams": 7.8
+  },
+  {
+   "uT": 20,
+   "watts": 0.3,
+   "metal": "copper",
+   "ampTurnsPerCoil": 2.56,
+   "conductorGrams": 63.2
+  },
+  {
+   "uT": 20,
+   "watts": 0.3,
+   "metal": "aluminium",
+   "ampTurnsPerCoil": 2.56,
+   "conductorGrams": 31.2
+  },
+  {
+   "uT": 50,
+   "watts": 0.3,
+   "metal": "copper",
+   "ampTurnsPerCoil": 6.39,
+   "conductorGrams": 394.8
+  },
+  {
+   "uT": 50,
+   "watts": 0.3,
+   "metal": "aluminium",
+   "ampTurnsPerCoil": 6.39,
+   "conductorGrams": 195.1
+  }
+ ],
+ "nose": {
+  "temples": {
+   "goggles": 65,
+   "noseShareGrams": 57
+  },
+  "strap": {
+   "goggles": 68,
+   "noseShareGrams": 29
+  }
+ },
+ "shellCentre": [
+  -11,
+  96
+ ],
+ "tileCentre20": [
+  25,
+  103
+ ],
+ "tileCentre34": [
+  -14,
+  99
+ ],
+ "forThePrincipalOrSafetyOnly": [
+  {
+   "what": "Leave out the mu-metal layer (L2)",
+   "grams": 225
+  },
+  {
+   "what": "Halve the mu-metal",
+   "grams": 103
+  },
+  {
+   "what": "Halve the plastic round the mu-metal",
+   "grams": 21
+  },
+  {
+   "what": "Leave out active cancellation: coils, sensors and drivers",
+   "grams": 67
+  },
+  {
+   "what": "Leave out the palladium layer (L3)",
+   "grams": 8
+  }
+ ]
+}
