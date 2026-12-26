@@ -378,7 +378,7 @@ static const golden_t GOLDEN[] = {
 };
 
 /* The longest record (REQ-FWHUB-142 (d)): GOLDEN's last, with the slots' verdicts. */
-#define PORTS (GOLDEN[4].s)
+#define LONGEST_WITH_PORTS (GOLDEN[4].s)
 
 /* GOLDEN[0], by hand from §6.12. */
 static const uint8_t EXPECTED_IDENTITY[] = {
@@ -1123,7 +1123,7 @@ static void test_a_buffer_the_record_does_not_fit_is_left_zeroed(void)
           all_byte(buf, sizeof buf, 0xA5u), "a buffer of no bytes: refused, length 0, nothing written");
 
     need = 0u;
-    check(np_shdr_record_encode(&PORTS, full, sizeof full, &need) == NP_HUB_OK && need == NP_SHDR_REC_MAX_LEN,
+    check(np_shdr_record_encode(&LONGEST_WITH_PORTS, full, sizeof full, &need) == NP_HUB_OK && need == NP_SHDR_REC_MAX_LEN,
           "the longest record, with the port section, is exactly NP_SHDR_REC_MAX_LEN (208) bytes, so that buffer always fits");
     need = 0u;
     check(np_shdr_record_encode(&GOLDEN[3].s, full, sizeof full, &need) == NP_HUB_OK &&
@@ -1551,7 +1551,7 @@ static void test_the_record_has_a_row_for_every_slot(void)
     size_t len = 0u;
     walk_t w;
 
-    const bool read = encode_and_walk(&PORTS, rec, &len, &w);
+    const bool read = encode_and_walk(&LONGEST_WITH_PORTS, rec, &len, &w);
     check(read && w.sections == 2u && w.table[1] == 10u && w.rows[1] == 19u,
           "port auth record: accessory_port_auth (10) follows devices, with 19 rows");
     bool every = true;
@@ -1560,7 +1560,7 @@ static void test_the_record_has_a_row_for_every_slot(void)
     }
     check(every, "port auth record: a row for each slot 0 to 18, failed only where its bit is set");
 
-    np_shdr_snapshot_t bad = PORTS;
+    np_shdr_snapshot_t bad = LONGEST_WITH_PORTS;
     bad.port_failed_mask = 1u << 19;
     check(np_shdr_record_encode(&bad, rec, sizeof rec, &len) == NP_HUB_ERR_INVALID_ARG && len == 0u,
           "port auth record: a verdict for slot 19, which the hub does not have, refuses the record");
