@@ -4030,6 +4030,10 @@
       ],
       "references": [
        {
+        "label": "Fregni F et al. 2006, Stroke 37(8):2115-2122, doi:10.1161/01.STR.0000231390.58967.6b — sham-controlled RCT, n=15 (10 active, 5 sham), chronic stroke; 1 Hz over the unaffected hemisphere, 100% RMT, 1200 pulses in one continuous 20 min train, 5 daily sessions. THIS protocol's source for frequency, intensity, pulse count and session length.",
+        "url": "https://doi.org/10.1161/01.STR.0000231390.58967.6b"
+       },
+       {
         "label": "Neuromod protocol database §1 TMS stroke (Grade B)",
         "url": "docs/neuromod_neuro_protocols.md#1-tms-transcranial-magnetic-stimulation"
        }
@@ -12336,6 +12340,10 @@
        "Stroke"
       ],
       "references": [
+       {
+        "label": "Fregni F et al. 2006, Stroke 37(8):2115-2122, doi:10.1161/01.STR.0000231390.58967.6b — sham-controlled RCT, n=15 (10 active, 5 sham), chronic stroke; 1 Hz over the unaffected hemisphere, 100% RMT, 1200 pulses in one continuous 20 min train, 5 daily sessions. THIS protocol's source for frequency, intensity, pulse count and session length.",
+        "url": "https://doi.org/10.1161/01.STR.0000231390.58967.6b"
+       },
        {
         "label": "Neuromod protocol database §1 TMS stroke (Grade B)",
         "url": "docs/neuromod_neuro_protocols.md#1-tms-transcranial-magnetic-stimulation"
