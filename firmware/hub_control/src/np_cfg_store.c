@@ -126,6 +126,12 @@ static const np_cfg_file_desc_t CFG_FILES[NP_CFG_FILE_COUNT] = {
     [NP_CFG_FILE_SHDR_SEQ] = { NP_CFG_POLICY_REPLICATED,
                            { NP_CFG_REPLICA_DIR_A "/shdrseq.rec",
                              NP_CFG_REPLICA_DIR_B "/shdrseq.rec" } },
+    /* REQ-FWHUB-141, NP-MOD-ID-001 §4.3 (OI-PRIV-123 (7)): the key module_ref is derived under, 32 B.  Its loss gives every
+     * module a second reference and splits its fleet history, and nothing re-answers it, so REPLICATED.  It bounds no
+     * emission (REQ-LFS-01).  In Config, so R-7 of a factory reset destroys it and the next reference draws a new one. */
+    [NP_CFG_FILE_MODULE_REF_KEY] = { NP_CFG_POLICY_REPLICATED,
+                           { NP_CFG_REPLICA_DIR_A "/modref.key",
+                             NP_CFG_REPLICA_DIR_B "/modref.key" } },
 };
 
 /* ── RAM state — all of it lost at a reboot, and np_cfg_store_bind() is one ── */

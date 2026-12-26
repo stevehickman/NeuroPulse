@@ -6,7 +6,9 @@
  * np_log_session_count() and np_session_count_load() (since schema revision J the record carries no session count,
  * REQ-FWHUB-126) and np_cons_read() (no consumable count, REQ-FWHUB-127).  The sequence state the builder advances
  * (record_seq, REQ-FWHUB-126 (e)) is the test's own, except in the REQ-FWHUB-140 tests, which link np_shdr_seq_store.c
- * for real over a double of the Config store's replicated record (two calls, a payload and a status each way).
+ * for real over a double of the Config store's replicated record (two calls, a payload and a status each way), and the
+ * REQ-FWHUB-141 tests, which link np_module_ref.c and the host build of common/npps-boot (the module_ref hash) over the
+ * same double and a double of the TRNG seam.
  *
  * The record is read back by walk(), a reader of §6.12 for the one table the hub writes, written from the section
  * and not from the encoder: it refuses what §6.12 refuses, a table or column the hub does not write, and a negative
@@ -32,6 +34,7 @@
 #include "np_shdr_record.h"
 #include "np_shdr_seq_store.h"
 #include "np_cfg_store.h"
+#include "np_module_ref.h"
 
 #ifndef NP_SHDR_GOLDEN_JSON
 #error "NP_SHDR_GOLDEN_JSON must name common/testdata/shdr-record-golden.json"
@@ -139,8 +142,47 @@ static np_hub_status_t g_seq_write_rc;
 static unsigned        g_seq_writes;
 static np_cfg_file_t   g_seq_file_seen;
 
+/* The module_ref key's record (REQ-FWHUB-141), kept apart from the sequence state's. */
+static uint8_t         g_key_rec[NP_MODULE_REF_KEY_LEN];
+static bool            g_key_present;
+static np_hub_status_t g_key_read_rc;
+static np_hub_status_t g_key_write_rc;
+static unsigned        g_key_writes;
+
+static np_hub_status_t key_read(uint8_t *payload, size_t len)
+{
+    if (g_key_read_rc != NP_HUB_OK) {
+        return g_key_read_rc;
+    }
+    if (!g_key_present) {
+        return NP_HUB_ERR_NOT_PRESENT;
+    }
+    if (len != sizeof g_key_rec) {
+        return NP_HUB_ERR_STORE_INTEGRITY;
+    }
+    memcpy(payload, g_key_rec, len);
+    return NP_HUB_OK;
+}
+
+static np_hub_status_t key_write(const uint8_t *payload, size_t len)
+{
+    g_key_writes++;
+    if (g_key_write_rc != NP_HUB_OK) {
+        return g_key_write_rc;
+    }
+    if (len != sizeof g_key_rec) {
+        return NP_HUB_ERR_INVALID_ARG;
+    }
+    memcpy(g_key_rec, payload, len);
+    g_key_present = true;
+    return NP_HUB_OK;
+}
+
 np_hub_status_t np_cfg_store_replicated_read(np_cfg_file_t file, uint8_t *payload, size_t len)
 {
+    if (file == NP_CFG_FILE_MODULE_REF_KEY) {
+        return key_read(payload, len);
+    }
     g_seq_file_seen = file;
     if (g_seq_read_rc != NP_HUB_OK) {
         return g_seq_read_rc;
@@ -157,6 +199,9 @@ np_hub_status_t np_cfg_store_replicated_read(np_cfg_file_t file, uint8_t *payloa
 
 np_hub_status_t np_cfg_store_replicated_write(np_cfg_file_t file, const uint8_t *payload, size_t len)
 {
+    if (file == NP_CFG_FILE_MODULE_REF_KEY) {
+        return key_write(payload, len);
+    }
     g_seq_file_seen = file;
     g_seq_writes++;
     if (g_seq_write_rc != NP_HUB_OK) {
@@ -168,6 +213,35 @@ np_hub_status_t np_cfg_store_replicated_write(np_cfg_file_t file, const uint8_t 
     memcpy(g_seq_rec, payload, len);
     g_seq_present = true;
     return NP_HUB_OK;
+}
+
+/* The TRNG seam (REQ-FWHUB-141's key draw): the next draw's bytes and status. */
+static uint8_t         g_trng_bytes[NP_MODULE_REF_KEY_LEN];
+static np_hub_status_t g_trng_rc;
+static unsigned        g_trng_draws;
+
+np_hub_status_t np_warranty_hal_trng_generate(uint8_t *buf, size_t len)
+{
+    g_trng_draws++;
+    if (g_trng_rc != NP_HUB_OK || len != sizeof g_trng_bytes) {
+        return g_trng_rc != NP_HUB_OK ? g_trng_rc : NP_HUB_ERR_GENERIC;
+    }
+    memcpy(buf, g_trng_bytes, len);
+    return NP_HUB_OK;
+}
+
+static void key_store_reset(void)
+{
+    memset(g_key_rec, 0, sizeof g_key_rec);
+    g_key_present = false;
+    g_key_read_rc = NP_HUB_OK;
+    g_key_write_rc = NP_HUB_OK;
+    g_key_writes = 0u;
+    for (size_t i = 0u; i < sizeof g_trng_bytes; i++) {
+        g_trng_bytes[i] = (uint8_t)i;   /* NP-MOD-ID-001 §4.1 vector key: 00 01 .. 1f */
+    }
+    g_trng_rc = NP_HUB_OK;
+    g_trng_draws = 0u;
 }
 
 static void seq_store_reset(void)
@@ -1144,6 +1218,109 @@ static void test_an_unreadable_state_builds_nothing(void)
           "seq store: a state the load would refuse is never committed");
 }
 
+/* ── REQ-FWHUB-141: module_ref and its per-helmet key ─────────────────── */
+
+static const uint8_t MR_UID[NP_MODULE_REF_UID_LEN] = { 0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef };
+/* HMAC-SHA256(00 01 .. 1f, 0123456789abcdef)[0..16], computed with Python's hmac and hashlib when this was written;
+ * common/npps-boot/tests/module_ref.rs pins the same value from Rust. */
+static const uint8_t MR_WANT[NP_MODULE_REF_LEN] = { 0x5b, 0xb1, 0xef, 0x93, 0x88, 0x82, 0x27, 0xe2,
+                                                    0xe8, 0x36, 0x91, 0xde, 0x25, 0x04, 0xdb, 0x34 };
+
+/* @verifies REQ-FWHUB-141#a */
+static void test_module_ref_is_the_keyed_hash_of_the_uid_and_never_the_uid(void)
+{
+    uint8_t out[NP_MODULE_REF_LEN];
+
+    key_store_reset();
+    check(np_module_ref_of(MR_UID, out) == NP_HUB_OK && memcmp(out, MR_WANT, sizeof out) == 0,
+          "module_ref: HMAC-SHA256(key, uid) truncated to 16 bytes, through the Rust entry");
+    bool uid_inside = false;
+    for (size_t i = 0u; i + NP_MODULE_REF_UID_LEN <= sizeof out; i++) {
+        uid_inside = uid_inside || memcmp(&out[i], MR_UID, NP_MODULE_REF_UID_LEN) == 0;
+    }
+    check(!uid_inside, "module_ref: the UID's bytes are not in the reference");
+    uint8_t again[NP_MODULE_REF_LEN];
+    check(np_module_ref_of(MR_UID, again) == NP_HUB_OK && memcmp(again, out, sizeof out) == 0 && g_trng_draws == 1u,
+          "module_ref: one helmet gives one module one reference, from the one key drawn");
+    uint8_t other_uid[NP_MODULE_REF_UID_LEN];
+    memcpy(other_uid, MR_UID, sizeof other_uid);
+    other_uid[7] ^= 1u;
+    check(np_module_ref_of(other_uid, again) == NP_HUB_OK && memcmp(again, out, sizeof out) != 0,
+          "module_ref: another module, another reference");
+    check(np_module_ref_of(NULL, out) == NP_HUB_ERR_INVALID_ARG && all_zero(out, sizeof out) &&
+          np_module_ref_of(MR_UID, NULL) == NP_HUB_ERR_INVALID_ARG,
+          "module_ref: a NULL argument is refused, the output zeroed");
+}
+
+/* @verifies REQ-FWHUB-141#b */
+static void test_the_key_is_drawn_once_kept_and_replaced_only_by_a_reset(void)
+{
+    uint8_t first[NP_MODULE_REF_LEN], out[NP_MODULE_REF_LEN];
+
+    key_store_reset();
+    check(np_module_ref_of(MR_UID, first) == NP_HUB_OK && g_trng_draws == 1u && g_key_writes == 1u && g_key_present,
+          "module_ref key: the first reference draws a key and keeps it in Config");
+    memset(g_trng_bytes, 0x5c, sizeof g_trng_bytes);
+    g_trng_bytes[0] = 0x11u;
+    check(np_module_ref_of(MR_UID, out) == NP_HUB_OK && memcmp(out, first, sizeof out) == 0 && g_trng_draws == 1u,
+          "module_ref key: after a reboot the stored key is used, and nothing is drawn");
+
+    /* A factory reset's R-7 zeroes Config: the next reference draws a new key, unrelated to the old one. */
+    g_key_present = false;
+    memset(g_key_rec, 0, sizeof g_key_rec);
+    check(np_module_ref_of(MR_UID, out) == NP_HUB_OK && memcmp(out, first, sizeof out) != 0 && g_trng_draws == 2u,
+          "module_ref key: after Config is zeroed (factory reset) the same module has a new, unrelated reference");
+}
+
+/* @verifies REQ-FWHUB-141#c */
+static void test_a_key_that_cannot_be_read_is_never_replaced(void)
+{
+    static const np_hub_status_t UNKNOWN[] = { NP_HUB_ERR_STORE_IO, NP_HUB_ERR_STORE_INTEGRITY };
+    uint8_t out[NP_MODULE_REF_LEN];
+
+    for (size_t i = 0u; i < COUNT_OF(UNKNOWN); i++) {
+        key_store_reset();
+        g_key_present = true;
+        g_key_read_rc = UNKNOWN[i];
+        memset(out, 0xA5, sizeof out);
+        checkf(np_module_ref_of(MR_UID, out) == UNKNOWN[i] && all_zero(out, sizeof out) && g_trng_draws == 0u &&
+               g_key_writes == 0u,
+               "module_ref key: a store answering %d draws nothing, writes nothing and gives no reference",
+               (int)UNKNOWN[i]);
+    }
+
+    key_store_reset();
+    g_key_present = true;
+    memset(g_key_rec, 0x77, sizeof g_key_rec);
+    check(np_module_ref_of(MR_UID, out) == NP_HUB_ERR_STORE_INTEGRITY && g_trng_draws == 0u && g_key_writes == 0u,
+          "module_ref key: a stored key of one repeated byte is refused, and not replaced");
+}
+
+/* @verifies REQ-FWHUB-141#d */
+static void test_a_failed_or_degenerate_draw_keeps_nothing(void)
+{
+    uint8_t out[NP_MODULE_REF_LEN];
+
+    key_store_reset();
+    g_trng_rc = NP_HUB_ERR_GENERIC;
+    memset(out, 0xA5, sizeof out);
+    check(np_module_ref_of(MR_UID, out) == NP_HUB_ERR_GENERIC && all_zero(out, sizeof out) && g_key_writes == 0u,
+          "module_ref key: a failed draw keeps nothing and gives no reference");
+
+    key_store_reset();
+    memset(g_trng_bytes, 0x00, sizeof g_trng_bytes);
+    check(np_module_ref_of(MR_UID, out) == NP_HUB_ERR_GENERIC && g_key_writes == 0u,
+          "module_ref key: a draw of one repeated byte (a stuck source) keeps nothing");
+
+    key_store_reset();
+    g_key_write_rc = NP_HUB_ERR_STORE_IO;
+    check(np_module_ref_of(MR_UID, out) == NP_HUB_ERR_GENERIC && all_zero(out, sizeof out) && !g_key_present,
+          "module_ref key: a key that could not be kept gives no reference");
+    g_key_write_rc = NP_HUB_OK;
+    check(np_module_ref_of(MR_UID, out) == NP_HUB_OK && memcmp(out, MR_WANT, sizeof out) == 0,
+          "module_ref key: the next call tries again");
+}
+
 /* ── REQ-FWHUB-127: no consumable count leaves the helmet ──────────────── */
 
 /* @verifies REQ-FWHUB-127#a */
@@ -1197,6 +1374,11 @@ int main(void)
     test_the_sequence_survives_a_reboot_and_a_factory_reset_starts_it_again();
     test_a_record_whose_state_was_not_committed_is_never_handed_over();
     test_an_unreadable_state_builds_nothing();
+
+    test_module_ref_is_the_keyed_hash_of_the_uid_and_never_the_uid();
+    test_the_key_is_drawn_once_kept_and_replaced_only_by_a_reset();
+    test_a_key_that_cannot_be_read_is_never_replaced();
+    test_a_failed_or_degenerate_draw_keeps_nothing();
 
     test_the_builder_never_reads_the_consumable_counts();
     test_every_record_is_the_devices_row_alone();

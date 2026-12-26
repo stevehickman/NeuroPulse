@@ -94,6 +94,14 @@ entry `np_rpmb_hmac_sha256`, which checks every pointer and length before use. I
 HMAC-SHA-256 vectors (`common/npps-boot/tests/rpmb_mac.rs`), and the bootloader's CI job asserts the linked image holds
 no reachable panic.
 
+**The fleet's module reference (`NP-FW-HUB-001` `REQ-FWHUB-141`, `OI-PRIV-123` (7)).** The crate also holds
+`module_ref.rs`: `NP-MOD-ID-001` §4.1's `HMAC-SHA256(key, module_uid)` truncated to 16 bytes, under the per-helmet key
+of `OI-PRIV-82` Q5 A, with the C entry `np_module_ref_derive`, which checks every pointer before use. It is the same
+`hmac_sha256` as the RPMB MAC, so it adds no crate. No hub image links it yet: the hub's host test
+(`np_shdr_record_tests`) links the host build, and the device library leaves `np_module_ref.c` out until the hub's build
+links the crate. In the bootloader's image the symbol is unreferenced and `--gc-sections` drops it. Its values are
+pinned against Python's `hmac` (`common/npps-boot/tests/module_ref.rs`).
+
 **The two accepted findings, read for the bootloader.** §6.1a (`block-buffer` 0.10.4, a buffer reused after a caught
 panic) cannot arise there: on the bare-metal target a panic aborts and cannot be caught, and no panic is reachable from
 the entry. §6.1b (`curve25519-dalek`, AVX-512 only) is not in this crate's tree. Read from the advisories and the crate's

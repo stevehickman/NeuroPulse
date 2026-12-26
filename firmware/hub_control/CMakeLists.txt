@@ -954,7 +954,16 @@ if(NP_BUILD_TESTS)
         tests/np_shdr_record_tests.c
         src/np_shdr_record.c
         src/np_shdr_seq_store.c       # REQ-FWHUB-140, over a double of the Config store's replicated record
+        src/np_module_ref.c           # REQ-FWHUB-141, with the host build of common/npps-boot below
     )
+    # REQ-FWHUB-141: np_module_ref_derive() is common/npps-boot's (CLAUDE.md §22).  The host build of the crate the
+    # bootloader's host tests already link (target np_bootloader_npps_boot_host, firmware/bootloader/CMakeLists.txt).
+    add_dependencies(np_shdr_record_tests np_bootloader_npps_boot_host)
+    target_link_libraries(np_shdr_record_tests PRIVATE
+        ${CMAKE_BINARY_DIR}/bootloader/npps-boot-host/bootloader/libneurone_npps_boot.a ${CMAKE_DL_LIBS})
+    if(UNIX AND NOT APPLE)
+        target_link_libraries(np_shdr_record_tests PRIVATE pthread m)
+    endif()
     target_include_directories(np_shdr_record_tests PRIVATE include
         $<TARGET_PROPERTY:np_littlefs,INTERFACE_INCLUDE_DIRECTORIES>)
     target_compile_definitions(np_shdr_record_tests PRIVATE
