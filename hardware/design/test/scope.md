@@ -18,19 +18,20 @@
 | 8-byte unique ID in every tile, read over I2C | Specified. The hub's code to read it is built; no tile exists | `NP-HEX-ZM-001` §4.1 |
 | Which module is in which socket | Specified and built in hub firmware | `NP-HEX-ZM-001` §4 |
 | Wear totals kept inside the tile: sessions, insertions, heat, throttling, last light reading, manufacture date | Specified. They travel with the module, so a tester could read them with no helmet present | `NP-MOD-ID-001` §5.2 |
-| ID as stored in SHDR: a scrambled form, the same across one owner's helmets and unrelated between owners. The raw ID never leaves the device | Decided (`MODID-1` to `MODID-3`). The fleet database still has a raw-ID column | `NP-MOD-ID-001` §4, §8.1 |
-| Upload of any module ID | Blocked | `OI-UPG-07` |
+| ID as stored in SHDR: a scrambled form (`module_ref`) made with a key that **one helmet** holds. It is stable within a helmet and cannot be matched across helmets, even one owner's. The raw ID never reaches the fleet database | Decided by the principal 2026-12-25 (`OI-PRIV-82` Q5 A); the fleet database uses it. `NP-MOD-ID-001` MODID-2 still says one key per owner's group and is out of date | `oi-priv-82-shdr-fields-linked-to-named-owner.md` §11.5; `ci/shdr/shdr_fleet_schema.sql` |
+| Predictions go back to the helmet that sent the report, and show in the app | Decided (`OI-PRIV-82` Q8 A, Q10 A), not built | Same brief, §10.2 |
+| Upload of any module ID | `OI-UPG-07` still reads open. The per-helmet key is one of the answers it lists | `NP-REG-UPG-001` §9 |
 
 ## 3. What is missing
 
 | # | Gap | Proposed answer |
 |---|---|---|
 | G1 | Only tiles have an ID in the documents read so far. The nasal probe has no per-unit identity and the audio cups have no module ID. Goggles, ear clip, pads and EEG net are still to be checked | Decide per part: give it an ID, or write down why it needs none |
-| G2 | No path takes a prediction from an SHDR record back to a socket | The helmet matches the scrambled ID to its own socket map, so the app can say "helmet 2, socket 14". NeurOne never learns which helmet's owner it is |
-| G3 | A tester cannot match a loose module to a prediction unless it can compute the same scrambled ID | The tester joins the owner's group of helmets, using the key-sharing step in `NP-MOD-ID-001` §4.3 |
+| G2 | Nothing turns a returned prediction into a place | The helmet that reported the module matches `module_ref` to its own socket map, so the app can say "helmet 2, socket 14" |
+| G3 | **A module that has left the helmet that reported it.** The prediction names it by that helmet's key, so neither another helmet nor a tester can recognise it | Match on the owner's side, with no change to the fleet: each helmet gives the owner's app the pair (its `module_ref`, the module) for every module it has held, kept in the warranty owner's sealed store (`REQ-SHDR-10`). The tester or the next helmet reads the module, and the app looks it up. **To check:** `NP-MOD-ID-001` §4.1 says the raw ID never leaves the device, so the pair may need its own owner-only alias |
 | G4 | No document names a module tester, a test bench or test access on any board | Design work, §4 and §5 |
 | G5 | A person holding several spares cannot tell them apart by eye | A short printed code on each module, shown by the app and the tester. **To check:** that a printed code does not undo the scrambling in `MODID-1` |
-| G6 | `OI-UPG-07` must close before any module ID goes to SHDR | Close it on the scrambled ID. **To check:** one owner's Home and Pro helmets would still be linked, which is the case that item raises |
+| G6 | The fleet's history of a module restarts when it moves to another helmet, a cost accepted with Q5 | The wear totals inside the module travel with it. Check that they are enough for a prediction after a move, and for a spare that has never been in a helmet |
 
 ## 4. Module tester
 
