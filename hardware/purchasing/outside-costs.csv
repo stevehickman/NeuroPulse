@@ -1,0 +1,83 @@
+id,stage,kind,item,ref,qty_low,qty_likely,qty_high,unit_low,unit_likely,unit_high,basis,note
+P1,1,purchase,Purchases in BUDGET.md,,1,1,1,120,210,380,Copied,"BUDGET.md section 1, recommended path, read 2026-12-26"
+P2,2,purchase,Purchases in BUDGET.md,,1,1,1,1380,3430,7100,Copied,Same
+P3,3,purchase,Purchases in BUDGET.md,,1,1,1,2730,5710,10600,Copied,Same
+P4,4,purchase,Purchases in BUDGET.md,,1,1,1,2650,3890,6000,Copied,Same
+P5,5B,purchase,Purchases in BUDGET.md,,1,1,1,11240,23360,51820,Copied,Same. All of stage 5 is bought after the design work of 5A
+P6,6,purchase,Purchases in BUDGET.md,,1,1,1,20190,53550,156490,Copied,Same
+P7,7,purchase,Purchases in BUDGET.md,,1,1,1,4610,12130,31680,Copied,Same
+ELEC,,rate,Electrical engineer,,,,,85,130,200,Judgement,"Freelancers were seen at $60 to $125 (BUDGET.md section 9), a specialist firm at $150 to $199. Likely is judged"
+LAY,,rate,Board layout engineer,,,,,90,120,150,Search extract,A US layout firm gives $90 to $150 for domestic layout. Likely is its middle
+EEG,,rate,"Analogue, EEG and radio-noise specialist",,,,,100,160,250,Judgement,No rate found for this speciality
+FW,,rate,Embedded firmware engineer,,,,,75,130,200,Judgement,Agency posts pay $44 to $74 an hour. A contractor bills more; how much more is judged
+MECH,,rate,"Mechanical engineer, CAD",,,,,65,95,150,Search extract,"A 2026 guide gives $65 to $120, another up to $125. High is judged"
+OPT,,rate,Optical engineer,,,,,75,150,200,Search extract,"Listings at $75, $90, $150 to $199 and $200"
+SAFE,,rate,Independent safety reviewer,,,,,150,225,400,Search extract,"A 2026 guide gives $150 to $400 for medical device consultants, a 2020 survey $75 to $300, one IEC 60601 expert $160"
+TECH,,rate,Bench technician,,,,,35,55,90,Judgement,No rate looked up
+REG,,rate,Study and regulatory adviser,,,,,150,200,400,Search extract,Same guide as the safety reviewer
+H101,1,hours,Look over the weight-test plan and shell,MECH,2,4,8,,,,Judgement,
+H102,1,hours,Consent form and whether ethics review is needed,REG,2,4,10,,,,Judgement,
+H201,2,hours,Check the coupon board and agree the test with the lab,OPT,8,16,32,,,,Judgement,
+H202,2,hours,Check the coupon board's copper and heat path,ELEC,2,4,10,,,,Judgement,
+H301,3,hours,"Check drawings before ordering, then correct sizes after the test",MECH,16,40,100,,,,Judgement,22 part files exist
+H302,3,hours,Help with force and heat tests,TECH,0,8,30,,,,Judgement,
+H401,4,hours,Converter noise test and reading its result,EEG,10,24,60,,,,Judgement,
+H402,4,hours,Trial boards and power circuits,ELEC,16,40,90,,,,Judgement,
+H403,4,hours,First code running on the new main processor's kit,FW,16,40,100,,,,Judgement,The firmware is not yet ported (OI-FWHUB-55)
+H404,4,hours,Rule on the safety circuits before they are drawn as final,SAFE,16,32,80,,,,Judgement,Review H left six serious faults (N1 to N6) and lists questions for Safety
+H501,5A,hours,"Review, correct and accept eight board schematics",ELEC,60,140,320,,,,Judgement,Drafted here first
+H502,5A,hours,"Board layouts, first spin: tile, controller, head, off-head, node, EEG, accessories, tester",LAY,120,260,520,,,,Comparable,One firm's fairly simple example took 64 hours; the head board is much harder
+H503,5A,hours,"EEG amplifier, shield and grounding design",EEG,20,40,90,,,,Judgement,
+H504,5A,hours,Light board and window design check,OPT,8,16,40,,,,Judgement,
+H505,5A,hours,Housings and board outlines against each other,MECH,16,40,90,,,,Judgement,
+H506,5A,hours,"Independent review of the drawn safety circuits, fault by fault",SAFE,24,56,140,,,,Judgement,Before any board is ordered
+H507,5B,hours,Bring up and debug the boards,ELEC,40,110,260,,,,Judgement,
+H508,5B,hours,Bench noise and EEG chain,EEG,8,24,60,,,,Judgement,
+H509,5B,hours,Firmware running on the real boards,FW,90,240,560,,,,Judgement,Two processors on the head and the tile and controller processors
+H510,5B,hours,Light measurements on six tiles,OPT,4,10,24,,,,Judgement,
+H511,5B,hours,Witness the safety cut-off tests,SAFE,10,24,60,,,,Judgement,
+H512,5B,hours,"Hand rework, wiring, test set-ups and bench rows",TECH,50,120,260,,,,Judgement,"About 60 of the 138 T1 bench rows, 2 hours each"
+H601,6,hours,"Second-spin corrections, wiring and fault finding",ELEC,50,130,320,,,,Judgement,
+H602,6,hours,"Six more controller outlines, final head board, corrections",LAY,70,180,400,,,,Judgement,
+H603,6,hours,EEG noise inside the real shield,EEG,10,30,80,,,,Judgement,
+H604,6,hours,"All modes working together, off-head link, tester",FW,70,200,500,,,,Judgement,
+H605,6,hours,"Shell, frame, net, goggles, cups, probe, clip: drawings that a shop can make",MECH,80,200,480,,,,Judgement,Goggles and fit parts have no design today
+H606,6,hours,Goggle and nasal light design check,OPT,8,24,60,,,,Judgement,
+H607,6,hours,Review of changes since stage 5,SAFE,16,40,100,,,,Judgement,
+H608,6,hours,"Build, wire and assemble one helmet",TECH,60,160,360,,,,Judgement,
+H701,7,hours,Lab days and electrical faults,ELEC,16,40,110,,,,Judgement,
+H702,7,hours,Noise and shielding tests,EEG,20,50,120,,,,Judgement,
+H703,7,hours,Fixes found in test,FW,30,80,200,,,,Judgement,
+H704,7,hours,Fixes to parts,MECH,8,20,60,,,,Judgement,
+H705,7,hours,Eye-safety test support,OPT,6,14,30,,,,Judgement,
+H706,7,hours,"Safety file, final tests and agreement before anyone wears it lit",SAFE,24,60,160,,,,Judgement,
+H707,7,hours,Remaining bench rows,TECH,80,180,420,,,,Judgement,"About 80 of the 138 T1 bench rows, 2 to 2.5 hours each. 37 rows of the whole matrix put faults in on purpose"
+H708,7,hours,"Study plan, ethics application, consent and records",REG,20,50,120,,,,Judgement,
+Y1,1,yours,"Buy parts, run the weight test",,15,30,50,,,,Judgement,
+Y2,2,yours,"Orders, lab contact",,15,30,60,,,,Judgement,
+Y3,3,yours,"Assemble and test the test piece",,50,110,200,,,,Judgement,
+Y4,4,yours,"Learn the tools, help with trials, hire people",,30,70,140,,,,Judgement,
+Y5A,5A,yours,"Decisions, buying, reviews",,30,70,150,,,,Judgement,
+Y5B,5B,yours,"Buying, simple tests, records",,50,130,260,,,,Judgement,
+Y6,6,yours,"Buying, assembly, fit",,90,220,420,,,,Judgement,
+Y7,7,yours,"Simple bench rows, volunteers, records",,70,160,320,,,,Judgement,
+C101,1,cost,"Company set-up, confidentiality and contractor agreements",,1,1,1,300,2500,8000,Judgement,Contractor papers must pass ownership of the work to you
+C102,1,cost,"Liability insurance, first year",,1,1,1,1687,4000,10000,Judgement,Low is The Hartford's figure for a general policy. One guide starts device makers at about $2300. Neither covers a study
+C103,1,cost,Ethics review of the weight test,,0,0,1,3100,3100,3100,Search extract,Only if the adviser says it is needed
+C104,1,cost,Thanks to weight-test volunteers,,6,10,15,0,25,50,Judgement,
+C105,1,cost,"Provisional patent, if you want one before showing details",,0,1,1,3000,3500,15000,Search extract,"Guides give $2000 to $5000, one up to $15000. Zero if already done or not wanted"
+C301,3,cost,"Workspace: bench, storage, extraction, locked cupboard, fire safety",,1,1,1,300,1500,12000,Judgement,Low and likely are a room at home. High is a small rented unit
+C401,4,cost,Standards documents,,1,1,1,250,1200,5000,Search extract,See section 5
+C402,4,cost,Paid design software,,1,1,1,0,300,6000,Judgement,The plan uses free tools. High is one year of paid board or mechanical software
+C501,5B,cost,Sending boards between people; travel,,1,1,1,100,500,2000,Judgement,
+C601,6,cost,Sending boards between people; travel,,1,1,1,100,600,2500,Judgement,
+C602,6,cost,"Liability insurance, second year",,1,1,1,1687,4000,10000,Judgement,As the first year
+C603,6,cost,Accountant and tax advice,,1,1,1,0,1000,4000,Judgement,Includes the sales tax questions
+C701,7,cost,"Ethics board: first review, changes, close-out",,1,1,1,3100,4500,8000,Search extract,"One commercial board listed $3100 for a single-site first review, 2025. The rest is judged"
+C702,7,cost,Insurance for a small wear study,,1,1,1,2000,6000,20000,Judgement,No premium found anywhere. Often paid in full at the start
+C703,7,cost,Payments to 10 volunteers for two visits,,20,20,30,25,50,100,Judgement,
+C704,7,cost,Doctor who oversees the study,,1,1,1,0,2500,8000,Judgement,
+C705,7,cost,Travel to labs; sending units,,1,1,1,100,600,2500,Judgement,
+T1,,pct,Washington sales tax on custom firmware,FW,0,1,1,0.093,0.094,0.094,Search extract,"Custom software became taxable on 2025-10-01. Whether device firmware counts, ask an accountant"
+T2,,pct,The same on hired bench staff,TECH,0,0,1,0.093,0.094,0.094,Search extract,"Temporary staffing is also taxable since then, if an agency supplies the person"
+K1,,contingency,"Contingency on people and other costs",,1,1,1,0.10,0.20,0.30,Judgement,Same rates as stages 5 to 7 of BUDGET.md. Purchases already hold their own
