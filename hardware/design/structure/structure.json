@@ -1,0 +1,1529 @@
+{
+ "_generator": "hardware/design/structure/structure.ts",
+ "_status": "Calculated, not measured. Working file, not a controlled document.",
+ "sizes": {
+  "window": 0.75,
+  "body": 14,
+  "floor": 1.5,
+  "gap": 5.25,
+  "L3": 0.1,
+  "L2": 0.5,
+  "L1": 2.5,
+  "spread": 0.4,
+  "wall": 0.7,
+  "wallTop": 2.5,
+  "skin": 0.7,
+  "floorOpen": 0.5,
+  "rib": 0.7,
+  "ribDepth": 12,
+  "rim": 0.8,
+  "clear": 0.3,
+  "clearCatch": 0.15,
+  "board": 0.8,
+  "pinAbove": 2.16,
+  "pinBelow": 3.05,
+  "stroke": 1.27,
+  "offset": 12.5,
+  "leafW": 12,
+  "leafTop": 0.5,
+  "leafRoot": 1.2,
+  "cap": -0.3,
+  "hookR": 3.5,
+  "root": 11.8,
+  "protrude": 0.65,
+  "lipR": 13,
+  "screws": 12
+ },
+ "sockets": 34,
+ "standardTiles": 20,
+ "wedgeBetweenTiles": [
+  {
+   "r": 0,
+   "least": 1.8,
+   "median": 2.74
+  },
+  {
+   "r": 2.5,
+   "least": 2.4,
+   "median": 3.77
+  },
+  {
+   "r": 5,
+   "least": 3.01,
+   "median": 4.74
+  },
+  {
+   "r": 7,
+   "least": 3.41,
+   "median": 5.54
+  },
+  {
+   "r": 13,
+   "least": 4.61,
+   "median": 7.89
+  },
+  {
+   "r": 16,
+   "least": 5.21,
+   "median": 9.11
+  }
+ ],
+ "catchRoomLeast": 3.99,
+ "catchFlatOfSocket": [
+  1,
+  2,
+  1,
+  2,
+  1,
+  2,
+  1,
+  2,
+  0,
+  1,
+  2,
+  2,
+  1,
+  1,
+  2,
+  2,
+  1,
+  2,
+  1,
+  0,
+  0,
+  0,
+  0,
+  2,
+  1,
+  0,
+  0,
+  1,
+  2,
+  2,
+  0,
+  0,
+  0,
+  0
+ ],
+ "frame": {
+  "material": "PBT with 30 % glass, 1.53 g/cm3",
+  "wall": 0.7,
+  "floor": 1.5,
+  "floorOpenPct": 50,
+  "skin": 0.7,
+  "ribs": "0.7 x 12",
+  "model": {
+   "nodes": 264,
+   "beams": 482,
+   "ribsBetweenPockets": 158
+  },
+  "rimLength": 748,
+  "screws": [
+   {
+    "azimuthDeg": 12,
+    "at": [
+     127,
+     27,
+     48
+    ]
+   },
+   {
+    "azimuthDeg": 42,
+    "at": [
+     87,
+     86,
+     48
+    ]
+   },
+   {
+    "azimuthDeg": 78,
+    "at": [
+     19,
+     106,
+     44
+    ]
+   },
+   {
+    "azimuthDeg": 108,
+    "at": [
+     -29,
+     104,
+     65
+    ]
+   },
+   {
+    "azimuthDeg": 132,
+    "at": [
+     -73,
+     89,
+     17
+    ]
+   },
+   {
+    "azimuthDeg": 162,
+    "at": [
+     -111,
+     37,
+     -2
+    ]
+   },
+   {
+    "azimuthDeg": 198,
+    "at": [
+     -111,
+     -37,
+     -2
+    ]
+   },
+   {
+    "azimuthDeg": 228,
+    "at": [
+     -73,
+     -89,
+     17
+    ]
+   },
+   {
+    "azimuthDeg": 252,
+    "at": [
+     -29,
+     -104,
+     65
+    ]
+   },
+   {
+    "azimuthDeg": 282,
+    "at": [
+     19,
+     -106,
+     44
+    ]
+   },
+   {
+    "azimuthDeg": 318,
+    "at": [
+     87,
+     -86,
+     48
+    ]
+   },
+   {
+    "azimuthDeg": 348,
+    "at": [
+     127,
+     -27,
+     48
+    ]
+   }
+  ],
+  "allPostSprings": {
+   "force": 126,
+   "shortTerm": {
+    "most": 0.02,
+    "socket": 11,
+    "greatestScrewLoadN": 7,
+    "stressMPa": 4
+   },
+   "longTermMm": 0.04
+  },
+  "oneTilePushed45N": {
+   "most": 0.16,
+   "socket": 9,
+   "stressMPa": 15
+  },
+  "wholeHelmetDrop200g": {
+   "most": 0.24,
+   "socket": 11,
+   "greatestScrewLoadN": 118,
+   "stressMPa": 62
+  },
+  "floorUnderContacts": {
+   "span": 31.8,
+   "clampedMm": 0.05,
+   "simplySupportedMm": 0.25
+  },
+  "alternatives": [
+   {
+    "name": "8 screws",
+    "allPostSpringsMm": 0.02,
+    "onePushed45N": {
+     "most": 0.17,
+     "socket": 11,
+     "stressMPa": 17
+    }
+   },
+   {
+    "name": "16 screws",
+    "allPostSpringsMm": 0.01,
+    "onePushed45N": {
+     "most": 0.16,
+     "socket": 9,
+     "stressMPa": 15
+    }
+   },
+   {
+    "name": "Joints between segments at 30 % stiffness",
+    "allPostSpringsMm": 0.02,
+    "onePushed45N": {
+     "most": 0.19,
+     "socket": 9,
+     "stressMPa": 38
+    }
+   },
+   {
+    "name": "Walls 1.2, ribs and skin 1.0",
+    "allPostSpringsMm": 0.01,
+    "onePushed45N": {
+     "most": 0.11,
+     "socket": 11,
+     "stressMPa": 10
+    }
+   },
+   {
+    "name": "Walls, ribs and skin 0.5",
+    "allPostSpringsMm": 0.02,
+    "onePushed45N": {
+     "most": 0.19,
+     "socket": 9,
+     "stressMPa": 19
+    }
+   },
+   {
+    "name": "PC/ABS, not PBT",
+    "allPostSpringsMm": 0.06,
+    "onePushed45N": {
+     "most": 0.59,
+     "socket": 9,
+     "stressMPa": 15
+    }
+   }
+  ]
+ },
+ "contacts": {
+  "part": "Mill-Max 0921-1, spring 72, three rows at 2.54 mm (7 + 7 + 6)",
+  "padsProud": 0.19,
+  "deflection": {
+   "nominal": 0.75,
+   "rssRange": [
+    0.53,
+    0.97
+   ],
+   "worstRange": [
+    0.25,
+    1.25
+   ],
+   "strokeAvailable": 1.27,
+   "wanted": 0.3,
+   "missesWorstBy": 0.05
+  },
+  "forceEachN": {
+   "nominal": 0.46,
+   "rss": [
+    0.37,
+    0.56
+   ],
+   "worst": [
+    0.25,
+    0.67
+   ],
+   "makerToleranceN": 0.2
+  },
+  "forceTileN": {
+   "nominal": 9.2,
+   "stackWorst": 13.4,
+   "everyPinHighToo": 17.4
+  },
+  "hookLoadN": {
+   "nominal": {
+    "near": 9,
+    "far": 3.2
+   },
+   "worst": {
+    "near": 16,
+    "far": 5.1
+   }
+  },
+  "seatPad": {
+   "recess": 0.3,
+   "deflectionNominal": 0.45,
+   "rssLeast": 0.23,
+   "worstLeast": -0.05,
+   "orderMarginPinToPin": 0.1,
+   "tiltInPocketDeg": 2.9,
+   "tiltLift15mm": 0.75
+  },
+  "breakAwayMs": {
+   "seatOpensAt": 1.15,
+   "powerOpensAt": 1.49,
+   "gapNominal": 0.34,
+   "gapLeast": 0.1
+  }
+ },
+ "catch": {
+  "leaf": {
+   "width": 12,
+   "thickness": [
+    0.5,
+    1.2
+   ],
+   "free": 12.1,
+   "rootToHook": 8.3
+  },
+  "hook": {
+   "protrudes": 0.65,
+   "engages": {
+    "nominal": 0.5,
+    "least": 0.25
+   },
+   "faceAt": 3.5
+  },
+  "squeezeEachSideN": 6.4,
+  "capTravel": 1.54,
+  "strainPct": 1.06,
+  "travelAtLightBoard": 1.37,
+  "leftToLightSources": 0.18,
+  "notchInLightBoard": 0.52,
+  "pressOnEachCapToDragItN": {
+   "grip0p5": 13,
+   "grip0p8": 8
+  },
+  "frictionAddsN": 1.2,
+  "pressThatUnloadsHooksN": 12.2,
+  "insertPeakN": 29,
+  "insertWorstN": 38,
+  "bucklingN": 57,
+  "loads": {
+   "contactsAndPost": 16,
+   "withHairPull20N": 26,
+   "withDrop200g": 33.7,
+   "dropForceOnTile": 35
+  },
+  "marginOnBuckling": {
+   "hair": 2.2,
+   "drop": 1.7
+  },
+  "bearingMPa": {
+   "nominal": 3,
+   "drop": 11.2
+  },
+  "headPressOnCapN": 0.6
+ },
+ "seal": {
+  "lip": {
+   "thickness": 0.5,
+   "length": 1.6,
+   "reach": 1,
+   "atDepth": 13
+  },
+  "nominal": {
+   "squeeze": 0.7,
+   "kPa": 30,
+   "ringN": 1.3
+  },
+  "widestGap": {
+   "squeeze": 0.25,
+   "kPa": 11,
+   "ringN": 0.4
+  },
+  "closedGap": {
+   "squeeze": 1,
+   "kPa": 43,
+   "ringN": 1.8
+  },
+  "splashKPa": 8,
+  "waterHeadAtWidest": 1102
+ },
+ "post": {
+  "options": [
+   {
+    "d": 9,
+    "insert": 16,
+    "spool": false,
+    "KperW": 4.23,
+    "withHotSpot": 4.75,
+    "deep16": 4.94,
+    "grams20": 110
+   },
+   {
+    "d": 9,
+    "insert": 16,
+    "spool": true,
+    "KperW": 4.42,
+    "withHotSpot": 4.94,
+    "deep16": 5.13,
+    "grams20": 91
+   },
+   {
+    "d": 9,
+    "insert": 18,
+    "spool": false,
+    "KperW": 4,
+    "withHotSpot": 4.46,
+    "deep16": 4.65,
+    "grams20": 118
+   },
+   {
+    "d": 9,
+    "insert": 18,
+    "spool": true,
+    "KperW": 4.21,
+    "withHotSpot": 4.67,
+    "deep16": 4.85,
+    "grams20": 92
+   },
+   {
+    "d": 9,
+    "insert": 20,
+    "spool": false,
+    "KperW": 3.84,
+    "withHotSpot": 4.25,
+    "deep16": 4.43,
+    "grams20": 127
+   },
+   {
+    "d": 9,
+    "insert": 20,
+    "spool": true,
+    "KperW": 4.06,
+    "withHotSpot": 4.46,
+    "deep16": 4.65,
+    "grams20": 92
+   },
+   {
+    "d": 9.5,
+    "insert": 16,
+    "spool": false,
+    "KperW": 4.07,
+    "withHotSpot": 4.6,
+    "deep16": 4.77,
+    "grams20": 117
+   },
+   {
+    "d": 9.5,
+    "insert": 16,
+    "spool": true,
+    "KperW": 4.26,
+    "withHotSpot": 4.78,
+    "deep16": 4.95,
+    "grams20": 98
+   },
+   {
+    "d": 9.5,
+    "insert": 18,
+    "spool": false,
+    "KperW": 3.85,
+    "withHotSpot": 4.31,
+    "deep16": 4.48,
+    "grams20": 125
+   },
+   {
+    "d": 9.5,
+    "insert": 18,
+    "spool": true,
+    "KperW": 4.05,
+    "withHotSpot": 4.51,
+    "deep16": 4.68,
+    "grams20": 99
+   },
+   {
+    "d": 9.5,
+    "insert": 20,
+    "spool": false,
+    "KperW": 3.69,
+    "withHotSpot": 4.09,
+    "deep16": 4.26,
+    "grams20": 134
+   },
+   {
+    "d": 9.5,
+    "insert": 20,
+    "spool": true,
+    "KperW": 3.9,
+    "withHotSpot": 4.3,
+    "deep16": 4.47,
+    "grams20": 99
+   },
+   {
+    "d": 10,
+    "insert": 16,
+    "spool": false,
+    "KperW": 3.94,
+    "withHotSpot": 4.46,
+    "deep16": 4.62,
+    "grams20": 125
+   },
+   {
+    "d": 10,
+    "insert": 16,
+    "spool": true,
+    "KperW": 4.13,
+    "withHotSpot": 4.65,
+    "deep16": 4.8,
+    "grams20": 106
+   },
+   {
+    "d": 10,
+    "insert": 18,
+    "spool": false,
+    "KperW": 3.72,
+    "withHotSpot": 4.18,
+    "deep16": 4.33,
+    "grams20": 132
+   },
+   {
+    "d": 10,
+    "insert": 18,
+    "spool": true,
+    "KperW": 3.92,
+    "withHotSpot": 4.38,
+    "deep16": 4.53,
+    "grams20": 106
+   },
+   {
+    "d": 10,
+    "insert": 20,
+    "spool": false,
+    "KperW": 3.56,
+    "withHotSpot": 3.96,
+    "deep16": 4.11,
+    "grams20": 141
+   },
+   {
+    "d": 10,
+    "insert": 20,
+    "spool": true,
+    "KperW": 3.77,
+    "withHotSpot": 4.17,
+    "deep16": 4.32,
+    "grams20": 107
+   },
+   {
+    "d": 10.5,
+    "insert": 16,
+    "spool": false,
+    "KperW": 3.83,
+    "withHotSpot": 4.35,
+    "deep16": 4.49,
+    "grams20": 132
+   },
+   {
+    "d": 10.5,
+    "insert": 16,
+    "spool": true,
+    "KperW": 4.01,
+    "withHotSpot": 4.54,
+    "deep16": 4.67,
+    "grams20": 113
+   },
+   {
+    "d": 10.5,
+    "insert": 18,
+    "spool": false,
+    "KperW": 3.6,
+    "withHotSpot": 4.06,
+    "deep16": 4.2,
+    "grams20": 140
+   },
+   {
+    "d": 10.5,
+    "insert": 18,
+    "spool": true,
+    "KperW": 3.8,
+    "withHotSpot": 4.26,
+    "deep16": 4.4,
+    "grams20": 114
+   },
+   {
+    "d": 10.5,
+    "insert": 20,
+    "spool": false,
+    "KperW": 3.44,
+    "withHotSpot": 3.84,
+    "deep16": 3.98,
+    "grams20": 149
+   },
+   {
+    "d": 10.5,
+    "insert": 20,
+    "spool": true,
+    "KperW": 3.65,
+    "withHotSpot": 4.06,
+    "deep16": 4.19,
+    "grams20": 114
+   },
+   {
+    "d": 11,
+    "insert": 16,
+    "spool": false,
+    "KperW": 3.73,
+    "withHotSpot": 4.25,
+    "deep16": 4.38,
+    "grams20": 140
+   },
+   {
+    "d": 11,
+    "insert": 16,
+    "spool": true,
+    "KperW": 3.91,
+    "withHotSpot": 4.44,
+    "deep16": 4.56,
+    "grams20": 121
+   },
+   {
+    "d": 11,
+    "insert": 18,
+    "spool": false,
+    "KperW": 3.5,
+    "withHotSpot": 3.96,
+    "deep16": 4.09,
+    "grams20": 148
+   },
+   {
+    "d": 11,
+    "insert": 18,
+    "spool": true,
+    "KperW": 3.7,
+    "withHotSpot": 4.16,
+    "deep16": 4.29,
+    "grams20": 122
+   },
+   {
+    "d": 11,
+    "insert": 20,
+    "spool": false,
+    "KperW": 3.34,
+    "withHotSpot": 3.74,
+    "deep16": 3.87,
+    "grams20": 157
+   },
+   {
+    "d": 11,
+    "insert": 20,
+    "spool": true,
+    "KperW": 3.55,
+    "withHotSpot": 3.96,
+    "deep16": 4.08,
+    "grams20": 122
+   },
+   {
+    "d": 11.5,
+    "insert": 16,
+    "spool": false,
+    "KperW": 3.64,
+    "withHotSpot": 4.16,
+    "deep16": 4.28,
+    "grams20": 148
+   },
+   {
+    "d": 11.5,
+    "insert": 16,
+    "spool": true,
+    "KperW": 3.82,
+    "withHotSpot": 4.35,
+    "deep16": 4.46,
+    "grams20": 129
+   },
+   {
+    "d": 11.5,
+    "insert": 18,
+    "spool": false,
+    "KperW": 3.41,
+    "withHotSpot": 3.87,
+    "deep16": 3.99,
+    "grams20": 156
+   },
+   {
+    "d": 11.5,
+    "insert": 18,
+    "spool": true,
+    "KperW": 3.62,
+    "withHotSpot": 4.08,
+    "deep16": 4.19,
+    "grams20": 130
+   },
+   {
+    "d": 11.5,
+    "insert": 20,
+    "spool": false,
+    "KperW": 3.25,
+    "withHotSpot": 3.65,
+    "deep16": 3.77,
+    "grams20": 165
+   },
+   {
+    "d": 11.5,
+    "insert": 20,
+    "spool": true,
+    "KperW": 3.47,
+    "withHotSpot": 3.87,
+    "deep16": 3.98,
+    "grams20": 130
+   },
+   {
+    "d": 12,
+    "insert": 16,
+    "spool": false,
+    "KperW": 3.56,
+    "withHotSpot": 4.08,
+    "deep16": 4.19,
+    "grams20": 157
+   },
+   {
+    "d": 12,
+    "insert": 16,
+    "spool": true,
+    "KperW": 3.75,
+    "withHotSpot": 4.27,
+    "deep16": 4.38,
+    "grams20": 138
+   },
+   {
+    "d": 12,
+    "insert": 18,
+    "spool": false,
+    "KperW": 3.34,
+    "withHotSpot": 3.8,
+    "deep16": 3.9,
+    "grams20": 165
+   },
+   {
+    "d": 12,
+    "insert": 18,
+    "spool": true,
+    "KperW": 3.54,
+    "withHotSpot": 4,
+    "deep16": 4.1,
+    "grams20": 139
+   },
+   {
+    "d": 12,
+    "insert": 20,
+    "spool": false,
+    "KperW": 3.18,
+    "withHotSpot": 3.58,
+    "deep16": 3.68,
+    "grams20": 174
+   },
+   {
+    "d": 12,
+    "insert": 20,
+    "spool": true,
+    "KperW": 3.39,
+    "withHotSpot": 3.79,
+    "deep16": 3.9,
+    "grams20": 139
+   },
+   {
+    "d": 13,
+    "insert": 16,
+    "spool": false,
+    "KperW": 3.43,
+    "withHotSpot": 3.95,
+    "deep16": 4.04,
+    "grams20": 175
+   },
+   {
+    "d": 13,
+    "insert": 16,
+    "spool": true,
+    "KperW": 3.62,
+    "withHotSpot": 4.14,
+    "deep16": 4.23,
+    "grams20": 156
+   },
+   {
+    "d": 13,
+    "insert": 18,
+    "spool": false,
+    "KperW": 3.21,
+    "withHotSpot": 3.67,
+    "deep16": 3.76,
+    "grams20": 183
+   },
+   {
+    "d": 13,
+    "insert": 18,
+    "spool": true,
+    "KperW": 3.41,
+    "withHotSpot": 3.87,
+    "deep16": 3.96,
+    "grams20": 157
+   },
+   {
+    "d": 13,
+    "insert": 20,
+    "spool": false,
+    "KperW": 3.05,
+    "withHotSpot": 3.45,
+    "deep16": 3.54,
+    "grams20": 192
+   },
+   {
+    "d": 13,
+    "insert": 20,
+    "spool": true,
+    "KperW": 3.26,
+    "withHotSpot": 3.66,
+    "deep16": 3.75,
+    "grams20": 157
+   }
+  ],
+  "chosen": {
+   "d": 11.5,
+   "insert": 20,
+   "spool": true,
+   "KperW": 3.47,
+   "withHotSpot": 3.87,
+   "deep16": 3.98,
+   "grams20": 130,
+   "steps": [
+    {
+     "part": "Light board's insulation",
+     "KperW": 0.21
+    },
+    {
+     "part": "Joint to the post",
+     "KperW": 0.1
+    },
+    {
+     "part": "Aluminium post, 11.5 across, 14.5 of 16.5 long",
+     "KperW": 0.83
+    },
+    {
+     "part": "Sliding cap, 4 overlap, 0.1 of grease",
+     "KperW": 0.23
+    },
+    {
+     "part": "Cap end, spreading",
+     "KperW": 0.1
+    },
+    {
+     "part": "Pad, 0.5, on the 15 cap",
+     "KperW": 0.47
+    },
+    {
+     "part": "Shield fabric (L3)",
+     "KperW": 0.57
+    },
+    {
+     "part": "Mu-metal (L2), uncut",
+     "KperW": 0.06
+    },
+    {
+     "part": "Filler in place of the PETG",
+     "KperW": 0.32
+    },
+    {
+     "part": "Aluminium insert, spool form",
+     "KperW": 0.26
+    },
+    {
+     "part": "Bond to the spreader",
+     "KperW": 0.32
+    }
+   ],
+   "total": 3.47,
+   "hotSpot": 0.4,
+   "target": 4.29,
+   "marginPct": 10,
+   "gramsRodAndCap": 5.96,
+   "gramsInsertNet": 0.33,
+   "length": 16.5
+  },
+  "deep16": {
+   "d": 11.5,
+   "insert": 20,
+   "spool": true,
+   "KperW": 3.47,
+   "withHotSpot": 3.98,
+   "deep16": 3.98,
+   "grams20": 130,
+   "tile": 16,
+   "steps": [
+    {
+     "part": "Light board's insulation",
+     "KperW": 0.21
+    },
+    {
+     "part": "Joint to the post",
+     "KperW": 0.1
+    },
+    {
+     "part": "Aluminium post, 11.5 across, 16.5 of 18.5 long",
+     "KperW": 0.95
+    },
+    {
+     "part": "Sliding cap, 4 overlap, 0.1 of grease",
+     "KperW": 0.23
+    },
+    {
+     "part": "Cap end, spreading",
+     "KperW": 0.1
+    },
+    {
+     "part": "Pad, 0.5, on the 15 cap",
+     "KperW": 0.47
+    },
+    {
+     "part": "Shield fabric (L3)",
+     "KperW": 0.57
+    },
+    {
+     "part": "Mu-metal (L2), uncut",
+     "KperW": 0.06
+    },
+    {
+     "part": "Filler in place of the PETG",
+     "KperW": 0.32
+    },
+    {
+     "part": "Aluminium insert, spool form",
+     "KperW": 0.26
+    },
+    {
+     "part": "Bond to the spreader",
+     "KperW": 0.32
+    }
+   ],
+   "total": 3.58,
+   "hotSpot": 0.4,
+   "target": 4.29,
+   "marginPct": 7,
+   "gramsRodAndCap": 6.52,
+   "gramsInsertNet": 0.33,
+   "length": 18.5
+  },
+  "guessesHalfAsLargeAgain": 4.47,
+  "solid12": {
+   "withHotSpot": 4.08,
+   "addsGrams": 27
+  }
+ },
+ "temperatures": [
+  {
+   "name": "Two bowls, 35 tiles, as radial-stack.md (check: 38.5, 41.4, 42.5, 45.4)",
+   "litOnOneBoard": 7,
+   "outsideCm2": 1240,
+   "documentedGrid": {
+    "six25": 38.5,
+    "six30": 41.4,
+    "board25": 42.5,
+    "board30": 45.4
+   },
+   "documentedGridJoinsAsOriginal": {
+    "six25": 37.6,
+    "six30": 40.5,
+    "board25": 40.6,
+    "board30": 43.5
+   },
+   "fineMesh": {
+    "six25": 36.9,
+    "six30": 39.8,
+    "board25": 38.7,
+    "board30": 41.7
+   },
+   "wattsSix30": {
+    "joinsAsOriginal": 9.3,
+    "fineMesh": 10.2
+   }
+  },
+  {
+   "name": "One shell, 34 tiles, post at exactly 4.3 K/W",
+   "litOnOneBoard": 6,
+   "outsideCm2": 1109,
+   "documentedGrid": {
+    "six25": 46.4,
+    "six30": 49.2,
+    "board25": 47.7,
+    "board30": 50.9
+   },
+   "documentedGridJoinsAsOriginal": {
+    "six25": 37.9,
+    "six30": 40.7,
+    "board25": 41.6,
+    "board30": 44.5
+   },
+   "fineMesh": {
+    "six25": 37.3,
+    "six30": 40.1,
+    "board25": 39.2,
+    "board30": 42.1
+   },
+   "wattsSix30": {
+    "joinsAsOriginal": 9.1,
+    "fineMesh": 9.8
+   }
+  },
+  {
+   "name": "One shell, 34 tiles, chosen post with its hot spot",
+   "litOnOneBoard": 6,
+   "outsideCm2": 1109,
+   "documentedGrid": {
+    "six25": 46.2,
+    "six30": 49,
+    "board25": 47.6,
+    "board30": 50.7
+   },
+   "documentedGridJoinsAsOriginal": {
+    "six25": 37.6,
+    "six30": 40.5,
+    "board25": 41.4,
+    "board30": 44.3
+   },
+   "fineMesh": {
+    "six25": 37,
+    "six30": 39.9,
+    "board25": 39,
+    "board30": 41.9
+   },
+   "wattsSix30": {
+    "joinsAsOriginal": 9.4,
+    "fineMesh": 10.2
+   }
+  },
+  {
+   "name": "Same, 16 mm tiles",
+   "litOnOneBoard": 6,
+   "outsideCm2": 1145,
+   "documentedGrid": {
+    "six25": 40.3,
+    "six30": 43.2,
+    "board25": 47.2,
+    "board30": 50.5
+   },
+   "documentedGridJoinsAsOriginal": {
+    "six25": 37.4,
+    "six30": 40.4,
+    "board25": 41.4,
+    "board30": 44.4
+   },
+   "fineMesh": {
+    "six25": 36.9,
+    "six30": 39.8,
+    "board25": 38.8,
+    "board30": 41.8
+   },
+   "wattsSix30": {
+    "joinsAsOriginal": 9.5,
+    "fineMesh": 10.3
+   }
+  },
+  {
+   "name": "One shell, 20 tiles; blanks have no post",
+   "litOnOneBoard": 3,
+   "outsideCm2": 1109,
+   "documentedGrid": {
+    "six25": 46.1,
+    "six30": 49,
+    "board25": 39.9,
+    "board30": 42.9
+   },
+   "documentedGridJoinsAsOriginal": {
+    "six25": 37.3,
+    "six30": 40.4,
+    "board25": 36.6,
+    "board30": 39.8
+   },
+   "fineMesh": {
+    "six25": 36.7,
+    "six30": 39.8,
+    "board25": 35.6,
+    "board30": 38.8
+   },
+   "wattsSix30": {
+    "joinsAsOriginal": 9.4,
+    "fineMesh": 10.2
+   }
+  },
+  {
+   "name": "Same, moved out 1 mm",
+   "litOnOneBoard": 3,
+   "outsideCm2": 1109,
+   "documentedGrid": {
+    "six25": 41.2,
+    "six30": 44.3,
+    "board25": 39.9,
+    "board30": 42.9
+   },
+   "documentedGridJoinsAsOriginal": {
+    "six25": 37.2,
+    "six30": 40.3,
+    "board25": 36.6,
+    "board30": 39.8
+   },
+   "fineMesh": {
+    "six25": 36.7,
+    "six30": 39.8,
+    "board25": 35.6,
+    "board30": 38.8
+   },
+   "wattsSix30": {
+    "joinsAsOriginal": 9.5,
+    "fineMesh": 10.2
+   }
+  }
+ ],
+ "stacks": {
+  "heat": {
+   "parts": {
+    "shell": 0.5,
+    "frame": 0.3,
+    "screwBoss": 0.1,
+    "frameBending": 0.04,
+    "tilePlay": 0.2
+   },
+   "worst": 1.14,
+   "rss": 0.63,
+   "capStroke": 3,
+   "needs": 2.28,
+   "overlapLeast": 2.86,
+   "atLeastOverlapKperW": 3.99
+  },
+  "pinsToShell": {
+   "nominal": 2.2,
+   "worst": 1.26,
+   "ifTailIsMeasuredFromFarFace": 0.46
+  }
+ },
+ "envelope": [
+  {
+   "tile": 14,
+   "movedOut": 0,
+   "stack": 25,
+   "length": 266,
+   "breadth": 220,
+   "crown": 171,
+   "outsideCm2": 1109
+  },
+  {
+   "tile": 14,
+   "movedOut": 1,
+   "stack": 26,
+   "length": 268,
+   "breadth": 222,
+   "crown": 172,
+   "outsideCm2": 1127
+  },
+  {
+   "tile": 16,
+   "movedOut": 0,
+   "stack": 27,
+   "length": 270,
+   "breadth": 224,
+   "crown": 173,
+   "outsideCm2": 1145
+  },
+  {
+   "tile": 16,
+   "movedOut": 1,
+   "stack": 28,
+   "length": 272,
+   "breadth": 226,
+   "crown": 174,
+   "outsideCm2": 1163
+  }
+ ],
+ "mass": {
+  "rows": [
+   {
+    "part": "Tiles",
+    "low": 190,
+    "nominal": 238,
+    "high": 405,
+    "basis": "body, window and electronics as weight.ts"
+   },
+   {
+    "part": "Tile catches (two leaves on each tile)",
+    "low": 7,
+    "nominal": 9,
+    "high": 14,
+    "basis": "POM leaves; the hook's ledge is part of the frame"
+   },
+   {
+    "part": "Blanks",
+    "low": 45,
+    "nominal": 56,
+    "high": 84,
+    "basis": "0.8 face, 0.7 skirt, lip, seat insert, two leaves"
+   },
+   {
+    "part": "Heat posts and caps, on tiles",
+    "low": 107,
+    "nominal": 119,
+    "high": 143,
+    "basis": "11.5 post, 15 cap"
+   },
+   {
+    "part": "Heat inserts in the shell, all 34",
+    "low": 9,
+    "nominal": 11,
+    "high": 16,
+    "basis": "net of the carbon and foam they replace"
+   },
+   {
+    "part": "Socket frame",
+    "low": 192,
+    "nominal": 225,
+    "high": 304,
+    "basis": "walls, floors, skin, ribs, rim ring; from the model"
+   },
+   {
+    "part": "Frame screws, inserts, edge trim, cable seal",
+    "low": 20,
+    "nominal": 33,
+    "high": 60,
+    "basis": "twelve titanium M3 with inserts; 22 g of trim (A)"
+   },
+   {
+    "part": "Controller boards, tails, contacts",
+    "low": 91,
+    "nominal": 151,
+    "high": 288,
+    "basis": "weight.json"
+   },
+   {
+    "part": "Shield L3, palladium fabric",
+    "low": 6,
+    "nominal": 8,
+    "high": 13,
+    "basis": "weight.json, not changed"
+   },
+   {
+    "part": "Shield L2, mu-metal and PETG",
+    "low": 211,
+    "nominal": 225,
+    "high": 239,
+    "basis": "weight.json, not changed"
+   },
+   {
+    "part": "Shield L1, carbon sandwich",
+    "low": 265,
+    "nominal": 289,
+    "high": 349,
+    "basis": "weight.json, less 0.10 mm of its 0.15 mm glue; the carbon is not changed"
+   },
+   {
+    "part": "Heat spreader, bonds, overwrap",
+    "low": 55,
+    "nominal": 69,
+    "high": 103,
+    "basis": "weight.json"
+   },
+   {
+    "part": "Cancellation coils, fluxgates",
+    "low": 50,
+    "nominal": 95,
+    "high": 230,
+    "basis": "weight.json; no design exists"
+   },
+   {
+    "part": "Head end of the hub cable",
+    "low": 60,
+    "nominal": 110,
+    "high": 190,
+    "basis": "weight.json"
+   },
+   {
+    "part": "EEG board and cables",
+    "low": 30,
+    "nominal": 60,
+    "high": 100,
+    "basis": "weight.json"
+   },
+   {
+    "part": "EEG net",
+    "low": 40,
+    "nominal": 60,
+    "high": 100,
+    "basis": "weight.json"
+   },
+   {
+    "part": "Fit parts and side pads",
+    "low": 120,
+    "nominal": 180,
+    "high": 280,
+    "basis": "weight.json; no design exists"
+   },
+   {
+    "part": "Goggles and arms",
+    "low": 90,
+    "nominal": 130,
+    "high": 220,
+    "basis": "weight.json"
+   },
+   {
+    "part": "Ear cups and arms",
+    "low": 100,
+    "nominal": 180,
+    "high": 300,
+    "basis": "weight.json"
+   }
+  ],
+  "per": {
+   "pocketWall": 2.04,
+   "floor": 1.59,
+   "skin": 25,
+   "ribsAndRim": 68,
+   "frame": 225,
+   "leafPair": 0.44,
+   "blank": 4
+  },
+  "totals": {
+   "tiles20": {
+    "bare": {
+     "low": 1500,
+     "nominal": 1940,
+     "high": 2920,
+     "likely": [
+      1800,
+      2250
+     ]
+    },
+    "all": {
+     "low": 1690,
+     "nominal": 2250,
+     "high": 3440,
+     "likely": [
+      2090,
+      2590
+     ]
+    }
+   },
+   "tiles34": {
+    "bare": {
+     "low": 1660,
+     "nominal": 2140,
+     "high": 3230,
+     "likely": [
+      1990,
+      2530
+     ]
+    },
+    "all": {
+     "low": 1850,
+     "nominal": 2450,
+     "high": 3750,
+     "likely": [
+      2270,
+      2860
+     ]
+    }
+   },
+   "tiles20deep16": {
+    "bare": {
+     "low": 1530,
+     "nominal": 1990,
+     "high": 2960,
+     "likely": [
+      1850,
+      2300
+     ]
+    },
+    "all": {
+     "low": 1720,
+     "nominal": 2300,
+     "high": 3480,
+     "likely": [
+      2130,
+      2650
+     ]
+    }
+   },
+   "tiles34deep16": {
+    "bare": {
+     "low": 1710,
+     "nominal": 2200,
+     "high": 3280,
+     "likely": [
+      2050,
+      2590
+     ]
+    },
+    "all": {
+     "low": 1900,
+     "nominal": 2510,
+     "high": 3800,
+     "likely": [
+      2330,
+      2930
+     ]
+    }
+   }
+  },
+  "savings": [
+   {
+    "what": "Pocket walls 0.7, not 1.2",
+    "grams": 50,
+    "cost": "Thin to mould 14 deep; one pushed tile moves 0.16 mm, not 0.11; no UL94 V-0 claim at this thickness"
+   },
+   {
+    "what": "Floors half open",
+    "grams": 54,
+    "cost": "The tile's lip is the only seal; nothing behind it stops water"
+   },
+   {
+    "what": "Skin and ribs 0.7, not 1.0",
+    "grams": 34,
+    "cost": "Easier to dent between tiles"
+   },
+   {
+    "what": "Heat inserts as spools, not solid",
+    "grams": 34,
+    "cost": "0.22 K/W more, inside the target; a machined or bonded part"
+   },
+   {
+    "what": "Post 11.5 with a 20 insert, not 12 with a 16 insert, 20 tiles",
+    "grams": 9,
+    "cost": "None in heat: the wider insert more than pays for it"
+   },
+   {
+    "what": "Two leaves on the tile, not a separate catch part",
+    "grams": 53,
+    "cost": "The leaf must fit beside the light board"
+   },
+   {
+    "what": "Blanks hollow: 0.8 face, 0.7 skirt",
+    "grams": 7,
+    "cost": "Easier to dent; same lip and catch as a tile"
+   },
+   {
+    "what": "Sandwich cured in one step, 0.05 of glue",
+    "grams": 13,
+    "cost": "Needs a lay-up trial; a dry bond line would weaken the shell"
+   }
+  ],
+  "savedInAll": 254,
+  "faceOpenCm2": 235
+ },
+ "hang": {
+  "balance": {
+   "x": -13,
+   "z": 72
+  },
+  "at": {
+   "x": -31,
+   "y": 0,
+   "z": 168
+  },
+  "toNearestLandingCentre": 23,
+  "tiltIfHungFreeDeg": -11,
+  "designLoadN": 100,
+  "basis": "about four times 2.5 kg",
+  "threadShearMPa": 8,
+  "skinPunchMPa": 1.8,
+  "grams": 3
+ },
+ "testPiece": {
+  "sockets": [
+   10,
+   12,
+   27
+  ],
+  "leastRoomAt2p5": 2.4,
+  "anglesDeg": [
+   22,
+   15,
+   29
+  ]
+ }
+}
