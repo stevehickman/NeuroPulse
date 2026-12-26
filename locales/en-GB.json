@@ -1506,6 +1506,8 @@
   "WEB_ELIG_NO_MODULE_OTHER": "No compatible module in {1}{2} — {0} sockets need re-fitting",
   "WEB_ELIG_PARTLY_COVERED_ONE": "Some sockets in {1}{2} have no compatible module — {0} socket needs re-fitting",
   "WEB_ELIG_PARTLY_COVERED_OTHER": "Some sockets in {1}{2} have no compatible module — {0} sockets need re-fitting",
+  "WEB_ELIG_SOCKET_UNLISTED_ONE": "This helmet does not list {0} socket this protocol needs: {1}{2}",
+  "WEB_ELIG_SOCKET_UNLISTED_OTHER": "This helmet does not list {0} sockets this protocol needs: {1}{2}",
   "WEB_ELIG_TARGETING_REQUIRED": "Target must be selected for this patient ({0}) — this protocol treats an individual site, so no preset zone applies",
   "WEB_ELIG_WAVELENGTH_INVALID": "'{0}' is not a wavelength",
   "WEB_ELIG_WAVELENGTH_UNMAPPED": "No emitter channel delivers {0} under the wavelength rules in force ({1})",

@@ -1502,6 +1502,8 @@
   "WEB_COVERAGE_SOCKETS": "{0}/{1} sockets",
   "WEB_DEFINE_NEW_ZONE": "+ Define new zone",
   "WEB_ELIG_MORE_ZONES": " +{0} more",
+  "WEB_ELIG_SOCKET_UNLISTED_ONE": "This helmet does not list {0} socket this protocol needs: {1}{2}",
+  "WEB_ELIG_SOCKET_UNLISTED_OTHER": "This helmet does not list {0} sockets this protocol needs: {1}{2}",
   "WEB_ELIG_PARTLY_COVERED_ONE": "Some sockets in {1}{2} have no compatible module — {0} socket needs re-fitting",
   "WEB_ELIG_PARTLY_COVERED_OTHER": "Some sockets in {1}{2} have no compatible module — {0} sockets need re-fitting",
   "WEB_ELIG_NO_MODULE_ONE": "No compatible module in {1}{2} — {0} socket needs re-fitting",

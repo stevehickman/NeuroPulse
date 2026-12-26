@@ -519,6 +519,30 @@ describe('protocol eligibility', () => {
   });
 
   // @verifies REQ-NPPS-19
+  it('is not eligible when the helmet does not list a socket of a zone, and names no module for it', () => {
+    const fl = zoneNamespace.get('Frontal Left')!;
+    const [unlisted, empty] = fl.sockets;
+    const inv = (drop: number, vacant?: number) => new NPHelmetInventory(NP_SOCKETS
+      .filter(geo => geo.id !== drop)
+      .map(geo => geo.id === vacant
+        ? { socketId: geo.id, present: false, elements: [] }
+        : { socketId: geo.id, present: true, partNumber: 'ZM-PBM-DUAL', elements: MODULE_TYPES['ZM-PBM-DUAL'].elements }));
+
+    const result = evaluateProtocol(pbmProtocol(['Frontal Left']), inv(unlisted), zoneNamespace);
+    expect(result.eligible).toBe(false);
+    expect(result.shortfalls[0].unlistedSockets).toEqual([unlisted]);
+    expect(result.shortfalls[0].sockets).toEqual([]);
+    expect(result.summary).toBe(`This helmet does not list 1 socket this protocol needs: ${unlisted}`);
+
+    // An empty socket beside it is still listed with its fix; the summary leads
+    // with the one that no module can fix.
+    const both = evaluateProtocol(pbmProtocol(['Frontal Left']), inv(unlisted, empty), zoneNamespace);
+    expect(both.shortfalls[0].sockets.map(s => s.socketId)).toEqual([empty]);
+    expect(both.shortfalls[0].unlistedSockets).toEqual([unlisted]);
+    expect(both.summary).toBe(result.summary);
+  });
+
+  // @verifies REQ-NPPS-19
   it('is ineligible with per-socket detail when a zone has no support', () => {
     const inv = inventoryWith({}); // empty helmet
     const result = evaluateProtocol(pbmProtocol(['Frontal Left']), inv, zoneNamespace);
@@ -647,6 +671,18 @@ describe('protocol eligibility', () => {
     expect(result.eligible).toBe(false);
     expect(result.requiresTargeting).toEqual([]);
     expect(result.shortfalls[0].sockets.map(s => s.socketId)).toEqual(POSTERIOR_TARGETS.slice(1));
+  });
+
+  // @verifies REQ-NPPS-19
+  it('is not eligible when a chosen socket is not on this helmet, and says so', () => {
+    const inv = new NPSimulatedInventoryProvider('full-t1').getInventory()!;
+    const targeting = new Map([['pbm_transcranial' as const, [POSTERIOR_TARGETS[0], 999]]]);
+    const result = evaluateProtocol(clinicianTargetedProtocol(), inv, zoneNamespace, targeting);
+
+    expect(result.eligible).toBe(false);
+    expect(result.shortfalls[0].unlistedSockets).toEqual([999]);
+    expect(result.shortfalls[0].sockets).toEqual([]);
+    expect(result.summary).toBe('This helmet does not list 1 socket this protocol needs: 999');
   });
 
   // @verifies REQ-NPPS-19

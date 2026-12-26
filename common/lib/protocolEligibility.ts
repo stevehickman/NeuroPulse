@@ -183,8 +183,9 @@ export function zoneCoverageFor(
     .filter(n => Number.isFinite(n));
 
   for (const socketId of canonical.sockets) {
-    // Distinct from the above: this id IS a socket, it just has no module
-    // fitted. Both end up in `invalid` for the UI, but the id is real.
+    // Distinct from the above: this id IS a socket, but this helmet's inventory
+    // does not list it (an empty socket is listed, and counts as missing). Both
+    // end up in `invalid`, and either one makes the protocol ineligible.
     if (inventory.at(socketId) === undefined) {
       invalid.push(socketId);
       continue;
@@ -261,6 +262,9 @@ export interface NPModalityShortfall {
   unresolvedZones: string[];
   /** Per-socket detail, capped by the caller for display. */
   sockets: NPSocketShortfall[];
+  /** Requested sockets this helmet does not list. Kept apart from `sockets`:
+   *  no module fixes one, so it has no fitted part and no candidates. */
+  unlistedSockets: number[];
   /** Coverage per requested zone, including partially-covered ones. */
   coverage: NPZoneCoverage[];
 }
@@ -386,7 +390,7 @@ export function evaluateProtocol(
     if (wavelengthProblem) {
       shortfalls.push({
         modality: type, blockIndex, wavelengthProblem,
-        unsupportedZones: [], unresolvedZones: [], sockets: [], coverage: [],
+        unsupportedZones: [], unresolvedZones: [], sockets: [], unlistedSockets: [], coverage: [],
       });
       continue;
     }
@@ -401,7 +405,7 @@ export function evaluateProtocol(
         continue;
       }
       const coverage = coverageForSockets(`Clinician selection`, chosen, requirement, inventory);
-      if (coverage.satisfied.length === 0 || coverage.missing.length > 0) {
+      if (!isFullyCovered(coverage)) {
         shortfalls.push({
           modality: type,
           blockIndex,
@@ -409,6 +413,7 @@ export function evaluateProtocol(
           unresolvedZones: [],
           coverage: [coverage],
           sockets: coverage.missing.map(id => shortfallFor(id, requirement, inventory)),
+          unlistedSockets: coverage.invalid,
         });
       }
       continue;
@@ -418,17 +423,14 @@ export function evaluateProtocol(
     const coverage = zones.map(z => zoneCoverageFor(z, type, inventory, requirement));
 
     const unsupportedZones = coverage.filter(c => c.satisfied.length === 0).map(c => c.zoneName);
-    const partial = coverage.filter(c => c.satisfied.length > 0 && c.missing.length > 0);
 
-    if (unsupportedZones.length === 0 && unresolved.length === 0 && partial.length === 0) {
+    if (unresolved.length === 0 && coverage.every(isFullyCovered)) {
       continue;
     }
 
     // Report sockets from the zones that fail outright, plus the gaps in
     // partially-covered zones — those are exactly the sockets to re-fit.
-    const blockingSockets = coverage
-      .filter(c => c.satisfied.length === 0 || c.missing.length > 0)
-      .flatMap(c => c.missing);
+    const blockingSockets = coverage.flatMap(c => c.missing);
 
     shortfalls.push({
       modality: type,
@@ -439,14 +441,12 @@ export function evaluateProtocol(
       sockets: unionSockets(blockingSockets).map(id =>
         shortfallFor(id, requirement, inventory),
       ),
+      unlistedSockets: [...new Set(coverage.flatMap(c => c.invalid))],
     });
   }
 
-  const blocking = shortfalls.filter(
-    s => s.unsupportedZones.length > 0 || s.unresolvedZones.length > 0 || s.wavelengthProblem
-      || s.coverage.some(c => c.missing.length > 0),
-  );
-  const eligible = blocking.length === 0 && requiresTargeting.length === 0;
+  // Every shortfall blocks: one is recorded only when coverage is not full.
+  const eligible = shortfalls.length === 0 && requiresTargeting.length === 0;
 
   return {
     eligible,
@@ -456,8 +456,13 @@ export function evaluateProtocol(
     summary:
       requiresTargeting.length > 0
         ? targetingSummary(requiresTargeting)
-        : eligible ? '' : summarize(blocking),
+        : eligible ? '' : summarize(shortfalls),
   };
+}
+
+/** True when every socket asked for is on this helmet and satisfied, and there is at least one. */
+function isFullyCovered(c: NPZoneCoverage): boolean {
+  return c.satisfied.length > 0 && c.missing.length === 0 && c.invalid.length === 0;
 }
 
 /** True when this modality defers its target to the operator. */
@@ -515,6 +520,15 @@ function summarize(blocking: NPModalityShortfall[]): string {
 
   if (first.unresolvedZones.length > 0) {
     return t('WEB_ELIG_ZONE_UNDEFINED', { 0: first.unresolvedZones[0] });
+  }
+
+  // Like a wavelength nothing delivers, a socket this helmet does not list cannot
+  // be fixed by re-fitting, so it is stated ahead of the sockets that can be.
+  const unlisted = [...new Set(blocking.flatMap(s => s.unlistedSockets))];
+  if (unlisted.length > 0) {
+    const shown = unlisted.slice(0, 4).join(', ');
+    const rest = unlisted.length > 4 ? t('WEB_ELIG_MORE_ZONES', { 0: unlisted.length - 4 }) : '';
+    return tPlural('WEB_ELIG_SOCKET_UNLISTED', unlisted.length, { 1: shown, 2: rest });
   }
 
   const socketCount = unionSockets(
