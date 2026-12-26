@@ -54,6 +54,7 @@ These are not decisions. Each must be closed, with a simulation where it applies
 - Safety review N1 to N7: output senses above the processor's pin rating, a test supply too weak for the switches, a normal stop read as a stuck switch, thin ground-diode margins, an over-voltage cut that does not latch, and a contact check with no detector.
 - The tile's documented 70 °C fuse is in no tile circuit.
 - Heat posts carry the whole thermal case and have never been tested.
+- **The helmet cannot shed the heat most light protocols ask for** ([thermal.md](../checks/thermal/thermal.md)). All 20 tiles together can take about 18.7 W of heat in a 25 °C room and 13.9 W at 30 °C, with no margin to the 42 °C limit. Of the eight light protocols checked that fit the standard 20, one passes, at 25 °C only.
 - The hub outline has no room for the new safety parts. D2 changes it.
 - 1064 nm dose figures assume a sensor response of about 0.90 A/W; the maker's curve reads about 0.6.
 
