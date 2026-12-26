@@ -1,184 +1,264 @@
-# The full amount: purchases, people and other costs
+# Who must be paid, and why
 
 **Status:** Working draft, 2026-12-26. Nothing has been ordered, hired or sent. Not a controlled document.
 
-**Scope:** What it takes to get one complete, tested T1 (Home) prototype helmet, on the recommended path of [BUDGET.md](BUDGET.md). That file leaves out people and outside costs. This one adds them.
+**Scope:** People and other outside costs for the demonstrator and two complete T1 (Home) helmets, added to the purchases in [BUDGET.md](BUDGET.md). The funding rounds are there, in section 1.
 
 **This is prototype money only.** It says nothing about product cost or retail price. Those are in `NP-COST-001`, and nothing here changes them.
 
-**Files:** [outside-costs.csv](outside-costs.csv) holds every line, with hours and hourly rates apart. Change one, then run `bun hardware/purchasing/outside-costs.ts` to rebuild the tables. `--check` fails if a table is out of date. The timing is in [cash-plan.md](cash-plan.md).
+**Files:** [outside-costs.csv](outside-costs.csv) holds every line, with hours and rates apart. The script reads the purchases straight from `budget.csv`, so the two cannot drift apart. Change a line, then run `bun hardware/purchasing/outside-costs.ts`. `--check` fails if a table is out of date, or if a safety, legal or study hour differs between the two options.
 
-## 1. Summary
+## 1. Two ways to staff it
 
-<!-- auto:headline -->
-**Full amount to plan: about $560,000.** If the main guesses miss separately, expect about $300,000 to $1,120,000.
-<!-- /auto -->
-
-<!-- auto:parts -->
-| Part | Low | Likely | High | Share of likely |
+<!-- total:optionstages -->
+| Stage | Claude does the most: low / likely / high | 80 % figure | Professionals check everything: low / likely / high | 80 % figure |
 | --- | --- | --- | --- | --- |
-| Purchases, from BUDGET.md | $42,900 | $102,300 | $264,100 | 18 % |
-| People, paid by the hour | $88,900 | $337,900 | $1,246,700 | 61 % |
-| Other: insurance, ethics review, standards, legal, workspace, tax | $10,100 | $40,800 | $154,500 | 7 % |
-| Contingency on people and other | $9,900 | $75,700 | $420,400 | 14 % |
-| **Total** | $151,900 | $556,700 | $2,085,600 | 100 % |
-<!-- /auto -->
+| 1. Early tests | $15,000 / $47,000 / $165,000 | $78,000 | $16,000 / $52,000 / $182,000 | $84,000 |
+| 2. Demonstrator, EEG only | $13,000 / $40,000 / $138,000 | $61,000 | $19,000 / $66,000 / $230,000 | $101,000 |
+| 3A-3B. Helmet 1, on the bench | $47,000 / $165,000 / $671,000 | $273,000 | $71,000 / $265,000 / $1,034,000 | $427,000 |
+| 3C. Helmet 1, built | $35,000 / $123,000 / $480,000 | $200,000 | $52,000 / $201,000 / $788,000 | $324,000 |
+| 4. Helmet 2 | $13,000 / $38,000 / $135,000 | $62,000 | $15,000 / $46,000 / $168,000 | $74,000 |
+| 5. Testing | $29,000 / $103,000 / $415,000 | $172,000 | $34,000 / $121,000 / $481,000 | $198,000 |
+| **Total** | **$152,000 / $516,000 / $2,004,000** | **$833,000** | **$207,000 / $751,000 / $2,882,000** | **$1,194,000** |
+<!-- /total -->
 
-- **People cost about three times as much as the parts.** You have no lab gear and work alone, so most skilled hours must be paid for.
-- **Do not plan on either end column.** All low means every guess is low at once, and all high means every guess is high at once. Both are very unlikely.
-- **The narrower range** lets hours miss together, because work that runs over usually runs over everywhere. Rates, other lines and purchases miss separately. It is wide because no engineer has looked at the work yet.
-- **It is more likely to grow than shrink.** One [study of 35 device proposals](https://www.mddionline.com/contract-manufacturing/hours-budgets-paperwork-what-35-device-proposals-and-70-founder-calls-show) found about half the budgets too small for their scope, some by 3 to 10 times.
-- **You do not commit to all of it now.** The first three stages come to about $33,500, and answer the questions most likely to stop or change the design.
+- **Claude does the most (recommended).** Claude drafts everything. You pay for checks at the points where a mistake is dangerous or expensive, and for work that needs hands or a signature.
+- **Professionals check everything.** Engineers go through every sheet, layout and program, and do the final layouts. It costs more, and should waste fewer boards.
+- **Safety is the same in both.** Every safety review, cut-off test, legal and study hour is equal.
+- **Use the 80 % figure in public.** The sum of the likely figures is too low nine times in ten ([BUDGET.md](BUDGET.md) section 4).
 
-**Likely amount by stage**
+**What the money buys, recommended option**
 
-<!-- auto:stages -->
-| Stage | Purchases | People | Other | Contingency | **Likely total** | All low to all high | Likely, all stages so far |
+<!-- total:parts -->
+| Part of the cost | Low | Likely | High | Share of likely |
+| --- | --- | --- | --- | --- |
+| Purchases, with duty and sales tax | $61,000 | $141,000 | $344,000 | 27 % |
+| People, paid by the hour | $64,000 | $255,000 | $997,000 | 49 % |
+| Other: insurance, ethics board, patent, standards, workspace, tax | $15,000 | $47,000 | $159,000 | 9 % |
+| Contingency | $11,000 | $73,000 | $503,000 | 14 % |
+| **Total** | $152,000 | $516,000 | $2,004,000 | 100 % |
+<!-- /total -->
+
+<!-- total:detail -->
+| Step | Purchases | People | Other | Contingency | **Likely** | 80 % figure | Likely, all steps so far |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1. Weight test | $200 | $1,200 | $10,300 | $2,300 | **$13,900** | $2,800 to $55,000 | $13,900 |
-| 2. LED lab result | $3,400 | $2,900 | $0 | $600 | **$6,900** | $2,200 to $18,000 | $20,900 |
-| 3. Three-socket test piece | $5,700 | $4,200 | $1,500 | $1,100 | **$12,600** | $4,200 to $49,500 | $33,500 |
-| 4. Electronics start | $3,900 | $21,400 | $2,000 | $4,700 | **$32,000** | $9,500 to $133,200 | $65,500 |
-| 5A. Board design and review | $0 | $74,600 | $0 | $14,900 | **$89,500** | $25,500 to $314,600 | $155,000 |
-| 5B. Boards made and tested | $23,400 | $62,800 | $3,400 | $13,300 | **$102,900** | $27,300 to $371,500 | $257,900 |
-| 6. First full helmet built | $53,600 | $109,700 | $8,000 | $23,500 | **$194,800** | $52,000 to $714,600 | $452,700 |
-| 7. Helmet tested | $12,100 | $61,000 | $15,600 | $15,300 | **$104,000** | $28,500 to $429,000 | $556,700 |
-| **Total** | $102,300 | $337,900 | $40,800 | $75,700 | **$556,700** | $151,900 to $2,085,600 | $556,700 |
-<!-- /auto -->
+| 1A. Advice first | $0 | $13,200 | $12,500 | $3,900 | **$29,600** | $46,000 | $29,600 |
+| 1B. Weight test | $200 | $800 | $0 | $100 | **$1,100** | $5,000 | $30,700 |
+| 1C. LED lab result | $4,400 | $1,800 | $0 | $600 | **$6,700** | $12,000 | $37,400 |
+| 1D. Three-socket test piece | $5,600 | $1,500 | $1,500 | $900 | **$9,400** | $19,000 | $46,900 |
+| 2. EEG demonstrator | $11,400 | $21,100 | $2,100 | $5,200 | **$39,800** | $61,000 | $86,700 |
+| 3A. Lit tiles on the bench | $17,900 | $36,300 | $4,400 | $8,800 | **$67,300** | $111,000 | $154,000 |
+| 3B. Main boards on the bench | $13,000 | $64,400 | $3,700 | $16,200 | **$97,400** | $164,000 | $251,400 |
+| 3C. Helmet 1 built | $49,800 | $51,300 | $1,400 | $20,500 | **$123,000** | $200,000 | $374,400 |
+| 4. Helmet 2 built | $23,300 | $10,900 | $300 | $3,400 | **$37,900** | $62,000 | $412,300 |
+| 5. Both helmets tested | $15,300 | $54,000 | $20,800 | $13,500 | **$103,500** | $172,000 | $515,800 |
+| **Total** | **$140,900** | **$255,200** | **$46,700** | **$73,100** | **$515,800** | **$833,000** | **$515,800** |
+<!-- /total -->
 
-Stage 5 is split. In 5A the boards are drawn and reviewed, and nothing is bought. In 5B they are made and tested.
+## 2. Who does what
 
-**Purchase figures** are copied from section 1 of [BUDGET.md](BUDGET.md) as read on 2026-12-26 at 20:40 UTC. That file is being edited and may shift. The script warns when it does.
+**(a) Claude does it; nobody is paid**
 
-## 2. Who can do what
+<!-- total:claude -->
+| Step | Work | Note |
+| --- | --- | --- |
+| 1A | Questions and background papers for counsel; plain-language summaries of the answers | Never a substitute for the advice |
+| 1B | Weight-test plan, trial shell file with its notch, record sheets, analysis | - |
+| 1C | Coupon board drawing, lab request, analysis of the lab's figures | - |
+| 1D | Test-piece models and drawings, corrected order, tolerance sums, test forms | - |
+| 2 | EEG board schematic and layout, net and case models, firmware, app screens, noise calculations | - |
+| 3A | Tile, controller and test-fixture schematics and layouts, simulations, heat sums, bench instructions | - |
+| 3B | Head, off-head, node and accessory schematics and first layouts, firmware port, fault tables, test scripts | - |
+| 3C | Models and drawings of the shell, frame, goggles, cups, probe, clip and net; second-spin corrections; assembly steps | - |
+| 4 | Corrected files from helmet 1; build and check lists | - |
+| 5 | Test procedures, data analysis, draft safety file, draft study plan and consent form, draft reports | - |
+| 5 | All buying lists, quote comparisons, project records and budget updates, in every stage | - |
+<!-- /total -->
 
-| Work | Sessions here can draft | Needs a qualified person | You could do |
-|---|---|---|---|
-| Schematics | All of them, with parts lists and simulations | Check every sheet and accept it | Settle open choices |
-| Board layout | Simple boards; a partly routed head board | Finish the head board, controllers and tile | No |
-| EEG and noise | Circuit drafts and calculations | Shield, grounding, reading the noise results | Run set-ups with guidance |
-| Firmware | Most of the code and its tests | Bring-up on real boards, timing, faults that only hardware shows | Load builds, run scripted tests, send back logs |
-| Safety code and circuits | Drafts and fault tables | **An independent person must judge it.** Neither a session nor the designer can | Commission it, answer questions |
-| Mechanical | Models, drawings, tolerance sums | Check that a shop can make it; correct after the test piece | Assemble, measure with a caliper, judge fit |
-| Light | Calculations and test plans | Check the light board; read lab results | Ship samples |
-| Building and bench tests | Step-by-step instructions | Fine soldering, 24 V faults, stimulation outputs | Mechanical assembly, simple tests, records |
-| Wear studies | Draft plan and consent form | Ethics board, adviser, overseeing doctor | Find volunteers, run sessions as approved |
-| Buying and planning | Lists, quote requests, comparisons | - | All of it |
+**(b) Claude drafts and a qualified person checks; (c) only a person can do it**
 
-**The hours below already assume that sessions here draft first.** Without that, I would expect roughly twice the design hours. That is judgement: nobody has yet reviewed a drafted board from here.
+- **The last column is the reason for each line.** If you do not believe it, question the line.
+- **The safety reviewer can be neither Claude nor anyone who designed the part.** You cannot check your own blind spots, and neither can Claude.
+
+<!-- total:tasks -->
+| Line | Class | Work | Who | Hours, Claude does the most: low / likely / high | Hours, professionals check everything | What fails without it |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1A-1 | c | Opinion on the FDA status of each modality and of an EEG kit; what may be shown, claimed, surveyed or sold. *Same in both columns* | Lawyer or former FDA reviewer, device and advertising rules | 10 / 24 / 50 | 10 / 24 / 50 | A campaign, survey or wear test could itself break federal rules |
+| 1B-1 | c | Consent, stopping rule, and whether ethics review is needed | Study and regulatory adviser | 2 / 4 / 10 | 2 / 4 / 10 | The test spreads to other people without the review it needs |
+| 1B-2 | b | Look over the weight-test plan and shell. *Low risk: no power, no skin contact beyond foam* | Mechanical engineer, CAD | 0 / 0 / 2 | 2 / 4 / 8 | A cracked or badly balanced shell |
+| 1C-1 | b | Check the coupon board and agree the test with the lab | Optical engineer | 4 / 10 / 24 | 8 / 16 / 32 | The $3,000 lab visit measures the wrong thing |
+| 1C-2 | b | Copper and heat path of the coupon | Electrical engineer | 0 / 2 / 4 | 2 / 4 / 10 | LED temperature is wrong by an unknown amount |
+| 1D-1 | b | Check the drawings can be made, before ordering | Mechanical engineer, CAD | 8 / 16 / 40 | 16 / 40 / 100 | Parts that do not fit, and a second order |
+| 1D-2 | c | Help with force and heat tests | Bench technician | 0 / 0 / 16 | 0 / 8 / 30 | Wrong readings on the test that chooses the structure |
+| 2-1 | b | EEG circuit, shield and grounding check, and reading the noise result | Analogue, EEG and radio-noise specialist | 20 / 44 / 90 | 36 / 80 / 160 | A trace that looks like brain signal but is mains noise or movement |
+| 2-2 | b | Schematic and layout check before each of three spins | Electrical engineer | 8 / 20 / 48 | 20 / 50 / 120 | A wasted spin, about $1,000 and five weeks each time |
+| 2-3 | b | Final layout by a specialist. *Left to Claude and the EEG specialist in the first column* | Board layout engineer | 0 / 0 / 0 | 16 / 36 / 80 | Extra noise from the layout |
+| 2-4 | b | Help when firmware is stuck on real hardware | Embedded firmware engineer | 8 / 24 / 60 | 24 / 70 / 160 | Claude cannot hold a probe; a timing fault can stop work for weeks |
+| 2-5 | c | Fine soldering, rework and fault finding | Bench technician | 12 / 36 / 90 | 20 / 60 / 140 | A dead board, or a good design thought bad |
+| 2-6 | c | Safety check before anyone wears the electrodes: power source, leakage, single faults. *Same in both columns* | Independent safety reviewer | 10 / 20 / 44 | 10 / 20 / 44 | Electric shock through wet electrodes |
+| 2-7 | c | Rules for recording and showing a person's brain signal | Study and regulatory adviser | 2 / 6 / 16 | 2 / 6 / 16 | Unlawful study, or private data shown |
+| 3A-1 | c | Rule on the safety circuits before they are drawn as final. *Same in both columns* | Independent safety reviewer | 16 / 32 / 80 | 16 / 32 / 80 | Six serious faults found on paper (N1 to N6) go into copper |
+| 3A-2 | c | Review the tile and controller as drawn; witness the light, heat and lift-off cut-offs. *Same in both columns* | Independent safety reviewer | 12 / 28 / 64 | 12 / 28 / 64 | A tile that burns, or stays lit when lifted |
+| 3A-3 | b | Tile, controller and power schematics and layouts | Electrical engineer | 16 / 36 / 90 | 40 / 96 / 220 | 24 V faults, heat, wasted rigid-flex lots |
+| 3A-4 | b | Rigid-flex and LED board layout | Board layout engineer | 8 / 20 / 50 | 36 / 80 / 170 | Boards that crack or cannot be made |
+| 3A-5 | b | Light board, window and light measurement | Optical engineer | 8 / 20 / 48 | 16 / 34 / 80 | A wrong dose figure, on which the skin and eye limits rest |
+| 3A-6 | b | Converter noise result, read with the EEG board running | Analogue, EEG and radio-noise specialist | 8 / 16 / 40 | 14 / 30 / 70 | A head board built round a converter that spoils the EEG |
+| 3A-7 | b | Tile and controller code on real hardware | Embedded firmware engineer | 10 / 28 / 70 | 36 / 90 / 220 | Cut-offs that work in simulation only |
+| 3A-8 | c | Fine soldering, fixtures, fault finding | Bench technician | 20 / 50 / 120 | 36 / 90 / 200 | Bad joints on parts that carry amps |
+| 3A-9 | b | Heat fallback: fan path, front cover, larger caps. *Not needed after a clear go* | Mechanical engineer, CAD | 0 / 12 / 60 | 0 / 24 / 90 | A fan that does not reach the hot tiles, or a helmet that burns |
+| 3A-10 | b | Heat fallback: check of fan noise in the EEG. *Not needed after a clear go* | Analogue, EEG and radio-noise specialist | 0 / 4 / 20 | 0 / 8 / 30 | The fan spoils the EEG |
+| 3A-11 | c | Heat fallback: what happens when a fan stops. *Same in both columns* | Independent safety reviewer | 0 / 6 / 20 | 0 / 6 / 20 | A stopped fan overheats the skin |
+| 3B-1 | c | Independent review of the drawn safety circuits and safety code, fault by fault. *Before any main board is ordered. Same in both columns* | Independent safety reviewer | 24 / 56 / 140 | 24 / 56 / 140 | A hidden fault that leaves stimulation on |
+| 3B-2 | c | Witness every safety cut-off test. *Same in both columns* | Independent safety reviewer | 10 / 24 / 60 | 10 / 24 / 60 | Nobody but the makers says that it is safe |
+| 3B-3 | b | Check eight schematics; help bring the boards up | Electrical engineer | 40 / 96 / 230 | 70 / 180 / 420 | Boards that never start, with no one able to say why |
+| 3B-4 | b | Check and correct the head, off-head, node and accessory layouts | Board layout engineer | 24 / 60 / 140 | 80 / 180 / 380 | 264-ball processor and isolation gaps: the hardest layout, never built from here |
+| 3B-5 | b | EEG, shield and ground on the main boards | Analogue, EEG and radio-noise specialist | 10 / 24 / 60 | 16 / 40 / 100 | EEG that works on the bench and not beside the processor |
+| 3B-6 | b | Main and safety processor code on real boards | Embedded firmware engineer | 40 / 110 / 270 | 90 / 240 / 560 | No running system. The firmware is not yet ported (OI-FWHUB-55) |
+| 3B-7 | b | Board outlines against the housings | Mechanical engineer, CAD | 4 / 8 / 20 | 16 / 40 / 90 | Boards that do not fit |
+| 3B-8 | c | Fine soldering, X-ray follow-up, test set-ups, bench rows | Bench technician | 40 / 110 / 250 | 50 / 130 / 280 | Bad joints under a processor cannot be seen or fixed at home |
+| 3C-1 | b | Shell, frame, goggles, cups, probe, clip: check that a shop can make them | Mechanical engineer, CAD | 30 / 76 / 190 | 80 / 200 / 480 | The $4,500 mould is made wrong. Goggles and fit parts have no design today |
+| 3C-2 | b | Third-spin corrections, wiring and fault finding | Electrical engineer | 20 / 56 / 140 | 50 / 130 / 320 | Faults that show only when all parts run together |
+| 3C-3 | b | Six more controller outlines and the final head board | Board layout engineer | 16 / 44 / 110 | 70 / 180 / 400 | Ten rigid-flex lots wasted at once |
+| 3C-4 | b | All modes working together, off-head link | Embedded firmware engineer | 20 / 60 / 160 | 70 / 200 / 500 | Modes that work alone but not together |
+| 3C-5 | b | EEG noise inside the real shield | Analogue, EEG and radio-noise specialist | 8 / 24 / 64 | 10 / 30 / 80 | The main claim of the product stays unproven |
+| 3C-6 | b | Goggle and nasal light design | Optical engineer | 8 / 20 / 48 | 8 / 24 / 60 | Too much light into the eye |
+| 3C-7 | c | Review of every change since stage 3B. *Same in both columns* | Independent safety reviewer | 16 / 40 / 100 | 16 / 40 / 100 | A late change undoes a checked cut-off |
+| 3C-8 | c | Wiring and skilled assembly | Bench technician | 40 / 100 / 240 | 60 / 160 / 360 | Damage to the only helmet |
+| 3C-9 | b | Heat fallback: build the chosen cooling into helmet 1. *Not needed after a clear go* | Mechanical engineer, CAD | 0 / 12 / 50 | 0 / 20 / 80 | Cooling that works on the bench and not on a head |
+| 4-1 | c | Wiring and skilled assembly | Bench technician | 24 / 64 / 150 | 40 / 100 / 230 | A second helmet that differs from the first |
+| 4-2 | b | Faults and small corrections | Electrical engineer | 4 / 12 / 32 | 10 / 28 / 70 | A fault repeated |
+| 4-3 | b | Loading and setting up the code | Embedded firmware engineer | 2 / 8 / 24 | 6 / 20 / 50 | Two helmets that behave differently |
+| 4-4 | b | Changes to made parts | Mechanical engineer, CAD | 2 / 8 / 24 | 8 / 24 / 60 | Misfits copied to the second helmet |
+| 4-5 | c | Check that helmet 2 is the reviewed design; its cut-off tests. *Same in both columns* | Independent safety reviewer | 6 / 16 / 40 | 6 / 16 / 40 | An unchecked unit is treated as safe |
+| 5-1 | c | Safety file, final tests, and agreement before anyone wears it powered. *Same in both columns. Both helmets* | Independent safety reviewer | 30 / 70 / 180 | 30 / 70 / 180 | Harm to a wearer |
+| 5-2 | b | Noise and shielding tests | Analogue, EEG and radio-noise specialist | 14 / 36 / 90 | 20 / 50 / 120 | Lab days spent without a usable result |
+| 5-3 | b | Lab days and electrical faults | Electrical engineer | 12 / 34 / 90 | 18 / 46 / 120 | Lab days lost to faults |
+| 5-4 | b | Fixes found in test | Embedded firmware engineer | 16 / 50 / 140 | 30 / 80 / 200 | Known faults left in |
+| 5-5 | b | Fixes to parts | Mechanical engineer, CAD | 4 / 10 / 30 | 8 / 20 / 60 | Known faults left in |
+| 5-6 | b | Eye-safety test support | Optical engineer | 6 / 14 / 30 | 6 / 14 / 30 | The wrong setting is measured, and it is not the worst case |
+| 5-7 | c | Remaining bench rows and faults put in on purpose, both helmets | Bench technician | 50 / 130 / 300 | 90 / 220 / 500 | No measured result behind any claim |
+| 5-8 | c | Study plan, ethics application, consent and records. *Same in both columns* | Study and regulatory adviser | 20 / 50 / 120 | 20 / 50 / 120 | An unlawful wear study |
+<!-- /total -->
 
 ## 3. Hours
 
-<!-- auto:hours -->
-| Who | 1 | 2 | 3 | 4 | 5A | 5B | 6 | 7 | Likely hours | Low to high |
+<!-- total:hours -->
+| Who | 1 | 2 | 3A-3B | 3C | 4 | 5 | Likely hours | Low to high | Likely cost | Hours if professionals check everything |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Electrical engineer | 0 | 4 | 0 | 40 | 140 | 110 | 130 | 40 | 464 | 184 to 1,110 |
-| Board layout engineer | 0 | 0 | 0 | 0 | 260 | 0 | 180 | 0 | 440 | 190 to 920 |
-| Analogue, EEG and radio-noise specialist | 0 | 0 | 0 | 24 | 40 | 24 | 30 | 50 | 168 | 68 to 410 |
-| Embedded firmware engineer | 0 | 0 | 0 | 40 | 0 | 240 | 200 | 80 | 560 | 206 to 1,360 |
-| Mechanical engineer, CAD | 4 | 0 | 40 | 0 | 40 | 0 | 200 | 20 | 304 | 122 to 738 |
-| Optical engineer | 0 | 16 | 0 | 0 | 16 | 10 | 24 | 14 | 80 | 34 to 186 |
-| Independent safety reviewer | 0 | 0 | 0 | 32 | 56 | 24 | 40 | 60 | 212 | 90 to 540 |
-| Bench technician | 0 | 0 | 8 | 0 | 0 | 120 | 160 | 180 | 468 | 190 to 1,070 |
-| Study and regulatory adviser | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 50 | 54 | 22 to 130 |
-| **Paid hours** | 8 | 20 | 48 | 136 | 552 | 528 | 964 | 494 | **2,750** | 1,106 to 6,464 |
-| Your own hours, not priced | 30 | 30 | 110 | 70 | 70 | 130 | 220 | 160 | 820 | 350 to 1,600 |
-<!-- /auto -->
+| Lawyer or former FDA reviewer, device and advertising rules | 24 | 0 | 0 | 0 | 0 | 0 | 24 | 10 to 50 | $13,200 | 24 |
+| Electrical engineer | 2 | 20 | 132 | 56 | 12 | 34 | 256 | 100 to 634 | $33,300 | 534 |
+| Board layout engineer | 0 | 0 | 80 | 44 | 0 | 0 | 124 | 48 to 300 | $14,900 | 476 |
+| Analogue, EEG and radio-noise specialist | 0 | 44 | 44 | 24 | 0 | 36 | 148 | 60 to 364 | $24,400 | 238 |
+| Embedded firmware engineer | 0 | 24 | 138 | 60 | 8 | 50 | 280 | 96 to 724 | $39,200 | 700 |
+| Mechanical engineer, CAD | 16 | 0 | 20 | 88 | 8 | 10 | 142 | 48 to 416 | $13,500 | 372 |
+| Optical engineer | 10 | 0 | 20 | 20 | 0 | 14 | 64 | 26 to 150 | $9,600 | 88 |
+| Independent safety reviewer | 0 | 20 | 146 | 40 | 16 | 70 | 292 | 124 to 728 | $65,700 | 292 |
+| Bench technician | 0 | 36 | 160 | 100 | 64 | 130 | 490 | 186 to 1,166 | $29,400 | 768 |
+| Study and regulatory adviser | 4 | 6 | 0 | 0 | 0 | 50 | 60 | 24 to 146 | $12,000 | 60 |
+| **All paid hours** | **56** | **150** | **740** | **432** | **108** | **394** | **1,880** | **722 to 4,678** | **$255,200** | **3,552** |
+<!-- /total -->
 
-- **All hours are judgement.** No engineer has quoted.
-- **One check:** in the study above, eight proposals to go from a concept to a handful of working prototypes took 1,000 to 2,500 hours. This helmet has more kinds of hardware than most, so sitting a little above that is reasonable. The study's 4,000 to 6,000 hours covers idea to production.
-- **A warning from the same study:** prototype materials came to about a tenth of the engineering cost. Here they are nearer a third, partly because lab gear is included. That points to the hours being too low rather than too high.
-- **Your own hours carry no price.** If they replace paid work elsewhere, count that yourself.
+- **Every number of hours is judgement.** No engineer has seen the work or quoted.
+- **One outside check:** in a [study of 35 device proposals](https://www.mddionline.com/contract-manufacturing/hours-budgets-paperwork-what-35-device-proposals-and-70-founder-calls-show), eight proposals to go from concept to a few working prototypes took 1,000 to 2,500 hours. About half of all the budgets were too small, some by 3 to 10 times.
+- **The recommended option sits inside that range only because Claude drafts.** Nobody has tested that saving. The first two small boards, in round 1, will.
 
-**Every hours line**
+**Your own hours, not in any total**
 
-<!-- auto:tasks -->
-| Line | Stage | Work | Who | Hours: low / likely / high | Basis |
+<!-- total:yours -->
+| Line | Step | Your work | Hours: low / likely / high | Skill or training assumed | Price if someone else does it, likely |
 | --- | --- | --- | --- | --- | --- |
-| H101 | 1 | Look over the weight-test plan and shell | Mechanical engineer, CAD | 2 / 4 / 8 | Judgement |
-| H102 | 1 | Consent form and whether ethics review is needed | Study and regulatory adviser | 2 / 4 / 10 | Judgement |
-| H201 | 2 | Check the coupon board and agree the test with the lab | Optical engineer | 8 / 16 / 32 | Judgement |
-| H202 | 2 | Check the coupon board's copper and heat path | Electrical engineer | 2 / 4 / 10 | Judgement |
-| H301 | 3 | Check drawings before ordering, then correct sizes after the test | Mechanical engineer, CAD | 16 / 40 / 100 | Judgement. 22 part files exist |
-| H302 | 3 | Help with force and heat tests | Bench technician | 0 / 8 / 30 | Judgement |
-| H401 | 4 | Converter noise test and reading its result | Analogue, EEG and radio-noise specialist | 10 / 24 / 60 | Judgement |
-| H402 | 4 | Trial boards and power circuits | Electrical engineer | 16 / 40 / 90 | Judgement |
-| H403 | 4 | First code running on the new main processor's kit | Embedded firmware engineer | 16 / 40 / 100 | Judgement. The firmware is not yet ported (OI-FWHUB-55) |
-| H404 | 4 | Rule on the safety circuits before they are drawn as final | Independent safety reviewer | 16 / 32 / 80 | Judgement. Review H left six serious faults (N1 to N6) and lists questions for Safety |
-| H501 | 5A | Review, correct and accept eight board schematics | Electrical engineer | 60 / 140 / 320 | Judgement. Drafted here first |
-| H502 | 5A | Board layouts, first spin: tile, controller, head, off-head, node, EEG, accessories, tester | Board layout engineer | 120 / 260 / 520 | Comparable. One firm's fairly simple example took 64 hours; the head board is much harder |
-| H503 | 5A | EEG amplifier, shield and grounding design | Analogue, EEG and radio-noise specialist | 20 / 40 / 90 | Judgement |
-| H504 | 5A | Light board and window design check | Optical engineer | 8 / 16 / 40 | Judgement |
-| H505 | 5A | Housings and board outlines against each other | Mechanical engineer, CAD | 16 / 40 / 90 | Judgement |
-| H506 | 5A | Independent review of the drawn safety circuits, fault by fault | Independent safety reviewer | 24 / 56 / 140 | Judgement. Before any board is ordered |
-| H507 | 5B | Bring up and debug the boards | Electrical engineer | 40 / 110 / 260 | Judgement |
-| H508 | 5B | Bench noise and EEG chain | Analogue, EEG and radio-noise specialist | 8 / 24 / 60 | Judgement |
-| H509 | 5B | Firmware running on the real boards | Embedded firmware engineer | 90 / 240 / 560 | Judgement. Two processors on the head and the tile and controller processors |
-| H510 | 5B | Light measurements on six tiles | Optical engineer | 4 / 10 / 24 | Judgement |
-| H511 | 5B | Witness the safety cut-off tests | Independent safety reviewer | 10 / 24 / 60 | Judgement |
-| H512 | 5B | Hand rework, wiring, test set-ups and bench rows | Bench technician | 50 / 120 / 260 | Judgement. About 60 of the 138 T1 bench rows, 2 hours each |
-| H601 | 6 | Second-spin corrections, wiring and fault finding | Electrical engineer | 50 / 130 / 320 | Judgement |
-| H602 | 6 | Six more controller outlines, final head board, corrections | Board layout engineer | 70 / 180 / 400 | Judgement |
-| H603 | 6 | EEG noise inside the real shield | Analogue, EEG and radio-noise specialist | 10 / 30 / 80 | Judgement |
-| H604 | 6 | All modes working together, off-head link, tester | Embedded firmware engineer | 70 / 200 / 500 | Judgement |
-| H605 | 6 | Shell, frame, net, goggles, cups, probe, clip: drawings that a shop can make | Mechanical engineer, CAD | 80 / 200 / 480 | Judgement. Goggles and fit parts have no design today |
-| H606 | 6 | Goggle and nasal light design check | Optical engineer | 8 / 24 / 60 | Judgement |
-| H607 | 6 | Review of changes since stage 5 | Independent safety reviewer | 16 / 40 / 100 | Judgement |
-| H608 | 6 | Build, wire and assemble one helmet | Bench technician | 60 / 160 / 360 | Judgement |
-| H701 | 7 | Lab days and electrical faults | Electrical engineer | 16 / 40 / 110 | Judgement |
-| H702 | 7 | Noise and shielding tests | Analogue, EEG and radio-noise specialist | 20 / 50 / 120 | Judgement |
-| H703 | 7 | Fixes found in test | Embedded firmware engineer | 30 / 80 / 200 | Judgement |
-| H704 | 7 | Fixes to parts | Mechanical engineer, CAD | 8 / 20 / 60 | Judgement |
-| H705 | 7 | Eye-safety test support | Optical engineer | 6 / 14 / 30 | Judgement |
-| H706 | 7 | Safety file, final tests and agreement before anyone wears it lit | Independent safety reviewer | 24 / 60 / 160 | Judgement |
-| H707 | 7 | Remaining bench rows | Bench technician | 80 / 180 / 420 | Judgement. About 80 of the 138 T1 bench rows, 2 to 2.5 hours each. 37 rows of the whole matrix put faults in on purpose |
-| H708 | 7 | Study plan, ethics application, consent and records | Study and regulatory adviser | 20 / 50 / 120 | Judgement |
-<!-- /auto -->
+| Y1 | 1A | Choose advisers, answer their questions, decide what T1 is | 10 / 20 / 40 | None. Nobody can do this for you | Only you |
+| Y2 | 1B | Buy parts, run the weight test on yourself, with a second adult beside you | 10 / 20 / 40 | None | $1,200 |
+| Y3 | 1C | Orders and lab contact | 10 / 25 / 50 | None | $1,500 |
+| Y4 | 1D | Assemble and measure the test piece | 40 / 90 / 180 | Caliper, force gauge, patience. A day of practice | $5,400 |
+| Y5 | 2 | Course and practice: soldering, oscilloscope, static care, battery safety | 20 / 40 / 80 | Beginner to basic. The class is line C107 | Only you |
+| Y6 | 2 | Buying and decisions | 20 / 40 / 80 | None | Only you |
+| Y7 | 2 | Build, wire and run the EEG demonstrator, with written steps from Claude | 50 / 120 / 260 | Basic soldering, a computer command line, careful notes | $7,200 |
+| Y8 | 3A | Tile bench tests in the closed box; laser safety glasses on | 40 / 110 / 240 | Basic soldering; training on invisible light | $6,600 |
+| Y9 | 3A | Buying and decisions | 15 / 30 / 60 | None | Only you |
+| Y10 | 3B | Simple bench rows and records | 60 / 150 / 320 | Oscilloscope; safe work at 24 V | $9,000 |
+| Y11 | 3B | Buying, decisions, hiring | 20 / 40 / 90 | None | Only you |
+| Y12 | 3C | Mechanical assembly and fitting | 80 / 200 / 420 | Small mechanical assembly; gluing composites with extraction | $12,000 |
+| Y13 | 3C | Buying and decisions | 25 / 50 / 100 | None | Only you |
+| Y14 | 4 | Mechanical assembly of the second helmet | 50 / 120 / 260 | As helmet 1 | $7,200 |
+| Y15 | 4 | Buying and decisions | 10 / 20 / 40 | None | Only you |
+| Y16 | 5 | Simple bench rows on two helmets | 80 / 200 / 420 | As stage 3B | $12,000 |
+| Y17 | 5 | Volunteers, visits, records | 30 / 60 / 120 | Rules set by the ethics board | Only you |
+| **Total** |  |  | **570 / 1,335 / 2,800** |  | **$62,100** |
+<!-- /total -->
+
+<!-- total:yourstages -->
+|  | 1. Early tests | 2. Demonstrator, EEG only | 3A-3B. Helmet 1, on the bench | 3C. Helmet 1, built | 4. Helmet 2 | 5. Testing | Total |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Your hours, likely | 155 | 200 | 330 | 250 | 140 | 260 | 1,335 |
+<!-- /total -->
+
+- **That is most of a working year,** spread over about two and a half years. It takes the place of paid technicians.
+- **If you cannot do the hands-on part,** the last column prices it. It then becomes part of the total (section 6).
 
 ## 4. Hourly rates
 
-<!-- auto:rates -->
-| Who | Low | Likely | High | Likely cost | Basis |
-| --- | --- | --- | --- | --- | --- |
-| Electrical engineer | $85 | $130 | $200 | $60,300 | Judgement. Freelancers were seen at $60 to $125 (BUDGET.md section 9), a specialist firm at $150 to $199. Likely is judged |
-| Board layout engineer | $90 | $120 | $150 | $52,800 | Search extract. A US layout firm gives $90 to $150 for domestic layout. Likely is its middle |
-| Analogue, EEG and radio-noise specialist | $100 | $160 | $250 | $26,900 | Judgement. No rate found for this speciality |
-| Embedded firmware engineer | $75 | $130 | $200 | $72,800 | Judgement. Agency posts pay $44 to $74 an hour. A contractor bills more; how much more is judged |
-| Mechanical engineer, CAD | $65 | $95 | $150 | $28,900 | Search extract. A 2026 guide gives $65 to $120, another up to $125. High is judged |
-| Optical engineer | $75 | $150 | $200 | $12,000 | Search extract. Listings at $75, $90, $150 to $199 and $200 |
-| Independent safety reviewer | $150 | $225 | $400 | $47,700 | Search extract. A 2026 guide gives $150 to $400 for medical device consultants, a 2020 survey $75 to $300, one IEC 60601 expert $160 |
-| Bench technician | $35 | $55 | $90 | $25,700 | Judgement. No rate looked up |
-| Study and regulatory adviser | $150 | $200 | $400 | $10,800 | Search extract. Same guide as the safety reviewer |
-<!-- /auto -->
+<!-- total:rates -->
+| Who | Low | Likely | High | Basis |
+| --- | --- | --- | --- | --- |
+| Lawyer or former FDA reviewer, device and advertising rules | $375 | $550 | $850 | Search extract. Former FDA reviewers at $375 to $450; one New York firm at $450 to $850 |
+| Electrical engineer | $75 | $130 | $200 | Search extract. Freelancers at $60 to $125 and $60 to $92, firms at $90 to $145 and $150 to $199. Likely is set high on purpose |
+| Board layout engineer | $90 | $120 | $150 | Search extract. A US layout firm gives $90 to $150 for domestic layout |
+| Analogue, EEG and radio-noise specialist | $100 | $165 | $250 | Search extract. Analogue chip designers at $70 to $250, one radio-noise engineer at $150, a 2019 survey of US consultants with a middle of $160 |
+| Embedded firmware engineer | $90 | $140 | $200 | Search extract. US contractors at $90 to $130 and $100 to $180; board bring-up and safety-critical work to $170 or more; a 2020 survey averaged $104 |
+| Mechanical engineer, CAD | $65 | $95 | $150 | Search extract. A 2026 guide gives $65 to $120, another up to $125. High is judged |
+| Optical engineer | $75 | $150 | $200 | Search extract. Listings at $75, $90, $150 to $199 and $200 |
+| Independent safety reviewer | $150 | $225 | $400 | Search extract. A 2026 guide gives $150 to $450 for device consultants, a 2020 survey $75 to $300, one IEC 60601 expert $160 |
+| Bench technician | $35 | $60 | $90 | Search extract. Seattle-area contract postings pay $28 to $55 an hour; one paid directly, or through an agency, costs more |
+| Study and regulatory adviser | $150 | $200 | $400 | Search extract. Same guide as the safety reviewer |
+<!-- /total -->
 
-All rates were seen in search results only; no page was opened. Sources: [layout](https://www.optimumdesign.com/blogs-and-articles/pcb-layout-price) · [mechanical](https://www.cadcrowd.com/blog/?p=50394) and [another guide](https://fiverr.com/resources/guides/costs/mechanical-engineering-specialist) · [firmware agency post](https://www.roberthalf.com/us/en/job/germantown-wi/firmware-engineer/04600-0013468265-usen) · [optics firm](https://clutch.co/profile/optics-hire) and [listing](https://www.elance.com/freelancers/~017d4beb24cdc5f8f9) · [device consultants, 2026](https://meddeviceguide.com/blog/top-medical-device-consulting-firms-guide), [2020](https://www.qualio.com/blog/medical-device-consultant-rates) and [one expert](https://www.kolabtree.com/find-an-expert/ali-h.55116).
+**Where the rates come from** (search extracts, 2026-12-26; no page could be opened)
+
+| Who | Links |
+|---|---|
+| Lawyer, regulatory, safety | [Consultants by region](https://meddeviceguide.com/blog/medical-device-regulatory-consulting-hourly-rates-region-guide), [a New York device law firm](https://www.daeryunlaw.com/us/insights/biotech-fda-licensing-in-manhattan), [2020 survey](https://www.qualio.com/blog/medical-device-consultant-rates), [one IEC 60601 expert](https://www.kolabtree.com/find-an-expert/ali-h.55116) |
+| Electrical, layout | [Freelancers](https://www.upwork.com/hire/pcb-designers/us/), [firms](https://www.cadcrowd.com/blog/how-much-does-it-cost-to-outsource-pcb-design-services-electronics-engineering-complete-prices-for-companies/), [layout firm](https://www.optimumdesign.com/blogs-and-articles/pcb-layout-price) |
+| EEG and radio noise | [Analogue designers](https://anysilicon.com/hire-analog-mixed-signal-ic-designers/), [2019 consultants' survey](https://gen3eng.com/images/2019%20FeeSurvey.pdf) |
+| Firmware | [2026 cost guide](https://www.rapidcircuitry.com/resources/embedded-firmware-development-cost-guide), [contractors](https://overturepartners.com/hire-embedded-software-engineers), [2020 survey](https://www.ganssle.com/salsurv2020.html) |
+| Mechanical | [Guide](https://www.cadcrowd.com/blog/?p=50394), [another](https://fiverr.com/resources/guides/costs/mechanical-engineering-specialist) |
+| Optical | [Firm](https://clutch.co/profile/optics-hire), [listing](https://www.elance.com/freelancers/~017d4beb24cdc5f8f9) |
+| Technician | [Pay data](https://payscale.com/research/US/Job=Electronics_Technician/Hourly_Rate/cd13de20/Seattle-WA) |
 
 ## 5. Other costs
 
-<!-- auto:other -->
-| Line | Stage | Item | Low | Likely | High | Basis |
+<!-- total:other -->
+| Line | Step | Item | Low | Likely | High | Basis |
 | --- | --- | --- | --- | --- | --- | --- |
-| C101 | 1 | Company set-up, confidentiality and contractor agreements | $300 | $2,500 | $8,000 | Judgement. Contractor papers must pass ownership of the work to you |
-| C102 | 1 | Liability insurance, first year | $1,690 | $4,000 | $10,000 | Judgement. Low is The Hartford's figure for a general policy. One guide starts device makers at about $2300. Neither covers a study |
-| C103 | 1 | Ethics review of the weight test | $0 | $0 | $3,100 | Search extract. Only if the adviser says it is needed |
-| C104 | 1 | Thanks to weight-test volunteers | $0 | $250 | $750 | Judgement |
-| C105 | 1 | Provisional patent, if you want one before showing details | $0 | $3,500 | $15,000 | Search extract. Guides give $2000 to $5000, one up to $15000. Zero if already done or not wanted |
-| C301 | 3 | Workspace: bench, storage, extraction, locked cupboard, fire safety | $300 | $1,500 | $12,000 | Judgement. Low and likely are a room at home. High is a small rented unit |
-| C401 | 4 | Standards documents | $250 | $1,200 | $5,000 | Search extract. See section 5 |
-| C402 | 4 | Paid design software | $0 | $300 | $6,000 | Judgement. The plan uses free tools. High is one year of paid board or mechanical software |
-| C501 | 5B | Sending boards between people; travel | $100 | $500 | $2,000 | Judgement |
-| C601 | 6 | Sending boards between people; travel | $100 | $600 | $2,500 | Judgement |
-| C602 | 6 | Liability insurance, second year | $1,690 | $4,000 | $10,000 | Judgement. As the first year |
-| C603 | 6 | Accountant and tax advice | $0 | $1,000 | $4,000 | Judgement. Includes the sales tax questions |
-| C701 | 7 | Ethics board: first review, changes, close-out | $3,100 | $4,500 | $8,000 | Search extract. One commercial board listed $3100 for a single-site first review, 2025. The rest is judged |
-| C702 | 7 | Insurance for a small wear study | $2,000 | $6,000 | $20,000 | Judgement. No premium found anywhere. Often paid in full at the start |
-| C703 | 7 | Payments to 10 volunteers for two visits | $500 | $1,000 | $3,000 | Judgement |
-| C704 | 7 | Doctor who oversees the study | $0 | $2,500 | $8,000 | Judgement |
-| C705 | 7 | Travel to labs; sending units | $100 | $600 | $2,500 | Judgement |
-| T1 | All | Washington sales tax on custom firmware | $0 | $6,840 | $25,570 | Search extract. Custom software became taxable on 2025-10-01. Whether device firmware counts, ask an accountant |
-| T2 | All | The same on hired bench staff | $0 | $0 | $9,050 | Search extract. Temporary staffing is also taxable since then, if an agency supplies the person |
-| **Total** |  |  | $10,120 | $40,790 | $154,470 |  |
-<!-- /auto -->
+| C105 | 1A | Patent advice and one provisional patent application | $2,000 | $4,500 | $10,000 | Search extract. Guides give $2,000 to $6,000 for a provisional; the advice on what is already public is judged. The one-year United States period may end about 2027-05-05 |
+| C101 | 1A | Company set-up, confidentiality and contractor agreements | $300 | $2,500 | $8,000 | Judgement. Contractor papers must pass ownership of the work to you |
+| C106 | 1A | Accountant, first year | $500 | $1,500 | $4,000 | Judgement. How to receive money, sales tax, and tax on it |
+| C102 | 1A | Liability insurance, first year | $1,690 | $4,000 | $10,000 | Comparable. Low is The Hartford's figure for a general policy. One guide starts device makers at about $2,300. Neither covers a study |
+| C103 | 1B | Ethics review of the weight test | $0 | $0 | $3,500 | Search extract. Only if the adviser says it is needed |
+| C104 | 1B | Thanks to weight-test volunteers, only after an ethics answer | $0 | $0 | $500 | Judgement |
+| C301 | 1D | Workspace: bench, storage, extraction, locked cupboard, fire safety | $300 | $1,500 | $12,000 | Judgement. Low and likely are a room at home. High is a small rented unit |
+| C107 | 2 | Class in soldering and measurement | $0 | $300 | $1,000 | Judgement. For you |
+| C401 | 2 | Standards documents | $250 | $1,200 | $5,000 | Search extract. See the table below |
+| C501 | 2 | Sending boards between people; travel | $100 | $300 | $1,200 | Judgement |
+| C502 | 3A | Liability insurance, second year | $1,690 | $4,000 | $10,000 | Comparable. As the first year |
+| C402 | 3B | Paid design software | $0 | $300 | $6,000 | Judgement. The plan uses free tools. High is one year of paid board or mechanical software |
+| C503 | 3B | Sending boards between people; travel | $100 | $500 | $2,000 | Judgement |
+| C603 | 3B | Accountant, second year | $500 | $1,500 | $4,000 | Judgement |
+| C601 | 3C | Sending parts between people; travel | $100 | $600 | $2,500 | Judgement |
+| C604 | 4 | Sending parts between people; travel | $50 | $200 | $800 | Judgement |
+| C602 | 5 | Liability insurance, third year | $1,690 | $4,000 | $10,000 | Comparable. As the first year |
+| C605 | 5 | Accountant, third year | $500 | $1,500 | $4,000 | Judgement |
+| C701 | 5 | Ethics board: first review, changes, close-out | $3,100 | $4,500 | $8,000 | Search extract. $3,100 at one commercial board and $3,500 at two universities for a first review; close-out $500 at one. The rest is judged |
+| C702 | 5 | Insurance for a small wear study | $2,000 | $6,000 | $20,000 | Judgement. No premium found, after a second search. Often paid in full at the start |
+| C703 | 5 | Payments to 10 volunteers for two visits | $500 | $1,000 | $3,000 | Judgement |
+| C704 | 5 | Doctor who oversees the study | $0 | $2,500 | $8,000 | Judgement |
+| C705 | 5 | Travel to labs; sending units | $100 | $600 | $2,500 | Judgement |
+| T1 | All | Washington sales tax on custom firmware | $0 | $3,680 | $13,610 | Search extract. Custom software became taxable on 2025-10-01. Whether device firmware counts, ask an accountant |
+| T2 | All | The same on hired bench staff | $0 | $0 | $9,860 | Search extract. Temporary staffing is also taxable since then, if an agency supplies the person |
+| **Total** |  |  | **$15,460** | **$46,680** | **$159,480** |  |
+<!-- /total -->
+
+**Claude's use is an open figure, and is not in the total.** The plan takes it as your existing subscription. I do not know what you pay. Third-party pages give about $20 to $200 a month for single plans, which I could not confirm; check [the price page](https://claude.com/pricing). Heavy work on several boards at once may need the largest plan.
 
 **Basis and links** (search extracts). A star marks a figure whose search summary did not name its page; the link is the most likely one.
 
@@ -190,7 +270,7 @@ All rates were seen in search results only; no page was opened. Sources: [layout
 | Study insurance | No premium found. One guide says it is usually [paid in full at the start](https://johner-institute.com/index.php?id=255) |
 | Provisional patent | [Lawyer's fee $2,000 to $5,000](https://ipboutiquelaw.com/cost-provisional-patent-application-2026-guide-dc-usa/)*, up to [$15,000](https://upcounsel.com/provisional-patent-cost)* |
 | Sales tax on services | Custom software and temporary staffing are taxed in Washington since 2025-10-01 ([state page](https://dor.wa.gov/NewRetailServices)). No source seen says engineering services are. **Ask an accountant** |
-| Workspace | Judgement. A county makerspace at $45 a month is in BUDGET.md section 5 |
+| Workspace | Judgement. A county makerspace at $45 a month is in [BUDGET.md](BUDGET.md) section 5 |
 
 **Standards.** Check with the safety reviewer which editions apply before buying. European editions from the Estonian standards body cost far less.
 
@@ -201,44 +281,39 @@ All rates were seen in search results only; no page was opened. Sources: [layout
 | ISO 14971 | Risk management | [$285](https://www.intertekinform.com/en-us/standards/ansi-aami-iso-14971-2019-293_saig_aami_aami_2792028/) or [196 Swiss francs](https://www.iso.org/standard/72704.html) |
 | IEC 60601-1-2, 60601-2-10, 60601-2-57, IEC 62304, IEC 62366-1 | Radio noise, nerve stimulators, light therapy, software, usability | No price looked up |
 
-**Not counted**
+**Newer sources:** provisional patent at [$2,000 to $6,000](https://ocpatentlawyer.com/how-much-do-provisional-patent-applications-cost); first ethics review at [$3,500](https://irb.stanford.edu/for-researchers/for-medical-researchers/industry-fees-irb-review) at two universities ([the other](https://research.umn.edu/units/irb/about-us/irb-review-fees)); [state business tax](https://taxcloud.com/sales-tax-radar/washington-bo-tax-rate-increase-2027/) of 0.5 % from 2027.
 
-- Your Claude subscription. I do not know what you pay.
-- Your living costs, loan interest and income tax.
-- A change of design, such as a fan or two bowls. Contingency is for forgotten items, not for that.
-- The support arm, Pro parts and 1064 nm tiles, which are left out by decision or not in the standard fit.
+**Not counted:** your living costs, loan interest, income tax, and a change to two bowls. A wide patent search for other people's patents is a later cost (section 7).
 
 ## 6. What moves the total most
 
-<!-- auto:levers -->
-| If this happens | Change to the likely total | New total |
+<!-- total:levers -->
+| If this happens | Change to the likely total | New likely total |
 | --- | --- | --- |
-| Paid hours at the high figure, rates unchanged | +$568,000 | $1,125,000 |
-| Paid hours at the low figure, rates unchanged | −$247,000 | $309,000 |
-| Every rate at its high figure | +$226,000 | $783,000 |
-| Every rate at its low figure | −$145,000 | $412,000 |
-| Purchases at the high figure | +$162,000 | $719,000 |
-| You do all 468 bench technician hours | −$31,000 | $526,000 |
-| Firmware hours halve because sessions here write and debug more of it | −$48,000 | $509,000 |
-<!-- /auto -->
+| Every paid task takes its high hours | +$448,000 | $964,000 |
+| Professionals must check everything | +$235,000 | $751,000 |
+| Every hourly rate is at its high figure | +$174,000 | $689,000 |
+| Every purchase is at its high price | +$237,000 | $753,000 |
+| You can do none of the hands-on work, and a technician does it | +$72,000 | $588,000 |
+| Every paid task takes its low hours | −$184,000 | $331,000 |
+<!-- /total -->
 
-**The three assumptions that matter most**
+**Three assumptions carry the plan**
 
-1. **How many paid hours it takes.** It moves the total about as much as everything else together.
-2. **That drafts made here save about half the design hours.** If engineers must start again, expect the high side. Test this on one small board first, before paying for eight.
-3. **The hourly rates,** above all whether you hire single freelancers or a firm. Many firms charge at or above my high figures.
+1. **How many paid hours it takes.** It moves the total more than anything else.
+2. **That Claude's drafts are good enough to check, not redo.** If engineers must start again, use the right-hand option.
+3. **That you can do the hands-on work,** with practice.
 
-**Ways to lower it**
+**Ways to lower it safely**
 
-- Hire people one stage at a time. Never sign for the whole project.
-- Ask the electrical engineer to do bring-up in their own lab. That may also save some of the $10,250 of lab gear in BUDGET.md.
-- Do the simple bench rows yourself.
-- The cheapest path in BUDGET.md also cuts people's time, mostly in stage 6. It does not give a working helmet.
-- **Do not cut the independent safety review.** It is about a tenth of the total.
+- Hire one step at a time, with a cap on hours. Never sign for the whole project.
+- Fix a price for the first small job, and use it to judge both the engineer and the drafts.
+- Ask the electrical engineer to bring boards up in their own lab.
+- **Never cut the safety review or a cut-off test.** The safety reviewer is the largest single line for that reason.
 
 ## 7. After the prototype
 
-**None of this is in the total above.** One line each, with a size only where a source gives one. The star means the same as in section 5.
+**None of this is in any total.** A size is given only where a source has one. A star marks a figure whose search summary did not name its page.
 
 | Later cost | Size, where a source exists |
 |---|---|
@@ -248,7 +323,7 @@ All rates were seen in search results only; no page was opened. Sources: [layout
 | Radio approval (FCC) | From about [$1,900](https://markready.pages.dev/guides/fcc-certification-cost)* with an approved radio module; $10,000 to $20,000 for a custom radio |
 | Full eye-safety report to IEC 62471 | No price found; by quote |
 | Skin-contact material tests | No figure looked up |
-| Moulds | See BUDGET.md section 9. Several are needed |
+| Moulds | See [BUDGET.md](BUDGET.md) section 9. Several are needed |
 | Quality system and technical file | No figure |
 | Approvals in the EU, UK and Canada | No figure; the route is open (`OI-REGSTRAT-02`) |
 | FDA registration | [$8,465 a year](https://www.federalregister.gov/documents/2026/07/30/2026-15335/medical-device-user-fee-rates-for-fiscal-year-2027) for 2027. Whether T1 needs it is a regulatory question |
@@ -259,7 +334,7 @@ All rates were seen in search results only; no page was opened. Sources: [layout
 
 ## 8. How firm this is
 
-- **Purchases:** as BUDGET.md section 10 says. No quote yet.
-- **People:** soft. Four of nine rates have a direct source, one more rests on the same consultant guide, and no hours do. **Two engineers' estimates would improve this more than every parts quote together.**
-- **Other costs:** mostly judgement. The ethics fee, standards and patent figures have sources.
-- **Web pages could not be opened in this session,** so every figure from the web is a search extract. Check each before relying on it.
+- **Purchases:** see [BUDGET.md](BUDGET.md) section 10. No quote yet.
+- **People:** every rate now has a source; no hours do. **Two engineers' estimates would improve this more than every parts quote together.**
+- **Other costs:** ethics, patent and standards have sources. Study insurance, workspace and accountant are judgement.
+- **All web figures are search extracts.** Check each before relying on it.

@@ -8,27 +8,27 @@
 
 - **The messages leave out** the project, product, company and your name on purpose. Sign with your own name and give only what a price needs.
 - **Do not attach files from this repository as they are.** Many say "helmet" or show the whole design. Redraw a plain sketch from the sizes given here.
-- **The trial-shell file is an example.** Its hidden title line reads "Idealized large helmet, trial shell". Open it in any 3D printing program and save it again under a plain name such as `open-bowl.stl`. Then check that the title is gone.
+- **The trial-shell file is safe to send, once renamed.** Its hidden title line reads "Trial shell with ear notches". Save a copy under a plain name such as `open-bowl.stl`. **Do not use the older file without notches:** its title says "helmet".
 - **Confidentiality agreement:** use one before showing drawings that reveal how the parts work together. A price from sizes alone does not need one.
 - **Patent:** if you may want one, ask a patent lawyer before showing details to anyone, even under an agreement.
 - **Every vendor below is unverified.** I saw each in search results only and contacted none. Links go to pages the search returned.
 
 ## 2. Order
 
-Listed by how much each narrows the total. The spread is the high price less the low one. For parts it comes from BUDGET.md section 4, before tax and duty.
+Listed by how much each narrows the total. The spread is the high price less the low one. It comes from BUDGET.md section 4 and outside-costs.md, before tax and duty.
 
 | # | Ask | Spread it narrows | When to send | Agreement first? |
 |---|---|---|---|---|
-| 1 | Electronics and firmware engineers | Largest by far. All people together: $88,900 to $1,246,700 | Now | Yes, before drawings |
+| 1 | Electronics and firmware engineers | Largest by far. All people together: $64,000 to $997,000 | Now | Yes, before drawings |
 | 2 | Independent safety reviewer | Part of the same | Now | Yes, before drawings |
-| 3 | Test lab day rate, and IEC 62471 | $12,600 | Now, for budget prices | No |
-| 4 | Rigid-flex controller boards | $10,960 | Now for a rough price; again with real files | No for sizes; yes for files |
-| 5 | Carbon shell | $10,500 | Now for a rough price | Yes, before the drawing |
-| 6 | Head board assembly | $9,100 | Now for a rough price; again with a parts list | No for numbers; yes for files |
-| 7 | Mu-metal bowl | $7,200 | Now for a rough price | No for sizes |
-| 8 | LED photometry lab | $5,700 | **First of all: stage 2 waits for it** | No |
-| 9 | Luminus LEDs | $4,830 | **First of all: stage 2 waits for it** | No |
-| 10 | Trial shell print | $140 | **First of all: stage 1 waits for it** | No |
+| 3 | Test lab day rate, and IEC 62471 | $22,000 | Now, for budget prices | No |
+| 4 | Rigid-flex controller boards | $16,440 | Now for a rough price; again with real files | No for sizes; yes for files |
+| 5 | Carbon shell | $13,400 | Now for a rough price | Yes, before the drawing |
+| 6 | Head board assembly | $13,630 | Now for a rough price; again with a parts list | No for numbers; yes for files |
+| 7 | Mu-metal bowl | $11,700 | Now for a rough price | No for sizes |
+| 8 | LED photometry lab | $5,560 | **First of all: step 1C waits for it** | No |
+| 9 | Luminus LEDs | $8,530 | **First of all: step 1C waits for it** | No |
+| 10 | Trial shell print | $140 | **First of all: step 1B waits for it** | No |
 
 **Send 8, 9 and 10 first,** because work waits for them. Send 1 to 7 in the same week, because they firm the total. Requests 1 and 2 are not in the original list of eight; I added them because people are the largest unknown.
 
@@ -38,7 +38,7 @@ Listed by how much each narrows the total. The spread is the high price less the
 
 **Attach:** nothing at first.
 
-> Hello. I am looking for a freelance engineer or small firm to review, finish and test a set of circuit boards for one working prototype. Draft schematics will be ready before you start.
+> Hello. I am looking for a freelance engineer or small firm to review, finish and test a set of circuit boards for two working prototypes. Draft schematics will be ready before you start.
 >
 > The set is about eight board designs: one main board with a 264-ball processor and a separate safety processor, a small rigid-flex controller, an LED driver, a low-noise biopotential amplifier, and a few small boards. Power comes from USB-C, with a 24 V rail. Firmware exists in part and must be moved to an STM32N6 processor.
 >
@@ -205,36 +205,34 @@ Two messages, because few labs do both.
 
 **Attach:** nothing.
 
-> Hello. I would like a price to measure the light output of 12 single LEDs, each on its own 20 × 20 mm metal-core board with four wires.
+> Hello. We have 12 LED coupons, 20 × 20 mm, aluminium core, one LED on each: ten of one type at 810 nm and two of one type at 660 nm. Each has four-wire pads. The LEDs have a 130° beam.
 >
-> - Two types at 660 nm and two at about 810 nm, three of each
-> - Total radiant power in watts, forward voltage and electrical power
-> - Board held at 25 °C and at 60 °C
-> - Currents of 5, 20, 90, 120 and 350 mA. If pulsed, please say how long the pulse is
-> - One spectrum of each type
+> Please quote for total radiant flux and forward voltage of each coupon in an integrating sphere:
 >
-> 1. What does this cost, and what would only 4 boards cost?
-> 2. How accurate is your radiant power at 810 nm, and is it traceable to NIST?
-> 3. Can you hold the board at 60 °C and measure in the sphere?
-> 4. What must the boards look like to fit your holder?
-> 5. How long after receiving them would I have results?
+> 1. at 5, 10, 20, 40, 90, 120 and 350 mA, four-wire;
+> 2. with the coupon held at 25 °C and at 60 °C;
+> 3. with a pulse of about 20 ms, and again when steady;
+> 4. for three coupons at 90 mA, with and without each of three clear sheets 0.5 mm thick that we supply, in a holder that we supply;
+> 5. one spectrum of each type at 90 mA, at 25 °C and 60 °C.
+>
+> Please tell us: Is your sphere calibrated at 660 nm and at 810 nm, and traceable to what? What is your expanded uncertainty at 810 nm at 5 mA and at 90 mA? We need 4 % of reading or better at 90 mA. Can you hold the coupon temperature inside the sphere? Can you give the raw data? What are the price and the lead time, and what would the price be for near-infrared alone?
 
 **Who to ask:** [Lighting Research Center](https://www.lrc.rpi.edu/programs/solidstate/testlabs.asp), which lists infrared; [LightLab International, Allentown](https://ledsmagazine.com/directory/test-measurement/third-party-testing-services/company/14055106/lightlab-international-allentown-llc); [Intertek](https://www.intertek.com/lighting/photometric-radiometric-testing/); [TÜV SÜD America](https://www.tuvsud.com/en-us/industries/consumer-products-and-retail/lighting/testing/lm79).
 
-**Details from:** [led-bench-test.md](../design/tile/led-bench-test.md) §3 and BUDGET.md line B207. Pass limit is 55 % light per watt, so accuracy matters more than price. Do not tell the lab the limit.
+**Text from:** [led-bench-test.md](../design/tile/led-bench-test.md) §5. It decides at 52 % and 47 %, so accuracy matters more than price. **Do not order from a lab that cannot promise 4 % at 810 nm.** Do not tell the lab the limits.
 
 ### 9. Luminus LEDs
 
 **Attach:** nothing.
 
-> Hello. I would like 15 samples of SST-10-IRD-B130H-V810, with larger quantities possible later. Please could you tell me:
+> Hello. I would like 20 samples of SST-10-IRD-B130H-V810, all from one reel or lot, with larger quantities possible later. Please could you tell me:
 >
 > 1. Can I order voltage group V9 only (2.8 to 3.0 V at 350 mA)? At what minimum quantity, price and lead time?
 > 2. Which voltage and flux group is the stock you have now, as shown on the reel label? Can all samples come from one V9 reel?
 > 3. Can I order a higher minimum flux group than V, from W to Z?
 > 4. About what share of production falls in V9?
 > 5. Can you send forward voltage and light output data at 5 to 120 mA, with the LED warm (60 and 80 °C)?
-> 6. What are the prices and lead times for 15, 700 and 1,000 pieces on cut tape or reel?
+> 6. What are the prices and lead times for 20, 700, 1,000 and 1,500 pieces on cut tape or reel?
 > 7. Is this part planned to stay in production?
 
 **Who to ask:** Luminus Devices sales, by the phone number on the [datasheet](https://download.luminus.com/datasheets/Luminus_SST-10-IRD-BxxH_810_Datasheet.pdf); [Avnet](https://www.avnet.com/americas/manufacturers/m/c/luminus-devices/optoelectronics-infrared-ir-components/); [Digi-Key](https://www.digikey.com/en/products/detail/luminus-devices-inc/SST-10-IRD-B130H-S810/14318420), whose page shows the older S group.
@@ -243,22 +241,22 @@ Two messages, because few labs do both.
 
 ### 10. Trial shell print
 
-**Attach:** `large-trial-shell.stl` from `hardware/design/cad/large/`, saved again under a plain name as section 1 explains.
+**Attach:** `large-trial-shell-notched.stl` from `hardware/design/cad/large/`, saved again under a plain name as section 1 explains.
 
 > Hello. Could you print one open bowl for me?
 >
-> - 222 × 176 × 150.5 mm, 3 mm walls, about 228 cm³ of plastic
-> - PETG, or nylon if you prefer. Any colour
-> - Inside smooth: supports on the outside if possible, and edges sanded, because it will touch skin and hair
+> - 222 × 175.4 × 150.5 mm, 3 mm walls, with a notch on each side. About 278 g in PETG, which I would prefer. Any colour
+> - Printed crown down, with supports on the outside only. It needs a bed of about 230 mm
+> - Inside smooth and edges sanded, because it will touch skin and hair
 > - No tight tolerances: ± 0.5 mm is fine
 >
-> 1. Does your printer take this in one piece?
+> 1. Does your printer take this in one piece, that way up?
 > 2. What does it cost, with postage inside Washington state?
 > 3. When could it be ready?
 
 **Who to ask:** the local printers named in BUDGET.md section 5; [Bainbridge Artisan Resource Network](https://bainbridgebarn.org/studios/techlab); [Hubs](https://www.hubs.com/3d-printing/location/seattle-wa/) or [Xometry](https://www.xometry.com/capabilities/3d-printing-service/fused-deposition-modeling/) if none can.
 
-**Sizes from:** BUDGET.md line B101. **The file has no ear notches.** You cut them afterwards to a paper template ([weight-report.md](../design/checks/weight/weight-report.md)).
+**Sizes from:** [weight-test-plan.md](../design/checks/weight/weight-test-plan.md) §8 and BUDGET.md line B101. The notches are in the file, so cut nothing.
 
 ## 4. When an answer comes
 
