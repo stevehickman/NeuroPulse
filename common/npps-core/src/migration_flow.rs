@@ -104,6 +104,66 @@ const PENDING_CLEAR_KEY: &str = "np.migration.pending-clear";
 /// erase, after which the phone has seen nothing. The core reads and writes it itself, so no app keeps the count or decides
 /// when it rises. Not to be confused with `np.backup.last-epoch`, which is the clock time of the last automatic backup.
 const SEEN_EPOCH_KEY: &str = "np.migration.seen-epoch";
+/// `REQ-SHDR-10` (s): the same record for the warranty owner's bundle, a key of the owner's tier. The two are counted apart: with one count,
+/// a backup of the owner's would make this phone refuse the user's own latest backup as older than one it has seen, and the reverse; and
+/// a user's clear, which forgets the user's count, would let an older bundle of the owner's in. Several owners' bundles may have been sealed
+/// or opened here, and their counts say nothing of each other, so the value is `id:epoch` for each ([`owner_seen`]).
+const OWNER_SEEN_EPOCH_KEY: &str = "np.warranty-owner.seen-epoch";
+/// The stored key without which there is nothing of the owner's to back up: a decision counts only beside its helmet's record.
+const OWNER_RECORDS_KEY: &str = "np.warranty-owner.records";
+/// `REQ-SHDR-10` (s): how this device knows a bundle it may replace without asking, separated by spaces: the salt of each key it has sealed
+/// under, which is made on this device for one recovery code and is in the clear in every bundle sealed under it, so its own bundle is known
+/// at any place; and the hash of each bundle it restored whole. Any other bundle under the owner's name came from another device.
+const OWNER_KNOWN_BUNDLES_KEY: &str = "np.warranty-owner.known-bundles";
+/// The id the owner's bundle is named for ([`crate::object_route::owner_bundle_name`]), which the bundle carries.
+const OWNER_BUNDLE_ID_KEY: &str = "np.warranty-owner.bundle-id";
+
+/// The newest epoch of the bundle with this `id` that this device has sealed or opened: 0 when none. A value that is there and is not a list
+/// of counts is `None`, and the flow stops, as [`seen_epoch`] does.
+fn owner_seen(seen: &Value, id: &str) -> Option<u64> {
+    let Some(text) = seen.as_str() else { return seen.is_null().then_some(0) };
+    let counts: Option<Vec<(&str, u64)>> = text.split(' ').map(|e| e.split_once(':').and_then(|(i, n)| Some((i, n.parse().ok()?)))).collect();
+    Some(counts?.into_iter().find(|(i, _)| *i == id).map_or(0, |(_, n)| n))
+}
+
+/// The value of [`OWNER_SEEN_EPOCH_KEY`] once `id` has reached `epoch`.
+fn with_owner_seen(seen: &Value, id: &str, epoch: &Value) -> String {
+    let own = format!("{id}:");
+    let others = seen.as_str().into_iter().flat_map(|t| t.split(' ')).filter(|e| !e.starts_with(&own)).map(String::from);
+    others.chain([format!("{own}{epoch}")]).collect::<Vec<_>>().join(" ")
+}
+
+/// The value of [`OWNER_KNOWN_BUNDLES_KEY`] with `mark`, a salt or a hash, in it.
+fn with_known(known: &Value, mark: &Value) -> String {
+    let mark = mark.as_str().unwrap_or_default();
+    let others = known.as_str().into_iter().flat_map(|t| t.split(' ')).filter(|k| !k.is_empty() && *k != mark);
+    others.chain([mark]).collect::<Vec<_>>().join(" ")
+}
+
+fn is_known(known: &Value, mark: &Value) -> bool {
+    mark.as_str().is_some_and(|m| known.as_str().is_some_and(|t| t.split(' ').any(|k| k == m)))
+}
+
+/// The id in an owner's bundle, or `-` when it carries none.
+fn owner_id(values: &Value) -> &str {
+    values[OWNER_BUNDLE_ID_KEY].as_str().unwrap_or("-")
+}
+
+/// Whether the owner's records value holds a record for any helmet. Once the last helmet is passed on, the value keeps its salt and nothing else.
+fn holds_a_helmet(records: &Value) -> bool {
+    records.as_str().is_some_and(|t| t.lines().any(|l| l.split_once('\t').is_some_and(|(k, v)| k != "#salt" && !k.is_empty() && !v.is_empty())))
+}
+
+/// Where the newest epoch seen of this kind of bundle is kept.
+fn seen_epoch_key(kind: &Value) -> &'static str {
+    if kind == "owner" { OWNER_SEEN_EPOCH_KEY } else { SEEN_EPOCH_KEY }
+}
+
+/// `REQ-SHDR-10` (s): whether a bundle of `found` kind is not one a flow started for `asked` may open. The owner's bundle opens only where
+/// it was asked for, and a user's never there. Between the user's two kinds the header decides, as it always has.
+fn wrong_kind(asked: &Value, found: &Value) -> bool {
+    (asked == "owner") != (found == "owner")
+}
 const WIPE_STEP: &str = "overwriteAndDeleteFiles";
 const WIPE_CHUNK: u64 = 16 * 1024;
 const TOKEN_BYTES: u64 = 16;
@@ -121,10 +181,10 @@ fn refused(reason: &str) -> R<Value> {
     done(json!({ "ok": false, "reason": reason }))
 }
 
-/// The epoch this phone holds, from the answer to a `readKeys` of [`SEEN_EPOCH_KEY`]: 0 when it holds none. A value that
+/// The epoch this phone holds, from the answer to a `readKeys` of `key` ([`seen_epoch_key`]): 0 when it holds none. A value that
 /// is there and is not a count is `None`, and the flow stops: reading it as 0 would let any older bundle in.
-fn seen_epoch(result: &Value) -> Option<u64> {
-    match &result["values"][SEEN_EPOCH_KEY] {
+fn seen_epoch(result: &Value, key: &str) -> Option<u64> {
+    match &result["values"][key] {
         Value::Null => Some(0),
         v => v.as_str().filter(|t| !t.is_empty() && t.bytes().all(|b| b.is_ascii_digit())).and_then(|t| t.parse().ok()),
     }
@@ -195,7 +255,7 @@ fn backup(req: &Value) -> R<Value> {
             let carried: Vec<String> = inv["carried"].as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect();
             let keyed: Vec<String> = carried.iter().filter(|n| key_items.contains(n) && !keys_of(n).is_empty()).cloned().collect();
             let adapter: Vec<String> = carried.iter().filter(|n| host_items.contains(n) && !keyed.contains(n)).cloned().collect();
-            let mut st = json!({ "step": "epoch", "kind": kind, "method": method, "omitted": inv["omitted"], "keyed": keyed, "adapter": adapter, "items": {} });
+            let mut st = json!({ "step": "epoch", "kind": kind, "method": method, "omitted": inv["omitted"], "keyed": keyed, "adapter": adapter, "items": {}, "replace": p["replaceOther"], "evenIfEmpty": p["evenIfEmpty"] });
             // A fixed `kdf` (the automatic backup, whose key was derived once and is kept sealed, `OI-PRIV-65`): the bundle is
             // sealed under that salt instead of a fresh one. It must be one the core would make for this method, so a caller
             // cannot ask for a cheaper derivation or another method's block.
@@ -208,10 +268,23 @@ fn backup(req: &Value) -> R<Value> {
                 st["fixedKdf"] = expected;
             }
             // SWR-MG-29 (b): the bundle is sealed with one more than the highest epoch this phone has sealed or opened.
-            effect(st, json!({ "type": "readKeys", "keys": [SEEN_EPOCH_KEY] }))
+            let mut keys = vec![seen_epoch_key(&st["kind"])];
+            if st["kind"] == "owner" {
+                keys.extend([OWNER_KNOWN_BUNDLES_KEY, OWNER_BUNDLE_ID_KEY]);
+            }
+            effect(st, json!({ "type": "readKeys", "keys": keys }))
         }
         "epoch" => {
-            let Some(next) = seen_epoch(&req["result"]).and_then(|seen| seen.checked_add(1)) else {
+            let values = &req["result"]["values"];
+            let seen = if st["kind"] == "owner" {
+                st["id"] = json!(owner_id(values));
+                st["seenAll"] = values[OWNER_SEEN_EPOCH_KEY].clone();
+                st["known"] = values[OWNER_KNOWN_BUNDLES_KEY].clone();
+                owner_seen(&st["seenAll"], owner_id(values))
+            } else {
+                seen_epoch(&req["result"], SEEN_EPOCH_KEY)
+            };
+            let Some(next) = seen.and_then(|seen| seen.checked_add(1)) else {
                 return refused("step_failed");
             };
             st["epoch"] = json!(next);
@@ -232,7 +305,37 @@ fn backup(req: &Value) -> R<Value> {
                     st["items"][&item] = Value::Object(o);
                 }
             }
+            // `REQ-SHDR-10` (s): the owner's keys read as absent while the owner is not logged in, and an empty bundle would replace a good one.
             st["keyed"] = json!([]);
+            if st["kind"] == "owner" {
+                // Only a hand-over asks for one all the same, as the new holder's first (`REQ-SW03-48` (f)); "there" keeps it off any other.
+                st["empty"] = json!(!holds_a_helmet(&st["items"]["warrantyOwnerRecords"][OWNER_RECORDS_KEY]));
+                if st["empty"] == true && st["evenIfEmpty"] != true {
+                    return refused("nothing_to_back_up");
+                }
+                if st["empty"] == true {
+                    // What an ended custody left, a salt or an earlier holder's decisions, is no part of the new holder's backup.
+                    if let Some(o) = st["items"]["warrantyOwnerRecords"].as_object_mut() {
+                        o.retain(|k, _| k == OWNER_BUNDLE_ID_KEY);
+                    }
+                }
+                st["step"] = json!("there");
+                return effect(st, json!({ "type": "getBundle" }));
+            }
+            gather(st)
+        }
+        "there" => {
+            // `REQ-SHDR-10` (s): another device's bundle may hold helmets this one has never met, so it is replaced only on the owner's word.
+            if let Some(bundle) = req["result"]["bundle"].as_str() {
+                if st["empty"] == true {
+                    return refused("nothing_to_back_up");
+                }
+                let h = dispatch("readBundleHeader", &json!({ "bundle": bundle }))?;
+                let known = is_known(&st["known"], &h["kdf"]["salt"]) || is_known(&st["known"], &h["bundleHash"]);
+                if !known && st["replace"] != true {
+                    return refused("owner_bundle_present");
+                }
+            }
             gather(st)
         }
         "items" => {
@@ -271,7 +374,11 @@ fn backup(req: &Value) -> R<Value> {
             st2["bundle"] = sealed["bundle"].clone();
             // SWR-MG-29 (b): the epoch is recorded before the bundle leaves, so no later bundle from this phone can carry
             // the same or a lower one, whatever happens to the write that follows.
-            let mut set = json!({ SEEN_EPOCH_KEY: sealed["epoch"].to_string() });
+            let mut set = json!({ seen_epoch_key(&st["kind"]): sealed["epoch"].to_string() });
+            if st["kind"] == "owner" {
+                set[OWNER_SEEN_EPOCH_KEY] = json!(with_owner_seen(&st["seenAll"], s(&st, "id")?, &sealed["epoch"]));
+                set[OWNER_KNOWN_BUNDLES_KEY] = json!(with_known(&st["known"], &st["kdf"]["salt"]));
+            }
             if st["kind"] == "migrate" {
                 // SWR-MG-08: before the bundle leaves, this phone records the tag only a phone that opens the bundle can write.
                 // The record is written first: a bundle at the backup location with no record here could never be cleared against.
@@ -328,12 +435,15 @@ fn backup_done(st: Value) -> R<Value> {
 
 fn inspect(req: &Value) -> R<Value> {
     match step_of(req) {
-        "start" => effect(json!({ "step": "bundle" }), json!({ "type": "getBundle" })),
+        "start" => effect(json!({ "step": "bundle", "asked": req["params"]["kind"] }), json!({ "type": "getBundle" })),
         "bundle" => {
             let Some(bundle) = req["result"]["bundle"].as_str() else { return refused("no_bundle") };
             let h = dispatch("readBundleHeader", &json!({ "bundle": bundle }))?;
             if h["ok"] != true {
                 return done(json!({ "ok": false, "reason": h["reason"] }));
+            }
+            if wrong_kind(&req["state"]["asked"], &h["kind"]) {
+                return refused("wrong_kind");
             }
             done(json!({ "ok": true, "kind": h["kind"], "method": h["method"], "formatVersion": h["formatVersion"], "bundleHash": h["bundleHash"] }))
         }
@@ -389,6 +499,13 @@ fn finish(st: Value) -> R<Value> {
         "omitted": report["omitted"], "notApplied": st["notApplied"], "askConsent": consent["ask"],
         "tellConsentNotRestored": consent["tellChoicesNotRestored"], "confirmed": false,
     });
+    if kind == "owner" {
+        // Only now, with everything read back: a device that stopped half way holds the bundle's name and perhaps none of its helmets, and
+        // must not then take that bundle for one it may replace. If this write fails the records are here all the same; the run then ends as
+        // failed, and the next backup asks before it replaces the bundle.
+        let known = with_known(&st["known"], &st["hash"]);
+        return effect(json!({ "step": "knownW", "result": result }), write_keys(&[], json!({ OWNER_KNOWN_BUNDLES_KEY: known })));
+    }
     if kind == "migrate" {
         // SWR-MG-08: the confirmation is the last act, carries the hash and the tag made from the bundle key and nothing
         // else, and is read back.
@@ -407,14 +524,26 @@ fn opened_and_recorded(mut st: Value) -> R<Value> {
         st["step"] = json!("token");
         return effect(st, json!({ "type": "random", "bytes": TOKEN_BYTES }));
     }
+    if st["kind"] == "owner" {
+        // Looked at again, now that the slow derivation is over and nothing is left before the write ([`owner_occupied`]).
+        st["step"] = json!("ownerFree");
+        return effect(st, json!({ "type": "readKeys", "keys": [OWNER_RECORDS_KEY] }));
+    }
     next_item(st)
+}
+
+/// `REQ-SHDR-10` (s): whether this device already holds a record of the owner's. A restore never writes over one: it would bring back a
+/// consent revoked, or an enrolment ended, since the bundle was made (`REQ-SHDR-09`), and rename every helmet's staged record by its salt.
+/// The value counts even with no helmet left in it: that is how a custody that ended here leaves it.
+fn owner_occupied(result: &Value) -> bool {
+    result["values"][OWNER_RECORDS_KEY].is_string()
 }
 
 fn restore(req: &Value) -> R<Value> {
     let mut st = req["state"].clone();
     match step_of(req) {
         "start" => effect(
-            json!({ "step": "bundle", "route": req["params"]["route"], "hostItems": req["params"]["hostItems"], "keyItems": req["params"]["keyItems"] }),
+            json!({ "step": "bundle", "route": req["params"]["route"], "hostItems": req["params"]["hostItems"], "keyItems": req["params"]["keyItems"], "asked": req["params"]["kind"], "skipEmpty": req["params"]["skipEmpty"] }),
             json!({ "type": "getBundle" }),
         ),
         "bundle" => {
@@ -422,6 +551,10 @@ fn restore(req: &Value) -> R<Value> {
             let h = dispatch("readBundleHeader", &json!({ "bundle": bundle }))?;
             if h["ok"] != true {
                 return done(json!({ "ok": false, "reason": h["reason"] }));
+            }
+            // Before the secret is asked for: a person's secret is never tried on the owner's bundle, nor the owner's code on a person's.
+            if wrong_kind(&st["asked"], &h["kind"]) {
+                return refused("wrong_kind");
             }
             st["bundle"] = json!(bundle);
             st["kind"] = h["kind"].clone();
@@ -431,10 +564,25 @@ fn restore(req: &Value) -> R<Value> {
             // SWR-MG-29 (c): what this phone has seen is read before the key is asked for, because the key is used in the
             // call that brings it and is not kept.
             st["step"] = json!("seen");
-            effect(st, json!({ "type": "readKeys", "keys": [SEEN_EPOCH_KEY] }))
+            let mut keys = vec![seen_epoch_key(&st["kind"])];
+            if st["kind"] == "owner" {
+                keys.extend([OWNER_RECORDS_KEY, OWNER_KNOWN_BUNDLES_KEY]);
+            }
+            effect(st, json!({ "type": "readKeys", "keys": keys }))
         }
         "seen" => {
-            let Some(seen) = seen_epoch(&req["result"]) else { return refused("step_failed") };
+            let seen = if st["kind"] == "owner" {
+                if owner_occupied(&req["result"]) {
+                    return refused("owner_records_present");
+                }
+                st["seenAll"] = req["result"]["values"][OWNER_SEEN_EPOCH_KEY].clone();
+                st["known"] = req["result"]["values"][OWNER_KNOWN_BUNDLES_KEY].clone();
+                // Which owner's bundle this is stands inside it, so its count is compared once it is open.
+                owner_seen(&st["seenAll"], "").map(|_| 0)
+            } else {
+                seen_epoch(&req["result"], SEEN_EPOCH_KEY)
+            };
+            let Some(seen) = seen else { return refused("step_failed") };
             st["seen"] = json!(seen);
             st["step"] = json!("key");
             let e = json!({ "type": "deriveKey", "method": st["method"], "kdf": st["kdf"] });
@@ -461,9 +609,19 @@ fn restore(req: &Value) -> R<Value> {
                     }
                 }
             }
+            let owners = &items["warrantyOwnerRecords"];
+            if st["kind"] == "owner" {
+                if opened["epoch"].as_u64() < owner_seen(&st["seenAll"], owner_id(owners)) {
+                    return refused("older_bundle");
+                }
+                // A new holder's empty first backup: the caller looks for a fuller one under the same code before it takes this.
+                if st["skipEmpty"] == true && !holds_a_helmet(&owners[OWNER_RECORDS_KEY]) {
+                    return done(json!({ "ok": false, "reason": "no_bundle", "empty": true }));
+                }
+            }
             let bundle_dropped = json!({
                 "kind": st["kind"], "hash": st["hash"], "route": st["route"], "hostItems": st["hostItems"], "keyItems": st["keyItems"],
-                "items": items, "queue": queue, "applied": [], "notApplied": [],
+                "items": items, "queue": queue, "applied": [], "notApplied": [], "known": st["known"],
             });
             let mut st2 = bundle_dropped;
             if st["kind"] == "migrate" {
@@ -474,9 +632,11 @@ fn restore(req: &Value) -> R<Value> {
             }
             // SWR-MG-29 (c): the phone has now opened this epoch, and records it before it takes a claim or changes anything,
             // so a restore that stops part way still leaves it refusing anything older. The same bundle opens again.
-            if opened["epoch"].as_u64() > st["seen"].as_u64() {
+            let owner = st["kind"] == "owner";
+            if owner || opened["epoch"].as_u64() > st["seen"].as_u64() {
                 st2["step"] = json!("epochW");
-                return effect(st2, write_keys(&[], json!({ SEEN_EPOCH_KEY: opened["epoch"].to_string() })));
+                let seen = if owner { with_owner_seen(&st["seenAll"], owner_id(owners), &opened["epoch"]) } else { opened["epoch"].to_string() };
+                return effect(st2, write_keys(&[], json!({ seen_epoch_key(&st["kind"]): seen })));
             }
             opened_and_recorded(st2)
         }
@@ -485,6 +645,18 @@ fn restore(req: &Value) -> R<Value> {
                 return refused("step_failed");
             }
             opened_and_recorded(st)
+        }
+        "knownW" => {
+            if req["result"]["ok"] != true {
+                return refused("step_failed");
+            }
+            done(st["result"].clone())
+        }
+        "ownerFree" => {
+            if owner_occupied(&req["result"]) {
+                return refused("owner_records_present");
+            }
+            next_item(st)
         }
         "token" => {
             st["token"] = req["result"]["bytes"].clone();
@@ -1000,6 +1172,293 @@ mod tests {
         run("restore", params, route, p, secret)
     }
 
+    // ── the warranty owner's bundle (`REQ-SHDR-10` (p), (s)) ──
+
+    const OWNER_KEYS: [&str; 2] = ["np.warranty-owner.records", "np.warranty-owner.decisions"];
+    const ID: &str = "0123456789abcdef0123456789abcdef";
+    const OWNERS: &str = "np-owner-bundle-0123456789abcdef0123456789abcdef.npbk";
+
+    fn owner_params(extra: Value) -> Value {
+        let mut v = json!({ "kind": "owner", "route": { "id": "folder", "atomicClaim": false }, "keyItems": ["warrantyOwnerRecords"], "hostItems": [], "objectStore": true, "ownerBundle": OWNERS });
+        for (k, e) in extra.as_object().into_iter().flatten() {
+            v[k] = e.clone();
+        }
+        v
+    }
+
+    fn owner_backup(route: &mut Route, p: &mut Phone) -> Value {
+        run("backup", owner_params(json!({ "method": "recoveryCode" })), route, p, SECRET)
+    }
+
+    fn user_backup(route: &mut Route, p: &mut Phone) -> Value {
+        run("backup", params(p, json!({ "kind": "uhdr", "method": "passphrase", "objectStore": true })), route, p, SECRET)
+    }
+
+    fn with_owner_choices(p: &mut Phone) {
+        for k in OWNER_KEYS {
+            p.kv.insert(k.into(), owner_value(k));
+        }
+        p.kv.insert(super::OWNER_BUNDLE_ID_KEY.into(), ID.into());
+    }
+
+    fn owner_value(k: &str) -> String {
+        format!("#salt\tab\ncd\tvalue-of-{k}")
+    }
+
+    // @verifies REQ-SHDR-10#s
+    // @verifies REQ-SHDR-10#f
+    #[test]
+    fn the_owners_bundle_and_a_users_share_a_medium_and_neither_replaces_the_other() {
+        let (mut route, mut old) = (Route::default(), phone(&ADAPTER, 1));
+        fill(&mut old);
+        with_owner_choices(&mut old);
+        assert_eq!(user_backup(&mut route, &mut old)["ok"], true);
+        let users = route.objects.clone();
+        let done = owner_backup(&mut route, &mut old);
+        assert_eq!((done["ok"].clone(), done["written"].clone()), (json!(true), json!(["warrantyOwnerRecords"])), "{done}");
+        assert_eq!(route.objects.len(), users.len() + 1, "one object of its own");
+        assert!(users.iter().all(|(n, b)| route.objects.get(n) == Some(b)), "the user's backup is left as it was");
+        let owners = route.objects.get(OWNERS).cloned();
+        assert_eq!(user_backup(&mut route, &mut old)["ok"], true);
+        assert_eq!(route.objects.get(OWNERS).cloned(), owners, "and so is the owner's");
+
+        let mut fresh = phone(&ADAPTER, 2);
+        let r = run("restore", owner_params(json!({})), &mut route, &mut fresh, SECRET);
+        assert_eq!((r["ok"].clone(), r["restored"].clone()), (json!(true), json!(["warrantyOwnerRecords"])), "{r}");
+        for k in OWNER_KEYS {
+            assert_eq!(fresh.kv[k], owner_value(k));
+        }
+        assert!(fresh.kv.keys().all(|k| k.starts_with("np.warranty-owner.")), "nothing of a user's came with it");
+    }
+
+    // @verifies REQ-SHDR-10#s
+    #[test]
+    fn the_owners_backups_and_a_users_are_counted_apart() {
+        let (mut route, mut p) = (Route::default(), phone(&ADAPTER, 3));
+        fill(&mut p);
+        with_owner_choices(&mut p);
+        user_backup(&mut route, &mut p);
+        for _ in 0..3 {
+            owner_backup(&mut route, &mut p);
+        }
+        assert_eq!((p.kv[SEEN_EPOCH_KEY].as_str(), p.kv["np.warranty-owner.seen-epoch"].clone()), ("1", format!("{ID}:3")));
+        let r = run("restore", params(&p, json!({ "objectStore": true })), &mut route, &mut p, SECRET);
+        assert_eq!(r["ok"], true, "the user's own latest backup still opens here: {r}");
+        for _ in 0..5 {
+            user_backup(&mut route, &mut p);
+        }
+        p.kv.remove("np.warranty-owner.records");
+        assert_eq!(run("restore", owner_params(json!({})), &mut route, &mut p, SECRET)["ok"], true, "and so does the owner's");
+
+        let older = route.objects[OWNERS].clone();
+        assert_eq!(owner_backup(&mut route, &mut p)["ok"], true, "a restored bundle is one this device may replace");
+        route.objects.insert(OWNERS.into(), older);
+        p.kv.remove("np.warranty-owner.records");
+        assert_eq!(run("restore", owner_params(json!({})), &mut route, &mut p, SECRET)["reason"], "older_bundle");
+    }
+
+    // @verifies REQ-SHDR-10#s
+    #[test]
+    fn with_no_owner_record_to_read_nothing_is_written_and_an_earlier_bundle_stays() {
+        let (mut route, mut p) = (Route::default(), phone(&ADAPTER, 4));
+        with_owner_choices(&mut p);
+        owner_backup(&mut route, &mut p);
+        let before = (route.objects.clone(), p.kv["np.warranty-owner.seen-epoch"].clone());
+        // As the owner's keys read while the owner is not logged in; a decision with no record beside it counts for nothing.
+        // So does the value as the last helmet passed on leaves it: a salt, and no helmet.
+        p.kv.insert(OWNER_KEYS[0].into(), "#salt\tab".into());
+        assert_eq!(owner_backup(&mut route, &mut p)["reason"], "nothing_to_back_up");
+        for gone in OWNER_KEYS {
+            p.kv.remove(gone);
+            assert_eq!(owner_backup(&mut route, &mut p)["reason"], "nothing_to_back_up");
+        }
+        assert_eq!(before, (route.objects.clone(), p.kv["np.warranty-owner.seen-epoch"].clone()));
+    }
+
+    // @verifies REQ-SHDR-10#s
+    // @verifies REQ-SW03-48#f
+    #[test]
+    fn each_owners_bundle_is_an_object_of_its_own_and_only_a_well_formed_name_is_one() {
+        let (mut route, mut p) = (Route::default(), phone(&ADAPTER, 4));
+        with_owner_choices(&mut p);
+        owner_backup(&mut route, &mut p);
+        let earlier = route.objects[OWNERS].clone();
+        let next = ask(json!({ "op": "ownerBundleName", "id": "f".repeat(32) }))["name"].as_str().unwrap().to_string();
+        let params = |name: &str| owner_params(json!({ "method": "recoveryCode", "ownerBundle": name }));
+        assert_eq!(run("backup", params(&next), &mut route, &mut p, SECRET)["ok"], true, "nothing stands under the new name");
+        assert_eq!(route.objects[OWNERS], earlier, "the earlier holder's is left as it was");
+        assert_eq!(route.objects.len(), 2);
+        let before = route.objects.clone();
+        for bad in ["np-migration-bundle.npbk", "np-owner-bundle-.npbk", "np-owner-bundle-0123456789ABCDEF0123456789abcdef.npbk", "np-owner-bundle-0123456789abcdef0123456789abcdef (1).npbk", ""] {
+            for flow in ["backup", "inspect", "restore"] {
+                assert_eq!(run(flow, params(bad), &mut route, &mut p, SECRET)["reason"], "no_bundle", "{flow} {bad}");
+            }
+        }
+        assert_eq!(route.objects, before);
+        assert_eq!(ask(json!({ "op": "ownerBundleName", "id": "../x" }))["name"], Value::Null);
+    }
+
+    // @verifies REQ-SHDR-10#s
+    // @verifies REQ-SW03-48#f
+    #[test]
+    fn an_empty_first_backup_is_written_when_asked_for_and_never_over_another() {
+        let (mut route, mut p) = (Route::default(), phone(&ADAPTER, 4));
+        let first = owner_params(json!({ "method": "recoveryCode", "evenIfEmpty": true }));
+        // What an ended custody leaves: a salt with no helmet, and an earlier holder's decisions. Neither is the new holder's.
+        p.kv.insert(OWNER_KEYS[0].into(), "#salt\tab".into());
+        p.kv.insert(OWNER_KEYS[1].into(), "the earlier holder's".into());
+        assert_eq!(owner_backup(&mut route, &mut p)["reason"], "nothing_to_back_up");
+        assert_eq!(run("backup", first.clone(), &mut route, &mut p, SECRET)["ok"], true);
+        let mut fresh = phone(&ADAPTER, 5);
+        let skipped = run("restore", owner_params(json!({ "skipEmpty": true })), &mut route, &mut fresh, SECRET);
+        assert_eq!((skipped["empty"].clone(), fresh.kv.len()), (json!(true), 0), "{skipped}");
+        assert_eq!(run("restore", owner_params(json!({})), &mut route, &mut fresh, SECRET)["ok"], true, "it opens, with nothing in it");
+        assert!(OWNER_KEYS.iter().all(|k| !fresh.kv.contains_key(*k)), "so a fuller one may still be restored here");
+        with_owner_choices(&mut p);
+        assert_eq!(owner_backup(&mut route, &mut p)["ok"], true, "the next one takes its place");
+        let full = route.objects.clone();
+        for k in OWNER_KEYS {
+            p.kv.remove(k);
+        }
+        assert_eq!(run("backup", first, &mut route, &mut p, SECRET)["reason"], "nothing_to_back_up");
+        assert_eq!(route.objects, full);
+    }
+
+    // @verifies REQ-SHDR-10#s
+    #[test]
+    fn another_devices_bundle_is_replaced_only_on_the_owners_word() {
+        let (mut route, mut a, mut b) = (Route::default(), phone(&ADAPTER, 8), phone(&ADAPTER, 9));
+        with_owner_choices(&mut a);
+        with_owner_choices(&mut b);
+        owner_backup(&mut route, &mut a);
+        let (theirs, before) = (route.objects.clone(), b.kv.clone());
+        assert_eq!(owner_backup(&mut route, &mut b)["reason"], "owner_bundle_present");
+        assert_eq!((&route.objects, &b.kv), (&theirs, &before), "nothing was changed");
+
+        // A write that fails leaves the bundle that was there, and this device may still replace that one.
+        route.fail_object = Some("objectPut".into());
+        assert_eq!(owner_backup(&mut route, &mut a)["reason"], "route_unavailable");
+        route.fail_object = None;
+        assert_eq!(owner_backup(&mut route, &mut a)["ok"], true);
+
+        let replace = owner_params(json!({ "method": "recoveryCode", "replaceOther": true }));
+        assert_eq!(run("backup", replace, &mut route, &mut b, SECRET)["ok"], true);
+        assert_eq!(owner_backup(&mut route, &mut b)["ok"], true, "it is this device's own now");
+        assert_eq!(owner_backup(&mut route, &mut a)["reason"], "owner_bundle_present", "and the other device's no longer");
+    }
+
+    // @verifies REQ-SHDR-10#s
+    #[test]
+    fn a_device_knows_its_own_bundle_at_every_place_and_under_every_code() {
+        let (mut folder, mut stick, mut p) = (Route::default(), Route::default(), phone(&ADAPTER, 8));
+        with_owner_choices(&mut p);
+        for _ in 0..2 {
+            assert_eq!(owner_backup(&mut folder, &mut p)["ok"], true);
+            assert_eq!(owner_backup(&mut stick, &mut p)["ok"], true);
+        }
+        // Each backup here has a salt of its own, as each new code has.
+        assert_eq!(p.kv[super::OWNER_KNOWN_BUNDLES_KEY].split(' ').count(), 4);
+    }
+
+    // @verifies REQ-SHDR-10#s
+    #[test]
+    fn a_restore_that_stopped_half_way_never_lets_the_device_replace_the_bundle_unasked() {
+        let (mut route, mut old, mut new) = (Route::default(), phone(&ADAPTER, 8), phone(&ADAPTER, 9));
+        with_owner_choices(&mut old);
+        owner_backup(&mut route, &mut old);
+        let full = route.objects.clone();
+        assert_eq!(run("restore", owner_params(json!({})), &mut route, &mut new, SECRET)["ok"], true);
+        // As it stands when the write of the record itself did not happen: the name is here, and no helmet.
+        new.kv.remove(OWNER_KEYS[0]);
+        new.kv.remove(super::OWNER_KNOWN_BUNDLES_KEY);
+        with_owner_choices(&mut new);
+        assert_eq!(owner_backup(&mut route, &mut new)["reason"], "owner_bundle_present");
+        assert_eq!(route.objects, full);
+        // The order the flow writes in: the known bundles only once the records have been read back.
+        let st = json!({ "step": "verifyKeys", "kind": "owner", "hash": "h", "cur": "warrantyOwnerRecords", "expect": { "k": "v" }, "queue": [], "applied": [], "notApplied": [] });
+        let turn = |values: Value| ask(json!({ "op": "flow", "flow": "restore", "state": st, "result": { "values": values } }));
+        assert_eq!(turn(json!({}))["done"]["reason"], "verify_failed");
+        assert_eq!(turn(json!({ "k": "v" }))["effect"]["set"], json!({ super::OWNER_KNOWN_BUNDLES_KEY: "h" }));
+    }
+
+    // @verifies REQ-SHDR-10#s
+    #[test]
+    fn the_count_of_one_owners_bundle_refuses_no_other_owners() {
+        let (mut route, mut a, mut b) = (Route::default(), phone(&ADAPTER, 8), phone(&ADAPTER, 9));
+        with_owner_choices(&mut a);
+        for _ in 0..4 {
+            owner_backup(&mut route, &mut a);
+        }
+        let other = "f".repeat(32);
+        let theirs = json!({ "method": "recoveryCode", "ownerBundle": format!("np-owner-bundle-{other}.npbk") });
+        with_owner_choices(&mut b);
+        b.kv.insert(super::OWNER_BUNDLE_ID_KEY.into(), other.clone());
+        assert_eq!(run("backup", owner_params(theirs.clone()), &mut route, &mut b, SECRET)["ok"], true);
+        a.kv.remove(OWNER_KEYS[0]);
+        assert_eq!(run("restore", owner_params(theirs), &mut route, &mut a, SECRET)["ok"], true, "its first, on a device that has counted four of another");
+        assert_eq!(a.kv[super::OWNER_SEEN_EPOCH_KEY], format!("{ID}:4 {other}:1"));
+        for bad in ["4", "a:b", "", "x:1 "] {
+            b.kv.insert(super::OWNER_SEEN_EPOCH_KEY.into(), bad.into());
+            assert_eq!(owner_backup(&mut route, &mut b)["reason"], "step_failed", "{bad:?} is no list of counts");
+        }
+    }
+
+    // @verifies REQ-SHDR-10#s
+    #[test]
+    fn a_restore_writes_the_owners_record_last_so_one_that_stops_half_way_can_be_run_again() {
+        let set = json!({ OWNER_KEYS[0]: "r", OWNER_KEYS[1]: "d", "np.warranty-owner.bundle-id": "i" });
+        let st = json!({ "step": "ownerFree", "kind": "owner", "queue": ["warrantyOwnerRecords"], "keyItems": ["warrantyOwnerRecords"], "items": { "warrantyOwnerRecords": set } });
+        let r = migration_json(&json!({ "op": "flow", "flow": "restore", "state": st, "result": { "values": {} } }).to_string()).unwrap();
+        let effect = &r[r.find("\"set\"").unwrap()..];
+        for k in [OWNER_KEYS[1], "np.warranty-owner.bundle-id"] {
+            assert!(effect.find(k).unwrap() < effect.find(OWNER_KEYS[0]).unwrap(), "the record is what makes a device refuse a restore");
+        }
+    }
+
+    // @verifies REQ-SHDR-10#s
+    // @verifies REQ-SHDR-09#d
+    #[test]
+    fn a_restore_never_writes_over_an_owners_record_here() {
+        let (mut route, mut p) = (Route::default(), phone(&ADAPTER, 7));
+        with_owner_choices(&mut p);
+        owner_backup(&mut route, &mut p);
+        // A consent revoked since the backup, and a helmet passed on since it: the value stays, with no helmet in it.
+        for since in ["revoked", "#salt\tab"] {
+            p.kv.insert(OWNER_KEYS[0].into(), since.into());
+            p.last_key.clear();
+            let before = p.kv.clone();
+            assert_eq!(run("restore", owner_params(json!({})), &mut route, &mut p, SECRET)["reason"], "owner_records_present");
+            assert_eq!(p.kv, before);
+            assert!(p.last_key.is_empty(), "refused before the code is asked for");
+        }
+        // A record made while the key was being derived is found too.
+        let st = json!({ "step": "ownerFree", "kind": "owner", "queue": ["warrantyOwnerRecords"] });
+        let r = ask(json!({ "op": "flow", "flow": "restore", "state": st, "result": { "values": { "np.warranty-owner.records": "new" } } }));
+        assert_eq!(r["done"]["reason"], "owner_records_present");
+    }
+
+    // @verifies REQ-SHDR-10#s
+    #[test]
+    fn an_owners_bundle_opens_only_where_it_is_asked_for_and_a_users_never_there() {
+        let (mut route, mut p) = (Route::default(), phone(&ADAPTER, 5));
+        fill(&mut p);
+        with_owner_choices(&mut p);
+        user_backup(&mut route, &mut p);
+        owner_backup(&mut route, &mut p);
+        // Each put under the other's name, as a person who picks the wrong file does.
+        let (user, owner) = (route.objects["np-migration-bundle.npbk"].clone(), route.objects[OWNERS].clone());
+        route.objects.insert("np-migration-bundle.npbk".into(), owner);
+        route.objects.insert(OWNERS.into(), user);
+        for flow in ["inspect", "restore"] {
+            let mut fresh = phone(&ADAPTER, 6);
+            for ps in [params(&fresh, json!({ "objectStore": true })), owner_params(json!({}))] {
+                assert_eq!(run(flow, ps, &mut route, &mut fresh, SECRET)["reason"], "wrong_kind", "{flow}");
+            }
+            assert!(fresh.last_key.is_empty(), "no secret was tried on it");
+            assert!(fresh.kv.is_empty(), "and nothing was written");
+        }
+    }
+
     /// The automatic backup seals every bundle under the one salt its kept key was derived under (`OI-PRIV-65` (2)), and the
     /// bundle still restores with the passphrase alone. A block the core would not make for the method is refused before
     /// anything is read or written.
@@ -1488,6 +1947,9 @@ mod tests {
         old.kv.insert("np.warranty-owner.role".into(), "role-sealed".into());
         old.kv.insert("np.warranty-owner.backup-key".into(), "backup-key-sealed".into());
         old.kv.insert("np.shdr.device-token".into(), "token-sealed".into());
+        old.kv.insert("np.warranty-owner.seen-epoch".into(), "epoch-sealed".into());
+        old.kv.insert("np.warranty-owner.bundle-id".into(), "id-sealed".into());
+        old.kv.insert("np.warranty-owner.known-bundles".into(), "known-sealed".into());
         old.files.insert(format!("files/{}{}.bin", super::OWNER_FILE_PREFIX, "ab".repeat(32)), vec![0x5A; 64]);
         old.files.insert(format!("files\\{}{}.bin.part", super::OWNER_FILE_PREFIX, "cd".repeat(32)), vec![0x5B; 8]);
     }
@@ -1513,9 +1975,12 @@ mod tests {
                 "np.migration.cleared",
                 "np.shdr.device-token",
                 "np.warranty-owner.backup-key",
+                "np.warranty-owner.bundle-id",
                 "np.warranty-owner.decisions",
+                "np.warranty-owner.known-bundles",
                 "np.warranty-owner.records",
-                "np.warranty-owner.role"
+                "np.warranty-owner.role",
+                "np.warranty-owner.seen-epoch"
             ],
             "every user and install key is forgotten and the owner's are left (OI-PRIV-63), the role record included (OI-PRIV-89)"
         );

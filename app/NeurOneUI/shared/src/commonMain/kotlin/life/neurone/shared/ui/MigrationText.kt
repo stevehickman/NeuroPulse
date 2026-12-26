@@ -48,6 +48,10 @@ internal fun migrationText(key: String): StringResource? = when (key) {
         "MIGRATION_REASON_CODE_SPENT" -> Res.string.migration_reason_code_spent
         "MIGRATION_REASON_NEWER_VERSION" -> Res.string.migration_reason_newer_version
         "MIGRATION_REASON_NOT_AUTHENTICATED" -> Res.string.migration_reason_not_authenticated
+        "MIGRATION_REASON_NOTHING_TO_BACK_UP" -> Res.string.migration_reason_nothing_to_back_up
+        "MIGRATION_REASON_OWNER_BUNDLE_PRESENT" -> Res.string.migration_reason_owner_bundle_present
+        "MIGRATION_REASON_OWNER_RECORDS_PRESENT" -> Res.string.migration_reason_owner_records_present
+        "MIGRATION_REASON_WRONG_KIND" -> Res.string.migration_reason_wrong_kind
         "MIGRATION_REASON_NO_ATOMIC_CLAIM" -> Res.string.migration_reason_no_atomic_claim
         "MIGRATION_REASON_NO_AUTHENTICATED_PAIRING" -> Res.string.migration_reason_no_authenticated_pairing
         "MIGRATION_REASON_NO_BUNDLE" -> Res.string.migration_reason_no_bundle
