@@ -15,9 +15,16 @@
 //! app that resends a queued end after a lost answer sends the bytes the registry already accepted, which is what lets
 //! the registry recognise it after the key has gone with the identity (`REQ-WARR-13` (e)).
 //!
-//! **The live-token list.** The registry publishes the tokens whose registration is live, one way, to the fleet ingest,
-//! which refuses an upload under any other token (`NP-INFRA-001` §3.3e (2); `REQ-WARR-16`, `REQ-SHDR-16`). The list
-//! carries tokens and nothing else about any registration. Its bytes:
+//! **Since `OI-PRIV-118` (2026-12-25) the 32 bytes an end signs are the registration's helmet commitment, not a
+//! warranty token**: the registry keeps no token (the user's ruling of 2026-12-24 on `OI-PRIV-82`, Q10 A). The bytes
+//! signed, and so this code, are unchanged; the field is still named `token` here and in the ops below. Whether the
+//! form should be renamed or versioned for its new content, and the commitment and transfer-secret constructions
+//! themselves, are the cryptography reviewer's (`OI-EMMC2-02`; `OI-PRIV-118` (2)), and no code for them is written.
+//!
+//! **The live-token list.** The registry published the tokens whose registration is live, one way, to the fleet ingest,
+//! which refuses an upload under any other token (`NP-INFRA-001` §3.3e (2); `REQ-WARR-16`, `REQ-SHDR-16`). **Since
+//! `OI-PRIV-118` nothing writes it**: the registry holds no token. The ingest still reads the form, and with no list
+//! answers every upload `503` until the blind-signed credential that replaces it is built (`OI-PRIV-122`). Its bytes:
 //!
 //! ```text
 //! NP-LIVE-TOKENS-V1\n          the form
@@ -236,7 +243,7 @@ mod tests {
         assert!(!is_owner_key(&not_a_point));
     }
 
-    // @verifies REQ-WARR-16#a,b
+    // @verifies REQ-SHDR-16#a
     #[test]
     fn a_list_carries_its_tokens_sorted_and_opens_under_the_export_key() {
         let tokens = [[3u8; 32], [1u8; 32], [2u8; 32], [1u8; 32]];
@@ -251,7 +258,7 @@ mod tests {
         assert_eq!(decode_live_tokens(&public(&SEED), &empty).unwrap().tokens, Vec::<[u8; 32]>::new());
     }
 
-    // @verifies REQ-WARR-16#b
+    // @verifies REQ-SHDR-16#a
     #[test]
     fn a_list_that_is_not_the_registrys_is_refused() {
         let bytes = encode_live_tokens(&SEED, 9, &[[1u8; 32], [2u8; 32]]);

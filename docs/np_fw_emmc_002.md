@@ -102,6 +102,17 @@ Generated at first device activation (first successful [USB-C](GLOSSARY.md#usb-c
 3. The warranty registration database and the SHDR fleet database are **separate database instances with no cross-database foreign keys**. The warranty_token is present in both, but joining them is prohibited in production.
 4. A database-level constraint (enforced in the SHDR fleet DB schema) ensures the SHDR fleet DB contains no columns of types `VARCHAR(name)`, `VARCHAR(email)`, `VARCHAR(address)`, or any column whose name contains the strings `name`, `email`, `address`, `phone`, or `postal` (enforced at schema creation and validated in CI).
 
+> **Rev {NP-FW-EMMC-002 to} ({date}) — the registry holds no token and no serial (the user's ruling of 2026-12-24 on
+> `OI-PRIV-82`, Q10 A and Q11 B; `OI-PRIV-118`; brief `docs/human-input/oi-priv-82-shdr-fields-linked-to-named-owner.md`
+> §10). This note governs (1) to (3) above, whose text is retained as written (`NP-CONV-001` §7).** (1) The app sends no
+> warranty token. It sends a **helmet commitment** computed from the helmet's unprinted ID and a secret kept in the
+> warranty owner's store, and the serial number only so that NeurOne's sale record can prove the purchase (§A.4a (1)).
+> (2) The registry stores the commitment, the digest of the helmet's transfer secret and the owner's details, and **neither
+> the token nor the serial** (`REQ-WARR-18`). (3) The fleet database and the registry share **no** key: the token is in
+> the fleet alone, and joining a fleet record to a registration needs the owner's secret, which only a claim discloses.
+> The design is §A.7. **Built 2026-12-25:** the registry schema and service (`REQ-WARR-07`, `REQ-WARR-12`, `REQ-WARR-18`).
+> Nothing on the hub or in the app is built.
+
 ### A.4a The warranty registration API (ruled 2026-12-09; specified, not built)
 
 > **Rev 45 (2026-12-10) — the user's ruling on `OI-PRIV-104`, accepting every recommendation of
@@ -146,6 +157,28 @@ Generated at first device activation (first successful [USB-C](GLOSSARY.md#usb-c
 > `purchase_date` is now `NOT NULL`, and the expiry is never counted from registration. This closes the note above.
 > **Not built:** the sale record itself, which is not designed, so the deployed service has none and answers every
 > registration `unavailable`; and the manual override (`OI-PRIV-111`).
+
+> **Rev {NP-FW-EMMC-002 to} ({date}) — (1), (2), (3) and (5) restated for the user's ruling of 2026-12-24 on
+> `OI-PRIV-82` (Q10 A; `OI-PRIV-118`). The text below is retained as written; where it names the token in the registry,
+> this note governs.**
+> - **(1)** The call carries `helmetCommitment` (§A.7 (1)), `transferDigest` (the digest of the transfer secret the
+>   helmet keeps for this registration) and, when the helmet had a registration before, `priorTransferSecret` (§A.7 (2)),
+>   in place of the token. The serial is still carried, because the sale record proves the purchase by it ((1)'s check
+>   is unchanged), and the registry passes it on and keeps it nowhere. The refusal "the token is already registered" is
+>   now `commitment_registered` (a commitment, or a transfer digest, another registration holds), and "the token's
+>   registration has ended" is `registration_ended` for the commitment. **Built** (`REQ-WARR-12`); a registration that
+>   presents a previous secret is answered `503` until the secret's digest is settled (`OI-EMMC2-02`).
+> - **(2)** An end is signed over the registration's **commitment**, with the same `NP-WARRANTY-END-V1` form (32 bytes
+>   signed; `REQ-WARR-13`). The rule that the registry answers nothing to a request that carries only a token stands
+>   (`REQ-WARR-15`): the token is still the fleet's. **Built.**
+> - **(3)** The registry keeps one registration per commitment, and an owner registering again draws a new secret and so
+>   a new commitment, so **no new token is needed to register again**: the new-token command (`OI-PRIV-108`) is no
+>   longer on the registration path. A new registration is a transfer when it presents the transfer secret, not when it
+>   repeats a serial (`REQ-WARR-07`). Whether the fleet still needs the hub's token at all, once it keys on the unprinted
+>   helmet ID, is `OI-PRIV-119`.
+> - **(5) Withdrawn.** The registry holds no token, so it publishes no live-token list (`REQ-WARR-16`, retired). With no
+>   list the ingest answers every upload `503` and the phone keeps the record (`REQ-SHDR-16` (c)). Reports from an
+>   unregistered helmet are to be refused by a blind-signed credential (§A.7 (7); the user, 2026-12-25; `OI-PRIV-122`).
 
 1. **The registration call (Q1).** The app sends one request to a **registry service in the warranty project**, never the
    fleet's project or the fleet gateway (§A.5 as reworded keeps the two in separate cloud projects). It carries the warranty
@@ -263,6 +296,17 @@ Production application code must not JOIN the warranty registration database and
 >   other's tables and that SHDR holds no personal-data column; the live test §A.5 (2) described was never built and is
 >   not required. Read auditing is not built: no project is deployed.
 
+> **Rev {NP-FW-EMMC-002 to} ({date}) — the link the Rev 24 note allowed is withdrawn (the user's ruling of 2026-12-24 on
+> `OI-PRIV-82`, Q10 A; `OI-PRIV-118`). This note governs the Rev 24 note above, which is retained as written.** The fleet
+> database and the warranty registry share no key (`REQ-WARR-18`), so no role and no query can join them: there is
+> nothing to join on. **No role reads a fleet record beside a name, except for a helmet whose owner has made a claim**,
+> and then only that helmet's (§A.7 (3)). Warranty contact, the first of the Rev 24 note's stated purposes, is withdrawn:
+> a predicted fault goes back to the helmet (§A.7 (4); `NP-INFRA-001` §3.3d withdrawn). A complaint investigation or a
+> field safety corrective action reaches a helmet's fleet record only through a claim or the helmet itself; a recall
+> names serials and is checked by the app on the helmet (`REQ-WARR-10`), never by a join. The two projects stay separate
+> with no shared IAM role, and `ci/test_warranty_nojoin.py` now also fails a registry column that holds a token, a serial
+> or a helmet ID (NOLINK-WARRANTY-01).
+
 ### A.6 Device factory reset — SHDR token clear
 
 On factory reset (see §B below), the warranty token is cleared from the Config partition and a new TRNG token is generated. The new token is not pre-registered — the new owner must register. The SHDR fleet database record for the old token is archived (not deleted — needed for warranty history) and flagged `device_transferred: true`. No new SHDR records are written under the old token after the factory reset.
@@ -271,6 +315,111 @@ On factory reset (see §B below), the warranty token is cleared from the Config 
 > **The warranty registry on transfer (the principal, 2026-11-30, `OI-PRIV-54` Q4; `REQ-WARR-07`).** When the new owner registers the new token for the same serial number, the previous owner's registration is marked transferred, its support contact is turned off and its name, email and address are removed; the rest of it (token, serial, dates, claims) is kept until its own retention date, as the SHDR record is archived rather than deleted. A claim of it under legal hold defers the removal until the hold ends. Built as a trigger in `ci/warranty/warranty_registration_schema.sql`, tested by `ci/test_warranty_lifecycle.py`.
 
 > **Rev 46 (2026-12-10): the fleet knows a helmet across tokens by its serial number (the principal, 2026-12-09, `OI-PRIV-105`: Q1 option A, Q3 to Q5 as recommended; brief `docs/human-input/oi-priv-105-fleet-helmet-link.md` §9).** The ruling of `OI-PRIV-101` links a new registration to the helmet's earlier SHDR, and the reset above gives the helmet a new token. So the hub writes the device serial, read from the factory region a reset does not touch (`OI-RESET-07`), into every SHDR record, and the fleet database groups the eras of one helmet by it, inside the fleet, with no flow from the warranty registry. The token is still replaced at every reset (§B.3 R-9), and an earlier owner's registration still loses its identity as above. **This reverses the de-linking §A.6 was written for**: the old token's records are no longer an identity with no path to the new one. When the link is built, `devices.device_transferred` is redefined as "this token's era has ended" (or retired) and the schema's comments stop calling the re-link a defect; `OI-EMMC2-08` keeps only the links this ruling does not address (Q4, row below). **A link is made only on a record signed with the helmet's own key** (Q3), the key the recall record needs (`REQ-WARR-10` (d), `OI-PRIV-106` (2)), verified against the helmet's public key from a list kept by serial at manufacture; a record whose serial is unsigned, or whose signature fails, joins no eras and its rows stay under their token alone. **A new owner receives only the advice and reminders the earlier eras feed** (Q5), never their records or counts. The same link covers a new token taken without a reset (§A.4a, `OI-PRIV-104` Q3). **Not built** (`OI-PRIV-103` (4)): the record has no wire format yet (`OI-FLEET-02`), the factory region is not specified (`OI-RESET-07`), the helmet's signing key does not exist (`OI-PRIV-106`), and the fleet schema holds no serial.
+
+> **Rev {NP-FW-EMMC-002 to} ({date}) — transfer by the helmet's secret, and the fleet keyed on an unprinted helmet ID (the
+> user's ruling of 2026-12-24 on `OI-PRIV-82`, Q10 A and Q11 B; `OI-PRIV-118`). This note governs the two notes above,
+> which are retained as written.** (1) **Transfer:** a new owner's registration is a transfer when it presents the
+> transfer secret the helmet kept for the earlier registration (§A.7 (2)), not when it names the same serial; the earlier
+> registration is then marked transferred and loses its identity as before (`REQ-WARR-07`, built in
+> `np_warranty_transfer()`). The registry learns that the two registrations are for one helmet, never which helmet.
+> (2) **The fleet's helmet ID:** the hub writes, into every SHDR record, a random **helmet ID** written once at
+> manufacture, kept across a factory reset and never printed on the label or the box (§A.7 (5)), **in place of the
+> serial** the Rev 46 note named; the fleet groups the eras of one helmet by it. This replaces `OI-PRIV-105` Q1 option A
+> (2026-12-09). Recalls still name serials, because the app checks the connected helmet itself (`REQ-WARR-10`). The rest
+> of the Rev 46 note stands: a link only on a record signed with the helmet's own key, and a new owner receives only the
+> advice the earlier eras feed. Not built (`OI-PRIV-119`).
+
+### A.7 No standing link between the fleet and the registry (ruled 2026-12-24; registry built 2026-12-25, the rest designed, not built)
+
+*The user's ruling of 2026-12-24 on `OI-PRIV-82` (Q10 A, Q11 B; brief
+`docs/human-input/oi-priv-82-shdr-fields-linked-to-named-owner.md` §10.2, §10.7), carried in by `OI-PRIV-118`.* SHDR
+stays linked to the helmet alone. The warranty registry holds something that ties a registration to one helmet, but
+that NeurOne cannot use to find the helmet; only the owner's claim supplies the missing piece. **No role reads a fleet
+record beside a name, except for a helmet whose owner has made a claim.** Each constant and construction below is the
+ruling's; where a construction is still the cryptography reviewer's, it says so (`OI-EMMC2-02`; `OI-PRIV-118` (2)), and no
+code for it is written until that review (`CLAUDE.md` §22: it goes in [Rust](GLOSSARY.md#rust), in `common/npps-core`).
+
+1. **The commitment (registration).** The owner's app draws a 256-bit secret `r` from the platform's secure random
+   source and keeps it in the warranty owner's store (`REQ-SHDR-10`; `docs/reference/consent-engine.md` §6.0) and that
+   store's backup, beside the owner key of §A.4a (2). It sends the registry
+   `c = SHA-256("np-warranty-v1" ‖ helmet ID ‖ r)`, where the helmet ID is (5)'s, read from the hub. **The registry
+   stores `c` as given** (`helmet_commitment`, `UNIQUE`) and keeps neither the serial number nor the warranty token
+   (`REQ-WARR-18`). `r` must be long: helmet IDs, like serials, could be enumerated if `c` hashed the ID alone. An owner
+   who registers again draws a new `r`, so the new registration has a new `c`. *Built:* the registry's side. *Not built,
+   and the reviewer's:* the encoding of `‖` (lengths, the ID's form), the use of a plain hash rather than a keyed one, and
+   the app's code. Anyone can register a commitment for a helmet they do not hold; it gives them nothing, because a claim
+   needs `r` and the helmet (3), and two live commitments for one helmet are found when a claim names it.
+2. **The transfer secret (change of hands).** The hub keeps a second secret `e` for its current registration, and the
+   registry keeps `SHA-256(e)` (`transfer_digest`, `UNIQUE`). At a registration the app, on the admin pairing's session
+   (`NP-FW-HUB-001` §2.6), reads the hub's current `e` (if it has one) and has the hub draw a new `e′` from the TRNG (§A.3).
+   It sends the registry `SHA-256(e′)` and, as `priorTransferSecret`, the old `e`. The registry marks the registration
+   whose digest is `SHA-256(e)` transferred and removes its owner (`REQ-WARR-07`, `REQ-WARR-08`) in the transaction that
+   stores the new one, without learning which helmet it was. The hub makes `e′` current only once the app reports the
+   registration `registered`, so a refused or unanswered registration leaves the old `e` in force. Only the admin pairing
+   may read `e` or ask for `e′`: whoever holds `e` can end the current owner's registration by registering over it. A helmet
+   that has lost `e` leaves the earlier registration in place until its own retention date; it cannot be claimed without
+   the helmet, so it gives the earlier owner nothing. *Built:* the registry's side (`np_warranty_transfer()`; the service
+   takes `priorTransferSecret` and, until the digest's construction is settled, answers a registration carrying one `503`
+   and stores nothing). *Not built:* where the hub keeps `e`, whether a factory reset keeps it (§B.3), the hub's
+   two-phase commit of `e′`, and the characteristic that serves it (`OI-PRIV-119`, with the helmet ID of (5)).
+3. **A claim.** The owner's app sends the helmet ID and `r`, signed with the owner key (§A.4a (2); `REQ-WARR-13` (a)). The
+   registry recomputes `c` and finds the registration. A helmet that still works also signs a fresh challenge from the
+   registry with its own key (the key of `OI-PRIV-106` (4)), so a claim cannot be made for a helmet the claimant does not
+   hold; a helmet sent in for repair is checked by hand. The claim's handling reads the fault and its prediction, never
+   the usage history (`OI-PRIV-82` Q8 A, applied to claims). **An owner who has lost `r`** (phone and backup both gone)
+   cannot open `c`; they prove the purchase instead (the receipt's transaction ID through the sale record, or a receipt
+   with the serial), which discloses no more than the claim itself. *Not designed:* the claim call and its answers, what
+   the claim record keeps of the link it makes (the brief keeps it in the claim record; `REQ-WARR-18` (a) forbids a
+   helmet ID in any registry table, so the link needs a store of its own or a restatement of (a)), the challenge's form,
+   and how a lost-`r` claim is matched to a registration at all (`OI-PRIV-121`).
+4. **Predicted faults go back to the helmet.** The fleet writes its predictions against the helmet's fleet ID ((5)).
+   When the app next uploads, the fleet answers on the same encrypted exchange (`NP-INFRA-001` §3.3; `CLAUDE.md` §23)
+   with that helmet's current predictions, authenticated as the upload is, and the app shows them; the owner decides
+   whether to claim. NeurOne does not contact the owner about a predicted fault (`REQ-WARR-01` (c)), and this replaces
+   the warranty-contact process of `NP-INFRA-001` §3.3d. The advice and reminders an earlier era feeds (`OI-PRIV-105`
+   Q5) reach a new owner the same way. A helmet whose app never connects sends no SHDR, so there is nothing to predict
+   from. *Not designed:* the answer's format and its signature, which predictions it carries (a prediction is SHDR, and
+   says nothing of anyone's use, `OI-PRIV-82` Q8), how the app shows one under the [reminder engine](GLOSSARY.md#reminder-engine)'s rules
+   (`CLAUDE.md` §5.2: [measurement-triggered](GLOSSARY.md#measurement-triggered), carrying the data that triggered it), and its strings (`CLAUDE.md` §17)
+   (`OI-PRIV-120`).
+5. **The unprinted helmet ID (Q11 B).** A random value written **once at manufacture**, **kept across a factory reset**
+   and **never printed** on the label, the box or any document that ships with the helmet. The fleet keys a helmet's
+   history on it, in place of the serial (`OI-PRIV-105` Q1, option A, replaced; §A.6 notes). The hub reports it in every
+   SHDR record, inside the part the helmet's key signs, so a record that names it without that signature joins no eras.
+   The app reads it from the hub for a commitment (1) and a claim (3); repair reads it from a returned helmet. Recalls
+   still name serials. *Not designed* (`OI-PRIV-119`): its length and where it is written (the factory region a reset does
+   not touch, `OI-RESET-07`, beside the one-time tier record of `REQ-UPG-02`); the record field that carries it
+   (`OI-FLEET-02`; `OI-PRIV-103` (4)); who on the hub may read it; and **how the fleet verifies a record's signature
+   without a list that pairs the helmet ID with the serial**: the factory list of `REQ-WARR-10` (e) is kept by serial, and
+   the same key signs recall records (which name the serial) and SHDR records (`OI-PRIV-105` Q3), so a public key held by
+   both the recall service and the fleet would join the serial to the helmet ID.
+6. **What it does not fix** (brief §10.4). A claim still links the helmet's whole history to the claimant, so `OI-PRIV-82`
+   Q2, Q4 and Q8 still matter. Any NeurOne record that holds the helmet ID or the serial beside a person (orders, support,
+   repair intake, injury reports, a claim under legal hold) is a link outside the registry (`OI-PRIV-102`). Registration
+   and the first upload come from the same app, often within minutes and from the same network address; separating them
+   is not designed.
+7. **Reports only from registered helmets: a blind-signed credential** (the user's ruling in chat, 2026-12-25, on
+   `OI-PRIV-118` (8); [RFC 9474](../GLOSSARY.md#rfc-9474)). At registration the owner's app blinds a message and the registry signs it without
+   seeing it; the app unblinds the signature and presents the credential with the helmet's uploads. The fleet checks the
+   registry's signature with its public half and admits the upload; it cannot tell which registration issued the
+   credential, and the registry, which never saw the message, cannot recognise it. So the credential does what the
+   live-token list did (`REQ-WARR-16`, retired) without a key the two databases share. *Not designed* (`OI-PRIV-122`):
+   the variant and its parameters; what the message binds (the helmet's fleet ID and an epoch, so one credential admits
+   no other helmet); how an end stops other installs' reports, since a blind credential cannot be revoked one by one
+   (the candidate: keys by epoch, the credential renewed by an owner-signed request while the registration is live, so
+   reports stop within one epoch of an end); key custody and rotation; the ingest's check; and the Privacy Lead's
+   sign-off on the flow. Until it is built the ingest answers every upload `503`. The choices of variant, binding and
+   renewal are the cryptography reviewer's (`OI-EMMC2-02`), and the code goes in `common/npps-core`.
+8. **The service depot without the serial** (the user's ruling in chat, 2026-12-25, on `OI-PRIV-118` (7); `OI-SVC-10`).
+   **The look-up** (whether a scanned-in helmet is registered) asks the registry by `SHA-256(e)`, which the hub gives the
+   desk in place of `e`: the registry already holds it ((2)) and answers live, ended or none, and the desk never holds a
+   secret that could register over the owner. **The swap** (an equivalent unit for a faulty one) is a **re-bind signed by
+   the owner key** ((3)): the owner's app sends the new unit's commitment and the digest of its new transfer secret,
+   signed over the registration's current commitment, and the registry replaces both on the same registration, keeping
+   its dates, terms and consent; the old unit is then registered to no one. *Not designed* (`OI-PRIV-124`): the hub's
+   read of the digest, the look-up and re-bind calls and their signed form (the reviewer's, `OI-EMMC2-02`), the new
+   unit's commit of its secret, and whether a NeurOne-authorized override covers an owner with neither the app nor the
+   registered email.
 ---
 
 ## §B — Device Factory Reset Procedure

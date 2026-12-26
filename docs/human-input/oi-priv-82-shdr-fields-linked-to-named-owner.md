@@ -364,7 +364,7 @@ cryptographic code to build and review (`CLAUDE.md` §22) and buy nothing here.
    claimed without the helmet (step 4), so it gives the earlier owner nothing.
 3. **Fleet records unchanged.** The helmet's records carry its ID and warranty token, signed with its own key
    (`OI-PRIV-105` Q3), and the fleet joins a helmet's history by it, with no flow from the registry.
-4. **A claim.** The owner's app sends the helmet ID and `r`, signed with the owner's key. NeurOne recomputes `c` and
+4. **A claim.** The owner's app sends the [helmet ID](../GLOSSARY.md#helmet-id) and `r`, signed with the owner's key. NeurOne recomputes `c` and
    finds the registration. A helmet that still works also signs a fresh challenge with its own key (the key of
    `OI-PRIV-106` (4)); a helmet sent in for repair is checked by hand. The link a claim makes is kept in the claim
    record, and the claim's handling reads the fault and its prediction, never the usage history (Q8 A, applied to

@@ -2,11 +2,11 @@
 name = "neurone-warranty-registry"
 version = "0.1.0"
 edition = "2021"
-description = "The warranty registry service: register, end, email recovery and the live-token export (NP-FW-EMMC-002 §A.4a, OI-PRIV-109)."
+description = "The warranty registry service: register, end and email recovery (NP-FW-EMMC-002 §A.4a, OI-PRIV-109, OI-PRIV-118)."
 publish = false
 
 [dependencies]
-# Ed25519, the end form, the live-token list and SHA-256: every cryptographic step is the shared core's (CLAUDE.md §22).
+# Ed25519, the end form and SHA-256: every cryptographic step is the shared core's (CLAUDE.md §22).
 neurone-npps-core = { path = "../../../common/npps-core" }
 # The PostgreSQL client over the local socket (the standard library alone), shared with the fleet ingest: code only,
 # no host, project, role or database (NP-FW-EMMC-002 §A.5 as reworded).
