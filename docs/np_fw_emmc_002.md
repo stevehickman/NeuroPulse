@@ -4,7 +4,7 @@
 
 **Document:** NP-FW-EMMC-002
 
-**Revision:** 65
+**Revision:** 66
 
 **Date:** 2026-12-26
 
@@ -474,7 +474,7 @@ NP-PRIV-001 Rev 1 HIGH-03 identified that no factory reset procedure exists for 
 > unseen (`NP-FW-HUB-001` §4.7.5). A user who wants a guest log kept claims it before the reset. Not built: no guest log
 > is written yet (§C.8.3).
 >
-> **Rev {NP-FW-EMMC-002 to} (2026-12-26): a reset before the helmet goes to a new owner backs up everyone (the principal,
+> **Rev 66 (2026-12-26): a reset before the helmet goes to a new owner backs up everyone (the principal,
 > 2026-12-26, `OI-PRIV-20`, `REQ-SHDR-10` (r)).** In a transfer every user on the list is selected, current or not, and the
 > warranty owner cannot deselect any: the wipe starts only when every profile's export is held. This narrows the choice
 > above, which stays for a reset where the owner keeps the helmet. Unclaimed guest logs are still never exported. Not built.
@@ -2464,6 +2464,7 @@ This delta document (NP-FW-EMMC-002 Rev 4) is under change control per NP-QMS-DC
 | 63 | 2026-12-23 | **§B.3: a callout records that the driver under R-5 to R-7a is now the STM32N657's; no reset step changed.** |
 | 64 | 2026-12-24 | **§A.4a: the registry service now matches (1) as Rev 47 rewrote it: it takes the purchase transaction ID and no purchase date, claims the ID at a `SaleRecord` seam only after every other check, stores the date and never the ID, refuses `transaction_not_matched` and `transaction_spent`, gives back an ID claimed for a registration it did not store, and `purchase_date` is `NOT NULL`. Not built: the sale record (not designed) and the manual override (`OI-PRIV-111`).** |
 | 65 | 2026-12-26 | **§A.4, §A.4a, §A.5, §A.6 (notes), §A.7 (new): the registry holds no token and no serial (the user's ruling of 2026-12-24 on OI-PRIV-82, Q10 A and Q11 B; OI-PRIV-118). §A.4a (1) carries the helmet commitment, the transfer digest and the previous transfer secret in place of the token, (2) signs an end over the commitment, (3) needs no new token to register again, (5) the live-token list is withdrawn; the Rev 24 link is withdrawn; transfer is by the helmet's transfer secret and the fleet keys on an unprinted helmet ID. §A.7 writes down the design: the commitment, the transfer secret, the claim, the prediction return, the helmet ID and (7) the blind-signed credential that admits reports only from registered helmets and (8) the service depot's look-up by transfer digest and owner-signed re-bind (the user's rulings of 2026-12-25 on OI-PRIV-118 (8) and (7); OI-PRIV-122, OI-PRIV-124), with what is built (the registry, REQ-WARR-07, REQ-WARR-12, REQ-WARR-18) and what is open (OI-PRIV-119 to OI-PRIV-121; the constructions, OI-EMMC2-02).** |
+| 66 | 2026-12-26 | **§B.2 (the principal, 2026-12-26, `OI-PRIV-20`): in a reset before the helmet goes to a new owner every user is selected for export and none can be deselected; the choice stays for a reset where the owner keeps the helmet.** |
 
 Open items created by this document:
 
