@@ -182,7 +182,7 @@ claim is made.
   helmet has turned it into condition (Q4). *Costs:* the fleet's figures of exposure become coarse; §5 states each.
 - **C. Keep the fields and rely on the claim's purpose limit** (Q8 A: a claim's handling reads the fault and its
   prediction only). *Costs:* the fleet still holds a per-helmet usage diary for good; a claim joins it to a name if the
-  purpose limit fails once, and a breach, or a record that holds the helmet ID beside a person (§10.4 (2), (3)), joins it
+  purpose limit fails once, and a breach, or a record that holds the [helmet ID](../GLOSSARY.md#helmet-id) beside a person (§10.4 (2), (3)), joins it
   with no claim at all. Q10 A was ruled on the premise that Q2 A and Q4 are kept. Not recommended.
 - **D. A field fails only if it can be tied unequivocally to one person** (*added 2026-12-25: the user's reading, given in
   chat; ruled the same day, §11*). People lend helmets, families share one account, and people in one household
@@ -604,7 +604,7 @@ cryptographic code to build and review (`CLAUDE.md` §22) and buy nothing here.
    claimed without the helmet (step 4), so it gives the earlier owner nothing.
 3. **Fleet records unchanged.** The helmet's records carry its ID and warranty token, signed with its own key
    (`OI-PRIV-105` Q3), and the fleet joins a helmet's history by it, with no flow from the registry.
-4. **A claim.** The owner's app sends the helmet ID and `r`, signed with the owner's key. NeurOne recomputes `c` and
+4. **A claim.** The owner's app sends the [helmet ID](../GLOSSARY.md#helmet-id) and `r`, signed with the owner's key. NeurOne recomputes `c` and
    finds the registration. A helmet that still works also signs a fresh challenge with its own key (the key of
    `OI-PRIV-106` (4)); a helmet sent in for repair is checked by hand. The link a claim makes is kept in the claim
    record, and the claim's handling reads the fault and its prediction, never the usage history (Q8 A, applied to

@@ -1,15 +1,16 @@
 -- NeurOne Warranty Registration Database Schema
 -- SEPARATE from SHDR fleet database (separate cloud project, no shared IAM roles).
--- Links warranty_token (opaque 32-byte TRNG value) to owner PII for support purposes.
--- Per NP-FW-EMMC-002 §A.3: the warranty_token is the sole linkage to the SHDR fleet DB.
--- The no-join rule (OI-EMMC2-06) prohibits any cross-DB query joining this schema
--- with the SHDR fleet schema.
--- SUPERSEDED IN DESIGN, NOT YET IN THIS FILE (2026-12-25): the user ruled on
--- 2026-12-24 (OI-PRIV-82 Q10 A, Q11 B) that this registry and the SHDR fleet DB
--- share no link at all. A registration is to hold a commitment to the helmet that
--- only the owner's secret opens, at a claim, and no serial number or warranty
--- token; the fleet keys on an unprinted helmet ID. The three lines above describe
--- the schema as built. Rebuilding it is OI-PRIV-118 (1), not done here.
+-- Holds the warranty owner's contact details and warranty terms, and NOTHING the fleet
+-- holds: no serial number, no warranty token and no helmet ID (the user's ruling of
+-- 2026-12-24 on OI-PRIV-82, Q10 A and Q11 B; OI-PRIV-118; NP-FW-EMMC-002 §A). A
+-- registration is tied to its helmet only by helmet_commitment, which the owner's app
+-- computes from the helmet's ID and a secret kept in the warranty owner's sealed store,
+-- and which the registry cannot open: only the owner's claim, which discloses the ID and
+-- the secret, links a registration to that helmet's fleet record. There is no standing
+-- link to the SHDR fleet DB, and ci/test_warranty_nojoin.py fails a column here that
+-- the fleet could join on. Until 2026-12-24 the warranty_token was the permitted link
+-- (NP-FW-EMMC-002 §A.3 as it then read, OI-PRIV-55); the no-join rule (OI-EMMC2-06)
+-- still prohibits any cross-DB query.
 --
 -- Minimisation (OI-PRIV-54, NP-PRIV-ANALYSIS-005 F4; REQ-WARR-01 to REQ-WARR-04 in
 -- docs/reference/data-architecture-detail.md §5.7; gated by ci/test_warranty_schema.py):
@@ -31,8 +32,10 @@
 --   * Q3: erasure removes the registration, its claims and their notes, except a claim
 --     under legal hold, which keeps itself, its notes and its registration until the
 --     hold ends (REQ-WARR-06);
---   * Q4: when the device is registered again under a new token, the previous owner's
---     name, email and address are removed and the rest is kept until its date (REQ-WARR-07);
+--   * Q4: when the device is registered again, the previous owner's name, email and
+--     address are removed and the rest is kept until its date (REQ-WARR-07). Since
+--     OI-PRIV-118 the registry learns that a registration is for the same helmet only
+--     from the transfer secret the helmet keeps, never from a serial;
 --   * Q5: free-text notes are kept, as above.
 --
 -- Ending a registration, and the safety-notice list (the principal's ruling of 2026-12-08
@@ -72,12 +75,15 @@
 --   * an owner who lost the key ends through a one-time link sent to the registered
 --     email: the registry keeps only the link's SHA-256, one live link per registration,
 --     valid until the end of the day after it was issued (REQ-WARR-14; UC-273);
---   * np_warranty_live_tokens() is the set of live tokens the service exports one way to
---     the fleet ingest, tokens only (REQ-WARR-16).
+--   * the live-token list the service exported to the fleet ingest (REQ-WARR-16) is
+--     withdrawn with the token (OI-PRIV-118): the registry holds no token to list. How
+--     the fleet accepts reports only from registered helmets is a blind-signed
+--     credential the registry is to issue (ruled 2026-12-25, OI-PRIV-122; not built).
 --
--- The functions are what the registry service calls: np_warranty_erase(token) for an
--- erasure request, np_warranty_end(token) when the owner ends a registration and
--- np_warranty_expire() once a day for the deletion job. Every date
+-- The functions are what the registry service calls: np_warranty_erase(commitment) for
+-- an erasure request, np_warranty_end(commitment) when the owner ends a registration,
+-- np_warranty_transfer(digest) when a registration presents the helmet's previous
+-- transfer secret, and np_warranty_expire() once a day for the deletion job. Every date
 -- below is computed by the database; a value written by hand is replaced.
 
 -- The periods, per market (Q1, Q2). Holds no personal data. A market is an ISO 3166-1
@@ -114,13 +120,25 @@ CREATE TABLE warranty_retention_policy (
 );
 
 CREATE TABLE warranty_registrations (
+    -- The registry's own key for a registration. Claims and end links reference it. It
+    -- leaves the registry in no answer and no export, so it names nothing outside.
     id                   BIGSERIAL    PRIMARY KEY,
-    warranty_token       BYTEA        NOT NULL UNIQUE,  -- 32-byte TRNG token
-    -- The serial format is not yet defined. If it encodes the factory, line or date
-    -- of manufacture, it narrows the SHDR devices row it belongs to (factory_id,
-    -- hw_revision, month of manufacture) without any shared identifier; that is
-    -- why SHDR keeps only the month (schema Rev G, OI-PRIV-58, beside OI-EMMC2-08).
-    serial_number        VARCHAR(32)  NOT NULL,
+    -- c = SHA-256("np-warranty-v1" || helmet ID || r), computed by the owner's app; r is
+    -- a 256-bit secret kept in the warranty owner's sealed store (REQ-SHDR-10) and never
+    -- sent here except in a claim (OI-PRIV-82 brief §10.2 (1)). The registry stores it
+    -- as given and cannot open it: the database holds no cryptography, and the
+    -- construction is the cryptography reviewer's (OI-EMMC2-02; OI-PRIV-118 (2)). An
+    -- owner's signed end names the registration by it (REQ-WARR-13).
+    -- warranty_token and serial_number were removed (OI-PRIV-118): either would join a
+    -- registration to the fleet, the token directly and the serial through any record
+    -- that holds it beside the helmet's history.
+    helmet_commitment    BYTEA        NOT NULL UNIQUE CHECK (octet_length(helmet_commitment) = 32),
+    -- SHA-256(e) of the transfer secret e the helmet keeps for this registration (brief
+    -- §10.2 (2)). A later registration made with the helmet presents e, and the service
+    -- passes its digest to np_warranty_transfer(), which marks this one transferred
+    -- (REQ-WARR-07). UNIQUE: a digest names at most one registration, so a registration
+    -- that reuses the secret it presents is refused.
+    transfer_digest      BYTEA        NOT NULL UNIQUE CHECK (octet_length(transfer_digest) = 32),
     device_model         VARCHAR(32)  NOT NULL,
     -- Identity. Removed when the device is transferred (REQ-WARR-07) or the owner ends
     -- the registration (REQ-WARR-08); only such a registration may lack it
@@ -155,7 +173,7 @@ CREATE TABLE warranty_registrations (
     -- needed the time of an edit.
     -- warranty_expires plus the market's period, set by np_warranty_registration_dates().
     retain_until         DATE         NOT NULL,
-    -- The day the device was registered under another token (REQ-WARR-07).
+    -- The day a later registration presented this one's transfer secret (REQ-WARR-07).
     transferred_on       DATE,
     -- The day an erasure request was deferred by a legal hold (REQ-WARR-06 (b)).
     erasure_requested_on DATE,
@@ -164,7 +182,7 @@ CREATE TABLE warranty_registrations (
     -- The SHA-256 of the owner's signature on the end the service accepted (REQ-WARR-13 (e)).
     -- An Ed25519 signature is deterministic, so an app resending its queued end after a lost
     -- answer sends the same bytes, and this recognises it once the key has gone with the
-    -- identity. It names no one: a digest of a signature over the token alone.
+    -- identity. It names no one: a digest of a signature over the commitment alone.
     end_receipt          BYTEA        CHECK (end_receipt IS NULL OR octet_length(end_receipt) = 32),
     CONSTRAINT receipt_only_when_ended CHECK (end_receipt IS NULL OR ended_on IS NOT NULL),
     CONSTRAINT identity_until_released CHECK (transferred_on IS NOT NULL OR ended_on IS NOT NULL OR (registered_name IS NOT NULL AND registered_email IS NOT NULL AND owner_public_key IS NOT NULL)),
@@ -173,7 +191,7 @@ CREATE TABLE warranty_registrations (
 );
 
 -- The safety-notice list (REQ-WARR-09). Contact details of everyone who has registered a
--- helmet, and nothing else: no serial, token, model, registration, claim or market, and no
+-- helmet, and nothing else: no commitment, model, registration, claim or market, and no
 -- date (b). The key is a random UUID, not a sequence, and no column or foreign key reaches
 -- a registration (c). It is used only to send one notice to every row (d), and ending,
 -- transferring or erasing a registration leaves its row (e). How long a row is kept is
@@ -191,7 +209,7 @@ CREATE TABLE warranty_safety_notice_contacts (
 CREATE TABLE warranty_claims (
     id                   BIGSERIAL    PRIMARY KEY,
     -- A claim has no retention of its own: it is deleted with its registration (Q2).
-    warranty_token       BYTEA        NOT NULL REFERENCES warranty_registrations(warranty_token) ON DELETE CASCADE,
+    registration_id      BIGINT       NOT NULL REFERENCES warranty_registrations(id) ON DELETE CASCADE,
     -- What failed, as a fixed set (REQ-WARR-02 (a)). Every value names a part or a
     -- function of the product, never an effect on a body: an injury or a symptom is not
     -- a warranty category. Its route is the complaint record that complaint_ref names
@@ -219,7 +237,7 @@ CREATE TABLE warranty_claims (
 );
 
 -- Free-text notes on a claim, kept apart from identity (REQ-WARR-02 (c), (d)). The
--- table holds no identity field and no warranty_token: a note reaches a person only
+-- table holds no identity field and no registration key: a note reaches a person only
 -- through its claim, and only a holder of warranty_claim_notes_access can read it.
 -- Kept at all by the principal's ruling (Q5).
 CREATE TABLE warranty_claim_notes (
@@ -235,21 +253,20 @@ CREATE TABLE warranty_claim_notes (
 -- One-time links that end a registration through its registered email (REQ-WARR-14;
 -- NP-FW-EMMC-002 §A.4a (2)), for an owner whose key is lost. Only the link's SHA-256 is
 -- kept, so a reader of the table cannot follow one. One live link per registration
--- (UNIQUE token), deleted when followed, when the registration is released (ended or
+-- (UNIQUE registration_id), deleted when followed, when the registration is released (ended or
 -- transferred) and by the daily job once expired, and with the registration (CASCADE,
 -- REQ-WARR-04 (a)). expires_on is a day (REQ-WARR-03): the link works through the end of
 -- the day after it was issued, between one and two days (UC-273).
 CREATE TABLE warranty_end_links (
     link_digest          BYTEA        PRIMARY KEY CHECK (octet_length(link_digest) = 32),
-    warranty_token       BYTEA        NOT NULL UNIQUE REFERENCES warranty_registrations(warranty_token) ON DELETE CASCADE,
+    registration_id      BIGINT       NOT NULL UNIQUE REFERENCES warranty_registrations(id) ON DELETE CASCADE,
     expires_on           DATE         NOT NULL
 );
 
-CREATE INDEX idx_warranty_reg_token    ON warranty_registrations(warranty_token);
+-- helmet_commitment and transfer_digest are indexed by their UNIQUE constraints.
 CREATE INDEX idx_warranty_reg_email    ON warranty_registrations(registered_email);
-CREATE INDEX idx_warranty_reg_serial   ON warranty_registrations(serial_number);
 CREATE INDEX idx_warranty_reg_market   ON warranty_registrations(market);
-CREATE INDEX idx_warranty_claims_token ON warranty_claims(warranty_token);
+CREATE INDEX idx_warranty_claims_reg   ON warranty_claims(registration_id);
 CREATE INDEX idx_warranty_notes_claim  ON warranty_claim_notes(claim_id);
 
 -- ---------------------------------------------------------------------------
@@ -299,7 +316,7 @@ CREATE FUNCTION np_warranty_note_retain_until(p_claim_id BIGINT) RETURNS DATE
     LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $fn$
     SELECT c.resolved_on + p.note_days_after_resolution
       FROM warranty_claims c
-      JOIN warranty_registrations r ON r.warranty_token = c.warranty_token
+      JOIN warranty_registrations r ON r.id = c.registration_id
       JOIN warranty_retention_policy p ON p.market = r.market
      WHERE c.id = p_claim_id;
 $fn$;
@@ -334,7 +351,7 @@ CREATE FUNCTION np_warranty_policy_follow() RETURNS trigger LANGUAGE plpgsql AS 
 BEGIN
     UPDATE warranty_registrations SET retain_until = NULL WHERE market = NEW.market;
     UPDATE warranty_claim_notes n SET retain_until = NULL
-      FROM warranty_claims c JOIN warranty_registrations r ON r.warranty_token = c.warranty_token
+      FROM warranty_claims c JOIN warranty_registrations r ON r.id = c.registration_id
      WHERE n.claim_id = c.id AND r.market = NEW.market;
     RETURN NULL;
 END;
@@ -381,30 +398,35 @@ CREATE FUNCTION np_warranty_clear_released_identity() RETURNS void LANGUAGE sql 
      WHERE (r.transferred_on IS NOT NULL OR r.ended_on IS NOT NULL)
        AND (r.registered_name IS NOT NULL OR r.registered_email IS NOT NULL OR r.registered_address IS NOT NULL
             OR r.owner_public_key IS NOT NULL)
-       AND NOT EXISTS (SELECT 1 FROM warranty_claims c WHERE c.warranty_token = r.warranty_token AND c.legal_hold);
+       AND NOT EXISTS (SELECT 1 FROM warranty_claims c WHERE c.registration_id = r.id AND c.legal_hold);
     DELETE FROM warranty_end_links l
      USING warranty_registrations r
-     WHERE r.warranty_token = l.warranty_token
+     WHERE r.id = l.registration_id
        AND (r.transferred_on IS NOT NULL OR r.ended_on IS NOT NULL);
 $fn$;
 
--- A registration for a serial number already registered under another token is a
--- transfer: the earlier registration is marked, its contact turned off, and its
--- identity removed unless a claim of it is held.
-CREATE FUNCTION np_warranty_transfer() RETURNS trigger LANGUAGE plpgsql AS $fn$
+-- A registration that presents the helmet's previous transfer secret is a transfer
+-- (REQ-WARR-07 (a); OI-PRIV-118). The service verifies nothing here: it passes the
+-- SHA-256 of the secret the new registration presented, in the transaction that inserts
+-- the new registration, and the registration whose transfer_digest it is (if it is not
+-- already transferred) is marked, its contact turned off, and its identity removed unless
+-- a claim of it is held. The registry learns that the two registrations are for one
+-- helmet and nothing about which helmet. Returns whether a registration was marked: a
+-- secret that names none (its registration already erased or expired) marks nothing,
+-- and a factory reset that lost the secret leaves the earlier registration until its own
+-- date (brief §10.2 (2)). Every other registration is untouched.
+CREATE FUNCTION np_warranty_transfer(p_prior_digest BYTEA) RETURNS BOOLEAN LANGUAGE plpgsql AS $fn$
+DECLARE marked BOOLEAN;
 BEGIN
     UPDATE warranty_registrations
        SET transferred_on = CURRENT_DATE, support_contact_ok = FALSE
-     WHERE serial_number = NEW.serial_number
-       AND warranty_token <> NEW.warranty_token
+     WHERE transfer_digest = p_prior_digest
        AND transferred_on IS NULL;
+    marked := FOUND;
     PERFORM np_warranty_clear_released_identity();
-    RETURN NULL;
+    RETURN marked;
 END;
 $fn$;
-
-CREATE TRIGGER warranty_transfer AFTER INSERT ON warranty_registrations
-    FOR EACH ROW EXECUTE FUNCTION np_warranty_transfer();
 
 -- An ended registration stays ended, and an identity once removed does not come back
 -- (REQ-WARR-08 (a), (c)): the end is what makes the helmet's SHDR the helmet's history
@@ -434,19 +456,22 @@ CREATE TRIGGER warranty_released_is_final BEFORE UPDATE ON warranty_registration
 -- The owner ends a registration (REQ-WARR-08). In one transaction: the registration is
 -- marked ended, its contact turned off and its name, email and address removed, unless a
 -- claim of it is under legal hold, in which case the removal waits for the job once the
--- hold ends (b). Returns 'ended' or 'held'. Claims, dates, token and serial stay (c), and
--- the registry touches no SHDR (d). Ending a registration already ended changes nothing.
--- A token that names no registration is refused rather than reported as ended.
-CREATE FUNCTION np_warranty_end(p_token BYTEA) RETURNS TEXT LANGUAGE plpgsql AS $fn$
+-- hold ends (b). Returns 'ended' or 'held'. Claims, dates and the commitment stay (c),
+-- and the registry touches no SHDR (d). Ending a registration already ended changes
+-- nothing. A commitment that names no registration is refused rather than reported as
+-- ended.
+CREATE FUNCTION np_warranty_end(p_commitment BYTEA) RETURNS TEXT LANGUAGE plpgsql AS $fn$
+DECLARE rid BIGINT;
 BEGIN
     UPDATE warranty_registrations
        SET ended_on = COALESCE(ended_on, CURRENT_DATE), support_contact_ok = FALSE
-     WHERE warranty_token = p_token;
-    IF NOT FOUND THEN
-        RAISE EXCEPTION 'no registration holds this warranty token';
+     WHERE helmet_commitment = p_commitment
+    RETURNING id INTO rid;
+    IF rid IS NULL THEN
+        RAISE EXCEPTION 'no registration holds this commitment';
     END IF;
     PERFORM np_warranty_clear_released_identity();
-    IF EXISTS (SELECT 1 FROM warranty_claims WHERE warranty_token = p_token AND legal_hold) THEN
+    IF EXISTS (SELECT 1 FROM warranty_claims WHERE registration_id = rid AND legal_hold) THEN
         RETURN 'held';
     END IF;
     RETURN 'ended';
@@ -457,72 +482,70 @@ $fn$;
 -- under the registration's owner_public_key (Ed25519 in common/npps-core, CLAUDE.md §22:
 -- the database holds no cryptography) and passes its SHA-256. The end is recorded with
 -- its receipt, then made by np_warranty_end(). Returns 'ended' or 'held'.
-CREATE FUNCTION np_warranty_end_signed(p_token BYTEA, p_receipt BYTEA) RETURNS TEXT LANGUAGE plpgsql AS $fn$
+CREATE FUNCTION np_warranty_end_signed(p_commitment BYTEA, p_receipt BYTEA) RETURNS TEXT LANGUAGE plpgsql AS $fn$
 DECLARE outcome TEXT;
 BEGIN
     UPDATE warranty_registrations
        SET ended_on = COALESCE(ended_on, CURRENT_DATE), support_contact_ok = FALSE,
            end_receipt = COALESCE(end_receipt, p_receipt)
-     WHERE warranty_token = p_token;
-    outcome := np_warranty_end(p_token);
+     WHERE helmet_commitment = p_commitment;
+    outcome := np_warranty_end(p_commitment);
     RETURN outcome;
 END;
 $fn$;
 
--- An end link is issued (REQ-WARR-14 (b)): the registration under p_token must be live
+-- An end link is issued (REQ-WARR-14 (b)): the registration p_registration must be live
 -- (neither ended nor transferred) and hold no unexpired link. An expired link is replaced.
 -- Returns FALSE, and stores nothing, when a link is still live or the registration is
 -- not, so one registration is sent at most one link per expiry window.
-CREATE FUNCTION np_warranty_end_link_put(p_token BYTEA, p_digest BYTEA) RETURNS BOOLEAN LANGUAGE plpgsql AS $fn$
+CREATE FUNCTION np_warranty_end_link_put(p_registration BIGINT, p_digest BYTEA) RETURNS BOOLEAN LANGUAGE plpgsql AS $fn$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM warranty_registrations
-                    WHERE warranty_token = p_token AND ended_on IS NULL AND transferred_on IS NULL) THEN
+                    WHERE id = p_registration AND ended_on IS NULL AND transferred_on IS NULL) THEN
         RETURN FALSE;
     END IF;
-    DELETE FROM warranty_end_links WHERE warranty_token = p_token AND expires_on < CURRENT_DATE;
-    INSERT INTO warranty_end_links (link_digest, warranty_token, expires_on)
-    VALUES (p_digest, p_token, CURRENT_DATE + 1)
-    ON CONFLICT (warranty_token) DO NOTHING;
+    DELETE FROM warranty_end_links WHERE registration_id = p_registration AND expires_on < CURRENT_DATE;
+    INSERT INTO warranty_end_links (link_digest, registration_id, expires_on)
+    VALUES (p_digest, p_registration, CURRENT_DATE + 1)
+    ON CONFLICT (registration_id) DO NOTHING;
     RETURN FOUND;
 END;
 $fn$;
 
 -- The registrations a recovery request for p_email may be sent a link for: live, with
 -- that registered email, and no unexpired link (REQ-WARR-14 (b)). The service sends one
--- link per row, to that email only.
+-- link per row, to that email only. The mail names the model, never a serial, which the
+-- registry does not hold (OI-PRIV-118).
 CREATE FUNCTION np_warranty_end_link_candidates(p_email TEXT)
-    RETURNS TABLE (warranty_token BYTEA, serial_number VARCHAR, device_model VARCHAR) LANGUAGE sql STABLE AS $fn$
-    SELECT r.warranty_token, r.serial_number, r.device_model
+    RETURNS TABLE (registration_id BIGINT, device_model VARCHAR) LANGUAGE sql STABLE AS $fn$
+    SELECT r.id, r.device_model
       FROM warranty_registrations r
      WHERE lower(btrim(r.registered_email)) = lower(btrim(p_email))
        AND r.ended_on IS NULL AND r.transferred_on IS NULL
        AND NOT EXISTS (SELECT 1 FROM warranty_end_links l
-                        WHERE l.warranty_token = r.warranty_token AND l.expires_on >= CURRENT_DATE);
+                        WHERE l.registration_id = r.id AND l.expires_on >= CURRENT_DATE);
 $fn$;
 
 -- A link is followed (REQ-WARR-14 (d)): an unexpired link ends its registration and is
 -- deleted, in one transaction. Returns 'ended' or 'held', or NULL for a link that is
 -- unknown, used or expired, which the service answers alike.
 CREATE FUNCTION np_warranty_end_link_follow(p_digest BYTEA) RETURNS TEXT LANGUAGE plpgsql AS $fn$
-DECLARE t BYTEA;
+DECLARE rid BIGINT;
+DECLARE c BYTEA;
 BEGIN
     DELETE FROM warranty_end_links WHERE link_digest = p_digest AND expires_on >= CURRENT_DATE
-    RETURNING warranty_token INTO t;
-    IF t IS NULL THEN
+    RETURNING registration_id INTO rid;
+    IF rid IS NULL THEN
         RETURN NULL;
     END IF;
-    RETURN np_warranty_end(t);
+    SELECT helmet_commitment INTO c FROM warranty_registrations WHERE id = rid;
+    RETURN np_warranty_end(c);
 END;
 $fn$;
 
--- The live tokens (REQ-WARR-16 (a)): every registration neither ended, transferred nor
--- awaiting erasure, tokens only, ascending, so the order says nothing about registration.
--- The service exports them one way to the fleet ingest (NP-INFRA-001 §3.3e (2)).
-CREATE FUNCTION np_warranty_live_tokens() RETURNS SETOF BYTEA LANGUAGE sql STABLE AS $fn$
-    SELECT warranty_token FROM warranty_registrations
-     WHERE ended_on IS NULL AND transferred_on IS NULL AND erasure_requested_on IS NULL
-     ORDER BY warranty_token;
-$fn$;
+-- np_warranty_live_tokens() (REQ-WARR-16) was removed with the token (OI-PRIV-118): the
+-- registry holds no token, so it has none to publish (a blind-signed credential replaces
+-- it, OI-PRIV-122).
 
 -- ---------------------------------------------------------------------------
 -- The safety-notice list (OI-PRIV-101; REQ-WARR-09)
@@ -574,17 +597,19 @@ $fn$;
 -- it). With no held claim left, deletes the registration and returns 'erased';
 -- otherwise keeps the registration, turns contact off, records the request and
 -- returns 'held', and np_warranty_expire() finishes the erasure once the hold ends.
-CREATE FUNCTION np_warranty_erase(p_token BYTEA) RETURNS TEXT LANGUAGE plpgsql AS $fn$
+CREATE FUNCTION np_warranty_erase(p_commitment BYTEA) RETURNS TEXT LANGUAGE plpgsql AS $fn$
+DECLARE rid BIGINT;
 BEGIN
-    DELETE FROM warranty_claims WHERE warranty_token = p_token AND NOT legal_hold;
-    IF EXISTS (SELECT 1 FROM warranty_claims WHERE warranty_token = p_token AND legal_hold) THEN
+    SELECT id INTO rid FROM warranty_registrations WHERE helmet_commitment = p_commitment;
+    DELETE FROM warranty_claims WHERE registration_id = rid AND NOT legal_hold;
+    IF EXISTS (SELECT 1 FROM warranty_claims WHERE registration_id = rid AND legal_hold) THEN
         UPDATE warranty_registrations
            SET erasure_requested_on = COALESCE(erasure_requested_on, CURRENT_DATE),
                support_contact_ok = FALSE
-         WHERE warranty_token = p_token;
+         WHERE id = rid;
         RETURN 'held';
     END IF;
-    DELETE FROM warranty_registrations WHERE warranty_token = p_token;
+    DELETE FROM warranty_registrations WHERE id = rid;
     RETURN 'erased';
 END;
 $fn$;
@@ -594,7 +619,7 @@ CREATE FUNCTION np_warranty_expire() RETURNS void LANGUAGE plpgsql AS $fn$
 DECLARE t BYTEA;
 BEGIN
     -- Deferred erasures whose hold has ended.
-    FOR t IN SELECT warranty_token FROM warranty_registrations WHERE erasure_requested_on IS NOT NULL LOOP
+    FOR t IN SELECT helmet_commitment FROM warranty_registrations WHERE erasure_requested_on IS NOT NULL LOOP
         PERFORM np_warranty_erase(t);
     END LOOP;
     -- Notes past their date, unless their claim is held.
@@ -605,7 +630,7 @@ BEGIN
     DELETE FROM warranty_registrations r
      WHERE r.retain_until < CURRENT_DATE
        AND NOT EXISTS (SELECT 1 FROM warranty_claims c
-                        WHERE c.warranty_token = r.warranty_token
+                        WHERE c.registration_id = r.id
                           AND (c.legal_hold OR c.claim_status IN ('OPEN', 'IN_PROGRESS')));
     -- End links past their day (REQ-WARR-14 (e)).
     DELETE FROM warranty_end_links WHERE expires_on < CURRENT_DATE;
@@ -642,12 +667,12 @@ END;
 $fn$;
 
 REVOKE ALL ON FUNCTION np_warranty_erase(BYTEA) FROM PUBLIC;
+REVOKE ALL ON FUNCTION np_warranty_transfer(BYTEA) FROM PUBLIC;
 REVOKE ALL ON FUNCTION np_warranty_end(BYTEA) FROM PUBLIC;
 REVOKE ALL ON FUNCTION np_warranty_end_signed(BYTEA, BYTEA) FROM PUBLIC;
-REVOKE ALL ON FUNCTION np_warranty_end_link_put(BYTEA, BYTEA) FROM PUBLIC;
+REVOKE ALL ON FUNCTION np_warranty_end_link_put(BIGINT, BYTEA) FROM PUBLIC;
 REVOKE ALL ON FUNCTION np_warranty_end_link_candidates(TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION np_warranty_end_link_follow(BYTEA) FROM PUBLIC;
-REVOKE ALL ON FUNCTION np_warranty_live_tokens() FROM PUBLIC;
 REVOKE ALL ON warranty_end_links FROM PUBLIC;
 REVOKE ALL ON FUNCTION np_warranty_safety_notice_shuffle() FROM PUBLIC;
 REVOKE ALL ON FUNCTION np_warranty_expire() FROM PUBLIC;
