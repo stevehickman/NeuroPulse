@@ -414,6 +414,8 @@ class UploadOutlivesScreenTest {
 
         runBlocking { services.eraseDevice!!.erase() }
         assertIs<EraseStep.Done>(services.eraseDevice!!.step.value)
+        // As after a lock and an unlock: the library has read the emptied store, so it no longer knows the family is marked and would write it.
+        services.protocolLibrary.reloadFromStorage()
         helmet.accepts()
         pass(30_000)
         listOf("np.used-families", "np.archived-families", "np.clone-sources").forEach { assertNull(services.platform.keyValueStore.getString(it), it) }
