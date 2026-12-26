@@ -4,9 +4,9 @@
 
 **Document:** NP-HW-HEXTILE-001
 
-**Revision:** 37
+**Revision:** 38
 
-**Date:** 2026-12-09
+**Date:** 2026-12-26
 
 **Status:** DRAFT — design study; not a tooling baseline. Every numeric value below is a proposed engineering commitment, not a measured or locked figure. See §10 (Decisions) and §11 (Open Items).
 
@@ -1270,6 +1270,8 @@ The four pendant petals were resolved at **zero cost in cluster count** by reass
 
 > **Update 2026-08-16 — option 4's condition is now SATISFIED, and the count is still not decided here.** §8.4.1 was accepted by safety review (**OI-HUB-C07** closed), so the single Class C `NP_SAFETY_EN_PBM_CRANIAL` *is* the resolution and `SAFE_EN[n]` becomes a broadcast line. That unlocks option 4 — 12 → 11 conductors, multi-drop trunk, connector count insensitive to cluster count. **It does not adopt it.** The connector and conductor count is **OI-HEXTILE-14's** decision, and `NP-DRV-SHELL-002` §7.1a's standing instruction — build against **20 positions and 12-conductor tails**, the expensive-and-safe direction — remains in force until OI-HEXTILE-14 takes it. Do not pre-empt it by provisioning 11.
 
+> **Closed 2026-12-26 (the principal, `OI-HUB-C25`): option 4's conductor reduction is not taken.** The broadcast Class C line is a net of its own, `PBM_CRANIAL_PERMIT` (HUB-REQ-C06), and `SAFE_EN[n]` stays per cluster and hub-commanded (HUB-REQ-C05). The tail carries both and is **13 conductors** (`NP-DRV-SHELL-002` §5.2): 234 pins populated, 260 at 20 positions. The options and the update above are retained as the record.
+
 **Recommendation: options 1 + 3, with 4 if §8.4.1 survives safety review.** Adopt D-7's 32-segment tree, provision **20** connector positions, and — if the single cranial enable is accepted — remove `SAFE_EN[n]` from the tail and let a trunk absorb future count changes. **The failure mode to avoid is cutting Rev 3 against 16 and discovering the shortfall in layout**, which is precisely what OI-HEXTILE-14's "coordinate before either is released" exists to prevent.
 
 ### 8.3 3.3 V logic budget
@@ -1637,3 +1639,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 35 | 2026-12-12 | NeurOne Systems Engineering | **§6.5: the successor sentence no longer cites `OI-PBM-08` for the never-written ATtiny402 firmware specification `NP-FW-ZM-TINY402-001`; `OI-PBM-08` is `NP-FW-PBM1064-001`'s T2 laser readback seam, and that specification had no open item.** `NP-CONV-001` `OI-CONV-11`. No other change. |
 | 36 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 37 | 2026-12-09 | NeurOne Systems Engineering | **§7.3 corrected (the principal, OI-HEXTILE-28): the mating order is set by three spring-pin free heights on the socket, not by pad length; group 2 retired into group 3 (VLED is unpowered until SEAT# reads seated), numbers kept; the gap stated as a derived bound, g > Δz_max and g₁ + g₃ + c_min ≤ d_usable, value waiting on OI-SHELL2-12. §11: OI-HEXTILE-28 narrowed; it now blocks socket pin selection, not pad artwork.** |
+| 38 | 2026-12-26 | NeurOne Systems Engineering + principal | **§8.2.2: option 4's conductor reduction is closed, not taken (the principal, OI-HUB-C25); the cluster tail is 13 conductors. No tile or socket change.** |
