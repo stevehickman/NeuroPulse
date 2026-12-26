@@ -1,0 +1,1499 @@
+{
+ "_generator": "hardware/design/interfaces/radial-stack.ts",
+ "_status": "Calculated, not measured. Working file, not a controlled document.",
+ "datum": "emitting face = 216 x 170 x 146 mm inner face",
+ "tiles": 35,
+ "boards": 7,
+ "faceCm2": 743,
+ "tileAreaCm2": 485,
+ "layers": [
+  {
+   "id": "optical window",
+   "nom": 0.75,
+   "lo": 0.5,
+   "hi": 1,
+   "tol": null,
+   "t2": 0.75
+  },
+  {
+   "id": "tile body",
+   "nom": 14,
+   "lo": 12,
+   "hi": 16,
+   "tol": 0.3,
+   "t2": 16
+  },
+  {
+   "id": "socket wall and flex",
+   "nom": 2.25,
+   "lo": 2,
+   "hi": 2.5,
+   "tol": 0.2,
+   "t2": 2.25
+  },
+  {
+   "id": "cluster clamp station",
+   "nom": 3.5,
+   "lo": 3,
+   "hi": 4,
+   "tol": 0.3,
+   "t2": 3.5
+  },
+  {
+   "id": "gap between bowls (holds controller boards and wiring)",
+   "nom": 6,
+   "lo": 5,
+   "hi": 7,
+   "tol": 0.5,
+   "t2": 6
+  },
+  {
+   "id": "EMF L3 palladium-polyester",
+   "nom": 0.1,
+   "lo": 0.1,
+   "hi": 0.1,
+   "tol": null,
+   "t2": 0.1
+  },
+  {
+   "id": "EMF L2 mu-metal in PETG",
+   "nom": 0.5,
+   "lo": 0.5,
+   "hi": 0.5,
+   "tol": 0.1,
+   "t2": 0.5
+  },
+  {
+   "id": "EMF L1 carbon-fibre shell",
+   "nom": 2.5,
+   "lo": 2.5,
+   "hi": 2.5,
+   "tol": 0.3,
+   "t2": 2.5
+  },
+  {
+   "id": "heat spreader, bonds and overwrap",
+   "nom": 0.4,
+   "lo": 0.2,
+   "hi": 0.6,
+   "tol": null,
+   "t2": 0.4
+  }
+ ],
+ "envelope": {
+  "T1": {
+   "stack": 30,
+   "length": 276,
+   "breadth": 230,
+   "crownAboveEarCanal": 176,
+   "browFromOrigin": 138,
+   "sideFromOrigin": 115,
+   "backFromOrigin": 138
+  },
+  "T2spaceKept": {
+   "stack": 32,
+   "length": 280,
+   "breadth": 234,
+   "crownAboveEarCanal": 178,
+   "browFromOrigin": 140,
+   "sideFromOrigin": 117,
+   "backFromOrigin": 140
+  },
+  "smallest": {
+   "stack": 24.1,
+   "length": 264.2,
+   "breadth": 218.2,
+   "crownAboveEarCanal": 170.1,
+   "browFromOrigin": 132.1,
+   "sideFromOrigin": 109.1,
+   "backFromOrigin": 132.1
+  },
+  "largest": {
+   "stack": 35.9,
+   "length": 287.8,
+   "breadth": 241.8,
+   "crownAboveEarCanal": 181.9,
+   "browFromOrigin": 143.9,
+   "sideFromOrigin": 120.9,
+   "backFromOrigin": 143.9
+  }
+ },
+ "exteriorCm2": {
+  "T1": 1240,
+  "T2spaceKept": 1278
+ },
+ "tileShape": {
+  "cornerTowardHeadMm": {
+   "p95": 1.62,
+   "worst": 2.31
+  },
+  "cornerAwayFromHeadMm": {
+   "p95": 0.72,
+   "worst": 0.87
+  },
+  "sharedPlateRadiusMm": 96,
+  "plungerMismatchPlusMinusMm": {
+   "perBoard": [
+    0,
+    1.77,
+    0.27,
+    1.64,
+    1.64,
+    1.78,
+    1.78
+   ],
+   "worst": 1.78
+  }
+ },
+ "tolerances": {
+  "tileToSocket": {
+   "seatOnFront": {
+    "parts": [
+     [
+      "tile body depth",
+      0.3,
+      "source"
+     ],
+     [
+      "socket wall",
+      0.2,
+      "source"
+     ],
+     [
+      "spring-pin height",
+      0.1,
+      "assumed"
+     ],
+     [
+      "tile pad plane",
+      0.1,
+      "assumed"
+     ],
+     [
+      "seat curve, both parts",
+      0.1,
+      "assumed"
+     ]
+    ],
+    "worst": 0.8,
+    "rss": 0.4
+   },
+   "seatOnBack": {
+    "parts": [
+     [
+      "tile back to pad plane",
+      0.1,
+      "assumed"
+     ],
+     [
+      "socket seat to pin base",
+      0.1,
+      "assumed"
+     ],
+     [
+      "spring-pin height",
+      0.1,
+      "assumed"
+     ],
+     [
+      "seat curve, both parts",
+      0.1,
+      "assumed"
+     ]
+    ],
+    "worst": 0.4,
+    "rss": 0.2
+   },
+   "documentedBlindMate": 0.5,
+   "pinTravelNeeded": {
+    "seatOnFront": 2.5,
+    "seatOnBack": 1.7,
+    "note": "two times worst case, plus 0.3 least deflection and 0.6 for three mating heights, all assumed"
+   }
+  },
+  "clamp": {
+   "documented": {
+    "parts": [
+     [
+      "clamp station",
+      0.3,
+      "source"
+     ],
+     [
+      "gap",
+      0.5,
+      "source"
+     ]
+    ],
+    "worst": 0.8,
+    "rss": 0.58
+   },
+   "plateMadeForItsBoard": {
+    "parts": [
+     [
+      "clamp station",
+      0.3,
+      "source"
+     ],
+     [
+      "gap",
+      0.5,
+      "source"
+     ],
+     [
+      "socket wall",
+      0.2,
+      "source"
+     ]
+    ],
+    "worst": 1,
+    "rss": 0.62
+   },
+   "onePlateShapeForAll": {
+    "parts": [
+     [
+      "clamp station",
+      0.3,
+      "source"
+     ],
+     [
+      "gap",
+      0.5,
+      "source"
+     ],
+     [
+      "socket wall",
+      0.2,
+      "source"
+     ],
+     [
+      "one plate shape on seven boards",
+      1.78,
+      "calculated"
+     ]
+    ],
+    "worst": 2.78,
+    "rss": 1.88
+   }
+  },
+  "bowlClosing": {
+   "stack": {
+    "parts": [
+     [
+      "gap",
+      0.5,
+      "source"
+     ],
+     [
+      "board thickness",
+      0.08,
+      "source"
+     ],
+     [
+      "inner bowl shape",
+      0.5,
+      "assumed"
+     ],
+     [
+      "outer bowl shape",
+      0.5,
+      "assumed"
+     ]
+    ],
+    "worst": 1.58,
+    "rss": 0.87
+   },
+   "componentPlane": 2.25,
+   "clearance": [
+    {
+     "gap": 7,
+     "nominal": 4.75,
+     "worst": 3.17,
+     "rss": 3.88
+    },
+    {
+     "gap": 6,
+     "nominal": 3.75,
+     "worst": 2.17,
+     "rss": 2.88
+    },
+    {
+     "gap": 5,
+     "nominal": 2.75,
+     "worst": 1.17,
+     "rss": 1.88
+    },
+    {
+     "gap": 3,
+     "nominal": 0.75,
+     "worst": -0.83,
+     "rss": -0.12
+    }
+   ]
+  },
+  "scalpToOutside": {
+   "parts": [
+    [
+     "tile body",
+     0.3,
+     "source"
+    ],
+    [
+     "socket wall and flex",
+     0.2,
+     "source"
+    ],
+    [
+     "cluster clamp station",
+     0.3,
+     "source"
+    ],
+    [
+     "gap between bowls (holds controller boards and wiring)",
+     0.5,
+     "source"
+    ],
+    [
+     "EMF L2 mu-metal in PETG",
+     0.1,
+     "source"
+    ],
+    [
+     "EMF L1 carbon-fibre shell",
+     0.3,
+     "source"
+    ]
+   ],
+   "worst": 1.7,
+   "rss": 0.75
+  }
+ },
+ "net": {
+  "people": 360,
+  "goesOn": {
+   "smoothFace": 99.2,
+   "bezelsStanding1mmInside": 96.7
+  },
+  "electrode": {
+   "4 mm, smooth face (as fit.json)": {
+    "works": 92.8,
+    "worksWithoutRaising": 50.8,
+    "meanRaiseMm": 1.2
+   },
+   "4 mm, real bezels and tile curves": {
+    "works": 76.7,
+    "worksWithoutRaising": 22.2,
+    "meanRaiseMm": 2.4
+   },
+   "4 mm, bowl between tiles set back 3 mm": {
+    "works": 79.2,
+    "worksWithoutRaising": 22.8,
+    "meanRaiseMm": 2.5
+   },
+   "3 mm, real bezels and tile curves (or 4 mm with the stack moved out 1 mm)": {
+    "works": 89.7,
+    "worksWithoutRaising": 39.4,
+    "meanRaiseMm": 1.7
+   },
+   "2 mm, real bezels and tile curves (or 4 mm with the stack moved out 2 mm)": {
+    "works": 96.4,
+    "worksWithoutRaising": 60.8,
+    "meanRaiseMm": 0.8
+   },
+   "7 mm, real bezels and tile curves": {
+    "works": 16.7,
+    "worksWithoutRaising": 0.6,
+    "meanRaiseMm": 4.4
+   }
+  },
+  "sites": [
+   {
+    "site": "Fp1",
+    "smoothMedian": 14.6,
+    "roomP5": 4.4,
+    "roomMedian": 13.9,
+    "roomP95": 25.1,
+    "has4mm": 95.8,
+    "limitedByBezel": 0,
+    "limitedByWindow": 0,
+    "limitedByBowl": 100,
+    "medianOnceRaised": 13.9
+   },
+   {
+    "site": "Fp2",
+    "smoothMedian": 14.6,
+    "roomP5": 4.4,
+    "roomMedian": 13.9,
+    "roomP95": 25.1,
+    "has4mm": 95.8,
+    "limitedByBezel": 0,
+    "limitedByWindow": 0,
+    "limitedByBowl": 100,
+    "medianOnceRaised": 13.9
+   },
+   {
+    "site": "F3",
+    "smoothMedian": 8.5,
+    "roomP5": 3.3,
+    "roomMedian": 7.7,
+    "roomP95": 12.1,
+    "has4mm": 90.5,
+    "limitedByBezel": 27.5,
+    "limitedByWindow": 72.5,
+    "limitedByBowl": 0,
+    "medianOnceRaised": 9
+   },
+   {
+    "site": "F4",
+    "smoothMedian": 8.5,
+    "roomP5": 3.3,
+    "roomMedian": 7.7,
+    "roomP95": 12.1,
+    "has4mm": 90.5,
+    "limitedByBezel": 27.5,
+    "limitedByWindow": 72.5,
+    "limitedByBowl": 0,
+    "medianOnceRaised": 9
+   },
+   {
+    "site": "C3",
+    "smoothMedian": 4.3,
+    "roomP5": 0,
+    "roomMedian": 3,
+    "roomP95": 6.3,
+    "has4mm": 30.5,
+    "limitedByBezel": 72.5,
+    "limitedByWindow": 10.1,
+    "limitedByBowl": 17.4,
+    "medianOnceRaised": 4.6
+   },
+   {
+    "site": "C4",
+    "smoothMedian": 4.3,
+    "roomP5": 0,
+    "roomMedian": 3,
+    "roomP95": 6.3,
+    "has4mm": 30.5,
+    "limitedByBezel": 72.5,
+    "limitedByWindow": 10.1,
+    "limitedByBowl": 17.4,
+    "medianOnceRaised": 4.6
+   },
+   {
+    "site": "P3",
+    "smoothMedian": 5.5,
+    "roomP5": 1.3,
+    "roomMedian": 3.8,
+    "roomP95": 7.5,
+    "has4mm": 46.5,
+    "limitedByBezel": 81.5,
+    "limitedByWindow": 10.9,
+    "limitedByBowl": 7.6,
+    "medianOnceRaised": 5.3
+   },
+   {
+    "site": "P4",
+    "smoothMedian": 5.5,
+    "roomP5": 1.3,
+    "roomMedian": 3.8,
+    "roomP95": 7.5,
+    "has4mm": 46.5,
+    "limitedByBezel": 81.5,
+    "limitedByWindow": 10.9,
+    "limitedByBowl": 7.6,
+    "medianOnceRaised": 5.3
+   },
+   {
+    "site": "Oz",
+    "smoothMedian": 10.3,
+    "roomP5": 3.6,
+    "roomMedian": 9.1,
+    "roomP95": 14.7,
+    "has4mm": 93,
+    "limitedByBezel": 80.1,
+    "limitedByWindow": 19.3,
+    "limitedByBowl": 0.6,
+    "medianOnceRaised": 9.6
+   }
+  ]
+ },
+ "heat": {
+  "tileWattsElectrical": 1.3,
+  "faceLimitC": 42,
+  "original80": {
+   "film1500": 40.85,
+   "film700": 42.92,
+   "bare": 49.24
+  },
+  "samePort80": {
+   "film1500": 40.95,
+   "film700": 43.07,
+   "bare": 49.66
+  },
+  "fineMeshHandCheckKperW": [
+   {
+    "kt": 0.031,
+    "solver": 7.9,
+    "closedForm": 7.8
+   },
+   {
+    "kt": 0.101,
+    "solver": 3.3,
+    "closedForm": 3.3
+   },
+   {
+    "kt": 0.181,
+    "solver": 2.1,
+    "closedForm": 2.1
+   }
+  ],
+  "fineMeshOn80": {
+   "film1500": 38.96,
+   "film700": 39.77,
+   "bare": 42.24
+  },
+  "idleBodyHeatW": {
+   "c25": 3.8,
+   "c30": 2.2
+  },
+  "films": [
+   {
+    "film": "none",
+    "filmWperK": 0,
+    "withShellWperK": 0.031,
+    "filmMm": 0,
+    "sheetS": 0,
+    "under250S": true,
+    "grams": 0,
+    "faceSixSpread": {
+     "c25": 47.3,
+     "c30": 50.1,
+     "c35": 52.9
+    },
+    "faceOneBoardOfSeven": {
+     "c25": 52.7,
+     "c30": 55.4,
+     "c35": 58.2
+    },
+    "tilesHeld": {
+     "c25": 0,
+     "c30": 0,
+     "c35": 0
+    },
+    "wattsSixSpread": {
+     "c25": 5.4,
+     "c30": 4.1
+    },
+    "wattsBoardOfSeven": {
+     "c25": 4.7,
+     "c30": 3.6
+    },
+    "wattsAll35": {
+     "c25": 19.5,
+     "c30": 15
+    },
+    "fineMesh": {
+     "faceSixSpread": {
+      "c25": 40.3,
+      "c30": 43.3,
+      "c35": 46.3
+     },
+     "faceOneBoardOfSeven": {
+      "c25": 46.2,
+      "c30": 49,
+      "c35": 51.9
+     },
+     "tilesHeld": {
+      "c25": 10,
+      "c30": 1,
+      "c35": 0
+     },
+     "wattsSixSpread": {
+      "c25": 9,
+      "c30": 6.8
+     },
+     "wattsBoardOfSeven": {
+      "c25": 6.7,
+      "c30": 5.1
+     },
+     "wattsAll35": {
+      "c25": 23.5,
+      "c30": 17.9
+     }
+    }
+   },
+   {
+    "film": "1 x 100 µm",
+    "filmWperK": 0.07,
+    "withShellWperK": 0.101,
+    "filmMm": 0.1,
+    "sheetS": 100,
+    "under250S": true,
+    "grams": 11,
+    "faceSixSpread": {
+     "c25": 41.5,
+     "c30": 44.3,
+     "c35": 47.2
+    },
+    "faceOneBoardOfSeven": {
+     "c25": 47.3,
+     "c30": 50.1,
+     "c35": 52.9
+    },
+    "tilesHeld": {
+     "c25": 6,
+     "c30": 0,
+     "c35": 0
+    },
+    "wattsSixSpread": {
+     "c25": 8.2,
+     "c30": 6.2
+    },
+    "wattsBoardOfSeven": {
+     "c25": 6.3,
+     "c30": 4.8
+    },
+    "wattsAll35": {
+     "c25": 21.8,
+     "c30": 16.6
+    },
+    "fineMesh": {
+     "faceSixSpread": {
+      "c25": 37.9,
+      "c30": 40.8,
+      "c35": 43.8
+     },
+     "faceOneBoardOfSeven": {
+      "c25": 41.5,
+      "c30": 44.4,
+      "c35": 47.3
+     },
+     "tilesHeld": {
+      "c25": 13,
+      "c30": 7,
+      "c35": 1
+     },
+     "wattsSixSpread": {
+      "c25": 11.8,
+      "c30": 8.9
+     },
+     "wattsBoardOfSeven": {
+      "c25": 9.5,
+      "c30": 7.2
+     },
+     "wattsAll35": {
+      "c25": 24.8,
+      "c30": 18.8
+     }
+    }
+   },
+   {
+    "film": "2 x 70 µm",
+    "filmWperK": 0.14,
+    "withShellWperK": 0.171,
+    "filmMm": 0.14,
+    "sheetS": 140,
+    "under250S": true,
+    "grams": 21,
+    "faceSixSpread": {
+     "c25": 39.8,
+     "c30": 42.7,
+     "c35": 45.6
+    },
+    "faceOneBoardOfSeven": {
+     "c25": 44.9,
+     "c30": 47.7,
+     "c35": 50.5
+    },
+    "tilesHeld": {
+     "c25": 8,
+     "c30": 4,
+     "c35": 0
+    },
+    "wattsSixSpread": {
+     "c25": 9.6,
+     "c30": 7.3
+    },
+    "wattsBoardOfSeven": {
+     "c25": 7.3,
+     "c30": 5.6
+    },
+    "wattsAll35": {
+     "c25": 22.7,
+     "c30": 17.2
+    },
+    "fineMesh": {
+     "faceSixSpread": {
+      "c25": 37.3,
+      "c30": 40.3,
+      "c35": 43.2
+     },
+     "faceOneBoardOfSeven": {
+      "c25": 39.9,
+      "c30": 42.9,
+      "c35": 45.8
+     },
+     "tilesHeld": {
+      "c25": 13,
+      "c30": 9,
+      "c35": 3
+     },
+     "wattsSixSpread": {
+      "c25": 12.8,
+      "c30": 9.6
+     },
+     "wattsBoardOfSeven": {
+      "c25": 11,
+      "c30": 8.3
+     },
+     "wattsAll35": {
+      "c25": 25.2,
+      "c30": 19.1
+     }
+    }
+   },
+   {
+    "film": "2 x 100 µm",
+    "filmWperK": 0.14,
+    "withShellWperK": 0.171,
+    "filmMm": 0.2,
+    "sheetS": 200,
+    "under250S": true,
+    "grams": 21,
+    "faceSixSpread": {
+     "c25": 39.8,
+     "c30": 42.7,
+     "c35": 45.6
+    },
+    "faceOneBoardOfSeven": {
+     "c25": 44.9,
+     "c30": 47.7,
+     "c35": 50.5
+    },
+    "tilesHeld": {
+     "c25": 8,
+     "c30": 4,
+     "c35": 0
+    },
+    "wattsSixSpread": {
+     "c25": 9.6,
+     "c30": 7.3
+    },
+    "wattsBoardOfSeven": {
+     "c25": 7.3,
+     "c30": 5.6
+    },
+    "wattsAll35": {
+     "c25": 22.7,
+     "c30": 17.2
+    },
+    "fineMesh": {
+     "faceSixSpread": {
+      "c25": 37.3,
+      "c30": 40.3,
+      "c35": 43.2
+     },
+     "faceOneBoardOfSeven": {
+      "c25": 39.9,
+      "c30": 42.9,
+      "c35": 45.8
+     },
+     "tilesHeld": {
+      "c25": 13,
+      "c30": 9,
+      "c35": 3
+     },
+     "wattsSixSpread": {
+      "c25": 12.8,
+      "c30": 9.6
+     },
+     "wattsBoardOfSeven": {
+      "c25": 11,
+      "c30": 8.3
+     },
+     "wattsAll35": {
+      "c25": 25.2,
+      "c30": 19.1
+     }
+    }
+   },
+   {
+    "film": "4 x 25 µm",
+    "filmWperK": 0.16,
+    "withShellWperK": 0.191,
+    "filmMm": 0.1,
+    "sheetS": 200,
+    "under250S": true,
+    "grams": 24,
+    "faceSixSpread": {
+     "c25": 39.5,
+     "c30": 42.4,
+     "c35": 45.3
+    },
+    "faceOneBoardOfSeven": {
+     "c25": 44.4,
+     "c30": 47.2,
+     "c35": 50.1
+    },
+    "tilesHeld": {
+     "c25": 9,
+     "c30": 5,
+     "c35": 0
+    },
+    "wattsSixSpread": {
+     "c25": 9.9,
+     "c30": 7.5
+    },
+    "wattsBoardOfSeven": {
+     "c25": 7.6,
+     "c30": 5.8
+    },
+    "wattsAll35": {
+     "c25": 22.8,
+     "c30": 17.4
+    },
+    "fineMesh": {
+     "faceSixSpread": {
+      "c25": 37.2,
+      "c30": 40.2,
+      "c35": 43.1
+     },
+     "faceOneBoardOfSeven": {
+      "c25": 39.7,
+      "c30": 42.6,
+      "c35": 45.5
+     },
+     "tilesHeld": {
+      "c25": 13,
+      "c30": 9,
+      "c35": 3
+     },
+     "wattsSixSpread": {
+      "c25": 12.9,
+      "c30": 9.8
+     },
+     "wattsBoardOfSeven": {
+      "c25": 11.3,
+      "c30": 8.5
+     },
+     "wattsAll35": {
+      "c25": 25.3,
+      "c30": 19.1
+     }
+    }
+   },
+   {
+    "film": "3 x 40 µm",
+    "filmWperK": 0.162,
+    "withShellWperK": 0.193,
+    "filmMm": 0.12,
+    "sheetS": 120,
+    "under250S": true,
+    "grams": 27,
+    "faceSixSpread": {
+     "c25": 39.5,
+     "c30": 42.4,
+     "c35": 45.2
+    },
+    "faceOneBoardOfSeven": {
+     "c25": 44.3,
+     "c30": 47.2,
+     "c35": 50
+    },
+    "tilesHeld": {
+     "c25": 9,
+     "c30": 5,
+     "c35": 0
+    },
+    "wattsSixSpread": {
+     "c25": 9.9,
+     "c30": 7.5
+    },
+    "wattsBoardOfSeven": {
+     "c25": 7.6,
+     "c30": 5.8
+    },
+    "wattsAll35": {
+     "c25": 22.9,
+     "c30": 17.4
+    },
+    "fineMesh": {
+     "faceSixSpread": {
+      "c25": 37.2,
+      "c30": 40.1,
+      "c35": 43.1
+     },
+     "faceOneBoardOfSeven": {
+      "c25": 39.6,
+      "c30": 42.6,
+      "c35": 45.5
+     },
+     "tilesHeld": {
+      "c25": 13,
+      "c30": 10,
+      "c35": 3
+     },
+     "wattsSixSpread": {
+      "c25": 13,
+      "c30": 9.8
+     },
+     "wattsBoardOfSeven": {
+      "c25": 11.3,
+      "c30": 8.6
+     },
+     "wattsAll35": {
+      "c25": 25.3,
+      "c30": 19.1
+     }
+    }
+   },
+   {
+    "film": "3 x 70 µm",
+    "filmWperK": 0.21,
+    "withShellWperK": 0.241,
+    "filmMm": 0.21,
+    "sheetS": 210,
+    "under250S": true,
+    "grams": 32,
+    "faceSixSpread": {
+     "c25": 39,
+     "c30": 41.9,
+     "c35": 44.7
+    },
+    "faceOneBoardOfSeven": {
+     "c25": 43.4,
+     "c30": 46.3,
+     "c35": 49.1
+    },
+    "tilesHeld": {
+     "c25": 10,
+     "c30": 6,
+     "c35": 0
+    },
+    "wattsSixSpread": {
+     "c25": 10.5,
+     "c30": 7.9
+    },
+    "wattsBoardOfSeven": {
+     "c25": 8.1,
+     "c30": 6.2
+    },
+    "wattsAll35": {
+     "c25": 23.1,
+     "c30": 17.6
+    },
+    "fineMesh": {
+     "faceSixSpread": {
+      "c25": 37,
+      "c30": 40,
+      "c35": 42.9
+     },
+     "faceOneBoardOfSeven": {
+      "c25": 39.2,
+      "c30": 42.1,
+      "c35": 45
+     },
+     "tilesHeld": {
+      "c25": 13,
+      "c30": 10,
+      "c35": 3
+     },
+     "wattsSixSpread": {
+      "c25": 13.3,
+      "c30": 10
+     },
+     "wattsBoardOfSeven": {
+      "c25": 11.9,
+      "c30": 9
+     },
+     "wattsAll35": {
+      "c25": 25.4,
+      "c30": 19.2
+     }
+    }
+   },
+   {
+    "film": "4 x 40 µm",
+    "filmWperK": 0.216,
+    "withShellWperK": 0.247,
+    "filmMm": 0.16,
+    "sheetS": 160,
+    "under250S": true,
+    "grams": 36,
+    "faceSixSpread": {
+     "c25": 38.9,
+     "c30": 41.8,
+     "c35": 44.7
+    },
+    "faceOneBoardOfSeven": {
+     "c25": 43.3,
+     "c30": 46.2,
+     "c35": 49
+    },
+    "tilesHeld": {
+     "c25": 10,
+     "c30": 6,
+     "c35": 0
+    },
+    "wattsSixSpread": {
+     "c25": 10.5,
+     "c30": 8
+    },
+    "wattsBoardOfSeven": {
+     "c25": 8.2,
+     "c30": 6.2
+    },
+    "wattsAll35": {
+     "c25": 23.2,
+     "c30": 17.6
+    },
+    "fineMesh": {
+     "faceSixSpread": {
+      "c25": 37,
+      "c30": 40,
+      "c35": 42.9
+     },
+     "faceOneBoardOfSeven": {
+      "c25": 39.1,
+      "c30": 42,
+      "c35": 45
+     },
+     "tilesHeld": {
+      "c25": 13,
+      "c30": 10,
+      "c35": 4
+     },
+     "wattsSixSpread": {
+      "c25": 13.3,
+      "c30": 10
+     },
+     "wattsBoardOfSeven": {
+      "c25": 12,
+      "c30": 9.1
+     },
+     "wattsAll35": {
+      "c25": 25.4,
+      "c30": 19.2
+     }
+    }
+   },
+   {
+    "film": "5 x 40 µm",
+    "filmWperK": 0.27,
+    "withShellWperK": 0.301,
+    "filmMm": 0.2,
+    "sheetS": 200,
+    "under250S": true,
+    "grams": 45,
+    "faceSixSpread": {
+     "c25": 38.5,
+     "c30": 41.4,
+     "c35": 44.3
+    },
+    "faceOneBoardOfSeven": {
+     "c25": 42.5,
+     "c30": 45.4,
+     "c35": 48.3
+    },
+    "tilesHeld": {
+     "c25": 10,
+     "c30": 6,
+     "c35": 1
+    },
+    "wattsSixSpread": {
+     "c25": 11,
+     "c30": 8.3
+    },
+    "wattsBoardOfSeven": {
+     "c25": 8.7,
+     "c30": 6.6
+    },
+    "wattsAll35": {
+     "c25": 23.4,
+     "c30": 17.7
+    },
+    "fineMesh": {
+     "faceSixSpread": {
+      "c25": 36.9,
+      "c30": 39.8,
+      "c35": 42.8
+     },
+     "faceOneBoardOfSeven": {
+      "c25": 38.7,
+      "c30": 41.7,
+      "c35": 44.6
+     },
+     "tilesHeld": {
+      "c25": 14,
+      "c30": 10,
+      "c35": 4
+     },
+     "wattsSixSpread": {
+      "c25": 13.5,
+      "c30": 10.2
+     },
+     "wattsBoardOfSeven": {
+      "c25": 12.5,
+      "c30": 9.4
+     },
+     "wattsAll35": {
+      "c25": 25.5,
+      "c30": 19.3
+     }
+    }
+   },
+   {
+    "film": "6 x 40 µm",
+    "filmWperK": 0.324,
+    "withShellWperK": 0.355,
+    "filmMm": 0.24,
+    "sheetS": 240,
+    "under250S": true,
+    "grams": 54,
+    "faceSixSpread": {
+     "c25": 38.3,
+     "c30": 41.2,
+     "c35": 44
+    },
+    "faceOneBoardOfSeven": {
+     "c25": 42,
+     "c30": 44.8,
+     "c35": 47.7
+    },
+    "tilesHeld": {
+     "c25": 11,
+     "c30": 6,
+     "c35": 1
+    },
+    "wattsSixSpread": {
+     "c25": 11.4,
+     "c30": 8.6
+    },
+    "wattsBoardOfSeven": {
+     "c25": 9.1,
+     "c30": 6.9
+    },
+    "wattsAll35": {
+     "c25": 23.5,
+     "c30": 17.8
+    },
+    "fineMesh": {
+     "faceSixSpread": {
+      "c25": 36.8,
+      "c30": 39.7,
+      "c35": 42.7
+     },
+     "faceOneBoardOfSeven": {
+      "c25": 38.5,
+      "c30": 41.4,
+      "c35": 44.4
+     },
+     "tilesHeld": {
+      "c25": 14,
+      "c30": 10,
+      "c35": 4
+     },
+     "wattsSixSpread": {
+      "c25": 13.7,
+      "c30": 10.4
+     },
+     "wattsBoardOfSeven": {
+      "c25": 12.9,
+      "c30": 9.7
+     },
+     "wattsAll35": {
+      "c25": 25.6,
+      "c30": 19.3
+     }
+    }
+   }
+  ],
+  "requiredTotalWperK": {
+   "c25": {
+    "sixSpread": 0.088,
+    "boardOfSeven": 0.355,
+    "fineMesh": {
+     "sixSpread": 0.031,
+     "boardOfSeven": 0.087
+    }
+   },
+   "c30": {
+    "sixSpread": 0.226,
+    "boardOfSeven": 20.701,
+    "fineMesh": {
+     "sixSpread": 0.055,
+     "boardOfSeven": 0.254
+    }
+   },
+   "c35": {
+    "sixSpread": null,
+    "boardOfSeven": null,
+    "fineMesh": {
+     "sixSpread": null,
+     "boardOfSeven": null
+    }
+   }
+  },
+  "perfectSpreader": {
+   "faceSixSpread": {
+    "c25": 36.5,
+    "c30": 39.4,
+    "c35": 42.3
+   },
+   "faceOneBoardOfSeven": {
+    "c25": 37.1,
+    "c30": 40,
+    "c35": 42.9
+   },
+   "tilesHeld": {
+    "c25": 16,
+    "c30": 10,
+    "c35": 5
+   },
+   "wattsSixSpread": {
+    "c25": 14.5,
+    "c30": 10.9
+   },
+   "wattsBoardOfSeven": {
+    "c25": 15.5,
+    "c30": 11.8
+   },
+   "wattsAll35": {
+    "c25": 24.6,
+    "c30": 18.6
+   }
+  },
+  "chosen": "5 x 40 µm",
+  "sensitivity": {
+   "base": {
+    "faceSixSpread25": 38.5,
+    "faceBoardOfSeven25": 42.5,
+    "faceBoardOfSeven30": 45.4,
+    "tiles25": 10,
+    "tiles30": 6
+   },
+   "earsAlsoTaken100cm2": {
+    "faceSixSpread25": 39,
+    "faceBoardOfSeven25": 43.1,
+    "faceBoardOfSeven30": 45.9,
+    "tiles25": 10,
+    "tiles30": 6
+   },
+   "filmAt80PercentOfDatasheet": {
+    "faceSixSpread25": 38.9,
+    "faceBoardOfSeven25": 43.3,
+    "faceBoardOfSeven30": 46.2,
+    "tiles25": 10,
+    "tiles30": 6
+   },
+   "outsideCoefficientMinus25Percent": {
+    "faceSixSpread25": 39.9,
+    "faceBoardOfSeven25": 44.3,
+    "faceBoardOfSeven30": 46.8,
+    "tiles25": 8,
+    "tiles30": 5
+   },
+   "outsideCoefficientPlus25Percent": {
+    "faceSixSpread25": 37.5,
+    "faceBoardOfSeven25": 41.2,
+    "faceBoardOfSeven30": 44.3,
+    "tiles25": 13,
+    "tiles30": 8
+   },
+   "faceToScalpGap7p9mm": {
+    "faceSixSpread25": 38.1,
+    "faceBoardOfSeven25": 42.8,
+    "faceBoardOfSeven30": 46.4,
+    "tiles25": 10,
+    "tiles30": 6
+   },
+   "covered70Percent": {
+    "faceSixSpread25": 40.1,
+    "faceBoardOfSeven25": 44.5,
+    "faceBoardOfSeven30": 47,
+    "tiles25": 8,
+    "tiles30": 4
+   },
+   "fineMesh": {
+    "faceSixSpread25": 36.9,
+    "faceBoardOfSeven25": 38.7,
+    "faceBoardOfSeven30": 41.7,
+    "tiles25": 14,
+    "tiles30": 10
+   },
+   "fineMeshHalved": {
+    "faceSixSpread25": 36.8,
+    "faceBoardOfSeven25": 38.7,
+    "faceBoardOfSeven30": 41.7,
+    "tiles25": 14,
+    "tiles30": 10
+   }
+  },
+  "loft": {
+   "A_asStacked": {
+    "stack": 30,
+    "length": 276,
+    "breadth": 230,
+    "crownAboveEarCanal": 176,
+    "browFromOrigin": 138,
+    "sideFromOrigin": 115,
+    "backFromOrigin": 138,
+    "grossCm2": 1240,
+    "coolingCm2": 1166,
+    "rSinkKperW": 1.08,
+    "face": {
+     "six25": 36.86,
+     "seven25": 38.74,
+     "seven30": 41.68
+    },
+    "seven25With70PercentCovered": 40.36,
+    "seven25AllCovered": 41.29,
+    "wattsSeven25": 12.48
+   },
+   "B_exterior3mmLarger": {
+    "stack": 33,
+    "length": 282,
+    "breadth": 236,
+    "crownAboveEarCanal": 179,
+    "browFromOrigin": 141,
+    "sideFromOrigin": 118,
+    "backFromOrigin": 141,
+    "grossCm2": 1298,
+    "coolingCm2": 1224,
+    "rSinkKperW": 1.03,
+    "face": {
+     "six25": 36.69,
+     "seven25": 38.51,
+     "seven30": 41.5
+    },
+    "seven25With70PercentCovered": 40.12,
+    "seven25AllCovered": 41.04,
+    "wattsSeven25": 12.76
+   },
+   "T2_16mmTiles": {
+    "stack": 32,
+    "length": 280,
+    "breadth": 234,
+    "crownAboveEarCanal": 178,
+    "browFromOrigin": 140,
+    "sideFromOrigin": 117,
+    "backFromOrigin": 140,
+    "grossCm2": 1278,
+    "coolingCm2": 1204,
+    "rSinkKperW": 1.05,
+    "face": {
+     "six25": 36.76,
+     "seven25": 38.59,
+     "seven30": 41.56
+    },
+    "seven25With70PercentCovered": 40.2,
+    "seven25AllCovered": 41.12,
+    "wattsSeven25": 12.66
+   },
+   "B_extraGramsSolidCarbon": 590,
+   "B_extraGramsFoamCore": 38,
+   "oneMoreSheetInsteadOfB_seven25": 38.47
+  },
+  "landing": {
+   "note": "extra rise per watt if a post lands on an 8 mm spot and not over the tile's width",
+   "KperW": 0.9
+  },
+  "post": {
+   "modelNeedsKperW": 4.29,
+   "copper8mm": {
+    "diameterMm": 8,
+    "lengthMm": 28.9,
+    "KperW": 1.43,
+    "gramsEach": 13,
+    "gramsAll35": 455
+   },
+   "aluminium8mm": {
+    "diameterMm": 8,
+    "lengthMm": 28.9,
+    "KperW": 3.44,
+    "gramsEach": 3.9,
+    "gramsAll35": 137
+   },
+   "aluminium12mm": {
+    "diameterMm": 12,
+    "lengthMm": 28.9,
+    "KperW": 1.53,
+    "gramsEach": 8.8,
+    "gramsAll35": 308
+   }
+  }
+ },
+ "mass": {
+  "rows": [
+   {
+    "part": "35 tiles",
+    "nom": 465,
+    "lo": 361,
+    "hi": 732,
+    "basis": "hollow PC/ABS body, 1.5 mm wall, 2 mm back, window, 6 g of electronics each"
+   },
+   {
+    "part": "inner bowl, floor and pocket walls",
+    "nom": 505,
+    "lo": 423,
+    "hi": 612,
+    "basis": "glass-filled PBT, 2.25 mm floor, 1.2 mm pocket walls, 1.5 mm face between tiles"
+   },
+   {
+    "part": "7 clamp plates, levers, plungers",
+    "nom": 203,
+    "lo": 135,
+    "hi": 363,
+    "basis": "station half full of glass-filled polymer, 8 g lever, 0.5 g plunger"
+   },
+   {
+    "part": "7 controller boards, tails, socket pins, rear node",
+    "nom": 153,
+    "lo": 92,
+    "hi": 291,
+    "basis": "allowances; no outline is on file"
+   },
+   {
+    "part": "EMF L3 palladium-polyester",
+    "nom": 9,
+    "lo": 7,
+    "hi": 14,
+    "basis": "80 g/m²"
+   },
+   {
+    "part": "EMF L2 mu-metal and PETG",
+    "nom": 250,
+    "lo": 235,
+    "hi": 266,
+    "basis": "0.2 mm mu-metal, 0.3 mm PETG"
+   },
+   {
+    "part": "EMF L1 carbon-fibre shell",
+    "nom": 468,
+    "lo": 399,
+    "hi": 542,
+    "basis": "2.5 mm laminate"
+   },
+   {
+    "part": "spreader, bonds and overwrap",
+    "nom": 77,
+    "lo": 61,
+    "hi": 115,
+    "basis": "chosen film, 0.2 mm of bond and dielectric"
+   },
+   {
+    "part": "4 latches, rim lip and bead, coils, fluxgates",
+    "nom": 200,
+    "lo": 115,
+    "hi": 410,
+    "basis": "allowances; coils have no design"
+   }
+  ],
+  "withoutHeatPosts": {
+   "nom": 2330,
+   "lo": 1828,
+   "hi": 3345
+  },
+  "notCounted": "heat posts (section heat.post), dial, bridge, wings, net, hub, goggles, ear cups, cables"
+ }
+}

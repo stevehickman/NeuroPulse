@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1460 968" width="1460" height="968" font-family="Helvetica, Arial, sans-serif" font-size="16"><style>.l{stroke:#666;stroke-width:1;fill:none}</style><rect width="1460" height="968" fill="#fff"/><text x="30" y="34" font-size="22" font-weight="bold">Radial section through one tile: 30.0 mm from emitting face to outside</text><text x="30" y="56" fill="#555">Heights to scale (21 px per mm); widths and curvature are not. Calculated, not measured.</text><rect x="250.0" y="865.9" width="760.0" height="42.0" fill="#e9b9a0" />
+<rect x="250.0" y="838.6" width="760.0" height="27.3" fill="#8a6a4f" />
+<rect x="250.0" y="343.0" width="760.0" height="357.0" fill="#c9cfd6" stroke="#333" stroke-width="0.8"/>
+<clipPath id="c"><rect x="250" y="0" width="760" height="2000"/></clipPath>
+<rect x="330.0" y="390.3" width="440.0" height="309.8" fill="#f4f1e8" stroke="#333" stroke-width="0.8"/>
+<rect x="357.5" y="684.3" width="385.0" height="15.8" fill="#8fd0ea" stroke="#333" stroke-width="0.8"/>
+<rect x="330.0" y="684.3" width="27.5" height="36.8" fill="#e0a83a" stroke="#333" stroke-width="0.8"/>
+<rect x="742.5" y="684.3" width="27.5" height="36.8" fill="#e0a83a" stroke="#333" stroke-width="0.8"/>
+<g clip-path="url(#c)">
+<rect x="885.5" y="390.3" width="440.0" height="309.8" fill="#f4f1e8" stroke="#333" stroke-width="0.8"/>
+<rect x="913.0" y="684.3" width="385.0" height="15.8" fill="#8fd0ea" stroke="#333" stroke-width="0.8"/>
+<rect x="885.5" y="684.3" width="27.5" height="36.8" fill="#e0a83a" stroke="#333" stroke-width="0.8"/>
+<rect x="1298.0" y="684.3" width="27.5" height="36.8" fill="#e0a83a" stroke="#333" stroke-width="0.8"/>
+<rect x="-126.5" y="390.3" width="440.0" height="309.8" fill="#f4f1e8" stroke="#333" stroke-width="0.8"/>
+<rect x="-99.0" y="684.3" width="385.0" height="15.8" fill="#8fd0ea" stroke="#333" stroke-width="0.8"/>
+<rect x="-126.5" y="684.3" width="27.5" height="36.8" fill="#e0a83a" stroke="#333" stroke-width="0.8"/>
+<rect x="286.0" y="684.3" width="27.5" height="36.8" fill="#e0a83a" stroke="#333" stroke-width="0.8"/>
+</g>
+<rect x="400.0" y="654.9" width="34.0" height="16.8" fill="#d9534f" />
+<rect x="460.0" y="654.9" width="34.0" height="16.8" fill="#d9534f" />
+<rect x="520.0" y="654.9" width="34.0" height="16.8" fill="#d9534f" />
+<rect x="580.0" y="654.9" width="34.0" height="16.8" fill="#d9534f" />
+<rect x="640.0" y="654.9" width="34.0" height="16.8" fill="#d9534f" />
+<rect x="390.0" y="646.4" width="320.0" height="8.4" fill="#3f8f5f" />
+<rect x="390.0" y="446.9" width="145.2" height="16.8" fill="#3f8f5f" />
+<rect x="394.0" y="367.2" width="5.0" height="33.6" fill="#b8860b" />
+<rect x="408.0" y="367.2" width="5.0" height="33.6" fill="#b8860b" />
+<rect x="422.0" y="367.2" width="5.0" height="33.6" fill="#b8860b" />
+<rect x="436.0" y="367.2" width="5.0" height="33.6" fill="#b8860b" />
+<rect x="450.0" y="367.2" width="5.0" height="33.6" fill="#b8860b" />
+<rect x="464.0" y="367.2" width="5.0" height="33.6" fill="#b8860b" />
+<rect x="478.0" y="367.2" width="5.0" height="33.6" fill="#b8860b" />
+<rect x="492.0" y="367.2" width="5.0" height="33.6" fill="#b8860b" />
+<rect x="506.0" y="367.2" width="5.0" height="33.6" fill="#b8860b" />
+<rect x="350.0" y="288.4" width="416.5" height="48.3" fill="#8d99ae" stroke="#333" stroke-width="0.8"/>
+<rect x="660.0" y="336.7" width="16.0" height="53.6" fill="#555" />
+<rect x="250.0" y="143.5" width="760.0" height="126.0" fill="#ffffff" />
+<rect x="370.0" y="252.7" width="250.0" height="16.8" fill="#2e7d4f" />
+<rect x="400.0" y="227.5" width="40.0" height="25.2" fill="#222" />
+<rect x="470.0" y="222.3" width="26.0" height="30.4" fill="#222" />
+<rect x="530.0" y="240.1" width="50.0" height="12.6" fill="#222" />
+<rect x="620.0" y="265.3" width="390.0" height="4.2" fill="#c46a1b" />
+<rect x="715.0" y="143.5" width="44.0" height="528.1" fill="#d08b5b" stroke="#7a4a22" stroke-dasharray="4 3"/>
+<rect x="250.0" y="141.4" width="760.0" height="2.1" fill="#7d5ba6" />
+<rect x="250.0" y="130.9" width="760.0" height="10.5" fill="#4a6fa5" />
+<rect x="250.0" y="78.4" width="760.0" height="52.5" fill="#3a3a3a" />
+<rect x="250.0" y="70.0" width="760.0" height="8.4" fill="#111" />
+<rect x="250.0" y="70.0" width="760.0" height="2.5" fill="#e76f51" />
+<rect x="792.0" y="781.9" width="87.8" height="84.0" fill="#2a9d8f" stroke="#333" stroke-width="0.8"/>
+<rect x="250.0" y="826.0" width="760.0" height="12.6" fill="#9fd8cf" opacity="0.75"/>
+<path d="M1010 72.1 H1010 L1032 72.1 H1044" class="l"/><text x="1050" y="77.1">Overwrap, bonds and graphite film, 0.4 mm</text>
+<path d="M1010 105.7 H1010 L1032 105.7 H1044" class="l"/><text x="1050" y="110.7">EMF L1, carbon-fibre shell, 2.5 mm</text>
+<path d="M1010 136.1 H1010 L1032 136.1 H1044" class="l"/><text x="1050" y="141.1">EMF L2, mu-metal in PETG, 0.5 mm</text>
+<path d="M1010 142.4 H1010 L1032 159.1 H1044" class="l"/><text x="1050" y="164.1">EMF L3, palladium-polyester, 0.1 mm</text>
+<path d="M950 179.2 H1010 L1032 182.1 H1044" class="l"/><text x="1050" y="187.1">Service gap, 6 mm; 3.75 mm left above the parts</text>
+<path d="M1010 267.4 H1010 L1032 267.4 H1044" class="l"/><text x="1050" y="272.4">Wiring tail, 0.2 mm, in the gap</text>
+<path d="M1010 311.5 H1010 L1032 311.5 H1044" class="l"/><text x="1050" y="316.5">Clamp station, 3.5 mm: plate, lever, plunger</text>
+<path d="M1010 367.2 H1010 L1032 367.2 H1044" class="l"/><text x="1050" y="372.2">Socket wall and flex, 2.25 mm</text>
+<path d="M1010 537.3 H1010 L1032 537.3 H1044" class="l"/><text x="1050" y="542.3">Tile body, 14 mm (16 mm kept for Pro)</text>
+<path d="M1010 692.1 H1010 L1032 692.1 H1044" class="l"/><text x="1050" y="697.1">Emitting face = datum, 0.75 mm window</text>
+<path d="M913 718.9 H1010 L1032 718.9 H1044" class="l"/><text x="1050" y="723.9">Bezel, 1 mm towards the head</text>
+<path d="M880 802.9 H1010 L1032 802.9 H1044" class="l"/><text x="1050" y="807.9">Electrode, 4 mm, in the soft net</text>
+<path d="M1010 853.3 H1010 L1032 853.3 H1044" class="l"/><text x="1050" y="858.3">Hair, 1.3 mm flattened</text>
+<path d="M1010 886.9 H1010 L1032 886.9 H1044" class="l"/><text x="1050" y="891.9">Scalp</text>
+<path d="M402 231.7 L228 231.7 H218" class="l"/><text x="212" y="236.7" text-anchor="end">Controller parts, 1.45 mm</text>
+<path d="M372 261.1 L228 261.1 H218" class="l"/><text x="212" y="266.1" text-anchor="end">Controller board, 0.8 mm</text>
+<path d="M396 379.8 L228 379.8 H218" class="l"/><text x="212" y="384.8" text-anchor="end">Spring contacts, 20</text>
+<path d="M392 455.4 L228 455.4 H218" class="l"/><text x="212" y="460.4" text-anchor="end">Driver board</text>
+<path d="M402 663.3 L228 663.3 H218" class="l"/><text x="212" y="668.3" text-anchor="end">Light sources</text>
+<path d="M290 783.0 L228 783.0 H218" class="l"/><text x="212" y="788.0" text-anchor="end">Average gap, 7.9 mm</text>
+<path d="M290 865.9 V700" stroke="#c1121f"/>
+<path d="M737 511 L702 553" class="l"/><text x="698" y="561.4" text-anchor="end">Heat post: not designed</text>
+<path d="M250 700 H1010" stroke="#c1121f" stroke-width="1.6" stroke-dasharray="9 5"/><text x="30" y="950" fill="#c1121f">Red dashed line: the 216 × 170 × 146 mm design face, which is the datum for every layer.</text></svg>
