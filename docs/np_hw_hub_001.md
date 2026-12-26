@@ -4,9 +4,9 @@
 
 **Document:** NP-HW-HUB-001
 
-**Revision:** 14
+**Revision:** 15
 
-**Date:** 2026-12-25
+**Date:** 2026-12-26
 
 **Status:** DRAFT
 
@@ -2238,3 +2238,4 @@ Revisions before the first row below were not recorded in a table in this docume
 | 12 | 2026-12-06 | NeurOne Quality | **Front matter reformatted: each field on its own line, with a blank line between fields (`docs/FRONT_MATTER_TEMPLATES.md` rule 6).** Formatting only; no field value or content changed. |
 | 13 | 2026-12-15 | NeurOne Quality | **Links only (NP-CONV-001 §4.5): the first use of each glossary term now links its entry in `docs/GLOSSARY.md`, and each reference the References field lists links its document or official page. No requirement, figure or decision changed.** |
 | 14 | 2026-12-25 | NeurOne Systems Engineering | **§11: OI-HUB-C25 raised. HUB-REQ-C06 needs PBM_CRANIAL_PERMIT at every cluster, and neither the 12-conductor tail nor any other route carries it; the 12 to 11 conductor question waits on it. No requirement, pinout or count changed.** |
+| 15 | 2026-12-26 | NeurOne Systems Engineering + principal | **§11: OI-HUB-C25 closed (the principal): a 13th tail conductor carries PBM_CRANIAL_PERMIT. §7.2.4, §7.2.5 (a), §7.4, §7.5.7, §8.5 and OI-HUB-C22 follow (13 pins per connector, 234 populated, 260 at 20 positions). HUB-REQ-C05 unchanged; HUB-REQ-C06 (a) names the conductor.** |
