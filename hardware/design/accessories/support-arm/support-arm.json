@@ -1,0 +1,272 @@
+{
+ "_generator": "hardware/design/accessories/support-arm/support-arm.ts",
+ "_status": "Calculated on assumed parts and modelled mass. Nothing built or measured. Costs are estimates, not quotes",
+ "inputs": {
+  "share": 0.6,
+  "loadRange": [
+   2,
+   3
+  ],
+  "trimStep": 0.1,
+  "carrier": 1.2,
+  "trims": 6,
+  "sitting": [
+   803,
+   977
+  ],
+  "seat": [
+   400,
+   480
+  ],
+  "slump": 60,
+  "standing95": 1880,
+  "hangAboveVertex": 35,
+  "desk": 730,
+  "tip": 2000,
+  "arm": 650,
+  "coupler": 60,
+  "park": 150,
+  "pole": {
+   "od": 35,
+   "id": 31
+  },
+  "armTube": {
+   "od": 25,
+   "id": 22
+  },
+  "E": 69000,
+  "yield6061": 240,
+  "zinc": 0.0000066,
+  "weightDia": 28,
+  "breakaway": [
+   28,
+   35,
+   42
+  ],
+  "friction": 0.08,
+  "clampSpan": 100,
+  "deskLever": 300,
+  "deskMass": 25,
+  "testFactor": 4
+ },
+ "forces": {
+  "nominal": {
+   "name": "Helmet with goggles and ear cups",
+   "helmetKg": 2.34,
+   "counterweightKg": 1.4,
+   "supportN": 13.7,
+   "neckKg": 0.94,
+   "sharePct": 60
+  },
+  "cases": [
+   {
+    "name": "Helmet with goggles and ear cups",
+    "helmetKg": 2.34,
+    "counterweightKg": 1.4,
+    "supportN": 13.7,
+    "neckKg": 0.94,
+    "sharePct": 60
+   },
+   {
+    "name": "Same setting, goggles and cups taken off",
+    "helmetKg": 2.03,
+    "counterweightKg": 1.4,
+    "supportN": 13.7,
+    "neckKg": 0.63,
+    "sharePct": 69
+   },
+   {
+    "name": "Goggles and cups off, reset",
+    "helmetKg": 2.03,
+    "counterweightKg": 1.2,
+    "supportN": 11.8,
+    "neckKg": 0.83,
+    "sharePct": 59
+   },
+   {
+    "name": "Lightest estimate, lowest setting",
+    "helmetKg": 1.67,
+    "counterweightKg": 1.2,
+    "supportN": 11.8,
+    "neckKg": 0.47,
+    "sharePct": 72
+   },
+   {
+    "name": "Load range, bottom",
+    "helmetKg": 2,
+    "counterweightKg": 1.2,
+    "supportN": 11.8,
+    "neckKg": 0.8,
+    "sharePct": 60
+   },
+   {
+    "name": "Load range, top",
+    "helmetKg": 3,
+    "counterweightKg": 1.8,
+    "supportN": 17.7,
+    "neckKg": 1.2,
+    "sharePct": 60
+   }
+  ]
+ },
+ "heights": {
+  "hangSeated": [
+   1178,
+   1492
+  ],
+  "hangStanding95": 1915,
+  "tip": 2000,
+  "clearOverStandingMm": 25,
+  "cordFree": [
+   508,
+   822
+  ],
+  "counterweightTravel": 464,
+  "zincStack": 443,
+  "tubeRoom": 1180,
+  "tubeSpare": 273,
+  "cordLength": 1472
+ },
+ "movement": {
+  "neckStillN": 9.2,
+  "neckUnsupportedN": 23,
+  "frictionN": 1.1,
+  "neckRangeN": [
+   8.1,
+   10.3
+  ],
+  "balanceOfWhatIsLeftForwardMm": 14,
+  "pitch": [
+   {
+    "noseDownDeg": -20,
+    "unsupportedNm": -0.85,
+    "supportedNm": 0.34
+   },
+   {
+    "noseDownDeg": 0,
+    "unsupportedNm": -0.3,
+    "supportedNm": 0.13
+   },
+   {
+    "noseDownDeg": 20,
+    "unsupportedNm": 0.28,
+    "supportedNm": -0.1
+   },
+   {
+    "noseDownDeg": 30,
+    "unsupportedNm": 0.57,
+    "supportedNm": -0.22
+   }
+  ],
+  "side": [
+   {
+    "offsetMm": 50,
+    "tallestN": 1.4,
+    "shortestN": 0.8
+   },
+   {
+    "offsetMm": 100,
+    "tallestN": 2.7,
+    "shortestN": 1.7
+   },
+   {
+    "offsetMm": 200,
+    "tallestN": 5.4,
+    "shortestN": 3.3
+   }
+  ],
+  "hop": {
+   "accel": 1,
+   "unsupportedExtraN": 2.3,
+   "supportedExtraN": 3.7
+  },
+  "liftOnFitAtReleaseN": {
+   "nominalHelmet": 19,
+   "lightestHelmet": 25.6
+  },
+  "stepWhenSupportStopsN": 13.7
+ },
+ "release": {
+  "retractsMm": 210,
+  "speedAtMost": 2,
+  "cordEndEnergyJ": 0.06,
+  "springRetractorWouldGiveJ": 2.9
+ },
+ "structure": {
+  "momentOnClampNm": {
+   "still": 12.5,
+   "sidePullAtBreakaway": 53.3,
+   "proof": 76.5
+  },
+  "clampForceN": {
+   "still": 125,
+   "atBreakaway": 533
+  },
+  "desk": {
+   "holdsNmAt25kg": 73.6,
+   "margin": 1.31,
+   "leastDeskKg": 19,
+   "sidePullThatTips25kgN": 56
+  },
+  "proofLoadN": 118,
+  "armStressAtProofMPa": 125,
+  "poleStressAtProofMPa": 47,
+  "poleStressAtBreakawayMPa": 33,
+  "poleBendAtBreakawayMm": 15,
+  "armTipDropMm": 3.1,
+  "hangPoint": {
+   "atBreakawayN": 42,
+   "askForN": 168,
+   "frameSessionUsesN": 100,
+   "skinPunchThereMPa": 3,
+   "threadThereMPa": 13
+  },
+  "floorStand": {
+   "baseRadius": 350,
+   "baseKgToHoldBreakaway": 24
+  }
+ },
+ "cost": {
+  "lines": 20,
+  "at100": [
+   176,
+   391
+  ],
+  "at1000": [
+   75,
+   159
+  ],
+  "tooling": [
+   19500,
+   48000
+  ],
+  "fixtureOnly": [
+   1500,
+   4000
+  ],
+  "toolingPerUnitOver1000": [
+   20,
+   48
+  ],
+  "at1000WithTooling": [
+   95,
+   207
+  ],
+  "linesWithAnyPriceSeen": 4,
+  "sharePctOfHighAt100WithAnyPriceSeen": 28,
+  "massKg": {
+   "arm": 4.4,
+   "shipped": 5.2,
+   "nominalSetting": 4
+  }
+ },
+ "checks": {
+  "Counterweight and its travel fit in the pole": true,
+  "Arm clears a 95th percentile standing man": true,
+  "Break-away stays shut at the heaviest setting with friction": true,
+  "Support never lifts the lightest helmet": true,
+  "A 25 kg desk does not tip before the coupler lets go": true,
+  "Arm and pole below yield at proof load": true,
+  "What is left on the neck balances within 20 mm of the ear canals": true
+ }
+}

@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1230 775" font-family="Helvetica, Arial, sans-serif"><defs><clipPath id="c"><rect x="712" y="95" width="500" height="265"/></clipPath></defs><rect width="1230" height="775" fill="#fff"/>
+<text x="20" y="28" font-size="18" text-anchor="start" fill="#222" font-weight="700">Support arm: desk-clamp pole with a counterweight inside</text>
+<text x="20" y="48" font-size="13" text-anchor="start" fill="#222">Concept only, not to be built before there is demand. Millimetres. Calculated, nothing measured.</text>
+<text x="20" y="84" font-size="15" text-anchor="start" fill="#222" font-weight="700">Side view</text>
+<line x1="60" y1="740" x2="640" y2="740" stroke="#333" stroke-width="2"/>
+<text x="66" y="757" font-size="12" text-anchor="start" fill="#222">Floor</text>
+<rect x="375" y="521" width="230" height="9" fill="#d9c7a6" stroke="#333"/>
+<rect x="540" y="530" width="10" height="210" fill="#d9c7a6" stroke="#333"/>
+<text x="474" y="513" font-size="12" text-anchor="start" fill="#222">Desk, 25 kg or more</text>
+<rect x="373" y="513" width="28" height="8" fill="#888" stroke="#333"/>
+<rect x="373" y="530" width="28" height="8" fill="#888" stroke="#333"/>
+<rect x="381.5" y="131" width="11" height="390" fill="#eef1f4" stroke="#333"/>
+<rect x="383" y="290" width="8" height="120" fill="#b08a3c" stroke="#333"/>
+<rect x="379" y="320" width="16" height="14" fill="#9aa4ad" stroke="#333"/>
+<line x1="387" y1="136.4" x2="387" y2="290" stroke="#c0392b" stroke-width="1.2"/>
+<rect x="314.7" y="131" width="66.3" height="8" fill="#dfe4e8" stroke="#333"/>
+<circle cx="320.7" cy="136.4" r="6" fill="#fff" stroke="#333"/>
+<line x1="320.7" y1="140" x2="320.7" y2="321.5" stroke="#c0392b" stroke-width="1.6"/>
+<rect x="316.7" y="320.9" width="8" height="15" fill="#c0392b" stroke="#333"/>
+<circle cx="320.7" cy="276.5" r="4" fill="#c0392b"/>
+<path d="M292.5 382.4 C285 325.4 375 319.4 369.9 376.4 Z" fill="#cfd8dc" stroke="#333"/>
+<path d="M307.5 419.9 L306 382.4 L361.5 377.9 L358.5 410.9 L337.5 421.4 L337.5 434.9 L348 458.9 L351 572 L456 572 L456 734 L420 734 L420 611 L291 611 L285 458.9 L307.5 434.9 Z" fill="#f3e9e1" stroke="#8a7a70"/>
+<rect x="273" y="611" width="135" height="10" fill="#b9c0c6" stroke="#333"/>
+<rect x="270" y="440" width="9" height="181" fill="#b9c0c6" stroke="#333"/>
+<rect x="336" y="620" width="8" height="120" fill="#b9c0c6" stroke="#333"/>
+<text x="258" y="616" font-size="12" text-anchor="end" fill="#222">Seat</text>
+<line x1="95" y1="740" x2="95" y2="140" stroke="#1f5fa8" stroke-width="1"/>
+<line x1="90" y1="740" x2="100" y2="740" stroke="#1f5fa8" stroke-width="1"/>
+<line x1="90" y1="140" x2="100" y2="140" stroke="#1f5fa8" stroke-width="1"/>
+<text x="87" y="444" font-size="12" text-anchor="end" fill="#1f5fa8">2,000</text>
+<line x1="610" y1="521" x2="610" y2="140" stroke="#1f5fa8" stroke-width="1"/>
+<line x1="605" y1="521" x2="615" y2="521" stroke="#1f5fa8" stroke-width="1"/>
+<line x1="605" y1="140" x2="615" y2="140" stroke="#1f5fa8" stroke-width="1"/>
+<text x="618" y="334.5" font-size="12" text-anchor="start" fill="#1f5fa8">1,270</text>
+<line x1="270" y1="321.5" x2="270" y2="140" stroke="#1f5fa8" stroke-width="1"/>
+<line x1="265" y1="321.5" x2="275" y2="321.5" stroke="#1f5fa8" stroke-width="1"/>
+<line x1="265" y1="140" x2="275" y2="140" stroke="#1f5fa8" stroke-width="1"/>
+<text x="262" y="234.75" font-size="12" text-anchor="end" fill="#1f5fa8">Free cord</text>
+<text x="410" y="180" font-size="12" text-anchor="start" fill="#222">The pole stands 611 to one side</text>
+<text x="410" y="195" font-size="12" text-anchor="start" fill="#222">of the user, not in front</text>
+<line x1="404" y1="185" x2="393" y2="191" stroke="#777" stroke-width="0.8"/>
+<text x="410" y="250" font-size="12" text-anchor="start" fill="#222">Counterweight in the pole,</text>
+<text x="410" y="265" font-size="12" text-anchor="start" fill="#222">1.2 to 1.8 kg in 0.1 kg steps</text>
+<line x1="404" y1="250" x2="392" y2="305" stroke="#777" stroke-width="0.8"/>
+<text x="110" y="270" font-size="12" text-anchor="start" fill="#222">Park stop,</text>
+<text x="110" y="285" font-size="12" text-anchor="start" fill="#222">150 above the</text>
+<text x="110" y="300" font-size="12" text-anchor="start" fill="#222">seated position</text>
+<line x1="172" y1="266" x2="314.7" y2="276.5" stroke="#777" stroke-width="0.8"/>
+<text x="110" y="340" font-size="12" text-anchor="start" fill="#222">Break-away coupler</text>
+<text x="110" y="355" font-size="12" text-anchor="start" fill="#222">35 N; also the</text>
+<text x="110" y="370" font-size="12" text-anchor="start" fill="#222">one-hand release</text>
+<line x1="222" y1="336" x2="315.7" y2="327.5" stroke="#777" stroke-width="0.8"/>
+<text x="410" y="328" font-size="12" text-anchor="start" fill="#222">Pole joint: two 635 lengths</text>
+<line x1="404" y1="324" x2="396" y2="327" stroke="#777" stroke-width="0.8"/>
+<text x="720" y="84" font-size="15" text-anchor="start" fill="#222" font-weight="700">Top view (user faces up the page)</text>
+<rect x="790" y="90" width="420" height="165" fill="#efe3cd" stroke="#333"/>
+<text x="1207" y="110" font-size="12" text-anchor="end" fill="#222">Desk, 1,400 wide</text>
+<ellipse cx="1000" cy="300" rx="33" ry="40" fill="#cfd8dc" stroke="#333"/>
+<circle cx="816.6" cy="243" r="195" fill="none" stroke="#1f5fa8" stroke-dasharray="4 4" clip-path="url(#c)"/>
+<line x1="816.6" y1="243" x2="1000" y2="309.3" stroke="#333" stroke-width="7"/>
+<line x1="816.6" y1="243" x2="1000" y2="309.3" stroke="#dfe4e8" stroke-width="5"/>
+<circle cx="816.6" cy="243" r="6" fill="#eef1f4" stroke="#333"/><circle cx="1000" cy="309.3" r="4" fill="#c0392b"/>
+<text x="812.6" y="283" font-size="12" text-anchor="end" fill="#222">Pole</text>
+<text x="880" y="318" font-size="12" text-anchor="middle" fill="#1f5fa8">Arm 650</text>
+<text x="1040" y="330" font-size="12" text-anchor="start" fill="#222">Hang point, 31 behind</text>
+<text x="1040" y="345" font-size="12" text-anchor="start" fill="#222">the ear canals</text>
+<line x1="1037" y1="326" x2="1005" y2="310.3" stroke="#777" stroke-width="0.8"/>
+<line x1="816.6" y1="372" x2="1000" y2="372" stroke="#1f5fa8" stroke-width="1"/>
+<line x1="816.6" y1="367" x2="816.6" y2="377" stroke="#1f5fa8" stroke-width="1"/>
+<line x1="1000" y1="367" x2="1000" y2="377" stroke="#1f5fa8" stroke-width="1"/>
+<text x="908.3" y="388" font-size="12" text-anchor="middle" fill="#1f5fa8">611</text>
+<text x="720" y="412" font-size="12" text-anchor="start" fill="#222">Dashed: the arm turns freely and follows the head along this arc.</text>
+<text x="720" y="452" font-size="15" text-anchor="start" fill="#222" font-weight="700">Coupler at the helmet (not to scale)</text>
+<line x1="800" y1="465" x2="800" y2="490" stroke="#c0392b" stroke-width="2.5"/>
+<rect x="782" y="490" width="36" height="18" fill="#f0d9d5" stroke="#333"/>
+<rect x="776" y="512" width="48" height="40" fill="#f0d9d5" stroke="#333"/>
+<circle cx="800" cy="548" r="10" fill="#9aa4ad" stroke="#333"/>
+<rect x="796" y="557" width="8" height="22" fill="#9aa4ad" stroke="#333"/>
+<rect x="730" y="576" width="140" height="8" fill="#cfd8dc" stroke="#333"/>
+<rect x="772" y="584" width="56" height="5" fill="#9aa4ad" stroke="#333"/>
+<rect x="740" y="598" width="120" height="4" fill="#777" stroke="#333"/>
+<line x1="818" y1="495" x2="885" y2="495" stroke="#777" stroke-width="0.8"/>
+<text x="890" y="499" font-size="12" text-anchor="start" fill="#222">Swivel, so turning the head does not twist the cord</text>
+<line x1="824" y1="529" x2="885" y2="529" stroke="#777" stroke-width="0.8"/>
+<text x="890" y="533" font-size="12" text-anchor="start" fill="#222">Acetal socket: opens at 28 to 42 N, or by squeezing</text>
+<line x1="811" y1="550" x2="885" y2="550" stroke="#777" stroke-width="0.8"/>
+<text x="890" y="554" font-size="12" text-anchor="start" fill="#222">Titanium M4 ball stud, non-magnetic, screws in</text>
+<line x1="870" y1="579" x2="885" y2="579" stroke="#777" stroke-width="0.8"/>
+<text x="890" y="583" font-size="12" text-anchor="start" fill="#222">Outer shell with a bonded insert, 24 mm flange</text>
+<line x1="860" y1="603" x2="885" y2="603" stroke="#777" stroke-width="0.8"/>
+<text x="890" y="607" font-size="12" text-anchor="start" fill="#222">Mu-metal and frame below: no hole through them</text>
+<text x="720" y="640" font-size="13" text-anchor="start" fill="#222" font-weight="700">Support 13.7 N on a 2.34 kg helmet: 0.94 kg stays on the neck.</text>
+<text x="720" y="660" font-size="12" text-anchor="start" fill="#222">Seated hang-point height 1178 to 1492. Arm clears a standing hang point of 1915.</text>
+<text x="720" y="678" font-size="12" text-anchor="start" fill="#222">The cord and coupler insulate, so the shell is not earthed through the arm.</text>
+<text x="720" y="696" font-size="12" text-anchor="start" fill="#222">The helmet's own cable stays on the clothing clip, never on the cord.</text>
+</svg>
