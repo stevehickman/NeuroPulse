@@ -171,17 +171,15 @@ fun SettingsScreen(
         // Re-present the biometric written release (parity with "Manage EEG data consent" in the retired SwiftUI app).
         showBipa -> BipaConsentScreen(
             onAccepted = {
-                app.keyValueStore.putBoolean(OnboardingKeys.BIPA_ACCEPTED, true)
+                app.setEegConsent(true)
                 app.keyValueStore.putBoolean(OnboardingKeys.BIPA_SHOWN, true)
-                app.protocolLibrary.updateEEGConsent(true)
                 eegGranted = true
                 showBipa = false
             },
             // Declining a release that was already given is a revoke.
             onDeclined = {
-                app.keyValueStore.putBoolean(OnboardingKeys.BIPA_ACCEPTED, false)
+                app.setEegConsent(false)
                 app.keyValueStore.putBoolean(OnboardingKeys.BIPA_SHOWN, true)
-                app.protocolLibrary.updateEEGConsent(false)
                 eegGranted = false
                 showBipa = false
             },
@@ -215,8 +213,7 @@ fun SettingsScreen(
                 onDeleteRecordings = if (app.recordingsFolder != null) ({ deletingRecordings = true }) else null,
                 onFinishBackups = if (app.recordingsFolder != null && backupsPending) ({ finishingBackups = true }) else null,
                 onRevokeEeg = {
-                    app.keyValueStore.putBoolean(OnboardingKeys.BIPA_ACCEPTED, false)
-                    app.protocolLibrary.updateEEGConsent(false)
+                    app.setEegConsent(false)
                     eegGranted = false
                     eegRevoked = true
                 },
@@ -295,6 +292,14 @@ private fun SettingsContent(
                 OutlinedButton(onClick = onRevokeEeg) { Text(stringResource(Res.string.dashboard_revoke_button)) }
             }
         }
+
+        // The EEG kit's live picture. Not over a linked helmet, whose Stop has to stay in reach (SWR-SS-09).
+        val helmetLinked by app.gattManager.allCharacteristicsResolved.collectAsState()
+        Spacer(Modifier.height(24.dp))
+        Text(stringResource(Res.string.eeg_kit_title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(Res.string.eeg_kit_body), style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(onClick = { app.eegLive.open.value = true }, enabled = eegGranted && !helmetLinked) { Text(stringResource(Res.string.eeg_kit_open)) }
 
         // EEG recordings: deleting them is its own act, apart from the consent above (REQ-SW03-37 (b), OI-PRIV-80). Offered on a host
         // that keeps recordings, whether or not consent is given.

@@ -312,6 +312,32 @@ class NeurOneGattManager(
         if (writeEncrypted(id, life.neurone.core.models.StealthFlag.toWire(on))) central.read(id)
     }
 
+    // ── The EEG kit (`EEG_KIT_WRITE_ID`, `EEG_KIT_NOTIFY_ID`; REQ-SW03-89) ──
+    //
+    // Whole messages of the kit's own secure channel, passed on unread. They need no encrypted link: each is a step of the pairing or
+    // the session, or sealed, and the shared core refuses anything else (REQ-SIMFW-40 to -50). Nothing here logs or keeps one.
+
+    private val _eegKitPresent = MutableStateFlow(false)
+
+    /** True when what is linked publishes the EEG kit's two characteristics. */
+    val eegKitPresent: StateFlow<Boolean> = _eegKitPresent
+
+    /** Called for each message from the kit. A callback and not a flow, which could drop one. */
+    var onEegKitMessage: (ByteArray) -> Unit = {}
+
+    /** Called each time a kit's link comes or goes. */
+    var onEegKitLinked: (Boolean) -> Unit = {}
+
+    fun writeEegKit(message: ByteArray) {
+        if (_eegKitPresent.value) central.write(UUID.fromString(GattUuidStrings.EEG_KIT_WRITE_ID), message)
+    }
+
+    private fun setEegKitPresent(present: Boolean) {
+        if (_eegKitPresent.value == present) return
+        _eegKitPresent.value = present
+        onEegKitLinked(present)
+    }
+
     private val _bluetoothUnavailable = MutableStateFlow(false)
     val bluetoothUnavailable: StateFlow<Boolean> = _bluetoothUnavailable
 
@@ -684,6 +710,10 @@ class NeurOneGattManager(
             central.enableNotifications(UUID.fromString(GattUuidStrings.SESSION_PROGRESS_ID))
             central.read(UUID.fromString(GattUuidStrings.SESSION_PROGRESS_ID))
         }
+        // The EEG kit, which is not a helmet: listened to before the model may answer.
+        val kit = listOf(GattUuidStrings.EEG_KIT_WRITE_ID, GattUuidStrings.EEG_KIT_NOTIFY_ID).all { UUID.fromString(it) in characteristics }
+        if (kit) central.enableNotifications(UUID.fromString(GattUuidStrings.EEG_KIT_NOTIFY_ID))
+        setEegKitPresent(kit)
         // Restore session status immediately on (re)connect.
         if (UUID.fromString(GattUuidStrings.SESSION_STATUS_ID) in characteristics) central.read(UUID.fromString(GattUuidStrings.SESSION_STATUS_ID))
     }
@@ -714,6 +744,10 @@ class NeurOneGattManager(
                     sendStealth()
                 }
             }
+            return
+        }
+        if (uuid == UUID.fromString(GattUuidStrings.EEG_KIT_NOTIFY_ID)) {
+            if (_eegKitPresent.value) onEegKitMessage(value)
             return
         }
         if (uuid == UUID.fromString(GattUuidStrings.UPLOAD_CHALLENGE_ID)) {
@@ -1028,6 +1062,7 @@ class NeurOneGattManager(
 
     private fun applyDisconnection() {
         serialRetryJob?.cancel()
+        setEegKitPresent(false)
         _pairingRequired.value = false
         _encryptedReadShown.value = false // the next link shows it again, or is not written to
         _uploadWriteRefused.value = false
@@ -1119,6 +1154,8 @@ class NeurOneGattManager(
                 GattUuidStrings.STEALTH_ID,
                 GattUuidStrings.CHAR_WINDOW_ID, // the characterisation window (REQ-FWHUB-99)
                 GattUuidStrings.UPLOAD_CHALLENGE_ID, // the one-time upload challenge (REQ-FWHUB-97)
+                GattUuidStrings.EEG_KIT_WRITE_ID, // the EEG kit's secure channel (REQ-SW03-89)
+                GattUuidStrings.EEG_KIT_NOTIFY_ID,
             )
         ).map(UUID::fromString)
 

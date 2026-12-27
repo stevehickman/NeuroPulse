@@ -172,13 +172,13 @@ pub(crate) fn op(name: &str, req: &Value) -> Option<R<Value>> {
 /// It gives each byte once. Asked for more than it was given it refuses (`SWR-MG-28` (e)), as `ohttp`'s `HostEntropy` does:
 /// starting again from the first byte would hand SPAKE2 a scalar made of repeated bytes, and nothing would say so. The
 /// bytes are wiped when it is dropped.
-struct Given {
+pub(crate) struct Given {
     bytes: Zeroizing<Vec<u8>>,
     used: usize,
 }
 
 impl Given {
-    fn new(seed: &[u8]) -> Given {
+    pub(crate) fn new(seed: &[u8]) -> Given {
         Given { bytes: Zeroizing::new(seed.to_vec()), used: 0 }
     }
 }

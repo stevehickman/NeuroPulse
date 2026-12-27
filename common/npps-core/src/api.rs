@@ -421,7 +421,7 @@ pub fn migration_secret_json(request: &str, secrets: &[u8]) -> Result<(String, z
 }
 
 /// The live EEG of one session, from opened messages to the numbers a screen draws (`REQ-SIMFW-46` to `-49`). It keeps the filters'
-/// memory between messages, so a binding holds one for each session, as it will hold the session itself. No binding does yet.
+/// memory between messages, so it is held for a session: the apps' is held beside the session itself, in the core (`eeg_kit`).
 pub use crate::eeg::EegLive;
 
 /// The EEG arithmetic that takes a whole stretch at once, `{"op": …}` in and JSON out: the contact check (`REQ-SIMFW-50`) and the

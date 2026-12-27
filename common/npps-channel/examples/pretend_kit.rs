@@ -1,0 +1,232 @@
+//! A pretend EEG kit: the kit's end of the pairing, the session and the EEG messages, over standard input and output, for the
+//! app's tests (`hardware/design/demonstrator/software/software-plan.md`, the part of work package 7 that the live screen needs).
+//!
+//! **No person and no amplifier is behind it.** Its signal is a formula. It is an example of this crate, so no app and no
+//! firmware links it, and what it shows is not verification evidence of a kit (`REQ-SIMFW-06`).
+//!
+//! It does nothing by itself: the test sends one command at a time and reads frames until `k`. A frame, both ways, is one
+//! letter, a two-byte big-endian length and that many bytes.
+//!
+//! | command | bytes | what it does |
+//! |---------|-------|--------------|
+//! | `r` | 32 random bytes | the kit's random source, which must come first; it makes the kit's own key |
+//! | `w` | none | opens the pairing window (the kit's button) |
+//! | `m` | a message from the app | answers with the kit's `m`, if it has one |
+//! | `s` | source (1 to 3), then a two-byte count | sends that many samples, `PER_MESSAGE` in each message |
+//! | `l` | a two-byte count | makes that many samples and loses their messages on the way |
+//! | `o` | channel | that electrode comes off: its input swings far past the range |
+//! | `c` | channel, then two bytes of kohm | that electrode's resistance in the contact check |
+//! | `d` | none | sends the description again |
+//! | `e` | none | ends the session |
+//!
+//! It answers `m` with a message to the app, `x` with why it refused one, and `k` when a command is done.
+
+use std::f64::consts::PI;
+use std::io::{self, Read, Write};
+
+use neurone_npps_channel::eeg_message::{self, Description, Sample, Site, Source, CHANNELS, FIELDS_LEN, SAMPLE_LEN};
+use neurone_npps_channel::hub_pairing::{self, AttemptStore, HubAwaitingKeys, StoreError, STATUS_PAIRED};
+use neurone_npps_channel::hub_session::{self, Content, HubStarting, Session, MAX_SEALED_LEN};
+use rand_core::{CryptoRng, RngCore};
+use sha2::{Digest, Sha256};
+
+const CODE: &str = "3141 5926";
+/// What a Bluetooth message of 244 bytes carries.
+const PER_MESSAGE: usize = 7;
+const RATE: u16 = 500;
+/// The resistor before each electrode, and the current of the contact check (nanoamperes), as the app's test states them.
+const BEFORE_KOHM: f64 = 100.0;
+const NANOAMPS: f64 = 6.0;
+
+/// SHA-256 of a seed and a count: enough for a test, and not for a kit.
+#[derive(Default)]
+struct Rng([u8; 32], u64);
+
+impl RngCore for Rng {
+    fn next_u32(&mut self) -> u32 {
+        rand_core::impls::next_u32_via_fill(self)
+    }
+    fn next_u64(&mut self) -> u64 {
+        rand_core::impls::next_u64_via_fill(self)
+    }
+    fn fill_bytes(&mut self, out: &mut [u8]) {
+        for chunk in out.chunks_mut(32) {
+            self.1 += 1;
+            let block = Sha256::new().chain_update(self.0).chain_update(self.1.to_be_bytes()).finalize();
+            chunk.copy_from_slice(&block[..chunk.len()]);
+        }
+    }
+    fn try_fill_bytes(&mut self, out: &mut [u8]) -> Result<(), rand_core::Error> {
+        self.fill_bytes(out);
+        Ok(())
+    }
+}
+impl CryptoRng for Rng {}
+
+#[derive(Default)]
+struct Count(u32);
+
+impl AttemptStore for Count {
+    fn failures(&self) -> Result<u32, StoreError> {
+        Ok(self.0)
+    }
+    fn set_failures(&mut self, failures: u32) -> Result<(), StoreError> {
+        self.0 = failures;
+        Ok(())
+    }
+}
+
+#[derive(Default)]
+struct Kit {
+    rng: Rng,
+    secret: [u8; 32],
+    window: bool,
+    count: Count,
+    pairing: Option<HubAwaitingKeys>,
+    paired: Vec<[u8; 32]>,
+    starting: Option<HubStarting>,
+    session: Option<Session>,
+    next: u32,
+    off: [bool; CHANNELS],
+    kohm: [f64; CHANNELS],
+}
+
+fn send(letter: u8, bytes: &[u8]) {
+    let mut out = io::stdout().lock();
+    let len = (bytes.len() as u16).to_be_bytes();
+    out.write_all(&[letter, len[0], len[1]]).and_then(|_| out.write_all(bytes)).and_then(|_| out.flush()).expect("the test is reading");
+}
+
+fn description() -> Description {
+    let site = |n: &str| Site::new(n).expect("a 10-20 name");
+    Description::new(4_500_000, 24, RATE, site("FCz"), ["Fp1", "Fp2", "F3", "F4", "C3", "C4", "P3", "P4", "Oz"].map(site)).expect("the kit's own")
+}
+
+impl Kit {
+    fn seal(&mut self, content: Content, plain: &[u8], lose: bool) {
+        let mut out = [0u8; MAX_SEALED_LEN];
+        let Some(session) = &mut self.session else { return send(b'x', b"NoSession") };
+        match session.seal(content, plain, &mut out) {
+            Ok(_) if lose => {}
+            Ok(len) => send(b'm', &out[..len]),
+            Err(why) => send(b'x', format!("{why:?}").as_bytes()),
+        }
+    }
+
+    fn message(&mut self, m: &[u8]) -> Result<(), String> {
+        let name = |e: &dyn std::fmt::Debug| format!("{e:?}");
+        match m.first() {
+            Some(&hub_pairing::KIND_START) => {
+                let (awaiting, reply) = hub_pairing::hub_reply(CODE, &mut self.count, self.window, m, &self.secret, &mut self.rng).map_err(|e| name(&e))?;
+                self.pairing = Some(awaiting);
+                send(b'm', &reply);
+            }
+            Some(&hub_pairing::KIND_KEYS) => {
+                let awaiting = self.pairing.take().ok_or("NoPairing")?;
+                let (entry, answer) = hub_pairing::hub_take_keys(awaiting, &mut self.count, self.window, m).map_err(|e| name(&e))?;
+                self.paired.push(entry.x25519_pub);
+                self.window = false;
+                send(b'm', &hub_pairing::hub_result(answer, STATUS_PAIRED));
+            }
+            Some(&hub_session::KIND_START) => {
+                let paired = &self.paired;
+                let (starting, answer) = hub_session::hub_answer(m, &self.secret, |app| paired.contains(app), &mut self.rng).map_err(|e| name(&e))?;
+                self.starting = Some(starting);
+                send(b'm', &answer);
+            }
+            Some(&hub_session::KIND_CONFIRM) => {
+                self.session = Some(self.starting.take().ok_or("NoStart")?.confirmed(m).map_err(|e| name(&e))?);
+                self.next = 0;
+                self.seal(Content::Description, &description().write(), false);
+            }
+            _ => {
+                let mut out = [0u8; MAX_SEALED_LEN];
+                let session = self.session.as_mut().ok_or("NoSession")?;
+                session.open(m, &mut out).map_err(|e| name(&e))?;
+                if session.has_ended() {
+                    self.session = None;
+                    send(b'x', b"Ended");
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// One channel in microvolts: slow waves, a ten-a-second rhythm that comes and goes, noise, and a blink at the front every four seconds.
+    fn microvolts(&mut self, source: Source, channel: usize) -> f64 {
+        let t = self.next as f64 / RATE as f64;
+        let c = channel as f64;
+        let sine = |hz: f64, phase: f64| (2.0 * PI * hz * t + phase).sin();
+        match source {
+            Source::ContactCheck => {
+                let current = if self.next % 16 < 8 { NANOAMPS } else { -NANOAMPS };
+                current * (BEFORE_KOHM + self.kohm[channel])
+            }
+            // The amplifier's own: a square wave, one a second.
+            Source::TestSignal => 100.0 * if t.fract() < 0.5 { 1.0 } else { -1.0 },
+            Source::Electrodes if self.off[channel] => 187_000.0 * sine(0.3, 0.0).signum(),
+            Source::Electrodes => {
+                let noise = (self.rng.next_u32() as f64 / u32::MAX as f64 - 0.5) * 12.0;
+                let rhythm = (3.0 + 2.5 * c) * sine(10.0, 0.3 * c) * (0.6 + 0.4 * sine(0.35, 0.0));
+                let since_blink = (t + 2.0) % 4.0 - 0.15;
+                let blink = if channel < 2 { 110.0 * (-(since_blink / 0.08) * (since_blink / 0.08)).exp() } else { 0.0 };
+                1500.0 * (c - 4.0) + 9.0 * sine(1.7, c) + 7.0 * sine(4.3, 2.0 * c) + rhythm + noise + blink
+            }
+        }
+    }
+
+    fn samples(&mut self, source: Source, mut count: usize, lose: bool) {
+        let step = description().full_scale_microvolts() / (1u32 << 23) as f64;
+        while count > 0 {
+            let n = count.min(PER_MESSAGE);
+            let first = self.next;
+            let mut samples = [[0i32; CHANNELS]; PER_MESSAGE];
+            for s in samples[..n].iter_mut() {
+                *s = std::array::from_fn::<_, CHANNELS, _>(|c| (self.microvolts(source, c) / step) as i32) as Sample;
+                self.next += 1;
+            }
+            let mut plain = [0u8; FIELDS_LEN + PER_MESSAGE * SAMPLE_LEN];
+            let len = eeg_message::write(first, source, None, &samples[..n], &mut plain).expect("a message that fits");
+            self.seal(Content::Eeg, &plain[..len], lose);
+            count -= n;
+        }
+    }
+}
+
+fn main() {
+    let mut kit = Kit { kohm: [2.0; CHANNELS], ..Kit::default() };
+    let mut head = [0u8; 3];
+    // The end of the test closes the pipe.
+    while io::stdin().read_exact(&mut head).is_ok() {
+        let mut body = vec![0u8; u16::from_be_bytes([head[1], head[2]]) as usize];
+        io::stdin().read_exact(&mut body).expect("a whole command");
+        let two = |at: usize| u16::from_be_bytes([body[at], body[at + 1]]);
+        match head[0] {
+            b'r' => {
+                kit.rng = Rng(body[..].try_into().expect("32 bytes"), 0);
+                kit.rng.fill_bytes(&mut kit.secret);
+            }
+            b'w' => kit.window = true,
+            b'm' => {
+                if let Err(why) = kit.message(&body) {
+                    send(b'x', why.as_bytes());
+                }
+            }
+            b's' => {
+                let source = [Source::Electrodes, Source::TestSignal, Source::ContactCheck][body[0] as usize - 1];
+                kit.samples(source, two(1) as usize, false);
+            }
+            b'l' => kit.samples(Source::Electrodes, two(0) as usize, true),
+            b'o' => kit.off[body[0] as usize] = true,
+            b'c' => kit.kohm[body[0] as usize] = two(1) as f64,
+            b'd' => kit.seal(Content::Description, &description().write(), false),
+            b'e' => {
+                if let Some(Ok(end)) = kit.session.take().map(|mut s| s.end()) {
+                    send(b'm', &end);
+                }
+            }
+            _ => send(b'x', b"UnknownCommand"),
+        }
+        send(b'k', &[]);
+    }
+}

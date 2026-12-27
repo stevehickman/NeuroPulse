@@ -36,6 +36,23 @@ impl EegLive {
     /// "notchWidthHz", "settlingSamples"}}`. The same description again changes nothing. **A different one is refused:** the trace
     /// would change size or place with nothing to show for it.
     pub fn description(&mut self, plain: &[u8]) -> Result<String, String> {
+        self.description_value(plain).map(|v| v.to_string())
+    }
+
+    pub(crate) fn has_description(&self) -> bool {
+        self.session.is_some()
+    }
+
+    pub(crate) fn described(&self) -> Option<&Description> {
+        self.session.as_ref().map(|(d, _)| d)
+    }
+
+    /// Past this a reading is an overload, in microvolts.
+    pub(crate) fn overload_microvolts(&self) -> Option<f64> {
+        self.described().map(|d| CheckLimits::demonstrator(d.rate_hz()).overload_part * d.full_scale_microvolts())
+    }
+
+    pub(crate) fn description_value(&mut self, plain: &[u8]) -> Result<Value, String> {
         let d = Description::read(plain).map_err(|e| format!("not an EEG description: {e:?}"))?;
         let traces = match &self.session {
             Some((had, traces)) if *had == d => traces,
@@ -52,8 +69,7 @@ impl EegLive {
                 "driftHz": self.filter.drift_hz, "mainsHz": self.filter.mains.map(Mains::hz),
                 "notchWidthHz": self.filter.notch_width_hz, "settlingSamples": traces.settling_samples(),
             },
-        })
-        .to_string())
+        }))
     }
 
     /// The content of an EEG message, for the screen: `{"first", "source":"electrodes"|"testSignal"|"contactCheck",
@@ -63,6 +79,10 @@ impl EegLive {
     ///
     /// **A recording keeps `plain`, the raw readings, and not this.**
     pub fn message(&mut self, plain: &[u8]) -> Result<String, String> {
+        self.message_value(plain).map(|v| v.to_string())
+    }
+
+    pub(crate) fn message_value(&mut self, plain: &[u8]) -> Result<Value, String> {
         let m = EegMessage::read(plain).map_err(|e| format!("not an EEG message: {e:?}"))?;
         let (_, traces) = self.session.as_mut().ok_or("no EEG description yet, so these readings have no scale")?;
         let mut traces_now = *traces;
@@ -97,8 +117,7 @@ impl EegLive {
                 Check::Noisy => "noisy",
                 Check::Overloaded => "overloaded",
             })),
-        })
-        .to_string())
+        }))
     }
 }
 
@@ -135,11 +154,7 @@ pub fn eeg_json(request: &str) -> Result<String, String> {
                 Some(current) => eeg_contact::judge(v, before, current, limits).map_err(|_| BAD_CHECK)?,
                 None => None,
             };
-            Ok(json!({ "contact": contact.map(|c| match c {
-                Contact::Good => "good",
-                Contact::Poor => "poor",
-                Contact::Off => "off",
-            }) })
+            Ok(json!({ "contact": contact.map(contact_name) })
             .to_string())
         }
         Some("eyesClosedCheck") => {
@@ -149,6 +164,15 @@ pub fn eeg_json(request: &str) -> Result<String, String> {
             Ok(json!(check.powers().map(|p| json!({ "band": p.band, "neighbours": p.neighbours, "seconds": p.seconds }))).to_string())
         }
         _ => Err("unknown EEG operation".into()),
+    }
+}
+
+/// The word for a contact, as every answer spells it.
+pub(crate) fn contact_name(c: Contact) -> &'static str {
+    match c {
+        Contact::Good => "good",
+        Contact::Poor => "poor",
+        Contact::Off => "off",
     }
 }
 

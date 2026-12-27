@@ -1,0 +1,364 @@
+package life.neurone.shared
+
+import life.neurone.core.common.EncryptedKeyValueStore
+import life.neurone.core.common.InMemoryKeyValueStore
+import life.neurone.core.common.InMemorySecretKeyStore
+import life.neurone.shared.eeg.ContactSettings
+import life.neurone.shared.eeg.EegContact
+import life.neurone.shared.eeg.EegKitKeys
+import life.neurone.shared.eeg.EegLabel
+import life.neurone.shared.eeg.EegLiveModel
+import life.neurone.shared.eeg.EegLiveModel.Step
+import life.neurone.shared.eeg.EegProblem
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** The EEG kit's pairing, session and live picture, against a pretend kit that speaks the real channel (`REQ-SW03-88` to `REQ-SW03-90`). */
+class EegLiveModelTest {
+    /** A kit that says it is real, because these tests are about when LIVE may be said. */
+    private val kit = PretendEegKit(simulated = false)
+    private val raw = InMemoryKeyValueStore()
+    private val sealing = EncryptedKeyValueStore(raw, InMemorySecretKeyStore(), setOf(EegKitKeys.KEY))
+    private var keys = EegKitKeys(sealing, sealing)
+    private var consent = true
+    private var person = true
+    private val settings = ContactSettings(samplesPerCycle = 16, beforeKohm = 100.0, nanoamps = 6.0, tolerance = 0.01)
+
+    /** Each is stopped at the end: the core holds a few sessions for the whole process. */
+    private val models = mutableListOf<EegLiveModel>()
+
+    private fun model(contact: ContactSettings? = settings) = EegLiveModel(kit, keys, { consent }, { person }, { kit.now }, contact).also { models += it }
+
+    private fun EegLiveModel.paired() = apply {
+        kit.pressPairing()
+        pair(PretendEegKit.CODE)
+        kit.deliver()
+        assertTrue(paired.value, "paired: ${problem.value} ${kit.refused}")
+    }
+
+    private fun EegLiveModel.running() = apply {
+        start()
+        kit.deliver()
+        assertEquals(Step.RUNNING, step.value, "${problem.value} ${kit.refused}")
+    }
+
+    @AfterTest
+    fun done() {
+        models.forEach { it.stop() }
+        kit.close()
+    }
+
+    // @verifies REQ-SW03-89#a
+    @Test
+    fun the_printed_code_pairs_and_the_sealed_signal_is_shown_live() {
+        val model = model().paired()
+        assertEquals(Step.IDLE, model.step.value)
+        model.running()
+        kit.signal(2.0)
+        val frame = model.frame()
+        assertEquals(EegLabel.LIVE, frame.label)
+        assertEquals(listOf("Fp1", "Fp2", "F3", "F4", "C3", "C4", "P3", "P4", "Oz"), frame.channels)
+        assertEquals("FCz", frame.reference)
+        assertEquals(1000, frame.edge)
+        val trace = assertNotNull(frame.trace)
+        for (c in 0..8) assertTrue((500L..999L).all { !trace.at(c, it).isNaN() }, "channel $c")
+        assertEquals(0, frame.lost)
+    }
+
+    // @verifies REQ-SW03-89#a
+    @Test
+    fun a_wrong_code_a_closed_window_and_no_code_each_say_so_and_pair_nothing() {
+        val model = model()
+        model.pair("1234")
+        assertEquals(EegProblem.BAD_CODE, model.problem.value)
+        assertTrue(kit.sent.isEmpty(), "a code that is no code sends nothing")
+
+        kit.pressPairing()
+        model.pair("3141 5927")
+        kit.deliver()
+        assertEquals(EegProblem.WRONG_CODE, model.problem.value)
+        assertEquals(Step.IDLE, model.step.value)
+        model.refresh()
+        assertFalse(model.paired.value)
+        model.start()
+        assertEquals(EegProblem.NOT_PAIRED, model.problem.value)
+    }
+
+    // @verifies REQ-SW03-89#b
+    @Test
+    fun only_a_sealed_message_of_the_session_changes_the_picture() {
+        val model = model().paired().running()
+        kit.signal(1.0)
+        val edge = model.frame().trace!!.end
+        kit.command('s', byteArrayOf(1, 0, 7))
+        val sealed = kit.waiting.removeFirst()
+        kit.now += 900
+        // The same readings changed on the way, an EEG message with no seal, and noise.
+        kit.inject(sealed.copyOf().also { it[it.lastIndex] = (it.last() + 1).toByte() })
+        kit.inject(byteArrayOf(1, 1) + ByteArray(200))
+        kit.inject(ByteArray(3))
+        assertEquals(edge, model.frame().trace!!.end)
+        kit.now += 100
+        assertEquals(EegLabel.NO_SIGNAL, model.frame().label, "a message that does not open does not keep it live")
+        kit.inject(sealed)
+        assertEquals(edge + 7, model.frame().trace!!.end)
+        assertEquals(EegLabel.LIVE, model.frame().label)
+        kit.inject(sealed)
+        assertEquals(edge + 7, model.frame().trace!!.end, "a message sent twice is shown once")
+    }
+
+    // @verifies REQ-SW03-89#b
+    @Test
+    fun a_link_too_small_for_a_sealed_message_is_refused_and_nothing_is_sent() {
+        kit.writeLength = 20
+        val model = model()
+        model.pair(PretendEegKit.CODE)
+        assertEquals(EegProblem.LINK_TOO_SMALL, model.problem.value)
+        assertTrue(kit.sent.isEmpty())
+        assertEquals(Step.IDLE, model.step.value)
+    }
+
+    // @verifies REQ-SW03-88#a
+    @Test
+    fun live_is_said_only_of_electrodes_and_only_for_a_second_after_the_last() {
+        val model = model().paired()
+        assertEquals(EegLabel.NO_SIGNAL, model.frame().label, "paired is not live")
+        model.running()
+        assertEquals(EegLabel.NO_SIGNAL, model.frame().label, "a session with no signal is not live")
+        kit.signal(1.0, PretendEegKit.TEST_SIGNAL)
+        assertEquals(EegLabel.TEST_SIGNAL, model.frame().label)
+        kit.signal(1.2, PretendEegKit.CONTACT_CHECK)
+        assertEquals(EegLabel.CONTACT_CHECK, model.frame().label)
+        kit.signal(0.5)
+        val live = model.frame()
+        assertEquals(EegLabel.LIVE, live.label)
+        assertTrue(live.trace!!.at(0, live.edge - 251).isNaN(), "nothing of the contact check is in a picture called live")
+        kit.now += 999
+        assertEquals(EegLabel.LIVE, model.frame().label)
+        kit.now += 1
+        assertEquals(EegLabel.NO_SIGNAL, model.frame().label)
+        kit.signal(0.1)
+        assertEquals(EegLabel.LIVE, model.frame().label)
+        kit.command('e')
+        kit.deliver()
+        assertEquals(EegLabel.NO_SIGNAL, model.frame().label, "the kit ended the session")
+    }
+
+    // @verifies REQ-SW03-88#b
+    @Test
+    fun a_simulated_source_is_called_simulated_in_every_frame_and_never_live() {
+        kit.simulated = true
+        val model = model()
+        assertEquals(EegLabel.SIMULATED, model.frame().label)
+        model.paired().running()
+        for (source in 1..3) {
+            kit.signal(0.5, source)
+            assertEquals(EegLabel.SIMULATED, model.frame().label)
+        }
+        model.blank(true)
+        assertEquals(EegLabel.SIMULATED, model.frame().label)
+        kit.now += 5_000
+        assertEquals(EegLabel.SIMULATED, model.frame().label)
+        assertFalse(model.frame().arriving)
+    }
+
+    // @verifies REQ-SW03-88#c
+    @Test
+    fun lost_messages_are_counted_and_leave_a_hole() {
+        val model = model().paired().running()
+        kit.signal(1.0)
+        kit.lose(70)
+        kit.signal(1.0)
+        val frame = model.frame()
+        assertEquals(70, frame.lost)
+        val trace = frame.trace!!
+        assertTrue((500L until 570L).all { trace.isGap(it) && trace.at(4, it).isNaN() })
+        assertFalse(trace.isGap(499) || trace.isGap(570))
+        assertEquals(1070, trace.end, "the samples after the gap keep their own time")
+        // Silence is a gap that grows with the clock.
+        kit.now += 600
+        val quiet = model.frame()
+        assertEquals(1370, quiet.edge)
+        assertTrue(quiet.trace!!.isGap(1369))
+    }
+
+    // @verifies REQ-SW03-88#d
+    @Test
+    fun contact_is_judged_from_the_raw_samples_and_an_electrode_that_is_off_has_no_line() {
+        kit.resistance(3, 40)
+        kit.resistance(8, 5000)
+        val model = model().paired().running()
+        kit.signal(0.2)
+        assertTrue(model.frame().contacts.all { it == EegContact.NOT_CHECKED })
+        kit.signal(1.2, PretendEegKit.CONTACT_CHECK)
+        val expected = List(9) { if (it == 3) EegContact.POOR else if (it == 8) EegContact.OFF else EegContact.GOOD }
+        assertEquals(expected, model.frame().contacts)
+        kit.signal(1.0)
+        val frame = model.frame()
+        assertEquals(expected, frame.contacts, "the words stay with the signal that follows")
+        assertTrue(frame.trace!!.at(8, frame.edge - 1).isNaN() && !frame.trace!!.isGap(frame.edge - 1))
+        assertFalse(frame.trace!!.at(7, frame.edge - 1).isNaN())
+        // An electrode that comes off later is off, whatever the check said.
+        kit.takeOff(0)
+        kit.signal(1.0)
+        assertEquals(EegContact.OFF, model.frame().contacts[0])
+        assertTrue(model.frame().trace!!.at(0, model.frame().edge - 1).isNaN())
+    }
+
+    // @verifies REQ-SW03-88#d
+    @Test
+    fun a_kit_that_has_not_stated_its_current_has_contacts_not_checked() {
+        val model = model(contact = null).paired().running()
+        kit.signal(1.2, PretendEegKit.CONTACT_CHECK)
+        kit.signal(0.5)
+        assertTrue(model.frame().contacts.all { it == EegContact.NOT_CHECKED })
+    }
+
+    // @verifies REQ-SW03-90#a
+    @Test
+    fun without_the_consent_nothing_is_sent_and_with_it_withdrawn_the_view_stops_and_is_wiped() {
+        consent = false
+        val model = model()
+        model.pair(PretendEegKit.CODE)
+        assertEquals(EegProblem.NO_CONSENT, model.problem.value)
+        model.start()
+        assertEquals(EegProblem.NO_CONSENT, model.problem.value)
+        assertTrue(kit.sent.isEmpty())
+
+        consent = true
+        model.paired().running()
+        kit.signal(1.0)
+        val trace = model.frame().trace!!
+        consent = false
+        model.consentWithdrawn()
+        assertEquals(Step.IDLE, model.step.value)
+        assertEquals(EegProblem.CONSENT_WITHDRAWN, model.problem.value)
+        assertFalse(model.viewing.value)
+        assertNull(model.frame().trace)
+        assertTrue(trace.at(4, 400).isNaN(), "the samples are wiped, not only let go")
+        assertEquals("Ended", kit.refused.last(), "the kit is told")
+    }
+
+    // @verifies REQ-SW03-90#a
+    @Test
+    fun a_withdrawal_nobody_announced_stops_the_view_at_the_next_message() {
+        val model = model().paired().running()
+        kit.signal(0.5)
+        consent = false
+        kit.signal(0.1)
+        assertEquals(Step.IDLE, model.step.value)
+        assertNull(model.frame().trace)
+        consent = true
+        person = false
+        model.start()
+        assertEquals(Step.IDLE, model.step.value, "nor with no person's profile open")
+    }
+
+    // @verifies REQ-SW03-90#b
+    @Test
+    fun a_hidden_signal_is_not_kept() {
+        val model = model().paired().running()
+        kit.signal(1.0)
+        model.blank(true)
+        kit.signal(1.0)
+        assertNull(model.frame().trace)
+        assertTrue(model.frame().blanked)
+        assertTrue(model.frame().contacts.isEmpty())
+        model.blank(false)
+        assertNull(model.frame().trace, "showing it again does not bring back what passed")
+        kit.signal(0.5)
+        assertTrue(model.frame().trace!!.at(4, 999).isNaN())
+        assertFalse(model.frame().trace!!.at(4, 1249).isNaN())
+    }
+
+    // @verifies REQ-SW03-88#a
+    @Test
+    fun a_dropped_link_is_not_live_and_its_return_starts_a_new_session() {
+        val model = model().paired().running()
+        kit.signal(1.0)
+        kit.link(up = false)
+        assertEquals(EegLabel.NO_SIGNAL, model.frame().label)
+        assertTrue(model.viewing.value)
+        kit.link(up = true)
+        kit.deliver()
+        kit.signal(0.5)
+        assertEquals(EegLabel.LIVE, model.frame().label)
+        model.stop()
+        kit.link(up = false)
+        kit.link(up = true)
+        kit.deliver()
+        assertEquals(Step.IDLE, model.step.value, "a stopped view stays stopped")
+    }
+
+    // @verifies REQ-SW03-88#a
+    @Test
+    fun a_lost_description_starts_a_new_session_and_no_line_is_drawn_meanwhile() {
+        val model = model().paired()
+        model.start()
+        // The kit's answer, then its description, which is lost.
+        kit.inject(kit.waiting.removeFirst())
+        kit.waiting.clear()
+        kit.signal(1.0)
+        assertNull(model.frame().trace)
+        assertEquals(EegLabel.NO_SIGNAL, model.frame().label)
+        kit.signal(3.0)
+        assertEquals(EegLabel.LIVE, model.frame().label)
+    }
+
+    // @verifies REQ-SW03-89#c
+    @Test
+    fun the_kits_key_is_kept_wrapped_and_opens_a_session_in_a_later_run() {
+        model().paired()
+        val stored = assertNotNull(raw.getString(EegKitKeys.KEY))
+        val mine = assertNotNull(keys.load())
+        val hex = mine.secret.joinToString("") { "%02x".format(it) }
+        assertFalse(hex in stored, "not in the store")
+        assertFalse(hex in sealing.getString(EegKitKeys.KEY)!!, "nor in the value the store opens")
+        keys = EegKitKeys(sealing, sealing)
+        assertContentEquals(mine.secret, keys.load()!!.secret)
+        model().running()
+
+        var open = false
+        val locked = EegKitKeys(sealing, sealing) { open }
+        assertNull(locked.load(), "not read while the person's data is locked")
+        assertFalse(locked.save(ByteArray(32), "00"))
+        open = true
+        assertContentEquals(mine.secret, locked.load()!!.secret, "nor replaced")
+        keys.forget()
+        assertNull(raw.getString(EegKitKeys.KEY))
+    }
+
+    // @verifies REQ-SW03-89#c
+    @Test
+    fun with_no_sealed_storage_the_key_is_held_in_memory_and_written_nowhere() {
+        keys = EegKitKeys(raw, null)
+        model().paired().running()
+        assertNull(raw.getString(EegKitKeys.KEY))
+        assertFalse(EegKitKeys(raw, null).paired)
+    }
+
+    // @verifies REQ-SW03-90#c
+    @Test
+    fun nothing_is_printed_by_a_session_or_by_what_it_refuses() {
+        val printed = ByteArrayOutputStream()
+        val (out, err) = System.out to System.err
+        try {
+            System.setOut(PrintStream(printed)); System.setErr(PrintStream(printed))
+            model().paired().running()
+            kit.signal(1.0)
+            kit.inject(ByteArray(40))
+        } finally {
+            System.setOut(out); System.setErr(err)
+        }
+        assertEquals("", printed.toString())
+        assertEquals("Kit(<redacted>)", keys.load().toString())
+    }
+}

@@ -260,7 +260,16 @@ private fun PersonRoot(services: AppServices) {
                 },
             )
         }
-        else -> MainScaffold(services)
+        else -> {
+            val live by services.eegLive.open.collectAsState()
+            val helmetLinked by services.gattManager.allCharacteristicsResolved.collectAsState()
+            // The whole window, so its label is; never over a linked helmet, whose Stop has to stay in reach (SWR-SS-09).
+            if (live && !helmetLinked) {
+                Box(noBottomBar) { EegLiveScreen(services.eegLive, onDone = { services.eegLive.open.value = false }) }
+            } else {
+                MainScaffold(services)
+            }
+        }
     }
 }
 

@@ -37,8 +37,8 @@
 //! 6. **Lost with the process**, and in a browser with the WebAssembly instance (the binding drops it after a trap). A
 //!    caller treats `unknown_key` as "bring the key in again".
 //!
-//! **This is the one place the core keeps anything between calls.** Everything else in it is still a function of its
-//! request.
+//! **This table and the EEG kit's (`eeg_kit.rs`: a pairing under way, a session's keys and its filters' memory) are the only
+//! things the core keeps between calls.** Everything else in it is still a function of its request.
 //!
 //! | operation | arguments | result |
 //! |-----------|-----------|--------|

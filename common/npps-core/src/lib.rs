@@ -23,6 +23,7 @@ pub mod constants {
 }
 pub mod current_device;
 pub mod eeg;
+mod eeg_kit;
 pub mod error;
 pub mod identity;
 pub mod held;

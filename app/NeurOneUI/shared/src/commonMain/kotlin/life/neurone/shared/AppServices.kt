@@ -617,6 +617,29 @@ class AppServices(
     val gattManager = NeurOneGattManager(platform.bleCentral, scope, keyValueStore, presenceLock, heldChanges)
 
     /**
+     * The EEG kit and its live picture (`REQ-SW03-88` to `REQ-SW03-90`). Its label says simulated wherever the host's radio is a
+     * simulator's. No kit has stated its contact current yet, so the contact words are "not checked".
+     */
+    val eegLive = life.neurone.shared.eeg.EegLiveModel(
+        link = life.neurone.shared.eeg.GattEegKitLink(gattManager, platform.simulatedHub),
+        keys = life.neurone.shared.eeg.EegKitKeys(keyValueStore, encrypted, readable = { protectedStorage.isReadable }),
+        consent = { keyValueStore.getBoolean(life.neurone.shared.ui.OnboardingKeys.BIPA_ACCEPTED) },
+        personPresent = { openProfile.id != null && protectedStorage.isReadable },
+        nowMs = nowMs,
+    ).also { live ->
+        // Another person, or none, or a locked app: whose signal it was is no longer who is here.
+        openProfile.onChanged { live.stop() }
+        presenceLock?.onStateChanged { if (it != life.neurone.core.common.PresenceState.UNLOCKED) live.stop() }
+    }
+
+    /** Record the open person's answer to the EEG release (`REQ-SW03-37`). A withdrawal stops the EEG at once (`REQ-SW03-90`). */
+    fun setEegConsent(granted: Boolean) {
+        keyValueStore.putBoolean(life.neurone.shared.ui.OnboardingKeys.BIPA_ACCEPTED, granted)
+        if (!granted) eegLive.consentWithdrawn()
+        protocolLibrary.updateEEGConsent(granted)
+    }
+
+    /**
      * Firmware updates (`DI-PERF-21`, `REQ-SW03-74`): the manifest and image are the ones this app release carries
      * ([PlatformServices.firmwareSource], Android and iOS; the user's ruling B, 2026-12-10, `OI-OTA-01`), and go to the hub over
      * [gattManager]. Nothing is fetched. A host with no source (the desktop and the browser, whose delivery is not settled) has the
