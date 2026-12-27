@@ -25,7 +25,8 @@ pub mod current_device;
 pub mod error;
 pub mod identity;
 pub mod held;
-pub mod hub_pairing;
+/// The app-to-hub secure channel, in its own `no_std` crate so that a small processor links the same code (`OI-SIMFW-71`).
+pub use neurone_npps_channel::{eeg_message, hub_pairing, hub_session};
 pub mod js;
 pub mod lexer;
 pub mod library;

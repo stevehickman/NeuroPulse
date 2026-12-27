@@ -81,6 +81,8 @@ jobs:
         common/npps/**
         !common/npps/bounds.json
         common/npps-boot/**
+        common/npps-channel/**
+        !common/npps-channel/tests/**
         common/npps-core/**
         !common/npps-core/tests/**
         !common/npps-core/README.md

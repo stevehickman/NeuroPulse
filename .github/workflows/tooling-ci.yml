@@ -308,6 +308,7 @@ jobs:
         common/lib/**
         # The compiler is the Rust core, built to WebAssembly and run by the gate.
         common/npps-boot/**
+        common/npps-channel/**
         common/npps-core/**
         common/npps-ffi/**
         common/npps/**

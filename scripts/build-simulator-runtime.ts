@@ -134,7 +134,7 @@ function rustSources(root: string = ROOT): string[] {
       else if (entry.name.endsWith('.rs') || entry.name === 'Cargo.toml') out.push(path);
     }
   };
-  for (const d of ['common/npps-core/src', 'common/npps-ffi/src']) walk(join(root, d));
+  for (const d of ['common/npps-core/src', 'common/npps-channel/src', 'common/npps-ffi/src']) walk(join(root, d));
   // build.rs compiles constants.json, the socket map and the hardware profiles into the core, so they are its source too.
   for (const f of ['common/Cargo.toml', 'common/Cargo.lock', 'common/npps/fields.json', 'common/npps-core/build.rs', 'common/npps/constants.json', 'hardware/np_socket_map_v1.json']) out.push(join(root, f));
   for (const entry of readdirSync(join(root, 'hardware/profiles'))) if (entry.endsWith('.json')) out.push(join(root, 'hardware/profiles', entry));

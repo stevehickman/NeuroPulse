@@ -1,6 +1,6 @@
 //! The hub pairing's tests that need the module's own parts (`src/hub_pairing.rs`): a peer that does not follow the
 //! module, made from its key schedule, and the RFC 7748 vectors. The tests through its public API are in
-//! `tests/hub_pairing.rs`. The codes and keys are TEST values; the random source is a fixed sequence, so every run is the
+//! `common/npps-core/tests/hub_pairing.rs`. The codes and keys are TEST values; the random source is a fixed sequence, so every run is the
 //! same.
 
 use super::*;

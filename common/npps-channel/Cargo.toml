@@ -1,0 +1,28 @@
+[package]
+name = "neurone-npps-channel"
+version = "0.1.0"
+edition = "2021"
+description = "The no_std part of the shared core that both ends of the app-to-hub secure channel run: the pairing, the session handshake, the sealed messages and the EEG message. PROTOTYPE GRADE, not independently reviewed (OI-SIMFW-84). OI-SIMFW-71."
+publish = false
+
+[lib]
+name = "neurone_npps_channel"
+
+# Default features off throughout: no crate may ask for std or for an operating-system random source. Every crate but
+# clatter and what it brings (arrayvec, displaydoc, thiserror-no-std) was already in common/Cargo.lock (NP-SOUP-RUST-001 §2c).
+[dependencies]
+# The session handshake, Noise IK (hub_session.rs; NP-SIM-FW-001 §38.4, §39). Pinned exactly: a new release is a review.
+clatter = { version = "=2.3.0", default-features = false, features = ["use-25519", "use-aes-gcm", "use-sha"] }
+# The pairing (hub_pairing.rs). `zeroize`: the cipher wipes its key schedule when it is dropped, in the handshake too.
+aes-gcm = { version = "0.10", default-features = false, features = ["aes", "alloc", "zeroize"] }
+hkdf = { version = "0.12", default-features = false }
+hmac = { version = "0.12", default-features = false }
+rand_core = { version = "0.6", default-features = false }
+sha2 = { version = "0.10", default-features = false }
+spake2 = { version = "0.4", default-features = false }
+# The bare RFC 7748 function only, with no feature of its own.
+x25519-dalek = { version = "2", default-features = false }
+zeroize = { version = "1", default-features = false, features = ["alloc"] }
+
+[dev-dependencies]
+serde_json = "1"

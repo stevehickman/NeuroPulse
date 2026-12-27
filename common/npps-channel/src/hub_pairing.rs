@@ -37,9 +37,8 @@
 //! most eight entries): `np_pairing_add` applies them, and this module decides none of them, so it passes an admin's Ed25519
 //! key on as sent. Refusing a small-order one is the table's too (NP-SIM-FW-001 §38.2).
 //!
-//! **Not here, and not built:** the session handshake of stage 3 (Noise IK; the crate question, §14 Q6, is recorded in
-//! NP-SIM-FW-001 §38.4) and the record layer; the hub's own build of this module (`no_std` Rust on the main processor, the
-//! change design §8 describes) with its store, its call into the C table, its window and its key pair; the app's flow and
+//! **Not here:** the session handshake of stage 3 and the sealed messages, which are `hub_session.rs`. **Not built:** the
+//! hub's own build of this module with its store, its call into the C table, its window and its key pair; the app's flow and
 //! its keystore; the factory's code; the twin's byte relay. Nothing on any wire runs this yet, so no payload is encrypted by
 //! it.
 //!
@@ -70,8 +69,10 @@
 //! entry (role, the app's X25519 key, the Ed25519 key).
 //!
 //! The module takes no JSON and no operating-system randomness (the caller supplies the random source), the shape design §8
-//! asks of the hub's side. It compiles for the hub's target (`thumbv7em-none-eabihf`, `no_std` with `alloc`; NP-SIM-FW-001
-//! §38.3), but it lives in `npps-core`, which is `std`: moving it into a `no_std` crate is the design change of §8, not made here.
+//! asks of the hub's side. It moved here from `neurone-npps-core`, which is `std`, and which still offers it to the apps
+//! under the same name.
+
+use alloc::vec::Vec;
 
 use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes256Gcm, Nonce};
@@ -363,7 +364,7 @@ fn all_zero(key: &[u8; KEY_LEN]) -> bool {
 
 /// Whether a secret clamps (RFC 7748 §5) to the scalar an all-zero buffer gives. Clamping clears bits 0 to 2 and 255 and
 /// sets bit 254, so the 32 buffers that differ from zero only in those bits make the same key, from a secret never filled in.
-fn unset_secret(secret: &[u8; KEY_LEN]) -> bool {
+pub(crate) fn unset_secret(secret: &[u8; KEY_LEN]) -> bool {
     let mut k = Zeroizing::new(*secret);
     k[0] &= 0b1111_1000;
     k[31] &= 0b0011_1111;
