@@ -4,9 +4,9 @@
 
 **Document:** NP-SW-001
 
-**Revision:** 324
+**Revision:** 325
 
-**Date:** 2026-12-27
+**Date:** 2026-12-26
 
 **Status:** ACTIVE
 
@@ -1110,3 +1110,4 @@ The following table maps IEC 62304 clauses to NeurOne implementation status:
 | 322 | 2026-12-26 | NeurOne Software Engineering | **§5.3.1 `REQ-SW03-48` (the principal, 2026-12-25): (f) accepting a hand-over destroys the key kept from the earlier holder's recovery code, unless that holder explicitly handed their backups over with the role, and the hand-over then makes a new backup at once under the new holder's own code; (g) giving the role up destroys the kept key too. The backups handed over are those of the transferred helmets only (2026-12-26). The choice and the key's destruction are built, the split by helmet is not; the new code and backup are not.** |
 | 323 | 2026-12-26 | NeurOne Software Engineering | **§5.3.1 `REQ-SW03-48` (f), (g): what is built. The run that writes the new holder's backup exists (`REQ-SHDR-10` (s)), under a name of its own, and can write a first one that is empty. Accepting a hand-over without the backups, and giving the role up, forget the name of the earlier holder's backups with the key. Sealing backups handed over again under the new code is not built.** |
 | 324 | 2026-12-27 | NeurOne Software Engineering | **§6.3.3 SWR-UP-02: the marker follows the outcome whatever the app shows when the outcome is known. The wait for the helmet's report and the marker run in the app's own scope, no longer in the Session screen's. A report that is of a later upload leaves the earlier one unknown. An erase has an upload still waited for marked before it empties the store. The outcome is told only to the person who sent the protocol, until another is sent. The status no longer says that the app's upload path is not built. The ten seconds before the marker is set are OI-UI-KMP-14.** |
+| 325 | 2026-12-26 | NeurOne Software Engineering | **§5.3.1 `REQ-SW03-36` (b): the warranty owner's restore screen, where the owner's recovery code is typed, is kept out of capture with the others (`REQ-SHDR-10` (t)).** |
