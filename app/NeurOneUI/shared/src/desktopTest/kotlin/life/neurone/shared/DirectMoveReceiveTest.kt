@@ -83,7 +83,7 @@ class DirectMoveReceiveTest {
         Res.string.migration_restore_not_confirmed, Res.string.common_ok, Res.string.age_gate_declaration, Res.string.age_gate_under_16,
         Res.string.setup_continue_button, Res.string.age_your_brainwave_data, Res.string.bipa_step4_decline_button,
         Res.string.consent_research_participation, Res.string.consent_skip_button, Res.string.profile_open_required,
-        Res.string.panic_button_description,
+        Res.string.panic_button_description, Res.string.panic_stop,
     )
 
     private var window by mutableStateOf(DpSize(1000.dp, 700.dp))
@@ -250,16 +250,23 @@ class DirectMoveReceiveTest {
         onNodeWithText(words[Res.string.age_gate_declaration]).assertExists()
     }
 
-    /** Where the panic control is, in either window. The button at the [foot] of the page, once it is scrolled to, is clear of it. */
+    /**
+     * Where the panic control is, in either window. Pressed there, it asks its question, and the button at the [foot] of the page, once it
+     * is scrolled to, is clear of it.
+     */
     private fun ComposeUiTest.panicControl(foot: StringResource? = null) = listOf(UPRIGHT, WIDE).map {
         window = it
         waitForIdle()
-        val control = onNode(hasContentDescription(words[Res.string.panic_button_description])).assertIsDisplayed().getBoundsInRoot()
+        val control = onNode(hasContentDescription(words[Res.string.panic_button_description])).assertIsDisplayed()
+        val place = control.getBoundsInRoot()
         if (foot != null) {
             val button = onNode(hasText(words[foot]) and hasClickAction()).performScrollTo().getBoundsInRoot()
-            assertTrue(button.bottom <= control.top, "in $it \"${words[foot]}\" ends at ${button.bottom}, and the control starts at ${control.top}")
+            assertTrue(button.bottom <= place.top, "in $it \"${words[foot]}\" ends at ${button.bottom}, and the control starts at ${place.top}")
         }
-        control
+        control.performClick()
+        onNodeWithText(words[Res.string.panic_stop]).performClick()
+        waitForIdle()
+        place
     }
 
     // The session goes on whoever's profile is open. The person who was moved has their own first pages to go through, and leaving a
