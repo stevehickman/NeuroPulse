@@ -225,18 +225,28 @@ class PendingUploadTests {
         assertNull(kv.pending())
     }
 
+    // The desktop writes its whole store as one file. What it could not write stays in memory and is in the file after the next write that works.
     // @verifies SWR-UP-02
-    @Test fun an_upload_that_cannot_be_recorded_is_not_begun() {
-        val full = object : KeyValueStore by kv {
-            override fun putString(key: String, value: String) {
-                if (key == NPProtocolLibrary.PENDING_UPLOADS_KEY) throw IllegalStateException("the disk is full")
-                kv.putString(key, value)
-            }
+    @Test fun an_upload_that_cannot_be_recorded_is_not_begun_and_leaves_no_record_for_a_later_write_to_store() {
+        for (waiting in listOf(null, other)) {
+            val file = InMemoryKeyValueStore()
+            var full = false
+            val lib = library(object : KeyValueStore by file {
+                override fun putString(key: String, value: String) {
+                    file.putString(key, value)
+                    if (full && key == NPProtocolLibrary.PENDING_UPLOADS_KEY) throw IllegalStateException("the disk is full")
+                }
+            })
+            listOf(mine, other).forEach { lib.save(it) }
+            waiting?.let { lib.starts(it) }
+            full = true
+            assertFails { lib.starts(mine) }
+            assertEquals(waiting?.let(::record), file.pending())
+            assertEquals(SaveResult.Saved, lib.save(changed(mine)), "nothing went out, so nothing is held")
+            val next = library(file)
+            assertFalse(next.isUsed(mine), "nor after a restart")
+            assertEquals(waiting != null, next.isUsed(other))
         }
-        val lib = library(full)
-        lib.save(mine)
-        assertFails { lib.starts(mine) }
-        assertEquals(SaveResult.Saved, lib.save(changed(mine)), "nothing went out, so nothing is held")
     }
 
     // @verifies SWR-UP-02
@@ -316,6 +326,21 @@ class PendingUploadTests {
         assertFalse(lib.isUsed(mine), "it was waited for all along")
     }
 
+    // @verifies SWR-UP-02 SWR-MG-01
+    @Test fun a_record_that_a_restore_brings_during_the_wait_is_not_taken_for_this_installs_own_upload() {
+        val lib = library()
+        listOf(mine, other).forEach { lib.save(it) }
+        lib.starts(mine)
+        kv.putString(NPProtocolLibrary.PENDING_UPLOADS_KEY, record(other))
+        lib.reloadFromStorage()
+        assertTrue(lib.isUsed(other), "a helmet may hold it, and this install will not learn")
+        assertFalse(lib.isUsed(mine), "it is still waited for")
+        assertEquals(record(mine), kv.pending())
+        End.REFUSED.tell(lib, mine)
+        assertFalse(lib.isUsed(mine))
+        assertNull(kv.pending())
+    }
+
     // Behind the presence gate. The library cannot be read or written while it is locked.
 
     /** An install whose held-change record exists: its first unlock makes the gated key, and the second the record. */
@@ -333,7 +358,7 @@ class PendingUploadTests {
     }
 
     // @verifies SWR-UP-02 REQ-PRES-01#a REQ-PRES-05
-    @Test fun the_record_is_sealed_and_is_not_kept_in_memory_while_locked() {
+    @Test fun the_record_is_sealed_and_what_was_read_of_it_is_dropped_at_a_lock() {
         val install = install()
         val (run, lib) = install.start()
         lib.starts(mine)
@@ -341,7 +366,7 @@ class PendingUploadTests {
         assertFalse(assertNotNull(install.host.getString(NPProtocolLibrary.PENDING_UPLOADS_KEY)).contains(mine.familyKey()))
         run.lock.lock()
         assertNull(run.kv.pending(), "readable only once the person is present")
-        assertEquals(mine.id, lib.entryToEdit(mine)?.id, "the library no longer knows that it was sent")
+        assertEquals(mine.id, lib.entryToEdit(mine)?.id, "a locked library decides from nothing it had read, as with the used mark")
     }
 
     // @verifies SWR-UP-02 REQ-PRES-01#b REQ-PRES-01#d

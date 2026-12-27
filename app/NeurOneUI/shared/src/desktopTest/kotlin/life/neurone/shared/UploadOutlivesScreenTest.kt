@@ -495,17 +495,21 @@ class UploadOutlivesScreenTest {
     @Test fun nothing_goes_out_if_the_upload_cannot_be_recorded() = runComposeUiTest {
         val helmet = FakeHelmet()
         val kept = InMemoryKeyValueStore()
+        val full = "the disk is full"
         val services = start(helmet, host = object : KeyValueStore by kept {
+            // The desktop's file: what it could not write stays in memory and goes out with the next write.
             override fun putString(key: String, value: String) {
-                if (key == PENDING) throw IllegalStateException("the disk is full")
                 kept.putString(key, value)
+                if (key == PENDING) throw IllegalStateException(full)
             }
         })
         var begun = false
         helmet.onFirstByte = { begun = true }
         send(mine)
+        assertTrue(says(full), "the send came as far as the record, and the person is told")
         assertFalse(begun)
         assertEquals(SaveResult.Saved, services.edit())
+        assertFalse(run(FakeHelmet(), kept).used(mine), "nor after a restart")
     }
 
     // The person erases a computer. Its run goes on until they close the app, and the wait for the helmet goes on with it.

@@ -199,14 +199,15 @@ class NPProtocolLibrary(
      * The presence lock when the host gates UHDR (`NP-APP-PRESENCE-001`), or null when it does not. With a lock this library holds
      * none of the person's protocols or family state while locked and reads them again at each unlock (`REQ-PRES-01` (d),
      * `OI-PRIV-19`): built locked it read "absent", and the first save wrote the library and the family state from empty over the
-     * sealed ones. Used from one thread.
+     * sealed ones. All it keeps through a lock is the ID of a family it has a change to make to: one asked for while locked ([held]), or one
+     * that waits for the outcome of an upload ([awaited]). Used from one thread.
      */
     private val lock: PresenceLock? = null,
     /**
-     * The held-change record of a gated host (`REQ-PRES-12` (a)), or null. A family archived, unarchived or used while locked is
-     * written there by its family key, and kept in memory only when it cannot be. Each adds a key to a set or takes it out, so
-     * applying the same list twice changes nothing. The library is built lazily, so it may be built after an unlock: it takes its
-     * changes then, and they wait in the record until it does.
+     * The held-change record of a gated host (`REQ-PRES-12` (a)), or null. A family archived, unarchived or used while locked, or
+     * whose upload failed then, is written there by its family key, and kept in memory only when it cannot be. Each adds a key to
+     * a set or takes it out, so applying the same list twice changes nothing. The library is built lazily, so it may be built after
+     * an unlock: it takes its changes then, and they wait in the record until it does.
      */
     private val heldChanges: HeldChanges? = null,
     /**
@@ -241,7 +242,8 @@ class NPProtocolLibrary(
 
         /**
          * The families sent to a helmet whose outcome is not known yet (SWR-UP-02): records like [USED_FAMILIES_KEY]'s, the family id and
-         * nothing else, and no value at all while there is none. One that a launch finds was left by a run that ended first.
+         * nothing else, and no value at all while there is none. One of a family this run waits for no upload of was left by a run that ended
+         * first, or came with a restore.
          */
         const val PENDING_UPLOADS_KEY = "np.pending-uploads"
 
@@ -267,7 +269,7 @@ class NPProtocolLibrary(
 
     private var loaded = false
 
-    /** The used and archived family changes made while locked, replayed on the family state read at the unlock. */
+    /** The family changes made while locked, replayed on the family state read at the unlock. */
     private val held = mutableListOf<() -> Unit>()
 
     var connectedDeviceTier: DeviceTier = DeviceTier.NONE
@@ -320,7 +322,8 @@ class NPProtocolLibrary(
 
     /**
      * How many uploads of each family this run waits for the outcome of. It tells this run's own records from those another run left, so a lock
-     * does not empty it: a family's ID and a count, for as long as the helmet has to answer.
+     * does not empty it: a family's ID and a count, for as long as the helmet has to answer, as a change made while locked is kept by the
+     * family's ID (`REQ-PRES-01` (b)).
      */
     private val awaited: MutableMap<String, Int> = linkedMapOf()
 
@@ -436,9 +439,9 @@ class NPProtocolLibrary(
     }
 
     /**
-     * The state was read. A record that is not of an upload this run waits for was left by a run that ended before the outcome was known, or by
-     * the install a restore came from: the helmet may hold the protocol, so its family is used (SWR-UP-02). Where a restore replaced the records
-     * of this run's own uploads, they are put back.
+     * The state was read. A record of a family this run waits for no upload of was left by a run that ended before the outcome was known, or
+     * came with a restore: the helmet may hold the protocol, so the family is used (SWR-UP-02). Where a restore replaced the records of this
+     * run's own uploads, they are put back.
      */
     private fun settlePendingUploads() {
         for (family in pendingFamilies - awaited.keys) {
@@ -1179,7 +1182,8 @@ class NPProtocolLibrary(
      * Record how an upload that was sent ended. Confirmed and unknown mark [entry]'s family used; a confirmed failure, a
      * refusal before sending and a helmet refusal for hardware version, unmodified clone or tier do not (SWR-UP-02).
      * [helmetStatus] is the hub's `UPLOAD_CHECK` verdict, `"accepted"` or `"refused"`, or null when it never answered.
-     * It ends one [uploadStarting]; a refusal before sending ends none, because nothing was begun.
+     * A failure ends one [uploadStarting]; any other outcome ends all of the family's, because it is then used. A refusal before sending ends
+     * none, because nothing was begun.
      */
     fun recordUploadResult(
         entry: NPProtocolEntry,
@@ -1220,6 +1224,8 @@ class NPProtocolLibrary(
                 storePendingUploads()
             } catch (e: Exception) {
                 pendingFamilies.remove(family)
+                // A store can keep what it could not write and write it later: the desktop's one file does. So it is given the records again.
+                savePendingUploads()
                 throw e
             }
         }
@@ -1227,8 +1233,8 @@ class NPProtocolLibrary(
     }
 
     /**
-     * An upload of [family] left nothing on the helmet: not all of it went out, or the helmet refused it. Unless another upload of the family is
-     * still waited for, the family is free again.
+     * An upload of [family] failed: not all of it went out, or the helmet refused it or holds other bytes. Unless another upload of the family
+     * is still waited for, the family is free again.
      */
     fun uploadFailed(family: String) {
         val others = (awaited[family] ?: return) - 1
@@ -1434,7 +1440,10 @@ class NPProtocolLibrary(
         kv.putString(CLONE_SOURCES_KEY, JsonObject(cloneSources.mapValues { JsonPrimitive(it.value) }).toString())
     }
 
-    /** Store the records after a change. If that fails, an older one is left, and at worst the next launch marks a family used whose upload failed. */
+    /**
+     * Store the records after a change. If that fails, the store keeps those it had: at worst a family whose upload failed is marked used at the
+     * next launch or unlock.
+     */
     private fun savePendingUploads() {
         try {
             guarded { storePendingUploads() }
