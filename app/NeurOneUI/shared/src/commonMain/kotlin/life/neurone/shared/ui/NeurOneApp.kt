@@ -308,10 +308,10 @@ private fun PageBeforeTheApp(services: AppServices, page: @Composable () -> Unit
         val window = constraints.copy(minWidth = 0, minHeight = 0)
         val wide = window.maxWidth.toDp() >= WIDE_LAYOUT_MIN_WIDTH
         // The app's bar is measured and not placed, so it does not show: how high it is depends on the size of the text.
-        val bar = if (wide || room == 0.dp) null else subcompose("bar") {
+        val bar = if (wide || room == 0.dp) null else subcompose(BeforeTheApp.BAR) {
             Box(Modifier.clearAndSetSemantics {}) { BottomBar(AppTab.SETTINGS, onSelect = null) }
         }.single().measure(window).height.toDp()
-        val shown = subcompose("page") {
+        val shown = subcompose(BeforeTheApp.PAGE) {
             val foot = if (bar == null) safeAreaInsets() else WindowInsets(bottom = bar)
             Box(Modifier.windowInsetsPadding(bottomInsets(services.platform, foot.add(WindowInsets(bottom = room))))) { page() }
             PanicControlLayer(services, Modifier.windowInsetsPadding(foot.only(WindowInsetsSides.Bottom)))
@@ -319,6 +319,9 @@ private fun PageBeforeTheApp(services: AppServices, page: @Composable () -> Unit
         layout(constraints.maxWidth, constraints.maxHeight) { shown.forEach { it.place(0, 0) } }
     }
 }
+
+/** What [PageBeforeTheApp] lays out: the app's bar, for its height only, and the page with the panic control over it. */
+private enum class BeforeTheApp { BAR, PAGE }
 
 @Composable
 private fun MainScaffold(services: AppServices, chosen: MutableState<AppTab?>) {
